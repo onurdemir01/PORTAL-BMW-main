@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Nginx Hub › Production Taşımaları, 2026-11-28; Glomo dışı paket kurulumu)
+- Glomo dışı grupta yalnız Admin'e görünen "Paket kurulumu" bölümü: eski sunucularda olup yeni Glomo dışı sunucularda `/hysdeploy`, `/usr/nginx/applications` ve conf'u hiç olmayan uygulamanın OCP PROD'da koşan sürümü Artifactory'den çekilip kurulur (intranet zinciriyle aynı kod yolu, filo `nonglomo`). Kısmi kurulumun ya da `-prod` eksiz/ekli öbür yazımla kurulmuşun üzerine yazılmaz; taranmamış ya da 3 günden eski taramalı sunucu hedef değildir.
+- Addan çıkarılan (route ve OpenShift envanterinde olmayan) hedefler, Application Hub OCP taramasında PROD ark cluster'ında aynı namespace'te o adla Deployment/Rollout ve `<ns>/<app>:<etiket>` imajıyla doğrulanırsa aday olur ("addan çıkarıldı · OpenShift'te doğrulandı"); doğrulanamayan ya da belirsiz olan aday değildir, sebebiyle listelenir.
+- Güvenlik: uçlar yanıt önbelleğinden önce ve Admin kapısının arkasında; istemcinin gönderdiği sürüm/sunucu kullanılmaz; uygula plana bağlı; filoların planı birbirine geçmez; kalem sunucusu filonun izinli listesinde olmalı. Portal `spi_allowed_hosts` göndermez, AWX şablonundaki liste ikinci kapı olarak kalır.
+- Test: `paket-kurulum-nonglomo` (NG1-NG14), `nginx-migration` perHostAlt, `NginxProdMigrationEylemler` NM8, `IntranetPaketKurulum` PK8; mutasyon hedefi `spa-paket-nonglomo` 16/16.
+
 ### Added (Server Hub › Bulgular, 2026-11-28; sunucu bazında retire)
 - Yeni bulgu `SUNUCU_RETIRE_ADAYI` (alan **Sunucu**, uyarı). Makinenin kendisinin kapatılıp silinebileceği JBoss 7 ve IHS sunucularını gösterir: yalnız JBoss 7, yalnız IHS ya da ikisi birden. Koşullar:
   - JBoss 7 kurulum satırı var, CLI OK ya da domain kapalı. Tüm JVM'ler JBoss 7, kapalı, 7 gündür trafiksiz ve retire engeli yok; eşli vhost'lar IHS kuralıyla aynı ölçütte (tam log, 7 gün kapsam, tekrar eden istek ölçülmüş).

@@ -158,6 +158,12 @@ function initDenetim(app) {
   // serilestirilir ve "Yenile" sonrasi diger varyantlar 60 sn eski kalir.
   // /veri-katalogu bu onbellekten GECER (2026-11-13): kendi 10 dk onbellegi de var ama govde kucuk
   // (tek giris) ve ?fresh=1 iki katmani birlikte atlar.
+  // GLOMO DISI PAKET UCLARI ONBELLEGIN ONUNDE (2026-11-28): anahtar kullaniciya gore degil; Admin'e ozel
+  // GET (aday, is durumu) onbellekten gecseydi Admin'in yaniti 60 sn + 10 dk bayat boyunca Admin olmayana
+  // HIT olarak donerdi (requireAdmin rota duzeyinde, onbellekten SONRA) ve is durumu yoklamasi eski
+  // "running" gorurdu. Rotalar asagida mountNonGlomo ile bu alt router'a baglanir.
+  const paketRouter = express.Router();
+  router.use(paketRouter);
   router.use((req, res, next) =>
     req.path === '/web-app' ? next() : responseCache.middleware(req, res, next),
   );
@@ -1882,6 +1888,26 @@ function initDenetim(app) {
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Taşıma verisi alınamadı.' });
     }
+  });
+  // GLOMO DISI PAKET KURULUMU (2026-11-28, spa-report/paket-kurulum.cjs): 'other' grubunun yeni
+  // sunucularinda eksik SPA'lar; uclar yalniz Admin. Tasima gorunumu ve SPA kesfi sicak onbellekten
+  // (aday hesabi her istekte sunucuda yeniden yapilir; ?fresh=1 paket tarafini tazeler).
+  let paketKesif = { at: 0, deger: null };
+  const paketKesfiOku = async () => {
+    if (paketKesif.deger && Date.now() - paketKesif.at < 10 * 60 * 1000) return paketKesif.deger;
+    const s = await require('../nginx-console/index.cjs')
+      .spaKesfiPaylas()
+      .catch(() => null);
+    const deger = s && !s.tableMissing && Array.isArray(s.apps) ? s.apps : null;
+    if (deger) paketKesif = { at: Date.now(), deger };
+    return deger;
+  };
+  require('../spa-report/paket-kurulum.cjs').mountNonGlomo(paketRouter, {
+    loadNonGlomo: async () => ({
+      migration: await migrationWarm.get(),
+      kesifApps: await paketKesfiOku(),
+      intranetSunuculari: require('./nginx-hosts.cjs').intranetHosts(),
+    }),
   });
 
   // ── 2) OPENSHIFT ORTAM KAPSAMI ──────────────────────────────────────────────────────

@@ -15,12 +15,20 @@
 // kurulan paket sonraki taramada 'tamam' gorunur.
 //
 // YALNIZ Admin: uclar Admin'e acik, bolum de yalniz Admin'e cizilir.
+//
+// FILO (2026-11-28): ayni bilesen Nginx Hub > Production Tasimalari'nda Glomo disi grup icin `filo="nonglomo"`
+// ile cizilir (uclar /api/denetim/nginx-migration/paket/*). Intranet (varsayilan) davranisi ve metinleri
+// degismedi; Glomo disi aday olmayan hedefleri (sebep koduyla) ve addan cikarilip OpenShift'te dogrulanan
+// satirin rozetini ayrica gosterir.
 import { memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import {
   arkSpaApi,
   type PaketAday,
+  type PaketAdayDisi,
+  type PaketAdayDisiNeden,
   type PaketAdaylarYanit,
+  type PaketFilo,
   type PaketIsYanit,
   type PaketKalem,
   type PaketSecim,
@@ -45,6 +53,53 @@ export const PAKET_ONAY_METNI = 'PROD';
 const anahtar = (s: PaketSecim) => `${s.namespace}/${s.application}`;
 const hataMetni = (r: { error?: string; message?: string }, varsayilan: string) =>
   r.error || r.message || varsayilan;
+
+/** Filoya gore metinler; intranet metinleri ilk surumle birebir. */
+const METIN: Record<
+  PaketFilo,
+  { baslik: string; aciklama: string; bos: string; onay: string; bolum: string }
+> = {
+  intranet: {
+    baslik: 'Nginx’e gelmeyenler (PROD) · paket kurulumu',
+    aciklama:
+      'PROD intranet sunucularında hiç kurulu olmayan intranet SPA’lar. Sürüm, saatlik OCP taramasında koşan imaj etiketidir (3 saatten eski okuma kurulmaz); paket Artifactory’den bu sürümle, application.json uygulamanın route’undaki /config’ten çekilir. Önce plan (sunucuya bir şey yazılmaz), sonra onaylı uygulama. Admin.',
+    bos: 'PROD’da Nginx’e gelmeyen intranet SPA yok.',
+    onay: 'Aşağıdaki paketler PROD intranet Nginx sunucularına kurulacak:',
+    bolum: 'Paket kurulumu',
+  },
+  nonglomo: {
+    baslik: 'Glomo dışı yeni sunucularda eksikler · paket kurulumu',
+    aciklama:
+      'Glomo dışı eski sunucuların sunduğu, yeni PROD sunucularda /hysdeploy, applications ve conf’u hiç olmayan SPA’lar. Kısmi kurulu sunucuya kurulmaz; taranmamış sunucu hedef değildir. Sürüm, saatlik OCP taramasında koşan imaj etiketidir (3 saatten eski okuma kurulmaz); paket Artifactory’den, application.json uygulamanın /config adresinden çekilir. Önce plan, sonra onaylı uygulama. Admin.',
+    bos: 'Glomo dışı yeni sunucularda eksik SPA yok.',
+    onay: 'Aşağıdaki paketler Glomo dışı yeni PROD Nginx sunucularına kurulacak:',
+    bolum: 'Glomo dışı paket kurulumu',
+  },
+};
+
+const ADAY_DISI_METNI: Record<PaketAdayDisiNeden, string> = {
+  belirsiz: 'birden çok aday',
+  cozulemedi: 'çözülemedi',
+  'spa-degil': 'SPA değil',
+  'addan-dogrulanamadi': 'addan çıkarıldı · OpenShift’te bulunamadı',
+};
+
+type KurIstegi = Parameters<typeof arkSpaApi.paketKur>[0];
+/** Filonun uclari. Intranet cagrilari ilk surumdeki imzayla (filo argumani gecmez). */
+function paketCagrilari(filo: PaketFilo) {
+  if (filo === 'intranet')
+    return {
+      adaylar: (fresh: boolean) => arkSpaApi.paketAdaylari(fresh),
+      kur: (p: KurIstegi) => arkSpaApi.paketKur(p),
+      is: (serverId: number | string, jobId: number | string) => arkSpaApi.paketIs(serverId, jobId),
+    };
+  return {
+    adaylar: (fresh: boolean) => arkSpaApi.paketAdaylari(fresh, filo),
+    kur: (p: KurIstegi) => arkSpaApi.paketKur(p, filo),
+    is: (serverId: number | string, jobId: number | string) =>
+      arkSpaApi.paketIs(serverId, jobId, filo),
+  };
+}
 
 const DURUM_TON: Record<string, Tone> = {
   PLAN_OK: 'success',
@@ -145,6 +200,11 @@ const AdaySatiri = memo(function AdaySatiri({
         <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
           {a.namespace}
         </div>
+        {a.kaynak === 'addan-dogrulandi' && (
+          <Pill tone="warning" title={a.addanHedef ?? undefined}>
+            addan çıkarıldı · OpenShift’te doğrulandı
+          </Pill>
+        )}
       </td>
       <td className="px-2 py-1.5 font-mono" title={a.imaj ?? undefined}>
         {a.surum ?? '—'}
@@ -285,7 +345,9 @@ function OnayPenceresi({
   plan,
   kapat,
   onayla,
+  metin: onayMetni,
 }: {
+  metin: string;
   acik: boolean;
   kalemler: PaketKalem[];
   plan: PaketSonuc | undefined;
@@ -317,7 +379,7 @@ function OnayPenceresi({
       }
     >
       <div className="space-y-2 text-[12px]">
-        <p>Aşağıdaki paketler PROD intranet Nginx sunucularına kurulacak:</p>
+        <p>{onayMetni}</p>
         <ul className="list-disc pl-5 space-y-0.5" aria-label="Kurulacaklar">
           {kurulacak.map(({ kalem: k, sunucular }) => (
             <li key={k.id}>
@@ -356,7 +418,11 @@ function OnayPenceresi({
 }
 
 /** Is durumunu yoklar: hemen bir kez, bitene kadar PAKET_YOKLAMA_MS'de bir. */
-function useIsTakibi(takip: Takip | null, bitince: (r: PaketIsYanit, t: Takip) => void) {
+function useIsTakibi(
+  takip: Takip | null,
+  bitince: (r: PaketIsYanit, t: Takip) => void,
+  filo: PaketFilo,
+) {
   // Yanit hangi isin oldugunu tasir: yeni is baslayinca eski yanit gosterilmez (effect'te sifirlama yok).
   const [kayit, setKayit] = useState<{ takip: Takip; r: PaketIsYanit } | null>(null);
   useEffect(() => {
@@ -364,8 +430,8 @@ function useIsTakibi(takip: Takip | null, bitince: (r: PaketIsYanit, t: Takip) =
     let iptal = false;
     let zaman: ReturnType<typeof setTimeout> | undefined;
     const sor = async () => {
-      const r: PaketIsYanit = await arkSpaApi
-        .paketIs(takip.serverId, takip.jobId)
+      const r: PaketIsYanit = await paketCagrilari(filo)
+        .is(takip.serverId, takip.jobId)
         .catch(() => ({ ok: false, message: 'İş durumu alınamadı.' }));
       if (iptal) return;
       setKayit({ takip, r });
@@ -380,7 +446,7 @@ function useIsTakibi(takip: Takip | null, bitince: (r: PaketIsYanit, t: Takip) =
       iptal = true;
       clearTimeout(zaman);
     };
-  }, [takip, bitince]);
+  }, [takip, bitince, filo]);
   return kayit && kayit.takip === takip ? kayit.r : null;
 }
 
@@ -417,7 +483,9 @@ function UstBilgi({
   data,
   yukleniyor,
   yenile,
+  metin,
 }: {
+  metin: (typeof METIN)[PaketFilo];
   data: PaketAdaylarYanit | null;
   yukleniyor: boolean;
   yenile: () => void;
@@ -425,12 +493,9 @@ function UstBilgi({
   return (
     <div className="flex items-start gap-2 flex-wrap">
       <div className="min-w-0 flex-1">
-        <h2 className="text-sm font-semibold">Nginx’e gelmeyenler (PROD) · paket kurulumu</h2>
+        <h2 className="text-sm font-semibold">{metin.baslik}</h2>
         <p className="text-[11px] max-w-3xl" style={{ color: 'var(--text-secondary)' }}>
-          PROD intranet sunucularında hiç kurulu olmayan intranet SPA’lar. Sürüm, saatlik OCP
-          taramasında koşan imaj etiketidir (3 saatten eski okuma kurulmaz); paket Artifactory’den
-          bu sürümle, application.json uygulamanın route’undaki /config’ten çekilir. Önce plan
-          (sunucuya bir şey yazılmaz), sonra onaylı uygulama. Admin.
+          {metin.aciklama}
         </p>
       </div>
       <div className="flex items-center gap-2 text-[12px]">
@@ -453,7 +518,45 @@ function UstBilgi({
   );
 }
 
-function PaketKurulumIcerik() {
+/** Glomo disi: aday olmayan hedefler ve filo sunuculari (bilgi). */
+function FiloBilgisi({ data }: { data: PaketAdaylarYanit }) {
+  const b = data.filoBilgi;
+  if (!b) return null;
+  return (
+    <div className="space-y-1 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+      <div>
+        Hedef sunucular: {b.sunucular.length > 0 ? b.sunucular.join(', ') : '—'}
+        {b.haricSunucu.length > 0 && <> · hariç (intranet / Glomo): {b.haricSunucu.join(', ')}</>}
+        {' · '}tamam {b.tamamUygulama} · taranmayan {b.taranmayanUygulama}
+        {data.dizinDurum && data.dizinDurum !== 'var' && <> · dizin taraması: {data.dizinDurum}</>}
+        {b.kesifDurum !== 'var' && <> · SPA keşfi okunamadı</>}
+      </div>
+      {b.adayDisi.length > 0 && <AdayDisiListesi liste={b.adayDisi} />}
+    </div>
+  );
+}
+
+function AdayDisiListesi({ liste }: { liste: PaketAdayDisi[] }) {
+  return (
+    <details>
+      <summary className="cursor-pointer">Aday olmayan hedefler ({liste.length})</summary>
+      <ul className="pl-4 space-y-0.5" aria-label="Aday olmayan hedefler">
+        {liste.map((x) => (
+          <li key={`${x.neden}|${x.hedef}`}>
+            <span className="font-mono">{x.hedef}</span> ·{' '}
+            <Pill tone="neutral" title={x.neden}>
+              {ADAY_DISI_METNI[x.neden] ?? x.neden}
+            </Pill>
+            {x.adaylar.length > 0 && <> · {x.adaylar.join(', ')}</>}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function PaketKurulumIcerik({ filo }: { filo: PaketFilo }) {
+  const metinler = METIN[filo];
   const [data, setData] = useState<PaketAdaylarYanit | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [secim, setSecim] = useState<Set<string>>(() => new Set());
@@ -463,16 +566,19 @@ function PaketKurulumIcerik() {
   const [onayAcik, setOnayAcik] = useState(false);
   const [kuruldu, setKuruldu] = useState(false);
 
-  const yukle = useCallback(async (fresh: boolean) => {
-    setYukleniyor(true);
-    try {
-      setData(await arkSpaApi.paketAdaylari(fresh));
-    } catch {
-      setData({ ok: false, message: 'Adaylar alınamadı.' });
-    } finally {
-      setYukleniyor(false);
-    }
-  }, []);
+  const yukle = useCallback(
+    async (fresh: boolean) => {
+      setYukleniyor(true);
+      try {
+        setData(await paketCagrilari(filo).adaylar(fresh));
+      } catch {
+        setData({ ok: false, message: 'Adaylar alınamadı.' });
+      } finally {
+        setYukleniyor(false);
+      }
+    },
+    [filo],
+  );
   useAsyncEffect(async () => {
     await yukle(false);
   }, [yukle]);
@@ -485,7 +591,7 @@ function PaketKurulumIcerik() {
     },
     [yukle],
   );
-  const durum = useIsTakibi(takip, bitince);
+  const durum = useIsTakibi(takip, bitince, filo);
   const calisiyor = !!takip && !durum?.finished && durum?.ok !== false;
   const adaylar = useMemo(() => data?.adaylar ?? [], [data]);
 
@@ -506,7 +612,7 @@ function PaketKurulumIcerik() {
     setHata(null);
     setGonderiliyor(true);
     try {
-      const r = await arkSpaApi.paketKur(
+      const r = await paketCagrilari(filo).kur(
         plan
           ? {
               secim: s,
@@ -558,9 +664,14 @@ function PaketKurulumIcerik() {
     <section
       className="rounded-lg border p-3 space-y-2"
       style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
-      aria-label="Paket kurulumu"
+      aria-label={metinler.bolum}
     >
-      <UstBilgi data={data} yukleniyor={yukleniyor} yenile={() => void yukle(true)} />
+      <UstBilgi
+        metin={metinler}
+        data={data}
+        yukleniyor={yukleniyor}
+        yenile={() => void yukle(true)}
+      />
       {data && !data.ok && (
         <div role="alert" className="text-[12px]" style={{ color: 'var(--status-danger-text)' }}>
           {hataMetni(data, 'Adaylar alınamadı.')}
@@ -568,9 +679,10 @@ function PaketKurulumIcerik() {
       )}
       {data?.ok && adaylar.length === 0 && (
         <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-          PROD’da Nginx’e gelmeyen intranet SPA yok.
+          {metinler.bos}
         </div>
       )}
+      {data?.ok && <FiloBilgisi data={data} />}
       {adaylar.length > 0 && (
         <AdayTablosu
           adaylar={adaylar}
@@ -620,15 +732,25 @@ function PaketKurulumIcerik() {
           plan={durum?.sonuc}
           kapat={() => setOnayAcik(false)}
           onayla={uygula}
+          metin={metinler.onay}
         />
       )}
     </section>
   );
 }
 
-export default function IntranetPaketKurulum() {
+/**
+ * Yetki denetimini cagirana birakan bolum (Production Tasimalari sayfasi kendi useAuth'uyla yalniz Admin'e cizer;
+ * o sayfanin testleri AuthContext'i sahtelemez). Uclar yine yalniz Admin.
+ */
+export function PaketKurulumBolumu({ filo }: { filo: PaketFilo }) {
+  return <PaketKurulumIcerik key={filo} filo={filo} />;
+}
+
+export default function IntranetPaketKurulum({ filo = 'intranet' }: { filo?: PaketFilo }) {
   // useAuth DEGIL: saglayicisiz render'da (sayfanin kendi testleri) bolum sessizce cizilmez.
   const { user } = useContext(AuthContext);
   if (user?.role !== 'Admin') return null;
-  return <PaketKurulumIcerik />;
+  // key: filo degisirse durum (secim, takip) tasinmaz.
+  return <PaketKurulumIcerik key={filo} filo={filo} />;
 }

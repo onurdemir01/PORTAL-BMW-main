@@ -10,6 +10,8 @@ Yalnız **ilk kurulum** yapılır. Hedef sunucuda uygulama zaten varsa (dizin ya
 
 Portal tarafı: Ark SPA > Intranet SPA ekranındaki paket kurulumu (`/api/spa-report/intranet/paket/*`). Uygulamak için Portal'da onay kutusuna `PROD` yazılır.
 
+Glomo dışı filo (2026-11-28): Nginx Hub > Production Taşımaları > Glomo dışı grup (`/api/denetim/nginx-migration/paket/*`). Aynı şablon ve aynı playbook; hedefler Glomo dışı yeni PROD sunucuları. Addan çıkarılan ve OpenShift'te doğrulanan hedeflerde `config_urls` eski sunucuların proxy hedefi olan addır. Portal tarafı: `server/spa-report/paket-kurulum.cjs` başlığı.
+
 > **Bastion yok (2026-11-23, kullanıcı kararı "A").** Hem bastion'lara hem PROD intranet Nginx sunucularına bağlanan ortak bir AWX envanteri ya da kimliği yok. Bu yüzden playbook OpenShift'i okumaz. Sürüm Portal'ın saatlik OCP taramasından gelir; kullanılan PROD okuması 3 saatten eskiyse Portal kalemi kurdurmaz (`bayat` engeli). `application.json` Nginx sunucusunun kendisi tarafından `/config`'ten çekilir.
 
 > **Sahada doğrulanmadı (2026-11-23).** Betik sahte araçlarla test edildi (`server/ansible/__tests__/spa-package-install.test.js`); gerçek AWX ve Nginx sunucusunda henüz koşmadı. İlk koşu `plan` kipinde ve tek kalemle yapılmalıdır. Nginx sunucusunun route adreslerine HTTPS ile çıkabildiği sahada ilk planda görülür.
@@ -35,6 +37,8 @@ spi_package_base_url: 'https://<artifactory>/artifactory/ark-binaries'
 spi_allowed_hosts:
   - <PROD intranet nginx 1>
   - <PROD intranet nginx 2>
+  - <Glomo dışı yeni PROD nginx 1>
+  - <Glomo dışı yeni PROD nginx 2>
 spi_validate_certs: true
 spi_download_timeout: 600
 spi_step_timeout: 900
@@ -44,7 +48,7 @@ spi_max_zip_mb: 512
 | Değişken | Zorunlu | Anlamı |
 |---|---|---|
 | `spi_package_base_url` | evet | Paket kökü, `https://` ile başlar. Kimlik bilgisi (`kullanici:token@`) **olamaz**: adres sunucuda `curl` komut satırına gider (`ps` ile görünür); girdi kapısı `@` içeren değeri reddeder. Paket adresi `<kök>/<namespace>/<uygulama>/<sürüm>.zip` olarak kurulur. Sondaki `/` atılır. Değer Artifactory'nin **REST yoludur**: `https://<artifactory>/artifactory/<repo>` (ör. `.../artifactory/ark-binaries`). Tarayıcı arayüzünün yolu (`https://<artifactory>/ui/native/<repo>/...`) **bu değer değildir**: o adres ZIP yerine HTML sayfası döner ve plan aşaması `paket ZIP degil (Content-Type: text/html...)` diye durur. |
-| `spi_allowed_hosts` | evet | Kuruluma açık sunucular. `spi_items[].hosts` bu listenin alt kümesi değilse girdi kapısı durur. |
+| `spi_allowed_hosts` | evet | Kuruluma açık sunucular. `spi_items[].hosts` bu listenin alt kümesi değilse girdi kapısı durur. Portal bu değişkeni **göndermez** (iki filoda da): liste Portal'dan bağımsız ikinci kapıdır ve yalnız burada, elle tutulur. İki filo aynı şablonu kullanır, liste ikisinin sunucularını içerir: PROD intranet Nginx sunucuları ve Glomo dışı yeni PROD sunucuları (kurum ayarı `nginx.gocGruplari.other.yeni`). Glomo dışı sunucu listede yoksa o sunucunun planı girdi kapısında durur. |
 | `spi_validate_certs` | hayır (true) | `false` olursa Artifactory ve `/config` istekleri `curl -k` ile yapılır. |
 | `spi_download_timeout` | hayır (600) | İndirme süre sınırı (saniye), en çok 3600. |
 | `spi_step_timeout` | hayır (900) | Deployment betiği başına süre sınırı (saniye), en çok 3600. Dış süre sınırı bundan türetilir. |

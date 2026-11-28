@@ -374,4 +374,68 @@ describe('IntranetPaketKurulum', () => {
       'Secim artik kurulabilir degil: kart-app-v0',
     );
   });
+
+  it('PK8 filo="nonglomo": uclara filo gecer, addan rozeti, aday olmayan hedefler, kendi metinleri', async () => {
+    api.adaylar.mockResolvedValue({
+      ...yanit([
+        A('kart-app-v0', {
+          kaynak: 'addan-dogrulandi',
+          addanHedef: 'kart-app-v0-kart.apps.invalid',
+        }),
+      ]),
+      filo: 'nonglomo',
+      dizinDurum: 'var',
+      filoBilgi: {
+        sunucular: ['NGXYENI01'],
+        haricSunucu: ['INTRA01'],
+        kesifDurum: 'var',
+        tamamUygulama: 3,
+        taranmayanUygulama: 1,
+        adayDisi: [
+          {
+            hedef: 'yok-ui-v0-kart.apps.invalid',
+            namespace: null,
+            application: 'yok-ui-v0',
+            neden: 'addan-dogrulanamadi',
+            adaylar: ['kart/yok-ui-v0', 'kart-prod/yok-ui-v0'],
+          },
+        ],
+      },
+    });
+    api.kur.mockResolvedValue({ ok: true, serverId: 1, jobId: 779, mod: 'plan', items: [KALEM] });
+    api.is.mockResolvedValue({ ok: true, status: 'running', finished: false });
+    cizAdmin(<IntranetPaketKurulum filo="nonglomo" />);
+    expect(
+      await screen.findByText('Glomo dışı yeni sunucularda eksikler · paket kurulumu'),
+    ).toBeInTheDocument();
+    expect(api.adaylar).toHaveBeenCalledWith(false, 'nonglomo');
+    expect(screen.getByText('addan çıkarıldı · OpenShift’te doğrulandı')).toBeInTheDocument();
+    const disi = screen.getByRole('list', { name: 'Aday olmayan hedefler' });
+    expect(disi).toHaveTextContent('yok-ui-v0-kart.apps.invalid');
+    expect(within(disi).getByText('addan çıkarıldı · OpenShift’te bulunamadı')).toHaveAttribute(
+      'title',
+      'addan-dogrulanamadi',
+    );
+    expect(screen.getByText(/hariç \(intranet \/ Glomo\): INTRA01/)).toBeInTheDocument();
+    fireEvent.click(kutu('kart-app-v0'));
+    fireEvent.click(screen.getByRole('button', { name: 'Seçilenleri planla' }));
+    await waitFor(() =>
+      expect(api.kur).toHaveBeenCalledWith(
+        { secim: [{ namespace: 'kart-prod', application: 'kart-app-v0' }], apply: false },
+        'nonglomo',
+      ),
+    );
+    await waitFor(() => expect(api.is).toHaveBeenCalledWith(1, 779, 'nonglomo'));
+  });
+
+  it('PK8b varsayilan filo intranet: filo argumani gecmez, Glomo disi ogeler cizilmez', async () => {
+    api.adaylar.mockResolvedValue(yanit([A('kart-app-v0')]));
+    cizAdmin(<IntranetPaketKurulum />);
+    expect(
+      await screen.findByText('Nginx’e gelmeyenler (PROD) · paket kurulumu'),
+    ).toBeInTheDocument();
+    expect(api.adaylar).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole('list', { name: 'Aday olmayan hedefler' })).toBeNull();
+    expect(screen.queryByText(/addan çıkarıldı/)).toBeNull();
+  });
 });

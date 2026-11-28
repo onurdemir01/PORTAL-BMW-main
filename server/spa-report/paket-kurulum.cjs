@@ -36,15 +36,78 @@
 // (PLAN_OK sunucusu kalmayan kalem gonderilmez). ESZAMANLI IS: son 3 saatte baslamis ve secimle kesisen
 // bitmemis kurulum isi varsa (ya da durumu okunamazsa) yeni is baslatilmaz. YAKIN KURULUM: son 24 saatte
 // apply OK yazilmis (ns, app, sunucu) hedeften cikar (aday listesi gece dizin taramasina kadar 'yok' der).
+//
+// GLOMO DISI FILO (2026-11-28, kullanici: "ayni intranette yaptigimiz gibi eksik uygulamalar var ise
+// sunucularda, /hysdeploy'un altinda, /usr/nginx/applications'in altinda, konfigurasyon dosyalarinin altinda
+// bu uygulamanin son paketinin cekilmesi ve kurulmasi icin aksiyon almamiz gerekiyor"): ayni zincir, ikinci
+// filo ('nonglomo'). Uclar Denetim router'inda (/api/denetim/nginx-migration/paket/*; NginxConsole + spa
+// sekmesi kapisi + burada requireAdmin). ADAY = Production Tasimalari 'other' grubunun (ns, uygulama)
+// cozulmus SPA satiri (nginx-migration.cjs buildMigration apps). Yeni sunucu basina dizin bayraklari
+// (Nginx_Intranet_Audit hys/app/conf): ucu de yok -> YOK (hedef); ucu de var -> VAR; bazisi -> KISMI
+// (kurulmaz, bilgi uyarisi); taranmamis ya da dizin taramasi bayat -> taranmayan (hedef degil). Belirsiz /
+// cozulemeyen / SPA olmayan hedefler aday DEGIL, `adayDisi` listesinde sebep koduyla gorunur. Surum, /config
+// ve tum kapilar intranet ile AYNI fonksiyonlardan (FILOLAR parametresi). Fark:
+//   - izinli sunucular = kurum ayari nginx.gocGruplari.other.yeni EKSI intranet sunuculari EKSI Glomo yeni
+//     sunuculari; Portal kalem sunucularini bu listeyle denetler. spi_allowed_hosts iki filoda da GONDERILMEZ:
+//     playbook'un izinli sunucu kapisi AWX sablonundaki yonetici listesidir (Portal'dan bagimsiz ikinci kapi;
+//     Glomo disi yeni sunucular o listeye elle eklenir). Ayni AWX sablonu, ayni playbook.
+//   - yeni sunucuda uygulama '-prod' eksiz / ekli OBUR namespace yazimiyla kuruluysa (perHostAlt) o sunucu
+//     KISMI sayilir ve kurulmaz ('baska-yazim' bilgi uyarisi): host betigi yalniz kalemin yazimina bakar,
+//     ikinci kopya kurardi.
+//   - is gecmisi sablon adi oneki ve params.platform filoya ozel: bir filonun plani obur filonun
+//     uygulamasinda, is ucunda ve eszamanli denetiminde gorunmez (isSahipligi oneki filoya gore arar).
+//   - SPA kesfinde (nginx bulunan route) olmayan uygulama 'kesif-yok' ENGEL (cluster ve /config bilinmez).
+//
+// ADDAN CIKARILAN HEDEFLER (2026-11-28, kullanici: "birde su cozulemeyen hedefler var bunlari da kurmamiz
+// gerekiyor"): Production Tasimalari'nin 'Cozulemeyen hedefler' listesindeki how 'fromName' satirlari route ve
+// OpenShift envanterinde YOK; ns/app yalniz addan cikarilmis (dogrulanmamis). Aday olmalari icin Application Hub
+// OCP okumasinda (saatlik filo + canli, surum icin zaten kullanilan kaynak) DOGRULANIR: PROD ark cluster'inda
+// (katalog), adayin namespace'inde (nginx-migration nameCandidates: yazildigi gibi, sonra -prod eklenmis),
+// o adla Deployment / Argo Rollout ve ana nesnenin <ns>/<app>:<etiket> imaji. Tek namespace'te dogrulanirsa
+// aday (kaynak 'addan-dogrulandi'; cluster'lar dogrulanan okumalardan, /config adresi eski sunucularin
+// proxy hedefi olan bu ad); hic dogrulanmazsa `adayDisi` 'addan-dogrulanamadi'; iki namespace'te birden
+// dogrulanirsa 'belirsiz'. Intranet filosunda bu yol yok.
 'use strict';
 
 const { imajCoz } = require('../../shared/ocpImaj.cjs');
 
 const REGISTRY_KEY = 'spa_package_install';
 const STATS_KEY = 'spa_package_install_result';
-const PLATFORM = 'spa-package-install';
 const TEMPLATE_ONEK = 'Intranet SPA paket kurulumu';
-const PLAN_ADI = `${TEMPLATE_ONEK}: plan`;
+/**
+ * Filo tanimlari. templateOnek ansible_job_history.template_name onekidir (LIKE '<onek>%'); iki onek
+ * birbirinin oneki DEGIL. platform is gecmisi params'indadir. hedefEtiketi 'hedef-yok' metnine girer.
+ */
+const FILOLAR = Object.freeze({
+  intranet: Object.freeze({
+    id: 'intranet',
+    templateOnek: TEMPLATE_ONEK,
+    platform: 'spa-package-install',
+    hedefEtiketi: 'PROD intranet sunucusu',
+    eylemOnek: 'spa_paket_kurulum',
+    log: '[IntranetSPA]',
+  }),
+  nonglomo: Object.freeze({
+    id: 'nonglomo',
+    templateOnek: 'Glomo disi SPA paket kurulumu',
+    platform: 'spa-package-install-nonglomo',
+    hedefEtiketi: 'Glomo dışı yeni PROD sunucusu',
+    eylemOnek: 'spa_paket_kurulum_nonglomo',
+    log: '[NonGlomoSPA]',
+  }),
+});
+const planAdi = (filo) => `${filo.templateOnek}: plan`;
+/** Glomo disi dizin taramasi bu kadar eskiyse sunucular taranmamis sayilir (gece taramasi + bir kacan gece). */
+const DIZIN_BAYAT_MS = 3 * 24 * 60 * 60 * 1000;
+/** adayDisi sebep kodlari (ekran: src/api/arkSpaApi.ts PAKET_ADAY_DISI_NEDENLERI ile birebir). */
+const ADAY_DISI_NEDENLERI = Object.freeze([
+  'belirsiz',
+  'cozulemedi',
+  'spa-degil',
+  'addan-dogrulanamadi',
+]);
+/** Addan cikarilan hedefin dogrulanmasi icin ana nesne turleri (app-hub canli.cjs TUR_AD adlari). */
+const ADDAN_TURLERI = new Set(['deployment', 'argo rollout', 'rollout']);
 const KALEM_TAVAN = 50;
 const HOST_TAVAN = 8;
 const SAAT_MS = 60 * 60 * 1000;
@@ -74,6 +137,8 @@ const UYARI_KODLARI = Object.freeze([
   'hedef-fazla',
   'taranmayan',
   'yakin-zamanda-kuruldu',
+  'kesif-yok',
+  'kismi-kurulum',
 ]);
 const UYARI_KUMESI = new Set(UYARI_KODLARI);
 
@@ -120,9 +185,10 @@ function pencerede(zaman, ms, simdi) {
   return Number.isNaN(t) || simdi - t <= ms;
 }
 
-let _onbellek = { at: 0, deger: null };
+// Filo basina aday onbellegi; silme ikisini birden siler (is sonucu yazilinca yakin-kurulum degisir).
+let _onbellek = new Map();
 function onbellekSil() {
-  _onbellek = { at: 0, deger: null };
+  _onbellek = new Map();
 }
 
 // ── Aday hesabi ────────────────────────────────────────────────────────────────
@@ -268,13 +334,17 @@ function yakinUyarisi(cikan, yakin, hedefKaldi) {
   );
 }
 
-function hedefUyarilari(hedefler, taranmayan, cikan, yakin) {
+function hedefUyarilari(hedefler, taranmayan, cikan, yakin, hedefEtiketi) {
   const u = [];
   const yu = yakinUyarisi(cikan, yakin, hedefler.length > 0);
   if (yu) u.push(yu);
   else if (!hedefler.length)
     u.push(
-      uyari('hedef-yok', 'Kurulacak (taranmış, izi olmayan) PROD intranet sunucusu yok.', true),
+      uyari(
+        'hedef-yok',
+        `Kurulacak (taranmış, izi olmayan) ${hedefEtiketi || FILOLAR.intranet.hedefEtiketi} yok.`,
+        true,
+      ),
     );
   if (hedefler.length > HOST_TAVAN)
     u.push(
@@ -360,7 +430,9 @@ function adayKur(row, ctx) {
   const tumHedefler = (k.sunucular || [])
     .filter((s) => s.status === 'YOK')
     .map((s) => U(s.host))
-    .filter((h) => HOST_RE.test(h));
+    .filter((h) => HOST_RE.test(h))
+    // Filonun izinli sunuculari (Glomo disi); intranet'te liste yok (sablon degiskeni gecerli).
+    .filter((h) => !ctx.izinli || ctx.izinli.has(h));
   const hedefler = tumHedefler.filter((h) => !yakin.has(h));
   const cikan = tumHedefler.filter((h) => yakin.has(h));
   const taranmayan = (k.taranmayan || []).map(U);
@@ -385,7 +457,9 @@ function adayKur(row, ctx) {
     );
   const eu = elenenUyarisi(elenen);
   if (eu) uyarilar.push(eu);
-  uyarilar.push(...hedefUyarilari(hedefler, taranmayan, cikan, yakin));
+  // Filo kaynaginin satira ozel uyarilari (Glomo disi: kesif-yok, kismi-kurulum).
+  uyarilar.push(...(row.ekUyarilar || []));
+  uyarilar.push(...hedefUyarilari(hedefler, taranmayan, cikan, yakin, ctx.hedefEtiketi));
   const birlesik = uyarilariBirlestir(uyarilar);
   const kurulabilir = !birlesik.some((x) => x.engel) && !!s.surum && !!s.yer;
   return {
@@ -402,6 +476,8 @@ function adayKur(row, ctx) {
     uyarilar: birlesik,
     kurulabilir,
     sonDeneme: ctx.sonDeneme || null,
+    // Glomo disi addan cikarilan + OpenShift'te dogrulanan satir (intranet satirinda alan yok).
+    ...(row.kaynak ? { kaynak: row.kaynak, addanHedef: row.addanHedef || null } : {}),
     _configUrls: configUrls,
   };
 }
@@ -475,12 +551,336 @@ async function yakinKurulumlariOku(simdi) {
   return ix;
 }
 
-/** Tum aday hesabi. deps.loadIntranet(fresh) intranet raporunu verir. */
-async function hesapla(deps, fresh) {
-  const simdi = Date.now();
-  if (!fresh && _onbellek.deger && simdi - _onbellek.at < ONBELLEK_MS) return _onbellek.deger;
+/** Intranet kaynagi: rapor satirlarindan yalniz PROD + kurulum 'yok'. */
+async function intranetKaynagi(deps, fresh) {
   const rapor = await deps.loadIntranet(fresh);
-  const rows = (rapor.rows || []).filter((r) => r.env === 'PROD' && r.kurulum?.durum === 'yok');
+  return {
+    rows: (rapor.rows || []).filter((r) => r.env === 'PROD' && r.kurulum?.durum === 'yok'),
+    izinli: null,
+    meta: {
+      dizinTarihi: rapor.dizinTarihi || null,
+      dizinDurum: rapor.notScanned ? 'kesif-yok' : rapor.dizinDurum || null,
+    },
+  };
+}
+
+/** Dizin taramasi kullanilabilir mi: okunamadi / tarihsiz / DIZIN_BAYAT_MS'den eski -> hayir. */
+function dizinDurumu(migration, simdi) {
+  if (!migration?.dirsReady) return 'okunamadi';
+  const t = Date.parse(`${T(migration.dirScanDate).slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(t)) return 'okunamadi';
+  return simdi - t > DIZIN_BAYAT_MS ? 'bayat' : 'var';
+}
+
+/** Yeni sunucudaki dizin bayraklari -> YOK | VAR | KISMI (null = taranmadi). */
+function sunucuDurumu(f) {
+  if (!f) return null;
+  const parca = [f.hys, f.app, f.conf].filter(Boolean).length;
+  if (parca === 0) return 'YOK';
+  return parca === 3 ? 'VAR' : 'KISMI';
+}
+
+function kismiMetni(h, f) {
+  const mevcut = [
+    ['hysdeploy', f.hys],
+    ['applications', f.app],
+    ['conf', f.conf],
+  ]
+    .filter(([, v]) => v)
+    .map(([ad]) => ad);
+  return `${h} (yalnız ${mevcut.join(' + ')})`;
+}
+
+/** Addan cikarilan (namespace adayli) hedef mi: OpenShift dogrulamasina gider, dogrudan aday-disi degil. */
+const addanMi = (u) =>
+  u?.how === 'fromName' &&
+  !!T(u.application) &&
+  Array.isArray(u.nameCandidates) &&
+  u.nameCandidates.length > 0;
+
+/** Tasima grubunun cozulemeyen / SPA olmayan hedefleri: aday degil, sebep koduyla. */
+function adayDisiListesi(g) {
+  const liste = [];
+  for (const u of g.unresolved || [])
+    if (!addanMi(u))
+      liste.push({
+        hedef: T(u.target),
+        namespace: u.namespace || null,
+        application: u.application || null,
+        neden: u.how === 'ambiguous' ? 'belirsiz' : 'cozulemedi',
+        adaylar: [...(u.candidates || [])],
+      });
+  for (const n of g.nonSpa || [])
+    liste.push({
+      hedef: T(n.target),
+      namespace: n.namespace || null,
+      application: n.application || null,
+      neden: 'spa-degil',
+      adaylar: [],
+    });
+  return liste;
+}
+
+/**
+ * Tasima grubunun bir uygulama satiri -> paket aday satiri (row yok: yeni sunucularda eksik yok).
+ * `ozel` (addan cikarilip OpenShift'te dogrulanan hedef): cluster'lar ve /config adresi SPA kesfinden degil
+ * dogrulamadan gelir.
+ */
+function nonGlomoSatiri(a, izinli, dizinKullanilir, kesifIx, ozel = null) {
+  const sunucular = [];
+  const taranmayan = [];
+  const kismi = [];
+  for (const h of izinli) {
+    const f = dizinKullanilir ? a.perHost?.[h] : null;
+    const d = sunucuDurumu(f);
+    // Obur namespace yazimiyla ('-prod' eksiz / ekli) izi olan sunucu KISMI: host betigi yalniz kalemin
+    // yazimina bakar, oraya ikinci kopya kurardi.
+    const alt = d === 'YOK' ? a.perHostAlt?.[h] : null;
+    if (!d) taranmayan.push(h);
+    else if (alt) {
+      sunucular.push({ host: h, status: 'KISMI' });
+      kismi.push(
+        `${h} (başka namespace yazımıyla kurulu: ${T(alt.namespace)}/${T(a.application)})`,
+      );
+    } else if (d === 'YOK') sunucular.push({ host: h, status: 'YOK' });
+    else if (d === 'KISMI') {
+      sunucular.push({ host: h, status: 'KISMI' });
+      kismi.push(kismiMetni(h, f));
+    }
+  }
+  if (!sunucular.length) return { durum: taranmayan.length ? 'taranmayan' : 'tamam' };
+  const kesif = ozel || kesifIx?.get(anahtar(a.namespace, a.application)) || null;
+  const ekUyarilar = [];
+  if (!kesif)
+    ekUyarilar.push(
+      uyari(
+        'kesif-yok',
+        kesifIx
+          ? "Uygulama SPA keşfinde (nginx bulunan route) yok: OCP cluster'ı ve /config adresi bilinmiyor."
+          : 'SPA keşfi okunamadı: OCP cluster ve /config adresi bilinmiyor.',
+        true,
+      ),
+    );
+  if (kismi.length)
+    ekUyarilar.push(
+      uyari(
+        'kismi-kurulum',
+        `Kısmi kurulum (oraya kurulmaz, elle bakın): ${kismi.join(', ')}`,
+        false,
+      ),
+    );
+  return {
+    durum: 'eksik',
+    row: {
+      env: 'PROD',
+      namespace: T(a.namespace),
+      application: T(a.application),
+      clusters: [...(kesif?.clusters || [])],
+      routeDetay: (kesif?.routeDetay || []).map((d) => ({ ...d })),
+      kurulum: { sunucular, taranmayan },
+      ekUyarilar,
+      ...(ozel ? { kaynak: 'addan-dogrulandi', addanHedef: ozel.hedef } : {}),
+    },
+  };
+}
+
+/** Okumanin ana nesnesi o adla Deployment / Argo Rollout mu ve imaji <ns>/<app>:<etiket> mi. */
+function addanOkumasiUyar(o, ns, app) {
+  const ana = require('../app-hub/filo.cjs').anaNesne(o?.nesneler);
+  if (L(ana?.ad) !== L(app) || !ADDAN_TURLERI.has(L(ana?.tur))) return false;
+  return !!okumaSurumu(o, ns, app).etiket;
+}
+
+/**
+ * Addan cikarilan hedefin OpenShift dogrulamasi. b = {hedef, application, nameCandidates[{namespace, perHost}]}.
+ * Donus: {durum:'dogrulandi', aday, clusters} | {durum:'dogrulanamadi'} | {durum:'belirsiz', namespaces}.
+ */
+function addanDogrula(b, okumalar, katalog) {
+  const { platformOfCluster } = require('../audit/ocp-platforms.cjs');
+  const prodMu = (c) =>
+    platformOfCluster(c) === 'ark' && (katalog.get(L(c)) || []).some((g) => U(g.env) === 'PROD');
+  const dogrulanan = [];
+  for (const a of b.nameCandidates) {
+    const ns = T(a?.namespace);
+    if (!adGecerliMi(ns, b.application)) continue;
+    const clusters = [
+      ...new Set(
+        (okumalar || [])
+          .filter(
+            (o) =>
+              o?.ok &&
+              L(o.namespace) === L(ns) &&
+              prodMu(o.cluster) &&
+              addanOkumasiUyar(o, ns, b.application),
+          )
+          .map((o) => T(o.cluster)),
+      ),
+    ];
+    if (clusters.length) dogrulanan.push({ aday: { ...a, namespace: ns }, clusters });
+  }
+  if (dogrulanan.length === 1) return { durum: 'dogrulandi', ...dogrulanan[0] };
+  if (dogrulanan.length > 1)
+    return { durum: 'belirsiz', namespaces: dogrulanan.map((d) => d.aday.namespace) };
+  return { durum: 'dogrulanamadi' };
+}
+
+/**
+ * Dogrulanan addan hedefi -> nonGlomoSatiri `ozel`'i: /config adresi eski sunucularin bu uygulama icin
+ * proxy ettigi ad (hedef), yalniz dogrulanan PROD cluster'larla; baska satirla paylasilmaz (hedef basina satir).
+ */
+function addanOzel(b, clusters) {
+  return {
+    hedef: T(b.hedef),
+    clusters,
+    routeDetay: [{ host: L(b.hedef), clusters, spa: true, terms: [], paylasilan: false }],
+  };
+}
+
+/**
+ * GLOMO DISI KAYNAK (saf): tasima gorunumu (loadMigration) + SPA kesfi uygulamalari + intranet sunuculari.
+ * Izinli sunucu = 'other'.yeni - intranet - Glomo yeni (HOST_RE). Disarida kalan `haricSunucu` ile gorunur.
+ * @param {{migration: object, kesifApps: object[]|null, intranetSunuculari: string[]}} k
+ */
+function nonGlomoSatirlari(k, simdi) {
+  const gruplar = k?.migration?.groups || [];
+  const g = gruplar.find((x) => x.id === 'other');
+  if (!g) throw hata(502, "Production Taşımaları'nda Glomo dışı grup ('other') yok.");
+  const yasak = new Set([
+    ...(k.intranetSunuculari || []).map(U),
+    ...gruplar.filter((x) => x.id === 'glomo').flatMap((x) => (x.newHosts || []).map(U)),
+  ]);
+  const izinli = [];
+  const haricSunucu = [];
+  for (const h of [...new Set((g.newHosts || []).map(U))])
+    (HOST_RE.test(h) && !yasak.has(h) ? izinli : haricSunucu).push(h);
+  const dizinDurum = dizinDurumu(k.migration, simdi);
+  const kesifIx = Array.isArray(k.kesifApps)
+    ? new Map(
+        k.kesifApps
+          .filter((a) => a?.spa === 'evet')
+          .map((a) => [anahtar(a.namespace, a.application), a]),
+      )
+    : null;
+  const rows = [];
+  const say = { tamam: 0, taranmayan: 0 };
+  for (const a of g.apps || []) {
+    const s = nonGlomoSatiri(a, izinli, dizinDurum === 'var', kesifIx);
+    if (s.row) rows.push(s.row);
+    else say[s.durum] += 1;
+  }
+  // Addan cikarilan hedefler: OpenShift okumasi hesapla()'da; dogrulanirsa satir burada kurulur.
+  const fqdnSonra = (h) => Number(!h.includes('.'));
+  const bekleyen = (g.unresolved || [])
+    .filter(addanMi)
+    .map((u) => ({
+      hedef: T(u.target),
+      application: T(u.application),
+      nameCandidates: u.nameCandidates,
+    }))
+    .sort((x, y) => fqdnSonra(x.hedef) - fqdnSonra(y.hedef));
+  const addanAnahtarlar = new Set();
+  const addan = {
+    bekleyen,
+    /** Dogrulanan hedef -> {row} | {durum}; ayni (ns, app) zaten cozulmus satirsa 'yinelenen'. */
+    satir(b, d) {
+      const a = {
+        namespace: d.aday.namespace,
+        application: b.application,
+        perHost: d.aday.perHost,
+        perHostAlt: d.aday.perHostAlt,
+      };
+      const k = anahtar(a.namespace, a.application);
+      // Cozulmus satir ya da ayni uygulamanin onceki addan hedefi (FQDN + ciplak upstream adi) varsa tekrar
+      // satir kurulmaz; bekleyen FQDN once siralidir (/config adresi gecerli olan kalir).
+      if (addanAnahtarlar.has(k) || rows.some((r) => anahtar(r.namespace, r.application) === k))
+        return { durum: 'yinelenen' };
+      addanAnahtarlar.add(k);
+      return nonGlomoSatiri(a, izinli, dizinDurum === 'var', kesifIx, addanOzel(b, d.clusters));
+    },
+    say,
+  };
+  return {
+    rows,
+    izinli,
+    addan,
+    meta: {
+      dizinTarihi: k.migration?.dirScanDate || null,
+      dizinDurum,
+      filoBilgi: {
+        sunucular: izinli,
+        haricSunucu,
+        kesifDurum: kesifIx ? 'var' : 'okunamadi',
+        tamamUygulama: say.tamam,
+        taranmayanUygulama: say.taranmayan,
+        adayDisi: adayDisiListesi(g),
+      },
+    },
+  };
+}
+
+/** Glomo disi kaynagi: deps.loadNonGlomo(fresh) -> {migration, kesifApps, intranetSunuculari}. */
+async function nonGlomoKaynagi(deps, fresh, simdi) {
+  return nonGlomoSatirlari(await deps.loadNonGlomo(fresh), simdi);
+}
+
+const KAYNAKLAR = { intranet: intranetKaynagi, nonglomo: nonGlomoKaynagi };
+
+/** Son denemenin sunuculari filonun izinli sunucularina daraltilir (obur filonun isi gorunmesin). */
+function sonDenemeSuz(d, izinli) {
+  if (!d || !izinli) return d;
+  const sunucular = d.sunucular.filter((s) => izinli.has(U(s.host)));
+  return sunucular.length ? { ...d, sunucular } : null;
+}
+
+/**
+ * Addan cikarilan hedefleri OpenShift okumasiyla dogrular. Dogrulanan ve yeni sunucularda eksik olan
+ * satirlar (okumalariyla) doner; dogrulanamayan / belirsiz hedef kaynak.meta.filoBilgi.adayDisi'ye eklenir.
+ * Katalog okunamazsa hicbiri dogrulanmaz (PROD cluster bilinmez).
+ */
+async function addanSatirlari(kaynak, katalog, katalogHata) {
+  const { bekleyen, satir, say } = kaynak.addan;
+  const { sinirliParalel } = require('../app-hub/veri.cjs')._ic;
+  const okumalar = await sinirliParalel(bekleyen, PARALEL, (b) =>
+    okumalariOku(b.application).catch(() => []),
+  );
+  const satirlar = [];
+  const okumaListesi = [];
+  const adayDisi = kaynak.meta.filoBilgi.adayDisi;
+  bekleyen.forEach((b, i) => {
+    const d = katalogHata ? { durum: 'dogrulanamadi' } : addanDogrula(b, okumalar[i], katalog);
+    if (d.durum !== 'dogrulandi') {
+      adayDisi.push({
+        hedef: b.hedef,
+        namespace: null,
+        application: b.application,
+        neden: d.durum === 'belirsiz' ? 'belirsiz' : 'addan-dogrulanamadi',
+        // belirsiz: dogrulanan namespace'ler; dogrulanamadi: denenenler.
+        adaylar: (d.durum === 'belirsiz'
+          ? d.namespaces
+          : b.nameCandidates.map((c) => T(c?.namespace))
+        ).map((ns) => `${ns}/${b.application}`),
+      });
+      return;
+    }
+    const s = satir(b, d);
+    if (s.row) {
+      satirlar.push(s.row);
+      okumaListesi.push(okumalar[i]);
+    } else if (s.durum in say) say[s.durum] += 1;
+  });
+  kaynak.meta.filoBilgi.tamamUygulama = say.tamam;
+  kaynak.meta.filoBilgi.taranmayanUygulama = say.taranmayan;
+  return { satirlar, okumaListesi };
+}
+
+/** Tum aday hesabi (filo basina). */
+async function hesapla(filo, deps, fresh) {
+  const simdi = Date.now();
+  const ob = _onbellek.get(filo.id);
+  if (!fresh && ob && simdi - ob.at < ONBELLEK_MS) return ob.deger;
+  const kaynak = await KAYNAKLAR[filo.id](deps, fresh, simdi);
+  const rows = [...kaynak.rows];
+  const izinli = kaynak.izinli ? new Set(kaynak.izinli) : null;
   const { katalog, katalogHata } = await katalogOku();
   const sonDenemeler = await sonDenemeleriOku().catch(() => new Map());
   const yakin = await yakinKurulumlariOku(simdi);
@@ -488,6 +888,11 @@ async function hesapla(deps, fresh) {
   const okumalar = await sinirliParalel(rows, PARALEL, (r) =>
     okumalariOku(T(r.application)).catch(() => []),
   );
+  if (kaynak.addan) {
+    const { satirlar, okumaListesi } = await addanSatirlari(kaynak, katalog, katalogHata);
+    rows.push(...satirlar);
+    okumalar.push(...okumaListesi);
+  }
   const adaylar = rows.map((r, i) =>
     adayKur(r, {
       katalog,
@@ -495,16 +900,20 @@ async function hesapla(deps, fresh) {
       okumalar: okumalar[i],
       simdi,
       yakin,
-      sonDeneme: sonDenemeler.get(anahtar(r.namespace, r.application)),
+      izinli,
+      hedefEtiketi: filo.hedefEtiketi,
+      sonDeneme: sonDenemeSuz(sonDenemeler.get(anahtar(r.namespace, r.application)), izinli),
     }),
   );
   const deger = {
     hesaplandi: new Date(simdi).toISOString(),
-    dizinTarihi: rapor.dizinTarihi || null,
-    dizinDurum: rapor.notScanned ? 'kesif-yok' : rapor.dizinDurum || null,
+    dizinTarihi: kaynak.meta.dizinTarihi,
+    dizinDurum: kaynak.meta.dizinDurum,
     adaylar,
+    izinli: kaynak.izinli,
+    ...(kaynak.meta.filoBilgi ? { filoBilgi: kaynak.meta.filoBilgi } : {}),
   };
-  _onbellek = { at: simdi, deger };
+  _onbellek.set(filo.id, { at: simdi, deger });
   return deger;
 }
 
@@ -563,7 +972,10 @@ function secimiEsle(secim, adaylar) {
   return { secilen, red };
 }
 
-async function gecmisYaz(u, serverId, templateId, mod, job, items) {
+async function gecmisYaz(filo, u, serverId, templateId, mod, job, items) {
+  // Intranet params'i eskisiyle birebir (filo alani yalniz Glomo disinda; ayirt edici platform).
+  const params = { platform: filo.platform, mode: mod, items };
+  if (filo.id !== 'intranet') params.filo = filo.id;
   try {
     await require('../db/index.cjs').query(
       `INSERT INTO ansible_job_history (username, awx_server_id, template_id, template_name, job_id, status, params) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -571,15 +983,15 @@ async function gecmisYaz(u, serverId, templateId, mod, job, items) {
         u.username || 'unknown',
         serverId,
         templateId,
-        `${TEMPLATE_ONEK}: ${mod === 'apply' ? 'uygula' : 'plan'}`,
+        `${filo.templateOnek}: ${mod === 'apply' ? 'uygula' : 'plan'}`,
         job?.jobId,
         job?.status || 'pending',
-        JSON.stringify({ platform: PLATFORM, mode: mod, items }),
+        JSON.stringify(params),
       ],
     );
     return null;
   } catch (e) {
-    console.error('[IntranetSPA] paket kurulumu is gecmisi yazilamadi:', e.message);
+    console.error(`${filo.log} paket kurulumu is gecmisi yazilamadi:`, e.message);
     return `İş başladı ama iş geçmişine yazılamadı (${e.message}): bu iş eşzamanlı iş denetiminde ve sonuç ekranında görünmez; bitene kadar aynı uygulamada yeni iş başlatmayın, sonucu AWX'ten izleyin.`;
   }
 }
@@ -594,13 +1006,13 @@ function denetle(req, eylem, detay) {
 
 // ── Is sonucu ──────────────────────────────────────────────────────────────────
 
-async function isSahipligi(serverId, jobId) {
+async function isSahipligi(filo, serverId, jobId) {
   const { rows } = await require('../db/index.cjs').query(
     `SELECT TOP 2 template_id, template_name, params, username, started_at
        FROM ansible_job_history
       WHERE awx_server_id = $1 AND job_id = $2 AND template_name LIKE $3
       ORDER BY id DESC`,
-    [serverId, jobId, `${TEMPLATE_ONEK}%`],
+    [serverId, jobId, `${filo.templateOnek}%`],
   );
   if (rows?.length !== 1) return null;
   let params = null;
@@ -611,7 +1023,7 @@ async function isSahipligi(serverId, jobId) {
   }
   const templateId = Number(rows[0].template_id);
   if (
-    params?.platform !== PLATFORM ||
+    params?.platform !== filo.platform ||
     !Array.isArray(params.items) ||
     !Number.isInteger(templateId)
   )
@@ -737,9 +1149,10 @@ async function planSatirlari(n, sahiplik) {
 async function planiDogrula(n, ctx) {
   if (n.serverId !== ctx.serverId)
     throw hata(409, 'Plan başka bir AWX sunucusunda koşmuş; yeniden planlayın.');
-  const sahiplik = await isSahipligi(n.serverId, n.jobId);
-  if (!sahiplik) throw hata(404, 'Plan işi bulunamadı (Intranet SPA paket kurulumu planı değil).');
-  if (sahiplik.mod !== 'plan' || sahiplik.sablonAdi !== PLAN_ADI)
+  // Filo kapisi: oneki ve platformu obur filonun olan plan burada bulunmaz (404).
+  const sahiplik = await isSahipligi(ctx.filo, n.serverId, n.jobId);
+  if (!sahiplik) throw hata(404, `Plan işi bulunamadı (${ctx.filo.templateOnek} planı değil).`);
+  if (sahiplik.mod !== 'plan' || sahiplik.sablonAdi !== planAdi(ctx.filo))
     throw hata(409, 'Belirtilen iş bir plan işi değil.');
   if (sahiplik.kullanici !== ctx.kullanici) throw hata(409, 'Plan başka bir kullanıcıya ait.');
   if (sahiplik.templateId !== ctx.templateId)
@@ -777,7 +1190,7 @@ function planaBagla(kalemler, plan) {
   return sonuc;
 }
 
-async function isBittiMi(serverId, jobId) {
+async function isBittiMi(filo, serverId, jobId) {
   const { rows } = await require('../db/index.cjs').query(
     `SELECT TOP 1 1 AS var FROM spa_paket_kurulum WHERE server_id = $1 AND job_id = $2`,
     [serverId, jobId],
@@ -795,31 +1208,31 @@ async function isBittiMi(serverId, jobId) {
   if (!BITTI.has(st?.status)) return false;
   // Ekran yoklamadan kapanmis olabilir: bitmis isin sonucu burada da tabloya yazilir, yoksa
   // 24 saatlik yakin-kurulum kapisi bu sunuculari goremezdi.
-  await sonucuSessizKaydet({ serverId, jobId }, st);
+  await sonucuSessizKaydet(filo, { serverId, jobId }, st);
   return true;
 }
 
 /** Bitmis isin artifact'i sahiplik ve kalemlerle eslesiyorsa tabloya yazar; hata kapilari durdurmaz. */
-async function sonucuSessizKaydet(n, st) {
+async function sonucuSessizKaydet(filo, n, st) {
   try {
-    const sahiplik = await isSahipligi(n.serverId, n.jobId);
+    const sahiplik = await isSahipligi(filo, n.serverId, n.jobId);
     if (!sahiplik || st?.templateId !== sahiplik.templateId) return;
     const sonuc = require('../opsx/index.cjs').extractStatsKey(st.artifacts, STATS_KEY);
     if (!sonuc || !artifactEslesir(sonuc, sahiplik)) return;
     if (await sonucYaz(n.serverId, n.jobId, sahiplik, tabloSatirlari(sonuc, sahiplik)))
       onbellekSil();
   } catch (e) {
-    console.warn(`[IntranetSPA] is #${n.jobId} sonucu yazilamadi:`, e.message);
+    console.warn(`${filo.log} is #${n.jobId} sonucu yazilamadi:`, e.message);
   }
 }
 
-/** Son 24 saatte baslamis, secimle kesisen ve bitmemis kurulum isi varsa 409. */
-async function eszamanliIsDenetle(secim, simdi) {
+/** Son 24 saatte baslamis, secimle kesisen ve bitmemis kurulum isi (ayni filo) varsa 409. */
+async function eszamanliIsDenetle(filo, secim, simdi) {
   const istenen = new Set(secim.map((s) => anahtar(s.namespace, s.application)));
   const { rows } = await require('../db/index.cjs').query(
     `SELECT awx_server_id, job_id, params, started_at FROM ansible_job_history
       WHERE template_name LIKE $1 AND started_at >= DATEADD(HOUR, -24, GETUTCDATE())`,
-    [`${TEMPLATE_ONEK}%`],
+    [`${filo.templateOnek}%`],
   );
   const isler = new Map();
   for (const r of rows || []) {
@@ -830,14 +1243,14 @@ async function eszamanliIsDenetle(secim, simdi) {
     } catch {
       continue;
     }
-    if (params?.platform !== PLATFORM || !Array.isArray(params.items)) continue;
+    if (params?.platform !== filo.platform || !Array.isArray(params.items)) continue;
     const kesisir = params.items.some((i) => istenen.has(anahtar(i?.namespace, i?.application)));
     const jobId = Number(r.job_id);
     if (kesisir && Number.isInteger(jobId) && jobId > 0)
       isler.set(`${r.awx_server_id}|${jobId}`, { serverId: Number(r.awx_server_id), jobId });
   }
   for (const is of isler.values())
-    if (!(await isBittiMi(is.serverId, is.jobId)))
+    if (!(await isBittiMi(filo, is.serverId, is.jobId)))
       throw hata(409, `Bu uygulama için süren bir kurulum işi var (#${is.jobId}).`);
 }
 
@@ -846,25 +1259,44 @@ async function eszamanliIsDenetle(secim, simdi) {
 // Gec require: auth modulu testlerde sahtelenir. Ad route-auth-order RO1b bekcisinin aradigi kapi adidir.
 const requireAdmin = (req, res, next) => require('../auth/index.cjs').requireAdmin(req, res, next);
 
-async function adaylarUcu(req, res, deps) {
+async function adaylarUcu(filo, req, res, deps) {
   try {
-    const d = await hesapla(deps, String(req.query.fresh || '') === '1');
+    const d = await hesapla(filo, deps, String(req.query.fresh || '') === '1');
     const adaylar = d.adaylar.map(disaVer);
     res.json({
       ok: true,
+      // Intranet yaniti eskisiyle birebir; Glomo disi filo kimligi ve kaynak bilgisini ek tasir.
+      ...(filo.id === 'intranet' ? {} : { filo: filo.id }),
       hesaplandi: d.hesaplandi,
       dizinTarihi: d.dizinTarihi,
       dizinDurum: d.dizinDurum,
       ozet: { toplam: adaylar.length, kurulabilir: adaylar.filter((a) => a.kurulabilir).length },
       adaylar,
+      ...(d.filoBilgi ? { filoBilgi: d.filoBilgi } : {}),
     });
   } catch (e) {
-    console.error('[IntranetSPA] paket adaylari hatasi:', e.message);
+    console.error(`${filo.log} paket adaylari hatasi:`, e.message);
     res.status(502).json({ ok: false, error: 'Paket adayları hesaplanamadı.' });
   }
 }
 
-async function kurUcu(req, res, deps) {
+/**
+ * Filonun izinli sunuculari: kalemlerin her sunucusu listede olmali (savunma; aday hesabi zaten suzer).
+ * Intranet'te liste yok. spi_allowed_hosts GONDERILMEZ (iki filoda da): playbook'un izinli sunucu kapisi
+ * AWX sablonunun Variables alanindaki yonetici listesidir ve Portal'dan BAGIMSIZ ikinci kapi olarak kalir
+ * (Glomo disi sunucular o listeye elle eklenir; eklenmediyse plan girdi kapisinda guvenle durur).
+ */
+function izinliSunucuDenetle(filo, items, izinli) {
+  if (filo.id === 'intranet') return;
+  const kume = new Set((izinli || []).map(U));
+  if (!kume.size)
+    throw hata(409, `${filo.hedefEtiketi} listesi boş (kurum ayarı); iş başlatılmadı.`);
+  const disarida = items.flatMap((k) => k.hosts.filter((h) => !kume.has(U(h))));
+  if (disarida.length)
+    throw hata(409, `İzinli olmayan sunucu: ${[...new Set(disarida)].join(', ')}`);
+}
+
+async function kurUcu(filo, req, res, deps) {
   const b = req.body || {};
   const sd = secimDogrula(b);
   if (sd.hata) return res.status(400).json({ ok: false, error: sd.hata });
@@ -888,10 +1320,10 @@ async function kurUcu(req, res, deps) {
     const simdi = Date.now();
     const kullanici = req.session?.user?.username || 'unknown';
     const plan = planNo
-      ? await planiDogrula(planNo, { serverId, templateId, kullanici, simdi })
+      ? await planiDogrula(planNo, { filo, serverId, templateId, kullanici, simdi })
       : null;
-    await eszamanliIsDenetle(sd.secim, simdi);
-    const d = await hesapla(deps, true);
+    await eszamanliIsDenetle(filo, sd.secim, simdi);
+    const d = await hesapla(filo, deps, true);
     const es = secimiEsle(sd.secim, d.adaylar);
     if (es.red.length)
       return res
@@ -899,14 +1331,15 @@ async function kurUcu(req, res, deps) {
         .json({ ok: false, error: `Kurulabilir değil: ${es.red.join(', ')}. Sayfayı yenileyin.` });
     const tumKalemler = es.secilen.map(kalem);
     const items = plan ? planaBagla(tumKalemler, plan) : tumKalemler;
+    izinliSunucuDenetle(filo, items, d.izinli);
     extraVars = { spi_mode: uygula ? 'apply' : 'plan', spi_items: items };
   } catch (e) {
     return res.status(e.status || 502).json({ ok: false, error: e.message });
   }
-  return baslat(req, res, { serverId, templateId, extraVars, uygula });
+  return baslat(req, res, { filo, serverId, templateId, extraVars, uygula });
 }
 
-async function baslat(req, res, { serverId, templateId, extraVars, uygula }) {
+async function baslat(req, res, { filo, serverId, templateId, extraVars, uygula }) {
   const mod = extraVars.spi_mode;
   const items = extraVars.spi_items.map(kimlik);
   try {
@@ -923,8 +1356,8 @@ async function baslat(req, res, { serverId, templateId, extraVars, uygula }) {
       '',
       u,
     );
-    const gecmisHatasi = await gecmisYaz(u, serverId, templateId, mod, job, items);
-    denetle(req, uygula ? 'spa_paket_kurulum_uygula' : 'spa_paket_kurulum_plan', {
+    const gecmisHatasi = await gecmisYaz(filo, u, serverId, templateId, mod, job, items);
+    denetle(req, `${filo.eylemOnek}_${uygula ? 'uygula' : 'plan'}`, {
       items,
       serverId,
       jobId: job?.jobId || null,
@@ -951,19 +1384,17 @@ function isNumaralari(req) {
   return { serverId, jobId };
 }
 
-async function isUcu(req, res, deps) {
+async function isUcu(filo, req, res, deps) {
   const n = isNumaralari(req);
   if (!n) return res.status(400).json({ ok: false, error: 'Geçersiz iş numarası.' });
   let sahiplik;
   try {
-    sahiplik = await isSahipligi(n.serverId, n.jobId);
+    sahiplik = await isSahipligi(filo, n.serverId, n.jobId);
   } catch (e) {
     return res.status(424).json({ ok: false, error: `İş kaydı okunamadı: ${e?.message || e}` });
   }
   if (!sahiplik)
-    return res
-      .status(404)
-      .json({ ok: false, error: 'Bu iş bir Intranet SPA paket kurulumu işi değil.' });
+    return res.status(404).json({ ok: false, error: `Bu iş bir ${filo.templateOnek} işi değil.` });
   try {
     const st = await require('../ansible/runner.cjs').getJobStatusOnServer(n.serverId, n.jobId);
     if (!Number.isInteger(st.templateId) || st.templateId !== sahiplik.templateId)
@@ -1012,15 +1443,36 @@ async function bitmisIs(res, deps, n, sahiplik, st) {
  * @param {{loadIntranet: (fresh: boolean) => Promise<object>, intranetOnbellekSil?: () => void}} deps
  */
 function mount(router, deps) {
-  router.get('/intranet/paket/adaylar', requireAdmin, (req, res) => adaylarUcu(req, res, deps));
-  router.post('/intranet/paket/kur', requireAdmin, (req, res) => kurUcu(req, res, deps));
+  const f = FILOLAR.intranet;
+  router.get('/intranet/paket/adaylar', requireAdmin, (req, res) => adaylarUcu(f, req, res, deps));
+  router.post('/intranet/paket/kur', requireAdmin, (req, res) => kurUcu(f, req, res, deps));
   router.get('/intranet/paket/is/:serverId/:jobId', requireAdmin, (req, res) =>
-    isUcu(req, res, deps),
+    isUcu(f, req, res, deps),
+  );
+}
+
+/**
+ * Glomo disi uclari Denetim router'ina baglar (/api/denetim/nginx-migration/paket/*: Denetim router'i
+ * requireAuth + NginxConsole + tab:nginx:spa kapilarini uygular, burada her uc AYRICA requireAdmin).
+ * @param {import('express').Router} router
+ * @param {{loadNonGlomo: (fresh: boolean) => Promise<{migration: object, kesifApps: object[]|null, intranetSunuculari: string[]}>}} deps
+ */
+function mountNonGlomo(router, deps) {
+  const f = FILOLAR.nonglomo;
+  router.get('/nginx-migration/paket/adaylar', requireAdmin, (req, res) =>
+    adaylarUcu(f, req, res, deps),
+  );
+  router.post('/nginx-migration/paket/kur', requireAdmin, (req, res) => kurUcu(f, req, res, deps));
+  router.get('/nginx-migration/paket/is/:serverId/:jobId', requireAdmin, (req, res) =>
+    isUcu(f, req, res, deps),
   );
 }
 
 module.exports = {
   mount,
+  mountNonGlomo,
+  FILOLAR,
+  ADAY_DISI_NEDENLERI,
   onbellekSil,
   REGISTRY_KEY,
   STATS_KEY,
@@ -1039,5 +1491,11 @@ module.exports = {
     configAdresleri,
     tabloSatirlari,
     artifactEslesir,
+    nonGlomoSatirlari,
+    addanDogrula,
+    sunucuDurumu,
+    dizinDurumu,
+    sonDenemeSuz,
+    izinliSunucuDenetle,
   },
 };

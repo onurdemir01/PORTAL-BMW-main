@@ -29,6 +29,7 @@ import {
 } from '@/api/nginxMigrationApi';
 import { ansibleApi, type AwxServer } from '@/api/ansibleApi';
 import { Modal } from '@/components/common/Modal';
+import { PaketKurulumBolumu } from '@/components/IntranetPaketKurulum';
 import { useAuth } from '@/contexts/AuthContext';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import {
@@ -830,6 +831,12 @@ export default function NginxProdMigration() {
             onTrack={(app) => setEditing({ group: g, app })}
           />
         ))}
+
+      {/* Glomo disi paket kurulumu (2026-11-28): yeni sunucularda eksik SPA'lari Artifactory'den kurar.
+          Yalniz Admin'e cizilir (isAdmin); uclar da yalniz Admin. */}
+      {isAdmin && (groupId || data.groups[0]?.id) === 'other' && (
+        <PaketKurulumBolumu filo="nonglomo" />
+      )}
 
       <Modal
         open={!!pending}

@@ -160,11 +160,25 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
  * listesine girmez. "Ad boyle diyor" ile "envanterde var" ayni sey degil.
  */
 function deriveFromName(host) {
+  const c = nameCandidates(host);
+  if (!c) return null;
+  return { namespace: c.namespaces[c.namespaces.length - 1], application: c.application };
+}
+
+/**
+ * Addan cikarimin namespace adaylari, resolveTarget'in deneme sirasiyla: once yazildigi gibi, sonra
+ * "-prod" eklenmis (zaten -prod ile bitiyorsa tek aday). deriveFromName son adayi (-prod'lu) verir;
+ * Glomo disi paket kurulumu (spa-report/paket-kurulum.cjs) ikisini de OpenShift okumasinda dener.
+ * @returns {{application: string, namespaces: string[]} | null}
+ */
+function nameCandidates(host) {
   const m = /^(.*?-v\d+)-(.+)$/i.exec(labelOf(host));
   if (!m) return null;
-  const application = m[1];
   const ns = m[2];
-  return { namespace: ns.endsWith(PROD_SUFFIX) ? ns : ns + PROD_SUFFIX, application };
+  return {
+    application: m[1],
+    namespaces: ns.endsWith(PROD_SUFFIX) ? [ns] : [ns, ns + PROD_SUFFIX],
+  };
 }
 
 /** Cozum haritalari: route adresi/etiketi -> ns, "<app>-<ns>" -> [(ns, app)].
@@ -910,9 +924,19 @@ function buildMigration({
         .sort((a, b) => a.service.localeCompare(b.service) || a.location.localeCompare(b.location)),
     });
 
-    const appRows = [...apps.values()].map((row) => {
-      const key = row.namespace + '/' + row.application;
+    // Yeni sunucu basina dizin bayraklari (null = taranmadi); uygulama satirlari ve addan cikarilan
+    // hedeflerin namespace adaylari ayni kuralla.
+    // perHostAlt (yalniz Glomo disi paket kurulumu okur, ekran degil): ayni uygulamanin OBUR namespace
+    // yaziminda ('-prod' eksiz / ekli) izi olan taranmis sunucular -> {namespace, hys, app, conf}. Sayimlara
+    // ve status'e girmez (ekran davranisi degismez); paket kurulumu o sunucuya ikinci kopya kurmasin diye.
+    const perHostOf = (ns, app) => {
+      const key = L(ns) + '/' + L(app);
+      const altNs = L(ns).endsWith(PROD_SUFFIX)
+        ? L(ns).slice(0, -PROD_SUFFIX.length)
+        : L(ns) + PROD_SUFFIX;
+      const altKey = altNs ? altNs + '/' + L(app) : null;
       const perHost = {};
+      const perHostAlt = {};
       let readyHosts = 0;
       let scanned = 0;
       for (const nh of newHosts) {
@@ -924,7 +948,16 @@ function buildMigration({
         const f = dirs.get(nh).get(key) || { hys: false, app: false, conf: false };
         perHost[nh] = f;
         if (f.hys && f.app) readyHosts++;
+        const a = altKey ? dirs.get(nh).get(altKey) : null;
+        if (a && (a.hys || a.app || a.conf)) perHostAlt[nh] = { namespace: altNs, ...a };
       }
+      return { perHost, perHostAlt, readyHosts, scanned };
+    };
+    const appRows = [...apps.values()].map((row) => {
+      const { perHost, perHostAlt, readyHosts, scanned } = perHostOf(
+        row.namespace,
+        row.application,
+      );
       // hazir: TARANAN her yeni sunucuda hys+app var. Taranmamis sunucu (2026-09-21: AP32-35 yeni
       // eklendi, ilk tarama gelene kadar) hazirligi ENGELLEMEZ — aksi halde tum liste "kismi"ye
       // dusup ozet %0 gosteriyordu; taranmayanlar grupta ayrica (newHostsScanned) gorunur.
@@ -934,7 +967,14 @@ function buildMigration({
         if (readyHosts === 0) return 'missing';
         return 'partial';
       })();
-      return { ...finish(row), perHost, readyHosts, scannedHosts: scanned, status };
+      return {
+        ...finish(row),
+        perHost,
+        ...(Object.keys(perHostAlt).length ? { perHostAlt } : {}),
+        readyHosts,
+        scannedHosts: scanned,
+        status,
+      };
     });
     const order = { missing: 0, partial: 1, 'not-scanned': 2, ready: 3 };
     appRows.sort(
@@ -1041,8 +1081,25 @@ function buildMigration({
       serviceLocations,
       apps: appRows,
       nonSpa: [...nonSpa.values()].map(finish).sort((a, b) => a.target.localeCompare(b.target)),
+      // Addan cikarilan hedefe namespace adaylari ve yeni sunucu dizin bayraklari eklenir (Glomo disi
+      // paket kurulumu OpenShift'te dogrularsa kullanir; ekran kullanmaz).
       unresolved: [...unresolved.values()]
         .map(finish)
+        .map((row) => {
+          const c = row.how === 'fromName' ? nameCandidates(row.target) : null;
+          if (!c) return row;
+          return {
+            ...row,
+            nameCandidates: c.namespaces.map((ns) => {
+              const { perHost, perHostAlt } = perHostOf(ns, c.application);
+              return {
+                namespace: ns,
+                perHost,
+                ...(Object.keys(perHostAlt).length ? { perHostAlt } : {}),
+              };
+            }),
+          };
+        })
         .sort((a, b) => a.target.localeCompare(b.target)),
       totals: {
         // location ilerlemesi (SPA + SPA-disi + cozulemeyen; vhost'un tamami)
@@ -1239,6 +1296,7 @@ module.exports = {
   resolveTarget,
   buildResolverMaps,
   deriveFromName,
+  nameCandidates,
   isSpaApp,
   isSpaLabel,
   migrationGroups,

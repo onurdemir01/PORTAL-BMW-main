@@ -6,6 +6,7 @@
 //   NM3 taramayi tazele / yenile / veri okunamadi
 //   NM4 CSV: basliklar yeni sunucularla, satirda takip ve yeni sunucu durumu
 //   NM5 gecis takibi: tek kayit (red, istisna) ve toplu kayit (zorunlu tarih, kismi basari, secim temizlenir)
+//   NM8 Glomo disi paket kurulumu bolumu yalniz Admin'e ve yalniz Glomo disi ('other') grupta, filo nonglomo
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -52,6 +53,10 @@ vi.mock('@/utils/csv', async (orig) => ({
   downloadCsv: api.csv,
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: api.toast }));
+// Paket kurulumu bolumu kendi testinde (IntranetPaketKurulum.test.tsx); burada yalniz nerede ve kime cizildigi.
+vi.mock('@/components/IntranetPaketKurulum', () => ({
+  PaketKurulumBolumu: ({ filo }: { filo: string }) => <div data-testid="paket-bolumu">{filo}</div>,
+}));
 
 const ESKI = 'ORRVPP01';
 const YENI = 'ORNGXP44';
@@ -626,5 +631,31 @@ describe('Nginx PROD taşıması: sıralama, süzgeçler, yönetici ayarı', () 
     expect(
       await screen.findByText('AWX sunucu listesi alınamadı; ID elle girilebilir.'),
     ).toBeTruthy();
+  });
+});
+
+describe('Nginx PROD taşıması: Glomo dışı paket kurulumu bölümü', () => {
+  function ikiGrup(): NginxMigrationResult {
+    const v = veri();
+    const other = v.groups[0];
+    return {
+      ...v,
+      groups: [{ ...other, id: 'glomo', label: 'GLOMO', apps: [] }, other],
+    } as unknown as NginxMigrationResult;
+  }
+  it('NM8 yalnız Admin ve yalnız Glomo dışı grup; filo nonglomo', async () => {
+    api.nginxMigration.mockResolvedValue(ikiGrup());
+    api.rol = 'Admin';
+    const { unmount } = render(<NginxProdMigration />);
+    await screen.findByRole('button', { name: /^GLOMO/ });
+    expect(screen.queryByTestId('paket-bolumu')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^WEBFORMS/ }));
+    expect((await screen.findByTestId('paket-bolumu')).textContent).toBe('nonglomo');
+    unmount();
+    api.rol = 'User';
+    render(<NginxProdMigration />);
+    fireEvent.click(await screen.findByRole('button', { name: /^WEBFORMS/ }));
+    await screen.findByRole('checkbox', { name: 'hazir seç' });
+    expect(screen.queryByTestId('paket-bolumu')).toBeNull();
   });
 });

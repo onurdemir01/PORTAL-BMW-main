@@ -546,7 +546,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_portal/spa_package_install/spa_package_install.yml set_stats sonucu, Portal yazar",
-        "dosya": "server/spa-report/paket-kurulum.cjs:615",
+        "dosya": "server/spa-report/paket-kurulum.cjs:1089",
         "nasil": "iş bitince (server_id, job_id) başına bir kez INSERT (UPDLOCK ile tekrar yazılmaz)",
         "ne_zaman": "Paket kurulumu işi bitip ekran yokladığında ya da eşzamanlı iş denetimi bitmiş işi gördüğünde"
       }
@@ -554,7 +554,7 @@
     "okuyanlar": [
       {
         "ad": "Intranet SPA > paket kurulumu: son deneme, plan bağlılığı, 24 saat yakın kurulum kapısı",
-        "dosya": "server/spa-report/paket-kurulum.cjs:370"
+        "dosya": "server/spa-report/paket-kurulum.cjs:508"
       }
     ],
     "saklama": "Silinmez; satır sayısı küçük (yalnız elle başlatılan kurulum işleri, iş başına en çok 50 kalem x 8 sunucu).",
@@ -2089,19 +2089,19 @@
       {
         "tur": "portal",
         "ad": "Denetim > Nginx Audit: PUT/DELETE /api/denetim/nginx-audit/allowed (Admin)",
-        "dosya": "server/audit/denetim.cjs:1656",
-        "nasil": "tekil INSERT (varsa atla), DELETE by id (server/audit/denetim.cjs:1666)",
+        "dosya": "server/audit/denetim.cjs:1662",
+        "nasil": "tekil INSERT (varsa atla), DELETE by id (server/audit/denetim.cjs:1672)",
         "ne_zaman": "Admin elle ekler/siler"
       }
     ],
     "okuyanlar": [
       {
         "ad": "Nginx Audit sapma hesabi (GET /api/denetim/nginx-audit)",
-        "dosya": "server/audit/denetim.cjs:1512"
+        "dosya": "server/audit/denetim.cjs:1518"
       },
       {
         "ad": "GET /api/denetim/nginx-audit/allowed",
-        "dosya": "server/audit/denetim.cjs:1625"
+        "dosya": "server/audit/denetim.cjs:1631"
       }
     ],
     "saklama": "yok (elle yonetilen kucuk liste)",
@@ -2118,7 +2118,7 @@
       {
         "tur": "portal",
         "ad": "PUT/DELETE /api/denetim/nginx-audit/exceptions/:host (Admin)",
-        "dosya": "server/audit/denetim.cjs:1698",
+        "dosya": "server/audit/denetim.cjs:1704",
         "nasil": "host basina upsert (UPDATE yoksa INSERT :1694), DELETE (:1773)",
         "ne_zaman": "Admin elle"
       },
@@ -2133,7 +2133,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Audit ozet/listesi (GET /api/denetim/nginx-audit)",
-        "dosya": "server/audit/denetim.cjs:1587"
+        "dosya": "server/audit/denetim.cjs:1593"
       }
     ],
     "saklama": "yok; kapanmis sunucunun satiri eski-sunucu temizliginde silinir",
@@ -2231,7 +2231,7 @@
       },
       {
         "ad": "Denetim yanitlari",
-        "dosya": "server/audit/denetim.cjs:179",
+        "dosya": "server/audit/denetim.cjs:185",
         "uzerinden": "server/audit/nginx-host-labels.cjs"
       }
     ],
@@ -4263,7 +4263,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Deployment Scripts (/api/denetim/deploy-scripts)",
-        "dosya": "server/audit/denetim.cjs:2592"
+        "dosya": "server/audit/denetim.cjs:2598"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4288,7 +4288,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (/api/denetim/init-scripts) - ham sha512; load_date varsa veri yasi",
-        "dosya": "server/audit/denetim.cjs:1971"
+        "dosya": "server/audit/denetim.cjs:1977"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4313,7 +4313,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (vhosting8)",
-        "dosya": "server/audit/denetim.cjs:1972"
+        "dosya": "server/audit/denetim.cjs:1978"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4338,7 +4338,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (/api/denetim/init-scripts) - norm/CR/durum ve veri yasi",
-        "dosya": "server/audit/denetim.cjs:1975"
+        "dosya": "server/audit/denetim.cjs:1981"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir); scan_date = kosunun zaman damgasi",
@@ -4363,7 +4363,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (/api/denetim/init-scripts) - ekip surumu",
-        "dosya": "server/audit/denetim.cjs:1961"
+        "dosya": "server/audit/denetim.cjs:1967"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4997,7 +4997,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA (match_by)",
-        "dosya": "server/audit/denetim.cjs:766"
+        "dosya": "server/audit/denetim.cjs:772"
       },
       {
         "ad": "Nginx Konsol > SPA Kesfi",
@@ -5067,7 +5067,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx Audit (sunucu sayfası, dosya karşılaştırması)",
-        "dosya": "server/audit/denetim.cjs:1494"
+        "dosya": "server/audit/denetim.cjs:1500"
       },
       {
         "ad": "Nginx Audit değişim belirteci (önbellek)",
@@ -5103,11 +5103,11 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:2395"
+        "dosya": "server/audit/denetim.cjs:2401"
       },
       {
         "ad": "Denetim > Nginx Audit (GET /api/denetim/nginx-audit)",
-        "dosya": "server/audit/denetim.cjs:1528"
+        "dosya": "server/audit/denetim.cjs:1534"
       },
       {
         "ad": "Nginx sunucusu ölçülebilirlik durumu",
@@ -5156,11 +5156,11 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:2329"
+        "dosya": "server/audit/denetim.cjs:2335"
       },
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:1555"
+        "dosya": "server/audit/denetim.cjs:1561"
       },
       {
         "ad": "Denetim > Nginx SPA > Production Taşımaları",
@@ -5196,15 +5196,15 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:2329"
+        "dosya": "server/audit/denetim.cjs:2335"
       },
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:1530"
+        "dosya": "server/audit/denetim.cjs:1536"
       },
       {
         "ad": "Denetim > Nginx API Envanteri (servis sütunu)",
-        "dosya": "server/audit/denetim.cjs:2028"
+        "dosya": "server/audit/denetim.cjs:2034"
       },
       {
         "ad": "API envanteri özeti",
@@ -5213,7 +5213,7 @@
       },
       {
         "ad": "Production Taşımaları",
-        "dosya": "server/audit/nginx-migration.cjs:1207"
+        "dosya": "server/audit/nginx-migration.cjs:1264"
       },
       {
         "ad": "Nginx Hub > Yük Testi hedef doğrulama",
@@ -5249,7 +5249,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:1536"
+        "dosya": "server/audit/denetim.cjs:1542"
       },
       {
         "ad": "Nginx Audit sıcak önbellek / değişim belirteci",
@@ -5293,11 +5293,11 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:2376"
+        "dosya": "server/audit/denetim.cjs:2382"
       },
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:1534"
+        "dosya": "server/audit/denetim.cjs:1540"
       },
       {
         "ad": "Production Taşımaları",
@@ -5466,7 +5466,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA (ortam özeti/kapsam)",
-        "dosya": "server/audit/denetim.cjs:500"
+        "dosya": "server/audit/denetim.cjs:506"
       },
       {
         "ad": "Self Servis seçenek kaynağı",
@@ -5512,7 +5512,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx Envanteri (GET /api/denetim/nginx-inventory)",
-        "dosya": "server/audit/denetim.cjs:2210"
+        "dosya": "server/audit/denetim.cjs:2216"
       },
       {
         "ad": "Self Servis seçenek kaynağı nginx-hosts / nginx-services",
@@ -5620,12 +5620,12 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA (yük durumu)",
-        "dosya": "server/audit/denetim.cjs:182",
+        "dosya": "server/audit/denetim.cjs:188",
         "uzerinden": "server/audit/nginx-migration.cjs"
       },
       {
         "ad": "Production Taşımaları",
-        "dosya": "server/audit/nginx-migration.cjs:216"
+        "dosya": "server/audit/nginx-migration.cjs:230"
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
@@ -5661,7 +5661,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx API Envanteri (GET /api/denetim/nginx-api, /nginx-api-locations)",
-        "dosya": "server/audit/denetim.cjs:1985"
+        "dosya": "server/audit/denetim.cjs:1991"
       },
       {
         "ad": "Self Servis seçenek kaynakları nginx-api-locations / nginx-api-gateway-confs",
@@ -5740,11 +5740,11 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA ozet/matris, route-stats, ocp-route-coverage",
-        "dosya": "server/audit/denetim.cjs:253"
+        "dosya": "server/audit/denetim.cjs:259"
       },
       {
         "ad": "Production Tasimalari",
-        "dosya": "server/audit/nginx-migration.cjs:1151"
+        "dosya": "server/audit/nginx-migration.cjs:1208"
       },
       {
         "ad": "Self Servis secenek kaynagi",
@@ -5810,7 +5810,7 @@
       },
       {
         "ad": "Denetim SPA sahiplik",
-        "dosya": "server/audit/denetim.cjs:623",
+        "dosya": "server/audit/denetim.cjs:629",
         "uzerinden": "server/audit/ns-owners.cjs"
       },
       {
@@ -5847,7 +5847,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA ve Denetim > OpenShift (ocp-coverage)",
-        "dosya": "server/audit/denetim.cjs:1897"
+        "dosya": "server/audit/denetim.cjs:1903"
       },
       {
         "ad": "Self Servis seçenek kaynakları ocp-namespaces / ocp-spa-applications",

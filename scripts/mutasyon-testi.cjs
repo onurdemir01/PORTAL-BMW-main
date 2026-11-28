@@ -60,6 +60,114 @@ const TARGETS = [
     ],
   },
   {
+    // Glomo disi SPA paket kurulumu (2026-11-28): filo ayrimi, izinli sunucular, KISMI / taranmayan sunucu
+    // hedef degil, uygula plana bagli, addan cikarilan hedef OpenShift'te dogrulanmadan aday olmaz.
+    id: 'spa-paket-nonglomo',
+    file: 'server/spa-report/paket-kurulum.cjs',
+    runner: 'node',
+    tests: ['server/spa-report/__tests__/paket-kurulum-nonglomo.test.js'],
+    specs: [
+      {
+        id: 'ng-filo-karisma',
+        find: 'const sahiplik = await isSahipligi(ctx.filo, n.serverId, n.jobId);',
+        replace: 'const sahiplik = await isSahipligi(FILOLAR.intranet, n.serverId, n.jobId);',
+        desc: 'look up the apply plan in the other fleet history',
+      },
+      {
+        id: 'ng-izinli-yasak',
+        find: '(HOST_RE.test(h) && !yasak.has(h) ? izinli : haricSunucu)',
+        replace: '(HOST_RE.test(h) ? izinli : haricSunucu)',
+        desc: 'allow intranet / Glomo servers as non-Glomo targets',
+      },
+      {
+        id: 'ng-izinli-denetim',
+        find: 'const disarida = items.flatMap((k) => k.hosts.filter((h) => !kume.has(U(h))));',
+        replace: 'const disarida = [];',
+        desc: 'drop the Portal-side allow-list check on job items',
+      },
+      {
+        id: 'ng-spi-gonderme',
+        find: "extraVars = { spi_mode: uygula ? 'apply' : 'plan', spi_items: items };",
+        replace:
+          "extraVars = { spi_mode: uygula ? 'apply' : 'plan', spi_items: items, spi_allowed_hosts: d.izinli };",
+        desc: 'override the AWX template allow-list from Portal',
+      },
+      {
+        id: 'ng-aday-izinli',
+        find: '.filter((h) => !ctx.izinli || ctx.izinli.has(h));',
+        replace: '.filter(() => true);',
+        desc: 'drop the per-candidate allow-list filter',
+      },
+      {
+        id: 'ng-kismi',
+        find: "sunucular.push({ host: h, status: 'KISMI' });\n      kismi.push(kismiMetni(h, f));",
+        replace: "sunucular.push({ host: h, status: 'YOK' });\n      kismi.push(kismiMetni(h, f));",
+        desc: 'install over a partial installation',
+      },
+      {
+        id: 'ng-taranmayan',
+        find: 'if (!d) taranmayan.push(h);',
+        replace: "if (!d) sunucular.push({ host: h, status: 'YOK' });",
+        desc: 'target servers that were never scanned',
+      },
+      {
+        id: 'ng-plan-bagli',
+        find: 'const items = plan ? planaBagla(tumKalemler, plan) : tumKalemler;',
+        replace: 'const items = tumKalemler;',
+        desc: 'apply without narrowing to the plan PLAN_OK servers',
+      },
+      {
+        id: 'ng-fromname-dogrulama',
+        find: "const d = katalogHata ? { durum: 'dogrulanamadi' } : addanDogrula(b, okumalar[i], katalog);",
+        replace:
+          "const d = { durum: 'dogrulandi', aday: b.nameCandidates[b.nameCandidates.length - 1], clusters: ['arkprod1'] };",
+        desc: 'fromName dogrulamasi kaldirildi: name-derived targets become candidates unverified',
+      },
+      {
+        id: 'ng-baska-yazim',
+        find: "const alt = d === 'YOK' ? a.perHostAlt?.[h] : null;",
+        replace: 'const alt = null;',
+        desc: "ignore an install under the other '-prod' namespace spelling",
+      },
+      {
+        id: 'ng-addan-tekil',
+        find: 'if (addanAnahtarlar.has(k) ||',
+        replace: 'if (',
+        desc: 'emit one candidate per name-derived target of the same app',
+      },
+      {
+        id: 'ng-addan-ark',
+        find: "platformOfCluster(c) === 'ark' &&",
+        replace: '',
+        desc: 'verify name-derived targets on non-ark PROD clusters',
+      },
+      {
+        id: 'ng-addan-tur',
+        find: ' || !ADDAN_TURLERI.has(L(ana?.tur))',
+        replace: '',
+        desc: 'verify name-derived targets with any workload kind',
+      },
+      {
+        id: 'ng-addan-ad',
+        find: 'L(ana?.ad) !== L(app) || ',
+        replace: '',
+        desc: 'verify name-derived targets with a differently named workload',
+      },
+      {
+        id: 'ng-addan-ok',
+        find: 'o?.ok &&\n              L(o.namespace) === L(ns) &&',
+        replace: 'L(o.namespace) === L(ns) &&',
+        desc: 'verify name-derived targets from failed reads',
+      },
+      {
+        id: 'ng-sondeneme-suz',
+        find: 'const sunucular = d.sunucular.filter((s) => izinli.has(U(s.host)));',
+        replace: 'const sunucular = d.sunucular;',
+        desc: 'leak the other fleet last attempt into candidates',
+      },
+    ],
+  },
+  {
     // Application Hub canli sonucu: AWX artifact'i Portal'in kendi is gecmisiyle eslesmeden okunmaz
     // ya da kaydedilmez (PR #303). Yalniz AH14 kosar; dosyanin betik testleri Python ister ve yavastir.
     id: 'app-hub-sahiplik',
