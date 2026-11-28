@@ -1721,7 +1721,7 @@ function assess(data, opts = {}) {
   const sunucuRetireKarari = (h, F) => {
     const ortak = srOrtakEngel(h, F);
     if (ortak) return { engel: ortak };
-    const urunler = [...new Set(h.products.map(U))].sort();
+    const urunler = [...new Set(h.products.map(U))].sort(varsayilanSira);
     const jboss = urunler.includes('JBOSS7');
     const ihs = urunler.includes('IHS');
     if (!ihs && (h.web.length || h.vhosts.length))
