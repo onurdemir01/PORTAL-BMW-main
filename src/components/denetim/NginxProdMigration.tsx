@@ -789,7 +789,9 @@ export default function NginxProdMigration() {
             kaynakTarihleri={{ config: data.proxyScanDate, nginxT: data.auditScanDate ?? null }}
             nginxTHazir={data.auditReady === true}
             canCreate={configured}
-            onCreate={(app) => setPending({ group: g, app, pathIdx: 0 })}
+            onCreate={(app) =>
+              setPending({ group: g, app, pathIdx: ilkTanimsizYol(g.id, app, pathJobs) })
+            }
             pathJobs={pathJobs}
             selected={selected}
             onToggleSelect={(key, on) =>
@@ -864,6 +866,50 @@ export default function NginxProdMigration() {
           </div>
         }
       >
+        {pending && pending.app.paths.length > 1 && (
+          <div className="mb-3 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+            Bu uygulama eski sunucuda <b>{pending.app.paths.length}</b> location'dan sunuluyor;
+            hangisinin tanımı oluşturulsun?
+            <div className="mt-1 space-y-0.5">
+              {pending.app.paths.map((p, i) => {
+                const tanimli =
+                  isPathDefined(p) ||
+                  isDefinitionConfirmed(
+                    pathJobs.get(
+                      pathJobKey(
+                        pending.group.id,
+                        pending.app.namespace,
+                        pending.app.application,
+                        p.service,
+                        p.location,
+                      ),
+                    ),
+                    p.newStatus,
+                  );
+                return (
+                  <label
+                    key={p.service + p.location}
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
+                    <input
+                      type="radio"
+                      name="createpath"
+                      checked={i === pending.pathIdx}
+                      onChange={() => setPending({ ...pending, pathIdx: i })}
+                    />
+                    <span
+                      className="font-mono text-[11px]"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {p.service}-PROD.conf · {p.location}
+                    </span>
+                    {tanimli && <span className="text-[11px]">(tanımlı)</span>}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {/* BAYAT TARAMA UYARISI (2026-09-26): dugme artik engellenmiyor, ama kullanici
             neye baktigini bilsin. Engel degil, bilgi. */}
         {pending && (pending.app.status === 'missing' || pending.app.status === 'not-scanned') && (
@@ -1211,6 +1257,36 @@ const isDefinitionConfirmed = (
  * görüyor. Tarama, job kaydından DAHA GÜÇLÜ bir kanıttır: gerçekten oradadır.
  */
 const isPathDefined = (p: { newStatus?: string | null }) => p.newStatus === 'defined';
+
+/**
+ * TEK SATIR "TANIM OLUSTUR" HANGI YOLU ACAR (2026-11-28). Kullanici: "ayni uygulamanin birden fazla
+ * location tanimi varsa ... job'i tekrar tekrar baslatiyorum sadece ilkini olusturuyor". Dugme her zaman
+ * ilk yolu (pathIdx 0) gonderiyordu; ilk yol zaten tanimliyken ikinci yol hic acilamiyordu. Artik ilk
+ * TANIMSIZ yol secilir (tarama ya da basarili job + tarama); hepsi tanimliysa 0 (dugme zaten pasif).
+ */
+function ilkTanimsizYol(
+  groupId: string,
+  app: {
+    namespace: string;
+    application: string;
+    paths: { service: string; location: string; newStatus?: string | null }[];
+  },
+  pathJobs: Map<string, MigrationPathJob>,
+): number {
+  const i = app.paths.findIndex(
+    (pp) =>
+      !(
+        isPathDefined(pp) ||
+        isDefinitionConfirmed(
+          pathJobs.get(
+            pathJobKey(groupId, app.namespace, app.application, pp.service, pp.location),
+          ),
+          pp.newStatus,
+        )
+      ),
+  );
+  return i < 0 ? 0 : i;
+}
 
 const trackKey = (group: string, ns: string, app: string) => `${group}|${ns}/${app}`;
 // DUZ TARIH (YYYY-MM-DD) — ortak `fmtDate` DEGIL, bilerek. Bu degerler DB'den

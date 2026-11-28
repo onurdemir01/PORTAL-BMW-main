@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx Hub › Production Taşımaları, 2026-11-28; çok location'lı uygulamada tanım oluştur)
+- Satırdaki "Tanım oluştur" her zaman uygulamanın ilk location'ını gönderiyordu; ilk location zaten tanımlıyken ikincisi hiç açılamıyor, iş tekrar tekrar ilkini oluşturuyordu. Artık ilk tanımsız location seçilir ve uygulama birden çok location'dan sunuluyorsa pencerede hangisinin oluşturulacağı seçilir (tanımlı olanlar işaretli).
+- Test: `NginxProdMigrationEylemler` NM9 (eski davranışa dönüş mutasyonu kırmızı).
+
 ### Added (Application Hub › OCP taraması, 2026-11-28; networkDomain)
 - Saatlik filo taraması (`app_hub_fleet.sh`) uygulamanın mount ettiği ConfigMap'teki `application.json` / `config.json`'dan yalnız `common.networkDomain` değerini okur (ham içerik sonuca ve loga yazılmaz; namespace başına ek oc çağrısı yok, tek `get configmap -A`). Portal `GET /api/app-hub/network-domain` (Admin + AppHub) uygulama başına `internet` / `intranet` / `yok` (varsayılan intranet) / `configmap_yok` / `okunamadi` / `belirsiz` / `farkli` (PROD cluster'lar arasında) / `olculmedi` (eski biçim) döner.
 - Test: `app-hub-filo` AF20-AF21, `app-hub-network-domain` (ND1-ND4).

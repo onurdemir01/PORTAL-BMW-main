@@ -235,6 +235,43 @@ describe('Nginx PROD taşıması: tanım oluştur', () => {
     expect(api.create).toHaveBeenCalledTimes(4);
   });
 
+  it('NM9 çok location: tek satır düğmesi ilk TANIMSIZ yolu seçer, pencerede yol seçilir', async () => {
+    // Saha (2026-11-28): ilk yol tanimliyken dugme hep ilk yolu gonderiyor, ikinci yol hic acilmiyordu.
+    api.nginxMigration.mockResolvedValue(
+      (() => {
+        const v = veri();
+        // APPS paylasilan dizi: yerinde degistirilmez, kopya verilir (diger testler etkilenmesin).
+        v.groups[0].apps = [
+          uyg('hazir', {
+            paths: [yol('/hazir/', 'defined'), yol('/hazir/durum/', 'none')],
+            locationCount: 2,
+          }),
+          ...APPS.slice(1),
+        ];
+        return v;
+      })(),
+    );
+    await ac();
+    fireEvent.click(within(satir('hazir')).getByRole('button', { name: 'Tanım oluştur' }));
+    const p = await screen.findByRole('dialog', { name: 'Yeni sunucularda tanım oluştur' });
+    const radyolar = within(p).getAllByRole('radio');
+    expect(radyolar).toHaveLength(2);
+    expect(radyolar[1]).toBeChecked();
+    expect(p).toHaveTextContent('(tanımlı)');
+    api.create.mockResolvedValueOnce({ ok: true, job: { id: 91 }, targetHosts: [YENI] });
+    fireEvent.click(within(p).getByRole('button', { name: 'Evet, tanımı oluştur' }));
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
+    expect(api.create.mock.calls[0][0].inputPath).toBe('/hazir/durum/');
+    // Elle ilk yol da secilebilir.
+    fireEvent.click(within(satir('hazir')).getByRole('button', { name: 'Tanım oluştur' }));
+    const p2 = await screen.findByRole('dialog', { name: 'Yeni sunucularda tanım oluştur' });
+    fireEvent.click(within(p2).getAllByRole('radio')[0]);
+    api.create.mockResolvedValueOnce({ ok: true, job: { id: 92 }, targetHosts: [YENI] });
+    fireEvent.click(within(p2).getByRole('button', { name: 'Evet, tanımı oluştur' }));
+    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(2));
+    expect(api.create.mock.calls[1][0].inputPath).toBe('/hazir/');
+  });
+
   it('NM2 toplu tanım: hazır olmayan ve tanımlı atlanır; işler sırayla, sonuç satırları', async () => {
     await ac();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Tümünü seç' }));
