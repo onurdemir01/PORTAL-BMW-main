@@ -10,7 +10,7 @@ Yalnız **ilk kurulum** yapılır. Hedef sunucuda uygulama zaten varsa (dizin ya
 
 Portal tarafı: Ark SPA > Intranet SPA ekranındaki paket kurulumu (`/api/spa-report/intranet/paket/*`). Uygulamak için Portal'da onay kutusuna `PROD` yazılır.
 
-Glomo dışı filo (2026-11-28): Nginx Hub > Production Taşımaları > Glomo dışı grup (`/api/denetim/nginx-migration/paket/*`). Aynı şablon ve aynı playbook; hedefler Glomo dışı yeni PROD sunucuları. Addan çıkarılan ve OpenShift'te doğrulanan hedeflerde `config_urls` eski sunucuların proxy hedefi olan addır. Portal tarafı: `server/spa-report/paket-kurulum.cjs` başlığı.
+Glomo dışı filo (2026-11-28): Nginx Hub > Production Taşımaları > Glomo dışı grup (`/api/denetim/nginx-migration/paket/*`). Aynı şablon ve aynı playbook; hedefler Glomo dışı yeni PROD sunucuları. Addan çıkarılan ve OpenShift'te doğrulanan hedeflerde `config_urls` eski sunucuların proxy hedefi olan addır. Kurum ayarı `nginx.paketKurulumEk`'e elle eklenen uygulamalar da aynı kalemle gelir (Portal `docs/KURUM-AYARI.md`). Portal tarafı: `server/spa-report/paket-kurulum.cjs` başlığı.
 
 > **Bastion yok (2026-11-23, kullanıcı kararı "A").** Hem bastion'lara hem PROD intranet Nginx sunucularına bağlanan ortak bir AWX envanteri ya da kimliği yok. Bu yüzden playbook OpenShift'i okumaz. Sürüm Portal'ın saatlik OCP taramasından gelir; kullanılan PROD okuması 3 saatten eskiyse Portal kalemi kurdurmaz (`bayat` engeli). `application.json` Nginx sunucusunun kendisi tarafından `/config`'ten çekilir.
 
@@ -43,6 +43,7 @@ spi_validate_certs: true
 spi_download_timeout: 600
 spi_step_timeout: 900
 spi_max_zip_mb: 512
+spi_https_proxy: 'http://<kurum vekili>:80'
 ```
 
 | Değişken | Zorunlu | Anlamı |
@@ -53,6 +54,9 @@ spi_max_zip_mb: 512
 | `spi_download_timeout` | hayır (600) | İndirme süre sınırı (saniye), en çok 3600. |
 | `spi_step_timeout` | hayır (900) | Deployment betiği başına süre sınırı (saniye), en çok 3600. Dış süre sınırı bundan türetilir. |
 | `spi_max_zip_mb` | hayır (512) | Paket boyut sınırı (MB), en çok 2048. HEAD'deki Content-Length, `curl --max-filesize` ve `head -c` ile uygulanır (Content-Length'siz chunked yanıtta da; RHEL 8 curl 7.61 `--max-filesize`'ı orada uygulamaz). |
+| `spi_https_proxy` | hayır (boş) | Paket vekili, `http://<vekil>:<port>` (sondaki `/` olabilir). Port **zorunludur** (1..65535): portsuz vekilde curl sürüme göre 80'e ya da 1080'e gider, hata sebebi okunmaz olurdu. `0`, `false`, liste ya da sözlük gibi metin olmayan değer de reddedilir; boş metin ya da değersiz anahtar "vekil yok" sayılır. Yalnız paket HEAD isteği ve paket indirmesi bu vekilden gider (`curl -x <vekil> --noproxy ''`). `/config` çekimi ve kurulum sonrası doğrulama **her zaman doğrudan** gider (`--noproxy '*'`). Boş ya da yoksa bugünkü davranış: paket de doğrudan. Kimlik bilgisi (`@`), boşluk, `https://` vekil, yol ya da geçersiz port girdi kapısında reddedilir ve hiçbir sunucuya bağlanılmaz. Değer sunucu betiğine komut satırından değil `SPI_HTTPS_PROXY` ortam değişkeniyle gider ve hiçbir çıktıya yazılmaz. |
+
+**Paket vekili (2026-11-28).** Glomo dışı Pendik sunucuları Artifactory'ye doğrudan çıkamıyor: AWX job 3613959'da (plan) 36 satırın hepsi `check paket adresine erisilemedi (curl rc=28)` oldu. Sunucuda elle denendiğinde Artifactory'ye kurum vekiliyle 200, uygulama route'unun `/config` adresine doğrudan 200 alındı. Bu filo için şablon Variables'a `spi_https_proxy: 'http://<kurum vekili>:80'` yazılır. PROD intranet sunucuları Artifactory'ye doğrudan erişir; iki filo aynı şablonu kullandığı için vekil o sunuculardaki paket isteklerine de uygulanır. Bu yüzden ilk koşu her iki filodan birer kalemle `plan` kipinde yapılmalıdır. Sunucudaki ortam değişkenleri (`http_proxy`, `https_proxy`, `all_proxy`, `no_proxy`) hiçbir isteği etkilemez: vekil yoksa her istek `--noproxy '*'` ile, vekil varsa paket istekleri `--noproxy ''` ile gider (yoksa ortamdaki `no_proxy` `-x`'i atlatırdı). Aynı desen girdi kapısında (`spi_proxy_re`) ve betikte (`PROXY_RE`) vardır; SPI52 ikisinin aynı olduğunu denetler. Vekil doluyken paket hataları `(curl rc=N, vekil ile)` der; vekile mi doğrudan mı gidildiği okunur, adres yazılmaz. AWX'e `spa_package_install.yml` ile `files/spa_package_host.sh` **birlikte** kopyalanır: yalnız playbook giderse eski betik `SPI_HTTPS_PROXY`'yi yok sayar ve paket istekleri doğrudan gitmeye devam eder (rc=28 sürer). Sahada doğrulanmadı (2026-11-28): `--noproxy ''` davranışı yerel curl 8.21'de sınandı; RHEL 8 curl 7.61'de ilk vekilli `plan` koşusu kanıttır.
 
 ## Girdi (extra_vars, Portal kurar)
 
@@ -161,5 +165,5 @@ Geri almanın sınırları:
 
 - Playbook'ta `#` yorum satırı ve `{{ }}` içinde kaçışlı tırnak yoktur. Sekme karakteri play değişkeni `spi_tab` olarak YAML'da tanımlıdır.
 - Kapılar (plan bağlılığı, PROD onayı, eşzamanlı iş, 24 saat, 3 saatlik bayatlık) Portal'ın paket ucundadır (`server/spa-report/paket-kurulum.cjs`). Şablon AWX'ten ya da Portal'ın genel "playbook çalıştır" ekranından elle başlatılırsa bu kapılar yoktur; geriye playbook'un kendi kapıları kalır: sunucular `spi_allowed_hosts` alt kümesi, `config_urls` biçimi, `/config` geçerli JSON nesnesi, hedef / paket dizini varsa `SKIP`. Sürüm elle başlatmada hiç doğrulanmaz. Şablonu elle başlatmayın; AWX'te yalnız Portal'ın kullanıcısına yetki verin.
-- Bekçi: `server/ansible/__tests__/spa-package-install.test.js` (SPI1-SPI22, SPI28-SPI34, SPI41-SPI51). Betiği gerçek bash ve gerçek Python JSON denetimiyle, sahte `HYSUXSCRIPTS` / `curl` / `unzip` araçlarıyla koşturur (SPI49 TERM'de geri alma, SPI50 SIGPIPE, SPI51 chunked boyut sınırı).
+- Bekçi: `server/ansible/__tests__/spa-package-install.test.js` (SPI1-SPI22, SPI28-SPI34, SPI41-SPI58). Betiği gerçek bash ve gerçek Python JSON denetimiyle, sahte `HYSUXSCRIPTS` / `curl` / `unzip` araçlarıyla koşturur (SPI49 TERM'de geri alma, SPI50 SIGPIPE, SPI51 chunked boyut sınırı, SPI52-SPI58 paket vekili; SPI57 gerçek `curl` ile; SPI58 vekilin CONNECT başlık bloğu).
 - Gerçek `ansible-playbook` koşumu: `server/ansible/__tests__/spa-package-install-kosum.test.js` (SK1-SK4: kapı hatası ve temizlik kopmasında sonuç yayını, `@` reddi, yarım kurulum mesajı).

@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Ansible › SPA paket kurulumu, 2026-11-28; paket vekili)
+- `spa_package_install` şablonuna isteğe bağlı `spi_https_proxy` (`http://<vekil>:<port>`, port zorunlu): doluysa yalnız paket HEAD ve indirmesi vekilden gider; `/config` çekimi ve doğrulama her zaman doğrudan. Boşsa paket de doğrudan; sunucudaki `*_proxy` / `no_proxy` ortam değişkenleri hiçbir isteği etkilemez. Glomo dışı Pendik sunucuları Artifactory'ye yalnız vekille çıkabiliyor (AWX job 3613959: 36/36 `curl rc=28`). Geçersiz değer (kimlik bilgisi, `https://`, portsuz, yol, metin olmayan) girdi kapısında reddedilir.
+- Test: `spa-package-install` SPI52-SPI58, `spa-package-install-kosum` SK5.
+
 ### Added (Nginx Hub › Production Taşımaları, 2026-11-28; Glomo dışı paket kurulumuna elle ekleme)
 - Kurum ayarı `nginx.paketKurulumEk` (`namespace/uygulama` listesi): eski sunucuların conf'unda adı değişmiş (ör. `-v0` yerine bugün `-v1`) ya da SPA ad kalıbına uymayan uygulamalar Glomo dışı paket kurulumuna doğrudan aday olarak eklenir; ekranda "elle eklendi" rozeti. Sürüm, `/config`, kısmi kurulum, taranmamış sunucu ve filo kapıları aynen geçerli; OpenShift'te PROD'da doğrulanamayan girdi kurulmaz (`elle-ekleme-ocp-yok`). Liste yalnız kurum ayarından okunur, istemciden gelmez; Admin > Kurum Ayarı geçersiz girdiyi kaydetmez (`gecersiz-uygulama`).
 - Test: `paket-kurulum-nonglomo` NG15-NG25, `kurum-ayari-fark` KF10, `kurum-ayari-duzenle` KA16b, `IntranetPaketKurulum` PK9; mutasyon hedefi `spa-paket-nonglomo` 26/26.

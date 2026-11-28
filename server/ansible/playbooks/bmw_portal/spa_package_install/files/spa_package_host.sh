@@ -16,6 +16,9 @@
 #     application.json) sunar. Sirayla denenir; ilk gecerli JSON NESNESI alinir.
 #   SPI_MAX_ZIP_MB (512)  SPI_DOWNLOAD_TIMEOUT sn (600)  SPI_INSECURE 1 -> curl -k (paket ve /config)
 #   SPI_STEP_TIMEOUT sn (900): her deployment betigi icin sure siniri
+#   SPI_HTTPS_PROXY (istege bagli) http://<vekil>:<port>[/] (port zorunlu): yalniz paket HEAD ve indirme bu vekilden
+#     gider (curl -x ... --noproxy ''). Bossa dogrudan (--noproxy '*'). /config ve dogrulama HER ZAMAN
+#     dogrudan. Ortamdaki http_proxy / https_proxy / all_proxy / no_proxy hicbir istegi etkilemez.
 #   SPI_PYTHON: JSON denetimi icin yorumlayici (Ansible'in bu sunucuda buldugu); yoksa
 #     /usr/libexec/platform-python, python3, python aranir.
 # Test icin yollar: SPI_SCRIPTS_DIR SPI_HYS_ROOT SPI_APP_ROOT SPI_CONF_DIR SPI_CURL SPI_UNZIP.
@@ -100,6 +103,14 @@ CFG_IDX=''
 PY=''
 TLS=()
 [[ "${SPI_INSECURE:-0}" == 1 ]] && TLS=(-k)
+PKG_PROXY="${SPI_HTTPS_PROXY:-}"
+# Girdi kapisindaki spi_proxy_re ile ayni (SPI52): kimlik bilgisi, bosluk, https vekil, gecersiz port gecmez.
+PROXY_RE='^http://[A-Za-z0-9.-]{1,253}(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))/?$'
+# Paket istekleri: vekil varsa -x + bos --noproxy (ortamdaki no_proxy vekili atlatmasin), yoksa dogrudan.
+# PKG_VIA hata mesajina eklenir: vekile mi dogrudan mi gidildigi okunsun (adres yazilmaz).
+PKG_NET=(--noproxy '*')
+PKG_VIA=''
+DIRECT=(--noproxy '*')
 REQUIRED_SCRIPTS=(nginx_pre_deployment.sh nginx_unzip.sh nginx_configuration.sh nginx_syntax_check.sh
   nginx_reload.sh nginx_cleanup_backup.sh nginx_delete.sh)
 
@@ -273,6 +284,11 @@ validate_inputs() {
   [[ "$DL_TIMEOUT" =~ ^[1-9][0-9]{0,4}$ ]] || finish FAIL check "gecersiz indirme suresi"
   [[ "$STEP_TIMEOUT" =~ ^[1-9][0-9]{0,4}$ ]] || finish FAIL check "gecersiz adim suresi"
   [[ "$URL" =~ ^https://[^[:space:]]+$ ]] || finish FAIL check "paket adresi https:// ile baslamiyor"
+  if [[ -n "$PKG_PROXY" ]]; then
+    [[ "$PKG_PROXY" =~ $PROXY_RE ]] || finish FAIL check "gecersiz paket vekili (http://<host>:<port> olmali, kimlik bilgisi olamaz)"
+    PKG_NET=(-x "$PKG_PROXY" --noproxy '')
+    PKG_VIA=', vekil ile'
+  fi
   [[ "$URL" == *"/${NS}/${APP}/${VER}.zip" ]] || finish FAIL check "paket adresi namespace / uygulama / surumle bitmiyor"
   validate_config_urls
 }
@@ -338,9 +354,9 @@ PKG_BYTES=''
 check_package() {
   local hdr rc code len ct ct_base
   hdr=$("$CURL" -sSI -g -L --max-redirs 3 --proto '=https' --proto-redir '=https' --max-time 60 \
-    ${TLS[@]+"${TLS[@]}"} "$URL" 2>&1 </dev/null)
+    "${PKG_NET[@]}" ${TLS[@]+"${TLS[@]}"} "$URL" 2>&1 </dev/null)
   rc=$?
-  [[ $rc -eq 0 ]] || finish FAIL check "paket adresine erisilemedi (curl rc=${rc})"
+  [[ $rc -eq 0 ]] || finish FAIL check "paket adresine erisilemedi (curl rc=${rc}${PKG_VIA})"
   hdr=$(printf '%s\n' "$hdr" | tr -d '\r')
   code=$(printf '%s\n' "$hdr" | awk '/^HTTP\//{c=$2} END{print c}')
   [[ "$code" == 200 ]] || finish FAIL check "paket bulunamadi ya da erisilemiyor (HTTP ${code:-?})"
@@ -396,7 +412,7 @@ fetch_one_config() {
   local url="$1" out="$2" hdr="${2}.hdr" code rc size first
   rm -f -- "$out" "$hdr"
   "$CURL" -sS -g -L --max-redirs 3 --proto '=https' --proto-redir '=https' --max-time "$CFG_TIMEOUT" \
-    --max-filesize "$CFG_MAX" ${TLS[@]+"${TLS[@]}"} -D "$hdr" -o - "$url" </dev/null 2>/dev/null \
+    --max-filesize "$CFG_MAX" "${DIRECT[@]}" ${TLS[@]+"${TLS[@]}"} -D "$hdr" -o - "$url" </dev/null 2>/dev/null \
     | head -c "$((CFG_MAX + 1))" >"$out"
   rc=${PIPESTATUS[0]}
   size=$(wc -c <"$out" 2>/dev/null | tr -d '[:space:]')
@@ -502,13 +518,13 @@ download() {
   local part="${HYS_DIR}/.${VER}.zip.part" rc lim=$((MAX_MB * 1048576)) size
   prepare_dirs
   "$CURL" -fsS -g -L --max-redirs 3 --proto '=https' --proto-redir '=https' --max-time "$DL_TIMEOUT" \
-    --max-filesize "$lim" ${TLS[@]+"${TLS[@]}"} -o - "$URL" </dev/null | head -c "$((lim + 1))" >"$part"
+    --max-filesize "$lim" "${PKG_NET[@]}" ${TLS[@]+"${TLS[@]}"} -o - "$URL" </dev/null | head -c "$((lim + 1))" >"$part"
   rc=${PIPESTATUS[0]}
   size=$(wc -c <"$part" 2>/dev/null | tr -d '[:space:]')
   if [[ $rc -eq 63 || ("$size" =~ ^[0-9]+$ && "$size" -gt "$lim") ]]; then
     fail_files download "paket boyut siniri asildi (${MAX_MB} MB)"
   elif [[ $rc -ne 0 ]]; then
-    fail_files download "paket indirilemedi (curl rc=${rc})"
+    fail_files download "paket indirilemedi (curl rc=${rc}${PKG_VIA})"
   fi
   [[ -s "$part" ]] || fail_files download "indirilen paket bos"
 }
@@ -566,7 +582,7 @@ fail_install() {
 }
 
 http_code() {
-  "$CURL" -sk -o /dev/null -w '%{http_code}' --max-time 20 --resolve "${1}:443:${2}" "https://${1}${3}" </dev/null 2>/dev/null
+  "$CURL" -sk -o /dev/null -w '%{http_code}' --max-time 20 "${DIRECT[@]}" --resolve "${1}:443:${2}" "https://${1}${3}" </dev/null 2>/dev/null
 }
 
 verify() {

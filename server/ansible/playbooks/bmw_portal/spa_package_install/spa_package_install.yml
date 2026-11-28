@@ -11,6 +11,7 @@
     spi_cluster_re: '^[A-Za-z0-9._-]+$'
     spi_host_re: '^[A-Z0-9-]{3,32}$'
     spi_config_url_re: '^https://([A-Za-z0-9-]{1,63}[.])+[A-Za-z][A-Za-z0-9-]{0,62}/config$'
+    spi_proxy_re: '^http://[A-Za-z0-9.-]{1,253}(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))/?$'
   tasks:
     - name: "Gate"
       block:
@@ -51,6 +52,17 @@
               spi_allowed_hosts (bos olmayan liste) zorunlu; adreste kimlik bilgisi ('@') olamaz (curl komut satirina
               gider); spi_download_timeout 1..3600, spi_step_timeout 1..3600, spi_max_zip_mb 1..2048.
               Bkz. README.md "AWX sablonu".
+            quiet: true
+
+        - name: "Optional package proxy"
+          ansible.builtin.assert:
+            that:
+              - spi_https_proxy is not defined or spi_https_proxy is none or spi_https_proxy is string
+              - (spi_https_proxy | default('', true)) == (spi_https_proxy | default('', true) | trim)
+              - (spi_https_proxy | default('', true) | length) == 0 or (spi_https_proxy | default('', true)) is match(spi_proxy_re)
+            fail_msg: >-
+              AWX sablon degiskeni spi_https_proxy gecersiz: bos ya da http://<vekil>:<port> olmali
+              (port zorunlu, 1..65535); kimlik bilgisi ('@'), bosluk ve https:// vekil olamaz. Bkz. README.md "AWX sablonu".
             quiet: true
 
         - name: "Item format"
@@ -203,6 +215,7 @@
             SPI_DOWNLOAD_TIMEOUT: "{{ spi_dl_timeout | string }}"
             SPI_STEP_TIMEOUT: "{{ spi_step_timeout | string }}"
             SPI_INSECURE: "{{ '0' if (hostvars['localhost'].spi_validate_certs | default(true) | bool) else '1' }}"
+            SPI_HTTPS_PROXY: "{{ hostvars['localhost'].spi_https_proxy | default('', true) | string }}"
           loop: "{{ spi_jobs }}"
           loop_control:
             label: "{{ item.id }}"

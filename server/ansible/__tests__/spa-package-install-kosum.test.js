@@ -11,6 +11,7 @@
 //   SK2 paket adresinde kimlik bilgisi ('@') kapida reddedilir (adres sunucuda curl komut satirina gider)
 //   SK3 temizlikte sunucu koparsa sonuc yine yayinlanir (OK satiri + cleanup_errors), is SONRA FAILED
 //   SK4 apply'da sonuc satiri gelmezse mesaj yarim kurulumu ve nginx_delete.sh komutunu soyler
+//   SK5 gecersiz paket vekili (spi_https_proxy: kimlik bilgili, https, port 99999, portsuz, 0) kapida reddedilir (2026-11-28)
 'use strict';
 
 const { test } = require('node:test');
@@ -172,5 +173,26 @@ test('SK4 apply: sonuc satiri gelmezse yarim kurulum uyarisi', ATLA, () => {
     assert.deepEqual(r.stats.cleanup_errors, []);
   } finally {
     fs.rmSync(o.kok, { recursive: true, force: true });
+  }
+});
+
+test('SK5 gecersiz paket vekili kapida reddedilir, sunucuya gidilmez', ATLA, () => {
+  for (const vekil of [
+    'http://kul:tok@proxy.example.invalid:3128',
+    'https://proxy.example.invalid:3128',
+    'http://proxy.example.invalid:99999',
+    'http://proxy.example.invalid',
+    0,
+  ]) {
+    const o = ortam(OK);
+    try {
+      const r = oynat(o, { spi_https_proxy: vekil });
+      assert.notEqual(r.status, 0, String(vekil));
+      assert.match(r.stats.error, /spi_https_proxy gecersiz/, String(vekil));
+      assert.deepEqual(r.stats.items, []);
+      assert.ok(!r.stdout.includes('kul:tok'), 'kimlik bilgisi ciktiya yazildi');
+    } finally {
+      fs.rmSync(o.kok, { recursive: true, force: true });
+    }
   }
 });

@@ -1,4 +1,4 @@
-// server/ansible/__tests__/spa-package-install.test.js - SPI1..SPI22, SPI28..SPI34, SPI41..SPI51.
+// server/ansible/__tests__/spa-package-install.test.js - SPI1..SPI22, SPI28..SPI34, SPI41..SPI58.
 //
 // Intranet SPA paket kurulumu (bmw_portal/spa_package_install): Artifactory'deki paketi PROD intranet
 // Nginx sunucusuna ILK KEZ kurar; application.json uygulamanin OCP route'undaki /config'ten (pod'daki
@@ -309,19 +309,34 @@ const SAHTE_NGINX = [
 const SAHTE_CURL = [
   '#!/bin/bash',
   'echo "curl $*" >> "$CALLS"',
-  'out=""; head=0; w=""; url=""; resolve=0; hdr=""',
+  'out=""; head=0; w=""; url=""; resolve=0; hdr=""; px=""; np=0',
   'while [ $# -gt 0 ]; do',
   '  case "$1" in',
   '    -sSI) head=1 ;;',
   '    -o) out="$2"; shift ;;',
   '    -w) w="$2"; shift ;;',
   '    -D) hdr="$2"; shift ;;',
+  '    -x) px="$2"; shift ;;',
+  '    --noproxy) np=1; shift ;;',
   '    --resolve) resolve=1; shift ;;',
   '    --max-time|--max-redirs|--proto|--proto-redir|--max-filesize) shift ;;',
   '    https://*) url="$1" ;;',
   '  esac',
   '  shift',
   'done',
+  // Gercek curl gibi (2026-11-28): --noproxy yoksa ortamdaki no_proxy -x vekilini atlatir, ortamdaki
+  // https_proxy / all_proxy da kullanilir (erisilemeyen vekil: rc=5). FAKE_PROXY_ONLY=1: paket adresine
+  // yalniz vekilden gidilir (dogrudan zaman asimi, rc=28; saha job 3613959). /config ve dogrulama vekilden
+  // giderse rc=97 (saha: route adresine dogrudan 200).
+  'if [ $np = 0 ]; then',
+  '  [ -n "$px" ] && [ -n "${no_proxy:-}${NO_PROXY:-}" ] && px=""',
+  '  [ -z "$px" ] && [ -n "${https_proxy:-}${HTTPS_PROXY:-}${all_proxy:-}${ALL_PROXY:-}" ] && exit 5',
+  'fi',
+  'if [ $resolve = 1 ] || [[ "$url" =~ ^https://cfg[0-9]\\.invalid/config$ ]]; then',
+  '  [ -n "$px" ] && exit 97',
+  'elif [ "${FAKE_PROXY_ONLY:-0}" = 1 ] && [ "$px" != "${FAKE_PROXY_EXPECT:-}" ]; then',
+  '  exit 28',
+  'fi',
   // /config: basliklar -D dosyasina, govde -o hedefine ("-" = stdout). FAKE_CFG<n>_STREAM=1:
   // Content-Length'siz akan govde (64 KB parcalar, en cok 1000); yazilan parca sayisi $CALLS.stream'e.
   'if [ $resolve = 0 ] && [[ "$url" =~ ^https://cfg([0-9])\\.invalid/config$ ]]; then',
@@ -340,6 +355,8 @@ const SAHTE_CURL = [
   'fi',
   'if [ $head = 1 ]; then',
   '  [ "${FAKE_HEAD_RC:-0}" = 0 ] || exit "$FAKE_HEAD_RC"',
+  // Gercek curl -I vekilden (-x, https hedef) once vekilin CONNECT yanit blogunu yazar (SPI58).
+  '  [ -n "$px" ] && printf \'HTTP/1.1 200 Connection established\\r\\nProxy-Agent: X\\r\\n\\r\\n\'',
   '  printf \'HTTP/1.1 %s X\\r\\nContent-Length: %s\\r\\n\' "${FAKE_HEAD_CODE:-200}" "${FAKE_CL:-2048}"',
   '  [ "${FAKE_CT-application/zip}" = - ] || printf \'Content-Type: %s\\r\\n\' "${FAKE_CT-application/zip}"',
   "  printf '\\r\\n'",
@@ -1334,4 +1351,283 @@ test(
       assert.ok(parca < 40, `indirme siniri asinca durmadi (${parca} / 40 parca)`);
       assert.deepEqual(nginxCagrilari(s.calls), []);
     }),
+);
+
+// -- Paket vekili (2026-11-28, saha AWX job 3613959) ------------------------------------------------
+// Glomo disi Pendik sunuculari Artifactory'ye dogrudan cikamiyor (36 satirin hepsi 'paket adresine erisilemedi
+// (curl rc=28)'), kurum vekilinden 200; uygulama route /config adresine dogrudan 200. Sablon Variables'ta
+// istege bagli spi_https_proxy: yalniz paket HEAD ve indirme vekilden; /config ve dogrulama her zaman dogrudan;
+// ortamdaki *_proxy degiskenleri hicbir istegi etkilemez (bos vekil = bugunku davranis, dogrudan).
+const PROXY = 'http://proxy.example.invalid:3128';
+const PROXY_IYI = [
+  PROXY,
+  'http://proxy.example.invalid:80/',
+  'http://10-0-0-1.proxy.invalid:65535',
+  'http://proxy.example.invalid:1',
+];
+const PROXY_KOTU = [
+  'http://kul:tok@proxy.example.invalid:3128',
+  'http://kul@proxy.example.invalid:3128',
+  'https://proxy.example.invalid:3128',
+  'http://proxy example.invalid:3128',
+  'http://proxy.example.invalid:99999',
+  'http://proxy.example.invalid:65536',
+  'http://proxy.example.invalid:0',
+  'http://proxy.example.invalid:3128/yol',
+  'http://proxy.example.invalid:3128?x=1',
+  'socks5://proxy.example.invalid:1080',
+  'proxy.example.invalid:3128',
+  // Port zorunlu: portsuz vekilde curl surume gore 80 ya da 1080'e gider (2026-11-28 inceleme).
+  'http://proxy.example.invalid',
+  'http://proxy.example.invalid/',
+  'http://proxy.example.invalid:',
+  `http://${'a'.repeat(254)}:80`,
+];
+
+test('SPI52 vekil: desen iyi / kotu degerler; kapi ve betikte ayni; SPI_HTTPS_PROXY ortamdan gider', () => {
+  const desen = /spi_proxy_re: '([^']+)'/.exec(PB)?.[1];
+  assert.ok(desen, 'spi_proxy_re yok');
+  const re = new RegExp(desen);
+  for (const iyi of PROXY_IYI) assert.ok(re.test(iyi), `reddedildi: ${iyi}`);
+  for (const kotu of PROXY_KOTU) assert.ok(!re.test(kotu), `kabul edildi: ${kotu}`);
+  const betik = fs.readFileSync(HOST_SH, 'utf8');
+  assert.equal(/^PROXY_RE='([^']+)'$/m.exec(betik)?.[1], desen, 'betik PROXY_RE kapidan farkli');
+  const kapi = gorev('Optional package proxy');
+  assert.match(kapi, /is match\(spi_proxy_re\)/);
+  assert.match(kapi, /== \(spi_https_proxy \| default\('', true\) \| trim\)/);
+  assert.match(
+    plays()[0],
+    /"Optional package proxy"[\s\S]*add_host/,
+    'vekil kapisi add_host sonrasinda',
+  );
+  const kos = gorev('Run the host script per item');
+  assert.match(
+    kos,
+    /SPI_HTTPS_PROXY: "\{\{ hostvars\['localhost'\]\.spi_https_proxy \| default\('', true\) \| string \}\}"/,
+  );
+  assert.ok(!/proxy/i.test(kos.split('environment:')[0]), 'vekil komut satirinda');
+});
+
+// Ansible'in 'match' testi Python re.match; '$' sondaki satir sonunu kabul eder. Kosullar duz jinja2 ile
+// (SPI48 kalibi); kullanilan test / filtre listesi kilitli.
+const VEKIL_HARNESS = [
+  'import json, re, sys, yaml, jinja2',
+  'pb = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))',
+  'play = pb[0]',
+  'task = next(t for t in play["tasks"] + [b for x in play["tasks"] for b in x.get("block", [])] if t.get("name") == "Optional package proxy")',
+  'that = task["ansible.builtin.assert"]["that"]',
+  'env = jinja2.Environment()',
+  'env.tests["match"] = lambda v, p: re.match(p, v) is not None',
+  'out = {}',
+  'for ad, deger in json.loads(sys.stdin.read()).items():',
+  '    sonuc = []',
+  '    ctx = dict(play["vars"])',
+  '    if deger != "__YOK__":',
+  '        ctx["spi_https_proxy"] = deger',
+  '    for kosul in that:',
+  '        try:',
+  '            t = env.from_string("{% if " + kosul + " %}1{% else %}0{% endif %}")',
+  '            sonuc.append(t.render(**ctx))',
+  '        except Exception as e:',
+  '            sonuc.append("hata: " + type(e).__name__)',
+  '    out[ad] = sonuc',
+  'print(json.dumps({"that": that, "out": out}))',
+  '',
+].join('\n');
+
+test('SPI53 vekil girdi kapisi Python re + Jinja: bos / yok gecer; kimlik bilgili, https, bosluk, port 99999, satir sonu gecmez', () => {
+  const py = pythonBul();
+  assert.ok(
+    py,
+    'SPI53 KOR: python3 + jinja2 + PyYAML bulunamadi (PORTAL_TEST_PYTHON ile gosterin)',
+  );
+  const gecer = { yok: '__YOK__', bos: '', nul: null };
+  PROXY_IYI.forEach((v, i) => (gecer[`iyi${i}`] = v));
+  // Metin olmayan "bos" degerler (0, false, [], {}) sessizce "vekil yok" sayilmaz (2026-11-28 inceleme).
+  const gecmez = {
+    satirSonu: `${PROXY}\n`,
+    basBosluk: ` ${PROXY}`,
+    sayi: 8080,
+    liste: [PROXY],
+    sifir: 0,
+    yanlis: false,
+    bosListe: [],
+    bosSozluk: {},
+  };
+  PROXY_KOTU.forEach((v, i) => (gecmez[`kotu${i}`] = v));
+  const r = spawnSync(py.komut, [...py.on, '-c', VEKIL_HARNESS, PLAYBOOK], {
+    input: JSON.stringify({ ...gecer, ...gecmez }),
+    encoding: 'utf8',
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const { that, out } = JSON.parse(r.stdout);
+  const kullanilan = new Set(
+    that.flatMap((k) => [...k.matchAll(/(?:is|\|)\s*(?:not\s+)?([a-z_]+)/g)].map((m) => m[1])),
+  );
+  assert.deepEqual(
+    [...kullanilan].filter(
+      (x) => !['default', 'string', 'trim', 'length', 'match', 'defined', 'none'].includes(x),
+    ),
+    [],
+    'harness kapsamadigi test / filtre',
+  );
+  for (const ad of Object.keys(gecer))
+    assert.deepEqual(
+      out[ad],
+      that.map(() => '1'),
+      `gecerli vekil reddedildi: ${ad} ${JSON.stringify(out[ad])}`,
+    );
+  for (const ad of Object.keys(gecmez))
+    assert.ok(
+      out[ad].some((x) => x !== '1'),
+      `kapidan gecti: ${ad}`,
+    );
+  // Kanit: '$' sondaki satir sonunu kabul eder; bu durumu yalniz trim kosulu yakalar.
+  const desenKosulu = that.findIndex((k) => k.includes('match(spi_proxy_re)'));
+  const trimKosulu = that.findIndex((k) => k.includes('| trim)'));
+  assert.equal(out.satirSonu[desenKosulu], '1', "Python re '$' davranisi degisti mi?");
+  assert.equal(out.satirSonu[trimKosulu], '0');
+});
+
+const headCagrisi = (calls) => curlCagrilari(calls).filter((c) => c.includes(' -sSI '));
+const indirmeCagrisi = (calls) => curlCagrilari(calls).filter((c) => c.includes(' -fsS '));
+const cfgCagrisi = (calls) => curlCagrilari(calls).filter((c) => c.includes(' -D '));
+const dogrulamaCagrisi = (calls) => curlCagrilari(calls).filter((c) => c.includes(' --resolve '));
+// Ortamdaki vekil degiskenleri: betik bunlardan etkilenmemeli (sahte curl gercek curl gibi davranir).
+const ORTAM_VEKILI = {
+  https_proxy: 'http://ortam.example.invalid:8080',
+  HTTPS_PROXY: 'http://ortam.example.invalid:8080',
+  http_proxy: 'http://ortam.example.invalid:8080',
+  ALL_PROXY: 'http://ortam.example.invalid:8080',
+  no_proxy: '*',
+  NO_PROXY: '*',
+};
+
+test(
+  'SPI54 host vekil dolu: paket HEAD ve indirme vekilden (-x, bos --noproxy); /config ve dogrulama dogrudan',
+  { skip: SKIP },
+  () => {
+    for (const ortam of [{}, ORTAM_VEKILI]) {
+      sahteIle([], (d) => {
+        const s = hostKos(d, {
+          ...ortam,
+          SPI_HTTPS_PROXY: PROXY,
+          FAKE_PROXY_ONLY: '1',
+          FAKE_PROXY_EXPECT: PROXY,
+        });
+        assert.equal(s.status, 'OK', `${s.r.stdout}\n${s.calls.join('\n')}`);
+        const paket = [...headCagrisi(s.calls), ...indirmeCagrisi(s.calls)];
+        assert.equal(paket.length, 2, s.calls.join('\n'));
+        for (const c of paket) assert.ok(c.includes(` -x ${PROXY} --noproxy  `), `vekilsiz: ${c}`);
+        const dogrudan = [...cfgCagrisi(s.calls), ...dogrulamaCagrisi(s.calls)];
+        assert.equal(dogrudan.length, 3, s.calls.join('\n'));
+        for (const c of dogrudan) {
+          assert.ok(!/ -x /.test(c), `vekilden gitti: ${c}`);
+          assert.ok(c.includes(' --noproxy * '), `ortam vekiline acik: ${c}`);
+        }
+        assert.ok(!s.r.stdout.includes('proxy.example.invalid'), 'vekil adresi ciktiya yazildi');
+      });
+    }
+    // Saha durumu: vekil verilmezse paket adresine erisilemez (rc=28), /config'e gidilmez.
+    sahteIle([], (d) => {
+      const s = hostKos(d, { SPI_MODE: 'plan', FAKE_PROXY_ONLY: '1', FAKE_PROXY_EXPECT: PROXY });
+      assert.equal(s.status, 'FAIL');
+      assert.equal(s.message, 'paket adresine erisilemedi (curl rc=28)');
+      assert.deepEqual(cfgCagrisi(s.calls), []);
+    });
+  },
+);
+
+test(
+  'SPI55 host vekil bos: hicbir curl cagrisinda -x yok, hepsi --noproxy *; ortam vekili etkilemez',
+  { skip: SKIP },
+  () => {
+    for (const vekil of [undefined, '']) {
+      sahteIle([], (d) => {
+        const env = { ...ORTAM_VEKILI };
+        if (vekil !== undefined) env.SPI_HTTPS_PROXY = vekil;
+        const s = hostKos(d, env);
+        assert.equal(s.status, 'OK', `${s.r.stdout}\n${s.calls.join('\n')}`);
+        const hepsi = curlCagrilari(s.calls);
+        assert.equal(hepsi.length, 5, hepsi.join('\n'));
+        for (const c of hepsi) {
+          assert.ok(!/ -x /.test(c), `vekil kullanildi: ${c}`);
+          assert.ok(c.includes(' --noproxy * '), `ortam vekiline acik: ${c}`);
+        }
+      });
+    }
+  },
+);
+
+test(
+  'SPI56 host: gecersiz vekil FAIL check, hicbir adrese ve betiklere gidilmez',
+  { skip: SKIP },
+  () => {
+    for (const kotu of [...PROXY_KOTU, `${PROXY}\n`, ` ${PROXY}`]) {
+      sahteIle([], (d) => {
+        const s = hostKos(d, { SPI_MODE: 'plan', SPI_HTTPS_PROXY: kotu });
+        assert.equal(s.status, 'FAIL', kotu);
+        assert.equal(s.step, 'check');
+        assert.match(s.message, /^gecersiz paket vekili /);
+        assert.ok(!s.message.includes('example.invalid'), 'vekil adresi mesajda');
+        assert.deepEqual(curlCagrilari(s.calls), [], kotu);
+      });
+    }
+  },
+);
+
+// GERCEK curl ile bayraklarin anlami: ortam no_proxy -x'i atlatir (--noproxy '' engeller), ortam vekili
+// --noproxy '*' ile kapanir. Kapali yerel porta HEAD: dogrudan -> rc=7 (baglanti reddi), cozulemeyen vekil -> rc=5.
+const GERCEK_CURL = spawnSync(BASH, ['-c', 'command -v curl'], { encoding: 'utf8' }).stdout.trim();
+test(
+  'SPI57 host gercek curl: vekil bosken ortam vekili kullanilmaz; doluyken ortam no_proxy vekili atlatmaz',
+  { skip: SKIP || (!GERCEK_CURL && 'curl yok') },
+  () => {
+    const url = `https://127.0.0.1:9/artifactory/ark/${NS}/${APP}/${VER}.zip`;
+    for (const [env, rc] of [
+      [{ ...ORTAM_VEKILI, no_proxy: '', NO_PROXY: '' }, '7'],
+      [{ ...ORTAM_VEKILI, SPI_HTTPS_PROXY: PROXY }, '5, vekil ile'],
+    ]) {
+      sahteIle([], (d) => {
+        const s = hostKos(d, { SPI_MODE: 'plan', SPI_ZIP_URL: url, SPI_CURL: GERCEK_CURL, ...env });
+        assert.equal(s.status, 'FAIL', s.r.stdout);
+        assert.equal(s.message, `paket adresine erisilemedi (curl rc=${rc})`, JSON.stringify(env));
+      });
+    }
+  },
+);
+
+// Vekilden HEAD: curl cikisinda once CONNECT blogu (200 Connection established, Content-Type yok), sonra
+// hedefin yaniti. Betik son blogu saymali; ilk blogu sayan kod vekil arkasindaki 404'u 200 sanirdi.
+// Vekille dusen paket istekleri mesajda ', vekil ile' der (adres yazilmaz).
+test(
+  'SPI58 host vekil: CONNECT blogu sayilmaz (404 / HTML yakalanir); vekille hata mesaji vekil ile der',
+  { skip: SKIP },
+  () => {
+    const vekil = { SPI_HTTPS_PROXY: PROXY, FAKE_PROXY_ONLY: '1', FAKE_PROXY_EXPECT: PROXY };
+    for (const [env, mesaj] of [
+      [{ FAKE_HEAD_CODE: '404' }, 'paket bulunamadi ya da erisilemiyor (HTTP 404)'],
+      [{ FAKE_CT: 'text/html' }, 'paket ZIP degil (Content-Type: text/html)'],
+      [{ FAKE_HEAD_RC: '56' }, 'paket adresine erisilemedi (curl rc=56, vekil ile)'],
+    ]) {
+      sahteIle([], (d) => {
+        const s = hostKos(d, { SPI_MODE: 'plan', ...vekil, ...env });
+        assert.equal(s.status, 'FAIL', JSON.stringify(env));
+        assert.equal(s.step, 'check');
+        assert.equal(s.message, mesaj);
+        assert.deepEqual(cfgCagrisi(s.calls), []);
+      });
+    }
+    sahteIle([], (d) => {
+      const s = hostKos(d, { SPI_MODE: 'plan', ...vekil });
+      assert.equal(s.status, 'PLAN_OK', `${s.r.stdout}\n${s.calls.join('\n')}`);
+      assert.match(s.message, /paket erisilebilir \(1 MB\)/);
+    });
+    sahteIle([], (d) => {
+      const s = hostKos(d, { ...vekil, FAKE_DL_RC: '56' });
+      assert.equal(s.status, 'FAIL');
+      assert.equal(s.message, 'paket indirilemedi (curl rc=56, vekil ile)');
+    });
+  },
 );
