@@ -438,4 +438,75 @@ describe('IntranetPaketKurulum', () => {
     expect(screen.queryByRole('list', { name: 'Aday olmayan hedefler' })).toBeNull();
     expect(screen.queryByText(/addan çıkarıldı/)).toBeNull();
   });
+
+  it('PK9 elle eklenen satir rozeti; elle aday disi sebepleri metinle', async () => {
+    api.adaylar.mockResolvedValue({
+      ...yanit([
+        A('kart-app-v0', { kaynak: 'elle', elle: true }),
+        A('birlesik-app-v1', { elle: true }),
+        A('duz-app-v1'),
+      ]),
+      filo: 'nonglomo',
+      dizinDurum: 'var',
+      filoBilgi: {
+        sunucular: ['NGXYENI01'],
+        haricSunucu: [],
+        kesifDurum: 'var',
+        tamamUygulama: 0,
+        taranmayanUygulama: 0,
+        adayDisi: [
+          {
+            hedef: 'kart-prod/ocpsuz-v1',
+            namespace: 'kart-prod',
+            application: 'ocpsuz-v1',
+            neden: 'elle-ekleme-ocp-yok',
+            adaylar: [],
+          },
+          {
+            hedef: 'tekparca',
+            namespace: null,
+            application: null,
+            neden: 'elle-ekleme-gecersiz',
+            adaylar: [],
+          },
+          {
+            hedef: 'nginx.paketKurulumEk',
+            namespace: null,
+            application: null,
+            neden: 'elle-ekleme-ayar-hatasi',
+            adaylar: [],
+          },
+          {
+            hedef: 'kart-prod/gecici-v1',
+            namespace: 'kart-prod',
+            application: 'gecici-v1',
+            neden: 'elle-ekleme-ocp-okunamadi',
+            adaylar: [],
+          },
+        ],
+      },
+    });
+    cizAdmin(<IntranetPaketKurulum filo="nonglomo" />);
+    expect(await screen.findByText('kart-app-v0')).toBeInTheDocument();
+    const rozetler = screen.getAllByText('elle eklendi');
+    expect(rozetler).toHaveLength(2);
+    for (const r of rozetler)
+      expect(r).toHaveAttribute('title', 'Kurum ayarı nginx.paketKurulumEk');
+    const disi = screen.getByRole('list', { name: 'Aday olmayan hedefler' });
+    expect(within(disi).getByText('elle eklendi · OpenShift’te bulunamadı')).toHaveAttribute(
+      'title',
+      'elle-ekleme-ocp-yok',
+    );
+    expect(
+      within(disi).getByText('elle eklendi · namespace/uygulama biçiminde değil'),
+    ).toBeInTheDocument();
+    expect(
+      within(disi).getByText('elle ekleme listesi okunamadı · kurum ayarı bozuk ya da liste değil'),
+    ).toHaveAttribute('title', 'elle-ekleme-ayar-hatasi');
+    expect(
+      within(disi).getByText(
+        'elle eklendi · OpenShift okuması alınamadı (geçici hata, yeniden deneyin)',
+      ),
+    ).toHaveAttribute('title', 'elle-ekleme-ocp-okunamadi');
+  });
 });

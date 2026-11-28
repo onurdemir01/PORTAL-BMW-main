@@ -308,8 +308,10 @@ export interface PaketAday {
   uyarilar: PaketUyari[];
   kurulabilir: boolean;
   sonDeneme: PaketSonDeneme | null;
-  /** Glomo disi: addan cikarilip OpenShift'te dogrulanan hedef (intranet satirinda yok). */
-  kaynak?: 'addan-dogrulandi';
+  /** Glomo disi: addan cikarilip OpenShift'te dogrulanan hedef ya da kurum ayarindan elle eklenen (intranet satirinda yok). */
+  kaynak?: 'addan-dogrulandi' | 'elle';
+  /** Glomo disi: kurum ayari nginx.paketKurulumEk'te (tasima / addan satiriyla birlesmis olabilir). */
+  elle?: true;
   /** Addan cikarilan hedefin adi (eski sunucularin proxy hedefi). */
   addanHedef?: string | null;
 }
@@ -323,6 +325,11 @@ export const PAKET_ADAY_DISI_NEDENLERI = [
   'cozulemedi',
   'spa-degil',
   'addan-dogrulanamadi',
+  'elle-ekleme-gecersiz',
+  'elle-ekleme-ocp-yok',
+  'elle-ekleme-tarama-bekliyor',
+  'elle-ekleme-ayar-hatasi',
+  'elle-ekleme-ocp-okunamadi',
 ] as const;
 export type PaketAdayDisiNeden = (typeof PAKET_ADAY_DISI_NEDENLERI)[number];
 

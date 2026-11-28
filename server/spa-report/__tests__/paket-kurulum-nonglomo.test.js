@@ -24,12 +24,31 @@
 //   NG12 obur namespace yazimiyla ('-prod' eksiz / ekli) kurulu sunucu KISMI: hedef degil, bilgi uyarisi
 //   NG13 ayni uygulamaya iki addan hedefi (FQDN + ciplak upstream adi) tek aday; /config FQDN'den
 //   NG14 son deneme obur filonun sunucularina sizmaz (sonDenemeSuz)
+//   NG15 elle eklenen (kurum ayari nginx.paketKurulumEk) ve OpenShift'te dogrulanan uygulama aday; SPA ad
+//        kalibina uymayan ad da aday; kaynak 'elle', /config SPA kesfinin route'undan
+//   NG16 elle eklenen OpenShift'te yok / TEST cluster'da / baska imajla -> aday degil, 'elle-ekleme-ocp-yok'
+//   NG17 gecersiz elle girdi satir uretmez ('elle-ekleme-gecersiz'); tasima gorunumu hesaplamadiysa
+//        'elle-ekleme-tarama-bekliyor'; okuyucu (uygulamaListesi) tekil ve gecersizi soyler
+//   NG18 tasima cozumu / addan + elle ayni uygulama: tek satir, `elle` isareti; tasimada tamam olan satir uretmez
+//   NG19 intranet filosu elle listesinden etkilenmez; istemcinin gonderdigi liste (sorgu / govde) yok sayilir
+//   NG20 elle satirda intranet kurallari: /config yoksa engel, bayat okuma engel, PROD cluster farki engel
+//   NG21 kurum ayari okunamaz / bozuk / liste degil -> 'elle-ekleme-ayar-hatasi' (sessiz bos liste degil);
+//        alan hic yoksa sessiz
+//   NG22 Yenile (?fresh=1) + tasima gorunumunun hesaplamadigi elle girdi -> tasima gorunumu de tazelenir
+//        (loadNonGlomo tasimaTaze); fresh'siz GET ve POST yeniden hesabi tazelemez
+//   NG23 addan dogrulanip her yerde kurulu (tamam) uygulama elle listede de: sayac bir kez artar
+//   NG24 elle dogrulanan uygulamanin eski aday disi kaydi (SPA degil / belirsiz) duser;
+//        dogrulanamayan elle girdi eski kaydi dusurmez
+//   NG25 App Hub okumasi / katalog okunamadi -> 'elle-ekleme-ocp-okunamadi' ('ocp-yok' degil)
 'use strict';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('node:module');
 const express = require('express');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 function sahte(yol, exp) {
   const m = new Module(yol, null);
@@ -75,19 +94,25 @@ sahte(require.resolve('../../audit/ocp-platforms.cjs'), {
   platformOfCluster: (c) => (String(c).startsWith('ark') ? 'ark' : 'diger'),
 });
 const gercekVeri = require('../../app-hub/veri.cjs');
+const ariza = { katalog: false, okuma: new Set() };
 sahte(require.resolve('../../app-hub/veri.cjs'), {
   ...gercekVeri,
-  clusterIndeksi: async () =>
-    new Map([
+  clusterIndeksi: async () => {
+    if (ariza.katalog) throw new Error('katalog okunamadi');
+    return new Map([
       ['arkprod1', [{ ad: 'arkprod1', env: 'PROD', tenant: 'ark' }]],
       ['arkprod2', [{ ad: 'arkprod2', env: 'PROD', tenant: 'ark' }]],
       ['arktest1', [{ ad: 'arktest1', env: 'TEST', tenant: 'ark' }]],
-    ]),
+    ]);
+  },
 });
 const gercekFilo = require('../../app-hub/filo.cjs');
 sahte(require.resolve('../../app-hub/filo.cjs'), {
   ...gercekFilo,
-  filoOkumalari: async (app) => okumalar.get(app) || [],
+  filoOkumalari: async (app) => {
+    if (ariza.okuma.has(app)) throw new Error('saatlik okuma hatasi');
+    return okumalar.get(app) || [];
+  },
 });
 sahte(require.resolve('../../app-hub/canli.cjs'), { sonOkumalar: async () => [] });
 
@@ -269,10 +294,30 @@ function veriKur({ dirScanDate = bugun(), dirsReady = true } = {}) {
   ]);
 }
 
+// Yuklemeler: loadNonGlomo cagrilari ({fresh, tasimaTaze}); tazeleme tasimaTaze'de tasima gorunumunu yeniler.
+const yuklemeler = [];
+let tazeleme = null;
 const deps = {
-  loadNonGlomo: async () => ({ migration, kesifApps, intranetSunuculari: ['INTRA01'] }),
+  loadNonGlomo: async (fresh, o = {}) => {
+    yuklemeler.push({ fresh: !!fresh, tasimaTaze: !!o.tasimaTaze });
+    if (o.tasimaTaze && tazeleme) tazeleme();
+    return { migration, kesifApps, intranetSunuculari: ['INTRA01'] };
+  },
 };
-const intranetDeps = { loadIntranet: async () => ({ rows: [], dizinDurum: 'var' }) };
+let intranetRows = [];
+const intranetDeps = { loadIntranet: async () => ({ rows: intranetRows, dizinDurum: 'var' }) };
+
+// Kurum ayari: her sifirla'da yeni dosya (okuyucu yol + zaman damgasiyla onbellekler). Varsayilan liste bos.
+const AYAR_DIZINI = fs.mkdtempSync(path.join(os.tmpdir(), 'paket-elle-'));
+let ayarSira = 0;
+function ayarYaz(icerik) {
+  ayarSira += 1;
+  const yol = path.join(AYAR_DIZINI, `kurum-${ayarSira}.json`);
+  fs.writeFileSync(yol, icerik);
+  process.env.KURUM_AYAR_DOSYASI = yol;
+}
+const elleAyarla = (liste) => ayarYaz(JSON.stringify({ nginx: { paketKurulumEk: liste } }));
+process.on('exit', () => fs.rmSync(AYAR_DIZINI, { recursive: true, force: true }));
 
 async function istek(method, yol, govde, rol = 'Admin') {
   const app = express();
@@ -301,13 +346,19 @@ async function istek(method, yol, govde, rol = 'Admin') {
   }
 }
 
-function sifirla(o) {
+function sifirla(o, elle = []) {
+  elleAyarla(elle);
+  intranetRows = [];
   kayit.launch.length = 0;
   kayit.gecmis.length = 0;
   kayit.denetim.length = 0;
   kayit.tablo.length = 0;
   ortam.isKayit.clear();
   ortam.durumlar.clear();
+  yuklemeler.length = 0;
+  tazeleme = null;
+  ariza.katalog = false;
+  ariza.okuma.clear();
   veriKur(o);
   P.onbellekSil();
 }
@@ -597,8 +648,6 @@ test('NG8 eszamanli is: ayni filonun secimle kesisen bitmemis isi 409', async ()
 });
 
 test('NG9 sebep kodlari ekran tipiyle birebir; intranet yaniti filo alani tasimaz', async () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
   const ts = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'api', 'arkSpaApi.ts'),
     'utf8',
@@ -655,8 +704,6 @@ test('NG10 Denetim yanit onbellegi Admin GET yanitini Admin olmayana vermez (ucl
   }
   // Baglanti: denetim.cjs'de alt router onbellekten ONCE kurulur ve Glomo disi uclar ona baglanir;
   // intranet sunuculari (hedef olamaz) nginx-hosts kaynagindan gelir.
-  const fs = require('node:fs');
-  const path = require('node:path');
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'audit', 'denetim.cjs'), 'utf8');
   const altRouter = src.indexOf('router.use(paketRouter);');
   assert.ok(altRouter > 0, 'paket alt router baglanmamis');
@@ -666,6 +713,11 @@ test('NG10 Denetim yanit onbellegi Admin GET yanitini Admin olmayana vermez (ucl
   );
   assert.match(src, /\.mountNonGlomo\(paketRouter, \{/);
   assert.match(src, /intranetSunuculari: require\('\.\/nginx-hosts\.cjs'\)\.intranetHosts\(\),/);
+  // NG22 baglantisi: tasimaTaze yalniz o zaman tasima gorunumunu tazeler (agir hesap).
+  assert.match(
+    src,
+    /o\.tasimaTaze \? migrationWarm\.get\(\{ fresh: true \}\) : migrationWarm\.get\(\)/,
+  );
 });
 
 test('NG11 addan dogrulamasi: ark disi PROD, Deployment/Rollout disi tur, baska ad, ok:false dogrulatmaz', () => {
@@ -757,4 +809,334 @@ test('NG14 son deneme obur filonun sunucularina sizmaz', () => {
     null,
   );
   assert.equal(P._ic.sonDenemeSuz(d, null), d, 'intranet: suzgec yok');
+});
+
+// ── Elle eklenen uygulamalar (kurum ayari nginx.paketKurulumEk) ───────────────
+
+/** Tasima gorunumunun elle listesi icin hesapladigi dizin bayraklari (nginx-migration ekDizinler). */
+function ekDizin(harita) {
+  migration.groups.find((x) => x.id === 'other').ekDizinler = harita;
+}
+const elleNedenleri = (b) =>
+  b.filoBilgi.adayDisi.filter((x) => x.neden.startsWith('elle-')).map((x) => [x.hedef, x.neden]);
+
+test("NG15 elle eklenen ve OpenShift'te dogrulanan uygulama aday; SPA kalibi disi ad da aday", async () => {
+  sifirla(undefined, ['kart-prod/elle-ui-v1', 'kanal-ch/public-website-v0']);
+  ekDizin({
+    'kart-prod/elle-ui-v1': { perHost: ph(BOS, BOS, null) },
+    'kanal-ch/public-website-v0': { perHost: ph(BOS, BOS, BOS) },
+  });
+  kesifApps.push(kesif('elle-ui-v1'), kesif('public-website-v0', 'kanal-ch'));
+  okumalar.set('elle-ui-v1', [okuma('arkprod1', 'kart-prod', 'elle-ui-v1', '2.1.0')]);
+  okumalar.set('public-website-v0', [okuma('arkprod1', 'kanal-ch', 'public-website-v0', '7.0.3')]);
+  assert.equal(require('../../audit/spa-pattern.cjs').isSpaApp('public-website-v0'), false);
+  const b = await adaylarAl();
+  const e = bul(b, 'elle-ui-v1');
+  assert.ok(e, JSON.stringify(b.filoBilgi.adayDisi));
+  assert.equal(e.kaynak, 'elle');
+  assert.equal(e.elle, true);
+  assert.equal(e.surum, '2.1.0');
+  assert.equal(e.cluster, 'arkprod1');
+  assert.deepEqual(e.hedefler, ['NGXYENI01', 'NGXYENI02']);
+  assert.deepEqual(e.taranmayan, ['NGXYENI03']);
+  assert.equal(e.kurulabilir, true, JSON.stringify(e.uyarilar));
+  const p = bul(b, 'public-website-v0');
+  assert.ok(p, 'SPA ad kalibina uymayan elle girdi aday');
+  assert.equal(p.namespace, 'kanal-ch');
+  assert.deepEqual(p.hedefler, IZINLI);
+  assert.equal(p.kurulabilir, true, JSON.stringify(p.uyarilar));
+  assert.deepEqual(elleNedenleri(b), []);
+  const r = await istek('POST', `${NG}/kur`, {
+    secim: [
+      { namespace: 'kart-prod', application: 'elle-ui-v1' },
+      { namespace: 'kanal-ch', application: 'public-website-v0' },
+    ],
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const kalemler = Object.fromEntries(
+    kayit.launch[0].extraVars.spi_items.map((k) => [k.application, k]),
+  );
+  assert.deepEqual(kalemler['elle-ui-v1'].config_urls, ['https://elle-ui-v1.apps.invalid/config']);
+  assert.equal(kalemler['public-website-v0'].version, '7.0.3');
+  assert.deepEqual(kalemler['public-website-v0'].config_urls, [
+    'https://public-website-v0.apps.invalid/config',
+  ]);
+  assert.equal('spi_allowed_hosts' in kayit.launch[0].extraVars, false);
+});
+
+test("NG16 elle eklenen OpenShift'te yok / TEST cluster / baska imaj: aday degil, 'elle-ekleme-ocp-yok'", async () => {
+  sifirla(undefined, [
+    'kart-prod/ocpsuz-ui-v1',
+    'kart-prod/testte-ui-v0',
+    'kart-prod/yanlis-ui-v0',
+  ]);
+  ekDizin({
+    'kart-prod/ocpsuz-ui-v1': { perHost: ph(BOS, BOS, BOS) },
+    'kart-prod/testte-ui-v0': { perHost: ph(BOS, BOS, BOS) },
+    'kart-prod/yanlis-ui-v0': { perHost: ph(BOS, BOS, BOS) },
+  });
+  kesifApps.push(kesif('ocpsuz-ui-v1'), kesif('testte-ui-v0'), kesif('yanlis-ui-v0'));
+  const b = await adaylarAl();
+  for (const app of ['ocpsuz-ui-v1', 'testte-ui-v0', 'yanlis-ui-v0'])
+    assert.equal(bul(b, app), undefined, app);
+  assert.deepEqual(elleNedenleri(b), [
+    ['kart-prod/ocpsuz-ui-v1', 'elle-ekleme-ocp-yok'],
+    ['kart-prod/testte-ui-v0', 'elle-ekleme-ocp-yok'],
+    ['kart-prod/yanlis-ui-v0', 'elle-ekleme-ocp-yok'],
+  ]);
+  const r = await istek('POST', `${NG}/kur`, {
+    secim: [{ namespace: 'kart-prod', application: 'ocpsuz-ui-v1' }],
+  });
+  assert.equal(r.status, 400, JSON.stringify(r.body));
+  assert.equal(kayit.launch.length, 0);
+});
+
+test("NG17 gecersiz elle girdi satir uretmez; tasima gorunumu hesaplamadiysa 'tarama-bekliyor'", async () => {
+  sifirla();
+  const temel = (await adaylarAl()).adaylar.length;
+  sifirla(undefined, [
+    'Kart_Prod/x-ui',
+    'tekparca',
+    'a/b/c',
+    'kart-prod/-kotu',
+    5,
+    'kart-prod/beklenen-ui-v1',
+  ]);
+  ekDizin({ 'kart-prod/baska-ui-v1': { perHost: ph(BOS, BOS, BOS) } });
+  okumalar.set('beklenen-ui-v1', [okuma('arkprod1', 'kart-prod', 'beklenen-ui-v1', '1.0.0')]);
+  kesifApps.push(kesif('beklenen-ui-v1'));
+  const b = await adaylarAl();
+  assert.equal(b.adaylar.length, temel, 'gecersiz / taranmamis elle girdi satir uretmez');
+  assert.deepEqual(elleNedenleri(b), [
+    ['Kart_Prod/x-ui', 'elle-ekleme-gecersiz'],
+    ['tekparca', 'elle-ekleme-gecersiz'],
+    ['a/b/c', 'elle-ekleme-gecersiz'],
+    ['kart-prod/-kotu', 'elle-ekleme-gecersiz'],
+    ['5', 'elle-ekleme-gecersiz'],
+    ['kart-prod/beklenen-ui-v1', 'elle-ekleme-tarama-bekliyor'],
+  ]);
+  // Okuyucu: gecersiz girdi listeye girmez, ham degeri soylenir; ayni kimlik bir kez.
+  const { uygulamaListesi } = require('../../util/kurum-ayari.cjs');
+  elleAyarla(['kart-prod/a-v1', ' kart-prod/a-v1 ', 'x', 'kart-prod/A-V1']);
+  const l = uygulamaListesi('nginx.paketKurulumEk');
+  assert.deepEqual(l.liste, [{ namespace: 'kart-prod', application: 'a-v1' }]);
+  assert.deepEqual(l.gecersiz, ['x']);
+  assert.match(l.hata, /1 gecersiz/);
+});
+
+test('NG18 tasima / addan + elle ayni uygulama: tek satir, elle isareti; tasimada tamam satir uretmez', async () => {
+  sifirla(undefined, ['kart-prod/yok-ui', 'kart-prod/ekli-ui-v0', 'kart-prod/var-ui']);
+  ekDizin({
+    'kart-prod/yok-ui': { perHost: ph(BOS, BOS, null) },
+    'kart-prod/ekli-ui-v0': { perHost: ph(BOS, BOS, null) },
+    'kart-prod/var-ui': { perHost: ph(BOS, BOS, BOS) },
+  });
+  okumalar.set('var-ui', [okuma('arkprod1', 'kart-prod', 'var-ui', '1.0.0')]);
+  const b = await adaylarAl();
+  const yok = b.adaylar.filter((a) => a.application === 'yok-ui');
+  assert.equal(yok.length, 1);
+  assert.equal(yok[0].elle, true);
+  assert.equal(yok[0].kaynak, undefined, 'tasima satiri kaynagini korur');
+  assert.equal(yok[0].kurulabilir, true, JSON.stringify(yok[0].uyarilar));
+  const ekli = b.adaylar.filter((a) => a.application === 'ekli-ui-v0');
+  assert.equal(ekli.length, 1);
+  assert.equal(ekli[0].elle, true);
+  assert.equal(ekli[0].kaynak, 'addan-dogrulandi');
+  assert.equal(ekli[0].addanHedef, 'ekli-ui-v0-kart.apps.invalid');
+  assert.equal(bul(b, 'var-ui'), undefined, 'tasimada her yerde kurulu: elle listesi satir acmaz');
+  assert.deepEqual(elleNedenleri(b), []);
+  assert.equal(bul(b, 'kismi-ui').elle, undefined, 'listede olmayan satir isaretlenmez');
+});
+
+test('NG19 intranet filosu elle listesinden etkilenmez; istemcinin gonderdigi liste yok sayilir', async () => {
+  sifirla(undefined, ['kart-prod/elle-ui-v1']);
+  ekDizin({
+    'kart-prod/elle-ui-v1': { perHost: ph(BOS, BOS, BOS) },
+    'kart-prod/istemci-ui-v1': { perHost: ph(BOS, BOS, BOS) },
+  });
+  kesifApps.push(kesif('elle-ui-v1'), kesif('istemci-ui-v1'));
+  okumalar.set('elle-ui-v1', [okuma('arkprod1', 'kart-prod', 'elle-ui-v1', '2.1.0')]);
+  okumalar.set('istemci-ui-v1', [okuma('arkprod1', 'kart-prod', 'istemci-ui-v1', '1.0.0')]);
+  intranetRows = [
+    {
+      ...kesif('elle-ui-v1'),
+      env: 'PROD',
+      kurulum: { durum: 'yok', sunucular: [{ host: 'INTRA01', status: 'YOK' }], taranmayan: [] },
+    },
+  ];
+  const ir = (await istek('GET', '/api/spa-report/intranet/paket/adaylar')).body;
+  assert.equal(ir.adaylar.length, 1);
+  assert.equal('elle' in ir.adaylar[0], false);
+  assert.equal('kaynak' in ir.adaylar[0], false);
+  assert.deepEqual(ir.adaylar[0].hedefler, ['INTRA01']);
+  const b = (await istek('GET', `${NG}/adaylar?fresh=1&paketKurulumEk=kart-prod/istemci-ui-v1`))
+    .body;
+  assert.ok(bul(b, 'elle-ui-v1'));
+  assert.equal(bul(b, 'istemci-ui-v1'), undefined, 'sorgudaki liste yok sayilir');
+  const r = await istek('POST', `${NG}/kur`, {
+    secim: [{ namespace: 'kart-prod', application: 'istemci-ui-v1' }],
+    paketKurulumEk: ['kart-prod/istemci-ui-v1'],
+    elle: true,
+  });
+  assert.equal(r.status, 400, JSON.stringify(r.body));
+  assert.equal(kayit.launch.length, 0);
+});
+
+test('NG20 elle satirda intranet kurallari: /config yok, bayat okuma, PROD cluster farki engel', async () => {
+  sifirla(undefined, ['kart-prod/rotasiz-ui-v1', 'kart-prod/bayat-ui-v1', 'kart-prod/fark-ui-v1']);
+  ekDizin({
+    'kart-prod/rotasiz-ui-v1': { perHost: ph(BOS, BOS, BOS) },
+    'kart-prod/bayat-ui-v1': { perHost: ph(BOS, BOS, BOS) },
+    'kart-prod/fark-ui-v1': { perHost: ph(BOS, BOS, BOS) },
+  });
+  kesifApps.push(kesif('bayat-ui-v1'), kesif('fark-ui-v1'));
+  okumalar.set('rotasiz-ui-v1', [okuma('arkprod1', 'kart-prod', 'rotasiz-ui-v1', '1.0.0')]);
+  okumalar.set('bayat-ui-v1', [
+    okuma('arkprod1', 'kart-prod', 'bayat-ui-v1', '1.0.0', { alinma: once(4 * SAAT) }),
+  ]);
+  okumalar.set('fark-ui-v1', [
+    okuma('arkprod1', 'kart-prod', 'fark-ui-v1', '1.0.0'),
+    okuma('arkprod2', 'kart-prod', 'fark-ui-v1', '2.0.0'),
+  ]);
+  const b = await adaylarAl();
+  const beklenen = {
+    'rotasiz-ui-v1': 'config-adresi-yok',
+    'bayat-ui-v1': 'bayat',
+    'fark-ui-v1': 'surum-farkli',
+  };
+  for (const [app, kod] of Object.entries(beklenen)) {
+    const a = bul(b, app);
+    assert.ok(a && a.elle, app);
+    assert.ok(engeller(a).includes(kod), `${app}: ${engeller(a)}`);
+    assert.equal(a.kurulabilir, false, app);
+  }
+});
+
+test("NG21 kurum ayari okunamaz / bozuk / liste degil: 'elle-ekleme-ayar-hatasi'; alan yoksa sessiz", async () => {
+  const durumlar = [
+    ['liste degil', JSON.stringify({ nginx: { paketKurulumEk: 'kart-prod/x-ui-v1' } })],
+    ['bozuk JSON', '{"nginx": {"paketKurulumEk": ['],
+  ];
+  for (const [ad, icerik] of durumlar) {
+    sifirla();
+    ayarYaz(icerik);
+    const b = await adaylarAl();
+    assert.deepEqual(elleNedenleri(b), [['nginx.paketKurulumEk', 'elle-ekleme-ayar-hatasi']], ad);
+  }
+  sifirla();
+  process.env.KURUM_AYAR_DOSYASI = path.join(AYAR_DIZINI, 'olmayan-dosya.json');
+  assert.deepEqual(elleNedenleri(await adaylarAl()), [
+    ['nginx.paketKurulumEk', 'elle-ekleme-ayar-hatasi'],
+  ]);
+  sifirla();
+  ayarYaz(JSON.stringify({ nginx: {} }));
+  assert.deepEqual(elleNedenleri(await adaylarAl()), [], 'alan yok: zorunlu degil, sessiz');
+  const { uygulamaListesi } = require('../../util/kurum-ayari.cjs');
+  assert.equal(uygulamaListesi('nginx.paketKurulumEk').yok, true);
+});
+
+test('NG22 Yenile: tasima gorunumunun hesaplamadigi elle girdi icin tasima gorunumu de tazelenir', async () => {
+  sifirla(undefined, ['kart-prod/yeni-ui-v1']);
+  kesifApps.push(kesif('yeni-ui-v1'));
+  okumalar.set('yeni-ui-v1', [okuma('arkprod1', 'kart-prod', 'yeni-ui-v1', '3.0.0')]);
+  tazeleme = () => ekDizin({ 'kart-prod/yeni-ui-v1': { perHost: ph(BOS, BOS, BOS) } });
+  const once1 = await adaylarAl();
+  assert.deepEqual(elleNedenleri(once1), [['kart-prod/yeni-ui-v1', 'elle-ekleme-tarama-bekliyor']]);
+  assert.equal(yuklemeler.filter((y) => y.tasimaTaze).length, 0, 'fresh olmadan agir hesap yok');
+  const r = await istek('POST', `${NG}/kur`, {
+    secim: [{ namespace: 'kart-prod', application: 'yeni-ui-v1' }],
+  });
+  assert.equal(r.status, 400, JSON.stringify(r.body));
+  assert.equal(
+    yuklemeler.filter((y) => y.tasimaTaze).length,
+    0,
+    'POST tasima gorunumunu tazelemez',
+  );
+  const b = (await istek('GET', `${NG}/adaylar?fresh=1`)).body;
+  assert.equal(yuklemeler.filter((y) => y.tasimaTaze).length, 1);
+  const a = bul(b, 'yeni-ui-v1');
+  assert.ok(a, JSON.stringify(b.filoBilgi.adayDisi));
+  assert.equal(a.elle, true);
+  assert.deepEqual(elleNedenleri(b), []);
+  // Bekleyen yokken Yenile agir hesabi tetiklemez.
+  await istek('GET', `${NG}/adaylar?fresh=1`);
+  assert.equal(yuklemeler.filter((y) => y.tasimaTaze).length, 1);
+});
+
+test('NG23 addan dogrulanip her yerde kurulu uygulama elle listede de: sayac bir kez', async () => {
+  const tamamYap = () => {
+    const u = migration.groups[1].unresolved.find((x) => x.application === 'ekli-ui-v0');
+    for (const c of u.nameCandidates) c.perHost = ph(DOLU, DOLU, DOLU);
+  };
+  sifirla();
+  tamamYap();
+  const temel = await adaylarAl();
+  assert.equal(bul(temel, 'ekli-ui-v0'), undefined);
+  sifirla(undefined, ['kart-prod/ekli-ui-v0']);
+  tamamYap();
+  ekDizin({ 'kart-prod/ekli-ui-v0': { perHost: ph(DOLU, DOLU, DOLU) } });
+  const b = await adaylarAl();
+  assert.equal(bul(b, 'ekli-ui-v0'), undefined);
+  assert.equal(b.filoBilgi.tamamUygulama, temel.filoBilgi.tamamUygulama, 'cift sayim');
+  assert.equal(b.filoBilgi.taranmayanUygulama, temel.filoBilgi.taranmayanUygulama);
+  assert.deepEqual(elleNedenleri(b), []);
+});
+
+test('NG24 elle dogrulanan uygulamanin eski aday disi kaydi duser; dogrulanamayan dusurmez', async () => {
+  sifirla(undefined, [
+    'kart-prod/cift-ui-v0',
+    'kanal-ch/public-website-v0',
+    'kart-prod/testte-ui-v0',
+  ]);
+  const g = migration.groups[1];
+  g.nonSpa.push({
+    target: 'public-website-v0-kanal-ch.apps.invalid',
+    namespace: 'kanal-ch',
+    application: 'public-website-v0',
+  });
+  ekDizin({
+    'kart-prod/cift-ui-v0': { perHost: ph(BOS, BOS, BOS) },
+    'kanal-ch/public-website-v0': { perHost: ph(BOS, BOS, BOS) },
+    'kart-prod/testte-ui-v0': { perHost: ph(BOS, BOS, BOS) },
+  });
+  kesifApps.push(kesif('public-website-v0', 'kanal-ch'));
+  okumalar.set('public-website-v0', [okuma('arkprod1', 'kanal-ch', 'public-website-v0', '7.0.3')]);
+  const b = await adaylarAl();
+  assert.equal(b.adaylar.filter((a) => a.application === 'cift-ui-v0').length, 1);
+  assert.ok(bul(b, 'public-website-v0'));
+  const d = disi(b);
+  assert.equal(d['public-website-v0-kanal-ch.apps.invalid'], undefined, 'SPA degil kaydi duser');
+  assert.equal(
+    d['cift-ui-v0-kart.apps.invalid'],
+    undefined,
+    'belirsiz kaydi duser (elle ns secti)',
+  );
+  assert.equal(d['api.apps.invalid'], 'spa-degil', 'ilgisiz kayit kalir');
+  assert.equal(
+    d['testte-ui-v0-kart.apps.invalid'],
+    'addan-dogrulanamadi',
+    'dogrulanamayan dusurmez',
+  );
+  assert.equal(d['kart-prod/testte-ui-v0'], 'elle-ekleme-ocp-yok');
+});
+
+test("NG25 App Hub okumasi / katalog okunamadi: 'elle-ekleme-ocp-okunamadi' ('ocp-yok' degil)", async () => {
+  sifirla(undefined, ['kart-prod/patlak-ui-v1', 'kart-prod/yoklar-ui-v1']);
+  ekDizin({
+    'kart-prod/patlak-ui-v1': { perHost: ph(BOS, BOS, BOS) },
+    'kart-prod/yoklar-ui-v1': { perHost: ph(BOS, BOS, BOS) },
+  });
+  ariza.okuma.add('patlak-ui-v1');
+  assert.deepEqual(elleNedenleri(await adaylarAl()), [
+    ['kart-prod/patlak-ui-v1', 'elle-ekleme-ocp-okunamadi'],
+    ['kart-prod/yoklar-ui-v1', 'elle-ekleme-ocp-yok'],
+  ]);
+  sifirla(undefined, ['kart-prod/elle-ui-v1']);
+  ekDizin({ 'kart-prod/elle-ui-v1': { perHost: ph(BOS, BOS, BOS) } });
+  kesifApps.push(kesif('elle-ui-v1'));
+  okumalar.set('elle-ui-v1', [okuma('arkprod1', 'kart-prod', 'elle-ui-v1', '2.1.0')]);
+  ariza.katalog = true;
+  const b = await adaylarAl();
+  assert.equal(bul(b, 'elle-ui-v1'), undefined);
+  assert.deepEqual(elleNedenleri(b), [['kart-prod/elle-ui-v1', 'elle-ekleme-ocp-okunamadi']]);
 });

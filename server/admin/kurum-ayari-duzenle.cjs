@@ -8,7 +8,8 @@
 //     surecte iki istek araya giremez.
 //   * icerik bir JSON NESNESI, en cok MAKS_BAYT, en cok MAKS_DERINLIK ic ice; ust duzey bolum silmek /
 //     bosaltmak ve dolu bir sunucu alanini silmek ayrica onay ister (428, shared onayliSilmeler).
-//   * bilinen sunucu adi alanlarinda YENI ihlal reddedilir (shared/kurumAyari.cjs SUNUCU_ALANLARI):
+//   * bilinen sunucu adi alanlarinda (shared/kurumAyari.cjs SUNUCU_ALANLARI) ve paket uygulama listelerinde
+//     (UYGULAMA_ALANLARI, 'namespace/uygulama') YENI ihlal reddedilir:
 //     okuyan taraf gecersiz girdiyi sessizce atar, yazim hatasi sunucuyu otomasyondan dusururdu.
 //   * geri yukleme: icerik gercekten o yedegin icerigi olmali (sha), yoksa 400.
 //   * repo calisma agacindaki dosya (yerel gelistirmede izlenen ornek dosya) yazilmaz: 409 repo-ici.
@@ -419,7 +420,7 @@ function onKosullar(b, yeniSha, yeni, eski, gercek) {
     throw new AyarHatasi(
       400,
       'sunucu-adi',
-      `Sunucu adı kuralına uymayan ${ihlaller.length} girdi var (harfle başlar; harf, rakam, tire).`,
+      `Ad kuralına uymayan ${ihlaller.length} girdi var (sunucu adı: harfle başlar; harf, rakam, tire; paket uygulaması: namespace/uygulama).`,
       { ihlaller: ihlaller.slice(0, 50) },
     );
 }

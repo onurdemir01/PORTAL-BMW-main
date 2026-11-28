@@ -19,6 +19,7 @@
 //   KA15 ayni icerik: degisiklikYok, yedek alinmaz
 //   KA16 SUNUCU_ALANLARI kodun sunucu adi olarak okudugu her anahtari kapsar (bekci): sunucu*()
 //        cagrilari VE SUNUCU kuraliyla suzen bolum(...) okuyuculari; kendi SUNUCU regex'i yasak
+//   KA16b UYGULAMA_ALANLARI kodun uygulamaListesi() ile okudugu her anahtari kapsar (bekci)
 //   KA17 derinlik siniri 400; yazmadan SONRA dusen hata 424 yazma-hatasi + denetim fail (yollarla)
 //   KA18 geri yukleme etiketi icerige bagli: baska icerik 400 yedek-uyusmuyor, olmayan yedek 404
 //   KA19 salt okunur dosya: rename dizin iznine ragmen yazilmaz (yazma-izni), yedek kalmaz
@@ -60,7 +61,7 @@ sahte(require.resolve('../../audit/index.cjs'), {
 
 const D = require('../kurum-ayari-duzenle.cjs');
 const { kurumAyari } = require('../../util/kurum-ayari.cjs');
-const { SUNUCU_ALANLARI } = require('../../../shared/kurumAyari.cjs');
+const { SUNUCU_ALANLARI, UYGULAMA_ALANLARI } = require('../../../shared/kurumAyari.cjs');
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const ORNEK = {
@@ -452,6 +453,40 @@ test('KA16 SUNUCU_ALANLARI kodun sunucu adi olarak okudugu her anahtari kapsar',
   );
   // Sunucu adi kurali tek yerde: modul kendi SUNUCU regex'ini tanimlarsa kayit denetimiyle ayrisir.
   assert.deepEqual(kendiKurali.sort(), [], 'SUNUCU regex shared/kurumAyari.cjs disinda tanimli');
+});
+
+test('KA16b UYGULAMA_ALANLARI kodun uygulamaListesi ile okudugu her anahtari kapsar', () => {
+  // server/ ve shared/ altindaki .cjs / .js; her cagri (tek / cift tirnak, sablon dizgi) sabit anahtarla
+  // olmali: degiskenle ya da ${} ile kurulan anahtar kayit denetimine girmeden gecerdi (dinamik = kirmizi).
+  const KOK = path.join(__dirname, '..', '..', '..');
+  const anahtarlar = new Set();
+  const dinamik = [];
+  const gez = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name === '__tests__') continue;
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) gez(p);
+      else if (/\.c?js$/.test(e.name))
+        for (const m of fs
+          .readFileSync(p, 'utf8')
+          .matchAll(/(\bfunction\s+)?\buygulamaListesi\s*\(([^)]*)\)/g)) {
+          if (m[1]) continue;
+          const arg = m[2].split(',')[0].trim();
+          const sabit = /^(['"`])([^'"`$\\]+)\1$/.exec(arg);
+          if (sabit) anahtarlar.add(sabit[2]);
+          else dinamik.push(`${path.relative(KOK, p)}: ${arg}`);
+        }
+    }
+  };
+  for (const kok of ['server', 'shared']) gez(path.join(KOK, kok));
+  assert.ok(anahtarlar.has('nginx.paketKurulumEk'), 'okuyucu bulunamadi (desen bozuldu)');
+  assert.deepEqual(dinamik, [], 'uygulamaListesi anahtari sabit dizgi olmali');
+  const bilinen = new Set(UYGULAMA_ALANLARI.map((a) => a.yol));
+  assert.deepEqual(
+    [...anahtarlar].filter((k) => !bilinen.has(k)).sort(),
+    [],
+    'Bu anahtarlar uygulama listesi olarak okunuyor ama kayit denetiminde yok (shared/kurumAyari.cjs)',
+  );
 });
 
 test('KA17 derinlik siniri 400; yazmadan sonra dusen hata 424 + denetim fail (yollarla)', async () => {

@@ -584,3 +584,33 @@ test("perHostAlt: '-prod' eksiz / ekli obur yazimla kurulu iz ayrica gelir; stat
   assert.equal('perHostAlt' in ekli, false, 'kendi yazimi obur yazim sayilmaz');
   assert.equal(ekli.perHost.ORNGXP44.hys, true);
 });
+
+test('ekDizinler: elle eklenen paket uygulamasinin yeni sunucu dizinleri yalniz Glomo disi grupta', () => {
+  const girdi = {
+    proxyRows: [],
+    upstreamRows: [],
+    routeRows: [],
+    ocpRows: [],
+    dirRows: [
+      D('ORNGXP44', 'kanal-ch', 'web-v0', 1, 1, 1),
+      D('ORNGXP45', 'kanal-ch-prod', 'web-v0', 1, 0, 0),
+      D('ORNGXP40', 'kanal-ch', 'web-v0', 1, 1, 1),
+    ],
+  };
+  const out = buildMigration({
+    ...girdi,
+    ekUygulamalar: [{ namespace: 'kanal-ch', application: 'web-v0' }],
+  });
+  const other = out.find((g) => g.id === 'other');
+  const e = other.ekDizinler['kanal-ch/web-v0'];
+  assert.deepEqual(e.perHost.ORNGXP44, { hys: true, app: true, conf: true });
+  assert.deepEqual(e.perHost.ORNGXP45, { hys: false, app: false, conf: false });
+  assert.equal(e.perHost.ORNGXP58, null, 'taranmamis sunucu null');
+  assert.deepEqual(e.perHostAlt, {
+    ORNGXP45: { namespace: 'kanal-ch-prod', hys: true, app: false, conf: false },
+  });
+  assert.equal('ekDizinler' in out.find((g) => g.id === 'glomo'), false, 'Glomo grubunda yok');
+  assert.equal(other.apps.length, 0, 'elle liste tasima uygulamasi uretmez');
+  const bos = buildMigration({ ...girdi, ekUygulamalar: [] });
+  assert.equal('ekDizinler' in bos.find((g) => g.id === 'other'), false, 'liste bossa alan yok');
+});

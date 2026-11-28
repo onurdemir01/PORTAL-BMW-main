@@ -41,6 +41,7 @@
         "yeni": ["ORNGXP44", "ORNGXP45", "ORNGXP58", "ORNGXP59", "ORNGXAP32", "ORNGXAP33"]
       }
     },
+    "paketKurulumEk": ["ornek-kanal-ch/ornek-portal-app-v1", "ornek-kanal-ch/ornek-website-v0"],
     "apiKumeleri": {
       "mblcustomers": [
         "ORNGWP01",

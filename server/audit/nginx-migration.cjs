@@ -72,6 +72,11 @@ function migrationGroups() {
   }));
 }
 
+/** Glomo disi paket kurulumuna elle eklenen gecerli (ns, app) kimlikleri (kurum ayari nginx.paketKurulumEk). */
+function paketKurulumEki() {
+  return require('../util/kurum-ayari.cjs').uygulamaListesi('nginx.paketKurulumEk').liste;
+}
+
 const H = (h) =>
   String(h || '')
     .trim()
@@ -620,6 +625,7 @@ function buildMigration({
   oldIncludeRows = [],
   auditLocRows = [],
   groups = migrationGroups(),
+  ekUygulamalar = paketKurulumEki(),
 }) {
   const { routeByAddress, routeByLabel, ocpByLabel } = buildResolverMaps(routeRows, ocpRows);
   // yeni sunuculardaki location tanimlari: "SERVICE|location" -> Set(host)
@@ -976,6 +982,21 @@ function buildMigration({
         status,
       };
     });
+    // ELLE EKLENEN PAKET UYGULAMALARI (2026-11-28, kurum ayari nginx.paketKurulumEk): yalniz Glomo disi
+    // grupta, listedeki her (ns, app) icin yeni sunucu dizin bayraklari (tasima cozumunden bagimsiz). Yalniz
+    // paket kurulumu okur (spa-report/paket-kurulum.cjs), ekran kullanmaz; liste bossa alan yazilmaz.
+    const ekDizinler = (id) => {
+      if (id !== 'other' || !ekUygulamalar.length) return {};
+      const harita = {};
+      for (const e of ekUygulamalar) {
+        const { perHost, perHostAlt } = perHostOf(e.namespace, e.application);
+        harita[L(e.namespace) + '/' + L(e.application)] = {
+          perHost,
+          ...(Object.keys(perHostAlt).length ? { perHostAlt } : {}),
+        };
+      }
+      return { ekDizinler: harita };
+    };
     const order = { missing: 0, partial: 1, 'not-scanned': 2, ready: 3 };
     appRows.sort(
       (a, b) => order[a.status] - order[b.status] || a.application.localeCompare(b.application),
@@ -1080,6 +1101,7 @@ function buildMigration({
       ].sort((a, b) => Number(a > b) - Number(a < b)),
       serviceLocations,
       apps: appRows,
+      ...ekDizinler(g.id),
       nonSpa: [...nonSpa.values()].map(finish).sort((a, b) => a.target.localeCompare(b.target)),
       // Addan cikarilan hedefe namespace adaylari ve yeni sunucu dizin bayraklari eklenir (Glomo disi
       // paket kurulumu OpenShift'te dogrularsa kullanir; ekran kullanmaz).

@@ -16,7 +16,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 // Sunucu adi kurali ekranla (Admin > Kurum Ayari kaydi) ortak: shared/kurumAyari.cjs.
-const { SUNUCU } = require('../../shared/kurumAyari.cjs');
+const { SUNUCU, uygulamaKimligiCoz } = require('../../shared/kurumAyari.cjs');
 
 // Onbellek anahtari: yol + mtime + boyut + inode + ctime. Kaba saat cozunurluklu dosya sisteminde ayni
 // tikte ayni boyutla yapilan elle duzenleme de yakalanir (rename yeni inode, yerinde yazma yeni ctime).
@@ -83,7 +83,7 @@ function bolum(anahtar, env = process.env) {
   let d = veri;
   for (const parca of String(anahtar).split('.')) {
     if (!d || typeof d !== 'object' || !Object.hasOwn(d, parca))
-      return { deger: undefined, hata: `kurum ayarinda ${anahtar} yok` };
+      return { deger: undefined, hata: `kurum ayarinda ${anahtar} yok`, yok: true };
     d = d[parca];
   }
   return { deger: d, hata: null };
@@ -132,6 +132,40 @@ function sunucuAdi(anahtar, env = process.env) {
   return { ad: buyuk(deger), hata: null };
 }
 
+/**
+ * 'namespace/uygulama' listesi -> { liste: {namespace, application}[], gecersiz: string[], hata }.
+ * Kural shared/kurumAyari.cjs uygulamaKimligiCoz (Admin > Kurum Ayari kaydi da ayni kurali denetler,
+ * UYGULAMA_ALANLARI). Gecersiz girdi listeye GIRMEZ; sunucu listesinden farkli olarak sessizce de
+ * atilmaz: `gecersiz` ham degerleri tasir (kullanan ekran sebebiyle gosterir). Ayni kimlik (kucuk harf)
+ * bir kez gelir. Alan yoksa liste bos, `yok: true` (zorunlu alan degil); dosya okunamaz / bozuk ya da deger
+ * liste degilse `yok` false ve `hata` dolu: kullanan ekran bunu sessizce bos liste saymaz.
+ */
+function uygulamaListesi(anahtar, env = process.env) {
+  const { deger, hata, yok } = bolum(anahtar, env);
+  if (hata) return { liste: [], gecersiz: [], hata, yok: !!yok };
+  if (!Array.isArray(deger))
+    return { liste: [], gecersiz: [], hata: `kurum ayari ${anahtar} bir liste degil` };
+  const liste = [];
+  const gecersiz = [];
+  const gorulen = new Set();
+  for (const v of deger) {
+    const k = uygulamaKimligiCoz(v);
+    if (!k) {
+      gecersiz.push(typeof v === 'string' ? v.trim() : (JSON.stringify(v) ?? String(v)));
+      continue;
+    }
+    const iz = `${k.namespace}/${k.application}`.toLowerCase();
+    if (gorulen.has(iz)) continue;
+    gorulen.add(iz);
+    liste.push(k);
+  }
+  return {
+    liste,
+    gecersiz,
+    hata: gecersiz.length ? `kurum ayari ${anahtar}: ${gecersiz.length} gecersiz girdi` : null,
+  };
+}
+
 module.exports = {
   kurumAyari,
   kurumAyariOnbellekSifirla,
@@ -139,4 +173,5 @@ module.exports = {
   sunucuListesi,
   sunucuHaritasi,
   sunucuAdi,
+  uygulamaListesi,
 };

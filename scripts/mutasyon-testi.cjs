@@ -165,6 +165,67 @@ const TARGETS = [
         replace: 'const sunucular = d.sunucular;',
         desc: 'leak the other fleet last attempt into candidates',
       },
+      {
+        id: 'ng-elle-ocp',
+        find: "const dogrulama = katalogHata\n      ? { durum: 'dogrulanamadi' }\n      : addanDogrula(b, okumalar[i], katalog);",
+        replace:
+          "const dogrulama = { durum: 'dogrulandi', aday: b.nameCandidates[0], clusters: ['arkprod1'] };",
+        desc: 'manually listed apps become candidates without OpenShift verification',
+      },
+      {
+        id: 'ng-elle-tekil',
+        find: 'if (r || addanDogrulanan.has(k)) cozulen.add(k);\n    return !cozulen.has(k);',
+        replace: 'if (r || addanDogrulanan.has(k)) cozulen.add(k);\n    return true;',
+        desc: 'emit a second row for an app already resolved by migration / name',
+      },
+      {
+        id: 'ng-elle-tasima',
+        find: 'else if (tasima.has(k)) tasimadaki.push(k);',
+        replace: 'else if (false) tasimadaki.push(k);',
+        desc: 'open a row for a manually listed app the migration view already covers',
+      },
+      {
+        id: 'ng-elle-dizin',
+        find: 'else if (Object.hasOwn(g.ekDizinler || {}, k))',
+        replace: 'else if (true)',
+        desc: 'hide manually listed apps whose directories were not computed yet',
+      },
+      {
+        id: 'ng-elle-rozet',
+        find: '...(row.elle ? { elle: true } : {}),',
+        replace: '',
+        desc: 'drop the manual-entry flag from the candidate',
+      },
+      {
+        id: 'ng-elle-ayar-hatasi',
+        find: 'if (elleEk.hata && !elleEk.yok && !(elleEk.gecersiz || []).length)',
+        replace: 'if (false)',
+        desc: 'treat an unreadable / non-list manual entry setting as an empty list',
+      },
+      {
+        id: 'ng-elle-yenile',
+        find: 'if (!o.tasimaTaze || !sonuc.elle.taramaBekleyen) return sonuc;',
+        replace: 'return sonuc;',
+        desc: 'refresh does not recompute the migration view for pending manual entries',
+      },
+      {
+        id: 'ng-elle-cift-sayim',
+        find: 'if (r || addanDogrulanan.has(k)) cozulen.add(k);',
+        replace: 'if (r) cozulen.add(k);',
+        desc: 'count a name-derived, fully installed app twice when it is also listed manually',
+      },
+      {
+        id: 'ng-elle-aday-disi-dus',
+        find: 'filoBilgi.adayDisi = elleIleCozulenDus(filoBilgi.adayDisi, cozulen);',
+        replace: '',
+        desc: 'show a manually resolved app both as a candidate and as a non-candidate',
+      },
+      {
+        id: 'ng-elle-okunamadi',
+        find: "neden: katalogHata || izler[i].hata ? 'elle-ekleme-ocp-okunamadi' : 'elle-ekleme-ocp-yok',",
+        replace: "neden: 'elle-ekleme-ocp-yok',",
+        desc: 'report a transient App Hub read error as app missing from OpenShift',
+      },
     ],
   },
   {

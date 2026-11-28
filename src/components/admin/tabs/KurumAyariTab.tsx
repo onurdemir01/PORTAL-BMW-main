@@ -409,7 +409,7 @@ export default function KurumAyariTab() {
             <MesajKutusu
               mesaj={{
                 tur: 'hata',
-                metin: `Sunucu adı kuralı (harfle başlar; harf, rakam, tire) ihlali — kayıt reddedilir:\n${onizleme.ihlaller.map((x) => `• ${x.yol}: ${IHLAL_METNI[x.neden] ?? x.neden}`).join('\n')}`,
+                metin: `Ad kuralı ihlali (sunucu adı: harfle başlar; harf, rakam, tire; paket uygulaması: namespace/uygulama) — kayıt reddedilir:\n${onizleme.ihlaller.map((x) => `• ${x.yol}: ${IHLAL_METNI[x.neden] ?? x.neden}`).join('\n')}`,
               }}
             />
           )}

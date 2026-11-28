@@ -162,6 +162,7 @@ export function anahtarli(l: unknown[]): { k: string; v: unknown }[] {
 
 export const IHLAL_METNI: Record<string, string> = {
   'gecersiz-ad': 'sunucu adı kuralına uymuyor',
+  'gecersiz-uygulama': 'namespace/uygulama biçiminde değil',
   'liste-degil': 'liste olmalı',
   'nesne-degil': 'nesne olmalı',
 };

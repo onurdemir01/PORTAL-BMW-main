@@ -1903,8 +1903,10 @@ function initDenetim(app) {
     return deger;
   };
   require('../spa-report/paket-kurulum.cjs').mountNonGlomo(paketRouter, {
-    loadNonGlomo: async () => ({
-      migration: await migrationWarm.get(),
+    // tasimaTaze: paket Yenile'si (?fresh=1) ve kurum ayari listesine yeni eklenen, tasima gorunumunun
+    // henuz hesaplamadigi elle girdi var (paket-kurulum.cjs nonGlomoKaynagi); yalniz o zaman agir hesap.
+    loadNonGlomo: async (_fresh, o = {}) => ({
+      migration: await (o.tasimaTaze ? migrationWarm.get({ fresh: true }) : migrationWarm.get()),
       kesifApps: await paketKesfiOku(),
       intranetSunuculari: require('./nginx-hosts.cjs').intranetHosts(),
     }),

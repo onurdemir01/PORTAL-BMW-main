@@ -19,7 +19,7 @@
 // FILO (2026-11-28): ayni bilesen Nginx Hub > Production Tasimalari'nda Glomo disi grup icin `filo="nonglomo"`
 // ile cizilir (uclar /api/denetim/nginx-migration/paket/*). Intranet (varsayilan) davranisi ve metinleri
 // degismedi; Glomo disi aday olmayan hedefleri (sebep koduyla) ve addan cikarilip OpenShift'te dogrulanan
-// satirin rozetini ayrica gosterir.
+// satirin rozetini ayrica gosterir. Kurum ayari nginx.paketKurulumEk'ten gelen satir 'elle eklendi' rozeti tasir.
 import { memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import {
@@ -82,6 +82,13 @@ const ADAY_DISI_METNI: Record<PaketAdayDisiNeden, string> = {
   cozulemedi: 'çözülemedi',
   'spa-degil': 'SPA değil',
   'addan-dogrulanamadi': 'addan çıkarıldı · OpenShift’te bulunamadı',
+  'elle-ekleme-gecersiz': 'elle eklendi · namespace/uygulama biçiminde değil',
+  'elle-ekleme-ocp-yok': 'elle eklendi · OpenShift’te bulunamadı',
+  'elle-ekleme-tarama-bekliyor':
+    'elle eklendi · taşıma görünümü henüz hesaplamadı (Yenile ile tazelenir)',
+  'elle-ekleme-ayar-hatasi': 'elle ekleme listesi okunamadı · kurum ayarı bozuk ya da liste değil',
+  'elle-ekleme-ocp-okunamadi':
+    'elle eklendi · OpenShift okuması alınamadı (geçici hata, yeniden deneyin)',
 };
 
 type KurIstegi = Parameters<typeof arkSpaApi.paketKur>[0];
@@ -203,6 +210,11 @@ const AdaySatiri = memo(function AdaySatiri({
         {a.kaynak === 'addan-dogrulandi' && (
           <Pill tone="warning" title={a.addanHedef ?? undefined}>
             addan çıkarıldı · OpenShift’te doğrulandı
+          </Pill>
+        )}
+        {a.elle && (
+          <Pill tone="info" title="Kurum ayarı nginx.paketKurulumEk">
+            elle eklendi
           </Pill>
         )}
       </td>

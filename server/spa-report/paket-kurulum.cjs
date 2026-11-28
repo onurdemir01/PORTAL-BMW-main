@@ -67,9 +67,35 @@
 // aday (kaynak 'addan-dogrulandi'; cluster'lar dogrulanan okumalardan, /config adresi eski sunucularin
 // proxy hedefi olan bu ad); hic dogrulanmazsa `adayDisi` 'addan-dogrulanamadi'; iki namespace'te birden
 // dogrulanirsa 'belirsiz'. Intranet filosunda bu yol yok.
+//
+// ELLE EKLENEN UYGULAMALAR (2026-11-28, kullanici: uygulamalar OpenShift'te var ve erisilebilir ama eski Nginx
+// conf'undaki adlar eski - v0 bugun v1, ad degismis, biri SPA kalibina uymuyor): kurum ayari
+// nginx.paketKurulumEk ('namespace/uygulama' listesi, server/util/kurum-ayari.cjs uygulamaListesi; Admin >
+// Kurum Ayari kaydi ayni kurali denetler). Listedeki her (ns, app) Glomo disi filonun DOGRUDAN adayidir: eski
+// sunucu cozumune ve SPA ad kalibina bakilmaz. Kalan her kural aynidir:
+//   - ad dogrulamasi (adGecerliMi); gecersiz girdi satir uretmez, `adayDisi` 'elle-ekleme-gecersiz';
+//   - OpenShift dogrulamasi addan cikarilanla AYNI (addanDogrula: PROD ark cluster, ayni ns, o adla Deployment /
+//     Rollout, <ns>/<app>:<etiket> imaji); dogrulanmazsa `adayDisi` 'elle-ekleme-ocp-yok' (kurulmaz). Surum,
+//     cluster farki ve 3 saat bayatlik kurallari adayKur'da (intranet ile ayni);
+//   - /config adresi SPA kesfindeki route'lardan, intranet kuraliyla (configAdresleri); yoksa
+//     'config-adresi-yok' engeli;
+//   - yeni sunucu dizin bayraklari tasima gorunumunun `ekDizinler` alanindan (nginx-migration.cjs, ayni
+//     perHostOf kurali); tasima gorunumu girdiyi henuz hesaplamadiysa (60 dk sicak onbellek) `adayDisi`
+//     'elle-ekleme-tarama-bekliyor';
+//   - ayni (ns, app) tasima cozumunden ya da addan da geliyorsa TEK satir: o satir `elle: true` tasir;
+//     elle girdiyle cozulen (ns, app) eski aday disi kaydi (SPA degil, cozulemedi, belirsiz, addan
+//     dogrulanamadi) listeden duser (ayni uygulama hem aday hem aday disi gorunmez);
+//   - kurum ayari okunamaz / bozuk ya da deger liste degilse sessizce bos liste sayilmaz: `adayDisi`
+//     'elle-ekleme-ayar-hatasi' (alan hic yoksa sessiz, zorunlu degil);
+//   - App Hub okumasi ya da katalog okunamadiysa sebep 'elle-ekleme-ocp-okunamadi' ('ocp-yok' degil:
+//     gecici hata uygulama yok diye gosterilmez);
+//   - ?fresh=1 (Yenile) iken tasima gorunumunun henuz hesaplamadigi elle girdi varsa tasima gorunumu de
+//     tazelenir (deps.loadNonGlomo(fresh, {tasimaTaze: true})); POST yeniden hesabi agir taramayi tetiklemez.
+// Liste YALNIZ kurum ayarindan okunur; istemci gonderemez (yanitta da yalniz sonuc gorunur).
 'use strict';
 
 const { imajCoz } = require('../../shared/ocpImaj.cjs');
+const { UYGULAMA_NS: NS_RE, UYGULAMA_AD: APP_RE } = require('../../shared/kurumAyari.cjs');
 
 const REGISTRY_KEY = 'spa_package_install';
 const STATS_KEY = 'spa_package_install_result';
@@ -105,7 +131,14 @@ const ADAY_DISI_NEDENLERI = Object.freeze([
   'cozulemedi',
   'spa-degil',
   'addan-dogrulanamadi',
+  'elle-ekleme-gecersiz',
+  'elle-ekleme-ocp-yok',
+  'elle-ekleme-tarama-bekliyor',
+  'elle-ekleme-ayar-hatasi',
+  'elle-ekleme-ocp-okunamadi',
 ]);
+/** Elle ekleme listesinin gecersiz ham degeri aday disi listesinde en cok bu uzunlukta gorunur. */
+const ELLE_HAM_TAVAN = 200;
 /** Addan cikarilan hedefin dogrulanmasi icin ana nesne turleri (app-hub canli.cjs TUR_AD adlari). */
 const ADDAN_TURLERI = new Set(['deployment', 'argo rollout', 'rollout']);
 const KALEM_TAVAN = 50;
@@ -142,8 +175,6 @@ const UYARI_KODLARI = Object.freeze([
 ]);
 const UYARI_KUMESI = new Set(UYARI_KODLARI);
 
-const NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
-const APP_RE = /^[A-Za-z0-9]([-A-Za-z0-9._]*[A-Za-z0-9])?$/;
 const VER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const HOST_RE = /^[A-Z0-9-]{3,32}$/;
 // Route host'u: playbook girdi kapisi (spi_config_url_re) ve spa_package_host.sh ile ayni desen
@@ -478,18 +509,28 @@ function adayKur(row, ctx) {
     sonDeneme: ctx.sonDeneme || null,
     // Glomo disi addan cikarilan + OpenShift'te dogrulanan satir (intranet satirinda alan yok).
     ...(row.kaynak ? { kaynak: row.kaynak, addanHedef: row.addanHedef || null } : {}),
+    // Kurum ayari nginx.paketKurulumEk'ten gelen (ya da tasima / addan satiriyla birlesen) satir.
+    ...(row.elle ? { elle: true } : {}),
     _configUrls: configUrls,
   };
 }
 
-async function okumalariOku(app) {
+/** App Hub okumalari + kaynaklardan biri okunamadi mi (hata). Okunamayan kaynak bos sayilir. */
+async function okumalariIzli(app) {
   const C = require('../app-hub/canli.cjs');
   const F = require('../app-hub/filo.cjs');
-  const [canli, saatlik] = await Promise.all([
-    C.sonOkumalar(app).catch(() => []),
-    F.filoOkumalari(app).catch(() => []),
-  ]);
-  return F.birlestir(canli, saatlik);
+  let hata = false;
+  const yut = (p) =>
+    p.catch(() => {
+      hata = true;
+      return [];
+    });
+  const [canli, saatlik] = await Promise.all([yut(C.sonOkumalar(app)), yut(F.filoOkumalari(app))]);
+  return { okumalar: F.birlestir(canli, saatlik), hata };
+}
+
+async function okumalariOku(app) {
+  return (await okumalariIzli(app)).okumalar;
 }
 
 async function katalogOku() {
@@ -679,7 +720,8 @@ function nonGlomoSatiri(a, izinli, dizinKullanilir, kesifIx, ozel = null) {
       routeDetay: (kesif?.routeDetay || []).map((d) => ({ ...d })),
       kurulum: { sunucular, taranmayan },
       ekUyarilar,
-      ...(ozel ? { kaynak: 'addan-dogrulandi', addanHedef: ozel.hedef } : {}),
+      ...(ozel ? { kaynak: ozel.kaynak || 'addan-dogrulandi', addanHedef: ozel.hedef } : {}),
+      ...(ozel?.kaynak === 'elle' ? { elle: true } : {}),
     },
   };
 }
@@ -737,11 +779,86 @@ function addanOzel(b, clusters) {
 }
 
 /**
+ * Elle eklenen (kurum ayari nginx.paketKurulumEk) uygulamalar: gecersiz girdi ve tasima gorunumunun henuz
+ * hesaplamadigi girdi `adayDisi`'ye yazilir; kalanlar `bekleyen` (OpenShift dogrulamasi hesapla()'da).
+ * Tasima cozumunde ayni (ns, app) uygulama satiri varsa elle girdi o satira birlesir (tek satir).
+ */
+function elleKaynagi(g, elleEk, adayDisi, { satiri, kesifTum }) {
+  const tasima = new Set((g.apps || []).map((a) => anahtar(a.namespace, a.application)));
+  const gecersiz = (hedef) =>
+    adayDisi.push({
+      hedef: T(hedef).slice(0, ELLE_HAM_TAVAN),
+      namespace: null,
+      application: null,
+      neden: 'elle-ekleme-gecersiz',
+      adaylar: [],
+    });
+  for (const ham of new Set((elleEk.gecersiz || []).map(T))) gecersiz(ham);
+  // Alan yok: sessiz (zorunlu degil). Okunamaz / bozuk / liste degil: bos liste diye yutulmaz.
+  if (elleEk.hata && !elleEk.yok && !(elleEk.gecersiz || []).length)
+    adayDisi.push({
+      hedef: 'nginx.paketKurulumEk',
+      namespace: null,
+      application: null,
+      neden: 'elle-ekleme-ayar-hatasi',
+      adaylar: [],
+    });
+  const bekleyen = [];
+  let taramaBekleyen = 0;
+  const tasimadaki = [];
+  for (const e of elleEk.liste || []) {
+    const ns = T(e.namespace);
+    const app = T(e.application);
+    const k = anahtar(ns, app);
+    if (!adGecerliMi(ns, app)) gecersiz(`${ns}/${app}`);
+    else if (tasima.has(k)) tasimadaki.push(k);
+    else if (Object.hasOwn(g.ekDizinler || {}, k))
+      bekleyen.push({
+        hedef: `${ns}/${app}`,
+        application: app,
+        nameCandidates: [{ namespace: ns, ...g.ekDizinler[k] }],
+      });
+    else {
+      taramaBekleyen += 1;
+      adayDisi.push({
+        hedef: `${ns}/${app}`,
+        namespace: ns,
+        application: app,
+        neden: 'elle-ekleme-tarama-bekliyor',
+        adaylar: [],
+      });
+    }
+  }
+  const kesifIx = new Map(kesifTum.map((a) => [anahtar(a?.namespace, a?.application), a]));
+  return {
+    bekleyen,
+    tasimadaki,
+    taramaBekleyen,
+    /** Dogrulanan elle girdi -> nonGlomoSatiri sonucu; /config SPA kesfinin route'larindan. */
+    satir(b, d) {
+      const a = {
+        namespace: d.aday.namespace,
+        application: b.application,
+        perHost: d.aday.perHost,
+        perHostAlt: d.aday.perHostAlt,
+      };
+      const kesif = kesifIx.get(anahtar(a.namespace, a.application));
+      return satiri(a, {
+        kaynak: 'elle',
+        hedef: null,
+        clusters: d.clusters,
+        routeDetay: (kesif?.routeDetay || []).map((x) => ({ ...x })),
+      });
+    },
+  };
+}
+
+/**
  * GLOMO DISI KAYNAK (saf): tasima gorunumu (loadMigration) + SPA kesfi uygulamalari + intranet sunuculari.
  * Izinli sunucu = 'other'.yeni - intranet - Glomo yeni (HOST_RE). Disarida kalan `haricSunucu` ile gorunur.
  * @param {{migration: object, kesifApps: object[]|null, intranetSunuculari: string[]}} k
  */
-function nonGlomoSatirlari(k, simdi) {
+function nonGlomoSatirlari(k, simdi, elleEk = { liste: [], gecersiz: [] }) {
   const gruplar = k?.migration?.groups || [];
   const g = gruplar.find((x) => x.id === 'other');
   if (!g) throw hata(502, "Production Taşımaları'nda Glomo dışı grup ('other') yok.");
@@ -798,11 +915,19 @@ function nonGlomoSatirlari(k, simdi) {
       return nonGlomoSatiri(a, izinli, dizinDurum === 'var', kesifIx, addanOzel(b, d.clusters));
     },
     say,
+    /** Dogrulanan addan kimlikleri (satiri olsun olmasin): elle girdi bunlari yeniden dogrulayip saymaz. */
+    dogrulanan: addanAnahtarlar,
   };
+  const filoAdayDisi = adayDisiListesi(g);
+  const elle = elleKaynagi(g, elleEk, filoAdayDisi, {
+    satiri: (a, ozel) => nonGlomoSatiri(a, izinli, dizinDurum === 'var', kesifIx, ozel),
+    kesifTum: Array.isArray(k.kesifApps) ? k.kesifApps : [],
+  });
   return {
     rows,
     izinli,
     addan,
+    elle,
     meta: {
       dizinTarihi: k.migration?.dirScanDate || null,
       dizinDurum,
@@ -812,15 +937,20 @@ function nonGlomoSatirlari(k, simdi) {
         kesifDurum: kesifIx ? 'var' : 'okunamadi',
         tamamUygulama: say.tamam,
         taranmayanUygulama: say.taranmayan,
-        adayDisi: adayDisiListesi(g),
+        adayDisi: filoAdayDisi,
       },
     },
   };
 }
 
 /** Glomo disi kaynagi: deps.loadNonGlomo(fresh) -> {migration, kesifApps, intranetSunuculari}. */
-async function nonGlomoKaynagi(deps, fresh, simdi) {
-  return nonGlomoSatirlari(await deps.loadNonGlomo(fresh), simdi);
+async function nonGlomoKaynagi(deps, fresh, simdi, o = {}) {
+  // Elle ekleme listesi YALNIZ kurum ayarindan (istemci ve deps tasimaz).
+  const elleEk = require('../util/kurum-ayari.cjs').uygulamaListesi('nginx.paketKurulumEk');
+  const sonuc = nonGlomoSatirlari(await deps.loadNonGlomo(fresh), simdi, elleEk);
+  // Yenile: listeye yeni eklenen girdinin dizin bilgisi icin tasima gorunumu de tazelenir (yalniz gerekirse).
+  if (!o.tasimaTaze || !sonuc.elle.taramaBekleyen) return sonuc;
+  return nonGlomoSatirlari(await deps.loadNonGlomo(fresh, { tasimaTaze: true }), simdi, elleEk);
 }
 
 const KAYNAKLAR = { intranet: intranetKaynagi, nonglomo: nonGlomoKaynagi };
@@ -873,12 +1003,80 @@ async function addanSatirlari(kaynak, katalog, katalogHata) {
   return { satirlar, okumaListesi };
 }
 
+/**
+ * Elle eklenen uygulamalari OpenShift okumasiyla dogrular (addanDogrula, tek namespace). Ayni (ns, app) zaten
+ * satirsa (tasima cozumu ya da addan) yeni satir kurulmaz, o satir `elle` isaretlenir. Dogrulanamayan girdi
+ * `adayDisi` 'elle-ekleme-ocp-yok'. Katalog okunamazsa hicbiri dogrulanmaz.
+ */
+async function elleSatirlari(kaynak, rows, katalog, katalogHata) {
+  const { bekleyen, tasimadaki, satir } = kaynak.elle;
+  const addanDogrulanan = kaynak.addan?.dogrulanan || new Set();
+  const ix = new Map(rows.map((r) => [anahtar(r.namespace, r.application), r]));
+  const cozulen = new Set(tasimadaki);
+  for (const k of tasimadaki) if (ix.has(k)) ix.get(k).elle = true;
+  const yeni = bekleyen.filter((b) => {
+    const k = anahtar(b.nameCandidates[0].namespace, b.application);
+    const r = ix.get(k);
+    if (r) r.elle = true;
+    // Addan zaten dogruladi (satiri yoksa tamam / taranmayan sayildi): yeniden dogrulanmaz, sayilmaz.
+    if (r || addanDogrulanan.has(k)) cozulen.add(k);
+    return !cozulen.has(k);
+  });
+  const { sinirliParalel } = require('../app-hub/veri.cjs')._ic;
+  const izler = await sinirliParalel(yeni, PARALEL, (b) =>
+    okumalariIzli(b.application).catch(() => ({ okumalar: [], hata: true })),
+  );
+  const okumalar = izler.map((x) => x.okumalar);
+  const satirlar = [];
+  const okumaListesi = [];
+  const { filoBilgi } = kaynak.meta;
+  yeni.forEach((b, i) => {
+    const dogrulama = katalogHata
+      ? { durum: 'dogrulanamadi' }
+      : addanDogrula(b, okumalar[i], katalog);
+    if (dogrulama.durum !== 'dogrulandi') {
+      filoBilgi.adayDisi.push({
+        hedef: b.hedef,
+        namespace: b.nameCandidates[0].namespace,
+        application: b.application,
+        // Okuma hatasi "OpenShift'te yok" diye gosterilmez (yonetici namespace'i bosuna degistirmesin).
+        neden: katalogHata || izler[i].hata ? 'elle-ekleme-ocp-okunamadi' : 'elle-ekleme-ocp-yok',
+        adaylar: [],
+      });
+      return;
+    }
+    cozulen.add(anahtar(b.nameCandidates[0].namespace, b.application));
+    const s = satir(b, dogrulama);
+    if (s.row) {
+      satirlar.push(s.row);
+      okumaListesi.push(okumalar[i]);
+    } else if (s.durum === 'tamam') filoBilgi.tamamUygulama += 1;
+    else if (s.durum === 'taranmayan') filoBilgi.taranmayanUygulama += 1;
+  });
+  filoBilgi.adayDisi = elleIleCozulenDus(filoBilgi.adayDisi, cozulen);
+  return { satirlar, okumaListesi };
+}
+
+/** Elle girdiyle cozulen (ns, app) icin eski aday disi kaydi (elle-ekleme-* disi) duser. */
+const ELLE_DISI_NEDENLER = new Set(['spa-degil', 'cozulemedi', 'belirsiz', 'addan-dogrulanamadi']);
+function elleIleCozulenDus(adayDisi, cozulen) {
+  if (!cozulen.size) return adayDisi;
+  return adayDisi.filter(
+    (x) =>
+      !ELLE_DISI_NEDENLER.has(x.neden) ||
+      !(
+        cozulen.has(anahtar(x.namespace, x.application)) ||
+        (x.adaylar || []).some((a) => cozulen.has(L(a)))
+      ),
+  );
+}
+
 /** Tum aday hesabi (filo basina). */
-async function hesapla(filo, deps, fresh) {
+async function hesapla(filo, deps, fresh, o = {}) {
   const simdi = Date.now();
   const ob = _onbellek.get(filo.id);
   if (!fresh && ob && simdi - ob.at < ONBELLEK_MS) return ob.deger;
-  const kaynak = await KAYNAKLAR[filo.id](deps, fresh, simdi);
+  const kaynak = await KAYNAKLAR[filo.id](deps, fresh, simdi, o);
   const rows = [...kaynak.rows];
   const izinli = kaynak.izinli ? new Set(kaynak.izinli) : null;
   const { katalog, katalogHata } = await katalogOku();
@@ -890,6 +1088,11 @@ async function hesapla(filo, deps, fresh) {
   );
   if (kaynak.addan) {
     const { satirlar, okumaListesi } = await addanSatirlari(kaynak, katalog, katalogHata);
+    rows.push(...satirlar);
+    okumalar.push(...okumaListesi);
+  }
+  if (kaynak.elle) {
+    const { satirlar, okumaListesi } = await elleSatirlari(kaynak, rows, katalog, katalogHata);
     rows.push(...satirlar);
     okumalar.push(...okumaListesi);
   }
@@ -1261,7 +1464,8 @@ const requireAdmin = (req, res, next) => require('../auth/index.cjs').requireAdm
 
 async function adaylarUcu(filo, req, res, deps) {
   try {
-    const d = await hesapla(filo, deps, String(req.query.fresh || '') === '1');
+    const fresh = String(req.query.fresh || '') === '1';
+    const d = await hesapla(filo, deps, fresh, { tasimaTaze: fresh });
     const adaylar = d.adaylar.map(disaVer);
     res.json({
       ok: true,
@@ -1493,6 +1697,7 @@ module.exports = {
     artifactEslesir,
     nonGlomoSatirlari,
     addanDogrula,
+    elleSatirlari,
     sunucuDurumu,
     dizinDurumu,
     sonDenemeSuz,

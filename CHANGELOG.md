@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Nginx Hub › Production Taşımaları, 2026-11-28; Glomo dışı paket kurulumuna elle ekleme)
+- Kurum ayarı `nginx.paketKurulumEk` (`namespace/uygulama` listesi): eski sunucuların conf'unda adı değişmiş (ör. `-v0` yerine bugün `-v1`) ya da SPA ad kalıbına uymayan uygulamalar Glomo dışı paket kurulumuna doğrudan aday olarak eklenir; ekranda "elle eklendi" rozeti. Sürüm, `/config`, kısmi kurulum, taranmamış sunucu ve filo kapıları aynen geçerli; OpenShift'te PROD'da doğrulanamayan girdi kurulmaz (`elle-ekleme-ocp-yok`). Liste yalnız kurum ayarından okunur, istemciden gelmez; Admin > Kurum Ayarı geçersiz girdiyi kaydetmez (`gecersiz-uygulama`).
+- Test: `paket-kurulum-nonglomo` NG15-NG25, `kurum-ayari-fark` KF10, `kurum-ayari-duzenle` KA16b, `IntranetPaketKurulum` PK9; mutasyon hedefi `spa-paket-nonglomo` 26/26.
+
 ### Added (Nginx Hub › Production Taşımaları, 2026-11-28; Glomo dışı paket kurulumu)
 - Glomo dışı grupta yalnız Admin'e görünen "Paket kurulumu" bölümü: eski sunucularda olup yeni Glomo dışı sunucularda `/hysdeploy`, `/usr/nginx/applications` ve conf'u hiç olmayan uygulamanın OCP PROD'da koşan sürümü Artifactory'den çekilip kurulur (intranet zinciriyle aynı kod yolu, filo `nonglomo`). Kısmi kurulumun ya da `-prod` eksiz/ekli öbür yazımla kurulmuşun üzerine yazılmaz; taranmamış ya da 3 günden eski taramalı sunucu hedef değildir.
 - Addan çıkarılan (route ve OpenShift envanterinde olmayan) hedefler, Application Hub OCP taramasında PROD ark cluster'ında aynı namespace'te o adla Deployment/Rollout ve `<ns>/<app>:<etiket>` imajıyla doğrulanırsa aday olur ("addan çıkarıldı · OpenShift'te doğrulandı"); doğrulanamayan ya da belirsiz olan aday değildir, sebebiyle listelenir.
