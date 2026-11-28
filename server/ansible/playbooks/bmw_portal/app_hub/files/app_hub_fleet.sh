@@ -34,6 +34,17 @@
 #   ENV    ns kind name container variable deger|ref masked_value
 #   POD    ns owner_kind owner_name pod_template_hash rollouts_hash dc_label pod phase node ready/total restarts start
 #   HPA    ns name target_kind target_name min max current
+#   VOL    ns kind name configmap   (ConfigMap mounted by the pod template: volumes[].configMap and
+#                                    volumes[].projected.sources[].configMap; names only)
+#   CAP    networkdomain            (this script collects networkDomain; a file without it = older
+#                                    script, Portal says "not measured")
+#   CMND   ns configmap key state value form
+#          networkDomain of the SPA config in a ConfigMap data key application.json | config.json.
+#          state: var | yok (key absent) | buyuk (value >= 256 KiB, not read) | cok (several different
+#          values) | gecersiz (not a [A-Za-z0-9._-]{1,64} string); value "-" unless state = var;
+#          form: duz ("app_properties.common.networkDomain" / "common.networkDomain") | ic_ice
+#          ("networkDomain" inside objects) | karisik | -. The RAW ConfigMap content (CMRAW, may hold
+#          secrets) never leaves the work directory: the awk pass below turns it into CMND only.
 #   NSFAIL kind ns            (this namespace could not be read for this kind)
 #   KINDFAIL kind             (this kind could not be read at all)
 #   NOTE   text               ERR text
@@ -172,12 +183,18 @@ obj_tpl() {
   printf '%s' "{{range .items}}{{\$ns := .metadata.namespace}}{{\$n := .metadata.name}}OBJ${T}{{\$ns}}${T}${k}${T}{{\$n}}${T}{{if .spec.replicas}}{{.spec.replicas}}{{else}}0{{end}}${T}{{or .status.readyReplicas 0}}${T}{{or .status.updatedReplicas 0}}${T}{{or .status.availableReplicas 0}}${T}{{if .spec.strategy}}{{or .spec.strategy.type \"canary/bluegreen\"}}{{end}}${T}{{with .metadata.labels}}{{or (index . \"argocd.argoproj.io/instance\") \"\"}}{{end}}{{with .metadata.annotations}}{{or (index . \"argocd.argoproj.io/tracking-id\") \"\"}}{{end}}${T}{{.metadata.creationTimestamp}}
 {{if .spec.template}}{{range .spec.template.spec.containers}}CONT${T}{{\$ns}}${T}${k}${T}{{\$n}}${T}{{.name}}${T}{{.image}}${T}{{with .resources}}{{with .requests}}{{or (index . \"cpu\") \"\"}}{{end}}{{end}}${T}{{with .resources}}{{with .requests}}{{or (index . \"memory\") \"\"}}{{end}}{{end}}${T}{{with .resources}}{{with .limits}}{{or (index . \"cpu\") \"\"}}{{end}}{{end}}${T}{{with .resources}}{{with .limits}}{{or (index . \"memory\") \"\"}}{{end}}{{end}}
 {{\$c := .name}}{{range .env}}ENVRAW${T}{{\$ns}}${T}${k}${T}{{\$n}}${T}{{\$c}}${T}{{.name}}${T}{{if .valueFrom}}ref${T}{{if .valueFrom.secretKeyRef}}secret:{{.valueFrom.secretKeyRef.name}}{{else if .valueFrom.configMapKeyRef}}configmap:{{.valueFrom.configMapKeyRef.name}}{{else}}alan{{end}}{{else}}deger${T}{{.value}}{{end}}
-{{end}}{{end}}{{end}}{{end}}"
+{{end}}{{end}}{{range .spec.template.spec.volumes}}{{with .configMap}}VOL${T}{{\$ns}}${T}${k}${T}{{\$n}}${T}{{.name}}
+{{end}}{{with .projected}}{{range .sources}}{{with .configMap}}VOL${T}{{\$ns}}${T}${k}${T}{{\$n}}${T}{{.name}}
+{{end}}{{end}}{{end}}{{end}}{{end}}{{end}}"
 }
 POD_TPL="{{range .items}}PODRAW${T}{{.metadata.namespace}}${T}{{with .metadata.ownerReferences}}{{range \$i, \$o := .}}{{if eq \$i 0}}{{\$o.kind}}${T}{{\$o.name}}{{end}}{{end}}{{else}}-${T}-{{end}}${T}{{with .metadata.labels}}{{or (index . \"pod-template-hash\") \"-\"}}${T}{{or (index . \"rollouts-pod-template-hash\") \"-\"}}${T}{{or (index . \"deploymentconfig\") \"-\"}}{{else}}-${T}-${T}-{{end}}${T}{{.metadata.name}}${T}{{.status.phase}}${T}{{or .spec.nodeName \"-\"}}${T}{{range .status.containerStatuses}}{{if .ready}}R{{end}}C{{end}}${T}{{range .status.containerStatuses}}{{.restartCount}},{{end}}${T}{{or .status.startTime \"-\"}}
 {{end}}"
 HPA_TPL="{{range .items}}HPA${T}{{.metadata.namespace}}${T}{{.metadata.name}}${T}{{.spec.scaleTargetRef.kind}}${T}{{.spec.scaleTargetRef.name}}${T}{{or .spec.minReplicas 1}}${T}{{.spec.maxReplicas}}${T}{{or .status.currentReplicas 0}}
 {{end}}"
+# Only the application.json / config.json data keys, one line each (printf %q escapes newlines and tabs).
+# A value of 256 KiB or more is NOT printed (state buyuk). CMRAW is work-directory only (see the awk pass).
+CM_TPL="{{range .items}}{{\$ns := .metadata.namespace}}{{\$n := .metadata.name}}{{with .data}}{{range \$k, \$v := .}}{{if or (eq \$k \"application.json\") (eq \$k \"config.json\")}}CMRAW${T}{{\$ns}}${T}{{\$n}}${T}{{\$k}}${T}{{len \$v}}${T}{{if lt (len \$v) 262144}}{{printf \"%q\" \$v}}{{end}}
+{{end}}{{end}}{{end}}{{end}}"
 
 NS_LIST=''
 ns_list() {
@@ -227,6 +244,9 @@ read_kind statefulset "$(obj_tpl StatefulSet)"
 read_kind rollouts.argoproj.io "$(obj_tpl Rollout)"
 read_kind pods "$POD_TPL"
 read_kind hpa "$HPA_TPL"
+# Last on purpose: a scan budget running out here never starves the workload kinds above.
+printf 'CAP\tnetworkdomain\n' >>"$OUT"
+read_kind configmap "$CM_TPL"
 
 # Post-processing in ONE awk pass: drop system namespaces, mask JVM env values, keep only JVM
 # env variables, pod ready / restart counts. Lines that do not start with a known record
@@ -255,11 +275,38 @@ MASK_SAFE="$SAFE_PREFIX" MASK_SEC="$SECRET_RE" MASK_JVM="$JVM_ENV_RE" awk -F'\t'
     }
     return out
   }
-  $1 == "OBJ" || $1 == "CONT" || $1 == "HPA" || $1 == "PODRAW" || $1 == "ENVRAW" || $1 == "NSFAIL" {
+  function nd(raw,   s, keytxt, f, rest, e, v, vals, n, bad, last, form) {
+    if (raw == "") return "buyuk" OFS "-" OFS "-"
+    s = raw; vals = ""; n = 0; bad = 0; last = ""; form = ""
+    while (match(s, /\\"((app_properties\.)?common\.)?networkDomain\\"([ ]|\\[nrt])*:([ ]|\\[nrt])*/)) {
+      keytxt = substr(s, RSTART, RLENGTH)
+      f = (keytxt ~ /^\\"networkDomain\\"/) ? "ic_ice" : "duz"
+      form = (form == "" || form == f) ? f : "karisik"
+      rest = substr(s, RSTART + RLENGTH)
+      s = rest
+      if (substr(rest, 1, 2) != "\\\"") { bad = 1; continue }
+      e = index(substr(rest, 3), "\\\"")
+      if (e == 0) { bad = 1; continue }
+      v = substr(rest, 3, e - 1)
+      if (v !~ /^[A-Za-z0-9._-]+$/ || length(v) > 64) { bad = 1; continue }
+      if (index(vals, "|" v "|") == 0) { vals = vals "|" v "|"; n++; last = v }
+    }
+    if (form == "") form = "-"
+    if (n > 1 || (n == 1 && bad)) return "cok" OFS "-" OFS form
+    if (n == 1) return "var" OFS last OFS form
+    if (bad) return "gecersiz" OFS "-" OFS form
+    return "yok" OFS "-" OFS "-"
+  }
+  $1 == "OBJ" || $1 == "CONT" || $1 == "HPA" || $1 == "PODRAW" || $1 == "ENVRAW" || $1 == "NSFAIL" || $1 == "VOL" || $1 == "CMRAW" {
     ns = ($1 == "NSFAIL") ? $3 : $2
     if (ns ~ /^(openshift|kube)(-|$)/) next
   }
-  $1 == "OBJ" || $1 == "CONT" || $1 == "HPA" || $1 == "NSFAIL" || $1 == "KINDFAIL" || $1 == "NOTE" || $1 == "ERR" { print; next }
+  $1 == "OBJ" || $1 == "CONT" || $1 == "HPA" || $1 == "VOL" || $1 == "CAP" || $1 == "NSFAIL" || $1 == "KINDFAIL" || $1 == "NOTE" || $1 == "ERR" { print; next }
+  $1 == "CMRAW" {
+    if ($4 != "application.json" && $4 != "config.json") next
+    print "CMND", $2, $3, $4, nd($6)
+    next
+  }
   $1 == "ENVRAW" {
     if ($6 !~ jvm) next
     val = $8
@@ -276,6 +323,8 @@ MASK_SAFE="$SAFE_PREFIX" MASK_SEC="$SECRET_RE" MASK_JVM="$JVM_ENV_RE" awk -F'\t'
   }
 ' "$OUT" >"$OUT.final"
 mv -f -- "$OUT.final" "$OUT"
+# Canary for the go-template above (len / printf %q / range over .data are not testable without a real oc).
+printf 'NOTE\tconfigmap networkDomain: %s records, %s mounted configmaps\n' "$(grep -c '^CMND	' "$OUT")" "$(grep -c '^VOL	' "$OUT")" >>"$OUT"
 printf 'END\t%s\t%s\n' "$(grep -c '^OBJ	' "$OUT")" "$(grep -c '^POD	' "$OUT")" >>"$OUT"
 
 emit

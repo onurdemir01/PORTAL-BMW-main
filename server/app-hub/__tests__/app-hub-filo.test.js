@@ -30,6 +30,12 @@
 //   AF17c betik parola dosyasi: okunur ve HEMEN silinir; kosu dizini disinda / symlink / baska yol reddedilir (login yok)
 //   AF18 alim: giris kapisi dusunce (results bos + error) kosu HATA'si sebebi tasir ("sonuc yayinlanmadi" degil)
 //   AF19 alim: bastionda gecici dosya kaldiysa (cleanup_errors) kosu BITTI ama hata alaninda gorunur
+//   AF20 betik networkDomain (2026-11-28): ConfigMap ham icerigi (CMRAW, sir tasiyabilir) kayda / stdout'a GECMEZ,
+//        yalniz CMND (ic ice / duz / yok / config.json / buyuk / cok / gecersiz); VOL + CAP gecer; sistem ns atlanir;
+//        -A yasaksa namespace basina okunur, okunamayan namespace NSFAIL configmap
+//   AF21/AF21b ayristirici networkDomain: var (ic ice, duz) / yok (varsayilan intranet) / okunamadi (KINDFAIL, NSFAIL,
+//        buyuk) / belirsiz / configmap_yok / bilinmeyen / olculmedi (eski bicim, CAP yok); application.json
+//        config.json'a ustun; VOL canli satirlara girmez; configmap okunamamasi satir silme kararini DEGISTIRMEZ
 'use strict';
 
 const { test } = require('node:test');
@@ -61,7 +67,49 @@ const bashVar =
   }).stdout.trim() === 'ok';
 const ux = (p) => p.replace(/\\/g, '/');
 
-function sahteOcKur({ yasak = false, loginHata = false, bozukNs = '' } = {}) {
+// Sahte oc go-template calistirmaz: CMRAW satirlari oc'nin `printf "%q"` ile basacagi tek satir bicimindedir
+// (ASCII icin JSON.stringify ile ayni: \n, \", \\ kacisli). Sablonun kendisi sahada ilk kosuda dogrulanir (NOTE).
+const cmRaw = (ns, cm, k, govde) =>
+  ['CMRAW', ns, cm, k, String(govde.length), JSON.stringify(govde)].join(T);
+const CM_KAYITLARI = (ns) =>
+  [
+    cmRaw(
+      ns,
+      'api-config',
+      'application.json',
+      JSON.stringify(
+        { common: { networkDomain: 'internet', configType: 'common' }, dbPassword: 'gizliCM' },
+        null,
+        2,
+      ),
+    ),
+    cmRaw(
+      ns,
+      'duz',
+      'application.json',
+      '{"app_properties.common.networkDomain":"intranet","configType":"common","apiKey":"gizliDuz"}',
+    ),
+    cmRaw(ns, 'anahtarsiz', 'application.json', '{"x":"gizliYok"}'),
+    cmRaw(ns, 'eski-cfg', 'config.json', '{\n\t"networkDomain" :\n\t"internet"\n}'),
+    ['CMRAW', ns, 'buyuk', 'application.json', '300000', ''].join(T),
+    cmRaw(
+      ns,
+      'cok',
+      'application.json',
+      '{"networkDomain":"internet","a":{"networkDomain":"intranet"}}',
+    ),
+    cmRaw(ns, 'gecersiz', 'application.json', '{"networkDomain": null}'),
+    cmRaw(ns, 'garip', 'application.json', '{"networkDomain":"dmz"}'),
+    '',
+  ].join('\n');
+
+function sahteOcKur({
+  yasak = false,
+  loginHata = false,
+  bozukNs = '',
+  cm = false,
+  cmYasak = false,
+} = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apphub-filo-oc-'));
   const oc = path.join(dir, 'oc');
   const obj = (ns) =>
@@ -92,8 +140,19 @@ function sahteOcKur({ yasak = false, loginHata = false, bozukNs = '' } = {}) {
       ].join(T),
       ['ENVRAW', ns, 'Deployment', 'api', 'app', 'DB_PASSWORD', 'deger', 'cokgizli'].join(T),
       ['ENVRAW', ns, 'Deployment', 'api', 'app', 'JAVA_TOOL_OPTIONS', 'ref', 'secret:jto'].join(T),
+      ['VOL', ns, 'Deployment', 'api', 'api-config'].join(T),
       '',
     ].join('\n');
+  fs.writeFileSync(
+    path.join(dir, 'cm.txt'),
+    CM_KAYITLARI('musteri') +
+      cmRaw('openshift-x', 'sys', 'application.json', '{"s":"gizliSys"}') +
+      '\n',
+  );
+  fs.writeFileSync(path.join(dir, 'cm-musteri.txt'), CM_KAYITLARI('musteri'));
+  const cmDal = cm
+    ? `if [ "$3" = "-A" ]; then ${cmYasak ? 'echo "Error from server (Forbidden)" >&2; exit 1' : 'cat "$D/cm.txt"'}; else [ "$4" = "${bozukNs}" ] && { echo boom >&2; exit 1; }; cat "$D/cm-$4.txt" 2>/dev/null; fi`
+    : ':';
   fs.writeFileSync(
     path.join(dir, 'obj-musteri.txt'),
     obj('musteri') +
@@ -133,6 +192,7 @@ function sahteOcKur({ yasak = false, loginHata = false, bozukNs = '' } = {}) {
       `      deployment) if [ "$3" = "-A" ]; then ${yasak ? 'echo "Error from server (Forbidden)" >&2; exit 1' : 'cat "$D/obj-musteri.txt"'}; else [ "$4" = "${bozukNs}" ] && { echo boom >&2; exit 1; }; cat "$D/obj-$4.txt" 2>/dev/null; fi ;;`,
       '      rollouts.argoproj.io) echo "error: the server doesn\'t have a resource type \\"rollouts\\"" >&2; exit 1 ;;',
       '      pods) cat "$D/pods.txt" ;;',
+      `      configmap) ${cmDal} ;;`,
       '      projects) printf "musteri\\nodeme\\nopenshift-monitoring\\n" ;;',
       '      *) : ;;',
       '    esac ;;',
@@ -1136,8 +1196,16 @@ test(
   () => {
     const r = betikKos({}, { FLEET_SCAN_BUDGET: '-1' });
     assert.equal(r.status, 0, r.stderr);
-    for (const t of ['deployment', 'pods', 'hpa'])
+    for (const t of ['deployment', 'pods', 'hpa', 'configmap'])
       assert.match(r.kayit, new RegExp(`^KINDFAIL\\t${t.replace('.', '\\.')}$`, 'm'));
+    assert.ok(!r.calls.includes('get configmap'), 'butce bittigi halde configmap okundu');
+    assert.equal(
+      F.networkDomainCoz(
+        { ns: 'musteri', cmler: new Set(['api-config']) },
+        F.kumele(r.kayit.split('\n')),
+      ).durum,
+      'okunamadi',
+    );
     assert.match(r.kayit, /^ERR\tdeployment was not read: scan budget/m);
     assert.ok(!r.calls.includes('get deployment'), 'butce bittigi halde okuma yapildi');
     const k = F.kumele(r.kayit.split('\n'));
@@ -1367,4 +1435,177 @@ test('AF19 alim: bastionda kalan gecici dosya kosu hata alaninda gorunur', async
     process.env = onceki;
     fs.rmSync(kok, { recursive: true, force: true });
   }
+});
+
+const cmndSatirlari = (kayit) =>
+  kayit
+    .split('\n')
+    .filter((l) => l.startsWith('CMND\t'))
+    .sort();
+
+test(
+  'AF20 betik networkDomain: ham ConfigMap gecmez, CMND durumlari, VOL/CAP, sistem ns, namespace basina geri donus',
+  { skip: !bashVar && 'bash/awk/gzip yok' },
+  () => {
+    const r = betikKos({ cm: true });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(cmndSatirlari(r.kayit), [
+      ['CMND', 'musteri', 'anahtarsiz', 'application.json', 'yok', '-', '-'].join(T),
+      ['CMND', 'musteri', 'api-config', 'application.json', 'var', 'internet', 'ic_ice'].join(T),
+      ['CMND', 'musteri', 'buyuk', 'application.json', 'buyuk', '-', '-'].join(T),
+      ['CMND', 'musteri', 'cok', 'application.json', 'cok', '-', 'ic_ice'].join(T),
+      ['CMND', 'musteri', 'duz', 'application.json', 'var', 'intranet', 'duz'].join(T),
+      ['CMND', 'musteri', 'eski-cfg', 'config.json', 'var', 'internet', 'ic_ice'].join(T),
+      ['CMND', 'musteri', 'garip', 'application.json', 'var', 'dmz', 'ic_ice'].join(T),
+      ['CMND', 'musteri', 'gecersiz', 'application.json', 'gecersiz', '-', 'ic_ice'].join(T),
+    ]);
+    for (const sir of ['gizliCM', 'gizliDuz', 'gizliYok', 'gizliSys', 'dbPassword', 'CMRAW'])
+      assert.ok(
+        !r.stdout.includes(sir) && !r.kayit.includes(sir),
+        `ConfigMap icerigi sizdi: ${sir}`,
+      );
+    assert.ok(!/\tsys\t/.test(r.kayit), 'sistem namespace ConfigMap kaydi gecti');
+    assert.match(r.kayit, /^VOL\tmusteri\tDeployment\tapi\tapi-config$/m);
+    assert.match(r.kayit, /^CAP\tnetworkdomain$/m);
+    assert.match(r.kayit, /^NOTE\tconfigmap networkDomain: 8 records, 1 mounted configmaps$/m);
+    assert.ok(!/^(ERR|KINDFAIL)\t/m.test(r.kayit), r.kayit);
+    assert.equal(
+      r.calls.split('\n').filter((l) => l.startsWith('get configmap')).length,
+      1,
+      'configmap -A tek cagri degil',
+    );
+    // Uctan uca: betik ciktisi -> ayristirici -> govde.
+    const k = F.kumele(r.kayit.split('\n'));
+    const nd = F.grupGovdesi(k.gruplar.get('musteri|api'), k).networkDomain;
+    assert.deepEqual(
+      [nd.durum, nd.deger, nd.etkin, nd.kaynak],
+      ['var', 'internet', 'internet', { configmap: 'api-config', anahtar: 'application.json' }],
+    );
+
+    const y = betikKos({ cm: true, cmYasak: true, bozukNs: 'odeme' });
+    assert.equal(y.status, 0, y.stderr);
+    assert.match(y.kayit, /^NSFAIL\tconfigmap\todeme$/m);
+    assert.ok(/get configmap -n musteri/.test(y.calls), y.calls);
+    assert.ok(!/configmap -n openshift-monitoring/.test(y.calls), 'sistem namespace okundu');
+    assert.equal(cmndSatirlari(y.kayit).length, 8);
+    for (const sir of ['gizliCM', 'gizliDuz', 'CMRAW'])
+      assert.ok(!y.stdout.includes(sir) && !y.kayit.includes(sir), `geri donuste sizdi: ${sir}`);
+  },
+);
+
+const vol = (ns, ad, cm, tur = 'Deployment') => ['VOL', ns, tur, ad, cm].join(T);
+const cmnd = (ns, cm, k, durum, deger = '-', bicim = '-') =>
+  ['CMND', ns, cm, k, durum, deger, bicim].join(T);
+const ND_TEMEL = [
+  'CAP\tnetworkdomain',
+  vol('ns1', 'api', 'api-config'),
+  vol('ns1', 'web', 'web-cm', 'Rollout'),
+  vol('ns2', 'eski', 'eski-cm', 'DeploymentConfig'),
+  vol('ns2', 'db', 'db-a', 'StatefulSet'),
+  vol('ns2', 'db', 'db-b', 'StatefulSet'),
+  cmnd('ns1', 'api-config', 'application.json', 'var', 'internet', 'ic_ice'),
+  cmnd('ns1', 'web-cm', 'application.json', 'var', 'intranet', 'duz'),
+  cmnd('ns2', 'eski-cm', 'application.json', 'yok'),
+  cmnd('ns2', 'db-a', 'config.json', 'var', 'internet', 'ic_ice'),
+  cmnd('ns2', 'db-b', 'application.json', 'var', 'intranet', 'ic_ice'),
+];
+const ndCoz = (ekler, ad) => {
+  const k = F.kumele(kayitlar(ekler));
+  return F.grupGovdesi(k.gruplar.get(ad), k).networkDomain;
+};
+const tekCm = (cm, ...cmndler) => ['CAP\tnetworkdomain', vol('ns1', 'api', cm), ...cmndler];
+
+test('AF21 ayristirici networkDomain: var / yok / configmap_yok / olculmedi; application.json ustun', () => {
+  const api = ndCoz(ND_TEMEL, 'ns1|api');
+  assert.deepEqual(
+    [api.durum, api.deger, api.etkin, api.bicim, api.varsayilan],
+    ['var', 'internet', 'internet', 'ic_ice', false],
+  );
+  assert.deepEqual(api.kaynak, { configmap: 'api-config', anahtar: 'application.json' });
+  const web = ndCoz(ND_TEMEL, 'ns1|web');
+  assert.deepEqual([web.durum, web.deger, web.bicim], ['var', 'intranet', 'duz']);
+  const eski = ndCoz(ND_TEMEL, 'ns2|eski');
+  assert.deepEqual(
+    [eski.durum, eski.deger, eski.etkin, eski.varsayilan],
+    ['yok', null, 'intranet', true],
+    'anahtar yoksa varsayilan intranet degil',
+  );
+  const db = ndCoz(ND_TEMEL, 'ns2|db');
+  assert.deepEqual(
+    [db.durum, db.deger, db.kaynak.configmap],
+    ['var', 'intranet', 'db-b'],
+    'application.json config.json uzerinde ustun degil',
+  );
+  // VOL canli ayristiriciya gitmez (nesne satirlari degismez).
+  const k = F.kumele(kayitlar(ND_TEMEL));
+  const yalin = F.kumele(kayitlar());
+  assert.ok(k.gruplar.get('ns1|api').satirlar.every((s) => !s.startsWith('VOL')));
+  assert.deepEqual(
+    F.grupGovdesi(k.gruplar.get('ns1|api'), k).nesneler,
+    F.grupGovdesi(yalin.gruplar.get('ns1|api'), yalin).nesneler,
+  );
+  // Eski bicim (CAP yok) -> olculmedi; VOL/CMND olsa bile.
+  assert.equal(ndCoz(ND_TEMEL.slice(1), 'ns1|api').durum, 'olculmedi');
+  assert.equal(ndCoz([], 'ns1|api').durum, 'olculmedi');
+  // Mount edilen ConfigMap'te anahtar yok / mount yok -> configmap_yok (yok'tan AYRI).
+  assert.equal(ndCoz(['CAP\tnetworkdomain'], 'ns1|api').durum, 'configmap_yok');
+  assert.equal(
+    ndCoz(
+      ['CAP\tnetworkdomain', cmnd('ns1', 'baska', 'application.json', 'var', 'internet')],
+      'ns1|api',
+    ).durum,
+    'configmap_yok',
+    'mount edilmeyen ConfigMap uygulamaya baglandi',
+  );
+  // Govde JSON'unda alan korunur.
+  assert.equal(
+    JSON.parse(F.govdeJson(F.grupGovdesi(k.gruplar.get('ns1|api'), k))).networkDomain.deger,
+    'internet',
+  );
+});
+
+test('AF21b ayristirici networkDomain: okunamadi / belirsiz / bilinmeyen; satir silme karari degismez', () => {
+  assert.equal(ndCoz([...ND_TEMEL, 'KINDFAIL\tconfigmap'], 'ns1|api').durum, 'okunamadi');
+  assert.equal(ndCoz([...ND_TEMEL, 'NSFAIL\tconfigmap\tns1'], 'ns1|api').durum, 'okunamadi');
+  assert.equal(ndCoz([...ND_TEMEL, 'NSFAIL\tconfigmap\tns1'], 'ns2|eski').durum, 'yok');
+  const buyuk = ndCoz(tekCm('b', cmnd('ns1', 'b', 'application.json', 'buyuk')), 'ns1|api');
+  assert.deepEqual([buyuk.durum, buyuk.sebep], ['okunamadi', 'buyuk']);
+  // Belirsiz: tek dosyada farkli degerler ya da iki aday farkli.
+  assert.equal(
+    ndCoz(tekCm('c', cmnd('ns1', 'c', 'application.json', 'cok')), 'ns1|api').durum,
+    'belirsiz',
+  );
+  const iki = ndCoz(
+    [
+      ...tekCm('a1', cmnd('ns1', 'a1', 'application.json', 'var', 'internet')),
+      vol('ns1', 'api', 'a2'),
+      cmnd('ns1', 'a2', 'application.json', 'yok'),
+    ],
+    'ns1|api',
+  );
+  assert.equal(iki.durum, 'belirsiz');
+  assert.equal(iki.adaylar.length, 2);
+  // Bilinmeyen deger oldugu gibi gosterilir; metin olmayan deger bilinmeyen (gecersiz).
+  const garip = ndCoz(tekCm('g', cmnd('ns1', 'g', 'application.json', 'var', 'dmz')), 'ns1|api');
+  assert.deepEqual([garip.durum, garip.deger, garip.etkin], ['bilinmeyen', 'dmz', null]);
+  const gecersiz = ndCoz(tekCm('g', cmnd('ns1', 'g', 'application.json', 'gecersiz')), 'ns1|api');
+  assert.deepEqual([gecersiz.durum, gecersiz.sebep], ['bilinmeyen', 'gecersiz']);
+  // Bicimi bozuk CMND (bosluklu deger, bilinmeyen anahtar) yok sayilir.
+  assert.equal(
+    ndCoz(
+      tekCm(
+        'g',
+        cmnd('ns1', 'g', 'application.json', 'var', 'a b'),
+        cmnd('ns1', 'g', 'secret.json', 'var', 'internet'),
+      ),
+      'ns1|api',
+    ).durum,
+    'configmap_yok',
+  );
+  // configmap okunamamasi satir silme kararini degistirmez (yalniz nesne turleri korur).
+  assert.equal(F.korunur(F.kumele(kayitlar([...ND_TEMEL, 'KINDFAIL\tconfigmap'])), 'ns1'), false);
+  assert.equal(
+    F.korunur(F.kumele(kayitlar([...ND_TEMEL, 'NSFAIL\tconfigmap\tns1'])), 'ns1'),
+    false,
+  );
 });

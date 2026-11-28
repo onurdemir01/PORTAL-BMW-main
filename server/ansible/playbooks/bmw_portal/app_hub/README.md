@@ -106,6 +106,12 @@ Toplanan bilgi canlı okumayla aynıdır: tür, replika, imaj, CPU / bellek iste
   - değişen satır güncellenir,
   - değişmeyen satırın yalnız zamanı tazelenir,
   - görülmeyen satır silinir.
+- **networkDomain (2026-11-28):** SPA uygulamasının `/config` yanıtındaki `networkDomain` (internet / intranet) de toplanır.
+  - Betik pod şablonunun mount ettiği ConfigMap adlarını (`VOL`) yazar. Ek `oc` çağrısı yoktur; bunlar zaten okunan nesne şablonundan gelir.
+  - En sonda (hpa'dan sonra) tek bir `oc get configmap -A` çağrısı yapılır. Yalnız `application.json` / `config.json` anahtarları okunur. `-A` yasaksa mevcut namespace başına geri dönüş kullanılır.
+  - Anahtar iç içe (`"common": {"networkDomain": …}`) ya da düz (`"app_properties.common.networkDomain"`) olabilir; ikisi de okunur.
+  - Kayıt `CMND ns configmap anahtar durum değer biçim` biçimindedir. `durum` değerleri: `var`, `yok` (anahtar yok; uygulama intranet varsayar), `buyuk` (256 KiB üstü, okunmaz), `cok` (aynı dosyada farklı değerler), `gecersiz`.
+  - Portal (`server/app-hub/filo.cjs` `networkDomainCoz`) bunu uygulamanın gövdesine `networkDomain` alanı olarak koyar. Uç: `GET /api/app-hub/network-domain` (`server/app-hub/network-domain.cjs`).
 
 ## Tuzaklar
 
@@ -137,6 +143,14 @@ Toplanan bilgi canlı okumayla aynıdır: tür, replika, imaj, CPU / bellek iste
     - `oc login` parolayı `--password` yerine stdin'den alır; argv login süresince `ps`'te herkese görünüyordu. oc 4.22'nin tty olmayan stdin'den parola okuduğu sahte bir OAuth sunucusuyla doğrulandı (2026-11-22). Bastion'daki oc okumazsa login boş parolayla düşer, tarama "oc login failed" der. Merge sonrası ilk saatlik koşu kanaryadır; düşerse yalnız bu değişikliğin commit'i geri alınır.
   - Kubeconfig betiğin kendi iş dizinindedir (`/tmp/app-hub-fleet-w.<iş>.XXXXXXXX`, 0700, mktemp). Tahmin edilebilir bir `/tmp` yolu yoktur. Playbook iş sonunda bu işin dizinlerini siler ve kalmadığını doğrular; 3 saatten eski artıklar da silinir.
   - Koşu (slot) dizini `ansible.builtin.tempfile` ile açılır (0700, rastgele ad). Slot kilitleri ve tek seferlik parola dosyaları buradadır; 3 saatten eski artıklar (iptal edilen işler) sonraki koşuda silinir. Betik sahibi kendisi olmayan, symlink olan ya da başkasına yazılabilir slot dizinini reddeder ve symlink slot dosyasını açmaz. Eski sabit yol (`/tmp/app-hub-fleet-slots-<iş>`) başka bir yerel kullanıcının `slot.N -> <dosya>` koyup dosyayı sıfırlatmasına ya da kilitleri tutmasına izin veriyordu.
+- **networkDomain tuzakları:**
+  - Ham ConfigMap içeriği (sır taşıyabilir) betiğin iş dizininden **çıkmaz**. awk geçişi `CMRAW`'ı yalnız `CMND`'ye çevirir; bekçi AF20 sızıntıyı denetler.
+  - Okunamadı ≠ yok. ConfigMap türü (`KINDFAIL configmap`) ya da namespace (`NSFAIL configmap`) okunamazsa ekran "okunamadı" der. Mount edilen ConfigMap'te anahtar dosyası yoksa durum `configmap_yok` olur; dosya var ama anahtar yoksa `yok` olur (intranet varsayılır).
+  - ConfigMap okunamaması satır silme kararını değiştirmez (`korunur` yalnız nesne türlerine bakar).
+  - Eski betiğin dosyası (`CAP networkdomain` kaydı yok) "ölçülmedi" sayılır, hata vermez.
+  - go-template (`range $k, $v`, `len`, `printf "%q"`) sahte `oc` ile sınanamaz. Yerelde gerçek Go `text/template` ile denendi; sahada ilk koşu kanaryadır: `.out` içinde `NOTE configmap networkDomain: <n> records, <m> mounted configmaps` satırına bakın.
+  - Bellek: `oc get configmap -A` sistem namespace'leri dahil tüm ConfigMap'leri oc belleğine çeker. Slot sınırı (3) geçerlidir. Kanaryada süre ya da bellek kötü çıkarsa namespace listesi `VOL` kayıtlarından türetilir ve yalnız o namespace'ler okunur.
+  - Taramadaki OCP kullanıcısının ConfigMap okuma (list) yetkisi olmalı. Yetki yoksa yalnız networkDomain "okunamadı" olur, diğer veriler etkilenmez.
 - **Bekçi:**
-  - `server/app-hub/__tests__/app-hub-filo.test.js` (AF1-AF19), `src/components/app_hub/__tests__/ocp-pod.test.tsx` (OP1-OP5) ve ekranda ortam içi cluster karşılaştırması `src/components/app_hub/__tests__/ocp-karsilastir.test.tsx` (OK1-OK8).
+  - `server/app-hub/__tests__/app-hub-filo.test.js` (AF1-AF21b), `server/app-hub/__tests__/app-hub-network-domain.test.js` (ND1-ND4), `src/components/app_hub/__tests__/ocp-pod.test.tsx` (OP1-OP5) ve ekranda ortam içi cluster karşılaştırması `src/components/app_hub/__tests__/ocp-karsilastir.test.tsx` (OK1-OK8).
   - Gerçek `ansible-playbook` koşumu: `server/ansible/__tests__/app-hub-filo-gercek-kosum.test.js` (FK1-FK7: async dosyasında ve `-vvv`'de parola, yazılamayan dosya, ulaşılamayan bastion ve yazıcı, boş `terminal_host`, giriş kapısı, silinemeyen geçici dosya). CI'da da koşar (GitHub Ubuntu imajında `ansible-playbook` kurulu); 2.16'ya özgü async sızıntısı için yerelde PATH'e eski sürüm konur.

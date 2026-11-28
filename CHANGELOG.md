@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Application Hub › OCP taraması, 2026-11-28; networkDomain)
+- Saatlik filo taraması (`app_hub_fleet.sh`) uygulamanın mount ettiği ConfigMap'teki `application.json` / `config.json`'dan yalnız `common.networkDomain` değerini okur (ham içerik sonuca ve loga yazılmaz; namespace başına ek oc çağrısı yok, tek `get configmap -A`). Portal `GET /api/app-hub/network-domain` (Admin + AppHub) uygulama başına `internet` / `intranet` / `yok` (varsayılan intranet) / `configmap_yok` / `okunamadi` / `belirsiz` / `farkli` (PROD cluster'lar arasında) / `olculmedi` (eski biçim) döner.
+- Test: `app-hub-filo` AF20-AF21, `app-hub-network-domain` (ND1-ND4).
+
 ### Added (Ansible › SPA paket kurulumu, 2026-11-28; paket vekili)
 - `spa_package_install` şablonuna isteğe bağlı `spi_https_proxy` (`http://<vekil>:<port>`, port zorunlu): doluysa yalnız paket HEAD ve indirmesi vekilden gider; `/config` çekimi ve doğrulama her zaman doğrudan. Boşsa paket de doğrudan; sunucudaki `*_proxy` / `no_proxy` ortam değişkenleri hiçbir isteği etkilemez. Glomo dışı Pendik sunucuları Artifactory'ye yalnız vekille çıkabiliyor (AWX job 3613959: 36/36 `curl rc=28`). Geçersiz değer (kimlik bilgisi, `https://`, portsuz, yol, metin olmayan) girdi kapısında reddedilir.
 - Test: `spa-package-install` SPI52-SPI58, `spa-package-install-kosum` SK5.

@@ -16,11 +16,16 @@
 // OKUNAMADI != YOK: okunamayan namespace (NSFAIL) ya da tur (KINDFAIL) varsa o kapsamda SATIR SILINMEZ (eski satir
 // eski zamaniyla kalir, ekran "bayat" der); pod listesi okunamayan kapsamda pod sayisi "olculemedi" isaretlenir,
 // 0 yazilmaz. END gelmeyen dosya hic yazilmaz.
+//
+// networkDomain (2026-11-28): betik pod sablonunun mount ettigi ConfigMap adlarini (VOL) ve ConfigMap'lerin
+// application.json / config.json anahtarindaki networkDomain degerini (CMND; ham icerik ASLA gelmez) yazar.
+// networkDomainCoz govdeye { deger, etkin, durum, ... } koyar; CAP kaydi olmayan (eski betik) dosya "olculmedi".
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const { varsayilanSira } = require('../util/siralama.cjs');
 const crypto = require('node:crypto');
 
 const STATS_KEY = 'app_hub_fleet_result';
@@ -35,6 +40,13 @@ const ID_PARTI = 500;
 const NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 const AD_RE = /^[A-Za-z0-9]([-A-Za-z0-9._]*[A-Za-z0-9])?$/;
 const CLUSTER_RE = /^[A-Za-z0-9._-]+$/;
+const CM_RE = /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/;
+const CM_ANAHTARLARI = new Set(['application.json', 'config.json']);
+const ND_DEGER_RE = /^[A-Za-z0-9._-]{1,64}$/;
+const ND_DURUMLARI = new Set(['var', 'yok', 'buyuk', 'cok', 'gecersiz']);
+const ND_BICIMLERI = new Set(['duz', 'ic_ice', 'karisik']);
+const ND_BILINEN = new Set(['internet', 'intranet']);
+const ND_VARSAYILAN = 'intranet';
 
 const L = (s) => String(s == null ? '' : s).toLowerCase();
 const anahtar = (ns, ad) => `${ns}|${ad}`;
@@ -98,7 +110,7 @@ function podSahibi(tur, sahip, hash, rhash, dc) {
 }
 
 function bosGrup(ns, ad) {
-  return { ns, ad, satirlar: [], podlar: [], hpa: [] };
+  return { ns, ad, satirlar: [], podlar: [], hpa: [], cmler: new Set() };
 }
 
 /** OBJ / CONT / ENV kaydini tek uygulama bicimine cevirir: ilk alan (tip) + namespace atilir. */
@@ -107,7 +119,8 @@ function nesneSatiri(f) {
 }
 
 /**
- * Kayit satirlari -> { gruplar: Map(ns|ad -> grup), nsHata: Map(ns -> Set(tur)), turHata: Set, notlar, hatalar, bitti }.
+ * Kayit satirlari -> { gruplar: Map(ns|ad -> grup), nsHata: Map(ns -> Set(tur)), turHata: Set, notlar, hatalar, bitti,
+ *   yetenek: Set (CAP), cm: Map(ns|configmap -> [{ anahtar, durum, deger, bicim }]) }.
  * Pod'lar yalniz OBJ'si olan gruba baglanir (Job / CronJob / sahipsiz pod'lar uygulama degildir).
  */
 function kumele(satirlar) {
@@ -118,8 +131,10 @@ function kumele(satirlar) {
     notlar: [],
     hatalar: [],
     bitti: false,
+    yetenek: new Set(),
+    cm: new Map(),
   };
-  const bekleyen = { podlar: [], hpalar: [] };
+  const bekleyen = { podlar: [], hpalar: [], vol: [] };
   for (const ham of satirlar || [])
     satirIsle(out, bekleyen, String(ham).replace(/\r$/, '').split('\t'));
   // CONT/ENV hep OBJ'den sonra gelir; OBJ'siz grup (bozuk cikti) uygulama sayilmaz.
@@ -154,6 +169,16 @@ function satirIsle(out, bekleyen, f) {
     case 'HPA':
       bekleyen.hpalar.push(f);
       return;
+    case 'VOL':
+      // Grup satirlarina GIRMEZ (onlar canli ayristiriciya gider); OBJ'si olan gruba sonra baglanir.
+      if (NS_RE.test(f[1] || '') && CM_RE.test(f[4] || '')) bekleyen.vol.push(f);
+      return;
+    case 'CAP':
+      out.yetenek.add(f[1]);
+      return;
+    case 'CMND':
+      cmndEkle(out, f);
+      return;
     case 'NSFAIL':
       nsHataEkle(out, f[1], f[2]);
       return;
@@ -174,7 +199,25 @@ function satirIsle(out, bekleyen, f) {
   }
 }
 
+/** CMND ns configmap anahtar durum deger bicim; bicimi bozuk kayit yok sayilir (deger yalniz durum=var iken). */
+function cmndEkle(out, f) {
+  const [, ns, cm, k, durum, deger, bicim] = f;
+  if (!NS_RE.test(ns || '') || !CM_RE.test(cm || '')) return;
+  if (!CM_ANAHTARLARI.has(k) || !ND_DURUMLARI.has(durum)) return;
+  const varMi = durum === 'var';
+  if (varMi && !ND_DEGER_RE.test(deger || '')) return;
+  const kk = anahtar(ns, cm);
+  if (!out.cm.has(kk)) out.cm.set(kk, []);
+  out.cm.get(kk).push({
+    anahtar: k,
+    durum,
+    deger: varMi ? deger : null,
+    bicim: ND_BICIMLERI.has(bicim) ? bicim : null,
+  });
+}
+
 function podVeHpaBagla(out, bekleyen) {
+  for (const f of bekleyen.vol) out.gruplar.get(anahtar(f[1], f[3]))?.cmler.add(f[4]);
   for (const f of bekleyen.podlar) {
     const ad = podSahibi(f[2], f[3] || '', f[4], f[5], f[6]);
     const g = ad ? out.gruplar.get(anahtar(f[1], ad)) : null;
@@ -199,6 +242,77 @@ const hazirMi = (hazir, faz) => {
 /** Pod okunamayan kapsam: tur tamamen okunamadi ya da bu namespace'te okunamadi. */
 function podOkunamadi(kume, ns) {
   return kume.turHata.has('pods') || !!kume.nsHata.get(ns)?.has('pods');
+}
+
+function ndSonuc(durum, ek = {}) {
+  return {
+    deger: null,
+    etkin: null,
+    durum,
+    kaynak: null,
+    bicim: null,
+    varsayilan: false,
+    sebep: null,
+    ...ek,
+  };
+}
+
+/** Uygulamanin mount ettigi ConfigMap'lerden aday anahtarlar: application.json varsa yalniz o, yoksa config.json. */
+function ndAdaylari(g, kume) {
+  const adaylar = [];
+  for (const cm of [...(g.cmler || [])].sort(varsayilanSira))
+    for (const k of kume.cm.get(anahtar(g.ns, cm)) || []) adaylar.push({ configmap: cm, ...k });
+  const app = adaylar.filter((a) => a.anahtar === 'application.json');
+  return app.length ? app : adaylar.filter((a) => a.anahtar === 'config.json');
+}
+
+/** Tek (uzlasan) adaydan sonuc: var -> deger, yok -> varsayilan intranet, gecersiz -> bilinmeyen. */
+function ndTekSonuc(a, adaySayisi) {
+  const ortak = {
+    kaynak: { configmap: a.configmap, anahtar: a.anahtar },
+    bicim: a.bicim,
+    adaySayisi,
+  };
+  if (a.durum === 'yok')
+    return ndSonuc('yok', { ...ortak, etkin: ND_VARSAYILAN, varsayilan: true, bicim: null });
+  if (a.durum === 'gecersiz') return ndSonuc('bilinmeyen', { ...ortak, sebep: 'gecersiz' });
+  return ndSonuc(ND_BILINEN.has(a.deger) ? 'var' : 'bilinmeyen', {
+    ...ortak,
+    deger: a.deger,
+    etkin: ND_BILINEN.has(a.deger) ? a.deger : null,
+  });
+}
+
+/**
+ * Uygulamanin networkDomain'i (bu cluster). Durum: olculmedi (eski betik) | okunamadi (configmap turu / namespace
+ * okunamadi ya da deger 256 KiB ustu) | configmap_yok (mount edilen ConfigMap'te application.json / config.json yok)
+ * | belirsiz (adaylar ya da tek dosyadaki degerler farkli) | yok (anahtar yok; uygulama intranet varsayar) | var |
+ * bilinmeyen (internet / intranet disi ya da metin olmayan deger).
+ */
+function networkDomainCoz(g, kume) {
+  if (!kume.yetenek?.has('networkdomain')) return ndSonuc('olculmedi');
+  if (kume.turHata.has('configmap') || kume.nsHata.get(g.ns)?.has('configmap'))
+    return ndSonuc('okunamadi', { sebep: 'okunamadi' });
+  const adaylar = ndAdaylari(g, kume);
+  if (!adaylar.length) return ndSonuc('configmap_yok');
+  const buyuk = adaylar.find((a) => a.durum === 'buyuk');
+  if (buyuk)
+    return ndSonuc('okunamadi', {
+      sebep: 'buyuk',
+      kaynak: { configmap: buyuk.configmap, anahtar: buyuk.anahtar },
+    });
+  const imzalar = new Set(adaylar.map((a) => `${a.durum}|${a.deger || ''}`));
+  if (imzalar.size > 1 || adaylar.some((a) => a.durum === 'cok')) {
+    return ndSonuc('belirsiz', {
+      adaylar: adaylar.slice(0, 10).map((a) => ({
+        configmap: a.configmap,
+        anahtar: a.anahtar,
+        durum: a.durum,
+        deger: a.deger,
+      })),
+    });
+  }
+  return ndTekSonuc(adaylar[0], adaylar.length);
 }
 
 /** Tek grubun saklanacak govdesi (canli okumayla ayni sekil + podOzet). */
@@ -229,6 +343,7 @@ function grupGovdesi(g, kume) {
       listelenen: c.podlar.length,
       okunamadi,
     },
+    networkDomain: networkDomainCoz(g, kume),
   };
 }
 
@@ -570,6 +685,8 @@ module.exports = {
   podSahibi,
   kumele,
   grupGovdesi,
+  networkDomainCoz,
+  ND_VARSAYILAN,
   govdeJson,
   korunur,
   clusterYaz,
