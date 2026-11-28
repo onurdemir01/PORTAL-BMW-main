@@ -1,6 +1,6 @@
 {
   "aciklama": "Kurumsal teslim imzasi: main agacindaki her izlenen dosyanin git blob sha degeri (kuruma gitmeyenler haric). Elle duzenlenmez: main'e her push'tan sonra .github/workflows/teslim-imzasi.yml yazar. Kurumsal derleme ilk adimda bununla karsilastirir: node scripts/teslim.cjs --dogrula",
-  "kaynak": "32c467ace4385e4eab0ef28fee7026e846118f31",
+  "kaynak": "278b3a91fee1ad595a4a0d38d9c1d1e239f81f1c",
   "dosyaSayisi": 1751,
   "dosyalar": {
     ".dockerignore": "f9e1eb6fc01103ce6157d7e928cd45710e36a78a",
@@ -17,7 +17,7 @@
     ".prettierignore": "894c51edd7732f64bebf53a8de678f03c8754856",
     ".prettierrc": "922b878bcbdbd9f4940a22ef1a6c9f4c63e9d419",
     "AGENTS.md": "71f35ff22888dc5419206c7e125b365344519db1",
-    "CHANGELOG.md": "a11daa811a7b5edbd635b8f5458e60d669cf0a68",
+    "CHANGELOG.md": "75e4644815f1403e00eebe021d29e66ee730dce1",
     "CLAUDE.md": "41a325c553b3b3078e74dfa0747bc7f00c40d16f",
     "CODEOWNERS": "22df3eb69edc105f89f11b00ad0466b7a1cbaf31",
     "CONTRIBUTING.md": "b28ca420decb18fd0334d16c7427d5dba790f5c7",
@@ -303,7 +303,7 @@
     "server/ansible/__tests__/smart-metadata-multiline.test.js": "39f7b97507f3593092b822e55a98b26675edc97b",
     "server/ansible/__tests__/smart-yeniden-tetikle-uc.test.js": "24b39fe43cc25140a29a5b4c33376c32ae5106ae",
     "server/ansible/__tests__/spa-package-install-kosum.test.js": "99c330e5545bf906c3d43cf14186fec848ed92d9",
-    "server/ansible/__tests__/spa-package-install.test.js": "cecb42ba13af2c66d69310d85428329e1bb7ec18",
+    "server/ansible/__tests__/spa-package-install.test.js": "1287ea95736e76587f7e65d79d08f8c2d8a540ec",
     "server/ansible/__tests__/ss-custom-history.test.js": "e02f557db4df44e8ff44d68de7647edde29aa2bb",
     "server/ansible/__tests__/ss-erisim.test.js": "87c77b08ece1bf289bdff0b721c9cf9450359374",
     "server/ansible/__tests__/ss-job-status-uc.test.js": "ac57cc2cceddf55638ba440364e26903ff34cbae",
