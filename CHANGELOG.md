@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Server Hub › Bulgular, 2026-11-28; sunucu bazında retire)
+- Yeni bulgu `SUNUCU_RETIRE_ADAYI` (alan **Sunucu**, uyarı). Makinenin kendisinin kapatılıp silinebileceği JBoss 7 ve IHS sunucularını gösterir: yalnız JBoss 7, yalnız IHS ya da ikisi birden. Koşullar:
+  - JBoss 7 kurulum satırı var, CLI OK ya da domain kapalı. Tüm JVM'ler JBoss 7, kapalı, 7 gündür trafiksiz ve retire engeli yok; eşli vhost'lar IHS kuralıyla aynı ölçütte (tam log, 7 gün kapsam, tekrar eden istek ölçülmüş).
+  - Uygulama Envanteri taze ve host taraması TAM; kullanımda EAR, taramada olmayan JVM'e bağlı EAR ya da yalnız komut satırından denetlenen root süreci yok.
+  - Tüm IHS vhost'ları ölçülmüş (tam log, 7 gün kapsam, istek ve tekrar eden istek yok). Web katmanı ölçülmüş; üst katmandan bu sunucuya aktif ya da ölçülmemiş proxy yok (üst katman vhost'u da aynı ölçütle).
+  - Tarama taze ve tam, süreç görünürlüğü FULL, web satırları yalnız IHS. IP envanteri ölçülmüş (birincil IP satırı var); birincil olmayan IP kullanılmıyor.
+  - Tek bir koşul ölçülemediyse bulgu yazılmaz. Eylem önerilmez. Metin LB sağlık kontrolü sürüyorsa sayısını ve "JBoss / IHS dışı süreçler taranmaz" notunu taşır; katalog IHS ana sunucu (VirtualHost dışı) logunu ve süreç dökümünü elle kontrol listesine koyar.
+- Bulgular'da hazır görünüm "Retire edilebilir sunucular (JBoss 7 / IHS)". Kodlar kapalıyken (varsayılan) kodla süzen hazır görünümler boş kalıyordu; süzgeç artık okunur ada çevrilir.
+- Sunucu panelinde bulgunun altında "Sunucu retire kanıtı" (ürünler, kapalı JVM / boş vhost sayısı, LB sağlık kontrolü, ürüne göre kontrol listesi).
+- Test: `sunucu-retire` (SR1-SR4h; her kapı kendi engel metniyle), `ui-v2` EK-6.13 DAVRANIŞ fikstürü, `retire-arayuz` RA11 hazır görünüm ve kanıt paneli.
+
 ### Fixed (Denetim › Uygulama Ortamları ekranı, 2026-11-28; PR-2 testlerinin bulduğu hata)
 - Yenile başarısız olunca ekranın tamamı yalnız hata metniyle değişiyor, Yenile düğmesi ve kaynak seçimi de kayboluyordu; yeniden denemek için sayfayı yenilemek gerekiyordu. Hata artık ortak `LoadError` ile gösterilir: ne okunamadı, sunucunun iletisi ve "Tekrar dene".
 - Test: `AppEnvs` (AU1-AU8). Düzeltmeden önce AU7b kırmızıydı.

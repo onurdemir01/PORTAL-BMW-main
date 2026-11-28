@@ -38,6 +38,7 @@ const ALANLAR = {
   ssh: 'SSH',
   ear: 'Uygulama (EAR)',
   capraz: 'Çapraz kontrol',
+  sunucu: 'Sunucu',
 };
 
 // Ortak elle kontrol komutlari (JBoss 7: host=master, controller $HOSTNAME; JBoss 8: host=primary,
@@ -495,6 +496,43 @@ const MADDELER = [
     ciktilar: [
       { kod: 'VHOST_IDLE', kosul: 'Vhost 7 gündür istek almıyor.', seviye: 'info' },
       { kod: null, kosul: 'Vhost istek alıyor.', seviye: 'ok' },
+    ],
+  },
+  {
+    id: 'sunucu-retire',
+    alan: 'sunucu',
+    ad: 'Sunucu retire (JBoss 7 / IHS)',
+    neTaranir:
+      'Yalnız JBoss 7 ve / veya IHS taşıyan sunucunun kendisi kapatılıp silinebilir mi: her JVM kapalı ve trafiksiz, her IHS vhost’u 7 gündür istek almıyor, hiçbir kanıt eksik değil.',
+    ciktilar: [
+      {
+        kod: 'SUNUCU_RETIRE_ADAYI',
+        kosul:
+          'Sunucuda yalnız JBoss 7 / IHS var; tüm JVM’ler kapalı ve 7 gündür istek yok, tüm IHS vhost’larında 7 gündür istek yok — sunucu retire edilebilir (eylem önerilmez).',
+        seviye: 'warning',
+        dogrulama: {
+          neden:
+            'Taze ve tam tarama (süreç görünürlüğü FULL, şema biliniyor, kısmi faz yok); ürünler yalnız JBoss 7 / IHS (envanter ve web satırları dahil); JBoss 7 kurulum satırı var ve CLI OK (ya da domain kapalı); her tarama JVM’i JBoss 7, kapalı, eşlendiği vhost’lar IHS kuralıyla aynı ölçütte (tam log, 7 gün kapsam, tekrar eden istek ölçülmüş) ve 7 gündür istek yok, retire engeli yok; Uygulama Envanteri taze ve host taraması TAM, kullanımda EAR yok, taramada olmayan JVM’e bağlı EAR yok; her IHS vhost’u ölçülmüş (NO_RECENT_TRAFFIC / OK, tam log, 7 gün kapsam, tekrar eden istek yok); web katmanı ve üst katman vhost’ları aynı ölçütle ölçülmüş; IP envanteri ölçülmüş (birincil IP satırı var) ve birincil olmayan IP kullanılmıyor; tek bir koşul ölçülemediyse bulgu yazılmaz.',
+          eksik:
+            'Üst katman RP trafiği ayrıca kontrol edilmeli: taranmayan ya da başka ortam / sitedeki RP / LB bu sunucuya yönlendiriyor olabilir. IHS ana sunucu (VirtualHost dışı) bağlamı taranmaz: ana httpd.conf’taki Listen / CustomLog / JkMount / ProxyPass ve IP ile gelen istek vhost listesinde yoktur. JBoss / IHS dışı süreçler (node, python, MQ, ajan) taranmaz; makinede başka iş olmadığını yalnız ürün listesi söyler. JBoss CLI’ya yalnız domain kapalıyken (host controller çalışmıyor) erişilemeyebilir; CLI FAIL / DENIED aday yapmaz. CTG ve envanterde seçilmeyen ürünler görülmez; cron / batch işleri, NFS / paylaşılan disk, DNS kaydı ve izleme ajanları taranmaz. LB sağlık kontrolü sürüyorsa (metinde sayısı) makine hâlâ havuz üyesidir. ' +
+            TRAFIK_EKSIK,
+          kontrol: [
+            ...DURUM_KONTROL,
+            ...TRAFIK_KONTROL,
+            'ps -eo user,comm --no-headers | sort | uniq -c | sort -rn   # JBoss / IHS dışı süreç',
+            'grep -n "^[^#]*\\(CustomLog\\|Listen\\|JkMount\\|ProxyPass\\)" <IHS>/conf/httpd.conf   # ana sunucu (VirtualHost dışı) logu ve yönlendirmesi; ana access_log’un son 7 günü',
+            'crontab -l -u was; crontab -l -u www   # zamanlanmış iş',
+            'ss -tnp state established   # açık bağlantı (ölçülmeyen istemci)',
+            'Üst katman RP / LB yapılandırmasında bu sunucunun adı ve IP’si geçiyor mu',
+            'CMDB / uygulama sahibi onayı: makine kapatılıp silinebilir mi',
+          ],
+        },
+      },
+      {
+        kod: null,
+        kosul: 'Sunucu retire adayı değil ya da bir koşul ölçülemedi (aday sayılmaz).',
+        seviye: 'ok',
+      },
     ],
   },
   {

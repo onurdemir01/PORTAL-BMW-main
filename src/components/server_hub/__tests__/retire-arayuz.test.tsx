@@ -67,7 +67,7 @@ vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob:
 
 import RetireEtiketleriGorunum, { KontrolFormu } from '@/components/server_hub/RetireEtiketleri';
 import SunucuPaneli from '@/components/server_hub/SunucuPaneli';
-import { FindingsTab } from '@/components/server_hub/ServerHubPage';
+import { FindingsTab, SunucuRetireKanit } from '@/components/server_hub/ServerHubPage';
 import RetirementAnaliziSekmesi from '@/components/server_hub/RetirementAnaliziSekmesi';
 import { KodGorunurSaglayici } from '@/components/server_hub/kodGorunurlugu';
 import KurallarTab from '@/components/server_hub/KurallarTab';
@@ -1157,6 +1157,66 @@ describe('RA11 Bulgular tablosu (EarTablo)', () => {
     expect(screen.getByRole('button', { name: 'Görünüm: Çapraz kontrol' })).toBeInTheDocument();
     expect(screen.getByText('1–1 / 1')).toBeInTheDocument();
     expect(screen.getByText('KOPYA_TUTARSIZ metni ORCJAP02')).toBeInTheDocument();
+  });
+  it('hazır görünüm: retire edilebilir sunucular (JBoss 7 / IHS) yalnız SUNUCU_RETIRE_ADAYI satırını gösterir', async () => {
+    m.findings.mockResolvedValue({
+      ok: true,
+      tableMissing: false,
+      latestScan: '2026-11-07',
+      findings: [
+        ...BULGULAR,
+        B('TSJBWP01', 'SUNUCU_RETIRE_ADAYI', 'warning', 'sunucu', {
+          products: ['IHS'],
+          sunucuRetire: {
+            urunler: ['IHS'],
+            jvmSayisi: 0,
+            vhostSayisi: 2,
+            hcToplam24h: 0,
+            kontrol: ['x'],
+          },
+        }),
+      ],
+    });
+    render(<FindingsTab />);
+    expect(await screen.findByText('1–5 / 5')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Görünümler' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Retire edilebilir sunucular/ }));
+    expect(
+      screen.getByRole('button', { name: 'Görünüm: Retire edilebilir sunucular (JBoss 7 / IHS)' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1–1 / 1')).toBeInTheDocument();
+    expect(screen.getByText('SUNUCU_RETIRE_ADAYI metni TSJBWP01')).toBeInTheDocument();
+    // Alan seçicisinde yeni alan var (Sunucu)
+    expect(
+      within(screen.getByLabelText('alan')).getByRole('option', { name: 'Sunucu' }),
+    ).toBeInTheDocument();
+  });
+  it('sunucu paneli: SUNUCU_RETIRE_ADAYI kanıtı (ürün, sayılar, LB sağlık kontrolü) ve kontrol listesi görünür', () => {
+    const f = {
+      severity: 'warning' as const,
+      area: 'sunucu' as const,
+      code: 'SUNUCU_RETIRE_ADAYI',
+      text: 't',
+      fix: null,
+      sunucuRetire: {
+        urunler: ['IHS', 'JBOSS7'],
+        jvmSayisi: 2,
+        vhostSayisi: 3,
+        hcToplam24h: 6,
+        kontrol: ['kontrol bir', 'TARANMAYAN (elle doğrula): süreçler'],
+      },
+    };
+    const { container } = render(<SunucuRetireKanit f={f} />);
+    expect(
+      screen.getByText(
+        'Sunucu retire kanıtı: IHS + JBOSS7 · 2 kapalı JVM · 3 boş vhost · LB sağlık kontrolü 24 saatte 6',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('TARANMAYAN (elle doğrula): süreçler')).toBeInTheDocument();
+    // Baska kodun bulgusunda hic cizilmez
+    const { container: bos } = render(<SunucuRetireKanit f={{ ...f, sunucuRetire: undefined }} />);
+    expect(bos.querySelector('[data-testid="sunucu-retire-kanit"]')).toBeNull();
+    expect(container.querySelector('[data-testid="sunucu-retire-kanit"]')).not.toBeNull();
   });
   it('İşlem düğmesi satırı açmaz; tek JVM için onay ister', async () => {
     m.jvmAutoStart.mockResolvedValue({ ok: true, jobId: 5 });

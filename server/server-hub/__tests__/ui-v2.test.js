@@ -2394,7 +2394,13 @@ test("EK-6.13 assess.cjs'te uretilen HER bulgu kodu ve auto-start sebebi ekranda
   const uretilen = new Set();
   for (const d of [zengin, tanimKur('PS_ONLY')])
     for (const f of assess(d, { now: Date.now() }).hosts[0].findings) uretilen.add(f.code);
+  // Sunucu retire (2026-11-28): tam kanitli 3 ve 2 katmanli fikstur (fixtures/sunucu-retire.cjs)
+  const SR = require('./fixtures/sunucu-retire.cjs');
+  for (const d of [SR.ucKatman(), SR.ikiKatman()])
+    for (const h of assess(d, { now: SR.NOW }).hosts)
+      for (const f of h.findings) uretilen.add(f.code);
   for (const k of [
+    'SUNUCU_RETIRE_ADAYI',
     'HOST_RESTART',
     'RESTART_REQUIRED',
     'STOPPED',

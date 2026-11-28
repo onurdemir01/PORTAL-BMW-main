@@ -53,7 +53,7 @@ export interface ShFinding {
   ortamTavani?: boolean;
   /** ortamTavani ile: bu bulgu prod'da hangi seviyede olurdu (Admin degisikligi dahil). */
   prodSeverity?: ShSeverity;
-  area: 'init' | 'jboss' | 'jvm' | 'web' | 'ip' | 'ssh' | 'scan' | 'ear';
+  area: 'init' | 'jboss' | 'jvm' | 'web' | 'ip' | 'ssh' | 'scan' | 'ear' | 'capraz' | 'sunucu';
   code: string;
   text: string;
   fix: ShFix | null;
@@ -83,6 +83,8 @@ export interface ShFinding {
   autoStartAcik?: number;
   /** Admin bu kodun seviyesini Kurallar & Limitler'den değiştirdi (otomatik seviye değişmez). */
   adminSeviye?: boolean;
+  /** Yalnız SUNUCU_RETIRE_ADAYI (2026-11-28): sunucu panelinde kanıt ve kontrol listesi. */
+  sunucuRetire?: ShSunucuRetire;
 }
 export interface ShHostRow {
   env?: string;
@@ -426,6 +428,17 @@ export interface ShFindingRow {
   fix?: ShFix | null;
   /** Auto-start düzeltmesi Portal işiyle CLI'dan doğrulandı (tarama bekleniyor): fix null gelir. */
   autoStartDogrulama?: { jobId: number; at: string } | null;
+  /** Yalnız SUNUCU_RETIRE_ADAYI: ölçülmüş kanıt özeti (2026-11-28). */
+  sunucuRetire?: ShSunucuRetire;
+}
+/** Sunucu retire adayı kanıtı: ürünler, kapalı JVM ve boş vhost sayısı, yapılan kontroller. */
+export interface ShSunucuRetire {
+  urunler: string[];
+  jvmSayisi: number;
+  vhostSayisi: number;
+  /** Eşli / IHS vhost'larında son 24 saatteki LB sağlık kontrolü toplamı (istek sayılmaz). */
+  hcToplam24h: number;
+  kontrol: string[];
 }
 export interface ShFindingsResult {
   ok: boolean;

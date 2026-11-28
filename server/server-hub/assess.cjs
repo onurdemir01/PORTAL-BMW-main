@@ -79,6 +79,27 @@ function jbKalinti(b) {
  *  acmaz ve notu "host controller calismiyor, CLI acilmadi" yazar; JVM satirlari host XML'den gelir
  *  (auto-start XML degeri, hepsi durmus). BLIND'da host controller gorunmeyebilir: CLI yine denenir,
  *  bu not yazilmaz - BLIND "kapali" SAYILMAZ. Kesin sinyal: cli SKIP + bu not. */
+/** SUNUCU_RETIRE_ADAYI (2026-11-28): sunucuda bu bulgulardan biri varsa sunucu retire adayi DEGIL (bir kanit
+ *  olculemedi ya da celiskili). Test (sunucu-retire.test.js SR4) listeyi birebir sabitler. */
+const SUNUCU_RETIRE_ENGEL_KODLARI = Object.freeze([
+  'JVM_DATA_MISSING',
+  'JVM_INVENTORY_UNMEASURED',
+  'JVM_UNDEFINED_PROCESS',
+  'INV_ONLY_APP',
+  'RUNNING_UNMEASURED',
+  'TRAFFIC_UNVERIFIED',
+  'TRAFFIC_UNATTRIBUTED',
+  'ONLY_REPEAT_TRAFFIC',
+  'EAR_JBOSS_DISI_KULLANIM',
+  'EAR_XML_OLCULEMEDI',
+  'DEPLOY_OLCULEMEDI',
+  'RETIRE_KAYDI_CELISKI',
+  'RETIRE_AYNI_GUN_DOGRULA',
+  'SCAN_PARTIAL',
+  'LOAD_EXCLUDED',
+  'PRODUCT_NOT_SCANNED',
+  'WEB_PRESENCE_UNKNOWN',
+]);
 function hcKapali(b) {
   return !!b && b.cli === 'SKIP' && /host controller calismiyor/.test(String(b.note || ''));
 }
@@ -700,6 +721,8 @@ function assess(data, opts = {}) {
       ip: r.ip,
       iface: r.iface || '',
       usedBy: L(r.used_by) || 'none',
+      // SUNUCU_RETIRE_ADAYI (2026-11-28): bos used_by 'none' okunur ama OLCULMUS degildir.
+      usedByOlculdu: Boolean(L(r.used_by)),
       primary: Number(r.is_primary) === 1,
     });
 
@@ -1561,6 +1584,189 @@ function assess(data, opts = {}) {
       return e && earTaze(e) ? e : null;
     },
   });
+  // ── SUNUCU RETIRE ADAYI (2026-11-28, kullanici: "Bulgular kisminda direkt retire edilebilir/silinebilir
+  // JBoss7 ve IHS sunucularini gormek istiyorum"): makinenin KENDISI kapatilip silinebilir mi. TUTUCU: tek bir
+  // kosul olculemediyse aday DEGIL (olculemedi != yok). Her yardimci ilk engeli metin olarak dondurur
+  // (null = engel yok); bulgu yalniz hicbiri engel bulmadiysa yazilir, eylem (fix) ONERILMEZ.
+  const SR_URUN = new Set(['JBOSS7', 'IHS']);
+  const SR_ENVANTER = new Set(['JBOSS', 'IHS']);
+  const SR_ENGEL_KODLARI = new Set(SUNUCU_RETIRE_ENGEL_KODLARI);
+  const SR_JVM_TANIM_YOK = new Set(['PS_ONLY', 'UNAVAILABLE']);
+  const srOrtakEngel = (h, F) => {
+    if (semaBilinmiyor) return 'Server Hub şeması okunamadı';
+    if (!h.fresh || h.loadExcluded || h.taramadanDustu) return 'tarama taze değil';
+    if (h.scanErrors.some((t) => /^(deadline:|fuse:|web_presence_unknown:)/.test(t)))
+      return 'tarama kısmi';
+    if (h.webLegacy) return 'eski tarama satırı';
+    if (h.procVisibility !== 'FULL') return 'süreç görünürlüğü tam değil';
+    if (!h.products.length) return 'taramada ürün yok';
+    const yabanci = h.products.find((p) => !SR_URUN.has(U(p)));
+    if (yabanci) return `JBoss 7 / IHS dışı ürün: ${yabanci}`;
+    const invYabanci = (h.invProducts || []).find((p) => !SR_ENVANTER.has(U(p)));
+    if (invYabanci) return `envanterde JBoss / IHS dışı ürün: ${invYabanci}`;
+    if (h.webUrunGorulmedi.length) return 'envanterdeki web ürünü taramada yok';
+    const webYabanci = [...h.web, ...h.vhosts].find((w) => U(w.product) !== 'IHS');
+    if (webYabanci) return `web satırında IHS dışı ürün: ${webYabanci.product || '?'}`;
+    if (h.jboss.some((b) => Number(b.gen) !== 7)) return 'JBoss 7 dışı JBoss kurulumu';
+    // IP envanteri (www fazi): satir yoksa baska sunucudaki RP / LB'nin IP hedefi bu sunucuya
+    // cozulemez (ust katman ve TRAFFIC_UNATTRIBUTED kapilari bos gecer) -> olculemedi.
+    if (!h.ips.some((x) => x.primary)) return 'IP envanteri yok (birincil IP satırı yok)';
+    if (h.ips.some((x) => !x.primary && !x.usedByOlculdu))
+      return 'birincil olmayan IP kullanımı ölçülemedi';
+    if (h.ips.some((x) => !x.primary && x.usedBy !== 'none'))
+      return 'birincil olmayan IP kullanımda';
+    const engelKod = F.find((f) => SR_ENGEL_KODLARI.has(f.code));
+    if (engelKod) return `engel bulgusu: ${engelKod.code}`;
+    return null;
+  };
+  // Uygulama Envanteri host durumu: yalniz TAM tam listedir (KISMI / ZAMAN_ASIMI / PYTHON_YOK ... eksik
+  // liste; kullanimdaki EAR listede olmayabilir). KOK_YOK yalniz JBoss'suz sunucuda kabul edilir.
+  const srEarEngeli = (h, zorunlu, cliAdlari) => {
+    if (h.ear?.durum !== 'VAR') return zorunlu ? `Uygulama Envanteri verisi ${h.ear?.durum}` : null;
+    const tamDurum = zorunlu ? ['TAM'] : ['TAM', 'KOK_YOK'];
+    if (!tamDurum.includes(h.ear.hostDurum))
+      return `Uygulama Envanteri taraması tam değil: ${h.ear.hostDurum || '?'}`;
+    if (!zorunlu && h.ear.uygulamalar.length)
+      return `JBoss taranmadı ama Uygulama Envanteri'nde uygulama var: ${h.ear.uygulamalar[0].ad}`;
+    for (const u of h.ear.uygulamalar) {
+      if (u.xml?.durum === 'VAR') {
+        const yabanci = (u.xml.jvmler || []).find((x) => !cliAdlari.has(U(x?.ad)));
+        if (yabanci) return `EAR ${u.ad} taramada olmayan JVM'e bağlı: ${yabanci.ad || '?'}`;
+      }
+      if (u.xml?.durum !== 'JVM_YOK') continue;
+      const kk = kullanimKaniti(u.kullanim || u.xml.kullanim, h.ear.taranma, now);
+      if (kk.aktif) return `EAR kullanımda: ${u.ad}`;
+      if (kk.olculemedi) return `EAR kullanımı ölçülemedi: ${u.ad}`;
+      if (kk.kor) return `EAR ${u.ad}: ${kk.kor}`;
+    }
+    return null;
+  };
+  const srJbossEngeli = (h) => {
+    if (!h.jboss.length) return 'JBoss kurulum satırı yok';
+    for (const b of h.jboss) {
+      if (jbKalinti(b)) return `JBoss ${b.gen} kurulumu kalıntı`;
+      // CLI'ya erisilemediyse yalniz domain KAPALIYKEN (host controller calismiyor, JVM'ler host XML'den)
+      // kabul: CLI FAIL / DENIED / nedensiz SKIP'te JVM listesi ve durumu CLI'dan dogrulanmadi.
+      if (b.cli !== 'OK' && !hcKapali(b)) return `JBoss ${b.gen} CLI ${b.cli || '?'}`;
+    }
+    const cliJ = h.jvms.filter((j) => j.source === 'cli');
+    if (!cliJ.length) return 'tarama JVM satırı yok';
+    if (h.jvms.some(yalnizEnvanter)) return 'yalnız envanterde uygulama var';
+    for (const j of cliJ) {
+      if (j.gen !== 7) return `${j.name}: JBoss 7 değil`;
+      if (!j.runningKnown) return `${j.name}: çalışma durumu ölçülemedi`;
+      if (j.running) return `${j.name}: çalışıyor`;
+      if (!j.cfgSrc || SR_JVM_TANIM_YOK.has(j.cfgSrc))
+        return `${j.name}: JVM tanım listesi okunmadı`;
+      if (j.trafficState !== 'NO_RECENT_TRAFFIC') return `${j.name}: trafik ${j.trafficState}`;
+      const engel = retireEngeli(h, j);
+      if (engel) return `${j.name}: ${engel.metin}`;
+      // Esli vhost'lar IHS kuralinin AYNI olcutleriyle (tam log, 7 gun kapsam, tekrar olculmus).
+      for (const m of j.vhosts) {
+        const w = byHost.get(m.host);
+        const e = w ? srVhostEngeli(w, m.v) : `vhost sunucusu ${m.host} taranmadı`;
+        if (e) return `${j.name}: ${e}`;
+      }
+    }
+    return srEarEngeli(h, true, new Set(cliJ.map((j) => U(j.name))));
+  };
+  const srVhostEngeli = (h, v) => {
+    const ad = v.serverName || '?';
+    if (v.trafficState !== 'NO_RECENT_TRAFFIC' || v.trafficReason !== 'OK')
+      return `vhost ${ad}: trafik ${v.trafficState || '?'} / ${v.trafficReason || '?'}`;
+    if (v.req7d !== 0) return `vhost ${ad}: 7 günlük istek ${v.req7d}`;
+    if (v.sampled) return `vhost ${ad}: log kısmi okundu`;
+    if (v.repeat7d !== 0) return `vhost ${ad}: tekrar eden istek ölçümü ${v.repeat7d}`;
+    const sinir = Date.parse(`${h.scanDate}T00:00:00Z`) / 1000 - 7 * 86400;
+    if (!(v.coverFromEpoch > 0 && v.coverFromEpoch <= sinir))
+      return `vhost ${ad}: log 7 günü kapsamıyor`;
+    return null;
+  };
+  const srIhsEngeli = (h) => {
+    if (!h.measured) return 'web ölçümü tam değil';
+    if (h.fuseVhost) return 'vhost envanteri sigortayla kesildi';
+    const wr = h.web.filter((w) => w.product === 'IHS');
+    if (!wr.length) return 'IHS web satırı yok';
+    if (wr.some((w) => w.vhostTrust !== 'FULL' || w.syntaxVerification !== 'VERIFIED'))
+      return 'IHS vhost güveni tam değil';
+    if (!h.vhosts.length) return 'IHS vhost tanımı yok';
+    for (const v of h.vhosts) {
+      const e = srVhostEngeli(h, v);
+      if (e) return e;
+    }
+    const olcmeyen = tierOf(h.host).find((b) => !b.measured);
+    if (olcmeyen) return `web katmanında ölçülemeyen host: ${olcmeyen.host}`;
+    for (const w of tierOf(h.host)) {
+      if (w.host === h.host || !w.bilinmeyenHedef) continue;
+      const b = w.bilinmeyenHedef.find((e) => e.tur === 'EKSIK' || !olculmus(e.v) || e.v.req7d > 0);
+      if (b) return `${w.host}: hedefi bilinmeyen proxy trafiği`;
+    }
+    return null;
+  };
+  /** Baska sunucudaki (RP / Nginx / IHS) vhost bu sunucuya proxy ediyorsa: olculmus ve trafiksiz olmali. */
+  const srUstKatmanEngeli = (h) => {
+    for (const { host, v } of proxyIdx.get(h.host) || []) {
+      if (host === h.host) continue;
+      const w = byHost.get(host);
+      if (!w?.fresh || !w.measured) return `üst katman ${host} ölçülemedi`;
+      if (!olculmus(v) || v.req7d !== 0 || v.trafficState !== 'NO_RECENT_TRAFFIC')
+        return `üst katman ${host}/${v.serverName || '?'} bu sunucuya trafik gönderiyor ya da ölçülemedi`;
+      // Yerel vhost'la AYNI siklik: tam log, 7 gun kapsam, tekrar eden istek olculmus.
+      const e = srVhostEngeli(w, v);
+      if (e) return `üst katman ${host}: ${e}`;
+    }
+    return null;
+  };
+  /** Engel yoksa { urunler, jvmSayisi, vhostSayisi, metin }; varsa { engel }. */
+  const sunucuRetireKarari = (h, F) => {
+    const ortak = srOrtakEngel(h, F);
+    if (ortak) return { engel: ortak };
+    const urunler = [...new Set(h.products.map(U))].sort();
+    const jboss = urunler.includes('JBOSS7');
+    const ihs = urunler.includes('IHS');
+    if (!ihs && (h.web.length || h.vhosts.length))
+      return { engel: 'IHS taranmadı ama web satırı var' };
+    if (!jboss && h.jboss.length) return { engel: 'JBoss taranmadı ama JBoss kurulum satırı var' };
+    const engel =
+      (jboss ? srJbossEngeli(h) : srEarEngeli(h, false, new Set())) ||
+      (ihs ? srIhsEngeli(h) : null) ||
+      srUstKatmanEngeli(h);
+    if (engel) return { engel };
+    const jvmSayisi = jboss ? h.jvms.filter((j) => j.source === 'cli').length : 0;
+    const vhostSayisi = ihs ? h.vhosts.length : 0;
+    // LB saglik kontrolu (istek sayilmaz) suruyorsa makine hala havuz uyesi: kanitta ve metinde gorunur.
+    const hcVhostlari = [
+      ...(ihs ? h.vhosts : []),
+      ...h.jvms.flatMap((j) => (j.source === 'cli' ? j.vhosts.map((m) => m.v) : [])),
+    ];
+    const hcToplam24h = [...new Set(hcVhostlari)].reduce(
+      (a, v) => a + (v.hc24h > 0 ? v.hc24h : 0),
+      0,
+    );
+    const parca = [];
+    if (jboss) parca.push(`JBoss 7: ${jvmSayisi} JVM'in hepsi kapalı, 7 gündür istek yok`);
+    if (ihs) parca.push(`IHS: ${vhostSayisi} vhost'un hepsinde 7 gündür istek yok`);
+    if (hcToplam24h > 0) parca.push(`LB sağlık kontrolü sürüyor (24 saatte ${hcToplam24h})`);
+    const kontrol = [
+      SR_KONTROL.ortak,
+      ...(jboss ? [SR_KONTROL.jboss] : []),
+      ...(ihs ? [SR_KONTROL.ihs] : []),
+      SR_KONTROL.ust,
+      SR_KONTROL.taranmayan,
+    ];
+    return { urunler, jvmSayisi, vhostSayisi, hcToplam24h, kontrol, metin: parca.join('; ') };
+  };
+  const SR_KONTROL = {
+    ortak:
+      'tarama taze ve tam; süreç görünürlüğü FULL; ürünler yalnız JBoss 7 / IHS; IP envanteri ölçülmüş',
+    jboss:
+      "JVM'lerin hepsi kapalı, eşli vhost'ları 7 günü kapsıyor ve trafiksiz, retire engeli yok; Uygulama Envanteri tam ve EAR kullanımı yok",
+    ihs: "IHS vhost'larının hepsi ölçülmüş, 7 günü kapsıyor, istek ve tekrar eden istek yok",
+    ust: 'üst katmandan bu sunucuya ölçülmemiş ya da aktif proxy hedefi yok',
+    taranmayan:
+      'TARANMAYAN (elle doğrula): JBoss / IHS dışı süreçler, IHS ana sunucu (VirtualHost dışı) logu, taranmayan üst katman',
+  };
+
   const hosts = [];
   for (const h of byHost.values()) {
     const F = h.findings;
@@ -2152,6 +2358,8 @@ function assess(data, opts = {}) {
         taranma: ear.taranma,
         yasGun: earYas,
         kosuId: ear.kosuId,
+        // host duzeyi tarama durumu (TAM / KISMI / ZAMAN_ASIMI / KOK_YOK ...): SUNUCU_RETIRE_ADAYI icin
+        hostDurum: ear.durum || null,
         uygulamalar: ear.uygulamalar.map((u) => ({
           kok: u.kok,
           ad: u.ad,
@@ -2575,6 +2783,27 @@ function assess(data, opts = {}) {
     // scan cost
     if (h.cpuS != null && h.cpuS > 10)
       add('info', 'scan', 'SCAN_COST', `tarama ${h.cpuS.toFixed(1)} sn CPU harcadı`);
+    // SUNUCU RETIRE ADAYI: JVM, EAR ve web bloklari bittikten sonra (engel bulgularini F'den okur).
+    // Yikici eylem ONERILMEZ (fix null); karar ve ilk engel sunucu nesnesinde de tasinir.
+    const sr = sunucuRetireKarari(h, F);
+    h.sunucuRetireEngeli = sr.engel || null;
+    if (!sr.engel)
+      add(
+        'warning',
+        'sunucu',
+        'SUNUCU_RETIRE_ADAYI',
+        `${sr.metin} — sunucu retire edilebilir (makine kapatılıp silinebilir; JBoss / IHS dışı süreçler taranmaz; eylem önerilmez, elle doğrula)`,
+        null,
+        {
+          sunucuRetire: {
+            urunler: sr.urunler,
+            jvmSayisi: sr.jvmSayisi,
+            vhostSayisi: sr.vhostSayisi,
+            hcToplam24h: sr.hcToplam24h,
+            kontrol: sr.kontrol,
+          },
+        },
+      );
 
     // EYLEM TAZELIK KAPISI (v3, TUM eylemler): bayat ya da son yuklemede disarida kalan
     // sunucunun kaniti bugunun eylemini BESLEMEZ. Bulgu kalir; eylem kalkar. Gerekce: bayat
@@ -3157,6 +3386,8 @@ function flattenFindings(hosts) {
               ...(f.adminSeviye ? { adminSeviye: true } : {}),
             }
           : {}),
+        // SUNUCU_RETIRE_ADAYI (2026-11-28): olculmus kanit ozeti (urunler, JVM / vhost sayisi, kontroller)
+        ...(f.code === 'SUNUCU_RETIRE_ADAYI' ? { sunucuRetire: f.sunucuRetire } : {}),
       });
   out.sort(
     (a, b) =>
@@ -3184,4 +3415,5 @@ module.exports = {
   envanterEslestir,
   tekrarUrileri,
   yalnizTekrarOzeti,
+  SUNUCU_RETIRE_ENGEL_KODLARI,
 };

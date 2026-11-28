@@ -154,6 +154,7 @@ const AREA: Record<string, string> = {
   scan: 'Tarama',
   ear: 'Uygulama (EAR)',
   capraz: 'Çapraz kontrol',
+  sunucu: 'Sunucu',
 };
 
 // ── Sozlesme v3, dalga 1: "OLCULEMEDI" ILE "YOK / KAPALI / 0" AYRI ──────────────────────
@@ -745,6 +746,9 @@ const KOD_ETIKET: Record<string, string> = {
   SSH_MAXSESSIONS_LOW:
     'sshd MaxSessions düşük (10 ya da altı, varsayılan) — Ansible delegate/forks ile tıkanabilir',
   SCAN_COST: "tarama 10 sn'den fazla CPU harcadı",
+  // Sunucu retire (2026-11-28): makinenin kendisi kapatilip silinebilir; tek kosul olculemediyse uretilmez.
+  SUNUCU_RETIRE_ADAYI:
+    "sunucuda yalnız JBoss 7 / IHS var; tüm JVM'ler kapalı ve tüm vhost'lar 7 gündür istek almıyor — sunucu retire edilebilir",
 };
 
 /** Kodun yalniz okunur adi (kodlar kapaliyken); etiketsiz kod oldugu gibi. */
@@ -1104,6 +1108,37 @@ function AtfedilemeyenTrafik({ f }: { f: ShFinding }) {
             style={{ color: 'var(--text-secondary)' }}
           >
             {atfedilemeyenSatiri(x)}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** SUNUCU_RETIRE_ADAYI (2026-11-28): sunucu panelinde ölçülmüş kanıt ve elle doğrulanacak kontroller. */
+export function SunucuRetireKanit({ f }: { f: ShFinding }) {
+  const k = f.sunucuRetire;
+  if (!k) return null;
+  const ozet = [
+    k.urunler.join(' + '),
+    k.jvmSayisi ? `${k.jvmSayisi} kapalı JVM` : '',
+    k.vhostSayisi ? `${k.vhostSayisi} boş vhost` : '',
+    k.hcToplam24h > 0 ? `LB sağlık kontrolü 24 saatte ${k.hcToplam24h}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <details className="mt-1" data-testid="sunucu-retire-kanit">
+      <summary
+        className="text-[10px] cursor-pointer select-none"
+        style={{ color: 'var(--text-muted)' }}
+      >
+        Sunucu retire kanıtı: {ozet}
+      </summary>
+      <ul className="mt-1 space-y-0.5">
+        {k.kontrol.map((x) => (
+          <li key={x} className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+            {x}
           </li>
         ))}
       </ul>
@@ -3407,6 +3442,7 @@ function HostModal({
                         </div>
                         <LogKanit f={f} />
                         <AtfedilemeyenTrafik f={f} />
+                        <SunucuRetireKanit f={f} />
                       </div>
                       {f.fix && (
                         <button
@@ -4177,6 +4213,7 @@ const AREA_TR: Record<string, string> = {
   scan: 'Tarama',
   ear: 'Uygulama (EAR)',
   capraz: 'Çapraz kontrol',
+  sunucu: 'Sunucu',
 };
 // ── BULGULAR TABLOSU (2026-11-07): EarTablo kolonlari ve hazir gorunumler ─────────────────────────
 // TOPLU ISLEM YOK: Islem kolonu her satirda TEK (host, jvm) auto-start duzeltmesi ister (ayri onay).
@@ -4382,11 +4419,30 @@ const BULGU_GORUNUMLERI: EarGorunum[] = [
     f: [{ k: 'kod', op: 'in', v: ['RETIRE_CANDIDATE', 'RETIRE_KAYDI_CELISKI'] }],
   },
   {
+    ad: 'Retire edilebilir sunucular (JBoss 7 / IHS)',
+    aciklama:
+      'Makinenin kendisi kapatılıp silinebilir: yalnız JBoss 7 / IHS, tüm JVM’ler kapalı, tüm vhost’lar 7 gündür boş.',
+    f: [{ k: 'kod', op: 'in', v: ['SUNUCU_RETIRE_ADAYI'] }],
+  },
+  {
     ad: 'Satırdan düzeltilebilir',
     aciklama: 'Auto-start düzeltmesi satırdan yapılabilen bulgular.',
     f: [{ k: 'islem', op: 'evet' }],
   },
 ];
+/**
+ * Kodlar kapalıyken (varsayılan, 2026-11-11) Kod kolonunun değeri okunur addır (kodAdi): hazır görünümün kod
+ * süzgeci de okunur ada çevrilir, yoksa kodla süzen görünüm (ör. "Retire edilebilir sunucular") boş kalır.
+ */
+function gorunumKodAdiyla(g: EarGorunum): EarGorunum {
+  return {
+    ...g,
+    f: g.f.map((x) =>
+      x.k === 'kod' && Array.isArray(x.v) ? { ...x, v: x.v.map((k) => kodAdi(String(k))) } : x,
+    ),
+  };
+}
+const BULGU_GORUNUMLERI_ADLI = BULGU_GORUNUMLERI.map(gorunumKodAdiyla);
 /** Açılan satırın içeriği ilk kez çizilince haber verir (etiket verisi o zaman iner). */
 function PanelAcildi({ onAcildi, children }: { onAcildi: () => void; children: React.ReactNode }) {
   useAsyncEffect(async () => {
@@ -4747,7 +4803,7 @@ export function FindingsTab({
             satirlar={rows}
             satirAnahtari={(f) => anahtarOf.get(f) || `${f.host}|${f.code}`}
             satirEtiketi={(f) => `${f.host} · ${f.code}`}
-            gorunumler={BULGU_GORUNUMLERI}
+            gorunumler={kodGoster ? BULGU_GORUNUMLERI : BULGU_GORUNUMLERI_ADLI}
             ortak={ortakBulgu}
             yerelCsv={`server_hub_bulgular_${new Date().toISOString().slice(0, 10)}`}
             csvAdi="server_hub_bulgular_secili"
