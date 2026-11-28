@@ -168,7 +168,7 @@
     spi_dl_timeout: "{{ hostvars['localhost'].spi_download_timeout | default(600) | int }}"
     spi_step_timeout: "{{ hostvars['localhost'].spi_step_timeout | default(900) | int }}"
     spi_run_timeout: >-
-      {{ 60 + 90 + (spi_dl_timeout | int) + 7 * ((spi_step_timeout | int) + 10) + 40 + 120 }}
+      {{ 60 + 90 + (spi_dl_timeout | int) + 7 * ((spi_step_timeout | int) + 10) + 40 + 120 + 2 * 60 }}
     spi_kill_grace: "{{ (spi_dl_timeout | int) + (spi_step_timeout | int) + 60 }}"
   tasks:
     - name: "Install"

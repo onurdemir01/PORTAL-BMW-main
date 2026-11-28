@@ -16,6 +16,8 @@
 #     application.json) sunar. Sirayla denenir; ilk gecerli JSON NESNESI alinir.
 #   SPI_MAX_ZIP_MB (512)  SPI_DOWNLOAD_TIMEOUT sn (600)  SPI_INSECURE 1 -> curl -k (paket ve /config)
 #   SPI_STEP_TIMEOUT sn (900): her deployment betigi icin sure siniri
+#   SPI_VERIFY_WAIT sn (60) / SPI_VERIFY_INTERVAL sn (2): reload sonrasi dogrulamada gecici kod (000/404/502/503)
+#     bu sure boyunca yeniden denenir (reload yarisi; asagida verify_path). Playbook vermez, varsayilan gecerli.
 #   SPI_HTTPS_PROXY (istege bagli) http://<vekil>:<port>[/] (port zorunlu): yalniz paket HEAD ve indirme bu vekilden
 #     gider (curl -x ... --noproxy ''). Bossa dogrudan (--noproxy '*'). /config ve dogrulama HER ZAMAN
 #     dogrudan. Ortamdaki http_proxy / https_proxy / all_proxy / no_proxy hicbir istegi etkilemez.
@@ -81,6 +83,8 @@ URL="${SPI_ZIP_URL:-}"
 MAX_MB="${SPI_MAX_ZIP_MB:-512}"
 DL_TIMEOUT="${SPI_DOWNLOAD_TIMEOUT:-600}"
 STEP_TIMEOUT="${SPI_STEP_TIMEOUT:-900}"
+VERIFY_WAIT="${SPI_VERIFY_WAIT:-60}"
+VERIFY_INTERVAL="${SPI_VERIFY_INTERVAL:-2}"
 CFG_URLS_RAW="${SPI_CONFIG_URLS:-}"
 CFG_MAX=1048576
 CFG_TIMEOUT=30
@@ -283,6 +287,8 @@ validate_inputs() {
   [[ "$MAX_MB" =~ ^[1-9][0-9]{0,4}$ ]] || finish FAIL check "gecersiz paket boyut siniri"
   [[ "$DL_TIMEOUT" =~ ^[1-9][0-9]{0,4}$ ]] || finish FAIL check "gecersiz indirme suresi"
   [[ "$STEP_TIMEOUT" =~ ^[1-9][0-9]{0,4}$ ]] || finish FAIL check "gecersiz adim suresi"
+  [[ "$VERIFY_WAIT" =~ ^[0-9]{1,3}$ ]] || finish FAIL check "gecersiz dogrulama bekleme suresi"
+  [[ "$VERIFY_INTERVAL" =~ ^[1-9][0-9]?$ ]] || finish FAIL check "gecersiz dogrulama araligi"
   [[ "$URL" =~ ^https://[^[:space:]]+$ ]] || finish FAIL check "paket adresi https:// ile baslamiyor"
   if [[ -n "$PKG_PROXY" ]]; then
     [[ "$PKG_PROXY" =~ $PROXY_RE ]] || finish FAIL check "gecersiz paket vekili (http://<host>:<port> olmali, kimlik bilgisi olamaz)"
@@ -593,9 +599,27 @@ verify() {
   [[ "$name" =~ ^[A-Za-z0-9]([-A-Za-z0-9.]*[A-Za-z0-9])?$ ]] || fail_install verify "server_name okunamadi (${SERVER_CONF})"
   [[ -n "$ip" ]] || fail_install verify "listen IP okunamadi (${SERVER_CONF})"
   for path in / /config; do
-    code=$(http_code "$name" "$ip" "$path")
-    [[ "$code" == 200 ]] || fail_install verify "${path} HTTP ${code:-?} (beklenen 200)"
+    code=$(verify_path "$name" "$ip" "$path")
+    [[ "$code" == 200 ]] || fail_install verify "${path} HTTP ${code:-?} (beklenen 200, ${VERIFY_WAIT} sn denendi)"
   done
+}
+
+# RELOAD YARISI (2026-11-28, AWX job 3614133: 52/52 kurulum reload'dan hemen sonra '/ HTTP 404'): nginx_reload.sh
+# '-s reload' sinyalini gonderip hemen doner; yuzlerce vhost'lu config'in okunup yeni worker'larin devreye girmesi
+# saniyeler surer. O arada istek ESKI worker'lara gider, yeni server_name orada yoktur (varsayilan sunucu -> 404).
+# Bu yuzden yalniz gecici kodlar (000 baglanti yok, 404, 502, 503) VERIFY_WAIT sn boyunca VERIFY_INTERVAL arayla
+# yeniden denenir; 200 gelince biter. Baska kod (403, 500 ...) hemen hatadir. Sure dolarsa son kod hatadir ve
+# kalem geri alinir (guvenli taraf).
+verify_path() {
+  local code bas=$SECONDS
+  while :; do
+    code=$(http_code "$1" "$2" "$3")
+    [[ "$code" == 200 ]] && break
+    case "$code" in 000 | 404 | 502 | 503 | '') ;; *) break ;; esac
+    (( SECONDS - bas + VERIFY_INTERVAL <= VERIFY_WAIT )) || break
+    sleep "$VERIFY_INTERVAL"
+  done
+  printf '%s' "$code"
 }
 
 cleanup_backup() {

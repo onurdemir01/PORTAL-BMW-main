@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Ansible › SPA paket kurulumu, 2026-11-28; reload yarışı)
+- Kurulum sonrası doğrulama reload'dan hemen sonra eski nginx worker'larına gidip `/ HTTP 404` alıyor ve kurulumu geri alıyordu (AWX job 3614133, 52/52). Doğrulama artık geçici kodları (`000`, `404`, `502`, `503`) 60 sn boyunca 2 sn arayla yeniden dener; başka kod hemen hatadır; süre dolarsa eskisi gibi geri alınır. Dış süre sınırına 2 × 60 sn eklendi.
+- Test: `spa-package-install` SPI59 (yeniden deneme kaldırılınca kırmızı), SPI8 ve SPI19 yeni süre/mesaja uyarlandı.
+
 ### Fixed (Nginx Hub › Production Taşımaları, 2026-11-28; çok location'lı uygulamada tanım oluştur)
 - Satırdaki "Tanım oluştur" her zaman uygulamanın ilk location'ını gönderiyordu; ilk location zaten tanımlıyken ikincisi hiç açılamıyor, iş tekrar tekrar ilkini oluşturuyordu. Artık ilk tanımsız location seçilir ve uygulama birden çok location'dan sunuluyorsa pencerede hangisinin oluşturulacağı seçilir (tanımlı olanlar işaretli).
 - Test: `NginxProdMigrationEylemler` NM9 (eski davranışa dönüş mutasyonu kırmızı).

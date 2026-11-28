@@ -244,7 +244,7 @@ test('SPI8 playbook: gecici betik, sha1 dogrulama, timeout -k, temizlik', () => 
   assert.match(PB, /timeout -k \{\{ spi_kill_grace \}\} \{\{ spi_run_timeout \}\} bash/);
   assert.match(
     PB,
-    /\{\{ 60 \+ 90 \+ \(spi_dl_timeout \| int\) \+ 7 \* \(\(spi_step_timeout \| int\) \+ 10\) \+ 40 \+ 120 \}\}/,
+    /\{\{ 60 \+ 90 \+ \(spi_dl_timeout \| int\) \+ 7 \* \(\(spi_step_timeout \| int\) \+ 10\) \+ 40 \+ 120 \+ 2 \* 60 \}\}/,
   );
   assert.match(
     PB,
@@ -363,6 +363,8 @@ const SAHTE_CURL = [
   '  exit 0',
   'fi',
   // Gercek sablon: /ready bir dizine alias, nginx sondaki '/' icin her zaman 301 doner (job 3590287).
+  // FAKE_VERIFY_SEQ="404 404 200": dogrulama cagrisi basina siradaki kod (son kod tekrarlanir; reload yarisi, SPI59).
+  'if [ -n "$w" ] && [ -n "${FAKE_VERIFY_SEQ:-}" ]; then i=$(cat "$CALLS.vseq" 2>/dev/null || echo 0); set -- $FAKE_VERIFY_SEQ; shift $(( i < $# ? i : $# - 1 )); printf "%s" "$1"; echo $((i+1)) > "$CALLS.vseq"; exit 0; fi',
   'if [ -n "$w" ]; then case "$url" in */ready) printf 301 ;; *) printf \'%s\' "${FAKE_VERIFY_CODE:-200}" ;; esac; exit 0; fi',
   // Indirme govdesi -o - ile stdout'a (2026-11-24: head -c siniri). FAKE_DL_STREAM=N: Content-Length'siz N x 64 KB.
   '[ "$out" = - ] || exec > "$out"',
@@ -461,6 +463,8 @@ function hostKos(d, env = {}) {
       SPI_CURL: posixYol(d.curl),
       SPI_UNZIP: posixYol(d.unzip),
       CALLS: posixYol(d.calls),
+      // Reload yarisi bekleme suresi: mevcut testler eski aninda davranisi olcer; SPI59 ayrica bekler.
+      SPI_VERIFY_WAIT: '0',
       ...env,
     },
   });
@@ -829,9 +833,59 @@ test('SPI19 host: kok adres 200 degilse FAIL verify ve geri alma', { skip: SKIP 
   sahteIle([], (d) => {
     const s = hostKos(d, { FAKE_VERIFY_CODE: '404' });
     assert.equal(s.step, 'verify');
-    assert.match(s.message, /^\/ HTTP 404 \(beklenen 200\)/);
+    assert.match(s.message, /^\/ HTTP 404 \(beklenen 200, 0 sn denendi\)/);
     assert.equal(nginxCagrilari(s.calls).at(-1), `nginx_delete.sh 2 ${NS} ${APP}`);
   }),
+);
+
+test(
+  'SPI59 host: reload yarisi - gecici kod beklenir, 200 gelince OK; kalici 404 sure dolunca geri alma',
+  { skip: SKIP },
+  () => {
+    // Saha (AWX job 3614133): reload'dan hemen sonra eski worker'lar yeni server_name'i bilmez, '/' 404 doner.
+    sahteIle([], (d) => {
+      const s = hostKos(d, {
+        SPI_VERIFY_WAIT: '6',
+        SPI_VERIFY_INTERVAL: '1',
+        FAKE_VERIFY_SEQ: '404 000 503 200',
+      });
+      assert.equal(s.status, 'OK', s.message);
+      assert.ok(
+        !nginxCagrilari(s.calls).some((c) => c.startsWith('nginx_delete.sh')),
+        'geri alinmamali',
+      );
+    });
+    sahteIle([], (d) => {
+      const bas = Date.now();
+      const s = hostKos(d, {
+        SPI_VERIFY_WAIT: '3',
+        SPI_VERIFY_INTERVAL: '1',
+        FAKE_VERIFY_SEQ: '404',
+      });
+      assert.equal(s.step, 'verify');
+      assert.match(s.message, /^\/ HTTP 404 \(beklenen 200, 3 sn denendi\)/);
+      assert.equal(nginxCagrilari(s.calls).at(-1), `nginx_delete.sh 2 ${NS} ${APP}`);
+      assert.ok(Date.now() - bas >= 2000, 'sure dolmadan vazgecildi');
+    });
+    sahteIle([], (d) => {
+      // Gecici olmayan kod beklenmez: 500 hemen hata.
+      const bas = Date.now();
+      const s = hostKos(d, {
+        SPI_VERIFY_WAIT: '30',
+        SPI_VERIFY_INTERVAL: '1',
+        FAKE_VERIFY_SEQ: '500 200',
+      });
+      assert.equal(s.step, 'verify');
+      assert.match(s.message, /^\/ HTTP 500/);
+      assert.ok(Date.now() - bas < 20000, '500 icin beklenmemeli');
+    });
+    sahteIle([], (d) => {
+      const s = hostKos(d, { SPI_VERIFY_WAIT: 'x' });
+      assert.equal(s.status, 'FAIL');
+      assert.equal(s.step, 'check');
+      assert.match(s.message, /gecersiz dogrulama bekleme suresi/);
+    });
+  },
 );
 
 test(
