@@ -6,7 +6,7 @@ Bazı PROD intranet SPA uygulamaları OpenShift'te koşuyor ama paketleri Nginx 
 - `application.json`, uygulamanın OpenShift route'u üzerinden `https://<route host>/config` adresinden alınır. OpenShift'te koşan pod'daki nginx aynı `configuration_template` ile `/config` isteğine `config.json` dosyasını döner; bu dosya ConfigMap'teki `application.json`'dur;
 - kurulum, sunucudaki mevcut deployment betikleriyle (`/vhosting/HYSUXSCRIPTS`) yapılır.
 
-Yalnız **ilk kurulum** yapılır. Hedef sunucuda uygulama zaten varsa (dizin ya da iki conf'tan biri) ya da paket dizini `/hysdeploy/<ns>/<app>` zaten varsa, dosyaların üzerine yazılmaz ve satır `SKIP` olur.
+Varsayılan işlem (`spi_op: install`) yalnız **ilk kurulum** yapar. Hedef sunucuda uygulama zaten varsa (dizin ya da iki conf'tan biri) ya da paket dizini `/hysdeploy/<ns>/<app>` zaten varsa, dosyaların üzerine yazılmaz ve satır `SKIP` olur. Kurulu uygulamanın CORS ayarı (`.env`) için ikinci işlem `spi_op: env` vardır; bkz. [Uygulama .env'i (CORS)](#uygulama-envi-cors).
 
 Portal tarafı: Ark SPA > Intranet SPA ekranındaki paket kurulumu (`/api/spa-report/intranet/paket/*`). Uygulamak için Portal'da onay kutusuna `PROD` yazılır.
 
@@ -65,7 +65,8 @@ spi_https_proxy: 'http://<kurum vekili>:80'
 | Değişken | Açıklama |
 |---|---|
 | `spi_mode` | `plan` (sunucuya hiçbir şey yazmaz) ya da `apply` |
-| `spi_items` | 1..50 kalem: `{id: '<ns>/<app>', namespace, application, version, cluster, hosts: [..], config_urls: [..]}`; `hosts` 1..8 sunucu; `config_urls` 1..3 tekil `https://<route host>/config`. `cluster` yalnız Portal'ın bilgisi içindir, playbook kullanmaz. |
+| `spi_op` | isteğe bağlı: `install` (varsayılan; ilk kurulum, Portal'ın tek kullandığı) ya da `env` (kurulu uygulamanın `.env`'i). Portal bu değişkeni göndermez. |
+| `spi_items` | 1..50 kalem: `{id: '<ns>/<app>', namespace, application, version, cluster, hosts: [..], config_urls: [..], env: {..}}`; `hosts` 1..8 sunucu; `config_urls` 1..3 tekil `https://<route host>/config`. `cluster` yalnız Portal'ın bilgisi içindir, playbook kullanmaz. `env` isteğe bağlıdır (en çok 5 yönetilen anahtar, aşağıda); `env` kipinde en az bir anahtar zorunludur. |
 | `tower_job_id` | AWX verir; deployment betiklerine `job_no` olarak gider. Sayısal değilse girdi kapısı durur. |
 
 Biçimler: namespace `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`, uygulama `^[A-Za-z0-9]([-A-Za-z0-9._]*[A-Za-z0-9])?$`, sürüm `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`, sunucu `^[A-Z0-9-]{3,32}$`, config adresi `^https://([A-Za-z0-9-]{1,63}[.])+[A-Za-z][A-Za-z0-9-]{0,62}/config$`, en çok 268 karakter (host en çok 253). Port, kullanıcı, sorgu ve başka yol kabul edilmez. Host en az bir nokta içerir ve son etiketi harfle başlar: IP literal'i (`169.254.169.254`), `localhost` ve tek etiketli ad geçmez, istek iç adreslere gitmesin. Aynı desen Portal'da (`ROUTE_HOST_RE`), girdi kapısında (`spi_config_url_re`) ve betikte (`CFG_URL_RE`) vardır; SPI41 üçünün aynı olduğunu denetler. Ansible'ın `match` testi Python `re.match`'tir ve `$` sondaki satır sonunu kabul eder; bu yüzden kapı namespace, uygulama, sürüm ve her config adresi için ayrıca `x == (x | trim)` ister (SPI48 bunu gerçek Python `re` ve Jinja ile sınar). Betik de `SPI_CONFIG_URLS`'u tümüyle denetler: tek boşluk ayrımlı 1..3 adres, satır sonu yok.
@@ -76,7 +77,7 @@ Portal `config_urls`'ü SPA keşfinin route ayrıntısından kurar (küçük har
 
 | Play | Nerede | Ne yapar |
 |---|---|---|
-| 1 | localhost | Girdi kapısı: mod, kalem/sunucu sınırları, izinli sunucu alt kümesi, biçimler (`config_urls` dahil), kurum değerleri. Nginx sunucuları `spi_nginx` grubuna eklenir ve sunucu başına iş listesi kurulur. Kapı düşerse sebep play 3'te yayınlanır (`error`, boş `items`). |
+| 1 | localhost | Girdi kapısı: mod, işlem (`spi_op`), kalem/sunucu sınırları, izinli sunucu alt kümesi, biçimler (`config_urls` ve `env` dahil), kurum değerleri. Nginx sunucuları `spi_nginx` grubuna eklenir ve sunucu başına iş listesi kurulur. Kapı düşerse sebep play 3'te yayınlanır (`error`, boş `items`). |
 | 2 | Nginx (www, dzdo) | `files/spa_package_host.sh` `/var/tmp`'ye kopyalanır, sha1 ile doğrulanır ve kalem başına çalışır. Betik sonunda silinir. Koşu görevi `no_log`'dur. |
 | 3 | localhost | `set_stats spa_package_install_result` yayınlanır (`cleanup_errors` dahil), ardından herhangi bir `FAIL` ya da silinemeyen geçici betik varsa iş düşer. Temizlikte `assert` yoktur: tek sunucuda düşen assert yayın play'ini hiç koşturmazdı. |
 
@@ -122,13 +123,124 @@ Betik her yolda tek bir son satır yazar: `RESULT<TAB>status<TAB>step<TAB>mesaj`
 ```yaml
 spa_package_install_result:
   mode: plan | apply
+  op: install | env
   overall: ok | partial | failed
   items:
     - id, namespace, application, version
-      hosts: [ { host, status: PLAN_OK|OK|SKIP|FAIL, step, message } ]
+      hosts: [ { host, status: PLAN_OK|OK|SKIP|FAIL|GERI_ALINDI, step, message } ]
 ```
 
-Erişilemeyen sunucu `FAIL` / `unreachable` olur. `zip_url` ve `config_urls` yayınlanmaz. Playbook OpenShift okumadığı için sonuçta `ocp` alanı yoktur.
+`GERI_ALINDI` yalnız `env` kipinde gelir (değişiklik düştü ve geri alındı); `FAIL` gibi başarısız sayılır, iş düşer. Portal bilmediği durumu `FAIL` okur (`paket-kurulum.cjs` `SONUC_DURUM`); Portal zaten `env` kipini başlatmaz. Erişilemeyen sunucu `FAIL` / `unreachable` olur. `zip_url` ve `config_urls` yayınlanmaz. Playbook OpenShift okumadığı için sonuçta `ocp` alanı yoktur.
+
+## Uygulama .env'i (CORS)
+
+**Sorun (2026-11-29, saha).** `nginx_configuration.sh` (`bmw_nginx/nginx_deployment_spa/files/3-nginx_configuration.sh`) `/hysdeploy/<ns>/<app>/.env` dosyasını `source` eder ve sunucu conf'unun başına CORS map'lerini, uygulama conf'una da `NO_CACHE_JS_FILES` bloğunu bu dosyadan üretir. `.env` yoksa "CORS degiskenleri bos kabul edildi" der ve CORS'u kapalı üretir. Paket kurulumuyla ya da elle kurulan uygulamalarda `.env` hiç yok ya da içinde `ACCESS_CONTROL_*` olmayan genel bir şablon var; bu uygulamalar tarayıcıda CORS hatası alıyor.
+
+**Yönetilen anahtarlar.** Yalnız betiğin gerçekten okuduğu beş anahtar yazılabilir (girdi kapısı `spi_env_keys`, betik `ENV_ALLOWED`):
+
+| Anahtar | Betikte nereye gider | Kural |
+|---|---|---|
+| `ACCESS_CONTROL_ALLOW_ORIGIN` | origin, max-age ve credentials map'leri: `~*^https?:\/\/(<değer>)$` | `*` ya da `\|` ayrımlı seçenekler. Öğe: harf, rakam, `-` `_`, kaçışlı nokta `\.`, `:port`, sınıf `[...]` (içinde yalnız `a-z` `A-Z` `0-9` aralıkları, harf / rakam / `_` / `\.` ve sonda `-`). `? * +` yalnız bir öğeden ya da gruptan sonra. Grup `( \| )` tek düzey, dengeli, boş seçeneksiz. Örnek: `portal\.example\.com\|([a-z0-9-]+\.)?ops\.example\.com:8443` |
+| `ACCESS_CONTROL_ALLOW_METHODS` | `map '<değer>' $allowed_methods_...` | büyük harfli yöntemler virgülle (`GET, POST, OPTIONS`) ya da `*` |
+| `ACCESS_CONTROL_ALLOW_HEADERS` | `map '<değer>' $allowed_headers_...` | başlık adları virgülle (`Content-Type,Authorization`) ya da `*` |
+| `ACCESS_CONTROL_ALLOW_NULL_ORIGIN` | `true` ise origin map'ine `null 'null';` | `true` ya da `false` |
+| `NO_CACHE_JS_FILES` | uygulama conf'undaki no-cache bloğu | harf, rakam, `. _ -` ve `\| * + ? ( )` (betiğin `no_cache_js_re` kuralı) |
+
+`ACCESS_CONTROL_ALLOW_CREDENTIALS` yönetilmez: betik onu okumaz, origin'den türetir. Değerler metindir (`true` de tırnaklı), en çok 2048 karakter.
+
+**Değer kuralları ve nedenleri.** Elle yapılan ilk düzeltmede şu hatalar bulundu; kapı ve betik bunları reddeder, değeri **sessizce dönüştürmez**:
+
+| Hata | Neden reddedilir |
+|---|---|
+| `https://` şeması | Betik değeri zaten `~*^https?://( ... )$` içine koyar; sonuç `https://https://...` olur, hiçbir origin eşleşmez. |
+| `:443` (ya da `:80`) | Tarayıcı varsayılan portu `Origin` başlığına yazmaz; `...:443` hiç eşleşmez. Varsayılan olmayan port (`:8443`) geçerlidir. |
+| `\|\|`, başta ya da sonda `\|`, `(a\|)` | Boş seçenek boş origin'le de eşleşir; niyet bu değildir. |
+| Kaçışsız nokta (`portal.example.com`) | Değer regex'tir: `.` her karakterle eşleşir (`portalXexample.com` da geçer). Güvenlik gevşekliği. Her nokta `\.` yazılır. Kapının hata mesajı önerilen kaçışlı değeri yazar (kendiniz girersiniz). |
+| Tipografik tırnak (‘ ’ “ ”), ASCII dışı karakter | Kopyala-yapıştır kalıntısı; değerin parçası olur. |
+| Tek / çift tırnak, `$`, ters tırnak, satır sonu, sekme | `.env` tek tırnaklı (`KEY='değer'`) yazılır ve `source` edilir; bu karakterler dosyayı bozar ya da komut çalıştırır. |
+| Serbest aralık (`[+-z]`), dengesiz parantez (`a)\|(x`), iç içe grup, `[^...]` | Betik değeri hiç denetlemeden `~*^https?://( ... )$` içine koyar. `[+-z]` aralığı `.`, `:`, `/`, harf ve rakamı kapsar; `)\|(` dış grubu kapatıp çapasız bir seçenek açar. İkisi de **her origin**'le eşleşir: `Access-Control-Allow-Origin` yankısı ve credentials `'true'` döner, `*`'tan da gevşektir. |
+| Niceleyiciyle başlayan seçenek (`*\.example\.com`, `a\|?b`, `**`), `(?` ve `(*` | PCRE "nothing to repeat" / verb hatası: `nginx -t` her sunucuda düşer, iş geri alınır. Alan adı jokeri `*.` yerine `[a-z0-9-]+\.` yazılır (kapının önerisi de budur); `.*` yerine `[a-z0-9\.-]*`. |
+
+Desenler girdi kapısında (`spi_env_*_re`) ve betikte (`ENV_*_RE`) **birebir aynıdır**; SPI60 bunu denetler (SPI52 kalıbı). Python `re`'nin `$`'ı sondaki satır sonunu kabul ettiği için kapı ayrıca `değer == değer | trim` ister (SPI62).
+
+**`*` ve credentials.** `ACCESS_CONTROL_ALLOW_ORIGIN='*'` ile betik `Access-Control-Allow-Origin: *` ve `Access-Control-Allow-Credentials: true` üretir. Tarayıcı (Fetch standardı) kimlik bilgili isteği (cookie, `credentials: 'include'`, `withCredentials`) `*` yanıtıyla **reddeder**. Uygulama kimlik bilgisi gönderiyorsa `*` CORS hatasını gidermez ve doğrulama yine `OK` der (doğrulama `Origin`'siz istekle `*` bekler); somut origin listesi verin.
+
+**Boş değer = sil.** `env` içinde bir anahtar boş metinle (`''`) verilirse o anahtarın bütün satırları (`export` önekli olanlar dahil) `.env`'den silinir. `env`'de hiç verilmeyen yönetilen anahtara dokunulmaz.
+
+**Kanonik satır.** Yönetilen satır `.env`'de tek tanım ve tam olarak `KEY='değer'` (ya da `$`, ters tırnak, `\\` içermeyen `KEY="değer"`) değilse, değer metin olarak aynı görünse de değişiklik sayılır ve `KEY='değer'` olarak yeniden yazılır (plan satırında `[kanonik degil: ...]`). Neden: `nginx_configuration.sh` `.env`'i `source` eder. Tırnaksız `KEY=a\.b|c\.d` bir boru olarak koşar ve değer boş kalır; tırnaksız `KEY=a\.b` ise `a.b` olur (kaçışsız nokta). Tırnaksız, `export` önekli, tekrarlı, CRLF ya da satır sonu yorumlu satırlar bu yüzden kanonik sayılmaz. Kalemde **verilmeyen** bir `ACCESS_CONTROL_*` anahtarı kanonik değilse iş durur (`FAIL ... kanonik degil ...; kalemin env'inde ... verin`): `source`'un ne üreteceği tahmin edilmez. Kalemde verilmeyen `NO_CACHE_JS_FILES` kanonik olmayabilir; betik onu metin olarak okur.
+
+### `spi_op: install` + `env`
+
+İlk kurulumda kalemde `env` varsa `.env`, `application.json`'dan sonra ve deployment adımlarından **önce** yazılır (yalnız boş olmayan yönetilen satırlar, 0644); `nginx_configuration.sh` onu okur. Kurulum düşerse indirilen dosyalarla birlikte silinir. `env` yoksa davranış öncekiyle birebir aynıdır. Portal'ın kalem üretimi (`server/spa-report/paket-kurulum.cjs` `kalem`, Glomo dışı filo da aynı kurucu) `env` ve `spi_op` göndermez (SPI61).
+
+### `spi_op: env` (kurulu uygulama)
+
+Aynı AWX şablonu, aynı `spi_allowed_hosts` kapısı. Paket indirilmez, `/config` çekilmez (kalem biçimi aynı kaldığı için `config_urls` yine zorunludur; kullanılmaz).
+
+Koşullar (bugünkü `SKIP` koşullarının tersi): uygulama dizini, iki conf ve `/hysdeploy/<ns>/<app>` **var** olmalı; biri yoksa `SKIP kurulu degil`. Kurulu sürüm, uygulama dizinindeki `.version`'dır (`nginx_unzip.sh` en son yazar, `nginx_rollback.sh` de geri alınan sürümü oradan okur). Kalemdeki `version` kurulu sürümle aynı değilse `FAIL surum uyusmazligi` ve hiçbir şey değişmez (tahmin yok). `<sürüm>.zip` paket dizininde olmalıdır (`nginx_configuration.sh` yoksa 58 ile düşer).
+
+`plan` hiçbir şey yazmaz. Log satırları yönetilen anahtarların farkını verir (`ENV <anahtar>: '<mevcut>' -> '<istenen>'`, `(yok)`, `(silinecek)`, `(ayni)`); `.env`'in **diğer satırları hiçbir çıktıya yazılmaz** (sır olabilir). Sonuç `PLAN_OK CORS DEGISECEK: <anahtarlar>; .env var|yok, kurulu surum <s>` ya da `SKIP DEGISIKLIK YOK`. Sunucu conf'u birleştirmeden sonraki origin / methods / headers / null değerlerini yansıtmıyorsa (`.env` elle düzeltilmiş, conf yeniden üretilmemiş) da değişiklik sayılır: `CORS DEGISECEK: conf yeniden uretilecek`. `NO_CACHE_JS_FILES` conf'ta denetlenmez.
+
+Plan, apply'ın düşeceği durumları da önceden `FAIL` verir (hiçbir şey değişmez):
+
+- paket dizini bu kullanıcıyla yazılabilir değil (mesajda sahip / izin): `.env` configuration adımından önce yazılır;
+- sunucu conf'unda `server_name` ya da `listen <IP>:443` okunamıyor: doğrulama yapılamazdı;
+- conf'taki listen IP, `hostname -I`'in ilk IP'si değil. `nginx_configuration.sh` iki conf'u şablondan **baştan** üretir (`listen` = `hostname -I` ilk IP; intranet / freelane / mrp kuralları). Elle eklenmiş location ya da farklı listen IP kaybolurdu. Elle akışta da aynısı oluyordu; `env` kipi bu durumda durur, elle bakılır.
+
+`apply`:
+
+1. Uygulama kilidi: `nginx_deploy_lock.sh`'in uygulama kilidiyle **aynı** dizin ve owner biçimi (`/vhosting/HYSUXSCRIPTS/.app.lock/<ns>/<app>/owner`: `job= step=spa_package_env host= pid=`). Böylece aynı uygulamada pipeline'ın `nginx_unzip.sh`, `nginx_rollback.sh`, `nginx_delete.sh` ve toplu sıkıştırma işleriyle sıralıdır (biri sürerken `.version` / conf değişip env işinin geri alması yeni conf'u ezmez). Kilit bütün iş boyunca tutulur. `nginx_configuration.sh`, `nginx_syntax_check.sh` ve `nginx_reload.sh` uygulama kilidi istemez, sunucu kilidini kendileri alır: kilit sırası kütüphanenin kuralıdır (uygulama, sonra sunucu), kilitlenme olmaz. Canlı sahip varsa en çok 120 sn beklenir (`SPI_ENV_LOCK_WAIT`), sonra `FAIL`. Karar (al / sahipsizi kaldır) `.app.lock/.mutex` flock'u altında verilir. Sahipsiz kilit (aynı host'ta pid yaşamıyor ya da owner 30 sn'dir yazılmamış) önce benzersiz gizli ada taşınır, sonra silinir: iki işin biri diğerinin yeni aldığı kilidi silemez. Kütüphane `source` edilmez, çünkü kendi EXIT / TERM trap'lerini kurar ve betiğinkileri ezerdi.
+2. Kilit altında durum yeniden okunur; değişiklik yoksa hiçbir şey yazılmaz, reload edilmez (`SKIP`).
+3. `.env` varsa yedeği `.env.bak-<job>` (`cp -p`, içerik karşılaştırılır).
+4. Birleştirme: değişen yönetilen anahtarın ilk satırı yeni değerle değişir, aynı anahtarın sonraki satırları (`export` önekli olanlar dahil) düşer, `.env`'de olmayan anahtar sona eklenir. **Diğer bütün satırlar birebir kalır.** Yazım atomiktir: aynı dizinde geçici dosya (`cp -p`; izin korunur, yeni `.env` 0644), içerik doğrulanır, `mv`.
+5. `nginx_configuration.sh` → `nginx_syntax_check.sh` → `nginx_reload.sh` (`prod <ns> <app> <sürüm> portal / <job>`).
+6. Doğrulama: `server_name` ve listen IP üretilen conf'tan; `/` 200 (reload yarışı: geçici kodlar 60 sn denenir). Origin `*` ise `Origin`'siz istekte `Access-Control-Allow-Origin: *` beklenir. Değer üst düzey `|` ile bölünür (grup içindeki `|` bölmez); somut olan (yalnız harf, rakam, `-`, `\.`, `:port`) ilk seçenek için `Origin: https://<seçenek>` gönderilir ve aynı değer dönmelidir. Uygulama zaten kurulu olduğundan eski worker da `/` için 200 döner; yankı 60 sn boyunca yeniden denenir. Somut origin yoksa yankı denetlenmez ve mesaj bunu söyler.
+7. `nginx_cleanup_backup.sh` (pipeline'ın son adımı). Conf yedeklerinin yanında paket dizininde en yeni 3 dışındaki `*.zip`'leri de siler: yalnız CORS değiştiren bir iş de eski paketleri temizler. `.env.bak-<job>` kalır. En yeni 3 `.env.bak-<rakam>` dışındakiler silinir: yedekler `.env`'in diğer (sır olabilecek) satırlarını da taşır, sınırsız birikmesin.
+
+Hata olursa: `.env` yedeği geri konur (yedek yoksa yeni `.env` silinir), conf'lar `nginx_configuration.sh`'in aldığı `<conf>_<job>` yedeklerinden geri konur, reload başlamışsa `nginx_syntax_check.sh` + `nginx_reload.sh`. Hepsi başarırsa `GERI_ALINDI`, geri alma da düşerse `FAIL ... geri alma BASARISIZ ... elle inceleyin`.
+
+**Neden `nginx_rollback.sh` değil.** `nginx_rollback.sh` uygulama dizininin `<app>_<job>` yedeğini ister. Bu yedeği yalnız `nginx_unzip.sh` alır; yalnız configuration koşan bir işte yedek yoktur ve betik `49` ile düşer. Üstelik yalnız uygulama conf'unu geri alır; CORS map'leri ise sunucu conf'undadır. Elle akıştaki `nginx_rollback.sh prod ... / <job>` adımı bu yüzden çalışmaz.
+
+**Elle geri dönüş** (sunucuda `www` olarak; `J` = AWX job numarası):
+
+```bash
+cd /hysdeploy/<ns>/<app> && cp -p .env.bak-$J .env      # .env yoktuysa: rm .env
+cp -p /usr/nginx/conf.d/<app>-<ns>.conf_$J /usr/nginx/conf.d/<app>-<ns>.conf
+cp -p /usr/nginx/conf.d/application-confs/<app>-<ns>.conf_$J /usr/nginx/conf.d/application-confs/<app>-<ns>.conf
+S=/vhosting/HYSUXSCRIPTS
+$S/nginx_syntax_check.sh prod <ns> <app> <sürüm> portal / $J && $S/nginx_reload.sh prod <ns> <app> <sürüm> portal / $J
+```
+
+İş başarıyla bittiyse `<conf>_<job>` yedekleri `nginx_cleanup_backup.sh` ile silinmiştir; o zaman geri dönüş `.env.bak-<job>`'u geri koyup aynı kalemle `spi_op: env` koşturmaktır. Conf **asla** sunucular arasında kopyalanmaz (listen IP her sunucunun kendisi).
+
+**AWX'ten elle başlatma** (Portal ekranı bu turda yok). Şablonu AWX'ten başlatın, Extra variables:
+
+```yaml
+spi_mode: plan
+spi_op: env
+spi_items:
+  - id: <namespace>/<uygulama>
+    namespace: <namespace>
+    application: <uygulama>
+    version: <kurulu sürüm>
+    cluster: <cluster>
+    hosts:
+      - <NGINX SUNUCUSU>
+    config_urls:
+      - https://<route host>/config
+    env:
+      ACCESS_CONTROL_ALLOW_ORIGIN: '<izinli host 1>\.<alan>|<izinli host 2>\.<alan>'
+      ACCESS_CONTROL_ALLOW_METHODS: 'GET, POST, OPTIONS'
+      ACCESS_CONTROL_ALLOW_HEADERS: 'Content-Type,Authorization'
+```
+
+YAML'da değeri tek tırnakla yazın (`\.` kaçışı korunur). Önce `plan` ve **tek sunucu** (`hosts` listesinde yalnız bir sunucu): farkı okuyun, sonra aynı kalemle `spi_mode: apply`, ardından diğer sunucular. Tarayıcıdan bağımsız doğrulama sunucuda:
+
+```bash
+curl -sk -D - -o /dev/null -H "Origin: https://<izinli origin>" --resolve "<server_name>:443:<listen ip>" https://<server_name>/
+```
+
+> **Sahada doğrulanmadı (2026-11-29).** `env` kipi ve kalemdeki `env` sahte araçlarla test edildi (SPI60–SPI78; gerçek bash, gerçek Python + Jinja kapı değerlendirmesi). Gerçek AWX ve Nginx sunucusunda henüz koşmadı; gerçek `ansible-playbook` koşumu (`spa-package-install-kosum.test.js`) `env` kipini henüz kapsamıyor. İlk koşu `plan`, tek kalem, tek sunucu olmalıdır. Sahada özellikle bakılacaklar: `.env`'in sahibi `www` değilse (`nginx_configuration.sh` her koşuda `dzdo chown -R www.` yapar) `cp -p` sahipliği taşımaz, yeni `.env`'in sahibi `www` olur; `/vhosting/HYSUXSCRIPTS/.app.lock`'a `www`'nin yazabildiği ve `flock`'un bulunduğu; `hostname -I` ilk IP'sinin conf'taki listen IP olduğu; kapının fail mesajındaki önerilen origin'in gerçek Ansible Templar'dan aynı çıktığı.
 
 ## Bilinen sınırlar
 
@@ -167,5 +279,5 @@ Geri almanın sınırları:
 
 - Playbook'ta `#` yorum satırı ve `{{ }}` içinde kaçışlı tırnak yoktur. Sekme karakteri play değişkeni `spi_tab` olarak YAML'da tanımlıdır.
 - Kapılar (plan bağlılığı, PROD onayı, eşzamanlı iş, 24 saat, 3 saatlik bayatlık) Portal'ın paket ucundadır (`server/spa-report/paket-kurulum.cjs`). Şablon AWX'ten ya da Portal'ın genel "playbook çalıştır" ekranından elle başlatılırsa bu kapılar yoktur; geriye playbook'un kendi kapıları kalır: sunucular `spi_allowed_hosts` alt kümesi, `config_urls` biçimi, `/config` geçerli JSON nesnesi, hedef / paket dizini varsa `SKIP`. Sürüm elle başlatmada hiç doğrulanmaz. Şablonu elle başlatmayın; AWX'te yalnız Portal'ın kullanıcısına yetki verin.
-- Bekçi: `server/ansible/__tests__/spa-package-install.test.js` (SPI1-SPI22, SPI28-SPI34, SPI41-SPI59). Betiği gerçek bash ve gerçek Python JSON denetimiyle, sahte `HYSUXSCRIPTS` / `curl` / `unzip` araçlarıyla koşturur (SPI49 TERM'de geri alma, SPI50 SIGPIPE, SPI51 chunked boyut sınırı, SPI52-SPI58 paket vekili; SPI57 gerçek `curl` ile; SPI58 vekilin CONNECT başlık bloğu).
+- Bekçi: `server/ansible/__tests__/spa-package-install.test.js` (SPI1-SPI22, SPI28-SPI34, SPI41-SPI78; SPI60-SPI78 uygulama `.env`'i). Betiği gerçek bash ve gerçek Python JSON denetimiyle, sahte `HYSUXSCRIPTS` / `curl` / `unzip` araçlarıyla koşturur (SPI49 TERM'de geri alma, SPI50 SIGPIPE, SPI51 chunked boyut sınırı, SPI52-SPI58 paket vekili; SPI57 gerçek `curl` ile; SPI58 vekilin CONNECT başlık bloğu).
 - Gerçek `ansible-playbook` koşumu: `server/ansible/__tests__/spa-package-install-kosum.test.js` (SK1-SK4: kapı hatası ve temizlik kopmasında sonuç yayını, `@` reddi, yarım kurulum mesajı).

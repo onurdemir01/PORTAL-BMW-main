@@ -23,7 +23,8 @@
 #     dogrudan. Ortamdaki http_proxy / https_proxy / all_proxy / no_proxy hicbir istegi etkilemez.
 #   SPI_PYTHON: JSON denetimi icin yorumlayici (Ansible'in bu sunucuda buldugu); yoksa
 #     /usr/libexec/platform-python, python3, python aranir.
-# Test icin yollar: SPI_SCRIPTS_DIR SPI_HYS_ROOT SPI_APP_ROOT SPI_CONF_DIR SPI_CURL SPI_UNZIP.
+# Test icin yollar: SPI_SCRIPTS_DIR SPI_HYS_ROOT SPI_APP_ROOT SPI_CONF_DIR SPI_CURL SPI_UNZIP SPI_HOSTNAME.
+#   SPI_ENV_LOCK_WAIT sn (120): env kipinde uygulama kilidi en fazla bu kadar beklenir (playbook vermez).
 #
 # PLAN sunucuya hicbir sey yazmaz (/config icerigi kosuya ozel gecici dizine iner, cikista silinir):
 #   - deployment betikleri var mi;
@@ -62,6 +63,37 @@
 # beklenir: TERM / INT trap'i ANINDA calisir, adimi durdurur ve kurulum asamasindaysa undo_install ile
 # geri alir (dosya asamasinda undo_files). SIGPIPE ve SIGHUP yok sayilir: ciktiyi okuyan taraf giderse
 # (is iptali, SSH kopmasi) betik log satirinda olmez; kurulum ya tamamlanir ya geri alinir.
+#
+# UYGULAMA .env'i (2026-11-29; CORS'u kapali uretilen uygulamalar): nginx_configuration.sh
+# /hysdeploy/<ns>/<app>/.env'i source eder ve CORS map'lerini (ACCESS_CONTROL_ALLOW_ORIGIN / _METHODS /
+# _HEADERS / _ALLOW_NULL_ORIGIN) ve NO_CACHE_JS_FILES blogunu ondan uretir; .env yoksa CORS kapali uretilir.
+#   SPI_OP install (varsayilan; yukaridaki ilk kurulum) | env (KURULU uygulamanin .env'i, asagida)
+#   SPI_ENV_KEYS  verilen yonetilen anahtarlar (bosluk ayrimli; yalniz ENV_ALLOWED)
+#   SPI_ENV_<ANAHTAR>  istenen deger; BOS deger = anahtar .env'den silinir; listede olmayan anahtara dokunulmaz
+# install + env: .env, application.json'dan sonra ve deployment adimlarindan ONCE yazilir (yalniz yonetilen satirlar).
+# env PLAN: kurulu mu (uygulama dizini + iki conf + paket dizini), kurulu surum (.version, nginx_unzip.sh yazar) ==
+#   kalem surumu mu (degilse FAIL, hicbir sey degismez), <surum>.zip var mi; yonetilen anahtarlarin mevcut ->
+#   istenen farki log satirlarina (diger .env satirlari HICBIR ciktiya yazilmaz). Sunucu conf'u .env'deki
+#   origin'i yansitmiyorsa (.env elle duzeltilmis, conf yeniden uretilmemis) de degisiklik sayilir.
+#   Yonetilen satir KANONIK degilse (tek tanim, tam olarak KEY='deger' ya da KEY="deger" degil: tirnaksiz, export,
+#   tekrarli, CRLF, satir sonu yorumu) deger ayni gorunse de degisiklik sayilir ve KEY='deger' olarak yeniden
+#   yazilir: nginx_configuration.sh .env'i SOURCE eder, tirnaksiz a\.b|c\.d bir boru olarak kosar (deger bos),
+#   tirnaksiz a\.b ise a.b olur (kacissiz nokta). Kalemde verilmeyen ACCESS_CONTROL_* anahtari kanonik degilse
+#   DUR (source sonucu tahmin edilmez; kalemde verin). Conf eskiligi origin / methods / headers / null map
+#   satirlarindan okunur (NO_CACHE_JS_FILES conf'ta denetlenmez). Sunucu conf'unun server_name / listen IP'si
+#   okunamazsa ya da listen IP `hostname -I` ilk IP'si degilse DUR: nginx_configuration.sh conf'u sablondan
+#   yeniden uretir (listen = hostname -I ilk IP).
+# env APPLY: uygulama kilidi (nginx_deploy_lock.sh ile ayni: <HYSUXSCRIPTS>/.app.lock/<ns>/<app>; unzip / rollback
+#   / delete / toplu sikistirma ile sirali; configuration / syntax_check / reload uygulama kilidi istemez, sunucu
+#   kilidini kendileri alir: kilit sirasi uygulama -> sunucu), .env yedegi (.env.bak-<job>; basarida son 3 kalir),
+#   birlestirme (yonetilen satirlar degisir, digerleri BIREBIR kalir), atomik yazim (ayni dizinde gecici dosya +
+#   mv), nginx_configuration -> nginx_syntax_check -> nginx_reload, dogrulama ('/' 200 ve ilk SOMUT origin
+#   seceneginin Access-Control-Allow-Origin yankisi), cleanup_backup (paket dizininde en yeni 3 disindaki zip'leri
+#   de siler).
+#   Hata: .env yedegi geri, conf'lar nginx_configuration.sh'in aldigi <conf>_<job> yedeklerinden geri,
+#   reload -> GERI_ALINDI; geri alma da duserse FAIL. nginx_rollback.sh KULLANILMAZ: uygulama dizini
+#   yedegi (<app>_<job>) yalniz nginx_unzip.sh'ta alinir, yoksa 49 ile duser ve sunucu conf'unu (CORS
+#   map'leri orada) hic geri almaz. Degisiklik yoksa hicbir sey yazilmaz, reload edilmez (SKIP).
 
 set -u
 export LC_ALL=C
@@ -117,6 +149,57 @@ PKG_VIA=''
 DIRECT=(--noproxy '*')
 REQUIRED_SCRIPTS=(nginx_pre_deployment.sh nginx_unzip.sh nginx_configuration.sh nginx_syntax_check.sh
   nginx_reload.sh nginx_cleanup_backup.sh nginx_delete.sh)
+ENV_SCRIPTS=(nginx_configuration.sh nginx_syntax_check.sh nginx_reload.sh nginx_cleanup_backup.sh)
+
+OP="${SPI_OP:-install}"
+ENV_KEYS_RAW="${SPI_ENV_KEYS:-}"
+# nginx_configuration.sh'in .env'den okudugu anahtarlar (ACCESS_CONTROL_ALLOW_CREDENTIALS okunmaz: origin'den
+# turetilir). Girdi kapisindaki spi_env_keys ile ayni (SPI60).
+ENV_ALLOWED=(ACCESS_CONTROL_ALLOW_ORIGIN ACCESS_CONTROL_ALLOW_METHODS ACCESS_CONTROL_ALLOW_HEADERS
+  ACCESS_CONTROL_ALLOW_NULL_ORIGIN NO_CACHE_JS_FILES)
+# Deger desenleri girdi kapisindaki spi_env_*_re ile BIREBIR ayni (SPI60). Origin: '*' ya da '|' ayrimli
+# secenekler. Oge: harf / rakam / - _ / kacisli nokta (\.) / :port / sinif [ ] (icinde yalniz a-z A-Z 0-9 araliklari,
+# harf / rakam / _ / \. ve sonda -). Niceleyici ? * + yalniz bir ogeden ya da gruptan SONRA. Grup ( | ) tek duzey,
+# dengeli, bos secenek yok. Sema, '/', kacissiz nokta, tirnak, $, ters tirnak, bosluk, ^, ic ice grup, (? ve (*
+# yok. Neden: betik degeri ~*^https?://( ... )$ icine koyar ve deger hic denetlenmez; [+-z] araligi ya da
+# a)|(x dengesiz parantezi her origin'le eslesir (ACAO yankisi + credentials 'true'), *a / (?..) nginx -t'yi dusurur.
+ENV_ORIGIN_RE='^([*]|(([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?|[(](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?)+([|](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?)+)*[)][?*+]?)+([|](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?|[(](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?)+([|](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?)+)*[)][?*+]?)+)*)$'
+# Varsayilan port (tarayici Origin'e yazmaz: eslesme hic olmaz) ve bos grup secenegi.
+ENV_ORIGIN_DENY_RE=':(443|80)([^0-9]|$)|[(][|]|[|][)]|[(][)]'
+ENV_METHODS_RE='^([*]|[A-Z]+(,[ ]?[A-Z]+)*)$'
+ENV_HEADERS_RE='^([*]|[A-Za-z0-9_-]+(,[ ]?[A-Za-z0-9_-]+)*)$'
+ENV_NULL_RE='^(true|false)$'
+# nginx_configuration.sh'teki no_cache_js_re ile ayni.
+ENV_NOCACHE_RE='^[A-Za-z0-9._*+?()|-]+$'
+ENV_MAX=2048
+ENV_KEYS=()
+declare -A ENV_NEW=()
+ENV_WHY=''
+ENV_FILE=''
+ENV_EXISTS=0
+ENV_BAK=''
+ENV_BACKED=0
+ENV_WRITTEN=0
+ENV_EFFECTIVE_ORIGIN=''
+CHANGED_KEYS=()
+CONF_STALE=0
+RELOAD_STARTED=0
+ROLLBACK_OK=0
+LOCK_DIR=''
+INSTALLED_VER=''
+ENV_FOUND=0
+ENV_CUR=''
+ENV_CANON=0
+CONF_NAME=''
+CONF_IP=''
+ENV_PRUNE_NOTE=''
+ENV_BAK_KEEP=3
+HOSTNAME_BIN="${SPI_HOSTNAME:-hostname}"
+# nginx_deploy_lock.sh'in uygulama kilidi (NGINX_APP_LOCK_ROOT, varsayilan /vhosting/HYSUXSCRIPTS/.app.lock).
+APP_LOCK_ROOT="${NGINX_APP_LOCK_ROOT:-${SCRIPTS}/.app.lock}"
+APP_LOCK_ORPHAN="${NGINX_APP_LOCK_SAHIPSIZ:-30}"
+ENV_LOCK_WAIT="${SPI_ENV_LOCK_WAIT:-120}"
+MUTEX_FD=''
 
 log() { printf '%s\n' "$*"; }
 
@@ -146,11 +229,13 @@ undo_ns() {
 # betigin actigi dizinler yalniz bos kaldiysa silinir (rmdir). Not UNDO_NOTE'a.
 undo_files() {
   if [[ $HYS_CREATED -eq 1 ]]; then
-    rm -f -- "${HYS_DIR}/.${VER}.zip.part" "${HYS_DIR}/.application.json.spi-new"
+    rm -f -- "${HYS_DIR}/.${VER}.zip.part" "${HYS_DIR}/.application.json.spi-new" "${HYS_DIR}/.env.spi-new"
     [[ $ZIP_WRITTEN -eq 1 ]] && rm -f -- "${HYS_DIR}/${VER}.zip"
     [[ $APPJSON_WRITTEN -eq 1 ]] && rm -f -- "${HYS_DIR}/application.json"
+    [[ $ENV_WRITTEN -eq 1 ]] && rm -f -- "${HYS_DIR}/.env"
     ZIP_WRITTEN=0
     APPJSON_WRITTEN=0
+    ENV_WRITTEN=0
     if rmdir -- "$HYS_DIR" 2>/dev/null; then
       HYS_CREATED=0
     else
@@ -231,12 +316,19 @@ undo_install() {
 on_exit() {
   local rc=$?
   [[ -n "$CFG_DIR" ]] && rm -rf -- "$CFG_DIR"
+  # env apply'in gecici dosyalari (kesinti cp ile mv arasina dusebilir); yalniz kilit bizdeyse: plan kilit
+  # almaz, baska bir apply'in dosyasini silmesin.
+  if [[ -n "$LOCK_DIR" ]]; then
+    rm -f -- "${HYS_DIR}/.env.spi-new" "${HYS_DIR}/.env.spi-restore" "${SERVER_CONF}.spi-restore" "${APP_CONF}.spi-restore"
+    lock_release
+  fi
   [[ $DONE -eq 1 ]] && return 0
   case "$PHASE" in
     files) undo_files ;;
   esac
   local extra=''
   [[ "$PHASE" == install ]] && extra=" - kurulum yarim kalmis olabilir: nginx_delete.sh ${NS} ${APP} ile geri alin"
+  [[ "$PHASE" == env ]] && extra=" - .env / conf yarim kalmis olabilir: .env.bak-${JOB} ve <conf>_${JOB} yedekleriyle elle geri alin"
   result FAIL "$STEP" "beklenmeyen cikis (rc=${rc})${extra}"
 }
 
@@ -252,6 +344,7 @@ on_term() {
   fi
   case "$PHASE" in
     install) fail_install "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
+    env) fail_env "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
     files) fail_files "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
     *) finish FAIL "$STEP" "kesildi (TERM/INT: sure siniri ya da is iptali)" ;;
   esac
@@ -297,6 +390,101 @@ validate_inputs() {
   fi
   [[ "$URL" == *"/${NS}/${APP}/${VER}.zip" ]] || finish FAIL check "paket adresi namespace / uygulama / surumle bitmiyor"
   validate_config_urls
+  validate_env
+}
+
+# -- .env girdisi (girdi kapisiyla ayni kurallar; savunma derinligi) -------------------------------
+
+env_allowed() {
+  local a
+  for a in "${ENV_ALLOWED[@]}"; do [[ "$a" == "$1" ]] && return 0; done
+  return 1
+}
+
+# Deger kurali; gecmezse 1 ve ENV_WHY (deger mesaja YAZILMAZ). Bos deger = anahtari sil.
+env_value_ok() {
+  local k="$1" v="$2" nonascii='[^ -~]' esc='\.' rest
+  [[ -z "$v" ]] && return 0
+  if [[ "$v" == *$'\n'* || "$v" == *$'\r'* || "$v" == *$'\t'* ]]; then
+    ENV_WHY='satir sonu ya da sekme olamaz'
+    return 1
+  fi
+  if [[ "$v" =~ $nonascii ]]; then
+    ENV_WHY='ASCII disi karakter olamaz (tipografik tirnak?)'
+    return 1
+  fi
+  case "$v" in
+    *"'"* | *'"'* | *'$'* | *'`'*)
+      ENV_WHY='tirnak, $ ya da ters tirnak olamaz (.env tek tirnakli yazilir ve source edilir)'
+      return 1
+      ;;
+  esac
+  if [[ ${#v} -gt $ENV_MAX ]]; then
+    ENV_WHY="en cok ${ENV_MAX} karakter"
+    return 1
+  fi
+  case "$k" in
+    ACCESS_CONTROL_ALLOW_ORIGIN)
+      [[ "$v" == '*' ]] && return 0
+      if [[ "$v" == *://* ]]; then
+        ENV_WHY='sema yazilmaz (https:// olmadan; betik degeri ~*^https?://( ... )$ icine koyar)'
+        return 1
+      fi
+      if [[ "$v" == *'||'* || "$v" == '|'* || "$v" == *'|' ]]; then
+        ENV_WHY="bos secenek olamaz ('||', basta ya da sonda '|')"
+        return 1
+      fi
+      if [[ "$v" =~ $ENV_ORIGIN_DENY_RE ]]; then
+        ENV_WHY="varsayilan port (:443 / :80; tarayici Origin'e yazmaz) ya da bos grup secenegi olamaz"
+        return 1
+      fi
+      rest=${v//"$esc"/}
+      if [[ "$rest" == *.* ]]; then
+        ENV_WHY='kacissiz nokta her karakterle eslesir: her noktayi \. yazin (alan adi jokeri *. yerine [a-z0-9-]+\.)'
+        return 1
+      fi
+      [[ "$v" =~ $ENV_ORIGIN_RE ]] && return 0
+      ENV_WHY='izinli olmayan karakter ya da yapi (oge: harf, rakam, - _ \. :port, [a-z0-9-] sinifi; ? * + yalniz bir ogeden sonra; tek duzey dengeli ( | ) grup)'
+      ;;
+    ACCESS_CONTROL_ALLOW_METHODS)
+      [[ "$v" =~ $ENV_METHODS_RE ]] && return 0
+      ENV_WHY='buyuk harfli yontemler virgulle (GET, POST) ya da *'
+      ;;
+    ACCESS_CONTROL_ALLOW_HEADERS)
+      [[ "$v" =~ $ENV_HEADERS_RE ]] && return 0
+      ENV_WHY='baslik adlari virgulle (Content-Type, Authorization) ya da *'
+      ;;
+    ACCESS_CONTROL_ALLOW_NULL_ORIGIN)
+      [[ "$v" =~ $ENV_NULL_RE ]] && return 0
+      ENV_WHY='true ya da false'
+      ;;
+    NO_CACHE_JS_FILES)
+      [[ "$v" =~ $ENV_NOCACHE_RE ]] && return 0
+      ENV_WHY='harf, rakam, . _ - ve | * + ? ( ) (nginx_configuration.sh ile ayni kural)'
+      ;;
+  esac
+  return 1
+}
+
+validate_env() {
+  local k v name seen=' ' keys=()
+  [[ "$OP" == install || "$OP" == env ]] || finish FAIL check "gecersiz islem (install ya da env olmali)"
+  [[ -z "$ENV_KEYS_RAW" || "$ENV_KEYS_RAW" =~ ^[A-Z_]+( [A-Z_]+)*$ ]] || finish FAIL check "gecersiz env anahtar listesi"
+  read -r -a keys <<<"$ENV_KEYS_RAW"
+  for k in ${keys[@]+"${keys[@]}"}; do
+    env_allowed "$k" || finish FAIL check "izin verilmeyen env anahtari: ${k} (izinli: ${ENV_ALLOWED[*]})"
+    [[ "$seen" != *" ${k} "* ]] || finish FAIL check "env anahtari tekrarli: ${k}"
+    seen+="${k} "
+    name="SPI_ENV_${k}"
+    v="${!name-}"
+    env_value_ok "$k" "$v" || finish FAIL check "gecersiz env degeri: ${k} - ${ENV_WHY}"
+    ENV_NEW[$k]=$v
+  done
+  # Yazim sirasi sabit (ENV_ALLOWED sirasi): ayni girdi her zaman ayni .env'i uretir.
+  for k in "${ENV_ALLOWED[@]}"; do
+    [[ "$seen" == *" ${k} "* ]] && ENV_KEYS+=("$k")
+  done
+  [[ "$OP" == install || ${#ENV_KEYS[@]} -ge 1 ]] || finish FAIL check "env kipinde en az bir env anahtari gerekir"
 }
 
 # SPI_CONFIG_URLS: 1..3 tekil https://<host>/config, TEK bosluk ayrimli, satir sonu yok. Host deseni
@@ -564,6 +752,36 @@ write_appjson() {
   APPJSON_WRITTEN=1
 }
 
+# Verilen ve bos olmayan yonetilen anahtarlar, KEY='deger' satirlari (ENV_ALLOWED sirasi).
+env_new_lines() {
+  local k v
+  for k in ${ENV_KEYS[@]+"${ENV_KEYS[@]}"}; do
+    v=${ENV_NEW[$k]-}
+    [[ -n "$v" ]] && printf "%s='%s'\n" "$k" "$v"
+  done
+  return 0
+}
+
+# Ilk kurulumda .env (kalemde env varsa): paket dizini bu kosuda acildi; yalniz yonetilen satirlar yazilir,
+# deployment adimlarindan ONCE (nginx_configuration.sh onu source eder).
+write_install_env() {
+  STEP=write
+  local target="${HYS_DIR}/.env" tmp="${HYS_DIR}/.env.spi-new" body
+  body=$(env_new_lines)
+  [[ -n "$body" ]] || return 0
+  [[ ! -e "$target" && ! -L "$target" ]] || fail_files write ".env zaten var, uzerine yazilmadi"
+  printf '%s\n' "$body" >"$tmp" 2>/dev/null || fail_files write ".env gecici dosyaya yazilamadi"
+  chmod 0644 -- "$tmp" || fail_files write ".env izni verilemedi"
+  ENV_WRITTEN=1
+  mv -n -- "$tmp" "$target" 2>/dev/null
+  [[ ! -e "$tmp" && -f "$target" ]] || fail_files write ".env yazilamadi"
+}
+
+env_install_note() {
+  [[ -n "$(env_new_lines)" ]] && printf ', .env %s (%s)' "$1" "$(env_new_lines | sed 's/=.*//' | tr '\n' ' ' | sed 's/ $//')"
+  return 0
+}
+
 # Indirme sirasinda baska bir deployment hedefi olusturduysa kurulum baslamaz.
 recheck_targets() {
   STEP=check
@@ -635,6 +853,7 @@ apply() {
   download
   zip_check
   write_appjson
+  write_install_env
   recheck_targets
   PHASE=install
   local s
@@ -644,7 +863,560 @@ apply() {
   verify
   PHASE=done
   cleanup_backup
-  finish OK cleanup "kuruldu: surum ${VER}, application.json ${CFG_IDX}. config adresinden, / ve /config 200${CLEANUP_NOTE}"
+  finish OK cleanup "kuruldu: surum ${VER}, application.json ${CFG_IDX}. config adresinden, / ve /config 200$(env_install_note yazildi)${CLEANUP_NOTE}"
+}
+
+# -- env kipi: KURULU uygulamanin .env'i -------------------------------------------------------------
+
+check_env_scripts() {
+  local s missing=()
+  for s in "${ENV_SCRIPTS[@]}"; do
+    [[ -f "${SCRIPTS}/${s}" ]] || missing+=("$s")
+  done
+  [[ ${#missing[@]} -eq 0 ]] || finish FAIL check "eksik deployment betigi (${SCRIPTS}): ${missing[*]}"
+}
+
+# Ciktiya giden mevcut deger: yazdirilamayan karakter '?', en cok 300 karakter.
+show() { printf '%s' "$1" | tr -c '[:print:]' '?' | head -c 300; }
+
+# Bugunku SKIP kosullarinin tersi: uygulama dizini, iki conf ve paket dizini VAR olmali.
+env_installed() {
+  STEP=check
+  local miss=''
+  [[ -d "$APP_DIR" && ! -L "$APP_DIR" ]] || miss+=' uygulama-dizini'
+  [[ -f "$SERVER_CONF" ]] || miss+=' sunucu-conf'
+  [[ -f "$APP_CONF" ]] || miss+=' uygulama-conf'
+  [[ -d "$HYS_DIR" && ! -L "$HYS_DIR" ]] || miss+=' paket-dizini'
+  [[ -z "$miss" ]] || finish SKIP check "kurulu degil (eksik:${miss}); env kipi yalniz kurulu uygulamada calisir, hicbir sey degistirilmedi"
+}
+
+# .env'deki KEY= tanimlari (source ile ayni: son tanim gecer). Dosya source EDILMEZ.
+#   ENV_FOUND  tanim var mi; ENV_CUR son tanimin metin degeri (export, sondaki bosluk / yorum, sarmalayan tirnak
+#   atilir; yalniz gosterim ve kanonik karsilastirma icin); ENV_CANON=1 yalniz TEK tanim ve satir tam olarak
+#   KEY='deger' ya da KEY="deger" ise (cift tirnakta $ / ters tirnak / \\ / sonda \ yok): source sonucu metinle
+#   AYNI. Tirnaksiz deger source edilince degisir (| boru olur, \. nokta olur): kanonik sayilmaz.
+#   Tirnak ayni satirda kapanmiyorsa (cok satirli deger) 1: birlestirme yarim satir birakabilir, DUR.
+env_get() {
+  local line last='' val='' n=0 re="^[[:space:]]*(export[[:space:]]+)?${1}=(.*)\$"
+  local c1="^${1}='([^']*)'\$" c2="^${1}=\"([^\"\$\`]*)\"\$"
+  ENV_FOUND=0
+  ENV_CUR=''
+  ENV_CANON=0
+  [[ $ENV_EXISTS -eq 1 ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "${line%$'\r'}" =~ $re ]]; then
+      n=$((n + 1))
+      last=$line
+      val=${BASH_REMATCH[2]}
+    fi
+  done <"$ENV_FILE"
+  [[ $n -gt 0 ]] || return 0
+  ENV_FOUND=1
+  if [[ $n -eq 1 ]]; then
+    if [[ "$last" =~ $c1 ]]; then
+      ENV_CANON=1
+      ENV_CUR=${BASH_REMATCH[1]}
+      return 0
+    fi
+    if [[ "$last" =~ $c2 ]]; then
+      ENV_CUR=${BASH_REMATCH[1]}
+      [[ "$ENV_CUR" == *'\\'* || "$ENV_CUR" == *'\' ]] || ENV_CANON=1
+      [[ $ENV_CANON -eq 1 ]] && return 0
+    fi
+  fi
+  val="${val%$'\r'}"
+  val="${val%"${val##*[![:space:]]}"}"
+  case "$val" in
+    \'*)
+      [[ "${val:1}" == *\'* ]] || return 1
+      val=${val:1}
+      val=${val%%\'*}
+      ;;
+    \"*)
+      [[ "${val:1}" == *\"* ]] || return 1
+      val=${val:1}
+      val=${val%%\"*}
+      ;;
+    *) val=${val%%[[:space:]]#*} ;;
+  esac
+  ENV_CUR=$val
+}
+
+# Sunucu conf'unun server_name ve listen IP'si (dogrulama bunlarla yapilir). Okunamazsa 1.
+conf_target() {
+  CONF_NAME=$(sed -n -E 's/^[[:space:]]*server_name[[:space:]]+([^;[:space:]]+).*/\1/p' "$SERVER_CONF" 2>/dev/null | head -n 1)
+  CONF_IP=$(sed -n -E 's/^[[:space:]]*listen[[:space:]]+([0-9]{1,3}(\.[0-9]{1,3}){3}):443([^0-9].*)?$/\1/p' "$SERVER_CONF" 2>/dev/null | head -n 1)
+  [[ "$CONF_NAME" =~ ^[A-Za-z0-9]([-A-Za-z0-9.]*[A-Za-z0-9])?$ && -n "$CONF_IP" ]]
+}
+
+# Yonetilen anahtarin bu kosudan sonraki degeri: kalemde verildiyse o, verilmediyse .env'deki (kanonik) deger.
+declare -A ENV_EFF=()
+
+# Kurulu surum, paket, .env ve fark. Kurulu surum = uygulama dizinindeki .version (nginx_unzip.sh en son yazar;
+# nginx_rollback.sh geri alinan surumu oradan okur). Kalem surumuyle ayni degilse DUR: tahmin yok.
+env_state() {
+  STEP=check
+  local k new curtxt newtxt needle hip sahip nl
+  INSTALLED_VER=$(head -n 1 -- "${APP_DIR}/.version" 2>/dev/null | tr -d '\r' | head -c 200)
+  [[ -n "$INSTALLED_VER" ]] || finish FAIL check "kurulu surum okunamadi (.version yok ya da bos); hicbir sey degistirilmedi"
+  if [[ "$INSTALLED_VER" != "$VER" ]]; then
+    [[ "$INSTALLED_VER" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || INSTALLED_VER='(gecersiz)'
+    finish FAIL check "surum uyusmazligi: kurulu ${INSTALLED_VER}, kalem ${VER}; hicbir sey degistirilmedi (kalemde kurulu surumu verin)"
+  fi
+  [[ -f "${HYS_DIR}/${VER}.zip" ]] || finish FAIL check "kurulu surumun paketi yok (${VER}.zip; nginx_configuration.sh 58 ile duserdi); hicbir sey degistirilmedi"
+  ENV_FILE="${HYS_DIR}/.env"
+  ENV_EXISTS=0
+  if [[ -e "$ENV_FILE" || -L "$ENV_FILE" ]]; then
+    [[ -f "$ENV_FILE" && ! -L "$ENV_FILE" ]] || finish FAIL check ".env duzenli dosya degil (sembolik bag ya da dizin); elle bakin"
+    [[ -r "$ENV_FILE" ]] || finish FAIL check ".env okunamiyor; elle bakin"
+    ENV_EXISTS=1
+  fi
+  # Plan da denetler (apply'da .env yazilamazsa plan PLAN_OK dememeli). nginx_configuration.sh dizini kendisi
+  # www'ye verir (dzdo chown) ama .env ondan ONCE yazilir.
+  if [[ ! -w "$HYS_DIR" || ! -x "$HYS_DIR" ]]; then
+    sahip=$(stat -c '%U:%G %a' -- "$HYS_DIR" 2>/dev/null | tr -cd 'A-Za-z0-9_.: -' | head -c 80)
+    finish FAIL check "paket dizini bu kullaniciyla yazilabilir degil (sahip / izin: ${sahip:-?}); .env yazilamaz, hicbir sey degistirilmedi"
+  fi
+  conf_target || finish FAIL check "sunucu conf'unda server_name ya da listen <IP>:443 okunamadi (${SERVER_CONF##*/}); dogrulama yapilamaz, hicbir sey degistirilmedi"
+  hip=$("$HOSTNAME_BIN" -I 2>/dev/null | awk '{print $1}')
+  if [[ "$hip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ && "$hip" != "$CONF_IP" ]]; then
+    finish FAIL check "sunucu conf'unun listen IP'si hostname -I ilk IP'si degil; nginx_configuration.sh conf'u sablondan yeniden uretir ve listen'i degistirirdi; elle bakin, hicbir sey degistirilmedi"
+  fi
+  log "== kurulu surum ${VER}, .env $([[ $ENV_EXISTS -eq 1 ]] && echo var || echo yok)"
+  CHANGED_KEYS=()
+  for k in "${ENV_ALLOWED[@]}"; do
+    env_get "$k" || finish FAIL check ".env'de ${k} degerinin tirnagi ayni satirda kapanmiyor (cok satirli deger?); elle bakin, hicbir sey degistirilmedi"
+    curtxt='(yok)'
+    [[ $ENV_FOUND -eq 1 ]] && curtxt="'$(show "$ENV_CUR")'"
+    [[ $ENV_FOUND -eq 1 && $ENV_CANON -eq 0 ]] && curtxt+=' [kanonik degil: tirnaksiz / export / tekrarli / CRLF / yorum]'
+    if [[ " ${ENV_KEYS[*]} " != *" ${k} "* ]]; then
+      # Kalemde yok: dokunulmaz. ACCESS_CONTROL_* source edilir; kanonik degilse conf'a ne gidecegi bilinmez: DUR.
+      if [[ $ENV_FOUND -eq 1 && $ENV_CANON -eq 0 && "$k" == ACCESS_CONTROL_* ]]; then
+        log "ENV ${k}: ${curtxt} (kalemde yok)"
+        finish FAIL check ".env'de ${k} kanonik degil (source edilince deger degisebilir); kalemin env'inde ${k} degerini de verin, hicbir sey degistirilmedi"
+      fi
+      ENV_EFF[$k]=''
+      [[ $ENV_FOUND -eq 1 ]] && ENV_EFF[$k]=$ENV_CUR
+      continue
+    fi
+    new=${ENV_NEW[$k]-}
+    ENV_EFF[$k]=$new
+    if [[ -n "$new" ]]; then
+      newtxt="'${new}'"
+    elif [[ $ENV_FOUND -eq 1 ]]; then
+      newtxt='(silinecek)'
+    else
+      newtxt='(yok)'
+    fi
+    if [[ (-n "$new" && $ENV_FOUND -eq 1 && $ENV_CANON -eq 1 && "$ENV_CUR" == "$new") || (-z "$new" && $ENV_FOUND -eq 0) ]]; then
+      log "ENV ${k}: ${curtxt} (ayni)"
+    else
+      log "ENV ${k}: ${curtxt} -> ${newtxt}"
+      CHANGED_KEYS+=("$k")
+    fi
+  done
+  ENV_EFFECTIVE_ORIGIN=${ENV_EFF[ACCESS_CONTROL_ALLOW_ORIGIN]}
+  # Sunucu conf'u birlestirmeden sonraki degerleri yansitmiyorsa (.env elle duzeltilmis, conf yeniden
+  # uretilmemis) conf da degisiklik sayilir. Satirlar nginx_configuration.sh'in urettigi map satirlari;
+  # NO_CACHE_JS_FILES conf'ta denetlenmez.
+  CONF_STALE=0
+  if [[ "$ENV_EFFECTIVE_ORIGIN" == '*' ]]; then
+    grep -qxF -- "  default '*';" "$SERVER_CONF" 2>/dev/null || CONF_STALE=1
+  else
+    needle="~*^https?:\\/\\/(${ENV_EFFECTIVE_ORIGIN})\$ '\$http_origin';"
+    grep -qF -- "$needle" "$SERVER_CONF" 2>/dev/null || CONF_STALE=1
+  fi
+  grep -qF -- "map '${ENV_EFF[ACCESS_CONTROL_ALLOW_METHODS]}' \$allowed_methods_" "$SERVER_CONF" 2>/dev/null || CONF_STALE=1
+  grep -qF -- "map '${ENV_EFF[ACCESS_CONTROL_ALLOW_HEADERS]}' \$allowed_headers_" "$SERVER_CONF" 2>/dev/null || CONF_STALE=1
+  nl=$(printf '%s' "${ENV_EFF[ACCESS_CONTROL_ALLOW_NULL_ORIGIN]}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+  if grep -qxF -- "  null 'null';" "$SERVER_CONF" 2>/dev/null; then
+    [[ "$nl" == true ]] || CONF_STALE=1
+  else
+    [[ "$nl" != true ]] || CONF_STALE=1
+  fi
+  [[ $CONF_STALE -eq 1 ]] && log "CONF: sunucu conf'u .env'deki CORS degerlerini yansitmiyor; nginx_configuration.sh ile yeniden uretilecek"
+  return 0
+}
+
+# Degisen anahtarlar; anahtar degismiyor ama conf eskiyse 'conf yeniden uretilecek'.
+env_change_text() {
+  if [[ ${#CHANGED_KEYS[@]} -gt 0 ]]; then
+    printf '%s' "${CHANGED_KEYS[*]}"
+  elif [[ $CONF_STALE -eq 1 ]]; then
+    printf 'conf yeniden uretilecek'
+  fi
+}
+
+no_change() {
+  finish SKIP check "DEGISIKLIK YOK: istenen degerler .env'de (kanonik) ve CORS map'leri sunucu conf'unda (.env $([[ $ENV_EXISTS -eq 1 ]] && echo var || echo yok), kurulu surum ${VER}); hicbir sey yazilmadi"
+}
+
+# -- Uygulama kilidi (nginx_deploy_lock.sh ile ayni dizin ve owner bicimi) --------------------------------
+# <APP_LOCK_ROOT>/<ns>/<app>/owner (job= step= host= pid= since= app=): ayni uygulamanin dizinini degistiren
+# deployment isleri (unzip, rollback, delete, toplu sikistirma) ile env isi birbirini bekler. Karar (al / sahipsizi
+# kaldir) <APP_LOCK_ROOT>/.mutex flock'u altinda verilir (flock yoksa atlanir, kutuphaneyle ayni). Sahipsiz =
+# ayni host'ta pid yasamiyor, ya da owner APP_LOCK_ORPHAN sn'den uzun suredir yazilmamis. Sahipsiz kilit once
+# benzersiz gizli ada tasinir (mv -T), sonra silinir: iki surec ayni olu kilidi gorse de biri digerinin YENI
+# kilidini silemez. Kutuphane source EDILMEZ: kendi EXIT / TERM trap'lerini kurar, bu betiginkileri ezerdi.
+lock_field() { sed -n "s/^${1}=//p" "${2}/owner" 2>/dev/null | head -n 1 | tr -cd 'A-Za-z0-9_.:/ -' | head -c 80; }
+
+mutex_take() {
+  MUTEX_FD=''
+  command -v flock >/dev/null 2>&1 || return 0
+  { exec {MUTEX_FD}>>"${APP_LOCK_ROOT}/.mutex"; } 2>/dev/null || {
+    MUTEX_FD=''
+    return 0
+  }
+  flock -w 10 "$MUTEX_FD" 2>/dev/null && return 0
+  mutex_drop
+  return 1
+}
+
+mutex_drop() {
+  [[ -n "$MUTEX_FD" ]] && exec {MUTEX_FD}>&-
+  MUTEX_FD=''
+  return 0
+}
+
+stale_remove() {
+  local s="${1%/*}/.${1##*/}.stale.$$.${RANDOM}"
+  mv -T -- "$1" "$s" 2>/dev/null && rm -rf -- "$s"
+  return 0
+}
+
+# Yalniz bu betigin aldigi kilit birakilir (owner pid == $$).
+lock_release() {
+  [[ -n "$LOCK_DIR" ]] || return 0
+  local b="${LOCK_DIR%/*}/.${LOCK_DIR##*/}.birak.$$"
+  if [[ -d "$LOCK_DIR" && "$(lock_field pid "$LOCK_DIR")" == "$$" ]]; then
+    mv -T -- "$LOCK_DIR" "$b" 2>/dev/null && rm -rf -- "$b"
+    [[ -d "$LOCK_DIR" && "$(lock_field pid "$LOCK_DIR")" == "$$" ]] && rm -rf -- "$LOCK_DIR"
+  fi
+  LOCK_DIR=''
+  return 0
+}
+
+env_lock() {
+  STEP=check
+  local d="${APP_LOCK_ROOT}/${NS}/${APP}" bas=$SECONDS pid host me said=0 karar bos=0 tmp yas
+  me=$("$HOSTNAME_BIN" 2>/dev/null)
+  [[ "$ENV_LOCK_WAIT" =~ ^[0-9]+$ ]] || ENV_LOCK_WAIT=120
+  [[ "$APP_LOCK_ORPHAN" =~ ^[0-9]+$ ]] || APP_LOCK_ORPHAN=30
+  mkdir -p -- "${APP_LOCK_ROOT}/${NS}" 2>/dev/null \
+    || finish FAIL check "uygulama kilidi dizini olusturulamadi (${APP_LOCK_ROOT}/${NS}); hicbir sey degistirilmedi"
+  while :; do
+    karar=''
+    if mutex_take; then
+      if mkdir -- "$d" 2>/dev/null; then
+        tmp=$(mktemp "${d}/.owner.XXXXXX" 2>/dev/null) \
+          && printf 'job=%s\nstep=spa_package_env\nhost=%s\npid=%s\nsince=%s\napp=%s/%s\n' \
+            "$JOB" "$me" "$$" "$(date '+%Y-%m-%d %H:%M:%S')" "$NS" "$APP" >"$tmp" \
+          && mv -f -- "$tmp" "${d}/owner" || {
+          rm -rf -- "$d"
+          mutex_drop
+          finish FAIL check "uygulama kilidi sahibi yazilamadi; hicbir sey degistirilmedi"
+        }
+        mutex_drop
+        LOCK_DIR=$d
+        log "== kilit: uygulama kilidi alindi (${NS}/${APP})"
+        return 0
+      fi
+      pid=$(lock_field pid "$d")
+      pid=${pid//[^0-9]/}
+      host=$(lock_field host "$d")
+      if [[ -n "$pid" ]]; then
+        if [[ -z "$host" || "$host" == "$me" ]] && ! kill -0 "$pid" 2>/dev/null; then
+          stale_remove "$d"
+          log "== kilit: sahipsiz uygulama kilidi kaldirildi (sahibinin pid'i yasamiyor)"
+          karar=yeniden
+        fi
+      elif [[ -d "$d" ]]; then
+        yas=$(($(date +%s) - $(stat -c %Y -- "$d" 2>/dev/null || date +%s)))
+        if ((yas >= APP_LOCK_ORPHAN)); then
+          stale_remove "$d"
+          log "== kilit: sahipsiz uygulama kilidi kaldirildi (owner ${APP_LOCK_ORPHAN} sn yazilmadi)"
+          karar=yeniden
+        fi
+      else
+        # mkdir dustu ama dizin yok: arada biri birakti (yeniden dene) ya da yazilamiyor.
+        bos=$((bos + 1))
+        if ((bos > 20)); then
+          mutex_drop
+          finish FAIL check "uygulama kilidi alinamadi (${d} olusturulamiyor); hicbir sey degistirilmedi"
+        fi
+        karar=yeniden
+      fi
+      mutex_drop
+      [[ "$karar" == yeniden ]] && continue
+    fi
+    if ((SECONDS - bas >= ENV_LOCK_WAIT)); then
+      finish FAIL check "ayni uygulamada baska bir is suruyor (uygulama kilidi: job $(lock_field job "$d"), adim $(lock_field step "$d")); ${ENV_LOCK_WAIT} sn beklendi, hicbir sey degistirilmedi"
+    fi
+    if [[ $said -eq 0 ]]; then
+      log "== kilit: ayni uygulamada baska bir is suruyor (job $(lock_field job "$d"), adim $(lock_field step "$d")); en fazla ${ENV_LOCK_WAIT} sn beklenir"
+      said=1
+    fi
+    sleep 2
+  done
+}
+
+# Birlestirilmis .env (stdout): DEGISEN yonetilen anahtarin ilk satiri yeni degerle degisir (bos deger: satir
+# silinir), ayni anahtarin sonraki satirlari dusurulur, .env'de olmayan anahtar sona eklenir. Diger butun
+# satirlar BIREBIR kalir (CRLF dahil; dosya sonunda satir sonu yoksa eklenir).
+env_merged() {
+  local line k matched re v done_keys=' '
+  if [[ $ENV_EXISTS -eq 1 ]]; then
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      matched=''
+      for k in ${CHANGED_KEYS[@]+"${CHANGED_KEYS[@]}"}; do
+        re="^[[:space:]]*(export[[:space:]]+)?${k}="
+        if [[ "${line%$'\r'}" =~ $re ]]; then
+          matched=$k
+          break
+        fi
+      done
+      if [[ -z "$matched" ]]; then
+        printf '%s\n' "$line"
+        continue
+      fi
+      [[ "$done_keys" == *" ${matched} "* ]] && continue
+      done_keys+="${matched} "
+      v=${ENV_NEW[$matched]-}
+      [[ -n "$v" ]] && printf "%s='%s'\n" "$matched" "$v"
+    done <"$ENV_FILE"
+  fi
+  for k in ${CHANGED_KEYS[@]+"${CHANGED_KEYS[@]}"}; do
+    [[ "$done_keys" == *" ${k} "* ]] && continue
+    v=${ENV_NEW[$k]-}
+    [[ -n "$v" ]] && printf "%s='%s'\n" "$k" "$v"
+  done
+  return 0
+}
+
+# Atomik yazim: ayni dizinde gecici dosya (cp -p: izin korunur; yeni .env 0644), icerik dogrulanir, mv.
+write_merged_env() {
+  local tmp="${HYS_DIR}/.env.spi-new"
+  rm -f -- "$tmp"
+  if [[ $ENV_EXISTS -eq 1 ]]; then
+    cp -p -- "$ENV_FILE" "$tmp" 2>/dev/null || return 1
+  fi
+  env_merged >"$tmp" 2>/dev/null || {
+    rm -f -- "$tmp"
+    return 1
+  }
+  if [[ $ENV_EXISTS -eq 0 ]]; then
+    chmod 0644 -- "$tmp" || {
+      rm -f -- "$tmp"
+      return 1
+    }
+  fi
+  env_merged | cmp -s - "$tmp" || {
+    rm -f -- "$tmp"
+    return 1
+  }
+  ENV_WRITTEN=1
+  mv -f -- "$tmp" "$ENV_FILE" 2>/dev/null || {
+    rm -f -- "$tmp"
+    return 1
+  }
+}
+
+# Geri alma: .env yedegi geri (yoksa yeni .env silinir), conf'lar nginx_configuration.sh'in aldigi <conf>_<job>
+# yedeklerinden geri; reload basladiysa syntax_check + reload. ROLLBACK_OK=1 yalniz geri alinacak bir sey
+# vardi ve hepsi basardiysa.
+env_rollback() {
+  local c rc ok=1 did=0 notes='' tmp
+  if [[ $ENV_WRITTEN -eq 1 ]]; then
+    did=1
+    if [[ $ENV_BACKED -eq 1 ]]; then
+      tmp="${HYS_DIR}/.env.spi-restore"
+      if cp -p -- "$ENV_BAK" "$tmp" 2>/dev/null && mv -f -- "$tmp" "$ENV_FILE" 2>/dev/null; then
+        notes='.env yedegi geri kondu'
+      else
+        ok=0
+        notes='.env GERI KONAMADI'
+      fi
+    elif rm -f -- "$ENV_FILE" 2>/dev/null; then
+      notes='yeni .env silindi'
+    else
+      ok=0
+      notes='yeni .env SILINEMEDI'
+    fi
+  fi
+  for c in "$SERVER_CONF" "$APP_CONF"; do
+    [[ -f "${c}_${JOB}" ]] || continue
+    did=1
+    if cp -p -- "${c}_${JOB}" "${c}.spi-restore" 2>/dev/null && mv -f -- "${c}.spi-restore" "$c" 2>/dev/null; then
+      notes+="${notes:+, }${c##*/} yedekten geri kondu"
+    else
+      ok=0
+      notes+="${notes:+, }${c##*/} GERI KONAMADI"
+    fi
+  done
+  if [[ $RELOAD_STARTED -eq 1 ]]; then
+    did=1
+    log "== geri alma: nginx_syntax_check.sh + nginx_reload.sh"
+    bounded_script "${SCRIPTS}/nginx_syntax_check.sh" prod "$NS" "$APP" "$VER" portal / "$JOB"
+    rc=$?
+    if [[ $rc -eq 0 ]]; then
+      bounded_script "${SCRIPTS}/nginx_reload.sh" prod "$NS" "$APP" "$VER" portal / "$JOB"
+      rc=$?
+      [[ $rc -eq 0 ]] || notes+=", reload rc=${rc}"
+    else
+      notes+=", syntax_check rc=${rc}"
+    fi
+    [[ $rc -eq 0 ]] && notes+=', reload rc=0' || ok=0
+  fi
+  if [[ $did -eq 0 ]]; then
+    ROLLBACK_OK=0
+    UNDO_MSG='geri alinacak degisiklik yoktu (hicbir sey yazilmamisti)'
+  elif [[ $ok -eq 1 ]]; then
+    ROLLBACK_OK=1
+    UNDO_MSG="geri alindi: ${notes}"
+  else
+    ROLLBACK_OK=0
+    UNDO_MSG="geri alma BASARISIZ: ${notes} - elle inceleyin (.env.bak-${JOB}, <conf>_${JOB})"
+  fi
+}
+
+fail_env() {
+  env_rollback
+  [[ $ROLLBACK_OK -eq 1 ]] && finish GERI_ALINDI "$1" "$2; ${UNDO_MSG}"
+  finish FAIL "$1" "$2; ${UNDO_MSG}"
+}
+
+run_env_step() {
+  local name="$1" rc
+  STEP="$name"
+  [[ "$name" == reload ]] && RELOAD_STARTED=1
+  log "== ${name}: nginx_${name}.sh prod ${NS} ${APP} ${VER} portal / ${JOB}"
+  bounded_script "${SCRIPTS}/nginx_${name}.sh" prod "$NS" "$APP" "$VER" portal / "$JOB"
+  rc=$?
+  [[ $rc -eq 0 ]] && return 0
+  fail_env "$name" "nginx_${name}.sh rc=${rc}"
+}
+
+# Access-Control-Allow-Origin basligi (son deger; yoksa bos). Origin verilmezse istek Origin'siz gider.
+acao_header() {
+  local h=()
+  [[ -n "$3" ]] && h=(-H "Origin: ${3}")
+  "$CURL" -sk -o /dev/null -D - --max-time 20 "${DIRECT[@]}" ${h[@]+"${h[@]}"} --resolve "${1}:443:${2}" "https://${1}/" </dev/null 2>/dev/null \
+    | tr -d '\r' | awk 'tolower($1)=="access-control-allow-origin:"{sub(/^[^:]*:[ \t]*/, ""); v=$0} END{print v}'
+}
+
+# Dogrulanabilir ilk SOMUT origin secenegi (stdout, kacis cozulmus): ust duzey '|' ile bolunur (grup icindeki '|'
+# bolmez); regex metakarakteri olmayan (yalniz harf / rakam / - / \. / :port) ilk secenek. Yoksa 1.
+env_concrete_origin() {
+  local v="$1" alt='' depth=0 i ch esc='\.' conc_re='^[A-Za-z0-9-]+([\\][.][A-Za-z0-9-]+)*(:[0-9]{1,5})?$'
+  for ((i = 0; i <= ${#v}; i++)); do
+    ch=${v:i:1}
+    if [[ $i -eq ${#v} || ("$ch" == '|' && $depth -eq 0) ]]; then
+      if [[ "$alt" =~ $conc_re ]]; then
+        printf '%s' "${alt//"$esc"/.}"
+        return 0
+      fi
+      alt=''
+      continue
+    fi
+    [[ "$ch" == '(' ]] && depth=$((depth + 1))
+    [[ "$ch" == ')' ]] && depth=$((depth - 1))
+    alt+=$ch
+  done
+  return 1
+}
+
+# '/' 200 (reload yarisi: verify_path) ve CORS yankisi: origin '*' ise '*' (Origin'siz istek); somut secenek varsa
+# https://<ilk somut secenek> gonderilir, ayni deger donmeli. Kurulu uygulamada eski worker da '/' icin 200 doner:
+# yanki gecici olarak eksik olabilir, VERIFY_WAIT boyunca yeniden denenir. Somut secenek yoksa yanki denetlenmez
+# (mesaj soyler). server_name / listen IP yeniden uretilen conf'tan okunur (env_state degisiklikten ONCE eskisini
+# okudu: okunamayan conf'ta hicbir sey yazilmaz).
+CORS_NOTE=''
+verify_env() {
+  STEP=verify
+  local code origin='' expect='' got bas conc
+  conf_target || fail_env verify "yeniden uretilen sunucu conf'unda server_name ya da listen <IP>:443 okunamadi (${SERVER_CONF##*/})"
+  code=$(verify_path "$CONF_NAME" "$CONF_IP" /)
+  [[ "$code" == 200 ]] || fail_env verify "/ HTTP ${code:-?} (beklenen 200, ${VERIFY_WAIT} sn denendi)"
+  if [[ "$ENV_EFFECTIVE_ORIGIN" == '*' ]]; then
+    expect='*'
+  elif [[ -n "$ENV_EFFECTIVE_ORIGIN" ]] && conc=$(env_concrete_origin "$ENV_EFFECTIVE_ORIGIN"); then
+    origin="https://${conc}"
+    expect=$origin
+  fi
+  if [[ -z "$expect" ]]; then
+    CORS_NOTE='/ 200; Access-Control-Allow-Origin denetlenmedi (somut origin yok)'
+    return 0
+  fi
+  bas=$SECONDS
+  while :; do
+    got=$(acao_header "$CONF_NAME" "$CONF_IP" "$origin")
+    [[ "$got" == "$expect" ]] && break
+    if ((SECONDS - bas + VERIFY_INTERVAL > VERIFY_WAIT)); then
+      case "$got" in '') got=yok ;; '*') ;; *) got='farkli deger' ;; esac
+      fail_env verify "Access-Control-Allow-Origin yankisi gelmedi (gelen: ${got}, ${VERIFY_WAIT} sn denendi)"
+    fi
+    sleep "$VERIFY_INTERVAL"
+  done
+  CORS_NOTE='/ 200, Access-Control-Allow-Origin yankisi dogrulandi'
+}
+
+# Basarili kosudan sonra en yeni ENV_BAK_KEEP .env yedegi kalir (yedekler .env'in diger, sir olabilecek
+# satirlarini da tasir; sinirsiz birikmesin). Yalniz .env.bak-<rakam> adlari.
+env_bak_prune() {
+  local f n=0 removed=0
+  while IFS= read -r f; do
+    [[ "${f##*/}" =~ ^\.env\.bak-[0-9]+$ ]] || continue
+    n=$((n + 1))
+    [[ $n -le $ENV_BAK_KEEP ]] && continue
+    rm -f -- "$f" && removed=$((removed + 1))
+  done < <(ls -1t -- "${HYS_DIR}"/.env.bak-[0-9]* 2>/dev/null)
+  [[ $removed -gt 0 ]] && ENV_PRUNE_NOTE=", eski .env yedeklerinden ${removed} silindi (son ${ENV_BAK_KEEP} kalir)"
+  return 0
+}
+
+env_apply() {
+  local s
+  STEP=check
+  for s in "$SERVER_CONF" "$APP_CONF"; do
+    [[ ! -e "${s}_${JOB}" && ! -L "${s}_${JOB}" ]] \
+      || finish FAIL check "bu job icin conf yedegi zaten var (${s##*/}_${JOB}); elle bakin, hicbir sey degistirilmedi"
+  done
+  ENV_BAK="${ENV_FILE}.bak-${JOB}"
+  PHASE=env
+  if [[ ${#CHANGED_KEYS[@]} -gt 0 ]]; then
+    STEP=write
+    if [[ $ENV_EXISTS -eq 1 ]]; then
+      [[ ! -e "$ENV_BAK" && ! -L "$ENV_BAK" ]] || fail_env write ".env yedegi zaten var (.env.bak-${JOB})"
+      cp -p -- "$ENV_FILE" "$ENV_BAK" 2>/dev/null && cmp -s -- "$ENV_FILE" "$ENV_BAK" \
+        || fail_env write ".env yedeklenemedi (.env.bak-${JOB})"
+      ENV_BACKED=1
+    fi
+    write_merged_env || fail_env write ".env yazilamadi"
+  fi
+  for s in configuration syntax_check reload; do
+    run_env_step "$s"
+  done
+  verify_env
+  PHASE=done
+  cleanup_backup
+  env_bak_prune
+  local yedek=''
+  [[ $ENV_BACKED -eq 1 ]] && yedek=", eski .env: .env.bak-${JOB}"
+  finish OK cleanup "CORS guncellendi ($(env_change_text | sed 's/ uretilecek/ uretildi/')): ${CORS_NOTE}${yedek}${ENV_PRUNE_NOTE}${CLEANUP_NOTE}"
+}
+
+env_main() {
+  check_env_scripts
+  env_installed
+  if [[ "$MODE" == plan ]]; then
+    env_state
+    [[ ${#CHANGED_KEYS[@]} -gt 0 || $CONF_STALE -eq 1 ]] || no_change
+    finish PLAN_OK check "CORS DEGISECEK: $(env_change_text); .env $([[ $ENV_EXISTS -eq 1 ]] && echo var || echo yok), kurulu surum ${VER}"
+  fi
+  env_lock
+  env_state
+  [[ ${#CHANGED_KEYS[@]} -gt 0 || $CONF_STALE -eq 1 ]] || no_change
+  env_apply
 }
 
 main() {
@@ -654,9 +1426,10 @@ main() {
   APP_DIR="${APP_ROOT}/${NS}/${APP}"
   SERVER_CONF="${CONF_DIR}/${APP}-${NS}.conf"
   APP_CONF="${CONF_DIR}/application-confs/${APP}-${NS}.conf"
+  [[ "$OP" == env ]] && env_main
   plan_checks
   if [[ "$MODE" == plan ]]; then
-    finish PLAN_OK check "kurulabilir: paket erisilebilir ($(size_text)), application.json ${CFG_IDX}. config adresinden alindi (JSON nesnesi), hedef ve paket dizini bos"
+    finish PLAN_OK check "kurulabilir: paket erisilebilir ($(size_text)), application.json ${CFG_IDX}. config adresinden alindi (JSON nesnesi), hedef ve paket dizini bos$(env_install_note yazilacak)"
   fi
   apply
 }

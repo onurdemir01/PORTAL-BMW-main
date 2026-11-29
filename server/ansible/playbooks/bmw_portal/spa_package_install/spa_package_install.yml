@@ -12,6 +12,28 @@
     spi_host_re: '^[A-Z0-9-]{3,32}$'
     spi_config_url_re: '^https://([A-Za-z0-9-]{1,63}[.])+[A-Za-z][A-Za-z0-9-]{0,62}/config$'
     spi_proxy_re: '^http://[A-Za-z0-9.-]{1,253}(:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))/?$'
+    spi_env_keys:
+      - ACCESS_CONTROL_ALLOW_ORIGIN
+      - ACCESS_CONTROL_ALLOW_METHODS
+      - ACCESS_CONTROL_ALLOW_HEADERS
+      - ACCESS_CONTROL_ALLOW_NULL_ORIGIN
+      - NO_CACHE_JS_FILES
+    spi_env_origin_re: '^([*]|(([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?|[(](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?)+([|](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?)+)*[)][?*+]?)+([|](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?|[(](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?)+([|](([A-Za-z0-9_-]|[\\][.]|:[0-9]{1,5}|\[(a-z|A-Z|0-9|[A-Za-z0-9_]|[\\][.])+-?[]])[?*+]?)+)*[)][?*+]?)+)*)$'
+    spi_env_origin_deny_re: ':(443|80)([^0-9]|$)|[(][|]|[|][)]|[(][)]'
+    spi_env_methods_re: '^([*]|[A-Z]+(,[ ]?[A-Z]+)*)$'
+    spi_env_headers_re: '^([*]|[A-Za-z0-9_-]+(,[ ]?[A-Za-z0-9_-]+)*)$'
+    spi_env_null_re: '^(true|false)$'
+    spi_env_nocache_re: '^[A-Za-z0-9._*+?()|-]+$'
+    spi_env_scheme_fix_re: '(^|[|])https?://'
+    spi_env_port_fix_re: ':(443|80)([^0-9]|$)'
+    spi_env_glob_fix_re: '(^|[|])[*][.]'
+    spi_env_any_fix_re: '(?<![\\])[.][*]'
+    spi_env_dot_fix_re: '(?<![\\])[.]'
+    spi_env_scheme_fix_to: '\1'
+    spi_env_port_fix_to: '\2'
+    spi_env_glob_fix_to: '\1[a-z0-9-]+\\.'
+    spi_env_any_fix_to: '[a-z0-9\\.-]*'
+    spi_env_dot_fix_to: '\\.'
   tasks:
     - name: "Gate"
       block:
@@ -19,12 +41,14 @@
           ansible.builtin.assert:
             that:
               - spi_mode is defined and spi_mode is string and spi_mode in ['plan', 'apply']
+              - spi_op | default('install') is string and (spi_op | default('install')) in ['install', 'env']
               - spi_items is defined and spi_items is sequence and spi_items is not string and spi_items is not mapping
               - spi_items | length >= 1
               - spi_items | length <= 50
               - (tower_job_id | default(awx_job_id | default('')) | string) is match('^[0-9]{1,18}$')
             fail_msg: >-
               Zorunlu degiskenler eksik ya da gecersiz: spi_mode={{ spi_mode | default('?') | string | truncate(20) }},
+              spi_op={{ spi_op | default('install') | string | truncate(20) }} (install | env),
               spi_items={{ spi_items | default([]) | length }} (1..50),
               job={{ tower_job_id | default(awx_job_id | default('yok')) }} (sayisal olmali).
               Hepsi bossa AWX job template'inde extra variables prompt-on-launch kapali olabilir.
@@ -101,6 +125,42 @@
           loop_control:
             label: "{{ item.id | default('?') }}"
 
+        - name: "Item env format"
+          ansible.builtin.assert:
+            that:
+              - item.env is not defined or item.env is mapping
+              - (item.env | default({}) | length) <= 5
+              - (spi_op | default('install')) == 'install' or (item.env | default({}) | length) >= 1
+              - (item.env | default({}) | list | difference(spi_env_keys) | length) == 0
+              - (item.env | default({}) | dict2items | map(attribute='value') | select('string') | list | length) == (item.env | default({}) | length)
+              - (item.env | default({}) | dict2items | map(attribute='value') | map('trim') | list) == (item.env | default({}) | dict2items | map(attribute='value') | list)
+              - (item.env | default({}) | dict2items | map(attribute='value') | map('length') | select('gt', 2048) | list | length) == 0
+              - (item.env.ACCESS_CONTROL_ALLOW_ORIGIN | default('')) == '' or (item.env.ACCESS_CONTROL_ALLOW_ORIGIN | default('')) is match(spi_env_origin_re)
+              - (item.env.ACCESS_CONTROL_ALLOW_ORIGIN | default('')) is not search(spi_env_origin_deny_re)
+              - (item.env.ACCESS_CONTROL_ALLOW_METHODS | default('')) == '' or (item.env.ACCESS_CONTROL_ALLOW_METHODS | default('')) is match(spi_env_methods_re)
+              - (item.env.ACCESS_CONTROL_ALLOW_HEADERS | default('')) == '' or (item.env.ACCESS_CONTROL_ALLOW_HEADERS | default('')) is match(spi_env_headers_re)
+              - (item.env.ACCESS_CONTROL_ALLOW_NULL_ORIGIN | default('')) == '' or (item.env.ACCESS_CONTROL_ALLOW_NULL_ORIGIN | default('')) is match(spi_env_null_re)
+              - (item.env.NO_CACHE_JS_FILES | default('')) == '' or (item.env.NO_CACHE_JS_FILES | default('')) is match(spi_env_nocache_re)
+            fail_msg: >-
+              gecersiz env ({{ item.id | default('?') }}): yalniz {{ spi_env_keys | join(', ') }};
+              degerler metin (true / false da tirnakli), satir sonu ve bas / son bosluk yok, en cok 2048 karakter;
+              env kipinde en az bir anahtar; bos deger anahtari .env'den siler.
+              ACCESS_CONTROL_ALLOW_ORIGIN '*' ya da '|' ayrimli secenekler: sema (https://) yok, varsayilan port
+              (:443 :80) yok, bos secenek yok, her nokta kacisli, tirnak / $ / ters tirnak / bosluk yok;
+              sinif [ ] icinde yalniz a-z A-Z 0-9 araliklari, ? * + yalniz bir ogeden sonra, grup ( | ) tek duzey ve dengeli.
+              Onerilen origin (kendiniz yazin, otomatik donusturulmez):
+              {{ item.env.ACCESS_CONTROL_ALLOW_ORIGIN | default('') | string
+                 | regex_replace(spi_env_scheme_fix_re, spi_env_scheme_fix_to)
+                 | regex_replace(spi_env_port_fix_re, spi_env_port_fix_to)
+                 | regex_replace(spi_env_glob_fix_re, spi_env_glob_fix_to)
+                 | regex_replace(spi_env_any_fix_re, spi_env_any_fix_to)
+                 | regex_replace(spi_env_dot_fix_re, spi_env_dot_fix_to) | truncate(300) }}.
+              Bkz. README.md "Uygulama .env'i". Verilen env: {{ item.env | default({}) | string | truncate(300) }}
+            quiet: true
+          loop: "{{ spi_items }}"
+          loop_control:
+            label: "{{ item.id | default('?') }}"
+
         - name: "Item ids are unique"
           ansible.builtin.assert:
             that:
@@ -139,7 +199,7 @@
             spi_host_jobs: >-
               {{ spi_host_jobs | combine({item.1: (spi_host_jobs[item.1] | default([])) + [{
                    'id': item.0.id, 'namespace': item.0.namespace, 'application': item.0.application,
-                   'version': item.0.version, 'config_urls': item.0.config_urls,
+                   'version': item.0.version, 'config_urls': item.0.config_urls, 'env': item.0.env | default({}),
                    'zip_url': spi_base ~ '/' ~ item.0.namespace ~ '/' ~ item.0.application ~ '/' ~ item.0.version ~ '.zip'
                  }]}) }}
           loop: "{{ spi_items | subelements('hosts') }}"
@@ -216,6 +276,13 @@
             SPI_STEP_TIMEOUT: "{{ spi_step_timeout | string }}"
             SPI_INSECURE: "{{ '0' if (hostvars['localhost'].spi_validate_certs | default(true) | bool) else '1' }}"
             SPI_HTTPS_PROXY: "{{ hostvars['localhost'].spi_https_proxy | default('', true) | string }}"
+            SPI_OP: "{{ hostvars['localhost'].spi_op | default('install') }}"
+            SPI_ENV_KEYS: "{{ item.env | list | join(' ') }}"
+            SPI_ENV_ACCESS_CONTROL_ALLOW_ORIGIN: "{{ item.env.ACCESS_CONTROL_ALLOW_ORIGIN | default('') }}"
+            SPI_ENV_ACCESS_CONTROL_ALLOW_METHODS: "{{ item.env.ACCESS_CONTROL_ALLOW_METHODS | default('') }}"
+            SPI_ENV_ACCESS_CONTROL_ALLOW_HEADERS: "{{ item.env.ACCESS_CONTROL_ALLOW_HEADERS | default('') }}"
+            SPI_ENV_ACCESS_CONTROL_ALLOW_NULL_ORIGIN: "{{ item.env.ACCESS_CONTROL_ALLOW_NULL_ORIGIN | default('') }}"
+            SPI_ENV_NO_CACHE_JS_FILES: "{{ item.env.NO_CACHE_JS_FILES | default('') }}"
           loop: "{{ spi_jobs }}"
           loop_control:
             label: "{{ item.id }}"
@@ -272,7 +339,7 @@
             kind: >-
               {%- if (spi_host_tmp.unreachable | default(false)) or item.unreachable -%}unreachable
               {%- elif item.skipped -%}skipped
-              {%- elif (parts | length >= 4) and (parts[1] in ['OK', 'PLAN_OK', 'SKIP', 'FAIL']) -%}result
+              {%- elif (parts | length >= 4) and (parts[1] in ['OK', 'PLAN_OK', 'SKIP', 'FAIL', 'GERI_ALINDI']) -%}result
               {%- else -%}noresult
               {%- endif -%}
             kind_step:
@@ -284,8 +351,12 @@
               skipped: "betik kopyasi dogrulanamadi (sha1)"
               noresult: >-
                 betik sonuc satiri vermedi (rc={{ item.rc if item.rc is not none else '?' }}){{
-                  (' - kurulum yarim kalmis olabilir: nginx_delete.sh ' ~ item.namespace ~ ' ' ~ item.application
-                   ~ ' ile inceleyin') if spi_mode_run == 'apply' else '' }}
+                  '' if spi_mode_run != 'apply'
+                  else (' - .env / conf yarim kalmis olabilir: .env.bak-' ~ hostvars['localhost'].spi_job_no
+                        ~ ' ve <conf>_' ~ hostvars['localhost'].spi_job_no ~ ' yedekleriyle inceleyin')
+                  if (hostvars['localhost'].spi_op | default('install')) == 'env'
+                  else (' - kurulum yarim kalmis olabilir: nginx_delete.sh ' ~ item.namespace ~ ' ' ~ item.application
+                        ~ ' ile inceleyin') }}
           loop: "{{ spi_runs_clean | default([]) }}"
           loop_control:
             label: "{{ item.id }}"
@@ -323,6 +394,10 @@
   connection: local
   gather_facts: false
   become: false
+  vars:
+    spi_bad_status:
+      - FAIL
+      - GERI_ALINDI
   tasks:
     - name: "Clear host errors"
       ansible.builtin.meta: clear_host_errors
@@ -332,6 +407,7 @@
         data:
           spa_package_install_result:
             mode: "{{ spi_mode | default('') | string }}"
+            op: "{{ spi_op | default('install') | string }}"
             overall: failed
             error: "{{ spi_gate_error }}"
             items: []
@@ -393,8 +469,9 @@
         data:
           spa_package_install_result:
             mode: "{{ spi_mode }}"
+            op: "{{ spi_op | default('install') }}"
             overall: >-
-              {%- set failed = spi_rows | selectattr('status', 'equalto', 'FAIL') | list | length -%}
+              {%- set failed = spi_rows | selectattr('status', 'in', spi_bad_status) | list | length -%}
               {%- if failed == 0 and (spi_rows | length) > 0 -%}ok
               {%- elif failed < (spi_rows | length) -%}partial
               {%- else -%}failed
@@ -405,13 +482,13 @@
 
     - name: "Failed rows"
       ansible.builtin.debug:
-        msg: "{{ spi_rows | selectattr('status', 'equalto', 'FAIL') | list }}"
-      when: (spi_rows | selectattr('status', 'equalto', 'FAIL') | list | length) > 0
+        msg: "{{ spi_rows | selectattr('status', 'in', spi_bad_status) | list }}"
+      when: (spi_rows | selectattr('status', 'in', spi_bad_status) | list | length) > 0
 
     - name: "Job fails when any row failed"
       ansible.builtin.fail:
-        msg: "Basarisiz satir: {{ spi_rows | selectattr('status', 'equalto', 'FAIL') | list | length }} / {{ spi_rows | length }}"
-      when: (spi_rows | length == 0) or ((spi_rows | selectattr('status', 'equalto', 'FAIL') | list | length) > 0)
+        msg: "Basarisiz satir: {{ spi_rows | selectattr('status', 'in', spi_bad_status) | list | length }} / {{ spi_rows | length }}"
+      when: (spi_rows | length == 0) or ((spi_rows | selectattr('status', 'in', spi_bad_status) | list | length) > 0)
 
     - name: "Job fails when a temporary script remains on a host"
       ansible.builtin.fail:
