@@ -1,6 +1,6 @@
 {
   "aciklama": "Kurumsal teslim imzasi: main agacindaki her izlenen dosyanin git blob sha degeri (kuruma gitmeyenler haric). Elle duzenlenmez: main'e her push'tan sonra .github/workflows/teslim-imzasi.yml yazar. Kurumsal derleme ilk adimda bununla karsilastirir: node scripts/teslim.cjs --dogrula",
-  "kaynak": "9ef16a3c4340f539fbd6a4fbc263f95c9a10fc10",
+  "kaynak": "5d7ca2e637cd543badd4eca33f77802638551c8d",
   "dosyaSayisi": 1758,
   "dosyalar": {
     ".dockerignore": "f9e1eb6fc01103ce6157d7e928cd45710e36a78a",
@@ -303,7 +303,7 @@
     "server/ansible/__tests__/smart-metadata-multiline.test.js": "39f7b97507f3593092b822e55a98b26675edc97b",
     "server/ansible/__tests__/smart-yeniden-tetikle-uc.test.js": "24b39fe43cc25140a29a5b4c33376c32ae5106ae",
     "server/ansible/__tests__/spa-package-install-kosum.test.js": "99c330e5545bf906c3d43cf14186fec848ed92d9",
-    "server/ansible/__tests__/spa-package-install.test.js": "a67b2c726371b7add1107d07ecd395f199e119a2",
+    "server/ansible/__tests__/spa-package-install.test.js": "8e5316dc5b581e5e4325725537f0770869b34dfe",
     "server/ansible/__tests__/ss-custom-history.test.js": "e02f557db4df44e8ff44d68de7647edde29aa2bb",
     "server/ansible/__tests__/ss-erisim.test.js": "87c77b08ece1bf289bdff0b721c9cf9450359374",
     "server/ansible/__tests__/ss-job-status-uc.test.js": "ac57cc2cceddf55638ba440364e26903ff34cbae",
