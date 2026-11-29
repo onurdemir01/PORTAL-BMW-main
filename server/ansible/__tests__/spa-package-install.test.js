@@ -1599,6 +1599,7 @@ test(
   () => {
     for (const vekil of [undefined, '']) {
       sahteIle([], (d) => {
+        /** @type {Record<string, string>} */
         const env = { ...ORTAM_VEKILI };
         if (vekil !== undefined) env.SPI_HTTPS_PROXY = vekil;
         const s = hostKos(d, env);

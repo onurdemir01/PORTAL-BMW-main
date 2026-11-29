@@ -130,6 +130,7 @@ function grupHesapla(g, veriler, nowMs, tazeSaat) {
     label: g.label,
     hosts,
     hukum,
+    ozet: filoOzeti(sunucular, olculmeyen, apps, ayni, tanimsiz, nowMs, tazeSaat),
     sunucular: sunucular.map(({ pkgs, ...s }) => s),
     sayac: {
       uygulama: uygulamaSayisi,
@@ -144,6 +145,37 @@ function grupHesapla(g, veriler, nowMs, tazeSaat) {
     apps,
     ayni,
     tanimsiz,
+  };
+}
+
+/**
+ * Filo ozeti (2026-11-28, uc filo eslenikligi): ozet kartinin tek kaynagi. Sayaclar `sayac` ile ayni
+ * kumelerden sayilir; ek olarak fark turune gore uygulama sayisi ve en eski olcum. `sonOlcum` olcumu
+ * olmayan sunucu varsa da en eski BILINEN olcumdur; `sonOlcumEksik` o sunuculari ayrica soyler.
+ */
+function filoOzeti(sunucular, olculmeyen, apps, ayni, tanimsiz, nowMs, tazeSaat) {
+  const farkIceren = (alanlar) =>
+    apps.filter((a) => a.fark.some((f) => alanlar.includes(f))).length;
+  const zamanlar = sunucular
+    .map((s) => (s.seenAt ? new Date(s.seenAt).getTime() : Number.NaN))
+    .filter(Number.isFinite);
+  const enEski = zamanlar.length ? Math.min(...zamanlar) : null;
+  return {
+    sunucuSayisi: sunucular.length,
+    olculen: sunucular.length - olculmeyen.length,
+    olculemeyen: olculmeyen.map((s) => ({ host: s.host, durum: s.durum, neden: s.neden })),
+    uygulama: ayni.length + apps.length,
+    ayni: ayni.length,
+    farkli: apps.filter((a) => a.durum === 'farkli').length,
+    eksik: apps.filter((a) => a.durum === 'eksik').length,
+    olculemedi: apps.filter((a) => a.durum === 'olculemedi').length,
+    surumFarki: farkIceren(['version']),
+    dosyaFarki: farkIceren(['icerik', 'config']),
+    sikistirmaBayat: farkIceren(['sikistirma']),
+    tanimsizDizin: tanimsiz.length,
+    sonOlcum: enEski === null ? null : new Date(enEski).toISOString(),
+    sonOlcumEksik: zamanlar.length < sunucular.length,
+    sonOlcumBayat: enEski === null || (nowMs - enEski) / 3600000 > tazeSaat,
   };
 }
 
@@ -218,4 +250,5 @@ function uygulamaSatiri(key, m, okunan) {
   };
 }
 
-module.exports = { computePaketTutarlilik, sunucuDurumu, TAZE_SAAT };
+// uygulamaSatiri: Tutarlilik > Servisler surum hukmunu AYNI fonksiyonla verir (iki hesap ayrismaz).
+module.exports = { computePaketTutarlilik, sunucuDurumu, uygulamaSatiri, TAZE_SAAT };

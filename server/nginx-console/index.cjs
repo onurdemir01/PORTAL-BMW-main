@@ -328,6 +328,7 @@ function unutHost(host) {
   const H = String(host || '').toUpperCase();
   _summaries.delete(H);
   _full.delete(H);
+  _haritalar.delete(H);
   for (let i = _ingestQueue.length - 1; i >= 0; i--)
     if (_ingestQueue[i].H === H) _ingestQueue.splice(i, 1);
   _queued.delete(H);
@@ -396,14 +397,40 @@ function seenAtOf(host, dumpedAt) {
 
 // ── Paket tutarliligi (2026-11-16) ─────────────────────────────────────────────────────
 /**
- * /drift/paket yaniti: tasima gruplarinin yeni PROD sunuculari (migrationGroups().newHosts) icin
+ * /drift/paket yaniti: uc yeni PROD SPA filosu (filolar.cjs: Glomo, Non-Glomo, Intranet; 2026-11-28
+ * oncesi tasima gruplari glomo + other idi ve other intranet/glomo sunucularini dusmuyordu) icin
  * ozet + son gorulme -> computePaketTutarlilik. Bir sunucunun ozeti okunamazsa (bozuk dokum vb.)
  * o sunucu "dokum yok" olarak olculemeyen sayilir; diger sunucular yine karsilastirilir.
  * @param {{nowMs?: number}} [opts]
  */
 function paketTutarlilikYaniti(opts = {}) {
-  const { migrationGroups } = require('../audit/nginx-migration.cjs');
-  const gruplar = migrationGroups().map((g) => ({ id: g.id, label: g.label, hosts: g.newHosts }));
+  const f = require('./filolar.cjs').filolar();
+  const gruplar = f.filolar;
+  const veriler = filoVerileri(gruplar, 'paket tutarliligi');
+  const r = computePaketTutarlilik(gruplar, veriler, { nowMs: opts.nowMs });
+  return {
+    ok: true,
+    ...r,
+    filo: filoBilgisi(f),
+    generatedAt: new Date(Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now()).toISOString(),
+  };
+}
+
+const filoBilgisi = (f) => ({
+  uyarilar: f.uyarilar,
+  haric: f.haric,
+  beklenen: f.beklenen,
+  hata: f.hata,
+});
+
+/**
+ * Filolarin sunuculari icin ozet + son gorulme (Paketler ve Servisler ORTAK okuyucusu). Ozeti okunamayan
+ * sunucu (bozuk dokum vb.) "dokum yok" olarak olculemeyen sayilir; digerleri yine karsilastirilir.
+ * @param {{hosts: string[]}[]} gruplar
+ * @param {string} ne log etiketi
+ * @param {{harita?: boolean}} [o] harita: conf iceriginden servis haritasi da okunsun (servis-envanter)
+ */
+function filoVerileri(gruplar, ne, o = {}) {
   const veriler = new Map();
   for (const g of gruplar) {
     for (const h of g.hosts) {
@@ -413,17 +440,123 @@ function paketTutarlilikYaniti(opts = {}) {
       try {
         ozet = loadSummary(H);
       } catch (e) {
-        console.warn('[NginxHub] paket tutarliligi: ozet okunamadi', H, e.message);
+        console.warn(`[NginxHub] ${ne}: ozet okunamadi`, H, e.message);
         ozet = null;
       }
-      veriler.set(H, { ozet, seenAt: seenAtOf(H, ozet ? ozet.dumpedAt : null) });
+      const v = { ozet, seenAt: seenAtOf(H, ozet ? ozet.dumpedAt : null) };
+      if (o.harita && ozet) {
+        const sh = servisHaritasiOf(H);
+        v.harita = sh.harita;
+        v.haritaHata = sh.hata;
+      }
+      veriler.set(H, v);
     }
   }
-  const r = computePaketTutarlilik(gruplar, veriler, { nowMs: opts.nowMs });
+  return veriler;
+}
+
+// ── Servis envanteri (2026-11-29) ────────────────────────────────────────────────────────
+// Conf iceriginden servis haritasi (servis-envanter.cjs servisHaritasi). Ozet icerik TASIMAZ; harita tam
+// ayristirmadan bir kez cikarilir ve dokum mtime'ina gore KUCUK sonuc olarak tutulur (tam ayristirma
+// birakilir; _full LRU'suna girmez, OOM dersi). Cok buyuk dokum: harita yok, sunucu 'conf-okunamadi'.
+const _haritalar = new Map(); // HOST -> { mtimeMs, harita, hata }
+function servisHaritasiOf(H) {
+  const st = statDump(H);
+  if (!st) return { harita: null, hata: 'Nginx Hub dökümü yok' };
+  const hit = _haritalar.get(H);
+  if (hit?.mtimeMs === st.mtimeMs) return hit;
+  const { servisHaritasi } = require('./servis-envanter.cjs');
+  let kayit;
+  try {
+    const onbellekte = _full.get(H);
+    const parsed = onbellekte?.mtimeMs === st.mtimeMs ? onbellekte.parsed : parseFull(H, st);
+    kayit = { mtimeMs: st.mtimeMs, harita: servisHaritasi(parsed), hata: null };
+  } catch (e) {
+    console.warn('[NginxHub] servis haritasi cikarilamadi:', H, e.message);
+    kayit = {
+      mtimeMs: st.mtimeMs,
+      harita: null,
+      hata: e?.tooLarge
+        ? 'döküm çok büyük, conf içeriği okunamadı'
+        : `conf içeriği ayrıştırılamadı: ${e.message}`,
+    };
+  }
+  _haritalar.set(H, kayit);
+  return kayit;
+}
+
+/**
+ * GET /drift/servis (router disinda: davranis testi sahte req/res ile cagirir). Tam yanit 60 sn
+ * bellekte; Admin olmayana her istekte yetkiyeGoreKirp ile kirpilmis hali gider. ?fresh=1 atlar.
+ */
+async function servisUcu(req, res, opts = {}) {
+  try {
+    const { yetkiyeGoreKirp } = require('./servis-envanter.cjs');
+    const fresh = String(req.query?.fresh || '') === '1';
+    if (!fresh && _servisMemo && Date.now() - _servisMemo.at < SERVIS_MEMO_MS)
+      return res.json(yetkiyeGoreKirp(_servisMemo.deger, isAdmin(req)));
+    const deger = await servisEnvanterYaniti(opts);
+    _servisMemo = { at: Date.now(), deger };
+    res.json(yetkiyeGoreKirp(deger, isAdmin(req)));
+  } catch (err) {
+    res.status(500).json({ ok: false, message: 'Servis envanteri hesaplanamadı: ' + err.message });
+  }
+}
+
+/**
+ * /drift/servis yaniti: uc filo x servis x uygulama (tanim, surum, networkDomain uygunlugu) + Kural A.
+ * Bir bilesen okunamazsa yanit yine doner, o kisim olculemedi olur ve sebebi yazilir (fail-loud):
+ * nd.okunamadi, spa.okunamadi, filo.hata.
+ * @param {{nowMs?: number, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>}} [opts]
+ */
+const SERVIS_MEMO_MS = 60 * 1000;
+let _servisMemo = null;
+async function servisEnvanterYaniti(opts = {}) {
+  const SE = require('./servis-envanter.cjs');
+  const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
+  const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
+  const f = require('./filolar.cjs').filolar();
+  const veriler = filoVerileri(f.filolar, 'servis envanteri', { harita: true });
+  const ndOku = opts.ndOku || (() => require('../app-hub/network-domain.cjs').oku({}));
+  const spaHesap = opts.spaHesap || spaHesapPaylas;
+  const [ndS, spaS] = await Promise.allSettled([ndOku(), spaHesap()]);
+  const nd =
+    ndS.status === 'fulfilled'
+      ? { uygulamalar: ndS.value.uygulamalar || [], okunamadi: null }
+      : { uygulamalar: [], okunamadi: String(ndS.reason?.message || ndS.reason) };
+  let spaApps = null;
+  let spaOkunamadi = null;
+  if (spaS.status === 'rejected') spaOkunamadi = String(spaS.reason?.message || spaS.reason);
+  else if (spaS.value?.tableMissing) spaOkunamadi = spaS.value.message || 'SPA keşif tablosu yok.';
+  else spaApps = spaS.value?.apps || [];
+  const r = SE.servisEnvanterHesapla({ filolar: f.filolar, veriler, nd, nowMs });
+  const tazeSaat = r.tazeSaat;
+  const kuralA = SE.kuralAHesapla({
+    ndUygulamalar: nd.uygulamalar,
+    ndOkunamadi: !!nd.okunamadi,
+    spaApps,
+    internet: SE.filoTanimKumesi(f.filolar, veriler, SE.INTERNET_FILOLARI, nowMs, tazeSaat),
+    intranet: SE.filoTanimKumesi(f.filolar, veriler, new Set(['intranet']), nowMs, tazeSaat),
+    envOf: envOfNamespace,
+  });
   return {
     ok: true,
-    ...r,
-    generatedAt: new Date(Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now()).toISOString(),
+    generatedAt: new Date(nowMs).toISOString(),
+    tazeSaat,
+    filo: filoBilgisi(f),
+    nd: {
+      sonKosu: ndS.status === 'fulfilled' ? ndS.value.sonKosu || null : null,
+      kesildi: ndS.status === 'fulfilled' ? !!ndS.value.kesildi : false,
+      okunamadi: nd.okunamadi,
+      // Tablo bos ya da hic olculmus satir yok: Kural A'nin bos kovalari "temiz" demek degil.
+      olcumYok: kuralA.nd.olcumYok,
+    },
+    spa: {
+      okunamadi: spaOkunamadi,
+      hesaplandi: spaS.status === 'fulfilled' ? spaS.value?.hesaplandi || null : null,
+    },
+    filolar: r.filolar,
+    kuralA,
   };
 }
 
@@ -1077,7 +1210,7 @@ const ADMIN_DISI_OKUMA = [
   /^\/compare\/?$/,
   /^\/certs\/?$/,
   /^\/drift\/?$/,
-  /^\/drift\/paket\/?$/,
+  /^\/drift\/(paket|servis)\/?$/,
   /^\/orphans\/?$/,
   /^\/ratelimit(\.csv)?\/?$/,
   /^\/(changes|history\/[^/]+|blob\/[^/]+)\/?$/,
@@ -1486,8 +1619,8 @@ function initNginxConsole(app) {
     }
   });
 
-  // PAKET TUTARLILIGI (2026-11-16): yeni PROD SPA filolari (tasima gruplari, newHosts) icinde her
-  // SPA uygulamasinin paketi her sunucuda ayni mi. Grup listesi migrationGroups()'tan (kopyalanmaz);
+  // PAKET TUTARLILIGI (2026-11-16): yeni PROD SPA filolari icinde her SPA uygulamasinin paketi her
+  // sunucuda ayni mi. Filo listesi 2026-11-28'den beri filolar.cjs'ten (Glomo / Non-Glomo / Intranet);
   // nginx_inventory services'a guvenilmez (yeni filonun servis kolonu GLOMO gelmeyebilir). Olcum:
   // dokumdeki @@SPAPKG; tazelik: son gorulme (dokum mtime ile _seen.json'in buyugu) - parmak izi
   // degismeyen sunucuda dokum yeniden yazilmaz ama sunucu her kosuda gorulur. Sekme: drift.
@@ -1500,6 +1633,14 @@ function initNginxConsole(app) {
         .json({ ok: false, message: 'Paket tutarlılığı hesaplanamadı: ' + err.message });
     }
   });
+
+  // SERVISLER (2026-11-29): uc filoda servis (conf.d/<SERVIS>-<ORTAM>.conf) x uygulama: tanim her
+  // sunucuda esit mi, surum esit mi (Paketler ile ayni hesap), networkDomain uygun mu (Kural B; intranet
+  // filosunda internet ihlal) + Kural A (OCP'den dogrudan, internet -> intranete donusturulmeli).
+  // Yetki /drift/paket ile ayni (ADMIN_DISI_OKUMA, sekme drift); ama networkDomain (App Hub: yalniz
+  // Admin) ve Kural A (SPA Kesfi verisi) Admin disina KIRPILARAK gider (yetkiyeGoreKirp). Yanit 60 sn
+  // bellekte (tam hali; kirpma her istekte); ?fresh=1 atlar.
+  router.get('/drift/servis', (req, res) => servisUcu(req, res));
 
   // Kullanilmayan dosyalar (2026-09-22): nginx -T'nin yuklemedigi conf dosyalari, yalniz onlarda
   // gecen sertifikalar, ssl/ altinda referanssiz dosyalar. Sunucu bazinda; ?host= tek sunucu.
@@ -1936,6 +2077,8 @@ module.exports = {
   _ADMIN_DISI_OKUMA: ADMIN_DISI_OKUMA,
   _SEKME_YOLLARI: SEKME_YOLLARI,
   _paketTutarlilikForTest: paketTutarlilikYaniti,
+  _servisEnvanterForTest: servisEnvanterYaniti,
+  _servisUcuForTest: servisUcu,
   REGISTRY_KEYS,
   ALLOWED_PATH_RE,
   HOST_RE,

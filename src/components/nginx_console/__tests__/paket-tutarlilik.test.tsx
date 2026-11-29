@@ -7,6 +7,7 @@
 //   PK4 Konfigürasyon görünümüne geçiş eski dosya karşılaştırmasını çağırır
 //   PK5 okunamayan paket OKUNAMADI hücresi ve "okunamadı" rozeti; bayat .gz/.br hücrede yazar;
 //       "birebir aynı" metni yalnız EŞİT'te
+//   PK6 filo özeti (filoOzeti): fark türüne göre sayılar, en eski ölçüm ve eskiyse uyarı
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -232,5 +233,40 @@ describe('Tutarlılık › Paketler', () => {
     );
     expect(screen.getByText('1 okunamadı')).toBeTruthy();
     expect(screen.queryByText(/birebir aynı/)).toBeNull();
+  });
+
+  it('PK6 filo özeti: fark türleri, en eski ölçüm ve eski uyarısı', async () => {
+    paket.govde = {
+      ok: true,
+      tazeSaat: 3,
+      groups: [
+        {
+          ...farkliGrup,
+          ozet: {
+            sunucuSayisi: 3,
+            olculen: 3,
+            olculemeyen: [],
+            uygulama: 2,
+            ayni: 1,
+            farkli: 1,
+            eksik: 0,
+            olculemedi: 0,
+            surumFarki: 0,
+            dosyaFarki: 1,
+            sikistirmaBayat: 0,
+            tanimsizDizin: 2,
+            sonOlcum: '2026-11-16T14:30:00Z',
+            sonOlcumEksik: false,
+            sonOlcumBayat: true,
+          },
+        },
+      ],
+    };
+    render(<DriftTab onOpen={() => {}} />);
+    const o = await screen.findByTestId('paket-ozet-glomo');
+    expect(o).toHaveTextContent('0 sürüm farkı · 1 dosya/config farkı');
+    expect(o).toHaveTextContent('2 tanımsız dizin');
+    expect(o).toHaveTextContent('(eski)');
+    expect(o).not.toHaveTextContent('bazı sunucuların ölçümü yok');
   });
 });

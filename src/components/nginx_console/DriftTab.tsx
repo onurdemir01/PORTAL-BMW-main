@@ -23,6 +23,7 @@ import {
   type NcDriftFile,
 } from '@/api/nginxConsoleApi';
 import { PaketTutarlilik } from './PaketTutarlilik';
+import { ServisEnvanter } from './ServisEnvanter';
 
 const STATUS: Record<
   NcDriftFile['status'],
@@ -34,11 +35,12 @@ const STATUS: Record<
   same: { label: 'aynı', tone: 'neutral' },
 };
 
-type Gorunum = 'paket' | 'konfig';
+type Gorunum = 'paket' | 'servis' | 'konfig';
 
 /**
- * Tutarlilik sekmesi: iki gorunum (2026-11-16). "Paketler" (yeni PROD SPA filolarinda paket
- * esitligi, PaketTutarlilik) varsayilan; "Konfigürasyon" eski dosya bazli karsilastirma.
+ * Tutarlilik sekmesi (2026-11-16): "Paketler" (yeni PROD SPA filolarinda paket esitligi,
+ * PaketTutarlilik) varsayilan; "Servisler" (2026-11-29: filo x servis tanim / surum / networkDomain
+ * uygunlugu + intranete donusturulecekler, ServisEnvanter); "Konfigürasyon" eski dosya bazli karsilastirma.
  */
 export function DriftTab({ onOpen }: { onOpen: (host: string) => void }) {
   const [gorunum, setGorunum] = useState<Gorunum>('paket');
@@ -53,6 +55,7 @@ export function DriftTab({ onOpen }: { onOpen: (host: string) => void }) {
         {(
           [
             ['paket', 'Paketler'],
+            ['servis', 'Servisler'],
             ['konfig', 'Konfigürasyon'],
           ] as const
         ).map(([id, ad]) => (
@@ -71,11 +74,9 @@ export function DriftTab({ onOpen }: { onOpen: (host: string) => void }) {
           </button>
         ))}
       </div>
-      {gorunum === 'paket' ? (
-        <PaketTutarlilik onOpen={onOpen} />
-      ) : (
-        <KonfigTutarlilik onOpen={onOpen} />
-      )}
+      {gorunum === 'paket' && <PaketTutarlilik onOpen={onOpen} />}
+      {gorunum === 'servis' && <ServisEnvanter onOpen={onOpen} />}
+      {gorunum === 'konfig' && <KonfigTutarlilik onOpen={onOpen} />}
     </div>
   );
 }

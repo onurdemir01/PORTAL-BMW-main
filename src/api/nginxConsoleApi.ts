@@ -193,7 +193,7 @@ export interface NcDriftResult {
   services: string[];
   generatedAt: string;
 }
-// Paket tutarliligi (2026-11-16): yeni PROD SPA filolarinda (tasima gruplari) her uygulamanin
+// Paket tutarliligi (2026-11-16): yeni PROD SPA filolarinda (2026-11-28: Glomo / Non-Glomo / Intranet) her uygulamanin
 // paketi her sunucuda ayni mi. Sunucu: server/nginx-console/paket-tutarlilik.cjs.
 export interface NcPaketHucre {
   host: string;
@@ -251,16 +251,182 @@ export interface NcPaketGrup {
     olculen: number;
     sunucu: number;
   };
+  /** Filo ozeti (2026-11-28); eski sunucu yanitinda yok. */
+  ozet?: NcPaketOzet;
   apps: NcPaketUygulama[];
   ayni: { key: string; version: string | null }[];
   tanimsiz: { key: string; hosts: string[] }[];
+}
+export interface NcPaketOzet {
+  sunucuSayisi: number;
+  olculen: number;
+  olculemeyen: { host: string; durum: NcPaketSunucu['durum']; neden: string | null }[];
+  uygulama: number;
+  ayni: number;
+  farkli: number;
+  eksik: number;
+  olculemedi: number;
+  surumFarki: number;
+  dosyaFarki: number;
+  sikistirmaBayat: number;
+  tanimsizDizin: number;
+  sonOlcum: string | null;
+  sonOlcumEksik: boolean;
+  sonOlcumBayat: boolean;
+}
+/** Uc filo (server/nginx-console/filolar.cjs) uyarilari. */
+export interface NcFiloBilgisi {
+  uyarilar: {
+    kod: 'filo_kesisimi' | 'beklenmeyen_sayi' | 'bos_filo';
+    host?: string;
+    filolar?: string[];
+    filo?: string;
+    sayi?: number;
+    beklenen?: number | null;
+  }[];
+  haric: { host: string; filo: string; neden: 'intranet' | 'glomo' | 'prod-degil' }[];
+  beklenen: number | null;
+  hata: string | null;
 }
 export interface NcPaketResult {
   ok: boolean;
   message?: string;
   groups: NcPaketGrup[];
+  filo?: NcFiloBilgisi;
   tazeSaat?: number;
   generatedAt?: string;
+}
+// Servisler (2026-11-29): filo x servis x uygulama tanim / surum / networkDomain uygunlugu + Kural A.
+// Sunucu: server/nginx-console/servis-envanter.cjs. IP ve ham sha sunucudan gelmez.
+export interface NcServisHucre {
+  tanim: 'var' | 'yok' | 'olculemedi';
+  neden?: string | null;
+  servisYok?: boolean;
+  location?: string;
+  include?: string;
+  imza?: string | null;
+  paket: 'var' | 'yok' | 'okunamadi' | 'olculemedi';
+  version: string | null;
+  versionZamani: string | null;
+}
+export type NcUygunluk = 'uygun' | 'ihlal' | 'bilinmiyor';
+export interface NcServisSatiri {
+  key: string;
+  ns: string;
+  app: string;
+  hucreler: Record<string, NcServisHucre>;
+  tanimDurumu: 'esit' | 'eksik' | 'farkli' | 'olculemedi';
+  tanimEksik: string[];
+  surumDurumu: 'ayni' | 'eksik' | 'farkli' | 'olculemedi';
+  surumKismi: boolean;
+  fark: string[];
+  cogunlukSurum: string | null;
+  varyantlar: { version: string | null; hosts: string[] }[];
+  networkDomain: {
+    deger: string | null;
+    durum: string | null;
+    varsayilan: boolean;
+    eksikCluster: number;
+    /** yetki-yok: Admin olmayana ND kirpildi (App Hub yetkisi). */
+    eslesme: 'dogrudan' | 'prod-eki' | 'eslesmedi' | 'yetki-yok';
+    namespace: string | null;
+    /** Karar havuzundaki olculmus cluster okumasi eski: ihlal / uygun denmez. */
+    bayat: boolean;
+    okumaZamani: string | null;
+  };
+  uygunluk: NcUygunluk;
+  uygunlukSebep: string | null;
+  kismi: boolean;
+}
+export interface NcServis {
+  servis: string;
+  hukum: 'esit' | 'farkli' | 'olculemedi';
+  servisYok: string[];
+  sayac: {
+    uygulama: number;
+    tanimEksik: number;
+    tanimFarkli: number;
+    surumFarkli: number;
+    ndIhlal: number;
+    ndBilinmiyor: number;
+  };
+  uygulamalar: NcServisSatiri[];
+}
+export interface NcServisFilo {
+  id: 'glomo' | 'nonglomo' | 'intranet';
+  label: string;
+  hosts: string[];
+  sunucular: {
+    host: string;
+    durum: NcPaketSunucu['durum'] | 'conf-okunamadi';
+    neden: string | null;
+    seenAt: string | null;
+    servisler: string[];
+    /** Dokumde olmayan (symlink, conf disi) include edilen .conf yollari (en cok 20). */
+    kirikInclude: string[];
+  }[];
+  uyarilar: { kod: 'cok_servis'; key: string; servisler: string[] }[];
+  servisler: NcServis[];
+}
+export type NcKuralAKova =
+  | 'donusturulmeli'
+  | 'donusturulmeli-istek-yok'
+  | 'istek-olculemedi'
+  | 'rp-olculemedi'
+  | 'nginx-olculemedi'
+  | 'spa-olculemedi'
+  | 'spa-kesfinde-yok'
+  | 'celiski'
+  | 'olculemedi'
+  | 'nd-bayat'
+  | 'ortam-bilinmiyor';
+export interface NcKuralASatiri {
+  namespace: string;
+  uygulama: string;
+  kova: NcKuralAKova;
+  celiskiYonu: 'dokum-tanimli' | 'rp-tanimli' | null;
+  spa: string | null;
+  ag: string | null;
+  rp: string | null;
+  istek: string | null;
+  networkDomain: {
+    deger: string | null;
+    durum: string;
+    eksikCluster: number;
+    bayat: boolean;
+    okumaZamani: string | null;
+    clusterlar: { cluster: string; etkin: string | null }[];
+  };
+  intranetFiloda: boolean;
+}
+export interface NcServisEnvanter {
+  ok: boolean;
+  message?: string;
+  generatedAt?: string;
+  tazeSaat?: number;
+  filo?: NcFiloBilgisi;
+  nd?: {
+    sonKosu: { durum?: string; bitis?: string | null } | null;
+    kesildi: boolean;
+    okunamadi: string | null;
+    /** networkDomain tablosu bos ya da hic olculmus satir yok (tarama kosmamis). */
+    olcumYok?: boolean;
+    /** Admin olmayan: networkDomain ve Kural A kirpildi. */
+    yetkiYok?: boolean;
+  };
+  spa?: { okunamadi: string | null; hesaplandi: string | null };
+  filolar: NcServisFilo[];
+  /** null: Admin olmayana kirpildi (nd.yetkiYok). */
+  kuralA?: {
+    kovalar: NcKuralAKova[];
+    sayac: Record<NcKuralAKova, number>;
+    ortamDisi: Record<string, number>;
+    nginxOlculemedi: boolean;
+    spaOkunamadi: boolean;
+    ndOkunamadi: boolean;
+    nd: { toplam: number; olculen: number; olculemeyenAtlanan: number; olcumYok: boolean };
+    satirlar: NcKuralASatiri[];
+  } | null;
 }
 export interface NcOrphansResult {
   ok: boolean;
@@ -890,6 +1056,11 @@ export const nginxConsoleApi = {
     fetch(`${BASE}/drift/paket`)
       .then(safeJson)
       .then(listeli<NcPaketResult>('groups', 'Paket tutarlılığı')),
+  /** Servis envanteri: filo x servis x uygulama + Kural A (intranete donusturulmeli). */
+  servisEnvanteri: (fresh = false): Promise<NcServisEnvanter> =>
+    fetch(`${BASE}/drift/servis${fresh ? '?fresh=1' : ''}`)
+      .then(safeJson)
+      .then(listeli<NcServisEnvanter>('filolar', 'Servis envanteri', 'nd')),
   orphans: (host?: string): Promise<NcOrphansResult> =>
     fetch(`${BASE}/orphans${host ? `?host=${encodeURIComponent(host)}` : ''}`)
       .then(safeJson)

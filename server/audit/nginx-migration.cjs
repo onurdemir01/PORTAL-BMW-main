@@ -1322,6 +1322,8 @@ module.exports = {
   isSpaApp,
   isSpaLabel,
   migrationGroups,
+  // conf.d ad kurali (<SERVIS>-<ORTAM>): Tutarlilik > Servisler de ayni kurali kullanir (kopyalanmaz).
+  servisOfVhost,
   SPA_RE,
   _hostOf: hostOf,
   // Yuk olcumu ortak kurali (denetim.cjs + spa-report/index.cjs + bu dosya).

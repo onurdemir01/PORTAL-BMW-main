@@ -1,7 +1,8 @@
 // src/components/nginx_console/PaketTutarlilik.tsx — Nginx Hub › Tutarlılık › Paketler (2026-11-16).
 //
 // Kullanici: "Glomo sunucularinin her zaman ve her sartta esit oldugunu bilmek istiyorum." Yeni
-// PROD SPA filolarinda (tasima gruplari: Glomo ve digeri) her SPA uygulamasinin paketi (.version,
+// PROD SPA filolarinda (2026-11-28: Glomo / Non-Glomo / Intranet, filolar.cjs; filo uyarilari
+// FiloUyarilari) her SPA uygulamasinin paketi (.version,
 // dosya icerigi ozeti, config ozeti) her sunucuda ayni mi. Sunucu: nginx-console/paket-tutarlilik.cjs.
 // Hukum: EŞİT yalniz tum sunucular taze olculmusken; olculemeyen sunucu "esit" sayilmaz.
 import React, { useCallback, useState } from 'react';
@@ -15,10 +16,12 @@ import {
   nginxConsoleApi,
   type NcPaketGrup,
   type NcPaketHucre,
+  type NcPaketOzet,
   type NcPaketResult,
   type NcPaketSunucu,
   type NcPaketUygulama,
 } from '@/api/nginxConsoleApi';
+import { FiloUyarilari } from './FiloUyarilari';
 
 const HUKUM: Record<
   NcPaketGrup['hukum'],
@@ -125,6 +128,7 @@ export function PaketTutarlilik({ onOpen }: { onOpen: (host: string) => void }) 
           <ArrowPathIcon className={`w-3.5 h-3.5 inline ${loading ? 'animate-spin' : ''}`} /> Yenile
         </button>
       </div>
+      <FiloUyarilari filo={data.filo} />
       {data.groups.map((g) => (
         <GrupKart key={g.id} g={g} onOpen={onOpen} />
       ))}
@@ -133,6 +137,24 @@ export function PaketTutarlilik({ onOpen }: { onOpen: (host: string) => void }) 
           Hesaplandı: {fmtDateTime(data.generatedAt)}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Filo ozeti (paket-tutarlilik filoOzeti): fark turune gore sayilar ve en eski olcum. */
+function FiloOzeti({ o, id }: { o: NcPaketOzet; id: string }) {
+  const uyari = { color: 'var(--status-warning-text)' };
+  return (
+    <div
+      className="w-full text-[11px] tabular-nums"
+      style={{ color: 'var(--text-muted)' }}
+      data-testid={`paket-ozet-${id}`}
+    >
+      {fmtNumber(o.surumFarki)} sürüm farkı · {fmtNumber(o.dosyaFarki)} dosya/config farkı ·{' '}
+      {fmtNumber(o.sikistirmaBayat)} bayat sıkıştırma · {fmtNumber(o.tanimsizDizin)} tanımsız dizin
+      · en eski ölçüm {o.sonOlcum ? fmtDateTime(o.sonOlcum) : 'yok'}
+      {o.sonOlcumBayat && <span style={uyari}> (eski)</span>}
+      {o.sonOlcumEksik && <span style={uyari}> · bazı sunucuların ölçümü yok</span>}
     </div>
   );
 }
@@ -186,6 +208,7 @@ function GrupKart({ g, onOpen }: { g: NcPaketGrup; onOpen: (host: string) => voi
           )}{' '}
           · {g.sayac.olculen}/{g.sayac.sunucu} sunucu ölçüldü
         </div>
+        {g.ozet && <FiloOzeti o={g.ozet} id={g.id} />}
       </div>
       <div className="p-3 space-y-3">
         <div className="flex flex-wrap gap-2">

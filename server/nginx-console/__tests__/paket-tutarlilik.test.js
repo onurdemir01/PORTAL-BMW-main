@@ -16,6 +16,8 @@
 //   PT9 okunamayan uygulama (www giremedi, dosya okunamadi) esit sayilmaz; okunabilenler farkliysa farkli
 //   PT10 karsilastirilacak uygulama yoksa (dizin yok / bos bolum) hukum esit degil
 //   PT11 kaynagindan eski .gz/.br (bayat sikistirma) esit dedirtmez
+//   PT12 filo ozeti (2026-11-28, uc filo): fark turu sayaclari, olculemeyen sunucular, en eski olcum
+//        ve bayatligi; olculemeyen sunucu varken de kesin fark sayilir
 'use strict';
 
 const { test } = require('node:test');
@@ -282,11 +284,11 @@ test('PT7 eski semadaki ozet yan dosyasi (pkgs yok) kullanilmaz, dokumden yenide
   assert.equal(yan.ozetSurumu, 2, 'yan dosya yeni semayla yeniden yazilmali');
 });
 
-test('PT8 uctan uca: raw dokumleri + _seen.json -> /drift/paket yaniti (MIGRATION_GROUPS)', () => {
+test('PT8 uctan uca: raw dokumleri + _seen.json -> /drift/paket yaniti (uc filo, filolar.cjs)', () => {
   const dir = geciciDizin();
   const idx = require('../index.cjs');
-  const { migrationGroups } = require('../../audit/nginx-migration.cjs');
-  const glomo = migrationGroups().find((g) => g.id === 'glomo').newHosts;
+  const { filolar } = require('../filolar.cjs');
+  const glomo = filolar().filolar.find((g) => g.id === 'glomo').hosts;
   // Glomo: biri ayni surumde farkli dosyalarla (fund-coach olayi), biri dokumsuz
   glomo.slice(0, -1).forEach((h, i) => {
     fs.writeFileSync(
@@ -308,8 +310,10 @@ test('PT8 uctan uca: raw dokumleri + _seen.json -> /drift/paket yaniti (MIGRATIO
   assert.equal(r.ok, true);
   assert.deepEqual(
     r.groups.map((g) => g.id),
-    migrationGroups().map((g) => g.id),
+    ['glomo', 'nonglomo', 'intranet'],
   );
+  assert.equal(r.filo.hata, null);
+  assert.deepEqual(r.filo.uyarilar, []);
   const g = r.groups.find((x) => x.id === 'glomo');
   assert.deepEqual(g.hosts, [...glomo].sort());
   assert.equal(g.hukum, 'farkli');
@@ -320,10 +324,19 @@ test('PT8 uctan uca: raw dokumleri + _seen.json -> /drift/paket yaniti (MIGRATIO
   const son = glomo[glomo.length - 1];
   assert.equal(g.sunucular.find((s) => s.host === son).durum, 'dokum-yok');
   assert.equal(g.sayac.olculen, glomo.length - 1);
-  // diger grubun hicbir dokumu yok: esit DEGIL, olculemedi
-  const diger = r.groups.find((x) => x.id !== 'glomo');
-  assert.equal(diger.hukum, 'olculemedi');
-  assert.equal(diger.sayac.olculen, 0);
+  assert.equal(g.ozet.dosyaFarki, 1);
+  assert.equal(g.ozet.surumFarki, 0);
+  assert.deepEqual(
+    g.ozet.olculemeyen.map((s) => [s.host, s.durum]),
+    [[son, 'dokum-yok']],
+  );
+  // diger filolarin hicbir dokumu yok: esit DEGIL, olculemedi
+  for (const diger of r.groups.filter((x) => x.id !== 'glomo')) {
+    assert.equal(diger.hukum, 'olculemedi', diger.id);
+    assert.equal(diger.sayac.olculen, 0, diger.id);
+    assert.equal(diger.ozet.sonOlcum, null, diger.id);
+    assert.equal(diger.ozet.sonOlcumBayat, true, diger.id);
+  }
 });
 
 test('PT9 okunamayan uygulama esit sayilmaz; okunabilenler farkliysa hukum farkli', () => {
@@ -393,4 +406,49 @@ test('PT11 kaynagindan eski .gz/.br esit dedirtmez (tum sunucularda ayni olsa da
     hesapla({ ORNGXP40: veri(hepsi), ORNGXP41: veri(hepsi), ORNGXAP34: veri(hepsi) }).hukum,
     'farkli',
   );
+});
+
+test('PT12 filo ozeti: fark turu sayaclari, olculemeyenler, en eski olcum', () => {
+  const ana = [pkg('ns', 'surum'), pkg('ns', 'dosya'), pkg('ns', 'sik'), pkg('ns', 'ayni')];
+  const sapan = [
+    pkg('ns', 'surum', { version: '0.9.0-7-prod' }),
+    pkg('ns', 'dosya', { config: 'dddddddddddd' }),
+    pkg('ns', 'sik', { bayatSikistirma: 2 }),
+    pkg('ns', 'ayni'),
+  ];
+  const eski = '2026-11-16T13:00:00Z';
+  const g = hesapla({
+    ORNGXP40: veri(ana),
+    ORNGXP41: veri(sapan, eski),
+    ORNGXAP34: { ozet: null, seenAt: null },
+  });
+  assert.equal(g.hukum, 'farkli', 'olculemeyen sunucu varken de fark kesin');
+  assert.deepEqual(
+    { ...g.ozet, olculemeyen: g.ozet.olculemeyen.map((s) => s.host) },
+    {
+      sunucuSayisi: 3,
+      olculen: 2,
+      olculemeyen: ['ORNGXAP34'],
+      uygulama: 4,
+      ayni: 1,
+      farkli: 3,
+      eksik: 0,
+      olculemedi: 0,
+      surumFarki: 1,
+      dosyaFarki: 1,
+      sikistirmaBayat: 1,
+      tanimsizDizin: 0,
+      sonOlcum: new Date(eski).toISOString(),
+      sonOlcumEksik: true,
+      sonOlcumBayat: false,
+    },
+  );
+  const bayat = hesapla({
+    ORNGXP40: veri(ana, '2026-11-16T10:00:00Z'),
+    ORNGXP41: veri(ana),
+    ORNGXAP34: veri(ana),
+  });
+  assert.equal(bayat.ozet.sonOlcumBayat, true, 'TAZE_SAAT asan en eski olcum bayat');
+  assert.equal(bayat.ozet.sonOlcumEksik, false);
+  assert.equal(bayat.ozet.surumFarki + bayat.ozet.dosyaFarki, 0);
 });

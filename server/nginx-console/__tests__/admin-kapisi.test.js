@@ -27,6 +27,7 @@ const ACIK = [
   '/certs',
   '/drift',
   '/drift/paket',
+  '/drift/servis',
   '/orphans',
   '/ratelimit',
   '/ratelimit.csv',
