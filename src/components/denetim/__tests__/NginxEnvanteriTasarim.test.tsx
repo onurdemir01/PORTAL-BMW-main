@@ -1,7 +1,8 @@
 // src/components/denetim/__tests__/NginxEnvanteriTasarim.test.tsx
 //
 // Nginx Hub > Envanter yeniden tasarım + elle etiket (kullanıcı, 2026-11-12).
-//   ET1 filo özeti: ortamlar ad kalıbından (PROD/QA/TEST), kalıp dışı ayrı kova
+//   ET1 filo özeti: ortamlar ad kalıbından iki kategoriye (Production / Non-Production, 2026-11-30),
+//       kalıp dışı ayrı kova; kartta ham ortam dökümü
 //   ET2 "Sürüm uyumu" şeridi YOK (kullanıcı, 2026-11-14); Sürümler sekmesinde major.minor ailesi,
 //       sürüm rozeti Sunucular'ı o sürüme süzer; süzgeç kaldırılabilir
 //   ET3 ortam kartı Sunucular'ı o ortama süzer
@@ -148,20 +149,38 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     api.set.mockReset().mockResolvedValue({ ok: true });
   });
 
-  it('ET1 filo özeti ortamları ad kalıbından sayar', async () => {
+  it('ET1 filo özeti ortamları ad kalıbından iki kategoriye sayar; kalıp dışı ayrı kova', async () => {
     render(<NginxEnvanteri />);
     const ozet = await screen.findByTestId('filo-ozeti');
     expect(within(ozet).getByText('5')).toBeTruthy();
+    expect(within(ozet).getByText(/3 kategori/)).toBeTruthy();
     for (const [ad, n] of [
-      ['PROD', '2'],
-      ['QA', '1'],
-      ['TEST', '1'],
+      ['Production', '2'],
+      ['Non-Production', '2'],
       ['Kalıp dışı', '1'],
     ]) {
       const d = within(ozet).getByRole('button', { name: new RegExp(`^${ad}\\s*${n}$`) });
       expect(d).toBeTruthy();
     }
-    expect(screen.getAllByTestId('ortam-karti')).toHaveLength(4);
+    // Eski ortam adları (QA / TEST) ayrı düğme değil; ayrıntı ipucunda ve kartta kalır.
+    expect(within(ozet).queryByRole('button', { name: /^QA/ })).toBeNull();
+    expect(within(ozet).queryByRole('button', { name: /^TEST/ })).toBeNull();
+    expect(
+      within(ozet)
+        .getByRole('button', { name: /^Non-Production/ })
+        .getAttribute('title'),
+    ).toBe('Non-Production sunucularını listele (QA 1 · TEST 1)');
+    const kartlar = screen.getAllByTestId('ortam-karti');
+    expect(kartlar.map((k) => k.querySelector('h3')!.textContent)).toEqual([
+      'Production',
+      'Non-Production',
+      'Kalıp dışı',
+    ]);
+    // Ham ortam dökümü kartta görünmez, başlığın ipucunda kalır.
+    const dokum = within(kartlar[1]).getByTestId('ortam-alt-dokum');
+    expect(dokum.textContent).toBe('Non-Production');
+    expect(dokum.getAttribute('title')).toBe('Non-Production: QA 1 · TEST 1');
+    expect(within(kartlar[1]).queryByText(/QA 1/)).toBeNull();
   });
 
   it('ET2 sürüm uyumu yok; aile kartındaki sürüm rozeti Sunucular listesini süzer', async () => {
@@ -191,6 +210,16 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
     const kart = (await screen.findAllByTestId('ortam-karti'))[0];
     fireEvent.click(within(kart).getByRole('button', { name: /^Sunucular/ }));
     expect(satirAdlari()).toEqual(['ORNGXAP01', 'ORNGXP01']);
+    // Non-Production kartı QA ve TEST'i birlikte süzer; Kalıp dışı ayrı kalır.
+    fireEvent.click(screen.getByRole('tab', { name: /Ortamlar/ }));
+    const np = screen.getAllByTestId('ortam-karti')[1];
+    fireEvent.click(within(np).getByRole('button', { name: /^Sunucular/ }));
+    expect(satirAdlari()).toEqual(['ORNGXQ01', 'ORNGXT01']);
+    fireEvent.click(screen.getByRole('tab', { name: /Ortamlar/ }));
+    fireEvent.click(
+      within(screen.getAllByTestId('ortam-karti')[2]).getByRole('button', { name: /^Sunucular/ }),
+    );
+    expect(satirAdlari()).toEqual(['XYZWEB01']);
   });
 
   it('ET4 elle etiketli sunucu ve süzgeç', async () => {

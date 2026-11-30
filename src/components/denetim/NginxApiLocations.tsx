@@ -6,6 +6,11 @@
 // Rate limit farkı iki ayrı şeydir ve ayrı işaretlenir:
 //   · sunucu farkı — AYNI ortamdaki sunucular farklı limit taşıyor → genelde hata
 //   · ortam farkı  — ortamlar arası limit farkı → kasıtlı olabilir (test 50, prod 300)
+//
+// İKİ KATEGORİ (kullanıcı, 2026-11-30): kolonlar, süzgeç ve CSV Production / Non-Production /
+// Kalıp dışı gösterir (NginxOrtamRozeti); hücre kategorideki ortamların sunucu BİRLEŞİMİDİR, ipucunda
+// ortam ortam sunucu adları. Farklar (limitDrift / envLimitDrift / clusterLimitDrift) sunucuda ham
+// ortam ortam hesaplanır, aynen kullanılır; satır ayrıntısı limitleri ortam ortam gösterir.
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -19,6 +24,24 @@ import { Panel, StatTile, Pill, TableShell, Th, Td, Note } from './ui';
 import { fmtDateTime } from '@/utils/datetime';
 import { API_CLUSTERS } from '../../../shared/nginxApiClusters.cjs';
 import { downloadCsv as csvDownload } from '@/utils/csv';
+import {
+  eksikKategoriMetni,
+  kategoriyeGrupla,
+  ortamAdi,
+  ortamKategorisi,
+  type OrtamKategorisi,
+} from './NginxOrtamRozeti';
+
+type KatGrup = { kat: OrtamKategorisi; ortamlar: string[] };
+
+/** Kategorideki ortamların sunucu birleşimi ve ortam ortam döküm; kategoride hiç yoksa null. */
+function kategoriSunuculari(row: NginxApiLocationRow, g: KatGrup) {
+  const bulunan = g.ortamlar.filter((e) => row.envs[e]);
+  if (!bulunan.length) return null;
+  const hosts = [...new Set(bulunan.flatMap((e) => row.envs[e].hosts))];
+  const dokum = bulunan.map((e) => `${e}: ${row.envs[e].hosts.join(', ')}`).join(' · ');
+  return { hosts, dokum };
+}
 
 const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 
@@ -89,7 +112,7 @@ export function NginxApiLocations() {
     const needle = qDeferred.trim().toLowerCase();
     return data.rows.filter((r) => {
       if (needle && !`${r.location} ${r.config}`.toLowerCase().includes(needle)) return false;
-      if (envFilter && !r.presentEnvs.includes(envFilter)) return false;
+      if (envFilter && !r.presentEnvs.some((e) => ortamKategorisi(e) === envFilter)) return false;
       if (onlyProblem && !(r.limitDrift || r.envLimitDrift || r.missingEnvs.length > 0))
         return false;
       return true;
@@ -127,15 +150,17 @@ export function NginxApiLocations() {
     );
   }
 
-  const envs = data.envs;
+  // Kolonlar kategoridir (ad `envs` kalır: nginx-api-clusters.test.js colSpan desenini izler).
+  const envs = kategoriyeGrupla(data.envs);
   const driftCount = data.rows.filter((r) => r.limitDrift).length;
   const envDriftCount = data.rows.filter((r) => r.envLimitDrift).length;
 
   return (
     <div className="space-y-3">
       <Note tone="info" title="Bu tablo nasıl okunur?">
-        Her satır <b>tek bir API yolu</b>dur (location). Hücredeki sayı, o yolun o ortamda kaç
-        sunucuda bulunduğudur; <b>—</b> o ortamda hiç bulunmadığı anlamına gelir. Bir satıra
+        Her satır <b>tek bir API yolu</b>dur (location). Hücredeki sayı, o yolun o kategoride
+        (Production / Non-Production) kaç sunucuda bulunduğudur; <b>—</b> o kategoride hiç
+        bulunmadığı anlamına gelir. Ortam ortam sunucu adları hücrenin ipucundadır. Bir satıra
         tıklayınca sunucu adları, o ortamdaki rate limit değerleri ve <b>sunucu kümesi kırılımı</b>
         (mblcustomers / customers / mcustomers — hangi gateway&apos;de var, hangisinde yok) açılır.
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -152,7 +177,11 @@ export function NginxApiLocations() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile label="API yolu (location)" value={nf(data.rows.length)} tone="accent" />
-        <StatTile label="ortam" value={nf(envs.length)} hint={envs.join(', ')} />
+        <StatTile
+          label="ortam kategorisi"
+          value={nf(envs.length)}
+          hint={envs.map((g) => `${ortamAdi(g.kat)}: ${g.ortamlar.join(', ')}`).join(' · ')}
+        />
         <StatTile
           label="sunucu farkı olan"
           value={nf(driftCount)}
@@ -186,9 +215,9 @@ export function NginxApiLocations() {
               className="px-2 py-1.5 text-xs border border-[var(--border)] rounded-lg bg-[var(--bg-surface)]"
             >
               <option value="">tüm ortamlar</option>
-              {envs.map((e) => (
-                <option key={e} value={e}>
-                  {e}
+              {envs.map((g) => (
+                <option key={g.kat} value={g.kat}>
+                  {ortamAdi(g.kat)}
                 </option>
               ))}
             </select>
@@ -216,12 +245,13 @@ export function NginxApiLocations() {
                   [
                     'konfigurasyon',
                     'yol',
-                    ...envs,
+                    ...envs.map((g) => ortamAdi(g.kat)),
                     ...API_CLUSTERS.map((c) => c.label + '_var'),
                     ...API_CLUSTERS.map((c) => c.label + '_limit'),
                     ...API_CLUSTERS.map((c) => c.label + '_eksik'),
                     ...API_CLUSTERS.map((c) => c.label + '_taranmamis'),
                     'eksik_ortam',
+                    'eksik_ortam_ayrinti',
                     'sunucu_farki',
                     'ortam_farki',
                   ],
@@ -230,7 +260,7 @@ export function NginxApiLocations() {
                     return [
                       r.config,
                       r.location,
-                      ...envs.map((e) => (r.envs[e] ? r.envs[e].hosts.join(' ') : '')),
+                      ...envs.map((g) => kategoriSunuculari(r, g)?.hosts.join(' ') ?? ''),
                       ...covRows.map((c) => `${c.present}/${c.total}`),
                       ...covRows.map((c) =>
                         c.groups
@@ -239,6 +269,7 @@ export function NginxApiLocations() {
                       ),
                       ...covRows.map((c) => c.missing.join(' ')),
                       ...covRows.map((c) => (c.notScanned || []).join(' ')),
+                      eksikKategoriMetni(r.missingEnvs, data.envs),
                       r.missingEnvs.join(' '),
                       r.limitDrift ? 'EVET' : '',
                       r.envLimitDrift ? 'EVET' : '',
@@ -266,9 +297,9 @@ export function NginxApiLocations() {
               <Th>API yolu</Th>
               <Th>Dosya</Th>
               <Th>Sunucu kümeleri</Th>
-              {envs.map((e) => (
-                <Th key={e} align="right">
-                  {e}
+              {envs.map((g) => (
+                <Th key={g.kat} align="right">
+                  {ortamAdi(g.kat)}
                 </Th>
               ))}
               <Th>Bulgu</Th>
@@ -283,6 +314,7 @@ export function NginxApiLocations() {
                   rowKey={key}
                   row={r}
                   envs={envs}
+                  tumOrtamlar={data.envs}
                   open={open === key}
                   onToggle={setOpen}
                 />
@@ -312,12 +344,14 @@ const LocationRow = React.memo(function LocationRow({
   row,
   rowKey,
   envs,
+  tumOrtamlar,
   open,
   onToggle,
 }: {
   row: NginxApiLocationRow;
   rowKey: string;
-  envs: string[];
+  envs: KatGrup[];
+  tumOrtamlar: string[];
   open: boolean;
   onToggle: (key: string | null) => void;
 }) {
@@ -360,16 +394,21 @@ const LocationRow = React.memo(function LocationRow({
             })}
           </span>
         </Td>
-        {envs.map((e) => {
-          const cell = row.envs[e];
+        {envs.map((g) => {
+          const cell = kategoriSunuculari(row, g);
           if (!cell)
             return (
-              <Td key={e} align="right" className="text-[var(--text-muted)]" title="bu ortamda yok">
+              <Td
+                key={g.kat}
+                align="right"
+                className="text-[var(--text-muted)]"
+                title={`bu kategoride yok (${g.ortamlar.join(', ')})`}
+              >
                 —
               </Td>
             );
           return (
-            <Td key={e} align="right" className="tabular-nums" title={cell.hosts.join(', ')}>
+            <Td key={g.kat} align="right" className="tabular-nums" title={cell.dokum}>
               {cell.hosts.length}
             </Td>
           );
@@ -377,7 +416,9 @@ const LocationRow = React.memo(function LocationRow({
         <Td>
           <span className="flex flex-wrap gap-1">
             {row.missingEnvs.length > 0 && (
-              <Pill tone="info">eksik: {row.missingEnvs.join(', ')}</Pill>
+              <Pill tone="info" title={`eksik ortam: ${row.missingEnvs.join(', ')}`}>
+                eksik: {eksikKategoriMetni(row.missingEnvs, tumOrtamlar)}
+              </Pill>
             )}
             {row.limitDrift && <Pill tone="danger">sunucu farkı</Pill>}
             {row.clusterLimitDrift && <Pill tone="danger">küme içi limit farkı</Pill>}
@@ -520,10 +561,11 @@ const LocationRow = React.memo(function LocationRow({
                   return (
                     <div key={e} className="flex flex-wrap items-start gap-2 text-[11px]">
                       <span
-                        className="w-16 shrink-0 font-semibold"
+                        className="w-36 shrink-0 font-semibold"
                         style={{ color: 'var(--text-secondary)' }}
+                        title={`${ortamAdi(e)} · ${e}`}
                       >
-                        {e}
+                        {ortamAdi(e)}
                       </span>
                       <span className="flex flex-wrap gap-1">
                         {c.hosts.map((h) => (

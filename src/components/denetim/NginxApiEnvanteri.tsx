@@ -11,6 +11,13 @@
 //   · ortamlar arası  — ortamların beklenen API sayısı birbirinden farklı
 //
 // Ortam bilgisi TABLODA YOKTUR; sunucu adından türetilir (server/audit/nginx-hosts.cjs).
+//
+// İKİ KATEGORİ (kullanıcı, 2026-11-30: "sadece Production ve Non-Production"): ekran ortamları
+// Production / Non-Production / Kalıp dışı olarak gösterir (NginxOrtamRozeti.ortamKategorisi).
+// BULGULAR DEĞİŞMEZ: "ortam farkı" (envInconsistent), "sunucu farkı" (hostInconsistent), eksik ortam
+// ve tutarsız konfig. sayısı sunucuda ham ortam ortam (DEV/TEST/QA ayrı) hesaplanır ve burada aynen
+// kullanılır; istemci yeniden hesaplamaz. Karşılaştırma hücresi kategorideki ortamların değerlerini
+// birleştirir (hepsi aynıysa tek sayı, farklıysa "17–20" aralığı); ortam ortam döküm hücre ipucunda.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -29,8 +36,82 @@ import { NginxInternetExpose } from './NginxInternetExpose';
 import { NginxApiLocations } from './NginxApiLocations';
 import { fmtDateTime } from '@/utils/datetime';
 import { downloadCsv as csvDownload } from '@/utils/csv';
+import {
+  BILINMIYOR_KAT,
+  eksikKategoriMetni,
+  kategoriyeGrupla,
+  ortamAdi,
+  type OrtamKategorisi,
+} from './NginxOrtamRozeti';
 
 const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
+
+type KatGrup = { kat: OrtamKategorisi; ortamlar: string[] };
+
+/** Ortama Göre satırı: kategori toplamı. Tek ortamlı kategoride sunucunun byEnv satırı aynen
+ *  kullanılır; birden çok ortamda konfigürasyon sayıları TOPLANAMAZ (aynı dosya birden çok ortamda
+ *  var), byConfig'in sunucu kırılımından birleşim olarak sayılır. */
+function kategoriOzeti(data: NginxApiResult, g: KatGrup) {
+  const satirlar = data.byEnv.filter((r) => g.ortamlar.includes(r.env));
+  const dokum = satirlar
+    .map(
+      (r) =>
+        `${r.env}: ${r.hosts} sunucu · ${r.configs} konfig. · ${r.locations} API bloğu · ${r.configsWithoutLimit} limitsiz konfig.`,
+    )
+    .join('\n');
+  const ad = ortamAdi(g.kat);
+  if (satirlar.length === 1) return { ...satirlar[0], ad, kat: g.kat, dokum };
+  const set = new Set(g.ortamlar);
+  let configs = 0;
+  let configsWithoutLimit = 0;
+  for (const c of data.byConfig) {
+    let bulundu = false;
+    let loc = 0;
+    let noLimit = 0;
+    for (const h of c.hosts)
+      if (set.has(h.env)) {
+        bulundu = true;
+        loc += h.locations;
+        noLimit += h.noLimit;
+      }
+    if (bulundu) configs += 1;
+    if (loc > 0 && noLimit === loc) configsWithoutLimit += 1;
+  }
+  const topla = (k: 'hosts' | 'locations' | 'noLimitLocations') =>
+    satirlar.reduce((a, r) => a + r[k], 0);
+  return {
+    env: g.kat,
+    ad,
+    kat: g.kat,
+    hosts: topla('hosts'),
+    configs,
+    locations: topla('locations'),
+    noLimitLocations: topla('noLimitLocations'),
+    configsWithoutLimit,
+    dokum,
+  };
+}
+
+const aralik = (lo: number, hi: number, ayrac: string) => (lo === hi ? lo : `${lo}${ayrac}${hi}`);
+
+/** Karşılaştırma hücresi: kategorideki ortamların min/max'ı birleşir; yoksa null. */
+function kategoriHucresi(row: NginxApiConfigRow, g: KatGrup) {
+  const bulunan = g.ortamlar.filter((e) => row.envs[e]);
+  const yok = g.ortamlar.filter((e) => !row.envs[e]);
+  if (!bulunan.length) return null;
+  const lo = Math.min(...bulunan.map((e) => row.envs[e].minLoc));
+  const hi = Math.max(...bulunan.map((e) => row.envs[e].maxLoc));
+  // Aynı ortamın sunucuları farklı (sunucunun hostInconsistent kuralıyla aynı ölçü).
+  const sunucuFarki = bulunan.some((e) => row.envs[e].minLoc !== row.envs[e].maxLoc);
+  const dokum = bulunan
+    .map((e) => {
+      const c = row.envs[e];
+      return `${e} ${aralik(c.minLoc, c.maxLoc, '–')} (${c.hosts} sunucu · toplam ${c.locations} location)`;
+    })
+    .concat(yok.length ? [`yok: ${yok.join(', ')}`] : [])
+    .join(' · ');
+  return { lo, hi, sunucuFarki, dokum };
+}
 
 type View = 'ortam' | 'sunucu' | 'konfig' | 'apibazli' | 'internet';
 
@@ -129,7 +210,9 @@ export function NginxApiEnvanteri() {
     );
   }
 
-  const envs = data.envs;
+  // Kolonlar = kategoriler (Production, Non-Production, Kalıp dışı; yalnız var olanlar).
+  const gruplar = kategoriyeGrupla(data.envs);
+  const katOzet = gruplar.map((g) => kategoriOzeti(data, g));
   const t = data.totals;
 
   const viewTabs = (
@@ -210,7 +293,7 @@ export function NginxApiEnvanteri() {
       {view === 'ortam' && (
         <Panel
           title="Ortama göre"
-          description="Her ortamda kaç konfigürasyonda toplam kaç API (location) bloğu tanımlı."
+          description="Her kategoride (Production / Non-Production) kaç konfigürasyonda toplam kaç API (location) bloğu tanımlı. Ortam ortam döküm satırın ipucunda."
           actions={
             <button
               onClick={() =>
@@ -224,8 +307,8 @@ export function NginxApiEnvanteri() {
                     'limitsiz_location',
                     'limitsiz_konfig',
                   ],
-                  data.byEnv.map((r) => [
-                    r.env,
+                  katOzet.map((r) => [
+                    r.ad,
                     r.hosts,
                     r.configs,
                     r.locations,
@@ -253,10 +336,10 @@ export function NginxApiEnvanteri() {
               </tr>
             </thead>
             <tbody>
-              {data.byEnv.map((r) => (
-                <tr key={r.env}>
+              {katOzet.map((r) => (
+                <tr key={r.kat} title={r.dokum}>
                   <Td>
-                    <span className="font-semibold">{r.env}</span>
+                    <span className="font-semibold">{r.ad}</span>
                   </Td>
                   <Td align="right" className="tabular-nums">
                     {nf(r.hosts)}
@@ -305,7 +388,7 @@ export function NginxApiEnvanteri() {
                   data.byHost.map((r) => [
                     r.host,
                     (r.services || []).join(' '),
-                    r.env,
+                    ortamAdi(r.env),
                     r.site,
                     r.configs,
                     r.locations,
@@ -369,7 +452,7 @@ export function NginxApiEnvanteri() {
                       <span className="text-[var(--text-muted)]">—</span>
                     )}
                   </Td>
-                  <Td>{r.env}</Td>
+                  <Td title={r.env}>{ortamAdi(r.env)}</Td>
                   <Td className="text-[var(--text-muted)]">{r.site || '—'}</Td>
                   <Td align="right" className="tabular-nums">
                     {nf(r.configs)}
@@ -391,9 +474,12 @@ export function NginxApiEnvanteri() {
         <>
           <Note tone="info" title="Bu tablo nasıl okunur?">
             Konfigürasyon dosya adları ortamdan bağımsız olarak <b>aynıdır</b>, bu yüzden her satır
-            tek bir dosyanın <b>tüm ortamlardaki</b> hâlini gösterir. Hücredeki sayı o ortamdaki API
-            (location) bloğu sayısıdır; <Code>—</Code> o ortamda dosyanın <b>hiç bulunmadığı</b>{' '}
-            anlamına gelir. Bir satıra tıklayınca sunucu kırılımı açılır.
+            tek bir dosyanın <b>tüm ortamlardaki</b> hâlini gösterir. Hücredeki sayı o kategorideki
+            (Production / Non-Production) API (location) bloğu sayısıdır; kategorideki ortamlar ya
+            da sunucular farklıysa aralık (<Code>17–20</Code>) yazılır, ortam ortam döküm hücrenin
+            ipucundadır. <Code>—</Code> o kategoride dosyanın <b>hiç bulunmadığı</b> anlamına gelir.
+            Bulgular ortam ortam (DEV / TEST / QA ayrı) hesaplanır. Bir satıra tıklayınca sunucu
+            kırılımı açılır.
             <div className="mt-1.5 flex flex-wrap gap-2">
               <Pill tone="warning">ortam farkı</Pill>
               <span>ortamların API sayısı birbirinden farklı ·</span>
@@ -430,15 +516,20 @@ export function NginxApiEnvanteri() {
                       'nginx_api_konfigurasyon',
                       [
                         'konfigurasyon',
-                        ...envs,
+                        ...gruplar.map((g) => ortamAdi(g.kat)),
                         'eksik_ortam',
+                        'eksik_ortam_ayrinti',
                         'ortam_farki',
                         'sunucu_farki',
                         'limitsiz',
                       ],
                       configRows.map((c) => [
                         c.config,
-                        ...envs.map((e) => (c.envs[e] ? c.envs[e].maxLoc : '')),
+                        ...gruplar.map((g) => {
+                          const h = kategoriHucresi(c, g);
+                          return h ? aralik(h.lo, h.hi, '-') : '';
+                        }),
+                        eksikKategoriMetni(c.missingEnvs, data.envs),
                         c.missingEnvs.join(' '),
                         c.envInconsistent ? 'EVET' : '',
                         c.hostInconsistent ? 'EVET' : '',
@@ -458,9 +549,9 @@ export function NginxApiEnvanteri() {
               <thead>
                 <tr>
                   <Th>Konfigürasyon</Th>
-                  {envs.map((e) => (
-                    <Th key={e} align="right">
-                      {e}
+                  {gruplar.map((g) => (
+                    <Th key={g.kat} align="right">
+                      {ortamAdi(g.kat)}
                     </Th>
                   ))}
                   <Th>Bulgu</Th>
@@ -471,7 +562,7 @@ export function NginxApiEnvanteri() {
                   <ConfigRow
                     key={c.config}
                     row={c}
-                    envs={envs}
+                    gruplar={gruplar}
                     open={open === c.config}
                     onToggle={() => setOpen(open === c.config ? null : c.config)}
                   />
@@ -504,12 +595,12 @@ export function NginxApiEnvanteri() {
 /** Bir konfigürasyonun ortam satırı + açılınca sunucu kırılımı. */
 function ConfigRow({
   row,
-  envs,
+  gruplar,
   open,
   onToggle,
 }: {
   row: NginxApiConfigRow;
-  envs: string[];
+  gruplar: KatGrup[];
   open: boolean;
   onToggle: () => void;
 }) {
@@ -519,34 +610,52 @@ function ConfigRow({
         <Td className="font-mono whitespace-nowrap" title={row.config}>
           {row.config}
         </Td>
-        {envs.map((e) => {
-          const cell = row.envs[e];
+        {gruplar.map((g) => {
+          const cell = kategoriHucresi(row, g);
           if (!cell)
             return (
-              <Td key={e} align="right" className="text-[var(--text-muted)]" title="bu ortamda yok">
+              <Td
+                key={g.kat}
+                align="right"
+                className="text-[var(--text-muted)]"
+                title={`bu kategoride yok (${g.ortamlar.join(', ')})`}
+              >
                 —
               </Td>
             );
-          // min != max ise aynı ortamın sunucuları arasında fark var: aralık gösterilir,
-          // tek bir sayı göstermek farkı GİZLERDİ.
-          const drift = cell.minLoc !== cell.maxLoc;
+          // Aralık gösterilir, tek bir sayı göstermek farkı GİZLERDİ. Aynı ortamın sunucuları farklıysa
+          // (sunucu farkı) kırmızı, yalnız kategorideki ortamlar farklıysa sarı.
+          let renk = '';
+          if (cell.sunucuFarki) renk = 'font-semibold text-[var(--status-danger)]';
+          else if (cell.lo !== cell.hi) renk = 'font-semibold text-[var(--status-warning)]';
           return (
-            <Td
-              key={e}
-              align="right"
-              className={`tabular-nums ${drift ? 'font-semibold text-[var(--status-danger)]' : ''}`}
-              title={`${cell.hosts} sunucu · toplam ${cell.locations} location`}
-            >
-              {drift ? `${cell.minLoc}–${cell.maxLoc}` : cell.maxLoc}
+            <Td key={g.kat} align="right" className={`tabular-nums ${renk}`} title={cell.dokum}>
+              {aralik(cell.lo, cell.hi, '–')}
             </Td>
           );
         })}
         <Td>
           <span className="flex flex-wrap gap-1">
             {row.missingEnvs.length > 0 && (
-              <Pill tone="info">eksik: {row.missingEnvs.join(', ')}</Pill>
+              <Pill tone="info" title={`eksik ortam: ${row.missingEnvs.join(', ')}`}>
+                eksik:{' '}
+                {eksikKategoriMetni(
+                  row.missingEnvs,
+                  gruplar.flatMap((g) => g.ortamlar),
+                )}
+              </Pill>
             )}
-            {row.envInconsistent && <Pill tone="warning">ortam farkı</Pill>}
+            {row.envInconsistent && (
+              <Pill
+                tone="warning"
+                title={`ortamların API sayısı: ${row.presentEnvs
+                  .filter((e) => e !== BILINMIYOR_KAT && row.envs[e])
+                  .map((e) => `${e} ${row.envs[e].maxLoc}`)
+                  .join(' · ')}`}
+              >
+                ortam farkı
+              </Pill>
+            )}
             {row.hostInconsistent && <Pill tone="danger">sunucu farkı</Pill>}
             {row.noLimitEverywhere && <Pill tone="warning">limitsiz</Pill>}
           </span>
@@ -554,7 +663,7 @@ function ConfigRow({
       </tr>
       {open && (
         <tr>
-          <td colSpan={envs.length + 2} className="p-0">
+          <td colSpan={gruplar.length + 2} className="p-0">
             <div className="px-4 py-3 bg-[var(--bg-elevated)]/50 border-t border-[var(--border-subtle)]">
               <div className="text-[11px] font-semibold text-[var(--text-secondary)] mb-1.5">
                 Sunucu kırılımı — {row.config}
@@ -569,7 +678,7 @@ function ConfigRow({
                       background: 'var(--bg-surface)',
                       color: 'var(--text-secondary)',
                     }}
-                    title={`${h.env}${h.site ? ' · ' + h.site : ''} · ${h.noLimit} limitsiz location`}
+                    title={`${ortamAdi(h.env)} · ${h.env}${h.site ? ' · ' + h.site : ''} · ${h.noLimit} limitsiz location`}
                   >
                     {h.host}
                     <span className="ml-1.5 tabular-nums font-semibold text-[var(--text-primary)]">

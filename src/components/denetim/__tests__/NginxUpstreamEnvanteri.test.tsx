@@ -1,7 +1,8 @@
 // src/components/denetim/__tests__/NginxUpstreamEnvanteri.test.tsx
 //
 // Nginx Hub > Envanter > Upstream Envanteri (kullanıcı, 2026-11-19).
-//   UU1 özet: bağlı / toplam, kullanılmayan, doğrudan adres; süzgeç (bağlı / bağlı değil) + ortam + arama
+//   UU1 özet: bağlı / toplam, kullanılmayan, doğrudan adres; süzgeç (bağlı / bağlı değil) + ortam
+//       (iki kategori: Production / Non-Production, 2026-11-30) + arama
 //   UU2 satır açılınca upstream'ler: tüm arka uçlar, ayar rozetleri, kullanan server_name · location,
 //       kullanılmayan upstream, upstream'i atlayan location
 //   UU3 tarama tam server listesini içermiyorsa uyarı + "tam liste değil" (tek arka uç sanılmaz)
@@ -190,6 +191,18 @@ describe('NginxUpstreamEnvanteri', () => {
       'ORNGXP01',
     ]);
     fireEvent.click(screen.getByRole('button', { name: /Bağlı değil/ }));
+    expect(screen.getAllByRole('button', { name: /^ORNGX/ }).map((b) => b.textContent)).toEqual([
+      'ORNGXT01',
+      'ORNGXT02',
+    ]);
+    // Ortam süzgeci iki kategori (2026-11-30): ham TEST -> Non-Production.
+    const secim = screen.getByLabelText('Ortam') as HTMLSelectElement;
+    expect([...secim.options].map((o) => [o.value, o.textContent])).toEqual([
+      ['', 'Tüm ortamlar'],
+      ['PROD', 'Production'],
+      ['NONPROD', 'Non-Production'],
+    ]);
+    fireEvent.change(secim, { target: { value: 'NONPROD' } });
     expect(screen.getAllByRole('button', { name: /^ORNGX/ }).map((b) => b.textContent)).toEqual([
       'ORNGXT01',
       'ORNGXT02',
@@ -621,6 +634,9 @@ describe('NginxUpstreamEnvanteri', () => {
       '* 10.1.2.50 10.9.9.9',
       '10.9.9.9',
     ]);
+    // ortam kolonu kategori adı (ham PROD / TEST yerine).
+    expect(ob[6]).toBe('ortam');
+    expect(orows.map((r: unknown[]) => r[6])).toEqual(['Production', 'Non-Production']);
   });
 
   it('UU9b okunamayan ağ / listen notu; boş alanlar; CSV notu; eşleşmeyen sunucu sayısı', async () => {

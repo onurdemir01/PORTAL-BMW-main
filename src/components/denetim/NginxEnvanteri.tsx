@@ -35,6 +35,12 @@
 //   - Ortam kartında nginx ve işletim sistemi bölümleri lokasyonla aynı satır görünümü (DagilimSatirlari);
 //     Sürümler'de her tam sürüm kendi satırında, major.minor ailesi başlığı altında.
 //   - Sunucular / Service'ler sekmelerinde yalnız sürüm metni değişti.
+//
+// İKİ KATEGORİ (kullanıcı, 2026-11-30: "dev/test/qa/edu diye ayırmayalım, sadece Production ve
+// Non-Production"): ortam çubuğu, Ortamlar kartları, süzgeç, sıralama, Service ortamları ve CSV artık
+// Production / Non-Production / Kalıp dışı gösterir (NginxOrtamRozeti.ortamKategorisi). Yukarıdaki
+// "ortam başına kart" kategori başına karta döndü; karttaki ham ortam dökümü ("QA 8 · TEST 3") ve
+// rozet ipucu ayrıntıyı korur. Kalıp dışı sunucu ayrı kovada kalır (sessizce bir kategoriye atılmaz).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -61,7 +67,16 @@ import { downloadCsv as csvDownload } from '@/utils/csv';
 import { useAuth } from '@/contexts/AuthContext';
 import { NginxEtiketPenceresi } from './NginxEtiketPenceresi';
 import { NginxUpstreamEnvanteri } from './NginxUpstreamEnvanteri';
-import { OrtamRozeti, ortamAdi, ortamRengi } from './NginxOrtamRozeti';
+import {
+  KATEGORI_SIRA,
+  OrtamRozeti,
+  kategoriAyrintisi,
+  kategoriSirala,
+  kategoriyeGrupla,
+  ortamAdi,
+  ortamKategorisi,
+  ortamRengi,
+} from './NginxOrtamRozeti';
 
 const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 
@@ -70,17 +85,21 @@ const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 // nginx kalıbı dışındaki adlarda rakamlardan önceki harf: P/Q/T/D/A). Tablodaki `env` yalnız
 // production/non-production; kalıp dışı sunucu "Kalıp dışı" kovasında görünür (sessizce bir ortama
 // atılmaz).
-const ORTAM_SIRA = ['PROD', 'QA', 'TEST', 'DEV', 'EDU', 'ALPHA', 'BILINMIYOR'] as const;
+// GÖRÜNÜM iki kategoridir (2026-11-30): Production / Non-Production / Kalıp dışı (NginxOrtamRozeti).
+// ortamOf ham ortamı döndürmeye devam eder (arama, ipucu, kart içi döküm); gruplama, süzgeç,
+// sıralama ve CSV kategoriOf ile yapılır.
 export function ortamOf(h: NginxInvHost): string {
   const e = (h.envByName || '').toUpperCase();
   if (e && e !== 'BILINMIYOR') return e;
   return h.env === 'production' ? 'PROD' : 'BILINMIYOR';
 }
-const ortamSirala = (a: string, b: string) => {
-  const ia = ORTAM_SIRA.indexOf(a as (typeof ORTAM_SIRA)[number]);
-  const ib = ORTAM_SIRA.indexOf(b as (typeof ORTAM_SIRA)[number]);
-  return (ia < 0 ? 50 : ia) - (ib < 0 ? 50 : ib) || a.localeCompare(b);
-};
+export const kategoriOf = (h: NginxInvHost): string => ortamKategorisi(ortamOf(h));
+/** Kategori içindeki ham ortam dökümü: "QA 8 · TEST 3" (çoktan aza). */
+const altDokum = (alt: Map<string, number>) =>
+  [...alt.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([e, c]) => `${e} ${c}`)
+    .join(' · ');
 
 /** "16G" / "512M" -> GiB (sunucu özetindeki toGiB ile aynı kural); çözülemezse null. */
 function gib(v: string | null): number | null {
@@ -1132,6 +1151,7 @@ export function NginxEnvanteri() {
       string,
       {
         ortam: string;
+        alt: Map<string, number>;
         hosts: NginxInvHost[];
         lok: Map<string, number>;
         surum: Map<string, number>;
@@ -1143,10 +1163,11 @@ export function NginxEnvanteri() {
       }
     >();
     for (const h of data?.hosts ?? []) {
-      const o = ortamOf(h);
+      const o = kategoriOf(h);
       if (!m.has(o))
         m.set(o, {
           ortam: o,
+          alt: new Map(),
           hosts: [],
           lok: new Map(),
           surum: new Map(),
@@ -1158,6 +1179,8 @@ export function NginxEnvanteri() {
         });
       const g = m.get(o)!;
       g.hosts.push(h);
+      const ham = ortamOf(h);
+      g.alt.set(ham, (g.alt.get(ham) || 0) + 1);
       const lok = h.location && h.location !== '(bilinmiyor)' ? h.location : 'lokasyonsuz';
       g.lok.set(lok, (g.lok.get(lok) || 0) + 1);
       const v = surumAnahtari(h.nginx_version);
@@ -1170,7 +1193,7 @@ export function NginxEnvanteri() {
       g.bellek += gib(h.memory) || 0;
       if (h.etiket) g.etiketli += 1;
     }
-    return [...m.values()].sort((a, b) => ortamSirala(a.ortam, b.ortam));
+    return [...m.values()].sort((a, b) => kategoriSirala(a.ortam, b.ortam));
   }, [data]);
 
   const etiketliSayi = useMemo(() => (data?.hosts ?? []).filter((h) => h.etiket).length, [data]);
@@ -1179,7 +1202,7 @@ export function NginxEnvanteri() {
     if (!data) return [];
     const needle = q.trim().toLowerCase();
     const rows = data.hosts.filter((h) => {
-      if (ortamSuz && ortamOf(h) !== ortamSuz) return false;
+      if (ortamSuz && kategoriOf(h) !== ortamSuz) return false;
       if (
         surumSuz &&
         (surumTuru === 'os'
@@ -1189,14 +1212,14 @@ export function NginxEnvanteri() {
         return false;
       if (etiketliSuz && !h.etiket) return false;
       if (!needle) return true;
-      return `${h.hostname} ${h.fqdn || ''} ${ortamOf(h)} ${h.location || ''} ${h.services || ''} ${h.ip || ''} ${h.domain || ''} ${h.subnet || ''} ${h.nginx_version || ''} ${surumEtiketi(h.nginx_version)} ${h.os || ''}`
+      return `${h.hostname} ${h.fqdn || ''} ${ortamAdi(ortamOf(h))} ${ortamOf(h)} ${h.location || ''} ${h.services || ''} ${h.ip || ''} ${h.domain || ''} ${h.subnet || ''} ${h.nginx_version || ''} ${surumEtiketi(h.nginx_version)} ${h.os || ''}`
         .toLowerCase()
         .includes(needle);
     });
     const deger = (h: NginxInvHost): string | number | null => {
       switch (sira.k) {
         case 'ortam':
-          return ORTAM_SIRA.indexOf(ortamOf(h) as (typeof ORTAM_SIRA)[number]);
+          return KATEGORI_SIRA.indexOf(ortamKategorisi(ortamOf(h)));
         case 'location':
           return h.location || '';
         case 'ip':
@@ -1248,9 +1271,12 @@ export function NginxEnvanteri() {
         const hs = (s.hostnames ?? [])
           .map((h) => hostByName.get(h))
           .filter((h): h is NginxInvHost => !!h);
-        const ortamSet = hs.length ? [...new Set(hs.map(ortamOf))].sort(ortamSirala) : s.envs;
+        // Sunucu eşleşmezse yedek s.envs sunucudaki 'production'/'non-production' kovasıdır.
+        // Ham ortamlar kategoriye toplanır: rozet kategori adını, ipucu ham ortamları gösterir.
+        const hamOrtamlar = hs.length ? hs.map(ortamOf) : s.envs;
+        const ortamGruplari = kategoriyeGrupla([...hamOrtamlar].sort(kategoriSirala));
         const elle = hs.some((h) => elleAdlar(h).has(s.service));
-        return { ...s, hs, ortamSet, elle };
+        return { ...s, hs, ortamGruplari, elle };
       });
   }, [data, sq, hostByName]);
 
@@ -1354,7 +1380,8 @@ export function NginxEnvanteri() {
               </span>
             </div>
             <p className="mt-1.5 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-              {nf(ortamlar.length)} ortam · {nf(lokasyonSayi)} lokasyon · {nf(t.services)} service
+              {nf(ortamlar.length)} kategori · {nf(lokasyonSayi)} lokasyon · {nf(t.services)}{' '}
+              service
               {etiketliSayi > 0 && ` · ${nf(etiketliSayi)} elle etiketli`}
             </p>
 
@@ -1371,7 +1398,7 @@ export function NginxEnvanteri() {
                     width: `${(o.hosts.length / n) * 100}%`,
                     background: ortamRengi(o.ortam),
                   }}
-                  title={`${ortamAdi(o.ortam)}: ${o.hosts.length} sunucu`}
+                  title={`${ortamAdi(o.ortam)}: ${o.hosts.length} sunucu (${altDokum(o.alt)})`}
                 />
               ))}
             </div>
@@ -1383,7 +1410,7 @@ export function NginxEnvanteri() {
                   onClick={() => sunuculariAc({ ortam: o.ortam })}
                   className="inline-flex items-center gap-1.5 text-[12px] rounded hover:underline"
                   style={{ color: 'var(--text-secondary)' }}
-                  title={`${ortamAdi(o.ortam)} sunucularını listele`}
+                  title={`${ortamAdi(o.ortam)} sunucularını listele (${altDokum(o.alt)})`}
                 >
                   <span
                     aria-hidden="true"
@@ -1555,6 +1582,8 @@ export function NginxEnvanteri() {
                             color: 'var(--text-primary)',
                             fontFamily: 'var(--font-display)',
                           }}
+                          title={`${ortamAdi(o.ortam)}: ${altDokum(o.alt)}`}
+                          data-testid="ortam-alt-dokum"
                         >
                           {ortamAdi(o.ortam)}
                         </h3>
@@ -1663,6 +1692,8 @@ export function NginxEnvanteri() {
           <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
             Ortam sunucu adı kalıbından gelir (…NGXP / …RVPP = PROD, …Q = QA, …T = TEST, …D = DEV);
             kalıbın yanılttığı sunucular kurum ayarındaki ortam istisnalarından okunur (ör. EDU).
+            PROD = Production; QA / TEST / DEV / EDU / ALPHA = Non-Production; hiçbir kurala uymayan
+            = Kalıp dışı.
             {t.envCorrected
               ? ` ${nf(t.envCorrected)} sunucuda tablodaki ortam kalıpla çelişiyordu; kalıp esas alındı.`
               : ''}
@@ -1729,11 +1760,19 @@ export function NginxEnvanteri() {
               onClick={() =>
                 csvDownload(
                   'nginx_envanter_service',
-                  ['service', 'sunucu', 'ortamlar', 'sunucular', 'nginx_surumleri'],
+                  [
+                    'service',
+                    'sunucu',
+                    'ortamlar',
+                    'ortam_ayrinti',
+                    'sunucular',
+                    'nginx_surumleri',
+                  ],
                   serviceRows.map((s) => [
                     s.service,
                     s.hosts,
-                    s.ortamSet.join(' '),
+                    s.ortamGruplari.map((g) => ortamAdi(g.kat)).join('; '),
+                    kategoriAyrintisi(s.ortamGruplari.flatMap((g) => g.ortamlar)),
                     (s.hostnames ?? []).join(' '),
                     [...new Set(s.hs.map((h) => surumAnahtari(h.nginx_version)))]
                       .sort(surumKarsilastir)
@@ -1812,8 +1851,12 @@ export function NginxEnvanteri() {
                         </td>
                         <td className="px-4 py-2">
                           <span className="flex flex-wrap gap-1">
-                            {s.ortamSet.map((e) => (
-                              <OrtamRozeti key={e} ortam={e} />
+                            {s.ortamGruplari.map((g) => (
+                              <OrtamRozeti
+                                key={g.kat}
+                                ortam={g.kat}
+                                title={`${ortamAdi(g.kat)} · ${g.ortamlar.join(', ')}`}
+                              />
                             ))}
                           </span>
                         </td>
@@ -1936,7 +1979,7 @@ export function NginxEnvanteri() {
                       hostRows.map((h) => [
                         h.hostname,
                         h.fqdn || '',
-                        ortamOf(h),
+                        ortamAdi(ortamOf(h)),
                         h.location || '',
                         h.ip || '',
                         h.domain || '',

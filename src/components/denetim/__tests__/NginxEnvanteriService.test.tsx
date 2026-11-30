@@ -8,6 +8,7 @@
 //     (kullanici 2026-11-14: "surum uyumu diye bir sey yapmana gerek yok")
 //   - service listesi toplanmayan (too_many) sunucular ayrica not edilir (olculemedi != yok)
 //   - son guncelleme tarihi hafif vurgulu rozetle gosterilir
+//   - service ortamlari iki kategori (Production / Non-Production, 2026-11-30); sunucu eslesmezse kova
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -123,6 +124,37 @@ describe('NginxEnvanteri — service ayrintisi', () => {
     expect(within(tablo).getByText('ORNGXP01')).toBeTruthy();
     expect(within(tablo).queryByText('ORNGXP02')).toBeNull();
     expect(screen.queryByText(/farklı sürüm/)).toBeNull();
+  });
+
+  it('service ortamlari iki kategori; sunucu eslesmezse sunucu kovasi (envs) kategoriye cevrilir', async () => {
+    mockInv.mockResolvedValue({
+      ...VERI,
+      byService: [
+        ...VERI.byService,
+        {
+          service: 'eski',
+          hosts: 2,
+          envs: ['non-production', 'production'],
+          hostnames: ['ORNGXYOK01'],
+        },
+      ],
+    });
+    render(<NginxEnvanteri />);
+    fireEvent.click(await screen.findByText("Service'ler"));
+    const satir = (ad: string) =>
+      screen.getByRole('button', { name: `${ad} sunucularını göster` }).closest('tr')!;
+    expect(within(satir('glomo')).getByText('Production')).toBeTruthy();
+    expect(within(satir('glomo')).queryByText('PROD')).toBeNull();
+    // yedek kova: ham 'production' / 'non-production' yazilmaz, sira Production once
+    expect(
+      within(satir('eski'))
+        .getAllByText(/Production$/)
+        .map((e) => e.textContent),
+    ).toEqual(['Production', 'Non-Production']);
+    // acilan sunucu tablosunda rozet de kategori adi
+    fireEvent.click(satir('glomo'));
+    const tablo = screen.getByText('Sunucudaki service’ler'.replace('’', "'")).closest('table')!;
+    expect(within(tablo).getAllByText('Production')).toHaveLength(2);
   });
 
   it('son guncelleme tarihi rozetle gosterilir', async () => {

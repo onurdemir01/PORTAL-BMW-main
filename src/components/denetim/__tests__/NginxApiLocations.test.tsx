@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Nginx API Envanteri > API Bazli (2026-11-24, kapsam PR-2): yukleme / hata / bos tarama, ozet kutulari,
 // suzgecler (arama, ortam, yalniz bulgular), satir ayrintisi (kume kirilimi, eksik / taranmamis, ortam limitleri),
-// sayfalama ve CSV.
+// sayfalama ve CSV. Iki kategori (2026-11-30): kolon / suzgec / CSV Production / Non-Production; hucre
+// kategorideki ortamlarin sunucu birlesimi, ipucunda ortam ortam; farklar sunucudan aynen.
 import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -108,7 +109,11 @@ describe('NginxApiLocations', () => {
     expect(within(a).getByText('customers 4/4 · 2 farklı limit')).toBeTruthy();
     expect(within(a).getByText('mcustomers 0/4')).toBeTruthy();
     expect(within(a).getByText('mblcustomers 2/4 · limit yok')).toBeTruthy();
-    expect(within(a).getByText('eksik: QA')).toBeTruthy();
+    // QA yanitin ortam listesinde yok: ekranda kategori adi + oran, ham liste yalniz ipucunda.
+    expect(within(a).getByText('eksik: Non-Production (1/2)').getAttribute('title')).toBe(
+      'eksik ortam: QA',
+    );
+    expect(within(a).queryByText(/eksik:.*QA/)).toBeNull();
     expect(within(a).getByText('sunucu farkı')).toBeTruthy();
     expect(within(a).getByText('küme içi limit farkı')).toBeTruthy();
     const b = screen.getByText('/api/b').closest('tr') as HTMLElement;
@@ -132,7 +137,13 @@ describe('NginxApiLocations', () => {
     await waitFor(() => expect(screen.queryByText('/api/odeme')).toBeNull());
     expect(screen.getByText('/api/kart')).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText('yol ya da dosya ara'), { target: { value: '' } });
-    fireEvent.change(screen.getByDisplayValue('tüm ortamlar'), { target: { value: 'PROD' } });
+    const secim = screen.getByDisplayValue('tüm ortamlar') as HTMLSelectElement;
+    expect([...secim.options].map((o) => [o.value, o.textContent])).toEqual([
+      ['', 'tüm ortamlar'],
+      ['PROD', 'Production'],
+      ['NONPROD', 'Non-Production'],
+    ]);
+    fireEvent.change(secim, { target: { value: 'PROD' } });
     await waitFor(() => expect(screen.queryByText('/api/kart')).toBeNull());
     fireEvent.click(screen.getByLabelText('Sadece bulgular'));
     await waitFor(() => expect(screen.queryByText('/api/temiz')).toBeNull());
@@ -180,6 +191,10 @@ describe('NginxApiLocations', () => {
     expect(screen.getByText('IP: 50r/s / 10r/s')).toBeTruthy();
     expect(screen.getByText('location: 1r/s / 2r/s')).toBeTruthy();
     expect(screen.getByText('rate limit yok')).toBeTruthy();
+    // Limitler ortam ortam (ham ortam kaybolmaz): etiket kategori adi, ham ortam ipucunda.
+    expect(screen.getByTitle('Production · PROD').textContent).toBe('Production');
+    expect(screen.getByTitle('Non-Production · TEST').textContent).toBe('Non-Production');
+    expect(screen.queryByText(/· TEST$/)).toBeNull();
     // Ikinci tiklama kapatir.
     fireEvent.click(screen.getByText('/api/odeme'));
     expect(screen.queryByText('8 sunucuda YOK')).toBeNull();
@@ -204,9 +219,14 @@ describe('NginxApiLocations', () => {
     fireEvent.click(screen.getByRole('button', { name: /CSV/ }));
     const [ad, baslik, govde] = csv.downloadCsv.mock.calls[0];
     expect(ad).toBe('nginx_api_bazli');
-    expect(baslik.slice(0, 4)).toEqual(['konfigurasyon', 'yol', 'PROD', 'TEST']);
+    expect(baslik.slice(0, 4)).toEqual(['konfigurasyon', 'yol', 'Production', 'Non-Production']);
     expect(baslik).toContain('customers_var');
-    expect(baslik.slice(-3)).toEqual(['eksik_ortam', 'sunucu_farki', 'ortam_farki']);
+    expect(baslik.slice(-4)).toEqual([
+      'eksik_ortam',
+      'eksik_ortam_ayrinti',
+      'sunucu_farki',
+      'ortam_farki',
+    ]);
     expect(govde).toHaveLength(305);
     expect(govde[0]).toEqual([
       'api.conf',
@@ -217,10 +237,57 @@ describe('NginxApiLocations', () => {
       '50r/s/100r/s x4',
       'NGM1',
       'NGX1',
+      'Non-Production (1/2)',
       'QA',
       'EVET',
       'EVET',
     ]);
+  });
+
+  it('iki kategori: non-prod ortamlarin sunuculari birlesir; ipucunda ortam ortam; suzgec', async () => {
+    api.nginxApiLocations.mockResolvedValue(
+      veri(
+        [
+          satir({
+            location: '/api/cok',
+            envs: {
+              DEV: { hosts: ['NGD01', 'NGD02'], ipRateLimits: ['5r/s'], serverRateLimits: [] },
+              QA: { hosts: ['NGQ01'], ipRateLimits: ['9r/s'], serverRateLimits: [] },
+              PROD: { hosts: ['NGP01'], ipRateLimits: ['50r/s'], serverRateLimits: [] },
+            },
+            presentEnvs: ['DEV', 'QA', 'PROD'],
+            envLimitDrift: true,
+          }),
+          satir({
+            location: '/api/prod',
+            envs: { PROD: { hosts: ['NGP01'], ipRateLimits: [], serverRateLimits: [] } },
+            presentEnvs: ['PROD'],
+            missingEnvs: ['DEV', 'QA'],
+          }),
+        ],
+        { envs: ['DEV', 'QA', 'PROD'] },
+      ),
+    );
+    render(<NginxApiLocations />);
+    const cok = (await screen.findByText('/api/cok')).closest('tr') as HTMLElement;
+    expect(screen.getByTitle('Production: PROD · Non-Production: DEV, QA')).toBeTruthy();
+    const np = within(cok).getByTitle('DEV: NGD01, NGD02 · QA: NGQ01');
+    expect(np.textContent).toBe('3');
+    expect(within(cok).getByTitle('PROD: NGP01').textContent).toBe('1');
+    // envLimitDrift sunucudan aynen: kategori birlesimi farki saklamaz.
+    expect(within(cok).getByText('ortam farkı')).toBeTruthy();
+    const prod = screen.getByText('/api/prod').closest('tr') as HTMLElement;
+    expect(within(prod).getByTitle('bu kategoride yok (DEV, QA)').textContent).toBe('—');
+    expect(within(prod).getByText('eksik: Non-Production').getAttribute('title')).toBe(
+      'eksik ortam: DEV, QA',
+    );
+    fireEvent.change(screen.getByDisplayValue('tüm ortamlar'), { target: { value: 'NONPROD' } });
+    await waitFor(() => expect(screen.queryByText('/api/prod')).toBeNull());
+    expect(screen.getByText('/api/cok')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /CSV/ }));
+    const [, baslik, govde] = csv.downloadCsv.mock.calls[0];
+    expect(baslik.slice(2, 4)).toEqual(['Production', 'Non-Production']);
+    expect(govde[0].slice(2, 4)).toEqual(['NGP01', 'NGD01 NGD02 NGQ01']);
   });
 
   it('Yenile yeniden okur; hata sonradan da gosterilir', async () => {
