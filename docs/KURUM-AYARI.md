@@ -81,32 +81,6 @@ otomasyondan düşürürdü. Bu yüzden kayıt yeni ihlali **reddeder**.
 - Reddedilen yanıtın yolu (`nginx.apiKumeleri.<küme>[i]`) kurum anahtar adlarını içerebilir ve
   `[API hata]` sunucu loguna düşer. Değer yazılmaz; log iç sunucudadır, repoya girmez (kabul edildi).
 
-**Paket uygulaması denetimi (`nginx.paketKurulumEk`, 2026-11-28).** Glomo dışı SPA paket kurulumuna
-(Nginx Hub > Production Taşımaları > Glomo dışı grup) elle eklenen uygulamalar. Her girdi
-`"namespace/uygulama"` dizgesidir. Örnek: `["kanal-ch/web-app-v1", "kanal-ch/public-website-v0"]`.
-
-- Eski Nginx conf'undaki ad eski kaldığında (ör. `v0` bugün `v1`), ad değiştiğinde ya da ad SPA kalıbına
-  uymadığında kullanılır. Listedeki her (ns, uygulama) doğrudan aday olur; eski sunucu çözümüne ve SPA ad
-  kalıbına bakılmaz.
-- Diğer kurallar intranet zinciriyle aynıdır: OpenShift'te PROD ark cluster'ında, aynı namespace'te,
-  aynı adla Deployment / Rollout ve `<ns>/<uygulama>:<etiket>` imajı aranır. `/config` adresi SPA keşfinin
-  route'undan gelir. Hedef sunucu kuralları ve tüm güvenlik kapıları değişmez. Ayrıntı
-  `server/spa-report/paket-kurulum.cjs` başlığındadır.
-- Namespace OpenShift'teki adın birebir aynısı olmalıdır (`-prod` eki tahmin edilmez). Route adından
-  (`<route>-<ns>.apps...`) türetmek tireli adlarda belirsizdir ve route adı uygulama adına eşit olmayabilir:
-  namespace'i ve Deployment / Rollout adını yazmadan önce OpenShift'te teyit edin. Yanlış girdi kurulmaz,
-  `elle-ekleme-ocp-yok` olarak görünür.
-- Listeye yeni eklenen girdi, taşıma görünümü onu hesaplayana kadar `elle-ekleme-tarama-bekliyor` görünür;
-  paket ekranında Yenile taşıma görünümünü de tazeler (yalnız böyle bir girdi varken).
-- Dosya okunamaz, bozuk ya da değer liste değilse ekran sessizce boş liste saymaz:
-  `elle-ekleme-ayar-hatasi`. App Hub okuması ya da katalog geçici olarak okunamazsa sebep
-  `elle-ekleme-ocp-okunamadi` olur (`ocp-yok` değil).
-- Kural: namespace küçük harf, rakam ve tiredir; uygulama adı harf, rakam, `-`, `.` ve `_` içerir. Kural tek
-  yerdedir (`shared/kurumAyari.cjs` `uygulamaKimligiCoz`).
-- Kayıt yeni ihlali `gecersiz-uygulama` ile reddeder (`UYGULAMA_ALANLARI`). Dosyada zaten bulunan geçersiz
-  girdi kurulmaz; ekranda "Aday olmayan hedefler" altında `elle-ekleme-gecersiz` olarak görünür.
-- Bekçi: KA16b (`uygulamaListesi()` ile okunan her anahtar `UYGULAMA_ALANLARI`'nda).
-
 **Yedek.** Dosyanın yanındaki `<dosya>.yedek/` alt dizinine yazılır, ör.
 `kurum-ayari.json.yedek/20261127T101112345Z.json` (aynı milisaniyede `-1`, `-2`, ...).
 

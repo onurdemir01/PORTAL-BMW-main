@@ -11,8 +11,6 @@
 //   KF7 yeni ihlal tekrar sayar; 'anahtarlar' turu (nginx.rvp.sunucular)
 //   KF8 onayliSilmeler: silinen / bosaltilan / turu degisen bolum, silinen dolu sunucu alani
 //   KF9 derinlikAsildi yinelemeli (yigin tasirmaz)
-//   KF10 paket uygulama listesi (UYGULAMA_ALANLARI nginx.paketKurulumEk): 'namespace/uygulama' disi girdi
-//        'gecersiz-uygulama', liste olmayan deger 'liste-degil'; yeni ihlal ayrimi ayni
 'use strict';
 
 const { test } = require('node:test');
@@ -27,7 +25,6 @@ const {
   onayliSilmeler,
   derinlikAsildi,
   MAKS_DERINLIK,
-  uygulamaKimligiCoz,
 } = require('../../../shared/kurumAyari.cjs');
 
 test('KF1 nesne farki; anahtar sirasi fark sayilmaz', () => {
@@ -199,36 +196,4 @@ test('KF9 derinlikAsildi yinelemeli', () => {
   for (let i = 0; i < 100000; i++) cok = [cok];
   assert.equal(derinlikAsildi(cok), true);
   assert.equal(derinlikAsildi('metin'), false);
-});
-
-test('KF10 paket uygulama listesi: namespace/uygulama kurali, liste-degil, yeni ihlal', () => {
-  const veri = {
-    nginx: {
-      paketKurulumEk: ['kanal-ch/web-v0', 'Kanal/web-v0', 'tek', 'a/b/c', ' kanal-ch/x.y_z-1 ', 7],
-    },
-  };
-  assert.deepEqual(
-    sunucuIhlalleri(veri).map(({ yol, neden }) => `${yol} ${neden}`),
-    [
-      'nginx.paketKurulumEk[1] gecersiz-uygulama',
-      'nginx.paketKurulumEk[2] gecersiz-uygulama',
-      'nginx.paketKurulumEk[3] gecersiz-uygulama',
-      'nginx.paketKurulumEk[5] gecersiz-uygulama',
-    ],
-  );
-  assert.deepEqual(
-    sunucuIhlalleri({ nginx: { paketKurulumEk: 'kanal-ch/web-v0' } }).map((x) => x.neden),
-    ['liste-degil'],
-  );
-  const eski = { nginx: { paketKurulumEk: ['tek'] } };
-  assert.deepEqual(yeniSunucuIhlalleri(eski, { nginx: { paketKurulumEk: ['tek', 'ok/a'] } }), []);
-  assert.deepEqual(
-    yeniSunucuIhlalleri(eski, { nginx: { paketKurulumEk: ['tek', 'x/'] } }).map((x) => x.yol),
-    ['nginx.paketKurulumEk[1]'],
-  );
-  assert.deepEqual(uygulamaKimligiCoz(' kanal-ch/web-v0 '), {
-    namespace: 'kanal-ch',
-    application: 'web-v0',
-  });
-  assert.equal(uygulamaKimligiCoz(`a/${'b'.repeat(260)}`), null, 'uzunluk tavani');
 });
