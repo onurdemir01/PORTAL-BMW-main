@@ -53,7 +53,7 @@ const SON_KAYIT = 50;
 const NUMARASIZ_DK = 10;
 // AWX isi bu surede bitmezse kayit kapatilir (AWX'ten kontrol edilmeli).
 const IS_ZAMAN_ASIMI_SAAT = 3;
-const AKTIF = ['PLANLANIYOR', 'PLAN_HAZIR', 'SILINIYOR'];
+const AKTIF = ['PLANLANIYOR', 'PLAN_HAZIR', 'SILINIYOR', 'BELIRSIZ'];
 const SUREN = ['PLANLANIYOR', 'SILINIYOR'];
 const IS_TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 const KOKLER = { '/vhosting': 7, '/vhosting8': 8 };
@@ -639,8 +639,13 @@ const _istekler = new Map();
 async function baslat(r, sonuc) {
   const kim = M(r.sil_isteyen || r.onaylayan || r.olusturan, 128);
   const al = await db().query(
-    `UPDATE server_hub_ear_temizlik SET durum = 'SILINIYOR', onaylayan = $2, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR' AND sil_istendi_at IS NOT NULL`,
-    [r.id, kim],
+    `UPDATE server_hub_ear_temizlik SET durum = 'SILINIYOR', onaylayan = $2, updated_at = SYSUTCDATETIME()
+     WHERE id = $1 AND durum = 'PLAN_HAZIR' AND sil_istendi_at IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM server_hub_ear_temizlik WITH (UPDLOCK, HOLDLOCK)
+         WHERE host = $3 AND kok = $4 AND ad = $5 AND durum = 'BELIRSIZ'
+       )`,
+    [r.id, kim, r.host, r.kok, r.ad],
   );
   if (al?.rowCount !== 1) return false;
   const bekleyen = _istekler.get(r.id);
@@ -880,12 +885,18 @@ async function onKontrol(req, body, degerlendirme) {
   let id;
   try {
     const r = await db().query(
-      `INSERT INTO server_hub_ear_temizlik (host, kok, ad, jboss, ortam, prod, durum, olusturan) VALUES ($1, $2, $3, $4, $5, $6, 'PLANLANIYOR', $7) RETURNING id`,
+      `INSERT INTO server_hub_ear_temizlik (host, kok, ad, jboss, ortam, prod, durum, olusturan)
+       OUTPUT INSERTED.id
+       SELECT $1, $2, $3, $4, $5, $6, 'PLANLANIYOR', $7
+       WHERE NOT EXISTS (
+         SELECT 1 FROM server_hub_ear_temizlik WITH (UPDLOCK, HOLDLOCK)
+         WHERE host = $1 AND kok = $2 AND ad = $3 AND durum IN (${IN(AKTIF)})
+       )`,
       [host, kok, ad, aday.jboss, aday.ortam, aday.prod ? 1 : 0, kullanici(req)],
     );
     id = r.rows?.[0]?.id;
   } catch (e) {
-    if (/UX_shet_aktif|duplicate key|UNIQUE/i.test(String(e?.message)))
+    if (/UX_shet_(?:aktif|rezervasyon)|duplicate key|UNIQUE/i.test(String(e?.message)))
       throw hata(
         409,
         `${kok}/${ad} için başka bir kayıt az önce açıldı — sayfayı yenileyin.`,
@@ -893,7 +904,7 @@ async function onKontrol(req, body, degerlendirme) {
       );
     throw e;
   }
-  if (!id) throw hata(500, 'EAR temizlik kaydı oluşturulamadı.');
+  if (!id) throw hata(409, `${kok}/${ad} için rezerve bir kayıt var.`, 'aktif_kayit');
   const kayit = { id, host, kok, ad, jboss: aday.jboss };
   let j;
   try {

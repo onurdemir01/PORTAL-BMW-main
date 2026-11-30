@@ -99,24 +99,15 @@ export function durumEtiketi(k: EtKayit) {
 /** Tekli "Ön kontrol" kapalıysa nedeni (null = açık): engel, süren/bekleyen kayıt ya da silinmiş. */
 export function onKontrolEngeli(a: EtAday, k: EtKayit | undefined): string | null {
   if (a.engel) return a.engel;
+  if (k?.durum === 'BELIRSIZ')
+    return 'Önceki silmenin sonucu belirsiz; yeniden ön kontrol için kayıt uzlaştırılmalı';
   if (k && AKTIF.has(k.durum)) return 'Bu EAR için süren bir kayıt var';
   if (k && k.durum === 'SILINDI')
     return 'Silindi; uyarı Uygulama Envanteri taraması bitince kalkar';
   return null;
 }
 
-/**
- * Aday toplu seçime alınamıyorsa nedeni (null = seçilebilir). Tekli engellere ek olarak BELIRSIZ: AWX silme işi
- * gerçekte sürüyor olabilir (betik EAR kökünde kilit tutar); toplu işe karıştırılmaz, elle kontrolden sonra tekli
- * ön kontrol kullanılır.
- */
-export function secilemezNedeni(a: EtAday, k: EtKayit | undefined): string | null {
-  const engel = onKontrolEngeli(a, k);
-  if (engel) return engel;
-  if (k && k.durum === 'BELIRSIZ')
-    return 'Önceki silmenin sonucu belirsiz; sunucuda elle kontrol edip tekli ön kontrol kullanın';
-  return null;
-}
+export const secilemezNedeni = onKontrolEngeli;
 
 /** Sunucu, yol ya da EAR adı süzgeci (büyük/küçük harf duyarsız). */
 export function adaySuz(adaylar: EtAday[], suzgec: string): EtAday[] {

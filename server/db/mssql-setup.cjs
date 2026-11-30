@@ -6374,25 +6374,25 @@ async function setupTables() {
     console.warn('[DB] Index olusturulamadi (UX_shti_aktif):', err.message);
   }
 
-  // -- Server Hub EAR Temizligi: EAR basina TEK aktif kayit (FILTRELI TEKIL, 2026-11-16) --
-  // Ucun "aktif kayit var mi" okumasina ek savunma: ayni EAR icin iki on kontrol ayni anda acilirsa ikincisi
-  // UNIQUE ihlali alir ve 409 doner (server/server-hub/ear-temizlik.cjs).
+  // -- EAR Temizligi: belirsiz sonuc dahil EAR basina tek rezervasyon --
+  // Eski index ve satirlar korunur. Gecmisten cakisan kayit varsa yeni index olusmaz;
+  // uygulamanin kilitli rezervasyon sorgusu o hedefe yeni kayit acilmasini yine engeller.
   try {
     const exists = await pool
       .request()
       .query(
-        `SELECT 1 FROM sys.indexes WHERE name = 'UX_shet_aktif' AND object_id = OBJECT_ID('server_hub_ear_temizlik')`,
+        `SELECT 1 FROM sys.indexes WHERE name = 'UX_shet_rezervasyon' AND object_id = OBJECT_ID('server_hub_ear_temizlik')`,
       );
     if (!exists.recordset.length) {
       await pool
         .request()
         .query(
-          `CREATE UNIQUE INDEX UX_shet_aktif ON server_hub_ear_temizlik (host, kok, ad) WHERE durum IN ('PLANLANIYOR', 'PLAN_HAZIR', 'SILINIYOR')`,
+          `CREATE UNIQUE INDEX UX_shet_rezervasyon ON server_hub_ear_temizlik (host, kok, ad) WHERE durum IN ('PLANLANIYOR', 'PLAN_HAZIR', 'SILINIYOR', 'BELIRSIZ')`,
         );
-      console.log('[DB] Index olusturuldu: UX_shet_aktif (filtreli tekil)');
+      console.log('[DB] Index olusturuldu: UX_shet_rezervasyon (filtreli tekil)');
     }
   } catch (err) {
-    console.warn('[DB] Index olusturulamadi (UX_shet_aktif):', err.message);
+    console.warn('[DB] Index olusturulamadi (UX_shet_rezervasyon):', err.message);
   }
 
   // -- Yuk Testi kayitli test: ad silinmemislerde tekil (FILTRELI TEKIL, 2026-11-04) --

@@ -28,7 +28,7 @@
 //   ETT9 taze taramada aday olmayan / engelli kayıt toplu teyitte otomatik hariç
 //   ETT10/10b toplu silme sonucu kayıtların topluId'sinden okunur; CAS kaybeden / kaybedenler adıyla raporlanır
 //   ETT11 üst sınır 50; ETT12 seçim süzülmüş satırlar, seçilemez olan seçimden düşer
-//   ETT13 toplu grup yalnız sırada kaydı olan işlem; BELIRSIZ toplu seçilemez, tekli ön kontrol açık
+//   ETT13 toplu grup yalnız sırada kaydı olan işlem; BELIRSIZ tekli ve toplu ön kontrole kapalı
 //   ETT14/ETT15 pencere açıkken kayıt sıraya girerse toplu hariç / tekli silme kapalı
 //   ETT16 sıradaki kayıt sık yoklanır; ETT17 çok kayıtta tek liste okuması, hata yutulmaz
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -1142,7 +1142,7 @@ describe('EarTemizlikTab toplu', () => {
     expect(dugme()).toHaveTextContent('(1)');
   });
 
-  it('ETT13 toplu grup yalnız sırada kaydı olan toplu işlem için; BELIRSIZ toplu seçilemez, tekli açık', async () => {
+  it('ETT13 BELIRSIZ tekli ve toplu ön kontrole kapalı', async () => {
     const topluId = 'abcd1234-0000-1111-2222-333344445555';
     yonlendir = () =>
       yanit(
@@ -1162,7 +1162,7 @@ describe('EarTemizlikTab toplu', () => {
     const k = screen.getByRole('checkbox', { name: 'Seç hostu01 /vhosting/ORSTPCOMPLIANCE.ear' });
     expect(k).toBeDisabled();
     expect(k).toHaveAttribute('title', expect.stringMatching(/belirsiz/));
-    expect(screen.getByRole('button', { name: /Ön kontrol hostu01/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Ön kontrol hostu01/ })).toBeDisabled();
   });
 });
 

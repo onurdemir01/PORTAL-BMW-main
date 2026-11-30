@@ -105,7 +105,19 @@ async function query(sql, p = []) {
         .slice(0, Number(m[1]))
         .map((x) => ({ ...x })),
     };
-  if ((m = /^UPDATE server_hub_ear_temizlik SET (.*) WHERE (.*)$/.exec(q))) {
+  const baslatmaKapisi =
+    / AND NOT EXISTS \( SELECT 1 FROM server_hub_ear_temizlik WITH \(UPDLOCK, HOLDLOCK\) WHERE host = \$3 AND kok = \$4 AND ad = \$5 AND durum = 'BELIRSIZ' \)$/.exec(
+      q,
+    );
+  if (
+    baslatmaKapisi &&
+    DB.satirlar.some(
+      (x) => x.host === p[2] && x.kok === p[3] && x.ad === p[4] && x.durum === 'BELIRSIZ',
+    )
+  )
+    return { rows: [], rowCount: 0 };
+  const anaSorgu = baslatmaKapisi ? q.slice(0, baslatmaKapisi.index) : q;
+  if ((m = /^UPDATE server_hub_ear_temizlik SET (.*) WHERE (.*)$/.exec(anaSorgu))) {
     const hedef = DB.satirlar.filter((x) => kosullar(m[2], x, p));
     const set = bol(m[1], ',').map((x) => /^(\w+) = (.*)$/.exec(x));
     for (const r of hedef) {
@@ -116,10 +128,12 @@ async function query(sql, p = []) {
     return { rows: [], rowCount: hedef.length };
   }
   if (
-    /^INSERT INTO server_hub_ear_temizlik \(host, kok, ad, jboss, ortam, prod, durum, olusturan\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, 'PLANLANIYOR', \$7\) RETURNING id$/.test(
-      q,
-    )
+    (m =
+      /^INSERT INTO server_hub_ear_temizlik .* OUTPUT INSERTED\.id SELECT .* WHERE NOT EXISTS \( SELECT 1 FROM server_hub_ear_temizlik WITH \(UPDLOCK, HOLDLOCK\) WHERE (.*) \)$/.exec(
+        q,
+      ))
   ) {
+    if (DB.satirlar.some((x) => kosullar(m[1], x, p))) return { rows: [], rowCount: 0 };
     if (
       DB.satirlar.some(
         (x) => x.host === p[0] && x.kok === p[1] && x.ad === p[2] && AKTIF.includes(x.durum),
@@ -713,8 +727,73 @@ test('ET11 launchBelirsiz -> BELIRSIZ, tekrar denenmez', async () => {
   S.launchHata = null;
   await reddeder(ET.sil(istek(), t.id, govde), 409, 'durum');
   assert.equal(S.launchlar.length, 2);
-  // BELIRSIZ aktif degil ama GET onu ilerletmez (AWX'e sorulacak is numarasi yok)
+  // BELIRSIZ rezervasyonu tutar; GET onu otomatik ilerletmez.
   assert.equal((await ET.tekKayit(t.id)).durum, 'BELIRSIZ');
+});
+
+test('ET11b BELIRSIZ ayni EAR icin yeni plan ve eski kardes plani durdurur', async () => {
+  const t = await hazirPlan();
+  const belirsiz = { ...DB.satirlar[0], id: 99, durum: 'BELIRSIZ' };
+  DB.satirlar.push(belirsiz);
+  const router = sahteRouter();
+  ET.mount(router, mevcutDeps());
+  const aday = { host: 'HOSTA', kok: '/vhosting', ad: 'APPX.ear' };
+  const r = await cagir(router, 'POST', '/ear-temizlik/on-kontrol', {}, aday);
+  assert.equal(r.code, 409);
+  assert.match(r.body.message, /BELIRSIZ/);
+  assert.equal(DB.satirlar.length, 2);
+  assert.equal(S.launchlar.length, 1);
+  await ET.sil(istek(), t.id, { confirmed: true, onayMetni: aday.ad, planJobId: t.planJobId });
+  assert.equal(S.launchlar.length, 1);
+  assert.equal(DB.satirlar[0].durum, 'PLAN_HAZIR');
+});
+
+test('ET11c on okuma yarisinda atomik INSERT belirsiz rezervasyonu korur', async () => {
+  const t = await hazirPlan();
+  DB.satirlar[0].durum = 'BELIRSIZ';
+  const deps = mevcutDeps();
+  const router = sahteRouter();
+  ET.mount(router, {
+    ...deps,
+    db: {
+      query: (sql, p) =>
+        temiz(sql).startsWith('SELECT TOP 1 * FROM server_hub_ear_temizlik')
+          ? Promise.resolve({ rows: [] })
+          : deps.db.query(sql, p),
+    },
+  });
+  const r = await cagir(
+    router,
+    'POST',
+    '/ear-temizlik/on-kontrol',
+    {},
+    {
+      host: 'HOSTA',
+      kok: '/vhosting',
+      ad: 'APPX.ear',
+    },
+  );
+  assert.equal(r.code, 409);
+  assert.deepEqual(
+    DB.satirlar.map((x) => x.id),
+    [t.id],
+  );
+  assert.equal(S.launchlar.length, 1);
+});
+
+test('ET11d DB rezervasyon indeksi uygulamanin durum kumesiyle ayni', () => {
+  const fs = require('node:fs');
+  const ddl = fs.readFileSync(require.resolve('../../db/mssql-setup.cjs'), 'utf8');
+  const filtre =
+    /CREATE UNIQUE INDEX UX_shet_rezervasyon ON server_hub_ear_temizlik \(host, kok, ad\) WHERE durum IN \(([^)]+)\)/.exec(
+      ddl,
+    );
+  assert.ok(filtre);
+  assert.deepEqual(
+    [...filtre[1].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]),
+    ET.AKTIF,
+  );
+  assert.ok(ET.AKTIF.includes('BELIRSIZ'));
 });
 
 test('ET12 kesin launch reddi -> PLAN_HAZIR geri, yeniden denenebilir', async () => {
@@ -828,6 +907,8 @@ test('ET14b OK ve gecersiz yedek: BELIRSIZ, envanter taramasi yok', async () => 
         (d) => d.op === 'ear_temizlik_sonuc' && d.id === t.id && d.durum === 'BELIRSIZ',
       ),
     );
+    // Her gecersiz artifact ayri bir kayitla sinanir.
+    DB.satirlar.length = 0;
   }
 });
 
