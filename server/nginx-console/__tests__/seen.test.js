@@ -165,6 +165,16 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     /<NginxSpaDiscovery \/>/.test(bir) && /<NginxSpaAudit \/>/.test(bir),
     'birlesik sayfa iki bolumu de acmali',
   );
+  // Envanter (2026-11-30, Tutarlilik'tan tasindi): ucuncu bolum de acilmali ve Kesif yetkisine
+  // (tab:nginx:spadiscovery; uclari o sekmeye bagli) bagli olmali.
+  assert.ok(
+    /etkin === 'envanter' && <SpaEnvanter onOpen=\{onOpen\} \/>/.test(bir),
+    'birlesik sayfa Envanter bolumunu acmiyor',
+  );
+  assert.ok(
+    /id: 'envanter',[\s\S]{0,300}?gorunur: kesifGorunur,/.test(bir),
+    'Envanter bolumu Kesif yetkisine bagli degil',
+  );
   const den = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'DenetimPage.tsx'),
     'utf8',

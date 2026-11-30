@@ -79,3 +79,25 @@ test('taninmayan sunucu SESSIZCE bir ortama atanmaz', () => {
   assert.equal(envOfHost(''), 'BILINMIYOR');
   assert.equal(envOfHost(null), 'BILINMIYOR');
 });
+
+// 2026-11-30 (kullanici): nginx kalibi disindaki adlarda sondaki rakamlardan onceki harf ortamdir
+// (P/Q/T/D/A). Yalniz goruntuleme (envOfHostGenel); kapilarin dayandigi envOfHost dar kalir.
+test('genel harf kurali: rakamlardan onceki harf ortam, nginx kalibi ve istisna once', () => {
+  const { envOfHostGenel } = require('../nginx-hosts.cjs');
+  assert.equal(envOfHostGenel('ORCNOP01'), 'PROD');
+  assert.equal(envOfHostGenel('orstoap01'), 'PROD');
+  assert.equal(envOfHostGenel('ORAIMT04'), 'TEST');
+  assert.equal(envOfHostGenel('ORABCQ02'), 'QA');
+  assert.equal(envOfHostGenel('ORABCD03'), 'DEV');
+  assert.equal(envOfHostGenel('ORABCA01'), 'ALPHA');
+  assert.equal(envOfHostGenel('orcnot01.ornek.local'), 'TEST');
+  assert.equal(envOfHostGenel('ORNGXP50'), 'PROD');
+  assert.equal(envOfHostGenel('ORRVPP07'), 'PROD');
+  assert.equal(envOfHostGenel('ORRVPT01'), 'PROD');
+  assert.equal(envOfHostGenel('ORABCX01'), 'BILINMIYOR');
+  assert.equal(envOfHostGenel('ORABCP'), 'BILINMIYOR');
+  assert.equal(envOfHostGenel('kimbilir'), 'BILINMIYOR');
+  assert.equal(envOfHostGenel(''), 'BILINMIYOR');
+  assert.equal(envOfHost('ORCNOP01'), 'BILINMIYOR');
+  assert.equal(envOfHost('ORAIMT04'), 'BILINMIYOR');
+});

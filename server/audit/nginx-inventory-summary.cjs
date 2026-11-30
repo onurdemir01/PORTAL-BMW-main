@@ -71,7 +71,8 @@ function summarizeNginxInventory(recordset) {
   // SPA, yeni prod SPA, API gateway) non-production sayiyordu. Sunucu adi kalibi
   // (nginx-hosts.cjs, ORNGXT51=EDU istisnasi dahil) taniyorsa O esas alinir; tablo
   // degeri envRaw'da tutulur ve celisenler sayilir (envCorrected) - sessiz duzeltme yok.
-  const { envOfHost, UNKNOWN_ENV } = require('./nginx-hosts.cjs');
+  // 2026-11-30: kalip disi adlar icin genel harf kurali (envOfHostGenel; ..CNOP01 -> PROD).
+  const { envOfHostGenel: envOfHost, UNKNOWN_ENV } = require('./nginx-hosts.cjs');
   const toBucket = (e) => {
     if (e === 'PROD') return 'production';
     if (e === UNKNOWN_ENV) return null;

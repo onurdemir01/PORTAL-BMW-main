@@ -4,33 +4,55 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (Nginx Hub › SPA Uygulamaları › Envanter, 2026-11-30; Servisler ve Paketler Tutarlılık'tan taşındı)
+
+- Tutarlılık'taki "Servisler" ve "Paketler" görünümleri SPA Uygulamaları altında yeni "Envanter" alt sekmesine taşındı (iç seçici: Servisler varsayılan, Paketler). Hesap, filolar, ölçülemedi/yok ayrımı, networkDomain kuralı ve Kural A/B değişmedi. Bölümün kaynağı (Nginx Hub dökümü, `nginx_console_fetch`) Envanter içinde ayrıca yazar.
+- Tutarlılık sekmesinde yalnız Konfigürasyon karşılaştırması kalır; iç seçici kaldırıldı.
+- Uçlar `/api/nginx-console/drift/paket` ve `/drift/servis` → `/api/nginx-console/spa-discovery/envanter/paket` ve `/spa-discovery/envanter/servis`; eski yollar kaldırıldı. Yetki artık `tab:nginx:spadiscovery` (SPA Uygulamaları): Tutarlılık'ı görüp SPA Uygulamaları'nı göremeyen bu veriyi görmez; yalnız eski `tab:nginx:spa` (Ortamlar) yetkisi olana Envanter gösterilmez. networkDomain ve Kural A Admin dışına yine kırpılarak gider.
+- Test: `admin-kapisi` AK8 (yeni uçlar `spadiscovery`'ye bağlı, eski yollar Admin dışına 403, eski rota yok), `spa-envanter-yerlesim` SY1-SY4, `seen` ve `nginx-hub-access` yerleşim/yetki kilitleri; `paket-tutarlilik` PK1-PK6 ve `servis-envanter` SV1-SV9 yeni yerden render edilir, PK4 Tutarlılık'ta yalnız Konfigürasyon kaldığını kilitler.
+
+### Removed (Nginx Hub › SPA › Kapsam, 2026-11-30; Production Taşımaları ve Glomo dışı paket kurulumu)
+
+- "Production Taşımaları" katmanı tamamen kaldırıldı: Tanım oluştur, Eski tanımı kaldır, Geçiş takibi, Taramayı tazele ve tüm `/api/nginx-migration/*` uçları (`server/nginx-migration/`). Kapsam artık yalnız Internet / Intranet katmanlarını gösterir; ortam süzgeci her katmanda görünür. Alt sekme adı "Ortamlar ve Taşıma" yerine "Ortamlar".
+- Glomo dışı SPA paket kurulumu kaldırıldı: `/api/denetim/nginx-migration/paket/*` uçları, `nonglomo` paket filosu, kurum ayarı `nginx.paketKurulumEk` ve okuyucusu (`uygulamaListesi`, `UYGULAMA_ALANLARI`, kayıttaki `gecersiz-uygulama` denetimi). Intranet SPA paket kurulumu (Ark SPA › Intranet SPA) aynen çalışır; kodu Glomo dışı filo eklenmeden önceki haline döndü.
+- `GET /api/denetim/nginx-migration` ve PROD taşıma özeti (SPA › Ortamlar) kalır. Yalnız kaldırılan ekranı besleyen hesaplar çıktı: grup başına "Tüm location'lar" listesi (`group.locations`; location sayımı `totals.locations` aynen sürer) ve yol başına yük ölçümü (`paths[].traffic`; `loadMigration` artık `Nginx_Spa_Traffic` okumaz).
+- Veri silinmedi: `nginx_migration_tracking` (in_use beyanı SPA Raporu'nda sürüyor) ve `portal_config_blobs` içindeki `nginx-prod-migration` satırı DB'de kalır. `nginx_migration_path_jobs` artık seed'de oluşturulmaz; DB'deki tablo DROP edilmez. `nginx_config_audit` kayıt açıklaması "Taramayı tazele"yi anmaz (birebir eski metinse güncellenir); günlük AWX zamanlaması aynen sürer.
+- Test: silinen ekran / uç testleri kaldırıldı; `nginx-audit-page` kaldırma bekçisi, `KapsamOrtamSuzgeci` KS3, `nginx-migration-tum-location` sayım odaklı TL1-TL9, uygulama sahibi davranış testi (eski `nginx-migration-traffic` MT14) TL10 olarak taşındı; mutasyon hedefi `spa-paket-nonglomo` kaldırıldı, intranet için geçerli spec'leri yeni `spa-paket-intranet` hedefinde (5/5).
+
 ### Fixed (Ansible › SPA paket kurulumu, 2026-11-28; reload yarışı)
+
 - Kurulum sonrası doğrulama reload'dan hemen sonra eski nginx worker'larına gidip `/ HTTP 404` alıyor ve kurulumu geri alıyordu (AWX job 3614133, 52/52). Doğrulama artık geçici kodları (`000`, `404`, `502`, `503`) 60 sn boyunca 2 sn arayla yeniden dener; başka kod hemen hatadır; süre dolarsa eskisi gibi geri alınır. Dış süre sınırına 2 × 60 sn eklendi.
 - Test: `spa-package-install` SPI59 (yeniden deneme kaldırılınca kırmızı), SPI8 ve SPI19 yeni süre/mesaja uyarlandı.
 
 ### Fixed (Nginx Hub › Production Taşımaları, 2026-11-28; çok location'lı uygulamada tanım oluştur)
+
 - Satırdaki "Tanım oluştur" her zaman uygulamanın ilk location'ını gönderiyordu; ilk location zaten tanımlıyken ikincisi hiç açılamıyor, iş tekrar tekrar ilkini oluşturuyordu. Artık ilk tanımsız location seçilir ve uygulama birden çok location'dan sunuluyorsa pencerede hangisinin oluşturulacağı seçilir (tanımlı olanlar işaretli).
 - Test: `NginxProdMigrationEylemler` NM9 (eski davranışa dönüş mutasyonu kırmızı).
 
 ### Added (Application Hub › OCP taraması, 2026-11-28; networkDomain)
+
 - Saatlik filo taraması (`app_hub_fleet.sh`) uygulamanın mount ettiği ConfigMap'teki `application.json` / `config.json`'dan yalnız `common.networkDomain` değerini okur (ham içerik sonuca ve loga yazılmaz; namespace başına ek oc çağrısı yok, tek `get configmap -A`). Portal `GET /api/app-hub/network-domain` (Admin + AppHub) uygulama başına `internet` / `intranet` / `yok` (varsayılan intranet) / `configmap_yok` / `okunamadi` / `belirsiz` / `farkli` (PROD cluster'lar arasında) / `olculmedi` (eski biçim) döner.
 - Test: `app-hub-filo` AF20-AF21, `app-hub-network-domain` (ND1-ND4).
 
 ### Added (Ansible › SPA paket kurulumu, 2026-11-28; paket vekili)
+
 - `spa_package_install` şablonuna isteğe bağlı `spi_https_proxy` (`http://<vekil>:<port>`, port zorunlu): doluysa yalnız paket HEAD ve indirmesi vekilden gider; `/config` çekimi ve doğrulama her zaman doğrudan. Boşsa paket de doğrudan; sunucudaki `*_proxy` / `no_proxy` ortam değişkenleri hiçbir isteği etkilemez. Glomo dışı Pendik sunucuları Artifactory'ye yalnız vekille çıkabiliyor (AWX job 3613959: 36/36 `curl rc=28`). Geçersiz değer (kimlik bilgisi, `https://`, portsuz, yol, metin olmayan) girdi kapısında reddedilir.
 - Test: `spa-package-install` SPI52-SPI58, `spa-package-install-kosum` SK5.
 
 ### Added (Nginx Hub › Production Taşımaları, 2026-11-28; Glomo dışı paket kurulumuna elle ekleme)
+
 - Kurum ayarı `nginx.paketKurulumEk` (`namespace/uygulama` listesi): eski sunucuların conf'unda adı değişmiş (ör. `-v0` yerine bugün `-v1`) ya da SPA ad kalıbına uymayan uygulamalar Glomo dışı paket kurulumuna doğrudan aday olarak eklenir; ekranda "elle eklendi" rozeti. Sürüm, `/config`, kısmi kurulum, taranmamış sunucu ve filo kapıları aynen geçerli; OpenShift'te PROD'da doğrulanamayan girdi kurulmaz (`elle-ekleme-ocp-yok`). Liste yalnız kurum ayarından okunur, istemciden gelmez; Admin > Kurum Ayarı geçersiz girdiyi kaydetmez (`gecersiz-uygulama`).
 - Test: `paket-kurulum-nonglomo` NG15-NG25, `kurum-ayari-fark` KF10, `kurum-ayari-duzenle` KA16b, `IntranetPaketKurulum` PK9; mutasyon hedefi `spa-paket-nonglomo` 26/26.
 
 ### Added (Nginx Hub › Production Taşımaları, 2026-11-28; Glomo dışı paket kurulumu)
+
 - Glomo dışı grupta yalnız Admin'e görünen "Paket kurulumu" bölümü: eski sunucularda olup yeni Glomo dışı sunucularda `/hysdeploy`, `/usr/nginx/applications` ve conf'u hiç olmayan uygulamanın OCP PROD'da koşan sürümü Artifactory'den çekilip kurulur (intranet zinciriyle aynı kod yolu, filo `nonglomo`). Kısmi kurulumun ya da `-prod` eksiz/ekli öbür yazımla kurulmuşun üzerine yazılmaz; taranmamış ya da 3 günden eski taramalı sunucu hedef değildir.
 - Addan çıkarılan (route ve OpenShift envanterinde olmayan) hedefler, Application Hub OCP taramasında PROD ark cluster'ında aynı namespace'te o adla Deployment/Rollout ve `<ns>/<app>:<etiket>` imajıyla doğrulanırsa aday olur ("addan çıkarıldı · OpenShift'te doğrulandı"); doğrulanamayan ya da belirsiz olan aday değildir, sebebiyle listelenir.
 - Güvenlik: uçlar yanıt önbelleğinden önce ve Admin kapısının arkasında; istemcinin gönderdiği sürüm/sunucu kullanılmaz; uygula plana bağlı; filoların planı birbirine geçmez; kalem sunucusu filonun izinli listesinde olmalı. Portal `spi_allowed_hosts` göndermez, AWX şablonundaki liste ikinci kapı olarak kalır.
 - Test: `paket-kurulum-nonglomo` (NG1-NG14), `nginx-migration` perHostAlt, `NginxProdMigrationEylemler` NM8, `IntranetPaketKurulum` PK8; mutasyon hedefi `spa-paket-nonglomo` 16/16.
 
 ### Added (Server Hub › Bulgular, 2026-11-28; sunucu bazında retire)
+
 - Yeni bulgu `SUNUCU_RETIRE_ADAYI` (alan **Sunucu**, uyarı). Makinenin kendisinin kapatılıp silinebileceği JBoss 7 ve IHS sunucularını gösterir: yalnız JBoss 7, yalnız IHS ya da ikisi birden. Koşullar:
   - JBoss 7 kurulum satırı var, CLI OK ya da domain kapalı. Tüm JVM'ler JBoss 7, kapalı, 7 gündür trafiksiz ve retire engeli yok; eşli vhost'lar IHS kuralıyla aynı ölçütte (tam log, 7 gün kapsam, tekrar eden istek ölçülmüş).
   - Uygulama Envanteri taze ve host taraması TAM; kullanımda EAR, taramada olmayan JVM'e bağlı EAR ya da yalnız komut satırından denetlenen root süreci yok.
@@ -42,54 +64,67 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - Test: `sunucu-retire` (SR1-SR4h; her kapı kendi engel metniyle), `ui-v2` EK-6.13 DAVRANIŞ fikstürü, `retire-arayuz` RA11 hazır görünüm ve kanıt paneli.
 
 ### Fixed (Denetim › Uygulama Ortamları ekranı, 2026-11-28; PR-2 testlerinin bulduğu hata)
+
 - Yenile başarısız olunca ekranın tamamı yalnız hata metniyle değişiyor, Yenile düğmesi ve kaynak seçimi de kayboluyordu; yeniden denemek için sayfayı yenilemek gerekiyordu. Hata artık ortak `LoadError` ile gösterilir: ne okunamadı, sunucunun iletisi ve "Tekrar dene".
 - Test: `AppEnvs` (AU1-AU8). Düzeltmeden önce AU7b kırmızıydı.
 
 ### Fixed (Envanter › Custom SQL paneli, 2026-11-28; PR-2 testlerinin bulduğu hata)
+
 - Kaydet, sil, canlıya at ve varsayılan yap sunucunun ret yanıtını yok sayıyordu. Kaydetme başarısız olsa da (geçersiz SQL, DB hatası) "Sorgu kaydedildi." yazıyor; silme başarısız olsa da sorgu listeden kalkıp "Sorgu silindi." yazıyordu. Canlıya at / varsayılan yap ise hiçbir şey demiyordu. Açılışta kayıtlı sorgular okunamazsa liste sessizce boş kalıyordu.
 - Artık yerel liste yalnız sunucu onaylarsa değişir; başarısızlıkta sunucunun iletisi hata kutusunda gösterilir, girilen ad ve açıklama korunur.
 - Test: `QueryPanel` (QP1-QP6). Düzeltmeden önce QP5 ve QP5b kırmızıydı.
 
 ### Fixed (kalite › ASCII kapısı, 2026-11-28; PR-2 testlerinin bulduğu iki hata)
+
 - `npm run fix:ascii` yalnız `.cjs` / `.mjs` dosyalarını geziyordu. Node testleri `*.test.js` adına geçince `lint:ascii`'nin test dosyalarında bulduğu ihlalleri düzeltmiyor, "0 satır dönüştürüldü" diyordu. Dosya kümesi ve yorum / log bölümü tespiti artık iki betikte ortak (`scripts/ascii-kurali.cjs`); eskiden kopyaydı ve ayrışmıştı.
 - Blok yorumunu kapatan satır `ascii-ok` taşırsa iki betik de yorumu açık sayıyordu. Sonraki koddaki Türkçe dizgi ihlal görünüyor, düzeltici "yorum DIŞINA taştı" deyip hiçbir şey yazmıyordu.
 - Test: `ascii-kurali` (AK1-AK6); düzeltmeden önce AK2, AK4 ve AK5 kırmızıydı. `check-server`, `paket-duman` ve `kanca-kur` betikleri de ilk kez gerçek koşuyla sınanıyor.
 
 ### Fixed (Denetim › Uygulama Ortamları, 2026-11-28; PR-2 testlerinin bulduğu hata)
+
 - `GET /api/denetim/app-envs` `source` parametresi olmadan çağrılınca (ya da boş verilince) kaynak anahtarı `'undefined'` oluyor ve uç 500 dönüyordu. `source=toString` gibi prototip adları da geçerli kaynak sayılıyor, sorgu tanımsız tabloya gidiyordu. Artık yalnız tanımlı kaynaklar (`mw`, `was`) kabul edilir, diğer her değer `mw`'ye düşer. Ekran parametreyi hep gönderdiği için kullanıcıya yansımamıştı.
 - Test: `uygulama-ortamlari` (AE1-AE7) ve `nginx-location-detayi` (NL1-NL6). Düzeltmeden önce AE6 kırmızıydı.
 
 ### Fixed (LogX › OCP periyodik besleme, 2026-11-27; PR-2 testlerinin bulduğu hata)
+
 - Periyodik besleme her bastion grubu için bir teknik istek satırı açıp tur sonunda siliyor. Satırın girdisini yazan adım (`updateRequest`) silmeyi yapan bloğun dışındaydı; bu adım düşerse satır silinmeden kalıyor ve her turda bir tane birikerek Admin istek listesini dolduruyordu. Artık satır oluştuktan sonraki her adım silmenin güvencesinde. Test: `ocp-sync-tur` OS3.
 
 ### Fixed (Admin › DB tam yedeği, 2026-11-27; PR-2 testlerinin bulduğu hata)
+
 - **Aynı anda iki yedek:** "Şimdi Çalıştır"a iki hızlı tıklama (ya da zamanlayıcıyla çakışan elle çalıştırma) iki tam yedeği birden başlatıyordu. Durum havuz bağlantısı beklenene kadar `running` olmuyordu; "zaten çalışıyor" koruması ve ucun 409 yanıtı bu arada etkisizdi. Aynı saniyeye düşen iki akış aynı CSV dosyasına yazıyordu. Durum artık bağlantı beklenmeden önce `running`.
 - **Havuz istisnası:** bağlantı istisnayla düşerse durum `error` olur ve "Portal DB bağlantısı yok." yazar, `running`'de takılı kalmaz. Zamanlayıcı eskisi gibi sonraki tikte yeniden dener.
 - Test: `tam-yedek` (DY1-DY8). Düzeltmeden önce DY3, DY4 ve DY7 kırmızıydı.
 
 ### Fixed (AI Analist › Splunk aracı, 2026-11-27; PR-2 testlerinin bulduğu hata)
+
 - `portal_splunk_search` aramayı en çok 60 dakikayla yapıyor, başlığa ise istenen pencereyi yazıyordu ("son 500 dk"). AI, 60 dakikalık sonucu 500 dakikalık sanıp yanlış sonuç çıkarıyordu. Artık başlıkta aranan pencere yazıyor (1-60 dk, varsayılan 15). Negatif değer istemciye de 1 olarak gidiyor. Test: `portal-araclari` AT7.
 
 ### Fixed (LogX › indirme bağlantısı, 2026-11-27; PR-2 testlerinin bulduğu hata)
+
 - Toplama / aktarım işi arşiv ürettiği halde hiçbir arşiv için indirme bağlantısı üretilemezse (ör. disk dolu) istek yine "hazır" yapılıyordu. Sihirbaz "indirilecek arşiv bulunamadı (temizlenmiş olabilir)" diyor, gerçek sebep yalnız denetim kaydında kalıyordu. Artık istek başarısız olur ve kullanıcı "Arşiv hazırlandı ama indirme bağlantısı üretilemedi" mesajını görür. Bir arşivin bağlantısı üretildiyse ya da eş zamanlı ikinci yoklama arşivleri önceden bağlantılı bulduysa istek hazır kalır.
 
 ### Fixed (üst üste pencerelerde ESC, ikinci adım, 2026-11-28)
+
 - #354 ESC dinleyicisini çizimden önceye aldı, ama dinleyicinin çağırdığı kapatma işlevini tutan ref hâlâ çizimden sonra tazeleniyordu. Bileşen yeniden kurulmadan yalnız açılıp kapanan bir katmanda ilk karedeki ESC, bir önceki çizimin işlevini çağırıyor ve katman kapanmıyordu. Retirement kayıt penceresinde onay katmanı buna örnek; CI'da RE8 bu yüzden yeniden kırıldı (#348).
 - `useEscIleKapat` ve `Modal`'ın ref'i de artık layout efektinde, kayıttan önce tazeleniyor. Test: `katman-esc-ilk-kare` EK4 / EK5. Her dosyanın eski hali kendi testini kırmızı yapıyor.
 
 ### Fixed (LogX › OpenShift sihirbazı, 2026-11-27; PR-2 testlerinin bulduğu üç hata)
+
 - Kayıtlı namespace listesinden "Geri" cluster seçimine dönmüyordu. İstemci yalnız listeyi temizliyordu, istekte seçili cluster'lar duruyordu; adım "Namespace listesi hazırlanıyor…"a düşüyor ve hiçbir şey başlamadığı için kullanıcı sonsuz bir bekleme ekranında kalıyordu. Artık geri dönüş sunucuda geri sarılır.
 - Cluster seçimine dönüp aynı cluster'ları yeniden seçen kullanıcıda namespace listesi bir daha hazırlanmıyordu (tekrar tetikleme koruması aynı anahtarı görüyordu). Koruma geri dönüşte sıfırlanır.
 - Bir uygulama taraması yapıldıktan sonra "Geri" ve "sepete ekle" uygulama ekranından çıkmıyordu; kullanıcı başka namespace seçemiyordu. Sayfa yenilenince taranan namespace'e dönülmesi için konan geri düşüş, kullanıcı açıkça geri döndüğünde de çalışıyordu. Artık yalnız henüz seçim yapılmamışken çalışır.
 
 ### Fixed (Denetim › Init / Deployment script sapması, 2026-11-27; PR-2 testlerinin bulduğu hata)
+
 - Veri okunamayınca ekranın tamamı tek bir hata kutusuna dönüyordu; kök seçimi ve "Yenile" de kayboluyordu. Okunamayan bir köke (ör. `/vhosting8`) geçen kullanıcı sayfayı yenilemeden önceki köke dönemiyordu. Artık araç çubuğu yerinde kalır; özet ve tabloların yerine "okunamadı" ve sebebi gösterilir ("Tekrar dene"). Önceki kökün verisi yeni kökün altında gösterilmez.
 
 ### Fixed (Otomasyon › servis formu, 2026-11-27; PR-2 testlerinin bulduğu iki hata)
+
 - İş geçmişi penceresi, geçmiş okunamayınca ("ok: false" yanıtı ya da düşen istek) "Son 30 günde iş yok." diyordu; düşen istek ayrıca yakalanmıyordu. Artık "okunamadı" ve sebebi gösterilir, yeniden denenebilir.
 - "Formu Temizle" dokunulmamış formda da açık gelebiliyordu. Şablonun varsayılan değeri ya da AWX'in kapalı çalışma zamanı seçeneklerindeki mevcut değer (ör. verbosity 1, job type check) "doldurulmuş" sayılıyordu; basınca aynı değerler geri geliyor, ekranda hiçbir şey değişmiyordu. Düğme artık yalnız form açılıştakinden farklıysa açık.
 
 ### Fixed (Nginx Hub › Konfigürasyon, 2026-11-27; PR-2 testlerinin bulduğu beş hata)
+
 - Dashboard, Instances, Kullanılmayan, Tutarlılık ve CIS'ten "Konfigürasyon'da aç" sunucuyu seçmiyordu; sekme boş açılıyordu. 2026-11-14'teki lint düzeltmesinde `useEffect` "önceki değer" kalıbına çevrilmiş, kalıp yalnız değişimi yakalıyor, ilk açılışı yakalamıyordu. Gelen sunucu artık ilk değer.
 - Sunucu ağacı okunamazsa ekranda önceki sunucunun ağacı kalıyor, tıklanan dosya yeni sunucudan isteniyordu. Artık ağaç boşalır; "okunamadı" ayrı gösterilir ve yeniden denenebilir.
 - Sürüm geçmişi okunamayınca "Henüz kayıt yok" yazıyordu. Geçmiş ucu "Değişiklikler" sekmesine bağlı; o sekmesi kapalı kullanıcı 403 alıyordu. Ağ hatasında da ekran yükleniyor'da kalıyordu. Artık "okunamadı" ve sebebi gösterilir, yeniden denenebilir.
@@ -115,14 +150,17 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - Paket kurulumu zinciri (ekran, sunucu ucu, AWX playbook'u, `arkSpaApi` paket uçları) değişmedi; sayfa testi bölümün bağlı olduğunu sınar (IT10).
 
 ### Fixed (Denetim › Nginx PROD taşıması, 2026-11-27; PR-2 testlerinin bulduğu hata)
+
 - Toplu geçiş takibinde bazı uygulamalar yazılamadığında (kısmi başarı) pencere yine kapanıyordu; yazılamayanların listesi ve sebebi hiç görünmüyor, kullanıcı hepsinin yazıldığını sanıyordu. Artık pencere yalnız tam başarıda kapanır ve seçim o zaman temizlenir; yazılan satırlar yine hemen tabloya işlenir.
 
 ### Fixed (main kirmizi: Kurum Ayari testleri, 2026-11-27)
+
 - PR'sız `5f222cb5` (Admin › Kurum Ayarı) `main`'i iki yerden kırmızı yaptı. Düzeltme yalnız testte; üretim kodu değişmedi.
   - **CI'da (TY1):** yeni uç testi sunucuyu host'suz `listen(0)` ile açıyordu (macOS'ta aralıklı yanlış süreç). Sunucu artık `127.0.0.1`'e bağlanıyor.
   - **Yerel kapıda (K8, macOS):** fikstürün geçici dizini çözülmemiş yoldu. `os.tmpdir()` macOS'ta `/var` → `/private/var` sembolik bağı; modül dosyayı `realpath` ile çözdüğü için yol karşılaştıran sahteler hiç tetiklenmiyor, KA12 / KA19 / KA23 düşüyordu. Linux CI bunu görmez. Fikstür dizinleri artık gerçek yol.
 
 ### Added (Admin › Kurum Ayarı, 2026-11-27; PR'sız `5f222cb5`, bu girdi sonradan)
+
 - `KURUM_AYAR_DOSYASI` Portal'dan düzenlenir (yalnız Admin): bölüm ya da tüm dosya, kaydetmeden önce zorunlu fark ön izlemesi, son 30 yedekten geri dönüş.
 - Uç `/api/admin/kurum-ayari`:
   - sha kilidi (409);

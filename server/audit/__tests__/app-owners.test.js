@@ -18,7 +18,7 @@
 //   AO14 bekci: tum cagiranlar ownersForApp'i UYGULAMA adiyla cagirir (namespace-only kalmadi);
 //        yorumlar SILINEREK aranir (yorumda kalan dogru cagri bekciyi kandiramaz). Asil guvence
 //        davranis testleri: app-owners-uctan.test.js, spa-report/__tests__/app-owners-yol.test.js,
-//        nginx-migration-traffic MT14, gecis GG4b/GG4c.
+//        nginx-migration-tum-location TL10, gecis GG4b/GG4c.
 //   AO15 namespace tablosu GECICI okunamaz, uygulama tablosu okunur: kendi sahibi olmayan uygulama
 //        "veri yok" (veriYokNs), "bilinmiyor" (unknownNs) degil; sonuc onbellege girmez. Tablo YOK
 //        (Invalid object name) kalici: onbellege girer.

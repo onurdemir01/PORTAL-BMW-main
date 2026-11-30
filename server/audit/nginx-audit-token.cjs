@@ -23,7 +23,6 @@ const FILES_SQL = `SELECT MAX(id) AS f_id FROM dbo.Nginx_Audit_Files`;
 const MIGRATION_TARIH_TABLOLARI = Object.freeze([
   'dbo.Nginx_Config_Audit',
   'dbo.Nginx_Intranet_Audit',
-  'dbo.Nginx_Spa_Traffic',
 ]);
 
 const parca = (v) => (v == null ? '-' : String(v));

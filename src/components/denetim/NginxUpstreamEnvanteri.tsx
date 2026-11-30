@@ -17,6 +17,8 @@
 // Ağ (2026-11-19, "sunucuların yanına listen IP'sini, domain ve subnet bilgisini"): listen IP'leri
 // nginx_audit taramasından ('*' = tüm arayüzler), IP / domain / subnet Nginx Envanteri'nden
 // (nginx_metadata, birincil arayüz). Belirli IP'yi dinleyen blok o subnet dışındaysa işaretlenir.
+// Ortam (2026-11-30): süzgeç, rozet ve CSV iki kategori gösterir (Production / Non-Production /
+// Kalıp dışı; NginxOrtamRozeti); sunucudan gelen ham ortam rozet ipucunda kalır.
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownTrayIcon,
@@ -37,7 +39,7 @@ import {
 import { eskiGizliKaydet } from '@/api/nginxEskiSunucuApi';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { downloadCsv as csvDownload } from '@/utils/csv';
-import { OrtamRozeti } from './NginxOrtamRozeti';
+import { OrtamRozeti, kategoriSirala, ortamAdi, ortamKategorisi } from './NginxOrtamRozeti';
 import { Note } from './ui';
 
 const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
@@ -541,7 +543,10 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
   }, [yenile]);
 
   const ortamlar = useMemo(
-    () => [...new Set((veri?.hosts || []).map((h) => h.ortam))].sort((a, b) => a.localeCompare(b)),
+    () =>
+      [...new Set((veri?.hosts || []).map((h) => String(ortamKategorisi(h.ortam))))].sort(
+        kategoriSirala,
+      ),
     [veri],
   );
   const satirlar = useMemo(() => {
@@ -552,7 +557,7 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
           (suzgec === 'bagli' && h.bagli) ||
           (suzgec === 'bagsiz' && !h.bagli && !h.olculmedi) ||
           (suzgec === 'olculmedi' && h.olculmedi)) &&
-        (!ortam || h.ortam === ortam) &&
+        (!ortam || ortamKategorisi(h.ortam) === ortam) &&
         (!yalnizH2 || (h.http2Acik ?? 0) > 0) &&
         (!s ||
           h.host.includes(s) ||
@@ -770,7 +775,7 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
               <option value="">Tüm ortamlar</option>
               {ortamlar.map((o) => (
                 <option key={o} value={o}>
-                  {o === 'BILINMIYOR' ? 'Kalıp dışı' : o}
+                  {ortamAdi(o)}
                 </option>
               ))}
             </select>
@@ -833,7 +838,7 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
                       h.subnet || '',
                       ipSirala(h.listenIp || []),
                       ipSirala(h.subnetDisi || []),
-                      h.ortam,
+                      ortamAdi(h.ortam),
                       h.bagli ? 'evet' : 'hayir',
                       String(h.upstream),
                       String(h.kullanilan),

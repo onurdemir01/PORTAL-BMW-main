@@ -1,7 +1,7 @@
 // src/api/arkSpaApi.ts — Nginx ARK SPA Raporu uçları.
 import type { SpaYukOlcumu } from './denetimApi';
 
-/** Yük ölçümü: Denetim > Nginx SPA ve Production Taşımaları ile AYNI biçim ve kural
+/** Yük ölçümü: Denetim > Nginx SPA ile AYNI biçim ve kural
  *  (server/audit/nginx-migration.cjs spaTrafikDurumu). 'idle' yalnız 7 günün tamamı ve
  *  tanımın her sunucusu ölçülmüşken gelir. */
 export type ArkYuk = SpaYukOlcumu;
@@ -32,7 +32,7 @@ export interface ArkSatir {
   /**
    * Beyan HANGİ SEVİYEDEN geldi (2026-10-01):
    *   'location'    = bu satıra özel beyan
-   *   'application' = SPA Taşımaları'ndaki uygulama beyanı DEVRALINDI
+   *   'application' = uygulama seviyesindeki (location'sız) beyan DEVRALINDI
    *   null          = beyan yok
    * Devralınmış bir beyanı satırın kendi beyanı gibi göstermek, "birine yazdım hepsine
    * işlendi" izlenimini sürdürürdü.
@@ -269,8 +269,6 @@ export const PAKET_UYARI_KODLARI = [
   'hedef-fazla',
   'taranmayan',
   'yakin-zamanda-kuruldu',
-  'kesif-yok',
-  'kismi-kurulum',
 ] as const;
 export type PaketUyariKod = (typeof PAKET_UYARI_KODLARI)[number];
 
@@ -308,59 +306,16 @@ export interface PaketAday {
   uyarilar: PaketUyari[];
   kurulabilir: boolean;
   sonDeneme: PaketSonDeneme | null;
-  /** Glomo disi: addan cikarilip OpenShift'te dogrulanan hedef ya da kurum ayarindan elle eklenen (intranet satirinda yok). */
-  kaynak?: 'addan-dogrulandi' | 'elle';
-  /** Glomo disi: kurum ayari nginx.paketKurulumEk'te (tasima / addan satiriyla birlesmis olabilir). */
-  elle?: true;
-  /** Addan cikarilan hedefin adi (eski sunucularin proxy hedefi). */
-  addanHedef?: string | null;
-}
-
-/** Paket kurulumu filosu: intranet (Ark SPA > Intranet SPA) ya da Glomo disi (Production Tasimalari). */
-export type PaketFilo = 'intranet' | 'nonglomo';
-
-/** Glomo disi aday olmayan hedeflerin sebebi; server/spa-report/paket-kurulum.cjs ADAY_DISI_NEDENLERI ile birebir. */
-export const PAKET_ADAY_DISI_NEDENLERI = [
-  'belirsiz',
-  'cozulemedi',
-  'spa-degil',
-  'addan-dogrulanamadi',
-  'elle-ekleme-gecersiz',
-  'elle-ekleme-ocp-yok',
-  'elle-ekleme-tarama-bekliyor',
-  'elle-ekleme-ayar-hatasi',
-  'elle-ekleme-ocp-okunamadi',
-] as const;
-export type PaketAdayDisiNeden = (typeof PAKET_ADAY_DISI_NEDENLERI)[number];
-
-export interface PaketAdayDisi {
-  hedef: string;
-  namespace: string | null;
-  application: string | null;
-  neden: PaketAdayDisiNeden;
-  adaylar: string[];
-}
-
-export interface PaketFiloBilgi {
-  sunucular: string[];
-  haricSunucu: string[];
-  kesifDurum: 'var' | 'okunamadi';
-  tamamUygulama: number;
-  taranmayanUygulama: number;
-  adayDisi: PaketAdayDisi[];
 }
 
 export interface PaketAdaylarYanit {
   ok: boolean;
   message?: string;
   error?: string;
-  filo?: PaketFilo;
   hesaplandi?: string;
   dizinTarihi?: string | null;
-  dizinDurum?: string | null;
   ozet?: { toplam: number; kurulabilir: number };
   adaylar?: PaketAday[];
-  filoBilgi?: PaketFiloBilgi;
 }
 
 export interface PaketSecim {
@@ -422,9 +377,6 @@ export interface PaketIsYanit {
 }
 
 const BASE = '/api/spa-report';
-/** Paket kurulumu uc koku: intranet Ark SPA router'inda, Glomo disi Denetim router'inda (Nginx Hub sekme kapisi). */
-const paketKoku = (filo: PaketFilo) =>
-  filo === 'nonglomo' ? '/api/denetim/nginx-migration/paket' : `${BASE}/intranet/paket`;
 const safeJson = (r: Response) =>
   r.json().catch(() => ({ ok: false, message: 'Yanıt okunamadı.' }));
 /** Takvim yazma uçları: yetki hatası `error` taşır (requireAdmin), gövde sınırı 413 HTML döner. */
@@ -510,29 +462,22 @@ export const arkSpaApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ metin, beklenenKilit }),
     }).then(takvimJson),
-  paketAdaylari: (fresh = false, filo: PaketFilo = 'intranet'): Promise<PaketAdaylarYanit> =>
-    fetch(`${paketKoku(filo)}/adaylar${fresh ? '?fresh=1' : ''}`).then(safeJson),
-  paketKur: (
-    p: {
-      secim: PaketSecim[];
-      apply: boolean;
-      onayMetni?: string;
-      /** apply icin zorunlu: dayandigi bitmis plan isi */
-      plan?: { serverId: number | string; jobId: number | string };
-    },
-    filo: PaketFilo = 'intranet',
-  ): Promise<PaketKurYanit> =>
-    fetch(`${paketKoku(filo)}/kur`, {
+  paketAdaylari: (fresh = false): Promise<PaketAdaylarYanit> =>
+    fetch(`${BASE}/intranet/paket/adaylar${fresh ? '?fresh=1' : ''}`).then(safeJson),
+  paketKur: (p: {
+    secim: PaketSecim[];
+    apply: boolean;
+    onayMetni?: string;
+    /** apply icin zorunlu: dayandigi bitmis plan isi */
+    plan?: { serverId: number | string; jobId: number | string };
+  }): Promise<PaketKurYanit> =>
+    fetch(`${BASE}/intranet/paket/kur`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(p),
     }).then(safeJson),
-  paketIs: (
-    serverId: number | string,
-    jobId: number | string,
-    filo: PaketFilo = 'intranet',
-  ): Promise<PaketIsYanit> =>
+  paketIs: (serverId: number | string, jobId: number | string): Promise<PaketIsYanit> =>
     fetch(
-      `${paketKoku(filo)}/is/${encodeURIComponent(String(serverId))}/${encodeURIComponent(String(jobId))}`,
+      `${BASE}/intranet/paket/is/${encodeURIComponent(String(serverId))}/${encodeURIComponent(String(jobId))}`,
     ).then(safeJson),
 };

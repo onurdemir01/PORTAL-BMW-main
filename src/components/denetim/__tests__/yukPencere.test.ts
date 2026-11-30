@@ -1,19 +1,13 @@
 // src/components/denetim/__tests__/yukPencere.test.ts
 //
-// "İstek yok ama 7 gün ölçülemedi" etiketi (2026-10-02). Üç ekran (Denetim > Nginx SPA,
-// ARK SPA Raporu, Production Taşımaları) bu metni kullanır. Kilitlenen iddialar:
+// "İstek yok ama 7 gün ölçülemedi" etiketi (2026-10-02). İki ekran (Denetim > Nginx SPA,
+// ARK SPA Raporu) bu metni kullanır. Kilitlenen iddialar:
 //   - kısa pencerede etiket ölçülen süreyi söyler ve "7 gün ölçülemedi" der
 //   - süre AŞAĞI yuvarlanır (pencere bir alt sınır: "3 günde yok" en az 3 gün bakıldı)
 //   - pencere bilinmiyorsa süre UYDURULMAZ
 //   - 'idle' / 'active' / hiç okunamamış ölçüme bu etiket verilmez
-//   - Taşımalar uygulama özeti: hiç ölçülmemiş yol "yük almıyor"u engeller (yolYukOzeti)
 import { describe, it, expect } from 'vitest';
-import {
-  kismiEtiket,
-  kismiAciklama,
-  pencereIstekYok,
-  yolYukOzeti,
-} from '@/components/denetim/yukPencere';
+import { kismiEtiket, kismiAciklama, pencereIstekYok } from '@/components/denetim/yukPencere';
 import type { SpaYukOlcumu } from '@/api/denetimApi';
 
 const olcum = (o: Partial<SpaYukOlcumu>): SpaYukOlcumu => ({
@@ -91,43 +85,6 @@ describe('kismiAciklama', () => {
     const b = kismiAciklama(olcum({ pencereSaat: null, kismi: ['pencere-bilinmiyor'] }));
     expect(b).toContain('kaç gün bakıldığı bilinmiyor');
     expect(b).toContain('“yük almıyor” DENMEZ');
-  });
-});
-
-describe('yolYukOzeti (Production Taşımaları uygulama özeti)', () => {
-  // Doğrulama bulgusu (2026-10-02): hiç ölçülmemiş yol (traffic null) ATILIYORDU; öteki yol
-  // 7 gün ölçülmüş 0 ise uygulama "yük almıyor" bandına düşüyordu.
-  const idle = olcum({ state: 'idle', kismi: undefined, pencereSaat: 192, hosts: 1 });
-  const aktif = olcum({ state: 'active', req7: 9, kismi: undefined, pencereSaat: 192, hosts: 1 });
-
-  it('ölçülmeyen yol + idle yol -> unknown (satirsiz-sunucu), "yük almıyor" denmez', () => {
-    for (const sira of [
-      [
-        { traffic: null, hosts: ['ORRVPP08', 'ORRVPP09'] },
-        { traffic: idle, hosts: ['ORRVPP07'] },
-      ],
-      [
-        { traffic: idle, hosts: ['ORRVPP07'] },
-        { traffic: null, hosts: ['ORRVPP08', 'ORRVPP09'] },
-      ],
-    ]) {
-      const t = yolYukOzeti(sira)!;
-      expect(t.state).toBe('unknown');
-      expect(t.kismi).toEqual(['satirsiz-sunucu']);
-      expect(t.missingHosts).toBe(2);
-      expect(kismiEtiket(t)).toBe('istek yok (2 sunucu ölçülemedi)');
-    }
-    expect(idle.state).toBe('idle'); // girdi değiştirilmez
-  });
-
-  it('bir yol yük alıyorsa aktif; hepsi ölçülmüşse aynen; hiç ölçüm yoksa null', () => {
-    expect(yolYukOzeti([{ traffic: null }, { traffic: aktif }])).toBe(aktif);
-    expect(yolYukOzeti([{ traffic: idle }, { traffic: idle }])).toBe(idle);
-    expect(yolYukOzeti([{ traffic: null }, { traffic: null }])).toBeNull();
-    const k = yolYukOzeti([{ traffic: olcum({}) }, { traffic: null }])!;
-    expect(k.state).toBe('unknown');
-    expect(new Set(k.kismi)).toEqual(new Set(['pencere', 'satirsiz-sunucu']));
-    expect(k.missingHosts).toBe(1);
   });
 });
 

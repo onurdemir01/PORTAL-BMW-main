@@ -216,7 +216,7 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
   it('TS3 Ortamlar: nginx/OS lokasyonla aynı satırlar, Plus görünür, tıklayınca süzer', async () => {
     render(<NginxEnvanteri />);
     await screen.findByTestId('filo-ozeti');
-    const prod = ortamKarti('PROD');
+    const prod = ortamKarti('Production');
     const nginx = within(prod).getByTestId('ortam-nginx');
     const satirlar = bolumSatirlari(nginx);
     // çoktan aza, eşitse yeniden eskiye; aynı sürümün iki yazımı tek satır
@@ -256,7 +256,7 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
     ).toBe('Plus R31 p1');
     // geri dönünce etkin süzgeç satırda vurgulu
     fireEvent.click(screen.getByRole('tab', { name: /Ortamlar/ }));
-    const yeni = bolumSatirlari(within(ortamKarti('PROD')).getByTestId('ortam-nginx'));
+    const yeni = bolumSatirlari(within(ortamKarti('Production')).getByTestId('ortam-nginx'));
     expect(within(yeni[0]).getByRole('button').getAttribute('aria-pressed')).toBe('true');
     expect(within(yeni[1]).getByRole('button').getAttribute('aria-pressed')).toBe('false');
   });
@@ -264,7 +264,7 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
   it('TS3b Ortamlar: uzun sürüm listesi ilk 6 + "+N daha"; OS satırı ortam+OS süzer', async () => {
     render(<NginxEnvanteri />);
     await screen.findByTestId('filo-ozeti');
-    const qa = ortamKarti('QA');
+    const qa = ortamKarti('Non-Production');
     const nginx = within(qa).getByTestId('ortam-nginx');
     expect(bolumSatirlari(nginx)).toHaveLength(6);
     fireEvent.click(within(qa).getByRole('button', { name: '+1 daha' }));
@@ -280,7 +280,7 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
     ]);
     fireEvent.click(within(qa).getByRole('button', { name: 'daha az' }));
     expect(bolumSatirlari(nginx)).toHaveLength(6);
-    fireEvent.click(within(qa).getByTitle('QA · RHEL 8.10: 8 sunucu — listele'));
+    fireEvent.click(within(qa).getByTitle('Non-Production · RHEL 8.10: 8 sunucu — listele'));
     expect(satirAdlari()).toHaveLength(8);
     expect(screen.getByTestId('surum-suzgeci').textContent).toContain('OS:');
   });

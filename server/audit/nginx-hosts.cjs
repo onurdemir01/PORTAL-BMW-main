@@ -71,6 +71,25 @@ function envOfHost(host) {
   return UNKNOWN_ENV;
 }
 
+// GENEL AD KURALI (kullanici, 2026-11-30): sondaki rakamlardan HEMEN ONCEKI harf ortamdir
+// (P prod, Q QA, T test, D dev, A alpha; ornek ..CNOP01 -> PROD, ..AIMT04 -> TEST). Nginx
+// Envanteri'nde ..NGW/..NGX/..RVP disi adlar (API, Thunder, Fuse vb.) boylece "Kalip disi"
+// kalmaz. Alan adi (fqdn) verilirse ilk etiket alinir.
+// YALNIZ GORUNTULEME ICIN: envOfHost dar kalir, cunku yuk testi / kurulum kapilari ona dayanir;
+// genis kural bir hostu sessizce izinli ortama sokmasin.
+const GENEL_HARF = { ...LETTER_TO_ENV, A: 'ALPHA' };
+/** envOfHost; o BILINMIYOR derse genel harf kurali. @returns {string} */
+function envOfHostGenel(host) {
+  const dar = envOfHost(host);
+  if (dar !== UNKNOWN_ENV) return dar;
+  const ad = String(host || '')
+    .trim()
+    .toUpperCase()
+    .split('.')[0];
+  const m = /^[A-Z]{2,}?([DTQPA])\d+$/.exec(ad);
+  return (m && GENEL_HARF[m[1]]) || UNKNOWN_ENV;
+}
+
 /** Production lokasyonu: 'Ankara' | 'Pendik' | '' (non-prod'da anlamsiz). */
 function siteOfHost(host) {
   const h = String(host || '')
@@ -186,6 +205,7 @@ function intranetHosts() {
 module.exports = {
   intranetHosts,
   envOfHost,
+  envOfHostGenel,
   envFromInventory,
   siteOfHost,
   tierOfHost,

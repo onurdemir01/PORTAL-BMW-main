@@ -324,4 +324,10 @@ test('NH-A5 seed ile ekran sekme listesi ortusur; her sekmenin yetki kapisi var'
     'Kesif alt sekmesi yetkisiz',
   );
   assert.match(page, /kapsamGorunur=\{canSee\('tab:nginx:spa'\)\}/, 'Kapsam alt sekmesi yetkisiz');
+  // Envanter (Servisler / Paketler, 2026-11-30): sunucu bilgisi Konfigurasyon'da acilir.
+  assert.match(
+    page,
+    /kapsamGorunur=\{canSee\('tab:nginx:spa'\)\}\s*onOpen=\{\(h\) => go\('config', h\)\}/,
+    'SPA Uygulamalari Envanter sunucu baglantisi Konfigurasyon sekmesine gitmiyor',
+  );
 });

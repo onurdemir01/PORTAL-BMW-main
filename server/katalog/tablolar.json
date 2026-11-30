@@ -83,7 +83,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (env AWX_1..9)",
-        "dosya": "server/db/mssql-setup.cjs:4405",
+        "dosya": "server/db/mssql-setup.cjs:4383",
         "nasil": "satır yoksa INSERT (tohumlama)",
         "ne_zaman": "Portal açılışında"
       },
@@ -176,8 +176,8 @@
       {
         "tur": "portal",
         "ad": "Nginx Hub (konsol push, CIS, göç, yük testi)",
-        "dosya": "server/nginx-console/index.cjs:662",
-        "nasil": "per-run INSERT (nginx-cis/index.cjs:247, nginx-migration/index.cjs:294, nginx-loadtest/baslat.cjs:181)",
+        "dosya": "server/nginx-console/index.cjs:664",
+        "nasil": "per-run INSERT (nginx-cis/index.cjs:247, nginx-loadtest/baslat.cjs:181)",
         "ne_zaman": "Kullanıcı işlemi",
         "uzerinden": "server/ansible/is-kaydi.cjs"
       },
@@ -268,7 +268,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (varsayılan kayıt listesi)",
-        "dosya": "server/db/mssql-setup.cjs:4245",
+        "dosya": "server/db/mssql-setup.cjs:4223",
         "nasil": "yoksa INSERT (silinenler listesindekiler hariç)",
         "ne_zaman": "Portal açılışında"
       },
@@ -327,7 +327,7 @@
     "okuyanlar": [
       {
         "ad": "Açılış tohumlama (atlanacaklar)",
-        "dosya": "server/db/mssql-setup.cjs:4215"
+        "dosya": "server/db/mssql-setup.cjs:4193"
       },
       {
         "ad": "Silinen varsayılanlar listesi",
@@ -546,7 +546,7 @@
       {
         "tur": "playbook",
         "ad": "bmw_portal/spa_package_install/spa_package_install.yml set_stats sonucu, Portal yazar",
-        "dosya": "server/spa-report/paket-kurulum.cjs:1089",
+        "dosya": "server/spa-report/paket-kurulum.cjs:677",
         "nasil": "iş bitince (server_id, job_id) başına bir kez INSERT (UPDLOCK ile tekrar yazılmaz)",
         "ne_zaman": "Paket kurulumu işi bitip ekran yokladığında ya da eşzamanlı iş denetimi bitmiş işi gördüğünde"
       }
@@ -554,7 +554,7 @@
     "okuyanlar": [
       {
         "ad": "Intranet SPA > paket kurulumu: son deneme, plan bağlılığı, 24 saat yakın kurulum kapısı",
-        "dosya": "server/spa-report/paket-kurulum.cjs:508"
+        "dosya": "server/spa-report/paket-kurulum.cjs:432"
       }
     ],
     "saklama": "Silinmez; satır sayısı küçük (yalnız elle başlatılan kurulum işleri, iş başına en çok 50 kalem x 8 sunucu).",
@@ -749,7 +749,7 @@
   {
     "db": "Portal",
     "tablo": "portal_config_blobs",
-    "amac": "Ad bazli JSON ayar kutulari (name -> data). Kutular: 'branding:logo' / 'branding:favicon', 'longjob-cancel', 'longjob-cancel-tokens', 'crypto-hub:smart', 'db_housekeeping:last_run', 'db_full_backup:last_run', 'retirement:scc', 'opsx:params', 'logx:ocp-runtime', 'nginx-expose', 'nginx-prod-migration'; eski/yedek okumalar: 'ocp-clusters', 'duty-roster', 'links'.",
+    "amac": "Ad bazli JSON ayar kutulari (name -> data). Kutular: 'branding:logo' / 'branding:favicon', 'longjob-cancel', 'longjob-cancel-tokens', 'crypto-hub:smart', 'db_housekeeping:last_run', 'db_full_backup:last_run', 'retirement:scc', 'opsx:params', 'logx:ocp-runtime', 'nginx-expose'; eski/yedek okumalar: 'ocp-clusters', 'duty-roster', 'links'. Kodun artik okumadigi satir: 'nginx-prod-migration' (Production Tasimalari ayari; ekran 2026-11-30 kaldirildi, satir DB'de kalir).",
     "alan": "Ayarlar",
     "yazanlar": [
       {
@@ -817,13 +817,6 @@
       },
       {
         "tur": "portal",
-        "ad": "Nginx PROD tasima ayari ('nginx-prod-migration')",
-        "dosya": "server/nginx-migration/index.cjs:808",
-        "nasil": "upsert (INSERT :674)",
-        "ne_zaman": "Admin elle"
-      },
-      {
-        "tur": "portal",
         "ad": "Tam DB yedegi son kosu ('db_full_backup:last_run')",
         "dosya": "server/db/full-backup.cjs:186",
         "nasil": "upsert (INSERT :190)",
@@ -866,10 +859,6 @@
       {
         "ad": "API'yi internete ac ('nginx-expose')",
         "dosya": "server/nginx-expose/index.cjs:85"
-      },
-      {
-        "ad": "Nginx PROD tasima ('nginx-prod-migration')",
-        "dosya": "server/nginx-migration/index.cjs:401"
       },
       {
         "ad": "Tam DB yedegi durumu ('db_full_backup:last_run')",
@@ -1081,7 +1070,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed (seedSplunkProducts)",
-        "dosya": "server/db/mssql-setup.cjs:4467",
+        "dosya": "server/db/mssql-setup.cjs:4445",
         "nasil": "bossa SPLUNK_PRODUCTS'tan INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -1259,7 +1248,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (kod varsayılanları)",
-        "dosya": "server/db/mssql-setup.cjs:4442",
+        "dosya": "server/db/mssql-setup.cjs:4420",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1771,7 +1760,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:2567",
+        "dosya": "server/db/mssql-setup.cjs:2546",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1803,7 +1792,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:4479",
+        "dosya": "server/db/mssql-setup.cjs:4457",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -2089,7 +2078,7 @@
       {
         "tur": "portal",
         "ad": "Denetim > Nginx Audit: PUT/DELETE /api/denetim/nginx-audit/allowed (Admin)",
-        "dosya": "server/audit/denetim.cjs:1662",
+        "dosya": "server/audit/denetim.cjs:1656",
         "nasil": "tekil INSERT (varsa atla), DELETE by id (server/audit/denetim.cjs:1672)",
         "ne_zaman": "Admin elle ekler/siler"
       }
@@ -2097,11 +2086,11 @@
     "okuyanlar": [
       {
         "ad": "Nginx Audit sapma hesabi (GET /api/denetim/nginx-audit)",
-        "dosya": "server/audit/denetim.cjs:1518"
+        "dosya": "server/audit/denetim.cjs:1512"
       },
       {
         "ad": "GET /api/denetim/nginx-audit/allowed",
-        "dosya": "server/audit/denetim.cjs:1631"
+        "dosya": "server/audit/denetim.cjs:1625"
       }
     ],
     "saklama": "yok (elle yonetilen kucuk liste)",
@@ -2118,7 +2107,7 @@
       {
         "tur": "portal",
         "ad": "PUT/DELETE /api/denetim/nginx-audit/exceptions/:host (Admin)",
-        "dosya": "server/audit/denetim.cjs:1704",
+        "dosya": "server/audit/denetim.cjs:1698",
         "nasil": "host basina upsert (UPDATE yoksa INSERT :1694), DELETE (:1773)",
         "ne_zaman": "Admin elle"
       },
@@ -2133,7 +2122,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Audit ozet/listesi (GET /api/denetim/nginx-audit)",
-        "dosya": "server/audit/denetim.cjs:1593"
+        "dosya": "server/audit/denetim.cjs:1587"
       }
     ],
     "saklama": "yok; kapanmis sunucunun satiri eski-sunucu temizliginde silinir",
@@ -2231,7 +2220,7 @@
       },
       {
         "ad": "Denetim yanitlari",
-        "dosya": "server/audit/denetim.cjs:185",
+        "dosya": "server/audit/denetim.cjs:179",
         "uzerinden": "server/audit/nginx-host-labels.cjs"
       }
     ],
@@ -2251,7 +2240,7 @@
         "ad": "Nginx Hub dokum isleme (history.ingestDump)",
         "dosya": "server/nginx-console/history.cjs:135",
         "nasil": "yalniz degisiklikte INSERT; bekleyen Portal yayini satirini UPDATE (:115)",
-        "ne_zaman": "Nginx dokum (fetch playbook) geldikce; arka plan tarayici 5 dk'da bir (server/nginx-console/index.cjs:1231)"
+        "ne_zaman": "Nginx dokum (fetch playbook) geldikce; arka plan tarayici 5 dk'da bir (server/nginx-console/index.cjs:1233)"
       },
       {
         "tur": "portal",
@@ -2320,35 +2309,11 @@
     "tablo": "nginx_migration_path_jobs",
     "amac": "Nginx SPA tasimalarinda her (servis, location) yolu icin acilan 'tanim olustur' AWX isinin kaydi. Basarili + taramayla dogrulanmis yolda dugmenin tekrar aktif olmamasi icin.",
     "alan": "Nginx Denetim",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "SPA Tasimalari: POST /api/nginx-migration/create",
-        "dosya": "server/nginx-migration/index.cjs:923",
-        "nasil": "yol basina INSERT / UPDATE (:758)",
-        "ne_zaman": "Kullanici tanim olusturdugunda"
-      },
-      {
-        "tur": "portal",
-        "ad": "Job durum takibi",
-        "dosya": "server/nginx-migration/index.cjs:359",
-        "nasil": "status UPDATE",
-        "ne_zaman": "GET /job-status sorgulandiginda"
-      }
-    ],
-    "okuyanlar": [
-      {
-        "ad": "Tasima takip listesi (GET /tracking)",
-        "dosya": "server/nginx-migration/index.cjs:506"
-      },
-      {
-        "ad": "Olusturma oncesi kontrol",
-        "dosya": "server/nginx-migration/index.cjs:848"
-      }
-    ],
-    "saklama": "yok (sinirsiz buyur, kucuk)",
-    "notlar": "",
-    "kullanilmiyor": false,
+    "yazanlar": [],
+    "okuyanlar": [],
+    "saklama": "yok - tablo artik olusturulmuyor (seed 2026-11-30); DB satirlari DROP edilmedi, kalir",
+    "notlar": "Olu tablo: yazan / okuyan tek modul (server/nginx-migration/index.cjs, Production Tasimalari 'Tanim olustur') 2026-11-30 kaldirildi.",
+    "kullanilmiyor": true,
     "guven": "KESIN"
   },
   {
@@ -2359,20 +2324,6 @@
     "yazanlar": [
       {
         "tur": "portal",
-        "ad": "SPA Tasimalari: PUT /tracking, /tracking/bulk",
-        "dosya": "server/nginx-migration/index.cjs:547",
-        "nasil": "uygulama basina upsert",
-        "ne_zaman": "Kullanici elle"
-      },
-      {
-        "tur": "portal",
-        "ad": "Tanim olustur / sil (POST /create, /delete)",
-        "dosya": "server/nginx-migration/index.cjs:942",
-        "nasil": "config_*/delete_* alanlari upsert (:943)",
-        "ne_zaman": "Kullanici eylemi"
-      },
-      {
-        "tur": "portal",
         "ad": "SPA Raporu kullanimda beyani (PUT /api/spa-report/declare)",
         "dosya": "server/spa-report/index.cjs:249",
         "nasil": "in_use upsert",
@@ -2381,16 +2332,12 @@
     ],
     "okuyanlar": [
       {
-        "ad": "Tasima takip listesi (GET /api/nginx-migration/tracking)",
-        "dosya": "server/nginx-migration/index.cjs:499"
-      },
-      {
         "ad": "SPA Raporu",
         "dosya": "server/spa-report/index.cjs:55"
       }
     ],
     "saklama": "yok (uygulama basina tek satir)",
-    "notlar": "",
+    "notlar": "Production Tasimalari ekrani (gecis takibi, tanim / silme job damgalari: state, planned_date, config_*, delete_*) 2026-11-30 kaldirildi; o kolonlar ve veri kalir, artik yazilmaz. Yalniz in_use beyani (SPA Raporu) kullanimda.",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },
@@ -3144,7 +3091,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed",
-        "dosya": "server/db/mssql-setup.cjs:4597",
+        "dosya": "server/db/mssql-setup.cjs:4594",
         "nasil": "bossa 3 varsayilan grup INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -3193,7 +3140,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum gocu (section -> group_id)",
-        "dosya": "server/db/mssql-setup.cjs:4601",
+        "dosya": "server/db/mssql-setup.cjs:4598",
         "nasil": "tek seferlik UPDATE (varsa)",
         "ne_zaman": "Kurulum/boot"
       }
@@ -4263,7 +4210,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Deployment Scripts (/api/denetim/deploy-scripts)",
-        "dosya": "server/audit/denetim.cjs:2598"
+        "dosya": "server/audit/denetim.cjs:2569"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4288,7 +4235,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (/api/denetim/init-scripts) - ham sha512; load_date varsa veri yasi",
-        "dosya": "server/audit/denetim.cjs:1977"
+        "dosya": "server/audit/denetim.cjs:1948"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4313,7 +4260,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (vhosting8)",
-        "dosya": "server/audit/denetim.cjs:1978"
+        "dosya": "server/audit/denetim.cjs:1949"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4338,7 +4285,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (/api/denetim/init-scripts) - norm/CR/durum ve veri yasi",
-        "dosya": "server/audit/denetim.cjs:2029"
+        "dosya": "server/audit/denetim.cjs:2000"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir); scan_date = kosunun zaman damgasi",
@@ -4363,7 +4310,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Init Script (/api/denetim/init-scripts) - ekip surumu",
-        "dosya": "server/audit/denetim.cjs:1967"
+        "dosya": "server/audit/denetim.cjs:1938"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir)",
@@ -4483,7 +4430,7 @@
       },
       {
         "ad": "Nginx Konsol / eski sunucu",
-        "dosya": "server/nginx-console/index.cjs:555"
+        "dosya": "server/nginx-console/index.cjs:557"
       },
       {
         "ad": "Envanter Degisim gecmisi",
@@ -4997,11 +4944,11 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA (match_by)",
-        "dosya": "server/audit/denetim.cjs:772"
+        "dosya": "server/audit/denetim.cjs:766"
       },
       {
         "ad": "Nginx Konsol > SPA Kesfi",
-        "dosya": "server/nginx-console/index.cjs:779"
+        "dosya": "server/nginx-console/index.cjs:781"
       },
       {
         "ad": "Self Servis secenek kaynagi (SPA uygulamalari)",
@@ -5035,7 +4982,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (cluster tarama durumu)",
-        "dosya": "server/nginx-console/index.cjs:827"
+        "dosya": "server/nginx-console/index.cjs:829"
       }
     ],
     "saklama": "7 gun (parcali DELETE) - spa_discovery_loader.py:305",
@@ -5067,7 +5014,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx Audit (sunucu sayfası, dosya karşılaştırması)",
-        "dosya": "server/audit/denetim.cjs:1500"
+        "dosya": "server/audit/denetim.cjs:1494"
       },
       {
         "ad": "Nginx Audit değişim belirteci (önbellek)",
@@ -5103,11 +5050,11 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:2401"
+        "dosya": "server/audit/denetim.cjs:2372"
       },
       {
         "ad": "Denetim > Nginx Audit (GET /api/denetim/nginx-audit)",
-        "dosya": "server/audit/denetim.cjs:1534"
+        "dosya": "server/audit/denetim.cjs:1528"
       },
       {
         "ad": "Nginx sunucusu ölçülebilirlik durumu",
@@ -5156,15 +5103,15 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:2335"
+        "dosya": "server/audit/denetim.cjs:2306"
       },
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:1561"
+        "dosya": "server/audit/denetim.cjs:1555"
       },
       {
-        "ad": "Denetim > Nginx SPA > Production Taşımaları",
-        "dosya": "server/audit/nginx-migration.cjs:12"
+        "ad": "Nginx Hub > SPA > Ortamlar PROD özeti (taşıma hesabı)",
+        "dosya": "server/audit/nginx-migration.cjs:14"
       }
     ],
     "saklama": "DELETE TOP(5000); RETENTION_DAYS=1 (bugün + dün)",
@@ -5196,15 +5143,15 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:2335"
+        "dosya": "server/audit/denetim.cjs:2306"
       },
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:1536"
+        "dosya": "server/audit/denetim.cjs:1530"
       },
       {
         "ad": "Denetim > Nginx API Envanteri (servis sütunu)",
-        "dosya": "server/audit/denetim.cjs:2034"
+        "dosya": "server/audit/denetim.cjs:2005"
       },
       {
         "ad": "API envanteri özeti",
@@ -5212,8 +5159,8 @@
         "uzerinden": "server/audit/denetim.cjs"
       },
       {
-        "ad": "Production Taşımaları",
-        "dosya": "server/audit/nginx-migration.cjs:1264"
+        "ad": "Nginx Hub > SPA > Ortamlar PROD özeti (taşıma hesabı)",
+        "dosya": "server/audit/nginx-migration.cjs:1001"
       },
       {
         "ad": "Nginx Hub > Yük Testi hedef doğrulama",
@@ -5249,7 +5196,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:1542"
+        "dosya": "server/audit/denetim.cjs:1536"
       },
       {
         "ad": "Nginx Audit sıcak önbellek / değişim belirteci",
@@ -5293,19 +5240,19 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Envanter > Upstream Envanteri (GET /api/denetim/nginx-upstreams)",
-        "dosya": "server/audit/denetim.cjs:2382"
+        "dosya": "server/audit/denetim.cjs:2353"
       },
       {
         "ad": "Denetim > Nginx Audit",
-        "dosya": "server/audit/denetim.cjs:1540"
+        "dosya": "server/audit/denetim.cjs:1534"
       },
       {
-        "ad": "Production Taşımaları",
-        "dosya": "server/audit/nginx-migration.cjs:11"
+        "ad": "Nginx Hub > SPA > Ortamlar PROD özeti (taşıma hesabı)",
+        "dosya": "server/audit/nginx-migration.cjs:13"
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi (RP eşleştirme)",
-        "dosya": "server/nginx-console/index.cjs:875"
+        "dosya": "server/nginx-console/index.cjs:877"
       }
     ],
     "saklama": "DELETE TOP(5000); RETENTION_DAYS=1 (bugün + dün)",
@@ -5384,7 +5331,7 @@
   {
     "db": "TBMWANS",
     "tablo": "Nginx_Config_Audit",
-    "amac": "SPA (tek sayfa uygulama) ve proxy location tanımlarının denetimi: hangi sunucu/vhost/location hangi OpenShift uygulamasına gidiyor, include dosyası var mı, uygulama sunucuya inmiş mi, OCP envanterinde var mı. SPA ekranlarının ve Production Taşımaları'nın ana kaynağı.",
+    "amac": "SPA (tek sayfa uygulama) ve proxy location tanımlarının denetimi: hangi sunucu/vhost/location hangi OpenShift uygulamasına gidiyor, include dosyası var mı, uygulama sunucuya inmiş mi, OCP envanterinde var mı. SPA ekranlarının ve PROD taşıma özetinin ana kaynağı.",
     "alan": "Nginx Denetim",
     "yazanlar": [
       {
@@ -5392,7 +5339,7 @@
         "ad": "bmw_nginx/nginx_config_audit/nginx_config_audit.yml -> files/nginx_audit_analyze.py",
         "dosya": "bmw_nginx/nginx_config_audit/files/nginx_audit_analyze.py:704",
         "nasil": "scan_date bazlı: günün satırları DELETE (line 695) + INSERT; önceki günle fark çıkarılır",
-        "ne_zaman": "günlük AWX zamanlaması; ayrıca Portal Production Taşımaları 'Taramayı tazele' (server/nginx-migration/index.cjs:527) target_hosts ile"
+        "ne_zaman": "günlük AWX zamanlaması"
       },
       {
         "tur": "portal",
@@ -5412,8 +5359,8 @@
         "dosya": "server/audit/nginx-locations.cjs:7"
       },
       {
-        "ad": "Production Taşımaları",
-        "dosya": "server/audit/nginx-migration.cjs:9"
+        "ad": "Nginx Hub > SPA > Ortamlar PROD özeti (taşıma hesabı)",
+        "dosya": "server/audit/nginx-migration.cjs:11"
       },
       {
         "ad": "Self Servis seçenek kaynağı nginx-locations",
@@ -5425,7 +5372,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:849"
+        "dosya": "server/nginx-console/index.cjs:851"
       },
       {
         "ad": "Nginx ARK SPA Raporu",
@@ -5453,7 +5400,7 @@
         "ad": "bmw_nginx/nginx_config_audit/nginx_config_audit.yml -> files/nginx_audit_analyze.py",
         "dosya": "bmw_nginx/nginx_config_audit/files/nginx_audit_analyze.py:727",
         "nasil": "günün satırları DELETE (line 725) + INSERT",
-        "ne_zaman": "günlük; Portal 'Taramayı tazele'"
+        "ne_zaman": "günlük"
       },
       {
         "tur": "portal",
@@ -5466,7 +5413,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA (ortam özeti/kapsam)",
-        "dosya": "server/audit/denetim.cjs:506"
+        "dosya": "server/audit/denetim.cjs:500"
       },
       {
         "ad": "Self Servis seçenek kaynağı",
@@ -5477,12 +5424,12 @@
         "dosya": "server/spa-report/intranet.cjs:26"
       },
       {
-        "ad": "Nginx Hub > Kapsam & Taşıma intranet hücresi",
+        "ad": "Nginx Hub > SPA > Ortamlar intranet hücresi",
         "dosya": "server/audit/intranet-kapsam.cjs:102"
       },
       {
-        "ad": "Production Taşımaları",
-        "dosya": "server/audit/nginx-migration.cjs:16"
+        "ad": "Nginx Hub > SPA > Ortamlar PROD özeti (taşıma hesabı)",
+        "dosya": "server/audit/nginx-migration.cjs:18"
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
@@ -5512,7 +5459,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx Envanteri (GET /api/denetim/nginx-inventory)",
-        "dosya": "server/audit/denetim.cjs:2216"
+        "dosya": "server/audit/denetim.cjs:2187"
       },
       {
         "ad": "Self Servis seçenek kaynağı nginx-hosts / nginx-services",
@@ -5520,7 +5467,7 @@
       },
       {
         "ad": "Nginx Hub > Envanter",
-        "dosya": "server/nginx-console/index.cjs:550"
+        "dosya": "server/nginx-console/index.cjs:552"
       },
       {
         "ad": "Nginx Hub > Tutarlılık (drift)",
@@ -5607,7 +5554,7 @@
         "ad": "bmw_nginx/nginx_config_audit/nginx_config_audit.yml -> nginx_spa_traffic.sh + nginx_audit_analyze.py",
         "dosya": "bmw_nginx/nginx_config_audit/files/nginx_audit_analyze.py:319",
         "nasil": "aynı gün satırları DELETE TOP(5000) döngüsüyle silinip yeniden INSERT (grup tx <=50 host/20k satır)",
-        "ne_zaman": "günlük; Portal 'Taramayı tazele'"
+        "ne_zaman": "günlük"
       },
       {
         "tur": "portal",
@@ -5620,16 +5567,16 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA (yük durumu)",
-        "dosya": "server/audit/denetim.cjs:188",
+        "dosya": "server/audit/denetim.cjs:182",
         "uzerinden": "server/audit/nginx-migration.cjs"
       },
       {
-        "ad": "Production Taşımaları",
-        "dosya": "server/audit/nginx-migration.cjs:230"
+        "ad": "Yük ölçümü ortak sorgusu (spaTrafikSorgusu; Denetim > Nginx SPA ve ARK SPA Raporu kullanır)",
+        "dosya": "server/audit/nginx-migration.cjs:300"
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:894"
+        "dosya": "server/nginx-console/index.cjs:896"
       }
     ],
     "saklama": "DELETE TOP(5000) parti + commit; RETENTION_DAYS=3",
@@ -5661,7 +5608,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx API Envanteri (GET /api/denetim/nginx-api, /nginx-api-locations)",
-        "dosya": "server/audit/denetim.cjs:1991"
+        "dosya": "server/audit/denetim.cjs:1962"
       },
       {
         "ad": "Self Servis seçenek kaynakları nginx-api-locations / nginx-api-gateway-confs",
@@ -5702,7 +5649,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (/api/nginx-console/spa-discovery)",
-        "dosya": "server/nginx-console/index.cjs:814"
+        "dosya": "server/nginx-console/index.cjs:816"
       },
       {
         "ad": "Application Hub uygulama detayi",
@@ -5740,11 +5687,11 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA ozet/matris, route-stats, ocp-route-coverage",
-        "dosya": "server/audit/denetim.cjs:259"
+        "dosya": "server/audit/denetim.cjs:253"
       },
       {
-        "ad": "Production Tasimalari",
-        "dosya": "server/audit/nginx-migration.cjs:1208"
+        "ad": "Nginx Hub > SPA > Ortamlar PROD özeti (taşıma hesabı)",
+        "dosya": "server/audit/nginx-migration.cjs:949"
       },
       {
         "ad": "Self Servis secenek kaynagi",
@@ -5810,7 +5757,7 @@
       },
       {
         "ad": "Denetim SPA sahiplik",
-        "dosya": "server/audit/denetim.cjs:629",
+        "dosya": "server/audit/denetim.cjs:623",
         "uzerinden": "server/audit/ns-owners.cjs"
       },
       {
@@ -5847,7 +5794,7 @@
     "okuyanlar": [
       {
         "ad": "Denetim > Nginx SPA ve Denetim > OpenShift (ocp-coverage)",
-        "dosya": "server/audit/denetim.cjs:1903"
+        "dosya": "server/audit/denetim.cjs:1924"
       },
       {
         "ad": "Self Servis seçenek kaynakları ocp-namespaces / ocp-spa-applications",
@@ -5880,8 +5827,8 @@
         "dosya": "server/server-hub/capraz-veri.cjs:6"
       },
       {
-        "ad": "Production Taşımaları",
-        "dosya": "server/audit/nginx-migration.cjs:15"
+        "ad": "Nginx Hub > SPA > Ortamlar PROD özeti (taşıma hesabı)",
+        "dosya": "server/audit/nginx-migration.cjs:17"
       },
       {
         "ad": "Envanter Değişim anlık görüntüsü",

@@ -83,12 +83,12 @@ elle yapilir (varsayilan GUVENLI: `--drop-tables` verilmedikce tablolar birakili
 
 | Tablo | Amac | Modul |
 |---|---|---|
-| `nginx_migration_tracking` | Uygulama basina tasima durumu: planlanan/gecis tarihi, not, tanim ve silme job damgalari. **`in_use` / `in_use_by` / `in_use_at`**: ekibin "kullanimda mi" beyani (SPA Tasima Plani ekrani) | nginx-migration/index.cjs, spa-plan/index.cjs |
-| `nginx_migration_path_jobs` | Yol (servis + location) basina tanim olusturma job kayitlari | nginx-migration/index.cjs |
+| `nginx_migration_tracking` | Uygulama basina tasima durumu: planlanan/gecis tarihi, not, tanim ve silme job damgalari (Production Tasimalari ekrani 2026-11-30 kaldirildi; bu kolonlar ve veri kalir, artik yazilmaz). **`in_use` / `in_use_by` / `in_use_at`**: ekibin "kullanimda mi" beyani (SPA Raporu) | spa-report/index.cjs |
+| `nginx_migration_path_jobs` | Yol (servis + location) basina tanim olusturma job kayitlari. 2026-11-30'dan beri kullanilmiyor: seed olusturmaz, DB'deki tablo DROP edilmedi | - |
 | `nginx_cis_overrides` | CIS maddesi istisnalari (sunucu bazli ve `*` ile host-geneli) | nginx-cis/index.cjs |
 
 **Tek kayit yeri (bilincli):** SPA Tasima Plani ekraninda ekibin girdigi tarih, yoneticinin
-Production Tasimalari ekraniyla AYNI satira yazilir. Ayri bir "ekip tablosu" iki listenin
+Production Tasimalari ekraniyla (2026-11-30 kaldirildi) AYNI satira yazilirdi. Ayri bir "ekip tablosu" iki listenin
 ayrismasina yol acardi. Ekip yalnizca `in_use`, `planned_date` ve `note` yazabilir; "gecti"
 isareti (`migrated_date`) taramayla dogrulanan bir olgudur ve `/api/spa-plan/declare` ona
 DOKUNMAZ (bekci SP4).

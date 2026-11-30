@@ -1117,7 +1117,7 @@ export default function NginxSpaSummary({
       .map(([env, v]) => ({ env, ...v }));
   }, [cov, routes, ortam]);
 
-  // PROD: yeni sunucularda yuk almaya hazir olanlar (Production Tasimalari ile ayni hesap)
+  // PROD: yeni sunucularda yuk almaya hazir olanlar (GET /api/denetim/nginx-migration)
   const prodNew = useMemo(() => {
     if (!mig) return null;
     const t = {
@@ -1532,8 +1532,7 @@ export default function NginxSpaSummary({
                                   <b style={{ color: 'var(--text-secondary)' }}>
                                     {fmtNumber(prodNew.locDefined)}
                                   </b>{' '}
-                                  / {fmtNumber(prodNew.locTotal)} (ayrıntı: Production Taşımaları
-                                  sekmesi)
+                                  / {fmtNumber(prodNew.locTotal)}
                                 </div>
                                 {prodNew.unscanned.length > 0 && (
                                   <div
@@ -1676,13 +1675,13 @@ export default function NginxSpaSummary({
                             </span>
                           ) : null}
                         </div>
-                        {/* AD KALIBI EKSENI: Tasima ekraninin olcutu. Iki sayi ayni sey
+                        {/* AD KALIBI EKSENI: PROD tasima hesabinin olcutu. Iki sayi ayni sey
                             olmadigi icin ikisi de gosterilir - kullanicinin asil sorusu
                             "SPA ama adi standarda uymayan kac tane" idi. */}
                         {(r.nameMismatch > 0 || r.nameFalsePositive > 0) && (
                           <div className="text-[11px]" style={{ color: 'var(--status-warning)' }}>
                             {r.nameMismatch > 0 && (
-                              <span title="Kabininde nginx çalışıyor ama adı SPA standardına (-app-v / -app-emb-v) uymuyor. Bunlar SPA sayıldı; Production Taşımaları ekranı ad kalıbına baktığı için orada görünmezler.">
+                              <span title="Kabininde nginx çalışıyor ama adı SPA standardına (-app-v / -app-emb-v) uymuyor. Bunlar SPA sayıldı; PROD taşıma özeti ad kalıbına baktığı için orada sayılmazlar.">
                                 adı standarda uymayan SPA: <b>{fmtNumber(r.nameMismatch)}</b>
                               </span>
                             )}

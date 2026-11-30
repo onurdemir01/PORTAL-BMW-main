@@ -179,7 +179,7 @@ kez tam dökülür; sonra yine artımlı. 2026-11-23: iz bağları da izler (`fi
 Bağsız sunucuda iz değişmez (gereksiz yeniden döküm yok); bağ yeniden yönlendirilince ya da hedefin içeriği değişince
 iz değişir.
 
-**Portal: Nginx Hub › Tutarlılık › Paketler.**
+**Portal: Nginx Hub › SPA Uygulamaları › Envanter › Paketler.**
 - Gruplar: taşıma gruplarının yeni PROD sunucuları (`MIGRATION_GROUPS.newHosts`).
 - Hüküm **EŞİT** olması için hepsi gerekir:
   - tüm sunucular son 3 saat içinde görülmüş,

@@ -1,10 +1,11 @@
-// src/components/nginx_console/ServisEnvanter.tsx — Nginx Hub › Tutarlılık › Servisler (2026-11-29).
+// src/components/nginx_console/ServisEnvanter.tsx — Nginx Hub › SPA Uygulamaları › Envanter ›
+// Servisler (2026-11-29; 2026-11-30'da Tutarlılık'tan taşındı, SpaEnvanter).
 //
 // Kullanıcı: Glomo ve Glomo dışı (Open Banking, Web Forms, Otokredim, Saklama ... her servis ayrı) için
 // uygulama tanımları tüm sunucularda eşit mi, sürümler eşit mi, networkDomain uygun mu (Kural B:
 // internet nginx'inde tanımlı → internet olmalı; intranet filosunda internet ihlal). Ek: OCP route'undan
 // doğrudan istek alan hiçbir uygulama networkDomain=internet olmamalı → "intranete dönüştürülmeli"
-// envanteri (Kural A). Sunucu: server/nginx-console/servis-envanter.cjs (GET /drift/servis).
+// envanteri (Kural A). Sunucu: server/nginx-console/servis-envanter.cjs (GET /spa-discovery/envanter/servis).
 // Ölçülemedi ile yok karışmaz: ölçülemeyen sunucu hücresi "ölçülemedi", hüküm o zaman EŞİT olamaz.
 import React, { useCallback, useMemo, useState } from 'react';
 import {

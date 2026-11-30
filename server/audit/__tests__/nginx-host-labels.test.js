@@ -291,10 +291,9 @@ test('NL9 API Envanteri etikete uyar; Denetim SPA tanim basina etiketi kullanir,
     d,
     /degisinceHaberVer\(\s*\(\) => responseCache\.clear\(\),\s*'denetim-yanit',?\s*\)/,
   );
-  // nginx-migration / nginx_ops / tasima: conf.d adi otomasyon sozlesmesi, etiket girmez
+  // nginx-migration / nginx_ops: conf.d adi otomasyon sozlesmesi, etiket girmez
   for (const f of [
     'server/audit/nginx-migration.cjs',
-    'server/nginx-migration/index.cjs',
     'server/selfservice/nginx-tanim-okuma.cjs',
   ]) {
     assert.doesNotMatch(

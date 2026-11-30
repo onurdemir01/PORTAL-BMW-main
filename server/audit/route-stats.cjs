@@ -18,7 +18,7 @@
 // Artik birincil olcut CANLI SINYAL, ad kalibi IKINCIL eksen olarak KORUNUR (byName):
 //   - nameMismatch      : nginx kosuyor ama ad standarda UYMUYOR  <- kullanicinin aradigi
 //   - nameFalsePositive : ad SPA diyor ama kabinde nginx YOK
-// Ad kalibi silinmedi cunku Production Tasimalari ekraninda DOGRU olcut odur (oradaki soru
+// Ad kalibi silinmedi cunku PROD tasima hesabinda (nginx-migration.cjs) DOGRU olcut odur (oradaki soru
 // "standarda uyuyor mu"); tek kaynak server/audit/spa-pattern.cjs olarak kaliyor.
 //
 // UC KOVA, IKI DEGIL: spa / nonSpa / unmeasured. Kesifte satiri olmayan route "SPA degil"

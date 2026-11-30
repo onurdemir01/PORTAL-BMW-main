@@ -1,7 +1,7 @@
 // src/components/denetim/yukPencere.ts — "istek yok ama 7 gün ölçülemedi" metni (2026-10-02).
 //
-// ÜÇ EKRAN AYNI METNİ KULLANIR: Denetim > Nginx SPA (DenetimPage TrafficBadge), Nginx ARK SPA
-// Raporu (ArkSpaRaporuPage YukHucre) ve Production Taşımaları (NginxProdMigration). Kural
+// İKİ EKRAN AYNI METNİ KULLANIR: Denetim > Nginx SPA (DenetimPage TrafficBadge) ve Nginx ARK SPA
+// Raporu (ArkSpaRaporuPage YukHucre). Kural
 // sunucuda TEK yerde (server/audit/nginx-migration.cjs spaTrafikDurumu); burası onun `kismi`
 // nedenlerini insan diline çevirir.
 //
@@ -44,34 +44,6 @@ export function kismiEtiket(t: YukOlcumu): string | null {
   const eksik = (t.unknownHosts || 0) + (t.missingHosts || 0);
   if (eksik) return `istek yok (${eksik} sunucu ölçülemedi)`;
   return 'kısmi ölçüm';
-}
-
-/**
- * Production Taşımaları: uygulamanın yollarından (eski sunucudaki location'lar) tek yük özeti.
- * Bir yol bile yük alıyorsa o yol (aktif). Hiçbiri almıyorsa ve HİÇ ölçülmemiş bir yol varsa
- * (traffic null — tablo var ama o yolun sunucusundan o gün satır yok) sonuç 'unknown'
- * ('satirsiz-sunucu'): öteki yollar 7 gün ölçülmüş 0 olsa da "yük almıyor" DENMEZ (2026-10-02
- * doğrulama bulgusu; eskiden null yol atılıyor, uygulama "yük almıyor" bandına düşüyordu).
- * Sunucudaki karşılığı: server/audit/nginx-migration.cjs spaTrafikBirlesik. Hiç ölçüm yoksa null.
- */
-export function yolYukOzeti(
-  paths: { traffic: YukOlcumu | null; hosts?: string[] }[],
-): YukOlcumu | null {
-  const olcumler = paths.map((p) => p.traffic).filter((t): t is YukOlcumu => !!t);
-  if (!olcumler.length) return null;
-  const aktif = olcumler.find((t) => t.state === 'active');
-  if (aktif) return aktif;
-  const secilen = olcumler.find((t) => t.state === 'unknown') || olcumler[0];
-  const olculmeyen = paths.filter((p) => !p.traffic);
-  if (!olculmeyen.length) return secilen;
-  return {
-    ...secilen,
-    state: 'unknown',
-    missingHosts:
-      (secilen.missingHosts || 0) +
-      olculmeyen.reduce((a, p) => a + Math.max(1, p.hosts ? p.hosts.length : 0), 0),
-    kismi: [...new Set([...(secilen.kismi || []), 'satirsiz-sunucu' as const])],
-  };
 }
 
 /** Uzun açıklama (ipucu): her neden ayrı cümle, hepsi "yük almıyor DENMEZ" ile biter. */

@@ -397,9 +397,9 @@ function seenAtOf(host, dumpedAt) {
 
 // ── Paket tutarliligi (2026-11-16) ─────────────────────────────────────────────────────
 /**
- * /drift/paket yaniti: uc yeni PROD SPA filosu (filolar.cjs: Glomo, Non-Glomo, Intranet; 2026-11-28
- * oncesi tasima gruplari glomo + other idi ve other intranet/glomo sunucularini dusmuyordu) icin
- * ozet + son gorulme -> computePaketTutarlilik. Bir sunucunun ozeti okunamazsa (bozuk dokum vb.)
+ * /spa-discovery/envanter/paket yaniti: uc yeni PROD SPA filosu (filolar.cjs: Glomo, Non-Glomo,
+ * Intranet; 2026-11-28 oncesi tasima gruplari glomo + other idi ve other intranet/glomo
+ * sunucularini dusmuyordu) icin ozet + son gorulme -> computePaketTutarlilik. Bir sunucunun ozeti okunamazsa (bozuk dokum vb.)
  * o sunucu "dokum yok" olarak olculemeyen sayilir; diger sunucular yine karsilastirilir.
  * @param {{nowMs?: number}} [opts]
  */
@@ -486,8 +486,9 @@ function servisHaritasiOf(H) {
 }
 
 /**
- * GET /drift/servis (router disinda: davranis testi sahte req/res ile cagirir). Tam yanit 60 sn
- * bellekte; Admin olmayana her istekte yetkiyeGoreKirp ile kirpilmis hali gider. ?fresh=1 atlar.
+ * GET /spa-discovery/envanter/servis (router disinda: davranis testi sahte req/res ile cagirir).
+ * Tam yanit 60 sn bellekte; Admin olmayana her istekte yetkiyeGoreKirp ile kirpilmis hali gider.
+ * ?fresh=1 atlar.
  */
 async function servisUcu(req, res, opts = {}) {
   try {
@@ -504,7 +505,8 @@ async function servisUcu(req, res, opts = {}) {
 }
 
 /**
- * /drift/servis yaniti: uc filo x servis x uygulama (tanim, surum, networkDomain uygunlugu) + Kural A.
+ * /spa-discovery/envanter/servis yaniti: uc filo x servis x uygulama (tanim, surum, networkDomain
+ * uygunlugu) + Kural A.
  * Bir bilesen okunamazsa yanit yine doner, o kisim olculemedi olur ve sebebi yazilir (fail-loud):
  * nd.okunamadi, spa.okunamadi, filo.hata.
  * @param {{nowMs?: number, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>}} [opts]
@@ -1210,7 +1212,7 @@ const ADMIN_DISI_OKUMA = [
   /^\/compare\/?$/,
   /^\/certs\/?$/,
   /^\/drift\/?$/,
-  /^\/drift\/(paket|servis)\/?$/,
+  /^\/spa-discovery\/envanter\/(paket|servis)\/?$/,
   /^\/orphans\/?$/,
   /^\/ratelimit(\.csv)?\/?$/,
   /^\/(changes|history\/[^/]+|blob\/[^/]+)\/?$/,
@@ -1623,8 +1625,9 @@ function initNginxConsole(app) {
   // sunucuda ayni mi. Filo listesi 2026-11-28'den beri filolar.cjs'ten (Glomo / Non-Glomo / Intranet);
   // nginx_inventory services'a guvenilmez (yeni filonun servis kolonu GLOMO gelmeyebilir). Olcum:
   // dokumdeki @@SPAPKG; tazelik: son gorulme (dokum mtime ile _seen.json'in buyugu) - parmak izi
-  // degismeyen sunucuda dokum yeniden yazilmaz ama sunucu her kosuda gorulur. Sekme: drift.
-  router.get('/drift/paket', async (_req, res) => {
+  // degismeyen sunucuda dokum yeniden yazilmaz ama sunucu her kosuda gorulur. Ekran: SPA Uygulamalari >
+  // Envanter > Paketler (2026-11-30, Tutarlilik'tan tasindi); sekme spadiscovery (SEKME_YOLLARI).
+  router.get('/spa-discovery/envanter/paket', async (_req, res) => {
     try {
       res.json(paketTutarlilikYaniti());
     } catch (err) {
@@ -1637,10 +1640,11 @@ function initNginxConsole(app) {
   // SERVISLER (2026-11-29): uc filoda servis (conf.d/<SERVIS>-<ORTAM>.conf) x uygulama: tanim her
   // sunucuda esit mi, surum esit mi (Paketler ile ayni hesap), networkDomain uygun mu (Kural B; intranet
   // filosunda internet ihlal) + Kural A (OCP'den dogrudan, internet -> intranete donusturulmeli).
-  // Yetki /drift/paket ile ayni (ADMIN_DISI_OKUMA, sekme drift); ama networkDomain (App Hub: yalniz
+  // Yetki /spa-discovery/envanter/paket ile ayni (ADMIN_DISI_OKUMA, sekme spadiscovery; 2026-11-30 SPA
+  // Uygulamalari > Envanter'e tasindi); ama networkDomain (App Hub: yalniz
   // Admin) ve Kural A (SPA Kesfi verisi) Admin disina KIRPILARAK gider (yetkiyeGoreKirp). Yanit 60 sn
   // bellekte (tam hali; kirpma her istekte); ?fresh=1 atlar.
-  router.get('/drift/servis', (req, res) => servisUcu(req, res));
+  router.get('/spa-discovery/envanter/servis', (req, res) => servisUcu(req, res));
 
   // Kullanilmayan dosyalar (2026-09-22): nginx -T'nin yuklemedigi conf dosyalari, yalniz onlarda
   // gecen sertifikalar, ssl/ altinda referanssiz dosyalar. Sunucu bazinda; ?host= tek sunucu.

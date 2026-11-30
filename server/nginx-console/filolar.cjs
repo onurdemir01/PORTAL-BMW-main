@@ -2,13 +2,13 @@
 //
 // Kullanici: "Non-Glomo, Glomo, Intranet bu sunucularin tamami birbiriyle eslenik mi bilmemiz gerekiyor.
 // Nginx'e tanimli uygulamalar birebir esit mi, dosyalar esit mi, ayni versiyonlar mi kurulu vs vs."
-// Tutarlilik > Paketler (paket-tutarlilik.cjs) ve Servisler (servis-envanter.cjs) filolari BURADAN alir.
+// SPA Uygulamalari > Envanter > Paketler (paket-tutarlilik.cjs) ve Servisler (servis-envanter.cjs)
+// filolari BURADAN alir.
 //
 // TANIM (sunucu adlari koda yazilmaz, K17; hepsi kurum ayarindan, her cagrida yeniden okunur):
 //   glomo    = nginx.gocGruplari.glomo.yeni
 //   nonglomo = nginx.gocGruplari.other.yeni EKSI intranet sunuculari EKSI glomo.yeni
-//              (server/spa-report/paket-kurulum.cjs nonGlomoSatirlari ile AYNI tanim; disarida kalan
-//              sunucu `haric` listesinde nedeniyle gorunur, sessizce dusmez)
+//              (disarida kalan sunucu `haric` listesinde nedeniyle gorunur, sessizce dusmez)
 //   intranet = nginx.intranetSunuculari icinde envOfHost() === 'PROD' olanlar
 // UYARILAR (filo yine kurulur, ekran soyler):
 //   filo_kesisimi    ayni sunucu iki filoda (or. glomo.yeni bir intranet sunucusunu da tasiyor)

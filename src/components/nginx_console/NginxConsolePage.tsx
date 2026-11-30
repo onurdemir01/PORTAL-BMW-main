@@ -31,6 +31,7 @@ import {
   FunnelIcon,
   QuestionMarkCircleIcon,
   BeakerIcon,
+  TableCellsIcon,
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useAuth } from '@/contexts/AuthContext';
@@ -122,6 +123,9 @@ const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 // Sekme tanimlari TEK YERDE: hem sekme cubugu hem gorunurluk suzgeci (tab:nginx:<id>) bunu okur.
 const HUB_TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: ChartBarIcon },
+  // Envanter (2026-11-30, kullanici: "Envanter kismini hemen en basta Dashboard'dan sonra gormek
+  // istiyorum"): denetim grubundan ana sekmelere, Dashboard'un hemen arkasina tasindi.
+  { id: 'envanter', label: 'Envanter', icon: TableCellsIcon },
   { id: 'instances', label: 'Instances', icon: ServerStackIcon },
   { id: 'config', label: 'Konfigürasyon', icon: Squares2X2Icon },
   { id: 'changes', label: 'Değişiklikler', icon: ClockIcon },
@@ -138,15 +142,13 @@ const HUB_TABS = [
 ] as const;
 // SPA + GERCEK SPA KESFI BIRLESTI (kullanici, 2026-10-08: "ikisi kafa karistirmaya
 // basladi"). Ayri 'spa' sekmesi KALDIRILDI; iki sayfa artik tek girisin ALT SEKMELERI
-// (bkz. NginxSpaBirlesik). Production Tasimalari, Kapsam bolumunun kendi katman
-// anahtarinda duruyor - ucuncu bir kapi acilmadi.
+// (bkz. NginxSpaBirlesik).
 //
 // `tab:nginx:spa` GORUNURLUK ANAHTARI YASIYOR: yalniz ona yetkisi olan kullanici
 // erisimini kaybetmesin diye alt sekme bazinda okunuyor.
 const HUB_AUDIT_TABS = [
   { id: 'spadiscovery', label: 'SPA Uygulamaları' },
   { id: 'api', label: 'API Envanteri' },
-  { id: 'envanter', label: 'Envanter' },
   { id: 'audit', label: 'Audit' },
 ] as const;
 
@@ -524,6 +526,7 @@ export default function NginxConsolePage() {
         <NginxSpaBirlesik
           kesifGorunur={canSee('tab:nginx:spadiscovery')}
           kapsamGorunur={canSee('tab:nginx:spa')}
+          onOpen={(h) => go('config', h)}
         />
       )}
       {tab === 'api' && canSee('tab:nginx:api') && <NginxApiEnvanteri />}

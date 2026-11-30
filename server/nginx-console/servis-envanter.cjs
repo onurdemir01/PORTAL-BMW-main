@@ -1,4 +1,5 @@
-// server/nginx-console/servis-envanter.cjs - Tutarlilik > Servisler (2026-11-29, SAF; test edilir).
+// server/nginx-console/servis-envanter.cjs - SPA Uygulamalari > Envanter > Servisler (2026-11-29,
+// 2026-11-30'da Tutarlilik'tan tasindi; SAF; test edilir).
 //
 // Kullanici: Glomo ve Glomo disi (Open Banking, Web Forms, Otokredim, Saklama ... her servis ayri) icin
 // uygulama tanimlari tum sunucularda esit mi, surumler esit mi, networkDomain uygun mu. Ek olarak
@@ -766,8 +767,8 @@ function kuralAHesapla(g) {
 // ── Yetki ───────────────────────────────────────────────────────────────────────────────────
 
 /**
- * SAF: Admin olmayana giden yanit. /drift/servis drift sekmesine bagli; networkDomain App Hub'da yalniz
- * Admin'e acik (app-hub/index.cjs YETKI), Kural A SPA Kesfi verisini tasir (spadiscovery sekmesi). Bu
+ * SAF: Admin olmayana giden yanit. /spa-discovery/envanter/servis spadiscovery sekmesine bagli
+ * (2026-11-30, SPA Uygulamalari > Envanter); networkDomain App Hub'da yalniz Admin'e acik (app-hub/index.cjs YETKI), Kural A SPA Kesfi verisini tasir (spadiscovery sekmesi). Bu
  * iki kapinin verisi Admin disina gitmez: ND alanlari bosaltilir, uygunluk 'bilinmiyor' (yetki-yok),
  * Kural A ve kaynak ayrintisi cikarilir; sira ND'yi ele vermesin diye yeniden siralanir.
  */

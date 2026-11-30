@@ -1051,14 +1051,14 @@ export const nginxConsoleApi = {
       .then(safeJson)
       .then(eskiGizliKaydet('drift'));
   },
-  /** Yeni PROD SPA filolarinda paket esitligi (Tutarlilik > Paketler). */
+  /** Yeni PROD SPA filolarinda paket esitligi (SPA Uygulamalari > Envanter > Paketler; sekme spadiscovery). */
   paketTutarlilik: (): Promise<NcPaketResult> =>
-    fetch(`${BASE}/drift/paket`)
+    fetch(`${BASE}/spa-discovery/envanter/paket`)
       .then(safeJson)
       .then(listeli<NcPaketResult>('groups', 'Paket tutarlılığı')),
-  /** Servis envanteri: filo x servis x uygulama + Kural A (intranete donusturulmeli). */
+  /** Servis envanteri (SPA Uygulamalari > Envanter > Servisler): filo x servis x uygulama + Kural A. */
   servisEnvanteri: (fresh = false): Promise<NcServisEnvanter> =>
-    fetch(`${BASE}/drift/servis${fresh ? '?fresh=1' : ''}`)
+    fetch(`${BASE}/spa-discovery/envanter/servis${fresh ? '?fresh=1' : ''}`)
       .then(safeJson)
       .then(listeli<NcServisEnvanter>('filolar', 'Servis envanteri', 'nd')),
   orphans: (host?: string): Promise<NcOrphansResult> =>

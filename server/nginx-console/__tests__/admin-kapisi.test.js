@@ -9,6 +9,8 @@
 //   AK3 yazan uclar ve Admin'in islerini izleyen /job-status Admin'de kalir
 //   AK6 acilan her uc (/hosts haric) bir sekmeye bagli: kullanici yalniz kendi sekmesini okur
 //   AK7 CIS: skor ve sunucu ayrintisi okunur; istisna/kabul/yeniden tarama Admin'de
+//   AK8 SPA Uygulamalari > Envanter (Servisler / Paketler; 2026-11-30 Tutarlilik'tan tasindi) uclari
+//       spadiscovery sekmesine bagli; eski /drift/paket ve /drift/servis Admin disina kapali
 //   AK4 gorunurluk kapisi kurulamadiysa Admin olmayan hicbir yere gecemez (kapi acik kalmaz)
 'use strict';
 
@@ -26,8 +28,6 @@ const ACIK = [
   '/compare',
   '/certs',
   '/drift',
-  '/drift/paket',
-  '/drift/servis',
   '/orphans',
   '/ratelimit',
   '/ratelimit.csv',
@@ -36,6 +36,8 @@ const ACIK = [
   '/blob/abc123',
   '/spa-discovery',
   '/spa-discovery/rp',
+  '/spa-discovery/envanter/paket',
+  '/spa-discovery/envanter/servis',
 ];
 
 function kos(kapi, { rol, method = 'GET', path }) {
@@ -173,4 +175,35 @@ test('AK7 CIS: skor ve sunucu ayrintisi okunur; istisna, kabul edilen deger ve y
     hazir > sekme && hazir < cis.indexOf('} catch', sekme),
     'CIS hazir isareti try disinda (motor yokken de acik)',
   );
+});
+
+test('AK8 Envanter (Servisler / Paketler) uclari spadiscovery sekmesine bagli; eski drift yollari kapali', () => {
+  // Kullanici (2026-11-30): bu veri artik SPA Uygulamalari'nda. Tutarlilik'i (drift) gorup SPA
+  // Uygulamalari'ni goremeyen bu veriyi GORMEZ; SPA Uygulamalari'ni goren gorur.
+  for (const path of [
+    '/spa-discovery/envanter/paket',
+    '/spa-discovery/envanter/servis',
+    '/spa-discovery/envanter/servis/',
+  ]) {
+    const hit = _SEKME_YOLLARI.find(([re]) => re.test(path));
+    assert.ok(hit, `${path} hicbir sekmeye bagli degil`);
+    assert.equal(hit[1], 'spadiscovery', `${path} -> ${hit[1]}`);
+  }
+  const k = _adminKapisi(() => true);
+  for (const path of ['/drift/paket', '/drift/servis']) {
+    const r = kos(k, { rol: 'User', path });
+    assert.equal(r.gecti, false, `${path} hala Admin disina acik`);
+    assert.equal(r.durum, 403);
+  }
+  // Eski rotalar router'da kalmaz (istemci yeni yolu cagirir; iki yol iki yetki demek olurdu).
+  const s = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'index.cjs'),
+    'utf8',
+  );
+  assert.ok(
+    !/router\.get\('\/drift\/(paket|servis)'/.test(s),
+    'eski /drift/(paket|servis) rotasi duruyor',
+  );
+  assert.ok(s.includes("router.get('/spa-discovery/envanter/paket'"), 'paket rotasi yok');
+  assert.ok(s.includes("router.get('/spa-discovery/envanter/servis'"), 'servis rotasi yok');
 });

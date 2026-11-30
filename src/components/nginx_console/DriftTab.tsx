@@ -5,6 +5,7 @@
 // sha256'si karsilastirilir (sunucu tarafi: nginx-console/drift.cjs). Satir = dosya; durum:
 // farkli (k surum: hangi sunucu hangi surumde, cogunluk ustte) / eksik (bazi sunucularda yok) /
 // sunucuya ozel (yolunda host adi ya da yedek kalibi - beklenen). Ayni olanlar sayilir, listelenmez.
+// Paketler / Servisler 2026-11-30'dan beri burada degil: SPA Uygulamalari > Envanter.
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ArrowPathIcon,
@@ -22,8 +23,6 @@ import {
   type NcDriftGroup,
   type NcDriftFile,
 } from '@/api/nginxConsoleApi';
-import { PaketTutarlilik } from './PaketTutarlilik';
-import { ServisEnvanter } from './ServisEnvanter';
 
 const STATUS: Record<
   NcDriftFile['status'],
@@ -35,50 +34,13 @@ const STATUS: Record<
   same: { label: 'aynı', tone: 'neutral' },
 };
 
-type Gorunum = 'paket' | 'servis' | 'konfig';
-
 /**
- * Tutarlilik sekmesi (2026-11-16): "Paketler" (yeni PROD SPA filolarinda paket esitligi,
- * PaketTutarlilik) varsayilan; "Servisler" (2026-11-29: filo x servis tanim / surum / networkDomain
- * uygunlugu + intranete donusturulecekler, ServisEnvanter); "Konfigürasyon" eski dosya bazli karsilastirma.
+ * Tutarlilik sekmesi: yalniz konfigurasyon dosyalarinin karsilastirmasi. "Paketler" ve "Servisler"
+ * 2026-11-30'da SPA Uygulamalari > Envanter'e tasindi (kullanici; bkz. SpaEnvanter.tsx); ic secici
+ * tek gorunum kalinca kaldirildi.
  */
 export function DriftTab({ onOpen }: { onOpen: (host: string) => void }) {
-  const [gorunum, setGorunum] = useState<Gorunum>('paket');
-  return (
-    <div className="space-y-3">
-      <div
-        className="inline-flex rounded-lg border p-0.5"
-        style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
-        role="tablist"
-        aria-label="Tutarlılık görünümü"
-      >
-        {(
-          [
-            ['paket', 'Paketler'],
-            ['servis', 'Servisler'],
-            ['konfig', 'Konfigürasyon'],
-          ] as const
-        ).map(([id, ad]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={gorunum === id}
-            onClick={() => setGorunum(id)}
-            className={`px-3 py-1 text-xs font-medium rounded-md ${gorunum === id ? 'shadow-sm' : ''}`}
-            style={{
-              background: gorunum === id ? 'var(--bg-surface)' : 'transparent',
-              color: gorunum === id ? 'var(--text-primary)' : 'var(--text-secondary)',
-            }}
-          >
-            {ad}
-          </button>
-        ))}
-      </div>
-      {gorunum === 'paket' && <PaketTutarlilik onOpen={onOpen} />}
-      {gorunum === 'servis' && <ServisEnvanter onOpen={onOpen} />}
-      {gorunum === 'konfig' && <KonfigTutarlilik onOpen={onOpen} />}
-    </div>
-  );
+  return <KonfigTutarlilik onOpen={onOpen} />;
 }
 
 function KonfigTutarlilik({ onOpen }: { onOpen: (host: string) => void }) {

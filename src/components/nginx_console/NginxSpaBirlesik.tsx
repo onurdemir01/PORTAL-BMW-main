@@ -5,36 +5,42 @@
 // istiyorum, çünkü kafa karıştırmaya başladı. Şimdi bu SPA sayfasında Dev/Test/QA/Prod
 // diye çıkan bar gösterimleri var, bir de Production Taşımaları sayfası var. Bunlar
 // olduğu gibi Gerçek SPA Keşfi sayfasına taşıyabiliriz."
+// Production Taşımaları katmanı 2026-11-30 kaldırıldı (kullanıcı kararı).
 //
 // ── NEDEN SARMALAYICI, NEDEN BİLEŞENLERİN İÇİNE GİRİLMEDİ ──────────────────────────
 // `NginxSpaDiscovery` 2.500 satır, `NginxSpaAudit` kendi katman anahtarını (internet /
-// intranet / taşıma) taşıyor. İkisini tek bileşene eritmek, davranışı korumak istediğimiz
+// intranet) taşıyor. İkisini tek bileşene eritmek, davranışı korumak istediğimiz
 // yerde (kullanıcı "olduğu gibi" dedi) en riskli yol olurdu. Bu kabuk yalnızca ALT SEKME
 // tutar; iki sayfa da olduğu gibi kalır.
-//
-// "Production Taşımaları" AYRI bir giriş GEREKTİRMEZ: `NginxSpaAudit`in kendi katman
-// anahtarında zaten duruyor (tier='tasima'). Buraya üçüncü bir alt sekme koymak, aynı
-// şeye iki kapı açmak olurdu - birleştirmenin amacı tam olarak bunu bitirmek.
 //
 // ── YETKİ ──────────────────────────────────────────────────────────────────────────
 // İki sekmenin AYRI görünürlük anahtarı vardı (`tab:nginx:spa`, `tab:nginx:spadiscovery`).
 // Birleşince anahtarlardan birini çöpe atmak, yalnız ona yetkisi olan kullanıcının
 // erişimini SESSİZCE kaldırırdı. Bu yüzden `kapsamGorunur` dışarıdan gelir: Kapsam alt
 // sekmesi yalnız eski `tab:nginx:spa` yetkisi olanlara görünür.
+//
+// ── ENVANTER (kullanıcı, 2026-11-30) ─────────────────────────────────────────────────
+// Tutarlılık'taki Servisler / Paketler buraya "Envanter" alt sekmesi olarak taşındı (SpaEnvanter).
+// Uçları (/spa-discovery/envanter/*) sunucuda `tab:nginx:spadiscovery`'ye bağlı; bu yüzden bölüm
+// `kesifGorunur` ile açılır — yalnız `tab:nginx:spa` yetkisi olan kullanıcıya 403 veren bir
+// ekran gösterilmez.
 import React, { useState } from 'react';
 import NginxSpaDiscovery from './NginxSpaDiscovery';
 import { NginxSpaAudit } from '@/components/DenetimPage';
+import SpaEnvanter from './SpaEnvanter';
 
-type Bolum = 'kesif' | 'kapsam';
+type Bolum = 'kesif' | 'envanter' | 'kapsam';
 
 interface Props {
-  /** Eski `tab:nginx:spa` yetkisi — Kapsam & Taşıma alt sekmesini açar. */
+  /** Eski `tab:nginx:spa` yetkisi — Ortamlar alt sekmesini açar. */
   kapsamGorunur: boolean;
   /** Eski `tab:nginx:spadiscovery` yetkisi — Gerçek Keşif alt sekmesini açar. */
   kesifGorunur: boolean;
+  /** Envanter'deki sunucu bağlantısı: Konfigürasyon sekmesinde o sunucuyu açar. */
+  onOpen: (host: string) => void;
 }
 
-export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur }: Props) {
+export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur, onOpen }: Props) {
   // İLK BÖLÜM YETKİYE GÖRE: yalnız Kapsam yetkisi olan kullanıcıya boş bir "Keşif"
   // ekranı açmak, "veri yok" ile "yetkin yok"u karıştırmak olurdu.
   const [bolum, setBolum] = useState<Bolum>(kesifGorunur ? 'kesif' : 'kapsam');
@@ -48,9 +54,16 @@ export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur }: Props)
       gorunur: kesifGorunur,
     },
     {
+      id: 'envanter',
+      label: 'Envanter',
+      aciklama:
+        'Yeni PROD SPA filolarında (Glomo / Non-Glomo / Intranet) servis ve paket envanteri — tanım, sürüm ve networkDomain uygunluğu',
+      gorunur: kesifGorunur,
+    },
+    {
       id: 'kapsam',
-      label: 'Ortamlar ve Taşıma',
-      aciklama: 'Dev/Test/QA/Prod kapsam barları, route istatistikleri ve Production Taşımaları',
+      label: 'Ortamlar',
+      aciklama: 'Dev/Test/QA/Prod kapsam barları, route istatistikleri ve PROD taşıma özeti',
       gorunur: kapsamGorunur,
     },
   ];
@@ -94,7 +107,9 @@ export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur }: Props)
           ))}
         </div>
       )}
-      {etkin === 'kesif' ? <NginxSpaDiscovery /> : <NginxSpaAudit />}
+      {etkin === 'kesif' && <NginxSpaDiscovery />}
+      {etkin === 'envanter' && <SpaEnvanter onOpen={onOpen} />}
+      {etkin === 'kapsam' && <NginxSpaAudit />}
     </div>
   );
 }

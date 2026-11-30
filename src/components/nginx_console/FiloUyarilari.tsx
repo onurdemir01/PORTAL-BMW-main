@@ -1,6 +1,6 @@
 // src/components/nginx_console/FiloUyarilari.tsx — üç SPA filosunun (Glomo / Non-Glomo / Intranet)
-// kurum ayarı uyarıları (2026-11-29). Sunucu: server/nginx-console/filolar.cjs. Tutarlılık › Paketler
-// ve Tutarlılık › Servisler aynı bileşeni kullanır: ayar okunamadıysa, aynı sunucu iki filodaysa, filo
+// kurum ayarı uyarıları (2026-11-29). Sunucu: server/nginx-console/filolar.cjs. SPA Uygulamaları ›
+// Envanter › Paketler ve Servisler aynı bileşeni kullanır: ayar okunamadıysa, aynı sunucu iki filodaysa, filo
 // boşsa ya da sunucu sayısı beklenenden farklıysa ekran söyler; dışarıda kalan sunucular nedeniyle görünür.
 import React from 'react';
 import type { NcFiloBilgisi } from '@/api/nginxConsoleApi';

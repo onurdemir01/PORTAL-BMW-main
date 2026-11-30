@@ -30,31 +30,6 @@ const SUNUCU_ALANLARI = Object.freeze([
   { yol: 'nginx.rvp.kutular', tur: 'harita' },
 ]);
 
-// Paket kurulumu uygulama kimligi 'namespace/uygulama' (2026-11-28, nginx.paketKurulumEk): namespace ve
-// uygulama adi paket yolu biciminde (<kok>/<ns>/<app>/<surum>.zip). Kural tek yerde: okuyucu
-// (server/util/kurum-ayari.cjs uygulamaListesi), kayit denetimi (UYGULAMA_ALANLARI) ve paket kurulumu
-// (server/spa-report/paket-kurulum.cjs adGecerliMi) ayni deseni kullanir.
-const UYGULAMA_NS = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
-const UYGULAMA_AD = /^[A-Za-z0-9]([-A-Za-z0-9._]*[A-Za-z0-9])?$/;
-const UYGULAMA_KIMLIGI_TAVAN = 253;
-
-/** 'namespace/uygulama' -> { namespace, application } | null (bicim disi, bosluklu ya da tek parca). */
-function uygulamaKimligiCoz(v) {
-  if (typeof v !== 'string') return null;
-  const s = v.trim();
-  if (!s || s.length > UYGULAMA_KIMLIGI_TAVAN) return null;
-  const parca = s.split('/');
-  if (parca.length !== 2) return null;
-  const [namespace, application] = parca;
-  if (!UYGULAMA_NS.test(namespace) || !UYGULAMA_AD.test(application)) return null;
-  return { namespace, application };
-}
-
-// Kodun 'namespace/uygulama' listesi olarak okudugu alanlar (server/util/kurum-ayari.cjs uygulamaListesi
-// cagrilari). Okuyan taraf gecersiz girdiyi aday disi listesine yazar ama KURMAZ: yazim hatasi uygulamayi
-// sessizce kurulumdan duserdi; kayitta yeni ihlal reddedilir. Esitligi kurum-ayari-duzenle.test.js kilitler.
-const UYGULAMA_ALANLARI = Object.freeze([{ yol: 'nginx.paketKurulumEk', tur: 'liste' }]);
-
 const nesneMi = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 // Ic ice gecme siniri: fark hesabi ozyinelidir, cok derin icerik yigini tasirirdi (RangeError).
@@ -194,21 +169,21 @@ function alanlariAc(veri, kalip) {
 
 const gecerliAd = (v) => typeof v === 'string' && SUNUCU.test(v.trim());
 
-function listeIhlalleri(yol, deger, out, gecerli = gecerliAd, neden = 'gecersiz-ad') {
+function listeIhlalleri(yol, deger, out) {
   if (!Array.isArray(deger)) {
     out.push({ yol, neden: 'liste-degil', iz: `${yol}|liste-degil` });
     return;
   }
   deger.forEach((v, i) => {
-    if (!gecerli(v)) out.push({ yol: `${yol}[${i}]`, neden, iz: `${yol}|${JSON.stringify(v)}` });
+    if (!gecerliAd(v))
+      out.push({ yol: `${yol}[${i}]`, neden: 'gecersiz-ad', iz: `${yol}|${JSON.stringify(v)}` });
   });
 }
 
 /**
- * Bilinen sunucu adi alanlarindaki (SUNUCU_ALANLARI) ve uygulama kimligi listelerindeki (UYGULAMA_ALANLARI)
- * ihlaller. `iz` eski / yeni karsilastirmasi icindir (degeri tasir; sunucu yanita ve denetime yalniz
- * `yol` + `neden` yazar).
- * @returns {{ yol: string, neden: 'gecersiz-ad' | 'gecersiz-uygulama' | 'liste-degil' | 'nesne-degil', iz: string }[]}
+ * Bilinen sunucu adi alanlarindaki ihlaller. `iz` eski / yeni karsilastirmasi icindir (degeri tasir;
+ * sunucu yanita ve denetime yalniz `yol` + `neden` yazar).
+ * @returns {{ yol: string, neden: 'gecersiz-ad' | 'liste-degil' | 'nesne-degil', iz: string }[]}
  */
 function sunucuIhlalleri(veri) {
   const out = [];
@@ -234,10 +209,6 @@ function sunucuIhlalleri(veri) {
       }
     }
   }
-  const gecerliUygulama = (v) => uygulamaKimligiCoz(v) !== null;
-  for (const alan of UYGULAMA_ALANLARI)
-    for (const { yol, deger } of alanlariAc(veri, alan.yol))
-      listeIhlalleri(yol, deger, out, gecerliUygulama, 'gecersiz-uygulama');
   return out;
 }
 
@@ -286,10 +257,6 @@ function onayliSilmeler(eski, yeni) {
 module.exports = {
   SUNUCU,
   SUNUCU_ALANLARI,
-  UYGULAMA_ALANLARI,
-  UYGULAMA_NS,
-  UYGULAMA_AD,
-  uygulamaKimligiCoz,
   MAKS_DERINLIK,
   derinlikAsildi,
   farkHesapla,

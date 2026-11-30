@@ -5,7 +5,7 @@
 //      kurali). 0'a ASLA dusulmez: 0 yalniz eski tek-AWX_URL kipinde var; nginx-console'un 0'a
 //      dusmesi DB'de sunucu tanimliyken "awx_server_missing" demekti.
 //   2. YUTULAN DEGISKEN: AWX launch yanitinda ignored_fields extra_vars tasiyorsa is HEMEN iptal
-//      edilir (ScaleX launchOnAwx / new-fleet-guard deseni). Yuk testi playbook'u varsayilansiz
+//      edilir (ScaleX launchOnAwx deseni). Yuk testi playbook'u varsayilansiz
 //      calisir; degiskensiz is zaten girdi kapisinda duser, ama bekleyip gormeyiz.
 //   3. DENETIM targetHost/targetIp ile; is gecmisinde senaryo govdesi yerine boyut izi.
 //

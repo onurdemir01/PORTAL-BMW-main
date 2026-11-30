@@ -38,8 +38,8 @@ export type SpaYukKismiNeden =
   'pencere' | 'pencere-bilinmiyor' | 'sampled' | 'okunamayan-sunucu' | 'satirsiz-sunucu';
 
 /**
- * dbo.Nginx_Spa_Traffic olcumu - UC UC AYNI bicimi doner: Denetim > Nginx SPA, Nginx ARK SPA
- * Raporu, Production Tasimalari (2026-10-02, kural tek yerde: spaTrafikDurumu).
+ * dbo.Nginx_Spa_Traffic olcumu - iki uc AYNI bicimi doner: Denetim > Nginx SPA, Nginx ARK SPA
+ * Raporu (2026-10-02, kural tek yerde: spaTrafikDurumu).
  *   active  : 7 gun icinde hc disi istek var
  *   idle    : tanimin HER sunucusu olculdu, 7 gunun tamami okundu, istek YOK
  *   unknown : log okunamadi YA DA istek yok ama 7 gun / her sunucu olculemedi (`kismi`)
@@ -103,7 +103,7 @@ export interface NginxEnvStat {
   vhosts: string[];
 }
 
-// ── Nginx SPA > Prod Tasima (eski ORRVP* -> yeni GBNGXP4x/5x) ───────────────────────
+// ── PROD tasima hesabi (eski ORRVP* -> yeni GBNGXP4x/5x; SPA > Ortamlar PROD ozeti) ─────
 export interface NginxMigrationDirFlags {
   hys: boolean;
   app: boolean;
@@ -127,7 +127,7 @@ export interface NginxMigrationApp {
   oldHosts: string[];
   locations: string[];
   locationCount: number;
-  /** eski sunucudaki (vhost servisi, context path) ciftleri - "Tanim olustur" secimi icin.
+  /** eski sunucudaki (vhost servisi, context path) ciftleri.
    *  newHosts / newStatus (2026-09-17): bu location YENI sunucularda tanimli mi
    *  (defined = hepsinde, partial = bazisinda, none = hicbirinde, not-scanned). */
   paths: {
@@ -136,10 +136,6 @@ export interface NginxMigrationApp {
     hosts: string[];
     newHosts: string[];
     newStatus: 'defined' | 'partial' | 'none' | 'not-scanned';
-    /** YÜK ÖLÇÜMÜ (2026-09-27): ESKİ sunuculardan (ORRVPP07-10 vb.) okunur — iş şu an
-     *  oradan akıyor. null = bu location için ölçüm satırı yok. Kural ve alanlar
-     *  SpaYukOlcumu (Denetim ve ARK SPA Raporu ile AYNI). */
-    traffic: SpaYukOlcumu | null;
   }[];
   /** yeni host -> bayraklar; null = o sunucu henuz taranmadi */
   perHost: Record<string, NginxMigrationDirFlags | null>;
@@ -162,44 +158,9 @@ export interface NginxMigrationOther {
   locations: string[];
   locationCount: number;
 }
-/** Eski sunuculardaki TEK location (ad kalibindan BAGIMSIZ, 2026-10-18): SPA, ad kalibina uymayan,
- *  cozulemeyen ve eski sunucuda zaten include olan location'larin hepsi; yeni sunucudaki durumuyla. */
-export type NginxMigrationLocSinif =
-  | 'spa'
-  | 'spa-disi'
-  | 'cozulemedi'
-  | 'include'
-  // yalniz nginx -T'nin gordugu davranislar (proxy_pass / include olmayan location'lar)
-  | 'statik'
-  | 'yonlendirme'
-  | 'erisim-engeli'
-  | 'diger';
-export interface NginxMigrationLocation {
-  service: string;
-  location: string;
-  oldHosts: string[];
-  /** proxy hedefi (upstream server / proxy_ssl_name / yazilan ad) ya da include adi */
-  targets: string[];
-  written: string[];
-  siniflar: NginxMigrationLocSinif[];
-  /** "ns/app" (envanterden ya da include'dan) */
-  apps: string[];
-  /** 'config' = Nginx_Config_Audit, 'nginx-T' = Nginx_Audit_Locations. Yalniz 'nginx-T' ise config
-   *  taramasi bu location'i GORMEDI (ic ice blok, baska dosyadan include, statik/return). */
-  kaynaklar: ('config' | 'nginx-T')[];
-  /** nginx -T davranisi: proxy | static | return | rewrite | deny | other */
-  davranislar: string[];
-  /** false = yalniz YENI sunucularda var (eski sunucularda o vhost'ta yok); sayimlara girmez */
-  eskide: boolean;
-  newHosts: string[];
-  newStatus: 'defined' | 'partial' | 'none' | 'not-scanned';
-  traffic: SpaYukOlcumu | null;
-}
 export interface NginxMigrationGroup {
   id: string;
   label: string;
-  /** eski sunuculardaki TUM location'lar; eksikler basta (none, partial, not-scanned, defined) */
-  locations?: NginxMigrationLocation[];
   oldHosts: string[];
   newHosts: string[];
   newHostsScanned: string[];
@@ -243,7 +204,7 @@ export interface NginxMigrationResult {
   dirsReady: boolean;
   proxyScanDate: string | null;
   dirScanDate: string | null;
-  /** nginx -T (nginx_audit) son tarama gunu - "Tum location'lar" listesinin ikinci kaynagi */
+  /** nginx -T (nginx_audit) son tarama gunu - location sayiminin ikinci kaynagi */
   auditScanDate?: string | null;
   auditReady?: boolean;
   groups: NginxMigrationGroup[];
@@ -419,8 +380,8 @@ export interface RouteStatsEnv {
   spa: number;
   nonSpa: number;
   unmeasured: number;
-  /** AD KALIBI ekseni (`-app-v`/`-app-emb-v`). KORUNUR cunku Production Tasimalari
-   *  ekraninin dogru olcutu bu; iki ekranin sayilari karsilastirilabilir kalsin. */
+  /** AD KALIBI ekseni (`-app-v`/`-app-emb-v`). KORUNUR cunku PROD tasima hesabinin
+   *  (nginx-migration.cjs) olcutu bu; iki sayi karsilastirilabilir kalsin. */
   byName: { spa: number; nonSpa: number; unclassified: number };
   nameMismatch: number;
   nameFalsePositive: number;
@@ -516,7 +477,7 @@ export interface SpaCoverageResult {
   routeMatch: { address: number; name: number; ns: number; conflict: number; none: number };
   /** dbo.Openshift_Namespace_Owners okunabildi mi (sahiplik sutunu icin) */
   ownersReady?: boolean;
-  /** PROD nginx kumesi eski ORRVP* proxy_pass satirlarindan cozulur (Production Tasimalari ile ayni cozum) */
+  /** PROD nginx kumesi eski ORRVP* proxy_pass satirlarindan cozulur (PROD tasima hesabiyla ayni cozum) */
   prodProxy?: { rows: number; resolved: number; spa: number; unresolved: number };
   ocpNonSpaExcluded: number;
   nginxOutsidePattern: string[];

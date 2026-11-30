@@ -3,8 +3,8 @@
 // Kullanici: "Non-Glomo, Glomo, Intranet bu sunucularin tamami birbiriyle eslenik mi bilmemiz gerekiyor."
 //   FL1 kurum ayari ornegi: Glomo = glomo.yeni, Non-Glomo = other.yeni, Intranet = intranet listesinin
 //       PROD kismi (DEV / TEST / EDU / QA sunuculari disarida, nedeniyle)
-//   FL2 Non-Glomo = other.yeni EKSI intranet EKSI glomo.yeni (paket-kurulum.cjs ile ayni tanim); dusen
-//       sunucu `haric` listesinde nedeniyle
+//   FL2 Non-Glomo = other.yeni EKSI intranet EKSI glomo.yeni; dusen sunucu `haric` listesinde
+//       nedeniyle
 //   FL3 ayni sunucu iki filoda -> filo_kesisimi (filo yine kurulur)
 //   FL4 beklenen sayi ayarda varsa farkli filo beklenmeyen_sayi; yoksa uyari yok (yalniz bilgi)
 //   FL5 ayar yok -> uc filo bos, bos_filo uyarilari ve hata alani; ornek degere dusulmez
