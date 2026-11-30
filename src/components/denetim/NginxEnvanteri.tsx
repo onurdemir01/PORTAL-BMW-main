@@ -956,11 +956,48 @@ function ServiceSunuculari({
   );
 }
 
+// ── Ağ bilgisi (2026-11-30, kullanıcı: "Domain ve Subnet bilgisinin de eklenmesini istiyorum";
+// aynı gün: "IP bilgisini de ayrı olarak bir kolona işle") ──
+// IP eskiden sunucu adının altında küçük yazıydı; artık kendi kolonu (sıralanır, ad hücresi yalnız ad + FQDN title).
+// Kaynak dbo.nginx_inventory domain / subnet (nginx_metadata). Betik ölçemediğinde "unknown" yazar;
+// bu bir değer değildir, "—" gösterilir ve title'da neden yazar (boş ile ölçülemedi ayrılır).
+export function agDegeri(v: string | null | undefined): string | null {
+  const t = (v || '').trim();
+  return t && t.toLowerCase() !== 'unknown' ? t : null;
+}
+// Sıralama ortak karşılaştırıcıda `numeric: true` ile yapılır: subnet 10.2.x, 10.10.x'ten önce gelir.
+function AgHucresi({ v, mono = false }: { v: string | null | undefined; mono?: boolean }) {
+  const t = agDegeri(v);
+  if (!t) {
+    return (
+      <span
+        style={{ color: 'var(--text-muted)' }}
+        title={v ? 'nginx_metadata bu değeri ölçemedi (unknown)' : 'Envanterde değer yok'}
+      >
+        —
+      </span>
+    );
+  }
+  return (
+    <span
+      style={{
+        color: 'var(--text-secondary)',
+        fontFamily: mono ? 'var(--font-mono)' : undefined,
+      }}
+    >
+      {t}
+    </span>
+  );
+}
+
 type View = 'ortam' | 'versiyon' | 'service' | 'kaynak' | 'sunucular' | 'upstream';
 type SiraAnahtar =
   | 'hostname'
   | 'ortam'
   | 'location'
+  | 'ip'
+  | 'domain'
+  | 'subnet'
   | 'nginx'
   | 'os'
   | 'cpu'
@@ -1151,7 +1188,7 @@ export function NginxEnvanteri() {
         return false;
       if (etiketliSuz && !h.etiket) return false;
       if (!needle) return true;
-      return `${h.hostname} ${h.fqdn || ''} ${ortamOf(h)} ${h.location || ''} ${h.services || ''} ${h.ip || ''} ${h.nginx_version || ''} ${surumEtiketi(h.nginx_version)} ${h.os || ''}`
+      return `${h.hostname} ${h.fqdn || ''} ${ortamOf(h)} ${h.location || ''} ${h.services || ''} ${h.ip || ''} ${h.domain || ''} ${h.subnet || ''} ${h.nginx_version || ''} ${surumEtiketi(h.nginx_version)} ${h.os || ''}`
         .toLowerCase()
         .includes(needle);
     });
@@ -1161,6 +1198,12 @@ export function NginxEnvanteri() {
           return ORTAM_SIRA.indexOf(ortamOf(h) as (typeof ORTAM_SIRA)[number]);
         case 'location':
           return h.location || '';
+        case 'ip':
+          return agDegeri(h.ip);
+        case 'domain':
+          return agDegeri(h.domain);
+        case 'subnet':
+          return agDegeri(h.subnet);
         case 'nginx':
           return h.nginx_version || '';
         case 'diskNginx':
@@ -1849,7 +1892,7 @@ export function NginxEnvanteri() {
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="sunucu, service, IP, sürüm ara"
+                  placeholder="sunucu, service, IP, domain, subnet, sürüm ara"
                   aria-label="sunucu ara"
                   className="pf-input pl-8 text-xs w-64"
                 />
@@ -1872,6 +1915,7 @@ export function NginxEnvanteri() {
                         'ortam',
                         'lokasyon',
                         'ip',
+                        'domain',
                         'subnet',
                         'os',
                         'kernel',
@@ -1894,6 +1938,7 @@ export function NginxEnvanteri() {
                         ortamOf(h),
                         h.location || '',
                         h.ip || '',
+                        h.domain || '',
                         h.subnet || '',
                         h.os || '',
                         h.kernel || '',
@@ -2022,6 +2067,15 @@ export function NginxEnvanteri() {
                   <SiraTh sira={sira} onSirala={siralaTiklandi} k="location">
                     Lokasyon
                   </SiraTh>
+                  <SiraTh sira={sira} onSirala={siralaTiklandi} k="ip">
+                    IP
+                  </SiraTh>
+                  <SiraTh sira={sira} onSirala={siralaTiklandi} k="domain">
+                    Domain
+                  </SiraTh>
+                  <SiraTh sira={sira} onSirala={siralaTiklandi} k="subnet">
+                    Subnet
+                  </SiraTh>
                   <SiraTh sira={sira} onSirala={siralaTiklandi} k="nginx">
                     nginx
                   </SiraTh>
@@ -2083,18 +2137,10 @@ export function NginxEnvanteri() {
                       <div
                         style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}
                         className="font-medium"
+                        title={h.fqdn || undefined}
                       >
                         {h.hostname}
                       </div>
-                      {h.ip && (
-                        <div
-                          className="text-[11px] tabular-nums"
-                          style={{ color: 'var(--text-muted)' }}
-                          title={h.fqdn || ''}
-                        >
-                          {h.ip}
-                        </div>
-                      )}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       <OrtamRozeti ortam={ortamOf(h)} />
@@ -2104,6 +2150,15 @@ export function NginxEnvanteri() {
                       style={{ color: 'var(--text-secondary)' }}
                     >
                       {h.location || '—'}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap tabular-nums" data-testid="ip">
+                      <AgHucresi v={h.ip} mono />
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap" data-testid="domain">
+                      <AgHucresi v={h.domain} />
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap tabular-nums" data-testid="subnet">
+                      <AgHucresi v={h.subnet} mono />
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       <SurumRozeti

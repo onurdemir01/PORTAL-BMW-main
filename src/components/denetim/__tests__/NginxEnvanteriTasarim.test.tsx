@@ -11,11 +11,14 @@
 //   ET7 Sunucular'da /usr/nginx ve /web_log disk boyutu; çözülemeyen "—" + title; sıralanır
 //   ET8 sürüm ayrıştırma / sıralama (aile, yama, ek, bilinmiyor)
 //   ET9 unknown + (bilinmiyor) tek satır; nginx/OS süzgeci karışmaz; Sunucular rozeti süzer; 1 GiB altı MiB
+//   ET10 Sunucular'da IP, Domain ve Subnet ayrı kolon (2026-11-30): "unknown" / boş "—" + neden; subnet sayısal sıralanır,
+//        ölçülemeyen iki yönde en altta; arama domain / subnet'te de bulur; CSV domain içerir
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import {
   NginxEnvanteri,
+  agDegeri,
   surumAyristir,
   surumKarsilastir,
 } from '@/components/denetim/NginxEnvanteri';
@@ -346,5 +349,56 @@ describe('NginxEnvanteri — yeniden tasarım ve elle etiket', () => {
       .find((r) => r.textContent!.startsWith('ORNGXQ01'))!;
     fireEvent.click(within(q01).getByTestId('surum-rozeti'));
     expect(satirAdlari()).toEqual(['ORNGXQ01']);
+  });
+
+  it('ET10 Domain ve Subnet kolonları: unknown "—", sayısal subnet sırası, arama', async () => {
+    const v = veri();
+    const ag: Record<string, Partial<NginxInvHost>> = {
+      ORNGXP01: { domain: 'ornek.local', subnet: '10.10.0.0/24', ip: '10.10.0.21' },
+      ORNGXAP01: { domain: 'unknown', subnet: '10.2.0.0/24', ip: '10.2.0.9' },
+      ORNGXQ01: { domain: 'a.ornek.local', subnet: 'unknown' },
+    };
+    v.hosts = v.hosts.map((h) => ({ ...h, ...(ag[h.hostname] || {}) }));
+    api.inv.mockReset().mockResolvedValue(v);
+    render(<NginxEnvanteri />);
+    fireEvent.click(await screen.findByRole('tab', { name: /Sunucular/ }));
+    const satir = (ad: string) =>
+      screen.getAllByTestId('sunucu-satiri').find((r) => r.textContent!.startsWith(ad))!;
+    expect(within(satir('ORNGXP01')).getByTestId('domain').textContent).toBe('ornek.local');
+    expect(within(satir('ORNGXP01')).getByTestId('subnet').textContent).toBe('10.10.0.0/24');
+    expect(within(satir('ORNGXP01')).getByTestId('ip').textContent).toBe('10.10.0.21');
+    // IP artık ad hücresinde değil, yalnız kendi kolonunda
+    expect(satir('ORNGXP01').querySelector('td')!.textContent).toBe('ORNGXP01');
+    expect(within(satir('ORNGXQ01')).getByTestId('ip').textContent).toBe('—');
+    const bilinmeyen = within(satir('ORNGXAP01')).getByTestId('domain').firstElementChild!;
+    expect(bilinmeyen.textContent).toBe('—');
+    expect(bilinmeyen.getAttribute('title')).toContain('ölçemedi');
+    expect(
+      within(satir('ORNGXT01')).getByTestId('subnet').firstElementChild!.getAttribute('title'),
+    ).toBe('Envanterde değer yok');
+
+    const subnetBtn = screen.getByRole('button', { name: /^Subnet/ });
+    fireEvent.click(subnetBtn);
+    expect(satirAdlari()).toEqual(['ORNGXAP01', 'ORNGXP01', 'ORNGXQ01', 'ORNGXT01', 'XYZWEB01']);
+    fireEvent.click(subnetBtn);
+    expect(satirAdlari()).toEqual(['ORNGXP01', 'ORNGXAP01', 'ORNGXQ01', 'ORNGXT01', 'XYZWEB01']);
+    const ipBtn = screen.getByRole('button', { name: /^IP/ });
+    fireEvent.click(ipBtn);
+    expect(satirAdlari()).toEqual(['ORNGXAP01', 'ORNGXP01', 'ORNGXQ01', 'ORNGXT01', 'XYZWEB01']);
+    fireEvent.click(ipBtn);
+    expect(satirAdlari()).toEqual(['ORNGXP01', 'ORNGXAP01', 'ORNGXQ01', 'ORNGXT01', 'XYZWEB01']);
+    fireEvent.click(screen.getByRole('button', { name: /^Domain/ }));
+    expect(satirAdlari()).toEqual(['ORNGXQ01', 'ORNGXP01', 'ORNGXAP01', 'ORNGXT01', 'XYZWEB01']);
+
+    fireEvent.change(screen.getByPlaceholderText(/ara/i), { target: { value: '10.2.0' } });
+    await waitFor(() => expect(satirAdlari()).toEqual(['ORNGXAP01']));
+  });
+
+  it('ET10b agDegeri: unknown / boş değer değildir', () => {
+    expect(agDegeri('unknown')).toBeNull();
+    expect(agDegeri(' UNKNOWN ')).toBeNull();
+    expect(agDegeri('')).toBeNull();
+    expect(agDegeri(null)).toBeNull();
+    expect(agDegeri(' ornek.local ')).toBe('ornek.local');
   });
 });
