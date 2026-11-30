@@ -77,8 +77,8 @@ function YukHucre({ t }: { t: ArkYuk | null }) {
   //
   // İSTEK YOK AMA 7 GÜN ÖLÇÜLEMEDİ (2026-10-02): günlük rotasyonlu sunucuda okunan log 1-4
   // gün kalır; etiket ölçülen süreyi söyler ("son 3 günde istek yok (7 gün ölçülemedi)").
-  // Bu satırlar "yük almıyor (emekli adayı)" süzgecine GİRMEZ. Metin Denetim ve Production
-  // Taşımaları ile ortak (denetim/yukPencere.ts).
+  // Bu satırlar "yük almıyor (emekli adayı)" süzgecine GİRMEZ. Metin Denetim ile ortak
+  // (denetim/yukPencere.ts).
   const kismi = kismiEtiket(t);
   return (
     <span
@@ -444,7 +444,7 @@ export default function ArkSpaRaporuPage() {
                         r.inUse
                           ? `Beyan: ${b?.label}${r.inUseBy ? ` (${r.inUseBy})` : ''} — bu bir ÖLÇÜM DEĞİL.` +
                             (devralinan
-                              ? ' Bu beyan UYGULAMA genelinden devralındı (SPA Taşımaları ekranı); bu location için ayrıca beyan girilmemiş. Seçim yaparsanız YALNIZ bu location için kaydedilir.'
+                              ? ' Bu beyan UYGULAMA genelinden devralındı (uygulama seviyesi beyan); bu location için ayrıca beyan girilmemiş. Seçim yaparsanız YALNIZ bu location için kaydedilir.'
                               : ' Bu location’a özel beyan.')
                           : 'Ekip bu location için beyan girmemiş.'
                       }
@@ -565,8 +565,8 @@ export default function ArkSpaRaporuPage() {
           <p>
             <QuestionMarkCircleIcon className="w-3.5 h-3.5 inline" /> Beyan{' '}
             <b>location bazındadır</b>: bir satıra girdiğiniz değer aynı uygulamanın diğer
-            location’larını <b>etkilemez</b>. SPA Taşımaları ekranındaki <b>uygulama</b> beyanı,
-            kendi beyanı olmayan satırlarda <b>devralınmış</b> olarak görünür.
+            location’larını <b>etkilemez</b>. Uygulama seviyesindeki (location’sız) <b>uygulama</b>{' '}
+            beyanı, kendi beyanı olmayan satırlarda <b>devralınmış</b> olarak görünür.
             {data?.skipped
               ? ` Uygulama/namespace bilgisi olmayan ${data.skipped} satır listeye alınmadı.`
               : ''}

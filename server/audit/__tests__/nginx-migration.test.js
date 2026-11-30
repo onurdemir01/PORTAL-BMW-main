@@ -500,13 +500,6 @@ test('cozulemeyen SPA hedefi: ns/app ADDAN cikarilir ama tasinacaklara GIRMEZ', 
   assert.equal(u.how, 'fromName', 'cikarim isaretlenmemis - dogrulanmis eslesme gibi gorunur');
   assert.equal(u.namespace, 'cust-limit-mgmt-ch-prod');
   assert.equal(u.application, 'cust-limit-mgmt-app-v0');
-  // Glomo disi paket kurulumu icin namespace adaylari (deneme sirasiyla) ve yeni sunucu dizin bayraklari.
-  assert.deepEqual(
-    u.nameCandidates.map((c) => c.namespace),
-    ['cust-limit-mgmt-ch', 'cust-limit-mgmt-ch-prod'],
-  );
-  for (const c of u.nameCandidates)
-    assert.deepEqual(Object.keys(c.perHost).sort(), [...g.newHosts].sort());
 });
 
 test('addan cikarim, ENVANTERIN verdigi cevabin aynisini uretir (uretimdeki 6 hedef)', () => {
@@ -548,69 +541,4 @@ test('addan cikarim, ENVANTERIN verdigi cevabin aynisini uretir (uretimdeki 6 he
   assert.equal(deriveFromName('foreign-money-transfer-digi-money-transfers-ch-prod' + APPS), null);
   // Surum var ama ARDINDAN namespace yok: yine cikarim yok.
   assert.equal(deriveFromName('sadece-app-v1' + APPS), null);
-});
-
-test("perHostAlt: '-prod' eksiz / ekli obur yazimla kurulu iz ayrica gelir; status ve sayimlar degismez", () => {
-  const out = buildMigration({
-    proxyRows: [
-      P('ORRVPP01', 'WEBFORMS', '/wf/', 'wf-app-v1-webforms-prod' + APPS),
-      P('ORRVPP01', 'WEBFORMS', '/ad/', 'ad-app-v0-adsiz-ch' + APPS),
-    ],
-    upstreamRows: [],
-    routeRows: [
-      { namespace_name: 'webforms-prod', route_address: 'wf-app-v1-webforms-prod' + APPS },
-    ],
-    ocpRows: [],
-    dirRows: [
-      D('ORNGXP44', 'webforms', 'wf-app-v1'),
-      D('ORNGXP45', 'baska-prod', 'diger-app-v1'),
-      D('ORNGXP44', 'adsiz-ch-prod', 'ad-app-v0', 1, 0, 0),
-    ],
-  });
-  const other = out.find((g) => g.id === 'other');
-  const wf = other.apps.find((a) => a.application === 'wf-app-v1');
-  assert.deepEqual(wf.perHost.ORNGXP44, { hys: false, app: false, conf: false });
-  assert.deepEqual(wf.perHostAlt, {
-    ORNGXP44: { namespace: 'webforms', hys: true, app: true, conf: true },
-  });
-  assert.equal(wf.status, 'missing', 'obur yazim ekranin status hesabina girmez');
-  const u = other.unresolved.find((x) => x.how === 'fromName');
-  const [eksiz, ekli] = u.nameCandidates;
-  assert.equal(eksiz.namespace, 'adsiz-ch');
-  assert.deepEqual(eksiz.perHostAlt, {
-    ORNGXP44: { namespace: 'adsiz-ch-prod', hys: true, app: false, conf: false },
-  });
-  assert.equal(ekli.namespace, 'adsiz-ch-prod');
-  assert.equal('perHostAlt' in ekli, false, 'kendi yazimi obur yazim sayilmaz');
-  assert.equal(ekli.perHost.ORNGXP44.hys, true);
-});
-
-test('ekDizinler: elle eklenen paket uygulamasinin yeni sunucu dizinleri yalniz Glomo disi grupta', () => {
-  const girdi = {
-    proxyRows: [],
-    upstreamRows: [],
-    routeRows: [],
-    ocpRows: [],
-    dirRows: [
-      D('ORNGXP44', 'kanal-ch', 'web-v0', 1, 1, 1),
-      D('ORNGXP45', 'kanal-ch-prod', 'web-v0', 1, 0, 0),
-      D('ORNGXP40', 'kanal-ch', 'web-v0', 1, 1, 1),
-    ],
-  };
-  const out = buildMigration({
-    ...girdi,
-    ekUygulamalar: [{ namespace: 'kanal-ch', application: 'web-v0' }],
-  });
-  const other = out.find((g) => g.id === 'other');
-  const e = other.ekDizinler['kanal-ch/web-v0'];
-  assert.deepEqual(e.perHost.ORNGXP44, { hys: true, app: true, conf: true });
-  assert.deepEqual(e.perHost.ORNGXP45, { hys: false, app: false, conf: false });
-  assert.equal(e.perHost.ORNGXP58, null, 'taranmamis sunucu null');
-  assert.deepEqual(e.perHostAlt, {
-    ORNGXP45: { namespace: 'kanal-ch-prod', hys: true, app: false, conf: false },
-  });
-  assert.equal('ekDizinler' in out.find((g) => g.id === 'glomo'), false, 'Glomo grubunda yok');
-  assert.equal(other.apps.length, 0, 'elle liste tasima uygulamasi uretmez');
-  const bos = buildMigration({ ...girdi, ekUygulamalar: [] });
-  assert.equal('ekDizinler' in bos.find((g) => g.id === 'other'), false, 'liste bossa alan yok');
 });

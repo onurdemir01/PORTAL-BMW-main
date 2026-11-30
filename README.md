@@ -9,7 +9,7 @@ Node.js + Express backend, React 19 + TypeScript + Vite frontend'den oluşan por
 | **Dashboard** | KPI'lar, günün nöbetçisi, canlı kullanıcılar, Dynatrace problem özeti |
 | **Envanter** | MSSQL envanter tabloları — rol bazlı görünürlük, gelişmiş filtre, CSV |
 | **Denetim** | Nginx/SPA/API envanteri, OpenShift ortam kapsamı, route trafiği, init/deployment script uyumu |
-| **Nginx Hub** | Nginx filosu: konfigürasyon dökümü, CIS skoru, rate limit envanteri, **Production Taşımaları** |
+| **Nginx Hub** | Nginx filosu: konfigürasyon dökümü, CIS skoru, rate limit envanteri, SPA kapsamı (PROD taşıma özeti dahil) |
 | **Taşıma Planı** | SPA taşımaları için **ekip** ekranı: uygulama kullanımda mı + deployment/rollout tarihi (Nginx Hub'ın dışında, ekiplere açık) |
 | **Server Hub** | Reboot hazırlığı ve atıl kaynak raporu: init uyumu, JBoss auto-start, web sunucu sözdizimi, boştaki IP'ler |
 | **Crypto Hub** | Üçüncü parti **Metaco / Wyden**: ortam seçimi → durum, sürümler, podlar, log, rollout, replika (yazan işlemler ön onaylı) |
@@ -214,7 +214,6 @@ Limitler kullanıcı başına: log analizi 10/saat, AI Analist sohbeti 20/saat.
 │   ├── logx/                # :1111 proxy (izole origin), PII maskeli analiz, audit zinciri
 │   ├── nginx-cis/           # Nginx CIS skoru ve istisnalar
 │   ├── nginx-console/       # Nginx Hub — konfigürasyon dökümü ve arama
-│   ├── nginx-migration/     # Production taşımaları: takip, tanım oluşturma/silme
 │   ├── opsx/                # OpenShift/legacy operasyonları (pod, dump, restart)
 │   ├── scalex/              # Replica durdurma / geri alma / ölçekleme
 │   ├── server-hub/          # Reboot hazırlığı + atıl kaynak değerlendirmesi

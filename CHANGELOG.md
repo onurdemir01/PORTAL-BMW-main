@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Removed (Nginx Hub › SPA › Kapsam, 2026-11-30; Production Taşımaları ve Glomo dışı paket kurulumu)
+- "Production Taşımaları" katmanı tamamen kaldırıldı: Tanım oluştur, Eski tanımı kaldır, Geçiş takibi, Taramayı tazele ve tüm `/api/nginx-migration/*` uçları (`server/nginx-migration/`). Kapsam artık yalnız Internet / Intranet katmanlarını gösterir; ortam süzgeci her katmanda görünür. Alt sekme adı "Ortamlar ve Taşıma" yerine "Ortamlar".
+- Glomo dışı SPA paket kurulumu kaldırıldı: `/api/denetim/nginx-migration/paket/*` uçları, `nonglomo` paket filosu, kurum ayarı `nginx.paketKurulumEk` ve okuyucusu (`uygulamaListesi`, `UYGULAMA_ALANLARI`, kayıttaki `gecersiz-uygulama` denetimi). Intranet SPA paket kurulumu (Ark SPA › Intranet SPA) aynen çalışır; kodu Glomo dışı filo eklenmeden önceki haline döndü.
+- `GET /api/denetim/nginx-migration` ve PROD taşıma özeti (SPA › Ortamlar) kalır. Yalnız kaldırılan ekranı besleyen hesaplar çıktı: grup başına "Tüm location'lar" listesi (`group.locations`; location sayımı `totals.locations` aynen sürer) ve yol başına yük ölçümü (`paths[].traffic`; `loadMigration` artık `Nginx_Spa_Traffic` okumaz).
+- Veri silinmedi: `nginx_migration_tracking` (in_use beyanı SPA Raporu'nda sürüyor) ve `portal_config_blobs` içindeki `nginx-prod-migration` satırı DB'de kalır. `nginx_migration_path_jobs` artık seed'de oluşturulmaz; DB'deki tablo DROP edilmez. `nginx_config_audit` kayıt açıklaması "Taramayı tazele"yi anmaz (birebir eski metinse güncellenir); günlük AWX zamanlaması aynen sürer.
+- Test: silinen ekran / uç testleri kaldırıldı; `nginx-audit-page` kaldırma bekçisi, `KapsamOrtamSuzgeci` KS3, `nginx-migration-tum-location` sayım odaklı TL1-TL9, uygulama sahibi davranış testi (eski `nginx-migration-traffic` MT14) TL10 olarak taşındı; mutasyon hedefi `spa-paket-nonglomo` kaldırıldı, intranet için geçerli spec'leri yeni `spa-paket-intranet` hedefinde (5/5).
+
 ### Fixed (Ansible › SPA paket kurulumu, 2026-11-28; reload yarışı)
 - Kurulum sonrası doğrulama reload'dan hemen sonra eski nginx worker'larına gidip `/ HTTP 404` alıyor ve kurulumu geri alıyordu (AWX job 3614133, 52/52). Doğrulama artık geçici kodları (`000`, `404`, `502`, `503`) 60 sn boyunca 2 sn arayla yeniden dener; başka kod hemen hatadır; süre dolarsa eskisi gibi geri alınır. Dış süre sınırına 2 × 60 sn eklendi.
 - Test: `spa-package-install` SPI59 (yeniden deneme kaldırılınca kırmızı), SPI8 ve SPI19 yeni süre/mesaja uyarlandı.

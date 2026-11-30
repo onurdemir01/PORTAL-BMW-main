@@ -103,61 +103,34 @@ test('sunucu sayfasi bes bolumu ve dosya uyumu DDL uyarisini tasir', () => {
   assert.ok(page.includes('envSourceHint(data.envSource)'));
 });
 
-test('Nginx SPA > Prod Tasima sekmesi bagli ve kapsam paneli o sekmede gizli', () => {
+test('Nginx SPA: Production Tasimalari katmani kaldirildi (2026-11-30); PROD ozeti ve takip tablosu kalir', () => {
   const denetim = read('components/DenetimPage.tsx');
-  assert.ok(
-    denetim.includes("{ id: 'tasima', label: 'Production Taşımaları' }"),
-    'Production Tasimalari secenegi yok',
-  );
-  assert.ok(
-    denetim.includes("{tier === 'tasima' && <NginxProdMigration />}"),
-    'NginxProdMigration render edilmiyor',
-  );
-  // 2026-09-17: kapsam cubuklari artik katlanir ayrinti (CoverageDetails); tasima sekmesinde yine gizli
+  assert.ok(!denetim.includes("'tasima'"), 'tasima katmani geri gelmis');
+  assert.ok(!denetim.includes('NginxProdMigration'), 'NginxProdMigration baglantisi kalmis');
+  for (const f of [
+    'components/denetim/NginxProdMigration.tsx',
+    'components/denetim/TumLocationlar.tsx',
+    'api/nginxMigrationApi.ts',
+    '../server/nginx-migration/index.cjs',
+  ])
+    assert.ok(!fs.existsSync(path.join(ROOT, f)), `kaldirilan dosya geri gelmis: ${f}`);
+  const idx = read('../server/index.cjs');
+  assert.ok(!idx.includes('nginx-migration/index.cjs'), 'server modulu hala kayitli');
   assert.ok(!denetim.includes('SpaCoverage'), 'kapsam paneli kaldirildi (2026-09-17)');
+  // PROD ozeti (NginxSpaSummary) GET /api/denetim/nginx-migration okur: uc ve istemci kalir.
   const api = read('api/denetimApi.ts');
   assert.ok(api.includes('nginxMigration: (fresh = false)'), 'API ucu yok');
+  // in_use beyani (SPA Raporu) ayni tabloda: tablo kalir.
+  const schema = read('../server/db/mssql-setup.cjs');
+  assert.ok(
+    schema.includes('CREATE TABLE nginx_migration_tracking') &&
+      schema.includes('UNIQUE(group_id, namespace, application)'),
+  );
 });
 
-test('Production Tasimalari: Tanim olustur dugmesi, ekip siralamasi, H/A/C sozlugu', () => {
-  const src = read('components/denetim/NginxProdMigration.tsx');
-  // DUGME NE ZAMAN PASIF (sozlesme 2026-09-24'te DARALDI):
-  //   * yapilandirma yok (!canCreate)  -> pasif
-  //   * tanim zaten var (allDone)      -> pasif
-  //   * status 'missing' / 'not-scanned' -> ARTIK PASIF DEGIL
-  //
-  // Bekci bunu fark etmemisti: hala eski, GENIS kosulun metnini ariyordu ve aylardir
-  // kirmiziydi. Daraltma bilincli bir karardi — tarama gunde bir kosuyor, paketi ELLE
-  // koyan kullanici ertesi gune kadar bekliyordu; is zaten dizini sunucuda kendisi
-  // dogruluyor. Bekcinin gorevi kararin YERINDELIGINI tartismak degil, kararin
-  // BILGISININ kaybolmadigini kanitlamak: iki durum da kullaniciya SEBEBIYLE yaziliyor.
-  assert.ok(
-    src.includes('disabled={!canCreate || allDone}'),
-    'dugme pasiflik kosulu degismis — sozlesme: yalnizca yapilandirma yoksa ya da tanim zaten varsa pasif',
-  );
-  assert.ok(
-    !/disabled=\{[^}]*a\.status/.test(src),
-    'tarama durumu dugmeyi yeniden ENGELLIYOR — 2026-09-24 karari geri alinmis (elle konan paket yine bekletilir)',
-  );
-  const flat = flatten(src);
-  for (const s of ['missing', 'not-scanned']) {
-    assert.ok(
-      new RegExp(`a\\.status === '${s}'\\s*\\? '[^']+`).test(flat),
-      `'${s}' durumu artik dugmeyi engellemiyor; SEBEBI de yazilmazsa kullanici neden bos dondugunu HIC ogrenemez`,
-    );
-  }
-  assert.ok(
-    /const allDone = a\.paths\.length > 0 && confirmed\.length === a\.paths\.length/.test(src),
-    'tum yollar dogrulanmadan dugme kapanmamali',
-  );
-  assert.ok(src.includes('dismissOnBackdrop={false}'), 'onay penceresi surukleme ile kapanmamali');
-  assert.ok(src.includes('nginxMigrationApi.create({'), 'launch ucu cagrilmiyor');
-  // ekip siralamasi: cok uygulamasi olan ekip ustte, ekipsizler en sona
-  assert.ok(src.includes('<option value="team">'), 'ekip siralamasi secenegi yok');
-  assert.ok(/if \(!ta !== !tb\) return ta \? -1 : 1;/.test(src), 'ekipsizler en sona dusmeli');
-  // H/A/C sozlugu ust tarafta, acik
-  assert.ok(src.includes('<HacLegend defaultOpen={false} />'), 'sozluk render edilmiyor'); // tanim HacCell.tsx'te (ortak); 2026-09-17: kapali
+test('H/A/C gosterimi ORTAK (HacCell) ve Nginx SPA matrisi de kullaniyor', () => {
   const hac = read('components/denetim/HacCell.tsx');
+  assert.ok(hac.includes('export function DirCell(') && hac.includes('export function HacLegend('));
   for (const s of [
     '/hysdeploy/&lt;ns&gt;/&lt;app&gt;/',
     '/usr/nginx/applications/&lt;ns&gt;/&lt;app&gt;/',
@@ -165,23 +138,6 @@ test('Production Tasimalari: Tanim olustur dugmesi, ekip siralamasi, H/A/C sozlu
   ]) {
     assert.ok(hac.includes(s), `sozlukte yok: ${s}`);
   }
-  // yonetici paneli + rota
-  assert.ok(src.includes('<MigrationConfigPanel'));
-  const idx = read('../server/index.cjs');
-  assert.ok(
-    idx.includes("require('./nginx-migration/index.cjs').initNginxMigration(app)"),
-    'server modulu kayitli degil',
-  );
-});
-
-test('H/A/C gosterimi ORTAK (HacCell) ve Nginx SPA matrisi de kullaniyor', () => {
-  const hac = read('components/denetim/HacCell.tsx');
-  assert.ok(hac.includes('export function DirCell(') && hac.includes('export function HacLegend('));
-  const mig = read('components/denetim/NginxProdMigration.tsx');
-  assert.ok(
-    mig.includes("from './HacCell'") && !mig.includes('function DirCell('),
-    'tasima sayfasi kendi kopyasini tutmamali',
-  );
   const den = read('components/DenetimPage.tsx');
   assert.ok(den.includes('<DirCell f={d.flags} />'), 'matris hucresinde H/A/C yok');
   assert.ok(den.includes('<HacLegend defaultOpen={false} />'), 'matriste sozluk yok');
@@ -197,27 +153,11 @@ test('H/A/C gosterimi ORTAK (HacCell) ve Nginx SPA matrisi de kullaniyor', () =>
   );
 });
 
-test('Production Tasimalari: gecis takibi (planlandi/gecti + tarih) ve sema', () => {
-  const src = read('components/denetim/NginxProdMigration.tsx');
-  assert.ok(src.includes('<TrackCell t={trackOf(a)}'), 'Gecis sutunu yok');
-  assert.ok(src.includes('function TrackingModal('), 'takip penceresi yok');
-  assert.ok(/name="state"/.test(src) && src.includes('type="date"'), 'durum + tarih alanlari yok');
-  assert.ok(src.includes('<option value="plan">'), 'gecis tarihine gore siralama yok');
-  assert.ok(src.includes('value="open">geçiş: henüz geçmedi'), 'gecis suzgeci yok');
-  const schema = read('../server/db/mssql-setup.cjs');
-  assert.ok(
-    schema.includes('CREATE TABLE nginx_migration_tracking') &&
-      schema.includes('UNIQUE(group_id, namespace, application)'),
-  );
-  const api = read('api/nginxMigrationApi.ts');
-  assert.ok(api.includes('nginxMigrationTrackingApi'));
-});
-
 test('Nginx SPA: ORTAM OZETI en ustte (SPA sayisi + envanter payi, nginx ilerlemesi, PROD yeni sunucu hazirligi, route + IP); Location Detayi / Proxy Tanimlari / ayri route paneli KALDIRILDI (2026-09-17)', () => {
   const den = read('components/DenetimPage.tsx');
   const sum = read('components/denetim/NginxSpaSummary.tsx');
   assert.ok(
-    den.includes("{tier !== 'tasima' && <NginxSpaSummary tier={tier} ortam={ortam} />}"),
+    den.includes('<NginxSpaSummary tier={tier} ortam={ortam} />'),
     'ortam ozeti internet/intranet katmaninda yok',
   );
   // 2026-09-17 (ikinci tur): "Ayrinti" katlanir kapsam paneli de kaldirildi (kafa karistiriyordu)
@@ -310,21 +250,6 @@ test('Nginx SPA: ORTAM OZETI en ustte (SPA sayisi + envanter payi, nginx ilerlem
       /uppercase tracking-wide opacity-70">\s*Yeni\s*<\/span>/.test(den),
     'PROD hucresinde Eski/Yeni ayri kutular yok',
   );
-  // Production Tasimalari: grup sekmeleri, location ilerlemesi, "Bu ekran ne gosteriyor" yok
-  const mig = read('components/denetim/NginxProdMigration.tsx');
-  assert.ok(!mig.includes('title="Bu ekran ne gösteriyor?"'), 'aciklama notu kaldirilmali');
-  assert.ok(mig.includes('onClick={() => setGroupId(g.id)}'), 'grup sekmeleri yok');
-  assert.ok(
-    mig.includes('function LocationProgress(') && mig.includes('<LocationProgress g={g} />'),
-    'location ilerleme panosu yok',
-  );
-  // 2026-09-18: basarili "Tanim olustur" job'i tarama dogrulayana kadar cipte ✓⚙ gosterir
-  assert.ok(
-    mig.includes('NEW_LOC[p.newStatus]') &&
-      mig.includes('{mark.mark}') &&
-      mig.includes("mark: '✓⚙'"),
-    'path cipinde yeni sunucu durumu / job sonucu yok',
-  );
   const srvm = flatten(read('../server/audit/nginx-migration.cjs'));
   assert.ok(
     srvm.includes('newLocRows') &&
@@ -415,28 +340,6 @@ test('Nginx SPA matrisi: PROD hucresinde eski/yeni ayrimi, NEW_ONLY, ortam farki
     !srv.includes('row = { service, application: e.application, envs: {} };'),
     'NEW_ONLY icin satir olusturma kalmis',
   );
-});
-
-test('Production Tasimalari: "Eski tanimi kaldir" dugmesi - nginx_ops delete akisi, 23:00 uyarisi, gecmemis uyarisi', () => {
-  const src = read('components/denetim/NginxProdMigration.tsx');
-  assert.ok(src.includes('nginxMigrationApi.remove({'), 'silme ucu cagrilmiyor');
-  assert.ok(src.includes('Eski tanımı kaldır'), 'dugme yok');
-  assert.ok(
-    src.includes("t?.state !== 'migrated'") && src.includes("Geçiş kaydı 'geçti' değil"),
-    'gecmemis uygulamada uyari yok',
-  );
-  assert.ok(src.includes('23:00'), '23:00 zamanlama bilgisi yok');
-  assert.ok(
-    src.includes("Silme job'ı (nginx_ops) ID"),
-    'yonetici panelinde silme template alani yok',
-  );
-  const srv = read('../server/nginx-migration/index.cjs');
-  assert.ok(
-    srv.includes("router.post('/delete'") &&
-      srv.includes("action: 'delete'") &&
-      srv.includes("env: 'prod'"),
-  );
-  assert.ok(srv.includes('{ ignoreStatus: true }'), 'silmede yeni sunucu hazirligi aranmamali');
 });
 
 test('Nginx Audit istisna: YALNIZ atlayan/tanimsiz gri, ayar sapmasi + dosya farki gorunur, iyimser guncelleme, Admin duzenler', () => {

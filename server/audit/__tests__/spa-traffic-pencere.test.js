@@ -1,6 +1,6 @@
 // server/audit/__tests__/spa-traffic-pencere.test.js - Nginx_Spa_Traffic ORTAK KURALI (2026-10-02).
 //
-// UC TUKETICI (Denetim > Nginx SPA, Nginx ARK SPA Raporu, Production Tasimalari) durumu
+// TUKETICILER (Denetim > Nginx SPA, Nginx ARK SPA Raporu; Production Tasimalari 2026-11-30 kalkti) durumu
 // nginx-migration.cjs spaTrafikDurumu ile verir. KESIN KURAL: "olculemedi" ile "yok" ASLA
 // karismaz. Eskiden durum `req7 > 0 ? active : sampled ? unknown : idle` idi; gunluk
 // rotasyonlu hostta (nginx_log_rotate 'rotate 3') okuyucu tum dosyalari okuyup veri kisa

@@ -158,12 +158,6 @@ function initDenetim(app) {
   // serilestirilir ve "Yenile" sonrasi diger varyantlar 60 sn eski kalir.
   // /veri-katalogu bu onbellekten GECER (2026-11-13): kendi 10 dk onbellegi de var ama govde kucuk
   // (tek giris) ve ?fresh=1 iki katmani birlikte atlar.
-  // GLOMO DISI PAKET UCLARI ONBELLEGIN ONUNDE (2026-11-28): anahtar kullaniciya gore degil; Admin'e ozel
-  // GET (aday, is durumu) onbellekten gecseydi Admin'in yaniti 60 sn + 10 dk bayat boyunca Admin olmayana
-  // HIT olarak donerdi (requireAdmin rota duzeyinde, onbellekten SONRA) ve is durumu yoklamasi eski
-  // "running" gorurdu. Rotalar asagida mountNonGlomo ile bu alt router'a baglanir.
-  const paketRouter = express.Router();
-  router.use(paketRouter);
   router.use((req, res, next) =>
     req.path === '/web-app' ? next() : responseCache.middleware(req, res, next),
   );
@@ -210,7 +204,7 @@ function initDenetim(app) {
       // sayilar TOPLANIR; "son istek" en yenisi alinir.
       //
       // DURUM KURALI TEK YERDE (2026-10-02): nginx-migration.cjs spaTrafikDurumu - ARK SPA
-      // Raporu ve Production Tasimalari ile AYNI. 'idle' (yuk yok) YALNIZ tanimin HER sunucusu
+      // Raporu ile AYNI. 'idle' (yuk yok) YALNIZ tanimin HER sunucusu
       // olculmus, sampled=0 ve olculen pencere (scan_date - first_seen) >= 7 gun iken. Eskiden
       // `req7 > 0 ? active : sampled ? unknown : idle` idi: gunluk rotasyonlu hostta 1-4 gunluk
       // olcum "7 gundur yuk yok - atil aday" gorunuyordu; okunamayan mirror (LOADERR satiri
@@ -257,7 +251,7 @@ function initDenetim(app) {
       // PROD MATRISTE (2026-09-14, kullanici: "prod uygulamalarin bilgileri gozukmuyor"):
       // eski ORRVP* vhost'lari SPA include'u degil proxy_pass kullanir; bu satirlar
       // spaFilter ile disarida kaliyor ve PROD sutunu bos kaliyordu. Proxy satirlari
-      // Production Tasimalari'ndaki cozumle (-prod eki dahil) uygulamaya cevrilip
+      // PROD tasima hesabindaki (nginx-migration.cjs) cozumle (-prod eki dahil) uygulamaya cevrilip
       // status='PROXY' SPA satiri gibi haritaya katilir. namespace cozumden gelir; hucre
       // H/A/C bayraklari YENI prod SPA sunucularindan (tasima grubunun newHosts'u) okunur.
       let prodProxyStats = null;
@@ -953,7 +947,7 @@ function initDenetim(app) {
         ).catch(() => ({ recordset: [], _missing: true })),
         // PROD: eski ORRVP* vhost'lari SPA include'u DEGIL proxy_pass kullanir; bu satirlar
         // spaFilter ile disarida kaliyordu ve PROD kapsami "olculemedi" gorunuyordu
-        // (kullanici bildirimi, 2026-09-14). Hedefler Production Tasimalari'ndaki cozumle
+        // (kullanici bildirimi, 2026-09-14). Hedefler PROD tasima hesabindaki cozumle
         // (-prod eki dahil) uygulamaya cevrilir ve PROD nginx kumesine katilir.
         scanDate && (await hasProxyColumns())
           ? query(
@@ -1865,8 +1859,7 @@ function initDenetim(app) {
   });
 
   // ── 1c) PROD TASIMA: eski ORRVP* proxy_pass hedefleri yeni GBNGXP4x/5x'te dizin mi ────
-  // Veri yukleme nginx-migration.cjs/loadMigration'da: ayni yukleyici "Tanim olustur"
-  // dugmesinin anti-tamper kontrolunde de kullanilir (server/nginx-migration/index.cjs).
+  // Veri yukleme nginx-migration.cjs/loadMigration'da (SPA Kapsam PROD ozeti okur).
   // Belirtec: nginx_audit belirteci + Nginx_Config_Audit / Intranet / Spa_Traffic MAX(scan_date).
   // OpenShift envanteri, route envanteri ve sahip tablolari tarih/id tasimaz: 60 dk azami yas.
   const migrationWarm = createWarmCache({
@@ -1888,28 +1881,6 @@ function initDenetim(app) {
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Taşıma verisi alınamadı.' });
     }
-  });
-  // GLOMO DISI PAKET KURULUMU (2026-11-28, spa-report/paket-kurulum.cjs): 'other' grubunun yeni
-  // sunucularinda eksik SPA'lar; uclar yalniz Admin. Tasima gorunumu ve SPA kesfi sicak onbellekten
-  // (aday hesabi her istekte sunucuda yeniden yapilir; ?fresh=1 paket tarafini tazeler).
-  let paketKesif = { at: 0, deger: null };
-  const paketKesfiOku = async () => {
-    if (paketKesif.deger && Date.now() - paketKesif.at < 10 * 60 * 1000) return paketKesif.deger;
-    const s = await require('../nginx-console/index.cjs')
-      .spaKesfiPaylas()
-      .catch(() => null);
-    const deger = s && !s.tableMissing && Array.isArray(s.apps) ? s.apps : null;
-    if (deger) paketKesif = { at: Date.now(), deger };
-    return deger;
-  };
-  require('../spa-report/paket-kurulum.cjs').mountNonGlomo(paketRouter, {
-    // tasimaTaze: paket Yenile'si (?fresh=1) ve kurum ayari listesine yeni eklenen, tasima gorunumunun
-    // henuz hesaplamadigi elle girdi var (paket-kurulum.cjs nonGlomoKaynagi); yalniz o zaman agir hesap.
-    loadNonGlomo: async (_fresh, o = {}) => ({
-      migration: await (o.tasimaTaze ? migrationWarm.get({ fresh: true }) : migrationWarm.get()),
-      kesifApps: await paketKesfiOku(),
-      intranetSunuculari: require('./nginx-hosts.cjs').intranetHosts(),
-    }),
   });
 
   // ── 2) OPENSHIFT ORTAM KAPSAMI ──────────────────────────────────────────────────────

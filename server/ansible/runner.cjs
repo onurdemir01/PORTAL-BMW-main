@@ -1509,7 +1509,7 @@ async function launchJobOnServer(
     payload,
   );
   const out = { jobId: data.id, status: data.status };
-  // ignored_fields (2026-10-04, nginx-migration "Eski tanimi kaldir"): AWX'in bu launch'ta
+  // ignored_fields (2026-10-04; ilk kullanan nginx-migration 2026-11-30 kaldirildi): AWX'in bu launch'ta
   // YOK SAYDIGI alanlar (or. Prompt on launch kapali + survey disi degisken). Yalniz AWX
   // yanitta bu alani TASIDIYSA eklenir - yoksa anahtar hic konmaz (cagiran "olculemedi"
   // der, "yok sayilan yok" DEMEZ). Mevcut cagiranlar { jobId, status } okur; degismedi.
@@ -1605,7 +1605,7 @@ async function getJobStatusOnServer(serverId, jobId, opts = null) {
     playbook: data.playbook,
     inventory: data.summary_fields?.inventory?.name || '',
     launchedBy: data.summary_fields?.launched_by?.name || '',
-    // Isin AWX job template'i (2026-10-04, nginx-migration job-status sahiplik kontrolu).
+    // Isin AWX job template'i (2026-10-04; ilk: nginx-migration job-status sahiplik kontrolu).
     // Alan yoksa / sayi degilse undefined: cagiran "OLCULEMEDI" der, "baska template" DEMEZ.
     templateId:
       Number.isInteger(data.job_template) && data.job_template > 0 ? data.job_template : undefined,
@@ -6698,7 +6698,7 @@ async function getTemplateCapabilitiesOnServer(serverId, templateId, kind = 'job
  * cevirir; burada alan yoksa ya da boolean degilse undefined kalir, cagiran "OLCULEMEDI"
  * der ("kapali" DEMEZ). Tek template okunur: AWX_READ_ONLY_TEMPLATE_IDS suzgeci (liste
  * ekrani icin) burada YOKTUR - getTemplateCapabilitiesOnServer ile ayni. Hata FIRLATIR.
- * Ilk kullanan: nginx-migration/new-fleet-guard.cjs (2026-10-04).
+ * Ilk kullanan: nginx-migration/new-fleet-guard.cjs (2026-10-04; modul 2026-11-30 kaldirildi).
  * @returns {Promise<{ id: number, name: string, askVariablesOnLaunch: (boolean|undefined), surveyEnabled: (boolean|undefined) }>}
  */
 async function getTemplateLaunchSettingsOnServer(serverId, templateId) {
@@ -6871,7 +6871,7 @@ async function prefillSurveyDefaultsOnServer(serverId, templateId, extraVars = {
  * fail-open'dir (hatayi yutar). Bu okuyucu hatayi FIRLATIR: cagiran "survey okunamadi"
  * (OLCULEMEDI) ile "survey bos"u ayirabilsin. AWX survey hic tanimlanmamissa {} doner ->
  * spec []. spec alani varsa ama dizi degilse beklenmeyen bicimdir -> hata.
- * Ilk kullanan: nginx-migration/new-fleet-guard.cjs (2026-10-04).
+ * Ilk kullanan: nginx-migration/new-fleet-guard.cjs (2026-10-04; modul 2026-11-30 kaldirildi).
  * @returns {Promise<{ spec: Array<object> }>}
  */
 async function getSurveySpecOnServer(serverId, templateId) {
@@ -7051,7 +7051,8 @@ module.exports = {
   listLongJobCandidatesAcrossServers,
   listCancelableTemplatesForServer,
   getTemplateCapabilitiesOnServer,
-  // Yeni filo korumasi (nginx-migration/new-fleet-guard.cjs, 2026-10-04): HAM template
+  // Yeni filo korumasi icin eklendi (nginx-migration/new-fleet-guard.cjs, 2026-10-04; modul
+  // 2026-11-30 kaldirildi, okuyucular opsx / scalex / ss-tasima kullanir): HAM template
   // ayarlari + survey okuyucusu; ikisi de hatayi FIRLATIR (cagiran "olculemedi" der).
   getTemplateLaunchSettingsOnServer,
   getTemplateSummaryOnServer,

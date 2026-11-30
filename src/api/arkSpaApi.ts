@@ -1,7 +1,7 @@
 // src/api/arkSpaApi.ts — Nginx ARK SPA Raporu uçları.
 import type { SpaYukOlcumu } from './denetimApi';
 
-/** Yük ölçümü: Denetim > Nginx SPA ve Production Taşımaları ile AYNI biçim ve kural
+/** Yük ölçümü: Denetim > Nginx SPA ile AYNI biçim ve kural
  *  (server/audit/nginx-migration.cjs spaTrafikDurumu). 'idle' yalnız 7 günün tamamı ve
  *  tanımın her sunucusu ölçülmüşken gelir. */
 export type ArkYuk = SpaYukOlcumu;
@@ -32,7 +32,7 @@ export interface ArkSatir {
   /**
    * Beyan HANGİ SEVİYEDEN geldi (2026-10-01):
    *   'location'    = bu satıra özel beyan
-   *   'application' = SPA Taşımaları'ndaki uygulama beyanı DEVRALINDI
+   *   'application' = uygulama seviyesindeki (location'sız) beyan DEVRALINDI
    *   null          = beyan yok
    * Devralınmış bir beyanı satırın kendi beyanı gibi göstermek, "birine yazdım hepsine
    * işlendi" izlenimini sürdürürdü.

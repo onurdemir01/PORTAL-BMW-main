@@ -142,8 +142,7 @@ const HUB_TABS = [
 ] as const;
 // SPA + GERCEK SPA KESFI BIRLESTI (kullanici, 2026-10-08: "ikisi kafa karistirmaya
 // basladi"). Ayri 'spa' sekmesi KALDIRILDI; iki sayfa artik tek girisin ALT SEKMELERI
-// (bkz. NginxSpaBirlesik). Production Tasimalari, Kapsam bolumunun kendi katman
-// anahtarinda duruyor - ucuncu bir kapi acilmadi.
+// (bkz. NginxSpaBirlesik).
 //
 // `tab:nginx:spa` GORUNURLUK ANAHTARI YASIYOR: yalniz ona yetkisi olan kullanici
 // erisimini kaybetmesin diye alt sekme bazinda okunuyor.

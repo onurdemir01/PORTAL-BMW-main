@@ -1,6 +1,6 @@
 // src/components/denetim/HacCell.tsx — H/A/C dizin gosterimi + sozlugu (ORTAK).
 //
-// Once yalnizca Production Tasimalari'ndaydi; kullanici begenip non-prod (Nginx SPA
+// Once yalnizca Production Tasimalari'ndaydi (2026-11-30 kaldirildi); kullanici begenip non-prod (Nginx SPA
 // matrisi) icin de istedi (2026-09-14). Her harf bir dizin/dosya, buyuk = var, kucuk = YOK:
 //   H  /hysdeploy/<ns>/<app>/                       dagitim paketi
 //   A  /usr/nginx/applications/<ns>/<app>/          servis edilen dosyalar (tanim icin sart)
@@ -107,7 +107,7 @@ export function HacLegend({ defaultOpen = true }: { defaultOpen?: boolean }) {
                 </th>
                 <td>
                   <Code>application-confs/&lt;app&gt;-&lt;ns&gt;.conf</Code> — per-uygulama nginx
-                  konfigürasyonu; &quot;Tanım oluştur&quot; bunu yazar
+                  konfigürasyonu; nginx tanımı yazılınca oluşur
                 </td>
               </tr>
             </tbody>
@@ -117,7 +117,7 @@ export function HacLegend({ defaultOpen = true }: { defaultOpen?: boolean }) {
           <Ex f={{ hys: true, app: true, conf: true }} label="üçü de var — tanım yapılmış, hazır" />
           <Ex
             f={{ hys: true, app: true, conf: false }}
-            label={'paket ve dosyalar var, konfigürasyon YOK — "Tanım oluştur" ile tamamlanır'}
+            label="paket ve dosyalar var, konfigürasyon YOK — nginx tanımı yazılınca tamamlanır"
           />
           <Ex
             f={{ hys: true, app: false, conf: false }}

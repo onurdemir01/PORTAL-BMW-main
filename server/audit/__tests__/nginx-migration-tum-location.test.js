@@ -1,23 +1,24 @@
-// server/audit/__tests__/nginx-migration-tum-location.test.js — Production SPA Tasimalari: TUM
-// location'lar (2026-10-18).
+// server/audit/__tests__/nginx-migration-tum-location.test.js — PROD tasima: TUM location'larin
+// SAYIMI (2026-10-18).
 //
 // Kullanici: "SPA kurali arama, direkt ne kadar location var ve hangileri yoksa hepsini bana goster.
 // Isim standardina uymayip tasimadiklarimiz cok buyuk problem oluyor." Uygulama listesi SPA ad
 // kalibina (-app-v / -app-emb-v) gore kuruluyordu; kalibina uymayan hedefler "SPA-disi" listesinde
-// "eksik" SAYILMIYORDU. Simdi her grup eski sunuculardaki HER location'i tek listede doner.
-//   TL1 SPA + ad kalibina uymayan + cozulemeyen + eski sunucuda zaten include: hepsi listede, yeni
-//       sunucudaki durumla; mirror sunucu carpilmaz; eksikler basta; sayim listeyle ayni
+// "eksik" SAYILMIYORDU. Simdi her grup eski sunuculardaki HER location'i sayar (totals.locations,
+// serviceLocations; Nginx Hub > SPA > Ortamlar PROD ozeti okur). "Production Tasimalari" ekranindaki
+// location listesi (group.locations) ekranla birlikte 2026-11-30 kaldirildi; sayim kaldi.
+//   TL1 SPA + ad kalibina uymayan + cozulemeyen + eski sunucuda zaten include: hepsi sayilir, yeni
+//       sunucudaki durumla; mirror sunucu carpilmaz; diger grup karismaz; liste alani yok
 //   TL2 loadMigration eski sunuculardaki include satirlarini da okur (kind spa / NULL)
 // IKINCI KAYNAK nginx -T (kullanici, 2026-10-18: "/consent-mng/, /domestic-trf/ tanimlari var ama
 // ekrana yansimiyor"). Config taramasi ic ice blok (if/limit_except), tek satirlik blok ya da baska
 // dosyadan include edilen location'i kaydetmiyordu; nginx_audit (Nginx_Audit_Locations) goruyor.
-//   TL3 yalniz nginx -T'de olan location listede: kaynak isaretli, proxy hedefi upstream'den
-//       cozulur, statik/return siniflanir; config'in bildigi location'a sinif EKLENMEZ;
-//       nginx.conf altyapisi ve application-confs icerigi listeye girmez; sayima girer
+//   TL3 yalniz nginx -T'de olan location sayilir: vhost server blogunun dosyasindan; nginx.conf
+//       altyapisi, application-confs icerigi ve baska grubun sunucusu sayima girmez
 //   TL4 yeni sunucuda yalniz nginx -T'nin gordugu tanim "yok" SAYILMAZ; bosluk farki ayni location
-//   TL5 yalniz yeni sunucularda olan location: eskide=false, en sonda, sayima girmez, yalniz eski
-//       tarafta da olan vhost'lar
+//   TL5 yalniz yeni sunucularda olan location sayima girmez
 //   TL6 loadMigration nginx -T satirlarini (eski + yeni, server dosyasiyla) okur, tarihini doner
+//   TL10 loadMigration ekibi UYGULAMA sahibinden alir, yoksa namespace sahibinden (eski MT14)
 'use strict';
 
 const { test } = require('node:test');
@@ -36,7 +37,7 @@ const P = (host, service, location, target) => ({
 const N = (host, service, location) => ({ host, service, vhost: service + '-PROD.conf', location });
 const glomo = migrationGroups().find((g) => g.id === 'glomo');
 
-test('TL1 tum location listesi: SPA, ad standardina uymayan, cozulemeyen ve include; eksikler basta', () => {
+test('TL1 tum location sayimi: SPA, ad standardina uymayan, cozulemeyen ve include; mirror bir kez', () => {
   const yeni = glomo.newHosts;
   const out = buildMigration({
     proxyRows: [
@@ -58,46 +59,12 @@ test('TL1 tum location listesi: SPA, ad standardina uymayan, cozulemeyen ve incl
     dirRows: [],
     newLocRows: [...yeni.map((h) => N(h, 'GLOMO', '/tam/')), N(yeni[0], 'GLOMO', '/yarim/')],
     oldIncludeRows: [
-      {
-        host: 'ORRVPP07',
-        vhost: 'GLOMO-PROD.conf',
-        service: 'GLOMO',
-        location: '/inc/',
-        include_name: 'inc-app-v1-glomo-prod',
-        namespace: 'glomo-prod',
-        application: 'inc-app-v1',
-      },
+      { host: 'ORRVPP07', vhost: 'GLOMO-PROD.conf', service: 'GLOMO', location: '/inc/' },
     ],
   });
   const g = out.find((x) => x.id === 'glomo');
-  assert.ok(Array.isArray(g.locations), 'grup tum location listesini donmuyor');
-  assert.deepEqual(
-    g.locations.map((l) => [l.location, l.newStatus]),
-    [
-      ['/cozulemez/', 'none'],
-      ['/inc/', 'none'],
-      ['/standartsiz/', 'none'],
-      ['/yarim/', 'partial'],
-      ['/tam/', 'defined'],
-    ],
-  );
-  const by = Object.fromEntries(g.locations.map((l) => [l.location, l]));
-  assert.deepEqual(
-    by['/standartsiz/'].siniflar,
-    ['spa-disi'],
-    'ad standardina uymayan hedef listede ayri sinifla gorunmeli',
-  );
-  assert.deepEqual(by['/standartsiz/'].apps, ['glomo-prod/webforms-ui']);
-  assert.deepEqual(by['/standartsiz/'].targets, ['webforms-ui-glomo-prod' + APPS]);
-  assert.deepEqual(by['/cozulemez/'].siniflar, ['cozulemedi']);
-  assert.deepEqual(by['/inc/'].siniflar, ['include']);
-  assert.deepEqual(by['/inc/'].apps, ['glomo-prod/inc-app-v1']);
-  assert.deepEqual(by['/tam/'].siniflar, ['spa']);
-  assert.deepEqual(by['/tam/'].oldHosts, ['ORRVPP07', 'ORRVPP08'], 'mirror sunucular birlesmeli');
-  assert.deepEqual(by['/tam/'].newHosts, yeni);
-  assert.deepEqual(by['/yarim/'].newHosts, [yeni[0]]);
-  assert.equal(by['/baska-grup/'], undefined, 'diger grubun location i bu gruba karisti');
-  // Sayim listeyle AYNI kaynaktan: include satiri da vhost'un parcasi.
+  assert.equal(g.locations, undefined, 'kaldirilan location listesi geri gelmis');
+  // include satiri da vhost'un parcasi; ad kalibina uymayan ve cozulemeyen de eksik sayilir.
   assert.deepEqual(g.totals.locations, {
     total: 5,
     defined: 1,
@@ -105,7 +72,11 @@ test('TL1 tum location listesi: SPA, ad standardina uymayan, cozulemeyen ve incl
     none: 3,
     notScanned: 0,
   });
-  assert.equal(g.serviceLocations[0].locations, g.locations.length);
+  assert.deepEqual(g.serviceLocations, [
+    { service: 'GLOMO', locations: 5, defined: 1, partial: 1, none: 3, notScanned: 0 },
+  ]);
+  // /standartsiz/ uygulama listesine girmez (SPA degil) ama sayimda yer alir.
+  assert.deepEqual(g.apps.map((a) => a.application).sort(), ['tam-app-v1', 'yarim-app-v1']);
 });
 
 test('TL2 loadMigration eski sunuculardaki include satirlarini da okur', async () => {
@@ -119,15 +90,7 @@ test('TL2 loadMigration eski sunuculardaki include satirlarini da okur', async (
       return rs([P('ORRVPP07', 'GLOMO', '/p/', 'p-app-v1-glomo-prod' + APPS)]);
     if (t.includes("(kind IS NULL OR kind = 'spa')") && t.includes('@o0')) {
       return rs([
-        {
-          host: 'ORRVPP07',
-          vhost: 'GLOMO-PROD.conf',
-          service: 'GLOMO',
-          location: '/inc/',
-          include_name: 'inc-app-v1-glomo-prod',
-          namespace: 'glomo-prod',
-          application: 'inc-app-v1',
-        },
+        { host: 'ORRVPP07', vhost: 'GLOMO-PROD.conf', service: 'GLOMO', location: '/inc/' },
       ]);
     }
     return rs([]);
@@ -135,21 +98,19 @@ test('TL2 loadMigration eski sunuculardaki include satirlarini da okur', async (
   const sql = new Proxy({}, { get: () => () => 'tip' });
   const r = await loadMigration({ query, sql, hasProxyColumns: async () => true });
   const g = r.groups.find((x) => x.id === 'glomo');
-  assert.deepEqual(g.locations.map((l) => l.location).sort(), ['/inc/', '/p/']);
+  assert.equal(g.totals.locations.total, 2, '/p/ + /inc/ sayilmali');
   const inc = sorgular.find(
     (t) => t.includes("(kind IS NULL OR kind = 'spa')") && t.includes('@o0'),
   );
   assert.ok(inc, 'eski sunucu include sorgusu yok');
-  assert.match(inc, /include_name/);
+  assert.match(inc, /location_path AS location/);
 });
 
 // nginx -T satiri (Nginx_Audit_Locations + server blogunun dosyasi)
-const T = (host, conf, location, behaviour, target = '', srv = conf) => ({
+const T = (host, conf, location, srv = conf) => ({
   host,
   conf_file: conf,
   location,
-  behaviour,
-  proxy_target: target,
   srv_conf: srv,
 });
 const VH = '/usr/nginx/conf.d/GLOMO-PROD.conf';
@@ -157,103 +118,53 @@ const VH = '/usr/nginx/conf.d/GLOMO-PROD.conf';
 function tumGrup(extra) {
   const out = buildMigration({
     proxyRows: [P('ORRVPP07', 'GLOMO', '/bilinen/', 'bilinen-app-v1-glomo-prod' + APPS)],
-    upstreamRows: ['ORRVPP07', 'ORRVPP08'].map((host) => ({
-      host,
-      name: 'consent-ups',
-      server: 'consent-mng-api-glomo-prod' + APPS + ':443',
-    })),
-    routeRows: [
-      { namespace_name: 'glomo-prod', route_address: 'consent-mng-api-glomo-prod' + APPS },
-    ],
+    upstreamRows: [],
+    routeRows: [],
     ocpRows: [],
     dirRows: [],
     newLocRows: [],
     oldIncludeRows: [
-      {
-        host: 'ORRVPP07',
-        vhost: 'GLOMO-PROD',
-        service: 'GLOMO',
-        location: '/inc/',
-        include_name: 'inc-app-v1-glomo-prod',
-        namespace: 'glomo-prod',
-        application: 'inc-app-v1',
-      },
+      { host: 'ORRVPP07', vhost: 'GLOMO-PROD', service: 'GLOMO', location: '/inc/' },
     ],
     ...extra,
   });
   return out.find((x) => x.id === 'glomo');
 }
 
-test('TL3 yalniz nginx -T de olan location listede; kaynak, hedef ve sinif dogru', () => {
+test('TL3 yalniz nginx -T de olan location sayilir; altyapi ve baska grup girmez', () => {
   const g = tumGrup({
     auditLocRows: [
-      // ic ice if yuzunden config taramasinin KACIRDIGI proxy location (upstream takma adi)
-      T('ORRVPP07', VH, '/consent-mng/', 'proxy', 'consent-ups'),
-      T('ORRVPP08', VH, '/consent-mng/', 'proxy', 'consent-ups'),
+      // ic ice if yuzunden config taramasinin KACIRDIGI location (mirror: bir kez)
+      T('ORRVPP07', VH, '/consent-mng/'),
+      T('ORRVPP08', VH, '/consent-mng/'),
       // baska dosyadan include edilen parca: vhost server blogunun dosyasindan
-      T(
-        'ORRVPP07',
-        '/usr/nginx/conf.d/parcalar/transfer.conf',
-        '/domestic-trf/',
-        'proxy',
-        'domestic-trf-svc',
-        VH,
-      ),
+      T('ORRVPP07', '/usr/nginx/conf.d/parcalar/transfer.conf', '/domestic-trf/', VH),
       // Root conf.d include parcasi da dosya gibi gorunur; servis gercek server blogundan gelmeli.
-      T('ORRVPP07', '/usr/nginx/conf.d/cors.conf', '/root-fragment/', 'static', '', VH),
-      T('ORRVPP07', VH, '= /robots.txt', 'static'),
-      T('ORRVPP07', VH, '/eski/', 'return'),
-      // config'in bildigi location: sinif degismez, yalniz kaynak eklenir
-      T('ORRVPP07', VH, '/inc/', 'other'),
-      // altyapi ve application-confs: listeye GIRMEZ
-      T('ORRVPP07', '/usr/nginx/nginx.conf', '/nginx_status', 'other'),
+      T('ORRVPP07', '/usr/nginx/conf.d/cors.conf', '/root-fragment/', VH),
+      T('ORRVPP07', VH, '= /robots.txt'),
+      T('ORRVPP07', VH, '/eski/'),
+      // config'in bildigi location: ikinci kez sayilmaz
+      T('ORRVPP07', VH, '/inc/'),
+      // altyapi ve application-confs: sayima GIRMEZ
+      T('ORRVPP07', '/usr/nginx/nginx.conf', '/nginx_status'),
       T(
         'ORRVPP07',
         '/usr/nginx/conf.d/application-confs/inc-app-v1-glomo-prod.conf',
         '/ic/',
-        'static',
-        '',
         '/usr/nginx/conf.d/application-confs/inc-app-v1-glomo-prod.conf',
       ),
       // baska grubun eski sunucusu: karismaz
-      T('ORRVPP01', '/usr/nginx/conf.d/OPEN-PROD.conf', '/open-x/', 'proxy', 'x'),
+      T('ORRVPP01', '/usr/nginx/conf.d/OPEN-PROD.conf', '/open-x/'),
     ],
   });
-  const by = Object.fromEntries(g.locations.map((l) => [l.location, l]));
-  const c = by['/consent-mng/'];
-  assert.ok(c, 'config taramasinin kacirdigi /consent-mng/ listede yok');
-  assert.deepEqual(c.kaynaklar, ['nginx-T']);
-  assert.deepEqual(c.oldHosts, ['ORRVPP07', 'ORRVPP08']);
-  assert.deepEqual(
-    c.targets,
-    ['consent-mng-api-glomo-prod' + APPS],
-    'upstream takma adi server satirindan cozulmeli',
-  );
-  assert.deepEqual(c.written, ['consent-ups']);
-  assert.deepEqual(c.siniflar, ['spa-disi']);
-  assert.deepEqual(c.apps, ['glomo-prod/consent-mng-api']);
-  assert.equal(c.newStatus, 'not-scanned');
-  const d = by['/domestic-trf/'];
-  assert.ok(d, 'baska dosyadan include edilen /domestic-trf/ listede yok');
-  assert.equal(d.service, 'GLOMO');
-  assert.equal(by['/root-fragment/'].service, 'GLOMO');
-  assert.equal(
-    g.locations.some((l) => l.service === 'CORS'),
-    false,
-  );
-  assert.deepEqual(by['= /robots.txt'].siniflar, ['statik']);
-  assert.deepEqual(by['/eski/'].siniflar, ['yonlendirme']);
-  assert.deepEqual(
-    by['/inc/'].siniflar,
-    ['include'],
-    'nginx -T config in bildigi location a sinif eklememeli',
-  );
-  assert.deepEqual(by['/inc/'].kaynaklar, ['config', 'nginx-T']);
-  assert.deepEqual(by['/bilinen/'].kaynaklar, ['config']);
-  for (const yok of ['/nginx_status', '/ic/', '/open-x/'])
-    assert.equal(by[yok], undefined, yok + ' listeye girmemeli');
+  // /bilinen/ /inc/ /consent-mng/ /domestic-trf/ /root-fragment/ = /robots.txt /eski/
   assert.equal(g.totals.locations.total, 7);
-  assert.ok(g.locations.every((l) => l.eskide === true));
+  assert.deepEqual(
+    g.serviceLocations.map((s) => [s.service, s.locations]),
+    [['GLOMO', 7]],
+    'servis server blogunun dosyasindan gelmeli (CORS diye ayri servis olusmamali)',
+  );
+  assert.equal(g.totals.locations.notScanned, 7);
 });
 
 test('TL4 yeni sunucuda yalniz nginx -T nin gordugu tanim "yok" sayilmaz; bosluk farki ayni location', () => {
@@ -261,36 +172,32 @@ test('TL4 yeni sunucuda yalniz nginx -T nin gordugu tanim "yok" sayilmaz; bosluk
   const g = tumGrup({
     newLocRows: yeni.map((h) => N(h, 'GLOMO', '/bilinen/')),
     auditLocRows: [
-      T('ORRVPP07', VH, '=  /tek', 'proxy', 'tek-ups'),
-      ...yeni.map((h) => T(h, VH, '/inc/', 'other')),
-      ...yeni.map((h) => T(h, VH, '= /tek', 'proxy', 'tek-ups')),
+      T('ORRVPP07', VH, '=  /tek'),
+      ...yeni.map((h) => T(h, VH, '/inc/')),
+      ...yeni.map((h) => T(h, VH, '= /tek')),
     ],
   });
-  const by = Object.fromEntries(g.locations.map((l) => [l.location, l]));
-  assert.equal(by['/inc/'].newStatus, 'defined', 'yeni sunucudaki nginx -T tanimi sayilmadi');
-  assert.ok(by['= /tek'], 'bosluklar tek bicime indirilmeli');
-  assert.equal(by['=  /tek'], undefined);
-  assert.equal(by['= /tek'].newStatus, 'defined');
-  assert.equal(by['/bilinen/'].newStatus, 'defined');
+  // /bilinen/ (config), /inc/ (yalniz nginx -T ile yeni sunucuda), '= /tek' (bosluk farki)
+  assert.deepEqual(g.totals.locations, {
+    total: 3,
+    defined: 3,
+    partial: 0,
+    none: 0,
+    notScanned: 0,
+  });
 });
 
-test('TL5 yalniz yeni sunucularda olan location: eskide=false, en sonda, sayima girmez', () => {
+test('TL5 yalniz yeni sunucularda olan location sayima girmez', () => {
   const yeni = glomo.newHosts;
   const g = tumGrup({
     newLocRows: [N(yeni[0], 'GLOMO', '/yeni-eklenen/'), N(yeni[0], 'BASKA', '/baska-vhost/')],
-    auditLocRows: [T(yeni[1], VH, '/yeni-eklenen/', 'proxy', 'y')],
+    auditLocRows: [T(yeni[1], VH, '/yeni-eklenen/')],
   });
-  const son = g.locations[g.locations.length - 1];
-  assert.equal(son.location, '/yeni-eklenen/');
-  assert.equal(son.eskide, false);
-  assert.deepEqual(son.oldHosts, []);
-  assert.deepEqual(son.newHosts, [yeni[0], yeni[1]]);
-  assert.equal(
-    g.locations.filter((l) => !l.eskide).length,
-    1,
-    'eski tarafta olmayan vhost listeye girdi',
+  assert.equal(g.totals.locations.total, 2, 'yalniz yeni sunucudaki location sayildi');
+  assert.deepEqual(
+    g.serviceLocations.map((s) => s.service),
+    ['GLOMO'],
   );
-  assert.equal(g.totals.locations.total, g.locations.filter((l) => l.eskide).length);
 });
 
 test('TL6 loadMigration nginx -T satirlarini eski + yeni sunucular icin okur', async () => {
@@ -301,16 +208,13 @@ test('TL6 loadMigration nginx -T satirlarini eski + yeni sunucular icin okur', a
     const rs = (recordset) => ({ recordset });
     if (t.includes('MAX(scan_date), 23) AS d')) return rs([{ d: '2026-10-18' }]);
     if (t.includes('FROM dbo.Nginx_Audit_Locations l'))
-      return rs([T('ORRVPP07', VH, '/consent-mng/', 'proxy', 'c')]);
+      return rs([T('ORRVPP07', VH, '/consent-mng/')]);
     return rs([]);
   };
   const sql = new Proxy({}, { get: () => () => 'tip' });
   const r = await loadMigration({ query, sql, hasProxyColumns: async () => true });
   const g = r.groups.find((x) => x.id === 'glomo');
-  assert.deepEqual(
-    g.locations.map((l) => l.location),
-    ['/consent-mng/'],
-  );
+  assert.equal(g.totals.locations.total, 1);
   assert.equal(r.auditScanDate, '2026-10-18');
   assert.equal(r.auditReady, true);
   const q = sorgular.find((x) => x.t.includes('FROM dbo.Nginx_Audit_Locations l'));
@@ -357,7 +261,7 @@ test('TL9 config proxy kolonlari yoksa bagimsiz nginx -T kaynagi yine okunur', a
     if (t.includes('MAX(scan_date), 23) AS d')) return rs([{ d: '2026-10-18' }]);
     if (t.includes('FROM dbo.Nginx_Audit_Locations l')) {
       auditCalls++;
-      return rs([T('ORRVPP07', VH, '/audit-only/', 'static')]);
+      return rs([T('ORRVPP07', VH, '/audit-only/')]);
     }
     return rs([]);
   };
@@ -366,8 +270,83 @@ test('TL9 config proxy kolonlari yoksa bagimsiz nginx -T kaynagi yine okunur', a
   assert.equal(r.proxyReady, false);
   assert.equal(r.auditReady, true);
   assert.equal(auditCalls, 1, 'nginx-T detail sorgusu erken donusle atlandi');
-  assert.ok(
-    r.groups.find((g) => g.id === 'glomo').locations.some((l) => l.location === '/audit-only/'),
+  assert.equal(
+    r.groups.find((g) => g.id === 'glomo').totals.locations.total,
+    1,
     'bagimsiz nginx-T location kayboldu',
   );
+});
+
+// TL10 (2026-11-02, nginx-migration-traffic MT14'ten tasindi 2026-11-30): ekip UYGULAMA sahibinden
+// (dbo.Openshift_App_Owners), yoksa namespace sahibinden; uygulama tablosu yoksa ownersReady true
+// kalir ve kaynak bos doner. Nginx Hub > SPA > Ortamlar PROD ozeti (NginxSpaSummary) okur.
+test('TL10 loadMigration: ekip UYGULAMA sahibinden (dbo.Openshift_App_Owners), yoksa namespace sahibi', async () => {
+  const nsOwners = require('../ns-owners.cjs');
+  const HEDEF = 'https://base-app-v0-glomo-prod' + APPS + '/';
+  const yukle = async (appRows) => {
+    const query = async (text) => {
+      const t = String(text);
+      const rs = (recordset) => ({ recordset });
+      if (t.includes('dbo.Openshift_Namespace_Owners'))
+        return rs([
+          {
+            namespace: 'glomo-prod',
+            owner_group_name: 'GT-NS',
+            owner_email: 'ns@x',
+            lookup_status: 'OK',
+          },
+        ]);
+      if (t.includes('dbo.Openshift_App_Owners')) {
+        if (appRows === null) throw new Error("Invalid object name 'dbo.Openshift_App_Owners'.");
+        return rs(appRows);
+      }
+      if (t.includes('MAX(scan_date), 23) AS d')) return rs([{ d: '2026-10-02' }]);
+      if (t.includes("kind = 'proxy'")) return rs([P('ORRVPP07', 'GLOMO', '/base/', HEDEF)]);
+      if (t.includes('FROM dbo.BMW_Openshift_Route_Inventory'))
+        return rs([
+          { namespace_name: 'glomo-prod', route_address: 'base-app-v0-glomo-prod' + APPS },
+        ]);
+      if (t.includes('FROM dbo.Openshift_Inventory'))
+        return rs([{ namespace: 'glomo-prod', application: 'base-app-v0' }]);
+      return rs([]);
+    };
+    const sql = new Proxy({}, { get: () => () => 'tip' });
+    return loadMigration({ query, sql, hasProxyColumns: async () => true });
+  };
+  const appOf = (r) => {
+    const a = r.groups
+      .find((x) => x.id === 'glomo')
+      .apps.find((x) => x.application === 'base-app-v0');
+    assert.ok(a, 'uygulama PROD ozetinde yok');
+    return a;
+  };
+  try {
+    nsOwners._resetCache();
+    const r1 = await yukle([
+      {
+        namespace: 'glomo-prod',
+        application: 'base-app-v0',
+        owner_group_name: 'GT-APP',
+        kaynak: 'SI51_AGILE',
+      },
+    ]);
+    assert.deepEqual(
+      [appOf(r1).owner.groups, appOf(r1).owner.kaynaklar],
+      [['GT-APP'], ['SI51_AGILE']],
+    );
+    nsOwners._resetCache();
+    const r2 = await yukle([]);
+    assert.deepEqual(
+      [appOf(r2).owner.groups, appOf(r2).owner.kaynaklar],
+      [['GT-NS'], ['NAMESPACE']],
+    );
+    nsOwners._resetCache();
+    const r3 = await yukle(null);
+    assert.deepEqual(
+      [appOf(r3).owner.groups, appOf(r3).owner.kaynaklar, r3.ownersReady],
+      [['GT-NS'], [], true],
+    );
+  } finally {
+    nsOwners._resetCache();
+  }
 });

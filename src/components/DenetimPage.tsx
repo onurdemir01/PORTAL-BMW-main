@@ -45,7 +45,6 @@ import { Select } from '@/components/ui/Form';
 import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import EnvanterMetrics from '@/components/denetim/EnvanterMetrics';
 import EnvanterDegisim from '@/components/denetim/EnvanterDegisim';
-import NginxProdMigration from '@/components/denetim/NginxProdMigration';
 import { OwnerCell, ownerText } from '@/components/denetim/OwnerCell';
 import { DirCell, HacLegend } from '@/components/denetim/HacCell';
 import NginxSpaSummary from '@/components/denetim/NginxSpaSummary';
@@ -70,7 +69,7 @@ export const NGINX_DENETIM_HELP: HelpSection[] = [
   {
     icon: ServerStackIcon,
     title: 'Nginx SPA Audit',
-    body: "nginx_config_audit job'ının günlük taramasını gösterir. Her satır bir uygulama; sütunlar ortamlar. Hücre rengi o ortamdaki durumu anlatır; hücredeki H A C harfleri o sunucudaki dizinleri gösterir (H=/hysdeploy, A=/usr/nginx/applications, C=application-confs; büyük harf var, küçük harf yok — matrisin üstündeki sözlük). Internet katmanında ayrıca 'OpenShift route istatistikleri' paneli: ortam başına kaç route, kaçı SPA / SPA değil, hangi IP'lere çözüyor (route_inventory job'ının nslookup sonucu). PROD kapsamı eski …RVP* sunucularının proxy_pass satırlarından çözülür (Production Taşımaları ile aynı çözüm, -prod eki dâhil); dipnotta kaç satırın çözüldüğü yazar. 'Kırık include' = vhost'un çağırdığı conf dosyası yok, nginx -t düşer. 'Paket Nginx'te yok' = konfigürasyon yerinde ama uygulamanın dosyaları /usr/nginx/applications altında bulunamadı, yani o adres 404 döner — ya hiç dağıtılmamış ya da conf adının işaret ettiğinden başka bir namespace dizinine dağıtılmış. 'Envanterde yok' = OpenShift envanterinde karşılığı bulunamadı, uygulama kapatılmış olabilir. Hücre birden çok sunucunun en kötü durumunu gösterir; üzerine gelince hangi sunucular olduğunu görebilirsiniz. PRODUCTION TAŞIMALARI sekmesi (2026-09-14): eski …RVP* sunucularının vhost'larındaki her proxy_pass hedefi OpenShift route envanteriyle (namespace, uygulama)'ya çözülür ve yeni …NGXP4x/5x sunucularında /hysdeploy/<ns>/<app>/ ile /usr/nginx/applications/<ns>/<app>/ var mı gösterilir (H/A/C hücreleri). Bir uygulama ancak yeni sunucuların HEPSİNDE H+A varsa 'hazır'dır; SPA olmayan (API) hedefler dizin beklemez, ayrı listelenir. Satırdaki 'Tanım oluştur' düğmesi, seçilen location için yeni sunucularda <SERVICE>-PROD.conf içine location bloğu ve application-confs/<service>-<app>-<ns>.conf dosyasını üreten AWX job'ını (nginx_ops/nginx_prod_migration.yml) tetikler — non-prod SPA oluşturma akışının aynısı; uygulama dizini yoksa durur, nginx -t düşerse geri alır. Eski sunucuya dokunmaz. 'Eski tanımı kaldır' düğmesi ise eski …RVP* sunucusundaki location bloğunu ve (başka tanım kullanmıyorsa) upstream'i kaldırmak için mevcut nginx_ops job'ını action=delete/env=prod ile tetikler — PROD kuralı gereği iş şimdi doğrular, 23:00 kesinti penceresine zamanlar, gerçek silmeyi nginx_scheduled_ops yapar; geçiş kaydı 'geçti' değilse pencere uyarır. Geçiş sütunu: planlandı/geçti/iptal + tarih, tıklayarak düzenlenir. Sıralama ekip bazında yapılabilir (çok uygulaması olan ekip üstte).",
+    body: "nginx_config_audit job'ının günlük taramasını gösterir. Her satır bir uygulama; sütunlar ortamlar. Hücre rengi o ortamdaki durumu anlatır; hücredeki H A C harfleri o sunucudaki dizinleri gösterir (H=/hysdeploy, A=/usr/nginx/applications, C=application-confs; büyük harf var, küçük harf yok — matrisin üstündeki sözlük). Internet katmanında ayrıca 'OpenShift route istatistikleri' paneli: ortam başına kaç route, kaçı SPA / SPA değil, hangi IP'lere çözüyor (route_inventory job'ının nslookup sonucu). PROD kapsamı eski …RVP* sunucularının proxy_pass satırlarından çözülür (-prod eki dâhil); dipnotta kaç satırın çözüldüğü yazar. 'Kırık include' = vhost'un çağırdığı conf dosyası yok, nginx -t düşer. 'Paket Nginx'te yok' = konfigürasyon yerinde ama uygulamanın dosyaları /usr/nginx/applications altında bulunamadı, yani o adres 404 döner — ya hiç dağıtılmamış ya da conf adının işaret ettiğinden başka bir namespace dizinine dağıtılmış. 'Envanterde yok' = OpenShift envanterinde karşılığı bulunamadı, uygulama kapatılmış olabilir. Hücre birden çok sunucunun en kötü durumunu gösterir; üzerine gelince hangi sunucular olduğunu görebilirsiniz.",
   },
   {
     icon: ServerStackIcon,
@@ -351,8 +350,7 @@ export default function DenetimPage() {
 // Grafik CSS ile cizilir - projede grafik kutuphanesi yok.
 // ORTAM SUZGECI (kullanici, 2026-11-11: "Ortamlar ve Tasima sekmesine de ortam filtresi ekle").
 // Ortam ozeti tablosu, internet matrisi (sutunlar + satirlar + servis sayilari + CSV) ve
-// "Sahiplerine ulas" listesi secili ortama daralir. Production Tasimalari zaten yalniz PROD:
-// orada suzgec gosterilmez. Secim bu tarayicida hatirlanir (Uygulamalar sekmesinden AYRI anahtar:
+// "Sahiplerine ulas" listesi secili ortama daralir. Secim bu tarayicida hatirlanir (Uygulamalar sekmesinden AYRI anahtar:
 // orada 'belirsiz' kovasi var, burada yok).
 const KAPSAM_ORTAM_SIRASI = ['PROD', 'QA', 'TEST', 'DEV', 'EDU'];
 const KAPSAM_ORTAM_ETIKET: Record<string, string> = {
@@ -390,9 +388,7 @@ export function NginxSpaAudit() {
   // Intranet sunucularinda servis vhost'u YOKTUR; dolayisiyla servis matrisi, location
   // detayi ve proxy tanimlari orada TANIMSIZDIR - gizlenmeleri kozmetik degil, dogru
   // olan.
-  // 'tasima' (2026-09-14): eski …RVP* -> yeni …NGXP4x/5x prod tasimasi. Kapsam
-  // paneli/servis matrisi burada ANLAMSIZ; yalnizca NginxProdMigration gosterilir.
-  const [tier, setTier] = useState<'internet' | 'intranet' | 'tasima'>('internet');
+  const [tier, setTier] = useState<'internet' | 'intranet'>('internet');
   // Kullanici talebi: matrisin yani sira, her servis icin location bazinda AYRINTI.
   const [data, setData] = useState<NginxSpaResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -493,7 +489,6 @@ export function NginxSpaAudit() {
           [
             { id: 'internet', label: 'Internet' },
             { id: 'intranet', label: 'Intranet' },
-            { id: 'tasima', label: 'Production Taşımaları' },
           ] as const
         ).map((t) => (
           <button
@@ -509,32 +504,30 @@ export function NginxSpaAudit() {
           </button>
         ))}
       </div>
-      {tier !== 'tasima' && (
-        <div
-          role="radiogroup"
-          aria-label="Ortam"
-          className="flex gap-1 rounded-lg p-0.5 bg-[var(--bg-elevated)] w-fit"
-          data-testid="kapsam-ortam-secimi"
-        >
-          {['tumu', ...ortamSecenekleri].map((e) => (
-            <button
-              key={e}
-              type="button"
-              role="radio"
-              aria-checked={ortam === e}
-              onClick={() => setOrtam(e)}
-              title={e === 'tumu' ? 'Tüm ortamlar' : `Yalnız ${KAPSAM_ORTAM_ETIKET[e]} ortamı`}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                ortam === e
-                  ? 'bg-[var(--bg-surface)] shadow-sm text-[var(--text-primary)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {e === 'tumu' ? 'Tüm ortamlar' : KAPSAM_ORTAM_ETIKET[e]}
-            </button>
-          ))}
-        </div>
-      )}
+      <div
+        role="radiogroup"
+        aria-label="Ortam"
+        className="flex gap-1 rounded-lg p-0.5 bg-[var(--bg-elevated)] w-fit"
+        data-testid="kapsam-ortam-secimi"
+      >
+        {['tumu', ...ortamSecenekleri].map((e) => (
+          <button
+            key={e}
+            type="button"
+            role="radio"
+            aria-checked={ortam === e}
+            onClick={() => setOrtam(e)}
+            title={e === 'tumu' ? 'Tüm ortamlar' : `Yalnız ${KAPSAM_ORTAM_ETIKET[e]} ortamı`}
+            className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+              ortam === e
+                ? 'bg-[var(--bg-surface)] shadow-sm text-[var(--text-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {e === 'tumu' ? 'Tüm ortamlar' : KAPSAM_ORTAM_ETIKET[e]}
+          </button>
+        ))}
+      </div>
       <details className="ml-auto group">
         <summary className="text-[11px] text-[var(--text-muted)] cursor-pointer hover:text-[var(--text-secondary)] select-none">
           Terimler ne demek?
@@ -627,8 +620,7 @@ export function NginxSpaAudit() {
     return (
       <div className="space-y-3">
         {tierTabs}
-        {tier !== 'tasima' && <NginxSpaSummary tier={tier} ortam={ortam} />}
-        {tier === 'tasima' && <NginxProdMigration />}
+        <NginxSpaSummary tier={tier} ortam={ortam} />
         {/* Bu uyari INTERNET taramasi hakkinda: intranet olcumu ayri bir tablodan gelir
             ve kendi eksik-veri mesajini kendisi gosterir. */}
         {tier === 'internet' && (
@@ -644,12 +636,11 @@ export function NginxSpaAudit() {
   return (
     <div className="space-y-3">
       {tierTabs}
-      {tier === 'tasima' && <NginxProdMigration />}
       {/* ORTAM OZETI en ustte (kullanici, 2026-09-17): tek tabloda SPA sayisi, nginx'e cikan,
           route'lar; eksik uygulamalar + sahiplik hucreye tiklayinca pencerede.
           Kapsam cubuklari ("Ayrinti"), "Location Detayi" ve "Proxy Tanimlari (PROD)"
           gorunumleri kaldirildi (kafa karistiriyordu). */}
-      {tier !== 'tasima' && <NginxSpaSummary tier={tier} ortam={ortam} />}
+      <NginxSpaSummary tier={tier} ortam={ortam} />
 
       {/* ENV TESHISI: bir ortam bos gorunuyorsa NEDENI burada gorulur. env degeri vhost
           DOSYA ADINDAN turer (<SERVIS>-<ORTAM>.conf), taranan SUNUCUDAN degil - bu ayrim
@@ -947,7 +938,7 @@ export function NginxSpaAudit() {
  *
  * ISTEK YOK AMA 7 GUN OLCULEMEDI (2026-10-02): gunluk rotasyonlu sunucuda okunan log 1-4 gun
  * kalir; sunucu durumu 'unknown' verir ve etiket olculen sureyi soyler ("son 3 gunde istek
- * yok (7 gun olculemedi)"). Metin ARK SPA Raporu ve Production Tasimalari ile ortak
+ * yok (7 gun olculemedi)"). Metin ARK SPA Raporu ile ortak
  * (denetim/yukPencere.ts).
  */
 function TrafficBadge({ t }: { t?: NginxSpaEnvCell['traffic'] }) {
@@ -1039,7 +1030,7 @@ function EnvCell({ cell }: { cell?: NginxSpaEnvCell }) {
       ? [
           "PROD: eski sunucuda proxy_pass ile OpenShift route'una yönlendiriliyor (SPA include'u yok).",
           `Hedef: ${cell.proxyTarget || '—'}${cell.suffixAdded ? ' (namespace -prod eksikti, eklendi)' : ''}`,
-          'H/A/C bayrakları YENİ prod SPA sunucularından okunur (Production Taşımaları).',
+          'H/A/C bayrakları YENİ prod SPA sunucularından okunur.',
         ].join(String.fromCharCode(10))
       : null,
     cell.namespace ? `Namespace: ${cell.namespace}` : null,
@@ -1140,7 +1131,7 @@ function EnvCell({ cell }: { cell?: NginxSpaEnvCell }) {
             <TrafficBadge t={cell.traffic} />
           </span>
         )}
-        {/* H/A/C dizin bayraklari (sunucu basina) - Production Tasimalari ile ayni gosterim */}
+        {/* H/A/C dizin bayraklari (sunucu basina) */}
         {dirsBlock && <span className="mt-0.5">{dirsBlock}</span>}
       </div>
     </td>

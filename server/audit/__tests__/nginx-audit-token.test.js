@@ -68,11 +68,8 @@ test('NT3 ayni gun yeniden yazim belirteci degistirir', async () => {
 });
 
 test('NT4 Prod Tasima belirteci tarihli kaynaklari tasir; tablo yoksa yok', async () => {
-  const t = await migrationToken(sahteSorgu({ yok: ['Nginx_Spa_Traffic'] }));
-  assert.equal(
-    t,
-    '2026-11-13,10,20,30,40,50,60|dbo.Nginx_Config_Audit-gun,dbo.Nginx_Intranet_Audit-gun,yok',
-  );
+  const t = await migrationToken(sahteSorgu({ yok: ['Nginx_Intranet_Audit'] }));
+  assert.equal(t, '2026-11-13,10,20,30,40,50,60|dbo.Nginx_Config_Audit-gun,yok');
 });
 
 test('NT5 denetim.cjs: sicak onbellekler belirtecli ve seri; istisna degisimi hesabi tazeler', () => {

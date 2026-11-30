@@ -7,8 +7,7 @@
 // TANIM (sunucu adlari koda yazilmaz, K17; hepsi kurum ayarindan, her cagrida yeniden okunur):
 //   glomo    = nginx.gocGruplari.glomo.yeni
 //   nonglomo = nginx.gocGruplari.other.yeni EKSI intranet sunuculari EKSI glomo.yeni
-//              (server/spa-report/paket-kurulum.cjs nonGlomoSatirlari ile AYNI tanim; disarida kalan
-//              sunucu `haric` listesinde nedeniyle gorunur, sessizce dusmez)
+//              (disarida kalan sunucu `haric` listesinde nedeniyle gorunur, sessizce dusmez)
 //   intranet = nginx.intranetSunuculari icinde envOfHost() === 'PROD' olanlar
 // UYARILAR (filo yine kurulur, ekran soyler):
 //   filo_kesisimi    ayni sunucu iki filoda (or. glomo.yeni bir intranet sunucusunu da tasiyor)

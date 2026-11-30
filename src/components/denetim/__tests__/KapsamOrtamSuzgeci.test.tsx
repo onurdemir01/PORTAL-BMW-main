@@ -1,13 +1,13 @@
 // src/components/denetim/__tests__/KapsamOrtamSuzgeci.test.tsx
 //
-// Nginx Hub › SPA Uygulamaları › Ortamlar ve Taşıma — ORTAM SÜZGECİ (kullanıcı, 2026-11-11:
+// Nginx Hub › SPA Uygulamaları › Ortamlar — ORTAM SÜZGECİ (kullanıcı, 2026-11-11:
 // "Ortamlar ve Taşıma sekmesine de ortam filtresi ekle").
 //   KS1 düğmeler sabit sırada, EDU dahil (matrisin env listesinde EDU olmasa da: özet EDU satırı gösterir)
 //   KS2 ortam seçilince matris yalnız o sütun + o ortamda hücresi olan satırlar; servis sayısı ve
 //       yük özeti o ortamın hücrelerinden; ortam farkı süzgeci gizli; seçim hatırlanır
-//   KS3 Production Taşımaları katmanında süzgeç yok
+//   KS3 Production Taşımaları katmanı kaldırıldı (2026-11-30): yalnız Internet / Intranet, süzgeç koşulsuz
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import { NginxSpaAudit } from '@/components/DenetimPage';
 import type { NginxSpaResult, NginxSpaEnvCell } from '@/api/denetimApi';
@@ -21,9 +21,6 @@ vi.mock('@/api/denetimApi', async (orijinal) => ({
     routeStats: () => Promise.resolve({ ok: false }),
     nginxMigration: () => Promise.resolve({ ok: false }),
   },
-}));
-vi.mock('@/components/denetim/NginxProdMigration', () => ({
-  default: () => <div>tasima-ekrani</div>,
 }));
 
 const hucre = (state: 'active' | 'idle' | 'unknown', hosts = 1): NginxSpaEnvCell =>
@@ -121,11 +118,12 @@ describe('Ortamlar ve Taşıma — ortam süzgeci', () => {
     expect(uygulamalar()).toEqual(['kart-ui', 'pos-ui']);
   });
 
-  it('KS3 Production Taşımaları katmanında ortam süzgeci yok', async () => {
+  it('KS3 Production Taşımaları katmanı yok; ortam süzgeci koşulsuz', async () => {
     render(<NginxSpaAudit />);
     await screen.findByText('kart-ui');
-    fireEvent.click(screen.getByText('Production Taşımaları'));
-    await waitFor(() => expect(screen.getByText('tasima-ekrani')).toBeTruthy());
-    expect(document.querySelector('[data-testid="kapsam-ortam-secimi"]')).toBeNull();
+    expect(screen.queryByText('Production Taşımaları')).toBeNull();
+    expect(screen.getByText('Internet')).toBeTruthy();
+    expect(screen.getByText('Intranet')).toBeTruthy();
+    expect(document.querySelector('[data-testid="kapsam-ortam-secimi"]')).not.toBeNull();
   });
 });

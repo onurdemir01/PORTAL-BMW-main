@@ -146,7 +146,7 @@ async function loadReport(fresh) {
     return { spaSatirlari: a, trafikSatirlari: b };
   })();
 
-  // YUK: Denetim > Nginx SPA ve Production Tasimalari ile AYNI kural (nginx-migration.cjs
+  // YUK: Denetim > Nginx SPA ile AYNI kural (nginx-migration.cjs
   // spaTrafikDurumu). Olculemeyen bir location "yuk yok" DEGILDIR; 'idle' (emekli adayi
   // suzgeci) YALNIZ tanimin her sunucusu olculmus, sampled=0 ve olculen pencere >= 7 gun
   // iken verilir. Kisa pencerede durum 'unknown' + kismi=['pencere'] ("son N gunde istek

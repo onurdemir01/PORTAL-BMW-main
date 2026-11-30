@@ -1,5 +1,7 @@
-// server/audit/nginx-migration.cjs - Nginx SPA > "Production Tasimalari": eski ORRVP* sunucularinin
-// proxy_pass hedefleri, yeni GBNGXP4x/5x sunucularinda DIZIN olarak var mi?
+// server/audit/nginx-migration.cjs - PROD tasima hesabi: eski ORRVP* sunucularinin proxy_pass
+// hedefleri, yeni GBNGXP4x/5x sunucularinda DIZIN olarak var mi? Okuyan: GET
+// /api/denetim/nginx-migration (Nginx Hub > SPA > Ortamlar PROD ozeti). "Production Tasimalari"
+// ekrani 2026-11-30 kaldirildi.
 //
 // SORU (kullanici, 2026-09-14): eski sunuculardaki location'larda tanimli proxy_pass
 // uygulamalari yeni sunucularda /hysdeploy/<ns>/<app>/ ve
@@ -70,11 +72,6 @@ function migrationGroups() {
     oldHosts: sunucuListesi(`nginx.gocGruplari.${t.id}.eski`).liste,
     newHosts: sunucuListesi(`nginx.gocGruplari.${t.id}.yeni`).liste,
   }));
-}
-
-/** Glomo disi paket kurulumuna elle eklenen gecerli (ns, app) kimlikleri (kurum ayari nginx.paketKurulumEk). */
-function paketKurulumEki() {
-  return require('../util/kurum-ayari.cjs').uygulamaListesi('nginx.paketKurulumEk').liste;
 }
 
 const H = (h) =>
@@ -165,25 +162,11 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
  * listesine girmez. "Ad boyle diyor" ile "envanterde var" ayni sey degil.
  */
 function deriveFromName(host) {
-  const c = nameCandidates(host);
-  if (!c) return null;
-  return { namespace: c.namespaces[c.namespaces.length - 1], application: c.application };
-}
-
-/**
- * Addan cikarimin namespace adaylari, resolveTarget'in deneme sirasiyla: once yazildigi gibi, sonra
- * "-prod" eklenmis (zaten -prod ile bitiyorsa tek aday). deriveFromName son adayi (-prod'lu) verir;
- * Glomo disi paket kurulumu (spa-report/paket-kurulum.cjs) ikisini de OpenShift okumasinda dener.
- * @returns {{application: string, namespaces: string[]} | null}
- */
-function nameCandidates(host) {
   const m = /^(.*?-v\d+)-(.+)$/i.exec(labelOf(host));
   if (!m) return null;
+  const application = m[1];
   const ns = m[2];
-  return {
-    application: m[1],
-    namespaces: ns.endsWith(PROD_SUFFIX) ? [ns] : [ns, ns + PROD_SUFFIX],
-  };
+  return { namespace: ns.endsWith(PROD_SUFFIX) ? ns : ns + PROD_SUFFIX, application };
 }
 
 /** Cozum haritalari: route adresi/etiketi -> ns, "<app>-<ns>" -> [(ns, app)].
@@ -225,20 +208,11 @@ function buildResolverMaps(routeRows, ocpRows) {
  *                     spa include'u ya da proxy - "bu location yeni sunucuda TANIMLI mi" (2026-09-17,
  *                     kullanici ilerlemeyi location uzerinden takip ediyor)
  */
-// YUK ALIYOR MU (2026-09-27, kullanici): "yuk alip almama gostergesini Production
-// Tasimalari sayfasina da ekler misin? yuk alimini ORRVPP07-08-09-10 sunucularindan
-// kontrol etmelisin."
-//
-// NEDEN ESKI SUNUCULAR: trafik su an ORADAN geciyor (Pendik yuku halen ORRVP*'lerde).
-// Yeni sunuculara bakmak yanlis cevap verirdi - oralarda tanim yeni olustugu icin log
-// bos ya da cok kisa, "yuk yok" gibi gorunurdu. Olcum, isin GERCEKTEN aktigi yerden
-// alinir. Kaynak dbo.Nginx_Spa_Traffic (bmw_nginx/nginx_config_audit/files/
-// nginx_spa_traffic.sh, hc.jsp/hc.html HARIC sayar).
-//
-// ── YUK OLCUMU: UC TUKETICININ ORTAK KURALI (2026-10-02) ──────────────────────────────
-// Denetim > Nginx SPA (denetim.cjs /nginx-spa), Nginx ARK SPA Raporu (spa-report/index.cjs)
-// ve Production Tasimalari (asagida buildMigration) dbo.Nginx_Spa_Traffic'i BU kuralla
-// okur. Kural tek yerde: bir ekran "yuk almiyor", oteki "olculemedi" demesin.
+// ── YUK OLCUMU: TUKETICILERIN ORTAK KURALI (2026-10-02) ──────────────────────────────
+// Kaynak dbo.Nginx_Spa_Traffic (bmw_nginx/nginx_config_audit/files/nginx_spa_traffic.sh,
+// hc.jsp/hc.html HARIC sayar). Denetim > Nginx SPA (denetim.cjs /nginx-spa) ve Nginx ARK SPA
+// Raporu (spa-report/index.cjs) bu tabloyu BU kuralla okur (Production Tasimalari'nin yol basina
+// yuk gostergesi ekranla birlikte 2026-11-30 kaldirildi). Kural tek yerde: bir ekran "yuk almiyor", oteki "olculemedi" demesin.
 //
 // KESIN KURAL: "olculemedi" ile "yok" ASLA karismaz. Durum UC degerdir:
 //   active   7 gun icinde hc DISI istek goruldu (bir sunucuda bile: yuk VAR)
@@ -261,7 +235,7 @@ function buildResolverMaps(routeRows, ocpRows) {
 // gorduyse oteki 6 gun gormus olsa da kalan 5 gunde o sunucuya gelen istek bilinmez.
 //
 // SATIR TURLERI: host kipi satirlari (location '@...': uygulama basina vhost olcumu ve
-// vhost '_' kovalari @_/@ip/@-) bu uc ekranin konusu DEGILDIR - burada tanim location
+// vhost '_' kovalari @_/@ip/@-) bu ekranlarin konusu DEGILDIR - burada tanim location
 // yoludur ('/...'). O satirlar spa-rp.cjs'te (Gercek SPA Kesfi) dizin tanimlarina baglanir.
 // SQL'de (spaTrafikSorgusu) ve JS'te (spaTrafikIndeksi) AYRI AYRI suzulur.
 // Hata satiri (LOADERR) analyzer'da service/env/location NULL yazilir: (HOST, VHOST) ya da
@@ -332,7 +306,7 @@ function spaTrafikSorgusu(firstSeenVar, ekKosul = '') {
  * Trafik indeksi (location kipi).
  * @param {object[]} rows    Nginx_Spa_Traffic satirlari
  * @param {(r:object)=>string} keyOf  tuketicinin tanim anahtari (olcum satirindan)
- * @param {(host:string)=>boolean} [hostOk]  yalniz bu sunucular (Tasimalar: eski sunucular)
+ * @param {(host:string)=>boolean} [hostOk]  yalniz bu sunucular
  * @returns {{ olcum: Map<string, Map<string, object>>, anahtarHata: Map<string, Map<string,string>>,
  *             hata: Map<string,string>, satir: number, hostKipi: number }}
  *   olcum        anahtar -> HOST -> o sunucunun toplami (pencereSaat: o sunucunun penceresi)
@@ -605,14 +579,6 @@ const locNorm = (x) =>
   String(x || '')
     .replace(/\s+/g, ' ')
     .trim();
-// nginx -T davranisi (Nginx_Audit_Locations.behaviour) -> "Tum location'lar" sinifi. proxy
-// satirlari hedefe gore ayrica siniflanir (spa / spa-disi / cozulemedi).
-const DAVRANIS_SINIFI = {
-  static: 'statik',
-  return: 'yonlendirme',
-  rewrite: 'yonlendirme',
-  deny: 'erisim-engeli',
-};
 
 function buildMigration({
   proxyRows,
@@ -621,11 +587,9 @@ function buildMigration({
   ocpRows,
   dirRows,
   newLocRows,
-  trafficRows,
   oldIncludeRows = [],
   auditLocRows = [],
   groups = migrationGroups(),
-  ekUygulamalar = paketKurulumEki(),
 }) {
   const { routeByAddress, routeByLabel, ocpByLabel } = buildResolverMaps(routeRows, ocpRows);
   // yeni sunuculardaki location tanimlari: "SERVICE|location" -> Set(host)
@@ -650,14 +614,7 @@ function buildMigration({
     const host = H(r.host);
     const vhost = auditVhost(r.conf_file, r.srv_conf);
     if (!host || !vhost || !locNorm(r.location)) continue;
-    auditLoc.push({
-      host,
-      vhost,
-      service: servisOfVhost(vhost),
-      location: locNorm(r.location),
-      behaviour: L(r.behaviour),
-      target: String(r.proxy_target || '').trim(),
-    });
+    auditLoc.push({ host, service: servisOfVhost(vhost), location: locNorm(r.location) });
   }
   const groupNew = new Set(groups.flatMap((g) => g.newHosts.map(H)));
   for (const a of auditLoc) if (groupNew.has(a.host)) newLocEkle(a.host, a.service, a.location);
@@ -685,63 +642,21 @@ function buildMigration({
   const out = [];
   for (const g of groups) {
     const oldSet = new Set(g.oldHosts.map(H));
-    // Trafik YALNIZ bu grubun ESKI sunucularindan okunur: is su an oradan akiyor.
-    // ANAHTAR (service, location): ayni tanim mirror sunucularda durur, sayilar TOPLANIR.
-    // Kural (pencere, okunamayan/satirsiz sunucu): spaTrafikDurumu.
-    const trafIdx = spaTrafikIndeksi(
-      trafficRows,
-      (r) => String(r.service || '').toUpperCase() + '|' + String(r.location || ''),
-      (h) => !oldSet.size || oldSet.has(h),
-    );
     const apps = new Map(); // "ns/app" -> satir
     const nonSpa = new Map(); // hedef host -> satir
     const unresolved = new Map(); // hedef host -> satir
-    // TUM LOCATION'LAR (2026-10-18, kullanici: "SPA kurali arama, direkt ne kadar location var ve
-    // hangileri yoksa hepsini goster; isim standardina uymayip tasimadiklarimiz cok buyuk problem
-    // oluyor"). Uygulama listesi SPA ad kalibina gore kuruluyor; kalibina uymayan hedefler "SPA-disi"
-    // listesinde "eksik" SAYILMIYORDU - ad standardina uymayan ama tasinmasi gereken location'lar
-    // gozden kaciyordu. Burada eski sunuculardaki HER location (SPA / SPA-disi / cozulemeyen / eski
-    // sunucuda zaten include) TEK listede, yeni sunuculardaki tanim durumuyla.
-    // IKI KAYNAK (2026-10-18, kullanici: "/consent-mng/, /domestic-trf/ tanimlari var ama ekrana
-    // yansimiyor"): config taramasi (Nginx_Config_Audit) yalniz proxy_pass / include tasiyan ve
-    // satir kalibina uyan location'lari kaydeder; nginx -T (Nginx_Audit_Locations) yigin tabanli
-    // ayristirir ve statik / return dahil HER location'i gorur. Config kaydi olan location'da
-    // sinifi config belirler; yalniz nginx -T'de olan location `kaynaklar` = ['nginx-T'] ile
-    // isaretlenir - ekran "config taramasinda gorunmuyor" der (neden onceden yoktu, gorunsun).
-    const tumLoc = new Map(); // "SERVICE|location" -> satir
-    const tumEkle = (svc, loc, host, vhost, bilgi) => {
+    // LOCATION SAYIMI (2026-10-18, kullanici: "SPA kurali arama, direkt ne kadar location var"):
+    // eski sunuculardaki HER location (SPA / SPA-disi / cozulemeyen / eski sunucuda zaten include)
+    // ad kalibindan BAGIMSIZ sayilir; yeni sunucudaki tanim durumuyla (totals.locations, PROD
+    // ozeti). IKI KAYNAK: config taramasi (Nginx_Config_Audit) yalniz proxy_pass / include tasiyan
+    // location'lari kaydeder; nginx -T (Nginx_Audit_Locations) statik / return dahil HER location'i
+    // gorur. Ayni (servis, location) mirror sunucularda bir kez sayilir.
+    const tumLoc = new Map(); // "SERVICE|location" -> { service, location }
+    const tumEkle = (svc, loc) => {
       const service = String(svc || '').toUpperCase() || '(bilinmiyor)';
       const location = locNorm(loc);
       const k = service + '|' + location;
-      const kaynak = bilgi.kaynak || 'config';
-      const yeni = !tumLoc.has(k);
-      if (yeni) {
-        tumLoc.set(k, {
-          service,
-          location,
-          oldHosts: new Set(),
-          targets: new Set(),
-          written: new Set(),
-          siniflar: new Set(),
-          apps: new Set(),
-          defs: [],
-          kaynaklar: new Set(),
-          davranislar: new Set(),
-        });
-      }
-      const t = tumLoc.get(k);
-      t.oldHosts.add(host);
-      t.kaynaklar.add(kaynak);
-      if (bilgi.davranis) t.davranislar.add(bilgi.davranis);
-      t.defs.push({ host, vhost });
-      // nginx -T, config'in zaten tanidigi location'a sinif EKLEMEZ (include location'i nginx -T'de
-      // 'other' gorunur; iki sinif yan yana gurultu olurdu) - yalniz sunucu/kaynak ekler.
-      if (kaynak === 'nginx-T' && !yeni && t.kaynaklar.has('config')) return;
-      if (bilgi.target) t.targets.add(bilgi.target);
-      if (bilgi.written) t.written.add(bilgi.written);
-      t.siniflar.add(bilgi.sinif);
-      if (bilgi.namespace && bilgi.application)
-        t.apps.add(bilgi.namespace + '/' + bilgi.application);
+      if (!tumLoc.has(k)) tumLoc.set(k, { service, location });
     };
 
     for (const r of proxyRows || []) {
@@ -796,22 +711,9 @@ function buildMigration({
         // birden fazla location'dan sunuluyorsa kullanici birini secer.
         const pk = svc + '|' + loc;
         if (!row.paths.has(pk))
-          row.paths.set(pk, { service: svc, location: loc, hosts: new Set(), defs: [] });
+          row.paths.set(pk, { service: svc, location: loc, hosts: new Set() });
         row.paths.get(pk).hosts.add(host);
-        // Yuk olcumu icin tanimin (host, vhost) ciftleri: o sunucunun logu okunamadiysa
-        // (LOADERR host|vhost) ya da o gun satiri yoksa "istek yok" DENMEZ.
-        row.paths.get(pk).defs.push({ host, vhost: r.vhost });
-        tumEkle(svc, loc, host, r.vhost, {
-          target,
-          written,
-          sinif: (() => {
-            if (map === apps) return 'spa';
-            if (map === unresolved) return 'cozulemedi';
-            return 'spa-disi';
-          })(),
-          namespace: extra.namespace,
-          application: extra.application,
-        });
+        tumEkle(svc, loc);
       };
 
       if (res.namespace && res.application) {
@@ -850,45 +752,11 @@ function buildMigration({
     for (const r of oldIncludeRows || []) {
       const host = H(r.host);
       if (!oldSet.has(host)) continue;
-      tumEkle(r.service || r.vhost, r.location, host, r.vhost, {
-        target: String(r.include_name || ''),
-        written: '',
-        sinif: 'include',
-        namespace: r.namespace ? L(r.namespace) : null,
-        application: r.application ? L(r.application) : null,
-      });
+      tumEkle(r.service || r.vhost, r.location);
     }
     // nginx -T: config taramasinin goremedigi tanimlar (ic ice if/limit_except blogu, tek satirlik
-    // blok, baska dosyadan include edilen location, statik / return). proxy hedefi config
-    // satirlariyla AYNI sirayla cozulur (upstream server satiri > yazilan ad).
-    for (const a of auditLoc) {
-      if (!oldSet.has(a.host)) continue;
-      const bilgi = { kaynak: 'nginx-T', davranis: a.behaviour || 'other' };
-      if (a.behaviour === 'proxy' && a.target) {
-        const written = hostOf(a.target);
-        const target = upsServer.get(a.host + '|' + written) || written;
-        const res = resolveTarget(target, routeByAddress, ocpByLabel, routeByLabel);
-        const ad =
-          !(res.namespace && res.application) && isSpaLabel(target) ? deriveFromName(target) : null;
-        Object.assign(bilgi, {
-          target,
-          written,
-          sinif: (() => {
-            if (res.namespace && res.application) {
-              if (isSpaApp(res.application)) return 'spa';
-              return 'spa-disi';
-            }
-            if (isSpaLabel(target)) return 'cozulemedi';
-            return 'spa-disi';
-          })(),
-          namespace: res.namespace || ad?.namespace || null,
-          application: res.application || ad?.application || null,
-        });
-      } else {
-        bilgi.sinif = DAVRANIS_SINIFI[a.behaviour] || 'diger';
-      }
-      tumEkle(a.service, a.location, a.host, a.vhost, bilgi);
-    }
+    // blok, baska dosyadan include edilen location, statik / return).
+    for (const a of auditLoc) if (oldSet.has(a.host)) tumEkle(a.service, a.location);
 
     const newHosts = g.newHosts.map(H);
     // Location yeni sunucularda tanimli mi: defined = HER yeni sunucuda, partial = bazisinda,
@@ -921,28 +789,13 @@ function buildMigration({
           location: x.location,
           hosts: [...x.hosts].sort((a, b) => Number(a > b) - Number(a < b)),
           ...newLocStatus(x.service, x.location),
-          traffic: spaTrafikDurumu(
-            trafIdx,
-            String(x.service).toUpperCase() + '|' + String(x.location),
-            x.defs,
-          ),
         }))
         .sort((a, b) => a.service.localeCompare(b.service) || a.location.localeCompare(b.location)),
     });
 
-    // Yeni sunucu basina dizin bayraklari (null = taranmadi); uygulama satirlari ve addan cikarilan
-    // hedeflerin namespace adaylari ayni kuralla.
-    // perHostAlt (yalniz Glomo disi paket kurulumu okur, ekran degil): ayni uygulamanin OBUR namespace
-    // yaziminda ('-prod' eksiz / ekli) izi olan taranmis sunucular -> {namespace, hys, app, conf}. Sayimlara
-    // ve status'e girmez (ekran davranisi degismez); paket kurulumu o sunucuya ikinci kopya kurmasin diye.
-    const perHostOf = (ns, app) => {
-      const key = L(ns) + '/' + L(app);
-      const altNs = L(ns).endsWith(PROD_SUFFIX)
-        ? L(ns).slice(0, -PROD_SUFFIX.length)
-        : L(ns) + PROD_SUFFIX;
-      const altKey = altNs ? altNs + '/' + L(app) : null;
+    const appRows = [...apps.values()].map((row) => {
+      const key = row.namespace + '/' + row.application;
       const perHost = {};
-      const perHostAlt = {};
       let readyHosts = 0;
       let scanned = 0;
       for (const nh of newHosts) {
@@ -954,16 +807,7 @@ function buildMigration({
         const f = dirs.get(nh).get(key) || { hys: false, app: false, conf: false };
         perHost[nh] = f;
         if (f.hys && f.app) readyHosts++;
-        const a = altKey ? dirs.get(nh).get(altKey) : null;
-        if (a && (a.hys || a.app || a.conf)) perHostAlt[nh] = { namespace: altNs, ...a };
       }
-      return { perHost, perHostAlt, readyHosts, scanned };
-    };
-    const appRows = [...apps.values()].map((row) => {
-      const { perHost, perHostAlt, readyHosts, scanned } = perHostOf(
-        row.namespace,
-        row.application,
-      );
       // hazir: TARANAN her yeni sunucuda hys+app var. Taranmamis sunucu (2026-09-21: AP32-35 yeni
       // eklendi, ilk tarama gelene kadar) hazirligi ENGELLEMEZ — aksi halde tum liste "kismi"ye
       // dusup ozet %0 gosteriyordu; taranmayanlar grupta ayrica (newHostsScanned) gorunur.
@@ -973,30 +817,8 @@ function buildMigration({
         if (readyHosts === 0) return 'missing';
         return 'partial';
       })();
-      return {
-        ...finish(row),
-        perHost,
-        ...(Object.keys(perHostAlt).length ? { perHostAlt } : {}),
-        readyHosts,
-        scannedHosts: scanned,
-        status,
-      };
+      return { ...finish(row), perHost, readyHosts, scannedHosts: scanned, status };
     });
-    // ELLE EKLENEN PAKET UYGULAMALARI (2026-11-28, kurum ayari nginx.paketKurulumEk): yalniz Glomo disi
-    // grupta, listedeki her (ns, app) icin yeni sunucu dizin bayraklari (tasima cozumunden bagimsiz). Yalniz
-    // paket kurulumu okur (spa-report/paket-kurulum.cjs), ekran kullanmaz; liste bossa alan yazilmaz.
-    const ekDizinler = (id) => {
-      if (id !== 'other' || !ekUygulamalar.length) return {};
-      const harita = {};
-      for (const e of ekUygulamalar) {
-        const { perHost, perHostAlt } = perHostOf(e.namespace, e.application);
-        harita[L(e.namespace) + '/' + L(e.application)] = {
-          perHost,
-          ...(Object.keys(perHostAlt).length ? { perHostAlt } : {}),
-        };
-      }
-      return { ekDizinler: harita };
-    };
     const order = { missing: 0, partial: 1, 'not-scanned': 2, ready: 3 };
     appRows.sort(
       (a, b) => order[a.status] - order[b.status] || a.application.localeCompare(b.application),
@@ -1006,7 +828,7 @@ function buildMigration({
     // olsa da BIR kez). SPA-disi ve cozulemeyen hedefler de dahil - vhost'un tamami.
     // Location ilerlemesi (2026-09-17): her location yeni sunucularda tanimli mi
     // (defined/partial/none/notScanned) - kullanici tasimayi location uzerinden izler.
-    // Sayim tum-location listesinden (tumLoc): liste ile sayilar ayni kaynaktan, birbirini tutar.
+    // Sayim tumLoc'tan (yukarida: config + nginx -T, mirror sunucu carpilmaz).
     const serviceLocations = (() => {
       const m = new Map();
       for (const t of tumLoc.values()) {
@@ -1033,66 +855,9 @@ function buildMigration({
       locationTotals.notScanned += sl.notScanned;
     }
 
-    const durumSirasi = { none: 0, partial: 1, 'not-scanned': 2, defined: 3 };
-    const locations = [...tumLoc.values()]
-      .map((t) => ({
-        service: t.service,
-        location: t.location,
-        oldHosts: [...t.oldHosts].sort((a, b) => Number(a > b) - Number(a < b)),
-        targets: [...t.targets].sort((a, b) => Number(a > b) - Number(a < b)),
-        written: [...t.written].sort((a, b) => Number(a > b) - Number(a < b)),
-        // 'spa' | 'spa-disi' (ad kalibina uymuyor) | 'cozulemedi' | 'include' (eski sunucuda zaten
-        // include) | nginx -T'den: 'statik' | 'yonlendirme' | 'erisim-engeli' | 'diger'
-        siniflar: [...t.siniflar].sort((a, b) => Number(a > b) - Number(a < b)),
-        apps: [...t.apps].sort((a, b) => Number(a > b) - Number(a < b)),
-        // 'config' (Nginx_Config_Audit) / 'nginx-T' (Nginx_Audit_Locations)
-        kaynaklar: [...t.kaynaklar].sort((a, b) => Number(a > b) - Number(a < b)),
-        davranislar: [...t.davranislar].sort((a, b) => Number(a > b) - Number(a < b)),
-        eskide: true,
-        ...newLocStatus(t.service, t.location),
-        traffic: spaTrafikDurumu(trafIdx, t.service + '|' + t.location, t.defs),
-      }))
-      .sort(
-        (a, b) =>
-          durumSirasi[a.newStatus] - durumSirasi[b.newStatus] ||
-          a.service.localeCompare(b.service) ||
-          a.location.localeCompare(b.location),
-      );
-    // YALNIZ YENI SUNUCULARDA olan location'lar (eski sunucularda o vhost'ta yok): tasima acigi
-    // DEGIL, sayimlara girmez; ama "tanim var, ekranda yok" sorusunun cevabi olabilir (yeni
-    // sunucuya dogrudan eklenmis ya da eskide farkli yazilmis). Yalniz eski sunucularda da bulunan
-    // vhost'lar icin - grubun yeni sunucularindaki altyapi location'lari listeyi doldurmasin.
-    const eskiServisler = new Set([...tumLoc.keys()].map((k) => k.slice(0, k.indexOf('|'))));
-    const yalnizYeni = [];
-    for (const [k, hs] of newLoc) {
-      if (tumLoc.has(k) || !newHosts.some((h) => hs.has(h))) continue;
-      const service = k.slice(0, k.indexOf('|'));
-      if (!eskiServisler.has(service)) continue;
-      const location = k.slice(k.indexOf('|') + 1);
-      yalnizYeni.push({
-        service,
-        location,
-        oldHosts: [],
-        targets: [],
-        written: [],
-        siniflar: [],
-        apps: [],
-        kaynaklar: [],
-        davranislar: [],
-        eskide: false,
-        ...newLocStatus(service, location),
-        traffic: null,
-      });
-    }
-    yalnizYeni.sort(
-      (a, b) => a.service.localeCompare(b.service) || a.location.localeCompare(b.location),
-    );
-    locations.push(...yalnizYeni);
-
     out.push({
       id: g.id,
       label: g.label,
-      locations,
       oldHosts: g.oldHosts.map(H),
       newHosts,
       newHostsScanned: newHosts.filter((h) => scannedHosts.has(h)),
@@ -1101,27 +866,9 @@ function buildMigration({
       ].sort((a, b) => Number(a > b) - Number(a < b)),
       serviceLocations,
       apps: appRows,
-      ...ekDizinler(g.id),
       nonSpa: [...nonSpa.values()].map(finish).sort((a, b) => a.target.localeCompare(b.target)),
-      // Addan cikarilan hedefe namespace adaylari ve yeni sunucu dizin bayraklari eklenir (Glomo disi
-      // paket kurulumu OpenShift'te dogrularsa kullanir; ekran kullanmaz).
       unresolved: [...unresolved.values()]
         .map(finish)
-        .map((row) => {
-          const c = row.how === 'fromName' ? nameCandidates(row.target) : null;
-          if (!c) return row;
-          return {
-            ...row,
-            nameCandidates: c.namespaces.map((ns) => {
-              const { perHost, perHostAlt } = perHostOf(ns, c.application);
-              return {
-                namespace: ns,
-                perHost,
-                ...(Object.keys(perHostAlt).length ? { perHostAlt } : {}),
-              };
-            }),
-          };
-        })
         .sort((a, b) => a.target.localeCompare(b.target)),
       totals: {
         // location ilerlemesi (SPA + SPA-disi + cozulemeyen; vhost'un tamami)
@@ -1140,7 +887,7 @@ function buildMigration({
 }
 
 /**
- * Veritabanindan tasima gorunumunu yukler (Denetim ucu + "Tanim olustur" anti-tamper).
+ * Veritabanindan tasima gorunumunu yukler (GET /api/denetim/nginx-migration; PROD ozeti).
  * Her tablo KENDI son tarama gunuyle okunur (config audit ile nginx_audit ayri isler).
  * @param query           mssql query(text, inputs)
  * @param sql             mssql tip nesnesi
@@ -1163,118 +910,104 @@ async function loadMigration({ query, sql, hasProxyColumns }) {
   // nginx-T ve dizin kaynaklari bagimsizdir, onlarin tamamini erken donusle gizleme.
   const proxyColumnsReady = !hasProxyColumns || (await hasProxyColumns());
 
-  const [proxyDate, dirDate, trfSema, auditDate] = await Promise.all([
+  const [proxyDate, dirDate, auditDate] = await Promise.all([
     query(`SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit`)
       .then((r) => r.recordset?.[0]?.d || null)
       .catch(() => null),
     query(`SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Intranet_Audit`)
       .then((r) => r.recordset?.[0]?.d || null)
       .catch(() => null),
-    // TRAFIK SEMASI: first_seen kolonu yoksa sorgu NULL secer (eskiden CASE WHEN COL_LENGTH
-    // kalibi vardi; kolon yokken SQL Server onu da derleme aninda dusuruyor, catch [] donuyor
-    // ve gosterge SESSIZCE kayboluyordu).
-    query(SPA_TRAFIK_SEMA_SQL)
-      .then((r) => r.recordset?.[0] || {})
-      .catch(() => null),
-    // nginx -T (nginx_audit) AYRI bir istir, kendi son tarama gunuyle okunur. Tablo yoksa liste
-    // yalniz config taramasiyla kalir (ekran bunu soyler).
+    // nginx -T (nginx_audit) AYRI bir istir, kendi son tarama gunuyle okunur. Tablo yoksa location
+    // sayimi yalniz config taramasiyla kalir (auditReady false).
     query(`SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Audit_Locations`)
       .then((r) => r.recordset?.[0]?.d || null)
       .catch(() => null),
   ]);
 
-  const [proxy, ups, routes, ocp, dirs, newLocs, traffic, oldIncludes, auditLocResult] =
-    await Promise.all([
-      proxyDate && proxyColumnsReady
-        ? query(
-            `SELECT host, vhost, service, location_path AS location, upstream_name, target_url
+  const [proxy, ups, routes, ocp, dirs, newLocs, oldIncludes, auditLocResult] = await Promise.all([
+    proxyDate && proxyColumnsReady
+      ? query(
+          `SELECT host, vhost, service, location_path AS location, upstream_name, target_url
              FROM dbo.Nginx_Config_Audit
             WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Config_Audit)
               AND kind = 'proxy' AND host IN (${oldIn.sqlText})`,
-            oldIn.params,
-          ).then((r) => r.recordset || [])
-        : Promise.resolve([]),
-      // nginx_audit (nginx -T) upstream server host'u. Tablo yoksa yedek yok, is durmaz.
-      query(
-        `SELECT host, name, server FROM dbo.Nginx_Audit_Upstreams
+          oldIn.params,
+        ).then((r) => r.recordset || [])
+      : Promise.resolve([]),
+    // nginx_audit (nginx -T) upstream server host'u. Tablo yoksa yedek yok, is durmaz.
+    query(
+      `SELECT host, name, server FROM dbo.Nginx_Audit_Upstreams
         WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Audit_Upstreams)
           AND host IN (${oldIn.sqlText})`,
-        oldIn.params,
-      )
-        .then((r) => r.recordset || [])
-        .catch(() => []),
-      // YALNIZ ARK (kullanici, 2026-11-11): SPA'ler yalniz ARK cluster'larinda; proxy_pass hedefi ARK disi
-      // bir route / uygulamaya cozulmez.
-      query(
-        `SELECT DISTINCT namespace_name, route_address FROM dbo.BMW_Openshift_Route_Inventory WHERE cluster_name IN (${arkIn.sqlText})`,
-        arkIn.params,
-      )
-        .then((r) => r.recordset || [])
-        .catch(() => []),
-      query(
-        `SELECT DISTINCT namespace, application FROM dbo.Openshift_Inventory WHERE cluster IN (${arkIn.sqlText})`,
-        arkIn.params,
-      )
-        .then((r) => r.recordset || [])
-        .catch(() => []),
-      dirDate
-        ? query(
-            `SELECT host, namespace, application, hys_deployed, app_deployed, conf_exists
+      oldIn.params,
+    )
+      .then((r) => r.recordset || [])
+      .catch(() => []),
+    // YALNIZ ARK (kullanici, 2026-11-11): SPA'ler yalniz ARK cluster'larinda; proxy_pass hedefi ARK disi
+    // bir route / uygulamaya cozulmez.
+    query(
+      `SELECT DISTINCT namespace_name, route_address FROM dbo.BMW_Openshift_Route_Inventory WHERE cluster_name IN (${arkIn.sqlText})`,
+      arkIn.params,
+    )
+      .then((r) => r.recordset || [])
+      .catch(() => []),
+    query(
+      `SELECT DISTINCT namespace, application FROM dbo.Openshift_Inventory WHERE cluster IN (${arkIn.sqlText})`,
+      arkIn.params,
+    )
+      .then((r) => r.recordset || [])
+      .catch(() => []),
+    dirDate
+      ? query(
+          `SELECT host, namespace, application, hys_deployed, app_deployed, conf_exists
              FROM dbo.Nginx_Intranet_Audit
             WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Intranet_Audit)
               AND host IN (${newIn.sqlText})`,
-            newIn.params,
-          ).then((r) => r.recordset || [])
-        : Promise.resolve([]),
-      // YENI sunuculardaki location tanimlari (spa include'u ya da proxy) - ilerleme
-      // location uzerinden izlenir (2026-09-17). kind kolonu yoksa satirlarin hepsi spa'dir.
-      proxyDate
-        ? query(
-            `SELECT host, service, vhost, location_path AS location
+          newIn.params,
+        ).then((r) => r.recordset || [])
+      : Promise.resolve([]),
+    // YENI sunuculardaki location tanimlari (spa include'u ya da proxy) - ilerleme
+    // location uzerinden izlenir (2026-09-17). kind kolonu yoksa satirlarin hepsi spa'dir.
+    proxyDate
+      ? query(
+          `SELECT host, service, vhost, location_path AS location
              FROM dbo.Nginx_Config_Audit
             WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Config_Audit)
               AND host IN (${newIn.sqlText})`,
-            newIn.params,
-          )
-            .then((r) => r.recordset || [])
-            .catch(() => [])
-        : Promise.resolve([]),
-      // YUK OLCUMU (2026-09-27): trafik ESKI sunuculardan okunur - is su an oradan akiyor.
-      // Tablo yoksa ekran eskisi gibi calisir, gosterge gorunmez (uydurma yapmaz).
-      trfSema?.trf
-        ? query(spaTrafikSorgusu(!!trfSema.fs, ` AND host IN (${oldIn.sqlText})`), oldIn.params)
-            .then((r) => r.recordset || [])
-            .catch(() => [])
-        : Promise.resolve([]),
-      // ESKI sunucularda zaten include (application-confs) deseninde duran location'lar - tum
-      // location listesi icin (2026-10-18). Okunamazsa liste yalniz proxy satirlariyla kalir.
-      proxyDate && proxyColumnsReady
-        ? query(
-            `SELECT host, vhost, service, location_path AS location, include_name, application, namespace
+          newIn.params,
+        )
+          .then((r) => r.recordset || [])
+          .catch(() => [])
+      : Promise.resolve([]),
+    // ESKI sunucularda zaten include (application-confs) deseninde duran location'lar - tum
+    // location sayimi icin (2026-10-18). Okunamazsa sayim yalniz proxy satirlariyla kalir.
+    proxyDate && proxyColumnsReady
+      ? query(
+          `SELECT host, vhost, service, location_path AS location
              FROM dbo.Nginx_Config_Audit
             WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Config_Audit)
               AND (kind IS NULL OR kind = 'spa') AND host IN (${oldIn.sqlText})`,
-            oldIn.params,
-          )
-            .then((r) => r.recordset || [])
-            .catch(() => [])
-        : Promise.resolve([]),
-      // nginx -T location'lari (eski + yeni sunucular) ve server blogunun dosyasi (location baska
-      // bir dosyadan include edildiyse vhost server blogundan bulunur).
-      auditDate
-        ? query(
-            `SELECT l.host, l.conf_file, l.location, l.behaviour, l.proxy_target, s.conf_file AS srv_conf
+          oldIn.params,
+        )
+          .then((r) => r.recordset || [])
+          .catch(() => [])
+      : Promise.resolve([]),
+    // nginx -T location'lari (eski + yeni sunucular) ve server blogunun dosyasi (location baska
+    // bir dosyadan include edildiyse vhost server blogundan bulunur).
+    auditDate
+      ? query(
+          `SELECT l.host, l.conf_file, l.location, s.conf_file AS srv_conf
              FROM dbo.Nginx_Audit_Locations l
              LEFT JOIN dbo.Nginx_Audit_Servers s
                ON s.scan_date = l.scan_date AND s.host = l.host AND s.seq = l.srv_seq
             WHERE l.scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Audit_Locations)
               AND l.host IN (${oldIn.sqlText}, ${newIn.sqlText})`,
-            [...oldIn.params, ...newIn.params],
-          )
-            .then((r) => ({ ready: true, rows: r.recordset || [] }))
-            .catch(() => ({ ready: false, rows: [] }))
-        : Promise.resolve({ ready: false, rows: [] }),
-    ]);
+          [...oldIn.params, ...newIn.params],
+        )
+          .then((r) => ({ ready: true, rows: r.recordset || [] }))
+          .catch(() => ({ ready: false, rows: [] }))
+      : Promise.resolve({ ready: false, rows: [] }),
+  ]);
 
   const auditLocs = auditLocResult.rows;
 
@@ -1285,7 +1018,6 @@ async function loadMigration({ query, sql, hasProxyColumns }) {
     ocpRows: ocp,
     dirRows: dirs,
     newLocRows: newLocs,
-    trafficRows: traffic,
     oldIncludeRows: oldIncludes,
     auditLocRows: auditLocs,
   });
@@ -1298,8 +1030,6 @@ async function loadMigration({ query, sql, hasProxyColumns }) {
     ok: true,
     ownersReady: owners.ready,
     proxyReady: !!proxyDate && proxyColumnsReady,
-    // Host kipi / kova satirlari "olcum var" SAYILMAZ (bu ekranin tanimlari location yolu).
-    trafficReady: spaTrafikIndeksi(traffic, () => '').satir > 0,
     dirsReady: !!dirDate,
     proxyScanDate: proxyDate,
     dirScanDate: dirDate,
@@ -1318,7 +1048,6 @@ module.exports = {
   resolveTarget,
   buildResolverMaps,
   deriveFromName,
-  nameCandidates,
   isSpaApp,
   isSpaLabel,
   migrationGroups,

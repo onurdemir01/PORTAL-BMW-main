@@ -936,32 +936,11 @@ const TABLES = [
       )`,
   },
   {
-    // 2026-09-23 (kullanici): "tasinan uygulamalar icin bir daha tanim olusturma dugmesi
-    // aktif olmasin". nginx_migration_tracking uygulama basina TEK satir tutar ve son
-    // olusturulan yolu ezer; oysa bir uygulamada birden fazla (servis, location) olabilir.
-    // Bu tablo YOL BASINA job kaydi tutar; dugme "job basarili + tarama dogruladi" ikilisini arar.
-    name: 'nginx_migration_path_jobs',
-    sql: `
-      CREATE TABLE nginx_migration_path_jobs (
-        id          INT IDENTITY(1,1) PRIMARY KEY,
-        group_id    NVARCHAR(64)  NOT NULL,
-        namespace   NVARCHAR(128) NOT NULL,
-        application NVARCHAR(128) NOT NULL,
-        service     NVARCHAR(64)  NOT NULL,
-        location    NVARCHAR(400) NOT NULL,
-        job_id      INT           NULL,
-        status      NVARCHAR(32)  NULL,
-        created_at  DATETIME2     NOT NULL DEFAULT GETUTCDATE(),
-        created_by  NVARCHAR(128) NULL,
-        finished_at DATETIME2     NULL,
-        CONSTRAINT UQ_nginx_migration_path UNIQUE (group_id, namespace, application, service, location)
-      )`,
-  },
-  {
     // Nginx SPA > Production Tasimalari takibi (2026-09-14, kullanici talebi): uygulama
-    // basina gecis durumu/tarihi. Kaynak gorunum (hangi uygulamalar) MSSQL denetim
-    // tablolarindan hesaplanir; BURASI yalnizca insan girdisi: planlanan/gecis tarihi, not.
-    // config_* alanlarini "Tanim olustur" dugmesi doldurur (job kimligi + zaman).
+    // basina gecis durumu/tarihi, not ve tanim / silme job damgalari. Ekran 2026-11-30
+    // kaldirildi; tablo ve veri KALIR: in_use beyanini SPA Raporu / Intranet SPA okur-yazar
+    // (server/spa-report/index.cjs). nginx_migration_path_jobs (yol basina tanim job kaydi)
+    // ayni gun seed'den cikti; DB'deki tablo DROP edilmez.
     name: 'nginx_migration_tracking',
     sql: `
       CREATE TABLE nginx_migration_tracking (
@@ -3902,6 +3881,8 @@ async function seedPortalElements(pool) {
 // ── Playbook registry seed — idempotent ("yoksa ekle") ────────────────────────
 // awx_template_id her zaman NULL baslar; admin ekranindan veya ilgili env_var_name
 // (.env) ile doldurulur — ikisi de desteklenir (bkz. getEffectiveTemplateId).
+const NGINX_CONFIG_AUDIT_ACIKLAMA =
+  'bmw_nginx/nginx_config_audit/nginx_config_audit.yml - SPA/proxy tanimlarini tarar, dbo.Nginx_Config_Audit tablolarina yazar. Gunluk zamanlayin. Survey: tbmwans_pwd credential.';
 const PLAYBOOK_REGISTRY_SEED = [
   {
     key_name: 'jvm_heap_status',
@@ -4152,16 +4133,13 @@ const PLAYBOOK_REGISTRY_SEED = [
     env_var_name: 'SERVER_HUB_SCAN_TEMPLATE_ID',
   },
   {
-    // CIS NGINX Benchmark taramasi (2026-09-22): gunluk + Portal'dan target_hosts ile canli skor
-    // TARAMA TAZELEME (2026-09-24, kullanici: "yeni gelen uygulamalar tasima ekraninda
-    // hemen gorunsun"). Gunluk tarama yeni tanimi ertesi gune tasiyordu; Portal artik
-    // ayni is'i target_hosts ile ANINDA kosturabiliyor.
+    // Gunluk AWX zamanlamasi. Portal'daki "Taramayi tazele" tetikleyicisi (Production
+    // Tasimalari, target_hosts) ekranla birlikte 2026-11-30 kaldirildi.
     key_name: 'nginx_config_audit',
     display_name: 'Nginx Config Audit — Tarama',
     category: 'nginx',
     handler: 'nginx_config_audit',
-    description:
-      'bmw_nginx/nginx_config_audit/nginx_config_audit.yml — SPA/proxy tanimlarini tarar, dbo.Nginx_Config_Audit tablolarina yazar. Gunluk zamanlayin; Portal > Denetim > Production Tasimalari "Taramayi tazele" dugmesi target_hosts ile tek grup kosturur. Survey: tbmwans_pwd credential.',
+    description: NGINX_CONFIG_AUDIT_ACIKLAMA,
     playbook_path: null,
     env_var_name: 'NGINX_CONFIG_AUDIT_TEMPLATE_ID',
   },
@@ -4489,6 +4467,20 @@ async function seedPlaybookRegistry(pool) {
   } catch (err) {
     console.warn('[DB] opsx_legacy_operation aciklamasi guncellenemedi:', err.message);
   }
+  // nginx_config_audit aciklamasi kaldirilan "Taramayi tazele" dugmesini (Production Tasimalari,
+  // 2026-11-30) anlatiyordu. Ayni kural: YALNIZ metin BIREBIR eski seed ise guncellenir.
+  try {
+    await pool
+      .request()
+      .input('old_desc', NGINX_CONFIG_AUDIT_ESKI_ACIKLAMA)
+      .input('new_desc', NGINX_CONFIG_AUDIT_ACIKLAMA)
+      .query(
+        `UPDATE ansible_playbook_registry SET description = @new_desc
+          WHERE key_name = 'nginx_config_audit' AND CAST(description AS NVARCHAR(MAX)) = @old_desc`,
+      );
+  } catch (err) {
+    console.warn('[DB] nginx_config_audit aciklamasi guncellenemedi:', err.message);
+  }
   // spa_package_install ilk surumu (bd14d224) bastionlu akisi anlatiyordu; o surumle acilmis DB'de
   // satir eski metinle kalirdi. Ayni kural: YALNIZ metin BIREBIR eski seed ise guncellenir.
   const spaPaket = PLAYBOOK_REGISTRY_SEED.find((r) => r.key_name === 'spa_package_install');
@@ -4505,6 +4497,11 @@ async function seedPlaybookRegistry(pool) {
     console.warn('[DB] spa_package_install aciklamasi guncellenemedi:', err.message);
   }
 }
+
+// nginx_config_audit'in "Taramayi tazele" dugmesini anlatan eski seed aciklamasi (yalniz yukaridaki
+// birebir guncelleme icin).
+const NGINX_CONFIG_AUDIT_ESKI_ACIKLAMA =
+  'bmw_nginx/nginx_config_audit/nginx_config_audit.yml — SPA/proxy tanimlarini tarar, dbo.Nginx_Config_Audit tablolarina yazar. Gunluk zamanlayin; Portal > Denetim > Production Tasimalari "Taramayi tazele" dugmesi target_hosts ile tek grup kosturur. Survey: tbmwans_pwd credential.';
 
 // spa_package_install'in bastionlu ilk seed aciklamasi (yalniz yukaridaki birebir guncelleme icin).
 const SPA_PACKAGE_INSTALL_ESKI_ACIKLAMA =
@@ -5331,7 +5328,8 @@ async function setupTables() {
       sql: `ALTER TABLE nginx_migration_tracking ADD in_use_at DATETIME2 NULL`,
     },
     {
-      // Production Tasimalari > eski sunucudan tanim silme (2026-09-14): job damgasi.
+      // Production Tasimalari > eski sunucudan tanim silme (2026-09-14; ekran 2026-11-30
+      // kaldirildi, kolon ve veri kalir): job damgasi.
       table: 'nginx_migration_tracking',
       col: 'delete_job_id',
       sql: `ALTER TABLE nginx_migration_tracking ADD delete_job_id INT NULL`,

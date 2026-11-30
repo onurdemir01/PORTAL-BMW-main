@@ -37,7 +37,6 @@ const TEST_DIRS = [
   'server/inventory/__tests__',
   'server/ansible/__tests__',
   'server/nginx-expose/__tests__',
-  'server/nginx-migration/__tests__',
   'server/nginx-cis/__tests__',
   'server/nginx-console/__tests__',
   'server/nginx-loadtest/__tests__',
