@@ -1,4 +1,5 @@
-// servis-envanter.test.tsx — Nginx Hub › Tutarlılık › Servisler (2026-11-29).
+// servis-envanter.test.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Servisler (2026-11-29;
+// 2026-11-30'da Tutarlılık'tan taşındı, SpaEnvanter; Envanter varsayılan olarak Servisler'i açar).
 //
 //   SV1 Servisler görünümü: servis hükmü ve sayaçlar; filo uyarıları; Kural A varsayılan kova
 //       "Dönüştürülmeli", diğer kovanın satırı görünmez, kova sayıları yazar
@@ -6,7 +7,7 @@
 //   SV3 satır açılınca sunucu hücreleri: ölçülemedi "yok" değildir; sunucuya tıklamak onOpen
 //   SV4 okunamadı: ok:false yanıt LoadError gösterir
 //   SV5 CSV: servis satırları ve Kural A satırları sayılarıyla indirilir
-//   SV6 Paketler görünümü de filo uyarılarını gösterir
+//   SV6 Envanter varsayılanı Servisler; Paketler görünümü de filo uyarılarını gösterir
 //   SV7 "yalnız sorunlu" sorunsuz satırı gizler; arama namespace/uygulama içinde süzer; satır sayısı
 //   SV8 kaynak uyarıları: networkDomain okunamadı / hiç ölçülmedi / kesildi, SPA keşfi okunamadı,
 //       ölçülemeyip atlanan uygulamalar; sürüm kısmi; kırık include; host kipi kovası adı
@@ -14,7 +15,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { render } from '@/test/test-utils';
-import { DriftTab } from '@/components/nginx_console/DriftTab';
+import SpaEnvanter from '@/components/nginx_console/SpaEnvanter';
 import type { NcServisEnvanter, NcServisSatiri } from '@/api/nginxConsoleApi';
 
 const csv = vi.hoisted(() => vi.fn());
@@ -215,7 +216,7 @@ const govde = (): NcServisEnvanter => ({
   },
 });
 
-describe('Tutarlılık › Servisler', () => {
+describe('SPA Uygulamaları › Envanter › Servisler', () => {
   let servis: { govde: unknown; durum: number };
   beforeEach(() => {
     servis = { govde: govde(), durum: 200 };
@@ -223,8 +224,9 @@ describe('Tutarlılık › Servisler', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((u: string) => {
-        if (String(u).includes('/drift/servis')) return yanit(servis.govde, servis.durum);
-        if (String(u).includes('/drift/paket'))
+        if (String(u).includes('/spa-discovery/envanter/servis'))
+          return yanit(servis.govde, servis.durum);
+        if (String(u).includes('/spa-discovery/envanter/paket'))
           return yanit({ ok: true, groups: [], filo: govde().filo, tazeSaat: 3 });
         return yanit({ ok: true, groups: [], services: [], generatedAt: 'x' });
       }),
@@ -233,7 +235,7 @@ describe('Tutarlılık › Servisler', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const ac = async () => {
-    render(<DriftTab onOpen={onOpen} />);
+    render(<SpaEnvanter onOpen={onOpen} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Servisler' }));
     return screen.findByTestId('servis-envanter');
   };
@@ -289,7 +291,7 @@ describe('Tutarlılık › Servisler', () => {
 
   it('SV4 okunamadı: LoadError', async () => {
     servis = { govde: { ok: false, message: 'Servis envanteri hesaplanamadı: x' }, durum: 500 };
-    render(<DriftTab onOpen={() => {}} />);
+    render(<SpaEnvanter onOpen={() => {}} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Servisler' }));
     expect(await screen.findByTestId('servis-hata')).toBeTruthy();
     expect(screen.getByText('Servis envanteri okunamadı')).toBeTruthy();
@@ -317,8 +319,14 @@ describe('Tutarlılık › Servisler', () => {
     expect(satirlar2[0].slice(0, 3)).toEqual(['Dönüştürülmeli', 'x-prod', 'dogrudan-app']);
   });
 
-  it('SV6 Paketler görünümü filo uyarılarını gösterir', async () => {
-    render(<DriftTab onOpen={() => {}} />);
+  it('SV6 varsayılan Servisler; Paketler görünümü filo uyarılarını gösterir', async () => {
+    render(<SpaEnvanter onOpen={() => {}} />);
+    const servisSekmesi = await screen.findByRole('tab', { name: 'Servisler' });
+    expect(servisSekmesi.getAttribute('aria-selected')).toBe('true');
+    expect(await screen.findByTestId('servis-envanter')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Paketler' }));
+    expect(await screen.findByTestId('paket-tutarlilik')).toBeTruthy();
+    expect(screen.queryByTestId('servis-envanter')).toBeNull();
     expect(await screen.findByTestId('filo-uyarilari')).toHaveTextContent('birden çok filoda');
   });
 

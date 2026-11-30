@@ -250,5 +250,5 @@ function uygulamaSatiri(key, m, okunan) {
   };
 }
 
-// uygulamaSatiri: Tutarlilik > Servisler surum hukmunu AYNI fonksiyonla verir (iki hesap ayrismaz).
+// uygulamaSatiri: Envanter > Servisler surum hukmunu AYNI fonksiyonla verir (iki hesap ayrismaz).
 module.exports = { computePaketTutarlilik, sunucuDurumu, uygulamaSatiri, TAZE_SAAT };

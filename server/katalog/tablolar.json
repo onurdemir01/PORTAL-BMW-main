@@ -176,7 +176,7 @@
       {
         "tur": "portal",
         "ad": "Nginx Hub (konsol push, CIS, göç, yük testi)",
-        "dosya": "server/nginx-console/index.cjs:662",
+        "dosya": "server/nginx-console/index.cjs:664",
         "nasil": "per-run INSERT (nginx-cis/index.cjs:247, nginx-loadtest/baslat.cjs:181)",
         "ne_zaman": "Kullanıcı işlemi",
         "uzerinden": "server/ansible/is-kaydi.cjs"
@@ -2240,7 +2240,7 @@
         "ad": "Nginx Hub dokum isleme (history.ingestDump)",
         "dosya": "server/nginx-console/history.cjs:135",
         "nasil": "yalniz degisiklikte INSERT; bekleyen Portal yayini satirini UPDATE (:115)",
-        "ne_zaman": "Nginx dokum (fetch playbook) geldikce; arka plan tarayici 5 dk'da bir (server/nginx-console/index.cjs:1231)"
+        "ne_zaman": "Nginx dokum (fetch playbook) geldikce; arka plan tarayici 5 dk'da bir (server/nginx-console/index.cjs:1233)"
       },
       {
         "tur": "portal",
@@ -4430,7 +4430,7 @@
       },
       {
         "ad": "Nginx Konsol / eski sunucu",
-        "dosya": "server/nginx-console/index.cjs:555"
+        "dosya": "server/nginx-console/index.cjs:557"
       },
       {
         "ad": "Envanter Degisim gecmisi",
@@ -4948,7 +4948,7 @@
       },
       {
         "ad": "Nginx Konsol > SPA Kesfi",
-        "dosya": "server/nginx-console/index.cjs:779"
+        "dosya": "server/nginx-console/index.cjs:781"
       },
       {
         "ad": "Self Servis secenek kaynagi (SPA uygulamalari)",
@@ -4982,7 +4982,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (cluster tarama durumu)",
-        "dosya": "server/nginx-console/index.cjs:827"
+        "dosya": "server/nginx-console/index.cjs:829"
       }
     ],
     "saklama": "7 gun (parcali DELETE) - spa_discovery_loader.py:305",
@@ -5252,7 +5252,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi (RP eşleştirme)",
-        "dosya": "server/nginx-console/index.cjs:875"
+        "dosya": "server/nginx-console/index.cjs:877"
       }
     ],
     "saklama": "DELETE TOP(5000); RETENTION_DAYS=1 (bugün + dün)",
@@ -5372,7 +5372,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:849"
+        "dosya": "server/nginx-console/index.cjs:851"
       },
       {
         "ad": "Nginx ARK SPA Raporu",
@@ -5467,7 +5467,7 @@
       },
       {
         "ad": "Nginx Hub > Envanter",
-        "dosya": "server/nginx-console/index.cjs:550"
+        "dosya": "server/nginx-console/index.cjs:552"
       },
       {
         "ad": "Nginx Hub > Tutarlılık (drift)",
@@ -5576,7 +5576,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:894"
+        "dosya": "server/nginx-console/index.cjs:896"
       }
     ],
     "saklama": "DELETE TOP(5000) parti + commit; RETENTION_DAYS=3",
@@ -5649,7 +5649,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (/api/nginx-console/spa-discovery)",
-        "dosya": "server/nginx-console/index.cjs:814"
+        "dosya": "server/nginx-console/index.cjs:816"
       },
       {
         "ad": "Application Hub uygulama detayi",

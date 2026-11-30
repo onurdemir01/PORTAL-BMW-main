@@ -18,20 +18,29 @@
 // Birleşince anahtarlardan birini çöpe atmak, yalnız ona yetkisi olan kullanıcının
 // erişimini SESSİZCE kaldırırdı. Bu yüzden `kapsamGorunur` dışarıdan gelir: Kapsam alt
 // sekmesi yalnız eski `tab:nginx:spa` yetkisi olanlara görünür.
+//
+// ── ENVANTER (kullanıcı, 2026-11-30) ─────────────────────────────────────────────────
+// Tutarlılık'taki Servisler / Paketler buraya "Envanter" alt sekmesi olarak taşındı (SpaEnvanter).
+// Uçları (/spa-discovery/envanter/*) sunucuda `tab:nginx:spadiscovery`'ye bağlı; bu yüzden bölüm
+// `kesifGorunur` ile açılır — yalnız `tab:nginx:spa` yetkisi olan kullanıcıya 403 veren bir
+// ekran gösterilmez.
 import React, { useState } from 'react';
 import NginxSpaDiscovery from './NginxSpaDiscovery';
 import { NginxSpaAudit } from '@/components/DenetimPage';
+import SpaEnvanter from './SpaEnvanter';
 
-type Bolum = 'kesif' | 'kapsam';
+type Bolum = 'kesif' | 'envanter' | 'kapsam';
 
 interface Props {
   /** Eski `tab:nginx:spa` yetkisi — Ortamlar alt sekmesini açar. */
   kapsamGorunur: boolean;
   /** Eski `tab:nginx:spadiscovery` yetkisi — Gerçek Keşif alt sekmesini açar. */
   kesifGorunur: boolean;
+  /** Envanter'deki sunucu bağlantısı: Konfigürasyon sekmesinde o sunucuyu açar. */
+  onOpen: (host: string) => void;
 }
 
-export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur }: Props) {
+export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur, onOpen }: Props) {
   // İLK BÖLÜM YETKİYE GÖRE: yalnız Kapsam yetkisi olan kullanıcıya boş bir "Keşif"
   // ekranı açmak, "veri yok" ile "yetkin yok"u karıştırmak olurdu.
   const [bolum, setBolum] = useState<Bolum>(kesifGorunur ? 'kesif' : 'kapsam');
@@ -42,6 +51,13 @@ export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur }: Props)
       label: 'Uygulamalar',
       aciklama:
         'OpenShift (ARK) SPA uygulamaları — pod içinde nginx ölçümü, istek ve reverse proxy durumu',
+      gorunur: kesifGorunur,
+    },
+    {
+      id: 'envanter',
+      label: 'Envanter',
+      aciklama:
+        'Yeni PROD SPA filolarında (Glomo / Non-Glomo / Intranet) servis ve paket envanteri — tanım, sürüm ve networkDomain uygunluğu',
       gorunur: kesifGorunur,
     },
     {
@@ -91,7 +107,9 @@ export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur }: Props)
           ))}
         </div>
       )}
-      {etkin === 'kesif' ? <NginxSpaDiscovery /> : <NginxSpaAudit />}
+      {etkin === 'kesif' && <NginxSpaDiscovery />}
+      {etkin === 'envanter' && <SpaEnvanter onOpen={onOpen} />}
+      {etkin === 'kapsam' && <NginxSpaAudit />}
     </div>
   );
 }

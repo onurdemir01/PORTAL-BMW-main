@@ -1,10 +1,12 @@
-// paket-tutarlilik.test.tsx — Nginx Hub › Tutarlılık › Paketler (2026-11-16).
+// paket-tutarlilik.test.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Paketler (2026-11-16;
+// 2026-11-30'da Tutarlılık'tan taşındı, SpaEnvanter).
 //
 // Kullanıcı: "Glomo sunucularının her zaman ve her şartta eşit olduğunu bilmek istiyorum."
-//   PK1 sekme varsayılan olarak Paketler'i açar; FARKLI hükmü, sapan hücre ve fark adı görünür
+//   PK1 Envanter'de Paketler seçilince FARKLI hükmü, sapan hücre ve fark adı görünür; Tutarlılık
+//       ucu (/drift) çağrılmaz
 //   PK2 ölçülemeyen sunucu: hüküm ÖLÇÜLEMEDİ, nedeni yazar; "eşit" denmez
 //   PK3 okunamadı ≠ eşit: ok:false / listesiz yanıt LoadError gösterir, grup kartı çizilmez
-//   PK4 Konfigürasyon görünümüne geçiş eski dosya karşılaştırmasını çağırır
+//   PK4 Tutarlılık yalnız Konfigürasyon: iç seçici yok, Paketler/Servisler yok, /drift çağrılır
 //   PK5 okunamayan paket OKUNAMADI hücresi ve "okunamadı" rozeti; bayat .gz/.br hücrede yazar;
 //       "birebir aynı" metni yalnız EŞİT'te
 //   PK6 filo özeti (filoOzeti): fark türüne göre sayılar, en eski ölçüm ve eskiyse uyarı
@@ -12,6 +14,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import { DriftTab } from '@/components/nginx_console/DriftTab';
+import SpaEnvanter from '@/components/nginx_console/SpaEnvanter';
 import type { NcPaketGrup } from '@/api/nginxConsoleApi';
 
 const yanit = (govde: unknown, status = 200) =>
@@ -101,7 +104,7 @@ const farkliGrup: NcPaketGrup = {
   tanimsiz: [],
 };
 
-describe('Tutarlılık › Paketler', () => {
+describe('SPA Uygulamaları › Envanter › Paketler', () => {
   let paket: { govde: unknown; durum: number };
   let driftCagrildi: boolean;
   beforeEach(() => {
@@ -113,7 +116,8 @@ describe('Tutarlılık › Paketler', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((u: string) => {
-        if (String(u).includes('/drift/paket')) return yanit(paket.govde, paket.durum);
+        if (String(u).includes('/spa-discovery/envanter/paket'))
+          return yanit(paket.govde, paket.durum);
         if (String(u).includes('/drift')) {
           driftCagrildi = true;
           return yanit({ ok: true, groups: [], services: [], generatedAt: 'x' });
@@ -124,8 +128,15 @@ describe('Tutarlılık › Paketler', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('PK1 varsayılan Paketler: FARKLI hükmü, sapan hücre ve fark adı', async () => {
-    render(<DriftTab onOpen={() => {}} />);
+  // Envanter varsayılan olarak Servisler'i açar; Paketler iç seçiciden seçilir.
+  const ac = async () => {
+    const r = render(<SpaEnvanter onOpen={() => {}} />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Paketler' }));
+    return r;
+  };
+
+  it('PK1 Paketler: FARKLI hükmü, sapan hücre ve fark adı', async () => {
+    await ac();
     expect(await screen.findByTestId('paket-hukum-glomo')).toHaveTextContent('FARKLI');
     expect(screen.getByText('fund-coach-app-v0')).toBeTruthy();
     const key = 'ges-pension-fund-ch-prod/fund-coach-app-v0';
@@ -162,7 +173,7 @@ describe('Tutarlılık › Paketler', () => {
         },
       ],
     };
-    render(<DriftTab onOpen={() => {}} />);
+    await ac();
     expect(await screen.findByTestId('paket-hukum-glomo')).toHaveTextContent('ÖLÇÜLEMEDİ');
     expect(screen.getByText(/ORNGXAP34: son ölçüm 5 saat önce/)).toBeTruthy();
     expect(screen.getByTestId('paket-hukum-glomo').textContent).toBe('ÖLÇÜLEMEDİ');
@@ -171,23 +182,26 @@ describe('Tutarlılık › Paketler', () => {
 
   it('PK3 okunamadı: ok:false ve listesiz yanıt LoadError; kart çizilmez', async () => {
     paket = { govde: { ok: false, message: 'Paket tutarlılığı hesaplanamadı: x' }, durum: 500 };
-    const { unmount } = render(<DriftTab onOpen={() => {}} />);
+    const { unmount } = await ac();
     expect(await screen.findByTestId('paket-hata')).toBeTruthy();
     expect(screen.getByText('Paket tutarlılığı okunamadı')).toBeTruthy();
     expect(screen.queryByTestId('paket-grup-glomo')).toBeNull();
     unmount();
     paket = { govde: { ok: true }, durum: 200 };
-    render(<DriftTab onOpen={() => {}} />);
+    await ac();
     expect(await screen.findByTestId('paket-hata')).toBeTruthy();
     expect(screen.getByText(/beklenen biçimde değil/)).toBeTruthy();
   });
 
-  it('PK4 Konfigürasyon görünümü eski dosya karşılaştırmasını açar', async () => {
+  it('PK4 Tutarlılık yalnız Konfigürasyon: iç seçici, Paketler ve Servisler yok', async () => {
     render(<DriftTab onOpen={() => {}} />);
-    await screen.findByTestId('paket-hukum-glomo');
-    fireEvent.click(screen.getByRole('tab', { name: 'Konfigürasyon' }));
     await waitFor(() => expect(driftCagrildi).toBe(true));
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Paketler' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Servisler' })).toBeNull();
     expect(screen.queryByTestId('paket-tutarlilik')).toBeNull();
+    expect(screen.queryByTestId('servis-envanter')).toBeNull();
+    expect(await screen.findByText('Karşılaştırılacak grup yok.')).toBeTruthy();
   });
 
   it('PK5 okunamadı hücresi, bayat sıkıştırma ve ÖLÇÜLEMEDİ metni', async () => {
@@ -225,7 +239,7 @@ describe('Tutarlılık › Paketler', () => {
         },
       ],
     };
-    render(<DriftTab onOpen={() => {}} />);
+    await ac();
     expect((await screen.findByTestId('paket-hukum-glomo')).textContent).toBe('ÖLÇÜLEMEDİ');
     expect(screen.getByTestId(`paket-hucre-${key}-ORNGXAP34`).textContent).toBe('OKUNAMADI');
     expect(screen.getByTestId(`paket-hucre-${key}-ORNGXP41`).textContent).toContain(
@@ -262,7 +276,7 @@ describe('Tutarlılık › Paketler', () => {
         },
       ],
     };
-    render(<DriftTab onOpen={() => {}} />);
+    await ac();
     const o = await screen.findByTestId('paket-ozet-glomo');
     expect(o).toHaveTextContent('0 sürüm farkı · 1 dosya/config farkı');
     expect(o).toHaveTextContent('2 tanımsız dizin');

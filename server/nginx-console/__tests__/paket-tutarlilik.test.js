@@ -1,4 +1,5 @@
-// server/nginx-console/__tests__/paket-tutarlilik.test.js - Tutarlilik > Paketler (2026-11-16).
+// server/nginx-console/__tests__/paket-tutarlilik.test.js - SPA Uygulamalari > Envanter > Paketler
+// (2026-11-16; 2026-11-30 Tutarlilik'tan tasindi).
 //
 // Kullanici: "Glomo sunucularinin her zaman ve her sartta esit oldugunu bilmek istiyorum." Ayni gun
 // elle karsilastirmada 230 uygulamadan 24'u farkliydi (atlanmis deployment, ayni surumde farkli
@@ -12,7 +13,8 @@
 //   PT5 hicbir sunucuda tanimli olmayan dizin karsilastirilmaz, tanimsiz sayilir
 //   PT6 @@SPAPKG ayristirma: CRLF, bicim disi satir, bolum yokken null
 //   PT7 ozet yan dosyasi eski semadaysa (pkgs yok) yeniden uretilir
-//   PT8 uctan uca: raw/<HOST>.txt + _seen.json -> /drift/paket yaniti (gercek grup listesi)
+//   PT8 uctan uca: raw/<HOST>.txt + _seen.json -> /spa-discovery/envanter/paket yaniti (gercek grup
+//       listesi)
 //   PT9 okunamayan uygulama (www giremedi, dosya okunamadi) esit sayilmaz; okunabilenler farkliysa farkli
 //   PT10 karsilastirilacak uygulama yoksa (dizin yok / bos bolum) hukum esit degil
 //   PT11 kaynagindan eski .gz/.br (bayat sikistirma) esit dedirtmez
@@ -284,7 +286,7 @@ test('PT7 eski semadaki ozet yan dosyasi (pkgs yok) kullanilmaz, dokumden yenide
   assert.equal(yan.ozetSurumu, 2, 'yan dosya yeni semayla yeniden yazilmali');
 });
 
-test('PT8 uctan uca: raw dokumleri + _seen.json -> /drift/paket yaniti (uc filo, filolar.cjs)', () => {
+test('PT8 uctan uca: raw dokumleri + _seen.json -> /spa-discovery/envanter/paket yaniti (uc filo, filolar.cjs)', () => {
   const dir = geciciDizin();
   const idx = require('../index.cjs');
   const { filolar } = require('../filolar.cjs');

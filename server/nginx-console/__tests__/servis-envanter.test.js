@@ -1,4 +1,5 @@
-// server/nginx-console/__tests__/servis-envanter.test.js - Tutarlilik > Servisler (2026-11-29).
+// server/nginx-console/__tests__/servis-envanter.test.js - SPA Uygulamalari > Envanter > Servisler
+// (2026-11-29; 2026-11-30 Tutarlilik'tan tasindi).
 //
 // Kullanici: Glomo ve Glomo disi (her servis ayri) icin tanimlar tum sunucularda esit mi, surumler esit
 // mi, networkDomain uygun mu (Kural B); OCP route'undan dogrudan istek alan hicbir uygulama
@@ -9,7 +10,7 @@
 //       dizin cok_servis uyarisi verir
 //   SE3 payda filonun tumu: servis vhost'u olmayan sunucu tanim 'yok' (servisYok) hucresi alir, dusmez
 //   SE4 tanim imzasi farki (location farkli) -> tanimDurumu farkli; bir sunucuda yoksa eksik
-//   SE5 surum hukmu Paketler ile AYNI: ayni girdi /drift/paket ile ayni durum ve fark
+//   SE5 surum hukmu Paketler ile AYNI: ayni girdi Paketler ucu ile ayni durum ve fark
 //   SE6 dokumu olmayan ya da bayat sunucu varken servis hukmu esit degil (olculemedi)
 //   SE7 Kural B tablosu: internet uygun; intranet ihlal; yok ihlal (varsayilan); farkli / belirsiz /
 //       olculemedi bilinmiyor; eksikCluster > 0 kismi
@@ -18,7 +19,7 @@
 //   SE9 Kural A kovalari; RP ya da istek olculemeyen satir donusturulmeli'ye girmez; internet filo
 //       sunucusu olculemediyse "tanimsiz" hukmu verilmez
 //   SE10 intranet filosunda networkDomain internet -> intranet-filo-internet ihlali
-//   SE11 uctan uca: raw/<HOST>.txt + _seen.json + sahte ND / SPA -> /drift/servis yaniti; IP ve ham sha
+//   SE11 uctan uca: raw/<HOST>.txt + _seen.json + sahte ND / SPA -> Servisler ucu yaniti; IP ve ham sha
 //        sizmaz; SPA kesfi reddedilirse spa.okunamadi dolar
 //   SE12 host kipi vhost'u (conf.d/<app>-<ns>.conf) servis degil: HOST_KIPI kovasi, cok_servis yok;
 //        ns '-prod'suz da ayni
@@ -26,7 +27,7 @@
 //   SE14 dokumde olmayan include: servisin tanimsiz hucresi olculemedi (yok degil); Kural A filosu olculemedi
 //   SE15 networkDomain hic olculmedi (tablo bos / hepsi olculmedi): Kural A nd.olcumYok, Kural B nd-olcum-yok
 //   SE16 filoTanimKumesi bos filo olculemedi; conf haritasi okunamayan sunucu conf-okunamadi
-//   SE17 Admin olmayana networkDomain ve Kural A gitmez (yetkiyeGoreKirp; /drift/servis ucu)
+//   SE17 Admin olmayana networkDomain ve Kural A gitmez (yetkiyeGoreKirp; Servisler ucu)
 'use strict';
 
 const { test } = require('node:test');
@@ -569,7 +570,7 @@ const dokum = (host, files, pkgSatirlari) =>
 const pkgSatir = (ns, app) =>
   `${ns}\t${app}\tvar\t1.0.0-1-prod\tf1f1f1f1f1f1\td2d2d2d2d2d2\t10\t2026-11-04 04:03\t1`;
 
-test('SE11 uctan uca: dokumler + sahte ND / SPA -> /drift/servis yaniti', async () => {
+test('SE11 uctan uca: dokumler + sahte ND / SPA -> Servisler ucu yaniti', async () => {
   const dir = geciciDizin();
   const idx = require('../index.cjs');
   const { filolar } = require('../filolar.cjs');

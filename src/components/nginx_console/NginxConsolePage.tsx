@@ -526,6 +526,7 @@ export default function NginxConsolePage() {
         <NginxSpaBirlesik
           kesifGorunur={canSee('tab:nginx:spadiscovery')}
           kapsamGorunur={canSee('tab:nginx:spa')}
+          onOpen={(h) => go('config', h)}
         />
       )}
       {tab === 'api' && canSee('tab:nginx:api') && <NginxApiEnvanteri />}

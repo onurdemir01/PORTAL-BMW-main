@@ -1,4 +1,5 @@
-// src/components/nginx_console/PaketTutarlilik.tsx — Nginx Hub › Tutarlılık › Paketler (2026-11-16).
+// src/components/nginx_console/PaketTutarlilik.tsx — Nginx Hub › SPA Uygulamaları › Envanter ›
+// Paketler (2026-11-16; 2026-11-30'da Tutarlılık'tan taşındı, SpaEnvanter).
 //
 // Kullanici: "Glomo sunucularinin her zaman ve her sartta esit oldugunu bilmek istiyorum." Yeni
 // PROD SPA filolarinda (2026-11-28: Glomo / Non-Glomo / Intranet, filolar.cjs; filo uyarilari

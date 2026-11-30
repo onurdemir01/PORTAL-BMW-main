@@ -1051,7 +1051,8 @@ module.exports = {
   isSpaApp,
   isSpaLabel,
   migrationGroups,
-  // conf.d ad kurali (<SERVIS>-<ORTAM>): Tutarlilik > Servisler de ayni kurali kullanir (kopyalanmaz).
+  // conf.d ad kurali (<SERVIS>-<ORTAM>): SPA Uygulamalari > Envanter > Servisler de ayni kurali
+  // kullanir (kopyalanmaz).
   servisOfVhost,
   SPA_RE,
   _hostOf: hostOf,
