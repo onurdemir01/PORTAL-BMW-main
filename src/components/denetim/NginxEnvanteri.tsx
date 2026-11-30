@@ -66,10 +66,11 @@ import { OrtamRozeti, ortamAdi, ortamRengi } from './NginxOrtamRozeti';
 const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
 
 // ── Ortam ────────────────────────────────────────────────────────────────────────
-// Sunucu tarafı satıra ad kalıbından ortam koyar (envByName: PROD/QA/TEST/DEV/EDU/BILINMIYOR).
-// Tablodaki `env` yalnız production/non-production; kalıp dışı sunucu "Kalıp dışı" kovasında
-// görünür (sessizce bir ortama atılmaz).
-const ORTAM_SIRA = ['PROD', 'QA', 'TEST', 'DEV', 'EDU', 'BILINMIYOR'] as const;
+// Sunucu tarafı satıra ad kalıbından ortam koyar (envByName: PROD/QA/TEST/DEV/EDU/ALPHA/BILINMIYOR;
+// nginx kalıbı dışındaki adlarda rakamlardan önceki harf: P/Q/T/D/A). Tablodaki `env` yalnız
+// production/non-production; kalıp dışı sunucu "Kalıp dışı" kovasında görünür (sessizce bir ortama
+// atılmaz).
+const ORTAM_SIRA = ['PROD', 'QA', 'TEST', 'DEV', 'EDU', 'ALPHA', 'BILINMIYOR'] as const;
 export function ortamOf(h: NginxInvHost): string {
   const e = (h.envByName || '').toUpperCase();
   if (e && e !== 'BILINMIYOR') return e;

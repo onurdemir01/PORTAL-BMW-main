@@ -4,13 +4,14 @@
 // dosyada durur ki iki bileşen birbirini import etmesin (döngü olmasın).
 import React from 'react';
 
-const ORTAM_AD: Record<string, string> = { BILINMIYOR: 'Kalıp dışı' };
+const ORTAM_AD: Record<string, string> = { ALPHA: 'Alpha', BILINMIYOR: 'Kalıp dışı' };
 const ORTAM_RENK: Record<string, string> = {
   PROD: 'var(--nh-hub)',
   QA: 'var(--status-info)',
   TEST: 'var(--accent)',
   DEV: 'var(--ah-hue)',
   EDU: 'var(--bh-hue)',
+  ALPHA: 'var(--status-warning)',
   BILINMIYOR: 'var(--status-neutral)',
 };
 export const ortamAdi = (o: string) => ORTAM_AD[o] || o;

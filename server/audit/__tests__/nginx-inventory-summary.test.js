@@ -164,6 +164,26 @@ test('ortam: ad kalibi tablo degerini duzeltir, celisenler sayilir, kalip disi t
   assert.equal(prod.hosts, 3);
 });
 
+// 2026-11-30: nginx kalibi disindaki adlar genel harf kuralina gore (P/Q/T/D/A); kalip yoksa tablo degeri.
+test('ortam: kalip disi adlar rakamdan onceki harften, hicbiri tutmazsa tablo degeri', () => {
+  const out = summarizeNginxInventory([
+    { hostname: 'ORCNOP01', env: 'non-production', location: '' },
+    { hostname: 'ORAIMT04', env: 'production', location: '' },
+    { hostname: 'ORABCA01', env: 'non-production', location: '' },
+    { hostname: 'ORABCX01', env: 'production', location: '' },
+  ]);
+  const by = Object.fromEntries(out.hosts.map((h) => [h.hostname, h]));
+  assert.equal(by.ORCNOP01.envByName, 'PROD');
+  assert.equal(by.ORCNOP01.env, 'production');
+  assert.equal(by.ORAIMT04.envByName, 'TEST');
+  assert.equal(by.ORAIMT04.env, 'non-production');
+  assert.equal(by.ORABCA01.envByName, 'ALPHA');
+  assert.equal(by.ORABCA01.env, 'non-production');
+  assert.equal(by.ORABCX01.envByName, 'BILINMIYOR');
+  assert.equal(by.ORABCX01.env, 'production');
+  assert.equal(out.totals.envCorrected, 2);
+});
+
 // SERVICE AYRINTISI (2026-10-14): ekran service satirina tiklayinca sunuculari ve nginx surumlerini
 // gosterir; uyelik kurali burada (hostnames), "too_many" yazan sunucular ayrica soylenir.
 test('service sunuculari (hostnames) ve listesi toplanmayan sunucular (too_many)', () => {
