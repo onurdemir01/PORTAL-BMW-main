@@ -1,5 +1,5 @@
 // src/components/intranetSpa.ts — Nginx ARK SPA > Intranet SPA geçiş takvimi: saf yardımcılar
-// (tarih gösterimi, süzgeç, sıralama, CSV, set ilerlemesi). Sayfa: IntranetSpaPage.tsx. Takvim, set
+// (tarih gösterimi, süzgeç, sıralama, CSV, set ilerlemesi). Sekme: IntranetSpaGecisler.tsx. Takvim, set
 // planı ve alan önceliği sunucuda (server/spa-report/intranet-takvim.cjs, intranet-set-plani.cjs);
 // burada yalnız gösterim ve DC başına ilerleme hesabı.
 import type { TakvimPlanSatir, TakvimSatir } from '@/api/arkSpaApi';

@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (Nginx ARK SPA › Intranet SPA, 2026-12-01; iki sekme: Envanter + Intranet SPA Offload Geçişleri)
+
+- Intranet SPA sayfası iki sekmeli: **Envanter** (varsayılan) ve **Intranet SPA Offload Geçişleri**. Envanter, 2026-11-27'de kaldırılan canlı Intranet SPA raporunu aynen geri getirir: ortam düğmeleri (varsayılan PROD), özet kutuları, Dynatrace / kurulum / beyan / değerlendirme / ekip süzgeçleri, arama, satır içi ekip beyanı ve açıklama, satır açılınca sunucu başına kurulum ayrıntısı, bantlar ve CSV. Geçişler sekmesi geçiş takvimi, set planı ve set ilerlemesidir; davranışı ve Admin yazma yetkisi değişmedi.
+- Derin link: sekme adresten seçilir, `/ark-spa/intranet-spa?tab=gecisler` (Geçişler) ve `?tab=envanter`; `?sekme=` de okunur. Parametre yoksa ya da bilinmeyen bir değerse Envanter açılır. Sekme değişince adres `?tab=` ile güncellenir (geçmişe eklenmez, öteki parametreler korunur). Yalnız açık sekme çizilir.
+- Paket kurulumu bölümü (yalnız Admin) kurulum durumuyla birlikte Envanter sekmesine, listenin altına taşındı.
+- `GET /api/spa-report/intranet` geri geldi (önbellekli, `?fresh=1`; hata 502, ham mesaj sızmaz). Yetki `/intranet` altındaki öteki uçlarla aynı (`ArkIntranetSpa`). İstemci `arkSpaApi.intranet` ve `Intranet*` tipleri geri geldi.
+- Test: `IntranetSpaEnvanter` IK1-IK5 (sekmeler, derin link, URL güncellemesi, paket kurulumunun yeri) ve IU1-IU9, IU-EK (eski envanter testleri), IU10 (rapor alınamadı, Yenile); takvim testleri `?tab=gecisler` ile girer, IT10 paket kurulumunun bu sekmede olmadığını sınar; `intranet` IS8 rapor ucunu yeniden uçtan okur, IS8b (önbellek, `?fresh=1`, 502); `arkSpaTakvim` AT5.
+
 ### Changed (Nginx Hub › SPA Uygulamaları › Envanter, 2026-11-30; Servisler ve Paketler Tutarlılık'tan taşındı)
 
 - Tutarlılık'taki "Servisler" ve "Paketler" görünümleri SPA Uygulamaları altında yeni "Envanter" alt sekmesine taşındı (iç seçici: Servisler varsayılan, Paketler). Hesap, filolar, ölçülemedi/yok ayrımı, networkDomain kuralı ve Kural A/B değişmedi. Bölümün kaynağı (Nginx Hub dökümü, `nginx_console_fetch`) Envanter içinde ayrıca yazar.

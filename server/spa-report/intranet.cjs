@@ -41,11 +41,13 @@
 // (ocp-platforms PLATFORM_CLUSTERS, Kapsam'in OpenShift sorgusuyla ayni liste) olan uygulamadir.
 // Disarida kalanlar SESSIZCE dusmez: platformDisi (platform + cluster'lar + sayi).
 //
-// GECIS TAKVIMI (2026-11-27): Intranet SPA SAYFASI artik bu raporu dogrudan gostermez; gecis
-// takvimini (intranet-takvim.cjs) gosterir ve route / Dynatrace / not alanlarini buradaki
-// satirlardan alir. Raporun HTTP ucu (GET /intranet) istemcisi kalmadigi icin kaldirildi;
-// loadIntranet / buildIntranetRapor (kurulum hesabi dahil) takvim, paket kurulumu ve Nginx Hub >
-// Kapsam & Tasima icin aynen kalir.
+// GECIS TAKVIMI (2026-11-27): gecis takvimi (intranet-takvim.cjs) route / Dynatrace / not
+// alanlarini buradaki satirlardan alir. loadIntranet / buildIntranetRapor (kurulum hesabi dahil)
+// takvim, paket kurulumu ve Nginx Hub > Kapsam & Tasima icin de kullanilir.
+//
+// IKI SEKME (2026-12-01): Intranet SPA sayfasi iki sekmelidir. "Envanter" bu raporu GET /intranet
+// ile dogrudan gosterir (2026-11-27'de kaldirilan uc geri geldi); "Intranet SPA Offload
+// Gecisleri" gecis takvimini (GET /intranet/takvim) gosterir. Sekme adresten secilir (?tab=).
 'use strict';
 
 const { intranetHosts, envOfHost, siteOfHost } = require('../audit/nginx-hosts.cjs');
@@ -426,6 +428,16 @@ async function loadIntranet(fresh, deps) {
 }
 
 function mountIntranet(router, deps) {
+  // RAPOR (Envanter sekmesi): onbellekli; ?fresh=1 onbellegi atlar.
+  router.get('/intranet', async (req, res) => {
+    try {
+      res.json(await loadIntranet(String(req.query.fresh || '') === '1', deps));
+    } catch (err) {
+      console.error('[IntranetSPA] rapor hatasi:', err.message);
+      res.status(502).json({ ok: false, message: 'Intranet SPA raporu geçici olarak alınamadı.' });
+    }
+  });
+
   // BEYAN: giris yapmis (ve sayfayi gorebilen) herkes. Kim yazdi OTURUMDAN kaydedilir ve gorunur -
   // beyan bir olcum degil bir ifadedir (SPA Raporu ile ayni kural).
   router.put('/intranet/declare', async (req, res) => {

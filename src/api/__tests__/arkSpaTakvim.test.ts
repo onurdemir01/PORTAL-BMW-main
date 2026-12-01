@@ -4,6 +4,7 @@
 //   AT2 gövde sınırı (413, HTML yanıt): genel "Yanıt okunamadı." yerine açık mesaj
 //   AT3 yükleme kilidi `beklenenKilit` adıyla gider
 //   AT4 set planı uçları: yol, yöntem, gövde (set düzeltmesi, plan önizle / yükle)
+//   AT5 Envanter raporu (2026-12-01, Intranet SPA > Envanter): GET /intranet, ?fresh=1 yalnız tazelemede
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arkSpaApi } from '@/api/arkSpaApi';
 
@@ -108,5 +109,18 @@ describe('arkSpaApi takvim uçları', () => {
         },
       ],
     ]);
+  });
+
+  it('AT5 envanter raporu: GET /intranet, tazeleme ?fresh=1', async () => {
+    const f = vi.fn().mockImplementation(() => Promise.resolve(yanit(200, { ok: true, rows: [] })));
+    vi.stubGlobal('fetch', f);
+    expect(await arkSpaApi.intranet()).toEqual({ ok: true, rows: [] });
+    await arkSpaApi.intranet(true);
+    expect(f.mock.calls.map((c) => c[0])).toEqual([
+      '/api/spa-report/intranet',
+      '/api/spa-report/intranet?fresh=1',
+    ]);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(yanit(502, '<html>')));
+    expect(await arkSpaApi.intranet()).toEqual({ ok: false, message: 'Yanıt okunamadı.' });
   });
 });
