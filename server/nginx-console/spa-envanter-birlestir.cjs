@@ -1079,12 +1079,14 @@ function beklenenFiloKumesi(deploy) {
 
 /**
  * Sunucunun .version'u OCP etiketine gore (yalniz Admin): surumu yoksa null (karsilastirilacak bir sey yok);
- * OCP etiketi tek degil / bayat / okunamadiysa 'olculemedi' (esit DENMEZ).
+ * OCP etiketi tek degil / bayat / okunamadiysa 'olculemedi' (esit DENMEZ). Beklenen PROD cluster'i eksikse
+ * (okuma yok / gecersiz) satir hukmu gibi: kanitli fark kalir, 'esit' DENMEZ.
  */
 function ocpHucresi(version, o) {
   if (version == null || String(version).trim() === '') return null;
   if (!o?.ocpEtiket || o.bayat) return 'olculemedi';
-  return OZ.surumKarsilastir(version, o.ocpEtiket);
+  const k = OZ.surumKarsilastir(version, o.ocpEtiket);
+  return k === 'esit' && (o.eksikCluster || 0) > 0 ? 'olculemedi' : k;
 }
 
 /** PROD uygulamasinin uygulama x sunucu matrisi (filo sirasiyla; cogunluktan farkli alanlar isaretli). */

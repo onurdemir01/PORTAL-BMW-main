@@ -754,6 +754,7 @@ function surumHukmu(satir, sunucular) {
     toplam: tum.length,
     eksikTaze,
     eksikBayat,
+    okunamayan: (satir?.okunamayan || []).map(U),
     cogunluk: satir?.cogunluk?.version ?? null,
     varyantlar: (satir?.varyantlar || []).map((v) => ({ version: v.version, hosts: v.hosts })),
   };
@@ -820,6 +821,20 @@ const OCP_KARSILASTIRMA = Object.freeze({
   geride: 'nginx-geride',
   ileride: 'nginx-ileride',
 });
+
+/**
+ * Nginx tarafi eksik mi: toplu S3 etiketi (surum-farkli / icerik-farkli olculemedi'yi ezer) yerine filo
+ * basina bakilir; bayat / dokumsuz / paketi okunamayan sunucu ya da olculemedi filo varsa eksik.
+ */
+function nginxKismi(surum) {
+  if (surum?.durum === 'olculemedi') return true;
+  return Object.values(surum?.filolar || {}).some(
+    (h) =>
+      h?.durum === 'olculemedi' ||
+      (h?.olculen ?? 0) < (h?.toplam ?? 0) ||
+      (h?.okunamayan?.length ?? 0) > 0,
+  );
+}
 
 /** Nginx surum varyantlari (uygulamanin bulundugu filolar; surum okunmayan sunucu atlanir) -> surum -> sunucu. */
 function nginxSurumleri(surum) {
@@ -905,7 +920,7 @@ function ocpSurumHukmu(g) {
   );
   const durum = sonuclar.size === 1 ? OCP_KARSILASTIRMA[[...sonuclar][0]] || 'farkli' : 'farkli';
   const sebep = ocpEtiketleri.length > 1 ? 'ocp-cluster-farkli' : null;
-  const kismi = g.surum?.durum === 'olculemedi' || eksikCluster > 0;
+  const kismi = nginxKismi(g.surum) || eksikCluster > 0;
   if (durum === 'esit' && kismi)
     return {
       ...temel,

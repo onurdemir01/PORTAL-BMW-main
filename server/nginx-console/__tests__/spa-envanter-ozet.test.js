@@ -1746,6 +1746,68 @@ test('SO31 ocpSurumHukmu: olculemedi esit DENMEZ; bayat etiketi korur; kismi far
   const nOlc = surumV('olculemedi', { intranet: [['1.0.0-1-prod', 1]] });
   assert.equal(h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), nOlc).sebep, 'nginx-kismi');
   assert.equal(h(u(ocpOk('orocpprod1', '0.9.0-1-prod')), nOlc).durum, 'nginx-ileride');
+  // Toplu etiket olculemedi degil (icerik-farkli ezer) ama bir filoda bayat sunucu / olculmeyen filo var:
+  // filo basina bakilir, esit DENMEZ.
+  const glomo = O.surumHukmu(
+    {
+      fark: ['icerik'],
+      sunucular: [{}, {}],
+      cogunluk: { version: '1.0.0-1-prod' },
+      varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40', 'ORNGXP41'] }],
+    },
+    [
+      { host: 'ORNGXP40', olcum: 'olculdu' },
+      { host: 'ORNGXP41', olcum: 'olculdu' },
+      { host: 'ORNGXP42', olcum: 'bayat' },
+    ],
+  );
+  const intranet = O.surumHukmu(null, [{ host: 'ORNGXP50', olcum: 'bayat' }]);
+  const ezilen = O.surumOzeti({ glomo, intranet });
+  assert.equal(ezilen.durum, 'icerik-farkli');
+  const ez = h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), ezilen);
+  assert.deepEqual([ez.durum, ez.sebep, ez.kismi], ['olculemedi', 'nginx-kismi', true]);
+  // Yalniz bayat sunucu (filo etiketi icerik-farkli) da yeter.
+  const yalnizBayat = h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), O.surumOzeti({ glomo }));
+  assert.equal(yalnizBayat.sebep, 'nginx-kismi');
+  // Paketi okunamayan taze sunucu da Nginx tarafini eksik yapar.
+  const okn = O.surumHukmu(
+    {
+      fark: ['icerik'],
+      okunamayan: ['orngxp41'],
+      sunucular: [{}],
+      cogunluk: { version: '1.0.0-1-prod' },
+      varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40'] }],
+    },
+    [
+      { host: 'ORNGXP40', olcum: 'olculdu' },
+      { host: 'ORNGXP41', olcum: 'olculdu' },
+    ],
+  );
+  assert.deepEqual(okn.okunamayan, ['ORNGXP41']);
+  assert.equal(
+    h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), O.surumOzeti({ glomo: okn })).sebep,
+    'nginx-kismi',
+  );
+  // Tam olculen icerik-farkli filo: Nginx tarafi eksik degil, esit kalir.
+  const tam = O.surumHukmu(
+    {
+      fark: ['icerik'],
+      sunucular: [{}, {}],
+      cogunluk: { version: '1.0.0-1-prod' },
+      varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40', 'ORNGXP41'] }],
+    },
+    [
+      { host: 'ORNGXP40', olcum: 'olculdu' },
+      { host: 'ORNGXP41', olcum: 'olculdu' },
+    ],
+  );
+  const tamH = h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), O.surumOzeti({ glomo: tam }));
+  assert.deepEqual([tamH.durum, tamH.kismi], ['esit', false]);
+  // Sunuculari taze ama satiri okunmayan (dokum yok) filo: filo etiketi olculemedi yeter.
+  const dokumsuz = O.surumHukmu(null, [{ host: 'ORNGXP50', olcum: 'olculdu' }]);
+  assert.deepEqual([dokumsuz.durum, dokumsuz.olculen, dokumsuz.toplam], ['olculemedi', 1, 1]);
+  const dk = h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), O.surumOzeti({ glomo: tam, dokumsuz }));
+  assert.deepEqual([dk.durum, dk.sebep], ['olculemedi', 'nginx-kismi']);
 
   // Bayat okuma: hukum yok ama etiket gosterilir.
   const bayat = h(u(ocpOk('orocpprod1', '1.0.0-1-prod', { bayat: true })), ayni);

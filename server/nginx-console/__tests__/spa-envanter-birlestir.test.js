@@ -1535,6 +1535,23 @@ test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hat
     ],
     'PROD disi cluster beklenene girdi ya da eksik cluster listelenmedi',
   );
+  // Sunucu hucresi satir hukmuyle ayni kural: eksik cluster varken 'esit' DENMEZ, kanitli fark kalir.
+  const hucreE = (ns, app) =>
+    Object.fromEntries(
+      B.ayrintiYaniti(he, ns, app, true)
+        .sunucular.filter((s) => s.version)
+        .map((s) => [s.host, s.ocpKarsilastirma]),
+    );
+  const kartE = hucreE('kart-prod', 'kart-ui');
+  assert.ok(Object.keys(kartE).length > 0);
+  assert.ok(
+    Object.values(kartE).every((x) => x === 'olculemedi'),
+    'eksik PROD cluster varken sunucu hucresi esit dedi',
+  );
+  assert.deepEqual(
+    [hucreE('hesap-prod', 'hesap-ui').ORNGXP50, hucreE('hesap-prod', 'hesap-ui').ORNGXP51],
+    ['geride', 'olculemedi'],
+  );
 
   // Okuyucu hatasi: her PROD satiri sebepli olculemedi; kart 0 degil olculemedi sayisi.
   const ho = B.ozetKur(ocpGirdisi({ okunamadi: 'tablo yok', uygulamalar: [] }));
