@@ -13,7 +13,10 @@
 //   RZ6 kesfet durumlari: okuma yok / okunamadi -> okunamadi + sebep; tablo yok / kolon yok ayri ('0' DEGIL)
 //   RZ7 sentetik uygulama: (ns, is yuku) basina tek satir, cluster'lar birlesir, en kotu kapsam; imaj sinyali
 //       zayif, nginx-start.sh guclu; ayni (cluster, ns)'te eslesmeyen route -> dogrulanmali ve zayif kanit
-//   RZ8 kesildi cluster basina: okunan satir Run sayisindan az olan cluster kesildi; sayi Run'dan (satirdan DEGIL)
+//   RZ8 kesildi cluster basina: okunan satir Run sayisindan az olan cluster kesildi (tavan kesmese de: yukleyici
+//       satir dusurmus olabilir); sayi Run'dan (satirdan DEGIL)
+//   RZ10 capa ve satir sorgusu arasinda yeni kosu: gunu capadan farkli satir sessizce atilip 'tam olculdu'
+//       denmez -> cluster kesildi, kapsam ozeti 'kismi' (0 / olculdu DEGIL); imaj yolu okunmaz, tasinmaz
 //   RZ9 istek Dynatrace olcum indeksinden (spa-discovery ile ayni kural); Dynatrace okunamadi -> olculemedi
 'use strict';
 
@@ -272,11 +275,21 @@ test('RZ8 kesildi cluster basina; sayi Run sayimindan', () => {
   );
   assert.equal(r.apps.find((x) => x.application === 'a1').routesuz.kesildi, true);
   assert.equal(r.apps.find((x) => x.application === 'b1').routesuz.kesildi, false);
-  // Kesilme yoksa eksik okunan cluster kesildi DEGIL (savunma suzgecleri sayiyi dusurebilir).
-  const tam = RZ.kesfet(
-    okuma([capa('ark-prod-a', { sayi: 5 })], [nrSatiri('ark-prod-a', 'a-prod', 'a1')]),
+  // Tavan kesmese de Run sayisindan az satir okunan cluster eksik (yukleyici bozuk satiri dusurmus olabilir);
+  // platform / adsiz satir suzgeci 'donen'i dusurmez (Run sayimina girmis satir okunmustur).
+  const eksik = RZ.kesfet(
+    okuma([capa('ark-prod-a', { sayi: 3 })], [nrSatiri('ark-prod-a', 'a-prod', 'a1')]),
   );
-  assert.equal(tam.kumeler[0].kesildi, false);
+  assert.deepEqual([eksik.kumeler[0].donen, eksik.kumeler[0].kesildi], [1, true]);
+  assert.equal(eksik.apps[0].routesuz.kesildi, true);
+  assert.equal(OZ.routesuzKapsami(eksik.kumeler, new Set(['ark-prod-a'])).durum, 'kismi');
+  const suzulen = RZ.kesfet(
+    okuma(
+      [capa('ark-prod-a', { sayi: 2 })],
+      [nrSatiri('ark-prod-a', 'openshift-ingress', 'r1'), nrSatiri('ark-prod-a', 'a-prod', 'a1')],
+    ),
+  );
+  assert.deepEqual([suzulen.kumeler[0].donen, suzulen.kumeler[0].kesildi], [2, false]);
 });
 
 test('RZ9 istek Dynatrace olcum indeksinden; okunamadi -> olculemedi', () => {
@@ -310,4 +323,34 @@ test('RZ9 istek Dynatrace olcum indeksinden; okunamadi -> olculemedi', () => {
     d.apps.every((a) => a.istek === 'olculemedi'),
     'Dynatrace okunamadi yok sayildi',
   );
+});
+
+test('RZ10 capa farki: iki sorgu arasinda yeni kosu sessizce 0 / olculdu olmaz; imaj tasinmaz', async () => {
+  // Capa sorgusu D1'i (0 route'suz) gordu, satir sorgusu yeni kosunun (D2) satirlarini getirdi.
+  const r = RZ.kesfet(
+    okuma(
+      [capa('ark-prod-a', { sayi: 0, scanDate: '2026-12-01' })],
+      [nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui', { scan_date: '2026-12-02' })],
+    ),
+  );
+  const [k] = r.kumeler;
+  assert.deepEqual([k.donen, k.capaFarki, k.kesildi], [0, 1, true], 'capa farki sessizce atildi');
+  const ozet = OZ.routesuzKapsami(r.kumeler, new Set(['ark-prod-a']));
+  assert.equal(ozet.durum, 'kismi', 'capa farkli cluster tam olculdu sayildi');
+  assert.equal(ozet.altSinir, true);
+  // Ters yon: capa D2 (sayi 1), satir sorgusu eski D1'i getirdi.
+  const ters = RZ.kesfet(
+    okuma(
+      [capa('ark-prod-a', { sayi: 1, scanDate: '2026-12-02' })],
+      [nrSatiri('ark-prod-a', 'kart-prod', 'kart-ui', { scan_date: '2026-12-01' })],
+    ),
+  );
+  assert.equal(ters.kumeler[0].kesildi, true);
+  // Imaj yolu okunmaz ve sentetik satira tasinmaz.
+  const t = sahte({ kume: [kumeSatiri('ark-prod-a')] });
+  await RZ.oku({ clusters: KUMELER, query: t.query, sql });
+  const satir = t.cagrilar.find((c) => c.metin.includes('JOIN dbo.BMW_Spa_Discovery_NoRoute'));
+  assert.ok(!/\bn\.image\b/.test(satir.metin), 'imaj yolu okundu');
+  const g = RZ.kesfet(okuma([capa('ark-prod-a')], [nrSatiri('ark-prod-a', 'x-prod', 'x-ui')]));
+  assert.ok(!('images' in g.apps[0].routesuz), 'imaj yolu sentetik satira tasindi');
 });

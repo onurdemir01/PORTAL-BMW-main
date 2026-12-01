@@ -16,6 +16,9 @@
 //   - routesuz_kapsam 'route_ns' = yalniz route'u olan namespace'ler okundu: sayi ALT SINIRDIR ('yok' denmez).
 //   - Satir tavani (TOP N+1 + ORDER BY): kesilme tespit edilir; satiri tavanda kalan cluster 'kesildi' olur
 //     (kart 'en az N'). Capa sorgusu ayridir: satir kesilmesi sonraki cluster'larin capasini dusurmez.
+//   - Okunan satiri Run.routesuz'dan az olan ya da gunu capadan farkli satiri olan (iki sorgu arasinda yeni
+//     kosu) cluster da 'kesildi' olur: tavan kesmese de 'tam olculdu' denmez.
+//   - Imaj yolu okunmaz (ekran gostermiyor; tam registry yolu yanita girmez).
 //   - Ayni (cluster, namespace)'te is yukune baglanamayan route varsa (servis / is yuku okunamadi) o route'un
 //     gercek hedefi eslesenlere girmemistir: route'suz satir 'dogrulanmali' (zayif kanit, kirmizi hukum yok).
 // SINIR: yalniz ARK cluster'lari (kurum ayari; bos liste HATA, sessizce bos okunmaz).
@@ -58,7 +61,7 @@ function kumeSql(yer) {
 
 function satirSql(yer) {
   return `SELECT TOP (${ROUTESUZ_OKUMA_TAVAN + 1}) n.cluster, n.namespace, n.workload_kind, n.workload,
-       n.signal, n.image, CONVERT(varchar(10), n.scan_date, 23) AS scan_date
+       n.signal, CONVERT(varchar(10), n.scan_date, 23) AS scan_date
   FROM (${capaSql(yer)}) v
   JOIN dbo.BMW_Spa_Discovery_NoRoute n
     ON n.cluster = v.cluster AND n.scan_date = v.scan_date
@@ -117,7 +120,8 @@ const olculduMu = (k) => !!k && Number.isFinite(k.sayi) && KAPSAMLAR.has(k.kapsa
  * Okuma + SPA kesfi baglami -> route'suz kesif (SAF).
  *   durum      'var' | 'tablo-yok' | 'kolon-yok' | 'okunamadi'
  *   kumeler    capa basina: sayi (Run routesuz; kesilse de dogru), kapsam ('cluster' | 'route_ns' | null =
- *              olculmedi), donen (okunan satir), kesildi (satir tavani bu cluster'in listesini kesti)
+ *              olculmedi), donen (capa gunlu okunan satir), capaFarki (gunu capadan farkli satir), kesildi (liste
+ *              eksik: Run sayisindan az satir ya da capa farki)
  *   apps       (ns, is yuku) basina SENTETIK uygulama (spa-discovery uygulamalar() bicimi, route alanlari bos,
  *              routeDurumu 'yok'); capasi olculmemis cluster'in satiri, platform namespace'i, capa gunu
  *              disindaki ve is yuku adi bos satir atilir.
@@ -143,6 +147,7 @@ function kesfet(okuma, b = {}) {
       sayi: Number.isFinite(k.sayi) ? k.sayi : null,
       kapsam: KAPSAMLAR.has(k.kapsam) ? k.kapsam : null,
       donen: 0,
+      capaFarki: 0,
       kesildi: false,
     });
   const eslesmeyen = b.eslesmeyenNs instanceof Set ? b.eslesmeyenNs : new Set();
@@ -151,26 +156,31 @@ function kesfet(okuma, b = {}) {
   for (const r of okuma.satirlar || []) {
     const kume = kumeHarita.get(L(r.cluster));
     if (!kume) continue;
-    kume.donen += 1;
     if (!olculduMu(kume)) continue;
-    if (String(r.scan_date || '').slice(0, 10) !== kume.scanDate) continue;
+    // Capa ve satir sorgusu ayri: arada yeni kosu yazildiysa satirin gunu capadan farklidir -> sayilmaz,
+    // cluster eksik isaretlenir (sessizce atilip 'tam olculdu' denmez).
+    if (String(r.scan_date || '').slice(0, 10) !== kume.scanDate) {
+      kume.capaFarki += 1;
+      continue;
+    }
+    kume.donen += 1;
     const ns = T(r.namespace);
     const wl = T(r.workload);
     if (!wl || !ns || platformNamespace(ns)) continue;
     const k = `${L(ns)}|${L(wl)}`;
     let a = gruplar.get(k);
     if (!a) {
-      a = { ns, wl, clusters: new Set(), kinds: new Set(), signals: new Set(), images: new Set() };
+      a = { ns, wl, clusters: new Set(), kinds: new Set(), signals: new Set() };
       gruplar.set(k, a);
     }
     a.clusters.add(kume.cluster);
     if (T(r.workload_kind)) a.kinds.add(T(r.workload_kind));
     if (T(r.signal)) a.signals.add(T(r.signal));
-    if (T(r.image)) a.images.add(T(r.image));
   }
-  // Satir tavani kestiyse, okunan satiri Run sayisindan az olan cluster'in listesi eksiktir.
-  if (okuma.kesildi)
-    for (const k of kumeHarita.values()) if (olculduMu(k) && k.donen < k.sayi) k.kesildi = true;
+  // Okunan satiri Run sayisindan az (satir tavani; yukleyicinin dusurdugu satir) ya da gunu capadan farkli
+  // satiri olan cluster'in listesi eksiktir: 'kesildi' (kart 'en az N'; 'tam olculdu' DEGIL).
+  for (const k of kumeHarita.values())
+    if (olculduMu(k) && (k.capaFarki > 0 || k.donen < k.sayi)) k.kesildi = true;
   const apps = [...gruplar.values()].map((a) => {
     const clusters = [...a.clusters].sort(varsayilanSira);
     const kapsamlar = clusters.map((c) => kumeHarita.get(L(c)).kapsam);
@@ -199,7 +209,6 @@ function kesfet(okuma, b = {}) {
       routesuz: {
         clusters,
         kinds: [...a.kinds].sort(varsayilanSira),
-        images: [...a.images].sort(varsayilanSira),
         kapsam,
         dogrulanmali,
         kesildi: clusters.some((c) => kumeHarita.get(L(c)).kesildi),

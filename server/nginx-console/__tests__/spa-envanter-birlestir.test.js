@@ -73,6 +73,8 @@
 //        olan satir; yanit ozeti olculdu (sayi Run'dan); taranan her cluster tam -> sezgi gereksiz; ayrinti acilir
 //   EB28 route'u baska cluster'da var: tek satir (route 'var', routesuz bilgi); ayni (cluster, ns)'te eslesmeyen
 //        route -> dogrulanmali, zayif kanit (zayifSebep 'routesuz'), kirmizi hukum yok
+//   EB28b ayni anahtarda SPA OLMAYAN route'lu satir (spa 'bilinmiyor' / 'hayir') route'suz SPA'yi yutmaz: sentetik
+//        satir onun yerine gecer; 'bilinmiyor' -> dogrulanmali (zayif, zayifSebep 'routesuz'), 'hayir' -> guclu
 //   EB29 Admin disi: route'suz satir ND tasimaz, rs karti ve routesuz ozeti herkese; FARKLI networkDomain ile
 //        Admin disi yanit BIREBIR ayni
 //   EB30 olculemedi != yok: tablo yok / kolon yok / okunamadi / routesuz NULL -> sebepli, sayi null; route_ns
@@ -2161,6 +2163,30 @@ test('EB28 route u baska cluster da var: tek satir, routesuz bilgi olarak; dogru
   // Zayif kanit kirmizi hukum uretmez.
   assert.equal(yeni.s8.risk404, false);
   assert.notEqual(yeni.deploy.seviye, 'ihlal');
+});
+
+test('EB28b SPA olmayan route lu satir route suz SPA yi yutmaz; bilinmiyor -> dogrulanmali', () => {
+  const h = B.ozetKur(
+    rsGirdi(
+      rsOkuma(
+        [rsKume('orocpprod1', { sayi: 1 }), rsKume('orocptest1', { sayi: 1 })],
+        [rsSatir('orocpprod1', 'api-prod', 'api'), rsSatir('orocptest1', 'x-dev', 'x')],
+      ),
+    ),
+  );
+  for (const y of [h.admin, h.yetkisiz]) {
+    const api = y.satirlar.filter((s) => s.namespace === 'api-prod');
+    const x = y.satirlar.filter((s) => s.namespace === 'x-dev');
+    assert.equal(api.length, 1, 'spa hayir route lu satir route suz SPA yi yuttu');
+    assert.equal(x.length, 1, 'spa bilinmiyor route lu satir route suz SPA yi yuttu');
+    assert.deepEqual([api[0].routeDurumu, api[0].nginxKaniti], ['yok', 'guclu']);
+    assert.deepEqual(
+      [x[0].routeDurumu, x[0].nginxKaniti, x[0].zayifSebep, x[0].routesuz.dogrulanmali],
+      ['yok', 'zayif', 'routesuz', true],
+    );
+    assert.equal(y.kartlar.rs.sayi, 2, 'olculen route suz SPA kartta 0 gorundu');
+    assert.equal(y.kartlar.rs.dogrulanmali, 1);
+  }
 });
 
 test('EB29 Admin disi: route suz satir ND tasimaz; farkli ND ile yanit birebir ayni; kart herkese', () => {

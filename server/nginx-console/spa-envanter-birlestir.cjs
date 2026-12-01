@@ -588,7 +588,7 @@ function listeSatiri(r, admin, ndSatir = null) {
   return o;
 }
 
-/** N1 liste bicimi (ND'den turemez, herkese): imaj yolu yalniz satir ayrintisinda. */
+/** N1 liste bicimi (ND'den turemez, herkese); imaj yolu okunmaz / gonderilmez. */
 function routesuzKisa(x) {
   return {
     clusters: x.clusters,
@@ -1198,14 +1198,42 @@ function ozetKur(girdi) {
     olcum: g.spa.olcum,
     dynatraceOkunamadi: !!g.spa.rpKapsam?.dynatraceOkunamadi,
   });
+  // Yalniz SPA (guclu / zayif) route'lu satira bilgi olarak yazilir. Ayni anahtardaki route'lu satir SPA DEGILSE
+  // (spa 'bilinmiyor': servis / is yuku okunamadi; 'hayir') route'suz SPA kaybolmasin: sentetik satir onun yerini
+  // alir; 'bilinmiyor' route o is yukunu hedefliyor olabilir -> dogrulanmali (zayif kanit, kirmizi hukum yok).
+  const spaRouteAnahtarlari = new Set(
+    routeApps
+      .filter((a) => OZ.spaMi({ nginxKaniti: OZ.nginxKaniti(a) }))
+      .map((a) => anahtarOf(a.namespace, a.application)),
+  );
+  const spaDisiRoute = new Map(
+    routeApps
+      .filter((a) => !spaRouteAnahtarlari.has(anahtarOf(a.namespace, a.application)))
+      .map((a) => [anahtarOf(a.namespace, a.application), a]),
+  );
   const routesuzEk = new Map();
   const sentetik = [];
+  const yerineGecen = new Set();
   for (const a of rs.apps) {
     const k = anahtarOf(a.namespace, a.application);
-    if (kesifAnahtarlari.has(k)) routesuzEk.set(k, a.routesuz);
-    else sentetik.push(a);
+    if (spaRouteAnahtarlari.has(k)) {
+      routesuzEk.set(k, a.routesuz);
+      continue;
+    }
+    const d = spaDisiRoute.get(k);
+    if (d) yerineGecen.add(k);
+    sentetik.push(
+      d && OZ.nginxKaniti(d) === 'olculemedi'
+        ? { ...a, weakEvidence: true, routesuz: { ...a.routesuz, dogrulanmali: true } }
+        : a,
+    );
   }
-  const apps = g.spa.okunamadi ? [] : [...routeApps, ...sentetik];
+  const apps = g.spa.okunamadi
+    ? []
+    : [
+        ...routeApps.filter((a) => !yerineGecen.has(anahtarOf(a.namespace, a.application))),
+        ...sentetik,
+      ];
   g.routesuzYanit = routesuzYaniti(rs, tarananKumeler(g.spa));
   // nowMs / ortamKumeleri: hukumlerin ortak zamani (enjekte edilir, DB saati degil) ve kurum ayarindaki ARK
   // ortam -> cluster listesi. Yeni kaynagin hukmu ctx'e YALNIZ kendi anahtarini ekler.

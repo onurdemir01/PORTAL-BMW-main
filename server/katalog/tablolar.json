@@ -4981,7 +4981,7 @@
       },
       {
         "ad": "Nginx Konsol > SPA Envanteri Ozet (route'suz SPA capasi: son basarili kosu, routesuz / routesuz_kapsam)",
-        "dosya": "server/nginx-console/routesuz.cjs:46"
+        "dosya": "server/nginx-console/routesuz.cjs:49"
       }
     ],
     "saklama": "7 gun (parcali DELETE) - spa_discovery_loader.py:351",
@@ -5006,11 +5006,11 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Envanteri Ozet (route'suz SPA)",
-        "dosya": "server/nginx-console/routesuz.cjs:63"
+        "dosya": "server/nginx-console/routesuz.cjs:66"
       }
     ],
     "saklama": "7 gun (parcali DELETE) - spa_discovery_loader.py:351",
-    "notlar": "Kapsam BMW_Spa_Discovery_Run.routesuz_kapsam'da: route_ns ise yalniz route'u olan namespace'ler okundu. Portal cluster basina son BASARILI kosunun gunuyle okur (NoRoute'un kendi MAX(scan_date)'i degil: 0 route'suz ile ok kosan cluster'in dunku satirlari tabloda kalir). Sahada dogrulanmadi.",
+    "notlar": "Kapsam BMW_Spa_Discovery_Run.routesuz_kapsam'da: route_ns ise yalniz route'u olan namespace'ler okundu. Portal cluster basina son BASARILI kosunun gunuyle okur (NoRoute'un kendi MAX(scan_date)'i degil: 0 route'suz ile ok kosan cluster'in dunku satirlari tabloda kalir). Okunan satir Run.routesuz'dan az ya da gunu capadan farkliysa cluster 'kesildi' (en az N). image kolonu okunmaz. Sahada dogrulanmadi.",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },

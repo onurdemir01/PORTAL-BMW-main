@@ -276,5 +276,12 @@ test('DB11 route suz okumasi sinirli, capa son basarili kosu, kirpma SESSIZ DEGI
   assert.match(RZ, /satirHam\.length > ROUTESUZ_OKUMA_TAVAN/, 'kirpma tespit edilmiyor');
   assert.match(RZ, /satirHam\.slice\(0, ROUTESUZ_OKUMA_TAVAN\)/, 'kirpilmiyor');
   assert.match(RZ, /kumeHam\.length > KUME_TAVANI/, 'capa kirpmasi tespit edilmiyor');
-  assert.match(RZ, /if \(okuma\.kesildi\)/, 'kirpma cagiranla PAYLASILMIYOR');
+  // Kirpma cagiranla paylasilir; cluster eksikligi (Run sayisindan az satir / capa farki) KOSULSUZ isaretlenir
+  // (yalniz tavan kestiginde degil: yukleyici satir dusurebilir, iki sorgu arasinda yeni kosu yazilabilir).
+  assert.match(RZ, /kesildi: !!okuma\.kesildi/, 'kirpma cagiranla PAYLASILMIYOR');
+  assert.match(
+    RZ,
+    /\n {2}for \(const k of kumeHarita\.values\(\)\)\n {4}if \(olculduMu\(k\) && \(k\.capaFarki > 0 \|\| k\.donen < k\.sayi\)\) k\.kesildi = true;/,
+    'cluster eksikligi kosulsuz isaretlenmiyor',
+  );
 });
