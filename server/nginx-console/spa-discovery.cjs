@@ -27,6 +27,7 @@
 const { isSpaApp } = require('../audit/spa-pattern.cjs');
 const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
 const { rpUygula } = require('./spa-rp.cjs');
+const { routeSinifi } = require('./spa-envanter-ozet.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
 const L = (s) =>
@@ -477,32 +478,29 @@ function kisaUsage(u) {
 }
 
 /**
- * AG (kullanici karari K1, 2026-10-01): route TLS termination'indan.
+ * AG (kullanici karari K1, 2026-10-01; kisa DNS kurali 2026-12-01): UZUN route'larin TLS termination'indan.
  *   passthrough -> internet, reencrypt -> intranet, ikisi birden -> karisik (RP internet gibi
  *   aranir, ayrica GORUNUR - Denetim bunu internet sayip gizliyor), yalniz edge/TLS'siz ->
- *   diger (siniflanmaz, RP aranmaz), yalniz NULL -> bilinmiyor.
+ *   diger (siniflanmaz, RP aranmaz), yalniz NULL -> bilinmiyor, uzun route yok -> yok.
+ * KISA DNS route'u (host'ta nokta yok) karara GIRMEZ, agSay.kisaDns ile ayrica sayilir; ozel alan adli
+ * route karara girer, agSay.ozel ile bilgi olarak sayilir. Tek kaynak: spa-envanter-ozet routeSinifi
+ * (Uygulamalar, Intranet SPA ve spa-rp ayni kurali kullanir).
  * Route BIR KEZ sayilir (ayni route birden cok is yukune eslesip cok satir uretebilir).
- * @param {Map<string, string|null>} term  'cluster|route' -> termination
+ * @param {Map<string, {term: string|null, host?: string}|string|null>} term  'cluster|route' -> termination
+ *   (host bilinmiyorsa yalniz termination metni; uzun sayilir)
+ * @param {string} [namespace]  ozel alan adi tespiti icin
  */
-function agKarari(term) {
-  const s = { passthrough: 0, reencrypt: 0, edge: 0, tlsYok: 0, bos: 0 };
-  for (const t of term.values()) {
-    if (t == null) s.bos += 1;
-    else if (t === '') s.tlsYok += 1;
-    else if (t === 'passthrough' || t === 'reencrypt') s[t] += 1;
-    else s.edge += 1;
-  }
-  const ag = (() => {
-    if (s.passthrough && s.reencrypt) return 'karisik';
-    if (s.passthrough) return 'internet';
-    if (s.reencrypt) return 'intranet';
-    if (s.edge || s.tlsYok) return 'diger';
-    return 'bilinmiyor';
-  })();
+function agKarari(term, namespace) {
+  const routes = [...term.values()].map((v) =>
+    typeof v === 'string' || v == null
+      ? { term: /** @type {string|null} */ (v), host: '' }
+      : /** @type {{term: string|null, host?: string}} */ (v),
+  );
+  const { sinif, sayac } = routeSinifi(routes, { namespace });
   // Yalniz sifirdan buyuk anahtarlar (yanit boyutu).
   const agSay = {};
-  for (const [k, v] of Object.entries(s)) if (v) agSay[k] = v;
-  return { ag, agSay };
+  for (const [k, v] of Object.entries(sayac)) if (v) agSay[k] = v;
+  return { ag: sinif, agSay };
 }
 
 /**
@@ -516,7 +514,7 @@ function agKarari(term) {
  *            'bilinmiyor' HICBIR route eslesmedi (olculemedi - "SPA degil" DEMEK DEGIL)
  *   istek    'var' | 'yok' | 'servis-yok' | 'olculemedi' | 'olcum-yok'  (Dynatrace)
  *   envanter 'kayitli' | 'kayitli-degil' | 'kismen' | 'olculemedi'  (route envanteri)
- *   ag       'internet' | 'intranet' | 'karisik' | 'diger' | 'bilinmiyor' (agKarari)
+ *   ag       'internet' | 'intranet' | 'karisik' | 'diger' | 'bilinmiyor' | 'yok' (agKarari; yalniz uzun route)
  *   agEnvanter 'uyumlu' | 'celisik' | 'envanterde-yok' | 'olculemedi' (ag degerini EZMEZ)
  * @param {{dynatraceOkunamadi?: boolean}} [opt]  Dynatrace sorgusu dustuyse TUM satirlar
  *   'olculemedi' (eskiden 'olcum-yok' gorunuyordu: okunamadi ile olcum yok karisiyordu).
@@ -561,7 +559,11 @@ function uygulamalar(rows, coverage, opt = {}) {
       m.set(k, a);
     }
     const rk = `${r.cluster}|${r.route}`;
-    if (!a.term.has(rk)) a.term.set(rk, r.termination === undefined ? null : r.termination);
+    if (!a.term.has(rk))
+      a.term.set(rk, {
+        term: r.termination === undefined ? null : r.termination,
+        host: r.host || '',
+      });
     if (r.inInventory === null) a.invOkunamadi = true;
     if (r.inInventory) {
       a.invBulundu.add(rk);
@@ -624,7 +626,7 @@ function uygulamalar(rows, coverage, opt = {}) {
           })();
       }
     }
-    const { ag, agSay } = agKarari(a.term);
+    const { ag, agSay } = agKarari(a.term, a.namespace);
     // ENVANTER CAPRAZ KONTROLU (ag'i EZMEZ): okunamadi > celisik > uyumlu > envanterde yok.
     // Envanterde bulunup termination_type kolonu gelmeyen route karsilastirilamaz.
     const agEnvanter = (() => {

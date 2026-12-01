@@ -496,7 +496,7 @@ async function servisUcu(req, res, opts = {}) {
     const fresh = String(req.query?.fresh || '') === '1';
     if (!fresh && _servisMemo && Date.now() - _servisMemo.at < SERVIS_MEMO_MS)
       return res.json(yetkiyeGoreKirp(_servisMemo.deger, isAdmin(req)));
-    const deger = await servisEnvanterYaniti(opts);
+    const deger = await servisEnvanterYaniti({ ...opts, fresh });
     _servisMemo = { at: Date.now(), deger };
     res.json(yetkiyeGoreKirp(deger, isAdmin(req)));
   } catch (err) {
@@ -509,17 +509,34 @@ async function servisUcu(req, res, opts = {}) {
  * uygunlugu) + Kural A.
  * Bir bilesen okunamazsa yanit yine doner, o kisim olculemedi olur ve sebebi yazilir (fail-loud):
  * nd.okunamadi, spa.okunamadi, filo.hata.
- * @param {{nowMs?: number, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>}} [opts]
+ * networkDomain Ozet ile AYNI kumeden (spaNdOku: yalniz ARK); Kural B hukmu Ozet ile ayni girdiyle verilir.
+ * @param {{nowMs?: number, fresh?: boolean, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>,
+ *          kural?: {kip: string, kaynak: string, hata: string|null}}} [opts]
  */
 const SERVIS_MEMO_MS = 60 * 1000;
 let _servisMemo = null;
+
+/**
+ * SPA envanteri networkDomain okumasi: Servisler (Kural B + Kural A) ve Ozet AYNI kumeden okur, yalniz ARK
+ * cluster'lari (kurum ayari ocp.platformKumeleri.ark). Iki uc farkli kume okursa ARK disi bir PROD cluster'indaki
+ * kopya satir ya da TOP 50000 kesilmesi ayni uygulamaya farkli hukum verdirir.
+ * @param {boolean} [fresh]
+ */
+function spaNdOku(fresh) {
+  const { platformKumeleri } = require('../audit/ocp-platforms.cjs');
+  return require('../app-hub/network-domain.cjs').oku({
+    clusters: platformKumeleri().ark || [],
+    fresh: !!fresh,
+  });
+}
+
 async function servisEnvanterYaniti(opts = {}) {
   const SE = require('./servis-envanter.cjs');
   const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
   const f = require('./filolar.cjs').filolar();
   const veriler = filoVerileri(f.filolar, 'servis envanteri', { harita: true });
-  const ndOku = opts.ndOku || (() => require('../app-hub/network-domain.cjs').oku({}));
+  const ndOku = opts.ndOku || (() => spaNdOku(opts.fresh));
   const spaHesap = opts.spaHesap || spaHesapPaylas;
   const [ndS, spaS] = await Promise.allSettled([ndOku(), spaHesap()]);
   const nd =
@@ -531,7 +548,16 @@ async function servisEnvanterYaniti(opts = {}) {
   if (spaS.status === 'rejected') spaOkunamadi = String(spaS.reason?.message || spaS.reason);
   else if (spaS.value?.tableMissing) spaOkunamadi = spaS.value.message || 'SPA keşif tablosu yok.';
   else spaApps = spaS.value?.apps || [];
-  const r = SE.servisEnvanterHesapla({ filolar: f.filolar, veriler, nd, nowMs });
+  // Kural B yerlesim sinifi Ozet ile ayni siniflayicidan: kural kipi + SPA kesfinin uzun route sinifi.
+  const kural = opts.kural || require('./spa-envanter-ozet.cjs').kuralKipiOku();
+  const r = SE.servisEnvanterHesapla({
+    filolar: f.filolar,
+    veriler,
+    nd,
+    nowMs,
+    spaApps,
+    kip: kural.kip,
+  });
   const tazeSaat = r.tazeSaat;
   const kuralA = SE.kuralAHesapla({
     ndUygulamalar: nd.uygulamalar,
@@ -557,9 +583,152 @@ async function servisEnvanterYaniti(opts = {}) {
       okunamadi: spaOkunamadi,
       hesaplandi: spaS.status === 'fulfilled' ? spaS.value?.hesaplandi || null : null,
     },
+    kural,
     filolar: r.filolar,
     kuralA,
   };
+}
+
+// ── SPA Envanter Ozeti (2026-12-01) ──────────────────────────────────────────────────────
+// Kullanici: "SPA'larin her ortamda kac internet / kac intranet oldugu, PROD'da Nginx'e deploy olup
+// olmadigi, surum / konfig / eslenik durumu, yanlis filodakiler ve 404 riski tek ekranda." Hesap SAF
+// modullerde (spa-envanter-birlestir.cjs + spa-envanter-ozet.cjs); burada kaynaklar okunur:
+//   SPA kesfi (spaHesapPaylas; devam eden hesaba katilir), networkDomain (spaNdOku, Servisler ile ayni: YALNIZ
+//   ARK cluster'lari: TOP 50000 kesilmesi baska platformun satirlariyla dolmasin), uc PROD filosu + Nginx Hub dokumu,
+//   servis tanim durumu (servis-envanter), eski RP gruplari ve kural kipi (kurum ayari).
+// Yanit 60 sn bellekte (Admin ve Admin disi ikisi birden; Admin disi sinifsiz AYRI hesaplanir); ayni anda
+// gelen istekler TEK hesabi bekler; ?fresh=1 atlar. Satir ayrintisi ayni hesaptan (/ozet/uygulama).
+// FAIL-LOUD: okunamayan kaynak yanitin okunamadi / veriSagligi alanlarina sebebiyle yazilir.
+const OZET_MEMO_MS = 60 * 1000;
+let _ozetMemo = null;
+let _ozetHesap = null;
+
+/**
+ * @param {{nowMs?: number, fresh?: boolean, ndOku?: () => Promise<object>,
+ *          spaHesap?: () => Promise<object>, kural?: {kip: string, kaynak: string, hata: string|null},
+ *          dnsGecis?: {kalip: string, kaynak: string, hata: string|null}}} [opts]
+ */
+async function spaEnvanterOzetiHesapla(opts = {}) {
+  const B = require('./spa-envanter-birlestir.cjs');
+  const OZ = require('./spa-envanter-ozet.cjs');
+  const SE = require('./servis-envanter.cjs');
+  const { ortamKumeleri } = require('../audit/ocp-platforms.cjs');
+  const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
+  const f = require('./filolar.cjs').filolar();
+  const veriler = filoVerileri(f.filolar, 'spa envanter ozeti', { harita: true });
+  const ndOku = opts.ndOku || (() => spaNdOku(opts.fresh));
+  const spaHesap = opts.spaHesap || spaHesapPaylas;
+  // Senkron firlatan okuyucu da reddedilmis Promise olur (fail-loud; hesap dusmez).
+  const [ndS, spaS] = await Promise.allSettled([
+    Promise.resolve().then(() => ndOku()),
+    Promise.resolve().then(() => spaHesap()),
+  ]);
+  const nd =
+    ndS.status === 'fulfilled'
+      ? {
+          okunamadi: null,
+          uygulamalar: ndS.value?.uygulamalar || [],
+          sonKosu: ndS.value?.sonKosu || null,
+          kesildi: !!ndS.value?.kesildi,
+        }
+      : { okunamadi: String(ndS.reason?.message || ndS.reason), uygulamalar: [] };
+  let spa;
+  if (spaS.status === 'rejected') spa = { okunamadi: String(spaS.reason?.message || spaS.reason) };
+  else if (spaS.value?.tableMissing)
+    spa = { okunamadi: spaS.value.message || 'SPA keşif tablosu yok.' };
+  else
+    spa = {
+      okunamadi: null,
+      apps: spaS.value?.apps || [],
+      coverage: spaS.value?.coverage || null,
+      scanDate: spaS.value?.scanDate || null,
+      hesaplandi: spaS.value?.hesaplandi || null,
+      rpKapsam: spaS.value?.rpKapsam || null,
+      rpDetay: spaS.value?.rpDetay || null,
+    };
+  const RP = require('../audit/nginx-hosts.cjs').internetRpHosts();
+  const eskiOf = (id) => RP.groups.find((g) => g.id === id)?.oldHosts || [];
+  return B.ozetKur({
+    spa,
+    nd,
+    filolar: f.filolar,
+    filoBilgisi: filoBilgisi(f),
+    veriler,
+    servisSonuc: SE.servisEnvanterHesapla({
+      filolar: f.filolar,
+      veriler,
+      nd: { uygulamalar: [], okunamadi: 'kullanilmiyor' },
+      nowMs,
+    }),
+    eskiGruplar: { glomo: eskiOf('glomo'), other: eskiOf('other') },
+    kural: opts.kural || OZ.kuralKipiOku(),
+    dnsGecis: opts.dnsGecis || OZ.dnsGecisKalibiOku(),
+    ortamKumeleri: ortamKumeleri().ark || {},
+    nowMs,
+  });
+}
+
+/** Bellekteki ozet (60 sn) ya da devam eden / yeni hesap; ayni anda gelen istekler tek Promise. */
+function ozetHesabi(fresh, opts = {}) {
+  if (!fresh && _ozetMemo && Date.now() - _ozetMemo.at < OZET_MEMO_MS)
+    return Promise.resolve(_ozetMemo);
+  if (!_ozetHesap) {
+    const p = spaEnvanterOzetiHesapla({ ...opts, fresh })
+      .then((h) => {
+        _ozetMemo = { at: Date.now(), ...h };
+        return _ozetMemo;
+      })
+      .finally(() => {
+        if (_ozetHesap === p) _ozetHesap = null;
+      });
+    _ozetHesap = p;
+  }
+  return _ozetHesap;
+}
+
+const OZET_AD_RE = /^[A-Za-z0-9._-]{1,253}$/;
+
+/**
+ * GET /spa-discovery/envanter/ozet (router disinda: davranis testi sahte req/res ile cagirir). Admin
+ * olmayana sinifsiz yanit gider. ?sunucular=1: CSV icin uygulama x sunucu uzun bicim.
+ */
+async function ozetUcu(req, res, opts = {}) {
+  try {
+    const h = await ozetHesabi(String(req.query?.fresh || '') === '1', opts);
+    const admin = isAdmin(req);
+    if (String(req.query?.sunucular || '') === '1') {
+      const B = require('./spa-envanter-birlestir.cjs');
+      return res.json({
+        ok: true,
+        generatedAt: h.admin.generatedAt,
+        sunucular: B.sunucuSatirlari(h, admin),
+      });
+    }
+    res.json(admin ? h.admin : h.yetkisiz);
+  } catch (err) {
+    res
+      .status(500)
+      .json({ ok: false, message: 'SPA envanter özeti hesaplanamadı: ' + err.message });
+  }
+}
+
+/** GET /spa-discovery/envanter/ozet/uygulama?ns=&app= : satir ayrintisi (ayni hesaptan). */
+async function ozetUygulamaUcu(req, res, opts = {}) {
+  const ns = typeof req.query?.ns === 'string' ? req.query.ns.trim() : '';
+  const app = typeof req.query?.app === 'string' ? req.query.app.trim() : '';
+  if (!OZET_AD_RE.test(ns) || !OZET_AD_RE.test(app))
+    return res.status(400).json({ ok: false, message: 'ns ve app parametreleri gerekli.' });
+  try {
+    const h = await ozetHesabi(String(req.query?.fresh || '') === '1', opts);
+    const d = require('./spa-envanter-birlestir.cjs').ayrintiYaniti(h, ns, app, isAdmin(req));
+    if (!d)
+      return res.status(404).json({ ok: false, message: `Uygulama özette yok: ${ns}/${app}` });
+    res.json(d);
+  } catch (err) {
+    res
+      .status(500)
+      .json({ ok: false, message: 'Uygulama ayrıntısı hesaplanamadı: ' + err.message });
+  }
 }
 
 // ── Envanter: nginx sunuculari (dbo.nginx_inventory, nginx_metadata job'i) ──────────────
@@ -1212,7 +1381,8 @@ const ADMIN_DISI_OKUMA = [
   /^\/compare\/?$/,
   /^\/certs\/?$/,
   /^\/drift\/?$/,
-  /^\/spa-discovery\/envanter\/(paket|servis)\/?$/,
+  // ozet ve ozet/uygulama: SPA Envanter Ozeti (2026-12-01; ND'den tureyen alanlar Admin disina kirpilir).
+  /^\/spa-discovery\/envanter\/(paket|servis|ozet(\/uygulama)?)\/?$/,
   /^\/orphans\/?$/,
   /^\/ratelimit(\.csv)?\/?$/,
   /^\/(changes|history\/[^/]+|blob\/[^/]+)\/?$/,
@@ -1646,6 +1816,12 @@ function initNginxConsole(app) {
   // bellekte (tam hali; kirpma her istekte); ?fresh=1 atlar.
   router.get('/spa-discovery/envanter/servis', (req, res) => servisUcu(req, res));
 
+  // SPA ENVANTER OZETI (2026-12-01): SPA Uygulamalari'nin ilk alt sekmesi (Ozet). Yetki paket / servis ile
+  // ayni (ADMIN_DISI_OKUMA, sekme spadiscovery); networkDomain ve ondan tureyen sinif Admin disina gitmez
+  // (Admin disi yanit sinifsiz ayri hesaplanir). Hesap ve onbellek: ozetHesabi (yukarida).
+  router.get('/spa-discovery/envanter/ozet', (req, res) => ozetUcu(req, res));
+  router.get('/spa-discovery/envanter/ozet/uygulama', (req, res) => ozetUygulamaUcu(req, res));
+
   // Kullanilmayan dosyalar (2026-09-22): nginx -T'nin yuklemedigi conf dosyalari, yalniz onlarda
   // gecen sertifikalar, ssl/ altinda referanssiz dosyalar. Sunucu bazinda; ?host= tek sunucu.
   // ── GERCEK SPA KESFI (kullanici, 2026-10-01) ───────────────────────────────────────
@@ -1672,6 +1848,9 @@ function initNginxConsole(app) {
     _spaMemo = null;
     // Suren hesap eski etiketi okumus olabilir: sonraki istek ona KATILMAZ, yeni hesap baslatir.
     _spaHesap = null;
+    // SPA Envanter Ozeti ayni kesif hesabindan beslenir.
+    _ozetMemo = null;
+    _ozetHesap = null;
   }, 'nginx-console-spa');
   // Isleyiciler yukarida (spaKesfiUcu / spaRpAyrintiUcu): govde kucultme ve ?satir=1 orada.
   router.get('/spa-discovery', spaCache.middleware, spaKesfiUcu);
@@ -2083,6 +2262,12 @@ module.exports = {
   _paketTutarlilikForTest: paketTutarlilikYaniti,
   _servisEnvanterForTest: servisEnvanterYaniti,
   _servisUcuForTest: servisUcu,
+  _ozetHesaplaForTest: spaEnvanterOzetiHesapla,
+  _ozetUclariForTest: { ozet: ozetUcu, uygulama: ozetUygulamaUcu },
+  _ozetSifirlaForTest: () => {
+    _ozetMemo = null;
+    _ozetHesap = null;
+  },
   REGISTRY_KEYS,
   ALLOWED_PATH_RE,
   HOST_RE,

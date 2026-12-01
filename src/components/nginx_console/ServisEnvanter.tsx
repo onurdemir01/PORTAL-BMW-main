@@ -72,9 +72,12 @@ const UYGUNLUK: Record<NcUygunluk, { label: string; tone: Ton }> = {
 };
 const SEBEP: Record<string, string> = {
   'kuralB-intranet': "internet nginx'inde tanımlı ama networkDomain intranet",
-  'kuralB-varsayilan':
-    "internet nginx'inde tanımlı ama networkDomain anahtarı yok (varsayılan intranet)",
   'intranet-filo-internet': 'intranet sunucusunda tanımlı ama networkDomain internet',
+  // Geçiş kipinde uyumsuz satır: hüküm route sınıfına göre; gerekçe networkDomain'i ANMAZ.
+  'kuralB-route-intranet': "internet nginx'inde tanımlı ama uzun route sınıfı intranet",
+  'intranet-filo-route-internet': 'intranet sunucusunda tanımlı ama uzun route sınıfı internet',
+  'intranet-filo-varsayilan':
+    'intranet sunucusunda tanımlı ama networkDomain anahtarı yok (anahtar yoksa internet sayılır)',
   'nd-okunamadi': 'networkDomain okunamadı',
   'nd-olcum-yok': 'networkDomain hiç ölçülmedi (OCP taraması sonucu yok)',
   'nd-bayat': 'networkDomain ölçümü eski; karar verilmedi',
@@ -655,6 +658,30 @@ function NdHucre({ r }: { r: NcServisSatiri }) {
   );
 }
 
+/**
+ * networkDomain ile uzun route sınıfı çelişiyor (Özet'teki "uyumsuz"; kullanıcı kararı 2026-12-01, seçenek a).
+ * Geçiş kipinde hüküm route sınıfıyla verilir; böylece Servisler ve Özet aynı yerleşim hükmünü verir.
+ */
+function UyumsuzIsaret({ r }: { r: NcServisSatiri }) {
+  const x = r.uyumsuzluk;
+  if (!x) return null;
+  const nd = x.beyanEksik ? `${x.nd} (anahtar yok)` : x.nd;
+  const kaynak =
+    r.hukumKaynagi === 'route'
+      ? `hüküm route sınıfına (${x.route}) göre`
+      : 'hüküm networkDomain’e göre (kalıcı kip)';
+  return (
+    <div
+      className="text-[10px]"
+      style={{ color: 'var(--status-warning-text)' }}
+      data-testid={`servis-uyumsuz-${r.key}`}
+      title="networkDomain ile uzun route sınıfı çelişiyor. Geçiş kipinde yerleşim hükmü route sınıfıyla verilir (SPA Envanteri Özeti ile aynı tek sınıflayıcı); kalıcı kipte yalnız networkDomain."
+    >
+      uyumsuz: ND {nd} / route {x.route} · {kaynak}
+    </div>
+  );
+}
+
 function ServisSatiri({
   r,
   hosts,
@@ -734,6 +761,7 @@ function ServisSatiri({
               {SEBEP[r.uygunlukSebep] || r.uygunlukSebep}
             </div>
           )}
+          <UyumsuzIsaret r={r} />
         </td>
       </tr>
       {acik && (

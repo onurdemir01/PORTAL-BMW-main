@@ -847,8 +847,11 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       a.rp = 'uygulanamaz';
       a.rpIstek = 'uygulanamaz';
       // AG CELISKISI: reencrypt (intranet) bir SPA internet RP'de tanimli - kural ile tanim
-      // celisiyor. RP kolonu yine 'uygulanamaz' (K4); celiski Ag hucresinde uyari olur.
-      if (a.spa === 'evet' && a.ag === 'intranet' && defs.length) a.agCelisme = true;
+      // celisiyor. RP kolonu yine 'uygulanamaz' (K4); celiski Ag hucresinde uyari olur. Yalniz kisa DNS
+      // route'u olan (ag 'yok', 2026-12-01; eskiden intranet sayiliyordu) uygulama da internete acik degil:
+      // internet RP'de tanimi ayni celiskidir.
+      if (a.spa === 'evet' && (a.ag === 'intranet' || a.ag === 'yok') && defs.length)
+        a.agCelisme = true;
       continue;
     }
     const env = envOfNamespace(a.namespace);

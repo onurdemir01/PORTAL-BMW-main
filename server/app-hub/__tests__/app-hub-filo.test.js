@@ -33,9 +33,10 @@
 //   AF20 betik networkDomain (2026-11-28): ConfigMap ham icerigi (CMRAW, sir tasiyabilir) kayda / stdout'a GECMEZ,
 //        yalniz CMND (ic ice / duz / yok / config.json / buyuk / cok / gecersiz); VOL + CAP gecer; sistem ns atlanir;
 //        -A yasaksa namespace basina okunur, okunamayan namespace NSFAIL configmap
-//   AF21/AF21b ayristirici networkDomain: var (ic ice, duz) / yok (varsayilan intranet) / okunamadi (KINDFAIL, NSFAIL,
+//   AF21/AF21b ayristirici networkDomain: var (ic ice, duz) / yok (varsayilan INTERNET, kural 2026-12-01) / okunamadi (KINDFAIL, NSFAIL,
 //        buyuk) / belirsiz / configmap_yok / bilinmeyen / olculmedi (eski bicim, CAP yok); application.json
 //        config.json'a ustun; VOL canli satirlara girmez; configmap okunamamasi satir silme kararini DEGISTIRMEZ
+//   AF21c deger buyuk/kucuk harf duyarsiz: Internet / INTRANET -> var (etkin kucuk harf, deger ham); bilinmeyen kalir
 'use strict';
 
 const { test } = require('node:test');
@@ -1527,8 +1528,8 @@ test('AF21 ayristirici networkDomain: var / yok / configmap_yok / olculmedi; app
   const eski = ndCoz(ND_TEMEL, 'ns2|eski');
   assert.deepEqual(
     [eski.durum, eski.deger, eski.etkin, eski.varsayilan],
-    ['yok', null, 'intranet', true],
-    'anahtar yoksa varsayilan intranet degil',
+    ['yok', null, 'internet', true],
+    'anahtar yoksa internet sayilmadi (kullanici kurali 2026-12-01)',
   );
   const db = ndCoz(ND_TEMEL, 'ns2|db');
   assert.deepEqual(
@@ -1562,6 +1563,31 @@ test('AF21 ayristirici networkDomain: var / yok / configmap_yok / olculmedi; app
     JSON.parse(F.govdeJson(F.grupGovdesi(k.gruplar.get('ns1|api'), k))).networkDomain.deger,
     'internet',
   );
+});
+
+test('AF21c ayristirici networkDomain: deger buyuk/kucuk harf duyarsiz, ham deger korunur', () => {
+  const buyukI = ndCoz(
+    tekCm('g', cmnd('ns1', 'g', 'application.json', 'var', 'Internet')),
+    'ns1|api',
+  );
+  assert.deepEqual(
+    [buyukI.durum, buyukI.deger, buyukI.etkin],
+    ['var', 'Internet', 'internet'],
+    'Internet bilinmeyen sayildi',
+  );
+  const buyukIntra = ndCoz(
+    tekCm('g', cmnd('ns1', 'g', 'application.json', 'var', 'INTRANET')),
+    'ns1|api',
+  );
+  assert.deepEqual(
+    [buyukIntra.durum, buyukIntra.deger, buyukIntra.etkin],
+    ['var', 'INTRANET', 'intranet'],
+  );
+  const dmz = ndCoz(tekCm('g', cmnd('ns1', 'g', 'application.json', 'var', 'DMZ')), 'ns1|api');
+  assert.deepEqual([dmz.durum, dmz.etkin], ['bilinmeyen', null]);
+  assert.equal(F.ND_VARSAYILAN, 'internet');
+  assert.equal(F.ndBilinen(' Intranet '), 'intranet');
+  assert.equal(F.ndBilinen(null), null);
 });
 
 test('AF21b ayristirici networkDomain: okunamadi / belirsiz / bilinmeyen; satir silme karari degismez', () => {

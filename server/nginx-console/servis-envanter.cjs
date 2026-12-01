@@ -28,9 +28,19 @@
 //                ("yok" ASLA degil); servis hukmu o zaman 'esit' olamaz.
 //   surum      : paket-tutarlilik uygulamaSatiri AYNI fonksiyon, AYNI sunucu kumesiyle (Paketler ile
 //                birebir ayni durum ve fark).
-//   uygunluk   : Kural B - Glomo / Non-Glomo'da tanimli uygulama internet olmali (intranet ya da
-//                anahtar yok = ihlal). Intranet filosunda internet IHLAL (kullanici karari R9).
-//                farkli / belirsiz / olculemeyen networkDomain 'bilinmiyor'dur, ihlal sayilmaz.
+//   uygunluk   : Kural B - Glomo / Non-Glomo'da tanimli uygulama internet olmali (intranet = ihlal).
+//                Intranet filosunda internet IHLAL (kullanici karari R9). Anahtar yoksa networkDomain
+//                INTERNET sayilir (kullanici kurali 2026-12-01; eskiden intranet varsayilip Glomo / Non-Glomo'da
+//                'kuralB-varsayilan' ihlali yaziliyordu): intranet filosunda 'intranet-filo-varsayilan' ihlali.
+//                farkli / belirsiz / configmap_yok / olculemeyen networkDomain 'bilinmiyor'dur, ihlal sayilmaz.
+//                Etkin deger tek kaynaktan: spa-envanter-ozet ndEtkin (buyuk/kucuk harf duyarsiz).
+//                Yerlesim sinifi da tek kaynaktan: spa-envanter-ozet sinifKarari (kullanici karari 2026-12-01,
+//                secenek a). Gecis kipinde (nginx.spaEnvanter.kuralKipi = 'gecis', varsayilan) networkDomain
+//                ile uzun route sinifi celisirse ('uyumsuz' satir) hukum ROUTE sinifiyla verilir: Servisler ve
+//                Ozet ekrani ayni uygulamaya ayni yerlesim hukmunu verir. Kalici kipte yalniz networkDomain.
+//                Route sinifi SPA kesfinin 'ag' alanidir (Ozet ile ayni girdi). Route'a gore verilen ihlalin
+//                sebep kodu route'a ozgudur ('kuralB-route-intranet', 'intranet-filo-route-internet').
+//                networkDomain her iki uctan AYNI kumeden okunur (index.cjs spaNdOku: yalniz ARK cluster'lari).
 //   networkDomain kaynagi yalniz OCP ConfigMap'tir (app-hub/network-domain.cjs); sunucudaki kopyanin
 //   application.json'u okunmaz (kullanici karari R4).
 'use strict';
@@ -38,6 +48,8 @@
 const { varsayilanSira } = require('../util/siralama.cjs');
 const { servisOfVhost } = require('../audit/nginx-migration.cjs');
 const { sunucuDurumu, uygulamaSatiri, TAZE_SAAT } = require('./paket-tutarlilik.cjs');
+const { ndEtkin, ndBayatMi, sinifKarari } = require('./spa-envanter-ozet.cjs');
+const { ndBilinen } = require('../app-hub/filo.cjs');
 
 const INTERNET_FILOLARI = new Set(['glomo', 'nonglomo']);
 const SERVIS_ORTAM_RE = /^(.+)-(PROD|PREPROD|UAT|TEST|QA|DEV|EDU)$/i;
@@ -46,7 +58,6 @@ const MAX_DERINLIK = 6;
 const BAGLANAMADI = '?';
 const HOST_KIPI = '@host';
 const YETKI_YOK = 'yetki-yok';
-const ND_OLCULMUS = new Set(['var', 'yok']);
 
 const L = (s) => String(s == null ? '' : s).toLowerCase();
 const tekilSirali = (liste) => [...new Set(liste)].sort(varsayilanSira);
@@ -317,47 +328,58 @@ function ndEsle(ndHarita, ns, app, prodSunucu) {
 }
 
 /**
- * networkDomain satiri eski mi: karar havuzunun (PROD cluster'lari, yoksa tumu; network-domain.cjs
- * uygulamaKarari ile ayni) olculmus cluster'larindan biri bayatsa. Eski olcumle ihlal / uygun denmez.
- */
-function ndBayatMi(u) {
-  const cl = u?.clusterlar || [];
-  const prodlar = cl.filter((c) => c.prod);
-  const havuz = prodlar.length ? prodlar : cl;
-  return havuz.some((c) => ND_OLCULMUS.has(c.durum) && c.bayat === true);
-}
-
-/**
- * SAF: filo + networkDomain -> uygunluk. Ihlal yalniz OLCULMUS ve TAZE degerle verilir.
- * @param {{ndOkunamadi?: boolean, ndOlcumYok?: boolean}} [o] ndOlcumYok: ND tablosu bos (tarama kosmamis)
- * @returns {{uygunluk: 'uygun'|'ihlal'|'bilinmiyor', sebep: string|null, kismi: boolean}}
+ * SAF: filo + networkDomain (+ uzun route sinifi) -> uygunluk. Ihlal yalniz OLCULMUS ve TAZE networkDomain
+ * ile verilir (bayat networkDomain: spa-envanter-ozet ndBayatMi; eski olcumle ihlal / uygun denmez). Etkin
+ * deger ndEtkin'den: anahtar yok -> internet, deger buyuk/kucuk harf duyarsiz. Yerlesim sinifi Ozet ile AYNI
+ * siniflayicidan (sinifKarari): gecis kipinde ND ile uzun route celisirse ('uyumsuz') sinif route'tan
+ * (hukumKaynagi 'route'); kalici kipte ND'den. Celiski her iki kipte uyumsuzluk alaninda tasinir.
+ * @param {{ndOkunamadi?: boolean, ndOlcumYok?: boolean, route?: string|{sinif: string}|null,
+ *          kip?: string}} [o] ndOlcumYok: ND tablosu bos (tarama kosmamis); route: SPA kesfi 'ag'
+ * @returns {{uygunluk: 'uygun'|'ihlal'|'bilinmiyor', sebep: string|null, kismi: boolean,
+ *            uyumsuzluk: {nd: string, route: string, beyanEksik: boolean}|null,
+ *            hukumKaynagi: 'nd'|'route'|null}}
  */
 function uygunlukHesapla(filoId, esles, o = {}) {
-  if (o.ndOkunamadi) return { uygunluk: 'bilinmiyor', sebep: 'nd-okunamadi', kismi: false };
-  if (o.ndOlcumYok) return { uygunluk: 'bilinmiyor', sebep: 'nd-olcum-yok', kismi: false };
+  const bilinmiyor = (sebep, kismi = false) => ({
+    uygunluk: 'bilinmiyor',
+    sebep,
+    kismi,
+    uyumsuzluk: null,
+    hukumKaynagi: null,
+  });
+  if (o.ndOkunamadi) return bilinmiyor('nd-okunamadi');
+  if (o.ndOlcumYok) return bilinmiyor('nd-olcum-yok');
   const u = esles.satir;
-  if (!u) return { uygunluk: 'bilinmiyor', sebep: esles.eslesme, kismi: false };
+  if (!u) return bilinmiyor(esles.eslesme);
   const kismi = (u.eksikCluster || 0) > 0;
-  const internetFilo = INTERNET_FILOLARI.has(filoId);
-  const deger = u.durum === 'yok' ? 'intranet' : u.networkDomain;
-  if (!(u.durum === 'var' || u.durum === 'yok') || !['internet', 'intranet'].includes(deger))
-    return { uygunluk: 'bilinmiyor', sebep: `nd-${u.durum || 'olculmedi'}`, kismi };
-  if (ndBayatMi(u)) return { uygunluk: 'bilinmiyor', sebep: 'nd-bayat', kismi };
-  if (internetFilo && deger === 'internet') return { uygunluk: 'uygun', sebep: null, kismi };
-  if (internetFilo)
-    return {
-      uygunluk: 'ihlal',
-      sebep: u.durum === 'yok' ? 'kuralB-varsayilan' : 'kuralB-intranet',
-      kismi,
-    };
-  if (deger === 'internet') return { uygunluk: 'ihlal', sebep: 'intranet-filo-internet', kismi };
-  return { uygunluk: 'uygun', sebep: null, kismi };
+  const e = ndEtkin(u);
+  if (!e.olculdu) return bilinmiyor(e.sebep, kismi);
+  if (e.bayat) return bilinmiyor('nd-bayat', kismi);
+  const s = sinifKarari({ nd: e, route: o.route || 'yok', kip: o.kip });
+  const hukumKaynagi = s.sinif === 'uyumsuz' ? 'route' : 'nd';
+  const sonuc = (uygunluk, sebep) => ({
+    uygunluk,
+    sebep,
+    kismi,
+    uyumsuzluk: s.uyumsuzluk,
+    hukumKaynagi,
+  });
+  // Sebep kodu hukmun kaynagini soyler: route'a gore verilen hukum networkDomain'e gore adlanmis kodu
+  // ALMAZ (ekranda olculen networkDomain'e ters dusen gerekce yazilirdi).
+  const route = hukumKaynagi === 'route';
+  if (INTERNET_FILOLARI.has(filoId)) {
+    if (s.isSinifi === 'internet') return sonuc('uygun', null);
+    return sonuc('ihlal', route ? 'kuralB-route-intranet' : 'kuralB-intranet');
+  }
+  if (s.isSinifi !== 'internet') return sonuc('uygun', null);
+  if (route) return sonuc('ihlal', 'intranet-filo-route-internet');
+  return sonuc('ihlal', e.varsayilan ? 'intranet-filo-varsayilan' : 'intranet-filo-internet');
 }
 
 const ndOzeti = (esles) => {
   const u = esles.satir;
   return {
-    deger: u ? u.networkDomain || null : null,
+    deger: u ? ndEtkin(u).deger || u.networkDomain || null : null,
     durum: u ? u.durum : null,
     varsayilan: !!u?.varsayilan,
     eksikCluster: u ? u.eksikCluster || 0 : 0,
@@ -495,9 +517,13 @@ function servisSatiri(filo, servis, key, ctx) {
   for (const b of ctx.bilgiler) hucreler[b.host] = hucreOf(b, key, servis);
   const ps = ctx.paketSatiri(key);
   const esles = ndEsle(ctx.ndHarita, ns, app, true);
+  // Route sinifi ND satirinin OCP anahtarindan (ns -prod eki cozulmus): Ozet ile ayni uygulama.
+  const ocp = esles.satir ? `${L(esles.satir.namespace)}|${L(esles.satir.uygulama)}` : null;
   const uy = uygunlukHesapla(filo.id, esles, {
     ndOkunamadi: ctx.ndOkunamadi,
     ndOlcumYok: ctx.ndOlcumYok,
+    route: ocp ? ctx.routeHarita.get(ocp) || null : null,
+    kip: ctx.kip,
   });
   const tanimDurumu = tanimDurumuOf(hucreler);
   return {
@@ -518,6 +544,8 @@ function servisSatiri(filo, servis, key, ctx) {
     uygunluk: uy.uygunluk,
     uygunlukSebep: uy.sebep,
     kismi: uy.kismi,
+    uyumsuzluk: uy.uyumsuzluk,
+    hukumKaynagi: uy.hukumKaynagi,
   };
 }
 
@@ -557,6 +585,8 @@ function filoHesapla(filo, veriler, o) {
     ndHarita: o.ndHarita,
     ndOkunamadi: o.ndOkunamadi,
     ndOlcumYok: o.ndOlcumYok,
+    routeHarita: o.routeHarita,
+    kip: o.kip,
     paketSatiri(key) {
       if (!okunan.length) return null;
       if (!psOnbellek.has(key)) {
@@ -591,11 +621,20 @@ function filoHesapla(filo, veriler, o) {
   };
 }
 
+/** SPA kesfi satirlari -> L(ns)|L(app) -> uzun route sinifi (Ozet satirKur ile ayni: ag yoksa 'yok'). */
+function routeHaritasi(spaApps) {
+  const m = new Map();
+  for (const a of spaApps || []) m.set(`${L(a.namespace)}|${L(a.application)}`, a.ag || 'yok');
+  return m;
+}
+
 /**
  * SAF: uc filo -> servis envanteri.
  * @param {{filolar: {id: string, label: string, hosts: string[]}[],
  *          veriler: Map<string, {ozet: object|null, seenAt: string|null, harita: object|null, haritaHata?: string}>,
- *          nd: {uygulamalar?: object[], okunamadi?: string|null}, nowMs?: number, tazeSaat?: number}} g
+ *          nd: {uygulamalar?: object[], okunamadi?: string|null}, nowMs?: number, tazeSaat?: number,
+ *          spaApps?: object[]|null, kip?: string}} g
+ *   spaApps: SPA kesfi satirlari (uzun route sinifi 'ag'); kip: kurum ayari kural kipi (gecis | kalici).
  */
 function servisEnvanterHesapla(g) {
   const nowMs = Number.isFinite(g.nowMs) ? g.nowMs : Date.now();
@@ -607,6 +646,8 @@ function servisEnvanterHesapla(g) {
     ndOkunamadi: !!g.nd?.okunamadi,
     // Tablo bos (saatlik OCP taramasi hic kosmamis): "eslesmedi" degil, olcum yok.
     ndOlcumYok: !g.nd?.okunamadi && !(g.nd?.uygulamalar || []).length,
+    routeHarita: routeHaritasi(g.spaApps),
+    kip: g.kip,
   };
   return { tazeSaat, filolar: (g.filolar || []).map((f) => filoHesapla(f, g.veriler, o)) };
 }
@@ -655,20 +696,28 @@ function filoTanimKumesi(filoSonuc, veriler, filoIdleri, nowMs, tazeSaat) {
   return { kume, olculemedi };
 }
 
+// Olculemeyen (farkli / belirsiz ...) networkDomain'de en az bir cluster internet diyor mu: anahtar yok
+// (durum 'yok') da internettir (kural 2026-12-01); deger buyuk/kucuk harf duyarsiz.
 const internetDiyen = (u) =>
-  u.networkDomain === 'internet' ||
-  (u.clusterlar || []).some((c) => c.etkin === 'internet' || L(c.deger) === 'internet');
+  ndBilinen(u.networkDomain) === 'internet' ||
+  (u.clusterlar || []).some(
+    (c) =>
+      c.durum === 'yok' || ndBilinen(c.etkin) === 'internet' || ndBilinen(c.deger) === 'internet',
+  );
 
 function kovaOf(u, spa, s) {
-  if (!ND_OLCULMUS.has(u.durum)) return 'olculemedi';
-  if (ndBayatMi(u)) return 'nd-bayat';
+  const e = ndEtkin(u);
+  if (!e.olculdu) return 'olculemedi';
+  if (e.bayat) return 'nd-bayat';
   if (s.nginxOlculemedi) return 'nginx-olculemedi';
   if (s.spaOkunamadi) return 'spa-olculemedi';
   if (!spa) return 'spa-kesfinde-yok';
   // agCelisme (spa-rp K4): reencrypt route'lu ama internet RP'de tanimi var; rp 'uygulanamaz' yazilir
   // ama RP'de tanim VAR - OCP'den dogrudan denemez.
   if (spa.rp === 'tanimli' || spa.agCelisme) return 'celiski';
-  if (!(spa.rp === 'tanimsiz' || spa.ag === 'intranet')) return 'rp-olculemedi';
+  // RP sorusu yalniz internet / karisik route'lu uygulamaya uygulanir; uzun route'u intranet olan ya da yalniz
+  // kisa DNS route'u olan (ag 'yok') uygulama internete acik degil: RP olculemedi DEGIL, dogrudan donusturulur.
+  if (!(spa.rp === 'tanimsiz' || spa.ag === 'intranet' || spa.ag === 'yok')) return 'rp-olculemedi';
   if (spa.istek === 'var') return 'donusturulmeli';
   if (spa.istek === 'yok') return 'donusturulmeli-istek-yok';
   return 'istek-olculemedi';
@@ -685,10 +734,10 @@ function ortamOf(u, envOf) {
 }
 
 /**
- * SAF: Kural A listesi. Aday: PROD namespace'inde networkDomain etkin degeri internet olan (ya da
- * olculemeyen ama en az bir cluster'i internet diyen) her OCP uygulamasi; internet filolarinda
- * (Glomo / Non-Glomo) tanimli olanlar aday degildir (Kural B tarafi), RP 'tanimsiz' diyorsa celiski.
- * "Tanimsiz" hukmu yalniz iki filonun TUM sunuculari taze olculmusse verilir.
+ * SAF: Kural A listesi. Aday: PROD namespace'inde networkDomain etkin degeri internet olan (ndEtkin: anahtar
+ * yok da internet, kural 2026-12-01; ya da olculemeyen ama en az bir cluster'i internet diyen) her OCP
+ * uygulamasi; internet filolarinda (Glomo / Non-Glomo) tanimli olanlar aday degildir (Kural B tarafi), RP
+ * 'tanimsiz' diyorsa celiski. "Tanimsiz" hukmu yalniz iki filonun TUM sunuculari taze olculmusse verilir.
  * @param {{ndUygulamalar: object[], spaApps: object[]|null, internet: {kume: Set<string>, olculemedi: boolean},
  *          intranet: {kume: Set<string>}, ndOkunamadi?: boolean, envOf: (ns: string) => string|null}} g
  */
@@ -703,10 +752,10 @@ function kuralAHesapla(g) {
   // Olcum kapsami (sessiz sifir olmasin): tablo bos ya da hic olculmus satir yoksa liste "temiz" degildir.
   const nd = { toplam: liste.length, olculen: 0, olculemeyenAtlanan: 0 };
   for (const u of liste) {
-    const olculmus = ND_OLCULMUS.has(u.durum);
-    if (olculmus) nd.olculen += 1;
+    const e = ndEtkin(u);
+    if (e.olculdu) nd.olculen += 1;
     else if (!internetDiyen(u)) nd.olculemeyenAtlanan += 1;
-    if (olculmus ? u.networkDomain !== 'internet' : !internetDiyen(u)) continue;
+    if (e.olculdu ? e.deger !== 'internet' : !internetDiyen(u)) continue;
     const env = ortamOf(u, g.envOf);
     if (env && env !== 'prod') {
       ortamDisi[env] = (ortamDisi[env] || 0) + 1;
@@ -733,8 +782,9 @@ function kuralAHesapla(g) {
       rp: spa ? spa.rp || null : null,
       istek: spa ? spa.istek || null : null,
       networkDomain: {
-        deger: u.networkDomain || null,
+        deger: e.deger || u.networkDomain || null,
         durum: u.durum,
+        varsayilan: e.varsayilan,
         eksikCluster: u.eksikCluster || 0,
         bayat: ndBayatMi(u),
         okumaZamani: u.okumaZamani || null,
@@ -794,6 +844,8 @@ function yetkiyeGoreKirp(yanit, admin) {
           uygunluk: 'bilinmiyor',
           uygunlukSebep: YETKI_YOK,
           kismi: false,
+          uyumsuzluk: null,
+          hukumKaynagi: null,
         }))
         .sort(satirKarsilastir);
       return { ...sv, sayac: { ...sv.sayac, ndIhlal: 0, ndBilinmiyor: 0 }, uygulamalar };

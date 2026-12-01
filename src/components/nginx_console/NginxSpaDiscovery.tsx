@@ -128,6 +128,12 @@ const AG_ETIKET: Record<NgSpaApp['ag'], { t: string; renk: string; ipucu: string
     renk: WARN,
     ipucu: 'Route TLS bilgisi boş (NULL) — ağ ölçülemedi; "intranet" sayılmaz.',
   },
+  yok: {
+    t: 'uzun route yok',
+    renk: SOLUK,
+    ipucu:
+      "Yalnız kısa DNS (noktasız) route var. Kısa DNS sınıfa katılmaz (kural 2026-12-01); ağ route'tan okunamaz.",
+  },
 };
 const AG_SAY_ADI: Record<string, string> = {
   passthrough: 'passthrough',
@@ -135,6 +141,9 @@ const AG_SAY_ADI: Record<string, string> = {
   edge: 'edge/diğer',
   tlsYok: "TLS'siz",
   bos: 'bilinmiyor',
+  kisaDns: 'kısa DNS (sınıfa girmez)',
+  ozel: 'özel alan adı',
+  hostOkunmadi: 'host okunmadı',
 };
 const AG_ENVANTER_METNI: Record<NgSpaApp['agEnvanter'], string> = {
   uyumlu: 'termination_type keşifle aynı',
@@ -2701,6 +2710,7 @@ export default function NginxSpaDiscovery() {
           <option value="karisik">ağ: karışık{sec(say.ag.karisik)}</option>
           <option value="diger">ağ: diğer{sec(say.ag.diger)}</option>
           <option value="bilinmiyor">ağ: bilinmiyor{sec(say.ag.bilinmiyor)}</option>
+          <option value="yok">ağ: uzun route yok{sec(say.ag.yok)}</option>
         </select>
         <select
           value={rp}

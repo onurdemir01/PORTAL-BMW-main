@@ -1,0 +1,375 @@
+// src/components/nginx_console/SpaEnvanterOzetSatir.tsx — SPA Envanter Özeti'nde açılan satır (2026-12-01).
+//
+// Sekmeler: Sunucular (PROD; uygulama × sunucu, filo ve site gruplu, çoğunluktan farklı hücre vurgulu) ·
+// Route'lar (uzun / kısa DNS / özel alan adı; kısa DNS sınıfa katılmaz) · Trafik (Dynatrace, RP) · Neden
+// (her hüküm için bir cümle; spaEnvanterOzetSaf.ts nedenler). Veri satır açılınca AYRI uçtan gelir
+// (/spa-discovery/envanter/ozet/uygulama); liste yanıtında sunucu satırı yoktur.
+import React, { useState } from 'react';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import { Pill } from '@/components/denetim/ui';
+import LoadError from '@/components/common/LoadError';
+import { LoadingLogo } from '@/components/common/LoadingLogo';
+import { fmtDateTime, fmtNumber } from '@/utils/datetime';
+import {
+  nginxConsoleApi,
+  type SpaOzetAyrinti,
+  type SpaOzetSatir,
+  type SpaOzetSunucu,
+} from '@/api/nginxConsoleApi';
+import * as Z from './spaEnvanterOzetSaf';
+
+type Sekme = 'sunucular' | 'routes' | 'trafik' | 'neden';
+
+const KURULUM: Record<SpaOzetSunucu['kurulum'], { metin: string; ton: Z.Ton }> = {
+  'servis-edilebilir': { metin: 'servis edilebilir', ton: 'success' },
+  'kismi-kurulum': { metin: 'eksik kurulum', ton: 'danger' },
+  yok: { metin: 'yok', ton: 'neutral' },
+  'duz-paket': { metin: 'düz paket', ton: 'warning' },
+  olculemedi: { metin: 'ölçülemedi', ton: 'neutral' },
+};
+const KURULUM_SEBEP: Record<string, string> = {
+  'dizin-yok': 'conf gösteriyor, paket dizini yok',
+  'conf-yok': 'paket dizini var, conf göstermiyor',
+  'server-blogu-yok': 'conf.d/<uygulama>-<ns>.conf server bloğu yok',
+  'paket-okunamadi': 'paket özeti okunamadı',
+  'server-blogu-olculemedi': 'server bloğu ölçülemedi',
+  bayat: 'son ölçüm eski',
+  'dokum-yok': 'döküm yok',
+  'eski-betik': 'döküm betiği eski',
+};
+const TUR: Record<string, { metin: string; ton: Z.Ton; title: string }> = {
+  uzun: { metin: 'uzun', ton: 'info', title: 'Sınıfa katılır' },
+  ozel: {
+    metin: 'özel alan adı',
+    ton: 'info',
+    title: 'Noktalı ama OCP kalıbında değil; sınıfa uzun olarak katılır',
+  },
+  kisa: { metin: 'kısa DNS', ton: 'neutral', title: 'Noktasız host; sınıfa katılmaz' },
+  bos: { metin: 'host yok', ton: 'neutral', title: 'Host okunmadı; uzun sayılır' },
+};
+
+export default function SpaEnvanterOzetSatir({
+  satir,
+  onOpen,
+}: {
+  satir: SpaOzetSatir;
+  onOpen: (host: string) => void;
+}) {
+  const [sekme, setSekme] = useState<Sekme>(satir.deploy ? 'sunucular' : 'routes');
+  const [d, setD] = useState<SpaOzetAyrinti | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+  useAsyncEffect(
+    async (alive) => {
+      try {
+        const r = await nginxConsoleApi.spaEnvanterOzetUygulama(satir.namespace, satir.uygulama);
+        if (!alive()) return;
+        if (r.ok) setD(r);
+        else setHata(r.message || 'Uygulama ayrıntısı alınamadı.');
+      } catch (e) {
+        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+      }
+    },
+    [satir.namespace, satir.uygulama],
+  );
+  const sekmeler: { id: Sekme; ad: string }[] = [
+    ...(satir.deploy ? [{ id: 'sunucular' as const, ad: 'Sunucular' }] : []),
+    { id: 'routes', ad: 'Route’lar' },
+    { id: 'trafik', ad: 'Trafik' },
+    { id: 'neden', ad: 'Neden' },
+  ];
+  return (
+    <div className="space-y-2 pt-2 min-w-0" data-testid="ozet-ayrinti">
+      <div
+        className="inline-flex flex-wrap rounded-lg border p-0.5"
+        style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
+        role="tablist"
+        aria-label="Satır ayrıntısı"
+      >
+        {sekmeler.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            aria-selected={sekme === x.id}
+            onClick={() => setSekme(x.id)}
+            className={`px-3 py-1 text-xs font-medium rounded-md ${sekme === x.id ? 'shadow-sm' : ''}`}
+            style={{
+              background: sekme === x.id ? 'var(--bg-elevated)' : 'transparent',
+              color: sekme === x.id ? 'var(--text-primary)' : 'var(--text-secondary)',
+            }}
+          >
+            {x.ad}
+          </button>
+        ))}
+      </div>
+      {sekme === 'neden' && <Neden satir={satir} d={d} />}
+      {sekme !== 'neden' && hata && (
+        <LoadError compact title="Ayrıntı okunamadı" message={hata} testId="ozet-ayrinti-hata" />
+      )}
+      {sekme !== 'neden' && !hata && !d && <LoadingLogo compact />}
+      {d && sekme === 'sunucular' && <Sunucular d={d} onOpen={onOpen} />}
+      {d && sekme === 'routes' && <Routes d={d} />}
+      {d && sekme === 'trafik' && <Trafik d={d} satir={satir} />}
+    </div>
+  );
+}
+
+function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) => void }) {
+  const gruplar = new Map<string, SpaOzetSunucu[]>();
+  for (const s of d.sunucular) {
+    const k = `${s.filo}|${s.site || ''}`;
+    if (!gruplar.has(k)) gruplar.set(k, []);
+    gruplar.get(k)!.push(s);
+  }
+  const vurgu = (s: SpaOzetSunucu, alan: string) =>
+    s.cogunluktanFark.includes(alan)
+      ? { background: 'var(--status-warning-bg)', color: 'var(--status-warning-text)' }
+      : undefined;
+  return (
+    <div className="overflow-x-auto max-w-full" data-testid="ozet-sunucular">
+      <table className="w-full text-xs border-collapse">
+        <thead>
+          <tr style={{ color: 'var(--text-secondary)' }}>
+            {[
+              'Sunucu',
+              'Kurulum',
+              'Paket',
+              'Tanımlı',
+              'Sürüm',
+              'İçerik',
+              'Config',
+              'nginx -t',
+              'Ölçüm',
+            ].map((b) => (
+              <th key={b} className="px-2 py-1 text-left whitespace-nowrap">
+                {b}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {[...gruplar.entries()].map(([k, liste]) => {
+            const [filo, site] = k.split('|');
+            const beklenen = liste.some((s) => s.beklenen);
+            return (
+              <React.Fragment key={k}>
+                <tr>
+                  <td colSpan={9} className="px-2 pt-2 font-semibold">
+                    {Z.FILO_ADI[filo as keyof typeof Z.FILO_ADI] || filo}
+                    {site ? ` · ${site}` : ''}
+                    {beklenen && (
+                      <span className="ml-1">
+                        <Pill tone="accent">beklenen filo</Pill>
+                      </span>
+                    )}
+                  </td>
+                </tr>
+                {liste.map((s) => {
+                  const kur = KURULUM[s.kurulum];
+                  return (
+                    <tr
+                      key={`${s.filo}-${s.host}`}
+                      className="border-t"
+                      style={{ borderColor: 'var(--border-subtle)' }}
+                    >
+                      <td className="px-2 py-1">
+                        <button
+                          type="button"
+                          className="underline"
+                          onClick={() => onOpen(s.host)}
+                          title="Konfigürasyon sekmesinde aç"
+                        >
+                          {s.host}
+                        </button>
+                      </td>
+                      <td className="px-2 py-1">
+                        <Pill
+                          tone={kur.ton}
+                          title={
+                            s.kurulumSebep
+                              ? KURULUM_SEBEP[s.kurulumSebep] || s.kurulumSebep
+                              : undefined
+                          }
+                        >
+                          {kur.metin}
+                        </Pill>
+                      </td>
+                      <td className="px-2 py-1">
+                        {s.olcum !== 'olculdu' && s.paket == null
+                          ? 'ölçülemedi'
+                          : (s.paket ?? 'yok')}
+                        {s.eslesme === 'prod-eksiz' && (
+                          <span title="Dizin namespace'i -prod eksiz (eski yazım)"> *</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-1">
+                        {s.tanimli == null ? '—' : s.tanimli ? 'evet' : 'hayır'}
+                      </td>
+                      <td className="px-2 py-1 whitespace-nowrap" style={vurgu(s, 'version')}>
+                        {s.version ?? '—'}
+                      </td>
+                      <td className="px-2 py-1 font-mono" style={vurgu(s, 'icerik')}>
+                        {s.icerik ?? '—'}
+                      </td>
+                      <td className="px-2 py-1 font-mono" style={vurgu(s, 'config')}>
+                        {s.config ?? '—'}
+                      </td>
+                      <td className="px-2 py-1">{s.nginxT ?? '—'}</td>
+                      <td className="px-2 py-1 whitespace-nowrap" title={s.olcumNeden || undefined}>
+                        {s.olcum === 'olculdu' ? 'taze' : s.olcum}
+                        {s.seenAt ? ` · ${fmtDateTime(s.seenAt)}` : ''}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </React.Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Routes({ d }: { d: SpaOzetAyrinti }) {
+  if (!d.routes.length)
+    return (
+      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+        Route bilgisi yok.
+      </div>
+    );
+  return (
+    <div className="overflow-x-auto max-w-full" data-testid="ozet-routes">
+      <table className="w-full text-xs border-collapse">
+        <thead>
+          <tr style={{ color: 'var(--text-secondary)' }}>
+            {['Host', 'Tür', 'DNS geçişi', "Cluster'lar", 'Termination', 'Paylaşılan'].map((b) => (
+              <th key={b} className="px-2 py-1 text-left whitespace-nowrap">
+                {b}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {d.routes.map((r) => {
+            const t = TUR[r.tur] || TUR.uzun;
+            const dns = Z.dnsGecisCipi(r.dnsGecis);
+            const pass = r.terms.includes('passthrough') && r.tur !== 'kisa';
+            return (
+              <tr
+                key={r.host}
+                className="border-t"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  background: pass ? 'var(--status-warning-bg)' : undefined,
+                  color: r.tur === 'kisa' ? 'var(--text-muted)' : undefined,
+                }}
+              >
+                <td className="px-2 py-1 break-all">{r.host}</td>
+                <td className="px-2 py-1">
+                  <Pill tone={t.ton} title={t.title}>
+                    {t.metin}
+                  </Pill>
+                </td>
+                <td className="px-2 py-1" data-testid="ozet-route-dns">
+                  <Pill tone={dns.ton} title={dns.title}>
+                    {dns.metin}
+                  </Pill>
+                </td>
+                <td className="px-2 py-1">{r.clusters.join(', ')}</td>
+                <td className="px-2 py-1">{r.terms.join(', ')}</td>
+                <td className="px-2 py-1">{r.paylasilan ? 'evet' : 'hayır'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Trafik({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
+  const t = d.trafik || satir.trafik;
+  const ist = Z.istekCipi(t.istek);
+  const satirlar: [string, React.ReactNode][] = [
+    [
+      'Dynatrace',
+      <>
+        <Pill tone={ist.ton}>{ist.metin}</Pill>
+        {t.istek === 'var' && t.reqShown != null && ` ${fmtNumber(t.reqShown)} istek`}
+        {t.pencereGun ? ` · ${t.pencereGun} gün pencere` : ''}
+        {t.scanDate ? ` · tarama ${t.scanDate}` : ''}
+        {t.olcum ? ` · ${t.olcum} cluster ölçüldü` : ''}
+        {d.trafik?.not ? ` · ${d.trafik.not}` : ''}
+      </>,
+    ],
+    [
+      'İnternet RP',
+      <>
+        {t.rp}
+        {t.rpIstek !== 'uygulanamaz' && ` · istek ${t.rpIstek}`}
+        {t.rpReq7 != null && ` · 7 gün ${fmtNumber(t.rpReq7)}`}
+        {d.trafik?.rpReq24 != null && ` · 24 saat ${fmtNumber(d.trafik.rpReq24)}`}
+        {d.trafik?.rpSon ? ` · son ${fmtDateTime(d.trafik.rpSon)}` : ''}
+      </>,
+    ],
+    [
+      'Eski PROD RP',
+      t.eskiRpTanimli == null
+        ? satir.ortam === 'prod'
+          ? 'ölçülemedi (RP denetimi okunamadı ya da eski RP taranmadı)'
+          : '—'
+        : `${t.eskiRpTanimli ? 'tanımlı' : 'tanım yok'}${t.eskiRpProxy ? ' (proxy ile OCP’ye gidiyor)' : ''}`,
+    ],
+  ];
+  if (satir.s8?.hukum) satirlar.push(['404 riski', Z.s8Metni(satir.s8.hukum)]);
+  return (
+    <dl
+      className="text-xs grid gap-x-3 gap-y-1"
+      style={{ gridTemplateColumns: 'max-content 1fr' }}
+      data-testid="ozet-trafik"
+    >
+      {satirlar.map(([a, b]) => (
+        <React.Fragment key={a}>
+          <dt className="font-medium" style={{ color: 'var(--text-secondary)' }}>
+            {a}
+          </dt>
+          <dd className="min-w-0 break-words">{b}</dd>
+        </React.Fragment>
+      ))}
+    </dl>
+  );
+}
+
+function Neden({ satir, d }: { satir: SpaOzetSatir; d: SpaOzetAyrinti | null }) {
+  return (
+    <div className="space-y-2 text-xs" data-testid="ozet-neden">
+      <ul className="space-y-1">
+        {Z.nedenler(satir).map((n) => (
+          <li key={n.baslik}>
+            <span className="font-semibold">{n.baslik}: </span>
+            {n.cumle}
+          </li>
+        ))}
+      </ul>
+      {d?.nd && (
+        <div>
+          <div className="font-semibold">networkDomain (cluster bazında)</div>
+          <ul className="pl-4">
+            {d.nd.clusterlar.map((c) => (
+              <li key={c.cluster} className="break-all">
+                {c.cluster}
+                {c.prod ? ' (PROD)' : ''}: {c.durum}
+                {c.deger ? ` = ${c.deger}` : ''}
+                {c.bayat ? ' · bayat' : ''}
+                {c.kaynak
+                  ? ` · ${c.kaynak.configmap}${c.kaynak.anahtar ? ` › ${c.kaynak.anahtar}` : ''}`
+                  : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

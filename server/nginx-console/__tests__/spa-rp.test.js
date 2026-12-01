@@ -249,15 +249,22 @@ test('SR6 K4: RP kolonlari yalniz SPA ve internet/karisik; digerleri uygulanamaz
     A('edge-ui', 'kart-test', { termination: 'edge' }),
     A('karma-ui', 'kart-test'),
     A('karma-ui', 'kart-test', { route: 'karma-ic', termination: 'reencrypt' }),
+    A('kisa-ui', 'kart-test', { host: 'kisa-ui', termination: 'reencrypt' }),
   ];
   const cfg = [
     ...T_TANIM.map((x) => ({ ...x, application: 'intra-ui', location_path: '/intra-ui/' })),
+    ...T_TANIM.map((x) => ({ ...x, application: 'kisa-ui', location_path: '/kisa-ui/' })),
     LOC('ORNGXT33', 'kart-test', 'api-svc'),
   ];
   const b = by(run(disc, K({ cfg })));
   assert.equal(b['intra-ui'].ag, 'intranet');
   assert.equal(b['intra-ui'].rp, 'uygulanamaz');
   assert.equal(b['intra-ui'].agCelisme, true, 'reencrypt SPA internet RP de tanimli: celiski');
+  // Yalniz kisa DNS route (ag 'yok'): internet RP'de tanimi da celiski (sessizce kalkmaz).
+  assert.deepEqual(
+    [b['kisa-ui'].ag, b['kisa-ui'].rp, b['kisa-ui'].agCelisme],
+    ['yok', 'uygulanamaz', true],
+  );
   assert.equal(b['api-svc'].rp, 'uygulanamaz', 'SPA olmayana RP karari verildi');
   assert.equal(b['api-svc'].agCelisme, undefined);
   assert.equal(b['edge-ui'].ag, 'diger');

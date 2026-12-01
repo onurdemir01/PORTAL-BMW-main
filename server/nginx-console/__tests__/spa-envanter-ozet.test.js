@@ -1,0 +1,1485 @@
+// server/nginx-console/__tests__/spa-envanter-ozet.test.js - SPA Envanter Ozeti: tek siniflayici ve PROD Nginx
+// hukumleri (spa-envanter-ozet.cjs; kullanici kurallari 2026-12-01).
+//
+// Kilitler (sentetik ad: ns 'kart-prod', sunucu ORNGX.., alan adi .invalid):
+//   SO1  kisaDnsMi / hostTuru: noktasiz kisa; bos ya da null kisa DEGIL; -<ns> / -<ns eksiz> uzun; diger noktali ozel
+//   SO2  routeSinifi tablosu: yalniz uzun route karar verir; kisa DNS ayri sayilir; ozel alan adi karara girer
+//   SO3  agKarari (spa-discovery) ayni kurali kullanir: uzun P + kisa R -> internet (karisik DEGIL), yalniz kisa
+//        -> yok; RP yalniz internet / karisik icin aranir; Intranet SPA adayi olmaz; host'suz eski girdi uzun sayilir
+//   SO4  ndEtkin: durum x bayat; yok = internet; buyuk/kucuk harf; configmap_yok olculemedi; bayat kullanilmaz
+//   SO5  sinifKarari gecis: tablonun her hucresi; celiskide isSinifi ROUTE; yok + reencrypt uyumsuz beyan-eksik;
+//        bayat / olculemedi ND'de route; karar yoksa belirsiz (elestiri 1, 6)
+//   SO6  sinifKarari kalici: hukum ND'den; olculemedi / bayat ND belirsiz; celiski yalniz uyari; bilinmeyen kip gecis
+//   SO7  kuralKipiOku: ayar yok -> gecis; kalici okunur; gecersiz -> gecis + hata
+//   SO8  sunucuKurulumu / filoKurulumu: servis edilebilir = dizin + conf + (intranet) server blogu; bayat
+//        sunucu 'yok' DEGIL; duz paket ayri (elestiri 5)
+//   SO9  prodDeploy: intranet / internet beklenen filo, yanlis internet filosu, beklenen bilinmiyor, iki filo,
+//        sinif yok -> uygulanamaz, zayif kanit dogrulanmali (elestiri 16)
+//   SO10 beklenenFiloOf: eski RP grubundan (glomo / other / iki grup / yok)
+//   SO11 paketEsle (-prod eksiz), serverBlogu (liste ya da kucuk harf Set), duzPaketTuru / duzPaketIndeksi
+//   SO12 surumHukmu: bayat / dokumsuz sunucu varken 'ayni' DENMEZ; eksik yalniz tazeden; bayattan yok olculemedi;
+//        etiketler surum-farkli / icerik-farkli / bayat-sikistirma (elestiri 3)
+//   SO13 surumOzeti: filolarin en kotusu; filolar arasi cogunluk surumu farki
+//   SO14 yerlesim: S4 / S5; yanlis filo olculemediyse uygun DENMEZ; internet-rp-yayinda; zayif / duz paket
+//   SO15 configHukmu: CONF_YOK / DIZIN_YOK yalniz beklenen filoda (elestiri 18); NGINX_T_FAIL, KIRIK_INCLUDE, TANIM;
+//        `filolar` verilince (Admin disi, sinifsiz) o filolara bakilir
+//   SO16 esleniklik: paket / kurulum / surum / tanim alanlari; ND farkli; olculemedi
+//   SO17 s8Hukmu: aday (PROD + internet + uzun passthrough); intranet filo durumu ve istek tablosu; intranet
+//        sinifli eksik uygulama ikinci kume; yalniz route'tan internet ayri; zayif dogrulanmali
+//   SO18 onemPuani: 404 > yerlesim > konfig > deploy > surum > uyumsuz > dogrulanmali > olculemedi > temiz
+//   SO19 ozetle degismezleri: kart sayisi = ayni suzgecle suzulen satir; matris toplami = SPA satiri; PROD disi
+//        satir S2-S8'e girmez
+//   SO20 nginxKaniti: nginx-start.sh + selector guclu; imaj / ad eslesmesi zayif; hayir yok; bilinmiyor olculemedi
+//   SO21 routesuzAday: ARK + App Hub satiri + kesifte yok + (imajda nginx | SPA config); configmap_yok aday degil
+//   SO22 dnsGecisKapsami (DNS gecisi 2026-12-01): kalip yalniz ILK etikette; namespace kaynakli / ikisi; kisa DNS
+//        haric; buyuk / kucuk harf duyarsiz; host okunmadiysa olculemedi ('gecmez' DENMEZ)
+//   SO23 dnsGecisKalibiOku: ayar yok -> '-app-'; ayar okunur (kucuk harf); gecersiz -> varsayilan + hata
+//   SO24 s8Hukmu + DNS: 404 yalniz kapsamda; kapsam disi 'dns-gecis-disi' (bilgi, risk DEGIL); kapsamdaki
+//        istek / filo olculemedi yollari korunur; kapsam olculemedi; intranet kolu; dns verilmezse eski davranis;
+//        kapsamdaki sinifi belirsiz uygulama internet koluyla AYNI hukmu alir (gecis siniftan bagimsiz:
+//        yok / kismi-kurulum + istek var -> 404-riski; istek-yok / istek-olculemedi / filo olculemedi ayni);
+//        DNS kapsami olculemedi + sinif belirsiz ya da passthrough'suz internet -> dns-kapsami-olculemedi
+//   SO25 ozetle S8 DNS alt sayilari (kapsamda, namespace, gecmeyecek, kapsam disi, olculemedi); kart = suzgec;
+//        karisik host'lu kapsamdaki uygulama gecmeyecek sayilmaz; sinifi belirsiz kapsamdaki 404 riski karta
+//        girer ve ayri sayilir (internet404'e karismaz); kart sayisi = SORU_SUZGECI.s8; sinifi belirsiz +
+//        DNS olculemedi satir kartin olculemedi sayisina girer
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const O = require('../spa-envanter-ozet.cjs');
+const { uygulamaSatiri } = require('../paket-tutarlilik.cjs');
+const { buildSpaDiscovery, agKarari } = require('../spa-discovery.cjs');
+
+const NS = 'kart-prod';
+const uzunHost = (app, ns = NS) => `${app}-${ns}.apps.fw.sirket.invalid`;
+
+// ── Sabitler ─────────────────────────────────────────────────────────────────────────────────
+const ndSatir = (durum, networkDomain, ek = {}) => ({
+  namespace: NS,
+  uygulama: 'kart-ui',
+  durum,
+  networkDomain,
+  eksikCluster: 0,
+  clusterlar: [{ cluster: 'orocpprod1', prod: true, durum, bayat: false }],
+  ...ek,
+});
+const bayatNd = (durum, networkDomain) =>
+  ndSatir(durum, networkDomain, {
+    clusterlar: [{ cluster: 'orocpprod1', prod: true, durum, bayat: true }],
+  });
+const route = (sinif) => ({ sinif });
+
+/** Taze olculmus sunucu: paket var + tanimli (+ intranet icin server blogu). */
+const S = (host, o = {}) => ({
+  host,
+  olcum: 'olculdu',
+  paket: { durum: 'var', tanimli: true },
+  serverBlogu: 'var',
+  duzPaket: false,
+  ...o,
+});
+const YOK = (host) => S(host, { paket: null });
+const filo = (id, sunucular) => ({ id, sunucular });
+const ucFilo = (o = {}) => [
+  filo('glomo', o.glomo || [YOK('ORNGXP40'), YOK('ORNGXP41')]),
+  filo('nonglomo', o.nonglomo || [YOK('ORNGXP44'), YOK('ORNGXP45')]),
+  filo('intranet', o.intranet || [YOK('ORNGXP50'), YOK('ORNGXP51')]),
+];
+
+test('SO1 kisaDnsMi / hostTuru', () => {
+  assert.equal(O.kisaDnsMi('kart-ui'), true, 'noktasiz ad kisa DNS');
+  assert.equal(O.kisaDnsMi(uzunHost('kart-ui')), false);
+  assert.equal(O.kisaDnsMi(''), false, 'bos host kisa sayildi');
+  assert.equal(O.kisaDnsMi(null), false, 'null host kisa sayildi');
+  assert.equal(O.kisaDnsMi('  '), false);
+  assert.equal(O.hostTuru('kart-ui', NS), 'kisa');
+  assert.equal(O.hostTuru(uzunHost('kart-ui'), NS), 'uzun');
+  assert.equal(O.hostTuru('KART-UI-KART-PROD.apps.fw.sirket.invalid', NS), 'uzun', 'buyuk harf');
+  // Eski yazim: ns ortam eksiz (kart) ilk etikette.
+  assert.equal(O.hostTuru('kart-ui-kart.apps.fw.sirket.invalid', NS), 'uzun');
+  // Noktali ama OCP kalibinda degil: ozel alan adi (bilgi).
+  assert.equal(O.hostTuru('portal.sirket.invalid', NS), 'ozel');
+  assert.equal(O.hostTuru('kart-prod.sirket.invalid', NS), 'ozel', 'ilk etiket yalniz ns');
+  assert.equal(O.hostTuru('portal.sirket.invalid'), 'uzun', 'namespace yokken noktali host uzun');
+  assert.equal(O.hostTuru('', NS), 'bos');
+  assert.equal(O.hostTuru(undefined, NS), 'bos');
+});
+
+test('SO2 routeSinifi: yalniz uzun route karar verir; kisa DNS ayri; ozel alan adi karara girer', () => {
+  const r = (...liste) => O.routeSinifi(liste, { namespace: NS });
+  const P = (host = uzunHost('a')) => ({ host, term: 'passthrough' });
+  const R = (host = uzunHost('a')) => ({ host, term: 'reencrypt' });
+  assert.equal(r(P()).sinif, 'internet');
+  assert.equal(r(R()).sinif, 'intranet');
+  assert.equal(r(P(), R(uzunHost('b'))).sinif, 'karisik');
+  assert.equal(r(P(), R('kart-ui')).sinif, 'internet', 'kisa DNS reencrypt karisik yapti');
+  assert.equal(r(R(), P('kart-ui')).sinif, 'intranet', 'kisa DNS passthrough karisik yapti');
+  assert.equal(r(R('kart-ui')).sinif, 'yok', 'yalniz kisa DNS siniflandi');
+  assert.equal(r().sinif, 'yok');
+  assert.equal(r({ host: uzunHost('a'), term: 'edge' }).sinif, 'diger');
+  assert.equal(r({ host: uzunHost('a'), term: '' }).sinif, 'diger');
+  assert.equal(r({ host: uzunHost('a'), term: null }).sinif, 'bilinmiyor');
+  assert.equal(r({ host: uzunHost('a') }).sinif, 'bilinmiyor', 'termination yok');
+  assert.equal(
+    r({ host: '', term: 'reencrypt' }).sinif,
+    'intranet',
+    'host okunmadiysa uzun sayilir',
+  );
+  const ozel = r(R('portal.sirket.invalid'));
+  assert.equal(ozel.sinif, 'intranet', 'ozel alan adi karara girmedi');
+  assert.deepEqual(
+    r(P(), R('kart-ui'), R('portal.sirket.invalid'), { host: 'x', term: 'edge' }).sayac,
+    {
+      passthrough: 1,
+      reencrypt: 1,
+      edge: 0,
+      tlsYok: 0,
+      bos: 0,
+      kisaDns: 2,
+      ozel: 1,
+      hostOkunmadi: 0,
+    },
+  );
+  assert.equal(O.uzunRouteSayisi(r(P(), R('kart-ui'))), 1);
+  // Host'u okunmayan uzun route ayrica sayilir (termination sayaciyla ortusur, uzun toplamina eklenmez).
+  const hostsuz = r(P(), { host: '', term: 'passthrough' }, { term: 'edge' }, R('kart-ui'));
+  assert.deepEqual(
+    [hostsuz.sayac.hostOkunmadi, hostsuz.sayac.passthrough, O.uzunRouteSayisi(hostsuz)],
+    [2, 2, 3],
+    'host okunmayan uzun route sayilmadi',
+  );
+});
+
+test('SO3 agKarari: kisa DNS karara girmez; RP ve Intranet SPA ayni kurali gorur', () => {
+  const D = (o) => ({
+    cluster: 'orocptest1',
+    namespace: 'kart-test',
+    route: 'r',
+    host: '',
+    termination: 'passthrough',
+    workload_kind: 'Deployment',
+    workload: 'app',
+    is_spa: 1,
+    signal: 'nginx-start.sh',
+    image: '',
+    note: '',
+    match_by: 'selector',
+    scan_date: '2026-12-01',
+    ...o,
+  });
+  const uzun = (app) => `${app}-kart-test.apps-t.fw.sirket.invalid`;
+  const disc = [
+    D({ workload: 'karma-ui', route: 'karma-ui', host: uzun('karma-ui') }),
+    D({ workload: 'karma-ui', route: 'karma-k', host: 'karma-ui', termination: 'reencrypt' }),
+    D({ workload: 'kisa-ui', route: 'kisa-ui', host: 'kisa-ui', termination: 'reencrypt' }),
+    D({
+      workload: 'ozel-ui',
+      route: 'ozel-ui',
+      host: 'ozel.sirket.invalid',
+      termination: 'reencrypt',
+    }),
+    D({ workload: 'gercek-karma', route: 'g1', host: uzun('gercek-karma') }),
+    D({ workload: 'gercek-karma', route: 'g2', host: uzun('g2'), termination: 'reencrypt' }),
+  ];
+  const kaynak = { prxKolon: 4, cfg: [], dir: [], ups: [], trf: [], tablolar: {} };
+  const apps = Object.fromEntries(
+    buildSpaDiscovery(disc, [], [], [], kaynak).apps.map((a) => [a.application, a]),
+  );
+  assert.equal(apps['karma-ui'].ag, 'internet', 'kisa DNS reencrypt uygulamayi karisik yapti');
+  assert.deepEqual(apps['karma-ui'].agSay, { passthrough: 1, kisaDns: 1 });
+  assert.equal(apps['kisa-ui'].ag, 'yok', 'yalniz kisa DNS route lu uygulama siniflandi');
+  assert.deepEqual(apps['kisa-ui'].agSay, { kisaDns: 1 });
+  assert.equal(apps['kisa-ui'].rp, 'uygulanamaz', 'uzun route u olmayan uygulamada RP arandi');
+  assert.equal(apps['ozel-ui'].ag, 'intranet');
+  assert.deepEqual(apps['ozel-ui'].agSay, { reencrypt: 1, ozel: 1 });
+  // Host'u okunmayan route: kesif host listesine koymaz, agSay.hostOkunmadi ile tasinir (DNS kapsami icin).
+  const yarim = Object.fromEntries(
+    buildSpaDiscovery(
+      [
+        D({ workload: 'yarim-ui', route: 'y1', host: uzun('yarim-ui') }),
+        D({ workload: 'yarim-ui', route: 'y2', host: '' }),
+      ],
+      [],
+      [],
+      [],
+      kaynak,
+    ).apps.map((a) => [a.application, a]),
+  );
+  assert.deepEqual(yarim['yarim-ui'].agSay, { passthrough: 2, hostOkunmadi: 1 });
+  assert.deepEqual(yarim['yarim-ui'].hosts, [uzun('yarim-ui')]);
+  assert.equal(apps['gercek-karma'].ag, 'karisik', 'iki uzun route karisik kalmali');
+  // Intranet SPA adayi (intranet.cjs INTRANET_AG) yalniz uzun route sinifini gorur.
+  const { buildIntranetRapor } = require('../../spa-report/intranet.cjs');
+  const rapor = buildIntranetRapor({
+    apps: Object.values(apps).map((a) => ({ ...a, clusters: ['orocpprod1'] })),
+    ownersByNs: new Map(),
+    beyanlar: new Map(),
+  });
+  const adlar = new Set(rapor.rows.map((x) => x.application));
+  assert.ok(!adlar.has('karma-ui'), 'uzun passthrough + kisa reencrypt Intranet SPA adayi oldu');
+  assert.ok(!adlar.has('kisa-ui'), 'yalniz kisa DNS Intranet SPA adayi oldu');
+  assert.ok(adlar.has('ozel-ui') && adlar.has('gercek-karma'));
+  // Host'u bilinmeyen eski girdi (yalniz termination metni) uzun sayilir.
+  assert.equal(agKarari(new Map([['c|r', 'reencrypt']])).ag, 'intranet');
+  assert.equal(agKarari(new Map([['c|r', { term: 'reencrypt', host: 'k' }]])).ag, 'yok');
+});
+
+test('SO4 ndEtkin: durum x bayat; yok internet; buyuk/kucuk harf; olculemeyen ve bayat kullanilmaz', () => {
+  const e = (u, o) => O.ndEtkin(u, o);
+  const ozet = (x) => [x.deger, x.olculdu, x.kullanilir, x.sebep];
+  assert.deepEqual(ozet(e(ndSatir('var', 'internet'))), ['internet', true, true, null]);
+  assert.deepEqual(ozet(e(ndSatir('var', 'intranet'))), ['intranet', true, true, null]);
+  const yok = e(ndSatir('yok', 'intranet'));
+  assert.deepEqual(
+    [yok.deger, yok.varsayilan, yok.durum, yok.ham],
+    ['internet', true, 'yok', null],
+    'anahtar yok internet sayilmadi (DB eski etkin intranet)',
+  );
+  const buyuk = e(ndSatir('bilinmeyen', 'Internet'));
+  assert.deepEqual([buyuk.deger, buyuk.ham, buyuk.durum], ['internet', 'Internet', 'var']);
+  assert.equal(e(ndSatir('var', 'INTRANET')).deger, 'intranet');
+  for (const d of ['configmap_yok', 'belirsiz', 'farkli', 'okunamadi', 'olculmedi']) {
+    const x = e(ndSatir(d, null));
+    assert.deepEqual(ozet(x), [null, false, false, `nd-${d}`], d);
+  }
+  assert.deepEqual(ozet(e(ndSatir('bilinmeyen', 'dmz'))), [null, false, false, 'nd-bilinmeyen']);
+  assert.equal(e(ndSatir('bilinmeyen', 'dmz')).ham, 'dmz', 'ham deger gosterilmeli');
+  // Bayat: deger gosterilir, siniflamada kullanilmaz (olculemedi gibi).
+  for (const [d, v, beklenen] of [
+    ['var', 'intranet', 'intranet'],
+    ['yok', null, 'internet'],
+  ]) {
+    const b = e(bayatNd(d, v));
+    assert.deepEqual(ozet(b), [beklenen, true, false, 'nd-bayat'], `${d} bayat`);
+    assert.equal(b.bayat, true);
+  }
+  // Havuz disi (PROD olmayan) bayat cluster karari bozmaz.
+  const havuzDisi = ndSatir('var', 'internet', {
+    clusterlar: [
+      { cluster: 'p1', prod: true, durum: 'var', bayat: false },
+      { cluster: 't1', prod: false, durum: 'var', bayat: true },
+    ],
+  });
+  assert.equal(e(havuzDisi).kullanilir, true);
+  assert.equal(e(null).sebep, 'eslesmedi');
+  assert.equal(e(ndSatir('var', 'internet'), { okunamadi: true }).sebep, 'nd-okunamadi');
+  assert.equal(e(null, { olcumYok: true }).sebep, 'nd-olcum-yok');
+});
+
+test('SO5 sinifKarari gecis: tablo, celiskide route, beyan-eksik, bayat / olculemedi ND route', () => {
+  const k = (nd, r) => O.sinifKarari({ nd: O.ndEtkin(nd), route: route(r), kip: 'gecis' });
+  const kisa = (x) => [x.sinif, x.isSinifi, x.sinifKaynak];
+  const INT = ndSatir('var', 'internet');
+  const INTRA = ndSatir('var', 'intranet');
+  const YOK = ndSatir('yok', null);
+  const OLC = ndSatir('configmap_yok', null);
+  // ND internet satiri
+  assert.deepEqual(kisa(k(INT, 'internet')), ['internet', 'internet', 'nd+route']);
+  const c1 = k(INT, 'intranet');
+  assert.deepEqual(
+    kisa(c1),
+    ['uyumsuz', 'intranet', 'route'],
+    'celiskide hukum route ile verilmeli',
+  );
+  assert.deepEqual(c1.uyumsuzluk, { nd: 'internet', route: 'intranet', beyanEksik: false });
+  assert.equal(c1.altEtiket, null);
+  const kar = k(INT, 'karisik');
+  assert.deepEqual(kisa(kar), ['internet', 'internet', 'nd']);
+  assert.ok(kar.uyarilar.includes('karisik-route'));
+  for (const r of ['diger', 'bilinmiyor', 'yok'])
+    assert.deepEqual(kisa(k(INT, r)), ['internet', 'internet', 'nd'], r);
+  // ND intranet satiri
+  assert.deepEqual(kisa(k(INTRA, 'intranet')), ['intranet', 'intranet', 'nd+route']);
+  assert.deepEqual(kisa(k(INTRA, 'internet')), ['uyumsuz', 'internet', 'route']);
+  assert.deepEqual(kisa(k(INTRA, 'karisik')), ['intranet', 'intranet', 'nd']);
+  assert.deepEqual(kisa(k(INTRA, 'yok')), ['intranet', 'intranet', 'nd']);
+  // ND anahtar yok (= internet): reencrypt ile uyumsuz, alt etiket beyan-eksik (elestiri 1).
+  assert.deepEqual(kisa(k(YOK, 'internet')), ['internet', 'internet', 'nd+route']);
+  const be = k(YOK, 'intranet');
+  assert.deepEqual(kisa(be), ['uyumsuz', 'intranet', 'route']);
+  assert.equal(be.altEtiket, 'beyan-eksik');
+  assert.equal(be.uyumsuzluk.beyanEksik, true);
+  assert.deepEqual(kisa(k(YOK, 'diger')), ['internet', 'internet', 'nd']);
+  // ND olculemedi (configmap_yok dahil): route karar verir; vermezse belirsiz.
+  assert.deepEqual(kisa(k(OLC, 'internet')), ['internet', 'internet', 'route']);
+  assert.deepEqual(kisa(k(OLC, 'intranet')), ['intranet', 'intranet', 'route']);
+  for (const r of ['karisik', 'diger', 'bilinmiyor', 'yok'])
+    assert.deepEqual(kisa(k(OLC, r)), ['belirsiz', null, 'yok'], r);
+  assert.ok(k(OLC, 'internet').uyarilar.includes('nd-olculemedi'));
+  // Bayat ND olculemedi gibi: route'tan hukum + bayat uyarisi; celiski URETMEZ (elestiri 6).
+  const b = k(bayatNd('var', 'intranet'), 'internet');
+  assert.deepEqual(kisa(b), ['internet', 'internet', 'route']);
+  assert.equal(b.uyumsuzluk, null);
+  assert.ok(b.uyarilar.includes('nd-bayat'));
+  assert.deepEqual(kisa(k(bayatNd('var', 'intranet'), 'yok')), ['belirsiz', null, 'yok']);
+  // ND tablosu okunamadi: route'tan.
+  const okunamadi = O.sinifKarari({ nd: O.ndEtkin(null, { okunamadi: true }), route: 'intranet' });
+  assert.deepEqual(kisa(okunamadi), ['intranet', 'intranet', 'route']);
+  assert.equal(okunamadi.kip, 'gecis', 'varsayilan kip gecis');
+});
+
+test('SO6 sinifKarari kalici: hukum ND den; olculemedi / bayat belirsiz; celiski yalniz uyari', () => {
+  const k = (nd, r, kip = 'kalici') => O.sinifKarari({ nd: O.ndEtkin(nd), route: r, kip });
+  const kisa = (x) => [x.sinif, x.isSinifi, x.sinifKaynak];
+  const c = k(ndSatir('var', 'internet'), 'intranet');
+  assert.deepEqual(kisa(c), ['internet', 'internet', 'nd'], 'kalici kipte route kazandi');
+  assert.deepEqual(c.uyumsuzluk, { nd: 'internet', route: 'intranet', beyanEksik: false });
+  assert.ok(c.uyarilar.includes('route-uyumsuz'));
+  const be = k(ndSatir('yok', null), 'intranet');
+  assert.deepEqual(kisa(be), ['internet', 'internet', 'nd']);
+  assert.equal(be.altEtiket, 'beyan-eksik');
+  assert.deepEqual(kisa(k(ndSatir('var', 'intranet'), 'intranet')), [
+    'intranet',
+    'intranet',
+    'nd+route',
+  ]);
+  assert.deepEqual(kisa(k(ndSatir('configmap_yok', null), 'internet')), ['belirsiz', null, 'yok']);
+  assert.deepEqual(kisa(k(bayatNd('var', 'internet'), 'internet')), ['belirsiz', null, 'yok']);
+  assert.equal(k(ndSatir('var', 'internet'), 'intranet').kip, 'kalici');
+  // Bilinmeyen kip gecis'e duser.
+  const x = k(ndSatir('var', 'internet'), 'intranet', 'uydurma');
+  assert.deepEqual([x.sinif, x.kip], ['uyumsuz', 'gecis']);
+});
+
+test('SO7 kuralKipiOku: ayar yok -> gecis; kalici; gecersiz deger gecis + hata', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spa-envanter-kip-'));
+  const yaz = (veri) => {
+    const p = path.join(dir, `k${Math.random().toString(16).slice(2)}.json`);
+    fs.writeFileSync(p, JSON.stringify(veri));
+    return { KURUM_AYAR_DOSYASI: p };
+  };
+  try {
+    assert.deepEqual(O.kuralKipiOku(yaz({ nginx: {} })), {
+      kip: 'gecis',
+      kaynak: 'varsayilan',
+      hata: null,
+    });
+    assert.deepEqual(O.kuralKipiOku(yaz({ nginx: { spaEnvanter: { kuralKipi: 'kalici' } } })), {
+      kip: 'kalici',
+      kaynak: 'ayar',
+      hata: null,
+    });
+    const g = O.kuralKipiOku(yaz({ nginx: { spaEnvanter: { kuralKipi: 'KALICI' } } }));
+    assert.equal(g.kip, 'gecis');
+    assert.match(g.hata, /nginx\.spaEnvanter\.kuralKipi gecersiz/);
+    assert.equal(O.kuralKipiOku({}).kip, 'gecis', 'ayar dosyasi yokken gecis');
+    // Ornek dosya varsayilani acikca yazar.
+    const ornek = path.join(__dirname, '..', '..', '..', 'deploy', 'kurum-ayari.ornek.json');
+    assert.equal(O.kuralKipiOku({ KURUM_AYAR_DOSYASI: ornek }).kaynak, 'ayar');
+    assert.equal(O.VARSAYILAN_KIP, 'gecis');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('SO8 sunucuKurulumu / filoKurulumu: servis edilebilir tanimi; bayat yok DEGIL; duz paket ayri', () => {
+  const k = (s, id = 'intranet') => O.sunucuKurulumu(s, id);
+  assert.deepEqual(k(S('H')), { durum: 'servis-edilebilir', sebep: null });
+  assert.deepEqual(k(S('H', { paket: { durum: 'yok', tanimli: true } })), {
+    durum: 'kismi-kurulum',
+    sebep: 'dizin-yok',
+  });
+  assert.deepEqual(k(S('H', { paket: { durum: 'var', tanimli: false } })), {
+    durum: 'kismi-kurulum',
+    sebep: 'conf-yok',
+  });
+  assert.deepEqual(k(S('H', { serverBlogu: 'yok' })), {
+    durum: 'kismi-kurulum',
+    sebep: 'server-blogu-yok',
+  });
+  assert.deepEqual(
+    k(S('H', { serverBlogu: 'yok' }), 'glomo'),
+    { durum: 'servis-edilebilir', sebep: null },
+    'server blogu sarti yalniz intranet filosunda',
+  );
+  assert.equal(k(S('H', { serverBlogu: null })).durum, 'olculemedi');
+  assert.deepEqual(k(S('H', { olcum: 'bayat', paket: null })), {
+    durum: 'olculemedi',
+    sebep: 'bayat',
+  });
+  assert.equal(k(S('H', { olcum: 'eski-betik' })).durum, 'olculemedi');
+  assert.equal(k({ host: 'H' }).durum, 'olculemedi');
+  assert.equal(k(S('H', { paket: { durum: 'okunamadi' } })).sebep, 'paket-okunamadi');
+  assert.equal(k(YOK('H')).durum, 'yok');
+  assert.equal(k(S('H', { paket: null, duzPaket: true })).durum, 'duz-paket');
+  const f = (...s) => O.filoKurulumu(filo('intranet', s)).durum;
+  assert.equal(f(S('A'), S('B')), 'tam');
+  assert.equal(f(S('A'), YOK('B')), 'kismi');
+  assert.equal(f(S('A'), S('B', { serverBlogu: 'yok' })), 'kismi');
+  assert.equal(f(S('A', { paket: { durum: 'var', tanimli: false } }), YOK('B')), 'kismi-kurulum');
+  assert.equal(f(YOK('A'), YOK('B')), 'yok');
+  assert.equal(
+    f(YOK('A'), S('B', { olcum: 'bayat' })),
+    'olculemedi',
+    'bayat sunucu varken yok dendi',
+  );
+  assert.equal(
+    f(S('A'), S('B', { olcum: 'bayat' })),
+    'olculemedi',
+    'bayat sunucu varken tam dendi',
+  );
+  assert.equal(f(S('A', { olcum: 'dokum-yok' })), 'olculemedi');
+  assert.equal(f(), 'olculemedi', 'bos filo');
+  assert.equal(f(S('A', { paket: null, duzPaket: true }), YOK('B')), 'duz-paket');
+  const fk = O.filoKurulumu(filo('intranet', [S('a'), S('b', { serverBlogu: 'yok' }), YOK('c')]));
+  assert.deepEqual(
+    [fk.n, fk.servisEdilebilir, fk.kismi, fk.yok, fk.var, fk.sebepler],
+    [3, 1, 1, 1, true, { 'server-blogu-yok': 1 }],
+  );
+  assert.equal(fk.sunucular[0].host, 'A');
+});
+
+test('SO9 prodDeploy: beklenen filo, yanlis internet filosu, sinif yok, zayif kanit', () => {
+  const d = (g) => O.prodDeploy({ filolar: ucFilo(), ...g });
+  const tam = [S('ORNGXP50'), S('ORNGXP51')];
+  const intra = d({ isSinifi: 'intranet', filolar: ucFilo({ intranet: tam }) });
+  assert.deepEqual([intra.durum, intra.seviye, intra.beklenenFilo], ['tam', 'ok', 'intranet']);
+  const kismi = d({
+    isSinifi: 'intranet',
+    filolar: ucFilo({ intranet: [S('ORNGXP50'), YOK('ORNGXP51')] }),
+  });
+  assert.deepEqual([kismi.durum, kismi.seviye], ['kismi', 'ihlal']);
+  const zayif = d({
+    isSinifi: 'intranet',
+    zayif: true,
+    filolar: ucFilo({ intranet: [S('ORNGXP50'), YOK('ORNGXP51')] }),
+  });
+  assert.equal(zayif.seviye, 'dogrulanmali', 'zayif kanit kirmizi ihlal uretti');
+  assert.deepEqual(
+    [d({ isSinifi: 'intranet' }).durum, d({ isSinifi: 'intranet' }).seviye],
+    ['yok', 'uyari'],
+  );
+  // Internet: beklenen filo eski RP grubundan.
+  const g = [S('ORNGXP40'), S('ORNGXP41')];
+  assert.equal(
+    d({ isSinifi: 'internet', beklenenFilo: 'glomo', filolar: ucFilo({ glomo: g }) }).durum,
+    'tam',
+  );
+  const yanlis = d({
+    isSinifi: 'internet',
+    beklenenFilo: 'nonglomo',
+    filolar: ucFilo({ glomo: g }),
+  });
+  assert.deepEqual([yanlis.durum, yanlis.seviye], ['yanlis-internet-filosu', 'ihlal']);
+  assert.deepEqual(yanlis.bulunduguFilolar, ['glomo']);
+  const bilinmiyor = d({ isSinifi: 'internet', beklenenFilo: null, filolar: ucFilo({ glomo: g }) });
+  assert.deepEqual([bilinmiyor.durum, bilinmiyor.beklenenFilo], ['tam', 'bilinmiyor']);
+  const iki = d({
+    isSinifi: 'internet',
+    beklenenFilo: 'glomo',
+    filolar: ucFilo({ glomo: g, nonglomo: [S('ORNGXP44'), YOK('ORNGXP45')] }),
+  });
+  assert.ok(iki.uyarilar.includes('iki-internet-filosunda'));
+  // Beklenen bilinmiyor, bir filo yok, oteki olculemedi: 'yok' DENMEZ.
+  const olc = d({
+    isSinifi: 'internet',
+    filolar: ucFilo({ nonglomo: [YOK('ORNGXP44'), S('ORNGXP45', { olcum: 'bayat' })] }),
+  });
+  assert.equal(olc.durum, 'olculemedi');
+  assert.equal(d({ isSinifi: 'internet', beklenenFilo: 'glomo' }).durum, 'yok');
+  const yok = d({ isSinifi: null });
+  assert.deepEqual([yok.durum, yok.beklenenFilo, yok.seviye], ['uygulanamaz', null, 'bilgi']);
+  assert.equal(d({ isSinifi: 'intranet', eskiRpProxy: true }).eskiRpProxy, true);
+  assert.equal(O.prodDeploy({ isSinifi: 'intranet', filolar: [] }).durum, 'olculemedi');
+});
+
+test('SO10 beklenenFiloOf: eski RP grubundan', () => {
+  const gr = { glomo: ['ORRVPP07', 'orrvpp08'], other: ['ORRVPP01'] };
+  assert.deepEqual(O.beklenenFiloOf(['orrvpp07', 'ORNGXP40'], gr), {
+    filo: 'glomo',
+    sebep: 'eski-rp-glomo',
+  });
+  assert.equal(O.beklenenFiloOf(['ORRVPP01'], gr).filo, 'nonglomo');
+  assert.deepEqual(O.beklenenFiloOf(['ORRVPP08', 'ORRVPP01'], gr), {
+    filo: 'bilinmiyor',
+    sebep: 'eski-rp-iki-grup',
+  });
+  assert.deepEqual(O.beklenenFiloOf(['ORNGXP40'], gr), {
+    filo: 'bilinmiyor',
+    sebep: 'eski-rp-yok',
+  });
+  assert.equal(O.beklenenFiloOf(null, null).filo, 'bilinmiyor');
+  assert.deepEqual(O.beklenenFiloOf([], gr, { olculemedi: true }), {
+    filo: 'bilinmiyor',
+    sebep: 'eski-rp-olculemedi',
+  });
+});
+
+test('SO11 paketEsle, serverBlogu, duz paket', () => {
+  const ix = O.paketIndeksi([
+    { ns: 'Kart-Prod', app: 'Kart-UI', durum: 'var' },
+    { ns: 'eski', app: 'eski-ui', durum: 'var' },
+  ]);
+  assert.equal(O.paketEsle(ix, 'kart-prod', 'kart-ui').eslesme, 'dogrudan');
+  assert.equal(O.paketEsle(ix, 'eski-prod', 'eski-ui').eslesme, 'prod-eksiz');
+  assert.deepEqual(O.paketEsle(ix, 'eski-test', 'eski-ui'), { pkg: null, eslesme: null });
+  assert.deepEqual(O.paketEsle(null, 'x', 'y'), { pkg: null, eslesme: null });
+  const yollar = ['/usr/nginx/conf.d/Kart-UI-kart-prod.conf', '/usr/nginx/conf.d/GLOMO-PROD.conf'];
+  assert.equal(O.serverBlogu(yollar, '/usr/nginx/', 'kart-prod', 'kart-ui'), 'var');
+  assert.equal(O.serverBlogu(yollar, '/usr/nginx', 'kart-prod', 'baska-ui'), 'yok');
+  assert.equal(
+    O.serverBlogu(null, '/usr/nginx', 'kart-prod', 'kart-ui'),
+    null,
+    'liste yokken yok dendi',
+  );
+  const kume = new Set(yollar.map((y) => y.toLowerCase()));
+  assert.equal(O.serverBlogu(kume, '/usr/nginx/', 'kart-prod', 'Kart-UI'), 'var');
+  assert.equal(O.serverBlogu(kume, '/usr/nginx', 'kart-prod', 'baska-ui'), 'yok');
+  assert.equal(O.duzPaketTuru({ ns: 'acquiring-react-app-v0_86454', app: 'assets' }), 'duz-yedek');
+  assert.equal(O.duzPaketTuru({ ns: 'investor-dps-mngmnt-v0', app: 'assets' }), 'duz');
+  assert.equal(O.duzPaketTuru({ ns: 'Buyuk.Harf', app: 'x' }), 'duz');
+  assert.equal(O.duzPaketTuru({ ns: 'kart-prod', app: 'assets' }), null, 'gercek ns duz sayildi');
+  assert.equal(
+    O.duzPaketTuru({ ns: 'kart', app: 'kart-ui' }),
+    null,
+    'ortam eksiz eski ns duz sayildi',
+  );
+  const di = O.duzPaketIndeksi([
+    { ns: 'investor-dps-mngmnt-v0', app: 'assets' },
+    { ns: 'investor-dps-mngmnt-v0', app: 'i18n' },
+    { ns: 'acquiring-react-app-v0_86454', app: 'assets' },
+    { ns: 'kart-prod', app: 'kart-ui' },
+  ]);
+  assert.equal(di.sayi, 3);
+  assert.deepEqual([...di.adlar], ['investor-dps-mngmnt-v0']);
+});
+
+test('SO12 surumHukmu: bayat / dokumsuz sunucu varken ayni DENMEZ; eksik yalniz tazeden', () => {
+  const pkg = (o = {}) => ({
+    durum: 'var',
+    version: '1.0.0',
+    icerik: 'aaaa',
+    config: 'cccc',
+    dosya: 3,
+    bayatSikistirma: 0,
+    ...o,
+  });
+  const h = (sunucular, paketler) => {
+    const okunan = sunucular.filter((s) => s.pkgs !== false).map((s) => ({ host: s.host }));
+    const m = new Map(Object.entries(paketler));
+    const satir = okunan.length ? uygulamaSatiri('kart-prod/kart-ui', m, okunan) : null;
+    return O.surumHukmu(satir, sunucular);
+  };
+  const T = (host) => ({ host, olcum: 'olculdu' });
+  const B = (host) => ({ host, olcum: 'bayat' });
+  const tum = [T('A'), T('B'), T('C')];
+  assert.equal(h(tum, { A: pkg(), B: pkg(), C: pkg() }).durum, 'ayni');
+  // 3 sunucunun biri bayat (paketleri okundu, ayni): ayni DENMEZ.
+  const bayat = h([T('A'), T('B'), B('C')], { A: pkg(), B: pkg(), C: pkg() });
+  assert.deepEqual([bayat.durum, bayat.olculen, bayat.toplam], ['olculemedi', 2, 3]);
+  // Dokumu olmayan sunucu (okunan kumesinde yok): ayni DENMEZ.
+  const dokumsuz = h([T('A'), T('B'), { host: 'C', olcum: 'dokum-yok', pkgs: false }], {
+    A: pkg(),
+    B: pkg(),
+  });
+  assert.equal(dokumsuz.durum, 'olculemedi', 'dokumsuz sunucu varken ayni dendi');
+  // Taze sunucuda yok: S3 'eksik' demez (S2 kismi); digerleri ayni ise ayni.
+  const eksik = h(tum, { A: pkg(), B: pkg() });
+  assert.deepEqual([eksik.durum, eksik.eksikTaze, eksik.eksikBayat], ['ayni', ['C'], []]);
+  // Bayat sunucudan gelen 'yok' olculemedi.
+  const bayatYok = h([T('A'), T('B'), B('C')], { A: pkg(), B: pkg() });
+  assert.deepEqual([bayatYok.durum, bayatYok.eksikBayat], ['olculemedi', ['C']]);
+  assert.equal(h(tum, { A: pkg(), B: pkg(), C: pkg({ version: '1.0.1' }) }).durum, 'surum-farkli');
+  const icerik = h(tum, { A: pkg(), B: pkg(), C: pkg({ config: 'dddd' }) });
+  assert.deepEqual([icerik.durum, icerik.fark], ['icerik-farkli', ['config']]);
+  assert.equal(h(tum, { A: pkg(), B: pkg(), C: pkg({ icerik: 'bbbb' }) }).durum, 'icerik-farkli');
+  assert.equal(
+    h(tum, { A: pkg({ bayatSikistirma: 2 }), B: pkg(), C: pkg() }).durum,
+    'bayat-sikistirma',
+  );
+  assert.equal(h(tum, {}).durum, 'uygulanamaz', 'hicbir sunucuda yokken surum hukmu verildi');
+  assert.equal(h([{ host: 'A', olcum: 'dokum-yok', pkgs: false }], {}).durum, 'olculemedi');
+  assert.equal(h(tum, { A: pkg(), B: pkg(), C: { durum: 'okunamadi' } }).durum, 'olculemedi');
+  // Paket dizini taze sunucuda yok, filonun oteki sunucusu olculemedi: 'uygulanamaz' (Nginx'te yok) DENMEZ.
+  const yarim = h([T('A'), { host: 'B', olcum: 'dokum-yok', pkgs: false }], {
+    A: { durum: 'yok' },
+  });
+  assert.deepEqual([yarim.durum, yarim.olculen, yarim.toplam], ['olculemedi', 1, 2]);
+  assert.equal(
+    h(tum, { A: { durum: 'yok' }, B: { durum: 'okunamadi' } }).durum,
+    'olculemedi',
+    'okunamayan sunucu varken uygulanamaz dendi',
+  );
+  const v = h(tum, { A: pkg(), B: pkg(), C: pkg({ version: '1.0.1' }) });
+  assert.deepEqual(v.varyantlar, [
+    { version: '1.0.0', hosts: ['A', 'B'] },
+    { version: '1.0.1', hosts: ['C'] },
+  ]);
+  assert.equal(v.cogunluk, '1.0.0');
+});
+
+test('SO13 surumOzeti: en kotu filo; filolar arasi cogunluk surumu farki', () => {
+  const h = (durum, cogunluk = '1.0.0', fark = []) => ({ durum, cogunluk, fark });
+  assert.equal(O.surumOzeti({ glomo: h('ayni'), intranet: h('olculemedi') }).durum, 'olculemedi');
+  assert.equal(O.surumOzeti({ glomo: h('icerik-farkli', '1', ['config']) }).durum, 'icerik-farkli');
+  assert.equal(O.surumOzeti({}).durum, 'uygulanamaz');
+  const arasi = O.surumOzeti({ glomo: h('ayni', '1.0.0'), intranet: h('ayni', '2.0.0') });
+  assert.deepEqual([arasi.durum, arasi.fark], ['surum-farkli', ['filolar-arasi']]);
+  assert.equal(
+    O.surumOzeti({ glomo: h('ayni', '1.0.0'), intranet: h('uygulanamaz', '2.0.0') }).durum,
+    'ayni',
+  );
+});
+
+test('SO14 yerlesim: S4 / S5, olculemeyen yanlis filo uygun DENMEZ, RP yayini, zayif', () => {
+  const y = (isSinifi, o = {}, ek = {}) =>
+    O.yerlesim({ isSinifi, deploy: O.prodDeploy({ isSinifi, filolar: ucFilo(o) }), ...ek });
+  const s4 = y('intranet', { glomo: [S('ORNGXP40'), YOK('ORNGXP41')] });
+  assert.deepEqual(
+    [s4.durum, s4.seviye, s4.yon, s4.kodlar, s4.filolar],
+    ['ihlal', 'ihlal', 'S4', ['intranet-internet-sunucuda'], ['glomo']],
+  );
+  // Artik dizin (conf'suz) de yanlis filoda VAR sayilir.
+  const artik = y('intranet', {
+    nonglomo: [S('ORNGXP44', { paket: { durum: 'var', tanimli: false } }), YOK('ORNGXP45')],
+  });
+  assert.deepEqual([artik.durum, artik.filolar], ['ihlal', ['nonglomo']]);
+  const s5 = y('internet', { intranet: [S('ORNGXP50'), S('ORNGXP51')] });
+  assert.deepEqual([s5.durum, s5.yon, s5.kodlar], ['ihlal', 'S5', ['internet-intranet-sunucuda']]);
+  assert.deepEqual([y('internet').durum, y('internet').seviye], ['uygun', 'ok']);
+  assert.equal(y('intranet').durum, 'uygun');
+  // Yanlis filonun sunucusu bayat: uygun DENMEZ.
+  const bayat = y('intranet', { glomo: [YOK('ORNGXP40'), S('ORNGXP41', { olcum: 'bayat' })] });
+  assert.equal(bayat.durum, 'olculemedi', 'bayat yanlis filo varken uygun dendi');
+  // Intranet uygulamanin eski internet RVP'de proxy tanimi: alt ihlal.
+  const rp = y('intranet', {}, { agCelisme: true });
+  assert.deepEqual([rp.durum, rp.kodlar], ['ihlal', ['internet-rp-yayinda']]);
+  assert.equal(y('intranet', { glomo: [S('ORNGXP40')] }, { zayif: true }).seviye, 'dogrulanmali');
+  // Yanlis filoda yalniz ayni adli DUZ dizin: sezgisel, SAYIMA GIRMEZ (S4 / S5 / S45 karti degil; bilgi).
+  const duz = y('internet', {
+    intranet: [S('ORNGXP50', { paket: null, duzPaket: true }), YOK('ORNGXP51')],
+  });
+  assert.deepEqual(
+    [duz.durum, duz.seviye, duz.kodlar, duz.filolar],
+    ['duz-paket', 'bilgi', ['duz-paket'], ['intranet']],
+  );
+  const duzSatir = { ortam: 'prod', nginxKaniti: 'guclu', yerlesim: duz };
+  assert.ok(
+    !O.SORU_SUZGECI.s45(duzSatir) && !O.SORU_SUZGECI.s5(duzSatir),
+    'duz paket S4/S5 sayimina girdi',
+  );
+  assert.ok(!O.DEPLOY_SORUNLU.has('duz-paket'), 'duz paket S2 sayimina girdi');
+  // Eski RP olculemedi: intranet uygulamasina 'uygun' DENMEZ; internet uygulamasini etkilemez.
+  assert.equal(y('intranet', {}, { rpOlculemedi: true }).durum, 'olculemedi');
+  assert.equal(y('internet', {}, { rpOlculemedi: true }).durum, 'uygun');
+  // Zayif kanit + yalniz eski RP tanimi: seviye dogrulanmali, yeni internet filosu bos.
+  const zrp = y('intranet', {}, { agCelisme: true, zayif: true });
+  assert.deepEqual(
+    [zrp.seviye, zrp.kodlar, zrp.filolar],
+    ['dogrulanmali', ['internet-rp-yayinda'], []],
+  );
+  assert.equal(O.yerlesim({ isSinifi: null }).durum, 'uygulanamaz');
+});
+
+test('SO15 configHukmu: kurulum kodlari yalniz beklenen filoda; nginx -T, kirik include, tanim', () => {
+  const dep = (isSinifi, o, beklenenFilo) =>
+    O.prodDeploy({ isSinifi, beklenenFilo, filolar: ucFilo(o) });
+  const intra = dep('intranet', {
+    intranet: [S('ORNGXP50', { paket: { durum: 'var', tanimli: false } }), S('ORNGXP51')],
+    glomo: [S('ORNGXP40', { paket: { durum: 'yok', tanimli: true } }), YOK('ORNGXP41')],
+  });
+  const c = O.configHukmu({ deploy: intra });
+  assert.deepEqual([c.durum, c.kodlar, c.sorunluSunucu], ['sorunlu', ['CONF_YOK'], ['ORNGXP50']]);
+  assert.ok(!c.kodlar.includes('DIZIN_YOK'), 'yanlis filodaki artik dizin S6 ya sayildi');
+  assert.deepEqual(c.beklenenFilolar, ['intranet']);
+  const blok = O.configHukmu({
+    deploy: dep('intranet', { intranet: [S('ORNGXP50', { serverBlogu: 'yok' }), S('ORNGXP51')] }),
+  });
+  assert.deepEqual(blok.kodlar, ['SERVER_BLOGU_YOK']);
+  const temiz = dep('internet', { glomo: [S('ORNGXP40'), S('ORNGXP41')] }, 'glomo');
+  assert.equal(O.configHukmu({ deploy: temiz }).durum, 'ok');
+  const t = O.configHukmu({
+    deploy: temiz,
+    sunucuBilgi: { ORNGXP40: { nginxT: 'fail' }, ORNGXP41: { kirikInclude: true } },
+    tanimDurumu: { glomo: 'farkli', intranet: 'eksik' },
+  });
+  assert.deepEqual(t.kodlar, ['KIRIK_INCLUDE', 'NGINX_T_FAIL', 'TANIM_FARKLI']);
+  assert.deepEqual(t.nginxTDusen, ['ORNGXP40']);
+  assert.ok(!t.kodlar.includes('TANIM_EKSIK'), 'beklenmeyen filonun tanimi sayildi');
+  const olc = dep('intranet', { intranet: [S('ORNGXP50'), S('ORNGXP51', { olcum: 'bayat' })] });
+  assert.equal(O.configHukmu({ deploy: olc }).durum, 'olculemedi');
+  assert.equal(O.configHukmu({ deploy: dep('intranet', {}) }).durum, 'uygulanamaz');
+  const yanlisFilo = dep('intranet', {
+    intranet: [S('ORNGXP50'), S('ORNGXP51')],
+    glomo: [S('ORNGXP40', { paket: { durum: 'var', tanimli: false } }), YOK('ORNGXP41')],
+  });
+  assert.deepEqual(O.configHukmu({ deploy: yanlisFilo }).kodlar, []);
+  const sinifsiz = O.configHukmu({ deploy: yanlisFilo, filolar: ['glomo', 'intranet'] });
+  assert.deepEqual(
+    [sinifsiz.kodlar, sinifsiz.beklenenFilolar],
+    [['CONF_YOK'], ['glomo', 'intranet']],
+  );
+  assert.equal(O.configHukmu({ deploy: dep(null, {}) }).durum, 'uygulanamaz');
+  // Olculemedi != uygulanamaz: hicbir sunucunun dokumu yokken (beklenen filo bilinmiyor, Admin disi
+  // sinifsiz, intranet) ve filo listesi yokken.
+  const dy = (h) => S(h, { olcum: 'dokum-yok', paket: null });
+  const dokumsuz = {
+    glomo: [dy('ORNGXP40'), dy('ORNGXP41')],
+    nonglomo: [dy('ORNGXP44'), dy('ORNGXP45')],
+    intranet: [dy('ORNGXP50'), dy('ORNGXP51')],
+  };
+  assert.equal(O.configHukmu({ deploy: dep('internet', dokumsuz, null) }).durum, 'olculemedi');
+  assert.equal(O.configHukmu({ deploy: dep('intranet', dokumsuz) }).durum, 'olculemedi');
+  assert.equal(O.configHukmu({ deploy: dep(null, dokumsuz), filolar: [] }).durum, 'olculemedi');
+  assert.equal(
+    O.configHukmu({ deploy: O.prodDeploy({ isSinifi: 'intranet', filolar: [] }) }).durum,
+    'olculemedi',
+    'filo listesi yokken uygulanamaz dendi',
+  );
+  assert.equal(O.configHukmu({ deploy: dep('internet', {}, null) }).durum, 'uygulanamaz');
+  // Conf icerigi okunamadi (servis haritasi yok): 'ok' DENMEZ; tanim durumu olculemedi de oyle.
+  assert.equal(
+    O.configHukmu({ deploy: temiz, sunucuBilgi: { ORNGXP40: { confOlculdu: false } } }).durum,
+    'olculemedi',
+  );
+  assert.equal(
+    O.configHukmu({ deploy: temiz, tanimDurumu: { glomo: 'olculemedi' } }).durum,
+    'olculemedi',
+  );
+  // Kirik include: conf'suz dizin CONF_YOK DEGIL, yalniz KIRIK_INCLUDE (kurulum olculemedi).
+  const conf = { paket: { durum: 'var', tanimli: false }, kirikInclude: true };
+  const kirik = dep('intranet', { intranet: [S('ORNGXP50', conf), S('ORNGXP51')] });
+  assert.deepEqual(
+    [kirik.durum, O.configHukmu({ deploy: kirik }).kodlar],
+    ['olculemedi', ['KIRIK_INCLUDE']],
+  );
+});
+
+test('SO16 esleniklik: paket / kurulum / surum / tanim alanlari; ND farkli; olculemedi', () => {
+  const dep = (o) => O.prodDeploy({ isSinifi: 'intranet', filolar: ucFilo(o) });
+  const tam = dep({ intranet: [S('ORNGXP50'), S('ORNGXP51')] });
+  assert.equal(O.esleniklik({ deploy: tam }).durum, 'esit');
+  const eksik = O.esleniklik({ deploy: dep({ intranet: [S('ORNGXP50'), YOK('ORNGXP51')] }) });
+  assert.deepEqual([eksik.durum, eksik.filolar.intranet.alanlar], ['farkli', ['paket']]);
+  const kur = O.esleniklik({
+    deploy: dep({ intranet: [S('ORNGXP50'), S('ORNGXP51', { serverBlogu: 'yok' })] }),
+  });
+  assert.deepEqual(kur.filolar.intranet.alanlar, ['kurulum']);
+  const sur = O.esleniklik({
+    deploy: tam,
+    surum: { intranet: { durum: 'surum-farkli', fark: ['version', 'config'] } },
+    tanimDurumu: { intranet: 'farkli' },
+  });
+  assert.deepEqual(sur.filolar.intranet.alanlar, ['version', 'config', 'tanim']);
+  const nd = O.esleniklik({ deploy: tam, nd: O.ndEtkin(ndSatir('farkli', null)) });
+  assert.deepEqual([nd.durum, nd.nd], ['farkli', 'farkli']);
+  const olc = O.esleniklik({ deploy: tam, surum: { intranet: { durum: 'olculemedi', fark: [] } } });
+  assert.equal(olc.durum, 'olculemedi');
+  assert.equal(O.esleniklik({ deploy: dep({}) }).durum, 'uygulanamaz');
+  // Yanlis filodaki artik dizin S7'ye sayilmaz (S4 / S5'tir): intranet uygulamasi Glomo'da 1/2.
+  const yanlis = O.esleniklik({
+    deploy: dep({
+      intranet: [S('ORNGXP50'), S('ORNGXP51')],
+      glomo: [S('ORNGXP40'), YOK('ORNGXP41')],
+    }),
+  });
+  assert.deepEqual([yanlis.durum, Object.keys(yanlis.filolar)], ['esit', ['intranet']]);
+  // Olculemedi != uygulanamaz: dokum yok.
+  const dy = (h) => S(h, { olcum: 'dokum-yok', paket: null });
+  assert.equal(
+    O.esleniklik({ deploy: dep({ intranet: [dy('ORNGXP50'), dy('ORNGXP51')] }) }).durum,
+    'olculemedi',
+  );
+  // networkDomain parcasi olculemediyse 'esit' DENMEZ.
+  const ndo = O.esleniklik({ deploy: tam, ndDurum: 'olculemedi' });
+  assert.deepEqual([ndo.durum, ndo.nd], ['olculemedi', 'olculemedi']);
+  const ndi = ndSatir('var', 'intranet');
+  assert.equal(O.ndEslenikDurumu(null, O.ndEtkin(null, { okunamadi: true })), 'olculemedi');
+  assert.equal(O.ndEslenikDurumu(ndi, O.ndEtkin(ndi)), 'esit');
+  const eksikCl = ndSatir('var', 'intranet', { eksikCluster: 1 });
+  assert.equal(O.ndEslenikDurumu(eksikCl, O.ndEtkin(eksikCl)), 'olculemedi');
+  assert.equal(O.ndEslenikDurumu(null, null), null);
+});
+
+test('SO17 s8Hukmu: aday, intranet filo x istek tablosu, intranet kumesi, zayif', () => {
+  const rt = (liste) => O.routeSinifi(liste, { namespace: NS });
+  const P = { host: uzunHost('kart-ui'), term: 'passthrough' };
+  const kisaP = { host: 'kart-ui', term: 'passthrough' };
+  const R = { host: uzunHost('kart-ui'), term: 'reencrypt' };
+  const sinif = (isSinifi, sinifKaynak = 'nd+route') => ({ isSinifi, sinifKaynak });
+  const dep = (intranet) =>
+    O.prodDeploy({ isSinifi: 'internet', beklenenFilo: 'glomo', filolar: ucFilo({ intranet }) });
+  const s8 = (g) =>
+    O.s8Hukmu({
+      ortam: 'prod',
+      sinif: sinif('internet'),
+      route: rt([P]),
+      istek: 'var',
+      deploy: dep(),
+      ...g,
+    });
+  const r = s8({});
+  assert.deepEqual(
+    [r.aday, r.hukum, r.seviye, r.risk404, r.uzunPassthrough],
+    [true, '404-riski', 'ihlal', true, 1],
+  );
+  assert.equal(s8({ istek: 'yok' }).hukum, 'istek-yok');
+  for (const istek of ['servis-yok', 'olculemedi', 'olcum-yok', undefined])
+    assert.equal(s8({ istek }).hukum, 'istek-olculemedi', `${istek} istek yok sayildi`);
+  // Intranet filosunda tam: 404 yok, S5 ihlali.
+  const var_ = s8({ deploy: dep([S('ORNGXP50'), S('ORNGXP51')]) });
+  assert.deepEqual([var_.hukum, var_.risk404], ['intranet-filoda-var', false]);
+  // Once intranet filosu, sonra istek: kismi servis edilebilir + istek var -> kismi riski; istek yok -> risk yok.
+  const kismi = s8({ deploy: dep([S('ORNGXP50'), YOK('ORNGXP51')]) });
+  assert.deepEqual([kismi.hukum, kismi.risk404], ['intranet-filoda-kismi', true]);
+  const kismiYok = s8({ deploy: dep([S('ORNGXP50'), YOK('ORNGXP51')]), istek: 'yok' });
+  assert.deepEqual(
+    [kismiYok.hukum, kismiYok.risk404],
+    ['istek-yok', false],
+    'istek yokken 404 riski',
+  );
+  assert.equal(
+    s8({ deploy: dep([S('ORNGXP50'), YOK('ORNGXP51')]), istek: 'olculemedi' }).hukum,
+    'istek-olculemedi',
+  );
+  // Hicbir intranet sunucusu servis edilebilir degil (kismi-kurulum): tamamen 404, 'kismi' DEGIL.
+  const conf = { paket: { durum: 'var', tanimli: false } };
+  const kk = s8({ deploy: dep([S('ORNGXP50', conf), YOK('ORNGXP51')]) });
+  assert.deepEqual([kk.intranetFilo, kk.hukum, kk.risk404], ['kismi-kurulum', '404-riski', true]);
+  assert.equal(
+    s8({ deploy: dep([S('ORNGXP50', conf), YOK('ORNGXP51')]), istek: 'yok' }).hukum,
+    'istek-yok',
+  );
+  const olc = s8({ deploy: dep([YOK('ORNGXP50'), S('ORNGXP51', { olcum: 'bayat' })]) });
+  assert.deepEqual([olc.hukum, olc.risk404], ['intranet-filo-olculemedi', false]);
+  assert.equal(s8({ deploy: null }).hukum, 'intranet-filo-olculemedi');
+  // Aday degil: kisa DNS passthrough, PROD disi, intranet sinifi / belirsiz.
+  assert.equal(s8({ route: rt([kisaP, R]) }).aday, false, 'kisa DNS passthrough aday yapti');
+  assert.equal(s8({ ortam: 'test' }).aday, false);
+  assert.equal(s8({ sinif: sinif(null) }).hukum, null);
+  // ND'si olculemedi, yalniz route'tan internet: ayri sayilir. ND'si OLCULMUS uyumsuz satir 'yalniz
+  // route'tan' DEGIL (uyumsuzRoute).
+  assert.equal(s8({ sinif: sinif('internet', 'route') }).yalnizRoute, true);
+  assert.equal(r.yalnizRoute, false);
+  const uyu = s8({
+    sinif: { isSinifi: 'internet', sinifKaynak: 'route', uyumsuzluk: { nd: 'intranet' } },
+  });
+  assert.deepEqual([uyu.yalnizRoute, uyu.uyumsuzRoute], [false, true]);
+  const gercek = s8({
+    sinif: O.sinifKarari({
+      nd: O.ndEtkin(ndSatir('var', 'intranet')),
+      route: 'internet',
+      kip: 'gecis',
+    }),
+  });
+  assert.deepEqual([gercek.aday, gercek.yalnizRoute, gercek.uyumsuzRoute], [true, false, true]);
+  // Ikinci kume: intranet sinifli, uzun route'u var, intranet filosunda yok / kismi.
+  const intra = (intranet) =>
+    s8({
+      sinif: sinif('intranet'),
+      route: rt([R]),
+      deploy: O.prodDeploy({ isSinifi: 'intranet', filolar: ucFilo({ intranet }) }),
+    });
+  const ie = intra();
+  assert.deepEqual(
+    [ie.aday, ie.intranetRisk, ie.hukum, ie.risk404],
+    [false, true, 'intranet-uygulama-eksik', true],
+  );
+  assert.equal(intra([S('ORNGXP50'), YOK('ORNGXP51')]).intranetRisk, true);
+  assert.equal(intra([S('ORNGXP50'), S('ORNGXP51')]).intranetRisk, false);
+  // Intranet filosu olculemedi: hukum null DEGIL, intranet-filo-olculemedi (kart olculemedi sayar).
+  const io = intra([YOK('ORNGXP50'), S('ORNGXP51', { olcum: 'bayat' })]);
+  assert.deepEqual(
+    [io.hukum, io.seviye, io.risk404, io.intranetRisk],
+    ['intranet-filo-olculemedi', 'olculemedi', false, false],
+  );
+  assert.equal(intra([S('ORNGXP50'), S('ORNGXP51')]).hukum, null);
+  assert.equal(
+    s8({ sinif: sinif('intranet'), route: rt([{ host: 'kart-ui', term: 'reencrypt' }]) }).risk404,
+    false,
+    'uzun route u olmayan intranet uygulamasi 404 riski sayildi',
+  );
+  assert.equal(s8({ zayif: true }).seviye, 'dogrulanmali', 'zayif kanit kirmizi uretti');
+  assert.equal(s8({ eskiRpProxy: true }).eskiRpTrafigi, true);
+  assert.equal(
+    s8({ eskiRpProxy: null }).eskiRpTrafigi,
+    null,
+    'olculemeyen eski RP trafik yok dendi',
+  );
+});
+
+/** Ozet satiri: varsayilan temiz PROD SPA. */
+const satir = (o = {}) => ({
+  ortam: 'prod',
+  nginxKaniti: 'guclu',
+  sinif: { sinif: 'intranet', isSinifi: 'intranet', sinifKaynak: 'nd+route', uyumsuzluk: null },
+  deploy: { durum: 'tam', seviye: 'ok' },
+  surum: { durum: 'ayni' },
+  yerlesim: { durum: 'uygun', seviye: 'ok', yon: 'S4', kodlar: [] },
+  config: { durum: 'ok', kodlar: [], nginxTDusen: [] },
+  esleniklik: { durum: 'esit', filolar: {}, nd: null },
+  s8: { aday: false, risk404: false, hukum: null, seviye: null },
+  ...o,
+});
+
+test('SO18 onemPuani: risk sirasi; zayif kanit ve olculemedi en altta', () => {
+  const p = (o) => O.onemPuani(satir(o));
+  const s404 = p({ s8: { aday: true, risk404: true, hukum: '404-riski', seviye: 'ihlal' } });
+  const yer = p({ yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon: 'S5', kodlar: ['x'] } });
+  const kon = p({ config: { durum: 'sorunlu', kodlar: ['CONF_YOK'], nginxTDusen: [] } });
+  const dep = p({ deploy: { durum: 'yok', seviye: 'uyari' } });
+  const sur = p({ surum: { durum: 'surum-farkli' } });
+  const uyu = p({ sinif: { sinif: 'uyumsuz', isSinifi: 'internet', uyumsuzluk: {} } });
+  const zay = p({ deploy: { durum: 'kismi', seviye: 'dogrulanmali' } });
+  const olc = p({ deploy: { durum: 'olculemedi', seviye: 'olculemedi' } });
+  const bel = p({ sinif: { sinif: 'belirsiz', isSinifi: null } });
+  const tem = p({});
+  const sira = [s404, yer, kon, dep, sur, uyu, zay, olc, tem].map((x) => x.puan);
+  assert.deepEqual(
+    [...sira].sort((a, b) => b - a),
+    sira,
+    `onem sirasi bozuk: ${sira.join(' ')}`,
+  );
+  assert.ok(new Set(sira).size === sira.length, 'iki katman ayni puanda');
+  assert.deepEqual(s404.sorunlar, ['s8']);
+  assert.deepEqual(yer.sorunlar, ['s45']);
+  assert.deepEqual(zay.sorunlar, ['s2']);
+  assert.equal(bel.puan, olc.puan, 'belirsiz sinif olculemedi katmaninda degil');
+  assert.deepEqual(tem, { puan: 0, sorunlar: [] });
+  // Birden cok sorun toplanir: 404 + konfig, yalniz 404'ten buyuk.
+  const cift = p({
+    s8: { aday: true, risk404: true, hukum: '404-riski', seviye: 'ihlal' },
+    config: { durum: 'sorunlu', kodlar: ['CONF_YOK'], nginxTDusen: [] },
+  });
+  assert.ok(cift.puan > s404.puan);
+  // Sira SOZLUKSEL: alt katmanlarin hepsi birden bir ust katmani gecemez / ona esit olamaz.
+  const altlar = p({
+    yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon: 'S5', kodlar: ['x'] },
+    config: { durum: 'sorunlu', kodlar: ['CONF_YOK'], nginxTDusen: [] },
+    deploy: { durum: 'kismi', seviye: 'ihlal' },
+    surum: { durum: 'surum-farkli' },
+    esleniklik: { durum: 'farkli', filolar: {}, nd: null },
+    sinif: { sinif: 'uyumsuz', isSinifi: 'internet', uyumsuzluk: {} },
+  });
+  assert.ok(s404.puan > altlar.puan, `404 riski alt katmanlarin toplamindan kucuk: ${altlar.puan}`);
+  const es = p({ esleniklik: { durum: 'farkli', filolar: {}, nd: null } });
+  const surEs = p({
+    surum: { durum: 'surum-farkli' },
+    esleniklik: { durum: 'farkli', filolar: {}, nd: null },
+  });
+  assert.ok(dep.puan > surEs.puan, 'surum + eslenik deploy a esit / buyuk');
+  assert.ok(sur.puan > es.puan && es.puan > uyu.puan, 'surum > eslenik > uyumsuz degil');
+  // Zayif kanit: S3 / S6 / S7 / S1 sorunu kirmizi agirlik almaz, dogrulanmali katmaninda.
+  const zayifSorunlu = p({
+    nginxKaniti: 'zayif',
+    surum: { durum: 'surum-farkli' },
+    config: { durum: 'sorunlu', kodlar: ['NGINX_T_FAIL'], nginxTDusen: [] },
+    esleniklik: { durum: 'farkli', filolar: {}, nd: null },
+    sinif: { sinif: 'uyumsuz', isSinifi: 'internet', uyumsuzluk: {} },
+  });
+  assert.equal(zayifSorunlu.puan, zay.puan, 'zayif kanitli satir kirmizi agirlik aldi');
+  assert.deepEqual(zayifSorunlu.sorunlar, ['s6', 's3', 's7', 's1']);
+});
+
+test('SO19 ozetle: kart sayisi = suzgecle suzulen satir; matris toplami = SPA satiri', () => {
+  const satirlar = [
+    satir(),
+    satir({ sinif: { sinif: 'uyumsuz', isSinifi: 'internet', uyumsuzluk: { nd: 'intranet' } } }),
+    satir({
+      deploy: { durum: 'kismi', seviye: 'dogrulanmali' },
+      nginxKaniti: 'zayif',
+      surum: { durum: 'surum-farkli' },
+    }),
+    satir({
+      deploy: { durum: 'olculemedi', seviye: 'olculemedi' },
+      surum: { durum: 'olculemedi' },
+    }),
+    satir({
+      yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon: 'S4', kodlar: ['internet-rp-yayinda'] },
+    }),
+    satir({
+      sinif: { sinif: 'internet', isSinifi: 'internet' },
+      yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon: 'S5', kodlar: ['x'] },
+      s8: {
+        aday: true,
+        risk404: true,
+        hukum: '404-riski',
+        seviye: 'ihlal',
+        uzunPassthrough: 2,
+        yalnizRoute: true,
+      },
+    }),
+    satir({
+      config: { durum: 'sorunlu', kodlar: ['CONF_YOK', 'NGINX_T_FAIL'], nginxTDusen: ['ORNGXP50'] },
+      esleniklik: { durum: 'farkli', filolar: { intranet: { durum: 'farkli' } }, nd: 'farkli' },
+    }),
+    satir({
+      s8: {
+        aday: false,
+        risk404: true,
+        intranetRisk: true,
+        hukum: 'intranet-uygulama-eksik',
+        seviye: 'ihlal',
+      },
+    }),
+    // Intranet sinifli, intranet filosu olculemedi: S8 karti olculemedi sayar (aday olmasa da).
+    satir({
+      s8: { aday: false, risk404: false, hukum: 'intranet-filo-olculemedi', seviye: 'olculemedi' },
+    }),
+    // PROD disi: S2-S8'e girmez, S1 / matrise girer.
+    satir({ ortam: 'test', deploy: { durum: 'yok', seviye: 'uyari' } }),
+    satir({ ortam: null, sinif: { sinif: 'belirsiz', isSinifi: null } }),
+    // SPA degil / olculemedi: matriste ayri.
+    satir({ nginxKaniti: 'yok' }),
+    satir({ nginxKaniti: 'olculemedi', ortam: 'qa' }),
+  ];
+  const o = O.ozetle(satirlar, { kip: 'kalici' });
+  for (const [k, f] of Object.entries(O.SORU_SUZGECI))
+    assert.equal(
+      o.kartlar[k].sayi,
+      satirlar.filter(f).length,
+      `kart ${k} sayisi suzgecle tutmuyor`,
+    );
+  const matrisSpa = Object.values(o.matris).reduce(
+    (t, m) => t + m.internet + m.intranet + m.uyumsuz + m.belirsiz,
+    0,
+  );
+  assert.equal(matrisSpa, o.toplam.spa, 'matris toplami SPA satir sayisina esit degil');
+  assert.equal(
+    o.toplam.spa,
+    satirlar.filter((r) => ['guclu', 'zayif'].includes(r.nginxKaniti)).length,
+  );
+  assert.deepEqual(
+    [o.toplam.spaDegil, o.toplam.spaOlculemedi, o.toplam.guclu, o.toplam.zayif],
+    [1, 1, 10, 1],
+  );
+  assert.deepEqual(Object.keys(o.matris), ['dev', 'test', 'qa', 'edu', 'prod', 'ortam-yok']);
+  assert.equal(o.matris['ortam-yok'].belirsiz, 1);
+  assert.equal(o.matris.qa.spaOlculemedi, 1);
+  assert.equal(o.kartlar.s2.sayi, 1, 'PROD disi deploy yok S2 ye girdi');
+  assert.equal(o.kartlar.s2.dogrulanmali, 1);
+  assert.equal(o.kartlar.s2.olculemedi, 1);
+  assert.equal(o.kartlar.s2.kirilim.olculemedi, 1, 'olculemedi kirilimda ayri durmali');
+  assert.equal(o.kartlar.s3.olculemedi, 1);
+  assert.deepEqual(o.kartlar.s45.kirilim, { s4: 1, s5: 1, internetRpYayinda: 1, dogrulanmali: 0 });
+  assert.deepEqual(o.kartlar.s6.kirilim, { CONF_YOK: 1, NGINX_T_FAIL: 1 });
+  assert.equal(o.kartlar.s6.nginxTDusenSunucu, 1);
+  assert.deepEqual(o.kartlar.s7.kirilim, { intranet: 1, nd: 1 });
+  assert.equal(o.kartlar.s8.sayi, 2);
+  assert.deepEqual(
+    [
+      o.kartlar.s8.kirilim.internet404,
+      o.kartlar.s8.kirilim.intranetUygulamaEksik,
+      o.kartlar.s8.kirilim.route,
+      o.kartlar.s8.kirilim.yalnizRoute,
+    ],
+    [1, 1, 2, 1],
+  );
+  assert.equal(o.kartlar.s8.olculemedi, 1, 'intranet kolunun olculemedi satiri sayilmadi');
+  assert.deepEqual(o.kartlar.s1.kirilim, { intranet: 8, uyumsuz: 1, internet: 1, belirsiz: 1 });
+  assert.deepEqual(o.kural, { tarih: '2026-12-01', kip: 'kalici' });
+  assert.equal(O.ozetle([], {}).kural.kip, 'gecis');
+  assert.ok(!('eslesen' in o.kartlar.s2), 'ic liste yanita sizdi');
+});
+
+test('SO20 nginxKaniti', () => {
+  assert.equal(
+    O.nginxKaniti({ spa: 'evet', signals: ['nginx-start.sh'], weakEvidence: false }),
+    'guclu',
+  );
+  assert.equal(O.nginxKaniti({ spa: 'evet', signals: ['image'] }), 'zayif');
+  assert.equal(
+    O.nginxKaniti({ spa: 'evet', signals: ['nginx-start.sh'], weakEvidence: true }),
+    'zayif',
+    'yalniz ad eslesmesi guclu sayildi',
+  );
+  assert.equal(O.nginxKaniti({ spa: 'hayir' }), 'yok');
+  assert.equal(O.nginxKaniti({ spa: 'bilinmiyor' }), 'olculemedi');
+  assert.equal(O.nginxKaniti(null), 'olculemedi');
+});
+
+test('SO21 routesuzAday: zayif aday listesi kosullari', () => {
+  const g = { ark: true, appHubVar: true, kesifteVar: false, imajNginx: true, ndDurum: null };
+  assert.deepEqual(O.routesuzAday(g), { aday: true, sebepler: ['imaj-nginx'] });
+  assert.deepEqual(O.routesuzAday({ ...g, imajNginx: false, ndDurum: 'yok' }), {
+    aday: true,
+    sebepler: ['spa-config'],
+  });
+  assert.equal(O.routesuzAday({ ...g, imajNginx: false, ndDurum: 'var' }).aday, true);
+  assert.equal(
+    O.routesuzAday({ ...g, imajNginx: false, ndDurum: 'configmap_yok' }).aday,
+    false,
+    'config dosyasi yokken SPA adayi sayildi',
+  );
+  assert.equal(O.routesuzAday({ ...g, kesifteVar: true }).aday, false, 'kesifte olan aday sayildi');
+  assert.equal(O.routesuzAday({ ...g, ark: false }).aday, false, 'ARK disi aday sayildi');
+  assert.equal(O.routesuzAday({ ...g, appHubVar: false }).aday, false);
+  assert.deepEqual(O.routesuzAday(null), { aday: false, sebepler: [] });
+});
+
+// ── DNS gecisi (kullanici karari 2026-12-01): ilk etikette '-app-' gecen uzun host toptan gecer ──────────
+const DNS_ALAN = 'apps.example.test';
+const dnsHost = (ilk) => `${ilk}.${DNS_ALAN}`;
+
+test('SO22 dnsGecisKapsami: ilk etiket, namespace kaynagi, kisa DNS haric, buyuk harf, olculemedi', () => {
+  const k = (hosts, ns = NS, opt = undefined) => O.dnsGecisKapsami(hosts, ns, opt);
+  // Kalip ilk etikette (uygulama adindan).
+  const u = k([dnsHost('kart-app-ui-kart-prod')]);
+  assert.deepEqual(
+    [u.kapsamda, u.kaynak, u.eslesenHostlar, u.gecmeyenHostlar],
+    [true, 'uygulama', [dnsHost('kart-app-ui-kart-prod')], []],
+  );
+  // Kalip yalniz sonraki etikette: gecmez.
+  const sonraki = k([`kart-ui-kart-prod.kart-app-x.${DNS_ALAN}`]);
+  assert.deepEqual([sonraki.kapsamda, sonraki.kaynak], [false, null], 'sonraki etiket eslesti');
+  assert.equal(sonraki.gecmeyenHostlar.length, 1);
+  // Namespace kaynakli: host = <uygulama>-<namespace>; ns'te -app- var.
+  const ns = k([dnsHost('pos-ui-pos-app-prod')], 'pos-app-prod');
+  assert.deepEqual([ns.kapsamda, ns.kaynak], [true, 'namespace']);
+  assert.equal(k([dnsHost('pos-app-ui-pos-app-prod')], 'pos-app-prod').kaynak, 'ikisi');
+  assert.equal(
+    k([dnsHost('kart-app-ui-pos-app-prod'), dnsHost('pos-ui-pos-app-prod')], 'pos-app-prod').kaynak,
+    'ikisi',
+  );
+  // Uygulama adi '-app' ile bitiyor: birlesme tiresiyle uygulamanin sayilir (namespace DEGIL).
+  assert.equal(k([dnsHost('kart-app-kart-prod')]).kaynak, 'uygulama');
+  // Ozel alan adi (ilk etiket -<ns> ile bitmiyor) ama kalip ilk etikette: uygulamanin sayilir.
+  assert.equal(k([dnsHost('odeme-app-portal')]).kaynak, 'uygulama');
+  // Kisa DNS (noktasiz) gecmez, hicbir listeye girmez.
+  const kisa = k(['kart-app-ui']);
+  assert.deepEqual(
+    [kisa.kapsamda, kisa.kisaDns, kisa.eslesenHostlar, kisa.gecmeyenHostlar, kisa.olculemedi],
+    [false, 1, [], [], false],
+    'kisa DNS host DNS gecisine sayildi',
+  );
+  // Buyuk / kucuk harf duyarsiz (host, namespace, kalip).
+  const b = k([dnsHost('kart-app-ui-kart-prod').toUpperCase()], 'KART-PROD');
+  assert.deepEqual([b.kapsamda, b.kaynak], [true, 'uygulama'], 'buyuk harf host eslesmedi');
+  assert.equal(k([dnsHost('kart-app-ui-kart-prod')], NS, { kalip: '-APP-' }).kapsamda, true);
+  assert.equal(k([dnsHost('kart-web-ui-kart-prod')], NS, { kalip: '-web-' }).kapsamda, true);
+  // Karisik: bir host gecer, biri gecmez -> kapsamda; iki liste ayri.
+  const m = k([dnsHost('kart-app-ui-kart-prod'), dnsHost('kart-ui-kart-prod')]);
+  assert.deepEqual([m.kapsamda, m.eslesenHostlar.length, m.gecmeyenHostlar.length], [true, 1, 1]);
+  // Olculemedi: host'u okunmayan uzun route (bos host ya da host listesi bos + uzun route var).
+  assert.equal(k(['']).olculemedi, true, 'host okunmadi gecmez sayildi');
+  assert.equal(k([], NS, { uzunRoute: 2 }).olculemedi, true);
+  assert.equal(k([], NS, { uzunRoute: 0 }).olculemedi, false);
+  assert.equal(k(['', dnsHost('kart-app-ui-kart-prod')]).olculemedi, false, 'kapsamda olculemedi');
+  // Kismi host'suz: bir uzun host olculup gecmiyor, bir uzun route'un host'u okunmadi (kesif host'suz
+  // route'u host listesine koymaz): 'gecmez' DENMEZ.
+  const kismi = k([dnsHost('kart-ui-kart-prod')], NS, { uzunRoute: 2, hostOkunmadi: 1 });
+  assert.deepEqual(
+    [kismi.kapsamda, kismi.olculemedi, kismi.gecmeyenHostlar.length],
+    [false, true, 1],
+    'okunmayan host varken kapsam disi sayildi',
+  );
+  assert.equal(
+    k([dnsHost('kart-app-ui-kart-prod')], NS, { uzunRoute: 2, hostOkunmadi: 1 }).olculemedi,
+    false,
+    'kapsamdaki uygulama olculemedi sayildi',
+  );
+  assert.equal(
+    k([dnsHost('kart-ui-kart-prod')], NS, { uzunRoute: 1, hostOkunmadi: 0 }).olculemedi,
+    false,
+  );
+  // Namespace'in ortam eksiz bicimi (eski yazim: host = <uygulama>-<ns ortam eksiz>) de namespace kaynagidir.
+  assert.equal(k([dnsHost('foo-app-kart')], 'app-kart-prod').kaynak, 'namespace');
+  assert.equal(k([dnsHost('foo-app-ui-app-kart')], 'app-kart-prod').kaynak, 'ikisi');
+  assert.equal(O.VARSAYILAN_DNS_GECIS_KALIBI, '-app-');
+});
+
+test('SO23 dnsGecisKalibiOku: ayar yok varsayilan; ayar okunur; gecersiz varsayilan + hata', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spa-envanter-dns-'));
+  const yaz = (veri) => {
+    const p = path.join(dir, `k${Math.random().toString(16).slice(2)}.json`);
+    fs.writeFileSync(p, JSON.stringify(veri));
+    return { KURUM_AYAR_DOSYASI: p };
+  };
+  const ayar = (v) => yaz({ nginx: { spaEnvanter: { dnsGecisKalibi: v } } });
+  try {
+    assert.deepEqual(O.dnsGecisKalibiOku(yaz({ nginx: {} })), {
+      kalip: '-app-',
+      kaynak: 'varsayilan',
+      hata: null,
+    });
+    assert.deepEqual(O.dnsGecisKalibiOku(ayar('-Web-')), {
+      kalip: '-web-',
+      kaynak: 'ayar',
+      hata: null,
+    });
+    for (const v of ['', '-app-.apps', 7, '*-app-*'])
+      assert.match(
+        O.dnsGecisKalibiOku(ayar(v)).hata,
+        /nginx\.spaEnvanter\.dnsGecisKalibi gecersiz/,
+        `${v} gecerli sayildi`,
+      );
+    assert.equal(O.dnsGecisKalibiOku(ayar('-app-.apps')).kalip, '-app-');
+    assert.equal(O.dnsGecisKalibiOku({}).kalip, '-app-', 'ayar dosyasi yokken varsayilan');
+    const ornek = path.join(__dirname, '..', '..', '..', 'deploy', 'kurum-ayari.ornek.json');
+    assert.deepEqual(O.dnsGecisKalibiOku({ KURUM_AYAR_DOSYASI: ornek }), {
+      kalip: '-app-',
+      kaynak: 'ayar',
+      hata: null,
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('SO24 s8Hukmu DNS gecisi: 404 yalniz kapsamda; kapsam disi bilgi; olculemedi korunur', () => {
+  const rt = (liste) => O.routeSinifi(liste, { namespace: NS });
+  const kapsamHost = dnsHost('kart-app-ui-kart-prod');
+  const disiHost = dnsHost('kart-ui-kart-prod');
+  const P = (host) => ({ host, term: 'passthrough' });
+  const dns = (hosts, opt = undefined) => O.dnsGecisKapsami(hosts, NS, opt);
+  const dep = (intranet = undefined, isSinifi = 'internet') =>
+    O.prodDeploy({
+      isSinifi,
+      beklenenFilo: isSinifi === 'internet' ? 'glomo' : undefined,
+      filolar: ucFilo({ intranet }),
+    });
+  const s8 = (g) =>
+    O.s8Hukmu({
+      ortam: 'prod',
+      sinif: { isSinifi: 'internet', sinifKaynak: 'nd+route' },
+      route: rt([P(kapsamHost)]),
+      istek: 'var',
+      deploy: dep(),
+      dns: dns([kapsamHost]),
+      ...g,
+    });
+  // Kapsamda + intranet Nginx'te yok + istek var -> 404.
+  const r = s8({});
+  assert.deepEqual(
+    [r.aday, r.hukum, r.seviye, r.risk404, r.dns.kapsamda, r.dns.kaynak],
+    [true, '404-riski', 'ihlal', true, true, 'uygulama'],
+  );
+  assert.deepEqual(r.dns.eslesenHostlar, [kapsamHost]);
+  // Kapsam disi (ilk etikette -app- yok) + intranet Nginx'te yok + istek var -> risk DEGIL, bilgi.
+  const disi = s8({ route: rt([P(disiHost)]), dns: dns([disiHost]) });
+  assert.deepEqual(
+    [disi.aday, disi.hukum, disi.seviye, disi.risk404],
+    [true, 'dns-gecis-disi', 'bilgi', false],
+    'DNS gecisi disindaki uygulama 404 riski sayildi',
+  );
+  assert.deepEqual(disi.dns.gecmeyenHostlar, [disiHost]);
+  // Kapsamdaki satirda istek / filo olculemedi yollari korunur.
+  assert.equal(s8({ istek: 'yok' }).hukum, 'istek-yok');
+  assert.equal(s8({ istek: 'olculemedi' }).hukum, 'istek-olculemedi');
+  assert.equal(s8({ deploy: null }).hukum, 'intranet-filo-olculemedi');
+  assert.equal(
+    s8({ deploy: dep([S('ORNGXP50'), YOK('ORNGXP51')]) }).hukum,
+    'intranet-filoda-kismi',
+  );
+  // Intranet Nginx'te tam: S5 yerlesim bilgisi DNS'ten bagimsiz kalir.
+  const tam = dep([S('ORNGXP50'), S('ORNGXP51')]);
+  assert.equal(
+    s8({ route: rt([P(disiHost)]), dns: dns([disiHost]), deploy: tam }).hukum,
+    'intranet-filoda-var',
+  );
+  // Kapsam olculemedi (host okunmadi): 'gecmez' DENMEZ.
+  const olc = s8({ dns: dns([], { uzunRoute: 1 }) });
+  assert.deepEqual(
+    [olc.hukum, olc.seviye, olc.risk404],
+    ['dns-kapsami-olculemedi', 'olculemedi', false],
+  );
+  // Kapsamda internet uygulamasi passthrough'suz (yalniz edge) da trafik alir: aday.
+  const edge = s8({ route: rt([{ host: kapsamHost, term: 'edge' }]) });
+  assert.deepEqual([edge.aday, edge.hukum, edge.uzunPassthrough], [true, '404-riski', 0]);
+  const edgeDisi = s8({ route: rt([{ host: disiHost, term: 'edge' }]), dns: dns([disiHost]) });
+  assert.deepEqual([edgeDisi.aday, edgeDisi.hukum], [false, null]);
+  // Namespace kaynakli eslesme de kapsamdadir.
+  const nsHost = dnsHost('pos-ui-pos-app-prod');
+  const nsR = O.s8Hukmu({
+    ortam: 'prod',
+    sinif: { isSinifi: 'internet', sinifKaynak: 'nd+route' },
+    route: O.routeSinifi([P(nsHost)], { namespace: 'pos-app-prod' }),
+    istek: 'var',
+    deploy: dep(),
+    dns: O.dnsGecisKapsami([nsHost], 'pos-app-prod'),
+  });
+  assert.deepEqual([nsR.hukum, nsR.risk404, nsR.dns.kaynak], ['404-riski', true, 'namespace']);
+  // Intranet kolu: kapsam disi eksik intranet uygulamasi risk DEGIL; kapsamda eksik risk.
+  const intra = (host) =>
+    s8({
+      sinif: { isSinifi: 'intranet', sinifKaynak: 'nd+route' },
+      route: rt([{ host, term: 'reencrypt' }]),
+      deploy: dep(undefined, 'intranet'),
+      dns: dns([host]),
+    });
+  const iDisi = intra(disiHost);
+  assert.deepEqual(
+    [iDisi.hukum, iDisi.intranetRisk, iDisi.risk404],
+    ['dns-gecis-disi', false, false],
+  );
+  const iKap = intra(kapsamHost);
+  assert.deepEqual(
+    [iKap.hukum, iKap.intranetRisk, iKap.risk404],
+    ['intranet-uygulama-eksik', true, true],
+  );
+  // Sinifi belirsiz (isSinifi null) ama kapsamda: "-app- host'u olan HER route intranet Nginx'e gecer"
+  // (kullanici kurali 2026-12-01); internet koluyla ayni hukum, kartta gorunmez OLMAZ.
+  const belirsiz = (o = {}) =>
+    s8({
+      sinif: { isSinifi: null, sinifKaynak: 'yok' },
+      route: rt([{ host: kapsamHost, term: 'edge' }]),
+      deploy: dep(undefined, null),
+      ...o,
+    });
+  const bel = belirsiz();
+  assert.deepEqual(
+    [bel.hukum, bel.seviye, bel.risk404, bel.aday, bel.sinifBelirsiz],
+    ['404-riski', 'ihlal', true, true, true],
+    'kapsamdaki sinifi belirsiz uygulama 404 riski sayilmadi',
+  );
+  // Internet koluyla ayni yollar: istek yok / olculemedi, filo olculemedi, kismi, kismi-kurulum.
+  assert.deepEqual(
+    [belirsiz({ istek: 'yok' }).hukum, belirsiz({ istek: 'yok' }).risk404],
+    ['istek-yok', false],
+  );
+  assert.equal(belirsiz({ istek: 'olculemedi' }).hukum, 'istek-olculemedi');
+  assert.equal(belirsiz({ istek: 'servis-yok' }).hukum, 'istek-olculemedi');
+  assert.equal(belirsiz({ deploy: null }).hukum, 'intranet-filo-olculemedi');
+  assert.equal(
+    belirsiz({ deploy: dep([S('ORNGXP50'), YOK('ORNGXP51')], null) }).hukum,
+    'intranet-filoda-kismi',
+  );
+  for (const istek of ['var', 'yok', 'olculemedi'])
+    for (const deploy of [
+      dep(undefined, null),
+      dep([S('ORNGXP50'), YOK('ORNGXP51')], null),
+      null,
+    ]) {
+      const i = s8({ istek, deploy });
+      const b = belirsiz({ istek, deploy });
+      assert.deepEqual(
+        [b.hukum, b.seviye, b.risk404],
+        [i.hukum, i.seviye, i.risk404],
+        `belirsiz kol internet kolundan ayristi (istek ${istek})`,
+      );
+    }
+  // Intranet Nginx'te tam: servis edilebilir, risk yok; sinif bilinmedigi icin S5 bilgisi de DEGIL.
+  assert.equal(belirsiz({ deploy: tam }).hukum, null, 'intranet Nginx te tam iken hukum verildi');
+  assert.equal(
+    belirsiz({ route: rt([{ host: disiHost, term: 'edge' }]), dns: dns([disiHost]) }).hukum,
+    null,
+    'kapsam disi belirsiz satira hukum verildi',
+  );
+  assert.equal(belirsiz({ ortam: 'test' }).hukum, null);
+  // DNS kapsami olculemedi (host'u okunmayan uzun route): kapsamda OLABILIR. Belirsiz ve passthrough'suz
+  // internet satiri sessizce 'aday degil' kalmaz; internet passthrough koluyla ayni olculemedi hukmu.
+  const okunmadi = dns([], { uzunRoute: 1, hostOkunmadi: 1 });
+  const edgeOkunmadi = rt([{ host: '', term: 'edge' }]);
+  for (const [ad, g] of [
+    ['belirsiz', { sinif: { isSinifi: null, sinifKaynak: 'yok' }, deploy: dep(undefined, null) }],
+    ['internet edge', {}],
+  ]) {
+    const x = s8({ ...g, route: edgeOkunmadi, dns: okunmadi });
+    assert.deepEqual(
+      [x.aday, x.hukum, x.seviye, x.risk404, x.sinifBelirsiz],
+      [true, 'dns-kapsami-olculemedi', 'olculemedi', false, ad === 'belirsiz'],
+      `${ad}: DNS kapsami olculemedi iken hukum verilmedi`,
+    );
+  }
+  // Olculemedi + intranet Nginx'te tam: servis edilebilir, DNS'ten bagimsiz risk yok (belirsiz kol).
+  assert.equal(
+    s8({
+      sinif: { isSinifi: null, sinifKaynak: 'yok' },
+      route: edgeOkunmadi,
+      dns: okunmadi,
+      deploy: dep([S('ORNGXP50'), S('ORNGXP51')], null),
+    }).hukum,
+    null,
+  );
+  // Kismi host'suz (bir host gecmez, biri okunmadi): 'dns-gecis-disi' DEGIL, olculemedi.
+  const yarimRoute = rt([P(disiHost), { host: '', term: 'passthrough' }]);
+  const yarim = s8({
+    route: yarimRoute,
+    dns: dns([disiHost], {
+      uzunRoute: O.uzunRouteSayisi(yarimRoute),
+      hostOkunmadi: yarimRoute.sayac.hostOkunmadi,
+    }),
+  });
+  assert.deepEqual(
+    [yarim.hukum, yarim.seviye, yarim.risk404],
+    ['dns-kapsami-olculemedi', 'olculemedi', false],
+    'okunmayan host varken risk degil denildi',
+  );
+  // dns verilmezse (eski cagiran) gecis kapsami uygulanmaz.
+  const eski = s8({ route: rt([P(disiHost)]), dns: undefined });
+  assert.deepEqual([eski.hukum, eski.dns], ['404-riski', null]);
+  // PROD disi: hukum yok.
+  assert.equal(s8({ ortam: 'test' }).hukum, null);
+});
+
+test('SO25 ozetle S8 DNS alt sayilari: kapsamda, namespace kaynakli, gecmeyecek; kart = suzgec', () => {
+  const d = (kapsamda, kaynak, o = {}) => ({
+    kapsamda,
+    kaynak,
+    olculemedi: false,
+    eslesenHostlar: kapsamda ? ['a'] : [],
+    gecmeyenHostlar: kapsamda ? [] : ['b'],
+    ...o,
+  });
+  const s8 = (hukum, dns, o = {}) => ({
+    aday: true,
+    hukum,
+    seviye: hukum === '404-riski' ? 'ihlal' : 'bilgi',
+    risk404: hukum === '404-riski',
+    intranetRisk: false,
+    uzunPassthrough: 1,
+    dns,
+    ...o,
+  });
+  const satirlar = [
+    satir({ s8: s8('404-riski', d(true, 'uygulama')) }),
+    satir({ s8: s8('404-riski', d(true, 'namespace')) }),
+    satir({ s8: s8('istek-yok', d(true, 'ikisi'), { seviye: 'uyari' }) }),
+    // Karisik host'lu kapsamdaki uygulama (bir host gecer, biri gecmez) 'gecmeyecek SPA' sayilmaz.
+    satir({
+      s8: s8('istek-yok', d(true, 'uygulama', { gecmeyenHostlar: ['c'] }), { seviye: 'uyari' }),
+    }),
+    // Kapsamda, sinifi belirsiz, 404 riski: karta girer, internet404'e karismaz.
+    satir({ s8: s8('404-riski', d(true, 'uygulama'), { sinifBelirsiz: true }) }),
+    satir({ s8: s8('dns-gecis-disi', d(false, null)) }),
+    satir({ s8: s8('dns-gecis-disi', d(false, null)) }),
+    // Uzun host'u olmayan (yalniz kisa DNS) satir gecmeyecek SPA sayilmaz.
+    satir({ s8: s8(null, d(false, null, { gecmeyenHostlar: [] }), { aday: false }) }),
+    satir({
+      s8: s8('dns-kapsami-olculemedi', d(false, null, { olculemedi: true, gecmeyenHostlar: [] }), {
+        seviye: 'olculemedi',
+      }),
+    }),
+    // PROD disi sayilmaz.
+    satir({ ortam: 'test', s8: s8('dns-gecis-disi', d(false, null)) }),
+  ];
+  const o = O.ozetle(satirlar);
+  const k = o.kartlar.s8;
+  assert.equal(k.sayi, satirlar.filter(O.SORU_SUZGECI.s8).length, 'kart sayisi suzgecle tutmuyor');
+  assert.equal(k.sayi, 3, 'kapsam disi satir 404 kartina girdi');
+  assert.deepEqual(
+    [k.kirilim.internet404, k.kirilim.sinifBelirsiz],
+    [2, 1],
+    'sinifi belirsiz 404 internet sayisina karisti',
+  );
+  assert.deepEqual(
+    [
+      k.kirilim.dnsKapsamda,
+      k.kirilim.dnsNamespace,
+      k.kirilim.dnsGecmeyecek,
+      k.kirilim.dnsGecisDisi,
+      k.kirilim.dnsOlculemedi,
+    ],
+    [5, 2, 2, 2, 1],
+  );
+  assert.equal(k.olculemedi, 1, 'DNS kapsami olculemedi karta olculemedi olarak girmedi');
+  // Gercek s8Hukmu ciktisi: sinifi belirsiz + DNS kapsami olculemedi satir kartin olculemedi sayisina girer.
+  const belOlc = O.s8Hukmu({
+    ortam: 'prod',
+    sinif: { isSinifi: null, sinifKaynak: 'yok' },
+    route: O.routeSinifi([{ host: '', term: 'edge' }], { namespace: NS }),
+    istek: 'var',
+    deploy: null,
+    dns: O.dnsGecisKapsami([], NS, { uzunRoute: 1, hostOkunmadi: 1 }),
+  });
+  const k2 = O.ozetle([satir({ s8: belOlc })]).kartlar.s8;
+  assert.deepEqual(
+    [k2.sayi, k2.olculemedi, k2.kirilim.dnsOlculemedi],
+    [0, 1, 1],
+    'sinifi belirsiz, DNS olculemedi satir hicbir sayiya girmedi',
+  );
+});

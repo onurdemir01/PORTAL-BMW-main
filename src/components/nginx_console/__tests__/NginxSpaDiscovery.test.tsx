@@ -1500,6 +1500,42 @@ describe('NginxSpaDiscovery — ikinci satır ve kolon içerikleri (2026-10-03)'
   });
 });
 
+// ── 2026-12-01: Ağ sayılarının etiketleri (AG_SAY_ADI) ───────────────────────────────────────
+// Keşif agSay'a hostOkunmadi'yı ekledi (DNS geçiş kapsamı 'geçmez' diyemez); ipucunda ham anahtar
+// değil "host okunmadı" yazmalı. Her anahtarın etiketi kilitli: biri silinirse ham kod görünür.
+describe('NginxSpaDiscovery — Ağ sayıları etiketleri (2026-12-01)', () => {
+  it('Ağ ipucu her route sayısını etiketiyle yazar; "host okunmadı" ham anahtar olarak görünmez', async () => {
+    sahte.govde = () =>
+      govdeElle([
+        elle({
+          application: 'okunmaz-ui',
+          ag: 'internet',
+          agSay: {
+            passthrough: 2,
+            reencrypt: 3,
+            edge: 4,
+            tlsYok: 5,
+            bos: 6,
+            kisaDns: 7,
+            ozel: 8,
+            hostOkunmadi: 9,
+          },
+        }),
+      ]);
+    const { container } = render(<NginxSpaDiscovery />);
+    await waitFor(() => expect(satirlar(container).length).toBe(1));
+    const ipucu =
+      hucre(satirOf(container, 'okunmaz-ui'), 'ag')
+        .querySelector('[title]')
+        ?.getAttribute('title') || '';
+    expect(ipucu).toContain(
+      "Route'lar: passthrough 2 · reencrypt 3 · edge/diğer 4 · TLS'siz 5 · bilinmiyor 6 · kısa DNS (sınıfa girmez) 7 · özel alan adı 8 · host okunmadı 9",
+    );
+    for (const ham of ['hostOkunmadi', 'kisaDns', 'tlsYok', 'ozel ', 'bos '])
+      expect(ipucu, ham).not.toContain(ham);
+  });
+});
+
 // ── 2026-10-14: RP servisi, katlanır keşif özeti, JSON olmayan yanıt ──────────────────────
 describe('NginxSpaDiscovery — RP servisi, özet kutusu, HTML yanıt (2026-10-14)', () => {
   it('Tanım hücresi "tanımlı" yanında RP servisini yazar (GLOMO / WEBFORMS); grup adı ipucunda açıklanır', async () => {

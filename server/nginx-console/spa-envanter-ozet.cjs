@@ -1,0 +1,1364 @@
+// server/nginx-console/spa-envanter-ozet.cjs - SPA Envanter Ozeti: TEK siniflayici ve PROD Nginx hukumleri
+// (2026-12-01, SAF; test edilir: __tests__/spa-envanter-ozet.test.js).
+//
+// Kullanici kurallari (2026-12-01):
+//   SPA     container'da nginx. Olculen is yuku TANIMI: spec'te nginx-start.sh = guclu kanit; yalniz imaj
+//           adinda nginx ya da yalniz ad eslesmesi (match_by=ad) = zayif kanit. Zayif kanitli satir kirmizi
+//           ihlal URETMEZ, 'dogrulanmali' (sari) olur. Adinda -app- gecmesi yalniz bilgidir.
+//   Sinif   networkDomain yok ya da internet -> internet; intranet -> intranet. Uzun URL route'u
+//           reencrypt -> intranet, passthrough -> internet. KISA DNS route'lari (host'ta nokta yok) sinifa
+//           KATILMAZ. networkDomain ile uzun route uyusmali; uyusmazsa satir 'uyumsuz'.
+//   Esitleme bittikten sonra YALNIZ networkDomain'e bakilir: kurum ayari nginx.spaEnvanter.kuralKipi.
+//     gecis  (varsayilan) celiskide ve "anahtar yok + uzun reencrypt" satirinda sinif 'uyumsuz', yerlesim /
+//            404 hukmu ROUTE sinifiyla verilir. networkDomain olculemedi ya da bayat -> route sinifi
+//            (kaynak 'route'); route karar vermiyorsa networkDomain'in etkin degeri (yok = internet).
+//     kalici yerlesim / 404 hukmu yalniz networkDomain'le; olculemeyen / bayat networkDomain -> belirsiz,
+//            route yalniz uyumsuzluk uyarisi.
+//   Hedef: intranet uygulamasi intranet Nginx'te bulunmak ZORUNDA, Glomo / Non-Glomo'da olmamali; internet
+//   uygulamasi yalniz Glomo / Non-Glomo'da olmali, intranet Nginx'te olmamali.
+//   DNS gecisi (2026-12-01): wildcard route DNS'inin ustune ilk etiketinde kurum ayari
+//   nginx.spaEnvanter.dnsGecisKalibi (varsayilan '-app-') gecen host'lar icin tanim yazilir; hepsi birden
+//   intranet Nginx'e gecer (uygulama / sinif bazli DEGIL, passthrough internet uygulamalari dahil). Kalip
+//   namespace'ten de gelebilir (host = <uygulama>-<namespace>.<alan>). S8 404 riski yalniz kapsamdaki
+//   uygulamada; kapsam disi uygulama DNS gecisinden etkilenmez ('dns-gecis-disi', bilgi).
+//
+// OLCULEMEDI != YOK: bayat / dokumu olmayan sunucu, okunamayan networkDomain, olculemeyen istek hicbir
+// hukumde 'yok', 'uygun' ya da 'ayni' sayilmaz.
+//
+// Bu modul DB / dosya okumaz (kuralKipiOku haric: kurum ayarini okur). Ozet ucu (Faz 1b) kaynaklari
+// birlestirir: spa-discovery uygulamalar(), app-hub network-domain.oku(), filolar(), Nginx Hub dokumu.
+'use strict';
+
+const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
+const { ND_VARSAYILAN, ndBilinen } = require('../app-hub/filo.cjs');
+
+const KURAL_TARIHI = '2026-12-01';
+const KIP_ANAHTARI = 'nginx.spaEnvanter.kuralKipi';
+const KURAL_KIPLERI = Object.freeze(['gecis', 'kalici']);
+const VARSAYILAN_KIP = 'gecis';
+// DNS gecisi (kullanici karari 2026-12-01): wildcard route DNS'inin ustune ilk etiketinde bu kalip gecen
+// host'lari intranet Nginx'e yonlendiren tanim yazilir; gecis uygulama / sinif bazli DEGIL, host adina gore
+// toptan. Kalip kurum ayarinda (alan adi yazilmaz; kalip yalniz ilk etikette aranir).
+const DNS_GECIS_ANAHTARI = 'nginx.spaEnvanter.dnsGecisKalibi';
+const VARSAYILAN_DNS_GECIS_KALIBI = '-app-';
+const DNS_GECIS_KALIBI_RE = /^[a-z0-9-]+$/;
+const GUCLU_SINYAL = 'nginx-start.sh';
+const ORTAMLAR = Object.freeze(['dev', 'test', 'qa', 'edu', 'prod', 'ortam-yok']);
+const INTERNET_FILOLARI = Object.freeze(['glomo', 'nonglomo']);
+const ROUTE_KARAR = new Set(['internet', 'intranet']);
+// networkDomain App Hub durumlari: yalniz bu ikisi olcum sayilir (bayatlik bu havuzdan); 'bilinmeyen'
+// degeri buyuk/kucuk harf farkiyla bilinen bir deger tasiyorsa okuma aninda 'var' sayilir (ndEtkin).
+const ND_OLCULMUS = new Set(['var', 'yok']);
+// Duz (flat) paket: applications/<app>/<alt> yerlesimi; @@SPAPKG bunu (ns=<app>, app=<alt>) diye yazar.
+const DUZ_ALT_DIZINLER = new Set([
+  'assets',
+  'static',
+  'i18n',
+  'locales',
+  'fonts',
+  'images',
+  'img',
+  'css',
+  'js',
+  'media',
+]);
+const K8S_NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
+const ORTAM_EKI_RE = /-(dev|test|qa|edu|prod)$/;
+
+const L = (s) => String(s == null ? '' : s).toLowerCase();
+const U = (s) =>
+  String(s == null ? '' : s)
+    .trim()
+    .toUpperCase();
+const artir = (o, k, n = 1) => {
+  o[k] = (o[k] || 0) + n;
+};
+
+// ── Kural kipi ────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Kurum ayari nginx.spaEnvanter.kuralKipi -> { kip, kaynak, hata }. Ayar yoksa 'gecis' (hata yok);
+ * gecersiz deger 'gecis'e duser ve `hata` soyler (fail-loud, ekran yazar).
+ */
+function kuralKipiOku(env = process.env) {
+  const { bolum } = require('../util/kurum-ayari.cjs');
+  const { deger } = bolum(KIP_ANAHTARI, env);
+  if (deger === undefined) return { kip: VARSAYILAN_KIP, kaynak: 'varsayilan', hata: null };
+  if (KURAL_KIPLERI.includes(deger)) return { kip: deger, kaynak: 'ayar', hata: null };
+  return {
+    kip: VARSAYILAN_KIP,
+    kaynak: 'varsayilan',
+    hata: `kurum ayari ${KIP_ANAHTARI} gecersiz (${KURAL_KIPLERI.join(' | ')})`,
+  };
+}
+
+/**
+ * Kurum ayari nginx.spaEnvanter.dnsGecisKalibi -> { kalip, kaynak, hata }. Ayar yoksa '-app-' (hata yok);
+ * gecersiz deger (bos, nokta iceren, harf / rakam / tire disi) varsayilana duser ve `hata` soyler.
+ * Buyuk / kucuk harf duyarsiz: kalip kucuk harfe cevrilir.
+ */
+function dnsGecisKalibiOku(env = process.env) {
+  const { bolum } = require('../util/kurum-ayari.cjs');
+  const { deger } = bolum(DNS_GECIS_ANAHTARI, env);
+  if (deger === undefined)
+    return { kalip: VARSAYILAN_DNS_GECIS_KALIBI, kaynak: 'varsayilan', hata: null };
+  const k = typeof deger === 'string' ? L(deger).trim() : '';
+  if (DNS_GECIS_KALIBI_RE.test(k)) return { kalip: k, kaynak: 'ayar', hata: null };
+  return {
+    kalip: VARSAYILAN_DNS_GECIS_KALIBI,
+    kaynak: 'varsayilan',
+    hata: `kurum ayari ${DNS_GECIS_ANAHTARI} gecersiz (harf, rakam ve tire; nokta yok)`,
+  };
+}
+
+// ── SPA kaniti ────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * spa-discovery uygulama satiri -> nginx kaniti (TANIM; process olculmuyor).
+ *   guclu      en az bir route'un ardinda nginx-start.sh ve eslesme selector ile
+ *   zayif      yalniz imaj adi ya da yalniz ad eslesmesi (match_by=ad)
+ *   yok        route'lar eslesti, nginx sinyali yok
+ *   olculemedi hicbir route is yukune baglanamadi ("SPA degil" DEMEK DEGIL)
+ */
+function nginxKaniti(a) {
+  if (a?.spa === 'evet')
+    return (a.signals || []).includes(GUCLU_SINYAL) && !a.weakEvidence ? 'guclu' : 'zayif';
+  if (a?.spa === 'hayir') return 'yok';
+  return 'olculemedi';
+}
+
+const spaMi = (r) => r?.nginxKaniti === 'guclu' || r?.nginxKaniti === 'zayif';
+
+/**
+ * Route'suz SPA ADAYI (zayif kanit; kesin tespit Faz 2): SPA kesfi route'tan basladigi icin route'u olmayan
+ * is yuku hic gorunmez. Aday: ARK'ta App Hub filo satiri olan, SPA kesfinde OLMAYAN ve imaj adinda nginx
+ * gecen YA DA networkDomain durumu var / yok olan (SPA config dosyasi var) uygulama. Kirmizi hukum uretmez.
+ * @param {{ark: boolean, appHubVar: boolean, kesifteVar: boolean, imajNginx?: boolean, ndDurum?: string|null}} g
+ * @returns {{aday: boolean, sebepler: ('imaj-nginx'|'spa-config')[]}}
+ */
+function routesuzAday(g) {
+  /** @type {('imaj-nginx'|'spa-config')[]} */
+  const sebepler = [];
+  if (g?.imajNginx) sebepler.push('imaj-nginx');
+  if (g?.ndDurum === 'var' || g?.ndDurum === 'yok') sebepler.push('spa-config');
+  const aday = !!(g?.ark && g.appHubVar && !g.kesifteVar && sebepler.length);
+  return { aday, sebepler: aday ? sebepler : [] };
+}
+
+// ── Route ─────────────────────────────────────────────────────────────────────────────────────
+
+/** Kisa DNS: host bos DEGIL ve nokta icermiyor (kullanici kurali 2026-12-01). */
+function kisaDnsMi(host) {
+  const h = String(host == null ? '' : host).trim();
+  return h !== '' && !h.includes('.');
+}
+
+/**
+ * Route host'unun turu:
+ *   kisa  noktasiz (sinifa katilmaz)
+ *   uzun  ilk etiket -<namespace> ya da -<namespace ortam eksiz> ile biter (OCP varsayilan kalibi)
+ *   ozel  noktali ama bu kalipta degil: OZEL ALAN ADI (bilgi); siniflamaya UZUN olarak girer
+ *   bos   host okunmadi; kisa oldugu kanitlanmadigi icin siniflamaya UZUN olarak girer
+ * Namespace verilmezse noktali her host 'uzun'dur.
+ */
+function hostTuru(host, namespace) {
+  const h = L(host).trim();
+  if (!h) return 'bos';
+  if (kisaDnsMi(h)) return 'kisa';
+  const ns = L(namespace).trim();
+  if (!ns) return 'uzun';
+  const ilk = h.split('.')[0];
+  const eslesir = (x) => !!x && ilk.length > x.length + 1 && ilk.endsWith(`-${x}`);
+  return eslesir(ns) || eslesir(ns.replace(ORTAM_EKI_RE, '')) ? 'uzun' : 'ozel';
+}
+
+function sinifOfSayac(s) {
+  if (s.passthrough && s.reencrypt) return 'karisik';
+  if (s.passthrough) return 'internet';
+  if (s.reencrypt) return 'intranet';
+  if (s.edge || s.tlsYok) return 'diger';
+  if (s.bos) return 'bilinmiyor';
+  return 'yok';
+}
+
+/**
+ * Route listesi -> route sinifi. YALNIZ uzun (uzun / ozel / bos) route'lar karar verir; kisa DNS ayri sayilir.
+ *   internet   yalniz passthrough       intranet   yalniz reencrypt
+ *   karisik    ikisi birden             diger      yalniz edge ya da TLS'siz
+ *   bilinmiyor termination okunamadi    yok        uzun route yok (hic route yok ya da yalniz kisa DNS)
+ * Her route BIR KEZ verilmeli (cagiran 'cluster|route' tekillestirir).
+ * @param {Iterable<{host?: string, term?: string|null}>} routes
+ * @param {{namespace?: string}} [opt] namespace: ozel alan adi tespiti icin
+ * hostOkunmadi: host'u okunmayan uzun route sayisi (bilgi; yukaridaki termination sayaclariyla ORTUSUR,
+ * uzun route toplamina eklenmez). DNS gecis kapsami bu route'lar icin 'gecmez' DIYEMEZ.
+ * @returns {{sinif: string, sayac: {passthrough: number, reencrypt: number, edge: number, tlsYok: number,
+ *            bos: number, kisaDns: number, ozel: number, hostOkunmadi: number}}}
+ */
+function routeSinifi(routes, opt = {}) {
+  const s = {
+    passthrough: 0,
+    reencrypt: 0,
+    edge: 0,
+    tlsYok: 0,
+    bos: 0,
+    kisaDns: 0,
+    ozel: 0,
+    hostOkunmadi: 0,
+  };
+  for (const r of routes || []) {
+    const tur = hostTuru(r?.host, opt.namespace);
+    if (tur === 'kisa') {
+      s.kisaDns += 1;
+      continue;
+    }
+    if (tur === 'ozel') s.ozel += 1;
+    else if (tur === 'bos') s.hostOkunmadi += 1;
+    const t = r?.term;
+    if (t == null) s.bos += 1;
+    else if (t === '') s.tlsYok += 1;
+    else if (t === 'passthrough' || t === 'reencrypt') s[t] += 1;
+    else s.edge += 1;
+  }
+  return { sinif: sinifOfSayac(s), sayac: s };
+}
+
+/**
+ * Ilk etiketteki kalip eslesmesinin kaynagi. host = <uygulama>-<namespace>.<alan> oldugu icin kalip
+ * namespace kismindan da gelebilir. Birlesme tiresi iki kisma da katilir ('-app-' sinirda bolunmesin).
+ * Ilk etiket -<ns> / -<ns ortam eksiz> ile bitmiyorsa (ozel alan adi) eslesme uygulamanin sayilir.
+ * @returns {'uygulama'|'namespace'|'ikisi'|null}
+ */
+function dnsKalipKaynagi(ilk, ns, kalip) {
+  if (!ilk.includes(kalip)) return null;
+  const sonek = [ns, ns.replace(ORTAM_EKI_RE, '')].find(
+    (x) => !!x && ilk.length > x.length + 1 && ilk.endsWith(`-${x}`),
+  );
+  if (!sonek) return 'uygulama';
+  const uyg = `${ilk.slice(0, ilk.length - sonek.length - 1)}-`.includes(kalip);
+  const nsK = `-${sonek}`.includes(kalip);
+  if (uyg && nsK) return 'ikisi';
+  return nsK ? 'namespace' : 'uygulama';
+}
+
+/**
+ * DNS gecis kapsami (kullanici karari 2026-12-01): ilk etiketinde kalip (varsayilan '-app-') gecen UZUN
+ * route host'u intranet Nginx'e gider; kalip gecmeyen host gecmez. Kisa DNS (noktasiz) host DNS'ten
+ * gecmez, sayilmaz. Buyuk / kucuk harf duyarsiz.
+ *   kapsamda     >=1 host eslesti (uygulamanin trafigi intranet Nginx'e gelecek)
+ *   kaynak       eslesme uygulama adindan mi, namespace'ten mi, ikisinden mi (yalniz kapsamdaysa)
+ *   olculemedi   eslesme yok ama host'u okunmayan uzun route var: 'gecmez' DENMEZ (diger uzun host'lar
+ *                olculup gecmese de: okunmayan host kalibi tasiyabilir)
+ * @param {Iterable<string>} hosts
+ * @param {string} [namespace]
+ * @param {{kalip?: string, uzunRoute?: number, hostOkunmadi?: number}} [opt] uzunRoute: route sinifindaki
+ *   uzun route sayisi; host listesi bossa ve uzun route varsa kapsam olculemedi. hostOkunmadi: route
+ *   sinifindaki host'u okunmayan uzun route sayisi (sayac.hostOkunmadi); host listesine hic girmeyen bu
+ *   route'lar varsa kapsam olculemedi (kesif host'suz route'u host listesine koymaz)
+ */
+function dnsGecisKapsami(hosts, namespace, opt = {}) {
+  const kalip = L(opt.kalip).trim() || VARSAYILAN_DNS_GECIS_KALIBI;
+  const ns = L(namespace).trim();
+  /** @type {string[]} */
+  const eslesenHostlar = [];
+  /** @type {string[]} */
+  const gecmeyenHostlar = [];
+  const kaynaklar = new Set();
+  let kisaDns = 0;
+  let bos = 0;
+  for (const ham of hosts || []) {
+    const tur = hostTuru(ham, ns);
+    if (tur === 'kisa') kisaDns += 1;
+    else if (tur === 'bos') bos += 1;
+    else {
+      const h = L(ham).trim();
+      const k = dnsKalipKaynagi(h.split('.')[0], ns, kalip);
+      if (k) {
+        eslesenHostlar.push(h);
+        kaynaklar.add(k);
+      } else gecmeyenHostlar.push(h);
+    }
+  }
+  const kapsamda = eslesenHostlar.length > 0;
+  let kaynak = null;
+  if (kaynaklar.has('ikisi') || (kaynaklar.has('uygulama') && kaynaklar.has('namespace')))
+    kaynak = 'ikisi';
+  else if (kapsamda) kaynak = kaynaklar.has('namespace') ? 'namespace' : 'uygulama';
+  const hostsuzUzun = (opt.uzunRoute || 0) > 0 && !eslesenHostlar.length && !gecmeyenHostlar.length;
+  return {
+    kapsamda,
+    kaynak,
+    olculemedi: !kapsamda && (bos > 0 || hostsuzUzun || (opt.hostOkunmadi || 0) > 0),
+    eslesenHostlar,
+    gecmeyenHostlar,
+    kisaDns,
+  };
+}
+
+/** Uzun route sayisi (kisa DNS haric; ozel alan adi dahil). */
+const uzunRouteSayisi = (r) => {
+  const s = r?.sayac || {};
+  return (s.passthrough || 0) + (s.reencrypt || 0) + (s.edge || 0) + (s.tlsYok || 0) + (s.bos || 0);
+};
+
+// ── networkDomain ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * networkDomain satiri eski mi: karar havuzunun (PROD cluster'lari, yoksa tumu; network-domain.cjs
+ * uygulamaKarari ile ayni) olculmus cluster'larindan biri bayatsa.
+ */
+function ndBayatMi(u) {
+  const cl = u?.clusterlar || [];
+  const prodlar = cl.filter((c) => c.prod);
+  const havuz = prodlar.length ? prodlar : cl;
+  return havuz.some((c) => ND_OLCULMUS.has(c.durum) && c.bayat === true);
+}
+
+function ndOlculemedi(durum, sebep, ham = null) {
+  return {
+    deger: null,
+    ham,
+    durum,
+    varsayilan: false,
+    olculdu: false,
+    bayat: false,
+    kullanilir: false,
+    sebep,
+  };
+}
+
+/**
+ * App Hub networkDomain ozeti (network-domain.cjs ozetle satiri) -> etkin deger. Kural OKUMA ANINDA
+ * uygulanir; DB'deki eski 'etkin' alanina guvenilmez.
+ *   yok (dosya var, anahtar yok)  -> internet (varsayilan)
+ *   var / bilinmeyen + bilinen deger (buyuk/kucuk harf duyarsiz) -> o deger; ham deger ayrica
+ *   configmap_yok, belirsiz, farkli, okunamadi, olculmedi, bilinmeyen deger -> olculemedi (sebep nd-<durum>)
+ * Bayat olcum: deger gosterilir ama `kullanilir` false (olculemedi gibi davranilir, 'bayat' rozeti).
+ * @param {object|null} u  network-domain ozetle satiri
+ * @param {{okunamadi?: boolean, olcumYok?: boolean, eslesme?: string}} [o]
+ */
+function ndEtkin(u, o = {}) {
+  if (o.okunamadi) return ndOlculemedi('okunamadi', 'nd-okunamadi');
+  if (o.olcumYok) return ndOlculemedi('olcum-yok', 'nd-olcum-yok');
+  if (!u) return ndOlculemedi('eslesmedi', o.eslesme || 'eslesmedi');
+  // Ham deger (buyuk/kucuk harf korunur): network-domain uygulamaKarari networkDomainHam'da tasir;
+  // networkDomain alani karsilastirma icin kucuk harfli etkin degerdir.
+  const ham = (u.networkDomainHam === undefined ? u.networkDomain : u.networkDomainHam) ?? null;
+  let deger = null;
+  if (u.durum === 'yok') deger = ND_VARSAYILAN;
+  else if (u.durum === 'var' || u.durum === 'bilinmeyen') deger = ndBilinen(ham);
+  if (!deger) {
+    const d = u.durum || 'olculmedi';
+    return ndOlculemedi(d, `nd-${d}`, ham);
+  }
+  const bayat = ndBayatMi(u);
+  return {
+    deger,
+    ham: u.durum === 'yok' ? null : ham,
+    durum: u.durum === 'yok' ? 'yok' : 'var',
+    varsayilan: u.durum === 'yok',
+    olculdu: true,
+    bayat,
+    kullanilir: !bayat,
+    sebep: bayat ? 'nd-bayat' : null,
+  };
+}
+
+// ── Sinif karari ──────────────────────────────────────────────────────────────────────────────
+
+function belirsiz(uyarilar, uyumsuzluk = null) {
+  return {
+    sinif: 'belirsiz',
+    isSinifi: null,
+    sinifKaynak: 'yok',
+    uyumsuzluk,
+    altEtiket: null,
+    uyarilar,
+  };
+}
+
+function gecisKarari(ndDeger, routeKarar, celiski, uyarilar) {
+  if (celiski)
+    return {
+      sinif: 'uyumsuz',
+      isSinifi: routeKarar,
+      sinifKaynak: 'route',
+      uyumsuzluk: celiski,
+      altEtiket: celiski.beyanEksik ? 'beyan-eksik' : null,
+      uyarilar,
+    };
+  if (ndDeger)
+    return {
+      sinif: ndDeger,
+      isSinifi: ndDeger,
+      sinifKaynak: routeKarar ? 'nd+route' : 'nd',
+      uyumsuzluk: null,
+      altEtiket: null,
+      uyarilar,
+    };
+  if (routeKarar)
+    return {
+      sinif: routeKarar,
+      isSinifi: routeKarar,
+      sinifKaynak: 'route',
+      uyumsuzluk: null,
+      altEtiket: null,
+      uyarilar,
+    };
+  return belirsiz(uyarilar);
+}
+
+function kaliciKarari(ndDeger, routeKarar, celiski, uyarilar) {
+  if (!ndDeger) return belirsiz(uyarilar);
+  if (celiski) uyarilar.push('route-uyumsuz');
+  return {
+    sinif: ndDeger,
+    isSinifi: ndDeger,
+    sinifKaynak: routeKarar === ndDeger ? 'nd+route' : 'nd',
+    uyumsuzluk: celiski,
+    altEtiket: celiski?.beyanEksik ? 'beyan-eksik' : null,
+    uyarilar,
+  };
+}
+
+/**
+ * Tek siniflayici. Kural tablosu (gecis):
+ *   ND \ uzun route   internet        intranet        karisik / diger / bilinmiyor / yok
+ *   internet (var)    internet        UYUMSUZ (R)     internet
+ *   intranet (var)    UYUMSUZ (R)     intranet        intranet
+ *   yok (=internet)   internet        UYUMSUZ (R) beyan-eksik   internet
+ *   olculemedi/bayat  internet (R)    intranet (R)    belirsiz
+ * (R) = isSinifi route sinifi. kalici: isSinifi = ND (yok = internet); olculemedi / bayat ND -> belirsiz;
+ * celiski yalniz uyumsuzluk + 'route-uyumsuz' uyarisi.
+ * @param {{nd: ReturnType<typeof ndEtkin>, route: string|{sinif: string}, kip?: string}} g
+ * Donus: sinif 'internet' | 'intranet' | 'uyumsuz' | 'belirsiz'; isSinifi 'internet' | 'intranet' | null;
+ * sinifKaynak 'nd+route' | 'nd' | 'route' | 'yok'; uyumsuzluk {nd, route, beyanEksik} | null; altEtiket
+ * 'beyan-eksik' | null; uyarilar ('karisik-route' | 'nd-bayat' | 'nd-olculemedi' | 'route-uyumsuz')[]; kip.
+ * @returns {{sinif: string, isSinifi: string|null, sinifKaynak: string, uyumsuzluk: {nd: string,
+ *            route: string, beyanEksik: boolean}|null, altEtiket: string|null, uyarilar: string[], kip: string}}
+ */
+function sinifKarari(g) {
+  const kip = KURAL_KIPLERI.includes(g?.kip) ? g.kip : VARSAYILAN_KIP;
+  const r = typeof g?.route === 'string' ? g.route : g?.route?.sinif || 'yok';
+  const routeKarar = ROUTE_KARAR.has(r) ? r : null;
+  const nd = g?.nd || ndOlculemedi('eslesmedi', 'eslesmedi');
+  const uyarilar = [];
+  if (r === 'karisik') uyarilar.push('karisik-route');
+  if (nd.bayat) uyarilar.push('nd-bayat');
+  else if (!nd.olculdu) uyarilar.push('nd-olculemedi');
+  const ndDeger = nd.kullanilir ? nd.deger : null;
+  const celiski =
+    ndDeger && routeKarar && ndDeger !== routeKarar
+      ? { nd: ndDeger, route: routeKarar, beyanEksik: !!nd.varsayilan }
+      : null;
+  const karar =
+    kip === 'kalici'
+      ? kaliciKarari(ndDeger, routeKarar, celiski, uyarilar)
+      : gecisKarari(ndDeger, routeKarar, celiski, uyarilar);
+  return { ...karar, kip };
+}
+
+// ── PROD Nginx: paket eslemesi (ozet ucunun girdisi) ──────────────────────────────────────────
+
+/** Sunucunun paket satirlari (dokumun SPAPKG bolumu) -> L('ns/app') -> paket. */
+function paketIndeksi(pkgs) {
+  const m = new Map();
+  for (const p of pkgs || []) m.set(L(`${p.ns}/${p.app}`), p);
+  return m;
+}
+
+/**
+ * OCP (namespace, uygulama) -> sunucudaki paket. Once dogrudan; yoksa PROD eski yazimi (dizin ns'i
+ * -prod EKSIZ). Ayni oncelik servis-envanter ocpAnahtarlari / ndEsle ile (ters yon).
+ * @returns {{pkg: object|null, eslesme: 'dogrudan'|'prod-eksiz'|null}}
+ */
+function paketEsle(indeks, ns, app) {
+  const d = indeks?.get(L(`${ns}/${app}`));
+  if (d) return { pkg: d, eslesme: 'dogrudan' };
+  const n = L(ns);
+  if (n.endsWith('-prod')) {
+    const e = indeks?.get(`${n.slice(0, -5)}/${L(app)}`);
+    if (e) return { pkg: e, eslesme: 'prod-eksiz' };
+  }
+  return { pkg: null, eslesme: null };
+}
+
+/**
+ * Intranet server blogu: dokumdeki conf listesinde <prefix>/conf.d/<app>-<ns>.conf var mi
+ * (nginx_deployment_spa server_template). Liste yoksa null (olculemedi). Set verilirse yollar KUCUK
+ * HARF olmali (ozet ucu sunucu basina bir kez kurar; uygulama x sunucu dongusunde dogrusal tarama yok).
+ * @param {Iterable<string>|Set<string>|null} yollar
+ * @returns {'var'|'yok'|null}
+ */
+function serverBlogu(yollar, prefix, ns, app) {
+  if (!yollar) return null;
+  const hedef = L(`${String(prefix || '/usr/nginx').replace(/\/+$/, '')}/conf.d/${app}-${ns}.conf`);
+  if (yollar instanceof Set) return yollar.has(hedef) ? 'var' : 'yok';
+  for (const y of yollar) if (L(y) === hedef) return 'var';
+  return 'yok';
+}
+
+/**
+ * Duz (flat) paket satiri mi (parity "uygulama kumesi kurali", FLAT_APP_DIR / FLAT_ROLLBACK_DIR): dokumun
+ * SPAPKG bolumu applications/<X>/<alt> yerlesimini (ns=X, app=alt) diye yazar. X gecerli bir OCP namespace'i
+ * degilse (buyuk harf, alt cizgi, nokta) ya da ortam eki yokken alt dizin tipik statik klasorse duz paket.
+ * MAKUL (sezgisel): sayima girmez, veri sagligi satirinda sayilir.
+ * @returns {'duz'|'duz-yedek'|null}
+ */
+function duzPaketTuru(p) {
+  const ns = String(p?.ns || '');
+  if (!K8S_NS_RE.test(ns)) return /_\d+$/.test(ns) ? 'duz-yedek' : 'duz';
+  if (envOfNamespace(ns)) return null;
+  return DUZ_ALT_DIZINLER.has(L(p?.app)) ? 'duz' : null;
+}
+
+/** Sunucunun paketleri -> duz paketlerin uygulama adlari (L) + duz satir sayisi. */
+function duzPaketIndeksi(pkgs) {
+  const adlar = new Set();
+  let sayi = 0;
+  for (const p of pkgs || []) {
+    const tur = duzPaketTuru(p);
+    if (!tur) continue;
+    sayi += 1;
+    if (tur === 'duz') adlar.add(L(p.ns));
+  }
+  return { adlar, sayi };
+}
+
+// ── S2: PROD deploy ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * Sunucu x uygulama kurulum hucresi. SERVIS EDILEBILIR = paket dizini var VE bir conf onu gosteriyor
+ * (tanimli) VE (intranet filosunda) conf.d/<app>-<ns>.conf server blogu var. Dizin var, hicbir conf onu
+ * gostermiyor ama sunucuda dokumde olmayan include var (kirikInclude): tanim o dosyada olabilir, "conf yok"
+ * DENMEZ -> olculemedi / kirik-include (servis-envanter hucreOf ile ayni).
+ * @param {{olcum: string, paket?: {durum: string, tanimli?: boolean}|null, serverBlogu?: 'var'|'yok'|null,
+ *          duzPaket?: boolean, kirikInclude?: boolean}} s
+ * @returns {{durum: 'servis-edilebilir'|'kismi-kurulum'|'yok'|'duz-paket'|'olculemedi', sebep: string|null}}
+ */
+function sunucuKurulumu(s, filoId) {
+  if (s?.olcum !== 'olculdu') return { durum: 'olculemedi', sebep: s?.olcum || 'dokum-yok' };
+  const p = s.paket || null;
+  if (!p?.durum) return { durum: s.duzPaket ? 'duz-paket' : 'yok', sebep: null };
+  if (p.durum === 'okunamadi') return { durum: 'olculemedi', sebep: 'paket-okunamadi' };
+  if (p.durum === 'yok') return { durum: 'kismi-kurulum', sebep: 'dizin-yok' };
+  if (!p.tanimli && s.kirikInclude) return { durum: 'olculemedi', sebep: 'kirik-include' };
+  if (!p.tanimli) return { durum: 'kismi-kurulum', sebep: 'conf-yok' };
+  if (filoId !== 'intranet' || s.serverBlogu === 'var')
+    return { durum: 'servis-edilebilir', sebep: null };
+  if (s.serverBlogu === 'yok') return { durum: 'kismi-kurulum', sebep: 'server-blogu-yok' };
+  return { durum: 'olculemedi', sebep: 'server-blogu-olculemedi' };
+}
+
+function filoDurumu(c) {
+  if (c.n === 0 || c.olculemedi === c.n) return 'olculemedi';
+  if (c.servisEdilebilir === c.n) return 'tam';
+  if (c.servisEdilebilir + c.kismi + c.duzPaket === 0) return c.olculemedi ? 'olculemedi' : 'yok';
+  if (c.servisEdilebilir + c.kismi === 0) return 'duz-paket';
+  if (c.servisEdilebilir === 0) return 'kismi-kurulum';
+  return c.yok + c.kismi + c.duzPaket > 0 ? 'kismi' : 'olculemedi';
+}
+
+/** Bir filonun sunuculari -> filo kurulum ozeti (k/n). */
+function filoKurulumu(filo) {
+  const sunucular = (filo?.sunucular || []).map((s) => ({
+    host: U(s.host),
+    ...sunucuKurulumu(s, filo.id),
+  }));
+  const say = (d) => sunucular.filter((x) => x.durum === d).length;
+  const c = {
+    n: sunucular.length,
+    servisEdilebilir: say('servis-edilebilir'),
+    kismi: say('kismi-kurulum'),
+    yok: say('yok'),
+    duzPaket: say('duz-paket'),
+    olculemedi: say('olculemedi'),
+  };
+  const sebepler = {};
+  for (const x of sunucular) if (x.sebep && x.durum === 'kismi-kurulum') artir(sebepler, x.sebep);
+  return {
+    id: filo?.id,
+    ...c,
+    // Taze olculen bir sunucuda dizin ya da conf var (yerlesim icin VAR sayilir; duz paket ayri).
+    var: c.servisEdilebilir + c.kismi > 0,
+    durum: filoDurumu(c),
+    sebepler,
+    sunucular,
+  };
+}
+
+const DEPLOY_SEVIYE = Object.freeze({
+  tam: 'ok',
+  kismi: 'ihlal',
+  'kismi-kurulum': 'ihlal',
+  'yanlis-internet-filosu': 'ihlal',
+  yok: 'uyari',
+  // Duz (flat) paket sezgisel (MAKUL): yalniz isaretlenir, SAYIMA GIRMEZ (veri sagligi satirinda sayilir).
+  'duz-paket': 'bilgi',
+  olculemedi: 'olculemedi',
+  uygulanamaz: 'bilgi',
+});
+/** S2 sorun sayilan deploy durumlari (kart ve tablo suzgeci ayni kume; 'duz-paket' bilerek YOK). */
+const DEPLOY_SORUNLU = new Set(['kismi', 'kismi-kurulum', 'yanlis-internet-filosu', 'yok']);
+const DEPLOY_IYI_SIRA = ['tam', 'kismi', 'kismi-kurulum', 'duz-paket', 'olculemedi', 'yok'];
+
+/** Zayif kanit: kirmizi ihlal 'dogrulanmali' olur (sari). */
+const seviyeOf = (seviye, zayif) => (zayif && seviye === 'ihlal' ? 'dogrulanmali' : seviye);
+
+/**
+ * Beklenen internet filosu ESKI RP grubundan (dongusel degil): uygulamanin eski RVP'deki tanimi
+ * gocGruplari.glomo.eski'de -> glomo, other.eski'de -> nonglomo. Ikisinde de ya da hicbirinde -> bilinmiyor.
+ * Eski RP olculemediyse (RP denetimi okunamadi / eski RP taranmadi) tanim bulunmamasi "yok" DEGIL:
+ * sebep eski-rp-olculemedi.
+ * @param {string[]} rpHostlari  uygulamanin RP tanimi olan sunucular (spa-rp rpTanimlari .host)
+ * @param {{glomo?: string[], other?: string[]}} eskiGruplar  kurum ayari nginx.gocGruplari.<id>.eski
+ * @param {{olculemedi?: boolean}} [o]
+ */
+function beklenenFiloOf(rpHostlari, eskiGruplar, o = {}) {
+  const g = new Set((eskiGruplar?.glomo || []).map(U));
+  const ot = new Set((eskiGruplar?.other || []).map(U));
+  const hostlar = (rpHostlari || []).map(U);
+  const glomo = hostlar.some((h) => g.has(h));
+  const other = hostlar.some((h) => ot.has(h));
+  if (glomo && other) return { filo: 'bilinmiyor', sebep: 'eski-rp-iki-grup' };
+  if (glomo) return { filo: 'glomo', sebep: 'eski-rp-glomo' };
+  if (other) return { filo: 'nonglomo', sebep: 'eski-rp-other' };
+  return { filo: 'bilinmiyor', sebep: o.olculemedi ? 'eski-rp-olculemedi' : 'eski-rp-yok' };
+}
+
+/** true / false olculdu; null = olculemedi (eski RP okunamadi). undefined false sayilir (eski cagiranlar). */
+const ucDegerli = (v) => (v === null ? null : !!v);
+
+function internetDeploy(filolar, beklenen, uyarilar) {
+  const bulunan = INTERNET_FILOLARI.filter((id) => filolar[id]?.var);
+  if (bulunan.length > 1) uyarilar.push('iki-internet-filosunda');
+  if (beklenen === 'glomo' || beklenen === 'nonglomo') {
+    const d = filolar[beklenen]?.durum || 'olculemedi';
+    const diger = INTERNET_FILOLARI.find((id) => id !== beklenen);
+    if (d === 'yok' && filolar[diger]?.var) return 'yanlis-internet-filosu';
+    return d;
+  }
+  // Beklenen bilinmiyor: bulundugu filo esas (bilgi). Hicbirinde yoksa olculemeyen varsa olculemedi.
+  const durumlar = INTERNET_FILOLARI.map((id) => filolar[id]?.durum || 'olculemedi');
+  return DEPLOY_IYI_SIRA.find((d) => durumlar.includes(d)) || 'olculemedi';
+}
+
+/**
+ * S2: PROD'da uygulama Nginx'e deploy olmus mu (yalniz PROD satiri icin cagrilir).
+ * @param {{isSinifi: 'internet'|'intranet'|null, beklenenFilo?: string|null, zayif?: boolean,
+ *          eskiRpProxy?: boolean|null, filolar: {id: string, sunucular: object[]}[]}} g
+ * @returns {{durum: string, seviye: string, beklenenFilo: string|null, bulunduguFilolar: string[],
+ *            filolar: Record<string, ReturnType<typeof filoKurulumu>>, uyarilar: string[],
+ *            eskiRpProxy: boolean|null}}
+ */
+function prodDeploy(g) {
+  /** @type {Record<string, ReturnType<typeof filoKurulumu>>} */
+  const filolar = {};
+  for (const f of g?.filolar || []) filolar[f.id] = filoKurulumu(f);
+  const bulunduguFilolar = Object.keys(filolar).filter((id) => filolar[id].var);
+  const uyarilar = [];
+  let durum = 'uygulanamaz';
+  let beklenenFilo = null;
+  if (g?.isSinifi === 'intranet') {
+    beklenenFilo = 'intranet';
+    durum = filolar.intranet?.durum || 'olculemedi';
+  } else if (g?.isSinifi === 'internet') {
+    beklenenFilo = INTERNET_FILOLARI.includes(g.beklenenFilo) ? g.beklenenFilo : 'bilinmiyor';
+    durum = internetDeploy(filolar, beklenenFilo, uyarilar);
+  }
+  return {
+    durum,
+    seviye: seviyeOf(DEPLOY_SEVIYE[durum], g?.zayif),
+    beklenenFilo,
+    bulunduguFilolar,
+    filolar,
+    uyarilar,
+    eskiRpProxy: ucDegerli(g?.eskiRpProxy),
+  };
+}
+
+/** Uygulamanin BEKLENEN filolari (S6 / S7 yalniz bunlarda bakar; yanlis filodaki artik dizin S4/S5'tir). */
+function beklenenFilolar(deploy) {
+  const b = deploy?.beklenenFilo;
+  if (b === 'intranet' || INTERNET_FILOLARI.includes(b)) return [b];
+  if (b === 'bilinmiyor')
+    return INTERNET_FILOLARI.filter(
+      (id) => deploy.filolar?.[id]?.var || deploy.filolar?.[id]?.duzPaket,
+    );
+  return [];
+}
+
+/**
+ * S6 / S7'nin degerlendirdigi filolar: sinif varsa beklenen filolar; sinif yoksa (Admin disi ya da
+ * belirsiz) uygulamanin BULUNDUGU filolar (beklenen filo networkDomain'den turer).
+ */
+function degerlendirmeFilolari(deploy) {
+  return deploy?.beklenenFilo ? beklenenFilolar(deploy) : deploy?.bulunduguFilolar || [];
+}
+
+/**
+ * Uygulama degerlendirilen filolarda HIC bulunmadi: 'uygulanamaz' (Nginx'te yok) yalniz ilgili filolarin
+ * tum sunuculari taze olculmusse. Ilgili = degerlendirilen filolar; bos ise beklenen 'bilinmiyor' icin
+ * internet filolari, sinifsiz icin tum filolar. Filo listesi yoksa olculemedi.
+ */
+function kapsamOlculemedi(deploy, degerlendirilen) {
+  const f = deploy?.filolar || {};
+  let ilgili = degerlendirilen;
+  if (!ilgili.length)
+    ilgili = deploy?.beklenenFilo === 'bilinmiyor' ? INTERNET_FILOLARI : Object.keys(f);
+  if (!ilgili.length) return true;
+  return ilgili.some((id) => !f[id] || f[id].n === 0 || f[id].olculemedi > 0);
+}
+
+// ── S3: surum ─────────────────────────────────────────────────────────────────────────────────
+
+const SURUM_SIRA = Object.freeze([
+  'surum-farkli',
+  'icerik-farkli',
+  'bayat-sikistirma',
+  'olculemedi',
+  'ayni',
+  'uygulanamaz',
+]);
+
+/**
+ * S3 tek filo: paket-tutarlilik uygulamaSatiri SARMALAYICISI.
+ *   - Filoda okunamayan / bayat / dokumsuz sunucu varsa 'ayni' DENMEZ -> olculemedi (k/n olculdu).
+ *   - 'eksik' S3 degildir (S2 kismi): taze sunucuda yok -> eksikTaze; bayat sunucudan gelen 'yok' -> olculemedi.
+ *   - Etiket: surum-farkli (.version farki) / icerik-farkli (ayni surum, farkli icerik ya da config) /
+ *     bayat-sikistirma. Paket dizini TAZE olculen hicbir sunucuda yoksa uygulanamaz (deploy sorusu);
+ *     filoda olculemeyen sunucu varken 'uygulanamaz' da DENMEZ (olculemedi once bakilir).
+ * @param {object|null} satir  uygulamaSatiri(key, m, okunan) ciktisi (okunan sunucu yoksa null)
+ * @param {{host: string, olcum: string}[]} sunucular  filonun TUM sunuculari ve olcum durumu
+ */
+function surumHukmu(satir, sunucular) {
+  const tum = (sunucular || []).map((s) => ({ host: U(s.host), taze: s.olcum === 'olculdu' }));
+  const taze = new Set(tum.filter((s) => s.taze).map((s) => s.host));
+  const yok = (satir?.yok || []).map(U);
+  const eksikTaze = yok.filter((h) => taze.has(h));
+  const eksikBayat = yok.filter((h) => !taze.has(h));
+  const fark = satir?.fark || [];
+  const varSayisi = (satir?.sunucular || []).filter((x) => !x.yok && !x.okunamadi).length;
+  let durum = 'ayni';
+  if (!satir) durum = 'olculemedi';
+  else if (fark.includes('version')) durum = 'surum-farkli';
+  else if (fark.includes('icerik') || fark.includes('config')) durum = 'icerik-farkli';
+  else if (fark.includes('sikistirma')) durum = 'bayat-sikistirma';
+  else if (taze.size < tum.length || satir.okunamayan?.length || eksikBayat.length)
+    durum = 'olculemedi';
+  else if (!varSayisi) durum = 'uygulanamaz';
+  return {
+    durum,
+    fark,
+    olculen: taze.size,
+    toplam: tum.length,
+    eksikTaze,
+    eksikBayat,
+    cogunluk: satir?.cogunluk?.version ?? null,
+    varyantlar: (satir?.varyantlar || []).map((v) => ({ version: v.version, hosts: v.hosts })),
+  };
+}
+
+/**
+ * S3 uygulama: filo hukumlerinin en kotusu + filolar arasi: iki filoda bulunan uygulamanin cogunluk
+ * surumu farkliysa surum-farkli (fark 'filolar-arasi').
+ * @param {Record<string, ReturnType<typeof surumHukmu>>} filolar
+ */
+function surumOzeti(filolar) {
+  const liste = Object.entries(filolar || {});
+  let durum = 'uygulanamaz';
+  for (const [, h] of liste)
+    if (SURUM_SIRA.indexOf(h.durum) < SURUM_SIRA.indexOf(durum)) durum = h.durum;
+  const surumler = new Set(
+    liste.filter(([, h]) => h.durum !== 'uygulanamaz' && h.cogunluk).map(([, h]) => h.cogunluk),
+  );
+  const fark = [...new Set(liste.flatMap(([, h]) => h.fark))];
+  if (surumler.size > 1) {
+    durum = 'surum-farkli';
+    fark.push('filolar-arasi');
+  }
+  return { durum, fark, filolar: Object.fromEntries(liste) };
+}
+
+// ── S4 / S5: yerlesim ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * S4 (intranet uygulamasi Glomo / Non-Glomo'da) ve S5 (internet uygulamasi Intranet filosunda). Yalniz
+ * TAZE olculen sunucudaki dizin / conf sayilir; yanlis filo olculemediyse 'uygun' DENMEZ. Intranet
+ * uygulamasinin eski internet RVP'de tanimi alt ihlaldir: internet-rp-yayinda (yeni internet filosunda
+ * olmasa da; o zaman `filolar` bos). Eski RP olculemediyse (rpOlculemedi) intranet uygulamasina 'uygun'
+ * DENMEZ. Yanlis filoda yalniz ayni adli DUZ (flat) dizin varsa durum 'duz-paket' (bilgi): sezgisel tespit
+ * SAYIMA GIRMEZ (S4 / S5 kartlari yalniz 'ihlal').
+ * @param {{isSinifi: 'internet'|'intranet'|null, deploy: ReturnType<typeof prodDeploy>, zayif?: boolean,
+ *          agCelisme?: boolean, rpOlculemedi?: boolean}} g
+ */
+function yerlesim(g) {
+  const bos = { yon: null, kodlar: [], filolar: [] };
+  if (!g?.isSinifi) return { durum: 'uygulanamaz', seviye: 'bilgi', ...bos };
+  const intranet = g.isSinifi === 'intranet';
+  const yanlis = intranet ? INTERNET_FILOLARI : ['intranet'];
+  const kod = intranet ? 'intranet-internet-sunucuda' : 'internet-intranet-sunucuda';
+  const f = g.deploy?.filolar || {};
+  const bulunan = yanlis.filter((id) => f[id]?.var);
+  const duzde = yanlis.filter((id) => !f[id]?.var && f[id]?.duzPaket > 0);
+  const yon = intranet ? 'S4' : 'S5';
+  const kodlar = [];
+  if (bulunan.length) kodlar.push(kod);
+  if (intranet && g.agCelisme) kodlar.push('internet-rp-yayinda');
+  if (kodlar.length) {
+    if (!bulunan.length && duzde.length) kodlar.push('duz-paket');
+    return { durum: 'ihlal', seviye: seviyeOf('ihlal', g.zayif), yon, kodlar, filolar: bulunan };
+  }
+  const olcEksik =
+    yanlis.some((id) => !f[id] || f[id].n === 0 || f[id].olculemedi > 0) ||
+    (intranet && !!g.rpOlculemedi);
+  if (olcEksik) return { durum: 'olculemedi', seviye: 'olculemedi', yon, kodlar: [], filolar: [] };
+  if (duzde.length)
+    return { durum: 'duz-paket', seviye: 'bilgi', yon, kodlar: ['duz-paket'], filolar: duzde };
+  return { durum: 'uygun', seviye: 'ok', yon, kodlar: [], filolar: [] };
+}
+
+// ── S6: konfigurasyon ─────────────────────────────────────────────────────────────────────────
+
+const KURULUM_KODU = Object.freeze({
+  'dizin-yok': 'DIZIN_YOK',
+  'conf-yok': 'CONF_YOK',
+  'server-blogu-yok': 'SERVER_BLOGU_YOK',
+});
+
+/**
+ * S6: uygulamanin BEKLENEN filosundaki sunucularda konfigurasyon sorunlari (yapi duzeyi).
+ *   DIZIN_YOK / CONF_YOK / SERVER_BLOGU_YOK  kurulum hucresinden (yalniz beklenen filoda; bulgu 18)
+ *   NGINX_T_FAIL  uygulamanin bulundugu sunucuda nginx -T basarisiz
+ *   KIRIK_INCLUDE uygulamanin bulundugu sunucuda dokumde olmayan include (conf'suz dizin + kirik include
+ *                 sunucusu kurulumda 'olculemedi / kirik-include'dir; CONF_YOK DEGIL, yalniz bu kod)
+ *   TANIM_FARKLI / TANIM_EKSIK  servis kipinde filo ici tanim (servis-envanter tanimDurumu)
+ * OLCULEMEDI != OK: bulunan sunucunun conf icerigi okunamadiysa (sunucuBilgi confOlculdu === false: servis
+ * haritasi yok ya da eksik) ya da filo tanim durumu 'olculemedi' ise "yapi sorunu yok" DENMEZ. Uygulama
+ * degerlendirilen filolarda hic bulunmadiysa 'uygulanamaz' yalniz ilgili filolar taze olculmusse.
+ * `filolar` verilirse beklenen filo yerine bu filolara bakilir: Admin disi yanit sinifsiz hesaplanir
+ * (beklenen filo networkDomain'den turer), orada uygulamanin BULUNDUGU filolar verilir.
+ * @param {{deploy: ReturnType<typeof prodDeploy>, sunucuBilgi?: Record<string, {nginxT?: string|null,
+ *          kirikInclude?: boolean, confOlculdu?: boolean}>, tanimDurumu?: Record<string, string>,
+ *          filolar?: string[]}} g
+ */
+function configHukmu(g) {
+  const bek = Array.isArray(g?.filolar) ? g.filolar : degerlendirmeFilolari(g?.deploy);
+  const kodlar = new Set();
+  const sorunlu = new Set();
+  const nginxTDusen = new Set();
+  let olculemedi = 0;
+  let bulunan = 0;
+  const bilgi = g?.sunucuBilgi || {};
+  const ekle = (host, ...k) => {
+    for (const x of k.filter(Boolean)) {
+      kodlar.add(x);
+      sorunlu.add(host);
+    }
+  };
+  for (const id of bek) {
+    for (const s of g.deploy.filolar?.[id]?.sunucular || []) {
+      if (s.durum === 'olculemedi') {
+        olculemedi += 1;
+        if (s.sebep === 'kirik-include') ekle(s.host, 'KIRIK_INCLUDE');
+        continue;
+      }
+      if (!(s.durum === 'servis-edilebilir' || s.durum === 'kismi-kurulum')) continue;
+      bulunan += 1;
+      const b = bilgi[s.host] || {};
+      if (b.confOlculdu === false) olculemedi += 1;
+      if (b.nginxT === 'fail') nginxTDusen.add(s.host);
+      ekle(
+        s.host,
+        KURULUM_KODU[s.sebep],
+        b.nginxT === 'fail' && 'NGINX_T_FAIL',
+        b.kirikInclude && 'KIRIK_INCLUDE',
+      );
+    }
+    const t = g?.tanimDurumu?.[id];
+    if (t === 'farkli') kodlar.add('TANIM_FARKLI');
+    if (t === 'eksik') kodlar.add('TANIM_EKSIK');
+    if (t === 'olculemedi') olculemedi += 1;
+  }
+  let durum = 'ok';
+  if (kodlar.size) durum = 'sorunlu';
+  else if (olculemedi) durum = 'olculemedi';
+  else if (!bulunan) durum = kapsamOlculemedi(g?.deploy, bek) ? 'olculemedi' : 'uygulanamaz';
+  return {
+    durum,
+    kodlar: [...kodlar].sort((a, b) => a.localeCompare(b)),
+    sorunluSunucu: [...sorunlu].sort((a, b) => a.localeCompare(b)),
+    nginxTDusen: [...nginxTDusen].sort((a, b) => a.localeCompare(b)),
+    beklenenFilolar: bek,
+  };
+}
+
+// ── S7: esleniklik ────────────────────────────────────────────────────────────────────────────
+
+function filoEsleniklik(fk, sh, tanim) {
+  const alanlar = [];
+  if (fk.servisEdilebilir + fk.kismi > 0 && fk.yok > 0) alanlar.push('paket');
+  if (fk.servisEdilebilir > 0 && fk.kismi > 0) alanlar.push('kurulum');
+  for (const a of ['version', 'icerik', 'config']) if (sh?.fark?.includes(a)) alanlar.push(a);
+  if (tanim === 'farkli' || tanim === 'eksik') alanlar.push('tanim');
+  if (alanlar.length) return { durum: 'farkli', alanlar };
+  const olc = fk.olculemedi > 0 || sh?.durum === 'olculemedi' || tanim === 'olculemedi';
+  return { durum: olc ? 'olculemedi' : 'esit', alanlar };
+}
+
+// App Hub'da cluster'lar arasi karar verilmis (olculmus) networkDomain durumlari.
+const ND_KARARLI = new Set(['var', 'yok', 'bilinmeyen']);
+
+/**
+ * S7'nin networkDomain parcasi: deger PROD cluster'lari (yoksa tum cluster'lar) arasinda ayni mi.
+ *   farkli      App Hub 'farkli'
+ *   esit        tum havuz cluster'lari olculdu ve taze (ya da hicbirinde config yok)
+ *   olculemedi  okunamadi / eslesmedi / bayat / eksik cluster / belirsiz ... ("esit" DENMEZ)
+ *   null        networkDomain verilmedi (Admin disi; bilerek ND'siz)
+ * @param {object|null} u  network-domain ozetle satiri
+ * @param {ReturnType<typeof ndEtkin>|null} e  ndEtkin(u, ...) ciktisi
+ */
+function ndEslenikDurumu(u, e) {
+  if (!e) return null;
+  if (e.durum === 'farkli') return 'farkli';
+  if (!u || e.bayat) return 'olculemedi';
+  const cl = u.clusterlar || [];
+  const prodlar = cl.filter((c) => c.prod);
+  const havuz = prodlar.length ? prodlar : cl;
+  if (havuz.length && havuz.every((c) => c.durum === 'configmap_yok')) return 'esit';
+  if ((u.eksikCluster || 0) > 0) return 'olculemedi';
+  return ND_KARARLI.has(u.durum) ? 'esit' : 'olculemedi';
+}
+
+/**
+ * S7: ayni filonun (eslenik) sunucularinda paket / kurulum / surum / icerik / config / tanim ayni mi;
+ * networkDomain PROD cluster'lari arasinda farkliysa uygulama duzeyinde 'nd'. Yalniz DEGERLENDIRILEN
+ * filolar (sinif varsa beklenen, yoksa bulundugu; S6 ile ayni): yanlis filodaki artik dizin S4 / S5'tir,
+ * S7'ye ikinci kez sayilmaz. Uygulama o filolarda yoksa 'uygulanamaz' yalniz ilgili filolar taze
+ * olculmusse; networkDomain parcasi olculemediyse 'esit' DENMEZ.
+ * @param {{deploy: ReturnType<typeof prodDeploy>, surum?: Record<string, ReturnType<typeof surumHukmu>>,
+ *          tanimDurumu?: Record<string, string>, nd?: ReturnType<typeof ndEtkin>|null,
+ *          ndDurum?: 'farkli'|'esit'|'olculemedi'|null, filolar?: string[]}} g
+ *   ndDurum verilmezse nd'den yalniz 'farkli' turetilir (ndEslenikDurumu ham satir ister).
+ */
+function esleniklik(g) {
+  const bek = Array.isArray(g?.filolar) ? g.filolar : degerlendirmeFilolari(g?.deploy);
+  const filolar = {};
+  for (const id of bek) {
+    const fk = g?.deploy?.filolar?.[id];
+    if (!fk?.var) continue;
+    filolar[id] = filoEsleniklik(fk, g?.surum?.[id], g?.tanimDurumu?.[id]);
+  }
+  let ndDurum = g?.ndDurum;
+  if (ndDurum === undefined) ndDurum = g?.nd?.durum === 'farkli' ? 'farkli' : null;
+  const d = Object.values(filolar).map((x) => x.durum);
+  let durum = 'esit';
+  if (ndDurum === 'farkli' || d.includes('farkli')) durum = 'farkli';
+  else if (ndDurum === 'olculemedi' || d.includes('olculemedi')) durum = 'olculemedi';
+  else if (!d.length) durum = kapsamOlculemedi(g?.deploy, bek) ? 'olculemedi' : 'uygulanamaz';
+  const nd = ndDurum === 'farkli' || ndDurum === 'olculemedi' ? ndDurum : null;
+  return { durum, filolar, nd };
+}
+
+// ── S8: 404 riski ─────────────────────────────────────────────────────────────────────────────
+
+const RISK404 = new Set(['404-riski', 'intranet-filoda-kismi', 'intranet-uygulama-eksik']);
+const S8_SEVIYE = Object.freeze({
+  '404-riski': 'ihlal',
+  'intranet-filoda-kismi': 'ihlal',
+  'intranet-filoda-var': 'ihlal',
+  'intranet-uygulama-eksik': 'ihlal',
+  'istek-yok': 'uyari',
+  'istek-olculemedi': 'olculemedi',
+  'intranet-filo-olculemedi': 'olculemedi',
+  'dns-gecis-disi': 'bilgi',
+  'dns-kapsami-olculemedi': 'olculemedi',
+});
+// DNS gecisinden etkilenmeyen hukumler: S5 yerlesim bilgisi (intranet-filoda-var) DNS'ten bagimsizdir.
+const DNS_BAGIMSIZ = new Set(['intranet-filoda-var']);
+const INTRANET_EKSIK = new Set(['yok', 'kismi', 'kismi-kurulum']);
+
+/** Istek varsa `riskli` hukum; istek yoksa 'istek-yok'; olculemediyse (servis-yok dahil) 'istek-olculemedi'. */
+function istegeGore(istek, riskli) {
+  if (istek === 'var') return riskli;
+  return istek === 'yok' ? 'istek-yok' : 'istek-olculemedi';
+}
+
+/**
+ * Internet adayi: once intranet filosu, sonra istek. 'tam' -> intranet-filoda-var (S5). Hicbir intranet
+ * sunucusu servis edilebilir degil (yok / kismi-kurulum) -> istek varsa 404-riski. Bir kismi servis
+ * edilebilir (kismi) -> istek varsa intranet-filoda-kismi. Istek yoksa ikisi de risk DEGIL (istek-yok).
+ */
+function internetAdayHukmu(intraDurum, istek) {
+  if (intraDurum === 'tam') return 'intranet-filoda-var';
+  if (intraDurum === 'yok' || intraDurum === 'kismi-kurulum') return istegeGore(istek, '404-riski');
+  if (intraDurum === 'kismi') return istegeGore(istek, 'intranet-filoda-kismi');
+  return 'intranet-filo-olculemedi';
+}
+
+/**
+ * Sinifi belirsiz, DNS gecisi kapsaminda uzun route'lu uygulama (kullanici kurali 2026-12-01: "-app- host'u
+ * olan HER route hepsi birden intranet Nginx'e gecer", gecis siniftan bagimsiz). Internet koluyla AYNI mantik
+ * (yok / kismi-kurulum -> 404-riski, kismi -> intranet-filoda-kismi, istek / filo olculemedi yollari ayni);
+ * tek fark intranet filosunda tam olmasi S5 ihlali DEGIL (sinif bilinmiyor): hukum yok.
+ */
+function sinifBelirsizHukmu(intraDurum, istek) {
+  return intraDurum === 'tam' ? null : internetAdayHukmu(intraDurum, istek);
+}
+
+/** Intranet sinifli, uzun route'lu uygulama: intranet filosunda eksik mi; olculemediyse hukum olculemedi. */
+function intranetUygulamaHukmu(intraDurum) {
+  if (INTRANET_EKSIK.has(intraDurum)) return 'intranet-uygulama-eksik';
+  return intraDurum === 'tam' ? null : 'intranet-filo-olculemedi';
+}
+
+/**
+ * S8: networkDomain'i (isSinifi) internet olup >=1 UZUN passthrough route'u olan PROD uygulamasi; trafik
+ * Nginx'e alininca intranet filosunda servis edilemiyorsa 404. Ikinci kume: intranet sinifli olup intranet
+ * filosunda yok / kismi olan (uzun route'u olan) uygulama (ayni 404 riski, 'intranet-uygulama-eksik').
+ * Istek = Dynatrace uygulama duzeyi (var | yok | servis-yok | olculemedi | olcum-yok); servis-yok "yok" DEGIL.
+ *
+ * DNS gecisi (2026-12-01; `dns` = dnsGecisKapsami): trafik host adina gore toptan gecer. Kapsamdaki internet
+ * uygulamasi passthrough'suz da olsa (uzun route'u varsa) adaydir. Kapsam DISI uygulamanin trafigi intranet
+ * Nginx'e gelmez: intranet Nginx'te olmamasi 404 uretmez, hukum 'dns-gecis-disi' (bilgi). Kapsam olculemediyse
+ * 'dns-kapsami-olculemedi' ('gecmez' DENMEZ): passthrough'suz internet ve sinifi belirsiz uzun route'lu uygulama
+ * da kapsamdaki gibi aday sayilir ve bu olculemedi hukmunu alir (sessizce 'aday degil' denmez). `dns`
+ * verilmezse (eski cagiran) gecis kapsami uygulanmaz.
+ * Gecis siniftan BAGIMSIZDIR: kapsamdaki uzun route'lu uygulamanin sinifi belirsizse (isSinifi null) internet
+ * koluyla ayni hukum verilir (sinifBelirsizHukmu; aday, sinifBelirsiz = true): istek alip intranet Nginx'te
+ * servis edilemiyorsa 404-riski. Ayri bir 'sinif belirsiz' olculemedi hukmu YOK: sinifin bilinmemesi 404
+ * riskini olculemez yapmaz (trafik host adina gore gecer); gercekten olculemeyen durumlar kendi hukumleriyle
+ * kalir (istek-olculemedi, intranet-filo-olculemedi, dns-kapsami-olculemedi).
+ * @param {{ortam: string|null, sinif: ReturnType<typeof sinifKarari>, route: ReturnType<typeof routeSinifi>,
+ *          istek?: string, deploy?: ReturnType<typeof prodDeploy>|null, zayif?: boolean, eskiRpProxy?: boolean,
+ *          dns?: ReturnType<typeof dnsGecisKapsami>|null}} g
+ */
+function s8Hukmu(g) {
+  const uzunPassthrough = g?.route?.sayac?.passthrough || 0;
+  const intraDurum = g?.deploy?.filolar?.intranet?.durum || 'olculemedi';
+  const isSinifi = g?.sinif?.isSinifi || null;
+  const temel = {
+    aday: false,
+    hukum: null,
+    seviye: null,
+    risk404: false,
+    intranetRisk: false,
+    uzunPassthrough,
+    // Yalniz route'tan: networkDomain olculemedi / bayat oldugu icin route sinifi kullanildi. Gecis kipinde
+    // ND ile CELISEN (uyumsuz) satir da route sinifini kullanir ama ND'si olculmustur: o ayri sayilir.
+    yalnizRoute: g?.sinif?.sinifKaynak === 'route' && !g?.sinif?.uyumsuzluk,
+    uyumsuzRoute: g?.sinif?.sinifKaynak === 'route' && !!g?.sinif?.uyumsuzluk,
+    // Sinifi belirsiz ama DNS gecisi kapsaminda (internet koluyla ayni hukum).
+    sinifBelirsiz: false,
+    intranetFilo: intraDurum,
+    // Eski RP olculemediyse null (bilinmiyor; 'trafik yok' DEGIL).
+    eskiRpTrafigi: ucDegerli(g?.eskiRpProxy),
+    dns: g?.dns
+      ? {
+          kapsamda: !!g.dns.kapsamda,
+          kaynak: g.dns.kaynak || null,
+          olculemedi: !!g.dns.olculemedi,
+          eslesenHostlar: g.dns.eslesenHostlar || [],
+          gecmeyenHostlar: g.dns.gecmeyenHostlar || [],
+        }
+      : null,
+  };
+  if (g?.ortam !== 'prod') return temel;
+  const dnsKapsamda = !!temel.dns?.kapsamda;
+  const uzun = uzunRouteSayisi(g.route);
+  // DNS kapsami olculemediyse uygulama kapsamda OLABILIR: aday sayilir, hukum asagida
+  // 'dns-kapsami-olculemedi'ye doner (sessizce 'aday degil' denmez; kartin olculemedi sayisina girer).
+  const dnsAday = (dnsKapsamda || !!temel.dns?.olculemedi) && uzun > 0;
+  let hukum = null;
+  if (isSinifi === 'internet' && (uzunPassthrough > 0 || dnsAday)) {
+    hukum = internetAdayHukmu(intraDurum, g.istek);
+    temel.aday = true;
+  } else if (isSinifi === 'intranet' && uzun > 0) {
+    hukum = intranetUygulamaHukmu(intraDurum);
+  } else if (isSinifi !== 'internet' && isSinifi !== 'intranet' && dnsAday) {
+    hukum = sinifBelirsizHukmu(intraDurum, g.istek);
+    temel.aday = true;
+    temel.sinifBelirsiz = true;
+  }
+  if (hukum && temel.dns && !dnsKapsamda && !DNS_BAGIMSIZ.has(hukum))
+    hukum = temel.dns.olculemedi ? 'dns-kapsami-olculemedi' : 'dns-gecis-disi';
+  temel.intranetRisk = hukum === 'intranet-uygulama-eksik';
+  if (!hukum) return temel;
+  return {
+    ...temel,
+    hukum,
+    seviye: seviyeOf(S8_SEVIYE[hukum], g.zayif),
+    risk404: RISK404.has(hukum),
+  };
+}
+
+// ── Kartlar, onem, ozet ───────────────────────────────────────────────────────────────────────
+
+const prodSpa = (r) => spaMi(r) && r.ortam === 'prod';
+const SURUM_SORUNLU = new Set(['surum-farkli', 'icerik-farkli', 'bayat-sikistirma']);
+
+/**
+ * Soru (kart) suzgecleri: kartin sayisi ile ?soru=N tablosu AYNI predikattan gelir (degismez, test edilir).
+ * S1 tum ortamlar; S2-S8 yalniz PROD.
+ */
+const SORU_SUZGECI = Object.freeze({
+  s1: (r) => spaMi(r) && (r.sinif?.sinif === 'uyumsuz' || r.sinif?.sinif === 'belirsiz'),
+  s2: (r) => prodSpa(r) && DEPLOY_SORUNLU.has(r.deploy?.durum),
+  s3: (r) => prodSpa(r) && SURUM_SORUNLU.has(r.surum?.durum),
+  s4: (r) => prodSpa(r) && r.yerlesim?.yon === 'S4' && r.yerlesim.durum === 'ihlal',
+  s5: (r) => prodSpa(r) && r.yerlesim?.yon === 'S5' && r.yerlesim.durum === 'ihlal',
+  s45: (r) => prodSpa(r) && r.yerlesim?.durum === 'ihlal',
+  s6: (r) => prodSpa(r) && r.config?.durum === 'sorunlu',
+  s7: (r) => prodSpa(r) && r.esleniklik?.durum === 'farkli',
+  s8: (r) => prodSpa(r) && !!r.s8?.risk404,
+});
+
+// Onem katmanlari: 404 riski > yerlesim > konfig > deploy > surum > eslenik > uyumsuz > dogrulanmali >
+// olculemedi > temiz. Her katman ayri bir 2'nin kuvveti: alt katmanlarin TOPLAMI ust katmandan kucuk
+// (128+64+...+1 = 255 < 256), sira sozluksel. Zayif kanitli (dogrulanmali) sorun kendi katmaninda degil
+// 'dogrulanmali'da sayilir; S1'in 'belirsiz' satiri yalniz olculemedi katmanindadir.
+const zayifsa = (r) => (r.nginxKaniti === 'zayif' ? 'dogrulanmali' : 'ihlal');
+/** @type {ReadonlyArray<[string, number, (r: any) => string|undefined]>} */
+const KATMAN = Object.freeze([
+  ['s8', 256, (r) => r.s8?.seviye],
+  ['s45', 128, (r) => r.yerlesim?.seviye],
+  ['s6', 64, zayifsa],
+  ['s2', 32, (r) => r.deploy?.seviye],
+  ['s3', 16, zayifsa],
+  ['s7', 8, zayifsa],
+  ['s1', 4, (r) => (r.sinif?.sinif === 'uyumsuz' ? zayifsa(r) : 'olculemedi')],
+]);
+const PUAN_DOGRULANMALI = 2;
+const PUAN_OLCULEMEDI = 1;
+
+function olculemediVar(r) {
+  return (
+    r.sinif?.sinif === 'belirsiz' ||
+    [r.deploy, r.surum, r.yerlesim, r.config, r.esleniklik].some((h) => h?.durum === 'olculemedi')
+  );
+}
+
+/**
+ * Uygulama satiri -> { puan, sorunlar }. Puan buyukten kucuge siralanir; sorunlar kart anahtarlari.
+ * @param {object} r  ozet satiri (spa, sinif, deploy, surum, yerlesim, config, esleniklik, s8)
+ */
+function onemPuani(r) {
+  const sorunlar = [];
+  let puan = 0;
+  let dogrulanmali = false;
+  for (const [kart, agirlik, seviye] of KATMAN) {
+    if (!SORU_SUZGECI[kart](r)) continue;
+    sorunlar.push(kart);
+    const s = seviye(r);
+    if (s === 'dogrulanmali') dogrulanmali = true;
+    else if (s !== 'olculemedi') puan += agirlik;
+  }
+  if (dogrulanmali) puan += PUAN_DOGRULANMALI;
+  if (olculemediVar(r)) puan += PUAN_OLCULEMEDI;
+  return { puan, sorunlar };
+}
+
+const bosMatrisSatiri = () => ({
+  internet: 0,
+  intranet: 0,
+  uyumsuz: 0,
+  belirsiz: 0,
+  spaDegil: 0,
+  spaOlculemedi: 0,
+});
+
+function kirilimOf(satirlar, alan) {
+  const m = {};
+  for (const r of satirlar) {
+    const v = alan(r);
+    if (v != null) artir(m, v);
+  }
+  return m;
+}
+
+function kart(satirlar, anahtar, ek = {}) {
+  const eslesen = satirlar.filter(SORU_SUZGECI[anahtar]);
+  return { sayi: eslesen.length, eslesen, ...ek };
+}
+
+const DNS_NS_KAYNAK = new Set(['namespace', 'ikisi']);
+
+function s8Karti(satirlar) {
+  const k = kart(satirlar, 's8');
+  const aday = satirlar.filter((r) => prodSpa(r) && r.s8?.aday);
+  const dnsli = satirlar.filter((r) => prodSpa(r) && r.s8?.dns);
+  const risk = k.eslesen;
+  return {
+    sayi: k.sayi,
+    kirilim: {
+      // Sinifi belirsiz DNS kapsamindaki satir ayri sayilir (internet404 / kismi yalniz internet sinifli).
+      internet404: risk.filter((r) => r.s8.hukum === '404-riski' && !r.s8.sinifBelirsiz).length,
+      intranetFilodaKismi: risk.filter(
+        (r) => r.s8.hukum === 'intranet-filoda-kismi' && !r.s8.sinifBelirsiz,
+      ).length,
+      sinifBelirsiz: risk.filter((r) => r.s8.sinifBelirsiz).length,
+      intranetUygulamaEksik: risk.filter((r) => r.s8.intranetRisk).length,
+      yalnizRoute: risk.filter((r) => r.s8.aday && r.s8.yalnizRoute).length,
+      uyumsuzRoute: risk.filter((r) => r.s8.aday && r.s8.uyumsuzRoute).length,
+      route: risk.reduce((t, r) => t + (r.s8.aday ? r.s8.uzunPassthrough : 0), 0),
+      dogrulanmali: risk.filter((r) => r.s8.seviye === 'dogrulanmali').length,
+      aday: aday.length,
+      adayYalnizRoute: aday.filter((r) => r.s8.yalnizRoute).length,
+      hukum: kirilimOf(aday, (r) => r.s8.hukum),
+      // DNS gecisi (2026-12-01): kapsamdaki uygulama, namespace kaynakli eslesme, gecmeyecek SPA (uzun
+      // host'u olup hicbiri kalipta degil) ve kapsam disi oldugu icin risk sayilmayan aday.
+      dnsKapsamda: dnsli.filter((r) => r.s8.dns.kapsamda).length,
+      dnsNamespace: dnsli.filter((r) => DNS_NS_KAYNAK.has(r.s8.dns.kaynak)).length,
+      dnsGecmeyecek: dnsli.filter(
+        (r) => !r.s8.dns.kapsamda && !r.s8.dns.olculemedi && r.s8.dns.gecmeyenHostlar.length > 0,
+      ).length,
+      dnsGecisDisi: dnsli.filter((r) => r.s8.hukum === 'dns-gecis-disi').length,
+      dnsOlculemedi: dnsli.filter((r) => r.s8.dns.olculemedi).length,
+    },
+    // Iki kol da: internet adayi ve intranet sinifli uygulamanin intranet filosu olculemedi.
+    olculemedi: satirlar.filter((r) => prodSpa(r) && S8_SEVIYE[r.s8?.hukum] === 'olculemedi')
+      .length,
+  };
+}
+
+/**
+ * Ozet ucunun ust kismi: ortam x sinif matrisi + kartlar. Kart sayisi = SORU_SUZGECI ile suzulen satir
+ * sayisi; matris toplami = SPA satir sayisi (degismezler).
+ * @param {object[]} satirlar  ozet satirlari: { ortam, nginxKaniti, sinif, deploy, surum, yerlesim, config,
+ *                             esleniklik, s8 } (PROD disinda deploy..s8 null olabilir)
+ * @param {{kip?: string}} [opt]
+ */
+function ozetle(satirlar, opt = {}) {
+  const liste = satirlar || [];
+  const matris = Object.fromEntries(ORTAMLAR.map((o) => [o, bosMatrisSatiri()]));
+  const toplam = { satir: liste.length, spa: 0, guclu: 0, zayif: 0, spaDegil: 0, spaOlculemedi: 0 };
+  for (const r of liste) {
+    const m = matris[ORTAMLAR.includes(r.ortam) ? r.ortam : 'ortam-yok'];
+    if (spaMi(r)) {
+      toplam.spa += 1;
+      artir(toplam, r.nginxKaniti);
+      artir(m, r.sinif?.sinif || 'belirsiz');
+    } else if (r.nginxKaniti === 'yok') {
+      toplam.spaDegil += 1;
+      m.spaDegil += 1;
+    } else {
+      toplam.spaOlculemedi += 1;
+      m.spaOlculemedi += 1;
+    }
+  }
+  const prod = liste.filter(prodSpa);
+  const sade = ({ eslesen, ...k }) => k;
+  const s6 = kart(liste, 's6');
+  const kartlar = {
+    s1: sade(
+      kart(liste, 's1', {
+        kirilim: kirilimOf(liste.filter(spaMi), (r) => r.sinif?.sinif || 'belirsiz'),
+        uyumsuzlukUyarisi: liste.filter((r) => spaMi(r) && r.sinif?.uyumsuzluk).length,
+        olculemedi: liste.filter((r) => spaMi(r) && r.sinif?.sinif === 'belirsiz').length,
+      }),
+    ),
+    s2: sade(
+      kart(liste, 's2', {
+        kirilim: kirilimOf(prod, (r) => r.deploy?.durum),
+        dogrulanmali: prod.filter((r) => SORU_SUZGECI.s2(r) && r.deploy.seviye === 'dogrulanmali')
+          .length,
+        olculemedi: prod.filter((r) => r.deploy?.durum === 'olculemedi').length,
+      }),
+    ),
+    s3: sade(
+      kart(liste, 's3', {
+        kirilim: kirilimOf(prod, (r) => r.surum?.durum),
+        olculemedi: prod.filter((r) => r.surum?.durum === 'olculemedi').length,
+      }),
+    ),
+    s4: sade(kart(liste, 's4')),
+    s5: sade(kart(liste, 's5')),
+    s45: sade(
+      kart(liste, 's45', {
+        kirilim: {
+          s4: liste.filter(SORU_SUZGECI.s4).length,
+          s5: liste.filter(SORU_SUZGECI.s5).length,
+          internetRpYayinda: prod.filter((r) => r.yerlesim?.kodlar?.includes('internet-rp-yayinda'))
+            .length,
+          dogrulanmali: prod.filter(
+            (r) => SORU_SUZGECI.s45(r) && r.yerlesim.seviye === 'dogrulanmali',
+          ).length,
+        },
+        olculemedi: prod.filter((r) => r.yerlesim?.durum === 'olculemedi').length,
+      }),
+    ),
+    s6: {
+      sayi: s6.sayi,
+      kirilim: kirilimOf(
+        s6.eslesen.flatMap((r) => r.config.kodlar),
+        (x) => x,
+      ),
+      nginxTDusenSunucu: new Set(prod.flatMap((r) => r.config?.nginxTDusen || [])).size,
+      olculemedi: prod.filter((r) => r.config?.durum === 'olculemedi').length,
+    },
+    s7: sade(
+      kart(liste, 's7', {
+        kirilim: kirilimOf(
+          prod.filter(SORU_SUZGECI.s7).flatMap((r) =>
+            Object.entries(r.esleniklik.filolar || {})
+              .filter(([, f]) => f.durum === 'farkli')
+              .map(([id]) => id)
+              .concat(r.esleniklik.nd === 'farkli' ? ['nd'] : []),
+          ),
+          (x) => x,
+        ),
+        olculemedi: prod.filter((r) => r.esleniklik?.durum === 'olculemedi').length,
+      }),
+    ),
+    s8: s8Karti(liste),
+  };
+  return {
+    kural: { tarih: KURAL_TARIHI, kip: KURAL_KIPLERI.includes(opt.kip) ? opt.kip : VARSAYILAN_KIP },
+    toplam,
+    matris,
+    kartlar,
+  };
+}
+
+module.exports = {
+  KURAL_TARIHI,
+  KIP_ANAHTARI,
+  KURAL_KIPLERI,
+  DNS_GECIS_ANAHTARI,
+  VARSAYILAN_DNS_GECIS_KALIBI,
+  VARSAYILAN_KIP,
+  ORTAMLAR,
+  DEPLOY_SORUNLU,
+  RISK404,
+  SORU_SUZGECI,
+  kuralKipiOku,
+  dnsGecisKalibiOku,
+  nginxKaniti,
+  spaMi,
+  routesuzAday,
+  kisaDnsMi,
+  hostTuru,
+  routeSinifi,
+  uzunRouteSayisi,
+  dnsGecisKapsami,
+  ndBayatMi,
+  ndEtkin,
+  sinifKarari,
+  paketIndeksi,
+  paketEsle,
+  serverBlogu,
+  duzPaketTuru,
+  duzPaketIndeksi,
+  sunucuKurulumu,
+  filoKurulumu,
+  beklenenFiloOf,
+  prodDeploy,
+  surumHukmu,
+  surumOzeti,
+  yerlesim,
+  configHukmu,
+  esleniklik,
+  ndEslenikDurumu,
+  s8Hukmu,
+  onemPuani,
+  ozetle,
+};

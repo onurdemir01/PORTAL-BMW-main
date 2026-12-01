@@ -9,8 +9,9 @@
 //   AK3 yazan uclar ve Admin'in islerini izleyen /job-status Admin'de kalir
 //   AK6 acilan her uc (/hosts haric) bir sekmeye bagli: kullanici yalniz kendi sekmesini okur
 //   AK7 CIS: skor ve sunucu ayrintisi okunur; istisna/kabul/yeniden tarama Admin'de
-//   AK8 SPA Uygulamalari > Envanter (Servisler / Paketler; 2026-11-30 Tutarlilik'tan tasindi) uclari
-//       spadiscovery sekmesine bagli; eski /drift/paket ve /drift/servis Admin disina kapali
+//   AK8 SPA Uygulamalari > Envanter (Servisler / Paketler; 2026-11-30 Tutarlilik'tan tasindi) ve SPA Envanter
+//       Ozeti (ozet, ozet/uygulama; 2026-12-01) uclari spadiscovery sekmesine bagli; eski /drift/paket ve
+//       /drift/servis Admin disina kapali; ozet'e benzeyen baska yol acilmaz
 //   AK4 gorunurluk kapisi kurulamadiysa Admin olmayan hicbir yere gecemez (kapi acik kalmaz)
 'use strict';
 
@@ -38,6 +39,8 @@ const ACIK = [
   '/spa-discovery/rp',
   '/spa-discovery/envanter/paket',
   '/spa-discovery/envanter/servis',
+  '/spa-discovery/envanter/ozet',
+  '/spa-discovery/envanter/ozet/uygulama',
 ];
 
 function kos(kapi, { rol, method = 'GET', path }) {
@@ -184,13 +187,21 @@ test('AK8 Envanter (Servisler / Paketler) uclari spadiscovery sekmesine bagli; e
     '/spa-discovery/envanter/paket',
     '/spa-discovery/envanter/servis',
     '/spa-discovery/envanter/servis/',
+    '/spa-discovery/envanter/ozet',
+    '/spa-discovery/envanter/ozet/uygulama/',
   ]) {
     const hit = _SEKME_YOLLARI.find(([re]) => re.test(path));
     assert.ok(hit, `${path} hicbir sekmeye bagli degil`);
     assert.equal(hit[1], 'spadiscovery', `${path} -> ${hit[1]}`);
   }
   const k = _adminKapisi(() => true);
-  for (const path of ['/drift/paket', '/drift/servis']) {
+  for (const path of [
+    '/drift/paket',
+    '/drift/servis',
+    '/spa-discovery/envanter/ozetx',
+    '/spa-discovery/envanter/ozet/baska',
+    '/spa-discovery/envanter/uygulama',
+  ]) {
     const r = kos(k, { rol: 'User', path });
     assert.equal(r.gecti, false, `${path} hala Admin disina acik`);
     assert.equal(r.durum, 403);

@@ -337,6 +337,13 @@ export interface NcServisSatiri {
   uygunluk: NcUygunluk;
   uygunlukSebep: string | null;
   kismi: boolean;
+  /**
+   * networkDomain ile uzun route sınıfı çelişiyor (Özet'teki "uyumsuz"). Admin olmayana null. Geçiş kipinde
+   * hüküm route sınıfıyla verilir (hukumKaynagi 'route'), kalıcı kipte networkDomain ile.
+   */
+  uyumsuzluk?: { nd: string; route: string; beyanEksik: boolean } | null;
+  /** Kural B hükmünün sınıf kaynağı (tek sınıflayıcı: spa-envanter-ozet sinifKarari). */
+  hukumKaynagi?: 'nd' | 'route' | null;
 }
 export interface NcServis {
   servis: string;
@@ -415,6 +422,8 @@ export interface NcServisEnvanter {
     yetkiYok?: boolean;
   };
   spa?: { okunamadi: string | null; hesaplandi: string | null };
+  /** Kurum ayarı nginx.spaEnvanter.kuralKipi (Kural B yerleşim sınıfı Özet ile aynı kipten). */
+  kural?: { kip: 'gecis' | 'kalici'; kaynak: string; hata: string | null };
   filolar: NcServisFilo[];
   /** null: Admin olmayana kirpildi (nd.yetkiYok). */
   kuralA?: {
@@ -428,6 +437,363 @@ export interface NcServisEnvanter {
     satirlar: NcKuralASatiri[];
   } | null;
 }
+
+// ── SPA Envanter Özeti (2026-12-01) ─────────────────────────────────────────────────────────
+// Sunucu: server/nginx-console/spa-envanter-birlestir.cjs (+ spa-envanter-ozet.cjs kuralları). Admin
+// olmayana networkDomain ve ondan türeyen alanlar null gelir (nd, sinif, yerlesim, s8, deploy.durum,
+// deploy.beklenenFilo); sınıfa bağlı kartlar `yetkiYok`.
+export type SpaOzetOrtam = 'dev' | 'test' | 'qa' | 'edu' | 'prod' | 'ortam-yok';
+export type SpaOzetKanit = 'guclu' | 'zayif' | 'yok' | 'olculemedi';
+export type SpaOzetSinif = 'internet' | 'intranet' | 'uyumsuz' | 'belirsiz';
+/** Kart / sorun anahtarları (onem.sorunlar ve ?soru=). */
+export type SpaOzetKart = 's1' | 's2' | 's3' | 's45' | 's6' | 's7' | 's8';
+export type SpaOzetFilo = 'glomo' | 'nonglomo' | 'intranet';
+export type SpaOzetSeviye = 'ok' | 'ihlal' | 'dogrulanmali' | 'uyari' | 'olculemedi' | 'bilgi';
+export type SpaOzetKaynakDurumu =
+  'taze' | 'bayat' | 'olculmedi' | 'okunamadi' | 'kismi' | 'yetki-yok';
+
+export interface SpaOzetRoute {
+  sinif: NgSpaAg;
+  /** Uzun route sayısı (kısa DNS hariç, özel alan adı dahil). */
+  uzun: number;
+  passthrough: number;
+  reencrypt: number;
+  edge: number;
+  tlsYok: number;
+  bos: number;
+  kisaDns: number;
+  ozel: number;
+  /** Host'u okunmayan uzun route (bilgi; termination sayılarıyla örtüşür, `uzun` toplamına eklenmez). */
+  hostOkunmadi: number;
+}
+export interface SpaOzetNd {
+  deger: 'internet' | 'intranet' | null;
+  ham: string | null;
+  durum: string;
+  varsayilan: boolean;
+  olculdu: boolean;
+  bayat: boolean;
+  sebep: string | null;
+  okumaZamani: string | null;
+  eksikCluster: number;
+}
+export interface SpaOzetSinifKarari {
+  sinif: SpaOzetSinif;
+  isSinifi: 'internet' | 'intranet' | null;
+  sinifKaynak: 'nd+route' | 'nd' | 'route' | 'yok';
+  uyumsuzluk: { nd: string; route: string; beyanEksik: boolean } | null;
+  altEtiket: 'beyan-eksik' | null;
+  uyarilar: string[];
+  kip: string;
+}
+export interface SpaOzetFiloKurulum {
+  id: SpaOzetFilo;
+  n: number;
+  servisEdilebilir: number;
+  kismi: number;
+  yok: number;
+  duzPaket: number;
+  olculemedi: number;
+  var: boolean;
+  durum: string;
+  sebepler: Record<string, number>;
+}
+export type SpaOzetDeployDurum =
+  | 'tam'
+  | 'kismi'
+  | 'kismi-kurulum'
+  | 'yanlis-internet-filosu'
+  | 'yok'
+  | 'duz-paket'
+  | 'olculemedi'
+  | 'uygulanamaz';
+export interface SpaOzetDeploy {
+  durum: SpaOzetDeployDurum | null;
+  seviye: SpaOzetSeviye | null;
+  beklenenFilo: SpaOzetFilo | 'bilinmiyor' | null;
+  beklenenSebep: string | null;
+  bulunduguFilolar: SpaOzetFilo[];
+  uyarilar: string[];
+  /** null: eski RP olculemedi (tanim yok DEGIL). */
+  eskiRpProxy: boolean | null;
+  filolar: Partial<Record<SpaOzetFilo, SpaOzetFiloKurulum>>;
+}
+export type SpaOzetSurumDurum =
+  'surum-farkli' | 'icerik-farkli' | 'bayat-sikistirma' | 'olculemedi' | 'ayni' | 'uygulanamaz';
+export interface SpaOzetSurum {
+  durum: SpaOzetSurumDurum;
+  fark: string[];
+  filolar: Partial<
+    Record<
+      SpaOzetFilo,
+      {
+        durum: SpaOzetSurumDurum;
+        fark: string[];
+        olculen: number;
+        toplam: number;
+        cogunluk: string | null;
+        eksikTaze: number;
+        eksikBayat: number;
+        varyantlar: { version: string | null; sayi: number }[];
+      }
+    >
+  >;
+}
+export interface SpaOzetYerlesim {
+  durum: 'uygun' | 'ihlal' | 'olculemedi' | 'uygulanamaz' | 'duz-paket';
+  seviye: SpaOzetSeviye;
+  yon: 'S4' | 'S5' | null;
+  kodlar: string[];
+  filolar: string[];
+}
+export interface SpaOzetConfig {
+  durum: 'ok' | 'sorunlu' | 'olculemedi' | 'uygulanamaz';
+  kodlar: string[];
+  sorunluSunucu: number;
+  nginxTDusen: number;
+  /** Değerlendirilen filolar (Admin: beklenen; Admin dışı: bulunduğu). */
+  filolar: string[];
+}
+export interface SpaOzetEsleniklik {
+  durum: 'esit' | 'farkli' | 'olculemedi' | 'uygulanamaz';
+  filolar: Partial<Record<SpaOzetFilo, { durum: string; alanlar: string[] }>>;
+  nd: 'farkli' | 'olculemedi' | null;
+}
+export type SpaOzetS8Hukum =
+  | '404-riski'
+  | 'intranet-filoda-kismi'
+  | 'intranet-filoda-var'
+  | 'intranet-filo-olculemedi'
+  | 'istek-yok'
+  | 'istek-olculemedi'
+  | 'intranet-uygulama-eksik'
+  /** DNS geçişi (2026-12-01) dışında: trafik intranet Nginx'e gelmez, 404 riski değil (bilgi). */
+  | 'dns-gecis-disi'
+  /** Route host'u okunmadı: DNS geçişine girip girmediği bilinmiyor. */
+  | 'dns-kapsami-olculemedi';
+/**
+ * DNS geçiş kapsamı (kullanıcı kararı 2026-12-01): ilk etiketinde kurum ayarı kalıbı (varsayılan `-app-`)
+ * geçen uzun route host'u toptan intranet Nginx'e geçer. Kalıp namespace'ten de gelebilir.
+ */
+export interface SpaOzetDnsKapsam {
+  kapsamda: boolean;
+  kaynak: 'uygulama' | 'namespace' | 'ikisi' | null;
+  olculemedi: boolean;
+  eslesenHostlar: string[];
+  gecmeyenHostlar: string[];
+}
+export interface SpaOzetS8 {
+  aday: boolean;
+  hukum: SpaOzetS8Hukum | null;
+  seviye: SpaOzetSeviye | null;
+  risk404: boolean;
+  intranetRisk: boolean;
+  uzunPassthrough: number;
+  yalnizRoute: boolean;
+  /** networkDomain olculdu ama route ile celisiyor (gecis kipinde hukum route sinifiyla). */
+  uyumsuzRoute: boolean;
+  /**
+   * Sınıf belirsiz ama DNS geçiş kapsamında: geçiş sınıftan bağımsız, hüküm internet koluyla aynı
+   * (kullanıcı kuralı 2026-12-01).
+   */
+  sinifBelirsiz?: boolean;
+  intranetFilo: string;
+  eskiRpTrafigi: boolean | null;
+  dns?: SpaOzetDnsKapsam | null;
+}
+export interface SpaOzetTrafik {
+  istek: string;
+  reqShown: number | null;
+  pencereGun: number | null;
+  scanDate: string | null;
+  servis: number | null;
+  olcum: string | null;
+  rp: NgSpaRp;
+  rpIstek: NgSpaRpIstek;
+  rpReq7: number | null;
+  eskiRpTanimli: boolean | null;
+  eskiRpProxy: boolean | null;
+}
+export interface SpaOzetSatir {
+  /** `ns|uygulama` (küçük harf). */
+  anahtar: string;
+  ortam: SpaOzetOrtam;
+  namespace: string;
+  uygulama: string;
+  nginxKaniti: SpaOzetKanit;
+  zayifSebep: 'ad' | 'imaj' | null;
+  adKalibi: boolean;
+  route: SpaOzetRoute;
+  nd: SpaOzetNd | null;
+  sinif: SpaOzetSinifKarari | null;
+  deploy: SpaOzetDeploy | null;
+  surum: SpaOzetSurum | null;
+  yerlesim: SpaOzetYerlesim | null;
+  config: SpaOzetConfig | null;
+  esleniklik: SpaOzetEsleniklik | null;
+  s8: SpaOzetS8 | null;
+  trafik: SpaOzetTrafik;
+  onem: { puan: number; sorunlar: SpaOzetKart[] };
+}
+export interface SpaOzetKartBilgi {
+  sayi?: number;
+  kirilim?: Record<string, number | Record<string, number>>;
+  olculemedi?: number;
+  dogrulanmali?: number;
+  /** Sınıfa bağlı kart Admin dışına kapalı. */
+  yetkiYok?: boolean;
+  /** S2: PROD SPA'ların bulunduğu filolar (sınıfsız, herkese açık). */
+  filoda?: Record<string, number>;
+  nginxTDusenSunucu?: number;
+  uyumsuzlukUyarisi?: number;
+}
+export interface SpaOzetMatrisHucre {
+  internet?: number;
+  intranet?: number;
+  uyumsuz?: number;
+  belirsiz?: number;
+  /** Admin dışı: sınıfsız SPA sayısı. */
+  spa?: number;
+  spaDegil: number;
+  spaOlculemedi: number;
+}
+export interface SpaOzetKaynak {
+  durum: SpaOzetKaynakDurumu;
+  sebep?: string;
+  [alan: string]: unknown;
+}
+export interface SpaOzetVeriSagligi {
+  kesif: SpaOzetKaynak & {
+    ortamKapsami?: Record<string, { beklenen: number; taranan: number }>;
+    sorunlu?: { cluster: string; kova: string }[];
+  };
+  nd: SpaOzetKaynak;
+  dokum: SpaOzetKaynak & {
+    filolar?: Record<
+      string,
+      {
+        n: number;
+        taze: number;
+        /** Düz (flat) paket satırı: sayıma girmez. */
+        duzPaket?: number;
+        enEski: string | null;
+        olculemeyen: { host: string; durum: string; neden: string | null }[];
+      }
+    >;
+  };
+  dynatrace: SpaOzetKaynak;
+  rp: SpaOzetKaynak;
+  ozet: { taze: number; toplam: number };
+}
+export interface SpaOzetYanit {
+  ok: boolean;
+  message?: string;
+  generatedAt?: string;
+  hesaplandi?: string | null;
+  yetki: { admin: boolean };
+  kural: {
+    tarih: string;
+    kip: 'gecis' | 'kalici';
+    kaynak: string;
+    hata: string | null;
+    /** DNS geçiş kalıbı (kurum ayarı nginx.spaEnvanter.dnsGecisKalibi). */
+    dnsGecis?: { kalip: string; kaynak: string; hata: string | null };
+  };
+  okunamadi: { spa: string | null; nd: string | null; filo: string | null };
+  filo: NcFiloBilgisi | null;
+  veriSagligi: SpaOzetVeriSagligi;
+  /** SPA keşfi okunamadıysa null (0 DEĞİL). */
+  toplam: {
+    satir: number;
+    spa: number;
+    guclu?: number;
+    zayif?: number;
+    spaDegil: number;
+    spaOlculemedi: number;
+  } | null;
+  matris: Partial<Record<SpaOzetOrtam, SpaOzetMatrisHucre>> | null;
+  kartlar: Partial<Record<SpaOzetKart | 's4' | 's5', SpaOzetKartBilgi>> | null;
+  /** Admin: networkDomain'i olup SPA keşfinde olmayan (route'suz SPA adayı, zayıf kanıt). */
+  routesuzAday: {
+    olculemedi: boolean;
+    sebep: string | null;
+    sayi: number | null;
+    /** Cluster'i SPA kesfinde taranmadigi icin aday sayilmayan uygulama. */
+    kapsamDisi?: number | null;
+    kesildi?: boolean;
+    satirlar: { ortam: SpaOzetOrtam; namespace: string; uygulama: string; sebepler: string[] }[];
+  } | null;
+  satirlar: SpaOzetSatir[];
+}
+export interface SpaOzetSunucu {
+  filo: SpaOzetFilo;
+  host: string;
+  site: string | null;
+  olcum: string;
+  olcumNeden: string | null;
+  seenAt: string | null;
+  nginxT: string | null;
+  paket: 'var' | 'yok' | 'okunamadi' | null;
+  tanimli: boolean | null;
+  eslesme: 'dogrudan' | 'prod-eksiz' | null;
+  version: string | null;
+  versionZamani: string | null;
+  icerik: string | null;
+  config: string | null;
+  dosya: number | null;
+  bayatSikistirma: number | null;
+  serverBlogu: 'var' | 'yok' | null;
+  duzPaket: boolean;
+  kurulum: 'servis-edilebilir' | 'kismi-kurulum' | 'yok' | 'duz-paket' | 'olculemedi';
+  kurulumSebep: string | null;
+  cogunluktanFark: string[];
+  /** Yalnız Admin: uygulamanın beklenen filosu mu. */
+  beklenen?: boolean;
+}
+export interface SpaOzetAyrinti {
+  ok: boolean;
+  message?: string;
+  hesaplandi?: string;
+  anahtar?: string;
+  satir?: SpaOzetSatir;
+  sunucular: SpaOzetSunucu[];
+  routes: {
+    host: string;
+    tur: 'kisa' | 'uzun' | 'ozel' | 'bos';
+    /** DNS geçişi (2026-12-01): kısa DNS / host'suz route için null. */
+    dnsGecis?: 'gecer' | 'gecmez' | null;
+    clusters: string[];
+    terms: string[];
+    paylasilan: boolean;
+    spa: boolean;
+  }[];
+  trafik?: SpaOzetTrafik & {
+    not: string | null;
+    rpNeden: string | null;
+    rpReq24: number | null;
+    rpSon: string | null;
+  };
+  nd: {
+    durum: string;
+    networkDomain: string | null;
+    eksikCluster: number;
+    clusterlar: {
+      cluster: string;
+      prod: boolean;
+      deger: string | null;
+      durum: string;
+      bayat: boolean;
+      okumaZamani: string | null;
+      kaynak: { configmap: string; anahtar: string | null } | null;
+    }[];
+  } | null;
+}
+export type SpaOzetSunucuSatiri = SpaOzetSunucu & {
+  anahtar: string;
+  namespace: string;
+  uygulama: string;
+};
+
 export interface NcOrphansResult {
   ok: boolean;
   message?: string;
@@ -581,10 +947,22 @@ export interface NgSpaApp {
   istek: 'var' | 'yok' | 'servis-yok' | 'olculemedi' | 'olcum-yok';
   reqShown: number | null;
   usage: NgSpaAppUsage | null;
-  /** Ağ: route TLS termination'ından (passthrough=internet, reencrypt=intranet). */
+  /**
+   * Ağ: UZUN route'ların TLS termination'ından (passthrough=internet, reencrypt=intranet). Kısa DNS
+   * (noktasız host) route'u sınıfa katılmaz (kural 2026-12-01); yalnız kısa DNS varsa 'yok'.
+   */
   ag: NgSpaAg;
-  /** Route sayıları (yalnız sıfırdan büyükler): passthrough, reencrypt, edge, tlsYok, bos (NULL). */
-  agSay: Partial<Record<'passthrough' | 'reencrypt' | 'edge' | 'tlsYok' | 'bos', number>>;
+  /**
+   * Route sayıları (yalnız sıfırdan büyükler): uzun route'lar için passthrough, reencrypt, edge, tlsYok,
+   * bos (NULL); kisaDns (sınıfa girmez), ozel (özel alan adlı uzun route, bilgi) ve hostOkunmadi
+   * (host'u okunmayan uzun route, bilgi; termination sayılarıyla örtüşür) ayrıca.
+   */
+  agSay: Partial<
+    Record<
+      'passthrough' | 'reencrypt' | 'edge' | 'tlsYok' | 'bos' | 'kisaDns' | 'ozel' | 'hostOkunmadi',
+      number
+    >
+  >;
   /** Route envanteriyle çapraz kontrol — Ağ değerini EZMEZ, yalnız uyarır. */
   agEnvanter: 'uyumlu' | 'celisik' | 'envanterde-yok' | 'olculemedi';
   agCelisikRoute?: number;
@@ -688,7 +1066,7 @@ export interface NgSpaAppUsage {
   services: number;
   note?: string;
 }
-export type NgSpaAg = 'internet' | 'intranet' | 'karisik' | 'diger' | 'bilinmiyor';
+export type NgSpaAg = 'internet' | 'intranet' | 'karisik' | 'diger' | 'bilinmiyor' | 'yok';
 export type NgSpaRp = 'tanimli' | 'tanimsiz' | 'olculemedi' | 'kapsam-disi' | 'uygulanamaz';
 /**
  * `ayrilamaz`: yalnız uygulamaya ayrılamayan (paylaşımlı / belirsiz) tanım var.
@@ -1061,6 +1439,27 @@ export const nginxConsoleApi = {
     fetch(`${BASE}/spa-discovery/envanter/servis${fresh ? '?fresh=1' : ''}`)
       .then(safeJson)
       .then(listeli<NcServisEnvanter>('filolar', 'Servis envanteri', 'nd')),
+  /** SPA Envanter Özeti (SPA Uygulamaları › Özet): matris, kartlar ve uygulama satırları. */
+  spaEnvanterOzeti: (fresh = false): Promise<SpaOzetYanit> =>
+    fetch(`${BASE}/spa-discovery/envanter/ozet${fresh ? '?fresh=1' : ''}`)
+      .then(safeJson)
+      .then(listeli<SpaOzetYanit>('satirlar', 'SPA envanter özeti', 'veriSagligi')),
+  /** Özet satırı açılınca: sunucu matrisi, route'lar, trafik (aynı hesaptan). */
+  spaEnvanterOzetUygulama: (ns: string, app: string): Promise<SpaOzetAyrinti> =>
+    fetch(
+      `${BASE}/spa-discovery/envanter/ozet/uygulama?ns=${encodeURIComponent(ns)}&app=${encodeURIComponent(app)}`,
+    )
+      .then(safeJson)
+      .then(listeli<SpaOzetAyrinti>('sunucular', 'Uygulama ayrıntısı')),
+  /** CSV: PROD SPA uygulama x sunucu uzun biçim. */
+  spaEnvanterOzetSunucular: (): Promise<{
+    ok: boolean;
+    message?: string;
+    sunucular: SpaOzetSunucuSatiri[];
+  }> =>
+    fetch(`${BASE}/spa-discovery/envanter/ozet?sunucular=1`)
+      .then(safeJson)
+      .then(listeli('sunucular', 'Uygulama × sunucu listesi')),
   orphans: (host?: string): Promise<NcOrphansResult> =>
     fetch(`${BASE}/orphans${host ? `?host=${encodeURIComponent(host)}` : ''}`)
       .then(safeJson)

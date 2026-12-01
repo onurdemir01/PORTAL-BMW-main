@@ -1,0 +1,1065 @@
+// spa-envanter-ozet.test.tsx — Nginx Hub › SPA Uygulamaları › Özet (2026-12-01; SpaEnvanterOzet).
+//
+//   OZ1 kart tıklaması tabloyu süzer ve adrese yazar (?soru=, sekme + bölüm); kartın sayısı = satır sayısı;
+//       ikinci tık kaldırır; S4 / S5 alt süzgeci yerleşim yönüyle
+//   OZ2 derin link geri yükler: soru, ortam, arama ve açık satır adresten; satır ayrıntısı uçtan gelir
+//   OZ3 "ölçülemedi" hiçbir yerde "yok" ya da "0" yazılmaz (PROD mini, sorun rozeti, kartlar, SPA keşfi
+//       okunamadı)
+//   OZ4 sıralama: önem puanı büyük olan (ihlal) önce, yanıt sırası ne olursa olsun
+//   OZ5 CSV: görünen satırlar ve uygulama × sunucu başlıkları; uzun biçim yalnız görünen uygulamalar
+//   OZ6 "Yalnız sorunlu" varsayılan AÇIK; kapatınca temiz satırlar görünür, adres sorunlu=0
+//   OZ7 Admin olmayan: sınıf hücresi ve sınıfa bağlı kartlar "yetki gerekir"; matris sınıfsız; sınıf
+//       süzgeci kapalı; neden cümleleri yetki der
+//   OZ8 matris hücresi ortam + sınıf süzer; kapsam dışı ortamda 0 yerine "—"
+//   OZ9 satır ayrıntısı: sekmeler; çoğunluktan farklı hücre vurgulu; sunucu adı onOpen'a gider; route türü
+//   OZ10 saf yardımcılar: durumOku / durumYaz gidiş-dönüş, soruSec, satirSuz, nedenler
+//   OZ11 dar ekran: tablo kendi kabında kayar (overflow-x-auto), kök min-w-0; veri sağlığı satırı sarar
+//   OZ12 zayıf kanıt hiçbir rozette kırmızı üretmez; uyumsuz (güçlü) kırmızı; yalnız eski RP tanımı olan intranet
+//        uygulaması "internet Nginx'te" denmez (boş parantez yok); RP / sürüm / eşlenik ölçülemedi metinleri
+//   OZ13 PROD Nginx ölçülemedi (döküm yok / filo listesi okunamadı): kart ve bant cümleleri "0" demez
+//   OZ14 süzgeç değişmezi: hücre tıklaması sorun / kanıt süzgeçlerini sıfırlar; Admin olmayan derin link
+//        sınıfa bağlı süzgeci uygulamaz ve söyler; sınıfa bağlı çipler gizli; CSV 404 "yetki gerekir";
+//        kalıcı kipte networkDomain okunamadı bandı "belirsiz" der
+//   OZ15 S8 DNS geçişi (2026-12-01): kart alt sayıları (kapsamda, namespace'ten, geçmeyecek SPA, kapsam dışı);
+//        kapsam dışı satır 404 süzgecine girmez (kart sayısı = süzülen satır)
+//   OZ16 satır ayrıntısı Route'lar: host bazında DNS "geçer / geçmez", kısa DNS "—"; neden cümlesi ve
+//        "ölçülemedi" listesi DNS kapsamını söyler; kapsamdaki sınıfı belirsiz 404 riski ölçülemedi DEĞİL,
+//        neden cümlesi geçişin sınıftan bağımsız olduğunu söyler; S8 kartında ayrı “sınıfı belirsiz” sayısı;
+//        sınıf cümlesi belirsiz satırda "hüküm verilmez" demez; DNS ölçülemedi + belirsiz "Aday değil" demez
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { useLocation } from 'react-router-dom';
+import { render } from '@/test/test-utils';
+import SpaEnvanterOzet from '@/components/nginx_console/SpaEnvanterOzet';
+import * as Z from '@/components/nginx_console/spaEnvanterOzetSaf';
+import type {
+  SpaOzetAyrinti,
+  SpaOzetFiloKurulum,
+  SpaOzetSatir,
+  SpaOzetYanit,
+  SpaOzetSunucuSatiri,
+} from '@/api/nginxConsoleApi';
+
+const csv = vi.hoisted(() => vi.fn());
+vi.mock('@/utils/csv', () => ({ downloadCsv: csv }));
+
+const yanit = (govde: unknown, status = 200) =>
+  Promise.resolve(
+    new Response(JSON.stringify(govde), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+
+const filoK = (
+  id: 'glomo' | 'nonglomo' | 'intranet',
+  o: Partial<SpaOzetFiloKurulum> = {},
+): SpaOzetFiloKurulum => ({
+  id,
+  n: 2,
+  servisEdilebilir: 0,
+  kismi: 0,
+  yok: 2,
+  duzPaket: 0,
+  olculemedi: 0,
+  var: false,
+  durum: 'yok',
+  sebepler: {},
+  ...o,
+});
+
+function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetSatir {
+  const prod = ns.endsWith('-prod');
+  return {
+    anahtar: `${ns}|${app}`,
+    ortam: prod ? 'prod' : 'test',
+    namespace: ns,
+    uygulama: app,
+    nginxKaniti: 'guclu',
+    zayifSebep: null,
+    adKalibi: false,
+    route: {
+      sinif: 'intranet',
+      uzun: 1,
+      passthrough: 0,
+      reencrypt: 1,
+      edge: 0,
+      tlsYok: 0,
+      bos: 0,
+      kisaDns: 0,
+      ozel: 0,
+      hostOkunmadi: 0,
+    },
+    nd: {
+      deger: 'intranet',
+      ham: 'intranet',
+      durum: 'var',
+      varsayilan: false,
+      olculdu: true,
+      bayat: false,
+      sebep: null,
+      okumaZamani: null,
+      eksikCluster: 0,
+    },
+    sinif: {
+      sinif: 'intranet',
+      isSinifi: 'intranet',
+      sinifKaynak: 'nd+route',
+      uyumsuzluk: null,
+      altEtiket: null,
+      uyarilar: [],
+      kip: 'gecis',
+    },
+    deploy: prod
+      ? {
+          durum: 'tam',
+          seviye: 'ok',
+          beklenenFilo: 'intranet',
+          beklenenSebep: null,
+          bulunduguFilolar: ['intranet'],
+          uyarilar: [],
+          eskiRpProxy: false,
+          filolar: {
+            glomo: filoK('glomo'),
+            nonglomo: filoK('nonglomo'),
+            intranet: filoK('intranet', { servisEdilebilir: 2, yok: 0, var: true, durum: 'tam' }),
+          },
+        }
+      : null,
+    surum: prod
+      ? {
+          durum: 'ayni',
+          fark: [],
+          filolar: {
+            intranet: {
+              durum: 'ayni',
+              fark: [],
+              olculen: 2,
+              toplam: 2,
+              cogunluk: '1.0.0',
+              eksikTaze: 0,
+              eksikBayat: 0,
+              varyantlar: [{ version: '1.0.0', sayi: 2 }],
+            },
+          },
+        }
+      : null,
+    yerlesim: prod ? { durum: 'uygun', seviye: 'ok', yon: 'S4', kodlar: [], filolar: [] } : null,
+    config: prod
+      ? { durum: 'ok', kodlar: [], sorunluSunucu: 0, nginxTDusen: 0, filolar: ['intranet'] }
+      : null,
+    esleniklik: prod
+      ? { durum: 'esit', filolar: { intranet: { durum: 'esit', alanlar: [] } }, nd: null }
+      : null,
+    s8: prod
+      ? {
+          aday: false,
+          hukum: null,
+          seviye: null,
+          risk404: false,
+          intranetRisk: false,
+          uzunPassthrough: 0,
+          yalnizRoute: false,
+          uyumsuzRoute: false,
+          intranetFilo: 'tam',
+          eskiRpTrafigi: false,
+        }
+      : null,
+    trafik: {
+      istek: 'var',
+      reqShown: 50,
+      pencereGun: 35,
+      scanDate: '2026-11-30',
+      servis: 1,
+      olcum: null,
+      rp: 'uygulanamaz',
+      rpIstek: 'uygulanamaz',
+      rpReq7: null,
+      eskiRpTanimli: false,
+      eskiRpProxy: false,
+    },
+    onem: { puan: 0, sorunlar: [] },
+    ...o,
+  };
+}
+
+const KART = satir('kart-prod', 'kart-ui');
+const ODEME = satir('odeme-prod', 'odeme-ui', {
+  route: { ...KART.route, sinif: 'internet', passthrough: 2, reencrypt: 0, uzun: 2 },
+  sinif: { ...KART.sinif!, sinif: 'internet', isSinifi: 'internet' },
+  deploy: {
+    ...KART.deploy!,
+    durum: 'yok',
+    seviye: 'uyari',
+    beklenenFilo: 'glomo',
+    bulunduguFilolar: [],
+    filolar: { glomo: filoK('glomo'), nonglomo: filoK('nonglomo'), intranet: filoK('intranet') },
+  },
+  s8: {
+    ...KART.s8!,
+    aday: true,
+    hukum: '404-riski',
+    seviye: 'ihlal',
+    risk404: true,
+    uzunPassthrough: 2,
+    intranetFilo: 'yok',
+  },
+  onem: { puan: 288, sorunlar: ['s8', 's2'] },
+});
+const HESAP = satir('hesap-prod', 'hesap-ui', {
+  yerlesim: {
+    durum: 'ihlal',
+    seviye: 'ihlal',
+    yon: 'S4',
+    kodlar: ['intranet-internet-sunucuda'],
+    filolar: ['glomo'],
+  },
+  surum: { ...KART.surum!, durum: 'surum-farkli', fark: ['version'] },
+  onem: { puan: 144, sorunlar: ['s45', 's3'] },
+});
+const KREDI = satir('kredi-prod', 'kredi-ui', {
+  sinif: {
+    ...KART.sinif!,
+    sinif: 'uyumsuz',
+    isSinifi: 'intranet',
+    sinifKaynak: 'route',
+    uyumsuzluk: { nd: 'internet', route: 'intranet', beyanEksik: true },
+    altEtiket: 'beyan-eksik',
+  },
+  onem: { puan: 8, sorunlar: ['s1'] },
+});
+const OLC = satir('olc-prod', 'olc-ui', {
+  deploy: {
+    ...KART.deploy!,
+    durum: 'olculemedi',
+    seviye: 'olculemedi',
+    bulunduguFilolar: [],
+    filolar: {
+      glomo: filoK('glomo', { olculemedi: 2, yok: 0, durum: 'olculemedi' }),
+      nonglomo: filoK('nonglomo', { olculemedi: 2, yok: 0, durum: 'olculemedi' }),
+      intranet: filoK('intranet', { olculemedi: 2, yok: 0, durum: 'olculemedi' }),
+    },
+  },
+  surum: { durum: 'olculemedi', fark: [], filolar: {} },
+  onem: { puan: 1, sorunlar: [] },
+});
+const BILGI = satir('bilgi-test', 'bilgi-ui');
+const SATIRLAR = [BILGI, KART, OLC, KREDI, HESAP, ODEME];
+
+function ozet(o: Partial<SpaOzetYanit> = {}): SpaOzetYanit {
+  const say = (k: string) => SATIRLAR.filter((s) => s.onem.sorunlar.includes(k as never)).length;
+  return {
+    ok: true,
+    generatedAt: '2026-12-01T10:00:00Z',
+    hesaplandi: '2026-12-01T09:59:00Z',
+    yetki: { admin: true },
+    kural: { tarih: '2026-12-01', kip: 'gecis', kaynak: 'varsayilan', hata: null },
+    okunamadi: { spa: null, nd: null, filo: null },
+    filo: { uyarilar: [], haric: [], beklenen: null, hata: null },
+    veriSagligi: {
+      kesif: {
+        durum: 'taze',
+        taze: 2,
+        toplam: 2,
+        ortamKapsami: { prod: { beklenen: 2, taranan: 2 }, edu: { beklenen: 0, taranan: 0 } },
+      },
+      nd: { durum: 'taze', olculen: 5, toplam: 5 },
+      dokum: { durum: 'bayat', n: 6, taze: 5, tazeSaat: 3, filolar: {} },
+      dynatrace: { durum: 'taze', scanDate: '2026-11-30' },
+      rp: { durum: 'taze', configTarih: '2026-12-01' },
+      ozet: { taze: 4, toplam: 5 },
+    },
+    toplam: { satir: 8, spa: 6, spaDegil: 1, spaOlculemedi: 1 },
+    matris: {
+      prod: { internet: 1, intranet: 3, uyumsuz: 1, belirsiz: 0, spaDegil: 1, spaOlculemedi: 0 },
+      test: { internet: 0, intranet: 1, uyumsuz: 0, belirsiz: 0, spaDegil: 0, spaOlculemedi: 0 },
+      edu: { internet: 0, intranet: 0, uyumsuz: 0, belirsiz: 0, spaDegil: 0, spaOlculemedi: 0 },
+    },
+    kartlar: {
+      s1: { sayi: say('s1') },
+      s2: {
+        sayi: say('s2'),
+        kirilim: { tam: 3, yok: 1, olculemedi: 1 },
+        olculemedi: 1,
+        filoda: {},
+      },
+      s3: { sayi: say('s3'), kirilim: { 'surum-farkli': 1 } },
+      s4: { sayi: 1 },
+      s5: { sayi: 0 },
+      s45: { sayi: say('s45'), kirilim: { s4: 1, s5: 0 } },
+      s6: { sayi: say('s6'), kirilim: {}, nginxTDusenSunucu: 0 },
+      s7: { sayi: say('s7'), kirilim: {} },
+      s8: { sayi: say('s8'), kirilim: { internet404: 1, route: 2 } },
+    },
+    routesuzAday: { olculemedi: false, sebep: null, sayi: 0, satirlar: [] },
+    satirlar: SATIRLAR,
+    ...o,
+  };
+}
+
+const AYRINTI: SpaOzetAyrinti = {
+  ok: true,
+  hesaplandi: '2026-12-01T10:00:00Z',
+  anahtar: 'hesap-prod|hesap-ui',
+  satir: HESAP,
+  sunucular: [
+    {
+      filo: 'intranet',
+      host: 'ORNGXP50',
+      site: 'Pendik',
+      olcum: 'olculdu',
+      olcumNeden: null,
+      seenAt: '2026-12-01T09:30:00Z',
+      nginxT: 'ok',
+      paket: 'var',
+      tanimli: true,
+      eslesme: 'dogrudan',
+      version: '1.0.0',
+      versionZamani: null,
+      icerik: 'a1a1a1a1a1a1',
+      config: 'c1c1c1c1c1c1',
+      dosya: 10,
+      bayatSikistirma: 0,
+      serverBlogu: 'var',
+      duzPaket: false,
+      kurulum: 'servis-edilebilir',
+      kurulumSebep: null,
+      cogunluktanFark: [],
+      beklenen: true,
+    },
+    {
+      filo: 'intranet',
+      host: 'ORNGXP51',
+      site: 'Pendik',
+      olcum: 'olculdu',
+      olcumNeden: null,
+      seenAt: '2026-12-01T09:30:00Z',
+      nginxT: 'ok',
+      paket: 'var',
+      tanimli: true,
+      eslesme: 'dogrudan',
+      version: '1.0.1',
+      versionZamani: null,
+      icerik: 'a1a1a1a1a1a1',
+      config: 'c1c1c1c1c1c1',
+      dosya: 10,
+      bayatSikistirma: 0,
+      serverBlogu: 'var',
+      duzPaket: false,
+      kurulum: 'servis-edilebilir',
+      kurulumSebep: null,
+      cogunluktanFark: ['version'],
+      beklenen: true,
+    },
+  ],
+  routes: [
+    {
+      host: 'hesap-ui-hesap-prod.apps.ark.sirket.invalid',
+      tur: 'uzun',
+      clusters: ['orocpprod1'],
+      terms: ['reencrypt'],
+      paylasilan: false,
+      spa: true,
+    },
+    {
+      host: 'hesap-ui',
+      tur: 'kisa',
+      clusters: ['orocpprod1'],
+      terms: ['reencrypt'],
+      paylasilan: false,
+      spa: true,
+    },
+  ],
+  trafik: { ...HESAP.trafik, not: null, rpNeden: null, rpReq24: null, rpSon: null },
+  nd: null,
+};
+
+function Konum() {
+  const l = useLocation();
+  return <div data-testid="konum">{l.search}</div>;
+}
+const adres = () => new URLSearchParams(screen.getByTestId('konum').textContent || '');
+const satirAnahtarlari = () =>
+  screen.queryAllByTestId('ozet-satir').map((t) => t.getAttribute('data-anahtar'));
+
+let cagrilar: string[] = [];
+let govde: SpaOzetYanit = ozet();
+let ayrintiGovde: SpaOzetAyrinti = AYRINTI;
+function kur(g: SpaOzetYanit = ozet(), a: SpaOzetAyrinti = AYRINTI) {
+  govde = g;
+  ayrintiGovde = a;
+  cagrilar = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((u: string) => {
+      cagrilar.push(String(u));
+      if (String(u).includes('/ozet/uygulama')) return yanit(ayrintiGovde);
+      if (String(u).includes('sunucular=1'))
+        return yanit({
+          ok: true,
+          sunucular: [
+            {
+              ...AYRINTI.sunucular[0],
+              anahtar: ODEME.anahtar,
+              namespace: 'odeme-prod',
+              uygulama: 'odeme-ui',
+            },
+            {
+              ...AYRINTI.sunucular[0],
+              anahtar: KART.anahtar,
+              namespace: 'kart-prod',
+              uygulama: 'kart-ui',
+            },
+          ] satisfies SpaOzetSunucuSatiri[],
+        });
+      if (String(u).includes('/spa-discovery/envanter/ozet')) return yanit(govde);
+      return yanit({ ok: true });
+    }),
+  );
+}
+function goster(giris = '/nginx-console?tab=spadiscovery', onOpen = vi.fn()) {
+  render(
+    <>
+      <SpaEnvanterOzet onOpen={onOpen} />
+      <Konum />
+    </>,
+    { initialEntries: [giris] },
+  );
+  return onOpen;
+}
+
+describe('SPA Envanter Özeti', () => {
+  beforeEach(() => {
+    csv.mockReset();
+    kur();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('OZ1 kart tıklaması süzer, adrese yazar, ikinci tık kaldırır; sayı = satır', async () => {
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    fireEvent.click(screen.getByTestId('ozet-kart-s8'));
+    expect(satirAnahtarlari()).toEqual([ODEME.anahtar]);
+    expect(screen.getByTestId('ozet-kart-s8-sayi').textContent).toBe(
+      String(satirAnahtarlari().length),
+    );
+    const p = adres();
+    expect([p.get('soru'), p.get('tab'), p.get('bolum')]).toEqual(['s8', 'spadiscovery', 'ozet']);
+    expect(screen.getByTestId('ozet-kart-s8').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByTestId('ozet-kart-s8'));
+    expect(adres().get('soru')).toBeNull();
+    expect(satirAnahtarlari().length).toBeGreaterThan(1);
+    // Her kart: sayısı = süzdüğü satır sayısı.
+    for (const k of ['s2', 's3', 's45', 's1'] as const) {
+      fireEvent.click(screen.getByTestId(`ozet-kart-${k}`));
+      expect(satirAnahtarlari().length, k).toBe(
+        Number(screen.getByTestId(`ozet-kart-${k}-sayi`).textContent),
+      );
+      fireEvent.click(screen.getByTestId(`ozet-kart-${k}`));
+    }
+    fireEvent.click(screen.getByTestId('ozet-kart-s4'));
+    expect(satirAnahtarlari()).toEqual([HESAP.anahtar]);
+    fireEvent.click(screen.getByTestId('ozet-kart-s5'));
+    expect(satirAnahtarlari()).toEqual([]);
+  });
+
+  it('OZ2 derin link geri yükler: soru, arama ve açık satır', async () => {
+    goster(
+      `/nginx-console?tab=spadiscovery&bolum=ozet&soru=s45&ara=hesap&ac=${encodeURIComponent(HESAP.anahtar)}`,
+    );
+    await screen.findByTestId('ozet-tablo');
+    expect(satirAnahtarlari()).toEqual([HESAP.anahtar]);
+    expect(screen.getByTestId('ozet-kart-s45').getAttribute('aria-pressed')).toBe('true');
+    expect((screen.getByLabelText('Uygulama ara') as HTMLInputElement).value).toBe('hesap');
+    expect(await screen.findByTestId('ozet-sunucular')).toBeTruthy();
+    expect(cagrilar.some((u) => u.includes('/ozet/uygulama?ns=hesap-prod&app=hesap-ui'))).toBe(
+      true,
+    );
+    expect(screen.getByTestId('ozet-soru-cipi').textContent).toContain('Yanlış filoda');
+  });
+
+  it('OZ3 ölçülemedi "yok" ya da "0" yazılmaz', async () => {
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    const olc = screen
+      .getAllByTestId('ozet-satir')
+      .find((t) => t.getAttribute('data-anahtar') === OLC.anahtar)!;
+    const mini = within(olc).getByTestId('ozet-prod-mini').textContent || '';
+    expect(mini).toContain('G ?/2');
+    expect(mini).not.toMatch(/\b0\/2/);
+    const sorun = within(olc).getByTestId('ozet-sorunlar').textContent || '';
+    expect(sorun).toContain('ölçülemedi: deploy, sürüm');
+    expect(sorun).not.toMatch(/\byok\b/);
+    expect(within(olc).getAllByText('ölçülemedi').length).toBeGreaterThan(0);
+  });
+
+  it('OZ3b SPA keşfi okunamadı: kartlar "ölçülemedi", sıfır yazılmaz', async () => {
+    kur(
+      ozet({
+        okunamadi: { spa: 'tablo yok', nd: null, filo: null },
+        toplam: null,
+        matris: null,
+        kartlar: null,
+        satirlar: [],
+      }),
+    );
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    for (const k of ['s2', 's3', 's6', 's7', 's45', 's8'])
+      expect(screen.getByTestId(`ozet-kart-${k}-sayi`).textContent, k).toBe('ölçülemedi');
+    expect(screen.getByText(/SPA keşfi okunamadı \(tablo yok\)/)).toBeTruthy();
+    expect(screen.getByTestId('ozet-cumle-a').textContent).toContain('ölçülemedi');
+  });
+
+  it('OZ4 sıralama: ihlal önce', async () => {
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    expect(satirAnahtarlari().slice(0, 3)).toEqual([ODEME.anahtar, HESAP.anahtar, KREDI.anahtar]);
+    const s = Z.sirala([KART, KREDI, ODEME, HESAP]);
+    expect(s.map((x) => x.uygulama)).toEqual(['odeme-ui', 'hesap-ui', 'kredi-ui', 'kart-ui']);
+  });
+
+  it('OZ5 CSV: başlıklar; görünen satırlar; uzun biçim yalnız görünen uygulamalar', async () => {
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    fireEvent.click(screen.getByTestId('ozet-kart-s8'));
+    fireEvent.click(screen.getByTestId('ozet-csv'));
+    const [ad, baslik, satirlar] = csv.mock.calls[0];
+    expect(ad).toBe('spa-envanter-ozeti');
+    expect(baslik).toEqual(Z.CSV_BASLIK);
+    expect(baslik.slice(0, 5)).toEqual(['Ortam', 'Namespace', 'Uygulama', 'SPA kanıtı', 'Sınıf']);
+    expect(satirlar).toHaveLength(1);
+    expect(satirlar[0].slice(0, 3)).toEqual(['PROD', 'odeme-prod', 'odeme-ui']);
+    fireEvent.click(screen.getByTestId('ozet-csv-sunucu'));
+    await waitFor(() => expect(csv).toHaveBeenCalledTimes(2));
+    const [ad2, baslik2, satirlar2] = csv.mock.calls[1];
+    expect(ad2).toBe('spa-envanter-sunucu');
+    expect(baslik2).toEqual(Z.SUNUCU_CSV_BASLIK);
+    expect(baslik2.slice(0, 4)).toEqual(['Namespace', 'Uygulama', 'Filo', 'Sunucu']);
+    expect(satirlar2.map((r: string[]) => r[1])).toEqual(['odeme-ui']);
+    expect(cagrilar.some((u) => u.includes('/spa-discovery/envanter/ozet?sunucular=1'))).toBe(true);
+  });
+
+  it('OZ6 Yalnız sorunlu varsayılan açık; kapatınca temiz satırlar görünür', async () => {
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    const kutu = screen.getByTestId('ozet-yalniz-sorunlu') as HTMLInputElement;
+    expect(kutu.checked).toBe(true);
+    expect(satirAnahtarlari()).not.toContain(KART.anahtar);
+    expect(satirAnahtarlari()).not.toContain(BILGI.anahtar);
+    expect(satirAnahtarlari()).toContain(OLC.anahtar);
+    fireEvent.click(kutu);
+    expect(satirAnahtarlari()).toContain(KART.anahtar);
+    expect(satirAnahtarlari()).toHaveLength(SATIRLAR.length);
+    expect(adres().get('sorunlu')).toBe('0');
+  });
+
+  it('OZ7 Admin olmayan: "yetki gerekir"', async () => {
+    const yetkisiz = SATIRLAR.map((s) => ({
+      ...s,
+      nd: null,
+      sinif: null,
+      yerlesim: null,
+      s8: null,
+      deploy: s.deploy ? { ...s.deploy, durum: null, seviye: null, beklenenFilo: null } : null,
+      onem: {
+        puan: s.onem.sorunlar.includes('s3') ? 16 : 0,
+        sorunlar: s.onem.sorunlar.filter((k) => k === 's3'),
+      },
+    }));
+    kur(
+      ozet({
+        yetki: { admin: false },
+        matris: { prod: { spa: 5, spaDegil: 1, spaOlculemedi: 0 } },
+        kartlar: {
+          s1: { yetkiYok: true },
+          s2: { yetkiYok: true, filoda: { glomo: 1, nonglomo: 0, intranet: 3 } },
+          s3: { sayi: 1, kirilim: { 'surum-farkli': 1 } },
+          s4: { yetkiYok: true },
+          s5: { yetkiYok: true },
+          s45: { yetkiYok: true },
+          s6: { sayi: 0, kirilim: {} },
+          s7: { sayi: 0, kirilim: {} },
+          s8: { yetkiYok: true },
+        },
+        routesuzAday: null,
+        satirlar: yetkisiz,
+      }),
+    );
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    for (const k of ['s2', 's45', 's8'])
+      expect(screen.getByTestId(`ozet-kart-${k}-sayi`).textContent, k).toBe('yetki gerekir');
+    expect(screen.getByTestId('ozet-kart-s3-sayi').textContent).toBe('1');
+    fireEvent.click(screen.getByTestId('ozet-yalniz-sorunlu'));
+    expect(screen.getAllByText('yetki gerekir').length).toBeGreaterThan(SATIRLAR.length);
+    expect((screen.getByLabelText('sınıf') as HTMLSelectElement).disabled).toBe(true);
+    expect(screen.queryByTestId('ozet-matris-prod-internet')).toBeNull();
+    expect(screen.getByTestId('ozet-matris-prod-spa').textContent).toBe('5');
+    expect(screen.getByTestId('ozet-cumle-c').textContent).toContain('yetki gerekir');
+    expect(screen.queryByTestId('ozet-routesuz')).toBeNull();
+    expect(Z.nedenler(yetkisiz[1]).find((n) => n.baslik === 'Sınıf')!.cumle).toContain(
+      'yetki gerekir',
+    );
+  });
+
+  it('OZ8 matris hücresi ortam + sınıf süzer; kapsam dışı ortamda "—"', async () => {
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    fireEvent.click(screen.getByTestId('ozet-matris-prod-uyumsuz'));
+    expect(satirAnahtarlari()).toEqual([KREDI.anahtar]);
+    expect([adres().get('ortam'), adres().get('sinif')]).toEqual(['prod', 'uyumsuz']);
+    expect(screen.queryByTestId('ozet-matris-edu-internet')).toBeNull();
+    expect(screen.getByText('kapsam dışı')).toBeTruthy();
+    expect(screen.getByTestId('ozet-cumle-a').textContent).toBe(
+      'PROD’da 5 SPA: 1 internet, 3 intranet, 1 uyumsuz, 0 belirsiz.',
+    );
+    // Kapsam dışı EDU satırında hiç "0" yok ("SPA değil" / "SPA ölçülemedi" dahil).
+    const edu = screen.getByText('kapsam dışı').closest('tr')!;
+    expect(edu.textContent).not.toMatch(/\b0\b/);
+  });
+
+  it('OZ8b hiç taranmayan ortam: matris hücreleri "—", 0 değil', async () => {
+    const g = ozet();
+    g.veriSagligi.kesif.ortamKapsami = {
+      ...g.veriSagligi.kesif.ortamKapsami,
+      test: { beklenen: 1, taranan: 0 },
+    };
+    g.matris = {
+      ...g.matris,
+      test: { internet: 0, intranet: 0, uyumsuz: 0, belirsiz: 0, spaDegil: 0, spaOlculemedi: 0 },
+    };
+    kur(g);
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    expect(screen.queryByTestId('ozet-matris-test-internet')).toBeNull();
+    const tr = screen.getByText('kısmi (0/1 cluster)').closest('tr')!;
+    expect(tr.textContent).not.toMatch(/\b0\b(?!\/)/);
+  });
+
+  it('OZ9 satır ayrıntısı: sekmeler, çoğunluk farkı vurgusu, sunucu onOpen, route türü', async () => {
+    const onOpen = goster(`/nginx-console?tab=spadiscovery&soru=s45`);
+    await screen.findByTestId('ozet-tablo');
+    fireEvent.click(screen.getAllByTestId('ozet-satir')[0]);
+    expect(adres().get('ac')).toBe(HESAP.anahtar);
+    const tablo = await screen.findByTestId('ozet-sunucular');
+    const farkli = within(tablo).getByText('1.0.1');
+    expect(farkli.getAttribute('style') || '').toContain('status-warning-bg');
+    expect(within(tablo).getByText('1.0.0').getAttribute('style') || '').not.toContain(
+      'status-warning-bg',
+    );
+    expect(within(tablo).getByText('beklenen filo')).toBeTruthy();
+    fireEvent.click(within(tablo).getByRole('button', { name: 'ORNGXP51' }));
+    expect(onOpen).toHaveBeenCalledWith('ORNGXP51');
+    const sekmeler = within(screen.getByTestId('ozet-ayrinti')).getAllByRole('tab');
+    expect(sekmeler.map((t) => t.textContent)).toEqual([
+      'Sunucular',
+      'Route’lar',
+      'Trafik',
+      'Neden',
+    ]);
+    fireEvent.click(sekmeler[1]);
+    const routes = await screen.findByTestId('ozet-routes');
+    expect(within(routes).getByText('kısa DNS')).toBeTruthy();
+    fireEvent.click(sekmeler[3]);
+    expect(screen.getByTestId('ozet-neden').textContent).toContain(
+      'Intranet uygulaması internet filosunda',
+    );
+  });
+
+  it('OZ10 saf yardımcılar', () => {
+    const d: Z.OzetDurum = {
+      ...Z.VARSAYILAN_DURUM,
+      soru: 's8',
+      ortam: 'prod',
+      sorun: ['s6', 's2'],
+      ara: 'odeme',
+      sorunlu: false,
+      kanit: 'zayif',
+      ac: 'odeme-prod|odeme-ui',
+    };
+    const p = Z.durumYaz(new URLSearchParams('tab=x&baska=1'), d);
+    expect(p.get('tab')).toBe('spadiscovery');
+    expect(p.get('baska')).toBe('1');
+    expect(Z.durumOku(p)).toEqual(d);
+    expect(Z.durumYaz(new URLSearchParams(), Z.VARSAYILAN_DURUM).toString()).toBe(
+      'tab=spadiscovery&bolum=ozet',
+    );
+    expect(Z.durumOku(new URLSearchParams('soru=x9&ortam=uzay&sorun=s8,zz'))).toEqual({
+      ...Z.VARSAYILAN_DURUM,
+      sorun: ['s8'],
+    });
+    const s = Z.soruSec({ ...Z.VARSAYILAN_DURUM, ortam: 'dev', ara: 'q' }, 's2');
+    expect([s.soru, s.ortam, s.ara]).toEqual(['s2', 'tumu', 'q']);
+    expect(Z.soruSec(s, 's2').soru).toBeNull();
+    expect(Z.soruyaUyar(HESAP, 's4')).toBe(true);
+    expect(Z.soruyaUyar(HESAP, 's5')).toBe(false);
+    expect(Z.satirSuz(KART, Z.VARSAYILAN_DURUM)).toBe(false);
+    expect(Z.satirSuz(KART, { ...Z.VARSAYILAN_DURUM, sorunlu: false })).toBe(true);
+    expect(Z.satirSuz(OLC, Z.VARSAYILAN_DURUM)).toBe(true);
+    expect(Z.nedenler(ODEME).find((n) => n.baslik === '404 riski')!.cumle).toContain('404 riski');
+  });
+
+  it('OZ11 dar ekran: tablo kendi kabında kayar, kök min-w-0', async () => {
+    goster();
+    const kok = await screen.findByTestId('spa-ozet');
+    expect(kok.className).toContain('min-w-0');
+    const kap = screen.getByTestId('ozet-tablo').querySelector('table')!.parentElement!;
+    expect(kap.className).toContain('overflow-x-auto');
+    expect(kap.className).toContain('max-w-full');
+    // Veri sağlığı rozetleri düğmenin içinde değil, sarılan kapta (375 px'te yatay taşma yok).
+    const vsat = screen.getByTestId('ozet-veri-satiri');
+    expect(vsat.className).toContain('flex-wrap');
+    expect(within(vsat).getByRole('button').querySelector('span')).toBeNull();
+  });
+
+  it('OZ12 zayıf kanıt kırmızı üretmez; RP-yalnız ve ölçülemedi metinleri', () => {
+    const zayif: SpaOzetSatir = {
+      ...HESAP,
+      nginxKaniti: 'zayif',
+      zayifSebep: 'imaj',
+      sinif: { ...KREDI.sinif! },
+      yerlesim: {
+        durum: 'ihlal',
+        seviye: 'dogrulanmali',
+        yon: 'S4',
+        kodlar: ['intranet-internet-sunucuda', 'internet-rp-yayinda'],
+        filolar: ['glomo'],
+      },
+      config: { ...HESAP.config!, durum: 'sorunlu', kodlar: ['NGINX_T_FAIL'], sorunluSunucu: 1 },
+      surum: { ...HESAP.surum!, durum: 'surum-farkli' },
+      onem: { puan: 2, sorunlar: ['s45', 's6', 's3', 's1'] },
+    };
+    const cipler = Z.sorunCipleri(zayif);
+    expect(cipler.length).toBeGreaterThanOrEqual(5);
+    expect(cipler.filter((c) => c.ton === 'danger').map((c) => c.metin)).toEqual([]);
+    expect(Z.sinifCipi(zayif).ton).toBe('warning');
+    // Güçlü kanıtta uyumsuz = ihlal (kırmızı).
+    expect(Z.sinifCipi(KREDI).ton).toBe('danger');
+    expect(Z.sorunCipleri(KREDI).find((c) => c.metin === 'networkDomain ≠ route')!.ton).toBe(
+      'danger',
+    );
+    // Yalnız eski RP tanımı: yön rozeti ve boş parantez yok.
+    const rpYalniz: SpaOzetSatir = {
+      ...KART,
+      yerlesim: {
+        durum: 'ihlal',
+        seviye: 'ihlal',
+        yon: 'S4',
+        kodlar: ['internet-rp-yayinda'],
+        filolar: [],
+      },
+      onem: { puan: 128, sorunlar: ['s45'] },
+    };
+    expect(Z.sorunCipleri(rpYalniz).map((c) => c.metin)).toEqual(['eski internet RP’de yayında']);
+    const yer = Z.nedenler(rpYalniz).find((n) => n.baslik === 'Yerleşim')!.cumle;
+    expect(yer).not.toContain('()');
+    expect(yer).not.toContain('internet filosunda (');
+    expect(yer).toContain('eski internet RP');
+    // Eşlenik: networkDomain ölçülemedi "farklı" denmez; ölçülemeyen boş filo "." bırakmaz.
+    const es = (e: SpaOzetSatir['esleniklik']) =>
+      Z.nedenler({ ...KART, esleniklik: e }).find((n) => n.baslik === 'Eşlenik')!.cumle;
+    expect(es({ durum: 'olculemedi', filolar: {}, nd: 'olculemedi' })).toContain('ölçülemedi');
+    expect(es({ durum: 'olculemedi', filolar: {}, nd: 'olculemedi' })).not.toContain('farklı');
+    expect(es({ durum: 'olculemedi', filolar: {}, nd: null }).length).toBeGreaterThan(5);
+    // Sürüm uygulanamaz: "hiçbir filoda yok" değil, paket dizini.
+    expect(Z.surumCipi('uygulanamaz').metin).toBe('paket dizini yok');
+    // Eski RP ölçülemedi: S8 cümlesi söyler.
+    const s8 = Z.nedenler({ ...ODEME, s8: { ...ODEME.s8!, eskiRpTrafigi: null } }).find(
+      (n) => n.baslik === '404 riski',
+    )!.cumle;
+    expect(s8).toContain('Eski RP ölçülemedi');
+  });
+
+  it('OZ13 PROD Nginx ölçülemedi: kartlar ve bant cümleleri "0" demez', async () => {
+    const g = ozet();
+    g.kartlar = {
+      ...g.kartlar!,
+      s2: { sayi: 0, kirilim: { olculemedi: 5 }, olculemedi: 5, filoda: {} },
+      s6: { sayi: 0, kirilim: {}, nginxTDusenSunucu: 0, olculemedi: 5 },
+      s7: { sayi: 0, kirilim: {}, olculemedi: 5 },
+      s45: { sayi: 0, kirilim: { s4: 0, s5: 0 }, olculemedi: 5 },
+      s8: { sayi: 0, kirilim: {}, olculemedi: 2 },
+    };
+    kur(g);
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    for (const k of ['s2', 's6', 's7', 's45', 's8'])
+      expect(screen.getByTestId(`ozet-kart-${k}-sayi`).textContent, k).toBe('ölçülemedi');
+    expect(screen.getByTestId('ozet-cumle-b').textContent).toContain('ölçülemedi');
+    expect(screen.getByTestId('ozet-cumle-b').textContent).not.toContain('tam kurulu 0');
+    expect(screen.getByTestId('ozet-cumle-c').textContent).toContain('ölçülemedi');
+    expect(screen.getByTestId('ozet-kart-s6-kutu').textContent).not.toContain('sorun kodu yok');
+    expect(screen.getByTestId('ozet-kart-s6-kutu').textContent).not.toContain('nginx -t');
+  });
+
+  it('OZ13b filo listesi okunamadı: PROD kartları "ölçülemedi"', async () => {
+    kur(ozet({ okunamadi: { spa: null, nd: null, filo: 'filo hatası' } }));
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    for (const k of ['s2', 's3', 's6', 's7', 's45', 's8'])
+      expect(screen.getByTestId(`ozet-kart-${k}-sayi`).textContent, k).toBe('ölçülemedi');
+    expect(screen.getByTestId('ozet-cumle-b').textContent).toBe('Ölçülemedi.');
+  });
+
+  it('OZ14 hücre tıklaması süzgeçleri sıfırlar; Admin olmayan derin link; kalıcı kip bandı', async () => {
+    goster('/nginx-console?tab=spadiscovery&bolum=ozet&sorun=s8&kanit=guclu');
+    await screen.findByTestId('ozet-tablo');
+    fireEvent.click(screen.getByTestId('ozet-matris-prod-intranet'));
+    // Hücre 3 diyor: tablo 3 satır (önceki "404 riski" çipi ve kanıt süzgeci düşer).
+    expect(satirAnahtarlari().length).toBe(
+      Number(screen.getByTestId('ozet-matris-prod-intranet').textContent),
+    );
+    expect([adres().get('sorun'), adres().get('kanit')]).toEqual([null, null]);
+    const d = Z.hucreSec(
+      { ...Z.VARSAYILAN_DURUM, sorun: ['s8'], kalip: 'var', soru: 's2', ara: 'x' },
+      'prod',
+      'uyumsuz',
+    );
+    expect([d.sorun, d.kalip, d.soru, d.ara, d.sorunlu]).toEqual([[], 'tumu', null, 'x', false]);
+    expect(Z.yetkiyeGore({ ...Z.VARSAYILAN_DURUM, soru: 's3' }, false).dusen).toBe(false);
+  });
+
+  it('OZ14b Admin olmayan: soru=s8 derin linki uygulanmaz ve söylenir; çipler gizli; CSV', async () => {
+    const yetkisiz = SATIRLAR.map((s) => ({
+      ...s,
+      nd: null,
+      sinif: null,
+      yerlesim: null,
+      s8: null,
+      deploy: s.deploy ? { ...s.deploy, durum: null, seviye: null, beklenenFilo: null } : null,
+      onem: { puan: 0, sorunlar: [] },
+    }));
+    kur(
+      ozet({
+        yetki: { admin: false },
+        matris: { prod: { spa: 5, spaDegil: 1, spaOlculemedi: 0 } },
+        kartlar: {
+          s1: { yetkiYok: true },
+          s2: { yetkiYok: true, filoda: { glomo: 0, nonglomo: 0, intranet: 3, belirsiz: 2 } },
+          s3: { sayi: 0, kirilim: {} },
+          s45: { yetkiYok: true },
+          s6: { sayi: 0, kirilim: {} },
+          s7: { sayi: 0, kirilim: {} },
+          s8: { yetkiYok: true },
+        },
+        routesuzAday: null,
+        satirlar: yetkisiz,
+      }),
+    );
+    goster('/nginx-console?tab=spadiscovery&bolum=ozet&soru=s8&sinif=intranet&sorunlu=0');
+    await screen.findByTestId('ozet-tablo');
+    expect(screen.getByText(/yetki gerekir, uygulanmadı/)).toBeTruthy();
+    expect(satirAnahtarlari()).toHaveLength(yetkisiz.length);
+    expect(screen.queryByText(Z.SORU_ADI.s8)).toBeNull();
+    expect(screen.getByText(Z.SORU_ADI.s6)).toBeTruthy();
+    expect(screen.getByTestId('ozet-cumle-b').textContent).toContain('ölçülemedi 2');
+    const satir = Z.csvSatirlari([yetkisiz.find((s) => s.ortam === 'prod')!])[0];
+    expect(satir[Z.CSV_BASLIK.indexOf('404 riski')]).toBe('yetki gerekir');
+  });
+
+  it('OZ14c kalıcı kipte networkDomain okunamadı bandı "belirsiz" der', async () => {
+    kur(
+      ozet({
+        kural: { tarih: '2026-12-01', kip: 'kalici', kaynak: 'ayar', hata: null },
+        okunamadi: { spa: null, nd: 'db yok', filo: null },
+      }),
+    );
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    const bant = screen.getByText(/networkDomain okunamadı \(db yok\)/);
+    expect(bant.textContent).toContain('tüm satırlar');
+    expect(bant.textContent).not.toContain('uzun route’tan');
+  });
+
+  it('OZ15 S8 DNS geçişi: kart alt sayıları; kapsam dışı satır 404 süzgecine girmez', async () => {
+    const ESKI = satir('eski-prod', 'eski-ui', {
+      s8: {
+        ...ODEME.s8!,
+        hukum: 'dns-gecis-disi',
+        seviye: 'bilgi',
+        risk404: false,
+        dns: {
+          kapsamda: false,
+          kaynak: null,
+          olculemedi: false,
+          eslesenHostlar: [],
+          gecmeyenHostlar: ['eski-ui-eski-prod.apps.example.test'],
+        },
+      },
+      onem: { puan: 0, sorunlar: [] },
+    });
+    const g = ozet({ satirlar: [...SATIRLAR, ESKI] });
+    g.kural = { ...g.kural, dnsGecis: { kalip: '-app-', kaynak: 'varsayilan', hata: null } };
+    g.kartlar!.s8 = {
+      sayi: 1,
+      kirilim: {
+        internet404: 1,
+        route: 2,
+        dnsKapsamda: 3,
+        dnsNamespace: 1,
+        dnsGecmeyecek: 2,
+        dnsGecisDisi: 1,
+        dnsOlculemedi: 0,
+        sinifBelirsiz: 0,
+      },
+    };
+    kur(g);
+    goster(`/nginx-console?tab=spadiscovery&sorunlu=0`);
+    await screen.findByTestId('ozet-tablo');
+    const dns = screen.getByTestId('ozet-s8-dns').textContent || '';
+    expect(dns).toContain('“-app-”');
+    expect(dns).toContain('kapsamda 3 uygulama');
+    expect(dns).toContain('namespace’ten 1');
+    expect(dns).toContain('geçmeyecek SPA 2');
+    expect(screen.getByTestId('ozet-s8-dns-disi').textContent).toContain('risk değil 1');
+    expect(screen.queryByText(/DNS geçiş kapsamı ölçülemedi/)).toBeNull();
+    expect(screen.queryByTestId('ozet-s8-sinif-belirsiz')).toBeNull();
+    expect(screen.queryByText(/DNS geçiş kalıbı “-app-” kullanıldı/)).toBeNull();
+    expect(satirAnahtarlari()).toContain(ESKI.anahtar);
+    fireEvent.click(screen.getByTestId('ozet-kart-s8'));
+    expect(satirAnahtarlari()).toEqual([ODEME.anahtar]);
+    expect(screen.getByTestId('ozet-kart-s8-sayi').textContent).toBe(
+      String(satirAnahtarlari().length),
+    );
+  });
+
+  it('OZ15b geçersiz DNS geçiş kalıbı: uyarı bandı varsayılanı söyler', async () => {
+    const g = ozet();
+    g.kural = {
+      ...g.kural,
+      dnsGecis: { kalip: '-app-', kaynak: 'varsayilan', hata: 'kurum ayari x gecersiz' },
+    };
+    kur(g);
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    expect(
+      screen.getByText(/kurum ayari x gecersiz; DNS geçiş kalıbı “-app-” kullanıldı/),
+    ).toBeTruthy();
+  });
+
+  it('OZ16 Route’lar: host bazında DNS geçer / geçmez; neden ve ölçülemedi DNS kapsamını söyler', async () => {
+    const g16 = ozet();
+    g16.kartlar!.s8 = { sayi: 1, kirilim: { internet404: 0, sinifBelirsiz: 1 } };
+    kur(g16, {
+      ...AYRINTI,
+      routes: [
+        { ...AYRINTI.routes[0], dnsGecis: 'gecmez' },
+        { ...AYRINTI.routes[1], dnsGecis: null },
+        {
+          ...AYRINTI.routes[0],
+          host: 'hesap-app-ui-hesap-prod.apps.example.test',
+          dnsGecis: 'gecer',
+        },
+      ],
+    });
+    goster(`/nginx-console?tab=spadiscovery&soru=s45`);
+    await screen.findByTestId('ozet-tablo');
+    expect(screen.getByTestId('ozet-s8-sinif-belirsiz').textContent).toContain(
+      'sınıfı belirsiz (DNS geçişi), intranet Nginx’te servis edilemiyor 1',
+    );
+    fireEvent.click(screen.getAllByTestId('ozet-satir')[0]);
+    await screen.findByTestId('ozet-sunucular');
+    fireEvent.click(within(screen.getByTestId('ozet-ayrinti')).getAllByRole('tab')[1]);
+    const routes = await screen.findByTestId('ozet-routes');
+    expect(within(routes).getByText('DNS geçişi')).toBeTruthy();
+    expect(
+      within(routes)
+        .getAllByTestId('ozet-route-dns')
+        .map((t) => t.textContent),
+    ).toEqual(['geçmez', '—', 'geçer']);
+    expect(Z.dnsGecisCipi(undefined).metin).toBe('—');
+    expect(Z.s8Metni('dns-gecis-disi')).toContain('404 riski değil');
+    const kapsam = (dns: NonNullable<SpaOzetSatir['s8']>['dns'], hukum = ODEME.s8!.hukum) =>
+      ({ ...ODEME, s8: { ...ODEME.s8!, hukum, dns } }) as SpaOzetSatir;
+    const neden = (r: SpaOzetSatir) => Z.nedenler(r).find((n) => n.baslik === '404 riski')!.cumle;
+    expect(
+      neden(
+        kapsam({
+          kapsamda: true,
+          kaynak: 'namespace',
+          olculemedi: false,
+          eslesenHostlar: ['a'],
+          gecmeyenHostlar: [],
+        }),
+      ),
+    ).toContain('DNS geçişi kapsamında (namespace’ten; 1 host geçer, 0 host geçmez)');
+    expect(
+      neden(
+        kapsam(
+          {
+            kapsamda: false,
+            kaynak: null,
+            olculemedi: false,
+            eslesenHostlar: [],
+            gecmeyenHostlar: ['b'],
+          },
+          'dns-gecis-disi',
+        ),
+      ),
+    ).toContain('DNS geçişi dışında');
+    const olc = kapsam(
+      { kapsamda: false, kaynak: null, olculemedi: true, eslesenHostlar: [], gecmeyenHostlar: [] },
+      'dns-kapsami-olculemedi',
+    );
+    expect(Z.olculemeyenler(olc)).toContain('404');
+    expect(neden(olc)).toContain('DNS geçiş kapsamı ölçülemedi');
+    // Kapsamda, sınıf belirsiz: geçiş sınıftan bağımsız; 404 riski internet koluyla aynı, ölçülemedi DEĞİL.
+    const bel0 = kapsam(
+      {
+        kapsamda: true,
+        kaynak: 'uygulama',
+        olculemedi: false,
+        eslesenHostlar: ['a'],
+        gecmeyenHostlar: [],
+      },
+      '404-riski',
+    );
+    const bel = { ...bel0, s8: { ...bel0.s8!, sinifBelirsiz: true } } as SpaOzetSatir;
+    expect(Z.olculemeyenler(bel)).not.toContain('404');
+    expect(neden(bel)).toContain('404 riski: istek alıyor, intranet Nginx’te servis edilemiyor');
+    expect(neden(bel)).toContain('Sınıf belirsiz; DNS geçişi sınıftan bağımsız');
+    expect(neden(bel0)).not.toContain('Sınıf belirsiz');
+    // Intranet Nginx'te tam: hüküm yok ama "Aday değil" DENMEZ (kapsamda, sınıftan bağımsız geçer).
+    const belTam = { ...bel, s8: { ...bel.s8!, hukum: null } } as SpaOzetSatir;
+    expect(neden(belTam)).toContain('Sınıf belirsiz, DNS geçiş kapsamında');
+    expect(neden(belTam)).not.toContain('Aday değil');
+    // Sınıf cümlesi S8 ile çelişmez: belirsiz satırda "hüküm verilmez" DENMEZ; S8 sınıftan bağımsız.
+    const sinifNeden = (r: SpaOzetSatir) => Z.nedenler(r).find((n) => n.baslik === 'Sınıf')!.cumle;
+    const belSinif = {
+      ...bel,
+      sinif: { ...bel.sinif!, sinif: 'belirsiz', isSinifi: null },
+    } as SpaOzetSatir;
+    expect(sinifNeden(belSinif)).toContain(
+      'sınıfa bağlı hükümler (yerleşim, beklenen filo) verilmez',
+    );
+    expect(sinifNeden(belSinif)).toContain('DNS geçişi (S8) sınıftan bağımsızdır');
+    expect(sinifNeden(belSinif)).not.toContain('hüküm verilmez');
+    // DNS kapsamı ölçülemedi + sınıf belirsiz: ölçülemedi hükmü, "Aday değil" DENMEZ.
+    const belOlc = {
+      ...olc,
+      s8: { ...olc.s8!, aday: true, sinifBelirsiz: true },
+    } as SpaOzetSatir;
+    expect(neden(belOlc)).toContain('DNS geçiş kapsamı ölçülemedi');
+    expect(neden(belOlc)).not.toContain('Aday değil');
+    expect(Z.olculemeyenler(belOlc)).toContain('404');
+    const belOlcTam = { ...belOlc, s8: { ...belOlc.s8!, hukum: null } } as SpaOzetSatir;
+    expect(neden(belOlcTam)).toContain('Sınıf belirsiz, DNS geçiş kapsamı ölçülemedi');
+    expect(neden(belOlcTam)).not.toContain('DNS geçiş kapsamında;');
+    // "Aday değil" cümlesi DNS geçiş kapsamındaki internet kolunu da söyler (kural ile ekran aynı).
+    const adayDegil = neden(
+      kapsam(
+        {
+          kapsamda: false,
+          kaynak: null,
+          olculemedi: false,
+          eslesenHostlar: [],
+          gecmeyenHostlar: ['b'],
+        },
+        null,
+      ),
+    );
+    expect(adayDegil).toContain('Aday değil');
+    expect(adayDegil).toContain('DNS geçiş kapsamında uzun route’lu internet uygulaması');
+  });
+});

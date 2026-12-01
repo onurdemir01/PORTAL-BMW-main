@@ -24,12 +24,24 @@
 // Uçları (/spa-discovery/envanter/*) sunucuda `tab:nginx:spadiscovery`'ye bağlı; bu yüzden bölüm
 // `kesifGorunur` ile açılır — yalnız `tab:nginx:spa` yetkisi olan kullanıcıya 403 veren bir
 // ekran gösterilmez.
-import React, { useState } from 'react';
+//
+// ── ÖZET (2026-12-01) ────────────────────────────────────────────────────────────────
+// "SPA Envanter Özeti" (SpaEnvanterOzet) ilk ve VARSAYILAN bölümdür: sınıflama matrisi, PROD Nginx
+// sağlığı ve risk kartları tek ekranda. Uçları /spa-discovery/envanter/ozet (sekme spadiscovery), bu yüzden
+// o da `kesifGorunur` ile açılır. `tab:nginx:spa` eşlemesi DEĞİŞMEDİ (yetki genişlemesi kullanıcı onayı ister).
+// BÖLÜM ADRESTE: `?tab=spadiscovery&bolum=ozet|kesif|envanter|kapsam` okunur; bölüm değişince yazılır
+// (`replace`; IntranetSpaPage kalıbı). Geçersiz ya da yetkisiz bölüm varsayılana düşer. Özet'ten çıkınca
+// Özet'in süzgeç parametreleri (OZET_PARAMLARI) silinir.
+import React from 'react';
+import { useSearchParams } from 'react-router-dom';
 import NginxSpaDiscovery from './NginxSpaDiscovery';
 import { NginxSpaAudit } from '@/components/DenetimPage';
 import SpaEnvanter from './SpaEnvanter';
+import SpaEnvanterOzet from './SpaEnvanterOzet';
+import { OZET_PARAMLARI } from './spaEnvanterOzetSaf';
 
-type Bolum = 'kesif' | 'envanter' | 'kapsam';
+type Bolum = 'ozet' | 'kesif' | 'envanter' | 'kapsam';
+const BOLUMLER: readonly Bolum[] = ['ozet', 'kesif', 'envanter', 'kapsam'];
 
 interface Props {
   /** Eski `tab:nginx:spa` yetkisi — Ortamlar alt sekmesini açar. */
@@ -41,11 +53,31 @@ interface Props {
 }
 
 export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur, onOpen }: Props) {
-  // İLK BÖLÜM YETKİYE GÖRE: yalnız Kapsam yetkisi olan kullanıcıya boş bir "Keşif"
+  // İLK BÖLÜM YETKİYE GÖRE: yalnız Kapsam yetkisi olan kullanıcıya boş bir "Özet"
   // ekranı açmak, "veri yok" ile "yetkin yok"u karıştırmak olurdu.
-  const [bolum, setBolum] = useState<Bolum>(kesifGorunur ? 'kesif' : 'kapsam');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const adres = searchParams.get('bolum');
+  const bolum: Bolum = BOLUMLER.includes(adres as Bolum) ? (adres as Bolum) : 'ozet';
+  const setBolum = (id: Bolum) =>
+    setSearchParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (id !== 'ozet') for (const k of OZET_PARAMLARI) n.delete(k);
+        n.set('tab', 'spadiscovery');
+        n.set('bolum', id);
+        return n;
+      },
+      { replace: true },
+    );
 
   const bolumler: { id: Bolum; label: string; aciklama: string; gorunur: boolean }[] = [
+    {
+      id: 'ozet',
+      label: 'Özet',
+      aciklama:
+        'SPA Envanter Özeti — ortam × internet / intranet, PROD Nginx deploy / sürüm / konfig / eşlenik, yanlış filo ve 404 riski',
+      gorunur: kesifGorunur,
+    },
     {
       id: 'kesif',
       label: 'Uygulamalar',
@@ -107,6 +139,7 @@ export default function NginxSpaBirlesik({ kapsamGorunur, kesifGorunur, onOpen }
           ))}
         </div>
       )}
+      {etkin === 'ozet' && <SpaEnvanterOzet onOpen={onOpen} />}
       {etkin === 'kesif' && <NginxSpaDiscovery />}
       {etkin === 'envanter' && <SpaEnvanter onOpen={onOpen} />}
       {etkin === 'kapsam' && <NginxSpaAudit />}
