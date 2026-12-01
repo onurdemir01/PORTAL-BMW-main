@@ -14,11 +14,12 @@
 //   AO9  buyuk/kucuk harf duyarsiz anahtar; uygulama adi bossa eski davranis
 //   AO10 Intranet SPA: owners verilince ekipKaynak, verilmezse eski (ownersByNs)
 //   AO11 SPA Raporu: ekipOf (ns, app) alir; nesne donusu teamKaynak, dizi donusu eskisi gibi
-//   AO12 Kapsam intranet hucresi: ownerOf'a uygulama adi gider
+//   (AO12 Kapsam intranet hucresi - intranet-kapsam.cjs - 2026-12-01'de SPA > Ortamlar ile kalkti.)
 //   AO14 bekci: tum cagiranlar ownersForApp'i UYGULAMA adiyla cagirir (namespace-only kalmadi);
 //        yorumlar SILINEREK aranir (yorumda kalan dogru cagri bekciyi kandiramaz). Asil guvence
-//        davranis testleri: app-owners-uctan.test.js, spa-report/__tests__/app-owners-yol.test.js,
-//        nginx-migration-tum-location TL10, gecis GG4b/GG4c.
+//        davranis testleri: spa-report/__tests__/app-owners-yol.test.js, gecis GG4b/GG4c
+//        (app-owners-uctan.test.js ve nginx-migration-tum-location TL10 2026-12-01'de denetim
+//        /nginx-spa*, /nginx-migration uclariyla birlikte kalkti).
 //   AO15 namespace tablosu GECICI okunamaz, uygulama tablosu okunur: kendi sahibi olmayan uygulama
 //        "veri yok" (veriYokNs), "bilinmiyor" (unknownNs) degil; sonuc onbellege girmez. Tablo YOK
 //        (Invalid object name) kalici: onbellege girer.
@@ -346,33 +347,6 @@ test('AO11 SPA Raporu: ekipOf (ns, app) alir; nesne donusu teamKaynak, dizi donu
   for (const x of hic.rows) assert.deepEqual([x.team, x.teamKaynak], [[], []]);
 });
 
-test('AO12 Kapsam intranet hucresi: ownerOf uygulama adini alir', () => {
-  const ik = require('../intranet-kapsam.cjs');
-  const rapor = {
-    rows: [
-      {
-        env: 'PROD',
-        namespace: 'muh-prod',
-        application: 'app-x',
-        kurulum: { durum: 'yok', sunucular: [] },
-      },
-    ],
-    taranmayanSunucu: [],
-    intranetSunuculari: [],
-    sunucudaFazla: [],
-    dizinDurum: 'var',
-  };
-  const o = sahipler([
-    A('muh-prod', 'app-x', { owner_group_name: 'APP-X', kaynak: 'ARK997_YAZILIM' }),
-  ]);
-  const { detay } = ik.intranetHucresi(rapor, 'PROD', (nss, app) => ownersForApp(o, app, nss));
-  assert.equal(detay.length, 1);
-  assert.deepEqual(
-    [detay[0].owner.groups, detay[0].owner.kaynaklar],
-    [['APP-X'], ['ARK997_YAZILIM']],
-  );
-});
-
 /** // ve /* *\/ yorumlarini atar (URL'deki :// korunur). */
 const yorumsuz = (src) => src.replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, '$1');
 
@@ -388,13 +362,6 @@ test('AO14 yorum silici: yorumdaki cagri sayilmaz, koddaki kalir', () => {
 test('AO14 bekci: cagiranlar ownersForApp kullanir ve uygulama adini verir', () => {
   const oku = (f) => fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8');
   const beklenen = {
-    'audit/denetim.cjs': [
-      'ownersForApp(owners, r.application, nss)',
-      'ownersForApp(owners, name, nss)',
-      '(nss, app) => ownersForApp(owners, app, nss)',
-    ],
-    'audit/nginx-migration.cjs': ['ownersForApp(owners, a.application, [a.namespace])'],
-    'audit/intranet-kapsam.cjs': ['ownerOf([r.namespace], r.application)'],
     'spa-report/index.cjs': ['ekipOf: (ns, app) => ownersForApp(owners, app, [ns])'],
     'spa-report/build.cjs': ['ekipOf(row.namespace, row.application)'],
     'spa-report/intranet.cjs': ['ownersForApp(sahip, app, [ns])', '      owners,\n'],

@@ -1392,6 +1392,11 @@ const ADMIN_DISI_OKUMA = [
 // SEKME BAZLI kapi (2026-09-23): yol -> Nginx Hub sekmesi (tab:nginx:<id>). compare (dosyanin
 // sunucular arasi farki) ve blob (gecmis surumun icerigi) 2026-10-14'te eklendi: salt okunur
 // acilinca sekmesiz kalsalardi sayfa erisimi olan herkes okuyabilirdi.
+// Deger bir DIZI olabilir: anahtarlardan biri yeter (VEYA). /spa-discovery/* (Ozet, Uygulamalar,
+// Envanter) 2026-12-01'den beri `spadiscovery` YA DA eski `spa` ister: SPA > Ortamlar kalkti ve
+// yalniz `tab:nginx:spa` yetkisi olan kullanici erisimini SESSIZCE kaybetmesin diye o yetki bu
+// bolumlere tasindi (ekran: NginxConsolePage spaGorunur). Admin disina giden yanitta networkDomain
+// kirpimi degismedi (ADMIN_DISI_OKUMA altindaki notlar).
 const SEKME_YOLLARI = [
   [/^\/(tree|file|push|preview|compare)(\/|$)/, 'config'],
   [/^\/certs(\/|$)/, 'certs'],
@@ -1399,7 +1404,7 @@ const SEKME_YOLLARI = [
   [/^\/orphans(\/|$)/, 'orphans'],
   [/^\/drift(\/|$)/, 'drift'],
   [/^\/ratelimit(\/|\.|$)/, 'ratelimit'],
-  [/^\/spa-discovery(\/|$)/, 'spadiscovery'],
+  [/^\/spa-discovery(\/|$)/, ['spadiscovery', 'spa']],
 ];
 
 /**
@@ -1446,7 +1451,8 @@ function initNginxConsole(app) {
     router.use((req, res, next) => {
       const hit = SEKME_YOLLARI.find(([re]) => re.test(req.path));
       if (!hit) return next();
-      return requireVisible('tab:nginx:' + hit[1])(req, res, next);
+      const sekmeler = Array.isArray(hit[1]) ? hit[1] : [hit[1]];
+      return requireVisible(sekmeler.map((t) => 'tab:nginx:' + t))(req, res, next);
     });
     gorunurlukKapisi = true;
   } catch {
@@ -1796,7 +1802,7 @@ function initNginxConsole(app) {
   // nginx_inventory services'a guvenilmez (yeni filonun servis kolonu GLOMO gelmeyebilir). Olcum:
   // dokumdeki @@SPAPKG; tazelik: son gorulme (dokum mtime ile _seen.json'in buyugu) - parmak izi
   // degismeyen sunucuda dokum yeniden yazilmaz ama sunucu her kosuda gorulur. Ekran: SPA Uygulamalari >
-  // Envanter > Paketler (2026-11-30, Tutarlilik'tan tasindi); sekme spadiscovery (SEKME_YOLLARI).
+  // Envanter > Paketler (2026-11-30, Tutarlilik'tan tasindi); sekme spadiscovery ya da spa (SEKME_YOLLARI).
   router.get('/spa-discovery/envanter/paket', async (_req, res) => {
     try {
       res.json(paketTutarlilikYaniti());
@@ -1810,14 +1816,14 @@ function initNginxConsole(app) {
   // SERVISLER (2026-11-29): uc filoda servis (conf.d/<SERVIS>-<ORTAM>.conf) x uygulama: tanim her
   // sunucuda esit mi, surum esit mi (Paketler ile ayni hesap), networkDomain uygun mu (Kural B; intranet
   // filosunda internet ihlal) + Kural A (OCP'den dogrudan, internet -> intranete donusturulmeli).
-  // Yetki /spa-discovery/envanter/paket ile ayni (ADMIN_DISI_OKUMA, sekme spadiscovery; 2026-11-30 SPA
+  // Yetki /spa-discovery/envanter/paket ile ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa; 2026-11-30 SPA
   // Uygulamalari > Envanter'e tasindi); ama networkDomain (App Hub: yalniz
   // Admin) ve Kural A (SPA Kesfi verisi) Admin disina KIRPILARAK gider (yetkiyeGoreKirp). Yanit 60 sn
   // bellekte (tam hali; kirpma her istekte); ?fresh=1 atlar.
   router.get('/spa-discovery/envanter/servis', (req, res) => servisUcu(req, res));
 
   // SPA ENVANTER OZETI (2026-12-01): SPA Uygulamalari'nin ilk alt sekmesi (Ozet). Yetki paket / servis ile
-  // ayni (ADMIN_DISI_OKUMA, sekme spadiscovery); networkDomain ve ondan tureyen sinif Admin disina gitmez
+  // ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa); networkDomain ve ondan tureyen sinif Admin disina gitmez
   // (Admin disi yanit sinifsiz ayri hesaplanir). Hesap ve onbellek: ozetHesabi (yukarida).
   router.get('/spa-discovery/envanter/ozet', (req, res) => ozetUcu(req, res));
   router.get('/spa-discovery/envanter/ozet/uygulama', (req, res) => ozetUygulamaUcu(req, res));

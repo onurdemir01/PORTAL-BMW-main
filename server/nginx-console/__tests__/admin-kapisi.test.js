@@ -10,7 +10,8 @@
 //   AK6 acilan her uc (/hosts haric) bir sekmeye bagli: kullanici yalniz kendi sekmesini okur
 //   AK7 CIS: skor ve sunucu ayrintisi okunur; istisna/kabul/yeniden tarama Admin'de
 //   AK8 SPA Uygulamalari > Envanter (Servisler / Paketler; 2026-11-30 Tutarlilik'tan tasindi) ve SPA Envanter
-//       Ozeti (ozet, ozet/uygulama; 2026-12-01) uclari spadiscovery sekmesine bagli; eski /drift/paket ve
+//       Ozeti (ozet, ozet/uygulama; 2026-12-01) uclari spadiscovery sekmesine (ya da eski spa yetkisine,
+//       2026-12-01 Ortamlar kalkinca) bagli; eski /drift/paket ve
 //       /drift/servis Admin disina kapali; ozet'e benzeyen baska yol acilmaz
 //   AK4 gorunurluk kapisi kurulamadiysa Admin olmayan hicbir yere gecemez (kapi acik kalmaz)
 'use strict';
@@ -110,7 +111,7 @@ test('AK5 router kapiyi kullanir; gorunurluk kapisi (sayfa + sekme) ondan SONRA 
   );
   const kapi = s.indexOf('router.use(adminKapisi(() => gorunurlukKapisi));');
   const sayfa = s.indexOf("router.use(requireVisiblePrefix('NginxConsole'));");
-  const sekme = s.indexOf("requireVisible('tab:nginx:' + hit[1])");
+  const sekme = s.indexOf("requireVisible(sekmeler.map((t) => 'tab:nginx:' + t))");
   const hazir = s.indexOf('gorunurlukKapisi = true;');
   assert.ok(
     kapi > 0 && sayfa > kapi && sekme > sayfa && hazir > sekme,
@@ -122,9 +123,14 @@ test('AK5 router kapiyi kullanir; gorunurluk kapisi (sayfa + sekme) ondan SONRA 
     'gorunurluk hazir isareti catch icinde/sonrasinda',
   );
   assert.ok(
-    s.includes("[/^\\/spa-discovery(\\/|$)/, 'spadiscovery']"),
-    'SPA kesfi sekme kapisina bagli degil',
+    s.includes("[/^\\/spa-discovery(\\/|$)/, ['spadiscovery', 'spa']]"),
+    'SPA kesfi sekme kapisina bagli degil (spadiscovery ya da eski spa, 2026-12-01)',
   );
+  // Esleme davranisi: /spa-discovery ve alt yollari (envanter, ozet) IKI anahtarla eslenir.
+  for (const p of ['/spa-discovery', '/spa-discovery/envanter/ozet', '/spa-discovery/rp']) {
+    const hit = _SEKME_YOLLARI.find(([re]) => re.test(p));
+    assert.deepEqual(hit && hit[1], ['spadiscovery', 'spa'], p);
+  }
 });
 
 test('AK6 acilan her uc (/hosts haric) bir sekmeye bagli; /hosts hicbir sekmeye bagli degil', () => {
@@ -192,7 +198,7 @@ test('AK8 Envanter (Servisler / Paketler) uclari spadiscovery sekmesine bagli; e
   ]) {
     const hit = _SEKME_YOLLARI.find(([re]) => re.test(path));
     assert.ok(hit, `${path} hicbir sekmeye bagli degil`);
-    assert.equal(hit[1], 'spadiscovery', `${path} -> ${hit[1]}`);
+    assert.deepEqual(hit[1], ['spadiscovery', 'spa'], `${path} -> ${hit[1]}`);
   }
   const k = _adminKapisi(() => true);
   for (const path of [

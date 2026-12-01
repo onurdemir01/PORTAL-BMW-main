@@ -196,10 +196,11 @@ test('DB8 denetim envanter sorgulari BU TURDA kapsam disi ve bu YAZILI', () => {
   );
   const denetim = oku('audit/denetim.cjs');
   // Hala sinirsiz olduklarini KAYIT ALTINA al — ileride biri "kapatilmis"
-  // sanmasin.
+  // sanmasin. (Ornek eskiden /nginx-spa'nin `SELECT DISTINCT namespace, application` sorgusuydu;
+  // uc 2026-12-01'de SPA > Ortamlar ile kalkti. Ayni sinirsiz okuma /ocp-coverage'ta suruyor.)
   assert.match(
     denetim,
-    /SELECT DISTINCT namespace, application FROM dbo\.Openshift_Inventory/,
+    /SELECT DISTINCT cluster, namespace, application\s+FROM dbo\.Openshift_Inventory/,
     'denetim sorgusu degismis — bu bekcinin varsayimi guncellenmeli',
   );
 });

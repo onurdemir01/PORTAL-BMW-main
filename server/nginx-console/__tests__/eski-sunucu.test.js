@@ -696,7 +696,7 @@ test('ES15 uclar: listeleme uclari eskiGizli yazar ve suzgec ozetten once uygula
     /summarize\(\s*es\.ayir\(aggRes\.recordset \|\| \[\]\),\s*es\.ayir\(srvRes\.recordset \|\| \[\]\),\s*etk\.m,?\s*\)/,
     'summarizeLocations(es.ayir(r.recordset || []))',
     'es.ayir(r.recordset || [], (x) => x.hostname)',
-    'const raw = es.ayir(rowsRes.recordset || []);',
+    // /nginx-spa'nin `const raw = es.ayir(rowsRes...)` suzgeci uc ile birlikte 2026-12-01'de kalkti.
   ])
     assert.ok(typeof s === 'string' ? den.includes(s) : s.test(den), String(s));
   const rl = fs.readFileSync(path.join(__dirname, '..', 'ratelimit.cjs'), 'utf8');

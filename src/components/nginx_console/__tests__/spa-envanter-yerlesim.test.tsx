@@ -5,12 +5,12 @@
 //   SY1 SPA Uygulamaları'nın ilk ve varsayılan bölümü "Özet" (2026-12-01); "Envanter" alt sekmesi var;
 //       içinde Servisler (varsayılan) ve Paketler; veri yeni uçlardan (/spa-discovery/envanter/*) okunur,
 //       /drift çağrılmaz
-//   SY2 yalnız `tab:nginx:spa` (kapsamGorunur) yetkisi olan Envanter'i görmez, uçları çağrılmaz
-//       (sunucu bu uçları tab:nginx:spadiscovery'ye bağlar; 403 veren ekran gösterilmez)
-//   SY3 yalnız `tab:nginx:spadiscovery` (kesifGorunur) yetkisi olan Envanter'i görür
+//   SY2 görünürlük yoksa (`gorunur` false) yetki mesajı; hiçbir bölüm ve uç çağrısı yok
+//   SY3 görünürlük varsa (`tab:nginx:spadiscovery` VEYA eski `tab:nginx:spa`, 2026-12-01) Envanter görünür;
+//       "Ortamlar" bölümü yok (2026-12-01'de kaldırıldı)
 //   SY4 Envanter'deki sunucu bağlantısı sayfanın onOpen'ına gider (Konfigürasyon'da açılır)
-//   SY5 bölüm adreste: ?bolum= okunur (geçersiz / yetkisiz -> varsayılan); bölüm değişince adrese yazılır ve
-//       Özet'in süzgeç parametreleri silinir
+//   SY5 bölüm adreste: ?bolum= okunur (geçersiz ve eski `bolum=kapsam` -> varsayılan Özet); bölüm değişince
+//       adrese yazılır ve Özet'in süzgeç parametreleri silinir
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
@@ -19,9 +19,6 @@ import NginxSpaBirlesik from '@/components/nginx_console/NginxSpaBirlesik';
 
 vi.mock('@/components/nginx_console/NginxSpaDiscovery', () => ({
   default: () => <div data-testid="kesif-taklit">kesif</div>,
-}));
-vi.mock('@/components/DenetimPage', () => ({
-  NginxSpaAudit: () => <div data-testid="kapsam-taklit">kapsam</div>,
 }));
 // Özet'in kendi testi: spa-envanter-ozet.test.tsx. Burada yalnız yerleşim.
 vi.mock('@/components/nginx_console/SpaEnvanterOzet', () => ({
@@ -98,16 +95,15 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('SY1 Özet varsayılan; Envanter alt sekmesi: Servisler varsayılan, Paketler seçilebilir; /drift çağrılmaz', async () => {
-    render(<NginxSpaBirlesik kesifGorunur kapsamGorunur onOpen={() => {}} />);
+    render(<NginxSpaBirlesik gorunur onOpen={() => {}} />);
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
     expect(screen.queryByTestId('kesif-taklit')).toBeNull();
     expect(
       screen.getAllByRole('button').map((b) => b.textContent),
-      'Özet ilk bölüm değil',
-    ).toEqual(['Özet', 'Uygulamalar', 'Envanter', 'Ortamlar']);
+      'Özet ilk bölüm değil ya da kaldırılan Ortamlar geri gelmiş',
+    ).toEqual(['Özet', 'Uygulamalar', 'Envanter']);
     fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
     expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Ortamlar' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Envanter' }));
     expect(screen.queryByTestId('kesif-taklit')).toBeNull();
     const servis = await screen.findByRole('tab', { name: 'Servisler' });
@@ -122,18 +118,18 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     expect(screen.getByText('nginx_console_fetch')).toBeTruthy();
   });
 
-  it('SY2 yalnız Kapsam yetkisi: Envanter yok, uçları çağrılmaz', async () => {
-    render(<NginxSpaBirlesik kesifGorunur={false} kapsamGorunur onOpen={() => {}} />);
-    expect(screen.getByTestId('kapsam-taklit')).toBeTruthy();
+  it('SY2 görünürlük yok: yetki mesajı, bölüm ve uç çağrısı yok', async () => {
+    render(<NginxSpaBirlesik gorunur={false} onOpen={() => {}} />);
+    expect(screen.getByText('Bu bölüm için görünürlük yetkiniz yok.')).toBeTruthy();
     expect(screen.queryByTestId('ozet-taklit')).toBeNull();
+    expect(screen.queryByTestId('kesif-taklit')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Envanter' })).toBeNull();
-    expect(screen.queryByRole('tab', { name: 'Servisler' })).toBeNull();
-    await waitFor(() => expect(screen.getByTestId('kapsam-taklit')).toBeTruthy());
-    expect(cagrilar.some((u) => u.includes('/spa-discovery/envanter'))).toBe(false);
+    await waitFor(() => expect(screen.queryByRole('tab', { name: 'Servisler' })).toBeNull());
+    expect(cagrilar.some((u) => u.includes('/spa-discovery'))).toBe(false);
   });
 
-  it('SY3 yalnız Keşif yetkisi: Envanter görünür', async () => {
-    render(<NginxSpaBirlesik kesifGorunur kapsamGorunur={false} onOpen={() => {}} />);
+  it('SY3 görünürlük var: Envanter görünür, Ortamlar yok', async () => {
+    render(<NginxSpaBirlesik gorunur onOpen={() => {}} />);
     expect(screen.queryByRole('button', { name: 'Ortamlar' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Envanter' }));
     expect(await screen.findByRole('tab', { name: 'Paketler' })).toBeTruthy();
@@ -141,7 +137,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
 
   it('SY4 sunucu bağlantısı sayfanın onOpen işlevine gider', async () => {
     const onOpen = vi.fn();
-    render(<NginxSpaBirlesik kesifGorunur kapsamGorunur onOpen={onOpen} />);
+    render(<NginxSpaBirlesik gorunur onOpen={onOpen} />);
     fireEvent.click(screen.getByRole('button', { name: 'Envanter' }));
     fireEvent.click(await screen.findByRole('tab', { name: 'Paketler' }));
     await screen.findByTestId('paket-hukum-glomo');
@@ -150,10 +146,10 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
   });
 
   it('SY5 bölüm adreste: okunur, yazılır; Özet süzgeç parametreleri bölüm değişince silinir', async () => {
-    const goster = (giris: string, kesif = true) =>
+    const goster = (giris: string, gorunur = true) =>
       render(
         <>
-          <NginxSpaBirlesik kesifGorunur={kesif} kapsamGorunur onOpen={() => {}} />
+          <NginxSpaBirlesik gorunur={gorunur} onOpen={() => {}} />
           <Konum />
         </>,
         { initialEntries: [giris] },
@@ -183,8 +179,15 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
     gecersiz.unmount();
 
+    // Eski yer imi: kaldırılan Ortamlar bölümü (bolum=kapsam) varsayılan Özet'e düşer.
+    const eski = goster('/nginx-console?tab=spadiscovery&bolum=kapsam');
+    expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
+    expect(screen.queryByText('Bu bölüm için görünürlük yetkiniz yok.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Özet' }).className).toContain('shadow-sm');
+    eski.unmount();
+
     goster('/nginx-console?tab=spadiscovery&bolum=ozet', false);
-    expect(screen.getByTestId('kapsam-taklit')).toBeTruthy();
+    expect(screen.getByText('Bu bölüm için görünürlük yetkiniz yok.')).toBeTruthy();
     expect(screen.queryByTestId('ozet-taklit')).toBeNull();
   });
 });

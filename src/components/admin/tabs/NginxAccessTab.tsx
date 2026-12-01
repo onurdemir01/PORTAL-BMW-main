@@ -19,7 +19,8 @@ const TAB_LABELS: Record<string, string> = {
   orphans: 'Kullanılmayan',
   drift: 'Tutarlılık',
   cis: 'CIS',
-  spa: 'SPA',
+  // Eski anahtar (2026-12-01): "Ortamlar" kalkinca SPA Uygulamalari'nin bolumlerini acar (spadiscovery ile VEYA).
+  spa: 'SPA (eski yetki: SPA Uygulamaları’nı açar)',
   api: 'API Envanteri',
   envanter: 'Envanter',
   audit: 'Audit',
