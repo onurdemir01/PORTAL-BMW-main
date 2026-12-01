@@ -65,6 +65,9 @@
 //        bos (son kosu gunuyle) / bayat / kesildi -> veri sagligi ve route sebebi; PROD cluster eksikse kismi
 //   EB25 satir ayrintisi: routes[].istek host bazinda (kisa DNS null, satiri olmayan olculemedi), routeTrafik
 //        route basina hukum; Admin ve Admin disi ayni; PROD disi null
+//   EB26 eksik gun (inceleme 2026-12-02): route cluster'in taranan gunlerinden birinde satirsiz -> eksik-gun,
+//        passthrough baglanti gunu eksik -> baglanti-olculmedi (S8 'istek-yok' DEMEZ, Dynatrace'e duser); cluster
+//        penceresinde gun eksik -> veri sagligi kismi; kurum ayari PROD listesi bos -> taze DEGIL (kismi + sebep)
 'use strict';
 
 const { test } = require('node:test');
@@ -1628,6 +1631,8 @@ const rtKume = (o = {}) => ({
   cluster: 'orocpprod1',
   son_gun: '2026-12-01',
   conn_son_gun: '2026-12-01',
+  gun_sayisi: 7,
+  conn_gun_sayisi: 7,
   satir: 3,
   ...o,
 });
@@ -1653,6 +1658,7 @@ function rtOkuma(kumeler, routelar, o = {}) {
     kolonYok: false,
     kesildi: false,
     tabloSonGun: '2026-12-01',
+    pencereBas: '2026-11-25',
     ...RT.indeksle(kumeler, routelar),
     ...o,
   };
@@ -1816,6 +1822,7 @@ test('EB24 conn_total kolonu yok / tablo yok / bayat: passthrough yok DENMEZ, ve
     beklenen: 2,
     taze: 2,
     baglantiOlculen: 2,
+    eksikGunlu: 0,
   });
   assert.equal(tam.admin.veriSagligi.routeTrafik.durum, 'taze');
   const tek = B.ozetKur(rtGirdi(rtOkuma([rtKume()], [rtRoute('odeme-app')])));
@@ -1837,6 +1844,7 @@ test('EB24 conn_total kolonu yok / tablo yok / bayat: passthrough yok DENMEZ, ve
     beklenen: 2,
     taze: 1,
     baglantiOlculen: 2,
+    eksikGunlu: 0,
   });
   // Ikinci cluster taze ama son gununde baglanti olculmedi: kismi, baglantiOlculen 1/2.
   const baglantisiz = B.ozetKur(
@@ -1849,6 +1857,75 @@ test('EB24 conn_total kolonu yok / tablo yok / bayat: passthrough yok DENMEZ, ve
   );
   assert.equal(baglantisiz.admin.veriSagligi.routeTrafik.durum, 'kismi');
   assert.equal(baglantisiz.admin.veriSagligi.routeTrafik.kumeler.baglantiOlculen, 1);
+});
+
+test('EB26 eksik gun: route yok DENMEZ, S8 Dynatrace; cluster eksik gunlu ya da PROD listesi bos -> kismi', () => {
+  const ikiKume = (o = {}) => [rtKume(o), rtKume({ cluster: 'orocpprod2' })];
+  // Taban: iki cluster 7/7 gun, iki ilgili route 7 gun 0 -> yok (kontrol).
+  const tam = B.ozetKur(rtGirdi(rtOkuma(ikiKume(), [rtRoute('odeme-app'), rtRoute('odeme-ozel')])));
+  assert.equal(satirOf(tam.admin, 'odeme-prod').trafik.route.durum, 'yok');
+  assert.equal(satirOf(tam.admin, 'odeme-prod').trafik.route.olculenGun, 7);
+  assert.equal(tam.admin.veriSagligi.routeTrafik.durum, 'taze');
+  // Route 7 gunun yalniz 1'inde satirli (son gun 0): eksik-gun, S8 Dynatrace 'var' ile 404-riski.
+  const bir = B.ozetKur(
+    rtGirdi(
+      rtOkuma(ikiKume(), [
+        rtRoute('odeme-app', { gun: 1, conn_gun: 1 }),
+        rtRoute('odeme-ozel', { gun: 1, conn_gun: 1 }),
+      ]),
+    ),
+  );
+  const ob = satirOf(bir.admin, 'odeme-prod');
+  assert.deepEqual(
+    [ob.trafik.route.durum, ob.trafik.route.sebepler, ob.trafik.route.conn7],
+    ['olculemedi', { 'eksik-gun': 2 }, null],
+  );
+  assert.deepEqual(
+    [ob.s8.hukum, ob.s8.istekKaynak, ob.s8.istekCeliski],
+    ['404-riski', 'dynatrace', false],
+  );
+  // Passthrough 7 gun satirli ama conn_total yalniz 1 gun (kolon yeni eklendi): baglanti-olculmedi.
+  const conn1 = B.ozetKur(
+    rtGirdi(
+      rtOkuma(ikiKume(), [
+        rtRoute('odeme-app', { conn_gun: 1 }),
+        rtRoute('odeme-ozel', { conn_gun: 1 }),
+      ]),
+    ),
+  );
+  assert.deepEqual(satirOf(conn1.admin, 'odeme-prod').trafik.route.sebepler, {
+    'baglanti-olculmedi': 2,
+  });
+  assert.equal(satirOf(conn1.admin, 'odeme-prod').s8.istekKaynak, 'dynatrace');
+  // Cluster penceresinde 7 gunun 3'u taranmis: veri sagligi kismi, eksikGunlu 1.
+  const eksik = B.ozetKur(
+    rtGirdi(rtOkuma([rtKume({ gun_sayisi: 3 }), rtKume({ cluster: 'orocpprod2' })], [])),
+  );
+  assert.equal(eksik.admin.veriSagligi.routeTrafik.durum, 'kismi');
+  assert.equal(eksik.admin.veriSagligi.routeTrafik.kumeler.eksikGunlu, 1);
+  // Bugunun kosusu henuz yok (son gun dun, pencere basindan 6 gun): eksik sayilmaz.
+  const dun = B.ozetKur(
+    rtGirdi(
+      rtOkuma(
+        [
+          rtKume({ son_gun: '2026-11-30', conn_son_gun: '2026-11-30', gun_sayisi: 6 }),
+          rtKume({ cluster: 'orocpprod2' }),
+        ],
+        [],
+      ),
+    ),
+  );
+  assert.equal(dun.admin.veriSagligi.routeTrafik.kumeler.eksikGunlu, 0);
+  assert.equal(dun.admin.veriSagligi.routeTrafik.durum, 'taze');
+  // Kurum ayari PROD listesi yok / bos: veri olsa da taze DEGIL (beklenen bilinmiyor).
+  for (const prod of [undefined, []]) {
+    const g = rtGirdi(rtOkuma(ikiKume(), []));
+    const h = B.ozetKur({ ...g, ortamKumeleri: { ...g.ortamKumeleri, prod } });
+    const v = h.admin.veriSagligi.routeTrafik;
+    assert.notEqual(v.durum, 'taze');
+    assert.equal(v.durum, 'kismi');
+    assert.match(v.sebep, /ocp\.ortamKumeleri\.ark\.prod/);
+  }
 });
 
 test('EB25 satir ayrintisi: routes[].istek ve routeTrafik (herkese ayni); PROD disi null', () => {

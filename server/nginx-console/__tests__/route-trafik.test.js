@@ -5,11 +5,13 @@
 //   RT1 tablo yok -> tabloYok ve YALNIZ yoklama sorgusu kostu (sessizce bos liste DEGIL)
 //   RT2 conn_total kolonu yok -> hicbir sorgu metni conn_total anmiyor, CAST(NULL AS BIGINT) seciliyor, kolonYok
 //   RT3 route satiri tavan + 1 -> kesildi ve sonuc tavana kirpildi; tavanda kesilmez
-//   RT4 SQL siniri (fail-closed dilim): TOP (tavan + 1), pencere @bugun'den (DB saati GETDATE yok), cluster IN
-//       parametreli, namespace LIKE @nsLike ('%-prod'), ORDER BY; @bugun = nowMs'in UTC gunu
+//   RT4 SQL siniri (fail-closed dilim): TOP (tavan + 1), pencere @bugun'den iki uclu (BETWEEN; DB saati GETDATE
+//       yok), cluster IN parametreli, namespace LIKE @nsLike ('%-prod'), ORDER BY; gun sayilari COUNT(DISTINCT)
 //   RT5 bos / bosluklu cluster listesi HATA (sessizce bos okunmaz)
 //   RT6 indeksle anahtarlari kucuk harf (birlesme buyuk / kucuk harf duyarsiz); NULL sayi null kalir (0 DEGIL);
-//       penceresinde satir yoksa son kosu gunu ayri (skaler) sorguyla okunur
+//       penceresinde satir yoksa son kosu gunu ayri (skaler) sorguyla okunur; cluster gun kapsami okunur
+//   RT7 takvim: @bugun yukleyicinin kurum gunu (Europe/Istanbul; TR 00:30 = UTC onceki gun), pencere tam 7 farkli
+//       gun (pencereBas = bugun - 6), UTC gunu DEGIL (inceleme 2026-12-02)
 'use strict';
 
 const { test } = require('node:test');
@@ -45,6 +47,8 @@ const kumeSatiri = (o = {}) => ({
   cluster: 'ark-prod-a',
   son_gun: '2026-12-02',
   conn_son_gun: '2026-12-02',
+  gun_sayisi: 7,
+  conn_gun_sayisi: 7,
   satir: 3,
   ...o,
 });
@@ -119,11 +123,25 @@ test('RT4 SQL siniri: TOP N+1, @bugun penceresi, parametreli cluster, -prod, ORD
   assert.ok(secim.startsWith(`SELECT TOP (${RT._ic.ROUTE_TAVANI + 1})`), 'route satir tavani yok');
   assert.ok(kume.metin.startsWith(`SELECT TOP (${RT._ic.KUME_TAVANI + 1})`), 'cluster tavani yok');
   const kosul = dilim(route.metin, ' WHERE t.', 'GROUP BY t.cluster');
-  assert.match(kosul, /t\.scan_date >= DATEADD\(day, -6, CAST\(@bugun AS DATE\)\)/);
+  const pencere =
+    /scan_date BETWEEN DATEADD\(day, -6, CAST\(@bugun AS DATE\)\) AND CAST\(@bugun AS DATE\)/;
+  assert.match(kosul, new RegExp(String.raw`t\.${pencere.source}`));
+  assert.match(secim, /COUNT\(DISTINCT t\.scan_date\) AS gun,/);
+  assert.match(
+    secim,
+    /COUNT\(DISTINCT CASE WHEN t\.conn_total IS NOT NULL THEN t\.scan_date END\) AS conn_gun/,
+  );
+  assert.match(kume.metin, /COUNT\(DISTINCT scan_date\) AS gun_sayisi/);
+  assert.match(
+    kume.metin,
+    /COUNT\(DISTINCT CASE WHEN conn_total IS NOT NULL THEN scan_date END\) AS conn_gun_sayisi/,
+  );
   assert.match(kosul, /t\.cluster IN \(@k0, @k1\)/);
   assert.match(kosul, /t\.namespace LIKE @nsLike/);
   assert.match(route.metin, /ORDER BY t\.cluster, t\.namespace, t\.route/);
-  assert.match(kume.metin, /scan_date >= DATEADD\(day, -6, CAST\(@bugun AS DATE\)\)/);
+  assert.match(kume.metin, pencere);
+  const join = dilim(route.metin, 'JOIN (', ') m ON');
+  assert.match(join, pencere, 'son gun alt sorgusu pencereyi kullanmiyor');
   assert.match(kume.metin, /cluster IN \(@k0, @k1\)/);
   for (const c of s.cagrilar) assert.ok(!/GETDATE/i.test(c.metin), 'DB saati kullanildi');
   const p = Object.fromEntries(route.p.map((x) => [x.name, x.value]));
@@ -161,7 +179,17 @@ test('RT6 indeksle kucuk harf, NULL korunur; penceresiz tablo son gunu', async (
       }),
     ],
   );
-  assert.deepEqual(kumeler.get('ark-prod-a'), { sonGun: '2026-12-02', connSonGun: null, satir: 3 });
+  assert.deepEqual(kumeler.get('ark-prod-a'), {
+    sonGun: '2026-12-02',
+    connSonGun: null,
+    gunSayisi: 7,
+    connGunSayisi: 7,
+    satir: 3,
+  });
+  assert.equal(
+    RT.indeksle([kumeSatiri({ gun_sayisi: null })], []).kumeler.get('ark-prod-a').gunSayisi,
+    0,
+  );
   const r = routelar.get('ark-prod-a|odeme-prod|odeme-ui');
   assert.ok(r, 'anahtar kucuk harfe cevrilmedi');
   assert.equal(r.conn7, null, 'NULL baglanti 0 oldu');
@@ -179,4 +207,22 @@ test('RT6 indeksle kucuk harf, NULL korunur; penceresiz tablo son gunu', async (
   const ov = await RT.oku({ clusters: ['ark-prod-a'], nowMs: SIMDI, query: v.query, sql });
   assert.equal(ov.tabloSonGun, '2026-12-02');
   assert.ok(!v.cagrilar.some((c) => c.metin.includes(' AS d FROM')));
+});
+
+test('RT7 takvim: @bugun kurum gunu, pencere tam 7 gun (UTC gunu degil)', async () => {
+  // TR 2026-12-03 00:30 = UTC 2026-12-02 21:30: yukleyici scan_date'i 2026-12-03 yazar.
+  const gece = Date.parse('2026-12-02T21:30:00Z');
+  const s = sahte({ kume: [kumeSatiri()], route: [routeSatiri(1)] });
+  const r = await RT.oku({ clusters: ['ark-prod-a'], nowMs: gece, query: s.query, sql });
+  const route = s.cagrilar.find((c) => c.metin.includes('AS max_pencere'));
+  const p = Object.fromEntries(route.p.map((x) => [x.name, x.value]));
+  assert.equal(p.bugun, '2026-12-03', 'UTC gunu kullanildi');
+  assert.equal(r.pencereBas, '2026-11-27');
+  // Gunduz ayni gun; pencere basi 6 gun once (bugun dahil 7 farkli gun).
+  const g = sahte({ kume: [kumeSatiri()], route: [routeSatiri(1)] });
+  const rg = await RT.oku({ clusters: ['ark-prod-a'], nowMs: SIMDI, query: g.query, sql });
+  assert.equal(rg.pencereBas, '2026-11-26');
+  assert.equal(RT._ic.gunOf(Date.parse('2026-12-02T20:59:00Z')), '2026-12-02');
+  assert.equal(RT._ic.gunOf(Date.parse('2026-12-02T21:00:00Z')), '2026-12-03');
+  assert.equal(RT._ic.gunEkle('2026-03-01', -6), '2026-02-23');
 });

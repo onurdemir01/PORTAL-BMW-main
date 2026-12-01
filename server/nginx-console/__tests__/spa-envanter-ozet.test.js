@@ -61,7 +61,9 @@
 //   SO32 V ocp bilgi karti: sayi = SORU_SUZGECI.ocp (yalniz PROD, yalniz fark), olculemedi / bayat ayri;
 //        puan ve sorunlar ocpSurum'dan bagimsiz, eslesen satir onem.bilgiler'de; KATMAN'da yok
 //   SO33 routeTrafikHukmu (N2, route duzeyi istek): eksik satir / NULL baglanti / bayat / kesildi / son gunde
-//        seri yok -> olculemedi sebebiyle ('yok' DEGIL); var http | baglanti; bayat trafik yine var; genis pencere
+//        seri yok -> olculemedi sebebiyle ('yok' DEGIL); var http | baglanti; bayat trafik yine var; genis pencere;
+//        cluster'in taranan gunu eksik -> eksik-gun, passthrough baglanti gunu eksik -> baglanti-olculmedi,
+//        olculenGun = olculen gun sayisi (2026-12-02 inceleme)
 //   SO34 uygulamaRouteIstegi: ilgili = uzun ve (passthrough | DNS kapsami); kisa DNS sayilmaz; cluster|route
 //        tekil; kismi olcum 'yok' DEGIL; toplamlar yalniz olculenden (yoksa null); buyuk / kucuk harf duyarsiz
 //   SO35 etkinIstek x s8Hukmu: route var / yok karar verir (celiski: route yok + Dynatrace var); olculemedi ya
@@ -1878,8 +1880,15 @@ test('SO32 ozetle ocp bilgi karti: sayi = suzgec, olculemedi / bayat ayri; puan 
 // ── N2: route duzeyi istek (OCP router; S8 kaniti, 2026-12-02) ──────────────────────────────────
 
 const RT_SIMDI = Date.parse('2026-12-02T10:00:00Z');
-const kume = (o = {}) => ({ sonGun: '2026-12-02', connSonGun: '2026-12-02', ...o });
+const kume = (o = {}) => ({
+  sonGun: '2026-12-02',
+  connSonGun: '2026-12-02',
+  gunSayisi: 7,
+  connGunSayisi: 7,
+  ...o,
+});
 const kayit = (o = {}) => ({
+  gun: 7,
   req7: 0,
   conn7: 0,
   connGun: 7,
@@ -1939,6 +1948,28 @@ test('SO33 routeTrafikHukmu: olculemedi != yok tablosu', () => {
   ]);
   // (m) passthrough: pencerede baglanti olculdu ama son gun NULL -> yok DENMEZ
   assert.equal(rth(kayit({ connSon: null }), kume(), pt).durum, 'olculemedi');
+  // (n) route cluster'in taranan 7 gununun yalniz 1'inde satirli: eksik-gun (inceleme 2026-12-02)
+  const birGun = kayit({ gun: 1, connGun: 1 });
+  assert.deepEqual(d(rth(birGun, kume(), pt)), ['olculemedi', 'eksik-gun', null]);
+  assert.deepEqual(d(rth(birGun, kume())), ['olculemedi', 'eksik-gun', null]);
+  // (o) passthrough 7 gun satirli, conn_total yalniz 1 gun (kolon yeni eklendi): baglanti-olculmedi
+  assert.deepEqual(d(rth(kayit({ connGun: 1 }), kume(), pt)), [
+    'olculemedi',
+    'baglanti-olculmedi',
+    null,
+  ]);
+  // reencrypt'te baglanti gunu karar vermez (HTTP sayaci her gun olculdu)
+  assert.equal(rth(kayit({ connGun: 0, conn7: null, connSon: null }), kume()).durum, 'yok');
+  // (p) cluster gun kapsami bilinmiyor / 0: yok DENMEZ
+  for (const gunSayisi of [undefined, null, 0, Number.NaN])
+    assert.equal(rth(kayit(), kume({ gunSayisi }), pt).sebep, 'eksik-gun');
+  // (q) cluster yalniz 2 gundur taraniyor, route iki gunde de 0: yok, olculenGun 2 ('7 gun' sanilmaz)
+  const iki = rth(kayit({ gun: 2, connGun: 2 }), kume({ gunSayisi: 2 }), pt);
+  assert.deepEqual([iki.durum, iki.olculenGun], ['yok', 2]);
+  assert.equal(rth(kayit(), kume()).olculenGun, 7);
+  assert.equal(rth(undefined, kume()).olculenGun, null);
+  // (r) eksik gunlu route'ta kayitli trafik yine kanittir
+  assert.equal(rth(kayit({ gun: 1, req7: 3 }), kume()).durum, 'var');
 });
 
 const ra = (cluster, route, host, term) => ({ cluster, route, host, term });
@@ -2005,6 +2036,16 @@ test('SO34 uygulamaRouteIstegi: ilgili route, tekillik, kismi olcum yok DEGIL, k
     rtIndeks({ 'ark-prod-a|odeme-prod|odeme': kayit({ sonGun: '2026-12-01' }) }),
   );
   assert.deepEqual([r5b.durum, r5b.req7, r5b.conn7, r5b.sonGun], ['olculemedi', null, null, null]);
+  assert.equal(r5.olculenGun, null);
+  // olculenGun: olculen ilgili route'larin en azi (toplam o kadar gunden).
+  const r5c = uri(
+    [uzunP, ikinci],
+    rtIndeks({
+      'ark-prod-a|odeme-prod|odeme': kayit({ req7: 1 }),
+      'ark-prod-a|odeme-prod|odeme-2': kayit({ gun: 3, connGun: 3, req7: 2 }),
+    }),
+  );
+  assert.deepEqual([r5c.durum, r5c.olculenGun, r5c.req7], ['var', 3, 3]);
   // Ilgili route yok -> null (uygulanamaz).
   assert.equal(uri([kisaP, uzunR], rtIndeks()).durum, null);
   assert.equal(uri([], rtIndeks()).durum, null);

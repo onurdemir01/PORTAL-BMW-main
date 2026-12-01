@@ -269,12 +269,17 @@ const ROUTE_SEBEP: Record<string, string> = {
   'seri-yok': 'router bu route için seri üretmedi',
   'baglanti-olculmedi': 'bağlantı sayacı ölçülemedi',
   'kume-olculmedi': 'cluster son 7 günde taranmadı',
+  'eksik-gun': 'cluster’ın taranan bir gününde route satırı yok',
   bayat: 'route trafiği verisi bayat',
   okunamadi: 'route trafiği okunamadı',
   'tablo-yok': 'route trafiği tablosu yok (iş kurulmamış)',
   kesildi: 'satır tavanı aşıldı, route okunmadı',
 };
 export const routeSebebi = (s: string | null | undefined) => (s ? ROUTE_SEBEP[s] || s : '');
+/** Route toplamlarının gün etiketi: tam pencere "7 gün", eksikse "n ölçülen gün" (7 gün sanılmaz). */
+export function routeGunEtiketi(n: number | null | undefined): string {
+  return n == null || n >= 7 ? '7 gün' : `${n} ölçülen gün`;
+}
 /** Route düzeyi istek çipi: ölçülemedi gri ve sebebiyle (hiçbir zaman "0" / "yok" değil). */
 export function routeIstekCipi(d: string | null | undefined, sebep?: string | null): Cip {
   if (!d)
@@ -299,9 +304,10 @@ export function routeTrafikMetni(r: SpaOzetRouteIstek | null | undefined): Cip |
   const c = routeIstekCipi(r.durum);
   const sayac = `var ${r.var} · yok ${r.yok} · ölçülemedi ${r.olculemedi} / ilgili ${r.ilgili}`;
   if (r.durum === 'olculemedi') return { ...c, title: `${sayac}; ${routeSebepleri(r.sebepler)}` };
+  const gun = routeGunEtiketi(r.olculenGun);
   const toplam = [
-    r.req7 != null ? `7 gün istek ${r.req7}` : '',
-    r.conn7 != null ? `7 gün bağlantı ${r.conn7}` : '',
+    r.req7 != null ? `${gun} istek ${r.req7}` : '',
+    r.conn7 != null ? `${gun} bağlantı ${r.conn7}` : '',
     r.sonGun ? `son gün ${r.sonGun}` : '',
   ]
     .filter(Boolean)

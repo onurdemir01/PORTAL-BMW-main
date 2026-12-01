@@ -805,13 +805,27 @@ function ocpSagligi(ocp) {
   };
 }
 
+/**
+ * Cluster'in penceresinde (pencereBas .. son gunu) taranmayan gun var mi: beklenen gun = pencere basindan son
+ * gune kadar (bugunun kosusu henuz olmadiysa eksik sayilmaz). Kapsam ya da pencere basi bilinmiyorsa eksik
+ * sayilir (taze denmez).
+ */
+function eksikGunVar(k, pencereBas) {
+  if (!k?.sonGun) return false;
+  const bas = Date.parse(`${pencereBas}T00:00:00Z`);
+  const son = Date.parse(`${k.sonGun}T00:00:00Z`);
+  if (!Number.isFinite(bas) || !Number.isFinite(son) || !Number.isFinite(k.gunSayisi)) return true;
+  return k.gunSayisi < Math.floor((son - bas) / 86400000) + 1;
+}
+
 const enYeniGun = (gunler) => gunler.filter(Boolean).reduce((a, b) => (!a || b > a ? b : a), null);
 
 /**
  * OCP router route trafigi (dbo.BMW_Openshift_Route_Traffic; is zamanlamasi sahada dogrulanmadi): okunamadi /
  * olculmedi (tablo yok ya da son 7 gunde satir yok; son kosu gunuyle) / bayat (en yeni cluster gunu 2 gunden eski)
- * / kismi (kurum ayarindaki bir ARK PROD cluster'i taze degil ya da son gununde baglanti olculmedi, conn_total
- * kolonu yok, satir tavani kesti) / taze.
+ * / kismi (kurum ayarindaki bir ARK PROD cluster'i taze degil, son gununde baglanti olculmedi ya da penceresinde
+ * eksik gun var; conn_total kolonu yok; satir tavani kesti; kurum ayarinda PROD cluster listesi bos: beklenen
+ * bilinmiyor, kapsam olculemez) / taze.
  * @param {string[]|undefined} prodKumeler  kurum ayari ocp.ortamKumeleri.ark.prod
  */
 function routeTrafikSagligi(rt, prodKumeler, nowMs) {
@@ -833,14 +847,25 @@ function routeTrafikSagligi(rt, prodKumeler, nowMs) {
     const k = kumeler.get(c);
     return !!k?.sonGun && k.connSonGun === k.sonGun;
   }).length;
+  const eksikGunlu = beklenen.filter((c) => eksikGunVar(kumeler.get(c), rt.pencereBas)).length;
   let durum = 'taze';
   if (gunYasi(sonGun, nowMs) > GUNLUK_TAZE_GUN) durum = 'bayat';
-  else if (taze < beklenen.length || baglantiOlculen < beklenen.length || rt.kolonYok || rt.kesildi)
+  else if (
+    !beklenen.length ||
+    taze < beklenen.length ||
+    baglantiOlculen < beklenen.length ||
+    eksikGunlu ||
+    rt.kolonYok ||
+    rt.kesildi
+  )
     durum = 'kismi';
   return {
     durum,
+    ...(beklenen.length
+      ? {}
+      : { sebep: 'kurum ayarı ocp.ortamKumeleri.ark.prod boş: beklenen PROD cluster bilinmiyor' }),
     sonGun,
-    kumeler: { beklenen: beklenen.length, taze, baglantiOlculen },
+    kumeler: { beklenen: beklenen.length, taze, baglantiOlculen, eksikGunlu },
     kesildi: !!rt.kesildi,
     kolonYok: !!rt.kolonYok,
     tabloSonGun: rt.tabloSonGun || sonGun,
@@ -1161,6 +1186,7 @@ function routeTrafikGirdisi(o) {
     kolonYok: !!v.kolonYok,
     kesildi: !!v.kesildi,
     tabloSonGun: v.tabloSonGun || null,
+    pencereBas: v.pencereBas || null,
     kumeler: v.kumeler instanceof Map ? v.kumeler : new Map(),
     routelar: v.routelar instanceof Map ? v.routelar : new Map(),
   };

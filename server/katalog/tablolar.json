@@ -5711,7 +5711,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub SPA Envanteri Ozet S8 route istegi (son 7 gun, ARK, -prod; GET /api/nginx-console/spa-discovery/envanter/ozet)",
-        "dosya": "server/nginx-console/route-trafik.cjs:65"
+        "dosya": "server/nginx-console/route-trafik.cjs:79"
       },
       {
         "ad": "Ozet okuyucu haritasi (spaRouteTrafikOku)",

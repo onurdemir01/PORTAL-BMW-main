@@ -12,11 +12,20 @@
 //   - conn_total NULL = o cluster o gun baglanti olculemedi (0 DEGIL); kolon eski tabloda hic olmayabilir
 //     (COL_LENGTH yoklamasi; yoksa CAST(NULL AS BIGINT) secilir, kolon adi sorguya girmez).
 //   - Tablo hic olmayabilir (is kurulmamis): OBJECT_ID yoklamasi, tabloYok.
+//   - Pencerede eksik gun 'yok' DEGIL: is HTTP route'u icin her taranan gun satir yazar (increase(), > 0 suzgeci
+//     yok), yani route'un eksik gunu = o gun taranmadi. Kapsam gun sayisiyla (COUNT(DISTINCT scan_date)) okunur;
+//     hukum route'un gun sayisini cluster'inkiyle, passthrough'ta baglanti gun sayisini satir gun sayisiyla
+//     karsilastirir (inceleme 2026-12-02).
 // SINIR: yalniz ARK cluster'lari (kurum ayari; bos liste HATA, sessizce bos okunmaz), yalniz '-prod' namespace
 // (S8 yalniz PROD), son PENCERE_GUN gun (gun, DB saatinden degil cagiranin nowMs'inden: testte ayni zaman).
+// TAKVIM: scan_date yukleyicinin YEREL gunudur (kurum, Europe/Istanbul). @bugun da kurum gunudur (UTC gunu
+// DEGIL: TR 00:00-03:00 arasi UTC gunu bir gun geride kalir, pencere 8 gun olurdu); pencere iki uclu
+// (bugun - 6 .. bugun): tam PENCERE_GUN farkli gun.
 // Satir tavani TOP N+1 + ORDER BY: kesilme belirli ve tespit edilir; kesilen route 'kesildi' sebebiyle
 // olculemedi olur (seri-yok sanilmaz).
 'use strict';
+
+const { kurumGunMetni } = require('../server-hub/capraz.cjs');
 
 const PENCERE_GUN = 7;
 const ROUTE_TAVANI = 20000;
@@ -29,13 +38,16 @@ const L = (s) =>
     .trim()
     .toLowerCase();
 
-/** nowMs -> 'YYYY-MM-DD' (UTC gun; birlestir gunYasi ile ayni takvim). */
-function gunOf(nowMs) {
-  return new Date(nowMs).toISOString().slice(0, 10);
+/** nowMs -> 'YYYY-MM-DD' kurum gunu (yukleyicinin scan_date takvimi). */
+const gunOf = (nowMs) => kurumGunMetni(nowMs);
+
+/** 'YYYY-MM-DD' + n gun (UTC takvim aritmetigi; saat dilimi yok). */
+function gunEkle(gun, n) {
+  return new Date(Date.parse(`${gun}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 }
 
-/** Pencere kosulu: bugun dahil PENCERE_GUN gun (bugun - 6 .. bugun). */
-const PENCERE = `scan_date >= DATEADD(day, -${PENCERE_GUN - 1}, CAST(@bugun AS DATE))`;
+/** Pencere kosulu: bugun dahil tam PENCERE_GUN gun (bugun - 6 .. bugun; iki uclu). */
+const PENCERE = `scan_date BETWEEN DATEADD(day, -${PENCERE_GUN - 1}, CAST(@bugun AS DATE)) AND CAST(@bugun AS DATE)`;
 
 const yoklamaSql = () =>
   `SELECT OBJECT_ID('${TABLO}') AS oid, COL_LENGTH('${TABLO}', 'conn_total') AS ct`;
@@ -44,6 +56,8 @@ function kumeSql(conn, yer) {
   return `SELECT TOP (${KUME_TAVANI + 1}) cluster,
        CONVERT(varchar(10), MAX(scan_date), 23) AS son_gun,
        CONVERT(varchar(10), MAX(CASE WHEN ${conn} IS NOT NULL THEN scan_date END), 23) AS conn_son_gun,
+       COUNT(DISTINCT scan_date) AS gun_sayisi,
+       COUNT(DISTINCT CASE WHEN ${conn} IS NOT NULL THEN scan_date END) AS conn_gun_sayisi,
        COUNT(*) AS satir
   FROM ${TABLO}
  WHERE ${PENCERE}
@@ -54,10 +68,10 @@ function kumeSql(conn, yer) {
 
 function routeSql(conn, yer) {
   return `SELECT TOP (${ROUTE_TAVANI + 1}) t.cluster, t.namespace, t.route,
-       COUNT(*) AS gun,
+       COUNT(DISTINCT t.scan_date) AS gun,
        SUM(t.req_total) AS req7,
        SUM(${conn}) AS conn7,
-       SUM(CASE WHEN ${conn} IS NOT NULL THEN 1 ELSE 0 END) AS conn_gun,
+       COUNT(DISTINCT CASE WHEN ${conn} IS NOT NULL THEN t.scan_date END) AS conn_gun,
        SUM(CASE WHEN t.scan_date = m.sd THEN t.req_total END) AS req_son,
        SUM(CASE WHEN t.scan_date = m.sd THEN ${conn} END) AS conn_son,
        CONVERT(varchar(10), MAX(t.scan_date), 23) AS son_gun,
@@ -83,7 +97,8 @@ const sayi = (v) => (v == null ? null : Number(v));
 
 /**
  * SQL satirlari -> kucuk harf anahtarli haritalar (birlestirme buyuk / kucuk harf duyarsiz). Saf.
- * @returns {{kumeler: Map<string, {sonGun: string|null, connSonGun: string|null, satir: number}>,
+ * @returns {{kumeler: Map<string, {sonGun: string|null, connSonGun: string|null, gunSayisi: number,
+ *              connGunSayisi: number, satir: number}>,
  *            routelar: Map<string, {gun: number, req7: number|null, conn7: number|null, connGun: number,
  *              reqSon: number|null, connSon: number|null, sonGun: string|null, maxPencere: number|null}>}}
  */
@@ -93,6 +108,8 @@ function indeksle(kumeSatirlari, routeSatirlari) {
     kumeler.set(L(r.cluster), {
       sonGun: r.son_gun || null,
       connSonGun: r.conn_son_gun || null,
+      gunSayisi: Number(r.gun_sayisi) || 0,
+      connGunSayisi: Number(r.conn_gun_sayisi) || 0,
       satir: Number(r.satir) || 0,
     });
   const routelar = new Map();
@@ -117,6 +134,7 @@ const bosSonuc = (o) => ({
   kolonYok: false,
   kesildi: false,
   tabloSonGun: null,
+  pencereBas: null,
   kumeler: new Map(),
   routelar: new Map(),
   ...o,
@@ -141,7 +159,8 @@ async function oku(g) {
   const kumeConn = kolonYok ? 'CAST(NULL AS BIGINT)' : 'conn_total';
   const yer = clusters.map((_, i) => `@k${i}`).join(', ');
   const kp = clusters.map((c, i) => ({ name: `k${i}`, type: sql.NVarChar(64), value: c }));
-  const bugun = { name: 'bugun', type: sql.NVarChar(10), value: gunOf(nowMs) };
+  const bugunGun = gunOf(nowMs);
+  const bugun = { name: 'bugun', type: sql.NVarChar(10), value: bugunGun };
   const [kumeR, routeR] = await Promise.all([
     query(kumeSql(kumeConn, yer), [...kp, bugun]),
     query(routeSql(conn, yer), [
@@ -161,12 +180,23 @@ async function oku(g) {
       null,
     );
   else tabloSonGun = (await query(sonGunSql(yer), kp)).recordset?.[0]?.d || null;
-  return bosSonuc({ kolonYok, kesildi, tabloSonGun, kumeler, routelar });
+  const pencereBas = gunEkle(bugunGun, -(PENCERE_GUN - 1));
+  return bosSonuc({ kolonYok, kesildi, tabloSonGun, pencereBas, kumeler, routelar });
 }
 
 module.exports = {
   oku,
   indeksle,
   PENCERE_GUN,
-  _ic: { ROUTE_TAVANI, KUME_TAVANI, PROD_NS_LIKE, kumeSql, routeSql, yoklamaSql, sonGunSql, gunOf },
+  _ic: {
+    ROUTE_TAVANI,
+    KUME_TAVANI,
+    PROD_NS_LIKE,
+    kumeSql,
+    routeSql,
+    yoklamaSql,
+    sonGunSql,
+    gunOf,
+    gunEkle,
+  },
 };

@@ -236,11 +236,13 @@ test('DB10 route trafigi okumasi sinirli, pencere cagiranin gunuyle, kirpma SESS
   const kume = dilim(RTK, 'function kumeSql', '\n}\n');
   assert.match(kume, /WHERE \$\{PENCERE\}/, 'cluster sorgusunda tarih penceresi yok');
   assert.match(kume, /cluster IN \(\$\{yer\}\)/);
-  // Gun DB saatinden degil cagiranin nowMs'inden (testte ayni zaman, +-1 gun kaymasi yok).
+  // Gun DB saatinden degil cagiranin nowMs'inden (testte ayni zaman, +-1 gun kaymasi yok); pencere iki uclu
+  // (ust sinir @bugun: kurum gunu ile tam PENCERE_GUN gun, inceleme 2026-12-02).
   assert.match(
     RTK,
-    /const PENCERE = `scan_date >= DATEADD\(day, -\$\{PENCERE_GUN - 1\}, CAST\(@bugun AS DATE\)\)`/,
+    /const PENCERE = `scan_date BETWEEN DATEADD\(day, -\$\{PENCERE_GUN - 1\}, CAST\(@bugun AS DATE\)\) AND CAST\(@bugun AS DATE\)`/,
   );
+  assert.match(RTK, /const gunOf = \(nowMs\) => kurumGunMetni\(nowMs\)/, 'gun kurum gunu degil');
   assert.ok(!/GETDATE/i.test(RTK), 'DB saati kullaniliyor');
   assert.match(RTK, /routeHam\.length > ROUTE_TAVANI/, 'kirpma tespit edilmiyor');
   assert.match(RTK, /routeHam\.slice\(0, ROUTE_TAVANI\)/, 'kirpilmiyor');

@@ -1226,6 +1226,7 @@ const ROUTE_ISTEK_BOS = Object.freeze({
   reqSon: null,
   connSon: null,
   sonGun: null,
+  olculenGun: null,
   bayat: false,
   genisPencere: false,
 });
@@ -1233,16 +1234,18 @@ const ROUTE_ISTEK_BOS = Object.freeze({
 /**
  * Tek route'un son 7 gun istek hukmu. OLCULEMEDI != YOK: satir yoksa (HAProxy seri uretmedi, baglanti olculmedi,
  * satir tavani kesti, cluster taranmadi) ya da baglanti sayaci NULL iken passthrough route 'yok' DENMEZ. 'yok'
- * yalniz route cluster'in SON gununde olculup (passthrough'ta baglanti dahil) pencerede hic istek / baglanti
- * yoksa ve veri taze ise. Kayitli trafik bayat olsa da kanittir ('var', bayat isaretiyle).
- * @param {{req7: number|null, conn7: number|null, connGun: number, reqSon: number|null, connSon: number|null,
- *          sonGun: string|null, maxPencere: number|null}|undefined} kayit
- * @param {{sonGun: string|null, connSonGun: string|null}|undefined} kume
+ * yalniz route cluster'in SON gununde olculup, cluster'in pencerede tarandigi HER gun satiri varsa (eksik gun =
+ * o gun taranmadi, 0 DEGIL: 'eksik-gun'), passthrough'ta her satir gununde baglanti olculduyse, pencerede hic
+ * istek / baglanti yoksa ve veri taze ise. olculenGun: toplamlarin kac gunden geldigi (etiket '7 gun' sanmasin).
+ * Kayitli trafik bayat olsa da kanittir ('var', bayat isaretiyle).
+ * @param {{gun: number, req7: number|null, conn7: number|null, connGun: number, reqSon: number|null,
+ *          connSon: number|null, sonGun: string|null, maxPencere: number|null}|undefined} kayit
+ * @param {{sonGun: string|null, connSonGun: string|null, gunSayisi: number}|undefined} kume
  * @param {{term: string|null, nowMs: number, tazeGun: number, okunamadi?: string|null, tabloYok?: boolean,
  *          kolonYok?: boolean, kesildi?: boolean}} o
  * @returns {{durum: 'var'|'yok'|'olculemedi', sebep: string|null, kaynak: 'http'|'baglanti'|null,
  *            req7: number|null, conn7: number|null, reqSon: number|null, connSon: number|null,
- *            sonGun: string|null, bayat: boolean, genisPencere: boolean}}
+ *            sonGun: string|null, olculenGun: number|null, bayat: boolean, genisPencere: boolean}}
  */
 function routeTrafikHukmu(kayit, kume, o) {
   const olc = (sebep, ek = {}) => ({
@@ -1269,6 +1272,7 @@ function routeTrafikHukmu(kayit, kume, o) {
     reqSon: kayit.reqSon,
     connSon: kayit.connSon,
     sonGun: kayit.sonGun,
+    olculenGun: Number.isFinite(kayit.gun) ? kayit.gun : null,
     bayat,
     genisPencere: (kayit.maxPencere || 0) > 24,
   };
@@ -1278,8 +1282,12 @@ function routeTrafikHukmu(kayit, kume, o) {
   if (bayat) return sonuc('olculemedi', 'bayat', null);
   // Route cluster'in son gununde seri uretmedi: o gun bilinmiyor ('yok' DENMEZ).
   if (kayit.sonGun !== kume.sonGun) return sonuc('olculemedi', 'seri-yok', null);
-  // Passthrough'ta HTTP 0 bir sey soylemez: son gun baglanti olculmediyse (NULL; kolon yok dahil) olculemedi.
-  if (passthrough && (o.kolonYok || kayit.connSon == null))
+  // Cluster'in tarandigi bir gunde route satiri yok: o gun bilinmiyor (kapsam bilinmiyorsa da 'yok' DENMEZ).
+  if (!(Number.isFinite(kume.gunSayisi) && kume.gunSayisi > 0 && kayit.gun >= kume.gunSayisi))
+    return sonuc('olculemedi', 'eksik-gun', null);
+  // Passthrough'ta HTTP 0 bir sey soylemez: bir satir gununde baglanti olculmediyse (NULL; kolon yok dahil;
+  // conn_total eklenmeden onceki satirlar) olculemedi.
+  if (passthrough && (o.kolonYok || kayit.connSon == null || !(kayit.connGun >= kayit.gun)))
     return sonuc('olculemedi', 'baglanti-olculmedi', null);
   return sonuc('yok', null, null);
 }
@@ -1354,6 +1362,7 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
   }
   const olculen = ilgili.filter((r) => r.durum !== 'olculemedi');
   const gunler = olculen.map((r) => r.sonGun).filter(Boolean);
+  const olculenGunler = olculen.map((r) => r.olculenGun).filter((n) => Number.isFinite(n));
   return {
     durum,
     ilgili: ilgili.length,
@@ -1367,6 +1376,8 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
     reqSon: toplaOlculen(olculen, 'reqSon'),
     connSon: toplaOlculen(olculen, 'connSon'),
     sonGun: gunler.length ? gunler.reduce((a, b) => (b > a ? b : a)) : null,
+    // Toplamlarin en az kac olculen gunden geldigi (ekran '7 gun' yerine bunu yazar); olculen yoksa null.
+    olculenGun: olculenGunler.length ? Math.min(...olculenGunler) : null,
     genisPencere: olculen.some((r) => r.genisPencere),
     routelar,
   };

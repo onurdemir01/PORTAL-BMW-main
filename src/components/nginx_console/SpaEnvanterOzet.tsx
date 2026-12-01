@@ -286,10 +286,12 @@ function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
 
 /** OCP route trafiği: son gün, taze / beklenen PROD cluster, bağlantısı ölçülen cluster, tavan / kolon uyarısı. */
 function routeTrafikAyrinti(x: Record<string, unknown>): string {
-  const k = x.kumeler as { beklenen: number; taze: number; baglantiOlculen: number } | undefined;
+  const k = x.kumeler as
+    { beklenen: number; taze: number; baglantiOlculen: number; eksikGunlu?: number } | undefined;
   return [
     `son gün ${x.sonGun || '—'}`,
     k ? `PROD cluster ${k.taze}/${k.beklenen} taze, bağlantı ölçülen ${k.baglantiOlculen}` : '',
+    k?.eksikGunlu ? `${k.eksikGunlu} cluster’ın 7 günlük penceresinde taranmayan gün var` : '',
     x.kolonYok ? 'conn_total kolonu yok (passthrough ölçülemez)' : '',
     x.kesildi ? 'satır tavanı aşıldı' : '',
   ]

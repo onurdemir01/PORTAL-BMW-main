@@ -316,7 +316,8 @@ function routeSayisi(r: NonNullable<SpaOzetAyrinti['routeTrafik']>[number]): str
     r.req7 != null ? `istek ${fmtNumber(r.req7)}` : '',
     r.conn7 != null ? `bağlantı ${fmtNumber(r.conn7)}` : '',
   ].filter(Boolean);
-  return `${r.durum === 'var' ? 'var' : 'yok'}${parca.length ? ` (7 gün ${parca.join(', ')})` : ''}`;
+  const gun = Z.routeGunEtiketi(r.olculenGun);
+  return `${r.durum === 'var' ? 'var' : 'yok'}${parca.length ? ` (${gun} ${parca.join(', ')})` : ''}`;
 }
 
 /** Host'un (cluster, route) satırları: route düzeyi istek çipinin ipucu. */
@@ -414,8 +415,9 @@ function Trafik({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
         {rt.olculemedi > 0 && ` (${Z.routeSebepleri(rt.sebepler)})`}
         {rt.reqSon != null && ` · son gün istek ${fmtNumber(rt.reqSon)}`}
         {rt.connSon != null && ` · son gün bağlantı ${fmtNumber(rt.connSon)}`}
-        {rt.req7 != null && ` · 7 gün istek ${fmtNumber(rt.req7)}`}
-        {rt.conn7 != null && ` · 7 gün bağlantı ${fmtNumber(rt.conn7)}`}
+        {rt.req7 != null && ` · ${Z.routeGunEtiketi(rt.olculenGun)} istek ${fmtNumber(rt.req7)}`}
+        {rt.conn7 != null &&
+          ` · ${Z.routeGunEtiketi(rt.olculenGun)} bağlantı ${fmtNumber(rt.conn7)}`}
         {rt.sonGun ? ` · son gün ${rt.sonGun}` : ''}
         {rt.genisPencere ? ' · geniş pencere (ilk koşu 14 gün)' : ''}
       </span>,

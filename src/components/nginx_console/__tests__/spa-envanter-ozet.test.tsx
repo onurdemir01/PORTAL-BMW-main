@@ -1376,6 +1376,14 @@ describe('SPA Envanter Özeti', () => {
     });
     expect(Z.routeTrafikMetni(null)).toBeNull();
     expect(Z.routeTrafikMetni({ ...routeOlc, durum: null })).toBeNull();
+    // Eksik gün: toplam "7 gün" yazmaz, ölçülen gün sayısını yazar; sebep metni var.
+    const kisa = Z.routeTrafikMetni({ ...routeOlc, durum: 'yok', olculenGun: 2 })!;
+    expect(kisa.title).toContain('2 ölçülen gün istek 0');
+    expect(kisa.title).not.toContain('7 gün');
+    expect(Z.routeTrafikMetni({ ...routeOlc, durum: 'yok', olculenGun: 7 })!.title).toContain(
+      '7 gün istek 0',
+    );
+    expect(Z.routeSebebi('eksik-gun')).toBe('cluster’ın taranan bir gününde route satırı yok');
 
     const odeme: SpaOzetSatir = {
       ...ODEME,

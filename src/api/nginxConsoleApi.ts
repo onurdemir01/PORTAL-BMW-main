@@ -597,7 +597,7 @@ export interface SpaOzetRouteIstekSayac {
   var: number;
   yok: number;
   olculemedi: number;
-  /** okunamadi | tablo-yok | kume-olculmedi | kesildi | baglanti-olculmedi | seri-yok | bayat */
+  /** okunamadi | tablo-yok | kume-olculmedi | kesildi | baglanti-olculmedi | seri-yok | eksik-gun | bayat */
   sebepler: Record<string, number>;
   passthroughVar: number;
 }
@@ -607,6 +607,8 @@ export interface SpaOzetRouteIstek extends SpaOzetRouteIstekSayac {
   reqSon: number | null;
   connSon: number | null;
   sonGun: string | null;
+  /** Toplamların geldiği en az ölçülen gün sayısı (7'den az olabilir); ölçülen yoksa null. */
+  olculenGun?: number | null;
   /** İlk koşu 14 günlük pencereyle yazıldı (window_hours > 24). */
   genisPencere: boolean;
 }
@@ -626,6 +628,8 @@ export interface SpaOzetRouteTrafikSatiri {
   reqSon: number | null;
   connSon: number | null;
   sonGun: string | null;
+  /** Toplamların geldiği ölçülen gün sayısı; ölçülemedi ise null. */
+  olculenGun?: number | null;
   bayat: boolean;
   genisPencere: boolean;
 }
@@ -777,7 +781,7 @@ export interface SpaOzetVeriSagligi {
   /** OCP router route trafiği (S8 istek kanıtı; iş zamanlaması sahada doğrulanmadı). */
   routeTrafik: SpaOzetKaynak & {
     sonGun?: string | null;
-    kumeler?: { beklenen: number; taze: number; baglantiOlculen: number };
+    kumeler?: { beklenen: number; taze: number; baglantiOlculen: number; eksikGunlu?: number };
     kesildi?: boolean;
     kolonYok?: boolean;
     tabloSonGun?: string | null;

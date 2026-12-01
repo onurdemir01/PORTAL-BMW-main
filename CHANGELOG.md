@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx Hub › SPA Uygulamaları › Özet: S8 route düzeyi istek, eksik gün ve takvim, 2026-12-02 inceleme; S8 SAYILARI DEĞİŞEBİLİR)
+
+- **Eksik gün artık "yok" değil:** route "istek yok" ancak cluster'ın son 7 günde tarandığı **her** günde route satırı varsa ve passthrough'ta **her** satır gününde bağlantı sayacı ölçüldüyse denir. Aksi halde route "ölçülemedi" (yeni sebep **eksik-gun**: cluster'ın taranan bir gününde route satırı yok; ya da **baglanti-olculmedi**: `conn_total` eklenmeden önceki NULL günler). Böyle satırlarda S8 Dynatrace'e düşer; route "yok" diyerek Dynatrace "var"ı çelişkiyle ezmez.
+- Toplamlar gerçek gün sayısıyla yazılır: cluster pencerenin tamamını taramadıysa "7 gün istek 0" yerine "**n ölçülen gün** istek 0" (yanıtta `olculenGun`).
+- Veri sağlığı › **OCP route trafiği**: beklenen PROD cluster'ın penceresinde taranmayan gün varsa **kısmi** ("n cluster'ın 7 günlük penceresinde taranmayan gün var"; bugünün koşusu henüz yoksa eksik sayılmaz). Kurum ayarında `ocp.ortamKumeleri.ark.prod` boşsa artık "taze 0/0" değil **kısmi** + sebep.
+- Pencere takvimi: `@bugun` yükleyicinin `scan_date` takvimiyle aynı kurum günü (Europe/Istanbul; TR 00:00-03:00 arası UTC günü bir gün geride kalıp pencere 8 gün oluyordu) ve pencere iki uçlu (`BETWEEN bugün-6 AND bugün`): tam 7 gün. Gün sayıları `COUNT(DISTINCT scan_date)`.
+- Test: `route-trafik` RT4 (iki uçlu pencere, DISTINCT gün sayıları) ve RT7 (yeni, gece yarısı kurum günü), `sinirsiz-db-okumalari` DB10 (pencere iki uçlu ve kurum günü kilidi; daha sıkı), `spa-envanter-ozet` SO33 (n)-(r) / SO34 `olculenGun`, `spa-envanter-birlestir` EB26 (yeni) ve EB24 (`eksikGunlu` alanı), UI OZ20 (gün etiketi, sebep metni). Fikstürler yeni sözleşmeyle cluster / route gün sayısı taşır.
+
 ### Changed (Nginx Hub › SPA Uygulamaları › Özet: 404 riski (S8) istek kanıtı OCP route düzeyinden, 2026-12-02; S8 SAYILARI DEĞİŞEBİLİR)
 
 - **S8'in "istek alıyor mu" kanıtı artık önce OCP router route düzeyinden** (`dbo.BMW_Openshift_Route_Traffic`, son 7 gün; passthrough route yalnız router bağlantı sayacıyla `conn_total` görünür), ölçülemediyse eskisi gibi Dynatrace uygulama düzeyinden (kullanıcı kararı). İlgili route: uzun (kısa DNS hariç) ve passthrough ya da host'u DNS geçiş kapsamında. Route düzeyi "yok" derken Dynatrace "var" diyorsa hüküm `istek-yok` olur ve **çelişki** olarak işaretlenir (Dynatrace kısa DNS, küme içi ve eski RP proxy trafiğini de sayar). Bu yüzden bazı satırlar 404 riskinden "istek almıyor"a geçebilir ya da tersi.
