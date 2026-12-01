@@ -8,12 +8,15 @@
 //   - "Ölçülemedi" hiçbir yerde "yok" ya da "0" yazılmaz.
 //   - Admin olmayana sınıf / networkDomain gelmez: o hücreler "yetki gerekir" yazar.
 //   - OCP sürümü (V, 2026-12-02) yalnız Admin'e: bilgi kartı (puansız), Admin olmayana sütun ve kart kapalı.
+//   - 404 hükmünün istek kanıtı (2026-12-02) önce OCP router route düzeyi, ölçülemediyse Dynatrace; route düzeyi
+//     ölçülemedi "0" / "yok" yazmaz, sebebiyle gri çiptir. Passthrough sayısı "bağlantı"dır, "istek" değil.
 import type {
   SpaOzetBilgiKart,
   SpaOzetFilo,
   SpaOzetKart,
   SpaOzetOcpSurum,
   SpaOzetOrtam,
+  SpaOzetRouteIstek,
   SpaOzetSatir,
   SpaOzetSinif,
   SpaOzetSunucu,
@@ -90,6 +93,7 @@ export const VERI_KAYNAK_ADI = {
   dynatrace: 'Dynatrace',
   rp: 'RP denetimi',
   ocp: 'OCP sürümü (App Hub)',
+  routeTrafik: 'OCP route trafiği',
 } as const;
 export type VeriKaynakId = keyof typeof VERI_KAYNAK_ADI;
 export const VERI_KAYNAKLARI = Object.keys(VERI_KAYNAK_ADI) as readonly VeriKaynakId[];
@@ -255,6 +259,55 @@ const ISTEK: Record<string, Cip> = {
   'olcum-yok': { metin: 'Dynatrace ölçümü yok', ton: 'neutral' },
 };
 export const istekCipi = (i: string): Cip => ISTEK[i] || { metin: i, ton: 'neutral' };
+
+const ROUTE_ISTEK: Record<string, Cip> = {
+  var: { metin: 'route isteği var', ton: 'info' },
+  yok: { metin: 'route isteği yok', ton: 'neutral' },
+  olculemedi: { metin: 'route ölçülemedi', ton: 'neutral' },
+};
+const ROUTE_SEBEP: Record<string, string> = {
+  'seri-yok': 'router bu route için seri üretmedi',
+  'baglanti-olculmedi': 'bağlantı sayacı ölçülemedi',
+  'kume-olculmedi': 'cluster son 7 günde taranmadı',
+  bayat: 'route trafiği verisi bayat',
+  okunamadi: 'route trafiği okunamadı',
+  'tablo-yok': 'route trafiği tablosu yok (iş kurulmamış)',
+  kesildi: 'satır tavanı aşıldı, route okunmadı',
+};
+export const routeSebebi = (s: string | null | undefined) => (s ? ROUTE_SEBEP[s] || s : '');
+/** Route düzeyi istek çipi: ölçülemedi gri ve sebebiyle (hiçbir zaman "0" / "yok" değil). */
+export function routeIstekCipi(d: string | null | undefined, sebep?: string | null): Cip {
+  if (!d)
+    return {
+      metin: '—',
+      ton: 'info',
+      title: 'Route düzeyi istek uygulanamaz (kısa DNS / PROD dışı)',
+    };
+  const c = ROUTE_ISTEK[d] || { metin: d, ton: 'neutral' as Ton };
+  return d === 'olculemedi' && sebep ? { ...c, title: routeSebebi(sebep) } : c;
+}
+/** Ölçülemeyen route'ların sebepleri (en çok görülen önce): "router bu route için seri üretmedi 2, ...". */
+export function routeSebepleri(sebepler: Record<string, number> | null | undefined): string {
+  return Object.entries(sebepler || {})
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([k, n]) => `${routeSebebi(k)} ${n}`)
+    .join(', ');
+}
+/** Route düzeyi trafik hücresi (PROD satırı, ilgili route varsa); yoksa null. */
+export function routeTrafikMetni(r: SpaOzetRouteIstek | null | undefined): Cip | null {
+  if (!r || !r.durum) return null;
+  const c = routeIstekCipi(r.durum);
+  const sayac = `var ${r.var} · yok ${r.yok} · ölçülemedi ${r.olculemedi} / ilgili ${r.ilgili}`;
+  if (r.durum === 'olculemedi') return { ...c, title: `${sayac}; ${routeSebepleri(r.sebepler)}` };
+  const toplam = [
+    r.req7 != null ? `7 gün istek ${r.req7}` : '',
+    r.conn7 != null ? `7 gün bağlantı ${r.conn7}` : '',
+    r.sonGun ? `son gün ${r.sonGun}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return { ...c, title: [sayac, toplam].filter(Boolean).join(' · ') };
+}
 
 const KAYNAK: Record<string, string> = {
   'nd+route': 'networkDomain + uzun route',
@@ -618,7 +671,35 @@ function s8Cumlesi(s: SpaOzetSatir): string {
   if (x.eskiRpTrafigi)
     eski = ' Eski RP bu adrese proxy ediyor; istek sayısının bir kısmı oradan olabilir.';
   else if (x.eskiRpTrafigi === null) eski = ' Eski RP ölçülemedi.';
-  return `${s8Metni(x.hukum)} (uzun passthrough ${x.uzunPassthrough}, intranet filo: ${x.intranetFilo}).${kaynak}${eski}${dnsCumlesi(x)}`;
+  return `${s8Metni(x.hukum)} (uzun passthrough ${x.uzunPassthrough}, intranet filo: ${x.intranetFilo}).${kaynak}${eski}${dnsCumlesi(x)}${istekKaynakCumlesi(x)}`;
+}
+
+/** S8 istek kanıtının kaynağı: route düzeyi (kaç route ölçüldü) ya da Dynatrace (route neden ölçülemedi). */
+function istekKaynakCumlesi(x: NonNullable<SpaOzetSatir['s8']>): string {
+  if (!x.istekKaynak) return '';
+  const r = x.routeIstek;
+  let c: string;
+  if (x.istekKaynak === 'route')
+    c = ` İstek: route düzeyi (${r ? r.var + r.yok : 0} route ölçüldü${r?.passthroughVar ? `; ${r.passthroughVar} passthrough route bağlantı aldı, bağlantı istek değildir` : ''}).`;
+  else if (r?.durum === 'olculemedi')
+    c = ` İstek: Dynatrace (route düzeyi ölçülemedi: ${routeSebepleri(r.sebepler)}).`;
+  else c = ' İstek: Dynatrace (route düzeyi uygulanamaz).';
+  if (x.istekCeliski)
+    c +=
+      ' Dynatrace istek gösteriyor ama uzun route’lardan istek yok (kısa DNS / küme içi / eski RP olabilir).';
+  return c;
+}
+
+/** CSV route isteği / istek kaynağı hücreleri (PROD değilse boş; S8 sınıfa bağlı, kaynak yalnız Admin). */
+function routeCsv(s: SpaOzetSatir): [string, string] {
+  const r = s.trafik.route;
+  let istek = '';
+  if (r?.durum === 'olculemedi') istek = `ölçülemedi: ${routeSebepleri(r.sebepler)}`;
+  else if (r?.durum) istek = routeIstekCipi(r.durum).metin;
+  let kaynak = '';
+  if (s.s8?.istekKaynak) kaynak = s.s8.istekKaynak === 'route' ? 'route' : 'Dynatrace';
+  else if (s.deploy && !s.sinif) kaynak = 'yetki gerekir';
+  return [istek, kaynak];
 }
 
 // ── Adres durumu ──────────────────────────────────────────────────────────────────────────────
@@ -825,6 +906,8 @@ export const CSV_BASLIK = [
   'Yerleşim',
   '404 riski',
   'Sorunlar',
+  'Route isteği',
+  'İstek kaynağı',
   'Dynatrace isteği',
   'RP isteği',
 ] as const;
@@ -879,6 +962,7 @@ export function csvSatirlari(satirlar: readonly SpaOzetSatir[]): string[][] {
     sorunCipleri(s)
       .map((c) => c.metin)
       .join('; '),
+    ...routeCsv(s),
     trafikMetni(s).metin,
     s.trafik.rpIstek,
   ]);

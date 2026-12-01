@@ -60,6 +60,14 @@
 //        okuma hukum vermez, etiketi korur; paket yok uygulanamaz; iki filo / iki cluster etiketi farkli
 //   SO32 V ocp bilgi karti: sayi = SORU_SUZGECI.ocp (yalniz PROD, yalniz fark), olculemedi / bayat ayri;
 //        puan ve sorunlar ocpSurum'dan bagimsiz, eslesen satir onem.bilgiler'de; KATMAN'da yok
+//   SO33 routeTrafikHukmu (N2, route duzeyi istek): eksik satir / NULL baglanti / bayat / kesildi / son gunde
+//        seri yok -> olculemedi sebebiyle ('yok' DEGIL); var http | baglanti; bayat trafik yine var; genis pencere
+//   SO34 uygulamaRouteIstegi: ilgili = uzun ve (passthrough | DNS kapsami); kisa DNS sayilmaz; cluster|route
+//        tekil; kismi olcum 'yok' DEGIL; toplamlar yalniz olculenden (yoksa null); buyuk / kucuk harf duyarsiz
+//   SO35 etkinIstek x s8Hukmu: route var / yok karar verir (celiski: route yok + Dynatrace var); olculemedi ya
+//        da verilmezse Dynatrace (eski cagiran ayni hukum)
+//   SO36 ozetle S8 istek kaynagi kirilimi (aday satirlar): route var / yok / olculemedi, kaynak, celiski,
+//        istek alan passthrough route, seri-yok route; kart = SORU_SUZGECI.s8
 'use strict';
 
 const { test } = require('node:test');
@@ -1865,4 +1873,275 @@ test('SO32 ozetle ocp bilgi karti: sayi = suzgec, olculemedi / bayat ayri; puan 
     assert.equal(ile.bilgiler.includes('ocp'), O.SORU_SUZGECI.ocp(r));
   }
   assert.ok(!O.KATMAN.some(([kk]) => kk === 'ocp'), 'ocp puanli katmana girdi');
+});
+
+// ── N2: route duzeyi istek (OCP router; S8 kaniti, 2026-12-02) ──────────────────────────────────
+
+const RT_SIMDI = Date.parse('2026-12-02T10:00:00Z');
+const kume = (o = {}) => ({ sonGun: '2026-12-02', connSonGun: '2026-12-02', ...o });
+const kayit = (o = {}) => ({
+  req7: 0,
+  conn7: 0,
+  connGun: 7,
+  reqSon: 0,
+  connSon: 0,
+  sonGun: '2026-12-02',
+  maxPencere: 24,
+  ...o,
+});
+const rth = (k, c, o = {}) =>
+  O.routeTrafikHukmu(k, c, { term: 'reencrypt', nowMs: RT_SIMDI, tazeGun: 2, ...o });
+
+test('SO33 routeTrafikHukmu: olculemedi != yok tablosu', () => {
+  const pt = { term: 'passthrough' };
+  const d = (h) => [h.durum, h.sebep, h.kaynak];
+  // (a) cluster taze, route satiri yok -> seri-yok (HAProxy seri uretmedi)
+  assert.deepEqual(d(rth(undefined, kume())), ['olculemedi', 'seri-yok', null]);
+  // (b) passthrough, cluster'in son gununde baglanti olculmedi -> baglanti-olculmedi
+  assert.deepEqual(d(rth(undefined, kume({ connSonGun: null }), pt)), [
+    'olculemedi',
+    'baglanti-olculmedi',
+    null,
+  ]);
+  assert.equal(rth(undefined, kume(), { ...pt, kolonYok: true }).sebep, 'baglanti-olculmedi');
+  // (c) passthrough, HTTP 0, baglanti NULL -> olculemedi (NULL 0 DEGIL)
+  const c = rth(kayit({ conn7: null, connGun: 0, connSon: null }), kume({ connSonGun: null }), pt);
+  assert.deepEqual(d(c), ['olculemedi', 'baglanti-olculmedi', null]);
+  assert.equal(c.conn7, null, 'NULL baglanti 0 yazildi');
+  assert.equal(rth(kayit(), kume(), { ...pt, kolonYok: true }).durum, 'olculemedi');
+  // (d) baglanti > 0 -> var / baglanti
+  assert.deepEqual(d(rth(kayit({ conn7: 4, connSon: 1 }), kume(), pt)), ['var', null, 'baglanti']);
+  // (e) HTTP istek > 0 (reencrypt) -> var / http
+  assert.deepEqual(d(rth(kayit({ req7: 9, conn7: null }), kume())), ['var', null, 'http']);
+  // (f) hepsi 0, baglanti olculdu, taze -> yok
+  assert.deepEqual(d(rth(kayit(), kume(), pt)), ['yok', null, null]);
+  assert.deepEqual(d(rth(kayit({ conn7: null, connSon: null }), kume())), ['yok', null, null]);
+  // (g) hepsi 0 ama cluster 3 gun eski -> bayat
+  const eski = kume({ sonGun: '2026-11-29', connSonGun: '2026-11-29' });
+  assert.deepEqual(d(rth(kayit({ sonGun: '2026-11-29' }), eski)), ['olculemedi', 'bayat', null]);
+  // (h) bayat cluster'da kayitli trafik kanittir: var + bayat isareti
+  const h = rth(kayit({ req7: 3, sonGun: '2026-11-29' }), eski);
+  assert.deepEqual([h.durum, h.bayat], ['var', true]);
+  // (i) okuma hatasi / tablo yok / cluster taranmadi
+  assert.equal(rth(kayit({ req7: 3 }), kume(), { okunamadi: 'db yok' }).sebep, 'okunamadi');
+  assert.equal(rth(undefined, kume(), { tabloYok: true }).sebep, 'tablo-yok');
+  assert.equal(rth(undefined, undefined).sebep, 'kume-olculmedi');
+  // (j) ilk 14 gunluk kosu -> genisPencere
+  assert.equal(rth(kayit({ req7: 1, maxPencere: 336 }), kume()).genisPencere, true);
+  assert.equal(rth(kayit({ req7: 1 }), kume()).genisPencere, false);
+  // (k) satir tavani kesti: seri-yok DEGIL, kesildi
+  assert.equal(rth(undefined, kume(), { ...pt, kesildi: true }).sebep, 'kesildi');
+  // (l) route cluster'in son gununde seri uretmedi: o gun bilinmiyor, 'yok' DENMEZ
+  assert.deepEqual(d(rth(kayit({ sonGun: '2026-12-01' }), kume())), [
+    'olculemedi',
+    'seri-yok',
+    null,
+  ]);
+  // (m) passthrough: pencerede baglanti olculdu ama son gun NULL -> yok DENMEZ
+  assert.equal(rth(kayit({ connSon: null }), kume(), pt).durum, 'olculemedi');
+});
+
+const ra = (cluster, route, host, term) => ({ cluster, route, host, term });
+const rtIndeks = (routelar = {}, kumeler = { 'ark-prod-a': kume() }) => ({
+  routelar: new Map(Object.entries(routelar)),
+  kumeler: new Map(Object.entries(kumeler)),
+});
+const uri = (anahtarlar, rt, o = {}) =>
+  O.uygulamaRouteIstegi(anahtarlar, rt, {
+    namespace: 'odeme-prod',
+    dnsEslesenHostlar: [],
+    nowMs: RT_SIMDI,
+    tazeGun: 2,
+    ...o,
+  });
+
+test('SO34 uygulamaRouteIstegi: ilgili route, tekillik, kismi olcum yok DEGIL, kucuk harf', () => {
+  const uzunP = ra('ark-prod-a', 'odeme', 'odeme-ui-odeme-prod.apps.x.invalid', 'passthrough');
+  const kisaP = ra('ark-prod-a', 'odeme-kisa', 'odeme-ui', 'passthrough');
+  const uzunR = ra('ark-prod-a', 'odeme-r', 'odeme-r-odeme-prod.apps.x.invalid', 'reencrypt');
+  const dnsR = ra('ark-prod-a', 'odeme-app', 'odeme-app-ui-odeme-prod.apps.x.invalid', 'reencrypt');
+  const var_ = kayit({ conn7: 5, connSon: 1 });
+  const yok = kayit();
+  // Kisa DNS route hic sayilmaz (verisi olsa da); DNS disi reencrypt ilgili degil.
+  const r1 = uri(
+    [uzunP, kisaP, uzunR],
+    rtIndeks({
+      'ark-prod-a|odeme-prod|odeme': yok,
+      'ark-prod-a|odeme-prod|odeme-kisa': var_,
+      'ark-prod-a|odeme-prod|odeme-r': kayit({ req7: 50 }),
+    }),
+  );
+  assert.deepEqual([r1.durum, r1.ilgili, r1.yok], ['yok', 1, 1], 'kisa DNS ya da DNS disi sayildi');
+  assert.deepEqual(
+    r1.routelar.map((r) => [r.route, r.ilgili]),
+    [
+      ['odeme', true],
+      ['odeme-r', false],
+    ],
+  );
+  // DNS kapsamindaki reencrypt ilgili.
+  const r2 = uri([dnsR], rtIndeks({ 'ark-prod-a|odeme-prod|odeme-app': kayit({ req7: 2 }) }), {
+    dnsEslesenHostlar: ['ODEME-APP-UI-odeme-prod.apps.x.invalid'],
+  });
+  assert.deepEqual([r2.durum, r2.ilgili, r2.var, r2.req7], ['var', 1, 1, 2]);
+  // Ayni cluster|route iki kez: bir kez.
+  assert.equal(
+    uri([uzunP, { ...uzunP }], rtIndeks({ 'ark-prod-a|odeme-prod|odeme': yok })).ilgili,
+    1,
+  );
+  // 1 var + 1 olculemedi -> var; 1 yok + 1 olculemedi -> olculemedi (yok DEGIL).
+  const ikinci = ra('ark-prod-a', 'odeme-2', 'odeme-2-odeme-prod.apps.x.invalid', 'passthrough');
+  const r3 = uri([uzunP, ikinci], rtIndeks({ 'ark-prod-a|odeme-prod|odeme': var_ }));
+  assert.deepEqual([r3.durum, r3.var, r3.olculemedi, r3.passthroughVar], ['var', 1, 1, 1]);
+  const r4 = uri([uzunP, ikinci], rtIndeks({ 'ark-prod-a|odeme-prod|odeme': yok }));
+  assert.deepEqual([r4.durum, r4.sebepler], ['olculemedi', { 'seri-yok': 1 }]);
+  // Toplamlar yalniz olculenlerden; hic olculen yoksa null (0 DEGIL).
+  assert.deepEqual([r4.req7, r4.conn7], [0, 0]);
+  const r5 = uri([ikinci], rtIndeks());
+  assert.deepEqual([r5.req7, r5.conn7, r5.reqSon, r5.sonGun], [null, null, null, null]);
+  // Satiri olan ama olculemeyen route (son gunde seri yok) toplama girmez: 0 DEGIL null.
+  const r5b = uri(
+    [uzunP],
+    rtIndeks({ 'ark-prod-a|odeme-prod|odeme': kayit({ sonGun: '2026-12-01' }) }),
+  );
+  assert.deepEqual([r5b.durum, r5b.req7, r5b.conn7, r5b.sonGun], ['olculemedi', null, null, null]);
+  // Ilgili route yok -> null (uygulanamaz).
+  assert.equal(uri([kisaP, uzunR], rtIndeks()).durum, null);
+  assert.equal(uri([], rtIndeks()).durum, null);
+  // Buyuk / kucuk harf duyarsiz birlesme (cluster, ns, route).
+  const buyuk = ra('ARK-Prod-A', 'Odeme', 'odeme-ui-odeme-prod.apps.x.invalid', 'passthrough');
+  assert.equal(
+    uri([buyuk], rtIndeks({ 'ark-prod-a|odeme-prod|odeme': var_ }), { namespace: 'Odeme-PROD' })
+      .durum,
+    'var',
+  );
+  // Okuma hatasi: her ilgili route okunamadi.
+  const r6 = uri([uzunP], rtIndeks({ 'ark-prod-a|odeme-prod|odeme': var_ }), { okunamadi: 'x' });
+  assert.deepEqual([r6.durum, r6.sebepler], ['olculemedi', { okunamadi: 1 }]);
+});
+
+test('SO35 etkinIstek x s8Hukmu: route olculduyse route, aksi Dynatrace; celiski', () => {
+  const rt = O.routeSinifi([{ host: uzunHost('kart-ui'), term: 'passthrough' }], {
+    namespace: NS,
+  });
+  const dep = O.prodDeploy({ isSinifi: 'internet', beklenenFilo: 'glomo', filolar: ucFilo() });
+  const ri = (durum) => ({
+    durum,
+    ilgili: 1,
+    var: durum === 'var' ? 1 : 0,
+    yok: durum === 'yok' ? 1 : 0,
+    olculemedi: durum === 'olculemedi' ? 1 : 0,
+    sebepler: durum === 'olculemedi' ? { 'seri-yok': 1 } : {},
+    passthroughVar: durum === 'var' ? 1 : 0,
+    routelar: [],
+  });
+  const s8 = (istek, routeIstek) =>
+    O.s8Hukmu({
+      ortam: 'prod',
+      sinif: { isSinifi: 'internet', sinifKaynak: 'nd+route' },
+      route: rt,
+      istek,
+      deploy: dep,
+      ...(routeIstek === undefined ? {} : { routeIstek }),
+    });
+  const ozetle = (h) => [h.hukum, h.istek, h.istekKaynak, h.istekCeliski];
+  assert.deepEqual(ozetle(s8('yok', ri('var'))), ['404-riski', 'var', 'route', false]);
+  assert.deepEqual(ozetle(s8('var', ri('yok'))), ['istek-yok', 'yok', 'route', true]);
+  assert.deepEqual(ozetle(s8('var', ri('olculemedi'))), ['404-riski', 'var', 'dynatrace', false]);
+  assert.deepEqual(ozetle(s8('olculemedi', ri('olculemedi'))), [
+    'istek-olculemedi',
+    'olculemedi',
+    'dynatrace',
+    false,
+  ]);
+  assert.deepEqual(ozetle(s8('var', null)), ['404-riski', 'var', 'dynatrace', false]);
+  // Liste satirinda route listesi tasinmaz (yalniz sayaclar).
+  const v = s8('yok', ri('var'));
+  assert.deepEqual(v.routeIstek, {
+    durum: 'var',
+    ilgili: 1,
+    var: 1,
+    yok: 0,
+    olculemedi: 0,
+    sebepler: {},
+    passthroughVar: 1,
+  });
+  // Eski cagiran (routeIstek yok): hukum Dynatrace'ten, eskisiyle ayni.
+  for (const istek of ['var', 'yok', 'servis-yok', 'olculemedi', undefined]) {
+    const eski = s8(istek);
+    assert.equal(eski.istekKaynak, 'dynatrace');
+    assert.equal(eski.routeIstek, null);
+    assert.equal(
+      eski.hukum,
+      istek === 'var' ? '404-riski' : istek === 'yok' ? 'istek-yok' : 'istek-olculemedi',
+    );
+  }
+  assert.deepEqual(O.etkinIstek(undefined, undefined), {
+    istek: 'olcum-yok',
+    kaynak: 'dynatrace',
+    celiski: false,
+  });
+});
+
+test('SO36 ozetle S8 kaynak kirilimi: aday satirlardan; kart = SORU_SUZGECI.s8', () => {
+  const s8 = (o) => ({ aday: true, risk404: false, hukum: 'istek-yok', seviye: 'uyari', ...o });
+  const routeIstek = (durum, o = {}) => ({
+    durum,
+    ilgili: 2,
+    var: 0,
+    yok: 0,
+    olculemedi: 0,
+    sebepler: {},
+    passthroughVar: 0,
+    ...o,
+  });
+  const satirlar = [
+    satir({
+      s8: s8({
+        hukum: '404-riski',
+        seviye: 'ihlal',
+        risk404: true,
+        istekKaynak: 'route',
+        routeIstek: routeIstek('var', { passthroughVar: 2 }),
+      }),
+    }),
+    satir({
+      s8: s8({ istekKaynak: 'route', istekCeliski: true, routeIstek: routeIstek('yok') }),
+    }),
+    satir({
+      s8: s8({
+        hukum: '404-riski',
+        seviye: 'ihlal',
+        risk404: true,
+        istekKaynak: 'dynatrace',
+        routeIstek: routeIstek('olculemedi', { sebepler: { 'seri-yok': 2, bayat: 1 } }),
+      }),
+    }),
+    // Aday degil: sayilmaz.
+    satir({
+      s8: {
+        aday: false,
+        risk404: false,
+        hukum: null,
+        istekKaynak: 'route',
+        routeIstek: routeIstek('var', { passthroughVar: 5 }),
+      },
+    }),
+  ];
+  const k = O.ozetle(satirlar).kartlar.s8;
+  const x = k.kirilim;
+  assert.deepEqual(
+    [
+      x.routeVar,
+      x.routeYok,
+      x.routeOlculemedi,
+      x.routeKaynakli,
+      x.dynatraceKaynakli,
+      x.istekCeliski,
+      x.passthroughIstekli,
+      x.routeSeriYok,
+    ],
+    [1, 1, 1, 2, 1, 1, 2, 2],
+  );
+  assert.equal(k.sayi, satirlar.filter(O.SORU_SUZGECI.s8).length);
 });

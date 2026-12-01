@@ -12,6 +12,7 @@
 // hesaplanir: kirpma sonrasi kalan puan ya da sira ND'yi ele vermesin. Orada S6 uygulamanin BULUNDUGU
 // filolarda degerlendirilir (beklenen filo ND'den turer). Surum, paket, konfig ve route herkese acik. OCP surum
 // karsilastirmasi (V) ND'den turemez ama App Hub verisidir: kullanici karariyla (2026-12-02) yalniz Admin.
+// Route duzeyi istek (S8 kaniti, OCP router trafigi) ND'den turemez: trafik.route herkese; S8 karti Admin.
 //
 // OLCULEMEDI != YOK: okunamayan kaynak (SPA kesfi, networkDomain, dokum) yanita sebebiyle yazilir; SPA kesfi
 // okunamadiysa matris ve kartlar null doner (0 DEGIL).
@@ -240,8 +241,17 @@ function rpBilgisi(ctx, a, ns, app) {
   };
 }
 
-function trafikOf(a, rp) {
+/** Liste / ayrinti trafik ozeti: route duzeyi (route listesi haric). Toplamlar yalniz olculen route'lardan. */
+function routeIstekKisa(ri) {
+  if (!ri) return null;
+  const { routelar, ...k } = ri;
+  return k;
+}
+
+function trafikOf(a, rp, routeIstek) {
   return {
+    // OCP router route duzeyi (2026-12-02; PROD, ilgili uzun route'lar). networkDomain'den TUREMEZ: herkese.
+    route: routeIstekKisa(routeIstek),
     istek: a.istek || 'olcum-yok',
     reqShown: a.reqShown ?? null,
     pencereGun: a.usage?.windowDays ?? null,
@@ -300,8 +310,35 @@ function routeHostlari(a) {
 const dnsKalibiOf = (d) =>
   typeof d?.kalip === 'string' && d.kalip.trim() ? L(d.kalip) : OZ.VARSAYILAN_DNS_GECIS_KALIBI;
 
-/** PROD hukumleri (S2-S8). Sinif yoksa (Admin disi) sinifa bagli hukumler null. */
-function prodHukumleri(a, ctx, temel) {
+/** Uygulamanin DNS gecis kapsami (host + namespace + kalip; networkDomain'den TUREMEZ). */
+function dnsKapsamiOf(a, ctx, ns, route) {
+  return OZ.dnsGecisKapsami(routeHostlari(a), ns, {
+    kalip: ctx.dnsKalip,
+    uzunRoute: OZ.uzunRouteSayisi(route),
+    hostOkunmadi: route.sayac.hostOkunmadi,
+  });
+}
+
+/** Route duzeyi istek (OCP router, son 7 gun): ilgili = passthrough ya da DNS gecis kapsamindaki uzun host. */
+function routeIstegiOf(a, ctx, ns, dns) {
+  const rt = ctx.routeTrafik;
+  return OZ.uygulamaRouteIstegi(a.routeAnahtarlari || [], rt, {
+    namespace: ns,
+    dnsEslesenHostlar: dns.eslesenHostlar,
+    nowMs: ctx.nowMs,
+    tazeGun: GUNLUK_TAZE_GUN,
+    okunamadi: rt.okunamadi,
+    tabloYok: rt.tabloYok,
+    kolonYok: rt.kolonYok,
+    kesildi: rt.kesildi,
+  });
+}
+
+/**
+ * PROD hukumleri (S2-S8). Sinif yoksa (Admin disi) sinifa bagli hukumler null. dns / routeIstek ND'den
+ * bagimsiz, satirKur bir kez hesaplar (route istegi Admin disi satirin trafigine de gider).
+ */
+function prodHukumleri(a, ctx, temel, dns, routeIstek) {
   const { namespace: ns, uygulama: app, sinif, nd, route } = temel;
   const zayif = temel.nginxKaniti === 'zayif';
   const isSinifi = sinif ? sinif.isSinifi : null;
@@ -384,11 +421,8 @@ function prodHukumleri(a, ctx, temel) {
           deploy,
           zayif,
           eskiRpProxy: rp.eskiRpProxy,
-          dns: OZ.dnsGecisKapsami(routeHostlari(a), ns, {
-            kalip: ctx.dnsKalip,
-            uzunRoute: OZ.uzunRouteSayisi(route),
-            hostOkunmadi: route.sayac.hostOkunmadi,
-          }),
+          dns,
+          routeIstek,
         })
       : null,
   };
@@ -430,8 +464,10 @@ function satirKur(a, ctx, yetkili) {
     sinif,
     rp,
   };
+  const dns = prod ? dnsKapsamiOf(a, ctx, ns, route) : null;
+  const routeIstek = prod ? routeIstegiOf(a, ctx, ns, dns) : null;
   const hukum = prod
-    ? prodHukumleri(a, ctx, temel)
+    ? prodHukumleri(a, ctx, temel, dns, routeIstek)
     : { deploy: null, surum: null, config: null, yerlesim: null, esleniklik: null, s8: null };
   // V yalniz Admin hesabinda: Admin disi satir OCP verisinden hicbir sey tasimaz (puan / sira dahil).
   const ocpSurum =
@@ -446,9 +482,9 @@ function satirKur(a, ctx, yetkili) {
           surum: hukum.surum,
         })
       : null;
-  const satir = { ...temel, ...hukum, ocpSurum, trafik: trafikOf(a, rp) };
+  const satir = { ...temel, ...hukum, ocpSurum, trafik: trafikOf(a, rp, routeIstek) };
   delete satir.rp;
-  return { ...satir, onem: OZ.onemPuani(satir) };
+  return { ...satir, onem: OZ.onemPuani(satir), routeListesi: routeIstek?.routelar || null };
 }
 
 // ── Liste yaniti (kisa satir) ─────────────────────────────────────────────────────────────────
@@ -769,6 +805,48 @@ function ocpSagligi(ocp) {
   };
 }
 
+const enYeniGun = (gunler) => gunler.filter(Boolean).reduce((a, b) => (!a || b > a ? b : a), null);
+
+/**
+ * OCP router route trafigi (dbo.BMW_Openshift_Route_Traffic; is zamanlamasi sahada dogrulanmadi): okunamadi /
+ * olculmedi (tablo yok ya da son 7 gunde satir yok; son kosu gunuyle) / bayat (en yeni cluster gunu 2 gunden eski)
+ * / kismi (kurum ayarindaki bir ARK PROD cluster'i taze degil ya da son gununde baglanti olculmedi, conn_total
+ * kolonu yok, satir tavani kesti) / taze.
+ * @param {string[]|undefined} prodKumeler  kurum ayari ocp.ortamKumeleri.ark.prod
+ */
+function routeTrafikSagligi(rt, prodKumeler, nowMs) {
+  if (rt.okunamadi) return { durum: 'okunamadi', sebep: rt.okunamadi };
+  if (rt.tabloYok)
+    return { durum: 'olculmedi', sebep: 'tablo yok (route trafiği işi kurulmamış)', tablo: 'yok' };
+  const kumeler = rt.kumeler || new Map();
+  if (!kumeler.size)
+    return {
+      durum: 'olculmedi',
+      sebep: `son 7 günde satır yok (son koşu ${rt.tabloSonGun || 'hiç'})`,
+      tabloSonGun: rt.tabloSonGun || null,
+    };
+  const sonGun = enYeniGun([...kumeler.values()].map((k) => k.sonGun));
+  const beklenen = [...new Set((prodKumeler || []).map(L))];
+  const tazeMi = (k) => !!k && gunYasi(k.sonGun, nowMs) <= GUNLUK_TAZE_GUN;
+  const taze = beklenen.filter((c) => tazeMi(kumeler.get(c))).length;
+  const baglantiOlculen = beklenen.filter((c) => {
+    const k = kumeler.get(c);
+    return !!k?.sonGun && k.connSonGun === k.sonGun;
+  }).length;
+  let durum = 'taze';
+  if (gunYasi(sonGun, nowMs) > GUNLUK_TAZE_GUN) durum = 'bayat';
+  else if (taze < beklenen.length || baglantiOlculen < beklenen.length || rt.kolonYok || rt.kesildi)
+    durum = 'kismi';
+  return {
+    durum,
+    sonGun,
+    kumeler: { beklenen: beklenen.length, taze, baglantiOlculen },
+    kesildi: !!rt.kesildi,
+    kolonYok: !!rt.kolonYok,
+    tabloSonGun: rt.tabloSonGun || sonGun,
+  };
+}
+
 /**
  * Veri sagligi kaynaklari, ekran sirasiyla: [ad, hesap(g), yalnizAdmin]. Yeni kaynak YALNIZ buraya eklenir;
  * ozet.toplam listeden sayilir (elle yazilan sayi yok). yalnizAdmin kaynagi Admin disina hesaplanmadan
@@ -783,6 +861,11 @@ const VERI_KAYNAKLARI = Object.freeze([
   Object.freeze(['dynatrace', (g) => dynatraceSagligi(g.spa, g.nowMs), false]),
   Object.freeze(['rp', (g) => rpSagligi(g.spa, g.nowMs), false]),
   Object.freeze(['ocp', (g) => ocpSagligi(g.ocp), true]),
+  Object.freeze([
+    'routeTrafik',
+    (g) => routeTrafikSagligi(g.routeTrafik, g.ortamKumeleri?.prod, g.nowMs),
+    false,
+  ]),
 ]);
 const VERI_KAYNAK_ADLARI = Object.freeze(VERI_KAYNAKLARI.map(([ad]) => ad));
 
@@ -859,6 +942,18 @@ function ndBaglami(nd) {
   };
 }
 
+/** Route trafigi okumasi (route-trafik.cjs oku) -> hukum baglami; okunamadiysa her ilgili route olculemedi. */
+function routeTrafikBaglami(rt) {
+  return {
+    okunamadi: rt?.okunamadi || null,
+    tabloYok: !!rt?.tabloYok,
+    kolonYok: !!rt?.kolonYok,
+    kesildi: !!rt?.kesildi,
+    kumeler: rt?.kumeler instanceof Map ? rt.kumeler : new Map(),
+    routelar: rt?.routelar instanceof Map ? rt.routelar : new Map(),
+  };
+}
+
 /** OCP surum okumasi -> (ns|app) haritasi; okunamadiysa sebep (her satir olculemedi). */
 function ocpBaglami(ocp) {
   const harita = new Map();
@@ -922,6 +1017,7 @@ function listeYaniti(g, satirlar, admin, ctx) {
  *            hesaplandi?: string|null, rpKapsam?: object, rpDetay?: Map<string, Map<string, object>>},
  *          nd: {okunamadi?: string|null, uygulamalar?: object[], sonKosu?: object|null, kesildi?: boolean},
  *          ocp?: {okunamadi?: string|null, uygulamalar?: object[], sonKosu?: object|null, kesildi?: boolean},
+ *          routeTrafik?: ReturnType<typeof routeTrafikGirdisi>,
  *          filolar: {id: string, label?: string, hosts: string[]}[], filoBilgisi?: object,
  *          veriler: Map<string, object>, servisSonuc?: object|null, eskiGruplar?: {glomo?: string[],
  *          other?: string[]}, kural?: {kip?: string, kaynak?: string, hata?: string|null},
@@ -937,6 +1033,8 @@ function ozetKur(girdi) {
     nd: girdi.nd || {},
     // OCP surum okuyucusu baglanmadiysa okunamadi (bos liste "etiket yok" sanilmasin).
     ocp: girdi.ocp || { okunamadi: 'OCP sürüm okuması yapılmadı' },
+    // Route trafigi okuyucusu baglanmadiysa okunamadi (S8 Dynatrace'e duser; route 'yok' sanilmaz).
+    routeTrafik: girdi.routeTrafik || { okunamadi: 'route trafiği okuması yapılmadı' },
     sunucular: sunucuBaglami(girdi.filolar, girdi.veriler, nowMs),
   };
   const apps = g.spa.okunamadi ? [] : g.spa.apps || [];
@@ -949,6 +1047,7 @@ function ozetKur(girdi) {
     dnsKalip: dnsKalibiOf(g.dnsGecis),
     nd: ndBaglami(g.nd),
     ocp: ocpBaglami(g.ocp),
+    routeTrafik: routeTrafikBaglami(g.routeTrafik),
     prodKumeler: new Set((g.ortamKumeleri?.prod || []).map(L)),
     sunucular: g.sunucular,
     tanim: tanimIndeksi(g.servisSonuc),
@@ -981,6 +1080,9 @@ function ozetKur(girdi) {
   // V satir ayrintisi (yalniz Admin): cluster basina tam imaj yolu.
   const ocpClusterlar = new Map();
   for (const r of adminSatir) if (r.ocpSurum) ocpClusterlar.set(r.anahtar, r.ocpSurum.clusterlar);
+  // Route duzeyi trafik ayrintisi (herkese; ND'den bagimsiz, Admin disi satirla ayni): uzun route basina hukum.
+  const routeTrafikleri = new Map();
+  for (const r of yetkisizSatir) if (r.routeListesi) routeTrafikleri.set(r.anahtar, r.routeListesi);
   const harita = (y) => new Map(y.satirlar.map((s) => [s.anahtar, s]));
   return {
     admin,
@@ -989,6 +1091,7 @@ function ozetKur(girdi) {
       sunucular: ctx.sunucular,
       ndHarita: ctx.nd.harita,
       ocpClusterlar,
+      routeTrafikleri,
       dnsKalip: ctx.dnsKalip,
       uygulamalar,
       admin: harita(admin),
@@ -1045,6 +1148,21 @@ function ocpGirdisi(o) {
     uygulamalar: v?.uygulamalar || [],
     sonKosu: v?.sonKosu || null,
     kesildi: !!v?.kesildi,
+  };
+}
+
+/** Route trafigi okumasi (route-trafik.cjs oku) -> ozetKur girdisi; hata okunamadi (route 'yok' DEGIL). */
+function routeTrafikGirdisi(o) {
+  if (okunamadiMi(o)) return { okunamadi: o.okunamadi };
+  const v = o?.deger || {};
+  return {
+    okunamadi: v.okunamadi || null,
+    tabloYok: !!v.tabloYok,
+    kolonYok: !!v.kolonYok,
+    kesildi: !!v.kesildi,
+    tabloSonGun: v.tabloSonGun || null,
+    kumeler: v.kumeler instanceof Map ? v.kumeler : new Map(),
+    routelar: v.routelar instanceof Map ? v.routelar : new Map(),
   };
 }
 
@@ -1169,6 +1287,18 @@ function dnsGecisOf(host, ns, kalip) {
 }
 
 /**
+ * Host'un route duzeyi istegi (ayrinti route satiri): o host'un (cluster, route) hukumlerinden; biri 'var' ise
+ * var, hepsi 'yok' ise yok, aksi olculemedi. Kisa DNS / listede olmayan host null.
+ */
+function hostIstegi(liste, host) {
+  const h = L(host);
+  const r = liste.filter((x) => x.host === h);
+  if (!r.length) return null;
+  if (r.some((x) => x.durum === 'var')) return 'var';
+  return r.every((x) => x.durum === 'yok') ? 'yok' : 'olculemedi';
+}
+
+/**
  * GET /ozet/uygulama yaniti. Liste satiri, sunucu matrisi (PROD), route listesi, trafik ve (Admin)
  * networkDomain cluster ayrintisi. Uygulama ozette yoksa null (cagiran 404 yazar).
  */
@@ -1178,6 +1308,7 @@ function ayrintiYaniti(hesap, ns, app, admin) {
   const satir = (admin ? d.admin : d.yetkisiz).get(anahtar);
   if (!satir) return null;
   const u = d.uygulamalar.get(anahtar) || {};
+  const rtListe = d.routeTrafikleri.get(anahtar) || null;
   return {
     ok: true,
     hesaplandi: hesap.admin.generatedAt,
@@ -1188,6 +1319,7 @@ function ayrintiYaniti(hesap, ns, app, admin) {
       host: r.host,
       tur: OZ.hostTuru(r.host, satir.namespace),
       dnsGecis: dnsGecisOf(r.host, satir.namespace, d.dnsKalip),
+      istek: rtListe ? hostIstegi(rtListe, r.host) : null,
       clusters: r.clusters || [],
       terms: r.terms || [],
       paylasilan: !!r.paylasilan,
@@ -1200,6 +1332,8 @@ function ayrintiYaniti(hesap, ns, app, admin) {
       rpReq24: u.rpReq24 ?? null,
       rpSon: u.rpSon || null,
     },
+    // Route duzeyi (OCP router, son 7 gun): uzun route basina hukum; PROD disinda null.
+    routeTrafik: rtListe,
     nd: admin ? ndAyrinti(d.ndHarita.get(anahtar)) : null,
     ocp:
       admin && d.ocpClusterlar.has(anahtar) ? { clusterlar: d.ocpClusterlar.get(anahtar) } : null,
@@ -1232,6 +1366,7 @@ module.exports = {
   kaynaklariOku,
   ndGirdisi,
   ocpGirdisi,
+  routeTrafikGirdisi,
   spaGirdisi,
   routesuzAdaylar,
   GUNLUK_TAZE_GUN,

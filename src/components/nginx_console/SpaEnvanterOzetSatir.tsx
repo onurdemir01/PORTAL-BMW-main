@@ -309,6 +309,24 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
   );
 }
 
+/** Route düzeyi sayı: passthrough bağlantıdır, istek değil (etiket ayrı). */
+function routeSayisi(r: NonNullable<SpaOzetAyrinti['routeTrafik']>[number]): string {
+  if (r.durum === 'olculemedi') return `ölçülemedi (${Z.routeSebebi(r.sebep)})`;
+  const parca = [
+    r.req7 != null ? `istek ${fmtNumber(r.req7)}` : '',
+    r.conn7 != null ? `bağlantı ${fmtNumber(r.conn7)}` : '',
+  ].filter(Boolean);
+  return `${r.durum === 'var' ? 'var' : 'yok'}${parca.length ? ` (7 gün ${parca.join(', ')})` : ''}`;
+}
+
+/** Host'un (cluster, route) satırları: route düzeyi istek çipinin ipucu. */
+function routeIpucu(d: SpaOzetAyrinti, host: string): string {
+  return (d.routeTrafik || [])
+    .filter((r) => r.host === host.toLowerCase())
+    .map((r) => `${r.cluster}/${r.route}: ${routeSayisi(r)}${r.ilgili ? '' : ' (hükme katılmaz)'}`)
+    .join('; ');
+}
+
 function Routes({ d }: { d: SpaOzetAyrinti }) {
   if (!d.routes.length)
     return (
@@ -321,7 +339,15 @@ function Routes({ d }: { d: SpaOzetAyrinti }) {
       <table className="w-full text-xs border-collapse">
         <thead>
           <tr style={{ color: 'var(--text-secondary)' }}>
-            {['Host', 'Tür', 'DNS geçişi', "Cluster'lar", 'Termination', 'Paylaşılan'].map((b) => (
+            {[
+              'Host',
+              'Tür',
+              'DNS geçişi',
+              'İstek (route)',
+              "Cluster'lar",
+              'Termination',
+              'Paylaşılan',
+            ].map((b) => (
               <th key={b} className="px-2 py-1 text-left whitespace-nowrap">
                 {b}
               </th>
@@ -332,6 +358,8 @@ function Routes({ d }: { d: SpaOzetAyrinti }) {
           {d.routes.map((r) => {
             const t = TUR[r.tur] || TUR.uzun;
             const dns = Z.dnsGecisCipi(r.dnsGecis);
+            const ist = Z.routeIstekCipi(r.istek);
+            const ipucu = routeIpucu(d, r.host);
             const pass = r.terms.includes('passthrough') && r.tur !== 'kisa';
             return (
               <tr
@@ -354,6 +382,11 @@ function Routes({ d }: { d: SpaOzetAyrinti }) {
                     {dns.metin}
                   </Pill>
                 </td>
+                <td className="px-2 py-1" data-testid="ozet-route-istek">
+                  <Pill tone={ist.ton} title={ipucu || ist.title}>
+                    {ist.metin}
+                  </Pill>
+                </td>
                 <td className="px-2 py-1">{r.clusters.join(', ')}</td>
                 <td className="px-2 py-1">{r.terms.join(', ')}</td>
                 <td className="px-2 py-1">{r.paylasilan ? 'evet' : 'hayır'}</td>
@@ -369,7 +402,26 @@ function Routes({ d }: { d: SpaOzetAyrinti }) {
 function Trafik({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
   const t = d.trafik || satir.trafik;
   const ist = Z.istekCipi(t.istek);
-  const satirlar: [string, React.ReactNode][] = [
+  const satirlar: [string, React.ReactNode][] = [];
+  const rt = t.route;
+  if (rt?.durum) {
+    const c = Z.routeIstekCipi(rt.durum);
+    satirlar.push([
+      'OCP route (router)',
+      <span key="r" data-testid="ozet-trafik-route">
+        <Pill tone={c.ton}>{c.metin}</Pill>
+        {` var ${rt.var} · yok ${rt.yok} · ölçülemedi ${rt.olculemedi} / ilgili ${rt.ilgili}`}
+        {rt.olculemedi > 0 && ` (${Z.routeSebepleri(rt.sebepler)})`}
+        {rt.reqSon != null && ` · son gün istek ${fmtNumber(rt.reqSon)}`}
+        {rt.connSon != null && ` · son gün bağlantı ${fmtNumber(rt.connSon)}`}
+        {rt.req7 != null && ` · 7 gün istek ${fmtNumber(rt.req7)}`}
+        {rt.conn7 != null && ` · 7 gün bağlantı ${fmtNumber(rt.conn7)}`}
+        {rt.sonGun ? ` · son gün ${rt.sonGun}` : ''}
+        {rt.genisPencere ? ' · geniş pencere (ilk koşu 14 gün)' : ''}
+      </span>,
+    ]);
+  }
+  satirlar.push(
     [
       'Dynatrace',
       <>
@@ -399,7 +451,16 @@ function Trafik({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
           : '—'
         : `${t.eskiRpTanimli ? 'tanımlı' : 'tanım yok'}${t.eskiRpProxy ? ' (proxy ile OCP’ye gidiyor)' : ''}`,
     ],
-  ];
+  );
+  if (satir.s8?.istekKaynak)
+    satirlar.push([
+      '404 hükmünde istek kaynağı',
+      <span key="k" data-testid="ozet-trafik-kaynak">
+        {satir.s8.istekKaynak === 'route' ? 'OCP route düzeyi' : 'Dynatrace (uygulama düzeyi)'}
+        {satir.s8.istekCeliski &&
+          ' · çelişki: Dynatrace istek gösteriyor, uzun route’lar istek almıyor (kısa DNS / küme içi / eski RP olabilir)'}
+      </span>,
+    ]);
   if (satir.s8?.hukum) satirlar.push(['404 riski', Z.s8Metni(satir.s8.hukum)]);
   return (
     <dl

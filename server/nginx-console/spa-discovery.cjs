@@ -696,6 +696,17 @@ function uygulamalar(rows, coverage, opt = {}) {
           paylasilan: (adresSahibi.get(d.host)?.size || 0) > 1,
         }))
         .sort((x, y) => varsayilanSira(x.host, y.host)),
+      // ROUTE KIMLIKLERI (yalniz sunucu ici): SPA Ozeti S8 route duzeyi trafigi (cluster, route) ile birlesir.
+      // 'cluster|route' anahtari; k8s adlarinda '|' olamaz.
+      routeAnahtarlari: [...a.term.entries()].map(([k, v]) => {
+        const i = k.indexOf('|');
+        return {
+          cluster: k.slice(0, i),
+          route: k.slice(i + 1),
+          host: L(v.host || ''),
+          term: v.term,
+        };
+      }),
       routes: [...a.routes].sort(varsayilanSira),
       clusters,
       // ESKI VERI: bu cluster'in son kosusu basarisiz, satir onceki bir kosudan.
@@ -775,9 +786,10 @@ const YANIT_VARSAYILAN = Object.freeze({
 const YANIT_BOS_DIZI = new Set(['signals', 'staleClusters', 'notes', 'routes', 'hosts']);
 /**
  * Yalniz sunucu icinde kullanilan alanlar: HTTP govdesine HIC yazilmaz (routeDetay: SPA paket kurulumunun adres
- * secimi, c58f4b4d). Tek kaynak: govde kurulumu ve ekranin gidis-donus testi buradan okur.
+ * secimi, c58f4b4d; routeAnahtarlari: SPA Ozeti route trafigi). Tek kaynak: govde kurulumu ve ekranin
+ * gidis-donus testi buradan okur.
  */
-const YANIT_SUNUCU_ICI = Object.freeze(['routeDetay']);
+const YANIT_SUNUCU_ICI = Object.freeze(['routeDetay', 'routeAnahtarlari']);
 
 /**
  * Uygulama satirinin HTTP govdesindeki kisa hali.

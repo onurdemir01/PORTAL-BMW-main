@@ -280,7 +280,21 @@ function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
     return x.toplam
       ? `${x.olculen ?? '—'}/${x.toplam} PROD uygulamasında etiket okundu${x.bayat ? `; ${x.bayat} bayat` : ''}${x.kesildi ? '; satır tavanı aşıldı' : ''}`
       : 'App Hub filo taramasında PROD satırı yok';
+  if (id === 'routeTrafik') return routeTrafikAyrinti(x);
   return '';
+}
+
+/** OCP route trafiği: son gün, taze / beklenen PROD cluster, bağlantısı ölçülen cluster, tavan / kolon uyarısı. */
+function routeTrafikAyrinti(x: Record<string, unknown>): string {
+  const k = x.kumeler as { beklenen: number; taze: number; baglantiOlculen: number } | undefined;
+  return [
+    `son gün ${x.sonGun || '—'}`,
+    k ? `PROD cluster ${k.taze}/${k.beklenen} taze, bağlantı ölçülen ${k.baglantiOlculen}` : '',
+    x.kolonYok ? 'conn_total kolonu yok (passthrough ölçülemez)' : '',
+    x.kesildi ? 'satır tavanı aşıldı' : '',
+  ]
+    .filter(Boolean)
+    .join('; ');
 }
 
 function VeriSagligi({ data }: { data: SpaOzetYanit }) {
@@ -886,6 +900,25 @@ function BantC({
               {s8k('dnsOlculemedi') > 0 && (
                 <div>DNS geçiş kapsamı ölçülemedi {fmtNumber(s8k('dnsOlculemedi'))}</div>
               )}
+              <div
+                data-testid="ozet-s8-istek-kaynagi"
+                title="2026-12-02: istek kanıtı önce OCP router route düzeyi (son 7 gün; passthrough bağlantı sayacıyla), ölçülemediyse Dynatrace uygulama düzeyi."
+              >
+                İstek kaynağı: route {fmtNumber(s8k('routeKaynakli'))} · Dynatrace{' '}
+                {fmtNumber(s8k('dynatraceKaynakli'))} · bağlantı alan uzun passthrough route{' '}
+                {fmtNumber(s8k('passthroughIstekli'))}
+              </div>
+              {s8k('routeOlculemedi') > 0 && (
+                <div data-testid="ozet-s8-route-olculemedi">
+                  route düzeyi ölçülemedi {fmtNumber(s8k('routeOlculemedi'))} (seri yok{' '}
+                  {fmtNumber(s8k('routeSeriYok'))} route)
+                </div>
+              )}
+              {s8k('istekCeliski') > 0 && (
+                <div data-testid="ozet-s8-celiski">
+                  çelişki (route yok, Dynatrace var) {fmtNumber(s8k('istekCeliski'))}
+                </div>
+              )}
             </>
           }
         />
@@ -1105,6 +1138,7 @@ function Satir({
   const ocp = Z.ocpCipi(s.ocpSurum);
   const surum = s.surum ? Z.surumCipi(s.surum.durum) : null;
   const trafik = Z.trafikMetni(s);
+  const routeTrafik = Z.routeTrafikMetni(s.trafik.route);
   const sorunlar = Z.sorunCipleri(s);
   return (
     <>
@@ -1211,9 +1245,18 @@ function Satir({
           </div>
         </td>
         <td className="px-2 py-1.5">
-          <Pill tone={trafik.ton} title={trafik.title}>
-            {trafik.metin}
-          </Pill>
+          <div className="flex flex-wrap gap-1">
+            {routeTrafik && (
+              <span data-testid="ozet-trafik-route-cip">
+                <Pill tone={routeTrafik.ton} title={routeTrafik.title}>
+                  {routeTrafik.metin}
+                </Pill>
+              </span>
+            )}
+            <Pill tone={trafik.ton} title={trafik.title}>
+              {trafik.metin}
+            </Pill>
+          </div>
         </td>
       </tr>
       {acik && (

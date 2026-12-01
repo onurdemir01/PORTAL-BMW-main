@@ -1211,6 +1211,179 @@ const S8_SEVIYE = Object.freeze({
 const DNS_BAGIMSIZ = new Set(['intranet-filoda-var']);
 const INTRANET_EKSIK = new Set(['yok', 'kismi', 'kismi-kurulum']);
 
+// ── S8 istek kaniti: route duzeyi (OCP router) ────────────────────────────────────────────────
+// Kullanici karari (2026-12-02): istek kaniti once route duzeyinden (dbo.BMW_Openshift_Route_Traffic, son 7 gun;
+// passthrough route yalniz baglanti sayaciyla gorunur), olculemediyse Dynatrace uygulama duzeyi. Route duzeyi
+// networkDomain'den TUREMEZ (cluster / route / host / termination ve DNS kalibi): Admin disi da ayni sonucu alir.
+
+const gunFarki = (gun, nowMs) => {
+  const t = Date.parse(`${String(gun).slice(0, 10)}T00:00:00Z`);
+  return Number.isFinite(t) ? Math.floor((nowMs - t) / 86400000) : Number.POSITIVE_INFINITY;
+};
+const ROUTE_ISTEK_BOS = Object.freeze({
+  req7: null,
+  conn7: null,
+  reqSon: null,
+  connSon: null,
+  sonGun: null,
+  bayat: false,
+  genisPencere: false,
+});
+
+/**
+ * Tek route'un son 7 gun istek hukmu. OLCULEMEDI != YOK: satir yoksa (HAProxy seri uretmedi, baglanti olculmedi,
+ * satir tavani kesti, cluster taranmadi) ya da baglanti sayaci NULL iken passthrough route 'yok' DENMEZ. 'yok'
+ * yalniz route cluster'in SON gununde olculup (passthrough'ta baglanti dahil) pencerede hic istek / baglanti
+ * yoksa ve veri taze ise. Kayitli trafik bayat olsa da kanittir ('var', bayat isaretiyle).
+ * @param {{req7: number|null, conn7: number|null, connGun: number, reqSon: number|null, connSon: number|null,
+ *          sonGun: string|null, maxPencere: number|null}|undefined} kayit
+ * @param {{sonGun: string|null, connSonGun: string|null}|undefined} kume
+ * @param {{term: string|null, nowMs: number, tazeGun: number, okunamadi?: string|null, tabloYok?: boolean,
+ *          kolonYok?: boolean, kesildi?: boolean}} o
+ * @returns {{durum: 'var'|'yok'|'olculemedi', sebep: string|null, kaynak: 'http'|'baglanti'|null,
+ *            req7: number|null, conn7: number|null, reqSon: number|null, connSon: number|null,
+ *            sonGun: string|null, bayat: boolean, genisPencere: boolean}}
+ */
+function routeTrafikHukmu(kayit, kume, o) {
+  const olc = (sebep, ek = {}) => ({
+    ...ROUTE_ISTEK_BOS,
+    ...ek,
+    durum: 'olculemedi',
+    sebep,
+    kaynak: null,
+  });
+  if (o.okunamadi) return olc('okunamadi');
+  if (o.tabloYok) return olc('tablo-yok');
+  if (!kume) return olc('kume-olculmedi');
+  const bayat = gunFarki(kume.sonGun, o.nowMs) > o.tazeGun;
+  const passthrough = o.term === 'passthrough';
+  if (!kayit) {
+    if (o.kesildi) return olc('kesildi', { bayat });
+    if (passthrough && (o.kolonYok || kume.connSonGun !== kume.sonGun))
+      return olc('baglanti-olculmedi', { bayat });
+    return olc('seri-yok', { bayat });
+  }
+  const sayilar = {
+    req7: kayit.req7,
+    conn7: kayit.conn7,
+    reqSon: kayit.reqSon,
+    connSon: kayit.connSon,
+    sonGun: kayit.sonGun,
+    bayat,
+    genisPencere: (kayit.maxPencere || 0) > 24,
+  };
+  const sonuc = (durum, sebep, kaynak) => ({ ...sayilar, durum, sebep, kaynak });
+  if ((kayit.req7 || 0) > 0) return sonuc('var', null, 'http');
+  if ((kayit.conn7 || 0) > 0) return sonuc('var', null, 'baglanti');
+  if (bayat) return sonuc('olculemedi', 'bayat', null);
+  // Route cluster'in son gununde seri uretmedi: o gun bilinmiyor ('yok' DENMEZ).
+  if (kayit.sonGun !== kume.sonGun) return sonuc('olculemedi', 'seri-yok', null);
+  // Passthrough'ta HTTP 0 bir sey soylemez: son gun baglanti olculmediyse (NULL; kolon yok dahil) olculemedi.
+  if (passthrough && (o.kolonYok || kayit.connSon == null))
+    return sonuc('olculemedi', 'baglanti-olculmedi', null);
+  return sonuc('yok', null, null);
+}
+
+const toplaOlculen = (liste, alan) => {
+  const d = liste.map((r) => r[alan]).filter((v) => v != null);
+  return d.length ? d.reduce((a, b) => a + b, 0) : null;
+};
+
+/**
+ * Uygulamanin route duzeyi istek hukmu. Ilgili route: UZUN (kisa DNS haric) ve (passthrough ya da host'u DNS
+ * gecis kapsaminda): trafigi intranet Nginx'e alinacak route'lar. 'cluster|route' basina bir kez. Her uzun route
+ * ayrintida listelenir (ilgili isaretiyle); karar yalniz ilgililerden.
+ *   null        ilgili route yok (uygulanamaz)
+ *   var         >=1 ilgili route istek / baglanti aldi
+ *   yok         TUM ilgili route'lar olculdu ve hicbiri almadi
+ *   olculemedi  aksi (kismi olcum 'yok' DEGIL)
+ * Toplamlar yalniz olculen (var / yok) ilgili route'lardan; hic olculen yoksa null (0 DEGIL).
+ * @param {{cluster: string, route: string, host: string, term: string|null}[]} routeAnahtarlari
+ * @param {{routelar?: Map<string, object>, kumeler?: Map<string, object>}|null} rt
+ * @param {{namespace: string, dnsEslesenHostlar?: string[], nowMs: number, tazeGun: number,
+ *          okunamadi?: string|null, tabloYok?: boolean, kolonYok?: boolean, kesildi?: boolean}} o
+ */
+function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
+  const ns = L(o.namespace).trim();
+  const dnsli = new Set((o.dnsEslesenHostlar || []).map((h) => L(h).trim()));
+  const gorulen = new Set();
+  const routelar = [];
+  for (const r of routeAnahtarlari || []) {
+    const cluster = L(r.cluster).trim();
+    const route = L(r.route).trim();
+    const k = `${cluster}|${route}`;
+    if (gorulen.has(k) || hostTuru(r.host, ns) === 'kisa') continue;
+    gorulen.add(k);
+    const host = L(r.host).trim();
+    const term = r.term ?? null;
+    const h = routeTrafikHukmu(
+      rt?.routelar?.get(`${cluster}|${ns}|${route}`),
+      rt?.kumeler?.get(cluster),
+      {
+        term,
+        nowMs: o.nowMs,
+        tazeGun: o.tazeGun,
+        okunamadi: o.okunamadi,
+        tabloYok: o.tabloYok,
+        kolonYok: o.kolonYok,
+        kesildi: o.kesildi,
+      },
+    );
+    routelar.push({
+      cluster: r.cluster,
+      route: r.route,
+      host,
+      term,
+      ilgili: term === 'passthrough' || dnsli.has(host),
+      ...h,
+    });
+  }
+  routelar.sort(
+    (a, b) => varsayilanSira(L(a.cluster), L(b.cluster)) || varsayilanSira(L(a.route), L(b.route)),
+  );
+  const ilgili = routelar.filter((r) => r.ilgili);
+  const say = (d) => ilgili.filter((r) => r.durum === d).length;
+  /** @type {Record<string, number>} */
+  const sebepler = {};
+  for (const r of ilgili) if (r.sebep) artir(sebepler, r.sebep);
+  let durum = null;
+  if (ilgili.length) {
+    if (say('var')) durum = 'var';
+    else if (say('yok') === ilgili.length) durum = 'yok';
+    else durum = 'olculemedi';
+  }
+  const olculen = ilgili.filter((r) => r.durum !== 'olculemedi');
+  const gunler = olculen.map((r) => r.sonGun).filter(Boolean);
+  return {
+    durum,
+    ilgili: ilgili.length,
+    var: say('var'),
+    yok: say('yok'),
+    olculemedi: say('olculemedi'),
+    sebepler,
+    passthroughVar: ilgili.filter((r) => r.term === 'passthrough' && r.durum === 'var').length,
+    req7: toplaOlculen(olculen, 'req7'),
+    conn7: toplaOlculen(olculen, 'conn7'),
+    reqSon: toplaOlculen(olculen, 'reqSon'),
+    connSon: toplaOlculen(olculen, 'connSon'),
+    sonGun: gunler.length ? gunler.reduce((a, b) => (b > a ? b : a)) : null,
+    genisPencere: olculen.some((r) => r.genisPencere),
+    routelar,
+  };
+}
+
+/**
+ * S8'in kullandigi istek: route duzeyi olculduyse (var / yok) o; aksi halde Dynatrace uygulama duzeyi. celiski:
+ * route 'yok' derken Dynatrace 'var' (Dynatrace kisa DNS, kume ici ve eski RP proxy trafigini de sayar).
+ * @returns {{istek: string, kaynak: 'route'|'dynatrace', celiski: boolean}}
+ */
+function etkinIstek(routeIstek, dynatraceIstek) {
+  const d = routeIstek?.durum;
+  if (d === 'var' || d === 'yok')
+    return { istek: d, kaynak: 'route', celiski: d === 'yok' && dynatraceIstek === 'var' };
+  return { istek: dynatraceIstek || 'olcum-yok', kaynak: 'dynatrace', celiski: false };
+}
+
 /** Istek varsa `riskli` hukum; istek yoksa 'istek-yok'; olculemediyse (servis-yok dahil) 'istek-olculemedi'. */
 function istegeGore(istek, riskli) {
   if (istek === 'var') return riskli;
@@ -1262,12 +1435,18 @@ function intranetUygulamaHukmu(intraDurum) {
  * servis edilemiyorsa 404-riski. Ayri bir 'sinif belirsiz' olculemedi hukmu YOK: sinifin bilinmemesi 404
  * riskini olculemez yapmaz (trafik host adina gore gecer); gercekten olculemeyen durumlar kendi hukumleriyle
  * kalir (istek-olculemedi, intranet-filo-olculemedi, dns-kapsami-olculemedi).
+ * ISTEK KANITI (2026-12-02): `routeIstek` (uygulamaRouteIstegi) verilir ve olculduyse (var / yok) route duzeyi
+ * kullanilir, aksi halde Dynatrace (`istek`); istekKaynak hangisinin karar verdigini, istekCeliski route 'yok'
+ * iken Dynatrace'in 'var' dedigini yazar. routeIstek verilmezse (eski cagiran) hukum eskisi gibi Dynatrace'ten.
  * @param {{ortam: string|null, sinif: ReturnType<typeof sinifKarari>, route: ReturnType<typeof routeSinifi>,
  *          istek?: string, deploy?: ReturnType<typeof prodDeploy>|null, zayif?: boolean, eskiRpProxy?: boolean,
- *          dns?: ReturnType<typeof dnsGecisKapsami>|null}} g
+ *          dns?: ReturnType<typeof dnsGecisKapsami>|null,
+ *          routeIstek?: ReturnType<typeof uygulamaRouteIstegi>|null}} g
  */
 function s8Hukmu(g) {
   const uzunPassthrough = g?.route?.sayac?.passthrough || 0;
+  const e = etkinIstek(g?.routeIstek, g?.istek);
+  const ri = g?.routeIstek;
   const intraDurum = g?.deploy?.filolar?.intranet?.durum || 'olculemedi';
   const isSinifi = g?.sinif?.isSinifi || null;
   const temel = {
@@ -1286,6 +1465,20 @@ function s8Hukmu(g) {
     intranetFilo: intraDurum,
     // Eski RP olculemediyse null (bilinmiyor; 'trafik yok' DEGIL).
     eskiRpTrafigi: ucDegerli(g?.eskiRpProxy),
+    istek: e.istek,
+    istekKaynak: e.kaynak,
+    istekCeliski: e.celiski,
+    routeIstek: ri
+      ? {
+          durum: ri.durum,
+          ilgili: ri.ilgili,
+          var: ri.var,
+          yok: ri.yok,
+          olculemedi: ri.olculemedi,
+          sebepler: ri.sebepler,
+          passthroughVar: ri.passthroughVar,
+        }
+      : null,
     dns: g?.dns
       ? {
           kapsamda: !!g.dns.kapsamda,
@@ -1304,12 +1497,12 @@ function s8Hukmu(g) {
   const dnsAday = (dnsKapsamda || !!temel.dns?.olculemedi) && uzun > 0;
   let hukum = null;
   if (isSinifi === 'internet' && (uzunPassthrough > 0 || dnsAday)) {
-    hukum = internetAdayHukmu(intraDurum, g.istek);
+    hukum = internetAdayHukmu(intraDurum, e.istek);
     temel.aday = true;
   } else if (isSinifi === 'intranet' && uzun > 0) {
     hukum = intranetUygulamaHukmu(intraDurum);
   } else if (isSinifi !== 'internet' && isSinifi !== 'intranet' && dnsAday) {
-    hukum = sinifBelirsizHukmu(intraDurum, g.istek);
+    hukum = sinifBelirsizHukmu(intraDurum, e.istek);
     temel.aday = true;
     temel.sinifBelirsiz = true;
   }
@@ -1457,6 +1650,16 @@ function s8Karti(satirlar) {
       ).length,
       dnsGecisDisi: dnsli.filter((r) => r.s8.hukum === 'dns-gecis-disi').length,
       dnsOlculemedi: dnsli.filter((r) => r.s8.dns.olculemedi).length,
+      // Istek kaniti (2026-12-02, aday satirlar): route duzeyi hukmu, karari veren kaynak, celiski, istek alan
+      // ilgili passthrough route sayisi ve 'seri-yok' route sayisi (HAProxy etiket varsayiminin teshisi).
+      routeVar: aday.filter((r) => r.s8.routeIstek?.durum === 'var').length,
+      routeYok: aday.filter((r) => r.s8.routeIstek?.durum === 'yok').length,
+      routeOlculemedi: aday.filter((r) => r.s8.routeIstek?.durum === 'olculemedi').length,
+      routeKaynakli: aday.filter((r) => r.s8.istekKaynak === 'route').length,
+      dynatraceKaynakli: aday.filter((r) => r.s8.istekKaynak === 'dynatrace').length,
+      istekCeliski: aday.filter((r) => r.s8.istekCeliski).length,
+      passthroughIstekli: aday.reduce((t, r) => t + (r.s8.routeIstek?.passthroughVar || 0), 0),
+      routeSeriYok: aday.reduce((t, r) => t + (r.s8.routeIstek?.sebepler?.['seri-yok'] || 0), 0),
     },
     // Iki kol da: internet adayi ve intranet sinifli uygulamanin intranet filosu olculemedi.
     olculemedi: satirlar.filter((r) => prodSpa(r) && S8_SEVIYE[r.s8?.hukum] === 'olculemedi')
@@ -1619,6 +1822,9 @@ module.exports = {
   ESLENIK_ALANLARI,
   ndEslenikDurumu,
   s8Hukmu,
+  routeTrafikHukmu,
+  uygulamaRouteIstegi,
+  etkinIstek,
   onemPuani,
   ozetle,
 };

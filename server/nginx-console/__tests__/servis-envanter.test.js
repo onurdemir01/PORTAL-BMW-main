@@ -1136,6 +1136,10 @@ test('SE20 Servisler ve Ozet networkDomain i ayni kumeden okur (yalniz ARK)', as
   const ocpMod = require('../../app-hub/ocp-surum.cjs');
   const asilOcp = ocpMod.oku;
   ocpMod.oku = async () => ({ sonKosu: null, kesildi: false, uygulamalar: [] });
+  // Route trafigi okuyucusu da (N2, 2026-12-02).
+  const rtMod = require('../route-trafik.cjs');
+  const asilRt = rtMod.oku;
+  rtMod.oku = async () => ({ tabloYok: true });
   const { platformKumeleri } = require('../../audit/ocp-platforms.cjs');
   const ark = platformKumeleri().ark;
   assert.ok(ark.length > 0, 'ornek kurum ayarinda ARK cluster listesi bos');
@@ -1160,5 +1164,6 @@ test('SE20 Servisler ve Ozet networkDomain i ayni kumeden okur (yalniz ARK)', as
   } finally {
     ndMod.oku = asil;
     ocpMod.oku = asilOcp;
+    rtMod.oku = asilRt;
   }
 });

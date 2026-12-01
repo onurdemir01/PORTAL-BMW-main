@@ -176,7 +176,7 @@
       {
         "tur": "portal",
         "ad": "Nginx Hub (konsol push, CIS, göç, yük testi)",
-        "dosya": "server/nginx-console/index.cjs:871",
+        "dosya": "server/nginx-console/index.cjs:890",
         "nasil": "per-run INSERT (nginx-cis/index.cjs:247, nginx-loadtest/baslat.cjs:181)",
         "ne_zaman": "Kullanıcı işlemi",
         "uzerinden": "server/ansible/is-kaydi.cjs"
@@ -2244,7 +2244,7 @@
         "ad": "Nginx Hub dokum isleme (history.ingestDump)",
         "dosya": "server/nginx-console/history.cjs:135",
         "nasil": "yalniz degisiklikte INSERT; bekleyen Portal yayini satirini UPDATE (:115)",
-        "ne_zaman": "Nginx dokum (fetch playbook) geldikce; arka plan tarayici 5 dk'da bir (server/nginx-console/index.cjs:1446)"
+        "ne_zaman": "Nginx dokum (fetch playbook) geldikce; arka plan tarayici 5 dk'da bir (server/nginx-console/index.cjs:1465)"
       },
       {
         "tur": "portal",
@@ -4434,7 +4434,7 @@
       },
       {
         "ad": "Nginx Konsol / eski sunucu",
-        "dosya": "server/nginx-console/index.cjs:764"
+        "dosya": "server/nginx-console/index.cjs:783"
       },
       {
         "ad": "Envanter Degisim gecmisi",
@@ -4948,7 +4948,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi",
-        "dosya": "server/nginx-console/index.cjs:988"
+        "dosya": "server/nginx-console/index.cjs:1007"
       },
       {
         "ad": "Self Servis secenek kaynagi (SPA uygulamalari)",
@@ -4977,7 +4977,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (cluster tarama durumu)",
-        "dosya": "server/nginx-console/index.cjs:1036"
+        "dosya": "server/nginx-console/index.cjs:1055"
       }
     ],
     "saklama": "7 gun (parcali DELETE) - spa_discovery_loader.py:351",
@@ -5255,7 +5255,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi (RP eşleştirme)",
-        "dosya": "server/nginx-console/index.cjs:1084"
+        "dosya": "server/nginx-console/index.cjs:1103"
       }
     ],
     "saklama": "DELETE TOP(5000); RETENTION_DAYS=1 (bugün + dün)",
@@ -5371,7 +5371,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1058"
+        "dosya": "server/nginx-console/index.cjs:1077"
       },
       {
         "ad": "Nginx ARK SPA Raporu",
@@ -5454,7 +5454,7 @@
       },
       {
         "ad": "Nginx Hub > Envanter",
-        "dosya": "server/nginx-console/index.cjs:759"
+        "dosya": "server/nginx-console/index.cjs:778"
       },
       {
         "ad": "Nginx Hub > Tutarlılık (drift)",
@@ -5558,7 +5558,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1103"
+        "dosya": "server/nginx-console/index.cjs:1122"
       }
     ],
     "saklama": "DELETE TOP(5000) parti + commit; RETENTION_DAYS=3",
@@ -5631,7 +5631,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (/api/nginx-console/spa-discovery)",
-        "dosya": "server/nginx-console/index.cjs:1023"
+        "dosya": "server/nginx-console/index.cjs:1042"
       },
       {
         "ad": "Application Hub uygulama detayi",
@@ -5705,13 +5705,23 @@
         "ad": "bmw_openshift_jobs/route_traffic/openshift_route_traffic.yml (route_traffic_loader.py)",
         "dosya": "bmw_openshift_jobs/route_traffic/files/route_traffic_loader.py:135",
         "nasil": "gun+cluster basina sil-yeniden yaz (DELETE+INSERT :138), eski gunler DELETE TOP(5000)",
-        "ne_zaman": "Gunde bir (gece) - README:16; Portal'a gore is fiilen kosmuyor"
+        "ne_zaman": "Gunde bir (gece) - README:16; zamanlama sahada dogrulanmadi, Ozet veri sagligi seridi gosterir"
       }
     ],
-    "okuyanlar": [],
+    "okuyanlar": [
+      {
+        "ad": "Nginx Hub SPA Envanteri Ozet S8 route istegi (son 7 gun, ARK, -prod; GET /api/nginx-console/spa-discovery/envanter/ozet)",
+        "dosya": "server/nginx-console/route-trafik.cjs:65"
+      },
+      {
+        "ad": "Ozet okuyucu haritasi (spaRouteTrafikOku)",
+        "dosya": "server/nginx-console/index.cjs:568",
+        "uzerinden": "server/nginx-console/route-trafik.cjs"
+      }
+    ],
     "saklama": "400 gun (RETENTION_DAYS=400, parcali DELETE) - route_traffic_loader.py:29",
-    "notlar": "LEGACY: Portal 2026-09-30'da BMW_Application_Usage'a gecti, bu tabloyu artik okumuyor (src/api/denetimApi.ts:590). Job kosuyorsa 400 gun veri biriktirir - kapatma/TRUNCATE adayi.",
-    "kullanilmiyor": true,
+    "notlar": "Ozet S8 istek kaniti (2026-12-02): once route duzeyi, olculemediyse Dynatrace (BMW_Application_Usage). conn_total NULL = olculemedi (0 DEGIL); passthrough route HTTP serisi uretmez, satiri yoksa olculemedi ('yok' DEGIL). Denetim ekrani 2026-09-30'dan beri BMW_Application_Usage okur (src/api/denetimApi.ts:590). Satirlar S8 kanitidir: TRUNCATE etme.",
+    "kullanilmiyor": false,
     "guven": "KESIN"
   },
   {

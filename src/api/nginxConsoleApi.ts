@@ -585,6 +585,50 @@ export interface SpaOzetDnsKapsam {
   eslesenHostlar: string[];
   gecmeyenHostlar: string[];
 }
+/**
+ * Route düzeyi istek (2026-12-02): OCP router (HAProxy) son 7 gün, ilgili uzun route'lar (passthrough ya da DNS
+ * geçiş kapsamındaki host). Ölçülemedi hiçbir zaman "yok" değil; toplamlar yalnız ölçülen route'lardan (yoksa null).
+ * networkDomain'den türemez: Admin dışına da gider.
+ */
+export type SpaOzetRouteIstekDurum = 'var' | 'yok' | 'olculemedi';
+export interface SpaOzetRouteIstekSayac {
+  durum: SpaOzetRouteIstekDurum | null;
+  ilgili: number;
+  var: number;
+  yok: number;
+  olculemedi: number;
+  /** okunamadi | tablo-yok | kume-olculmedi | kesildi | baglanti-olculmedi | seri-yok | bayat */
+  sebepler: Record<string, number>;
+  passthroughVar: number;
+}
+export interface SpaOzetRouteIstek extends SpaOzetRouteIstekSayac {
+  req7: number | null;
+  conn7: number | null;
+  reqSon: number | null;
+  connSon: number | null;
+  sonGun: string | null;
+  /** İlk koşu 14 günlük pencereyle yazıldı (window_hours > 24). */
+  genisPencere: boolean;
+}
+export interface SpaOzetRouteTrafikSatiri {
+  cluster: string;
+  route: string;
+  host: string;
+  term: string | null;
+  /** Hükme katılır mı (passthrough ya da DNS geçiş kapsamındaki host). */
+  ilgili: boolean;
+  durum: SpaOzetRouteIstekDurum;
+  sebep: string | null;
+  /** http: istek sayacı; baglanti: router bağlantı sayacı (passthrough). */
+  kaynak: 'http' | 'baglanti' | null;
+  req7: number | null;
+  conn7: number | null;
+  reqSon: number | null;
+  connSon: number | null;
+  sonGun: string | null;
+  bayat: boolean;
+  genisPencere: boolean;
+}
 export interface SpaOzetS8 {
   aday: boolean;
   hukum: SpaOzetS8Hukum | null;
@@ -603,6 +647,12 @@ export interface SpaOzetS8 {
   intranetFilo: string;
   eskiRpTrafigi: boolean | null;
   dns?: SpaOzetDnsKapsam | null;
+  /** Hükmün kullandığı istek: route düzeyi ölçüldüyse o, aksi Dynatrace. */
+  istek?: string;
+  istekKaynak?: 'route' | 'dynatrace';
+  /** Route düzeyi "yok" derken Dynatrace "var" diyor (kısa DNS / küme içi / eski RP olabilir). */
+  istekCeliski?: boolean;
+  routeIstek?: SpaOzetRouteIstekSayac | null;
 }
 /**
  * V (2026-12-02, yalnız Admin): Nginx `.version` ↔ OCP PROD imaj etiketi. Ölçülemedi hiçbir zaman "eşit" değil;
@@ -634,6 +684,8 @@ export interface SpaOzetOcpSurum {
   clusterlar: SpaOzetOcpCluster[];
 }
 export interface SpaOzetTrafik {
+  /** OCP router route düzeyi (PROD); PROD dışında ya da ilgili route yoksa null/durum null. */
+  route?: SpaOzetRouteIstek | null;
   istek: string;
   reqShown: number | null;
   pencereGun: number | null;
@@ -722,6 +774,14 @@ export interface SpaOzetVeriSagligi {
   rp: SpaOzetKaynak;
   /** OCP PROD imaj etiketi (App Hub filo taraması); Admin dışına 'yetki-yok'. */
   ocp: SpaOzetKaynak;
+  /** OCP router route trafiği (S8 istek kanıtı; iş zamanlaması sahada doğrulanmadı). */
+  routeTrafik: SpaOzetKaynak & {
+    sonGun?: string | null;
+    kumeler?: { beklenen: number; taze: number; baglantiOlculen: number };
+    kesildi?: boolean;
+    kolonYok?: boolean;
+    tabloSonGun?: string | null;
+  };
   ozet: { taze: number; toplam: number };
 }
 export interface SpaOzetYanit {
@@ -812,6 +872,8 @@ export interface SpaOzetAyrinti {
     tur: 'kisa' | 'uzun' | 'ozel' | 'bos';
     /** DNS geçişi (2026-12-01): kısa DNS / host'suz route için null. */
     dnsGecis?: 'gecer' | 'gecmez' | null;
+    /** Route düzeyi istek (OCP router, son 7 gün); kısa DNS / PROD dışı null. */
+    istek?: SpaOzetRouteIstekDurum | null;
     clusters: string[];
     terms: string[];
     paylasilan: boolean;
@@ -837,6 +899,8 @@ export interface SpaOzetAyrinti {
       kaynak: { configmap: string; anahtar: string | null } | null;
     }[];
   } | null;
+  /** Uzun route başına route düzeyi istek hükmü (PROD; herkese). */
+  routeTrafik?: SpaOzetRouteTrafikSatiri[] | null;
   /** Yalnız Admin (V): beklenen PROD cluster'ları başına OCP okuması (tam imaj yolu dahil). */
   ocp?: { clusterlar: SpaOzetOcpCluster[] } | null;
 }

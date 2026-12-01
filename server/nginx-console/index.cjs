@@ -558,6 +558,21 @@ function spaOcpSurumOku(nowMs) {
   });
 }
 
+/**
+ * SPA Ozeti S8 istek kaniti: OCP router route trafigi (son 7 gun, ARK, '-prod'). Gun cagiranin nowMs'inden
+ * (DB saati degil). ARK listesi bossa route-trafik HATA firlatir (Ozet okunamadi yazar).
+ */
+function spaRouteTrafikOku(nowMs) {
+  const { platformKumeleri } = require('../audit/ocp-platforms.cjs');
+  const { query, sql } = require('../inventory/mssql.cjs');
+  return require('./route-trafik.cjs').oku({
+    clusters: platformKumeleri().ark || [],
+    nowMs,
+    query,
+    sql,
+  });
+}
+
 async function servisEnvanterYaniti(opts = {}) {
   const SE = require('./servis-envanter.cjs');
   const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
@@ -624,7 +639,8 @@ async function servisEnvanterYaniti(opts = {}) {
 //   SPA kesfi (spaHesapPaylas; devam eden hesaba katilir), networkDomain (spaNdOku, Servisler ile ayni: YALNIZ
 //   ARK cluster'lari: TOP 50000 kesilmesi baska platformun satirlariyla dolmasin), uc PROD filosu + Nginx Hub dokumu,
 //   servis tanim durumu (servis-envanter), eski RP gruplari, kural kipi (kurum ayari) ve OCP PROD imaj etiketi
-//   (spaOcpSurumOku: App Hub filo taramasi, yalniz ARK PROD; V karsilastirmasi yalniz Admin'e gider).
+//   (spaOcpSurumOku: App Hub filo taramasi, yalniz ARK PROD; V karsilastirmasi yalniz Admin'e gider) ve OCP
+//   router route trafigi (spaRouteTrafikOku: S8 istek kaniti, Dynatrace'ten once; herkese).
 // Yanit 60 sn bellekte (Admin ve Admin disi ikisi birden; Admin disi sinifsiz AYRI hesaplanir); ayni anda
 // gelen istekler TEK hesabi bekler; ?fresh=1 atlar. Satir ayrintisi ayni hesaptan (/ozet/uygulama).
 // FAIL-LOUD: okunamayan kaynak yanitin okunamadi / veriSagligi alanlarina sebebiyle yazilir.
@@ -638,19 +654,21 @@ let _ozetHesap = null;
  * opts.spaHesap: Servisler ucuyla ortak). Yeni kaynak buraya bir ad ekler; testler (EB8, SE20) her okuyucuyu
  * enjekte etmezse _ozetHesaplaForTest gercek DB'ye gider.
  * @param {{fresh?: boolean, nowMs: number, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>,
- *          ocpSurumOku?: () => Promise<object>}} opts
+ *          ocpSurumOku?: () => Promise<object>, routeTrafikOku?: () => Promise<object>}} opts
  */
 function ozetOkuyuculari(opts) {
   return {
     nd: opts.ndOku || (() => spaNdOku(opts.fresh)),
     spa: opts.spaHesap || spaHesapPaylas,
     ocp: opts.ocpSurumOku || (() => spaOcpSurumOku(opts.nowMs)),
+    routeTrafik: opts.routeTrafikOku || (() => spaRouteTrafikOku(opts.nowMs)),
   };
 }
 
 /**
  * @param {{nowMs?: number, fresh?: boolean, ndOku?: () => Promise<object>,
  *          spaHesap?: () => Promise<object>, ocpSurumOku?: () => Promise<object>,
+ *          routeTrafikOku?: () => Promise<object>,
  *          kural?: {kip: string, kaynak: string, hata: string|null},
  *          dnsGecis?: {kalip: string, kaynak: string, hata: string|null}}} [opts]
  */
@@ -669,6 +687,7 @@ async function spaEnvanterOzetiHesapla(opts = {}) {
     spa: B.spaGirdisi(okumalar.spa),
     nd: B.ndGirdisi(okumalar.nd),
     ocp: B.ocpGirdisi(okumalar.ocp),
+    routeTrafik: B.routeTrafikGirdisi(okumalar.routeTrafik),
     filolar: f.filolar,
     filoBilgisi: filoBilgisi(f),
     veriler,

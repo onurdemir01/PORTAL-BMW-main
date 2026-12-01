@@ -220,3 +220,32 @@ test('DB9 OCP surum okumasi sinirli, kirpma SESSIZ DEGIL, satir kaybetmez', () =
   const secim = dilim(OS, 'SELECT TOP', 'FROM app_hub_ocp_filo');
   assert.ok(!/f\.sonuc_json(?!\))/.test(secim), 'tam sonuc_json secildi');
 });
+
+// ── DB10: SPA Ozeti S8 route trafigi (TBMWANS, BMW_Openshift_Route_Traffic, 400 gun saklama) ──
+
+test('DB10 route trafigi okumasi sinirli, pencere cagiranin gunuyle, kirpma SESSIZ DEGIL', () => {
+  const RTK = kodOnly(oku('nginx-console/route-trafik.cjs'));
+  // 400 gunluk tablo: satir tavani + pencere + cluster suzgeci zorunlu; `+1` kirpmayi tespit icin.
+  assert.match(RTK, /TOP \(\$\{ROUTE_TAVANI \+ 1\}\)/, 'route satir tavani yok');
+  assert.match(RTK, /TOP \(\$\{KUME_TAVANI \+ 1\}\)/, 'cluster satir tavani yok');
+  const route = dilim(RTK, 'function routeSql', '\n}\n');
+  assert.match(route, /WHERE t\.\$\{PENCERE\}/, 'route sorgusunda tarih penceresi yok');
+  assert.match(route, /t\.cluster IN \(\$\{yer\}\)/, 'route sorgusunda cluster suzgeci yok');
+  assert.match(route, /t\.namespace LIKE @nsLike/, 'route sorgusunda -prod suzgeci yok');
+  assert.match(route, /ORDER BY t\.cluster, t\.namespace, t\.route/, 'kirpma belirli degil');
+  const kume = dilim(RTK, 'function kumeSql', '\n}\n');
+  assert.match(kume, /WHERE \$\{PENCERE\}/, 'cluster sorgusunda tarih penceresi yok');
+  assert.match(kume, /cluster IN \(\$\{yer\}\)/);
+  // Gun DB saatinden degil cagiranin nowMs'inden (testte ayni zaman, +-1 gun kaymasi yok).
+  assert.match(
+    RTK,
+    /const PENCERE = `scan_date >= DATEADD\(day, -\$\{PENCERE_GUN - 1\}, CAST\(@bugun AS DATE\)\)`/,
+  );
+  assert.ok(!/GETDATE/i.test(RTK), 'DB saati kullaniliyor');
+  assert.match(RTK, /routeHam\.length > ROUTE_TAVANI/, 'kirpma tespit edilmiyor');
+  assert.match(RTK, /routeHam\.slice\(0, ROUTE_TAVANI\)/, 'kirpilmiyor');
+  assert.match(RTK, /bosSonuc\(\{ kolonYok, kesildi,/, 'kirpma cagiranla PAYLASILMIYOR');
+  // Penceresiz skaler okuma yalniz pencerede hic satir yokken (son kosu gunu) ve tek satir doner.
+  assert.match(RTK, /SELECT CONVERT\(varchar\(10\), MAX\(scan_date\), 23\) AS d FROM/);
+  assert.match(RTK, /if \(kumeler\.size\)/, 'skaler son gun sorgusu her seferinde kosuyor');
+});

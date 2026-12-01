@@ -36,6 +36,10 @@
 //        satır "sorunlu" olmaz; ölçülemedi hücresi "aynı" / "yok" / "0" yazmaz, ipucu sebep + bayat etiket; PROD
 //        dışı "—"; CSV iki yeni sütun ve sunucu CSV'sinde "OCP ile"; satır ayrıntısında OCP PROD imajı tablosu ve
 //        sunucu sütunu; Admin olmayana sütun yok, kart "yetki gerekir", derin link uygulanmaz
+//   OZ20 S8 route düzeyi istek (N2, 2026-12-02): ölçülemedi route çipi "0" / "yok" yazmaz, sebep ipucunda;
+//        Route'lar sekmesinde "İstek (route)" sütunu; Trafik sekmesinde "OCP route (router)" satırı ve istek
+//        kaynağı (çelişki notu); S8 kartında kaynak kırılımı; tabloda route çipi; şerit 7 kaynak; CSV iki sütun
+//        (Sorunlar ile Dynatrace isteği arasında) ve neden cümlesi kaynağı söyler
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
@@ -282,7 +286,15 @@ function ozet(o: Partial<SpaOzetYanit> = {}): SpaOzetYanit {
       dynatrace: { durum: 'taze', scanDate: '2026-11-30' },
       rp: { durum: 'taze', configTarih: '2026-12-01' },
       ocp: { durum: 'taze', toplam: 4, olculen: 4 },
-      ozet: { taze: 5, toplam: 6 },
+      routeTrafik: {
+        durum: 'kismi',
+        sonGun: '2026-12-01',
+        kumeler: { beklenen: 2, taze: 2, baglantiOlculen: 1 },
+        kesildi: false,
+        kolonYok: false,
+        tabloSonGun: '2026-12-01',
+      },
+      ozet: { taze: 5, toplam: 7 },
     },
     toplam: { satir: 8, spa: 6, spaDegil: 1, spaOlculemedi: 1 },
     matris: {
@@ -1094,7 +1106,15 @@ describe('SPA Envanter Özeti', () => {
     expect(Z.satirSuz(bilgili, { ...Z.VARSAYILAN_DURUM, soru: 's7' })).toBe(true);
     // bilgiler alanı olmayan (eski yanıt) satır bilgi süzgecine uymaz, patlamaz.
     expect(Z.soruyaUyar({ ...KART, onem: { puan: 0, sorunlar: [] } }, 's7')).toBe(false);
-    expect(Z.VERI_KAYNAKLARI).toEqual(['kesif', 'nd', 'dokum', 'dynatrace', 'rp', 'ocp']);
+    expect(Z.VERI_KAYNAKLARI).toEqual([
+      'kesif',
+      'nd',
+      'dokum',
+      'dynatrace',
+      'rp',
+      'ocp',
+      'routeTrafik',
+    ]);
     goster();
     const vs = await screen.findByTestId('ozet-veri-sagligi');
     fireEvent.click(within(vs).getByRole('button', { name: /kaynak taze/ }));
@@ -1325,5 +1345,172 @@ describe('SPA Envanter Özeti', () => {
       dusen: true,
     });
     expect(screen.getByText(/yetki gerekir, uygulanmadı/)).toBeTruthy();
+  });
+
+  it('OZ20 S8 route düzeyi istek: çip, Route’lar sütunu, Trafik satırı, kart, şerit, CSV', async () => {
+    const routeOlc = {
+      durum: 'olculemedi' as const,
+      ilgili: 2,
+      var: 0,
+      yok: 1,
+      olculemedi: 1,
+      sebepler: { 'seri-yok': 1 },
+      passthroughVar: 0,
+      req7: 0,
+      conn7: null,
+      reqSon: 0,
+      connSon: null,
+      sonGun: '2026-12-01',
+      genisPencere: false,
+    };
+    // Ölçülemedi: gri, "0" / "yok" yazmaz, sebep ipucunda.
+    const c = Z.routeTrafikMetni(routeOlc)!;
+    expect(c.metin).toBe('route ölçülemedi');
+    expect(c.metin).not.toMatch(/\b0\b|yok/);
+    expect(c.ton).toBe('neutral');
+    expect(c.title).toContain('router bu route için seri üretmedi 1');
+    expect(Z.routeIstekCipi('olculemedi', 'baglanti-olculmedi')).toEqual({
+      metin: 'route ölçülemedi',
+      ton: 'neutral',
+      title: 'bağlantı sayacı ölçülemedi',
+    });
+    expect(Z.routeTrafikMetni(null)).toBeNull();
+    expect(Z.routeTrafikMetni({ ...routeOlc, durum: null })).toBeNull();
+
+    const odeme: SpaOzetSatir = {
+      ...ODEME,
+      trafik: { ...ODEME.trafik, route: routeOlc },
+      s8: {
+        ...ODEME.s8!,
+        istek: 'var',
+        istekKaynak: 'dynatrace',
+        istekCeliski: false,
+        routeIstek: {
+          durum: 'olculemedi',
+          ilgili: 2,
+          var: 0,
+          yok: 1,
+          olculemedi: 1,
+          sebepler: { 'seri-yok': 1 },
+          passthroughVar: 0,
+        },
+      },
+    };
+    const g = ozet({ satirlar: [BILGI, KART, OLC, KREDI, HESAP, odeme] });
+    g.kartlar!.s8 = {
+      sayi: 1,
+      kirilim: {
+        internet404: 1,
+        routeKaynakli: 0,
+        dynatraceKaynakli: 1,
+        passthroughIstekli: 0,
+        routeOlculemedi: 1,
+        routeSeriYok: 1,
+        istekCeliski: 0,
+      },
+    };
+    kur(g, {
+      ...AYRINTI,
+      anahtar: odeme.anahtar,
+      satir: odeme,
+      routes: [
+        {
+          ...AYRINTI.routes[0],
+          host: 'odeme-app-ui-odeme-prod.apps.example.test',
+          istek: 'olculemedi',
+        },
+        { ...AYRINTI.routes[1], istek: null },
+      ],
+      routeTrafik: [
+        {
+          cluster: 'orocpprod1',
+          route: 'odeme-ui',
+          host: 'odeme-app-ui-odeme-prod.apps.example.test',
+          term: 'passthrough',
+          ilgili: true,
+          durum: 'olculemedi',
+          sebep: 'baglanti-olculmedi',
+          kaynak: null,
+          req7: null,
+          conn7: null,
+          reqSon: null,
+          connSon: null,
+          sonGun: null,
+          bayat: false,
+          genisPencere: false,
+        },
+      ],
+      trafik: { ...odeme.trafik, not: null, rpNeden: null, rpReq24: null, rpSon: null },
+    });
+    goster('/nginx-console?tab=spadiscovery&soru=s8');
+    await screen.findByTestId('ozet-tablo');
+    expect(screen.getByTestId('ozet-s8-istek-kaynagi').textContent).toContain(
+      'İstek kaynağı: route 0 · Dynatrace 1',
+    );
+    expect(screen.getByTestId('ozet-s8-route-olculemedi').textContent).toContain(
+      'route düzeyi ölçülemedi 1 (seri yok 1 route)',
+    );
+    expect(screen.queryByTestId('ozet-s8-celiski')).toBeNull();
+    expect(screen.getByTestId('ozet-trafik-route-cip').textContent).toBe('route ölçülemedi');
+    // Şerit: 7 kaynak, route trafiği kısmi ve ayrıntısı.
+    const vs = screen.getByTestId('ozet-veri-sagligi');
+    expect(within(vs).getByText(/OCP route trafiği: kısmi/)).toBeTruthy();
+    fireEvent.click(within(vs).getByRole('button', { name: /5\/7 kaynak taze/ }));
+    expect(within(vs).getByText(/PROD cluster 2\/2 taze, bağlantı ölçülen 1/)).toBeTruthy();
+
+    fireEvent.click(screen.getAllByTestId('ozet-satir')[0]);
+    await screen.findByTestId('ozet-sunucular');
+    const sekme = () => within(screen.getByTestId('ozet-ayrinti')).getAllByRole('tab');
+    fireEvent.click(sekme()[1]);
+    const routes = await screen.findByTestId('ozet-routes');
+    expect(within(routes).getByText('İstek (route)')).toBeTruthy();
+    const ciplar = within(routes).getAllByTestId('ozet-route-istek');
+    expect(ciplar.map((t) => t.textContent)).toEqual(['route ölçülemedi', '—']);
+    const ipucu = ciplar[0].querySelector('[title]')?.getAttribute('title') || '';
+    expect(ipucu).toContain('orocpprod1/odeme-ui: ölçülemedi (bağlantı sayacı ölçülemedi)');
+    fireEvent.click(sekme()[2]);
+    const tr = await screen.findByTestId('ozet-trafik-route');
+    expect(tr.textContent).toContain('var 0 · yok 1 · ölçülemedi 1 / ilgili 2');
+    expect(tr.textContent).toContain('router bu route için seri üretmedi 1');
+    expect(tr.textContent).not.toContain('bağlantı 0');
+    expect(screen.getByTestId('ozet-trafik-kaynak').textContent).toContain(
+      'Dynatrace (uygulama düzeyi)',
+    );
+
+    // Neden cümlesi kaynağı söyler; çelişki notu.
+    const neden = (r: SpaOzetSatir) => Z.nedenler(r).find((n) => n.baslik === '404 riski')!.cumle;
+    expect(neden(odeme)).toContain('İstek: Dynatrace (route düzeyi ölçülemedi: router bu route');
+    const celiskili: SpaOzetSatir = {
+      ...odeme,
+      s8: {
+        ...odeme.s8!,
+        hukum: 'istek-yok',
+        istek: 'yok',
+        istekKaynak: 'route',
+        istekCeliski: true,
+        routeIstek: { ...odeme.s8!.routeIstek!, durum: 'yok', yok: 2, olculemedi: 0 },
+      },
+    };
+    expect(neden(celiskili)).toContain('İstek: route düzeyi (2 route ölçüldü)');
+    expect(neden(celiskili)).toContain(
+      'Dynatrace istek gösteriyor ama uzun route’lardan istek yok',
+    );
+
+    // CSV: iki sütun Sorunlar ile Dynatrace isteği arasında.
+    const i = Z.CSV_BASLIK.indexOf('Route isteği');
+    expect(Z.CSV_BASLIK.slice(i - 1, i + 3)).toEqual([
+      'Sorunlar',
+      'Route isteği',
+      'İstek kaynağı',
+      'Dynatrace isteği',
+    ]);
+    const [satirCsv] = Z.csvSatirlari([odeme]);
+    expect(satirCsv.slice(i, i + 2)).toEqual([
+      'ölçülemedi: router bu route için seri üretmedi 1',
+      'Dynatrace',
+    ]);
+    const [yetkisizCsv] = Z.csvSatirlari([{ ...odeme, s8: null, sinif: null }]);
+    expect(yetkisizCsv[i + 1]).toBe('yetki gerekir');
+    expect(Z.csvSatirlari([BILGI])[0].slice(i, i + 2)).toEqual(['', '']);
   });
 });
