@@ -251,3 +251,30 @@ test('DB10 route trafigi okumasi sinirli, pencere cagiranin gunuyle, kirpma SESS
   assert.match(RTK, /SELECT CONVERT\(varchar\(10\), MAX\(scan_date\), 23\) AS d FROM/);
   assert.match(RTK, /if \(kumeler\.size\)/, 'skaler son gun sorgusu her seferinde kosuyor');
 });
+
+// ── DB11: SPA Ozeti route'suz SPA (TBMWANS, BMW_Spa_Discovery_NoRoute + _Run, 7 gun saklama) ──
+
+test('DB11 route suz okumasi sinirli, capa son basarili kosu, kirpma SESSIZ DEGIL', () => {
+  const RZ = kodOnly(oku('nginx-console/routesuz.cjs'));
+  // Iki sorgu da tavanli; `+1` kirpmayi tespit icin.
+  const satir = dilim(RZ, 'function satirSql', '\n}\n');
+  assert.match(satir, /TOP \(\$\{ROUTESUZ_OKUMA_TAVAN \+ 1\}\)/, 'route suz satir tavani yok');
+  assert.match(satir, /JOIN dbo\.BMW_Spa_Discovery_NoRoute n/);
+  assert.match(satir, /WHERE v\.rn = 1/, 'NoRoute capa (son kosu) disinda da okunuyor');
+  assert.match(
+    satir,
+    /ORDER BY n\.cluster, n\.namespace, n\.workload, n\.id/,
+    'kirpma belirli degil',
+  );
+  const kume = dilim(RZ, 'function kumeSql', '\n}\n');
+  assert.match(kume, /TOP \(\$\{KUME_TAVANI \+ 1\}\)/, 'capa satir tavani yok');
+  assert.match(kume, /ORDER BY v\.cluster/);
+  // Capa: cluster suzgeci parametreli, basarisiz kosu atlanir (NoRoute'a dokunmaz).
+  const capa = dilim(RZ, 'function capaSql', '\n}\n');
+  assert.match(capa, /cluster IN \(\$\{yer\}\)/, 'capa sorgusunda cluster suzgeci yok');
+  assert.match(capa, /durum NOT IN \('login', 'hata', 'erisilemedi'\)/);
+  assert.match(RZ, /satirHam\.length > ROUTESUZ_OKUMA_TAVAN/, 'kirpma tespit edilmiyor');
+  assert.match(RZ, /satirHam\.slice\(0, ROUTESUZ_OKUMA_TAVAN\)/, 'kirpilmiyor');
+  assert.match(RZ, /kumeHam\.length > KUME_TAVANI/, 'capa kirpmasi tespit edilmiyor');
+  assert.match(RZ, /if \(okuma\.kesildi\)/, 'kirpma cagiranla PAYLASILMIYOR');
+});

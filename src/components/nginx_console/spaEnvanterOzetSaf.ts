@@ -10,6 +10,8 @@
 //   - OCP sürümü (V, 2026-12-02) yalnız Admin'e: bilgi kartı (puansız), Admin olmayana sütun ve kart kapalı.
 //   - 404 hükmünün istek kanıtı (2026-12-02) önce OCP router route düzeyi, ölçülemediyse Dynatrace; route düzeyi
 //     ölçülemedi "0" / "yok" yazmaz, sebebiyle gri çiptir. Passthrough sayısı "bağlantı"dır, "istek" değil.
+//   - Route'suz SPA (N1, 2026-12-02) bilgi kartıdır (puansız); kapsam eksikse "en az N", ölçülmediyse
+//     "ölçülemedi" yazar ("0" yalnız tüm taranan cluster'lar tam ölçüldüyse).
 import type {
   SpaOzetBilgiKart,
   SpaOzetFilo,
@@ -17,6 +19,7 @@ import type {
   SpaOzetOcpSurum,
   SpaOzetOrtam,
   SpaOzetRouteIstek,
+  SpaOzetRoutesuz,
   SpaOzetSatir,
   SpaOzetSinif,
   SpaOzetSunucu,
@@ -56,7 +59,7 @@ export const FILO_ADI: Record<SpaOzetFilo, string> = {
 };
 export const FILOLAR: readonly SpaOzetFilo[] = ['glomo', 'nonglomo', 'intranet'];
 
-/** Soru anahtarları: kartlar (s45'in alt kırılımı s4 / s5) ve bilgi kartları (ocp). */
+/** Soru anahtarları: kartlar (s45'in alt kırılımı s4 / s5) ve bilgi kartları (ocp, rs). */
 export type SoruAnahtari = SpaOzetKart | 's4' | 's5' | SpaOzetBilgiKart;
 export const SORULAR: readonly SoruAnahtari[] = [
   's1',
@@ -69,6 +72,7 @@ export const SORULAR: readonly SoruAnahtari[] = [
   's7',
   's8',
   'ocp',
+  'rs',
 ];
 export const SORU_ADI: Record<SoruAnahtari, string> = {
   s1: 'Sınıf uyumsuz / belirsiz',
@@ -81,6 +85,7 @@ export const SORU_ADI: Record<SoruAnahtari, string> = {
   s7: 'Eşlenik değil',
   s8: '404 riski',
   ocp: 'Nginx sürümü OCP’den farklı',
+  rs: 'Route’u olmayan SPA',
 };
 /**
  * Veri sağlığı kaynakları, ekran sırasıyla: id -> ad. Sunucu `VERI_KAYNAKLARI` (spa-envanter-birlestir.cjs) ile
@@ -94,6 +99,7 @@ export const VERI_KAYNAK_ADI = {
   rp: 'RP denetimi',
   ocp: 'OCP sürümü (App Hub)',
   routeTrafik: 'OCP route trafiği',
+  routesuz: 'Route’suz SPA keşfi',
 } as const;
 export type VeriKaynakId = keyof typeof VERI_KAYNAK_ADI;
 export const VERI_KAYNAKLARI = Object.keys(VERI_KAYNAK_ADI) as readonly VeriKaynakId[];
@@ -489,6 +495,96 @@ function dnsCumlesi(x: SpaOzetSatir['s8']): string {
     : '';
 }
 
+function zayifCumlesi(s: SpaOzetSatir): string {
+  if (s.zayifSebep === 'routesuz')
+    return 'Route’suz iş yükü; aynı namespace’te iş yüküne bağlanamayan route var, route’suz olmayabilir (zayıf kanıt): kırmızı hüküm üretmez, doğrulanmalı.';
+  return `Yalnız ${s.zayifSebep === 'ad' ? 'ad eşleşmesi' : 'imaj adında nginx'} var (zayıf kanıt): kırmızı hüküm üretmez, doğrulanmalı.`;
+}
+
+// ── Route'suz SPA (N1) ───────────────────────────────────────────────────────────────────────
+
+/**
+ * Satırın route'suz cümlesi: route'suz satır "Route objesi yok", route'lu satırın öteki cluster'ları "şu
+ * cluster'larda route yok". Kapsam route_ns ise "kapsam eksik" eklenir. Route'suz bilgisi yoksa null.
+ */
+export function routesuzSatirMetni(s: SpaOzetSatir): string | null {
+  const x = s.routesuz;
+  if (!x) return null;
+  const tur = x.kinds.length ? ` (${x.kinds.join(', ')})` : '';
+  const ek = [
+    x.kapsam === 'route_ns' ? 'kapsam eksik: yalnız route’lu namespace’ler okundu' : '',
+    x.dogrulanmali ? 'aynı namespace’te eşleşmeyen route var, doğrulanmalı' : '',
+    x.kesildi ? 'liste kesildi' : '',
+  ]
+    .filter(Boolean)
+    .join('; ');
+  const son = ek ? `; ${ek}.` : '.';
+  if (s.routeDurumu === 'yok') return `Route objesi yok: ${x.clusters.join(', ')}${tur}${son}`;
+  return `Route’u var; şu cluster’larda route’u yok: ${x.clusters.join(', ')}${tur}${son}`;
+}
+
+/** Tablo çipi: route'suz satır (doğrulanmalıysa nötr + not). */
+export function routesuzCipi(s: SpaOzetSatir): Cip | null {
+  if (s.routeDurumu !== 'yok') return null;
+  return {
+    metin: s.routesuz?.dogrulanmali ? 'route yok (doğrulanmalı)' : 'route yok',
+    ton: s.routesuz?.dogrulanmali ? 'neutral' : 'warning',
+    title: routesuzSatirMetni(s) || 'Route objesi yok',
+  };
+}
+
+/**
+ * Route'suz kartının sayı metni. Ölçülmediyse (tablo yok / kolon yok / okunamadı / hiç sayım yok) sayı YAZILMAZ;
+ * kapsam eksik ya da liste kesildiyse "en az N"; "0" yalnız tüm taranan cluster'lar tam ölçüldüyse.
+ * @param sayi kartın satır (uygulama) sayısı
+ */
+export function routesuzMetni(r: SpaOzetRoutesuz | null | undefined, sayi: number): Cip {
+  if (!r || r.durum === 'tablo-yok')
+    return {
+      metin: 'ölçülmedi (keşif yükleyicisi güncel değil)',
+      ton: 'neutral',
+      title: r?.sebep || 'Route’suz keşif verisi yok',
+    };
+  if (r.durum === 'okunamadi')
+    return { metin: 'okunamadı', ton: 'danger', title: r.sebep || 'Route’suz keşif okunamadı' };
+  if (r.durum === 'olculmedi')
+    return { metin: 'ölçülemedi', ton: 'neutral', title: r.sebep || 'Route’suz sayım yok' };
+  const k = r.kirilim;
+  if (r.durum === 'kismi')
+    return {
+      metin: `en az ${sayi}`,
+      ton: 'warning',
+      title: [
+        k?.routeNs ? `${k.routeNs} cluster’da yalnız route’lu namespace’ler okundu` : '',
+        k?.kesildi ? `${k.kesildi} cluster’ın listesi kesildi` : '',
+        k?.olculmedi ? `${k.olculmedi} cluster ölçülmedi` : '',
+      ]
+        .filter(Boolean)
+        .join('; '),
+    };
+  return {
+    metin: String(sayi),
+    ton: sayi ? 'warning' : 'success',
+    title: 'Tüm taranan cluster’lar tam ölçüldü',
+  };
+}
+
+/** Cluster kapsam hücresi. */
+export const ROUTESUZ_KUME_DURUMU: Record<SpaOzetRoutesuz['kumeler'][number]['durum'], Cip> = {
+  cluster: { metin: 'tam', ton: 'success', title: 'Tüm iş yükleri okundu' },
+  route_ns: {
+    metin: 'kapsam eksik',
+    ton: 'warning',
+    title: 'Yalnız route’lu namespace’ler okundu: sayı alt sınır',
+  },
+  kesildi: {
+    metin: 'liste kesildi',
+    ton: 'warning',
+    title: 'Satır tavanı bu cluster’ın listesini kesti',
+  },
+  olculmedi: { metin: 'ölçülmedi', ton: 'neutral', title: 'Bu cluster’da route’suz sayımı yok' },
+};
+
 /** Trafik hücresi: Dynatrace durumu + sayı (ölçülemediyse sayı yazılmaz). */
 export function trafikMetni(s: SpaOzetSatir): Cip {
   const c = istekCipi(s.trafik.istek);
@@ -514,12 +610,14 @@ export function nedenler(s: SpaOzetSatir): { baslik: string; cumle: string }[] {
     cumle:
       s.nginxKaniti === 'guclu'
         ? 'İş yükü tanımında nginx-start.sh var ve route servis seçicisiyle eşleşti (güçlü kanıt).'
-        : `Yalnız ${s.zayifSebep === 'ad' ? 'ad eşleşmesi' : 'imaj adında nginx'} var (zayıf kanıt): kırmızı hüküm üretmez, doğrulanmalı.`,
+        : zayifCumlesi(s),
   });
   const r = s.route;
   out.push({
     baslik: 'Route',
-    cumle: `Uzun route: ${r.uzun} (passthrough ${r.passthrough}, reencrypt ${r.reencrypt}${r.edge ? `, edge ${r.edge}` : ''}); kısa DNS ${r.kisaDns} sınıfa katılmaz${r.ozel ? `; özel alan adı ${r.ozel}` : ''}.`,
+    cumle:
+      routesuzSatirMetni(s) ??
+      `Uzun route: ${r.uzun} (passthrough ${r.passthrough}, reencrypt ${r.reencrypt}${r.edge ? `, edge ${r.edge}` : ''}); kısa DNS ${r.kisaDns} sınıfa katılmaz${r.ozel ? `; özel alan adı ${r.ozel}` : ''}.`,
   });
   if (!s.sinif)
     out.push({
@@ -883,7 +981,7 @@ export function sirala(satirlar: readonly SpaOzetSatir[]): SpaOzetSatir[] {
 // ── CSV ───────────────────────────────────────────────────────────────────────────────────────
 //
 // SÜTUN SIRASI PLANI (Faz 2-3; yeni sütun YALNIZ bu sıradaki yerine girer, sona eklenmez):
-//   Ortam, Namespace, Uygulama, SPA kanıtı, Route [N1: var / yok / yok (doğrulanmalı)], Sınıf, Sınıf kaynağı,
+//   Ortam, Namespace, Uygulama, SPA kanıtı, Route (N1: var / yok / yok (doğrulanmalı)), Sınıf, Sınıf kaynağı,
 //   networkDomain, Uzun route (passthrough/reencrypt/edge), Kısa DNS route, PROD deploy, Glomo, Non-Glomo,
 //   Intranet, Non-PROD kurulum [N4], Sürüm, OCP PROD sürümü [V], Nginx ↔ OCP [V], Konfig, Yerleşim,
 //   404 riski, Sorunlar, Route isteği [N2], İstek kaynağı [N2], Dynatrace isteği, RP isteği.
@@ -896,6 +994,7 @@ export const CSV_BASLIK = [
   'Namespace',
   'Uygulama',
   'SPA kanıtı',
+  'Route',
   'Sınıf',
   'Sınıf kaynağı',
   'networkDomain',
@@ -934,12 +1033,19 @@ function ocpCsv(s: SpaOzetSatir): [string, string] {
   return [etiket, hukum];
 }
 
+/** CSV Route hücresi (N1): var / yok / yok (doğrulanmalı). */
+function routeVarCsv(s: SpaOzetSatir): string {
+  if (s.routeDurumu !== 'yok') return 'var';
+  return s.routesuz?.dogrulanmali ? 'yok (doğrulanmalı)' : 'yok';
+}
+
 export function csvSatirlari(satirlar: readonly SpaOzetSatir[]): string[][] {
   return satirlar.map((s) => [
     ORTAM_ADI[s.ortam],
     s.namespace,
     s.uygulama,
     s.nginxKaniti === 'guclu' ? 'güçlü' : 'zayıf',
+    routeVarCsv(s),
     s.sinif ? s.sinif.sinif : 'yetki gerekir',
     s.sinif ? s.sinif.sinifKaynak : '',
     (() => {

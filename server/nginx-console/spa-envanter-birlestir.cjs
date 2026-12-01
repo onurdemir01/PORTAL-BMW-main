@@ -24,6 +24,7 @@ const { envOfNamespace, ENVS } = require('../audit/ocp-platforms.cjs');
 const { siteOfHost } = require('../audit/nginx-hosts.cjs');
 const { rpTanimlari } = require('./spa-rp.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
+const RS = require('./routesuz.cjs');
 
 const L = (s) =>
   String(s == null ? '' : s)
@@ -449,10 +450,15 @@ function satirKur(a, ctx, yetkili) {
   const spa = nginxKaniti === 'guclu' || nginxKaniti === 'zayif';
   const prod = spa && ortam === 'prod';
   const rp = prod ? rpBilgisi(ctx, a, ns, app) : null;
+  const anahtar = anahtarOf(ns, app);
+  const routesuz = a.routesuz || ctx.routesuzEk.get(anahtar) || null;
   let zayifSebep = null;
-  if (nginxKaniti === 'zayif') zayifSebep = a.weakEvidence ? 'ad' : 'imaj';
+  if (nginxKaniti === 'zayif') {
+    if (a.routeDurumu === 'yok' && routesuz?.dogrulanmali) zayifSebep = 'routesuz';
+    else zayifSebep = a.weakEvidence ? 'ad' : 'imaj';
+  }
   const temel = {
-    anahtar: anahtarOf(ns, app),
+    anahtar,
     ortam,
     namespace: ns,
     uygulama: app,
@@ -460,6 +466,9 @@ function satirKur(a, ctx, yetkili) {
     zayifSebep,
     adKalibi: AD_KALIBI.test(String(app || '')),
     route,
+    // N1: 'yok' = route objesi olmayan is yuku (NoRoute); 'var' satirinin routesuz'u = baska cluster'da route'suz.
+    routeDurumu: a.routeDurumu === 'yok' ? 'yok' : 'var',
+    routesuz,
     nd,
     sinif,
     rp,
@@ -548,6 +557,8 @@ function listeSatiri(r, admin, ndSatir = null) {
     zayifSebep: r.zayifSebep,
     adKalibi: r.adKalibi,
     route: { sinif: r.route.sinif, uzun: OZ.uzunRouteSayisi(r.route), ...r.route.sayac },
+    routeDurumu: r.routeDurumu,
+    routesuz: r.routesuz ? routesuzKisa(r.routesuz) : null,
     nd: admin && r.nd ? ndKisa(r.nd, ndSatir) : null,
     sinif: admin && r.sinif ? { ...r.sinif } : null,
     deploy: r.deploy ? deployKisa(r.deploy, admin) : null,
@@ -575,6 +586,17 @@ function listeSatiri(r, admin, ndSatir = null) {
     onem: r.onem,
   };
   return o;
+}
+
+/** N1 liste bicimi (ND'den turemez, herkese): imaj yolu yalniz satir ayrintisinda. */
+function routesuzKisa(x) {
+  return {
+    clusters: x.clusters,
+    kinds: x.kinds,
+    kapsam: x.kapsam,
+    dogrulanmali: x.dogrulanmali,
+    kesildi: x.kesildi,
+  };
 }
 
 /** V liste bicimi: tam imaj yolu (registry) yalniz satir ayrintisinda. */
@@ -873,6 +895,31 @@ function routeTrafikSagligi(rt, prodKumeler, nowMs) {
 }
 
 /**
+ * Route'suz SPA (N1, routesuzYaniti sonucu): okunamadi / olculmedi (tablo ya da kolon yok, hicbir taranan
+ * cluster sayilmadi; sebebiyle) / kismi (alt sinir: route'lu namespace kapsami, olculmeyen ya da kesilen
+ * cluster) / bayat (en eski capa 2 gunden eski) / taze.
+ */
+function routesuzSagligi(rs, nowMs) {
+  if (!rs) return { durum: 'olculmedi', sebep: KESIF_YOK };
+  if (rs.durum === 'okunamadi') return { durum: 'okunamadi', sebep: rs.sebep };
+  if (rs.durum === 'tablo-yok') return { durum: 'olculmedi', sebep: rs.sebep, tablo: 'yok' };
+  if (rs.durum === 'olculmedi') return { durum: 'olculmedi', sebep: rs.sebep };
+  const gunler = rs.kumeler.map((k) => k.scanDate).filter(Boolean);
+  const enEski = gunler.reduce((a, b) => (!a || b < a ? b : a), null);
+  let durum = 'taze';
+  if (rs.durum === 'kismi') durum = 'kismi';
+  else if (!enEski || gunYasi(enEski, nowMs) > GUNLUK_TAZE_GUN) durum = 'bayat';
+  return {
+    durum,
+    sayi: rs.sayi,
+    altSinir: rs.altSinir,
+    kesildi: rs.kesildi,
+    kirilim: rs.kirilim,
+    enEski,
+  };
+}
+
+/**
  * Veri sagligi kaynaklari, ekran sirasiyla: [ad, hesap(g), yalnizAdmin]. Yeni kaynak YALNIZ buraya eklenir;
  * ozet.toplam listeden sayilir (elle yazilan sayi yok). yalnizAdmin kaynagi Admin disina hesaplanmadan
  * 'yetki-yok' gider (networkDomain'den tureyen veri). Ekrandaki ad listesi spaEnvanterOzetSaf.ts
@@ -891,6 +938,7 @@ const VERI_KAYNAKLARI = Object.freeze([
     (g) => routeTrafikSagligi(g.routeTrafik, g.ortamKumeleri?.prod, g.nowMs),
     false,
   ]),
+  Object.freeze(['routesuz', (g) => routesuzSagligi(g.routesuzYanit, g.nowMs), false]),
 ]);
 const VERI_KAYNAK_ADLARI = Object.freeze(VERI_KAYNAKLARI.map(([ad]) => ad));
 
@@ -912,19 +960,42 @@ function veriSagligiKur(g, admin) {
  * networkDomain (ARK App Hub filo satiri) olup SPA kesfinde OLMAYAN uygulamalar (zayif aday; Admin).
  * Uygulamanin cluster'larindan hicbiri SPA kesfinde taranmadiysa "kesifte yok" DENMEZ: aday degil,
  * kapsamDisi sayilir. Kesif hic kosmadiysa liste olculemedi.
+ * KESIN TESPIT VARSA (N1, kesin): route'suz kesifte bulunan uygulama aday degil; route'suz kapsami 'cluster'
+ * (tum is yukleri okundu, kesilmedi) olan cluster'da sezgi kullanilmaz (kesinKapsamda sayilir). Taranan her
+ * cluster boyleyse sezgi gereksiz (gereksiz: true, ekran gizler).
  * @param {Set<string>} taranan  SPA kesfinin taradigi cluster'lar (kucuk harf)
+ * @param {{anahtarlar: Set<string>, tamKumeler: Set<string>}|null} [kesin]
  */
-function routesuzAdaylar(nd, kesifAnahtarlari, taranan) {
+function routesuzAdaylar(nd, kesifAnahtarlari, taranan, kesin = null) {
   if (nd.okunamadi) return { olculemedi: true, sebep: nd.okunamadi, sayi: null, satirlar: [] };
   if (!taranan?.size)
     return { olculemedi: true, sebep: KESIF_YOK, sayi: null, satirlar: [], kapsamDisi: null };
+  const eksik = new Set([...taranan].filter((c) => !kesin?.tamKumeler.has(c)));
+  if (!eksik.size)
+    return {
+      olculemedi: false,
+      sebep: null,
+      sayi: 0,
+      kapsamDisi: 0,
+      kesinKapsamda: null,
+      kesildi: false,
+      gereksiz: true,
+      satirlar: [],
+    };
   const satirlar = [];
   let kapsamDisi = 0;
+  let kesinKapsamda = 0;
   for (const u of nd.uygulamalar || []) {
-    if (!(u.clusterlar || []).some((c) => taranan.has(L(c.cluster)))) {
+    const ilgili = (u.clusterlar || []).map((c) => L(c.cluster)).filter((c) => taranan.has(c));
+    if (!ilgili.length) {
       kapsamDisi += 1;
       continue;
     }
+    if (!ilgili.some((c) => eksik.has(c))) {
+      kesinKapsamda += 1;
+      continue;
+    }
+    if (kesin?.anahtarlar.has(anahtarOf(u.namespace, u.uygulama))) continue;
     const r = OZ.routesuzAday({
       ark: true,
       appHubVar: true,
@@ -950,6 +1021,8 @@ function routesuzAdaylar(nd, kesifAnahtarlari, taranan) {
     sebep: null,
     sayi: satirlar.length,
     kapsamDisi,
+    kesinKapsamda: kesin ? kesinKapsamda : null,
+    gereksiz: false,
     kesildi: satirlar.length > ROUTESUZ_TAVAN,
     satirlar: satirlar.slice(0, ROUTESUZ_TAVAN),
   };
@@ -986,6 +1059,49 @@ function ocpBaglami(ocp) {
   return { harita, okunamadi: ocp?.okunamadi || null, kesildi: !!ocp?.kesildi };
 }
 
+const ROUTESUZ_TABLO_YOK =
+  "dbo.BMW_Spa_Discovery_NoRoute tablosu yok: Ansible ZIP'i henüz dağıtılmadı / spa_discovery yükleyicisi yeni sürümle koşmadı";
+const ROUTESUZ_KOLON_YOK =
+  'dbo.BMW_Spa_Discovery_Run routesuz / routesuz_kapsam kolonu yok: spa_discovery yükleyicisi yeni sürümle koşmadı';
+const ROUTESUZ_OLCULMEDI =
+  "taranan cluster'ların hiçbirinde route'suz sayımı yok (yükleyici eski sürüm ya da cluster'da route yok)";
+
+/**
+ * Yanitin route'suz SPA ozeti (N1; ND'den turemez, Admin ve Admin disi ayni): durum 'olculdu' | 'kismi' |
+ * 'olculmedi' | 'tablo-yok' | 'okunamadi'; sayi Run sayimlarinin toplami (cluster x is yuku; olculmediyse null,
+ * 0 DEGIL); altSinir 'en az'; kesildi satir / capa tavani; kumeler taranan cluster basina kapsam.
+ * @param {ReturnType<typeof RS.kesfet>} rs
+ * @param {Set<string>} taranan
+ */
+function routesuzYaniti(rs, taranan) {
+  const bos = { sayi: null, altSinir: false, kesildi: false, kirilim: null, kumeler: [] };
+  if (rs.durum === 'okunamadi') return { ...bos, durum: 'okunamadi', sebep: rs.sebep };
+  if (rs.durum === 'tablo-yok') return { ...bos, durum: 'tablo-yok', sebep: ROUTESUZ_TABLO_YOK };
+  if (rs.durum === 'kolon-yok') return { ...bos, durum: 'olculmedi', sebep: ROUTESUZ_KOLON_YOK };
+  if (!taranan.size) return { ...bos, durum: 'olculmedi', sebep: KESIF_YOK };
+  const k = OZ.routesuzKapsami(rs.kumeler, taranan);
+  return {
+    durum: k.durum,
+    sebep: k.durum === 'olculmedi' ? ROUTESUZ_OLCULMEDI : null,
+    sayi: k.sayi,
+    altSinir: k.altSinir,
+    kesildi: rs.kesildi || rs.kumeKesildi,
+    kirilim: k.kirilim,
+    kumeler: k.kumeler,
+  };
+}
+
+/** Sezginin kullanilmadigi cluster'lar: route'suz kapsami 'cluster' ve listesi kesilmemis. */
+function routesuzKesin(rs, anahtarlar) {
+  if (rs.durum !== 'var') return null;
+  const tamKumeler = new Set(
+    rs.kumeler
+      .filter((k) => Number.isFinite(k.sayi) && k.kapsam === 'cluster' && !k.kesildi)
+      .map((k) => L(k.cluster)),
+  );
+  return { anahtarlar, tamKumeler };
+}
+
 function listeYaniti(g, satirlar, admin, ctx) {
   const spaSatirlari = satirlar.filter(OZ.spaMi);
   const temel = {
@@ -1011,6 +1127,7 @@ function listeYaniti(g, satirlar, admin, ctx) {
     },
     filo: g.filoBilgisi || null,
     veriSagligi: veriSagligiKur(g, admin),
+    routesuz: g.routesuzYanit,
   };
   if (g.spa.okunamadi || kesifYokMu(g.spa))
     return {
@@ -1029,7 +1146,14 @@ function listeYaniti(g, satirlar, admin, ctx) {
     toplam: ozet.toplam,
     matris: ozet.matris,
     kartlar: ozet.kartlar,
-    routesuzAday: admin ? routesuzAdaylar(g.nd, ctx.kesifAnahtarlari, tarananKumeler(g.spa)) : null,
+    routesuzAday: admin
+      ? routesuzAdaylar(
+          g.nd,
+          ctx.kesifAnahtarlari,
+          tarananKumeler(g.spa),
+          routesuzKesin(ctx.routesuz, ctx.routesuzAnahtarlari),
+        )
+      : null,
     satirlar: spaSatirlari
       .sort(satirSirasi)
       .map((r) => listeSatiri(r, admin, ctx.nd.harita.get(r.anahtar) || null)),
@@ -1060,9 +1184,29 @@ function ozetKur(girdi) {
     ocp: girdi.ocp || { okunamadi: 'OCP sürüm okuması yapılmadı' },
     // Route trafigi okuyucusu baglanmadiysa okunamadi (S8 Dynatrace'e duser; route 'yok' sanilmaz).
     routeTrafik: girdi.routeTrafik || { okunamadi: 'route trafiği okuması yapılmadı' },
+    // Route'suz okuyucusu baglanmadiysa okunamadi ('0 route'suz SPA' sanilmasin).
+    routesuz: girdi.routesuz || { okunamadi: "route'suz SPA okuması yapılmadı" },
     sunucular: sunucuBaglami(girdi.filolar, girdi.veriler, nowMs),
   };
-  const apps = g.spa.okunamadi ? [] : g.spa.apps || [];
+  const routeApps = g.spa.okunamadi ? [] : g.spa.apps || [];
+  const kesifAnahtarlari = new Set(routeApps.map((a) => anahtarOf(a.namespace, a.application)));
+  // N1 ROUTE'SUZ SPA: kesinde (ns, is yuku) route'lu kesifte varsa satir ACILMAZ (baska cluster'da route'u var):
+  // bilgi olarak o satira yazilir; yoksa sentetik 'route yok' satiri ayni satirKur'dan gecer (Admin / Admin disi
+  // ayni yol; sinif yalniz networkDomain'den, S8 404 riski uretmez: uzun route yok).
+  const rs = RS.kesfet(g.routesuz, {
+    eslesmeyenNs: g.spa.eslesmeyenNs,
+    olcum: g.spa.olcum,
+    dynatraceOkunamadi: !!g.spa.rpKapsam?.dynatraceOkunamadi,
+  });
+  const routesuzEk = new Map();
+  const sentetik = [];
+  for (const a of rs.apps) {
+    const k = anahtarOf(a.namespace, a.application);
+    if (kesifAnahtarlari.has(k)) routesuzEk.set(k, a.routesuz);
+    else sentetik.push(a);
+  }
+  const apps = g.spa.okunamadi ? [] : [...routeApps, ...sentetik];
+  g.routesuzYanit = routesuzYaniti(rs, tarananKumeler(g.spa));
   // nowMs / ortamKumeleri: hukumlerin ortak zamani (enjekte edilir, DB saati degil) ve kurum ayarindaki ARK
   // ortam -> cluster listesi. Yeni kaynagin hukmu ctx'e YALNIZ kendi anahtarini ekler.
   const ctx = {
@@ -1082,7 +1226,10 @@ function ozetKur(girdi) {
     eskiRpHostlari: new Set(
       [...(g.eskiGruplar?.glomo || []), ...(g.eskiGruplar?.other || [])].map(U),
     ),
-    kesifAnahtarlari: new Set(apps.map((a) => anahtarOf(a.namespace, a.application))),
+    kesifAnahtarlari,
+    routesuz: rs,
+    routesuzEk,
+    routesuzAnahtarlari: new Set(rs.apps.map((a) => anahtarOf(a.namespace, a.application))),
   };
   const adminSatir = [];
   const yetkisizSatir = [];
@@ -1192,6 +1339,29 @@ function routeTrafikGirdisi(o) {
   };
 }
 
+/** Route'suz SPA okumasi (routesuz.cjs oku) -> ozetKur girdisi; hata okunamadi ('0 route'suz' DEGIL). */
+function routesuzGirdisi(o) {
+  if (okunamadiMi(o)) return { okunamadi: o.okunamadi };
+  const v = o?.deger || {};
+  return {
+    okunamadi: v.okunamadi || null,
+    tabloYok: !!v.tabloYok,
+    kolonYok: !!v.kolonYok,
+    kesildi: !!v.kesildi,
+    kumeKesildi: !!v.kumeKesildi,
+    kumeler: Array.isArray(v.kumeler) ? v.kumeler : [],
+    satirlar: Array.isArray(v.satirlar) ? v.satirlar : [],
+  };
+}
+
+/** Is yukune baglanamayan (note'lu) route satiri olan 'cluster|namespace' (route'suz satirin dogrulanmali kaniti). */
+function eslesmeyenNsOf(rows) {
+  const out = new Set();
+  for (const r of rows || [])
+    if (String(r.note || '').trim()) out.add(`${L(r.cluster)}|${L(r.namespace)}`);
+  return out;
+}
+
 /** SPA kesfi hesabi -> ozetKur girdisi; tablo yoksa okunamadi (bos liste DEGIL). */
 function spaGirdisi(o) {
   if (okunamadiMi(o)) return { okunamadi: o.okunamadi };
@@ -1205,6 +1375,8 @@ function spaGirdisi(o) {
     hesaplandi: v?.hesaplandi || null,
     rpKapsam: v?.rpKapsam || null,
     rpDetay: v?.rpDetay || null,
+    eslesmeyenNs: eslesmeyenNsOf(v?.rows),
+    olcum: v?.olcum instanceof Map ? v.olcum : null,
   };
 }
 
@@ -1393,6 +1565,7 @@ module.exports = {
   ndGirdisi,
   ocpGirdisi,
   routeTrafikGirdisi,
+  routesuzGirdisi,
   spaGirdisi,
   routesuzAdaylar,
   GUNLUK_TAZE_GUN,

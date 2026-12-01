@@ -131,8 +131,9 @@ function nginxKaniti(a) {
 const spaMi = (r) => r?.nginxKaniti === 'guclu' || r?.nginxKaniti === 'zayif';
 
 /**
- * Route'suz SPA ADAYI (zayif kanit; kesin tespit Faz 2): SPA kesfi route'tan basladigi icin route'u olmayan
- * is yuku hic gorunmez. Aday: ARK'ta App Hub filo satiri olan, SPA kesfinde OLMAYAN ve imaj adinda nginx
+ * Route'suz SPA ADAYI (zayif kanit, yedek sezgi): SPA kesfi route'tan basladigi icin route'u olmayan is yuku
+ * hic gorunmez. Kesin tespit dbo.BMW_Spa_Discovery_NoRoute'tan (routesuz.cjs); bu sezgi yalniz route'suz
+ * kapsami 'cluster' OLMAYAN (yalniz route'lu namespace'ler okundu ya da olculmedi) cluster'larda kullanilir. Aday: ARK'ta App Hub filo satiri olan, SPA kesfinde OLMAYAN ve imaj adinda nginx
  * gecen YA DA networkDomain durumu var / yok olan (SPA config dosyasi var) uygulama. Kirmizi hukum uretmez.
  * @param {{ark: boolean, appHubVar: boolean, kesifteVar: boolean, imajNginx?: boolean, ndDurum?: string|null}} g
  * @returns {{aday: boolean, sebepler: ('imaj-nginx'|'spa-config')[]}}
@@ -1536,7 +1537,7 @@ const SURUM_SORUNLU = new Set(['surum-farkli', 'icerik-farkli', 'bayat-sikistirm
 
 /**
  * Soru (kart) suzgecleri: kartin sayisi ile ?soru=N tablosu AYNI predikattan gelir (degismez, test edilir).
- * S1 tum ortamlar; S2-S8 ve ocp yalniz PROD.
+ * S1 ve rs tum ortamlar; S2-S8 ve ocp yalniz PROD.
  */
 const SORU_SUZGECI = Object.freeze({
   s1: (r) => spaMi(r) && (r.sinif?.sinif === 'uyumsuz' || r.sinif?.sinif === 'belirsiz'),
@@ -1550,6 +1551,8 @@ const SORU_SUZGECI = Object.freeze({
   s8: (r) => prodSpa(r) && !!r.s8?.risk404,
   // V (bilgi karti, puansiz): Nginx .version OCP PROD imaj etiketinden farkli (yalniz Admin hesabi doldurur).
   ocp: (r) => prodSpa(r) && OCP_FARK.has(r.ocpSurum?.durum),
+  // N1 (bilgi karti, puansiz, tum ortamlar): route objesi olmayan SPA (dbo.BMW_Spa_Discovery_NoRoute).
+  rs: (r) => spaMi(r) && r.routeDurumu === 'yok',
 });
 
 // Onem katmanlari: 404 riski > yerlesim > konfig > deploy > surum > eslenik > uyumsuz > dogrulanmali >
@@ -1572,7 +1575,7 @@ const KATMAN = Object.freeze([
 // onem.bilgiler'e yazilir, istemci soruyaUyar bu listeye de bakar. Her SORU_SUZGECI anahtari ya KATMAN'da ya
 // burada ya da s45'in alt kirilimidir (s4 / s5): SO26 kilitler.
 /** @type {ReadonlyArray<string>} */
-const BILGI_KARTLARI = Object.freeze(['ocp']);
+const BILGI_KARTLARI = Object.freeze(['ocp', 'rs']);
 const PUAN_DOGRULANMALI = 2;
 const PUAN_OLCULEMEDI = 1;
 
@@ -1776,12 +1779,70 @@ function ozetle(satirlar, opt = {}) {
         bayat: prod.filter((r) => r.ocpSurum?.bayat).length,
       }),
     ),
+    // N1 bilgi karti: route'suz SPA ortam kirilimi; zayif kanitli (ayni namespace'te eslesmeyen route var)
+    // ayri sayilir. Kapsam (alt sinir / olculmedi) yanitin routesuz alaninda (routesuzKapsami).
+    rs: sade(
+      kart(liste, 'rs', {
+        kirilim: kirilimOf(liste.filter(SORU_SUZGECI.rs), (r) => r.ortam),
+        dogrulanmali: liste.filter((r) => SORU_SUZGECI.rs(r) && r.routesuz?.dogrulanmali).length,
+      }),
+    ),
   };
   return {
     kural: { tarih: KURAL_TARIHI, kip: KURAL_KIPLERI.includes(opt.kip) ? opt.kip : VARSAYILAN_KIP },
     toplam,
     matris,
     kartlar,
+  };
+}
+
+const ROUTESUZ_KAPSAMLARI = new Set(['cluster', 'route_ns']);
+
+/**
+ * Route'suz SPA kapsami (N1): SPA kesfinin taradigi her cluster icin capa (son basarili kosu) olculdu mu.
+ *   cluster    tum is yuku turleri cluster kapsaminda okundu (sayi kesin)
+ *   route_ns   yalniz route'lu namespace'ler okundu (sayi ALT SINIR)
+ *   kesildi    satir tavani bu cluster'in listesini kesti (liste eksik)
+ *   olculmedi  capa yok, routesuz NULL ya da kapsam bilinmiyor
+ * durum: hic olculen yok -> 'olculmedi' (sayi null, 0 DEGIL); hepsi 'cluster' -> 'olculdu'; aksi 'kismi'
+ * (altSinir: ekran "en az N" yazar, "yok" yazmaz).
+ * @param {{cluster: string, scanDate?: string|null, sayi: number|null, kapsam: string|null,
+ *          kesildi?: boolean}[]} kumeler
+ * @param {Set<string>} taranan  SPA kesfinin taradigi cluster'lar (kucuk harf)
+ */
+function routesuzKapsami(kumeler, taranan) {
+  const m = new Map((kumeler || []).map((k) => [String(k.cluster || '').toLowerCase(), k]));
+  const kirilim = { cluster: 0, routeNs: 0, kesildi: 0, olculmedi: 0 };
+  const liste = [];
+  let sayi = 0;
+  let olculen = 0;
+  for (const c of [...(taranan || [])].sort(varsayilanSira)) {
+    const k = m.get(c);
+    let d = 'olculmedi';
+    if (k && Number.isFinite(k.sayi) && ROUTESUZ_KAPSAMLARI.has(k.kapsam)) {
+      if (k.kesildi) d = 'kesildi';
+      else d = k.kapsam === 'cluster' ? 'cluster' : 'route_ns';
+      olculen += 1;
+      sayi += k.sayi;
+    }
+    kirilim[d === 'route_ns' ? 'routeNs' : d] += 1;
+    liste.push({
+      cluster: k?.cluster || c,
+      scanDate: k?.scanDate || null,
+      sayi: d === 'olculmedi' ? null : k.sayi,
+      kapsam: d === 'olculmedi' ? null : k.kapsam,
+      durum: d,
+    });
+  }
+  let durum = 'kismi';
+  if (!olculen) durum = 'olculmedi';
+  else if (kirilim.cluster === liste.length) durum = 'olculdu';
+  return {
+    durum,
+    altSinir: durum === 'kismi',
+    sayi: olculen ? sayi : null,
+    kirilim,
+    kumeler: liste,
   };
 }
 
@@ -1803,6 +1864,7 @@ module.exports = {
   nginxKaniti,
   spaMi,
   routesuzAday,
+  routesuzKapsami,
   kisaDnsMi,
   hostTuru,
   routeSinifi,

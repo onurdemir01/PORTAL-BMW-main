@@ -465,7 +465,27 @@ function buildSpaDiscovery(discovery, inventory, usage, runs, rpKaynak, katalog)
   // yaniti 8 MB onbellek sinirinin ustune tasirdi. Sayilamaz alan: JSON'a hic yazilmaz,
   // /spa-discovery/rp ucu bunu kullanir.
   Object.defineProperty(out, 'rpDetay', { value: rp.detay, enumerable: false });
+  // OLCUM INDEKSI (sayilamaz, JSON'a girmez): SPA Ozeti route'suz satirinin Dynatrace istegi ayni indeksten.
+  Object.defineProperty(out, 'olcum', { value: olcum, enumerable: false });
   return out;
+}
+
+/**
+ * Dynatrace olcumu (olcumIndeksi kaydi) -> istek karari. Uygulamalar ve SPA Ozeti'nin route'suz satiri
+ * (routesuz.cjs) ayni kurali kullanir.
+ * @param {object|null|undefined} u  olcumIndeksi kaydi (reqShown, services, measured)
+ * @param {boolean} [okunamadi]  Dynatrace sorgusu dustu: her satir 'olculemedi'
+ * @returns {'var'|'yok'|'servis-yok'|'olculemedi'|'olcum-yok'}
+ */
+function istekKarari(u, okunamadi) {
+  if (okunamadi) return 'olculemedi';
+  if (u?.reqShown != null) {
+    if (u.reqShown > 0) return 'var';
+    if (u.services === 0) return 'servis-yok';
+    return 'yok';
+  }
+  if (u && !u.measured) return 'olculemedi';
+  return 'olcum-yok';
 }
 
 /** Uygulama satirindaki Dynatrace ozeti: yalniz ipucunda gosterilen alanlar. */
@@ -636,16 +656,7 @@ function uygulamalar(rows, coverage, opt = {}) {
       if (a.invBulundu.size) return 'olculemedi';
       return 'envanterde-yok';
     })();
-    const istek = (() => {
-      if (opt.dynatraceOkunamadi) return 'olculemedi';
-      if (a.reqShown != null) {
-        if (a.reqShown > 0) return 'var';
-        if (a.usage.services === 0) return 'servis-yok';
-        return 'yok';
-      }
-      if (a.usage && !a.usage.measured) return 'olculemedi';
-      return 'olcum-yok';
-    })();
+    const istek = istekKarari(a.usage, opt.dynatraceOkunamadi);
     const ek = {};
     if (a.invCelisik.size) ek.agCelisikRoute = a.invCelisik.size;
     return {
@@ -846,6 +857,8 @@ module.exports = {
   YANIT_BOS_DIZI,
   YANIT_SUNUCU_ICI,
   olcumIndeksi,
+  istekKarari,
+  kisaUsage,
   uygulamaAdi,
   notKovasi,
   platformNamespace,

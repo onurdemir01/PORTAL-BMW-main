@@ -226,7 +226,10 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
           </button>
         )}
       </section>
-      {admin && data.routesuzAday && <RoutesuzAday r={data.routesuzAday} />}
+      <Routesuz data={data} />
+      {admin && data.routesuzAday && !data.routesuzAday.gereksiz && (
+        <RoutesuzAday r={data.routesuzAday} kesin={!!data.routesuz?.kumeler.length} />
+      )}
       {data.generatedAt && (
         <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
           Hesaplandı: {fmtDateTime(data.generatedAt)}
@@ -281,6 +284,23 @@ function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
       ? `${x.olculen ?? '—'}/${x.toplam} PROD uygulamasında etiket okundu${x.bayat ? `; ${x.bayat} bayat` : ''}${x.kesildi ? '; satır tavanı aşıldı' : ''}`
       : 'App Hub filo taramasında PROD satırı yok';
   if (id === 'routeTrafik') return routeTrafikAyrinti(x);
+  if (id === 'routesuz') {
+    const k = x.kirilim as {
+      cluster: number;
+      routeNs: number;
+      kesildi: number;
+      olculmedi: number;
+    } | null;
+    return [
+      x.sayi != null ? `${x.altSinir ? 'en az ' : ''}${x.sayi} iş yükü (cluster başına)` : '',
+      k
+        ? `cluster tam ${k.cluster}, yalnız route’lu ns ${k.routeNs}, kesildi ${k.kesildi}, ölçülmedi ${k.olculmedi}`
+        : '',
+      x.enEski ? `en eski tarama ${x.enEski}` : '',
+    ]
+      .filter(Boolean)
+      .join('; ');
+  }
   return '';
 }
 
@@ -460,6 +480,7 @@ function BantA({
             </span>
           </button>
         )}
+        {data.kartlar && <RoutesuzKarti data={data} durum={durum} sec={sec} />}
       </div>
       {m && (
         <div className="overflow-x-auto max-w-full">
@@ -561,6 +582,61 @@ function BantA({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Route'suz SPA bilgi kartı (N1; herkese, puansız). Sayı kartın satırlarından; ölçülmediyse sayı yazılmaz,
+ * kapsam eksikse "en az N". Tıklama yalnız ölçüldüyse (satır süzgeci ?soru=rs).
+ */
+function RoutesuzKarti({
+  data,
+  durum,
+  sec,
+}: {
+  data: SpaOzetYanit;
+  durum: Z.OzetDurum;
+  sec: (s: Z.SoruAnahtari) => void;
+}) {
+  const sayi = data.kartlar?.rs?.sayi ?? 0;
+  const m = Z.routesuzMetni(data.routesuz, sayi);
+  const olculdu = data.routesuz?.durum === 'olculdu' || data.routesuz?.durum === 'kismi';
+  const aktif = durum.soru === 'rs';
+  const dog = data.kartlar?.rs?.dogrulanmali ?? 0;
+  return (
+    <button
+      type="button"
+      disabled={!olculdu}
+      onClick={() => sec('rs')}
+      aria-pressed={aktif}
+      data-testid="ozet-kart-rs"
+      className="ml-2 px-2 py-0.5 text-xs rounded-full border disabled:cursor-default"
+      style={{
+        borderColor: aktif ? 'var(--accent)' : 'var(--border-subtle)',
+        background: aktif ? 'var(--accent-bg)' : 'transparent',
+      }}
+      title={[
+        'Route objesi olmayan, nginx sinyalli iş yükleri (bilgi; sorun sayılmaz)',
+        m.title,
+        dog ? `${dog} doğrulanmalı` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    >
+      Route’suz SPA (tüm ortamlar):{' '}
+      <span
+        className="font-semibold tabular-nums"
+        data-testid="ozet-kart-rs-sayi"
+        style={{
+          color:
+            m.ton === 'warning' && data.routesuz?.altSinir
+              ? 'var(--status-warning-text)'
+              : undefined,
+        }}
+      >
+        {m.metin}
+      </span>
+    </button>
   );
 }
 
@@ -1141,6 +1217,7 @@ function Satir({
   const surum = s.surum ? Z.surumCipi(s.surum.durum) : null;
   const trafik = Z.trafikMetni(s);
   const routeTrafik = Z.routeTrafikMetni(s.trafik.route);
+  const routesuz = Z.routesuzCipi(s);
   const sorunlar = Z.sorunCipleri(s);
   return (
     <>
@@ -1167,6 +1244,13 @@ function Satir({
                 <Pill tone="warning" title="Yalnız imaj adı ya da ad eşleşmesi; doğrulanmalı">
                   zayıf kanıt
                 </Pill>
+              )}
+              {routesuz && (
+                <span data-testid="ozet-routesuz-cip">
+                  <Pill tone={routesuz.ton} title={routesuz.title}>
+                    {routesuz.metin}
+                  </Pill>
+                </span>
               )}
             </div>
           </div>
@@ -1272,9 +1356,83 @@ function Satir({
   );
 }
 
-// ── Route'suz aday ────────────────────────────────────────────────────────────────────────────
+// ── Route'suz SPA (N1) ────────────────────────────────────────────────────────────────────────
 
-function RoutesuzAday({ r }: { r: NonNullable<SpaOzetYanit['routesuzAday']> }) {
+/** Kesin tespit: dbo.BMW_Spa_Discovery_NoRoute; cluster başına tarih, sayı ve kapsam (herkese). */
+function Routesuz({ data }: { data: SpaOzetYanit }) {
+  const [acik, setAcik] = useState(false);
+  const r = data.routesuz;
+  const m = Z.routesuzMetni(r, data.kartlar?.rs?.sayi ?? 0);
+  return (
+    <section className="text-xs space-y-2" data-testid="ozet-routesuz-kesin">
+      <button
+        type="button"
+        onClick={() => setAcik((a) => !a)}
+        aria-expanded={acik}
+        className="inline-flex items-center gap-1 font-semibold"
+      >
+        {acik ? (
+          <ChevronDownIcon className="w-3.5 h-3.5" />
+        ) : (
+          <ChevronRightIcon className="w-3.5 h-3.5" />
+        )}
+        Route’u olmayan SPA: <span data-testid="ozet-routesuz-metin">{m.metin}</span>
+      </button>
+      <div style={{ color: 'var(--text-muted)' }}>
+        SPA keşfi route’tan başlar; route objesi olmayan, nginx sinyalli iş yükleri ayrıca taranır
+        (cluster başına son başarılı koşu). “Kapsam eksik” cluster’da yalnız route’lu namespace’ler
+        okundu: sayı alt sınırdır.
+        {r?.sebep ? ` ${r.sebep}.` : ''}
+      </div>
+      {acik && r && r.kumeler.length > 0 && (
+        <div className="overflow-x-auto max-w-full">
+          <table className="text-xs border-collapse" data-testid="ozet-routesuz-kumeler">
+            <thead>
+              <tr style={{ color: 'var(--text-secondary)' }}>
+                {['Cluster', 'Tarama', 'İş yükü', 'Kapsam'].map((b) => (
+                  <th key={b} className="px-2 py-1 text-left whitespace-nowrap">
+                    {b}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {r.kumeler.map((k) => {
+                const d = Z.ROUTESUZ_KUME_DURUMU[k.durum];
+                return (
+                  <tr
+                    key={k.cluster}
+                    className="border-t"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <td className="px-2 py-1 whitespace-nowrap">{k.cluster}</td>
+                    <td className="px-2 py-1 whitespace-nowrap">{k.scanDate || '—'}</td>
+                    <td className="px-2 py-1 tabular-nums">
+                      {k.sayi == null ? 'ölçülmedi' : fmtNumber(k.sayi)}
+                    </td>
+                    <td className="px-2 py-1">
+                      <Pill tone={d.ton} title={d.title}>
+                        {d.metin}
+                      </Pill>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function RoutesuzAday({
+  r,
+  kesin,
+}: {
+  r: NonNullable<SpaOzetYanit['routesuzAday']>;
+  kesin: boolean;
+}) {
   const [acik, setAcik] = useState(false);
   return (
     <section className="text-xs space-y-2" data-testid="ozet-routesuz">
@@ -1292,10 +1450,15 @@ function RoutesuzAday({ r }: { r: NonNullable<SpaOzetYanit['routesuzAday']> }) {
         Route’suz SPA adayı (zayıf kanıt): {r.olculemedi ? 'ölçülemedi' : fmtNumber(r.sayi ?? 0)}
       </button>
       <div style={{ color: 'var(--text-muted)' }}>
-        SPA keşfi route’tan başladığı için route’u olmayan iş yükü görünmez. Burada App Hub (ARK)
-        taramasında SPA config dosyası (networkDomain) olup keşifte olmayan uygulamalar listelenir;
-        kesin tespit ayrı işte.
+        App Hub (ARK) taramasında SPA config dosyası (networkDomain) olup ne route’lu ne route’suz
+        keşifte bulunan uygulamalar.{' '}
+        {kesin
+          ? 'Yalnız route’suz kapsamı eksik (route’lu namespace’ler okunmuş ya da ölçülmemiş) cluster’lar için.'
+          : 'Route’suz keşif ölçülmediği için tüm taranan cluster’lar için.'}
         {r.olculemedi && r.sebep ? ` Okunamadı: ${r.sebep}.` : ''}
+        {r.kesinKapsamda
+          ? ` Cluster’ı route’suz keşifte tam ölçüldüğü için aday sayılmayan: ${fmtNumber(r.kesinKapsamda)}.`
+          : ''}
         {r.kapsamDisi
           ? ` Cluster’ı SPA keşfinde taranmadığı için aday sayılmayan: ${fmtNumber(r.kapsamDisi)}.`
           : ''}

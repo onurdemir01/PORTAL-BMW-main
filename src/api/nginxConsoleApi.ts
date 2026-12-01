@@ -447,8 +447,42 @@ export type SpaOzetKanit = 'guclu' | 'zayif' | 'yok' | 'olculemedi';
 export type SpaOzetSinif = 'internet' | 'intranet' | 'uyumsuz' | 'belirsiz';
 /** Kart / sorun anahtarları (onem.sorunlar ve ?soru=). */
 export type SpaOzetKart = 's1' | 's2' | 's3' | 's45' | 's6' | 's7' | 's8';
-/** Bilgi kartları (puansız, sorun sayılmaz; satırda `onem.bilgiler`). ocp: Nginx sürümü OCP'den farklı (Admin). */
-export type SpaOzetBilgiKart = 'ocp';
+/**
+ * Bilgi kartları (puansız, sorun sayılmaz; satırda `onem.bilgiler`). ocp: Nginx sürümü OCP'den farklı (Admin);
+ * rs: route objesi olmayan SPA (N1, herkese).
+ */
+export type SpaOzetBilgiKart = 'ocp' | 'rs';
+/** Route'suz kapsamı: cluster = tüm iş yükleri okundu; route_ns = yalnız route'lu namespace'ler (alt sınır). */
+export type SpaOzetRoutesuzKapsam = 'cluster' | 'route_ns';
+/** Satırın route'suz bilgisi (N1): route'suz satırda kendisi, route'lu satırda öteki cluster'lardaki hali. */
+export interface SpaOzetRoutesuzSatir {
+  clusters: string[];
+  kinds: string[];
+  /** Uygulamanın cluster'larındaki en kötü kapsam (null = ölçülmedi). */
+  kapsam: SpaOzetRoutesuzKapsam | null;
+  /** Aynı namespace'te iş yüküne bağlanamayan route var: route'suz olmayabilir (zayıf kanıt). */
+  dogrulanmali: boolean;
+  /** Satır tavanı bu uygulamanın cluster listesini kesti. */
+  kesildi: boolean;
+}
+/** Yanıtın route'suz özeti (N1; Admin ve Admin dışı aynı). Ölçülmediyse sayi null (0 DEĞİL). */
+export interface SpaOzetRoutesuz {
+  durum: 'olculdu' | 'kismi' | 'olculmedi' | 'tablo-yok' | 'okunamadi';
+  sebep: string | null;
+  /** Run sayımlarının toplamı (cluster × iş yükü). */
+  sayi: number | null;
+  /** Ekran "en az N" yazar. */
+  altSinir: boolean;
+  kesildi: boolean;
+  kirilim: { cluster: number; routeNs: number; kesildi: number; olculmedi: number } | null;
+  kumeler: {
+    cluster: string;
+    scanDate: string | null;
+    sayi: number | null;
+    kapsam: SpaOzetRoutesuzKapsam | null;
+    durum: 'cluster' | 'route_ns' | 'kesildi' | 'olculmedi';
+  }[];
+}
 export type SpaOzetFilo = 'glomo' | 'nonglomo' | 'intranet';
 export type SpaOzetSeviye = 'ok' | 'ihlal' | 'dogrulanmali' | 'uyari' | 'olculemedi' | 'bilgi';
 export type SpaOzetKaynakDurumu =
@@ -709,9 +743,13 @@ export interface SpaOzetSatir {
   namespace: string;
   uygulama: string;
   nginxKaniti: SpaOzetKanit;
-  zayifSebep: 'ad' | 'imaj' | null;
+  /** routesuz: route'suz satır, aynı namespace'te eşleşmeyen route var (doğrulanmalı). */
+  zayifSebep: 'ad' | 'imaj' | 'routesuz' | null;
   adKalibi: boolean;
   route: SpaOzetRoute;
+  /** N1: 'yok' = route objesi olmayan iş yükü (dbo.BMW_Spa_Discovery_NoRoute). */
+  routeDurumu: 'var' | 'yok';
+  routesuz: SpaOzetRoutesuzSatir | null;
   nd: SpaOzetNd | null;
   sinif: SpaOzetSinifKarari | null;
   deploy: SpaOzetDeploy | null;
@@ -786,6 +824,14 @@ export interface SpaOzetVeriSagligi {
     kolonYok?: boolean;
     tabloSonGun?: string | null;
   };
+  /** Route'suz SPA keşfi (N1; Ansible ZIP dağıtılana kadar 'olculmedi' + sebep). */
+  routesuz: SpaOzetKaynak & {
+    sayi?: number | null;
+    altSinir?: boolean;
+    kesildi?: boolean;
+    kirilim?: SpaOzetRoutesuz['kirilim'];
+    enEski?: string | null;
+  };
   ozet: { taze: number; toplam: number };
 }
 export interface SpaOzetYanit {
@@ -816,13 +862,21 @@ export interface SpaOzetYanit {
   } | null;
   matris: Partial<Record<SpaOzetOrtam, SpaOzetMatrisHucre>> | null;
   kartlar: Partial<Record<SpaOzetKart | SpaOzetBilgiKart | 's4' | 's5', SpaOzetKartBilgi>> | null;
-  /** Admin: networkDomain'i olup SPA keşfinde olmayan (route'suz SPA adayı, zayıf kanıt). */
+  /** Route'suz SPA kesin tespiti (N1; herkese). SPA keşfi okunamadıysa null. */
+  routesuz: SpaOzetRoutesuz | null;
+  /**
+   * Admin: networkDomain'i olup SPA keşfinde olmayan (route'suz SPA adayı, zayıf kanıt). Yalnız route'suz kapsamı
+   * eksik cluster'larda; her cluster tam ölçüldüyse `gereksiz` (ekran gizler).
+   */
   routesuzAday: {
     olculemedi: boolean;
     sebep: string | null;
     sayi: number | null;
     /** Cluster'i SPA kesfinde taranmadigi icin aday sayilmayan uygulama. */
     kapsamDisi?: number | null;
+    /** Cluster'ı route'suz keşifte tam ölçüldüğü için sezgiye girmeyen uygulama. */
+    kesinKapsamda?: number | null;
+    gereksiz?: boolean;
     kesildi?: boolean;
     satirlar: { ortam: SpaOzetOrtam; namespace: string; uygulama: string; sebepler: string[] }[];
   } | null;

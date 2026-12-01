@@ -70,6 +70,11 @@
 //        da verilmezse Dynatrace (eski cagiran ayni hukum)
 //   SO36 ozetle S8 istek kaynagi kirilimi (aday satirlar): route var / yok / olculemedi, kaynak, celiski,
 //        istek alan passthrough route, seri-yok route; kart = SORU_SUZGECI.s8
+//   SO37 routesuzKapsami (N1): tum taranan cluster 'cluster' -> olculdu; biri route_ns -> kismi (alt sinir); biri
+//        kesildi -> kismi; capa yok / routesuz NULL / bilinmeyen kapsam -> o cluster olculmedi; hicbiri olculmedi
+//        -> olculmedi ve sayi null (0 DEGIL); sayi yalniz olculen cluster'lardan
+//   SO38 rs bilgi karti (N1): sayi = SORU_SUZGECI.rs (tum ortamlar, yalniz SPA, yalniz routeDurumu 'yok'); ortam
+//        kirilimi ve dogrulanmali; puan ve sorunlar route'suzluktan bagimsiz, eslesen satir onem.bilgiler'de
 'use strict';
 
 const { test } = require('node:test');
@@ -2185,4 +2190,101 @@ test('SO36 ozetle S8 kaynak kirilimi: aday satirlardan; kart = SORU_SUZGECI.s8',
     [1, 1, 1, 2, 1, 1, 2, 2],
   );
   assert.equal(k.sayi, satirlar.filter(O.SORU_SUZGECI.s8).length);
+});
+
+// ── N1 route'suz SPA ──────────────────────────────────────────────────────────────────────────
+
+const rk = (cluster, kapsam, sayi, o = {}) => ({
+  cluster,
+  scanDate: '2026-12-02',
+  sayi,
+  kapsam,
+  ...o,
+});
+
+test('SO37 routesuzKapsami: tam / alt sinir / kesildi / olculmedi; olculmedi 0 DEGIL', () => {
+  const taranan = new Set(['ark-prod-a', 'ark-prod-b']);
+  const tam = O.routesuzKapsami(
+    [rk('ARK-PROD-A', 'cluster', 2), rk('ark-prod-b', 'cluster', 0)],
+    taranan,
+  );
+  assert.deepEqual([tam.durum, tam.altSinir, tam.sayi], ['olculdu', false, 2]);
+  assert.deepEqual(tam.kirilim, { cluster: 2, routeNs: 0, kesildi: 0, olculmedi: 0 });
+  const ns = O.routesuzKapsami(
+    [rk('ark-prod-a', 'cluster', 2), rk('ark-prod-b', 'route_ns', 1)],
+    taranan,
+  );
+  assert.deepEqual([ns.durum, ns.altSinir, ns.sayi], ['kismi', true, 3], 'route_ns tam sayildi');
+  assert.deepEqual(
+    ns.kumeler.map((k) => k.durum),
+    ['cluster', 'route_ns'],
+  );
+  const kes = O.routesuzKapsami(
+    [rk('ark-prod-a', 'cluster', 9, { kesildi: true }), rk('ark-prod-b', 'cluster', 0)],
+    taranan,
+  );
+  assert.deepEqual([kes.durum, kes.altSinir, kes.kirilim.kesildi], ['kismi', true, 1]);
+  // Capasi olmayan ikinci cluster: o cluster olculmedi, toplam yalniz olculenden, durum kismi.
+  const eksik = O.routesuzKapsami([rk('ark-prod-a', 'cluster', 4)], taranan);
+  assert.deepEqual([eksik.durum, eksik.sayi, eksik.kirilim.olculmedi], ['kismi', 4, 1]);
+  assert.deepEqual(eksik.kumeler[1], {
+    cluster: 'ark-prod-b',
+    scanDate: null,
+    sayi: null,
+    kapsam: null,
+    durum: 'olculmedi',
+  });
+  for (const kumeler of [
+    [],
+    [rk('ark-prod-a', null, null), rk('ark-prod-b', 'cluster', null)],
+    [rk('ark-prod-a', 'baska', 3)],
+  ]) {
+    const h = O.routesuzKapsami(kumeler, taranan);
+    assert.equal(h.durum, 'olculmedi', JSON.stringify(kumeler));
+    assert.equal(h.sayi, null, 'olculmeyen route suz sayisi 0 yazildi');
+    assert.equal(h.altSinir, false);
+  }
+  // Taranmayan cluster'in capasi sayilmaz.
+  assert.equal(
+    O.routesuzKapsami([rk('ark-prod-z', 'cluster', 7)], new Set(['ark-prod-a'])).sayi,
+    null,
+  );
+});
+
+test('SO38 rs bilgi karti: route yok satiri sayilir, puan / sorun getirmez, ortam kirilimi', () => {
+  const rs = (o = {}) =>
+    satir({
+      routeDurumu: 'yok',
+      routesuz: { dogrulanmali: false, clusters: ['ark-prod-a'] },
+      ...o,
+    });
+  const satirlar = [
+    rs(),
+    rs({
+      ortam: 'test',
+      deploy: null,
+      surum: null,
+      yerlesim: null,
+      config: null,
+      esleniklik: null,
+      s8: null,
+    }),
+    rs({ nginxKaniti: 'zayif', routesuz: { dogrulanmali: true, clusters: ['ark-prod-a'] } }),
+    rs({ nginxKaniti: 'yok' }),
+    satir({ routeDurumu: 'var', routesuz: { dogrulanmali: false, clusters: ['ark-prod-b'] } }),
+    satir(),
+  ];
+  const o = O.ozetle(satirlar);
+  assert.equal(o.kartlar.rs.sayi, 3, 'SPA olmayan ya da route u olan satir sayildi');
+  assert.equal(o.kartlar.rs.sayi, satirlar.filter(O.SORU_SUZGECI.rs).length);
+  assert.deepEqual(o.kartlar.rs.kirilim, { prod: 2, test: 1 });
+  assert.equal(o.kartlar.rs.dogrulanmali, 1);
+  assert.ok(O.BILGI_KARTLARI.includes('rs'));
+  assert.ok(!O.KATMAN.some(([k]) => k === 'rs'), 'route suz puanli katmana girdi');
+  const temiz = O.onemPuani(satir());
+  const p = O.onemPuani(rs());
+  assert.equal(p.puan, temiz.puan, 'route suzluk puan getirdi');
+  assert.deepEqual(p.sorunlar, [], 'route suzluk sorun sayildi');
+  assert.deepEqual(p.bilgiler, ['rs']);
+  assert.deepEqual(O.onemPuani(satir({ routeDurumu: 'var' })).bilgiler, []);
 });

@@ -2,9 +2,9 @@
 //
 // Sekmeler: Sunucular (PROD; uygulama × sunucu, filo ve site gruplu, çoğunluktan farklı hücre vurgulu; Admin'e
 // ayrıca OCP PROD imajı tablosu ve sunucu başına "OCP ile" sütunu) ·
-// Route'lar (uzun / kısa DNS / özel alan adı; kısa DNS sınıfa katılmaz) · Trafik (Dynatrace, RP) · Neden
-// (her hüküm için bir cümle; spaEnvanterOzetSaf.ts nedenler). Veri satır açılınca AYRI uçtan gelir
-// (/spa-discovery/envanter/ozet/uygulama); liste yanıtında sunucu satırı yoktur.
+// Route'lar (uzun / kısa DNS / özel alan adı; kısa DNS sınıfa katılmaz; route'suz satırda "Route objesi yok") ·
+// Trafik (Dynatrace, RP) · Neden (her hüküm için bir cümle; spaEnvanterOzetSaf.ts nedenler). Veri satır
+// açılınca AYRI uçtan gelir (/spa-discovery/envanter/ozet/uygulama); liste yanıtında sunucu satırı yoktur.
 import React, { useState } from 'react';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { Pill } from '@/components/denetim/ui';
@@ -109,7 +109,7 @@ export default function SpaEnvanterOzetSatir({
       )}
       {sekme !== 'neden' && !hata && !d && <LoadingLogo compact />}
       {d && sekme === 'sunucular' && <Sunucular d={d} onOpen={onOpen} />}
-      {d && sekme === 'routes' && <Routes d={d} />}
+      {d && sekme === 'routes' && <Routes d={d} satir={satir} />}
       {d && sekme === 'trafik' && <Trafik d={d} satir={satir} />}
     </div>
   );
@@ -328,15 +328,24 @@ function routeIpucu(d: SpaOzetAyrinti, host: string): string {
     .join('; ');
 }
 
-function Routes({ d }: { d: SpaOzetAyrinti }) {
+function Routes({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
+  const routesuz = Z.routesuzSatirMetni(satir);
+  const not = routesuz && (
+    <div className="text-xs" data-testid="ozet-routesuz-not">
+      {routesuz}
+    </div>
+  );
   if (!d.routes.length)
     return (
-      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-        Route bilgisi yok.
-      </div>
+      not || (
+        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          Route bilgisi yok.
+        </div>
+      )
     );
   return (
-    <div className="overflow-x-auto max-w-full" data-testid="ozet-routes">
+    <div className="overflow-x-auto max-w-full space-y-1" data-testid="ozet-routes">
+      {not}
       <table className="w-full text-xs border-collapse">
         <thead>
           <tr style={{ color: 'var(--text-secondary)' }}>

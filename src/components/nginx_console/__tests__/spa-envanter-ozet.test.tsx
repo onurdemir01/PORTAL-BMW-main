@@ -38,8 +38,14 @@
 //        sunucu sütunu; Admin olmayana sütun yok, kart "yetki gerekir", derin link uygulanmaz
 //   OZ20 S8 route düzeyi istek (N2, 2026-12-02): ölçülemedi route çipi "0" / "yok" yazmaz, sebep ipucunda;
 //        Route'lar sekmesinde "İstek (route)" sütunu; Trafik sekmesinde "OCP route (router)" satırı ve istek
-//        kaynağı (çelişki notu); S8 kartında kaynak kırılımı; tabloda route çipi; şerit 7 kaynak; CSV iki sütun
+//        kaynağı (çelişki notu); S8 kartında kaynak kırılımı; tabloda route çipi; şerit 8 kaynak; CSV iki sütun
 //        (Sorunlar ile Dynatrace isteği arasında) ve neden cümlesi kaynağı söyler
+//   OZ21 route’suz SPA (N1): bilgi kartı “en az N” (kapsam eksik), ?soru=rs yalnız route’suz satırlar, satır
+//        “sorunlu” olmaz; tabloda “route yok” / “route yok (doğrulanmalı)” çipi; sezgi yalnız kapsamı eksik
+//        cluster’lar; Route’lar sekmesinde “Route objesi yok”; CSV Route sütunu SPA kanıtından sonra; ölçülmedi
+//        metinleri “0” yazmaz
+//   OZ22 route’suz ölçülmedi (tablo yok): kart tıklanmaz, sebep görünür; Admin olmayana da kart; sezgi
+//        gereksizse aday bölümü gizli
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
@@ -94,6 +100,8 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
     nginxKaniti: 'guclu',
     zayifSebep: null,
     adKalibi: false,
+    routeDurumu: 'var',
+    routesuz: null,
     route: {
       sinif: 'intranet',
       uzun: 1,
@@ -294,7 +302,8 @@ function ozet(o: Partial<SpaOzetYanit> = {}): SpaOzetYanit {
         kolonYok: false,
         tabloSonGun: '2026-12-01',
       },
-      ozet: { taze: 5, toplam: 7 },
+      routesuz: { durum: 'taze', sayi: 0, altSinir: false, kesildi: false, enEski: '2026-12-01' },
+      ozet: { taze: 6, toplam: 8 },
     },
     toplam: { satir: 8, spa: 6, spaDegil: 1, spaOlculemedi: 1 },
     matris: {
@@ -317,6 +326,30 @@ function ozet(o: Partial<SpaOzetYanit> = {}): SpaOzetYanit {
       s6: { sayi: say('s6'), kirilim: {}, nginxTDusenSunucu: 0 },
       s7: { sayi: say('s7'), kirilim: {} },
       s8: { sayi: say('s8'), kirilim: { internet404: 1, route: 2 } },
+    },
+    routesuz: {
+      durum: 'olculdu',
+      sebep: null,
+      sayi: 0,
+      altSinir: false,
+      kesildi: false,
+      kirilim: { cluster: 2, routeNs: 0, kesildi: 0, olculmedi: 0 },
+      kumeler: [
+        {
+          cluster: 'orocpprod1',
+          scanDate: '2026-12-01',
+          sayi: 0,
+          kapsam: 'cluster',
+          durum: 'cluster',
+        },
+        {
+          cluster: 'orocpprod2',
+          scanDate: '2026-12-01',
+          sayi: 0,
+          kapsam: 'cluster',
+          durum: 'cluster',
+        },
+      ],
     },
     routesuzAday: { olculemedi: false, sebep: null, sayi: 0, satirlar: [] },
     satirlar: SATIRLAR,
@@ -561,7 +594,14 @@ describe('SPA Envanter Özeti', () => {
     const [ad, baslik, satirlar] = csv.mock.calls[0];
     expect(ad).toBe('spa-envanter-ozeti');
     expect(baslik).toEqual(Z.CSV_BASLIK);
-    expect(baslik.slice(0, 5)).toEqual(['Ortam', 'Namespace', 'Uygulama', 'SPA kanıtı', 'Sınıf']);
+    expect(baslik.slice(0, 6)).toEqual([
+      'Ortam',
+      'Namespace',
+      'Uygulama',
+      'SPA kanıtı',
+      'Route',
+      'Sınıf',
+    ]);
     expect(satirlar).toHaveLength(1);
     expect(satirlar[0].slice(0, 3)).toEqual(['PROD', 'odeme-prod', 'odeme-ui']);
     fireEvent.click(screen.getByTestId('ozet-csv-sunucu'));
@@ -1114,6 +1154,7 @@ describe('SPA Envanter Özeti', () => {
       'rp',
       'ocp',
       'routeTrafik',
+      'routesuz',
     ]);
     goster();
     const vs = await screen.findByTestId('ozet-veri-sagligi');
@@ -1460,10 +1501,10 @@ describe('SPA Envanter Özeti', () => {
     );
     expect(screen.queryByTestId('ozet-s8-celiski')).toBeNull();
     expect(screen.getByTestId('ozet-trafik-route-cip').textContent).toBe('route ölçülemedi');
-    // Şerit: 7 kaynak, route trafiği kısmi ve ayrıntısı.
+    // Şerit: 8 kaynak (N1 route'suz dahil), route trafiği kısmi ve ayrıntısı.
     const vs = screen.getByTestId('ozet-veri-sagligi');
     expect(within(vs).getByText(/OCP route trafiği: kısmi/)).toBeTruthy();
-    fireEvent.click(within(vs).getByRole('button', { name: /5\/7 kaynak taze/ }));
+    fireEvent.click(within(vs).getByRole('button', { name: /6\/8 kaynak taze/ }));
     expect(within(vs).getByText(/PROD cluster 2\/2 taze, bağlantı ölçülen 1/)).toBeTruthy();
 
     fireEvent.click(screen.getAllByTestId('ozet-satir')[0]);
@@ -1520,5 +1561,164 @@ describe('SPA Envanter Özeti', () => {
     const [yetkisizCsv] = Z.csvSatirlari([{ ...odeme, s8: null, sinif: null }]);
     expect(yetkisizCsv[i + 1]).toBe('yetki gerekir');
     expect(Z.csvSatirlari([BILGI])[0].slice(i, i + 2)).toEqual(['', '']);
+  });
+
+  it('OZ21 route’suz SPA: bilgi kartı süzgeci, ölçülmedi / en az metni, çip, CSV, Route’lar notu', async () => {
+    const YENI: SpaOzetSatir = satir('yeni-prod', 'yeni-ui', {
+      routeDurumu: 'yok',
+      route: { ...KART.route, sinif: 'yok', uzun: 0, reencrypt: 0 },
+      routesuz: {
+        clusters: ['orocpprod1'],
+        kinds: ['Deployment'],
+        kapsam: 'route_ns',
+        dogrulanmali: false,
+        kesildi: false,
+      },
+      onem: { puan: 0, sorunlar: [], bilgiler: ['rs'] },
+    });
+    const DOG: SpaOzetSatir = {
+      ...satir('dog-test', 'dog-ui'),
+      routeDurumu: 'yok',
+      nginxKaniti: 'zayif',
+      zayifSebep: 'routesuz',
+      routesuz: {
+        clusters: ['orocptest1'],
+        kinds: [],
+        kapsam: 'cluster',
+        dogrulanmali: true,
+        kesildi: false,
+      },
+      onem: { puan: 0, sorunlar: [], bilgiler: ['rs'] },
+    };
+    const g = ozet({
+      satirlar: [...SATIRLAR, YENI, DOG],
+      routesuz: {
+        durum: 'kismi',
+        sebep: null,
+        sayi: 2,
+        altSinir: true,
+        kesildi: false,
+        kirilim: { cluster: 1, routeNs: 1, kesildi: 0, olculmedi: 0 },
+        kumeler: [
+          {
+            cluster: 'orocpprod1',
+            scanDate: '2026-12-01',
+            sayi: 1,
+            kapsam: 'route_ns',
+            durum: 'route_ns',
+          },
+          {
+            cluster: 'orocptest1',
+            scanDate: '2026-12-01',
+            sayi: 1,
+            kapsam: 'cluster',
+            durum: 'cluster',
+          },
+        ],
+      },
+      routesuzAday: {
+        olculemedi: false,
+        sebep: null,
+        sayi: 0,
+        satirlar: [],
+        gereksiz: false,
+        kesinKapsamda: 3,
+      },
+    });
+    g.kartlar = { ...g.kartlar, rs: { sayi: 2, kirilim: { prod: 1, test: 1 }, dogrulanmali: 1 } };
+    kur(g, { ...AYRINTI, satir: YENI, routes: [], sunucular: [] });
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    // Kapsam eksik: "en az N" (0 / "yok" DEĞİL); bilgi kartı satırı "sorunlu" yapmaz.
+    expect(screen.getByTestId('ozet-kart-rs-sayi').textContent).toBe('en az 2');
+    expect(screen.getByTestId('ozet-routesuz-metin').textContent).toBe('en az 2');
+    expect(satirAnahtarlari()).not.toContain(YENI.anahtar);
+    fireEvent.click(screen.getByTestId('ozet-kart-rs'));
+    expect(adres().get('soru')).toBe('rs');
+    expect(satirAnahtarlari().sort()).toEqual([DOG.anahtar, YENI.anahtar].sort());
+    const cipler = screen.getAllByTestId('ozet-routesuz-cip').map((t) => t.textContent);
+    expect(cipler.sort()).toEqual(['route yok', 'route yok (doğrulanmalı)']);
+    // Kesin keşif varken sezgi yalnız kapsamı eksik cluster'lar için ve tam ölçülen sayısıyla.
+    expect(screen.getByTestId('ozet-routesuz').textContent).toContain('kapsamı eksik');
+    expect(screen.getByTestId('ozet-routesuz').textContent).toContain('aday sayılmayan: 3');
+    // Satır ayrıntısı: Route'lar sekmesinde "Route objesi yok" + kapsam eksik.
+    fireEvent.click(
+      screen
+        .getAllByTestId('ozet-satir')
+        .find((t) => t.getAttribute('data-anahtar') === YENI.anahtar)!,
+    );
+    const sekme = await screen.findByRole('tab', { name: 'Route’lar' });
+    fireEvent.click(sekme);
+    const not = await screen.findByTestId('ozet-routesuz-not');
+    expect(not.textContent).toContain('Route objesi yok: orocpprod1 (Deployment)');
+    expect(not.textContent).toContain('kapsam eksik');
+    // CSV: Route sütunu SPA kanıtından hemen sonra.
+    const i = Z.CSV_BASLIK.indexOf('Route');
+    expect(Z.CSV_BASLIK[i - 1]).toBe('SPA kanıtı');
+    expect(Z.csvSatirlari([YENI, DOG, KART]).map((r) => r[i])).toEqual([
+      'yok',
+      'yok (doğrulanmalı)',
+      'var',
+    ]);
+    expect(Z.nedenler(DOG)[0].cumle).toContain('Route’suz iş yükü');
+    expect(Z.nedenler(KART).find((n) => n.baslik === 'Route')!.cumle).toContain('Uzun route');
+    // Ölçülmedi metinleri: "0" yazılmaz.
+    for (const [r, beklenen] of [
+      [null, 'ölçülmedi (keşif yükleyicisi güncel değil)'],
+      [
+        { ...g.routesuz!, durum: 'tablo-yok' as const, sayi: null },
+        'ölçülmedi (keşif yükleyicisi güncel değil)',
+      ],
+      [{ ...g.routesuz!, durum: 'olculmedi' as const, sayi: null }, 'ölçülemedi'],
+      [{ ...g.routesuz!, durum: 'okunamadi' as const, sayi: null }, 'okunamadı'],
+    ] as const) {
+      const m = Z.routesuzMetni(r, 0);
+      expect(m.metin).toBe(beklenen);
+      expect(m.metin).not.toMatch(/\b0\b/);
+    }
+    expect(Z.routesuzMetni({ ...g.routesuz!, durum: 'olculdu', altSinir: false }, 0).metin).toBe(
+      '0',
+    );
+  });
+
+  it('OZ22 route’suz: ölçülmediyse kart tıklanmaz; sezgi gereksizse gizli; Admin olmayana da kart', async () => {
+    const g = ozet({
+      yetki: { admin: false },
+      routesuz: {
+        durum: 'tablo-yok',
+        sebep: 'dbo.BMW_Spa_Discovery_NoRoute tablosu yok',
+        sayi: null,
+        altSinir: false,
+        kesildi: false,
+        kirilim: null,
+        kumeler: [],
+      },
+      routesuzAday: null,
+    });
+    g.kartlar = {
+      ...g.kartlar,
+      s1: { yetkiYok: true },
+      rs: { sayi: 0, kirilim: {}, dogrulanmali: 0 },
+    };
+    kur(g);
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    const kart = screen.getByTestId('ozet-kart-rs') as HTMLButtonElement;
+    expect(kart.disabled).toBe(true);
+    expect(screen.getByTestId('ozet-kart-rs-sayi').textContent).toBe(
+      'ölçülmedi (keşif yükleyicisi güncel değil)',
+    );
+    expect(screen.getByTestId('ozet-routesuz-kesin').textContent).toContain('NoRoute tablosu yok');
+    expect(screen.queryByTestId('ozet-routesuz')).toBeNull();
+    // Admin, sezgi gereksiz (her cluster tam ölçüldü): aday bölümü gizli.
+    const a = ozet({
+      routesuzAday: { olculemedi: false, sebep: null, sayi: 0, satirlar: [], gereksiz: true },
+    });
+    a.kartlar = { ...a.kartlar, rs: { sayi: 0, kirilim: {}, dogrulanmali: 0 } };
+    kur(a);
+    goster();
+    await screen.findAllByTestId('ozet-tablo');
+    expect(screen.queryByTestId('ozet-routesuz')).toBeNull();
+    expect(screen.getAllByTestId('ozet-kart-rs-sayi').at(-1)!.textContent).toBe('0');
   });
 });
