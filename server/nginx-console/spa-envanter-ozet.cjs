@@ -819,6 +819,55 @@ function yerlesim(g) {
 
 // ── S6: konfigurasyon ─────────────────────────────────────────────────────────────────────────
 
+const CONF_ILGILI = new Set(['servis-edilebilir', 'kismi-kurulum']);
+
+/**
+ * S6 / S7 conf icerigi: ayni filonun sunuculari arasinda uygulamanin normalize conf imzasi (conf-imza.cjs)
+ * ayni mi. Ilgili sunucu = uygulamanin kurulu oldugu (servis-edilebilir / kismi-kurulum); kurulumu olculemeyen
+ * sunucu olculemeyen'e yazilir. Ilgili sunucuda conf 'yok' (tanim yok) burada sayilmaz (S7 kurulum alani).
+ * Oncelik: farkli (birden cok varyant) > olculemedi (olculemeyen var: 'ayni' DENMEZ) > uygulanamaz (olculen
+ * yok) > ayni (paket-tutarlilik uygulamaSatiri ile ayni sira).
+ * @param {{host: string, kurulum: string, kurulumSebep?: string|null,
+ *          conf?: {durum: 'olculdu'|'olculemedi'|'yok', imza?: string|null, sebep?: string|null}|null}[]} girdiler
+ * @returns {{durum: 'ayni'|'farkli'|'olculemedi'|'uygulanamaz', varyantlar: {imza: string, hosts: string[]}[],
+ *            cogunluk: string|null, azinlik: string[], olculemeyen: {host: string, sebep: string|null}[]}}
+ */
+function confHukmu(girdiler) {
+  const gruplar = new Map();
+  const olculemeyen = [];
+  for (const g of girdiler || []) {
+    const host = U(g.host);
+    if (g.kurulum === 'olculemedi') {
+      olculemeyen.push({ host, sebep: g.kurulumSebep || 'kurulum-olculemedi' });
+      continue;
+    }
+    if (!CONF_ILGILI.has(g.kurulum)) continue;
+    const c = g.conf || { durum: 'olculemedi', sebep: 'conf-imzasi-yok' };
+    if (c.durum === 'yok') continue;
+    if (c.durum !== 'olculdu' || !c.imza) {
+      olculemeyen.push({ host, sebep: c.sebep || 'conf-imzasi-yok' });
+      continue;
+    }
+    if (!gruplar.has(c.imza)) gruplar.set(c.imza, []);
+    gruplar.get(c.imza).push(host);
+  }
+  const varyantlar = [...gruplar]
+    .map(([imza, hosts]) => ({ imza, hosts: hosts.sort((a, b) => a.localeCompare(b)) }))
+    .sort((a, b) => b.hosts.length - a.hosts.length || a.imza.localeCompare(b.imza));
+  const cogunluk = varyantlar[0]?.imza ?? null;
+  let durum = 'ayni';
+  if (varyantlar.length > 1) durum = 'farkli';
+  else if (olculemeyen.length) durum = 'olculemedi';
+  else if (!varyantlar.length) durum = 'uygulanamaz';
+  return {
+    durum,
+    varyantlar,
+    cogunluk,
+    azinlik: varyantlar.slice(1).flatMap((v) => v.hosts),
+    olculemeyen,
+  };
+}
+
 const KURULUM_KODU = Object.freeze({
   'dizin-yok': 'DIZIN_YOK',
   'conf-yok': 'CONF_YOK',
@@ -832,14 +881,15 @@ const KURULUM_KODU = Object.freeze({
  *   KIRIK_INCLUDE uygulamanin bulundugu sunucuda dokumde olmayan include (conf'suz dizin + kirik include
  *                 sunucusu kurulumda 'olculemedi / kirik-include'dir; CONF_YOK DEGIL, yalniz bu kod)
  *   TANIM_FARKLI / TANIM_EKSIK  servis kipinde filo ici tanim (servis-envanter tanimDurumu)
+ *   CONF_FARKLI   filo ici normalize conf icerigi farkli (confHukmu; azinlik sunuculari sorunlu)
  * OLCULEMEDI != OK: bulunan sunucunun conf icerigi okunamadiysa (sunucuBilgi confOlculdu === false: servis
- * haritasi yok ya da eksik) ya da filo tanim durumu 'olculemedi' ise "yapi sorunu yok" DENMEZ. Uygulama
+ * haritasi yok ya da eksik), filo tanim durumu ya da filo conf hukmu 'olculemedi' ise "yapi sorunu yok" DENMEZ. Uygulama
  * degerlendirilen filolarda hic bulunmadiysa 'uygulanamaz' yalniz ilgili filolar taze olculmusse.
  * `filolar` verilirse beklenen filo yerine bu filolara bakilir: Admin disi yanit sinifsiz hesaplanir
  * (beklenen filo networkDomain'den turer), orada uygulamanin BULUNDUGU filolar verilir.
  * @param {{deploy: ReturnType<typeof prodDeploy>, sunucuBilgi?: Record<string, {nginxT?: string|null,
  *          kirikInclude?: boolean, confOlculdu?: boolean}>, tanimDurumu?: Record<string, string>,
- *          filolar?: string[]}} g
+ *          conf?: Record<string, ReturnType<typeof confHukmu>>, filolar?: string[]}} g
  */
 function configHukmu(g) {
   const bek = Array.isArray(g?.filolar) ? g.filolar : degerlendirmeFilolari(g?.deploy);
@@ -878,6 +928,12 @@ function configHukmu(g) {
     if (t === 'farkli') kodlar.add('TANIM_FARKLI');
     if (t === 'eksik') kodlar.add('TANIM_EKSIK');
     if (t === 'olculemedi') olculemedi += 1;
+    const cf = g?.conf?.[id];
+    if (cf?.durum === 'farkli') {
+      kodlar.add('CONF_FARKLI');
+      for (const h of cf.azinlik) sorunlu.add(h);
+    }
+    if (cf?.durum === 'olculemedi') olculemedi += 1;
   }
   let durum = 'ok';
   if (kodlar.size) durum = 'sorunlu';
@@ -894,14 +950,19 @@ function configHukmu(g) {
 
 // ── S7: esleniklik ────────────────────────────────────────────────────────────────────────────
 
-function filoEsleniklik(fk, sh, tanim) {
+function filoEsleniklik(fk, sh, tanim, conf) {
   const alanlar = [];
   if (fk.servisEdilebilir + fk.kismi > 0 && fk.yok > 0) alanlar.push('paket');
   if (fk.servisEdilebilir > 0 && fk.kismi > 0) alanlar.push('kurulum');
   for (const a of ['version', 'icerik', 'config']) if (sh?.fark?.includes(a)) alanlar.push(a);
   if (tanim === 'farkli' || tanim === 'eksik') alanlar.push('tanim');
+  if (conf?.durum === 'farkli') alanlar.push('conf');
   if (alanlar.length) return { durum: 'farkli', alanlar };
-  const olc = fk.olculemedi > 0 || sh?.durum === 'olculemedi' || tanim === 'olculemedi';
+  const olc =
+    fk.olculemedi > 0 ||
+    sh?.durum === 'olculemedi' ||
+    tanim === 'olculemedi' ||
+    conf?.durum === 'olculemedi';
   return { durum: olc ? 'olculemedi' : 'esit', alanlar };
 }
 
@@ -930,13 +991,14 @@ function ndEslenikDurumu(u, e) {
 }
 
 /**
- * S7: ayni filonun (eslenik) sunucularinda paket / kurulum / surum / icerik / config / tanim ayni mi;
+ * S7: ayni filonun (eslenik) sunucularinda paket / kurulum / surum / icerik / config / tanim / conf ayni mi;
  * networkDomain PROD cluster'lari arasinda farkliysa uygulama duzeyinde 'nd'. Yalniz DEGERLENDIRILEN
  * filolar (sinif varsa beklenen, yoksa bulundugu; S6 ile ayni): yanlis filodaki artik dizin S4 / S5'tir,
  * S7'ye ikinci kez sayilmaz. Uygulama o filolarda yoksa 'uygulanamaz' yalniz ilgili filolar taze
  * olculmusse; networkDomain parcasi olculemediyse 'esit' DENMEZ.
  * @param {{deploy: ReturnType<typeof prodDeploy>, surum?: Record<string, ReturnType<typeof surumHukmu>>,
- *          tanimDurumu?: Record<string, string>, nd?: ReturnType<typeof ndEtkin>|null,
+ *          tanimDurumu?: Record<string, string>, conf?: Record<string, ReturnType<typeof confHukmu>>,
+ *          nd?: ReturnType<typeof ndEtkin>|null,
  *          ndDurum?: 'farkli'|'esit'|'olculemedi'|null, filolar?: string[]}} g
  *   ndDurum verilmezse nd'den yalniz 'farkli' turetilir (ndEslenikDurumu ham satir ister).
  */
@@ -946,7 +1008,7 @@ function esleniklik(g) {
   for (const id of bek) {
     const fk = g?.deploy?.filolar?.[id];
     if (!fk?.var) continue;
-    filolar[id] = filoEsleniklik(fk, g?.surum?.[id], g?.tanimDurumu?.[id]);
+    filolar[id] = filoEsleniklik(fk, g?.surum?.[id], g?.tanimDurumu?.[id], g?.conf?.[id]);
   }
   let ndDurum = g?.ndDurum;
   if (ndDurum === undefined) ndDurum = g?.nd?.durum === 'farkli' ? 'farkli' : null;
@@ -1365,6 +1427,7 @@ module.exports = {
   surumHukmu,
   surumOzeti,
   yerlesim,
+  confHukmu,
   configHukmu,
   esleniklik,
   ndEslenikDurumu,

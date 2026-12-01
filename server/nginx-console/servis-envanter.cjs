@@ -107,10 +107,13 @@ const globRe = (desen) =>
   );
 
 /**
- * include argumani -> dokumdeki yol(lar). Goreli yol nginx gibi conf dizinine, sonra onek ve dosyanin
- * dizinine. Dokumde karsiligi olmayan *.conf / glob include servisine kirik olarak yazilir.
+ * SAF: include argumani -> dokumdeki yol(lar). Goreli yol nginx gibi conf dizinine, sonra onek ve dosyanin
+ * dizinine. Dokumde karsiligi olmayan *.conf / glob include null (kirik); conf disi (mime.types vb. agacta
+ * yok) cozulemeyen include bos liste. conf-imza.cjs de ayni cozumu kullanir.
+ * @param {{prefix: string, yollar: string[], yolSet: Set<string>}} d
+ * @returns {{yol: string, glob: boolean}[]|null}
  */
-function includeCoz(arg, buradanDizin, d, servis) {
+function includeHedefleri(arg, buradanDizin, d) {
   const ham = String(arg || '').replace(/^["']|["']$/g, '');
   if (!ham) return [];
   const tabanlar = ham.startsWith('/')
@@ -124,12 +127,17 @@ function includeCoz(arg, buradanDizin, d, servis) {
       if (es.length) return es.map((y) => ({ yol: y, glob: true }));
     } else if (d.yolSet.has(tam)) return [{ yol: tam, glob: false }];
   }
-  // Yalniz conf dokulur (mime.types vb. agacta yok): kirik sayilan yalniz *.conf / glob.
-  if (/\.conf$|[*?]/.test(ham)) {
-    d.kirikInclude.add(ham);
-    if (!d.kirikServis.has(servis)) d.kirikServis.set(servis, new Set());
-    d.kirikServis.get(servis).add(ham);
-  }
+  return /\.conf$|[*?]/.test(ham) ? null : [];
+}
+
+/** includeHedefleri + kirik kaydi: kirik include servisine yazilir. */
+function includeCoz(arg, buradanDizin, d, servis) {
+  const hedefler = includeHedefleri(arg, buradanDizin, d);
+  if (hedefler) return hedefler;
+  const ham = String(arg || '').replace(/^["']|["']$/g, '');
+  d.kirikInclude.add(ham);
+  if (!d.kirikServis.has(servis)) d.kirikServis.set(servis, new Set());
+  d.kirikServis.get(servis).add(ham);
   return [];
 }
 
@@ -861,6 +869,8 @@ function yetkiyeGoreKirp(yanit, admin) {
 }
 
 module.exports = {
+  ifadeler,
+  includeHedefleri,
   servisHaritasi,
   tanimImzasi,
   ndHaritasi,

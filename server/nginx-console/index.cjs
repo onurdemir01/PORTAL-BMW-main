@@ -448,6 +448,7 @@ function filoVerileri(gruplar, ne, o = {}) {
         const sh = servisHaritasiOf(H);
         v.harita = sh.harita;
         v.haritaHata = sh.hata;
+        v.confImza = sh.confImza;
       }
       veriler.set(H, v);
     }
@@ -459,23 +460,32 @@ function filoVerileri(gruplar, ne, o = {}) {
 // Conf iceriginden servis haritasi (servis-envanter.cjs servisHaritasi). Ozet icerik TASIMAZ; harita tam
 // ayristirmadan bir kez cikarilir ve dokum mtime'ina gore KUCUK sonuc olarak tutulur (tam ayristirma
 // birakilir; _full LRU'suna girmez, OOM dersi). Cok buyuk dokum: harita yok, sunucu 'conf-okunamadi'.
-const _haritalar = new Map(); // HOST -> { mtimeMs, harita, hata }
+// Ayni ayristirmadan uygulama basina normalize conf imzasi da (conf-imza.cjs, SPA Ozet S6 / S7) cikarilir:
+// ikinci ayristirma yok; hata halinde confImza null, sebep `hata`.
+const _haritalar = new Map(); // HOST -> { mtimeMs, harita, confImza, hata }
 function servisHaritasiOf(H) {
   const st = statDump(H);
-  if (!st) return { harita: null, hata: 'Nginx Hub dökümü yok' };
+  if (!st) return { harita: null, confImza: null, hata: 'Nginx Hub dökümü yok' };
   const hit = _haritalar.get(H);
   if (hit?.mtimeMs === st.mtimeMs) return hit;
   const { servisHaritasi } = require('./servis-envanter.cjs');
+  const { confImzalari } = require('./conf-imza.cjs');
   let kayit;
   try {
     const onbellekte = _full.get(H);
     const parsed = onbellekte?.mtimeMs === st.mtimeMs ? onbellekte.parsed : parseFull(H, st);
-    kayit = { mtimeMs: st.mtimeMs, harita: servisHaritasi(parsed), hata: null };
+    kayit = {
+      mtimeMs: st.mtimeMs,
+      harita: servisHaritasi(parsed),
+      confImza: confImzalari(parsed, { host: H }),
+      hata: null,
+    };
   } catch (e) {
     console.warn('[NginxHub] servis haritasi cikarilamadi:', H, e.message);
     kayit = {
       mtimeMs: st.mtimeMs,
       harita: null,
+      confImza: null,
       hata: e?.tooLarge
         ? 'döküm çok büyük, conf içeriği okunamadı'
         : `conf içeriği ayrıştırılamadı: ${e.message}`,

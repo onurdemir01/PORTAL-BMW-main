@@ -138,6 +138,7 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
               'Sürüm',
               'İçerik',
               'Config',
+              'Conf imzası',
               'nginx -t',
               'Ölçüm',
             ].map((b) => (
@@ -154,7 +155,7 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
             return (
               <React.Fragment key={k}>
                 <tr>
-                  <td colSpan={9} className="px-2 pt-2 font-semibold">
+                  <td colSpan={10} className="px-2 pt-2 font-semibold">
                     {Z.FILO_ADI[filo as keyof typeof Z.FILO_ADI] || filo}
                     {site ? ` · ${site}` : ''}
                     {beklenen && (
@@ -166,6 +167,7 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
                 </tr>
                 {liste.map((s) => {
                   const kur = KURULUM[s.kurulum];
+                  const conf = Z.confHucresi(s);
                   return (
                     <tr
                       key={`${s.filo}-${s.host}`}
@@ -213,6 +215,14 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
                       </td>
                       <td className="px-2 py-1 font-mono" style={vurgu(s, 'config')}>
                         {s.config ?? '—'}
+                      </td>
+                      <td
+                        className={`px-2 py-1${conf.mono ? ' font-mono' : ''}`}
+                        style={vurgu(s, 'conf')}
+                        title={conf.title}
+                        data-testid="ozet-conf-hucre"
+                      >
+                        {conf.metin}
                       </td>
                       <td className="px-2 py-1">{s.nginxT ?? '—'}</td>
                       <td className="px-2 py-1 whitespace-nowrap" title={s.olcumNeden || undefined}>

@@ -556,6 +556,7 @@ export interface SpaOzetConfig {
 }
 export interface SpaOzetEsleniklik {
   durum: 'esit' | 'farkli' | 'olculemedi' | 'uygulanamaz';
+  /** alanlar: paket / kurulum / version / icerik / config / tanim / conf (normalize conf içeriği). */
   filolar: Partial<Record<SpaOzetFilo, { durum: string; alanlar: string[] }>>;
   nd: 'farkli' | 'olculemedi' | null;
 }
@@ -747,6 +748,12 @@ export interface SpaOzetSunucu {
   duzPaket: boolean;
   kurulum: 'servis-edilebilir' | 'kismi-kurulum' | 'yok' | 'duz-paket' | 'olculemedi';
   kurulumSebep: string | null;
+  /** Normalize conf içerik imzası (kısa sha); ölçülemediyse ya da conf yoksa null (confDurum söyler). */
+  conf: string | null;
+  confDurum: 'olculdu' | 'olculemedi' | 'yok';
+  confSebep: string | null;
+  /** Uygulamaya giden conf dosyaları ve budanmış kısa sha'ları (en çok 10; farkın hangi dosyada olduğu). */
+  confKokler?: { yol: string; imza: string }[];
   cogunluktanFark: string[];
   /** Yalnız Admin: uygulamanın beklenen filosu mu. */
   beklenen?: boolean;

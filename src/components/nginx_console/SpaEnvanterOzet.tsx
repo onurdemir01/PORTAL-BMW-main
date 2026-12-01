@@ -713,6 +713,9 @@ function BantB({
               Glomo {fmtNumber(kir(kt?.s7, 'glomo'))} · Non-Glomo{' '}
               {fmtNumber(kir(kt?.s7, 'nonglomo'))} · Intranet {fmtNumber(kir(kt?.s7, 'intranet'))}
               {kir(kt?.s7, 'nd') > 0 && ` · networkDomain ${fmtNumber(kir(kt?.s7, 'nd'))}`}
+              <div style={{ color: 'var(--text-muted)' }}>
+                Karşılaştırılan: paket, kurulum, sürüm, tanım, conf içeriği
+              </div>
             </div>
           }
         />

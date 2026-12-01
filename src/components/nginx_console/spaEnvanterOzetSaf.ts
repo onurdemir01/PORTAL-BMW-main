@@ -13,6 +13,7 @@ import type {
   SpaOzetOrtam,
   SpaOzetSatir,
   SpaOzetSinif,
+  SpaOzetSunucu,
   SpaOzetSunucuSatiri,
 } from '@/api/nginxConsoleApi';
 
@@ -98,8 +99,28 @@ const KONFIG_KODU: Record<string, string> = {
   KIRIK_INCLUDE: 'kırık include',
   TANIM_FARKLI: 'tanım sunucular arasında farklı',
   TANIM_EKSIK: 'tanım bazı sunucularda eksik',
+  CONF_FARKLI: 'conf içeriği sunucular arasında farklı',
 };
 export const konfigKodu = (k: string) => KONFIG_KODU[k] || k;
+
+const ESLENIK_ALAN: Record<string, string> = {
+  conf: 'conf içeriği',
+};
+/** S7 farklı alan adı (ekran metni); bilinmeyen alan olduğu gibi. */
+export const eslenikAlan = (a: string) => ESLENIK_ALAN[a] || a;
+
+/**
+ * Sunucu hücresindeki conf imzası. Ölçülemedi ASLA "—" ya da "yok" değil: "ölçülemedi" + sebep.
+ * title: ölçülemediyse sebep, ölçüldüyse uygulamaya giden conf dosyaları.
+ */
+export function confHucresi(s: SpaOzetSunucu): { metin: string; title?: string; mono: boolean } {
+  if (s.confDurum === 'olculdu' && s.conf) {
+    const kok = (s.confKokler || []).map((k) => `${k.yol} · ${k.imza}`).join('\n');
+    return { metin: s.conf, title: kok || undefined, mono: true };
+  }
+  if (s.confDurum === 'yok') return { metin: 'conf yok', mono: false };
+  return { metin: 'ölçülemedi', title: s.confSebep || undefined, mono: false };
+}
 
 const DEPLOY: Record<string, Cip> = {
   tam: { metin: 'tam kurulu', ton: 'success' },
@@ -257,7 +278,10 @@ export function sorunCipleri(s: SpaOzetSatir): Cip[] {
   if (s.esleniklik?.durum === 'farkli') {
     const alan = Object.entries(s.esleniklik.filolar)
       .filter(([, f]) => f?.durum === 'farkli')
-      .map(([id, f]) => `${FILO_ADI[id as SpaOzetFilo] || id}: ${f!.alanlar.join('/')}`);
+      .map(
+        ([id, f]) =>
+          `${FILO_ADI[id as SpaOzetFilo] || id}: ${f!.alanlar.map(eslenikAlan).join('/')}`,
+      );
     if (s.esleniklik.nd === 'farkli') alan.push('networkDomain cluster’lar arasında farklı');
     out.push({ metin: 'eşlenik değil', ton: 'warning', title: alan.join(' · ') });
   }
@@ -447,7 +471,7 @@ function esCumlesi(s: SpaOzetSatir): string {
   const f = Object.entries(e.filolar)
     .map(
       ([id, x]) =>
-        `${FILO_ADI[id as SpaOzetFilo] || id}: ${x!.durum}${x!.alanlar.length ? ` (${x!.alanlar.join(', ')})` : ''}`,
+        `${FILO_ADI[id as SpaOzetFilo] || id}: ${x!.durum}${x!.alanlar.length ? ` (${x!.alanlar.map(eslenikAlan).join(', ')})` : ''}`,
     )
     .join('; ');
   let nd = '';
@@ -760,6 +784,7 @@ export const SUNUCU_CSV_BASLIK = [
   'Sürüm',
   'İçerik',
   'Config',
+  'Conf imzası',
   'Çoğunluktan farklı',
   'Ölçüm',
   'Son görülme',
@@ -785,6 +810,7 @@ export function sunucuCsvSatirlari(
       r.version || '',
       r.icerik || '',
       r.config || '',
+      confHucresi(r).metin,
       r.cogunluktanFark.join(' '),
       r.olcum,
       r.seenAt || '',

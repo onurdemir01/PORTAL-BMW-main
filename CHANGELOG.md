@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Nginx Hub › SPA Uygulamaları › Özet: conf içerik imzası, 2026-12-01; S6 / S7 SAYILARI DEĞİŞİR)
+
+- **S6 Konfig ve S7 Eşlenik artık conf içeriğini de karşılaştırır.** Aynı filonun sunucularında uygulamanın normalize conf imzası farklıysa S6'ya `CONF_FARKLI` ("conf içeriği sunucular arasında farklı"; çoğunluktan ayrılan sunucu sorunlu sayılır), S7'ye `conf` alanı ("conf içeriği") eklenir. Kaynak dökümün mevcut `@@FILE` bölümleri (dump betiği ve Ansible değişmedi, ZIP gerekmez); imza Portal'da, Servisler haritasıyla aynı ayrıştırmadan sunucu başına bir kez hesaplanır (`server/nginx-console/conf-imza.cjs`).
+- **Normalizasyon** (meşru sunucu farkları imzayı değiştirmez): yorum / CRLF / girinti, `listen <adres>:<port>` → `*:<port>`, sertifika yolunun dizini (dosya adı sayılır), sunucunun kendi host adı, application-confs dosyasının `-N` eki (içerik sayılır). Paylaşılan servis vhost'unda yalnız sunucu düzeyi ve uygulamanın location ağacı sayılır; başka uygulamanın location'ı ve http düzeyindeki glob'un uygulamasız kardeş vhost'ları (status, default) sayılmaz.
+- **Ölçülemedi ≠ eşit:** yüklenen bir conf'un içeriği dökümde yoksa (512 KB üstü, `*private*` adlı, okunamayan) o sunucudaki tüm uygulamalar, kökte kırık include ya da include döngüsü varsa o uygulama, döküm çok büyükse sunucu "ölçülemedi" (sebebiyle); S6 "yapı sorunu yok", S7 "eşit" demez. Daha önce S7'si "eşit" olan bazı satırlar artık "ölçülemedi" ya da "farklı" görünür.
+- Satır ayrıntısı › Sunucular: yeni **Conf imzası** kolonu (kısa sha; çoğunluktan farklıysa vurgulu; ipucunda uygulamaya giden conf dosyaları ve dosya başına imza; ölçülemediyse "ölçülemedi" + sebep, tanım yoksa "conf yok"). Sunucu CSV'sinde "Conf imzası" kolonu. Alanlar networkDomain'den türemez: Admin dışına da gider.
+- Test: `conf-imza` CI1-CI11, `spa-envanter-ozet` SO27-SO28, `spa-envanter-birlestir` EB16-EB17 ve EB10 (g)-(i), ekran OZ18. `servis-envanter` `includeCoz` saf `includeHedefleri`'ne ayrıldı (davranış aynı). `server/katalog/tablolar.json` `index.cjs` satır başvuruları kaydırıldı.
+
 ### Removed (Nginx Hub › SPA Uygulamaları › Ortamlar, 2026-12-01; yerini Özet aldı)
 
 - **"Ortamlar" bölümü kaldırıldı** (eski Kapsam: Dev/Test/QA/Prod kapsam barları, Internet / Intranet katmanı, servis matrisi, OpenShift route istatistikleri ve PROD taşıma özeti). SPA'yı ad kalıbıyla (`-app-`) sınıflıyordu, internet hücresi de ad kalıbından geliyordu; açıklaması bayattı. Yerini aynı sayfanın ilk bölümü **Özet** (SPA Envanter Özeti) aldı. Eski yer imi `?tab=spadiscovery&bolum=kapsam` varsayılan Özet'e düşer. Bu, yukarıdaki Özet girdisindeki "Ortamlar (Kapsam) görünümü yerinde; `tab:nginx:spa` eşlemesi değişmedi" notunun yerine geçer.

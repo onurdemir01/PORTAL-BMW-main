@@ -28,6 +28,9 @@
 //        sınıf cümlesi belirsiz satırda "hüküm verilmez" demez; DNS ölçülemedi + belirsiz "Aday değil" demez
 //   OZ17 ortak sözleşmeler: bilgi kartı (`onem.bilgiler`) kart süzgecine uyar ama satırı "sorunlu" yapmaz;
 //        veri sağlığı şeridi kaynakları tek haritadan (VERI_KAYNAK_ADI) ve o sırayla listeler
+//   OZ18 conf imzası (S6 / S7): ölçülemeyen hücre "ölçülemedi" + sebep ("—" / "yok" DEĞİL); conf yok ayrı;
+//        çoğunluktan farklı conf vurgulu; kökler ipucunda; CONF_FARKLI ve 'conf' alanı metne çevrilir;
+//        sunucu CSV'sinde "Conf imzası" kolonu
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
@@ -326,6 +329,10 @@ const AYRINTI: SpaOzetAyrinti = {
       duzPaket: false,
       kurulum: 'servis-edilebilir',
       kurulumSebep: null,
+      conf: 'd0d0d0d0d0d0',
+      confDurum: 'olculdu',
+      confSebep: null,
+      confKokler: [{ yol: '/usr/nginx/conf.d/hesap-ui-hesap-prod.conf', imza: 'b0b0b0b0b0b0' }],
       cogunluktanFark: [],
       beklenen: true,
     },
@@ -350,6 +357,9 @@ const AYRINTI: SpaOzetAyrinti = {
       duzPaket: false,
       kurulum: 'servis-edilebilir',
       kurulumSebep: null,
+      conf: 'd0d0d0d0d0d0',
+      confDurum: 'olculdu',
+      confSebep: null,
       cogunluktanFark: ['version'],
       beklenen: true,
     },
@@ -1083,5 +1093,52 @@ describe('SPA Envanter Özeti', () => {
       .map((li) => li.querySelector('.font-medium')?.textContent)
       .filter(Boolean);
     expect(adlar).toEqual(Z.VERI_KAYNAKLARI.map((id) => Z.VERI_KAYNAK_ADI[id]));
+  });
+  it('OZ18 conf imzası: ölçülemedi + sebep, conf yok, vurgu, CSV kolonu', async () => {
+    const [x50, x51] = AYRINTI.sunucular;
+    kur(ozet(), {
+      ...AYRINTI,
+      sunucular: [
+        x50,
+        { ...x51, conf: 'e0e0e0e0e0e0', cogunluktanFark: ['version', 'conf'] },
+        {
+          ...x50,
+          host: 'ORNGXP52',
+          conf: null,
+          confDurum: 'olculemedi',
+          confSebep: 'döküm çok büyük, conf içeriği okunamadı',
+          confKokler: [],
+        },
+        { ...x50, host: 'ORNGXP53', conf: null, confDurum: 'yok', confKokler: [] },
+      ],
+    });
+    goster(`/nginx-console?tab=spadiscovery&soru=s45`);
+    await screen.findByTestId('ozet-tablo');
+    fireEvent.click(screen.getAllByTestId('ozet-satir')[0]);
+    const tablo = await screen.findByTestId('ozet-sunucular');
+    expect(within(tablo).getByText('Conf imzası')).toBeTruthy();
+    const hucre = within(tablo).getAllByTestId('ozet-conf-hucre');
+    expect(hucre.map((h) => h.textContent)).toEqual([
+      'd0d0d0d0d0d0',
+      'e0e0e0e0e0e0',
+      'ölçülemedi',
+      'conf yok',
+    ]);
+    expect(hucre[2].getAttribute('title')).toBe('döküm çok büyük, conf içeriği okunamadı');
+    expect(hucre[0].getAttribute('title')).toContain('/usr/nginx/conf.d/hesap-ui-hesap-prod.conf');
+    expect(hucre[1].getAttribute('style') || '').toContain('status-warning-bg');
+    expect(hucre[0].getAttribute('style') || '').not.toContain('status-warning-bg');
+    expect(tablo.querySelector('td[colspan]')?.getAttribute('colspan')).toBe('10');
+    expect(Z.konfigKodu('CONF_FARKLI')).toBe('conf içeriği sunucular arasında farklı');
+    expect(Z.eslenikAlan('conf')).toBe('conf içeriği');
+    expect(Z.SUNUCU_CSV_BASLIK).toContain('Conf imzası');
+    const satir = (o: Partial<(typeof AYRINTI.sunucular)[number]>) =>
+      Z.sunucuCsvSatirlari(
+        [{ ...x50, ...o, anahtar: 'a', namespace: 'n', uygulama: 'u' }],
+        new Set(['a']),
+      )[0][Z.SUNUCU_CSV_BASLIK.indexOf('Conf imzası')];
+    expect(satir({})).toBe('d0d0d0d0d0d0');
+    expect(satir({ conf: null, confDurum: 'olculemedi', confSebep: 'x' })).toBe('ölçülemedi');
+    expect(satir({ conf: null, confDurum: 'yok' })).toBe('conf yok');
   });
 });

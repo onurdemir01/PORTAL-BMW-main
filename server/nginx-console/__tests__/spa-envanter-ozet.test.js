@@ -46,6 +46,11 @@
 //   SO26 kart sozlesmesi: her SORU_SUZGECI anahtari TAM BIRINDE: KATMAN (sorun, puanli), BILGI_KARTLARI (bilgi,
 //        puansiz, sorunlar'a girmez) ya da s45'in alt kirilimi (s4 / s5; eslesen satir s45'te de); KATMAN
 //        agirliklari tekil 2'nin kuvveti ve sozluksel; onemPuani bilgiler'i yalniz BILGI_KARTLARI'ndan doldurur
+//   SO27 confHukmu (conf icerik imzasi, filo ici): ayni / farkli / olculemedi / uygulanamaz; farkli olculemediyi
+//        yener; bayat sunucu ya da olculemeyen conf varken 'ayni' DENMEZ; conf 'yok' ve kurulu olmayan sunucu
+//        sayilmaz; cogunluk en kalabalik varyant, azinlik digerleri
+//   SO28 configHukmu conf farkli -> CONF_FARKLI + azinlik sunucu sorunlu; conf olculemedi -> 'ok' DENMEZ;
+//        degerlendirilmeyen filo sayilmaz; esleniklik 'conf' alani; conf olculemedi -> S7 'esit' DENMEZ
 'use strict';
 
 const { test } = require('node:test');
@@ -1524,4 +1529,83 @@ test('SO26 kart sozlesmesi: KATMAN / BILGI_KARTLARI / alt kirilim ayrik ve SORU_
     r.sorunlar.every((k) => katman.includes(k)),
     'sorunlar KATMAN disindan kart tasidi',
   );
+});
+
+test('SO27 confHukmu: ayni / farkli / olculemedi / uygulanamaz; farkli olculemediyi yener; yok sayilmaz', () => {
+  const g = (host, imza, o = {}) => ({
+    host,
+    kurulum: 'servis-edilebilir',
+    conf: imza ? { durum: 'olculdu', imza } : { durum: 'olculemedi', sebep: 'icerik-eksik: x' },
+    ...o,
+  });
+  const ayni = O.confHukmu([g('ORNGXP40', 'a'), g('ORNGXP41', 'a')]);
+  assert.deepEqual([ayni.durum, ayni.cogunluk, ayni.azinlik], ['ayni', 'a', []]);
+  const farkli = O.confHukmu([g('ORNGXP40', 'a'), g('ORNGXP41', 'b'), g('ORNGXP42', 'a')]);
+  assert.deepEqual([farkli.durum, farkli.cogunluk, farkli.azinlik], ['farkli', 'a', ['ORNGXP41']]);
+  assert.deepEqual(
+    farkli.varyantlar.map((v) => [v.imza, v.hosts]),
+    [
+      ['a', ['ORNGXP40', 'ORNGXP42']],
+      ['b', ['ORNGXP41']],
+    ],
+  );
+  // Olculemeyen conf varken 'ayni' DENMEZ; farkli yine farkli.
+  const olc = O.confHukmu([g('ORNGXP40', 'a'), g('ORNGXP41', null)]);
+  assert.deepEqual(
+    [olc.durum, olc.olculemeyen],
+    ['olculemedi', [{ host: 'ORNGXP41', sebep: 'icerik-eksik: x' }]],
+  );
+  assert.equal(
+    O.confHukmu([g('ORNGXP40', 'a'), g('ORNGXP41', 'b'), g('ORNGXP42', null)]).durum,
+    'farkli',
+  );
+  // Bayat sunucu (kurulum olculemedi): 'ayni' DENMEZ.
+  const bayat = O.confHukmu([
+    g('ORNGXP40', 'a'),
+    g('ORNGXP41', 'a', { kurulum: 'olculemedi', kurulumSebep: 'bayat' }),
+  ]);
+  assert.deepEqual(
+    [bayat.durum, bayat.olculemeyen],
+    ['olculemedi', [{ host: 'ORNGXP41', sebep: 'bayat' }]],
+  );
+  // conf 'yok' (tanim yok) ve uygulamanin olmadigi sunucu sayilmaz; conf verilmeyen ilgili sunucu olculemedi.
+  const yok = O.confHukmu([
+    g('ORNGXP40', 'a'),
+    g('ORNGXP41', null, { conf: { durum: 'yok' } }),
+    g('ORNGXP42', 'b', { kurulum: 'yok' }),
+  ]);
+  assert.equal(yok.durum, 'ayni');
+  assert.equal(O.confHukmu([g('ORNGXP40', 'a', { conf: null })]).durum, 'olculemedi');
+  assert.equal(O.confHukmu([g('ORNGXP40', 'a', { kurulum: 'yok' })]).durum, 'uygulanamaz');
+  assert.equal(O.confHukmu([]).durum, 'uygulanamaz');
+});
+
+test('SO28 configHukmu CONF_FARKLI + azinlik sunucu; esleniklik conf alani; olculemedi esit DENMEZ', () => {
+  const dep = O.prodDeploy({
+    isSinifi: 'internet',
+    beklenenFilo: 'glomo',
+    filolar: ucFilo({ glomo: [S('ORNGXP40'), S('ORNGXP41')] }),
+  });
+  const farkli = { glomo: { durum: 'farkli', azinlik: ['ORNGXP41'] } };
+  const c = O.configHukmu({ deploy: dep, conf: farkli });
+  assert.deepEqual(
+    [c.durum, c.kodlar, c.sorunluSunucu],
+    ['sorunlu', ['CONF_FARKLI'], ['ORNGXP41']],
+  );
+  assert.equal(
+    O.configHukmu({ deploy: dep, conf: { glomo: { durum: 'ayni', azinlik: [] } } }).durum,
+    'ok',
+  );
+  assert.equal(
+    O.configHukmu({ deploy: dep, conf: { glomo: { durum: 'olculemedi', azinlik: [] } } }).durum,
+    'olculemedi',
+    'conf olculemeden yapi sorunu yok dendi',
+  );
+  // Degerlendirilmeyen filonun conf farki S6'ya girmez.
+  assert.equal(O.configHukmu({ deploy: dep, conf: { intranet: farkli.glomo } }).durum, 'ok');
+  const e = O.esleniklik({ deploy: dep, conf: farkli });
+  assert.deepEqual([e.durum, e.filolar.glomo.alanlar], ['farkli', ['conf']]);
+  const eo = O.esleniklik({ deploy: dep, conf: { glomo: { durum: 'olculemedi' } } });
+  assert.deepEqual([eo.durum, eo.filolar.glomo.alanlar], ['olculemedi', []]);
+  assert.equal(O.esleniklik({ deploy: dep, conf: { glomo: { durum: 'ayni' } } }).durum, 'esit');
 });

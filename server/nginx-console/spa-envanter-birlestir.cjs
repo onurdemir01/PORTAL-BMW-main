@@ -33,6 +33,7 @@ const U = (s) =>
 
 const AD_KALIBI = /-app-/i;
 const KISA_SHA = 12;
+const CONF_KOK_TAVAN = 10;
 const ROUTESUZ_TAVAN = 500;
 // Gunluk isler (SPA kesfi, Dynatrace, RP denetimi): son veri bu kadar gunden eskiyse 'bayat'.
 const GUNLUK_TAZE_GUN = 2;
@@ -58,7 +59,8 @@ const anahtarOf = (ns, app) => `${L(ns)}|${L(app)}`;
 /**
  * Filo sunuculari -> olcum baglami (bir kez kurulur; uygulama x sunucu dongusu Map / Set arar).
  * @param {{id: string, hosts: string[]}[]} filolar
- * @param {Map<string, {ozet: object|null, seenAt: string|null, harita?: object|null}>} veriler
+ * @param {Map<string, {ozet: object|null, seenAt: string|null, harita?: object|null, confImza?: object|null,
+ *          haritaHata?: string|null}>} veriler
  * @returns {Map<string, object[]>} filoId -> sunucu baglamlari
  */
 function sunucuBaglami(filolar, veriler, nowMs, tazeSaat = TAZE_SAAT) {
@@ -86,6 +88,9 @@ function sunucuBaglami(filolar, veriler, nowMs, tazeSaat = TAZE_SAAT) {
           harita: v.harita || null,
           // Conf icerigi okundu mu (servis haritasi var ve tam): yoksa S6 "yapi sorunu yok" DEMEZ.
           confOlculdu: !!v.harita?.ok,
+          // Uygulama basina normalize conf imzasi (conf-imza.cjs); null = conf icerigi okunamadi (sebep confHata).
+          confImza: v.confImza || null,
+          confHata: v.haritaHata || null,
         };
       }),
     );
@@ -99,6 +104,41 @@ function blokOf(sb, pkg, ns, app) {
   const ilk = OZ.serverBlogu(sb.yolSet, sb.prefix, pkg ? pkg.ns : ns, pkg ? pkg.app : app);
   if (ilk !== 'yok' || !pkg || (L(pkg.ns) === L(ns) && L(pkg.app) === L(app))) return ilk;
   return OZ.serverBlogu(sb.yolSet, sb.prefix, ns, app);
+}
+
+const confOlculemedi = (sebep) => ({ durum: 'olculemedi', imza: null, sebep, kokler: [] });
+
+/**
+ * Uygulamanin bu sunucudaki conf imzasi. Olculemedi != yok: sunucu taze olculmediyse, conf imzasi yoksa
+ * (dokum cok buyuk / ayristirilamadi) ya da yuklenen bir conf'un icerigi dokumde yoksa olculemedi. Anahtar
+ * paket eslemesiyle ayni sirada aranir (dizin yazimi, OCP yazimi, -prod eksiz). Bulunmadi: paket conf'ta
+ * tanimli gorunuyorsa olculemedi (dokumde baglanamadi), degilse yok.
+ * @returns {{durum: 'olculdu'|'olculemedi'|'yok', imza: string|null, sebep: string|null,
+ *            kokler: {yol: string, imza: string}[]}}
+ */
+function confOf(sb, pkg, ns, app) {
+  if (sb.olcum !== 'olculdu') return confOlculemedi(sb.olcum);
+  const ci = sb.confImza;
+  if (!ci) return confOlculemedi(sb.confHata || 'conf imzası hesaplanmadı');
+  if (ci.eksik?.length) return confOlculemedi(`icerik-eksik: ${ci.eksik[0]}`);
+  const nsEksiz = L(ns).endsWith('-prod') ? L(ns).slice(0, -5) : null;
+  const adaylar = [
+    pkg ? `${pkg.ns}/${pkg.app}` : null,
+    `${ns}/${app}`,
+    nsEksiz ? `${nsEksiz}/${app}` : null,
+  ];
+  for (const k of adaylar) {
+    const u = k ? ci.uygulamalar?.[L(k)] : null;
+    if (u)
+      return {
+        durum: u.durum,
+        imza: u.imza || null,
+        sebep: u.sebep || null,
+        kokler: u.kokler || [],
+      };
+  }
+  if (pkg?.tanimli) return confOlculemedi('tanımlı ama conf dökümde bulunamadı');
+  return { durum: 'yok', imza: null, sebep: null, kokler: [] };
 }
 
 /**
@@ -115,6 +155,7 @@ function sunucuGirdisi(sb, ns, app) {
     serverBlogu: blokOf(sb, pkg, ns, app),
     duzPaket: sb.duz.adlar.has(L(app)),
     kirikInclude: kirikMi(sb, pkg),
+    conf: confOf(sb, pkg, ns, app),
     pkg,
     eslesme,
   };
@@ -144,6 +185,16 @@ function tanimIndeksi(servisSonuc) {
           m.set(k, r.tanimDurumu);
       }
   return m;
+}
+
+/** Filonun conf hukmu: uygulama x sunucu girdileri + kurulum hucresi (spa-envanter-ozet confHukmu). */
+function filoConfHukmu(id, girdiler) {
+  return OZ.confHukmu(
+    girdiler.map((g) => {
+      const k = OZ.sunucuKurulumu(g, id);
+      return { host: g.host, kurulum: k.durum, kurulumSebep: k.sebep, conf: g.conf };
+    }),
+  );
 }
 
 /** Filonun paketi okunan sunuculari uzerinde uygulamaSatiri (Paketler / Servisler ile ayni hesap). */
@@ -275,6 +326,9 @@ function prodHukumleri(a, ctx, temel) {
       filoSurumSatiri(ctx.sunucular.get(id), pn.girdi[id]),
       ctx.sunucular.get(id),
     );
+  /** @type {Record<string, ReturnType<typeof OZ.confHukmu>>} */
+  const confFilolari = {};
+  for (const id of deploy.bulunduguFilolar) confFilolari[id] = filoConfHukmu(id, pn.girdi[id]);
   const tanimDurumu = tanimDurumlari(ctx, pn, ns, app);
   /** @type {Record<string, {nginxT?: string, kirikInclude?: boolean, confOlculdu?: boolean}>} */
   const sunucuBilgi = {};
@@ -299,6 +353,7 @@ function prodHukumleri(a, ctx, temel) {
       deploy,
       sunucuBilgi,
       tanimDurumu,
+      conf: confFilolari,
       ...(sinif ? {} : { filolar: deploy.bulunduguFilolar }),
     }),
     yerlesim: sinif
@@ -314,6 +369,7 @@ function prodHukumleri(a, ctx, temel) {
       deploy,
       surum: surumFilolari,
       tanimDurumu,
+      conf: confFilolari,
       // networkDomain parcasi (yalniz Admin hesabi): olculemediyse S7 'esit' DENMEZ.
       ndDurum: nd ? OZ.ndEslenikDurumu(ctx.nd.harita.get(temel.anahtar) || null, nd) : null,
     }),
@@ -934,6 +990,8 @@ function sunucuMatrisi(satir, sunucular, admin) {
     const girdiler = liste.map((sb) => sunucuGirdisi(sb, satir.namespace, satir.uygulama));
     const ps = filoSurumSatiri(liste, girdiler);
     const cog = ps && ps.varyantlar.length > 1 ? ps.cogunluk : null;
+    const ch = filoConfHukmu(id, girdiler);
+    const confCog = ch.varyantlar.length > 1 ? ch.cogunluk : null;
     liste.forEach((sb, i) => {
       const g = girdiler[i];
       const p = g.pkg;
@@ -959,7 +1017,16 @@ function sunucuMatrisi(satir, sunucular, admin) {
         duzPaket: g.duzPaket,
         kurulum: k.durum,
         kurulumSebep: k.sebep,
-        cogunluktanFark: farklar(p, cog),
+        conf: kisaSha(g.conf.imza),
+        confDurum: g.conf.durum,
+        confSebep: g.conf.sebep,
+        confKokler: g.conf.kokler
+          .slice(0, CONF_KOK_TAVAN)
+          .map((x) => ({ yol: x.yol, imza: kisaSha(x.imza) })),
+        cogunluktanFark: [
+          ...farklar(p, cog),
+          ...(confCog && g.conf.durum === 'olculdu' && g.conf.imza !== confCog ? ['conf'] : []),
+        ],
       };
       if (admin) hucre.beklenen = beklenen.has(id);
       out.push(hucre);

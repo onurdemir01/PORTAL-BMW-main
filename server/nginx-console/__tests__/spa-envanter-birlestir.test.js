@@ -21,7 +21,9 @@
 //        ?fresh=1, okunamayan kaynakta 200 + sebep, 400 / 404, ?sunucular=1 uzun bicim
 //   EB10 olculemedi != yok: eski RP okunamadi / taranmadi (tanim yok DENMEZ, S4 uygun DENMEZ); conf icerigi
 //        okunamadi (S6 ok DENMEZ); kirik include (CONF_YOK / 404 DEGIL); hic dokum yok (S6 / S7 uygulanamaz
-//        ve veri sagligi bayat DENMEZ); networkDomain okunamadi (S7 esit DENMEZ); ham networkDomain korunur
+//        ve veri sagligi bayat DENMEZ); networkDomain okunamadi (S7 esit DENMEZ); ham networkDomain korunur;
+//        conf imzasi yok (dokum cok buyuk) / icerik eksik / tanimli ama dokumde yok -> S6 / S7 olculemedi ve
+//        hucre 'olculemedi' sebebiyle ('yok' DEGIL); conf'ta tanimsiz paket hucresi 'yok'
 //   EB11 SPA kesfi kapsami: kesif hic kosmadi -> matris / kartlar null; taranmayan cluster'in uygulamasi
 //        route'suz aday DEGIL (kapsam disi); kurum ayarindaki cluster taranmadiysa kesif 'kismi'
 //   EB12 DNS gecisi (2026-12-01): ilk etiketinde '-app-' gecen uzun host'lu uygulama intranet Nginx'e gecer;
@@ -36,6 +38,11 @@
 //        okunamadi'yi tasir, SPA tablosu yoksa okunamadi (bos liste DEGIL)
 //   EB15 ekran sozlesmeleri istemciyle birebir: veri sagligi kaynak adlari (spaEnvanterOzetSaf.ts
 //        VERI_KAYNAK_ADI, ayni sira) ve Admin disina kapanan kartlar (SINIF_SORULARI = YETKI_KARTLARI)
+//   EB16 conf icerik imzasi (conf-imza.cjs): filo ici farkli imza -> S6 CONF_FARKLI (azinlik sunucu sorunlu),
+//        S7 'conf' alani, sunucu matrisinde conf / confDurum / confKokler ve azinlikta cogunluktanFark 'conf';
+//        Admin disi ayni hukmu alir ve FARKLI networkDomain ile birebir ayni kalir (conf ND'den turemez)
+//   EB17 uctan uca: raw/<HOST>.txt dokumleri -> index.cjs servisHaritasiOf conf imzasi -> Ozet; tek sunucuda
+//        farkli add_header CONF_FARKLI ve o sunucuda 'conf' farki olur
 'use strict';
 
 const { test } = require('node:test');
@@ -99,10 +106,29 @@ function veriler(o = {}) {
     ['ORNGXP51', { ozet: ozet(intranetPkgs('1.0.1-1-prod'), intranetYol), seenAt: TAZE }],
   ]);
   // Servis haritasi (conf icerigi) okundu; yoksa S6 'ok' DENMEZ (olculemedi).
-  for (const v of m.values())
+  // Conf imzasi (index.cjs servisHaritasiOf haritayla birlikte uretir): tanimli her uygulama ayni imza.
+  for (const v of m.values()) {
     v.harita = { ok: true, kayitlar: {}, kirikServis: {}, kirikInclude: [] };
+    v.confImza = confImzaOf(v.ozet.pkgs);
+  }
   for (const [h, v] of Object.entries(o)) m.set(h, v);
   return m;
+}
+
+/** Sunucu paketlerinden conf imzasi: tanimli uygulama olculdu; imza verilirse o (yoksa uygulama basina sabit). */
+function confImzaOf(pkgs, imzalar = {}) {
+  const uygulamalar = {};
+  for (const p of pkgs || []) {
+    if (!p.tanimli) continue;
+    const k = `${p.ns}/${p.app}`.toLowerCase();
+    uygulamalar[k] = {
+      durum: 'olculdu',
+      imza: imzalar[k] || `${k.replace(/[^a-z]/g, '')}`.padEnd(64, '0'),
+      kokler: [{ yol: `${P}/conf.d/${p.app}-${p.ns}.conf`, imza: 'b'.repeat(64) }],
+      sebep: null,
+    };
+  }
+  return { ok: true, eksik: [], hata: null, uygulamalar };
 }
 
 const app = (ns, application, o = {}) => ({
@@ -776,6 +802,52 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
   );
   const hk = satirOf(B.ozetKur(girdi({ nd: { uygulamalar: ham } })).admin, 'kart-prod');
   assert.deepEqual([hk.nd.deger, hk.nd.ham], ['intranet', 'INTRANET']);
+
+  // (g) Conf imzasi yok (dokum cok buyuk): S6 'ok' ve S7 'esit' DENMEZ; hucre olculemedi + sebep.
+  const ci = veriler();
+  const buyuk = 'döküm çok büyük, conf içeriği okunamadı';
+  ci.set('ORNGXP50', { ...ci.get('ORNGXP50'), confImza: null, haritaHata: buyuk });
+  const hci = B.ozetKur(girdi({ veriler: ci }));
+  for (const y of [hci.admin, hci.yetkisiz]) {
+    const r = satirOf(y, 'kart-prod');
+    assert.equal(r.config.durum, 'olculemedi', 'conf imzasi yokken S6 ok dendi');
+    assert.equal(r.esleniklik.durum, 'olculemedi', 'conf imzasi yokken S7 esit dendi');
+  }
+  const h50 = B.ayrintiYaniti(hci, 'kart-prod', 'kart-ui', true).sunucular.find(
+    (s) => s.host === 'ORNGXP50',
+  );
+  assert.deepEqual([h50.conf, h50.confDurum, h50.confSebep], [null, 'olculemedi', buyuk]);
+  // (h) Yuklenen conf'un icerigi dokumde yok: olculemedi, sebep dosya yolu.
+  const ek = veriler();
+  ek.set('ORNGXP51', {
+    ...ek.get('ORNGXP51'),
+    confImza: { ...ek.get('ORNGXP51').confImza, ok: false, eksik: [`${P}/conf.d/buyuk.conf`] },
+  });
+  const h51 = B.ayrintiYaniti(
+    B.ozetKur(girdi({ veriler: ek })),
+    'kart-prod',
+    'kart-ui',
+    true,
+  ).sunucular.find((s) => s.host === 'ORNGXP51');
+  assert.deepEqual(
+    [h51.confDurum, h51.confSebep],
+    ['olculemedi', `icerik-eksik: ${P}/conf.d/buyuk.conf`],
+  );
+  // (i) Paket conf'ta tanimli ama imza haritasinda yok: olculemedi; tanimsiz paket: yok.
+  const tn = veriler();
+  for (const h of ['ORNGXP50', 'ORNGXP51'])
+    tn.set(h, { ...tn.get(h), confImza: { ok: true, eksik: [], hata: null, uygulamalar: {} } });
+  const htn = B.ozetKur(girdi({ veriler: tn }));
+  assert.equal(satirOf(htn.admin, 'kart-prod').config.durum, 'olculemedi');
+  const tnHucre = B.ayrintiYaniti(htn, 'kart-prod', 'kart-ui', true).sunucular.find(
+    (s) => s.host === 'ORNGXP50',
+  );
+  assert.deepEqual([tnHucre.confDurum, tnHucre.conf], ['olculemedi', null]);
+  assert.match(tnHucre.confSebep, /bulunamadı/);
+  const yokHucre = B.ayrintiYaniti(htn, 'kart-prod', 'kart-ui', true).sunucular.find(
+    (s) => s.host === 'ORNGXP40',
+  );
+  assert.equal(yokHucre.confDurum, 'yok', 'paketi olmayan sunucuda conf olculemedi dendi');
 });
 
 test('EB11 SPA kesfi kapsami: kosmadi -> null; taranmayan cluster aday degil; kismi', () => {
@@ -1078,4 +1150,124 @@ test('EB15 istemci sozlesmeleri: veri sagligi kaynak adlari ve Admin disina kapa
     [...B.YETKI_KARTLARI].sort(),
     'istemci SINIF_SORULARI sunucu YETKI_KARTLARI ile tutmuyor',
   );
+});
+
+test('EB16 conf imzasi filo ici farkli: S6 CONF_FARKLI, S7 conf alani, matris conf hucresi', () => {
+  const v = veriler();
+  const o51 = v.get('ORNGXP51');
+  v.set('ORNGXP51', {
+    ...o51,
+    confImza: confImzaOf(o51.ozet.pkgs, { 'kart-prod/kart-ui': 'z'.repeat(64) }),
+  });
+  const h = B.ozetKur(girdi({ veriler: v }));
+  for (const y of [h.admin, h.yetkisiz]) {
+    const r = satirOf(y, 'kart-prod');
+    assert.ok(r.config.kodlar.includes('CONF_FARKLI'), y.yetki.admin ? 'Admin' : 'Admin disi');
+    assert.equal(r.config.durum, 'sorunlu');
+    assert.ok(r.esleniklik.filolar.intranet.alanlar.includes('conf'));
+    assert.equal(r.esleniklik.durum, 'farkli');
+    assert.ok(r.onem.sorunlar.includes('s6') && r.onem.sorunlar.includes('s7'));
+  }
+  // Esitlikte cogunluk imza sirasiyla (kucuk once): ORNGXP51 ('z...') azinlik.
+  // Ayni imzali uygulama etkilenmez.
+  assert.ok(!satirOf(h.admin, 'kredi-prod').config.kodlar.includes('CONF_FARKLI'));
+  const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', true);
+  const x50 = a.sunucular.find((s) => s.host === 'ORNGXP50');
+  const x51 = a.sunucular.find((s) => s.host === 'ORNGXP51');
+  assert.equal(x50.confDurum, 'olculdu');
+  assert.equal(x50.conf.length, 12, 'conf imzasi kisaltilmadi');
+  assert.equal(x51.conf, 'z'.repeat(12));
+  assert.deepEqual(x51.cogunluktanFark, ['conf']);
+  assert.deepEqual(x50.cogunluktanFark, []);
+  assert.deepEqual(x50.confKokler, [
+    { yol: `${P}/conf.d/kart-ui-kart-prod.conf`, imza: 'b'.repeat(12) },
+  ]);
+  assert.ok(
+    B.sunucuSatirlari(h, false).some(
+      (r) => r.host === 'ORNGXP51' && r.cogunluktanFark.includes('conf'),
+    ),
+  );
+  // Farksiz kosuda conf farki yok (varsayilan fixture).
+  const temiz = B.ayrintiYaniti(B.ozetKur(girdi()), 'kart-prod', 'kart-ui', true);
+  assert.ok(temiz.sunucular.every((s) => !s.cogunluktanFark.includes('conf')));
+  // conf ND'den turemez: FARKLI networkDomain ile Admin disi yanit birebir ayni.
+  const ters = ndListe().map((u) => ({
+    ...u,
+    networkDomain: u.networkDomain === 'intranet' ? 'internet' : 'intranet',
+    durum: 'var',
+  }));
+  const h2 = B.ozetKur(girdi({ veriler: v, nd: { uygulamalar: ters } }));
+  assert.deepEqual(h2.yetkisiz, h.yetkisiz);
+  assert.deepEqual(
+    B.ayrintiYaniti(h2, 'kart-prod', 'kart-ui', false),
+    B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', false),
+  );
+});
+
+test('EB17 uctan uca: dokum -> servisHaritasiOf conf imzasi -> Ozet CONF_FARKLI', async () => {
+  const dir = geciciDizin();
+  const idx = require('../index.cjs');
+  idx._ozetSifirlaForTest();
+  const { filolar } = require('../filolar.cjs');
+  const glomo = filolar().filolar.find((g) => g.id === 'glomo').hosts;
+  assert.ok(glomo.length >= 3, 'ornek kurum ayarinda Glomo filosu kucuk');
+  const sha = 'e'.repeat(64);
+  const dosyalar = (baslik) => ({
+    [`${P}/conf/nginx.conf`]: 'http {\n  include conf.d/*.conf;\n}',
+    [`${P}/conf.d/kart-ui-kart-prod.conf`]: `server {\n  listen 10.1.1.1:443 ssl;\n  include application-confs/kart-ui-kart-prod.conf;\n}`,
+    [`${P}/conf.d/application-confs/kart-ui-kart-prod.conf`]: `location / {\n  alias ${P}/applications/kart-prod/kart-ui/;\n  add_header X-Ornek ${baslik};\n}`,
+  });
+  const metin = (host, f) =>
+    [
+      `@@HOST ${host}`,
+      '@@TIME 2026-12-01T09:40:00Z',
+      `@@PREFIX ${P}`,
+      '@@NGINX_T ok',
+      'ok',
+      '@@END',
+      '@@TREE',
+      ...Object.keys(f).map((p) => `10\t2026-12-01 09:00:00\t${sha}\twww\t${p}`),
+      '@@END',
+      ...Object.entries(f).flatMap(([p, c]) => [`@@FILE ${p} ${sha} 10`, c, '@@END']),
+      '@@SPAPKG',
+      `kart-prod\tkart-ui\tvar\t1.0.0-1-prod\tf1f1f1f1f1f1\td2d2d2d2d2d2\t10\t2026-11-04 04:03\t1`,
+      '@@END',
+      '',
+    ].join('\n');
+  glomo.forEach((h, i) =>
+    fs.writeFileSync(
+      path.join(dir, 'raw', `${h}.txt`),
+      metin(h, dosyalar(i === glomo.length - 1 ? '2' : '1')),
+    ),
+  );
+  const simdi = new Date().toISOString();
+  fs.writeFileSync(
+    path.join(dir, 'raw', '_seen.json'),
+    JSON.stringify({ at: simdi, hosts: Object.fromEntries(glomo.map((h) => [h, simdi])) }),
+  );
+  const h = await idx._ozetHesaplaForTest({
+    kural: { kip: 'gecis', kaynak: 'varsayilan', hata: null },
+    ndOku: async () => ({ sonKosu: null, kesildi: false, uygulamalar: [] }),
+    spaHesap: async () => ({
+      apps: [app('kart-prod', 'kart-ui', internet)],
+      coverage: { clusters: [{ cluster: 'orocpprod1', bucket: 'guncel' }] },
+      rpKapsam: {},
+      hesaplandi: TAZE,
+    }),
+  });
+  const r = satirOf(h.yetkisiz, 'kart-prod');
+  assert.deepEqual(r.deploy.bulunduguFilolar, ['glomo']);
+  assert.ok(r.config.kodlar.includes('CONF_FARKLI'), JSON.stringify(r.config));
+  assert.deepEqual(r.esleniklik.filolar.glomo.alanlar, ['conf']);
+  const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', false);
+  const glomoHucre = a.sunucular.filter((s) => s.filo === 'glomo');
+  assert.ok(
+    glomoHucre.every((s) => s.confDurum === 'olculdu'),
+    JSON.stringify(glomoHucre),
+  );
+  assert.deepEqual(
+    glomoHucre.filter((s) => s.cogunluktanFark.includes('conf')).map((s) => s.host),
+    [glomo.at(-1)],
+  );
+  idx._ozetSifirlaForTest();
 });
