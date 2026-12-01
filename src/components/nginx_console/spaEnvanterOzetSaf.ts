@@ -73,6 +73,20 @@ export const SORU_ADI: Record<SoruAnahtari, string> = {
   s7: 'Eşlenik değil',
   s8: '404 riski',
 };
+/**
+ * Veri sağlığı kaynakları, ekran sırasıyla: id -> ad. Sunucu `VERI_KAYNAKLARI` (spa-envanter-birlestir.cjs) ile
+ * BİREBİR aynı anahtarlar ve sıra (sunucu testi EB15 kilitler); yeni kaynak iki yere birden eklenir.
+ */
+export const VERI_KAYNAK_ADI = {
+  kesif: 'SPA keşfi',
+  nd: 'networkDomain',
+  dokum: 'Nginx dökümü',
+  dynatrace: 'Dynatrace',
+  rp: 'RP denetimi',
+} as const;
+export type VeriKaynakId = keyof typeof VERI_KAYNAK_ADI;
+export const VERI_KAYNAKLARI = Object.keys(VERI_KAYNAK_ADI) as readonly VeriKaynakId[];
+
 /** Sorun türü süzgecinin seçenekleri (önem sırasıyla). */
 export const SORUN_TURLERI: readonly SpaOzetKart[] = ['s8', 's45', 's6', 's2', 's3', 's7', 's1'];
 
@@ -617,11 +631,15 @@ export function soruSec(d: OzetDurum, soru: SoruAnahtari): OzetDurum {
 
 // ── Süzgeç ve sıralama ────────────────────────────────────────────────────────────────────────
 
-/** Kartın süzgeci: satırın `onem.sorunlar` listesi (kart sayısıyla AYNI kaynak). */
+/**
+ * Kartın süzgeci: satırın `onem.sorunlar` listesi (kart sayısıyla AYNI kaynak). Bilgi kartları (sunucu
+ * BILGI_KARTLARI: puansız, sorun sayılmaz) `onem.bilgiler`'de gelir; ikisi ayrık, `sorunluMu` yalnız sorunlara
+ * bakar.
+ */
 export function soruyaUyar(s: SpaOzetSatir, soru: SoruAnahtari): boolean {
   if (soru === 's4' || soru === 's5')
     return s.onem.sorunlar.includes('s45') && s.yerlesim?.yon === (soru === 's4' ? 'S4' : 'S5');
-  return s.onem.sorunlar.includes(soru);
+  return s.onem.sorunlar.includes(soru) || (s.onem.bilgiler ?? []).includes(soru);
 }
 
 export const sorunluMu = (s: SpaOzetSatir) => s.onem.sorunlar.length > 0 || s.onem.puan > 0;
@@ -651,6 +669,15 @@ export function sirala(satirlar: readonly SpaOzetSatir[]): SpaOzetSatir[] {
 }
 
 // ── CSV ───────────────────────────────────────────────────────────────────────────────────────
+//
+// SÜTUN SIRASI PLANI (Faz 2-3; yeni sütun YALNIZ bu sıradaki yerine girer, sona eklenmez):
+//   Ortam, Namespace, Uygulama, SPA kanıtı, Route [N1: var / yok / yok (doğrulanmalı)], Sınıf, Sınıf kaynağı,
+//   networkDomain, Uzun route (passthrough/reencrypt/edge), Kısa DNS route, PROD deploy, Glomo, Non-Glomo,
+//   Intranet, Non-PROD kurulum [N4], Sürüm, OCP PROD sürümü [V], Nginx ↔ OCP [V], Konfig, Yerleşim,
+//   404 riski, Sorunlar, Route isteği [N2], İstek kaynağı [N2], Dynatrace isteği, RP isteği.
+// Sunucu CSV'si (uygulama × sunucu): ... Config, Conf imzası [N3], OCP ile [V], Çoğunluktan farklı, Ölçüm,
+//   Son görülme.
+// Kimlik ve sınıf önce, PROD Nginx hükümleri ortada, trafik sonda: aynı türden sütunlar yan yana kalır.
 
 export const CSV_BASLIK = [
   'Ortam',

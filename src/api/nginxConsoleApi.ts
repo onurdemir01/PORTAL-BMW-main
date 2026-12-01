@@ -633,7 +633,8 @@ export interface SpaOzetSatir {
   esleniklik: SpaOzetEsleniklik | null;
   s8: SpaOzetS8 | null;
   trafik: SpaOzetTrafik;
-  onem: { puan: number; sorunlar: SpaOzetKart[] };
+  /** sorunlar: puanlı sorun kartları; bilgiler: puansız bilgi kartları (sorun sayılmaz, ayrık). */
+  onem: { puan: number; sorunlar: SpaOzetKart[]; bilgiler?: string[] };
 }
 export interface SpaOzetKartBilgi {
   sayi?: number;

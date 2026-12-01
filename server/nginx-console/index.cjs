@@ -604,6 +604,20 @@ let _ozetMemo = null;
 let _ozetHesap = null;
 
 /**
+ * Ozetin DB / hesap okuyuculari, ADLI harita (B.kaynaklariOku paralel calistirir; reddedilen okuma
+ * {okunamadi} olur). Her okuyucu testte opts.<ad>Oku ile enjekte edilir (SPA kesfi tarihsel adiyla
+ * opts.spaHesap: Servisler ucuyla ortak). Yeni kaynak buraya bir ad ekler; testler (EB8, SE20) her okuyucuyu
+ * enjekte etmezse _ozetHesaplaForTest gercek DB'ye gider.
+ * @param {{fresh?: boolean, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>}} opts
+ */
+function ozetOkuyuculari(opts) {
+  return {
+    nd: opts.ndOku || (() => spaNdOku(opts.fresh)),
+    spa: opts.spaHesap || spaHesapPaylas,
+  };
+}
+
+/**
  * @param {{nowMs?: number, fresh?: boolean, ndOku?: () => Promise<object>,
  *          spaHesap?: () => Promise<object>, kural?: {kip: string, kaynak: string, hata: string|null},
  *          dnsGecis?: {kalip: string, kaynak: string, hata: string|null}}} [opts]
@@ -616,41 +630,12 @@ async function spaEnvanterOzetiHesapla(opts = {}) {
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
   const f = require('./filolar.cjs').filolar();
   const veriler = filoVerileri(f.filolar, 'spa envanter ozeti', { harita: true });
-  const ndOku = opts.ndOku || (() => spaNdOku(opts.fresh));
-  const spaHesap = opts.spaHesap || spaHesapPaylas;
-  // Senkron firlatan okuyucu da reddedilmis Promise olur (fail-loud; hesap dusmez).
-  const [ndS, spaS] = await Promise.allSettled([
-    Promise.resolve().then(() => ndOku()),
-    Promise.resolve().then(() => spaHesap()),
-  ]);
-  const nd =
-    ndS.status === 'fulfilled'
-      ? {
-          okunamadi: null,
-          uygulamalar: ndS.value?.uygulamalar || [],
-          sonKosu: ndS.value?.sonKosu || null,
-          kesildi: !!ndS.value?.kesildi,
-        }
-      : { okunamadi: String(ndS.reason?.message || ndS.reason), uygulamalar: [] };
-  let spa;
-  if (spaS.status === 'rejected') spa = { okunamadi: String(spaS.reason?.message || spaS.reason) };
-  else if (spaS.value?.tableMissing)
-    spa = { okunamadi: spaS.value.message || 'SPA keşif tablosu yok.' };
-  else
-    spa = {
-      okunamadi: null,
-      apps: spaS.value?.apps || [],
-      coverage: spaS.value?.coverage || null,
-      scanDate: spaS.value?.scanDate || null,
-      hesaplandi: spaS.value?.hesaplandi || null,
-      rpKapsam: spaS.value?.rpKapsam || null,
-      rpDetay: spaS.value?.rpDetay || null,
-    };
+  const okumalar = await B.kaynaklariOku(ozetOkuyuculari(opts));
   const RP = require('../audit/nginx-hosts.cjs').internetRpHosts();
   const eskiOf = (id) => RP.groups.find((g) => g.id === id)?.oldHosts || [];
   return B.ozetKur({
-    spa,
-    nd,
+    spa: B.spaGirdisi(okumalar.spa),
+    nd: B.ndGirdisi(okumalar.nd),
     filolar: f.filolar,
     filoBilgisi: filoBilgisi(f),
     veriler,

@@ -26,6 +26,8 @@
 //        "ölçülemedi" listesi DNS kapsamını söyler; kapsamdaki sınıfı belirsiz 404 riski ölçülemedi DEĞİL,
 //        neden cümlesi geçişin sınıftan bağımsız olduğunu söyler; S8 kartında ayrı “sınıfı belirsiz” sayısı;
 //        sınıf cümlesi belirsiz satırda "hüküm verilmez" demez; DNS ölçülemedi + belirsiz "Aday değil" demez
+//   OZ17 ortak sözleşmeler: bilgi kartı (`onem.bilgiler`) kart süzgecine uyar ama satırı "sorunlu" yapmaz;
+//        veri sağlığı şeridi kaynakları tek haritadan (VERI_KAYNAK_ADI) ve o sırayla listeler
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
@@ -1061,5 +1063,25 @@ describe('SPA Envanter Özeti', () => {
     );
     expect(adayDegil).toContain('Aday değil');
     expect(adayDegil).toContain('DNS geçiş kapsamında uzun route’lu internet uygulaması');
+  });
+
+  it('OZ17 bilgi kartı sorun sayılmaz; veri sağlığı kaynakları tek haritadan', async () => {
+    const bilgili: SpaOzetSatir = { ...KART, onem: { puan: 0, sorunlar: [], bilgiler: ['s7'] } };
+    expect(Z.soruyaUyar(bilgili, 's7')).toBe(true);
+    expect(Z.soruyaUyar(bilgili, 's6')).toBe(false);
+    expect(Z.sorunluMu(bilgili)).toBe(false);
+    expect(Z.satirSuz(bilgili, Z.VARSAYILAN_DURUM)).toBe(false);
+    expect(Z.satirSuz(bilgili, { ...Z.VARSAYILAN_DURUM, soru: 's7' })).toBe(true);
+    // bilgiler alanı olmayan (eski yanıt) satır bilgi süzgecine uymaz, patlamaz.
+    expect(Z.soruyaUyar({ ...KART, onem: { puan: 0, sorunlar: [] } }, 's7')).toBe(false);
+    expect(Z.VERI_KAYNAKLARI).toEqual(['kesif', 'nd', 'dokum', 'dynatrace', 'rp']);
+    goster();
+    const vs = await screen.findByTestId('ozet-veri-sagligi');
+    fireEvent.click(within(vs).getByRole('button', { name: /kaynak taze/ }));
+    const adlar = within(vs)
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('.font-medium')?.textContent)
+      .filter(Boolean);
+    expect(adlar).toEqual(Z.VERI_KAYNAKLARI.map((id) => Z.VERI_KAYNAK_ADI[id]));
   });
 });

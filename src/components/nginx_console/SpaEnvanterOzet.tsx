@@ -243,13 +243,6 @@ function KuralRozeti({ kural }: { kural: SpaOzetYanit['kural'] }) {
   );
 }
 
-const KAYNAK_ADI: Record<string, string> = {
-  kesif: 'SPA keşfi',
-  nd: 'networkDomain',
-  dokum: 'Nginx dökümü',
-  dynatrace: 'Dynatrace',
-  rp: 'RP denetimi',
-};
 const KAYNAK_DURUM: Record<string, { metin: string; ton: Z.Ton }> = {
   taze: { metin: 'taze', ton: 'success' },
   bayat: { metin: 'bayat', ton: 'warning' },
@@ -276,10 +269,7 @@ function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
 function VeriSagligi({ data }: { data: SpaOzetYanit }) {
   const [acik, setAcik] = useState(false);
   const vs = data.veriSagligi;
-  const kaynaklar = (['kesif', 'nd', 'dokum', 'dynatrace', 'rp'] as const).map((id) => ({
-    id,
-    k: vs[id],
-  }));
+  const kaynaklar = Z.VERI_KAYNAKLARI.map((id) => ({ id, k: vs[id] }));
   return (
     <div className="text-xs min-w-0" data-testid="ozet-veri-sagligi">
       <div className="flex flex-wrap items-center gap-1 min-w-0" data-testid="ozet-veri-satiri">
@@ -301,7 +291,7 @@ function VeriSagligi({ data }: { data: SpaOzetYanit }) {
           .filter(({ k }) => k.durum !== 'taze')
           .map(({ id, k }) => (
             <Pill key={id} tone={KAYNAK_DURUM[k.durum]?.ton || 'neutral'}>
-              {KAYNAK_ADI[id]}: {KAYNAK_DURUM[k.durum]?.metin || k.durum}
+              {Z.VERI_KAYNAK_ADI[id]}: {KAYNAK_DURUM[k.durum]?.metin || k.durum}
             </Pill>
           ))}
       </div>
@@ -312,7 +302,7 @@ function VeriSagligi({ data }: { data: SpaOzetYanit }) {
               <Pill tone={KAYNAK_DURUM[k.durum]?.ton || 'neutral'}>
                 {KAYNAK_DURUM[k.durum]?.metin || k.durum}
               </Pill>
-              <span className="font-medium">{KAYNAK_ADI[id]}</span>
+              <span className="font-medium">{Z.VERI_KAYNAK_ADI[id]}</span>
               <span style={{ color: 'var(--text-muted)' }}>{kaynakAyrinti(id, k)}</span>
             </li>
           ))}

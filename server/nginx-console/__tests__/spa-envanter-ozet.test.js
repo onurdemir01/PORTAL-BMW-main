@@ -43,6 +43,9 @@
 //        karisik host'lu kapsamdaki uygulama gecmeyecek sayilmaz; sinifi belirsiz kapsamdaki 404 riski karta
 //        girer ve ayri sayilir (internet404'e karismaz); kart sayisi = SORU_SUZGECI.s8; sinifi belirsiz +
 //        DNS olculemedi satir kartin olculemedi sayisina girer
+//   SO26 kart sozlesmesi: her SORU_SUZGECI anahtari TAM BIRINDE: KATMAN (sorun, puanli), BILGI_KARTLARI (bilgi,
+//        puansiz, sorunlar'a girmez) ya da s45'in alt kirilimi (s4 / s5; eslesen satir s45'te de); KATMAN
+//        agirliklari tekil 2'nin kuvveti ve sozluksel; onemPuani bilgiler'i yalniz BILGI_KARTLARI'ndan doldurur
 'use strict';
 
 const { test } = require('node:test');
@@ -939,7 +942,7 @@ test('SO18 onemPuani: risk sirasi; zayif kanit ve olculemedi en altta', () => {
   assert.deepEqual(yer.sorunlar, ['s45']);
   assert.deepEqual(zay.sorunlar, ['s2']);
   assert.equal(bel.puan, olc.puan, 'belirsiz sinif olculemedi katmaninda degil');
-  assert.deepEqual(tem, { puan: 0, sorunlar: [] });
+  assert.deepEqual(tem, { puan: 0, sorunlar: [], bilgiler: [] });
   // Birden cok sorun toplanir: 404 + konfig, yalniz 404'ten buyuk.
   const cift = p({
     s8: { aday: true, risk404: true, hukum: '404-riski', seviye: 'ihlal' },
@@ -1481,5 +1484,44 @@ test('SO25 ozetle S8 DNS alt sayilari: kapsamda, namespace kaynakli, gecmeyecek;
     [k2.sayi, k2.olculemedi, k2.kirilim.dnsOlculemedi],
     [0, 1, 1],
     'sinifi belirsiz, DNS olculemedi satir hicbir sayiya girmedi',
+  );
+});
+
+test('SO26 kart sozlesmesi: KATMAN / BILGI_KARTLARI / alt kirilim ayrik ve SORU_SUZGECI ile tam', () => {
+  const katman = O.KATMAN.map(([k]) => k);
+  const bilgi = [...O.BILGI_KARTLARI];
+  const alt = ['s4', 's5'];
+  const hepsi = [...katman, ...bilgi, ...alt];
+  assert.equal(new Set(hepsi).size, hepsi.length, 'bir kart iki gruba birden girdi');
+  assert.deepEqual(
+    [...hepsi].sort(),
+    Object.keys(O.SORU_SUZGECI).sort(),
+    'SORU_SUZGECI ile kart gruplari tutmuyor',
+  );
+  assert.ok(Object.isFrozen(O.BILGI_KARTLARI) && Object.isFrozen(O.KATMAN));
+  // Agirliklar tekil 2'nin kuvveti; her biri altindakilerin toplamindan buyuk (sozluksel sira).
+  const agirlik = O.KATMAN.map(([, a]) => a);
+  assert.ok(
+    agirlik.every((a) => Number.isInteger(Math.log2(a))),
+    'agirlik 2nin kuvveti degil',
+  );
+  agirlik.forEach((a, i) => {
+    const altToplam = agirlik.slice(i + 1).reduce((t, x) => t + x, 0) + 2 + 1;
+    assert.ok(a > altToplam, `${O.KATMAN[i][0]} alt katmanlarin toplamini gecmiyor`);
+  });
+  // s4 / s5 eslesen her satir s45'te de (alt kirilim).
+  for (const yon of ['S4', 'S5']) {
+    const r = satir({ yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon, kodlar: ['x'] } });
+    assert.ok(O.SORU_SUZGECI[yon.toLowerCase()](r) && O.SORU_SUZGECI.s45(r));
+  }
+  // Bilgi karti puan getirmez ve sorunlar'a girmez: sorunlu satirda bile bilgiler yalniz BILGI_KARTLARI.
+  const r = O.onemPuani(
+    satir({ s8: { aday: true, risk404: true, hukum: '404-riski', seviye: 'ihlal' } }),
+  );
+  assert.deepEqual(r.sorunlar, ['s8']);
+  assert.ok(r.bilgiler.every((k) => O.BILGI_KARTLARI.includes(k)));
+  assert.ok(
+    r.sorunlar.every((k) => katman.includes(k)),
+    'sorunlar KATMAN disindan kart tasidi',
   );
 });

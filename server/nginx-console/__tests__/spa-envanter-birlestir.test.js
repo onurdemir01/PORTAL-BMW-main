@@ -11,7 +11,9 @@
 //        yazilir, sinif route'tan (gecis); route'suz aday olculemedi
 //   EB4  satir ayrintisi: sunucu matrisi (filo sirasi, cogunluktan farkli alan, kurulum, beklenen yalniz
 //        Admin), route turu (uzun / kisa / ozel), networkDomain cluster ayrintisi yalniz Admin; bilinmeyen null
-//   EB5  veri sagligi: bes kaynak, bayat dokum sunucusu, ortam kapsami, Admin disinda ND 'yetki-yok'
+//   EB5  veri sagligi: kaynak anahtarlari TAM olarak VERI_KAYNAK_ADLARI (sirasiyla), ozet.toplam = anahtar
+//        sayisi, ozet.taze = taze kaynak sayisi; bayat dokum sunucusu, ortam kapsami, Admin disinda ND
+//        'yetki-yok' (hesaplanmadan)
 //   EB6  route'suz aday: ND satiri olup kesifte olmayan (var / yok); configmap_yok aday degil
 //   EB7  tanim durumu: servis-envanter en kotu durumu TANIM_* kodu ve S7 'tanim' alani olur; kirik include
 //        yalniz uygulamanin servisini ilgilendiriyorsa
@@ -29,6 +31,11 @@
 //        DENMEZ; kapsamdaki sinifi belirsiz uygulama internet koluyla ayni hukum (istek var + intranet
 //        Nginx'te yok -> 404-riski; kartta ayri 'sinifBelirsiz' sayisi, kart = SORU_SUZGECI.s8); sinifi
 //        belirsiz satirin DNS kapsami olculemediyse 'dns-kapsami-olculemedi' (sessizce aday disi kalmaz)
+//   EB14 kaynaklariOku (adli okuyucu haritasi): her okuyucu tek kez ve paralel; basari {deger}, reddedilen ya
+//        da senkron firlatan okuyucu {okunamadi: mesaj} (digerleri etkilenmez); ndGirdisi / spaGirdisi
+//        okunamadi'yi tasir, SPA tablosu yoksa okunamadi (bos liste DEGIL)
+//   EB15 ekran sozlesmeleri istemciyle birebir: veri sagligi kaynak adlari (spaEnvanterOzetSaf.ts
+//        VERI_KAYNAK_ADI, ayni sira) ve Admin disina kapanan kartlar (SINIF_SORULARI = YETKI_KARTLARI)
 'use strict';
 
 const { test } = require('node:test');
@@ -443,14 +450,26 @@ test('EB4 satir ayrintisi: sunucu matrisi, route turu, ND yalniz Admin', () => {
   assert.ok(csv.every((r) => r.anahtar && r.host && !('beklenen' in r)));
 });
 
-test('EB5 veri sagligi: bes kaynak, bayat dokum, ortam kapsami', () => {
+test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
   const v = veriler();
   v.set('ORNGXP51', { ...v.get('ORNGXP51'), seenAt: ESKI });
   // Duz (flat) paket: applications/<app>/assets -> (ns=<app>, app=assets); sayima girmez, ayrica sayilir.
   v.set('ORNGXP41', { ozet: ozet([pkg('yatirim-ui-v0', 'assets')]), seenAt: TAZE });
   const h = B.ozetKur(girdi({ veriler: v }));
   const vs = h.admin.veriSagligi;
-  assert.deepEqual(Object.keys(vs).sort(), ['dokum', 'dynatrace', 'kesif', 'nd', 'ozet', 'rp']);
+  const kaynakAdlari = Object.keys(vs).filter((k) => k !== 'ozet');
+  assert.deepEqual(kaynakAdlari, ['kesif', 'nd', 'dokum', 'dynatrace', 'rp']);
+  assert.deepEqual(kaynakAdlari, [...B.VERI_KAYNAK_ADLARI], 'yanit kaynak listesinden uretilmedi');
+  assert.equal(vs.ozet.toplam, kaynakAdlari.length, 'toplam kaynak sayisindan sayilmadi');
+  assert.equal(
+    vs.ozet.taze,
+    kaynakAdlari.filter((k) => vs[k].durum === 'taze').length,
+    'taze sayisi kaynaklardan sayilmadi',
+  );
+  const yv = h.yetkisiz.veriSagligi;
+  assert.deepEqual(yv.nd, { durum: 'yetki-yok' }, 'networkDomain sagligi Admin disina gitti');
+  assert.deepEqual(Object.keys(yv), Object.keys(vs), 'Admin disi kaynak listesi farkli');
+  assert.equal(yv.ozet.toplam, kaynakAdlari.length);
   assert.equal(vs.dokum.durum, 'bayat');
   assert.deepEqual([vs.dokum.n, vs.dokum.taze, vs.dokum.duzPaket], [6, 5, 1]);
   assert.equal(vs.dokum.filolar.glomo.duzPaket, 1);
@@ -935,4 +954,128 @@ test('EB13 DNS gecisi olculemedi: okunmayan host kapsam disi denmez; belirsiz si
     'sinifi belirsiz, DNS kapsami olculemeyen satira hukum verilmedi',
   );
   assert.deepEqual([olc.kartlar.s8.sayi, olc.kartlar.s8.olculemedi], [0, 1]);
+});
+
+test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fail-loud', async () => {
+  const sayac = { a: 0, b: 0, c: 0 };
+  const sira = [];
+  const r = await B.kaynaklariOku({
+    a: async () => {
+      sayac.a += 1;
+      await new Promise((x) => setImmediate(x));
+      sira.push('a');
+      return { deger: 1 };
+    },
+    b: () => {
+      sayac.b += 1;
+      throw new Error('senkron patladi');
+    },
+    c: async () => {
+      sayac.c += 1;
+      sira.push('c');
+      throw new Error('db yok');
+    },
+  });
+  assert.deepEqual(sayac, { a: 1, b: 1, c: 1 }, 'okuyucu tek kez cagrilmadi');
+  assert.deepEqual(sira, ['c', 'a'], 'okuyucular paralel calismadi');
+  assert.deepEqual(Object.keys(r), ['a', 'b', 'c']);
+  assert.deepEqual(r.a, { deger: { deger: 1 } });
+  assert.deepEqual(r.b, { okunamadi: 'senkron patladi' });
+  assert.deepEqual(r.c, { okunamadi: 'db yok' });
+  assert.deepEqual(await B.kaynaklariOku({ d: () => Promise.reject('duz metin') }), {
+    d: { okunamadi: 'duz metin' },
+  });
+  assert.deepEqual(await B.kaynaklariOku({}), {});
+
+  assert.deepEqual(B.ndGirdisi({ okunamadi: 'nd yok' }), { okunamadi: 'nd yok', uygulamalar: [] });
+  assert.deepEqual(B.ndGirdisi({ deger: null }), {
+    okunamadi: null,
+    uygulamalar: [],
+    sonKosu: null,
+    kesildi: false,
+  });
+  const u = [{ namespace: 'kart-prod', uygulama: 'kart-ui' }];
+  assert.deepEqual(B.ndGirdisi({ deger: { uygulamalar: u, sonKosu: TAZE, kesildi: 1 } }), {
+    okunamadi: null,
+    uygulamalar: u,
+    sonKosu: TAZE,
+    kesildi: true,
+  });
+
+  assert.deepEqual(B.spaGirdisi({ okunamadi: 'spa yok' }), { okunamadi: 'spa yok' });
+  assert.deepEqual(B.spaGirdisi({ deger: { tableMissing: true, message: 'tablo yok' } }), {
+    okunamadi: 'tablo yok',
+  });
+  assert.equal(B.spaGirdisi({ deger: { tableMissing: true } }).okunamadi, 'SPA keşif tablosu yok.');
+  const rpDetay = new Map();
+  assert.deepEqual(
+    B.spaGirdisi({
+      deger: {
+        apps: [1],
+        coverage: { clusters: [] },
+        scanDate: '2026-12-01',
+        hesaplandi: TAZE,
+        rpKapsam: { a: 1 },
+        rpDetay,
+        fazla: 'tasinmaz',
+      },
+    }),
+    {
+      okunamadi: null,
+      apps: [1],
+      coverage: { clusters: [] },
+      scanDate: '2026-12-01',
+      hesaplandi: TAZE,
+      rpKapsam: { a: 1 },
+      rpDetay,
+    },
+  );
+  assert.deepEqual(B.spaGirdisi({ deger: {} }), {
+    okunamadi: null,
+    apps: [],
+    coverage: null,
+    scanDate: null,
+    hesaplandi: null,
+    rpKapsam: null,
+    rpDetay: null,
+  });
+});
+
+test('EB15 istemci sozlesmeleri: veri sagligi kaynak adlari ve Admin disina kapanan kartlar', () => {
+  const ts = fs.readFileSync(
+    path.join(
+      __dirname,
+      '..',
+      '..',
+      '..',
+      'src',
+      'components',
+      'nginx_console',
+      'spaEnvanterOzetSaf.ts',
+    ),
+    'utf8',
+  );
+  const blok = (bas, son) => {
+    const i = ts.indexOf(bas);
+    assert.ok(i >= 0, `istemcide yok: ${bas}`);
+    return ts.slice(i + bas.length, ts.indexOf(son, i + bas.length));
+  };
+  const adlar = [...blok('export const VERI_KAYNAK_ADI = {', '}').matchAll(/^\s*(\w+):/gm)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(
+    adlar,
+    [...B.VERI_KAYNAK_ADLARI],
+    'istemci veri kaynagi listesi sunucudan farkli',
+  );
+  const sinifSorulari = [
+    ...blok('SINIF_SORULARI: ReadonlySet<SoruAnahtari> = new Set<SoruAnahtari>([', ']').matchAll(
+      /'(\w+)'/g,
+    ),
+  ].map((m) => m[1]);
+  assert.deepEqual(
+    [...sinifSorulari].sort(),
+    [...B.YETKI_KARTLARI].sort(),
+    'istemci SINIF_SORULARI sunucu YETKI_KARTLARI ile tutmuyor',
+  );
 });

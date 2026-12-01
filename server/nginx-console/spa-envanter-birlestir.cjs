@@ -490,6 +490,7 @@ function filodaSayaci(satirlar) {
   return o;
 }
 
+// Sinifa (networkDomain'e) bagli kartlar: Admin disina yetkiYok. Istemci SINIF_SORULARI birebir (EB15).
 const YETKI_KARTLARI = Object.freeze(['s1', 's2', 's4', 's5', 's45', 's8']);
 
 /** Admin disi ozet: sinifa bagli matris hucreleri ve kartlar yerine yetki isareti. */
@@ -646,15 +647,27 @@ function rpSagligi(spa, nowMs) {
   };
 }
 
-/** Bes kaynak: SPA kesfi, networkDomain (Admin), Nginx dokumu, Dynatrace, RP denetimi. */
+/**
+ * Veri sagligi kaynaklari, ekran sirasiyla: [ad, hesap(g), yalnizAdmin]. Yeni kaynak YALNIZ buraya eklenir;
+ * ozet.toplam listeden sayilir (elle yazilan sayi yok). yalnizAdmin kaynagi Admin disina hesaplanmadan
+ * 'yetki-yok' gider (networkDomain'den tureyen veri). Ekrandaki ad listesi spaEnvanterOzetSaf.ts
+ * VERI_KAYNAK_ADI ile birebir (EB15 kilitler).
+ * @type {ReadonlyArray<readonly [string, (g: any) => {durum: string}, boolean]>}
+ */
+const VERI_KAYNAKLARI = Object.freeze([
+  Object.freeze(['kesif', (g) => kesifSagligi(g.spa, g.ortamKumeleri), false]),
+  Object.freeze(['nd', (g) => ndSagligi(g.nd), true]),
+  Object.freeze(['dokum', (g) => dokumSagligi(g.sunucular), false]),
+  Object.freeze(['dynatrace', (g) => dynatraceSagligi(g.spa, g.nowMs), false]),
+  Object.freeze(['rp', (g) => rpSagligi(g.spa, g.nowMs), false]),
+]);
+const VERI_KAYNAK_ADLARI = Object.freeze(VERI_KAYNAKLARI.map(([ad]) => ad));
+
 function veriSagligiKur(g, admin) {
-  const kaynaklar = {
-    kesif: kesifSagligi(g.spa, g.ortamKumeleri),
-    nd: admin ? ndSagligi(g.nd) : { durum: 'yetki-yok' },
-    dokum: dokumSagligi(g.sunucular),
-    dynatrace: dynatraceSagligi(g.spa, g.nowMs),
-    rp: rpSagligi(g.spa, g.nowMs),
-  };
+  /** @type {Record<string, {durum: string}>} */
+  const kaynaklar = {};
+  for (const [ad, hesap, yalnizAdmin] of VERI_KAYNAKLARI)
+    kaynaklar[ad] = yalnizAdmin && !admin ? { durum: 'yetki-yok' } : hesap(g);
   const liste = Object.values(kaynaklar);
   return {
     ...kaynaklar,
@@ -794,7 +807,11 @@ function ozetKur(girdi) {
     sunucular: sunucuBaglami(girdi.filolar, girdi.veriler, nowMs),
   };
   const apps = g.spa.okunamadi ? [] : g.spa.apps || [];
+  // nowMs / ortamKumeleri: hukumlerin ortak zamani (enjekte edilir, DB saati degil) ve kurum ayarindaki ARK
+  // ortam -> cluster listesi. Yeni kaynagin hukmu ctx'e YALNIZ kendi anahtarini ekler.
   const ctx = {
+    nowMs,
+    ortamKumeleri: g.ortamKumeleri || {},
     kip: OZ.KURAL_KIPLERI.includes(g.kural?.kip) ? g.kural.kip : OZ.VARSAYILAN_KIP,
     dnsKalip: dnsKalibiOf(g.dnsGecis),
     nd: ndBaglami(g.nd),
@@ -838,6 +855,61 @@ function ozetKur(girdi) {
       admin: harita(admin),
       yetkisiz: harita(yetkisiz),
     },
+  };
+}
+
+// ── Kaynak okuma (index.cjs spaEnvanterOzetiHesapla) ──────────────────────────────────────────
+
+const hataMetni = (e) => String(e?.message || e);
+
+/**
+ * Adli okuyucu haritasi -> ayni adli sonuc haritasi. Okuyucular paralel ve her biri TEK kez cagrilir; senkron
+ * firlatan okuyucu da reddedilmis Promise olur. Basari {deger}, hata {okunamadi: mesaj}: bir kaynagin
+ * dusmesi hesabi dusurmez, sebebi yanita yazilir (fail-loud). Yeni kaynak haritaya yalniz bir ad ekler.
+ * @param {Record<string, () => any>} okuyucular
+ * @returns {Promise<Record<string, {deger?: any, okunamadi?: string}>>}
+ */
+async function kaynaklariOku(okuyucular) {
+  const adlar = Object.keys(okuyucular);
+  const sonuclar = await Promise.allSettled(
+    adlar.map((ad) => Promise.resolve().then(() => okuyucular[ad]())),
+  );
+  /** @type {Record<string, {deger?: any, okunamadi?: string}>} */
+  const out = {};
+  adlar.forEach((ad, i) => {
+    const s = sonuclar[i];
+    out[ad] = s.status === 'fulfilled' ? { deger: s.value } : { okunamadi: hataMetni(s.reason) };
+  });
+  return out;
+}
+
+const okunamadiMi = (o) => Object.hasOwn(o || {}, 'okunamadi');
+
+/** networkDomain okumasi -> ozetKur girdisi. */
+function ndGirdisi(o) {
+  if (okunamadiMi(o)) return { okunamadi: o.okunamadi, uygulamalar: [] };
+  const v = o?.deger;
+  return {
+    okunamadi: null,
+    uygulamalar: v?.uygulamalar || [],
+    sonKosu: v?.sonKosu || null,
+    kesildi: !!v?.kesildi,
+  };
+}
+
+/** SPA kesfi hesabi -> ozetKur girdisi; tablo yoksa okunamadi (bos liste DEGIL). */
+function spaGirdisi(o) {
+  if (okunamadiMi(o)) return { okunamadi: o.okunamadi };
+  const v = o?.deger;
+  if (v?.tableMissing) return { okunamadi: v.message || 'SPA keşif tablosu yok.' };
+  return {
+    okunamadi: null,
+    apps: v?.apps || [],
+    coverage: v?.coverage || null,
+    scanDate: v?.scanDate || null,
+    hesaplandi: v?.hesaplandi || null,
+    rpKapsam: v?.rpKapsam || null,
+    rpDetay: v?.rpDetay || null,
   };
 }
 
@@ -978,6 +1050,11 @@ module.exports = {
   listeSatiri,
   filodaSayaci,
   veriSagligiKur,
+  VERI_KAYNAK_ADLARI,
+  YETKI_KARTLARI,
+  kaynaklariOku,
+  ndGirdisi,
+  spaGirdisi,
   routesuzAdaylar,
   GUNLUK_TAZE_GUN,
 };

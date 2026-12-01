@@ -1127,6 +1127,12 @@ const KATMAN = Object.freeze([
   ['s7', 8, zayifsa],
   ['s1', 4, (r) => (r.sinif?.sinif === 'uyumsuz' ? zayifsa(r) : 'olculemedi')],
 ]);
+// BILGI KARTLARI: SORU_SUZGECI'nde kart sayisi ve ?soru= suzgeci olan ama SORUN SAYILMAYAN kartlar (or.
+// route'suz SPA, OCP surumu). onem.sorunlar'a GIRMEZ (puan yok, "Yalniz sorunlu"ya dusmez); eslesen satir
+// onem.bilgiler'e yazilir, istemci soruyaUyar bu listeye de bakar. Her SORU_SUZGECI anahtari ya KATMAN'da ya
+// burada ya da s45'in alt kirilimidir (s4 / s5): SO26 kilitler.
+/** @type {ReadonlyArray<string>} */
+const BILGI_KARTLARI = Object.freeze([]);
 const PUAN_DOGRULANMALI = 2;
 const PUAN_OLCULEMEDI = 1;
 
@@ -1138,7 +1144,8 @@ function olculemediVar(r) {
 }
 
 /**
- * Uygulama satiri -> { puan, sorunlar }. Puan buyukten kucuge siralanir; sorunlar kart anahtarlari.
+ * Uygulama satiri -> { puan, sorunlar, bilgiler }. Puan buyukten kucuge siralanir; sorunlar kart
+ * anahtarlari (KATMAN), bilgiler puan getirmeyen BILGI_KARTLARI.
  * @param {object} r  ozet satiri (spa, sinif, deploy, surum, yerlesim, config, esleniklik, s8)
  */
 function onemPuani(r) {
@@ -1154,7 +1161,8 @@ function onemPuani(r) {
   }
   if (dogrulanmali) puan += PUAN_DOGRULANMALI;
   if (olculemediVar(r)) puan += PUAN_OLCULEMEDI;
-  return { puan, sorunlar };
+  const bilgiler = BILGI_KARTLARI.filter((k) => SORU_SUZGECI[k](r));
+  return { puan, sorunlar, bilgiler };
 }
 
 const bosMatrisSatiri = () => ({
@@ -1330,6 +1338,8 @@ module.exports = {
   DEPLOY_SORUNLU,
   RISK404,
   SORU_SUZGECI,
+  KATMAN,
+  BILGI_KARTLARI,
   kuralKipiOku,
   dnsGecisKalibiOku,
   nginxKaniti,
