@@ -106,6 +106,29 @@ export const konfigKodu = (k: string) => KONFIG_KODU[k] || k;
 const ESLENIK_ALAN: Record<string, string> = {
   conf: 'conf içeriği',
 };
+/** S7'nin filo içi karşılaştırdığı alanlar (sunucu spa-envanter-ozet ESLENIK_ALANLARI ile birebir; EB15). */
+export const ESLENIK_ALANLARI = [
+  'paket',
+  'kurulum',
+  'version',
+  'icerik',
+  'config',
+  'tanim',
+  'conf',
+] as const;
+const ESLENIK_KART_METNI: Record<(typeof ESLENIK_ALANLARI)[number], string> = {
+  paket: 'paket',
+  kurulum: 'kurulum',
+  version: 'sürüm',
+  icerik: 'içerik',
+  config: 'config',
+  tanim: 'tanım',
+  conf: 'conf içeriği',
+};
+/** S7 kartında "Karşılaştırılan: ..." metni (alan listesi sunucuyla aynı kaynaktan; elle yazılmaz). */
+export const ESLENIK_KARSILASTIRILAN = ESLENIK_ALANLARI.map((a) => ESLENIK_KART_METNI[a]).join(
+  ', ',
+);
 /** S7 farklı alan adı (ekran metni); bilinmeyen alan olduğu gibi. */
 export const eslenikAlan = (a: string) => ESLENIK_ALAN[a] || a;
 
@@ -791,6 +814,14 @@ export const SUNUCU_CSV_BASLIK = [
 ] as const;
 
 /** Uygulama x sunucu uzun biçim; yalnız görünen satırların uygulamaları. */
+/** CSV conf hücresi: ölçülemediyse sebebiyle ("ölçülemedi: <sebep>"); ipucu dışa aktarılmaz, sebep kaybolmaz. */
+function confCsv(r: SpaOzetSunucu): string {
+  const h = confHucresi(r);
+  return r.confDurum !== 'olculdu' && r.confDurum !== 'yok' && r.confSebep
+    ? `${h.metin}: ${r.confSebep}`
+    : h.metin;
+}
+
 export function sunucuCsvSatirlari(
   satirlar: readonly SpaOzetSunucuSatiri[],
   anahtarlar: ReadonlySet<string>,
@@ -810,7 +841,7 @@ export function sunucuCsvSatirlari(
       r.version || '',
       r.icerik || '',
       r.config || '',
-      confHucresi(r).metin,
+      confCsv(r),
       r.cogunluktanFark.join(' '),
       r.olcum,
       r.seenAt || '',

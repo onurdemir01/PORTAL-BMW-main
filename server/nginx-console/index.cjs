@@ -449,6 +449,7 @@ function filoVerileri(gruplar, ne, o = {}) {
         v.harita = sh.harita;
         v.haritaHata = sh.hata;
         v.confImza = sh.confImza;
+        v.confHata = sh.confHata || null;
       }
       veriler.set(H, v);
     }
@@ -461,8 +462,9 @@ function filoVerileri(gruplar, ne, o = {}) {
 // ayristirmadan bir kez cikarilir ve dokum mtime'ina gore KUCUK sonuc olarak tutulur (tam ayristirma
 // birakilir; _full LRU'suna girmez, OOM dersi). Cok buyuk dokum: harita yok, sunucu 'conf-okunamadi'.
 // Ayni ayristirmadan uygulama basina normalize conf imzasi da (conf-imza.cjs, SPA Ozet S6 / S7) cikarilir:
-// ikinci ayristirma yok; hata halinde confImza null, sebep `hata`.
-const _haritalar = new Map(); // HOST -> { mtimeMs, harita, confImza, hata }
+// ikinci ayristirma yok; ayristirma hatasinda confImza null, sebep `hata`; yalniz imza hatasinda harita
+// kalir, confImza null, sebep `confHata`.
+const _haritalar = new Map(); // HOST -> { mtimeMs, harita, confImza, hata, confHata? }
 function servisHaritasiOf(H) {
   const st = statDump(H);
   if (!st) return { harita: null, confImza: null, hata: 'Nginx Hub dökümü yok' };
@@ -474,12 +476,15 @@ function servisHaritasiOf(H) {
   try {
     const onbellekte = _full.get(H);
     const parsed = onbellekte?.mtimeMs === st.mtimeMs ? onbellekte.parsed : parseFull(H, st);
-    kayit = {
-      mtimeMs: st.mtimeMs,
-      harita: servisHaritasi(parsed),
-      confImza: confImzalari(parsed, { host: H }),
-      hata: null,
-    };
+    kayit = { mtimeMs: st.mtimeMs, harita: servisHaritasi(parsed), confImza: null, hata: null };
+    // Conf imzasi ayri: hatasi servis haritasini (Servisler ekrani) dusurmez; yalniz Ozet conf hucresi
+    // 'olculemedi' (sebep confHata).
+    try {
+      kayit.confImza = confImzalari(parsed, { host: H });
+    } catch (e) {
+      console.warn('[NginxHub] conf imzasi hesaplanamadi:', H, e.message);
+      kayit.confHata = `conf imzası hesaplanamadı: ${e.message}`;
+    }
   } catch (e) {
     console.warn('[NginxHub] servis haritasi cikarilamadi:', H, e.message);
     kayit = {

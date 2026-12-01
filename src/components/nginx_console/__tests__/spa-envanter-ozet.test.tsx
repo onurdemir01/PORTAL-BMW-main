@@ -30,7 +30,8 @@
 //        veri sağlığı şeridi kaynakları tek haritadan (VERI_KAYNAK_ADI) ve o sırayla listeler
 //   OZ18 conf imzası (S6 / S7): ölçülemeyen hücre "ölçülemedi" + sebep ("—" / "yok" DEĞİL); conf yok ayrı;
 //        çoğunluktan farklı conf vurgulu; kökler ipucunda; CONF_FARKLI ve 'conf' alanı metne çevrilir;
-//        sunucu CSV'sinde "Conf imzası" kolonu
+//        sunucu CSV'sinde "Conf imzası" kolonu, ölçülemediyse sebebiyle ("ölçülemedi: <sebep>"); S7 kartı
+//        "Karşılaştırılan" metni sunucunun alan listesinden (ESLENIK_ALANLARI; içerik / config dahil)
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
@@ -1138,7 +1139,12 @@ describe('SPA Envanter Özeti', () => {
         new Set(['a']),
       )[0][Z.SUNUCU_CSV_BASLIK.indexOf('Conf imzası')];
     expect(satir({})).toBe('d0d0d0d0d0d0');
-    expect(satir({ conf: null, confDurum: 'olculemedi', confSebep: 'x' })).toBe('ölçülemedi');
+    // Sebep CSV'de kaybolmaz (fail-loud): ipucu dışa aktarılmaz.
+    expect(satir({ conf: null, confDurum: 'olculemedi', confSebep: 'x' })).toBe('ölçülemedi: x');
+    expect(satir({ conf: null, confDurum: 'olculemedi', confSebep: null })).toBe('ölçülemedi');
+    expect(Z.ESLENIK_KARSILASTIRILAN).toBe(
+      'paket, kurulum, sürüm, içerik, config, tanım, conf içeriği',
+    );
     expect(satir({ conf: null, confDurum: 'yok' })).toBe('conf yok');
   });
 });

@@ -714,7 +714,7 @@ function BantB({
               {fmtNumber(kir(kt?.s7, 'nonglomo'))} · Intranet {fmtNumber(kir(kt?.s7, 'intranet'))}
               {kir(kt?.s7, 'nd') > 0 && ` · networkDomain ${fmtNumber(kir(kt?.s7, 'nd'))}`}
               <div style={{ color: 'var(--text-muted)' }}>
-                Karşılaştırılan: paket, kurulum, sürüm, tanım, conf içeriği
+                Karşılaştırılan: {Z.ESLENIK_KARSILASTIRILAN}
               </div>
             </div>
           }

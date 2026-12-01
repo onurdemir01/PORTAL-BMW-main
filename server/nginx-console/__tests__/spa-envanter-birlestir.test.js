@@ -37,12 +37,18 @@
 //        da senkron firlatan okuyucu {okunamadi: mesaj} (digerleri etkilenmez); ndGirdisi / spaGirdisi
 //        okunamadi'yi tasir, SPA tablosu yoksa okunamadi (bos liste DEGIL)
 //   EB15 ekran sozlesmeleri istemciyle birebir: veri sagligi kaynak adlari (spaEnvanterOzetSaf.ts
-//        VERI_KAYNAK_ADI, ayni sira) ve Admin disina kapanan kartlar (SINIF_SORULARI = YETKI_KARTLARI)
-//   EB16 conf icerik imzasi (conf-imza.cjs): filo ici farkli imza -> S6 CONF_FARKLI (azinlik sunucu sorunlu),
-//        S7 'conf' alani, sunucu matrisinde conf / confDurum / confKokler ve azinlikta cogunluktanFark 'conf';
+//        VERI_KAYNAK_ADI, ayni sira), Admin disina kapanan kartlar (SINIF_SORULARI = YETKI_KARTLARI) ve S7
+//        karsilastirilan alanlar (ESLENIK_ALANLARI, ayni sira)
+//   EB16 conf icerik imzasi (conf-imza.cjs): filo ici farkli imza -> S6 CONF_FARKLI (azinlik sunucu sorunlu;
+//        1-1 beraberlikte iki sunucu da), S7 'conf' alani, sunucu matrisinde conf / confDurum / confKokler ve
+//        azinlikta (beraberlikte hepsinde) cogunluktanFark 'conf';
 //        Admin disi ayni hukmu alir ve FARKLI networkDomain ile birebir ayni kalir (conf ND'den turemez)
 //   EB17 uctan uca: raw/<HOST>.txt dokumleri -> index.cjs servisHaritasiOf conf imzasi -> Ozet; tek sunucuda
 //        farkli add_header CONF_FARKLI ve o sunucuda 'conf' farki olur
+//   EB18 conf imzasi firlatirsa servis haritasi (Servisler) kalir; Ozet conf hucresi 'olculemedi' ve sebebi
+//        'conf imzasi hesaplanamadi: <mesaj>' (harita / kurulum dusmez)
+//   EB19 confOf: bayat sunucunun onbellekteki imzasi kullanilmaz (olculemedi, sebep olcum durumu, conf farki
+//        yok); conf imzasi yalniz '-prod' eksiz ns anahtariyla varsa bulunur (olculdu)
 'use strict';
 
 const { test } = require('node:test');
@@ -51,6 +57,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const B = require('../spa-envanter-birlestir.cjs');
+const OZ = require('../spa-envanter-ozet.cjs');
 
 const SIMDI = Date.parse('2026-12-01T10:00:00Z');
 const TAZE = '2026-12-01T09:30:00Z';
@@ -1150,6 +1157,11 @@ test('EB15 istemci sozlesmeleri: veri sagligi kaynak adlari ve Admin disina kapa
     [...B.YETKI_KARTLARI].sort(),
     'istemci SINIF_SORULARI sunucu YETKI_KARTLARI ile tutmuyor',
   );
+  // S7 kart metni "Karsilastirilan: ..." sunucunun alan listesiyle ayni (icerik / config unutulmaz).
+  const alanlar = [...blok('export const ESLENIK_ALANLARI = [', ']').matchAll(/'(\w+)'/g)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(alanlar, [...OZ.ESLENIK_ALANLARI], 'istemci S7 alan listesi sunucudan farkli');
 });
 
 test('EB16 conf imzasi filo ici farkli: S6 CONF_FARKLI, S7 conf alani, matris conf hucresi', () => {
@@ -1168,7 +1180,8 @@ test('EB16 conf imzasi filo ici farkli: S6 CONF_FARKLI, S7 conf alani, matris co
     assert.equal(r.esleniklik.durum, 'farkli');
     assert.ok(r.onem.sorunlar.includes('s6') && r.onem.sorunlar.includes('s7'));
   }
-  // Esitlikte cogunluk imza sirasiyla (kucuk once): ORNGXP51 ('z...') azinlik.
+  // 1-1 beraberlik (2 sunuculu intranet filosu): cogunluk yok, iki sunucu da sorunlu (sha sirasi suclamaz).
+  assert.equal(satirOf(h.admin, 'kart-prod').config.sorunluSunucu, 2);
   // Ayni imzali uygulama etkilenmez.
   assert.ok(!satirOf(h.admin, 'kredi-prod').config.kodlar.includes('CONF_FARKLI'));
   const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', true);
@@ -1178,7 +1191,7 @@ test('EB16 conf imzasi filo ici farkli: S6 CONF_FARKLI, S7 conf alani, matris co
   assert.equal(x50.conf.length, 12, 'conf imzasi kisaltilmadi');
   assert.equal(x51.conf, 'z'.repeat(12));
   assert.deepEqual(x51.cogunluktanFark, ['conf']);
-  assert.deepEqual(x50.cogunluktanFark, []);
+  assert.deepEqual(x50.cogunluktanFark, ['conf'], 'beraberlikte yalniz bir sunucu isaretlendi');
   assert.deepEqual(x50.confKokler, [
     { yol: `${P}/conf.d/kart-ui-kart-prod.conf`, imza: 'b'.repeat(12) },
   ]);
@@ -1204,7 +1217,8 @@ test('EB16 conf imzasi filo ici farkli: S6 CONF_FARKLI, S7 conf alani, matris co
   );
 });
 
-test('EB17 uctan uca: dokum -> servisHaritasiOf conf imzasi -> Ozet CONF_FARKLI', async () => {
+/** EB17 / EB18: Glomo filosuna sentetik raw/<HOST>.txt dokumleri (baslikOf(i): sunucu basina add_header). */
+function glomoDokumleri(baslikOf) {
   const dir = geciciDizin();
   const idx = require('../index.cjs');
   idx._ozetSifirlaForTest();
@@ -1235,26 +1249,30 @@ test('EB17 uctan uca: dokum -> servisHaritasiOf conf imzasi -> Ozet CONF_FARKLI'
       '',
     ].join('\n');
   glomo.forEach((h, i) =>
-    fs.writeFileSync(
-      path.join(dir, 'raw', `${h}.txt`),
-      metin(h, dosyalar(i === glomo.length - 1 ? '2' : '1')),
-    ),
+    fs.writeFileSync(path.join(dir, 'raw', `${h}.txt`), metin(h, dosyalar(baslikOf(i, glomo)))),
   );
   const simdi = new Date().toISOString();
   fs.writeFileSync(
     path.join(dir, 'raw', '_seen.json'),
     JSON.stringify({ at: simdi, hosts: Object.fromEntries(glomo.map((h) => [h, simdi])) }),
   );
-  const h = await idx._ozetHesaplaForTest({
-    kural: { kip: 'gecis', kaynak: 'varsayilan', hata: null },
-    ndOku: async () => ({ sonKosu: null, kesildi: false, uygulamalar: [] }),
-    spaHesap: async () => ({
-      apps: [app('kart-prod', 'kart-ui', internet)],
-      coverage: { clusters: [{ cluster: 'orocpprod1', bucket: 'guncel' }] },
-      rpKapsam: {},
-      hesaplandi: TAZE,
-    }),
-  });
+  return { idx, glomo };
+}
+
+const ebKaynaklari = () => ({
+  kural: { kip: 'gecis', kaynak: 'varsayilan', hata: null },
+  ndOku: async () => ({ sonKosu: null, kesildi: false, uygulamalar: [] }),
+  spaHesap: async () => ({
+    apps: [app('kart-prod', 'kart-ui', internet)],
+    coverage: { clusters: [{ cluster: 'orocpprod1', bucket: 'guncel' }] },
+    rpKapsam: {},
+    hesaplandi: TAZE,
+  }),
+});
+
+test('EB17 uctan uca: dokum -> servisHaritasiOf conf imzasi -> Ozet CONF_FARKLI', async () => {
+  const { idx, glomo } = glomoDokumleri((i, g) => (i === g.length - 1 ? '2' : '1'));
+  const h = await idx._ozetHesaplaForTest(ebKaynaklari());
   const r = satirOf(h.yetkisiz, 'kart-prod');
   assert.deepEqual(r.deploy.bulunduguFilolar, ['glomo']);
   assert.ok(r.config.kodlar.includes('CONF_FARKLI'), JSON.stringify(r.config));
@@ -1270,4 +1288,78 @@ test('EB17 uctan uca: dokum -> servisHaritasiOf conf imzasi -> Ozet CONF_FARKLI'
     [glomo.at(-1)],
   );
   idx._ozetSifirlaForTest();
+});
+
+test('EB18 conf imzasi hatasi servis haritasini dusurmez; Ozet conf hucresi sebepli olculemedi', async () => {
+  const CI = require('../conf-imza.cjs');
+  const asil = CI.confImzalari;
+  // Farkli baslik: onceki testin _haritalar onbellegi (ayni host, ayni mtime) bu kosuda kullanilmasin.
+  const { idx, glomo } = glomoDokumleri(() => '3');
+  for (const h of glomo) {
+    const t = new Date(Date.parse('2026-12-01T09:41:00Z'));
+    fs.utimesSync(path.join(process.env.NGINX_CONSOLE_DIR, 'raw', `${h}.txt`), t, t);
+  }
+  CI.confImzalari = () => {
+    throw new Error('beklenmeyen bicim');
+  };
+  try {
+    const se = await idx._servisEnvanterForTest(ebKaynaklari());
+    const sunucular = se.filolar.find((f) => f.id === 'glomo').sunucular;
+    assert.deepEqual(
+      sunucular.map((s) => [s.host, s.durum]),
+      glomo.map((h) => [h, 'olculdu']),
+      'conf imzasi hatasi Servisler haritasini dusurdu',
+    );
+    const h = await idx._ozetHesaplaForTest(ebKaynaklari());
+    const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', false);
+    const hucre = a.sunucular.filter((s) => s.filo === 'glomo');
+    assert.equal(hucre.length, glomo.length);
+    for (const s of hucre) {
+      assert.equal(s.confDurum, 'olculemedi', JSON.stringify(s));
+      assert.equal(s.confSebep, 'conf imzası hesaplanamadı: beklenmeyen bicim');
+      assert.equal(s.kurulum, 'servis-edilebilir', 'kurulum (harita) da dustu');
+    }
+    const r = satirOf(h.yetkisiz, 'kart-prod');
+    assert.ok(!r.config.kodlar.includes('CONF_FARKLI'));
+    assert.notEqual(r.config.durum, 'ok', 'conf olculemeden yapi sorunu yok dendi');
+  } finally {
+    CI.confImzalari = asil;
+    idx._ozetSifirlaForTest();
+  }
+});
+
+test('EB19 confOf: bayat sunucunun onbellekteki imzasi kullanilmaz; -prod eksiz anahtar bulunur', () => {
+  // Bayat sunucu (onbellekte confImza var): conf hucresi olculemedi, sebep olcum durumu; conf farki isaretlenmez.
+  const v = veriler();
+  const o51 = v.get('ORNGXP51');
+  v.set('ORNGXP51', {
+    ...o51,
+    seenAt: ESKI,
+    confImza: confImzaOf(o51.ozet.pkgs, { 'kart-prod/kart-ui': 'z'.repeat(64) }),
+  });
+  const h = B.ozetKur(girdi({ veriler: v }));
+  const x51 = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', true).sunucular.find(
+    (s) => s.host === 'ORNGXP51',
+  );
+  assert.equal(x51.olcum, 'bayat');
+  assert.deepEqual(
+    [x51.confDurum, x51.conf, x51.confSebep, x51.cogunluktanFark.includes('conf')],
+    ['olculemedi', null, 'bayat', false],
+  );
+  assert.ok(!satirOf(h.admin, 'kart-prod').config.kodlar.includes('CONF_FARKLI'));
+  // conf imzasi yalniz '-prod' eksiz ns anahtariyla (kart/kart-ui): bulunur, olculdu ('tanimli ama yok' DEGIL).
+  const v2 = veriler();
+  for (const host of ['ORNGXP50', 'ORNGXP51']) {
+    const x = v2.get(host);
+    const ci = confImzaOf(x.ozet.pkgs);
+    ci.uygulamalar['kart/kart-ui'] = {
+      ...ci.uygulamalar['kart-prod/kart-ui'],
+      imza: 'k'.repeat(64),
+    };
+    delete ci.uygulamalar['kart-prod/kart-ui'];
+    v2.set(host, { ...x, confImza: ci });
+  }
+  const s2 = B.ayrintiYaniti(B.ozetKur(girdi({ veriler: v2 })), 'kart-prod', 'kart-ui', true);
+  for (const s of s2.sunucular.filter((x) => x.filo === 'intranet'))
+    assert.deepEqual([s.confDurum, s.conf], ['olculdu', 'k'.repeat(12)], s.host);
 });

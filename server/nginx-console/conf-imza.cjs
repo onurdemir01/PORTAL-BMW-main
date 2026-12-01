@@ -10,7 +10,8 @@
 //   - yorum, CR, girinti ve satir kirilimi (servis-envanter ifadeler);
 //   - listen <adres>:<port> -> listen *:<port> (parity norm_server);
 //   - ssl_certificate(_key) yolu -> yalniz dosya adi (dizin farki sayilmaz; ad farki sayilir);
-//   - sunucunun kendi kisa host adi (tam kelime, buyuk/kucuk harf duyarsiz) -> <host>;
+//   - sunucunun kendi kisa host adi (harf / rakam komsusu olmadan; '-', '_', '.' sinirdir; buyuk/kucuk harf
+//     duyarsiz) -> <host>: orngxp40-access.log, kart-orngxp40.ornek.invalid (drift.cjs expectedLocal gibi);
 //   - dokumdeki dosyaya cozulen include -> include <h:{alt dosyanin budanmis sha'si}>: application-confs
 //     dosyasinin sunucuya gore degisen -N eki (parity norm_defs) imzayi degistirmez, icerigi degistirir.
 //
@@ -23,7 +24,10 @@
 // imza = sha256(surum + sirali kok sha'lari): yol ve ad bagimsiz.
 //
 // OLCULEMEDI, ASLA 'YOK': yuklenen (ya da yukleme listesi bilinmeyen) bir *.conf'un icerigi dokumde yoksa
-// sunucudaki HER uygulama olculemedi ('icerik-eksik: <yol>'); kokunde kirik include 'kirik-include'; derinlik
+// sunucudaki HER uygulama olculemedi ('icerik-eksik: <yol>'); kokunde kirik include 'kirik-include'. Istisna
+// (olculmus bos kume): dokum kapsaminda (<prefix>/conf/ ya da <prefix>/conf.d/ altinda, '..' yok, joker yalniz
+// son parcada, '.conf' ile biten) hicbir seye eslesmeyen glob include nginx'te gecerli ve kanitli bostur:
+// dokum agaci bu dizinlerdeki her *.conf'u ozyinelemeli listeler; agac yoksa kanit yok, kirik kalir. Derinlik
 // asimi / dongu 'include-derinligi'. Hicbir koke ulasmayan uygulama haritada YOKTUR (yok / olculemedi karari
 // cagiranin: spa-envanter-birlestir confOf).
 'use strict';
@@ -78,7 +82,7 @@ function normIfade(metin, o = {}) {
 function hostReOf(host) {
   const kisa = L(host).trim().split('.')[0];
   if (!kisa) return null;
-  return new RegExp(`(?<![A-Za-z0-9-])${regexKacis(kisa)}(?![A-Za-z0-9-])`, 'gi');
+  return new RegExp(`(?<![A-Za-z0-9])${regexKacis(kisa)}(?![A-Za-z0-9])`, 'gi');
 }
 
 /** Ifadedeki uygulama dizini referanslari (onek capali: /baska/applications/x/y sayilmaz). */
@@ -140,8 +144,26 @@ function budanmis(yol, a, c, yigin, dis, iz) {
   return r;
 }
 
+/**
+ * Eslesmeyen glob dokum kapsaminda mi (kanitli bos). Goreli glob icin includeHedefleri'nin denedigi TUM
+ * tabanlar kapsamda olmali (biri disariya cikiyorsa orada dosya olabilir: kirik kalir).
+ */
+function kapsamdaBosGlob(arg, yol, c) {
+  const ham = tirnaksiz(arg);
+  if (!c.agacVar || !/[*?]/.test(ham) || !ham.endsWith('.conf')) return false;
+  const dizin = dizinOf(ham);
+  if (/[*?[\]]/.test(dizin) || dizin.split('/').some((x) => x === '..' || x === '.')) return false;
+  const tabanlar = ham.startsWith('/')
+    ? ['']
+    : [`${c.prefix}/conf/`, `${c.prefix}/`, `${c.prefix}/conf.d/`, `${dizinOf(yol)}/`];
+  const kapsam = [`${c.prefix}/conf/`, `${c.prefix}/conf.d/`];
+  return tabanlar.every((t) => kapsam.some((k) => `${t}${ham}`.startsWith(k)));
+}
+
 function includeYaz(d, arg, k, dis) {
   const h = hedefler(arg, k.yol, k.c);
+  // Kapsamdaki bos glob: http duzeyindeki R'si bos kardes gibi hic hedefi olmayan include (imzaya girmez).
+  if (h === null && kapsamdaBosGlob(arg, k.yol, k.c)) return;
   if (h === null) {
     k.durum.sorun = k.durum.sorun || 'kirik-include';
     k.out.push('include <kirik>;');
@@ -226,6 +248,7 @@ function confImzalari(parsed, o = {}) {
     yollar,
     yolSet: new Set(yollar),
     icerik,
+    agacVar: agacYollari.length > 0,
     hostRe: hostReOf(o.host || parsed?.host),
     refRe: new RegExp(
       `(?<![A-Za-z0-9._/-])${regexKacis(prefix)}/applications/([A-Za-z0-9._-]+)/([A-Za-z0-9._-]+)`,

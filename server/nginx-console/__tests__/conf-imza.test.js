@@ -13,11 +13,15 @@
 //   CI7  fail-loud: yuklenen (ya da yukleme listesi bilinmeyen) dosyanin icerigi yok / sha bos -> TUM
 //        uygulamalar olculemedi (yol sebepte); yuklenmeyen dosya yok sayilir; kokte kirik include olculemedi;
 //        dongu sonlanir ve olculemedi
-//   CI8  sunucunun kendi host adi (access_log yolu) normalize; baska host adi normalize DEGIL
+//   CI8  sunucunun kendi host adi (access_log yolu '_' ve '-' ile, server_name '-' ile) normalize; baska host
+//        adi ve ad parcasi (ORNGXP400) normalize DEGIL
 //   CI9  onek capali: /baska/applications/x/y uygulama referansi sayilmaz
 //   CI10 bicim entegrasyonu: sentetik dokum metni -> parseDump -> confImzalari
 //   CI11 http duzeyindeki glob'un R'si bos kardes vhost'u (status, default) imzaya girmez; acik include'un R'si
 //        bos snippet'i girer
+//   CI12 dokum kapsaminda (conf/, conf.d/) eslesmeyen '*.conf' glob'u kanitli bos: olculdu, imza degismez;
+//        kapsam disi glob, '.conf' ile bitmeyen glob, agacsiz dokum ve eksik acik *.conf kirik kalir
+//   CI13 server duzeyindeki glob'un R'si bos hedefi (snippet) imzaya girer (kardes atlama yalniz http / ust)
 'use strict';
 
 const { test } = require('node:test');
@@ -228,6 +232,30 @@ test('CI8 kendi host adi normalize; baska host adi degil', () => {
   // Ad parcasi (ORNGXP400) kendi ad sayilmaz.
   const e = imzaOf(dokum(logla('orngxp400'), { host: 'ORNGXP40' }));
   assert.notEqual(e.imza, a.imza);
+  // '-' sinirdir: tireli log adi ve server_name icindeki kendi ad da normalize (drift.cjs expectedLocal).
+  const tireli = (h) => {
+    const d = tekUygulama({ sn: `kart-${h}.ornek.invalid` });
+    d[`${P}/conf.d/kart-ui-kart-prod.conf`] = d[`${P}/conf.d/kart-ui-kart-prod.conf`].replace(
+      'server {',
+      `server {\n  access_log /var/log/nginx/${h}-access.log;`,
+    );
+    return d;
+  };
+  const t0 = imzaOf(dokum(tireli('orngxp40'), { host: 'ORNGXP40' }));
+  const t1 = imzaOf(dokum(tireli('orngxp41'), { host: 'ORNGXP41' }));
+  assert.equal(t0.imza, t1.imza, 'tireli kendi ad normalize edilmedi');
+  // Yalniz server_name farkli (log ayni): server_name satiri da normalize edilir.
+  const sn = (h) => tekUygulama({ sn: `kart-${h}.ornek.invalid` });
+  assert.equal(
+    imzaOf(dokum(sn('orngxp40'), { host: 'ORNGXP40' })).imza,
+    imzaOf(dokum(sn('orngxp41'), { host: 'ORNGXP41' })).imza,
+    'server_name icindeki kendi ad normalize edilmedi',
+  );
+  assert.notEqual(
+    imzaOf(dokum(sn('orngxp99'), { host: 'ORNGXP40' })).imza,
+    imzaOf(dokum(sn('orngxp40'), { host: 'ORNGXP40' })).imza,
+    'server_name icindeki baska host adi normalize edildi',
+  );
 });
 
 test('CI9 onek capali: baska dizindeki applications yolu referans degil', () => {
@@ -274,4 +302,50 @@ test('CI11 http glob kardes vhost imzaya girmez; acik include snippet girer', ()
   const snip = tekUygulama();
   snip[`${P}/conf/proxy.conf`] = 'proxy_read_timeout 90s;';
   assert.notEqual(imzaOf(dokum(snip)).imza, a.imza, 'acik include edilen snippet sayilmadi');
+});
+
+test('CI12 kapsamdaki bos glob kanitli bos; kapsam disi / acik eksik include kirik', () => {
+  const a = imzaOf(dokum(tekUygulama()));
+  const ileGlob = (arg) => {
+    const d = tekUygulama();
+    d[`${P}/conf/nginx.conf`] = NGINX_CONF.replace('http {', `http {\n  include ${arg};`);
+    return d;
+  };
+  for (const arg of ['conf/extra/*.conf', `${P}/conf.d/ek/*.conf`, 'conf.d/ek-*.conf']) {
+    const r = imzaOf(dokum(ileGlob(arg)));
+    assert.deepEqual([r.durum, r.sebep], ['olculdu', null], arg);
+    assert.equal(r.imza, a.imza, `${arg} imzayi degistirdi`);
+  }
+  // Server duzeyinde de kapsamdaki bos glob olculdu.
+  const sv = tekUygulama();
+  sv[`${P}/conf.d/kart-ui-kart-prod.conf`] = vhost('kart-ui', 'kart-prod').replace(
+    'server {',
+    'server {\n  include conf.d/snippets/*.conf;',
+  );
+  assert.equal(imzaOf(dokum(sv)).durum, 'olculdu');
+  // Kapsam disi (prefix koku, mutlak baska dizin, '..'), '.conf' ile bitmeyen glob: kirik.
+  for (const arg of ['extra/*.conf', '/etc/nginx/ek/*.conf', 'conf/../ek/*.conf', 'conf/extra/*']) {
+    const r = imzaOf(dokum(ileGlob(arg)));
+    assert.deepEqual([r.durum, r.sebep], ['olculemedi', 'kirik-include'], arg);
+  }
+  // Agacsiz dokum: bosluk kanitlanamaz, kirik.
+  const agacsiz = dokum(ileGlob('conf/extra/*.conf'));
+  agacsiz.tree = [];
+  assert.equal(imzaOf(agacsiz).sebep, 'kirik-include');
+  // Acik (glob olmayan) eksik *.conf kirik kalir (kapsamda olsa bile).
+  assert.equal(imzaOf(dokum(ileGlob('conf/extra/yok.conf'))).sebep, 'kirik-include');
+});
+
+test('CI13 server duzeyindeki glob ile gelen R si bos snippet imzaya girer', () => {
+  const ileSnip = (deger) => ({
+    ...tekUygulama(),
+    [`${P}/conf.d/kart-ui-kart-prod.conf`]: vhost('kart-ui', 'kart-prod').replace(
+      'server {',
+      'server {\n  include conf.d/snippets/*.conf;',
+    ),
+    [`${P}/conf.d/snippets/basliklar.conf`]: `add_header X-Snip ${deger};`,
+  });
+  const a = imzaOf(dokum(ileSnip('1')));
+  assert.equal(a.durum, 'olculdu');
+  assert.notEqual(imzaOf(dokum(ileSnip('2'))).imza, a.imza, 'server glob snippet i sayilmadi');
 });

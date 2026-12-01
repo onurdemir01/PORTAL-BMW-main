@@ -60,7 +60,7 @@ const anahtarOf = (ns, app) => `${L(ns)}|${L(app)}`;
  * Filo sunuculari -> olcum baglami (bir kez kurulur; uygulama x sunucu dongusu Map / Set arar).
  * @param {{id: string, hosts: string[]}[]} filolar
  * @param {Map<string, {ozet: object|null, seenAt: string|null, harita?: object|null, confImza?: object|null,
- *          haritaHata?: string|null}>} veriler
+ *          haritaHata?: string|null, confHata?: string|null}>} veriler
  * @returns {Map<string, object[]>} filoId -> sunucu baglamlari
  */
 function sunucuBaglami(filolar, veriler, nowMs, tazeSaat = TAZE_SAAT) {
@@ -90,7 +90,7 @@ function sunucuBaglami(filolar, veriler, nowMs, tazeSaat = TAZE_SAAT) {
           confOlculdu: !!v.harita?.ok,
           // Uygulama basina normalize conf imzasi (conf-imza.cjs); null = conf icerigi okunamadi (sebep confHata).
           confImza: v.confImza || null,
-          confHata: v.haritaHata || null,
+          confHata: v.confHata || v.haritaHata || null,
         };
       }),
     );
@@ -991,7 +991,8 @@ function sunucuMatrisi(satir, sunucular, admin) {
     const ps = filoSurumSatiri(liste, girdiler);
     const cog = ps && ps.varyantlar.length > 1 ? ps.cogunluk : null;
     const ch = filoConfHukmu(id, girdiler);
-    const confCog = ch.varyantlar.length > 1 ? ch.cogunluk : null;
+    // conf farki: S6 sorunlu ile ayni kume (azinlik; beraberlikte varyantlardaki tum sunucular).
+    const confAzinlik = new Set(ch.durum === 'farkli' ? ch.azinlik : []);
     liste.forEach((sb, i) => {
       const g = girdiler[i];
       const p = g.pkg;
@@ -1023,10 +1024,7 @@ function sunucuMatrisi(satir, sunucular, admin) {
         confKokler: g.conf.kokler
           .slice(0, CONF_KOK_TAVAN)
           .map((x) => ({ yol: x.yol, imza: kisaSha(x.imza) })),
-        cogunluktanFark: [
-          ...farklar(p, cog),
-          ...(confCog && g.conf.durum === 'olculdu' && g.conf.imza !== confCog ? ['conf'] : []),
-        ],
+        cogunluktanFark: [...farklar(p, cog), ...(confAzinlik.has(U(sb.host)) ? ['conf'] : [])],
       };
       if (admin) hucre.beklenen = beklenen.has(id);
       out.push(hucre);

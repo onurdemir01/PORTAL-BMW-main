@@ -48,9 +48,11 @@
 //        agirliklari tekil 2'nin kuvveti ve sozluksel; onemPuani bilgiler'i yalniz BILGI_KARTLARI'ndan doldurur
 //   SO27 confHukmu (conf icerik imzasi, filo ici): ayni / farkli / olculemedi / uygulanamaz; farkli olculemediyi
 //        yener; bayat sunucu ya da olculemeyen conf varken 'ayni' DENMEZ; conf 'yok' ve kurulu olmayan sunucu
-//        sayilmaz; cogunluk en kalabalik varyant, azinlik digerleri
+//        sayilmaz; cogunluk en kalabalik varyant, azinlik digerleri; ustte beraberlik (1-1, 2-2-1) -> cogunluk
+//        null, varyantlardaki TUM sunucular azinlik (suclanacak sunucu sha sirasina kalmaz)
 //   SO28 configHukmu conf farkli -> CONF_FARKLI + azinlik sunucu sorunlu; conf olculemedi -> 'ok' DENMEZ;
 //        degerlendirilmeyen filo sayilmaz; esleniklik 'conf' alani; conf olculemedi -> S7 'esit' DENMEZ
+//   SO29 esleniklik her alan farkliyken alanlar = ESLENIK_ALANLARI (ayni sira; istemci kart metni bu liste)
 'use strict';
 
 const { test } = require('node:test');
@@ -1549,6 +1551,23 @@ test('SO27 confHukmu: ayni / farkli / olculemedi / uygulanamaz; farkli olculemed
       ['b', ['ORNGXP41']],
     ],
   );
+  // Beraberlik: 1-1 (2 sunuculu filo) ve 2-2-1 -> cogunluk yok, herkes azinlik (sha sirasi suclamaz).
+  for (const [a, b] of [
+    ['a', 'b'],
+    ['b', 'a'],
+  ]) {
+    const t = O.confHukmu([g('ORNGXP40', a), g('ORNGXP41', b)]);
+    assert.deepEqual([t.durum, t.cogunluk, t.azinlik], ['farkli', null, ['ORNGXP40', 'ORNGXP41']]);
+  }
+  const t3 = O.confHukmu([
+    g('ORNGXP40', 'a'),
+    g('ORNGXP41', 'b'),
+    g('ORNGXP42', 'a'),
+    g('ORNGXP43', 'b'),
+    g('ORNGXP44', 'c'),
+  ]);
+  assert.equal(t3.cogunluk, null);
+  assert.deepEqual(t3.azinlik, ['ORNGXP40', 'ORNGXP41', 'ORNGXP42', 'ORNGXP43', 'ORNGXP44']);
   // Olculemeyen conf varken 'ayni' DENMEZ; farkli yine farkli.
   const olc = O.confHukmu([g('ORNGXP40', 'a'), g('ORNGXP41', null)]);
   assert.deepEqual(
@@ -1608,4 +1627,29 @@ test('SO28 configHukmu CONF_FARKLI + azinlik sunucu; esleniklik conf alani; olcu
   const eo = O.esleniklik({ deploy: dep, conf: { glomo: { durum: 'olculemedi' } } });
   assert.deepEqual([eo.durum, eo.filolar.glomo.alanlar], ['olculemedi', []]);
   assert.equal(O.esleniklik({ deploy: dep, conf: { glomo: { durum: 'ayni' } } }).durum, 'esit');
+});
+
+test('SO29 esleniklik tum alanlar farkli -> alanlar = ESLENIK_ALANLARI', () => {
+  const dep = O.prodDeploy({
+    isSinifi: 'internet',
+    beklenenFilo: 'glomo',
+    filolar: ucFilo({
+      glomo: [
+        S('ORNGXP40'),
+        S('ORNGXP41', { serverBlogu: 'yok', paket: { durum: 'var', tanimli: false } }),
+        YOK('ORNGXP42'),
+      ],
+    }),
+  });
+  const e = O.esleniklik({
+    deploy: dep,
+    surum: { glomo: { durum: 'farkli', fark: ['version', 'icerik', 'config'] } },
+    tanimDurumu: { glomo: 'farkli' },
+    conf: { glomo: { durum: 'farkli', azinlik: ['ORNGXP41'] } },
+  });
+  assert.deepEqual(
+    e.filolar.glomo.alanlar,
+    [...O.ESLENIK_ALANLARI],
+    JSON.stringify(dep.filolar.glomo),
+  );
 });

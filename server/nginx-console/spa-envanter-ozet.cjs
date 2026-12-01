@@ -826,7 +826,8 @@ const CONF_ILGILI = new Set(['servis-edilebilir', 'kismi-kurulum']);
  * ayni mi. Ilgili sunucu = uygulamanin kurulu oldugu (servis-edilebilir / kismi-kurulum); kurulumu olculemeyen
  * sunucu olculemeyen'e yazilir. Ilgili sunucuda conf 'yok' (tanim yok) burada sayilmaz (S7 kurulum alani).
  * Oncelik: farkli (birden cok varyant) > olculemedi (olculemeyen var: 'ayni' DENMEZ) > uygulanamaz (olculen
- * yok) > ayni (paket-tutarlilik uygulamaSatiri ile ayni sira).
+ * yok) > ayni (paket-tutarlilik uygulamaSatiri ile ayni sira). Ustteki varyantlar esit sayida (beraberlik):
+ * cogunluk null, varyantlardaki TUM sunucular azinlik.
  * @param {{host: string, kurulum: string, kurulumSebep?: string|null,
  *          conf?: {durum: 'olculdu'|'olculemedi'|'yok', imza?: string|null, sebep?: string|null}|null}[]} girdiler
  * @returns {{durum: 'ayni'|'farkli'|'olculemedi'|'uygulanamaz', varyantlar: {imza: string, hosts: string[]}[],
@@ -854,7 +855,11 @@ function confHukmu(girdiler) {
   const varyantlar = [...gruplar]
     .map(([imza, hosts]) => ({ imza, hosts: hosts.sort((a, b) => a.localeCompare(b)) }))
     .sort((a, b) => b.hosts.length - a.hosts.length || a.imza.localeCompare(b.imza));
-  const cogunluk = varyantlar[0]?.imza ?? null;
+  // Ustteki varyantlar esit sayidaysa cogunluk YOK: hangisinin "yanlis" oldugu sha sirasina kalmaz, ayri
+  // varyanttaki her sunucu azinlik (sorunlu) sayilir (2 sunuculu filoda her CONF_FARKLI boyledir).
+  const berabere =
+    varyantlar.length > 1 && varyantlar[0].hosts.length === varyantlar[1].hosts.length;
+  const cogunluk = berabere ? null : (varyantlar[0]?.imza ?? null);
   let durum = 'ayni';
   if (varyantlar.length > 1) durum = 'farkli';
   else if (olculemeyen.length) durum = 'olculemedi';
@@ -863,7 +868,10 @@ function confHukmu(girdiler) {
     durum,
     varyantlar,
     cogunluk,
-    azinlik: varyantlar.slice(1).flatMap((v) => v.hosts),
+    azinlik: varyantlar
+      .slice(berabere ? 0 : 1)
+      .flatMap((v) => v.hosts)
+      .sort((a, b) => a.localeCompare(b)),
     olculemeyen,
   };
 }
@@ -949,6 +957,17 @@ function configHukmu(g) {
 }
 
 // ── S7: esleniklik ────────────────────────────────────────────────────────────────────────────
+
+/** S7'nin filo ici karsilastirdigi alanlar (filoEsleniklik bu sirayla yazar; istemci kart metni bununla ayni). */
+const ESLENIK_ALANLARI = Object.freeze([
+  'paket',
+  'kurulum',
+  'version',
+  'icerik',
+  'config',
+  'tanim',
+  'conf',
+]);
 
 function filoEsleniklik(fk, sh, tanim, conf) {
   const alanlar = [];
@@ -1430,6 +1449,7 @@ module.exports = {
   confHukmu,
   configHukmu,
   esleniklik,
+  ESLENIK_ALANLARI,
   ndEslenikDurumu,
   s8Hukmu,
   onemPuani,

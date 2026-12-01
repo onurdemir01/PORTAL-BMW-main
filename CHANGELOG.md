@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx Hub › SPA Uygulamaları › Özet: conf içerik imzası düzeltmeleri, 2026-12-02; S6 / S7 SAYILARI DEĞİŞEBİLİR)
+
+- **Kendi host adı tire / nokta komşuluğunda da normalize edilir** (`orngxp40-access.log`, `server_name kart-orngxp40...`): aynı iki sunucu artık yanlış `CONF_FARKLI` almaz (önce yalnız `_` sınırdı).
+- **Beraberlikte suçlanan sunucu sha sırasına kalmaz:** üstteki varyantlar eşit sayıdaysa (2 sunuculu filoda her `CONF_FARKLI`) çoğunluk yok; S6 sorunlu sunucu ve Sunucular tablosundaki conf vurgusu ayrı varyanttaki TÜM sunuculardır.
+- **Dökümün kapsamında boş glob include kanıtlı boştur:** `<prefix>/conf/` ya da `conf.d/` altında hiçbir dosyaya eşleşmeyen `*.conf` glob'u (nginx'te geçerli) artık o sunucudaki tüm uygulamaları `kirik-include` ile "ölçülemedi" yapmaz; kapsam dışı glob, `.conf` ile bitmeyen glob ve eksik açık `*.conf` kırık kalır.
+- **Conf imzası hatası Servisler'i düşürmez:** imza ayrı hesaplanır; hata olursa servis haritası (Servisler ekranı, kurulum) kalır, Özet'te conf hücresi "ölçülemedi" ve sebebi `conf imzası hesaplanamadı: <mesaj>`.
+- Sunucu CSV'si ölçülemeyen conf'u sebebiyle yazar (`ölçülemedi: <sebep>`). S7 kartı "Karşılaştırılan" metni sunucunun alan listesinden gelir ve eksik iki alanı da gösterir (içerik, config).
+- Test: `conf-imza` CI8 (tire, server_name), CI12-CI13; `spa-envanter-ozet` SO27 (beraberlik), SO29; `spa-envanter-birlestir` EB15 (S7 alan listesi), EB16 (1-1 beraberlikte iki sunucu da işaretli: sözleşme açıkça değişti), EB18-EB19; ekran OZ18 (CSV sebebi: daha sıkı sözleşme). `server/katalog/tablolar.json` `index.cjs` satır başvuruları kaydırıldı.
+
 ### Added (Nginx Hub › SPA Uygulamaları › Özet: conf içerik imzası, 2026-12-01; S6 / S7 SAYILARI DEĞİŞİR)
 
 - **S6 Konfig ve S7 Eşlenik artık conf içeriğini de karşılaştırır.** Aynı filonun sunucularında uygulamanın normalize conf imzası farklıysa S6'ya `CONF_FARKLI` ("conf içeriği sunucular arasında farklı"; çoğunluktan ayrılan sunucu sorunlu sayılır), S7'ye `conf` alanı ("conf içeriği") eklenir. Kaynak dökümün mevcut `@@FILE` bölümleri (dump betiği ve Ansible değişmedi, ZIP gerekmez); imza Portal'da, Servisler haritasıyla aynı ayrıştırmadan sunucu başına bir kez hesaplanır (`server/nginx-console/conf-imza.cjs`).
