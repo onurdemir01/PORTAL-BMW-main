@@ -7,9 +7,12 @@
 //     SORU_SUZGECI ile doldurur). S4 / S5 = s45 + yerleşim yönü.
 //   - "Ölçülemedi" hiçbir yerde "yok" ya da "0" yazılmaz.
 //   - Admin olmayana sınıf / networkDomain gelmez: o hücreler "yetki gerekir" yazar.
+//   - OCP sürümü (V, 2026-12-02) yalnız Admin'e: bilgi kartı (puansız), Admin olmayana sütun ve kart kapalı.
 import type {
+  SpaOzetBilgiKart,
   SpaOzetFilo,
   SpaOzetKart,
+  SpaOzetOcpSurum,
   SpaOzetOrtam,
   SpaOzetSatir,
   SpaOzetSinif,
@@ -50,8 +53,8 @@ export const FILO_ADI: Record<SpaOzetFilo, string> = {
 };
 export const FILOLAR: readonly SpaOzetFilo[] = ['glomo', 'nonglomo', 'intranet'];
 
-/** Soru anahtarları: kartlar (s45'in alt kırılımı s4 / s5). */
-export type SoruAnahtari = SpaOzetKart | 's4' | 's5';
+/** Soru anahtarları: kartlar (s45'in alt kırılımı s4 / s5) ve bilgi kartları (ocp). */
+export type SoruAnahtari = SpaOzetKart | 's4' | 's5' | SpaOzetBilgiKart;
 export const SORULAR: readonly SoruAnahtari[] = [
   's1',
   's2',
@@ -62,6 +65,7 @@ export const SORULAR: readonly SoruAnahtari[] = [
   's6',
   's7',
   's8',
+  'ocp',
 ];
 export const SORU_ADI: Record<SoruAnahtari, string> = {
   s1: 'Sınıf uyumsuz / belirsiz',
@@ -73,6 +77,7 @@ export const SORU_ADI: Record<SoruAnahtari, string> = {
   s6: 'Konfigürasyon sorunu',
   s7: 'Eşlenik değil',
   s8: '404 riski',
+  ocp: 'Nginx sürümü OCP’den farklı',
 };
 /**
  * Veri sağlığı kaynakları, ekran sırasıyla: id -> ad. Sunucu `VERI_KAYNAKLARI` (spa-envanter-birlestir.cjs) ile
@@ -84,6 +89,7 @@ export const VERI_KAYNAK_ADI = {
   dokum: 'Nginx dökümü',
   dynatrace: 'Dynatrace',
   rp: 'RP denetimi',
+  ocp: 'OCP sürümü (App Hub)',
 } as const;
 export type VeriKaynakId = keyof typeof VERI_KAYNAK_ADI;
 export const VERI_KAYNAKLARI = Object.keys(VERI_KAYNAK_ADI) as readonly VeriKaynakId[];
@@ -173,6 +179,60 @@ const SURUM: Record<string, Cip> = {
 };
 export const surumCipi = (d: string | null | undefined): Cip =>
   d ? SURUM[d] || { metin: d, ton: 'neutral' } : { metin: '—', ton: 'info' };
+
+const OCP: Record<string, Cip> = {
+  esit: { metin: 'OCP ile aynı', ton: 'success' },
+  'nginx-geride': { metin: 'Nginx geride', ton: 'danger' },
+  'nginx-ileride': { metin: 'Nginx ileride', ton: 'warning' },
+  farkli: { metin: 'farklı', ton: 'warning' },
+  olculemedi: { metin: 'ölçülemedi', ton: 'neutral' },
+  uygulanamaz: { metin: 'Nginx’te paket yok', ton: 'info' },
+};
+const OCP_SEBEP: Record<string, string> = {
+  'ocp-bayat': 'OCP okuması bayat (2 × tarama aralığından eski); hüküm verilmedi',
+  'ocp-cluster-eksik': 'bir PROD cluster’ının OCP okuması yok; “aynı” denemez',
+  'ocp-cluster-farkli': 'PROD cluster’ları farklı etiketle koşuyor',
+  'nginx-kismi': 'bir Nginx sunucusu ölçülemedi; “aynı” denemez',
+  'nginx-olculemedi': 'Nginx sürümü okunmadı',
+  'prod-cluster-yok': 'SPA keşfinde uygulamanın kurum ayarındaki PROD cluster’ı yok',
+};
+/** V sebep kodu -> düz metin ('ocp-okunamadi: <mesaj>' ve 'ocp: <cluster kodları>' önekli). */
+export function ocpSebebi(sebep: string | null | undefined): string {
+  if (!sebep) return '';
+  if (sebep.startsWith('ocp-okunamadi: ')) return `OCP okunamadı: ${sebep.slice(15)}`;
+  if (sebep.startsWith('ocp: ')) return `OCP okuması: ${sebep.slice(5)}`;
+  return OCP_SEBEP[sebep] || sebep;
+}
+/**
+ * Nginx ↔ OCP hücresi (V). Ölçülemedi ASLA "aynı" ya da "yok" yazmaz; ipucunda OCP etiketleri (bayatta da),
+ * Nginx sürümleri ve sebep. null: PROD değil ("—").
+ */
+export function ocpCipi(o: SpaOzetOcpSurum | null | undefined): Cip {
+  if (!o) return { metin: '—', ton: 'info' };
+  const c = OCP[o.durum] || { metin: o.durum, ton: 'neutral' };
+  const sirali = o.durum === 'nginx-geride' || o.durum === 'nginx-ileride';
+  const parca = [
+    o.ocpEtiketleri.length ? `OCP: ${o.ocpEtiketleri.join(', ')}` : '',
+    o.nginx.length ? `Nginx: ${o.nginx.map((n) => `${n.version} (${n.sayi})`).join(', ')}` : '',
+    ocpSebebi(o.sebep),
+    o.kismi && o.durum !== 'olculemedi' ? 'kısmi ölçüm: fark ölçülen sunucuda kanıtlı' : '',
+    sirali ? 'sıralama MAKUL: aynı ekli X.Y.Z-N biçimi varsayıldı' : '',
+  ].filter(Boolean);
+  return { ...c, title: parca.join(' · ') || undefined };
+}
+const OCP_HUCRE: Record<string, string> = {
+  esit: 'aynı',
+  geride: 'Nginx geride',
+  ileride: 'Nginx ileride',
+  farkli: 'farklı',
+  olculemedi: 'ölçülemedi',
+};
+/** Sunucu hücresi (V): undefined = Admin değil; null = sunucuda sürüm yok. */
+export function ocpHucreMetni(v: SpaOzetSunucu['ocpKarsilastirma']): string {
+  if (v === undefined) return 'yetki gerekir';
+  if (v === null) return '—';
+  return OCP_HUCRE[v] || v;
+}
 
 const S8: Record<string, string> = {
   '404-riski': '404 riski: istek alıyor, intranet Nginx’te servis edilemiyor',
@@ -417,6 +477,7 @@ export function nedenler(s: SpaOzetSatir): { baslik: string; cumle: string }[] {
   }
   if (s.deploy) out.push({ baslik: 'Deploy', cumle: deployCumlesi(s) });
   if (s.surum) out.push({ baslik: 'Sürüm', cumle: surumCumlesi(s) });
+  if (s.ocpSurum) out.push({ baslik: 'OCP sürümü', cumle: ocpCumlesi(s.ocpSurum) });
   if (s.config) out.push({ baslik: 'Konfig', cumle: configCumlesi(s) });
   if (s.esleniklik) out.push({ baslik: 'Eşlenik', cumle: esCumlesi(s) });
   out.push({
@@ -473,6 +534,19 @@ function surumCumlesi(s: SpaOzetSatir): string {
       ? `Bir sunucu taze ölçülmedi; "aynı" denemez (${filo}).`
       : 'Sunucular taze ölçülmedi; sürüm hükmü verilemez.';
   return `${surumCipi(v.durum).metin} (${filo}).`;
+}
+
+function ocpCumlesi(o: SpaOzetOcpSurum): string {
+  const cl = o.clusterlar
+    .map((c) => `${c.cluster} ${c.etiket ?? c.durum}${c.bayat ? ' (bayat)' : ''}`)
+    .join(', ');
+  const nginx = o.nginx.map((n) => `${n.version} (${n.sayi} sunucu)`).join(', ');
+  const sebep = ocpSebebi(o.sebep);
+  if (o.durum === 'uygulanamaz')
+    return `OCP PROD: ${cl}. Paket dizini hiçbir PROD Nginx sunucusunda yok; karşılaştırılmadı.`;
+  if (o.durum === 'olculemedi')
+    return `OCP PROD: ${cl || '—'}${nginx ? `; Nginx: ${nginx}` : ''}. Ölçülemedi: ${sebep}.`;
+  return `OCP PROD: ${cl}; Nginx: ${nginx}: ${OCP[o.durum]?.metin || o.durum}${sebep ? ` (${sebep})` : ''}.`;
 }
 
 function configCumlesi(s: SpaOzetSatir): string {
@@ -651,7 +725,10 @@ export function hucreSec(
   return { ...VARSAYILAN_DURUM, ara: d.ara, ac: d.ac, ortam, sinif, sorunlu: false };
 }
 
-/** Sınıfa (networkDomain'e) bağlı sorular: Admin olmayana yanıtta yok, süzgeç olarak da uygulanmaz. */
+/**
+ * Yalnız Admin'e açık sorular (sunucu YETKI_KARTLARI ile birebir; EB15): sınıfa (networkDomain'e) bağlı olanlar
+ * ve OCP sürümü (V, kullanıcı kararı). Admin olmayana yanıtta yok, süzgeç olarak da uygulanmaz.
+ */
 export const SINIF_SORULARI: ReadonlySet<SoruAnahtari> = new Set<SoruAnahtari>([
   's1',
   's2',
@@ -659,6 +736,7 @@ export const SINIF_SORULARI: ReadonlySet<SoruAnahtari> = new Set<SoruAnahtari>([
   's5',
   's45',
   's8',
+  'ocp',
 ]);
 
 /** Admin değilse sınıfa bağlı süzgeçler (derin linkten gelse de) düşer; düştüyse `dusen` true. */
@@ -686,7 +764,7 @@ export function soruSec(d: OzetDurum, soru: SoruAnahtari): OzetDurum {
 export function soruyaUyar(s: SpaOzetSatir, soru: SoruAnahtari): boolean {
   if (soru === 's4' || soru === 's5')
     return s.onem.sorunlar.includes('s45') && s.yerlesim?.yon === (soru === 's4' ? 'S4' : 'S5');
-  return s.onem.sorunlar.includes(soru) || (s.onem.bilgiler ?? []).includes(soru);
+  return s.onem.sorunlar.some((k) => k === soru) || (s.onem.bilgiler ?? []).includes(soru);
 }
 
 export const sorunluMu = (s: SpaOzetSatir) => s.onem.sorunlar.length > 0 || s.onem.puan > 0;
@@ -741,6 +819,8 @@ export const CSV_BASLIK = [
   'Non-Glomo',
   'Intranet',
   'Sürüm',
+  'OCP PROD sürümü',
+  'Nginx ↔ OCP',
   'Konfig',
   'Yerleşim',
   '404 riski',
@@ -755,6 +835,15 @@ const kn = (s: SpaOzetSatir, id: SpaOzetFilo) => {
   if (f.olculemedi >= f.n) return 'ölçülemedi';
   return `${f.servisEdilebilir}/${f.n}${f.olculemedi ? ` (${f.olculemedi} ölçülemedi)` : ''}`;
 };
+
+/** V CSV hücreleri: [OCP PROD sürümü, Nginx ↔ OCP]; PROD değilse boş, Admin değilse "yetki gerekir". */
+function ocpCsv(s: SpaOzetSatir): [string, string] {
+  const o = s.ocpSurum;
+  if (!o) return s.deploy ? ['yetki gerekir', 'yetki gerekir'] : ['', ''];
+  const etiket = o.ocpEtiketleri.join(' ') || 'ölçülemedi';
+  const hukum = o.durum === 'olculemedi' ? `ölçülemedi: ${ocpSebebi(o.sebep)}` : ocpCipi(o).metin;
+  return [etiket, hukum];
+}
 
 export function csvSatirlari(satirlar: readonly SpaOzetSatir[]): string[][] {
   return satirlar.map((s) => [
@@ -776,6 +865,7 @@ export function csvSatirlari(satirlar: readonly SpaOzetSatir[]): string[][] {
     kn(s, 'nonglomo'),
     kn(s, 'intranet'),
     s.surum ? surumCipi(s.surum.durum).metin : '',
+    ...ocpCsv(s),
     s.config ? (s.config.durum === 'sorunlu' ? s.config.kodlar.join(' ') : s.config.durum) : '',
     s.yerlesim
       ? `${s.yerlesim.durum}${s.yerlesim.yon ? ` ${s.yerlesim.yon}` : ''}`
@@ -808,6 +898,7 @@ export const SUNUCU_CSV_BASLIK = [
   'İçerik',
   'Config',
   'Conf imzası',
+  'OCP ile',
   'Çoğunluktan farklı',
   'Ölçüm',
   'Son görülme',
@@ -842,6 +933,7 @@ export function sunucuCsvSatirlari(
       r.icerik || '',
       r.config || '',
       confCsv(r),
+      ocpHucreMetni(r.ocpKarsilastirma),
       r.cogunluktanFark.join(' '),
       r.olcum,
       r.seenAt || '',

@@ -7,14 +7,17 @@
 //
 // DÜZEN (eleştiri bulgu 10): üstte tek satır veri sağlığı; üç bant, her biri tek cümleyle başlar:
 //   A Sınıflama    ortam × internet / intranet / uyumsuz / belirsiz matrisi (hücre süzgeçtir)
-//   B PROD Nginx   Deploy (S2) · Sürüm (S3) · Konfig (S6) · Eşlenik (S7) — ortam süzgecinden bağımsız, hep PROD
+//   B PROD Nginx   Deploy (S2) · Sürüm (S3) · Konfig (S6) · Eşlenik (S7) · OCP sürümü (bilgi, yalnız Admin) —
+//                  ortam süzgecinden bağımsız, hep PROD
 //   C Risk         Yanlış filoda (S4 + S5) · 404 riski (S8 + intranet eksik; yalnız DNS geçiş kapsamında:
 //                  2026-12-01 kararıyla ilk etiketinde "-app-" geçen host'lar toptan intranet Nginx'e geçer)
-// Kart tıklaması tabloyu süzer ve adrese yazar (?soru=), ikinci tık kaldırır. Tablo 7 sütun; satır açılınca
+// Kart tıklaması tabloyu süzer ve adrese yazar (?soru=), ikinci tık kaldırır. Tablo 7 sütun (Admin'de 8: OCP ↔
+// Nginx); satır açılınca
 // sunucu / route / trafik / neden (SpaEnvanterOzetSatir). Süzgeç, sıralama, adres ve CSV: spaEnvanterOzetSaf.ts.
 //
 // YETKİ: networkDomain ve ondan türeyen sınıf yalnız Admin'e (sunucu Admin dışına sınıfsız yanıt verir);
-// o hücre ve kartlar "yetki gerekir" yazar. Sürüm, paket, konfig ve route herkese açık.
+// o hücre ve kartlar "yetki gerekir" yazar. Sürüm, paket, konfig ve route herkese açık. OCP sürüm karşılaştırması
+// (V) kullanıcı kararıyla yalnız Admin'e: Admin olmayana sütun gösterilmez, kart "yetki gerekir".
 // "Ölçülemedi" hiçbir yerde "yok" ya da "0" yazılmaz.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -104,6 +107,16 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
   if (!data) return <LoadingLogo compact />;
 
   const admin = !!data.yetki?.admin;
+  const basliklar = [
+    'Uygulama',
+    'Ortam',
+    'Sınıf',
+    'PROD Nginx',
+    'Sürüm',
+    ...(admin ? ['OCP ↔ Nginx'] : []),
+    'Sorunlar',
+    'Trafik',
+  ];
   const soruSec = (s: Z.SoruAnahtari) => yaz(Z.soruSec(durum, s));
   const csvGorunen = () => downloadCsv('spa-envanter-ozeti', Z.CSV_BASLIK, Z.csvSatirlari(gorunen));
   // CSV hatası ekranı silmez (liste yerinde kalır); bildirimle söylenir.
@@ -169,19 +182,17 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
           <table className="w-full text-xs border-collapse">
             <thead>
               <tr style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
-                {['Uygulama', 'Ortam', 'Sınıf', 'PROD Nginx', 'Sürüm', 'Sorunlar', 'Trafik'].map(
-                  (b) => (
-                    <th key={b} className="px-2 py-2 text-left font-semibold whitespace-nowrap">
-                      {b}
-                    </th>
-                  ),
-                )}
+                {basliklar.map((b) => (
+                  <th key={b} className="px-2 py-2 text-left font-semibold whitespace-nowrap">
+                    {b}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {gorunen.length === 0 && (
                 <TableEmptyRow
-                  colSpan={7}
+                  colSpan={basliklar.length}
                   title={data.okunamadi.spa ? 'SPA keşfi okunamadı.' : 'Süzgece uyan uygulama yok.'}
                   description={
                     durum.sorunlu && !durum.soru
@@ -194,6 +205,8 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
                 <Satir
                   key={s.anahtar}
                   s={s}
+                  admin={admin}
+                  sutun={basliklar.length}
                   acik={durum.ac === s.anahtar}
                   onToggle={() => yaz({ ...durum, ac: durum.ac === s.anahtar ? null : s.anahtar })}
                   onOpen={onOpen}
@@ -263,6 +276,10 @@ function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
   if (id === 'dynatrace') return x.scanDate ? `son tarama ${x.scanDate}` : '';
   if (id === 'rp')
     return x.configTarih ? `config ${x.configTarih}, trafik ${x.trafikTarih || '—'}` : '';
+  if (id === 'ocp')
+    return x.toplam
+      ? `${x.olculen ?? '—'}/${x.toplam} PROD uygulamasında etiket okundu${x.bayat ? `; ${x.bayat} bayat` : ''}${x.kesildi ? '; satır tavanı aşıldı' : ''}`
+      : 'App Hub filo taramasında PROD satırı yok';
   return '';
 }
 
@@ -641,7 +658,7 @@ function BantB({
         <span className="font-semibold">PROD Nginx sağlığı. </span>
         <span data-testid="ozet-cumle-b">{cumle}</span>
       </div>
-      <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Kart
           {...ortak}
           anahtar="s2"
@@ -717,6 +734,31 @@ function BantB({
                 Karşılaştırılan: {Z.ESLENIK_KARSILASTIRILAN}
               </div>
             </div>
+          }
+        />
+        <Kart
+          {...ortak}
+          anahtar="ocp"
+          aktif={durum.soru === 'ocp'}
+          baslik="Nginx sürümü OCP’den farklı (bilgi)"
+          kart={kt?.ocp}
+          alt={
+            <>
+              <div>
+                geride {fmtNumber(kir(kt?.ocp, 'nginx-geride'))} · ileride{' '}
+                {fmtNumber(kir(kt?.ocp, 'nginx-ileride'))} · farklı{' '}
+                {fmtNumber(kir(kt?.ocp, 'farkli'))}
+              </div>
+              <div>OCP ile aynı {fmtNumber(kir(kt?.ocp, 'esit'))}</div>
+              {(kt?.ocp?.bayat ?? 0) > 0 && (
+                <div title="OCP okuması 2 × tarama aralığından eski: hüküm verilmedi">
+                  bayat {fmtNumber(kt!.ocp!.bayat!)}
+                </div>
+              )}
+              <div style={{ color: 'var(--text-muted)' }}>
+                Sorun sayılmaz; sıralama (geride / ileride) MAKUL.
+              </div>
+            </>
           }
         />
       </div>
@@ -1046,16 +1088,21 @@ function Suzgecler({
 
 function Satir({
   s,
+  admin,
+  sutun,
   acik,
   onToggle,
   onOpen,
 }: {
   s: SpaOzetSatir;
+  admin: boolean;
+  sutun: number;
   acik: boolean;
   onToggle: () => void;
   onOpen: (host: string) => void;
 }) {
   const sinif = Z.sinifCipi(s);
+  const ocp = Z.ocpCipi(s.ocpSurum);
   const surum = s.surum ? Z.surumCipi(s.surum.durum) : null;
   const trafik = Z.trafikMetni(s);
   const sorunlar = Z.sorunCipleri(s);
@@ -1134,6 +1181,22 @@ function Satir({
             <span style={{ color: 'var(--text-muted)' }}>—</span>
           )}
         </td>
+        {admin && (
+          <td className="px-2 py-1.5" data-testid="ozet-ocp">
+            {s.ocpSurum ? (
+              <Pill tone={ocp.ton} title={ocp.title}>
+                {ocp.metin}
+              </Pill>
+            ) : (
+              <span
+                style={{ color: 'var(--text-muted)' }}
+                title="OCP sürüm karşılaştırması yalnız PROD için"
+              >
+                —
+              </span>
+            )}
+          </td>
+        )}
         <td className="px-2 py-1.5">
           <div className="flex flex-wrap gap-1" data-testid="ozet-sorunlar">
             {sorunlar.length === 0 ? (
@@ -1155,7 +1218,7 @@ function Satir({
       </tr>
       {acik && (
         <tr>
-          <td colSpan={7} className="px-2 pb-3" style={{ background: 'var(--bg-elevated)' }}>
+          <td colSpan={sutun} className="px-2 pb-3" style={{ background: 'var(--bg-elevated)' }}>
             <SpaEnvanterOzetSatir satir={s} onOpen={onOpen} />
           </td>
         </tr>

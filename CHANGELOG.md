@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (Nginx Hub › SPA Uygulamaları › Özet: Nginx sürümü ↔ OCP PROD imaj etiketi, 2026-12-02; yalnız Admin, bilgi kartı)
+
+- **Yeni bilgi kartı "Nginx sürümü OCP’den farklı (bilgi)"** (PROD Nginx bandı, 5. kart) ve tabloda **OCP ↔ Nginx** sütunu: PROD SPA'nın Nginx'teki paket `.version`'u, OCP PROD cluster'larında koşan imaj etiketiyle karşılaştırılır: OCP ile aynı / Nginx geride / Nginx ileride / farklı / ölçülemedi / Nginx'te paket yok. Kart sayısı = kartın süzdüğü satır (`?soru=ocp`); **puansız**: satırı "sorunlu" yapmaz, önem sırası ve öteki kart sayıları değişmez. Sıralama (geride / ileride) yalnız iki taraf da aynı ekli `X.Y.Z[-N]` biçimindeyse (MAKUL); ek farkı, `latest`, git sha "farklı".
+- **Yalnız Admin** (kullanıcı kararı): App Hub verisi olduğu için Admin olmayana sütun gösterilmez, kart "yetki gerekir", `?soru=ocp` derin linki uygulanmaz; yanıtta `ocpSurum` null ve veri sağlığı kaynağı `yetki-yok`. Admin dışı yanıt OCP verisinden bağımsız (birebir aynı).
+- **Ölçülemedi ≠ aynı:** OCP okunamadı, uygulamanın PROD cluster'ı keşifte yok, beklenen PROD cluster'ının okuması yok (satır tavanı kestiyse sebep `kesildi`), imaj yolu `<namespace>/<uygulama>` değil, digest / etiketsiz, birden çok etiket ya da okuma 2 × tarama aralığından eski (bayat: hüküm yok, etiket ipucunda) ise "ölçülemedi" + sebep. Bir PROD cluster'ı ya da Nginx sunucusu ölçülemediyse "aynı" denmez; kanıtlı fark (geride / ileride / farklı) kalır.
+- Kaynak: App Hub saatlik filo taraması (`app_hub_ocp_filo`), yalnız kurum ayarındaki ARK PROD cluster'ları (`ocp.ortamKumeleri.ark.prod`) ve `-prod` namespace'ler; tam tarama JSON'u Portal'a taşınmaz (OPENJSON, `TOP 50001` + kesilme tespiti). Yeni okuyucu `server/app-hub/ocp-surum.cjs`. "Koşan etiket" kuralı Intranet SPA paket kurulumuyla **ortak** (`anaImajEtiketi`; paket kurulumu davranışı aynı).
+- Veri sağlığı şeridine 6. kaynak **OCP sürümü (App Hub)** (okunamadı / ölçülmedi / bayat / kısmi / taze); "Veri: x/6 kaynak taze". Satır ayrıntısı › Sunucular: **OCP PROD imajı** tablosu (cluster, etiket, durum, okuma zamanı, tam imaj yolu) ve sunucu başına **OCP ile** sütunu. CSV: `OCP PROD sürümü`, `Nginx ↔ OCP` (Sürüm'den sonra); sunucu CSV'sinde `OCP ile`.
+- Test: `app-hub-ocp-surum` OS1-OS4 (yeni), `sinirsiz-db-okumalari` DB9, `spa-envanter-ozet` SO30-SO32, `spa-envanter-birlestir` EB20-EB21 ve EB5 (6 kaynak: kapsam genişledi, gevşeme değil) / EB8 (üç okuyucu tek hesap), `servis-envanter` SE20 (OCP okuyucusu da sahte), ekran OZ19 / OZ19b ve OZ17 (6 kaynak). `server/katalog/tablolar.json`: `app_hub_ocp_filo` okuyanlarına Özet eklendi; `index.cjs` ve `paket-kurulum.cjs` satır başvuruları kaydırıldı.
+
 ### Fixed (Nginx Hub › SPA Uygulamaları › Özet: conf içerik imzası düzeltmeleri, 2026-12-02; S6 / S7 SAYILARI DEĞİŞEBİLİR)
 
 - **Kendi host adı tire / nokta komşuluğunda da normalize edilir** (`orngxp40-access.log`, `server_name kart-orngxp40...`): aynı iki sunucu artık yanlış `CONF_FARKLI` almaz (önce yalnız `_` sınırdı).

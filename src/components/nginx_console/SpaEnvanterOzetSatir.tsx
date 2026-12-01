@@ -1,6 +1,7 @@
 // src/components/nginx_console/SpaEnvanterOzetSatir.tsx — SPA Envanter Özeti'nde açılan satır (2026-12-01).
 //
-// Sekmeler: Sunucular (PROD; uygulama × sunucu, filo ve site gruplu, çoğunluktan farklı hücre vurgulu) ·
+// Sekmeler: Sunucular (PROD; uygulama × sunucu, filo ve site gruplu, çoğunluktan farklı hücre vurgulu; Admin'e
+// ayrıca OCP PROD imajı tablosu ve sunucu başına "OCP ile" sütunu) ·
 // Route'lar (uzun / kısa DNS / özel alan adı; kısa DNS sınıfa katılmaz) · Trafik (Dynatrace, RP) · Neden
 // (her hüküm için bir cümle; spaEnvanterOzetSaf.ts nedenler). Veri satır açılınca AYRI uçtan gelir
 // (/spa-discovery/envanter/ozet/uygulama); liste yanıtında sunucu satırı yoktur.
@@ -114,7 +115,79 @@ export default function SpaEnvanterOzetSatir({
   );
 }
 
+const OCP_OKUMA: Record<string, string> = {
+  ok: 'okundu',
+  'okuma-yok': 'okuma yok',
+  kesildi: 'satır tavanı kesti',
+  'json-bozuk': 'tarama kaydı bozuk',
+  'imaj-yok': 'imaj yok',
+  'imaj-yolu-farkli': 'imaj yolu <namespace>/<uygulama> değil',
+  'cok-etiket': 'birden çok etiket',
+  digest: 'digest ile (etiket yok)',
+  etiketsiz: 'etiket yok / biçim dışı',
+};
+
+/** Yalnız Admin (V): beklenen PROD cluster'ı başına OCP okuması; ölçülemeyen satır "—" değil sebebini yazar. */
+function OcpImaj({ clusterlar }: { clusterlar: NonNullable<SpaOzetAyrinti['ocp']>['clusterlar'] }) {
+  return (
+    <div className="space-y-1" data-testid="ozet-ocp-imaj">
+      <div className="font-semibold">OCP PROD imajı</div>
+      <table className="w-full text-xs border-collapse">
+        <thead>
+          <tr style={{ color: 'var(--text-secondary)' }}>
+            {['Cluster', 'Etiket', 'Durum', 'Okuma', 'İmaj'].map((b) => (
+              <th key={b} className="px-2 py-1 text-left whitespace-nowrap">
+                {b}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {clusterlar.map((c) => (
+            <tr
+              key={c.cluster}
+              className="border-t"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <td className="px-2 py-1">{c.cluster}</td>
+              <td className="px-2 py-1 whitespace-nowrap">{c.etiket ?? 'ölçülemedi'}</td>
+              <td className="px-2 py-1">
+                <Pill tone={c.durum === 'ok' ? 'success' : 'neutral'}>
+                  {OCP_OKUMA[c.durum] || c.durum}
+                </Pill>
+                {c.bayat && (
+                  <span className="ml-1">
+                    <Pill tone="warning">bayat</Pill>
+                  </span>
+                )}
+              </td>
+              <td className="px-2 py-1 whitespace-nowrap">
+                {c.alinma ? fmtDateTime(c.alinma) : '—'}
+              </td>
+              <td className="px-2 py-1 break-all">{c.imaj ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) => void }) {
+  const ocp = !!d.ocp;
+  const basliklar = [
+    'Sunucu',
+    'Kurulum',
+    'Paket',
+    'Tanımlı',
+    'Sürüm',
+    ...(ocp ? ['OCP ile'] : []),
+    'İçerik',
+    'Config',
+    'Conf imzası',
+    'nginx -t',
+    'Ölçüm',
+  ];
   const gruplar = new Map<string, SpaOzetSunucu[]>();
   for (const s of d.sunucular) {
     const k = `${s.filo}|${s.site || ''}`;
@@ -126,22 +199,12 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
       ? { background: 'var(--status-warning-bg)', color: 'var(--status-warning-text)' }
       : undefined;
   return (
-    <div className="overflow-x-auto max-w-full" data-testid="ozet-sunucular">
+    <div className="overflow-x-auto max-w-full space-y-2" data-testid="ozet-sunucular">
+      {d.ocp && <OcpImaj clusterlar={d.ocp.clusterlar} />}
       <table className="w-full text-xs border-collapse">
         <thead>
           <tr style={{ color: 'var(--text-secondary)' }}>
-            {[
-              'Sunucu',
-              'Kurulum',
-              'Paket',
-              'Tanımlı',
-              'Sürüm',
-              'İçerik',
-              'Config',
-              'Conf imzası',
-              'nginx -t',
-              'Ölçüm',
-            ].map((b) => (
+            {basliklar.map((b) => (
               <th key={b} className="px-2 py-1 text-left whitespace-nowrap">
                 {b}
               </th>
@@ -155,7 +218,7 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
             return (
               <React.Fragment key={k}>
                 <tr>
-                  <td colSpan={10} className="px-2 pt-2 font-semibold">
+                  <td colSpan={basliklar.length} className="px-2 pt-2 font-semibold">
                     {Z.FILO_ADI[filo as keyof typeof Z.FILO_ADI] || filo}
                     {site ? ` · ${site}` : ''}
                     {beklenen && (
@@ -210,6 +273,11 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
                       <td className="px-2 py-1 whitespace-nowrap" style={vurgu(s, 'version')}>
                         {s.version ?? '—'}
                       </td>
+                      {ocp && (
+                        <td className="px-2 py-1 whitespace-nowrap" data-testid="ozet-ocp-hucre">
+                          {Z.ocpHucreMetni(s.ocpKarsilastirma)}
+                        </td>
+                      )}
                       <td className="px-2 py-1 font-mono" style={vurgu(s, 'icerik')}>
                         {s.icerik ?? '—'}
                       </td>

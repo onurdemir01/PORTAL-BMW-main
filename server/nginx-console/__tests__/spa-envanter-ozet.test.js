@@ -53,6 +53,13 @@
 //   SO28 configHukmu conf farkli -> CONF_FARKLI + azinlik sunucu sorunlu; conf olculemedi -> 'ok' DENMEZ;
 //        degerlendirilmeyen filo sayilmaz; esleniklik 'conf' alani; conf olculemedi -> S7 'esit' DENMEZ
 //   SO29 esleniklik her alan farkliyken alanlar = ESLENIK_ALANLARI (ayni sira; istemci kart metni bu liste)
+//   SO30 V surumAyristir / surumKarsilastir: metin aynisi esit; ayni ekli 'X.Y.Z[-N][-ek]' sayisal geride /
+//        ileride; yalniz ek farki, bicim disi (latest, sha) ve sayisi esit yazimi farkli surum 'farkli'
+//   SO31 V ocpSurumHukmu: OCP okunamadi / PROD cluster yok / okuma yok (kesildi ayri) / digest -> olculemedi;
+//        eksik cluster ya da olculemeyen Nginx sunucusu 'esit' DEMEZ ama kanitli farki tutar (kismi); bayat
+//        okuma hukum vermez, etiketi korur; paket yok uygulanamaz; iki filo / iki cluster etiketi farkli
+//   SO32 V ocp bilgi karti: sayi = SORU_SUZGECI.ocp (yalniz PROD, yalniz fark), olculemedi / bayat ayri;
+//        puan ve sorunlar ocpSurum'dan bagimsiz, eslesen satir onem.bilgiler'de; KATMAN'da yok
 'use strict';
 
 const { test } = require('node:test');
@@ -1652,4 +1659,148 @@ test('SO29 esleniklik tum alanlar farkli -> alanlar = ESLENIK_ALANLARI', () => {
     [...O.ESLENIK_ALANLARI],
     JSON.stringify(dep.filolar.glomo),
   );
+});
+
+// ── V: Nginx .version <-> OCP PROD imaj etiketi (2026-12-02) ─────────────────────────────────────────────────
+
+test('SO30 surumAyristir / surumKarsilastir: esit, geride, ileride; ek farki ve bicim disi farkli', () => {
+  assert.deepEqual(O.surumAyristir(' 1.2.3-10-prod '), { sayilar: [1, 2, 3, 10], ek: 'prod' });
+  assert.deepEqual(O.surumAyristir('1.2.3'), { sayilar: [1, 2, 3, -1], ek: '' });
+  assert.equal(O.surumAyristir('latest'), null);
+  const tablo = [
+    ['1.2.3-10-prod', '1.2.3-10-prod', 'esit'],
+    [' 1.2.3-10-prod', '1.2.3-10-prod ', 'esit'],
+    ['1.2.3-9-prod', '1.2.3-10-prod', 'geride'],
+    ['1.2.2-10-prod', '1.2.3-1-prod', 'geride'],
+    ['1.10.0-1-prod', '1.9.0-1-prod', 'ileride'],
+    ['1.2.3-11-prod', '1.2.3-10-prod', 'ileride'],
+    ['1.2.3-10-PROD', '1.2.3-11-prod', 'geride'],
+    // Yalniz ek farkli: ayni sayilar esit DEGIL.
+    ['1.2.3-10-prod', '1.2.3-10-test', 'farkli'],
+    ['1.2.3-10-prod', 'latest', 'farkli'],
+    ['a1b2c3d', 'a1b2c3e', 'farkli'],
+    ['1.2.3', '1.2.3-1-prod', 'farkli'],
+    // Sayilar esit ama yazim farkli (onde sifir): esit DENMEZ.
+    ['1.02.3-1-prod', '1.2.3-1-prod', 'farkli'],
+    ['', '', 'farkli'],
+  ];
+  for (const [n, o, b] of tablo) assert.equal(O.surumKarsilastir(n, o), b, `${n} / ${o}`);
+});
+
+const ocpOk = (cluster, etiket, o = {}) => ({
+  cluster,
+  etiket,
+  imaj: `registry.sirket.invalid/kart-prod/kart-ui:${etiket}`,
+  durum: 'ok',
+  alinma: '2026-12-02T09:00:00Z',
+  bayat: false,
+  ...o,
+});
+const surumV = (durum, surumler) => ({
+  durum,
+  filolar: Object.fromEntries(
+    Object.entries(surumler).map(([id, v]) => [
+      id,
+      { varyantlar: v.map(([version, n]) => ({ version, hosts: new Array(n).fill('ORNGXP40') })) },
+    ]),
+  ),
+});
+
+test('SO31 ocpSurumHukmu: olculemedi esit DENMEZ; bayat etiketi korur; kismi farki tutar; uygulanamaz', () => {
+  const h = (ocp, surum, beklenen = ['orocpprod1']) =>
+    O.ocpSurumHukmu({ ocp, beklenenCluster: beklenen, surum });
+  const u = (...c) => ({ uygulama: { clusterlar: c } });
+  const ayni = surumV('ayni', { intranet: [['1.0.0-1-prod', 2]] });
+
+  const esit = h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), ayni);
+  assert.deepEqual(
+    [esit.durum, esit.ocpEtiket, esit.kismi, esit.sebep],
+    ['esit', '1.0.0-1-prod', false, null],
+  );
+  assert.deepEqual(esit.nginx, [{ version: '1.0.0-1-prod', sayi: 2, karsilastirma: 'esit' }]);
+
+  const ok = h({ okunamadi: 'db yok' }, ayni);
+  assert.deepEqual([ok.durum, ok.sebep], ['olculemedi', 'ocp-okunamadi: db yok']);
+  assert.equal(h(u(), ayni, []).sebep, 'prod-cluster-yok');
+
+  // Beklenen PROD cluster'inin okumasi yok: kesilmediyse okuma-yok, kesildiyse kesildi.
+  const yok = h(u(), ayni);
+  assert.deepEqual([yok.durum, yok.sebep, yok.eksikCluster], ['olculemedi', 'ocp: okuma-yok', 1]);
+  assert.equal(h({ ...u(), kesildi: true }, ayni).sebep, 'ocp: kesildi');
+  const dig = h(u(ocpOk('orocpprod1', null, { durum: 'digest' })), ayni);
+  assert.deepEqual([dig.durum, dig.sebep], ['olculemedi', 'ocp: digest']);
+  // Sozlesme: 'ok' olmayan okumanin (etiketi dolu gelse de) etiketi hukme girmez.
+  const cok = h(u(ocpOk('orocpprod1', '1.0.0-1-prod', { durum: 'cok-etiket' })), ayni);
+  assert.deepEqual([cok.durum, cok.sebep, cok.ocpEtiket], ['olculemedi', 'ocp: cok-etiket', null]);
+
+  // Ikinci PROD cluster'i okunmadi: 'esit' denemez; fark kanitlandiysa hukum kalir (kismi).
+  const iki = ['orocpprod1', 'ORocpprod2'];
+  const eksikEsit = h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), ayni, iki);
+  assert.deepEqual(
+    [eksikEsit.durum, eksikEsit.sebep, eksikEsit.kismi, eksikEsit.eksikCluster],
+    ['olculemedi', 'ocp-cluster-eksik', true, 1],
+  );
+  const eksikGeride = h(u(ocpOk('orocpprod1', '1.0.1-1-prod')), ayni, iki);
+  assert.deepEqual([eksikGeride.durum, eksikGeride.kismi], ['nginx-geride', true]);
+  // Nginx tarafinda olculemeyen sunucu: esit denemez, ileride kalir.
+  const nOlc = surumV('olculemedi', { intranet: [['1.0.0-1-prod', 1]] });
+  assert.equal(h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), nOlc).sebep, 'nginx-kismi');
+  assert.equal(h(u(ocpOk('orocpprod1', '0.9.0-1-prod')), nOlc).durum, 'nginx-ileride');
+
+  // Bayat okuma: hukum yok ama etiket gosterilir.
+  const bayat = h(u(ocpOk('orocpprod1', '1.0.0-1-prod', { bayat: true })), ayni);
+  assert.deepEqual(
+    [bayat.durum, bayat.sebep, bayat.ocpEtiket, bayat.bayat],
+    ['olculemedi', 'ocp-bayat', '1.0.0-1-prod', true],
+  );
+
+  // Paket hicbir PROD Nginx'te yok: 'yok' degil uygulanamaz (S2'nin sorusu).
+  const uyg = h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), { durum: 'uygulanamaz', filolar: {} });
+  assert.equal(uyg.durum, 'uygulanamaz');
+  const surumsuz = h(
+    u(ocpOk('orocpprod1', '1.0.0-1-prod')),
+    surumV('ayni', { intranet: [[null, 2]] }),
+  );
+  assert.deepEqual([surumsuz.durum, surumsuz.sebep], ['olculemedi', 'nginx-olculemedi']);
+
+  // Iki filo etiketin iki yaninda: farkli; cluster'lar farkli etiket: sebep ocp-cluster-farkli.
+  const iki2 = surumV('ayni', { glomo: [['0.9.0-1-prod', 2]], intranet: [['1.1.0-1-prod', 2]] });
+  assert.equal(h(u(ocpOk('orocpprod1', '1.0.0-1-prod')), iki2).durum, 'farkli');
+  const ck = h(
+    u(ocpOk('orocpprod1', '1.0.0-1-prod'), ocpOk('orocpprod2', '1.2.0-1-prod')),
+    surumV('ayni', { intranet: [['1.1.0-1-prod', 2]] }),
+    iki,
+  );
+  assert.deepEqual([ck.durum, ck.sebep, ck.ocpEtiket], ['farkli', 'ocp-cluster-farkli', null]);
+  assert.deepEqual(ck.ocpEtiketleri, ['1.0.0-1-prod', '1.2.0-1-prod']);
+  const ek = h(
+    u(ocpOk('orocpprod1', '1.0.0-1-prod')),
+    surumV('ayni', { intranet: [['1.0.0-1-test', 1]] }),
+  );
+  assert.equal(ek.durum, 'farkli');
+});
+
+test('SO32 ozetle ocp bilgi karti: sayi = suzgec, olculemedi / bayat ayri; puan ve sorunlar degismez', () => {
+  const v = (durum, o = {}) => ({ durum, bayat: false, ...o });
+  const satirlar = [
+    satir({ ocpSurum: v('nginx-geride') }),
+    satir({ ocpSurum: v('farkli') }),
+    satir({ ocpSurum: v('esit') }),
+    satir({ ocpSurum: v('olculemedi', { bayat: true }) }),
+    satir({ ocpSurum: v('olculemedi') }),
+    satir({ ortam: 'test', ocpSurum: v('nginx-ileride') }),
+  ];
+  const k = O.ozetle(satirlar).kartlar.ocp;
+  assert.equal(k.sayi, satirlar.filter(O.SORU_SUZGECI.ocp).length);
+  assert.equal(k.sayi, 2, 'PROD disi satir ya da esit / olculemedi karta girdi');
+  assert.deepEqual([k.olculemedi, k.bayat], [2, 1]);
+  assert.deepEqual(k.kirilim, { 'nginx-geride': 1, farkli: 1, esit: 1, olculemedi: 2 });
+  // Bilgi karti: puan ve sorunlar ocpSurum'suz satirla ayni; eslesen satir yalniz bilgiler'de.
+  for (const r of satirlar) {
+    const ile = O.onemPuani(r);
+    const olmadan = O.onemPuani({ ...r, ocpSurum: null });
+    assert.deepEqual([ile.puan, ile.sorunlar], [olmadan.puan, olmadan.sorunlar]);
+    assert.equal(ile.bilgiler.includes('ocp'), O.SORU_SUZGECI.ocp(r));
+  }
+  assert.ok(!O.KATMAN.some(([kk]) => kk === 'ocp'), 'ocp puanli katmana girdi');
 });

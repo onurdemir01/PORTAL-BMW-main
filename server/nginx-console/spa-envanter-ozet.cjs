@@ -31,6 +31,7 @@
 
 const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
 const { ND_VARSAYILAN, ndBilinen } = require('../app-hub/filo.cjs');
+const { varsayilanSira } = require('../util/siralama.cjs');
 
 const KURAL_TARIHI = '2026-12-01';
 const KIP_ANAHTARI = 'nginx.spaEnvanter.kuralKipi';
@@ -779,6 +780,143 @@ function surumOzeti(filolar) {
   return { durum, fark, filolar: Object.fromEntries(liste) };
 }
 
+// ── V: Nginx .version <-> OCP PROD imaj etiketi (bilgi; yalniz Admin, 2026-12-02) ─────────────────────────────
+// Nginx'teki .version paket zip adidir; Portal paket kurulumu surumu OCP imaj etiketinden alir: ikisi uyumluysa
+// metin AYNI. Siralama (geride / ileride) yalniz iki taraf da 'X.Y.Z[-N][-ek]' bicimindeyse ve ek ayniysa
+// (MAKUL: ayni surumde build numarasinin arttigi varsayilir); aksi her durum 'farkli'.
+
+const OCP_FARK = Object.freeze(new Set(['nginx-geride', 'nginx-ileride', 'farkli']));
+const SURUM_RE = /^(\d+)\.(\d+)\.(\d+)(?:-(\d+))?(?:-([A-Za-z][A-Za-z0-9]*))?$/;
+
+/** '1.2.3-10-prod' -> {sayilar: [1, 2, 3, 10], ek: 'prod'}; build yoksa -1; bicim disi null. */
+function surumAyristir(v) {
+  const m = SURUM_RE.exec(String(v == null ? '' : v).trim());
+  if (!m) return null;
+  return {
+    sayilar: [m[1], m[2], m[3], m[4] ?? '-1'].map(Number),
+    ek: L(m[5] || ''),
+  };
+}
+
+/**
+ * Nginx surumunun OCP etiketine gore konumu: 'esit' | 'geride' | 'ileride' | 'farkli'. Metin (bosluk kirpik)
+ * aynisi esit; ayni ekli iki ayristirilabilir surum sayisal siralanir; ek farki, bicim disi etiket (latest, git
+ * sha) ya da sayilari esit ama yazimi farkli surum 'farkli' (esit DENMEZ).
+ */
+function surumKarsilastir(nginx, ocp) {
+  const a = String(nginx == null ? '' : nginx).trim();
+  const b = String(ocp == null ? '' : ocp).trim();
+  if (a && a === b) return 'esit';
+  const x = surumAyristir(a);
+  const y = surumAyristir(b);
+  if (!x || x.ek !== y?.ek) return 'farkli';
+  for (let i = 0; i < x.sayilar.length; i += 1)
+    if (x.sayilar[i] !== y.sayilar[i]) return x.sayilar[i] < y.sayilar[i] ? 'geride' : 'ileride';
+  return 'farkli';
+}
+
+const OCP_KARSILASTIRMA = Object.freeze({
+  esit: 'esit',
+  geride: 'nginx-geride',
+  ileride: 'nginx-ileride',
+});
+
+/** Nginx surum varyantlari (uygulamanin bulundugu filolar; surum okunmayan sunucu atlanir) -> surum -> sunucu. */
+function nginxSurumleri(surum) {
+  const m = new Map();
+  for (const f of Object.values(surum?.filolar || {}))
+    for (const v of f?.varyantlar || []) {
+      if (v.version == null || String(v.version).trim() === '') continue;
+      const k = String(v.version).trim();
+      m.set(k, (m.get(k) || 0) + (v.hosts?.length ?? v.sayi ?? 0));
+    }
+  return [...m.entries()].sort((a, b) => varsayilanSira(a[0], b[0]));
+}
+
+/**
+ * V hukmu (uygulama satiri; yalniz PROD, yalniz Admin hesabi). Olculemedi != esit: OCP okunamadi, beklenen
+ * PROD cluster'inin okumasi yok / gecersiz, okuma bayat ya da Nginx surumu okunmadiysa hukum verilmez
+ * (bayatta etiketler yine gosterilir). Eksik veriyle 'esit' DENMEZ; farkli / geride / ileride kanitlandigi
+ * sunucuda gecerlidir (kismi: true).
+ * @param {{ocp: {okunamadi?: string|null, kesildi?: boolean,
+ *            uygulama?: {clusterlar: {cluster: string, etiket: string|null, imaj?: string|null, durum: string,
+ *            alinma: string|null, bayat: boolean}[]}|null},
+ *          beklenenCluster: string[], surum: {durum: string, filolar?: Record<string, object>}|null}} g
+ */
+function ocpSurumHukmu(g) {
+  const bos = {
+    ocpEtiket: null,
+    ocpEtiketleri: [],
+    clusterlar: [],
+    eksikCluster: 0,
+    nginx: [],
+    kismi: false,
+    bayat: false,
+  };
+  const ocp = g?.ocp || {};
+  if (ocp.okunamadi)
+    return { ...bos, durum: 'olculemedi', sebep: `ocp-okunamadi: ${ocp.okunamadi}` };
+  const beklenen = [...new Set((g.beklenenCluster || []).map(L).filter(Boolean))].sort(
+    varsayilanSira,
+  );
+  if (!beklenen.length) return { ...bos, durum: 'olculemedi', sebep: 'prod-cluster-yok' };
+  const okumalar = new Map((ocp.uygulama?.clusterlar || []).map((c) => [L(c.cluster), c]));
+  const clusterlar = beklenen.map((cl) => {
+    const c = okumalar.get(cl);
+    if (!c)
+      return {
+        cluster: cl,
+        etiket: null,
+        imaj: null,
+        durum: ocp.kesildi ? 'kesildi' : 'okuma-yok',
+        alinma: null,
+        bayat: false,
+      };
+    return {
+      cluster: c.cluster,
+      etiket: c.etiket ?? null,
+      imaj: c.imaj ?? null,
+      durum: c.durum,
+      alinma: c.alinma ?? null,
+      bayat: !!c.bayat,
+    };
+  });
+  const tamam = clusterlar.filter((c) => c.durum === 'ok');
+  const eksikCluster = clusterlar.length - tamam.length;
+  const ocpEtiketleri = [...new Set(tamam.map((c) => c.etiket))].sort(varsayilanSira);
+  const ocpEtiket = ocpEtiketleri.length === 1 ? ocpEtiketleri[0] : null;
+  const bayat = tamam.some((c) => c.bayat);
+  const temel = { ...bos, ocpEtiket, ocpEtiketleri, clusterlar, eksikCluster, bayat };
+  if (!tamam.length) {
+    const kodlar = [...new Set(clusterlar.map((c) => c.durum))].join(', ');
+    return { ...temel, durum: 'olculemedi', sebep: `ocp: ${kodlar}` };
+  }
+  if (bayat) return { ...temel, durum: 'olculemedi', sebep: 'ocp-bayat' };
+  if (g.surum?.durum === 'uygulanamaz') return { ...temel, durum: 'uygulanamaz', sebep: null };
+  const surumler = nginxSurumleri(g.surum);
+  if (!surumler.length) return { ...temel, durum: 'olculemedi', sebep: 'nginx-olculemedi' };
+  const nginx = surumler.map(([version, sayi]) => ({
+    version,
+    sayi,
+    karsilastirma: ocpEtiket ? surumKarsilastir(version, ocpEtiket) : 'farkli',
+  }));
+  const sonuclar = new Set(
+    surumler.flatMap(([v]) => ocpEtiketleri.map((t) => surumKarsilastir(v, t))),
+  );
+  const durum = sonuclar.size === 1 ? OCP_KARSILASTIRMA[[...sonuclar][0]] || 'farkli' : 'farkli';
+  const sebep = ocpEtiketleri.length > 1 ? 'ocp-cluster-farkli' : null;
+  const kismi = g.surum?.durum === 'olculemedi' || eksikCluster > 0;
+  if (durum === 'esit' && kismi)
+    return {
+      ...temel,
+      nginx,
+      durum: 'olculemedi',
+      sebep: eksikCluster > 0 ? 'ocp-cluster-eksik' : 'nginx-kismi',
+      kismi: true,
+    };
+  return { ...temel, nginx, durum, sebep, kismi };
+}
+
 // ── S4 / S5: yerlesim ─────────────────────────────────────────────────────────────────────────
 
 /**
@@ -1179,7 +1317,7 @@ const SURUM_SORUNLU = new Set(['surum-farkli', 'icerik-farkli', 'bayat-sikistirm
 
 /**
  * Soru (kart) suzgecleri: kartin sayisi ile ?soru=N tablosu AYNI predikattan gelir (degismez, test edilir).
- * S1 tum ortamlar; S2-S8 yalniz PROD.
+ * S1 tum ortamlar; S2-S8 ve ocp yalniz PROD.
  */
 const SORU_SUZGECI = Object.freeze({
   s1: (r) => spaMi(r) && (r.sinif?.sinif === 'uyumsuz' || r.sinif?.sinif === 'belirsiz'),
@@ -1191,6 +1329,8 @@ const SORU_SUZGECI = Object.freeze({
   s6: (r) => prodSpa(r) && r.config?.durum === 'sorunlu',
   s7: (r) => prodSpa(r) && r.esleniklik?.durum === 'farkli',
   s8: (r) => prodSpa(r) && !!r.s8?.risk404,
+  // V (bilgi karti, puansiz): Nginx .version OCP PROD imaj etiketinden farkli (yalniz Admin hesabi doldurur).
+  ocp: (r) => prodSpa(r) && OCP_FARK.has(r.ocpSurum?.durum),
 });
 
 // Onem katmanlari: 404 riski > yerlesim > konfig > deploy > surum > eslenik > uyumsuz > dogrulanmali >
@@ -1213,7 +1353,7 @@ const KATMAN = Object.freeze([
 // onem.bilgiler'e yazilir, istemci soruyaUyar bu listeye de bakar. Her SORU_SUZGECI anahtari ya KATMAN'da ya
 // burada ya da s45'in alt kirilimidir (s4 / s5): SO26 kilitler.
 /** @type {ReadonlyArray<string>} */
-const BILGI_KARTLARI = Object.freeze([]);
+const BILGI_KARTLARI = Object.freeze(['ocp']);
 const PUAN_DOGRULANMALI = 2;
 const PUAN_OLCULEMEDI = 1;
 
@@ -1399,6 +1539,14 @@ function ozetle(satirlar, opt = {}) {
       }),
     ),
     s8: s8Karti(liste),
+    // V bilgi karti: olculemedi / bayat ayri sayilir (sorun sayisina katilmaz, 0 'esit' DEMEK DEGIL).
+    ocp: sade(
+      kart(liste, 'ocp', {
+        kirilim: kirilimOf(prod, (r) => r.ocpSurum?.durum),
+        olculemedi: prod.filter((r) => r.ocpSurum?.durum === 'olculemedi').length,
+        bayat: prod.filter((r) => r.ocpSurum?.bayat).length,
+      }),
+    ),
   };
   return {
     kural: { tarih: KURAL_TARIHI, kip: KURAL_KIPLERI.includes(opt.kip) ? opt.kip : VARSAYILAN_KIP },
@@ -1445,6 +1593,10 @@ module.exports = {
   prodDeploy,
   surumHukmu,
   surumOzeti,
+  OCP_FARK,
+  surumAyristir,
+  surumKarsilastir,
+  ocpSurumHukmu,
   yerlesim,
   confHukmu,
   configHukmu,

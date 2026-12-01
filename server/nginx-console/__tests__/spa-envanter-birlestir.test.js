@@ -49,6 +49,13 @@
 //        'conf imzasi hesaplanamadi: <mesaj>' (harita / kurulum dusmez)
 //   EB19 confOf: bayat sunucunun onbellekteki imzasi kullanilmaz (olculemedi, sebep olcum durumu, conf farki
 //        yok); conf imzasi yalniz '-prod' eksiz ns anahtariyla varsa bulunur (olculdu)
+//   EB20 V (OCP PROD imaj etiketi, yalniz Admin): satir hukmu esit / farkli / nginx-geride / uygulanamaz; bilgi
+//        karti = bilgiler'inde 'ocp' olan satir; puan / sira OCP verisinden bagimsiz; sunucu hucresi
+//        ocpKarsilastirma (surumsuz sunucu null); ayrintida tam imaj; veri sagligi 'ocp'; Admin disi yanit
+//        OCP verisi ne olursa olsun BIREBIR ayni (ocpSurum null, kart yetkiYok, kaynak yetki-yok, hucrede alan yok)
+//   EB21 V olculemedi != esit: bayat okuma (etiket korunur, hucre olculemedi), kesilen okuma (sebep kesildi,
+//        kaynak kismi), ikinci PROD cluster'i okunmadi (esit DENMEZ), okuyucu hatasi (her PROD satiri
+//        sebepli olculemedi, kart olculemedi sayisi); index.cjs okuyucu haritasi ocp hatasini sebebiyle tasir
 'use strict';
 
 const { test } = require('node:test');
@@ -491,7 +498,7 @@ test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
   const h = B.ozetKur(girdi({ veriler: v }));
   const vs = h.admin.veriSagligi;
   const kaynakAdlari = Object.keys(vs).filter((k) => k !== 'ozet');
-  assert.deepEqual(kaynakAdlari, ['kesif', 'nd', 'dokum', 'dynatrace', 'rp']);
+  assert.deepEqual(kaynakAdlari, ['kesif', 'nd', 'dokum', 'dynatrace', 'rp', 'ocp']);
   assert.deepEqual(kaynakAdlari, [...B.VERI_KAYNAK_ADLARI], 'yanit kaynak listesinden uretilmedi');
   assert.equal(vs.ozet.toplam, kaynakAdlari.length, 'toplam kaynak sayisindan sayilmadi');
   assert.equal(
@@ -501,6 +508,10 @@ test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
   );
   const yv = h.yetkisiz.veriSagligi;
   assert.deepEqual(yv.nd, { durum: 'yetki-yok' }, 'networkDomain sagligi Admin disina gitti');
+  assert.deepEqual(yv.ocp, { durum: 'yetki-yok' }, 'OCP surum sagligi Admin disina gitti');
+  // OCP okuyucusu verilmedi: 'olculmedi' / bos DEGIL, okunamadi + sebep.
+  assert.equal(vs.ocp.durum, 'okunamadi');
+  assert.ok(vs.ocp.sebep);
   assert.deepEqual(Object.keys(yv), Object.keys(vs), 'Admin disi kaynak listesi farkli');
   assert.equal(yv.ozet.toplam, kaynakAdlari.length);
   assert.equal(vs.dokum.durum, 'bayat');
@@ -520,7 +531,7 @@ test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
   assert.equal(vs.dynatrace.durum, 'taze');
   assert.equal(vs.rp.durum, 'taze');
   assert.equal(vs.nd.durum, 'taze');
-  assert.deepEqual(vs.ozet, { taze: 3, toplam: 5 });
+  assert.deepEqual(vs.ozet, { taze: 3, toplam: 6 });
   // Bayat sunucu varken surum 'ayni', deploy 'tam' ya da 'yok' denmez.
   const kart = satirOf(h.admin, 'kart-prod');
   assert.equal(kart.surum.durum, 'olculemedi');
@@ -614,12 +625,16 @@ function cagir(fn, query, role, opts) {
 }
 
 function sahteKaynaklar() {
-  const sayac = { nd: 0, spa: 0 };
+  const sayac = { nd: 0, spa: 0, ocp: 0 };
   const opts = {
     kural: { kip: 'gecis', kaynak: 'varsayilan', hata: null },
     ndOku: async () => {
       sayac.nd += 1;
       return { sonKosu: null, kesildi: false, uygulamalar: ndListe() };
+    },
+    ocpSurumOku: async () => {
+      sayac.ocp += 1;
+      return { sonKosu: null, kesildi: false, uygulamalar: [] };
     },
     spaHesap: async () => {
       sayac.spa += 1;
@@ -644,7 +659,11 @@ test('EB8 uclar: Admin / Admin disi, onbellek, tek hesap, fresh, fail-loud, 400 
 
   // Ayni anda gelen iki istek tek hesap.
   const [a, u] = await Promise.all([cagir(ozet, {}, 'Admin', opts), cagir(ozet, {}, 'User', opts)]);
-  assert.deepEqual([sayac.nd, sayac.spa], [1, 1], 'es zamanli istekler iki hesap baslatti');
+  assert.deepEqual(
+    [sayac.nd, sayac.spa, sayac.ocp],
+    [1, 1, 1],
+    'es zamanli istekler iki hesap baslatti',
+  );
   assert.equal(a.durum, 200);
   assert.equal(a.govde.yetki.admin, true);
   assert.equal(satirOf(a.govde, 'kart-prod').sinif.sinif, 'intranet');
@@ -1262,6 +1281,7 @@ function glomoDokumleri(baslikOf) {
 const ebKaynaklari = () => ({
   kural: { kip: 'gecis', kaynak: 'varsayilan', hata: null },
   ndOku: async () => ({ sonKosu: null, kesildi: false, uygulamalar: [] }),
+  ocpSurumOku: async () => ({ sonKosu: null, kesildi: false, uygulamalar: [] }),
   spaHesap: async () => ({
     apps: [app('kart-prod', 'kart-ui', internet)],
     coverage: { clusters: [{ cluster: 'orocpprod1', bucket: 'guncel' }] },
@@ -1362,4 +1382,184 @@ test('EB19 confOf: bayat sunucunun onbellekteki imzasi kullanilmaz; -prod eksiz 
   const s2 = B.ayrintiYaniti(B.ozetKur(girdi({ veriler: v2 })), 'kart-prod', 'kart-ui', true);
   for (const s of s2.sunucular.filter((x) => x.filo === 'intranet'))
     assert.deepEqual([s.confDurum, s.conf], ['olculdu', 'k'.repeat(12)], s.host);
+});
+
+// ── V: Nginx .version <-> OCP PROD imaj etiketi (yalniz Admin, 2026-12-02) ───────────────────────────────────
+
+const ocpU = (ns, uygulama, etiket, o = {}) => ({
+  namespace: ns,
+  uygulama,
+  clusterlar: [
+    {
+      cluster: 'orocpprod1',
+      etiket,
+      imaj: `registry.sirket.invalid/${ns}/${uygulama}:${etiket}`,
+      durum: 'ok',
+      alinma: TAZE,
+      bayat: false,
+      ...o,
+    },
+  ],
+});
+const ocpListe = () => [
+  ocpU('kart-prod', 'kart-ui', '1.0.0-1-prod'),
+  ocpU('hesap-prod', 'hesap-ui', '1.0.1-1-prod'),
+  ocpU('kredi-prod', 'kredi-ui', '1.0.2-1-prod'),
+  ocpU('odeme-prod', 'odeme-ui', '2.0.0-1-prod'),
+];
+/** SPA kesfi satirlari PROD cluster'inda (kesif satirinin clusters alani) + verilen OCP okumasi. */
+function ocpGirdisi(ocp, apps = spaApps().map((a) => ({ ...a, clusters: ['orocpprod1'] }))) {
+  const g = girdi({ spa: { apps } });
+  return ocp === undefined ? g : { ...g, ocp };
+}
+const ocpTaze = (o = {}) => ({
+  okunamadi: null,
+  kesildi: false,
+  sonKosu: null,
+  uygulamalar: ocpListe(),
+  ...o,
+});
+
+test('EB20 V: hukum, bilgi karti, sunucu hucresi, ayrinti; Admin disi OCP verisinden bagimsiz', () => {
+  const h = B.ozetKur(ocpGirdisi(ocpTaze()));
+  const y = h.admin;
+  const durum = (ns) => satirOf(y, ns).ocpSurum?.durum;
+  assert.equal(durum('kart-prod'), 'esit');
+  assert.equal(durum('hesap-prod'), 'farkli', 'iki Nginx surumu (biri esit) farkli olmadi');
+  assert.equal(durum('kredi-prod'), 'nginx-geride');
+  assert.equal(durum('odeme-prod'), 'uygulanamaz', "Nginx'te paket yok 'yok' / 'farkli' sayildi");
+  assert.deepEqual(
+    [satirOf(y, 'zayif-prod').ocpSurum.durum, satirOf(y, 'zayif-prod').ocpSurum.sebep],
+    ['olculemedi', 'ocp: okuma-yok'],
+  );
+  assert.equal(satirOf(y, 'bilgi-test').ocpSurum, null, 'PROD disi satira V hukmu yazildi');
+  const kredi = satirOf(y, 'kredi-prod').ocpSurum;
+  assert.equal(kredi.ocpEtiket, '1.0.2-1-prod');
+  assert.deepEqual(kredi.clusterlar[0], {
+    cluster: 'orocpprod1',
+    etiket: '1.0.2-1-prod',
+    durum: 'ok',
+    alinma: TAZE,
+    bayat: false,
+  });
+  assert.equal('imaj' in kredi.clusterlar[0], false, 'liste yanitinda tam imaj yolu var');
+  // Bilgi karti: sayi = bilgiler'inde 'ocp' olan satir; sorun sayilmaz.
+  assert.equal(y.kartlar.ocp.sayi, 2);
+  assert.equal(
+    y.kartlar.ocp.sayi,
+    y.satirlar.filter((s) => (s.onem.bilgiler || []).includes('ocp')).length,
+  );
+  assert.ok(y.satirlar.every((s) => !s.onem.sorunlar.includes('ocp')));
+  // Puan ve sira OCP verisinden bagimsiz.
+  const h0 = B.ozetKur(ocpGirdisi(undefined));
+  assert.deepEqual(
+    y.satirlar.map((s) => [s.anahtar, s.onem.puan, s.onem.sorunlar]),
+    h0.admin.satirlar.map((s) => [s.anahtar, s.onem.puan, s.onem.sorunlar]),
+  );
+  // Sunucu hucresi (Admin): her sunucunun .version'u etikete gore; paketsiz sunucu null.
+  const a = B.ayrintiYaniti(h, 'hesap-prod', 'hesap-ui', true);
+  const hucre = Object.fromEntries(a.sunucular.map((s) => [s.host, s.ocpKarsilastirma]));
+  assert.deepEqual(hucre, {
+    ORNGXP40: 'geride',
+    ORNGXP41: null,
+    ORNGXP44: null,
+    ORNGXP45: null,
+    ORNGXP50: 'geride',
+    ORNGXP51: 'esit',
+  });
+  assert.match(a.ocp.clusterlar[0].imaj, /^registry\.sirket\.invalid\/hesap-prod\/hesap-ui:/);
+  assert.deepEqual(
+    [y.veriSagligi.ocp.durum, y.veriSagligi.ocp.toplam, y.veriSagligi.ocp.olculen],
+    ['taze', 4, 4],
+  );
+  // Admin disi: OCP verisi ne olursa olsun yanit birebir ayni; hicbir V alani yok.
+  const u = h.yetkisiz;
+  assert.ok(u.satirlar.every((s) => s.ocpSurum === null && !(s.onem.bilgiler || []).length));
+  assert.deepEqual(u.kartlar.ocp, { yetkiYok: true });
+  assert.deepEqual(u.veriSagligi.ocp, { durum: 'yetki-yok' });
+  assert.deepEqual(u, h0.yetkisiz, 'Admin disi yanit OCP verisiyle degisti');
+  const ya = B.ayrintiYaniti(h, 'hesap-prod', 'hesap-ui', false);
+  assert.equal(ya.ocp, null);
+  assert.ok(
+    ya.sunucular.every((s) => !('ocpKarsilastirma' in s)),
+    'OCP hucresi Admin disina gitti',
+  );
+  assert.ok(B.sunucuSatirlari(h, false).every((s) => !('ocpKarsilastirma' in s)));
+  // Admin disi ayni hukmu farkli networkDomain ile de birebir korur (EB2 degismezi V ile).
+  const ters = ndListe().map((x) => ({ ...x, networkDomain: 'internet', durum: 'var' }));
+  const h2 = B.ozetKur({ ...ocpGirdisi(ocpTaze()), nd: { okunamadi: null, uygulamalar: ters } });
+  assert.deepEqual(h2.yetkisiz, u);
+});
+
+test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hatasi', async () => {
+  // Bayat okuma: hukum verilmez, etiket korunur; sunucu hucresi olculemedi; kaynak bayat.
+  const bayat = ocpTaze({
+    uygulamalar: [
+      ocpU('kart-prod', 'kart-ui', '1.0.0-1-prod', { bayat: true }),
+      ...ocpListe().slice(1),
+    ],
+  });
+  const hb = B.ozetKur(ocpGirdisi(bayat));
+  const kb = satirOf(hb.admin, 'kart-prod').ocpSurum;
+  assert.deepEqual(
+    [kb.durum, kb.sebep, kb.ocpEtiket, kb.bayat],
+    ['olculemedi', 'ocp-bayat', '1.0.0-1-prod', true],
+  );
+  assert.ok(
+    B.ayrintiYaniti(hb, 'kart-prod', 'kart-ui', true)
+      .sunucular.filter((s) => s.version)
+      .every((s) => s.ocpKarsilastirma === 'olculemedi'),
+    'bayat etiketle sunucu karsilastirildi',
+  );
+  assert.equal(hb.admin.veriSagligi.ocp.durum, 'bayat');
+  assert.deepEqual([hb.admin.kartlar.ocp.olculemedi, hb.admin.kartlar.ocp.bayat], [2, 1]);
+
+  // Kesilen okuma: okunmayan uygulama 'okuma-yok' degil 'kesildi'; kaynak kismi.
+  const hk = B.ozetKur(ocpGirdisi(ocpTaze({ kesildi: true })));
+  assert.equal(satirOf(hk.admin, 'zayif-prod').ocpSurum.sebep, 'ocp: kesildi');
+  assert.equal(hk.admin.veriSagligi.ocp.durum, 'kismi');
+
+  // Ikinci PROD cluster'i okunmadi: esit DENMEZ.
+  const apps = spaApps().map((a) => ({
+    ...a,
+    clusters: ['orocpprod1', 'orocpprod2', 'orocptest1'],
+  }));
+  const he = B.ozetKur(ocpGirdisi(ocpTaze(), apps));
+  const ke = satirOf(he.admin, 'kart-prod').ocpSurum;
+  assert.deepEqual([ke.durum, ke.sebep, ke.eksikCluster], ['olculemedi', 'ocp-cluster-eksik', 1]);
+  assert.deepEqual(
+    ke.clusterlar.map((c) => [c.cluster, c.durum]),
+    [
+      ['orocpprod1', 'ok'],
+      ['orocpprod2', 'okuma-yok'],
+    ],
+    'PROD disi cluster beklenene girdi ya da eksik cluster listelenmedi',
+  );
+
+  // Okuyucu hatasi: her PROD satiri sebepli olculemedi; kart 0 degil olculemedi sayisi.
+  const ho = B.ozetKur(ocpGirdisi({ okunamadi: 'tablo yok', uygulamalar: [] }));
+  const prod = ho.admin.satirlar.filter((s) => s.ortam === 'prod');
+  assert.ok(
+    prod.every(
+      (s) => s.ocpSurum.durum === 'olculemedi' && s.ocpSurum.sebep === 'ocp-okunamadi: tablo yok',
+    ),
+  );
+  assert.deepEqual([ho.admin.kartlar.ocp.sayi, ho.admin.kartlar.ocp.olculemedi], [0, prod.length]);
+  assert.deepEqual(ho.admin.veriSagligi.ocp, { durum: 'okunamadi', sebep: 'tablo yok' });
+
+  // index.cjs: okuyucu haritasindaki ocp hatasi sebebiyle yanita gelir (hesap dusmez).
+  geciciDizin();
+  const idx = require('../index.cjs');
+  idx._ozetSifirlaForTest();
+  const { opts } = sahteKaynaklar();
+  const h = await idx._ozetHesaplaForTest({
+    ...opts,
+    ocpSurumOku: () => {
+      throw new Error('ocp db yok');
+    },
+  });
+  assert.deepEqual(h.admin.veriSagligi.ocp, { durum: 'okunamadi', sebep: 'ocp db yok' });
+  assert.equal(satirOf(h.admin, 'kart-prod').ocpSurum.sebep, 'ocp-okunamadi: ocp db yok');
+  assert.equal(h.yetkisiz.veriSagligi.ocp.durum, 'yetki-yok');
+  idx._ozetSifirlaForTest();
 });

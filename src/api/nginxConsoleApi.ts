@@ -447,6 +447,8 @@ export type SpaOzetKanit = 'guclu' | 'zayif' | 'yok' | 'olculemedi';
 export type SpaOzetSinif = 'internet' | 'intranet' | 'uyumsuz' | 'belirsiz';
 /** Kart / sorun anahtarları (onem.sorunlar ve ?soru=). */
 export type SpaOzetKart = 's1' | 's2' | 's3' | 's45' | 's6' | 's7' | 's8';
+/** Bilgi kartları (puansız, sorun sayılmaz; satırda `onem.bilgiler`). ocp: Nginx sürümü OCP'den farklı (Admin). */
+export type SpaOzetBilgiKart = 'ocp';
 export type SpaOzetFilo = 'glomo' | 'nonglomo' | 'intranet';
 export type SpaOzetSeviye = 'ok' | 'ihlal' | 'dogrulanmali' | 'uyari' | 'olculemedi' | 'bilgi';
 export type SpaOzetKaynakDurumu =
@@ -602,6 +604,35 @@ export interface SpaOzetS8 {
   eskiRpTrafigi: boolean | null;
   dns?: SpaOzetDnsKapsam | null;
 }
+/**
+ * V (2026-12-02, yalnız Admin): Nginx `.version` ↔ OCP PROD imaj etiketi. Ölçülemedi hiçbir zaman "eşit" değil;
+ * bayat okumada hüküm yok ama etiket gösterilir. Sıralama (geride / ileride) MAKUL: aynı ekli X.Y.Z[-N] biçimi.
+ */
+export type SpaOzetOcpDurum =
+  'esit' | 'nginx-geride' | 'nginx-ileride' | 'farkli' | 'olculemedi' | 'uygulanamaz';
+export type SpaOzetOcpKarsilastirma = 'esit' | 'geride' | 'ileride' | 'farkli';
+export interface SpaOzetOcpCluster {
+  cluster: string;
+  etiket: string | null;
+  /** ok | okuma-yok | kesildi | json-bozuk | imaj-yok | imaj-yolu-farkli | cok-etiket | digest | etiketsiz */
+  durum: string;
+  alinma: string | null;
+  bayat: boolean;
+  /** Yalnız satır ayrıntısında: tam imaj yolu (registry dahil). */
+  imaj?: string | null;
+}
+export interface SpaOzetOcpSurum {
+  durum: SpaOzetOcpDurum;
+  sebep: string | null;
+  ocpEtiket: string | null;
+  ocpEtiketleri: string[];
+  eksikCluster: number;
+  /** Bir PROD cluster'ı ya da Nginx sunucusu ölçülemedi; fark yine de kanıtlı sunucuda geçerli. */
+  kismi: boolean;
+  bayat: boolean;
+  nginx: { version: string; sayi: number; karsilastirma: SpaOzetOcpKarsilastirma }[];
+  clusterlar: SpaOzetOcpCluster[];
+}
 export interface SpaOzetTrafik {
   istek: string;
   reqShown: number | null;
@@ -633,6 +664,8 @@ export interface SpaOzetSatir {
   config: SpaOzetConfig | null;
   esleniklik: SpaOzetEsleniklik | null;
   s8: SpaOzetS8 | null;
+  /** V: yalnız Admin ve PROD; öteki satırlarda null. */
+  ocpSurum: SpaOzetOcpSurum | null;
   trafik: SpaOzetTrafik;
   /** sorunlar: puanlı sorun kartları; bilgiler: puansız bilgi kartları (sorun sayılmaz, ayrık). */
   onem: { puan: number; sorunlar: SpaOzetKart[]; bilgiler?: string[] };
@@ -648,6 +681,8 @@ export interface SpaOzetKartBilgi {
   filoda?: Record<string, number>;
   nginxTDusenSunucu?: number;
   uyumsuzlukUyarisi?: number;
+  /** V: bayat OCP okuması yüzünden hüküm verilmeyen PROD satırı. */
+  bayat?: number;
 }
 export interface SpaOzetMatrisHucre {
   internet?: number;
@@ -685,6 +720,8 @@ export interface SpaOzetVeriSagligi {
   };
   dynatrace: SpaOzetKaynak;
   rp: SpaOzetKaynak;
+  /** OCP PROD imaj etiketi (App Hub filo taraması); Admin dışına 'yetki-yok'. */
+  ocp: SpaOzetKaynak;
   ozet: { taze: number; toplam: number };
 }
 export interface SpaOzetYanit {
@@ -714,7 +751,7 @@ export interface SpaOzetYanit {
     spaOlculemedi: number;
   } | null;
   matris: Partial<Record<SpaOzetOrtam, SpaOzetMatrisHucre>> | null;
-  kartlar: Partial<Record<SpaOzetKart | 's4' | 's5', SpaOzetKartBilgi>> | null;
+  kartlar: Partial<Record<SpaOzetKart | SpaOzetBilgiKart | 's4' | 's5', SpaOzetKartBilgi>> | null;
   /** Admin: networkDomain'i olup SPA keşfinde olmayan (route'suz SPA adayı, zayıf kanıt). */
   routesuzAday: {
     olculemedi: boolean;
@@ -757,6 +794,11 @@ export interface SpaOzetSunucu {
   cogunluktanFark: string[];
   /** Yalnız Admin: uygulamanın beklenen filosu mu. */
   beklenen?: boolean;
+  /**
+   * Yalnız Admin (V): sunucunun `.version`'u OCP etiketine göre; sürümü yoksa null, OCP etiketi tek değil / bayat /
+   * okunamadıysa 'olculemedi'.
+   */
+  ocpKarsilastirma?: SpaOzetOcpKarsilastirma | 'olculemedi' | null;
 }
 export interface SpaOzetAyrinti {
   ok: boolean;
@@ -795,6 +837,8 @@ export interface SpaOzetAyrinti {
       kaynak: { configmap: string; anahtar: string | null } | null;
     }[];
   } | null;
+  /** Yalnız Admin (V): beklenen PROD cluster'ları başına OCP okuması (tam imaj yolu dahil). */
+  ocp?: { clusterlar: SpaOzetOcpCluster[] } | null;
 }
 export type SpaOzetSunucuSatiri = SpaOzetSunucu & {
   anahtar: string;

@@ -204,3 +204,19 @@ test('DB8 denetim envanter sorgulari BU TURDA kapsam disi ve bu YAZILI', () => {
     'denetim sorgusu degismis — bu bekcinin varsayimi guncellenmeli',
   );
 });
+
+// ── DB9: SPA Ozeti OCP PROD imaj etiketi (Portal DB, app_hub_ocp_filo OPENJSON) ──
+
+test('DB9 OCP surum okumasi sinirli, kirpma SESSIZ DEGIL, satir kaybetmez', () => {
+  const OS = kodOnly(oku('app-hub/ocp-surum.cjs'));
+  // OPENJSON satiri cluster x uygulama x nesne x container'a acar: tavan zorunlu, `+1` kirpmayi tespit icin.
+  assert.match(OS, /TOP \(\$\{SATIR_TAVANI \+ 1\}\)/, 'satir tavani yok');
+  assert.match(OS, /ORDER BY f\.cluster, f\.namespace, f\.uygulama/, 'kirpma belirli degil');
+  assert.match(OS, /liste\.length <= SATIR_TAVANI/, 'kirpma tespit edilmiyor');
+  assert.match(OS, /kesildi: true/, 'kirpma cagiranla PAYLASILMIYOR');
+  // CROSS APPLY JSON'u bozuk / nesnesiz satiri sessizce dusurur ("okuma yok" sanilir).
+  assert.ok(!/CROSS APPLY/i.test(OS), 'CROSS APPLY satir kaybettirir');
+  // Tam sonuc_json (900 KB'a kadar) Node'a tasinmaz.
+  const secim = dilim(OS, 'SELECT TOP', 'FROM app_hub_ocp_filo');
+  assert.ok(!/f\.sonuc_json(?!\))/.test(secim), 'tam sonuc_json secildi');
+});

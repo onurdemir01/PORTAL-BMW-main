@@ -545,6 +545,19 @@ function spaNdOku(fresh) {
   });
 }
 
+/**
+ * SPA Ozeti V (Nginx .version <-> OCP PROD imaj etiketi): App Hub saatlik filo taramasindan, YALNIZ kurum ayarindaki
+ * ARK PROD cluster'lari (ocp.ortamKumeleri.ark.prod). Liste bossa okuyucu firlatir: Ozet 'okunamadi' yazar.
+ * @param {number} nowMs  hukmun ortak zamani (bayat esigi buna gore)
+ */
+function spaOcpSurumOku(nowMs) {
+  const { ortamKumeleri } = require('../audit/ocp-platforms.cjs');
+  return require('../app-hub/ocp-surum.cjs').oku({
+    clusters: ortamKumeleri().ark?.prod || [],
+    simdi: nowMs,
+  });
+}
+
 async function servisEnvanterYaniti(opts = {}) {
   const SE = require('./servis-envanter.cjs');
   const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
@@ -610,7 +623,8 @@ async function servisEnvanterYaniti(opts = {}) {
 // modullerde (spa-envanter-birlestir.cjs + spa-envanter-ozet.cjs); burada kaynaklar okunur:
 //   SPA kesfi (spaHesapPaylas; devam eden hesaba katilir), networkDomain (spaNdOku, Servisler ile ayni: YALNIZ
 //   ARK cluster'lari: TOP 50000 kesilmesi baska platformun satirlariyla dolmasin), uc PROD filosu + Nginx Hub dokumu,
-//   servis tanim durumu (servis-envanter), eski RP gruplari ve kural kipi (kurum ayari).
+//   servis tanim durumu (servis-envanter), eski RP gruplari, kural kipi (kurum ayari) ve OCP PROD imaj etiketi
+//   (spaOcpSurumOku: App Hub filo taramasi, yalniz ARK PROD; V karsilastirmasi yalniz Admin'e gider).
 // Yanit 60 sn bellekte (Admin ve Admin disi ikisi birden; Admin disi sinifsiz AYRI hesaplanir); ayni anda
 // gelen istekler TEK hesabi bekler; ?fresh=1 atlar. Satir ayrintisi ayni hesaptan (/ozet/uygulama).
 // FAIL-LOUD: okunamayan kaynak yanitin okunamadi / veriSagligi alanlarina sebebiyle yazilir.
@@ -623,18 +637,21 @@ let _ozetHesap = null;
  * {okunamadi} olur). Her okuyucu testte opts.<ad>Oku ile enjekte edilir (SPA kesfi tarihsel adiyla
  * opts.spaHesap: Servisler ucuyla ortak). Yeni kaynak buraya bir ad ekler; testler (EB8, SE20) her okuyucuyu
  * enjekte etmezse _ozetHesaplaForTest gercek DB'ye gider.
- * @param {{fresh?: boolean, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>}} opts
+ * @param {{fresh?: boolean, nowMs: number, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>,
+ *          ocpSurumOku?: () => Promise<object>}} opts
  */
 function ozetOkuyuculari(opts) {
   return {
     nd: opts.ndOku || (() => spaNdOku(opts.fresh)),
     spa: opts.spaHesap || spaHesapPaylas,
+    ocp: opts.ocpSurumOku || (() => spaOcpSurumOku(opts.nowMs)),
   };
 }
 
 /**
  * @param {{nowMs?: number, fresh?: boolean, ndOku?: () => Promise<object>,
- *          spaHesap?: () => Promise<object>, kural?: {kip: string, kaynak: string, hata: string|null},
+ *          spaHesap?: () => Promise<object>, ocpSurumOku?: () => Promise<object>,
+ *          kural?: {kip: string, kaynak: string, hata: string|null},
  *          dnsGecis?: {kalip: string, kaynak: string, hata: string|null}}} [opts]
  */
 async function spaEnvanterOzetiHesapla(opts = {}) {
@@ -645,12 +662,13 @@ async function spaEnvanterOzetiHesapla(opts = {}) {
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
   const f = require('./filolar.cjs').filolar();
   const veriler = filoVerileri(f.filolar, 'spa envanter ozeti', { harita: true });
-  const okumalar = await B.kaynaklariOku(ozetOkuyuculari(opts));
+  const okumalar = await B.kaynaklariOku(ozetOkuyuculari({ ...opts, nowMs }));
   const RP = require('../audit/nginx-hosts.cjs').internetRpHosts();
   const eskiOf = (id) => RP.groups.find((g) => g.id === id)?.oldHosts || [];
   return B.ozetKur({
     spa: B.spaGirdisi(okumalar.spa),
     nd: B.ndGirdisi(okumalar.nd),
+    ocp: B.ocpGirdisi(okumalar.ocp),
     filolar: f.filolar,
     filoBilgisi: filoBilgisi(f),
     veriler,

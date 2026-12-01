@@ -4,12 +4,14 @@
 // ayari) ve buraya verir. Kurallar ve hukumler spa-envanter-ozet.cjs'te (tek siniflayici).
 //
 // Uygulama satiri (ortam, namespace, uygulama): SPA kaniti, uzun route sinifi, networkDomain etkin degeri ve
-// sinif her ortamda; PROD'da ek olarak S2 deploy, S3 surum, S4/S5 yerlesim, S6 konfig, S7 eslenik, S8 404.
+// sinif her ortamda; PROD'da ek olarak S2 deploy, S3 surum, S4/S5 yerlesim, S6 konfig, S7 eslenik, S8 404 ve
+// (yalniz Admin) V: Nginx .version <-> OCP PROD imaj etiketi (bilgi karti, puansiz).
 //
 // YETKI: networkDomain App Hub'da yalniz Admin'e acik. Ondan tureyen sinif ve sinifa bagli hukumler (beklenen
 // filo, S2 durumu, S4/S5, S8, S7'nin ND kismi) Admin disina GITMEZ. Admin disi satirlar sinifsiz AYRI
 // hesaplanir: kirpma sonrasi kalan puan ya da sira ND'yi ele vermesin. Orada S6 uygulamanin BULUNDUGU
-// filolarda degerlendirilir (beklenen filo ND'den turer). Surum, paket, konfig ve route herkese acik.
+// filolarda degerlendirilir (beklenen filo ND'den turer). Surum, paket, konfig ve route herkese acik. OCP surum
+// karsilastirmasi (V) ND'den turemez ama App Hub verisidir: kullanici karariyla (2026-12-02) yalniz Admin.
 //
 // OLCULEMEDI != YOK: okunamayan kaynak (SPA kesfi, networkDomain, dokum) yanita sebebiyle yazilir; SPA kesfi
 // okunamadiysa matris ve kartlar null doner (0 DEGIL).
@@ -431,7 +433,20 @@ function satirKur(a, ctx, yetkili) {
   const hukum = prod
     ? prodHukumleri(a, ctx, temel)
     : { deploy: null, surum: null, config: null, yerlesim: null, esleniklik: null, s8: null };
-  const satir = { ...temel, ...hukum, trafik: trafikOf(a, rp) };
+  // V yalniz Admin hesabinda: Admin disi satir OCP verisinden hicbir sey tasimaz (puan / sira dahil).
+  const ocpSurum =
+    prod && yetkili
+      ? OZ.ocpSurumHukmu({
+          ocp: {
+            okunamadi: ctx.ocp.okunamadi,
+            kesildi: ctx.ocp.kesildi,
+            uygulama: ctx.ocp.harita.get(temel.anahtar) || null,
+          },
+          beklenenCluster: (a.clusters || []).filter((c) => ctx.prodKumeler.has(L(c))),
+          surum: hukum.surum,
+        })
+      : null;
+  const satir = { ...temel, ...hukum, ocpSurum, trafik: trafikOf(a, rp) };
   delete satir.rp;
   return { ...satir, onem: OZ.onemPuani(satir) };
 }
@@ -519,10 +534,32 @@ function listeSatiri(r, admin, ndSatir = null) {
         }
       : null,
     s8: admin ? r.s8 : null,
+    ocpSurum: admin && r.ocpSurum ? ocpKisa(r.ocpSurum) : null,
     trafik: r.trafik,
     onem: r.onem,
   };
   return o;
+}
+
+/** V liste bicimi: tam imaj yolu (registry) yalniz satir ayrintisinda. */
+function ocpKisa(h) {
+  return {
+    durum: h.durum,
+    sebep: h.sebep,
+    ocpEtiket: h.ocpEtiket,
+    ocpEtiketleri: h.ocpEtiketleri,
+    eksikCluster: h.eksikCluster,
+    kismi: h.kismi,
+    bayat: h.bayat,
+    nginx: h.nginx,
+    clusterlar: h.clusterlar.map((c) => ({
+      cluster: c.cluster,
+      etiket: c.etiket,
+      durum: c.durum,
+      alinma: c.alinma,
+      bayat: c.bayat,
+    })),
+  };
 }
 
 const satirSirasi = (a, b) =>
@@ -547,7 +584,8 @@ function filodaSayaci(satirlar) {
 }
 
 // Sinifa (networkDomain'e) bagli kartlar: Admin disina yetkiYok. Istemci SINIF_SORULARI birebir (EB15).
-const YETKI_KARTLARI = Object.freeze(['s1', 's2', 's4', 's5', 's45', 's8']);
+// 'ocp' (V) ND'den turemez; App Hub verisi oldugu icin kullanici karariyla (2026-12-02) yalniz Admin.
+const YETKI_KARTLARI = Object.freeze(['s1', 's2', 's4', 's5', 's45', 's8', 'ocp']);
 
 /** Admin disi ozet: sinifa bagli matris hucreleri ve kartlar yerine yetki isareti. */
 function yetkisizOzet(o) {
@@ -704,6 +742,34 @@ function rpSagligi(spa, nowMs) {
 }
 
 /**
+ * OCP PROD imaj etiketi (App Hub saatlik filo taramasi): okunamadi / olculmedi (hic satir yok) / bayat (en az bir
+ * okuma 2 x tarama araligindan eski) / kismi (satir tavani kesti) / taze.
+ */
+function ocpSagligi(ocp) {
+  if (ocp.okunamadi) return { durum: 'okunamadi', sebep: ocp.okunamadi };
+  const liste = ocp.uygulamalar || [];
+  if (!liste.length) return { durum: 'olculmedi', toplam: 0, sonKosu: ocp.sonKosu || null };
+  let olculen = 0;
+  let bayat = 0;
+  for (const u of liste) {
+    const c = u.clusterlar || [];
+    if (c.some((x) => x.durum === 'ok')) olculen += 1;
+    if (c.some((x) => x.bayat)) bayat += 1;
+  }
+  let durum = 'taze';
+  if (bayat) durum = 'bayat';
+  else if (ocp.kesildi) durum = 'kismi';
+  return {
+    durum,
+    toplam: liste.length,
+    olculen,
+    bayat,
+    kesildi: !!ocp.kesildi,
+    sonKosu: ocp.sonKosu || null,
+  };
+}
+
+/**
  * Veri sagligi kaynaklari, ekran sirasiyla: [ad, hesap(g), yalnizAdmin]. Yeni kaynak YALNIZ buraya eklenir;
  * ozet.toplam listeden sayilir (elle yazilan sayi yok). yalnizAdmin kaynagi Admin disina hesaplanmadan
  * 'yetki-yok' gider (networkDomain'den tureyen veri). Ekrandaki ad listesi spaEnvanterOzetSaf.ts
@@ -716,6 +782,7 @@ const VERI_KAYNAKLARI = Object.freeze([
   Object.freeze(['dokum', (g) => dokumSagligi(g.sunucular), false]),
   Object.freeze(['dynatrace', (g) => dynatraceSagligi(g.spa, g.nowMs), false]),
   Object.freeze(['rp', (g) => rpSagligi(g.spa, g.nowMs), false]),
+  Object.freeze(['ocp', (g) => ocpSagligi(g.ocp), true]),
 ]);
 const VERI_KAYNAK_ADLARI = Object.freeze(VERI_KAYNAKLARI.map(([ad]) => ad));
 
@@ -792,6 +859,13 @@ function ndBaglami(nd) {
   };
 }
 
+/** OCP surum okumasi -> (ns|app) haritasi; okunamadiysa sebep (her satir olculemedi). */
+function ocpBaglami(ocp) {
+  const harita = new Map();
+  for (const u of ocp?.uygulamalar || []) harita.set(anahtarOf(u.namespace, u.uygulama), u);
+  return { harita, okunamadi: ocp?.okunamadi || null, kesildi: !!ocp?.kesildi };
+}
+
 function listeYaniti(g, satirlar, admin, ctx) {
   const spaSatirlari = satirlar.filter(OZ.spaMi);
   const temel = {
@@ -847,6 +921,7 @@ function listeYaniti(g, satirlar, admin, ctx) {
  * @param {{spa: {okunamadi?: string|null, apps?: object[], coverage?: object, scanDate?: string|null,
  *            hesaplandi?: string|null, rpKapsam?: object, rpDetay?: Map<string, Map<string, object>>},
  *          nd: {okunamadi?: string|null, uygulamalar?: object[], sonKosu?: object|null, kesildi?: boolean},
+ *          ocp?: {okunamadi?: string|null, uygulamalar?: object[], sonKosu?: object|null, kesildi?: boolean},
  *          filolar: {id: string, label?: string, hosts: string[]}[], filoBilgisi?: object,
  *          veriler: Map<string, object>, servisSonuc?: object|null, eskiGruplar?: {glomo?: string[],
  *          other?: string[]}, kural?: {kip?: string, kaynak?: string, hata?: string|null},
@@ -860,6 +935,8 @@ function ozetKur(girdi) {
     nowMs,
     spa: girdi.spa || {},
     nd: girdi.nd || {},
+    // OCP surum okuyucusu baglanmadiysa okunamadi (bos liste "etiket yok" sanilmasin).
+    ocp: girdi.ocp || { okunamadi: 'OCP sürüm okuması yapılmadı' },
     sunucular: sunucuBaglami(girdi.filolar, girdi.veriler, nowMs),
   };
   const apps = g.spa.okunamadi ? [] : g.spa.apps || [];
@@ -871,6 +948,8 @@ function ozetKur(girdi) {
     kip: OZ.KURAL_KIPLERI.includes(g.kural?.kip) ? g.kural.kip : OZ.VARSAYILAN_KIP,
     dnsKalip: dnsKalibiOf(g.dnsGecis),
     nd: ndBaglami(g.nd),
+    ocp: ocpBaglami(g.ocp),
+    prodKumeler: new Set((g.ortamKumeleri?.prod || []).map(L)),
     sunucular: g.sunucular,
     tanim: tanimIndeksi(g.servisSonuc),
     rpDetay: g.spa.rpDetay || null,
@@ -899,6 +978,9 @@ function ozetKur(girdi) {
         rpReq24: a.rpReq24 ?? null,
         rpSon: a.rpSon || null,
       });
+  // V satir ayrintisi (yalniz Admin): cluster basina tam imaj yolu.
+  const ocpClusterlar = new Map();
+  for (const r of adminSatir) if (r.ocpSurum) ocpClusterlar.set(r.anahtar, r.ocpSurum.clusterlar);
   const harita = (y) => new Map(y.satirlar.map((s) => [s.anahtar, s]));
   return {
     admin,
@@ -906,6 +988,7 @@ function ozetKur(girdi) {
     detay: {
       sunucular: ctx.sunucular,
       ndHarita: ctx.nd.harita,
+      ocpClusterlar,
       dnsKalip: ctx.dnsKalip,
       uygulamalar,
       admin: harita(admin),
@@ -953,6 +1036,18 @@ function ndGirdisi(o) {
   };
 }
 
+/** OCP PROD imaj etiketi okumasi (app-hub/ocp-surum.cjs oku) -> ozetKur girdisi. */
+function ocpGirdisi(o) {
+  if (okunamadiMi(o)) return { okunamadi: o.okunamadi, uygulamalar: [] };
+  const v = o?.deger;
+  return {
+    okunamadi: null,
+    uygulamalar: v?.uygulamalar || [],
+    sonKosu: v?.sonKosu || null,
+    kesildi: !!v?.kesildi,
+  };
+}
+
 /** SPA kesfi hesabi -> ozetKur girdisi; tablo yoksa okunamadi (bos liste DEGIL). */
 function spaGirdisi(o) {
   if (okunamadiMi(o)) return { okunamadi: o.okunamadi };
@@ -980,6 +1075,16 @@ function beklenenFiloKumesi(deploy) {
   const b = deploy?.beklenenFilo;
   if (b === 'bilinmiyor') return new Set(deploy.bulunduguFilolar.filter((x) => x !== 'intranet'));
   return new Set(b ? [b] : []);
+}
+
+/**
+ * Sunucunun .version'u OCP etiketine gore (yalniz Admin): surumu yoksa null (karsilastirilacak bir sey yok);
+ * OCP etiketi tek degil / bayat / okunamadiysa 'olculemedi' (esit DENMEZ).
+ */
+function ocpHucresi(version, o) {
+  if (version == null || String(version).trim() === '') return null;
+  if (!o?.ocpEtiket || o.bayat) return 'olculemedi';
+  return OZ.surumKarsilastir(version, o.ocpEtiket);
 }
 
 /** PROD uygulamasinin uygulama x sunucu matrisi (filo sirasiyla; cogunluktan farkli alanlar isaretli). */
@@ -1026,7 +1131,10 @@ function sunucuMatrisi(satir, sunucular, admin) {
           .map((x) => ({ yol: x.yol, imza: kisaSha(x.imza) })),
         cogunluktanFark: [...farklar(p, cog), ...(confAzinlik.has(U(sb.host)) ? ['conf'] : [])],
       };
-      if (admin) hucre.beklenen = beklenen.has(id);
+      if (admin) {
+        hucre.beklenen = beklenen.has(id);
+        hucre.ocpKarsilastirma = ocpHucresi(p?.version, satir.ocpSurum);
+      }
       out.push(hucre);
     });
   }
@@ -1091,6 +1199,8 @@ function ayrintiYaniti(hesap, ns, app, admin) {
       rpSon: u.rpSon || null,
     },
     nd: admin ? ndAyrinti(d.ndHarita.get(anahtar)) : null,
+    ocp:
+      admin && d.ocpClusterlar.has(anahtar) ? { clusterlar: d.ocpClusterlar.get(anahtar) } : null,
   };
 }
 
@@ -1119,6 +1229,7 @@ module.exports = {
   YETKI_KARTLARI,
   kaynaklariOku,
   ndGirdisi,
+  ocpGirdisi,
   spaGirdisi,
   routesuzAdaylar,
   GUNLUK_TAZE_GUN,

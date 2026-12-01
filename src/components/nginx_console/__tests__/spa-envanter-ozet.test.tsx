@@ -32,6 +32,10 @@
 //        çoğunluktan farklı conf vurgulu; kökler ipucunda; CONF_FARKLI ve 'conf' alanı metne çevrilir;
 //        sunucu CSV'sinde "Conf imzası" kolonu, ölçülemediyse sebebiyle ("ölçülemedi: <sebep>"); S7 kartı
 //        "Karşılaştırılan" metni sunucunun alan listesinden (ESLENIK_ALANLARI; içerik / config dahil)
+//   OZ19 V (Nginx ↔ OCP, yalnız Admin): bilgi kartı süzgeci (?soru=ocp) satır sayısına eşit, ikinci tık kaldırır,
+//        satır "sorunlu" olmaz; ölçülemedi hücresi "aynı" / "yok" / "0" yazmaz, ipucu sebep + bayat etiket; PROD
+//        dışı "—"; CSV iki yeni sütun ve sunucu CSV'sinde "OCP ile"; satır ayrıntısında OCP PROD imajı tablosu ve
+//        sunucu sütunu; Admin olmayana sütun yok, kart "yetki gerekir", derin link uygulanmaz
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
@@ -41,6 +45,8 @@ import * as Z from '@/components/nginx_console/spaEnvanterOzetSaf';
 import type {
   SpaOzetAyrinti,
   SpaOzetFiloKurulum,
+  SpaOzetOcpSurum,
+  SpaOzetSunucu,
   SpaOzetSatir,
   SpaOzetYanit,
   SpaOzetSunucuSatiri,
@@ -184,12 +190,14 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
       eskiRpTanimli: false,
       eskiRpProxy: false,
     },
+    ocpSurum: null,
     onem: { puan: 0, sorunlar: [] },
     ...o,
   };
 }
 
 const KART = satir('kart-prod', 'kart-ui');
+const TAZE_OCP = '2026-12-02T09:00:00Z';
 const ODEME = satir('odeme-prod', 'odeme-ui', {
   route: { ...KART.route, sinif: 'internet', passthrough: 2, reencrypt: 0, uzun: 2 },
   sinif: { ...KART.sinif!, sinif: 'internet', isSinifi: 'internet' },
@@ -273,7 +281,8 @@ function ozet(o: Partial<SpaOzetYanit> = {}): SpaOzetYanit {
       dokum: { durum: 'bayat', n: 6, taze: 5, tazeSaat: 3, filolar: {} },
       dynatrace: { durum: 'taze', scanDate: '2026-11-30' },
       rp: { durum: 'taze', configTarih: '2026-12-01' },
-      ozet: { taze: 4, toplam: 5 },
+      ocp: { durum: 'taze', toplam: 4, olculen: 4 },
+      ozet: { taze: 5, toplam: 6 },
     },
     toplam: { satir: 8, spa: 6, spaDegil: 1, spaOlculemedi: 1 },
     matris: {
@@ -1085,7 +1094,7 @@ describe('SPA Envanter Özeti', () => {
     expect(Z.satirSuz(bilgili, { ...Z.VARSAYILAN_DURUM, soru: 's7' })).toBe(true);
     // bilgiler alanı olmayan (eski yanıt) satır bilgi süzgecine uymaz, patlamaz.
     expect(Z.soruyaUyar({ ...KART, onem: { puan: 0, sorunlar: [] } }, 's7')).toBe(false);
-    expect(Z.VERI_KAYNAKLARI).toEqual(['kesif', 'nd', 'dokum', 'dynatrace', 'rp']);
+    expect(Z.VERI_KAYNAKLARI).toEqual(['kesif', 'nd', 'dokum', 'dynatrace', 'rp', 'ocp']);
     goster();
     const vs = await screen.findByTestId('ozet-veri-sagligi');
     fireEvent.click(within(vs).getByRole('button', { name: /kaynak taze/ }));
@@ -1146,5 +1155,175 @@ describe('SPA Envanter Özeti', () => {
       'paket, kurulum, sürüm, içerik, config, tanım, conf içeriği',
     );
     expect(satir({ conf: null, confDurum: 'yok' })).toBe('conf yok');
+  });
+
+  it('OZ19 V: OCP bilgi kartı süzer, ölçülemedi "aynı" demez, CSV, ayrıntı; Admin dışı kapalı', async () => {
+    const ocp = (o: Partial<SpaOzetOcpSurum>): SpaOzetOcpSurum => ({
+      durum: 'esit',
+      sebep: null,
+      ocpEtiket: '1.0.0',
+      ocpEtiketleri: ['1.0.0'],
+      eksikCluster: 0,
+      kismi: false,
+      bayat: false,
+      nginx: [{ version: '1.0.0', sayi: 2, karsilastirma: 'esit' }],
+      clusterlar: [
+        { cluster: 'orocpprod1', etiket: '1.0.0', durum: 'ok', alinma: TAZE_OCP, bayat: false },
+      ],
+      ...o,
+    });
+    const geride: SpaOzetSatir = {
+      ...KART,
+      ocpSurum: ocp({
+        durum: 'nginx-geride',
+        ocpEtiket: '1.0.1',
+        ocpEtiketleri: ['1.0.1'],
+        nginx: [{ version: '1.0.0', sayi: 2, karsilastirma: 'geride' }],
+        clusterlar: [
+          { cluster: 'orocpprod1', etiket: '1.0.1', durum: 'ok', alinma: TAZE_OCP, bayat: false },
+        ],
+      }),
+      onem: { puan: 0, sorunlar: [], bilgiler: ['ocp'] },
+    };
+    const bayat: SpaOzetSatir = {
+      ...OLC,
+      ocpSurum: ocp({ durum: 'olculemedi', sebep: 'ocp-bayat', bayat: true }),
+    };
+    const satirlar = [BILGI, geride, bayat, KREDI, HESAP, ODEME].map((s) =>
+      s.ortam === 'prod' && !s.ocpSurum ? { ...s, ocpSurum: ocp({}) } : s,
+    );
+    const g = ozet({ satirlar });
+    g.kartlar = {
+      ...g.kartlar,
+      ocp: {
+        sayi: 1,
+        kirilim: { 'nginx-geride': 1, esit: 3, olculemedi: 1 },
+        olculemedi: 1,
+        bayat: 1,
+      },
+    };
+    kur(g, {
+      ...AYRINTI,
+      satir: geride,
+      sunucular: AYRINTI.sunucular.map((x, i) => ({
+        ...x,
+        ocpKarsilastirma: i === 0 ? ('geride' as const) : ('olculemedi' as const),
+      })),
+      ocp: {
+        clusterlar: [
+          {
+            ...geride.ocpSurum!.clusterlar[0],
+            imaj: 'registry.sirket.invalid/kart-prod/kart-ui:1.0.1',
+          },
+          { cluster: 'orocpprod2', etiket: null, durum: 'okuma-yok', alinma: null, bayat: false },
+        ],
+      },
+    });
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    expect(screen.getByText('OCP ↔ Nginx')).toBeTruthy();
+    const kart = screen.getByTestId('ozet-kart-ocp-kutu');
+    expect(kart.textContent).toContain('geride 1');
+    expect(kart.textContent).toContain('bayat 1');
+    // Bilgi kartı: satır "sorunlu" değil (varsayılan "Yalnız sorunlu"da görünmez), kart süzgecine uyar.
+    expect(satirAnahtarlari()).not.toContain(geride.anahtar);
+    fireEvent.click(screen.getByTestId('ozet-kart-ocp'));
+    expect(adres().get('soru')).toBe('ocp');
+    expect(satirAnahtarlari()).toEqual([geride.anahtar]);
+    expect(screen.getByTestId('ozet-kart-ocp-sayi').textContent).toBe(
+      String(satirAnahtarlari().length),
+    );
+    const hucre = within(screen.getAllByTestId('ozet-satir')[0]).getByTestId('ozet-ocp');
+    expect(hucre.textContent).toBe('Nginx geride');
+    expect(hucre.querySelector('[title]')?.getAttribute('title')).toContain('OCP: 1.0.1');
+    fireEvent.click(screen.getByTestId('ozet-kart-ocp'));
+    expect(adres().get('soru')).toBeNull();
+
+    // Ölçülemedi (bayat): "aynı" / "yok" / "0" yazılmaz; ipucunda bayat etiket ve sebep.
+    const b = Z.ocpCipi(bayat.ocpSurum);
+    expect(b.metin).toBe('ölçülemedi');
+    expect(b.metin).not.toMatch(/aynı|yok|\b0\b/);
+    expect(b.title).toContain('OCP: 1.0.0');
+    expect(b.title).toContain('bayat');
+    expect(Z.ocpCipi(null).metin).toBe('—');
+    expect(Z.ocpSebebi('ocp-okunamadi: db yok')).toBe('OCP okunamadı: db yok');
+    expect(Z.ocpSebebi('ocp: okuma-yok, kesildi')).toBe('OCP okuması: okuma-yok, kesildi');
+    fireEvent.click(screen.getByTestId('ozet-yalniz-sorunlu'));
+    const bilgiSatir = screen
+      .getAllByTestId('ozet-satir')
+      .find((t) => t.getAttribute('data-anahtar') === BILGI.anahtar)!;
+    expect(within(bilgiSatir).getByTestId('ozet-ocp').textContent).toBe('—');
+    expect(Z.nedenler(geride).find((n) => n.baslik === 'OCP sürümü')!.cumle).toContain(
+      'orocpprod1 1.0.1',
+    );
+
+    // CSV: iki yeni sütun Sürüm'den hemen sonra; ölçülemedi sebebiyle; Admin dışı "yetki gerekir".
+    const i = Z.CSV_BASLIK.indexOf('OCP PROD sürümü');
+    expect(Z.CSV_BASLIK.slice(i - 1, i + 2)).toEqual(['Sürüm', 'OCP PROD sürümü', 'Nginx ↔ OCP']);
+    const [cg, cb, cbilgi] = Z.csvSatirlari([geride, bayat, BILGI]);
+    expect(cg.slice(i, i + 2)).toEqual(['1.0.1', 'Nginx geride']);
+    expect(cb.slice(i, i + 2)).toEqual([
+      '1.0.0',
+      'ölçülemedi: OCP okuması bayat (2 × tarama aralığından eski); hüküm verilmedi',
+    ]);
+    expect(cbilgi.slice(i, i + 2)).toEqual(['', '']);
+    expect(Z.csvSatirlari([{ ...KART, ocpSurum: null }])[0].slice(i, i + 2)).toEqual([
+      'yetki gerekir',
+      'yetki gerekir',
+    ]);
+    const j = Z.SUNUCU_CSV_BASLIK.indexOf('OCP ile');
+    expect(Z.SUNUCU_CSV_BASLIK[j - 1]).toBe('Conf imzası');
+    const sc = (v: SpaOzetSunucu['ocpKarsilastirma']) =>
+      Z.sunucuCsvSatirlari(
+        [
+          {
+            ...AYRINTI.sunucular[0],
+            ocpKarsilastirma: v,
+            anahtar: 'a',
+            namespace: 'n',
+            uygulama: 'u',
+          },
+        ],
+        new Set(['a']),
+      )[0][j];
+    expect([sc('geride'), sc('olculemedi'), sc(null), sc(undefined)]).toEqual([
+      'Nginx geride',
+      'ölçülemedi',
+      '—',
+      'yetki gerekir',
+    ]);
+
+    // Satır ayrıntısı (Admin): OCP PROD imajı tablosu, sunucu sütunu; okunmayan cluster sebebiyle.
+    fireEvent.click(screen.getByTestId('ozet-kart-ocp'));
+    fireEvent.click(screen.getAllByTestId('ozet-satir')[0]);
+    const tablo = await screen.findByTestId('ozet-sunucular');
+    const imaj = within(tablo).getByTestId('ozet-ocp-imaj');
+    expect(imaj.textContent).toContain('registry.sirket.invalid/kart-prod/kart-ui:1.0.1');
+    expect(imaj.textContent).toContain('okuma yok');
+    expect(imaj.textContent).toContain('ölçülemedi');
+    expect(
+      within(tablo)
+        .getAllByTestId('ozet-ocp-hucre')
+        .map((h) => h.textContent),
+    ).toEqual(['Nginx geride', 'ölçülemedi']);
+    expect(tablo.querySelector('td[colspan]')?.getAttribute('colspan')).toBe('11');
+  });
+
+  it('OZ19b V Admin dışı: sütun yok, kart "yetki gerekir", soru=ocp derin linki uygulanmaz', async () => {
+    const g = ozet({ yetki: { admin: false } });
+    g.kartlar = { ...g.kartlar, ocp: { yetkiYok: true } };
+    g.veriSagligi = { ...g.veriSagligi, ocp: { durum: 'yetki-yok' } };
+    kur(g);
+    goster('/nginx-console?tab=spadiscovery&soru=ocp');
+    await screen.findByTestId('ozet-tablo');
+    expect(screen.queryByText('OCP ↔ Nginx')).toBeNull();
+    expect(screen.queryAllByTestId('ozet-ocp')).toHaveLength(0);
+    expect(screen.getByTestId('ozet-kart-ocp-sayi').textContent).toBe('yetki gerekir');
+    expect(Z.SINIF_SORULARI.has('ocp')).toBe(true);
+    expect(Z.yetkiyeGore({ ...Z.VARSAYILAN_DURUM, soru: 'ocp' }, false)).toEqual({
+      durum: { ...Z.VARSAYILAN_DURUM, soru: null },
+      dusen: true,
+    });
+    expect(screen.getByText(/yetki gerekir, uygulanmadı/)).toBeTruthy();
   });
 });
