@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Security (LogX maskesi: `Authorization: Basic` kimlik bilgisi dış AI'ya açık gidiyordu, 2026-12-02, PR-G4)
+
+- **Sorun:** log satırları dış AI servisine gönderilmeden önce maskelenir. `AUTH_HDR` kuralı (`Authorization:\s*\S+`) yalnız şemayı (`Basic`) siliyordu; base64 kimlik bilgisi (`kullanıcı:parola`) açık kalıyordu (`Authorization: [REDACTED] dXNlcjo…`).
+- **Düzeltme:** kural şemayı ve değeri birlikte maskeler (`Authorization: [REDACTED]`); `ApiKey`, yalın değer ve Bearer de tek parça. Sabit (DB'siz) kural, ilk kurulum seed'i ve var olan DB kaydı güncellendi. DB kaydı **yalnız** birebir eski desenle kaldıysa güncellenir; admin'in düzenlediği desene dokunulmaz.
+- **Test:** düzeltmeden önce kırmızıydı (değer çalışma anında üretilir). Sabit kurallar seed'le birebir eşit (MD9); bu eşitlik BEARER'in yazım farkını da buldu, yeni kurulum seed'i sabit kuralın yazımına çekildi (`gi` ile davranış aynı).
+
 ### Changed (bağımlılıklar: Dependabot #372 ve #379'un yerine, 2026-12-02, PR-G2)
 
 - `@tanstack/react-virtual` 3.14.28, `ldapts` 9.3.1, `mssql` 12.8.1, `react-router-dom` 7.18.6. Alt paketler: `@tanstack/virtual-core` 3.19.13, `@tediousjs/connection-string` 1.1.3, `react-router` 7.18.6. Hepsi 7 günü doldurmuş (en yenisi 2026-11-22), yayımcı aynı, kurulum betiği yok.
