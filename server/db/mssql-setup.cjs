@@ -4535,7 +4535,8 @@ const MASK_RULES_SEED = [
   },
   {
     name: 'BEARER',
-    pattern: 'Bearer\\s+[A-Za-z0-9\\-._~+/]+=*',
+    // Yeni kurulumda sabit kuralla birebir ('gi': [a-z] buyuk harfi de kapsar; eski kayitla ayni davranis).
+    pattern: 'Bearer\\s+[a-z0-9._~+/-]+=*',
     flags: 'gi',
     replacement: 'Bearer [TOKEN]',
     sort_order: 5,
@@ -4549,7 +4550,7 @@ const MASK_RULES_SEED = [
   },
   {
     name: 'AUTH_HDR',
-    pattern: 'Authorization:\\s*\\S+',
+    pattern: 'Authorization:[ \\t]*(?:[a-z]+[ \\t]+)?[^\\s,;]+',
     flags: 'gi',
     replacement: 'Authorization: [REDACTED]',
     sort_order: 7,
@@ -4591,7 +4592,26 @@ const MASK_RULES_SEED = [
   },
 ];
 
+// AUTH_HDR'in ilk seed deseni: yalniz semayi siliyordu (Basic degeri acik kaliyordu). Yalniz BIREBIR
+// bu desenle kalan (admin'in degistirmedigi) kayit guncellenir; admin'in duzenledigi desene dokunulmaz.
+const AUTH_HDR_ESKI_DESEN = 'Authorization:\\s*\\S+';
+
 async function seedMaskRules(pool) {
+  const authHdr = MASK_RULES_SEED.find((r) => r.name === 'AUTH_HDR');
+  try {
+    const g = await pool
+      .request()
+      .input('old_pattern', AUTH_HDR_ESKI_DESEN)
+      .input('new_pattern', authHdr.pattern)
+      .query(
+        `UPDATE logx_mask_rules SET pattern = @new_pattern, updated_at = GETUTCDATE()
+          WHERE name = 'AUTH_HDR' AND pattern = @old_pattern`,
+      );
+    if (g.rowsAffected?.[0])
+      console.log('[DB] Maskeleme kurali guncellendi: AUTH_HDR (Basic degeri)');
+  } catch (err) {
+    console.warn('[DB] AUTH_HDR maskeleme kurali guncellenemedi:', err.message);
+  }
   for (const row of MASK_RULES_SEED) {
     try {
       const exists = await pool
@@ -6456,5 +6476,7 @@ module.exports = {
   setupTables,
   PLAYBOOK_REGISTRY_SEED,
   seedPlaybookRegistry,
+  MASK_RULES_SEED,
+  seedMaskRules,
   _placeBmwHubFlowPages: placeBmwHubFlowPages,
 };

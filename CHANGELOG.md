@@ -11,6 +11,22 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Testler:** sır biçimli girdiler çalışma anında üretilir (`server/__tests__/fixtures/sahte-sir.cjs`, Vitest `src/test/sahteSir.ts`); JSON fikstürde `{{SIRn}}` işareti. Testler sırrın çıktıda olmadığını değerin kendisiyle denetler (sabit değerden güçlü). ~65 test dosyası.
 - **Kaynak:** yerel SonarQube'un taze konteyner fabrika parolası koddan çıktı (`SONAR_ILK_PAROLA`, CI'da depo sırrı); maskeleyici yorumlarındaki örnek parolalar `<parola>` oldu; `docs/SETUP-SIMPLE.md` artık engellenen `admin/admin` girişini önermiyor.
 
+### Changed (çalışma zamanı bağımlılıkları: Dependabot #381'in yerine, 2026-12-02, PR-G2b)
+
+- `ldapts` 9.3.6, `react-router-dom` / `react-router` 7.18.7 (2026-11-24 / 25; 7 gün, yayımcı aynı, kurulum betiği yok). #381 de kök manifest türetilmediği için K5'te kırmızıydı; burada `npm run manifest` ile türetildi.
+
+### Security (LogX maskesi: `Authorization: Basic` kimlik bilgisi dış AI'ya açık gidiyordu, 2026-12-02, PR-G4)
+
+- **Sorun:** log satırları dış AI servisine gönderilmeden önce maskelenir. `AUTH_HDR` kuralı (`Authorization:\s*\S+`) yalnız şemayı (`Basic`) siliyordu; base64 kimlik bilgisi (`kullanıcı:parola`) açık kalıyordu (`Authorization: [REDACTED] dXNlcjo…`).
+- **Düzeltme:** kural şemayı ve değeri birlikte maskeler (`Authorization: [REDACTED]`); `ApiKey`, yalın değer ve Bearer de tek parça. Sabit (DB'siz) kural, ilk kurulum seed'i ve var olan DB kaydı güncellendi. DB kaydı **yalnız** birebir eski desenle kaldıysa güncellenir; admin'in düzenlediği desene dokunulmaz.
+- **Test:** düzeltmeden önce kırmızıydı (değer çalışma anında üretilir). Sabit kurallar seed'le birebir eşit (MD9); bu eşitlik BEARER'in yazım farkını da buldu, yeni kurulum seed'i sabit kuralın yazımına çekildi (`gi` ile davranış aynı).
+
+### Changed (bağımlılıklar: Dependabot #372 ve #379'un yerine, 2026-12-02, PR-G2)
+
+- `@tanstack/react-virtual` 3.14.28, `ldapts` 9.3.1, `mssql` 12.8.1, `react-router-dom` 7.18.6. Alt paketler: `@tanstack/virtual-core` 3.19.13, `@tediousjs/connection-string` 1.1.3, `react-router` 7.18.6. Hepsi 7 günü doldurmuş (en yenisi 2026-11-22), yayımcı aynı, kurulum betiği yok.
+- Geliştirme (#379): `@types/node` 22.20.7, `@types/react` 19.3.2, `@typescript-eslint/*` 8.74.0, `vitest` / `@vitest/coverage-v8` 5.1.2, `eslint-plugin-sonarjs` 4.2.3, `fast-check` 4.11.0, `lint-staged` 17.6.2. En yenisi 2026-11-25 (7 gün); alt paketler `--before` ile pencere dışında.
+- Dependabot yalnız `gelistirme/` manifestini günceller; kök kilide de giren paket varken (#372'de çalışma zamanı paketleri, #379'da `@types/node`) kök manifest türetilmediği için `verify` K5'te kırmızıydı. Burada `npm run manifest` ile türetildi; `main` bu sürümleri içerince Dependabot iki PR'ı da kendisi kapatır.
+
 ### Fixed (main kapıları: cross-spawn kritik zafiyeti ve Nginx Hub Sonar bulguları, 2026-12-02, PR-G1)
 
 - **K6 (0 zafiyet):** `cross-spawn` 7.0.6 → 7.1.0 (GHSA-ghv9-86vm-4v8m, kritik; çalışma zamanında `@modelcontextprotocol/sdk` üzerinden). 7 gün dolmadan güvenlik istisnasıyla alındı: en düşük düzelten sürüm, aynı yayımcı, alt paketler aynı, kurulum betiği yok, tarball farkı yalnız Windows `cmd.exe` kaçışı; OSV'de temiz. Taban `guvenlik-tabanlari` bekçisinde (GT1), kilit geri düşemez.

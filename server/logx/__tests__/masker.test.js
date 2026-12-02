@@ -162,3 +162,28 @@ test('maskLines: countsByRule kurallar arasi TOPLAM dogrular', () => {
   const sum = Object.values(countsByRule).reduce((a, b) => a + b, 0);
   assert.equal(sum, totalMasked, "countsByRule toplami totalMasked'a esit olmali");
 });
+
+// ── Authorization: Basic (2026-12-02) ─────────────────────────────────────────
+// AUTH_HDR eskiden yalniz semayi ('Basic') siliyordu; base64 kimlik bilgisi (kullanici:parola) dis
+// AI'ya gidiyordu. Deger kosuda uretilir (repoda sabit parola yok).
+test('maskString: Authorization Basic / ApiKey / yalin degerde kimlik bilgisi acik kalmaz', () => {
+  const basic = Buffer.from(
+    `user:${require('node:crypto').randomBytes(9).toString('base64url')}`,
+  ).toString('base64');
+  for (const satir of [
+    `Authorization: Basic ${basic}`,
+    `x authorization:Basic ${basic} y=1`,
+    `Authorization: ApiKey ${basic}`,
+    `Authorization: ${basic}`,
+  ]) {
+    const { masked } = maskString(satir);
+    assert.ok(!masked.includes(basic), `${satir} -> ${masked}`);
+    assert.match(masked, /Authorization: \[REDACTED\]/);
+  }
+  // Sonrasi korunur; Bearer da tek parca maskelenir (sema + [TOKEN] kalintisi yok).
+  assert.equal(
+    maskString(`Authorization: Basic ${basic}, devam`).masked,
+    'Authorization: [REDACTED], devam',
+  );
+  assert.equal(maskString('Authorization: Bearer abc.def-123').masked, 'Authorization: [REDACTED]');
+});
