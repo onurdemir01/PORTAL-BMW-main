@@ -809,11 +809,11 @@ function SurveyModal({ item, onClose, inline = false }: SurveyModalProps) {
                           Kendim çalıştıracağım
                         </span>
                         <span className="block text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
-                          Şimdi hiçbir şey başlatılmaz. Pencere açıkken (
+                          <span>Şimdi hiçbir şey başlatılmaz. Pencere açıkken (</span>
                           <b className="font-semibold text-[var(--text-secondary)] tabular-nums">
                             {ocoState.info.windowStartText} — {ocoState.info.windowEndText}
                           </b>
-                          ) tekrar gelip başlatırsınız.
+                          <span>) tekrar gelip başlatırsınız.</span>
                         </span>
                       </span>
                       <ChevronRightIcon className="w-4 h-4 flex-shrink-0 mt-1 text-[var(--text-muted)]" />

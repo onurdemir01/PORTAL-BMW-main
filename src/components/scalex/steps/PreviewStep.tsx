@@ -496,7 +496,7 @@ const PreviewStep: React.FC<Props> = ({
                 <span className="font-mono">
                   {g.smartSkipRule.field}: {g.smartSkipRule.value}
                 </span>
-                )
+                <span>)</span>
               </>
             )}
             {(smart === 'disabled_by_admin' ||

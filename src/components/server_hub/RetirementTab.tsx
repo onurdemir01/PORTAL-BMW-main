@@ -721,7 +721,7 @@ function StopTrafik({
       {suruyor && (
         <label className="flex items-center gap-1.5" style={{ color: 'var(--text-muted)' }}>
           <input type="checkbox" checked={bekleme} onChange={(e) => setBekleme(e.target.checked)} />
-          Ölçümü bekleme, son tarama verisiyle devam et
+          <span>Ölçümü bekleme, son tarama verisiyle devam et</span>
         </label>
       )}
       {o.var > 0 && (
@@ -963,7 +963,7 @@ function SilmeDurumu({ t, onListe }: { t: RtTarget; onListe: () => void }) {
             className="h-1.5 w-1.5 rounded-full animate-pulse motion-reduce:animate-none"
             style={{ background: 'var(--status-warning)' }}
           />
-          silme sırada — yukarıdaki panelde geri sayım
+          <span>silme sırada — yukarıdaki panelde geri sayım</span>
         </span>
       )}
       {!k ? (
@@ -1211,7 +1211,7 @@ export default function RetirementTab({
             (AWX, smtpappv1). Birden çok adres için virgül kullanın.
           </p>
           <label className="block">
-            Kime *
+            <span>Kime *</span>
             <input
               value={sccForm.to}
               onChange={(e) => setSccForm((f) => ({ ...f, to: e.target.value }))}
@@ -3004,7 +3004,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             {uzlastir?.status === 'deleting' ? 'DELETE' : 'STOP'}
           </div>
           <label className="block font-semibold">
-            AWX job ID
+            <span>AWX job ID</span>
             <input
               type="number"
               min={1}
@@ -4108,7 +4108,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               Kayıttaki diğer hedefler etkilenmez. İşlem olay geçmişine yazılır.
             </p>
             <label className="block text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Sebep (isteğe bağlı)
+              <span>Sebep (isteğe bağlı)</span>
               <input
                 value={cikarNeden}
                 onChange={(e) => setCikarNeden(e.target.value)}

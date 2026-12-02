@@ -114,7 +114,8 @@ export const MaskRulesSection: React.FC = () => {
         Teslim yoluna bağlanması ayrı bir iş.
       </div>
       <p className="text-xs text-[var(--text-muted)]">
-        Desen sunucuda <code>new RegExp(desen, bayrak)</code> ile <strong>derlenerek</strong> ve
+        Desen sunucuda <code>new RegExp(desen, bayrak)</code> ile <strong>derlenerek</strong>{' '}
+        <span>ve</span>
         <strong> hız açısından sınanarak</strong> doğrulanır: derlenmeyen ya da felaket geri izleme
         riski taşıyan (ör. <code>(\w+\s?)+$</code>) kural kaydedilmez, çünkü maskeleme sırasında
         bütün portalı kilitleyebilir. Bayrağa <code>g</code> her zaman eklenir (yoksa satırdaki

@@ -393,9 +393,10 @@ export default function RequestsSidePanel() {
               <div className="mb-3 space-y-2">
                 {onayBekleyenCount > 0 && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
-                    <b>{onayBekleyenCount} talebiniz Smart’ta bekliyor.</b> Onaylar tamamlanınca
-                    talep
-                    <b> “Kapama Onayı”</b> adımına düşer; orada <b>TAMAMLA</b>’ya basılmadan iş
+                    <b>{onayBekleyenCount} talebiniz Smart’ta bekliyor.</b>{' '}
+                    <span>Onaylar tamamlanınca talep</span>
+                    <b> “Kapama Onayı”</b> adımına düşer; orada <b>TAMAMLA</b>
+                    <span>’ya basılmadan iş</span>
                     <b> başlamaz</b>.{' '}
                     {genelSureVar ? (
                       <>
@@ -619,7 +620,7 @@ export default function RequestsSidePanel() {
                             ) && (
                               <span className="ml-2 inline-flex items-center gap-1 text-emerald-600">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                canlı · 3 sn
+                                <span>canlı · 3 sn</span>
                               </span>
                             )}
                         </div>

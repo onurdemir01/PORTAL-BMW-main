@@ -201,7 +201,7 @@ export default function EnvanterDegisim() {
           </Select>
         </label>
         <label className="text-xs font-semibold text-[var(--text-secondary)]">
-          Başlangıç
+          <span>Başlangıç</span>
           <input
             type="date"
             value={from}
@@ -211,7 +211,7 @@ export default function EnvanterDegisim() {
           />
         </label>
         <label className="text-xs font-semibold text-[var(--text-secondary)]">
-          Bitiş
+          <span>Bitiş</span>
           <input
             type="date"
             value={to}

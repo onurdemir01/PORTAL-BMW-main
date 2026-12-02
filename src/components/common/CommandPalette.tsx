@@ -180,13 +180,13 @@ export function CommandPalette() {
             <kbd className="px-1.5 py-0.5 text-xs border border-gray-200 rounded font-mono bg-white">
               ↑↓
             </kbd>
-            Gezin
+            <span>Gezin</span>
           </span>
           <span className="text-xs text-gray-400 flex items-center gap-1">
             <kbd className="px-1.5 py-0.5 text-xs border border-gray-200 rounded font-mono bg-white">
               ↵
             </kbd>
-            Aç
+            <span>Aç</span>
           </span>
           <span className="ml-auto text-xs text-gray-400">
             <kbd className="px-1.5 py-0.5 text-xs border border-gray-200 rounded font-mono bg-white">

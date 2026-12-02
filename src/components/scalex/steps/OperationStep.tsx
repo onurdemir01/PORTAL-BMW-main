@@ -551,7 +551,7 @@ const OperationStep: React.FC<Props> = ({
                 />
                 {/* Baslik etiketin ikinci duzeyinde (Sonar S6853: ic ice uc duzeyde ad okunmuyor). */}
                 <span className="text-[var(--text-primary)]">
-                  Bir hedef başarısız olursa diğerlerine devam et
+                  <span>Bir hedef başarısız olursa diğerlerine devam et</span>
                   <span className="block text-xs text-[var(--text-muted)] mt-0.5">
                     Kapatırsan “hepsi ya da hiçbiri” çalışır: tek bir ön kontrol hatası tüm işlemi
                     iptal eder ve cluster'da hiçbir değişiklik olmaz.

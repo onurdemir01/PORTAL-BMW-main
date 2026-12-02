@@ -379,7 +379,7 @@ const OcpPodSelectStep: React.FC<{
               onChange={(e) => setConsent(e.target.checked)}
               disabled={busy}
             />
-            Yaptığım işlemin sonuçlarını kabul ediyorum.
+            <span>Yaptığım işlemin sonuçlarını kabul ediyorum.</span>
           </label>
         </div>
       )}
@@ -389,7 +389,7 @@ const OcpPodSelectStep: React.FC<{
           <p className="text-xs font-medium text-[var(--text-secondary)]">Çoklu Thread Dump</p>
           <div className="flex items-center gap-3 flex-wrap">
             <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-              Adet:
+              <span>Adet:</span>
               <input
                 type="number"
                 min={1}
@@ -401,7 +401,7 @@ const OcpPodSelectStep: React.FC<{
               />
             </label>
             <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-              Aralık (sn):
+              <span>Aralık (sn):</span>
               <input
                 type="number"
                 min={0}

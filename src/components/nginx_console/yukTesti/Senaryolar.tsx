@@ -892,7 +892,7 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
                 checked={sorguAt}
                 onChange={(e) => setSorguAt(e.target.checked)}
               />
-              Sorgulu isteklerin yolunu tut (sorguyu at)
+              <span>Sorgulu isteklerin yolunu tut (sorguyu at)</span>
             </label>
             <div className="w-44">
               <Alan
@@ -946,7 +946,7 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
                     className="flex items-center gap-1.5"
                     style={{ color: 'var(--text-secondary)' }}
                   >
-                    sayfa ağırlığı
+                    <span>sayfa ağırlığı</span>
                     <input
                       value={d.agirlik}
                       onChange={(e) =>
@@ -1051,7 +1051,7 @@ function YeniSenaryo({ onKapat, onKaydedildi }: { onKapat: () => void; onKaydedi
                 className="ml-auto flex items-center gap-2"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                Senaryo türü
+                <span>Senaryo türü</span>
                 <select
                   value={tur}
                   onChange={(e) => setTur(e.target.value as 'K' | 'B')}

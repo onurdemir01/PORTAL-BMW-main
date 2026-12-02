@@ -282,7 +282,7 @@ const TelnetWizardPage: React.FC = () => {
           onChange={(e) => setFilterEnabled(e.target.checked)}
           className="rounded"
         />
-        Sadece şu karakterle başlayan satırları göster:
+        <span>Sadece şu karakterle başlayan satırları göster:</span>
       </label>
       <input
         value={filterPrefix}

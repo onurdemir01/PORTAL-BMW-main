@@ -394,7 +394,7 @@ export function EskiSunucuTemizligi() {
           </div>
           <label className="block text-xs">
             Onaylamak için <b className="font-mono">SIL</b> yazın (büyük harfle;{' '}
-            <span className="font-mono">SİL</span> de kabul edilir):
+            <span className="font-mono">SİL</span> <span>de kabul edilir):</span>
             <input
               data-testid="nc-eski-onay-metni"
               value={onayMetni}

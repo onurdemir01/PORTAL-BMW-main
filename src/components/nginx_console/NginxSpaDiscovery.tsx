@@ -2629,17 +2629,20 @@ export default function NginxSpaDiscovery() {
         </summary>
         <div className="mt-1">
           <b>Uygulama</b>: SPA olup olmadığı ölçülemeyen satırda "SPA ölçülemedi" rozeti · <b>Ağ</b>
-          : Özet ile aynı sınıf (networkDomain internet ya da etiket yok → internet, intranet →
-          intranet; ölçülemeyen Diğer süzgecinde) · <b>Paket</b>: PROD'da yeni Nginx filolarında
-          paket tüm sunucularda aynı mı (non-PROD kapsam dışı) · <b>OpenShift</b>: PROD imaj
-          etiketi, Nginx sürümünden farklıysa işaretli · <b>Uygulama isteği</b>: Dynatrace'e göre
-          uygulama (pod) istek alıyor mu · <b>Reverse proxy › Tanım</b>: internet SPA kendi
-          ortamının RP sunucularında tanımlı mı (yalnız başka ortamın RP'sinde tanımlıysa "tanımsız"
-          + ortam dışı uyarısı) · <b>Reverse proxy › İstek</b>: RP access log'una göre kendi
-          ortamının RP tanımı istek alıyor mu (yeni PROD: uygulama vhost'unun Host/SNI sayımı; başka
-          ortamın RP'sindeki istek yalnız "ortam dışı" bilgisi, karara ve sayıya girmez) ·{' '}
-          <b>Route envanteri</b>: route'u envanterde kayıtlı mı. <b>Adresler</b> ve{' '}
-          <b>Cluster'lar</b> ilk öğeyi ve "+N" gösterir; tamamı ipucunda ve ayrıntıda.
+          <span>
+            : Özet ile aynı sınıf (networkDomain internet ya da etiket yok → internet, intranet →
+            intranet; ölçülemeyen Diğer süzgecinde) ·
+          </span>{' '}
+          <b>Paket</b>: PROD'da yeni Nginx filolarında paket tüm sunucularda aynı mı (non-PROD
+          kapsam dışı) · <b>OpenShift</b>: PROD imaj etiketi, Nginx sürümünden farklıysa işaretli ·{' '}
+          <b>Uygulama isteği</b>: Dynatrace'e göre uygulama (pod) istek alıyor mu ·{' '}
+          <b>Reverse proxy › Tanım</b>: internet SPA kendi ortamının RP sunucularında tanımlı mı
+          (yalnız başka ortamın RP'sinde tanımlıysa "tanımsız" + ortam dışı uyarısı) ·{' '}
+          <b>Reverse proxy › İstek</b>: RP access log'una göre kendi ortamının RP tanımı istek
+          alıyor mu (yeni PROD: uygulama vhost'unun Host/SNI sayımı; başka ortamın RP'sindeki istek
+          yalnız "ortam dışı" bilgisi, karara ve sayıya girmez) · <b>Route envanteri</b>: route'u
+          envanterde kayıtlı mı. <b>Adresler</b> ve <b>Cluster'lar</b> ilk öğeyi ve "+N" gösterir;
+          tamamı ipucunda ve ayrıntıda.
         </div>
       </details>
 

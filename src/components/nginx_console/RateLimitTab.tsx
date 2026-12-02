@@ -662,10 +662,11 @@ export function RateLimitTab() {
 
       <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
         Kaynak: <code>dbo.Nginx_Audit_Settings</code> — <b>nginx_audit</b> job'ı her sunucuda{' '}
-        <code>nginx -T</code> koşar, yani burada gördüğünüz <b>çalışan</b> konfigürasyondur,
-        diskteki dosya değil.
-        <b> Eksik</b> = zone hiç yok <i>ya da</i> tanımlı ama <code>limit_req</code>/
-        <code>limit_conn</code> ile uygulanmıyor.
+        <code>nginx -T</code> koşar, yani burada gördüğünüz <b>çalışan</b>{' '}
+        <span>konfigürasyondur, diskteki dosya değil.</span>
+        <b> Eksik</b> = zone hiç yok <i>ya da</i> tanımlı ama <code>limit_req</code>
+        <span>/</span>
+        <code>limit_conn</code> <span>ile uygulanmıyor.</span>
         <b> Kapalı (bilerek)</b> = nginx.conf'ta <code>rate_limits.conf</code> include satırı
         yorumlu ve hiçbir estate zone'u yok; bir seçimdir, bulgu değil.
         <GuncellemeRozeti etiket="tarama" tarih={data?.scanDate || '—'} />

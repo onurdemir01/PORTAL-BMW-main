@@ -534,7 +534,7 @@ function Pivot({ source, sum }: { source: string; sum: EnvanterSummary }) {
             checked={hideEmpty}
             onChange={(e) => setHideEmpty(e.target.checked)}
           />
-          Boş satırı gizle
+          <span>Boş satırı gizle</span>
         </label>
         {loading && <span className="text-[11px] text-[var(--text-muted)]">yükleniyor…</span>}
       </div>

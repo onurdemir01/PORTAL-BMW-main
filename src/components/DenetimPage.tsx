@@ -454,7 +454,7 @@ function OcpCoverage() {
             checked={onlyMissing}
             onChange={(e) => setOnlyMissing(e.target.checked)}
           />
-          Sadece eksiği olanlar
+          <span>Sadece eksiği olanlar</span>
         </label>
         <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer whitespace-nowrap">
           <input
@@ -462,7 +462,7 @@ function OcpCoverage() {
             checked={onlyPartial}
             onChange={(e) => setOnlyPartial(e.target.checked)}
           />
-          Sadece kısmi kapsam
+          <span>Sadece kısmi kapsam</span>
         </label>
         <span className="text-xs text-[var(--text-muted)] tabular-nums">
           {rows.length} uygulama
@@ -1043,7 +1043,7 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
             checked={onlyDiff}
             onChange={(e) => setOnlyDiff(e.target.checked)}
           />
-          Sadece farkı olanlar
+          <span>Sadece farkı olanlar</span>
         </label>
         <span className="text-xs text-[var(--text-muted)] tabular-nums">
           {view === 'script' ? `${scripts.length} script` : `${hostRows.length} sunucu`}

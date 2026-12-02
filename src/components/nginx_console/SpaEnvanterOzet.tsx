@@ -1173,7 +1173,7 @@ function Suzgecler({
             onChange={(e) => yaz({ ...durum, sorunlu: e.target.checked })}
             data-testid="ozet-yalniz-sorunlu"
           />
-          Yalnız sorunlu
+          <span>Yalnız sorunlu</span>
         </label>
         <button
           type="button"
@@ -1249,7 +1249,7 @@ function Suzgecler({
           data-testid="ozet-cekmece"
         >
           <label className="flex items-center gap-1">
-            SPA kanıtı
+            <span>SPA kanıtı</span>
             <select
               value={durum.kanit}
               onChange={(e) => yaz({ ...durum, kanit: e.target.value as Z.OzetDurum['kanit'] })}
@@ -1262,7 +1262,7 @@ function Suzgecler({
             </select>
           </label>
           <label className="flex items-center gap-1">
-            Ad kalıbı (-app-)
+            <span>Ad kalıbı (-app-)</span>
             <select
               value={durum.kalip}
               onChange={(e) => yaz({ ...durum, kalip: e.target.value as Z.OzetDurum['kalip'] })}

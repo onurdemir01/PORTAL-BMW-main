@@ -166,10 +166,10 @@ const UnknownVaultKeyBanner: React.FC<{
     <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
       <strong>{bad.length} cluster satırında katalogda olmayan vault anahtarı var:</strong>{' '}
       {bad.map((r) => `${r.cluster_name} → "${r.vault_credential_key}"`).join(', ')}. Bu cluster'lar
-      seçildiğinde işlem <strong>başlatılmadan</strong> reddedilir. Anahtarı
-      <strong> Vault Anahtarları</strong> sekmesinden ekleyin — ve AWX'teki
+      seçildiğinde işlem <strong>başlatılmadan</strong> <span>reddedilir. Anahtarı</span>
+      <strong> Vault Anahtarları</strong> <span>sekmesinden ekleyin — ve AWX'teki</span>
       <code className="mx-1 px-1 rounded bg-amber-100">credentials.yaml</code>
-      içinde de tanımlı olduğundan emin olun (portal AWX vault'unun gerçeğini göremez).
+      <span>içinde de tanımlı olduğundan emin olun (portal AWX vault'unun gerçeğini göremez).</span>
     </div>
   );
 };
@@ -178,11 +178,13 @@ const UnknownVaultKeyBanner: React.FC<{
 // admin oraya gerçek parolayı yapıştırırsa portal veritabanına düz metin yazılırdı.
 const VaultKeyWarning: React.FC = () => (
   <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-800">
-    <strong>Vault Anahtarı bir parola DEĞİLDİR.</strong> Buraya AWX'teki
+    <strong>Vault Anahtarı bir parola DEĞİLDİR.</strong> <span>Buraya AWX'teki</span>
     <code className="mx-1 px-1 rounded bg-amber-100">credentials.yaml</code>
-    dosyasında tanımlı <strong>değişkenin adını</strong> yazın (ör.
-    <code className="mx-1 px-1 rounded bg-amber-100">svcac_gar</code>). Parolalar portal
-    veritabanında tutulmaz; playbook değeri doğrudan vault'tan okur.
+    <span>dosyasında tanımlı</span> <strong>değişkenin adını</strong> <span>yazın (ör.</span>
+    <code className="mx-1 px-1 rounded bg-amber-100">svcac_gar</code>
+    <span>
+      ). Parolalar portal veritabanında tutulmaz; playbook değeri doğrudan vault'tan okur.
+    </span>
     <strong className="ml-1">Buraya asla gerçek parola yazmayın.</strong>
   </div>
 );
@@ -407,15 +409,17 @@ const LogXv2AdminTab: React.FC = () => {
               Her cluster kendi <strong>Jump Server</strong>'ını kullanabilir; aynı işlemde farklı
               cluster'lar farklı jump server'lara gidebilir. Alan boş bırakılırsa{' '}
               <strong>Terminal/Bastion Host</strong>
-              sekmesindeki tenant/env yedek eşlemesi kullanılır. Her ikisi de yoksa o cluster
-              seçildiğinde işlem başlatılamaz.
+              <span>
+                sekmesindeki tenant/env yedek eşlemesi kullanılır. Her ikisi de yoksa o cluster
+                seçildiğinde işlem başlatılamaz.
+              </span>
             </div>
             <div className="bg-blue-50 rounded-xl p-3 text-xs text-blue-800">
               <strong>OCP Kullanıcı Adı</strong>, playbook'un{' '}
               <code className="px-1 rounded bg-blue-100">oc login --username</code>
-              değeridir. Boş bırakılırsa <strong>OCP Çalıştırma Ayarları</strong> sekmesindeki genel
-              varsayılan kullanılır. İkisi de boşsa o cluster keşifte anlaşılır bir hatayla elenir —
-              diğer cluster'lar çalışmaya devam eder.
+              <span>değeridir. Boş bırakılırsa</span> <strong>OCP Çalıştırma Ayarları</strong>{' '}
+              sekmesindeki genel varsayılan kullanılır. İkisi de boşsa o cluster keşifte anlaşılır
+              bir hatayla elenir — diğer cluster'lar çalışmaya devam eder.
             </div>
             <VaultKeyWarning />
             <UnknownVaultKeyBanner clusterRows={clusters.rows} vaultRows={vaultKeys.rows} />

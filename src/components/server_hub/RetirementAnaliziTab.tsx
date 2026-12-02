@@ -247,7 +247,7 @@ function NotFormu({
     >
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="text-[11px]">
-          Sınıf
+          <span>Sınıf</span>
           <select
             aria-label="Not sınıfı"
             value={sinif}
@@ -264,7 +264,7 @@ function NotFormu({
           </select>
         </label>
         <label className="text-[11px]">
-          Hangi şüphe için
+          <span>Hangi şüphe için</span>
           <select
             aria-label="Şüphe"
             value={kod}
@@ -281,7 +281,7 @@ function NotFormu({
           </select>
         </label>
         <label className="text-[11px]">
-          Nereye uygulanır
+          <span>Nereye uygulanır</span>
           <select
             aria-label="Yayılım"
             value={yayilim}
@@ -296,7 +296,7 @@ function NotFormu({
         </label>
       </div>
       <label className="block text-[11px]">
-        Etiketler (virgülle)
+        <span>Etiketler (virgülle)</span>
         <input
           aria-label="Etiketler"
           value={etiket}
@@ -307,7 +307,7 @@ function NotFormu({
         />
       </label>
       <label className="block text-[11px]">
-        Not
+        <span>Not</span>
         <textarea
           aria-label="Not metni"
           value={metin}

@@ -124,7 +124,7 @@ export default function JobTrackerBar() {
                   onChange={(e) => setFilter(expanded.id, { enabled: e.target.checked })}
                   className="rounded"
                 />
-                Sadece şu karakterle başlayan satırları göster:
+                <span>Sadece şu karakterle başlayan satırları göster:</span>
               </label>
               <input
                 value={filter.prefix}

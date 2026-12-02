@@ -1123,7 +1123,7 @@ function GecmisBolumu({
         className="w-full flex items-center justify-between px-4 py-3 text-left text-sm font-semibold"
         style={{ color: 'var(--text-primary)' }}
       >
-        Değişiklik geçmişi
+        <span>Değişiklik geçmişi</span>
         <span className="text-[11px] font-normal" style={{ color: 'var(--text-muted)' }}>
           {gecmis == null ? 'okunamadı' : `${fmtNumber(gecmis.length)} kayıt`} ·{' '}
           {acik ? 'gizle' : 'göster'}

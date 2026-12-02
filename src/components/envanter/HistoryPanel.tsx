@@ -197,7 +197,7 @@ export default function HistoryPanel({
         <div className="flex flex-wrap items-end gap-3">
           {mode === 'at' ? (
             <label className="text-xs font-semibold text-[var(--text-secondary)]">
-              Tarih
+              <span>Tarih</span>
               <input
                 type="date"
                 value={atDate}
@@ -209,7 +209,7 @@ export default function HistoryPanel({
           ) : (
             <>
               <label className="text-xs font-semibold text-[var(--text-secondary)]">
-                Başlangıç
+                <span>Başlangıç</span>
                 <input
                   type="date"
                   value={fromDate}
@@ -219,7 +219,7 @@ export default function HistoryPanel({
                 />
               </label>
               <label className="text-xs font-semibold text-[var(--text-secondary)]">
-                Bitiş
+                <span>Bitiş</span>
                 <input
                   type="date"
                   value={toDate}

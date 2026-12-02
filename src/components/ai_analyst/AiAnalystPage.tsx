@@ -355,7 +355,7 @@ const AiAnalystPage: React.FC = () => {
                   onChange={(e) => setSources((s) => ({ ...s, dynatrace: e.target.checked }))}
                   className="rounded border-gray-300"
                 />
-                Dynatrace
+                <span>Dynatrace</span>
               </label>
               <label className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border cursor-pointer bg-white">
                 <input
@@ -364,7 +364,7 @@ const AiAnalystPage: React.FC = () => {
                   onChange={(e) => setSources((s) => ({ ...s, instana: e.target.checked }))}
                   className="rounded border-gray-300"
                 />
-                Instana
+                <span>Instana</span>
               </label>
               {sources.instana && (
                 <select
@@ -504,7 +504,7 @@ const AiAnalystPage: React.FC = () => {
           {running && (
             <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
               <span className="w-3.5 h-3.5 border-2 border-[#5752d1] border-t-transparent rounded-full animate-spin" />
-              Analiz ediliyor…
+              <span>Analiz ediliyor…</span>
             </div>
           )}
           <div ref={bottomRef} />

@@ -490,7 +490,7 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
                 <code className="font-mono">uygulama</code>,{' '}
                 <code className="font-mono">sunucular</code>; OpenShift'te{' '}
                 <code className="font-mono">ortam</code>, <code className="font-mono">cluster</code>
-                , <code className="font-mono">hedefler</code>.
+                <span>,</span> <code className="font-mono">hedefler</code>.
               </p>
               <p className="text-[11px] text-[var(--text-muted)] mb-1">
                 OpsX'in gönderdiği <code className="font-mono">extraVars</code> anahtarları
@@ -503,7 +503,8 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
               </p>
               <p className="text-[11px] text-[var(--text-muted)] mb-1">
                 <strong>Boş bırakılırsa</strong> sabit{' '}
-                <code className="font-mono">application</code>/
+                <code className="font-mono">application</code>
+                <span>/</span>
                 <code className="font-mono">requestedBy</code> gövdesi gönderilir ve Smart bunu
                 genellikle <strong>"400 Invalid Request"</strong> ile reddeder — yani talep hiç
                 açılmaz. <code className="font-mono">#</code> ile başlayan satırlar yok sayılır.

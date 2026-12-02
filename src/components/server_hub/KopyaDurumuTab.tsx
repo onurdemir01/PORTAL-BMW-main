@@ -371,7 +371,7 @@ export default function KopyaDurumuTab({
               </button>
             )}
             <label className="flex items-center gap-1">
-              Ortam
+              <span>Ortam</span>
               <select
                 aria-label="Ortam"
                 value={s.env}
@@ -388,7 +388,7 @@ export default function KopyaDurumuTab({
               </select>
             </label>
             <label className="flex items-center gap-1">
-              JBoss
+              <span>JBoss</span>
               <select
                 aria-label="JBoss nesli"
                 value={s.gen}

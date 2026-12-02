@@ -247,7 +247,7 @@ export default function AppHubPage() {
               className="text-[12px] flex items-center gap-1.5"
               style={{ color: 'var(--text-secondary)' }}
             >
-              Hedef
+              <span>Hedef</span>
               <select
                 value={ocpHedef}
                 onChange={(e) => setOcpHedef(Number(e.target.value))}

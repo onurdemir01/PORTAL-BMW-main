@@ -1434,7 +1434,7 @@ const WorkloadStep: React.FC<Props> = ({
             </button>
           )}
           <label className="ml-auto flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            Grupla
+            <span>Grupla</span>
             <select
               value={groupMode}
               disabled={busy}

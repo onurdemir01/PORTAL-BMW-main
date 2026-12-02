@@ -268,8 +268,10 @@ export default function PlaybookRegistryTab() {
       {onayPenceresi}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <p className="text-sm text-gray-500 max-w-xl">
-          AI Analist'in sohbette kendi kararıyla çağırabildiği salt-okunur tanılama playbook'ları
-          (JVM, network, disk, sistem sağlığı, vb.). Template ID admin ekranından (DB) VEYA
+          <span>
+            AI Analist'in sohbette kendi kararıyla çağırabildiği salt-okunur tanılama playbook'ları
+            (JVM, network, disk, sistem sağlığı, vb.). Template ID admin ekranından (DB) VEYA
+          </span>
           <code className="mx-1 px-1 bg-gray-100 rounded font-mono text-xs">.env</code>'deki ilgili
           değişkenden alınabilir — hiçbiri tanımlı değilse araç sohbette hiç görünmez (hata
           gösterilmez).
@@ -430,7 +432,7 @@ export default function PlaybookRegistryTab() {
                   checked={form.enabled}
                   onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
                 />
-                Etkin (kapatılırsa sohbette hiç görünmez)
+                <span>Etkin (kapatılırsa sohbette hiç görünmez)</span>
               </label>
               <label className="flex items-center gap-2 text-xs text-gray-600">
                 <input
@@ -438,7 +440,7 @@ export default function PlaybookRegistryTab() {
                   checked={form.isReadonly}
                   onChange={(e) => setForm((f) => ({ ...f, isReadonly: e.target.checked }))}
                 />
-                Salt-okunur (yalnızca tanılama, sistemi değiştirmez)
+                <span>Salt-okunur (yalnızca tanılama, sistemi değiştirmez)</span>
               </label>
             </div>
             {/* ORTAK DUGME BILESENI (2026-10-08): elle yazilmis siyah "Kaydet" koyu temada

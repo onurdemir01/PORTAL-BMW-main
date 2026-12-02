@@ -508,7 +508,7 @@ export function NginxApiEnvanteri() {
                     checked={onlyProblem}
                     onChange={(e) => setOnlyProblem(e.target.checked)}
                   />
-                  Sadece sorunlular
+                  <span>Sadece sorunlular</span>
                 </label>
                 <button
                   onClick={() =>

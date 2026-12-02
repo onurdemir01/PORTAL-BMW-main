@@ -337,7 +337,7 @@ export default function Masthead({ onToggleNav }: Props) {
                     />
                     {/* Baslik etiketin ikinci duzeyinde (Sonar S6853: ic ice uc duzeyde ad okunmuyor). */}
                     <span className="font-semibold">
-                      Smart onayı (tetiklemelerim)
+                      <span>Smart onayı (tetiklemelerim)</span>
                       <span
                         className="block font-normal"
                         style={{

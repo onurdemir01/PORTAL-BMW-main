@@ -121,9 +121,9 @@ export const AUDIT_TERMS: AuditTerm[] = [
         <Code>nginx.conf</Code>, <Code>bmw_defaults.conf</Code>, <Code>proxy_settings.conf</Code>,{' '}
         <Code>rate_limits.conf</Code>, <Code>log_format.conf</Code>, <Code>mime.types</Code>,{' '}
         <Code>html/gt-error-page.html</Code>. Sunucudaki kopya referansla <b>birebir aynı olmalı</b>
-        . Değilse fark <b>direktif bazında</b> gösterilir: <b>eksik</b> (referansta var, sunucuda
-        yok), <b>değişmiş</b> (değer farklı), <b>fazla</b> (sunucuda var, referansta yok).
-        Karşılaştırma boşluk ve yorum duyarsızdır. &quot;Ayar sapması&quot; ile farkı: o,{' '}
+        <span>. Değilse fark</span> <b>direktif bazında</b> gösterilir: <b>eksik</b> (referansta
+        var, sunucuda yok), <b>değişmiş</b> (değer farklı), <b>fazla</b> (sunucuda var, referansta
+        yok). Karşılaştırma boşluk ve yorum duyarsızdır. &quot;Ayar sapması&quot; ile farkı: o,{' '}
         <i>nginx&apos;in gördüğü</i> etkin değere bakar; bu, <i>diskteki dosyanın</i> referansla
         aynı olup olmadığına.
       </>

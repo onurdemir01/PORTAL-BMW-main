@@ -646,7 +646,7 @@ export function NginxAudit() {
                 checked={onlyProblem}
                 onChange={(e) => setOnlyProblem(e.target.checked)}
               />
-              Sadece sorunlular
+              <span>Sadece sorunlular</span>
             </label>
             <button
               onClick={() =>
@@ -726,7 +726,7 @@ export function NginxAudit() {
                   title="Uyum oranı: denetlenen kontrollerin kaçı geçti — upstream resolve/keepalive/zone/kullanım, proxy hedefi, global ayarlar, kurulum dosyaları. nginx -T düşen sunucu %0; veri yoksa —. Tıklayınca sırala: önce en düşük, sonra en yüksek, sonra kapalı."
                   aria-label="Uyum skoruna göre sırala"
                 >
-                  Uyum
+                  <span>Uyum</span>
                   <span aria-hidden="true">
                     {sortCompliance === 'asc' ? '↑' : sortCompliance === 'desc' ? '↓' : '↕'}
                   </span>

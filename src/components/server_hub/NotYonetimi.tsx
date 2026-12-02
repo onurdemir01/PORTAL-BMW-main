@@ -436,7 +436,7 @@ function SinifFormu({
     >
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="text-[11px]">
-          Ad (değişmez)
+          <span>Ad (değişmez)</span>
           <input
             aria-label="Sınıf adı"
             value={s.ad}
@@ -448,7 +448,7 @@ function SinifFormu({
           />
         </label>
         <label className="text-[11px]">
-          Başlık
+          <span>Başlık</span>
           <input
             aria-label="Sınıf başlığı"
             value={s.baslik}
@@ -458,7 +458,7 @@ function SinifFormu({
           />
         </label>
         <label className="text-[11px]">
-          Sıra (küçük önce)
+          <span>Sıra (küçük önce)</span>
           <input
             aria-label="Sınıf sırası"
             type="number"
@@ -471,7 +471,7 @@ function SinifFormu({
           />
         </label>
         <label className="text-[11px]">
-          Renk
+          <span>Renk</span>
           <select
             aria-label="Sınıf rengi"
             value={s.renk}
@@ -487,7 +487,7 @@ function SinifFormu({
           </select>
         </label>
         <label className="text-[11px] sm:col-span-2">
-          Etki
+          <span>Etki</span>
           <select
             aria-label="Sınıf etkisi"
             value={s.etki}
@@ -504,7 +504,7 @@ function SinifFormu({
         </label>
       </div>
       <label className="block text-[11px]">
-        Açıklama (rozet ipucu)
+        <span>Açıklama (rozet ipucu)</span>
         <input
           aria-label="Sınıf açıklaması"
           value={s.aciklama}

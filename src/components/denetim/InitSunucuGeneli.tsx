@@ -195,7 +195,7 @@ function Dosya({ f }: { f: InitSunucuGeneliFile }) {
                 checked={onlyDiff}
                 onChange={(e) => setOnlyDiff(e.target.checked)}
               />
-              Sadece farkı olanlar
+              <span>Sadece farkı olanlar</span>
             </label>
             <span className="text-xs text-[var(--text-muted)] tabular-nums">
               {rows.length} sunucu

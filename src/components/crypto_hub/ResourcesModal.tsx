@@ -659,7 +659,7 @@ export function ResourcesModal({
                 className="text-[12px] inline-flex items-center gap-1"
                 style={{ color: 'var(--text-secondary)' }}
               >
-                kap
+                <span>kap</span>
                 <select
                   aria-label="kap"
                   value={kap}

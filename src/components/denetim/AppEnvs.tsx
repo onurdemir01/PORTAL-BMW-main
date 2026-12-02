@@ -165,7 +165,7 @@ export default function AppEnvs() {
               checked={onlyMissing}
               onChange={(e) => setOnlyMissing(e.target.checked)}
             />
-            Sadece eksiği olanlar
+            <span>Sadece eksiği olanlar</span>
           </label>
         )}
 
@@ -374,11 +374,14 @@ export default function AppEnvs() {
             <span>
               Uygulama adının söylediği ortam ile envanterdeki{' '}
               <code className="px-1 rounded bg-white/70 border border-amber-200">env</code> sütunu
-              uyuşmuyor. env sütunu <b>sunucu adından</b> türetilir, yani bu uygulamalar adlarının
-              işaret ettiğinden başka bir ortamın sunucusunda çalışıyor olabilir. Not: sunucu adı
-              geliştirme ile testi ayırt edemediği için (ikisi de “Test” yazar)
+              uyuşmuyor. env sütunu <b>sunucu adından</b>{' '}
+              <span>
+                türetilir, yani bu uygulamalar adlarının işaret ettiğinden başka bir ortamın
+                sunucusunda çalışıyor olabilir. Not: sunucu adı geliştirme ile testi ayırt edemediği
+                için (ikisi de “Test” yazar)
+              </span>
               <code className="px-1 rounded bg-white/70 border border-amber-200 mx-1">-D</code>
-              uygulamaları bu listeye <b>girmez</b> — sahte uyarı üretmemek için.
+              <span>uygulamaları bu listeye</span> <b>girmez</b> — sahte uyarı üretmemek için.
             </span>
           </p>
           <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">

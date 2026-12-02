@@ -68,7 +68,7 @@ const LogXAdminTab: React.FC = () => (
       <div>
         <p className="text-sm font-semibold text-[var(--text-primary)]">LogX Yönetimi</p>
         <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-          LogX&apos;e özgü ayarlar. Cluster / vault anahtarı / bastion bilgisi
+          <span>LogX&apos;e özgü ayarlar. Cluster / vault anahtarı / bastion bilgisi</span>
           <strong> burada değil</strong>: onlar OCP Yapılandırma sekmesinde, tek yerde tutulur ve
           OpsX, Telnet, ScaleX ile <strong>paylaşılır</strong>.
         </p>

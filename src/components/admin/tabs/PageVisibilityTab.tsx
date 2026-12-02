@@ -536,7 +536,7 @@ function VisibilityHelpModal({ onClose }: { onClose: () => void }) {
           </p>
           <p>
             <b>element_key nasıl belirlenir:</b> Sayfalar için sade isim (ör. <code>Dashboard</code>
-            ), alt-öğeler için <code>tip:sayfa:isim</code> deseni önerilir (ör.{' '}
+            <span>), alt-öğeler için</span> <code>tip:sayfa:isim</code> deseni önerilir (ör.{' '}
             <code>btn:logx:cancel</code>, <code>admintab:users</code>) — kod tarafında bu anahtarla
             eşleştiği için oluşturulduktan sonra değiştirilmemelidir.
           </p>

@@ -193,7 +193,7 @@ export function ValuesCompare({
         >
           {maskeli ? (
             <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Eşitleme için gerçek değerler gerekiyor: maskeli metni yazmak parolaları
+              <span>Eşitleme için gerçek değerler gerekiyor: maskeli metni yazmak parolaları</span>
               <code> ****</code> ile değiştirirdi. Önce <b>Gerçek değerleri göster</b>.
             </div>
           ) : (

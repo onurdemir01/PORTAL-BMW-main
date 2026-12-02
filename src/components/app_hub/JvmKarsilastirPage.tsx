@@ -620,7 +620,7 @@ export default function JvmKarsilastirPage() {
             className="text-[12px] flex flex-col gap-1"
             style={{ color: 'var(--text-secondary)' }}
           >
-            Ortam
+            <span>Ortam</span>
             <select
               value={ortamSec}
               onChange={(e) => setOrtamSec(e.target.value)}
@@ -642,7 +642,7 @@ export default function JvmKarsilastirPage() {
             className="text-[12px] flex flex-col gap-1"
             style={{ color: 'var(--text-secondary)' }}
           >
-            Nesil
+            <span>Nesil</span>
             <select
               value={String(nesilSec)}
               onChange={(e) => setNesilSec(nesilOku(e.target.value))}

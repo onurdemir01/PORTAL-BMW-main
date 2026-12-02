@@ -236,7 +236,7 @@ export function NginxApiLocations() {
                 checked={onlyProblem}
                 onChange={(e) => setOnlyProblem(e.target.checked)}
               />
-              Sadece bulgular
+              <span>Sadece bulgular</span>
             </label>
             <button
               onClick={() =>

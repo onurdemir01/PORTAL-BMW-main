@@ -241,8 +241,10 @@ function Pencere({
     >
       <div className="space-y-4 text-[13px]" style={{ color: 'var(--text-primary)' }}>
         <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-          Değişiklik bu JVM’in sunucu düzeyindeki tanımına (host.xml) yazılır; öncesinde yedek
-          alınır. Çalışan JVM’e ancak
+          <span>
+            Değişiklik bu JVM’in sunucu düzeyindeki tanımına (host.xml) yazılır; öncesinde yedek
+            alınır. Çalışan JVM’e ancak
+          </span>
           <b> yeniden başlatıldığında</b> yansır. Production sunucuda uygulama Smart onayından
           geçer.
         </p>

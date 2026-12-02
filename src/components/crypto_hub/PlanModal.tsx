@@ -340,7 +340,7 @@ function VersionStep({
               if (e.target.checked) onChange('');
             }}
           />
-          Listede olmayan bir sürüme geçeceğim
+          <span>Listede olmayan bir sürüme geçeceğim</span>
         </label>
         {manual && (
           <div className="space-y-1">
@@ -448,7 +448,7 @@ function ValuesStep({
           onChange={(e) => setOkundu(e.target.checked)}
           className="mt-0.5"
         />
-        Değerleri gördüm, bu değerlerle devam ediyorum.
+        <span>Değerleri gördüm, bu değerlerle devam ediyorum.</span>
       </label>
       <div className="flex items-center gap-2">
         <button

@@ -221,8 +221,9 @@ export default function OcpRuntimeSettings() {
             openshift_inventory_vars.yaml dosyasından okuyabiliyordu; o dosya AWX'te
             bulunmadığı için 2026-08-09'da tüm cluster'lar düştü. */}
         <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-          Playbook'un <span className="font-mono">oc login --username</span> değeri.
-          <strong> OCP Cluster Hiyerarşisi</strong> sekmesinde bir cluster'a özel değer girilmişse
+          Playbook'un <span className="font-mono">oc login --username</span> <span>değeri.</span>
+          <strong> OCP Cluster Hiyerarşisi</strong>{' '}
+          <span>sekmesinde bir cluster'a özel değer girilmişse</span>
           <strong> o kazanır</strong>; burası yalnızca boş bırakılan satırlar için geçerlidir. Boş
           bırakırsanız cluster satırında da değer yoksa o cluster keşifte anlaşılır bir hatayla
           elenir (diğerleri çalışmaya devam eder). PAROLA DEĞİLDİR.

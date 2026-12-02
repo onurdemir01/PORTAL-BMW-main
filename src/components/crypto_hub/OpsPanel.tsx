@@ -446,7 +446,7 @@ export function LogModal({
             className="text-[11px] inline-flex items-center gap-1"
             style={{ color: 'var(--text-secondary)' }}
           >
-            satır
+            <span>satır</span>
             <select
               value={tail}
               onChange={(e) => setTail(Number(e.target.value))}
@@ -473,7 +473,7 @@ export function LogModal({
               checked={previous}
               onChange={(e) => setPrevious(e.target.checked)}
             />
-            önceki koşu (--previous)
+            <span>önceki koşu (--previous)</span>
           </label>
           <input
             value={container}

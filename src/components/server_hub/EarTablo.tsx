@@ -423,7 +423,7 @@ function SuzgecPenceresi<T>({
         )}
         {tur === 'tarih' && (
           <label className="flex items-center gap-1">
-            son
+            <span>son</span>
             <input
               aria-label={`${kolon.baslik} gün`}
               className={`${GIRDI} w-16`}
@@ -432,7 +432,7 @@ function SuzgecPenceresi<T>({
               value={metin}
               onChange={(e) => setMetin(e.target.value)}
             />
-            gün
+            <span>gün</span>
           </label>
         )}
         {tur === 'bit' && (
@@ -1103,7 +1103,7 @@ export function EarTablo<T>({
             »
           </button>
           <label className="flex items-center gap-1">
-            sayfa boyu
+            <span>sayfa boyu</span>
             <select
               aria-label="sayfa boyu"
               className={GIRDI}

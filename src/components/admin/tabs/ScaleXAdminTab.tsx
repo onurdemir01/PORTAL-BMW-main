@@ -492,7 +492,9 @@ const ScaleXAdminTab: React.FC = () => {
         <div>
           <p className="text-sm font-semibold text-[var(--text-primary)]">ScaleX yönetimi</p>
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-            Onay kapıları ve AWX bağlantısı. Cluster / vault anahtarı / jump server bilgisi
+            <span>
+              Onay kapıları ve AWX bağlantısı. Cluster / vault anahtarı / jump server bilgisi
+            </span>
             <strong> burada değil</strong>: onlar OCP Yapılandırma sekmesinde, tek yerde tutulur ve
             LogX, OpsX, Telnet ile <strong>paylaşılır</strong>.
           </p>
@@ -555,8 +557,11 @@ const ScaleXAdminTab: React.FC = () => {
                 aria-hidden="true"
                 className="w-3.5 h-3.5 flex-shrink-0 mt-0.5"
               />
-              Template ID ve AWX sunucusu <strong>Playbook Kayıtları</strong> sekmesinden girilir;
-              burası yalnızca durumu gösterir. Tanımsızken ScaleX ekranı çalışmaz (
+              Template ID ve AWX sunucusu <strong>Playbook Kayıtları</strong>{' '}
+              <span>
+                sekmesinden girilir; burası yalnızca durumu gösterir. Tanımsızken ScaleX ekranı
+                çalışmaz (
+              </span>
               <span className="font-mono">501</span>).
             </p>
           </section>
@@ -785,7 +790,7 @@ function OcoDiagnosePanel() {
             </p>
             <label className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] cursor-pointer">
               <input type="checkbox" checked={hepsi} onChange={(e) => setHepsi(e.target.checked)} />
-              iç nesneleri de göster
+              <span>iç nesneleri de göster</span>
             </label>
           </div>
 
@@ -1307,7 +1312,7 @@ function ClusterCapsPanel() {
       {/* KAPSAM + TARAMA. Taramayı başlatan tek yer burası. */}
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-[var(--text-muted)]">
-          Ortam
+          <span>Ortam</span>
           <select
             value={env}
             onChange={(e) => {
@@ -1326,7 +1331,7 @@ function ClusterCapsPanel() {
           </select>
         </label>
         <label className="text-xs text-[var(--text-muted)]">
-          Tenant
+          <span>Tenant</span>
           <select
             value={tenant}
             onChange={(e) => {

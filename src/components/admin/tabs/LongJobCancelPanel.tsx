@@ -644,8 +644,8 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
     <section>
       <h3 className="text-sm font-semibold text-gray-700 mb-1">Uzun süren işleri otomatik iptal</h3>
       <p className="text-xs text-gray-500 mb-3">
-        Portal 5 dakikada bir tüm AWX (maestro) sunucularındaki <b>çalışan</b> job ve workflow
-        job'lara bakar; eşiği aşan ve
+        Portal 5 dakikada bir tüm AWX (maestro) sunucularındaki <b>çalışan</b>{' '}
+        <span>job ve workflow job'lara bakar; eşiği aşan ve</span>
         <b> aşağıda seçili</b> template'lerden gelen işi <code>cancel</code> eder, Teams'e bildirir
         ve Denetim Kaydı'na yazar. Seçili olmayan template'ler Portal tarafından <b>doğrudan</b>{' '}
         iptal edilmez (yalnızca 30 dk bildirimi gider);{' '}

@@ -1265,8 +1265,8 @@ export function CisTab({
                 <b className="font-mono">
                   {(ovrByItem.get(rule.itemId) || []).map((o) => o.expected).join(', ')}
                 </b>
-                . Yeni değer <b>listeye eklenir</b>; ölçülen değer bunlardan herhangi birine eşitse
-                madde geçer.
+                <span>. Yeni değer</span> <b>listeye eklenir</b>; ölçülen değer bunlardan herhangi
+                birine eşitse madde geçer.
               </div>
             )}
             {rule.kind === 'exception' &&
@@ -1283,8 +1283,10 @@ export function CisTab({
             {rule.kind === 'override' ? (
               <>
                 <label className="block">
-                  Kabul edilen değer (CIS önerisi yerine; aynı maddeye birden fazla değer
-                  ekleyebilirsiniz)
+                  <span>
+                    Kabul edilen değer (CIS önerisi yerine; aynı maddeye birden fazla değer
+                    ekleyebilirsiniz)
+                  </span>
                   <input
                     value={rule.value}
                     onChange={(e) => setRule({ ...rule, value: e.target.value })}
@@ -1342,7 +1344,7 @@ export function CisTab({
               </div>
             )}
             <label className="block">
-              Not (zorunlu — gerekçe)
+              <span>Not (zorunlu — gerekçe)</span>
               <input
                 value={rule.note}
                 onChange={(e) => setRule({ ...rule, note: e.target.value })}

@@ -257,7 +257,7 @@ export function ValuesEditor({
               void getir(!maskeli, e.target.checked);
             }}
           />
-          chart varsayılanları dahil
+          <span>chart varsayılanları dahil</span>
         </label>
         <button
           type="button"

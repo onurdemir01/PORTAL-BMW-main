@@ -1346,7 +1346,7 @@ function KapsamaPaneli({ c }: { c: NonNullable<ShOverview['summary']>['scanCover
         className="px-3 py-2 text-[12px] font-semibold border-b"
         style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
       >
-        Kapsama — envanterde ne var, tarama neye erişebildi
+        <span>Kapsama — envanterde ne var, tarama neye erişebildi</span>
         <span className="ml-2 font-normal" style={{ color: 'var(--text-muted)' }}>
           aşağıdaki tüm sayılar yalnız <b>taranan</b> sunuculardan hesaplanır
         </span>
@@ -1581,7 +1581,7 @@ function ReadinessTab() {
                   >
                     ●
                   </span>{' '}
-                  {hazirlikSebebi(t)} — <b>{t.hostCount}</b> sunucu
+                  {hazirlikSebebi(t)} — <b>{t.hostCount}</b> <span>sunucu</span>
                   <span className="ml-1 font-mono" style={{ color: 'var(--text-muted)' }}>
                     {t.hosts.slice(0, 8).join(', ')}
                     {t.hostCount > 8 ? ` +${t.hostCount - 8}` : ''}
@@ -4752,7 +4752,7 @@ export function FindingsTab({
                 checked={kodGoster}
                 onChange={(e) => setKodGoster(e.target.checked)}
               />
-              Kodları göster
+              <span>Kodları göster</span>
             </label>
             <button
               type="button"

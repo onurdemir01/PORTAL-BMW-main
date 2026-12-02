@@ -156,7 +156,7 @@ export default function MatrisEkle({
             setS((x) => ({ ...x, sikistirmasiz: v }));
           }}
         />
-        Sıkıştırmasız
+        <span>Sıkıştırmasız</span>
       </label>
       <fieldset className="min-w-0 space-y-1">
         <legend

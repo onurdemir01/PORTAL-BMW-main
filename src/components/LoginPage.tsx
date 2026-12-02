@@ -267,7 +267,7 @@ const LoginPage: React.FC = () => {
                 {isLoading ? (
                   <span className="flex items-center justify-center gap-2">
                     <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                    Oturum açılıyor
+                    <span>Oturum açılıyor</span>
                   </span>
                 ) : bekleSn > 0 ? (
                   `Tekrar denemek için ${bekleSn} sn`

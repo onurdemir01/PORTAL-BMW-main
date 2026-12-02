@@ -759,7 +759,7 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
                   color: yalnizH2 ? 'var(--text-primary)' : 'var(--text-secondary)',
                 }}
               >
-                HTTP/2 açık
+                <span>HTTP/2 açık</span>
                 <span className="tabular-nums" style={{ color: 'var(--text-muted)' }}>
                   {nf(t.http2Host ?? 0)}
                 </span>

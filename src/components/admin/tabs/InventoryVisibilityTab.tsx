@@ -197,10 +197,10 @@ export default function InventoryVisibilityTab() {
         </p>
         <p className="text-xs text-gray-500 max-w-2xl mt-1">
           <b>User</b> ve <b>Admin</b> sütunları birbirinden tamamen bağımsızdır: <b>User</b>
-          normal kullanıcıların Envanter'de görebileceği tabloları kısıtlar; <b>Admin</b> ise
-          admin'lerin Envanter'e girdiğinde otomatik olarak karşılarına çıkan varsayılan tablo
-          listesidir. Admin'in kendi listesini daraltması normal kullanıcıların gördüğü listeyi
-          etkilemez.
+          <span>normal kullanıcıların Envanter'de görebileceği tabloları kısıtlar;</span>{' '}
+          <b>Admin</b> ise admin'lerin Envanter'e girdiğinde otomatik olarak karşılarına çıkan
+          varsayılan tablo listesidir. Admin'in kendi listesini daraltması normal kullanıcıların
+          gördüğü listeyi etkilemez.
         </p>
       </div>
 
@@ -279,7 +279,7 @@ export default function InventoryVisibilityTab() {
                                 setEditForm((f) => ({ ...f, aliasActive: e.target.checked }))
                               }
                             />
-                            Takma ad aktif (pasifse ham tablo adı gösterilir)
+                            <span>Takma ad aktif (pasifse ham tablo adı gösterilir)</span>
                           </label>
                         )}
                       </div>

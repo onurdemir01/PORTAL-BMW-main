@@ -190,7 +190,7 @@ export default function WebApp() {
             checked={onlyUnmatched}
             onChange={(e) => setOnlyUnmatched(e.target.checked)}
           />
-          Sadece eşleşmeyenler
+          <span>Sadece eşleşmeyenler</span>
         </label>
         <span className="text-xs text-[var(--text-muted)] tabular-nums">
           {nf(gruplar.length)} uygulama · {nf(data.shown)} / {nf(data.total)} uygulama sunucusu

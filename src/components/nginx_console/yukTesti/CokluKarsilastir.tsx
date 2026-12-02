@@ -549,7 +549,7 @@ export default function CokluKarsilastir({
                   className="flex items-center gap-1.5 text-[11px]"
                   style={{ color: 'var(--text-secondary)' }}
                 >
-                  Sırala
+                  <span>Sırala</span>
                   <select
                     aria-label="Sıralama"
                     value={durum.sira}

@@ -1326,7 +1326,7 @@ export default function FieldOverridesModal({
                             checked={f.required}
                             onChange={(e) => updateCustomField(i, { required: e.target.checked })}
                           />
-                          Zorunlu
+                          <span>Zorunlu</span>
                         </label>
                         <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
                           <input
@@ -1334,7 +1334,7 @@ export default function FieldOverridesModal({
                             checked={f.hidden}
                             onChange={(e) => updateCustomField(i, { hidden: e.target.checked })}
                           />
-                          Kullanıcıdan gizle
+                          <span>Kullanıcıdan gizle</span>
                         </label>
                       </div>
                     </div>
@@ -1467,7 +1467,7 @@ export default function FieldOverridesModal({
                               })
                             }
                           />
-                          Koşullu göster (başka alan(lar)ın değerine bağlı)
+                          <span>Koşullu göster (başka alan(lar)ın değerine bağlı)</span>
                         </label>
                         {f.dependsOn !== undefined && (
                           <div className="space-y-2">
@@ -1487,7 +1487,7 @@ export default function FieldOverridesModal({
                                       })
                                     }
                                   />
-                                  Tum gruplar (VE)
+                                  <span>Tum gruplar (VE)</span>
                                 </label>
                                 <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
                                   <input
@@ -1500,7 +1500,7 @@ export default function FieldOverridesModal({
                                       })
                                     }
                                   />
-                                  Herhangi bir grup (VEYA)
+                                  <span>Herhangi bir grup (VEYA)</span>
                                 </label>
                               </div>
                             )}
@@ -1522,7 +1522,7 @@ export default function FieldOverridesModal({
                                         checked={g.mode === 'any'}
                                         onChange={() => setGroupMode(i, gi, 'any')}
                                       />
-                                      Herhangi biri (VEYA)
+                                      <span>Herhangi biri (VEYA)</span>
                                     </label>
                                     <label className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer">
                                       <input
@@ -1531,7 +1531,7 @@ export default function FieldOverridesModal({
                                         checked={g.mode === 'all'}
                                         onChange={() => setGroupMode(i, gi, 'all')}
                                       />
-                                      Hepsi (VE)
+                                      <span>Hepsi (VE)</span>
                                     </label>
                                   </div>
                                   {groupsOf(f.dependsOn).length > 1 && (
@@ -1671,7 +1671,7 @@ export default function FieldOverridesModal({
                     )}
                   </span>
                   <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer flex-shrink-0">
-                    Kullanıcıya göster
+                    <span>Kullanıcıya göster</span>
                     <input
                       type="checkbox"
                       checked={!f.hidden}
@@ -1748,7 +1748,7 @@ export default function FieldOverridesModal({
                       {LAUNCH_OPTION_LABELS[key]}
                     </span>
                     <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer flex-shrink-0">
-                      Kullanıcıya göster
+                      <span>Kullanıcıya göster</span>
                       <input
                         type="checkbox"
                         checked={!ov.hidden}
@@ -1785,7 +1785,7 @@ export default function FieldOverridesModal({
                 Çıktı Görünümü (opsiyonel)
               </p>
               <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer flex-shrink-0">
-                Yalnızca belirli satırları göster
+                <span>Yalnızca belirli satırları göster</span>
                 <input
                   type="checkbox"
                   checked={outputFilter.enabled}
@@ -1822,7 +1822,7 @@ export default function FieldOverridesModal({
                 Kullanıcı Bilgisi Ekle (opsiyonel)
               </p>
               <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer flex-shrink-0">
-                Etkin
+                <span>Etkin</span>
                 <input
                   type="checkbox"
                   checked={injectUserInfo.enabled}
@@ -1882,7 +1882,7 @@ export default function FieldOverridesModal({
                 OCO Kontrolü (opsiyonel)
               </p>
               <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer flex-shrink-0">
-                Etkin
+                <span>Etkin</span>
                 <input
                   type="checkbox"
                   checked={ocoCheck.enabled}
@@ -1992,7 +1992,7 @@ export default function FieldOverridesModal({
                 Smart Onayı Gerekli (opsiyonel)
               </p>
               <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer flex-shrink-0">
-                Etkin
+                <span>Etkin</span>
                 <input
                   type="checkbox"
                   checked={smartApproval.enabled}
@@ -2056,7 +2056,8 @@ export default function FieldOverridesModal({
                   anahtar) aynen sürer.
                 </p>
                 <p className="text-[11px] text-[var(--text-muted)] mt-1">
-                  Talep açma şu an sabit <code className="font-mono">application</code>/
+                  Talep açma şu an sabit <code className="font-mono">application</code>
+                  <span>/</span>
                   <code className="font-mono">requestedBy</code> metadata'sı gönderir. "400 Invalid
                   Request" alırsanız aşağıdaki listeyle flow'un GERÇEKTEN beklediği alanları
                   karşılaştırın.
@@ -2136,10 +2137,13 @@ export default function FieldOverridesModal({
                   Doldur" gerçek bir değer TAHMİN EDEMEDİĞİ satırları (aşağıya bakın) bilerek yorum
                   satırı bırakır, siz gerçek değeri yazıp <code className="font-mono">#</code>'i
                   silmeden gönderilmez.{' '}
-                  <strong>PARAMETER_DROPDOWN / CONFIGURATION_SELECT_CMS</strong> tipindeki alanlar
-                  muhtemelen Smart'ta önceden tanımlı bir seçenek/kayıt adı bekler, serbest metin
-                  kabul etmeyebilir. Boş bırakılırsa eski sabit (
-                  <code className="font-mono">application</code>/
+                  <strong>PARAMETER_DROPDOWN / CONFIGURATION_SELECT_CMS</strong>{' '}
+                  <span>
+                    tipindeki alanlar muhtemelen Smart'ta önceden tanımlı bir seçenek/kayıt adı
+                    bekler, serbest metin kabul etmeyebilir. Boş bırakılırsa eski sabit (
+                  </span>
+                  <code className="font-mono">application</code>
+                  <span>/</span>
                   <code className="font-mono">requestedBy</code>) gövde gönderilir.{' '}
                   <strong>Çok satırlı değer:</strong> <code className="font-mono">ALAN: |</code>{' '}
                   yazıp altına satırları <b>girintili</b> yazın (YAML blok); koşullu satırlar boş

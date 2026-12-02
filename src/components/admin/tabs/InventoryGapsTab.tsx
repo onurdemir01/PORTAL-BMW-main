@@ -184,7 +184,7 @@ export default function InventoryGapsTab() {
             checked={onlyMissing}
             onChange={(e) => setOnlyMissing(e.target.checked)}
           />
-          Yalnızca hâlâ eksik olanlar
+          <span>Yalnızca hâlâ eksik olanlar</span>
         </label>
       </div>
 

@@ -203,7 +203,7 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
               {/* Baslik metni etiketin ikinci duzeyinde: ic ice uc span'de erisilebilir ad
                   okunamiyordu (Sonar S6853). Gorunum ayni: aciklama blok olarak alta iner. */}
               <span className="font-semibold text-gray-800">
-                Yeni OCO numarası ile
+                <span>Yeni OCO numarası ile</span>
                 <span className="block font-normal text-gray-500">
                   Pencere açıksa hemen çalışır, henüz açılmadıysa başlangıcına zamanlanır, geçmişse
                   reddedilir.
@@ -229,7 +229,7 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
                 className="mt-0.5"
               />
               <span className="font-semibold text-gray-800">
-                Pencere dışında hemen çalıştır
+                <span>Pencere dışında hemen çalıştır</span>
                 <span className="block font-normal text-gray-500">
                   Production'da OCO penceresi dışında değişiklik demektir.
                 </span>
