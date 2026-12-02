@@ -95,6 +95,7 @@ import {
   type AutoStartIsDurumu,
   type AutoStartBitisi,
 } from './autoStartIsi';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 const SM_BTN =
   'inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium leading-none rounded-lg border whitespace-nowrap disabled:opacity-40';
@@ -4024,12 +4025,10 @@ function HostModal({
       )}
       {/* ── Duzelt: once PLAN, sonra onay ── */}
       {fix && (
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,.45)' }}
-          // Arka plan bir kontrol degil (role="presentation"): tiklama fare kisayolu, klavyede ESC.
-          role="presentation"
-          onClick={() => (fix.phase === 'ask' || fix.phase === 'planned' ? setFix(null) : null)}
+          onKapat={() => (fix.phase === 'ask' || fix.phase === 'planned' ? setFix(null) : null)}
         >
           <div
             className="w-full max-w-lg rounded-2xl border p-5 space-y-3"
@@ -4037,7 +4036,6 @@ function HostModal({
             role="dialog"
             aria-modal="true"
             aria-label={`Düzelt — ${fix.f.fix!.action}`}
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-2">
               <WrenchScrewdriverIcon
@@ -4147,7 +4145,7 @@ function HostModal({
               )}
             </div>
           </div>
-        </div>
+        </ArkaPlan>
       )}
     </Modal>
   );

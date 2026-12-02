@@ -4,13 +4,18 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
-### Fixed (K19 güvenilirlik, ön yüz: 51 bulgu, 2026-12-02, PR-R2)
+### Fixed (K19 güvenilirlik, ön yüz: 227 bulgu, 2026-12-02, PR-R2)
 
 - **`replaceAll` (S7781, 28):** sabit desenli `.replace(/x/g, …)`, `split().join()` ve genel bayraklı düzenli ifadeyle `replace` yerine `replaceAll`.
 - **`codePointAt` / `fromCodePoint` (S7758, 11):** yük testi HAR ayrıştırıcısı ve CSV yazıcıları; karşılaştırmalar `≤ 0x7f` aralığında, sonuç aynı.
 - **Gereksiz `async` (S7503, 10):** `await` içermeyen `useAsyncEffect` geri çağrıları düz işlev (kanca zaten `await run()` ile bekler, erteleme korunur); test yardımcısı `act`'e çözülmüş promise verir.
 - **`new Array` (S7723, 2).**
-- Davranış değişmez.
+- **JSX satır içi öğe yanındaki metin (S6772, 141):** `<input>`, `<code>`, `<b>` vb. yanında yeni satıra düşen metin açık `<span>` ile sarıldı. JSX orada boşluk koymaz, kural bu belirsizliği işaretler; görünüm aynı (`space-x` / `space-y` / `divide` kapsayıcısı ve `span`'a özel CSS seçicisi yok, denetlendi).
+- **Erişilebilirlik (S6847 / S1082 / S1077, 35):**
+  - **Pencere arka planı:** 14 pencere yeni ortak `ArkaPlan` bileşenine (`useBackdropDismiss` sarmalayıcısı) geçti. Panelin `onClick={(e) => e.stopPropagation()}` dinleyicisi kalktı; etkileşimsiz `role="dialog"` öğesi dinleyici taşımıyor. Yan kazanç: panelde başlayıp arka planda biten metin seçimi artık pencereyi kapatmıyor (2026-09-11 sürükleme tuzağı bu 14 pencerede de kapandı).
+  - **Esc / kabarcık yakalayıcılar:** iş çıktısı katmanı, EarTablo süzgeç ve görünüm pencereleri, ayar formu, OCO paneli ve yük testi etiket düzenleyicisi. Dinleyici `role="presentation"` sarmalayıcıya taşındı (jsx-a11y'nin kabarcık yakalayıcı için önerdiği yol); sarmalayıcı yerleşimi değiştirmez (blok ya da `contents`).
+  - **SVG adları:** çalışan iş simgesi `role="img"` + "İş çalışıyor"; halka grafik adı her zaman dolu (metin etiket yoksa dilim özeti); boyutlandırma tutamacı süs (`aria-hidden`).
+  - **`ArkaPlan` testleri (AP1–AP5):** kapatma, sürükleme, yayılma sınırı, `kapatabilir=false`, tuş kabarcığı. Mutasyon: `stopPropagation`'sız 1/5, kancasız 3/5 kırmızı.
 
 ### Fixed (Application Hub: uygulama detayı 15-20 sn'de açılıyordu, 2026-12-02)
 

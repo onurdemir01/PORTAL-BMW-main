@@ -5,6 +5,7 @@ import { MagnifyingGlassIcon, ArrowRightIcon } from '@heroicons/react/24/outline
 import { useCommandPalette } from '@/hooks/useCommandPalette';
 import { useAuth } from '@/contexts/AuthContext';
 import { PAGES as PAGE_ELEMENTS } from '@/config/elements';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 interface PaletteItem {
   id: string;
@@ -106,12 +107,9 @@ export function CommandPalette() {
   // dış katmana overflow-y-auto + kutuya max-h eklenir ki çok kısa bir
   // viewport'ta sonuç listesi kaybolmadan kaydırılabilsin.
   return createPortal(
-    <div
+    <ArkaPlan
       className="fixed inset-0 z-[2000] flex items-start justify-center pt-[15vh] px-4 pb-4 bg-black/50 backdrop-blur-sm animate-fade-in overflow-y-auto"
-      // Arka plan bir kontrol degil (role="presentation"): tiklama fare kisayolu; klavyede ESC
-      // useCommandPalette'in pencere dinleyicisiyle kapatir.
-      role="presentation"
-      onClick={() => setOpen(false)}
+      onKapat={() => setOpen(false)}
     >
       <div
         // Yardimci teknolojiye bunun bir ILETISIM KUTUSU oldugu soylenir (eskiden rolsuz bir
@@ -120,7 +118,6 @@ export function CommandPalette() {
         aria-modal="true"
         aria-label="Sayfa ara"
         className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-gray-100 flex flex-col max-h-[75dvh] animate-scale-in"
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Search input */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-gray-100 flex-shrink-0">
@@ -196,7 +193,7 @@ export function CommandPalette() {
           </span>
         </div>
       </div>
-    </div>,
+    </ArkaPlan>,
     document.body,
   );
 }

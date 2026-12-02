@@ -18,6 +18,7 @@ import {
 import { serverHubApi, type ShXmlKapatSonuc } from '@/api/serverHubApi';
 import { toast } from '@/hooks/useToast';
 import { useEscIleKapat } from '@/components/common/pencereKlavye';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 export interface XmlKapatJvm {
   gen: number;
@@ -207,11 +208,10 @@ export function XmlAutoStartKapatPenceresi({
       : '';
 
   return (
-    <div
+    <ArkaPlan
       className="fixed inset-0 z-[60] flex items-center justify-center p-4"
       style={{ background: 'rgba(0,0,0,.45)' }}
-      role="presentation"
-      onClick={() => (kapatilabilir ? onClose() : null)}
+      onKapat={() => (kapatilabilir ? onClose() : null)}
     >
       <div
         className="w-full max-w-2xl rounded-2xl border p-5 space-y-3 max-h-[90vh] overflow-auto"
@@ -219,7 +219,6 @@ export function XmlAutoStartKapatPenceresi({
         role="dialog"
         aria-modal="true"
         aria-label="Auto-start'ı kapat (host XML)"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-2">
           <WrenchScrewdriverIcon className="w-5 h-5 shrink-0" style={{ color: 'var(--accent)' }} />
@@ -424,6 +423,6 @@ export function XmlAutoStartKapatPenceresi({
           )}
         </div>
       </div>
-    </div>
+    </ArkaPlan>
   );
 }

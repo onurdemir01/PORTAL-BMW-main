@@ -463,87 +463,92 @@ export default function OcoTakvimYapragi({ rows, tumRows, eksik, bugun }: OcoTak
       </button>
     );
     return (
-      <section
-        ref={panelRef}
-        aria-label="Seçilen OCO ayrıntısı"
-        data-testid="oco-takvim-panel"
+      // Esc paneldeki odaktan kabarcikla bu sarmalayicida yakalanir (bolge etkilesimsiz; S6847).
+      <div
+        role="presentation"
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             e.stopPropagation();
             kapatVeDon();
           }
         }}
-        className="rounded-xl border p-3 space-y-2"
-        style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
       >
-        {secim.tur === 'gun' ? (
-          <>
-            <div className="flex items-center gap-2">
-              <h2
-                ref={panelBaslik}
-                tabIndex={-1}
-                className="text-sm font-semibold focus:outline-none"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {uzunGun(secim.gun)} · {secilenGunListe.length} OCO
-              </h2>
-              {kapat}
-            </div>
-            <div className="flex flex-col gap-1">
-              {secilenGunListe.map((o) => ogeDugmesi(o, secim.gun, true))}
-            </div>
-          </>
-        ) : secilenOco ? (
-          <>
-            <div className="flex items-start gap-2">
-              <h2
-                ref={panelBaslik}
-                tabIndex={-1}
-                className="text-sm font-semibold min-w-0 break-words focus:outline-none"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                {secilenOco.subject || '(başlıksız)'}
-              </h2>
-              {gunler.get(secim.gun) && gunler.get(secim.gun)!.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => sec({ tur: 'gun', gun: secim.gun })}
-                  className="text-xs underline whitespace-nowrap rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  style={{ color: 'var(--text-muted)' }}
+        <section
+          ref={panelRef}
+          aria-label="Seçilen OCO ayrıntısı"
+          data-testid="oco-takvim-panel"
+          className="rounded-xl border p-3 space-y-2"
+          style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}
+        >
+          {secim.tur === 'gun' ? (
+            <>
+              <div className="flex items-center gap-2">
+                <h2
+                  ref={panelBaslik}
+                  tabIndex={-1}
+                  className="text-sm font-semibold focus:outline-none"
+                  style={{ color: 'var(--text-primary)' }}
                 >
-                  Günün listesi
-                </button>
-              )}
+                  {uzunGun(secim.gun)} · {secilenGunListe.length} OCO
+                </h2>
+                {kapat}
+              </div>
+              <div className="flex flex-col gap-1">
+                {secilenGunListe.map((o) => ogeDugmesi(o, secim.gun, true))}
+              </div>
+            </>
+          ) : secilenOco ? (
+            <>
+              <div className="flex items-start gap-2">
+                <h2
+                  ref={panelBaslik}
+                  tabIndex={-1}
+                  className="text-sm font-semibold min-w-0 break-words focus:outline-none"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {secilenOco.subject || '(başlıksız)'}
+                </h2>
+                {gunler.get(secim.gun) && gunler.get(secim.gun)!.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => sec({ tur: 'gun', gun: secim.gun })}
+                    className="text-xs underline whitespace-nowrap rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    Günün listesi
+                  </button>
+                )}
+                {kapat}
+              </div>
+              <span className="flex flex-wrap items-center gap-1.5">
+                {ocoKopya(secilenOco) && (
+                  <CodeChip
+                    value={ocoKopya(secilenOco)!}
+                    label={ocoEtiket(secilenOco)}
+                    copyable
+                    tone="muted"
+                  />
+                )}
+                <OcoRozetleri
+                  r={secilenOco}
+                  kapandi={secim.gun === bugun && pencereKapandi(secilenOco.plannedEnd) === true}
+                />
+              </span>
+              <OcoDetay r={secilenOco} className="space-y-2" />
+            </>
+          ) : (
+            <div
+              className="flex items-center gap-2 text-[12px]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <h2 ref={panelBaslik} tabIndex={-1} className="focus:outline-none">
+                Bu OCO süzgeçlerle gizlendi.
+              </h2>
               {kapat}
             </div>
-            <span className="flex flex-wrap items-center gap-1.5">
-              {ocoKopya(secilenOco) && (
-                <CodeChip
-                  value={ocoKopya(secilenOco)!}
-                  label={ocoEtiket(secilenOco)}
-                  copyable
-                  tone="muted"
-                />
-              )}
-              <OcoRozetleri
-                r={secilenOco}
-                kapandi={secim.gun === bugun && pencereKapandi(secilenOco.plannedEnd) === true}
-              />
-            </span>
-            <OcoDetay r={secilenOco} className="space-y-2" />
-          </>
-        ) : (
-          <div
-            className="flex items-center gap-2 text-[12px]"
-            style={{ color: 'var(--text-muted)' }}
-          >
-            <h2 ref={panelBaslik} tabIndex={-1} className="focus:outline-none">
-              Bu OCO süzgeçlerle gizlendi.
-            </h2>
-            {kapat}
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      </div>
     );
   };
 

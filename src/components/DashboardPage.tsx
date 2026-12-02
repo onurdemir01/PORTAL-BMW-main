@@ -112,6 +112,8 @@ function SpinningHourglassIcon({
     <svg
       viewBox="0 0 24 24"
       fill="none"
+      role="img"
+      aria-label="İş çalışıyor"
       className={`animate-spin ${className}`}
       style={{ animationDuration: '1.6s', ...style }}
     >

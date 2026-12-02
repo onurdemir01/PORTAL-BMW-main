@@ -260,7 +260,12 @@ export function ResizeHandle({
       title="Boyutlandırmak için sürükleyin"
       className="absolute bottom-0 right-0 w-5 h-5 cursor-nwse-resize flex items-end justify-end p-1 z-10"
     >
-      <svg viewBox="0 0 10 10" className="w-3 h-3 text-current opacity-40">
+      <svg
+        viewBox="0 0 10 10"
+        className="w-3 h-3 text-current opacity-40"
+        aria-hidden="true"
+        focusable="false"
+      >
         <path d="M9 1L1 9M9 5L5 9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
       </svg>
     </div>

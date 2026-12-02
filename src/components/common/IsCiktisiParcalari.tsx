@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowPathIcon, ArrowsPointingOutIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { TBL_BTN, smBtn } from '@/components/server_hub/retirementStil';
 import { EN_COK_DENEME, type hataOzeti } from '@/components/server_hub/retirementCikti';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 /**
  * Goruntuleyici durumu: takip (otomatik kaydirma), buyutme katmani, saniyelik sayac. Sayac yalniz is surerken
@@ -305,11 +306,11 @@ export function BuyukKatman({
     }
   };
   return (
-    <div
+    <ArkaPlan
       className="fixed inset-0 z-[60] flex p-4"
       style={{ background: 'rgba(0,0,0,.45)' }}
-      role="presentation"
-      onClick={() => g.setBuyuk(false)}
+      onKapat={() => g.setBuyuk(false)}
+      onKeyDown={katmanTusu}
       {...isaret}
     >
       <div
@@ -319,13 +320,11 @@ export function BuyukKatman({
         aria-label={`İş çıktısı — ${etiket}`}
         className="flex h-full w-full flex-col gap-2 rounded-2xl border p-4"
         style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={katmanTusu}
       >
         {serit}
         {bantlar}
         <div className="min-h-0 flex-1">{govde}</div>
       </div>
-    </div>
+    </ArkaPlan>
   );
 }

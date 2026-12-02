@@ -497,6 +497,7 @@ function VhostBloklar({ liste }: { liste?: VhostPlanDurumu[] }) {
 import { toast } from '@/hooks/useToast';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
 import { acilincaOdakla, useEscIleKapat } from '@/components/common/pencereKlavye';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 // SM_BTN / smBtn retirementStil.ts'e tasindi (smBtn(true) metni --text-on-accent).
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
@@ -3827,11 +3828,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         </div>
       )}
       {ask && (
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,.45)' }}
-          role="presentation"
-          onClick={() => setAsk(null)}
+          onKapat={() => setAsk(null)}
         >
           <div
             className="w-[96vw] max-w-[1500px] rounded-2xl border p-5 space-y-3 max-h-[94vh] overflow-auto"
@@ -3839,7 +3839,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             role="dialog"
             aria-modal="true"
             aria-label="STOP onayı"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="text-sm font-semibold">
               {ask.ts.length > 1 ? (
@@ -4018,18 +4017,17 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               </button>
             </div>
           </div>
-        </div>
+        </ArkaPlan>
       )}
       {webSor &&
         (() => {
           const liste = vhostPlanlar[webSor.t.id] || [];
           const suruyor = liste.some((v) => v.durum === 'suruyor');
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setWebSor(null)}
+              onKapat={() => setWebSor(null)}
             >
               <div
                 className="w-[96vw] max-w-[1500px] rounded-2xl border p-5 space-y-3 max-h-[94vh] overflow-auto"
@@ -4037,7 +4035,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Web adımını yeniden dene"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Web adımını yeniden dene — {webSor.t.appName} @ {webSor.t.host}
@@ -4073,7 +4070,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   </button>
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {/* GERI ALMA ONAYI. Plan dugmesi ayri duruyor; bu pencere GERCEK islemi onaylatir
@@ -4083,11 +4080,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
           NE YAPTIGI ve NE YAPMADIGI burada yazili, ve geri getirme AYNI pencereden
           tetiklenebiliyor - sessiz bir varsayim kalmiyor. */}
       {cikarSor && rec && (
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,.45)' }}
-          role="presentation"
-          onClick={() => setCikarSor(null)}
+          onKapat={() => setCikarSor(null)}
         >
           <div
             className="w-full max-w-md rounded-2xl border p-5 space-y-3"
@@ -4095,7 +4091,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             role="dialog"
             aria-modal="true"
             aria-label="Hedefi kayıttan çıkar"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="text-sm font-semibold">Hedefi kayıttan çıkar</div>
             <div className="text-[12px] font-mono">
@@ -4128,14 +4123,13 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               </button>
             </div>
           </div>
-        </div>
+        </ArkaPlan>
       )}
       {webKesif && rec && (
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-[60] flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,.45)' }}
-          role="presentation"
-          onClick={() => setWebKesif(null)}
+          onKapat={() => setWebKesif(null)}
         >
           <div
             className="w-full max-w-3xl max-h-[85vh] overflow-auto rounded-2xl border p-5 space-y-3"
@@ -4143,7 +4137,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             role="dialog"
             aria-modal="true"
             aria-label="Web keşfi (önizleme)"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="text-sm font-semibold">Web keşfi (önizleme) — {rec.app}</div>
             <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
@@ -4218,7 +4211,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
               </button>
             </div>
           </div>
-        </div>
+        </ArkaPlan>
       )}
       {atlaTopluSor &&
         rec &&
@@ -4226,11 +4219,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
           const hazir = rec.targets.filter((t) => t.status === 'stopped' && !t.deletedAt);
           const prod = hazir.some((t) => t.env === 'PROD');
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setAtlaTopluSor(false)}
+              onKapat={() => setAtlaTopluSor(false)}
             >
               <div
                 className="w-full max-w-lg rounded-2xl border p-5 space-y-3"
@@ -4238,7 +4230,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Beklemeyi atla (tüm hedefler)"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Beklemeyi atla (TÜM hedefler) — {rec.app}
@@ -4308,7 +4299,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   </button>
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {atlaSor &&
@@ -4316,11 +4307,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
         (() => {
           const t = atlaSor;
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setAtlaSor(null)}
+              onKapat={() => setAtlaSor(null)}
             >
               <div
                 className="w-full max-w-lg rounded-2xl border p-5 space-y-3"
@@ -4328,7 +4318,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Beklemeyi atla"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Beklemeyi atla — {t.appName} @ {t.host}{' '}
@@ -4376,7 +4365,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   </button>
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {iptalSor &&
@@ -4386,11 +4375,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
             (t) => (t.status === 'stopped' || t.status === 'rollback_failed') && !t.deletedAt,
           );
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setIptalSor(false)}
+              onKapat={() => setIptalSor(false)}
             >
               <div
                 className="rounded-xl border p-4 max-w-xl w-full space-y-3"
@@ -4398,7 +4386,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Kaydı iptal et"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Retirement #{rec.id} — {rec.app} kaydı iptal edilecek
@@ -4464,7 +4451,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   )}
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {geriAl &&
@@ -4474,11 +4461,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
           const k = gt.geriAlOnKontrol;
           const geriAcilacak = (gt.webSonuc || []).filter((w) => w.status === 'ok');
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setGeriAl(null)}
+              onKapat={() => setGeriAl(null)}
             >
               <div
                 className="w-[96vw] max-w-[1100px] rounded-2xl border p-5 space-y-3 max-h-[94vh] overflow-auto"
@@ -4486,7 +4472,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Geri aktif et"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   {gt.appName} @ {gt.host} geri aktif edilecek{' '}
@@ -4574,7 +4559,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                   </button>
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
       {silmeListe != null &&
@@ -4584,11 +4569,10 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
           if (!t) return null;
           const k = t.silmeOnKontrol;
           return (
-            <div
+            <ArkaPlan
               className="fixed inset-0 z-[60] flex items-center justify-center p-4"
               style={{ background: 'rgba(0,0,0,.45)' }}
-              role="presentation"
-              onClick={() => setSilmeListe(null)}
+              onKapat={() => setSilmeListe(null)}
             >
               <div
                 className="w-[96vw] max-w-[1100px] rounded-2xl border p-5 space-y-3 max-h-[94vh] overflow-auto"
@@ -4596,7 +4580,6 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Silme ön kontrolü"
-                onClick={(e) => e.stopPropagation()}
               >
                 <div className="text-sm font-semibold">
                   Silme ön kontrolü — {t.appName} @ {t.host}{' '}
@@ -4669,7 +4652,7 @@ function RecordModal({ id, onClose }: { id: number; onClose: () => void }) {
                     )}
                 </div>
               </div>
-            </div>
+            </ArkaPlan>
           );
         })()}
     </Modal>

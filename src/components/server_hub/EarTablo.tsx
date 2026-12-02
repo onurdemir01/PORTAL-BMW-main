@@ -294,7 +294,13 @@ function SuzgecPenceresi<T>({
     return onUygula(metin.trim() ? [{ k, op, v: metin.trim() }] : []);
   };
   return createPortal(
-    <>
+    // Esc pencereden kabarcikla bu sarmalayicida yakalanir (pencere etkilesimsiz `dialog`; S6847).
+    <div
+      role="presentation"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onKapat();
+      }}
+    >
       <div className="fixed inset-0 z-40" onClick={onKapat} aria-hidden />
       <div
         role="dialog"
@@ -306,9 +312,6 @@ function SuzgecPenceresi<T>({
           background: 'var(--bg-surface)',
           borderColor: 'var(--border)',
           color: 'var(--text-primary)',
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') onKapat();
         }}
       >
         <div className="font-semibold">{kolon.baslik}</div>
@@ -462,7 +465,7 @@ function SuzgecPenceresi<T>({
           </button>
         </div>
       </div>
-    </>,
+    </div>,
     document.body,
   );
 }
@@ -1141,7 +1144,8 @@ export function EarTablo<T>({
       {gorunumPencere &&
         menuVar &&
         createPortal(
-          <>
+          // Esc pencereden kabarcikla bu sarmalayicida yakalanir (pencere etkilesimsiz `dialog`; S6847).
+          <div role="presentation" onKeyDown={(e) => e.key === 'Escape' && setGorunumPencere(null)}>
             <div
               className="fixed inset-0 z-40"
               onClick={() => setGorunumPencere(null)}
@@ -1158,7 +1162,6 @@ export function EarTablo<T>({
                 borderColor: 'var(--border)',
                 color: 'var(--text-primary)',
               }}
-              onKeyDown={(e) => e.key === 'Escape' && setGorunumPencere(null)}
             >
               {gorunumler && gorunumler.length > 0 && (
                 <div>
@@ -1317,7 +1320,7 @@ export function EarTablo<T>({
                 süzgeçsiz görünüm
               </button>
             </div>
-          </>,
+          </div>,
           document.body,
         )}
       {kolonPencere &&

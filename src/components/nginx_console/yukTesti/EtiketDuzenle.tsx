@@ -77,53 +77,55 @@ export default function EtiketDuzenle({
     );
   }
   return (
-    <span
-      className="flex min-w-0 flex-wrap items-center gap-1"
-      onClick={durdur}
-      onKeyDown={durdur}
-      role="group"
-      aria-label={`Koşu ${kosuId} etiketi`}
-    >
-      {/* Duzenleyici kalem dugmesiyle acilir: odak kutuya (autoFocus degil; bkz. pencereKlavye). */}
-      <input
-        ref={acilincaOdakla}
-        value={deger}
-        onChange={(e) => setDeger(e.target.value)}
-        aria-label="Yeni etiket"
-        maxLength={ETIKET_MAX + 10}
-        className={`${GIRDI_TABAN} h-7 w-56`}
-        style={girdiStili(!!yerel || !!hata)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            void kaydet();
-          }
-          if (e.key === 'Escape') {
-            setAcik(false);
-          }
-        }}
-        placeholder="ör. A3 brotli 4"
-      />
-      <button
-        type="button"
-        className={TBL_BTN}
-        style={smBtn(true)}
-        disabled={!!yerel || mesgul}
-        onClick={() => void kaydet()}
+    // Tiklama ve tuslar satira (secim / ayrinti) gecmesin: yakalayici `contents` sarmalayicida; grup
+    // etkilesimsiz bir rol, dinleyici onda S6847 ihlaliydi. `contents` flex yerlesimini degistirmez.
+    <span role="presentation" className="contents" onClick={durdur} onKeyDown={durdur}>
+      <span
+        className="flex min-w-0 flex-wrap items-center gap-1"
+        role="group"
+        aria-label={`Koşu ${kosuId} etiketi`}
       >
-        Kaydet
-      </button>
-      <button type="button" className={TBL_BTN} style={smBtn()} onClick={() => setAcik(false)}>
-        İptal
-      </button>
-      {(yerel || hata) && (
-        <span
-          role="alert"
-          className="w-full text-[11px]"
-          style={{ color: 'var(--status-danger-text)' }}
+        {/* Duzenleyici kalem dugmesiyle acilir: odak kutuya (autoFocus degil; bkz. pencereKlavye). */}
+        <input
+          ref={acilincaOdakla}
+          value={deger}
+          onChange={(e) => setDeger(e.target.value)}
+          aria-label="Yeni etiket"
+          maxLength={ETIKET_MAX + 10}
+          className={`${GIRDI_TABAN} h-7 w-56`}
+          style={girdiStili(!!yerel || !!hata)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              void kaydet();
+            }
+            if (e.key === 'Escape') {
+              setAcik(false);
+            }
+          }}
+          placeholder="ör. A3 brotli 4"
+        />
+        <button
+          type="button"
+          className={TBL_BTN}
+          style={smBtn(true)}
+          disabled={!!yerel || mesgul}
+          onClick={() => void kaydet()}
         >
-          {yerel || hata}
-        </span>
-      )}
+          Kaydet
+        </button>
+        <button type="button" className={TBL_BTN} style={smBtn()} onClick={() => setAcik(false)}>
+          İptal
+        </button>
+        {(yerel || hata) && (
+          <span
+            role="alert"
+            className="w-full text-[11px]"
+            style={{ color: 'var(--status-danger-text)' }}
+          >
+            {yerel || hata}
+          </span>
+        )}
+      </span>
     </span>
   );
 }

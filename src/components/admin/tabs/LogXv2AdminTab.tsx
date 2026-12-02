@@ -29,6 +29,7 @@ import { useToast } from '@/hooks/useToast';
 import OcpRuntimeSettings from './logxv2/OcpRuntimeSettings';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useEscIleKapat } from '@/components/common/pencereKlavye';
+import { ArkaPlan } from '@/components/common/ArkaPlan';
 
 const SUB_TABS = [
   { id: 'clusters', label: 'OCP Cluster Hiyerarşisi', icon: ServerStackIcon },
@@ -314,17 +315,15 @@ const ClusterRowActions: React.FC<{ row: OcpClusterIndexRow }> = ({ row }) => {
       {podOutput !== null && (
         // Arka plan yalniz fare kisayolu (role="presentation"); iletisim kutusu ROLU icteki
         // panelde: ekran okuyucu pencereyi arka plan katmani degil, panel olarak tanir.
-        <div
+        <ArkaPlan
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          role="presentation"
-          onClick={() => setPodOutput(null)}
+          onKapat={() => setPodOutput(null)}
         >
           <div
             className="bg-white rounded-xl max-w-4xl w-full max-h-[80vh] overflow-auto p-4 text-left"
             role="dialog"
             aria-modal="true"
             aria-label={`${row.cluster_name} pod durumu`}
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-2">
               <h4 className="text-sm font-semibold text-[var(--text-secondary)]">
@@ -341,7 +340,7 @@ const ClusterRowActions: React.FC<{ row: OcpClusterIndexRow }> = ({ row }) => {
               {podOutput}
             </pre>
           </div>
-        </div>
+        </ArkaPlan>
       )}
     </>
   );
