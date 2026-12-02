@@ -707,6 +707,7 @@ async function opsxIsiBaslat({
   extraVars,
   limitValue,
   logSummary,
+  denetimEk = null,
 }) {
   const runner = require('../ansible/runner.cjs');
   // AWX'te "Prompt on launch" kapaliysa gonderilen extra_vars SESSIZCE yutulur ve
@@ -773,6 +774,7 @@ async function opsxIsiBaslat({
         limit: limitValue || undefined,
         extraVars,
         jobId: result?.jobId ?? null,
+        ...denetimEk,
       }),
     });
   } catch {
@@ -862,22 +864,76 @@ async function legacyLimitKontrol() {
  * code 'uretim' / 'standalone' = bu JVM toplu yoldan gitmez (ekran nedeni yazar).
  */
 async function topluRestartBaslat({ req, application, host, gen, jvm }) {
+  return tekJvmLegacyBaslat({
+    req,
+    application,
+    host,
+    gen,
+    jvm,
+    operation: 'restart',
+    kaynak: 'server-hub-toplu-restart',
+  });
+}
+
+/**
+ * Server Hub > Kopya Durumu "Durdur + auto-start kapat" (2026-12-02): azinlikta calisan kopyanin TEK JVM
+ * durdurmasi (operation stop; kanit set_stats opsx_serverconfig_ops_result stop_state / kill_result). Toplu
+ * Restart'tan TEK fark uretim politikasi (kullanici karari 2026-12-02: "PROD: Smart YOK; Portal ek onay"):
+ * uretim (envanter ortami prod / bos, sunucu adi prod, ad kurali P) istek prodOnay:true olmadan 409 'prod_onay'
+ * ile reddedilir; prodOnay ile Smart bileti ACILMADAN baslar (onay Server Hub'da: kirmizi kutu + uygulama adi
+ * elle yazilir, sunucu olusturmada ve onayda dogrular). Metadatahub -> 409 'standalone'. Limit "Prompt on
+ * launch" kapaliysa baslamaz. Donus ve hata bicimi topluRestartBaslat ile ayni.
+ */
+async function kopyaDurdurBaslat({ req, application, host, gen, jvm, prodOnay = false }) {
+  return tekJvmLegacyBaslat({
+    req,
+    application,
+    host,
+    gen,
+    jvm,
+    operation: 'stop',
+    kaynak: 'server-hub-kopya-kapat',
+    prodOnayli: prodOnay === true,
+    prodIzinli: true,
+  });
+}
+
+/**
+ * Tek JVM legacy isi (restart / stop): route ile AYNI fonksiyonlar (legacyIstegiHazirla + opsxIsiBaslat).
+ * prodIzinli=false (Toplu Restart): uretim HIC baslatilmaz (409 'uretim', "OpsX'ten tek tek"). prodIzinli=true
+ * (Kopya Kapat): uretim yalniz prodOnayli ile, yoksa 409 'prod_onay'; ortami bilinmeyen de uretim sayilir.
+ */
+async function tekJvmLegacyBaslat({
+  req,
+  application,
+  host,
+  gen,
+  jvm,
+  operation,
+  kaynak,
+  prodOnayli = false,
+  prodIzinli = false,
+}) {
   const H = String(host || '')
     .trim()
     .toUpperCase();
   const g = String(gen);
+  const uretimRet = (neden) =>
+    prodIzinli
+      ? hataVer(
+          409,
+          `${H} prod (${neden}) — durdurma yalnız açık prod onayıyla (prodOnay + uygulama adı) başlar; başlatılmadı.`,
+          'prod_onay',
+        )
+      : hataVer(409, `${neden} — OpsX'ten tek tek (Smart onayı).`, 'uretim');
   if (metadatahubHostMu(H))
     throw hataVer(
       409,
-      `${H} standalone (metadatahub) — OpsX restart burada server-config yerine tam script restart'ı çalıştırır; OpsX'ten tek tek.`,
+      `${H} standalone (metadatahub) — OpsX ${operation} burada server-config yerine tam script işlemini çalıştırır; OpsX'ten tek tek.`,
       'standalone',
     );
-  if (adKuraliProdMu(H))
-    throw hataVer(
-      409,
-      `${H} sunucu adı kuralına göre prod (ortam harfi P) — OpsX'ten tek tek (Smart onayı).`,
-      'uretim',
-    );
+  if (adKuraliProdMu(H) && !prodOnayli)
+    throw uretimRet(`${H} sunucu adı kuralına göre prod (ortam harfi P)`);
   const { templateId, serverId, keyName } = await legacyLimitKontrol();
   const opsxConfig = require('./config.cjs');
   const cfg = (await opsxConfig.getConfig()).legacy;
@@ -887,24 +943,27 @@ async function topluRestartBaslat({ req, application, host, gen, jvm }) {
       application,
       hosts: [H],
       hostMajors: [g],
-      operation: 'restart',
+      operation,
       serverConfigMap: { [H]: [{ name: String(jvm || ''), jbossMajor: g }] },
     },
     cfg,
     staticVars,
   );
   const envler = hz.seciliEnvler || [];
-  if (!envler.length || envler.some((e) => !String(e || '').trim()))
-    throw hataVer(
-      409,
-      `${H} envanterde ortamı bilinmiyor — prod olabilir; OpsX'ten tek tek.`,
-      'uretim',
-    );
+  if ((!envler.length || envler.some((e) => !String(e || '').trim())) && !prodOnayli)
+    throw prodIzinli
+      ? uretimRet(`${H} envanterde ortamı bilinmiyor`)
+      : hataVer(
+          409,
+          `${H} envanterde ortamı bilinmiyor — prod olabilir; OpsX'ten tek tek.`,
+          'uretim',
+        );
   const u = require('./prod-approval.cjs').uretimIstegi([
     { alan: 'ortam', deger: envler },
     { alan: 'sunucu', deger: hz.requested },
   ]);
-  if (u.uretim) throw hataVer(409, `prod (${u.sebep}) — OpsX'ten tek tek (Smart onayı).`, 'uretim');
+  if (u.uretim && !prodOnayli)
+    throw prodIzinli ? uretimRet(u.sebep) : uretimRet(`prod (${u.sebep})`);
   const { result } = await opsxIsiBaslat({
     req,
     plat: 'legacy',
@@ -913,7 +972,8 @@ async function topluRestartBaslat({ req, application, host, gen, jvm }) {
     keyName,
     extraVars: hz.extraVars,
     limitValue: hz.limitValue,
-    logSummary: `${hz.logSummary} kaynak=server-hub-toplu-restart`,
+    logSummary: `${hz.logSummary} kaynak=${kaynak}${prodIzinli ? ' prodOnay=' + prodOnayli : ''}`,
+    denetimEk: prodIzinli ? { kaynak, prodOnay: prodOnayli } : null,
   });
   return {
     jobId: result?.jobId ?? null,
@@ -2142,6 +2202,8 @@ module.exports = {
   opsxIsiBaslat,
   legacyLimitKontrol,
   topluRestartBaslat,
+  // Server Hub > Kopya Durumu "Durdur + auto-start kapat" (2026-12-02)
+  kopyaDurdurBaslat,
   metadatahubHostMu,
   adKuraliProdMu,
   metadataHubTamRestart,

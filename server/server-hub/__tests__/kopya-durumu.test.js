@@ -353,3 +353,225 @@ test('KD9 ayni sunucuda cift satir: kapali sunucu bir kez yazilir', () => {
   ]);
   assert.deepEqual(grubu(r, 'PAY').stoppedHosts, ['P1']);
 });
+
+// ── DURDUR + AUTO-START KAPAT KARARI (2026-12-02, kapatKarari; kullanici kararlari baglayici) ─────────────
+//   KK1 1/5 -> UYGUN: calisan DURDUR_VE_KAPAT, auto-start acik / olculemeyen kapali YALNIZ_AUTOSTART_KAPAT,
+//       auto-start kapali kapali ATLA (dokunulmaz); ozet, trafik (VAR / YOK / OLCULEMEDI), gercek JVM adi
+//   KK2 4/5, 3/5, 2/4 (esitlik), 1/2 -> YOK; 0/N ama auto-start hep kapali -> YOK (yapilacak is yok)
+//   KK3 bilinmiyor (olculemeyen / bayat), taramadan dusen, filo bayat, sema -> PASIF (kapali sayilmaz)
+//   KK4 yazilamayan kopya (tanimsiz surec / domain kapali / standalone / nesil) -> PASIF, grup butun
+//   KK5 ayni sunucuda iki kayit -> PASIF
+//   KK6 0/N + auto-start acik kopya -> UYGUN, yalniz auto-start (durdurma yok)
+//   KK7 20 JVM siniri; prod baglamdan; uc yanitinda grup basina `kapat`
+const { kapatKarari, kararBaglami, EYLEM, KAPAT_MAX } = require('../kopya-durumu.cjs');
+
+const karar = (hosts, ctx = {}, app = 'PAY') => kapatKarari(grubu(kopyaDurumu(hosts), app), ctx);
+const grubuOrtam = (hosts, env) => kopyaDurumu(hosts).gruplar.find((g) => g.env === env);
+
+test('KK1 1/5 azinlik calisiyor: UYGUN, kopya basina eylem, trafik', () => {
+  const k = karar([
+    H('P1', 'PROD', [J('PAY', { trafficState: 'ACTIVE', req7d: 1200 })]),
+    H('P2', 'PROD', [J('PAY', KAPALI)]),
+    H('P3', 'PROD', [J('PAY', { ...KAPALI, autoStart: 'false' })]),
+    H('P4', 'PROD', [J('PAY', { ...KAPALI, autoStart: 'unknown' })]),
+    H('P5', 'PROD', [J('PAY', KAPALI)]),
+  ]);
+  assert.equal(k.durum, 'UYGUN');
+  assert.equal(k.prod, true, 'ortam PROD');
+  assert.deepEqual(
+    k.ogeler.map((o) => [o.host, o.eylem]),
+    [
+      ['P1', EYLEM.DURDUR],
+      ['P2', EYLEM.AUTOSTART],
+      ['P3', EYLEM.ATLA],
+      ['P4', EYLEM.AUTOSTART],
+      ['P5', EYLEM.AUTOSTART],
+    ],
+  );
+  assert.deepEqual(k.ozet, { durdur: 1, autostartKapat: 3, dokunulmaz: 1 });
+  assert.equal(k.trafik, 'VAR');
+  assert.deepEqual(k.ogeler[0].trafik, { durum: 'VAR', req7d: 1200 });
+  assert.match(k.neden, /^1\/5 çalışıyor: 1 kopya durdurulup/);
+  assert.match(k.ogeler[2].neden, /dokunulmaz/);
+  // Trafik olculemedi != yok
+  const olcme = karar([
+    H('P1', 'PROD', [J('PAY', { trafficState: 'UNREADABLE' })]),
+    H('P2', 'PROD', [J('PAY', KAPALI)]),
+    H('P3', 'PROD', [J('PAY', KAPALI)]),
+  ]);
+  assert.equal(olcme.trafik, 'OLCULEMEDI');
+  assert.deepEqual(olcme.ogeler[0].trafik, {
+    durum: 'OLCULEMEDI',
+    req7d: null,
+    neden: 'UNREADABLE',
+  });
+  const yok = kapatKarari(
+    grubuOrtam(
+      [
+        H('P1', 'TEST', [J('PAY', { trafficState: 'NO_RECENT_TRAFFIC', req7d: 0 })]),
+        H('P2', 'TEST', [J('PAY', KAPALI)]),
+        H('P3', 'TEST', [J('PAY', KAPALI)]),
+      ],
+      'TEST',
+    ),
+  );
+  assert.deepEqual([yok.durum, yok.trafik, yok.prod], ['UYGUN', 'YOK', false]);
+  // Ayni JVM adi farkli harfle: oge sunucudaki GERCEK adi tasir.
+  const ad = kopyaDurumu([
+    H('P1', 'PROD', [J('Pay')]),
+    H('P2', 'PROD', [J('PAY', KAPALI)]),
+    H('P3', 'PROD', [J('pay', KAPALI)]),
+  ]).gruplar[0];
+  assert.deepEqual(
+    kapatKarari(ad).ogeler.map((o) => o.jvm),
+    ['Pay', 'PAY', 'pay'],
+  );
+});
+
+test('KK2 cogunluk ya da esitlik calisiyor -> YOK (dugme cikmaz)', () => {
+  const grup = (calisan, kapali) => [
+    ...Array.from({ length: calisan }, (_, i) => H(`R${i}`, 'PROD', [J('PAY')])),
+    ...Array.from({ length: kapali }, (_, i) => H(`S${i}`, 'PROD', [J('PAY', KAPALI)])),
+  ];
+  for (const [c, s] of [
+    [4, 1],
+    [3, 2],
+    [2, 2],
+    [1, 1],
+    [5, 0],
+  ]) {
+    const k = karar(grup(c, s));
+    assert.equal(k.durum, 'YOK', `${c}/${c + s}`);
+    assert.match(k.neden, /azınlıkta değil/);
+    assert.deepEqual(k.ogeler, []);
+  }
+  // Azinlik -> UYGUN (esik tam esitlikte)
+  assert.equal(karar(grup(1, 2)).durum, 'UYGUN');
+  assert.equal(karar(grup(2, 3)).durum, 'UYGUN');
+  // Bilinmeyenlerin hepsi calisiyor olsa bile cogunluk calisiyor: PASIF degil YOK.
+  const k = karar([...grup(3, 1), H('B1', 'PROD', [J('PAY')], { fresh: false })]);
+  assert.equal(k.durum, 'YOK');
+  // 0/N, hepsinin auto-start'i kapali: yapilacak is yok.
+  const bos = karar(
+    [1, 2, 3].map((i) => H(`S${i}`, 'PROD', [J('PAY', { ...KAPALI, autoStart: 'false' })])),
+  );
+  assert.deepEqual([bos.durum, bos.ogeler.length], ['YOK', 0]);
+  assert.match(bos.neden, /yapılacak iş yok/);
+});
+
+test('KK3 bilinmiyor / bayat / taramadan dusen / filo bayat / sema -> PASIF (olculemedi != kapali)', () => {
+  const temel = () => [
+    H('P1', 'PROD', [J('PAY')]),
+    H('P2', 'PROD', [J('PAY', KAPALI)]),
+    H('P3', 'PROD', [J('PAY', KAPALI)]),
+  ];
+  const olcme = karar([...temel(), H('P4', 'PROD', [J('PAY', { runningKnown: false })])]);
+  assert.equal(olcme.durum, 'PASIF');
+  assert.match(olcme.neden, /ölçülemeyen ya da bayat kopya var \(P4\).*ölçülemedi ≠ kapalı/);
+  assert.deepEqual(olcme.ogeler, [], 'PASIF grupta oge yok');
+  const bayat = karar([...temel(), H('P4', 'PROD', [J('PAY', KAPALI)], { fresh: false })]);
+  assert.equal(bayat.durum, 'PASIF');
+  assert.match(bayat.neden, /bayat kopya var \(P4\)/);
+  const dusen = karar([...temel(), H('P9', 'PROD', [J('PAY', KAPALI)], { taramadanDustu: true })]);
+  assert.equal(dusen.durum, 'PASIF');
+  assert.match(dusen.neden, /taramadan düşen sunucu var \(P9\)/);
+  const filo = karar(temel(), kararBaglami({ staleFleet: { ageDays: 4 } }));
+  assert.deepEqual([filo.durum, /filo taraması bayat/.test(filo.neden)], ['PASIF', true]);
+  const sema = karar(temel(), kararBaglami({ schemaUnknown: true }));
+  assert.deepEqual([sema.durum, /şeması/.test(sema.neden)], ['PASIF', true]);
+  assert.equal(karar(temel(), kararBaglami({})).durum, 'UYGUN');
+});
+
+test('KK4 yazilamayan kopya -> PASIF, grup butun (kismi is yok)', () => {
+  const g = (ek, ctx = {}) =>
+    karar(
+      [
+        H('P1', 'PROD', [J('PAY', ek.p1 || {})]),
+        H('P2', 'PROD', [J('PAY', { ...KAPALI, ...ek.p2 })]),
+        H('P3', 'PROD', [J('PAY', KAPALI)]),
+      ],
+      ctx,
+    );
+  const tanimsiz = g({ p1: { source: 'cli', cfgSrc: 'UNAVAILABLE' } });
+  assert.equal(tanimsiz.durum, 'PASIF');
+  assert.match(tanimsiz.neden, /P1\/PAY: tanım kaynağında yok/);
+  assert.match(tanimsiz.neden, /kısmi iş açılmaz/);
+  const domain = g({ p2: { domainKapali: true } });
+  assert.match(domain.neden, /P2\/PAY: JBoss domain kapalı/);
+  const meta = g({}, { metadatahubMu: (h) => h === 'P3' });
+  assert.deepEqual([meta.durum, /P3\/PAY: standalone/.test(meta.neden)], ['PASIF', true]);
+  // Dokunulmayan (ATLA) kopyanin engeli karari tutmaz.
+  assert.equal(g({ p2: { autoStart: 'false', domainKapali: true } }).durum, 'UYGUN');
+  // Nesil bilinmiyor
+  const gen = kopyaDurumu([
+    H('P1', 'PROD', [J('PAY', { gen: 0 })]),
+    H('P2', 'PROD', [J('PAY', { gen: 0, ...KAPALI })]),
+    H('P3', 'PROD', [J('PAY', { gen: 0, ...KAPALI })]),
+  ]).gruplar[0];
+  assert.match(kapatKarari(gen).neden, /JBoss sürümü/);
+});
+
+test('KK5 ayni sunucuda iki kayit -> PASIF', () => {
+  const k = karar([
+    H('P1', 'PROD', [J('PAY'), J('pay', KAPALI)]),
+    H('P2', 'PROD', [J('PAY', KAPALI)]),
+    H('P3', 'PROD', [J('PAY', KAPALI)]),
+  ]);
+  assert.equal(k.durum, 'PASIF');
+  assert.match(k.neden, /aynı sunucuda bu JVM iki kez kayıtlı \(P1\)/);
+});
+
+test('KK6 0/N + auto-start acik kopya: UYGUN, yalniz auto-start (durdurma yok)', () => {
+  const k = karar([
+    H('P1', 'PROD', [J('PAY', KAPALI)]),
+    H('P2', 'PROD', [J('PAY', { ...KAPALI, autoStart: 'false' })]),
+    H('P3', 'PROD', [J('PAY', { ...KAPALI, autoStart: 'false' })]),
+  ]);
+  assert.equal(k.durum, 'UYGUN');
+  assert.deepEqual(k.ozet, { durdur: 0, autostartKapat: 1, dokunulmaz: 2 });
+  assert.equal(k.trafik, null, 'calisan kopya yok: trafik sorulmaz');
+  assert.ok(k.ogeler.every((o) => o.eylem !== EYLEM.DURDUR));
+});
+
+test('KK7 20 JVM siniri, prod baglamdan, uc yanitinda grup basina kapat', async () => {
+  assert.equal(KAPAT_MAX, 20);
+  const cok = (n) => [
+    H('R0', 'TEST', [J('PAY')]),
+    ...Array.from({ length: n }, (_, i) => H(`S${i}`, 'TEST', [J('PAY', KAPALI)])),
+  ];
+  assert.equal(kapatKarari(grubuOrtam(cok(19), 'TEST')).durum, 'UYGUN', '1 + 19 = 20 JVM');
+  const k = kapatKarari(grubuOrtam(cok(20), 'TEST'));
+  assert.equal(k.durum, 'PASIF');
+  assert.match(k.neden, /en çok 20 JVM \(21 JVM/);
+  const tst = [
+    H('T1', 'TEST', [J('PAY')]),
+    H('T2', 'TEST', [J('PAY', KAPALI)]),
+    H('T3', 'TEST', [J('PAY', KAPALI)]),
+  ];
+  assert.equal(kapatKarari(grubuOrtam(tst, 'TEST')).prod, false);
+  assert.equal(
+    kapatKarari(grubuOrtam(tst, 'TEST'), { prodMu: () => true }).prod,
+    true,
+    'prod kurali baglamdan',
+  );
+  // Uc: grup basina kapat; standalone / prod yardimcilari mount'tan
+  const app = express();
+  const router = express.Router();
+  mount(router, {
+    getAssessment: async () => ({ hosts: tst, staleFleet: null }),
+    kapatYardim: { metadatahubMu: (h) => h === 'T3', prodMu: () => false },
+  });
+  app.use('/api/server-hub', router);
+  const srv = await new Promise((res) => {
+    const s = app.listen(0, '127.0.0.1', () => res(s));
+  });
+  try {
+    const r = await fetch(`http://127.0.0.1:${srv.address().port}/api/server-hub/kopya-durumu`);
+    const b = await r.json();
+    assert.equal(b.gruplar[0].kapat.durum, 'PASIF');
+    assert.match(b.gruplar[0].kapat.neden, /T3\/PAY: standalone/);
+    assert.equal(b.gruplar[0].copies[0].jvm, 'PAY');
+  } finally {
+    srv.close();
+  }
+});
