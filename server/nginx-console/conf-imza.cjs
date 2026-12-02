@@ -35,6 +35,7 @@
 const crypto = require('node:crypto');
 const { ifadeler, includeHedefleri } = require('./servis-envanter.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
+const { nginxOneki } = require('./spa-envanter-ozet.cjs');
 
 const CONF_IMZA_SURUMU = 1;
 const MAX_DERINLIK = 6;
@@ -45,7 +46,8 @@ const regexKacis = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const dizinOf = (yol) => String(yol).split('/').slice(0, -1).join('/');
 const dosyaAdi = (yol) => String(yol).split('/').pop();
 const tirnaksiz = (s) => String(s).replace(/^["']|["']$/g, '');
-const INCLUDE_RE = /^include\s+(.+)$/;
+// Dugum metni ifadeler()/locNorm'dan gecer (tek bosluk, kirpilmis): tek bosluk yeter, geri izleme yok.
+const INCLUDE_RE = /^include (.+)$/;
 
 /** Ifade listesi -> blok agaci (dengesiz '}' yok sayilir; kapanmayan blok dosya sonunda kapanir). */
 function agacOf(metin) {
@@ -228,7 +230,7 @@ function includeEdilenler(yol, c) {
  *   oldugunu gosterir (teshis).
  */
 function confImzalari(parsed, o = {}) {
-  const prefix = String(parsed?.prefix || '/usr/nginx').replace(/\/+$/, '');
+  const prefix = nginxOneki(parsed?.prefix);
   const files = parsed?.files;
   const girdiler = files instanceof Map ? [...files] : Object.entries(files || {});
   const icerik = new Map();

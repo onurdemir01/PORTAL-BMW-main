@@ -48,7 +48,7 @@
 const { varsayilanSira } = require('../util/siralama.cjs');
 const { servisOfVhost } = require('../audit/nginx-migration.cjs');
 const { sunucuDurumu, uygulamaSatiri, TAZE_SAAT } = require('./paket-tutarlilik.cjs');
-const { ndEtkin, ndBayatMi, sinifKarari } = require('./spa-envanter-ozet.cjs');
+const { ndEtkin, ndBayatMi, sinifKarari, nginxOneki } = require('./spa-envanter-ozet.cjs');
 const { ndBilinen } = require('../app-hub/filo.cjs');
 
 const INTERNET_FILOLARI = new Set(['glomo', 'nonglomo']);
@@ -75,7 +75,11 @@ function ifadeler(metin) {
   const temiz = String(metin || '')
     .replace(/\r/g, '')
     .split('\n')
-    .map((l) => l.replace(/#.*$/, ''))
+    .map((l) => {
+      // Yorum: ilk '#'den satir sonuna (indexOf: '#.*$' cok '#'li satirda geri izler, Sonar S8786).
+      const i = l.indexOf('#');
+      return i < 0 ? l : l.slice(0, i);
+    })
     .join('\n');
   const out = [];
   let bas = 0;
@@ -152,7 +156,8 @@ function globBaskaServisin(yol, servis, d) {
 }
 
 function direktifIsle(metin, ctx, yol, d, derinlik) {
-  const inc = /^include\s+(.+)$/.exec(metin);
+  // metin locNorm'dan gecer (tek bosluk, kirpilmis): '\\s+(.+)' yerine tek bosluk, belirsiz geri izleme yok.
+  const inc = /^include (.+)$/.exec(metin);
   if (inc) {
     for (const h of includeCoz(inc[1].trim(), dizinOf(yol), d, ctx.servis)) {
       if (h.glob && globBaskaServisin(h.yol, ctx.servis, d)) continue;
@@ -179,7 +184,7 @@ function gez(yol, ctx, d, derinlik) {
     if (s.tur === 'blok') {
       // Giris yolu: en distaki location kalir; ic bloklar (ve include edilen sablonun location'lari)
       // yalniz dista location yokken (host kipi) yol olur.
-      const m = /^location\s+(.+)$/.exec(s.metin);
+      const m = /^location (.+)$/.exec(s.metin);
       const dis = yigin.at(-1);
       yigin.push(m && !dis ? locNorm(m[1]) : dis);
     } else if (s.tur === 'kapat') {
@@ -199,7 +204,7 @@ function hostKipiMi(vhost, metin) {
   const ad = L(vhost);
   for (const s of ifadeler(metin)) {
     if (s.tur !== 'direktif') continue;
-    const inc = /^include\s+(.+)$/.exec(s.metin);
+    const inc = /^include (.+)$/.exec(s.metin);
     if (inc) {
       const hedef = L(dosyaAdi(inc[1].trim().replace(/^["']|["']$/g, '')));
       if (hedef === `${ad}.conf` && /application-confs\//.test(inc[1])) return true;
@@ -218,7 +223,7 @@ function hostKipiMi(vhost, metin) {
  *            eksikIcerik: string[], kirikInclude: string[], uyarilar: {kod: string, key: string, servisler: string[]}[]}}
  */
 function servisHaritasi(ozet) {
-  const prefix = String(ozet?.prefix || '/usr/nginx').replace(/\/+$/, '');
+  const prefix = nginxOneki(ozet?.prefix);
   const icerik = new Map();
   const files = ozet?.files;
   const girdiler = files instanceof Map ? [...files] : Object.entries(files || {});
@@ -560,7 +565,7 @@ function servisSatiri(filo, servis, key, ctx) {
 function servisOzeti(filo, servis, keys, ctx) {
   const satirlar = [...keys].map((k) => servisSatiri(filo, servis, k, ctx));
   satirlar.sort(satirKarsilastir);
-  const say = (f) => satirlar.filter(f).length;
+  const say = (f) => satirlar.filter((s) => f(s)).length;
   return {
     servis,
     hukum: servisHukmu(satirlar, ctx.bilgiler, ctx.okunan.length),
