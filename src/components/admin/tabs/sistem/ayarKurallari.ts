@@ -21,13 +21,13 @@ export interface ConfigValue {
 export const katla = (s: string) =>
   s
     .toLocaleLowerCase('tr')
-    .replace(/ı/g, 'i')
-    .replace(/ş/g, 's')
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
-    .replace(/â/g, 'a');
+    .replaceAll('ı', 'i')
+    .replaceAll('ş', 's')
+    .replaceAll('ğ', 'g')
+    .replaceAll('ü', 'u')
+    .replaceAll('ö', 'o')
+    .replaceAll('ç', 'c')
+    .replaceAll('â', 'a');
 
 /**
  * Arama eslesmesi: etiket, anahtar, aciklama ve grup adi. Deger yalniz GIZLI DEGILSE

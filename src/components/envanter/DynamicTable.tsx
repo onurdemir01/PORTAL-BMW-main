@@ -125,7 +125,7 @@ const DynamicTable: React.FC<Props> = ({
             </tr>
           </thead>
           <tbody>
-            {[...Array(8)].map((_, i) => (
+            {[...new Array(8)].map((_, i) => (
               <tr key={i} style={{ borderBottom: '1px solid var(--border)' }}>
                 {[1, 2, 3, 4, 5].map((j) => (
                   <td key={j} className="px-3 py-2.5">

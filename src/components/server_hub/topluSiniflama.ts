@@ -144,7 +144,7 @@ export function siniflandir(
   neden: string | null | undefined,
   durum?: string | null,
 ): TopluKategori {
-  const t = sade(neden).replace(AWX_CIKTI, '');
+  const t = sade(neden).replaceAll(AWX_CIKTI, '');
   // Hiç çalıştırılmayan satır (Toplu Restart "toplu iş durduruldu: <başka öğe> <neden>", Toplu Auto-Start "çalıştırılmadı:
   // toplu iş durduruldu — <başka öğe> <neden>"): içteki neden başka öğenindir (ör. "yazıldı ama geri okunan" elle değil).
   if (/^(atlandi: |calistirilmadi: )?toplu is durduruldu/.test(t)) return 'iptal';

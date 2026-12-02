@@ -299,7 +299,7 @@ export function CisTab({
       h.scanDate || '',
     ]);
     const text = [head, ...body]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'))
+      .map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(';'))
       .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));

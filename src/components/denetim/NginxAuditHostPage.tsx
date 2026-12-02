@@ -46,7 +46,7 @@ export default function NginxAuditHostPage() {
   // `setLoading(true)` effect govdesinde SENKRON degildir (React 19'un
   // `set-state-in-effect` kurali bunu isaretliyordu). Iptal de hook'tan gelir.
   useAsyncEffect(
-    async (alive) => {
+    (alive) => {
       setLoading(true);
       void (async () => {
         try {

@@ -1036,7 +1036,7 @@ export default function RetirementTab({
   const [sccKayit, setSccKayit] = useState(false);
   const sccAcik = () => {
     setSccForm({
-      to: (cfg?.sccMailTo || '').split(',').join(', '),
+      to: (cfg?.sccMailTo || '').replaceAll(',', ', '),
       cc: (cfg?.sccMailCc || '').split(',').filter(Boolean).join(', '),
     });
     setSccAc(true);

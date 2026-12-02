@@ -84,13 +84,13 @@ export default function NginxTanimOkuma({
   );
 
   const satirlar = useMemo(() => {
-    const aranan = q.trim().toLocaleLowerCase('tr').replace(/ı/g, 'i');
+    const aranan = q.trim().toLocaleLowerCase('tr').replaceAll('ı', 'i');
     if (!veri?.satirlar) return [];
     if (!aranan) return veri.satirlar;
     const norm = (t: string | null) =>
       String(t || '')
         .toLocaleLowerCase('tr')
-        .replace(/ı/g, 'i');
+        .replaceAll('ı', 'i');
     return veri.satirlar.filter(
       (s) =>
         norm(s.location).includes(aranan) ||

@@ -15,7 +15,7 @@ import { hataMetni } from './yukTestiOrtak';
 
 const AD_MAX = 120;
 const kontrolKarakteriVar = (s: string) =>
-  [...s].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127);
+  [...s].some((c) => (c.codePointAt(0) ?? 0) < 32 || c.codePointAt(0) === 127);
 /** Ad kurali (sunucu sablon.cjs ile ayni): kirpilmis 1-120, kontrol karakteri yok. Bos ad hata yazmaz (dugme kapali). */
 export function sablonAdiHatasi(ad: string): string | null {
   const a = ad.trim();

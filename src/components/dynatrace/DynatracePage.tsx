@@ -360,7 +360,7 @@ function ProblemsTab({ env }: { env: string }) {
 
   // env/status değişince otomatik yenile; host filtresi Enter'a basılınca tetiklenir
   // (sunucu tarafında başlık bazlı metin araması — bkz. server/dynatrace/index.cjs filterProblems).
-  useAsyncEffect(async () => {
+  useAsyncEffect(() => {
     load();
   }, [env, status]);
 
@@ -593,7 +593,7 @@ function EventsTab({ env }: { env: string }) {
       .finally(() => setLoading(false));
   };
 
-  useAsyncEffect(async () => {
+  useAsyncEffect(() => {
     load();
   }, [env, eventType, from]);
 
@@ -1118,7 +1118,7 @@ function InstanaTab() {
       });
   };
 
-  useAsyncEffect(async () => {
+  useAsyncEffect(() => {
     load();
   }, [env, sub]);
 
@@ -1279,7 +1279,7 @@ function SplunkTab() {
   };
 
   useAsyncEffect(
-    async (alive) => {
+    (alive) => {
       if (product && alive()) load();
     },
     [product, windowMinutes],

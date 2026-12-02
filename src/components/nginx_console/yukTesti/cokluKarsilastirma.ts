@@ -277,13 +277,13 @@ export const hizBul = (hizlar: NlCokluHiz[], hiz: number) =>
   hizlar.find((h) => h.hiz === hiz) ?? null;
 
 // ── CSV ──────────────────────────────────────────────────────────────────────────────
-const BOM = String.fromCharCode(0xfeff);
-const SATIR = String.fromCharCode(13, 10);
+const BOM = String.fromCodePoint(0xfeff);
+const SATIR = String.fromCodePoint(13, 10);
 /** Metin hucresi: formul enjeksiyonuna karsi koruma + tirnaklama. */
 export function csvMetinHucre(s: string | null | undefined): string {
   let v = s ?? '';
   if (/^[=+\-@\t\r]/.test(v)) v = `'${v}`;
-  return /[;"\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  return /[;"\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v;
 }
 /** Sayi hucresi: ondalik virgul, binlik ayiricisiz; olculmedi bos. */
 export function csvSayi(x: number | null | undefined, basamak = 2): string {

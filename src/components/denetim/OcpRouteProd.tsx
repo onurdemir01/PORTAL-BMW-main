@@ -31,7 +31,7 @@ const KAPSAM_ETIKET: Record<KapsamTur, string> = {
 };
 
 // Turkce I: tr klavyeden gelen "I"/"İ"/"ı" hepsi "i"ye iner (route adlari ASCII kucuk harf).
-const norm = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i');
+const norm = (s: string) => s.toLocaleLowerCase('tr').replaceAll('ı', 'i');
 
 const SATIR_SINIRI = 500;
 

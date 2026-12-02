@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (K19 güvenilirlik, ön yüz: 51 bulgu, 2026-12-02, PR-R2)
+
+- **`replaceAll` (S7781, 28):** sabit desenli `.replace(/x/g, …)`, `split().join()` ve genel bayraklı düzenli ifadeyle `replace` yerine `replaceAll`.
+- **`codePointAt` / `fromCodePoint` (S7758, 11):** yük testi HAR ayrıştırıcısı ve CSV yazıcıları; karşılaştırmalar `≤ 0x7f` aralığında, sonuç aynı.
+- **Gereksiz `async` (S7503, 10):** `await` içermeyen `useAsyncEffect` geri çağrıları düz işlev (kanca zaten `await run()` ile bekler, erteleme korunur); test yardımcısı `act`'e çözülmüş promise verir.
+- **`new Array` (S7723, 2).**
+- Davranış değişmez.
+
 ### Fixed (Application Hub: uygulama detayı 15-20 sn'de açılıyordu, 2026-12-02)
 
 - **Ölçüm:** `GET /api/app-hub/uygulama/:tip/:ad` adım başına süreleri `Server-Timing` başlığında (DevTools › Network › Timing) ve gövdede `sureler` alanında taşır: JBoss `mw`, `discover` (filo okuması taze / ortak / önbellek), `retirement`, `assessment` (Server Hub değerlendirmesi önbellek / bayat / taze + yaşı), `kapasite`, `jvmAgir`; WAS `was`, `kapasite`, `uygulamaEnvanteri`, `web`; OpenShift `clusterKatalogu`, `envanter`, `route`, `kullanim`, `ocpOnbellek`, `canliVeFilo`. Toplam 2 sn'yi aşarsa sunucu logunda tek satır `[AppHub] yavas detay tip=… ad=… toplam_ms=… adimlar=…`. Başlıkta küçük "okuma N,N sn" (ipucunda adım dökümü); önbellekten gelen yanıt "önbellekten" der ve `okundu` artık verinin üretildiği anı yazar ("şimdi okundu" demez).

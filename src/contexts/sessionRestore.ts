@@ -49,7 +49,7 @@ export interface SessionRestoreDeps {
 // 11 sn'de pes eden istemci, oturumu DB'de GECERLI olan herkesi login ekranina
 // dusuruyordu. Simdi: ilk denemeler sik, sonra 5 sn'de bir; AuthContext bu sirada
 // "Portal guncelleniyor" ekrani gosterir, login ekrani gostermez.
-const DEFAULT_DELAYS = [400, 800, 1600, 3000, 5000, ...Array(34).fill(5000)];
+const DEFAULT_DELAYS = [400, 800, 1600, 3000, 5000, ...new Array(34).fill(5000)];
 
 export async function fetchSessionWithRetry(
   deps: SessionRestoreDeps = {},

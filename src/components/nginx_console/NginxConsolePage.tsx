@@ -183,8 +183,8 @@ const groupKey = (h: NcHost | null | undefined) =>
 
 /** Basit satir farki (LCS). 3000 satir ustunde yalniz sayilar. */
 function lineDiff(a: string, b: string): { added: number; removed: number; hunks: string[] } {
-  const A = a.replace(/\r\n/g, '\n').split('\n');
-  const B = b.replace(/\r\n/g, '\n').split('\n');
+  const A = a.replaceAll('\r\n', '\n').split('\n');
+  const B = b.replaceAll('\r\n', '\n').split('\n');
   if (A.length * B.length > 9_000_000) {
     const sa = new Set(A),
       sb = new Set(B);
@@ -2213,7 +2213,7 @@ function CertsTab() {
       (c.san || []).join(' '),
     ]);
     const text = [head, ...body]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'))
+      .map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(';'))
       .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));

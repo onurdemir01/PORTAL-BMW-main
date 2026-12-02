@@ -28,7 +28,7 @@ import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 import { Panel, Pill, StatTile, Note, type Tone } from '@/components/denetim/ui';
 
-const norm = (s: string) => (s || '').toLocaleLowerCase('tr').replace(/ı/g, 'i');
+const norm = (s: string) => (s || '').toLocaleLowerCase('tr').replaceAll('ı', 'i');
 
 export const YAZAN_ETIKET: Record<string, { label: string; tone: Tone; aciklama: string }> = {
   portal: {

@@ -148,7 +148,7 @@ export default function KurallarTab() {
   const maddeler = useMemo(() => {
     if (!veri) return [] as ShKuralMadde[];
     // Türkçe küçük harf "I"yı "ı" yapar (SYNTAX_FAIL → syntax_faıl): kod araması için ı/i eşitlenir.
-    const norm = (t: string) => t.toLocaleLowerCase('tr').replace(/ı/g, 'i');
+    const norm = (t: string) => t.toLocaleLowerCase('tr').replaceAll('ı', 'i');
     const aranan = norm(q.trim());
     return veri.maddeler
       .filter((m) => !alan || m.alan === alan)

@@ -157,7 +157,7 @@ function pyInt(x: unknown): number | null {
   if (typeof x === 'string') {
     const s = x.trim();
     if (!/^[+-]?\d+(_\d+)*$/.test(s)) return null;
-    return Number(s.replace(/_/g, ''));
+    return Number(s.replaceAll('_', ''));
   }
   return null;
 }
@@ -267,7 +267,7 @@ function koseliDenetle(netloc: string) {
   }
 }
 const asciiMi = (s: string) => {
-  for (let i = 0; i < s.length; i += 1) if (s.charCodeAt(i) > 0x7f) return false;
+  for (let i = 0; i < s.length; i += 1) if ((s.codePointAt(i) ?? 0) > 0x7f) return false;
   return true;
 };
 function netlocDenetle(netloc: string) {
@@ -285,7 +285,7 @@ function netlocDenetle(netloc: string) {
 export function urlAyir(url: string): { sema: string; host: string; yol: string; sorgu: string } {
   // lstrip(C0 denetim + bosluk), sonra \t \r \n her yerden silinir (Python _UNSAFE_URL_BYTES_TO_REMOVE).
   let bas = 0;
-  while (bas < url.length && url.charCodeAt(bas) <= 0x20) bas += 1;
+  while (bas < url.length && (url.codePointAt(bas) ?? 0) <= 0x20) bas += 1;
   let u = url.slice(bas).replace(/[\t\r\n]/g, '');
   let sema = '';
   let netloc = '';
@@ -462,7 +462,7 @@ export function harOku(
   let har: unknown;
   try {
     har = JSON.parse(
-      metin.charCodeAt(0) === 0xfeff ? metin.slice(1) : metin,
+      metin.codePointAt(0) === 0xfeff ? metin.slice(1) : metin,
       function kirp(this: unknown, k: string, v: unknown) {
         return nesneMi(this) && ATILAN.has(k) ? undefined : v;
       },
@@ -681,7 +681,9 @@ export function gonderilecekOzet(
     for (const [k, v] of Object.entries(c))
       say(
         d,
-        Array.from(k, (c) => (c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f ? '?' : c))
+        Array.from(k, (c) =>
+          (c.codePointAt(0) ?? 0) < 0x20 || c.codePointAt(0) === 0x7f ? '?' : c,
+        )
           .join('')
           .slice(0, 80),
         v,

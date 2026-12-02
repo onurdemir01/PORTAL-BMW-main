@@ -1697,7 +1697,7 @@ function AnsibleSection({
   }, []);
 
   useAsyncEffect(
-    async (alive) => {
+    (alive) => {
       if (alive()) reload();
     },
     [reload],
@@ -2117,8 +2117,8 @@ export function ssSlug(title: string): string {
   };
   return (
     title
-      .replace(/İ/g, 'i')
-      .replace(/I/g, 'i')
+      .replaceAll('İ', 'i')
+      .replaceAll('I', 'i')
       .toLowerCase()
       .replace(/[çğıöşüâîû]/g, (c) => tr[c] || c)
       .normalize('NFKD')

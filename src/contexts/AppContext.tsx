@@ -71,7 +71,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       .finally(() => setNobetciL(false));
   }, []);
 
-  useAsyncEffect(async (alive) => {
+  useAsyncEffect((alive) => {
     if (!alive()) return;
     loadNobetci();
 

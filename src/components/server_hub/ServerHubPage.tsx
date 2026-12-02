@@ -4445,7 +4445,7 @@ function gorunumKodAdiyla(g: EarGorunum): EarGorunum {
 const BULGU_GORUNUMLERI_ADLI = BULGU_GORUNUMLERI.map(gorunumKodAdiyla);
 /** Açılan satırın içeriği ilk kez çizilince haber verir (etiket verisi o zaman iner). */
 function PanelAcildi({ onAcildi, children }: { onAcildi: () => void; children: React.ReactNode }) {
-  useAsyncEffect(async () => {
+  useAsyncEffect(() => {
     onAcildi();
   }, []);
   return <>{children}</>;

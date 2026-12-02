@@ -25,7 +25,7 @@ export const BOS_FILTRE: KayitFiltre = {
 const fNorm = (v: unknown) =>
   String(v ?? '')
     .toLocaleLowerCase('tr-TR')
-    .replace(/ı/g, 'i')
+    .replaceAll('ı', 'i')
     .replace(/[\s_\-.]+/g, '');
 const fIcerir = (deger: unknown, aranan: string) =>
   !aranan.trim() || fNorm(deger).includes(fNorm(aranan));

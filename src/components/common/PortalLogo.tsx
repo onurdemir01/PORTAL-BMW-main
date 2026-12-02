@@ -115,7 +115,7 @@ export function PortalLogo({
   // Gradyan id'leri BENZERSIZ olmali: ayni sayfada iki logo varsa (masthead + giris
   // gecisi, ya da admin onizlemesi) ayni id iki kez tanimlanir ve tarayici ILKINI
   // kullanir — ikinci logo yanlis renkte cizilirdi.
-  const uid = React.useId().replace(/:/g, '');
+  const uid = React.useId().replaceAll(':', '');
   const pixels = withWordmark ? PIXELS_FULL : PIXELS_MARK;
   // Olculer referansin oranlarindan turetildi. `mark` varyantinda bulut BILEREK daha
   // buyuk: wordmark olmadigi icin kutuda yer var ve 36px'te dolgunluk okunurlugu

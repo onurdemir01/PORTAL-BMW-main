@@ -79,7 +79,7 @@ export default function DynamicChoiceSelect({
   // `useAsyncEffect`: govdedeki setState'ler artik effect flush'inda SENKRON
   // calismiyor (mikro-goreve ertelenir). Iptal bayragi hook'tan gelir.
   useAsyncEffect(
-    async (alive) => {
+    (alive) => {
       if (missingParam) {
         setChoices([]);
         return;

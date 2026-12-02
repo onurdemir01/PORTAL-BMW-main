@@ -50,7 +50,7 @@ const NEDEN_KURALLARI: Kural[] = [
     cumle: (m) =>
       m[1] === 'yok'
         ? 'Koşu öncesi sunucu ayarı istendi ama hazırlık kanıtı yok: ayar uygulanmamış olabilir (Ansible deposu eski olabilir); bu koşunun ölçümü geçerli sayılmaz.'
-        : `Hazırlık kanıtı istenen sunucu ayarıyla uyuşmuyor (${m[1].split(',').join(', ')}); bu koşunun ölçümü geçerli sayılmaz.`,
+        : `Hazırlık kanıtı istenen sunucu ayarıyla uyuşmuyor (${m[1].replaceAll(',', ', ')}); bu koşunun ölçümü geçerli sayılmaz.`,
   },
   {
     re: /^konf_degisti$/,

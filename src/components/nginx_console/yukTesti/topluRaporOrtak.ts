@@ -30,8 +30,8 @@ import {
   yuzde,
 } from './yukTestiOrtak';
 
-const BOM = String.fromCharCode(0xfeff);
-const SATIR = String.fromCharCode(13, 10);
+const BOM = String.fromCodePoint(0xfeff);
+const SATIR = String.fromCodePoint(13, 10);
 const BOS = '—';
 const YOK = '-';
 
