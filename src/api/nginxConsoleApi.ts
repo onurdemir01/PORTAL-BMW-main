@@ -803,9 +803,29 @@ export interface SpaOzetOcpSurum {
   nginx: { version: string; sayi: number; karsilastirma: SpaOzetOcpKarsilastirma }[];
   clusterlar: SpaOzetOcpCluster[];
 }
+/**
+ * OpenShift'te istek (Envanter › Intranet, 2026-12-02): uygulamanın TÜM uzun route'ları (kısa DNS hariç; S8'in
+ * ilgili ayrımı yok). null = uzun route yok ya da PROD değil. Ölçülemedi "yok" değil; req7 yalnız ölçülenden.
+ * Sunucu: spa-envanter-ozet.cjs ocpIstegi.
+ */
+export interface SpaOzetOcpIstek {
+  durum: SpaOzetRouteIstekDurum;
+  route: number;
+  var: number;
+  yok: number;
+  olculemedi: number;
+  sebepler: Record<string, number>;
+  req7: number | null;
+  olculenGun: number | null;
+  /** Yalnız bağlantı sayacıyla "var" olan route (HTTP isteği bilinmiyor). */
+  baglanti: number;
+  /** Sayı alt sınır: ölçülemeyen route, yalnız bağlantı ya da 7 günden kısa pencere. */
+  altSinir: boolean;
+}
 export interface SpaOzetTrafik {
   /** OCP router route düzeyi (PROD); PROD dışında ya da ilgili route yoksa null/durum null. */
   route?: SpaOzetRouteIstek | null;
+  ocp?: SpaOzetOcpIstek | null;
   istek: string;
   reqShown: number | null;
   pencereGun: number | null;

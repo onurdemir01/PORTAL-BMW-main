@@ -1,0 +1,269 @@
+// src/components/nginx_console/spaIntranetEnvanterSaf.ts — SPA Uygulamaları › Envanter › Intranet sekmesinin saf
+// yardımcıları (SpaIntranetEnvanter, 2026-12-02 ADIM E).
+//
+// Kullanıcı (2026-12-02): PROD intranet Nginx filosundaki intranet SPA'ları; satır = uygulama (servis sayfası yok).
+// Sütunlar Uygulama, Sürüm (sunucu başına; Internet sekmesiyle aynı gösterim), Eşitlik, OpenShift sürümü,
+// OpenShift'te istek (7 gün), CORS, NO_CACHE. Eşitleme düğmesi YOK.
+//
+// Veri: Internet sekmesiyle AYNI iki uç (servis envanteri + SPA özeti) ve aynı hücre kararları (spaInternetEnvanterSaf).
+// Sınıf: özet satırının `agSinifi` değeri (networkDomain kazanır; Özet ve Uygulamalar ile aynı). Sınıfı intranet
+// olmayan ya da ölçülemeyen uygulama listeden SESSİZCE düşmez: ayrı sayılır ve istenirse gösterilir.
+// İstek: OpenShift router route trafiği (trafik.ocp, tüm uzun route'lar); ölçülemezse Dynatrace; ikisi de yoksa
+// "ölçülemedi" ("yok" ya da "0" DEĞİL). Kaynak hücrede yazılır.
+import type {
+  NcServisEnvanter,
+  NcServisFilo,
+  NcServisSatiri,
+  SpaOzetSatir,
+} from '@/api/nginxConsoleApi';
+import { fmtNumber } from '@/utils/datetime';
+import {
+  corsKarari,
+  esitlikKarari,
+  noCacheKarari,
+  ozetSatiriBul,
+  servisAdi,
+  type Karar,
+  type OzetBagi,
+} from './spaInternetEnvanterSaf';
+
+const karar = (k: Partial<Karar> & { metin: string }): Karar => ({
+  ton: null,
+  olcum: false,
+  soluk: false,
+  ipucu: '',
+  ...k,
+});
+const olculemedi = (ipucu: string): Karar =>
+  karar({ metin: 'ölçülemedi', ton: 'uyari', olcum: true, ipucu });
+
+/** Intranet filosu (yanıtta yoksa null: filo kurum ayarında tanımlı değil). */
+export function intranetFilosu(d: NcServisEnvanter): NcServisFilo | null {
+  return d.filolar.find((f) => f.id === 'intranet') || null;
+}
+
+/** Uygulama satırı: aynı uygulama birden çok intranet vhost'unda tanımlı olabilir (servis başına bir kayıt). */
+export interface Uygulama {
+  key: string;
+  ns: string;
+  app: string;
+  servisler: { servis: string; r: NcServisSatiri }[];
+}
+
+/** Filo -> uygulama satırları (anahtar sırasıyla; servis ayrımı satır içinde). */
+export function intranetUygulamalari(f: NcServisFilo): Uygulama[] {
+  const m = new Map<string, Uygulama>();
+  for (const s of f.servisler)
+    for (const r of s.uygulamalar) {
+      const u = m.get(r.key) || { key: r.key, ns: r.ns, app: r.app, servisler: [] };
+      u.servisler.push({ servis: s.servis, r });
+      m.set(r.key, u);
+    }
+  return [...m.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/** Uygulamanın paket satırı (paket alanları servisten bağımsızdır; ilki yeter). */
+export const paketSatiri = (u: Uygulama): NcServisSatiri => u.servisler[0].r;
+
+/** Ağ sınıfına göre bölme: liste = intranet; ötekiler sebebiyle ayrı (sessizce düşmez). */
+export type SinifDurumu = 'intranet' | 'internet' | 'olculemedi' | 'ozet-yok';
+export function sinifDurumu(u: Uygulama, harita: ReadonlyMap<string, SpaOzetSatir>): SinifDurumu {
+  const s = ozetSatiriBul(paketSatiri(u), harita);
+  if (!s) return 'ozet-yok';
+  return s.agSinifi?.deger || 'olculemedi';
+}
+
+export type SinifDisi = Exclude<SinifDurumu, 'intranet'>;
+export const SINIF_DISI_METNI: Record<SinifDisi, string> = {
+  internet: 'sınıfı internet',
+  olculemedi: 'sınıfı ölçülemedi',
+  'ozet-yok': 'SPA özetinde yok',
+};
+
+/**
+ * Birden çok servis vhost'undaki kararların birleşimi: tek servis ya da hepsi aynıysa o karar; farklıysa
+ * "servislerde farklı" (servis başına ipucuyla). Sıra: servis sırası.
+ */
+export function servisBirlesimi(
+  kararlar: { servis: string; k: Karar }[],
+  bos: () => Karar = () => olculemedi('Tanım yok.'),
+): Karar {
+  if (!kararlar.length) return bos();
+  const ilk = kararlar[0].k;
+  if (kararlar.every((x) => x.k.metin === ilk.metin && x.k.ton === ilk.ton)) {
+    if (kararlar.length === 1) return ilk;
+    return {
+      ...ilk,
+      ipucu: `${ilk.ipucu}\nServisler: ${kararlar.map((x) => servisAdi(x.servis)).join(', ')}`,
+    };
+  }
+  return karar({
+    metin: 'servislerde farklı',
+    ton: 'kotu',
+    ipucu: kararlar.map((x) => `${servisAdi(x.servis)}: ${x.k.metin}`).join('\n'),
+  });
+}
+
+/** CORS (servis vhost'u başına ölçülür; uygulama satırında birleşik). */
+export const corsBirlesik = (u: Uygulama): Karar =>
+  servisBirlesimi(u.servisler.map((x) => ({ servis: x.servis, k: corsKarari(x.r.cors) })));
+
+/** NO_CACHE (servis vhost'u başına ölçülür; uygulama satırında birleşik). */
+export const noCacheBirlesik = (u: Uygulama): Karar =>
+  servisBirlesimi(u.servisler.map((x) => ({ servis: x.servis, k: noCacheKarari(x.r.noCache) })));
+
+/**
+ * Eşitlik: her servisin kararı; en kötüsü yazılır (farklı > ölçülemedi > eşit). "Tüm sunucularda eşit" ancak her
+ * servis vhost'unda eşitse.
+ */
+export function esitlikBirlesik(u: Uygulama, hostlar: readonly string[]): Karar {
+  const ks = u.servisler.map((x) => ({ servis: x.servis, k: esitlikKarari(x.r, hostlar) }));
+  const kotu = ks.find((x) => x.k.ton === 'kotu');
+  const secilen = kotu || ks.find((x) => x.k.olcum) || ks[0];
+  if (ks.length === 1) return secilen.k;
+  return { ...secilen.k, ipucu: `${servisAdi(secilen.servis)}: ${secilen.k.ipucu}` };
+}
+
+// ── OpenShift'te istek (7 gün) ─────────────────────────────────────────────────────────────
+
+export interface IstekKarari extends Karar {
+  /** Ölçüm kaynağı (hücrede soluk yazılır); ölçülemediyse null. */
+  kaynak: 'OpenShift' | 'Dynatrace' | null;
+}
+
+const ROUTE_SEBEP: Record<string, string> = {
+  okunamadi: 'route trafik tablosu okunamadı',
+  'tablo-yok': 'route trafik tablosu yok',
+  'kume-olculmedi': 'cluster route trafiği ölçülmedi (yetki ya da tarama yok)',
+  kesildi: 'okuma kesildi',
+  'baglanti-olculmedi': 'bağlantı sayacı ölçülmedi',
+  'seri-yok': 'route son günde seri üretmedi',
+  'eksik-gun': 'route bazı günlerde ölçülmedi',
+  bayat: 'ölçüm eski',
+};
+
+/** Route düzeyinin neden karar veremediği (ipucu için). */
+function routeNedeni(o: NonNullable<SpaOzetSatir['trafik']['ocp']> | null | undefined): string {
+  if (!o) return "OpenShift: uygulamanın uzun route'u yok.";
+  const s = Object.entries(o.sebepler || {})
+    .map(([k, n]) => `${ROUTE_SEBEP[k] || k} (${fmtNumber(n)})`)
+    .join(', ');
+  const ek = s ? `: ${s}` : '';
+  return `OpenShift: ${fmtNumber(o.olculemedi)}/${fmtNumber(o.route)} route ölçülemedi${ek}.`;
+}
+
+/** Dynatrace yedeği (route düzeyi karar veremediğinde). */
+function dynatraceKarari(t: SpaOzetSatir['trafik'], routeNot: string): IstekKarari {
+  const pencere = t.pencereGun;
+  const kisa = pencere != null && pencere < 7;
+  const pencereMetni = pencere == null ? '' : `, son ${fmtNumber(pencere)} gün`;
+  const not = `${routeNot}\nDynatrace servis çağrıları${pencereMetni}.`;
+  if (t.istek === 'var') {
+    const sayi = t.reqShown == null ? 'var' : fmtNumber(t.reqShown);
+    if (kisa || t.reqShown == null)
+      return {
+        ...karar({
+          metin: t.reqShown == null ? 'var' : `≥ ${sayi}`,
+          ton: 'uyari',
+          ipucu: `İstek var; pencere 7 günden kısa ya da sayı yok.\n${not}`,
+        }),
+        kaynak: 'Dynatrace',
+      };
+    return { ...karar({ metin: sayi, ipucu: `İstek var.\n${not}` }), kaynak: 'Dynatrace' };
+  }
+  if (t.istek === 'yok') {
+    if (kisa)
+      return {
+        ...karar({
+          metin: 'kısmi',
+          ton: 'uyari',
+          olcum: true,
+          ipucu: `Ölçülen ${fmtNumber(pencere)} günde istek görülmedi; 7 gün için "0" denmez.\n${not}`,
+        }),
+        kaynak: 'Dynatrace',
+      };
+    return { ...karar({ metin: '0', ipucu: `Ölçüldü: istek yok.\n${not}` }), kaynak: 'Dynatrace' };
+  }
+  const neden =
+    t.istek === 'servis-yok'
+      ? "Dynatrace'te uygulamanın servisi oluşmamış (istek yok demek değil)."
+      : 'Dynatrace ölçümü yok ya da okunamadı.';
+  return { ...olculemedi(`${routeNot}\n${neden}`), kaynak: null };
+}
+
+/**
+ * OpenShift'te istek (7 gün): önce route trafiği (tüm uzun route'lar, trafik.ocp); route düzeyi karar veremezse
+ * (uzun route yok ya da ölçülemedi) Dynatrace; ikisi de yoksa ölçülemedi. Ölçülmeyen hiçbir zaman "0" değil.
+ */
+export function ocpIstekKarari(b: OzetBagi): IstekKarari {
+  if (b.durum === 'yukleniyor')
+    return { ...karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' }), kaynak: null };
+  if (b.durum === 'hata') return { ...olculemedi(`SPA özeti okunamadı: ${b.sebep}`), kaynak: null };
+  if (b.durum === 'satir-yok' || !b.satir.trafik)
+    return { ...olculemedi('Uygulama SPA özetinde yok; istek okunamadı.'), kaynak: null };
+  const t = b.satir.trafik;
+  const o = t.ocp;
+  const routeNot = "OpenShift router, son 7 gün, uygulamanın tüm uzun route'ları";
+  if (o?.durum === 'var') {
+    const gun =
+      o.olculenGun != null && o.olculenGun < 7 ? `, ölçülen ${fmtNumber(o.olculenGun)} gün` : '';
+    const bag = o.baglanti
+      ? `\n${fmtNumber(o.baglanti)} route yalnız bağlantı sayıyor (HTTP isteği bilinmiyor).`
+      : '';
+    const eksik = o.olculemedi ? `\n${routeNedeni(o)}` : '';
+    if (o.req7 == null || (o.req7 === 0 && o.baglanti))
+      return {
+        ...karar({
+          metin: 'var',
+          ton: 'uyari',
+          ipucu: `İstek ya da bağlantı var; sayı bilinmiyor.${bag}${eksik}\n${routeNot}${gun}.`,
+        }),
+        kaynak: 'OpenShift',
+      };
+    if (o.altSinir)
+      return {
+        ...karar({
+          metin: `≥ ${fmtNumber(o.req7)}`,
+          ton: 'uyari',
+          ipucu: `Sayı alt sınır.${bag}${eksik}\n${routeNot}${gun}.`,
+        }),
+        kaynak: 'OpenShift',
+      };
+    return {
+      ...karar({ metin: fmtNumber(o.req7), ipucu: `${routeNot}.` }),
+      kaynak: 'OpenShift',
+    };
+  }
+  if (o?.durum === 'yok') {
+    if (o.olculenGun != null && o.olculenGun < 7)
+      return {
+        ...karar({
+          metin: 'kısmi',
+          ton: 'uyari',
+          olcum: true,
+          ipucu: `Ölçülen ${fmtNumber(o.olculenGun)} günde istek görülmedi; 7 gün için "0" denmez.\n${routeNot}.`,
+        }),
+        kaynak: 'OpenShift',
+      };
+    const celiski =
+      t.istek === 'var'
+        ? '\nDynatrace istek görüyor (kısa DNS ya da küme içi çağrı olabilir).'
+        : '';
+    return {
+      ...karar({ metin: '0', ipucu: `Ölçüldü: route'lar istek almadı.${celiski}\n${routeNot}.` }),
+      kaynak: 'OpenShift',
+    };
+  }
+  return dynatraceKarari(t, routeNedeni(o));
+}
+
+/** Sınıfı intranet olmayan uygulamaların sebep sayacı (başlık notu için). */
+export function sinifSayaci(durumlar: readonly SinifDisi[]): Record<SinifDisi, number> {
+  const out: Record<SinifDisi, number> = {
+    internet: 0,
+    olculemedi: 0,
+    'ozet-yok': 0,
+  };
+  for (const d of durumlar) out[d] += 1;
+  return out;
+}

@@ -1658,6 +1658,45 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
 }
 
 /**
+ * Uygulamanin OpenShift'te aldigi istek (Envanter > Intranet, 2026-12-02 ADIM E): TUM uzun route'lar (kisa DNS
+ * haric; ilgili / ilgisiz ayrimi YOK, S8 sorusundan bagimsiz). uygulamaRouteIstegi'nin `routelar` listesinden.
+ *   null        uzun route yok (route duzeyi soru yok; ekran Dynatrace'e duser)
+ *   var         >=1 uzun route istek / baglanti aldi
+ *   yok         TUM uzun route'lar olculdu ve hicbiri almadi
+ *   olculemedi  aksi ('yok' DEGIL; ekran Dynatrace'e duser)
+ * req7 yalniz olculen route'lardan (yoksa null, 0 DEGIL). altSinir: olculemeyen route var, yalniz baglanti sayaci
+ * olan (HTTP sayisi bilinmeyen) route var ya da en kisa olculen pencere 7 gunden kisa.
+ * @param {ReturnType<typeof uygulamaRouteIstegi>|null} ri
+ */
+function ocpIstegi(ri) {
+  const routelar = ri?.routelar || [];
+  if (!routelar.length) return null;
+  const say = (d) => routelar.filter((r) => r.durum === d).length;
+  const olculen = routelar.filter((r) => r.durum !== 'olculemedi');
+  let durum = 'olculemedi';
+  if (say('var')) durum = 'var';
+  else if (say('yok') === routelar.length) durum = 'yok';
+  const gunler = olculen.map((r) => r.olculenGun).filter((n) => Number.isFinite(n));
+  const olculenGun = gunler.length ? Math.min(...gunler) : null;
+  const baglanti = routelar.filter((r) => r.durum === 'var' && r.kaynak === 'baglanti').length;
+  /** @type {Record<string, number>} */
+  const sebepler = {};
+  for (const r of routelar) if (r.durum === 'olculemedi' && r.sebep) artir(sebepler, r.sebep);
+  return {
+    durum,
+    route: routelar.length,
+    var: say('var'),
+    yok: say('yok'),
+    olculemedi: say('olculemedi'),
+    sebepler,
+    req7: toplaOlculen(olculen, 'req7'),
+    olculenGun,
+    baglanti,
+    altSinir: say('olculemedi') > 0 || baglanti > 0 || (olculenGun != null && olculenGun < 7),
+  };
+}
+
+/**
  * S8'in kullandigi istek: route duzeyi olculduyse (var / yok) o; aksi halde Dynatrace uygulama duzeyi. celiski:
  * route 'yok' derken Dynatrace 'var' (Dynatrace kisa DNS, kume ici ve eski RP proxy trafigini de sayar).
  * @returns {{istek: string, kaynak: 'route'|'dynatrace', celiski: boolean}}
@@ -2387,6 +2426,7 @@ module.exports = {
   s8Hukmu,
   routeTrafikHukmu,
   uygulamaRouteIstegi,
+  ocpIstegi,
   etkinIstek,
   onemPuani,
   ozetle,

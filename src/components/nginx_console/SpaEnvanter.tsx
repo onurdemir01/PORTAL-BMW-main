@@ -13,13 +13,16 @@
 // INTERNET (2026-12-02 ADIM D, varsayılan): yeni PROD internet filolarında servis başına sayfa (SpaInternetEnvanter).
 // Servisler ve Paketler KALIR: Internet sekmesinde olmayanları taşırlar (Intranet filosu, Kural A "intranete
 // dönüştürülmeli" listesi, networkDomain uygunluğu, dosya içeriği / config / sıkıştırma farkı, tanımsız dizin).
+// INTRANET (2026-12-02 ADIM E): PROD intranet filosunda uygulama başına satır (SpaIntranetEnvanter); hücreler ve
+// veri yüklemesi Internet ile ortak (SpaEnvanterOrtak).
 import React, { useState } from 'react';
 import { PaketTutarlilik } from './PaketTutarlilik';
 import { ServisEnvanter } from './ServisEnvanter';
 import SpaInternetEnvanter from './SpaInternetEnvanter';
+import SpaIntranetEnvanter from './SpaIntranetEnvanter';
 import { SourceNote } from './SourceNote';
 
-type Gorunum = 'internet' | 'servis' | 'paket';
+type Gorunum = 'internet' | 'intranet' | 'servis' | 'paket';
 
 export default function SpaEnvanter({ onOpen }: { onOpen: (host: string) => void }) {
   const [gorunum, setGorunum] = useState<Gorunum>('internet');
@@ -34,6 +37,7 @@ export default function SpaEnvanter({ onOpen }: { onOpen: (host: string) => void
         {(
           [
             ['internet', 'Internet'],
+            ['intranet', 'Intranet'],
             ['servis', 'Servisler'],
             ['paket', 'Paketler'],
           ] as const
@@ -56,6 +60,7 @@ export default function SpaEnvanter({ onOpen }: { onOpen: (host: string) => void
       </div>
       <SourceNote source="console" />
       {gorunum === 'internet' && <SpaInternetEnvanter />}
+      {gorunum === 'intranet' && <SpaIntranetEnvanter />}
       {gorunum === 'servis' && <ServisEnvanter onOpen={onOpen} />}
       {gorunum === 'paket' && <PaketTutarlilik onOpen={onOpen} />}
     </div>

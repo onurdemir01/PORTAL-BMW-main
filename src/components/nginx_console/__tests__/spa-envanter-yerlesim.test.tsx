@@ -3,7 +3,7 @@
 // Kullanıcı: "Bunu tutarlılıktan SPA uygulamalarına taşıyalım mı? Gerekirse SPA uygulamalarının
 // altında envanter sekmesi olsun ve oradan görüntüleyeyim."
 //   SY1 SPA Uygulamaları'nın ilk ve varsayılan bölümü "Özet" (2026-12-01); "Envanter" alt sekmesi var;
-//       içinde Internet (varsayılan, 2026-12-02 ADIM D), Servisler ve Paketler; veri yeni uçlardan
+//       içinde Internet (varsayılan, 2026-12-02 ADIM D), Intranet (ADIM E), Servisler ve Paketler; veri yeni uçlardan
 //       (/spa-discovery/envanter/*) okunur, /drift çağrılmaz
 //   SY2 görünürlük yoksa (`gorunur` false) yetki mesajı; hiçbir bölüm ve uç çağrısı yok
 //   SY3 görünürlük varsa (`tab:nginx:spadiscovery` VEYA eski `tab:nginx:spa`, 2026-12-01) Envanter görünür;
@@ -115,6 +115,12 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     const internet = await screen.findByRole('tab', { name: 'Internet' });
     expect(internet.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByTestId('internet-hata')).toBeTruthy();
+    expect(
+      screen.getAllByRole('tab').map((t) => t.textContent),
+      'Envanter sekmeleri',
+    ).toEqual(['Internet', 'Intranet', 'Servisler', 'Paketler']);
+    fireEvent.click(screen.getByRole('tab', { name: 'Intranet' }));
+    expect(await screen.findByTestId('intranet-hata')).toBeTruthy();
     const servis = screen.getByRole('tab', { name: 'Servisler' });
     expect(servis.getAttribute('aria-selected')).toBe('false');
     fireEvent.click(servis);

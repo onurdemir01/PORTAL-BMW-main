@@ -269,6 +269,8 @@ function trafikOf(a, rp, routeIstek) {
   return {
     // OCP router route duzeyi (2026-12-02; PROD, ilgili uzun route'lar). networkDomain'den TUREMEZ: herkese.
     route: routeIstekKisa(routeIstek),
+    // OpenShift'te istek (Envanter > Intranet): TUM uzun route'lar; null = uzun route yok ya da PROD degil.
+    ocp: OZ.ocpIstegi(routeIstek),
     istek: a.istek || 'olcum-yok',
     reqShown: a.reqShown ?? null,
     pencereGun: a.usage?.windowDays ?? null,

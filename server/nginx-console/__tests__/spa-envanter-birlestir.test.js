@@ -91,6 +91,8 @@
 //        satira agSinifi yazar, ND okunamazsa liste doner ve sebep agSinifiKaynak'ta
 //   EB42 trafik istegin alt sinir bilgisini tasir (Envanter > Internet '>= N'): rpPencereSa, rpOlcum,
 //        rpIstekNeden; yoksa null / bos (uydurulmaz)
+//   EB43 trafik.ocp (Envanter > Intranet, OpenShift'te istek): TUM uzun route'lar (S8'in ilgili ayrimindan
+//        bagimsiz); route 0 olculduyse 'yok', okunamadiysa olculemedi (yok DEGIL); PROD disi null
 'use strict';
 
 const { test } = require('node:test');
@@ -2970,4 +2972,33 @@ test('EB42 trafik rpReq7 alt sinir bilgisini tasir: pencere, olculen tanim, nede
   );
   const k = satirOf(y, 'kart-prod').trafik;
   assert.deepEqual([k.rpPencereSa, k.rpOlcum, k.rpIstekNeden], [null, null, []]);
+});
+
+test('EB43 trafik.ocp tum uzun route lar: yok olculdu, okunamadi olculemedi, PROD disi null', () => {
+  const h = B.ozetKur(rtGirdi(rtOkuma([rtKume()], [rtRoute('odeme-app'), rtRoute('odeme-ozel')])));
+  const o = satirOf(h.yanit, 'odeme-prod');
+  assert.deepEqual(
+    [o.trafik.ocp.durum, o.trafik.ocp.route, o.trafik.ocp.yok, o.trafik.ocp.req7],
+    ['yok', 2, 2, 0],
+  );
+  const v = satirOf(
+    B.ozetKur(
+      rtGirdi(rtOkuma([rtKume()], [rtRoute('odeme-app', { req7: 30 }), rtRoute('odeme-ozel')])),
+    ).yanit,
+    'odeme-prod',
+  );
+  assert.deepEqual([v.trafik.ocp.durum, v.trafik.ocp.req7], ['var', 30]);
+  const ok = satirOf(
+    B.ozetKur({
+      ...rtGirdi(rtOkuma([], [])),
+      routeTrafik: B.routeTrafikGirdisi({ okunamadi: 'db yok' }),
+    }).yanit,
+    'odeme-prod',
+  );
+  assert.deepEqual(
+    [ok.trafik.ocp.durum, ok.trafik.ocp.req7],
+    ['olculemedi', null],
+    'okunamayan route trafigi yok ya da 0 yazildi',
+  );
+  assert.equal(satirOf(h.yanit, 'bilgi-test').trafik.ocp, null);
 });

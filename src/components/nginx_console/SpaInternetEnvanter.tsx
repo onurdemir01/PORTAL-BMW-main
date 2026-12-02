@@ -7,70 +7,28 @@
 // Non-PROD bu sekmenin kapsamı dışında: sekme notu söyler, sıfır yazılmaz.
 //
 // Veri ve kurallar: spaInternetEnvanterSaf.ts.
-import React, { useCallback, useMemo, useState } from 'react';
-import { ArrowPathIcon, CheckIcon } from '@heroicons/react/24/outline';
-import { useAsyncEffect } from '@/hooks/useAsyncEffect';
+import React, { useMemo, useState } from 'react';
+import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { Note, TableShell, Th, Td } from '@/components/denetim/ui';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
-import { nginxConsoleApi, type NcServisEnvanter, type SpaOzetSatir } from '@/api/nginxConsoleApi';
-import { ocpKarari, type PaketKarar, type PaketTon } from './spaUygulamaPaketSaf';
+import { ocpKarari } from './spaUygulamaPaketSaf';
 import * as I from './spaInternetEnvanterSaf';
-
-const TON_SINIFI: Record<PaketTon, string> = {
-  iyi: 'pf-label--green',
-  kotu: 'pf-label--red',
-  uyari: 'pf-label--gold',
-  notr: 'pf-label--grey',
-  bilgi: 'pf-label--orange',
-};
-const SOLUK = 'var(--text-muted)';
-
-type OzetDurumu =
-  | { durum: 'yukleniyor' }
-  | { durum: 'hata'; sebep: string }
-  | { durum: 'hazir'; harita: Map<string, SpaOzetSatir> };
+import {
+  KararHucre,
+  OcpHucre,
+  SOLUK,
+  SurumHucre,
+  useEnvanterVerisi,
+  type OzetDurumu,
+} from './SpaEnvanterOrtak';
 
 export default function SpaInternetEnvanter() {
-  const [data, setData] = useState<NcServisEnvanter | null>(null);
-  const [hata, setHata] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [ozet, setOzet] = useState<OzetDurumu>({ durum: 'yukleniyor' });
+  const { data, hata, loading, ozet, load } = useEnvanterVerisi();
   const [filo, setFilo] = useState<I.InternetFilo>('glomo');
   const [secili, setSecili] = useState<string | null>(null);
-
-  const load = useCallback(async (fresh = false) => {
-    setLoading(true);
-    setOzet({ durum: 'yukleniyor' });
-    // Özet (OpenShift + istek) ayrı yüklenir: okunamazsa yalnız o iki sütun "ölçülemedi" olur.
-    void nginxConsoleApi
-      .spaEnvanterOzeti(fresh)
-      .then((r) => {
-        if (!r.ok) throw new Error(r.message || 'SPA özeti alınamadı.');
-        const harita = new Map<string, SpaOzetSatir>();
-        for (const s of r.satirlar) harita.set(`${s.namespace}|${s.uygulama}`.toLowerCase(), s);
-        setOzet({ durum: 'hazir', harita });
-      })
-      .catch((e: unknown) =>
-        setOzet({ durum: 'hata', sebep: e instanceof Error ? e.message : String(e) }),
-      );
-    try {
-      const r = await nginxConsoleApi.servisEnvanteri(fresh);
-      if (r.ok) {
-        setData(r);
-        setHata(null);
-      } else setHata(r.message || 'Servis envanteri alınamadı.');
-    } catch (e) {
-      setHata(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useAsyncEffect(async () => {
-    await load();
-  }, [load]);
 
   const filolar = useMemo(() => (data ? I.internetFilolari(data) : []), [data]);
   const sayfalar = useMemo(() => {
@@ -280,102 +238,5 @@ function ServisSayfasi({ sayfa, ozet }: { sayfa: I.Sayfa; ozet: OzetDurumu }) {
         </tbody>
       </TableShell>
     </div>
-  );
-}
-
-function Rozet({
-  ton,
-  olcum,
-  children,
-}: {
-  ton: PaketTon;
-  olcum?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <span
-      className={`pf-label ${TON_SINIFI[ton]}`}
-      style={olcum ? { borderStyle: 'dashed' } : undefined}
-    >
-      {children}
-    </span>
-  );
-}
-
-function KararHucre({ k, testId, sayi }: { k: I.Karar; testId: string; sayi?: boolean }) {
-  return (
-    <span title={k.ipucu} data-testid={testId} className="whitespace-nowrap">
-      {k.ton ? (
-        <Rozet ton={k.ton} olcum={k.olcum}>
-          {k.metin}
-        </Rozet>
-      ) : (
-        <span
-          className={sayi ? 'tabular-nums' : undefined}
-          style={{ color: k.soluk ? SOLUK : 'var(--text-primary)' }}
-        >
-          {k.metin}
-        </span>
-      )}
-    </span>
-  );
-}
-
-function OcpHucre({ k }: { k: PaketKarar }) {
-  return (
-    <span title={k.ipucu} data-testid="ocp" className="whitespace-nowrap">
-      {k.ton ? (
-        <Rozet ton={k.ton} olcum={k.olcum}>
-          {k.metin}
-        </Rozet>
-      ) : (
-        <span className="tabular-nums" style={{ color: k.soluk ? SOLUK : 'var(--text-primary)' }}>
-          {k.metin}
-        </span>
-      )}
-      {k.rozet && (
-        <span className="ml-1">
-          <Rozet ton={k.rozet.ton} olcum={k.rozet.olcum}>
-            {k.rozet.metin}
-          </Rozet>
-        </span>
-      )}
-    </span>
-  );
-}
-
-function SurumHucre({ k }: { k: I.SurumKarari }) {
-  if (k.tek)
-    return (
-      <span
-        className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums"
-        title={k.ipucu}
-        data-testid="surum"
-      >
-        <CheckIcon className="w-3.5 h-3.5" style={{ color: 'var(--status-success)' }} />
-        {k.tek}
-      </span>
-    );
-  return (
-    <span className="flex flex-col gap-0.5" title={k.ipucu} data-testid="surum">
-      {k.liste.map((x) => (
-        <span
-          key={x.host}
-          className="whitespace-nowrap tabular-nums"
-          data-farkli={x.farkli || undefined}
-        >
-          <span style={{ color: SOLUK }}>{x.host}:</span>{' '}
-          {x.farkli ? (
-            <Rozet ton="kotu">{x.metin}</Rozet>
-          ) : x.olcum ? (
-            <Rozet ton="uyari" olcum>
-              {x.metin}
-            </Rozet>
-          ) : (
-            x.metin
-          )}
-        </span>
-      ))}
-    </span>
   );
 }

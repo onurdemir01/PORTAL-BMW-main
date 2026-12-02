@@ -92,6 +92,9 @@
 //   SO46 agSinifi (2026-12-02): networkDomain kazanir (yok = internet); kullanilamazsa route yedegi, o da yoksa
 //        olculemedi; nginxKurulumuOf: PROD bulundugu filo / duz paket / olculemedi / yok; non-PROD RP tanimi,
 //        kapsam disi, internet SPA'da olculemeyen RP olculemedi ('yok' DEGIL)
+//   SO48 ocpIstegi (Envanter > Intranet, 2026-12-02): TUM uzun route'lar (ilgili ayrimi yok, kisa DNS yok); uzun
+//        route yoksa null; 1 yok + 1 olculemedi -> olculemedi ('yok' DEGIL); req7 yalniz olculenden (yoksa null);
+//        olculemeyen route / yalniz baglanti / kisa pencere -> altSinir
 'use strict';
 
 const { test } = require('node:test');
@@ -2898,4 +2901,52 @@ test('SO47 npNginxKurulumu: sinifin kendi tarafinda Nginx yoksa kapsam disi (seb
     [t.intranet.toplam, t.intranet.nginxteDegil, t.intranet.kapsamDisi, t.intranet.kapsamDisiSebep],
     [1, 0, 1, { 'ortamda-intranet-nginx-yok': 1 }],
   );
+});
+
+test('SO48 ocpIstegi: tum uzun route lar, olculemedi yok DEGIL, toplam yalniz olculenden', () => {
+  const R = (route, term) => ra('ark-prod-a', route, `${route}-odeme-prod.apps.x.invalid`, term);
+  const kisa = ra('ark-prod-a', 'odeme-kisa', 'odeme-ui', 'reencrypt');
+  const oi = (anahtarlar, routelar) => O.ocpIstegi(uri(anahtarlar, rtIndeks(routelar)));
+  // Uzun route yok (yalniz kisa DNS) ya da PROD degil (routeIstek null): soru yok.
+  assert.equal(oi([kisa], { 'ark-prod-a|odeme-prod|odeme-kisa': kayit({ req7: 9 }) }), null);
+  assert.equal(O.ocpIstegi(null), null);
+  // DNS disi reencrypt route da sayilir (S8'in ilgili ayrimi yok).
+  const a = oi([R('odeme-r', 'reencrypt')], {
+    'ark-prod-a|odeme-prod|odeme-r': kayit({ req7: 40 }),
+  });
+  assert.deepEqual([a.durum, a.route, a.var, a.req7, a.altSinir], ['var', 1, 1, 40, false]);
+  // Tum route'lar olculdu, hicbiri almadi: yok, toplam 0.
+  const b = oi([R('odeme-r', 'reencrypt')], { 'ark-prod-a|odeme-prod|odeme-r': kayit() });
+  assert.deepEqual([b.durum, b.req7], ['yok', 0]);
+  // 1 yok + 1 olculemedi: olculemedi (yok DEGIL), sebep tasinir.
+  const c = oi([R('odeme-r', 'reencrypt'), R('odeme-2', 'reencrypt')], {
+    'ark-prod-a|odeme-prod|odeme-r': kayit(),
+  });
+  assert.deepEqual([c.durum, c.olculemedi, c.sebepler], ['olculemedi', 1, { 'seri-yok': 1 }]);
+  // Hic olculen yok: toplam null (0 DEGIL).
+  const d = oi([R('odeme-2', 'reencrypt')], {});
+  assert.deepEqual([d.durum, d.req7, d.olculenGun], ['olculemedi', null, null]);
+  // 1 var + 1 olculemedi: var ama alt sinir.
+  const e = oi([R('odeme-r', 'reencrypt'), R('odeme-2', 'reencrypt')], {
+    'ark-prod-a|odeme-prod|odeme-r': kayit({ req7: 5 }),
+  });
+  assert.deepEqual([e.durum, e.req7, e.altSinir], ['var', 5, true]);
+  // Yalniz baglanti sayaci (passthrough): HTTP sayisi bilinmez -> alt sinir.
+  const f = oi([R('odeme-p', 'passthrough')], {
+    'ark-prod-a|odeme-prod|odeme-p': kayit({ conn7: 3, connSon: 1 }),
+  });
+  assert.deepEqual([f.durum, f.baglanti, f.altSinir], ['var', 1, true]);
+  // Kisa pencere (2 gun): alt sinir.
+  const g = O.ocpIstegi(
+    uri(
+      [R('odeme-r', 'reencrypt')],
+      rtIndeks(
+        { 'ark-prod-a|odeme-prod|odeme-r': kayit({ gun: 2, req7: 4 }) },
+        {
+          'ark-prod-a': kume({ gunSayisi: 2 }),
+        },
+      ),
+    ),
+  );
+  assert.deepEqual([g.durum, g.olculenGun, g.altSinir], ['var', 2, true]);
 });
