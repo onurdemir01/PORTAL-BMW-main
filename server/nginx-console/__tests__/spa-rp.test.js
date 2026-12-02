@@ -2243,9 +2243,7 @@ test('SR22 uc nokta: okunamadi null olur, en yeni tarama DB de secilir, onbellek
   assert.ok(src.includes('rpTanimlari(memo.detay, ns, app)'));
   // Govde KUCULTULUR ve route satirlari yalniz ?satir=1 ile gider (davranis: SR34).
   assert.ok(
-    src.includes(
-      "res.json(spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' }));",
-    ),
+    src.includes("spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' })"),
     'ana uc govdeyi spaYanitGovdesi ile kurmuyor',
   );
 });
@@ -2528,7 +2526,6 @@ test('KP5 UYGULAMA IKI ORTAMDA: oran IDDIA EDILMEZ', () => {
 test('SR-RS1 RP servisi tanimin config satirindan; yalniz kendi ortaminin tanimlarindan', () => {
   const b = by(run(T_DISC, K({ cfg: T_TANIM })));
   assert.deepEqual(b['kart-ui'].rpServis, ['KART']);
-  assert.equal(b['kart-ui'].rpServisGrup, undefined);
   assert.equal(b['bos-ui'].rpServis, undefined, 'tanimsiz uygulamada servis yazilmaz');
   // ORTAM DISI (K3): PROD RP'nin test adresine proxy'si servis listesine GIRMEZ.
   const disi = PRX('ORRVPP07', 'kart-ui-kart-test.apps-t.fw.sirket.invalid', { service: 'GLOMO' });
@@ -2540,7 +2537,7 @@ test('SR-RS1 RP servisi tanimin config satirindan; yalniz kendi ortaminin taniml
   assert.deepEqual(b2['kart-ui'].rpServis, ['KART']);
 });
 
-test('SR-RS2 yeni PROD dizin tanimi: Glomo grubunda GLOMO, diger grupta grup adi + isaret (tek ad uydurulmaz)', () => {
+test('SR-RS2 yeni PROD dizin tanimi: Glomo grubunda GLOMO; diger grupta servis adi uydurulmaz (grup etiketi yazilmaz)', () => {
   const glomoYeni = migrationGroups().find((g) => g.id === 'glomo').newHosts[0];
   const digerEski = migrationGroups().find((g) => g.id === 'other').oldHosts[0];
   const digerYeni = migrationGroups().find((g) => g.id === 'other').newHosts[0];
@@ -2556,16 +2553,39 @@ test('SR-RS2 yeni PROD dizin tanimi: Glomo grubunda GLOMO, diger grupta grup adi
   const r = run(disc, K({ cfg, dir }));
   const b = by(r);
   assert.deepEqual(b['glo-ui'].rpServis, ['GLOMO']);
-  assert.equal(b['glo-ui'].rpServisGrup, undefined, 'Glomo grubu tek servistir, isaret gerekmez');
-  assert.deepEqual(b['web-ui'].rpServis, [digerEtiket, 'WEBFORMS'].sort());
-  assert.equal(b['web-ui'].rpServisGrup, true);
+  assert.deepEqual(b['web-ui'].rpServis, ['WEBFORMS']);
+  assert.ok(!JSON.stringify(b['web-ui']).includes(digerEtiket), 'grup etiketi servis gibi yazildi');
   const t = rpTanimlari(r.rpDetay, 'odeme-prod', 'web-ui');
   const dz = t.find((d) => d.yol === 'dizin');
-  assert.equal(dz.servis, digerEtiket);
-  assert.equal(dz.servisKaynak, 'grup');
+  assert.equal(dz.servis, '');
+  assert.equal(dz.servisKaynak, undefined);
+  const gt = rpTanimlari(r.rpDetay, 'odeme-prod', 'glo-ui').find((d) => d.yol === 'dizin');
+  assert.equal(gt.servis, 'GLOMO');
+  assert.equal(gt.servisKaynak, 'grup');
   const px = t.find((d) => d.yol === 'proxy');
   assert.equal(px.servis, 'WEBFORMS');
   assert.equal(px.servisKaynak, undefined);
+});
+
+// SERVIS ADI NORMALIZASYONU (kullanici karari 2026-12-02): ortam / ARK eki atilir; NON-GLOMO etiketi servis degil.
+test('SR-RS3 servis adi normalize: -ARK-DEV / -ARK eki atilir, NON-GLOMO etiketi servis sayilmaz', () => {
+  const { _servisOf: servisOf } = require('../spa-rp.cjs');
+  const RP = { groups: [] };
+  assert.deepEqual(servisOf('ORNEKDIGITAL-ARK', 'ORNGXT01', RP, ''), { servis: 'ORNEKDIGITAL' });
+  assert.deepEqual(servisOf('ornekdigital-ark-dev', 'ORNGXT01', RP, ''), {
+    servis: 'ORNEKDIGITAL',
+  });
+  assert.deepEqual(
+    servisOf('WEBFORMS', 'ORNGXP01', RP, 'NON-GLOMO'),
+    { servis: 'WEBFORMS' },
+    'NON-GLOMO etiketi tanim adini ezdi',
+  );
+  assert.deepEqual(servisOf('', 'ORNGXP01', RP, 'nonglomo'), { servis: '' });
+  assert.deepEqual(
+    servisOf('KART-PROD', 'ORNGXP01', RP, 'kart'),
+    { servis: 'KART' },
+    'ayni servisin farkli yazimi etiket sayildi',
+  );
 });
 
 // ESKI SUNUCULAR (2026-11-12, dogrulama bulgusu): SPA Kesfi ucu da eski sunucularin RP

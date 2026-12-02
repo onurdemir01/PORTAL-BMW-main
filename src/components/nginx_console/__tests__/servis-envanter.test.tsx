@@ -11,7 +11,6 @@
 //   SV7 "yalnız sorunlu" sorunsuz satırı gizler; arama namespace/uygulama içinde süzer; satır sayısı
 //   SV8 kaynak uyarıları: networkDomain okunamadı / hiç ölçülmedi / kesildi, SPA keşfi okunamadı,
 //       ölçülemeyip atlanan uygulamalar; sürüm kısmi; kırık include; host kipi kovası adı
-//   SV9 Admin olmayan: networkDomain "—", Kural A yerine yetki notu; yalnız sorunlu ND'yi sorun saymaz
 //   SV10 networkDomain ile uzun route çelişen satır: “uyumsuz: ND x / route y” işareti; geçiş kipinde hükmün
 //        route sınıfına göre verildiği, kalıcı kipte networkDomain’e göre verildiği yazılır; çelişki yoksa işaret yok;
 //        route'a göre ihlalin gerekçesi “uzun route sınıfı” der, ölçülen networkDomain'e ters düşmez
@@ -393,39 +392,6 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     expect(screen.queryByText(/networkDomain hiç ölçülmedi/)).toBeNull();
   });
 
-  it('SV9 Admin olmayan: networkDomain kırpılmış, Kural A yerine yetki notu', async () => {
-    const g = govde();
-    g.nd = { sonKosu: null, kesildi: false, okunamadi: null, yetkiYok: true };
-    g.kuralA = null;
-    const kirp = (r: NcServisSatiri): NcServisSatiri => ({
-      ...r,
-      networkDomain: {
-        deger: null,
-        durum: null,
-        varsayilan: false,
-        eksikCluster: 0,
-        eslesme: 'yetki-yok',
-        namespace: null,
-        bayat: false,
-        okumaZamani: null,
-      },
-      uygunluk: 'bilinmiyor',
-      uygunlukSebep: 'yetki-yok',
-    });
-    const sv = g.filolar[0].servisler[0];
-    sv.uygulamalar = [
-      kirp(satir('wf-temiz', { tanimDurumu: 'esit' })),
-      ...sv.uygulamalar.map(kirp),
-    ];
-    servis.govde = g;
-    await ac();
-    expect(screen.getByTestId('kural-a-yetki')).toHaveTextContent('yalnız Admin’e açık');
-    expect(screen.queryByTestId('kural-a')).toBeNull();
-    expect(screen.queryByText(/son koşusu bilinmiyor/)).toBeNull();
-    fireEvent.click(screen.getByLabelText('yalnız sorunlu'));
-    expect(screen.queryByTestId('servis-satir-wf-ns-prod/wf-temiz')).toBeNull();
-    expect(screen.getByText('2 satır')).toBeTruthy();
-  });
   it('SV10 uyumsuz satır: ND / route işareti ve hükmün kaynağı', async () => {
     const g = govde();
     const sv = g.filolar[0].servisler[0];

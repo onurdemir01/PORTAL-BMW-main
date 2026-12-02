@@ -7,19 +7,17 @@
 //
 // DÜZEN (eleştiri bulgu 10): üstte tek satır veri sağlığı; üç bant, her biri tek cümleyle başlar:
 //   A Sınıflama    ortam × internet / intranet / uyumsuz / belirsiz matrisi (hücre süzgeçtir)
-//   B PROD Nginx   Deploy (S2) · Sürüm (S3) · Konfig (S6) · Eşlenik (S7) · OCP sürümü (bilgi, yalnız Admin) —
+//   B PROD Nginx   Deploy (S2) · Sürüm (S3) · Konfig (S6) · Eşlenik (S7) · OCP sürümü (bilgi) —
 //                  ortam süzgecinden bağımsız, hep PROD
 //   C Risk         Yanlış filoda (S4 + S5) · 404 riski (S8 + intranet eksik; yalnız DNS geçiş kapsamında:
 //                  2026-12-01 kararıyla ilk etiketinde "-app-" geçen host'lar toptan intranet Nginx'e geçer) ·
 //                  Yanlış Nginx (non-PROD, N4 2026-12-02: yalnız kurum ayarındaki non-PROD sunucu listeleri + gece
 //                  dizin taraması; ölçülemeyen satır puansız, veri sağlığında "Non-PROD dizin taraması")
-// Kart tıklaması tabloyu süzer ve adrese yazar (?soru=), ikinci tık kaldırır. Tablo 7 sütun (Admin'de 8: OCP ↔
-// Nginx); satır açılınca
+// Kart tıklaması tabloyu süzer ve adrese yazar (?soru=), ikinci tık kaldırır. Tablo 8 sütun (OCP ↔ Nginx
+// dahil); satır açılınca
 // sunucu / route / trafik / neden (SpaEnvanterOzetSatir). Süzgeç, sıralama, adres ve CSV: spaEnvanterOzetSaf.ts.
 //
-// YETKİ: networkDomain ve ondan türeyen sınıf yalnız Admin'e (sunucu Admin dışına sınıfsız yanıt verir);
-// o hücre ve kartlar "yetki gerekir" yazar. Sürüm, paket, konfig ve route herkese açık. OCP sürüm karşılaştırması
-// (V) kullanıcı kararıyla yalnız Admin'e: Admin olmayana sütun gösterilmez, kart "yetki gerekir".
+// YETKİ YOK (kullanıcı kararı 2026-12-02): networkDomain, sınıf, sınıfa bağlı hükümler ve OCP sürümü herkese.
 // "Ölçülemedi" hiçbir yerde "yok" ya da "0" yazılmaz.
 import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -85,11 +83,7 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
     await load();
   }, [load]);
 
-  // Admin olmayana sınıfa bağlı süzgeç (derin linkten gelse de) uygulanmaz: boş tablo "yok" sanılmasın.
-  const { durum, dusen } = useMemo(
-    () => Z.yetkiyeGore(hamDurum, !!data?.yetki?.admin),
-    [hamDurum, data],
-  );
+  const durum = hamDurum;
   const gorunen = useMemo(
     () => (data ? Z.sirala(data.satirlar.filter((s) => Z.satirSuz(s, durum))) : []),
     [data, durum],
@@ -108,14 +102,13 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
     );
   if (!data) return <LoadingLogo compact />;
 
-  const admin = !!data.yetki?.admin;
   const basliklar = [
     'Uygulama',
     'Ortam',
     'Sınıf',
     'PROD Nginx',
     'Sürüm',
-    ...(admin ? ['OCP ↔ Nginx'] : []),
+    'OCP ↔ Nginx',
     'Sorunlar',
     'Trafik',
   ];
@@ -158,20 +151,14 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
       </div>
       <VeriSagligi data={data} />
       <KaynakUyarilari data={data} />
-      {dusen && (
-        <Uyari>
-          Adresteki sınıf / sorun süzgeci networkDomain’e bağlı; yetki gerekir, uygulanmadı.
-        </Uyari>
-      )}
       <FiloUyarilari filo={data.filo || undefined} />
-      <BantA data={data} durum={durum} yaz={yaz} admin={admin} sec={soruSec} />
+      <BantA data={data} durum={durum} yaz={yaz} sec={soruSec} />
       <BantB data={data} durum={durum} sec={soruSec} />
-      <BantC data={data} durum={durum} sec={soruSec} admin={admin} />
+      <BantC data={data} durum={durum} sec={soruSec} />
       <section className="space-y-2" data-testid="ozet-tablo">
         <Suzgecler
           durum={durum}
           yaz={yaz}
-          admin={admin}
           sayi={gorunen.length}
           toplam={data.satirlar.length}
           csvGorunen={csvGorunen}
@@ -207,7 +194,6 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
                 <Satir
                   key={s.anahtar}
                   s={s}
-                  admin={admin}
                   sutun={basliklar.length}
                   acik={durum.ac === s.anahtar}
                   onToggle={() => yaz({ ...durum, ac: durum.ac === s.anahtar ? null : s.anahtar })}
@@ -229,7 +215,7 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
         )}
       </section>
       <Routesuz data={data} />
-      {admin && data.routesuzAday && !data.routesuzAday.gereksiz && (
+      {data.routesuzAday && !data.routesuzAday.gereksiz && (
         <RoutesuzAday r={data.routesuzAday} kesin={!!data.routesuz?.kumeler.length} />
       )}
       {data.generatedAt && (
@@ -267,7 +253,6 @@ const KAYNAK_DURUM: Record<string, { metin: string; ton: Z.Ton }> = {
   kismi: { metin: 'kısmi', ton: 'warning' },
   olculmedi: { metin: 'ölçülmedi', ton: 'neutral' },
   okunamadi: { metin: 'okunamadı', ton: 'danger' },
-  'yetki-yok': { metin: 'yetki gerekir', ton: 'neutral' },
 };
 
 function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
@@ -472,13 +457,11 @@ function BantA({
   data,
   durum,
   yaz,
-  admin,
   sec,
 }: {
   data: SpaOzetYanit;
   durum: Z.OzetDurum;
   yaz: (d: Z.OzetDurum) => void;
-  admin: boolean;
   sec: (s: Z.SoruAnahtari) => void;
 }) {
   const s1 = data.kartlar?.s1;
@@ -487,21 +470,18 @@ function BantA({
   const prod = m?.prod;
   const cumle = (() => {
     if (!m || !prod) return 'SPA keşfi okunamadı; sınıflama ölçülemedi.';
-    if (!admin)
-      return `PROD’da ${fmtNumber(prod.spa ?? 0)} SPA. Sınıf networkDomain’den türediği için yalnız Admin’e açık (yetki gerekir).`;
-    const spa =
-      (prod.internet ?? 0) + (prod.intranet ?? 0) + (prod.uyumsuz ?? 0) + (prod.belirsiz ?? 0);
-    return `PROD’da ${fmtNumber(spa)} SPA: ${fmtNumber(prod.internet ?? 0)} internet, ${fmtNumber(prod.intranet ?? 0)} intranet, ${fmtNumber(prod.uyumsuz ?? 0)} uyumsuz, ${fmtNumber(prod.belirsiz ?? 0)} belirsiz.`;
+    const spa = prod.internet + prod.intranet + prod.uyumsuz + prod.belirsiz;
+    return `PROD’da ${fmtNumber(spa)} SPA: ${fmtNumber(prod.internet)} internet, ${fmtNumber(prod.intranet)} intranet, ${fmtNumber(prod.uyumsuz)} uyumsuz, ${fmtNumber(prod.belirsiz)} belirsiz.`;
   })();
-  const sutunlar: (SpaOzetSinif | 'spa')[] = admin ? [...Z.SINIFLAR] : ['spa'];
-  const hucreSec = (ortam: SpaOzetOrtam, sinif: SpaOzetSinif | 'spa') =>
-    yaz(Z.hucreSec(durum, ortam, sinif === 'spa' ? 'tumu' : sinif));
+  const sutunlar: SpaOzetSinif[] = [...Z.SINIFLAR];
+  const hucreSec = (ortam: SpaOzetOrtam, sinif: SpaOzetSinif) =>
+    yaz(Z.hucreSec(durum, ortam, sinif));
   return (
     <section className="space-y-2" data-testid="ozet-bant-a">
       <div className="text-sm">
         <span className="font-semibold">Sınıflama. </span>
         <span data-testid="ozet-cumle-a">{cumle}</span>
-        {s1 && !s1.yetkiYok && (
+        {s1 && (
           <button
             type="button"
             onClick={() => sec('s1')}
@@ -530,7 +510,7 @@ function BantA({
                 <th className="px-2 py-1 text-left">Ortam</th>
                 {sutunlar.map((c) => (
                   <th key={c} className="px-2 py-1 text-right">
-                    {c === 'spa' ? 'SPA' : Z.SINIF_ADI[c]}
+                    {Z.SINIF_ADI[c]}
                   </th>
                 ))}
                 <th className="px-2 py-1 text-right" title="nginx kanıtı yok">
@@ -571,10 +551,8 @@ function BantA({
                       )}
                     </td>
                     {sutunlar.map((c) => {
-                      const v = (h as unknown as Record<string, number | undefined>)[c] ?? 0;
-                      const aktif =
-                        durum.ortam === o &&
-                        (c === 'spa' ? durum.sinif === 'tumu' : durum.sinif === c);
+                      const v = h[c] ?? 0;
+                      const aktif = durum.ortam === o && durum.sinif === c;
                       return (
                         <td key={c} className="px-1 py-0.5 text-right">
                           {tire(v) ? (
@@ -699,15 +677,13 @@ function Kart({
   sec: (s: Z.SoruAnahtari) => void;
   okunamadi: boolean;
 }) {
-  const yetki = !!kart?.yetkiYok;
   const sayi = (() => {
     if (okunamadi || !kart) return 'ölçülemedi';
-    if (yetki) return 'yetki gerekir';
     // Sorun 0 ama ölçülemeyen var: "0" yazılmaz (ölçülemeyenler sorunsuz kanıtlanmadı).
     if (!kart.sayi && (kart.olculemedi ?? 0) > 0) return 'ölçülemedi';
     return fmtNumber(kart.sayi ?? 0);
   })();
-  const tiklanir = !okunamadi && !!kart && !yetki;
+  const tiklanir = !okunamadi && !!kart;
   return (
     <div
       data-testid={`ozet-kart-${anahtar}-kutu`}
@@ -773,10 +749,6 @@ function BantB({
     : 0;
   const cumle = (() => {
     if (!ok) return 'Ölçülemedi.';
-    if (s2?.yetkiYok) {
-      const bel = filoda.belirsiz ?? 0;
-      return `PROD’da ${fmtNumber(prodSpa)} SPA; Nginx’te bulunan: Glomo ${fmtNumber(filoda.glomo ?? 0)}, Non-Glomo ${fmtNumber(filoda.nonglomo ?? 0)}, Intranet ${fmtNumber(filoda.intranet ?? 0)}${bel ? `; ölçülemedi ${fmtNumber(bel)}` : ''}. Beklenen filo sınıfa bağlı (yetki gerekir).`;
-    }
     const olc = s2?.olculemedi ?? 0;
     if (prodSpa > 0 && olc >= prodSpa)
       return `PROD’da ${fmtNumber(prodSpa)} SPA; deploy durumu ölçülemedi (${fmtNumber(olc)} uygulama).`;
@@ -904,12 +876,10 @@ function BantC({
   data,
   durum,
   sec,
-  admin,
 }: {
   data: SpaOzetYanit;
   durum: Z.OzetDurum;
   sec: (s: Z.SoruAnahtari) => void;
-  admin: boolean;
 }) {
   const kt = data.kartlar;
   const ok = !!kt && !data.okunamadi.spa && !data.okunamadi.filo;
@@ -921,14 +891,13 @@ function BantC({
   const olcEk = (k: SpaOzetKartBilgi | undefined) =>
     (k?.olculemedi ?? 0) > 0 ? ` (ölçülemedi ${fmtNumber(k!.olculemedi!)})` : '';
   const npCumle = () => {
-    if (!np45 || np45.yetkiYok) return '';
+    if (!np45) return '';
     if (!np45.sayi && (np45.olculemedi ?? 0) > 0)
       return ` Non-PROD yanlış Nginx ölçülemedi (${fmtNumber(np45.olculemedi!)} uygulama).`;
     return ` Non-PROD’da ${fmtNumber(np45.sayi ?? 0)} uygulama yanlış Nginx’te${olcEk(np45)}.`;
   };
   const cumle = (() => {
     if (!ok) return `Ölçülemedi.${npOk ? npCumle() : ''}`;
-    if (!admin) return 'Yerleşim ve 404 riski sınıfa bağlı; yalnız Admin’e açık (yetki gerekir).';
     return `PROD’da ${fmtNumber(s45?.sayi ?? 0)} uygulama yanlış filoda${olcEk(s45)}, ${fmtNumber(s8?.sayi ?? 0)} uygulama trafik Nginx’e alınınca 404 riski taşıyor${olcEk(s8)}.${npCumle()}`;
   })();
   // Ortam süzgeci PROD'daysa non-PROD kartı, PROD dışındaysa PROD yerleşim kartı soluk (bilgi olarak kalır).
@@ -1134,7 +1103,6 @@ function BantC({
 function Suzgecler({
   durum,
   yaz,
-  admin,
   sayi,
   toplam,
   csvGorunen,
@@ -1142,7 +1110,6 @@ function Suzgecler({
 }: {
   durum: Z.OzetDurum;
   yaz: (d: Z.OzetDurum) => void;
-  admin: boolean;
   sayi: number;
   toplam: number;
   csvGorunen: () => void;
@@ -1192,8 +1159,6 @@ function Suzgecler({
           className="h-8 px-2 text-xs border rounded-lg"
           style={secimStil}
           aria-label="sınıf"
-          disabled={!admin}
-          title={admin ? undefined : 'Sınıf yalnız Admin’e açık (yetki gerekir)'}
         >
           <option value="tumu">tüm sınıflar</option>
           {Z.SINIFLAR.map((s) => (
@@ -1254,7 +1219,7 @@ function Suzgecler({
       </div>
       <div className="flex flex-wrap items-center gap-1 text-xs">
         <span style={{ color: 'var(--text-muted)' }}>Sorun türü:</span>
-        {Z.SORUN_TURLERI.filter((x) => admin || !Z.SINIF_SORULARI.has(x)).map((x) => (
+        {Z.SORUN_TURLERI.map((x) => (
           <button
             key={x}
             type="button"
@@ -1323,14 +1288,12 @@ function Suzgecler({
 
 function Satir({
   s,
-  admin,
   sutun,
   acik,
   onToggle,
   onOpen,
 }: {
   s: SpaOzetSatir;
-  admin: boolean;
   sutun: number;
   acik: boolean;
   onToggle: () => void;
@@ -1438,22 +1401,20 @@ function Satir({
             <span style={{ color: 'var(--text-muted)' }}>—</span>
           )}
         </td>
-        {admin && (
-          <td className="px-2 py-1.5" data-testid="ozet-ocp">
-            {s.ocpSurum ? (
-              <Pill tone={ocp.ton} title={ocp.title}>
-                {ocp.metin}
-              </Pill>
-            ) : (
-              <span
-                style={{ color: 'var(--text-muted)' }}
-                title="OCP sürüm karşılaştırması yalnız PROD için"
-              >
-                —
-              </span>
-            )}
-          </td>
-        )}
+        <td className="px-2 py-1.5" data-testid="ozet-ocp">
+          {s.ocpSurum ? (
+            <Pill tone={ocp.ton} title={ocp.title}>
+              {ocp.metin}
+            </Pill>
+          ) : (
+            <span
+              style={{ color: 'var(--text-muted)' }}
+              title="OCP sürüm karşılaştırması yalnız PROD için"
+            >
+              —
+            </span>
+          )}
+        </td>
         <td className="px-2 py-1.5">
           <div className="flex flex-wrap gap-1" data-testid="ozet-sorunlar">
             {sorunlar.length === 0 ? (

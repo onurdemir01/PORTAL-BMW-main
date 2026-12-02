@@ -8,7 +8,12 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { resolveTarget, migrationGroups } = require('../nginx-migration.cjs');
+const {
+  resolveTarget,
+  migrationGroups,
+  servisAnahtari,
+  sahteServisMi,
+} = require('../nginx-migration.cjs');
 
 const APPS = '.apps.fw.sirket.invalid';
 
@@ -119,4 +124,19 @@ test('"-prod" eksiz yazim: once oldugu gibi, tutmazsa -prod eklenerek cozulur ve
   // hicbiri: cozulemedi
   r = resolveTarget('yok-app-v1-yok-ch', routeByAddress, ocpByLabel, routeByLabel);
   assert.equal(r.how, 'unresolved');
+});
+
+// SERVIS ADI NORMALIZASYONU (kullanici karari 2026-12-02): tek kaynak; spa-rp servisOf ve servis-envanter kullanir.
+test('servisAnahtari: ortam ve ARK eki art arda atilir, buyuk harf; yalniz ekten olusan ad korunur', () => {
+  assert.equal(servisAnahtari('ORNEKDIGITAL-ARK-DEV'), 'ORNEKDIGITAL');
+  assert.equal(servisAnahtari('ornekdigital-ark'), 'ORNEKDIGITAL');
+  assert.equal(servisAnahtari(' Webforms-PROD '), 'WEBFORMS');
+  assert.equal(servisAnahtari('KART-PREPROD'), 'KART');
+  assert.equal(servisAnahtari('OPEN-BANKING'), 'OPEN-BANKING', 'ek olmayan tire atildi');
+  assert.equal(servisAnahtari('PROD'), 'PROD');
+  assert.equal(servisAnahtari('ARK-PROD'), 'ARK');
+  assert.equal(servisAnahtari(null), '');
+  assert.equal(sahteServisMi('NON-GLOMO'), true);
+  assert.equal(sahteServisMi('nonglomo-prod'), true);
+  assert.equal(sahteServisMi('GLOMO'), false);
 });

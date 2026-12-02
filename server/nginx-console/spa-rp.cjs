@@ -55,6 +55,8 @@ const { varsayilanSira } = require('../util/siralama.cjs');
 const {
   resolveTarget,
   buildResolverMaps,
+  servisAnahtari,
+  sahteServisMi,
   _hostOf: hostOf,
 } = require('../audit/nginx-migration.cjs');
 
@@ -224,22 +226,25 @@ function rolOf(host, RP) {
  * TANIMIN REVERSE PROXY SERVISI (kullanici, 2026-10-14: "hangi reverse proxy'ye tanimli oldugunu da
  * soylesek iyi olur - sunucu yazmaya gerek yok, Glomo mu Webforms mu gibi"). Kaynak tanimin kendi
  * satiri: Nginx_Config_Audit.service (servis vhost'u, <SERVICE>-<ENV>.conf). Yeni PROD dizin
- * kurulumunun (Nginx_Intranet_Audit) servis kolonu YOK: o zaman sunucunun tasima grubu soylenir -
- * Glomo grubu yalniz Glomo'dur ('GLOMO'); diger grup birden cok servisi tasir, tek ad UYDURULMAZ.
+ * kurulumunun (Nginx_Intranet_Audit) servis kolonu YOK: Glomo grubu yalniz Glomo'dur ('GLOMO'); diger
+ * grup birden cok servisi tasir, tek ad UYDURULMAZ (grup etiketi de servis adi gibi yazilmaz: servis bos).
+ * Ad normalize edilir (nginx-migration servisAnahtari, kullanici karari 2026-12-02): ortam / ARK eki atilir,
+ * buyuk harf. NON-GLOMO gibi filo adi olan etiket servis sayilmaz (sahteServisMi): servis tanimdan cozulur.
  * @returns {{ servis: string, servisKaynak?: 'grup'|'etiket', servisOto?: string }}
  */
 function servisOf(service, host, RP, etiketler) {
   // 4. arguman: etiket haritasi (sunucu basina) YA DA tanim icin onceden cozulmus etiket (tanimEtiketi).
-  const s = U(service);
+  const s = servisAnahtari(service);
   // ELLE ETIKET (kullanici, 2026-11-12: "etiket her yerde gecerli olsun, SPA'ya da bagla"):
   // Nginx Hub > Envanter'de sunucuya verilen etiket. Yalniz 'Yerine gec' + TEK etiket sunucunun
   // servisini kesin soyler ("bu sunucu X"): tanimin conf.d adinin da, ad yoksa (yeni PROD dizin)
   // sunucu grubunun da yerine gecer. Birden cok etiket ya da 'Ustune ekle' kipinde tanimin kendi
   // adi korunur (tanimin hangi servise ait oldugu bilinmez; uydurulmaz).
-  const tek =
+  const hamEtiket =
     typeof etiketler === 'string'
-      ? U(etiketler)
+      ? etiketler
       : require('../audit/nginx-host-labels.cjs').tekEtiket(etiketler, host) || '';
+  const tek = sahteServisMi(hamEtiket) ? '' : servisAnahtari(hamEtiket);
   if (tek && tek !== s)
     return s
       ? { servis: tek, servisKaynak: 'etiket', servisOto: s }
@@ -248,8 +253,8 @@ function servisOf(service, host, RP, etiketler) {
   const g = (RP.groups || []).find(
     (x) => x.oldHosts.includes(U(host)) || x.newHosts.includes(U(host)),
   );
-  if (!g) return { servis: '' };
-  return { servis: g.id === 'glomo' ? 'GLOMO' : g.label, servisKaynak: 'grup' };
+  if (g?.id !== 'glomo') return { servis: '' };
+  return { servis: 'GLOMO', servisKaynak: 'grup' };
 }
 
 /** RP host'unun ortami: liste uzerinden (envOfHost yalniz yedek). */
@@ -900,10 +905,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     a.rp = 'tanimli';
     a.rpYol = [...new Set(kendi.map((d) => d.yol))].sort(varsayilanSira);
     // RP SERVISI: yalniz kendi ortaminin tanimlarindan (K3). Ad config'ten gelmediyse (yeni PROD
-    // dizin) sunucu grubundan; ekran bunu "sunucu grubundan" diye ayirir.
+    // dizin) yalniz Glomo grubu 'GLOMO' der; diger grupta ad yoktur (uydurulmaz).
     const servisler = [...new Set(kendi.map((d) => d.servis).filter(Boolean))].sort(varsayilanSira);
     if (servisler.length) a.rpServis = servisler;
-    if (kendi.some((d) => d.servisKaynak === 'grup' && d.servis !== 'GLOMO')) a.rpServisGrup = true;
     // rpHost: pay ve payda KENDI ortaminin hostlari (baska ortamin hostu paya girmez).
     const bulunan = new Set(kendi.map((d) => d.host));
     const beklenen = beklenenHostlar(ENV, bulunan);

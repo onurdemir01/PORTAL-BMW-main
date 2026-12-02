@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (Nginx Hub › SPA Uygulamaları: sınıf herkese, ağ sınıfı Özet ve Uygulamalar'da aynı, servis adları normalize, 2026-12-02; ADIM A: sunucu + istemci bağlantısı)
+
+- **Yetki kalktı (kullanıcı kararı):** networkDomain, ondan türeyen sınıf, sınıfa bağlı hükümler (beklenen filo, S2 durumu, S4 / S5, np4 / np5 / np45, S8, S7'nin networkDomain parçası), route'suz SPA adayı ve **OCP sürümü (V)** artık herkese açık. `/spa-discovery/envanter/ozet`, `/ozet/uygulama`, `?sunucular=1` ve `/spa-discovery/envanter/servis` yanıtı rolden bağımsız ve tek; Admin dışı kırpma (`yetkiyeGoreKirp`, `YETKI_KARTLARI`, `yetkiYok`, `yetki-yok`, istemci `SINIF_SORULARI` / `yetkiyeGore`) silindi. Ekranda "yetki gerekir" yazmaz; sınıf süzgeci ve OCP ↔ Nginx sütunu herkese görünür.
+- **Ağ sınıfı (networkDomain kazanır):** her özet satırı ve Uygulamalar listesinin (`GET /spa-discovery`) her uygulaması `agSinifi` taşır: networkDomain `internet` ya da anahtar yok → internet, `intranet` → intranet; networkDomain ölçülemedi / bayatsa route sınıfı yedek (kaynak `route`, kalıcı kipte yok), o da yoksa **ölçülemedi** (internet sayılmaz). İkisi aynı fonksiyondan geçer, sayılar tutar. Liste networkDomain okunamazsa yine döner, sebep `agSinifiKaynak.okunamadi`'da. Route TLS sınıfı (`ag`) ayrıntı olarak kalır.
+- **Özet dağılımı (yeni alan `dagilim`):** ortam (Production, QA, Test, Development, Education) × ağ sınıfı başına SPA sayısı ve kaçının Nginx'te olduğu (PROD: filo dökümü; non-PROD: dizin taraması + kendi ortamının internet RP tanımı); Nginx'te değil / **ölçülemedi** / kapsam dışı ayrı sayılır. SPA keşfinin kapsamında cluster'ı olmayan ortam (ör. EDU) **kapsam dışı**, sayıları null (0 değil). Üst kartlar: SPA, internet, intranet, sınıfı ölçülemeyen, ad kalıbına uyan / uymayan, SPA olup olmadığı ölçülemeyen. Ekranda gösterimi sonraki adımda.
+- **Servis adları normalize (tek kaynak `nginx-migration.cjs servisAnahtari`):** ortam eki ve `-ARK` alt eki atılır, büyük harf (`ORNEKDIGITAL-ARK-DEV` → `ORNEKDIGITAL`); Servisler sayfası ve RP servisi aynı kuralı kullanır, aynı servisin iki yazımı tek servise iner. `NON-GLOMO` sunucu etiketi servis sayılmaz (servis tanımdan çözülür). Yeni PROD dizin kurulumunda Glomo dışı grubun "Openbanking / Saklama / Webforms vb." etiketi servis adı gibi yazılmaz (ad bilinmiyorsa boş); `rpServisGrup` alanı kalktı.
+- Veri kataloğu (`server/katalog/tablolar.json`) satır başvuruları güncellendi.
 ### Changed (çalışma zamanı bağımlılıkları: Dependabot #381'in yerine, 2026-12-02, PR-G2b)
 
 - `ldapts` 9.3.6, `react-router-dom` / `react-router` 7.18.7 (2026-11-24 / 25; 7 gün, yayımcı aynı, kurulum betiği yok). #381 de kök manifest türetilmediği için K5'te kırmızıydı; burada `npm run manifest` ile türetildi.
@@ -23,7 +30,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 ### Fixed (main kapıları: cross-spawn kritik zafiyeti ve Nginx Hub Sonar bulguları, 2026-12-02, PR-G1)
 
 - **K6 (0 zafiyet):** `cross-spawn` 7.0.6 → 7.1.0 (GHSA-ghv9-86vm-4v8m, kritik; çalışma zamanında `@modelcontextprotocol/sdk` üzerinden). 7 gün dolmadan güvenlik istisnasıyla alındı: en düşük düzelten sürüm, aynı yayımcı, alt paketler aynı, kurulum betiği yok, tarball farkı yalnız Windows `cmd.exe` kaçışı; OSV'de temiz. Taban `guvenlik-tabanlari` bekçisinde (GT1), kilit geri düşemez.
-- **Sonar (K13 / K15), Nginx Hub:** sekiz düzenli ifade geri izlemesiz yazıldı (S8786): `include` / `location` argümanı `locNorm` sonrası tek boşluktan sonra okunur, yorum ilk `#`'den `indexOf` ile atılır, Nginx öneki sondaki `/`'ları döngüyle atar (`nginxOneki`, üç kopya tek yardımcıda). `filter`'a işlev sarmalanarak verilir (S7727), `reduce` başlangıç değeri alır (S6959), sürüm karşılaştırmasında boş denetimleri ayrı (K15 S6582). Davranış değişmez; çok `/` / `#` içeren girdide doğrusallık testli (SO46, SE21).
+- **Sonar (K13 / K15), Nginx Hub:** sekiz düzenli ifade geri izlemesiz yazıldı (S8786): `include` / `location` argümanı `locNorm` sonrası tek boşluktan sonra okunur, yorum ilk `#`'den `indexOf` ile atılır, Nginx öneki sondaki `/`'ları döngüyle atar (`nginxOneki`, üç kopya tek yardımcıda). `filter`'a işlev sarmalanarak verilir (S7727), `reduce` başlangıç değeri alır (S6959), sürüm karşılaştırmasında boş denetimleri ayrı (K15 S6582). Davranış değişmez; çok `/` / `#` içeren girdide doğrusallık testli (SO49, SE21).
 
 ### Fixed (AWX token: 401'de yenileme + AAP 2.5+ gateway token'ı, 2026-12-02)
 

@@ -1,6 +1,6 @@
 // src/components/nginx_console/SpaEnvanterOzetSatir.tsx — SPA Envanter Özeti'nde açılan satır (2026-12-01).
 //
-// Sekmeler: Sunucular (PROD; uygulama × sunucu, filo ve site gruplu, çoğunluktan farklı hücre vurgulu; Admin'e
+// Sekmeler: Sunucular (PROD; uygulama × sunucu, filo ve site gruplu, çoğunluktan farklı hücre vurgulu;
 // ayrıca OCP PROD imajı tablosu ve sunucu başına "OCP ile" sütunu) ·
 // Route'lar (uzun / kısa DNS / özel alan adı; kısa DNS sınıfa katılmaz; route'suz satırda "Route objesi yok") ·
 // Non-PROD Nginx (N4; non-PROD satırda ortamın kurum ayarındaki sunucuları, gece dizin taraması; ölçülmeyen
@@ -211,7 +211,7 @@ const OCP_OKUMA: Record<string, string> = {
   etiketsiz: 'etiket yok / biçim dışı',
 };
 
-/** Yalnız Admin (V): beklenen PROD cluster'ı başına OCP okuması; ölçülemeyen satır "—" değil sebebini yazar. */
+/** V: beklenen PROD cluster'ı başına OCP okuması; ölçülemeyen satır "—" değil sebebini yazar. */
 function OcpImaj({ clusterlar }: { clusterlar: NonNullable<SpaOzetAyrinti['ocp']>['clusterlar'] }) {
   return (
     <div className="space-y-1" data-testid="ozet-ocp-imaj">

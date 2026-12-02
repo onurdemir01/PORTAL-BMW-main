@@ -502,18 +502,17 @@ function servisHaritasiOf(H) {
 
 /**
  * GET /spa-discovery/envanter/servis (router disinda: davranis testi sahte req/res ile cagirir).
- * Tam yanit 60 sn bellekte; Admin olmayana her istekte yetkiyeGoreKirp ile kirpilmis hali gider.
+ * Tam yanit 60 sn bellekte; rolden bagimsiz (kullanici karari 2026-12-02: sinif / networkDomain herkese).
  * ?fresh=1 atlar.
  */
 async function servisUcu(req, res, opts = {}) {
   try {
-    const { yetkiyeGoreKirp } = require('./servis-envanter.cjs');
     const fresh = String(req.query?.fresh || '') === '1';
     if (!fresh && _servisMemo && Date.now() - _servisMemo.at < SERVIS_MEMO_MS)
-      return res.json(yetkiyeGoreKirp(_servisMemo.deger, isAdmin(req)));
+      return res.json(_servisMemo.deger);
     const deger = await servisEnvanterYaniti({ ...opts, fresh });
     _servisMemo = { at: Date.now(), deger };
-    res.json(yetkiyeGoreKirp(deger, isAdmin(req)));
+    res.json(deger);
   } catch (err) {
     res.status(500).json({ ok: false, message: 'Servis envanteri hesaplanamadı: ' + err.message });
   }
@@ -659,11 +658,11 @@ async function servisEnvanterYaniti(opts = {}) {
 //   SPA kesfi (spaHesapPaylas; devam eden hesaba katilir), networkDomain (spaNdOku, Servisler ile ayni: YALNIZ
 //   ARK cluster'lari: TOP 50000 kesilmesi baska platformun satirlariyla dolmasin), uc PROD filosu + Nginx Hub dokumu,
 //   servis tanim durumu (servis-envanter), eski RP gruplari, kural kipi (kurum ayari) ve OCP PROD imaj etiketi
-//   (spaOcpSurumOku: App Hub filo taramasi, yalniz ARK PROD; V karsilastirmasi yalniz Admin'e gider) ve OCP
+//   (spaOcpSurumOku: App Hub filo taramasi, yalniz ARK PROD; V karsilastirmasi herkese) ve OCP
 //   router route trafigi (spaRouteTrafikOku: S8 istek kaniti, Dynatrace'ten once; herkese) ve route'suz SPA
 //   (spaRoutesuzOku: route'u olmayan nginx'li is yukleri; herkese) ve non-PROD Nginx dizin taramasi
-//   (spaNpDizinOku: kurum ayarindaki non-PROD sunucular; non-PROD S4 / S5 yalniz Admin'e).
-// Yanit 60 sn bellekte (Admin ve Admin disi ikisi birden; Admin disi sinifsiz AYRI hesaplanir); ayni anda
+//   (spaNpDizinOku: kurum ayarindaki non-PROD sunucular; non-PROD S4 / S5).
+// Yanit 60 sn bellekte (tek yanit, rolden bagimsiz); ayni anda
 // gelen istekler TEK hesabi bekler; ?fresh=1 atlar. Satir ayrintisi ayni hesaptan (/ozet/uygulama).
 // FAIL-LOUD: okunamayan kaynak yanitin okunamadi / veriSagligi alanlarina sebebiyle yazilir.
 const OZET_MEMO_MS = 60 * 1000;
@@ -759,22 +758,22 @@ function ozetHesabi(fresh, opts = {}) {
 const OZET_AD_RE = /^[A-Za-z0-9._-]{1,253}$/;
 
 /**
- * GET /spa-discovery/envanter/ozet (router disinda: davranis testi sahte req/res ile cagirir). Admin
- * olmayana sinifsiz yanit gider. ?sunucular=1: CSV icin uygulama x sunucu uzun bicim.
+ * GET /spa-discovery/envanter/ozet (router disinda: davranis testi sahte req/res ile cagirir). Yanit rolden
+ * bagimsiz (kullanici karari 2026-12-02: sinif / networkDomain herkese). ?sunucular=1: CSV icin uygulama x
+ * sunucu uzun bicim.
  */
 async function ozetUcu(req, res, opts = {}) {
   try {
     const h = await ozetHesabi(String(req.query?.fresh || '') === '1', opts);
-    const admin = isAdmin(req);
     if (String(req.query?.sunucular || '') === '1') {
       const B = require('./spa-envanter-birlestir.cjs');
       return res.json({
         ok: true,
-        generatedAt: h.admin.generatedAt,
-        sunucular: B.sunucuSatirlari(h, admin),
+        generatedAt: h.yanit.generatedAt,
+        sunucular: B.sunucuSatirlari(h),
       });
     }
-    res.json(admin ? h.admin : h.yetkisiz);
+    res.json(h.yanit);
   } catch (err) {
     res
       .status(500)
@@ -790,7 +789,7 @@ async function ozetUygulamaUcu(req, res, opts = {}) {
     return res.status(400).json({ ok: false, message: 'ns ve app parametreleri gerekli.' });
   try {
     const h = await ozetHesabi(String(req.query?.fresh || '') === '1', opts);
-    const d = require('./spa-envanter-birlestir.cjs').ayrintiYaniti(h, ns, app, isAdmin(req));
+    const d = require('./spa-envanter-birlestir.cjs').ayrintiYaniti(h, ns, app);
     if (!d)
       return res.status(404).json({ ok: false, message: `Uygulama özette yok: ${ns}/${app}` });
     res.json(d);
@@ -1316,11 +1315,35 @@ function spaHesapPaylas(deneme = 0) {
 // istenirse gonderilir. GOVDE KUCULTULUR: varsayilan degerler satira yazilmaz
 // (spaYanitGovdesi; istemci nginxConsoleApi.spaDiscovery AYNI degerlerle geri doldurur -
 // SR27 iki listeyi esitler). Paylasilan sonuc nesnesi DEGISMEZ.
-async function spaKesfiUcu(req, res) {
+//
+// AG SINIFI (kullanici karari 2026-12-02): her uygulama satiri Ozet ile AYNI siniflamayi tasir (agSinifi:
+// networkDomain kazanir; spa-envanter-birlestir listeAgSiniflari). networkDomain okunamazsa liste yine doner,
+// sebebi agSinifiKaynak.okunamadi'ya yazilir (satirlar route yedegine / olculemedi'ye duser).
+// opts.ndOku / opts.kural / opts.spaHesap: test enjeksiyonu (router ucu next'i ucuncu arguman verir; o alanlari yoktur).
+async function spaKesfiUcu(req, res, opts = {}) {
   try {
-    const sonuc = await spaHesapPaylas();
+    const [sonuc, ndS] = await Promise.all([
+      (opts.spaHesap || spaHesapPaylas)(),
+      Promise.resolve()
+        .then(() => (opts.ndOku || (() => spaNdOku(false)))())
+        .then(
+          (deger) => ({ deger }),
+          (e) => ({ okunamadi: String(e?.message || e) }),
+        ),
+    ]);
     const { spaYanitGovdesi } = require('./spa-discovery.cjs');
-    res.json(spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' }));
+    const B = require('./spa-envanter-birlestir.cjs');
+    const govde = spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' });
+    if (Array.isArray(govde.apps)) {
+      const nd = B.ndGirdisi(ndS);
+      const kural = opts.kural || require('./spa-envanter-ozet.cjs').kuralKipiOku();
+      const siniflar = B.listeAgSiniflari(govde.apps, nd, kural.kip);
+      const anahtar = (a) =>
+        `${String(a.namespace).toLowerCase()}|${String(a.application).toLowerCase()}`;
+      govde.apps = govde.apps.map((a) => ({ ...a, agSinifi: siniflar.get(anahtar(a)) }));
+      govde.agSinifiKaynak = { okunamadi: nd.okunamadi || null, kip: kural.kip };
+    }
+    res.json(govde);
   } catch (err) {
     res.status(err.status || 500).json({ ok: false, message: err.message });
   }
@@ -1452,7 +1475,7 @@ const ADMIN_DISI_OKUMA = [
   /^\/compare\/?$/,
   /^\/certs\/?$/,
   /^\/drift\/?$/,
-  // ozet ve ozet/uygulama: SPA Envanter Ozeti (2026-12-01; ND'den tureyen alanlar Admin disina kirpilir).
+  // ozet ve ozet/uygulama: SPA Envanter Ozeti (2026-12-01; 2026-12-02'den beri yanit rolden bagimsiz).
   /^\/spa-discovery\/envanter\/(paket|servis|ozet(\/uygulama)?)\/?$/,
   /^\/orphans\/?$/,
   /^\/ratelimit(\.csv)?\/?$/,
@@ -1466,8 +1489,8 @@ const ADMIN_DISI_OKUMA = [
 // Deger bir DIZI olabilir: anahtarlardan biri yeter (VEYA). /spa-discovery/* (Ozet, Uygulamalar,
 // Envanter) 2026-12-01'den beri `spadiscovery` YA DA eski `spa` ister: SPA > Ortamlar kalkti ve
 // yalniz `tab:nginx:spa` yetkisi olan kullanici erisimini SESSIZCE kaybetmesin diye o yetki bu
-// bolumlere tasindi (ekran: NginxConsolePage spaGorunur). Admin disina giden yanitta networkDomain
-// kirpimi degismedi (ADMIN_DISI_OKUMA altindaki notlar).
+// bolumlere tasindi (ekran: NginxConsolePage spaGorunur). networkDomain / sinif kirpimi 2026-12-02'de kalkti
+// (kullanici karari: herkese).
 const SEKME_YOLLARI = [
   [/^\/(tree|file|push|preview|compare)(\/|$)/, 'config'],
   [/^\/certs(\/|$)/, 'certs'],
@@ -1888,14 +1911,13 @@ function initNginxConsole(app) {
   // sunucuda esit mi, surum esit mi (Paketler ile ayni hesap), networkDomain uygun mu (Kural B; intranet
   // filosunda internet ihlal) + Kural A (OCP'den dogrudan, internet -> intranete donusturulmeli).
   // Yetki /spa-discovery/envanter/paket ile ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa; 2026-11-30 SPA
-  // Uygulamalari > Envanter'e tasindi); ama networkDomain (App Hub: yalniz
-  // Admin) ve Kural A (SPA Kesfi verisi) Admin disina KIRPILARAK gider (yetkiyeGoreKirp). Yanit 60 sn
-  // bellekte (tam hali; kirpma her istekte); ?fresh=1 atlar.
+  // Uygulamalari > Envanter'e tasindi). networkDomain ve Kural A herkese (kullanici karari 2026-12-02).
+  // Yanit 60 sn bellekte; ?fresh=1 atlar.
   router.get('/spa-discovery/envanter/servis', (req, res) => servisUcu(req, res));
 
   // SPA ENVANTER OZETI (2026-12-01): SPA Uygulamalari'nin ilk alt sekmesi (Ozet). Yetki paket / servis ile
-  // ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa); networkDomain ve ondan tureyen sinif Admin disina gitmez
-  // (Admin disi yanit sinifsiz ayri hesaplanir). Hesap ve onbellek: ozetHesabi (yukarida).
+  // ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa); networkDomain ve ondan tureyen sinif herkese (tek yanit,
+  // 2026-12-02). Hesap ve onbellek: ozetHesabi (yukarida).
   router.get('/spa-discovery/envanter/ozet', (req, res) => ozetUcu(req, res));
   router.get('/spa-discovery/envanter/ozet/uygulama', (req, res) => ozetUygulamaUcu(req, res));
 

@@ -22,7 +22,7 @@
 //   SO13 surumOzeti: filolarin en kotusu; filolar arasi cogunluk surumu farki
 //   SO14 yerlesim: S4 / S5; yanlis filo olculemediyse uygun DENMEZ; internet-rp-yayinda; zayif / duz paket
 //   SO15 configHukmu: CONF_YOK / DIZIN_YOK yalniz beklenen filoda (elestiri 18); NGINX_T_FAIL, KIRIK_INCLUDE, TANIM;
-//        `filolar` verilince (Admin disi, sinifsiz) o filolara bakilir
+//        sinifsiz (beklenen filo yok) deploy'da uygulamanin bulundugu filolara bakilir
 //   SO16 esleniklik: paket / kurulum / surum / tanim alanlari; ND farkli; olculemedi
 //   SO17 s8Hukmu: aday (PROD + internet + uzun passthrough); intranet filo durumu ve istek tablosu; intranet
 //        sinifli eksik uygulama ikinci kume; yalniz route'tan internet ayri; zayif dogrulanmali
@@ -88,7 +88,10 @@
 //        olculemedi (ilgi-bilinmiyor); S8 Dynatrace 'var' ile 404-riski kaybolmaz; ilgili 'var' yine var
 //   SO44 V: paketi olup .version'u bos / okunmayan sunucu varken 'esit' DENMEZ (nginx-kismi); fark kalir
 //   SO45 route baglanti toplami: conn_total NULL gunler sayilmaz; connOlculenGun ayri (etiket '7 gun' sanmaz)
-//   SO46 nginxOneki: bossa /usr/nginx, sondaki '/' atilir; cok '/' iceren girdide dogrusal (Sonar S8786)
+//   SO49 nginxOneki: bossa /usr/nginx, sondaki '/' atilir; cok '/' iceren girdide dogrusal (Sonar S8786)
+//   SO46 agSinifi (2026-12-02): networkDomain kazanir (yok = internet); kullanilamazsa route yedegi, o da yoksa
+//        olculemedi; nginxKurulumuOf: PROD bulundugu filo / duz paket / olculemedi / yok; non-PROD RP tanimi,
+//        kapsam disi, internet SPA'da olculemeyen RP olculemedi ('yok' DEGIL)
 'use strict';
 
 const { test } = require('node:test');
@@ -754,14 +757,16 @@ test('SO15 configHukmu: kurulum kodlari yalniz beklenen filoda; nginx -T, kirik 
     glomo: [S('ORNGXP40', { paket: { durum: 'var', tanimli: false } }), YOK('ORNGXP41')],
   });
   assert.deepEqual(O.configHukmu({ deploy: yanlisFilo }).kodlar, []);
-  const sinifsiz = O.configHukmu({ deploy: yanlisFilo, filolar: ['glomo', 'intranet'] });
+  const sinifsiz = O.configHukmu({
+    deploy: { ...yanlisFilo, beklenenFilo: null, bulunduguFilolar: ['glomo', 'intranet'] },
+  });
   assert.deepEqual(
     [sinifsiz.kodlar, sinifsiz.beklenenFilolar],
     [['CONF_YOK'], ['glomo', 'intranet']],
   );
   assert.equal(O.configHukmu({ deploy: dep(null, {}) }).durum, 'uygulanamaz');
-  // Olculemedi != uygulanamaz: hicbir sunucunun dokumu yokken (beklenen filo bilinmiyor, Admin disi
-  // sinifsiz, intranet) ve filo listesi yokken.
+  // Olculemedi != uygulanamaz: hicbir sunucunun dokumu yokken (beklenen filo bilinmiyor, sinifsiz,
+  // intranet) ve filo listesi yokken.
   const dy = (h) => S(h, { olcum: 'dokum-yok', paket: null });
   const dokumsuz = {
     glomo: [dy('ORNGXP40'), dy('ORNGXP41')],
@@ -770,7 +775,7 @@ test('SO15 configHukmu: kurulum kodlari yalniz beklenen filoda; nginx -T, kirik 
   };
   assert.equal(O.configHukmu({ deploy: dep('internet', dokumsuz, null) }).durum, 'olculemedi');
   assert.equal(O.configHukmu({ deploy: dep('intranet', dokumsuz) }).durum, 'olculemedi');
-  assert.equal(O.configHukmu({ deploy: dep(null, dokumsuz), filolar: [] }).durum, 'olculemedi');
+  assert.equal(O.configHukmu({ deploy: dep(null, dokumsuz) }).durum, 'olculemedi');
   assert.equal(
     O.configHukmu({ deploy: O.prodDeploy({ isSinifi: 'intranet', filolar: [] }) }).durum,
     'olculemedi',
@@ -2723,7 +2728,7 @@ test('SO45 route baglanti toplami: conn_total NULL gun sayilmaz, connOlculenGun 
   assert.deepEqual([u.durum, u.conn7, u.olculenGun, u.connOlculenGun], ['var', 7, 7, 4]);
 });
 
-test("SO46 nginxOneki: varsayilan, sondaki '/' atilir, ortadaki kalir; cok '/' dogrusal", () => {
+test("SO49 nginxOneki: varsayilan, sondaki '/' atilir, ortadaki kalir; cok '/' dogrusal", () => {
   assert.equal(O.nginxOneki(undefined), '/usr/nginx');
   assert.equal(O.nginxOneki(''), '/usr/nginx');
   assert.equal(O.nginxOneki('/opt/nginx///'), '/opt/nginx');
@@ -2734,4 +2739,80 @@ test("SO46 nginxOneki: varsayilan, sondaki '/' atilir, ortadaki kalir; cok '/' d
   const bas = process.hrtime.bigint();
   assert.equal(O.nginxOneki(cok), cok);
   assert.ok(process.hrtime.bigint() - bas < 1_000_000_000n, 'nginxOneki dogrusal degil');
+});
+
+test('SO46 agSinifi networkDomain kazanir; nginxKurulumuOf olculemedi != yok', () => {
+  const nd = (durum, networkDomain, o = {}) =>
+    O.ndEtkin({ durum, networkDomain, clusterlar: [{ prod: true, durum, bayat: !!o.bayat }] });
+  const intra = { sinif: 'intranet', sayac: {} };
+  // Celiski: ND internet + route intranet -> gecis kipinde sinif uyumsuz ama ag sinifi internet (ND kazanir).
+  const n1 = nd('var', 'internet');
+  assert.equal(O.sinifKarari({ nd: n1, route: intra, kip: 'gecis' }).sinif, 'uyumsuz');
+  assert.deepEqual(O.agSinifi(n1, O.sinifKarari({ nd: n1, route: intra, kip: 'gecis' })), {
+    deger: 'internet',
+    kaynak: 'nd',
+    sebep: null,
+  });
+  // Anahtar yok = internet (varsayilan).
+  const n2 = nd('yok', null);
+  assert.deepEqual(O.agSinifi(n2, O.sinifKarari({ nd: n2, route: intra })), {
+    deger: 'internet',
+    kaynak: 'nd-varsayilan',
+    sebep: null,
+  });
+  // Bayat ND: route yedegi (gecis), kalici kipte olculemedi; 'internet' uydurulmaz.
+  const n3 = nd('var', 'internet', { bayat: true });
+  assert.deepEqual(O.agSinifi(n3, O.sinifKarari({ nd: n3, route: intra, kip: 'gecis' })), {
+    deger: 'intranet',
+    kaynak: 'route',
+    sebep: 'nd-bayat',
+  });
+  assert.equal(
+    O.agSinifi(n3, O.sinifKarari({ nd: n3, route: intra, kip: 'kalici' })).deger,
+    'olculemedi',
+  );
+  assert.equal(O.agSinifi(null, null).deger, 'olculemedi');
+
+  const filo = (o) => ({ n: 2, olculemedi: 0, duzPaket: 0, ...o });
+  const prod = (deploy) => O.nginxKurulumuOf({ ortam: 'prod', deploy });
+  assert.equal(prod({ bulunduguFilolar: ['glomo'], filolar: { glomo: filo() } }).durum, 'var');
+  assert.deepEqual(prod({ bulunduguFilolar: [], filolar: { glomo: filo({ duzPaket: 1 }) } }), {
+    durum: 'var',
+    duzPaket: true,
+  });
+  assert.equal(
+    prod({ bulunduguFilolar: [], filolar: { glomo: filo({ olculemedi: 1 }) } }).durum,
+    'olculemedi',
+    'olculemeyen sunucu varken Nginx te yok dendi',
+  );
+  assert.equal(
+    prod({ bulunduguFilolar: [], filolar: { glomo: filo({ n: 0 }) } }).durum,
+    'olculemedi',
+  );
+  assert.equal(prod({ bulunduguFilolar: [], filolar: {} }).durum, 'olculemedi');
+  assert.equal(prod(null).durum, 'olculemedi');
+  assert.equal(prod({ bulunduguFilolar: [], filolar: { glomo: filo() } }).durum, 'yok');
+
+  const taraf = (v = []) => ({ var: v });
+  const np = (k, sinif = 'intranet') =>
+    O.nginxKurulumuOf({ ortam: 'test', npKurulum: k, agSinifi: { deger: sinif } }).durum;
+  const k = (o) => ({
+    kapsam: 'olculdu',
+    internet: taraf(),
+    intranet: taraf(),
+    rpTanim: { var: false },
+    ...o,
+  });
+  assert.equal(np(k({ intranet: taraf(['ORNGXT33']) })), 'var');
+  assert.equal(
+    np(k({ rpTanim: { var: true } }), 'internet'),
+    'var',
+    'RP tanimi Nginx kurulumu sayilmadi',
+  );
+  assert.equal(np(k({ kapsam: 'kapsam-disi' })), 'kapsam-disi');
+  assert.equal(np(k({ kapsam: 'olculemedi' })), 'olculemedi');
+  assert.equal(np(k({ rpTanim: { var: null } }), 'internet'), 'olculemedi');
+  assert.equal(np(k({ rpTanim: { var: null } }), 'intranet'), 'yok');
+  assert.equal(np(null), 'olculemedi');
+  assert.equal(np(k()), 'yok');
 });

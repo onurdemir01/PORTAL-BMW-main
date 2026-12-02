@@ -914,9 +914,7 @@ test('GS26 uc nokta route satirlarini yalniz ?satir=1 ile gonderir (yanit boyutu
   // eskiden `delete sonuc.rows` ayni anda ?satir=1 isteyen cagrinin satirlarini da siliyordu).
   const src = gsNorm(read('server/nginx-console/index.cjs'));
   assert.ok(
-    src.includes(
-      "res.json(spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' }));",
-    ),
+    src.includes("spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' })"),
     'route satirlari her zaman gonderiliyor',
   );
   assert.ok(!src.includes('delete sonuc.rows'), 'paylasilan hesap nesnesi yerinde degistiriliyor');

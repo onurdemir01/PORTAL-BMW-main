@@ -1538,7 +1538,7 @@ describe('NginxSpaDiscovery — Ağ sayıları etiketleri (2026-12-01)', () => {
 
 // ── 2026-10-14: RP servisi, katlanır keşif özeti, JSON olmayan yanıt ──────────────────────
 describe('NginxSpaDiscovery — RP servisi, özet kutusu, HTML yanıt (2026-10-14)', () => {
-  it('Tanım hücresi "tanımlı" yanında RP servisini yazar (GLOMO / WEBFORMS); grup adı ipucunda açıklanır', async () => {
+  it('Tanım hücresi "tanımlı" yanında RP servisini yazar (GLOMO / WEBFORMS); servis adı yoksa yazılmaz', async () => {
     sahte.govde = () =>
       govdeElle([
         elle({
@@ -1553,8 +1553,6 @@ describe('NginxSpaDiscovery — RP servisi, özet kutusu, HTML yanıt (2026-10-1
           rp: 'tanimli',
           rpYol: ['dizin'],
           rpHost: '1/2',
-          rpServis: ['Openbanking / Saklama / Webforms vb.'],
-          rpServisGrup: true,
         }),
         elle({ application: 'yok-ui', rp: 'tanimsiz' }),
       ]);
@@ -1564,7 +1562,8 @@ describe('NginxSpaDiscovery — RP servisi, özet kutusu, HTML yanıt (2026-10-1
     expect(glo.querySelector('[data-testid="rp-servis"]')?.textContent).toBe('GLOMO');
     expect(ipucu(glo)).toContain('Reverse proxy: GLOMO');
     const web = hucre(satirOf(container, 'web-ui'), 'rp');
-    expect(ipucu(web)).toContain('servis adı okunamıyor');
+    expect(web.querySelector('[data-testid="rp-servis"]')).toBeNull();
+    expect(ipucu(web)).not.toContain('Reverse proxy:');
     expect(
       hucre(satirOf(container, 'yok-ui'), 'rp').querySelector('[data-testid="rp-servis"]'),
     ).toBeNull();

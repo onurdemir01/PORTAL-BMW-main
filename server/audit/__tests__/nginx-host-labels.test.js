@@ -207,8 +207,11 @@ test('NL7 SPA RP servisi etikete uyar', () => {
     { servis: 'WEBFORMS', servisKaynak: 'etiket' },
     'etiket gruptan once',
   );
-  assert.deepEqual(servisOf('', 'ORNGXP05', RP, new Map()), {
-    servis: 'Diger',
+  // Glomo disi grup birden cok servisi tasir: grup etiketi servis adi gibi yazilmaz (2026-12-02).
+  assert.deepEqual(servisOf('', 'ORNGXP05', RP, new Map()), { servis: '' });
+  const RPG = { groups: [{ id: 'glomo', label: 'Glomo', oldHosts: ['ORNGXP06'], newHosts: [] }] };
+  assert.deepEqual(servisOf('', 'ORNGXP06', RPG, new Map()), {
+    servis: 'GLOMO',
     servisKaynak: 'grup',
   });
   assert.deepEqual(servisOf('X', 'ORNGXP01', RP), { servis: 'X' }, 'harita yoksa eski davranis');

@@ -4,6 +4,7 @@
 // Kullanici: Glomo ve Glomo disi (her servis ayri) icin tanimlar tum sunucularda esit mi, surumler esit
 // mi, networkDomain uygun mu (Kural B); OCP route'undan dogrudan istek alan hicbir uygulama
 // networkDomain=internet olmamali (Kural A, "intranete donusturulmeli"). Sozlesmeler:
+//   SE1b servis adi normalize (ortam / ARK eki; tek servis sayfasi)
 //   SE1 servisHaritasi: servis conf'u -> include -> application-confs -> applications/<ns>/<app>;
 //       dogrudan alias da; CRLF dosya da ayristirilir
 //   SE2 servis conf'una baglanamayan tanimli dizin servis '?' olur (uydurulmaz); iki servise bagli
@@ -30,10 +31,10 @@
 //   SE14 dokumde olmayan include: servisin tanimsiz hucresi olculemedi (yok degil); Kural A filosu olculemedi
 //   SE15 networkDomain hic olculmedi (tablo bos / hepsi olculmedi): Kural A nd.olcumYok, Kural B nd-olcum-yok
 //   SE16 filoTanimKumesi bos filo olculemedi; conf haritasi okunamayan sunucu conf-okunamadi
-//   SE17 Admin olmayana networkDomain ve Kural A gitmez (yetkiyeGoreKirp; Servisler ucu)
+//   SE17 yanit rolden bagimsiz: Admin olmayan da networkDomain ve Kural A alir (2026-12-02)
 //   SE18 Kural B uyumsuz satir (kullanici karari 2026-12-01, secenek a): gecis kipinde networkDomain ile uzun
 //        route celisirse hukum ROUTE sinifiyla (hukumKaynagi 'route'); kalici kipte networkDomain ile; uyumsuz
-//        olmayan satirda route verilmesi hukmu degistirmez; Admin olmayana uyumsuzluk gitmez; route'a gore
+//        olmayan satirda route verilmesi hukmu degistirmez; route'a gore
 //        ihlalin sebep kodu route'a ozgu (kuralB-route-intranet, intranet-filo-route-internet)
 //   SE19 capraz: ayni girdiyle Ozet (sinifKarari + yerlesim) ve Servisler (Kural B) ayni yerlesim hukmu
 //   SE20 girdi esitligi: Servisler ve Ozet uclari networkDomain'i AYNI kumeden (yalniz ARK cluster'lari,
@@ -192,6 +193,27 @@ test('SE1 servis conf -> include -> application-confs -> dizin; dogrudan alias; 
   assert.equal(h2.kayitlar['ob-prod/ob-b'][0].include, 'openbanking-ob-b.conf');
   assert.equal(h2.kayitlar['sk-prod/x'], undefined, 'glob baska servisin dosyasini almaz');
   assert.equal(h2.kayitlar['d-prod/d'], undefined, 'servis ad kurali disi conf servis degil');
+});
+
+// SERVIS ADI NORMALIZASYONU (kullanici karari 2026-12-02): -ARK alt eki ve ortam eki atilir; ayni servisin iki
+// yazimi tek servis sayfasina iner.
+test('SE1b servis adi normalize: ORNEKDIGITAL-ARK-PROD ve ORNEKDIGITAL-PROD ayni servis', () => {
+  const h = SE.servisHaritasi(
+    ozetOf({
+      [`${P}/conf.d/ORNEKDIGITAL-ARK-PROD.conf`]: servisConf([['/ga/', 'gi-ga-ns-prod.conf']]),
+      [`${P}/conf.d/application-confs/gi-ga-ns-prod.conf`]: appConf('ns-prod', 'ga'),
+      [`${P}/conf.d/ornekdigital-PROD.conf`]: servisConf([['/gb/', 'gi-gb-ns-prod.conf']]),
+      [`${P}/conf.d/application-confs/gi-gb-ns-prod.conf`]: appConf('ns-prod', 'gb'),
+    }),
+  );
+  assert.deepEqual([...new Set(h.servisler.map((s) => s.servis))], ['ORNEKDIGITAL']);
+  assert.equal(h.kayitlar['ns-prod/ga'][0].servis, 'ORNEKDIGITAL');
+  assert.equal(h.kayitlar['ns-prod/gb'][0].servis, 'ORNEKDIGITAL');
+  assert.equal(
+    h.kayitlar['ns-prod/ga'][0].vhost,
+    'ORNEKDIGITAL-ARK-PROD',
+    'asil vhost adi korunur',
+  );
 });
 
 test('SE2 servise baglanamayan tanimli dizin "?" olur; iki servise bagli dizin cok_servis', () => {
@@ -922,36 +944,8 @@ test('SE16 bos filo olculemedi; conf haritasi okunamayan sunucu conf-okunamadi',
   assert.equal(servisOf(fl, 'WEBFORMS').hukum, 'olculemedi');
 });
 
-test('SE17 Admin olmayana networkDomain ve Kural A gitmez', async () => {
-  const fl = hesapla('glomo', { ORNGXP40: veri(standartDosyalar(), standartPkgs()) }, [
-    ND('ns-prod', 'wf-a', 'var', 'internet'),
-    ND('ns-prod', 'wf-b', 'var', 'intranet'),
-  ]);
-  const yanit = {
-    ok: true,
-    filolar: [fl],
-    nd: { sonKosu: { durum: 'ok', bitis: TAZE }, kesildi: false, okunamadi: null },
-    spa: { okunamadi: null, hesaplandi: TAZE },
-    kuralA: { satirlar: [{ namespace: 'x-prod', uygulama: 'y' }] },
-  };
-  assert.equal(SE.yetkiyeGoreKirp(yanit, true), yanit);
-  const k = SE.yetkiyeGoreKirp(yanit, false);
-  assert.equal(k.kuralA, null);
-  assert.equal(k.nd.yetkiYok, true);
-  assert.equal(k.nd.sonKosu, null);
-  const govde = JSON.stringify(k);
-  assert.ok(!govde.includes('internet') && !govde.includes('intranet'), 'ND degeri sizmamali');
-  const wf = k.filolar[0].servisler.find((s) => s.servis === 'WEBFORMS');
-  assert.equal(wf.sayac.ndIhlal, 0);
-  assert.ok(wf.uygulamalar.every((r) => r.uygunlukSebep === SE.YETKI_YOK));
-  assert.deepEqual(
-    wf.uygulamalar.map((r) => r.key),
-    ['ns-prod/wf-a', 'ns-prod/wf-b'],
-    'sira ND ihlalini ele vermez',
-  );
-  assert.equal(yanit.kuralA.satirlar.length, 1, 'tam yanit (bellek) bozulmaz');
-
-  // uc: Admin olmayan kirpilmis, Admin tam yanit alir
+// YETKI KALKTI (kullanici karari 2026-12-02): sinif / networkDomain herkese; Admin olmayan ayni yaniti alir.
+test('SE17 Admin olmayan da networkDomain ve Kural A alir (yanit rolden bagimsiz)', async () => {
   geciciDizin();
   const idx = require('../index.cjs');
   const opts = {
@@ -978,11 +972,12 @@ test('SE17 Admin olmayana networkDomain ve Kural A gitmez', async () => {
   };
   const kullanici = await cagir('User');
   assert.equal(kullanici.ok, true);
-  assert.equal(kullanici.kuralA, null);
-  assert.equal(kullanici.nd.yetkiYok, true);
+  assert.ok(kullanici.kuralA, 'Admin olmayana Kural A gitmedi');
+  assert.equal(kullanici.nd.yetkiYok, undefined);
   const admin = await cagir('Admin');
-  assert.ok(admin.kuralA);
-  assert.equal(admin.nd.yetkiYok, undefined);
+  const sabit = (y) => JSON.stringify({ ...y, generatedAt: null });
+  assert.equal(sabit(kullanici), sabit(admin), 'yanit role gore degisti');
+  assert.ok(!('yetkiyeGoreKirp' in SE), 'kirpma fonksiyonu kalmamali');
 });
 
 test('SE18 Kural B uyumsuz satir: gecis kipinde route sinifi, kalici kipte networkDomain', () => {
@@ -1089,10 +1084,6 @@ test('SE18 Kural B uyumsuz satir: gecis kipinde route sinifi, kalici kipte netwo
     [kb.uygunluk, kb.uygunlukSebep, kb.hukumKaynagi],
     ['ihlal', 'kuralB-intranet', 'nd'],
   );
-  // Admin olmayana uyumsuzluk (ND degerini tasir) gitmez.
-  const kirp = SE.yetkiyeGoreKirp({ filolar: [g], nd: {}, spa: {}, kuralA: null }, false);
-  const kr = satirOf(kirp.filolar[0], 'WEBFORMS', 'ns-prod/wf-b');
-  assert.deepEqual([kr.uyumsuzluk, kr.hukumKaynagi], [null, null]);
 });
 
 test('SE19 capraz: ayni girdiyle Ozet yerlesimi ile Servisler Kural B ayni hukmu verir', () => {

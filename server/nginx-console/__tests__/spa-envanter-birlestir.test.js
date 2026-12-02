@@ -2,22 +2,20 @@
 // (spa-envanter-birlestir.cjs) ve uclari (index.cjs /spa-discovery/envanter/ozet[/uygulama]).
 //
 // Kilitler (sentetik ad: ns '<x>-prod', sunucu ORNGX.., RP ORRVP..; gercek ad yok):
-//   EB1  ozetKur uctan uca (Admin): sinif, deploy, yerlesim, surum, S8, kartlar; kart sayisi = sorunlar'inda o
+//   EB1  ozetKur uctan uca: sinif, deploy, yerlesim, surum, S8, kartlar; kart sayisi = sorunlar'inda o
 //        kart olan satir sayisi; matris toplami = SPA satiri; SPA olmayan satir listede yok
-//   EB2  Admin disi yanit ND'den hicbir sey tasimaz: nd / sinif / yerlesim / s8 / deploy.durum / beklenen filo
-//        bos, sinifa bagli kartlar yetkiYok, matris sinifsiz; FARKLI networkDomain verisiyle yanit BIREBIR ayni
-//        (sira ve puan ND'yi ele vermez); S6 uygulamanin bulundugu filolarda
+//   EB2  yetki yok (2026-12-02): tek yanit (yetki alani, yetkiYok / yetki-yok yok); nd / sinif / agSinifi,
+//        sinifa bagli kartlar, V ve route'suz aday herkese; FARKLI networkDomain yaniti degistirir
 //   EB3  fail-loud: SPA kesfi okunamadi -> matris / kartlar null (0 DEGIL); networkDomain okunamadi -> sebep
 //        yazilir, sinif route'tan (gecis); route'suz aday olculemedi
-//   EB4  satir ayrintisi: sunucu matrisi (filo sirasi, cogunluktan farkli alan, kurulum, beklenen yalniz
-//        Admin), route turu (uzun / kisa / ozel), networkDomain cluster ayrintisi yalniz Admin; bilinmeyen null
+//   EB4  satir ayrintisi: sunucu matrisi (filo sirasi, cogunluktan farkli alan, kurulum, beklenen filo),
+//        route turu (uzun / kisa / ozel), networkDomain cluster ayrintisi; bilinmeyen null
 //   EB5  veri sagligi: kaynak anahtarlari TAM olarak VERI_KAYNAK_ADLARI (sirasiyla), ozet.toplam = anahtar
-//        sayisi, ozet.taze = taze kaynak sayisi; bayat dokum sunucusu, ortam kapsami, Admin disinda ND
-//        'yetki-yok' (hesaplanmadan)
+//        sayisi, ozet.taze = taze kaynak sayisi; bayat dokum sunucusu, ortam kapsami
 //   EB6  route'suz aday: ND satiri olup kesifte olmayan (var / yok); configmap_yok aday degil
 //   EB7  tanim durumu: servis-envanter en kotu durumu TANIM_* kodu ve S7 'tanim' alani olur; kirik include
 //        yalniz uygulamanin servisini ilgilendiriyorsa
-//   EB8  uclar (sahte req/res): Admin / Admin disi, 60 sn onbellek, ayni anda gelen istekler tek hesap,
+//   EB8  uclar (sahte req/res): Admin ve Admin disi AYNI yanit, 60 sn onbellek, ayni anda gelen istekler tek hesap,
 //        ?fresh=1, okunamayan kaynakta 200 + sebep, 400 / 404, ?sunucular=1 uzun bicim
 //   EB10 olculemedi != yok: eski RP okunamadi / taranmadi (tanim yok DENMEZ, S4 uygun DENMEZ); conf icerigi
 //        okunamadi (S6 ok DENMEZ); kirik include (CONF_YOK / 404 DEGIL); hic dokum yok (S6 / S7 uygulanamaz
@@ -37,34 +35,32 @@
 //        da senkron firlatan okuyucu {okunamadi: mesaj} (digerleri etkilenmez); ndGirdisi / spaGirdisi
 //        okunamadi'yi tasir, SPA tablosu yoksa okunamadi (bos liste DEGIL)
 //   EB15 ekran sozlesmeleri istemciyle birebir: veri sagligi kaynak adlari (spaEnvanterOzetSaf.ts
-//        VERI_KAYNAK_ADI, ayni sira), Admin disina kapanan kartlar (SINIF_SORULARI = YETKI_KARTLARI) ve S7
+//        VERI_KAYNAK_ADI, ayni sira), istemcide yetki suzgeci yok (SINIF_SORULARI / yetkiyeGore) ve S7
 //        karsilastirilan alanlar (ESLENIK_ALANLARI, ayni sira)
 //   EB16 conf icerik imzasi (conf-imza.cjs): filo ici farkli imza -> S6 CONF_FARKLI (azinlik sunucu sorunlu;
 //        1-1 beraberlikte iki sunucu da), S7 'conf' alani, sunucu matrisinde conf / confDurum / confKokler ve
 //        azinlikta (beraberlikte hepsinde) cogunluktanFark 'conf';
-//        Admin disi ayni hukmu alir ve FARKLI networkDomain ile birebir ayni kalir (conf ND'den turemez)
+//        FARKLI networkDomain ile conf hukmu ve hucreleri ayni kalir (conf ND'den turemez)
 //   EB17 uctan uca: raw/<HOST>.txt dokumleri -> index.cjs servisHaritasiOf conf imzasi -> Ozet; tek sunucuda
 //        farkli add_header CONF_FARKLI ve o sunucuda 'conf' farki olur
 //   EB18 conf imzasi firlatirsa servis haritasi (Servisler) kalir; Ozet conf hucresi 'olculemedi' ve sebebi
 //        'conf imzasi hesaplanamadi: <mesaj>' (harita / kurulum dusmez)
 //   EB19 confOf: bayat sunucunun onbellekteki imzasi kullanilmaz (olculemedi, sebep olcum durumu, conf farki
 //        yok); conf imzasi yalniz '-prod' eksiz ns anahtariyla varsa bulunur (olculdu)
-//   EB20 V (OCP PROD imaj etiketi, yalniz Admin): satir hukmu esit / farkli / nginx-geride / uygulanamaz; bilgi
+//   EB20 V (OCP PROD imaj etiketi, herkese): satir hukmu esit / farkli / nginx-geride / uygulanamaz; bilgi
 //        karti = bilgiler'inde 'ocp' olan satir; puan / sira OCP verisinden bagimsiz; sunucu hucresi
-//        ocpKarsilastirma (surumsuz sunucu null); ayrintida tam imaj; veri sagligi 'ocp'; Admin disi yanit
-//        OCP verisi ne olursa olsun BIREBIR ayni (ocpSurum null, kart yetkiYok, kaynak yetki-yok, hucrede alan yok)
+//        ocpKarsilastirma (surumsuz sunucu null; CSV satirlarinda da); ayrintida tam imaj; veri sagligi 'ocp'
 //   EB21 V olculemedi != esit: bayat okuma (etiket korunur, hucre olculemedi), kesilen okuma (sebep kesildi,
 //        kaynak kismi), ikinci PROD cluster'i okunmadi (esit DENMEZ), okuyucu hatasi (her PROD satiri
 //        sebepli olculemedi, kart olculemedi sayisi); index.cjs okuyucu haritasi ocp hatasini sebebiyle tasir
 //   EB22 N2 route duzeyi istek (OCP router): route 'yok' + Dynatrace 'var' -> istek-yok ve celiski; baglanti alan
-//        passthrough -> 404-riski route kaynakli; trafik.route Admin ve Admin disinda ayni; FARKLI networkDomain
-//        ile Admin disi yanit (route trafigi dahil) BIREBIR ayni; PROD disi route null
+//        passthrough -> 404-riski route kaynakli; FARKLI networkDomain ile trafik.route ayni; PROD disi route null
 //   EB23 route trafigi okunamadi: ilgili route'lar sebepli olculemedi, toplam null, S8 Dynatrace'e duser, veri
 //        sagligi okunamadi (okuyucu baglanmasa da); index.cjs okuyucusu firlatirsa uc yine ok + sebep
 //   EB24 conn_total kolonu yok -> passthrough 'yok' DENMEZ (baglanti-olculmedi, conn7 null); tablo yok / pencere
 //        bos (son kosu gunuyle) / bayat / kesildi -> veri sagligi ve route sebebi; PROD cluster eksikse kismi
 //   EB25 satir ayrintisi: routes[].istek host bazinda (kisa DNS null, satiri olmayan olculemedi), routeTrafik
-//        route basina hukum; Admin ve Admin disi ayni; PROD disi null
+//        route basina hukum; PROD disi null
 //   EB26 eksik gun (inceleme 2026-12-02): route cluster'in taranan gunlerinden birinde satirsiz -> eksik-gun,
 //        passthrough baglanti gunu eksik -> baglanti-olculmedi (S8 'istek-yok' DEMEZ, Dynatrace'e duser); cluster
 //        penceresinde gun eksik -> veri sagligi kismi; kurum ayari PROD listesi bos -> taze DEGIL (kismi + sebep)
@@ -75,8 +71,8 @@
 //        route -> dogrulanmali, zayif kanit (zayifSebep 'routesuz'), kirmizi hukum yok
 //   EB28b ayni anahtarda SPA OLMAYAN route'lu satir (spa 'bilinmiyor' / 'hayir') route'suz SPA'yi yutmaz: sentetik
 //        satir onun yerine gecer; 'bilinmiyor' -> dogrulanmali (zayif, zayifSebep 'routesuz'), 'hayir' -> guclu
-//   EB29 Admin disi: route'suz satir ND tasimaz, rs karti ve routesuz ozeti herkese; FARKLI networkDomain ile
-//        Admin disi yanit BIREBIR ayni
+//   EB29 route'suz satir: sinif yalniz ND'den; rs karti ve routesuz ozeti; FARKLI networkDomain routesuz ozetini
+//        degistirmez, sinifi degistirir
 //   EB30 olculemedi != yok: tablo yok / kolon yok / okunamadi / routesuz NULL -> sebepli, sayi null; route_ns
 //        kapsam -> kismi (alt sinir), sezgi yalniz eksik cluster'da ve kesinde bulunan aday degil; satir tavani ->
 //        kismi + kesildi; eski capa -> bayat; index.cjs okuyucusu firlatirsa uc yine ok + sebep
@@ -87,6 +83,12 @@
 //        beklenen filo 'eski-rp-yok' DEGIL)
 //   EB39 ortam duzeyi RP bilinmezi (takma ad / upstream tablosu, PROD proxy kolonu, belirsiz aday) rp 'uygulanamaz'
 //        satirda da tanim yok demez (S4 rp-olculemedi, eski RP null); PROD eski RP her spa-rp olculemedi sebebiyle null
+//   EB40 ozet dagilimi (2026-12-02): ortam x ag sinifi SPA sayisi ve Nginx'te olan; kapsam disi ortam null (0
+//        DEGIL); test SPA'si dizin taramasi yokken olculemedi; degismezler (sinif toplami = SPA, kurulum toplami
+//        = sinif); networkDomain kazanir (uyumsuz satir ND sinifinda); ND okunamadi: gecis route yedegi, kalici
+//        olculemedi; SPA kesfi okunamadi -> null
+//   EB41 Uygulamalar ile Ozet ayni ag sinifi: listeAgSiniflari = ozet satiri (iki kip); /spa-discovery ucu her
+//        satira agSinifi yazar, ND okunamazsa liste doner ve sebep agSinifiKaynak'ta
 'use strict';
 
 const { test } = require('node:test');
@@ -326,9 +328,9 @@ function girdi(o = {}) {
 
 const satirOf = (y, ns) => y.satirlar.find((s) => s.namespace === ns);
 
-test('EB1 ozetKur Admin: sinif, PROD hukumleri, kartlar = satir suzgeci, matris = SPA', () => {
+test('EB1 ozetKur: sinif, PROD hukumleri, kartlar = satir suzgeci, matris = SPA', () => {
   const h = B.ozetKur(girdi());
-  const y = h.admin;
+  const y = h.yanit;
   assert.equal(y.ok, true);
   assert.deepEqual(
     y.satirlar.map((s) => s.namespace).sort(),
@@ -419,50 +421,39 @@ test('EB1 ozetKur Admin: sinif, PROD hukumleri, kartlar = satir suzgeci, matris 
   });
 });
 
-test('EB2 Admin disi: ND den hicbir sey sizmaz; farkli ND ile yanit birebir ayni', () => {
+// YETKI KALKTI (kullanici karari 2026-12-02): yanit tek ve rolden bagimsiz; sinif, networkDomain, sinifa bagli
+// kartlar, route'suz aday ve V herkese.
+test('EB2 yetki yok: tek yanit; ND, sinif, ag sinifi, sinifa bagli kartlar ve V herkese', () => {
   const h = B.ozetKur(girdi());
-  const y = h.yetkisiz;
+  assert.deepEqual(Object.keys(h).sort(), ['detay', 'yanit']);
+  const y = h.yanit;
+  assert.ok(!('yetki' in y), 'yanit hala yetki alani tasiyor');
+  const govde = JSON.stringify(y);
+  assert.ok(!govde.includes('yetkiYok') && !govde.includes('yetki-yok'), 'yetki isareti kaldi');
   for (const s of y.satirlar) {
-    assert.equal(s.nd, null);
-    assert.equal(s.sinif, null);
-    assert.equal(s.yerlesim, null);
-    assert.equal(s.s8, null);
-    if (s.deploy) {
-      assert.equal(s.deploy.durum, null);
-      assert.equal(s.deploy.beklenenFilo, null);
-      assert.equal(s.esleniklik.nd, null);
-    }
-    assert.ok(!s.onem.sorunlar.some((k) => ['s1', 's2', 's45', 's8'].includes(k)), s.anahtar);
+    assert.ok(s.nd && s.sinif && s.agSinifi, s.anahtar);
+    if (s.deploy) assert.ok(s.deploy.durum && 'nd' in s.esleniklik, s.anahtar);
   }
-  for (const k of ['s1', 's2', 's4', 's5', 's45', 's8'])
-    assert.equal(y.kartlar[k].yetkiYok, true, k);
-  assert.ok(Number.isFinite(y.kartlar.s3.sayi) && Number.isFinite(y.kartlar.s6.sayi));
-  assert.ok(y.kartlar.s2.filoda, 'sinifsiz filo bilgisi Admin disina kapandi');
-  for (const m of Object.values(y.matris)) {
-    assert.equal(m.internet, undefined);
-    assert.equal(m.intranet, undefined);
-  }
-  assert.equal(y.matris.prod.spa, 5);
-  assert.equal(y.routesuzAday, null);
-  assert.equal(y.veriSagligi.nd.durum, 'yetki-yok');
-  // S6 Admin disinda bulundugu filolarda: hesap-ui Glomo'da da var.
-  assert.deepEqual(satirOf(y, 'hesap-prod').config.filolar, ['glomo', 'intranet']);
-  assert.deepEqual(satirOf(h.admin, 'hesap-prod').config.filolar, ['intranet']);
-
-  // Tamamen farkli networkDomain verisi: Admin disi yanit degismez (sira / puan ND'yi ele vermez).
+  for (const k of ['s1', 's2', 's4', 's5', 's45', 'np4', 'np5', 'np45', 's8', 'ocp'])
+    assert.ok(Number.isFinite(y.kartlar[k].sayi), k);
+  for (const m of Object.values(y.matris)) assert.ok(Number.isFinite(m.internet));
+  assert.ok(y.routesuzAday && !y.routesuzAday.olculemedi);
+  assert.notEqual(y.veriSagligi.nd.durum, 'yetki-yok');
+  assert.ok(!('YETKI_KARTLARI' in B), 'Admin disi kart listesi kalmamali');
+  assert.deepEqual(satirOf(y, 'hesap-prod').config.filolar, ['intranet']);
+  // ND gercekten kullaniliyor: farkli networkDomain yaniti degistirir.
   const ters = ndListe().map((u) => ({
     ...u,
     networkDomain: u.networkDomain === 'intranet' ? 'internet' : 'intranet',
     durum: 'var',
   }));
   const h2 = B.ozetKur(girdi({ nd: { uygulamalar: ters } }));
-  assert.deepEqual(h2.yetkisiz, y);
-  assert.notDeepEqual(h2.admin.satirlar, h.admin.satirlar, 'ND degisimi Admin yanitini etkilemedi');
+  assert.notDeepEqual(h2.yanit.satirlar, y.satirlar, 'ND degisimi yaniti etkilemedi');
 });
 
 test('EB3 fail-loud: SPA kesfi okunamadi -> null (0 degil); ND okunamadi -> sebep + route sinifi', () => {
   const h = B.ozetKur(girdi({ spa: { okunamadi: 'kesif hatasi', apps: undefined } }));
-  for (const y of [h.admin, h.yetkisiz]) {
+  for (const y of [h.yanit]) {
     assert.equal(y.okunamadi.spa, 'kesif hatasi');
     assert.equal(y.kartlar, null);
     assert.equal(y.matris, null);
@@ -471,21 +462,20 @@ test('EB3 fail-loud: SPA kesfi okunamadi -> null (0 degil); ND okunamadi -> sebe
     assert.equal(y.veriSagligi.kesif.durum, 'okunamadi');
   }
   const n = B.ozetKur(girdi({ nd: { okunamadi: 'db yok', uygulamalar: [] } }));
-  assert.equal(n.admin.okunamadi.nd, 'db yok');
-  assert.equal(n.yetkisiz.okunamadi.nd, null, 'ND hata metni Admin disina gitti');
-  assert.equal(n.admin.veriSagligi.nd.durum, 'okunamadi');
-  const kart = satirOf(n.admin, 'kart-prod');
+  assert.equal(n.yanit.okunamadi.nd, 'db yok');
+  assert.equal(n.yanit.veriSagligi.nd.durum, 'okunamadi');
+  const kart = satirOf(n.yanit, 'kart-prod');
   assert.deepEqual([kart.sinif.sinif, kart.sinif.sinifKaynak], ['intranet', 'route']);
   assert.equal(kart.nd.durum, 'okunamadi');
-  assert.equal(n.admin.routesuzAday.olculemedi, true);
-  assert.equal(n.admin.routesuzAday.sayi, null, 'olculemeyen route suz aday 0 yazildi');
+  assert.equal(n.yanit.routesuzAday.olculemedi, true);
+  assert.equal(n.yanit.routesuzAday.sayi, null, 'olculemeyen route suz aday 0 yazildi');
   const k = B.ozetKur(girdi({ nd: { okunamadi: 'db yok', uygulamalar: [] }, kip: 'kalici' }));
-  assert.equal(satirOf(k.admin, 'kart-prod').sinif.sinif, 'belirsiz');
+  assert.equal(satirOf(k.yanit, 'kart-prod').sinif.sinif, 'belirsiz');
 });
 
-test('EB4 satir ayrintisi: sunucu matrisi, route turu, ND yalniz Admin', () => {
+test('EB4 satir ayrintisi: sunucu matrisi, route turu, ND ayrintisi', () => {
   const h = B.ozetKur(girdi());
-  const a = B.ayrintiYaniti(h, 'Hesap-Prod', 'hesap-ui', true);
+  const a = B.ayrintiYaniti(h, 'Hesap-Prod', 'hesap-ui');
   assert.equal(a.ok, true);
   assert.deepEqual(
     a.sunucular.map((s) => s.host),
@@ -501,24 +491,18 @@ test('EB4 satir ayrintisi: sunucu matrisi, route turu, ND yalniz Admin', () => {
   assert.equal(a.sunucular.find((s) => s.host === 'ORNGXP41').kurulum, 'yok');
   assert.equal(x50.beklenen, true);
   assert.equal(a.sunucular.find((s) => s.host === 'ORNGXP40').beklenen, false);
-  assert.ok(a.nd && a.nd.clusterlar[0].kaynak, 'Admin ND ayrintisi yok');
-  const o = B.ayrintiYaniti(h, 'odeme-prod', 'odeme-ui', true);
+  assert.ok(a.nd && a.nd.clusterlar[0].kaynak, 'ND ayrintisi yok');
+  const o = B.ayrintiYaniti(h, 'odeme-prod', 'odeme-ui');
   assert.deepEqual(
     o.routes.map((r) => r.tur),
     ['uzun', 'kisa', 'ozel'],
   );
-  const y = B.ayrintiYaniti(h, 'hesap-prod', 'hesap-ui', false);
-  assert.equal(y.nd, null);
-  assert.ok(
-    y.sunucular.every((s) => !('beklenen' in s)),
-    'beklenen filo Admin disina gitti',
-  );
-  assert.equal(B.ayrintiYaniti(h, 'bilgi-test', 'bilgi-ui', true).sunucular.length, 0);
-  assert.equal(B.ayrintiYaniti(h, 'yok-prod', 'yok', true), null);
-  assert.equal(B.ayrintiYaniti(h, 'api-prod', 'api', true), null, 'SPA olmayan satir acildi');
-  const csv = B.sunucuSatirlari(h, false);
+  assert.equal(B.ayrintiYaniti(h, 'bilgi-test', 'bilgi-ui').sunucular.length, 0);
+  assert.equal(B.ayrintiYaniti(h, 'yok-prod', 'yok'), null);
+  assert.equal(B.ayrintiYaniti(h, 'api-prod', 'api'), null, 'SPA olmayan satir acildi');
+  const csv = B.sunucuSatirlari(h);
   assert.equal(csv.length, 5 * 6, 'PROD SPA x sunucu uzun bicim eksik');
-  assert.ok(csv.every((r) => r.anahtar && r.host && !('beklenen' in r)));
+  assert.ok(csv.every((r) => r.anahtar && r.host && typeof r.beklenen === 'boolean'));
 });
 
 test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
@@ -527,7 +511,7 @@ test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
   // Duz (flat) paket: applications/<app>/assets -> (ns=<app>, app=assets); sayima girmez, ayrica sayilir.
   v.set('ORNGXP41', { ozet: ozet([pkg('yatirim-ui-v0', 'assets')]), seenAt: TAZE });
   const h = B.ozetKur(girdi({ veriler: v }));
-  const vs = h.admin.veriSagligi;
+  const vs = h.yanit.veriSagligi;
   const kaynakAdlari = Object.keys(vs).filter((k) => k !== 'ozet');
   assert.deepEqual(kaynakAdlari, [
     'kesif',
@@ -547,18 +531,13 @@ test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
     kaynakAdlari.filter((k) => vs[k].durum === 'taze').length,
     'taze sayisi kaynaklardan sayilmadi',
   );
-  const yv = h.yetkisiz.veriSagligi;
-  assert.deepEqual(yv.nd, { durum: 'yetki-yok' }, 'networkDomain sagligi Admin disina gitti');
-  assert.deepEqual(yv.ocp, { durum: 'yetki-yok' }, 'OCP surum sagligi Admin disina gitti');
   // OCP okuyucusu verilmedi: 'olculmedi' / bos DEGIL, okunamadi + sebep.
   assert.equal(vs.ocp.durum, 'okunamadi');
   assert.ok(vs.ocp.sebep);
-  assert.deepEqual(Object.keys(yv), Object.keys(vs), 'Admin disi kaynak listesi farkli');
-  assert.equal(yv.ozet.toplam, kaynakAdlari.length);
   assert.equal(vs.dokum.durum, 'bayat');
   assert.deepEqual([vs.dokum.n, vs.dokum.taze, vs.dokum.duzPaket], [6, 5, 1]);
   assert.equal(vs.dokum.filolar.glomo.duzPaket, 1);
-  assert.equal(h.admin.kartlar.s2.filoda.glomo, 1, 'duz paket uygulama sayimina girdi');
+  assert.equal(h.yanit.kartlar.s2.filoda.glomo, 1, 'duz paket uygulama sayimina girdi');
   assert.equal(vs.dokum.filolar.intranet.olculemeyen[0].host, 'ORNGXP51');
   // Kurum ayarindaki orocpprod2 taranmadi: kesif 'taze' DEGIL, kismi.
   assert.equal(vs.kesif.durum, 'kismi');
@@ -573,19 +552,16 @@ test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
   assert.equal(vs.rp.durum, 'taze');
   assert.equal(vs.nd.durum, 'taze');
   assert.deepEqual(vs.ozet, { taze: 3, toplam: 9 });
-  // Non-PROD dizin okuyucusu verilmedi: okunamadi + sebep (Admin disina da: kurum ayari + dizin, ND'den turemez).
+  // Non-PROD dizin okuyucusu verilmedi: okunamadi + sebep.
   assert.equal(vs.npDizin.durum, 'okunamadi');
   assert.ok(vs.npDizin.sebep);
-  assert.deepEqual(yv.npDizin, vs.npDizin);
-  // Route'suz okuyucusu verilmedi: okunamadi + sebep ('olculmedi' / 0 DEGIL; Admin disina da).
+  // Route'suz okuyucusu verilmedi: okunamadi + sebep ('olculmedi' / 0 DEGIL).
   assert.equal(vs.routesuz.durum, 'okunamadi');
   assert.ok(vs.routesuz.sebep);
-  assert.deepEqual(yv.routesuz, vs.routesuz);
-  // Route trafigi okuyucusu verilmedi: okunamadi + sebep (Admin disina da: ND'den turemez).
+  // Route trafigi okuyucusu verilmedi: okunamadi + sebep.
   assert.equal(vs.routeTrafik.durum, 'okunamadi');
-  assert.deepEqual(yv.routeTrafik, vs.routeTrafik);
   // Bayat sunucu varken surum 'ayni', deploy 'tam' ya da 'yok' denmez.
-  const kart = satirOf(h.admin, 'kart-prod');
+  const kart = satirOf(h.yanit, 'kart-prod');
   assert.equal(kart.surum.durum, 'olculemedi');
   assert.equal(kart.deploy.durum, 'olculemedi');
   assert.equal(kart.deploy.filolar.intranet.olculemedi, 1);
@@ -594,13 +570,13 @@ test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
       spa: { rpKapsam: { tablolar: { cfg: 'okunamadi' }, dynatraceOkunamadi: true } },
     }),
   );
-  assert.equal(eski.admin.veriSagligi.rp.durum, 'okunamadi');
-  assert.equal(eski.admin.veriSagligi.dynatrace.durum, 'okunamadi');
+  assert.equal(eski.yanit.veriSagligi.rp.durum, 'okunamadi');
+  assert.equal(eski.yanit.veriSagligi.dynatrace.durum, 'okunamadi');
 });
 
 test('EB6 route suz aday: ND satiri olup kesifte olmayan; configmap_yok aday degil', () => {
   const h = B.ozetKur(girdi());
-  const r = h.admin.routesuzAday;
+  const r = h.yanit.routesuzAday;
   assert.equal(r.olculemedi, false);
   assert.deepEqual(
     r.satirlar.map((x) => [x.ortam, x.namespace, x.uygulama, x.sebepler]),
@@ -638,12 +614,12 @@ test('EB7 tanim durumu: TANIM_* ve S7 tanim alani; kirik include yalniz ilgili s
     },
   });
   const h = B.ozetKur(girdi({ servisSonuc, veriler: v }));
-  const kart = satirOf(h.admin, 'kart-prod');
+  const kart = satirOf(h.yanit, 'kart-prod');
   assert.deepEqual(kart.config.kodlar, ['KIRIK_INCLUDE', 'TANIM_FARKLI']);
   assert.equal(kart.config.sorunluSunucu, 1);
   assert.deepEqual(kart.esleniklik.filolar.intranet.alanlar, ['tanim']);
   assert.deepEqual(
-    satirOf(h.admin, 'kredi-prod').config.kodlar,
+    satirOf(h.yanit, 'kredi-prod').config.kodlar,
     [],
     'baska servisin kirik include u bu uygulamaya yazildi',
   );
@@ -715,7 +691,7 @@ function sahteKaynaklar() {
   return { sayac, opts };
 }
 
-test('EB8 uclar: Admin / Admin disi, onbellek, tek hesap, fresh, fail-loud, 400 / 404, sunucular', async () => {
+test('EB8 uclar: rolden bagimsiz yanit, onbellek, tek hesap, fresh, fail-loud, 400 / 404, sunucular', async () => {
   geciciDizin();
   const idx = require('../index.cjs');
   const { ozet, uygulama } = idx._ozetUclariForTest;
@@ -742,14 +718,13 @@ test('EB8 uclar: Admin / Admin disi, onbellek, tek hesap, fresh, fail-loud, 400 
   assert.equal(a.govde.veriSagligi.npDizin.durum, 'olculmedi');
   assert.equal(a.govde.veriSagligi.npDizin.tablo, 'yok');
   assert.equal(a.durum, 200);
-  assert.equal(a.govde.yetki.admin, true);
+  assert.ok(!('yetki' in a.govde));
   assert.equal(satirOf(a.govde, 'kart-prod').sinif.sinif, 'intranet');
   // Dokumu olmayan filolar: deploy / surum olculemedi; 'yok' ya da 'Nginx'te yok' DENMEZ.
   assert.equal(satirOf(a.govde, 'kart-prod').deploy.durum, 'olculemedi');
   assert.equal(satirOf(u.govde, 'kart-prod').surum.durum, 'olculemedi');
-  assert.equal(u.govde.yetki.admin, false);
-  assert.ok(u.govde.satirlar.every((s) => s.nd === null && s.sinif === null));
-  assert.equal(u.govde.kartlar.s8.yetkiYok, true);
+  // Yetki yok (2026-12-02): Admin olmayan AYNI yaniti alir.
+  assert.deepEqual(u.govde, a.govde, 'yanit role gore degisti');
 
   // Onbellek: ikinci istek yeniden hesaplamaz; fresh=1 hesaplar.
   await cagir(ozet, {}, 'Admin', opts);
@@ -760,8 +735,8 @@ test('EB8 uclar: Admin / Admin disi, onbellek, tek hesap, fresh, fail-loud, 400 
   // Ayrinti ayni hesaptan; parametre kontrolu.
   const d = await cagir(uygulama, { ns: 'kart-prod', app: 'kart-ui' }, 'User', opts);
   assert.equal(d.durum, 200);
-  assert.equal(d.govde.nd, null);
-  assert.equal(d.govde.satir.sinif, null);
+  assert.ok(d.govde.nd, 'Admin olmayana ND ayrintisi gitmedi');
+  assert.equal(d.govde.satir.sinif.sinif, 'intranet');
   assert.equal(sayac.nd, 2, 'ayrinti ucu ayri hesap baslatti');
   assert.equal((await cagir(uygulama, { ns: 'kart-prod' }, 'Admin', opts)).durum, 400);
   assert.equal(
@@ -830,10 +805,10 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
   const rpYok = B.ozetKur(
     girdi({ spa: { rpDetay: new Map(), rpKapsam: { tablolar: { cfg: 'okunamadi' } } } }),
   );
-  const kart = satirOf(rpYok.admin, 'kart-prod');
+  const kart = satirOf(rpYok.yanit, 'kart-prod');
   assert.equal(kart.trafik.eskiRpTanimli, null, 'olculemeyen eski RP tanim yok dendi');
   assert.deepEqual([kart.yerlesim.durum, kart.yerlesim.seviye], ['olculemedi', 'olculemedi']);
-  const odemeRp = satirOf(rpYok.admin, 'odeme-prod');
+  const odemeRp = satirOf(rpYok.yanit, 'odeme-prod');
   assert.equal(odemeRp.deploy.beklenenSebep, 'eski-rp-olculemedi');
   assert.equal(odemeRp.s8.eskiRpTrafigi, null);
   // Eski RP sunucusu taranmadi: ayni.
@@ -848,16 +823,16 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
       },
     }),
   );
-  assert.equal(satirOf(tar.admin, 'kart-prod').yerlesim.durum, 'olculemedi');
+  assert.equal(satirOf(tar.yanit, 'kart-prod').yerlesim.durum, 'olculemedi');
   // Tanim BULUNDUYSA olculdu sayilir (odeme eski RP'de tanimli).
-  assert.equal(satirOf(tar.admin, 'odeme-prod').trafik.eskiRpTanimli, true);
+  assert.equal(satirOf(tar.yanit, 'odeme-prod').trafik.eskiRpTanimli, true);
   // Normal kosu: tanim yok = olculdu (false).
-  assert.equal(satirOf(B.ozetKur(girdi()).admin, 'kart-prod').trafik.eskiRpTanimli, false);
+  assert.equal(satirOf(B.ozetKur(girdi()).yanit, 'kart-prod').trafik.eskiRpTanimli, false);
 
   // (b) Conf icerigi okunamadi (servis haritasi yok): S6 'ok' DENMEZ.
   const v = veriler();
   for (const h of ['ORNGXP50', 'ORNGXP51']) v.set(h, { ...v.get(h), harita: null });
-  const conf = satirOf(B.ozetKur(girdi({ veriler: v })).admin, 'kart-prod');
+  const conf = satirOf(B.ozetKur(girdi({ veriler: v })).yanit, 'kart-prod');
   assert.equal(conf.config.durum, 'olculemedi', 'conf okunamadan yapi sorunu yok dendi');
 
   // (c) Kirik include + conf'suz dizin: kurulum olculemedi; CONF_YOK, S2 kismi ve S8 404 DEGIL.
@@ -873,7 +848,7 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
       harita: { ok: true, kayitlar: {}, kirikServis: {}, kirikInclude: ['eksik.conf'] },
     });
   }
-  const kk = satirOf(B.ozetKur(girdi({ veriler: k })).admin, 'kart-prod');
+  const kk = satirOf(B.ozetKur(girdi({ veriler: k })).yanit, 'kart-prod');
   assert.equal(kk.deploy.durum, 'olculemedi', 'kirik include varken conf yok dendi');
   assert.deepEqual(kk.config.kodlar, ['KIRIK_INCLUDE']);
   assert.ok(
@@ -883,19 +858,18 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
 
   // (d) Hic dokum yok: S6 / S7 'uygulanamaz' DENMEZ (her iki yetki); veri sagligi 'bayat' DEGIL.
   const bos = B.ozetKur(girdi({ veriler: new Map() }));
-  for (const y of [bos.admin, bos.yetkisiz]) {
+  for (const y of [bos.yanit]) {
     const r = satirOf(y, 'odeme-prod');
     assert.equal(r.config.durum, 'olculemedi', 'dokum yokken S6 uygulanamaz');
     assert.equal(r.esleniklik.durum, 'olculemedi', 'dokum yokken S7 uygulanamaz');
     assert.ok(y.kartlar.s6.olculemedi > 0 && y.kartlar.s7.olculemedi > 0);
   }
-  assert.equal(bos.admin.veriSagligi.dokum.durum, 'olculmedi', 'hic olcum yokken bayat dendi');
+  assert.equal(bos.yanit.veriSagligi.dokum.durum, 'olculmedi', 'hic olcum yokken bayat dendi');
 
-  // (e) networkDomain okunamadi: S7 'esit' DENMEZ (Admin); Admin disi ND'siz.
+  // (e) networkDomain okunamadi: S7 'esit' DENMEZ.
   const nd = B.ozetKur(girdi({ nd: { okunamadi: 'db yok', uygulamalar: [] } }));
-  const ndk = satirOf(nd.admin, 'kart-prod');
+  const ndk = satirOf(nd.yanit, 'kart-prod');
   assert.deepEqual([ndk.esleniklik.durum, ndk.esleniklik.nd], ['olculemedi', 'olculemedi']);
-  assert.equal(satirOf(nd.yetkisiz, 'kart-prod').esleniklik.durum, 'esit');
 
   // (f) Ham networkDomain (buyuk/kucuk harf) listede korunur.
   const ham = ndListe().map((u) =>
@@ -903,7 +877,7 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
       ? { ...u, networkDomain: 'intranet', networkDomainHam: 'INTRANET' }
       : u,
   );
-  const hk = satirOf(B.ozetKur(girdi({ nd: { uygulamalar: ham } })).admin, 'kart-prod');
+  const hk = satirOf(B.ozetKur(girdi({ nd: { uygulamalar: ham } })).yanit, 'kart-prod');
   assert.deepEqual([hk.nd.deger, hk.nd.ham], ['intranet', 'INTRANET']);
 
   // (g) Conf imzasi yok (dokum cok buyuk): S6 'ok' ve S7 'esit' DENMEZ; hucre olculemedi + sebep.
@@ -911,12 +885,12 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
   const buyuk = 'döküm çok büyük, conf içeriği okunamadı';
   ci.set('ORNGXP50', { ...ci.get('ORNGXP50'), confImza: null, haritaHata: buyuk });
   const hci = B.ozetKur(girdi({ veriler: ci }));
-  for (const y of [hci.admin, hci.yetkisiz]) {
+  for (const y of [hci.yanit]) {
     const r = satirOf(y, 'kart-prod');
     assert.equal(r.config.durum, 'olculemedi', 'conf imzasi yokken S6 ok dendi');
     assert.equal(r.esleniklik.durum, 'olculemedi', 'conf imzasi yokken S7 esit dendi');
   }
-  const h50 = B.ayrintiYaniti(hci, 'kart-prod', 'kart-ui', true).sunucular.find(
+  const h50 = B.ayrintiYaniti(hci, 'kart-prod', 'kart-ui').sunucular.find(
     (s) => s.host === 'ORNGXP50',
   );
   assert.deepEqual([h50.conf, h50.confDurum, h50.confSebep], [null, 'olculemedi', buyuk]);
@@ -930,7 +904,6 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
     B.ozetKur(girdi({ veriler: ek })),
     'kart-prod',
     'kart-ui',
-    true,
   ).sunucular.find((s) => s.host === 'ORNGXP51');
   assert.deepEqual(
     [h51.confDurum, h51.confSebep],
@@ -941,13 +914,13 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
   for (const h of ['ORNGXP50', 'ORNGXP51'])
     tn.set(h, { ...tn.get(h), confImza: { ok: true, eksik: [], hata: null, uygulamalar: {} } });
   const htn = B.ozetKur(girdi({ veriler: tn }));
-  assert.equal(satirOf(htn.admin, 'kart-prod').config.durum, 'olculemedi');
-  const tnHucre = B.ayrintiYaniti(htn, 'kart-prod', 'kart-ui', true).sunucular.find(
+  assert.equal(satirOf(htn.yanit, 'kart-prod').config.durum, 'olculemedi');
+  const tnHucre = B.ayrintiYaniti(htn, 'kart-prod', 'kart-ui').sunucular.find(
     (s) => s.host === 'ORNGXP50',
   );
   assert.deepEqual([tnHucre.confDurum, tnHucre.conf], ['olculemedi', null]);
   assert.match(tnHucre.confSebep, /bulunamadı/);
-  const yokHucre = B.ayrintiYaniti(htn, 'kart-prod', 'kart-ui', true).sunucular.find(
+  const yokHucre = B.ayrintiYaniti(htn, 'kart-prod', 'kart-ui').sunucular.find(
     (s) => s.host === 'ORNGXP40',
   );
   assert.equal(yokHucre.confDurum, 'yok', 'paketi olmayan sunucuda conf olculemedi dendi');
@@ -955,7 +928,7 @@ test('EB10 olculemedi != yok: eski RP, conf icerigi, kirik include, dokum yok, N
 
 test('EB11 SPA kesfi kapsami: kosmadi -> null; taranmayan cluster aday degil; kismi', () => {
   const h = B.ozetKur(girdi({ spa: { coverage: { clusters: [] } } }));
-  for (const y of [h.admin, h.yetkisiz]) {
+  for (const y of [h.yanit]) {
     assert.equal(y.matris, null, 'kesif kosmadan matris 0 yazildi');
     assert.equal(y.kartlar, null);
     assert.ok(y.okunamadi.spa, 'kesif kosmadi sebebi yazilmadi');
@@ -967,9 +940,9 @@ test('EB11 SPA kesfi kapsami: kosmadi -> null; taranmayan cluster aday degil; ki
       ? { ...u, clusterlar: u.clusterlar.map((c) => ({ ...c, cluster: 'orocpprod2' })) }
       : u,
   );
-  const r = B.ozetKur(girdi({ nd: { uygulamalar: nd } })).admin.routesuzAday;
+  const r = B.ozetKur(girdi({ nd: { uygulamalar: nd } })).yanit.routesuzAday;
   assert.deepEqual([r.sayi, r.kapsamDisi], [0, 1], 'taranmayan cluster in uygulamasi aday sayildi');
-  const tam = B.ozetKur(girdi()).admin.routesuzAday;
+  const tam = B.ozetKur(girdi()).yanit.routesuzAday;
   assert.deepEqual([tam.sayi, tam.kapsamDisi], [1, 0]);
 });
 
@@ -996,7 +969,7 @@ test('EB12 DNS gecisi: 404 yalniz -app- host kapsaminda; kapsam disi bilgi; host
   ];
   const nd = apps.map((a) => ndU(a.namespace, a.application, 'var', 'internet'));
   const h = B.ozetKur(girdi({ spa: { apps, rpDetay: new Map() }, nd: { uygulamalar: nd } }));
-  const y = h.admin;
+  const y = h.yanit;
   const s8 = (ns) => satirOf(y, ns).s8;
   assert.deepEqual(
     [s8('dns-prod').hukum, s8('dns-prod').risk404, s8('dns-prod').dns.kaynak],
@@ -1023,7 +996,7 @@ test('EB12 DNS gecisi: 404 yalniz -app- host kapsaminda; kapsam disi bilgi; host
   assert.equal(k.kirilim.dnsGecisDisi, 2);
   assert.deepEqual(y.kural.dnsGecis, { kalip: '-app-', kaynak: 'varsayilan', hata: null });
   // Satir ayrintisi: host bazinda gecer / gecmez; kisa DNS null (herkese acik, host'tan turer).
-  const am = B.ayrintiYaniti(h, 'mix-prod', 'mix-ui', false);
+  const am = B.ayrintiYaniti(h, 'mix-prod', 'mix-ui');
   assert.deepEqual(
     am.routes.map((r) => [r.host, r.dnsGecis]),
     [
@@ -1031,15 +1004,12 @@ test('EB12 DNS gecisi: 404 yalniz -app- host kapsaminda; kapsam disi bilgi; host
       [`mix-ui-mix-prod.${alan}`, 'gecmez'],
     ],
   );
-  assert.equal(B.ayrintiYaniti(h, 'dns-prod', 'pay-app-ui', true).routes[0].dnsGecis, 'gecer');
-  // Admin disi: s8 (DNS kapsami dahil) gitmez, kart yetkiYok.
-  assert.equal(satirOf(h.yetkisiz, 'dns-prod').s8, null);
-  assert.deepEqual(h.yetkisiz.kartlar.s8, { yetkiYok: true });
+  assert.equal(B.ayrintiYaniti(h, 'dns-prod', 'pay-app-ui').routes[0].dnsGecis, 'gecer');
   // Kalip kurum ayarindan: '-ui-' kaliba gore eski-ui de kapsamda (404).
   const ui = B.ozetKur({
     ...girdi({ spa: { apps, rpDetay: new Map() }, nd: { uygulamalar: nd } }),
     dnsGecis: { kalip: '-ui-', kaynak: 'ayar', hata: null },
-  }).admin;
+  }).yanit;
   assert.equal(satirOf(ui, 'eski-prod').s8.hukum, '404-riski', 'kurum ayari kalibi kullanilmadi');
   assert.deepEqual(ui.kural.dnsGecis, { kalip: '-ui-', kaynak: 'ayar', hata: null });
 });
@@ -1068,7 +1038,7 @@ test('EB13 DNS gecisi olculemedi: okunmayan host kapsam disi denmez; belirsiz si
     }),
   ];
   const nd = [ndU('yarim-prod', 'yarim-ui', 'var', 'internet')];
-  const y = B.ozetKur(girdi({ spa: { apps, rpDetay: new Map() }, nd: { uygulamalar: nd } })).admin;
+  const y = B.ozetKur(girdi({ spa: { apps, rpDetay: new Map() }, nd: { uygulamalar: nd } })).yanit;
   const yarim = satirOf(y, 'yarim-prod').s8;
   assert.deepEqual(
     [yarim.hukum, yarim.seviye, yarim.risk404, yarim.dns.olculemedi],
@@ -1105,7 +1075,7 @@ test('EB13 DNS gecisi olculemedi: okunmayan host kapsam disi denmez; belirsiz si
       spa: { apps: [{ ...apps[1], istek: 'yok' }], rpDetay: new Map() },
       nd: { uygulamalar: nd },
     }),
-  ).admin;
+  ).yanit;
   assert.deepEqual(
     [satirOf(istekYok, 'bel-prod').s8.hukum, istekYok.kartlar.s8.sayi],
     ['istek-yok', 0],
@@ -1120,7 +1090,7 @@ test('EB13 DNS gecisi olculemedi: okunmayan host kapsam disi denmez; belirsiz si
       },
       nd: { uygulamalar: [] },
     }),
-  ).admin;
+  ).yanit;
   const bo = satirOf(olc, 'belo-prod');
   assert.equal(bo.sinif.isSinifi, null);
   assert.deepEqual(
@@ -1227,7 +1197,7 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
   });
 });
 
-test('EB15 istemci sozlesmeleri: veri sagligi kaynak adlari ve Admin disina kapanan kartlar', () => {
+test('EB15 istemci sozlesmeleri: veri sagligi kaynak adlari, yetki suzgeci yok, S7 alanlari', () => {
   const ts = fs.readFileSync(
     path.join(
       __dirname,
@@ -1254,16 +1224,9 @@ test('EB15 istemci sozlesmeleri: veri sagligi kaynak adlari ve Admin disina kapa
     [...B.VERI_KAYNAK_ADLARI],
     'istemci veri kaynagi listesi sunucudan farkli',
   );
-  const sinifSorulari = [
-    ...blok('SINIF_SORULARI: ReadonlySet<SoruAnahtari> = new Set<SoruAnahtari>([', ']').matchAll(
-      /'(\w+)'/g,
-    ),
-  ].map((m) => m[1]);
-  assert.deepEqual(
-    [...sinifSorulari].sort(),
-    [...B.YETKI_KARTLARI].sort(),
-    'istemci SINIF_SORULARI sunucu YETKI_KARTLARI ile tutmuyor',
-  );
+  // Yetki kalkti (2026-12-02): istemcide Admin'e kapali soru listesi ve yetki suzgeci kalmaz.
+  assert.ok(!ts.includes('SINIF_SORULARI'), 'istemci hala Admin disi soru listesi tasiyor');
+  assert.ok(!ts.includes('yetkiyeGore'), 'istemci hala yetkiye gore suzuyor');
   // S7 kart metni "Karsilastirilan: ..." sunucunun alan listesiyle ayni (icerik / config unutulmaz).
   const alanlar = [...blok('export const ESLENIK_ALANLARI = [', ']').matchAll(/'(\w+)'/g)].map(
     (m) => m[1],
@@ -1279,19 +1242,19 @@ test('EB16 conf imzasi filo ici farkli: S6 CONF_FARKLI, S7 conf alani, matris co
     confImza: confImzaOf(o51.ozet.pkgs, { 'kart-prod/kart-ui': 'z'.repeat(64) }),
   });
   const h = B.ozetKur(girdi({ veriler: v }));
-  for (const y of [h.admin, h.yetkisiz]) {
+  for (const y of [h.yanit]) {
     const r = satirOf(y, 'kart-prod');
-    assert.ok(r.config.kodlar.includes('CONF_FARKLI'), y.yetki.admin ? 'Admin' : 'Admin disi');
+    assert.ok(r.config.kodlar.includes('CONF_FARKLI'));
     assert.equal(r.config.durum, 'sorunlu');
     assert.ok(r.esleniklik.filolar.intranet.alanlar.includes('conf'));
     assert.equal(r.esleniklik.durum, 'farkli');
     assert.ok(r.onem.sorunlar.includes('s6') && r.onem.sorunlar.includes('s7'));
   }
   // 1-1 beraberlik (2 sunuculu intranet filosu): cogunluk yok, iki sunucu da sorunlu (sha sirasi suclamaz).
-  assert.equal(satirOf(h.admin, 'kart-prod').config.sorunluSunucu, 2);
+  assert.equal(satirOf(h.yanit, 'kart-prod').config.sorunluSunucu, 2);
   // Ayni imzali uygulama etkilenmez.
-  assert.ok(!satirOf(h.admin, 'kredi-prod').config.kodlar.includes('CONF_FARKLI'));
-  const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', true);
+  assert.ok(!satirOf(h.yanit, 'kredi-prod').config.kodlar.includes('CONF_FARKLI'));
+  const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui');
   const x50 = a.sunucular.find((s) => s.host === 'ORNGXP50');
   const x51 = a.sunucular.find((s) => s.host === 'ORNGXP51');
   assert.equal(x50.confDurum, 'olculdu');
@@ -1303,25 +1266,22 @@ test('EB16 conf imzasi filo ici farkli: S6 CONF_FARKLI, S7 conf alani, matris co
     { yol: `${P}/conf.d/kart-ui-kart-prod.conf`, imza: 'b'.repeat(12) },
   ]);
   assert.ok(
-    B.sunucuSatirlari(h, false).some(
-      (r) => r.host === 'ORNGXP51' && r.cogunluktanFark.includes('conf'),
-    ),
+    B.sunucuSatirlari(h).some((r) => r.host === 'ORNGXP51' && r.cogunluktanFark.includes('conf')),
   );
   // Farksiz kosuda conf farki yok (varsayilan fixture).
-  const temiz = B.ayrintiYaniti(B.ozetKur(girdi()), 'kart-prod', 'kart-ui', true);
+  const temiz = B.ayrintiYaniti(B.ozetKur(girdi()), 'kart-prod', 'kart-ui');
   assert.ok(temiz.sunucular.every((s) => !s.cogunluktanFark.includes('conf')));
-  // conf ND'den turemez: FARKLI networkDomain ile Admin disi yanit birebir ayni.
+  // conf ND'den turemez: FARKLI networkDomain ile conf hukmu ve sunucu conf hucreleri ayni.
   const ters = ndListe().map((u) => ({
     ...u,
     networkDomain: u.networkDomain === 'intranet' ? 'internet' : 'intranet',
     durum: 'var',
   }));
   const h2 = B.ozetKur(girdi({ veriler: v, nd: { uygulamalar: ters } }));
-  assert.deepEqual(h2.yetkisiz, h.yetkisiz);
-  assert.deepEqual(
-    B.ayrintiYaniti(h2, 'kart-prod', 'kart-ui', false),
-    B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', false),
-  );
+  const confOf = (x) =>
+    B.ayrintiYaniti(x, 'kart-prod', 'kart-ui').sunucular.map((c) => [c.host, c.conf, c.confDurum]);
+  assert.deepEqual(confOf(h2), confOf(h));
+  assert.ok(satirOf(h2.yanit, 'kart-prod').config.kodlar.includes('CONF_FARKLI'));
 });
 
 /** EB17 / EB18: Glomo filosuna sentetik raw/<HOST>.txt dokumleri (baslikOf(i): sunucu basina add_header). */
@@ -1384,11 +1344,11 @@ const ebKaynaklari = () => ({
 test('EB17 uctan uca: dokum -> servisHaritasiOf conf imzasi -> Ozet CONF_FARKLI', async () => {
   const { idx, glomo } = glomoDokumleri((i, g) => (i === g.length - 1 ? '2' : '1'));
   const h = await idx._ozetHesaplaForTest(ebKaynaklari());
-  const r = satirOf(h.yetkisiz, 'kart-prod');
+  const r = satirOf(h.yanit, 'kart-prod');
   assert.deepEqual(r.deploy.bulunduguFilolar, ['glomo']);
   assert.ok(r.config.kodlar.includes('CONF_FARKLI'), JSON.stringify(r.config));
   assert.deepEqual(r.esleniklik.filolar.glomo.alanlar, ['conf']);
-  const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', false);
+  const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui');
   const glomoHucre = a.sunucular.filter((s) => s.filo === 'glomo');
   assert.ok(
     glomoHucre.every((s) => s.confDurum === 'olculdu'),
@@ -1422,7 +1382,7 @@ test('EB18 conf imzasi hatasi servis haritasini dusurmez; Ozet conf hucresi sebe
       'conf imzasi hatasi Servisler haritasini dusurdu',
     );
     const h = await idx._ozetHesaplaForTest(ebKaynaklari());
-    const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', false);
+    const a = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui');
     const hucre = a.sunucular.filter((s) => s.filo === 'glomo');
     assert.equal(hucre.length, glomo.length);
     for (const s of hucre) {
@@ -1430,7 +1390,7 @@ test('EB18 conf imzasi hatasi servis haritasini dusurmez; Ozet conf hucresi sebe
       assert.equal(s.confSebep, 'conf imzası hesaplanamadı: beklenmeyen bicim');
       assert.equal(s.kurulum, 'servis-edilebilir', 'kurulum (harita) da dustu');
     }
-    const r = satirOf(h.yetkisiz, 'kart-prod');
+    const r = satirOf(h.yanit, 'kart-prod');
     assert.ok(!r.config.kodlar.includes('CONF_FARKLI'));
     assert.notEqual(r.config.durum, 'ok', 'conf olculemeden yapi sorunu yok dendi');
   } finally {
@@ -1449,7 +1409,7 @@ test('EB19 confOf: bayat sunucunun onbellekteki imzasi kullanilmaz; -prod eksiz 
     confImza: confImzaOf(o51.ozet.pkgs, { 'kart-prod/kart-ui': 'z'.repeat(64) }),
   });
   const h = B.ozetKur(girdi({ veriler: v }));
-  const x51 = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', true).sunucular.find(
+  const x51 = B.ayrintiYaniti(h, 'kart-prod', 'kart-ui').sunucular.find(
     (s) => s.host === 'ORNGXP51',
   );
   assert.equal(x51.olcum, 'bayat');
@@ -1457,7 +1417,7 @@ test('EB19 confOf: bayat sunucunun onbellekteki imzasi kullanilmaz; -prod eksiz 
     [x51.confDurum, x51.conf, x51.confSebep, x51.cogunluktanFark.includes('conf')],
     ['olculemedi', null, 'bayat', false],
   );
-  assert.ok(!satirOf(h.admin, 'kart-prod').config.kodlar.includes('CONF_FARKLI'));
+  assert.ok(!satirOf(h.yanit, 'kart-prod').config.kodlar.includes('CONF_FARKLI'));
   // conf imzasi yalniz '-prod' eksiz ns anahtariyla (kart/kart-ui): bulunur, olculdu ('tanimli ama yok' DEGIL).
   const v2 = veriler();
   for (const host of ['ORNGXP50', 'ORNGXP51']) {
@@ -1470,12 +1430,12 @@ test('EB19 confOf: bayat sunucunun onbellekteki imzasi kullanilmaz; -prod eksiz 
     delete ci.uygulamalar['kart-prod/kart-ui'];
     v2.set(host, { ...x, confImza: ci });
   }
-  const s2 = B.ayrintiYaniti(B.ozetKur(girdi({ veriler: v2 })), 'kart-prod', 'kart-ui', true);
+  const s2 = B.ayrintiYaniti(B.ozetKur(girdi({ veriler: v2 })), 'kart-prod', 'kart-ui');
   for (const s of s2.sunucular.filter((x) => x.filo === 'intranet'))
     assert.deepEqual([s.confDurum, s.conf], ['olculdu', 'k'.repeat(12)], s.host);
 });
 
-// ── V: Nginx .version <-> OCP PROD imaj etiketi (yalniz Admin, 2026-12-02) ───────────────────────────────────
+// ── V: Nginx .version <-> OCP PROD imaj etiketi (herkese, 2026-12-02) ───────────────────────────────────
 
 const ocpU = (ns, uygulama, etiket, o = {}) => ({
   namespace: ns,
@@ -1511,9 +1471,9 @@ const ocpTaze = (o = {}) => ({
   ...o,
 });
 
-test('EB20 V: hukum, bilgi karti, sunucu hucresi, ayrinti; Admin disi OCP verisinden bagimsiz', () => {
+test('EB20 V: hukum, bilgi karti, sunucu hucresi, ayrinti; herkese', () => {
   const h = B.ozetKur(ocpGirdisi(ocpTaze()));
-  const y = h.admin;
+  const y = h.yanit;
   const durum = (ns) => satirOf(y, ns).ocpSurum?.durum;
   assert.equal(durum('kart-prod'), 'esit');
   assert.equal(durum('hesap-prod'), 'farkli', 'iki Nginx surumu (biri esit) farkli olmadi');
@@ -1545,10 +1505,10 @@ test('EB20 V: hukum, bilgi karti, sunucu hucresi, ayrinti; Admin disi OCP verisi
   const h0 = B.ozetKur(ocpGirdisi(undefined));
   assert.deepEqual(
     y.satirlar.map((s) => [s.anahtar, s.onem.puan, s.onem.sorunlar]),
-    h0.admin.satirlar.map((s) => [s.anahtar, s.onem.puan, s.onem.sorunlar]),
+    h0.yanit.satirlar.map((s) => [s.anahtar, s.onem.puan, s.onem.sorunlar]),
   );
-  // Sunucu hucresi (Admin): her sunucunun .version'u etikete gore; paketsiz sunucu null.
-  const a = B.ayrintiYaniti(h, 'hesap-prod', 'hesap-ui', true);
+  // Sunucu hucresi: her sunucunun .version'u etikete gore; paketsiz sunucu null.
+  const a = B.ayrintiYaniti(h, 'hesap-prod', 'hesap-ui');
   const hucre = Object.fromEntries(a.sunucular.map((s) => [s.host, s.ocpKarsilastirma]));
   assert.deepEqual(hucre, {
     ORNGXP40: 'geride',
@@ -1563,23 +1523,9 @@ test('EB20 V: hukum, bilgi karti, sunucu hucresi, ayrinti; Admin disi OCP verisi
     [y.veriSagligi.ocp.durum, y.veriSagligi.ocp.toplam, y.veriSagligi.ocp.olculen],
     ['taze', 4, 4],
   );
-  // Admin disi: OCP verisi ne olursa olsun yanit birebir ayni; hicbir V alani yok.
-  const u = h.yetkisiz;
-  assert.ok(u.satirlar.every((s) => s.ocpSurum === null && !(s.onem.bilgiler || []).length));
-  assert.deepEqual(u.kartlar.ocp, { yetkiYok: true });
-  assert.deepEqual(u.veriSagligi.ocp, { durum: 'yetki-yok' });
-  assert.deepEqual(u, h0.yetkisiz, 'Admin disi yanit OCP verisiyle degisti');
-  const ya = B.ayrintiYaniti(h, 'hesap-prod', 'hesap-ui', false);
-  assert.equal(ya.ocp, null);
-  assert.ok(
-    ya.sunucular.every((s) => !('ocpKarsilastirma' in s)),
-    'OCP hucresi Admin disina gitti',
-  );
-  assert.ok(B.sunucuSatirlari(h, false).every((s) => !('ocpKarsilastirma' in s)));
-  // Admin disi ayni hukmu farkli networkDomain ile de birebir korur (EB2 degismezi V ile).
-  const ters = ndListe().map((x) => ({ ...x, networkDomain: 'internet', durum: 'var' }));
-  const h2 = B.ozetKur({ ...ocpGirdisi(ocpTaze()), nd: { okunamadi: null, uygulamalar: ters } });
-  assert.deepEqual(h2.yetkisiz, u);
+  // Yetki yok (2026-12-02): V herkese; sunucu satirlari (CSV) da OCP hucresini tasir.
+  assert.ok(B.sunucuSatirlari(h).every((s) => 'ocpKarsilastirma' in s));
+  assert.equal(y.kartlar.ocp.yetkiYok, undefined);
 });
 
 test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hatasi', async () => {
@@ -1591,24 +1537,24 @@ test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hat
     ],
   });
   const hb = B.ozetKur(ocpGirdisi(bayat));
-  const kb = satirOf(hb.admin, 'kart-prod').ocpSurum;
+  const kb = satirOf(hb.yanit, 'kart-prod').ocpSurum;
   assert.deepEqual(
     [kb.durum, kb.sebep, kb.ocpEtiket, kb.bayat],
     ['olculemedi', 'ocp-bayat', '1.0.0-1-prod', true],
   );
   assert.ok(
-    B.ayrintiYaniti(hb, 'kart-prod', 'kart-ui', true)
+    B.ayrintiYaniti(hb, 'kart-prod', 'kart-ui')
       .sunucular.filter((s) => s.version)
       .every((s) => s.ocpKarsilastirma === 'olculemedi'),
     'bayat etiketle sunucu karsilastirildi',
   );
-  assert.equal(hb.admin.veriSagligi.ocp.durum, 'bayat');
-  assert.deepEqual([hb.admin.kartlar.ocp.olculemedi, hb.admin.kartlar.ocp.bayat], [2, 1]);
+  assert.equal(hb.yanit.veriSagligi.ocp.durum, 'bayat');
+  assert.deepEqual([hb.yanit.kartlar.ocp.olculemedi, hb.yanit.kartlar.ocp.bayat], [2, 1]);
 
   // Kesilen okuma: okunmayan uygulama 'okuma-yok' degil 'kesildi'; kaynak kismi.
   const hk = B.ozetKur(ocpGirdisi(ocpTaze({ kesildi: true })));
-  assert.equal(satirOf(hk.admin, 'zayif-prod').ocpSurum.sebep, 'ocp: kesildi');
-  assert.equal(hk.admin.veriSagligi.ocp.durum, 'kismi');
+  assert.equal(satirOf(hk.yanit, 'zayif-prod').ocpSurum.sebep, 'ocp: kesildi');
+  assert.equal(hk.yanit.veriSagligi.ocp.durum, 'kismi');
 
   // Ikinci PROD cluster'i okunmadi: esit DENMEZ.
   const apps = spaApps().map((a) => ({
@@ -1616,7 +1562,7 @@ test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hat
     clusters: ['orocpprod1', 'orocpprod2', 'orocptest1'],
   }));
   const he = B.ozetKur(ocpGirdisi(ocpTaze(), apps));
-  const ke = satirOf(he.admin, 'kart-prod').ocpSurum;
+  const ke = satirOf(he.yanit, 'kart-prod').ocpSurum;
   assert.deepEqual([ke.durum, ke.sebep, ke.eksikCluster], ['olculemedi', 'ocp-cluster-eksik', 1]);
   assert.deepEqual(
     ke.clusterlar.map((c) => [c.cluster, c.durum]),
@@ -1629,7 +1575,7 @@ test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hat
   // Sunucu hucresi satir hukmuyle ayni kural: eksik cluster varken 'esit' DENMEZ, kanitli fark kalir.
   const hucreE = (ns, app) =>
     Object.fromEntries(
-      B.ayrintiYaniti(he, ns, app, true)
+      B.ayrintiYaniti(he, ns, app)
         .sunucular.filter((s) => s.version)
         .map((s) => [s.host, s.ocpKarsilastirma]),
     );
@@ -1646,14 +1592,14 @@ test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hat
 
   // Okuyucu hatasi: her PROD satiri sebepli olculemedi; kart 0 degil olculemedi sayisi.
   const ho = B.ozetKur(ocpGirdisi({ okunamadi: 'tablo yok', uygulamalar: [] }));
-  const prod = ho.admin.satirlar.filter((s) => s.ortam === 'prod');
+  const prod = ho.yanit.satirlar.filter((s) => s.ortam === 'prod');
   assert.ok(
     prod.every(
       (s) => s.ocpSurum.durum === 'olculemedi' && s.ocpSurum.sebep === 'ocp-okunamadi: tablo yok',
     ),
   );
-  assert.deepEqual([ho.admin.kartlar.ocp.sayi, ho.admin.kartlar.ocp.olculemedi], [0, prod.length]);
-  assert.deepEqual(ho.admin.veriSagligi.ocp, { durum: 'okunamadi', sebep: 'tablo yok' });
+  assert.deepEqual([ho.yanit.kartlar.ocp.sayi, ho.yanit.kartlar.ocp.olculemedi], [0, prod.length]);
+  assert.deepEqual(ho.yanit.veriSagligi.ocp, { durum: 'okunamadi', sebep: 'tablo yok' });
 
   // index.cjs: okuyucu haritasindaki ocp hatasi sebebiyle yanita gelir (hesap dusmez).
   geciciDizin();
@@ -1666,9 +1612,8 @@ test('EB21 V olculemedi != esit: bayat, kesildi, eksik PROD cluster, okuyucu hat
       throw new Error('ocp db yok');
     },
   });
-  assert.deepEqual(h.admin.veriSagligi.ocp, { durum: 'okunamadi', sebep: 'ocp db yok' });
-  assert.equal(satirOf(h.admin, 'kart-prod').ocpSurum.sebep, 'ocp-okunamadi: ocp db yok');
-  assert.equal(h.yetkisiz.veriSagligi.ocp.durum, 'yetki-yok');
+  assert.deepEqual(h.yanit.veriSagligi.ocp, { durum: 'okunamadi', sebep: 'ocp db yok' });
+  assert.equal(satirOf(h.yanit, 'kart-prod').ocpSurum.sebep, 'ocp-okunamadi: ocp db yok');
   idx._ozetSifirlaForTest();
 });
 
@@ -1743,7 +1688,7 @@ const rtGirdi = (rt, o = {}) => ({
 test('EB22 route istegi S8 kaniti: route yok Dynatrace var -> istek-yok + celiski; trafik.route herkese, ND bagimsiz', () => {
   const rt = rtOkuma([rtKume()], [rtRoute('odeme-app'), rtRoute('odeme-ozel')]);
   const h = B.ozetKur(rtGirdi(rt));
-  const o = satirOf(h.admin, 'odeme-prod');
+  const o = satirOf(h.yanit, 'odeme-prod');
   // Dynatrace 'var' (girdi), route duzeyi iki ilgili route'ta da olculdu ve 0: route kazanir.
   assert.deepEqual(
     [o.s8.hukum, o.s8.istek, o.s8.istekKaynak, o.s8.istekCeliski, o.s8.risk404],
@@ -1762,12 +1707,8 @@ test('EB22 route istegi S8 kaniti: route yok Dynatrace var -> istek-yok + celisk
   assert.equal(o.trafik.route.routelar, undefined, 'liste satirinda route listesi var');
   assert.equal(o.trafik.istek, 'var', 'Dynatrace alani ezildi');
   // Kart kirilimi.
-  const k = h.admin.kartlar.s8.kirilim;
+  const k = h.yanit.kartlar.s8.kirilim;
   assert.deepEqual([k.routeYok, k.routeKaynakli, k.istekCeliski], [1, 1, 1]);
-  // Admin disi: s8 yok ama trafik.route ayni (ND'den turemez).
-  const y = satirOf(h.yetkisiz, 'odeme-prod');
-  assert.equal(y.s8, null);
-  assert.deepEqual(y.trafik.route, o.trafik.route);
   // Bagilanti alan passthrough -> var; S8 404 riski route kaynakli.
   const h2 = B.ozetKur(
     rtGirdi(
@@ -1777,7 +1718,7 @@ test('EB22 route istegi S8 kaniti: route yok Dynatrace var -> istek-yok + celisk
       ),
     ),
   );
-  const o2 = satirOf(h2.admin, 'odeme-prod');
+  const o2 = satirOf(h2.yanit, 'odeme-prod');
   assert.deepEqual([o2.s8.hukum, o2.s8.istekKaynak], ['404-riski', 'route']);
   assert.deepEqual(
     [
@@ -1788,17 +1729,17 @@ test('EB22 route istegi S8 kaniti: route yok Dynatrace var -> istek-yok + celisk
     ],
     ['var', 1, 12, 2],
   );
-  assert.equal(h2.admin.kartlar.s8.kirilim.passthroughIstekli, 1);
-  // Tamamen farkli networkDomain: Admin disi yanit (route trafigi dahil) birebir ayni.
+  assert.equal(h2.yanit.kartlar.s8.kirilim.passthroughIstekli, 1);
+  // Tamamen farkli networkDomain: route trafigi (ND'den turemez) ayni.
   const ters = ndListe().map((u) => ({
     ...u,
     networkDomain: u.networkDomain === 'intranet' ? 'internet' : 'intranet',
     durum: 'var',
   }));
   const h3 = B.ozetKur(rtGirdi(rt, { nd: { uygulamalar: ters } }));
-  assert.deepEqual(h3.yetkisiz, h.yetkisiz);
+  assert.deepEqual(satirOf(h3.yanit, 'odeme-prod').trafik.route, o.trafik.route);
   // PROD disi satir: route null.
-  assert.equal(satirOf(h.admin, 'bilgi-test').trafik.route, null);
+  assert.equal(satirOf(h.yanit, 'bilgi-test').trafik.route, null);
 });
 
 test('EB23 route trafigi okunamadi: ilgili route olculemedi, S8 Dynatrace, veri sagligi okunamadi; uc 200', async () => {
@@ -1806,18 +1747,17 @@ test('EB23 route trafigi okunamadi: ilgili route olculemedi, S8 Dynatrace, veri 
     ...rtGirdi(rtOkuma([], [])),
     routeTrafik: B.routeTrafikGirdisi({ okunamadi: 'db yok' }),
   });
-  const o = satirOf(h.admin, 'odeme-prod');
+  const o = satirOf(h.yanit, 'odeme-prod');
   assert.deepEqual(
     [o.trafik.route.durum, o.trafik.route.sebepler, o.trafik.route.req7],
     ['olculemedi', { okunamadi: 2 }, null],
   );
   assert.deepEqual([o.s8.hukum, o.s8.istekKaynak], ['404-riski', 'dynatrace']);
-  assert.deepEqual(h.admin.veriSagligi.routeTrafik, { durum: 'okunamadi', sebep: 'db yok' });
-  assert.deepEqual(h.yetkisiz.veriSagligi.routeTrafik, { durum: 'okunamadi', sebep: 'db yok' });
+  assert.deepEqual(h.yanit.veriSagligi.routeTrafik, { durum: 'okunamadi', sebep: 'db yok' });
   // Okuyucu baglanmadi (eski cagiran): okunamadi + sebep, 'olculmedi' / bos DEGIL.
   const bos = B.ozetKur(girdi());
-  assert.equal(bos.admin.veriSagligi.routeTrafik.durum, 'okunamadi');
-  assert.ok(bos.admin.veriSagligi.routeTrafik.sebep);
+  assert.equal(bos.yanit.veriSagligi.routeTrafik.durum, 'okunamadi');
+  assert.ok(bos.yanit.veriSagligi.routeTrafik.sebep);
 
   // index.cjs: okuyucu firlatirsa hesap dusmez, sebep yanita gelir.
   geciciDizin();
@@ -1830,8 +1770,8 @@ test('EB23 route trafigi okunamadi: ilgili route olculemedi, S8 Dynatrace, veri 
       throw new Error('route db yok');
     },
   });
-  assert.equal(hi.admin.ok, true);
-  assert.deepEqual(hi.admin.veriSagligi.routeTrafik, { durum: 'okunamadi', sebep: 'route db yok' });
+  assert.equal(hi.yanit.ok, true);
+  assert.deepEqual(hi.yanit.veriSagligi.routeTrafik, { durum: 'okunamadi', sebep: 'route db yok' });
   idx._ozetSifirlaForTest();
 });
 
@@ -1846,25 +1786,25 @@ test('EB24 conn_total kolonu yok / tablo yok / bayat: passthrough yok DENMEZ, ve
     { kolonYok: true },
   );
   const h = B.ozetKur(rtGirdi(kolonsuz));
-  const o = satirOf(h.admin, 'odeme-prod');
+  const o = satirOf(h.yanit, 'odeme-prod');
   assert.deepEqual(
     [o.trafik.route.durum, o.trafik.route.sebepler],
     ['olculemedi', { 'baglanti-olculmedi': 2 }],
   );
   assert.equal(o.trafik.route.conn7, null, 'olculemeyen baglanti 0 yazildi');
   assert.equal(o.s8.istekKaynak, 'dynatrace');
-  assert.equal(h.admin.veriSagligi.routeTrafik.durum, 'kismi');
-  assert.equal(h.admin.veriSagligi.routeTrafik.kolonYok, true);
+  assert.equal(h.yanit.veriSagligi.routeTrafik.durum, 'kismi');
+  assert.equal(h.yanit.veriSagligi.routeTrafik.kolonYok, true);
   // Tablo yok: olculmedi + sebep; route sebebi tablo-yok.
   const ty = B.ozetKur(rtGirdi(rtOkuma([], [], { tabloYok: true, tabloSonGun: null })));
-  assert.equal(ty.admin.veriSagligi.routeTrafik.durum, 'olculmedi');
-  assert.match(ty.admin.veriSagligi.routeTrafik.sebep, /tablo yok/);
-  assert.deepEqual(satirOf(ty.admin, 'odeme-prod').trafik.route.sebepler, { 'tablo-yok': 2 });
+  assert.equal(ty.yanit.veriSagligi.routeTrafik.durum, 'olculmedi');
+  assert.match(ty.yanit.veriSagligi.routeTrafik.sebep, /tablo yok/);
+  assert.deepEqual(satirOf(ty.yanit, 'odeme-prod').trafik.route.sebepler, { 'tablo-yok': 2 });
   // Son 7 gunde satir yok (is zamanlanmamis): olculmedi, son kosu gunuyle.
   const pencere = B.ozetKur(rtGirdi(rtOkuma([], [], { tabloSonGun: '2026-10-05' })));
-  assert.equal(pencere.admin.veriSagligi.routeTrafik.durum, 'olculmedi');
-  assert.match(pencere.admin.veriSagligi.routeTrafik.sebep, /2026-10-05/);
-  assert.deepEqual(satirOf(pencere.admin, 'odeme-prod').trafik.route.sebepler, {
+  assert.equal(pencere.yanit.veriSagligi.routeTrafik.durum, 'olculmedi');
+  assert.match(pencere.yanit.veriSagligi.routeTrafik.sebep, /2026-10-05/);
+  assert.deepEqual(satirOf(pencere.yanit, 'odeme-prod').trafik.route.sebepler, {
     'kume-olculmedi': 2,
   });
   // Bayat: en yeni gun 3 gun once; hukum 'yok' DEMEZ.
@@ -1879,25 +1819,25 @@ test('EB24 conn_total kolonu yok / tablo yok / bayat: passthrough yok DENMEZ, ve
       ),
     ),
   );
-  assert.equal(bayat.admin.veriSagligi.routeTrafik.durum, 'bayat');
-  assert.deepEqual(satirOf(bayat.admin, 'odeme-prod').trafik.route.sebepler, { bayat: 2 });
+  assert.equal(bayat.yanit.veriSagligi.routeTrafik.durum, 'bayat');
+  assert.deepEqual(satirOf(bayat.yanit, 'odeme-prod').trafik.route.sebepler, { bayat: 2 });
   // Kesildi: eksik route 'seri-yok' DEGIL 'kesildi'; kaynak kismi.
   const kes = B.ozetKur(rtGirdi(rtOkuma([rtKume()], [], { kesildi: true })));
-  assert.deepEqual(satirOf(kes.admin, 'odeme-prod').trafik.route.sebepler, { kesildi: 2 });
-  assert.equal(kes.admin.veriSagligi.routeTrafik.durum, 'kismi');
+  assert.deepEqual(satirOf(kes.yanit, 'odeme-prod').trafik.route.sebepler, { kesildi: 2 });
+  assert.equal(kes.yanit.veriSagligi.routeTrafik.durum, 'kismi');
   // Kurum ayarindaki ikinci PROD cluster'i taranmadi: taze DEGIL, kismi; ikisi taze + baglanti -> taze.
   const tam = B.ozetKur({
     ...rtGirdi(rtOkuma([rtKume(), rtKume({ cluster: 'orocpprod2' })], [rtRoute('odeme-app')])),
   });
-  assert.deepEqual(tam.admin.veriSagligi.routeTrafik.kumeler, {
+  assert.deepEqual(tam.yanit.veriSagligi.routeTrafik.kumeler, {
     beklenen: 2,
     taze: 2,
     baglantiOlculen: 2,
     eksikGunlu: 0,
   });
-  assert.equal(tam.admin.veriSagligi.routeTrafik.durum, 'taze');
+  assert.equal(tam.yanit.veriSagligi.routeTrafik.durum, 'taze');
   const tek = B.ozetKur(rtGirdi(rtOkuma([rtKume()], [rtRoute('odeme-app')])));
-  assert.equal(tek.admin.veriSagligi.routeTrafik.durum, 'kismi');
+  assert.equal(tek.yanit.veriSagligi.routeTrafik.durum, 'kismi');
   // Ikinci PROD cluster'i var ama bayat (en yeni gun taze): kismi, taze 1/2.
   const ikinciBayat = B.ozetKur(
     rtGirdi(
@@ -1910,8 +1850,8 @@ test('EB24 conn_total kolonu yok / tablo yok / bayat: passthrough yok DENMEZ, ve
       ),
     ),
   );
-  assert.equal(ikinciBayat.admin.veriSagligi.routeTrafik.durum, 'kismi');
-  assert.deepEqual(ikinciBayat.admin.veriSagligi.routeTrafik.kumeler, {
+  assert.equal(ikinciBayat.yanit.veriSagligi.routeTrafik.durum, 'kismi');
+  assert.deepEqual(ikinciBayat.yanit.veriSagligi.routeTrafik.kumeler, {
     beklenen: 2,
     taze: 1,
     baglantiOlculen: 2,
@@ -1926,17 +1866,17 @@ test('EB24 conn_total kolonu yok / tablo yok / bayat: passthrough yok DENMEZ, ve
       ),
     ),
   );
-  assert.equal(baglantisiz.admin.veriSagligi.routeTrafik.durum, 'kismi');
-  assert.equal(baglantisiz.admin.veriSagligi.routeTrafik.kumeler.baglantiOlculen, 1);
+  assert.equal(baglantisiz.yanit.veriSagligi.routeTrafik.durum, 'kismi');
+  assert.equal(baglantisiz.yanit.veriSagligi.routeTrafik.kumeler.baglantiOlculen, 1);
 });
 
 test('EB26 eksik gun: route yok DENMEZ, S8 Dynatrace; cluster eksik gunlu ya da PROD listesi bos -> kismi', () => {
   const ikiKume = (o = {}) => [rtKume(o), rtKume({ cluster: 'orocpprod2' })];
   // Taban: iki cluster 7/7 gun, iki ilgili route 7 gun 0 -> yok (kontrol).
   const tam = B.ozetKur(rtGirdi(rtOkuma(ikiKume(), [rtRoute('odeme-app'), rtRoute('odeme-ozel')])));
-  assert.equal(satirOf(tam.admin, 'odeme-prod').trafik.route.durum, 'yok');
-  assert.equal(satirOf(tam.admin, 'odeme-prod').trafik.route.olculenGun, 7);
-  assert.equal(tam.admin.veriSagligi.routeTrafik.durum, 'taze');
+  assert.equal(satirOf(tam.yanit, 'odeme-prod').trafik.route.durum, 'yok');
+  assert.equal(satirOf(tam.yanit, 'odeme-prod').trafik.route.olculenGun, 7);
+  assert.equal(tam.yanit.veriSagligi.routeTrafik.durum, 'taze');
   // Route 7 gunun yalniz 1'inde satirli (son gun 0): eksik-gun, S8 Dynatrace 'var' ile 404-riski.
   const bir = B.ozetKur(
     rtGirdi(
@@ -1946,7 +1886,7 @@ test('EB26 eksik gun: route yok DENMEZ, S8 Dynatrace; cluster eksik gunlu ya da 
       ]),
     ),
   );
-  const ob = satirOf(bir.admin, 'odeme-prod');
+  const ob = satirOf(bir.yanit, 'odeme-prod');
   assert.deepEqual(
     [ob.trafik.route.durum, ob.trafik.route.sebepler, ob.trafik.route.conn7],
     ['olculemedi', { 'eksik-gun': 2 }, null],
@@ -1964,16 +1904,16 @@ test('EB26 eksik gun: route yok DENMEZ, S8 Dynatrace; cluster eksik gunlu ya da 
       ]),
     ),
   );
-  assert.deepEqual(satirOf(conn1.admin, 'odeme-prod').trafik.route.sebepler, {
+  assert.deepEqual(satirOf(conn1.yanit, 'odeme-prod').trafik.route.sebepler, {
     'baglanti-olculmedi': 2,
   });
-  assert.equal(satirOf(conn1.admin, 'odeme-prod').s8.istekKaynak, 'dynatrace');
+  assert.equal(satirOf(conn1.yanit, 'odeme-prod').s8.istekKaynak, 'dynatrace');
   // Cluster penceresinde 7 gunun 3'u taranmis: veri sagligi kismi, eksikGunlu 1.
   const eksik = B.ozetKur(
     rtGirdi(rtOkuma([rtKume({ gun_sayisi: 3 }), rtKume({ cluster: 'orocpprod2' })], [])),
   );
-  assert.equal(eksik.admin.veriSagligi.routeTrafik.durum, 'kismi');
-  assert.equal(eksik.admin.veriSagligi.routeTrafik.kumeler.eksikGunlu, 1);
+  assert.equal(eksik.yanit.veriSagligi.routeTrafik.durum, 'kismi');
+  assert.equal(eksik.yanit.veriSagligi.routeTrafik.kumeler.eksikGunlu, 1);
   // Bugunun kosusu henuz yok (son gun dun, pencere basindan 6 gun): eksik sayilmaz.
   const dun = B.ozetKur(
     rtGirdi(
@@ -1986,23 +1926,23 @@ test('EB26 eksik gun: route yok DENMEZ, S8 Dynatrace; cluster eksik gunlu ya da 
       ),
     ),
   );
-  assert.equal(dun.admin.veriSagligi.routeTrafik.kumeler.eksikGunlu, 0);
-  assert.equal(dun.admin.veriSagligi.routeTrafik.durum, 'taze');
+  assert.equal(dun.yanit.veriSagligi.routeTrafik.kumeler.eksikGunlu, 0);
+  assert.equal(dun.yanit.veriSagligi.routeTrafik.durum, 'taze');
   // Kurum ayari PROD listesi yok / bos: veri olsa da taze DEGIL (beklenen bilinmiyor).
   for (const prod of [undefined, []]) {
     const g = rtGirdi(rtOkuma(ikiKume(), []));
     const h = B.ozetKur({ ...g, ortamKumeleri: { ...g.ortamKumeleri, prod } });
-    const v = h.admin.veriSagligi.routeTrafik;
+    const v = h.yanit.veriSagligi.routeTrafik;
     assert.notEqual(v.durum, 'taze');
     assert.equal(v.durum, 'kismi');
     assert.match(v.sebep, /ocp\.ortamKumeleri\.ark\.prod/);
   }
 });
 
-test('EB25 satir ayrintisi: routes[].istek ve routeTrafik (herkese ayni); PROD disi null', () => {
+test('EB25 satir ayrintisi: routes[].istek ve routeTrafik; PROD disi null', () => {
   const rt = rtOkuma([rtKume()], [rtRoute('odeme-app', { req7: 4, req_son: 1 })]);
   const h = B.ozetKur(rtGirdi(rt));
-  const a = B.ayrintiYaniti(h, 'odeme-prod', 'odeme-ui', true);
+  const a = B.ayrintiYaniti(h, 'odeme-prod', 'odeme-ui');
   const istek = Object.fromEntries(a.routes.map((r) => [r.host, r.istek]));
   // DNS kapsamli uzun route var; kisa DNS null; ozel alan adi passthrough satiri yok -> olculemedi (yok DEGIL).
   assert.deepEqual(istek, {
@@ -2017,13 +1957,7 @@ test('EB25 satir ayrintisi: routes[].istek ve routeTrafik (herkese ayni); PROD d
       ['odeme-ozel', true, 'olculemedi', 'seri-yok', null, null],
     ],
   );
-  const ya = B.ayrintiYaniti(h, 'odeme-prod', 'odeme-ui', false);
-  assert.deepEqual(ya.routeTrafik, a.routeTrafik);
-  assert.deepEqual(
-    ya.routes.map((r) => r.istek),
-    a.routes.map((r) => r.istek),
-  );
-  const t = B.ayrintiYaniti(h, 'bilgi-test', 'bilgi-ui', true);
+  const t = B.ayrintiYaniti(h, 'bilgi-test', 'bilgi-ui');
   assert.equal(t.routeTrafik, null);
   // Ayni host iki cluster'da: biri yok, biri olculemedi -> host 'yok' DEGIL, olculemedi; ikisi yok -> yok.
   const iki = (ikinciKayit) =>
@@ -2055,8 +1989,7 @@ test('EB25 satir ayrintisi: routes[].istek ve routeTrafik (herkese ayni); PROD d
       },
     });
   const hostIstegi = (hh) =>
-    B.ayrintiYaniti(hh, 'odeme-prod', 'odeme-ui', true).routes.find((r) => r.host === ODEME_APP)
-      .istek;
+    B.ayrintiYaniti(hh, 'odeme-prod', 'odeme-ui').routes.find((r) => r.host === ODEME_APP).istek;
   assert.equal(hostIstegi(iki([])), 'olculemedi', 'kismi olculen host yok sayildi');
   assert.equal(hostIstegi(iki([rtRoute('odeme-app', { cluster: 'orocpprod2' })])), 'yok');
   assert.ok(t.routes.every((r) => r.istek === null));
@@ -2113,7 +2046,7 @@ function rsGirdi(routesuz, o = {}) {
 
 test('EB27 route suz PROD SPA satiri: sinif yalniz ND, 404 riski yok, bilgi karti, kesin kapsam', () => {
   const h = B.ozetKur(rsGirdi());
-  const y = h.admin;
+  const y = h.yanit;
   const bos = satirOf(y, 'bos-prod');
   assert.ok(bos, 'route suz SPA satiri olusmadi');
   assert.deepEqual([bos.routeDurumu, bos.route.sinif, bos.route.uzun], ['yok', 'yok', 0]);
@@ -2149,14 +2082,14 @@ test('EB27 route suz PROD SPA satiri: sinif yalniz ND, 404 riski yok, bilgi kart
   // Her taranan cluster tam olculdu: sezgi gereksiz; route'lu satirlar degismedi.
   assert.equal(y.routesuzAday.gereksiz, true);
   assert.equal(y.routesuzAday.sayi, 0);
-  const onceki = B.ozetKur(girdi()).admin;
+  const onceki = B.ozetKur(girdi()).yanit;
   assert.deepEqual(
     satirOf(y, 'kart-prod'),
     satirOf(onceki, 'kart-prod'),
     'route suz veri route lu satiri degistirdi',
   );
   // Satir ayrintisi route'suz satir icin de acilir (route listesi bos).
-  const a = B.ayrintiYaniti(h, 'bos-prod', 'sadece-config', true);
+  const a = B.ayrintiYaniti(h, 'bos-prod', 'sadece-config');
   assert.ok(a && a.ok, 'route suz satirin ayrintisi acilmadi');
   assert.deepEqual(a.routes, []);
 });
@@ -2179,7 +2112,7 @@ test('EB28 route u baska cluster da var: tek satir, routesuz bilgi olarak; dogru
       },
     ),
   );
-  const y = h.admin;
+  const y = h.yanit;
   const kartlar = y.satirlar.filter((s) => s.namespace === 'kart-prod');
   assert.equal(kartlar.length, 1, 'route lu uygulama ikinci (route suz) satir aldi');
   assert.equal(kartlar[0].routeDurumu, 'var');
@@ -2204,7 +2137,7 @@ test('EB28b SPA olmayan route lu satir route suz SPA yi yutmaz; bilinmiyor -> do
       ),
     ),
   );
-  for (const y of [h.admin, h.yetkisiz]) {
+  for (const y of [h.yanit]) {
     const api = y.satirlar.filter((s) => s.namespace === 'api-prod');
     const x = y.satirlar.filter((s) => s.namespace === 'x-dev');
     assert.equal(api.length, 1, 'spa hayir route lu satir route suz SPA yi yuttu');
@@ -2219,45 +2152,41 @@ test('EB28b SPA olmayan route lu satir route suz SPA yi yutmaz; bilinmiyor -> do
   }
 });
 
-test('EB29 Admin disi: route suz satir ND tasimaz; farkli ND ile yanit birebir ayni; kart herkese', () => {
+test('EB29 route suz satir: sinif yalniz ND; rs karti ve routesuz ozeti herkese; ND degisimi sinifi degistirir', () => {
   const h = B.ozetKur(rsGirdi());
-  const y = h.yetkisiz;
+  const y = h.yanit;
   const bos = satirOf(y, 'bos-prod');
-  assert.deepEqual([bos.nd, bos.sinif, bos.s8, bos.yerlesim], [null, null, null, null]);
   assert.equal(bos.routeDurumu, 'yok');
-  assert.equal(y.kartlar.rs.yetkiYok, undefined, 'route suz karti Admin disina kapandi');
+  assert.ok(bos.nd && bos.sinif && bos.agSinifi);
   assert.equal(y.kartlar.rs.sayi, 3);
-  assert.deepEqual(y.routesuz, h.admin.routesuz);
-  assert.deepEqual(y.veriSagligi.routesuz, h.admin.veriSagligi.routesuz);
-  assert.equal(y.routesuzAday, null);
-  assert.ok(!B.YETKI_KARTLARI.includes('rs'));
+  assert.ok(y.routesuz && y.veriSagligi.routesuz);
   const ters = ndListe().map((u) => ({
     ...u,
     networkDomain: u.networkDomain === 'intranet' ? 'internet' : 'intranet',
     durum: 'var',
   }));
   const h2 = B.ozetKur(rsGirdi(null, { nd: { uygulamalar: ters } }));
-  assert.deepEqual(h2.yetkisiz, y, 'Admin disi yanit ND ile degisti');
-  assert.notDeepEqual(satirOf(h2.admin, 'bos-prod').sinif, satirOf(h.admin, 'bos-prod').sinif);
+  assert.deepEqual(h2.yanit.routesuz, y.routesuz);
+  assert.notDeepEqual(satirOf(h2.yanit, 'bos-prod').sinif, satirOf(h.yanit, 'bos-prod').sinif);
 });
 
 test('EB30 route suz olculemedi != yok: tablo / kolon yok, okunamadi, kapsam eksik, kesildi', async () => {
   // Tablo yok (Ansible ZIP dagitilmadi): sentetik satir yok, ozet tablo-yok + sebep, veri sagligi olculmedi,
   // sezgi eskisi gibi tum taranan cluster'larda (gereksiz DEGIL).
   const t = B.ozetKur(rsGirdi(rsOkuma([], [], { tabloYok: true })));
-  assert.deepEqual([t.admin.routesuz.durum, t.admin.routesuz.sayi], ['tablo-yok', null]);
-  assert.match(t.admin.routesuz.sebep, /NoRoute tablosu yok/);
-  assert.deepEqual(t.admin.veriSagligi.routesuz.durum, 'olculmedi');
-  assert.equal(t.admin.veriSagligi.routesuz.tablo, 'yok');
-  assert.equal(t.admin.routesuzAday.gereksiz, false);
-  assert.ok(t.admin.routesuzAday.satirlar.some((s) => s.uygulama === 'sadece-config'));
-  assert.ok(t.admin.satirlar.every((s) => s.routeDurumu === 'var'));
+  assert.deepEqual([t.yanit.routesuz.durum, t.yanit.routesuz.sayi], ['tablo-yok', null]);
+  assert.match(t.yanit.routesuz.sebep, /NoRoute tablosu yok/);
+  assert.deepEqual(t.yanit.veriSagligi.routesuz.durum, 'olculmedi');
+  assert.equal(t.yanit.veriSagligi.routesuz.tablo, 'yok');
+  assert.equal(t.yanit.routesuzAday.gereksiz, false);
+  assert.ok(t.yanit.routesuzAday.satirlar.some((s) => s.uygulama === 'sadece-config'));
+  assert.ok(t.yanit.satirlar.every((s) => s.routeDurumu === 'var'));
   const k = B.ozetKur(rsGirdi(rsOkuma([], [], { kolonYok: true })));
-  assert.deepEqual([k.admin.routesuz.durum, k.admin.routesuz.sayi], ['olculmedi', null]);
-  assert.match(k.admin.routesuz.sebep, /routesuz_kapsam kolonu yok/);
+  assert.deepEqual([k.yanit.routesuz.durum, k.yanit.routesuz.sayi], ['olculmedi', null]);
+  assert.match(k.yanit.routesuz.sebep, /routesuz_kapsam kolonu yok/);
   const o = B.ozetKur(rsGirdi(B.routesuzGirdisi({ okunamadi: 'db koptu' })));
-  assert.deepEqual([o.admin.routesuz.durum, o.admin.routesuz.sebep], ['okunamadi', 'db koptu']);
-  assert.deepEqual(o.admin.veriSagligi.routesuz, { durum: 'okunamadi', sebep: 'db koptu' });
+  assert.deepEqual([o.yanit.routesuz.durum, o.yanit.routesuz.sebep], ['okunamadi', 'db koptu']);
+  assert.deepEqual(o.yanit.veriSagligi.routesuz, { durum: 'okunamadi', sebep: 'db koptu' });
   // Capa var ama routesuz NULL (eski yukleyici): olculmedi, sayi null (0 DEGIL).
   const n = B.ozetKur(
     rsGirdi(
@@ -2270,7 +2199,7 @@ test('EB30 route suz olculemedi != yok: tablo / kolon yok, okunamadi, kapsam eks
       ),
     ),
   );
-  assert.deepEqual([n.admin.routesuz.durum, n.admin.routesuz.sayi], ['olculmedi', null]);
+  assert.deepEqual([n.yanit.routesuz.durum, n.yanit.routesuz.sayi], ['olculmedi', null]);
   // orocpprod1 yalniz route'lu namespace'ler: alt sinir; sezgi yalniz o cluster'da, kesinde bulunan aday degil.
   const ns = B.ozetKur(
     rsGirdi(
@@ -2281,12 +2210,12 @@ test('EB30 route suz olculemedi != yok: tablo / kolon yok, okunamadi, kapsam eks
     ),
   );
   assert.deepEqual(
-    [ns.admin.routesuz.durum, ns.admin.routesuz.altSinir, ns.admin.routesuz.sayi],
+    [ns.yanit.routesuz.durum, ns.yanit.routesuz.altSinir, ns.yanit.routesuz.sayi],
     ['kismi', true, 1],
   );
-  assert.equal(ns.admin.veriSagligi.routesuz.durum, 'kismi');
-  assert.equal(satirOf(ns.admin, 'bos-prod').routesuz.kapsam, 'route_ns');
-  const aday = ns.admin.routesuzAday;
+  assert.equal(ns.yanit.veriSagligi.routesuz.durum, 'kismi');
+  assert.equal(satirOf(ns.yanit, 'bos-prod').routesuz.kapsam, 'route_ns');
+  const aday = ns.yanit.routesuzAday;
   assert.equal(aday.gereksiz, false);
   assert.ok(
     !aday.satirlar.some((s) => s.uygulama === 'sadece-config'),
@@ -2303,11 +2232,11 @@ test('EB30 route suz olculemedi != yok: tablo / kolon yok, okunamadi, kapsam eks
     ),
   );
   assert.deepEqual(
-    [kes.admin.routesuz.durum, kes.admin.routesuz.altSinir, kes.admin.routesuz.kesildi],
+    [kes.yanit.routesuz.durum, kes.yanit.routesuz.altSinir, kes.yanit.routesuz.kesildi],
     ['kismi', true, true],
   );
-  assert.equal(kes.admin.routesuz.kirilim.kesildi, 1);
-  assert.equal(satirOf(kes.admin, 'bos-prod').routesuz.kesildi, true);
+  assert.equal(kes.yanit.routesuz.kirilim.kesildi, 1);
+  assert.equal(satirOf(kes.yanit, 'bos-prod').routesuz.kesildi, true);
   // Taze capa 2 gunden eskiyse bayat.
   const eski = B.ozetKur(
     rsGirdi(
@@ -2317,7 +2246,7 @@ test('EB30 route suz olculemedi != yok: tablo / kolon yok, okunamadi, kapsam eks
       ),
     ),
   );
-  assert.equal(eski.admin.veriSagligi.routesuz.durum, 'bayat');
+  assert.equal(eski.yanit.veriSagligi.routesuz.durum, 'bayat');
   // index.cjs: okuyucu firlatirsa hesap dusmez, sebep yanita gelir.
   geciciDizin();
   const idx = require('../index.cjs');
@@ -2329,9 +2258,9 @@ test('EB30 route suz olculemedi != yok: tablo / kolon yok, okunamadi, kapsam eks
       throw new Error('noroute db yok');
     },
   });
-  assert.equal(hi.admin.ok, true);
-  assert.deepEqual(hi.admin.routesuz.durum, 'okunamadi');
-  assert.deepEqual(hi.admin.veriSagligi.routesuz, { durum: 'okunamadi', sebep: 'noroute db yok' });
+  assert.equal(hi.yanit.ok, true);
+  assert.deepEqual(hi.yanit.routesuz.durum, 'okunamadi');
+  assert.deepEqual(hi.yanit.veriSagligi.routesuz, { durum: 'okunamadi', sebep: 'noroute db yok' });
   idx._ozetSifirlaForTest();
 });
 
@@ -2407,9 +2336,9 @@ function npGirdi(o = {}) {
   return g;
 }
 
-test('EB31 N4 non-PROD S4 / S5: Admin hukmu, kartlar = suzgec, Admin disi npKurulum ve ND bagimsiz', () => {
+test('EB31 N4 non-PROD S4 / S5: hukum, kartlar = suzgec, npKurulum ND den bagimsiz', () => {
   const h = B.ozetKur(npGirdi());
-  const y = h.admin;
+  const y = h.yanit;
   const panel = satirOf(y, 'panel-test');
   assert.deepEqual(
     [panel.yerlesim.durum, panel.yerlesim.yon, panel.yerlesim.kodlar, panel.yerlesim.sunucular],
@@ -2439,7 +2368,7 @@ test('EB31 N4 non-PROD S4 / S5: Admin hukmu, kartlar = suzgec, Admin disi npKuru
   }
   assert.equal(k.np45.iz, 1);
   assert.deepEqual(k.np45.kirilim.ortam, { test: 2 });
-  assert.equal(B.ozetKur(girdi()).admin.kartlar.s45.sayi, k.s45.sayi, 'PROD s45 degisti');
+  assert.equal(B.ozetKur(girdi()).yanit.kartlar.s45.sayi, k.s45.sayi, 'PROD s45 degisti');
   // npKurulum herkese (sinifsiz), sayilar.
   assert.deepEqual(panel.npKurulum, {
     kapsam: 'olculdu',
@@ -2465,14 +2394,7 @@ test('EB31 N4 non-PROD S4 / S5: Admin hukmu, kartlar = suzgec, Admin disi npKuru
     y.npFilo.uyarilar.some((u) => u.kod === 'internet-rp-listesi-yok' && u.ortam === 'edu'),
   );
 
-  // Admin disi: yerlesim yok, np kartlari kapali, npKurulum ayni; FARKLI ND ile yanit BIREBIR ayni.
-  const u = h.yetkisiz;
-  for (const kart of ['np4', 'np5', 'np45']) assert.equal(u.kartlar[kart].yetkiYok, true, kart);
-  const up = satirOf(u, 'panel-test');
-  assert.equal(up.yerlesim, null);
-  assert.deepEqual(up.npKurulum, panel.npKurulum);
-  assert.ok(!u.satirlar.some((s) => s.onem.sorunlar.includes('np45')), 'np45 Admin disina sizdi');
-  assert.deepEqual(u.veriSagligi.npDizin, vs);
+  // FARKLI ND: npKurulum (sinifsiz) ayni kalir.
   const ters = (liste) =>
     liste.map((x) => ({
       ...x,
@@ -2482,9 +2404,9 @@ test('EB31 N4 non-PROD S4 / S5: Admin hukmu, kartlar = suzgec, Admin disi npKuru
   const g4 = npGirdi();
   g4.nd.uygulamalar = ters(g4.nd.uygulamalar);
   const h4 = B.ozetKur(g4);
-  assert.deepEqual(h4.yetkisiz, u, 'Admin disi yanit ND ile degisti');
+  assert.deepEqual(satirOf(h4.yanit, 'panel-test').npKurulum, panel.npKurulum);
   // Gecis kipinde ND / route celiskisinde hukum route sinifiyla (karar 1): sinif uyumsuz, yerlesim ayni.
-  const p4 = satirOf(h4.admin, 'panel-test');
+  const p4 = satirOf(h4.yanit, 'panel-test');
   assert.deepEqual([p4.sinif.sinif, p4.sinif.isSinifi], ['uyumsuz', 'intranet']);
   assert.deepEqual(p4.yerlesim, panel.yerlesim);
 });
@@ -2497,35 +2419,35 @@ test('EB32 N4 olculemedi != yok: dizin okunamadi, kesildi, tablo yok, bayat, RP 
     });
   // Dizin okuyucusu hata verdi: her non-PROD hukum olculemedi, sebep; uc ozeti ve veri sagligi okunamadi.
   const ok = B.ozetKur(npGirdi({ npDizin: B.npDizinGirdisi({ okunamadi: 'db yok' }) }));
-  assert.deepEqual(durumlar(ok.admin), [
+  assert.deepEqual(durumlar(ok.yanit), [
     ['panel-test', 'olculemedi', 'dizin-okunamadi'],
     ['bilgi-test', 'olculemedi', 'dizin-okunamadi'],
   ]);
-  assert.equal(ok.admin.okunamadi.npDizin, 'db yok');
-  assert.deepEqual(ok.admin.veriSagligi.npDizin, { durum: 'okunamadi', sebep: 'db yok' });
-  assert.equal(ok.admin.kartlar.np45.sayi, 0);
-  assert.equal(ok.admin.kartlar.np45.olculemedi, 3);
+  assert.equal(ok.yanit.okunamadi.npDizin, 'db yok');
+  assert.deepEqual(ok.yanit.veriSagligi.npDizin, { durum: 'okunamadi', sebep: 'db yok' });
+  assert.equal(ok.yanit.kartlar.np45.sayi, 0);
+  assert.equal(ok.yanit.kartlar.np45.olculemedi, 3);
   // Olculemedi non-PROD satiri sorunlu sayilmaz (karar 5): puan / sorunlar dizin yokken ayni.
   const tam = B.ozetKur(npGirdi({ satirlar: [], dizin: { maxTarih: '2026-12-01' } }));
   for (const ns of ['panel-test', 'bilgi-test', 'kayit-dev'])
-    assert.deepEqual(satirOf(ok.admin, ns).onem, satirOf(tam.admin, ns).onem, ns);
-  assert.equal(satirOf(ok.admin, 'panel-test').npKurulum.kapsam, 'olculemedi');
-  assert.equal(satirOf(ok.yetkisiz, 'panel-test').npKurulum.sebep, 'dizin-okunamadi');
+    assert.deepEqual(satirOf(ok.yanit, ns).onem, satirOf(tam.yanit, ns).onem, ns);
+  assert.equal(satirOf(ok.yanit, 'panel-test').npKurulum.kapsam, 'olculemedi');
+  assert.equal(satirOf(ok.yanit, 'panel-test').npKurulum.sebep, 'dizin-okunamadi');
   // Kesilen okuma: bulunan ihlal kalir, kanitlanmayan yokluk olculemedi; veri sagligi kismi.
   const ks = B.ozetKur(
     npGirdi({ satirlar: [npDz('ORNGXT33', 'panel-test', 'panel-ui')], dizin: { kesildi: true } }),
   );
-  assert.deepEqual(durumlar(ks.admin), [
+  assert.deepEqual(durumlar(ks.yanit), [
     ['panel-test', 'ihlal', null],
     ['bilgi-test', 'olculemedi', 'kesildi'],
   ]);
-  assert.equal(ks.admin.veriSagligi.npDizin.kesildi, true);
-  assert.equal(ks.admin.veriSagligi.npDizin.durum, 'kismi');
+  assert.equal(ks.yanit.veriSagligi.npDizin.kesildi, true);
+  assert.equal(ks.yanit.veriSagligi.npDizin.durum, 'kismi');
   // Tablo yok.
   const ty = B.ozetKur(npGirdi({ npDizin: B.npDizinGirdisi({ deger: { tabloYok: true } }) }));
-  assert.equal(satirOf(ty.admin, 'bilgi-test').yerlesim.sebep, 'tablo-yok');
+  assert.equal(satirOf(ty.yanit, 'bilgi-test').yerlesim.sebep, 'tablo-yok');
   assert.deepEqual(
-    [ty.admin.veriSagligi.npDizin.durum, ty.admin.veriSagligi.npDizin.tablo],
+    [ty.yanit.veriSagligi.npDizin.durum, ty.yanit.veriSagligi.npDizin.tablo],
     ['olculmedi', 'yok'],
   );
   // Bayat tarama: satirlar kanit sayilmaz.
@@ -2539,11 +2461,11 @@ test('EB32 N4 olculemedi != yok: dizin okunamadi, kesildi, tablo yok, bayat, RP 
   );
   // Sebep yanlis tarafin: S4 internet tarafinda satirsiz sunucu (config taramasi da bayat) taranmadi; S5 intranet
   // tarafinda yalniz bayat satir.
-  assert.deepEqual(durumlar(by.admin), [
+  assert.deepEqual(durumlar(by.yanit), [
     ['panel-test', 'olculemedi', 'taranmadi'],
     ['bilgi-test', 'olculemedi', 'bayat'],
   ]);
-  assert.equal(by.admin.veriSagligi.npDizin.durum, 'bayat');
+  assert.equal(by.yanit.veriSagligi.npDizin.durum, 'bayat');
   // S4'te ortamin internet RP'si taranmadi: dizinde bos olsa da 'uygun' DENMEZ.
   const rpEksik = B.ozetKur(
     npGirdi({
@@ -2553,8 +2475,8 @@ test('EB32 N4 olculemedi != yok: dizin okunamadi, kesildi, tablo yok, bayat, RP 
   );
   assert.deepEqual(
     [
-      satirOf(rpEksik.admin, 'panel-test').yerlesim.durum,
-      satirOf(rpEksik.admin, 'panel-test').yerlesim.sebep,
+      satirOf(rpEksik.yanit, 'panel-test').yerlesim.durum,
+      satirOf(rpEksik.yanit, 'panel-test').yerlesim.sebep,
     ],
     ['olculemedi', 'rp-olculemedi'],
   );
@@ -2583,7 +2505,7 @@ test('EB32 N4 olculemedi != yok: dizin okunamadi, kesildi, tablo yok, bayat, RP 
       ]),
     ],
   ]);
-  const rpY = satirOf(B.ozetKur(rpG).admin, 'panel-test').yerlesim;
+  const rpY = satirOf(B.ozetKur(rpG).yanit, 'panel-test').yerlesim;
   assert.deepEqual(
     [rpY.durum, rpY.kodlar, rpY.sunucular],
     ['ihlal', ['internet-rp-yayinda'], ['ORNGXT34']],
@@ -2596,25 +2518,23 @@ test('EB32 N4 olculemedi != yok: dizin okunamadi, kesildi, tablo yok, bayat, RP 
     hatalar: ['KURUM_AYAR_DOSYASI tanimli degil'],
   });
   const ah = B.ozetKur(npGirdi({ npSunucular: ayar }));
-  assert.deepEqual(durumlar(ah.admin), [
+  assert.deepEqual(durumlar(ah.yanit), [
     ['panel-test', 'olculemedi', 'kurum-ayari'],
     ['bilgi-test', 'olculemedi', 'kurum-ayari'],
   ]);
-  assert.equal(ah.admin.veriSagligi.npDizin.durum, 'olculmedi');
-  assert.match(ah.admin.veriSagligi.npDizin.sebep, /kurum ayarı okunamadı/);
-  assert.equal(ah.admin.npFilo.hata, 'KURUM_AYAR_DOSYASI tanimli degil');
+  assert.equal(ah.yanit.veriSagligi.npDizin.durum, 'olculmedi');
+  assert.match(ah.yanit.veriSagligi.npDizin.sebep, /kurum ayarı okunamadı/);
+  assert.equal(ah.yanit.npFilo.hata, 'KURUM_AYAR_DOSYASI tanimli degil');
   // Non-PROD okuyucusu hic baglanmadi (eski cagiran): okunamadi, sessiz bos DEGIL.
   const bag = B.ozetKur(girdi());
-  assert.equal(satirOf(bag.admin, 'bilgi-test').yerlesim.durum, 'olculemedi');
-  assert.equal(bag.admin.veriSagligi.npDizin.durum, 'okunamadi');
+  assert.equal(satirOf(bag.yanit, 'bilgi-test').yerlesim.durum, 'olculemedi');
+  assert.equal(bag.yanit.veriSagligi.npDizin.durum, 'okunamadi');
 });
 
-test('EB33 N4 satir ayrintisi: non-PROD sunucu tablosu; olculmeyen sunucuda bayrak null; Admin disi ayni', () => {
+test('EB33 N4 satir ayrintisi: non-PROD sunucu tablosu; olculmeyen sunucuda bayrak null', () => {
   const g = npGirdi({ npSunucular: npSunucularOf(['ORNGXT50', 'ORNGXT52', 'ORNGXD50']) });
   const h = B.ozetKur(g);
-  const a = B.ayrintiYaniti(h, 'panel-test', 'panel-ui', true);
-  const u = B.ayrintiYaniti(h, 'panel-test', 'panel-ui', false);
-  assert.deepEqual(a.npSunucular, u.npSunucular, 'non-PROD sunucu tablosu Admin disinda farkli');
+  const a = B.ayrintiYaniti(h, 'panel-test', 'panel-ui');
   const by = Object.fromEntries(a.npSunucular.map((x) => [x.host, x]));
   assert.deepEqual(
     a.npSunucular.map((x) => [x.host, x.taraf]),
@@ -2641,9 +2561,9 @@ test('EB33 N4 satir ayrintisi: non-PROD sunucu tablosu; olculmeyen sunucuda bayr
   );
   assert.deepEqual(a.npOrtamDisi, []);
   // PROD satirinda non-PROD tablosu bos.
-  assert.deepEqual(B.ayrintiYaniti(h, 'kart-prod', 'kart-ui', true).npSunucular, []);
+  assert.deepEqual(B.ayrintiYaniti(h, 'kart-prod', 'kart-ui').npSunucular, []);
   // Satir: npKurulum kapsami taranmayan intranet sunucusu yuzunden olculemedi; S4 yine ihlal.
-  const s = satirOf(h.admin, 'panel-test');
+  const s = satirOf(h.yanit, 'panel-test');
   assert.deepEqual([s.npKurulum.kapsam, s.npKurulum.sebep], ['olculemedi', 'taranmadi']);
   assert.equal(s.yerlesim.durum, 'ihlal');
 });
@@ -2658,7 +2578,7 @@ test('EB34 N4 route suz (N1) sentetik non-PROD satir ayni yoldan: zayif kanit do
     },
   });
   const h = B.ozetKur(g);
-  const d = satirOf(h.admin, 'deneme-test');
+  const d = satirOf(h.yanit, 'deneme-test');
   assert.equal(d.routeDurumu, 'yok');
   assert.deepEqual(
     [d.yerlesim.durum, d.yerlesim.seviye, d.yerlesim.yon],
@@ -2666,38 +2586,35 @@ test('EB34 N4 route suz (N1) sentetik non-PROD satir ayni yoldan: zayif kanit do
   );
   assert.ok(d.onem.sorunlar.includes('np45'));
   assert.deepEqual(d.onem.bilgiler, ['rs']);
-  assert.equal(h.admin.kartlar.np45.kirilim.dogrulanmali, 1);
-  const du = satirOf(h.yetkisiz, 'deneme-test');
-  assert.equal(du.yerlesim, null);
-  assert.deepEqual(du.npKurulum, d.npKurulum);
-  assert.equal(du.npKurulum.internet.var, 1);
+  assert.equal(h.yanit.kartlar.np45.kirilim.dogrulanmali, 1);
+  assert.equal(d.npKurulum.internet.var, 1);
 });
 
 test('EB35 N4 veri sagligi: kesildi / iki listede sunucu -> kismi; hic taranmadi -> olculmedi (bayat DEGIL)', () => {
   // Taban: tum listedeki sunucular olculdu (taze / tarandi-bos) -> taze; asagidaki her durum tek farkla.
   const temiz = () => npSunucularOf(['ORNGXT50', 'ORNGXD50']);
-  const taban = B.ozetKur(npGirdi({ npSunucular: temiz() })).admin.veriSagligi.npDizin;
+  const taban = B.ozetKur(npGirdi({ npSunucular: temiz() })).yanit.veriSagligi.npDizin;
   assert.deepEqual([taban.durum, taban.taranmayan, taban.kesildi], ['taze', [], false]);
   // Kesilen okuma, her sunucu taze: kismi.
-  const ks = B.ozetKur(npGirdi({ npSunucular: temiz(), dizin: { kesildi: true } })).admin
+  const ks = B.ozetKur(npGirdi({ npSunucular: temiz(), dizin: { kesildi: true } })).yanit
     .veriSagligi.npDizin;
   assert.deepEqual([ks.durum, ks.kesildi, ks.taranmayan], ['kismi', true, []]);
   // Iki listede (intranet + internet RP) olan sunucu, geri kalan taze: kismi.
   const cl = B.ozetKur(
     npGirdi({ npSunucular: npSunucularOf(['ORNGXT50', 'ORNGXD50', 'ORNGXT33']) }),
-  ).admin.veriSagligi.npDizin;
+  ).yanit.veriSagligi.npDizin;
   assert.deepEqual([cl.durum, cl.celiski, cl.taranmayan], ['kismi', ['ORNGXT33'], []]);
   // Tablonun genel MAX tarihi bugun (PROD taranmis) ama listedeki hicbir non-PROD sunucu taranmadi: 'bayat' DEGIL,
   // olculmedi + sebep.
   const hic = B.ozetKur(npGirdi({ npSunucular: temiz(), satirlar: [], rpKapsam: { hostlar: [] } }))
-    .admin.veriSagligi.npDizin;
+    .yanit.veriSagligi.npDizin;
   assert.equal(hic.durum, 'olculmedi');
   assert.match(hic.sebep, /taranmadı/);
   assert.equal(hic.olculen, 0);
   assert.ok(hic.taranmayan.every((t) => t.durum === 'taranmadi'));
   // Taranmayan dokumu tavanli; toplam ayrica gider (tam liste gibi gosterilmez).
   const cok = Array.from({ length: 60 }, (_, i) => `ORNGXT${String(100 + i)}`);
-  const tv = B.ozetKur(npGirdi({ npSunucular: npSunucularOf(['ORNGXT50', ...cok]) })).admin
+  const tv = B.ozetKur(npGirdi({ npSunucular: npSunucularOf(['ORNGXT50', ...cok]) })).yanit
     .veriSagligi.npDizin;
   assert.deepEqual([tv.taranmayan.length, tv.taranmayanToplam], [50, 60]);
   assert.equal(taban.taranmayanToplam, 0);
@@ -2709,7 +2626,7 @@ test('EB36 N4 ayrinti: kesilen okumada satiri olmayan taze sunucu null (yok DEGI
   const bayraklar = (dizin) => {
     const h = B.ozetKur(npGirdi({ npSunucular: sunucular, satirlar, dizin }));
     const by = Object.fromEntries(
-      B.ayrintiYaniti(h, 'panel-test', 'panel-ui', true).npSunucular.map((x) => [x.host, x]),
+      B.ayrintiYaniti(h, 'panel-test', 'panel-ui').npSunucular.map((x) => [x.host, x]),
     );
     return ['ORNGXT52', 'ORNGXT34'].map((k) => [k, by[k].tarama, by[k].hys, by[k].app, by[k].conf]);
   };
@@ -2731,7 +2648,7 @@ test('EB36 N4 ayrinti: kesilen okumada satiri olmayan taze sunucu null (yok DEGI
       g.spa.apps = g.spa.apps.map((a) =>
         a.namespace === 'panel-test' ? { ...a, rp: 'olculemedi', rpNeden: 'belirsiz' } : a,
       );
-    const y = satirOf(B.ozetKur(g).admin, 'panel-test').yerlesim;
+    const y = satirOf(B.ozetKur(g).yanit, 'panel-test').yerlesim;
     return [y.durum, y.sebep];
   };
   assert.deepEqual(rpBelirsiz(false), ['paketli-uygun', 'duz-paket-olculmedi']);
@@ -2754,7 +2671,7 @@ test('EB37 N1 kesfi dusen cluster in eski capasi satir / kart uretmez; kart, kap
       ),
     ),
   );
-  const y = h.admin;
+  const y = h.yanit;
   assert.equal(
     satirOf(y, 'eski-prod'),
     undefined,
@@ -2764,7 +2681,6 @@ test('EB37 N1 kesfi dusen cluster in eski capasi satir / kart uretmez; kart, kap
   assert.deepEqual([y.routesuz.durum, y.routesuz.sayi], ['olculdu', 1]);
   assert.equal(y.kartlar.rs.sayi, y.routesuz.sayi, 'kart ile kapsam farkli cluster kumesinden');
   assert.equal(y.veriSagligi.routesuz.durum, 'taze');
-  assert.equal(satirOf(h.yetkisiz, 'eski-prod'), undefined);
 });
 
 test('EB38 RP olculemedi != tanim yok: her spa-rp sebebi ve route suz satir S4 uygun DEMEZ', () => {
@@ -2774,7 +2690,7 @@ test('EB38 RP olculemedi != tanim yok: her spa-rp sebebi ve route suz satir S4 u
     g.spa.apps = g.spa.apps.map((a) =>
       a.namespace === 'panel-test' ? { ...a, rp: 'olculemedi', rpNeden } : a,
     );
-    const r = satirOf(B.ozetKur(g).admin, 'panel-test');
+    const r = satirOf(B.ozetKur(g).yanit, 'panel-test');
     return [r.npKurulum.rpTanim, r.yerlesim.durum, r.yerlesim.sebep];
   };
   for (const neden of ['hedef-cozulemedi', 'tablo-yok:upstream', 'okunamadi:upstream', 'belirsiz'])
@@ -2783,7 +2699,7 @@ test('EB38 RP olculemedi != tanim yok: her spa-rp sebebi ve route suz satir S4 u
   // Route'suz non-PROD satir (intranet), dizin temiz, RP tanimi bulunmadi: rpTanim null, S4 uygun DEGIL.
   const g = npGirdi({ taban: rsGirdi() });
   g.nd.uygulamalar = [...g.nd.uygulamalar, ndU('deneme-test', 'deneme-ui', 'var', 'intranet')];
-  const d = satirOf(B.ozetKur(g).admin, 'deneme-test');
+  const d = satirOf(B.ozetKur(g).yanit, 'deneme-test');
   assert.equal(d.routeDurumu, 'yok');
   assert.deepEqual(
     [d.npKurulum.rpTanim, d.yerlesim.durum, d.yerlesim.sebep],
@@ -2791,7 +2707,7 @@ test('EB38 RP olculemedi != tanim yok: her spa-rp sebebi ve route suz satir S4 u
   );
 
   // Route'suz PROD internet satiri: eski RP tanimi olculemez (null), beklenen filo sebebi eski-rp-yok DEGIL.
-  const bos = satirOf(B.ozetKur(rsGirdi()).admin, 'bos-prod');
+  const bos = satirOf(B.ozetKur(rsGirdi()).yanit, 'bos-prod');
   assert.equal(bos.routeDurumu, 'yok');
   assert.equal(bos.trafik.eskiRpTanimli, null, 'route suz satirda eski RP tanimi yok dendi');
   assert.equal(bos.deploy.beklenenSebep, 'eski-rp-olculemedi');
@@ -2802,7 +2718,7 @@ test('EB39 ortam duzeyi RP bilinmezi rp uygulanamaz satirda da tanim yok DEMEZ; 
   const np = (rpKapsam) => {
     const g = npGirdi({ satirlar: [npDz('ORNGXT50', 'panel-test', 'panel-ui')], rpKapsam });
     assert.equal(g.spa.apps.find((a) => a.namespace === 'panel-test').rp, 'uygulanamaz');
-    const r = satirOf(B.ozetKur(g).admin, 'panel-test');
+    const r = satirOf(B.ozetKur(g).yanit, 'panel-test');
     return [r.npKurulum.rpTanim, r.yerlesim.durum, r.yerlesim.sebep];
   };
   const uygun = [false, 'paketli-uygun', 'duz-paket-olculmedi'];
@@ -2821,7 +2737,7 @@ test('EB39 ortam duzeyi RP bilinmezi rp uygulanamaz satirda da tanim yok DEMEZ; 
     const g = girdi();
     g.spa.apps = g.spa.apps.map((a) => (a.namespace === ns ? { ...a, ...degis } : a));
     g.spa.rpKapsam = { ...g.spa.rpKapsam, ...rpKapsam };
-    const r = satirOf(B.ozetKur(g).admin, ns);
+    const r = satirOf(B.ozetKur(g).yanit, ns);
     return [r.trafik.eskiRpTanimli, r.deploy?.beklenenSebep ?? null];
   };
   assert.deepEqual(prod('zayif-prod', {}), [false, 'eski-rp-yok']);
@@ -2845,4 +2761,127 @@ test('EB39 ortam duzeyi RP bilinmezi rp uygulanamaz satirda da tanim yok DEMEZ; 
   ])
     assert.deepEqual(prod('hesap-prod', {}, k), [null, null], JSON.stringify(k));
   assert.deepEqual(prod('hesap-prod', {}, { hedefCozulemeyen: { TEST: 1 } }), [false, null]);
+});
+
+// OZET DAGILIMI (kullanici karari 2026-12-02): ortam x ag sinifi SPA sayisi ve Nginx'te olan; ust kartlar. Sinif
+// networkDomain'den (kazanir); kapsam disi ortam null (0 DEGIL); olculemeyen ayri sayilir.
+test('EB40 ozet dagilimi: ortam x sinif, Nginx kurulumu, kapsam disi null, ust kartlar, degismezler', () => {
+  const h = B.ozetKur(girdi());
+  const d = h.yanit.dagilim;
+  assert.deepEqual(
+    d.ortamlar.map((o) => o.ortam),
+    ['prod', 'qa', 'test', 'dev', 'edu'],
+  );
+  const prod = d.ortamlar[0];
+  assert.equal(prod.kapsam, 'kismi', 'kurum ayarindaki ikinci PROD cluster i taranmadi');
+  assert.equal(prod.spa, 5);
+  assert.deepEqual(
+    [prod.internet.toplam, prod.internet.nginxte, prod.intranet.toplam, prod.intranet.nginxte],
+    [3, 1, 2, 2],
+  );
+  const edu = d.ortamlar.find((o) => o.ortam === 'edu');
+  assert.deepEqual(
+    [edu.kapsam, edu.kapsamSebep, edu.spa, edu.internet, edu.intranet],
+    ['kapsam-disi', 'kesif-kapsami-disi', null, null, null],
+    'kapsam disi ortam 0 yazildi',
+  );
+  // Test internet SPA'si: non-PROD dizin taramasi verilmedi -> olculemedi ('Nginx'te yok' DEGIL).
+  const t = d.ortamlar.find((o) => o.ortam === 'test');
+  assert.deepEqual([t.internet.toplam, t.internet.olculemedi, t.internet.nginxteDegil], [1, 1, 0]);
+  for (const o of d.ortamlar) {
+    if (o.spa == null) continue;
+    assert.equal(o.internet.toplam + o.intranet.toplam + o.sinifOlculemedi, o.spa, o.ortam);
+    for (const c of [o.internet, o.intranet])
+      assert.equal(c.nginxte + c.nginxteDegil + c.olculemedi + c.kapsamDisi, c.toplam, o.ortam);
+  }
+  assert.deepEqual(
+    [d.ust.spa, d.ust.internet, d.ust.intranet, d.ust.sinifOlculemedi, d.ust.spaOlculemedi],
+    [6, 4, 2, 0, 1],
+  );
+  assert.equal(d.ust.adKalibinaUyan + d.ust.adKalibinaUymayan, d.ust.spa);
+  assert.equal(d.ust.spa, h.yanit.toplam.spa, 'ust SPA sayisi toplamdan farkli');
+
+  // networkDomain kazanir: route reencrypt (intranet) + ND internet -> internet (gecis kipinde sinif 'uyumsuz').
+  const ters = ndListe().map((u) =>
+    u.uygulama === 'kart-ui' ? { ...u, networkDomain: 'internet' } : u,
+  );
+  const hk = B.ozetKur(girdi({ nd: { uygulamalar: ters } }));
+  const kart = satirOf(hk.yanit, 'kart-prod');
+  assert.deepEqual([kart.sinif.sinif, kart.agSinifi.deger], ['uyumsuz', 'internet']);
+  assert.equal(hk.yanit.dagilim.ortamlar[0].internet.toplam, 4);
+
+  // networkDomain okunamadi: gecis kipinde route yedegi (kaynak 'route'), kalici kipte olculemedi.
+  const no = B.ozetKur(girdi({ nd: { okunamadi: 'db yok', uygulamalar: [] } }));
+  assert.deepEqual(satirOf(no.yanit, 'kart-prod').agSinifi, {
+    deger: 'intranet',
+    kaynak: 'route',
+    sebep: 'nd-okunamadi',
+  });
+  const nk = B.ozetKur(girdi({ nd: { okunamadi: 'db yok', uygulamalar: [] }, kip: 'kalici' }));
+  assert.equal(satirOf(nk.yanit, 'kart-prod').agSinifi.deger, 'olculemedi');
+  assert.equal(nk.yanit.dagilim.ust.sinifOlculemedi, nk.yanit.dagilim.ust.spa);
+  assert.equal(
+    nk.yanit.dagilim.ortamlar[0].sinifOlculemedi,
+    5,
+    'olculemeyen sinif internet sayildi',
+  );
+
+  // SPA kesfi okunamadi: dagilim null (0 DEGIL).
+  assert.equal(B.ozetKur(girdi({ spa: { okunamadi: 'x', apps: undefined } })).yanit.dagilim, null);
+});
+
+// Uygulamalar listesi ile Ozet AYNI ag sinifini verir (tek siniflama yolu).
+test('EB41 listeAgSiniflari = ozet satiri ag sinifi; /spa-discovery ucu her satira agSinifi yazar', async () => {
+  for (const kip of ['gecis', 'kalici']) {
+    const g = girdi({ kip });
+    const h = B.ozetKur(g);
+    const m = B.listeAgSiniflari(g.spa.apps, g.nd, kip);
+    for (const s of h.yanit.satirlar) assert.deepEqual(m.get(s.anahtar), s.agSinifi, s.anahtar);
+  }
+  const bos = B.listeAgSiniflari(spaApps(), { okunamadi: 'db yok', uygulamalar: [] }, 'kalici');
+  assert.equal(bos.get('kart-prod|kart-ui').deger, 'olculemedi', 'okunamayan ND internet sayildi');
+
+  geciciDizin();
+  const idx = require('../index.cjs');
+  const cagirKesif = (opts) =>
+    new Promise((resolve) => {
+      const res = {
+        status() {
+          return this;
+        },
+        json(b) {
+          resolve(b);
+          return this;
+        },
+      };
+      idx._spaUclariForTest.kesif({ query: {}, session: { user: { role: 'User' } } }, res, opts);
+    });
+  const spaHesap = async () => ({ apps: spaApps(), hesaplandi: TAZE });
+  const kural = { kip: 'gecis', kaynak: 'varsayilan', hata: null };
+  const govde = await cagirKesif({
+    spaHesap,
+    kural,
+    ndOku: async () => ({ sonKosu: null, kesildi: false, uygulamalar: ndListe() }),
+  });
+  const kart = govde.apps.find((a) => a.application === 'kart-ui');
+  assert.deepEqual(kart.agSinifi, { deger: 'intranet', kaynak: 'nd', sebep: null });
+  assert.deepEqual(govde.agSinifiKaynak, { okunamadi: null, kip: 'gecis' });
+  const h = B.ozetKur(girdi());
+  for (const s of h.yanit.satirlar)
+    assert.deepEqual(
+      govde.apps.find((a) => `${a.namespace}|${a.application}`.toLowerCase() === s.anahtar)
+        .agSinifi,
+      s.agSinifi,
+      `Uygulamalar ile Ozet farkli sinif: ${s.anahtar}`,
+    );
+  // networkDomain okunamadi: liste yine doner, sebep yazilir.
+  const hatali = await cagirKesif({
+    spaHesap,
+    kural,
+    ndOku: async () => {
+      throw new Error('nd db yok');
+    },
+  });
+  assert.equal(hatali.agSinifiKaynak.okunamadi, 'nd db yok');
+  assert.equal(hatali.apps.find((a) => a.application === 'kart-ui').agSinifi.sebep, 'nd-okunamadi');
 });

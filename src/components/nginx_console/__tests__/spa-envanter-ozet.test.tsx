@@ -8,8 +8,8 @@
 //   OZ4 sıralama: önem puanı büyük olan (ihlal) önce, yanıt sırası ne olursa olsun
 //   OZ5 CSV: görünen satırlar ve uygulama × sunucu başlıkları; uzun biçim yalnız görünen uygulamalar
 //   OZ6 "Yalnız sorunlu" varsayılan AÇIK; kapatınca temiz satırlar görünür, adres sorunlu=0
-//   OZ7 Admin olmayan: sınıf hücresi ve sınıfa bağlı kartlar "yetki gerekir"; matris sınıfsız; sınıf
-//       süzgeci kapalı; neden cümleleri yetki der
+//   OZ7 yetki yok (2026-12-02): sınıf süzgeci açık, OCP sütunu var, sınıfa bağlı derin link uygulanır;
+//       hiçbir yerde "yetki gerekir" yazmaz
 //   OZ8 matris hücresi ortam + sınıf süzer; kapsam dışı ortamda 0 yerine "—"
 //   OZ9 satır ayrıntısı: sekmeler; çoğunluktan farklı hücre vurgulu; sunucu adı onOpen'a gider; route türü
 //   OZ10 saf yardımcılar: durumOku / durumYaz gidiş-dönüş, soruSec, satirSuz, nedenler
@@ -17,9 +17,7 @@
 //   OZ12 zayıf kanıt hiçbir rozette kırmızı üretmez; uyumsuz (güçlü) kırmızı; yalnız eski RP tanımı olan intranet
 //        uygulaması "internet Nginx'te" denmez (boş parantez yok); RP / sürüm / eşlenik ölçülemedi metinleri
 //   OZ13 PROD Nginx ölçülemedi (döküm yok / filo listesi okunamadı): kart ve bant cümleleri "0" demez
-//   OZ14 süzgeç değişmezi: hücre tıklaması sorun / kanıt süzgeçlerini sıfırlar; Admin olmayan derin link
-//        sınıfa bağlı süzgeci uygulamaz ve söyler; sınıfa bağlı çipler gizli; CSV 404 "yetki gerekir";
-//        kalıcı kipte networkDomain okunamadı bandı "belirsiz" der
+//   OZ14 süzgeç değişmezi: hücre tıklaması sorun / kanıt süzgeçlerini sıfırlar; kalıcı kipte networkDomain okunamadı bandı "belirsiz" der
 //   OZ15 S8 DNS geçişi (2026-12-01): kart alt sayıları (kapsamda, namespace'ten, geçmeyecek SPA, kapsam dışı);
 //        kapsam dışı satır 404 süzgecine girmez (kart sayısı = süzülen satır)
 //   OZ16 satır ayrıntısı Route'lar: host bazında DNS "geçer / geçmez", kısa DNS "—"; neden cümlesi ve
@@ -32,10 +30,10 @@
 //        çoğunluktan farklı conf vurgulu; kökler ipucunda; CONF_FARKLI ve 'conf' alanı metne çevrilir;
 //        sunucu CSV'sinde "Conf imzası" kolonu, ölçülemediyse sebebiyle ("ölçülemedi: <sebep>"); S7 kartı
 //        "Karşılaştırılan" metni sunucunun alan listesinden (ESLENIK_ALANLARI; içerik / config dahil)
-//   OZ19 V (Nginx ↔ OCP, yalnız Admin): bilgi kartı süzgeci (?soru=ocp) satır sayısına eşit, ikinci tık kaldırır,
+//   OZ19 V (Nginx ↔ OCP, herkese): bilgi kartı süzgeci (?soru=ocp) satır sayısına eşit, ikinci tık kaldırır,
 //        satır "sorunlu" olmaz; ölçülemedi hücresi "aynı" / "yok" / "0" yazmaz, ipucu sebep + bayat etiket; PROD
 //        dışı "—"; CSV iki yeni sütun ve sunucu CSV'sinde "OCP ile"; satır ayrıntısında OCP PROD imajı tablosu ve
-//        sunucu sütunu; Admin olmayana sütun yok, kart "yetki gerekir", derin link uygulanmaz
+//        sunucu sütunu
 //   OZ20 S8 route düzeyi istek (N2, 2026-12-02): ölçülemedi route çipi "0" / "yok" yazmaz, sebep ipucunda;
 //        Route'lar sekmesinde "İstek (route)" sütunu; Trafik sekmesinde "OCP route (router)" satırı ve istek
 //        kaynağı (çelişki notu); S8 kartında kaynak kırılımı; tabloda route çipi; şerit 9 kaynak (N4 ile); CSV iki sütun
@@ -44,13 +42,12 @@
 //        “sorunlu” olmaz; tabloda “route yok” / “route yok (doğrulanmalı)” çipi; sezgi yalnız kapsamı eksik
 //        cluster’lar; Route’lar sekmesinde “Route objesi yok”; CSV Route sütunu SPA kanıtından sonra; ölçülmedi
 //        metinleri “0” yazmaz
-//   OZ22 route’suz ölçülmedi (tablo yok): kart tıklanmaz, sebep görünür; Admin olmayana da kart; sezgi
+//   OZ22 route’suz ölçülmedi (tablo yok): kart tıklanmaz, sebep görünür; sezgi
 //        gereksizse aday bölümü gizli
 //   OZ23 N4 non-PROD yanlış Nginx: np45 kartı süzer (?soru=np45, sayı = satır), np4 / np5 alt süzgeç; kurulum
 //        hücresi "Int k/n · Intra k/n", ölçülemeyen "?" ("0" değil), liste yoksa "—"; ölçülemedi satırı rozet
 //        almaz ve "sorunlu" olmaz; EDU "liste yok" cümlesi; CSV "Non-PROD kurulum" sütunu Intranet'ten sonra;
-//        ayrıntıda "Non-PROD Nginx" sekmesi (ölçülmeyen H / A / C "?"); şerit 9 kaynak + taranmayan sunucu;
-//        Admin olmayana kart "yetki gerekir", ?soru=np45 derin linki uygulanmaz, kurulum hücresi yine görünür
+//        ayrıntıda "Non-PROD Nginx" sekmesi (ölçülmeyen H / A / C "?"); şerit 9 kaynak + taranmayan sunucu
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
@@ -140,6 +137,7 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
       uyarilar: [],
       kip: 'gecis',
     },
+    agSinifi: { deger: 'intranet', kaynak: 'nd', sebep: null },
     deploy: prod
       ? {
           durum: 'tam',
@@ -284,7 +282,6 @@ function ozet(o: Partial<SpaOzetYanit> = {}): SpaOzetYanit {
     ok: true,
     generatedAt: '2026-12-01T10:00:00Z',
     hesaplandi: '2026-12-01T09:59:00Z',
-    yetki: { admin: true },
     kural: { tarih: '2026-12-01', kip: 'gecis', kaynak: 'varsayilan', hata: null },
     okunamadi: { spa: null, nd: null, filo: null },
     filo: { uyarilar: [], haric: [], beklenen: null, hata: null },
@@ -372,6 +369,7 @@ function ozet(o: Partial<SpaOzetYanit> = {}): SpaOzetYanit {
     },
     routesuzAday: { olculemedi: false, sebep: null, sayi: 0, satirlar: [] },
     satirlar: SATIRLAR,
+    dagilim: null,
     ...o,
   };
 }
@@ -409,6 +407,7 @@ const AYRINTI: SpaOzetAyrinti = {
       confKokler: [{ yol: '/usr/nginx/conf.d/hesap-ui-hesap-prod.conf', imza: 'b0b0b0b0b0b0' }],
       cogunluktanFark: [],
       beklenen: true,
+      ocpKarsilastirma: null,
     },
     {
       filo: 'intranet',
@@ -436,6 +435,7 @@ const AYRINTI: SpaOzetAyrinti = {
       confSebep: null,
       cogunluktanFark: ['version'],
       beklenen: true,
+      ocpKarsilastirma: null,
     },
   ],
   routes: [
@@ -647,53 +647,19 @@ describe('SPA Envanter Özeti', () => {
     expect(adres().get('sorunlu')).toBe('0');
   });
 
-  it('OZ7 Admin olmayan: "yetki gerekir"', async () => {
-    const yetkisiz = SATIRLAR.map((s) => ({
-      ...s,
-      nd: null,
-      sinif: null,
-      yerlesim: null,
-      s8: null,
-      deploy: s.deploy ? { ...s.deploy, durum: null, seviye: null, beklenenFilo: null } : null,
-      onem: {
-        puan: s.onem.sorunlar.includes('s3') ? 16 : 0,
-        sorunlar: s.onem.sorunlar.filter((k) => k === 's3'),
-      },
-    }));
-    kur(
-      ozet({
-        yetki: { admin: false },
-        matris: { prod: { spa: 5, spaDegil: 1, spaOlculemedi: 0 } },
-        kartlar: {
-          s1: { yetkiYok: true },
-          s2: { yetkiYok: true, filoda: { glomo: 1, nonglomo: 0, intranet: 3 } },
-          s3: { sayi: 1, kirilim: { 'surum-farkli': 1 } },
-          s4: { yetkiYok: true },
-          s5: { yetkiYok: true },
-          s45: { yetkiYok: true },
-          s6: { sayi: 0, kirilim: {} },
-          s7: { sayi: 0, kirilim: {} },
-          s8: { yetkiYok: true },
-        },
-        routesuzAday: null,
-        satirlar: yetkisiz,
-      }),
-    );
-    goster();
+  // Yetki kalktı (2026-12-02): sınıf, sınıfa bağlı kartlar ve OCP sütunu herkese; ekranda "yetki gerekir" yok.
+  it('OZ7 yetki yok: sınıf süzgeci açık, OCP sütunu var, hiçbir yerde "yetki gerekir" yazmaz', async () => {
+    goster('/nginx-console?tab=spadiscovery&bolum=ozet&soru=s8&sorunlu=0');
     await screen.findByTestId('ozet-tablo');
-    for (const k of ['s2', 's45', 's8'])
-      expect(screen.getByTestId(`ozet-kart-${k}-sayi`).textContent, k).toBe('yetki gerekir');
-    expect(screen.getByTestId('ozet-kart-s3-sayi').textContent).toBe('1');
-    fireEvent.click(screen.getByTestId('ozet-yalniz-sorunlu'));
-    expect(screen.getAllByText('yetki gerekir').length).toBeGreaterThan(SATIRLAR.length);
-    expect((screen.getByLabelText('sınıf') as HTMLSelectElement).disabled).toBe(true);
-    expect(screen.queryByTestId('ozet-matris-prod-internet')).toBeNull();
-    expect(screen.getByTestId('ozet-matris-prod-spa').textContent).toBe('5');
-    expect(screen.getByTestId('ozet-cumle-c').textContent).toContain('yetki gerekir');
-    expect(screen.queryByTestId('ozet-routesuz')).toBeNull();
-    expect(Z.nedenler(yetkisiz[1]).find((n) => n.baslik === 'Sınıf')!.cumle).toContain(
-      'yetki gerekir',
+    expect((screen.getByLabelText('sınıf') as HTMLSelectElement).disabled).toBe(false);
+    expect(screen.getByText('OCP ↔ Nginx')).toBeTruthy();
+    expect(screen.queryByText(/yetki gerekir/)).toBeNull();
+    expect(adres().get('soru')).toBe('s8');
+    expect(satirAnahtarlari()).toHaveLength(
+      SATIRLAR.filter((x) => x.onem.sorunlar.includes('s8')).length,
     );
+    expect(Z.nedenler(SATIRLAR[0]).some((n) => n.cumle.includes('yetki'))).toBe(false);
+    expect('yetkiyeGore' in Z).toBe(false);
   });
 
   it('OZ8 matris hücresi ortam + sınıf süzer; kapsam dışı ortamda "—"', async () => {
@@ -895,7 +861,7 @@ describe('SPA Envanter Özeti', () => {
     expect(screen.getByTestId('ozet-cumle-b').textContent).toBe('Ölçülemedi.');
   });
 
-  it('OZ14 hücre tıklaması süzgeçleri sıfırlar; Admin olmayan derin link; kalıcı kip bandı', async () => {
+  it('OZ14 hücre tıklaması süzgeçleri sıfırlar; kalıcı kip bandı', async () => {
     goster('/nginx-console?tab=spadiscovery&bolum=ozet&sorun=s8&kanit=guclu');
     await screen.findByTestId('ozet-tablo');
     fireEvent.click(screen.getByTestId('ozet-matris-prod-intranet'));
@@ -910,45 +876,6 @@ describe('SPA Envanter Özeti', () => {
       'uyumsuz',
     );
     expect([d.sorun, d.kalip, d.soru, d.ara, d.sorunlu]).toEqual([[], 'tumu', null, 'x', false]);
-    expect(Z.yetkiyeGore({ ...Z.VARSAYILAN_DURUM, soru: 's3' }, false).dusen).toBe(false);
-  });
-
-  it('OZ14b Admin olmayan: soru=s8 derin linki uygulanmaz ve söylenir; çipler gizli; CSV', async () => {
-    const yetkisiz = SATIRLAR.map((s) => ({
-      ...s,
-      nd: null,
-      sinif: null,
-      yerlesim: null,
-      s8: null,
-      deploy: s.deploy ? { ...s.deploy, durum: null, seviye: null, beklenenFilo: null } : null,
-      onem: { puan: 0, sorunlar: [] },
-    }));
-    kur(
-      ozet({
-        yetki: { admin: false },
-        matris: { prod: { spa: 5, spaDegil: 1, spaOlculemedi: 0 } },
-        kartlar: {
-          s1: { yetkiYok: true },
-          s2: { yetkiYok: true, filoda: { glomo: 0, nonglomo: 0, intranet: 3, belirsiz: 2 } },
-          s3: { sayi: 0, kirilim: {} },
-          s45: { yetkiYok: true },
-          s6: { sayi: 0, kirilim: {} },
-          s7: { sayi: 0, kirilim: {} },
-          s8: { yetkiYok: true },
-        },
-        routesuzAday: null,
-        satirlar: yetkisiz,
-      }),
-    );
-    goster('/nginx-console?tab=spadiscovery&bolum=ozet&soru=s8&sinif=intranet&sorunlu=0');
-    await screen.findByTestId('ozet-tablo');
-    expect(screen.getByText(/yetki gerekir, uygulanmadı/)).toBeTruthy();
-    expect(satirAnahtarlari()).toHaveLength(yetkisiz.length);
-    expect(screen.queryByText(Z.SORU_ADI.s8)).toBeNull();
-    expect(screen.getByText(Z.SORU_ADI.s6)).toBeTruthy();
-    expect(screen.getByTestId('ozet-cumle-b').textContent).toContain('ölçülemedi 2');
-    const satir = Z.csvSatirlari([yetkisiz.find((s) => s.ortam === 'prod')!])[0];
-    expect(satir[Z.CSV_BASLIK.indexOf('404 riski')]).toBe('yetki gerekir');
   });
 
   it('OZ14c kalıcı kipte networkDomain okunamadı bandı "belirsiz" der', async () => {
@@ -1238,7 +1165,7 @@ describe('SPA Envanter Özeti', () => {
     expect(satir({ conf: null, confDurum: 'yok' })).toBe('conf yok');
   });
 
-  it('OZ19 V: OCP bilgi kartı süzer, ölçülemedi "aynı" demez, CSV, ayrıntı; Admin dışı kapalı', async () => {
+  it('OZ19 V: OCP bilgi kartı süzer, ölçülemedi "aynı" demez, CSV, ayrıntı', async () => {
     const ocp = (o: Partial<SpaOzetOcpSurum>): SpaOzetOcpSurum => ({
       durum: 'esit',
       sebep: null,
@@ -1338,7 +1265,7 @@ describe('SPA Envanter Özeti', () => {
       'orocpprod1 1.0.1',
     );
 
-    // CSV: iki yeni sütun Sürüm'den hemen sonra; ölçülemedi sebebiyle; Admin dışı "yetki gerekir".
+    // CSV: iki yeni sütun Sürüm'den hemen sonra; ölçülemedi sebebiyle.
     const i = Z.CSV_BASLIK.indexOf('OCP PROD sürümü');
     expect(Z.CSV_BASLIK.slice(i - 1, i + 2)).toEqual(['Sürüm', 'OCP PROD sürümü', 'Nginx ↔ OCP']);
     const [cg, cb, cbilgi] = Z.csvSatirlari([geride, bayat, BILGI]);
@@ -1348,10 +1275,7 @@ describe('SPA Envanter Özeti', () => {
       'ölçülemedi: OCP okuması bayat (2 × tarama aralığından eski); hüküm verilmedi',
     ]);
     expect(cbilgi.slice(i, i + 2)).toEqual(['', '']);
-    expect(Z.csvSatirlari([{ ...KART, ocpSurum: null }])[0].slice(i, i + 2)).toEqual([
-      'yetki gerekir',
-      'yetki gerekir',
-    ]);
+    expect(Z.csvSatirlari([{ ...KART, ocpSurum: null }])[0].slice(i, i + 2)).toEqual(['', '']);
     const j = Z.SUNUCU_CSV_BASLIK.indexOf('OCP ile');
     expect(Z.SUNUCU_CSV_BASLIK[j - 1]).toBe('Conf imzası');
     const sc = (v: SpaOzetSunucu['ocpKarsilastirma']) =>
@@ -1367,14 +1291,9 @@ describe('SPA Envanter Özeti', () => {
         ],
         new Set(['a']),
       )[0][j];
-    expect([sc('geride'), sc('olculemedi'), sc(null), sc(undefined)]).toEqual([
-      'Nginx geride',
-      'ölçülemedi',
-      '—',
-      'yetki gerekir',
-    ]);
+    expect([sc('geride'), sc('olculemedi'), sc(null)]).toEqual(['Nginx geride', 'ölçülemedi', '—']);
 
-    // Satır ayrıntısı (Admin): OCP PROD imajı tablosu, sunucu sütunu; okunmayan cluster sebebiyle.
+    // Satır ayrıntısı: OCP PROD imajı tablosu, sunucu sütunu; okunmayan cluster sebebiyle.
     fireEvent.click(screen.getByTestId('ozet-kart-ocp'));
     fireEvent.click(screen.getAllByTestId('ozet-satir')[0]);
     const tablo = await screen.findByTestId('ozet-sunucular');
@@ -1388,24 +1307,6 @@ describe('SPA Envanter Özeti', () => {
         .map((h) => h.textContent),
     ).toEqual(['Nginx geride', 'ölçülemedi']);
     expect(tablo.querySelector('td[colspan]')?.getAttribute('colspan')).toBe('11');
-  });
-
-  it('OZ19b V Admin dışı: sütun yok, kart "yetki gerekir", soru=ocp derin linki uygulanmaz', async () => {
-    const g = ozet({ yetki: { admin: false } });
-    g.kartlar = { ...g.kartlar, ocp: { yetkiYok: true } };
-    g.veriSagligi = { ...g.veriSagligi, ocp: { durum: 'yetki-yok' } };
-    kur(g);
-    goster('/nginx-console?tab=spadiscovery&soru=ocp');
-    await screen.findByTestId('ozet-tablo');
-    expect(screen.queryByText('OCP ↔ Nginx')).toBeNull();
-    expect(screen.queryAllByTestId('ozet-ocp')).toHaveLength(0);
-    expect(screen.getByTestId('ozet-kart-ocp-sayi').textContent).toBe('yetki gerekir');
-    expect(Z.SINIF_SORULARI.has('ocp')).toBe(true);
-    expect(Z.yetkiyeGore({ ...Z.VARSAYILAN_DURUM, soru: 'ocp' }, false)).toEqual({
-      durum: { ...Z.VARSAYILAN_DURUM, soru: null },
-      dusen: true,
-    });
-    expect(screen.getByText(/yetki gerekir, uygulanmadı/)).toBeTruthy();
   });
 
   it('OZ20 S8 route düzeyi istek: çip, Route’lar sütunu, Trafik satırı, kart, şerit, CSV', async () => {
@@ -1578,8 +1479,8 @@ describe('SPA Envanter Özeti', () => {
       'ölçülemedi: router bu route için seri üretmedi 1',
       'Dynatrace',
     ]);
-    const [yetkisizCsv] = Z.csvSatirlari([{ ...odeme, s8: null, sinif: null }]);
-    expect(yetkisizCsv[i + 1]).toBe('yetki gerekir');
+    const [s8sizCsv] = Z.csvSatirlari([{ ...odeme, s8: null }]);
+    expect(s8sizCsv[i + 1]).toBe('');
     expect(Z.csvSatirlari([BILGI])[0].slice(i, i + 2)).toEqual(['', '']);
   });
 
@@ -1701,9 +1602,8 @@ describe('SPA Envanter Özeti', () => {
     );
   });
 
-  it('OZ22 route’suz: ölçülmediyse kart tıklanmaz; sezgi gereksizse gizli; Admin olmayana da kart', async () => {
+  it('OZ22 route’suz: ölçülmediyse kart tıklanmaz; sezgi gereksizse gizli', async () => {
     const g = ozet({
-      yetki: { admin: false },
       routesuz: {
         durum: 'tablo-yok',
         sebep: 'dbo.BMW_Spa_Discovery_NoRoute tablosu yok',
@@ -1717,7 +1617,6 @@ describe('SPA Envanter Özeti', () => {
     });
     g.kartlar = {
       ...g.kartlar,
-      s1: { yetkiYok: true },
       rs: { sayi: 0, kirilim: {}, dogrulanmali: 0 },
     };
     kur(g);
@@ -1730,7 +1629,7 @@ describe('SPA Envanter Özeti', () => {
     );
     expect(screen.getByTestId('ozet-routesuz-kesin').textContent).toContain('NoRoute tablosu yok');
     expect(screen.queryByTestId('ozet-routesuz')).toBeNull();
-    // Admin, sezgi gereksiz (her cluster tam ölçüldü): aday bölümü gizli.
+    // Sezgi gereksiz (her cluster tam ölçüldü): aday bölümü gizli.
     const a = ozet({
       routesuzAday: { olculemedi: false, sebep: null, sayi: 0, satirlar: [], gereksiz: true },
     });
@@ -1742,7 +1641,7 @@ describe('SPA Envanter Özeti', () => {
     expect(screen.getAllByTestId('ozet-kart-rs-sayi').at(-1)!.textContent).toBe('0');
   });
 
-  it('OZ23 N4 non-PROD yanlış Nginx: kart, alt süzgeç, kurulum hücresi, ölçülemedi, CSV, ayrıntı, yetki', async () => {
+  it('OZ23 N4 non-PROD yanlış Nginx: kart, alt süzgeç, kurulum hücresi, ölçülemedi, CSV, ayrıntı', async () => {
     const taraf = (
       o: Partial<SpaOzetNpKurulum['internet']> = {},
     ): SpaOzetNpKurulum['internet'] => ({
@@ -1983,41 +1882,6 @@ describe('SPA Envanter Özeti', () => {
     const vs = screen.getByTestId('ozet-veri-sagligi');
     fireEvent.click(within(vs).getByRole('button', { name: /kaynak taze/ }));
     expect(within(vs).getByTestId('ozet-np-taranmayan').textContent).toContain('(ilk 1 / 120)');
-  });
-
-  it('OZ23b N4 Admin dışı: np kartı yetki gerekir, ?soru=np45 uygulanmaz, kurulum hücresi görünür', async () => {
-    const PANEL = satir('panel-test', 'panel-ui', {
-      sinif: null,
-      nd: null,
-      npKurulum: {
-        kapsam: 'olculdu',
-        sebep: null,
-        internet: { n: 2, taranan: 2, var: 1, iz: 0, olculemeyen: 0, durum: 'var' },
-        intranet: { n: 1, taranan: 1, var: 0, iz: 0, olculemeyen: 0, durum: 'yok' },
-        ortamDisi: 0,
-        rpTanim: false,
-      },
-    });
-    const g = ozet({ yetki: { admin: false }, satirlar: [PANEL] });
-    g.kartlar = {
-      ...g.kartlar,
-      np4: { yetkiYok: true },
-      np5: { yetkiYok: true },
-      np45: { yetkiYok: true },
-    };
-    kur(g);
-    goster('/nginx-console?tab=spadiscovery&soru=np45');
-    await screen.findByTestId('ozet-tablo');
-    expect(screen.getByTestId('ozet-kart-np45-sayi').textContent).toBe('yetki gerekir');
-    for (const k of ['np4', 'np5', 'np45'] as const) expect(Z.SINIF_SORULARI.has(k)).toBe(true);
-    expect(Z.yetkiyeGore({ ...Z.VARSAYILAN_DURUM, soru: 'np45' }, false).durum.soru).toBeNull();
-    expect(Z.yetkiyeGore({ ...Z.VARSAYILAN_DURUM, sorun: ['np45'] }, false).durum.sorun).toEqual(
-      [],
-    );
-    expect(screen.getByText(/yetki gerekir, uygulanmadı/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Yalnız sorunlu/ }));
-    expect(screen.getByTestId('ozet-np-mini').textContent).toContain('Int 1/2');
-    expect(Z.csvSatirlari([PANEL])[0][Z.CSV_BASLIK.indexOf('Yerleşim')]).toBe('yetki gerekir');
   });
 
   it('OZ24 ölçülemeyen “uygun / yok” yazmaz: düz kurulum, route’suz RP, eksik bağlantı günü, host’suz route', () => {

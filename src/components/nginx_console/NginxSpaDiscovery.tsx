@@ -772,12 +772,6 @@ const RP_NEDEN_KISA: Record<string, string> = {
   'hedef-cozulemedi': 'hedef çözülemedi',
   belirsiz: 'birden çok namespace',
 };
-/** RP servisi metni (ipucu / ayrıntı): grup adı tek servis değilse söylenir. */
-const rpServisMetni = (a: NgSpaApp) =>
-  (a.rpServis || []).join(', ') +
-  (a.rpServisGrup
-    ? ' (yeni PROD dizin kurulumu: servis adı okunamıyor, sunucu grubu yazıldı)'
-    : '');
 
 /** Eşleşme yolunun kısa adı (tanımlı hücrenin 2. satırı; tam metin ESLES_ADI ipucunda). */
 const ESLES_KISA: Record<string, string> = {
@@ -826,7 +820,7 @@ function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
       <Hucre
         ipucu={[
           `Internet RP'de tanımlı · ${a.rpHost || '?'} sunucu (bulunan/beklenen, ${String(a.env || '').toUpperCase()} RP'leri)`,
-          a.rpServis?.length ? `Reverse proxy: ${rpServisMetni(a)}` : '',
+          a.rpServis?.length ? `Reverse proxy: ${a.rpServis.join(', ')}` : '',
           a.rpEsles ? `Eşleşme: ${ESLES_ADI[a.rpEsles] || a.rpEsles}` : 'Eşleşme: kesin',
           a.rpSorun?.length ? `Sorun: ${a.rpSorun.join(', ')}` : '',
           ortamDisi ? `Ortam dışı: ${ortamDisiMetni(a)} (uyarı)` : '',
@@ -1114,7 +1108,7 @@ function RpAyrinti({
       </div>
       <div style={{ color: 'var(--text-secondary)' }}>
         <b>Reverse proxy</b>: {RP_ETIKET[a.rp]?.t || a.rp}
-        {a.rp === 'tanimli' && a.rpServis?.length ? ` (${rpServisMetni(a)})` : ''}
+        {a.rp === 'tanimli' && a.rpServis?.length ? ` (${a.rpServis.join(', ')})` : ''}
         {a.rpNeden ? ` — ${rpNedenMetni(a, k)}` : ''}
         {a.rp === 'tanimli' && a.rpEsles ? ` — ${ESLES_ADI[a.rpEsles] || a.rpEsles}` : ''}
         {a.rpSorun?.includes('ORTAM_DISI') ? ` — uyarı: ${ortamDisiMetni(a)}` : ''} ·{' '}

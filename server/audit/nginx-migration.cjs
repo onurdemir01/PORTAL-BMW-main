@@ -4,7 +4,8 @@
 // kalkti ve hesap da silindi. Kalanlar (tuketicileriyle):
 //   migrationGroups()                 goc gruplari (kurum ayari) - nginx-hosts.cjs, selfservice
 //   resolveTarget / buildResolverMaps proxy_pass hedefi -> (namespace, uygulama) - nginx-console/spa-rp.cjs
-//   servisOfVhost                     conf.d ad kurali - nginx-console/servis-envanter.cjs
+//   servisAnahtari / sahteServisMi    servis adi normalizasyonu (conf.d ad kurali dahil) -
+//                                     nginx-console/servis-envanter.cjs, spa-rp.cjs
 //   spaTrafik* / pencereSaat          Nginx_Spa_Traffic yuk olcumu kurali - spa-report, spa-rp
 //   SPA_RE                            spa-pattern.cjs'in yeniden ihraci (choice-sources bekcisi)
 //
@@ -436,18 +437,41 @@ function spaTrafikDurumu(idx, key, defs) {
   return o;
 }
 
-/** nginx_config_scan.sh ile ayni: "GLOMO-PROD" -> "GLOMO"; kalibi tutmazsa dosya adinin kendisi. */
-function servisOfVhost(vhost) {
-  const m = /^(.*)-([A-Za-z0-9]*)$/.exec(String(vhost || ''));
-  return m?.[1] ? m[1] : String(vhost || '');
+// SERVIS ADI NORMALIZASYONU (kullanici karari 2026-12-02): internet servis sayfalari veriden uretilir; ayni
+// servisin conf.d / tarayici / etiket yazimlari (ORNEKDIGITAL-ARK-DEV, ORNEKDIGITAL-ARK, ornekdigital-prod) TEK
+// anahtara iner. Sondaki ortam eki ve platform alt eki (ARK) art arda atilir; anahtar buyuk harf, ekranda da
+// ayni ad yazilir. Ad yalniz eklerden olusuyorsa (or. 'PROD') oldugu gibi kalir (bos ad uydurulmaz).
+const SERVIS_ORTAM_EKLERI = Object.freeze(['PROD', 'PREPROD', 'UAT', 'TEST', 'QA', 'DEV', 'EDU']);
+const SERVIS_ALT_EKLERI = Object.freeze(['ARK']);
+const SERVIS_EK_RE = new RegExp(`-(${[...SERVIS_ORTAM_EKLERI, ...SERVIS_ALT_EKLERI].join('|')})$`);
+
+/**
+ * Servis adi (conf.d vhost'u, Nginx_Config_Audit.service ya da sunucu etiketi) -> servis anahtari.
+ * @param {unknown} ad
+ * @returns {string} buyuk harf, ortam / platform eksiz; bos girdi -> ''
+ */
+function servisAnahtari(ad) {
+  let s = String(ad == null ? '' : ad)
+    .trim()
+    .toUpperCase();
+  for (let m = SERVIS_EK_RE.exec(s); m && m.index > 0; m = SERVIS_EK_RE.exec(s))
+    s = s.slice(0, m.index);
+  return s;
 }
+
+// Filo adi olan sunucu etiketi (NON-GLOMO) bir servis DEGILDIR: servis sayfasi olmaz, servis conf.d'den cozulur.
+const SAHTE_SERVIS_RE = /^NON[-_ ]?GLOMO$/;
+/** Etiket / ad bir servis degil, filo adi mi (NON-GLOMO). */
+const sahteServisMi = (ad) => SAHTE_SERVIS_RE.test(servisAnahtari(ad));
+
 module.exports = {
   resolveTarget,
   buildResolverMaps,
   migrationGroups,
-  // conf.d ad kurali (<SERVIS>-<ORTAM>): SPA Uygulamalari > Envanter > Servisler de ayni kurali
-  // kullanir (kopyalanmaz).
-  servisOfVhost,
+  // conf.d ad kurali (<SERVIS>-<ORTAM>) + servis adi normalizasyonu: SPA Uygulamalari > Envanter > Servisler
+  // ve RP servisi ayni kurali kullanir (kopyalanmaz).
+  servisAnahtari,
+  sahteServisMi,
   SPA_RE,
   _hostOf: hostOf,
   // Yuk olcumu ortak kurali (spa-report/index.cjs + spa-rp.cjs).

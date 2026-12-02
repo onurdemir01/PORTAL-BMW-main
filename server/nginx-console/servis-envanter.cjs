@@ -7,7 +7,7 @@
 // networkDomain=internet olmamali: "intranete donusturulmeli" envanteri (Kural A).
 //
 // SERVIS NEREDEN: dokum betigi ve @@SPAPKG sozlesmesi DEGISMEZ. Servis, dokumde zaten olan conf
-// iceriginden cikarilir: conf.d/<SERVIS>-<ORTAM>.conf (ad kurali nginx-migration servisOfVhost) icindeki
+// iceriginden cikarilir: conf.d/<SERVIS>-<ORTAM>.conf (ad kurali nginx-migration servisAnahtari: ortam / ARK eki atilir) icindeki
 // location bloklari, include ettigi application-confs/*.conf dosyalari ve oradaki
 // .../applications/<ns>/<app> yolu. Bir conf'un gosterdigi (tanimli=1) ama hicbir servis conf'una
 // baglanamayan dizin servis '?' olur (uydurulmaz).
@@ -46,7 +46,7 @@
 'use strict';
 
 const { varsayilanSira } = require('../util/siralama.cjs');
-const { servisOfVhost } = require('../audit/nginx-migration.cjs');
+const { servisAnahtari } = require('../audit/nginx-migration.cjs');
 const { sunucuDurumu, uygulamaSatiri, TAZE_SAAT } = require('./paket-tutarlilik.cjs');
 const { ndEtkin, ndBayatMi, sinifKarari, nginxOneki } = require('./spa-envanter-ozet.cjs');
 const { ndBilinen } = require('../app-hub/filo.cjs');
@@ -57,7 +57,6 @@ const UYG_YOL_RE = /\/applications\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)/g;
 const MAX_DERINLIK = 6;
 const BAGLANAMADI = '?';
 const HOST_KIPI = '@host';
-const YETKI_YOK = 'yetki-yok';
 
 const L = (s) => String(s == null ? '' : s).toLowerCase();
 const tekilSirali = (liste) => [...new Set(liste)].sort(varsayilanSira);
@@ -249,7 +248,7 @@ function servisHaritasi(ozet) {
       servisDosyalari.push({
         yol: y,
         vhost: m[1],
-        servis: servisOfVhost(m[1]).toUpperCase(),
+        servis: servisAnahtari(m[1]),
         env: so[2].toUpperCase(),
       });
   }
@@ -499,10 +498,8 @@ function servisAnahtarlari(bilgiler) {
 
 const SORUN_SIRA = { eksik: 0, farkli: 1, olculemedi: 2, esit: 3, ayni: 3 };
 
-/** Yetkisi olmayana kirpilmis networkDomain (yetki-yok) sorun sayilmaz; sira da onu ele vermez. */
 function satirSorunlu(r) {
-  const ndSorun = r.uygunlukSebep !== YETKI_YOK && r.uygunluk !== 'uygun';
-  return r.tanimDurumu !== 'esit' || r.surumDurumu !== 'ayni' || ndSorun;
+  return r.tanimDurumu !== 'esit' || r.surumDurumu !== 'ayni' || r.uygunluk !== 'uygun';
 }
 
 const satirKarsilastir = (a, b) =>
@@ -827,52 +824,6 @@ function kuralAHesapla(g) {
   };
 }
 
-// ── Yetki ───────────────────────────────────────────────────────────────────────────────────
-
-/**
- * SAF: Admin olmayana giden yanit. /spa-discovery/envanter/servis spadiscovery sekmesine bagli
- * (2026-11-30, SPA Uygulamalari > Envanter); networkDomain App Hub'da yalniz Admin'e acik (app-hub/index.cjs YETKI), Kural A SPA Kesfi verisini tasir (spadiscovery sekmesi). Bu
- * iki kapinin verisi Admin disina gitmez: ND alanlari bosaltilir, uygunluk 'bilinmiyor' (yetki-yok),
- * Kural A ve kaynak ayrintisi cikarilir; sira ND'yi ele vermesin diye yeniden siralanir.
- */
-function yetkiyeGoreKirp(yanit, admin) {
-  if (admin) return yanit;
-  const bosNd = {
-    deger: null,
-    durum: null,
-    varsayilan: false,
-    eksikCluster: 0,
-    eslesme: YETKI_YOK,
-    namespace: null,
-    bayat: false,
-    okumaZamani: null,
-  };
-  const filolar = (yanit.filolar || []).map((f) => ({
-    ...f,
-    servisler: f.servisler.map((sv) => {
-      const uygulamalar = sv.uygulamalar
-        .map((r) => ({
-          ...r,
-          networkDomain: bosNd,
-          uygunluk: 'bilinmiyor',
-          uygunlukSebep: YETKI_YOK,
-          kismi: false,
-          uyumsuzluk: null,
-          hukumKaynagi: null,
-        }))
-        .sort(satirKarsilastir);
-      return { ...sv, sayac: { ...sv.sayac, ndIhlal: 0, ndBilinmiyor: 0 }, uygulamalar };
-    }),
-  }));
-  return {
-    ...yanit,
-    filolar,
-    nd: { sonKosu: null, kesildi: false, okunamadi: null, yetkiYok: true },
-    spa: { okunamadi: null, hesaplandi: null },
-    kuralA: null,
-  };
-}
-
 module.exports = {
   ifadeler,
   includeHedefleri,
@@ -884,10 +835,8 @@ module.exports = {
   servisEnvanterHesapla,
   filoTanimKumesi,
   kuralAHesapla,
-  yetkiyeGoreKirp,
   KOVALAR,
   INTERNET_FILOLARI,
   BAGLANAMADI,
   HOST_KIPI,
-  YETKI_YOK,
 };
