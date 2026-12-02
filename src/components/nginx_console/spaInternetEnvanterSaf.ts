@@ -138,26 +138,52 @@ const surumMetni = (c: NcServisSatiri['hucreler'][string] | undefined) => {
   return { metin: c.version || 'sürüm yok', olcum: false };
 };
 
-/** Paket sürümü: eşitse tek sürüm; değilse sunucu:sürüm listesi (çoğunluktan farklı olan vurgulu). */
+/**
+ * Paket sürümü: filonun HER sunucusu ölçülüp aynıysa tek sürüm (onay işaretiyle); değilse sunucu:sürüm listesi
+ * (çoğunluktan farklı ya da sıkıştırması eski olan vurgulu, ölçülemeyen kesik çerçeveli). Ölçülemeyen sunucu varken
+ * "hepsinde aynı" denmez (doğrulama bulgusu 2026-12-02: surumKismi tek sürüm gösteriyordu).
+ */
 export function surumKarari(r: NcServisSatiri, hostlar: readonly string[]): SurumKarari {
   const cogunluk = new Set(r.varyantlar[0]?.hosts || []);
-  if (r.surumDurumu === 'ayni' && r.varyantlar.length === 1)
+  const bayat = new Set(r.sikistirmaBayat || []);
+  const hepsiOlculdu =
+    hostlar.length > 0 && hostlar.every((h) => cogunluk.has(h) && r.hucreler[h]?.paket === 'var');
+  if (
+    r.surumDurumu === 'ayni' &&
+    r.varyantlar.length === 1 &&
+    !r.surumKismi &&
+    !bayat.size &&
+    hepsiOlculdu
+  )
     return {
       tek: r.varyantlar[0].version || 'sürüm yok',
       liste: [],
       ipucu: `Paket ${fmtNumber(hostlar.length)} sunucunun hepsinde aynı (sürüm, içerik ve config).`,
     };
   const liste = hostlar.map((h) => {
-    const c = r.hucreler[h];
-    const m = surumMetni(c);
-    const farkli = !m.olcum && !cogunluk.has(h);
-    return { host: h, metin: m.metin, farkli, olcum: m.olcum };
+    const m = surumMetni(r.hucreler[h]);
+    const eski = !m.olcum && bayat.has(h);
+    const farkli = !m.olcum && (!cogunluk.has(h) || eski);
+    return {
+      host: h,
+      metin: eski ? `${m.metin} (sıkıştırma eski)` : m.metin,
+      farkli,
+      olcum: m.olcum,
+    };
   });
-  const ipucu =
-    r.varyantlar.length > 1 && r.fark.length && !r.fark.includes('version')
-      ? 'Sürüm adı aynı, ama dosya içeriği ya da config farklı.'
-      : '';
-  return { tek: null, liste, ipucu };
+  const notlar: string[] = [];
+  if (r.varyantlar.length > 1 && r.fark.length && !r.fark.includes('version'))
+    notlar.push('Sürüm adı aynı, ama dosya içeriği ya da config farklı.');
+  if (bayat.size)
+    notlar.push(
+      `Sıkıştırılmış dosyalar (.gz/.br) kaynağından eski: ${[...bayat].join(', ')}. İstemci eski içeriği alabilir.`,
+    );
+  const olcumsuz = liste.filter((x) => x.olcum).map((x) => x.host);
+  if (olcumsuz.length)
+    notlar.push(
+      `Ölçülemeyen sunucu: ${olcumsuz.join(', ')}. Yalnız ölçülen sunucular karşılaştırıldı.`,
+    );
+  return { tek: null, liste, ipucu: notlar.join('\n') };
 }
 
 /** Çoğunluk tanım imzasından farklı (ya da tanımı / paketi olmayan) sunucular. */
@@ -185,7 +211,26 @@ export function esitlikKarari(r: NcServisSatiri, hostlar: readonly string[]): Ka
     return karar({
       metin: `${fmtNumber(farkli.length)} sunucuda farklı`,
       ton: 'kotu',
-      ipucu: `Tanımı ya da paketi çoğunluktan farklı: ${farkli.join(', ')}`,
+      ipucu: `Tanımı ya da paketi çoğunluktan farklı: ${farkli.join(', ')}${
+        r.sikistirmaBayat?.length
+          ? `\nSıkıştırması (.gz/.br) eski: ${r.sikistirmaBayat.join(', ')}`
+          : ''
+      }`,
+    });
+  // Ölçülmüş fark, ama sunucu adı çoğunluk karşılaştırmasından çıkmıyor (tek varyant + eski .gz/.br): ölçülemedi
+  // DEĞİL, ne farklıysa o yazılır (doğrulama bulgusu 2026-12-02).
+  const bayat = r.sikistirmaBayat || [];
+  if (r.fark.includes('sikistirma') && bayat.length && r.surumDurumu === 'farkli')
+    return karar({
+      metin: `${fmtNumber(bayat.length)} sunucuda sıkıştırma eski`,
+      ton: 'kotu',
+      ipucu: `Paket aynı, ama sıkıştırılmış dosyalar (.gz/.br) kaynağından eski: ${bayat.join(', ')}. İstemci eski içeriği alabilir.`,
+    });
+  if (['farkli', 'eksik'].includes(r.surumDurumu) || ['farkli', 'eksik'].includes(r.tanimDurumu))
+    return karar({
+      metin: 'farklı',
+      ton: 'kotu',
+      ipucu: `Ölçülen sunucular arasında fark var${r.fark.length ? ` (${r.fark.join(', ')})` : ''}.`,
     });
   if (r.tanimDurumu === 'esit' && r.surumDurumu === 'ayni' && !r.surumKismi)
     return karar({
@@ -205,6 +250,9 @@ export function esitlikKarari(r: NcServisSatiri, hostlar: readonly string[]): Ka
 }
 
 // ── CORS ve NO_CACHE ─────────────────────────────────────────────────────────────────────
+
+const KAPSAM_YOK =
+  "Tanım bir servis vhost'una bağlanamadı; hangi vhost'un sunduğu bilinmiyor (kendi vhost'undaki değer buraya yazılmaz).";
 
 const kismiNotu = (o: { kismi?: boolean; olculemeyen: string[] }) =>
   o.kismi && o.olculemeyen.length ? `\nÖlçülemeyen sunucu: ${o.olculemeyen.join(', ')}` : '';
@@ -229,7 +277,9 @@ function corsTekMetni(c: Omit<NcCorsHucre, 'durum'> & { durum: string }): Karar 
       ipucu:
         c.durum === 'bos'
           ? `CORS map'i var, ama izinli origin yok.${c.nullOrigin ? ' Yalnız "null" origin izinli.' : ''}`
-          : "Uygulamanın CORS map'i yok. Şablondaki CORS başlık satırları tek başına izin vermez.",
+          : c.neden === 'baslik-yok'
+            ? "Uygulamanın CORS map'i var, ama bu servis vhost'u CORS başlığı göndermiyor."
+            : "Uygulamanın CORS map'i yok. Şablondaki CORS başlık satırları tek başına izin vermez.",
     });
   return null;
 }
@@ -237,7 +287,11 @@ function corsTekMetni(c: Omit<NcCorsHucre, 'durum'> & { durum: string }): Karar 
 /** CORS sütunu (filo özeti). */
 export function corsKarari(o: NcFiloOzetiOf<NcCorsHucre> | undefined): Karar {
   if (!o || o.durum === 'olculemedi')
-    return olculemedi('CORS map ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.');
+    return olculemedi(
+      o?.neden === 'kapsam-yok'
+        ? KAPSAM_YOK
+        : 'CORS map ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.',
+    );
   if (o.durum === 'farkli')
     return karar({
       metin: 'sunucularda farklı',
@@ -254,7 +308,11 @@ export function corsKarari(o: NcFiloOzetiOf<NcCorsHucre> | undefined): Karar {
 /** NO_CACHE sütunu (filo özeti). */
 export function noCacheKarari(o: NcFiloOzetiOf<NcNoCacheHucre> | undefined): Karar {
   if (!o || o.durum === 'olculemedi')
-    return olculemedi('NO_CACHE ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.');
+    return olculemedi(
+      o?.neden === 'kapsam-yok'
+        ? KAPSAM_YOK
+        : 'NO_CACHE ölçülemedi: conf içeriği dökümde eksik ya da sunucu ölçülemedi.',
+    );
   if (o.durum === 'farkli')
     return karar({
       metin: 'sunucularda farklı',
@@ -293,6 +351,26 @@ export function ozetSatiriBul(
   return null;
 }
 
+/** rpReq7'nin alt sınır olma nedenleri (sunucu: spa-rp KODLAR.rpIstekNeden). */
+const ALT_SINIR_METNI: Record<string, string> = {
+  pencere: 'ölçülen pencere 7 günden kısa ya da log örneklendi',
+  'eslesmeyen-host': 'sunucuda hiçbir uygulamaya yazılamayan istek var',
+  'kaynak-yok': 'ölçüm kaynağı olmayan tanım da var',
+  ayrilamaz: 'uygulamaya ayrılamayan (paylaşımlı) tanım da var',
+  'host-taranmadi': 'ortamın bir RP sunucusu son taramada yok',
+};
+
+/** Sayının alt sınır olduğu nedenler (boşsa sayı tamdır). */
+export function istekAltSinir(t: NonNullable<SpaOzetSatir['trafik']>): string[] {
+  const kodlar: string[] = t.rpIstekNeden || [];
+  const out = kodlar.map((n) => ALT_SINIR_METNI[n] || n);
+  if (t.rpPencereSa != null && t.rpPencereSa < 168 && !kodlar.includes('pencere'))
+    out.push(`ölçülen en kısa pencere ${fmtNumber(t.rpPencereSa)} saat (7 günden kısa)`);
+  const m = /^(\d+)\/(\d+)$/.exec(t.rpOlcum || '');
+  if (m && m[1] !== m[2]) out.push(`ölçülen tanım ${m[1]}/${m[2]}`);
+  return out;
+}
+
 /** İstek (7 gün) sütunu: Nginx_Spa_Traffic location / host satırları (spa-rp rpIstek); uygulama toplamı. */
 export function istekKarari(b: OzetBagi): Karar {
   if (b.durum === 'yukleniyor') return karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' });
@@ -302,11 +380,18 @@ export function istekKarari(b: OzetBagi): Karar {
   const t = b.satir.trafik;
   const not = '\nUygulamanın tüm tanımlarının toplamı (Nginx trafik taraması, son 7 gün).';
   switch (t.rpIstek) {
-    case 'var':
-      return karar({
-        metin: t.rpReq7 == null ? 'var' : fmtNumber(t.rpReq7),
-        ipucu: `Son 7 günde istek var.${not}`,
-      });
+    case 'var': {
+      const sayi = t.rpReq7 == null ? 'var' : fmtNumber(t.rpReq7);
+      // Sayı alt sınırsa tam sayı gibi yazılmaz (doğrulama bulgusu 2026-12-02).
+      const alt = istekAltSinir(t);
+      if (alt.length)
+        return karar({
+          metin: t.rpReq7 == null ? 'var' : `≥ ${sayi}`,
+          ton: 'uyari',
+          ipucu: `Son 7 günde istek var; sayı alt sınır: ${alt.join('; ')}.${not}`,
+        });
+      return karar({ metin: sayi, ipucu: `Son 7 günde istek var.${not}` });
+    }
     case 'yok':
       return karar({ metin: '0', ipucu: `Ölçüldü: son 7 günde istek yok.${not}` });
     case 'kismi':
@@ -332,4 +417,27 @@ export function istekKarari(b: OzetBagi): Karar {
     default:
       return olculemedi('Trafik taraması hata verdi ya da sunucu taranmadı (bilinmiyor).');
   }
+}
+
+/**
+ * İstek uygulama toplamıdır: aynı sayfada aynı uygulamanın ikinci ve sonraki satırları sayıyı tekrar etmez
+ * (satırlar toplanınca çift sayılmasın). Dönüş: tekrar satır id'si -> sayının yazıldığı satırın location'ı.
+ */
+export function istekTekrarlari(satirlar: readonly Satir[]): Map<string, string | null> {
+  const ilk = new Map<string, string | null>();
+  const out = new Map<string, string | null>();
+  for (const s of satirlar) {
+    if (ilk.has(s.r.key)) out.set(s.id, ilk.get(s.r.key) ?? null);
+    else ilk.set(s.r.key, s.location);
+  }
+  return out;
+}
+
+/** Tekrar satırının istek hücresi. */
+export function istekTekrarKarari(ilkLocation: string | null): Karar {
+  return karar({
+    metin: 'aynı uygulama',
+    soluk: true,
+    ipucu: `İstek uygulamanın toplamıdır; ${ilkLocation ?? 'ilk'} satırında yazıldı (location başına ayrı sayı yok).`,
+  });
 }

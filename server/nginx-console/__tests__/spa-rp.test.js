@@ -1619,6 +1619,23 @@ test('SR47 host kipinde sampled=1 kovadan geliyorsa (pencere tam) neden yalniz "
   assert.deepEqual(l.rpIstekNeden, ['pencere']);
 });
 
+test('SR52 istek var iken de sayi alt sinirsa neden yazilir (Envanter > Internet ">= N"); tam olcumde yazilmaz', () => {
+  // Dogrulama bulgusu 2026-12-02: ortamin bir RP sunucusu taranmamisken 'var' + rpReq7 tam sayi gibi
+  // gosteriliyordu (SR29'un istek alan hali).
+  const disc = [A('odeme-ui-app-v1', 'odeme-prod')];
+  const hedef = 'odeme-ui-app-v1-odeme-prod.apps.fw.sirket.invalid';
+  const kos = (cfg, trf) => by(run(disc, K({ cfg, trf })))['odeme-ui-app-v1'];
+  const istek = [TRF('ORRVPP07', 'GLOMO-PROD', '/x/', { req_7d: 50 })];
+  const ankarasiz = PROD_ALL.filter((h) => !/^ORRVPAP0[3-6]$/.test(h)).map(IZ);
+  const eksik = kos([...ankarasiz, PRX('ORRVPP07', hedef)], istek);
+  assert.equal(eksik.rpIstek, 'var');
+  assert.equal(eksik.rpReq7, 50);
+  assert.deepEqual(eksik.rpIstekNeden, ['host-taranmadi'], 'var iken alt sinir nedeni yazilmadi');
+  const tam = kos([...PROD_ALL.map(IZ), PRX('ORRVPP07', hedef)], istek);
+  assert.equal(tam.rpIstek, 'var');
+  assert.equal(tam.rpIstekNeden, undefined, 'tam olcume alt sinir nedeni yazildi');
+});
+
 // ── K3 (2026-10-02): KARISIK DURUMDA RP ISTEGI YALNIZ KENDI ORTAMININ TANIMLARINDAN ──────
 // Baska ortamin olculmus istegi rpReq7Disi (bilgi) + ORTAM_DISI uyarisi; karari ve sayiyi
 // DEGISTIRMEZ. Eski davranis (toplama) geri gelirse asagidaki her vaka kirmiziya doner.

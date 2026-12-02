@@ -38,8 +38,10 @@
 //   SE19 capraz: ayni girdiyle Ozet (sinifKarari + yerlesim) ve Servisler (Kural B) ayni yerlesim hukmu
 //   SE20 girdi esitligi: Servisler ve Ozet uclari networkDomain'i AYNI kumeden (yalniz ARK cluster'lari,
 //        ayni fresh) okur; aksi halde ayni uygulamaya farkli hukum verilebilir
-//   SE21 ifadeler: yorum ilk '#'den satir sonuna atilir (cok '#'li satirda dogrusal); include / location
+//   SE22 ifadeler: yorum ilk '#'den satir sonuna atilir (cok '#'li satirda dogrusal); include / location
 //        argumani locNorm sonrasi tek bosluktan sonra okunur
+//   SE21 eski .gz/.br (paket ayni): satir sikistirmaBayat ile sunucu adlarini tasir (Envanter > Internet
+//        "N sunucuda sikistirma eski"; olculemedi denmez)
 'use strict';
 
 const { test } = require('node:test');
@@ -227,6 +229,12 @@ test('SE2 servise baglanamayan tanimli dizin "?" olur; iki servise bagli dizin c
     ['ns-prod/yetim'],
   );
   assert.equal(fl.servisler.at(-1).servis, '?', '? kovasi en sonda');
+  // Servise baglanamayan tanim: CORS / NO_CACHE'i hangi vhost'un sundugu bilinmez -> olculemedi (yok DEGIL).
+  assert.deepEqual(
+    [yetim.uygulamalar[0].cors.durum, yetim.uygulamalar[0].cors.neden],
+    ['olculemedi', 'kapsam-yok'],
+  );
+  assert.equal(yetim.uygulamalar[0].noCache.durum, 'olculemedi');
   assert.deepEqual(fl.uyarilar, [
     { kod: 'cok_servis', key: 'ns-prod/wf-a', servisler: ['OTOKREDIM', 'WEBFORMS'] },
   ]);
@@ -1126,7 +1134,7 @@ test('SE20 Servisler ve Ozet networkDomain i ayni kumeden okur (yalniz ARK)', as
   }
 });
 
-test("SE21 ifadeler: yorum ilk '#'den atilir, cok '#' dogrusal; include / location argumani", () => {
+test("SE22 ifadeler: yorum ilk '#'den atilir, cok '#' dogrusal; include / location argumani", () => {
   assert.deepEqual(SE.ifadeler('include  a.conf;  # yorum ; } {\nlocation   /x {\n#tamami\n}'), [
     { tur: 'direktif', metin: 'include a.conf' },
     { tur: 'blok', metin: 'location /x' },
@@ -1136,4 +1144,17 @@ test("SE21 ifadeler: yorum ilk '#'den atilir, cok '#' dogrusal; include / locati
   const bas = process.hrtime.bigint();
   assert.deepEqual(SE.ifadeler(cok), [{ tur: 'direktif', metin: 'listen 80' }]);
   assert.ok(process.hrtime.bigint() - bas < 1_000_000_000n, 'yorum ayiklama dogrusal degil');
+});
+
+test('SE21 eski .gz/.br: satir sikistirmaBayat sunucu adlarini tasir', () => {
+  const fl = hesapla('glomo', {
+    ORNGXP40: veri(standartDosyalar(), standartPkgs()),
+    ORNGXP41: veri(standartDosyalar(), standartPkgs({ wfA: { bayatSikistirma: 3 } })),
+  });
+  const r = satirOf(fl, 'WEBFORMS', 'ns-prod/wf-a');
+  assert.equal(r.surumDurumu, 'farkli');
+  assert.deepEqual(r.fark, ['sikistirma']);
+  assert.equal(r.varyantlar.length, 1);
+  assert.deepEqual(r.sikistirmaBayat, ['ORNGXP41']);
+  assert.deepEqual(satirOf(fl, 'WEBFORMS', 'ns-prod/wf-b').sikistirmaBayat, []);
 });

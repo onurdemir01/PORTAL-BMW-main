@@ -196,6 +196,8 @@ function ServisSayfasi({ sayfa, ozet }: { sayfa: I.Sayfa; ozet: OzetDurumu }) {
     const s = I.ozetSatiriBul(r, ozet.harita);
     return s ? { durum: 'satir', satir: s } : { durum: 'satir-yok' };
   };
+  // İstek uygulama toplamıdır: aynı uygulamanın sonraki satırları sayıyı tekrar etmez.
+  const tekrar = I.istekTekrarlari(sayfa.satirlar);
   return (
     <div className="space-y-2" data-testid={`internet-sayfa-${sayfa.id}`}>
       <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
@@ -256,7 +258,15 @@ function ServisSayfasi({ sayfa, ozet }: { sayfa: I.Sayfa; ozet: OzetDurumu }) {
                   <OcpHucre k={ocpKarari(bag, 'prod')} />
                 </Td>
                 <Td align="right">
-                  <KararHucre k={I.istekKarari(bag)} testId="istek" sayi />
+                  <KararHucre
+                    k={
+                      tekrar.has(s.id)
+                        ? I.istekTekrarKarari(tekrar.get(s.id) ?? null)
+                        : I.istekKarari(bag)
+                    }
+                    testId="istek"
+                    sayi
+                  />
                 </Td>
                 <Td>
                   <KararHucre k={I.corsKarari(s.r.cors)} testId="cors" />

@@ -8,6 +8,10 @@
 //   CN4 olculemeyen harita (eksik icerik / kirik include) 'yok' demez, olculemedi der
 //   CN5 filo ozeti: ayni -> deger; farkli -> farkli + sunucu basina; olculemeyen varsa kismi; hic olculen yok -> olculemedi
 //   CN6 uctan uca: servisEnvanterHesapla satiri cors / noCache ozetini tasir
+//   CN7 KAPSAM (dogrulama bulgusu 2026-12-02): NO_CACHE ve CORS basligi servis vhost'u basina; uygulamanin kendi
+//       vhost'undaki NO_CACHE / CORS paylasilan servis vhost'unda var DEMEZ (map var, baslik yok -> yok
+//       'baslik-yok'); servise baglanamayan tanim olculemedi 'kapsam-yok'
+//   CN8 filo ozeti yalniz uygulamanin tanimli oldugu sunuculardan: tanimsiz sunucu kismi / olculemeyen DEGIL
 'use strict';
 
 const { test } = require('node:test');
@@ -130,14 +134,14 @@ function dosyalar(o = {}) {
 
 test('CN1 CORS map: * -> tum; liste -> N origin (localhost sayilmaz); bos; null origin bayragi', () => {
   const h = SE.servisHaritasi(ozetOf(dosyalar()));
-  assert.deepEqual(CN.uygulamaHucresi(h, 'ns-prod', 'app-a').cors, {
+  assert.deepEqual(CN.uygulamaHucresi(h, 'ORNEK', 'ns-prod', 'app-a').cors, {
     durum: 'liste',
     origins: ['a\\.ornek\\.invalid', 'b\\.ornek\\.invalid'],
     nullOrigin: false,
   });
   const yildiz = SE.servisHaritasi(ozetOf(dosyalar({ originler: '*' })));
-  assert.equal(CN.uygulamaHucresi(yildiz, 'ns-prod', 'app-a').cors.durum, 'tum');
-  assert.deepEqual(CN.uygulamaHucresi(yildiz, 'ns-prod', 'app-a').cors.origins, []);
+  assert.equal(CN.uygulamaHucresi(yildiz, 'ORNEK', 'ns-prod', 'app-a').cors.durum, 'tum');
+  assert.deepEqual(CN.uygulamaHucresi(yildiz, 'ORNEK', 'ns-prod', 'app-a').cors.origins, []);
   // ACCESS_CONTROL_ALLOW_ORIGIN bos: map var, yalniz localhost -> hicbir origin'e izin yok
   const bos = CN.mapHukmu([
     "~*^http:\\/\\/localhost(:[0-9]+) '*'",
@@ -158,21 +162,21 @@ test('CN2 yanlis pozitif: add_header Access-Control-Allow-Origin CORS kaniti deg
     dosyalar()[`${P}/conf.d/application-confs/ornek-app-b-ns-prod.conf`],
     /Access-Control-Allow-Origin/,
   );
-  assert.deepEqual(CN.uygulamaHucresi(h, 'ns-prod', 'app-b').cors, { durum: 'yok' });
+  assert.deepEqual(CN.uygulamaHucresi(h, 'ORNEK', 'ns-prod', 'app-b').cors, { durum: 'yok' });
   const ikiMap = SE.servisHaritasi(ozetOf(dosyalar({ bMap: '*' })));
-  assert.equal(CN.uygulamaHucresi(ikiMap, 'ns-prod', 'app-b').cors.durum, 'tum');
+  assert.equal(CN.uygulamaHucresi(ikiMap, 'ORNEK', 'ns-prod', 'app-b').cors.durum, 'tum');
 });
 
 test('CN3 NO_CACHE: no-cache js location var; genel statik blok ve cache li js location yok', () => {
   const h = SE.servisHaritasi(ozetOf(dosyalar()));
-  assert.deepEqual(CN.uygulamaHucresi(h, 'ns-prod', 'app-a').noCache, {
+  assert.deepEqual(CN.uygulamaHucresi(h, 'ORNEK', 'ns-prod', 'app-a').noCache, {
     durum: 'var',
     dosyalar: ['main', 'remoteEntry'],
   });
   // app-b: (remoteEntry)\.js$ location'i var ama no-cache degil; genel \.(js|...)$ blogu da var
-  assert.deepEqual(CN.uygulamaHucresi(h, 'ns-prod', 'app-b').noCache, { durum: 'yok' });
+  assert.deepEqual(CN.uygulamaHucresi(h, 'ORNEK', 'ns-prod', 'app-b').noCache, { durum: 'yok' });
   const yok = SE.servisHaritasi(ozetOf(dosyalar({ noCache: '' })));
-  assert.deepEqual(CN.uygulamaHucresi(yok, 'ns-prod', 'app-a').noCache, { durum: 'yok' });
+  assert.deepEqual(CN.uygulamaHucresi(yok, 'ORNEK', 'ns-prod', 'app-a').noCache, { durum: 'yok' });
   // nginx_deployment_spa sablonu (host kipi): location ~* /(a|b)\.js$ + root .../applications/<ns>/<app>/
   const t = CN.confTara(
     new Map([
@@ -187,27 +191,32 @@ test('CN3 NO_CACHE: no-cache js location var; genel statik blok ve cache li js l
       ],
     ]),
     SE.ifadeler,
+    new Map([['@host', new Set(['x.conf'])]]),
   );
-  assert.deepEqual(t.noCache, { 'ns-prod/app-c': ['remoteEntry'] });
+  assert.deepEqual(t.noCache, { '@host': { 'ns-prod/app-c': ['remoteEntry'] } });
 });
 
 test('CN4 olculemeyen harita yok demez: eksik icerik ve kirik include olculemedi', () => {
-  assert.deepEqual(CN.uygulamaHucresi(null, 'ns-prod', 'app-a'), {
-    cors: { durum: 'olculemedi' },
-    noCache: { durum: 'olculemedi' },
+  assert.deepEqual(CN.uygulamaHucresi(null, 'ORNEK', 'ns-prod', 'app-a'), {
+    cors: { durum: 'olculemedi', neden: 'harita-yok' },
+    noCache: { durum: 'olculemedi', neden: 'harita-yok' },
   });
   const h = SE.servisHaritasi(ozetOf(dosyalar()));
   assert.equal(
-    CN.uygulamaHucresi({ ...h, ok: false }, 'ns-prod', 'app-a').cors.durum,
+    CN.uygulamaHucresi({ ...h, ok: false }, 'ORNEK', 'ns-prod', 'app-a').cors.durum,
     'olculemedi',
   );
-  const kirik = { ...h, kirikInclude: ['conf.d/eksik.conf'] };
-  assert.deepEqual(CN.uygulamaHucresi(kirik, 'ns-prod', 'app-b'), {
-    cors: { durum: 'olculemedi' },
-    noCache: { durum: 'olculemedi' },
+  const kirik = {
+    ...h,
+    kirikInclude: ['conf.d/eksik.conf'],
+    kirikServis: { ORNEK: ['conf.d/eksik.conf'] },
+  };
+  assert.deepEqual(CN.uygulamaHucresi(kirik, 'ORNEK', 'ns-prod', 'app-b'), {
+    cors: { durum: 'olculemedi', neden: 'kirik-include' },
+    noCache: { durum: 'olculemedi', neden: 'kirik-include' },
   });
   // olculmus deger kirik include'dan etkilenmez
-  assert.equal(CN.uygulamaHucresi(kirik, 'ns-prod', 'app-a').cors.durum, 'liste');
+  assert.equal(CN.uygulamaHucresi(kirik, 'ORNEK', 'ns-prod', 'app-a').cors.durum, 'liste');
 });
 
 test('CN5 filo ozeti: ayni, farkli, kismi, hic olculmedi', () => {
@@ -270,4 +279,108 @@ test('CN6 uctan uca: servis satiri cors / noCache ozetini tasir; dokumu olmayan 
   assert.equal(b.cors.durum, 'yok');
   assert.equal(b.noCache.durum, 'yok');
   assert.equal(a.hucreler.H1.cors.durum, 'liste');
+});
+
+// Uygulamanin kendi vhost'u (nginx_deployment_spa host kipi): map + CORS basligi + NO_CACHE location'i.
+// Paylasilan servis vhost'u (SVC-PROD) ayni dizine yalniz alias ile gider: NO_CACHE ve CORS basligi YOK.
+function kapsamDosyalari(o = {}) {
+  const kok = `${P}/applications/myns/myapp/`;
+  return {
+    [`${P}/conf.d/myapp-myns.conf`]: [
+      corsMaplari('myapp_myns', '*'),
+      'server {',
+      '  listen 443 ssl;',
+      `  include ${P}/conf.d/application-confs/myapp-myns.conf;`,
+      '}',
+    ].join('\n'),
+    [`${P}/conf.d/application-confs/myapp-myns.conf`]: [
+      'location ~* /(remoteEntry|main)\\.js$ {',
+      corsBasliklari('myapp_myns'),
+      "  add_header Cache-Control 'no-cache';",
+      `  root ${kok};`,
+      '}',
+      'location / {',
+      corsBasliklari('myapp_myns'),
+      `  alias ${kok};`,
+      '}',
+    ].join('\n'),
+    [`${P}/conf.d/SVC-PROD.conf`]: [
+      'server {',
+      '  listen 443 ssl;',
+      '  location /myapp/ {',
+      o.svcBaslik ? corsBasliklari('myapp_myns') : null,
+      `    alias ${kok};`,
+      '  }',
+      '}',
+    ]
+      .filter((x) => x !== null)
+      .join('\n'),
+  };
+}
+
+test('CN7 kapsam: kendi vhost undaki NO_CACHE / CORS paylasilan servis vhost unda var demez', () => {
+  const h = SE.servisHaritasi(ozetOf(kapsamDosyalari()));
+  assert.deepEqual(
+    [...new Set(h.kayitlar['myns/myapp'].map((k) => k.servis))].sort((a, b) => a.localeCompare(b)),
+    ['@host', 'SVC'],
+  );
+  // Kendi vhost'u: olculmus deger.
+  assert.deepEqual(CN.uygulamaHucresi(h, '@host', 'myns', 'myapp'), {
+    cors: { durum: 'tum', origins: [], nullOrigin: false },
+    noCache: { durum: 'var', dosyalar: ['main', 'remoteEntry'] },
+  });
+  // Paylasilan servis vhost'u: NO_CACHE yok; map http duzeyinde var ama bu vhost basligi gondermiyor.
+  assert.deepEqual(CN.uygulamaHucresi(h, 'SVC', 'myns', 'myapp'), {
+    cors: { durum: 'yok', neden: 'baslik-yok' },
+    noCache: { durum: 'yok' },
+  });
+  // Servis vhost'u basligi gonderiyorsa map hukmu gecerli.
+  const bas = SE.servisHaritasi(ozetOf(kapsamDosyalari({ svcBaslik: true })));
+  assert.equal(CN.uygulamaHucresi(bas, 'SVC', 'myns', 'myapp').cors.durum, 'tum');
+  assert.deepEqual(CN.uygulamaHucresi(bas, 'SVC', 'myns', 'myapp').noCache, { durum: 'yok' });
+  // Gezilmemis servis (servise baglanamayan tanim): yok DEGIL, olculemedi.
+  assert.deepEqual(CN.uygulamaHucresi(h, 'YOK', 'myns', 'myapp'), {
+    cors: { durum: 'olculemedi', neden: 'kapsam-yok' },
+    noCache: { durum: 'olculemedi', neden: 'kapsam-yok' },
+  });
+});
+
+test('CN8 filo ozeti yalniz tanimli sunuculardan: uygulamasi olmayan sunucu kismi / olculemeyen degil', () => {
+  const pkg = (app) => ({
+    ns: 'ns-prod',
+    app,
+    durum: 'var',
+    version: '1.0.0-1-prod',
+    icerik: 'aaaaaaaaaaaa',
+    config: 'cccccccccccc',
+    dosya: 10,
+    tanimli: true,
+  });
+  const v = (files, pkgs) => ({
+    ozet: { pkgs, dumpedAt: TAZE },
+    seenAt: TAZE,
+    harita: SE.servisHaritasi(ozetOf(files)),
+  });
+  const tam = dosyalar();
+  // H2'de ORNEK servisi var, app-b tanimi yok (ne location ne paket).
+  const eksik = {
+    ...tam,
+    [`${P}/conf.d/ORNEK-PROD.conf`]: servisConf([['/app-a/', 'ornek-app-a-ns-prod.conf']]),
+  };
+  delete eksik[`${P}/conf.d/application-confs/ornek-app-b-ns-prod.conf`];
+  const r = SE.servisEnvanterHesapla({
+    filolar: [{ id: 'glomo', label: 'Glomo', hosts: ['H1', 'H2'] }],
+    veriler: new Map([
+      ['H1', v(tam, [pkg('app-a'), pkg('app-b')])],
+      ['H2', v(eksik, [pkg('app-a')])],
+    ]),
+    nd: { uygulamalar: [] },
+    nowMs: NOW,
+  });
+  const b = r.filolar[0].servisler
+    .find((x) => x.servis === 'ORNEK')
+    .uygulamalar.find((x) => x.key === 'ns-prod/app-b');
+  assert.equal(b.hucreler.H2.tanim, 'yok');
+  assert.deepEqual(b.cors, { durum: 'yok', kismi: false, olculemeyen: [] });
+  assert.deepEqual(b.noCache, { durum: 'yok', kismi: false, olculemeyen: [] });
 });

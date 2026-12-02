@@ -980,8 +980,12 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     if (kaynakYok > 0) altSinir.push('kaynak-yok');
     if (ayrilamaz > 0) altSinir.push('ayrilamaz');
     if (eksikHost.length) altSinir.push('host-taranmadi');
-    if (olculen.some((d) => d.trafik.durum === 'var')) a.rpIstek = 'var';
-    else if (olculen.length < olculebilir.length) a.rpIstek = 'olculemedi';
+    if (olculen.some((d) => d.trafik.durum === 'var')) {
+      a.rpIstek = 'var';
+      // Sayi da bir ALT SINIR olabilir (ayni nedenler): Envanter > Internet '>= N' yazar (dogrulama bulgusu
+      // 2026-12-02). Uygulamalar listesi nedeni yalniz 'kismi'de gosterir; ek alan onu degistirmez.
+      if (altSinir.length) a.rpIstekNeden = altSinir;
+    } else if (olculen.length < olculebilir.length) a.rpIstek = 'olculemedi';
     else if (altSinir.length) {
       a.rpIstek = 'kismi';
       a.rpIstekNeden = altSinir;

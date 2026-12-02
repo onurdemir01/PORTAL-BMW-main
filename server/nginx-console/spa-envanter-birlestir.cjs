@@ -278,6 +278,11 @@ function trafikOf(a, rp, routeIstek) {
     rp: a.rp || 'uygulanamaz',
     rpIstek: a.rpIstek || 'uygulanamaz',
     rpReq7: a.rpReq7 ?? null,
+    // rpReq7'nin alt sinir olup olmadigi (Envanter > Internet): en kisa pencere, olculen/olculebilir tanim,
+    // alt sinir nedenleri (spa-rp rpIstekNeden; 'var' iken de yazilir).
+    rpPencereSa: a.rpPencereSa ?? null,
+    rpOlcum: a.rpOlcum ?? null,
+    rpIstekNeden: a.rpIstekNeden || [],
     eskiRpTanimli: rp ? rp.eskiRpTanimli : null,
     eskiRpProxy: rp ? rp.eskiRpProxy : null,
   };

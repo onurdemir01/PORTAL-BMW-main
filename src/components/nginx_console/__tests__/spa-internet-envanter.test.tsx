@@ -10,6 +10,9 @@
 //       ölçülemedi, tablo yine görünür
 //   IE6 kapsam notu (non-PROD sayı yazılmaz); sunucusu olmayan filo "tanımlı değil"; ölçülemeyen sunucu notu
 //   IE7 saf yardımcılar: istekKarari / esitlikKarari / ozetSatiriBul
+//   IE8 doğrulama bulguları (2026-12-02): ölçülemeyen sunucu varken Sürüm tek sürüm / "hepsinde aynı" yazmaz;
+//       eski .gz/.br ölçülmüş farktır (ölçülemedi değil); alt sınır istek "≥ N"; aynı uygulamanın ikinci satırı
+//       isteği tekrar etmez; CORS map var ama vhost başlık göndermiyor / servise bağlanamayan tanım
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -346,5 +349,95 @@ describe('Envanter › Internet', () => {
     });
     expect(I.esitlikKarari(yok, HOSTLAR).metin).toBe('1 sunucuda farklı');
     expect(I.servisAdi('?')).toBe('Servise bağlanamayan');
+  });
+
+  it('IE8a kısmi ölçüm: Sürüm tek sürüm ve "hepsinde aynı" yazmaz', () => {
+    const r = satir({
+      key: 'ns-prod/app-k',
+      hucreler: {
+        ORNGXP40: hucre(),
+        ORNGXP41: hucre({ tanim: 'olculemedi', paket: 'olculemedi', version: null }),
+      },
+      surumDurumu: 'ayni',
+      surumKismi: true,
+      varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40'] }],
+    });
+    const k = I.surumKarari(r, HOSTLAR);
+    expect(k.tek).toBeNull();
+    expect(k.ipucu).not.toContain('hepsinde aynı');
+    expect(k.liste.map((x) => [x.host, x.metin, x.olcum, x.farkli])).toEqual([
+      ['ORNGXP40', '1.0.0-1-prod', false, false],
+      ['ORNGXP41', 'ölçülemedi', true, false],
+    ]);
+    expect(I.esitlikKarari(r, HOSTLAR).metin).toBe('ölçülemedi');
+    // surumKismi bayrağı tek başına da yeter (hücreler tam görünse bile).
+    expect(I.surumKarari({ ...ESIT, surumKismi: true }, HOSTLAR).tek).toBeNull();
+    expect(I.surumKarari(ESIT, HOSTLAR).tek).toBe('1.0.0-1-prod');
+    // Bayrak düşük olsa da bir sunucunun paketi okunamadıysa ya da çoğunluk varyantında değilse tek sürüm yok.
+    const okunamadi = satir({
+      key: 'ns-prod/app-o',
+      hucreler: { ORNGXP40: hucre(), ORNGXP41: hucre({ paket: 'okunamadi' }) },
+      varyantlar: [{ version: '1.0.0-1-prod', hosts: ['ORNGXP40'] }],
+    });
+    expect(I.surumKarari(okunamadi, HOSTLAR).tek).toBeNull();
+  });
+
+  it('IE8b eski .gz/.br ölçülmüş farktır: ölçülemedi denmez, sunucu adı yazılır', () => {
+    const r = satir({
+      key: 'ns-prod/app-s',
+      surumDurumu: 'farkli',
+      fark: ['sikistirma'],
+      sikistirmaBayat: ['ORNGXP41'],
+    });
+    const e = I.esitlikKarari(r, HOSTLAR);
+    expect([e.metin, e.ton, e.olcum]).toEqual(['1 sunucuda sıkıştırma eski', 'kotu', false]);
+    expect(e.ipucu).toContain('ORNGXP41');
+    const k = I.surumKarari(r, HOSTLAR);
+    expect(k.tek).toBeNull();
+    expect(k.liste.find((x) => x.host === 'ORNGXP41')).toMatchObject({
+      farkli: true,
+      metin: '1.0.0-1-prod (sıkıştırma eski)',
+    });
+    expect(k.ipucu).toContain('.gz/.br');
+    // Ölçülmüş başka fark (sunucu adı çıkmayan): yine ölçülemedi değil.
+    expect(I.esitlikKarari({ ...r, sikistirmaBayat: [], fark: [] }, HOSTLAR).metin).toBe('farklı');
+  });
+
+  it('IE8c istek alt sınırsa "≥ N"; tam ölçümde düz sayı', () => {
+    const k = (t: Partial<SpaOzetSatir['trafik']>) =>
+      I.istekKarari({ durum: 'satir', satir: ozetSatiri('a', 'b', { rpReq7: 5, ...t }) });
+    expect(k({ rpPencereSa: 168, rpOlcum: '2/2', rpIstekNeden: [] }).metin).toBe('5');
+    expect(k({}).metin).toBe('5');
+    for (const t of [
+      { rpPencereSa: 48 },
+      { rpOlcum: '1/2' },
+      { rpIstekNeden: ['host-taranmadi' as const] },
+    ]) {
+      const x = k(t);
+      expect([x.metin, x.ton]).toEqual(['≥ 5', 'uyari']);
+      expect(x.ipucu).toContain('alt sınır');
+    }
+  });
+
+  it('IE8d aynı uygulamanın ikinci location satırı isteği tekrar etmez', async () => {
+    render(<SpaInternetEnvanter />);
+    await screen.findAllByTestId('internet-satir');
+    await within(satirOf('app-a', '/app-a/')).findByText('1.234');
+    expect(within(satirOf('app-b', '/app-b/')).getByTestId('istek').textContent).toBe('kısmi');
+    expect(within(satirOf('app-b', '/app-b2/')).getByTestId('istek').textContent).toBe(
+      'aynı uygulama',
+    );
+  });
+
+  it('IE8e CORS: map var ama vhost başlık göndermiyor; servise bağlanamayan tanım ölçülemedi', () => {
+    const y = I.corsKarari({ durum: 'yok', neden: 'baslik-yok', olculemeyen: [] });
+    expect(y.metin).toBe('yok');
+    expect(y.ipucu).toContain('başlığı göndermiyor');
+    const kapsam = I.corsKarari({ durum: 'olculemedi', neden: 'kapsam-yok', olculemeyen: [] });
+    expect(kapsam.metin).toBe('ölçülemedi');
+    expect(kapsam.ipucu).toContain("servis vhost'una bağlanamadı");
+    expect(
+      I.noCacheKarari({ durum: 'olculemedi', neden: 'kapsam-yok', olculemeyen: [] }).ipucu,
+    ).toContain("servis vhost'una bağlanamadı");
   });
 });

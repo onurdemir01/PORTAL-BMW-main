@@ -320,11 +320,17 @@ export interface NcCorsHucre {
   durum: 'tum' | 'liste' | 'bos' | 'yok' | 'olculemedi';
   origins?: string[];
   nullOrigin?: boolean;
+  /**
+   * baslik-yok: map var ama bu servis vhost'u CORS başlığı göndermiyor (durum 'yok'); kapsam-yok: tanım bir servis
+   * vhost'una bağlanamadı; kirik-include / harita-yok: conf dökümde eksik (durum 'olculemedi').
+   */
+  neden?: 'baslik-yok' | 'kapsam-yok' | 'kirik-include' | 'harita-yok';
 }
 /** NO_CACHE_JS_FILES: uygulamanın no-cache `(...)\.js$` location'ı. */
 export interface NcNoCacheHucre {
   durum: 'var' | 'yok' | 'olculemedi';
   dosyalar?: string[];
+  neden?: 'kapsam-yok' | 'kirik-include' | 'harita-yok';
 }
 /**
  * Filo özeti (tanımlı sunuculardan): ölçülen sunucular aynıysa o değer (`kismi`: ölçülemeyen sunucu da var);
@@ -346,6 +352,8 @@ export interface NcServisSatiri {
   tanimEksik: string[];
   surumDurumu: 'ayni' | 'eksik' | 'farkli' | 'olculemedi';
   surumKismi: boolean;
+  /** .gz/.br'si kaynağından eski sunucular (paket aynı olsa da surumDurumu 'farkli', fark 'sikistirma'). */
+  sikistirmaBayat?: string[];
   fark: string[];
   cogunlukSurum: string | null;
   varyantlar: { version: string | null; hosts: string[] }[];
@@ -807,6 +815,12 @@ export interface SpaOzetTrafik {
   rp: NgSpaRp;
   rpIstek: NgSpaRpIstek;
   rpReq7: number | null;
+  /** Ölçülen tanımlar arasındaki en kısa pencere (saat); < 168 ise rpReq7 alt sınırdır. */
+  rpPencereSa?: number | null;
+  /** 'ölçülen/ölçülebilir' tanım sayısı; eşit değilse rpReq7 alt sınırdır. */
+  rpOlcum?: string | null;
+  /** Sayının (ya da 0'ın) alt sınır olma nedenleri (spa-rp; 'var' iken de gelir). */
+  rpIstekNeden?: NgSpaRpIstekNeden[];
   eskiRpTanimli: boolean | null;
   eskiRpProxy: boolean | null;
 }

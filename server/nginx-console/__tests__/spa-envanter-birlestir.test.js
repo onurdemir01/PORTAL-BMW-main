@@ -89,6 +89,8 @@
 //        olculemedi; SPA kesfi okunamadi -> null
 //   EB41 Uygulamalar ile Ozet ayni ag sinifi: listeAgSiniflari = ozet satiri (iki kip); /spa-discovery ucu her
 //        satira agSinifi yazar, ND okunamazsa liste doner ve sebep agSinifiKaynak'ta
+//   EB42 trafik istegin alt sinir bilgisini tasir (Envanter > Internet '>= N'): rpPencereSa, rpOlcum,
+//        rpIstekNeden; yoksa null / bos (uydurulmaz)
 'use strict';
 
 const { test } = require('node:test');
@@ -2943,4 +2945,29 @@ test('EB41 listeAgSiniflari = ozet satiri ag sinifi; /spa-discovery ucu her sati
   });
   assert.equal(hatali.agSinifiKaynak.okunamadi, 'nd db yok');
   assert.equal(hatali.apps.find((a) => a.application === 'kart-ui').agSinifi.sebep, 'nd-okunamadi');
+});
+
+test('EB42 trafik rpReq7 alt sinir bilgisini tasir: pencere, olculen tanim, neden', () => {
+  const apps = spaApps().map((a) =>
+    a.namespace === 'odeme-prod'
+      ? {
+          ...a,
+          rp: 'tanimli',
+          rpIstek: 'var',
+          rpReq7: 50,
+          rpPencereSa: 48,
+          rpOlcum: '1/2',
+          rpIstekNeden: ['host-taranmadi'],
+        }
+      : a,
+  );
+  const y = B.ozetKur(girdi({ spa: { apps } })).yanit;
+  const t = satirOf(y, 'odeme-prod').trafik;
+  assert.deepEqual(
+    [t.rpIstek, t.rpReq7, t.rpPencereSa, t.rpOlcum, t.rpIstekNeden],
+    ['var', 50, 48, '1/2', ['host-taranmadi']],
+    'alt sinir bilgisi ozet trafigine tasinmadi',
+  );
+  const k = satirOf(y, 'kart-prod').trafik;
+  assert.deepEqual([k.rpPencereSa, k.rpOlcum, k.rpIstekNeden], [null, null, []]);
 });

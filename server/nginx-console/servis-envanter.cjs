@@ -178,6 +178,9 @@ function gez(yol, ctx, d, derinlik) {
     d.eksikIcerik.add(yol);
     return;
   }
+  // CORS / NO_CACHE kapsami: servisin gezdigi dosyalar (cors-nocache confTara).
+  if (!d.kapsam.has(ctx.servis)) d.kapsam.set(ctx.servis, new Set());
+  d.kapsam.get(ctx.servis).add(yol);
   const yigin = [ctx.location || null];
   for (const s of ifadeler(metin)) {
     if (s.tur === 'blok') {
@@ -263,6 +266,7 @@ function servisHaritasi(ozet) {
     eksikIcerik: new Set(),
     kirikInclude: new Set(),
     kirikServis: new Map(),
+    kapsam: new Map(),
     kayitEkle(ns, app, ctx) {
       const key = `${ns}/${app}`;
       const k = {
@@ -292,8 +296,9 @@ function servisHaritasi(ozet) {
     if (servisler.length > 1) uyarilar.push({ kod: 'cok_servis', key, servisler });
   }
   const eksik = [...d.eksikIcerik].sort(varsayilanSira);
-  // CORS map'leri ve NO_CACHE location'lari ayni icerikten (cors-nocache.cjs; Envanter > Internet).
-  const cn = CN.confTara(icerik, ifadeler);
+  // CORS map'leri ve NO_CACHE location'lari ayni icerikten (cors-nocache.cjs; Envanter > Internet); NO_CACHE
+  // ve CORS basligi servis basina (yalniz servisin gezdigi dosyalar).
+  const cn = CN.confTara(icerik, ifadeler, d.kapsam);
   const kirikServis = {};
   for (const s of [...d.kirikServis.keys()].sort(varsayilanSira))
     kirikServis[s] = [...d.kirikServis.get(s)].sort(varsayilanSira);
@@ -309,6 +314,7 @@ function servisHaritasi(ozet) {
       uyarilar,
       cors: cn.cors,
       noCache: cn.noCache,
+      corsBaslik: cn.corsBaslik,
     }),
   );
 }
@@ -443,8 +449,13 @@ function hucreOf(b, key, servis) {
   if (servis === BAGLANAMADI) {
     const p = b.pkgMap ? b.pkgMap.get(key) : null;
     const tanimli = !!p?.tanimli && kayit.length === 0;
-    const [bns, ...brest] = key.split('/');
-    const cn = tanimli ? CN.uygulamaHucresi(b.harita, bns, brest.join('/')) : {};
+    // Servis vhost'una baglanamayan tanim: basligi / NO_CACHE'i hangi vhost'un sundugu bilinmez.
+    const cn = tanimli
+      ? {
+          cors: { durum: 'olculemedi', neden: 'kapsam-yok' },
+          noCache: { durum: 'olculemedi', neden: 'kapsam-yok' },
+        }
+      : {};
     return { ...temel, ...cn, tanim: tanimli ? 'var' : 'yok', imza: tanimli ? BAGLANAMADI : null };
   }
   const ks = kayit.filter((k) => k.servis === servis);
@@ -460,7 +471,7 @@ function hucreOf(b, key, servis) {
   const [ns, ...rest] = key.split('/');
   return {
     ...temel,
-    ...CN.uygulamaHucresi(b.harita, ns, rest.join('/')),
+    ...CN.uygulamaHucresi(b.harita, servis, ns, rest.join('/')),
     tanim: 'var',
     location: tekilSirali(ks.map((k) => k.location || '-')).join(', '),
     include: tekilSirali(ks.map((k) => k.include || '-')).join(', '),
@@ -554,6 +565,8 @@ function servisSatiri(filo, servis, key, ctx) {
     surumDurumu: ps ? ps.durum : 'olculemedi',
     surumKismi: ctx.okunan.length < ctx.bilgiler.length,
     fark: ps ? ps.fark : [],
+    // .gz/.br'si kaynagindan eski sunucular (paket ayni olsa da surumDurumu 'farkli'; Envanter > Internet adlar).
+    sikistirmaBayat: ps ? ps.bayatSikistirma : [],
     cogunlukSurum: ps?.cogunluk ? ps.cogunluk.version : null,
     varyantlar: ps ? ps.varyantlar.map((v) => ({ version: v.version, hosts: v.hosts })) : [],
     networkDomain: ndOzeti(esles),
