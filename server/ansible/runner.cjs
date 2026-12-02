@@ -281,6 +281,12 @@ const _serverTokenAlimlari = new Map();
 // ve onbellekten dusen token'larin hata metinlerinde maskelenmesi (redactAwxSecrets).
 const _serverTokenGecmisi = new Map();
 const TOKEN_GECMISI_TAVAN = 5;
+// Yenilenen token da 401 aldiysa (gateway token'i hic kabul etmiyor / vekil Authorization'i
+// siliyor) sunucu bu sure boyunca 401'de YENI TOKEN URETMEZ: aksi halde her istek (is
+// izleyici 1,5 sn'de bir) AWX'te yeni, uzun omurlu bir token birakiyordu (serverId →
+// { zaman, kaynak }). Ilk basarili istekte silinir.
+const _serverTokenRedleri = new Map();
+const TOKEN_RED_BEKLEME_MS = 5 * 60_000;
 
 function tokenGecmiseEkle(id, token) {
   if (!token) return;
@@ -289,16 +295,26 @@ function tokenGecmiseEkle(id, token) {
   _serverTokenGecmisi.set(id, liste.slice(-TOKEN_GECMISI_TAVAN));
 }
 
+function gecerliOnbellekTokeni(id) {
+  const cache = _serverTokenCaches.get(id);
+  if (
+    cache?.token &&
+    cache.expiresAt &&
+    new Date(cache.expiresAt) > new Date(Date.now() + 60_000)
+  ) {
+    return cache.token;
+  }
+  return null;
+}
+
 async function getTokenForServer(server) {
   if (server.token) return server.token;
 
   const { user, password, url, id, clientId, clientSecret } = server;
   if (!user || !password) throw new Error(`${server.name} için token veya user/password eksik.`);
 
-  const cache = _serverTokenCaches.get(id) || { token: null, expiresAt: null };
-  if (cache.token && cache.expiresAt && new Date(cache.expiresAt) > new Date(Date.now() + 60_000)) {
-    return cache.token;
-  }
+  const gecerli = gecerliOnbellekTokeni(id);
+  if (gecerli) return gecerli;
 
   const suren = _serverTokenAlimlari.get(id);
   if (suren) return suren;
@@ -352,9 +368,16 @@ function tokenOnbellegiDusur(server, token) {
  * dusurulur, yeni token alinir, istek BIR KEZ tekrarlanir. Statik token 401'inde hata
  * metnine Admin ipucu eklenir. Diger her durumda hata AYNEN doner.
  */
-async function tokenYenileyerek(server, token, istek) {
+async function tokenYenileyerek(server, verilenToken, istek) {
+  // Cagiran token'i bir kez alip tekrar tekrar kullanir (sayfalayici, artimli + tam
+  // stdout): onbellek arada yenilendiyse dusurulmus eski token yerine guncel olan gider;
+  // yoksa her sonraki istek once 401 + tekrar oderdi.
+  let token = verilenToken;
+  if (portalTokeniMi(server, token)) token = gecerliOnbellekTokeni(server.id) || token;
   try {
-    return await istek(token);
+    const sonuc = await istek(token);
+    if (portalTokeniMi(server, token)) _serverTokenRedleri.delete(server.id);
+    return sonuc;
   } catch (err) {
     if (!awx401Mi(err)) throw err;
     if (server?.token && token === server.token) {
@@ -365,6 +388,17 @@ async function tokenYenileyerek(server, token, istek) {
       throw err;
     }
     if (!portalTokeniMi(server, token)) throw err;
+    const red = _serverTokenRedleri.get(server.id);
+    if (red && Date.now() - red.zaman < TOKEN_RED_BEKLEME_MS) {
+      const kalanDk = Math.ceil((TOKEN_RED_BEKLEME_MS - (Date.now() - red.zaman)) / 60_000);
+      err.message +=
+        ` — token kaynağı: Portal'ın kullanıcı adı/parola ile aldığı token (${red.kaynak}).` +
+        " Son yenilenen token da reddedildi; AWX'te token birikmesin diye Portal" +
+        ` ${kalanDk} dk boyunca yeni token almıyor. Kullanıcının yetkisini ve (AAP 2.5+) API` +
+        ' önekinin gateway üzerinden token kabul ettiğini kontrol edin.';
+      err.tokenYenilemeBekliyor = true;
+      throw err;
+    }
     const eskiKaynak = _serverTokenCaches.get(server.id)?.kaynak || null;
     tokenOnbellegiDusur(server, token);
     console.warn(
@@ -378,10 +412,13 @@ async function tokenYenileyerek(server, token, istek) {
       throw err;
     }
     try {
-      return await istek(yeni);
+      const sonuc = await istek(yeni);
+      _serverTokenRedleri.delete(server.id);
+      return sonuc;
     } catch (err2) {
       if (!awx401Mi(err2)) throw err2;
       const kaynak = _serverTokenCaches.get(server.id)?.kaynak || 'bilinmiyor';
+      _serverTokenRedleri.set(server.id, { zaman: Date.now(), kaynak });
       err2.message +=
         ` — token kaynağı: Portal'ın kullanıcı adı/parola ile aldığı token (${kaynak}).` +
         ' Token YENİLENDİ ve istek bir kez tekrarlandı; AWX yine reddetti. Kullanıcının yetkisini' +
@@ -939,7 +976,10 @@ function fetchTokenGateway(baseUrl, user, pass) {
             json = JSON.parse(data);
           } catch {
             reject(
-              hata(`gateway token yanıtı JSON değil (HTTP ${res.statusCode})`, res.statusCode),
+              Object.assign(
+                hata(`gateway token yanıtı JSON değil (HTTP ${res.statusCode})`, res.statusCode),
+                { jsonDegil: true },
+              ),
             );
             return;
           }
@@ -989,6 +1029,18 @@ async function fetchNewToken(
     return await fetchTokenGateway(baseUrl, user, pass);
   } catch (e) {
     gwHata = e;
+    // Gateway JSON ile 401/403 dediyse kimlik bilgisi reddedilmistir: ayni parolayla
+    // controller / OAuth2 ucunu da denemek yalniz basarisiz giris sayisini artirir (servis
+    // hesabi kilidi riski). Yok (404/405), JSON disi yanit, 5xx ve ag hatasi zincire duser.
+    if ((e?.httpStatus === 401 || e?.httpStatus === 403) && !e.jsonDegil) {
+      throw new Error(
+        maskRequestSecrets(
+          `AWX token alınamadı — denenen uçlar: [gateway] ${AWX_GATEWAY_TOKEN_YOLU}: ${e.message}.` +
+            ' Kimlik bilgisi reddedildi; hesap kilitlenmesin diye aynı parolayla controller ucu denenmedi.',
+          pass,
+        ),
+      );
+    }
     console.warn(
       `[AWX] gateway token basarisiz (${e.message}), controller token zinciri deneniyor...`,
     );
@@ -6626,6 +6678,7 @@ function initAnsibleRunner(app) {
 
 function clearTokenCache() {
   _serverTokenCaches.clear();
+  _serverTokenRedleri.clear();
   console.log('[Cache] AWX token onbellegi temizlendi.');
 }
 

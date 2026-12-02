@@ -8,6 +8,9 @@
 //   (2) AAP 2.5+ gateway'i controller'in /api/controller/v2/tokens/ token'ini kabul
 //       etmeyebilir; gateway'in kendi ucu /api/gateway/v1/tokens/ (SAHADA DOGRULANMADI,
 //       bu yuzden basarisizsa eski zincire dusulur).
+// Inceleme (2026-12-02): kalici 401'de her istek yeni token uretmez (bekleme suresi, T13/T14);
+// eski Portal token'i guncel olanla degisir (T15); gateway JSON 401/403'te controller ucu
+// ayni parolayla denenmez (T16).
 // Gercek runner.cjs, yerel sahte bir AWX'e karsi kosturulur (ag disi bagimlilik yok).
 'use strict';
 
@@ -51,7 +54,9 @@ before(async () => {
       };
       if (req.method === 'POST' && yol === '/api/gateway/v1/tokens/') {
         if (durum.gatewayHtml) {
-          res.writeHead(404, { 'content-type': 'text/html' });
+          res.writeHead(durum.gatewayKod === 200 ? 404 : durum.gatewayKod, {
+            'content-type': 'text/html',
+          });
           return res.end('<!doctype html><title>Not Found</title>');
         }
         if (durum.gatewayKod !== 200) return json(durum.gatewayKod, { detail: 'yok' });
@@ -264,5 +269,103 @@ test('T12 gateway yaniti bitis tasimazsa onbellek yine gecerli (her istekte yeni
   durum.gatewayBitissiz = true;
   await runner.getJobOnServer(1, 5);
   await runner.getJobOnServer(1, 5);
+  assert.equal(tokenIstekleri().length, 1);
+});
+
+test('T13 kalici 401: art arda N cagri AWX te en cok 2 token uretir (bekleme suresi)', async () => {
+  durum.otomatikGecerli = false;
+  for (let i = 0; i < 10; i += 1) {
+    await assert.rejects(runner.getJobOnServer(1, 5), (e) => {
+      assert.equal(e.status, 401);
+      if (i > 0) {
+        assert.equal(e.tokenYenilemeBekliyor, true);
+        assert.match(e.message, /yeni token almıyor/);
+        assert.ok(!/gw-\d+-abcdef/.test(e.message), 'token degeri hata metnine dustu');
+      }
+      return true;
+    });
+  }
+  assert.equal(tokenIstekleri().length, 2, 'her 401 AWX te yeni token uretti');
+  assert.equal(isIstekleri().length, 2 + 9, 'bekleme suresinde tekrar yapilmamali');
+  // Klasik /api/v2 sunucusu da ayni korumayi tasir.
+  durum.istekler.length = 0;
+  for (let i = 0; i < 5; i += 1) await assert.rejects(runner.getJobOnServer(2, 5));
+  assert.deepEqual(
+    tokenIstekleri().map((r) => r.yol),
+    ['/api/v2/tokens/', '/api/v2/tokens/'],
+  );
+});
+
+test('T14 bekleme suresi dolunca bir kez daha yenilenir; basari bekleme kaydini siler', async () => {
+  durum.otomatikGecerli = false;
+  await assert.rejects(runner.getJobOnServer(1, 5));
+  // clearTokenCache (beforeEach) onceki testin bekleme kaydini da siler: yenileme yapildi.
+  assert.equal(tokenIstekleri().length, 2);
+  const asil = Date.now;
+  try {
+    Date.now = () => asil() + 6 * 60_000;
+    durum.otomatikGecerli = true;
+    durum.istekler.length = 0;
+    assert.equal((await runner.getJobOnServer(1, 5)).status, 'successful');
+    assert.equal(tokenIstekleri().length, 1, 'bekleme sonrasi yenileme yapilmadi');
+  } finally {
+    Date.now = asil;
+  }
+  // Basarili istek kaydi sildi: saat gercege donse de yeni token iptal edilirse hemen yenilenir.
+  durum.gecerli.delete(isIstekleri().at(-1).auth.slice(7));
+  durum.istekler.length = 0;
+  assert.equal((await runner.getJobOnServer(1, 5)).status, 'successful');
+  assert.equal(tokenIstekleri().length, 1);
+});
+
+test('T15 onbellek yenilendikten sonra eski Portal token ile gelen istek guncel token ile gider', async () => {
+  await runner.getJobOnServer(1, 5);
+  const eski = isIstekleri()[0].auth.slice(7);
+  durum.gecerli.delete(eski);
+  await runner.getJobOnServer(1, 5); // onbellek yeni token'a gecer
+  durum.istekler.length = 0;
+  await runner.whoAmIWithTokenOnServer(1, eski);
+  const me = durum.istekler.filter((r) => /\/me\/$/.test(r.yol));
+  assert.equal(me.length, 1, 'eski token once 401 alip tekrarlandi');
+  assert.notEqual(me[0].auth, `Bearer ${eski}`);
+  assert.equal(tokenIstekleri().length, 0);
+});
+
+test('T16 gateway JSON 401/403: ayni parolayla controller ucu DENENMEZ (hesap kilidi)', async () => {
+  for (const kod of [401, 403]) {
+    runner.clearTokenCache();
+    durum.istekler.length = 0;
+    durum.gatewayKod = kod;
+    await assert.rejects(runner.getJobOnServer(1, 5), (e) => {
+      assert.match(e.message, new RegExp(`/api/gateway/v1/tokens/.*HTTP ${kod}`));
+      assert.match(e.message, /controller ucu denenmedi/);
+      assert.ok(!e.message.includes(SIFRE));
+      return true;
+    });
+    assert.deepEqual(
+      tokenIstekleri().map((r) => r.yol),
+      ['/api/gateway/v1/tokens/'],
+    );
+  } // JSON disi 401 (vekil sayfasi) gateway'in yoklugu sayilir: zincire dusulur.
+  runner.clearTokenCache();
+  durum.istekler.length = 0;
+  durum.gatewayHtml = true;
+  assert.equal((await runner.getJobOnServer(1, 5)).status, 'successful');
+  assert.deepEqual(
+    tokenIstekleri().map((r) => r.yol),
+    ['/api/gateway/v1/tokens/', '/api/controller/v2/tokens/'],
+  );
+});
+
+test('T17 bekleme suresinde onbellek token i kabul edilirse kayit silinir, sonraki iptal hemen yenilenir', async () => {
+  durum.otomatikGecerli = false;
+  await assert.rejects(runner.getJobOnServer(1, 5));
+  const onbellekteki = isIstekleri().at(-1).auth.slice(7);
+  durum.gecerli.add(onbellekteki); // AWX tarafi duzeldi
+  assert.equal((await runner.getJobOnServer(1, 5)).status, 'successful');
+  durum.gecerli.delete(onbellekteki);
+  durum.otomatikGecerli = true;
+  durum.istekler.length = 0;
+  assert.equal((await runner.getJobOnServer(1, 5)).status, 'successful');
   assert.equal(tokenIstekleri().length, 1);
 });
