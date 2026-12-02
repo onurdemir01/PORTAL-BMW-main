@@ -1937,6 +1937,54 @@ describe('SPA Envanter Özeti', () => {
     expect(tablo.textContent).toContain('ORNGXD50 (DEV)');
   });
 
+  it('OZ23c N4 ölçülemeyen ortam / yön "0" yazmaz; taranmayan dökümü tavanlıysa toplamı söyler', async () => {
+    const NPOLC = satir('olcnp-test', 'olcnp-ui', {
+      yerlesim: {
+        durum: 'olculemedi',
+        seviye: 'olculemedi',
+        yon: null,
+        kodlar: [],
+        filolar: [],
+        sunucular: [],
+        kaynak: 'dizin-taramasi',
+        sebep: 'kesildi',
+      },
+      onem: { puan: 0, sorunlar: [] },
+    });
+    const g = ozet({ satirlar: [...SATIRLAR, NPOLC] });
+    g.kartlar = {
+      ...g.kartlar,
+      np4: { sayi: 0 },
+      np5: { sayi: 0 },
+      np45: {
+        sayi: 0,
+        kirilim: { ortam: { dev: 2 }, s4: 0, s5: 0, internetRpYayinda: 0, dogrulanmali: 0 },
+        olculemedi: 3,
+        olculemediOrtam: { test: 3, dev: 1 },
+        uygulanamaz: 0,
+        iz: 0,
+      },
+    };
+    g.veriSagligi.npDizin = {
+      ...g.veriSagligi.npDizin!,
+      taranmayan: [{ host: 'ORNGXT51', ortam: 'edu', durum: 'taranmadi' }],
+      taranmayanToplam: 120,
+    };
+    kur(g);
+    goster();
+    await screen.findByTestId('ozet-tablo');
+    const ortam = screen.getByTestId('ozet-np45-ortam').textContent || '';
+    expect(ortam).not.toMatch(/TEST 0/);
+    expect(ortam).toContain('TEST ? (ölçülemedi 3)');
+    expect(ortam).toContain('DEV 2 (+ölçülemedi 1)');
+    expect(ortam).toContain('QA 0');
+    expect(screen.getByTestId('ozet-kart-np4').textContent).toMatch(/Nginx’te \?$/);
+    expect(screen.getByTestId('ozet-kart-np5').textContent).toMatch(/Nginx’te \?$/);
+    const vs = screen.getByTestId('ozet-veri-sagligi');
+    fireEvent.click(within(vs).getByRole('button', { name: /kaynak taze/ }));
+    expect(within(vs).getByTestId('ozet-np-taranmayan').textContent).toContain('(ilk 1 / 120)');
+  });
+
   it('OZ23b N4 Admin dışı: np kartı yetki gerekir, ?soru=np45 uygulanmaz, kurulum hücresi görünür', async () => {
     const PANEL = satir('panel-test', 'panel-ui', {
       sinif: null,

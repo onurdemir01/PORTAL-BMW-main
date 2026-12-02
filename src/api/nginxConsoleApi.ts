@@ -892,7 +892,9 @@ export interface SpaOzetVeriSagligi {
         celiski: number;
       }
     >;
+    /** İlk 50 ölçülemeyen sunucu; tam sayı taranmayanToplam. */
     taranmayan?: { host: string; ortam: string; durum: string }[];
+    taranmayanToplam?: number;
     celiski?: string[];
     /** Ortamın sunucularında kurulu olup SPA keşfinde karşılığı olmayan uygulama sayısı. */
     eslesmeyen?: Record<string, number>;

@@ -395,6 +395,8 @@ function VeriSagligi({ data }: { data: SpaOzetYanit }) {
                   (t) => `${t.host} (${t.ortam.toUpperCase()}, ${Z.npTaramaMetni(t.durum)})`,
                 )
                 .join(', ')}
+              {(vs.npDizin!.taranmayanToplam ?? 0) > vs.npDizin!.taranmayan!.length &&
+                ` (ilk ${fmtNumber(vs.npDizin!.taranmayan!.length)} / ${fmtNumber(vs.npDizin!.taranmayanToplam!)})`}
             </li>
           )}
           {Object.entries(vs.dokum.filolar || {}).map(([id, f]) =>
@@ -933,6 +935,20 @@ function BantC({
   const soluk = (prod: boolean) =>
     durum.ortam !== 'tumu' && (durum.ortam === 'prod') !== prod ? { opacity: 0.55 } : undefined;
   const npOrtam = (np45?.kirilim?.ortam as Record<string, number> | undefined) || {};
+  const npOlcOrtam = np45?.olculemediOrtam || {};
+  const npOlc = np45?.olculemedi ?? 0;
+  // Ölçülemeyen satır varken bulunan ihlal 0 ise "0" yazılmaz ('?'): ölçülemeyen satırın yönü / ihlali bilinmez.
+  const npYon = (ad: 's4' | 's5') => {
+    const v = kir(np45, ad);
+    return v === 0 && npOlc > 0 ? '?' : fmtNumber(v);
+  };
+  const npOrtamMetni = (o: 'dev' | 'test' | 'qa' | 'edu') => {
+    const v = npOrtam[o] ?? 0;
+    const olc = npOlcOrtam[o] ?? 0;
+    if (!olc) return `${Z.ORTAM_ADI[o]} ${fmtNumber(v)}`;
+    const ek = `ölçülemedi ${fmtNumber(olc)}`;
+    return v ? `${Z.ORTAM_ADI[o]} ${fmtNumber(v)} (+${ek})` : `${Z.ORTAM_ADI[o]} ? (${ek})`;
+  };
   const s8k = (ad: string) => kir(s8, ad);
   const dnsKalip = data.kural.dnsGecis?.kalip || '-app-';
   return (
@@ -1000,7 +1016,7 @@ function BantC({
                     aria-pressed={durum.soru === 'np4'}
                     data-testid="ozet-kart-np4"
                   >
-                    intranet uyg. internet Nginx’te {fmtNumber(kir(np45, 's4'))}
+                    intranet uyg. internet Nginx’te {npYon('s4')}
                   </button>
                   <button
                     type="button"
@@ -1009,13 +1025,11 @@ function BantC({
                     aria-pressed={durum.soru === 'np5'}
                     data-testid="ozet-kart-np5"
                   >
-                    internet uyg. intranet Nginx’te {fmtNumber(kir(np45, 's5'))}
+                    internet uyg. intranet Nginx’te {npYon('s5')}
                   </button>
                 </div>
                 <div data-testid="ozet-np45-ortam">
-                  {(['dev', 'test', 'qa', 'edu'] as const)
-                    .map((o) => `${Z.ORTAM_ADI[o]} ${fmtNumber(npOrtam[o] ?? 0)}`)
-                    .join(' · ')}
+                  {(['dev', 'test', 'qa', 'edu'] as const).map(npOrtamMetni).join(' · ')}
                 </div>
                 {kir(np45, 'internetRpYayinda') > 0 && (
                   <div>internet RP’de tanımlı {fmtNumber(kir(np45, 'internetRpYayinda'))}</div>

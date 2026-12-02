@@ -1000,12 +1000,15 @@ function routesuzSagligi(rs, nowMs) {
 
 /**
  * Non-PROD dizin taramasi (N4; dbo.Nginx_Intranet_Audit, kurum ayarindaki non-PROD sunucular): okunamadi /
- * olculmedi (tablo yok, kurum ayarinda sunucu yok ya da hicbir sunucu olculmedi; sebebiyle) / bayat (olculen yok
- * ama tablo dolu) / kismi (en az bir sunucu taranmadi / bayat, okuma kesildi, ayar hatasi ya da iki listede
+ * olculmedi (tablo yok, kurum ayarinda sunucu yok ya da hicbir sunucu taranmadi; sebebiyle) / bayat (olculen yok
+ * ve en az bir sunucunun son taramasi eski) / kismi (en az bir sunucu taranmadi / bayat, okuma kesildi, ayar hatasi ya da iki listede
  * sunucu) / taze. Non-PROD yerlesimin 'olculemedi' sebebi TEK YERDE burada (satirlar puan almaz, karar 5).
  * eslesmeyen: ortamin sunucularinda kurulu olup SPA kesfinde (ns|uygulama) karsiligi olmayan uygulama (dizin adi
  * ortam ekini tasimiyor olabilir; bulanik eslesme YAPILMAZ).
  */
+/** Veri sagligi taranmayan sunucu dokumunun tavani; toplam ayrica taranmayanToplam ile gider. */
+const TARANMAYAN_TAVANI = 50;
+
 function npDizinSagligi(np) {
   if (!np) return { durum: 'olculmedi', sebep: 'non-PROD dizin taraması hesaplanmadı' };
   const s = np.sunucular;
@@ -1044,7 +1047,8 @@ function npDizinSagligi(np) {
     maxTarih: d.maxTarih || null,
     kesildi: !!d.kesildi,
     ortamlar,
-    taranmayan: taranmayan.slice(0, 50),
+    taranmayan: taranmayan.slice(0, TARANMAYAN_TAVANI),
+    taranmayanToplam: taranmayan.length,
     celiski: (s.celiski || []).map((c) => c.host),
     eslesmeyen: np.eslesmeyen || {},
     ayarHata: s.hata || null,
@@ -1058,11 +1062,21 @@ function npDizinSagligi(np) {
       ...ortak,
     };
   let durum = 'taze';
-  if (!olculen) durum = d.maxTarih ? 'bayat' : 'olculmedi';
-  else if (taranmayan.length || d.kesildi || s.hata || (s.celiski || []).length) durum = 'kismi';
+  let sebep = null;
+  if (!olculen) {
+    // Hicbir sunucu olculmedi: 'bayat' yalniz en az bir sunucunun son taramasi eskiyse. Tablonun genel MAX tarihi
+    // (PROD dahil) taze olsa da listedeki sunucular hic taranmadiysa sebep 'taranmadi'dir, bayat DEGIL.
+    if (taranmayan.some((t) => t.durum === 'bayat')) durum = 'bayat';
+    else {
+      durum = 'olculmedi';
+      sebep = d.maxTarih
+        ? `kurum ayarındaki ${n} non-PROD sunucunun hiçbiri dizin taramasında yok (taranmadı)`
+        : 'dizin tablosu boş';
+    }
+  } else if (taranmayan.length || d.kesildi || s.hata || (s.celiski || []).length) durum = 'kismi';
   return {
     durum,
-    ...(durum === 'olculmedi' ? { sebep: 'dizin tablosu boş' } : {}),
+    ...(sebep ? { sebep } : {}),
     olculen,
     toplam: n,
     ...ortak,

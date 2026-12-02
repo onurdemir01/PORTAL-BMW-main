@@ -2665,3 +2665,68 @@ test('EB34 N4 route suz (N1) sentetik non-PROD satir ayni yoldan: zayif kanit do
   assert.deepEqual(du.npKurulum, d.npKurulum);
   assert.equal(du.npKurulum.internet.var, 1);
 });
+
+test('EB35 N4 veri sagligi: kesildi / iki listede sunucu -> kismi; hic taranmadi -> olculmedi (bayat DEGIL)', () => {
+  // Taban: tum listedeki sunucular olculdu (taze / tarandi-bos) -> taze; asagidaki her durum tek farkla.
+  const temiz = () => npSunucularOf(['ORNGXT50', 'ORNGXD50']);
+  const taban = B.ozetKur(npGirdi({ npSunucular: temiz() })).admin.veriSagligi.npDizin;
+  assert.deepEqual([taban.durum, taban.taranmayan, taban.kesildi], ['taze', [], false]);
+  // Kesilen okuma, her sunucu taze: kismi.
+  const ks = B.ozetKur(npGirdi({ npSunucular: temiz(), dizin: { kesildi: true } })).admin
+    .veriSagligi.npDizin;
+  assert.deepEqual([ks.durum, ks.kesildi, ks.taranmayan], ['kismi', true, []]);
+  // Iki listede (intranet + internet RP) olan sunucu, geri kalan taze: kismi.
+  const cl = B.ozetKur(
+    npGirdi({ npSunucular: npSunucularOf(['ORNGXT50', 'ORNGXD50', 'ORNGXT33']) }),
+  ).admin.veriSagligi.npDizin;
+  assert.deepEqual([cl.durum, cl.celiski, cl.taranmayan], ['kismi', ['ORNGXT33'], []]);
+  // Tablonun genel MAX tarihi bugun (PROD taranmis) ama listedeki hicbir non-PROD sunucu taranmadi: 'bayat' DEGIL,
+  // olculmedi + sebep.
+  const hic = B.ozetKur(npGirdi({ npSunucular: temiz(), satirlar: [], rpKapsam: { hostlar: [] } }))
+    .admin.veriSagligi.npDizin;
+  assert.equal(hic.durum, 'olculmedi');
+  assert.match(hic.sebep, /taranmadı/);
+  assert.equal(hic.olculen, 0);
+  assert.ok(hic.taranmayan.every((t) => t.durum === 'taranmadi'));
+  // Taranmayan dokumu tavanli; toplam ayrica gider (tam liste gibi gosterilmez).
+  const cok = Array.from({ length: 60 }, (_, i) => `ORNGXT${String(100 + i)}`);
+  const tv = B.ozetKur(npGirdi({ npSunucular: npSunucularOf(['ORNGXT50', ...cok]) })).admin
+    .veriSagligi.npDizin;
+  assert.deepEqual([tv.taranmayan.length, tv.taranmayanToplam], [50, 60]);
+  assert.equal(taban.taranmayanToplam, 0);
+});
+
+test('EB36 N4 ayrinti: kesilen okumada satiri olmayan taze sunucu null (yok DEGIL); belirsiz RP S4 olculemedi', () => {
+  const sunucular = npSunucularOf(['ORNGXT50', 'ORNGXT52', 'ORNGXD50']);
+  const satirlar = [...NP_VARSAYILAN(), npDz('ORNGXT52', 'bilgi-test', 'bilgi-ui')];
+  const bayraklar = (dizin) => {
+    const h = B.ozetKur(npGirdi({ npSunucular: sunucular, satirlar, dizin }));
+    const by = Object.fromEntries(
+      B.ayrintiYaniti(h, 'panel-test', 'panel-ui', true).npSunucular.map((x) => [x.host, x]),
+    );
+    return ['ORNGXT52', 'ORNGXT34'].map((k) => [k, by[k].tarama, by[k].hys, by[k].app, by[k].conf]);
+  };
+  // Taban: okuma tam -> olculdu, satiri yok -> false.
+  assert.deepEqual(bayraklar({}), [
+    ['ORNGXT52', 'taze', false, false, false],
+    ['ORNGXT34', 'tarandi-bos', false, false, false],
+  ]);
+  // Okuma kesildi: bu uygulamanin satiri kesilen kisimda olabilir -> null.
+  assert.deepEqual(bayraklar({ kesildi: true }), [
+    ['ORNGXT52', 'taze', null, null, null],
+    ['ORNGXT34', 'tarandi-bos', null, null, null],
+  ]);
+
+  // Belirsiz RP eslesmesi (rp olculemedi / belirsiz), RP tanimi yok, dizin temiz: 'uygun' DENMEZ.
+  const rpBelirsiz = (belirsiz) => {
+    const g = npGirdi({ satirlar: [npDz('ORNGXT50', 'panel-test', 'panel-ui')] });
+    if (belirsiz)
+      g.spa.apps = g.spa.apps.map((a) =>
+        a.namespace === 'panel-test' ? { ...a, rp: 'olculemedi', rpNeden: 'belirsiz' } : a,
+      );
+    const y = satirOf(B.ozetKur(g).admin, 'panel-test').yerlesim;
+    return [y.durum, y.sebep];
+  };
+  assert.deepEqual(rpBelirsiz(false), ['uygun', null]);
+  assert.deepEqual(rpBelirsiz(true), ['olculemedi', 'rp-olculemedi']);
+});
