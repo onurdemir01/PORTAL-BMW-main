@@ -217,11 +217,23 @@ function filoSurumSatiri(liste, girdiler) {
 // ── Uygulama satiri ───────────────────────────────────────────────────────────────────────────
 
 /**
+ * Ortam duzeyi RP bilinmezi (spa-rp kapsami): ortamda gercek arka ucu bulunamayan takma adli proxy tanimi
+ * (upstream tablosu yok / okunamadi / adi icermiyor) bu uygulamanin olabilir; PROD'da proxy kolonlari yoksa
+ * analyzer proxy satiri HIC yazmaz; uygulama birden cok adayli (belirsiz) bir tanimin adayi. spa-rp bu
+ * kararlari yalniz internet SPA icin verir (digerleri rp 'uygulanamaz'); tanim YOKLUGU burada da olculemez.
+ */
+function rpKapsamBilinmez(k, ORTAM, ns, app) {
+  if ((k.hedefCozulemeyen?.[ORTAM] || 0) > 0) return true;
+  if (ORTAM === 'PROD' && k.proxyKolonu === false) return true;
+  return (k.belirsizAday || []).includes(`${L(ns)}|${L(app)}`);
+}
+
+/**
  * Eski PROD RP'de tanimin YOKLUGU olculebildi mi. Olculemedi: RP detayi yok, config tablosu okunamadi /
  * yok, eski RP sunucularindan biri taranmadi (eski grup listesi yoksa herhangi bir PROD RP) ya da
  * uygulamanin RP tanimi belirsiz (birden cok adayli). Tanim BULUNDUYSA bu sorulmaz (tanimli = olculdu).
  */
-function eskiRpOlculemedi(ctx, a) {
+function eskiRpOlculemedi(ctx, a, ns, app) {
   if (!ctx.rpDetay) return true;
   const k = ctx.rpKapsam || {};
   if (k.tablolar?.cfg !== 'var') return true;
@@ -230,7 +242,10 @@ function eskiRpOlculemedi(ctx, a) {
     ctx.eskiRpHostlari.size ? taranmayan.some((h) => ctx.eskiRpHostlari.has(h)) : taranmayan.length
   )
     return true;
-  return a.rp === 'olculemedi' && a.rpNeden === 'belirsiz';
+  // spa-rp karari HERHANGI bir sebeple olculemedi (belirsiz, hedef cozulemedi, upstream / dizin tablosu,
+  // proxy kolonu ...): tanim bulunmamasi 'yok' DEGIL. Karar yalniz internet SPA icin verilir; ortam duzeyi
+  // bilinmez (rpKapsamBilinmez) RP'si 'uygulanamaz' sayilan uygulamada da gecerli.
+  return a.rp === 'olculemedi' || rpKapsamBilinmez(k, 'PROD', ns, app);
 }
 
 /**
@@ -239,7 +254,7 @@ function eskiRpOlculemedi(ctx, a) {
  */
 function rpBilgisi(ctx, a, ns, app) {
   const eski = rpTanimlari(ctx.rpDetay, ns, app).filter((d) => d.rol === 'prod-eski');
-  const olculemedi = !eski.length && (a.routeDurumu === 'yok' || eskiRpOlculemedi(ctx, a));
+  const olculemedi = !eski.length && (a.routeDurumu === 'yok' || eskiRpOlculemedi(ctx, a, ns, app));
   return {
     eskiRpHostlari: [...new Set(eski.map((d) => d.host))],
     eskiRpTanimli: olculemedi ? null : eski.length > 0,
@@ -452,6 +467,7 @@ function npKurulumOf(a, ctx, ortam, ns, app) {
     k.tablolar?.cfg !== 'var' ||
     (k.taranmayan?.[ORTAM] || []).length > 0 ||
     a.rp === 'olculemedi' ||
+    rpKapsamBilinmez(k, ORTAM, ns, app) ||
     a.routeDurumu === 'yok';
   return OZ.npKurulumu({
     ortam,

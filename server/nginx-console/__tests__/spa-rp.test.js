@@ -978,6 +978,8 @@ test('SR30 ayni adli uygulama iki namespace te + flat LOC: hicbir aday "tanimsiz
     assert.equal(b[k].rpNeden, 'belirsiz');
   }
   assert.equal(r.rpKapsam.belirsiz, 1);
+  // Aday uygulamalar kapsamda: birlestirici RP'si 'uygulanamaz' (intranet) adayda da tanim yok demez (EB39).
+  assert.deepEqual(r.rpKapsam.belirsizAday, ['a-test|kampanya', 'b-test|kampanya']);
   // Tek aday: zayif eslesmeyle baglanir.
   const tek = byNs(run([disc[0]], K({ cfg: [...RP.byEnv.TEST.map(IZ), flat] })))['a-test/kampanya'];
   assert.equal(tek.rp, 'tanimli');

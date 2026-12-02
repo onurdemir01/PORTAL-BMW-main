@@ -85,6 +85,8 @@
 //   EB38 RP olculemedi != tanim yok: non-PROD spa-rp her olculemedi sebebi (hedef-cozulemedi, upstream tablosu)
 //        S4 'uygun' DEMEZ; route'suz (N1) satirda RP tanimi olculemez (non-PROD rpTanim null, PROD eski RP null,
 //        beklenen filo 'eski-rp-yok' DEGIL)
+//   EB39 ortam duzeyi RP bilinmezi (takma ad / upstream tablosu, PROD proxy kolonu, belirsiz aday) rp 'uygulanamaz'
+//        satirda da tanim yok demez (S4 rp-olculemedi, eski RP null); PROD eski RP her spa-rp olculemedi sebebiyle null
 'use strict';
 
 const { test } = require('node:test');
@@ -2793,4 +2795,54 @@ test('EB38 RP olculemedi != tanim yok: her spa-rp sebebi ve route suz satir S4 u
   assert.equal(bos.routeDurumu, 'yok');
   assert.equal(bos.trafik.eskiRpTanimli, null, 'route suz satirda eski RP tanimi yok dendi');
   assert.equal(bos.deploy.beklenenSebep, 'eski-rp-olculemedi');
+});
+
+test('EB39 ortam duzeyi RP bilinmezi rp uygulanamaz satirda da tanim yok DEMEZ; PROD eski RP her olculemedi sebebi', () => {
+  // Non-PROD gercekci intranet SPA (spa-rp rp 'uygulanamaz' yazar): ortam duzeyi bilinmez S4'u olculemedi yapar.
+  const np = (rpKapsam) => {
+    const g = npGirdi({ satirlar: [npDz('ORNGXT50', 'panel-test', 'panel-ui')], rpKapsam });
+    assert.equal(g.spa.apps.find((a) => a.namespace === 'panel-test').rp, 'uygulanamaz');
+    const r = satirOf(B.ozetKur(g).admin, 'panel-test');
+    return [r.npKurulum.rpTanim, r.yerlesim.durum, r.yerlesim.sebep];
+  };
+  const uygun = [false, 'paketli-uygun', 'duz-paket-olculmedi'];
+  const olcmedi = [null, 'olculemedi', 'rp-olculemedi'];
+  assert.deepEqual(np({}), uygun);
+  const tablo = (ups) => ({ tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups } });
+  assert.deepEqual(np({ hedefCozulemeyen: { TEST: 2 }, ...tablo('yok') }), olcmedi, 'upstream yok');
+  assert.deepEqual(np({ hedefCozulemeyen: { TEST: 1 }, ...tablo('var') }), olcmedi, 'takma ad');
+  assert.deepEqual(np({ belirsizAday: ['panel-test|panel-ui'] }), olcmedi, 'belirsiz aday');
+  // Baska ortamin bilinmezi ya da baska uygulamanin belirsiz adayligi bu satiri olculemedi YAPMAZ.
+  assert.deepEqual(np({ hedefCozulemeyen: { PROD: 3 } }), uygun);
+  assert.deepEqual(np({ belirsizAday: ['kayit-dev|kayit-ui'] }), uygun);
+
+  // PROD: tanim yok + spa-rp karari herhangi bir sebeple olculemedi -> eski RP null, eski-rp-yok DEGIL.
+  const prod = (ns, degis, rpKapsam = {}) => {
+    const g = girdi();
+    g.spa.apps = g.spa.apps.map((a) => (a.namespace === ns ? { ...a, ...degis } : a));
+    g.spa.rpKapsam = { ...g.spa.rpKapsam, ...rpKapsam };
+    const r = satirOf(B.ozetKur(g).admin, ns);
+    return [r.trafik.eskiRpTanimli, r.deploy?.beklenenSebep ?? null];
+  };
+  assert.deepEqual(prod('zayif-prod', {}), [false, 'eski-rp-yok']);
+  for (const rpNeden of [
+    'hedef-cozulemedi',
+    'proxy-kolonu-yok',
+    'tablo-yok:upstream',
+    'tarih-farkli:dizin',
+  ])
+    assert.deepEqual(
+      prod('zayif-prod', { rp: 'olculemedi', rpNeden }),
+      [null, 'eski-rp-olculemedi'],
+      rpNeden,
+    );
+  // PROD intranet (rp 'uygulanamaz'; beklenen internet filosu sorulmaz): ortam duzeyi bilinmez eski RP'yi null yapar.
+  assert.deepEqual(prod('hesap-prod', {}), [false, null]);
+  for (const k of [
+    { proxyKolonu: false },
+    { hedefCozulemeyen: { PROD: 1 } },
+    { belirsizAday: ['hesap-prod|hesap-ui'] },
+  ])
+    assert.deepEqual(prod('hesap-prod', {}, k), [null, null], JSON.stringify(k));
+  assert.deepEqual(prod('hesap-prod', {}, { hedefCozulemeyen: { TEST: 1 } }), [false, null]);
 });
