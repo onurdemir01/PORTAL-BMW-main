@@ -2567,6 +2567,32 @@ test('SR-RS2 yeni PROD dizin tanimi: Glomo grubunda GLOMO; diger grupta servis a
   assert.equal(px.servisKaynak, undefined);
 });
 
+// RP FILOSU servis adindan AYRI (dogrulama bulgusu 2026-12-02): yeni PROD Glomo disi dizin taniminin servis adi
+// bos ama filo uyeligi bellidir; Uygulamalar'in Glomo disi kapsami bunu okur (uygulama kapsamdan dusmez).
+test('SR-RS4 rpFilo: yalniz Glomo disi yeni PROD dizininde tanimli uygulama nonglomo filosunda, servisi bos', () => {
+  const { _filoOf: filoOf } = require('../spa-rp.cjs');
+  const glomoYeni = migrationGroups().find((g) => g.id === 'glomo').newHosts[0];
+  const digerYeni = migrationGroups().find((g) => g.id === 'other').newHosts[0];
+  const disc = [A('glo-ui', 'odeme-prod'), A('web-ui', 'odeme-prod')];
+  const dir = [DIZIN(glomoYeni, 'odeme-prod', 'glo-ui'), DIZIN(digerYeni, 'odeme-prod', 'web-ui')];
+  const b = by(run(disc, K({ dir })));
+  assert.equal(b['web-ui'].rp, 'tanimli');
+  assert.equal(b['web-ui'].rpServis, undefined, 'Glomo disi grubun servis adi uyduruldu');
+  assert.deepEqual(b['web-ui'].rpFilo, ['nonglomo'], 'Glomo disi filo uyeligi kayboldu');
+  assert.deepEqual([b['glo-ui'].rpServis, b['glo-ui'].rpFilo], [['GLOMO'], ['glomo']]);
+  // Tasima grubunda olmayan RP (or. non-PROD): filo yok.
+  const RP = {
+    groups: [
+      { id: 'glomo', newHosts: ['NGXG1'] },
+      { id: 'other', newHosts: ['NGXO1'] },
+    ],
+  };
+  assert.deepEqual(
+    ['NGXG1', 'ngxo1', 'ORNGXT01'].map((h) => filoOf(h, RP)),
+    ['glomo', 'nonglomo', ''],
+  );
+});
+
 // SERVIS ADI NORMALIZASYONU (kullanici karari 2026-12-02): ortam / ARK eki atilir; NON-GLOMO etiketi servis degil.
 test('SR-RS3 servis adi normalize: -ARK-DEV / -ARK eki atilir, NON-GLOMO etiketi servis sayilmaz', () => {
   const { _servisOf: servisOf } = require('../spa-rp.cjs');

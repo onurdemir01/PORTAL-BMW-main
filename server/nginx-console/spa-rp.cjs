@@ -250,11 +250,22 @@ function servisOf(service, host, RP, etiketler) {
       ? { servis: tek, servisKaynak: 'etiket', servisOto: s }
       : { servis: tek, servisKaynak: 'etiket' };
   if (s) return { servis: s };
-  const g = (RP.groups || []).find(
-    (x) => x.oldHosts.includes(U(host)) || x.newHosts.includes(U(host)),
-  );
-  if (g?.id !== 'glomo') return { servis: '' };
+  if (filoOf(host, RP) !== 'glomo') return { servis: '' };
   return { servis: 'GLOMO', servisKaynak: 'grup' };
+}
+
+/**
+ * RP host'unun Glomo filosu: 'glomo' | 'nonglomo' | '' (tasima grubunda degil, or. non-PROD RP). Servis adindan
+ * AYRI tasinir: Glomo disi grubun tek servis adi yoktur (servis bos) ama filo uyeligi bellidir; Uygulamalar'in
+ * Glomo / Glomo disi kapsami bunu okur (servis adi bos diye uygulama kapsamdan dusmez).
+ */
+function filoOf(host, RP) {
+  const h = U(host);
+  const g = (RP.groups || []).find(
+    (x) => (x.oldHosts || []).includes(h) || (x.newHosts || []).includes(h),
+  );
+  if (!g) return '';
+  return g.id === 'glomo' ? 'glomo' : 'nonglomo';
 }
 
 /** RP host'unun ortami: liste uzerinden (envOfHost yalniz yedek). */
@@ -638,6 +649,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       location: T(r.location_path),
       status: U(r.status) || 'OK',
       ...servisOf(r.service, host, RP, cfgEtiket(r) || ''),
+      filo: filoOf(host, RP),
     };
     let bag;
     let d;
@@ -741,6 +753,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       location: `${ns}/${app}`,
       status: bit(r.app_deployed) ? 'OK' : 'MISSING_APP',
       ...servisOf('', host, RP, dirEtiket(r) || ''),
+      filo: filoOf(host, RP),
       yol: 'dizin',
       esles,
       conf,
@@ -908,6 +921,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     // dizin) yalniz Glomo grubu 'GLOMO' der; diger grupta ad yoktur (uydurulmaz).
     const servisler = [...new Set(kendi.map((d) => d.servis).filter(Boolean))].sort(varsayilanSira);
     if (servisler.length) a.rpServis = servisler;
+    // RP FILOSU (Glomo / Glomo disi): servis adi bos olsa da (yeni PROD Glomo disi dizin) bilinir.
+    const filolar = [...new Set(kendi.map((d) => d.filo).filter(Boolean))].sort(varsayilanSira);
+    if (filolar.length) a.rpFilo = filolar;
     // rpHost: pay ve payda KENDI ortaminin hostlari (baska ortamin hostu paya girmez).
     const bulunan = new Set(kendi.map((d) => d.host));
     const beklenen = beklenenHostlar(ENV, bulunan);
@@ -1069,4 +1085,5 @@ module.exports = {
   ESLES_SIRA,
   KODLAR,
   _servisOf: servisOf,
+  _filoOf: filoOf,
 };

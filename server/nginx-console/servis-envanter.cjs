@@ -34,12 +34,11 @@
 //                'kuralB-varsayilan' ihlali yaziliyordu): intranet filosunda 'intranet-filo-varsayilan' ihlali.
 //                farkli / belirsiz / configmap_yok / olculemeyen networkDomain 'bilinmiyor'dur, ihlal sayilmaz.
 //                Etkin deger tek kaynaktan: spa-envanter-ozet ndEtkin (buyuk/kucuk harf duyarsiz).
-//                Yerlesim sinifi da tek kaynaktan: spa-envanter-ozet sinifKarari (kullanici karari 2026-12-01,
-//                secenek a). Gecis kipinde (nginx.spaEnvanter.kuralKipi = 'gecis', varsayilan) networkDomain
-//                ile uzun route sinifi celisirse ('uyumsuz' satir) hukum ROUTE sinifiyla verilir: Servisler ve
-//                Ozet ekrani ayni uygulamaya ayni yerlesim hukmunu verir. Kalici kipte yalniz networkDomain.
-//                Route sinifi SPA kesfinin 'ag' alanidir (Ozet ile ayni girdi). Route'a gore verilen ihlalin
-//                sebep kodu route'a ozgudur ('kuralB-route-intranet', 'intranet-filo-route-internet').
+//                Yerlesim sinifi da tek kaynaktan: spa-envanter-ozet sinifKarari. Sinif networkDomain'dir
+//                (kullanici karari 2026-12-02, her yerde): uzun route sinifi celisirse hukum yine networkDomain'le
+//                verilir, celiski yalniz `uyumsuzluk` alaninda tasinir (Ozet S1 bulgusu). Servisler ve Ozet ayni
+//                uygulamaya ayni yerlesim hukmunu verir. Route sinifi SPA kesfinin 'ag' alanidir (Ozet ile ayni
+//                girdi).
 //                networkDomain her iki uctan AYNI kumeden okunur (index.cjs spaNdOku: yalniz ARK cluster'lari).
 //   networkDomain kaynagi yalniz OCP ConfigMap'tir (app-hub/network-domain.cjs); sunucudaki kopyanin
 //   application.json'u okunmaz (kullanici karari R4).
@@ -343,13 +342,11 @@ function ndEsle(ndHarita, ns, app, prodSunucu) {
  * SAF: filo + networkDomain (+ uzun route sinifi) -> uygunluk. Ihlal yalniz OLCULMUS ve TAZE networkDomain
  * ile verilir (bayat networkDomain: spa-envanter-ozet ndBayatMi; eski olcumle ihlal / uygun denmez). Etkin
  * deger ndEtkin'den: anahtar yok -> internet, deger buyuk/kucuk harf duyarsiz. Yerlesim sinifi Ozet ile AYNI
- * siniflayicidan (sinifKarari): gecis kipinde ND ile uzun route celisirse ('uyumsuz') sinif route'tan
- * (hukumKaynagi 'route'); kalici kipte ND'den. Celiski her iki kipte uyumsuzluk alaninda tasinir.
+ * siniflayicidan (sinifKarari): sinif networkDomain'den; uzun route celisirse yalniz uyumsuzluk alaninda tasinir.
  * @param {{ndOkunamadi?: boolean, ndOlcumYok?: boolean, route?: string|{sinif: string}|null,
  *          kip?: string}} [o] ndOlcumYok: ND tablosu bos (tarama kosmamis); route: SPA kesfi 'ag'
  * @returns {{uygunluk: 'uygun'|'ihlal'|'bilinmiyor', sebep: string|null, kismi: boolean,
- *            uyumsuzluk: {nd: string, route: string, beyanEksik: boolean}|null,
- *            hukumKaynagi: 'nd'|'route'|null}}
+ *            uyumsuzluk: {nd: string, route: string, beyanEksik: boolean}|null}}
  */
 function uygunlukHesapla(filoId, esles, o = {}) {
   const bilinmiyor = (sebep, kismi = false) => ({
@@ -357,7 +354,6 @@ function uygunlukHesapla(filoId, esles, o = {}) {
     sebep,
     kismi,
     uyumsuzluk: null,
-    hukumKaynagi: null,
   });
   if (o.ndOkunamadi) return bilinmiyor('nd-okunamadi');
   if (o.ndOlcumYok) return bilinmiyor('nd-olcum-yok');
@@ -368,23 +364,17 @@ function uygunlukHesapla(filoId, esles, o = {}) {
   if (!e.olculdu) return bilinmiyor(e.sebep, kismi);
   if (e.bayat) return bilinmiyor('nd-bayat', kismi);
   const s = sinifKarari({ nd: e, route: o.route || 'yok', kip: o.kip });
-  const hukumKaynagi = s.sinif === 'uyumsuz' ? 'route' : 'nd';
   const sonuc = (uygunluk, sebep) => ({
     uygunluk,
     sebep,
     kismi,
     uyumsuzluk: s.uyumsuzluk,
-    hukumKaynagi,
   });
-  // Sebep kodu hukmun kaynagini soyler: route'a gore verilen hukum networkDomain'e gore adlanmis kodu
-  // ALMAZ (ekranda olculen networkDomain'e ters dusen gerekce yazilirdi).
-  const route = hukumKaynagi === 'route';
   if (INTERNET_FILOLARI.has(filoId)) {
     if (s.isSinifi === 'internet') return sonuc('uygun', null);
-    return sonuc('ihlal', route ? 'kuralB-route-intranet' : 'kuralB-intranet');
+    return sonuc('ihlal', 'kuralB-intranet');
   }
   if (s.isSinifi !== 'internet') return sonuc('uygun', null);
-  if (route) return sonuc('ihlal', 'intranet-filo-route-internet');
   return sonuc('ihlal', e.varsayilan ? 'intranet-filo-varsayilan' : 'intranet-filo-internet');
 }
 
@@ -555,7 +545,6 @@ function servisSatiri(filo, servis, key, ctx) {
     uygunlukSebep: uy.sebep,
     kismi: uy.kismi,
     uyumsuzluk: uy.uyumsuzluk,
-    hukumKaynagi: uy.hukumKaynagi,
   };
 }
 

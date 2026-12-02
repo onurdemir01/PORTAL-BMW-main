@@ -47,11 +47,10 @@ export const ORTAM_ADI: Record<SpaOzetOrtam, string> = {
   edu: 'EDU',
   'ortam-yok': 'Ortam yok',
 };
-export const SINIFLAR: readonly SpaOzetSinif[] = ['internet', 'intranet', 'uyumsuz', 'belirsiz'];
+export const SINIFLAR: readonly SpaOzetSinif[] = ['internet', 'intranet', 'belirsiz'];
 export const SINIF_ADI: Record<SpaOzetSinif, string> = {
   internet: 'internet',
   intranet: 'intranet',
-  uyumsuz: 'uyumsuz',
   belirsiz: 'belirsiz',
 };
 export const FILO_KISA: Record<SpaOzetFilo, string> = { glomo: 'G', nonglomo: 'NG', intranet: 'I' };
@@ -368,20 +367,16 @@ export function sinifCipi(s: SpaOzetSatir): Cip {
     k.uyumsuzluk
       ? `networkDomain ${k.uyumsuzluk.beyanEksik ? 'anahtarı yok (internet sayılır)' : k.uyumsuzluk.nd}, uzun route ${k.uyumsuzluk.route}`
       : '',
-    k.isSinifi && k.sinif === 'uyumsuz' ? `Hüküm sınıfı: ${k.isSinifi}` : '',
     s.nd?.bayat ? 'networkDomain ölçümü bayat' : '',
   ]
     .filter(Boolean)
     .join(' · ');
-  // Uyumsuz = ihlal (kullanıcı tanımı): kırmızı; zayıf kanıtta sarı.
-  const ton: Record<SpaOzetSinif, Ton> = {
-    internet: 'info',
-    intranet: 'info',
-    uyumsuz: ihlalTonu(s),
-    belirsiz: 'neutral',
-  };
+  // Sınıf networkDomain'den (2026-12-02). Route ile çelişki ihlaldir (kullanıcı tanımı): kırmızı; zayıf
+  // kanıtta sarı.
+  let ton: Ton = k.sinif === 'belirsiz' ? 'neutral' : 'info';
+  if (k.uyumsuzluk) ton = ihlalTonu(s);
   const ek = k.altEtiket === 'beyan-eksik' ? ' (beyan eksik)' : '';
-  return { metin: `${SINIF_ADI[k.sinif]}${ek}`, ton: ton[k.sinif], title: ipucu };
+  return { metin: `${SINIF_ADI[k.sinif] || k.sinif}${ek}`, ton, title: ipucu };
 }
 
 /**
@@ -535,7 +530,7 @@ export function sorunCipleri(s: SpaOzetSatir): Cip[] {
     if (s.esleniklik.nd === 'farkli') alan.push('networkDomain cluster’lar arasında farklı');
     out.push({ metin: 'eşlenik değil', ton: 'warning', title: alan.join(' · ') });
   }
-  if (s.sinif?.sinif === 'uyumsuz') out.push({ metin: 'networkDomain ≠ route', ton: ihlalTonu(s) });
+  if (s.sinif?.uyumsuzluk) out.push({ metin: 'networkDomain ≠ route', ton: ihlalTonu(s) });
   const olc = olculemeyenler(s);
   if (olc.length) out.push({ metin: `ölçülemedi: ${olc.join(', ')}`, ton: 'neutral' });
   return out;
@@ -705,6 +700,16 @@ export function trafikMetni(s: SpaOzetSatir): Cip {
 
 // ── Neden ─────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Sınıfa bağlı hüküm (yerleşim, 404 riski) sunucudan gelmediğinde: SPA olmayan satırda hüküm UYGULANAMAZ
+ * ("ölçülemedi" yazılmaz); SPA olup olmadığı ölçülemeyen satırda ölçülemedi.
+ */
+function hukumYokCumlesi(s: SpaOzetSatir): string {
+  if (s.nginxKaniti === 'yok') return 'Uygulanamaz (SPA değil).';
+  if (s.nginxKaniti === 'olculemedi') return 'Ölçülemedi (SPA olup olmadığı bilinmiyor).';
+  return 'Ölçülemedi.';
+}
+
 /** Her hüküm için bir cümle. */
 export function nedenler(s: SpaOzetSatir): { baslik: string; cumle: string }[] {
   const out: { baslik: string; cumle: string }[] = [];
@@ -731,7 +736,7 @@ export function nedenler(s: SpaOzetSatir): { baslik: string; cumle: string }[] {
     out.push({ baslik: 'Non-PROD Nginx', cumle: npKurulumCumlesi(s) });
     out.push({
       baslik: 'Yerleşim',
-      cumle: s.yerlesim ? yerlesimCumlesi(s) : 'Ölçülemedi.',
+      cumle: s.yerlesim ? yerlesimCumlesi(s) : hukumYokCumlesi(s),
     });
     return out;
   }
@@ -742,11 +747,11 @@ export function nedenler(s: SpaOzetSatir): { baslik: string; cumle: string }[] {
   if (s.esleniklik) out.push({ baslik: 'Eşlenik', cumle: esCumlesi(s) });
   out.push({
     baslik: 'Yerleşim',
-    cumle: s.yerlesim ? yerlesimCumlesi(s) : 'Ölçülemedi.',
+    cumle: s.yerlesim ? yerlesimCumlesi(s) : hukumYokCumlesi(s),
   });
   out.push({
     baslik: '404 riski',
-    cumle: s.s8 ? s8Cumlesi(s) : 'Ölçülemedi.',
+    cumle: s.s8 ? s8Cumlesi(s) : hukumYokCumlesi(s),
   });
   return out;
 }
@@ -760,8 +765,8 @@ function sinifCumlesi(s: SpaOzetSatir): string {
     return `networkDomain ${nd.ham ?? nd.deger}${nd.bayat ? ' (bayat ölçüm, kullanılmadı)' : ''}`;
   })();
   const route = `uzun route sınıfı ${s.route.sinif}`;
-  if (k.sinif === 'uyumsuz')
-    return `${ndMetin}, ${route}: uyumsuz. Geçiş kipinde yerleşim ve 404 hükmü route sınıfıyla (${k.isSinifi}) verilir.`;
+  if (k.uyumsuzluk)
+    return `${ndMetin}, ${route}: uyumsuz. Sınıf networkDomain’den (${k.sinif}); yerleşim ve 404 hükmü bu sınıfla verilir.`;
   if (k.sinif === 'belirsiz')
     return `${ndMetin}, ${route}: sınıf belirlenemedi; sınıfa bağlı hükümler (yerleşim, beklenen filo) verilmez. DNS geçişi (S8) sınıftan bağımsızdır.`;
   return `${ndMetin}, ${route}: ${k.sinif} (kaynak: ${KAYNAK[k.sinifKaynak] || k.sinifKaynak}).`;
@@ -840,7 +845,10 @@ function esCumlesi(s: SpaOzetSatir): string {
 /** N4: non-PROD fiziksel kurulum cümlesi (herkese). */
 function npKurulumCumlesi(s: SpaOzetSatir): string {
   const k = s.npKurulum;
-  if (!k) return 'SPA değil; non-PROD Nginx kurulumu aranmadı.';
+  if (!k)
+    return s.nginxKaniti === 'olculemedi'
+      ? 'SPA olup olmadığı ölçülemedi; non-PROD Nginx kurulumu aranmadı.'
+      : 'SPA değil; non-PROD Nginx kurulumu aranmadı.';
   if (k.kapsam === 'kapsam-disi')
     return `Kapsam dışı (${npTaramaMetni(k.sebep)}); non-PROD Nginx hükmü verilmez.`;
   const taraf = (ad: string, t: SpaOzetNpKurulum['internet']) => {
@@ -925,9 +933,6 @@ function s8Cumlesi(s: SpaOzetSatir): string {
     kaynak =
       ' Sınıf belirsiz; DNS geçişi sınıftan bağımsız (kalıplı host’un her route’u intranet Nginx’e geçer), hüküm internet koluyla aynı.';
   else if (x.yalnizRoute) kaynak = ' Sınıf yalnız route’tan (networkDomain ölçülemedi).';
-  else if (x.uyumsuzRoute)
-    kaynak =
-      ' networkDomain ölçüldü ama uzun route ile uyumsuz; geçiş kipinde hüküm route sınıfıyla.';
   let eski = '';
   if (x.eskiRpTrafigi)
     eski = ' Eski RP bu adrese proxy ediyor; istek sayısının bir kısmı oradan olabilir.';

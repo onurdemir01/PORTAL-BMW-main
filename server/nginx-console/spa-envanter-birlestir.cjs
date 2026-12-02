@@ -456,6 +456,8 @@ function npKurulumOf(a, ctx, ortam, ns, app) {
     a.rp === 'olculemedi' ||
     rpKapsamBilinmez(k, ORTAM, ns, app) ||
     a.routeDurumu === 'yok';
+  // Ortamin internet RP listesinde hic sunucu yok mu (RP kapsami okunmadiysa bilinmez: false).
+  const rpSunucuYok = Array.isArray(k.hostlar) && !k.hostlar.some((h) => U(h.env) === ORTAM);
   return OZ.npKurulumu({
     ortam,
     ns,
@@ -463,7 +465,11 @@ function npKurulumOf(a, ctx, ortam, ns, app) {
     sunucular: ctx.np.sunucular,
     indeks: ctx.np.indeks,
     tarama: ctx.np.tarama,
-    rpTanim: { hostlar: tanimlar.map((d) => d.host), olculemedi: rpOlculemedi },
+    rpTanim: {
+      hostlar: tanimlar.map((d) => d.host),
+      olculemedi: rpOlculemedi,
+      sunucuYok: rpSunucuYok,
+    },
   });
 }
 

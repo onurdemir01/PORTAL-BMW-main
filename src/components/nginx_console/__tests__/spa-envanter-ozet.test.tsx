@@ -188,7 +188,6 @@ function satir(ns: string, app: string, o: Partial<SpaOzetSatir> = {}): SpaOzetS
           intranetRisk: false,
           uzunPassthrough: 0,
           yalnizRoute: false,
-          uyumsuzRoute: false,
           intranetFilo: 'tam',
           eskiRpTrafigi: false,
         }
@@ -247,12 +246,13 @@ const HESAP = satir('hesap-prod', 'hesap-ui', {
   surum: { ...KART.surum!, durum: 'surum-farkli', fark: ['version'] },
   onem: { puan: 144, sorunlar: ['s45', 's3'] },
 });
+// networkDomain anahtarı yok (= internet) + uzun reencrypt: sınıf networkDomain'den (2026-12-02), çelişki S1 bulgusu.
 const KREDI = satir('kredi-prod', 'kredi-ui', {
   sinif: {
     ...KART.sinif!,
-    sinif: 'uyumsuz',
-    isSinifi: 'intranet',
-    sinifKaynak: 'route',
+    sinif: 'internet',
+    isSinifi: 'internet',
+    sinifKaynak: 'nd',
     uyumsuzluk: { nd: 'internet', route: 'intranet', beyanEksik: true },
     altEtiket: 'beyan-eksik',
   },
@@ -320,9 +320,9 @@ function ozet(o: Partial<SpaOzetYanit> = {}): SpaOzetYanit {
     },
     toplam: { satir: 8, spa: 6, spaDegil: 1, spaOlculemedi: 1 },
     matris: {
-      prod: { internet: 1, intranet: 3, uyumsuz: 1, belirsiz: 0, spaDegil: 1, spaOlculemedi: 0 },
-      test: { internet: 0, intranet: 1, uyumsuz: 0, belirsiz: 0, spaDegil: 0, spaOlculemedi: 0 },
-      edu: { internet: 0, intranet: 0, uyumsuz: 0, belirsiz: 0, spaDegil: 0, spaOlculemedi: 0 },
+      prod: { internet: 2, intranet: 3, belirsiz: 0, spaDegil: 1, spaOlculemedi: 0 },
+      test: { internet: 0, intranet: 1, belirsiz: 0, spaDegil: 0, spaOlculemedi: 0 },
+      edu: { internet: 0, intranet: 0, belirsiz: 0, spaDegil: 0, spaOlculemedi: 0 },
     },
     kartlar: {
       s1: { sayi: say('s1') },
@@ -665,13 +665,15 @@ describe('SPA Envanter Özeti', () => {
   it('OZ8 matris hücresi ortam + sınıf süzer; kapsam dışı ortamda "—"', async () => {
     goster();
     await screen.findByTestId('ozet-tablo');
-    fireEvent.click(screen.getByTestId('ozet-matris-prod-uyumsuz'));
-    expect(satirAnahtarlari()).toEqual([KREDI.anahtar]);
-    expect([adres().get('ortam'), adres().get('sinif')]).toEqual(['prod', 'uyumsuz']);
+    // Çelişki sınıf değil (2026-12-02): matriste "uyumsuz" kolonu yok; çelişen satır kendi sınıfında sayılır.
+    expect(screen.queryByTestId('ozet-matris-prod-uyumsuz')).toBeNull();
+    fireEvent.click(screen.getByTestId('ozet-matris-prod-internet'));
+    expect(satirAnahtarlari().sort()).toEqual([KREDI.anahtar, ODEME.anahtar].sort());
+    expect([adres().get('ortam'), adres().get('sinif')]).toEqual(['prod', 'internet']);
     expect(screen.queryByTestId('ozet-matris-edu-internet')).toBeNull();
     expect(screen.getByText('kapsam dışı')).toBeTruthy();
     expect(screen.getByTestId('ozet-cumle-a').textContent).toBe(
-      'PROD’da 5 SPA: 1 internet, 3 intranet, 1 uyumsuz, 0 belirsiz.',
+      'PROD’da 5 SPA: 2 internet, 3 intranet, 0 belirsiz.',
     );
     // Kapsam dışı EDU satırında hiç "0" yok ("SPA değil" / "SPA ölçülemedi" dahil).
     const edu = screen.getByText('kapsam dışı').closest('tr')!;
@@ -686,7 +688,7 @@ describe('SPA Envanter Özeti', () => {
     };
     g.matris = {
       ...g.matris,
-      test: { internet: 0, intranet: 0, uyumsuz: 0, belirsiz: 0, spaDegil: 0, spaOlculemedi: 0 },
+      test: { internet: 0, intranet: 0, belirsiz: 0, spaDegil: 0, spaOlculemedi: 0 },
     };
     kur(g);
     goster();
@@ -770,6 +772,32 @@ describe('SPA Envanter Özeti', () => {
     const vsat = screen.getByTestId('ozet-veri-satiri');
     expect(vsat.className).toContain('flex-wrap');
     expect(within(vsat).getByRole('button').querySelector('span')).toBeNull();
+  });
+
+  // Doğrulama bulgusu (2026-12-02): SPA olmayan satırda sınıfa bağlı hüküm uygulanamaz; "ölçülemedi" yazılmaz.
+  it('OZ12b SPA olmayan satır: yerleşim / 404 riski "uygulanamaz", ölçülemedi değil', () => {
+    const spaDegil: SpaOzetSatir = {
+      ...KART,
+      nginxKaniti: 'yok',
+      yerlesim: null,
+      s8: null,
+      npKurulum: null,
+    };
+    const ned = (x: SpaOzetSatir) =>
+      Object.fromEntries(Z.nedenler(x).map((n) => [n.baslik, n.cumle]));
+    const p = ned(spaDegil);
+    expect(p['Yerleşim']).toBe('Uygulanamaz (SPA değil).');
+    expect(p['404 riski']).toBe('Uygulanamaz (SPA değil).');
+    const np = ned({ ...spaDegil, ortam: 'test' });
+    expect(np['Yerleşim']).toBe('Uygulanamaz (SPA değil).');
+    for (const c of [...Object.values(p), ...Object.values(np)])
+      expect(c).not.toMatch(/Ölçülemedi/);
+    // SPA olup olmadığı ölçülemeyen satır: ölçülemedi (sebebiyle).
+    const olc = ned({ ...spaDegil, nginxKaniti: 'olculemedi' });
+    expect(olc['404 riski']).toBe('Ölçülemedi (SPA olup olmadığı bilinmiyor).');
+    expect(ned({ ...spaDegil, ortam: 'test', nginxKaniti: 'olculemedi' })['Non-PROD Nginx']).toBe(
+      'SPA olup olmadığı ölçülemedi; non-PROD Nginx kurulumu aranmadı.',
+    );
   });
 
   it('OZ12 zayıf kanıt kırmızı üretmez; RP-yalnız ve ölçülemedi metinleri', () => {
@@ -873,7 +901,7 @@ describe('SPA Envanter Özeti', () => {
     const d = Z.hucreSec(
       { ...Z.VARSAYILAN_DURUM, sorun: ['s8'], kalip: 'var', soru: 's2', ara: 'x' },
       'prod',
-      'uyumsuz',
+      'belirsiz',
     );
     expect([d.sorun, d.kalip, d.soru, d.ara, d.sorunlu]).toEqual([[], 'tumu', null, 'x', false]);
   });

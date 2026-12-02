@@ -11,9 +11,8 @@
 //   SV7 "yalnız sorunlu" sorunsuz satırı gizler; arama namespace/uygulama içinde süzer; satır sayısı
 //   SV8 kaynak uyarıları: networkDomain okunamadı / hiç ölçülmedi / kesildi, SPA keşfi okunamadı,
 //       ölçülemeyip atlanan uygulamalar; sürüm kısmi; kırık include; host kipi kovası adı
-//   SV10 networkDomain ile uzun route çelişen satır: “uyumsuz: ND x / route y” işareti; geçiş kipinde hükmün
-//        route sınıfına göre verildiği, kalıcı kipte networkDomain’e göre verildiği yazılır; çelişki yoksa işaret yok;
-//        route'a göre ihlalin gerekçesi “uzun route sınıfı” der, ölçülen networkDomain'e ters düşmez
+//   SV10 networkDomain ile uzun route çelişen satır: “uyumsuz: ND x / route y” işareti; hüküm her kipte
+//        networkDomain ile (kullanıcı kararı 2026-12-02); çelişki yoksa işaret yok
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -392,39 +391,30 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     expect(screen.queryByText(/networkDomain hiç ölçülmedi/)).toBeNull();
   });
 
-  it('SV10 uyumsuz satır: ND / route işareti ve hükmün kaynağı', async () => {
+  it('SV10 uyumsuz satır: ND / route işareti, hüküm networkDomain ile', async () => {
     const g = govde();
     const sv = g.filolar[0].servisler[0];
     sv.uygulamalar = [
-      satir('wf-route', {
-        uygunluk: 'uygun',
-        uygunlukSebep: null,
+      satir('wf-ters', {
+        uygunluk: 'ihlal',
+        uygunlukSebep: 'kuralB-intranet',
         uyumsuzluk: { nd: 'intranet', route: 'internet', beyanEksik: false },
-        hukumKaynagi: 'route',
       }),
-      satir('wf-kalici', {
+      satir('wf-beyan', {
         uyumsuzluk: { nd: 'internet', route: 'intranet', beyanEksik: true },
-        hukumKaynagi: 'nd',
       }),
-      satir('wf-uyumlu', { uyumsuzluk: null, hukumKaynagi: 'nd' }),
-      // Route'a göre ihlal: gerekçe ölçülen networkDomain'e (internet) ters düşmemeli.
-      satir('wf-route-ihlal', {
-        uygunlukSebep: 'kuralB-route-intranet',
-        uyumsuzluk: { nd: 'internet', route: 'intranet', beyanEksik: false },
-        hukumKaynagi: 'route',
-      }),
+      satir('wf-uyumlu', { uyumsuzluk: null }),
     ];
     servis.govde = g;
     await ac();
-    const ri = screen.getByTestId('servis-satir-wf-ns-prod/wf-route-ihlal');
-    expect(ri).toHaveTextContent("internet nginx'inde tanımlı ama uzun route sınıfı intranet");
-    expect(ri).not.toHaveTextContent('networkDomain intranet');
-    expect(ri).toHaveTextContent('uyumsuz: ND internet / route intranet');
-    expect(screen.getByTestId('servis-uyumsuz-wf-ns-prod/wf-route')).toHaveTextContent(
-      'uyumsuz: ND intranet / route internet · hüküm route sınıfına (internet) göre',
+    const ri = screen.getByTestId('servis-satir-wf-ns-prod/wf-ters');
+    expect(ri).toHaveTextContent("internet nginx'inde tanımlı ama networkDomain intranet");
+    expect(ri).not.toHaveTextContent('uzun route sınıfı');
+    expect(screen.getByTestId('servis-uyumsuz-wf-ns-prod/wf-ters')).toHaveTextContent(
+      'uyumsuz: ND intranet / route internet · hüküm networkDomain’e göre',
     );
-    expect(screen.getByTestId('servis-uyumsuz-wf-ns-prod/wf-kalici')).toHaveTextContent(
-      'uyumsuz: ND internet (anahtar yok) / route intranet · hüküm networkDomain’e göre (kalıcı kip)',
+    expect(screen.getByTestId('servis-uyumsuz-wf-ns-prod/wf-beyan')).toHaveTextContent(
+      'uyumsuz: ND internet (anahtar yok) / route intranet · hüküm networkDomain’e göre',
     );
     expect(screen.queryByTestId('servis-uyumsuz-wf-ns-prod/wf-uyumlu')).toBeNull();
   });

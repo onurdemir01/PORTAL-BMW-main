@@ -7,13 +7,12 @@
 //           ihlal URETMEZ, 'dogrulanmali' (sari) olur. Adinda -app- gecmesi yalniz bilgidir.
 //   Sinif   networkDomain yok ya da internet -> internet; intranet -> intranet. Uzun URL route'u
 //           reencrypt -> intranet, passthrough -> internet. KISA DNS route'lari (host'ta nokta yok) sinifa
-//           KATILMAZ. networkDomain ile uzun route uyusmali; uyusmazsa satir 'uyumsuz'.
-//   Esitleme bittikten sonra YALNIZ networkDomain'e bakilir: kurum ayari nginx.spaEnvanter.kuralKipi.
-//     gecis  (varsayilan) celiskide ve "anahtar yok + uzun reencrypt" satirinda sinif 'uyumsuz', yerlesim /
-//            404 hukmu ROUTE sinifiyla verilir. networkDomain olculemedi ya da bayat -> route sinifi
-//            (kaynak 'route'); route karar vermiyorsa networkDomain'in etkin degeri (yok = internet).
-//     kalici yerlesim / 404 hukmu yalniz networkDomain'le; olculemeyen / bayat networkDomain -> belirsiz,
-//            route yalniz uyumsuzluk uyarisi.
+//           KATILMAZ. networkDomain ile uzun route uyusmali; uyusmazsa satir uyumsuzluk bulgusu (S1) tasir.
+//   Sinif networkDomain'den (kullanici karari 2026-12-02: her yerde, herkese; Ozet, Uygulamalar ve tum hukumler
+//   ayni sinifi kullanir). Celiskide sinif networkDomain'dir; route yalniz uyumsuzluk bulgusu.
+//   Kurum ayari nginx.spaEnvanter.kuralKipi yalniz networkDomain KULLANILAMAZKEN fark eder:
+//     gecis  (varsayilan) networkDomain olculemedi ya da bayat -> uzun route sinifi (kaynak 'route').
+//     kalici olculemeyen / bayat networkDomain -> belirsiz (route yedegi yok).
 //   Hedef: intranet uygulamasi intranet Nginx'te bulunmak ZORUNDA, Glomo / Non-Glomo'da olmamali; internet
 //   uygulamasi yalniz Glomo / Non-Glomo'da olmali, intranet Nginx'te olmamali.
 //   DNS gecisi (2026-12-01): wildcard route DNS'inin ustune ilk etiketinde kurum ayari
@@ -379,25 +378,22 @@ function belirsiz(uyarilar, uyumsuzluk = null) {
   };
 }
 
+// networkDomain kullanilabiliyorsa sinif ONDAN (kullanici karari 2026-12-02: "class = networkDomain her yerde";
+// iki kipte ayni). Uzun route celisirse sinif DEGISMEZ: celiski yalniz uyumsuzluk + 'route-uyumsuz' uyarisi.
+function ndKarari(ndDeger, routeKarar, celiski, uyarilar) {
+  if (celiski) uyarilar.push('route-uyumsuz');
+  return {
+    sinif: ndDeger,
+    isSinifi: ndDeger,
+    sinifKaynak: routeKarar === ndDeger ? 'nd+route' : 'nd',
+    uyumsuzluk: celiski,
+    altEtiket: celiski?.beyanEksik ? 'beyan-eksik' : null,
+    uyarilar,
+  };
+}
+
 function gecisKarari(ndDeger, routeKarar, celiski, uyarilar) {
-  if (celiski)
-    return {
-      sinif: 'uyumsuz',
-      isSinifi: routeKarar,
-      sinifKaynak: 'route',
-      uyumsuzluk: celiski,
-      altEtiket: celiski.beyanEksik ? 'beyan-eksik' : null,
-      uyarilar,
-    };
-  if (ndDeger)
-    return {
-      sinif: ndDeger,
-      isSinifi: ndDeger,
-      sinifKaynak: routeKarar ? 'nd+route' : 'nd',
-      uyumsuzluk: null,
-      altEtiket: null,
-      uyarilar,
-    };
+  if (ndDeger) return ndKarari(ndDeger, routeKarar, celiski, uyarilar);
   if (routeKarar)
     return {
       sinif: routeKarar,
@@ -412,28 +408,21 @@ function gecisKarari(ndDeger, routeKarar, celiski, uyarilar) {
 
 function kaliciKarari(ndDeger, routeKarar, celiski, uyarilar) {
   if (!ndDeger) return belirsiz(uyarilar);
-  if (celiski) uyarilar.push('route-uyumsuz');
-  return {
-    sinif: ndDeger,
-    isSinifi: ndDeger,
-    sinifKaynak: routeKarar === ndDeger ? 'nd+route' : 'nd',
-    uyumsuzluk: celiski,
-    altEtiket: celiski?.beyanEksik ? 'beyan-eksik' : null,
-    uyarilar,
-  };
+  return ndKarari(ndDeger, routeKarar, celiski, uyarilar);
 }
 
 /**
  * Tek siniflayici. Kural tablosu (gecis):
  *   ND \ uzun route   internet        intranet        karisik / diger / bilinmiyor / yok
- *   internet (var)    internet        UYUMSUZ (R)     internet
- *   intranet (var)    UYUMSUZ (R)     intranet        intranet
- *   yok (=internet)   internet        UYUMSUZ (R) beyan-eksik   internet
+ *   internet (var)    internet        internet (U)    internet
+ *   intranet (var)    intranet (U)    intranet        intranet
+ *   yok (=internet)   internet        internet (U) beyan-eksik   internet
  *   olculemedi/bayat  internet (R)    intranet (R)    belirsiz
- * (R) = isSinifi route sinifi. kalici: isSinifi = ND (yok = internet); olculemedi / bayat ND -> belirsiz;
- * celiski yalniz uyumsuzluk + 'route-uyumsuz' uyarisi.
+ * (U) = networkDomain kazanir (kullanici karari 2026-12-02); celiski uyumsuzluk + 'route-uyumsuz' uyarisi
+ * (S1 bulgusu), sinif DEGIL. (R) = sinif route'tan (kaynak 'route'). kalici: ayni, yalniz olculemedi / bayat
+ * ND -> belirsiz (route yedegi yok).
  * @param {{nd: ReturnType<typeof ndEtkin>, route: string|{sinif: string}, kip?: string}} g
- * Donus: sinif 'internet' | 'intranet' | 'uyumsuz' | 'belirsiz'; isSinifi 'internet' | 'intranet' | null;
+ * Donus: sinif 'internet' | 'intranet' | 'belirsiz'; isSinifi 'internet' | 'intranet' | null;
  * sinifKaynak 'nd+route' | 'nd' | 'route' | 'yok'; uyumsuzluk {nd, route, beyanEksik} | null; altEtiket
  * 'beyan-eksik' | null; uyarilar ('karisik-route' | 'nd-bayat' | 'nd-olculemedi' | 'route-uyumsuz')[]; kip.
  * @returns {{sinif: string, isSinifi: string|null, sinifKaynak: string, uyumsuzluk: {nd: string,
@@ -1081,7 +1070,9 @@ const NP_SEBEP_SIRA = Object.freeze([
  *                      hata?: string|null},
  *          indeks: ReturnType<typeof npDizinIndeksi>,
  *          tarama: {durumOf: (h: string) => string, okunamadi?: string|null, tabloYok?: boolean, kesildi?: boolean},
- *          rpTanim?: {hostlar: string[], olculemedi: boolean}}} g
+ *          rpTanim?: {hostlar: string[], olculemedi: boolean, sunucuYok?: boolean}}} g
+ *   rpTanim.sunucuYok: ortamin internet RP listesinde HIC sunucu yok (RP tanimi aranacak yer yok; bilinmiyorsa
+ *   false: 'yok' denmeden once tanim yoklugu olculmus sayilir).
  */
 function npKurulumu(g) {
   const o = g.sunucular?.ortamlar?.[g.ortam];
@@ -1111,7 +1102,7 @@ function npKurulumu(g) {
       internet: taraf,
       intranet: { ...taraf },
       ortamDisi: [],
-      rpTanim: { var: null, hostlar: [] },
+      rpTanim: { var: null, hostlar: [], sunucuYok: false },
     };
   }
   const celiski = new Set(o.celiski || []);
@@ -1163,7 +1154,7 @@ function npKurulumu(g) {
     internet,
     intranet,
     ortamDisi,
-    rpTanim: { var: rpVar, hostlar: rpHostlar },
+    rpTanim: { var: rpVar, hostlar: rpHostlar, sunucuYok: g.rpTanim?.sunucuYok === true },
   };
 }
 
@@ -1750,10 +1741,9 @@ function s8Hukmu(g) {
     risk404: false,
     intranetRisk: false,
     uzunPassthrough,
-    // Yalniz route'tan: networkDomain olculemedi / bayat oldugu icin route sinifi kullanildi. Gecis kipinde
-    // ND ile CELISEN (uyumsuz) satir da route sinifini kullanir ama ND'si olculmustur: o ayri sayilir.
-    yalnizRoute: g?.sinif?.sinifKaynak === 'route' && !g?.sinif?.uyumsuzluk,
-    uyumsuzRoute: g?.sinif?.sinifKaynak === 'route' && !!g?.sinif?.uyumsuzluk,
+    // Yalniz route'tan: networkDomain olculemedi / bayat oldugu icin route sinifi kullanildi (gecis kipi).
+    // ND ile celisen satirin sinifi networkDomain'dendir (2026-12-02): bu sayaca girmez.
+    yalnizRoute: g?.sinif?.sinifKaynak === 'route',
     // Sinifi belirsiz ama DNS gecisi kapsaminda (internet koluyla ayni hukum).
     sinifBelirsiz: false,
     intranetFilo: intraDurum,
@@ -1823,7 +1813,8 @@ const SURUM_SORUNLU = new Set(['surum-farkli', 'icerik-farkli', 'bayat-sikistirm
  * S1 ve rs tum ortamlar; S2-S8 ve ocp yalniz PROD; np4 / np5 / np45 (N4) yalniz PROD DISI (s45 ile ayrik).
  */
 const SORU_SUZGECI = Object.freeze({
-  s1: (r) => spaMi(r) && (r.sinif?.sinif === 'uyumsuz' || r.sinif?.sinif === 'belirsiz'),
+  // S1: sinifi belirsiz ya da networkDomain ile uzun route celisen SPA (celiski sinif degil, bulgu).
+  s1: (r) => spaMi(r) && (!!r.sinif?.uyumsuzluk || r.sinif?.sinif === 'belirsiz'),
   s2: (r) => prodSpa(r) && DEPLOY_SORUNLU.has(r.deploy?.durum),
   s3: (r) => prodSpa(r) && SURUM_SORUNLU.has(r.surum?.durum),
   s4: (r) => prodSpa(r) && r.yerlesim?.yon === 'S4' && r.yerlesim.durum === 'ihlal',
@@ -1859,7 +1850,7 @@ const KATMAN = Object.freeze([
   ['s2', 32, (r) => r.deploy?.seviye],
   ['s3', 16, zayifsa],
   ['s7', 8, zayifsa],
-  ['s1', 4, (r) => (r.sinif?.sinif === 'uyumsuz' ? zayifsa(r) : 'olculemedi')],
+  ['s1', 4, (r) => (r.sinif?.uyumsuzluk ? zayifsa(r) : 'olculemedi')],
 ]);
 /** Ayni agirlikli, birbirini dislayan katman ciftleri (ortam ayrik). */
 const AYRIK_KATMANLAR = Object.freeze([Object.freeze(['s45', 'np45'])]);
@@ -1907,7 +1898,6 @@ function onemPuani(r) {
 const bosMatrisSatiri = () => ({
   internet: 0,
   intranet: 0,
-  uyumsuz: 0,
   belirsiz: 0,
   spaDegil: 0,
   spaOlculemedi: 0,
@@ -1945,7 +1935,6 @@ function s8Karti(satirlar) {
       sinifBelirsiz: risk.filter((r) => r.s8.sinifBelirsiz).length,
       intranetUygulamaEksik: risk.filter((r) => r.s8.intranetRisk).length,
       yalnizRoute: risk.filter((r) => r.s8.aday && r.s8.yalnizRoute).length,
-      uyumsuzRoute: risk.filter((r) => r.s8.aday && r.s8.uyumsuzRoute).length,
       route: risk.reduce((t, r) => t + (r.s8.aday ? r.s8.uzunPassthrough : 0), 0),
       dogrulanmali: risk.filter((r) => r.s8.seviye === 'dogrulanmali').length,
       aday: aday.length,
@@ -2120,22 +2109,23 @@ function ozetle(satirlar, opt = {}) {
 // ── Ag sinifi ve ortam dagilimi (Ozet, kullanici karari 2026-12-02) ────────────────────────────
 
 /**
- * Ekrandaki AG SINIFI: networkDomain KAZANIR (kullanici karari 2026-12-02: "networkDomain internet ya da anahtar
- * yok = internet; intranet = intranet"). Ozet dagilimi ve Uygulamalar listesi AYNI fonksiyonu kullanir (sayilar
- * tutar). networkDomain kullanilamiyorsa (olculemedi / bayat) sinifKarari'nin is sinifi (gecis kipinde uzun
- * route) yedek olur ve kaynak 'route' yazilir; o da yoksa 'olculemedi' ('internet' ya da 'intranet' UYDURULMAZ).
+ * Ekrandaki AG SINIFI = sinifKarari'nin is sinifi (TEK kaynak; kullanici karari 2026-12-02: networkDomain kazanir,
+ * "internet ya da anahtar yok = internet; intranet = intranet"). Ozet dagilimi, Ozet matrisi, Uygulamalar listesi
+ * ve tum sinifa bagli hukumler (beklenen filo, yerlesim, S8, Servisler Kural B) ayni degeri kullanir.
+ * networkDomain kullanilamiyorsa (olculemedi / bayat) gecis kipinde uzun route yedek olur (kaynak 'route');
+ * o da yoksa (ya da kalici kipte) 'olculemedi' ('internet' ya da 'intranet' UYDURULMAZ).
  * @param {ReturnType<typeof ndEtkin>|null} nd
- * @param {{isSinifi?: string|null}|null} sinif  sinifKarari sonucu
+ * @param {ReturnType<typeof sinifKarari>|null} sinif
  * @returns {{deger: 'internet'|'intranet'|'olculemedi', kaynak: 'nd'|'nd-varsayilan'|'route'|null,
  *            sebep: string|null}}
  */
 function agSinifi(nd, sinif) {
-  if (nd?.kullanilir && (nd.deger === 'internet' || nd.deger === 'intranet'))
-    return { deger: nd.deger, kaynak: nd.varsayilan ? 'nd-varsayilan' : 'nd', sebep: null };
+  const deger = sinif?.isSinifi;
   const sebep = nd?.sebep || 'nd-olculemedi';
-  if (sinif?.isSinifi === 'internet' || sinif?.isSinifi === 'intranet')
-    return { deger: sinif.isSinifi, kaynak: 'route', sebep };
-  return { deger: 'olculemedi', kaynak: null, sebep };
+  if (deger !== 'internet' && deger !== 'intranet')
+    return { deger: 'olculemedi', kaynak: null, sebep };
+  if (sinif.sinifKaynak === 'route') return { deger, kaynak: 'route', sebep };
+  return { deger, kaynak: nd?.varsayilan ? 'nd-varsayilan' : 'nd', sebep: null };
 }
 
 /** Ozet dagiliminin ortam sirasi (ekran: Production, QA, Test, Development, Education). */
@@ -2157,19 +2147,32 @@ function prodNginxKurulumu(deploy) {
 
 /**
  * PROD disi SPA Nginx'te mi (npKurulumu: kurum ayarindaki non-PROD Nginx sunucularinin dizin taramasi +
- * kendi ortaminin internet RP tanimi): bir sunucuda kurulum ya da RP tanimi varsa 'var'; ortamin Nginx sunucusu
- * kurum ayarinda yoksa 'kapsam-disi'; tarama eksikse ya da (internet SPA'da) RP tanimi olculemediyse 'olculemedi'.
+ * kendi ortaminin internet RP tanimi): bir sunucuda kurulum ya da RP tanimi varsa 'var'; ortam kurum ayarinda
+ * yoksa 'kapsam-disi'; tarama eksikse 'olculemedi'. Sinifin KENDI tarafinda Nginx yoksa (intranet: intranet
+ * sunucusu yok; internet: internet sunucusu da RP sunucusu da yok) aranacak yer yoktur: 'kapsam-disi'
+ * ('ortamda-<sinif>-nginx-yok'), 'yok' DEGIL. Sinifi bilinmeyen satirda bir taraf bossa 'yok' denmez
+ * (olculemedi). Internet SPA'da RP tanimi olculemediyse 'olculemedi'.
  * @param {ReturnType<typeof npKurulumu>|null} k
  * @param {string} sinif  ag sinifi degeri
+ * @returns {{durum: 'var'|'yok'|'olculemedi'|'kapsam-disi', duzPaket: boolean, sebep: string|null}}
  */
 function npNginxKurulumu(k, sinif) {
-  if (!k) return { durum: 'olculemedi', duzPaket: false };
+  const sonuc = (durum, sebep = null) => ({ durum, duzPaket: false, sebep });
+  if (!k) return sonuc('olculemedi', 'kurulum-yok');
   if (k.internet.var.length || k.intranet.var.length || k.rpTanim?.var === true)
-    return { durum: 'var', duzPaket: false };
-  if (k.kapsam === 'kapsam-disi') return { durum: 'kapsam-disi', duzPaket: false };
-  if (k.kapsam === 'olculemedi' || (sinif === 'internet' && k.rpTanim?.var === null))
-    return { durum: 'olculemedi', duzPaket: false };
-  return { durum: 'yok', duzPaket: false };
+    return sonuc('var');
+  if (k.kapsam === 'kapsam-disi') return sonuc('kapsam-disi', k.sebep || 'kapsam-disi');
+  if (k.kapsam === 'olculemedi') return sonuc('olculemedi', 'tarama-eksik');
+  const intranetBos = k.intranet.durum === 'sunucu-yok';
+  const internetBos = k.internet.durum === 'sunucu-yok' && k.rpTanim?.sunucuYok === true;
+  if (sinif === 'intranet' && intranetBos)
+    return sonuc('kapsam-disi', 'ortamda-intranet-nginx-yok');
+  if (sinif === 'internet' && internetBos)
+    return sonuc('kapsam-disi', 'ortamda-internet-nginx-yok');
+  if (sinif !== 'internet' && sinif !== 'intranet' && (intranetBos || internetBos))
+    return sonuc('olculemedi', 'sinif-yok');
+  if (sinif === 'internet' && k.rpTanim?.var === null) return sonuc('olculemedi', 'rp-olculemedi');
+  return sonuc('yok');
 }
 
 /** Ozet satirinin Nginx kurulumu (PROD: deploy; PROD disi: npKurulum). */
@@ -2184,6 +2187,8 @@ const bosSinifSayaci = () => ({
   nginxteDegil: 0,
   olculemedi: 0,
   kapsamDisi: 0,
+  // kapsamDisi'nin sebepleri (sebep -> sayi; or. 'ortamda-intranet-nginx-yok'). 0 yazilmaz.
+  kapsamDisiSebep: {},
   duzPaket: 0,
 });
 
@@ -2245,6 +2250,7 @@ function ortamDagilimi(satirlar, opt = {}) {
       const k = nginxKurulumuOf(r);
       c.toplam += 1;
       c[KURULUM_ALANI[k.durum]] += 1;
+      if (k.durum === 'kapsam-disi') artir(c.kapsamDisiSebep, k.sebep || 'kapsam-disi');
       if (k.duzPaket) c.duzPaket += 1;
     }
     return { ...temel, spa: bu.length, ...sayac, sinifOlculemedi };

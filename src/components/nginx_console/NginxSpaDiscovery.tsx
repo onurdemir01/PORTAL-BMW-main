@@ -1778,9 +1778,12 @@ function glomoKapsamYaz(v: GlomoKapsam) {
     // Yazilamazsa secim yalniz bu sayfa acikken gecerli kalir.
   }
 }
-const glomoKapsaminda = (a: NgSpaApp, k: GlomoKapsam) =>
-  k === 'tumu' ||
-  (k === 'glomo' ? !!a.rpServis?.includes('GLOMO') : !!a.rpServis?.some((s) => s !== 'GLOMO'));
+// Kapsam RP filosundan (rpFilo; servis adı boş olsa da bilinir) ya da servis adından (filo grubu olmayan RP).
+const glomoKapsaminda = (a: NgSpaApp, k: GlomoKapsam) => {
+  if (k === 'tumu') return true;
+  if (k === 'glomo') return !!a.rpFilo?.includes('glomo') || !!a.rpServis?.includes('GLOMO');
+  return !!a.rpFilo?.includes('nonglomo') || !!a.rpServis?.some((s) => s !== 'GLOMO');
+};
 function ortamOku(): string {
   try {
     const v = window.localStorage.getItem(ORTAM_ANAHTARI) || 'tumu';
@@ -2420,8 +2423,7 @@ export default function NginxSpaDiscovery() {
               {
                 id: 'glomo-disi',
                 ad: 'Glomo dışı',
-                ipucu:
-                  'Glomo dışı bir reverse proxy servisinde (Openbanking, Saklama, Webforms …) tanımlı uygulamalar',
+                ipucu: 'GLOMO dışındaki reverse proxy servislerinde tanımlı uygulamalar',
               },
             ] as const
           ).map((k) => {

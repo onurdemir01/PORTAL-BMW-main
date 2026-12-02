@@ -337,12 +337,10 @@ export interface NcServisSatiri {
   uygunlukSebep: string | null;
   kismi: boolean;
   /**
-   * networkDomain ile uzun route sınıfı çelişiyor (Özet'teki "uyumsuz"). Geçiş kipinde
-   * hüküm route sınıfıyla verilir (hukumKaynagi 'route'), kalıcı kipte networkDomain ile.
+   * networkDomain ile uzun route sınıfı çelişiyor (Özet S1 bulgusu). Hüküm yine networkDomain ile
+   * verilir (kullanıcı kararı 2026-12-02); çelişki yalnız bu alanda taşınır.
    */
   uyumsuzluk?: { nd: string; route: string; beyanEksik: boolean } | null;
-  /** Kural B hükmünün sınıf kaynağı (tek sınıflayıcı: spa-envanter-ozet sinifKarari). */
-  hukumKaynagi?: 'nd' | 'route' | null;
 }
 export interface NcServis {
   servis: string;
@@ -439,7 +437,11 @@ export interface NcServisEnvanter {
 // bağımsız (2026-12-02): networkDomain, sınıf ve sınıfa bağlı hükümler herkese.
 export type SpaOzetOrtam = 'dev' | 'test' | 'qa' | 'edu' | 'prod' | 'ortam-yok';
 export type SpaOzetKanit = 'guclu' | 'zayif' | 'yok' | 'olculemedi';
-export type SpaOzetSinif = 'internet' | 'intranet' | 'uyumsuz' | 'belirsiz';
+/**
+ * Satır sınıfı (networkDomain kazanır, kullanıcı kararı 2026-12-02). networkDomain ile uzun route çelişkisi sınıf
+ * DEĞİL: `sinif.uyumsuzluk` alanında taşınır (S1 bulgusu).
+ */
+export type SpaOzetSinif = 'internet' | 'intranet' | 'belirsiz';
 /** Kart / sorun anahtarları (onem.sorunlar ve ?soru=). np45: non-PROD yanlış Nginx (N4). */
 export type SpaOzetKart = 's1' | 's2' | 's3' | 's45' | 'np45' | 's6' | 's7' | 's8';
 /**
@@ -720,8 +722,6 @@ export interface SpaOzetS8 {
   intranetRisk: boolean;
   uzunPassthrough: number;
   yalnizRoute: boolean;
-  /** networkDomain olculdu ama route ile celisiyor (gecis kipinde hukum route sinifiyla). */
-  uyumsuzRoute: boolean;
   /**
    * Sınıf belirsiz ama DNS geçiş kapsamında: geçiş sınıftan bağımsız, hüküm internet koluyla aynı
    * (kullanıcı kuralı 2026-12-01).
@@ -782,8 +782,9 @@ export interface SpaOzetTrafik {
   eskiRpProxy: boolean | null;
 }
 /**
- * Ağ sınıfı (kullanıcı kararı 2026-12-02): networkDomain kazanır (anahtar yok = internet); kullanılamazsa route
- * yedeği (kaynak 'route'), o da yoksa 'olculemedi'. Sunucu: spa-envanter-ozet.cjs agSinifi.
+ * Ağ sınıfı (kullanıcı kararı 2026-12-02): networkDomain kazanır (anahtar yok = internet); kullanılamazsa geçiş
+ * kipinde route yedeği (kaynak 'route'), o da yoksa 'olculemedi'. Satırın `sinif.isSinifi` değeriyle aynı (tek
+ * kaynak). Sunucu: spa-envanter-ozet.cjs agSinifi.
  */
 export interface SpaAgSinifi {
   deger: 'internet' | 'intranet' | 'olculemedi';
@@ -796,8 +797,10 @@ export interface SpaOzetDagilimSayac {
   nginxte: number;
   nginxteDegil: number;
   olculemedi: number;
-  /** Ortamın Nginx sunucusu kurum ayarında yok. */
+  /** Ortamın (ya da sınıfın kendi tarafının) Nginx sunucusu kurum ayarında yok. */
   kapsamDisi: number;
+  /** kapsamDisi'nin sebepleri (sebep -> sayı; ör. 'ortamda-intranet-nginx-yok'). */
+  kapsamDisiSebep: Record<string, number>;
   /** nginxte içinde yalnız düz (flat) paketle bulunan. */
   duzPaket: number;
 }
@@ -878,7 +881,6 @@ export interface SpaOzetKartBilgi {
 export interface SpaOzetMatrisHucre {
   internet: number;
   intranet: number;
-  uyumsuz: number;
   belirsiz: number;
   spaDegil: number;
   spaOlculemedi: number;
@@ -1264,7 +1266,8 @@ export interface NgSpaApp {
   ag: NgSpaAg;
   /**
    * Ağ sınıfı (2026-12-02): Özet ile AYNI sınıflama (networkDomain kazanır). Eski yanıtta yok.
-   * Ekran sınıfı bundan okur; `ag` route TLS ayrıntısı olarak kalır.
+   * Şimdilik yalnız API taşır: Uygulamalar ekranı (ağ süzgeci, üst matris) hâlâ route TLS'ten gelen `ag`
+   * alanını okur; ekran bir sonraki adımda bu alana geçer (`ag` route ayrıntısı olarak kalır).
    */
   agSinifi?: SpaAgSinifi;
   /**
@@ -1299,6 +1302,11 @@ export interface NgSpaApp {
   rpHost?: string;
   /** Tanımın bulunduğu reverse proxy servisi/servisleri (GLOMO, WEBFORMS …; yalnız kendi ortamı). */
   rpServis?: string[];
+  /**
+   * Tanımın bulunduğu RP filosu (yalnız kendi ortamı; taşıma grubundaki sunucular). Servis adı bilinmese de
+   * (yeni PROD Glomo dışı dizin) dolu: Glomo / Glomo dışı kapsamı bunu okur.
+   */
+  rpFilo?: ('glomo' | 'nonglomo')[];
   /** Eşlenik (2026-11-12): tanım, AYNI servisi aynı kurulumda taşıyan taranmış RP sunucularının hepsinde
    *  var mı ('tam') yoksa bazısında yok mu ('eksik'). Yalnız rp = tanımlı. */
   rpEslenik?: 'tam' | 'eksik';

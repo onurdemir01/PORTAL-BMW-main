@@ -6,7 +6,7 @@
 // OCP passthrough route'undan istek alan kaç uygulama var (Nginx'e alınınca 404). "Kolay anlaşılır, hızlı."
 //
 // DÜZEN (eleştiri bulgu 10): üstte tek satır veri sağlığı; üç bant, her biri tek cümleyle başlar:
-//   A Sınıflama    ortam × internet / intranet / uyumsuz / belirsiz matrisi (hücre süzgeçtir)
+//   A Sınıflama    ortam × internet / intranet / belirsiz matrisi (hücre süzgeçtir)
 //   B PROD Nginx   Deploy (S2) · Sürüm (S3) · Konfig (S6) · Eşlenik (S7) · OCP sürümü (bilgi) —
 //                  ortam süzgecinden bağımsız, hep PROD
 //   C Risk         Yanlış filoda (S4 + S5) · 404 riski (S8 + intranet eksik; yalnız DNS geçiş kapsamında:
@@ -235,8 +235,8 @@ function KuralRozeti({ kural }: { kural: SpaOzetYanit['kural'] }) {
     <span
       title={
         kural.kip === 'kalici'
-          ? 'Kalıcı kip: hüküm yalnız networkDomain ile verilir; route yalnız uyumsuzluk uyarısıdır.'
-          : 'Geçiş kipi: networkDomain ile uzun route çelişirse satır uyumsuz, yerleşim ve 404 hükmü route sınıfıyla.'
+          ? 'Kalıcı kip: sınıf networkDomain’den; networkDomain ölçülemezse sınıf belirsiz. Route yalnız uyumsuzluk uyarısıdır.'
+          : 'Geçiş kipi: sınıf networkDomain’den; networkDomain ölçülemezse uzun route sınıfı kullanılır. Route ile çelişki yalnız uyumsuzluk uyarısıdır.'
       }
       data-testid="ozet-kural"
     >
@@ -470,8 +470,8 @@ function BantA({
   const prod = m?.prod;
   const cumle = (() => {
     if (!m || !prod) return 'SPA keşfi okunamadı; sınıflama ölçülemedi.';
-    const spa = prod.internet + prod.intranet + prod.uyumsuz + prod.belirsiz;
-    return `PROD’da ${fmtNumber(spa)} SPA: ${fmtNumber(prod.internet)} internet, ${fmtNumber(prod.intranet)} intranet, ${fmtNumber(prod.uyumsuz)} uyumsuz, ${fmtNumber(prod.belirsiz)} belirsiz.`;
+    const spa = prod.internet + prod.intranet + prod.belirsiz;
+    return `PROD’da ${fmtNumber(spa)} SPA: ${fmtNumber(prod.internet)} internet, ${fmtNumber(prod.intranet)} intranet, ${fmtNumber(prod.belirsiz)} belirsiz.`;
   })();
   const sutunlar: SpaOzetSinif[] = [...Z.SINIFLAR];
   const hucreSec = (ortam: SpaOzetOrtam, sinif: SpaOzetSinif) =>
@@ -569,8 +569,6 @@ function BantA({
                               className={`px-1.5 py-0.5 rounded tabular-nums ${aktif ? 'font-bold' : ''}`}
                               style={{
                                 background: aktif ? 'var(--accent-bg)' : 'transparent',
-                                color:
-                                  c === 'uyumsuz' && v ? 'var(--status-warning-text)' : undefined,
                               }}
                               data-testid={`ozet-matris-${o}-${c}`}
                             >
@@ -1051,9 +1049,6 @@ function BantC({
                 {fmtNumber(s8k('route'))} uzun passthrough route · yalnız route’tan sınıflanan
                 (networkDomain ölçülemedi) {fmtNumber(s8k('yalnizRoute'))}
               </div>
-              {s8k('uyumsuzRoute') > 0 && (
-                <div>networkDomain route ile uyumsuz {fmtNumber(s8k('uyumsuzRoute'))}</div>
-              )}
               <div
                 data-testid="ozet-s8-dns"
                 title={`DNS geçişi (2026-12-01): ilk etiketinde “${dnsKalip}” geçen uzun route host’ları toptan intranet Nginx’e geçer; 404 riski yalnız bu kapsamda sayılır.`}

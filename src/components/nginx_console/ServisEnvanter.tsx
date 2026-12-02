@@ -73,9 +73,6 @@ const UYGUNLUK: Record<NcUygunluk, { label: string; tone: Ton }> = {
 const SEBEP: Record<string, string> = {
   'kuralB-intranet': "internet nginx'inde tanımlı ama networkDomain intranet",
   'intranet-filo-internet': 'intranet sunucusunda tanımlı ama networkDomain internet',
-  // Geçiş kipinde uyumsuz satır: hüküm route sınıfına göre; gerekçe networkDomain'i ANMAZ.
-  'kuralB-route-intranet': "internet nginx'inde tanımlı ama uzun route sınıfı intranet",
-  'intranet-filo-route-internet': 'intranet sunucusunda tanımlı ama uzun route sınıfı internet',
   'intranet-filo-varsayilan':
     'intranet sunucusunda tanımlı ama networkDomain anahtarı yok (anahtar yoksa internet sayılır)',
   'nd-okunamadi': 'networkDomain okunamadı',
@@ -650,25 +647,21 @@ function NdHucre({ r }: { r: NcServisSatiri }) {
 }
 
 /**
- * networkDomain ile uzun route sınıfı çelişiyor (Özet'teki "uyumsuz"; kullanıcı kararı 2026-12-01, seçenek a).
- * Geçiş kipinde hüküm route sınıfıyla verilir; böylece Servisler ve Özet aynı yerleşim hükmünü verir.
+ * networkDomain ile uzun route sınıfı çelişiyor (Özet S1 bulgusu). Hüküm networkDomain ile verilir (kullanıcı
+ * kararı 2026-12-02); Servisler ve Özet aynı uygulamaya aynı yerleşim hükmünü verir.
  */
 function UyumsuzIsaret({ r }: { r: NcServisSatiri }) {
   const x = r.uyumsuzluk;
   if (!x) return null;
   const nd = x.beyanEksik ? `${x.nd} (anahtar yok)` : x.nd;
-  const kaynak =
-    r.hukumKaynagi === 'route'
-      ? `hüküm route sınıfına (${x.route}) göre`
-      : 'hüküm networkDomain’e göre (kalıcı kip)';
   return (
     <div
       className="text-[10px]"
       style={{ color: 'var(--status-warning-text)' }}
       data-testid={`servis-uyumsuz-${r.key}`}
-      title="networkDomain ile uzun route sınıfı çelişiyor. Geçiş kipinde yerleşim hükmü route sınıfıyla verilir (SPA Envanteri Özeti ile aynı tek sınıflayıcı); kalıcı kipte yalnız networkDomain."
+      title="networkDomain ile uzun route sınıfı çelişiyor. Yerleşim hükmü networkDomain ile verilir (SPA Envanteri Özeti ile aynı tek sınıflayıcı); route yalnız uyarı."
     >
-      uyumsuz: ND {nd} / route {x.route} · {kaynak}
+      uyumsuz: ND {nd} / route {x.route} · hüküm networkDomain’e göre
     </div>
   );
 }

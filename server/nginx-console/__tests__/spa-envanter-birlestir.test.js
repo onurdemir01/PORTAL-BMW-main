@@ -366,11 +366,17 @@ test('EB1 ozetKur: sinif, PROD hukumleri, kartlar = satir suzgeci, matris = SPA'
   assert.ok(hesap.deploy.bulunduguFilolar.includes('glomo'));
 
   const kredi = satirOf(y, 'kredi-prod');
+  // Anahtar yok (= internet) + uzun reencrypt: sinif networkDomain'den (2026-12-02), celiski yalniz bulgu.
+  // Intranet filosunda bulunan internet uygulamasi: deploy beklenen filoda yok, yerlesim S5 ihlali.
   assert.deepEqual(
     [kredi.sinif.sinif, kredi.sinif.isSinifi, kredi.sinif.altEtiket],
-    ['uyumsuz', 'intranet', 'beyan-eksik'],
+    ['internet', 'internet', 'beyan-eksik'],
   );
-  assert.equal(kredi.deploy.durum, 'tam', 'gecis kipinde yerlesim route sinifiyla verilmedi');
+  assert.deepEqual(kredi.sinif.uyumsuzluk, { nd: 'internet', route: 'intranet', beyanEksik: true });
+  assert.equal(kredi.agSinifi.deger, kredi.sinif.isSinifi, 'ag sinifi ile hukum sinifi ayristi');
+  assert.equal(kredi.deploy.durum, 'yok', 'celiskide hukum route sinifiyla verildi');
+  assert.deepEqual([kredi.yerlesim.yon, kredi.yerlesim.durum], ['S5', 'ihlal']);
+  assert.ok(kredi.onem.sorunlar.includes('s1'), 'celiski S1 bulgusu olmali');
   assert.deepEqual([kredi.nd.deger, kredi.nd.varsayilan], ['internet', true]);
 
   const bilgi = satirOf(y, 'bilgi-test');
@@ -391,7 +397,7 @@ test('EB1 ozetKur: sinif, PROD hukumleri, kartlar = satir suzgeci, matris = SPA'
       `kart ${k}`,
     );
   const matrisToplam = Object.values(y.matris).reduce(
-    (t, m) => t + m.internet + m.intranet + m.uyumsuz + m.belirsiz,
+    (t, m) => t + m.internet + m.intranet + m.belirsiz,
     0,
   );
   assert.equal(matrisToplam, y.satirlar.length);
@@ -1281,7 +1287,11 @@ test('EB16 conf imzasi filo ici farkli: S6 CONF_FARKLI, S7 conf alani, matris co
   const confOf = (x) =>
     B.ayrintiYaniti(x, 'kart-prod', 'kart-ui').sunucular.map((c) => [c.host, c.conf, c.confDurum]);
   assert.deepEqual(confOf(h2), confOf(h));
-  assert.ok(satirOf(h2.yanit, 'kart-prod').config.kodlar.includes('CONF_FARKLI'));
+  // Satir hukmu ise sinifa baglidir ve sinif networkDomain'den (2026-12-02; route ile celisse de): internet
+  // sinifli uygulamanin beklenen filosunda (Glomo / Non-Glomo) kurulum yok -> konfig hukmu uygulanamaz.
+  const k2 = satirOf(h2.yanit, 'kart-prod');
+  assert.equal(k2.sinif.isSinifi, 'internet');
+  assert.deepEqual([k2.config.durum, k2.config.filolar], ['uygulanamaz', []]);
 });
 
 /** EB17 / EB18: Glomo filosuna sentetik raw/<HOST>.txt dokumleri (baslikOf(i): sunucu basina add_header). */
@@ -2336,6 +2346,37 @@ function npGirdi(o = {}) {
   return g;
 }
 
+// Dogrulama bulgusu (2026-12-02): ortamin internet tarafinda ne non-PROD internet Nginx'i ne RP sunucusu varsa
+// internet SPA'nin aranacagi yer yoktur: dagilimda kapsam disi (sebepli), 'Nginx'te degil' DEGIL. RP sunucusu
+// varsa (tanim bulunmadi) olculmus sayilir.
+test('EB31b N4 dagilim: ortamda internet Nginx / RP sunucusu yoksa internet SPA kapsam disi, yok degil', () => {
+  const sunucular = require('../filolar.cjs').npSunucularHesapla({
+    intranet: ['ORNGXT50', 'ORNGXD50', 'ORNGXT51'],
+    internetNonprod: { TEST: ['ORNGXT33', 'ORNGXT34'] },
+    envOf: npEnv,
+  });
+  const satirlar = NP_VARSAYILAN().filter((r) => r.host !== 'ORNGXD01');
+  const dev = (hostlar) => {
+    const y = B.ozetKur(npGirdi({ npSunucular: sunucular, satirlar, rpKapsam: { hostlar } })).yanit;
+    return y.dagilim.ortamlar.find((o) => o.ortam === 'dev').internet;
+  };
+  const rpsiz = dev([{ host: 'ORNGXT33', env: 'TEST', taranan: true }]);
+  assert.deepEqual(
+    [rpsiz.toplam, rpsiz.nginxteDegil, rpsiz.kapsamDisi, rpsiz.kapsamDisiSebep],
+    [1, 0, 1, { 'ortamda-internet-nginx-yok': 1 }],
+    'aranacak sunucu yokken Nginx te degil dendi',
+  );
+  const rpli = dev([
+    { host: 'ORNGXT33', env: 'TEST', taranan: true },
+    { host: 'ORNGXD01', env: 'DEV', taranan: true },
+  ]);
+  assert.deepEqual(
+    [rpli.toplam, rpli.nginxteDegil, rpli.kapsamDisi],
+    [1, 1, 0],
+    'RP sunucusu olan ortam kapsam disi sayildi',
+  );
+});
+
 test('EB31 N4 non-PROD S4 / S5: hukum, kartlar = suzgec, npKurulum ND den bagimsiz', () => {
   const h = B.ozetKur(npGirdi());
   const y = h.yanit;
@@ -2405,10 +2446,12 @@ test('EB31 N4 non-PROD S4 / S5: hukum, kartlar = suzgec, npKurulum ND den bagims
   g4.nd.uygulamalar = ters(g4.nd.uygulamalar);
   const h4 = B.ozetKur(g4);
   assert.deepEqual(satirOf(h4.yanit, 'panel-test').npKurulum, panel.npKurulum);
-  // Gecis kipinde ND / route celiskisinde hukum route sinifiyla (karar 1): sinif uyumsuz, yerlesim ayni.
+  // ND / route celiskisinde sinif networkDomain'den (kullanici karari 2026-12-02); celiski yalniz bulgu.
   const p4 = satirOf(h4.yanit, 'panel-test');
-  assert.deepEqual([p4.sinif.sinif, p4.sinif.isSinifi], ['uyumsuz', 'intranet']);
-  assert.deepEqual(p4.yerlesim, panel.yerlesim);
+  assert.deepEqual([p4.sinif.sinif, p4.sinif.isSinifi], ['internet', 'internet']);
+  assert.ok(p4.sinif.uyumsuzluk, 'celiski tasinmadi');
+  assert.equal(p4.agSinifi.deger, p4.sinif.isSinifi);
+  assert.equal(p4.yerlesim.yon, 'S5', 'yerlesim networkDomain sinifiyla (internet) verilmedi');
 });
 
 test('EB32 N4 olculemedi != yok: dizin okunamadi, kesildi, tablo yok, bayat, RP olculemedi, ayar hatasi', () => {
@@ -2801,13 +2844,19 @@ test('EB40 ozet dagilimi: ortam x sinif, Nginx kurulumu, kapsam disi null, ust k
   assert.equal(d.ust.adKalibinaUyan + d.ust.adKalibinaUymayan, d.ust.spa);
   assert.equal(d.ust.spa, h.yanit.toplam.spa, 'ust SPA sayisi toplamdan farkli');
 
-  // networkDomain kazanir: route reencrypt (intranet) + ND internet -> internet (gecis kipinde sinif 'uyumsuz').
+  // networkDomain kazanir: route reencrypt (intranet) + ND internet -> internet; sinif, is sinifi (beklenen filo)
+  // ve ag sinifi AYNI. Dagilim ile matris ayni kovalari sayar (sayilar tutar).
   const ters = ndListe().map((u) =>
     u.uygulama === 'kart-ui' ? { ...u, networkDomain: 'internet' } : u,
   );
   const hk = B.ozetKur(girdi({ nd: { uygulamalar: ters } }));
   const kart = satirOf(hk.yanit, 'kart-prod');
-  assert.deepEqual([kart.sinif.sinif, kart.agSinifi.deger], ['uyumsuz', 'internet']);
+  assert.deepEqual(
+    [kart.sinif.sinif, kart.sinif.isSinifi, kart.agSinifi.deger],
+    ['internet', 'internet', 'internet'],
+  );
+  assert.ok(kart.sinif.uyumsuzluk, 'celiski uyumsuzluk bulgusu olarak tasinmadi');
+  assert.notEqual(kart.deploy.beklenenFilo, 'intranet', 'beklenen filo route sinifindan geldi');
   assert.equal(hk.yanit.dagilim.ortamlar[0].internet.toplam, 4);
 
   // networkDomain okunamadi: gecis kipinde route yedegi (kaynak 'route'), kalici kipte olculemedi.
@@ -2825,6 +2874,16 @@ test('EB40 ozet dagilimi: ortam x sinif, Nginx kurulumu, kapsam disi null, ust k
     5,
     'olculemeyen sinif internet sayildi',
   );
+  for (const yan of [h.yanit, hk.yanit, no.yanit, nk.yanit])
+    for (const o of yan.dagilim.ortamlar) {
+      const m = yan.matris[o.ortam];
+      if (o.spa == null) continue;
+      assert.deepEqual(
+        [o.internet.toplam, o.intranet.toplam, o.sinifOlculemedi],
+        [m.internet, m.intranet, m.belirsiz],
+        `${o.ortam}: dagilim ile matris ayni sinif kovalarini saymiyor`,
+      );
+    }
 
   // SPA kesfi okunamadi: dagilim null (0 DEGIL).
   assert.equal(B.ozetKur(girdi({ spa: { okunamadi: 'x', apps: undefined } })).yanit.dagilim, null);

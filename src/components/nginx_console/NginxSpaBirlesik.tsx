@@ -18,7 +18,8 @@
 // kaldırırdı. Ortamlar kalkınca (2026-12-01) `tab:nginx:spa` yetkisi de Özet / Uygulamalar /
 // Envanter'i açar: `gorunur` dışarıdan iki anahtarın VEYA'sı olarak gelir. Sunucu da aynı kuralı
 // uygular (server/nginx-console/index.cjs SEKME_YOLLARI: /spa-discovery/* iki anahtardan birini
-// ister). networkDomain ve ondan türeyen alanlar yine yalnız Admin'e gider (sunucu kırpar).
+// ister). networkDomain, sınıf ve ondan türeyen alanlar herkese gider (kullanıcı kararı 2026-12-02; sunucu
+// yanıtı rolden bağımsız).
 //
 // ── ENVANTER (kullanıcı, 2026-11-30) ─────────────────────────────────────────────────
 // Tutarlılık'taki Servisler / Paketler buraya "Envanter" alt sekmesi olarak taşındı (SpaEnvanter).

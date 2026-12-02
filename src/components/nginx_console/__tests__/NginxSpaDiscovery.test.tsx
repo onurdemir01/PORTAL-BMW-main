@@ -1795,4 +1795,27 @@ describe('NginxSpaDiscovery — Glomo kapsamı (2026-11-12)', () => {
     );
     await waitFor(() => expect(satirlar(ikinci.container).length).toBe(toplam));
   });
+  // Doğrulama bulgusu (2026-12-02): yeni PROD Glomo dışı dizinde tanımlı uygulamanın servis adı boş ama filosu
+  // bellidir (rpFilo); Glomo dışı kapsamdan sessizce düşmemeli.
+  it('yalnız Glomo dışı yeni PROD dizininde tanımlı (servis adı yok) uygulama Glomo dışı kapsamında kalır', async () => {
+    const g = spaYanitGovdesi(sunucuSonucu('H1')) as NgSpaDiscovery;
+    g.apps = (g.apps || []).map((a) =>
+      a.application === 'kart-ui'
+        ? { ...a, rp: 'tanimli', rpServis: undefined, rpFilo: ['nonglomo'] }
+        : { ...a, rpServis: undefined, rpFilo: undefined },
+    );
+    sahte.govde = () => g;
+    const { container } = render(<NginxSpaDiscovery />);
+    await waitFor(() => expect(satirlar(container).length).toBeGreaterThan(2));
+    const grup = container.querySelector('[data-testid="glomo-kapsam"]') as HTMLElement;
+    const dugme = (ad: string) =>
+      [...grup.querySelectorAll('button')].find((b) =>
+        b.textContent?.startsWith(ad),
+      ) as HTMLButtonElement;
+    fireEvent.click(dugme('Glomo dışı'));
+    expect(satirlar(container).length).toBe(1);
+    expect(satirlar(container)[0].textContent).toContain('kart-ui');
+    fireEvent.click(dugme('Glomo'));
+    expect(satirlar(container).length).toBe(0);
+  });
 });
