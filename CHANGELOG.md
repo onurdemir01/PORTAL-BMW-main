@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (AWX token: 401'de yenileme + AAP 2.5+ gateway token'ı, 2026-12-02)
+
+- **Belirti:** "Maestro 3: AWX HTTP 401: Authentication credentials were not provided." Sunucu başına AWX isteğinde 401 token önbelleğini düşürmüyordu: AWX'te erken iptal edilen / reddedilen token, önbellekteki bitiş tarihine kadar her istekte gönderiliyordu.
+- **401'de tek yenileme:** Portal'ın kullanıcı adı/parola ile aldığı token 401 alırsa önbellekten düşer, yeni token alınır ve istek **bir kez** tekrarlanır (401 isteğin işlenmediği demek; launch için de güvenli). Döngü yok; yine 401 ise mesaj token kaynağını (uç) ve yenilendiğini söyler. JSON istekleri ve düz metin stdout aynı kuralda; eş zamanlı 401'ler tek token alımına iner. Statik token (Admin > AWX sunucuları > Token / `AWX_<no>_TOKEN`) yenilenmez, mesajı alanı değiştirmeyi ya da boşaltmayı söyler; çağıranın verdiği token (uzun iş iptal token'ı) aynen kalır.
+- **AAP 2.5+ gateway token'ı (sahada doğrulanmadı):** API tabanı `/api/controller/...` olan sunucuda token önce gateway'in `POST /api/gateway/v1/tokens/` ucundan (Basic) istenir; başarısızsa eski zincir (OAuth2, `<taban>/tokens/`) aynen çalışır, hata denenen her ucu HTTP koduyla yazar. Varsayılan `/api/v2` sunucularında davranış ve istekler değişmez. Önbellekten düşen token'lar da hata metinlerinde maskelenir.
+
 ### Fixed (Nginx Hub › SPA Uygulamaları › Özet: ölçülemeyen "uygun / yok / eşit" yazılmaz, 2026-12-02)
 
 - **Route'suz SPA (N1):** SPA keşfi bugün düşen cluster'ın eski (7 güne kadar) NoRoute çapası artık satır / kart üretmez; kart sayısı, route'suz kapsamı ve veri sağlığı aynı cluster kümesinden. Route'suz satırda internet RP tanımı bir route host'una bağlanamadığı için **ölçülemez** (non-PROD S4 "uygun" denmez; PROD eski RP "tanım yok" denmez, beklenen filo sebebi "eski RP ölçülemedi").

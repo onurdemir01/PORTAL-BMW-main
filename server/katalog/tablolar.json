@@ -90,14 +90,14 @@
       {
         "tur": "portal",
         "ad": "AWX sağlık kontrolü",
-        "dosya": "server/ansible/runner.cjs:2193",
+        "dosya": "server/ansible/runner.cjs:2424",
         "nasil": "UPDATE last_checked_at/last_status/last_response_ms",
         "ne_zaman": "Periyodik sağlık kontrolü"
       },
       {
         "tur": "portal",
         "ad": "Admin > AWX sunucuları aç/kapat",
-        "dosya": "server/ansible/runner.cjs:2390",
+        "dosya": "server/ansible/runner.cjs:2621",
         "nasil": "UPDATE enabled",
         "ne_zaman": "Admin işlemi"
       }
@@ -109,7 +109,7 @@
       },
       {
         "ad": "Admin AWX sunucu yönetimi /api/ansible/awx-servers/yonetim",
-        "dosya": "server/ansible/runner.cjs:2304"
+        "dosya": "server/ansible/runner.cjs:2535"
       }
     ],
     "saklama": "anlik goruntu (sunucu başına tek satır, kalıcı)",
@@ -126,8 +126,8 @@
       {
         "tur": "portal",
         "ad": "Self Servis / genel launch (performSsLaunch)",
-        "dosya": "server/ansible/runner.cjs:3662",
-        "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:5817)",
+        "dosya": "server/ansible/runner.cjs:3893",
+        "nasil": "per-run INSERT (pending), bitince UPDATE status/finished_at (runner.cjs:6048)",
         "ne_zaman": "Her iş başlatmada"
       },
       {
@@ -192,7 +192,7 @@
     "okuyanlar": [
       {
         "ad": "Ansible iş geçmişi ekranı GET /api/ansible/history",
-        "dosya": "server/ansible/runner.cjs:5969"
+        "dosya": "server/ansible/runner.cjs:6200"
       },
       {
         "ad": "İş durumu uçlarında sahiplik (IDOR) kontrolü - OpsX/Telnet/ScaleX/FileX/Envanter",
@@ -225,7 +225,7 @@
       {
         "tur": "portal",
         "ad": "Genel iş durumu ucu (job-status) arşivleme",
-        "dosya": "server/ansible/runner.cjs:6303",
+        "dosya": "server/ansible/runner.cjs:6534",
         "nasil": "iş terminal duruma geçince bir kez INSERT (varsa atla)",
         "ne_zaman": "İş durumu sorgulandığında, iş bitmişse"
       },
@@ -348,7 +348,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis Survey Tasarımcısı kaydet",
-        "dosya": "server/ansible/runner.cjs:3079",
+        "dosya": "server/ansible/runner.cjs:3310",
         "nasil": "upsert (UPDATE, yoksa INSERT :2928)",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -363,7 +363,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis önbelleği ve launch",
-        "dosya": "server/ansible/runner.cjs:3039"
+        "dosya": "server/ansible/runner.cjs:3270"
       },
       {
         "ad": "Smart/OCO kapısı",
@@ -388,7 +388,7 @@
       {
         "tur": "portal",
         "ad": "Self Servis ayar kaydı öncesi yedek",
-        "dosya": "server/ansible/runner.cjs:3066",
+        "dosya": "server/ansible/runner.cjs:3297",
         "nasil": "her kayıttan önce önceki veriyi INSERT",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -403,11 +403,11 @@
     "okuyanlar": [
       {
         "ad": "Ayar geçmişi listesi (son 30)",
-        "dosya": "server/ansible/runner.cjs:4520"
+        "dosya": "server/ansible/runner.cjs:4751"
       },
       {
         "ad": "Geri yükleme",
-        "dosya": "server/ansible/runner.cjs:4558"
+        "dosya": "server/ansible/runner.cjs:4789"
       }
     ],
     "saklama": "yok (sinirsiz buyur, küçük JSON)",
@@ -424,7 +424,7 @@
       {
         "tur": "portal",
         "ad": "Admin > Self Servis kart düzenleme",
-        "dosya": "server/ansible/runner.cjs:2975",
+        "dosya": "server/ansible/runner.cjs:3206",
         "nasil": "DELETE tümü + INSERT (toplu yeniden yazma); tekil UPDATE (:2838)",
         "ne_zaman": "Admin kaydettiğinde"
       },
@@ -439,7 +439,7 @@
     "okuyanlar": [
       {
         "ad": "Self Servis sayfası",
-        "dosya": "server/ansible/runner.cjs:2880"
+        "dosya": "server/ansible/runner.cjs:3111"
       },
       {
         "ad": "AWX sunucu bağımlılık kontrolü",
@@ -479,7 +479,7 @@
       },
       {
         "ad": "Self Servis kart yükleme (taşınanlar)",
-        "dosya": "server/ansible/runner.cjs:2890"
+        "dosya": "server/ansible/runner.cjs:3121"
       }
     ],
     "saklama": "yok (sinirsiz buyur)",
@@ -2499,7 +2499,7 @@
     "okuyanlar": [
       {
         "ad": "GET /api/ansible/clusters (Ansible Info, AI)",
-        "dosya": "server/ansible/runner.cjs:2556",
+        "dosya": "server/ansible/runner.cjs:2787",
         "uzerinden": "server/ansible/ocp-store.cjs"
       },
       {
@@ -3009,7 +3009,7 @@
       },
       {
         "ad": "Smart onay eslesmesi",
-        "dosya": "server/ansible/runner.cjs:5781"
+        "dosya": "server/ansible/runner.cjs:6012"
       },
       {
         "ad": "AWX sunucu bagimlilik",
@@ -3652,7 +3652,7 @@
     ],
     "okuyanlar": [
       {
-        "ad": "Smart talepleri ekrani (runner.cjs:5340 -> smartStore.listAll)",
+        "ad": "Smart talepleri ekrani (runner.cjs:5571 -> smartStore.listAll)",
         "dosya": "server/smart/store.cjs:99"
       },
       {

@@ -272,7 +272,22 @@ function getServerById(id) {
 }
 
 // Per-server token caches
-const _serverTokenCaches = new Map(); // serverId → { token, expiresAt }
+const _serverTokenCaches = new Map(); // serverId → { token, expiresAt, kaynak }
+// Ayni sunucuya es zamanli token alimi tek istege iner: 401 sonrasi paralel istekler
+// AWX'te ayri ayri token URETMESIN (serverId → Promise).
+const _serverTokenAlimlari = new Map();
+// Portal'in kullanici adi/parola ile aldigi SON token'lar (sunucu basina en cok 5): 401'de
+// "bu token'i Portal mi yonetiyor" sorusunun cevabi (onbellek o arada yenilenmis olabilir)
+// ve onbellekten dusen token'larin hata metinlerinde maskelenmesi (redactAwxSecrets).
+const _serverTokenGecmisi = new Map();
+const TOKEN_GECMISI_TAVAN = 5;
+
+function tokenGecmiseEkle(id, token) {
+  if (!token) return;
+  const liste = (_serverTokenGecmisi.get(id) || []).filter((t) => t !== token);
+  liste.push(String(token));
+  _serverTokenGecmisi.set(id, liste.slice(-TOKEN_GECMISI_TAVAN));
+}
 
 async function getTokenForServer(server) {
   if (server.token) return server.token;
@@ -285,10 +300,96 @@ async function getTokenForServer(server) {
     return cache.token;
   }
 
-  const result = await fetchNewToken(url, user, password, clientId, clientSecret, server.apiBase);
-  _serverTokenCaches.set(id, { token: result.token, expiresAt: result.expires });
-  console.log(`[AWX:${server.name}] Yeni token alindi, expire: ${result.expires}`);
-  return result.token;
+  const suren = _serverTokenAlimlari.get(id);
+  if (suren) return suren;
+  const alim = (async () => {
+    const result = await fetchNewToken(url, user, password, clientId, clientSecret, server.apiBase);
+    tokenGecmiseEkle(id, result.token);
+    _serverTokenCaches.set(id, {
+      token: result.token,
+      expiresAt: result.expires,
+      kaynak: result.kaynak || null,
+    });
+    console.log(
+      `[AWX:${server.name}] Yeni token alindi (${result.kaynak || 'bilinmiyor'}), expire: ${result.expires}`,
+    );
+    return result.token;
+  })();
+  _serverTokenAlimlari.set(id, alim);
+  try {
+    return await alim;
+  } finally {
+    _serverTokenAlimlari.delete(id);
+  }
+}
+
+// ── 401: PORTAL'IN TOKEN'I REDDEDILDI (2026-12-02) ───────────────────────────
+// Uretim: "Maestro 3: AWX HTTP 401: Authentication credentials were not provided." Sunucu
+// basina yolda 401 onbellegi HIC dusurmuyordu: AWX'te erken iptal edilen / suresi dolan
+// token, onbellekteki bitis tarihine kadar her istekte gonderiliyor ve her cagri 401
+// aliyordu (eski tek-sunucu awxRequest onbellegi 401'de zaten bosaltir).
+//
+// Kural: 401 istegin ISLENMEDIGI anlamina gelir; bu yuzden tek tekrar POST launch icin de
+// guvenlidir. Yalniz Portal'in kullanici adi/parola ile aldigi token yenilenir; statik
+// token (Admin > AWX sunuculari Token alani / AWX_<no>_TOKEN) ve cagiranin verdigi token
+// (uzun is iptal token'i) yenilenmez. Tek tekrar, dongu yok.
+const awx401Mi = (err) => err?.status === 401 || err?.httpStatus === 401;
+
+function portalTokeniMi(server, token) {
+  if (!server || server.token || !token) return false;
+  if (_serverTokenCaches.get(server.id)?.token === token) return true;
+  return (_serverTokenGecmisi.get(server.id) || []).includes(token);
+}
+
+function tokenOnbellegiDusur(server, token) {
+  const c = _serverTokenCaches.get(server.id);
+  // Es zamanli baska bir istek onbellegi zaten yenilediyse yeni token'a DOKUNULMAZ.
+  if (c?.token === token) _serverTokenCaches.delete(server.id);
+}
+
+/**
+ * `istek(token)` 401 alirsa ve token Portal'in yonettigi onbellek token'iysa: onbellek
+ * dusurulur, yeni token alinir, istek BIR KEZ tekrarlanir. Statik token 401'inde hata
+ * metnine Admin ipucu eklenir. Diger her durumda hata AYNEN doner.
+ */
+async function tokenYenileyerek(server, token, istek) {
+  try {
+    return await istek(token);
+  } catch (err) {
+    if (!awx401Mi(err)) throw err;
+    if (server?.token && token === server.token) {
+      err.message +=
+        ` — token kaynağı: ${server.name} kaydındaki STATİK token (Admin > AWX sunucuları > Token` +
+        ` alanı ya da AWX_${server.id}_TOKEN). Token geçersiz ya da süresi dolmuş: yenisiyle` +
+        ' değiştirin ya da alanı boşaltın (Portal kullanıcı adı/parola ile token alır).';
+      throw err;
+    }
+    if (!portalTokeniMi(server, token)) throw err;
+    const eskiKaynak = _serverTokenCaches.get(server.id)?.kaynak || null;
+    tokenOnbellegiDusur(server, token);
+    console.warn(
+      `[AWX:${server.name}] 401: Portal token'i reddedildi (${eskiKaynak || 'bilinmiyor'}); yeni token alinip istek bir kez tekrarlaniyor.`,
+    );
+    let yeni;
+    try {
+      yeni = await getTokenForServer(server);
+    } catch (alimHatasi) {
+      err.message += ` — Portal token'ı reddedildi; yeni token alınamadı: ${maskRequestSecrets(alimHatasi?.message, token)}`;
+      throw err;
+    }
+    try {
+      return await istek(yeni);
+    } catch (err2) {
+      if (!awx401Mi(err2)) throw err2;
+      const kaynak = _serverTokenCaches.get(server.id)?.kaynak || 'bilinmiyor';
+      err2.message +=
+        ` — token kaynağı: Portal'ın kullanıcı adı/parola ile aldığı token (${kaynak}).` +
+        ' Token YENİLENDİ ve istek bir kez tekrarlandı; AWX yine reddetti. Kullanıcının yetkisini' +
+        ' ve (AAP 2.5+) API önekinin gateway üzerinden token kabul ettiğini kontrol edin.';
+      err2.tokenYenilendi = true;
+      throw err2;
+    }
+  }
 }
 
 // AWX template sayfalarini sonuna kadar dolasir (sinirsiz kayit icin).
@@ -466,7 +567,15 @@ function maskRequestSecrets(text, token) {
   return redactAwxSecrets(s);
 }
 
+// Sunucu basina JSON istegi. 401'de Portal token'i bir kez yenilenir (tokenYenileyerek);
+// 30+ cagri yeri `getTokenForServer` + `awxRequestToServer` desenini degistirmeden kullanir.
 function awxRequestToServer(server, token, method, pathname, body = null, opts = null) {
+  return tokenYenileyerek(server, token, (t) =>
+    awxRequestToServerTek(server, t, method, pathname, body, opts),
+  );
+}
+
+function awxRequestToServerTek(server, token, method, pathname, body = null, opts = null) {
   // TEK NOKTA: cagiranlar yolu `/api/v2/...` yazmaya devam eder; sunucunun tabani
   // farkliysa (AAP 2.5) burada cevrilir.
   const parsed = new URL(mapApiPath(server, pathname), server.url);
@@ -669,7 +778,7 @@ function fetchTokenOAuth2AtPath(
             } else {
               // OAuth2 returns access_token; no explicit expires, use 8h
               const expires = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
-              resolve({ token: json.access_token, expires });
+              resolve({ token: json.access_token, expires, kaynak: tokenPath });
             }
           } catch {
             reject(new Error(`AWX OAuth2 yanıtı JSON değil [${tokenPath}]: ${data.slice(0, 100)}`));
@@ -748,7 +857,7 @@ function fetchTokenV2(baseUrl, user, pass, apiBase = DEFAULT_API_BASE) {
                 ),
               );
             } else {
-              resolve({ token: json.token, expires: json.expires });
+              resolve({ token: json.token, expires: json.expires, kaynak: parsed.pathname });
             }
           } catch {
             // ADRESI YAZMAK SART: bu hata iki BAMBASKA sebepten gelir ve mesaj onlari
@@ -778,8 +887,127 @@ function fetchTokenV2(baseUrl, user, pass, apiBase = DEFAULT_API_BASE) {
   });
 }
 
-// fetchNewToken: OAuth2 (when client creds are present), v2/tokens fallback/default
+// ── AAP 2.5+ GATEWAY TOKEN'I (2026-12-02, SAHADA DOGRULANMADI) ────────────────
+// AAP 2.5+ platform gateway'i, controller'in /api/controller/v2/tokens/ ile verdigi token'i
+// kabul etmeyebilir ve istegi kimliksiz iletir: AWX "Authentication credentials were not
+// provided" der (Maestro 3 belirtisi). Gateway'in kendi ucu: POST /api/gateway/v1/tokens/
+// (Basic). Yalniz varsayilan disi (/api/controller/...) tabanda ONCE denenir; basarisizsa
+// mevcut zincir (OAuth2, apiBase + /tokens/) aynen calisir.
+const AWX_GATEWAY_TOKEN_YOLU = '/api/gateway/v1/tokens/';
+
+const gatewayTabaniMi = (apiBase) =>
+  normalizeApiBase(apiBase) !== DEFAULT_API_BASE &&
+  normalizeApiBase(apiBase).startsWith('/api/controller/');
+
+function fetchTokenGateway(baseUrl, user, pass) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(AWX_GATEWAY_TOKEN_YOLU, baseUrl);
+    const lib = parsed.protocol === 'https:' ? https : http;
+    const basicAuth = Buffer.from(`${user}:${pass}`).toString('base64');
+    const bodyStr = JSON.stringify({ description: 'BMW Portal', scope: 'write' });
+    const hata = (mesaj, httpStatus) =>
+      Object.assign(new Error(maskRequestSecrets(mesaj, pass)), {
+        uc: parsed.pathname,
+        httpStatus: httpStatus ?? null,
+      });
+
+    const opts = {
+      hostname: parsed.hostname,
+      port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
+      path: parsed.pathname,
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${basicAuth}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'Content-Length': Buffer.byteLength(bodyStr),
+      },
+      ...tlsSecenekleri('awx', parsed),
+      timeout: 10000,
+    };
+
+    const req = lib.request(opts, (res) => {
+      // BAYT KAPISI: fetchTokenV2 ile ayni tavan (gateway yoksa vekil HTML sayfasi doner).
+      sinirliGovde(
+        res,
+        req,
+        { kirpildi: false },
+        { tavan: AWX_TOKEN_MAX_BYTES, reject, hata: tokenCokBuyuk },
+        (data) => {
+          let json;
+          try {
+            json = JSON.parse(data);
+          } catch {
+            reject(
+              hata(`gateway token yanıtı JSON değil (HTTP ${res.statusCode})`, res.statusCode),
+            );
+            return;
+          }
+          if (res.statusCode >= 400 || !json?.token) {
+            const ozet = typeof json?.detail === 'string' ? `: ${json.detail.slice(0, 100)}` : '';
+            reject(hata(`gateway token alınamadı (HTTP ${res.statusCode})${ozet}`, res.statusCode));
+            return;
+          }
+          // Bitis yoksa / okunamazsa 8 saat (OAuth2 ile ayni): aksi halde onbellek hic
+          // gecerli sayilmaz ve HER istek AWX'te yeni token uretirdi.
+          const bitis = Date.parse(json.expires);
+          const expires = Number.isFinite(bitis)
+            ? new Date(bitis).toISOString()
+            : new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+          resolve({ token: json.token, expires, kaynak: parsed.pathname });
+        },
+      );
+    });
+    req.on('error', (err) => {
+      const tlsErr = tlsHatasiAcikla(err, 'awx', parsed.hostname);
+      const m = tlsErr instanceof Error ? tlsErr.message : String(tlsErr);
+      reject(hata(`gateway token ağ hatası: ${m}`));
+    });
+    req.on('timeout', () => {
+      req.destroy();
+      reject(hata('gateway token zaman aşımı.'));
+    });
+    req.write(bodyStr);
+    req.end();
+  });
+}
+
+// fetchNewToken: [AAP 2.5+ gateway] → OAuth2 (when client creds are present) → v2/tokens
 async function fetchNewToken(
+  baseUrl,
+  user,
+  pass,
+  clientId = null,
+  clientSecret = null,
+  apiBase = DEFAULT_API_BASE,
+) {
+  if (!gatewayTabaniMi(apiBase)) {
+    return fetchNewTokenController(baseUrl, user, pass, clientId, clientSecret, apiBase);
+  }
+  let gwHata;
+  try {
+    return await fetchTokenGateway(baseUrl, user, pass);
+  } catch (e) {
+    gwHata = e;
+    console.warn(
+      `[AWX] gateway token basarisiz (${e.message}), controller token zinciri deneniyor...`,
+    );
+  }
+  try {
+    return await fetchNewTokenController(baseUrl, user, pass, clientId, clientSecret, apiBase);
+  } catch (e) {
+    // Denenen her uc HTTP koduyla yazilir: gateway mesaji kodu tasir, OAuth2 mesajlari
+    // "(kod) [yol]", fetchTokenV2 "(HTTP kod) — adres". Sir yazilmaz.
+    const parcalar = [`[gateway] ${AWX_GATEWAY_TOKEN_YOLU}: ${gwHata?.message || 'hata'}`];
+    if (e?.oauthMesaj) parcalar.push(`[OAuth2] ${e.oauthMesaj}`);
+    parcalar.push(`[controller] ${String(e?.message || e).replace(/^AWX token alınamadı — /, '')}`);
+    throw new Error(
+      maskRequestSecrets(`AWX token alınamadı — denenen uçlar: ${parcalar.join(' | ')}`, pass),
+    );
+  }
+}
+
+async function fetchNewTokenController(
   baseUrl,
   user,
   pass,
@@ -791,10 +1019,12 @@ async function fetchNewToken(
   const hasClientSecret = !!(clientSecret && String(clientSecret).trim());
   const canTryOAuth = hasClientId && hasClientSecret;
 
+  let oauthMesaj = null;
   if (canTryOAuth) {
     try {
       return await fetchTokenOAuth2(baseUrl, user, pass, clientId, clientSecret);
     } catch (oauthErr) {
+      oauthMesaj = oauthErr.message;
       console.warn(
         `[AWX] OAuth2 token basarisiz (${oauthErr.message}), /api/v2/tokens/ deneniyor...`,
       );
@@ -808,9 +1038,13 @@ async function fetchNewToken(
   try {
     return await fetchTokenV2(baseUrl, user, pass, apiBase);
   } catch (v2Err) {
+    // `oauthMesaj` yalniz gateway zinciri icin tasinir; mesaj metni DEGISMEZ.
     if (canTryOAuth) {
-      throw new Error(
-        `AWX token alınamadı — OAuth2 denendi ama başarısız oldu; v2/tokens: ${v2Err.message}`,
+      throw Object.assign(
+        new Error(
+          `AWX token alınamadı — OAuth2 denendi ama başarısız oldu; v2/tokens: ${v2Err.message}`,
+        ),
+        { oauthMesaj },
       );
     }
     throw new Error(`AWX token alınamadı — v2/tokens: ${v2Err.message}`);
@@ -1655,6 +1889,9 @@ async function getJobOutputOnServer(serverId, jobId, { artimli = false } = {}) {
     throw Object.assign(new Error('Geçersiz job ID.'), { status: 400 });
 
   const token = await getTokenForServer(server);
+  // Duz metin ucu da 401'de Portal token'ini bir kez yeniler (awxRequestToServer ile ayni kural).
+  const duzMetin = (yol) =>
+    tokenYenileyerek(server, token, (t) => fetchAwxPlainText(server.url, t, yol));
 
   // ── ARTIMLI YOL ────────────────────────────────────────────────────────────
   // Onbellekte bu isin metni varsa yalnizca SONRASI cekilir. BIR SATIR BINDIRME
@@ -1665,9 +1902,7 @@ async function getJobOutputOnServer(serverId, jobId, { artimli = false } = {}) {
     const kayit = stdoutCache.al(serverId, id);
     if (kayit?.lines > 0) {
       try {
-        const parca = await fetchAwxPlainText(
-          server.url,
-          token,
+        const parca = await duzMetin(
           mapApiPath(
             server,
             `/api/v2/jobs/${id}/stdout/?format=txt&start_line=${stdoutCache.baslangicSatiri(kayit.lines)}`,
@@ -1704,11 +1939,7 @@ async function getJobOutputOnServer(serverId, jobId, { artimli = false } = {}) {
 
   let output = '';
   try {
-    output = await fetchAwxPlainText(
-      server.url,
-      token,
-      mapApiPath(server, `/api/v2/jobs/${id}/stdout/?format=txt`),
-    );
+    output = await duzMetin(mapApiPath(server, `/api/v2/jobs/${id}/stdout/?format=txt`));
   } catch (err) {
     console.warn(`[AWX] stdout cekilemedi (job ${id}, server ${serverId}): ${err.message}`);
   }
@@ -7006,6 +7237,8 @@ function redactAwxSecrets(text) {
   }
   for (const v of _awxDevreDisiSirlar) add(v);
   for (const c of _serverTokenCaches.values()) add(c?.token);
+  // 401'de onbellekten dusen ya da yenilenen token'lar da (gateway token'i dahil) maskelenir.
+  for (const liste of _serverTokenGecmisi.values()) for (const t of liste) add(t);
   add(_tokenCache.token);
   add(process.env.AWX_TOKEN);
   add(process.env.AWX_PASSWORD);

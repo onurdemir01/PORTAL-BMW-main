@@ -185,9 +185,15 @@ function gercekJsonIstek(fnAdi, ekStok = {}) {
   // `async` oneki KESILMEMELI: kesilirse govdedeki `await` sozdizimi hatasi verir
   // ve bekci gercek kodu hic kosturmadan "kirmizi" gorunur.
   if (RUNNER_SRC.slice(i - 6, i) === 'async ') i -= 6;
-  // Govde: bir sonraki ust duzey `function` bildirimine kadar.
-  const sonraki = RUNNER_SRC.indexOf('\nfunction ', i + 16);
-  const sonrakiAsync = RUNNER_SRC.indexOf('\nasync function ', i + 16);
+  // Govde: bir sonraki ust duzey `function` bildirimine kadar. `awxRequestToServer` 401
+  // yenileme sarmalayicisidir (2026-12-02); istek ve bayt kapisi hemen ardindaki
+  // `awxRequestToServerTek` govdesinde: dilim onu da KAPSAR (sarmalayici + gercek istek).
+  const tekI =
+    fnAdi === 'awxRequestToServer' ? RUNNER_SRC.indexOf('function awxRequestToServerTek(') : -1;
+  assert.ok(fnAdi !== 'awxRequestToServer' || tekI > i, 'awxRequestToServerTek bulunamadi');
+  const sonrakiBas = tekI > i ? tekI + 16 : i + 16;
+  const sonraki = RUNNER_SRC.indexOf('\nfunction ', sonrakiBas);
+  const sonrakiAsync = RUNNER_SRC.indexOf('\nasync function ', sonrakiBas);
   const son = Math.min(...[sonraki, sonrakiAsync].filter((n) => n > 0));
   const k = RUNNER_SRC.indexOf('const JOB_OUTPUT_MAX_BYTES');
   const sabitSon = RUNNER_SRC.indexOf('function fetchAwxPlainText');
@@ -207,6 +213,8 @@ function gercekJsonIstek(fnAdi, ekStok = {}) {
     _tokenCache: { token: null, expiresAt: null },
     getConfig: () => ({ url: TEST_AWX_URL }),
     getToken: async () => 'test-token',
+    // 401 yenileme katmani bu dosyanin konusu degil (awx-token-401-yenile.test.js): aynen gecir.
+    tokenYenileyerek: (_s, t, istek) => istek(t),
     // GERCEK TLS yardimcisi (stok degil): http: hedefte bos secenek, https'te dogrulama.
     tlsSecenekleri: require('../../util/tls-guven.cjs').tlsSecenekleri,
     tlsHatasiAcikla: require('../../util/tls-guven.cjs').tlsHatasiAcikla,
