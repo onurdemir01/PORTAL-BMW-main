@@ -84,6 +84,10 @@
 //        S4'te RP olculemedi -> uygun DENMEZ, celiski, kesildi, zayif dogrulanmali, iz, sinif yok
 //   SO42 np kartlari: sayi = SORU_SUZGECI, PROD s45 non-PROD'u saymaz, ortam / s4 / s5 / RP / dogrulanmali kirilimi,
 //        olculemedi / uygulanamaz / iz ayri; non-PROD olculemedi puansiz (karar 5), np45 = s45 agirligi
+//   SO43 uygulamaRouteIstegi: host'u okunmayan (bos) route'un DNS gecisi bilinmez -> uygulama 'yok' DEGIL
+//        olculemedi (ilgi-bilinmiyor); S8 Dynatrace 'var' ile 404-riski kaybolmaz; ilgili 'var' yine var
+//   SO44 V: paketi olup .version'u bos / okunmayan sunucu varken 'esit' DENMEZ (nginx-kismi); fark kalir
+//   SO45 route baglanti toplami: conn_total NULL gunler sayilmaz; connOlculenGun ayri (etiket '7 gun' sanmaz)
 'use strict';
 
 const { test } = require('node:test');
@@ -2505,9 +2509,10 @@ test('SO41 npYerlesim dogruluk tablosu: S4 / S5, EDU uygulanamaz, olculemedi uyg
     [s5.durum, s5.yon, s5.kodlar, s5.filolar],
     ['ihlal', 'S5', ['internet-intranet-sunucuda'], ['np-intranet']],
   );
-  // Uygun: yanlis taraf tam olculdu ve bos.
-  assert.equal(y('intranet', npK({ satirlar: [dz('ORNGXT50')] })).durum, 'uygun');
-  assert.equal(y('internet', npK({ satirlar: [dz('ORNGXT33')] })).durum, 'uygun');
+  // Yanlis taraf tam olculdu ve bos: dizin taramasi duz (flat) kurulumu gormez -> 'uygun' DEGIL 'paketli-uygun'.
+  const pu = y('intranet', npK({ satirlar: [dz('ORNGXT50')] }));
+  assert.deepEqual([pu.durum, pu.seviye, pu.sebep], ['paketli-uygun', 'ok', 'duz-paket-olculmedi']);
+  assert.equal(y('internet', npK({ satirlar: [dz('ORNGXT33')] })).durum, 'paketli-uygun');
   // EDU S4: internet RP listesi yok -> uygulanamaz (uygun DEGIL), sebebiyle; S5 olculur.
   const edu = npK({
     ortam: 'edu',
@@ -2535,15 +2540,15 @@ test('SO41 npYerlesim dogruluk tablosu: S4 / S5, EDU uygulanamaz, olculemedi uyg
     [ol.durum, ol.seviye, ol.sebep, ol.sunucular],
     ['olculemedi', 'olculemedi', 'taranmadi', ['ORNGXT34']],
   );
-  // Dogru taraf olculemedi ama yanlis taraf tam: yine uygun (yalniz yanlis taraf hukme girer).
-  assert.equal(y('intranet', npK({ durum: { ORNGXT50: 'taranmadi' } })).durum, 'uygun');
+  // Dogru taraf olculemedi ama yanlis taraf tam: yine paketli-uygun (yalniz yanlis taraf hukme girer).
+  assert.equal(y('intranet', npK({ durum: { ORNGXT50: 'taranmadi' } })).durum, 'paketli-uygun');
   // S4'te RP olculemedi -> uygun DENMEZ; S5'i etkilemez.
   const rpo = npK({ rpTanim: { hostlar: [], olculemedi: true } });
   assert.deepEqual(
     [y('intranet', rpo).durum, y('intranet', rpo).sebep],
     ['olculemedi', 'rp-olculemedi'],
   );
-  assert.equal(y('internet', rpo).durum, 'uygun');
+  assert.equal(y('internet', rpo).durum, 'paketli-uygun');
   // Celiskili sunucu -> olculemedi.
   const c = npK({
     sunucular: npSunucular({
@@ -2623,4 +2628,96 @@ test('SO42 np kartlari: sayi = suzgec, PROD s45 degismez, non-PROD olculemedi pu
     satir({ yerlesim: { durum: 'olculemedi', seviye: 'olculemedi', yon: 'S4', kodlar: [] } }),
   );
   assert.ok(prodOlc.puan > O.onemPuani(satir()).puan, 'PROD olculemedi puani dustu');
+});
+
+test('SO43 uygulamaRouteIstegi: host u okunmayan route DNS gecisi bilinmez, yok DENMEZ; S8 risk kaybolmaz', () => {
+  const p1 = ra('ark-prod-a', 'p1', 'web-app-shop-odeme-prod.apps.x.invalid', 'passthrough');
+  const e1 = ra('ark-prod-a', 'e1', '', 'edge');
+  const rt = rtIndeks({
+    'ark-prod-a|odeme-prod|p1': kayit(),
+    'ark-prod-a|odeme-prod|e1': kayit({ req7: 900, reqSon: 100 }),
+  });
+  const r = uri([p1, e1], rt);
+  assert.deepEqual(
+    [r.durum, r.ilgili, r.ilgiliBilinmiyor, r.sebepler],
+    ['olculemedi', 1, 1, { 'ilgi-bilinmiyor': 1 }],
+    'host u okunmayan route varken uygulama yok dendi',
+  );
+  assert.deepEqual(
+    r.routelar.map((x) => [x.route, x.ilgili, x.ilgiliBilinmiyor]),
+    [
+      ['e1', false, true],
+      ['p1', true, false],
+    ],
+  );
+  // Etkin istek Dynatrace'e duser: 'var' route 'yok' ile ezilmez.
+  assert.deepEqual(O.etkinIstek(r, 'var'), { istek: 'var', kaynak: 'dynatrace', celiski: false });
+  // Ilgili route istek aldiysa yine var (bilinmeyen route bunu degistirmez).
+  const v = uri([p1, e1], rtIndeks({ 'ark-prod-a|odeme-prod|p1': kayit({ conn7: 4 }) }));
+  assert.equal(v.durum, 'var');
+  // Yalniz host'u okunmayan route: uygulanamaz (null) DEGIL, olculemedi.
+  assert.equal(uri([e1], rt).durum, 'olculemedi');
+  // Host'u okunan DNS disi route ilgisizdir (karar degismez): yok.
+  const e2 = ra('ark-prod-a', 'e2', 'odeme-e-odeme-prod.apps.x.invalid', 'edge');
+  const y = uri([p1, e2], rtIndeks({ 'ark-prod-a|odeme-prod|p1': kayit() }));
+  assert.deepEqual([y.durum, y.ilgiliBilinmiyor], ['yok', 0]);
+});
+
+test('SO44 V: version u bos sunucu varken esit DENMEZ (nginx-kismi); kanitlanan fark kalir', () => {
+  const h = (surum) =>
+    O.ocpSurumHukmu({
+      ocp: { uygulama: { clusterlar: [ocpOk('orocpprod1', '1.0.0-1-prod')] } },
+      beklenenCluster: ['orocpprod1'],
+      surum,
+    });
+  for (const bos of [null, '', '  ']) {
+    const r = h(
+      surumV('surum-farkli', {
+        intranet: [
+          ['1.0.0-1-prod', 1],
+          [bos, 1],
+        ],
+      }),
+    );
+    assert.deepEqual(
+      [r.durum, r.sebep, r.kismi],
+      ['olculemedi', 'nginx-kismi', true],
+      `version ${JSON.stringify(bos)} sunucu atlanip esit dendi`,
+    );
+  }
+  // Fark kanitlandiysa hukum kalir (kismi isaretiyle).
+  const g = h(
+    surumV('surum-farkli', {
+      intranet: [
+        ['0.9.0-1-prod', 1],
+        [null, 1],
+      ],
+    }),
+  );
+  assert.deepEqual([g.durum, g.kismi], ['nginx-geride', true]);
+  // Tum sunucularin version'u dolu: esit.
+  assert.equal(h(surumV('ayni', { intranet: [['1.0.0-1-prod', 2]] })).durum, 'esit');
+});
+
+test('SO45 route baglanti toplami: conn_total NULL gun sayilmaz, connOlculenGun ayri', () => {
+  const pt = { term: 'passthrough' };
+  // 7 gun istek satiri, baglanti yalniz 3 gun olculdu: conn7 3 gunluk; etiket 7 gun DEGIL.
+  const r = rth(kayit({ conn7: 12, connGun: 3 }), kume(), pt);
+  assert.deepEqual([r.durum, r.olculenGun, r.connOlculenGun], ['var', 7, 3]);
+  // Passthrough'ta eksik baglanti penceresi olculmus 0 sayilmaz.
+  const s0 = rth(kayit({ conn7: 0, connGun: 3 }), kume(), pt);
+  assert.deepEqual([s0.durum, s0.sebep], ['olculemedi', 'baglanti-olculmedi']);
+  // Baglanti hic olculmedi: connOlculenGun null.
+  assert.equal(rth(kayit({ conn7: null, connGun: 0 }), kume()).connOlculenGun, null);
+  // Uygulama duzeyi: baglanti gunu en az olculen route'tan.
+  const a = ra('ark-prod-a', 'a', 'a-odeme-prod.apps.x.invalid', 'passthrough');
+  const b = ra('ark-prod-a', 'b', 'b-odeme-prod.apps.x.invalid', 'passthrough');
+  const u = uri(
+    [a, b],
+    rtIndeks({
+      'ark-prod-a|odeme-prod|a': kayit({ conn7: 5, connGun: 7 }),
+      'ark-prod-a|odeme-prod|b': kayit({ conn7: 2, connGun: 4 }),
+    }),
+  );
+  assert.deepEqual([u.durum, u.conn7, u.olculenGun, u.connOlculenGun], ['var', 7, 7, 4]);
 });

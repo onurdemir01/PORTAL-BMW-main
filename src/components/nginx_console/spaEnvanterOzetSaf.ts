@@ -296,6 +296,7 @@ const ROUTE_SEBEP: Record<string, string> = {
   'baglanti-olculmedi': 'bağlantı sayacı ölçülemedi',
   'kume-olculmedi': 'cluster son 7 günde taranmadı',
   'eksik-gun': 'cluster’ın taranan bir gününde route satırı yok',
+  'ilgi-bilinmiyor': 'route host’u okunmadı; DNS geçişine girip girmediği bilinmiyor',
   bayat: 'route trafiği verisi bayat',
   okunamadi: 'route trafiği okunamadı',
   'tablo-yok': 'route trafiği tablosu yok (iş kurulmamış)',
@@ -305,6 +306,16 @@ export const routeSebebi = (s: string | null | undefined) => (s ? ROUTE_SEBEP[s]
 /** Route toplamlarının gün etiketi: tam pencere "7 gün", eksikse "n ölçülen gün" (7 gün sanılmaz). */
 export function routeGunEtiketi(n: number | null | undefined): string {
   return n == null || n >= 7 ? '7 gün' : `${n} ölçülen gün`;
+}
+/**
+ * Bağlantı toplamının gün etiketi: conn_total NULL olan gün sayılmaz (0 değil), toplam yalnız bağlantısı ölçülen
+ * günlerden; o gün sayısı istek günlerinden azsa "n ölçülen gün" yazılır (tam pencere sanılmaz).
+ */
+export function baglantiGunEtiketi(r: {
+  olculenGun?: number | null;
+  connOlculenGun?: number | null;
+}): string {
+  return routeGunEtiketi(r.connOlculenGun ?? r.olculenGun);
 }
 /** Route düzeyi istek çipi: ölçülemedi gri ve sebebiyle (hiçbir zaman "0" / "yok" değil). */
 export function routeIstekCipi(d: string | null | undefined, sebep?: string | null): Cip {
@@ -333,7 +344,7 @@ export function routeTrafikMetni(r: SpaOzetRouteIstek | null | undefined): Cip |
   const gun = routeGunEtiketi(r.olculenGun);
   const toplam = [
     r.req7 != null ? `${gun} istek ${r.req7}` : '',
-    r.conn7 != null ? `${gun} bağlantı ${r.conn7}` : '',
+    r.conn7 != null ? `${baglantiGunEtiketi(r)} bağlantı ${r.conn7}` : '',
     r.sonGun ? `son gün ${r.sonGun}` : '',
   ]
     .filter(Boolean)
@@ -848,10 +859,12 @@ function npKurulumCumlesi(s: SpaOzetSatir): string {
     if (t.durum === 'olculemedi' && !t.var) return `${ad} Nginx ölçülemedi`;
     return `${ad} Nginx’te ${t.var}/${t.n} sunucuda kurulu${t.olculemeyen ? ` (${t.olculemeyen} ölçülemedi)` : ''}`;
   };
-  const rp =
-    k.rpTanim === null
-      ? 'internet RP tanımı ölçülemedi'
-      : `internet RP tanımı ${k.rpTanim ? 'var' : 'yok'}`;
+  let rp = `internet RP tanımı ${k.rpTanim ? 'var' : 'yok'}`;
+  if (k.rpTanim === null)
+    rp =
+      s.routeDurumu === 'yok'
+        ? 'internet RP tanımı ölçülemez (route’suz: route host’u yok)'
+        : 'internet RP tanımı ölçülemedi';
   const sebep = k.kapsam === 'olculemedi' ? ` Ölçülemeyen: ${npTaramaMetni(k.sebep)}.` : '';
   const disi = k.ortamDisi ? ` Başka ortamın sunucusunda ${k.ortamDisi} kurulum (bilgi).` : '';
   return `Yalnız kurum ayarındaki non-PROD sunucular (gece dizin taraması): ${taraf('internet', k.internet)}; ${taraf('intranet', k.intranet)}; ${rp}.${sebep}${disi}`;
@@ -869,6 +882,8 @@ function npYerlesimCumlesi(s: SpaOzetSatir): string {
     return `Intranet uygulaması bu ortamın internet Nginx’inde (${sunucu})${rp ? '; internet RP’de de tanımlı' : ''}.`;
   }
   if (y.durum === 'olculemedi') {
+    if (y.sebep === 'rp-olculemedi' && s.routeDurumu === 'yok')
+      return 'Route’suz: internet RP tanımı bir route host’una bağlanamaz, ölçülemez; “uygun” denemez.';
     if (y.sebep === 'rp-olculemedi')
       return 'Bu ortamın internet RP taraması eksik; “uygun” denemez.';
     return `Dizin taraması: yanlış taraftaki ${sunucu ? `${sunucu} ` : ''}ölçülemedi (${npTaramaMetni(y.sebep)}); “uygun” denemez.`;
@@ -883,6 +898,8 @@ function npYerlesimCumlesi(s: SpaOzetSatir): string {
   }
   if (y.durum === 'iz')
     return `Yanlış tarafta yalnız /hysdeploy izi (${sunucu}); uygulama dizini / conf yok, sayılmaz.`;
+  if (y.durum === 'paketli-uygun')
+    return 'Dizin taramasında yanlış tarafta paketli kurulum yok; düz (flat) kurulum bu taramada görünmez, “uygun” denmez.';
   return 'Yalnız kendi tarafının Nginx’inde.';
 }
 

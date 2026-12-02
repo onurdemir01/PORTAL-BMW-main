@@ -576,8 +576,11 @@ export interface SpaOzetSurum {
   >;
 }
 export interface SpaOzetYerlesim {
-  /** iz: non-PROD'da yanlış tarafta yalnız /hysdeploy izi (bilgi, sayılmaz). */
-  durum: 'uygun' | 'ihlal' | 'olculemedi' | 'uygulanamaz' | 'duz-paket' | 'iz';
+  /**
+   * iz: non-PROD'da yanlış tarafta yalnız /hysdeploy izi (bilgi, sayılmaz). paketli-uygun: non-PROD dizin
+   * taramasında yanlış tarafta paket kurulumu yok; düz (flat) kurulum bu taramada görünmez ("uygun" değil).
+   */
+  durum: 'uygun' | 'ihlal' | 'olculemedi' | 'uygulanamaz' | 'duz-paket' | 'iz' | 'paketli-uygun';
   seviye: SpaOzetSeviye;
   yon: 'S4' | 'S5' | null;
   kodlar: string[];
@@ -674,6 +677,8 @@ export interface SpaOzetRouteIstekSayac {
   /** okunamadi | tablo-yok | kume-olculmedi | kesildi | baglanti-olculmedi | seri-yok | eksik-gun | bayat */
   sebepler: Record<string, number>;
   passthroughVar: number;
+  /** Host'u okunmayan (DNS geçişi bilinmeyen) uzun route sayısı: varken "yok" hükmü verilmez. */
+  ilgiliBilinmiyor?: number;
 }
 export interface SpaOzetRouteIstek extends SpaOzetRouteIstekSayac {
   req7: number | null;
@@ -683,6 +688,8 @@ export interface SpaOzetRouteIstek extends SpaOzetRouteIstekSayac {
   sonGun: string | null;
   /** Toplamların geldiği en az ölçülen gün sayısı (7'den az olabilir); ölçülen yoksa null. */
   olculenGun?: number | null;
+  /** Bağlantı toplamının geldiği en az gün (conn_total NULL günler hariç); bağlantı ölçülmediyse null. */
+  connOlculenGun?: number | null;
   /** İlk koşu 14 günlük pencereyle yazıldı (window_hours > 24). */
   genisPencere: boolean;
 }
@@ -693,6 +700,8 @@ export interface SpaOzetRouteTrafikSatiri {
   term: string | null;
   /** Hükme katılır mı (passthrough ya da DNS geçiş kapsamındaki host). */
   ilgili: boolean;
+  /** Host okunmadı: DNS geçişine girip girmediği bilinmiyor (uygulama "yok" hükmü alamaz). */
+  ilgiliBilinmiyor?: boolean;
   durum: SpaOzetRouteIstekDurum;
   sebep: string | null;
   /** http: istek sayacı; baglanti: router bağlantı sayacı (passthrough). */
@@ -704,6 +713,8 @@ export interface SpaOzetRouteTrafikSatiri {
   sonGun: string | null;
   /** Toplamların geldiği ölçülen gün sayısı; ölçülemedi ise null. */
   olculenGun?: number | null;
+  /** Bağlantı toplamının geldiği gün sayısı (conn_total NULL günler hariç). */
+  connOlculenGun?: number | null;
   bayat: boolean;
   genisPencere: boolean;
 }

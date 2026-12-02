@@ -126,8 +126,12 @@ const olculduMu = (k) => !!k && Number.isFinite(k.sayi) && KAPSAMLAR.has(k.kapsa
  *              routeDurumu 'yok'); capasi olculmemis cluster'in satiri, platform namespace'i, capa gunu
  *              disindaki ve is yuku adi bos satir atilir.
  * @param {ReturnType<typeof bosSonuc>|{okunamadi: string}|null|undefined} okuma
- * @param {{eslesmeyenNs?: Set<string>, olcum?: Map<string, object>|null, dynatraceOkunamadi?: boolean}} [b]
+ * @param {{eslesmeyenNs?: Set<string>, olcum?: Map<string, object>|null, dynatraceOkunamadi?: boolean,
+ *          taranan?: Set<string>}} [b]
  *   eslesmeyenNs: is yukune baglanamayan route'u olan 'cluster|namespace' (kucuk harf)
+ *   taranan: SPA kesfinin BUGUN taradigi cluster'lar (kucuk harf). Verilirse disindaki cluster'in satiri atilir:
+ *   kesfi dusen cluster'in eski (7 gune kadar) capasi kart sayisina girip kapsam / saglik 'olculdu / taze' derken
+ *   satir uretmesin (kart, kapsam ve saglik ayni cluster kumesinden).
  */
 function kesfet(okuma, b = {}) {
   const bos = { kesildi: false, kumeKesildi: false, kumeler: [], apps: [] };
@@ -153,7 +157,9 @@ function kesfet(okuma, b = {}) {
   const eslesmeyen = b.eslesmeyenNs instanceof Set ? b.eslesmeyenNs : new Set();
   const olcum = b.olcum instanceof Map ? b.olcum : new Map();
   const gruplar = new Map();
+  const taranan = b.taranan instanceof Set ? b.taranan : null;
   for (const r of okuma.satirlar || []) {
+    if (taranan && !taranan.has(L(r.cluster))) continue;
     const kume = kumeHarita.get(L(r.cluster));
     if (!kume) continue;
     if (!olculduMu(kume)) continue;

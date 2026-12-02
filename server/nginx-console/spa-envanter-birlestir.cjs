@@ -233,10 +233,13 @@ function eskiRpOlculemedi(ctx, a) {
   return a.rp === 'olculemedi' && a.rpNeden === 'belirsiz';
 }
 
-/** Eski RP bilgisi: tanim yoksa ve olculemediyse eskiRpTanimli / eskiRpProxy null ('tanim yok' DEGIL). */
+/**
+ * Eski RP bilgisi: tanim yoksa ve olculemediyse eskiRpTanimli / eskiRpProxy null ('tanim yok' DEGIL). Route'suz
+ * (N1) satirda RP tanimi bir route host'una baglanamaz: bulunmadiysa olculemez ('tanim yok' DEGIL).
+ */
 function rpBilgisi(ctx, a, ns, app) {
   const eski = rpTanimlari(ctx.rpDetay, ns, app).filter((d) => d.rol === 'prod-eski');
-  const olculemedi = !eski.length && eskiRpOlculemedi(ctx, a);
+  const olculemedi = !eski.length && (a.routeDurumu === 'yok' || eskiRpOlculemedi(ctx, a));
   return {
     eskiRpHostlari: [...new Set(eski.map((d) => d.host))],
     eskiRpTanimli: olculemedi ? null : eski.length > 0,
@@ -434,8 +437,9 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
 
 /**
  * Non-PROD fiziksel kurulum (N4; sinifsiz). Internet RP tanimi (spa-rp nonprod, kendi ortaminin RP'si) S4'un ikinci
- * kanitidir; RP config tablosu okunamadi, ortamin RP sunucusu taranmadi ya da tanim belirsizse ve tanim
- * bulunmadiysa rpTanim.var null ('tanim yok' DEGIL).
+ * kanitidir; RP config tablosu okunamadi, ortamin RP sunucusu taranmadi, spa-rp karari herhangi bir sebeple
+ * olculemedi (belirsiz, hedef cozulemedi, upstream tablosu yok / okunamadi ...) ya da satir route'suz (N1: tanim
+ * bir route host'una baglanamaz) ise ve tanim bulunmadiysa rpTanim.var null ('tanim yok' DEGIL).
  */
 function npKurulumOf(a, ctx, ortam, ns, app) {
   const ORTAM = U(ortam);
@@ -447,7 +451,8 @@ function npKurulumOf(a, ctx, ortam, ns, app) {
     !ctx.rpDetay ||
     k.tablolar?.cfg !== 'var' ||
     (k.taranmayan?.[ORTAM] || []).length > 0 ||
-    (a.rp === 'olculemedi' && a.rpNeden === 'belirsiz');
+    a.rp === 'olculemedi' ||
+    a.routeDurumu === 'yok';
   return OZ.npKurulumu({
     ortam,
     ns,
@@ -1437,10 +1442,13 @@ function ozetKur(girdi) {
   // N1 ROUTE'SUZ SPA: kesinde (ns, is yuku) route'lu kesifte varsa satir ACILMAZ (baska cluster'da route'u var):
   // bilgi olarak o satira yazilir; yoksa sentetik 'route yok' satiri ayni satirKur'dan gecer (Admin / Admin disi
   // ayni yol; sinif yalniz networkDomain'den, S8 404 riski uretmez: uzun route yok).
+  // Yalniz SPA kesfinin taradigi cluster'lar: kart sayisi, routesuzKapsami ve routesuzSagligi ayni kume.
+  const taranan = tarananKumeler(g.spa);
   const rs = RS.kesfet(g.routesuz, {
     eslesmeyenNs: g.spa.eslesmeyenNs,
     olcum: g.spa.olcum,
     dynatraceOkunamadi: !!g.spa.rpKapsam?.dynatraceOkunamadi,
+    taranan,
   });
   // Yalniz SPA (guclu / zayif) route'lu satira bilgi olarak yazilir. Ayni anahtardaki route'lu satir SPA DEGILSE
   // (spa 'bilinmiyor': servis / is yuku okunamadi; 'hayir') route'suz SPA kaybolmasin: sentetik satir onun yerini
@@ -1478,7 +1486,7 @@ function ozetKur(girdi) {
         ...routeApps.filter((a) => !yerineGecen.has(anahtarOf(a.namespace, a.application))),
         ...sentetik,
       ];
-  g.routesuzYanit = routesuzYaniti(rs, tarananKumeler(g.spa));
+  g.routesuzYanit = routesuzYaniti(rs, taranan);
   // nowMs / ortamKumeleri: hukumlerin ortak zamani (enjekte edilir, DB saati degil) ve kurum ayarindaki ARK
   // ortam -> cluster listesi. Yeni kaynagin hukmu ctx'e YALNIZ kendi anahtarini ekler.
   const ctx = {

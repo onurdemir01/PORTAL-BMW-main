@@ -823,9 +823,12 @@ const OCP_KARSILASTIRMA = Object.freeze({
   ileride: 'nginx-ileride',
 });
 
+const bosSurum = (v) => v == null || String(v).trim() === '';
+
 /**
  * Nginx tarafi eksik mi: toplu S3 etiketi (surum-farkli / icerik-farkli olculemedi'yi ezer) yerine filo
- * basina bakilir; bayat / dokumsuz / paketi okunamayan sunucu ya da olculemedi filo varsa eksik.
+ * basina bakilir; bayat / dokumsuz / paketi okunamayan sunucu, olculemedi filo ya da paketi olup .version'u
+ * bos / okunmayan sunucu (varyant surumu null) varsa eksik: o sunucunun surumu bilinmez, 'esit' DENMEZ.
  */
 function nginxKismi(surum) {
   if (surum?.durum === 'olculemedi') return true;
@@ -833,7 +836,8 @@ function nginxKismi(surum) {
     (h) =>
       h?.durum === 'olculemedi' ||
       (h?.olculen ?? 0) < (h?.toplam ?? 0) ||
-      (h?.okunamayan?.length ?? 0) > 0,
+      (h?.okunamayan?.length ?? 0) > 0 ||
+      (h?.varyantlar || []).some((v) => bosSurum(v?.version)),
   );
 }
 
@@ -842,7 +846,7 @@ function nginxSurumleri(surum) {
   const m = new Map();
   for (const f of Object.values(surum?.filolar || {}))
     for (const v of f?.varyantlar || []) {
-      if (v.version == null || String(v.version).trim() === '') continue;
+      if (bosSurum(v.version)) continue;
       const k = String(v.version).trim();
       m.set(k, (m.get(k) || 0) + (v.hosts?.length ?? v.sayi ?? 0));
     }
@@ -1153,7 +1157,9 @@ function npKurulumu(g) {
  * Non-PROD S4 / S5 hukmu (sinifa bagli: yalniz Admin hesabi). PROD yerlesim() ile ayni yon ve kodlar; filolar
  * 'np-internet' / 'np-intranet'. Yanlis tarafta olculemeyen sunucu (ya da S4'te olculemeyen RP) varken 'uygun'
  * DENMEZ; yanlis tarafin sunucusu kurum ayarinda yoksa 'uygulanamaz' (sebebiyle, 'uygun' DEGIL); yalniz
- * /hysdeploy izi 'iz' (bilgi, sayilmaz).
+ * /hysdeploy izi 'iz' (bilgi, sayilmaz). Dizin taramasi (Nginx_Intranet_Audit) yalniz paketli kurulumu gorur; duz
+ * (flat) kurulum bu taramada YOKTUR (PROD'da dokumden 'duz-paket' denir): yanlis tarafta paketli kurulum yoksa
+ * sonuc 'uygun' DEGIL 'paketli-uygun' (sebep 'duz-paket-olculmedi'; sayilmaz, ihlal de degil).
  * @param {{isSinifi: 'internet'|'intranet'|null, zayif?: boolean, kurulum: ReturnType<typeof npKurulumu>}} g
  */
 function npYerlesim(g) {
@@ -1214,7 +1220,7 @@ function npYerlesim(g) {
       kodlar: ['yalniz-hysdeploy'],
       sunucular: taraf.iz,
     };
-  return { ...temel, durum: 'uygun', seviye: 'ok', yon, sebep: null };
+  return { ...temel, durum: 'paketli-uygun', seviye: 'ok', yon, sebep: 'duz-paket-olculmedi' };
 }
 
 // ── S6: konfigurasyon ─────────────────────────────────────────────────────────────────────────
@@ -1474,6 +1480,7 @@ const ROUTE_ISTEK_BOS = Object.freeze({
   connSon: null,
   sonGun: null,
   olculenGun: null,
+  connOlculenGun: null,
   bayat: false,
   genisPencere: false,
 });
@@ -1483,7 +1490,8 @@ const ROUTE_ISTEK_BOS = Object.freeze({
  * satir tavani kesti, cluster taranmadi) ya da baglanti sayaci NULL iken passthrough route 'yok' DENMEZ. 'yok'
  * yalniz route cluster'in SON gununde olculup, cluster'in pencerede tarandigi HER gun satiri varsa (eksik gun =
  * o gun taranmadi, 0 DEGIL: 'eksik-gun'), passthrough'ta her satir gununde baglanti olculduyse, pencerede hic
- * istek / baglanti yoksa ve veri taze ise. olculenGun: toplamlarin kac gunden geldigi (etiket '7 gun' sanmasin).
+ * istek / baglanti yoksa ve veri taze ise. olculenGun: toplamlarin kac gunden geldigi (etiket '7 gun' sanmasin);
+ * connOlculenGun: conn7'nin kac gunden geldigi (conn_total NULL gun 0 sayilmaz).
  * Kayitli trafik bayat olsa da kanittir ('var', bayat isaretiyle).
  * @param {{gun: number, req7: number|null, conn7: number|null, connGun: number, reqSon: number|null,
  *          connSon: number|null, sonGun: string|null, maxPencere: number|null}|undefined} kayit
@@ -1492,7 +1500,8 @@ const ROUTE_ISTEK_BOS = Object.freeze({
  *          kolonYok?: boolean, kesildi?: boolean}} o
  * @returns {{durum: 'var'|'yok'|'olculemedi', sebep: string|null, kaynak: 'http'|'baglanti'|null,
  *            req7: number|null, conn7: number|null, reqSon: number|null, connSon: number|null,
- *            sonGun: string|null, olculenGun: number|null, bayat: boolean, genisPencere: boolean}}
+ *            sonGun: string|null, olculenGun: number|null, connOlculenGun: number|null, bayat: boolean,
+ *            genisPencere: boolean}}
  */
 function routeTrafikHukmu(kayit, kume, o) {
   const olc = (sebep, ek = {}) => ({
@@ -1520,6 +1529,8 @@ function routeTrafikHukmu(kayit, kume, o) {
     connSon: kayit.connSon,
     sonGun: kayit.sonGun,
     olculenGun: Number.isFinite(kayit.gun) ? kayit.gun : null,
+    // conn7 yalniz conn_total'i NULL olmayan gunlerin toplami: etiketi bu gun sayisiyla (NULL gun 0 DEGIL).
+    connOlculenGun: kayit.conn7 != null && Number.isFinite(kayit.connGun) ? kayit.connGun : null,
     bayat,
     genisPencere: (kayit.maxPencere || 0) > 24,
   };
@@ -1547,11 +1558,12 @@ const toplaOlculen = (liste, alan) => {
 /**
  * Uygulamanin route duzeyi istek hukmu. Ilgili route: UZUN (kisa DNS haric) ve (passthrough ya da host'u DNS
  * gecis kapsaminda): trafigi intranet Nginx'e alinacak route'lar. 'cluster|route' basina bir kez. Her uzun route
- * ayrintida listelenir (ilgili isaretiyle); karar yalniz ilgililerden.
+ * ayrintida listelenir (ilgili isaretiyle); karar yalniz ilgililerden. Host'u okunmayan (bos) passthrough olmayan
+ * route'un DNS gecis kapsami bilinmez (ilgiliBilinmiyor): ilgili olabilir, 'yok' karari verilemez.
  *   null        ilgili route yok (uygulanamaz)
  *   var         >=1 ilgili route istek / baglanti aldi
- *   yok         TUM ilgili route'lar olculdu ve hicbiri almadi
- *   olculemedi  aksi (kismi olcum 'yok' DEGIL)
+ *   yok         TUM ilgili route'lar olculdu, hicbiri almadi ve ilgisi bilinmeyen route yok
+ *   olculemedi  aksi (kismi olcum ya da ilgisi bilinmeyen route varken 'yok' DEGIL; S8 Dynatrace'e duser)
  * Toplamlar yalniz olculen (var / yok) ilgili route'lardan; hic olculen yoksa null (0 DEGIL).
  * @param {{cluster: string, route: string, host: string, term: string|null}[]} routeAnahtarlari
  * @param {{routelar?: Map<string, object>, kumeler?: Map<string, object>}|null} rt
@@ -1584,12 +1596,15 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
         kesildi: o.kesildi,
       },
     );
+    const ilgili = term === 'passthrough' || dnsli.has(host);
     routelar.push({
       cluster: r.cluster,
       route: r.route,
       host,
       term,
-      ilgili: term === 'passthrough' || dnsli.has(host),
+      ilgili,
+      // Host okunmadi: DNS gecisine girip girmedigi bilinmez (dnsGecisKapsami ayni host'u olculemedi sayar).
+      ilgiliBilinmiyor: !ilgili && hostTuru(r.host, ns) === 'bos',
       ...h,
     });
   }
@@ -1601,21 +1616,28 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
   /** @type {Record<string, number>} */
   const sebepler = {};
   for (const r of ilgili) if (r.sebep) artir(sebepler, r.sebep);
+  const bilinmiyor = routelar.filter((r) => r.ilgiliBilinmiyor).length;
+  if (bilinmiyor) artir(sebepler, 'ilgi-bilinmiyor', bilinmiyor);
   let durum = null;
-  if (ilgili.length) {
+  if (ilgili.length || bilinmiyor) {
     if (say('var')) durum = 'var';
-    else if (say('yok') === ilgili.length) durum = 'yok';
+    else if (!bilinmiyor && say('yok') === ilgili.length) durum = 'yok';
     else durum = 'olculemedi';
   }
   const olculen = ilgili.filter((r) => r.durum !== 'olculemedi');
   const gunler = olculen.map((r) => r.sonGun).filter(Boolean);
   const olculenGunler = olculen.map((r) => r.olculenGun).filter((n) => Number.isFinite(n));
+  const connGunler = olculen
+    .filter((r) => r.conn7 != null)
+    .map((r) => r.connOlculenGun)
+    .filter((n) => Number.isFinite(n));
   return {
     durum,
     ilgili: ilgili.length,
     var: say('var'),
     yok: say('yok'),
     olculemedi: say('olculemedi'),
+    ilgiliBilinmiyor: bilinmiyor,
     sebepler,
     passthroughVar: ilgili.filter((r) => r.term === 'passthrough' && r.durum === 'var').length,
     req7: toplaOlculen(olculen, 'req7'),
@@ -1625,6 +1647,8 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
     sonGun: gunler.length ? gunler.reduce((a, b) => (b > a ? b : a)) : null,
     // Toplamlarin en az kac olculen gunden geldigi (ekran '7 gun' yerine bunu yazar); olculen yoksa null.
     olculenGun: olculenGunler.length ? Math.min(...olculenGunler) : null,
+    // Baglanti toplaminin en az kac gunden geldigi (conn_total NULL gunler haric); baglanti olculen yoksa null.
+    connOlculenGun: connGunler.length ? Math.min(...connGunler) : null,
     genisPencere: olculen.some((r) => r.genisPencere),
     routelar,
   };

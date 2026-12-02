@@ -2019,4 +2019,70 @@ describe('SPA Envanter Özeti', () => {
     expect(screen.getByTestId('ozet-np-mini').textContent).toContain('Int 1/2');
     expect(Z.csvSatirlari([PANEL])[0][Z.CSV_BASLIK.indexOf('Yerleşim')]).toBe('yetki gerekir');
   });
+
+  it('OZ24 ölçülemeyen “uygun / yok” yazmaz: düz kurulum, route’suz RP, eksik bağlantı günü, host’suz route', () => {
+    const np = (o: Partial<SpaOzetSatir>) =>
+      satir('panel-test', 'panel-ui', {
+        npKurulum: {
+          kapsam: 'olculdu',
+          sebep: null,
+          internet: { n: 2, taranan: 2, var: 0, iz: 0, olculemeyen: 0, durum: 'yok' },
+          intranet: { n: 1, taranan: 1, var: 1, iz: 0, olculemeyen: 0, durum: 'var' },
+          ortamDisi: 0,
+          rpTanim: null,
+        },
+        yerlesim: {
+          durum: 'paketli-uygun',
+          seviye: 'ok',
+          yon: 'S4',
+          kodlar: [],
+          filolar: [],
+          sunucular: [],
+          kaynak: 'dizin-taramasi',
+          sebep: 'duz-paket-olculmedi',
+        },
+        ...o,
+      });
+    const cumle = (s: SpaOzetSatir, baslik: string) =>
+      Z.nedenler(s).find((n) => n.baslik === baslik)!.cumle;
+    // Düz (flat) kurulum dizin taramasında görünmez: "Yalnız kendi tarafının" (uygun) yazılmaz.
+    const pu = cumle(np({}), 'Yerleşim');
+    expect(pu).toContain('düz (flat) kurulum bu taramada görünmez');
+    expect(pu).not.toContain('Yalnız kendi tarafının');
+    // Route'suz satır: RP tanımı ölçülemez (RP taraması eksik denmez).
+    const rs = np({
+      routeDurumu: 'yok',
+      yerlesim: {
+        ...np({}).yerlesim!,
+        durum: 'olculemedi',
+        seviye: 'olculemedi',
+        sebep: 'rp-olculemedi',
+      },
+    });
+    expect(cumle(rs, 'Yerleşim')).toContain('Route’suz');
+    expect(cumle(rs, 'Non-PROD Nginx')).toContain('internet RP tanımı ölçülemez (route’suz');
+    expect(cumle(np({}), 'Non-PROD Nginx')).toContain('internet RP tanımı ölçülemedi');
+    // Bağlantı toplamı 3 günden: "7 gün bağlantı" yazılmaz.
+    const rt = Z.routeTrafikMetni({
+      durum: 'var',
+      ilgili: 1,
+      var: 1,
+      yok: 0,
+      olculemedi: 0,
+      sebepler: {},
+      passthroughVar: 1,
+      req7: 0,
+      conn7: 12,
+      reqSon: 0,
+      connSon: 2,
+      sonGun: '2026-12-01',
+      olculenGun: 7,
+      connOlculenGun: 3,
+      genisPencere: false,
+    })!;
+    expect(rt.title).toContain('3 ölçülen gün bağlantı 12');
+    expect(rt.title).not.toContain('7 gün bağlantı');
+    expect(Z.baglantiGunEtiketi({ olculenGun: 7, connOlculenGun: 7 })).toBe('7 gün');
+    expect(Z.routeSebebi('ilgi-bilinmiyor')).toContain('host’u okunmadı');
+  });
 });

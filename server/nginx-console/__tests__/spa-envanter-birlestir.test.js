@@ -80,6 +80,11 @@
 //   EB30 olculemedi != yok: tablo yok / kolon yok / okunamadi / routesuz NULL -> sebepli, sayi null; route_ns
 //        kapsam -> kismi (alt sinir), sezgi yalniz eksik cluster'da ve kesinde bulunan aday degil; satir tavani ->
 //        kismi + kesildi; eski capa -> bayat; index.cjs okuyucusu firlatirsa uc yine ok + sebep
+//   EB37 N1 kesfi bugun dusen (SPA kapsaminda olmayan) cluster'in eski capasi satir / kart uretmez: kart, kapsam
+//        ve veri sagligi ayni cluster kumesinden
+//   EB38 RP olculemedi != tanim yok: non-PROD spa-rp her olculemedi sebebi (hedef-cozulemedi, upstream tablosu)
+//        S4 'uygun' DEMEZ; route'suz (N1) satirda RP tanimi olculemez (non-PROD rpTanim null, PROD eski RP null,
+//        beklenen filo 'eski-rp-yok' DEGIL)
 'use strict';
 
 const { test } = require('node:test');
@@ -2727,6 +2732,65 @@ test('EB36 N4 ayrinti: kesilen okumada satiri olmayan taze sunucu null (yok DEGI
     const y = satirOf(B.ozetKur(g).admin, 'panel-test').yerlesim;
     return [y.durum, y.sebep];
   };
-  assert.deepEqual(rpBelirsiz(false), ['uygun', null]);
+  assert.deepEqual(rpBelirsiz(false), ['paketli-uygun', 'duz-paket-olculmedi']);
   assert.deepEqual(rpBelirsiz(true), ['olculemedi', 'rp-olculemedi']);
+});
+
+test('EB37 N1 kesfi dusen cluster in eski capasi satir / kart uretmez; kart, kapsam, saglik ayni kume', () => {
+  const h = B.ozetKur(
+    rsGirdi(
+      rsOkuma(
+        [
+          rsKume('orocpprod1'),
+          rsKume('orocptest1', { sayi: 0 }),
+          rsKume('orocpprod2', { scanDate: '2026-11-25' }),
+        ],
+        [
+          rsSatir('orocpprod1', 'bos-prod', 'sadece-config'),
+          rsSatir('orocpprod2', 'eski-prod', 'eski-ui', { scan_date: '2026-11-25' }),
+        ],
+      ),
+    ),
+  );
+  const y = h.admin;
+  assert.equal(
+    satirOf(y, 'eski-prod'),
+    undefined,
+    'taranmayan cluster in eski capasi satir uretti',
+  );
+  assert.equal(y.kartlar.rs.sayi, 1);
+  assert.deepEqual([y.routesuz.durum, y.routesuz.sayi], ['olculdu', 1]);
+  assert.equal(y.kartlar.rs.sayi, y.routesuz.sayi, 'kart ile kapsam farkli cluster kumesinden');
+  assert.equal(y.veriSagligi.routesuz.durum, 'taze');
+  assert.equal(satirOf(h.yetkisiz, 'eski-prod'), undefined);
+});
+
+test('EB38 RP olculemedi != tanim yok: her spa-rp sebebi ve route suz satir S4 uygun DEMEZ', () => {
+  // Non-PROD: spa-rp karari olculemedi (her sebep) ve tanim yok -> rpTanim null, S4 olculemedi.
+  const np = (rpNeden) => {
+    const g = npGirdi({ satirlar: [npDz('ORNGXT50', 'panel-test', 'panel-ui')] });
+    g.spa.apps = g.spa.apps.map((a) =>
+      a.namespace === 'panel-test' ? { ...a, rp: 'olculemedi', rpNeden } : a,
+    );
+    const r = satirOf(B.ozetKur(g).admin, 'panel-test');
+    return [r.npKurulum.rpTanim, r.yerlesim.durum, r.yerlesim.sebep];
+  };
+  for (const neden of ['hedef-cozulemedi', 'tablo-yok:upstream', 'okunamadi:upstream', 'belirsiz'])
+    assert.deepEqual(np(neden), [null, 'olculemedi', 'rp-olculemedi'], neden);
+
+  // Route'suz non-PROD satir (intranet), dizin temiz, RP tanimi bulunmadi: rpTanim null, S4 uygun DEGIL.
+  const g = npGirdi({ taban: rsGirdi() });
+  g.nd.uygulamalar = [...g.nd.uygulamalar, ndU('deneme-test', 'deneme-ui', 'var', 'intranet')];
+  const d = satirOf(B.ozetKur(g).admin, 'deneme-test');
+  assert.equal(d.routeDurumu, 'yok');
+  assert.deepEqual(
+    [d.npKurulum.rpTanim, d.yerlesim.durum, d.yerlesim.sebep],
+    [null, 'olculemedi', 'rp-olculemedi'],
+  );
+
+  // Route'suz PROD internet satiri: eski RP tanimi olculemez (null), beklenen filo sebebi eski-rp-yok DEGIL.
+  const bos = satirOf(B.ozetKur(rsGirdi()).admin, 'bos-prod');
+  assert.equal(bos.routeDurumu, 'yok');
+  assert.equal(bos.trafik.eskiRpTanimli, null, 'route suz satirda eski RP tanimi yok dendi');
+  assert.equal(bos.deploy.beklenenSebep, 'eski-rp-olculemedi');
 });

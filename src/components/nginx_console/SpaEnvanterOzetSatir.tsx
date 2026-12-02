@@ -401,14 +401,32 @@ function routeSayisi(r: NonNullable<SpaOzetAyrinti['routeTrafik']>[number]): str
     r.conn7 != null ? `bağlantı ${fmtNumber(r.conn7)}` : '',
   ].filter(Boolean);
   const gun = Z.routeGunEtiketi(r.olculenGun);
-  return `${r.durum === 'var' ? 'var' : 'yok'}${parca.length ? ` (${gun} ${parca.join(', ')})` : ''}`;
+  const connGun = Z.baglantiGunEtiketi(r);
+  const ek = r.conn7 != null && connGun !== gun ? `; bağlantı ${connGun}` : '';
+  return `${r.durum === 'var' ? 'var' : 'yok'}${parca.length ? ` (${gun} ${parca.join(', ')}${ek})` : ''}`;
+}
+
+/** Eski PROD RP tanımı ölçülemedi: route'suz satırda tanım bir route host'una bağlanamaz (ölçülemez). */
+function eskiRpOlculemediMetni(satir: SpaOzetSatir): string {
+  if (satir.ortam !== 'prod') return '—';
+  if (satir.routeDurumu === 'yok')
+    return 'ölçülemez (route’suz: tanım bir route host’una bağlanamaz)';
+  return 'ölçülemedi (RP denetimi okunamadı ya da eski RP taranmadı)';
+}
+
+/** Route hükme katılıyor mu: host'u okunmayan route'un DNS geçişi bilinmez ("yok" hükmünü engeller). */
+function routeIlgiNotu(r: NonNullable<SpaOzetAyrinti['routeTrafik']>[number]): string {
+  if (r.ilgili) return '';
+  return r.ilgiliBilinmiyor
+    ? ' (host okunmadı: hükme katılıp katılmadığı bilinmiyor)'
+    : ' (hükme katılmaz)';
 }
 
 /** Host'un (cluster, route) satırları: route düzeyi istek çipinin ipucu. */
 function routeIpucu(d: SpaOzetAyrinti, host: string): string {
   return (d.routeTrafik || [])
     .filter((r) => r.host === host.toLowerCase())
-    .map((r) => `${r.cluster}/${r.route}: ${routeSayisi(r)}${r.ilgili ? '' : ' (hükme katılmaz)'}`)
+    .map((r) => `${r.cluster}/${r.route}: ${routeSayisi(r)}${routeIlgiNotu(r)}`)
     .join('; ');
 }
 
@@ -509,8 +527,7 @@ function Trafik({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
         {rt.reqSon != null && ` · son gün istek ${fmtNumber(rt.reqSon)}`}
         {rt.connSon != null && ` · son gün bağlantı ${fmtNumber(rt.connSon)}`}
         {rt.req7 != null && ` · ${Z.routeGunEtiketi(rt.olculenGun)} istek ${fmtNumber(rt.req7)}`}
-        {rt.conn7 != null &&
-          ` · ${Z.routeGunEtiketi(rt.olculenGun)} bağlantı ${fmtNumber(rt.conn7)}`}
+        {rt.conn7 != null && ` · ${Z.baglantiGunEtiketi(rt)} bağlantı ${fmtNumber(rt.conn7)}`}
         {rt.sonGun ? ` · son gün ${rt.sonGun}` : ''}
         {rt.genisPencere ? ' · geniş pencere (ilk koşu 14 gün)' : ''}
       </span>,
@@ -541,9 +558,7 @@ function Trafik({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
     [
       'Eski PROD RP',
       t.eskiRpTanimli == null
-        ? satir.ortam === 'prod'
-          ? 'ölçülemedi (RP denetimi okunamadı ya da eski RP taranmadı)'
-          : '—'
+        ? eskiRpOlculemediMetni(satir)
         : `${t.eskiRpTanimli ? 'tanımlı' : 'tanım yok'}${t.eskiRpProxy ? ' (proxy ile OCP’ye gidiyor)' : ''}`,
     ],
   );

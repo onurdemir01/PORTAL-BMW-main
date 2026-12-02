@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx Hub › SPA Uygulamaları › Özet: ölçülemeyen "uygun / yok / eşit" yazılmaz, 2026-12-02)
+
+- **Route'suz SPA (N1):** SPA keşfi bugün düşen cluster'ın eski (7 güne kadar) NoRoute çapası artık satır / kart üretmez; kart sayısı, route'suz kapsamı ve veri sağlığı aynı cluster kümesinden. Route'suz satırda internet RP tanımı bir route host'una bağlanamadığı için **ölçülemez** (non-PROD S4 "uygun" denmez; PROD eski RP "tanım yok" denmez, beklenen filo sebebi "eski RP ölçülemedi").
+- **Non-PROD S4:** spa-rp kararı hangi sebeple ölçülemediyse (belirsiz, hedef çözülemedi, upstream tablosu yok / okunamadı) internet RP tanımı "yok" sayılmaz, S4 **ölçülemedi**.
+- **Non-PROD yerleşim:** dizin taraması düz (flat) kurulumu görmez; yanlış tarafta paketli kurulum yoksa hüküm "uygun" değil **paketli-uygun** ("düz kurulum bu taramada görünmez"). CSV'de de bu kod yazılır.
+- **S8 route düzeyi:** host'u okunmayan route'un DNS geçişine girip girmediği bilinmez; uygulama route isteği "yok" değil **ölçülemedi** (sebep "host okunmadı"), S8 Dynatrace'e düşer ve 404 riski kaybolmaz.
+- **V (Nginx ↔ OCP):** paketi olup `.version`'u boş / okunmayan PROD sunucusu varken "OCP ile aynı" denmez (ölçülemedi, `nginx-kismi`); kanıtlanan fark kalır.
+- **Route bağlantı toplamı:** `conn_total` NULL günler 0 sayılmaz; bağlantı toplamının etiketi kendi ölçülen gün sayısıyla ("3 ölçülen gün bağlantı N"), tam pencere sanılmaz.
+
 ### Added (Nginx Hub › SPA Uygulamaları › Özet: non-PROD yanlış Nginx (S4 / S5), 2026-12-02; YENİ KART, PROD SAYILARI DEĞİŞMEZ)
 
 - **Non-PROD yerleşim hükmü:** DEV / TEST / QA / EDU SPA'ları için "intranet uygulaması bu ortamın internet Nginx'inde" (S4) ve "internet uygulaması bu ortamın intranet Nginx'inde" (S5). Sunucuyu yalnız kurum ayarının listeleri sınıflar (`nginx.intranetSunuculari` non-PROD kısmı, `nginx.internetRpNonprod`); kanıt gece dizin taraması `dbo.Nginx_Intranet_Audit` (sunucu başına son tarama, uygulama dizini ya da conf) ve bu ortamın internet RP tanımı. Yalnız `/hysdeploy` izi sayılmaz ("iz", bilgi). Eşleşme birebir (namespace + uygulama).
