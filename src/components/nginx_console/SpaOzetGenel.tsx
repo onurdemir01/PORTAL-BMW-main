@@ -26,7 +26,12 @@ import {
 } from '@/api/nginxConsoleApi';
 import * as G from './spaOzetGenelSaf';
 
-export default function SpaOzetGenel() {
+interface Props {
+  /** Bulgular bölümünü açar (keşif sağlığı notundaki "Veri sağlığı" bağlantısı). */
+  onBulgular?: () => void;
+}
+
+export default function SpaOzetGenel({ onBulgular }: Props = {}) {
   const [data, setData] = useState<SpaOzetYanit | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,6 +84,7 @@ export default function SpaOzetGenel() {
       </div>
       {data.dagilim ? (
         <>
+          <KesifNotu metin={G.kesifSaglikNotu(data.veriSagligi?.kesif)} onBulgular={onBulgular} />
           <UstKartlar d={data.dagilim} />
           <OrtamTablosu d={data.dagilim} />
         </>
@@ -86,6 +92,32 @@ export default function SpaOzetGenel() {
         <Note tone="warning" title="SPA keşfi okunamadı">
           Sayılar ölçülemedi. Ayrıntı için Bulgular bölümündeki veri sağlığı satırına bakın.
         </Note>
+      )}
+    </div>
+  );
+}
+
+function KesifNotu({ metin, onBulgular }: { metin: string | null; onBulgular?: () => void }) {
+  if (!metin) return null;
+  return (
+    <div
+      className="text-[11px]"
+      style={{ color: 'var(--text-muted)' }}
+      data-testid="genel-kesif-notu"
+    >
+      {metin}
+      {onBulgular && (
+        <>
+          {' '}
+          <button
+            type="button"
+            onClick={onBulgular}
+            className="underline"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            Bulgular › veri sağlığı
+          </button>
+        </>
       )}
     </div>
   );

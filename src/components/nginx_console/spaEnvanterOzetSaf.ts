@@ -1012,7 +1012,6 @@ export const OZET_PARAMLARI = [
 
 /** SPA Uygulamaları bölümleri (adres `?bolum=`), ekran sırası. */
 export type SpaBolum = 'ozet' | 'kesif' | 'envanter' | 'bulgular';
-export const SPA_BOLUMLERI: readonly SpaBolum[] = ['ozet', 'kesif', 'envanter', 'bulgular'];
 
 /**
  * Adres -> bölüm. Geçersiz ya da yoksa varsayılan Özet; ancak S1-S8 kartları 2026-12-02'de Özet'ten Bulgular'a

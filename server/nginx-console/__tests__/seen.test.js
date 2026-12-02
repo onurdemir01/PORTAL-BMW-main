@@ -163,7 +163,9 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     'utf8',
   );
   assert.ok(
-    /etkin === 'ozet' && <SpaOzetGenel \/>/.test(bir) &&
+    /etkin === 'ozet' && <SpaOzetGenel onBulgular=\{\(\) => setBolum\('bulgular'\)\} \/>/.test(
+      bir,
+    ) &&
       /etkin === 'kesif' && <NginxSpaDiscovery \/>/.test(bir) &&
       /etkin === 'bulgular' && <SpaEnvanterOzet onOpen=\{onOpen\} \/>/.test(bir),
     'birlesik sayfa Ozet, Uygulamalar ve Bulgular bolumlerini acmali',

@@ -120,7 +120,7 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
           </button>
         ))}
       </div>
-      {etkin === 'ozet' && <SpaOzetGenel />}
+      {etkin === 'ozet' && <SpaOzetGenel onBulgular={() => setBolum('bulgular')} />}
       {etkin === 'kesif' && <NginxSpaDiscovery />}
       {etkin === 'envanter' && <SpaEnvanter onOpen={onOpen} />}
       {etkin === 'bulgular' && <SpaEnvanterOzet onOpen={onOpen} />}

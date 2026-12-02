@@ -9,6 +9,9 @@
 //       "Ölçülemedi"; sınıfın tüm SPA'ları ölçülemedi / kapsam dışıysa Nginx'te hücresi metin; kısmi kapsam notu
 //   OG4 SPA keşfi okunamadı (dagilim null): kart ve tablo yok, "ölçülemedi" uyarısı; uç hatası LoadError
 //   OG5 saf yardımcılar: satirDurumu / nginxHucresi
+//   OG6 satır sayısı olan ama kapsamı eksik / bilinmeyen / kapsam dışı ortam: sayılar gösterilir, notla (tam
+//       ölçüm gibi yazılmaz); kendi cluster'ı taranmayan ortamda bulunan SPA gizlenmez
+//   OG7 SPA keşfi taze değilse (bayat / kısmi) kartların üstünde kısa not ve Bulgular bağlantısı
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -219,14 +222,20 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
       G.satirDurumu(ortam('qa', { kapsam: 'olculemedi', spa: 0 })).tip,
       'kapsamı bilinmeyen ve satırsız ortam 0 değil',
     ).toBe('olculemedi');
-    expect(G.satirDurumu(ortam('qa', { kapsam: 'olculemedi', spa: 3 })).tip).toBe('sayi');
+    expect(G.satirDurumu(ortam('qa', { kapsam: 'olculemedi', spa: 3 }))).toEqual({
+      tip: 'sayi',
+      not: 'keşif kapsamı bilinmiyor, sayılar en az',
+    });
     expect(
       G.satirDurumu(
         ortam('edu', { kapsam: 'kapsam-disi', spa: null, internet: null, intranet: null }),
       ).tip,
     ).toBe('kapsam-disi');
-    // Kapsam dışı ama başka cluster'dan satırı olan ortam sayılır.
-    expect(G.satirDurumu(ortam('edu', { kapsam: 'kapsam-disi', spa: 2 })).tip).toBe('sayi');
+    // Kapsam dışı ama başka cluster'dan satırı olan ortam sayılır, notla.
+    expect(G.satirDurumu(ortam('edu', { kapsam: 'kapsam-disi', spa: 2 }))).toEqual({
+      tip: 'sayi',
+      not: 'SPA keşfi bu ortamın cluster’ını taramıyor; yalnız başka cluster’da bulunanlar',
+    });
 
     expect(G.nginxHucresi(sayac())).toEqual({ ana: '—', anaSayi: false, notlar: [] });
     expect(G.nginxHucresi(sayac({ nginxteDegil: 2 }))).toEqual({
@@ -239,5 +248,66 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
     expect(karma.notlar.map((n) => n.metin)).toEqual(['1 ölçülemedi', '2 kapsam dışı']);
     expect(G.nginxHucresi(sayac({ olculemedi: 3 })).notlar).toEqual([]);
     expect(G.nginxHucresiTitle(sayac({ nginxte: 2, duzPaket: 1 }))).toBe('1 yalnız düz paketle');
+  });
+  it('OG6 kendi cluster’ı taranmayan ortamda bulunan SPA gizlenmez; kapsam notu yazılır', async () => {
+    const dev = ortam('dev', {
+      kapsam: 'kismi',
+      beklenenCluster: 3,
+      tarananCluster: 0,
+      internet: sayac({ nginxte: 4 }),
+      intranet: sayac({ nginxte: 3 }),
+    });
+    expect(G.satirDurumu(dev)).toEqual({ tip: 'sayi', not: 'kısmi: 0/3 cluster, sayılar en az' });
+    const edu = ortam('edu', {
+      kapsam: 'kapsam-disi',
+      kapsamSebep: 'kesif-kapsami-disi',
+      beklenenCluster: 0,
+      tarananCluster: 0,
+      internet: sayac({ nginxte: 1, nginxteDegil: 1 }),
+    });
+    const qa = ortam('qa', { kapsam: 'olculemedi', internet: sayac({ nginxte: 3 }) });
+    kur(
+      govde({
+        ...DAGILIM,
+        ortamlar: DAGILIM.ortamlar.map((o) =>
+          o.ortam === 'dev' ? dev : o.ortam === 'edu' ? edu : o.ortam === 'qa' ? qa : o,
+        ),
+      }),
+    );
+    render(<SpaOzetGenel />);
+    await screen.findByTestId('genel-tablo');
+    expect(metin('genel-dev-internet')).toBe('4');
+    expect(metin('genel-dev-intranet')).toBe('3');
+    expect(metin('genel-dev')).toContain('kısmi: 0/3 cluster, sayılar en az');
+    expect(screen.queryByTestId('genel-dev-durum')).toBeNull();
+    expect(metin('genel-edu-internet')).toBe('2');
+    expect(metin('genel-edu')).toContain('SPA keşfi bu ortamın cluster’ını taramıyor');
+    expect(metin('genel-qa-internet')).toBe('3');
+    expect(metin('genel-qa')).toContain('keşif kapsamı bilinmiyor, sayılar en az');
+  });
+
+  it('OG7 SPA keşfi taze değilse not ve Bulgular bağlantısı', async () => {
+    expect(G.kesifSaglikNotu(undefined)).toBeNull();
+    expect(G.kesifSaglikNotu({ durum: 'taze' })).toBeNull();
+    expect(G.kesifSaglikNotu({ durum: 'bayat', taze: 7, toplam: 10 })).toBe(
+      'SPA keşfi 3 cluster’da güncel değil; sayılar eski olabilir.',
+    );
+    expect(G.kesifSaglikNotu({ durum: 'kismi' })).toBe(
+      'SPA keşfi kurum ayarındaki bazı cluster’ları taramadı; sayılar en az.',
+    );
+    // Taze keşifte not yok (varsayılan gövde).
+    const r = render(<SpaOzetGenel onBulgular={() => undefined} />);
+    await screen.findByTestId('genel-tablo');
+    expect(screen.queryByTestId('genel-kesif-notu')).toBeNull();
+    r.unmount();
+    kur(govde(DAGILIM, { veriSagligi: { kesif: { durum: 'bayat', taze: 8, toplam: 10 } } }));
+    const ac = vi.fn();
+    render(<SpaOzetGenel onBulgular={ac} />);
+    const not = await screen.findByTestId('genel-kesif-notu');
+    expect(not.textContent).toContain(
+      'SPA keşfi 2 cluster’da güncel değil; sayılar eski olabilir.',
+    );
+    within(not).getByRole('button', { name: 'Bulgular › veri sağlığı' }).click();
+    expect(ac).toHaveBeenCalledTimes(1);
   });
 });
