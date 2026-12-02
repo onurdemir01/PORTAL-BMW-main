@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (K19 güvenilirlik, sunucu tarafı: 86 bulgu, 2026-12-02, PR-R1)
+
+- **Yüksek / orta:** SPA Özet'te `filter`'a işlev sarmalanarak verilir (S7727); CORS / no-cache ayrıştırıcısının üç düzenli ifadesi `locNorm` sonrası tek boşlukla, geri izlemesiz (S8786).
+- **`replaceAll` (S7781, 54 yer):** `.replace(/sabit/g, …)` düz dizgiyle `.replaceAll(…)` (grup / sınıf / niceleyici olan desenlere dokunulmadı; kaçışlar dizgide aynı anlamda taşındı), `split().join()` da `replaceAll`.
+- **`codePointAt` / `fromCodePoint` (S7758, 15 yer):** her yer tek tek denetlendi: karşılaştırmalar `≤ 0x9f` aralığında (vekil çiftte sonuç aynı), `fromCodePoint` yalnız sabit ya da 0–25 tam sayı alıyor.
+- **`for-of` (S7731, 11 döngü):** indeks gövdede de kullanılıyorsa `entries()`; **blok içi işlev bildirimi** (S1530) `const` ok fonksiyonu (tanım kullanımdan önce).
+- Davranış değişmez; mevcut testler (Nginx Hub 362, CORS ayrıştırıcısı bozuk deseni kırmızı yakalar) korur. Kaynak metnine bakan dört bekçi (smart metadata zinciri, SM2, C5, VC4) yeni yazımı arar; iddiaları aynı.
+- **Kararsız test RE9 (Retirement canlı yoklama):** aralık ertelenmiş efektte kurulur; tam suit yükünde hemen bakan test ara sıra kırmızıydı (CI'da da). Artık kurulana kadar bekler; aralık silinirse yine kırmızı.
+
 ### Fixed (Application Hub: uygulama detayı 15-20 sn'de açılıyordu, 2026-12-02)
 
 - **Ölçüm:** `GET /api/app-hub/uygulama/:tip/:ad` adım başına süreleri `Server-Timing` başlığında (DevTools › Network › Timing) ve gövdede `sureler` alanında taşır: JBoss `mw`, `discover` (filo okuması taze / ortak / önbellek), `retirement`, `assessment` (Server Hub değerlendirmesi önbellek / bayat / taze + yaşı), `kapasite`, `jvmAgir`; WAS `was`, `kapasite`, `uygulamaEnvanteri`, `web`; OpenShift `clusterKatalogu`, `envanter`, `route`, `kullanim`, `ocpOnbellek`, `canliVeFilo`. Toplam 2 sn'yi aşarsa sunucu logunda tek satır `[AppHub] yavas detay tip=… ad=… toplam_ms=… adimlar=…`. Başlıkta küçük "okuma N,N sn" (ipucunda adım dökümü); önbellekten gelen yanıt "önbellekten" der ve `okundu` artık verinin üretildiği anı yazar ("şimdi okundu" demez).

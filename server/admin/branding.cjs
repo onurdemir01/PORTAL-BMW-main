@@ -96,14 +96,14 @@ const cache = { favicon: null, logo: null }; // her biri: { mime, buf, etag, upd
 //
 // Surum ETag'den turetilir (ayni hash), tirnaklar URL icin atilir. Baslangic degeri
 // varsayilanin surumudur; DB'den logo yuklendigi anda guncellenir.
-let _faviconVersion = DEFAULT_FAVICON_ETAG.replace(/"/g, '');
+let _faviconVersion = DEFAULT_FAVICON_ETAG.replaceAll('"', '');
 
 function faviconVersion() {
   return _faviconVersion;
 }
 
 function setFaviconVersion(etag) {
-  _faviconVersion = String(etag || DEFAULT_FAVICON_ETAG).replace(/"/g, '');
+  _faviconVersion = String(etag || DEFAULT_FAVICON_ETAG).replaceAll('"', '');
 }
 
 // ── UYGULAMA LOGOSU SURUMU (2026-08-28) ──────────────────────────────────────
@@ -122,7 +122,7 @@ function logoState() {
 function setLogoState(logo) {
   _logoState = {
     hasLogo: !!logo,
-    version: logo ? String(logo.etag).replace(/"/g, '') : '',
+    version: logo ? String(logo.etag).replaceAll('"', '') : '',
   };
 }
 

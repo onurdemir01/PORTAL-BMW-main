@@ -139,7 +139,7 @@ try {
  */
 function expectedRevisionFor(awxPlaybookPath) {
   const p = String(awxPlaybookPath || '')
-    .replace(/\\/g, '/')
+    .replaceAll('\\', '/')
     .trim();
   if (!p) return null;
   for (const [rel, info] of Object.entries(REVISIONS)) {

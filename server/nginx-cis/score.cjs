@@ -199,8 +199,7 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
     // OLCULEN DEGERLER (2026-09-22): "referansi ekledim ama gecmiyor" durumunda kullanici
     // filoda GERCEKTEN hangi degerlerin oldugunu gorsun ve tek tikla referans yapabilsin.
     const obsMap = new Map();
-    for (let i = 0; i < cells.length; i++) {
-      const c = cells[i];
+    for (const [i, c] of cells.entries()) {
       if (c.status === 'EXCEPTED' || c.status === 'NODATA') continue;
       const v = String(c.observed || '').trim();
       if (!v || v === '-') continue;

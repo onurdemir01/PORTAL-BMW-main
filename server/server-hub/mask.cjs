@@ -45,9 +45,9 @@ const KEY_ERE =
  * Bu dosya ASCII kalir (lint:ascii): Unicode harfler String.fromCharCode ile uretilir.
  */
 const KATLAMA = Object.freeze({
-  i: `(?:i|${String.fromCharCode(0x130)}|${String.fromCharCode(0x131)})`,
-  s: `(?:s|${String.fromCharCode(0x17f)})`,
-  k: `(?:k|${String.fromCharCode(0x212a)})`,
+  i: `(?:i|${String.fromCodePoint(0x130)}|${String.fromCodePoint(0x131)})`,
+  s: `(?:s|${String.fromCodePoint(0x17f)})`,
+  k: `(?:k|${String.fromCodePoint(0x212a)})`,
 });
 /** Anahtar kelime ERE'sinde i/s/k harflerini Unicode esdegerleriyle genisletir (harfler yalniz duz metin). */
 function katla(ere) {
@@ -55,7 +55,7 @@ function katla(ere) {
   for (const c of ere) o += Object.hasOwn(KATLAMA, c) ? KATLAMA[c] : c;
   return o;
 }
-const ASCII_DISI = `${String.fromCharCode(0x80)}-${String.fromCharCode(0xffff)}`;
+const ASCII_DISI = `${String.fromCodePoint(0x80)}-${String.fromCodePoint(0xffff)}`;
 const KEY_KATLI = katla(KEY_ERE);
 
 /**

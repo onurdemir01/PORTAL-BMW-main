@@ -12,11 +12,11 @@ function isConfigured() {
 // RFC 4515 filtre kacis
 function escapeFilter(str) {
   return String(str)
-    .replace(/\\/g, '\\5c')
-    .replace(/\*/g, '\\2a')
-    .replace(/\(/g, '\\28')
-    .replace(/\)/g, '\\29')
-    .replace(/\0/g, '\\00');
+    .replaceAll('\\', '\\5c')
+    .replaceAll('*', '\\2a')
+    .replaceAll('(', '\\28')
+    .replaceAll(')', '\\29')
+    .replaceAll('\0', '\\00');
 }
 
 // Guvenli varsayilan: sertifika dogrulamasi ACIK. Sadece bilincli bir opt-out

@@ -588,7 +588,7 @@ function bekleyenZamanlama(deger, simdi = new Date()) {
 function kapsamMetni(k) {
   if (k === 'FILO') return 'tüm filo';
   if (k === 'SORUNLU') return 'yalnız sorunlu sunucular';
-  return `ortam: ${String(k).slice(6).split(',').join(', ')}`;
+  return `ortam: ${String(k).slice(6).replaceAll(',', ', ')}`;
 }
 
 function zamanlamaMetni(plan) {

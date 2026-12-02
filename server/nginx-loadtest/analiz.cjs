@@ -402,7 +402,7 @@ function sayi(x) {
   const k = s.toLowerCase();
   if (s === '' || k === 'nan' || k === '-' || k === 'none' || k === 'null') return null;
   if (!pyOndalikBicimi(s)) return null;
-  const v = Number(s.replace(/_/g, ''));
+  const v = Number(s.replaceAll('_', ''));
   return Number.isFinite(v) ? v : null;
 }
 
