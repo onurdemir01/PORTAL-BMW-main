@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (çalışma zamanı bağımlılıkları: Dependabot #372'nin yerine, 2026-12-02, PR-G2)
+
+- `@tanstack/react-virtual` 3.14.28, `ldapts` 9.3.1, `mssql` 12.8.1, `react-router-dom` 7.18.6. Alt paketler: `@tanstack/virtual-core` 3.19.13, `@tediousjs/connection-string` 1.1.3, `react-router` 7.18.6. Hepsi 7 günü doldurmuş (en yenisi 2026-11-22), yayımcı aynı, kurulum betiği yok.
+- Dependabot yalnız `gelistirme/` manifestini günceller, kök manifest türetilmediği için #372'nin `verify`'ı kırmızıydı (K5). Burada `npm run manifest` ile türetildi; `main` bu sürümleri içerince Dependabot #372'yi kendisi kapatır.
+
 ### Fixed (main kapıları: cross-spawn kritik zafiyeti ve Nginx Hub Sonar bulguları, 2026-12-02, PR-G1)
 
 - **K6 (0 zafiyet):** `cross-spawn` 7.0.6 → 7.1.0 (GHSA-ghv9-86vm-4v8m, kritik; çalışma zamanında `@modelcontextprotocol/sdk` üzerinden). 7 gün dolmadan güvenlik istisnasıyla alındı: en düşük düzelten sürüm, aynı yayımcı, alt paketler aynı, kurulum betiği yok, tarball farkı yalnız Windows `cmd.exe` kaçışı; OSV'de temiz. Taban `guvenlik-tabanlari` bekçisinde (GT1), kilit geri düşemez.
