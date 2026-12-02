@@ -178,6 +178,12 @@ const AG_ENVANTER_METNI: Record<NgSpaApp['agEnvanter'], string> = {
 type AgSinif = 'internet' | 'intranet' | 'diger';
 const agSinifOf = (a: NgSpaApp): AgSinif =>
   a.agSinifi?.deger === 'internet' || a.agSinifi?.deger === 'intranet' ? a.agSinifi.deger : 'diger';
+/** Sınıfın görünen adı: hücre, süzgeç ve ayrıntı AYNI adı yazar (CSV ham anahtarı yazar). */
+const AG_ADI: Record<AgSinif, string> = {
+  internet: 'Internet',
+  intranet: 'Intranet',
+  diger: 'Diğer',
+};
 const AG_KAYNAK_METNI: Record<NonNullable<SpaAgSinifi['kaynak']>, string> = {
   nd: 'networkDomain etiketinden (OpenShift).',
   'nd-varsayilan': 'networkDomain etiketi yok → internet (kural).',
@@ -757,7 +763,7 @@ function AgHucre({ a }: { a: NgSpaApp }) {
   const title = [
     s === 'diger'
       ? `Ağ sınıfı ölçülemedi${a.agSinifi?.sebep ? `: ${a.agSinifi.sebep}` : ''} — internet ya da intranet sayılmaz.`
-      : `Ağ: ${s} — ${kaynak}`,
+      : `Ağ: ${AG_ADI[s]} — ${kaynak}`,
     `Route TLS: ${e.t} (${e.ipucu})`,
     `Route'lar: ${say || '—'}`,
     `Route envanteri: ${AG_ENVANTER_METNI[a.agEnvanter] || a.agEnvanter}${celisik && a.agCelisikRoute ? ` (${a.agCelisikRoute} route)` : ''}`,
@@ -800,7 +806,7 @@ function AgHucre({ a }: { a: NgSpaApp }) {
             fontWeight: s === 'internet' ? 600 : 400,
           }}
         >
-          {s}
+          {AG_ADI[s]}
         </span>
       )}
     </Hucre>
@@ -1189,7 +1195,7 @@ function RpAyrinti({
         <b>Ağ</b>:{' '}
         {agSinifOf(a) === 'diger'
           ? `ölçülemedi${a.agSinifi?.sebep ? ` (${a.agSinifi.sebep})` : ''}`
-          : `${agSinifOf(a)} — ${a.agSinifi?.kaynak ? AG_KAYNAK_METNI[a.agSinifi.kaynak] : ''}`}{' '}
+          : `${AG_ADI[agSinifOf(a)]} — ${a.agSinifi?.kaynak ? AG_KAYNAK_METNI[a.agSinifi.kaynak] : ''}`}{' '}
         · <b>Route TLS</b>: {ag.t} — {ag.ipucu} Route'lar:{' '}
         {Object.entries(a.agSay || {})
           .map(([x, v]) => `${AG_SAY_ADI[x] || x} ${v}`)
@@ -2242,7 +2248,17 @@ export default function NginxSpaDiscovery() {
     }
     return m;
   }, [tumApps, ozet]);
-  const spaSay = useMemo(() => sayac(tumApps, (a) => a.spa), [tumApps]);
+  /** Taramanın tamamı (veri notu: SPA olmayan sayısı tarama düzeyinde). */
+  const spaSayTum = useMemo(() => sayac(tumApps, (a) => a.spa), [tumApps]);
+  /**
+   * Seçili ortamın SPA dağılımı: "+N SPA olup olmadığı ölçülemedi" düğmesi ve boş sonuç metni listeyle AYNI
+   * ortamı sayar (başka ortamın satırını vaat etmez).
+   */
+  const spaSay = useMemo(
+    () =>
+      sayac(ortam === 'tumu' ? tumApps : tumApps.filter((a) => ortamOf(a) === ortam), (a) => a.spa),
+    [tumApps, ortam],
+  );
   const apps = useMemo(() => tumApps.filter((a) => a.spa === spa), [tumApps, spa]);
   const ortamSay = useMemo(() => sayac(apps, ortamOf), [apps]);
   // Yalniz veride GORULEN ortamlar dugme olur (bos "Edu (0)" gurultu); secili ortam veride
@@ -2476,7 +2492,7 @@ export default function NginxSpaDiscovery() {
     .filter(Boolean)
     .join(', ');
   const spaOlculemedi = spaSay.bilinmiyor || 0;
-  const spaDegil = spaSay.hayir || 0;
+  const spaDegil = spaSayTum.hayir || 0;
   // max-w: kutu genisligi en uzun SECENEGE gore buyuyordu (RP istegi "uygulanamaz" secenegi
   // kutuyu ~270 px yapip suzgec satirini ikiye boluyordu); acilan listede secenek tam okunur.
   const SELECT = 'px-2 py-1.5 text-xs border rounded-lg max-w-[12rem]';
@@ -2689,9 +2705,18 @@ export default function NginxSpaDiscovery() {
           title="Ağ (networkDomain sınıfı; Özet ile aynı)"
         >
           <option value="tumu">ağ: tümü</option>
-          <option value="intranet">Intranet{sec(say.ag.intranet || 0)}</option>
-          <option value="internet">Internet{sec(say.ag.internet || 0)}</option>
-          <option value="diger">Diğer (sınıf ölçülemedi){sec(say.ag.diger || 0)}</option>
+          <option value="intranet">
+            {AG_ADI.intranet}
+            {sec(say.ag.intranet || 0)}
+          </option>
+          <option value="internet">
+            {AG_ADI.internet}
+            {sec(say.ag.internet || 0)}
+          </option>
+          <option value="diger" title="Ağ sınıfı ölçülemedi: internet ya da intranet sayılmaz">
+            {AG_ADI.diger}
+            {sec(say.ag.diger || 0)}
+          </option>
         </select>
         <select
           value={servis}
@@ -2924,6 +2949,16 @@ export default function NginxSpaDiscovery() {
                         süzgeçleri temizle
                       </button>
                     </>
+                  ) : tumApps.length ? (
+                    // TARAMA VAR, SPA YOK: "veri yok" DENMEZ; SPA olmayan ve SPA'lığı ölçülemeyen ayrı yazar.
+                    <span data-testid="spa-bulunamadi">
+                      {spa === 'evet'
+                        ? 'SPA bulunamadı'
+                        : 'SPA olup olmadığı ölçülemeyen uygulama yok'}
+                      {ortam !== 'tumu' ? ` (${ORTAM_ETIKET[ortam]})` : ''}: {nf(spaSay.hayir || 0)}{' '}
+                      uygulama SPA değil, {nf(spaSay.bilinmiyor || 0)} uygulamanın SPA olup olmadığı
+                      ölçülemedi.
+                    </span>
                   ) : (
                     'Keşif verisi yok.'
                   )}

@@ -261,6 +261,15 @@ export function ocpKarari(b: OzetBag, ortam: string | null): PaketKarar {
   ]
     .filter(Boolean)
     .join('\n');
+  // PROD cluster'ları farklı etiketle koşuyor: fark Nginx'in değil OpenShift'in kendi içinde; "Nginx'ten farklı"
+  // denmez, "—" de yazılmaz (sürüm VAR). Cluster başına etiketler ipucunda.
+  if (!etiket && o.ocpEtiketleri.length > 1 && o.durum !== 'olculemedi')
+    return karar({
+      metin: 'clusterlar farklı',
+      ton: 'uyari',
+      ipucu,
+      csv: o.ocpEtiketleri.join(' / '),
+    });
   const r = OCP_ROZET[o.durum];
   if (r)
     return karar({

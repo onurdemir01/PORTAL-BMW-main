@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx Hub › SPA Uygulamaları: adım C doğrulama bulguları, 2026-12-02)
+
+- **"+N SPA olup olmadığı ölçülemedi" seçili ortamı sayar:** sayaç bütün taramayı sayıyordu; Prod seçiliyken Test'teki satırı vaat edip tıklayınca boş liste açıyordu. Artık listeyle aynı ortamı sayar; o ortamda ölçülemeyen yoksa düğme görünmez. "N uygulama SPA değil" veri notu tarama düzeyinde kalır.
+- **Tarama var, SPA yok ise "Keşif verisi yok" denmiyor:** satırların hepsi SPA değil ya da SPA'lığı ölçülemedi ise boş tablo "SPA bulunamadı: N uygulama SPA değil, M uygulamanın SPA olup olmadığı ölçülemedi." yazar; "Keşif verisi yok." yalnız tarama hiç satır getirmediyse.
+- **OpenShift cluster'ları farklıysa Nginx suçlanmıyor:** PROD cluster'ları farklı etiketle koşuyorsa hücre "2 etiket" + "Nginx'ten farklı" (ya da paket yoksa soluk "—") yerine uyarı tonunda "clusterlar farklı" yazar; cluster başına etiketler ipucunda. CSV OpenShift sütununa etiketler " / " ile yazılır.
+- **Ağ adı tek:** hücre, ipucu ve ayrıntı paneli süzgeçle aynı adı yazar (Internet / Intranet / Diğer); süzgeç seçeneği "Diğer (sınıf ölçülemedi)" yerine "Diğer" (açıklama seçenek ipucunda), hücrede sınıfı ölçülemeyen yine kesik "ölçülemedi".
+- Test: eşlenik "N sunucuda yok" rozeti, networkDomain okunamadı bandı (geçiş / kalıcı / okundu), OpenShift "karşılaştırılamadı" ve "clusterlar farklı", ortama göre ölçülemedi sayacı ve boş sonuç metni için yeni testler; ağ hücresi ve süzgeç etiket beklentileri yeni ada çevrildi. Sekiz mutant (sayaç ortamsız, boş sonuç dalı, eşlenik rozeti, okunamadı bandı, karşılaştırılamadı rozeti, clusterlar farklı dalı, route yedeği rozeti, ağ adı) kırmızı.
+
 ### Changed (Nginx Hub › SPA Uygulamaları: Uygulamalar listesi sadeleşti, Paket ve OpenShift sütunları, 2026-12-02; ADIM C)
 
 - **Özet matrisi kalktı:** Uygulamalar'ın üstündeki ortam matrisi ve "Reverse proxy · internet SPA'ları" bloğu silindi (sayılar Özet bölümünde). `SpaOzetMatrisi.tsx` ve testleri (`spa-ozet-matrisi`, `spa-ozet-rp`) aynı commit'te silindi; matristen süzme (eşlenik süzgeci dahil) kalktı. Eşlenik eksiği artık Tanım hücresinde "N sunucuda yok" rozeti.
