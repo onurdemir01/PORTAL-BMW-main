@@ -1265,9 +1265,9 @@ export interface NgSpaApp {
    */
   ag: NgSpaAg;
   /**
-   * Ağ sınıfı (2026-12-02): Özet ile AYNI sınıflama (networkDomain kazanır). Eski yanıtta yok.
-   * Şimdilik yalnız API taşır: Uygulamalar ekranı (ağ süzgeci, üst matris) hâlâ route TLS'ten gelen `ag`
-   * alanını okur; ekran bir sonraki adımda bu alana geçer (`ag` route ayrıntısı olarak kalır).
+   * Ağ sınıfı (2026-12-02): Özet ile AYNI sınıflama (networkDomain kazanır). Uygulamalar ekranının Ağ sütunu ve
+   * süzgeci (Tümü / Intranet / Internet / Diğer) bunu okur; alanı yoksa ya da 'olculemedi' ise "Diğer" (internet
+   * sayılmaz). Route TLS sınıfı (`ag`) ipucunda ve ayrıntıda kalır.
    */
   agSinifi?: SpaAgSinifi;
   /**
@@ -1302,11 +1302,6 @@ export interface NgSpaApp {
   rpHost?: string;
   /** Tanımın bulunduğu reverse proxy servisi/servisleri (GLOMO, WEBFORMS …; yalnız kendi ortamı). */
   rpServis?: string[];
-  /**
-   * Tanımın bulunduğu RP filosu (yalnız kendi ortamı; taşıma grubundaki sunucular). Servis adı bilinmese de
-   * (yeni PROD Glomo dışı dizin) dolu: Glomo / Glomo dışı kapsamı bunu okur.
-   */
-  rpFilo?: ('glomo' | 'nonglomo')[];
   /** Eşlenik (2026-11-12): tanım, AYNI servisi aynı kurulumda taşıyan taranmış RP sunucularının hepsinde
    *  var mı ('tam') yoksa bazısında yok mu ('eksik'). Yalnız rp = tanımlı. */
   rpEslenik?: 'tam' | 'eksik';

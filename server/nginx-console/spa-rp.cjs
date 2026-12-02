@@ -255,9 +255,9 @@ function servisOf(service, host, RP, etiketler) {
 }
 
 /**
- * RP host'unun Glomo filosu: 'glomo' | 'nonglomo' | '' (tasima grubunda degil, or. non-PROD RP). Servis adindan
- * AYRI tasinir: Glomo disi grubun tek servis adi yoktur (servis bos) ama filo uyeligi bellidir; Uygulamalar'in
- * Glomo / Glomo disi kapsami bunu okur (servis adi bos diye uygulama kapsamdan dusmez).
+ * RP host'unun Glomo filosu: 'glomo' | 'nonglomo' | '' (tasima grubunda degil, or. non-PROD RP). Yalniz servis
+ * adi yedegi icin (servisOf): Glomo grubu 'GLOMO' der, Glomo disi grubun tek servis adi yoktur (uydurulmaz).
+ * Uygulamalar'in Glomo kapsam secicisi 2026-12-02'de kalkti; filo uyeligi artik yanita yazilmaz (rpFilo yok).
  */
 function filoOf(host, RP) {
   const h = U(host);
@@ -649,7 +649,6 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       location: T(r.location_path),
       status: U(r.status) || 'OK',
       ...servisOf(r.service, host, RP, cfgEtiket(r) || ''),
-      filo: filoOf(host, RP),
     };
     let bag;
     let d;
@@ -753,7 +752,6 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       location: `${ns}/${app}`,
       status: bit(r.app_deployed) ? 'OK' : 'MISSING_APP',
       ...servisOf('', host, RP, dirEtiket(r) || ''),
-      filo: filoOf(host, RP),
       yol: 'dizin',
       esles,
       conf,
@@ -921,9 +919,6 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     // dizin) yalniz Glomo grubu 'GLOMO' der; diger grupta ad yoktur (uydurulmaz).
     const servisler = [...new Set(kendi.map((d) => d.servis).filter(Boolean))].sort(varsayilanSira);
     if (servisler.length) a.rpServis = servisler;
-    // RP FILOSU (Glomo / Glomo disi): servis adi bos olsa da (yeni PROD Glomo disi dizin) bilinir.
-    const filolar = [...new Set(kendi.map((d) => d.filo).filter(Boolean))].sort(varsayilanSira);
-    if (filolar.length) a.rpFilo = filolar;
     // rpHost: pay ve payda KENDI ortaminin hostlari (baska ortamin hostu paya girmez).
     const bulunan = new Set(kendi.map((d) => d.host));
     const beklenen = beklenenHostlar(ENV, bulunan);

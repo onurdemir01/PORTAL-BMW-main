@@ -708,13 +708,11 @@ test('GS17 ekran: API hatasi "satir yok" gibi gorunmez; eksik taramada "kacirila
   const var_ = (parca, mesaj) => assert.ok(ui.includes(parca), mesaj + ' :: ' + parca);
   var_('if (d && d.ok === false) { setHata(', 'ok:false cevabi veri gibi isleniyor');
   var_('SPA keşfi okunamadı: {hata}', 'hata ekranda gosterilmiyor');
-  // 2026-11-12: Kesif ozeti yerine ozet matrisi; eksik taramada sayilar NITELENIR.
-  var_('eksikTarama={eksikTarama}', 'ozet matrisi eksik taramayi bilmiyor');
-  const mat = gsNorm(read('src/components/nginx_console/SpaOzetMatrisi.tsx'));
-  assert.ok(
-    mat.includes('Sayılar yalnız taranabilen kısımdan: {eksikTarama}.'),
-    'eksik taramada ozet nitelenmiyor',
-  );
+  // 2026-12-02: ozet matrisi kalkti (sayilar Ozet bolumunde); eksik tarama veri notlarinin basliginda
+  // gorunur, networkDomain ve paket kaynagi okunamazsa bant yazar (sinif / paket "yok" gibi gorunmez).
+  var_("{eksikTarama ? ` · eksik: ${eksikTarama}` : ''}", 'eksik tarama veri notlarinda yazmiyor');
+  var_("data-testid='ag-sinifi-okunamadi'", 'networkDomain okunamadi bandi yok');
+  var_("data-testid='paket-okunamadi'", 'paket / OpenShift okunamadi bandi yok');
   var_("c.bucket !== 'guncel'", 'kapsam paneli ayrik kovaya gore listelemiyor');
 });
 
@@ -745,12 +743,10 @@ test('GS19-21 ekran: eski veri isareti kapsamdan; veri yokken "yok" denmez; hata
     !ui.includes('scanDate < data.scanDate'),
     'satir isareti yine global en yeni tarihle karsilastiriyor',
   );
-  // veri yokken ozet matrisi hic cizilmez (satir yoksa null), tablo "Kesif verisi yok" der.
+  // veri yokken tablo "Kesif verisi yok" der; ozet matrisi 2026-12-02'de kalkti (dosyasi da yok).
   assert.ok(
-    gsNorm(read('src/components/nginx_console/SpaOzetMatrisi.tsx')).includes(
-      'if (!satirlar.length) return null;',
-    ),
-    'veri yokken ozet sifirlarla ciziliyor',
+    !fs.existsSync(path.join(ROOT, 'src/components/nginx_console/SpaOzetMatrisi.tsx')),
+    'kaldirilan ozet matrisi dosyasi geri geldi',
   );
   var_('Keşif verisi yok.', 'veri yok cumlesi yok');
   var_('{hata ? (', 'hata varken tablo "satir yok" diyor');
@@ -961,8 +957,10 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
     kolonlar,
     [
       ['uygulama', 'Uygulama', '', false],
+      ['ag', 'Ağ', '', false],
+      ['paket', 'Paket', '', false],
+      ['ocp', 'OpenShift', '', false],
       ['istek', 'Uygulama isteği', '', true],
-      ['ag', 'Ağ', 'rp', false],
       ['rp', 'Tanım', 'rp', false],
       ['rpIstek', 'İstek', 'rp', false],
       ['envanter', 'Route envanteri', '', true],
@@ -991,7 +989,6 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   // silinse bile test yesil kaliyordu (mutasyon T7).
   for (const [deg, set, kosul, ad] of [
     ['ns', 'setNs', "if (ns !== 'tumu' && a.namespace !== ns) return false;", 'namespace'],
-    ['spa', 'setSpa', "if (spa !== 'tumu' && a.spa !== spa) return false;", 'SPA'],
     [
       'kalip',
       'setKalip',
@@ -999,7 +996,8 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
       'ad kalibi',
     ],
     ['istek', 'setIstek', "if (istek !== 'tumu' && a.istek !== istek) return false;", 'istek'],
-    ['ag', 'setAg', "if (ag !== 'tumu' && a.ag !== ag) return false;", 'ag'],
+    // 2026-12-02: ag suzgeci Ozet ile ayni sinifi (agSinifi) okur, route TLS'i (a.ag) DEGIL.
+    ['ag', 'setAg', "if (ag !== 'tumu' && agSinifOf(a) !== ag) return false;", 'ag'],
     ['rp', 'setRp', "if (rp !== 'tumu' && a.rp !== rp) return false;", 'reverse proxy'],
     [
       'rpIstek',
@@ -1025,7 +1023,15 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   // 2026-11-12: SPA kolonu kalkti; olculemeyen SPA Uygulama hucresinde "SPA olculemedi"
   // (kesik cerceve), "SPA degil" ile karismaz.
   var_('SPA ölçülemedi', 'olculemeyen SPA "olculemedi" diye gosterilmiyor');
-  var_('SPA değil', 'SPA olmayan satir isaretlenmiyor');
+  // 2026-12-02 (kullanici): liste yalniz SPA'lar; SPA olmayan listelenmez ama sayisi yazar, olculemeyen ayri
+  // sayi + baglanti (sessizce dusmez). SPA gorunumu suzme mantiginda uygulanir.
+  var_(
+    'const apps = useMemo(() => tumApps.filter((a) => a.spa === spa), [tumApps, spa]);',
+    'SPA gorunumu uygulanmiyor',
+  );
+  var_("data-testid='spa-olculemedi'", 'SPA olculemedi sayisi / baglantisi yok');
+  var_("data-testid='spa-degil-notu'", 'SPA olmayanlarin sayisi yazmiyor');
+  assert.ok(!ui.includes('glomoKapsam'), 'kaldirilan Glomo kapsam secicisi geri geldi');
 });
 
 // ── GS28 EKRAN CSS (dogrulama bulgulari, 2026-10-03) ─────────────────────────────────

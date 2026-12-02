@@ -2567,9 +2567,10 @@ test('SR-RS2 yeni PROD dizin tanimi: Glomo grubunda GLOMO; diger grupta servis a
   assert.equal(px.servisKaynak, undefined);
 });
 
-// RP FILOSU servis adindan AYRI (dogrulama bulgusu 2026-12-02): yeni PROD Glomo disi dizin taniminin servis adi
-// bos ama filo uyeligi bellidir; Uygulamalar'in Glomo disi kapsami bunu okur (uygulama kapsamdan dusmez).
-test('SR-RS4 rpFilo: yalniz Glomo disi yeni PROD dizininde tanimli uygulama nonglomo filosunda, servisi bos', () => {
+// RP FILOSU (2026-12-02): yeni PROD Glomo disi dizin taniminin servis adi bos (uydurulmaz); Glomo grubu 'GLOMO'.
+// Uygulamalar'in Glomo kapsam secicisi kalkti (kullanici karari): filo uyeligi (rpFilo) yanita YAZILMAZ;
+// filoOf yalniz servis adi yedegi icin kalir.
+test('SR-RS4 Glomo disi yeni PROD dizini: servis bos, GLOMO grubu GLOMO; rpFilo yanitta yok', () => {
   const { _filoOf: filoOf } = require('../spa-rp.cjs');
   const glomoYeni = migrationGroups().find((g) => g.id === 'glomo').newHosts[0];
   const digerYeni = migrationGroups().find((g) => g.id === 'other').newHosts[0];
@@ -2578,8 +2579,13 @@ test('SR-RS4 rpFilo: yalniz Glomo disi yeni PROD dizininde tanimli uygulama nong
   const b = by(run(disc, K({ dir })));
   assert.equal(b['web-ui'].rp, 'tanimli');
   assert.equal(b['web-ui'].rpServis, undefined, 'Glomo disi grubun servis adi uyduruldu');
-  assert.deepEqual(b['web-ui'].rpFilo, ['nonglomo'], 'Glomo disi filo uyeligi kayboldu');
-  assert.deepEqual([b['glo-ui'].rpServis, b['glo-ui'].rpFilo], [['GLOMO'], ['glomo']]);
+  assert.deepEqual(b['glo-ui'].rpServis, ['GLOMO']);
+  for (const app of ['web-ui', 'glo-ui'])
+    assert.ok(!('rpFilo' in b[app]), `${app}: kullanilmayan rpFilo alani yanita yazildi`);
+  const tanimlar = run(disc, K({ dir })).rpDetay;
+  for (const app of ['web-ui', 'glo-ui'])
+    for (const d of rpTanimlari(tanimlar, 'odeme-prod', app))
+      assert.ok(!('filo' in d), `${app}: kullanilmayan filo alani tanima yazildi`);
   // Tasima grubunda olmayan RP (or. non-PROD): filo yok.
   const RP = {
     groups: [
