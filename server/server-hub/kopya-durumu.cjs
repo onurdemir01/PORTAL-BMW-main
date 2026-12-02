@@ -245,6 +245,16 @@ function kapatKarari(g, ctx = {}) {
   };
   const dusen = g.dusen || [];
   const oran = `${g.running}/${g.total} çalışıyor`;
+  // Ayni sunucuda iki kayit (or. yalniz harf buyuklugu farkli PAY / pay; tam ayni ad cift-satir.cjs'te ayiklanir)
+  // sayimi sisirir: esik karari (YOK) bile guvenilmez, bu yuzden ONCE bakilir (PASIF + dogru neden).
+  const hostSay = new Map();
+  for (const k of g.copies) hostSay.set(k.host, (hostSay.get(k.host) || 0) + 1);
+  const cift = [...hostSay].filter(([, n]) => n > 1).map(([h]) => h);
+  if (cift.length)
+    return sonuc(
+      'PASIF',
+      `aynı sunucuda bu JVM iki kez kayıtlı (${ilkUc(cift)}) — hangisi olduğu belirsiz, sayım güvenilmez`,
+    );
   // Esitlik (2/4) ve cogunluk calisiyor: dugme YOK. Bilinmeyen / dusen kopyalarin HEPSI kapali olsa bile calisanlar
   // azinlik olamiyorsa karar kesin (PASIF degil YOK); olabiliyorsa asagida PASIF (olculemedi != kapali). Grupta en az
   // bir canli kopya vardir (kopyaDurumu), bu yuzden 0/N burada hic tutmaz (0/N dahil, kullanici karari).
@@ -267,14 +277,6 @@ function kapatKarari(g, ctx = {}) {
     );
   if (ctx.schemaUnknown)
     return sonuc('PASIF', 'Server Hub şeması (sys.columns) okunamadı — eylem önerilmez');
-  const hostSay = new Map();
-  for (const k of g.copies) hostSay.set(k.host, (hostSay.get(k.host) || 0) + 1);
-  const cift = [...hostSay].filter(([, n]) => n > 1).map(([h]) => h);
-  if (cift.length)
-    return sonuc(
-      'PASIF',
-      `aynı sunucuda bu JVM iki kez kayıtlı (${ilkUc(cift)}) — hangisi olduğu belirsiz`,
-    );
   const ogeler = g.copies.map((k) => ({
     host: k.host,
     jvm: k.jvm,

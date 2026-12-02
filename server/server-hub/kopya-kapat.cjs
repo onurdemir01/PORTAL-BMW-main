@@ -11,7 +11,9 @@
 //   - PROD: Smart YOK. Ek onay = kirmizi onay kutusu (prodOnay) + UYGULAMA ADI ELLE YAZILIR (onayAdi); sunucu
 //     ikisini OLUSTURMADA ve ONAYDA dogrular (adin grup adina birebir esitligi). OpsX tarafinda da prodOnay sart
 //     (opsx kopyaDurdurBaslat; iki katman).
-//   - durdurma basarisizsa o kopyada auto-start'a DOKUNULMAZ ve grubun kalan kopyalari ATLANIR.
+//   - durdurma basarisizsa o kopyada auto-start'a DOKUNULMAZ ve grubun kalan kopyalari ATLANIR. Ayni kural:
+//     durdurulacak kopya baslamadan atlanirsa, durdurulan kopyanin dogrulamasi tutmazsa ya da plandaki kapali kopya
+//     is sirasinda baslatilmissa (grup butun islenir; calisan kopya ayaktayken digerlerine dokunulmaz).
 //   - tek iste en cok 20 JVM (KAPAT_MAX); v1 yalniz satir basina dugme (bir is = bir grup).
 //   - OpsX envanterinde app satiri olmayan calisan kopya plandan DUSER + neden ("OpsX envanterinde yok").
 //   - calisan kopyanin vhost trafigi (7 gun) plan ogelerinde (VAR / YOK / OLCULEMEDI); engel degil.
@@ -176,16 +178,21 @@ function grupBul(a, anahtar) {
 }
 
 const eylemAnahtari = (o) => `${ogeAnahtari(o.host, o.gen, o.jvm)}|${o.eylem}`;
+const prodSinifiDegisti = (simdiProd) =>
+  `grup kararı değişti: prod sınıfı değişti (şimdi ${simdiProd ? 'PROD' : 'PROD dışı'}; prod onayı oluşturmadaki sınıfa göre alındı) — yeniden planlayın`;
 
 /**
  * Taze degerlendirmede grup karari, isin ogeleriyle ayni mi? Donus: { g, k } ya da { neden }.
- * tum: isin TUM ogeleri (dusenler dahil; kume olusturmadaki kumedir).
+ * tum: isin TUM ogeleri (dusenler dahil; kume olusturmadaki kumedir). prod: olusturmadaki prod sinifi; taze
+ * sinif farkliysa (or. sunucunun envanter grubu bilinmez oldu -> prod sayilir) grup karari degismis sayilir: prod
+ * onayi (kutu + ad) olusturmadaki sinifa gore istendi, taze sinifla yeniden istenmeden yazilmaz.
  */
-function kararFarki(a, anahtar, tum) {
+function kararFarki(a, anahtar, tum, prod) {
   const g = grupBul(a, anahtar);
   if (!g) return { neden: 'kopya grubu artık listede yok (tarama değişti)' };
   const k = kapatKarari(g, baglam(a));
   if (k.durum !== 'UYGUN') return { neden: `grup kararı değişti: ${k.neden}` };
+  if (k.prod !== !!prod) return { neden: prodSinifiDegisti(k.prod) };
   const beklenen = new Set(k.ogeler.filter((x) => x.eylem !== EYLEM.ATLA).map(eylemAnahtari));
   const mevcut = new Set(tum.map(eylemAnahtari));
   if (beklenen.size !== mevcut.size || [...beklenen].some((x) => !mevcut.has(x)))
@@ -223,17 +230,22 @@ async function isDurumu(serverId, jobId) {
   }
 }
 
-/** Sonucu bilinmeyen ogenin AWX isi (durdurma ya da auto-start isi). */
+/**
+ * Sonucu bilinmeyen ogenin hangi adimda kaldigi: { job } (AWX isi biliniyor) ya da { bas, sureMs } (is numarasi
+ * yok: zaman tabanli kilit). Auto-start adimina gecilmisse (ek.fixBaslama) durdurma isine (awx_job_id, zaten
+ * terminal) DUSULMEZ: auto-start isi AWX'te kosuyor olabilir, kilit fixBaslama + FIX_ZAMAN_ASIMI_MS boyunca kalir.
+ */
 const belirsizIs = (o) => {
   const ek = ekOku(o);
-  if (ek.fixJob?.jobId != null) return ek.fixJob;
-  if (o.awx_job_id != null) return { serverId: o.awx_server_id, jobId: o.awx_job_id };
-  return null;
+  if (ek.fixJob?.jobId != null) return { job: ek.fixJob };
+  if (ek.fixBaslama) return { bas: ek.fixBaslama, sureMs: FIX_ZAMAN_ASIMI_MS };
+  if (o.awx_job_id != null) return { job: { serverId: o.awx_server_id, jobId: o.awx_job_id } };
+  return { bas: o.baslama_at, sureMs: DURDURMA_ZAMAN_ASIMI_MS };
 };
 
 /**
  * Sonucu BILINMEYEN ogeler (son YETIM_PENCERE_SAAT saat): neden BELIRSIZ_IZ tasir ve AWX isi bitmemis (okunamiyorsa
- * bitmemis sayilir) ya da is numarasi yok ve baslamasindan bu yana DURDURMA_ZAMAN_ASIMI_MS gecmemis.
+ * bitmemis sayilir) ya da is numarasi yok ve kaldigi adimin baslamasindan bu yana o adimin zaman asimi gecmemis.
  */
 async function yetimler() {
   const { rows } = await db().query(
@@ -245,12 +257,13 @@ async function yetimler() {
   );
   const out = [];
   for (const o of rows || []) {
-    const j = belirsizIs(o);
+    const b = belirsizIs(o);
+    const j = b.job || null;
     let suruyor;
     if (j) {
       const st = await isDurumu(j.serverId, j.jobId);
       suruyor = !st || !IS_TERMINAL.has(st.status);
-    } else suruyor = !o.baslama_at || !sureAsti(o.baslama_at, DURDURMA_ZAMAN_ASIMI_MS);
+    } else suruyor = !b.bas || !sureAsti(b.bas, b.sureMs);
     if (suruyor)
       out.push({
         is_id: o.is_id,
@@ -438,7 +451,7 @@ async function secimDogrula(is, og) {
       });
     return true;
   };
-  const f = kararFarki(a, ek0.anahtar, og);
+  const f = kararFarki(a, ek0.anahtar, og, ek0.prod);
   if (f.neden) return dusur(f.neden);
   if (ek0.prod && ek0.prodOnay !== true) return dusur('prod onayı yok');
   for (const o of liste) {
@@ -514,7 +527,7 @@ async function onizlemeIsle(is, liste, st) {
         `önizleme taraması ${host} sunucusunu yüklemedi: ${yk} — grup kararı taze veriyle verilemedi`,
       );
   }
-  const f = kararFarki(a, ek0.anahtar, await ogeler(is.id));
+  const f = kararFarki(a, ek0.anahtar, await ogeler(is.id), ek0.prod);
   if (f.neden) return dus(f.neden);
   for (const o of liste) {
     const c = f.g.copies.find((x) => x.host === o.host);
@@ -593,7 +606,7 @@ async function onayla(req, id, { prodOnay = false, onayAdi = null } = {}) {
   if (!gecen.length) return C.onayBitir(req, id, kim, 0, 'Onay anında işlenecek kopya kalmadı.');
   const ek0 = ekOku(gecen[0]);
   if (ek0.prod) prodKapisi(ek0.app, prodOnay, onayAdi);
-  const f = kararFarki(a, ek0.anahtar, await ogeler(id));
+  const f = kararFarki(a, ek0.anahtar, await ogeler(id), ek0.prod);
   if (f.neden) {
     for (const o of gecen)
       await ogeDurum(o.id, ['PLAN_GECTI'], 'DUSTU', {
@@ -843,13 +856,28 @@ async function fixIsle(is, o) {
 /** Dogrulama taramasi (TARANIYOR): calismiyor + auto-start false -> KAPANDI, degilse KAPANMADI (yeniden denenmez). */
 async function taramaIsle(is, o) {
   const ek = ekOku(o);
+  // Durdurulan kopyanin durmasi + auto-start'i dogrulanamadiysa (KAPANMADI ya da tarama FAIL) grubun kalanlari
+  // ATLANIR (fixIsle'deki durdurulan FAIL'i ile ayni kural; kullanici karari, grup butun islenir).
+  const durdurulan = o.eylem === EYLEM.DURDUR && !ek.durdurmaGerekmedi;
+  const bitir = async (durum, neden, ekYeni) => {
+    const ok = await ogeDurum(o.id, ['TARANIYOR'], durum, {
+      neden: M(neden, 1000),
+      ...(ekYeni ? { ek: ekYaz(ekYeni) } : {}),
+    });
+    if (ok && durdurulan)
+      await kalanlariAtla(
+        is,
+        `${o.host}/${o.jvm} durduruldu ama doğrulanamadı (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`,
+      );
+  };
   const tj = ek.taramaJob || {};
   const st = await isDurumu(tj.serverId, tj.jobId);
   if (!st || !IS_TERMINAL.has(st.status)) {
     if (sureAsti(ek.taramaBaslama || o.baslama_at, TARAMA_ZAMAN_ASIMI_MS))
-      await ogeDurum(o.id, ['TARANIYOR'], 'FAIL', {
-        neden: `işlem yapıldı ama doğrulama taraması #${tj.jobId} 1 saatte bitmedi — sunucuyu yeniden tarayın`,
-      });
+      await bitir(
+        'FAIL',
+        `işlem yapıldı ama doğrulama taraması #${tj.jobId} 1 saatte bitmedi — sunucuyu yeniden tarayın`,
+      );
     return;
   }
   const result = taramaSonucu(st);
@@ -858,12 +886,10 @@ async function taramaIsle(is, o) {
   const h = (a.hosts || []).find((x) => x.host === o.host);
   const yk = yuklemeKaniti(result, h, o.host, ek.loadedAt ?? null);
   if (yk) {
-    await ogeDurum(o.id, ['TARANIYOR'], 'FAIL', {
-      neden: M(
-        `işlem yapıldı ama doğrulama taraması #${tj.jobId} sunucuyu yüklemedi: ${yk} — sunucuyu yeniden tarayın`,
-        1000,
-      ),
-    });
+    await bitir(
+      'FAIL',
+      `işlem yapıldı ama doğrulama taraması #${tj.jobId} sunucuyu yüklemedi: ${yk} — sunucuyu yeniden tarayın`,
+    );
     return;
   }
   const j = jvmBul(h, o);
@@ -887,10 +913,11 @@ async function taramaIsle(is, o) {
     });
     return;
   }
-  await ogeDurum(o.id, ['TARANIYOR'], 'KAPANMADI', {
-    neden: M(`doğrulama taramasında: ${sorun.join(', ')} — yeniden denenmez; sunucuya bakın`, 1000),
-    ek: ekYaz(ek),
-  });
+  await bitir(
+    'KAPANMADI',
+    `doğrulama taramasında: ${sorun.join(', ')} — yeniden denenmez; sunucuya bakın`,
+    ek,
+  );
 }
 
 /** Suren (DURDURULUYOR / AS_KAPATILIYOR / TARANIYOR) ogeyi ilerletir. */
@@ -922,20 +949,28 @@ async function surenIsle(is, o) {
  */
 async function ogeBaslat(is, o) {
   const ek = ekOku(o);
-  const atla = (neden) =>
-    ogeDurum(o.id, ['BEKLIYOR'], 'ATLANDI', { neden: M(`atlandı: ${neden}`, 1000) });
-  if (ek.prod && ek.prodOnay !== true) return atla('prod onayı yok');
+  // Durdurulacak kopya baslamadan atlanirsa (kilit, yazma kapisi, olculemedi ...) o kopya CALISIR kalir: kullanici
+  // karari "durdurma basarisizsa grubun kalan kopyalari ATLANIR" burada da gecerli (grup butun islenir; calisan
+  // kopya ayaktayken digerlerinin auto-start'i kapatilmaz). grup:false yalniz hedefe zaten ulasilmis ogede.
+  const atla = async (neden, { grup = o.eylem === EYLEM.DURDUR } = {}) => {
+    await ogeDurum(o.id, ['BEKLIYOR'], 'ATLANDI', { neden: M(`atlandı: ${neden}`, 1000) });
+    if (grup)
+      await kalanlariAtla(
+        is,
+        `${o.host}/${o.jvm} işlenmedi (${M(neden, 300)}) — grubun kalan kopyaları işlenmedi`,
+      );
+  };
+  if (ek.prod && ek.prodOnay !== true) return atla('prod onayı yok', { grup: true });
   const kilit = await kilitOku(o, is.id);
   if (kilit) return atla(kilit);
   const a = await _d.getAssessment(true);
   const g = grupBul(a, ek.anahtar);
   const k = g ? kapatKarari(g, baglam(a)) : null;
-  if (!g || k.durum === 'PASIF' || (g.running > 0 && g.running >= g.stopped)) {
-    const neden = `grup kararı değişti: ${g ? k.neden : 'kopya grubu artık listede yok'}`;
-    await atla(neden);
-    await kalanlariAtla(is, neden);
-    return;
-  }
+  if (!g || k.durum === 'PASIF' || (g.running > 0 && g.running >= g.stopped))
+    return atla(`grup kararı değişti: ${g ? k.neden : 'kopya grubu artık listede yok'}`, {
+      grup: true,
+    });
+  if (k.prod !== !!ek.prod) return atla(prodSinifiDegisti(k.prod), { grup: true });
   const h = (a.hosts || []).find((x) => x.host === o.host);
   const sk = sunucuYazmaKapisi(a, h, o.host);
   if (sk) return atla(sk.message);
@@ -950,10 +985,16 @@ async function ogeBaslat(is, o) {
   else if (o.eylem === EYLEM.DURDUR) {
     // Bu arada baskasi durdurmus: durdurma gerekmez, auto-start adimina gecilir (betik ps ile yeniden bakar).
     if (jv.autoStart === 'false')
-      return atla('JVM zaten durmuş ve auto-start kapalı (taramaya göre)');
+      return atla('JVM zaten durmuş ve auto-start kapalı (taramaya göre)', { grup: false });
     ek.durdurmaGerekmedi = true;
-  } else if (j.running) return atla('kopya şimdi çalışıyor — auto-start’a dokunulmadı');
-  else if (jv.autoStart === 'false') return atla('auto-start zaten kapalı (taramaya göre)');
+  } else if (j.running)
+    // Plandaki kapali kopya bu arada baslatilmis: grup karari degisti (is bitince uygulama bu kopyada calisir).
+    return atla(
+      'grup kararı değişti: kopya şimdi çalışıyor (biri başlatmış) — auto-start’a dokunulmadı',
+      { grup: true },
+    );
+  else if (jv.autoStart === 'false')
+    return atla('auto-start zaten kapalı (taramaya göre)', { grup: false });
   if (!(await kiraYenile(is.id))) return;
   const al = await db().query(
     `UPDATE server_hub_toplu_ogeler SET durum = $4, baslama_at = SYSUTCDATETIME()

@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Server Hub › Kopya Durumu "Durdur + auto-start kapat": denetim bulguları, 2026-12-02)
+
+- **Kilit:** durdurulan kopyada auto-start isteği belirsiz döndüğünde (iş numarası yok) kilit artık terminal durdurma işine bakıp kalkmıyor; auto-start adımının başlamasından itibaren 20 dakika kalır (KK25).
+- **Prod sınıfı:** oluşturmadan sonra grubun prod sınıfı değişirse (ör. sunucunun envanter grubu bilinmez oldu → prod sayılır) önizleme / onay / öğe öncesi grup düşer ya da atlanır; kutu + ad yeniden istenmeden yazılmaz (KK26).
+- **Grup bütün:** durdurulacak kopya başlamadan atlanırsa (kilit, yazma kapısı, ölçülemedi), durdurulan kopyanın doğrulaması tutmazsa (KAPANMADI / tarama yüklemedi) ya da plandaki kapalı kopya iş sırasında başlatılırsa grubun kalan kopyaları da atlanır (KK17, KK20, KK27).
+- **Karar:** aynı sunucuda iki kayıt (harf farkı) eşik kararından önce bakılır; yanlış "eşitlik" nedeni yerine PASIF + doğru neden (KK5).
+- **Panel:** yalnız atlanan / düşen kopyayla biten iş uyarı tonunda ve "hâlâ çalışan kopya olabilir" der; durdurulacak kopyada trafik ölçümü yoksa hücre tire yerine "ölçülemedi" yazar (KKP3, KKP10).
+- **Testle kilitlenen kurallar:** kopya / eylem kümesi farkı (KK16, KK16b), YOK eşiğinde bilinmeyen + düşen terimleri (KK3), öğe öncesi eşitlik (KK16), durdurulan kopyada CALISIYOR dışı auto-start FAIL'inde kalanların atlanması (KK15). Denetçinin yaşayan beş mutantı (küme farkı, YOK eşiği, öğe öncesi eşitlik, durdurulan FAIL, kapanmadı tonu) ve dokuz yeni mutant kırmızı; dosyalar sha256 ile birebir geri.
+
 ### Added (Server Hub › Kopya Durumu: "Durdur + auto-start kapat" ekranı, 2026-12-02)
 
 - **Satır düğmesi (`KopyaDurumuTab.tsx`, yeni "Eylem" kolonu):** yalnız sunucunun kararı okunur (kural istemciye kopyalanmaz). UYGUN → "Durdur + auto-start kapat" (durdurulacak kopya yoksa, 0/N grupta "Auto-start kapat"); PASIF → pasif düğme, neden ipucunda ve satırda (`aria-describedby`); YOK → düğme yok. Aktif kopya kapatma işi varken bütün satırların düğmesi pasif ("iş #n sürüyor"); sekme açılınca aktif iş paneli kendiliğinden açılır.
@@ -17,8 +26,8 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Motor `kopya-kapat.cjs` (tür `KOPYA_KAPAT`, Toplu çekirdeğin yaşam döngüsü):** `POST /kopya-kapat { anahtar, prodOnay?, onayAdi? }` (istemci hedef listesi göndermez; gönderirse 400), `GET /kopya-kapat`, `GET /kopya-kapat/:id`, `POST /kopya-kapat/:id/onayla { confirmed, prodOnay?, onayAdi? }`, `POST /kopya-kapat/:id/iptal`. Seçim taze değerlendirmeyle doğrulanır, önizlemede grubun **tüm** sunucuları yeniden taranır ve karar yeni taramayla yeniden hesaplanır (değiştiyse grup düşer); onayda ve her öğe öncesi yeniden bakılır. Her kopya için OpsX legacy `stop` → durdurma kanıtı (`stop_state=STOPPED` ya da `KILL_OK` / `KILL_YOK`; girdi yoksa kanıt yok) → `server_hub_fix jboss_autostart_off` (`force` yok; betik çalışan JVM'i reddeder) → tek sunucu doğrulama taraması (KAPANDI / KAPANMADI). Durdurma başarısızsa o kopyada auto-start'a dokunulmaz ve grubun kalan kopyaları atlanır. OpsX envanterinde app satırı olmayan çalışan kopya plandan düşer ("OpsX envanterinde yok"). Belirsiz launch / süre aşımı / Portal yeniden başlaması YARIM_KALDI, iş durur, JVM kilidi AWX işi bitene kadar kalır. Tek işte en çok 20 JVM (sabit).
 - **PROD:** Smart yok. Oluşturmada ve onayda `prodOnay:true` + `onayAdi` (grup adına birebir) şart (400 `prod_onay` / `prod_ad`); OpsX tarafında yeni `kopyaDurdurBaslat` prod'u yalnız `prodOnay` ile başlatır (409 `prod_onay`), Smart bileti açmaz. `topluRestartBaslat` aynı ortak fonksiyonu kullanır, davranışı değişmedi. Denetim: `kopya_kapat_olustur` / `_onay` (prodOnay, onayAdi, prodHostlar) / `_durdur` / `_iptal` / `_bitti`, `opsx_operation` içinde `kaynak` ve `prodOnay`.
 - **Kilit:** `surenIsKilidi` bu işin JVM'lerini de kilitler (tek satır auto-start, `/fix`, host XML, Toplu Auto-Start, Toplu Restart); bu modül kendi kapılarında kilidi okuyamazsa fail-closed.
-- **İstemci tipleri:** `serverHubApi.ts` `ShKopyaKapatKarari`, `ShKopyaKapatOge`, `ShKopyaKapatGrup`, `kopyaKapatListe / Durum / Olustur / Onayla / Iptal`. Ekran (düğme + plan / onay paneli) ayrı iş.
-- Test: `kopya-durumu.test.js` KK1-KK7, `kopya-kapat.test.js` KK10-KK23, `toplu-restart-baslat.test.js` OB9-OB12. On üç mutant (eşitlik, bilinmiyor, düşen, oluşturma / onay prod kapısı, OpsX prod dalı, kanıtsız auto-start, KILL_FAIL kanıt, kalanları atlama, `force`, önizleme kararı, 20 limiti, envanter düşmesi) kırmızı, dosyalar sha256 ile birebir geri.
+- **İstemci tipleri:** `serverHubApi.ts` `ShKopyaKapatKarari`, `ShKopyaKapatOge`, `ShKopyaKapatGrup`, `kopyaKapatListe / Durum / Olustur / Onayla / Iptal` (ekran yukarıdaki girdide).
+- Test: `kopya-durumu.test.js` KK1-KK7, `kopya-kapat.test.js` KK10-KK27, `toplu-restart-baslat.test.js` OB9-OB12. On üç mutant (eşitlik, bilinmiyor, düşen, oluşturma / onay prod kapısı, OpsX prod dalı, kanıtsız auto-start, KILL_FAIL kanıt, kalanları atlama, `force`, önizleme kararı, 20 limiti, envanter düşmesi) kırmızı, dosyalar sha256 ile birebir geri.
 
 ### Fixed (Application Hub: uygulama detayı 15-20 sn'de açılıyordu, 2026-12-02)
 

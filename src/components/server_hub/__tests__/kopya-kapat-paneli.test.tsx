@@ -10,7 +10,9 @@
 //   KKP6 ilerleme ve sonuç: öğe durumları, AWX iş numaraları, sonuç özeti; aktiften terminale geçişte onBitti
 //   KKP7 iptal: onay penceresinden sonra kopyaKapatIptal
 //   KKP8 ortak ProdOnayPenceresi: host XML penceresi (TopluXmlKapat) ad alanı İSTEMEZ, kutu yeter (davranış aynı)
-//   KKP9 saf yardımcılar: trafikMetni, trafikOzeti, prodOnayEngeli, sonucOzeti, kopyaProdRedMi
+//   KKP9 saf yardımcılar: trafikMetni, trafikOzeti, prodOnayEngeli, sonucOzeti, sonucTonu, kopyaProdRedMi
+//   KKP10 sonuç kutusu: yalnız atlanan / düşen ile biten iş uyarı tonunda ve "hâlâ çalışan kopya olabilir" der;
+//         kapanmadı kırmızı (KKP3: durdurulacak kopyada ölçüm yoksa hücre "ölçülemedi")
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -32,6 +34,7 @@ import KopyaKapatPaneli, {
   KOPYA_PROD_ONAY_METNI,
   kopyaProdRedMi,
   sonucOzeti,
+  sonucTonu,
   trafikMetni,
   trafikOzeti,
 } from '@/components/server_hub/KopyaKapatPaneli';
@@ -280,13 +283,23 @@ describe('Kopya kapatma paneli', () => {
     const p = await screen.findByRole('dialog');
     expect(within(p).getByTestId('kk-trafik-var')).toBeTruthy();
     unmount();
-    render(<KopyaKapatPaneli {...props} grup={grupYap('TEST', 'OLCULEMEDI')} isId={null} />);
+    const r2 = render(
+      <KopyaKapatPaneli {...props} grup={grupYap('TEST', 'OLCULEMEDI')} isId={null} />,
+    );
     expect(screen.queryByTestId('kk-trafik-var')).toBeNull();
     expect(screen.getByTestId('kk-trafik-olculemedi').textContent).toMatch(
       /Trafik ölçülemedi: ORNK01.*trafik yok\s+demek değildir/,
     );
     const h = within(screen.getByTestId('kk-plan')).getByText('ölçülemedi');
     expect(h.getAttribute('title')).toBe('ölçülemedi: UNREADABLE');
+    r2.unmount();
+    // Durdurulacak kopyada ölçüm hiç yok (null): hücre de "ölçülemedi" der (tire "yok" diye okunur).
+    const g = grupYap('TEST');
+    g.kapat!.ogeler[0].trafik = null;
+    render(<KopyaKapatPaneli {...props} grup={g} isId={null} />);
+    expect(screen.getByTestId('kk-trafik-olculemedi').textContent).toMatch(/ORNK01/);
+    const n = within(screen.getByTestId('kk-plan')).getByText('ölçülemedi');
+    expect(n.getAttribute('title')).toBe('ölçülemedi: ölçüm yok');
   });
 
   it('KKP4 PLAN_HAZIR prod iş: onay kutu + adı yeniden ister, onayla(id, {prodOnay, onayAdi})', async () => {
@@ -448,6 +461,34 @@ describe('Kopya kapatma paneli', () => {
     expect(onOnayla.mock.calls).toEqual([[true]]);
   });
 
+  it('KKP10 sonuç kutusu: yalnız atlanan uyarı + not, kapanmadı kırmızı', async () => {
+    m.kopyaKapatDurum.mockResolvedValue({
+      ok: true,
+      is: isSatiri('BITTI'),
+      grup: grupOzeti(false),
+      ogeler: [
+        oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'ATLANDI', { neden: 'atlandı: kilit' }),
+        oge(2, 'ORNK02', 'YALNIZ_AUTOSTART_KAPAT', 'ATLANDI'),
+      ],
+    });
+    const { unmount } = render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
+    const s1 = await screen.findByTestId('kk-sonuc');
+    expect(s1.getAttribute('data-ton')).toBe('uyari');
+    expect(s1.style.borderColor).toBe('var(--status-warning)');
+    expect(s1.textContent).toMatch(/kapandı 0.*atlandı 2.*hâlâ çalışan kopyaya sahip olabilir/);
+    unmount();
+    m.kopyaKapatDurum.mockResolvedValue({
+      ok: true,
+      is: isSatiri('BITTI'),
+      grup: grupOzeti(false),
+      ogeler: [oge(1, 'ORNK01', 'DURDUR_VE_KAPAT', 'KAPANMADI', { neden: 'yeniden çalışıyor' })],
+    });
+    render(<KopyaKapatPaneli {...props} grup={null} isId={9} />);
+    const s2 = await screen.findByTestId('kk-sonuc');
+    expect(s2.getAttribute('data-ton')).toBe('kotu');
+    expect(s2.style.borderColor).toBe('var(--status-danger)');
+  });
+
   it('KKP9 saf yardımcılar', () => {
     expect(trafikMetni(null)).toBe('—');
     expect(trafikMetni({ durum: 'VAR', req7d: 12 })).toBe('var (12 istek)');
@@ -484,6 +525,14 @@ describe('Kopya kapatma paneli', () => {
       iptal: 0,
       yarim: 0,
     });
+    // Sonuç tonu: kapanmadı / başarısız / yarım kırmızı; yalnız atlanan / düşen uyarı (sessiz başarı yok).
+    const oz = (d: ShKopyaKapatOge['durum'][]) => sonucOzeti(d.map((durum) => ({ durum })));
+    expect(sonucTonu(oz(['KAPANDI', 'KAPANMADI']))).toBe('kotu');
+    expect(sonucTonu(oz(['FAIL']))).toBe('kotu');
+    expect(sonucTonu(oz(['YARIM_KALDI']))).toBe('kotu');
+    expect(sonucTonu(oz(['KAPANDI', 'ATLANDI']))).toBe('uyari');
+    expect(sonucTonu(oz(['DUSTU']))).toBe('uyari');
+    expect(sonucTonu(oz(['KAPANDI', 'IPTAL']))).toBe('notr');
     expect(kopyaProdRedMi({ code: 'prod_ad' })).toBe(true);
     expect(kopyaProdRedMi(Object.assign(new Error('x'), { code: 'prod_onay' }))).toBe(true);
     expect(kopyaProdRedMi({ code: 'karar_pasif' })).toBe(false);

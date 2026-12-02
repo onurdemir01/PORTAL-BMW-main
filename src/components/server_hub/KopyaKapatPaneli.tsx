@@ -49,6 +49,11 @@ const KIRMIZI: React.CSSProperties = {
   background: 'var(--status-danger-bg)',
   color: 'var(--status-danger-text)',
 };
+const SARI: React.CSSProperties = {
+  borderColor: 'var(--status-warning)',
+  background: 'var(--status-warning-bg)',
+  color: 'var(--status-warning-text)',
+};
 
 export const EYLEM_ETIKETI: Record<ShKopyaKapatEylem, string> = {
   DURDUR_VE_KAPAT: 'durdur + auto-start kapat',
@@ -127,8 +132,9 @@ export const kopyaProdRedMi = (x: unknown) => {
   return c === 'prod_onay' || c === 'prod_ad';
 };
 
+/** Yalnız durdurulacak kopyada çizilir: ölçüm yoksa (null) "ölçülemedi" (trafikOzeti ile aynı; tire "yok" okunur). */
 function TrafikHucresi({ t }: { t: ShKopyaTrafik | null | undefined }) {
-  const metin = trafikMetni(t);
+  const metin = t ? trafikMetni(t) : 'ölçülemedi';
   if (t?.durum === 'VAR')
     return (
       <span className="font-semibold" style={{ color: 'var(--status-danger)' }} data-trafik="VAR">
@@ -138,7 +144,7 @@ function TrafikHucresi({ t }: { t: ShKopyaTrafik | null | undefined }) {
   return (
     <span
       style={t?.durum === 'YOK' ? undefined : MUTED}
-      title={t?.durum === 'OLCULEMEDI' ? `ölçülemedi: ${t.neden || 'bilinmiyor'}` : undefined}
+      title={t?.durum === 'YOK' ? undefined : `ölçülemedi: ${t?.neden || 'ölçüm yok'}`}
       data-trafik={t?.durum || 'YOK_OLCUM'}
     >
       {metin}
@@ -169,11 +175,7 @@ function TrafikUyarisi({ ogeler }: { ogeler: TrafikOgesi[] }) {
         <div
           data-testid="kk-trafik-olculemedi"
           className="rounded-lg border px-3 py-2 text-xs"
-          style={{
-            borderColor: 'var(--status-warning)',
-            background: 'var(--status-warning-bg)',
-            color: 'var(--status-warning-text)',
-          }}
+          style={SARI}
         >
           Trafik ölçülemedi: {t.olculemedi.map((o) => o.host).join(', ')}. Ölçülemedi, trafik yok
           demek değildir.
@@ -362,6 +364,16 @@ export function sonucOzeti(ogeler: Pick<ShKopyaKapatOge, 'durum'>[]) {
     iptal: say('IPTAL'),
     yarim: say('YARIM_KALDI'),
   };
+}
+
+/**
+ * Bitmiş işin sonuç tonu (saf): başarısız / kapanmadı / yarım kaldı -> kötü; yalnız atlanan / düşen kopya varsa
+ * uyarı (iş "kapandı 0" ile bitebilir ve uygulama hâlâ çalışan kopyaya sahip olabilir: sessiz başarı yok).
+ */
+export function sonucTonu(oz: ReturnType<typeof sonucOzeti>): 'kotu' | 'uyari' | 'notr' {
+  if (oz.fail || oz.kapanmadi || oz.yarim) return 'kotu';
+  if (oz.atlandi || oz.dustu) return 'uyari';
+  return 'notr';
 }
 
 interface PencereDurumu {
@@ -695,14 +707,19 @@ export default function KopyaKapatPaneli({
               className="rounded-lg border px-3 py-2 text-xs"
               data-testid="kk-sonuc"
               role="status"
+              data-ton={sonucTonu(oz)}
               style={
-                oz.fail || oz.kapanmadi || oz.yarim
-                  ? KIRMIZI
-                  : { borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }
+                {
+                  kotu: KIRMIZI,
+                  uyari: SARI,
+                  notr: { borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' },
+                }[sonucTonu(oz)]
               }
             >
               Sonuç: kapandı {oz.kapandi}, kapanmadı {oz.kapanmadi}, başarısız {oz.fail}, atlandı{' '}
               {oz.atlandi}, düştü {oz.dustu}, iptal {oz.iptal}, yarım kaldı {oz.yarim}.
+              {sonucTonu(oz) === 'uyari' &&
+                ' Atlanan / düşen kopya var: uygulama hâlâ çalışan kopyaya sahip olabilir — Kopya Durumu’nu yenileyip bakın.'}
             </div>
           )}
           {bitti && (

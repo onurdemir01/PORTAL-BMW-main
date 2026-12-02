@@ -480,6 +480,22 @@ test('KK3 bilinmiyor / bayat / taramadan dusen / filo bayat / sema -> PASIF (olc
   const sema = karar(temel(), kararBaglami({ schemaUnknown: true }));
   assert.deepEqual([sema.durum, /şeması/.test(sema.neden)], ['PASIF', true]);
   assert.equal(karar(temel(), kararBaglami({})).durum, 'UYGUN');
+  // YOK esigi bilinmeyen + dusen kopyalari KAPALI varsayar (en kotu durum): 2/2 + 1 bilinmiyor ya da 1 dusen
+  // azinlik OLABILIR -> PASIF (YOK degil; dugme ve "olculemedi" nedeni kaybolmaz). 2/1 + 1 bilinmiyor -> YOK.
+  const iki = (kapali) => [
+    H('R1', 'PROD', [J('PAY')]),
+    H('R2', 'PROD', [J('PAY')]),
+    ...Array.from({ length: kapali }, (_, i) => H(`S${i}`, 'PROD', [J('PAY', KAPALI)])),
+  ];
+  const b22 = karar([...iki(2), H('B1', 'PROD', [J('PAY', { runningKnown: false })])]);
+  assert.equal(b22.durum, 'PASIF', '2/2 + 1 bilinmiyor');
+  assert.match(b22.neden, /ölçülemedi ≠ kapalı/);
+  const d22 = karar([...iki(2), H('D1', 'PROD', [J('PAY', KAPALI)], { taramadanDustu: true })]);
+  assert.equal(d22.durum, 'PASIF', '2/2 + 1 dusen');
+  assert.match(d22.neden, /taramadan düşen sunucu var \(D1\)/);
+  const b21 = karar([...iki(1), H('B1', 'PROD', [J('PAY', { runningKnown: false })])]);
+  assert.equal(b21.durum, 'YOK', '2/1 + 1 bilinmiyor: hepsi kapali olsa da azinlik olamaz');
+  assert.match(b21.neden, /azınlıkta değil/);
 });
 
 test('KK4 yazilamayan kopya -> PASIF, grup butun (kismi is yok)', () => {
@@ -519,6 +535,15 @@ test('KK5 ayni sunucuda iki kayit -> PASIF', () => {
   ]);
   assert.equal(k.durum, 'PASIF');
   assert.match(k.neden, /aynı sunucuda bu JVM iki kez kayıtlı \(P1\)/);
+  // Harf farki ayni sunucuda iki calisan kayit: sayim 2/4 gorunur ama gercekte 1/3. Esik (YOK) cift kayittan
+  // ONCE bakarsa yanlis "esitlik" nedeni cikar; dogru neden cift kayit (PASIF).
+  const h = karar([
+    H('P1', 'PROD', [J('PAY'), J('pay')]),
+    H('P2', 'PROD', [J('PAY', KAPALI)]),
+    H('P3', 'PROD', [J('PAY', KAPALI)]),
+  ]);
+  assert.equal(h.durum, 'PASIF');
+  assert.match(h.neden, /aynı sunucuda bu JVM iki kez kayıtlı \(P1\)/);
 });
 
 test('KK6 0/N + auto-start acik kopya: UYGUN, yalniz auto-start (durdurma yok)', () => {
