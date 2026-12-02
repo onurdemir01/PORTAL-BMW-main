@@ -822,7 +822,9 @@ function surumKarsilastir(nginx, ocp) {
   if (a && a === b) return 'esit';
   const x = surumAyristir(a);
   const y = surumAyristir(b);
-  if (!x || x.ek !== y?.ek) return 'farkli';
+  // Biri ayristirilamazsa (bicim disi etiket) ya da ekleri farkliysa siralanamaz (S6582: tek tek denetim).
+  if (!x || !y) return 'farkli';
+  if (x.ek !== y.ek) return 'farkli';
   for (let i = 0; i < x.sayilar.length; i += 1)
     if (x.sayilar[i] !== y.sayilar[i]) return x.sayilar[i] < y.sayilar[i] ? 'geride' : 'ileride';
   return 'farkli';
