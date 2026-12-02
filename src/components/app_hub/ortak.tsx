@@ -7,8 +7,110 @@ import {
   ExclamationTriangleIcon,
   InformationCircleIcon,
 } from '@heroicons/react/24/outline';
-import type { JbossRetirement, Kapasite, KaynakDurumu } from '@/api/appHubApi';
+import type {
+  AppSureAdimi,
+  AppSureler,
+  HubDegerlendirme,
+  JbossRetirement,
+  Kapasite,
+  KaynakDurumu,
+} from '@/api/appHubApi';
 import { fmtDate, fmtNumber } from '@/utils/datetime';
+
+// ── Okuma süresi (2026-12-02, kullanıcı: "uygulamaya girince 15-20 sn sonra sayfa açılıyor") ──
+// Başlıkta küçük, sessiz "okuma N,N sn"; ipucunda adım dökümü. Önbellekten gelen yanıt bunu söyler.
+const ADIM_AD: Record<string, string> = {
+  mw: 'JBoss envanteri',
+  discover: 'Web / trafik keşfi',
+  retirement: 'Retirement kayıtları',
+  assessment: 'Server Hub değerlendirmesi',
+  kapasite: 'Kapasite (Inventory)',
+  jvmAgir: 'JVM argümanları',
+  was: 'WAS envanteri',
+  uygulamaEnvanteri: 'Uygulama envanteri',
+  web: 'Web eşlemesi (sertifika envanteri)',
+  clusterKatalogu: 'Cluster kataloğu',
+  envanter: 'OpenShift envanteri',
+  route: 'Route envanteri',
+  kullanim: 'İstek sayısı (Dynatrace)',
+  ocpOnbellek: 'OpenShift uygulama önbelleği',
+  canliVeFilo: 'Canlı okuma + saatlik tarama',
+};
+const KAYNAK_METNI: Record<string, string> = {
+  onbellek: 'önbellek',
+  bayat: 'bayat',
+  taze: 'taze',
+  ortak: 'ortak okuma',
+};
+
+/** ms -> "12,3 sn" (1 ondalık, virgül). */
+export function snMetni(ms: number): string {
+  return `${(Math.max(0, ms) / 1000).toFixed(1).replace('.', ',')} sn`;
+}
+
+function yasMetni(ms: number): string {
+  if (ms < 60000) return `${Math.round(ms / 1000)} sn önce`;
+  return `${Math.round(ms / 60000)} dk önce`;
+}
+
+function adimSatiri(a: AppSureAdimi): string {
+  const ek: string[] = [];
+  if (a.kaynak) ek.push(KAYNAK_METNI[a.kaynak] || a.kaynak);
+  if (typeof a.yasMs === 'number' && a.yasMs > 0) ek.push(`${yasMetni(a.yasMs)} hesaplandı`);
+  if (a.filo) ek.push(`filo okuması ${KAYNAK_METNI[a.filo.kaynak] || a.filo.kaynak}`);
+  if (a.hata) ek.push('hata');
+  const sure = a.ms == null ? '—' : snMetni(a.ms);
+  return `${ADIM_AD[a.ad] || a.ad}: ${sure}${ek.length ? ` (${ek.join(', ')})` : ''}`;
+}
+
+/** Detay başlığındaki "okuma N,N sn" bilgisi; ipucunda adım dökümü. */
+export function OkumaSuresi({ s }: { s: AppSureler | null | undefined }) {
+  if (!s) return null;
+  const onbellek = s.kaynak === 'onbellek';
+  const ms = onbellek ? s.okumaMs : s.yanitMs;
+  if (ms == null) return null;
+  const metin = onbellek ? `önbellekten · okuma ${snMetni(ms)}` : `okuma ${snMetni(ms)}`;
+  const ipucu = [
+    onbellek
+      ? `Önbellekten geldi (veri ${yasMetni(s.yasMs)} okundu); o okuma ${snMetni(ms)} sürdü.`
+      : `Bu açılış ${snMetni(s.yanitMs)} sürdü.`,
+    ...s.adimlar.map(adimSatiri),
+  ].join('\n');
+  return (
+    <span
+      className="text-[11px] tabular-nums"
+      style={{ color: 'var(--text-muted)' }}
+      title={ipucu}
+      data-testid="okuma-suresi"
+    >
+      {metin}
+    </span>
+  );
+}
+
+/** Server Hub değerlendirmesi bayat kullanıldıysa (App Hub hızı için) bunu açıkça söyler. */
+export function HubBayatNotu({ k }: { k: KaynakDurumu | undefined }) {
+  const d = (k?.degerlendirme ?? null) as HubDegerlendirme | null;
+  if (!d || k?.hata || d.kaynak !== 'bayat') return null;
+  return (
+    <div
+      className="rounded px-3 py-2 text-[12px] flex items-start gap-1.5"
+      role="status"
+      style={{
+        background: 'var(--bg-surface)',
+        color: 'var(--text-secondary)',
+        border: '1px solid var(--border)',
+      }}
+    >
+      <InformationCircleIcon className="w-4 h-4 flex-shrink-0" />
+      <span>
+        JVM durumu ve argümanları <strong>bayat</strong> Server Hub değerlendirmesinden
+        {d.yasDk != null ? ` (${d.yasDk} dk önce hesaplandı)` : ''}; değerlendirme arkada
+        tazeleniyor, birkaç saniye sonra Yenile ile güncel hali gelir.
+      </span>
+    </div>
+  );
+}
 
 export const TIP_AD: Record<string, string> = {
   jboss: 'JBoss',

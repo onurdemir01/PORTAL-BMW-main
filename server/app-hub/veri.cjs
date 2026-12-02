@@ -57,6 +57,50 @@ async function sinirliParalel(ogeler, limit, fn) {
   return out;
 }
 
+/**
+ * ADIM SURELERI (2026-12-02, kullanici: "uygulamaya girince 15-20 sn sonra sayfa aciliyor"): detay
+ * okuyuculari her adimi buradan gecirir; uc (index.cjs) Server-Timing basligi, yanit `sureler` alani
+ * ve yavas log satiri uretir. olc(ad, soz, ek) sozu degistirmeden doner; adim BASLADIGI sirada listede
+ * yer alir, bitince ms (ve ek(sonuc) ile verilen alanlar: kaynak, yasMs ...) dolar.
+ */
+function zamanlayici() {
+  const t0 = Date.now();
+  const adimlar = [];
+  return {
+    olc(ad, soz, ek) {
+      const a = { ad, ms: null };
+      adimlar.push(a);
+      const b = Date.now();
+      const bitti = (sonuc, basarili) => {
+        a.ms = Date.now() - b;
+        if (!basarili) a.hata = true;
+        if (basarili && typeof ek === 'function') {
+          try {
+            Object.assign(a, ek(sonuc) || {});
+          } catch {
+            /* ek bilgi alinamazsa yalniz sure kalir */
+          }
+        }
+      };
+      return Promise.resolve(soz).then(
+        (v) => {
+          bitti(v, true);
+          return v;
+        },
+        (e) => {
+          bitti(null, false);
+          throw e;
+        },
+      );
+    },
+    ozet() {
+      return { toplamMs: Date.now() - t0, adimlar: adimlar.map((a) => ({ ...a })) };
+    },
+  };
+}
+/** zamanlayici verilmediyse olcmeyen esdegeri (eski cagiranlar: jvm-karsilastir, ocp canli). */
+const OLCMEZ = { olc: (_ad, soz) => Promise.resolve(soz), ozet: () => null };
+
 function mssql() {
   return require('../inventory/mssql.cjs');
 }
@@ -284,7 +328,45 @@ function retirementSec(bagli, tazeIx, celiskiler) {
   return sec;
 }
 
-async function jbossDetay(adHam) {
+/** Server Hub degerlendirmesindeki bu uygulamanin sunuculari (kisa ad ya da FQDN), en cok HOST_TAVAN. */
+function hubHedefHostlari(a, hostlar) {
+  const hedef = new Set(hostlar);
+  return (a.hosts || [])
+    .filter((h) => hedef.has(U(h.host)) || hedef.has(U(String(h.host).split('.')[0])))
+    .slice(0, HOST_TAVAN);
+}
+
+/** Agir JVM kolonlari (jvm_args ailesi) yalniz bu sunucular icin; sinirli paralel, girdi sirasinda. */
+function agirOku(sh, hedefHostlar) {
+  // N+1 yerine: kolon semasi istek basina bir kez, sunucu basina agir okuma SINIRLI paralel
+  // (JVM_AGIR_ESZAMAN). Sonuc dizisi girdi sirasini korur; birlestirme asagida eski sirayla.
+  const semaOku = hedefHostlar.length && sh.loadJvmAgir?.semaOku;
+  const kolP =
+    typeof semaOku === 'function'
+      ? Promise.resolve()
+          .then(semaOku)
+          .catch(() => null)
+      : null;
+  return sinirliParalel(hedefHostlar, JVM_AGIR_ESZAMAN, (h) =>
+    Promise.resolve()
+      .then(() => (kolP !== null ? sh.loadJvmAgir(h.host, { kol: kolP }) : sh.loadJvmAgir(h.host)))
+      .catch(() => new Map()),
+  );
+}
+
+const dkMetni = (ms) => (typeof ms === 'number' ? Math.round(ms / 60000) : null);
+
+/**
+ * JBoss detayi. HIZ (2026-12-02): birbirine bagli olmayan adimlar AYNI ANDA baslar:
+ *   mw (MWAppsInventory) | discover (web/trafik) | retirement | assessment (Server Hub)
+ *   kapasite      <- yalniz mw'yi bekler
+ *   jvmAgir       <- mw + assessment'i bekler (discover'i beklemez)
+ * Eskiden dort asama ARKA ARKAYA bekleniyordu (toplam = discover + kapasite + assessment + agir).
+ * Server Hub degerlendirmesi bayatSinirsiz ile istenir: onbellek doluysa 15 dk'dan eski de olsa hemen
+ * doner, arkada tazelenir; yasi kaynaklar.serverHub.degerlendirme'de ekrana gider (bayat soylenir).
+ */
+async function jbossDetay(adHam, zaman) {
+  const z = zaman || OLCMEZ;
   const { parseAppName, discover } = require('../retirement/discover.cjs');
   const { tabanAd, yalnizEnvanter } = require('../server-hub/capraz.cjs');
   const base = parseAppName(adHam).base;
@@ -292,50 +374,78 @@ async function jbossDetay(adHam) {
   const t = tablolar();
   const p = [{ name: 'b', type: sql.NVarChar(128), value: base }];
 
-  const [mw, disc, retTaze] = await Promise.all([
+  const mwP = z.olc(
+    'mw',
     guvenli(`SELECT * FROM dbo.${t.jboss} WHERE app = @b OR app LIKE @b + '-_'`, p),
-    discover(base).then(
+  );
+  const discP = z.olc(
+    'discover',
+    discover(base, undefined, { filoOnbellek: true }).then(
       (d) => ({ d, hata: null }),
       (e) => ({ d: null, hata: hataMetni(e) }),
     ),
-    retirementOku(),
+    (r) => (r.d?.summary?.filoOkuma ? { filo: r.d.summary.filoOkuma } : {}),
+  );
+  const retP = z.olc('retirement', retirementOku());
+  // Server Hub: degerlendirme onbellekten; agir JVM kolonlari yalniz bu uygulamanin sunuculari
+  // icin okunur. Okunamazsa bolum "okunamadi" der. Asla reddetmez ({ hata }).
+  const shOlcum = {};
+  const shP = z.olc(
+    'assessment',
+    Promise.resolve()
+      .then(() => {
+        const sh = require('../server-hub/index.cjs');
+        return Promise.resolve(sh.getAssessment(false, shOlcum, { bayatSinirsiz: true })).then(
+          (a) => ({ sh, a, hata: null }),
+        );
+      })
+      .catch((e) => ({ sh: null, a: null, hata: hataMetni(e) })),
+    () => ({ kaynak: shOlcum.kaynak || null, yasMs: shOlcum.yasMs ?? null }),
+  );
+  const hostlarP = mwP.then((mw) => [...new Set(mw.rows.map((r) => U(r.host)).filter(Boolean))]);
+  const kapP = hostlarP.then((hostlar) => z.olc('kapasite', kapasiteOku(hostlar)));
+  const agirP = Promise.all([hostlarP, shP]).then(([hostlar, s]) => {
+    if (!s.a || !hostlar.length) return { hedefHostlar: [], agirlar: [], hata: null };
+    try {
+      const hedefHostlar = hubHedefHostlari(s.a, hostlar);
+      if (!hedefHostlar.length) return { hedefHostlar, agirlar: [], hata: null };
+      return z
+        .olc('jvmAgir', agirOku(s.sh, hedefHostlar))
+        .then((agirlar) => ({ hedefHostlar, agirlar, hata: null }));
+    } catch (e) {
+      return { hedefHostlar: [], agirlar: [], hata: hataMetni(e) };
+    }
+  });
+
+  const [mw, disc, retTaze, shR, kap, agirR] = await Promise.all([
+    mwP,
+    discP,
+    retP,
+    shP,
+    kapP,
+    agirP,
   ]);
   if (!mw.hata && !mw.rows.length) return null;
 
   const hostlar = [...new Set(mw.rows.map((r) => U(r.host)).filter(Boolean))];
-  const kap = await kapasiteOku(hostlar);
 
-  // Server Hub: degerlendirme onbellekten (60 sn taze / 15 dk bayat), agir JVM kolonlari
-  // yalniz bu uygulamanin sunuculari icin okunur. Okunamazsa bolum "okunamadi" der.
-  let hub = { hata: null, jvmler: [], sonTarama: null, retirement: null };
+  let hub = { hata: null, jvmler: [], sonTarama: null, retirement: null, degerlendirme: null };
   const retBagli = new Map();
   try {
-    const sh = require('../server-hub/index.cjs');
-    const a = await sh.getAssessment(false);
+    if (shR.hata) throw new Error(shR.hata);
+    if (agirR.hata) throw new Error(agirR.hata);
+    const sh = shR.sh;
+    const a = shR.a;
     hub.sonTarama = a.latestScan || null;
     hub.retirement = a.capraz?.retirement || null;
+    hub.degerlendirme = {
+      kaynak: shOlcum.kaynak || null,
+      yasMs: typeof shOlcum.yasMs === 'number' ? shOlcum.yasMs : null,
+      yasDk: dkMetni(shOlcum.yasMs),
+      hesaplandi: shOlcum.hesaplandi || null,
+    };
     if (a.tableMissing) hub.hata = 'Server Hub tablolari bulunamadi.';
-    const hedef = new Set(hostlar);
-    const eslesen = (a.hosts || []).filter(
-      (h) => hedef.has(U(h.host)) || hedef.has(U(String(h.host).split('.')[0])),
-    );
-    const hedefHostlar = eslesen.slice(0, HOST_TAVAN);
-    // N+1 yerine: kolon semasi istek basina bir kez, sunucu basina agir okuma SINIRLI paralel
-    // (JVM_AGIR_ESZAMAN). Sonuc dizisi girdi sirasini korur; birlestirme asagida eski sirayla.
-    const semaOku = hedefHostlar.length && sh.loadJvmAgir?.semaOku;
-    const kolP =
-      typeof semaOku === 'function'
-        ? Promise.resolve()
-            .then(semaOku)
-            .catch(() => null)
-        : null;
-    const agirlar = await sinirliParalel(hedefHostlar, JVM_AGIR_ESZAMAN, (h) =>
-      Promise.resolve()
-        .then(() =>
-          kolP !== null ? sh.loadJvmAgir(h.host, { kol: kolP }) : sh.loadJvmAgir(h.host),
-        )
-        .catch(() => new Map()),
-    );
+    const { hedefHostlar, agirlar } = agirR;
     for (let i = 0; i < hedefHostlar.length; i++) {
       const h = hedefHostlar[i];
       const agir = agirlar[i];
@@ -508,8 +618,11 @@ async function jbossDetay(adHam) {
       kesif: {
         hata: disc.hata,
         serverHubOkunamadi: !!disc.d?.summary?.hubUnavailable,
+        // Filo web okumasi (sertifika / vhost / IP) en cok 60 sn paylasilir; yasi burada.
+        filoOkuma: disc.d?.summary?.filoOkuma || null,
       },
-      serverHub: { hata: hub.hata, sonTarama: hub.sonTarama },
+      // degerlendirme: { kaynak: onbellek | bayat | taze, yasMs, yasDk, hesaplandi } - bayatsa ekran soyler.
+      serverHub: { hata: hub.hata, sonTarama: hub.sonTarama, degerlendirme: hub.degerlendirme },
       retirement: { hata: retKaynak.hata, okunamadi: !!retKaynak.bagliOkunamadi && !hub.hata },
       kapasite: { hata: kap.hata },
     },
@@ -576,35 +689,42 @@ function wasSunucuBilgisi(oz, ad) {
   };
 }
 
-async function wasDetay(ad) {
+async function wasDetay(ad, zaman) {
+  const z = zaman || OLCMEZ;
   const { sql } = mssql();
   const t = tablolar();
   const { maskJvmArgs } = require('../server-hub/mask.cjs');
   const p = [{ name: 'a', type: sql.NVarChar(128), value: ad }];
-  const r = await guvenli(`SELECT * FROM dbo.${t.was} WHERE app = @a`, p);
+  const r = await z.olc('was', guvenli(`SELECT * FROM dbo.${t.was} WHERE app = @a`, p));
   if (!r.hata && !r.rows.length) return null;
   const hostlar = [...new Set(r.rows.map((x) => U(x.host)).filter(Boolean))];
   const [kap, ear, web] = await Promise.all([
-    kapasiteOku(hostlar),
-    wasOzetleri(hostlar),
-    (async () => {
-      const certs = await guvenli(
-        `SELECT host, ip, port, server_name, conf_file, product, env FROM dbo.BMW_Certificates_Inventory`,
-      );
-      if (certs.hata) return { hata: certs.hata, harita: new Map() };
-      const wa = require('../audit/web-app.cjs');
-      const ix = wa.buildCertIndex(certs.rows);
-      const harita = new Map();
-      for (const row of r.rows) {
-        try {
-          const m = wa.matchWebForApp({ app: row.app, appHost: row.host, domain: row.domain }, ix);
-          harita.set(U(row.host), m);
-        } catch {
-          /* tek satir eslesmezse digerleri devam */
+    z.olc('kapasite', kapasiteOku(hostlar)),
+    z.olc('uygulamaEnvanteri', wasOzetleri(hostlar)),
+    z.olc(
+      'web',
+      (async () => {
+        const certs = await guvenli(
+          `SELECT host, ip, port, server_name, conf_file, product, env FROM dbo.BMW_Certificates_Inventory`,
+        );
+        if (certs.hata) return { hata: certs.hata, harita: new Map() };
+        const wa = require('../audit/web-app.cjs');
+        const ix = wa.buildCertIndex(certs.rows);
+        const harita = new Map();
+        for (const row of r.rows) {
+          try {
+            const m = wa.matchWebForApp(
+              { app: row.app, appHost: row.host, domain: row.domain },
+              ix,
+            );
+            harita.set(U(row.host), m);
+          } catch {
+            /* tek satir eslesmezse digerleri devam */
+          }
         }
-      }
-      return { hata: null, harita };
-    })(),
+        return { hata: null, harita };
+      })(),
+    ),
   ]);
   const sunucular = r.rows
     .map((row) => {
@@ -712,69 +832,97 @@ async function clusterIndeksi() {
   return ix;
 }
 
-async function ocpDetay(ad) {
+/** OCP namespace basina ocp_app_cache okumasinin eszamanlilik tavani (2026-12-02; eskiden SIRALI). */
+const OCP_ONBELLEK_ESZAMAN = 6;
+
+async function ocpDetay(ad, zaman) {
+  const z = zaman || OLCMEZ;
   const { sql } = mssql();
   const p = [{ name: 'a', type: sql.NVarChar(128), value: ad }];
-  const inv = await guvenli(
-    `SELECT DISTINCT cluster, namespace, application FROM dbo.Openshift_Inventory WHERE application = @a`,
-    p,
+  // Cluster katalogu envanterden bagimsiz: AYNI ANDA baslar (asla reddetmez; hata cixHata'ya).
+  const cixP = z.olc(
+    'clusterKatalogu',
+    Promise.resolve()
+      .then(clusterIndeksi)
+      .then(
+        (ix) => ({ ix, hata: null }),
+        (e) => ({ ix: new Map(), hata: hataMetni(e) }),
+      ),
+  );
+  const inv = await z.olc(
+    'envanter',
+    guvenli(
+      `SELECT DISTINCT cluster, namespace, application FROM dbo.Openshift_Inventory WHERE application = @a`,
+      p,
+    ),
   );
   if (!inv.hata && !inv.rows.length) return null;
-  let cix = new Map();
-  let cixHata = null;
-  try {
-    cix = await clusterIndeksi();
-  } catch (e) {
-    cixHata = hataMetni(e);
-  }
+  const { ix: cix, hata: cixHata } = await cixP;
   const namespaces = [...new Set(inv.rows.map((r) => String(r.namespace)))];
   const nsParams = namespaces
     .slice(0, 50)
     .map((n, i) => ({ name: `n${i}`, type: sql.NVarChar(256), value: n }));
   const inNs = nsParams.map((x) => `@${x.name}`).join(', ');
-  const [rot, kul] = await Promise.all([
-    nsParams.length
-      ? guvenli(
-          `SELECT cluster_name, namespace_name, route_name, route_address, resolved_ip, termination_type
-             FROM dbo.BMW_Openshift_Route_Inventory WHERE namespace_name IN (${inNs})`,
-          nsParams,
-        )
-      : Promise.resolve({ rows: [], hata: null }),
-    guvenli(
-      `SELECT u.cluster, u.namespace, u.req_total, u.window_days, u.measured, u.scan_date
-         FROM dbo.BMW_Application_Usage u
-         JOIN (SELECT cluster, namespace, app, MAX(scan_date) AS d FROM dbo.BMW_Application_Usage WHERE app = @a GROUP BY cluster, namespace, app) m
-           ON m.cluster = u.cluster AND m.namespace = u.namespace AND m.app = u.app AND m.d = u.scan_date
-        WHERE u.app = @a`,
-      p,
-    ),
-  ]);
-  const { routesForApp } = require('../audit/nginx-app-routes.cjs');
-  const yerler = [];
   const ocpCache = require('../logx/v2/ocp-cache.cjs');
-  for (const r of inv.rows) {
-    const eslesen = cix.get(L(r.cluster)) || [];
-    const ct = eslesen[0] || null;
-    let onbellek = null;
-    if (ct) {
-      try {
-        const c = await ocpCache.getApps({
+  // ocp_app_cache: (cluster, namespace) satiri basina okuma; eskiden SIRAYLA await ediliyordu (2N tur
+  // yolculugu ardi ardina). Simdi route / kullanim okumasiyla AYNI ANDA ve SINIRLI paralel; sonuc dizisi
+  // girdi sirasinda (sinirliParalel). Satir basina hata yine yalniz o satirin onbellegini null yapar.
+  const onbellekOku = (r) => {
+    const ct = (cix.get(L(r.cluster)) || [])[0] || null;
+    if (!ct) return Promise.resolve(null);
+    return Promise.resolve()
+      .then(() =>
+        ocpCache.getApps({
           env: ct.env,
           tenant: ct.tenant,
           clusterName: ct.ad,
           namespace: r.namespace,
-        });
-        const it = (c.items || []).filter((x) => L(x.name) === L(ad));
-        if (it.length)
-          onbellek = {
+        }),
+      )
+      .then(
+        (c) => {
+          const it = (c.items || []).filter((x) => L(x.name) === L(ad));
+          if (!it.length) return null;
+          return {
             kayitlar: it,
             alinma: c.fetchedAt ? new Date(c.fetchedAt).toISOString() : null,
             bayat: !!c.stale,
           };
-      } catch {
-        onbellek = null;
-      }
-    }
+        },
+        () => null,
+      );
+  };
+  const [rot, kul, onbellekler] = await Promise.all([
+    z.olc(
+      'route',
+      nsParams.length
+        ? guvenli(
+            `SELECT cluster_name, namespace_name, route_name, route_address, resolved_ip, termination_type
+             FROM dbo.BMW_Openshift_Route_Inventory WHERE namespace_name IN (${inNs})`,
+            nsParams,
+          )
+        : Promise.resolve({ rows: [], hata: null }),
+    ),
+    z.olc(
+      'kullanim',
+      guvenli(
+        `SELECT u.cluster, u.namespace, u.req_total, u.window_days, u.measured, u.scan_date
+         FROM dbo.BMW_Application_Usage u
+         JOIN (SELECT cluster, namespace, app, MAX(scan_date) AS d FROM dbo.BMW_Application_Usage WHERE app = @a GROUP BY cluster, namespace, app) m
+           ON m.cluster = u.cluster AND m.namespace = u.namespace AND m.app = u.app AND m.d = u.scan_date
+        WHERE u.app = @a`,
+        p,
+      ),
+    ),
+    z.olc('ocpOnbellek', sinirliParalel(inv.rows, OCP_ONBELLEK_ESZAMAN, onbellekOku)),
+  ]);
+  const { routesForApp } = require('../audit/nginx-app-routes.cjs');
+  const yerler = [];
+  for (let ri = 0; ri < inv.rows.length; ri++) {
+    const r = inv.rows[ri];
+    const eslesen = cix.get(L(r.cluster)) || [];
+    const ct = eslesen[0] || null;
+    const onbellek = onbellekler[ri];
     const rr = routesForApp(
       rot.rows.filter((x) => L(x.cluster_name) === L(r.cluster)),
       r.namespace,
@@ -854,5 +1002,13 @@ module.exports = {
   kapasiteOku,
   wasSunucuBilgisi,
   clusterIndeksi,
-  _ic: { heap, sinirliParalel, JVM_AGIR_ESZAMAN, retirementSec, retirementKaynagi },
+  zamanlayici,
+  _ic: {
+    heap,
+    sinirliParalel,
+    JVM_AGIR_ESZAMAN,
+    OCP_ONBELLEK_ESZAMAN,
+    retirementSec,
+    retirementKaynagi,
+  },
 };

@@ -11,6 +11,7 @@ import {
   Bolum,
   CalismaHap,
   Hap,
+  HubBayatNotu,
   JvmArglari,
   KapasiteHucresi,
   KaynakUyarisi,
@@ -503,6 +504,7 @@ export default function JbossGorunum({ d, onYenile }: { d: JbossDetay; onYenile?
   return (
     <div className="space-y-4">
       <KaynakUyarisi kaynaklar={d.kaynaklar} adlar={KAYNAK_AD} />
+      <HubBayatNotu k={d.kaynaklar?.serverHub} />
       {/* ORTAM OZETI (kullanici, 2026-11-12: kartlar "dip dibe surumler, kafa karistiriyor";
           "hangi ortam hangi JBoss surumunde ayri ayri"). Satira tiklamak asagidaki tabloyu o
           ortama suzer. */}

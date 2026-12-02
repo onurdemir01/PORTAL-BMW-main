@@ -564,23 +564,38 @@ function hesapla() {
 }
 
 /**
- * Degerlendirme. olcum (istege bagli) doldurulur: { kaynak: onbellek | bayat | taze, db, assess }.
+ * Degerlendirme. olcum (istege bagli) doldurulur: { kaynak: onbellek | bayat | taze, db, assess,
+ * yasMs, hesaplandi } (yasMs: donen degerin kac ms once hesaplandigi; taze icin 0).
  * 60 sn icinde onbellek; 15 dk'ya kadar BAYAT deger hemen doner ve arkada tazelenir; daha eskisi,
  * silinmis onbellek ya da fresh=true tam okumayi bekler.
+ *
+ * secenek.bayatSinirsiz (2026-12-02, YALNIZ Application Hub; kullanici: "uygulamaya girince 15-20 sn
+ * sonra sayfa aciliyor"): onbellek DOLUYSA 15 dk'dan eski de olsa hemen doner (kaynak 'bayat', yasMs
+ * ile) ve arkada tek tazeleme baslar. Server Hub'in kendi ekrani ve yazma kapilari bu secenegi
+ * KULLANMAZ (15 dk siniri onlar icin aynen). Silinmis onbellek (is bitti / seviye degisti) ve
+ * fresh=true yine tam okumayi bekler: nesil sozlesmesi degismez.
  */
-async function getAssessment(fresh, olcum) {
+async function getAssessment(fresh, olcum, secenek) {
   const yas = Date.now() - _cache.at;
+  const yasBilgisi = () => ({ yasMs: yas, hesaplandi: new Date(_cache.at).toISOString() });
   if (!fresh && _cache.value && yas < CACHE_MS) {
-    if (olcum) Object.assign(olcum, { kaynak: 'onbellek' });
+    if (olcum) Object.assign(olcum, { kaynak: 'onbellek', ...yasBilgisi() });
     return _cache.value;
   }
-  if (!fresh && _cache.value && yas < BAYAT_MS) {
+  if (!fresh && _cache.value && (yas < BAYAT_MS || secenek?.bayatSinirsiz === true)) {
+    const bilgi = yasBilgisi();
     hesapla().catch((e) => console.warn('[ServerHub] arka plan tazelemesi dustu:', e?.message));
-    if (olcum) Object.assign(olcum, { kaynak: 'bayat' });
+    if (olcum) Object.assign(olcum, { kaynak: 'bayat', ...bilgi });
     return _cache.value;
   }
   const v = await hesapla();
-  if (olcum) Object.assign(olcum, { kaynak: 'taze', ..._sonOlcum });
+  if (olcum)
+    Object.assign(olcum, {
+      kaynak: 'taze',
+      ..._sonOlcum,
+      yasMs: 0,
+      hesaplandi: new Date(_cache.at || Date.now()).toISOString(),
+    });
   return v;
 }
 

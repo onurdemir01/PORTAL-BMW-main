@@ -127,6 +127,40 @@ export interface KaynakDurumu {
   [k: string]: unknown;
 }
 
+/** Detay okumasının bir adımı (2026-12-02; sunucu: server/app-hub/index.cjs sureBilgisi). */
+export interface AppSureAdimi {
+  ad: string;
+  /** Adımın süresi (ms); bitmediyse null. */
+  ms: number | null;
+  /** Server Hub değerlendirmesi: 'onbellek' | 'bayat' | 'taze'. */
+  kaynak?: string | null;
+  /** Kullanılan verinin yaşı (ms), ör. bayat Server Hub değerlendirmesi. */
+  yasMs?: number | null;
+  /** Web keşfinin filo okuması (sertifika / vhost / IP): kaynak ve yaş. */
+  filo?: { kaynak: string; yasMs: number } | null;
+  hata?: boolean;
+}
+
+/** Detay yanıtının süre bilgisi: kaynak 'taze' (bu istek okudu) | 'ortak' (süren okumaya katıldı) | 'onbellek'. */
+export interface AppSureler {
+  kaynak: 'taze' | 'ortak' | 'onbellek';
+  /** Bu isteğin süresi (ms). */
+  yanitMs: number;
+  /** Veriyi üreten okumanın süresi (ms); önbellekte eski okumanınki. Bilinmiyorsa null. */
+  okumaMs: number | null;
+  /** Verinin yaşı (ms). */
+  yasMs: number;
+  adimlar: AppSureAdimi[];
+}
+
+/** JBoss kaynaklar.serverHub.degerlendirme: Server Hub değerlendirmesinin kaynağı ve yaşı. */
+export interface HubDegerlendirme {
+  kaynak: 'onbellek' | 'bayat' | 'taze' | null;
+  yasMs: number | null;
+  yasDk: number | null;
+  hesaplandi: string | null;
+}
+
 export interface JbossDetay {
   tip: 'jboss';
   ad: string;
@@ -355,7 +389,7 @@ export const appHubApi = {
     tip: AppTip,
     ad: string,
     fresh = false,
-  ): Promise<{ uygulama: AppDetay; okundu: string }> {
+  ): Promise<{ uygulama: AppDetay; okundu: string; sureler?: AppSureler }> {
     return okJson(
       await fetch(`${BASE}/uygulama/${tip}/${encodeURIComponent(ad)}${fresh ? '?fresh=1' : ''}`),
     );

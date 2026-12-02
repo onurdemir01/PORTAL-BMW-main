@@ -10,6 +10,8 @@
 //   HZ7 /overview /findings /host Server-Timing tasir (onbellek | bayat | taze + sureler)
 //   HZ8 /host-adlari: /overview ile ayni kume (taramadan dusen haric); Admin olmayana 403
 //   HZ9 tek sunucu JVM agir sorgusu MAX(scan_date) alt sorgusunu da o sunucuyla daraltir
+//   HZ10 bayatSinirsiz (yalniz App Hub, 2026-12-02): dolu onbellek 15 dk'dan eski de olsa HEMEN doner
+//        (kaynak bayat + yasMs), arkada tek tazeleme; secenegsiz cagri yine bekler; silinmis onbellek bekler
 // Her test 10 sn, her HTTP istegi 5 sn ile sinirli: bozuk onbellek suiti kilitlemez, kirmizi yapar.
 'use strict';
 
@@ -154,6 +156,48 @@ test('HZ3 15 dk dan eski, silinmis ya da fresh: bekler', async () => {
   const d = await SH.getAssessment(true);
   assert.notEqual(d, c, 'fresh hep taze');
   assert.equal(okuma, 4);
+});
+
+test('HZ10 bayatSinirsiz: 15 dk dan eski dolu onbellek hemen doner, yasi tasinir', async () => {
+  const ilk = await SH.getAssessment(false);
+  const o0 = {};
+  await SH.getAssessment(false, o0);
+  assert.equal(o0.kaynak, 'onbellek');
+  assert.equal(o0.yasMs, 0);
+  saat += 40 * 60 * 1000;
+  let coz;
+  kapi = new Promise((r) => (coz = r));
+  const o = {};
+  const [x, y] = await Promise.all([
+    SH.getAssessment(false, o, { bayatSinirsiz: true }),
+    SH.getAssessment(false, undefined, { bayatSinirsiz: true }),
+  ]);
+  assert.ok(x === ilk && y === ilk, 'bayat deger beklenmeden donmedi');
+  assert.equal(o.kaynak, 'bayat');
+  assert.equal(o.yasMs, 40 * 60 * 1000);
+  assert.equal(o.hesaplandi, new Date(saat - 40 * 60 * 1000).toISOString());
+  assert.equal(okuma, 2, 'iki bayat istek tek arka plan okumasi baslatir');
+  // Secenegsiz cagri (Server Hub ekrani / yazma kapilari) 15 dk sinirini korur: suren okumayi bekler.
+  let bitti = false;
+  const sh = SH.getAssessment(false).then((v) => {
+    bitti = true;
+    return v;
+  });
+  await bekle();
+  assert.equal(bitti, false, 'secenegsiz cagri 15 dk dan eski degeri dondurdu');
+  coz();
+  kapi = null;
+  const taze = await sh;
+  assert.notEqual(taze, ilk);
+  assert.equal(okuma, 2);
+  // Silinmis onbellek (is bitti): secenek olsa da bayat deger yok, tam okuma beklenir ve 'taze' denir.
+  SH.onbellekSil();
+  const o2 = {};
+  const z = await SH.getAssessment(false, o2, { bayatSinirsiz: true });
+  assert.notEqual(z, taze);
+  assert.equal(o2.kaynak, 'taze');
+  assert.equal(o2.yasMs, 0);
+  assert.equal(okuma, 3);
 });
 
 test('HZ4 tek ucus', async () => {
