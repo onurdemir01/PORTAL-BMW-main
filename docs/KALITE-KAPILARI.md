@@ -38,6 +38,7 @@ Eşiklerin tek kaynağı: [`kalite/esikler.json`](../kalite/esikler.json).
 | K15 | Kurumsal Sonar taklidi | `node scripts/sonar-kapi.cjs --ci --kurumsal` | CI (`sonar` işi) | K13 koşulları + inceleme bekleyen 0 hotspot (inceleme kaydı uygulanmaz); kurumun sınıflandırması ve kural profiliyle ([`kalite/kurumsal-sonar.json`](../kalite/kurumsal-sonar.json)) ayrı projede |
 | K16 | `main` geçmişi | `node scripts/gecmis-denetim.cjs` | commit mesajı (konu satırı), CI (`main` push aralığı, PR) | `main`'e giden her first-parent commit birleşmiş bir PR'dan gelir (`github-actions[bot]` muaf); konu satırı 8–120 karakter |
 | K17 | Kurum iç adı | `node scripts/ic-ad-bekcisi.cjs` | commit öncesi (eklenen satırlar), commit mesajı, push öncesi ve CI (tüm ağaç + aralıktaki commit mesajları) | 0 kurum sunucu adı ve ad kalıbı, 0 `.com.tr` alan adı (kaçışlı biçim dahil), 0 kurum adı biçimi, 0 bilinen kurum iç ağı adresi; bulunan değer yazdırılmaz |
+| K19 | Sonar tüm kurallar (en katı) | `node scripts/sonar-kapi.cjs --ci --kurumsal --tum-kurallar` | CI (`sonar` işi); yerelde `--olc` ile ölçüm | her dilin **bütün** kuralları etkin ayrı projede ([`kalite/tum-kurallar.json`](../kalite/tum-kurallar.json) yalnız parametre ayarı, kural kapatma yok); 0 zafiyet, hotspot %100; bug, koku sayısı ve puanlar `kalite/esikler.json` `sonar.tumKurallar` tavanının altında (tavan yalnız düşer, hedef her puanda A) |
 
 **Kurum iç adı (K17, 2026-11-20).** Repo public: kurumun sunucu adları ve alan adları koda, teste,
 belgeye ya da commit mesajına yazılmaz. Kodun bildiği kurum listeleri kurum ayarındadır
@@ -58,6 +59,17 @@ gerçek ad listesi repoya girmez. Kurallar:
 Özetlerin kaynağı git dışında (`.ai-workspace/ic-ad/`). Bulgu yalnız `dosya:satır` ve türüyle yazılır;
 değer yazdırılmaz, çünkü CI günlüğü de public. Testi `server/__tests__/ic-ad-bekcisi.test.js`; mantık
 kurgusal özetlerle sınanır, gerçek listeler yalnız biçimce.
+
+**Sonar tüm kurallar (K19, 2026-12-02).** "En katı" SonarQube: sunucudaki her dilin bütün (şablon
+olmayan) kuralları `Portal Tum Kurallar` profilinde etkindir; etkin olmayan kural kalırsa kurulum hata verir.
+Birbiriyle ya da Prettier ile çelişen kurallar kapatılmaz, parametreyle bizim biçime ayarlanır
+([`kalite/tum-kurallar.json`](../kalite/tum-kurallar.json); her ayar gerekçeli, bilinmeyen parametre anahtarı
+kurulumu düşürür, çünkü sunucu onu sessizce yok sayar). İlk ölçüm (2026-12-02, ~298 bin satır): 59 470 koku,
+15 bug, 0 zafiyet, 0 hotspot; güvenlik ve bakım A (borç %3,4), güvenilirlik D (310 etkili bulgu). Kapı bu
+değerlerden başlar; her PR tavanı ve puanları yalnız iyileştirir (KK16), hedef her puanda A. Yerel ölçüm:
+`node scripts/sonar-kapi.cjs --docker --ci --olc` (rapor `coverage/k19-olcum.json`: kural, dizin, etki
+kırılımı ve güvenilirlik bulgularının listesi). Worktree'de sembolik bağlı `node_modules` tarayıcıyı
+kilitler; ayrı `npm run kur` ile kurulmuş ağaçta koşun.
 
 **Commit öncesi biçim çırığı** (`scripts/bicim-kapisi.cjs`): biçimli (prettier) dosya biçimli kalır, yeni dosya biçimli olur. Biçimsiz eski dosyaya dokunmak serbesttir; toplu biçimleme ayrı, tek commit'te yapılır.
 

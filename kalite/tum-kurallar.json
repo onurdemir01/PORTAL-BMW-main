@@ -1,0 +1,41 @@
+{
+  "aciklama": "K19 (2026-12-02): her dilin butun kurallari etkin (scripts/sonar-kapi.cjs --tum-kurallar). Celisen kurallar KAPATILMAZ; yalniz burada parametreyle bizim bicime ayarlanir. Her girdi gerekceli; liste yalniz gerekceyle buyur (KK testi).",
+  "parametreler": [
+    {
+      "dil": "js",
+      "kural": "javascript:S3524",
+      "degerler": {
+        "parameter_parens": "true",
+        "body_braces": "false"
+      },
+      "gerekce": "Prettier arrowParens 'always': tek parametre de parantezli. Govde suslu parantezi zorunlu degil (body_braces=false) (Prettier karar vermez, kural varsayilaniyla ayni)."
+    },
+    {
+      "dil": "ts",
+      "kural": "typescript:S3524",
+      "degerler": {
+        "parameter_parens": "true",
+        "body_braces": "false"
+      },
+      "gerekce": "JS ile ayni: Prettier arrowParens 'always'."
+    },
+    {
+      "dil": "js",
+      "kural": "javascript:S1451",
+      "degerler": {
+        "headerFormat": "^// [\\w./-]+\\.\\w+ ",
+        "isRegularExpression": "true"
+      },
+      "gerekce": "Repo gelenegi: her dosyanin ilk satiri '// <yol> — <aciklama>' basligi (telif metni degil). Basligi olmayan dosyaya eklenir."
+    },
+    {
+      "dil": "ts",
+      "kural": "typescript:S1451",
+      "degerler": {
+        "headerFormat": "^// [\\w./-]+\\.\\w+ ",
+        "isRegularExpression": "true"
+      },
+      "gerekce": "JS ile ayni baslik gelenegi."
+    }
+  ]
+}

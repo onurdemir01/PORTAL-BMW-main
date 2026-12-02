@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Added (K19: "en katı" Sonar — her dilin bütün kuralları, 2026-12-02, PR-T0)
+
+- `scripts/sonar-kapi.cjs --tum-kurallar`: CI `sonar` işinde üçüncü proje (`bmw-portal-tum`). Sunucudaki her dilin bütün (şablon olmayan) kuralları `Portal Tum Kurallar` profilinde etkin; etkin olmayan kural kalırsa kurulum hata verir. Çelişen kurallar kapatılmaz, `kalite/tum-kurallar.json`'da parametreyle bizim biçime ayarlanır: ok fonksiyonu parantezi Prettier'e (S3524), dosya başlığı `// <yol> — …` geleneğine (S1451). Sunucu bilinmeyen parametreyi sessizce yok saydığı için anahtar kuralın tanımıyla doğrulanır.
+- İlk ölçüm (~298 bin satır): 59 470 koku, 15 bug, 0 zafiyet, 0 hotspot; güvenlik ve bakım A (borç %3,4), güvenilirlik D (310 etkili bulgu). Kapı bu değerlerden başlar (`kalite/esikler.json` `sonar.tumKurallar`), tavan yalnız düşer (KK16); hedef her puanda A.
+- `--olc`: yalnız K19 ölçümü; `coverage/k19-olcum.json` kural / dizin / etki kırılımı ve güvenilirlik bulgularının listesi.
+
 ### Fixed (Nginx Hub › SPA Uygulamaları › Envanter › Intranet: Dynatrace penceresi ve sınıf bilinmeyen başlık, 2026-12-02)
 
 - **Dynatrace 35 gün, 7 günlük sayı gibi yazılmıyor:** OpenShift'te istek (7 gün) sütunu route trafiği yokken Dynatrace'e düşer; Dynatrace penceresi üretimde 35 gün. Pencere 7 günden uzun (ya da bilinmiyor) ve istek varsa hücre "35 günde var" (uyarı) der, sayı ipucunda; son 7 günde istek olup olmadığı bilinmez. 35 günde hiç istek yoksa 7 günde de yok: "0" kalır. Pencere bilinmiyor ve istek yoksa "kısmi".

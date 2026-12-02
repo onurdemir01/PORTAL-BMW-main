@@ -184,7 +184,7 @@ jobs:
 
       # K13 bizim siniflandirmamiz; K15 kurumsal taklit (kalite/kurumsal-sonar.json): kurumun
       # scanOnSonar'i testleri yalniz *.test.js / *.test.tsx adindan tanir (kurumsal is #49).
-      - name: SonarQube Quality Gate (K13 + kurumsal taklit K15)
+      - name: SonarQube Quality Gate (K13 + kurumsal taklit K15 + tum kurallar K19)
         env:
           SONAR_HOST_URL: http://localhost:9000
-        run: node scripts/sonar-kapi.cjs --ci --kurumsal
+        run: node scripts/sonar-kapi.cjs --ci --kurumsal --tum-kurallar

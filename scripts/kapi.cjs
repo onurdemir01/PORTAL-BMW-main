@@ -117,6 +117,11 @@ const CI_EK = [
   { id: 'K13', ad: 'SonarQube kalite kapisi', ci: 'node scripts/sonar-kapi.cjs' },
   { id: 'K14', ad: 'kurumsal is provasi', ci: 'npm run kurumsal:prova' },
   { id: 'K15', ad: 'kurumsal Sonar taklidi', ci: 'node scripts/sonar-kapi.cjs --ci --kurumsal' },
+  {
+    id: 'K19',
+    ad: 'Sonar tum kurallar (en kati)',
+    ci: 'node scripts/sonar-kapi.cjs --ci --kurumsal --tum-kurallar',
+  },
 ];
 
 function kos(k) {

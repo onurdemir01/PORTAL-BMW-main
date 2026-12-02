@@ -672,3 +672,93 @@ test('KK15 Dockerfile: her npm kurulumu betiksiz, baglamin tamami kopyalanmaz', 
     'COPY . . var',
   );
 });
+
+// K19 (2026-12-02): her dilin butun kurallari. Tavan yalniz duser; puan hedefi A (1).
+const TABAN_K19 = {
+  bugs: ['GT', 15],
+  vulnerabilities: ['GT', 0],
+  code_smells: ['GT', 59470],
+  software_quality_reliability_rating: ['GT', 4],
+  software_quality_security_rating: ['GT', 1],
+  software_quality_maintainability_rating: ['GT', 1],
+  sqale_rating: ['GT', 1],
+  security_hotspots_reviewed: ['LT', 100],
+};
+// kalite/tum-kurallar.json yalniz bu kadar parametre ayari tasir; yenisi gerekceyle buraya da yazilir.
+const K19_AYAR_TAVANI = 4;
+
+test('KK16 K19 tum kurallar: tavan yalniz duser, ayarlar gerekceli, profil butun kurallari etkinlestirir', async () => {
+  const t = ESIK.sonar.tumKurallar;
+  assert.equal(t.kapiAdi, 'Portal Tum Kurallar');
+  const kosul = new Map(t.kosullar.map((k) => [k.metrik, k]));
+  for (const [metrik, [op, taban]] of Object.entries(TABAN_K19)) {
+    const k = kosul.get(metrik);
+    assert.ok(k, `K19 kosulu kaldirildi: ${metrik}`);
+    assert.equal(k.op, op, `${metrik} karsilastirmasi degisti`);
+    const e = Number(k.esik);
+    assert.ok(
+      op === 'LT' ? e >= taban : e <= taban,
+      `K19 ${metrik} gevsetildi (${k.esik}, taban ${taban})`,
+    );
+  }
+
+  const a = JSON.parse(oku('kalite/tum-kurallar.json'));
+  assert.ok(a.parametreler.length <= K19_AYAR_TAVANI, 'K19 ayar listesi tavansiz buyudu');
+  for (const p of a.parametreler) {
+    assert.match(p.kural, /^(javascript|typescript|css|web|python|docker|secrets):S\d+$/, p.kural);
+    assert.ok(p.gerekce && p.gerekce.length > 20, `${p.kural}: gerekce yok`);
+    assert.ok(Object.keys(p.degerler || {}).length > 0, `${p.kural}: ayar bos`);
+  }
+  assert.deepEqual(
+    sonar.tumKuralAyarlari({
+      parametreler: [{ dil: 'js', kural: 'javascript:S1', degerler: { a: '1', b: 'x' } }],
+    }),
+    [{ dil: 'js', kural: 'javascript:S1', params: 'a=1;b=x' }],
+  );
+
+  // Sahte sunucu: kurulumun cagrilari ve iki hata yolu (bilinmeyen parametre, etkin olmayan kural).
+  const sahteApi = ({ kapali = 0, tanim = ['parameter_parens'] } = {}) => {
+    const cagrilar = [];
+    const api = async (yol, p = {}) => {
+      cagrilar.push([yol, p]);
+      if (yol === '/api/languages/list') return { languages: [{ key: 'js' }] };
+      if (yol === '/api/qualityprofiles/search') return { profiles: [] };
+      if (yol === '/api/qualityprofiles/create') return { profile: { key: 'PK' } };
+      if (yol === '/api/rules/show') return { rule: { params: tanim.map((key) => ({ key })) } };
+      if (yol === '/api/rules/search') return { total: p.activation === 'false' ? kapali : 533 };
+      return {};
+    };
+    return { api, cagrilar };
+  };
+  const ayar = {
+    parametreler: [
+      { dil: 'js', kural: 'javascript:S3524', degerler: { parameter_parens: 'true' } },
+    ],
+  };
+  const s1 = sahteApi();
+  assert.deepEqual(await sonar.tumKurallarProfiliKur(s1.api, ayar, 'P'), { js: 533 });
+  const toplu = s1.cagrilar.find(([y]) => y === '/api/qualityprofiles/activate_rules')[1];
+  assert.deepEqual(
+    toplu,
+    { targetKey: 'PK', languages: 'js', is_template: 'false' },
+    'tur suzgeci olmamali',
+  );
+  assert.ok(
+    s1.cagrilar.some(
+      ([y, p]) =>
+        y === '/api/qualityprofiles/activate_rule' && p.params === 'parameter_parens=true',
+    ),
+  );
+  await assert.rejects(
+    sonar.tumKurallarProfiliKur(
+      sahteApi({ tanim: ['requireParameterParentheses'] }).api,
+      ayar,
+      'P',
+    ),
+    /bilinmeyen parametre parameter_parens/,
+  );
+  await assert.rejects(
+    sonar.tumKurallarProfiliKur(sahteApi({ kapali: 3 }).api, ayar, 'P'),
+    /js: 3 kural etkin degil/,
+  );
+});
