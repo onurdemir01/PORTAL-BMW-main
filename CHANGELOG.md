@@ -4,6 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (Nginx Hub › SPA Uygulamaları: yeni Özet ekranı, eski kartlar Bulgular'a, 2026-12-02; ADIM B)
+
+- **Yeni Özet (varsayılan bölüm, `SpaOzetGenel`):** dört kart (SPA, Internet, Intranet, Ad kalıbına uymayan; alt satırda uyan) ve "+N uygulamanın SPA olup olmadığı ölçülemedi" notu; tek ortam tablosu (Production, QA, Test, Development, Education × Internet | Nginx'te | Intranet | Nginx'te). Nginx'te hücresi kurulu sayıyı yazar; eksik olan uyarı notu, ölçülemedi ve kapsam dışı soluk not. Ölçülmeyen hücre **0 yazmaz**: SPA keşfinin taramadığı ortam (ör. EDU) "Kapsam dışı" + sebep, hiç taranamayan ortam "Ölçülemedi", sınıfın tüm SPA'ları ölçülemedi / kapsam dışıysa hücre metindir; kısmi taranan ortamda "sayılar en az" notu. Veri: `/spa-discovery/envanter/ozet` `dagilim` alanı (adım A).
+- **Bulgular (dördüncü bölüm, `?bolum=bulgular`):** eski Özet ekranı (sınıflama matrisi, S1-S8 kartları, satır tablosu) davranışı değişmeden taşındı; sıra Özet, Uygulamalar, Envanter, Bulgular. Kart / süzgeç linkleri artık `bolum=bulgular` yazar. **Eski derin linkler çalışır:** `bolum=ozet` ya da bölümsüz adres Bulgular süzgeç parametresi (`soru`, `sorun`, `ac`, `ortam` ...) taşıyorsa Bulgular açılır; Bulgular'dan çıkınca bu parametreler silinir.
+
 ### Fixed (Nginx Hub › SPA Uygulamaları: adım A doğrulama bulguları, 2026-12-02)
 
 - **Tek sınıf (networkDomain her yerde):** geçiş kipinde networkDomain ile uzun route çelişince sınıf artık `uyumsuz` olup hükümler route sınıfıyla verilmiyor; sınıf, hüküm sınıfı (`isSinifi`: beklenen filo, S2, S4 / S5, np4 / np5, S8, Servisler Kural B) ve `agSinifi` aynı değer (networkDomain). Çelişki yalnız `uyumsuzluk` + `route-uyumsuz` uyarısı olarak taşınır ve S1 bulgusudur (iki kipte de). Geçiş / kalıcı kip yalnız networkDomain ölçülemezken ayrışır (geçiş: route yedeği; kalıcı: belirsiz). `agSinifi` sınıf kararından türetilir; aynı `/ozet` yanıtında `dagilim` ile `matris` aynı kovaları sayar (test kilitler). Özet matrisinden ve sınıf süzgecinden `uyumsuz` kolonu kalktı; S8'in `uyumsuzRoute` sayacı, Servisler'in `hukumKaynagi` alanı ve route'a özgü sebep kodları (`kuralB-route-intranet`, `intranet-filo-route-internet`) artık oluşmadığı için silindi.

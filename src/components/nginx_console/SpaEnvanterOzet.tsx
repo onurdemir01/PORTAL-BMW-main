@@ -1,4 +1,5 @@
-// src/components/nginx_console/SpaEnvanterOzet.tsx — Nginx Hub › SPA Uygulamaları › Özet (2026-12-01).
+// src/components/nginx_console/SpaEnvanterOzet.tsx — Nginx Hub › SPA Uygulamaları › Bulgular (2026-12-01;
+// 2026-12-02'ye kadar "Özet" bölümüydü, davranışı değişmeden Bulgular'a taşındı; yeni Özet: SpaOzetGenel).
 //
 // Kullanıcı (2026-12-01): her ortamda kaç internet / kaç intranet SPA var; PROD'da kaçı Nginx'e deploy olmuş,
 // sürümleri aynı mı, konfigürasyonları sorunsuz mu, eşlenik sunucular aynı mı; intranet uygulaması yalnız

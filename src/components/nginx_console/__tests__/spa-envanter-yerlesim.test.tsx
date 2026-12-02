@@ -10,7 +10,10 @@
 //       "Ortamlar" bölümü yok (2026-12-01'de kaldırıldı)
 //   SY4 Envanter'deki sunucu bağlantısı sayfanın onOpen'ına gider (Konfigürasyon'da açılır)
 //   SY5 bölüm adreste: ?bolum= okunur (geçersiz ve eski `bolum=kapsam` -> varsayılan Özet); bölüm değişince
-//       adrese yazılır ve Özet'in süzgeç parametreleri silinir
+//       adrese yazılır ve Bulgular'ın süzgeç parametreleri silinir
+//   SY6 Bulgular (2026-12-02): sıra Özet, Uygulamalar, Envanter, Bulgular; eski S1-S8 ekranı (SpaEnvanterOzet)
+//       Bulgular'da, Özet yeni ekran (SpaOzetGenel); `bolum=ozet` ya da bölümsüz eski derin link kart / süzgeç
+//       parametresi taşıyorsa Bulgular açılır, parametreler korunur; açık `bolum=kesif|envanter` kazanır
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
@@ -20,8 +23,11 @@ import NginxSpaBirlesik from '@/components/nginx_console/NginxSpaBirlesik';
 vi.mock('@/components/nginx_console/NginxSpaDiscovery', () => ({
   default: () => <div data-testid="kesif-taklit">kesif</div>,
 }));
-// Özet'in kendi testi: spa-envanter-ozet.test.tsx. Burada yalnız yerleşim.
+// Bulgular'ın kendi testi: spa-envanter-ozet.test.tsx; Özet'inki: spa-ozet-genel.test.tsx. Burada yalnız yerleşim.
 vi.mock('@/components/nginx_console/SpaEnvanterOzet', () => ({
+  default: () => <div data-testid="bulgular-taklit">bulgular</div>,
+}));
+vi.mock('@/components/nginx_console/SpaOzetGenel', () => ({
   default: () => <div data-testid="ozet-taklit">ozet</div>,
 }));
 
@@ -101,7 +107,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     expect(
       screen.getAllByRole('button').map((b) => b.textContent),
       'Özet ilk bölüm değil ya da kaldırılan Ortamlar geri gelmiş',
-    ).toEqual(['Özet', 'Uygulamalar', 'Envanter']);
+    ).toEqual(['Özet', 'Uygulamalar', 'Envanter', 'Bulgular']);
     fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
     expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Envanter' }));
@@ -145,7 +151,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     expect(onOpen).toHaveBeenCalledWith('ORNGXP40');
   });
 
-  it('SY5 bölüm adreste: okunur, yazılır; Özet süzgeç parametreleri bölüm değişince silinir', async () => {
+  it('SY5 bölüm adreste: okunur, yazılır; Bulgular süzgeç parametreleri bölüm değişince silinir', async () => {
     const goster = (giris: string, gorunur = true) =>
       render(
         <>
@@ -160,9 +166,9 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     ilk.unmount();
 
     const ikinci = goster(
-      '/nginx-console?tab=spadiscovery&bolum=ozet&soru=s8&ortam=prod&ac=a%7Cb&baska=1',
+      '/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s8&ortam=prod&ac=a%7Cb&baska=1',
     );
-    expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
+    expect(screen.getByTestId('bulgular-taklit')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
     expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
     const p = new URLSearchParams(screen.getByTestId('konum').textContent || '');
@@ -189,5 +195,54 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     goster('/nginx-console?tab=spadiscovery&bolum=ozet', false);
     expect(screen.getByText('Bu bölüm için görünürlük yetkiniz yok.')).toBeTruthy();
     expect(screen.queryByTestId('ozet-taklit')).toBeNull();
+  });
+  it('SY6 Bulgular dördüncü bölüm; eski Özet derin linkleri Bulgular açar', () => {
+    const goster = (giris: string) =>
+      render(
+        <>
+          <NginxSpaBirlesik gorunur onOpen={() => {}} />
+          <Konum />
+        </>,
+        { initialEntries: [giris] },
+      );
+    const varsayilan = goster('/nginx-console?tab=spadiscovery');
+    expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
+    expect(screen.queryByTestId('bulgular-taklit')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Bulgular' }));
+    expect(screen.getByTestId('bulgular-taklit')).toBeTruthy();
+    expect(new URLSearchParams(screen.getByTestId('konum').textContent || '').get('bolum')).toBe(
+      'bulgular',
+    );
+    varsayilan.unmount();
+
+    // Eski kart / süzgeç linkleri (2026-12-02 öncesi Özet): parametreler korunur, Bulgular açılır.
+    for (const giris of [
+      '/nginx-console?tab=spadiscovery&bolum=ozet&soru=s8',
+      '/nginx-console?tab=spadiscovery&soru=s45&ac=a%7Cb',
+      '/nginx-console?tab=spadiscovery&bolum=ozet&sorun=s8&kanit=guclu',
+      '/nginx-console?tab=spadiscovery&bolum=uzay&ortam=prod',
+    ]) {
+      const r = goster(giris);
+      expect(screen.getByTestId('bulgular-taklit'), giris).toBeTruthy();
+      expect(screen.queryByTestId('ozet-taklit'), giris).toBeNull();
+      expect(screen.getByRole('button', { name: 'Bulgular' }).className, giris).toContain(
+        'shadow-sm',
+      );
+      r.unmount();
+    }
+    // Bulgular'dan Özet'e geçiş süzgeç parametrelerini siler (kalsalar adres yine Bulgular'a çözülürdü).
+    const gecis = goster('/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s8&baska=1');
+    fireEvent.click(screen.getByRole('button', { name: 'Özet' }));
+    expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
+    const gp = new URLSearchParams(screen.getByTestId('konum').textContent || '');
+    expect([gp.get('bolum'), gp.get('soru'), gp.get('baska')]).toEqual(['ozet', null, '1']);
+    gecis.unmount();
+    // Açık bölüm parametreden üstün; parametresiz bolum=ozet yeni Özet'tir.
+    const kesif = goster('/nginx-console?tab=spadiscovery&bolum=kesif&soru=s8');
+    expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
+    kesif.unmount();
+    goster('/nginx-console?tab=spadiscovery&bolum=ozet&baska=1');
+    expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
+    expect(screen.queryByTestId('bulgular-taklit')).toBeNull();
   });
 });

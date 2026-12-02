@@ -1,4 +1,5 @@
-// spa-envanter-ozet.test.tsx — Nginx Hub › SPA Uygulamaları › Özet (2026-12-01; SpaEnvanterOzet).
+// spa-envanter-ozet.test.tsx — Nginx Hub › SPA Uygulamaları › Bulgular (2026-12-01; SpaEnvanterOzet; 2026-12-02'ye
+// kadar "Özet" bölümüydü).
 //
 //   OZ1 kart tıklaması tabloyu süzer ve adrese yazar (?soru=, sekme + bölüm); kartın sayısı = satır sayısı;
 //       ikinci tık kaldırır; S4 / S5 alt süzgeci yerleşim yönüyle
@@ -530,7 +531,12 @@ describe('SPA Envanter Özeti', () => {
       String(satirAnahtarlari().length),
     );
     const p = adres();
-    expect([p.get('soru'), p.get('tab'), p.get('bolum')]).toEqual(['s8', 'spadiscovery', 'ozet']);
+    // 2026-12-02: kartlar Bulgular bölümünde; link Bulgular'ı açar.
+    expect([p.get('soru'), p.get('tab'), p.get('bolum')]).toEqual([
+      's8',
+      'spadiscovery',
+      'bulgular',
+    ]);
     expect(screen.getByTestId('ozet-kart-s8').getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByTestId('ozet-kart-s8'));
     expect(adres().get('soru')).toBeNull();
@@ -744,7 +750,7 @@ describe('SPA Envanter Özeti', () => {
     expect(p.get('baska')).toBe('1');
     expect(Z.durumOku(p)).toEqual(d);
     expect(Z.durumYaz(new URLSearchParams(), Z.VARSAYILAN_DURUM).toString()).toBe(
-      'tab=spadiscovery&bolum=ozet',
+      'tab=spadiscovery&bolum=bulgular',
     );
     expect(Z.durumOku(new URLSearchParams('soru=x9&ortam=uzay&sorun=s8,zz'))).toEqual({
       ...Z.VARSAYILAN_DURUM,

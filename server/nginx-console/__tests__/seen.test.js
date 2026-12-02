@@ -147,8 +147,8 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
   for (const id of ['spadiscovery', 'api', 'envanter', 'audit']) {
     assert.ok(new RegExp(`\\{tab === '${id}'[\\s\\S]{0,80}<`).test(hub), `Hub sekmesi yok: ${id}`);
   }
-  // Birlesik sayfa UC bolumu de aciyor olmali (Ozet, Uygulamalar, Envanter): biri dusunce oteki
-  // sessizce kaybolmasin.
+  // Birlesik sayfa DORT bolumu de aciyor olmali (Ozet, Uygulamalar, Envanter, Bulgular): biri dusunce oteki
+  // sessizce kaybolmasin. 2026-12-02: eski Ozet ekrani (SpaEnvanterOzet) Bulgular'a tasindi, Ozet SpaOzetGenel.
   const bir = fs.readFileSync(
     path.join(
       __dirname,
@@ -163,9 +163,10 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     'utf8',
   );
   assert.ok(
-    /etkin === 'ozet' && <SpaEnvanterOzet onOpen=\{onOpen\} \/>/.test(bir) &&
-      /etkin === 'kesif' && <NginxSpaDiscovery \/>/.test(bir),
-    'birlesik sayfa Ozet ve Uygulamalar bolumlerini acmali',
+    /etkin === 'ozet' && <SpaOzetGenel \/>/.test(bir) &&
+      /etkin === 'kesif' && <NginxSpaDiscovery \/>/.test(bir) &&
+      /etkin === 'bulgular' && <SpaEnvanterOzet onOpen=\{onOpen\} \/>/.test(bir),
+    'birlesik sayfa Ozet, Uygulamalar ve Bulgular bolumlerini acmali',
   );
   assert.ok(
     !/<NginxSpaAudit\b/.test(bir) && !/from '@\/components\/DenetimPage'/.test(bir),

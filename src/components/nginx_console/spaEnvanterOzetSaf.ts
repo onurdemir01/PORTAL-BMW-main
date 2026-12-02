@@ -993,7 +993,11 @@ export const VARSAYILAN_DURUM: OzetDurum = {
   kalip: 'tumu',
   ac: null,
 };
-/** Özet'e ait adres parametreleri (bölüm değişince NginxSpaBirlesik siler). */
+/**
+ * Bulgular bölümüne (SpaEnvanterOzet; 2026-12-02'ye kadar "Özet") ait adres parametreleri. Bölüm değişince
+ * NginxSpaBirlesik siler; `bolum=ozet` ya da bölümsüz eski bir derin link bunlardan birini taşıyorsa Bulgular
+ * açılır (spaBolumCoz).
+ */
 export const OZET_PARAMLARI = [
   'soru',
   'ortam',
@@ -1005,6 +1009,21 @@ export const OZET_PARAMLARI = [
   'kalip',
   'ac',
 ] as const;
+
+/** SPA Uygulamaları bölümleri (adres `?bolum=`), ekran sırası. */
+export type SpaBolum = 'ozet' | 'kesif' | 'envanter' | 'bulgular';
+export const SPA_BOLUMLERI: readonly SpaBolum[] = ['ozet', 'kesif', 'envanter', 'bulgular'];
+
+/**
+ * Adres -> bölüm. Geçersiz ya da yoksa varsayılan Özet; ancak S1-S8 kartları 2026-12-02'de Özet'ten Bulgular'a
+ * taşındığı için `bolum=ozet` (ya da bölümsüz / geçersiz) adres Bulgular süzgeç parametresi taşıyorsa
+ * (OZET_PARAMLARI: soru, sorun, ac ...) Bulgular açılır: eski derin linkler kartı göstermeye devam eder.
+ */
+export function spaBolumCoz(p: URLSearchParams): SpaBolum {
+  const b = p.get('bolum');
+  if (b === 'kesif' || b === 'envanter' || b === 'bulgular') return b;
+  return OZET_PARAMLARI.some((k) => p.has(k)) ? 'bulgular' : 'ozet';
+}
 
 const icinde = <T extends string>(liste: readonly T[], v: string | null): v is T =>
   v != null && (liste as readonly string[]).includes(v);
@@ -1039,13 +1058,13 @@ export function durumOku(p: URLSearchParams): OzetDurum {
 }
 
 /**
- * Durum -> adres. Varsayılanlar yazılmaz; sekme ve bölüm HER ZAMAN yazılır (link Özet'i açsın). Öteki
+ * Durum -> adres. Varsayılanlar yazılmaz; sekme ve bölüm HER ZAMAN yazılır (link Bulgular'ı açsın). Öteki
  * parametreler korunur.
  */
 export function durumYaz(p: URLSearchParams, d: OzetDurum): URLSearchParams {
   const n = new URLSearchParams(p);
   n.set('tab', 'spadiscovery');
-  n.set('bolum', 'ozet');
+  n.set('bolum', 'bulgular');
   for (const k of OZET_PARAMLARI) n.delete(k);
   if (d.soru) n.set('soru', d.soru);
   if (d.ortam !== 'tumu') n.set('ortam', d.ortam);

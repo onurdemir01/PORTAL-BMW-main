@@ -24,21 +24,21 @@
 // ── ENVANTER (kullanıcı, 2026-11-30) ─────────────────────────────────────────────────
 // Tutarlılık'taki Servisler / Paketler buraya "Envanter" alt sekmesi olarak taşındı (SpaEnvanter).
 //
-// ── ÖZET (2026-12-01) ────────────────────────────────────────────────────────────────
-// "SPA Envanter Özeti" (SpaEnvanterOzet) ilk ve VARSAYILAN bölümdür: sınıflama matrisi, PROD Nginx
-// sağlığı ve risk kartları tek ekranda. Uçları /spa-discovery/envanter/ozet.
-// BÖLÜM ADRESTE: `?tab=spadiscovery&bolum=ozet|kesif|envanter` okunur; bölüm değişince yazılır
-// (`replace`; IntranetSpaPage kalıbı). Geçersiz bölüm (eski `bolum=kapsam` yer imleri dahil)
-// varsayılana düşer. Özet'ten çıkınca Özet'in süzgeç parametreleri (OZET_PARAMLARI) silinir.
+// ── ÖZET ve BULGULAR (2026-12-02) ────────────────────────────────────────────────────
+// "Özet" (SpaOzetGenel) ilk ve VARSAYILAN bölümdür: SPA / internet / intranet / ad kalıbı kartları ve ortam ×
+// internet / intranet tablosu (kaçı Nginx'te). Eski Özet (SpaEnvanterOzet: sınıflama matrisi, S1-S8 kartları,
+// satır tablosu) davranışı değişmeden dördüncü bölüm "Bulgular"a taşındı. Uçları /spa-discovery/envanter/ozet.
+// BÖLÜM ADRESTE: `?tab=spadiscovery&bolum=ozet|kesif|envanter|bulgular` okunur (spaBolumCoz); bölüm değişince
+// yazılır (`replace`; IntranetSpaPage kalıbı). Geçersiz bölüm (eski `bolum=kapsam` yer imleri dahil)
+// varsayılana düşer; `bolum=ozet` ya da bölümsüz eski derin link Bulgular süzgeç parametresi (OZET_PARAMLARI:
+// soru, sorun, ac ...) taşıyorsa Bulgular açılır. Bulgular'dan çıkınca bu parametreler silinir.
 import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import NginxSpaDiscovery from './NginxSpaDiscovery';
 import SpaEnvanter from './SpaEnvanter';
 import SpaEnvanterOzet from './SpaEnvanterOzet';
-import { OZET_PARAMLARI } from './spaEnvanterOzetSaf';
-
-type Bolum = 'ozet' | 'kesif' | 'envanter';
-const BOLUMLER: readonly Bolum[] = ['ozet', 'kesif', 'envanter'];
+import SpaOzetGenel from './SpaOzetGenel';
+import { OZET_PARAMLARI, spaBolumCoz, type SpaBolum as Bolum } from './spaEnvanterOzetSaf';
 
 interface Props {
   /** `tab:nginx:spadiscovery` VEYA eski `tab:nginx:spa` yetkisi — tüm bölümleri açar. */
@@ -49,13 +49,12 @@ interface Props {
 
 export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const adres = searchParams.get('bolum');
-  const etkin: Bolum = BOLUMLER.includes(adres as Bolum) ? (adres as Bolum) : 'ozet';
+  const etkin: Bolum = spaBolumCoz(searchParams);
   const setBolum = (id: Bolum) =>
     setSearchParams(
       (p) => {
         const n = new URLSearchParams(p);
-        if (id !== 'ozet') for (const k of OZET_PARAMLARI) n.delete(k);
+        if (id !== 'bulgular') for (const k of OZET_PARAMLARI) n.delete(k);
         n.set('tab', 'spadiscovery');
         n.set('bolum', id);
         return n;
@@ -67,8 +66,7 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
     {
       id: 'ozet',
       label: 'Özet',
-      aciklama:
-        'SPA Envanter Özeti — ortam × internet / intranet, PROD Nginx deploy / sürüm / konfig / eşlenik, yanlış filo ve 404 riski',
+      aciklama: 'Ortam başına internet / intranet SPA sayısı ve kaçının Nginx’te kurulu olduğu',
     },
     {
       id: 'kesif',
@@ -81,6 +79,12 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
       label: 'Envanter',
       aciklama:
         'Yeni PROD SPA filolarında (Glomo / Non-Glomo / Intranet) servis ve paket envanteri — tanım, sürüm ve networkDomain uygunluğu',
+    },
+    {
+      id: 'bulgular',
+      label: 'Bulgular',
+      aciklama:
+        'PROD Nginx deploy / sürüm / konfig / eşlenik, yanlış filo ve 404 riski kartları; uygulama satırları',
     },
   ];
 
@@ -116,9 +120,10 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
           </button>
         ))}
       </div>
-      {etkin === 'ozet' && <SpaEnvanterOzet onOpen={onOpen} />}
+      {etkin === 'ozet' && <SpaOzetGenel />}
       {etkin === 'kesif' && <NginxSpaDiscovery />}
       {etkin === 'envanter' && <SpaEnvanter onOpen={onOpen} />}
+      {etkin === 'bulgular' && <SpaEnvanterOzet onOpen={onOpen} />}
     </div>
   );
 }
