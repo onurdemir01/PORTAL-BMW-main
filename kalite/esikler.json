@@ -27,7 +27,6 @@
         { "metrik": "code_smells", "op": "GT", "esik": "59470" },
         { "metrik": "software_quality_reliability_rating", "op": "GT", "esik": "4" },
         { "metrik": "software_quality_security_rating", "op": "GT", "esik": "1" },
-        { "metrik": "software_quality_maintainability_rating", "op": "GT", "esik": "1" },
         { "metrik": "sqale_rating", "op": "GT", "esik": "1" },
         { "metrik": "security_hotspots_reviewed", "op": "LT", "esik": "100" }
       ]

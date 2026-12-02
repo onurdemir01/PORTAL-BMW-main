@@ -680,16 +680,32 @@ const TABAN_K19 = {
   code_smells: ['GT', 59470],
   software_quality_reliability_rating: ['GT', 4],
   software_quality_security_rating: ['GT', 1],
-  software_quality_maintainability_rating: ['GT', 1],
+  // Bakim notu: sqale_rating. MQR esdegeri (software_quality_maintainability_rating) ayni kapida
+  // KURULAMAZ: SonarQube 26 ikinci kosulu 400 ile reddeder (K13'teki guvenilirlik secimiyle ayni).
   sqale_rating: ['GT', 1],
   security_hotspots_reviewed: ['LT', 100],
 };
+// Ayni kapida birlikte kurulamayan esdeger metrikler (SonarQube 26: "already exists on equivalent metric").
+const ESDEGER_METRIKLER = [
+  ['sqale_rating', 'software_quality_maintainability_rating'],
+  ['reliability_rating', 'software_quality_reliability_rating'],
+  ['security_rating', 'software_quality_security_rating'],
+];
 // kalite/tum-kurallar.json yalniz bu kadar parametre ayari tasir; yenisi gerekceyle buraya da yazilir.
 const K19_AYAR_TAVANI = 4;
 
 test('KK16 K19 tum kurallar: tavan yalniz duser, ayarlar gerekceli, profil butun kurallari etkinlestirir', async () => {
   const t = ESIK.sonar.tumKurallar;
   assert.equal(t.kapiAdi, 'Portal Tum Kurallar');
+  // Sunucunun reddedecegi kapi CI'da ilk kosuda patlar; burada cevrimdisi yakalanir (K13 ve K19).
+  for (const [ad, liste] of [
+    ['K13', ESIK.sonar.kosullar],
+    ['K19', t.kosullar],
+  ]) {
+    const m = new Set(liste.map((k) => k.metrik));
+    for (const [a, b] of ESDEGER_METRIKLER)
+      assert.ok(!(m.has(a) && m.has(b)), `${ad}: ${a} ve ${b} ayni kapida kurulamaz`);
+  }
   const kosul = new Map(t.kosullar.map((k) => [k.metrik, k]));
   for (const [metrik, [op, taban]] of Object.entries(TABAN_K19)) {
     const k = kosul.get(metrik);
