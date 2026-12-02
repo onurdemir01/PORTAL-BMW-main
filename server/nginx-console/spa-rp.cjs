@@ -1029,7 +1029,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       belirsiz,
       // Birden cok adayli (belirsiz) tanimlarin aday uygulamalari ('<ns>|<app>', kucuk harf): RP'si
       // 'uygulanamaz' sayilan (intranet) uygulamada da tanim YOKLUGU olculemez (birlestirici okur).
-      belirsizAday: [...belirsizAday].sort(),
+      belirsizAday: [...belirsizAday].sort(varsayilanSira),
       // Dizin taramasi config taramasindan farkli gunden (PROD icin tanimsiz denmez).
       dizinFarkli,
       // O gunun trafik taramasinda host kipi ('@') satiri var mi: yoksa yeni PROD dizin
