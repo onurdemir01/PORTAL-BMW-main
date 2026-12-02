@@ -10,6 +10,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Düzeltme:** kural şemayı ve değeri birlikte maskeler (`Authorization: [REDACTED]`); `ApiKey`, yalın değer ve Bearer de tek parça. Sabit (DB'siz) kural, ilk kurulum seed'i ve var olan DB kaydı güncellendi. DB kaydı **yalnız** birebir eski desenle kaldıysa güncellenir; admin'in düzenlediği desene dokunulmaz.
 - **Test:** düzeltmeden önce kırmızıydı (değer çalışma anında üretilir). Sabit kurallar seed'le birebir eşit (MD9); bu eşitlik BEARER'in yazım farkını da buldu, yeni kurulum seed'i sabit kuralın yazımına çekildi (`gi` ile davranış aynı).
 
+### Fixed (main kapıları: cross-spawn kritik zafiyeti ve Nginx Hub Sonar bulguları, 2026-12-02, PR-G1)
+
+- **K6 (0 zafiyet):** `cross-spawn` 7.0.6 → 7.1.0 (GHSA-ghv9-86vm-4v8m, kritik; çalışma zamanında `@modelcontextprotocol/sdk` üzerinden). 7 gün dolmadan güvenlik istisnasıyla alındı: en düşük düzelten sürüm, aynı yayımcı, alt paketler aynı, kurulum betiği yok, tarball farkı yalnız Windows `cmd.exe` kaçışı; OSV'de temiz. Taban `guvenlik-tabanlari` bekçisinde (GT1), kilit geri düşemez.
+- **Sonar (K13 / K15), Nginx Hub:** sekiz düzenli ifade geri izlemesiz yazıldı (S8786): `include` / `location` argümanı `locNorm` sonrası tek boşluktan sonra okunur, yorum ilk `#`'den `indexOf` ile atılır, Nginx öneki sondaki `/`'ları döngüyle atar (`nginxOneki`, üç kopya tek yardımcıda). `filter`'a işlev sarmalanarak verilir (S7727), `reduce` başlangıç değeri alır (S6959), sürüm karşılaştırmasında boş denetimleri ayrı (K15 S6582). Davranış değişmez; çok `/` / `#` içeren girdide doğrusallık testli (SO46, SE21).
+
 ### Fixed (AWX token: 401'de yenileme + AAP 2.5+ gateway token'ı, 2026-12-02)
 
 - **Belirti:** "Maestro 3: AWX HTTP 401: Authentication credentials were not provided." Sunucu başına AWX isteğinde 401 token önbelleğini düşürmüyordu: AWX'te erken iptal edilen / reddedilen token, önbellekteki bitiş tarihine kadar her istekte gönderiliyordu.

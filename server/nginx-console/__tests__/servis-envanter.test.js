@@ -38,6 +38,8 @@
 //   SE19 capraz: ayni girdiyle Ozet (sinifKarari + yerlesim) ve Servisler (Kural B) ayni yerlesim hukmu
 //   SE20 girdi esitligi: Servisler ve Ozet uclari networkDomain'i AYNI kumeden (yalniz ARK cluster'lari,
 //        ayni fresh) okur; aksi halde ayni uygulamaya farkli hukum verilebilir
+//   SE21 ifadeler: yorum ilk '#'den satir sonuna atilir (cok '#'li satirda dogrusal); include / location
+//        argumani locNorm sonrasi tek bosluktan sonra okunur
 'use strict';
 
 const { test } = require('node:test');
@@ -1176,4 +1178,16 @@ test('SE20 Servisler ve Ozet networkDomain i ayni kumeden okur (yalniz ARK)', as
     rsMod.oku = asilRs;
     npMod.oku = asilNp;
   }
+});
+
+test("SE21 ifadeler: yorum ilk '#'den atilir, cok '#' dogrusal; include / location argumani", () => {
+  assert.deepEqual(SE.ifadeler('include  a.conf;  # yorum ; } {\nlocation   /x {\n#tamami\n}'), [
+    { tur: 'direktif', metin: 'include a.conf' },
+    { tur: 'blok', metin: 'location /x' },
+    { tur: 'kapat' },
+  ]);
+  const cok = `listen 80;${'#'.repeat(200000)}`;
+  const bas = process.hrtime.bigint();
+  assert.deepEqual(SE.ifadeler(cok), [{ tur: 'direktif', metin: 'listen 80' }]);
+  assert.ok(process.hrtime.bigint() - bas < 1_000_000_000n, 'yorum ayiklama dogrusal degil');
 });

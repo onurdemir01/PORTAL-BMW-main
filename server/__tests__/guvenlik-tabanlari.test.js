@@ -24,6 +24,11 @@
 // 2026-11-20 (is #52, 1 ihlal): express-rate-limit 8.7.3 -> 8.7.5 (XRAY-1169476). Surum 7 gun dolmadan
 // alindi: docs/GUVENLIK-0-ZAFIYET.md guvenlik duzeltmesi istisnasi (en dusuk duzelten surum, ayni
 // yayimci + SLSA provenance, tarball farki yalniz Object.create(null) duzeltmesi, yeni alt paket yok).
+//
+// 2026-12-02 (main K6 kirmizi, 1 kritik): cross-spawn 7.0.6 -> 7.1.0 (GHSA-ghv9-86vm-4v8m). Surum 7 gun
+// dolmadan alindi: docs/GUVENLIK-0-ZAFIYET.md guvenlik duzeltmesi istisnasi (en dusuk duzelten surum,
+// ayni yayimci, alt paketler ayni, kurulum betigi yok; tarball farki yalniz Windows cmd.exe kacisi ve
+// dosya tanitici kapatma; OSV'de temiz).
 'use strict';
 const { esnek } = require('./fixtures/kod-deseni.cjs');
 
@@ -64,6 +69,9 @@ const TABAN = {
   'brace-expansion': { 5: '5.0.13' },
   vite: { 8: '8.3.7' },
   semver: { 7: '7.5.2' },
+  // 7.1.0: GHSA-ghv9-86vm-4v8m (2026-12-02; kritik, cmd.exe toplu dosya kacisi). Calisma zamaninda
+  // @modelcontextprotocol/sdk uzerinden; 7 gun dolmadan guvenlik istisnasiyla alindi (asagida).
+  'cross-spawn': { 7: '7.1.0' },
 };
 
 test('GT1 guvenlik acisindan duyarli her paketin her kopyasi taban surumun ustunde', () => {
