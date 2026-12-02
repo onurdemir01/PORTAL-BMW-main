@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx Hub › SPA Uygulamaları › Envanter › Intranet: Dynatrace penceresi ve sınıf bilinmeyen başlık, 2026-12-02)
+
+- **Dynatrace 35 gün, 7 günlük sayı gibi yazılmıyor:** OpenShift'te istek (7 gün) sütunu route trafiği yokken Dynatrace'e düşer; Dynatrace penceresi üretimde 35 gün. Pencere 7 günden uzun (ya da bilinmiyor) ve istek varsa hücre "35 günde var" (uyarı) der, sayı ipucunda; son 7 günde istek olup olmadığı bilinmez. 35 günde hiç istek yoksa 7 günde de yok: "0" kalır. Pencere bilinmiyor ve istek yoksa "kısmi".
+- **Kısmi cluster kapsamı alt sınır:** Dynatrace'te cluster'ların yalnız bir kısmı ölçüldüyse (`olcum` örn. 1/2) sayı "≥ N" (uyarı), kapsam ipucunda; route yolundaki alt sınır davranışıyla aynı.
+- **Başlık sayısı sınıf bilinmeden "intranet SPA" demiyor:** SPA özeti okunamazsa "N uygulama (ağ sınıfı ölçülemedi)", yüklenirken "N uygulama (ağ sınıfı yükleniyor)".
+- Test: `spa-intranet-envanter.test.tsx` IN8 (yeni), IN1 ve IN5 başlık etiketini doğrular (sözleşme sıkılaştı). Üç mutant (uzun pencere, kısmi kapsam, hata etiketi) kırmızı, dosyalar sha256 ile birebir geri.
+
 ### Added (Nginx Hub › SPA Uygulamaları › Envanter: Intranet sekmesi, OpenShift'te istek, 2026-12-02; ADIM E)
 
 - **Intranet sekmesi (`SpaIntranetEnvanter`, Internet'in yanında):** PROD intranet Nginx filosundaki intranet SPA'ları; satır = uygulama (servis sayfası yok; iki intranet vhost'unda tanımlı uygulama tek satır). Sütunlar Uygulama, Sürüm (sunucu başına; eşitse tek sürüm), Eşitlik, OpenShift sürümü, OpenShift'te istek (7 gün), CORS, NO_CACHE. Sınıf özet satırının `agSinifi` değerinden (networkDomain kazanır; Özet ve Uygulamalar ile aynı). Filoda olup sınıfı internet olan, sınıfı ölçülemeyen ya da SPA özetinde olmayan uygulama sessizce düşmez: başlıkta "filoda +N uygulama daha (…)" ve "göster" ile etiketiyle listelenir. Özet okunamazsa bütün uygulamalar listelenir, OpenShift sütunları ölçülemedi. CORS / NO_CACHE servis vhost'u başına ölçülür; servisler farklıysa "servislerde farklı". Non-PROD sekme notunda kapsam dışı (sayı yazılmaz). Eşitleme düğmesi yok.

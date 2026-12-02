@@ -7,9 +7,11 @@
 //   IN3 OpenShift'te istek: route sayısı (kaynak OpenShift); route 0 ölçüldüyse 0; route ölçülemezse Dynatrace
 //       (kaynak Dynatrace); ikisi de yoksa ölçülemedi (0 / yok DEĞİL, kaynak yazılmaz); alt sınır "≥ N"
 //   IN4 CORS / NO_CACHE servis başına; servisler farklıysa "servislerde farklı"
-//   IN5 özet okunamazsa: tüm uygulamalar listelenir (sınıf bilinmiyor notu), OpenShift sütunları ölçülemedi
+//   IN5 özet okunamazsa: tüm uygulamalar listelenir (sınıf bilinmiyor notu), OpenShift sütunları ölçülemedi;
+//       başlık sayısı "intranet SPA" demez (sınıf ölçülemedi)
 //   IN6 kapsam notu (non-PROD sayı yazılmaz); sunucusu olmayan filo "tanımlı değil"
 //   IN7 saf: ocpIstekKarari kısa pencere / bağlantı / Dynatrace servis-yok; servisBirlesimi; esitlikBirlesik
+//   IN8 saf: Dynatrace 7 günden uzun pencere (35 gün) sayıyı 7 günlük diye yazmaz; kısmi cluster kapsamı alt sınır
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -256,6 +258,7 @@ describe('Envanter › Intranet', () => {
       satirlar().map((r) => within(r).getAllByRole('cell')[0].textContent?.split('/')[1]);
     expect(adlar()).toEqual(['alt-app', 'dyna-app', 'hic-app', 'iki-app', 'route-app']);
     expect(screen.getByTestId('intranet-sayi').textContent).toBe('5');
+    expect(screen.getByTestId('intranet-sayi-etiket').textContent).toBe('intranet SPA');
     const diger = screen.getByTestId('intranet-diger');
     expect(diger.textContent).toContain('+2 uygulama daha');
     expect(diger.textContent).toContain('1 sınıfı internet');
@@ -313,6 +316,10 @@ describe('Envanter › Intranet', () => {
     expect(satirlar()).toHaveLength(7);
     expect(screen.queryByTestId('intranet-diger')).toBeNull();
     expect(screen.queryByTestId('intranet-sinif-disi')).toBeNull();
+    expect(screen.getByTestId('intranet-sayi').textContent).toBe('7');
+    const etiket = screen.getByTestId('intranet-sayi-etiket').textContent;
+    expect(etiket).not.toContain('intranet SPA');
+    expect(etiket).toBe('uygulama (ağ sınıfı ölçülemedi)');
     expect(hucreOf('route-app', 'istek').textContent).toBe('ölçülemedi');
     expect(hucreOf('route-app', 'ocp').textContent).not.toBe('2.0.0-1-prod');
   });
@@ -391,5 +398,35 @@ describe('Envanter › Intranet', () => {
     const e = T.esitlikBirlesik(u, HOSTLAR);
     expect(e.metin).toBe('1 sunucuda farklı');
     expect(e.ipucu.startsWith('B: ')).toBe(true);
+  });
+
+  it('IN8 Dynatrace: 35 günlük sayı 7 günlük yazılmaz; kısmi cluster kapsamı alt sınır', () => {
+    const bag = (trafik: Partial<SpaOzetSatir['trafik']>) =>
+      ({ durum: 'satir', satir: ozetSatiri('x', { ocp: null, ...trafik }) }) as const;
+    // Üretim penceresi 35 gün: "var" 7 günde istek demek değil; sayı hücreye yazılmaz, uyarı tonu.
+    const uzun = T.ocpIstekKarari(bag({ istek: 'var', reqShown: 1234, pencereGun: 35 }));
+    expect([uzun.metin, uzun.ton, uzun.kaynak]).toEqual(['35 günde var', 'uyari', 'Dynatrace']);
+    expect(uzun.metin).not.toContain('1.234');
+    expect(uzun.ipucu).toContain('Son 7 günde istek olup olmadığı bilinmiyor');
+    // Pencere bilinmiyor: sayı 7 günlük yazılmaz.
+    const bilinmez = T.ocpIstekKarari(bag({ istek: 'var', reqShown: 1234, pencereGun: null }));
+    expect([bilinmez.metin, bilinmez.ton]).toEqual(['var', 'uyari']);
+    // 35 günde hiç istek yok: 7 günde de yok -> 0.
+    const uzunYok = T.ocpIstekKarari(bag({ istek: 'yok', reqShown: 0, pencereGun: 35 }));
+    expect([uzunYok.metin, uzunYok.ton]).toEqual(['0', null]);
+    // 7 gün, cluster'ların yalnız biri ölçüldü: alt sınır, kapsam ipucunda.
+    const kismi = T.ocpIstekKarari(
+      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '1/2' }),
+    );
+    expect([kismi.metin, kismi.ton]).toEqual(['≥ 1.234', 'uyari']);
+    expect(kismi.ipucu).toContain('1/2 cluster ölçüldü');
+    // 7 gün, tam kapsam: düz sayı.
+    const tam = T.ocpIstekKarari(
+      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '2/2' }),
+    );
+    expect([tam.metin, tam.ton]).toEqual(['1.234', null]);
+    expect(T.dynatraceKismi('1/2')).toBe(true);
+    expect(T.dynatraceKismi('2/2')).toBe(false);
+    expect(T.dynatraceKismi(null)).toBe(false);
   });
 });

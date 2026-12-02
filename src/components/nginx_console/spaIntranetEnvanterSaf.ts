@@ -152,33 +152,64 @@ function routeNedeni(o: NonNullable<SpaOzetSatir['trafik']['ocp']> | null | unde
   return `OpenShift: ${fmtNumber(o.olculemedi)}/${fmtNumber(o.route)} route ölçülemedi${ek}.`;
 }
 
-/** Dynatrace yedeği (route düzeyi karar veremediğinde). */
+/** Dynatrace cluster kapsamı 'ölçülen/toplam' (kisaUsage) kısmi mi: sayı yalnız ölçülen cluster'ların toplamı. */
+export function dynatraceKismi(olcum: string | null | undefined): boolean {
+  const m = /^(\d+)\/(\d+)$/.exec(olcum || '');
+  return !!m && Number(m[1]) < Number(m[2]);
+}
+
+/**
+ * Dynatrace yedeği (route düzeyi karar veremediğinde). Sütun 7 günü sorar; Dynatrace penceresi (üretimde 35 gün)
+ * 7 değilse sayı 7 günlük sayı gibi yazılmaz:
+ *   var, pencere > 7 ya da bilinmiyor -> "N günde var" (uyarı; son 7 günde istek olduğu bilinmiyor)
+ *   var, pencere < 7 ya da cluster kapsamı kısmi -> "≥ N" (alt sınır, uyarı)
+ *   yok, pencere ≥ 7 -> "0" (N günde hiç istek yok = 7 günde de yok); pencere < 7 ya da bilinmiyor -> kısmi
+ */
 function dynatraceKarari(t: SpaOzetSatir['trafik'], routeNot: string): IstekKarari {
   const pencere = t.pencereGun;
   const kisa = pencere != null && pencere < 7;
-  const pencereMetni = pencere == null ? '' : `, son ${fmtNumber(pencere)} gün`;
-  const not = `${routeNot}\nDynatrace servis çağrıları${pencereMetni}.`;
+  const uzun = pencere == null || pencere > 7;
+  const kismi = dynatraceKismi(t.olcum);
+  const pencereMetni = pencere == null ? ', pencere bilinmiyor' : `, son ${fmtNumber(pencere)} gün`;
+  const kapsam = kismi
+    ? `\nDynatrace: ${t.olcum} cluster ölçüldü; sayı yalnız ölçülenlerin toplamı.`
+    : '';
+  const not = `${routeNot}\nDynatrace servis çağrıları${pencereMetni}.${kapsam}`;
   if (t.istek === 'var') {
-    const sayi = t.reqShown == null ? 'var' : fmtNumber(t.reqShown);
-    if (kisa || t.reqShown == null)
+    if (t.reqShown == null)
+      return {
+        ...karar({ metin: 'var', ton: 'uyari', ipucu: `İstek var; sayı yok.\n${not}` }),
+        kaynak: 'Dynatrace',
+      };
+    const sayi = fmtNumber(t.reqShown);
+    if (uzun)
       return {
         ...karar({
-          metin: t.reqShown == null ? 'var' : `≥ ${sayi}`,
+          metin: pencere == null ? 'var' : `${fmtNumber(pencere)} günde var`,
           ton: 'uyari',
-          ipucu: `İstek var; pencere 7 günden kısa ya da sayı yok.\n${not}`,
+          ipucu: `${pencere == null ? 'Pencere bilinmiyor' : `${fmtNumber(pencere)} günde`}: ${sayi} istek. Son 7 günde istek olup olmadığı bilinmiyor.\n${not}`,
+        }),
+        kaynak: 'Dynatrace',
+      };
+    if (kisa || kismi)
+      return {
+        ...karar({
+          metin: `≥ ${sayi}`,
+          ton: 'uyari',
+          ipucu: `Sayı alt sınır (pencere 7 günden kısa ya da cluster'ların bir kısmı ölçüldü).\n${not}`,
         }),
         kaynak: 'Dynatrace',
       };
     return { ...karar({ metin: sayi, ipucu: `İstek var.\n${not}` }), kaynak: 'Dynatrace' };
   }
   if (t.istek === 'yok') {
-    if (kisa)
+    if (pencere == null || kisa)
       return {
         ...karar({
           metin: 'kısmi',
           ton: 'uyari',
           olcum: true,
-          ipucu: `Ölçülen ${fmtNumber(pencere)} günde istek görülmedi; 7 gün için "0" denmez.\n${not}`,
+          ipucu: `${pencere == null ? 'Ölçülen pencerede' : `Ölçülen ${fmtNumber(pencere)} günde`} istek görülmedi; 7 gün için "0" denmez.\n${not}`,
         }),
         kaynak: 'Dynatrace',
       };

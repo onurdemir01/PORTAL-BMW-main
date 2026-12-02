@@ -89,6 +89,7 @@ export default function SpaIntranetEnvanter() {
         filo={filo}
         uygulamaSayisi={uygulamalar.length}
         intranetSayisi={intranet.length}
+        sinifDurumu={ozet.durum}
         digerSayisi={diger.length}
         sayac={sayac}
         digerleri={digerleri}
@@ -100,10 +101,18 @@ export default function SpaIntranetEnvanter() {
   );
 }
 
+/** Başlık sayısının etiketi: sınıf bilinmeden filo uygulamaları "intranet SPA" diye sayılmaz. */
+const SAYI_ETIKETI: Record<OzetDurumu['durum'], string> = {
+  hazir: 'intranet SPA',
+  hata: 'uygulama (ağ sınıfı ölçülemedi)',
+  yukleniyor: 'uygulama (ağ sınıfı yükleniyor)',
+};
+
 function FiloGovdesi({
   filo,
   uygulamaSayisi,
   intranetSayisi,
+  sinifDurumu,
   digerSayisi,
   sayac,
   digerleri,
@@ -114,6 +123,8 @@ function FiloGovdesi({
   filo: NcServisFilo | null;
   uygulamaSayisi: number;
   intranetSayisi: number;
+  /** Ağ sınıfı yalnız özet hazırken bilinir; değilse sayı "intranet SPA" diye yazılmaz. */
+  sinifDurumu: OzetDurumu['durum'];
   digerSayisi: number;
   sayac: Record<T.SinifDisi, number>;
   digerleri: boolean;
@@ -146,7 +157,8 @@ function FiloGovdesi({
         <span className="tabular-nums" data-testid="intranet-sayi">
           {fmtNumber(intranetSayisi)}
         </span>{' '}
-        intranet SPA · <span className="tabular-nums">{fmtNumber(filo.hosts.length)}</span> sunucu
+        <span data-testid="intranet-sayi-etiket">{SAYI_ETIKETI[sinifDurumu]}</span> ·{' '}
+        <span className="tabular-nums">{fmtNumber(filo.hosts.length)}</span> sunucu
         {digerSayisi > 0 && (
           <span data-testid="intranet-diger">
             {' '}
