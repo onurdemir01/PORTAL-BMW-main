@@ -231,10 +231,16 @@ const FIX_ACTIONS = new Set([
 let _cache = { at: 0, value: null };
 const CACHE_MS = 60 * 1000;
 const BAYAT_MS = 15 * 60 * 1000;
+// bayatSinirsiz (yalniz App Hub) icin UST SINIR: bundan eski deger hemen DONMEZ, tam okuma beklenir
+// (okuma duserse ekran "okunamadi" der; gunlerce eski degerlendirme "var" gibi gosterilmez).
+const BAYAT_SINIRSIZ_MS = 4 * 60 * 60 * 1000;
 const YAVAS_MS = 2000;
 let _nesil = 0;
 let _ucus = null; // { nesil, p }
 let _sonOlcum = { db: 0, assess: 0 };
+// Son TAM okuma (on plan ya da arka plan) dustuyse { at, mesaj }; basarili okuma siler. Doluyken
+// bayatSinirsiz 15 dk'yi GECMEZ (OLCULEMEDI != eski deger) ve bayat yanit hatayi olcum'a yazar.
+let _sonHata = null;
 
 function onbellekSil() {
   _cache = { at: 0, value: null };
@@ -554,9 +560,11 @@ function hesapla() {
   _ucus = { nesil, p };
   p.then(
     () => {
+      _sonHata = null;
       if (_ucus?.p === p) _ucus = null;
     },
-    () => {
+    (e) => {
+      _sonHata = { at: Date.now(), mesaj: String(e?.message || e || 'okunamadi') };
       if (_ucus?.p === p) _ucus = null;
     },
   );
@@ -570,8 +578,10 @@ function hesapla() {
  * silinmis onbellek ya da fresh=true tam okumayi bekler.
  *
  * secenek.bayatSinirsiz (2026-12-02, YALNIZ Application Hub; kullanici: "uygulamaya girince 15-20 sn
- * sonra sayfa aciliyor"): onbellek DOLUYSA 15 dk'dan eski de olsa hemen doner (kaynak 'bayat', yasMs
- * ile) ve arkada tek tazeleme baslar. Server Hub'in kendi ekrani ve yazma kapilari bu secenegi
+ * sonra sayfa aciliyor"): onbellek DOLUYSA 15 dk'dan eski de olsa (BAYAT_SINIRSIZ_MS'e kadar) hemen
+ * doner (kaynak 'bayat', yasMs ile) ve arkada tek tazeleme baslar. Son tam okuma DUSTUYSE 15 dk'yi
+ * gecmez: tam okuma beklenir, o da duserse cagiran "okunamadi" der. Bayat yanitta son okuma hatasi
+ * olcum.tazelemeHatasi'nda (yoksa null). Server Hub'in kendi ekrani ve yazma kapilari bu secenegi
  * KULLANMAZ (15 dk siniri onlar icin aynen). Silinmis onbellek (is bitti / seviye degisti) ve
  * fresh=true yine tam okumayi bekler: nesil sozlesmesi degismez.
  */
@@ -582,10 +592,12 @@ async function getAssessment(fresh, olcum, secenek) {
     if (olcum) Object.assign(olcum, { kaynak: 'onbellek', ...yasBilgisi() });
     return _cache.value;
   }
-  if (!fresh && _cache.value && (yas < BAYAT_MS || secenek?.bayatSinirsiz === true)) {
+  const sinirsiz = secenek?.bayatSinirsiz === true && _sonHata === null && yas < BAYAT_SINIRSIZ_MS;
+  if (!fresh && _cache.value && (yas < BAYAT_MS || sinirsiz)) {
     const bilgi = yasBilgisi();
+    const tazelemeHatasi = _sonHata ? _sonHata.mesaj : null;
     hesapla().catch((e) => console.warn('[ServerHub] arka plan tazelemesi dustu:', e?.message));
-    if (olcum) Object.assign(olcum, { kaynak: 'bayat', ...bilgi });
+    if (olcum) Object.assign(olcum, { kaynak: 'bayat', ...bilgi, tazelemeHatasi });
     return _cache.value;
   }
   const v = await hesapla();
@@ -1705,11 +1717,13 @@ module.exports = {
   ARG_FARK_IFADE,
   CACHE_MS,
   BAYAT_MS,
+  BAYAT_SINIRSIZ_MS,
   _autoStart,
   _onbellekSifirlaForTest: () => {
     _cache = { at: 0, value: null };
     _nesil = 0;
     _ucus = null;
+    _sonHata = null;
     _semaBellek = null;
     _autoStart = require('./autostart-dogrulama.cjs').kur();
   },

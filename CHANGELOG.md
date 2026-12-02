@@ -12,6 +12,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **Web keşfinin filo okuması paylaşılır (yalnız App Hub):** `discover(base, db, { filoOnbellek: true })` sertifika envanteri, en yeni vhost'lar ve IP'leri 60 sn tek uçuşla paylaşır; yalnız üçü de başarılı okuma tutulur (vhost okunamazsa trafik "okunamadı" kalır ve bir sonraki çağrı yeniden dener). Retirement kayıt / onay / tazeleme yolu her çağrıda taze okur (davranış değişmedi). İki şema sorgusu artık paralel.
 - **OpenShift:** cluster kataloğu envanterle aynı anda; namespace başına `ocp_app_cache` okuması sıralı yerine en çok 6 paralel (sonuç satırına bağlı); canlı okuma / saatlik filo `ocpDetay` ile aynı anda; son koşu durumu istek başına bir kez okunur.
 - Test: `app-hub-hiz.test.js` HZ1-HZ8, `discover-filo-onbellek.test.js` FO1-FO7, `onbellek-hiz.test.js` HZ10, `okuma-suresi.test.tsx` OS1-OS4. On iki mutant (bayatSinirsiz, kapasite / JVM okumasının keşfi beklemesi, OCP eşzamanlılığı, yavaş log eşiği, `okundu` anı, Server Hub seçeneği iki yönde, filo önbelleği açık / kapalı / eksik okumayı tutma, son koşu tekrar okuması) kırmızı, dosyalar sha256 ile birebir geri.
+- **İnceleme düzeltmeleri (2026-12-02):**
+  - Bayat Server Hub değerlendirmesinin App Hub'daki kullanımına **üst sınır** (4 saat) kondu; son tam okuma (ön plan ya da arka plan) düştüyse 15 dk'yı geçen değer artık gösterilmez, tam okuma beklenir ve o da düşerse bölüm "okunamadı" der. 15 dk içindeki bayat değer gösterilirken son tazeleme düştüyse JBoss ekranı bunu uyarı tonunda söyler ("Server Hub tazelenemedi" + hata). Not artık süre vaat etmez ("tamamlanınca Yenile güncel hali getirir").
+  - Toplu JVM Karşılaştırma, bayat değerlendirmeyi uyarılarda yaşıyla söyler (eskiden sessizdi).
+  - Envanterde olmayan JBoss uygulaması (404) yine Server Hub değerlendirmesini / keşfi beklemeden döner (paralelleştirmeyle gelen gerileme).
+  - **WAS:** sertifika envanteri indeksi 60 sn tek uçuşla paylaşılır (yalnız başarılı okuma tutulur; okunamazsa "okunamadı" ve sonraki istek yeniden dener). Eşleşme sorgusu değişmedi. WAS yolunda bundan başka hızlandırma yok; diğer WAS adımları yalnız ölçülür.
+  - Ölçüm kırılımı: `assessment` taze ise Server Hub `db` / `assess` süreleri, `discover` için şema / sorgu / buildTargets süreleri ve kullanılan filo okumasının kendi süresi Server-Timing açıklamasında ve yavaş log satırında.
+  - Test: HZ9-HZ14 (app-hub-hiz), FO8-FO9, HZ11-HZ12 (onbellek-hiz), JK18, OS5. On yedi sunucu mutantı + bir UI mutantı kırmızı, dosyalar sha256 ile birebir geri.
 
 ### Fixed (Nginx Hub › SPA Uygulamaları › Envanter › Intranet: Dynatrace penceresi ve sınıf bilinmeyen başlık, 2026-12-02)
 

@@ -334,6 +334,17 @@ function uygulamaKarsilastir(istenen, detay, secim) {
     uyarilar.push(
       `Keşif okunamadı (${kaynaklar.kesif.hata}); ortam yalnız envanter kaydından okundu.`,
     );
+  // App Hub hizi icin Server Hub degerlendirmesi bayat kullanildiysa (2026-12-02) karsilastirma da
+  // bunu soyler; tek uygulama ekranindaki not buraya tasinmiyordu.
+  const shDeg = kaynaklar.serverHub?.degerlendirme;
+  if (!shHata && shDeg?.kaynak === 'bayat') {
+    const yas = shDeg.yasDk != null ? `${shDeg.yasDk} dk önceki` : 'bayat';
+    uyarilar.push(
+      `JVM durumu ve argümanları ${yas} Server Hub değerlendirmesinden${
+        shDeg.tazelemeHatasi ? `; son tazeleme düştü (${shDeg.tazelemeHatasi})` : ''
+      }.`,
+    );
+  }
 
   const gruplar = new Map();
   const bilinmeyen = [];

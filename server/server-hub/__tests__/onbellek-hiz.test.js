@@ -12,6 +12,10 @@
 //   HZ9 tek sunucu JVM agir sorgusu MAX(scan_date) alt sorgusunu da o sunucuyla daraltir
 //   HZ10 bayatSinirsiz (yalniz App Hub, 2026-12-02): dolu onbellek 15 dk'dan eski de olsa HEMEN doner
 //        (kaynak bayat + yasMs), arkada tek tazeleme; secenegsiz cagri yine bekler; silinmis onbellek bekler
+//   HZ11 bayatSinirsiz + son tazeleme DUSTU: 15 dk icinde bayat deger hatayla doner (tazelemeHatasi);
+//        15 dk'dan eskiyse eski deger DONMEZ, tam okuma beklenir ve reddeder (ekran "okunamadi");
+//        basarili okuma hatayi siler
+//   HZ12 bayatSinirsiz ust siniri: BAYAT_SINIRSIZ_MS'den eski deger hemen donmez, tam okuma beklenir
 // Her test 10 sn, her HTTP istegi 5 sn ile sinirli: bozuk onbellek suiti kilitlemez, kirmizi yapar.
 'use strict';
 
@@ -198,6 +202,78 @@ test('HZ10 bayatSinirsiz: 15 dk dan eski dolu onbellek hemen doner, yasi tasinir
   assert.equal(o2.kaynak, 'taze');
   assert.equal(o2.yasMs, 0);
   assert.equal(okuma, 3);
+});
+
+test('HZ11 bayatSinirsiz: son tazeleme dustuyse eski deger var gibi sunulmaz', async () => {
+  const ilk = await SH.getAssessment(false);
+  const uyari = console.warn;
+  console.warn = () => {};
+  try {
+    saat += 20 * 60 * 1000;
+    hataVer = true;
+    const o = {};
+    // Hata henuz bilinmiyor: bayat deger doner, arkada tazeleme baslar ve DUSER.
+    assert.equal(await SH.getAssessment(false, o, { bayatSinirsiz: true }), ilk);
+    assert.equal(o.tazelemeHatasi, null);
+    await bekle();
+    await bekle();
+    // 15 dk'dan eski + son okuma dustu: tam okuma beklenir, o da duser (eski deger DONMEZ).
+    await assert.rejects(SH.getAssessment(false, {}, { bayatSinirsiz: true }), /DB yok/);
+    saat += 24 * 60 * 60 * 1000;
+    await assert.rejects(SH.getAssessment(false, {}, { bayatSinirsiz: true }), /DB yok/);
+    // DB geri geldi: basarili okuma hatayi siler; 15 dk icindeki bayat yanit hata tasimaz.
+    hataVer = false;
+    const taze = await SH.getAssessment(false, {}, { bayatSinirsiz: true });
+    assert.notEqual(taze, ilk);
+    saat += 2 * 60 * 1000;
+    const o1 = {};
+    assert.equal(await SH.getAssessment(false, o1, { bayatSinirsiz: true }), taze);
+    assert.equal(o1.kaynak, 'bayat');
+    assert.equal(o1.tazelemeHatasi, null, 'basarili okuma eski hatayi silmedi');
+    await bekle();
+    await bekle();
+    const yeni = await SH.getAssessment(false);
+    assert.notEqual(yeni, taze, 'arka plan tazelemesi yazmadi');
+    // 15 dk icinde arka plan tazelemesi duserse bayat deger doner ama hata olcum'a yazilir.
+    saat += 5 * 60 * 1000;
+    hataVer = true;
+    await SH.getAssessment(false, {}, { bayatSinirsiz: true });
+    await bekle();
+    await bekle();
+    const o2 = {};
+    assert.equal(await SH.getAssessment(false, o2, { bayatSinirsiz: true }), yeni);
+    assert.equal(o2.kaynak, 'bayat');
+    assert.equal(o2.tazelemeHatasi, 'DB yok');
+  } finally {
+    console.warn = uyari;
+  }
+});
+
+test('HZ12 bayatSinirsiz ust siniri asilinca tam okuma beklenir', async () => {
+  const ilk = await SH.getAssessment(false);
+  saat += SH.BAYAT_SINIRSIZ_MS - 1000;
+  const o = {};
+  assert.equal(await SH.getAssessment(false, o, { bayatSinirsiz: true }), ilk);
+  assert.equal(o.kaynak, 'bayat');
+  await bekle();
+  await bekle();
+  // Arka plan okumasi onbellegi tazeledi; yeniden ust sinirin otesine gec.
+  const ikinci = await SH.getAssessment(false);
+  saat += SH.BAYAT_SINIRSIZ_MS + 1000;
+  let coz;
+  kapi = new Promise((r) => (coz = r));
+  let bitti = false;
+  const o2 = {};
+  const p = SH.getAssessment(false, o2, { bayatSinirsiz: true }).then((v) => {
+    bitti = true;
+    return v;
+  });
+  await bekle();
+  assert.equal(bitti, false, 'ust sinirdan eski deger beklenmeden dondu');
+  coz();
+  kapi = null;
+  assert.notEqual(await p, ikinci);
+  assert.equal(o2.kaynak, 'taze');
 });
 
 test('HZ4 tek ucus', async () => {

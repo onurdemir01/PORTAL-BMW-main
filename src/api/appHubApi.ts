@@ -159,6 +159,8 @@ export interface HubDegerlendirme {
   yasMs: number | null;
   yasDk: number | null;
   hesaplandi: string | null;
+  /** Son Server Hub tam okumasi dustuyse hata metni (bayat deger gosteriliyor, tazelenemedi). */
+  tazelemeHatasi?: string | null;
 }
 
 export interface JbossDetay {

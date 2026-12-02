@@ -9,6 +9,13 @@
 //   HZ5 OCP: canli okuma / saatlik filo ocpDetay ile ayni anda baslar; son kosu durumu BIR kez okunur
 //   HZ6 uc: Server-Timing + govde `sureler`; onbellekten donen yanit 'onbellek' der ve okundu = uretim ani
 //   HZ7 uc: toplam YAVAS_MS'i asarsa tek satir '[AppHub] yavas detay ...'; onbellek yaniti loglanmaz
+//   HZ9 envanterde yok (404): assessment / discover beklenmeden null doner
+//   HZ10 uc: suren okumaya katilan ikinci istek 'ortak' der
+//   HZ11 OCP: cluster katalogu envanter sorgusu bitmeden baslar (olay sirasi)
+//   HZ12 OCP: cluster katalogu okunamazsa kaynaklar.clusterKatalogu.hata dolu (sessiz bos degil)
+//   HZ13 WAS: sertifika indeksi 60 sn paylasilir (tek okuma); okunamazsa onbellege alinmaz, "okunamadi"
+//   HZ14 taze Server Hub alt sureleri (db / assess) ve discover ic kirilimi Server-Timing + logda;
+//        son tazeleme hatasi kaynaklar.serverHub.degerlendirme'ye tasinir
 // Sahte DB'ler kapili (deferred): siralama zamana degil olaylara bakar, test kirilgan degil.
 'use strict';
 
@@ -44,6 +51,12 @@ const D = {
   sonKosuOkuma: 0,
   saatKaydir: 0,
   mwKaydir: 0,
+  mwBos: false,
+  cixHata: null,
+  cert: 0,
+  certDus: false,
+  shOlcum: null,
+  discSummary: null,
 };
 function sifirla() {
   D.olay = [];
@@ -54,6 +67,12 @@ function sifirla() {
   D.getApps = { anlik: 0, tepe: 0 };
   D.sonKosuOkuma = 0;
   D.mwKaydir = 0;
+  D.mwBos = false;
+  D.cixHata = null;
+  D.cert = 0;
+  D.certDus = false;
+  D.shOlcum = null;
+  D.discSummary = null;
 }
 async function kapidan(ad) {
   D.olay.push(`${ad}-basla`);
@@ -67,7 +86,27 @@ sahte(require.resolve('../../inventory/mssql.cjs'), {
     if (t.includes('FROM dbo.MWAppsInventory')) {
       await kapidan('mw');
       D.saatKaydir += D.mwKaydir;
+      if (D.mwBos) return { recordset: [] };
       return { recordset: HOSTLAR.map((h) => ({ app: 'MUSTERI', host: h, env: 'Production' })) };
+    }
+    if (t.includes('FROM dbo.WASAppsInventory'))
+      return { recordset: HOSTLAR.map((h) => ({ app: 'MUSTERIWAS', host: h, env: 'PROD' })) };
+    if (t.includes('FROM dbo.BMW_Certificates_Inventory')) {
+      D.cert += 1;
+      if (D.certDus) throw new Error('sertifika tablosu yok');
+      return {
+        recordset: [
+          {
+            host: 'ORJBWP01',
+            ip: '',
+            port: '443',
+            server_name: 'musteriwas.example.test',
+            conf_file: 'a.conf',
+            product: 'IHS',
+            env: 'PROD',
+          },
+        ],
+      };
     }
     if (t.includes('FROM dbo.Inventory')) {
       await kapidan('kapasite');
@@ -88,8 +127,11 @@ sahte(require.resolve('../../inventory/mssql.cjs'), {
 });
 sahte(require.resolve('../../db/index.cjs'), {
   query: async (t) => {
-    if (t.includes('ocp_cluster_index'))
+    if (t.includes('ocp_cluster_index')) {
+      await kapidan('cluster');
+      if (D.cixHata) throw new Error(D.cixHata);
       return { rows: [{ env: 'PROD', tenant: 't', cluster_name: 'c1', display: null }] };
+    }
     if (t.includes('app_hub_ocp_canli')) {
       await kapidan('canli');
       return { rows: [] };
@@ -112,7 +154,10 @@ sahte(require.resolve('../../retirement/discover.cjs'), {
     await kapidan('discover');
     return {
       targets: [],
-      summary: { trafik: null, filoOkuma: { kaynak: 'onbellek', yasMs: 30000 } },
+      summary: D.discSummary || {
+        trafik: null,
+        filoOkuma: { kaynak: 'onbellek', yasMs: 30000 },
+      },
     };
   },
 });
@@ -129,11 +174,14 @@ sahte(require.resolve('../../server-hub/index.cjs'), {
     await kapidan('assessment');
     if (D.shHata) throw new Error(D.shHata);
     if (olcum)
-      Object.assign(olcum, {
-        kaynak: 'bayat',
-        yasMs: 20 * 60 * 1000,
-        hesaplandi: '2026-12-02T08:00:00.000Z',
-      });
+      Object.assign(
+        olcum,
+        D.shOlcum || {
+          kaynak: 'bayat',
+          yasMs: 20 * 60 * 1000,
+          hesaplandi: '2026-12-02T08:00:00.000Z',
+        },
+      );
     return {
       latestScan: '2026-12-02',
       capraz: { retirement: { okunamadi: false } },
@@ -204,6 +252,7 @@ test('HZ2 Server Hub bayatSinirsiz, discover filoOnbellek; bayatlik ve adim sure
     yasMs: 20 * 60 * 1000,
     yasDk: 20,
     hesaplandi: '2026-12-02T08:00:00.000Z',
+    tazelemeHatasi: null,
   });
   assert.equal(d.kaynaklar.serverHub.hata, null);
   assert.deepEqual(d.kaynaklar.kesif.filoOkuma, { kaynak: 'onbellek', yasMs: 30000 });
@@ -332,4 +381,148 @@ test('HZ8 zamanlayici: reddeden adim hata isaretli, soz degismeden reddeder', as
   const a = z.ozet().adimlar;
   assert.equal(a[0].hata, true);
   assert.equal(a[1].kaynak, 'k');
+});
+
+test('HZ9 envanterde yok: assessment ve discover beklenmeden null', async () => {
+  sifirla();
+  D.mwBos = true;
+  for (const k of ['assessment', 'discover']) D.kapi[k] = ertele();
+  let sonuc = 'bekliyor';
+  const p = V.jbossDetay('YOKUYGULAMA').then((d) => (sonuc = d));
+  await tur();
+  assert.equal(sonuc, null, `404 yolu assessment / discover beklendi: ${D.olay}`);
+  assert.ok(!D.olay.includes('assessment-bitti'));
+  D.kapi.assessment.coz();
+  D.kapi.discover.coz();
+  await p;
+});
+
+test('HZ10 uc: suren okumaya katilan ikinci istek ortak der', async () => {
+  sifirla();
+  _ic._onbellek.clear();
+  D.kapi.discover = ertele();
+  const a = _ic.onbellekKaydi('jboss|MUSTERI', false, async () => {
+    const z = V.zamanlayici();
+    return { deger: await V.jbossDetay('MUSTERI', z), sureler: z.ozet() };
+  });
+  await tur();
+  const b = _ic.onbellekKaydi('jboss|MUSTERI', false, () => {
+    throw new Error('ikinci okuma baslatildi');
+  });
+  D.kapi.discover.coz();
+  const [x, y] = await Promise.all([a, b]);
+  assert.equal(x.kaynak, 'taze');
+  assert.equal(y.kaynak, 'ortak');
+  assert.equal(y.deger, x.deger);
+  assert.equal(y.at, x.at);
+  _ic._onbellek.clear();
+});
+
+test('HZ11 OCP: cluster katalogu envanter sorgusu bitmeden baslar', async () => {
+  sifirla();
+  D.ocpSatir = 2;
+  D.kapi.ocpEnvanter = ertele();
+  D.kapi.cluster = ertele();
+  try {
+    const p = V.ocpDetay('musteri-api', V.zamanlayici());
+    await tur();
+    assert.ok(D.olay.includes('cluster-basla'), `katalog envanteri bekledi: ${D.olay}`);
+    assert.ok(!D.olay.includes('ocpEnvanter-bitti'));
+    D.kapi.ocpEnvanter.coz();
+    D.kapi.cluster.coz();
+    const d = await p;
+    assert.equal(d.yerler.length, 2);
+    assert.equal(d.yerler[0].katalogda, true);
+  } finally {
+    D.ocpSatir = 8;
+  }
+});
+
+test('HZ12 OCP: cluster katalogu okunamazsa hata kaynakta, satir katalogda degil', async () => {
+  sifirla();
+  D.ocpSatir = 2;
+  D.cixHata = 'katalog tablosu yok';
+  try {
+    const d = await V.ocpDetay('musteri-api', V.zamanlayici());
+    assert.equal(d.kaynaklar.clusterKatalogu.hata, 'katalog tablosu yok');
+    assert.equal(d.yerler.length, 2);
+    for (const y of d.yerler) {
+      assert.equal(y.katalogda, false);
+      assert.equal(y.onbellek, null);
+    }
+  } finally {
+    D.ocpSatir = 8;
+  }
+});
+
+test('HZ13 WAS: sertifika indeksi paylasilir; okunamazsa onbellege alinmaz', async () => {
+  sifirla();
+  V._ic.sertifikaSifirlaForTest();
+  D.certDus = true;
+  const kotu = await V.wasDetay('MUSTERIWAS');
+  assert.equal(kotu.kaynaklar.web.hata, 'sertifika tablosu yok');
+  D.certDus = false;
+  const z1 = V.zamanlayici();
+  const [a, b] = await Promise.all([
+    V.wasDetay('MUSTERIWAS', z1),
+    V.wasDetay('MUSTERIWAS', V.zamanlayici()),
+  ]);
+  assert.equal(D.cert, 2, `sertifika ${D.cert} kez okundu (hata tutulmaz, sonra tek ucus)`);
+  assert.equal(a.kaynaklar.web.hata, null);
+  assert.deepEqual(a.sunucular, b.sunucular);
+  const z2 = V.zamanlayici();
+  await V.wasDetay('MUSTERIWAS', z2);
+  assert.equal(D.cert, 2, '60 sn icinde yeniden okundu');
+  const web = (z) => z.ozet().adimlar.find((x) => x.ad === 'web');
+  assert.equal(web(z1).kaynak, 'taze');
+  assert.equal(web(z2).kaynak, 'onbellek');
+  const asilNow = Date.now;
+  const t = asilNow();
+  Date.now = () => t + V._ic.SERTIFIKA_MS + 1;
+  try {
+    await V.wasDetay('MUSTERIWAS');
+  } finally {
+    Date.now = asilNow;
+  }
+  assert.equal(D.cert, 3, '60 sn sonra yeniden okunmadi');
+  V._ic.sertifikaSifirlaForTest();
+});
+
+test('HZ14 taze Server Hub ve discover ic kirilimi Server-Timing ve logda', async () => {
+  sifirla();
+  _ic._onbellek.clear();
+  D.shOlcum = { kaynak: 'taze', yasMs: 0, db: 4800, assess: 210, hesaplandi: null };
+  D.discSummary = {
+    trafik: null,
+    filoOkuma: { kaynak: 'taze', yasMs: 0, okumaMs: 2900 },
+    sureler: { semaMs: 40, sorguMs: 3000, hesapMs: 150 },
+  };
+  const asilNow = Date.now;
+  const asilWarn = console.warn;
+  const uyarilar = [];
+  D.saatKaydir = 0;
+  D.mwKaydir = _ic.YAVAS_MS + 500;
+  Date.now = () => asilNow() + D.saatKaydir;
+  console.warn = (...x) => uyarilar.push(x.join(' '));
+  let a;
+  try {
+    a = await istek('/uygulama/jboss/MUSTERI');
+  } finally {
+    Date.now = asilNow;
+    console.warn = asilWarn;
+    _ic._onbellek.clear();
+  }
+  assert.match(a.baslik, /assessment;dur=\d+;desc="taze db=4800 assess=210"/);
+  assert.match(
+    a.baslik,
+    /discover;dur=\d+;desc="filo taze sema=40 sorgu=3000 hesap=150 filoOkuma=2900"/,
+  );
+  const yavas = uyarilar.find((x) => x.startsWith('[AppHub] yavas detay'));
+  assert.match(yavas, /assessment:\d+\(taze;db=4800,assess=210\)/);
+  assert.match(yavas, /discover:\d+\(sema=40,sorgu=3000,hesap=150,filoOkuma=2900\)/);
+  sifirla();
+  D.shOlcum = { kaynak: 'bayat', yasMs: 300000, hesaplandi: null, tazelemeHatasi: 'DB yok' };
+  const d = await V.jbossDetay('MUSTERI');
+  assert.equal(d.kaynaklar.serverHub.degerlendirme.tazelemeHatasi, 'DB yok');
+  assert.equal(d.kaynaklar.serverHub.degerlendirme.yasDk, 5);
 });

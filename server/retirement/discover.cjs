@@ -833,6 +833,7 @@ function filoWebOku(query, tekrarSel) {
       }),
   ]).then(([certs, vhosts, ips]) => ({
     at,
+    okumaMs: Date.now() - at,
     certs,
     vhosts,
     ips,
@@ -878,6 +879,8 @@ async function discover(base, db, opts) {
   // hubUnavailable=true ve hicbir hedefe hub verisi baglanmaz (ekran "okunamadi" der).
   // Iki sema sorgusu birbirinden bagimsiz: PARALEL (2026-12-02; sonuc ve hata yolu ayni).
   let hubError = null;
+  // Yalniz OLCUM (2026-12-02, App Hub Server-Timing): sema / sorgu / buildTargets sureleri; karar degistirmez.
+  const t0 = Date.now();
   const [jvmCols, vhCols] = await Promise.all([
     query(`SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Jvms')`)
       .then((r) => (r.recordset || []).map((c) => String(c.name).toLowerCase()))
@@ -903,6 +906,7 @@ async function discover(base, db, opts) {
     .concat(jvmCols?.includes('cfg_ports') ? ['cfg_ports'] : [])
     .map((c) => `t.${c}`)
     .join(', ');
+  const t1 = Date.now();
   const [inv, filo, jvms] = await Promise.all([
     query(
       `SELECT DISTINCT app, host, env, domain, jboss_version, app_path, status FROM dbo.MWAppsInventory WHERE app = @b OR app LIKE @b + '-_'`,
@@ -925,11 +929,13 @@ async function discover(base, db, opts) {
             return [];
           }),
   ]);
+  const t2 = Date.now();
   const trafikError = filo.trafikError;
   const out = buildTargets(base, inv, filo.certs, jvms, filo.vhosts, filo.ips);
   out.summary.hubUnavailable = hubError != null;
-  // Filo web okumasinin kaynagi ve yasi (taze | ortak | onbellek); yalniz bilgi, karar degistirmez.
-  out.summary.filoOkuma = { kaynak: filo.kaynak, yasMs: filo.yasMs };
+  // Filo web okumasinin kaynagi, yasi ve (o okumanin) suresi; yalniz bilgi, karar degistirmez.
+  out.summary.filoOkuma = { kaynak: filo.kaynak, yasMs: filo.yasMs, okumaMs: filo.okumaMs };
+  out.summary.sureler = { semaMs: t1 - t0, sorguMs: t2 - t1, hesapMs: Date.now() - t2 };
   // TRAFIK OZETI: kayit acma ekraninin uyari sorusu bunu okuyor. Uc sayi AYRI tutulur -
   // "olculemedi" ne "var" ne "yok" kovasina katilir.
   const tumWeb = out.targets.flatMap((t) => t.web || []);

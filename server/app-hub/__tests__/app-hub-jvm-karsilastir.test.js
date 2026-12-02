@@ -1,4 +1,4 @@
-// server/app-hub/__tests__/app-hub-jvm-karsilastir.test.js - JK1..JK17 (2026-11-16).
+// server/app-hub/__tests__/app-hub-jvm-karsilastir.test.js - JK1..JK18 (2026-11-16).
 //
 // Application Hub: toplu JBoss JVM argumani karsilastirmasi (salt okunur).
 // Kilitler:
@@ -21,6 +21,7 @@
 //   JK15 kesik arguman ('...+N'): belirtec arguman degil; kesik JVM'de olmayan anahtar eksik sayilmaz
 //   JK16 normallestirme belirtec sinirinda; JVM adi harf duyarli; ham/normal cogunluk catisirsa sapan belirsiz
 //   JK17 ortam: taninmayan etiket ve kesif hatasi uyarida; Server Hub hatasi neden metninde
+//   JK18 bayat Server Hub degerlendirmesi (App Hub hizi, 2026-12-02) uyarida yasiyla soylenir
 'use strict';
 
 const { test } = require('node:test');
@@ -673,4 +674,47 @@ test('JK17 ortam: taninmayan etiket ve kesif hatasi uyarida; Server Hub hatasi n
   );
   assert.equal(sh.durum, 'OLCULEMEDI');
   assert.match(sh.gruplar[0].neden, /Server Hub okunamadı: TBMWANS/);
+});
+
+test('JK18 bayat Server Hub degerlendirmesi uyarida yasiyla; taze ise uyari yok', () => {
+  const sunucular = [
+    sunucu('OPJBAP01', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g')]),
+    sunucu('OPJBAP02', 'PROD', 8, [jvm('MUSTERI', 8, '-Xmx4g')]),
+  ];
+  const sec = { ortam: 'PROD', nesil: 'hepsi' };
+  const bayat = uygulamaKarsilastir(
+    'MUSTERI',
+    detay(sunucular, {
+      kaynaklar: {
+        serverHub: { hata: null, degerlendirme: { kaynak: 'bayat', yasMs: 5400000, yasDk: 90 } },
+      },
+    }),
+    sec,
+  );
+  assert.equal(bayat.durum, 'ESIT');
+  assert.ok(
+    bayat.uyarilar.some((u) => /90 dk önceki Server Hub değerlendirmesinden/.test(u)),
+    JSON.stringify(bayat.uyarilar),
+  );
+  const hatali = uygulamaKarsilastir(
+    'MUSTERI',
+    detay(sunucular, {
+      kaynaklar: {
+        serverHub: {
+          hata: null,
+          degerlendirme: { kaynak: 'bayat', yasDk: 3, tazelemeHatasi: 'DB yok' },
+        },
+      },
+    }),
+    sec,
+  );
+  assert.ok(hatali.uyarilar.some((u) => /son tazeleme düştü \(DB yok\)/.test(u)));
+  const taze = uygulamaKarsilastir(
+    'MUSTERI',
+    detay(sunucular, {
+      kaynaklar: { serverHub: { hata: null, degerlendirme: { kaynak: 'taze', yasMs: 0 } } },
+    }),
+    sec,
+  );
+  assert.deepEqual(taze.uyarilar, []);
 });

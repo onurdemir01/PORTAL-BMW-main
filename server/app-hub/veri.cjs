@@ -384,7 +384,10 @@ async function jbossDetay(adHam, zaman) {
       (d) => ({ d, hata: null }),
       (e) => ({ d: null, hata: hataMetni(e) }),
     ),
-    (r) => (r.d?.summary?.filoOkuma ? { filo: r.d.summary.filoOkuma } : {}),
+    (r) => ({
+      ...(r.d?.summary?.filoOkuma ? { filo: r.d.summary.filoOkuma } : {}),
+      ...(r.d?.summary?.sureler ? { ic: r.d.summary.sureler } : {}),
+    }),
   );
   const retP = z.olc('retirement', retirementOku());
   // Server Hub: degerlendirme onbellekten; agir JVM kolonlari yalniz bu uygulamanin sunuculari
@@ -400,7 +403,14 @@ async function jbossDetay(adHam, zaman) {
         );
       })
       .catch((e) => ({ sh: null, a: null, hata: hataMetni(e) })),
-    () => ({ kaynak: shOlcum.kaynak || null, yasMs: shOlcum.yasMs ?? null }),
+    () => ({
+      kaynak: shOlcum.kaynak || null,
+      yasMs: shOlcum.yasMs ?? null,
+      // Taze okumada Server Hub'in kendi alt sureleri (DB okumasi / degerlendirme CPU'su).
+      ...(shOlcum.kaynak === 'taze'
+        ? { ic: { dbMs: Number(shOlcum.db) || 0, assessMs: Number(shOlcum.assess) || 0 } }
+        : {}),
+    }),
   );
   const hostlarP = mwP.then((mw) => [...new Set(mw.rows.map((r) => U(r.host)).filter(Boolean))]);
   const kapP = hostlarP.then((hostlar) => z.olc('kapasite', kapasiteOku(hostlar)));
@@ -417,15 +427,11 @@ async function jbossDetay(adHam, zaman) {
     }
   });
 
-  const [mw, disc, retTaze, shR, kap, agirR] = await Promise.all([
-    mwP,
-    discP,
-    retP,
-    shP,
-    kapP,
-    agirP,
-  ]);
+  // ENVANTERDE YOK (404): diger adimlar beklenmeden doner (eskiden assessment'tan ONCE donuyordu;
+  // soguk Server Hub onbelleginde 404 tam degerlendirmeyi beklemesin). Baslamis sozler reddetmez.
+  const mw = await mwP;
   if (!mw.hata && !mw.rows.length) return null;
+  const [disc, retTaze, shR, kap, agirR] = await Promise.all([discP, retP, shP, kapP, agirP]);
 
   const hostlar = [...new Set(mw.rows.map((r) => U(r.host)).filter(Boolean))];
 
@@ -443,6 +449,7 @@ async function jbossDetay(adHam, zaman) {
       yasMs: typeof shOlcum.yasMs === 'number' ? shOlcum.yasMs : null,
       yasDk: dkMetni(shOlcum.yasMs),
       hesaplandi: shOlcum.hesaplandi || null,
+      tazelemeHatasi: shOlcum.tazelemeHatasi || null,
     };
     if (a.tableMissing) hub.hata = 'Server Hub tablolari bulunamadi.';
     const { hedefHostlar, agirlar } = agirR;
@@ -689,6 +696,52 @@ function wasSunucuBilgisi(oz, ad) {
   };
 }
 
+// WAS WEB ESLEMESI ICIN SERTIFIKA INDEKSI (2026-12-02, kullanici: "uygulamaya girince 15-20 sn sonra
+// sayfa aciliyor"): wasDetay her istekte BMW_Certificates_Inventory'nin TAMAMINI okuyup indeksliyordu.
+// Indeks SERTIFIKA_MS (60 sn; App Hub detay onbellegi ve discover filo okumasiyla ayni) paylasilir, tek
+// ucus. YALNIZ basarili okuma tutulur: okunamazsa bu istek "okunamadi" der, sonraki istek yeniden dener
+// (OLCULEMEDI != YOK). Eslesme sorgusu (UPPER(host) / harmanlama) DEGISMEDI; indeks salt okunur kullanilir
+// (matchWebForApp yeni nesne uretir, wasDetay satirlari kopyalar).
+const SERTIFIKA_MS = 60 * 1000;
+let _sertifika = null; // { at, ucus, ix }
+
+function sertifikaIndeksi() {
+  const f = _sertifika;
+  if (f) {
+    if (f.ucus) return f.ucus.then((r) => (r.hata ? r : { ...r, kaynak: 'ortak' }));
+    if (Date.now() - f.at < SERTIFIKA_MS)
+      return Promise.resolve({
+        ix: f.ix,
+        hata: null,
+        kaynak: 'onbellek',
+        yasMs: Math.max(0, Date.now() - f.at),
+      });
+  }
+  const kayit = { at: Date.now(), ucus: null, ix: null };
+  kayit.ucus = guvenli(
+    `SELECT host, ip, port, server_name, conf_file, product, env FROM dbo.BMW_Certificates_Inventory`,
+  )
+    .then((certs) => {
+      if (certs.hata) return { ix: null, hata: certs.hata, kaynak: 'taze', yasMs: 0 };
+      return {
+        ix: require('../audit/web-app.cjs').buildCertIndex(certs.rows),
+        hata: null,
+        kaynak: 'taze',
+        yasMs: 0,
+      };
+    })
+    .catch((e) => ({ ix: null, hata: hataMetni(e), kaynak: 'taze', yasMs: 0 }))
+    .then((r) => {
+      if (_sertifika === kayit) {
+        if (r.hata) _sertifika = null;
+        else Object.assign(kayit, { ucus: null, ix: r.ix });
+      }
+      return r;
+    });
+  _sertifika = kayit;
+  return kayit.ucus;
+}
+
 async function wasDetay(ad, zaman) {
   const z = zaman || OLCMEZ;
   const { sql } = mssql();
@@ -704,12 +757,10 @@ async function wasDetay(ad, zaman) {
     z.olc(
       'web',
       (async () => {
-        const certs = await guvenli(
-          `SELECT host, ip, port, server_name, conf_file, product, env FROM dbo.BMW_Certificates_Inventory`,
-        );
-        if (certs.hata) return { hata: certs.hata, harita: new Map() };
+        const sert = await sertifikaIndeksi();
+        if (sert.hata) return { hata: sert.hata, harita: new Map(), sert };
         const wa = require('../audit/web-app.cjs');
-        const ix = wa.buildCertIndex(certs.rows);
+        const ix = sert.ix;
         const harita = new Map();
         for (const row of r.rows) {
           try {
@@ -722,8 +773,9 @@ async function wasDetay(ad, zaman) {
             /* tek satir eslesmezse digerleri devam */
           }
         }
-        return { hata: null, harita };
+        return { hata: null, harita, sert };
       })(),
+      (w) => ({ kaynak: w.sert?.kaynak || null, yasMs: w.sert?.yasMs ?? null }),
     ),
   ]);
   const sunucular = r.rows
@@ -1010,5 +1062,9 @@ module.exports = {
     OCP_ONBELLEK_ESZAMAN,
     retirementSec,
     retirementKaynagi,
+    SERTIFIKA_MS,
+    sertifikaSifirlaForTest: () => {
+      _sertifika = null;
+    },
   },
 };

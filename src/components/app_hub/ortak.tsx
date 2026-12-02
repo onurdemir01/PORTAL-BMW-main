@@ -92,6 +92,27 @@ export function OkumaSuresi({ s }: { s: AppSureler | null | undefined }) {
 export function HubBayatNotu({ k }: { k: KaynakDurumu | undefined }) {
   const d = (k?.degerlendirme ?? null) as HubDegerlendirme | null;
   if (!d || k?.hata || d.kaynak !== 'bayat') return null;
+  const yas = d.yasDk != null ? ` (${d.yasDk} dk önce hesaplandı)` : '';
+  // Son tazeleme düştüyse uyarı tonu: gösterilen değer eski ve şu an tazelenemiyor.
+  if (d.tazelemeHatasi)
+    return (
+      <div
+        className="rounded px-3 py-2 text-[12px] flex items-start gap-1.5"
+        role="alert"
+        style={{
+          background: 'var(--status-warning-bg)',
+          color: 'var(--status-warning-text)',
+          border: '1px solid var(--status-warning)',
+        }}
+      >
+        <ExclamationTriangleIcon className="w-4 h-4 flex-shrink-0" />
+        <span>
+          <strong>Server Hub tazelenemedi.</strong> JVM durumu ve argümanları <strong>bayat</strong>{' '}
+          değerlendirmeden{yas}.{' '}
+          <span className="opacity-80">({String(d.tazelemeHatasi).slice(0, 200)})</span>
+        </span>
+      </div>
+    );
   return (
     <div
       className="rounded px-3 py-2 text-[12px] flex items-start gap-1.5"
@@ -104,9 +125,8 @@ export function HubBayatNotu({ k }: { k: KaynakDurumu | undefined }) {
     >
       <InformationCircleIcon className="w-4 h-4 flex-shrink-0" />
       <span>
-        JVM durumu ve argümanları <strong>bayat</strong> Server Hub değerlendirmesinden
-        {d.yasDk != null ? ` (${d.yasDk} dk önce hesaplandı)` : ''}; değerlendirme arkada
-        tazeleniyor, birkaç saniye sonra Yenile ile güncel hali gelir.
+        JVM durumu ve argümanları <strong>bayat</strong> Server Hub değerlendirmesinden{yas};
+        değerlendirme arkada tazeleniyor, tamamlanınca Yenile güncel hali getirir.
       </span>
     </div>
   );

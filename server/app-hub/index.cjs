@@ -104,12 +104,26 @@ async function detayOku(tip, ad, zaman) {
   return d;
 }
 
-/** Server-Timing parcasi: ASCII belirtec + sure + (varsa) kaynak/yas aciklamasi. */
+/**
+ * Adimin ic kirilimi (ms): Server Hub taze okumasinda db / assess, discover'da sema / sorgu / hesap
+ * (buildTargets) ve kullanilan filo okumasinin kendi suresi. 'ad=ms' listesi; yoksa bos.
+ */
+function icParcalari(a) {
+  const p = [];
+  if (a.ic && typeof a.ic === 'object')
+    for (const [k, v] of Object.entries(a.ic))
+      if (typeof v === 'number') p.push(`${k.replace(/Ms$/, '')}=${v}`);
+  if (typeof a.filo?.okumaMs === 'number') p.push(`filoOkuma=${a.filo.okumaMs}`);
+  return p;
+}
+
+/** Server-Timing parcasi: ASCII belirtec + sure + (varsa) kaynak/yas/ic kirilim aciklamasi. */
 function sureParcasi(a) {
   const desc = [];
   if (a.kaynak) desc.push(a.kaynak);
   if (typeof a.yasMs === 'number' && a.yasMs > 0) desc.push(`${Math.round(a.yasMs / 1000)}s`);
   if (a.filo?.kaynak) desc.push(`filo ${a.filo.kaynak}`);
+  desc.push(...icParcalari(a));
   if (a.hata) desc.push('hata');
   const ad = String(a.ad).replace(/[^A-Za-z0-9_-]/g, '');
   const aciklama = desc.length ? ';desc="' + desc.join(' ') + '"' : '';
@@ -142,7 +156,8 @@ function yavasLog(tip, ad, b) {
   if (b.kaynak === 'onbellek' || b.yanitMs <= YAVAS_MS) return;
   const adimlar = b.adimlar
     .map((a) => {
-      const kaynak = a.kaynak ? '(' + a.kaynak + ')' : '';
+      const ek = [a.kaynak, icParcalari(a).join(',')].filter(Boolean).join(';');
+      const kaynak = ek ? '(' + ek + ')' : '';
       return `${a.ad}:${a.ms == null ? '?' : a.ms}${kaynak}`;
     })
     .join(',');

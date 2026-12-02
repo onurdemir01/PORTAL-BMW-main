@@ -10,6 +10,8 @@
 //   FO5 sertifika ya da IP okunamazsa da onbellege alinmaz (sonraki cagri yeniden dener)
 //   FO6 60 sn sonra yeniden okunur
 //   FO7 iki sema sorgusu ayni anda baslar (sirali tur yolculugu yok)
+//   FO8 vhost semasi degisince (tekrar kolonlari geldi) eski anahtarli onbellek KULLANILMAZ
+//   FO9 olcum: filo okumasinin suresi ve sema / sorgu / buildTargets sureleri summary'de
 'use strict';
 
 const { test, beforeEach, afterEach } = require('node:test');
@@ -28,6 +30,7 @@ function db(ayar = {}) {
       sayac.semaAnlik -= 1;
       if (t.includes('Server_Hub_Jvms'))
         return { recordset: ['host', 'jvm', 'gen', 'running', 'ports'].map((name) => ({ name })) };
+      if (ayar.tekrarYok) return { recordset: [] };
       return { recordset: [{ name: 'repeat_7d' }, { name: 'repeat_uris' }] };
     }
     if (t.includes('FROM dbo.MWAppsInventory'))
@@ -64,6 +67,7 @@ function db(ayar = {}) {
     }
     if (t.includes('FROM dbo.Server_Hub_Vhosts v')) {
       sayac.vhost += 1;
+      sayac.vhostSql = t;
       if (ayar.vhostDus) throw new Error('vhost tablosu yok');
       return {
         recordset: [
@@ -109,7 +113,7 @@ test('FO1 varsayilan: her cagri filoyu taze okur', async () => {
   const a = await discover('CRM', d);
   await discover('CRM', d);
   assert.deepEqual(filoSayisi(d.sayac), [2, 2, 2]);
-  assert.deepEqual(a.summary.filoOkuma, { kaynak: 'taze', yasMs: 0 });
+  assert.deepEqual(a.summary.filoOkuma, { kaynak: 'taze', yasMs: 0, okumaMs: 0 });
 });
 
 test('FO2 filoOnbellek: 60 sn icinde yeniden okunmaz, sonuc ayni, yas tasinir', async () => {
@@ -183,4 +187,41 @@ test('FO7 iki sema sorgusu ayni anda', async () => {
   await discover('CRM', d);
   assert.equal(d.sayac.sema, 2);
   assert.equal(d.sayac.semaTepe, 2, 'sema sorgulari sirali');
+});
+
+test('FO8 vhost semasi degisince eski anahtarli onbellek kullanilmaz', async () => {
+  const ayar = { tekrarYok: true };
+  const d = db(ayar);
+  await discover('CRM', d, { filoOnbellek: true });
+  assert.match(d.sayac.vhostSql, /NULL AS repeat_7d/);
+  ayar.tekrarYok = false; // yukleyici kolonlari ekledi
+  saat += 10 * 1000;
+  const b = await discover('CRM', d, { filoOnbellek: true });
+  assert.deepEqual(filoSayisi(d.sayac), [2, 2, 2], 'sema degisti ama eski okuma kullanildi');
+  assert.match(d.sayac.vhostSql, /v\.repeat_7d, v\.repeat_uris/);
+  assert.equal(b.summary.filoOkuma.kaynak, 'taze');
+});
+
+test('FO9 olcum: filo okuma suresi ve adim sureleri summary de', async () => {
+  const asil = Date.now;
+  let t = Date.parse('2026-12-02T09:00:00Z');
+  // Her Date.now cagrisi 5 ms ilerler: sureler sayi ve sifirdan buyuk olmali.
+  Date.now = () => (t += 5);
+  try {
+    const d = db();
+    const a = await discover('CRM', d, { filoOnbellek: true });
+    assert.equal(typeof a.summary.filoOkuma.okumaMs, 'number');
+    assert.ok(a.summary.filoOkuma.okumaMs > 0);
+    for (const k of ['semaMs', 'sorguMs', 'hesapMs'])
+      assert.ok(a.summary.sureler[k] > 0, `${k} olculmedi: ${JSON.stringify(a.summary.sureler)}`);
+    const b = await discover('CRM', d, { filoOnbellek: true });
+    assert.equal(b.summary.filoOkuma.kaynak, 'onbellek');
+    assert.equal(
+      b.summary.filoOkuma.okumaMs,
+      a.summary.filoOkuma.okumaMs,
+      'onbellekten donen okuma kendi (eski) suresini tasimiyor',
+    );
+  } finally {
+    Date.now = asil;
+  }
 });

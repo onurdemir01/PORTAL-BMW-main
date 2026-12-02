@@ -4,6 +4,7 @@
 //   OS2 önbellekten gelen yanıt bunu söyler ve ilk okumanın süresini yazar
 //   OS3 eski sunucu (sureler yok): hiçbir şey yazılmaz
 //   OS4 Server Hub değerlendirmesi bayatsa JBoss ekranı bunu söyler; taze / hatalıysa not yok
+//   OS5 not süre vaat etmez; son tazeleme düştüyse uyarı tonunda "tazelenemedi" + hata
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -95,5 +96,24 @@ describe('Application Hub — okuma süresi', () => {
     expect(container.textContent).toBe('');
     const hatali = render(<HubBayatNotu k={{ hata: 'DB yok', degerlendirme: bayat }} />);
     expect(hatali.container.textContent).toBe('');
+  });
+
+  it('OS5 bayat not süre vaat etmez; son tazeleme düştüyse uyarı tonunda hata söylenir', () => {
+    const bayat = { kaynak: 'bayat', yasMs: 1200000, yasDk: 20, hesaplandi: null };
+    const { unmount } = render(<HubBayatNotu k={{ hata: null, degerlendirme: bayat }} />);
+    const not = screen.getByRole('status').textContent || '';
+    expect(not).not.toMatch(/saniye/);
+    expect(not).toContain('tamamlanınca Yenile');
+    unmount();
+    render(
+      <HubBayatNotu
+        k={{ hata: null, degerlendirme: { ...bayat, yasDk: 5, tazelemeHatasi: 'DB yok' } }}
+      />,
+    );
+    const uyari = screen.getByRole('alert').textContent || '';
+    expect(uyari).toContain('Server Hub tazelenemedi');
+    expect(uyari).toContain('5 dk önce hesaplandı');
+    expect(uyari).toContain('DB yok');
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
