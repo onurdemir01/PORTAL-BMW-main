@@ -12,10 +12,14 @@
 //     ölçülemedi "0" / "yok" yazmaz, sebebiyle gri çiptir. Passthrough sayısı "bağlantı"dır, "istek" değil.
 //   - Route'suz SPA (N1, 2026-12-02) bilgi kartıdır (puansız); kapsam eksikse "en az N", ölçülmediyse
 //     "ölçülemedi" yazar ("0" yalnız tüm taranan cluster'lar tam ölçüldüyse).
+//   - Non-PROD yanlış Nginx (N4, 2026-12-02): yalnız kurum ayarındaki non-PROD sunucu listeleri ve gece dizin
+//     taraması; np45 = np4 + np5 (yalnız Admin). Non-PROD "ölçülemedi" satırda rozet olmaz (puansız, karar 5);
+//     tek yerde veri sağlığında ve kartta sayılır. Kurulum hücresi (npMini) herkese; ölçülemeyen "?" yazar.
 import type {
   SpaOzetBilgiKart,
   SpaOzetFilo,
   SpaOzetKart,
+  SpaOzetNpKurulum,
   SpaOzetOcpSurum,
   SpaOzetOrtam,
   SpaOzetRouteIstek,
@@ -59,8 +63,8 @@ export const FILO_ADI: Record<SpaOzetFilo, string> = {
 };
 export const FILOLAR: readonly SpaOzetFilo[] = ['glomo', 'nonglomo', 'intranet'];
 
-/** Soru anahtarları: kartlar (s45'in alt kırılımı s4 / s5) ve bilgi kartları (ocp, rs). */
-export type SoruAnahtari = SpaOzetKart | 's4' | 's5' | SpaOzetBilgiKart;
+/** Soru anahtarları: kartlar (s45'in alt kırılımı s4 / s5, np45'inki np4 / np5) ve bilgi kartları (ocp, rs). */
+export type SoruAnahtari = SpaOzetKart | 's4' | 's5' | 'np4' | 'np5' | SpaOzetBilgiKart;
 export const SORULAR: readonly SoruAnahtari[] = [
   's1',
   's2',
@@ -68,6 +72,9 @@ export const SORULAR: readonly SoruAnahtari[] = [
   's4',
   's5',
   's45',
+  'np4',
+  'np5',
+  'np45',
   's6',
   's7',
   's8',
@@ -81,6 +88,9 @@ export const SORU_ADI: Record<SoruAnahtari, string> = {
   s4: 'Intranet uygulama internet sunucusunda',
   s5: 'Internet uygulama intranet sunucusunda',
   s45: 'Yanlış filoda',
+  np4: 'Intranet uygulama internet Nginx’te (non-PROD)',
+  np5: 'Internet uygulama intranet Nginx’te (non-PROD)',
+  np45: 'Yanlış Nginx (non-PROD)',
   s6: 'Konfigürasyon sorunu',
   s7: 'Eşlenik değil',
   s8: '404 riski',
@@ -100,12 +110,22 @@ export const VERI_KAYNAK_ADI = {
   ocp: 'OCP sürümü (App Hub)',
   routeTrafik: 'OCP route trafiği',
   routesuz: 'Route’suz SPA keşfi',
+  npDizin: 'Non-PROD dizin taraması',
 } as const;
 export type VeriKaynakId = keyof typeof VERI_KAYNAK_ADI;
 export const VERI_KAYNAKLARI = Object.keys(VERI_KAYNAK_ADI) as readonly VeriKaynakId[];
 
 /** Sorun türü süzgecinin seçenekleri (önem sırasıyla). */
-export const SORUN_TURLERI: readonly SpaOzetKart[] = ['s8', 's45', 's6', 's2', 's3', 's7', 's1'];
+export const SORUN_TURLERI: readonly SpaOzetKart[] = [
+  's8',
+  's45',
+  'np45',
+  's6',
+  's2',
+  's3',
+  's7',
+  's1',
+];
 
 const KONFIG_KODU: Record<string, string> = {
   DIZIN_YOK: 'paket dizini yok',
@@ -389,6 +409,67 @@ export function prodMini(
   });
 }
 
+const NP_TARAMA: Record<string, string> = {
+  taranmadi: 'taranmadı',
+  bayat: 'son tarama eski',
+  'tarandi-bos': 'tarandı, kurulu bir şey yok',
+  taze: 'taze',
+  celiski: 'sunucu iki listede (kurum ayarı)',
+  'dizin-okunamadi': 'dizin taraması okunamadı',
+  'tablo-yok': 'dizin tablosu yok',
+  kesildi: 'okuma satır tavanında kesildi',
+  'kurum-ayari': 'kurum ayarı okunamadı',
+  'ortam-yok': 'namespace ortam eki taşımıyor',
+  'ortam-listede-yok': 'ortam kurum ayarında yok',
+};
+export const npTaramaMetni = (d: string | null | undefined) => (d ? NP_TARAMA[d] || d : '');
+
+/**
+ * Non-PROD Nginx mini hücresi (N4, herkese): "Int k/n · Intra k/n", n = ortamın listedeki sunucusu, k = kurulu
+ * (A ya da C) sunucu. Ölçülemeyen sunucu "?" ile ayrıca yazılır; hiçbiri ölçülmediyse k "?" (0 yazılmaz). Listede
+ * sunucu yoksa "—" (uygulanamaz, 0 değil).
+ */
+export function npMini(
+  k: SpaOzetNpKurulum | null | undefined,
+): { taraf: 'internet' | 'intranet'; metin: string; title: string }[] {
+  if (!k || k.kapsam === 'kapsam-disi') return [];
+  return (['internet', 'intranet'] as const).map((taraf) => {
+    const t = k[taraf];
+    const ad = taraf === 'internet' ? 'Int' : 'Intra';
+    if (t.durum === 'sunucu-yok')
+      return {
+        taraf,
+        metin: `${ad} —`,
+        title: `${taraf} Nginx: bu ortam için kurum ayarında sunucu yok`,
+      };
+    const say = !t.var && t.olculemeyen >= t.n ? '?' : String(t.var);
+    const olc = t.olculemeyen && t.olculemeyen < t.n ? ` ?${t.olculemeyen}` : '';
+    const parca = [
+      `${t.var} kurulu`,
+      t.iz ? `${t.iz} yalnız /hysdeploy izi` : '',
+      `${t.taranan} taranan`,
+      t.olculemeyen ? `${t.olculemeyen} ölçülemedi` : '',
+    ].filter(Boolean);
+    return {
+      taraf,
+      metin: `${ad} ${say}/${t.n}${olc}`,
+      title: `${taraf} Nginx: ${parca.join(', ')} (${t.n} sunucu)${k.sebep ? `; ${npTaramaMetni(k.sebep)}` : ''}`,
+    };
+  });
+}
+
+/** CSV Non-PROD kurulum hücresi (N4): PROD'da boş; ölçülemedi "0" yazılmaz. */
+function npCsv(s: SpaOzetSatir): string {
+  if (s.ortam === 'prod') return '';
+  const k = s.npKurulum;
+  if (!k) return '';
+  if (k.kapsam === 'kapsam-disi') return `kapsam dışı (${npTaramaMetni(k.sebep)})`;
+  const m = npMini(k)
+    .map((x) => x.metin)
+    .join(' · ');
+  return k.kapsam === 'olculemedi' ? `${m} (ölçülemedi: ${npTaramaMetni(k.sebep)})` : m;
+}
+
 /** "Sorunlar" sütunu: düz dilde rozetler (ihlal kırmızı, doğrulanmalı / uyarı sarı, ölçülemedi gri). */
 export function sorunCipleri(s: SpaOzetSatir): Cip[] {
   const out: Cip[] = [];
@@ -399,7 +480,21 @@ export function sorunCipleri(s: SpaOzetSatir): Cip[] {
   };
   if (s.s8?.hukum && (s.s8.risk404 || s.s8.hukum === 'intranet-filoda-var'))
     out.push({ metin: s8Metni(s.s8.hukum), ton: ton(s.s8.seviye) });
-  if (s.yerlesim?.durum === 'ihlal') {
+  if (s.yerlesim?.durum === 'ihlal' && s.yerlesim.kaynak === 'dizin-taramasi') {
+    // N4 non-PROD: ortam adı rozette; sunucular ipucunda.
+    const ortam = ORTAM_ADI[s.ortam];
+    if (s.yerlesim.filolar.length)
+      out.push({
+        metin:
+          s.yerlesim.yon === 'S4'
+            ? `intranet uygulama internet Nginx’te (${ortam})`
+            : `internet uygulama intranet Nginx’te (${ortam})`,
+        ton: ton(s.yerlesim.seviye),
+        title: (s.yerlesim.sunucular || []).join(', '),
+      });
+    if (s.yerlesim.kodlar.includes('internet-rp-yayinda'))
+      out.push({ metin: `internet RP’de tanımlı (${ortam})`, ton: ton(s.yerlesim.seviye) });
+  } else if (s.yerlesim?.durum === 'ihlal') {
     // Yön rozeti yalnız yeni filoda gerçekten bulunduysa; yalnız eski RP tanımı varsa yalnız o rozet.
     if (s.yerlesim.filolar.length) {
       const yon =
@@ -445,7 +540,8 @@ export function olculemeyenler(s: SpaOzetSatir): string[] {
   if (s.sinif?.sinif === 'belirsiz') o.push('sınıf');
   if (s.deploy?.durum === 'olculemedi') o.push('deploy');
   if (s.surum?.durum === 'olculemedi') o.push('sürüm');
-  if (s.yerlesim?.durum === 'olculemedi') o.push('yerleşim');
+  // Non-PROD yerleşim ölçülemedi satırda rozet olmaz (puansız, karar 5): veri sağlığında tek yerde.
+  if (s.yerlesim?.durum === 'olculemedi' && s.ortam === 'prod') o.push('yerleşim');
   if (s.config?.durum === 'olculemedi') o.push('konfig');
   if (s.esleniklik?.durum === 'olculemedi') o.push('eşlenik');
   if (s.s8 && S8_OLCULEMEDI.has(s.s8.hukum || '')) o.push('404');
@@ -628,7 +724,12 @@ export function nedenler(s: SpaOzetSatir): { baslik: string; cumle: string }[] {
   if (s.ortam !== 'prod') {
     out.push({
       baslik: 'PROD Nginx',
-      cumle: 'Deploy, sürüm, konfig, yerleşim ve 404 hükümleri yalnız PROD için.',
+      cumle: 'Deploy, sürüm, konfig ve 404 hükümleri yalnız PROD için.',
+    });
+    out.push({ baslik: 'Non-PROD Nginx', cumle: npKurulumCumlesi(s) });
+    out.push({
+      baslik: 'Yerleşim',
+      cumle: s.yerlesim ? yerlesimCumlesi(s) : 'Sınıfa bağlı; yalnız Admin’e açık (yetki gerekir).',
     });
     return out;
   }
@@ -736,8 +837,58 @@ function esCumlesi(s: SpaOzetSatir): string {
   return `${parca}.`;
 }
 
+/** N4: non-PROD fiziksel kurulum cümlesi (herkese). */
+function npKurulumCumlesi(s: SpaOzetSatir): string {
+  const k = s.npKurulum;
+  if (!k) return 'SPA değil; non-PROD Nginx kurulumu aranmadı.';
+  if (k.kapsam === 'kapsam-disi')
+    return `Kapsam dışı (${npTaramaMetni(k.sebep)}); non-PROD Nginx hükmü verilmez.`;
+  const taraf = (ad: string, t: SpaOzetNpKurulum['internet']) => {
+    if (t.durum === 'sunucu-yok') return `${ad} Nginx listesi kurum ayarında yok`;
+    if (t.durum === 'olculemedi' && !t.var) return `${ad} Nginx ölçülemedi`;
+    return `${ad} Nginx’te ${t.var}/${t.n} sunucuda kurulu${t.olculemeyen ? ` (${t.olculemeyen} ölçülemedi)` : ''}`;
+  };
+  const rp =
+    k.rpTanim === null
+      ? 'internet RP tanımı ölçülemedi'
+      : `internet RP tanımı ${k.rpTanim ? 'var' : 'yok'}`;
+  const sebep = k.kapsam === 'olculemedi' ? ` Ölçülemeyen: ${npTaramaMetni(k.sebep)}.` : '';
+  const disi = k.ortamDisi ? ` Başka ortamın sunucusunda ${k.ortamDisi} kurulum (bilgi).` : '';
+  return `Yalnız kurum ayarındaki non-PROD sunucular (gece dizin taraması): ${taraf('internet', k.internet)}; ${taraf('intranet', k.intranet)}; ${rp}.${sebep}${disi}`;
+}
+
+/** N4 non-PROD yerleşim cümlesi (Admin). */
+function npYerlesimCumlesi(s: SpaOzetSatir): string {
+  const y = s.yerlesim!;
+  const sunucu = (y.sunucular || []).join(', ');
+  if (y.durum === 'ihlal') {
+    const rp = y.kodlar.includes('internet-rp-yayinda');
+    if (y.yon === 'S5') return `Internet uygulaması bu ortamın intranet Nginx’inde (${sunucu}).`;
+    if (!y.filolar.length)
+      return `Intranet uygulaması bu ortamın internet RP’sinde tanımlı (${sunucu}).`;
+    return `Intranet uygulaması bu ortamın internet Nginx’inde (${sunucu})${rp ? '; internet RP’de de tanımlı' : ''}.`;
+  }
+  if (y.durum === 'olculemedi') {
+    if (y.sebep === 'rp-olculemedi')
+      return 'Bu ortamın internet RP taraması eksik; “uygun” denemez.';
+    return `Dizin taraması: yanlış taraftaki ${sunucu ? `${sunucu} ` : ''}ölçülemedi (${npTaramaMetni(y.sebep)}); “uygun” denemez.`;
+  }
+  if (y.durum === 'uygulanamaz') {
+    if (y.sebep === 'internet-rp-listesi-yok')
+      return 'Bu ortamın internet RP listesi kurum ayarında yok (nginx.internetRpNonprod); hüküm verilmez.';
+    if (y.sebep === 'intranet-listesi-yok')
+      return 'Bu ortamın intranet Nginx listesi kurum ayarında yok (nginx.intranetSunuculari); hüküm verilmez.';
+    if (y.sebep === 'sinif-yok') return 'Sınıf belirsiz; yerleşim hükmü verilmez.';
+    return `Hüküm verilmez (${npTaramaMetni(y.sebep)}).`;
+  }
+  if (y.durum === 'iz')
+    return `Yanlış tarafta yalnız /hysdeploy izi (${sunucu}); uygulama dizini / conf yok, sayılmaz.`;
+  return 'Yalnız kendi tarafının Nginx’inde.';
+}
+
 function yerlesimCumlesi(s: SpaOzetSatir): string {
   const y = s.yerlesim!;
+  if (y.kaynak === 'dizin-taramasi') return npYerlesimCumlesi(s);
   const rp = y.kodlar.includes('internet-rp-yayinda');
   if (y.durum === 'ihlal') {
     if (y.yon === 'S5') return `Internet uygulaması intranet filosunda (${y.filolar.join(', ')}).`;
@@ -920,6 +1071,9 @@ export const SINIF_SORULARI: ReadonlySet<SoruAnahtari> = new Set<SoruAnahtari>([
   's4',
   's5',
   's45',
+  'np4',
+  'np5',
+  'np45',
   's8',
   'ocp',
 ]);
@@ -949,6 +1103,8 @@ export function soruSec(d: OzetDurum, soru: SoruAnahtari): OzetDurum {
 export function soruyaUyar(s: SpaOzetSatir, soru: SoruAnahtari): boolean {
   if (soru === 's4' || soru === 's5')
     return s.onem.sorunlar.includes('s45') && s.yerlesim?.yon === (soru === 's4' ? 'S4' : 'S5');
+  if (soru === 'np4' || soru === 'np5')
+    return s.onem.sorunlar.includes('np45') && s.yerlesim?.yon === (soru === 'np4' ? 'S4' : 'S5');
   return s.onem.sorunlar.some((k) => k === soru) || (s.onem.bilgiler ?? []).includes(soru);
 }
 
@@ -1004,6 +1160,7 @@ export const CSV_BASLIK = [
   'Glomo',
   'Non-Glomo',
   'Intranet',
+  'Non-PROD kurulum',
   'Sürüm',
   'OCP PROD sürümü',
   'Nginx ↔ OCP',
@@ -1059,12 +1216,13 @@ export function csvSatirlari(satirlar: readonly SpaOzetSatir[]): string[][] {
     kn(s, 'glomo'),
     kn(s, 'nonglomo'),
     kn(s, 'intranet'),
+    npCsv(s),
     s.surum ? surumCipi(s.surum.durum).metin : '',
     ...ocpCsv(s),
     s.config ? (s.config.durum === 'sorunlu' ? s.config.kodlar.join(' ') : s.config.durum) : '',
     s.yerlesim
       ? `${s.yerlesim.durum}${s.yerlesim.yon ? ` ${s.yerlesim.yon}` : ''}`
-      : s.deploy
+      : s.deploy || s.npKurulum
         ? 'yetki gerekir'
         : '',
     (() => {

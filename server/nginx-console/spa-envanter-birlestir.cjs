@@ -13,6 +13,9 @@
 // filolarda degerlendirilir (beklenen filo ND'den turer). Surum, paket, konfig ve route herkese acik. OCP surum
 // karsilastirmasi (V) ND'den turemez ama App Hub verisidir: kullanici karariyla (2026-12-02) yalniz Admin.
 // Route duzeyi istek (S8 kaniti, OCP router trafigi) ND'den turemez: trafik.route herkese; S8 karti Admin.
+// NON-PROD (N4, 2026-12-02): npKurulum (uygulama ortaminin internet / intranet Nginx sunucularinda var mi; kurum
+// ayari listeleri + dbo.Nginx_Intranet_Audit) sinifsiz, herkese; ondan sinifla turetilen non-PROD S4 / S5
+// (yerlesim, np4 / np5 / np45 kartlari) yalniz Admin.
 //
 // OLCULEMEDI != YOK: okunamayan kaynak (SPA kesfi, networkDomain, dokum) yanita sebebiyle yazilir; SPA kesfi
 // okunamadiysa matris ve kartlar null doner (0 DEGIL).
@@ -430,6 +433,33 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
 }
 
 /**
+ * Non-PROD fiziksel kurulum (N4; sinifsiz). Internet RP tanimi (spa-rp nonprod, kendi ortaminin RP'si) S4'un ikinci
+ * kanitidir; RP config tablosu okunamadi, ortamin RP sunucusu taranmadi ya da tanim belirsizse ve tanim
+ * bulunmadiysa rpTanim.var null ('tanim yok' DEGIL).
+ */
+function npKurulumOf(a, ctx, ortam, ns, app) {
+  const ORTAM = U(ortam);
+  const k = ctx.rpKapsam || {};
+  const tanimlar = rpTanimlari(ctx.rpDetay, ns, app).filter(
+    (d) => d.rol === 'nonprod' && U(d.env) === ORTAM,
+  );
+  const rpOlculemedi =
+    !ctx.rpDetay ||
+    k.tablolar?.cfg !== 'var' ||
+    (k.taranmayan?.[ORTAM] || []).length > 0 ||
+    (a.rp === 'olculemedi' && a.rpNeden === 'belirsiz');
+  return OZ.npKurulumu({
+    ortam,
+    ns,
+    app,
+    sunucular: ctx.np.sunucular,
+    indeks: ctx.np.indeks,
+    tarama: ctx.np.tarama,
+    rpTanim: { hostlar: tanimlar.map((d) => d.host), olculemedi: rpOlculemedi },
+  });
+}
+
+/**
  * SPA kesfi uygulama satiri -> ozet satiri. yetkili=false: nd / sinif hesaplanmaz (Admin disi).
  * @param {object} a  spa-discovery uygulamalar() satiri (rp alanlari dahil)
  */
@@ -475,9 +505,25 @@ function satirKur(a, ctx, yetkili) {
   };
   const dns = prod ? dnsKapsamiOf(a, ctx, ns, route) : null;
   const routeIstek = prod ? routeIstegiOf(a, ctx, ns, dns) : null;
+  // N4: non-PROD SPA'nin fiziksel kurulumu herkese; yerlesim (S4 / S5) sinifa bagli, yalniz Admin hesabinda.
+  const npKurulum = spa && !prod ? npKurulumOf(a, ctx, ortam, ns, app) : null;
   const hukum = prod
     ? prodHukumleri(a, ctx, temel, dns, routeIstek)
-    : { deploy: null, surum: null, config: null, yerlesim: null, esleniklik: null, s8: null };
+    : {
+        deploy: null,
+        surum: null,
+        config: null,
+        yerlesim:
+          npKurulum && sinif
+            ? OZ.npYerlesim({
+                isSinifi: sinif.isSinifi,
+                zayif: nginxKaniti === 'zayif',
+                kurulum: npKurulum,
+              })
+            : null,
+        esleniklik: null,
+        s8: null,
+      };
   // V yalniz Admin hesabinda: Admin disi satir OCP verisinden hicbir sey tasimaz (puan / sira dahil).
   const ocpSurum =
     prod && yetkili
@@ -491,7 +537,7 @@ function satirKur(a, ctx, yetkili) {
           surum: hukum.surum,
         })
       : null;
-  const satir = { ...temel, ...hukum, ocpSurum, trafik: trafikOf(a, rp, routeIstek) };
+  const satir = { ...temel, ...hukum, npKurulum, ocpSurum, trafik: trafikOf(a, rp, routeIstek) };
   delete satir.rp;
   return { ...satir, onem: OZ.onemPuani(satir), routeListesi: routeIstek?.routelar || null };
 }
@@ -564,6 +610,7 @@ function listeSatiri(r, admin, ndSatir = null) {
     deploy: r.deploy ? deployKisa(r.deploy, admin) : null,
     surum: r.surum ? surumKisa(r.surum) : null,
     yerlesim: admin ? r.yerlesim : null,
+    npKurulum: r.npKurulum ? npKisa(r.npKurulum) : null,
     config: r.config
       ? {
           durum: r.config.durum,
@@ -586,6 +633,26 @@ function listeSatiri(r, admin, ndSatir = null) {
     onem: r.onem,
   };
   return o;
+}
+
+/** N4 liste bicimi (sinifsiz, herkese): taraf basina sayilar; sunucu adlari satir ayrintisinda. */
+function npKisa(k) {
+  const taraf = (t) => ({
+    n: t.n,
+    taranan: t.taranan,
+    var: t.var.length,
+    iz: t.iz.length,
+    olculemeyen: t.olculemeyen.length,
+    durum: t.durum,
+  });
+  return {
+    kapsam: k.kapsam,
+    sebep: k.sebep,
+    internet: taraf(k.internet),
+    intranet: taraf(k.intranet),
+    ortamDisi: k.ortamDisi.length,
+    rpTanim: k.rpTanim.var,
+  };
 }
 
 /** N1 liste bicimi (ND'den turemez, herkese); imaj yolu okunmaz / gonderilmez. */
@@ -643,7 +710,19 @@ function filodaSayaci(satirlar) {
 
 // Sinifa (networkDomain'e) bagli kartlar: Admin disina yetkiYok. Istemci SINIF_SORULARI birebir (EB15).
 // 'ocp' (V) ND'den turemez; App Hub verisi oldugu icin kullanici karariyla (2026-12-02) yalniz Admin.
-const YETKI_KARTLARI = Object.freeze(['s1', 's2', 's4', 's5', 's45', 's8', 'ocp']);
+// np4 / np5 / np45 (N4, non-PROD yerlesim) siniftan turer.
+const YETKI_KARTLARI = Object.freeze([
+  's1',
+  's2',
+  's4',
+  's5',
+  's45',
+  'np4',
+  'np5',
+  'np45',
+  's8',
+  'ocp',
+]);
 
 /** Admin disi ozet: sinifa bagli matris hucreleri ve kartlar yerine yetki isareti. */
 function yetkisizOzet(o) {
@@ -920,6 +999,77 @@ function routesuzSagligi(rs, nowMs) {
 }
 
 /**
+ * Non-PROD dizin taramasi (N4; dbo.Nginx_Intranet_Audit, kurum ayarindaki non-PROD sunucular): okunamadi /
+ * olculmedi (tablo yok, kurum ayarinda sunucu yok ya da hicbir sunucu olculmedi; sebebiyle) / bayat (olculen yok
+ * ama tablo dolu) / kismi (en az bir sunucu taranmadi / bayat, okuma kesildi, ayar hatasi ya da iki listede
+ * sunucu) / taze. Non-PROD yerlesimin 'olculemedi' sebebi TEK YERDE burada (satirlar puan almaz, karar 5).
+ * eslesmeyen: ortamin sunucularinda kurulu olup SPA kesfinde (ns|uygulama) karsiligi olmayan uygulama (dizin adi
+ * ortam ekini tasimiyor olabilir; bulanik eslesme YAPILMAZ).
+ */
+function npDizinSagligi(np) {
+  if (!np) return { durum: 'olculmedi', sebep: 'non-PROD dizin taraması hesaplanmadı' };
+  const s = np.sunucular;
+  const d = np.dizin;
+  if (d.okunamadi) return { durum: 'okunamadi', sebep: d.okunamadi };
+  if (d.tabloYok)
+    return {
+      durum: 'olculmedi',
+      sebep: 'dbo.Nginx_Intranet_Audit tablosu yok (nginx_config_audit kurulmamış)',
+      tablo: 'yok',
+    };
+  /** @type {Record<string, {internet: {n: number, taranan: number}, intranet: {n: number, taranan: number}, celiski: number}>} */
+  const ortamlar = {};
+  const taranmayan = [];
+  let n = 0;
+  let olculen = 0;
+  for (const [e, o] of Object.entries(s.ortamlar || {})) {
+    const taraf = (hosts) => {
+      const t = { n: hosts.length, taranan: 0 };
+      for (const h of hosts) {
+        const st = np.durumlar.get(h) || 'taranmadi';
+        if (OZ.NP_OLCULDU.has(st)) t.taranan += 1;
+        else taranmayan.push({ host: h, ortam: e, durum: st });
+      }
+      n += t.n;
+      olculen += t.taranan;
+      return t;
+    };
+    ortamlar[e] = {
+      internet: taraf(o.internet),
+      intranet: taraf(o.intranet),
+      celiski: (o.celiski || []).length,
+    };
+  }
+  const ortak = {
+    maxTarih: d.maxTarih || null,
+    kesildi: !!d.kesildi,
+    ortamlar,
+    taranmayan: taranmayan.slice(0, 50),
+    celiski: (s.celiski || []).map((c) => c.host),
+    eslesmeyen: np.eslesmeyen || {},
+    ayarHata: s.hata || null,
+  };
+  if (!n)
+    return {
+      durum: 'olculmedi',
+      sebep: s.hata
+        ? `kurum ayarı okunamadı: ${s.hata}`
+        : 'kurum ayarında non-PROD Nginx sunucusu yok (nginx.intranetSunuculari / nginx.internetRpNonprod)',
+      ...ortak,
+    };
+  let durum = 'taze';
+  if (!olculen) durum = d.maxTarih ? 'bayat' : 'olculmedi';
+  else if (taranmayan.length || d.kesildi || s.hata || (s.celiski || []).length) durum = 'kismi';
+  return {
+    durum,
+    ...(durum === 'olculmedi' ? { sebep: 'dizin tablosu boş' } : {}),
+    olculen,
+    toplam: n,
+    ...ortak,
+  };
+}
+
+/**
  * Veri sagligi kaynaklari, ekran sirasiyla: [ad, hesap(g), yalnizAdmin]. Yeni kaynak YALNIZ buraya eklenir;
  * ozet.toplam listeden sayilir (elle yazilan sayi yok). yalnizAdmin kaynagi Admin disina hesaplanmadan
  * 'yetki-yok' gider (networkDomain'den tureyen veri). Ekrandaki ad listesi spaEnvanterOzetSaf.ts
@@ -939,6 +1089,7 @@ const VERI_KAYNAKLARI = Object.freeze([
     false,
   ]),
   Object.freeze(['routesuz', (g) => routesuzSagligi(g.routesuzYanit, g.nowMs), false]),
+  Object.freeze(['npDizin', (g) => npDizinSagligi(g.npBaglam), false]),
 ]);
 const VERI_KAYNAK_ADLARI = Object.freeze(VERI_KAYNAKLARI.map(([ad]) => ad));
 
@@ -1052,6 +1203,69 @@ function routeTrafikBaglami(rt) {
   };
 }
 
+const NP_SUNUCU_YOK = Object.freeze({
+  ortamlar: {},
+  celiski: [],
+  uyarilar: [],
+  hata: 'non-PROD sunucu listesi verilmedi',
+});
+
+/**
+ * Non-PROD sunucular + dizin okumasi -> hukum baglami (bir kez kurulur). Satiri olmayan internet RP sunucusu
+ * 'tarandi-bos' sayilabilsin diye config taramasinin gordugu sunucular (rpKapsam.hostlar[].taranan) ve gunu verilir.
+ * @param {ReturnType<typeof npDizinGirdisi>|undefined} dizin
+ */
+function npBaglami(sunucular, dizin, rpKapsam, nowMs) {
+  const s = sunucular || NP_SUNUCU_YOK;
+  const d = dizin || { okunamadi: 'non-PROD dizin taraması okuması yapılmadı', satirlar: [] };
+  const indeks = OZ.npDizinIndeksi(d.satirlar || []);
+  const cfgVar = rpKapsam?.tablolar?.cfg === 'var';
+  const t = {
+    hostTarih: indeks.hostTarih,
+    maxTarih: d.maxTarih || null,
+    cfgTaranan: new Set(
+      cfgVar ? (rpKapsam.hostlar || []).filter((h) => h.taranan).map((h) => U(h.host)) : [],
+    ),
+    cfgTarih: cfgVar ? rpKapsam.configTarih || null : null,
+    nowMs,
+    tazeGun: GUNLUK_TAZE_GUN,
+  };
+  const durumlar = new Map();
+  for (const o of Object.values(s.ortamlar || {}))
+    for (const h of [...o.internet, ...o.intranet]) durumlar.set(h, OZ.npHostTaramasi(h, t));
+  return {
+    sunucular: s,
+    dizin: d,
+    indeks,
+    durumlar,
+    tarama: {
+      durumOf: (h) => durumlar.get(U(h)) || 'taranmadi',
+      okunamadi: d.okunamadi || null,
+      tabloYok: !!d.tabloYok,
+      kesildi: !!d.kesildi,
+    },
+    eslesmeyen: {},
+  };
+}
+
+/** Ortamin sunucularinda kurulu (A ya da C) olup SPA kesfinde (ns|uygulama) karsiligi olmayan uygulama sayisi. */
+function npEslesmeyen(np, anahtarlar) {
+  const ortamOf = new Map();
+  for (const [e, o] of Object.entries(np.sunucular.ortamlar || {}))
+    for (const h of [...o.internet, ...o.intranet]) ortamOf.set(h, e);
+  const out = {};
+  for (const [k, satirlar] of np.indeks.kesin) {
+    if (anahtarlar.has(k)) continue;
+    const ortamlar = new Set(
+      satirlar
+        .filter((r) => (r.app || r.conf) && ortamOf.has(r.host))
+        .map((r) => ortamOf.get(r.host)),
+    );
+    for (const e of ortamlar) out[e] = (out[e] || 0) + 1;
+  }
+  return out;
+}
+
 /** OCP surum okumasi -> (ns|app) haritasi; okunamadiysa sebep (her satir olculemedi). */
 function ocpBaglami(ocp) {
   const harita = new Map();
@@ -1102,6 +1316,18 @@ function routesuzKesin(rs, anahtarlar) {
   return { anahtarlar, tamKumeler };
 }
 
+/** Yanit basligi: non-PROD sunucu listesi ozeti (kurum ayari; ND'den turemez). */
+function npFiloOf(s) {
+  const ortamlar = {};
+  for (const [e, o] of Object.entries(s.ortamlar || {}))
+    ortamlar[e] = {
+      internet: o.internet.length,
+      intranet: o.intranet.length,
+      celiski: o.celiski.length,
+    };
+  return { ortamlar, uyarilar: s.uyarilar || [], celiski: s.celiski || [], hata: s.hata || null };
+}
+
 function listeYaniti(g, satirlar, admin, ctx) {
   const spaSatirlari = satirlar.filter(OZ.spaMi);
   const temel = {
@@ -1124,8 +1350,10 @@ function listeYaniti(g, satirlar, admin, ctx) {
       spa: g.spa.okunamadi || (kesifYokMu(g.spa) ? KESIF_YOK : null),
       nd: admin ? g.nd.okunamadi || null : null,
       filo: g.filoBilgisi?.hata || null,
+      npDizin: ctx.np.dizin.okunamadi || null,
     },
     filo: g.filoBilgisi || null,
+    npFilo: npFiloOf(ctx.np.sunucular),
     veriSagligi: veriSagligiKur(g, admin),
     routesuz: g.routesuzYanit,
   };
@@ -1171,6 +1399,8 @@ function listeYaniti(g, satirlar, admin, ctx) {
  *          veriler: Map<string, object>, servisSonuc?: object|null, eskiGruplar?: {glomo?: string[],
  *          other?: string[]}, kural?: {kip?: string, kaynak?: string, hata?: string|null},
  *          ortamKumeleri?: Record<string, string[]>, nowMs?: number,
+ *          npSunucular?: ReturnType<typeof import('./filolar.cjs').npSunucularHesapla>,
+ *          npDizin?: ReturnType<typeof npDizinGirdisi>,
  *          dnsGecis?: {kalip?: string, kaynak?: string, hata?: string|null}}} girdi
  */
 function ozetKur(girdi) {
@@ -1258,7 +1488,13 @@ function ozetKur(girdi) {
     routesuz: rs,
     routesuzEk,
     routesuzAnahtarlari: new Set(rs.apps.map((a) => anahtarOf(a.namespace, a.application))),
+    np: npBaglami(g.npSunucular, g.npDizin, g.spa.rpKapsam, nowMs),
   };
+  ctx.np.eslesmeyen = npEslesmeyen(
+    ctx.np,
+    new Set(apps.map((a) => anahtarOf(a.namespace, a.application))),
+  );
+  g.npBaglam = ctx.np;
   const adminSatir = [];
   const yetkisizSatir = [];
   for (const a of apps) {
@@ -1283,6 +1519,9 @@ function ozetKur(girdi) {
   // Route duzeyi trafik ayrintisi (herkese; ND'den bagimsiz, Admin disi satirla ayni): uzun route basina hukum.
   const routeTrafikleri = new Map();
   for (const r of yetkisizSatir) if (r.routeListesi) routeTrafikleri.set(r.anahtar, r.routeListesi);
+  // N4 non-PROD kurulum ayrintisi (sinifsiz; Admin disi satirla ayni).
+  const npKurulumlar = new Map();
+  for (const r of yetkisizSatir) if (r.npKurulum) npKurulumlar.set(r.anahtar, r.npKurulum);
   const harita = (y) => new Map(y.satirlar.map((s) => [s.anahtar, s]));
   return {
     admin,
@@ -1292,6 +1531,8 @@ function ozetKur(girdi) {
       ndHarita: ctx.nd.harita,
       ocpClusterlar,
       routeTrafikleri,
+      np: ctx.np,
+      npKurulumlar,
       dnsKalip: ctx.dnsKalip,
       uygulamalar,
       admin: harita(admin),
@@ -1378,6 +1619,19 @@ function routesuzGirdisi(o) {
     kesildi: !!v.kesildi,
     kumeKesildi: !!v.kumeKesildi,
     kumeler: Array.isArray(v.kumeler) ? v.kumeler : [],
+    satirlar: Array.isArray(v.satirlar) ? v.satirlar : [],
+  };
+}
+
+/** Non-PROD dizin okumasi (spa-np-dizin.cjs oku) -> ozetKur girdisi; hata okunamadi (bos liste DEGIL). */
+function npDizinGirdisi(o) {
+  if (okunamadiMi(o)) return { okunamadi: o.okunamadi, satirlar: [] };
+  const v = o?.deger || {};
+  return {
+    okunamadi: v.okunamadi || null,
+    tabloYok: !!v.tabloYok,
+    kesildi: !!v.kesildi,
+    maxTarih: v.maxTarih || null,
     satirlar: Array.isArray(v.satirlar) ? v.satirlar : [],
   };
 }
@@ -1525,6 +1779,58 @@ function hostIstegi(liste, host) {
 }
 
 /**
+ * Non-PROD satir ayrintisi: ortamin listedeki her sunucusu (iki listede olan iki tarafta da 'celiski'). Olculmeyen
+ * sunucuda H / A / C null ('yok' DEGIL); olculen ama satiri olmayan sunucuda false.
+ */
+function npSunucuSatirlari(d, anahtar) {
+  const k = d.npKurulumlar.get(anahtar);
+  const satir = d.yetkisiz.get(anahtar);
+  const o = satir && k ? d.np.sunucular.ortamlar?.[satir.ortam] : null;
+  if (!o) return [];
+  const satirlar = d.np.indeks.kesin.get(anahtar) || [];
+  const celiski = new Set(o.celiski || []);
+  const dz = d.np.tarama;
+  const durumOf = (h) => {
+    if (celiski.has(h)) return 'celiski';
+    if (dz.okunamadi) return 'dizin-okunamadi';
+    if (dz.tabloYok) return 'tablo-yok';
+    return dz.durumOf(h);
+  };
+  const rp = new Set(k.rpTanim.hostlar);
+  // Internet tarafinda RP tanimi: bulunduysa true; bulunmadi ve RP olculemediyse null ('yok' DEGIL).
+  const rpHucresi = (h) => {
+    if (rp.has(h)) return true;
+    return k.rpTanim.var === null ? null : false;
+  };
+  const out = [];
+  for (const [taraf, liste] of [
+    ['internet', [...o.internet, ...celiski]],
+    ['intranet', [...o.intranet, ...celiski]],
+  ])
+    for (const h of liste) {
+      const st = durumOf(h);
+      const r = st === 'taze' ? satirlar.find((x) => x.host === h) : null;
+      const olculdu = !!r || (OZ.NP_OLCULDU.has(st) && !dz.kesildi);
+      const bayrak = (b) => {
+        if (r) return !!r[b];
+        return olculdu ? false : null;
+      };
+      out.push({
+        host: h,
+        taraf,
+        tarama: st,
+        tarih: d.np.indeks.hostTarih.get(h) || null,
+        hys: bayrak('hys'),
+        app: bayrak('app'),
+        conf: bayrak('conf'),
+        status: r?.status || null,
+        rpTanim: taraf === 'internet' ? rpHucresi(h) : null,
+      });
+    }
+  return out;
+}
+
+/**
  * GET /ozet/uygulama yaniti. Liste satiri, sunucu matrisi (PROD), route listesi, trafik ve (Admin)
  * networkDomain cluster ayrintisi. Uygulama ozette yoksa null (cagiran 404 yazar).
  */
@@ -1560,6 +1866,9 @@ function ayrintiYaniti(hesap, ns, app, admin) {
     },
     // Route duzeyi (OCP router, son 7 gun): uzun route basina hukum; PROD disinda null.
     routeTrafik: rtListe,
+    // N4: non-PROD sunucu basina dizin taramasi (sinifsiz, herkese); PROD ve SPA disi satirda bos.
+    npSunucular: npSunucuSatirlari(d, anahtar),
+    npOrtamDisi: d.npKurulumlar.get(anahtar)?.ortamDisi || [],
     nd: admin ? ndAyrinti(d.ndHarita.get(anahtar)) : null,
     ocp:
       admin && d.ocpClusterlar.has(anahtar) ? { clusterlar: d.ocpClusterlar.get(anahtar) } : null,
@@ -1594,6 +1903,7 @@ module.exports = {
   ocpGirdisi,
   routeTrafikGirdisi,
   routesuzGirdisi,
+  npDizinGirdisi,
   spaGirdisi,
   routesuzAdaylar,
   GUNLUK_TAZE_GUN,

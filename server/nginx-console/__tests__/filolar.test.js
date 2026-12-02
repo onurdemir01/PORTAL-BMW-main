@@ -8,6 +8,10 @@
 //   FL3 ayni sunucu iki filoda -> filo_kesisimi (filo yine kurulur)
 //   FL4 beklenen sayi ayarda varsa farkli filo beklenmeyen_sayi; yoksa uyari yok (yalniz bilgi)
 //   FL5 ayar yok -> uc filo bos, bos_filo uyarilari ve hata alani; ornek degere dusulmez
+//   FL6 N4 npSunucularHesapla: intranet non-PROD ortami envOf'tan, internet ortami anahtardan (ad farkliysa
+//       ortam-celiskisi uyarisi, anahtar kazanir); iki listede sunucu celiski (hicbir tarafta degil, ortaminda
+//       celiski); ortami bilinmeyen intranet sunucusu atanmaz (uyari); bos taraf uyari; bilinmeyen anahtar uyari
+//   FL7 N4 npSunuculari: kurum ayari orneginden (EDU internet listesi yok -> uyari); ayar yok -> bos + hata
 'use strict';
 
 const { test } = require('node:test');
@@ -15,7 +19,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { filolar, filolarHesapla } = require('../filolar.cjs');
+const { filolar, filolarHesapla, npSunucularHesapla, npSunuculari } = require('../filolar.cjs');
 const { kurumAyariOnbellekSifirla } = require('../../util/kurum-ayari.cjs');
 
 const ORNEK = path.join(__dirname, '..', '..', '..', 'deploy', 'kurum-ayari.ornek.json');
@@ -148,4 +152,63 @@ test('FL5 ayar yok -> bos filolar, bos_filo uyarisi ve hata', () => {
   const eksik = ileAyar(ayarla({ nginx: { intranetSunuculari: ['ORNGXP50'] } }), () => filolar());
   assert.match(eksik.hata, /nginx\.gocGruplari\.glomo\.yeni yok/);
   assert.deepEqual(eksik.filolar.find((x) => x.id === 'intranet').hosts, ['ORNGXP50']);
+});
+
+test('FL6 npSunucularHesapla: ortam anahtardan, celiski, bilinmeyen ortam, bos taraf', () => {
+  const envOf = (h) =>
+    ({ ORNGXD50: 'DEV', ORNGXT50: 'TEST', ORNGXT51: 'EDU', ORNGXP50: 'PROD', ORNGXT33: 'TEST' })[
+      h
+    ] || (/^ORNGXD/.test(h) ? 'DEV' : 'BILINMIYOR');
+  const r = npSunucularHesapla({
+    intranet: ['ornGXD50', 'ORNGXT50', 'ORNGXT51', 'ORNGXP50', 'ORZZZ01', 'ORNGXT33'],
+    internetNonprod: { DEV: ['ORNGXD01'], TEST: ['ORNGXT33', 'ORNGXD09'], ALFA: ['ORNGXA01'] },
+    envOf,
+    hatalar: [null, 'x hatasi', 'x hatasi'],
+  });
+  assert.deepEqual(r.ortamlar.dev, { internet: ['ORNGXD01'], intranet: ['ORNGXD50'], celiski: [] });
+  // ORNGXD09 TEST anahtarinda: anahtar kazanir, ad ortami uyari olarak gorunur.
+  assert.deepEqual(r.ortamlar.test, {
+    internet: ['ORNGXD09'],
+    intranet: ['ORNGXT50'],
+    celiski: ['ORNGXT33'],
+  });
+  assert.deepEqual(r.ortamlar.edu, { internet: [], intranet: ['ORNGXT51'], celiski: [] });
+  assert.deepEqual(r.celiski, [{ host: 'ORNGXT33', neden: 'iki-listede', ortamlar: ['test'] }]);
+  const kod = (k) => r.uyarilar.filter((u) => u.kod === k);
+  assert.deepEqual(kod('ortam-celiskisi'), [
+    { kod: 'ortam-celiskisi', host: 'ORNGXD09', ortam: 'TEST', adOrtami: 'DEV' },
+  ]);
+  assert.deepEqual(kod('ortam-bilinmiyor'), [{ kod: 'ortam-bilinmiyor', host: 'ORZZZ01' }]);
+  assert.deepEqual(kod('ortam-anahtari-bilinmiyor'), [
+    { kod: 'ortam-anahtari-bilinmiyor', anahtar: 'ALFA' },
+  ]);
+  assert.ok(!Object.values(r.ortamlar).some((o) => o.intranet.includes('ORNGXP50')), 'PROD atandi');
+  assert.ok(
+    !Object.values(r.ortamlar).some((o) => o.intranet.includes('ORZZZ01')),
+    'bilinmeyen atandi',
+  );
+  // Bos taraf sessiz degil: EDU internet, QA iki taraf.
+  assert.deepEqual(
+    kod('internet-rp-listesi-yok').map((u) => u.ortam),
+    ['qa', 'edu'],
+  );
+  assert.deepEqual(
+    kod('intranet-listesi-yok').map((u) => u.ortam),
+    ['qa'],
+  );
+  assert.equal(r.hata, 'x hatasi');
+});
+
+test('FL7 npSunuculari: kurum ayari ornegi; ayar yok -> bos + hata', () => {
+  const ornek = JSON.parse(fs.readFileSync(ORNEK, 'utf8')).nginx;
+  const r = ileAyar(ORNEK, () => npSunuculari());
+  assert.equal(r.hata, null);
+  assert.deepEqual(r.ortamlar.test.internet, [...ornek.internetRpNonprod.TEST].sort());
+  assert.deepEqual(r.ortamlar.dev.intranet, ['ORNGXD50']);
+  assert.deepEqual(r.ortamlar.edu, { internet: [], intranet: ['ORNGXT51'], celiski: [] });
+  assert.deepEqual(r.celiski, []);
+  assert.ok(r.uyarilar.some((u) => u.kod === 'internet-rp-listesi-yok' && u.ortam === 'edu'));
+  const yok = ileAyar(undefined, () => npSunuculari());
+  assert.match(yok.hata, /KURUM_AYAR_DOSYASI tanimli degil/);
+  assert.ok(Object.values(yok.ortamlar).every((o) => !o.internet.length && !o.intranet.length));
 });

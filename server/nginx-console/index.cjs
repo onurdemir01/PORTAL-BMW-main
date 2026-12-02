@@ -583,6 +583,16 @@ function spaRoutesuzOku() {
   return require('./routesuz.cjs').oku({ clusters: platformKumeleri().ark || [], query, sql });
 }
 
+/**
+ * SPA Ozeti non-PROD S4 / S5 (N4): kurum ayarindaki non-PROD Nginx sunucularinin dizin taramasi
+ * (dbo.Nginx_Intranet_Audit, sunucu basina son tarama). Liste bossa okuma yapilmaz (bos sonuc; veri sagligi soyler).
+ * @param {string[]} hosts
+ */
+function spaNpDizinOku(hosts) {
+  const { query, sql } = require('../inventory/mssql.cjs');
+  return require('./spa-np-dizin.cjs').oku({ hosts, query, sql });
+}
+
 async function servisEnvanterYaniti(opts = {}) {
   const SE = require('./servis-envanter.cjs');
   const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
@@ -651,7 +661,8 @@ async function servisEnvanterYaniti(opts = {}) {
 //   servis tanim durumu (servis-envanter), eski RP gruplari, kural kipi (kurum ayari) ve OCP PROD imaj etiketi
 //   (spaOcpSurumOku: App Hub filo taramasi, yalniz ARK PROD; V karsilastirmasi yalniz Admin'e gider) ve OCP
 //   router route trafigi (spaRouteTrafikOku: S8 istek kaniti, Dynatrace'ten once; herkese) ve route'suz SPA
-//   (spaRoutesuzOku: route'u olmayan nginx'li is yukleri; herkese).
+//   (spaRoutesuzOku: route'u olmayan nginx'li is yukleri; herkese) ve non-PROD Nginx dizin taramasi
+//   (spaNpDizinOku: kurum ayarindaki non-PROD sunucular; non-PROD S4 / S5 yalniz Admin'e).
 // Yanit 60 sn bellekte (Admin ve Admin disi ikisi birden; Admin disi sinifsiz AYRI hesaplanir); ayni anda
 // gelen istekler TEK hesabi bekler; ?fresh=1 atlar. Satir ayrintisi ayni hesaptan (/ozet/uygulama).
 // FAIL-LOUD: okunamayan kaynak yanitin okunamadi / veriSagligi alanlarina sebebiyle yazilir.
@@ -666,7 +677,8 @@ let _ozetHesap = null;
  * enjekte etmezse _ozetHesaplaForTest gercek DB'ye gider.
  * @param {{fresh?: boolean, nowMs: number, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>,
  *          ocpSurumOku?: () => Promise<object>, routeTrafikOku?: () => Promise<object>,
- *          routesuzOku?: () => Promise<object>}} opts
+ *          routesuzOku?: () => Promise<object>, npDizinOku?: (hosts: string[]) => Promise<object>,
+ *          npHostlar?: string[]}} opts
  */
 function ozetOkuyuculari(opts) {
   return {
@@ -675,6 +687,8 @@ function ozetOkuyuculari(opts) {
     ocp: opts.ocpSurumOku || (() => spaOcpSurumOku(opts.nowMs)),
     routeTrafik: opts.routeTrafikOku || (() => spaRouteTrafikOku(opts.nowMs)),
     routesuz: opts.routesuzOku || spaRoutesuzOku,
+    // Kurum ayarindaki non-PROD sunucular okuyucuya arguman olarak gider (enjekte edilen okuyucu da alir).
+    npDizin: () => (opts.npDizinOku || spaNpDizinOku)(opts.npHostlar || []),
   };
 }
 
@@ -682,6 +696,7 @@ function ozetOkuyuculari(opts) {
  * @param {{nowMs?: number, fresh?: boolean, ndOku?: () => Promise<object>,
  *          spaHesap?: () => Promise<object>, ocpSurumOku?: () => Promise<object>,
  *          routeTrafikOku?: () => Promise<object>, routesuzOku?: () => Promise<object>,
+ *          npDizinOku?: (hosts: string[]) => Promise<object>,
  *          kural?: {kip: string, kaynak: string, hata: string|null},
  *          dnsGecis?: {kalip: string, kaynak: string, hata: string|null}}} [opts]
  */
@@ -693,7 +708,9 @@ async function spaEnvanterOzetiHesapla(opts = {}) {
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
   const f = require('./filolar.cjs').filolar();
   const veriler = filoVerileri(f.filolar, 'spa envanter ozeti', { harita: true });
-  const okumalar = await B.kaynaklariOku(ozetOkuyuculari({ ...opts, nowMs }));
+  const np = require('./filolar.cjs').npSunuculari();
+  const npHostlar = Object.values(np.ortamlar).flatMap((o) => [...o.internet, ...o.intranet]);
+  const okumalar = await B.kaynaklariOku(ozetOkuyuculari({ ...opts, nowMs, npHostlar }));
   const RP = require('../audit/nginx-hosts.cjs').internetRpHosts();
   const eskiOf = (id) => RP.groups.find((g) => g.id === id)?.oldHosts || [];
   return B.ozetKur({
@@ -702,6 +719,8 @@ async function spaEnvanterOzetiHesapla(opts = {}) {
     ocp: B.ocpGirdisi(okumalar.ocp),
     routeTrafik: B.routeTrafikGirdisi(okumalar.routeTrafik),
     routesuz: B.routesuzGirdisi(okumalar.routesuz),
+    npSunucular: np,
+    npDizin: B.npDizinGirdisi(okumalar.npDizin),
     filolar: f.filolar,
     filoBilgisi: filoBilgisi(f),
     veriler,

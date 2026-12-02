@@ -3,6 +3,8 @@
 // Sekmeler: Sunucular (PROD; uygulama × sunucu, filo ve site gruplu, çoğunluktan farklı hücre vurgulu; Admin'e
 // ayrıca OCP PROD imajı tablosu ve sunucu başına "OCP ile" sütunu) ·
 // Route'lar (uzun / kısa DNS / özel alan adı; kısa DNS sınıfa katılmaz; route'suz satırda "Route objesi yok") ·
+// Non-PROD Nginx (N4; non-PROD satırda ortamın kurum ayarındaki sunucuları, gece dizin taraması; ölçülmeyen
+// sunucuda H / A / C "?" yazar, "yok" değil) ·
 // Trafik (Dynatrace, RP) · Neden (her hüküm için bir cümle; spaEnvanterOzetSaf.ts nedenler). Veri satır
 // açılınca AYRI uçtan gelir (/spa-discovery/envanter/ozet/uygulama); liste yanıtında sunucu satırı yoktur.
 import React, { useState } from 'react';
@@ -14,12 +16,13 @@ import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 import {
   nginxConsoleApi,
   type SpaOzetAyrinti,
+  type SpaOzetNpSunucu,
   type SpaOzetSatir,
   type SpaOzetSunucu,
 } from '@/api/nginxConsoleApi';
 import * as Z from './spaEnvanterOzetSaf';
 
-type Sekme = 'sunucular' | 'routes' | 'trafik' | 'neden';
+type Sekme = 'sunucular' | 'np' | 'routes' | 'trafik' | 'neden';
 
 const KURULUM: Record<SpaOzetSunucu['kurulum'], { metin: string; ton: Z.Ton }> = {
   'servis-edilebilir': { metin: 'servis edilebilir', ton: 'success' },
@@ -56,7 +59,12 @@ export default function SpaEnvanterOzetSatir({
   satir: SpaOzetSatir;
   onOpen: (host: string) => void;
 }) {
-  const [sekme, setSekme] = useState<Sekme>(satir.deploy ? 'sunucular' : 'routes');
+  const np = !satir.deploy && !!satir.npKurulum;
+  const ilk = (): Sekme => {
+    if (satir.deploy) return 'sunucular';
+    return np ? 'np' : 'routes';
+  };
+  const [sekme, setSekme] = useState<Sekme>(ilk);
   const [d, setD] = useState<SpaOzetAyrinti | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   useAsyncEffect(
@@ -74,6 +82,7 @@ export default function SpaEnvanterOzetSatir({
   );
   const sekmeler: { id: Sekme; ad: string }[] = [
     ...(satir.deploy ? [{ id: 'sunucular' as const, ad: 'Sunucular' }] : []),
+    ...(np ? [{ id: 'np' as const, ad: 'Non-PROD Nginx' }] : []),
     { id: 'routes', ad: 'Route’lar' },
     { id: 'trafik', ad: 'Trafik' },
     { id: 'neden', ad: 'Neden' },
@@ -109,8 +118,83 @@ export default function SpaEnvanterOzetSatir({
       )}
       {sekme !== 'neden' && !hata && !d && <LoadingLogo compact />}
       {d && sekme === 'sunucular' && <Sunucular d={d} onOpen={onOpen} />}
+      {d && sekme === 'np' && <NpSunucular d={d} onOpen={onOpen} />}
       {d && sekme === 'routes' && <Routes d={d} satir={satir} />}
       {d && sekme === 'trafik' && <Trafik d={d} satir={satir} />}
+    </div>
+  );
+}
+
+/** Bayrak hücresi: ölçülmeyen sunucuda "?" (yok DEĞİL). */
+const bayrak = (v: boolean | null) => {
+  if (v === null) return '?';
+  return v ? '✓' : '—';
+};
+
+/** N4: non-PROD satırın ortamındaki sunucular (taraf, tarama durumu, H / A / C, RP tanımı). */
+function NpSunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) => void }) {
+  const liste: SpaOzetNpSunucu[] = d.npSunucular || [];
+  if (!liste.length)
+    return (
+      <div className="text-xs" style={{ color: 'var(--text-muted)' }} data-testid="ozet-np-yok">
+        Bu ortam için kurum ayarında non-PROD Nginx sunucusu yok (ya da ortam eki yok); hüküm
+        verilmez.
+      </div>
+    );
+  return (
+    <div className="overflow-x-auto max-w-full space-y-1" data-testid="ozet-np-sunucular">
+      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+        Non-PROD Nginx (dizin taraması): yalnız kurum ayarındaki sunucular. H /hysdeploy, A uygulama
+        dizini, C conf; “?” ölçülemedi (yok değil).
+      </div>
+      <table className="w-full text-xs border-collapse">
+        <thead>
+          <tr style={{ color: 'var(--text-secondary)' }}>
+            {['Sunucu', 'Taraf', 'Tarama', 'Tarih', 'H', 'A', 'C', 'Durum', 'RP tanımı'].map(
+              (b) => (
+                <th key={b} className="px-2 py-1 text-left whitespace-nowrap">
+                  {b}
+                </th>
+              ),
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {liste.map((x) => {
+            const olculdu = x.tarama === 'taze' || x.tarama === 'tarandi-bos';
+            return (
+              <tr
+                key={`${x.taraf}|${x.host}`}
+                className="border-t"
+                style={{ borderColor: 'var(--border-subtle)' }}
+                data-testid="ozet-np-sunucu"
+              >
+                <td className="px-2 py-1 font-mono">
+                  <button type="button" className="underline" onClick={() => onOpen(x.host)}>
+                    {x.host}
+                  </button>
+                </td>
+                <td className="px-2 py-1">{x.taraf}</td>
+                <td className="px-2 py-1">
+                  <Pill tone={olculdu ? 'success' : 'neutral'}>{Z.npTaramaMetni(x.tarama)}</Pill>
+                </td>
+                <td className="px-2 py-1 tabular-nums">{x.tarih || '—'}</td>
+                <td className="px-2 py-1">{bayrak(x.hys)}</td>
+                <td className="px-2 py-1">{bayrak(x.app)}</td>
+                <td className="px-2 py-1">{bayrak(x.conf)}</td>
+                <td className="px-2 py-1">{x.status || '—'}</td>
+                <td className="px-2 py-1">{x.taraf === 'internet' ? bayrak(x.rpTanim) : ''}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {(d.npOrtamDisi || []).length > 0 && (
+        <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+          Başka ortamın sunucusunda (bilgi):{' '}
+          {d.npOrtamDisi!.map((x) => `${x.host} (${x.ortam.toUpperCase()})`).join(', ')}
+        </div>
+      )}
     </div>
   );
 }

@@ -285,3 +285,37 @@ test('DB11 route suz okumasi sinirli, capa son basarili kosu, kirpma SESSIZ DEGI
     'cluster eksikligi kosulsuz isaretlenmiyor',
   );
 });
+
+// ── DB12: SPA Ozeti non-PROD yerlesim (TBMWANS, Nginx_Intranet_Audit, 3 gun saklama; N4) ──
+
+test('DB12 non-PROD dizin okumasi sinirli, sunucu basina son tarama, kirpma SESSIZ DEGIL', () => {
+  const NP = kodOnly(oku('nginx-console/spa-np-dizin.cjs'));
+  const satir = dilim(NP, 'function satirSql', '\n}\n');
+  assert.match(satir, /TOP \(\$\{NP_DIZIN_TAVAN \+ 1\}\)/, 'satir tavani yok');
+  assert.match(satir, /ORDER BY d\.host, d\.namespace, d\.application/, 'kirpma belirli degil');
+  // Sunucu suzgeci parametreli; son tarama SUNUCU BASINA (genel MAX diger sunuculari taranmamis gosterirdi).
+  assert.match(satir, /WHERE host IN \(\$\{yer\}\)/, 'sunucu suzgeci yok');
+  assert.match(
+    satir,
+    /JOIN s ON s\.host = d\.host AND s\.sd = d\.scan_date/,
+    'sunucu basina son gun degil',
+  );
+  assert.ok(!/SELECT MAX\(scan_date\) FROM/.test(satir), 'genel MAX ile suzuldu');
+  assert.match(NP, /satirHam\.length > NP_DIZIN_TAVAN/, 'kirpma tespit edilmiyor');
+  assert.match(NP, /satirHam\.slice\(0, NP_DIZIN_TAVAN\)/, 'kirpilmiyor');
+  assert.match(NP, /bosSonuc\(\{ kesildi, maxTarih:/, 'kirpma cagiranla PAYLASILMIYOR');
+  // Sunucu listesi de sinirli (IN parametre sayisi).
+  assert.match(NP, /hosts\.length > HOST_TAVANI/, 'sunucu listesi sinirsiz');
+  // Skaler genel gun tek satir doner (dizin yukleyicisinin son gunu).
+  assert.match(
+    NP,
+    /SELECT CONVERT\(varchar\(10\), MAX\(scan_date\), 23\) AS d FROM dbo\.Nginx_Intranet_Audit/,
+  );
+  // Kirpma hukme ulasir: kesilen okumada satirsiz sunucu olculmus sayilmaz.
+  const OZ = kodOnly(oku('nginx-console/spa-envanter-ozet.cjs'));
+  assert.match(
+    OZ,
+    /else if \(NP_OLCULDU\.has\(d\) && !kesildi\) t\.taranan \+= 1;/,
+    'kesildi hukme ulasmiyor',
+  );
+});

@@ -57,6 +57,43 @@ uygulamaları dahil). Dosyaya alan adı yazılmaz; kalıp yalnız ilk etikette (
 - Anahtar yoksa `-app-` kullanılır. Geçersiz değer (boş, nokta ya da `*` içeren) de `-app-`'e düşer; yanıt
   sebebi `kural.dnsGecis.hata` alanında yazar.
 
+## Non-PROD yerleşim (Özet, N4, 2026-12-02)
+
+Özet'in non-PROD S4 / S5 hükmü (intranet uygulaması bu ortamın internet Nginx'inde / internet uygulaması bu
+ortamın intranet Nginx'inde) **yalnız** iki sunucu listesine dayanır; ad kalıbı ya da `tierOfHost` (listede
+olmayanı internet sayar) kullanılmaz. Okuyan: `server/nginx-console/filolar.cjs` `npSunuculari`; kanıt gece dizin
+taraması `dbo.Nginx_Intranet_Audit` (`server/nginx-console/spa-np-dizin.cjs`, sunucu başına son tarama) ve
+spa-rp'nin non-PROD internet RP tanımları.
+
+| Anahtar                    | Non-PROD'da anlamı                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `nginx.intranetSunuculari` | Ortamı `envOfHost` ile (ad kalıbı ya da `nginx.ortamIstisnalari`) DEV / TEST / QA / EDU çıkan sunucular o ortamın **intranet** Nginx'i |
+| `nginx.internetRpNonprod`  | `{DEV\|TEST\|QA\|EDU: [SUNUCU]}`: o ortamın **internet** Nginx'i (ortam anahtardan; ad başka ortam diyorsa uyarı, anahtar kazanır)     |
+| `nginx.ortamIstisnalari`   | Ad kalıbı yanıltan intranet sunucusunun ortamı (örn. `T` harfli EDU sunucusu)                                                          |
+
+- İki listede birden olan sunucu "çelişki" sayılır: hiçbir tarafa konmaz, o ortamın hükmü **ölçülemedi**.
+- Ortamı bulunamayan intranet sunucusu hiçbir ortama atanmaz (`ortam-bilinmiyor` uyarısı).
+- Bir ortamın internet listesi yoksa o ortamda S4 **uygulanamaz** ("liste yok"); intranet listesi yoksa S5
+  uygulanamaz. "Uygun" denmez, kartta ayrı sayılır.
+- Listedeki sunucu gece taramasında yoksa ya da son taraması 2 günden eskiyse o ortamın hükmü **ölçülemedi**
+  ("yok" ya da "uygun" denmez). Satırı olmayan internet RP sunucusu, config taraması onu dizin tablosunun son
+  gününde gördüyse "tarandı, boş" sayılır; intranet sunucusunda bu kanıt yoktur (hiç SPA'sı olmayan intranet
+  sunucusu hep ölçülemedi kalır).
+- Non-PROD "ölçülemedi" satırı puan almaz ve "sorunlu" süzgecine düşmez (kullanıcı kararı 2026-12-02); veri
+  sağlığı şeridinde **Non-PROD dizin taraması** ölçülemeyen sunucuları tek yerde listeler.
+
+**Kullanıcının doldurması / onaylaması gerekenler** (üretim değerleri repoda yok, sahada doğrulanmadı):
+
+1. EDU'da internete açık Nginx gerçekten yok mu? Varsa `nginx.internetRpNonprod.EDU` eklenir; yoksa EDU'nun S4
+   hükmü "uygulanamaz" kalır. Not: RP tanımı kanıtı (`server/audit/nginx-hosts.cjs` `internetRpHosts`) bugün
+   yalnız DEV / TEST / QA anahtarlarını okur; EDU eklenirse EDU S4 yalnız dizin taramasıyla verilir.
+2. `nginx.intranetSunuculari` ve `nginx.internetRpNonprod` non-PROD için tam mı? Listede olmayan non-PROD Nginx
+   sunucusu (örn. 2026-10-01'de bilerek dışarıda bırakılan RP) Özet'te hiç görünmez.
+3. Listedeki her sunucu gece `nginx_config_audit` taramasında mı? Tarama listesi Ansible tarafında ayrıdır
+   (`bmw_nginx/nginx_config_audit/nginx_config_audit.yml`); taranmayan sunucu kalıcı olarak "ölçülemedi" der.
+4. Non-PROD SPA dizinleri OCP namespace'ini ortam ekiyle mi taşıyor (`<ns>-test`)? Eşleşme birebir; ek yoksa
+   kurulum bulunmaz. Veri sağlığı "keşifte karşılığı olmayan kurulum" sayısı bunun işaretidir.
+
 ## Portal'dan düzenleme
 
 **Admin › Sistem › Kurum Ayarı** sekmesi (yalnız Admin). Dosyayı sunucuda elle açmak gerekmez.

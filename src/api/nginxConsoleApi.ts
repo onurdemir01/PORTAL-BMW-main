@@ -445,8 +445,8 @@ export interface NcServisEnvanter {
 export type SpaOzetOrtam = 'dev' | 'test' | 'qa' | 'edu' | 'prod' | 'ortam-yok';
 export type SpaOzetKanit = 'guclu' | 'zayif' | 'yok' | 'olculemedi';
 export type SpaOzetSinif = 'internet' | 'intranet' | 'uyumsuz' | 'belirsiz';
-/** Kart / sorun anahtarları (onem.sorunlar ve ?soru=). */
-export type SpaOzetKart = 's1' | 's2' | 's3' | 's45' | 's6' | 's7' | 's8';
+/** Kart / sorun anahtarları (onem.sorunlar ve ?soru=). np45: non-PROD yanlış Nginx (N4, yalnız Admin). */
+export type SpaOzetKart = 's1' | 's2' | 's3' | 's45' | 'np45' | 's6' | 's7' | 's8';
 /**
  * Bilgi kartları (puansız, sorun sayılmaz; satırda `onem.bilgiler`). ocp: Nginx sürümü OCP'den farklı (Admin);
  * rs: route objesi olmayan SPA (N1, herkese).
@@ -576,11 +576,51 @@ export interface SpaOzetSurum {
   >;
 }
 export interface SpaOzetYerlesim {
-  durum: 'uygun' | 'ihlal' | 'olculemedi' | 'uygulanamaz' | 'duz-paket';
+  /** iz: non-PROD'da yanlış tarafta yalnız /hysdeploy izi (bilgi, sayılmaz). */
+  durum: 'uygun' | 'ihlal' | 'olculemedi' | 'uygulanamaz' | 'duz-paket' | 'iz';
   seviye: SpaOzetSeviye;
   yon: 'S4' | 'S5' | null;
   kodlar: string[];
+  /** PROD: glomo / nonglomo / intranet; non-PROD (N4): np-internet / np-intranet. */
   filolar: string[];
+  /** N4: hükmün kaynağı (non-PROD dizin taraması); PROD'da yok. */
+  kaynak?: 'dizin-taramasi';
+  /** N4: ihlalde bulunan / ölçülemeyen sunucular. */
+  sunucular?: string[];
+  /** N4: ölçülemedi / uygulanamaz sebebi. */
+  sebep?: string | null;
+}
+/** N4 non-PROD Nginx tarafı (sınıfsız, herkese): sunucu sayıları; ölçülemeyen 0 sayılmaz. */
+export interface SpaOzetNpTaraf {
+  n: number;
+  taranan: number;
+  var: number;
+  iz: number;
+  olculemeyen: number;
+  durum: 'var' | 'yok' | 'olculemedi' | 'sunucu-yok';
+}
+/** N4: uygulamanın kendi ortamının internet / intranet Nginx sunucularında kurulu olup olmadığı. */
+export interface SpaOzetNpKurulum {
+  kapsam: 'olculdu' | 'olculemedi' | 'kapsam-disi';
+  sebep: string | null;
+  internet: SpaOzetNpTaraf;
+  intranet: SpaOzetNpTaraf;
+  /** Başka ortamın sunucusundaki kurulum sayısı (bilgi). */
+  ortamDisi: number;
+  /** Kendi ortamının internet RP'sinde tanım: null = ölçülemedi. */
+  rpTanim: boolean | null;
+}
+/** N4 satır ayrıntısı: non-PROD sunucu başına dizin taraması (ölçülmeyen sunucuda bayraklar null). */
+export interface SpaOzetNpSunucu {
+  host: string;
+  taraf: 'internet' | 'intranet';
+  tarama: string;
+  tarih: string | null;
+  hys: boolean | null;
+  app: boolean | null;
+  conf: boolean | null;
+  status: string | null;
+  rpTanim: boolean | null;
 }
 export interface SpaOzetConfig {
   durum: 'ok' | 'sorunlu' | 'olculemedi' | 'uygulanamaz';
@@ -755,6 +795,8 @@ export interface SpaOzetSatir {
   deploy: SpaOzetDeploy | null;
   surum: SpaOzetSurum | null;
   yerlesim: SpaOzetYerlesim | null;
+  /** N4: non-PROD SPA'nın fiziksel kurulumu (herkese); PROD'da null. */
+  npKurulum?: SpaOzetNpKurulum | null;
   config: SpaOzetConfig | null;
   esleniklik: SpaOzetEsleniklik | null;
   s8: SpaOzetS8 | null;
@@ -777,6 +819,10 @@ export interface SpaOzetKartBilgi {
   uyumsuzlukUyarisi?: number;
   /** V: bayat OCP okuması yüzünden hüküm verilmeyen PROD satırı. */
   bayat?: number;
+  /** N4 np45: hüküm verilmeyen (yanlış tarafın sunucu listesi yok) ve yalnız /hysdeploy izli satır. */
+  uygulanamaz?: number;
+  iz?: number;
+  olculemediOrtam?: Record<string, number>;
 }
 export interface SpaOzetMatrisHucre {
   internet?: number;
@@ -832,6 +878,26 @@ export interface SpaOzetVeriSagligi {
     kirilim?: SpaOzetRoutesuz['kirilim'];
     enEski?: string | null;
   };
+  /** N4 non-PROD dizin taraması (dbo.Nginx_Intranet_Audit, kurum ayarındaki non-PROD sunucular). */
+  npDizin: SpaOzetKaynak & {
+    maxTarih?: string | null;
+    kesildi?: boolean;
+    olculen?: number;
+    toplam?: number;
+    ortamlar?: Record<
+      string,
+      {
+        internet: { n: number; taranan: number };
+        intranet: { n: number; taranan: number };
+        celiski: number;
+      }
+    >;
+    taranmayan?: { host: string; ortam: string; durum: string }[];
+    celiski?: string[];
+    /** Ortamın sunucularında kurulu olup SPA keşfinde karşılığı olmayan uygulama sayısı. */
+    eslesmeyen?: Record<string, number>;
+    ayarHata?: string | null;
+  };
   ozet: { taze: number; toplam: number };
 }
 export interface SpaOzetYanit {
@@ -848,8 +914,20 @@ export interface SpaOzetYanit {
     /** DNS geçiş kalıbı (kurum ayarı nginx.spaEnvanter.dnsGecisKalibi). */
     dnsGecis?: { kalip: string; kaynak: string; hata: string | null };
   };
-  okunamadi: { spa: string | null; nd: string | null; filo: string | null };
+  okunamadi: {
+    spa: string | null;
+    nd: string | null;
+    filo: string | null;
+    npDizin?: string | null;
+  };
   filo: NcFiloBilgisi | null;
+  /** N4: kurum ayarındaki non-PROD Nginx listesi özeti (ortam başına sunucu sayısı, uyarılar). */
+  npFilo?: {
+    ortamlar: Record<string, { internet: number; intranet: number; celiski: number }>;
+    uyarilar: { kod: string; host?: string; ortam?: string; anahtar?: string }[];
+    celiski: { host: string; neden: string; ortamlar: string[] }[];
+    hata: string | null;
+  };
   veriSagligi: SpaOzetVeriSagligi;
   /** SPA keşfi okunamadıysa null (0 DEĞİL). */
   toplam: {
@@ -861,7 +939,9 @@ export interface SpaOzetYanit {
     spaOlculemedi: number;
   } | null;
   matris: Partial<Record<SpaOzetOrtam, SpaOzetMatrisHucre>> | null;
-  kartlar: Partial<Record<SpaOzetKart | SpaOzetBilgiKart | 's4' | 's5', SpaOzetKartBilgi>> | null;
+  kartlar: Partial<
+    Record<SpaOzetKart | SpaOzetBilgiKart | 's4' | 's5' | 'np4' | 'np5', SpaOzetKartBilgi>
+  > | null;
   /** Route'suz SPA kesin tespiti (N1; herkese). SPA keşfi okunamadıysa null. */
   routesuz: SpaOzetRoutesuz | null;
   /**
@@ -959,6 +1039,10 @@ export interface SpaOzetAyrinti {
   } | null;
   /** Uzun route başına route düzeyi istek hükmü (PROD; herkese). */
   routeTrafik?: SpaOzetRouteTrafikSatiri[] | null;
+  /** N4: non-PROD satırda ortamın Nginx sunucuları (herkese); PROD'da boş. */
+  npSunucular?: SpaOzetNpSunucu[];
+  /** N4: başka ortamın sunucusundaki kurulumlar (bilgi). */
+  npOrtamDisi?: { host: string; ortam: string }[];
   /** Yalnız Admin (V): beklenen PROD cluster'ları başına OCP okuması (tam imaj yolu dahil). */
   ocp?: { clusterlar: SpaOzetOcpCluster[] } | null;
 }

@@ -10,7 +10,9 @@
 //   B PROD Nginx   Deploy (S2) · Sürüm (S3) · Konfig (S6) · Eşlenik (S7) · OCP sürümü (bilgi, yalnız Admin) —
 //                  ortam süzgecinden bağımsız, hep PROD
 //   C Risk         Yanlış filoda (S4 + S5) · 404 riski (S8 + intranet eksik; yalnız DNS geçiş kapsamında:
-//                  2026-12-01 kararıyla ilk etiketinde "-app-" geçen host'lar toptan intranet Nginx'e geçer)
+//                  2026-12-01 kararıyla ilk etiketinde "-app-" geçen host'lar toptan intranet Nginx'e geçer) ·
+//                  Yanlış Nginx (non-PROD, N4 2026-12-02: yalnız kurum ayarındaki non-PROD sunucu listeleri + gece
+//                  dizin taraması; ölçülemeyen satır puansız, veri sağlığında "Non-PROD dizin taraması")
 // Kart tıklaması tabloyu süzer ve adrese yazar (?soru=), ikinci tık kaldırır. Tablo 7 sütun (Admin'de 8: OCP ↔
 // Nginx); satır açılınca
 // sunucu / route / trafik / neden (SpaEnvanterOzetSatir). Süzgeç, sıralama, adres ve CSV: spaEnvanterOzetSaf.ts.
@@ -284,6 +286,7 @@ function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
       ? `${x.olculen ?? '—'}/${x.toplam} PROD uygulamasında etiket okundu${x.bayat ? `; ${x.bayat} bayat` : ''}${x.kesildi ? '; satır tavanı aşıldı' : ''}`
       : 'App Hub filo taramasında PROD satırı yok';
   if (id === 'routeTrafik') return routeTrafikAyrinti(x);
+  if (id === 'npDizin') return npDizinAyrinti(x);
   if (id === 'routesuz') {
     const k = x.kirilim as {
       cluster: number;
@@ -302,6 +305,25 @@ function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
       .join('; ');
   }
   return '';
+}
+
+/** N4 non-PROD dizin taraması: ölçülen / toplam sunucu, son gün, kesilme, eşleşmeyen kurulum. */
+function npDizinAyrinti(x: Record<string, unknown>): string {
+  const esl = Object.entries((x.eslesmeyen as Record<string, number>) || {})
+    .filter(([, n]) => n > 0)
+    .map(([o, n]) => `${o.toUpperCase()} ${n}`);
+  return [
+    x.toplam != null ? `${x.olculen ?? '—'}/${x.toplam} non-PROD sunucu ölçüldü` : '',
+    x.maxTarih ? `son tarama ${x.maxTarih}` : '',
+    x.kesildi ? 'satır tavanı aşıldı' : '',
+    (x.celiski as string[] | undefined)?.length
+      ? `iki listede sunucu: ${(x.celiski as string[]).join(', ')}`
+      : '',
+    esl.length ? `keşifte karşılığı olmayan kurulum: ${esl.join(', ')}` : '',
+    'yalnız kurum ayarındaki non-PROD sunucular',
+  ]
+    .filter(Boolean)
+    .join('; ');
 }
 
 /** OCP route trafiği: son gün, taze / beklenen PROD cluster, bağlantısı ölçülen cluster, tavan / kolon uyarısı. */
@@ -365,6 +387,16 @@ function VeriSagligi({ data }: { data: SpaOzetYanit }) {
               {vs.kesif.sorunlu!.map((c) => `${c.cluster} (${c.kova})`).join(', ')}
             </li>
           )}
+          {(vs.npDizin?.taranmayan || []).length > 0 && (
+            <li style={{ color: 'var(--text-muted)' }} data-testid="ozet-np-taranmayan">
+              Non-PROD ölçülemeyen sunucu (bu ortamların yerleşim hükmü “uygun” demez):{' '}
+              {vs
+                .npDizin!.taranmayan!.map(
+                  (t) => `${t.host} (${t.ortam.toUpperCase()}, ${Z.npTaramaMetni(t.durum)})`,
+                )
+                .join(', ')}
+            </li>
+          )}
           {Object.entries(vs.dokum.filolar || {}).map(([id, f]) =>
             f.olculemeyen.length ? (
               <li key={id} style={{ color: 'var(--text-muted)' }}>
@@ -415,6 +447,12 @@ function KaynakUyarilari({ data }: { data: SpaOzetYanit }) {
       )}
       {o.filo && (
         <Uyari tehlike>Filo listesi okunamadı ({o.filo}); PROD Nginx hükümleri ölçülemedi.</Uyari>
+      )}
+      {data.npFilo?.hata && (
+        <Uyari>
+          Non-PROD Nginx listesi (kurum ayarı) okunamadı ya da eksik ({data.npFilo.hata}); non-PROD
+          yerleşim hükümleri ölçülemedi.
+        </Uyari>
       )}
       {data.kural.hata && <Uyari>{data.kural.hata}; geçiş kipi kullanıldı.</Uyari>}
       {data.kural.dnsGecis?.hata && (
@@ -874,14 +912,27 @@ function BantC({
   const kt = data.kartlar;
   const ok = !!kt && !data.okunamadi.spa && !data.okunamadi.filo;
   const s45 = kt?.s45;
+  const np45 = kt?.np45;
   const s8 = kt?.s8;
+  // Non-PROD kartı PROD filo listesine bağlı değil (kendi kurum ayarı listesi + dizin taraması).
+  const npOk = !!kt && !data.okunamadi.spa;
   const olcEk = (k: SpaOzetKartBilgi | undefined) =>
     (k?.olculemedi ?? 0) > 0 ? ` (ölçülemedi ${fmtNumber(k!.olculemedi!)})` : '';
+  const npCumle = () => {
+    if (!np45 || np45.yetkiYok) return '';
+    if (!np45.sayi && (np45.olculemedi ?? 0) > 0)
+      return ` Non-PROD yanlış Nginx ölçülemedi (${fmtNumber(np45.olculemedi!)} uygulama).`;
+    return ` Non-PROD’da ${fmtNumber(np45.sayi ?? 0)} uygulama yanlış Nginx’te${olcEk(np45)}.`;
+  };
   const cumle = (() => {
-    if (!ok) return 'Ölçülemedi.';
+    if (!ok) return `Ölçülemedi.${npOk ? npCumle() : ''}`;
     if (!admin) return 'Yerleşim ve 404 riski sınıfa bağlı; yalnız Admin’e açık (yetki gerekir).';
-    return `PROD’da ${fmtNumber(s45?.sayi ?? 0)} uygulama yanlış filoda${olcEk(s45)}, ${fmtNumber(s8?.sayi ?? 0)} uygulama trafik Nginx’e alınınca 404 riski taşıyor${olcEk(s8)}.`;
+    return `PROD’da ${fmtNumber(s45?.sayi ?? 0)} uygulama yanlış filoda${olcEk(s45)}, ${fmtNumber(s8?.sayi ?? 0)} uygulama trafik Nginx’e alınınca 404 riski taşıyor${olcEk(s8)}.${npCumle()}`;
   })();
+  // Ortam süzgeci PROD'daysa non-PROD kartı, PROD dışındaysa PROD yerleşim kartı soluk (bilgi olarak kalır).
+  const soluk = (prod: boolean) =>
+    durum.ortam !== 'tumu' && (durum.ortam === 'prod') !== prod ? { opacity: 0.55 } : undefined;
+  const npOrtam = (np45?.kirilim?.ortam as Record<string, number> | undefined) || {};
   const s8k = (ad: string) => kir(s8, ad);
   const dnsKalip = data.kural.dnsGecis?.kalip || '-app-';
   return (
@@ -890,45 +941,104 @@ function BantC({
         <span className="font-semibold">Risk. </span>
         <span data-testid="ozet-cumle-c">{cumle}</span>
       </div>
-      <div className="grid gap-2 grid-cols-1 sm:grid-cols-2">
-        <Kart
-          anahtar="s45"
-          baslik="Yanlış filoda (S4 + S5)"
-          kart={s45}
-          aktif={durum.soru === 's45'}
-          sec={sec}
-          okunamadi={!ok}
-          alt={
-            <>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={() => sec('s4')}
-                  aria-pressed={durum.soru === 's4'}
-                  data-testid="ozet-kart-s4"
-                >
-                  intranet uygulama internet Nginx’te {fmtNumber(kir(s45, 's4'))}
-                </button>
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={() => sec('s5')}
-                  aria-pressed={durum.soru === 's5'}
-                  data-testid="ozet-kart-s5"
-                >
-                  internet uygulama intranet Nginx’te {fmtNumber(kir(s45, 's5'))}
-                </button>
-              </div>
-              {kir(s45, 'internetRpYayinda') > 0 && (
-                <div>eski internet RP’de yayında {fmtNumber(kir(s45, 'internetRpYayinda'))}</div>
-              )}
-              {kir(s45, 'dogrulanmali') > 0 && (
-                <div>doğrulanmalı {fmtNumber(kir(s45, 'dogrulanmali'))}</div>
-              )}
-            </>
-          }
-        />
+      <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        <div style={soluk(true)} className="min-w-0">
+          <Kart
+            anahtar="s45"
+            baslik="Yanlış filoda (S4 + S5)"
+            kart={s45}
+            aktif={durum.soru === 's45'}
+            sec={sec}
+            okunamadi={!ok}
+            alt={
+              <>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => sec('s4')}
+                    aria-pressed={durum.soru === 's4'}
+                    data-testid="ozet-kart-s4"
+                  >
+                    intranet uygulama internet Nginx’te {fmtNumber(kir(s45, 's4'))}
+                  </button>
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => sec('s5')}
+                    aria-pressed={durum.soru === 's5'}
+                    data-testid="ozet-kart-s5"
+                  >
+                    internet uygulama intranet Nginx’te {fmtNumber(kir(s45, 's5'))}
+                  </button>
+                </div>
+                {kir(s45, 'internetRpYayinda') > 0 && (
+                  <div>eski internet RP’de yayında {fmtNumber(kir(s45, 'internetRpYayinda'))}</div>
+                )}
+                {kir(s45, 'dogrulanmali') > 0 && (
+                  <div>doğrulanmalı {fmtNumber(kir(s45, 'dogrulanmali'))}</div>
+                )}
+              </>
+            }
+          />
+        </div>
+        <div style={soluk(false)} className="min-w-0" data-testid="ozet-np45-kap">
+          <Kart
+            anahtar="np45"
+            baslik="Yanlış Nginx (non-PROD)"
+            kart={np45}
+            aktif={durum.soru === 'np45'}
+            sec={sec}
+            okunamadi={!npOk}
+            alt={
+              <>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => sec('np4')}
+                    aria-pressed={durum.soru === 'np4'}
+                    data-testid="ozet-kart-np4"
+                  >
+                    intranet uyg. internet Nginx’te {fmtNumber(kir(np45, 's4'))}
+                  </button>
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => sec('np5')}
+                    aria-pressed={durum.soru === 'np5'}
+                    data-testid="ozet-kart-np5"
+                  >
+                    internet uyg. intranet Nginx’te {fmtNumber(kir(np45, 's5'))}
+                  </button>
+                </div>
+                <div data-testid="ozet-np45-ortam">
+                  {(['dev', 'test', 'qa', 'edu'] as const)
+                    .map((o) => `${Z.ORTAM_ADI[o]} ${fmtNumber(npOrtam[o] ?? 0)}`)
+                    .join(' · ')}
+                </div>
+                {kir(np45, 'internetRpYayinda') > 0 && (
+                  <div>internet RP’de tanımlı {fmtNumber(kir(np45, 'internetRpYayinda'))}</div>
+                )}
+                {kir(np45, 'dogrulanmali') > 0 && (
+                  <div>doğrulanmalı {fmtNumber(kir(np45, 'dogrulanmali'))}</div>
+                )}
+                {(np45?.uygulanamaz ?? 0) > 0 && (
+                  <div
+                    data-testid="ozet-np45-uygulanamaz"
+                    title="Yanlış tarafın sunucu listesi kurum ayarında yok (ör. EDU internet RP): hüküm verilmez, “uygun” sayılmaz."
+                  >
+                    hüküm verilmeyen (liste yok) {fmtNumber(np45!.uygulanamaz!)}
+                  </div>
+                )}
+                {(np45?.iz ?? 0) > 0 && (
+                  <div>yalnız /hysdeploy izi (sayılmaz) {fmtNumber(np45!.iz!)}</div>
+                )}
+                <div>Yalnız kurum ayarındaki non-PROD sunucular; ölçülemeyen puana girmez.</div>
+              </>
+            }
+          />
+        </div>
         <Kart
           anahtar="s8"
           baslik="404 riski (S8)"
@@ -1275,10 +1385,23 @@ function Satir({
                 </span>
               ))}
             </div>
+          ) : Z.npMini(s.npKurulum).length ? (
+            <div className="flex flex-wrap gap-1" data-testid="ozet-np-mini">
+              {Z.npMini(s.npKurulum).map((m) => (
+                <span
+                  key={m.taraf}
+                  title={m.title}
+                  className="tabular-nums whitespace-nowrap"
+                  style={{ color: 'var(--text-muted)' }}
+                >
+                  {m.metin}
+                </span>
+              ))}
+            </div>
           ) : (
             <span
               style={{ color: 'var(--text-muted)' }}
-              title="PROD Nginx hükümleri yalnız PROD için"
+              title="PROD Nginx hükümleri yalnız PROD için; non-PROD kurulum kapsam dışı"
             >
               —
             </span>

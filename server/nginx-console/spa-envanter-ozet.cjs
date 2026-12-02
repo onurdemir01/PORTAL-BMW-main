@@ -971,6 +971,252 @@ function yerlesim(g) {
   return { durum: 'uygun', seviye: 'ok', yon, kodlar: [], filolar: [] };
 }
 
+// ── N4: non-PROD yerlesim (dizin taramasi) ────────────────────────────────────────────────────
+// Kullanici karari (2026-12-02): non-PROD S4 / S5 YALNIZ kurum ayarinin sunucu listeleri sunucuyu
+// siniflandirdiginda (nginx.intranetSunuculari, nginx.internetRpNonprod; filolar.cjs npSunucularHesapla) hukum
+// verir; aksi 'olculemedi' (sebebiyle). Kanit dbo.Nginx_Intranet_Audit (spa-np-dizin.cjs, sunucu basina son
+// tarama) + internet RP tanimi (spa-rp nonprod). Non-PROD 'olculemedi' PUANA GIRMEZ (karar 5): tek yerde, veri
+// sagliginda soylenir.
+// OLCULEMEDI != YOK: satiri olmayan sunucu ancak config taramasi o sunucuyu dizin tablosunun son gununde taze
+// gorduyse 'tarandi-bos'; yalniz /hysdeploy izi (ONLY_HYS) SAYILMAZ ('iz', bilgi); eslesme birebir (kucuk harf
+// ns|uygulama; -prod eksiz eslesme YOK); kesilen okuma hicbir sunucuda 'yok' demez.
+
+/** Sunucu taramasi 'olculdu' sayilan durumlar. */
+const NP_OLCULDU = new Set(['taze', 'tarandi-bos']);
+
+/**
+ * Dizin satirlari -> (ns|uygulama) indeksi ve sunucu basina son tarama gunu.
+ * @param {{host: string, namespace: string, application: string, scanDate?: string|null}[]} satirlar
+ */
+function npDizinIndeksi(satirlar) {
+  /** @type {Map<string, object[]>} */
+  const kesin = new Map();
+  /** @type {Map<string, string>} */
+  const hostTarih = new Map();
+  for (const r of satirlar || []) {
+    const host = U(r.host);
+    const gun = r.scanDate ? String(r.scanDate).slice(0, 10) : null;
+    if (gun && (!hostTarih.has(host) || gun > hostTarih.get(host))) hostTarih.set(host, gun);
+    const k = `${L(r.namespace)}|${L(r.application)}`;
+    if (!kesin.has(k)) kesin.set(k, []);
+    kesin.get(k).push({ ...r, host });
+  }
+  return { kesin, hostTarih };
+}
+
+/**
+ * Bir non-PROD sunucunun dizin taramasi durumu.
+ *   taze         son tarama gunu tazeGun icinde (satirlari kanit)
+ *   bayat        son tarama eski (satirlari kanit SAYILMAZ)
+ *   tarandi-bos  satiri yok (ya da son satiri config taramasindan eski) ama config taramasi bu sunucuyu dizin
+ *                tablosunun son gununde (cfgTarih === maxTarih) taze gordu: tarandi, kurulu bir sey yok
+ *   taranmadi    geri kalan her sey ('yok' DEGIL)
+ * @param {string} host
+ * @param {{hostTarih: Map<string, string>, maxTarih: string|null, cfgTaranan: Set<string>, cfgTarih: string|null,
+ *          nowMs: number, tazeGun: number}} t
+ */
+function npHostTaramasi(host, t) {
+  const h = U(host);
+  const taze = (gun) => !!gun && gunFarki(gun, t.nowMs) <= t.tazeGun;
+  const son = t.hostTarih?.get(h) || null;
+  const cfgGordu =
+    !!t.cfgTaranan?.has(h) && !!t.cfgTarih && t.cfgTarih === t.maxTarih && taze(t.cfgTarih);
+  if (son && cfgGordu && son < t.cfgTarih) return 'tarandi-bos';
+  if (son) return taze(son) ? 'taze' : 'bayat';
+  return cfgGordu ? 'tarandi-bos' : 'taranmadi';
+}
+
+/** Bir taraf (internet / intranet) sunuculari -> var / iz / olculemeyen. */
+function npTaraf(hosts, satirlar, durumOf, kesildi, ayarHata) {
+  const t = { n: hosts.length, taranan: 0, var: [], iz: [], olculemeyen: [], durum: 'sunucu-yok' };
+  for (const h of hosts) {
+    const d = durumOf(h);
+    const r = d === 'taze' ? satirlar.find((x) => x.host === h) : null;
+    if (r) {
+      t.taranan += 1;
+      if (r.app || r.conf) t.var.push(h);
+      else if (r.hys) t.iz.push(h);
+    } else if (NP_OLCULDU.has(d) && !kesildi) t.taranan += 1;
+    else t.olculemeyen.push(h);
+  }
+  if (t.var.length) t.durum = 'var';
+  else if (t.olculemeyen.length || (ayarHata && !t.n)) t.durum = 'olculemedi';
+  else if (t.n) t.durum = 'yok';
+  return t;
+}
+
+const KESILEBILIR = new Set(['taze', 'tarandi-bos', 'taranmadi']);
+const NP_SEBEP_SIRA = Object.freeze([
+  'kurum-ayari',
+  'dizin-okunamadi',
+  'tablo-yok',
+  'kesildi',
+  'celiski',
+  'taranmadi',
+  'bayat',
+]);
+
+/**
+ * Non-PROD fiziksel kurulum (sinifsiz, herkese): uygulama ortaminin internet / intranet Nginx sunucularinda var mi.
+ * @param {{ortam: string, ns: string, app: string,
+ *          sunucular: {ortamlar: Record<string, {internet: string[], intranet: string[], celiski: string[]}>,
+ *                      hata?: string|null},
+ *          indeks: ReturnType<typeof npDizinIndeksi>,
+ *          tarama: {durumOf: (h: string) => string, okunamadi?: string|null, tabloYok?: boolean, kesildi?: boolean},
+ *          rpTanim?: {hostlar: string[], olculemedi: boolean}}} g
+ */
+function npKurulumu(g) {
+  const o = g.sunucular?.ortamlar?.[g.ortam];
+  const bosTaraf = {
+    n: 0,
+    taranan: 0,
+    var: [],
+    iz: [],
+    olculemeyen: [],
+    durum: 'sunucu-yok',
+    sebep: null,
+  };
+  if (!o) {
+    // Ortam eki yoksa kapsam disi; ortam listesi kurum ayari okunamadigi icin yoksa olculemedi (sessiz DEGIL).
+    let kapsam = 'kapsam-disi';
+    let sebep = 'ortam-listede-yok';
+    let taraf = bosTaraf;
+    if (g.ortam === 'ortam-yok') sebep = 'ortam-yok';
+    else if (g.sunucular?.hata) {
+      kapsam = 'olculemedi';
+      sebep = 'kurum-ayari';
+      taraf = { ...bosTaraf, durum: 'olculemedi', sebep };
+    }
+    return {
+      kapsam,
+      sebep,
+      internet: taraf,
+      intranet: { ...taraf },
+      ortamDisi: [],
+      rpTanim: { var: null, hostlar: [] },
+    };
+  }
+  const celiski = new Set(o.celiski || []);
+  let dizinSebep = null;
+  if (g.tarama?.okunamadi) dizinSebep = 'dizin-okunamadi';
+  else if (g.tarama?.tabloYok) dizinSebep = 'tablo-yok';
+  const durumOf = (h) => {
+    if (celiski.has(h)) return 'celiski';
+    if (dizinSebep) return dizinSebep;
+    return g.tarama?.durumOf ? g.tarama.durumOf(h) : 'taranmadi';
+  };
+  const satirlar = g.indeks?.kesin?.get(`${L(g.ns)}|${L(g.app)}`) || [];
+  const kesildi = !!g.tarama?.kesildi;
+  const ayarHata = !!g.sunucular?.hata;
+  const internet = npTaraf([...o.internet, ...celiski], satirlar, durumOf, kesildi, ayarHata);
+  const intranet = npTaraf([...o.intranet, ...celiski], satirlar, durumOf, kesildi, ayarHata);
+  const ortamOf = new Map();
+  for (const [e, x] of Object.entries(g.sunucular.ortamlar))
+    for (const h of [...x.internet, ...x.intranet]) ortamOf.set(h, e);
+  const ortamDisi = satirlar
+    .filter((r) => (r.app || r.conf) && ortamOf.has(r.host) && ortamOf.get(r.host) !== g.ortam)
+    .map((r) => ({ host: r.host, ortam: ortamOf.get(r.host) }));
+  // Sebep taraf basina (hukum yanlis tarafinkini yazar) ve kurulum geneli (en agir).
+  const sebepOf = (t) => {
+    const sebepler = new Set();
+    if (ayarHata) sebepler.add('kurum-ayari');
+    for (const h of t.olculemeyen) {
+      const d = durumOf(h);
+      // Kesilen okumada satirsiz sunucu tavanin otesinde kalmis olabilir: sebep 'kesildi' ('taranmadi' DEGIL).
+      sebepler.add(kesildi && KESILEBILIR.has(d) ? 'kesildi' : d);
+    }
+    return sebepler;
+  };
+  const enAgir = (sebepler) => NP_SEBEP_SIRA.find((x) => sebepler.has(x)) || 'olculemedi';
+  for (const t of [internet, intranet]) {
+    const sb = sebepOf(t);
+    t.sebep = t.durum === 'olculemedi' || t.olculemeyen.length ? enAgir(sb) : null;
+  }
+  const olcEksik = [internet, intranet].some(
+    (t) => t.durum === 'olculemedi' || t.olculemeyen.length,
+  );
+  const rpHostlar = [...new Set((g.rpTanim?.hostlar || []).map(U))].sort(varsayilanSira);
+  let rpVar = false;
+  if (rpHostlar.length) rpVar = true;
+  else if (g.rpTanim?.olculemedi) rpVar = null;
+  return {
+    kapsam: olcEksik ? 'olculemedi' : 'olculdu',
+    sebep: olcEksik ? enAgir(new Set([internet.sebep, intranet.sebep].filter(Boolean))) : null,
+    internet,
+    intranet,
+    ortamDisi,
+    rpTanim: { var: rpVar, hostlar: rpHostlar },
+  };
+}
+
+/**
+ * Non-PROD S4 / S5 hukmu (sinifa bagli: yalniz Admin hesabi). PROD yerlesim() ile ayni yon ve kodlar; filolar
+ * 'np-internet' / 'np-intranet'. Yanlis tarafta olculemeyen sunucu (ya da S4'te olculemeyen RP) varken 'uygun'
+ * DENMEZ; yanlis tarafin sunucusu kurum ayarinda yoksa 'uygulanamaz' (sebebiyle, 'uygun' DEGIL); yalniz
+ * /hysdeploy izi 'iz' (bilgi, sayilmaz).
+ * @param {{isSinifi: 'internet'|'intranet'|null, zayif?: boolean, kurulum: ReturnType<typeof npKurulumu>}} g
+ */
+function npYerlesim(g) {
+  const temel = { kodlar: [], filolar: [], sunucular: [], kaynak: 'dizin-taramasi' };
+  if (!g?.isSinifi)
+    return { ...temel, durum: 'uygulanamaz', seviye: 'bilgi', yon: null, sebep: 'sinif-yok' };
+  const intranet = g.isSinifi === 'intranet';
+  const yon = intranet ? 'S4' : 'S5';
+  const k = g.kurulum;
+  if (!k || k.kapsam === 'kapsam-disi')
+    return {
+      ...temel,
+      durum: 'uygulanamaz',
+      seviye: 'bilgi',
+      yon,
+      sebep: k?.sebep || 'kapsam-disi',
+    };
+  const taraf = intranet ? k.internet : k.intranet;
+  const kodlar = [];
+  if (taraf.var.length)
+    kodlar.push(intranet ? 'intranet-internet-sunucuda' : 'internet-intranet-sunucuda');
+  if (intranet && k.rpTanim?.var === true) kodlar.push('internet-rp-yayinda');
+  if (kodlar.length)
+    return {
+      ...temel,
+      durum: 'ihlal',
+      seviye: seviyeOf('ihlal', g.zayif),
+      yon,
+      sebep: null,
+      kodlar,
+      filolar: taraf.var.length ? [intranet ? 'np-internet' : 'np-intranet'] : [],
+      sunucular: [...new Set([...taraf.var, ...(intranet ? k.rpTanim?.hostlar || [] : [])])],
+    };
+  if (taraf.durum === 'sunucu-yok')
+    return {
+      ...temel,
+      durum: 'uygulanamaz',
+      seviye: 'bilgi',
+      yon,
+      sebep: intranet ? 'internet-rp-listesi-yok' : 'intranet-listesi-yok',
+    };
+  if (taraf.durum === 'olculemedi' || (intranet && k.rpTanim?.var == null))
+    return {
+      ...temel,
+      durum: 'olculemedi',
+      seviye: 'olculemedi',
+      yon,
+      sebep: taraf.durum === 'olculemedi' ? taraf.sebep || 'olculemedi' : 'rp-olculemedi',
+      sunucular: taraf.olculemeyen,
+    };
+  if (taraf.iz.length)
+    return {
+      ...temel,
+      durum: 'iz',
+      seviye: 'bilgi',
+      yon,
+      sebep: 'yalniz-hysdeploy',
+      kodlar: ['yalniz-hysdeploy'],
+      sunucular: taraf.iz,
+    };
+  return { ...temel, durum: 'uygun', seviye: 'ok', yon, sebep: null };
+}
+
 // ── S6: konfigurasyon ─────────────────────────────────────────────────────────────────────────
 
 const CONF_ILGILI = new Set(['servis-edilebilir', 'kismi-kurulum']);
@@ -1533,11 +1779,12 @@ function s8Hukmu(g) {
 // ── Kartlar, onem, ozet ───────────────────────────────────────────────────────────────────────
 
 const prodSpa = (r) => spaMi(r) && r.ortam === 'prod';
+const npSpa = (r) => spaMi(r) && r.ortam !== 'prod';
 const SURUM_SORUNLU = new Set(['surum-farkli', 'icerik-farkli', 'bayat-sikistirma']);
 
 /**
  * Soru (kart) suzgecleri: kartin sayisi ile ?soru=N tablosu AYNI predikattan gelir (degismez, test edilir).
- * S1 ve rs tum ortamlar; S2-S8 ve ocp yalniz PROD.
+ * S1 ve rs tum ortamlar; S2-S8 ve ocp yalniz PROD; np4 / np5 / np45 (N4) yalniz PROD DISI (s45 ile ayrik).
  */
 const SORU_SUZGECI = Object.freeze({
   s1: (r) => spaMi(r) && (r.sinif?.sinif === 'uyumsuz' || r.sinif?.sinif === 'belirsiz'),
@@ -1546,6 +1793,10 @@ const SORU_SUZGECI = Object.freeze({
   s4: (r) => prodSpa(r) && r.yerlesim?.yon === 'S4' && r.yerlesim.durum === 'ihlal',
   s5: (r) => prodSpa(r) && r.yerlesim?.yon === 'S5' && r.yerlesim.durum === 'ihlal',
   s45: (r) => prodSpa(r) && r.yerlesim?.durum === 'ihlal',
+  // N4: non-PROD yerlesim (dizin taramasi); PROD s4 / s5 / s45 degismez.
+  np4: (r) => npSpa(r) && r.yerlesim?.yon === 'S4' && r.yerlesim.durum === 'ihlal',
+  np5: (r) => npSpa(r) && r.yerlesim?.yon === 'S5' && r.yerlesim.durum === 'ihlal',
+  np45: (r) => npSpa(r) && r.yerlesim?.durum === 'ihlal',
   s6: (r) => prodSpa(r) && r.config?.durum === 'sorunlu',
   s7: (r) => prodSpa(r) && r.esleniklik?.durum === 'farkli',
   s8: (r) => prodSpa(r) && !!r.s8?.risk404,
@@ -1559,30 +1810,39 @@ const SORU_SUZGECI = Object.freeze({
 // olculemedi > temiz. Her katman ayri bir 2'nin kuvveti: alt katmanlarin TOPLAMI ust katmandan kucuk
 // (128+64+...+1 = 255 < 256), sira sozluksel. Zayif kanitli (dogrulanmali) sorun kendi katmaninda degil
 // 'dogrulanmali'da sayilir; S1'in 'belirsiz' satiri yalniz olculemedi katmanindadir.
+// AYRIK KATMANLAR (N4): s45 (PROD) ve np45 (PROD disi) AYNI agirligi tasir; ortam farkli oldugu icin bir satir
+// ikisine birden giremez (AYRIK_KATMANLAR; SO26 kilitler). Toplam kurali ayrik cift tek katman sayilarak
+// gecerlidir.
 const zayifsa = (r) => (r.nginxKaniti === 'zayif' ? 'dogrulanmali' : 'ihlal');
 /** @type {ReadonlyArray<[string, number, (r: any) => string|undefined]>} */
 const KATMAN = Object.freeze([
   ['s8', 256, (r) => r.s8?.seviye],
   ['s45', 128, (r) => r.yerlesim?.seviye],
+  ['np45', 128, (r) => r.yerlesim?.seviye],
   ['s6', 64, zayifsa],
   ['s2', 32, (r) => r.deploy?.seviye],
   ['s3', 16, zayifsa],
   ['s7', 8, zayifsa],
   ['s1', 4, (r) => (r.sinif?.sinif === 'uyumsuz' ? zayifsa(r) : 'olculemedi')],
 ]);
+/** Ayni agirlikli, birbirini dislayan katman ciftleri (ortam ayrik). */
+const AYRIK_KATMANLAR = Object.freeze([Object.freeze(['s45', 'np45'])]);
 // BILGI KARTLARI: SORU_SUZGECI'nde kart sayisi ve ?soru= suzgeci olan ama SORUN SAYILMAYAN kartlar (or.
 // route'suz SPA, OCP surumu). onem.sorunlar'a GIRMEZ (puan yok, "Yalniz sorunlu"ya dusmez); eslesen satir
 // onem.bilgiler'e yazilir, istemci soruyaUyar bu listeye de bakar. Her SORU_SUZGECI anahtari ya KATMAN'da ya
-// burada ya da s45'in alt kirilimidir (s4 / s5): SO26 kilitler.
+// burada ya da s45 / np45'in alt kirilimidir (s4 / s5, np4 / np5): SO26 kilitler.
 /** @type {ReadonlyArray<string>} */
 const BILGI_KARTLARI = Object.freeze(['ocp', 'rs']);
 const PUAN_DOGRULANMALI = 2;
 const PUAN_OLCULEMEDI = 1;
 
+// Non-PROD yerlesim olculemedi PUANA GIRMEZ (kullanici karari 5, 2026-12-02): dizin taramasi eksik / bayat
+// oldugunda her non-PROD satir "sorunlu"ya dusmesin; bilgi veri sagliginda (npDizin) tek yerde.
 function olculemediVar(r) {
+  const yerlesim = r.ortam === 'prod' ? r.yerlesim : null;
   return (
     r.sinif?.sinif === 'belirsiz' ||
-    [r.deploy, r.surum, r.yerlesim, r.config, r.esleniklik].some((h) => h?.durum === 'olculemedi')
+    [r.deploy, r.surum, yerlesim, r.config, r.esleniklik].some((h) => h?.durum === 'olculemedi')
   );
 }
 
@@ -1707,6 +1967,7 @@ function ozetle(satirlar, opt = {}) {
     }
   }
   const prod = liste.filter(prodSpa);
+  const np = liste.filter(npSpa);
   const sade = ({ eslesen, ...k }) => k;
   const s6 = kart(liste, 's6');
   const kartlar = {
@@ -1745,6 +2006,30 @@ function ozetle(satirlar, opt = {}) {
           ).length,
         },
         olculemedi: prod.filter((r) => r.yerlesim?.durum === 'olculemedi').length,
+      }),
+    ),
+    np4: sade(kart(liste, 'np4')),
+    np5: sade(kart(liste, 'np5')),
+    // N4: non-PROD yanlis Nginx. olculemedi / uygulanamaz / iz ayri sayilir (sayiya girmez; 0 'uygun' DEMEK DEGIL).
+    np45: sade(
+      kart(liste, 'np45', {
+        kirilim: {
+          ortam: kirilimOf(np.filter(SORU_SUZGECI.np45), (r) => r.ortam),
+          s4: liste.filter(SORU_SUZGECI.np4).length,
+          s5: liste.filter(SORU_SUZGECI.np5).length,
+          internetRpYayinda: np.filter((r) => r.yerlesim?.kodlar?.includes('internet-rp-yayinda'))
+            .length,
+          dogrulanmali: np.filter(
+            (r) => SORU_SUZGECI.np45(r) && r.yerlesim.seviye === 'dogrulanmali',
+          ).length,
+        },
+        olculemedi: np.filter((r) => r.yerlesim?.durum === 'olculemedi').length,
+        olculemediOrtam: kirilimOf(
+          np.filter((r) => r.yerlesim?.durum === 'olculemedi'),
+          (r) => r.ortam,
+        ),
+        uygulanamaz: np.filter((r) => r.yerlesim?.durum === 'uygulanamaz' && r.yerlesim.yon).length,
+        iz: np.filter((r) => r.yerlesim?.durum === 'iz').length,
       }),
     ),
     s6: {
@@ -1858,6 +2143,7 @@ module.exports = {
   RISK404,
   SORU_SUZGECI,
   KATMAN,
+  AYRIK_KATMANLAR,
   BILGI_KARTLARI,
   kuralKipiOku,
   dnsGecisKalibiOku,
@@ -1889,6 +2175,11 @@ module.exports = {
   surumKarsilastir,
   ocpSurumHukmu,
   yerlesim,
+  NP_OLCULDU,
+  npDizinIndeksi,
+  npHostTaramasi,
+  npKurulumu,
+  npYerlesim,
   confHukmu,
   configHukmu,
   esleniklik,

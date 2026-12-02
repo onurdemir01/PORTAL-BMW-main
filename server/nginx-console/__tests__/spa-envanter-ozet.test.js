@@ -75,6 +75,15 @@
 //        -> olculmedi ve sayi null (0 DEGIL); sayi yalniz olculen cluster'lardan
 //   SO38 rs bilgi karti (N1): sayi = SORU_SUZGECI.rs (tum ortamlar, yalniz SPA, yalniz routeDurumu 'yok'); ortam
 //        kirilimi ve dogrulanmali; puan ve sorunlar route'suzluktan bagimsiz, eslesen satir onem.bilgiler'de
+//   SO39 npHostTaramasi (N4): satirli taze / bayat; satirsiz sunucu ancak config taramasi dizin tablosunun son
+//        gununde taze gorduyse tarandi-bos, aksi taranmadi ('yok' DEGIL); eski satir + bugun config -> tarandi-bos
+//   SO40 npKurulumu: A / C var, yalniz H 'iz' (sayilmaz); birebir (kucuk harf) eslesme; taranmamis / bayat /
+//        kesilen / okunamayan / celiskili sunucu olculemedi sebebiyle; ortam disi bilgi; ortam-yok kapsam disi;
+//        ayar hatasi sunucu-yok DEGIL; RP tanimi olculemediyse null
+//   SO41 npYerlesim dogruluk tablosu: S4 dizin / RP, S5, EDU S4 uygulanamaz, yanlis tarafta olculemeyen ya da
+//        S4'te RP olculemedi -> uygun DENMEZ, celiski, kesildi, zayif dogrulanmali, iz, sinif yok
+//   SO42 np kartlari: sayi = SORU_SUZGECI, PROD s45 non-PROD'u saymaz, ortam / s4 / s5 / RP / dogrulanmali kirilimi,
+//        olculemedi / uygulanamaz / iz ayri; non-PROD olculemedi puansiz (karar 5), np45 = s45 agirligi
 'use strict';
 
 const { test } = require('node:test');
@@ -1519,7 +1528,7 @@ test('SO25 ozetle S8 DNS alt sayilari: kapsamda, namespace kaynakli, gecmeyecek;
 test('SO26 kart sozlesmesi: KATMAN / BILGI_KARTLARI / alt kirilim ayrik ve SORU_SUZGECI ile tam', () => {
   const katman = O.KATMAN.map(([k]) => k);
   const bilgi = [...O.BILGI_KARTLARI];
-  const alt = ['s4', 's5'];
+  const alt = ['s4', 's5', 'np4', 'np5'];
   const hepsi = [...katman, ...bilgi, ...alt];
   assert.equal(new Set(hepsi).size, hepsi.length, 'bir kart iki gruba birden girdi');
   assert.deepEqual(
@@ -1528,20 +1537,49 @@ test('SO26 kart sozlesmesi: KATMAN / BILGI_KARTLARI / alt kirilim ayrik ve SORU_
     'SORU_SUZGECI ile kart gruplari tutmuyor',
   );
   assert.ok(Object.isFrozen(O.BILGI_KARTLARI) && Object.isFrozen(O.KATMAN));
+  // Ayni agirlik YALNIZ acikca ayrik ilan edilen ciftte (s45 PROD / np45 PROD disi): bir satir ikisine birden
+  // giremez. Cift tek katman sayilir; geri kalan agirliklar tekil.
+  const ayrikIkinci = new Set(O.AYRIK_KATMANLAR.map(([, b]) => b));
+  for (const [a, b] of O.AYRIK_KATMANLAR) {
+    const ka = O.KATMAN.find(([k]) => k === a);
+    const kb = O.KATMAN.find(([k]) => k === b);
+    assert.ok(ka && kb && ka[1] === kb[1], `${a}/${b} ayni agirlikta degil`);
+    for (const ortam of ['prod', 'test', 'dev', 'qa', 'edu', 'ortam-yok'])
+      for (const yon of ['S4', 'S5']) {
+        const r = satir({
+          ortam,
+          yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon, kodlar: ['x'] },
+        });
+        assert.ok(
+          !(O.SORU_SUZGECI[a](r) && O.SORU_SUZGECI[b](r)),
+          `${a} ve ${b} ayni satirda (${ortam}): ayrik degil`,
+        );
+        assert.ok(
+          O.SORU_SUZGECI[a](r) || O.SORU_SUZGECI[b](r),
+          `${ortam} ${yon} hicbirine girmedi`,
+        );
+      }
+  }
   // Agirliklar tekil 2'nin kuvveti; her biri altindakilerin toplamindan buyuk (sozluksel sira).
-  const agirlik = O.KATMAN.map(([, a]) => a);
+  const agirlik = O.KATMAN.filter(([k]) => !ayrikIkinci.has(k)).map(([, a]) => a);
+  assert.equal(new Set(agirlik).size, agirlik.length, 'ayrik ilan edilmeyen ayni agirlik');
   assert.ok(
     agirlik.every((a) => Number.isInteger(Math.log2(a))),
     'agirlik 2nin kuvveti degil',
   );
   agirlik.forEach((a, i) => {
     const altToplam = agirlik.slice(i + 1).reduce((t, x) => t + x, 0) + 2 + 1;
-    assert.ok(a > altToplam, `${O.KATMAN[i][0]} alt katmanlarin toplamini gecmiyor`);
+    assert.ok(a > altToplam, `${a} agirligi alt katmanlarin toplamini gecmiyor`);
   });
-  // s4 / s5 eslesen her satir s45'te de (alt kirilim).
+  // s4 / s5 eslesen her satir s45'te de, np4 / np5 eslesen np45'te de (alt kirilim).
   for (const yon of ['S4', 'S5']) {
     const r = satir({ yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon, kodlar: ['x'] } });
     assert.ok(O.SORU_SUZGECI[yon.toLowerCase()](r) && O.SORU_SUZGECI.s45(r));
+    const n = satir({
+      ortam: 'test',
+      yerlesim: { durum: 'ihlal', seviye: 'ihlal', yon, kodlar: ['x'] },
+    });
+    assert.ok(O.SORU_SUZGECI[`np${yon[1]}`](n) && O.SORU_SUZGECI.np45(n));
   }
   // Bilgi karti puan getirmez ve sorunlar'a girmez: sorunlu satirda bile bilgiler yalniz BILGI_KARTLARI.
   const r = O.onemPuani(
@@ -2287,4 +2325,302 @@ test('SO38 rs bilgi karti: route yok satiri sayilir, puan / sorun getirmez, orta
   assert.deepEqual(p.sorunlar, [], 'route suzluk sorun sayildi');
   assert.deepEqual(p.bilgiler, ['rs']);
   assert.deepEqual(O.onemPuani(satir({ routeDurumu: 'var' })).bilgiler, []);
+});
+
+// ── N4: non-PROD yerlesim ─────────────────────────────────────────────────────────────────────
+
+const NP_SIMDI = Date.parse('2026-12-02T08:00:00Z');
+const npT = (o = {}) => ({
+  hostTarih: new Map([
+    ['ORNGXT33', '2026-12-02'],
+    ['ORNGXT50', '2026-11-28'],
+  ]),
+  maxTarih: '2026-12-02',
+  cfgTaranan: new Set(['ORNGXT34', 'ORNGXT35']),
+  cfgTarih: '2026-12-02',
+  nowMs: NP_SIMDI,
+  tazeGun: 2,
+  ...o,
+});
+
+test('SO39 npHostTaramasi: taze / bayat / tarandi-bos / taranmadi; satirsiz sunucu yok DENMEZ', () => {
+  assert.equal(O.npHostTaramasi('orngxt33', npT()), 'taze');
+  assert.equal(O.npHostTaramasi('ORNGXT50', npT()), 'bayat');
+  // Satiri yok, config taramasi dizin tablosunun son gununde taze gordu: tarandi, bos.
+  assert.equal(O.npHostTaramasi('ORNGXT34', npT()), 'tarandi-bos');
+  // Satiri yok ve config taramasi gormedi (intranet sunucusu): taranmadi ('yok' DEGIL).
+  assert.equal(O.npHostTaramasi('ORNGXD50', npT()), 'taranmadi');
+  // Config gunu dizin gunune esit degil: dizin yukleyicisi o gun yazmadi -> taranmadi.
+  assert.equal(O.npHostTaramasi('ORNGXT34', npT({ cfgTarih: '2026-12-01' })), 'taranmadi');
+  assert.equal(O.npHostTaramasi('ORNGXT34', npT({ maxTarih: '2026-12-01' })), 'taranmadi');
+  // Config taramasi bayat: tarandi-bos DENMEZ.
+  assert.equal(
+    O.npHostTaramasi(
+      'ORNGXT34',
+      npT({ cfgTarih: '2026-11-20', maxTarih: '2026-11-20', hostTarih: new Map() }),
+    ),
+    'taranmadi',
+  );
+  // Satiri eski, config taramasi bugun gordu: bugun tarandi, artik bir sey yok.
+  const eski = npT({ hostTarih: new Map([['ORNGXT34', '2026-12-01']]) });
+  assert.equal(O.npHostTaramasi('ORNGXT34', eski), 'tarandi-bos');
+  assert.ok(O.NP_OLCULDU.has('taze') && O.NP_OLCULDU.has('tarandi-bos'));
+  assert.ok(!O.NP_OLCULDU.has('taranmadi') && !O.NP_OLCULDU.has('bayat'));
+});
+
+const npSunucular = (o = {}) => ({
+  ortamlar: {
+    dev: { internet: ['ORNGXD01'], intranet: ['ORNGXD50'], celiski: [] },
+    test: { internet: ['ORNGXT33', 'ORNGXT34'], intranet: ['ORNGXT50'], celiski: [] },
+    qa: { internet: [], intranet: [], celiski: [] },
+    edu: { internet: [], intranet: ['ORNGXT51'], celiski: [] },
+    ...o,
+  },
+  celiski: [],
+  uyarilar: [],
+  hata: null,
+});
+const dz = (host, o = {}) => ({
+  host,
+  namespace: 'kart-test',
+  application: 'kart-ui',
+  hys: true,
+  app: true,
+  conf: true,
+  status: 'OK',
+  scanDate: '2026-12-02',
+  ...o,
+});
+function npK(o = {}) {
+  const satirlar = o.satirlar || [];
+  const durum = o.durum || {};
+  return O.npKurulumu({
+    ortam: o.ortam || 'test',
+    ns: o.ns || 'kart-test',
+    app: o.app || 'kart-ui',
+    sunucular: o.sunucular || npSunucular(),
+    indeks: O.npDizinIndeksi(satirlar),
+    tarama: {
+      durumOf: (h) => durum[h] || 'taze',
+      okunamadi: o.okunamadi || null,
+      tabloYok: !!o.tabloYok,
+      kesildi: !!o.kesildi,
+    },
+    rpTanim: o.rpTanim || { hostlar: [], olculemedi: false },
+  });
+}
+
+test('SO40 npKurulumu: var / iz / yok / olculemedi; birebir eslesme; ortam disi; kapsam disi', () => {
+  // Intranet sunucusunda kurulu; internet sunuculari tarandi, bos.
+  const k = npK({ satirlar: [dz('ORNGXT50')], durum: { ORNGXT33: 'tarandi-bos' } });
+  assert.equal(k.kapsam, 'olculdu');
+  assert.deepEqual(k.intranet.var, ['ORNGXT50']);
+  assert.equal(k.intranet.durum, 'var');
+  assert.deepEqual([k.internet.durum, k.internet.n, k.internet.taranan], ['yok', 2, 2]);
+  // Yalniz /hysdeploy izi (ONLY_HYS) SAYILMAZ: iz.
+  const iz = npK({ satirlar: [dz('ORNGXT33', { app: false, conf: false, status: 'ONLY_HYS' })] });
+  assert.deepEqual([iz.internet.var, iz.internet.iz, iz.internet.durum], [[], ['ORNGXT33'], 'yok']);
+  // Eslesme birebir (kucuk harf); -prod eksiz / ortam eksiz eslesme YOK.
+  assert.deepEqual(npK({ satirlar: [dz('ORNGXT33', { namespace: 'KART-TEST' })] }).internet.var, [
+    'ORNGXT33',
+  ]);
+  assert.deepEqual(npK({ satirlar: [dz('ORNGXT33', { namespace: 'kart' })] }).internet.var, []);
+  // Taranmamis sunucu: olculemedi ('yok' DEGIL), sebep taranmadi.
+  const t = npK({ durum: { ORNGXT34: 'taranmadi' } });
+  assert.equal(t.kapsam, 'olculemedi');
+  assert.equal(t.sebep, 'taranmadi');
+  assert.deepEqual(t.internet.olculemeyen, ['ORNGXT34']);
+  assert.equal(t.internet.durum, 'olculemedi');
+  // Bayat sunucudaki satir kanit SAYILMAZ (olculemedi).
+  const b = npK({ satirlar: [dz('ORNGXT50')], durum: { ORNGXT50: 'bayat' } });
+  assert.deepEqual([b.intranet.var, b.intranet.olculemeyen, b.sebep], [[], ['ORNGXT50'], 'bayat']);
+  // Kesilen okuma: bulunan kurulum kanit, yokluk olculemedi.
+  const ks = npK({ satirlar: [dz('ORNGXT50')], kesildi: true });
+  assert.deepEqual(ks.intranet.var, ['ORNGXT50']);
+  assert.equal(ks.internet.durum, 'olculemedi');
+  assert.equal(ks.sebep, 'kesildi');
+  // Dizin okunamadi / tablo yok: hepsi olculemedi, sebebiyle.
+  assert.equal(npK({ okunamadi: 'db yok' }).sebep, 'dizin-okunamadi');
+  assert.equal(npK({ tabloYok: true }).sebep, 'tablo-yok');
+  assert.equal(npK({ okunamadi: 'db yok', satirlar: [dz('ORNGXT50')] }).intranet.var.length, 0);
+  // Iki listede (celiski) sunucu: iki tarafta da olculemedi.
+  const c = npK({
+    sunucular: npSunucular({
+      test: { internet: ['ORNGXT33'], intranet: ['ORNGXT50'], celiski: ['ORNGXT40'] },
+    }),
+    satirlar: [dz('ORNGXT40')],
+  });
+  assert.deepEqual([c.internet.olculemeyen, c.intranet.olculemeyen], [['ORNGXT40'], ['ORNGXT40']]);
+  assert.deepEqual([c.internet.var, c.intranet.var], [[], []]);
+  assert.equal(c.sebep, 'celiski');
+  // Baska ortamin sunucusundaki kurulum bilgi olarak.
+  const od = npK({ satirlar: [dz('ORNGXD50'), dz('ORNGXT50')] });
+  assert.deepEqual(od.ortamDisi, [{ host: 'ORNGXD50', ortam: 'dev' }]);
+  // Ortam eki yok -> kapsam disi.
+  const oy = npK({ ortam: 'ortam-yok' });
+  assert.deepEqual([oy.kapsam, oy.sebep], ['kapsam-disi', 'ortam-yok']);
+  // Kurum ayari hatasi + bos liste: sunucu-yok DEGIL, olculemedi.
+  const ah = npK({
+    sunucular: {
+      ...npSunucular({ qa: { internet: [], intranet: [], celiski: [] } }),
+      hata: 'ayar yok',
+    },
+    ortam: 'qa',
+  });
+  assert.deepEqual(
+    [ah.kapsam, ah.sebep, ah.internet.durum],
+    ['olculemedi', 'kurum-ayari', 'olculemedi'],
+  );
+  // RP tanimi: bulunduysa var; bulunmadi + olculemedi -> null ('tanim yok' DEGIL).
+  assert.equal(npK({ rpTanim: { hostlar: ['orngxt33'], olculemedi: true } }).rpTanim.var, true);
+  assert.equal(npK({ rpTanim: { hostlar: [], olculemedi: true } }).rpTanim.var, null);
+  assert.equal(npK().rpTanim.var, false);
+});
+
+test('SO41 npYerlesim dogruluk tablosu: S4 / S5, EDU uygulanamaz, olculemedi uygun DENMEZ, zayif, iz', () => {
+  const y = (isSinifi, k, zayif = false) => O.npYerlesim({ isSinifi, zayif, kurulum: k });
+  // S4 dizinden: intranet uygulamasi internet RP'de kurulu.
+  const s4 = y('intranet', npK({ satirlar: [dz('ORNGXT33')] }));
+  assert.deepEqual(
+    [s4.durum, s4.seviye, s4.yon, s4.kodlar, s4.filolar, s4.sunucular, s4.kaynak],
+    [
+      'ihlal',
+      'ihlal',
+      'S4',
+      ['intranet-internet-sunucuda'],
+      ['np-internet'],
+      ['ORNGXT33'],
+      'dizin-taramasi',
+    ],
+  );
+  // S4 yalniz RP taniminden.
+  const rp = y('intranet', npK({ rpTanim: { hostlar: ['ORNGXT34'], olculemedi: false } }));
+  assert.deepEqual(
+    [rp.durum, rp.kodlar, rp.filolar, rp.sunucular],
+    ['ihlal', ['internet-rp-yayinda'], [], ['ORNGXT34']],
+  );
+  // S5: internet uygulamasi intranet Nginx'te.
+  const s5 = y('internet', npK({ satirlar: [dz('ORNGXT50')] }));
+  assert.deepEqual(
+    [s5.durum, s5.yon, s5.kodlar, s5.filolar],
+    ['ihlal', 'S5', ['internet-intranet-sunucuda'], ['np-intranet']],
+  );
+  // Uygun: yanlis taraf tam olculdu ve bos.
+  assert.equal(y('intranet', npK({ satirlar: [dz('ORNGXT50')] })).durum, 'uygun');
+  assert.equal(y('internet', npK({ satirlar: [dz('ORNGXT33')] })).durum, 'uygun');
+  // EDU S4: internet RP listesi yok -> uygulanamaz (uygun DEGIL), sebebiyle; S5 olculur.
+  const edu = npK({
+    ortam: 'edu',
+    ns: 'kart-edu',
+    satirlar: [dz('ORNGXT51', { namespace: 'kart-edu' })],
+  });
+  const e4 = y('intranet', edu);
+  assert.deepEqual([e4.durum, e4.sebep, e4.yon], ['uygulanamaz', 'internet-rp-listesi-yok', 'S4']);
+  assert.equal(y('internet', edu).durum, 'ihlal');
+  // EDU intranet sunucusu taranmadi: S5 olculemedi, S4 yine uygulanamaz (dogru taraf hukme girmez).
+  const eduT = npK({ ortam: 'edu', ns: 'kart-edu', durum: { ORNGXT51: 'taranmadi' } });
+  assert.deepEqual(
+    [y('intranet', eduT).durum, y('internet', eduT).durum],
+    ['uygulanamaz', 'olculemedi'],
+  );
+  // Ortam listesi kurum ayari okunamadigi icin yok: uygulanamaz DEGIL, olculemedi.
+  const ayarYok = npK({ sunucular: { ortamlar: {}, hata: 'ayar yok' } });
+  assert.deepEqual(
+    [y('intranet', ayarYok).durum, y('intranet', ayarYok).sebep],
+    ['olculemedi', 'kurum-ayari'],
+  );
+  // Yanlis tarafta taranmamis sunucu -> olculemedi (uygun DEGIL).
+  const ol = y('intranet', npK({ durum: { ORNGXT34: 'taranmadi' } }));
+  assert.deepEqual(
+    [ol.durum, ol.seviye, ol.sebep, ol.sunucular],
+    ['olculemedi', 'olculemedi', 'taranmadi', ['ORNGXT34']],
+  );
+  // Dogru taraf olculemedi ama yanlis taraf tam: yine uygun (yalniz yanlis taraf hukme girer).
+  assert.equal(y('intranet', npK({ durum: { ORNGXT50: 'taranmadi' } })).durum, 'uygun');
+  // S4'te RP olculemedi -> uygun DENMEZ; S5'i etkilemez.
+  const rpo = npK({ rpTanim: { hostlar: [], olculemedi: true } });
+  assert.deepEqual(
+    [y('intranet', rpo).durum, y('intranet', rpo).sebep],
+    ['olculemedi', 'rp-olculemedi'],
+  );
+  assert.equal(y('internet', rpo).durum, 'uygun');
+  // Celiskili sunucu -> olculemedi.
+  const c = npK({
+    sunucular: npSunucular({
+      test: { internet: ['ORNGXT33'], intranet: [], celiski: ['ORNGXT40'] },
+    }),
+  });
+  assert.equal(y('intranet', c).durum, 'olculemedi');
+  // Kesilen okuma: bulunan ihlal kalir, yokluk olculemedi.
+  assert.equal(y('intranet', npK({ kesildi: true })).durum, 'olculemedi');
+  assert.equal(y('intranet', npK({ kesildi: true, satirlar: [dz('ORNGXT33')] })).durum, 'ihlal');
+  // Zayif kanit -> dogrulanmali.
+  assert.equal(y('intranet', npK({ satirlar: [dz('ORNGXT33')] }), true).seviye, 'dogrulanmali');
+  // Yalniz iz -> 'iz' (bilgi, sayilmaz).
+  const iz = y('intranet', npK({ satirlar: [dz('ORNGXT33', { app: false, conf: false })] }));
+  assert.deepEqual([iz.durum, iz.seviye, iz.sunucular], ['iz', 'bilgi', ['ORNGXT33']]);
+  // Sinif yok / kapsam disi -> uygulanamaz.
+  assert.deepEqual([y(null, npK()).durum, y(null, npK()).yon], ['uygulanamaz', null]);
+  assert.equal(y('intranet', npK({ ortam: 'ortam-yok' })).sebep, 'ortam-yok');
+});
+
+test('SO42 np kartlari: sayi = suzgec, PROD s45 degismez, non-PROD olculemedi puan getirmez', () => {
+  const np = (ortam, yerlesim) =>
+    satir({
+      ortam,
+      deploy: null,
+      surum: null,
+      config: null,
+      esleniklik: null,
+      s8: null,
+      yerlesim,
+    });
+  const ih = (yon, o = {}) => ({
+    durum: 'ihlal',
+    seviye: 'ihlal',
+    yon,
+    kodlar: ['x'],
+    filolar: ['np-internet'],
+    ...o,
+  });
+  const satirlar = [
+    np('test', ih('S4', { kodlar: ['intranet-internet-sunucuda', 'internet-rp-yayinda'] })),
+    np('dev', ih('S5')),
+    np('qa', ih('S4', { seviye: 'dogrulanmali' })),
+    np('test', { durum: 'olculemedi', seviye: 'olculemedi', yon: 'S4', kodlar: [] }),
+    np('edu', { durum: 'uygulanamaz', seviye: 'bilgi', yon: 'S4', kodlar: [] }),
+    np('edu', { durum: 'iz', seviye: 'bilgi', yon: 'S5', kodlar: [] }),
+    np('dev', { durum: 'uygulanamaz', seviye: 'bilgi', yon: null, kodlar: [] }),
+    satir({ yerlesim: ih('S4', { filolar: ['glomo'] }) }),
+  ];
+  const o = O.ozetle(satirlar);
+  const k = o.kartlar;
+  for (const anahtar of ['np4', 'np5', 'np45', 's45'])
+    assert.equal(k[anahtar].sayi, satirlar.filter(O.SORU_SUZGECI[anahtar]).length, anahtar);
+  assert.deepEqual([k.np4.sayi, k.np5.sayi, k.np45.sayi, k.s45.sayi], [2, 1, 3, 1]);
+  assert.deepEqual(k.np45.kirilim, {
+    ortam: { test: 1, dev: 1, qa: 1 },
+    s4: 2,
+    s5: 1,
+    internetRpYayinda: 1,
+    dogrulanmali: 1,
+  });
+  assert.deepEqual(
+    [k.np45.olculemedi, k.np45.uygulanamaz, k.np45.iz, k.np45.olculemediOrtam],
+    [1, 1, 1, { test: 1 }],
+  );
+  // PROD s45 karti non-PROD ihlali saymaz.
+  assert.equal(k.s45.kirilim.s4, 1);
+  // Puan: non-PROD ihlal np45 katmani (s45 ile ayni agirlik); non-PROD olculemedi PUANSIZ (karar 5).
+  const temiz = O.onemPuani(np('test', { durum: 'uygun', seviye: 'ok', yon: 'S4', kodlar: [] }));
+  const olc = O.onemPuani(satirlar[3]);
+  assert.deepEqual([olc.puan, olc.sorunlar], [temiz.puan, []], 'non-PROD olculemedi puan getirdi');
+  const p = O.onemPuani(satirlar[0]);
+  assert.deepEqual(p.sorunlar, ['np45']);
+  assert.equal(p.puan, O.onemPuani(satirlar[7]).puan, 'np45 ve s45 ayni agirlikta degil');
+  // PROD yerlesim olculemedi hala puan getirir (degismedi).
+  const prodOlc = O.onemPuani(
+    satir({ yerlesim: { durum: 'olculemedi', seviye: 'olculemedi', yon: 'S4', kodlar: [] } }),
+  );
+  assert.ok(prodOlc.puan > O.onemPuani(satir()).puan, 'PROD olculemedi puani dustu');
 });
