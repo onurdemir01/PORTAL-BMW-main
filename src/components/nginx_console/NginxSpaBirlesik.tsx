@@ -78,7 +78,7 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
       id: 'envanter',
       label: 'Envanter',
       aciklama:
-        'Yeni PROD SPA filolarında (Glomo / Non-Glomo / Intranet) servis ve paket envanteri — tanım, sürüm ve networkDomain uygunluğu',
+        'Yeni PROD SPA filolarında servis ve paket envanteri — Internet: servis başına location, sürüm, eşitlik, OpenShift, istek, CORS ve NO_CACHE; Servisler / Paketler: Glomo, Non-Glomo ve Intranet',
     },
     {
       id: 'bulgular',

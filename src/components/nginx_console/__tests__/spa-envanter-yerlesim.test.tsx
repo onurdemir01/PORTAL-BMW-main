@@ -3,8 +3,8 @@
 // Kullanıcı: "Bunu tutarlılıktan SPA uygulamalarına taşıyalım mı? Gerekirse SPA uygulamalarının
 // altında envanter sekmesi olsun ve oradan görüntüleyeyim."
 //   SY1 SPA Uygulamaları'nın ilk ve varsayılan bölümü "Özet" (2026-12-01); "Envanter" alt sekmesi var;
-//       içinde Servisler (varsayılan) ve Paketler; veri yeni uçlardan (/spa-discovery/envanter/*) okunur,
-//       /drift çağrılmaz
+//       içinde Internet (varsayılan, 2026-12-02 ADIM D), Servisler ve Paketler; veri yeni uçlardan
+//       (/spa-discovery/envanter/*) okunur, /drift çağrılmaz
 //   SY2 görünürlük yoksa (`gorunur` false) yetki mesajı; hiçbir bölüm ve uç çağrısı yok
 //   SY3 görünürlük varsa (`tab:nginx:spadiscovery` VEYA eski `tab:nginx:spa`, 2026-12-01) Envanter görünür;
 //       "Ortamlar" bölümü yok (2026-12-01'de kaldırıldı)
@@ -100,7 +100,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('SY1 Özet varsayılan; Envanter alt sekmesi: Servisler varsayılan, Paketler seçilebilir; /drift çağrılmaz', async () => {
+  it('SY1 Özet varsayılan; Envanter alt sekmesi: Internet varsayılan, Servisler ve Paketler seçilebilir; /drift çağrılmaz', async () => {
     render(<NginxSpaBirlesik gorunur onOpen={() => {}} />);
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
     expect(screen.queryByTestId('kesif-taklit')).toBeNull();
@@ -112,8 +112,12 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Envanter' }));
     expect(screen.queryByTestId('kesif-taklit')).toBeNull();
-    const servis = await screen.findByRole('tab', { name: 'Servisler' });
-    expect(servis.getAttribute('aria-selected')).toBe('true');
+    const internet = await screen.findByRole('tab', { name: 'Internet' });
+    expect(internet.getAttribute('aria-selected')).toBe('true');
+    expect(await screen.findByTestId('internet-hata')).toBeTruthy();
+    const servis = screen.getByRole('tab', { name: 'Servisler' });
+    expect(servis.getAttribute('aria-selected')).toBe('false');
+    fireEvent.click(servis);
     expect(await screen.findByTestId('servis-hata')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Paketler' }));
     expect(await screen.findByTestId('paket-hukum-glomo')).toBeTruthy();

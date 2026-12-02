@@ -49,6 +49,7 @@ const { servisAnahtari } = require('../audit/nginx-migration.cjs');
 const { sunucuDurumu, uygulamaSatiri, TAZE_SAAT } = require('./paket-tutarlilik.cjs');
 const { ndEtkin, ndBayatMi, sinifKarari, nginxOneki } = require('./spa-envanter-ozet.cjs');
 const { ndBilinen } = require('../app-hub/filo.cjs');
+const CN = require('./cors-nocache.cjs');
 
 const INTERNET_FILOLARI = new Set(['glomo', 'nonglomo']);
 const SERVIS_ORTAM_RE = /^(.+)-(PROD|PREPROD|UAT|TEST|QA|DEV|EDU)$/i;
@@ -291,6 +292,8 @@ function servisHaritasi(ozet) {
     if (servisler.length > 1) uyarilar.push({ kod: 'cok_servis', key, servisler });
   }
   const eksik = [...d.eksikIcerik].sort(varsayilanSira);
+  // CORS map'leri ve NO_CACHE location'lari ayni icerikten (cors-nocache.cjs; Envanter > Internet).
+  const cn = CN.confTara(icerik, ifadeler);
   const kirikServis = {};
   for (const s of [...d.kirikServis.keys()].sort(varsayilanSira))
     kirikServis[s] = [...d.kirikServis.get(s)].sort(varsayilanSira);
@@ -304,6 +307,8 @@ function servisHaritasi(ozet) {
       kirikInclude: [...d.kirikInclude].sort(varsayilanSira),
       kirikServis,
       uyarilar,
+      cors: cn.cors,
+      noCache: cn.noCache,
     }),
   );
 }
@@ -438,7 +443,9 @@ function hucreOf(b, key, servis) {
   if (servis === BAGLANAMADI) {
     const p = b.pkgMap ? b.pkgMap.get(key) : null;
     const tanimli = !!p?.tanimli && kayit.length === 0;
-    return { ...temel, tanim: tanimli ? 'var' : 'yok', imza: tanimli ? BAGLANAMADI : null };
+    const [bns, ...brest] = key.split('/');
+    const cn = tanimli ? CN.uygulamaHucresi(b.harita, bns, brest.join('/')) : {};
+    return { ...temel, ...cn, tanim: tanimli ? 'var' : 'yok', imza: tanimli ? BAGLANAMADI : null };
   }
   const ks = kayit.filter((k) => k.servis === servis);
   const kirik = b.harita.kirikServis?.[servis];
@@ -450,8 +457,10 @@ function hucreOf(b, key, servis) {
       neden: `include dökümde yok: ${kirik.slice(0, 3).join(', ')}`,
     };
   if (!ks.length) return { ...temel, tanim: 'yok', servisYok: !b.servisSet.has(servis) };
+  const [ns, ...rest] = key.split('/');
   return {
     ...temel,
+    ...CN.uygulamaHucresi(b.harita, ns, rest.join('/')),
     tanim: 'var',
     location: tekilSirali(ks.map((k) => k.location || '-')).join(', '),
     include: tekilSirali(ks.map((k) => k.include || '-')).join(', '),
@@ -526,6 +535,13 @@ function servisSatiri(filo, servis, key, ctx) {
     kip: ctx.kip,
   });
   const tanimDurumu = tanimDurumuOf(hucreler);
+  // CORS / NO_CACHE filo ozeti yalniz tanimli sunuculardan; tanim olculemeyen sunucu olculemedi sayilir.
+  const tanimli = (alan) =>
+    Object.fromEntries(
+      Object.entries(hucreler)
+        .filter(([, c]) => c.tanim !== 'yok')
+        .map(([h, c]) => [h, c[alan] || { durum: 'olculemedi' }]),
+    );
   return {
     key,
     ns,
@@ -545,6 +561,8 @@ function servisSatiri(filo, servis, key, ctx) {
     uygunlukSebep: uy.sebep,
     kismi: uy.kismi,
     uyumsuzluk: uy.uyumsuzluk,
+    cors: CN.filoOzeti(tanimli('cors'), 'cors'),
+    noCache: CN.filoOzeti(tanimli('noCache'), 'noCache'),
   };
 }
 

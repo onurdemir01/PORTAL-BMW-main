@@ -308,7 +308,34 @@ export interface NcServisHucre {
   paket: 'var' | 'yok' | 'okunamadi' | 'olculemedi';
   version: string | null;
   versionZamani: string | null;
+  /** Yalnız tanımlı hücrede (Envanter › Internet; sunucu: cors-nocache.cjs). */
+  cors?: NcCorsHucre;
+  noCache?: NcNoCacheHucre;
 }
+/**
+ * Uygulamanın CORS map'i (`map $http_origin $allowed_origin_<app>_<ns>`): tum = her origin; liste = izinli origin
+ * listesi; bos = map var ama izin yok; yok = map yok (şablondaki add_header CORS kanıtı sayılmaz).
+ */
+export interface NcCorsHucre {
+  durum: 'tum' | 'liste' | 'bos' | 'yok' | 'olculemedi';
+  origins?: string[];
+  nullOrigin?: boolean;
+}
+/** NO_CACHE_JS_FILES: uygulamanın no-cache `(...)\.js$` location'ı. */
+export interface NcNoCacheHucre {
+  durum: 'var' | 'yok' | 'olculemedi';
+  dosyalar?: string[];
+}
+/**
+ * Filo özeti (tanımlı sunuculardan): ölçülen sunucular aynıysa o değer (`kismi`: ölçülemeyen sunucu da var);
+ * farklıysa 'farkli' ve sunucu başına değer; hiç ölçülen yoksa 'olculemedi'.
+ */
+export type NcFiloOzetiOf<T extends { durum: string }> = Omit<T, 'durum'> & {
+  durum: T['durum'] | 'farkli';
+  kismi?: boolean;
+  olculemeyen: string[];
+  sunucular?: Record<string, T>;
+};
 export type NcUygunluk = 'uygun' | 'ihlal' | 'bilinmiyor';
 export interface NcServisSatiri {
   key: string;
@@ -341,6 +368,8 @@ export interface NcServisSatiri {
    * verilir (kullanıcı kararı 2026-12-02); çelişki yalnız bu alanda taşınır.
    */
   uyumsuzluk?: { nd: string; route: string; beyanEksik: boolean } | null;
+  cors?: NcFiloOzetiOf<NcCorsHucre>;
+  noCache?: NcFiloOzetiOf<NcNoCacheHucre>;
 }
 export interface NcServis {
   servis: string;

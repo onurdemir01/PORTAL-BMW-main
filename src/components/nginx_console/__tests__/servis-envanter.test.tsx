@@ -7,7 +7,8 @@
 //   SV3 satır açılınca sunucu hücreleri: ölçülemedi "yok" değildir; sunucuya tıklamak onOpen
 //   SV4 okunamadı: ok:false yanıt LoadError gösterir
 //   SV5 CSV: servis satırları ve Kural A satırları sayılarıyla indirilir
-//   SV6 Envanter varsayılanı Servisler; Paketler görünümü de filo uyarılarını gösterir
+//   SV6 Envanter varsayılanı Internet (2026-12-02 ADIM D); Servisler seçilebilir; Paketler görünümü de filo uyarılarını
+//       gösterir
 //   SV7 "yalnız sorunlu" sorunsuz satırı gizler; arama namespace/uygulama içinde süzer; satır sayısı
 //   SV8 kaynak uyarıları: networkDomain okunamadı / hiç ölçülmedi / kesildi, SPA keşfi okunamadı,
 //       ölçülemeyip atlanan uygulamalar; sürüm kısmi; kırık include; host kipi kovası adı
@@ -320,9 +321,13 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     expect(satirlar2[0].slice(0, 3)).toEqual(['Dönüştürülmeli', 'x-prod', 'dogrudan-app']);
   });
 
-  it('SV6 varsayılan Servisler; Paketler görünümü filo uyarılarını gösterir', async () => {
+  it('SV6 varsayılan Internet; Servisler seçilebilir; Paketler görünümü filo uyarılarını gösterir', async () => {
     render(<SpaEnvanter onOpen={() => {}} />);
-    const servisSekmesi = await screen.findByRole('tab', { name: 'Servisler' });
+    const internet = await screen.findByRole('tab', { name: 'Internet' });
+    expect(internet.getAttribute('aria-selected')).toBe('true');
+    const servisSekmesi = screen.getByRole('tab', { name: 'Servisler' });
+    expect(servisSekmesi.getAttribute('aria-selected')).toBe('false');
+    fireEvent.click(servisSekmesi);
     expect(servisSekmesi.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByTestId('servis-envanter')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Paketler' }));
