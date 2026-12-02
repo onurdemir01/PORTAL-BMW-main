@@ -13,6 +13,10 @@
 //
 // ONBELLEK: ayni uygulama 60 sn icinde yeniden istenirse tek okuma paylasilir (tek ucus);
 // `?fresh=1` atlar. Kaynaklarin kendi tazeligi yanitta ayrica yazar.
+//
+// SURE (2026-12-02, kullanici: "uygulamaya girince 15-20 sn sonra sayfa aciliyor"): detay yaniti adim
+// basina sureleri Server-Timing basliginda ve govdede `sureler` alaninda tasir (kaynak: taze | ortak |
+// onbellek); toplam YAVAS_MS'i asarsa tek satir '[AppHub] yavas detay ...' uyarisi yazilir.
 'use strict';
 
 const express = require('express');
@@ -23,16 +27,33 @@ const ONBELLEK_MS = 60 * 1000;
 const _onbellek = new Map();
 const TIPLER = new Set(['jboss', 'was', 'ocp']);
 
-function onbellekli(anahtar, fresh, uret) {
+// Toplam yanit suresi bunu asarsa tek satir uyari (Server Hub YAVAS_MS ile ayni esik).
+const YAVAS_MS = 2000;
+
+/**
+ * Onbellek kaydi: { deger, sureler, at, kaynak }. kaynak: 'taze' (bu istek okudu), 'ortak' (suren
+ * okumaya katildi), 'onbellek' (60 sn icindeki kayit). at: degerin URETILDIGI an (yanit `okundu`
+ * bunu yazar; onbellekten donen yanit "simdi okundu" DEMEZ). uret(): Promise<{ deger, sureler }>.
+ */
+function onbellekKaydi(anahtar, fresh, uret) {
   const simdi = Date.now();
   const v = _onbellek.get(anahtar);
-  if (!fresh && v && (v.ucus || simdi - v.at < ONBELLEK_MS))
-    return v.ucus || Promise.resolve(v.deger);
+  if (!fresh && v) {
+    if (v.ucus) return v.ucus.then((k) => ({ ...k, kaynak: 'ortak' }));
+    if (simdi - v.at < ONBELLEK_MS)
+      return Promise.resolve({
+        deger: v.deger,
+        sureler: v.sureler || null,
+        at: v.at,
+        kaynak: 'onbellek',
+      });
+  }
   const ucus = uret().then(
-    (deger) => {
-      _onbellek.set(anahtar, { at: Date.now(), deger });
+    ({ deger, sureler }) => {
+      const at = Date.now();
+      _onbellek.set(anahtar, { at, deger, sureler: sureler || null });
       if (_onbellek.size > 200) _onbellek.delete(_onbellek.keys().next().value);
-      return deger;
+      return { deger, sureler: sureler || null, at, kaynak: 'taze' };
     },
     (e) => {
       _onbellek.delete(anahtar);
@@ -43,23 +64,106 @@ function onbellekli(anahtar, fresh, uret) {
   return ucus;
 }
 
-async function detayOku(tip, ad) {
-  if (tip === 'jboss') return V.jbossDetay(ad);
-  if (tip === 'was') return V.wasDetay(ad);
-  const d = await V.ocpDetay(ad);
+/** Yalniz deger isteyenler (jvm-karsilastir): ayni onbellek, ayni tek ucus. */
+function onbellekli(anahtar, fresh, uret) {
+  return onbellekKaydi(anahtar, fresh, () =>
+    uret().then((deger) => ({ deger, sureler: null })),
+  ).then((k) => k.deger);
+}
+
+async function detayOku(tip, ad, zaman) {
+  if (tip === 'jboss') return V.jbossDetay(ad, zaman);
+  if (tip === 'was') return V.wasDetay(ad, zaman);
+  // OCP: canli okuma / saatlik filo / son kosu ocpDetay'a bagli degil; AYNI ANDA baslar (2026-12-02).
+  // ocpDetay null donerse (envanterde yok) sonuclari atilir. sonKosuDurumu bir kez okunur.
+  const F = require('./filo.cjs');
+  const z = zaman || { olc: (_a, s) => s };
+  const sonKosuP = Promise.resolve()
+    .then(() => F.sonKosuDurumu())
+    .catch(() => null);
+  const ekP = z.olc(
+    'canliVeFilo',
+    Promise.all([
+      Promise.resolve()
+        .then(() => C.sonOkumalar(ad))
+        .catch((e) => ({ hata: String(e?.message || e) })),
+      Promise.resolve()
+        .then(() => F.filoOkumalari(ad, sonKosuP))
+        .catch(() => []),
+      sonKosuP,
+    ]),
+  );
+  const d = await V.ocpDetay(ad, zaman);
+  const [canli, saatlik, sonKosu] = await ekP;
   if (d) {
     // Saatlik filo taramasi (filo.cjs) + elle canli okuma: (cluster, namespace) basina DAHA YENI olan gosterilir.
-    const F = require('./filo.cjs');
-    const [canli, saatlik, sonKosu] = await Promise.all([
-      C.sonOkumalar(ad).catch((e) => ({ hata: String(e?.message || e) })),
-      F.filoOkumalari(ad).catch(() => []),
-      F.sonKosuDurumu().catch(() => null),
-    ]);
     if (Array.isArray(canli)) d.canli = F.birlestir(canli, saatlik);
     else d.canli = saatlik.length ? saatlik : canli;
     d.filo = { sonKosu, aralikDk: require('./filo-poller.cjs').ayar().aralikDk };
   }
   return d;
+}
+
+/**
+ * Adimin ic kirilimi (ms): Server Hub taze okumasinda db / assess, discover'da sema / sorgu / hesap
+ * (buildTargets) ve kullanilan filo okumasinin kendi suresi. 'ad=ms' listesi; yoksa bos.
+ */
+function icParcalari(a) {
+  const p = [];
+  if (a.ic && typeof a.ic === 'object')
+    for (const [k, v] of Object.entries(a.ic))
+      if (typeof v === 'number') p.push(`${k.replace(/Ms$/, '')}=${v}`);
+  if (typeof a.filo?.okumaMs === 'number') p.push(`filoOkuma=${a.filo.okumaMs}`);
+  return p;
+}
+
+/** Server-Timing parcasi: ASCII belirtec + sure + (varsa) kaynak/yas/ic kirilim aciklamasi. */
+function sureParcasi(a) {
+  const desc = [];
+  if (a.kaynak) desc.push(a.kaynak);
+  if (typeof a.yasMs === 'number' && a.yasMs > 0) desc.push(`${Math.round(a.yasMs / 1000)}s`);
+  if (a.filo?.kaynak) desc.push(`filo ${a.filo.kaynak}`);
+  desc.push(...icParcalari(a));
+  if (a.hata) desc.push('hata');
+  const ad = String(a.ad).replace(/[^A-Za-z0-9_-]/g, '');
+  const aciklama = desc.length ? ';desc="' + desc.join(' ') + '"' : '';
+  return `${ad};dur=${Number(a.ms) || 0}${aciklama}`;
+}
+
+/**
+ * Yanit suresi bilgisi (Server-Timing + govde `sureler` + yavas log). kayit: onbellekKaydi sonucu.
+ * yanitMs: bu istegin duvar saati suresi; okumaMs: degeri ureten okumanin suresi (onbellekte eski okuma).
+ */
+function sureBilgisi(kayit, yanitMs) {
+  const s = kayit.sureler;
+  return {
+    kaynak: kayit.kaynak,
+    yanitMs,
+    okumaMs: s ? s.toplamMs : null,
+    yasMs: Math.max(0, Date.now() - kayit.at),
+    adimlar: s ? s.adimlar : [],
+  };
+}
+
+function sureBasligi(res, b) {
+  const parca = [`apphub;dur=${b.yanitMs};desc="${b.kaynak}"`];
+  if (b.kaynak !== 'taze' && b.okumaMs != null) parca.push(`okuma;dur=${b.okumaMs}`);
+  for (const a of b.adimlar) if (a.ms != null) parca.push(sureParcasi(a));
+  res.set('Server-Timing', parca.join(', '));
+}
+
+function yavasLog(tip, ad, b) {
+  if (b.kaynak === 'onbellek' || b.yanitMs <= YAVAS_MS) return;
+  const adimlar = b.adimlar
+    .map((a) => {
+      const ek = [a.kaynak, icParcalari(a).join(',')].filter(Boolean).join(';');
+      const kaynak = ek ? '(' + ek + ')' : '';
+      return `${a.ad}:${a.ms == null ? '?' : a.ms}${kaynak}`;
+    })
+    .join(',');
+  console.warn(
+    `[AppHub] yavas detay tip=${tip} ad=${ad} toplam_ms=${b.yanitMs} kaynak=${b.kaynak} adimlar=${adimlar || '-'}`,
+  );
 }
 
 async function resolveByKey(keyName) {
@@ -127,17 +231,28 @@ function createRouter() {
         .json({ ok: false, error: 'Uygulama tipi jboss, was ya da ocp olmalı.' });
     if (!V.AD_RE.test(ad))
       return res.status(400).json({ ok: false, error: 'Geçersiz uygulama adı.' });
+    const t0 = Date.now();
     try {
-      const d = await onbellekli(`${tip}|${ad.toUpperCase()}`, req.query.fresh === '1', () =>
-        detayOku(tip, ad),
+      const kayit = await onbellekKaydi(
+        `${tip}|${ad.toUpperCase()}`,
+        req.query.fresh === '1',
+        async () => {
+          const z = V.zamanlayici();
+          const deger = await detayOku(tip, ad, z);
+          return { deger, sureler: z.ozet() };
+        },
       );
+      const sureler = sureBilgisi(kayit, Date.now() - t0);
+      sureBasligi(res, sureler);
+      yavasLog(tip, ad, sureler);
+      const d = kayit.deger;
       if (!d)
         return res.status(404).json({
           ok: false,
           code: 'apphub_yok',
           error: `${ad} envanterde ${tip.toUpperCase()} uygulaması olarak bulunamadı.`,
         });
-      res.json({ ok: true, uygulama: d, okundu: new Date().toISOString() });
+      res.json({ ok: true, uygulama: d, okundu: new Date(kayit.at).toISOString(), sureler });
     } catch (e) {
       console.warn(`[AppHub] ${tip}/${ad} okunamadi: ${e?.message}`);
       res.status(424).json({ ok: false, error: `Uygulama bilgisi okunamadı: ${e?.message || e}` });
@@ -306,5 +421,5 @@ module.exports = {
   initAppHub,
   createRouter,
   resolveByKey,
-  _ic: { onbellekli, detayOku, _onbellek },
+  _ic: { onbellekli, onbellekKaydi, detayOku, _onbellek, sureBilgisi, YAVAS_MS },
 };

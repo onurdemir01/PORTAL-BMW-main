@@ -598,14 +598,21 @@ async function clusterAl(dizin, cluster, r, kosuId, zaman) {
   };
 }
 
-/** Uygulamanin filo satirlari: canli okumayla ayni sekil + kaynak 'saatlik' + podOzet. */
-async function filoOkumalari(ad) {
+/**
+ * Uygulamanin filo satirlari: canli okumayla ayni sekil + kaynak 'saatlik' + podOzet.
+ * durumSozu (istege bagli, 2026-12-02): cagiran sonKosuDurumu()'nu zaten okuyorsa ayni soz verilir;
+ * ayni istekte ikinci kez okunmaz. Verilmezse burada okunur (eski davranis).
+ */
+async function filoOkumalari(ad, durumSozu) {
   const db = require('../db/index.cjs');
+  const durumP = Promise.resolve()
+    .then(() => durumSozu || sonKosuDurumu())
+    .catch(() => null);
   const { rows } = await db.query(
     `SELECT TOP 200 cluster, namespace, sonuc_json, alinma, degisti, kosu_id FROM app_hub_ocp_filo WHERE uygulama = $1`,
     [ad],
   );
-  const durum = await sonKosuDurumu().catch(() => null);
+  const durum = await durumP;
   return rows.map((r) => {
     let govde = null;
     try {

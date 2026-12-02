@@ -21,6 +21,7 @@ import {
   appHubApi,
   type AppAramaSonucu,
   type AppDetay,
+  type AppSureler,
   type AppTip,
   type OcpDetay,
 } from '@/api/appHubApi';
@@ -29,7 +30,7 @@ import Button from '@/components/common/Button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtRelative, fmtDateTime } from '@/utils/datetime';
-import { TipHap } from './ortak';
+import { OkumaSuresi, TipHap } from './ortak';
 import AramaKutusu from './AramaKutusu';
 import JbossGorunum from './JbossGorunum';
 import WasGorunum from './WasGorunum';
@@ -95,6 +96,7 @@ export default function AppHubPage() {
 
   const [detay, setDetay] = useState<AppDetay | null>(null);
   const [okundu, setOkundu] = useState<string | null>(null);
+  const [sureler, setSureler] = useState<AppSureler | null>(null);
   const [hata, setHata] = useState('');
   const [yukleniyor, setYukleniyor] = useState(false);
   const [yenileNo, setYenileNo] = useState(0);
@@ -117,6 +119,7 @@ export default function AppHubPage() {
         if (!alive()) return;
         setDetay(r.uygulama);
         setOkundu(r.okundu);
+        setSureler(r.sureler || null);
         setOcpHedef(0);
       } catch (e) {
         if (!alive()) return;
@@ -225,6 +228,7 @@ export default function AppHubPage() {
                 {detay.varyantlar.join(' · ')}
               </span>
             )}
+            {detay && !yukleniyor && <OkumaSuresi s={sureler} />}
           </div>
           {okundu && (
             <p
