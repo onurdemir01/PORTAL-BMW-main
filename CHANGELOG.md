@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (çalışma zamanı bağımlılıkları: Dependabot #381'in yerine, 2026-12-02, PR-G2b)
+
+- `ldapts` 9.3.6, `react-router-dom` / `react-router` 7.18.7 (2026-11-24 / 25; 7 gün, yayımcı aynı, kurulum betiği yok). #381 de kök manifest türetilmediği için K5'te kırmızıydı; burada `npm run manifest` ile türetildi.
+
 ### Security (LogX maskesi: `Authorization: Basic` kimlik bilgisi dış AI'ya açık gidiyordu, 2026-12-02, PR-G4)
 
 - **Sorun:** log satırları dış AI servisine gönderilmeden önce maskelenir. `AUTH_HDR` kuralı (`Authorization:\s*\S+`) yalnız şemayı (`Basic`) siliyordu; base64 kimlik bilgisi (`kullanıcı:parola`) açık kalıyordu (`Authorization: [REDACTED] dXNlcjo…`).
