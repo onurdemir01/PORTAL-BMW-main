@@ -55,6 +55,8 @@ const { varsayilanSira } = require('../util/siralama.cjs');
 const {
   resolveTarget,
   buildResolverMaps,
+  servisAnahtari,
+  sahteServisMi,
   _hostOf: hostOf,
 } = require('../audit/nginx-migration.cjs');
 
@@ -224,32 +226,46 @@ function rolOf(host, RP) {
  * TANIMIN REVERSE PROXY SERVISI (kullanici, 2026-10-14: "hangi reverse proxy'ye tanimli oldugunu da
  * soylesek iyi olur - sunucu yazmaya gerek yok, Glomo mu Webforms mu gibi"). Kaynak tanimin kendi
  * satiri: Nginx_Config_Audit.service (servis vhost'u, <SERVICE>-<ENV>.conf). Yeni PROD dizin
- * kurulumunun (Nginx_Intranet_Audit) servis kolonu YOK: o zaman sunucunun tasima grubu soylenir -
- * Glomo grubu yalniz Glomo'dur ('GLOMO'); diger grup birden cok servisi tasir, tek ad UYDURULMAZ.
+ * kurulumunun (Nginx_Intranet_Audit) servis kolonu YOK: Glomo grubu yalniz Glomo'dur ('GLOMO'); diger
+ * grup birden cok servisi tasir, tek ad UYDURULMAZ (grup etiketi de servis adi gibi yazilmaz: servis bos).
+ * Ad normalize edilir (nginx-migration servisAnahtari, kullanici karari 2026-12-02): ortam / ARK eki atilir,
+ * buyuk harf. NON-GLOMO gibi filo adi olan etiket servis sayilmaz (sahteServisMi): servis tanimdan cozulur.
  * @returns {{ servis: string, servisKaynak?: 'grup'|'etiket', servisOto?: string }}
  */
 function servisOf(service, host, RP, etiketler) {
   // 4. arguman: etiket haritasi (sunucu basina) YA DA tanim icin onceden cozulmus etiket (tanimEtiketi).
-  const s = U(service);
+  const s = servisAnahtari(service);
   // ELLE ETIKET (kullanici, 2026-11-12: "etiket her yerde gecerli olsun, SPA'ya da bagla"):
   // Nginx Hub > Envanter'de sunucuya verilen etiket. Yalniz 'Yerine gec' + TEK etiket sunucunun
   // servisini kesin soyler ("bu sunucu X"): tanimin conf.d adinin da, ad yoksa (yeni PROD dizin)
   // sunucu grubunun da yerine gecer. Birden cok etiket ya da 'Ustune ekle' kipinde tanimin kendi
   // adi korunur (tanimin hangi servise ait oldugu bilinmez; uydurulmaz).
-  const tek =
+  const hamEtiket =
     typeof etiketler === 'string'
-      ? U(etiketler)
+      ? etiketler
       : require('../audit/nginx-host-labels.cjs').tekEtiket(etiketler, host) || '';
+  const tek = sahteServisMi(hamEtiket) ? '' : servisAnahtari(hamEtiket);
   if (tek && tek !== s)
     return s
       ? { servis: tek, servisKaynak: 'etiket', servisOto: s }
       : { servis: tek, servisKaynak: 'etiket' };
   if (s) return { servis: s };
+  if (filoOf(host, RP) !== 'glomo') return { servis: '' };
+  return { servis: 'GLOMO', servisKaynak: 'grup' };
+}
+
+/**
+ * RP host'unun Glomo filosu: 'glomo' | 'nonglomo' | '' (tasima grubunda degil, or. non-PROD RP). Yalniz servis
+ * adi yedegi icin (servisOf): Glomo grubu 'GLOMO' der, Glomo disi grubun tek servis adi yoktur (uydurulmaz).
+ * Uygulamalar'in Glomo kapsam secicisi 2026-12-02'de kalkti; filo uyeligi artik yanita yazilmaz (rpFilo yok).
+ */
+function filoOf(host, RP) {
+  const h = U(host);
   const g = (RP.groups || []).find(
-    (x) => x.oldHosts.includes(U(host)) || x.newHosts.includes(U(host)),
+    (x) => (x.oldHosts || []).includes(h) || (x.newHosts || []).includes(h),
   );
-  if (!g) return { servis: '' };
-  return { servis: g.id === 'glomo' ? 'GLOMO' : g.label, servisKaynak: 'grup' };
+  if (!g) return '';
+  return g.id === 'glomo' ? 'glomo' : 'nonglomo';
 }
 
 /** RP host'unun ortami: liste uzerinden (envOfHost yalniz yedek). */
@@ -847,8 +863,11 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       a.rp = 'uygulanamaz';
       a.rpIstek = 'uygulanamaz';
       // AG CELISKISI: reencrypt (intranet) bir SPA internet RP'de tanimli - kural ile tanim
-      // celisiyor. RP kolonu yine 'uygulanamaz' (K4); celiski Ag hucresinde uyari olur.
-      if (a.spa === 'evet' && a.ag === 'intranet' && defs.length) a.agCelisme = true;
+      // celisiyor. RP kolonu yine 'uygulanamaz' (K4); celiski Ag hucresinde uyari olur. Yalniz kisa DNS
+      // route'u olan (ag 'yok', 2026-12-01; eskiden intranet sayiliyordu) uygulama da internete acik degil:
+      // internet RP'de tanimi ayni celiskidir.
+      if (a.spa === 'evet' && (a.ag === 'intranet' || a.ag === 'yok') && defs.length)
+        a.agCelisme = true;
       continue;
     }
     const env = envOfNamespace(a.namespace);
@@ -897,10 +916,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     a.rp = 'tanimli';
     a.rpYol = [...new Set(kendi.map((d) => d.yol))].sort(varsayilanSira);
     // RP SERVISI: yalniz kendi ortaminin tanimlarindan (K3). Ad config'ten gelmediyse (yeni PROD
-    // dizin) sunucu grubundan; ekran bunu "sunucu grubundan" diye ayirir.
+    // dizin) yalniz Glomo grubu 'GLOMO' der; diger grupta ad yoktur (uydurulmaz).
     const servisler = [...new Set(kendi.map((d) => d.servis).filter(Boolean))].sort(varsayilanSira);
     if (servisler.length) a.rpServis = servisler;
-    if (kendi.some((d) => d.servisKaynak === 'grup' && d.servis !== 'GLOMO')) a.rpServisGrup = true;
     // rpHost: pay ve payda KENDI ortaminin hostlari (baska ortamin hostu paya girmez).
     const bulunan = new Set(kendi.map((d) => d.host));
     const beklenen = beklenenHostlar(ENV, bulunan);
@@ -962,8 +980,12 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     if (kaynakYok > 0) altSinir.push('kaynak-yok');
     if (ayrilamaz > 0) altSinir.push('ayrilamaz');
     if (eksikHost.length) altSinir.push('host-taranmadi');
-    if (olculen.some((d) => d.trafik.durum === 'var')) a.rpIstek = 'var';
-    else if (olculen.length < olculebilir.length) a.rpIstek = 'olculemedi';
+    if (olculen.some((d) => d.trafik.durum === 'var')) {
+      a.rpIstek = 'var';
+      // Sayi da bir ALT SINIR olabilir (ayni nedenler): Envanter > Internet '>= N' yazar (dogrulama bulgusu
+      // 2026-12-02). Uygulamalar listesi nedeni yalniz 'kismi'de gosterir; ek alan onu degistirmez.
+      if (altSinir.length) a.rpIstekNeden = altSinir;
+    } else if (olculen.length < olculebilir.length) a.rpIstek = 'olculemedi';
     else if (altSinir.length) {
       a.rpIstek = 'kismi';
       a.rpIstekNeden = altSinir;
@@ -1024,6 +1046,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       // Ortam -> gercek arka ucu bulunamayan takma adli proxy tanimi (o ortamda tanimsiz denmez).
       hedefCozulemeyen,
       belirsiz,
+      // Birden cok adayli (belirsiz) tanimlarin aday uygulamalari ('<ns>|<app>', kucuk harf): RP'si
+      // 'uygulanamaz' sayilan (intranet) uygulamada da tanim YOKLUGU olculemez (birlestirici okur).
+      belirsizAday: [...belirsizAday].sort(varsayilanSira),
       // Dizin taramasi config taramasindan farkli gunden (PROD icin tanimsiz denmez).
       dizinFarkli,
       // O gunun trafik taramasinda host kipi ('@') satiri var mi: yoksa yeni PROD dizin
@@ -1059,4 +1084,5 @@ module.exports = {
   ESLES_SIRA,
   KODLAR,
   _servisOf: servisOf,
+  _filoOf: filoOf,
 };

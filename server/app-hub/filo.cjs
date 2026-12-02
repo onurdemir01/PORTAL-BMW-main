@@ -46,9 +46,19 @@ const ND_DEGER_RE = /^[A-Za-z0-9._-]{1,64}$/;
 const ND_DURUMLARI = new Set(['var', 'yok', 'buyuk', 'cok', 'gecersiz']);
 const ND_BICIMLERI = new Set(['duz', 'ic_ice', 'karisik']);
 const ND_BILINEN = new Set(['internet', 'intranet']);
-const ND_VARSAYILAN = 'intranet';
+// KURAL (kullanici, 2026-12-01): application.json / config.json var ama networkDomain anahtari yoksa uygulama
+// INTERNET sayilir (eskiden kod intranet varsayiyordu). Tek kaynak: network-domain.cjs okurken ve Nginx Hub
+// SPA envanteri (spa-envanter-ozet.cjs) bunu kullanir; DB'deki eski 'etkin' alanina guvenilmez.
+const ND_VARSAYILAN = 'internet';
 
 const L = (s) => String(s == null ? '' : s).toLowerCase();
+
+/** networkDomain degeri -> 'internet' | 'intranet' | null (buyuk/kucuk harf ve bosluk duyarsiz; ham deger ayrica). */
+function ndBilinen(v) {
+  if (typeof v !== 'string') return null;
+  const k = v.trim().toLowerCase();
+  return ND_BILINEN.has(k) ? k : null;
+}
 const anahtar = (ns, ad) => `${ns}|${ad}`;
 
 /** Cluster adindan dosya adi (playbook ile ayni kural: [^A-Za-z0-9._-] -> _). */
@@ -266,7 +276,10 @@ function ndAdaylari(g, kume) {
   return app.length ? app : adaylar.filter((a) => a.anahtar === 'config.json');
 }
 
-/** Tek (uzlasan) adaydan sonuc: var -> deger, yok -> varsayilan intranet, gecersiz -> bilinmeyen. */
+/**
+ * Tek (uzlasan) adaydan sonuc: var -> deger (buyuk/kucuk harf duyarsiz; etkin kucuk harf, deger ham),
+ * yok -> varsayilan internet, gecersiz -> bilinmeyen.
+ */
 function ndTekSonuc(a, adaySayisi) {
   const ortak = {
     kaynak: { configmap: a.configmap, anahtar: a.anahtar },
@@ -276,17 +289,14 @@ function ndTekSonuc(a, adaySayisi) {
   if (a.durum === 'yok')
     return ndSonuc('yok', { ...ortak, etkin: ND_VARSAYILAN, varsayilan: true, bicim: null });
   if (a.durum === 'gecersiz') return ndSonuc('bilinmeyen', { ...ortak, sebep: 'gecersiz' });
-  return ndSonuc(ND_BILINEN.has(a.deger) ? 'var' : 'bilinmeyen', {
-    ...ortak,
-    deger: a.deger,
-    etkin: ND_BILINEN.has(a.deger) ? a.deger : null,
-  });
+  const etkin = ndBilinen(a.deger);
+  return ndSonuc(etkin ? 'var' : 'bilinmeyen', { ...ortak, deger: a.deger, etkin });
 }
 
 /**
  * Uygulamanin networkDomain'i (bu cluster). Durum: olculmedi (eski betik) | okunamadi (configmap turu / namespace
  * okunamadi ya da deger 256 KiB ustu) | configmap_yok (mount edilen ConfigMap'te application.json / config.json yok)
- * | belirsiz (adaylar ya da tek dosyadaki degerler farkli) | yok (anahtar yok; uygulama intranet varsayar) | var |
+ * | belirsiz (adaylar ya da tek dosyadaki degerler farkli) | yok (anahtar yok; internet sayilir, kural 2026-12-01) | var |
  * bilinmeyen (internet / intranet disi ya da metin olmayan deger).
  */
 function networkDomainCoz(g, kume) {
@@ -588,14 +598,21 @@ async function clusterAl(dizin, cluster, r, kosuId, zaman) {
   };
 }
 
-/** Uygulamanin filo satirlari: canli okumayla ayni sekil + kaynak 'saatlik' + podOzet. */
-async function filoOkumalari(ad) {
+/**
+ * Uygulamanin filo satirlari: canli okumayla ayni sekil + kaynak 'saatlik' + podOzet.
+ * durumSozu (istege bagli, 2026-12-02): cagiran sonKosuDurumu()'nu zaten okuyorsa ayni soz verilir;
+ * ayni istekte ikinci kez okunmaz. Verilmezse burada okunur (eski davranis).
+ */
+async function filoOkumalari(ad, durumSozu) {
   const db = require('../db/index.cjs');
+  const durumP = Promise.resolve()
+    .then(() => durumSozu || sonKosuDurumu())
+    .catch(() => null);
   const { rows } = await db.query(
     `SELECT TOP 200 cluster, namespace, sonuc_json, alinma, degisti, kosu_id FROM app_hub_ocp_filo WHERE uygulama = $1`,
     [ad],
   );
-  const durum = await sonKosuDurumu().catch(() => null);
+  const durum = await durumP;
   return rows.map((r) => {
     let govde = null;
     try {
@@ -687,6 +704,7 @@ module.exports = {
   grupGovdesi,
   networkDomainCoz,
   ND_VARSAYILAN,
+  ndBilinen,
   govdeJson,
   korunur,
   clusterYaz,

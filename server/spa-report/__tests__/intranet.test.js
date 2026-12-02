@@ -13,6 +13,7 @@
 //   IS6 ortam ozeti + siralama (PROD sonda degil, ENV sirasi) + sorunlu cluster listesi
 //   IS7 yukleyici: kesif tablosu yoksa notScanned; ekip sahipleri; onbellek; dynatraceOkunamadi
 //   IS8 uclar: GET rapor; PUT beyan (kim OTURUMDAN), 400'ler, onbellek silinir
+//   IS8b GET rapor ucu (Envanter sekmesi, 2026-12-01 geri geldi): onbellek, ?fresh=1, hata 502
 //   IS9 uygulama beyani SPA Raporu ile AYNI fonksiyon (UPDATE varsa, yoksa INSERT ark)
 //   IS10 sayfa kaydi: DB seed + elements + menu + route + sunucu kapisi; kesif hesabi paylasilir
 // Intranet sunucu kurulumu (ayni gun: "deployment tamamlanmis tamamlanmamis mi"):
@@ -414,9 +415,9 @@ async function sunucu(deps) {
   return { s, base: `http://127.0.0.1:${s.address().port}/api/spa-report` };
 }
 
-// GET /intranet ucu 2026-11-27'de kaldirildi (istemcisi yok; sayfa gecis takvimini gosterir): rapor
-// loadIntranet ile okunur, uc 404 doner.
-test('IS8 uclar: rapor ucu yok, beyan yazimi (kim oturumdan), 400, onbellek silinir', async (t) => {
+// GET /intranet ucu 2026-11-27'de kaldirilmisti; 2026-12-01'de Intranet SPA > Envanter sekmesi icin
+// geri geldi: rapor uctan okunur, beyan sonrasi uc tazeyi doner.
+test('IS8 uclar: rapor, beyan yazimi (kim oturumdan), 400, onbellek silinir', async (t) => {
   onbellekSil();
   let beyan = new Map();
   const yazilan = [];
@@ -438,8 +439,8 @@ test('IS8 uclar: rapor ucu yok, beyan yazimi (kim oturumdan), 400, onbellek sili
   };
   const { s, base } = await sunucu(deps);
   t.after(() => s.close());
-  assert.equal((await fetch(`${base}/intranet`)).status, 404, 'kaldirilan rapor ucu hala var');
-  let r = await loadIntranet(false, deps);
+  let r = await fetch(`${base}/intranet`).then((x) => x.json());
+  assert.equal(r.ok, true);
   assert.deepEqual(
     r.rows.map((x) => [x.application, x.istek, x.inUse]),
     [['z-ui', 'yok', null]],
@@ -475,9 +476,48 @@ test('IS8 uclar: rapor ucu yok, beyan yazimi (kim oturumdan), 400, onbellek sili
       by: 'ayse',
     },
   ]);
-  r = await loadIntranet(false, deps);
+  r = await fetch(`${base}/intranet`).then((x) => x.json());
+  assert.equal(r.cached, false, 'beyan sonrasi onbellek silinmedi');
   assert.equal(r.rows[0].inUse, 'no', 'beyan sonrasi onbellek silinmedi');
   assert.deepEqual(r.rows[0].degerlendirme, ['kapatma-adayi']);
+});
+
+test('IS8b rapor ucu: onbellek, ?fresh=1 onbellegi atlar, hata 502 (ham mesaj sizmaz)', async (t) => {
+  onbellekSil();
+  let kesifSayisi = 0;
+  let patla = false;
+  const deps = {
+    mssql: { sql: SQL, query: async () => ({ recordset: [] }) },
+    spaKesfi: async () => {
+      kesifSayisi += 1;
+      if (patla) throw new Error('ic ayrinti: baglanti koptu');
+      return {
+        scanDate: '2026-10-18',
+        apps: [A('z-ui', { istek: 'yok', reqShown: 0 })],
+        coverage: { clusters: [] },
+        rpKapsam: {},
+      };
+    },
+    loadBeyanlar: async () => new Map(),
+    uygulamaBeyaniYaz: async () => {},
+  };
+  const { s, base } = await sunucu(deps);
+  t.after(() => s.close());
+  const r1 = await fetch(`${base}/intranet`).then((x) => x.json());
+  assert.equal(r1.cached, false);
+  const r2 = await fetch(`${base}/intranet`).then((x) => x.json());
+  assert.equal(r2.cached, true, 'ikinci okuma onbellekten gelmeli');
+  assert.equal(kesifSayisi, 1);
+  patla = true;
+  t.mock.method(console, 'error', () => {});
+  const hata = await fetch(`${base}/intranet?fresh=1`);
+  assert.equal(kesifSayisi, 2, '?fresh=1 onbellegi atlamadi');
+  assert.equal(hata.status, 502);
+  const govde = await hata.json();
+  assert.equal(govde.ok, false);
+  assert.equal(govde.message, 'Intranet SPA raporu geçici olarak alınamadı.');
+  assert.ok(!JSON.stringify(govde).includes('baglanti koptu'), 'ham hata mesaji istemciye sizdi');
+  onbellekSil();
 });
 
 test('IS9 uygulama beyani SPA Raporu ile ayni fonksiyon: varsa UPDATE, yoksa INSERT ark', async () => {

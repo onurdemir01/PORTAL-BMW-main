@@ -4,7 +4,6 @@
 // Kullanici bildirimi: "Atlayan / Tanimsiz / Ayar sapmasi ne demek", "sunucuya
 // tiklayinca yeni sayfa acilsin". Bu kilitler kaynak metin uzerinden calisir.
 'use strict';
-const { esnek, iceriyor, konum } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,10 +12,6 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-// Prettier tek satirlik ifadeleri cok satira bolunce dizgi arayan bekciler, kodun
-// DAVRANISI hic degismedigi halde kirmiziya donuyor. Duzlestirilmis metin bunu keser;
-// silinen bir alan yine yakalanir (bkz. server/util/guard-text.cjs).
-const { flatten } = require('../../server/util/guard-text.cjs');
 
 test('sozluk kullanicinin sordugu uc terimi ve dosya uyumunu ACIKLIYOR', () => {
   const src = read('components/denetim/nginxAuditGlossary.tsx');
@@ -103,23 +98,49 @@ test('sunucu sayfasi bes bolumu ve dosya uyumu DDL uyarisini tasir', () => {
   assert.ok(page.includes('envSourceHint(data.envSource)'));
 });
 
-test('Nginx SPA: Production Tasimalari katmani kaldirildi (2026-11-30); PROD ozeti ve takip tablosu kalir', () => {
+test('Nginx SPA: Production Tasimalari (2026-11-30) ve Ortamlar (2026-12-01) kaldirildi; takip tablosu kalir', () => {
   const denetim = read('components/DenetimPage.tsx');
   assert.ok(!denetim.includes("'tasima'"), 'tasima katmani geri gelmis');
   assert.ok(!denetim.includes('NginxProdMigration'), 'NginxProdMigration baglantisi kalmis');
+  // Ortamlar (eski NginxSpaAudit: ad kalibiyla SPA siniflamasi, kapsam barlari, route
+  // istatistikleri, PROD tasima ozeti) 2026-12-01'de kalkti; yerini SPA Uygulamalari > Ozet aldi.
+  assert.ok(!denetim.includes('NginxSpaAudit'), 'Ortamlar bileseni geri gelmis');
+  assert.ok(!denetim.includes('NginxSpaSummary'), 'Ortam ozeti baglantisi kalmis');
   for (const f of [
     'components/denetim/NginxProdMigration.tsx',
     'components/denetim/TumLocationlar.tsx',
     'api/nginxMigrationApi.ts',
     '../server/nginx-migration/index.cjs',
+    'components/denetim/NginxSpaSummary.tsx',
+    'components/denetim/OwnerCell.tsx',
+    'components/denetim/HacCell.tsx',
+    '../server/audit/intranet-kapsam.cjs',
+    '../server/audit/nginx-intranet.cjs',
   ])
     assert.ok(!fs.existsSync(path.join(ROOT, f)), `kaldirilan dosya geri gelmis: ${f}`);
   const idx = read('../server/index.cjs');
   assert.ok(!idx.includes('nginx-migration/index.cjs'), 'server modulu hala kayitli');
-  assert.ok(!denetim.includes('SpaCoverage'), 'kapsam paneli kaldirildi (2026-09-17)');
-  // PROD ozeti (NginxSpaSummary) GET /api/denetim/nginx-migration okur: uc ve istemci kalir.
+  const birlesik = read('components/nginx_console/NginxSpaBirlesik.tsx');
+  assert.ok(!/'kapsam'/.test(birlesik), "SPA Uygulamalari'nda 'kapsam' bolumu geri gelmis");
+  // Ekrani olmayan uclar ve istemcileri de kalkti.
   const api = read('api/denetimApi.ts');
-  assert.ok(api.includes('nginxMigration: (fresh = false)'), 'API ucu yok');
+  for (const gone of [
+    'nginxMigration:',
+    'nginxSpa:',
+    'spaCoverage:',
+    'routeStats:',
+    'routesOfIp:',
+    'routesOfCluster:',
+  ])
+    assert.ok(!api.includes(gone), `istemci kalmis: ${gone}`);
+  const srv = read('../server/audit/denetim.cjs');
+  for (const gone of [
+    "'/nginx-spa'",
+    "'/nginx-spa-coverage'",
+    "'/route-stats",
+    "'/nginx-migration'",
+  ])
+    assert.ok(!srv.includes(`router.get(${gone}`), `uc kalmis: ${gone}`);
   // in_use beyani (SPA Raporu) ayni tabloda: tablo kalir.
   const schema = read('../server/db/mssql-setup.cjs');
   assert.ok(
@@ -128,217 +149,11 @@ test('Nginx SPA: Production Tasimalari katmani kaldirildi (2026-11-30); PROD oze
   );
 });
 
-test('H/A/C gosterimi ORTAK (HacCell) ve Nginx SPA matrisi de kullaniyor', () => {
-  const hac = read('components/denetim/HacCell.tsx');
-  assert.ok(hac.includes('export function DirCell(') && hac.includes('export function HacLegend('));
-  for (const s of [
-    '/hysdeploy/&lt;ns&gt;/&lt;app&gt;/',
-    '/usr/nginx/applications/&lt;ns&gt;/&lt;app&gt;/',
-    'application-confs/&lt;app&gt;-&lt;ns&gt;.conf',
-  ]) {
-    assert.ok(hac.includes(s), `sozlukte yok: ${s}`);
-  }
-  const den = read('components/DenetimPage.tsx');
-  assert.ok(den.includes('<DirCell f={d.flags} />'), 'matris hucresinde H/A/C yok');
-  assert.ok(den.includes('<HacLegend defaultOpen={false} />'), 'matriste sozluk yok');
-  const srv = read('../server/audit/denetim.cjs');
-  const spa = srv.slice(
-    srv.indexOf("router.get('/nginx-spa'"),
-    srv.indexOf("router.get('/nginx-spa-coverage'"),
-  );
-  assert.ok(
-    spa.includes('FROM dbo.Nginx_Intranet_Audit') &&
-      spa.includes('cell.dirs = dirHostsOfCell(cell).map('),
-    '/nginx-spa dizin bayraklarini eklemeli',
-  );
-});
-
-test('Nginx SPA: ORTAM OZETI en ustte (SPA sayisi + envanter payi, nginx ilerlemesi, PROD yeni sunucu hazirligi, route + IP); Location Detayi / Proxy Tanimlari / ayri route paneli KALDIRILDI (2026-09-17)', () => {
-  const den = read('components/DenetimPage.tsx');
-  const sum = read('components/denetim/NginxSpaSummary.tsx');
-  assert.ok(
-    den.includes('<NginxSpaSummary tier={tier} ortam={ortam} />'),
-    'ortam ozeti internet/intranet katmaninda yok',
-  );
-  // 2026-09-17 (ikinci tur): "Ayrinti" katlanir kapsam paneli de kaldirildi (kafa karistiriyordu)
-  assert.ok(
-    !den.includes('CoverageDetails') && !den.includes('function SpaCoverage'),
-    'kapsam cubuklari kaldirilmis olmali',
-  );
-  // eksik uygulamalar + sahiplik penceresi: hucreye tiklaninca
-  for (const s of [
-    'function MissingAppsModal(',
-    'E-postaları kopyala',
-    'rowsFromCoverage(c.missingDetail?.internet',
-    'rowsFromCoverage(c.missingDetail?.intranet',
-    'rowsFromMigration(mig?.groups',
-  ]) {
-    assert.ok(sum.includes(s), `eksik uygulama penceresi: ${s}`);
-  }
-  const covSrv = read('../server/audit/denetim.cjs');
-  assert.ok(
-    covSrv.includes('missingDetail: {') && covSrv.includes('ownersForApp(owners, name, nss)'),
-    'kapsam ucu eksik uygulamalari sahiplikle vermeli',
-  );
-  // internet SPA'larinin nginx SERVISI (vhost) kirilimi (2026-09-17): sunucu hesaplar, ekran bolunmus cubuk cizer
-  assert.ok(
-    covSrv.includes('internetServices,') &&
-      // 2026-11-13: addSvc dorduncu arguman (RP tanimi) aldi; kirilimin iki kaynagi ayni.
-      iceriyor(covSrv, "addSvc('PROD', String(res.application).toLowerCase(), r.service, ") &&
-      iceriyor(covSrv, 'addSvc(e, app.toLowerCase(), r.service, '),
-    'servis kirilimi hesaplanmali (include vhost + PROD proxy vhost)',
-  );
-  assert.ok(
-    sum.includes('function ServiceBar(') &&
-      iceriyor(sum, '<ServiceBar total={c.internetTotal} services={c.internetServices || []}'),
-    'internet hucresinde servis cubugu yok',
-  );
-  // 2026-09-18: uc ayri olcu - deploy edilmis (H+A, internet sunuculari) / servise tanimli / yuk aliyor
-  // 2026-09-22: kullanici istegiyle etiketler duzgun Turkce'ye cevrildi ("H+A", "paket VAR
-  // ve tanim VAR" gibi ic terimler ekrandan kalkti). OLCULERIN KENDISI ayni; bekci artik
-  // yeni etiketleri ariyor.
-  for (const s of [
-    'label="paketi sunucuda duran uygulama"',
-    'label="hem paketi hem tanımı olan uygulama (hizmet veriyor)"',
-    '<Where>',
-    'c.missingDetail?.notDeployed',
-    'c.missingDetail?.deployedNotDefined',
-    'c.missingDetail?.definedNotDeployed',
-  ]) {
-    assert.ok(sum.includes(s), `internet hucresinde yok: ${s}`);
-  }
-  assert.ok(
-    covSrv.includes('internetDeployed: deployed.length') &&
-      covSrv.includes('h.hys && h.app') &&
-      covSrv.includes("tierOfHost(host) === 'intranet') continue;"),
-    'sunucu deploy (H+A) olcusunu internet sunucularindan hesaplamali',
-  );
-  for (const gone of [
-    '<RouteStats />',
-    '<NginxLocations />',
-    '<NginxProxy />',
-    "label: 'Location Detayı'",
-    "label: 'Proxy Tanımları (PROD)'",
-  ]) {
-    assert.ok(!den.includes(gone), `kaldirilmis olmali: ${gone}`);
-  }
-  for (const s of [
-    'OpenShift SPA',
-    'İnternet · deploy / tanım / çalışıyor',
-    'İntranet · nginx’e kurulu',
-    'Route’lar',
-    'SPA route → IP',
-    'Yeni …NGX sunucularına taşınma hazırlığı',
-    'spaTotal',
-    'ocpApps',
-  ]) {
-    assert.ok(sum.includes(s), `ozette yok: ${s}`);
-  }
-  assert.ok(sum.includes("['DEV', 'TEST', 'QA', 'EDU', 'PROD']"), 'EDU ortami sirada yok');
+test("OpenShift ortamlari EDU'yu tasir ('-edu' namespace eki ortam sayilir)", () => {
   const plat = read('../server/audit/ocp-platforms.cjs');
   assert.ok(
     plat.includes("const ENVS = ['dev', 'test', 'qa', 'edu', 'prod'];"),
     "EDU namespace eki ('-edu') ortam sayilmali",
-  );
-  // "Sorunsuz" ama dizin eksik -> "Dizin eksik"; PROD: Eski / Yeni ayri kutular
-  assert.ok(
-    den.includes("cell.status === 'OK' && dirsIncomplete") && den.includes("label: 'Dizin eksik'"),
-    'hAC hucresi Sorunsuz yazmamali',
-  );
-  assert.ok(
-    /uppercase tracking-wide opacity-70">\s*Eski\s*<\/span>/.test(den) &&
-      /uppercase tracking-wide opacity-70">\s*Yeni\s*<\/span>/.test(den),
-    'PROD hucresinde Eski/Yeni ayri kutular yok',
-  );
-  const srvm = flatten(read('../server/audit/nginx-migration.cjs'));
-  assert.ok(
-    srvm.includes('newLocRows') &&
-      (srvm.includes("'defined' : on.length === 0 ? 'none' : 'partial'") ||
-        srvm.includes("return 'defined'; if (on.length === 0) return 'none'; return 'partial';")),
-    'yeni sunucu location durumu hesaplanmali',
-  );
-  const srv = read('../server/audit/denetim.cjs');
-  const cov = srv.slice(
-    srv.indexOf("router.get('/nginx-spa-coverage'"),
-    srv.indexOf('// ── 2) OPENSHIFT ORTAM KAPSAMI'),
-  );
-  assert.ok(
-    cov.includes("kind = 'proxy' AND UPPER(env) = 'PROD'"),
-    'kapsam PROD proxy satirlarini okumali',
-  );
-  assert.ok(
-    cov.includes("ngx.get('PROD').set(res.application"),
-    'cozulen proxy uygulamalari PROD nginx kumesine girmeli',
-  );
-  assert.ok(srv.includes("router.get('/route-stats'"), 'route-stats ucu yok');
-});
-
-test('Nginx SPA matrisi: PROD proxy satirlari PROXY durumuyla girer; H/A/C yeni prod sunuculardan', () => {
-  const srv = read('../server/audit/denetim.cjs');
-  const spaHam = srv.slice(
-    srv.indexOf("router.get('/nginx-spa'"),
-    srv.indexOf("router.get('/route-stats'"),
-  );
-  // BOSLUKLARI NORMALLE: bicimlendirici (prettier) nesne alanlarini satirlara bolunce ham
-  // dizge aramasi kirilir ve bekci YANLIS SEBEPLE kirmiziya doner - iddia ise degismemistir.
-  // (Ayni tuzak bu oturumda VC4 ve CH7'de de yasandi.)
-  const spa = spaHam.replace(/\s+/g, ' ');
-  assert.ok(
-    spa.includes("status: 'PROXY', _proxyTarget: target"),
-    'proxy satiri PROXY durumuyla haritaya girmeli',
-  );
-  assert.ok(
-    spa.includes("if (cell.status !== 'PROXY') return cell.hosts;"),
-    'PROXY hucresinin dizinleri yeni sunuculardan okunmali',
-  );
-  assert.ok(
-    spa.includes('migrationGroups().flatMap((g) => g.newHosts)'),
-    'yeni prod sunucular dizin sorgusuna girmeli',
-  );
-  const den = read('components/DenetimPage.tsx');
-  assert.ok(den.includes("PROXY: { label: 'Proxy (eski sunucu)'"), 'PROXY durum etiketi yok');
-});
-
-test('Nginx SPA matrisi: PROD hucresinde eski/yeni ayrimi, NEW_ONLY, ortam farki suzgeci', () => {
-  const den = read('components/DenetimPage.tsx');
-  // 2026-09-17: eski ve yeni AYRI kucuk kutular (ayni sutunda)
-  assert.ok(
-    den.includes(
-      "{oldHas ? `proxy · ${cell.hosts.length}/${oldExpected.length} sunucu` : 'tanım yok'}",
-    ),
-    'PROD hucresinde eski sunucu kutusu yok (8/8 sunucu)',
-  );
-  // 2026-09-17: PROXY sorun DEGIL; sorun = OK/PROXY disi durum, eksik eski sunucu, eksik dizin
-  assert.ok(
-    den.includes('function cellHasProblem(') &&
-      den.includes("if (c.status !== 'OK' && c.status !== 'PROXY') return true;"),
-    '"Sadece sorunlular" PROXY hucresini sorun saymamali',
-  );
-  const srv2 = read('../server/audit/denetim.cjs');
-  assert.ok(
-    srv2.includes('cell.oldMissing = expected.filter((h) => !have.has(h));'),
-    'eski sunucu eksik listesi hesaplanmali',
-  );
-  assert.ok(den.includes("NEW_ONLY: { label: 'Yalnız yeni sunucuda'"), 'NEW_ONLY etiketi yok');
-  assert.ok(
-    den.includes('function envGapOf(') &&
-      den.includes('value="prod-only"') &&
-      den.includes('value="no-prod"'),
-    'ortam farki suzgeci yok',
-  );
-  const srv = read('../server/audit/denetim.cjs');
-  assert.ok(
-    srv.includes("status: 'NEW_ONLY'"),
-    'yeni sunucuda dizin olup eski sunucuda proxy olmayan uygulama matrise girmeli',
-  );
-  // Kural: NEW_ONLY yalnizca zaten gorunen satira eklenir; yeni satir ACILMAZ
-  assert.ok(
-    srv.includes('if (!row) continue; // baska ortamda yok -> gosterilmez'),
-    'yalniz yeni sunucudaki uygulama satir olusturmamali',
-  );
-  assert.ok(
-    !srv.includes('row = { service, application: e.application, envs: {} };'),
-    'NEW_ONLY icin satir olusturma kalmis',
   );
 });
 

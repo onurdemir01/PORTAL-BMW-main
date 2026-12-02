@@ -3,15 +3,15 @@
 // NT1 belirtec tum cekirdek parcalari + Files tasir; Files yoksa 'yok' (hata degil).
 // NT2 cekirdek sorgu duserse hata firlatilir (warm-cache "atla" sayar; bos belirtec "degisti" sanilmaz).
 // NT3 ayni gun yeniden yazim (MAX(id) artar) belirteci degistirir.
-// NT4 Prod Tasima belirteci tarihli kaynaklari da tasir; tablo yoksa 'yok'.
-// NT5 denetim.cjs: iki sicak onbellek de belirtec + seri ile kurulu; istisna yaz/sil hesabi tazeler.
+// (NT4 Prod Tasima belirteci: migrationToken 2026-12-01'de tuketicisi /nginx-migration ile kalkti.)
+// NT5 denetim.cjs: sicak onbellek belirtec + seri ile kurulu; istisna yaz/sil hesabi tazeler.
 'use strict';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { nginxAuditToken, migrationToken } = require('../nginx-audit-token.cjs');
+const { nginxAuditToken } = require('../nginx-audit-token.cjs');
 
 function sahteSorgu({
   cekirdek = { d: '2026-11-13', h_id: 10, sv_id: 20, l_id: 30, u_id: 40, st_id: 50 },
@@ -67,11 +67,6 @@ test('NT3 ayni gun yeniden yazim belirteci degistirir', async () => {
   assert.notEqual(a, b);
 });
 
-test('NT4 Prod Tasima belirteci tarihli kaynaklari tasir; tablo yoksa yok', async () => {
-  const t = await migrationToken(sahteSorgu({ yok: ['Nginx_Intranet_Audit'] }));
-  assert.equal(t, '2026-11-13,10,20,30,40,50,60|dbo.Nginx_Config_Audit-gun,yok');
-});
-
 test('NT5 denetim.cjs: sicak onbellekler belirtecli ve seri; istisna degisimi hesabi tazeler', () => {
   const LF = String.fromCharCode(10);
   const src = fs
@@ -84,10 +79,7 @@ test('NT5 denetim.cjs: sicak onbellekler belirtecli ve seri; istisna degisimi he
     assert.ok(i > 0, `${ad} onbellegi yok`);
     return src.slice(i, src.indexOf(LF + '  });', i));
   };
-  for (const [ad, fn] of [
-    ['nginx-audit', 'nginxAuditToken'],
-    ['nginx-migration', 'migrationToken'],
-  ]) {
+  for (const [ad, fn] of [['nginx-audit', 'nginxAuditToken']]) {
     const b = blok(ad);
     assert.match(
       b,

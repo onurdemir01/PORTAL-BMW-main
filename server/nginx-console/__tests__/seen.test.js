@@ -141,13 +141,14 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     'utf8',
   );
   // Kapi (canSee) arada olabilir: sekmenin BIR BILESEN actigini dogrula, yazimini degil.
-  // 'spa' ARTIK AYRI SEKME DEGIL: 2026-10-08'de 'spadiscovery' ile birlesti ve
-  // "Kapsam & Tasima" alt bolumu oldu (NginxSpaBirlesik). Yetki anahtari
-  // `tab:nginx:spa` YASIYOR - alt sekmeyi o aciyor (bkz. nginx-hub-access NH-A5).
+  // 'spa' ARTIK AYRI SEKME DEGIL: 2026-10-08'de 'spadiscovery' ile birlesti (NginxSpaBirlesik);
+  // "Ortamlar" alt bolumu 2026-12-01'de kalkti. Yetki anahtari `tab:nginx:spa` YASIYOR -
+  // 'spadiscovery' ile VEYA'lanip tum bolumleri aciyor (bkz. nginx-hub-access NH-A5).
   for (const id of ['spadiscovery', 'api', 'envanter', 'audit']) {
     assert.ok(new RegExp(`\\{tab === '${id}'[\\s\\S]{0,80}<`).test(hub), `Hub sekmesi yok: ${id}`);
   }
-  // Birlesik sayfa IKI bolumu de aciyor olmali: biri dusunce oteki sessizce kaybolmasin.
+  // Birlesik sayfa DORT bolumu de aciyor olmali (Ozet, Uygulamalar, Envanter, Bulgular): biri dusunce oteki
+  // sessizce kaybolmasin. 2026-12-02: eski Ozet ekrani (SpaEnvanterOzet) Bulgular'a tasindi, Ozet SpaOzetGenel.
   const bir = fs.readFileSync(
     path.join(
       __dirname,
@@ -162,28 +163,35 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     'utf8',
   );
   assert.ok(
-    /<NginxSpaDiscovery \/>/.test(bir) && /<NginxSpaAudit \/>/.test(bir),
-    'birlesik sayfa iki bolumu de acmali',
+    /etkin === 'ozet' && <SpaOzetGenel onBulgular=\{\(\) => setBolum\('bulgular'\)\} \/>/.test(
+      bir,
+    ) &&
+      /etkin === 'kesif' && <NginxSpaDiscovery \/>/.test(bir) &&
+      /etkin === 'bulgular' && <SpaEnvanterOzet onOpen=\{onOpen\} \/>/.test(bir),
+    'birlesik sayfa Ozet, Uygulamalar ve Bulgular bolumlerini acmali',
   );
-  // Envanter (2026-11-30, Tutarlilik'tan tasindi): ucuncu bolum de acilmali ve Kesif yetkisine
-  // (tab:nginx:spadiscovery; uclari o sekmeye bagli) bagli olmali.
+  assert.ok(
+    !/<NginxSpaAudit\b/.test(bir) && !/from '@\/components\/DenetimPage'/.test(bir),
+    'kaldirilan Ortamlar bolumu geri gelmis',
+  );
+  // Envanter (2026-11-30, Tutarlilik'tan tasindi) de acilmali; bolumler tek gorunurluk kapisina
+  // (`gorunur` = tab:nginx:spadiscovery VEYA tab:nginx:spa; uclar ayni VEYA'yi uygular) bagli.
   assert.ok(
     /etkin === 'envanter' && <SpaEnvanter onOpen=\{onOpen\} \/>/.test(bir),
     'birlesik sayfa Envanter bolumunu acmiyor',
   );
   assert.ok(
-    /id: 'envanter',[\s\S]{0,300}?gorunur: kesifGorunur,/.test(bir),
-    'Envanter bolumu Kesif yetkisine bagli degil',
+    /export default function NginxSpaBirlesik\(\{ gorunur, onOpen \}/.test(bir) &&
+      /if \(!gorunur\) \{/.test(bir),
+    'SPA Uygulamalari bolumleri gorunurluk kapisina bagli degil',
   );
   const den = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'DenetimPage.tsx'),
     'utf8',
   );
   assert.ok(!/id: 'nginx(api|env|audit)?'/.test(den), 'Denetim sekme cubugunda nginx kalmamali');
-  assert.ok(
-    /export function NginxSpaAudit\(\)/.test(den) && /export const NGINX_DENETIM_HELP/.test(den),
-    'NginxSpaAudit + yardim export',
-  );
+  assert.ok(/export const NGINX_DENETIM_HELP/.test(den), 'yardim export');
+  assert.ok(!/NginxSpaAudit/.test(den), 'kaldirilan Ortamlar bileseni (NginxSpaAudit) geri gelmis');
   const setup = fs.readFileSync(path.join(__dirname, '..', '..', 'db', 'mssql-setup.cjs'), 'utf8');
   assert.ok(!/element_key: 'tab:denetim:nginx/.test(setup), "tab:denetim:nginx* seed'i kalmamali");
   assert.ok(/await removeMovedDenetimTabs\(pool\)/.test(setup), 'eski satirlar acilista silinmeli');

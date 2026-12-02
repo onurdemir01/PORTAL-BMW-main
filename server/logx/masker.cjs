@@ -28,7 +28,13 @@ const RULES = [
   // JWT standalone (three base64url segments)
   { name: 'JWT', re: /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, tag: '[JWT]' },
   // Authorization header value
-  { name: 'AUTH_HDR', re: /Authorization:\s*\S+/gi, tag: 'Authorization: [REDACTED]' },
+  // Sema (Basic / Bearer / ApiKey ...) VE degeri birlikte: eskiden yalniz sema siliniyordu, Basic'in
+  // base64 kimligi (kullanici:parola) acik kaliyordu (2026-12-02).
+  {
+    name: 'AUTH_HDR',
+    re: /Authorization:[ \t]*(?:[a-z]+[ \t]+)?[^\s,;]+/gi,
+    tag: 'Authorization: [REDACTED]',
+  },
   // Passwords in JSON/query-string patterns
   { name: 'PASSWORD', re: /("password"\s*:\s*)"[^"]*"/gi, tag: '$1"[REDACTED]"' },
   { name: 'PASSWORD2', re: /(password=)[^&\s]+/gi, tag: '$1[REDACTED]' },
@@ -175,4 +181,12 @@ function maskLines(lines) {
   return { maskedLines, totalMasked, countsByRule };
 }
 
-module.exports = { maskString, maskLines, loadMaskRules, reloadMaskRules, reddedilenKurallar };
+module.exports = {
+  maskString,
+  maskLines,
+  loadMaskRules,
+  reloadMaskRules,
+  reddedilenKurallar,
+  // Yalniz test: sabit (DB'siz) kurallar seed ile birebir ayni olmali (MD9).
+  _SABIT_KURALLAR: RULES,
+};

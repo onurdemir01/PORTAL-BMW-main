@@ -1,5 +1,8 @@
 // src/components/__tests__/IntranetSpaPage.test.tsx — Nginx ARK SPA > Intranet SPA geçiş takvimi (2026-11-27).
 //
+// 2026-12-01'den beri takvim sayfanın "Intranet SPA Offload Geçişleri" sekmesidir: testler sayfaya
+// derin linkle (?tab=gecisler) girer, içerikleri değişmedi. Sekmeler ve Envanter sekmesi:
+// IntranetSpaEnvanter.test.tsx.
 // Kullanıcı: "tek görmek istediğim şey şu: set, gecis_tarihi, sira, ekip, ekip_eposta, namespace,
 // uygulama, route_adresleri, dynatrace_durumu, dynatrace_istek, aciklama. Ayrıca geçiş tarihini bu
 // sayfadan admin olarak düzeltebilmek istiyorum." İkinci istek: her uygulama DC başına bir satır; set
@@ -22,7 +25,7 @@
 //   IT6b Admin set planı CSV yükleme: önizleme (setler, fark, "Set N: X uygulamanın tarihi
 //       değişecek", elle kaybı), onay kilitle gider, liste tazelenir
 //   IT7 bantlar: yükleniyor, canlı rapor alınamadı, takvim boş (Admin / değil), takvimde yok sayacı
-//   IT10 paket kurulumu bölümü bağlı (bileşen kendi testinde), listenin altında
+//   IT10 paket kurulumu bu sekmede yok (2026-12-01'de Envanter sekmesine taşındı, IK5)
 //   IT8 yardımcılar: tarihGoster, takvimSirala (Set 10 > Set 2), satirAnahtari, suzTakvim,
 //       takvimCsvSatirlari (formül etkisizleştirme)
 //   IT9 set ilerlemesi hesabı: DC başına pay ve kümülatif (bir ondalık, Türkçe virgül), plan sırası,
@@ -75,7 +78,7 @@ vi.mock('@/api/arkSpaApi', () => ({
 }));
 vi.mock('@/utils/csv', () => ({ downloadCsv: vi.fn() }));
 // Paket kurulumu kendi testinde (IntranetPaketKurulum.test.tsx, Admin kapısı dahil); burada yalnız
-// sayfaya bağlı olduğu ve takvim listesinin altında durduğu sınanır (IT10).
+// bu sekmede çizilmediği sınanır (IT10; Envanter'deki yeri IntranetSpaEnvanter.test.tsx IK5).
 vi.mock('@/components/IntranetPaketKurulum', () => ({
   default: () => <section aria-label="Paket kurulumu (sahte)" />,
 }));
@@ -146,10 +149,12 @@ const ORNEK = [
   S('app-p', { set: 'Pilot', setSira: 0, gecisTarihi: '2026-12-01', sira: 1, ekip: 'ekip-b' }),
 ];
 
+/** Takvim sayfanın "Intranet SPA Offload Geçişleri" sekmesi: derin linkle açılır. */
+const GECISLER = { initialEntries: ['/ark-spa/intranet-spa?tab=gecisler'] };
 function ciz(ui: ReactElement, role?: string) {
-  if (!role) return render(ui);
+  if (!role) return render(ui, GECISLER);
   const deger = { user: { username: 'onur', role } } as unknown as ContextType<typeof AuthContext>;
-  return render(<AuthContext.Provider value={deger}>{ui}</AuthContext.Provider>);
+  return render(<AuthContext.Provider value={deger}>{ui}</AuthContext.Provider>, GECISLER);
 }
 const liste = () => screen.getByRole('table', { name: 'Uygulama listesi' });
 const ilerleme = () => screen.getByRole('table', { name: 'Set ilerlemesi tablosu' });
@@ -723,14 +728,14 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     );
   });
 
-  it('IT10 paket kurulumu bölümü sayfada, uygulama listesinin altında', async () => {
+  it('IT10 paket kurulumu bu sekmede yok (Envanter sekmesinde)', async () => {
     api.takvim.mockResolvedValue(
       yanit([S('app-1')], { plan: [P('Set 1', 1, '2026-12-03', 'DC-A')] }),
     );
     ciz(<IntranetSpaPage />, 'Admin');
     await screen.findByText('app-1');
-    const paket = screen.getByRole('region', { name: 'Paket kurulumu (sahte)' });
-    expect(liste().compareDocumentPosition(paket) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(liste()).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Paket kurulumu (sahte)' })).toBeNull();
   });
 
   it('IT7b takvim okunamadı: hata bandı', async () => {

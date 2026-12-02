@@ -783,71 +783,31 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
   return { base, targets, summary };
 }
 
-/**
- * @param {string} base
- * @param {{ query: Function, sql: object }} [db]  test icin enjekte edilebilir (varsayilan mssql.cjs)
- */
-async function discover(base, db) {
-  const { query, sql } = db || require('../inventory/mssql.cjs');
-  const p = [{ name: 'b', type: sql.NVarChar(128), value: base }];
-  // KOLON LISTESI sys.columns'tan (sozlesme v3 P9): running_src yalniz semada VARSA secilir.
-  // Eskiden sorgu sabitti ve asagidaki .catch, kolon eksikligini de yutup TUM hedefleri
-  // "tarama yok" gosterebilirdi; artik eksik kolon sorguyu dusurmez.
-  // KOLON SORGUSU DUSERSE KAPALI (C3): eskiden .catch(() => []) running_src'yi sessizce
-  // dusuruyor, v3 UNMEASURED JVM "kapali" okunuyordu. Artik bu Server Hub'in OKUNAMAMASIDIR:
-  // hubUnavailable=true ve hicbir hedefe hub verisi baglanmaz (ekran "okunamadi" der).
-  let hubError = null;
+// FILO CAPINDAKI WEB KAYNAKLARI (2026-12-02, kullanici: "Application Hub'da bir uygulamaya girince 15-20
+// sn sonra sayfa aciliyor"): discover her cagrida sertifika envanterinin TAMAMINI, filonun en yeni TUM
+// vhost satirlarini (repeat_uris dahil) ve TUM IP satirlarini okur; tek uygulama icin hepsi tekrar.
+//   - VARSAYILAN (retirement kayit acma / onay / tazeleme): her cagri TAZE okur, davranis aynen.
+//   - opts.filoOnbellek (YALNIZ Application Hub): FILO_MS (60 sn) boyunca paylasilan okuma; tek ucus.
+//     YALNIZ UCU DE BASARILI okuma tutulur; biri duserse sonuc bu cagride kullanilir ama onbellege
+//     ALINMAZ (OLCULEMEDI != YOK: trafikError / bos sertifika bir sonraki cagride yeniden denenir).
+//     Kullanilan okumanin yasi summary.filoOkuma.yasMs ile doner (ekran bayatligi soyleyebilsin).
+//   - Satirlar salt okunur kullanilir (buildTargets yeni nesne uretir); paylasilan dizi degistirilmez.
+const FILO_MS = 60 * 1000;
+let _filo = null; // { anahtar, at, ucus, deger }
+
+function filoWebOku(query, tekrarSel) {
+  const at = Date.now();
   let trafikError = null;
-  const jvmCols = await query(
-    `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Jvms')`,
-  )
-    .then((r) => (r.recordset || []).map((c) => String(c.name).toLowerCase()))
-    .catch((e) => {
-      hubError = `sema okunamadi: ${String(e?.message || e || 'okunamadi')}`;
-      console.warn('[Retirement] Server_Hub_Jvms kolonlari okunamadi:', hubError);
-      return null;
-    });
-  // Tekrar eden istek kolonlari (scan_ver 2.6) yukleyici ilk kostugunda eklenir; yoksa NULL secilir
-  // (kolon eksikligi tum vhost trafigini 'olculemedi'ye dusurmesin).
-  const vhCols = await query(
-    `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Vhosts') AND name IN ('repeat_7d', 'repeat_uris')`,
-  )
-    .then((r) => (r.recordset || []).map((c) => String(c.name).toLowerCase()))
-    .catch(() => []);
-  const tekrarSel =
-    vhCols.includes('repeat_7d') && vhCols.includes('repeat_uris')
-      ? 'v.repeat_7d, v.repeat_uris'
-      : 'NULL AS repeat_7d, NULL AS repeat_uris';
-  const jvmSel = ['host', 'jvm', 'gen', 'running', 'auto_start', 'scan_date', 'ports']
-    .concat(jvmCols?.includes('running_src') ? ['running_src'] : [])
-    .concat(jvmCols?.includes('cfg_ports') ? ['cfg_ports'] : [])
-    .map((c) => `t.${c}`)
-    .join(', ');
-  const [inv, certs, jvms, vhosts, ips] = await Promise.all([
-    query(
-      `SELECT DISTINCT app, host, env, domain, jboss_version, app_path, status FROM dbo.MWAppsInventory WHERE app = @b OR app LIKE @b + '-_'`,
-      p,
-    ).then((r) => r.recordset || []),
+  let eksik = false;
+  return Promise.all([
     query(
       `SELECT host, ip, port, server_name, conf_file, product, env FROM dbo.BMW_Certificates_Inventory`,
     )
       .then((r) => r.recordset || [])
-      .catch(() => []),
-    jvmCols == null
-      ? Promise.resolve([])
-      : query(
-          `SELECT ${jvmSel} FROM dbo.Server_Hub_Jvms t
-             JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_Hosts GROUP BY host) m ON m.host = t.host AND m.d = t.scan_date
-            WHERE t.jvm = @b OR t.jvm LIKE @b + '-_'`,
-          p,
-        )
-          .then((r) => r.recordset || [])
-          .catch((e) => {
-            // OLCULEMEDI != YOK: Server Hub okunamadiysa bu "tarama yok" degil; ozet bunu tasir.
-            hubError = String(e?.message || e || 'okunamadi');
-            console.warn('[Retirement] Server_Hub_Jvms okunamadi:', hubError);
-            return [];
-          }),
+      .catch(() => {
+        eksik = true;
+        return [];
+      }),
     // VHOST TRAFIGI (en yeni tarama). Kolonlar migration ile geldigi icin SELECT * DEGIL
     // acik liste; okunamazsa BOS doner ve her vhost 'olculemedi' olur - "trafik yok"
     // DEGIL. Tablo/kolon yoksa da ayni yere duser.
@@ -867,10 +827,115 @@ async function discover(base, db) {
              JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_Hosts GROUP BY host) m
                ON m.host = i.host AND m.d = i.scan_date`)
       .then((r) => r.recordset || [])
+      .catch(() => {
+        eksik = true;
+        return [];
+      }),
+  ]).then(([certs, vhosts, ips]) => ({
+    at,
+    okumaMs: Date.now() - at,
+    certs,
+    vhosts,
+    ips,
+    trafikError,
+    tam: !eksik && trafikError == null,
+  }));
+}
+
+/** Filo web kaynaklari; onbellek=true ise 60 sn paylasilir (yalniz tam okuma). yasMs: okumanin yasi. */
+function filoWebKaynaklari(query, tekrarSel, onbellek) {
+  const yasli = (d, kaynak) => ({ ...d, kaynak, yasMs: Math.max(0, Date.now() - d.at) });
+  if (!onbellek) return filoWebOku(query, tekrarSel).then((d) => yasli(d, 'taze'));
+  const f = _filo;
+  if (f && f.anahtar === tekrarSel) {
+    if (f.ucus) return f.ucus.then((d) => yasli(d, 'ortak'));
+    if (Date.now() - f.at < FILO_MS) return Promise.resolve(yasli(f.deger, 'onbellek'));
+  }
+  const kayit = { anahtar: tekrarSel, at: Date.now(), ucus: null, deger: null };
+  kayit.ucus = filoWebOku(query, tekrarSel).then((d) => {
+    if (_filo === kayit) {
+      if (d.tam) Object.assign(kayit, { at: d.at, ucus: null, deger: d });
+      else _filo = null;
+    }
+    return d;
+  });
+  _filo = kayit;
+  return kayit.ucus.then((d) => yasli(d, 'taze'));
+}
+
+/**
+ * @param {string} base
+ * @param {{ query: Function, sql: object }} [db]  test icin enjekte edilebilir (varsayilan mssql.cjs)
+ * @param {{ filoOnbellek?: boolean }} [opts]  filoOnbellek: yalniz Application Hub (bkz. FILO_MS)
+ */
+async function discover(base, db, opts) {
+  const { query, sql } = db || require('../inventory/mssql.cjs');
+  const p = [{ name: 'b', type: sql.NVarChar(128), value: base }];
+  // KOLON LISTESI sys.columns'tan (sozlesme v3 P9): running_src yalniz semada VARSA secilir.
+  // Eskiden sorgu sabitti ve asagidaki .catch, kolon eksikligini de yutup TUM hedefleri
+  // "tarama yok" gosterebilirdi; artik eksik kolon sorguyu dusurmez.
+  // KOLON SORGUSU DUSERSE KAPALI (C3): eskiden .catch(() => []) running_src'yi sessizce
+  // dusuruyor, v3 UNMEASURED JVM "kapali" okunuyordu. Artik bu Server Hub'in OKUNAMAMASIDIR:
+  // hubUnavailable=true ve hicbir hedefe hub verisi baglanmaz (ekran "okunamadi" der).
+  // Iki sema sorgusu birbirinden bagimsiz: PARALEL (2026-12-02; sonuc ve hata yolu ayni).
+  let hubError = null;
+  // Yalniz OLCUM (2026-12-02, App Hub Server-Timing): sema / sorgu / buildTargets sureleri; karar degistirmez.
+  const t0 = Date.now();
+  const [jvmCols, vhCols] = await Promise.all([
+    query(`SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Jvms')`)
+      .then((r) => (r.recordset || []).map((c) => String(c.name).toLowerCase()))
+      .catch((e) => {
+        hubError = `sema okunamadi: ${String(e?.message || e || 'okunamadi')}`;
+        console.warn('[Retirement] Server_Hub_Jvms kolonlari okunamadi:', hubError);
+        return null;
+      }),
+    // Tekrar eden istek kolonlari (scan_ver 2.6) yukleyici ilk kostugunda eklenir; yoksa NULL secilir
+    // (kolon eksikligi tum vhost trafigini 'olculemedi'ye dusurmesin).
+    query(
+      `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Vhosts') AND name IN ('repeat_7d', 'repeat_uris')`,
+    )
+      .then((r) => (r.recordset || []).map((c) => String(c.name).toLowerCase()))
       .catch(() => []),
   ]);
-  const out = buildTargets(base, inv, certs, jvms, vhosts, ips);
+  const tekrarSel =
+    vhCols.includes('repeat_7d') && vhCols.includes('repeat_uris')
+      ? 'v.repeat_7d, v.repeat_uris'
+      : 'NULL AS repeat_7d, NULL AS repeat_uris';
+  const jvmSel = ['host', 'jvm', 'gen', 'running', 'auto_start', 'scan_date', 'ports']
+    .concat(jvmCols?.includes('running_src') ? ['running_src'] : [])
+    .concat(jvmCols?.includes('cfg_ports') ? ['cfg_ports'] : [])
+    .map((c) => `t.${c}`)
+    .join(', ');
+  const t1 = Date.now();
+  const [inv, filo, jvms] = await Promise.all([
+    query(
+      `SELECT DISTINCT app, host, env, domain, jboss_version, app_path, status FROM dbo.MWAppsInventory WHERE app = @b OR app LIKE @b + '-_'`,
+      p,
+    ).then((r) => r.recordset || []),
+    filoWebKaynaklari(query, tekrarSel, opts?.filoOnbellek === true),
+    jvmCols == null
+      ? Promise.resolve([])
+      : query(
+          `SELECT ${jvmSel} FROM dbo.Server_Hub_Jvms t
+             JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_Hosts GROUP BY host) m ON m.host = t.host AND m.d = t.scan_date
+            WHERE t.jvm = @b OR t.jvm LIKE @b + '-_'`,
+          p,
+        )
+          .then((r) => r.recordset || [])
+          .catch((e) => {
+            // OLCULEMEDI != YOK: Server Hub okunamadiysa bu "tarama yok" degil; ozet bunu tasir.
+            hubError = String(e?.message || e || 'okunamadi');
+            console.warn('[Retirement] Server_Hub_Jvms okunamadi:', hubError);
+            return [];
+          }),
+  ]);
+  const t2 = Date.now();
+  const trafikError = filo.trafikError;
+  const out = buildTargets(base, inv, filo.certs, jvms, filo.vhosts, filo.ips);
   out.summary.hubUnavailable = hubError != null;
+  // Filo web okumasinin kaynagi, yasi ve (o okumanin) suresi; yalniz bilgi, karar degistirmez.
+  out.summary.filoOkuma = { kaynak: filo.kaynak, yasMs: filo.yasMs, okumaMs: filo.okumaMs };
+  out.summary.sureler = { semaMs: t1 - t0, sorguMs: t2 - t1, hesapMs: Date.now() - t2 };
   // TRAFIK OZETI: kayit acma ekraninin uyari sorusu bunu okuyor. Uc sayi AYRI tutulur -
   // "olculemedi" ne "var" ne "yok" kovasina katilir.
   const tumWeb = out.targets.flatMap((t) => t.web || []);
@@ -919,4 +984,8 @@ module.exports = {
   hubBaglamiYukle,
   adayVhostlar,
   ipSahipleri,
+  FILO_MS,
+  _filoSifirlaForTest: () => {
+    _filo = null;
+  },
 };

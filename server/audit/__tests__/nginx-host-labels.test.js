@@ -207,8 +207,11 @@ test('NL7 SPA RP servisi etikete uyar', () => {
     { servis: 'WEBFORMS', servisKaynak: 'etiket' },
     'etiket gruptan once',
   );
-  assert.deepEqual(servisOf('', 'ORNGXP05', RP, new Map()), {
-    servis: 'Diger',
+  // Glomo disi grup birden cok servisi tasir: grup etiketi servis adi gibi yazilmaz (2026-12-02).
+  assert.deepEqual(servisOf('', 'ORNGXP05', RP, new Map()), { servis: '' });
+  const RPG = { groups: [{ id: 'glomo', label: 'Glomo', oldHosts: ['ORNGXP06'], newHosts: [] }] };
+  assert.deepEqual(servisOf('', 'ORNGXP06', RPG, new Map()), {
+    servis: 'GLOMO',
     servisKaynak: 'grup',
   });
   assert.deepEqual(servisOf('X', 'ORNGXP01', RP), { servis: 'X' }, 'harita yoksa eski davranis');
@@ -243,7 +246,7 @@ test('NL8 kablolama: diger ekranlar ayni haritayi okur', () => {
   assert.doesNotMatch(svc, /etiket/, 'playbook a giden conf.d servis adi etiketle degismemeli');
 });
 
-test('NL9 API Envanteri etikete uyar; Denetim SPA tanim basina etiketi kullanir, trafik anahtari ham kalir', () => {
+test('NL9 API Envanteri etikete uyar; tek etiket kurali; denetim kablolamasi', () => {
   const { summarize } = require('../nginx-api-summary.cjs');
   const rec = [
     { host: 'ORNGXP01', config_file: 'a.conf', locations: 1, no_limit: 0 },
@@ -270,18 +273,10 @@ test('NL9 API Envanteri etikete uyar; Denetim SPA tanim basina etiketi kullanir,
     et.tekEtiket(new Map([['H', { mod: 'degistir', etiketler: ['x', 'y'] }]]), 'H'),
     null,
   );
-  // kablolama: dolu servis adi degismez, trafik anahtari ham r.service ile kalir
+  // Denetim SPA matrisi / kapsam ucunun tanim basina etiket kablolamasi (servisAdi, addSvc, trafik
+  // anahtari) 2026-12-01'de /nginx-spa ve /nginx-spa-coverage ile kalkti; tanim basina kural
+  // nginx-locations.cjs'te yasiyor (NL10).
   const d = oku('server/audit/denetim.cjs');
-  assert.match(d, /const servisAdi = \(r\) => tanimEt\(r\) \|\| r\.service \|\| '\(bilinmiyor\)';/);
-  assert.equal(
-    (d.match(/spaTrafikAnahtari\(r\.service, r\.env, r\.location_path\)/g) || []).length,
-    2,
-  );
-  assert.match(d, /addSvc\(e, app\.toLowerCase\(\), r\.service, covTanim\(r\)\)/);
-  assert.match(
-    d,
-    /addSvc\('PROD', String\(res\.application\)\.toLowerCase\(\), r\.service, covTanim\(r\)\)/,
-  );
   assert.equal(Buffer.from(d).includes(0), false, 'denetim.cjs ham NUL bayti tasimamali');
   assert.match(
     d,

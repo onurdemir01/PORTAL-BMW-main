@@ -28,7 +28,6 @@ export type EskiKaynak =
   | 'apiLocations'
   | 'envanter'
   | 'upstream'
-  | 'spa'
   | 'spaKesif';
 
 const durum = new Map<EskiKaynak, EskiGizli>();

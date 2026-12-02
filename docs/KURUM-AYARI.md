@@ -12,6 +12,88 @@ olduğu için bu adlar koda yazılmaz ([KALITE-KAPILARI.md](KALITE-KAPILARI.md) 
 - Fail-loud: dosya tanımsız, okunamaz ya da bozuksa uygulama düşmez, örnek değere de düşülmez. Bölümler boş
   gelir, ekranlar "kurum ayarı yok" der ve üstte uyarı bandı görünür.
 
+## Davranış ayarları
+
+Sunucu adı listelerinin yanında dosya, kodun davranışını seçen birkaç anahtar da taşır.
+
+| Anahtar                            | Değerler                                | Okuyan                                                                                                               |
+| ---------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `nginx.spaEnvanter.kuralKipi`      | `gecis` (varsayılan) \| `kalici`        | `server/nginx-console/spa-envanter-ozet.cjs` `kuralKipiOku` (Nginx Hub › SPA Uygulamaları, SPA sınıflaması)          |
+| `nginx.spaEnvanter.dnsGecisKalibi` | `-app-` (varsayılan); harf, rakam, tire | `server/nginx-console/spa-envanter-ozet.cjs` `dnsGecisKalibiOku` (Nginx Hub › SPA Uygulamaları › Özet, S8 404 riski) |
+
+**`nginx.spaEnvanter.kuralKipi`** (kullanıcı kuralı 2026-12-01). SPA'nın internet / intranet sınıfı
+networkDomain'den gelir (anahtar yoksa internet). Uzun URL route'u reencrypt ise intranet, passthrough ise
+internet sayılır; kısa DNS (noktasız host) route'u sınıfa katılmaz.
+
+- `gecis`: eşitleme sürerken. networkDomain ile uzun route çelişirse ya da anahtar yokken uzun route
+  reencrypt ise satır "uyumsuz" olur; yerleşim ve 404 hükmü route sınıfıyla verilir. networkDomain
+  ölçülemediyse ya da bayatsa route sınıfı kullanılır.
+- `kalici`: eşitleme bittikten sonra. Hüküm yalnız networkDomain'le verilir; ölçülemeyen networkDomain
+  "belirsiz" olur, route yalnız uyumsuzluk uyarısıdır.
+- Anahtar yoksa `gecis` kullanılır. Geçersiz değer de `gecis`'e düşer; ekran sebebi yazar.
+- Envanter › Servisler (Kural B) aynı kipi ve aynı sınıflayıcıyı kullanır: `gecis`'te "uyumsuz" satırın
+  yerleşim hükmü route sınıfıyla verilir (Özet ile aynı hüküm), `kalici`'de yalnız networkDomain'le.
+  networkDomain ölçülemediyse Servisler "bilinmiyor" der (route'a geçmez). İki ekran networkDomain'i aynı
+  kümeden okur: yalnız `ocp.platformKumeleri.ark` cluster'ları.
+- Ekran: Nginx Hub › SPA Uygulamaları › **Özet** (`/api/nginx-console/spa-discovery/envanter/ozet`). Kipi ve
+  kural tarihini "Kural 2026-12-01 · geçiş/kalıcı" rozeti gösterir; değer geçersizse uyarı bandı çıkar.
+  Kip değişikliği 60 saniyelik özet önbelleği dolunca (ya da "Yenile" ile) yansır.
+
+**`nginx.spaEnvanter.dnsGecisKalibi`** (kullanıcı kararı 2026-12-01). Route'ların wildcard DNS tanımının
+üstüne, ilk etiketinde bu kalıp geçen host'lar için ayrı bir DNS tanımı yazılır; bu host'ların hepsi birden
+intranet Nginx'e geçer. Geçiş uygulama ya da sınıf bazlı değildir, host adına göredir (passthrough internet
+uygulamaları dahil). Dosyaya alan adı yazılmaz; kalıp yalnız ilk etikette (ilk noktaya kadar) aranır.
+
+- Eşleşme büyük/küçük harf duyarsızdır. Kısa DNS (noktasız host) geçişe girmez.
+- Host `<uygulama>-<namespace>.<alan>` olduğu için kalıp namespace'ten de gelebilir; Özet bunu ayrı sayar.
+- S8 (404 riski) yalnız kapsamdaki uygulamaya verilir: kapsamda olup intranet Nginx'te servis edilemeyen ve
+  istek alan uygulama. Kapsam dışı uygulama DNS geçişinden etkilenmez (`dns-gecis-disi`, bilgi); route
+  host'u okunmadıysa `dns-kapsami-olculemedi` ("geçmez" denmez; diğer uzun host'lar ölçülüp geçmese de).
+  Geçiş sınıftan bağımsızdır: kapsamda olup sınıfı belirsiz uygulama internet koluyla aynı hükmü alır
+  (istek alıp intranet Nginx'te servis edilemiyorsa `404-riski`; istek yoksa `istek-yok`, ölçülemeyen istek /
+  intranet filosu kendi ölçülemedi hükmüyle). S8 kartında ayrı “sınıfı belirsiz” sayısı. DNS kapsamı
+  ölçülemediyse sınıfı belirsiz ve passthrough'suz internet uygulaması da `dns-kapsami-olculemedi` alır
+  (sessizce aday dışı kalmaz; kartın ölçülemedi sayısına girer).
+- Anahtar yoksa `-app-` kullanılır. Geçersiz değer (boş, nokta ya da `*` içeren) de `-app-`'e düşer; yanıt
+  sebebi `kural.dnsGecis.hata` alanında yazar.
+
+## Non-PROD yerleşim (Özet, N4, 2026-12-02)
+
+Özet'in non-PROD S4 / S5 hükmü (intranet uygulaması bu ortamın internet Nginx'inde / internet uygulaması bu
+ortamın intranet Nginx'inde) **yalnız** iki sunucu listesine dayanır; ad kalıbı ya da `tierOfHost` (listede
+olmayanı internet sayar) kullanılmaz. Okuyan: `server/nginx-console/filolar.cjs` `npSunuculari`; kanıt gece dizin
+taraması `dbo.Nginx_Intranet_Audit` (`server/nginx-console/spa-np-dizin.cjs`, sunucu başına son tarama) ve
+spa-rp'nin non-PROD internet RP tanımları.
+
+| Anahtar                    | Non-PROD'da anlamı                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `nginx.intranetSunuculari` | Ortamı `envOfHost` ile (ad kalıbı ya da `nginx.ortamIstisnalari`) DEV / TEST / QA / EDU çıkan sunucular o ortamın **intranet** Nginx'i |
+| `nginx.internetRpNonprod`  | `{DEV\|TEST\|QA\|EDU: [SUNUCU]}`: o ortamın **internet** Nginx'i (ortam anahtardan; ad başka ortam diyorsa uyarı, anahtar kazanır)     |
+| `nginx.ortamIstisnalari`   | Ad kalıbı yanıltan intranet sunucusunun ortamı (örn. `T` harfli EDU sunucusu)                                                          |
+
+- İki listede birden olan sunucu "çelişki" sayılır: hiçbir tarafa konmaz, o ortamın hükmü **ölçülemedi**.
+- Ortamı bulunamayan intranet sunucusu hiçbir ortama atanmaz (`ortam-bilinmiyor` uyarısı).
+- Bir ortamın internet listesi yoksa o ortamda S4 **uygulanamaz** ("liste yok"); intranet listesi yoksa S5
+  uygulanamaz. "Uygun" denmez, kartta ayrı sayılır.
+- Listedeki sunucu gece taramasında yoksa ya da son taraması 2 günden eskiyse o ortamın hükmü **ölçülemedi**
+  ("yok" ya da "uygun" denmez). Satırı olmayan internet RP sunucusu, config taraması onu dizin tablosunun son
+  gününde gördüyse "tarandı, boş" sayılır; intranet sunucusunda bu kanıt yoktur (hiç SPA'sı olmayan intranet
+  sunucusu hep ölçülemedi kalır).
+- Non-PROD "ölçülemedi" satırı puan almaz ve "sorunlu" süzgecine düşmez (kullanıcı kararı 2026-12-02); veri
+  sağlığı şeridinde **Non-PROD dizin taraması** ölçülemeyen sunucuları tek yerde listeler.
+
+**Kullanıcının doldurması / onaylaması gerekenler** (üretim değerleri repoda yok, sahada doğrulanmadı):
+
+1. EDU'da internete açık Nginx gerçekten yok mu? Varsa `nginx.internetRpNonprod.EDU` eklenir; yoksa EDU'nun S4
+   hükmü "uygulanamaz" kalır. Not: RP tanımı kanıtı (`server/audit/nginx-hosts.cjs` `internetRpHosts`) bugün
+   yalnız DEV / TEST / QA anahtarlarını okur; EDU eklenirse EDU S4 yalnız dizin taramasıyla verilir.
+2. `nginx.intranetSunuculari` ve `nginx.internetRpNonprod` non-PROD için tam mı? Listede olmayan non-PROD Nginx
+   sunucusu (örn. 2026-10-01'de bilerek dışarıda bırakılan RP) Özet'te hiç görünmez.
+3. Listedeki her sunucu gece `nginx_config_audit` taramasında mı? Tarama listesi Ansible tarafında ayrıdır
+   (`bmw_nginx/nginx_config_audit/nginx_config_audit.yml`); taranmayan sunucu kalıcı olarak "ölçülemedi" der.
+4. Non-PROD SPA dizinleri OCP namespace'ini ortam ekiyle mi taşıyor (`<ns>-test`)? Eşleşme birebir; ek yoksa
+   kurulum bulunmaz. Veri sağlığı "keşifte karşılığı olmayan kurulum" sayısı bunun işaretidir.
+
 ## Portal'dan düzenleme
 
 **Admin › Sistem › Kurum Ayarı** sekmesi (yalnız Admin). Dosyayı sunucuda elle açmak gerekmez.

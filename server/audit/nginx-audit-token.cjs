@@ -19,12 +19,6 @@ const CEKIRDEK_SQL = `SELECT CONVERT(varchar(10), (SELECT MAX(scan_date) FROM db
        (SELECT MAX(id) FROM dbo.Nginx_Audit_Settings) AS st_id`;
 const FILES_SQL = `SELECT MAX(id) AS f_id FROM dbo.Nginx_Audit_Files`;
 
-// Prod Tasima'nin (loadMigration) okudugu, id tasimayan tarihli kaynaklar. Tablo yoksa 'yok'.
-const MIGRATION_TARIH_TABLOLARI = Object.freeze([
-  'dbo.Nginx_Config_Audit',
-  'dbo.Nginx_Intranet_Audit',
-]);
-
 const parca = (v) => (v == null ? '-' : String(v));
 
 /** @param query mssql query(text) - ana havuz */
@@ -40,24 +34,10 @@ async function nginxAuditToken(query) {
   return [r.d, r.h_id, r.sv_id, r.l_id, r.u_id, r.st_id].map(parca).join(',') + ',' + f;
 }
 
-/** Prod Tasima belirteci: nginx_audit belirteci + tarihli kaynaklarin MAX(scan_date)'i. */
-async function migrationToken(query) {
-  const [audit, ...tarihler] = await Promise.all([
-    nginxAuditToken(query),
-    ...MIGRATION_TARIH_TABLOLARI.map((t) =>
-      query(`SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM ${t}`).then(
-        (r) => parca(r?.recordset?.[0]?.d),
-        () => 'yok',
-      ),
-    ),
-  ]);
-  return `${audit}|${tarihler.join(',')}`;
-}
+// migrationToken (Prod Tasima belirteci) 2026-12-01'de tek tuketicisi GET /nginx-migration ile kalkti.
 
 module.exports = {
   nginxAuditToken,
-  migrationToken,
   CEKIRDEK_SQL,
   FILES_SQL,
-  MIGRATION_TARIH_TABLOLARI,
 };

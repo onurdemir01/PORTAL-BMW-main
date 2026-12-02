@@ -27,6 +27,7 @@
 const { isSpaApp } = require('../audit/spa-pattern.cjs');
 const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
 const { rpUygula } = require('./spa-rp.cjs');
+const { routeSinifi } = require('./spa-envanter-ozet.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
 const L = (s) =>
@@ -464,7 +465,27 @@ function buildSpaDiscovery(discovery, inventory, usage, runs, rpKaynak, katalog)
   // yaniti 8 MB onbellek sinirinin ustune tasirdi. Sayilamaz alan: JSON'a hic yazilmaz,
   // /spa-discovery/rp ucu bunu kullanir.
   Object.defineProperty(out, 'rpDetay', { value: rp.detay, enumerable: false });
+  // OLCUM INDEKSI (sayilamaz, JSON'a girmez): SPA Ozeti route'suz satirinin Dynatrace istegi ayni indeksten.
+  Object.defineProperty(out, 'olcum', { value: olcum, enumerable: false });
   return out;
+}
+
+/**
+ * Dynatrace olcumu (olcumIndeksi kaydi) -> istek karari. Uygulamalar ve SPA Ozeti'nin route'suz satiri
+ * (routesuz.cjs) ayni kurali kullanir.
+ * @param {object|null|undefined} u  olcumIndeksi kaydi (reqShown, services, measured)
+ * @param {boolean} [okunamadi]  Dynatrace sorgusu dustu: her satir 'olculemedi'
+ * @returns {'var'|'yok'|'servis-yok'|'olculemedi'|'olcum-yok'}
+ */
+function istekKarari(u, okunamadi) {
+  if (okunamadi) return 'olculemedi';
+  if (u?.reqShown != null) {
+    if (u.reqShown > 0) return 'var';
+    if (u.services === 0) return 'servis-yok';
+    return 'yok';
+  }
+  if (u && !u.measured) return 'olculemedi';
+  return 'olcum-yok';
 }
 
 /** Uygulama satirindaki Dynatrace ozeti: yalniz ipucunda gosterilen alanlar. */
@@ -477,32 +498,29 @@ function kisaUsage(u) {
 }
 
 /**
- * AG (kullanici karari K1, 2026-10-01): route TLS termination'indan.
+ * AG (kullanici karari K1, 2026-10-01; kisa DNS kurali 2026-12-01): UZUN route'larin TLS termination'indan.
  *   passthrough -> internet, reencrypt -> intranet, ikisi birden -> karisik (RP internet gibi
  *   aranir, ayrica GORUNUR - Denetim bunu internet sayip gizliyor), yalniz edge/TLS'siz ->
- *   diger (siniflanmaz, RP aranmaz), yalniz NULL -> bilinmiyor.
+ *   diger (siniflanmaz, RP aranmaz), yalniz NULL -> bilinmiyor, uzun route yok -> yok.
+ * KISA DNS route'u (host'ta nokta yok) karara GIRMEZ, agSay.kisaDns ile ayrica sayilir; ozel alan adli
+ * route karara girer, agSay.ozel ile bilgi olarak sayilir. Tek kaynak: spa-envanter-ozet routeSinifi
+ * (Uygulamalar, Intranet SPA ve spa-rp ayni kurali kullanir).
  * Route BIR KEZ sayilir (ayni route birden cok is yukune eslesip cok satir uretebilir).
- * @param {Map<string, string|null>} term  'cluster|route' -> termination
+ * @param {Map<string, {term: string|null, host?: string}|string|null>} term  'cluster|route' -> termination
+ *   (host bilinmiyorsa yalniz termination metni; uzun sayilir)
+ * @param {string} [namespace]  ozel alan adi tespiti icin
  */
-function agKarari(term) {
-  const s = { passthrough: 0, reencrypt: 0, edge: 0, tlsYok: 0, bos: 0 };
-  for (const t of term.values()) {
-    if (t == null) s.bos += 1;
-    else if (t === '') s.tlsYok += 1;
-    else if (t === 'passthrough' || t === 'reencrypt') s[t] += 1;
-    else s.edge += 1;
-  }
-  const ag = (() => {
-    if (s.passthrough && s.reencrypt) return 'karisik';
-    if (s.passthrough) return 'internet';
-    if (s.reencrypt) return 'intranet';
-    if (s.edge || s.tlsYok) return 'diger';
-    return 'bilinmiyor';
-  })();
+function agKarari(term, namespace) {
+  const routes = [...term.values()].map((v) =>
+    typeof v === 'string' || v == null
+      ? { term: /** @type {string|null} */ (v), host: '' }
+      : /** @type {{term: string|null, host?: string}} */ (v),
+  );
+  const { sinif, sayac } = routeSinifi(routes, { namespace });
   // Yalniz sifirdan buyuk anahtarlar (yanit boyutu).
   const agSay = {};
-  for (const [k, v] of Object.entries(s)) if (v) agSay[k] = v;
-  return { ag, agSay };
+  for (const [k, v] of Object.entries(sayac)) if (v) agSay[k] = v;
+  return { ag: sinif, agSay };
 }
 
 /**
@@ -516,7 +534,7 @@ function agKarari(term) {
  *            'bilinmiyor' HICBIR route eslesmedi (olculemedi - "SPA degil" DEMEK DEGIL)
  *   istek    'var' | 'yok' | 'servis-yok' | 'olculemedi' | 'olcum-yok'  (Dynatrace)
  *   envanter 'kayitli' | 'kayitli-degil' | 'kismen' | 'olculemedi'  (route envanteri)
- *   ag       'internet' | 'intranet' | 'karisik' | 'diger' | 'bilinmiyor' (agKarari)
+ *   ag       'internet' | 'intranet' | 'karisik' | 'diger' | 'bilinmiyor' | 'yok' (agKarari; yalniz uzun route)
  *   agEnvanter 'uyumlu' | 'celisik' | 'envanterde-yok' | 'olculemedi' (ag degerini EZMEZ)
  * @param {{dynatraceOkunamadi?: boolean}} [opt]  Dynatrace sorgusu dustuyse TUM satirlar
  *   'olculemedi' (eskiden 'olcum-yok' gorunuyordu: okunamadi ile olcum yok karisiyordu).
@@ -561,7 +579,11 @@ function uygulamalar(rows, coverage, opt = {}) {
       m.set(k, a);
     }
     const rk = `${r.cluster}|${r.route}`;
-    if (!a.term.has(rk)) a.term.set(rk, r.termination === undefined ? null : r.termination);
+    if (!a.term.has(rk))
+      a.term.set(rk, {
+        term: r.termination === undefined ? null : r.termination,
+        host: r.host || '',
+      });
     if (r.inInventory === null) a.invOkunamadi = true;
     if (r.inInventory) {
       a.invBulundu.add(rk);
@@ -624,7 +646,7 @@ function uygulamalar(rows, coverage, opt = {}) {
           })();
       }
     }
-    const { ag, agSay } = agKarari(a.term);
+    const { ag, agSay } = agKarari(a.term, a.namespace);
     // ENVANTER CAPRAZ KONTROLU (ag'i EZMEZ): okunamadi > celisik > uyumlu > envanterde yok.
     // Envanterde bulunup termination_type kolonu gelmeyen route karsilastirilamaz.
     const agEnvanter = (() => {
@@ -634,16 +656,7 @@ function uygulamalar(rows, coverage, opt = {}) {
       if (a.invBulundu.size) return 'olculemedi';
       return 'envanterde-yok';
     })();
-    const istek = (() => {
-      if (opt.dynatraceOkunamadi) return 'olculemedi';
-      if (a.reqShown != null) {
-        if (a.reqShown > 0) return 'var';
-        if (a.usage.services === 0) return 'servis-yok';
-        return 'yok';
-      }
-      if (a.usage && !a.usage.measured) return 'olculemedi';
-      return 'olcum-yok';
-    })();
+    const istek = istekKarari(a.usage, opt.dynatraceOkunamadi);
     const ek = {};
     if (a.invCelisik.size) ek.agCelisikRoute = a.invCelisik.size;
     return {
@@ -694,6 +707,17 @@ function uygulamalar(rows, coverage, opt = {}) {
           paylasilan: (adresSahibi.get(d.host)?.size || 0) > 1,
         }))
         .sort((x, y) => varsayilanSira(x.host, y.host)),
+      // ROUTE KIMLIKLERI (yalniz sunucu ici): SPA Ozeti S8 route duzeyi trafigi (cluster, route) ile birlesir.
+      // 'cluster|route' anahtari; k8s adlarinda '|' olamaz.
+      routeAnahtarlari: [...a.term.entries()].map(([k, v]) => {
+        const i = k.indexOf('|');
+        return {
+          cluster: k.slice(0, i),
+          route: k.slice(i + 1),
+          host: L(v.host || ''),
+          term: v.term,
+        };
+      }),
       routes: [...a.routes].sort(varsayilanSira),
       clusters,
       // ESKI VERI: bu cluster'in son kosusu basarisiz, satir onceki bir kosudan.
@@ -773,9 +797,10 @@ const YANIT_VARSAYILAN = Object.freeze({
 const YANIT_BOS_DIZI = new Set(['signals', 'staleClusters', 'notes', 'routes', 'hosts']);
 /**
  * Yalniz sunucu icinde kullanilan alanlar: HTTP govdesine HIC yazilmaz (routeDetay: SPA paket kurulumunun adres
- * secimi, c58f4b4d). Tek kaynak: govde kurulumu ve ekranin gidis-donus testi buradan okur.
+ * secimi, c58f4b4d; routeAnahtarlari: SPA Ozeti route trafigi). Tek kaynak: govde kurulumu ve ekranin
+ * gidis-donus testi buradan okur.
  */
-const YANIT_SUNUCU_ICI = Object.freeze(['routeDetay']);
+const YANIT_SUNUCU_ICI = Object.freeze(['routeDetay', 'routeAnahtarlari']);
 
 /**
  * Uygulama satirinin HTTP govdesindeki kisa hali.
@@ -832,6 +857,8 @@ module.exports = {
   YANIT_BOS_DIZI,
   YANIT_SUNUCU_ICI,
   olcumIndeksi,
+  istekKarari,
+  kisaUsage,
   uygulamaAdi,
   notKovasi,
   platformNamespace,

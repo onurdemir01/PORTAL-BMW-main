@@ -7,11 +7,13 @@
 //   SV3 satır açılınca sunucu hücreleri: ölçülemedi "yok" değildir; sunucuya tıklamak onOpen
 //   SV4 okunamadı: ok:false yanıt LoadError gösterir
 //   SV5 CSV: servis satırları ve Kural A satırları sayılarıyla indirilir
-//   SV6 Envanter varsayılanı Servisler; Paketler görünümü de filo uyarılarını gösterir
+//   SV6 Envanter varsayılanı Internet (2026-12-02 ADIM D); Servisler seçilebilir; Paketler görünümü de filo uyarılarını
+//       gösterir
 //   SV7 "yalnız sorunlu" sorunsuz satırı gizler; arama namespace/uygulama içinde süzer; satır sayısı
 //   SV8 kaynak uyarıları: networkDomain okunamadı / hiç ölçülmedi / kesildi, SPA keşfi okunamadı,
 //       ölçülemeyip atlanan uygulamalar; sürüm kısmi; kırık include; host kipi kovası adı
-//   SV9 Admin olmayan: networkDomain "—", Kural A yerine yetki notu; yalnız sorunlu ND'yi sorun saymaz
+//   SV10 networkDomain ile uzun route çelişen satır: “uyumsuz: ND x / route y” işareti; hüküm her kipte
+//        networkDomain ile (kullanıcı kararı 2026-12-02); çelişki yoksa işaret yok
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -319,9 +321,13 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     expect(satirlar2[0].slice(0, 3)).toEqual(['Dönüştürülmeli', 'x-prod', 'dogrudan-app']);
   });
 
-  it('SV6 varsayılan Servisler; Paketler görünümü filo uyarılarını gösterir', async () => {
+  it('SV6 varsayılan Internet; Servisler seçilebilir; Paketler görünümü filo uyarılarını gösterir', async () => {
     render(<SpaEnvanter onOpen={() => {}} />);
-    const servisSekmesi = await screen.findByRole('tab', { name: 'Servisler' });
+    const internet = await screen.findByRole('tab', { name: 'Internet' });
+    expect(internet.getAttribute('aria-selected')).toBe('true');
+    const servisSekmesi = screen.getByRole('tab', { name: 'Servisler' });
+    expect(servisSekmesi.getAttribute('aria-selected')).toBe('false');
+    fireEvent.click(servisSekmesi);
     expect(servisSekmesi.getAttribute('aria-selected')).toBe('true');
     expect(await screen.findByTestId('servis-envanter')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Paketler' }));
@@ -390,37 +396,31 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     expect(screen.queryByText(/networkDomain hiç ölçülmedi/)).toBeNull();
   });
 
-  it('SV9 Admin olmayan: networkDomain kırpılmış, Kural A yerine yetki notu', async () => {
+  it('SV10 uyumsuz satır: ND / route işareti, hüküm networkDomain ile', async () => {
     const g = govde();
-    g.nd = { sonKosu: null, kesildi: false, okunamadi: null, yetkiYok: true };
-    g.kuralA = null;
-    const kirp = (r: NcServisSatiri): NcServisSatiri => ({
-      ...r,
-      networkDomain: {
-        deger: null,
-        durum: null,
-        varsayilan: false,
-        eksikCluster: 0,
-        eslesme: 'yetki-yok',
-        namespace: null,
-        bayat: false,
-        okumaZamani: null,
-      },
-      uygunluk: 'bilinmiyor',
-      uygunlukSebep: 'yetki-yok',
-    });
     const sv = g.filolar[0].servisler[0];
     sv.uygulamalar = [
-      kirp(satir('wf-temiz', { tanimDurumu: 'esit' })),
-      ...sv.uygulamalar.map(kirp),
+      satir('wf-ters', {
+        uygunluk: 'ihlal',
+        uygunlukSebep: 'kuralB-intranet',
+        uyumsuzluk: { nd: 'intranet', route: 'internet', beyanEksik: false },
+      }),
+      satir('wf-beyan', {
+        uyumsuzluk: { nd: 'internet', route: 'intranet', beyanEksik: true },
+      }),
+      satir('wf-uyumlu', { uyumsuzluk: null }),
     ];
     servis.govde = g;
     await ac();
-    expect(screen.getByTestId('kural-a-yetki')).toHaveTextContent('yalnız Admin’e açık');
-    expect(screen.queryByTestId('kural-a')).toBeNull();
-    expect(screen.queryByText(/son koşusu bilinmiyor/)).toBeNull();
-    fireEvent.click(screen.getByLabelText('yalnız sorunlu'));
-    expect(screen.queryByTestId('servis-satir-wf-ns-prod/wf-temiz')).toBeNull();
-    expect(screen.getByText('2 satır')).toBeTruthy();
+    const ri = screen.getByTestId('servis-satir-wf-ns-prod/wf-ters');
+    expect(ri).toHaveTextContent("internet nginx'inde tanımlı ama networkDomain intranet");
+    expect(ri).not.toHaveTextContent('uzun route sınıfı');
+    expect(screen.getByTestId('servis-uyumsuz-wf-ns-prod/wf-ters')).toHaveTextContent(
+      'uyumsuz: ND intranet / route internet · hüküm networkDomain’e göre',
+    );
+    expect(screen.getByTestId('servis-uyumsuz-wf-ns-prod/wf-beyan')).toHaveTextContent(
+      'uyumsuz: ND internet (anahtar yok) / route intranet · hüküm networkDomain’e göre',
+    );
+    expect(screen.queryByTestId('servis-uyumsuz-wf-ns-prod/wf-uyumlu')).toBeNull();
   });
 });

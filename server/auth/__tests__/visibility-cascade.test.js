@@ -140,3 +140,63 @@ test('resolveVisibilitySoft(): motor okunamazsa UI icin bos harita doner (throw 
     assert.deepEqual(out.visibility, {});
   });
 });
+
+// ── BIRDEN COK ANAHTAR (2026-12-01): requireVisible([...]) anahtarlardan BIRI yeter ─────────
+// Ilk kullanan Nginx Hub /spa-discovery/*: `tab:nginx:spadiscovery` YA DA eski `tab:nginx:spa`.
+function withRules(rules, fn) {
+  const orig = db.query;
+  const el = (k) => ({
+    element_key: k,
+    parent_key: null,
+    enabled: 1,
+    default_visible: 0,
+    metadata: null,
+  });
+  db.query = async (q) =>
+    /FROM portal_elements/.test(q)
+      ? { rows: [el('tab:nginx:spadiscovery'), el('tab:nginx:spa')] }
+      : { rows: rules };
+  vis.bumpVersion();
+  return Promise.resolve(fn()).finally(() => {
+    db.query = orig;
+    vis.bumpVersion();
+  });
+}
+const kural = (k) => ({ element_key: k, principal_type: 'user', principal_id: 'ayse', allow: 1 });
+async function kos(anahtar) {
+  const res = fakeRes();
+  let gecti = false;
+  await vis.requireVisible(anahtar)(REQ_USER, res, () => {
+    gecti = true;
+  });
+  return { gecti, durum: res.statusCode };
+}
+const IKI = ['tab:nginx:spadiscovery', 'tab:nginx:spa'];
+
+test('requireVisible([a, b]): yalniz b (eski spa) yetkisi olan GECER; tek anahtarli kapi 403', async () => {
+  await withRules([kural('tab:nginx:spa')], async () => {
+    assert.deepEqual(await kos(IKI), { gecti: true, durum: null });
+    assert.deepEqual(await kos('tab:nginx:spadiscovery'), { gecti: false, durum: 403 });
+  });
+});
+
+test('requireVisible([a, b]): yalniz a yetkisi olan GECER', async () => {
+  await withRules([kural('tab:nginx:spadiscovery')], async () => {
+    assert.deepEqual(await kos(IKI), { gecti: true, durum: null });
+  });
+});
+
+test('requireVisible([a, b]): hicbiri yoksa 403; bos dizi hicbir seye izin vermez', async () => {
+  await withRules([], async () => {
+    assert.deepEqual(await kos(IKI), { gecti: false, durum: 403 });
+  });
+  await withRules([kural('tab:nginx:spa')], async () => {
+    assert.deepEqual(await kos([]), { gecti: false, durum: 403 });
+  });
+});
+
+test('requireVisible([a, b]): motor okunamazsa fail-CLOSED (503) aynen gecerli', async () => {
+  await withBrokenDb(async () => {
+    assert.deepEqual(await kos(IKI), { gecti: false, durum: 503 });
+  });
+});

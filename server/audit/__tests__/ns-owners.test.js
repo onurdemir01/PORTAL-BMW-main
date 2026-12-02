@@ -45,8 +45,9 @@ test('tablo yoksa ready=false ve bos harita (ekran "veri yok" der, "bilinmiyor" 
 });
 
 test('Nginx_Config_Audit sutun adi location_path (job_3315997 sonrasi: "Invalid column name location")', () => {
-  // Sorgu nginx-migration.cjs/loadMigration'a tasindi (2026-09-14); iki dosya da taranir.
-  const src = ['denetim.cjs', 'nginx-migration.cjs']
+  // Tasima sorgusu (nginx-migration.cjs/loadMigration) 2026-12-01'de kalkti; tabloyu okuyan
+  // denetim modulleri taranir (denetim.cjs /nginx-proxy, nginx-locations.cjs).
+  const src = ['denetim.cjs', 'nginx-locations.cjs']
     .map((f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'))
     .join('\n');
   // Nginx_Config_Audit'ten okuyan her SELECT'te ciplak "location" sutunu olmamali.
@@ -61,10 +62,6 @@ test('Nginx_Config_Audit sutun adi location_path (job_3315997 sonrasi: "Invalid 
       'Nginx_Config_Audit\'te "location" yok, "location_path" var:\n' + sel,
     );
   }
-  assert.ok(
-    src.includes('location_path AS location'),
-    'tasima sorgusu location_path AS location kullanmali',
-  );
 });
 
 // 2026-09-14 canli hata: "loadNamespaceOwners is not defined" - yukleyici tasinirken import

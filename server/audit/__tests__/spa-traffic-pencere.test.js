@@ -1,6 +1,6 @@
 // server/audit/__tests__/spa-traffic-pencere.test.js - Nginx_Spa_Traffic ORTAK KURALI (2026-10-02).
 //
-// TUKETICILER (Denetim > Nginx SPA, Nginx ARK SPA Raporu; Production Tasimalari 2026-11-30 kalkti) durumu
+// TUKETICILER (Nginx ARK SPA Raporu; Production Tasimalari 2026-11-30, Denetim > Nginx SPA 2026-12-01 kalkti) durumu
 // nginx-migration.cjs spaTrafikDurumu ile verir. KESIN KURAL: "olculemedi" ile "yok" ASLA
 // karismaz. Eskiden durum `req7 > 0 ? active : sampled ? unknown : idle` idi; gunluk
 // rotasyonlu hostta (nginx_log_rotate 'rotate 3') okuyucu tum dosyalari okuyup veri kisa
@@ -14,9 +14,8 @@
 // PW5  tanimin bir sunucusunun o gun satiri yok -> "yok" denmez
 // PW6  hic olcum yok -> null; hepsi okunamadi -> unknown + sayilar null
 // PW7  host kipi satirlari (location '@', vhost '_' kovalari) location tanimlarina YAZILMAZ
-// PW8  hucre birlestirme: biri yuk aliyorsa active, biri kismi ise unknown
+// (PW8, PW10 - hucre birlestirme spaTrafikBirlesik - tek tuketicisi /nginx-spa ile 2026-12-01'de kalkti.)
 // PW9  sorgu: first_seen kolonu yoksa ADI yazilmaz; host kipi SQL'de de suzulur
-// PW10 hic olculmeyen location (null) birlesimde ATILMAZ: digeri idle ise hucre unknown
 'use strict';
 
 const { test } = require('node:test');
@@ -29,7 +28,6 @@ const {
   spaTrafikSorgusu,
   spaTrafikIndeksi,
   spaTrafikDurumu,
-  spaTrafikBirlesik,
 } = require('../nginx-migration.cjs');
 const spaRp = require('../../nginx-console/spa-rp.cjs');
 
@@ -331,64 +329,6 @@ test('PW7 host kipi satirlari ve kovalar location tanimlarina YAZILMAZ', () => {
   const t = durum([...hostKipi, LOAD('A'), LOAD('B')], TANIM('A', 'B'));
   assert.equal(t.state, 'idle');
   assert.equal(t.req7, 0, 'kova/host kipi sayisi location tanimina eklendi');
-});
-
-test('PW8 hucre birlestirme: biri yuk aliyorsa active, biri kismi ise unknown', () => {
-  const idle = durum([LOAD('A')], TANIM('A'));
-  const aktif = durum([LOAD('A', { req_7d: 5 })], TANIM('A'));
-  const kisa = durum([LOAD('A', { first_seen: ROT3 })], TANIM('A'));
-  const okunamadi = durum([LOADERR('A', 'GLOMO-PROD')], TANIM('A'));
-  assert.equal(spaTrafikBirlesik([idle, aktif]).state, 'active');
-  assert.equal(spaTrafikBirlesik([idle, aktif]).req7, 5);
-  assert.equal(spaTrafikBirlesik([idle, aktif]).locations, 2);
-  const k = spaTrafikBirlesik([idle, kisa]);
-  assert.equal(k.state, 'unknown', 'kisa pencereli location birlesince "idle" oldu');
-  assert.deepEqual(k.kismi, ['pencere']);
-  assert.equal(k.pencereSaat, 68);
-  assert.equal(spaTrafikBirlesik([idle, idle]).state, 'idle');
-  const o = spaTrafikBirlesik([idle, okunamadi]);
-  assert.equal(o.state, 'unknown');
-  assert.ok(o.kismi.includes('okunamayan-sunucu'));
-  assert.equal(spaTrafikBirlesik([idle]), idle, 'tek olcum aynen donmeli');
-  assert.equal(spaTrafikBirlesik([null, null]), null, 'hic olcum yokken uydurma');
-  assert.equal(spaTrafikBirlesik([]), null);
-});
-
-test('PW10 hic olculmeyen location (null) atilmaz: digeri idle olsa da hucre UNKNOWN', () => {
-  // Dogrulama bulgusu (2026-10-02): eskiden `[null, idle] -> idle` KILITLIYDI. /a/ 7 gun olculmus
-  // 0, /b/ yalniz o gun satiri olmayan H2'de tanimli: hucre "yuk yok - atil aday" gorunuyordu.
-  const idle = durum([LOAD('A')], TANIM('A'));
-  const aktif = durum([LOAD('A', { req_7d: 5 })], TANIM('A'));
-  for (const sira of [
-    [null, idle],
-    [idle, null],
-  ]) {
-    const t = spaTrafikBirlesik(
-      sira,
-      sira.map((x) => (x ? 1 : 2)),
-    );
-    assert.equal(
-      t.state,
-      'unknown',
-      `olculmeyen location "yuk yok" sayildi (${sira.map(Boolean)})`,
-    );
-    assert.deepEqual(t.kismi, ['satirsiz-sunucu']);
-    assert.equal(t.missingHosts, 2, 'olculmeyen tanimin sunuculari missingHosts a eklenmeli');
-    assert.equal(t.hosts, 1);
-    assert.equal(t.req7, 0, 'olculen kisim tasinmali');
-    assert.equal(t.locations, 2);
-  }
-  // Sunucu sayisi verilmezse en az 1 sayilir; kismi nedenler birlesir.
-  const kisa = durum([LOAD('A', { first_seen: ROT3 })], TANIM('A'));
-  const kb = spaTrafikBirlesik([kisa, null]);
-  assert.equal(kb.state, 'unknown');
-  assert.deepEqual(new Set(kb.kismi), new Set(['pencere', 'satirsiz-sunucu']));
-  assert.equal(kb.missingHosts, 1);
-  // Bir location yuk aliyorsa olculmeyen location bunu degistirmez.
-  const a = spaTrafikBirlesik([aktif, null], [1, 3]);
-  assert.equal(a.state, 'active');
-  assert.equal(a.req7, 5);
-  assert.equal(a.kismi, undefined);
 });
 
 test('PW9 sorgu: first_seen kolonu yoksa ADI yazilmaz; host kipi SQL de suzulur', () => {

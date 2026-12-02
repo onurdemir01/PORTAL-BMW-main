@@ -419,13 +419,25 @@ async function canSee(user, elementKey) {
 // birakiyordu. Artik 503 ile reddedilir. Admin rolu bu karardan MUAF tutulur ki bir
 // kesintide yoneticiler portali onaramaz hale gelmesin.
 // Acil kacis: VISIBILITY_FAIL_OPEN=1 (eski davranisa doner, kullanimi loglanir).
+//
+// BIRDEN COK ANAHTAR (2026-12-01): `elementKey` bir dizi olabilir; anahtarlardan BIRI gorunurse
+// gecer (VEYA). Ilk kullanan Nginx Hub /spa-discovery/*: `tab:nginx:spadiscovery` ya da eski
+// `tab:nginx:spa` (Ortamlar kalkinca o yetki SPA Uygulamalari'nin bolumlerini acar). Bos dizi
+// hicbir seye izin vermez.
 function requireVisible(elementKey) {
+  const anahtarlar = Array.isArray(elementKey) ? elementKey : [elementKey];
   return async (req, res, next) => {
     let user = null;
     try {
       user = getRequestUser(req);
       if (!user) return oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı.' });
-      const ok = await canSee(user, elementKey);
+      let ok = false;
+      for (const k of anahtarlar) {
+        if (await canSee(user, k)) {
+          ok = true;
+          break;
+        }
+      }
       if (!ok) return res.status(403).json({ ok: false, error: 'Bu kaynağa erişiminiz kapalı.' });
       return next();
     } catch (err) {

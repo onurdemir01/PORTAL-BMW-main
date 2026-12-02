@@ -117,16 +117,6 @@ test('G5: bos panel yeni talebi GERCEKTEN ogrenebiliyor', () => {
   );
 });
 
-// ── G9: koyu temada gorunmeyen desen ────────────────────────────────────────
-test('G9: "olculemedi" cizgisi TOKEN renginde (koyu temada gorunur)', () => {
-  // Cizgi `rgb(0 0 0 / 0.07)` idi: koyu zeminde gorunmuyordu ve satir bos gri bir
-  // bar gibi okunuyordu — yani "%0" ile ayirt edilemiyordu.
-  // 2026-09-17: "olculemedi" cubugu ortam ozetine (NginxSpaSummary) tasindi.
-  const src = stripComments(read('components/denetim/NginxSpaSummary.tsx'));
-  assert.match(src, /repeating-linear-gradient\(45deg, var\(--border\)/);
-  assert.ok(!/rgb\(0 0 0 \/ 0\.07\)/.test(src), 'sabit siyah cizgi duruyor');
-});
-
 // ── G14: eski aksan ─────────────────────────────────────────────────────────
 test('G14: eski aksan (#4F8EFF) hicbir bilesende yok (giris dekoratifleri 2026-10-02 silindi)', () => {
   // rgba(79,142,255) portalin aksani (#0066cc / #b9dafc) DEGIL; ucuncu bir maviydi

@@ -18,9 +18,10 @@ const read = (p) => fs.readFileSync(path.join(__dirname, '..', '..', '..', p), '
 // GORUNURLUK ELEMANLARI ile RENDER EDILEN SEKMELER AYRISTI (2026-10-08).
 //
 // 'spa' ve 'spadiscovery' tek sekmede birlesti (NginxSpaBirlesik). Ama `tab:nginx:spa`
-// GORUNURLUK ANAHTARI OLARAK YASIYOR: mevcut yetki satirlari ona bagli ve birlesik
-// sayfa onu "Kapsam & Tasima" ALT SEKMESI icin okuyor. Seed'den silmek, o yetkiye sahip
-// kullanicilarin erisimini sessizce kaldirirdi.
+// GORUNURLUK ANAHTARI OLARAK YASIYOR: mevcut yetki satirlari ona bagli. Eskiden birlesik
+// sayfanin "Ortamlar" alt sekmesini aciyordu; Ortamlar 2026-12-01'de kalkinca `spadiscovery`
+// ile VEYA'lanir ve SPA Uygulamalari'nin tum bolumlerini acar (ekran + sunucu). Seed'den
+// silmek, o yetkiye sahip kullanicilarin erisimini sessizce kaldirirdi.
 //
 // Bu yuzden `TABS` (seed/yetki) ile `RENDER_TABS` (ekranda sekme olarak cizilen) AYRI.
 // Ikisini birlestirmek, 'spa' icin var olmayan bir render blogu aramak demekti.
@@ -160,10 +161,19 @@ test('NH-A2 panel uçları: sayfaya + seçilen sekmelere allow yazılır (seçil
 test('NH-A3 sunucu kapıları: uçlar sayfa + sekme kapısından geçer', () => {
   const con = read('server/nginx-console/index.cjs');
   assert.ok(con.includes("requireVisiblePrefix('NginxConsole')"), 'sayfa kapısı yok');
-  assert.ok(con.includes("requireVisible('tab:nginx:' + hit[1])"), 'sekme kapısı yok');
+  assert.ok(
+    con.includes("requireVisible(sekmeler.map((t) => 'tab:nginx:' + t))"),
+    'sekme kapısı yok',
+  );
   for (const t of ['config', 'certs', 'changes', 'orphans', 'drift']) {
     assert.ok(new RegExp(`'${t}'\\]`).test(con), `yol eşlemesinde ${t} yok`);
   }
+  // SPA Uygulamalari uclari (Ozet / Uygulamalar / Envanter) iki anahtardan BIRIYLE acilir
+  // (2026-12-01; eski `spa` yetkisi Ortamlar kalkinca buraya tasindi).
+  assert.ok(
+    con.includes("[/^\\/spa-discovery(\\/|$)/, ['spadiscovery', 'spa']]"),
+    '/spa-discovery iki görünürlük anahtarına bağlı değil',
+  );
   // /hosts BILEREK sayfa kapisinda: dashboard/instances/config ayni listeyi okur. 2026-10-14'ten
   // beri ADMIN_DISI_OKUMA'da da /hosts deseni var (salt okunur erisim); olcut metin degil ESLEME.
   const { _SEKME_YOLLARI } = require('../../nginx-console/index.cjs');
@@ -194,7 +204,10 @@ test('NH-A3 sunucu kapıları: uçlar sayfa + sekme kapısından geçer', () => 
     den.includes("requireVisible('tab:nginx:' + nx[1])"),
     'denetim nginx yolları sekme kapısında değil',
   );
-  for (const t of ['spa', 'api', 'envanter', 'audit']) {
+  // 'spa' eslemesi (nginx-spa / nginx-spa-coverage / route-stats / nginx-migration) uclarla
+  // birlikte 2026-12-01'de kalkti (SPA > Ortamlar).
+  assert.ok(!/'spa'\]/.test(den), "denetim'de kaldirilan 'spa' yol eslemesi geri gelmis");
+  for (const t of ['api', 'envanter', 'audit']) {
     assert.ok(new RegExp(`'${t}'\\]`).test(den), `denetim yol eşlemesinde ${t} yok`);
   }
 });
@@ -214,9 +227,9 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
     'denetim sekme grubu canSee ile süzülmüyor',
   );
   assert.ok(
-    /HUB_AUDIT_TABS\.filter\(\(x\) =>[\s\S]{0,260}canSee\('tab:nginx:spadiscovery'\)[\s\S]{0,80}canSee\('tab:nginx:spa'\)/.test(
-      page,
-    ),
+    page.includes(
+      "const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');",
+    ) && /HUB_AUDIT_TABS\.filter\(\(x\) =>[\s\S]{0,120}spaGorunur/.test(page),
     'birleşik sekme iki görünürlük anahtarından birini okumuyor',
   );
   // Icerik de kapali olmali: gorunmeyen sekmenin bileseni render EDILMEMELI.
@@ -224,17 +237,13 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
     if (t === 'spadiscovery') {
       // Birlesik sayfa: iki anahtardan biri yeterli, ama HICBIRI yoksa render EDILMEZ.
       assert.ok(
-        page.includes(
-          "{tab === 'spadiscovery' && (canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa'))",
-        ),
+        page.includes("{tab === 'spadiscovery' && spaGorunur && ("),
         'birleşik sayfa içeriği koşulsuz render ediliyor',
       );
-      // Alt sekmeler de AYRI AYRI yetkiye bagli olmali: yalniz bir anahtara sahip
-      // kullaniciya otekinin icerigi acilmamali.
+      // Bolumler tek kapiya bagli (2026-12-01): iki anahtarin VEYA'si kabuga da gecer.
       assert.ok(
-        /kesifGorunur=\{canSee\('tab:nginx:spadiscovery'\)\}/.test(page) &&
-          /kapsamGorunur=\{canSee\('tab:nginx:spa'\)\}/.test(page),
-        'alt sekmeler ayrı görünürlük anahtarına bağlı değil',
+        /<NginxSpaBirlesik gorunur=\{spaGorunur\}/.test(page),
+        'birleşik sayfa görünürlük kapısını almıyor',
       );
       continue;
     }
@@ -283,7 +292,7 @@ test('NH-A4 istemci: sekmeler canSee ile süzülür, içerik de kapalı, boş du
 //     bilincli bir ALT SEKME anahtari. Bilincli olanlar burada ADIYLA yazilir.
 const SEKME_OLMAYAN_ANAHTARLAR = new Set([
   // 'spa': 2026-10-08'de 'spadiscovery' ile birlesti. Sekme DEGIL ama yetki anahtari
-  // olarak YASIYOR - birlesik sayfanin "Kapsam & Tasima" alt sekmesini aciyor.
+  // olarak YASIYOR - 2026-12-01'den beri 'spadiscovery' ile VEYA'lanip SPA Uygulamalari'ni aciyor.
   'spa',
 ]);
 
@@ -311,23 +320,19 @@ test('NH-A5 seed ile ekran sekme listesi ortusur; her sekmenin yetki kapisi var'
     const tekAnahtar = page.includes(`{tab === '${t}' && canSee('tab:nginx:${t}')`);
     const birlesik =
       t === 'spadiscovery' &&
+      page.includes("{tab === 'spadiscovery' && spaGorunur && (") &&
       page.includes(
-        "{tab === 'spadiscovery' && (canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa'))",
+        "const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');",
       );
     assert.ok(tekAnahtar || birlesik, `${t} icerigi yetki kapisi OLMADAN render ediliyor`);
   }
 
-  // Birlesik sayfanin ALT SEKMELERI de ayri ayri yetkiye bagli olmali.
-  assert.match(
-    page,
-    /kesifGorunur=\{canSee\('tab:nginx:spadiscovery'\)\}/,
-    'Kesif alt sekmesi yetkisiz',
-  );
-  assert.match(page, /kapsamGorunur=\{canSee\('tab:nginx:spa'\)\}/, 'Kapsam alt sekmesi yetkisiz');
+  // Birlesik sayfa gorunurluk kapisini alir (bolumleri iki anahtarin VEYA'si acar, 2026-12-01).
+  assert.match(page, /<NginxSpaBirlesik gorunur=\{spaGorunur\}/, 'SPA Uygulamalari yetkisiz');
   // Envanter (Servisler / Paketler, 2026-11-30): sunucu bilgisi Konfigurasyon'da acilir.
   assert.match(
     page,
-    /kapsamGorunur=\{canSee\('tab:nginx:spa'\)\}\s*onOpen=\{\(h\) => go\('config', h\)\}/,
+    /<NginxSpaBirlesik gorunur=\{spaGorunur\}\s*onOpen=\{\(h\) => go\('config', h\)\}/,
     'SPA Uygulamalari Envanter sunucu baglantisi Konfigurasyon sekmesine gitmiyor',
   );
 });

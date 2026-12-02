@@ -4,6 +4,7 @@
 // Kullanici: Glomo ve Glomo disi (her servis ayri) icin tanimlar tum sunucularda esit mi, surumler esit
 // mi, networkDomain uygun mu (Kural B); OCP route'undan dogrudan istek alan hicbir uygulama
 // networkDomain=internet olmamali (Kural A, "intranete donusturulmeli"). Sozlesmeler:
+//   SE1b servis adi normalize (ortam / ARK eki; tek servis sayfasi)
 //   SE1 servisHaritasi: servis conf'u -> include -> application-confs -> applications/<ns>/<app>;
 //       dogrudan alias da; CRLF dosya da ayristirilir
 //   SE2 servis conf'una baglanamayan tanimli dizin servis '?' olur (uydurulmaz); iki servise bagli
@@ -12,12 +13,15 @@
 //   SE4 tanim imzasi farki (location farkli) -> tanimDurumu farkli; bir sunucuda yoksa eksik
 //   SE5 surum hukmu Paketler ile AYNI: ayni girdi Paketler ucu ile ayni durum ve fark
 //   SE6 dokumu olmayan ya da bayat sunucu varken servis hukmu esit degil (olculemedi)
-//   SE7 Kural B tablosu: internet uygun; intranet ihlal; yok ihlal (varsayilan); farkli / belirsiz /
-//       olculemedi bilinmiyor; eksikCluster > 0 kismi
+//   SE7 Kural B tablosu: internet uygun; intranet ihlal; yok = INTERNET (kullanici kurali 2026-12-01): Glomo /
+//       Non-Glomo'da uygun, intranet filosunda intranet-filo-varsayilan ihlali; deger buyuk/kucuk harf duyarsiz;
+//       farkli / belirsiz / olculemedi bilinmiyor; eksikCluster > 0 kismi
 //   SE8 ndEsle: dogrudan; PROD'da -prod eki; PROD disinda denenmez; iki aday varsa dogrudan oncelikli;
 //       hic aday eslesmedi
 //   SE9 Kural A kovalari; RP ya da istek olculemeyen satir donusturulmeli'ye girmez; internet filo
 //       sunucusu olculemediyse "tanimsiz" hukmu verilmez
+//   SE9b Kural A: networkDomain anahtari yok (= internet) aday OLUR (eskiden :709 atliyordu); 'Internet' de aday;
+//       olculemeyen (farkli) satirda anahtarsiz cluster internet sayilir
 //   SE10 intranet filosunda networkDomain internet -> intranet-filo-internet ihlali
 //   SE11 uctan uca: raw/<HOST>.txt + _seen.json + sahte ND / SPA -> Servisler ucu yaniti; IP ve ham sha
 //        sizmaz; SPA kesfi reddedilirse spa.okunamadi dolar
@@ -27,7 +31,17 @@
 //   SE14 dokumde olmayan include: servisin tanimsiz hucresi olculemedi (yok degil); Kural A filosu olculemedi
 //   SE15 networkDomain hic olculmedi (tablo bos / hepsi olculmedi): Kural A nd.olcumYok, Kural B nd-olcum-yok
 //   SE16 filoTanimKumesi bos filo olculemedi; conf haritasi okunamayan sunucu conf-okunamadi
-//   SE17 Admin olmayana networkDomain ve Kural A gitmez (yetkiyeGoreKirp; Servisler ucu)
+//   SE17 yanit rolden bagimsiz: Admin olmayan da networkDomain ve Kural A alir (2026-12-02)
+//   SE18 Kural B uyumsuz satir (kullanici karari 2026-12-02: sinif networkDomain her yerde): networkDomain ile
+//        uzun route celisirse hukum iki kipte de networkDomain ile; celiski yalniz uyumsuzluk alaninda;
+//        uyumsuz olmayan satirda route verilmesi hukmu degistirmez
+//   SE19 capraz: ayni girdiyle Ozet (sinifKarari + yerlesim) ve Servisler (Kural B) ayni yerlesim hukmu
+//   SE20 girdi esitligi: Servisler ve Ozet uclari networkDomain'i AYNI kumeden (yalniz ARK cluster'lari,
+//        ayni fresh) okur; aksi halde ayni uygulamaya farkli hukum verilebilir
+//   SE22 ifadeler: yorum ilk '#'den satir sonuna atilir (cok '#'li satirda dogrusal); include / location
+//        argumani locNorm sonrasi tek bosluktan sonra okunur
+//   SE21 eski .gz/.br (paket ayni): satir sikistirmaBayat ile sunucu adlarini tasir (Envanter > Internet
+//        "N sunucuda sikistirma eski"; olculemedi denmez)
 'use strict';
 
 const { test } = require('node:test');
@@ -36,6 +50,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const SE = require('../servis-envanter.cjs');
+const OZ = require('../spa-envanter-ozet.cjs');
 const { varsayilanSira } = require('../../util/siralama.cjs');
 const { computePaketTutarlilik } = require('../paket-tutarlilik.cjs');
 
@@ -181,6 +196,27 @@ test('SE1 servis conf -> include -> application-confs -> dizin; dogrudan alias; 
   assert.equal(h2.kayitlar['d-prod/d'], undefined, 'servis ad kurali disi conf servis degil');
 });
 
+// SERVIS ADI NORMALIZASYONU (kullanici karari 2026-12-02): -ARK alt eki ve ortam eki atilir; ayni servisin iki
+// yazimi tek servis sayfasina iner.
+test('SE1b servis adi normalize: ORNEKDIGITAL-ARK-PROD ve ORNEKDIGITAL-PROD ayni servis', () => {
+  const h = SE.servisHaritasi(
+    ozetOf({
+      [`${P}/conf.d/ORNEKDIGITAL-ARK-PROD.conf`]: servisConf([['/ga/', 'gi-ga-ns-prod.conf']]),
+      [`${P}/conf.d/application-confs/gi-ga-ns-prod.conf`]: appConf('ns-prod', 'ga'),
+      [`${P}/conf.d/ornekdigital-PROD.conf`]: servisConf([['/gb/', 'gi-gb-ns-prod.conf']]),
+      [`${P}/conf.d/application-confs/gi-gb-ns-prod.conf`]: appConf('ns-prod', 'gb'),
+    }),
+  );
+  assert.deepEqual([...new Set(h.servisler.map((s) => s.servis))], ['ORNEKDIGITAL']);
+  assert.equal(h.kayitlar['ns-prod/ga'][0].servis, 'ORNEKDIGITAL');
+  assert.equal(h.kayitlar['ns-prod/gb'][0].servis, 'ORNEKDIGITAL');
+  assert.equal(
+    h.kayitlar['ns-prod/ga'][0].vhost,
+    'ORNEKDIGITAL-ARK-PROD',
+    'asil vhost adi korunur',
+  );
+});
+
 test('SE2 servise baglanamayan tanimli dizin "?" olur; iki servise bagli dizin cok_servis', () => {
   const f = standartDosyalar();
   f[`${P}/conf.d/OTOKREDIM-PROD.conf`] = servisConf([['/ortak/', 'webforms-wf-a-ns-prod.conf']]);
@@ -193,6 +229,12 @@ test('SE2 servise baglanamayan tanimli dizin "?" olur; iki servise bagli dizin c
     ['ns-prod/yetim'],
   );
   assert.equal(fl.servisler.at(-1).servis, '?', '? kovasi en sonda');
+  // Servise baglanamayan tanim: CORS / NO_CACHE'i hangi vhost'un sundugu bilinmez -> olculemedi (yok DEGIL).
+  assert.deepEqual(
+    [yetim.uygulamalar[0].cors.durum, yetim.uygulamalar[0].cors.neden],
+    ['olculemedi', 'kapsam-yok'],
+  );
+  assert.equal(yetim.uygulamalar[0].noCache.durum, 'olculemedi');
   assert.deepEqual(fl.uyarilar, [
     { kod: 'cok_servis', key: 'ns-prod/wf-a', servisler: ['OTOKREDIM', 'WEBFORMS'] },
   ]);
@@ -324,13 +366,25 @@ test('SE7 Kural B tablosu ve kismi karar', () => {
     uygunluk: 'uygun',
     sebep: null,
     kismi: false,
+    uyumsuzluk: null,
   });
   assert.equal(k('nonglomo', ND('a', 'b', 'var', 'intranet')).sebep, 'kuralB-intranet');
-  assert.deepEqual(k('glomo', ND('a', 'b', 'yok', 'intranet')), {
+  // Anahtar yok = internet (eski DB satiri networkDomain 'intranet' tasisa bile okunmaz).
+  assert.deepEqual(
+    k('glomo', ND('a', 'b', 'yok', 'intranet')),
+    { uygunluk: 'uygun', sebep: null, kismi: false, uyumsuzluk: null },
+    'anahtarsiz uygulama Glomo da ihlal sayildi (yok = internet)',
+  );
+  assert.deepEqual(k('intranet', ND('a', 'b', 'yok', 'intranet')), {
     uygunluk: 'ihlal',
-    sebep: 'kuralB-varsayilan',
+    sebep: 'intranet-filo-varsayilan',
     kismi: false,
+    uyumsuzluk: null,
   });
+  // Deger buyuk/kucuk harf duyarsiz (eski satir 'bilinmeyen' yazmis olsa da).
+  assert.equal(k('glomo', ND('a', 'b', 'var', 'Internet')).uygunluk, 'uygun');
+  assert.equal(k('glomo', ND('a', 'b', 'bilinmeyen', 'INTERNET')).uygunluk, 'uygun');
+  assert.equal(k('nonglomo', ND('a', 'b', 'var', 'Intranet')).sebep, 'kuralB-intranet');
   for (const d of ['farkli', 'belirsiz', 'bilinmeyen', 'okunamadi', 'configmap_yok', 'olculmedi']) {
     const r = k('glomo', ND('a', 'b', d, null));
     assert.equal(r.uygunluk, 'bilinmiyor', d);
@@ -341,6 +395,7 @@ test('SE7 Kural B tablosu ve kismi karar', () => {
     uygunluk: 'bilinmiyor',
     sebep: 'eslesmedi',
     kismi: false,
+    uyumsuzluk: null,
   });
   assert.equal(
     SE.uygunlukHesapla('glomo', es(ND('a', 'b', 'var', 'intranet')), { ndOkunamadi: true }).sebep,
@@ -357,6 +412,7 @@ test('SE7 Kural B tablosu ve kismi karar', () => {
     uygunluk: 'bilinmiyor',
     sebep: 'nd-bayat',
     kismi: false,
+    uyumsuzluk: null,
   });
   const tazeProd = ND('a', 'b', 'var', 'intranet', {
     clusterlar: [
@@ -420,6 +476,7 @@ test('SE9 Kural A kovalari; olculemeyen RP/istek donusturulmeli ye girmez; olcul
     ND('a-prod', 'intranetzaten', 'var', 'intranet'),
     ND('a-test', 'testortam', 'var', 'internet'),
     ND('a-prod', 'agcelisme', 'var', 'internet'),
+    ND('a-prod', 'kisadns', 'var', 'internet'),
     ND('b-uat', 'prodcluster', 'var', 'internet', {
       clusterlar: [{ cluster: 'p1', prod: true, durum: 'var', etkin: 'internet' }],
     }),
@@ -446,6 +503,8 @@ test('SE9 Kural A kovalari; olculemeyen RP/istek donusturulmeli ye girmez; olcul
       istek: 'var',
     }),
     spa('a-prod', 'eskiolcum', { ag: 'internet', rp: 'tanimsiz', istek: 'var' }),
+    // Yalniz kisa DNS route (ag 'yok'): RP sorusu uygulanamaz, 'rp-olculemedi' DEGIL.
+    spa('a-prod', 'kisadns', { ag: 'yok', rp: 'uygulanamaz', istek: 'yok' }),
   ];
   const kume = new Set(['a-prod|nginxte', 'a-prod|nginxterpyok']);
   const r = SE.kuralAHesapla({
@@ -470,6 +529,7 @@ test('SE9 Kural A kovalari; olculemeyen RP/istek donusturulmeli ye girmez; olcul
     prodcluster: 'spa-kesfinde-yok',
     ortambilinmez: 'ortam-bilinmiyor',
     eskiolcum: 'nd-bayat',
+    kisadns: 'donusturulmeli-istek-yok',
   });
   assert.equal(r.satirlar[0].kova, 'donusturulmeli', 'asil is listesi ustte');
   assert.equal(r.sayac.donusturulmeli, 2);
@@ -530,6 +590,44 @@ test('SE9 Kural A kovalari; olculemeyen RP/istek donusturulmeli ye girmez; olcul
   assert.ok(t.kume.has('eski-prod|x'), 'PROD -prod eki adayi');
 });
 
+test('SE9b Kural A: anahtari olmayan (yok = internet) ve Internet yazilan uygulama aday', () => {
+  const { envOfNamespace } = require('../../audit/ocp-platforms.cjs');
+  const spa = (application) => ({
+    namespace: 'a-prod',
+    application,
+    spa: 'evet',
+    ag: 'internet',
+    rp: 'tanimsiz',
+    istek: 'var',
+  });
+  const r = SE.kuralAHesapla({
+    ndUygulamalar: [
+      ND('a-prod', 'anahtarsiz', 'yok', 'intranet'),
+      ND('a-prod', 'buyukharf', 'var', 'Internet'),
+      ND('a-prod', 'intra', 'var', 'intranet'),
+      ND('a-prod', 'farkliyok', 'farkli', null, {
+        clusterlar: [
+          { cluster: 'c1', durum: 'yok', etkin: 'intranet' },
+          { cluster: 'c2', durum: 'var', etkin: 'intranet', deger: 'intranet' },
+        ],
+      }),
+    ],
+    spaApps: [spa('anahtarsiz'), spa('buyukharf'), spa('intra'), spa('farkliyok')],
+    internet: { kume: new Set(), olculemedi: false },
+    intranet: { kume: new Set() },
+    envOf: envOfNamespace,
+  });
+  const kova = Object.fromEntries(r.satirlar.map((x) => [x.uygulama, x.kova]));
+  assert.deepEqual(
+    kova,
+    { anahtarsiz: 'donusturulmeli', buyukharf: 'donusturulmeli', farkliyok: 'olculemedi' },
+    'anahtarsiz / Internet uygulama Kural A adayi degil',
+  );
+  const a = r.satirlar.find((x) => x.uygulama === 'anahtarsiz');
+  assert.deepEqual([a.networkDomain.deger, a.networkDomain.varsayilan], ['internet', true]);
+  assert.deepEqual(r.nd, { toplam: 4, olculen: 3, olculemeyenAtlanan: 0, olcumYok: false });
+});
+
 test('SE10 intranet filosunda networkDomain internet ihlal', () => {
   const fl = hesapla('intranet', { ORNGXP50: veri(standartDosyalar(), standartPkgs()) }, [
     ND('ns-prod', 'wf-a', 'var', 'internet'),
@@ -538,7 +636,11 @@ test('SE10 intranet filosunda networkDomain internet ihlal', () => {
   const a = satirOf(fl, 'WEBFORMS', 'ns-prod/wf-a');
   assert.equal(a.uygunluk, 'ihlal');
   assert.equal(a.uygunlukSebep, 'intranet-filo-internet');
-  assert.equal(satirOf(fl, 'WEBFORMS', 'ns-prod/wf-b').uygunluk, 'uygun');
+  // Anahtar yok = internet: intranet filosunda ihlal (eskiden 'uygun').
+  const b = satirOf(fl, 'WEBFORMS', 'ns-prod/wf-b');
+  assert.equal(b.uygunluk, 'ihlal', 'anahtarsiz uygulama intranet filosunda uygun sayildi');
+  assert.equal(b.uygunlukSebep, 'intranet-filo-varsayilan');
+  assert.deepEqual([b.networkDomain.deger, b.networkDomain.varsayilan], ['internet', true]);
 });
 
 // ── SE11 uctan uca ─────────────────────────────────────────────────────────────────────────
@@ -620,6 +722,8 @@ test('SE11 uctan uca: dokumler + sahte ND / SPA -> Servisler ucu yaniti', async 
   assert.equal(r.filo.hata, null);
   assert.equal(r.nd.okunamadi, null);
   assert.equal(r.spa.okunamadi, null);
+  // Kural B kipi kurum ayarindan (ornek dosya: gecis) yanita yazilir.
+  assert.equal(r.kural.kip, 'gecis');
   const g = r.filolar.find((f) => f.id === 'glomo');
   const wf = g.servisler.find((s) => s.servis === 'WEBFORMS');
   assert.equal(wf.hukum, 'olculemedi', 'dokumsuz sunucu varken esit denmez');
@@ -843,36 +947,8 @@ test('SE16 bos filo olculemedi; conf haritasi okunamayan sunucu conf-okunamadi',
   assert.equal(servisOf(fl, 'WEBFORMS').hukum, 'olculemedi');
 });
 
-test('SE17 Admin olmayana networkDomain ve Kural A gitmez', async () => {
-  const fl = hesapla('glomo', { ORNGXP40: veri(standartDosyalar(), standartPkgs()) }, [
-    ND('ns-prod', 'wf-a', 'var', 'internet'),
-    ND('ns-prod', 'wf-b', 'var', 'intranet'),
-  ]);
-  const yanit = {
-    ok: true,
-    filolar: [fl],
-    nd: { sonKosu: { durum: 'ok', bitis: TAZE }, kesildi: false, okunamadi: null },
-    spa: { okunamadi: null, hesaplandi: TAZE },
-    kuralA: { satirlar: [{ namespace: 'x-prod', uygulama: 'y' }] },
-  };
-  assert.equal(SE.yetkiyeGoreKirp(yanit, true), yanit);
-  const k = SE.yetkiyeGoreKirp(yanit, false);
-  assert.equal(k.kuralA, null);
-  assert.equal(k.nd.yetkiYok, true);
-  assert.equal(k.nd.sonKosu, null);
-  const govde = JSON.stringify(k);
-  assert.ok(!govde.includes('internet') && !govde.includes('intranet'), 'ND degeri sizmamali');
-  const wf = k.filolar[0].servisler.find((s) => s.servis === 'WEBFORMS');
-  assert.equal(wf.sayac.ndIhlal, 0);
-  assert.ok(wf.uygulamalar.every((r) => r.uygunlukSebep === SE.YETKI_YOK));
-  assert.deepEqual(
-    wf.uygulamalar.map((r) => r.key),
-    ['ns-prod/wf-a', 'ns-prod/wf-b'],
-    'sira ND ihlalini ele vermez',
-  );
-  assert.equal(yanit.kuralA.satirlar.length, 1, 'tam yanit (bellek) bozulmaz');
-
-  // uc: Admin olmayan kirpilmis, Admin tam yanit alir
+// YETKI KALKTI (kullanici karari 2026-12-02): sinif / networkDomain herkese; Admin olmayan ayni yaniti alir.
+test('SE17 Admin olmayan da networkDomain ve Kural A alir (yanit rolden bagimsiz)', async () => {
   geciciDizin();
   const idx = require('../index.cjs');
   const opts = {
@@ -899,9 +975,186 @@ test('SE17 Admin olmayana networkDomain ve Kural A gitmez', async () => {
   };
   const kullanici = await cagir('User');
   assert.equal(kullanici.ok, true);
-  assert.equal(kullanici.kuralA, null);
-  assert.equal(kullanici.nd.yetkiYok, true);
+  assert.ok(kullanici.kuralA, 'Admin olmayana Kural A gitmedi');
+  assert.equal(kullanici.nd.yetkiYok, undefined);
   const admin = await cagir('Admin');
-  assert.ok(admin.kuralA);
-  assert.equal(admin.nd.yetkiYok, undefined);
+  const sabit = (y) => JSON.stringify({ ...y, generatedAt: null });
+  assert.equal(sabit(kullanici), sabit(admin), 'yanit role gore degisti');
+  assert.ok(!('yetkiyeGoreKirp' in SE), 'kirpma fonksiyonu kalmamali');
+});
+
+test('SE18 Kural B uyumsuz satir: iki kipte de hukum networkDomain ile, celiski yalniz uyumsuzluk', () => {
+  const es = (u) => ({ satir: u, eslesme: 'dogrudan' });
+  const k = (filo, u, route, kip) => SE.uygunlukHesapla(filo, es(u), { route, kip });
+  const ozet = (r) => [r.uygunluk, r.sebep];
+  const ndIntra = ND('a', 'b', 'var', 'intranet');
+  const ndNet = ND('a', 'b', 'var', 'internet');
+  const ndYok = ND('a', 'b', 'yok', null);
+  for (const kip of ['gecis', 'kalici', undefined]) {
+    const r = k('glomo', ndIntra, 'internet', kip);
+    assert.deepEqual(
+      ozet(r),
+      ['ihlal', 'kuralB-intranet'],
+      `${kip}: route internet hukmu degistirdi`,
+    );
+    assert.deepEqual(r.uyumsuzluk, { nd: 'intranet', route: 'internet', beyanEksik: false });
+    assert.ok(!('hukumKaynagi' in r), 'hukumKaynagi kalkti (hukum hep networkDomain ile)');
+    assert.deepEqual(ozet(k('intranet', ndIntra, 'internet', kip)), ['uygun', null]);
+    for (const filo of ['glomo', 'nonglomo'])
+      assert.deepEqual(ozet(k(filo, ndNet, 'intranet', kip)), ['uygun', null]);
+    assert.deepEqual(ozet(k('intranet', ndNet, 'intranet', kip)), [
+      'ihlal',
+      'intranet-filo-internet',
+    ]);
+    // Anahtar yok (= internet) + uzun reencrypt: beyan eksik; hukum networkDomain (internet) ile.
+    const y = k('intranet', ndYok, { sinif: 'intranet' }, kip);
+    assert.deepEqual(ozet(y), ['ihlal', 'intranet-filo-varsayilan']);
+    assert.equal(y.uyumsuzluk.beyanEksik, true);
+  }
+  // Uyumsuz olmayan satir: route verilmesi hukmu DEGISTIRMEZ (iki kipte, uc filoda).
+  for (const kip of ['gecis', 'kalici'])
+    for (const filo of ['glomo', 'nonglomo', 'intranet'])
+      for (const u of [ndIntra, ndNet, ND('a', 'b', 'farkli', null)])
+        for (const route of ['yok', 'karisik', 'diger', 'bilinmiyor', null, u.networkDomain]) {
+          const once = SE.uygunlukHesapla(filo, es(u), {});
+          const sonra = k(filo, u, route, kip);
+          assert.equal(sonra.uyumsuzluk, null, `${kip} ${filo} ${u.durum} ${route}`);
+          assert.deepEqual(sonra, once, `${kip} ${filo} ${u.durum} ${route}: hukum degisti`);
+        }
+  // networkDomain olculemedi: route olsa da bilinmiyor.
+  assert.equal(k('glomo', ND('a', 'b', 'farkli', null), 'internet').uygunluk, 'bilinmiyor');
+
+  // Satirda (servisEnvanterHesapla): SPA kesfinin 'ag' alani route sinifidir; celiski yalniz isaret.
+  const v = new Map([['ORNGXP40', veri(standartDosyalar(), standartPkgs())]]);
+  const nd = [ND('ns-prod', 'wf-a', 'var', 'internet'), ND('ns-prod', 'wf-b', 'var', 'intranet')];
+  const spaApps = [
+    { namespace: 'NS-PROD', application: 'wf-b', ag: 'internet' },
+    { namespace: 'ns-prod', application: 'wf-a', ag: 'internet' },
+  ];
+  for (const kip of ['gecis', 'kalici']) {
+    const g = SE.servisEnvanterHesapla({
+      filolar: [{ id: 'glomo', label: 'glomo', hosts: ['ORNGXP40'] }],
+      veriler: v,
+      nd: { uygulamalar: nd },
+      nowMs: NOW,
+      spaApps,
+      kip,
+    }).filolar[0];
+    const b = satirOf(g, 'WEBFORMS', 'ns-prod/wf-b');
+    assert.deepEqual([b.uygunluk, b.uygunlukSebep], ['ihlal', 'kuralB-intranet'], kip);
+    assert.deepEqual(b.uyumsuzluk, { nd: 'intranet', route: 'internet', beyanEksik: false });
+    assert.equal(servisOf(g, 'WEBFORMS').sayac.ndIhlal, 1, kip);
+    const a = satirOf(g, 'WEBFORMS', 'ns-prod/wf-a');
+    assert.deepEqual([a.uygunluk, a.uyumsuzluk], ['uygun', null]);
+  }
+});
+
+test('SE19 capraz: ayni girdiyle Ozet yerlesimi ile Servisler Kural B ayni hukmu verir', () => {
+  // Ozet: sinifKarari + yerlesim (uygulama yalniz `filo`da bulunuyor). Servisler: o filoda Kural B.
+  const deployOf = (filo) => ({
+    filolar: Object.fromEntries(
+      ['glomo', 'nonglomo', 'intranet'].map((id) => [
+        id,
+        { var: id === filo, n: 1, olculemedi: 0, duzPaket: 0 },
+      ]),
+    ),
+  });
+  let uyumsuzSayisi = 0;
+  for (const kip of ['gecis', 'kalici'])
+    for (const u of [
+      ND('a', 'b', 'var', 'internet'),
+      ND('a', 'b', 'var', 'intranet'),
+      ND('a', 'b', 'yok', null),
+    ])
+      for (const route of ['internet', 'intranet', 'karisik', 'diger', 'yok'])
+        for (const filo of ['glomo', 'nonglomo', 'intranet']) {
+          const sinif = OZ.sinifKarari({ nd: OZ.ndEtkin(u), route, kip });
+          const yer = OZ.yerlesim({ isSinifi: sinif.isSinifi, deploy: deployOf(filo) });
+          const se = SE.uygunlukHesapla(filo, { satir: u, eslesme: 'dogrudan' }, { route, kip });
+          const ad = `${kip} nd=${u.durum}/${u.networkDomain} route=${route} filo=${filo}`;
+          assert.ok(['ihlal', 'uygun'].includes(yer.durum), `${ad}: Ozet ${yer.durum}`);
+          assert.equal(
+            se.uygunluk,
+            yer.durum,
+            `${ad}: Ozet ${yer.durum}, Servisler ${se.uygunluk}`,
+          );
+          assert.deepEqual(se.uyumsuzluk, sinif.uyumsuzluk, `${ad}: uyumsuzluk farkli`);
+          if (sinif.uyumsuzluk) uyumsuzSayisi += 1;
+        }
+  assert.ok(uyumsuzSayisi > 0, 'capraz test uyumsuz satiri hic denemedi');
+});
+
+test('SE20 Servisler ve Ozet networkDomain i ayni kumeden okur (yalniz ARK)', async () => {
+  geciciDizin();
+  const idx = require('../index.cjs');
+  const ndMod = require('../../app-hub/network-domain.cjs');
+  // Ozet OCP surum okuyucusu da gercek DB'ye gitmesin (V, 2026-12-02).
+  const ocpMod = require('../../app-hub/ocp-surum.cjs');
+  const asilOcp = ocpMod.oku;
+  ocpMod.oku = async () => ({ sonKosu: null, kesildi: false, uygulamalar: [] });
+  // Route trafigi okuyucusu da (N2, 2026-12-02).
+  const rtMod = require('../route-trafik.cjs');
+  const asilRt = rtMod.oku;
+  rtMod.oku = async () => ({ tabloYok: true });
+  // Route'suz SPA okuyucusu da (N1, 2026-12-02).
+  const rsMod = require('../routesuz.cjs');
+  const asilRs = rsMod.oku;
+  rsMod.oku = async () => ({ tabloYok: true });
+  // Non-PROD dizin okuyucusu da (N4, 2026-12-02).
+  const npMod = require('../spa-np-dizin.cjs');
+  const asilNp = npMod.oku;
+  npMod.oku = async () => ({ tabloYok: true });
+  const { platformKumeleri } = require('../../audit/ocp-platforms.cjs');
+  const ark = platformKumeleri().ark;
+  assert.ok(ark.length > 0, 'ornek kurum ayarinda ARK cluster listesi bos');
+  const asil = ndMod.oku;
+  const cagrilar = [];
+  ndMod.oku = async (o) => {
+    cagrilar.push(o);
+    return { sonKosu: null, kesildi: false, uygulamalar: [] };
+  };
+  const spaHesap = async () => ({ apps: [], coverage: { clusters: [] }, rpKapsam: {} });
+  const kural = { kip: 'gecis', kaynak: 'varsayilan', hata: null };
+  try {
+    for (const fresh of [false, true]) {
+      cagrilar.length = 0;
+      await idx._servisEnvanterForTest({ spaHesap, kural, fresh });
+      await idx._ozetHesaplaForTest({ spaHesap, kural, fresh });
+      assert.equal(cagrilar.length, 2, 'uclardan biri networkDomain okumadi');
+      const [servisler, ozet] = cagrilar;
+      assert.deepEqual(servisler, ozet, 'Servisler ve Ozet networkDomain i farkli kumeden okudu');
+      assert.deepEqual(servisler, { clusters: ark, fresh });
+    }
+  } finally {
+    ndMod.oku = asil;
+    ocpMod.oku = asilOcp;
+    rtMod.oku = asilRt;
+    rsMod.oku = asilRs;
+    npMod.oku = asilNp;
+  }
+});
+
+test("SE22 ifadeler: yorum ilk '#'den atilir, cok '#' dogrusal; include / location argumani", () => {
+  assert.deepEqual(SE.ifadeler('include  a.conf;  # yorum ; } {\nlocation   /x {\n#tamami\n}'), [
+    { tur: 'direktif', metin: 'include a.conf' },
+    { tur: 'blok', metin: 'location /x' },
+    { tur: 'kapat' },
+  ]);
+  const cok = `listen 80;${'#'.repeat(200000)}`;
+  const bas = process.hrtime.bigint();
+  assert.deepEqual(SE.ifadeler(cok), [{ tur: 'direktif', metin: 'listen 80' }]);
+  assert.ok(process.hrtime.bigint() - bas < 1_000_000_000n, 'yorum ayiklama dogrusal degil');
+});
+
+test('SE21 eski .gz/.br: satir sikistirmaBayat sunucu adlarini tasir', () => {
+  const fl = hesapla('glomo', {
+    ORNGXP40: veri(standartDosyalar(), standartPkgs()),
+    ORNGXP41: veri(standartDosyalar(), standartPkgs({ wfA: { bayatSikistirma: 3 } })),
+  });
+  const r = satirOf(fl, 'WEBFORMS', 'ns-prod/wf-a');
+  assert.equal(r.surumDurumu, 'farkli');
+  assert.deepEqual(r.fark, ['sikistirma']);
+  assert.equal(r.varyantlar.length, 1);
+  assert.deepEqual(r.sikistirmaBayat, ['ORNGXP41']);
+  assert.deepEqual(satirOf(fl, 'WEBFORMS', 'ns-prod/wf-b').sikistirmaBayat, []);
 });

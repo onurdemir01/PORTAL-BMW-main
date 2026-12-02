@@ -83,6 +83,7 @@ function gercekGetJobOutput(port) {
     'mapApiPath',
     'collectJobEventsStdout',
     'awxRequestToServer',
+    'tokenYenileyerek',
     'console',
     govde,
   )(
@@ -97,6 +98,8 @@ function gercekGetJobOutput(port) {
     (_s, p) => p,
     async () => '',
     async () => ({}),
+    // 401 yenileme katmani burada konu disi (awx-token-401-yenile.test.js): token aynen gecer.
+    (_s, t, istek) => istek(t),
     { warn() {} },
   ).getJobOutputOnServer;
 }

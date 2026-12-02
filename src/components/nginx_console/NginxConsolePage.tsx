@@ -145,7 +145,9 @@ const HUB_TABS = [
 // (bkz. NginxSpaBirlesik).
 //
 // `tab:nginx:spa` GORUNURLUK ANAHTARI YASIYOR: yalniz ona yetkisi olan kullanici
-// erisimini kaybetmesin diye alt sekme bazinda okunuyor.
+// erisimini kaybetmesin diye `tab:nginx:spadiscovery` ile VEYA'lanir. Eskiden yalniz
+// "Ortamlar" alt sekmesini aciyordu; Ortamlar 2026-12-01'de kalkinca Ozet / Uygulamalar /
+// Envanter'i acar (sunucu: nginx-console/index.cjs SEKME_YOLLARI ayni VEYA'yi uygular).
 const HUB_AUDIT_TABS = [
   { id: 'spadiscovery', label: 'SPA Uygulamaları' },
   { id: 'api', label: 'API Envanteri' },
@@ -327,11 +329,10 @@ export default function NginxConsolePage() {
   // sekmeleri gorsun"). Varsayilan ACIK; Admin > Nginx Hub Erisimi bir kisiyi/grubu secilen
   // sekmelerle sinirlar. Sunucu tarafi da ayni kapiyi uygular (403), bu yalniz ekran tarafi.
   const hubTabs = HUB_TABS.filter((x) => canSee(`tab:nginx:${x.id}`));
-  // 'spadiscovery' artik IKI sayfayi birden tasiyor: eski 'spa' yetkisi de girisi acar.
+  // 'spadiscovery' girisini eski 'spa' yetkisi de acar (iki anahtarin VEYA'si, bkz. spaGorunur).
+  const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');
   const auditTabs = HUB_AUDIT_TABS.filter((x) =>
-    x.id === 'spadiscovery'
-      ? canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa')
-      : canSee(`tab:nginx:${x.id}`),
+    x.id === 'spadiscovery' ? spaGorunur : canSee(`tab:nginx:${x.id}`),
   );
   const visibleIds = [...hubTabs, ...auditTabs].map((x) => x.id) as Tab[];
   // Acik sekme kapatildiysa ilk gorunur sekmeye gec (bos ekranda kalma).
@@ -375,7 +376,7 @@ export default function NginxConsolePage() {
     ratelimit: ['ratelimit'],
     rvpsecim: [],
     yuktesti: [],
-    spadiscovery: ['spa', 'spaKesif'],
+    spadiscovery: ['spaKesif'],
     api: ['api', 'apiLocations'],
     envanter: ['envanter', 'upstream'],
   };
@@ -522,12 +523,8 @@ export default function NginxConsolePage() {
       {tab === 'yuktesti' && canSee('tab:nginx:yuktesti') && (
         <YukTestiTab isAdmin={isAdmin} kullaniciAdi={user?.username ?? null} />
       )}
-      {tab === 'spadiscovery' && (canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa')) && (
-        <NginxSpaBirlesik
-          kesifGorunur={canSee('tab:nginx:spadiscovery')}
-          kapsamGorunur={canSee('tab:nginx:spa')}
-          onOpen={(h) => go('config', h)}
-        />
+      {tab === 'spadiscovery' && spaGorunur && (
+        <NginxSpaBirlesik gorunur={spaGorunur} onOpen={(h) => go('config', h)} />
       )}
       {tab === 'api' && canSee('tab:nginx:api') && <NginxApiEnvanteri />}
       {tab === 'envanter' && canSee('tab:nginx:envanter') && <NginxEnvanteri />}

@@ -1,11 +1,15 @@
-// server/audit/__tests__/spa-yalniz-ark.test.js - YA1..YA2 (2026-11-11).
+// server/audit/__tests__/spa-yalniz-ark.test.js - YA1, YA3 (2026-11-11; YA3 2026-12-01).
 //
 // Kullanici: "SPA'ler sadece ve sadece ARK OpenShift cluster'larinda bulunuyor; diger cluster'larla bir
 // iliskisi, gosterimi vb. hicbir seyin olmasina gerek yok."
-//   YA1 SPA uclarinin (Kapsam & Tasima, Production Tasimalari) route / OpenShift envanteri sorgulari ARK'a
-//       suzulu: cluster suzgeci olmayan sorgu kalmadi (OpenShift Kapsami /ocp-coverage BILEREK haric -
-//       o sayfa tum tenant'lar icin). Gercek SPA Kesfi suzgeci davranissal: spa-rp.test.js SR26a.
-//   YA2 SPA uclari ?platform= yok sayar (sabit 'ark'); Kapsam ekranindaki "ARK disi cluster" notu yok.
+//   YA1 denetim.cjs'te /ocp-coverage oncesindeki route / OpenShift envanteri sorgulari ve nginx-migration.cjs
+//       ARK'a suzulu: cluster suzgeci olmayan sorgu yok (OpenShift Kapsami /ocp-coverage BILEREK haric -
+//       o sayfa tum tenant'lar icin); ?platform= okunmaz. Gercek SPA Kesfi suzgeci davranissal:
+//       spa-rp.test.js SR26a.
+//   (YA2 - Kapsam & Tasima uclarinin sabit 'ark' platformu ve Kapsam ekranindaki not - 2026-12-01'de
+//    SPA > Ortamlar ekrani ve uclariyla birlikte kalkti.)
+//   YA3 SPA Kesfi route envanteri sorgusu DB'de ARK cluster listesiyle suzulur; JS bekci de durur
+//       (eski denetim-nginx-spa-paralel NP4, dosya 2026-12-01'de kalkti).
 'use strict';
 
 const { test } = require('node:test');
@@ -43,15 +47,18 @@ test('YA1 SPA sorgulari ARK cluster suzgecli', () => {
     [],
     'nginx-migration.cjs suzgecsiz sorgu',
   );
-});
-
-test('YA2 platform sabit ark; ARK disi not ekranda yok', () => {
-  const den = oku('server/audit/denetim.cjs');
   assert.ok(
     !/platformKumeleri\(\)\[String\(req\.query\.platform/.test(den),
     '?platform= hala okunuyor',
   );
-  assert.equal((den.match(/const platform = 'ark';/g) || []).length, 4);
-  const ozet = oku('src/components/denetim/NginxSpaSummary.tsx');
-  assert.ok(!/platformDisi/.test(ozet), 'Kapsam ekraninda ARK disi cluster notu duruyor');
+});
+
+test('YA3 SPA Kesfi route envanteri ARK cluster IN suzgecli, JS bekci duruyor', () => {
+  const src = oku('server/nginx-console/index.cjs');
+  assert.match(
+    src,
+    /FROM dbo\.BMW_Openshift_Route_Inventory` \+ ` WHERE cluster_name IN \(\$\{arkInv\.sqlText\}\)`,\s*arkInv\.params/,
+  );
+  assert.match(src, /platformKumeleri\(\)\.ark/);
+  assert.match(src, /const inv = arkSuz\(invHam, 'cluster_name'\);/, 'JS bekci kaldirilmis');
 });

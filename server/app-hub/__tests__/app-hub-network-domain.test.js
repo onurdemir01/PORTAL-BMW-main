@@ -2,11 +2,15 @@
 //
 // Kilitler:
 //   ND1 ozetle: prod cluster'lari arasinda farkli etkin deger -> farkli; prod disi cluster karsilastirmaya girmez;
-//       yok + intranet farkli SAYILMAZ (etkin intranet); prod yoksa tum cluster'lar (prodYok)
+//       yok = INTERNET (kullanici kurali 2026-12-01; OKUMA aninda, DB'deki eski nd_etkin 'intranet' kullanilmaz):
+//       yok + internet farkli SAYILMAZ, yok + intranet farkli; prod yoksa tum cluster'lar (prodYok)
+//   ND2b okuma aninda buyuk/kucuk harf: 'Internet' (eski satir bilinmeyen) -> var/internet, ham deger korunur
 //   ND2 ozetle: eski satir (JSON_VALUE NULL) -> olculmedi; olculmeyen cluster sayilir (eksikCluster); belirsiz /
 //       okunamadi / configmap_yok onceligi; bayat isareti; bilinmeyen deger oldugu gibi
 //   ND3 oku: SQL yalniz JSON_VALUE ile alan okur (tam sonuc_json tasinmaz), ISJSON korumasi; filtre parametreli;
 //       filtresiz liste 60 sn onbellekli
+//   ND3b cluster suzgeci (ARK): parametreli IN, onbellek anahtari suzgeci icerir (suzgecsiz App Hub listesi
+//       ayri), bos / gecersiz suzgec HATA (sessizce bos liste donmez)
 //   ND4 uc: GET /network-domain 200 sekli; gecersiz namespace / uygulama / dizi parametre 400; index.cjs router'ina
 //       bagli (Admin + AppHub gorunurlugu router'da)
 'use strict';
@@ -66,7 +70,7 @@ const internet = (c, ek = {}) =>
   });
 const ozet = (satirlar) => N.ozetle(satirlar, ix, { aralikDk: 60, simdi: SIMDI });
 
-test('ND1 ozetle: prod farki, prod disi karsilastirmaya girmez, yok+intranet ayni, prodYok', () => {
+test('ND1 ozetle: prod farki, prod disi karsilastirmaya girmez, yok=internet (okuma aninda), prodYok', () => {
   const [a] = ozet([internet('ark-prod-a'), internet('ark-prod-b'), satir('ark-test-a', 'yok')]);
   assert.deepEqual(
     [a.networkDomain, a.durum, a.prodYok, a.eksikCluster],
@@ -79,20 +83,30 @@ test('ND1 ozetle: prod farki, prod disi karsilastirmaya girmez, yok+intranet ayn
     configmap: 'musteri-ui-config',
     anahtar: 'application.json',
   });
-  const [f] = ozet([internet('ark-prod-a'), satir('ark-prod-b', 'yok', { nd_etkin: 'intranet' })]);
-  assert.deepEqual([f.networkDomain, f.durum], [null, 'farkli']);
+  // DB'deki eski satir 'yok' icin nd_etkin 'intranet' yaziyordu: OKUMA aninda internet sayilir.
   const [ayni] = ozet([
+    internet('ark-prod-a'),
+    satir('ark-prod-b', 'yok', { nd_etkin: 'intranet' }),
+  ]);
+  assert.deepEqual(
+    [ayni.networkDomain, ayni.durum, ayni.varsayilan],
+    ['internet', 'var', false],
+    'yok + internet farkli sayildi (anahtar yoksa internet)',
+  );
+  assert.equal(ayni.clusterlar.find((c) => c.cluster === 'ark-prod-b').etkin, 'internet');
+  const [f] = ozet([
     satir('ark-prod-a', 'var', { nd_deger: 'intranet', nd_etkin: 'intranet' }),
     satir('ark-prod-b', 'yok', { nd_etkin: 'intranet' }),
   ]);
-  assert.deepEqual([ayni.networkDomain, ayni.durum, ayni.varsayilan], ['intranet', 'var', false]);
+  assert.deepEqual([f.networkDomain, f.durum], [null, 'farkli'], 'yok + intranet ayni sayildi');
   const [hepYok] = ozet([
     satir('ark-prod-a', 'yok', { nd_etkin: 'intranet' }),
     satir('ark-prod-b', 'yok', { nd_etkin: 'intranet' }),
   ]);
   assert.deepEqual(
     [hepYok.networkDomain, hepYok.durum, hepYok.varsayilan],
-    ['intranet', 'yok', true],
+    ['internet', 'yok', true],
+    'anahtar yoksa internet sayilmadi',
   );
   const [test1] = ozet([internet('ark-test-a')]);
   assert.deepEqual([test1.networkDomain, test1.prodYok], ['internet', true]);
@@ -102,6 +116,37 @@ test('ND1 ozetle: prod farki, prod disi karsilastirmaya girmez, yok+intranet ayn
     satir('ark-test-a', 'yok', { nd_etkin: 'intranet' }),
   ]);
   assert.deepEqual([adla.networkDomain, adla.durum, adla.prodYok], ['internet', 'var', false]);
+});
+
+test('ND2b okuma aninda buyuk/kucuk harf duyarsiz; ham deger korunur; bilinmeyen kalir', () => {
+  // Eski satir: kod 'Internet'i bilinmeyen yazmisti; okurken bilinen deger sayilir.
+  const [eski] = ozet([
+    satir('ark-prod-a', 'bilinmeyen', { nd_deger: 'Internet' }),
+    internet('ark-prod-b'),
+  ]);
+  assert.deepEqual([eski.networkDomain, eski.durum], ['internet', 'var']);
+  assert.deepEqual(
+    [eski.clusterlar[0].durum, eski.clusterlar[0].deger, eski.clusterlar[0].etkin],
+    ['var', 'Internet', 'internet'],
+  );
+  const [buyuk] = ozet([
+    satir('ark-prod-a', 'var', { nd_deger: 'INTRANET', nd_etkin: 'INTRANET' }),
+  ]);
+  assert.deepEqual([buyuk.networkDomain, buyuk.durum], ['intranet', 'var']);
+  // Liste / CSV ham degeri gosterir: networkDomainHam buyuk harfi korur.
+  assert.equal(buyuk.networkDomainHam, 'INTRANET');
+  assert.equal(eski.networkDomainHam, 'Internet');
+  const [dmz] = ozet([satir('ark-prod-a', 'var', { nd_deger: 'DMZ', nd_etkin: 'DMZ' })]);
+  assert.deepEqual(
+    [dmz.durum, dmz.networkDomain, dmz.clusterlar[0].etkin],
+    ['bilinmeyen', 'DMZ', null],
+  );
+  // 'var' satirindaki nd_etkin de okunmaz: deger esas.
+  const [yanlisEtkin] = ozet([
+    satir('ark-prod-a', 'var', { nd_deger: 'internet', nd_etkin: 'intranet' }),
+  ]);
+  assert.equal(yanlisEtkin.networkDomain, 'internet');
+  assert.ok(!/nd_etkin/.test(N._ic.SQL), 'DB etkin alani okunuyor');
 });
 
 test('ND2 ozetle: eski satir olculmedi, eksik cluster, oncelikler, bayat, bilinmeyen', () => {
@@ -172,6 +217,35 @@ test('ND3 oku: yalniz JSON_VALUE alanlari, ISJSON, parametreli filtre, onbellek'
     { clusterIndeksi: async () => Promise.reject(new Error('x')), aralikDk: 60 },
   );
   assert.equal(y.uygulamalar[0].clusterlar[0].prod, true);
+});
+
+test('ND3b oku: cluster suzgeci parametreli; onbellek suzgec basina; bos / gecersiz suzgec hata', async () => {
+  N._ic.bosalt();
+  dbDurum.satirlar = [internet('ark-prod-a')];
+  dbDurum.sorgular = [];
+  const bag = { clusterIndeksi: async () => ix, aralikDk: 60 };
+  const sorgu = () => dbDurum.sorgular.filter((s) => s.sql.includes('FROM app_hub_ocp_filo f'));
+  const ark = await N.oku({ clusters: ['ARK-PROD-B', 'ark-prod-a', 'ark-prod-a'] }, bag);
+  assert.match(sorgu()[0].sql, /WHERE f\.cluster IN \(\$1, \$2\)$/);
+  assert.deepEqual(sorgu()[0].p, ['ark-prod-a', 'ark-prod-b']);
+  assert.deepEqual(ark.clusterSuzgeci, ['ark-prod-a', 'ark-prod-b']);
+  // Ayni suzgec (farkli yazim / sira) onbellekten; suzgecsiz liste AYRI anahtar (App Hub tum platformlar).
+  await N.oku({ clusters: ['ark-prod-b', 'ARK-PROD-A'] }, bag);
+  assert.equal(sorgu().length, 1, 'ayni suzgec onbellekten gelmedi');
+  const tum = await N.oku({}, bag);
+  assert.equal(sorgu().length, 2, 'suzgecsiz liste suzgecli onbellekten dondu');
+  assert.ok(!sorgu()[1].sql.includes('f.cluster IN'), 'App Hub listesi suzuldu');
+  assert.equal(tum.clusterSuzgeci, undefined);
+  await N.oku({ clusters: ['ark-prod-a'] }, bag);
+  assert.equal(sorgu().length, 3, 'farkli suzgec ayni onbellekten dondu');
+  // Suzgec + namespace birlikte: parametre sirasi korunur.
+  await N.oku({ clusters: ['ark-prod-a'], namespace: 'musteri-web' }, bag);
+  assert.match(sorgu()[3].sql, /WHERE f\.cluster IN \(\$1\) AND f\.namespace = \$2$/);
+  assert.deepEqual(sorgu()[3].p, ['ark-prod-a', 'musteri-web']);
+  // Bos suzgec sessizce "hic networkDomain yok" demez.
+  await assert.rejects(() => N.oku({ clusters: [] }, bag), /suzgeci bos/);
+  await assert.rejects(() => N.oku({ clusters: ['$$$'] }, bag), /suzgeci bos/);
+  await assert.rejects(() => N.oku({ clusters: 'ark-prod-a' }, bag), /liste olmali/);
 });
 
 test('ND4 uc: 200 sekli, 400 girdileri, index.cjs router baglantisi', async () => {

@@ -72,13 +72,12 @@ const UYGUNLUK: Record<NcUygunluk, { label: string; tone: Ton }> = {
 };
 const SEBEP: Record<string, string> = {
   'kuralB-intranet': "internet nginx'inde tanımlı ama networkDomain intranet",
-  'kuralB-varsayilan':
-    "internet nginx'inde tanımlı ama networkDomain anahtarı yok (varsayılan intranet)",
   'intranet-filo-internet': 'intranet sunucusunda tanımlı ama networkDomain internet',
+  'intranet-filo-varsayilan':
+    'intranet sunucusunda tanımlı ama networkDomain anahtarı yok (anahtar yoksa internet sayılır)',
   'nd-okunamadi': 'networkDomain okunamadı',
   'nd-olcum-yok': 'networkDomain hiç ölçülmedi (OCP taraması sonucu yok)',
   'nd-bayat': 'networkDomain ölçümü eski; karar verilmedi',
-  'yetki-yok': 'networkDomain yalnız Admin’e açık',
   eslesmedi: 'OCP taramasında eşleşen uygulama yok',
   'nd-farkli': "PROD cluster'ları arasında farklı",
   'nd-belirsiz': 'ConfigMap adayları farklı değer veriyor',
@@ -214,11 +213,6 @@ export function ServisEnvanter({ onOpen }: { onOpen: (host: string) => void }) {
       <KaynakUyarilari data={data} />
       <ServisBolumu filolar={data.filolar} onOpen={onOpen} />
       {data.kuralA && <KuralATablosu kuralA={data.kuralA} />}
-      {!data.kuralA && data.nd?.yetkiYok && (
-        <div className="text-xs" style={{ color: 'var(--text-muted)' }} data-testid="kural-a-yetki">
-          “İntranete dönüştürülecek” listesi ve networkDomain uygunluğu yalnız Admin’e açık.
-        </div>
-      )}
       {data.generatedAt && (
         <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
           Hesaplandı: {fmtDateTime(data.generatedAt)}
@@ -256,7 +250,7 @@ function KaynakUyarilari({ data }: { data: NcServisEnvanter }) {
           kovaları “dönüştürülecek uygulama yok” demek değildir.
         </Uyari>
       )}
-      {nd && !nd.olcumYok && !nd.okunamadi && !nd.yetkiYok && !nd.sonKosu && (
+      {nd && !nd.olcumYok && !nd.okunamadi && !nd.sonKosu && (
         <Uyari>
           App Hub OCP taramasının son koşusu bilinmiyor; networkDomain tazeliği doğrulanamadı.
         </Uyari>
@@ -293,11 +287,9 @@ interface DuzSatir {
   r: NcServisSatiri;
 }
 
-// Admin olmayana kırpılmış networkDomain (yetki-yok) sorun sayılmaz (sunucu satirSorunlu ile aynı).
+// Sunucu satirSorunlu ile aynı.
 const sorunlu = (r: NcServisSatiri) =>
-  r.tanimDurumu !== 'esit' ||
-  r.surumDurumu !== 'ayni' ||
-  (r.uygunlukSebep !== 'yetki-yok' && r.uygunluk !== 'uygun');
+  r.tanimDurumu !== 'esit' || r.surumDurumu !== 'ayni' || r.uygunluk !== 'uygun';
 
 const SERVIS_ADI: Record<string, string> = {
   '?': 'Servise bağlanamadı',
@@ -628,7 +620,6 @@ function ServisKart({
 
 function NdHucre({ r }: { r: NcServisSatiri }) {
   const n = r.networkDomain;
-  if (n.eslesme === 'yetki-yok') return <span style={{ color: 'var(--text-muted)' }}>—</span>;
   if (!n.durum) return <span style={{ color: 'var(--text-muted)' }}>eşleşmedi</span>;
   return (
     <span>
@@ -652,6 +643,26 @@ function NdHucre({ r }: { r: NcServisSatiri }) {
         </div>
       )}
     </span>
+  );
+}
+
+/**
+ * networkDomain ile uzun route sınıfı çelişiyor (Özet S1 bulgusu). Hüküm networkDomain ile verilir (kullanıcı
+ * kararı 2026-12-02); Servisler ve Özet aynı uygulamaya aynı yerleşim hükmünü verir.
+ */
+function UyumsuzIsaret({ r }: { r: NcServisSatiri }) {
+  const x = r.uyumsuzluk;
+  if (!x) return null;
+  const nd = x.beyanEksik ? `${x.nd} (anahtar yok)` : x.nd;
+  return (
+    <div
+      className="text-[10px]"
+      style={{ color: 'var(--status-warning-text)' }}
+      data-testid={`servis-uyumsuz-${r.key}`}
+      title="networkDomain ile uzun route sınıfı çelişiyor. Yerleşim hükmü networkDomain ile verilir (SPA Envanteri Özeti ile aynı tek sınıflayıcı); route yalnız uyarı."
+    >
+      uyumsuz: ND {nd} / route {x.route} · hüküm networkDomain’e göre
+    </div>
   );
 }
 
@@ -734,6 +745,7 @@ function ServisSatiri({
               {SEBEP[r.uygunlukSebep] || r.uygunlukSebep}
             </div>
           )}
+          <UyumsuzIsaret r={r} />
         </td>
       </tr>
       {acik && (

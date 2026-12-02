@@ -249,15 +249,22 @@ test('SR6 K4: RP kolonlari yalniz SPA ve internet/karisik; digerleri uygulanamaz
     A('edge-ui', 'kart-test', { termination: 'edge' }),
     A('karma-ui', 'kart-test'),
     A('karma-ui', 'kart-test', { route: 'karma-ic', termination: 'reencrypt' }),
+    A('kisa-ui', 'kart-test', { host: 'kisa-ui', termination: 'reencrypt' }),
   ];
   const cfg = [
     ...T_TANIM.map((x) => ({ ...x, application: 'intra-ui', location_path: '/intra-ui/' })),
+    ...T_TANIM.map((x) => ({ ...x, application: 'kisa-ui', location_path: '/kisa-ui/' })),
     LOC('ORNGXT33', 'kart-test', 'api-svc'),
   ];
   const b = by(run(disc, K({ cfg })));
   assert.equal(b['intra-ui'].ag, 'intranet');
   assert.equal(b['intra-ui'].rp, 'uygulanamaz');
   assert.equal(b['intra-ui'].agCelisme, true, 'reencrypt SPA internet RP de tanimli: celiski');
+  // Yalniz kisa DNS route (ag 'yok'): internet RP'de tanimi da celiski (sessizce kalkmaz).
+  assert.deepEqual(
+    [b['kisa-ui'].ag, b['kisa-ui'].rp, b['kisa-ui'].agCelisme],
+    ['yok', 'uygulanamaz', true],
+  );
   assert.equal(b['api-svc'].rp, 'uygulanamaz', 'SPA olmayana RP karari verildi');
   assert.equal(b['api-svc'].agCelisme, undefined);
   assert.equal(b['edge-ui'].ag, 'diger');
@@ -971,6 +978,8 @@ test('SR30 ayni adli uygulama iki namespace te + flat LOC: hicbir aday "tanimsiz
     assert.equal(b[k].rpNeden, 'belirsiz');
   }
   assert.equal(r.rpKapsam.belirsiz, 1);
+  // Aday uygulamalar kapsamda: birlestirici RP'si 'uygulanamaz' (intranet) adayda da tanim yok demez (EB39).
+  assert.deepEqual(r.rpKapsam.belirsizAday, ['a-test|kampanya', 'b-test|kampanya']);
   // Tek aday: zayif eslesmeyle baglanir.
   const tek = byNs(run([disc[0]], K({ cfg: [...RP.byEnv.TEST.map(IZ), flat] })))['a-test/kampanya'];
   assert.equal(tek.rp, 'tanimli');
@@ -1610,6 +1619,23 @@ test('SR47 host kipinde sampled=1 kovadan geliyorsa (pencere tam) neden yalniz "
   assert.deepEqual(l.rpIstekNeden, ['pencere']);
 });
 
+test('SR52 istek var iken de sayi alt sinirsa neden yazilir (Envanter > Internet ">= N"); tam olcumde yazilmaz', () => {
+  // Dogrulama bulgusu 2026-12-02: ortamin bir RP sunucusu taranmamisken 'var' + rpReq7 tam sayi gibi
+  // gosteriliyordu (SR29'un istek alan hali).
+  const disc = [A('odeme-ui-app-v1', 'odeme-prod')];
+  const hedef = 'odeme-ui-app-v1-odeme-prod.apps.fw.sirket.invalid';
+  const kos = (cfg, trf) => by(run(disc, K({ cfg, trf })))['odeme-ui-app-v1'];
+  const istek = [TRF('ORRVPP07', 'GLOMO-PROD', '/x/', { req_7d: 50 })];
+  const ankarasiz = PROD_ALL.filter((h) => !/^ORRVPAP0[3-6]$/.test(h)).map(IZ);
+  const eksik = kos([...ankarasiz, PRX('ORRVPP07', hedef)], istek);
+  assert.equal(eksik.rpIstek, 'var');
+  assert.equal(eksik.rpReq7, 50);
+  assert.deepEqual(eksik.rpIstekNeden, ['host-taranmadi'], 'var iken alt sinir nedeni yazilmadi');
+  const tam = kos([...PROD_ALL.map(IZ), PRX('ORRVPP07', hedef)], istek);
+  assert.equal(tam.rpIstek, 'var');
+  assert.equal(tam.rpIstekNeden, undefined, 'tam olcume alt sinir nedeni yazildi');
+});
+
 // ── K3 (2026-10-02): KARISIK DURUMDA RP ISTEGI YALNIZ KENDI ORTAMININ TANIMLARINDAN ──────
 // Baska ortamin olculmus istegi rpReq7Disi (bilgi) + ORTAM_DISI uyarisi; karari ve sayiyi
 // DEGISTIRMEZ. Eski davranis (toplama) geri gelirse asagidaki her vaka kirmiziya doner.
@@ -2234,9 +2260,7 @@ test('SR22 uc nokta: okunamadi null olur, en yeni tarama DB de secilir, onbellek
   assert.ok(src.includes('rpTanimlari(memo.detay, ns, app)'));
   // Govde KUCULTULUR ve route satirlari yalniz ?satir=1 ile gider (davranis: SR34).
   assert.ok(
-    src.includes(
-      "res.json(spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' }));",
-    ),
+    src.includes("spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' })"),
     'ana uc govdeyi spaYanitGovdesi ile kurmuyor',
   );
 });
@@ -2519,7 +2543,6 @@ test('KP5 UYGULAMA IKI ORTAMDA: oran IDDIA EDILMEZ', () => {
 test('SR-RS1 RP servisi tanimin config satirindan; yalniz kendi ortaminin tanimlarindan', () => {
   const b = by(run(T_DISC, K({ cfg: T_TANIM })));
   assert.deepEqual(b['kart-ui'].rpServis, ['KART']);
-  assert.equal(b['kart-ui'].rpServisGrup, undefined);
   assert.equal(b['bos-ui'].rpServis, undefined, 'tanimsiz uygulamada servis yazilmaz');
   // ORTAM DISI (K3): PROD RP'nin test adresine proxy'si servis listesine GIRMEZ.
   const disi = PRX('ORRVPP07', 'kart-ui-kart-test.apps-t.fw.sirket.invalid', { service: 'GLOMO' });
@@ -2531,7 +2554,7 @@ test('SR-RS1 RP servisi tanimin config satirindan; yalniz kendi ortaminin taniml
   assert.deepEqual(b2['kart-ui'].rpServis, ['KART']);
 });
 
-test('SR-RS2 yeni PROD dizin tanimi: Glomo grubunda GLOMO, diger grupta grup adi + isaret (tek ad uydurulmaz)', () => {
+test('SR-RS2 yeni PROD dizin tanimi: Glomo grubunda GLOMO; diger grupta servis adi uydurulmaz (grup etiketi yazilmaz)', () => {
   const glomoYeni = migrationGroups().find((g) => g.id === 'glomo').newHosts[0];
   const digerEski = migrationGroups().find((g) => g.id === 'other').oldHosts[0];
   const digerYeni = migrationGroups().find((g) => g.id === 'other').newHosts[0];
@@ -2547,16 +2570,71 @@ test('SR-RS2 yeni PROD dizin tanimi: Glomo grubunda GLOMO, diger grupta grup adi
   const r = run(disc, K({ cfg, dir }));
   const b = by(r);
   assert.deepEqual(b['glo-ui'].rpServis, ['GLOMO']);
-  assert.equal(b['glo-ui'].rpServisGrup, undefined, 'Glomo grubu tek servistir, isaret gerekmez');
-  assert.deepEqual(b['web-ui'].rpServis, [digerEtiket, 'WEBFORMS'].sort());
-  assert.equal(b['web-ui'].rpServisGrup, true);
+  assert.deepEqual(b['web-ui'].rpServis, ['WEBFORMS']);
+  assert.ok(!JSON.stringify(b['web-ui']).includes(digerEtiket), 'grup etiketi servis gibi yazildi');
   const t = rpTanimlari(r.rpDetay, 'odeme-prod', 'web-ui');
   const dz = t.find((d) => d.yol === 'dizin');
-  assert.equal(dz.servis, digerEtiket);
-  assert.equal(dz.servisKaynak, 'grup');
+  assert.equal(dz.servis, '');
+  assert.equal(dz.servisKaynak, undefined);
+  const gt = rpTanimlari(r.rpDetay, 'odeme-prod', 'glo-ui').find((d) => d.yol === 'dizin');
+  assert.equal(gt.servis, 'GLOMO');
+  assert.equal(gt.servisKaynak, 'grup');
   const px = t.find((d) => d.yol === 'proxy');
   assert.equal(px.servis, 'WEBFORMS');
   assert.equal(px.servisKaynak, undefined);
+});
+
+// RP FILOSU (2026-12-02): yeni PROD Glomo disi dizin taniminin servis adi bos (uydurulmaz); Glomo grubu 'GLOMO'.
+// Uygulamalar'in Glomo kapsam secicisi kalkti (kullanici karari): filo uyeligi (rpFilo) yanita YAZILMAZ;
+// filoOf yalniz servis adi yedegi icin kalir.
+test('SR-RS4 Glomo disi yeni PROD dizini: servis bos, GLOMO grubu GLOMO; rpFilo yanitta yok', () => {
+  const { _filoOf: filoOf } = require('../spa-rp.cjs');
+  const glomoYeni = migrationGroups().find((g) => g.id === 'glomo').newHosts[0];
+  const digerYeni = migrationGroups().find((g) => g.id === 'other').newHosts[0];
+  const disc = [A('glo-ui', 'odeme-prod'), A('web-ui', 'odeme-prod')];
+  const dir = [DIZIN(glomoYeni, 'odeme-prod', 'glo-ui'), DIZIN(digerYeni, 'odeme-prod', 'web-ui')];
+  const b = by(run(disc, K({ dir })));
+  assert.equal(b['web-ui'].rp, 'tanimli');
+  assert.equal(b['web-ui'].rpServis, undefined, 'Glomo disi grubun servis adi uyduruldu');
+  assert.deepEqual(b['glo-ui'].rpServis, ['GLOMO']);
+  for (const app of ['web-ui', 'glo-ui'])
+    assert.ok(!('rpFilo' in b[app]), `${app}: kullanilmayan rpFilo alani yanita yazildi`);
+  const tanimlar = run(disc, K({ dir })).rpDetay;
+  for (const app of ['web-ui', 'glo-ui'])
+    for (const d of rpTanimlari(tanimlar, 'odeme-prod', app))
+      assert.ok(!('filo' in d), `${app}: kullanilmayan filo alani tanima yazildi`);
+  // Tasima grubunda olmayan RP (or. non-PROD): filo yok.
+  const RP = {
+    groups: [
+      { id: 'glomo', newHosts: ['NGXG1'] },
+      { id: 'other', newHosts: ['NGXO1'] },
+    ],
+  };
+  assert.deepEqual(
+    ['NGXG1', 'ngxo1', 'ORNGXT01'].map((h) => filoOf(h, RP)),
+    ['glomo', 'nonglomo', ''],
+  );
+});
+
+// SERVIS ADI NORMALIZASYONU (kullanici karari 2026-12-02): ortam / ARK eki atilir; NON-GLOMO etiketi servis degil.
+test('SR-RS3 servis adi normalize: -ARK-DEV / -ARK eki atilir, NON-GLOMO etiketi servis sayilmaz', () => {
+  const { _servisOf: servisOf } = require('../spa-rp.cjs');
+  const RP = { groups: [] };
+  assert.deepEqual(servisOf('ORNEKDIGITAL-ARK', 'ORNGXT01', RP, ''), { servis: 'ORNEKDIGITAL' });
+  assert.deepEqual(servisOf('ornekdigital-ark-dev', 'ORNGXT01', RP, ''), {
+    servis: 'ORNEKDIGITAL',
+  });
+  assert.deepEqual(
+    servisOf('WEBFORMS', 'ORNGXP01', RP, 'NON-GLOMO'),
+    { servis: 'WEBFORMS' },
+    'NON-GLOMO etiketi tanim adini ezdi',
+  );
+  assert.deepEqual(servisOf('', 'ORNGXP01', RP, 'nonglomo'), { servis: '' });
+  assert.deepEqual(
+    servisOf('KART-PROD', 'ORNGXP01', RP, 'kart'),
+    { servis: 'KART' },
+    'ayni servisin farkli yazimi etiket sayildi',
+  );
 });
 
 // ESKI SUNUCULAR (2026-11-12, dogrulama bulgusu): SPA Kesfi ucu da eski sunucularin RP

@@ -38,8 +38,6 @@
 // apply OK yazilmis (ns, app, sunucu) hedeften cikar (aday listesi gece dizin taramasina kadar 'yok' der).
 'use strict';
 
-const { imajCoz } = require('../../shared/ocpImaj.cjs');
-
 const REGISTRY_KEY = 'spa_package_install';
 const STATS_KEY = 'spa_package_install_result';
 const PLATFORM = 'spa-package-install';
@@ -79,7 +77,6 @@ const UYARI_KUMESI = new Set(UYARI_KODLARI);
 
 const NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 const APP_RE = /^[A-Za-z0-9]([-A-Za-z0-9._]*[A-Za-z0-9])?$/;
-const VER_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const HOST_RE = /^[A-Z0-9-]{3,32}$/;
 // Route host'u: playbook girdi kapisi (spi_config_url_re) ve spa_package_host.sh ile ayni desen
 // (https://<host>/config). En az bir nokta ve harfle baslayan son etiket: IP literal'i, localhost ve
@@ -161,44 +158,39 @@ function katalogUyarisi(prod, katalogYok, katalogHata) {
   return null;
 }
 
-/** Tek okumanin kosan surumu: ana nesnenin <ns>/<app>:<etiket> imaji. */
+/**
+ * Tek okumanin kosan surumu: ana nesnenin <ns>/<app>:<etiket> imaji. Kural Nginx Hub SPA Ozeti ile ORTAK
+ * (app-hub/ocp-surum.cjs anaImajEtiketi): iki ekran "kosan etiket"te ayrismaz; burada yalniz uyari metni.
+ */
 function okumaSurumu(okuma, ns, app) {
   const temel = { cluster: T(okuma.cluster), alinma: okuma.alinma || null };
-  const ana = require('../app-hub/filo.cjs').anaNesne(okuma.nesneler);
-  const imajlar = (ana?.containerlar || []).map((c) => c.imaj).filter(Boolean);
-  const eslesenler = imajlar.filter((i) => {
-    const p = imajCoz(i);
-    return L(p.namespace) === L(ns) && L(p.uygulama) === L(app);
-  });
-  const eslesen = eslesenler[0];
+  const e = require('../app-hub/ocp-surum.cjs').anaImajEtiketi(okuma.nesneler, ns, app);
   // Uygulama imaji ana nesnenin birden cok container'inda farkli etiketle kosuyorsa hangi paketin
   // kurulacagi belli degil: surum verilmez (surum-farkli engeli).
-  const etiketler = [...new Set(eslesenler.map((i) => imajCoz(i).etiket || i))];
-  if (etiketler.length > 1)
+  if (e.kod === 'surum-farkli')
     return {
       ...temel,
       hata: uyari(
         'surum-farkli',
-        `${temel.cluster}: uygulama imajı birden çok etiketle koşuyor (${etiketler.join(', ')})`,
+        `${temel.cluster}: uygulama imajı birden çok etiketle koşuyor (${e.etiketler.join(', ')})`,
         true,
       ),
     };
-  if (!eslesen) {
-    const liste = imajlar.join(', ') || 'imaj yok';
+  if (e.kod === 'imaj-yolu-farkli') {
+    const liste = e.imajlar.join(', ') || 'imaj yok';
     return { ...temel, hata: uyari('imaj-yolu-farkli', `${temel.cluster}: ${liste}`, true) };
   }
-  const p = imajCoz(eslesen);
-  if (p.digest || !p.etiket)
-    return {
-      ...temel,
-      hata: uyari('etiketsiz', `${temel.cluster}: ${eslesen} (digest ya da etiket yok)`, true),
-    };
-  if (!VER_RE.test(p.etiket))
+  if (e.kod === 'etiketsiz' && e.alt === 'bicim')
     return {
       ...temel,
       hata: uyari('etiketsiz', `${temel.cluster}: etiket paket sürümü biçimine uymuyor`, true),
     };
-  return { ...temel, imaj: eslesen, etiket: p.etiket, hata: null };
+  if (e.kod === 'etiketsiz')
+    return {
+      ...temel,
+      hata: uyari('etiketsiz', `${temel.cluster}: ${e.imaj} (digest ya da etiket yok)`, true),
+    };
+  return { ...temel, imaj: e.imaj, etiket: e.etiket, hata: null };
 }
 
 function enYeni(liste) {
