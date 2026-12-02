@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (bağımlılıklar: 7 günü dolmuş tüm güncellemeler, 2026-12-02, PR-P1)
+
+- `npm update --save --before=<bugün−7 gün>`: 83 alt paket sürümü ve `@types/react` 19.3.3. Paket aralıkları kurulu sürümlere çekildi (`express` ^5.3.0, `react` / `react-dom` ^19.3.1, `compression` ^1.8.2).
+- `--before` geçmişe dönük çözümleme yaptığı için güvenlik istisnasıyla alınmış `cross-spawn` 7.1.0'ı 7.0.6'ya geri düşürüyordu (kritik zafiyet geri gelirdi). Yeniden 7.1.0'a alındı; geri düşen başka paket yok (`ansi-styles` yalnız yer değiştirdi).
+- Daha yeni sürümler (`eslint` 10.16, `vite` 8.4.1, `mssql` 12.8.4 …) 7 günü doldurunca sonraki dilimde.
+
 ### Fixed (Application Hub: uygulama detayı 15-20 sn'de açılıyordu, 2026-12-02)
 
 - **Ölçüm:** `GET /api/app-hub/uygulama/:tip/:ad` adım başına süreleri `Server-Timing` başlığında (DevTools › Network › Timing) ve gövdede `sureler` alanında taşır: JBoss `mw`, `discover` (filo okuması taze / ortak / önbellek), `retirement`, `assessment` (Server Hub değerlendirmesi önbellek / bayat / taze + yaşı), `kapasite`, `jvmAgir`; WAS `was`, `kapasite`, `uygulamaEnvanteri`, `web`; OpenShift `clusterKatalogu`, `envanter`, `route`, `kullanim`, `ocpOnbellek`, `canliVeFilo`. Toplam 2 sn'yi aşarsa sunucu logunda tek satır `[AppHub] yavas detay tip=… ad=… toplam_ms=… adimlar=…`. Başlıkta küçük "okuma N,N sn" (ipucunda adım dökümü); önbellekten gelen yanıt "önbellekten" der ve `okundu` artık verinin üretildiği anı yazar ("şimdi okundu" demez).
