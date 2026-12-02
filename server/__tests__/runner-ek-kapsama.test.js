@@ -3,6 +3,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const { sahteSir } = require('./fixtures/sahte-sir.cjs');
+const SAHTE_OAUTH_ACCESS_TOK = sahteSir('oauth-access');
+const SAHTE_V_TOKEN_ABC = sahteSir('v');
+const SAHTE_SECRET_PASS = sahteSir('secret');
+const SAHTE_PW = sahteSir('pw');
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
@@ -46,7 +51,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
 
       if (p === '/api/o/token/' && req.method === 'POST') {
         if (oauthBehavior === 'ok_first')
-          return sendJson(200, { access_token: 'oauth-access-tok' });
+          return sendJson(200, { access_token: SAHTE_OAUTH_ACCESS_TOK });
         return sendJson(400, { error_description: 'oauth primary rejected' });
       }
       if (p === '/o/token/' && req.method === 'POST') {
@@ -56,7 +61,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
         (p === '/api/v2/tokens/' || p === '/api/controller/v2/tokens/') &&
         req.method === 'POST'
       ) {
-        return sendJson(200, { token: 'v2-token-abc', expires: '2099-01-01T00:00:00Z' });
+        return sendJson(200, { token: SAHTE_V_TOKEN_ABC, expires: '2099-01-01T00:00:00Z' });
       }
       if (p === '/api/v2/me/' || p === '/api/controller/v2/me/') {
         if (u.searchParams.get('empty') === '1') return sendJson(200, { results: [] });
@@ -273,7 +278,7 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   assert.equal(runner.isConfigured(), false);
   process.env.AWX_URL = awxBase;
   process.env.AWX_USER = 'svc';
-  process.env.AWX_PASSWORD = 'secret-pass';
+  process.env.AWX_PASSWORD = SAHTE_SECRET_PASS;
   assert.equal(runner.isConfigured(), true);
 
   // Legacy single-AWX path: listTemplates, launchJob, getJobStatus, getJobOutput
@@ -294,14 +299,14 @@ test('server/ansible/runner: legacy AWX, OAuth2/v2 token fallbacks, and multi-se
   process.env.AWX_1_URL = awxBase;
   process.env.AWX_1_NAME = 'AWX-Primary';
   process.env.AWX_1_USER = 'svc';
-  process.env.AWX_1_PASSWORD = 'pw';
+  process.env.AWX_1_PASSWORD = sahteSir('pw');
   process.env.AWX_1_CLIENT_ID = 'cid';
   process.env.AWX_1_CLIENT_SECRET = 'csec';
 
   process.env.AWX_2_URL = awxBase;
   process.env.AWX_2_NAME = 'AWX-OAuth';
   process.env.AWX_2_USER = 'svc2';
-  process.env.AWX_2_PASSWORD = 'pw2';
+  process.env.AWX_2_PASSWORD = SAHTE_PW;
   process.env.AWX_2_CLIENT_ID = 'cid2';
   process.env.AWX_2_CLIENT_SECRET = 'csec2';
 

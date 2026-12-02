@@ -35,6 +35,8 @@ const ocp = require('../ocp.cjs');
 const audit = require('../../audit.cjs');
 const restrictions = require('../restrictions.cjs');
 const adminData = require('../admin.cjs');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_OTURUM = sahteSir('oturum-');
 
 const asil = {
   query: db.query,
@@ -70,7 +72,7 @@ let denetimHatasi;
 beforeEach(() => {
   isler = {};
   sonraki = {};
-  satir = { request_id: 'r1', username: 'ali', session_token: 'oturum-1', state: 'transferring' };
+  satir = { request_id: 'r1', username: 'ali', session_token: SAHTE_OTURUM, state: 'transferring' };
   cagri = {
     update: [],
     token: [],
@@ -316,7 +318,7 @@ test('IS4 tekil arşiv: token (varsayılan dosya adı, yedek dizin), istek ready
     {
       requestId: 'r1',
       username: 'ali',
-      sessionToken: 'oturum-1',
+      sessionToken: SAHTE_OTURUM,
       stagedPath: '/sw/logx/r1.zip',
       filename: 'logs.zip',
       sizeBytes: 2048,

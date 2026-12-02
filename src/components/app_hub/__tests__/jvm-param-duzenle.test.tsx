@@ -21,6 +21,7 @@ import {
   duzenlemeBaslangici,
   eslesenler,
 } from '@/components/app_hub/jvmParam';
+import { sahteSir } from '@/test/sahteSir';
 
 const ac = (onDegisti = vi.fn()) => {
   render(
@@ -50,7 +51,7 @@ describe('JVM parametresi', () => {
     );
     expect(sunucu).toContain(JVMOPT_RE.source);
     expect(sunucu).toContain(JVMOPT_YASAK_RE.source);
-    expect(parametreHatasi('-Ddb.password=x')).toMatch(/Parola/);
+    expect(parametreHatasi(`-Ddb.password=${sahteSir()}`)).toMatch(/Parola/);
     expect(parametreHatasi('-Dx=a b')).toMatch(/Tek parametre/);
     expect(parametreHatasi('-Dx=***')).toMatch(/Maskeli/);
     expect(parametreHatasi('-XX:OnOutOfMemoryError=x')).toMatch(/değiştirilemez/);

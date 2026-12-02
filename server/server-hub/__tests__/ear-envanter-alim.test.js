@@ -32,6 +32,9 @@ const { spawnSync } = require('node:child_process');
 
 const alim = require('../ear-envanter-alim.cjs');
 const F = require('./fixtures/ear-envanter.cjs');
+const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi deger her kosuda uretilir (repoda sabit parola yok).
+const SIZMA = `SIZMA_${rastgele(8)}`;
 
 const TARAYICI = path.join(
   __dirname,
@@ -521,7 +524,7 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
           boyut: 12,
           mtime: 1700000000,
           hedef: '',
-          fazla: 'SIZMA',
+          fazla: SIZMA,
         },
         { kok: '/vhosting', ad: 'Y', tip: 'Q', boyut: 'abc', mtime: -5 },
       ],
@@ -533,12 +536,12 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
           domain: 'OKUNDU',
           host: 'TUHAF',
           sunucular: [
-            { ad: 'J1', grup: 'g', auto_start: false, parola: 'SIZMA' },
+            { ad: 'J1', grup: 'g', auto_start: false, parola: SIZMA },
             { ad: 'J2', grup: 'g' },
           ],
           gruplar: [{ ad: 'g', deploymentlar: [{ ad: 'A.ear', acik: false }] }],
-          deploymentlar: [{ ad: 'A.ear', tur: 'ACIK', yol: '/vhosting/A.ear', sha1: 'SIZMA' }],
-          ozellikler: { sifre: 'SIZMA' },
+          deploymentlar: [{ ad: 'A.ear', tur: 'ACIK', yol: '/vhosting/A.ear', sha1: SIZMA }],
+          ozellikler: { sifre: SIZMA },
         },
       ],
     },
@@ -562,14 +565,14 @@ test('EA12 surum 2 alanlari: kok girdileri, XML ozeti, EAR -> JVM eslemesi', () 
             auto_start: false,
             deployment_acik: false,
             kurulum: '/usr/jboss/AppServer',
-            gizli: 'SIZMA',
+            gizli: SIZMA,
           },
         ],
       },
     },
   );
   for (const v of [k.host.kok_girdileri, k.host.xml_ozeti, k.uygulamalar[0].xml_eslesme])
-    assert.ok(!v.includes('SIZMA'), `bilinmeyen alan DB'ye gitti: ${v.slice(0, 200)}`);
+    assert.ok(!v.includes(SIZMA), `bilinmeyen alan DB'ye gitti: ${v.slice(0, 200)}`);
   const kg = JSON.parse(k.host.kok_girdileri);
   assert.deepEqual(kg.girdiler[1], {
     kok: '/vhosting',
@@ -720,19 +723,19 @@ test('EA12b kullanim kaniti (surum 4): beyaz liste, cmdline benzeri alan atilir,
         comm: 'node' + 'x'.repeat(100),
         kullanici: 'was' + 'y'.repeat(100),
         nasil: 'cwd',
-        cmdline: 'node server.js --password=SIZMA',
-        args: ['SIZMA'],
+        cmdline: `node server.js --password=${SIZMA}`,
+        args: [SIZMA],
       },
       { pid: 'abc', comm: 'kotu', nasil: 'cwd' },
       { pid: 12, comm: 'java', kullanici: '0', nasil: 'UYDURMA' },
     ],
     son_yazma: 1795384380,
     not: 'n',
-    cmdline: 'SIZMA',
-    ortam: { PAROLA: 'SIZMA' },
+    cmdline: SIZMA,
+    ortam: { PAROLA: SIZMA },
   });
   assert.ok(
-    !JSON.stringify(ham).includes('SIZMA'),
+    !JSON.stringify(ham).includes(SIZMA),
     `cmdline / bilinmeyen alan DB'ye gitti: ${JSON.stringify(ham)}`,
   );
   assert.deepEqual(Object.keys(ham.kullanim).sort(), [

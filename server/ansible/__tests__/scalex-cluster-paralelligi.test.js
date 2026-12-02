@@ -28,6 +28,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const { SCALEX_PKG: PKG } = require('../paths.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const APP = path.join(PKG, 'scalex_app');
 const DISC = path.join(APP, 'tasks', 'discovery');
 
@@ -116,7 +117,7 @@ function paralelKostur({
       discovery_async_seconds_effective: asyncSaniye,
       discovery_mode_effective: 'workloads',
       username: 'svcac',
-      pf_sifre: 'gizli',
+      pf_sifre: sahteSir(),
       oc_namespace: 'ns1',
       oc_namespaces_effective: ['ns1'],
       target_app_list: [],

@@ -52,6 +52,8 @@ const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const IPTAL_EDILMIS = sahteSir('IPTAL-EDILMIS-');
 
 for (const k of Object.keys(process.env)) {
   if (/^AWX_/.test(k) || /^(HTTPS?_PROXY|https?_proxy)$/.test(k)) delete process.env[k];
@@ -1085,7 +1087,7 @@ test('TK17 runner sozlesmesi: authToken 401 -> cancelTokenInvalid + kalici + "IP
     () =>
       runner.cancelJobOnServer(1, 1700, {
         kind: 'job',
-        authToken: 'IPTAL-EDILMIS-TOKEN-77',
+        authToken: IPTAL_EDILMIS,
         authOwner: 'onurdemir3',
       }),
     /** @param {any} e */ (e) => {
@@ -1093,7 +1095,7 @@ test('TK17 runner sozlesmesi: authToken 401 -> cancelTokenInvalid + kalici + "IP
       assert.equal(e.cancelTokenInvalid, true);
       assert.equal(e.permanent, true);
       assert.match(fold(e.message), /IPTAL TOKEN'I GECERSIZ \(AWX 401; token sahibi onurdemir3\)/);
-      assert.ok(!e.message.includes('IPTAL-EDILMIS-TOKEN-77'), 'token degeri hata mesajina sizdi');
+      assert.ok(!e.message.includes(IPTAL_EDILMIS), 'token degeri hata mesajina sizdi');
       return true;
     },
   );
@@ -1429,7 +1431,7 @@ test('TK22 adres baglamasi olmayan kayit KULLANILMAZ (ilk kullanimda baglanmaz):
   // (ayni host, farkli taban) da ayri adres sayilir.
   assert.equal(
     tokenStore.serverFingerprint({
-      url: 'https://u:p@AWX.Example:8443/eski/yol',
+      url: `https://u:${sahteSir()}@AWX.Example:8443/eski/yol`,
       apiBase: 'api/controller/v2/',
     }),
     'https://awx.example:8443/api/controller/v2',

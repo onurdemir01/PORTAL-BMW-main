@@ -8,6 +8,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const ws = require('../was-state.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 test('WT1 durum tablosu (tasarim 3) satir satir', () => {
   const t = [
@@ -273,17 +274,18 @@ test('WT8 kesif yasi: 15 dk siniri, okunamayan zaman GECERSIZ', () => {
 
 test('WT9 islem sonucu: tanimsiz sonuc OLCULEMEDI, sirlar maskelenir', () => {
   assert.equal(ws.parseOpResult(null), null);
+  const [p1, p2] = [sahteSir('S3cr3t'), sahteSir()];
   const r = ws.parseOpResult({
     result: 'BASARILI',
     before: 'RUNNING',
     after: 'stopped',
-    steps: [{ step: 'stop', status: 'OK', msg: 'stopServer -password S3cr3t -user x' }],
-    line: 'RESULT\tstop\tOK\tRUNNING\tSTOPPED\tpassword=abc',
+    steps: [{ step: 'stop', status: 'OK', msg: `stopServer -password ${p1} -user x` }],
+    line: `RESULT\tstop\tOK\tRUNNING\tSTOPPED\tpassword=${p2}`,
   });
   assert.equal(r.result, 'OLCULEMEDI');
   assert.equal(r.before, 'RUNNING');
   assert.equal(r.after, 'OLCULEMEDI');
-  assert.doesNotMatch(JSON.stringify(r), /S3cr3t|=abc/);
+  assert.ok(!JSON.stringify(r).includes(p1) && !JSON.stringify(r).includes(p2));
   // Playbook'un geri donus yolu (girdi kapisi / erisilemeyen host) once/sonra icin '-'
   // yazar: olcum yapilmadi -> bos; asla STOPPED ya da RUNNING degil.
   const fb = ws.parseOpResult({ result: 'FAIL', before: '-', after: ' - ', steps: [] });

@@ -26,6 +26,8 @@ const session = require('express-session');
 
 const bel = require('../oturum-belirteci.cjs');
 const cerez = require('../oturum-cerezi.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
 
 const sunucular = [];
 after(() => sunucular.forEach((s) => s.close()));
@@ -116,7 +118,7 @@ test('BT2 anahtar degisse de oturum bulunur (yeniden baslatma + yeni rastgele an
 
 test('BT3 DB`deki ozet cereze konamaz — gecerli anahtar bilinse bile', async () => {
   const store = new session.MemoryStore();
-  const secret = 'saldirganin-da-bildigi-anahtar';
+  const secret = sahteSir('saldirganin-');
   const url = await uygulama(store, secret);
   const g = await fetch(`${url}/giris`, { method: 'POST' });
   const { sid } = await g.json(); // DB / denetim kaydindan okunabilen deger
@@ -237,7 +239,7 @@ test('BT8 gercek initAuth: belirtec cerezi, /me, oturum listesi, cikis', async (
   const env = {
     SESSION_STORE: 'memory',
     LOCAL_USER: 'yereluser',
-    LOCAL_USER_PASS: 'Guclu-Sifre-123!',
+    LOCAL_USER_PASS: SAHTE_GUCLU_SIFRE,
     LDAP_URL: undefined,
     SESSION_SECRET: undefined,
     SESSION_COOKIE_NAME: undefined,
@@ -255,7 +257,7 @@ test('BT8 gercek initAuth: belirtec cerezi, /me, oturum listesi, cikis', async (
     const g = await fetch(`${url}/api/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'yereluser', password: 'Guclu-Sifre-123!' }),
+      body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE }),
     });
     assert.equal(g.status, 200);
     const c = cerezDegeri(g);

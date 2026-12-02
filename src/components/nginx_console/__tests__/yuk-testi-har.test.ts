@@ -29,6 +29,7 @@ import {
   type HarGirdisi,
   type SenaryoSatiri,
 } from '../yukTesti/harSenaryo';
+import { rastgele } from '@/test/sahteSir';
 
 const HOST = 'glomo-test.fw.ornekbanka.invalid';
 const H = `https://${HOST}`;
@@ -463,7 +464,8 @@ describe('harSenaryo — Portal kapilari', () => {
   it('HS12 yoldaki ";" parametresi (;jsessionid) tekillestirmeden once atilir, ayri sayilir, hicbir ciktiya girmez', () => {
     expect(yolParametresiniAt('/a;jsessionid=X/b.js')).toEqual({ yol: '/a/b.js', atildi: true });
     expect(yolParametresiniAt('/a/b.js')).toEqual({ yol: '/a/b.js', atildi: false });
-    const TOKEN = '8F3A2B9C0D1E2F3A4B5C6D7E8F9A0B1C';
+    // Oturum kimligi her kosuda uretilir (repoda sabit belirtec yok).
+    const TOKEN = rastgele(32, '0123456789ABCDEF');
     const r = senaryoUret(
       [
         har({

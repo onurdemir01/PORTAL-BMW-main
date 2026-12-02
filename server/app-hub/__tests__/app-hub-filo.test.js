@@ -47,6 +47,18 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const Module = require('node:module');
 const { spawnSync } = require('node:child_process');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const SS = {
+  CM: sahteSir('gizliCM'),
+  Duz: sahteSir('gizliDuz'),
+  Yok: sahteSir('gizliYok'),
+  Sys: sahteSir('gizliSys'),
+  g1: sahteSir('gizli1'),
+  g2: sahteSir('gizli2'),
+  cok: sahteSir('cokgizli'),
+  parola: sahteSir('parola-'),
+};
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DIZIN = path.join(ROOT, 'server', 'ansible', 'playbooks', 'bmw_portal', 'app_hub');
@@ -79,7 +91,7 @@ const CM_KAYITLARI = (ns) =>
       'api-config',
       'application.json',
       JSON.stringify(
-        { common: { networkDomain: 'internet', configType: 'common' }, dbPassword: 'gizliCM' },
+        { common: { networkDomain: 'internet', configType: 'common' }, dbPassword: SS.CM },
         null,
         2,
       ),
@@ -88,9 +100,9 @@ const CM_KAYITLARI = (ns) =>
       ns,
       'duz',
       'application.json',
-      '{"app_properties.common.networkDomain":"intranet","configType":"common","apiKey":"gizliDuz"}',
+      `{"app_properties.common.networkDomain":"intranet","configType":"common","apiKey":"${SS.Duz}"}`,
     ),
-    cmRaw(ns, 'anahtarsiz', 'application.json', '{"x":"gizliYok"}'),
+    cmRaw(ns, 'anahtarsiz', 'application.json', `{"x":"${SS.Yok}"}`),
     cmRaw(ns, 'eski-cfg', 'config.json', '{\n\t"networkDomain" :\n\t"internet"\n}'),
     ['CMRAW', ns, 'buyuk', 'application.json', '300000', ''].join(T),
     cmRaw(
@@ -137,9 +149,9 @@ function sahteOcKur({
         'app',
         'JAVA_OPTS',
         'deger',
-        '-Xmx1g -Ddb.password=gizli1 -Djavahost=gizli2 -Duser.timezone=UTC',
+        `-Xmx1g -Ddb.password=${SS.g1} -Djavahost=${SS.g2} -Duser.timezone=UTC`,
       ].join(T),
-      ['ENVRAW', ns, 'Deployment', 'api', 'app', 'DB_PASSWORD', 'deger', 'cokgizli'].join(T),
+      ['ENVRAW', ns, 'Deployment', 'api', 'app', 'DB_PASSWORD', 'deger', SS.cok].join(T),
       ['ENVRAW', ns, 'Deployment', 'api', 'app', 'JAVA_TOOL_OPTIONS', 'ref', 'secret:jto'].join(T),
       ['VOL', ns, 'Deployment', 'api', 'api-config'].join(T),
       '',
@@ -147,7 +159,7 @@ function sahteOcKur({
   fs.writeFileSync(
     path.join(dir, 'cm.txt'),
     CM_KAYITLARI('musteri') +
-      cmRaw('openshift-x', 'sys', 'application.json', '{"s":"gizliSys"}') +
+      cmRaw('openshift-x', 'sys', 'application.json', `{"s":"${SS.Sys}"}`) +
       '\n',
   );
   fs.writeFileSync(path.join(dir, 'cm-musteri.txt'), CM_KAYITLARI('musteri'));
@@ -215,7 +227,7 @@ function betikKos(secenek = {}, ekEnv = {}) {
   try {
     const r = spawnSync('bash', [ux(BETIK)], {
       encoding: 'utf8',
-      input: 'parola-x\n',
+      input: `${SS.parola}\n`,
       env: {
         ...process.env,
         OC_BIN: ux(oc),
@@ -275,7 +287,7 @@ test(
     const jo = env.find((l) => l.split('\t')[5] === 'JAVA_OPTS');
     assert.match(jo, /-Xmx1g -Ddb\.password=\*\*\* -Djavahost=\*\*\* -Duser\.timezone=UTC$/);
     assert.equal(env.find((l) => l.split('\t')[5] === 'JAVA_TOOL_OPTIONS').split('\t')[6], 'ref');
-    for (const sir of ['gizli1', 'gizli2', 'cokgizli', 'parola-x'])
+    for (const sir of [SS.g1, SS.g2, SS.cok, SS.parola])
       assert.ok(!r.stdout.includes(sir) && !r.kayit.includes(sir), `sir sizdi: ${sir}`);
     assert.match(
       r.kayit,
@@ -301,8 +313,8 @@ test(
       /^login --server=https:\/\/api\.x:6443 --username=u --insecure-skip-tls-verify=true$/m,
     );
     // Parola oc'ye STDIN'den gider (argv `ps`'te herkese gorunur; 2026-11-22, kanarya: ilk saatlik kosu).
-    assert.equal(r.loginStdin, 'parola-x', "parola oc login'e stdin ile ulasmadi");
-    assert.ok(!r.calls.includes('parola-x'), "parola oc argv'sinde");
+    assert.equal(r.loginStdin, SS.parola, "parola oc login'e stdin ile ulasmadi");
+    assert.ok(!r.calls.includes(SS.parola), "parola oc argv'sinde");
     assert.ok(r.kubeconfig, 'oc login KUBECONFIG gormedi');
   },
 );
@@ -1460,7 +1472,7 @@ test(
       ['CMND', 'musteri', 'garip', 'application.json', 'var', 'dmz', 'ic_ice'].join(T),
       ['CMND', 'musteri', 'gecersiz', 'application.json', 'gecersiz', '-', 'ic_ice'].join(T),
     ]);
-    for (const sir of ['gizliCM', 'gizliDuz', 'gizliYok', 'gizliSys', 'dbPassword', 'CMRAW'])
+    for (const sir of [SS.CM, SS.Duz, SS.Yok, SS.Sys, 'dbPassword', 'CMRAW'])
       assert.ok(
         !r.stdout.includes(sir) && !r.kayit.includes(sir),
         `ConfigMap icerigi sizdi: ${sir}`,
@@ -1489,7 +1501,7 @@ test(
     assert.ok(/get configmap -n musteri/.test(y.calls), y.calls);
     assert.ok(!/configmap -n openshift-monitoring/.test(y.calls), 'sistem namespace okundu');
     assert.equal(cmndSatirlari(y.kayit).length, 8);
-    for (const sir of ['gizliCM', 'gizliDuz', 'CMRAW'])
+    for (const sir of [SS.CM, SS.Duz, 'CMRAW'])
       assert.ok(!y.stdout.includes(sir) && !y.kayit.includes(sir), `geri donuste sizdi: ${sir}`);
   },
 );

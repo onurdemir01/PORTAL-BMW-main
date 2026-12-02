@@ -24,6 +24,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import LongJobCancelPanel from '@/components/admin/tabs/LongJobCancelPanel';
+import { sahteSir } from '@/test/sahteSir';
 
 type Route = (url: string, init?: RequestInit) => unknown;
 const json = (body: unknown, status = 200) =>
@@ -214,7 +215,8 @@ const TANIMLI = {
   invalid: false,
   invalidInfo: null,
 };
-const SIR = 'KISISEL-onur-9e8d7c6b5a41';
+// Kisisel iptal belirteci her kosuda uretilir (repoda sabit belirtec yok).
+const SIR = sahteSir('KISISEL-');
 
 let calls: { url: string; method: string; body?: string }[] = [];
 function mockFetch(over: Partial<Record<string, Route>> = {}) {

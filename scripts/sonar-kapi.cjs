@@ -1,7 +1,8 @@
 // scripts/sonar-kapi.cjs — SonarQube kalite kapisi (kalite kapisi K13; docs/KALITE-KAPILARI.md).
 //   npm run kapi:sonar                  calisan bir SonarQube'a (SONAR_HOST_URL) tarar, kapiyi bekler
 //   node scripts/sonar-kapi.cjs --docker   sunucu yoksa yerelde konteyner baslatir (Docker gerekir)
-//   node scripts/sonar-kapi.cjs --ci       CI: taze konteyner (admin/admin) -> parola + jeton uretir
+//   node scripts/sonar-kapi.cjs --ci       CI: taze konteyner (fabrika parolasi SONAR_ILK_PAROLA'dan) ->
+//                                           rastgele parola + jeton uretir
 //   ... --kurumsal                          ek olarak KURUMSAL TAKLIT (K15): kurumun siniflandirmasi ve
 //                                           kural profiliyle (kalite/kurumsal-sonar.json) ayri projeye
 //                                           tarar; kapi K13 ile ayni, inceleme kaydi uygulanmaz ve
@@ -250,11 +251,19 @@ async function kimlik(host, ci) {
     return { yetki: `Bearer ${process.env.SONAR_TOKEN}`, jeton: process.env.SONAR_TOKEN };
   let parola = process.env.SONAR_ADMIN_PASSWORD;
   if (!parola && ci) {
-    // Taze konteyner: varsayilan parola tek kullanimlik; kosu boyunca rastgele bir parolaya cevrilir.
+    // Taze konteyner: fabrika parolasi tek kullanimlik; kosu boyunca rastgele bir parolaya cevrilir.
+    // Fabrika parolasi koda yazilmaz (repoda parola yok, sir taramasi K18): yerelde `.env`
+    // (git disi), CI'da depo sirri SONAR_ILK_PAROLA verir.
+    const ilk = process.env.SONAR_ILK_PAROLA;
+    if (!ilk)
+      throw new Error(
+        "--ci icin SONAR_ILK_PAROLA gerekli (taze konteynerin fabrika parolasi; yerelde .env, CI'da depo sirri)",
+      );
     parola = `K${crypto.randomBytes(18).toString('base64url')}9!`;
-    await istemci(host, `Basic ${Buffer.from('admin:admin').toString('base64')}`)(
+    const ilkYetki = Buffer.from(`admin:${ilk}`).toString('base64');
+    await istemci(host, `Basic ${ilkYetki}`)(
       '/api/users/change_password',
-      { login: 'admin', previousPassword: 'admin', password: parola },
+      { login: 'admin', previousPassword: ilk, password: parola },
       'POST',
     );
   }
@@ -378,7 +387,22 @@ async function incelemeleriUygula(api, proje) {
   }
 }
 
+/**
+ * Yerel parolalar repoya girmez: `.env.local` / `.env` (git disi, push edilmez) varsa ortama yuklenir.
+ * Var olan ortam degiskeni ezilmez (CI depo sirri onde gelir). dotenv yoksa sessizce atlanir.
+ */
+function yerelOrtamiYukle() {
+  let dotenv;
+  try {
+    dotenv = require('dotenv');
+  } catch {
+    return;
+  }
+  for (const ad of ['.env.local', '.env']) dotenv.config({ path: path.join(KOK, ad), quiet: true });
+}
+
 async function main(argv) {
+  yerelOrtamiYukle();
   const ci = argv.includes('--ci');
   const host = (process.env.SONAR_HOST_URL || 'http://127.0.0.1:9000').replace(/\/$/, '');
   const proje = process.env.SONAR_PROJE || 'bmw-portal-kapi';

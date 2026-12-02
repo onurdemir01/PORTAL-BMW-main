@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const APP = path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'scalex', 'scalex_app');
 const TASKS = path.join(APP, 'tasks');
@@ -107,7 +108,7 @@ function kostur({
     const vars = {
       target_matrix: matrix,
       username: 'svcac',
-      lp_sifre: 'gizli',
+      lp_sifre: sahteSir(),
       oc_namespace: 'ns1',
       scalex_cluster_apps_effective: uygulamalar,
       target_app_list: ['odeme-api'],
@@ -402,7 +403,7 @@ function strictKostur({ kismi, tasima = 'batch' }) {
     const vars = {
       target_matrix: matrix,
       username: 'u',
-      st_sifre: 'x',
+      st_sifre: sahteSir(),
       oc_namespace: 'ns1',
       scalex_cluster_apps_effective: {},
       target_app_list: ['odeme-api'],

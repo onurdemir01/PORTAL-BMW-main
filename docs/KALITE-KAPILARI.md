@@ -20,7 +20,7 @@ Eşiklerin tek kaynağı: [`kalite/esikler.json`](../kalite/esikler.json).
 
 | K | Kapı | Komut | Nerede | Eşik |
 |---|---|---|---|---|
-| K0 | Sır taraması | `node scripts/sir-tarama.cjs` | commit öncesi, commit mesajı, CI (PR aralığı) | 0 bulgu; `.har`, `.env`, anahtar dosyası eklenemez |
+| K0 | Sır taraması | `node scripts/sir-tarama.cjs` | commit öncesi, commit mesajı, CI (PR aralığı) | 0 bulgu (test dosyası dahil); `.har`, `.env`, anahtar dosyası eklenemez |
 | K1 | Tip denetimi | `npx tsc --noEmit` | push öncesi, CI | `strict`, 0 hata |
 | K2 | Lint | `npm run lint` | commit öncesi (değişen dosya), push öncesi, CI | 0 hata, 0 uyarı (`src`, `server`, `shared`, `scripts`) |
 | K3 | ASCII kuralı | `npm run lint:ascii` | push öncesi, CI | 0 ihlal |
@@ -38,6 +38,7 @@ Eşiklerin tek kaynağı: [`kalite/esikler.json`](../kalite/esikler.json).
 | K15 | Kurumsal Sonar taklidi | `node scripts/sonar-kapi.cjs --ci --kurumsal` | CI (`sonar` işi) | K13 koşulları + inceleme bekleyen 0 hotspot (inceleme kaydı uygulanmaz); kurumun sınıflandırması ve kural profiliyle ([`kalite/kurumsal-sonar.json`](../kalite/kurumsal-sonar.json)) ayrı projede |
 | K16 | `main` geçmişi | `node scripts/gecmis-denetim.cjs` | commit mesajı (konu satırı), CI (`main` push aralığı, PR) | `main`'e giden her first-parent commit birleşmiş bir PR'dan gelir (`github-actions[bot]` muaf); konu satırı 8–120 karakter |
 | K17 | Kurum iç adı | `node scripts/ic-ad-bekcisi.cjs` | commit öncesi (eklenen satırlar), commit mesajı, push öncesi ve CI (tüm ağaç + aralıktaki commit mesajları) | 0 kurum sunucu adı ve ad kalıbı, 0 `.com.tr` alan adı (kaçışlı biçim dahil), 0 kurum adı biçimi, 0 bilinen kurum iç ağı adresi; bulunan değer yazdırılmaz |
+| K18 | Sır ve parola (tüm ağaç) | `node scripts/sir-tarama.cjs --tum` | push öncesi, CI (tüm ağaç) | izlenen her dosyada (test, fikstür, belge, betik dahil) 0 sabit parola / belirteç / anahtar; bulunan değer yazdırılmaz |
 
 **Kurum iç adı (K17, 2026-11-20).** Repo public: kurumun sunucu adları ve alan adları koda, teste,
 belgeye ya da commit mesajına yazılmaz. Kodun bildiği kurum listeleri kurum ayarındadır
@@ -58,6 +59,25 @@ gerçek ad listesi repoya girmez. Kurallar:
 Özetlerin kaynağı git dışında (`.ai-workspace/ic-ad/`). Bulgu yalnız `dosya:satır` ve türüyle yazılır;
 değer yazdırılmaz, çünkü CI günlüğü de public. Testi `server/__tests__/ic-ad-bekcisi.test.js`; mantık
 kurgusal özetlerle sınanır, gerçek listeler yalnız biçimce.
+
+**Sır ve parola (K0 / K18, 2026-12-02).** Repoda sabit parola, belirteç ya da anahtar durmaz; test,
+fikstür, belge ve betik dahil. Kurumsal Sonar testteki sahte parolayı da güvenlik bulgusu sayar.
+`scripts/sir-tarama.cjs` her dosyada aynı desenleri arar (test muafiyeti yok); K0 eklenen satırları
+(commit öncesi, CI aralığı), K18 izlenen tüm dosyaları tarar. Desenler Sonar'ın sabit parola (S2068),
+sabit sır (S6418) ve sır ifşası kurallarına yakındır:
+
+- **Parola:** adında parola sözcüğü geçen ad, özellik ya da bayrak (`password`, `pwd`, `passphrase`, `parola`, `şifre`, tek başına `pass`) ve sabit değer; `ad=değer`, `-D….password=`, `--password <değer>`, XML `<password>`, `name="…Password" value=…`.
+- **Sır / belirteç:** adı `secret`, `token`, `api_key`, `belirteç`, `gizli`, `sır` ile biten ad ve sır gibi görünen değer (harf + rakam, 8+ karakter ya da 16+ karakter).
+- **Adres ve başlık:** `kullanıcı:parola@`, `Basic <base64 kullanıcı:parola>`, `Bearer`, JWT, özel anahtar başlığı, bulut / GitHub / Slack belirteci.
+- **Sır sayılmayan:** yer tutucu (`***`, `<parola>`, `${DEGISKEN}`, `{{ jinja }}`, `$X`, `%X%`), ortam değişkeni adı (`DB_PASSWORD`), ekran etiketi (boşluklu metin), yol / adres, düzenli ifade parçası, `PASS` durum kodu. Satır içi bastırma işareti yoktur.
+
+**Testte sır biçimli girdi** çalışma anında üretilir: `server/__tests__/fixtures/sahte-sir.cjs`
+(`sahteSir`, `sahteJwt`, `sahteOzelAnahtar`, `sahteAwsAnahtari`, `rastgele`), Vitest'te `src/test/sahteSir.ts`.
+JSON fikstürde değerin yerinde `{{SIRn}}` durur, test yükleyicisi doldurur. Test "değer çıktıda yok"
+diye değerin kendisine bakar. Sızıntı nöbetçisi önekli değerlerde (`GIZLI_…`, `GZ…`) önek sabit, gövde
+rastgeledir. Deneme ve yerel koşuların parolaları da koda yazılmaz: `.env` / `.env.local`'a (git dışı, push
+edilmez) yazılır; üretimde bunlar yoktur. Örnek: yerel SonarQube'un taze konteyner parolası
+`SONAR_ILK_PAROLA` (`sonar-kapi.cjs` `.env`'i kendisi yükler; CI'da aynı adlı depo sırrı).
 
 **Commit öncesi biçim çırığı** (`scripts/bicim-kapisi.cjs`): biçimli (prettier) dosya biçimli kalır, yeni dosya biçimli olur. Biçimsiz eski dosyaya dokunmak serbesttir; toplu biçimleme ayrı, tek commit'te yapılır.
 
@@ -168,7 +188,7 @@ Kurumsal iş tanımının kaynağı [`deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORT
 
   Kaydı olmayan bulgu açık kalır ve kapı kırmızı olur. Kayıt yalnız gerçekten güvenli olup kodda dürüst düzeltmesi olmayan bulgu içindir ve CODEOWNERS onayından geçer. Her kaydın dosyası ve içerik metni gerçekten var olmalıdır; bayat kayıt test tarafından reddedilir.
 - **Tip bilgisi:** tarama geliştirme ağacı kurulu (`npm run kur`) yapılır. Tip denetimli kurallar (örn. bekletilmeyen promise, S9383) ancak böyle çalışır.
-- **Yerelde:** Docker varsa `node scripts/sonar-kapi.cjs --docker` konteyneri kendi açar. Çalışan bir sunucu varsa `SONAR_HOST_URL` + `SONAR_TOKEN` (ya da `SONAR_ADMIN_PASSWORD`) verilir.
+- **Yerelde:** Docker varsa `node scripts/sonar-kapi.cjs --docker` konteyneri kendi açar. Çalışan bir sunucu varsa `SONAR_HOST_URL` + `SONAR_TOKEN` (ya da `SONAR_ADMIN_PASSWORD`) verilir. Taze konteynerde (`--ci`) fabrika parolası `SONAR_ILK_PAROLA`'dan okunur: yerelde `.env`'den (betik kendisi yükler), CI'da aynı adlı depo sırrından; repoda değer yoktur.
 - **Kurumsal SonarQube'un kapısı ayrıdır ve daha gevşektir.** Bu kapı, kurumda kırmızı çıkmamanın yerel garantisidir.
 
 ## Onaylayıcı (PR inceleyen) kontrol listesi

@@ -21,6 +21,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { ansiblePythonu } = require('./fixtures/python-bul.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const KAYNAK = path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'spa_package_install');
 const VAR = (komut) => spawnSync(komut, ['--version'], { stdio: 'ignore' }).status === 0;
@@ -132,10 +133,11 @@ test('SK1 girdi kapisi duserse sonuc yayinlanir: error + bos items', ATLA, () =>
 test("SK2 paket adresinde kimlik bilgisi ('@') kapida reddedilir", ATLA, () => {
   const o = ortam(OK);
   try {
-    const r = oynat(o, { spi_package_base_url: 'https://kul:tok@repo.invalid/ark' });
+    const tok = sahteSir('tok');
+    const r = oynat(o, { spi_package_base_url: `https://kul:${tok}@repo.invalid/ark` });
     assert.notEqual(r.status, 0);
     assert.match(r.stats.error, /AWX sablon degiskenleri eksik ya da gecersiz/);
-    assert.ok(!r.stdout.includes('kul:tok'), 'kimlik bilgisi ciktiya yazildi');
+    assert.ok(!r.stdout.includes(`kul:${tok}`), 'kimlik bilgisi ciktiya yazildi');
   } finally {
     fs.rmSync(o.kok, { recursive: true, force: true });
   }
@@ -178,7 +180,7 @@ test('SK4 apply: sonuc satiri gelmezse yarim kurulum uyarisi', ATLA, () => {
 
 test('SK5 gecersiz paket vekili kapida reddedilir, sunucuya gidilmez', ATLA, () => {
   for (const vekil of [
-    'http://kul:tok@proxy.example.invalid:3128',
+    `http://kul:${sahteSir('tok')}@proxy.example.invalid:3128`,
     'https://proxy.example.invalid:3128',
     'http://proxy.example.invalid:99999',
     'http://proxy.example.invalid',

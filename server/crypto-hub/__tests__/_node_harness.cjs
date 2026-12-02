@@ -11,6 +11,7 @@ const { sahteAuth, istekci } = require('./_ortak_harness.cjs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const express = require('express');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 // Sabit TEST anahtari (gercek deger degil): yeni node degeri kolonda enc:v1: ile sifreli durur.
 if (!process.env.ENV_OVERRIDES_ENCRYPTION_KEY) {
@@ -25,7 +26,7 @@ const GERCEK_OPSX_CFG = require('../../opsx/config.cjs');
 const GERCEK_OCO = require('../../oco/client.cjs');
 
 const hex = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
-const SIR = 'SIRSIR123';
+const SIR = sahteSir('SIRSIR');
 
 // ── Ornek node_env_get ciktisi ────────────────────────────────────────────────────────
 const T = 'metaco_das_test';

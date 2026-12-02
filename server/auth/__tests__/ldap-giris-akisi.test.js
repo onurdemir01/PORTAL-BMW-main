@@ -17,6 +17,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_SERVIS_PAROLASI = sahteSir('servis-parol');
 
 const ldaptsYol = require.resolve('ldapts');
 const LDAP_YOL = path.join(__dirname, '..', 'ldap.cjs');
@@ -89,7 +91,7 @@ beforeEach((t) => {
   process.env.LDAP_URL = 'ldaps://dizin.ornek.invalid';
   process.env.LDAP_BASE_DN = 'DC=ornek,DC=invalid';
   process.env.LDAP_BIND_DN = 'CN=svc-portal,OU=Svc,DC=ornek,DC=invalid';
-  process.env.LDAP_BIND_PASSWORD = 'servis-parolasi';
+  process.env.LDAP_BIND_PASSWORD = SAHTE_SERVIS_PAROLASI;
   durum = {
     istemciler: [],
     bindler: [],
@@ -154,7 +156,7 @@ test('LD2 akış: servis hesabı, arama, kullanıcı yok, AD hata kodları, ağ 
   // servis hesabi baglanamazsa
   durum.bindHatasi[svc] = new Error('invalid credentials');
   await assert.rejects(giris(), { message: 'Servis hesabı bağlanamadı: invalid credentials' });
-  assert.deepEqual(durum.bindler[0], [svc, 'servis-parolasi']);
+  assert.deepEqual(durum.bindler[0], [svc, SAHTE_SERVIS_PAROLASI]);
   assert.equal(durum.istemciler[0].kapandi, true);
   // arama duserse hata aynen yukari, istemci kapanir
   durum.bindHatasi = {};

@@ -20,6 +20,7 @@
 // BEKLENEN SONUC asagidaki `beklenen()` ile uretilir: uygulamadan BAGIMSIZ, duz bir karar
 // tablosu. Uygulama degisir de tablo ile ayrisirsa hangi hucrenin ayristigi adiyla yazilir.
 'use strict';
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 // Ornek yazma bayragi. Adi BILEREK `SCALEX_` ile baslamiyor: o onek urun ayarlarina ayrili —
 // simulator yuklenirken hepsini siler ve devreye alma on kontrolu (preflight PF6) her
@@ -1578,7 +1579,7 @@ test('KM22 zamanlanmis islemler listesi: her rolde DIZI; Admin herkesinkini, kul
   };
   // ORTAK TABLO: ayni kullanicinin bir Self Service zamanlamasi da var; ham paketinde
   // anketin parola alani duruyor.
-  const PAROLA = 'Gizli-Parola-7731';
+  const PAROLA = sahteSir('Gizli-Parola');
   sim.kayit.ocoKayitlari.push({
     id: 99001,
     username: 'ayse',

@@ -13,16 +13,20 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { kimlikMaskele, formatArgs, gizliAlanMaskele } = require('../log.cjs');
 const H = require('./fixtures/regex-esdeger.cjs');
+const { sahteSir, sahteJwt, rastgele } = require('./fixtures/sahte-sir.cjs');
+// Maskelenecek degerler her kosuda uretilir (repoda sabit sir yok, testte de).
+const PW = sahteSir('Gizli!');
+const k = () => rastgele(3);
 
 test('LM1 parola maskelenir, gerisi kalir', () => {
   assert.equal(
     kimlikMaskele(
-      '[Smart] Proxy uzerinden baglanilacak: http://svc:Gizli!23@proxy.ornek:8080 -> smart.ornek',
+      `[Smart] Proxy uzerinden baglanilacak: http://svc:${PW}@proxy.ornek:8080 -> smart.ornek`,
     ),
     '[Smart] Proxy uzerinden baglanilacak: http://svc:***@proxy.ornek:8080 -> smart.ornek',
   );
   assert.equal(
-    kimlikMaskele('a https://u:p@h/x b ftp://k:s@q'),
+    kimlikMaskele(`a https://u:${k()}@h/x b ftp://k:${k()}@q`),
     'a https://u:***@h/x b ftp://k:***@q',
   );
   for (const degismez of [
@@ -39,25 +43,27 @@ test('LM1 parola maskelenir, gerisi kalir', () => {
 test('LM2 dosya satiri Error yigininda da maskeler', () => {
   const satir = formatArgs([
     'tunel hatasi:',
-    new Error('connect ECONNREFUSED http://svc:Gizli!23@proxy:3128'),
+    new Error(`connect ECONNREFUSED http://svc:${PW}@proxy:3128`),
   ]);
-  assert.doesNotMatch(satir, /Gizli!23/);
+  assert.ok(!satir.includes(PW));
   assert.match(satir, /http:\/\/svc:\*\*\*@proxy:3128/);
 });
 
 test('LM3 Bearer, Basic ve JWT belirtecleri maskelenir', () => {
-  const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.abc123signature';
-  const r1 = kimlikMaskele(`Authorization: Bearer super-gizli-token-999`);
-  assert.doesNotMatch(r1, /super-gizli-token-999/);
+  const jwt = sahteJwt();
+  const tasiyici = sahteSir('super-gizli-token-');
+  const r1 = kimlikMaskele(`Authorization: Bearer ${tasiyici}`);
+  assert.ok(!r1.includes(tasiyici));
   assert.equal(r1, 'Authorization: Bearer ***');
 
-  const r2 = kimlikMaskele(`Authorization: Basic dXNlcjpwYXNzd29yZA==`);
-  assert.doesNotMatch(r2, /dXNlcjpwYXNzd29yZA==/);
+  const basic = Buffer.from(`user:${PW}`).toString('base64');
+  const r2 = kimlikMaskele(`Authorization: Basic ${basic}`);
+  assert.ok(!r2.includes(basic));
   assert.equal(r2, 'Authorization: Basic ***');
 
   const r3 = kimlikMaskele(`token=${jwt}`);
-  assert.doesNotMatch(r3, /eyJzdWI/);
-  assert.doesNotMatch(r3, /abc123signature/);
+  assert.doesNotMatch(r3, /eyJ/);
+  assert.ok(!r3.includes(jwt.split('.')[2]));
 });
 
 test('LM4 Cookie, Set-Cookie ve oturum cerezi degerleri maskelenir', () => {
@@ -75,14 +81,16 @@ test('LM4 Cookie, Set-Cookie ve oturum cerezi degerleri maskelenir', () => {
 });
 
 test('LM5 sorgu parametresi ve JSON gizli alanlari maskelenir', () => {
-  const q1 = kimlikMaskele('GET /api/login?user=ali&password=CokGizli1&token=tok999');
-  assert.doesNotMatch(q1, /CokGizli1/);
-  assert.doesNotMatch(q1, /tok999/);
+  const [p1, t1] = [sahteSir('CokGizli'), sahteSir('tok')];
+  const q1 = kimlikMaskele(`GET /api/login?user=ali&password=${p1}&token=${t1}`);
+  assert.ok(!q1.includes(p1));
+  assert.ok(!q1.includes(t1));
   assert.match(q1, /user=ali/);
 
-  const j1 = kimlikMaskele('{"user":"ali","api_key":"ak_live_12345","client_secret":"cs_999"}');
-  assert.doesNotMatch(j1, /ak_live_12345/);
-  assert.doesNotMatch(j1, /cs_999/);
+  const [a1, c1] = [sahteSir('ak_live_'), sahteSir('cs_')];
+  const j1 = kimlikMaskele(`{"user":"ali","api_key":"${a1}","client_secret":"${c1}"}`);
+  assert.ok(!j1.includes(a1));
+  assert.ok(!j1.includes(c1));
   assert.match(j1, /"user":"ali"/);
 });
 
@@ -174,13 +182,13 @@ test('LM6 zincir eski tek desenli gizli alan maskesiyle birebir ayni, kotu girdi
     kip: 'fn',
     tokenlar: LOG_TOKEN,
     el: [
-      'token=a.password:"x"',
-      'password=token=abc',
-      'a password=x token=y',
+      `token=a.password:"${k()}"`,
+      `password=token=${k()}`,
+      `a password=${k()} token=${k()}`,
       'password=***',
       'token="[MASKED]"',
       'authorization: Bearer',
-      '?token=abc&password=def',
+      `?token=${k()}&password=${k()}`,
       'x-token=abc',
       'mytoken=abc',
       'token  =  "v"',

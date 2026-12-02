@@ -7,6 +7,7 @@
 const { test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const sql = require('mssql');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const METRICS = require.resolve('../../metrics.cjs');
 const PORTAL = require.resolve('../portal-mssql.cjs');
@@ -79,9 +80,9 @@ beforeEach(() => {
     MSSQL_SERVER: 'sunucu',
     MSSQL_DATABASE: 'db',
     MSSQL_USER: 'u',
-    MSSQL_PASSWORD: 'p',
+    MSSQL_PASSWORD: sahteSir(),
     MSSQL_RO_USER: 'ro',
-    MSSQL_RO_PASSWORD: 'p',
+    MSSQL_RO_PASSWORD: sahteSir(),
   });
   delete process.env.SLOW_QUERY_MS;
   delete process.env.TBMWANS_DB_POOL_MIN;

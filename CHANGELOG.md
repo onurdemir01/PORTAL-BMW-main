@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Security (repoda sıfır parola: testler dahil tüm ağaç taranır, 2026-12-02, PR-G3)
+
+- **Sorun:** kurumsal Sonar'da 8 güvenlik bulgusu açıktı; K15 taklidi aynı kodda 0 zafiyet gösteriyordu (kurumun ticari sürümü, sır ifşası ve sabit kimlik bilgisi kurallarını da koşar). Sır taraması test dosyalarını muaf tutuyor ve yalnız eklenen satırlara bakıyordu; testlerde ~180, kaynakta 5 sabit parola / belirteç satırı vardı.
+- **Bekçi (`scripts/sir-tarama.cjs`):** test muafiyeti kalktı, desenler Sonar'ın sabit parola (S2068), sabit sır (S6418) ve sır ifşası kurallarına yaklaştı: parola adlı ad / özellik / bayrak, `ad=değer`, `--password <değer>`, XML `<password>`, `name="…Password" value=`, `Basic` başlığındaki base64 kimlik, `kullanıcı:parola@`. Yeni **K18** (`--tum`) izlenen tüm dosyaları tarar (push öncesi ve CI); K0 eklenen satırları test dosyasında da tarar. Satır içi bastırma işareti yok.
+- **Testler:** sır biçimli girdiler çalışma anında üretilir (`server/__tests__/fixtures/sahte-sir.cjs`, Vitest `src/test/sahteSir.ts`); JSON fikstürde `{{SIRn}}` işareti. Testler sırrın çıktıda olmadığını değerin kendisiyle denetler (sabit değerden güçlü). ~65 test dosyası.
+- **Kaynak:** yerel SonarQube'un taze konteyner fabrika parolası koddan çıktı (`SONAR_ILK_PAROLA`, CI'da depo sırrı); maskeleyici yorumlarındaki örnek parolalar `<parola>` oldu; `docs/SETUP-SIMPLE.md` artık engellenen `admin/admin` girişini önermiyor.
+
 ### Fixed (AWX token: 401'de yenileme + AAP 2.5+ gateway token'ı, 2026-12-02)
 
 - **Belirti:** "Maestro 3: AWX HTTP 401: Authentication credentials were not provided." Sunucu başına AWX isteğinde 401 token önbelleğini düşürmüyordu: AWX'te erken iptal edilen / reddedilen token, önbellekteki bitiş tarihine kadar her istekte gönderiliyordu.

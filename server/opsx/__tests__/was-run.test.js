@@ -33,6 +33,8 @@ const inventoryDb = require('../../inventory/mssql.cjs');
 const runner = require('../../ansible/runner.cjs');
 const auditMod = require('../../audit/index.cjs');
 const { flatten } = require('../../util/guard-text.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const WSADMIN_PAROLA = sahteSir('Gizli');
 
 // ── SAHTE DUNYA ──────────────────────────────────────────────────────────────
 const ALI = { username: 'ali', role: 'User', groups: [] };
@@ -409,7 +411,7 @@ runner.getJobStatusOnServer = async (sid, jid) => {
   };
 };
 runner.getJobOutputOnServer = async () => ({
-  output: 'TASK [x] cmd: wsadmin -password Gizli123 bitti',
+  output: `TASK [x] cmd: wsadmin -password ${WSADMIN_PAROLA} bitti`,
 });
 runner.getServers = () => [{ id: 1, url: 'https://awx.test' }];
 runner.listTemplatesForServer = async () => S.templates;
@@ -990,7 +992,7 @@ test('W14 islem durum ucu: sahiplik fail-closed, Admin gorur, terminalde kilit b
   r = await istek('GET', url, ALI);
   assert.equal(r.status, 200, r.raw);
   assert.equal(r.body.status, 'pending');
-  assert.doesNotMatch(r.body.output, /Gizli123/, 'parola maskelenmedi');
+  assert.ok(!r.body.output.includes(WSADMIN_PAROLA), 'parola maskelenmedi');
 
   const job = S.jobs.get(jobKey(run.body.awxServerId, run.body.jobId));
   job.status = 'successful';

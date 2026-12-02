@@ -4,6 +4,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const express = require('express');
+const { sahteSir } = require('./fixtures/sahte-sir.cjs');
+const SAHTE_DL_TOK = sahteSir('dl-tok-');
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
@@ -151,7 +153,7 @@ test('server/opsx/index: smart-config, discovery, run (legacy + openshift), dump
     '../opsx/downloads.cjs',
     {
       stagingRoot: () => '/sw/BMW_PORTAL/opsx/dumps',
-      issueDownloadToken: async () => ({ token: 'dl-tok-123', expiresInMinutes: 15 }),
+      issueDownloadToken: async () => ({ token: SAHTE_DL_TOK, expiresInMinutes: 15 }),
       getDownloadByToken: async () => null,
       isUnderStagingRoot: () => false,
       safeDownloadName: (n) => n || 'dump.tar.gz',

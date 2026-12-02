@@ -13,6 +13,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'runner.cjs'), 'utf8');
 
@@ -59,9 +60,10 @@ test('SR2 kullanicinin/isin gonderdigi deger ASLA ezilmez', async () => {
     F('tbmwans_pwd', true, '$encrypted$', 'password'),
     F('mode', true, 'report'),
   ]);
-  const out = await fn({}, 't', 42, { mode: 'apply', tbmwans_pwd: 'acikparola' });
+  const parola = sahteSir('acik');
+  const out = await fn({}, 't', 42, { mode: 'apply', tbmwans_pwd: parola });
   assert.equal(out.mode, 'apply', 'gonderilen deger korunmali');
-  assert.equal(out.tbmwans_pwd, 'acikparola');
+  assert.equal(out.tbmwans_pwd, parola);
 });
 
 test('SR3 zorunlu OLMAYAN alan ve varsayilani OLMAYAN zorunlu alan doldurulmaz', async () => {

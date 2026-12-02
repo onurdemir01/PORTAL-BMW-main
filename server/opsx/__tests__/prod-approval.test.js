@@ -21,6 +21,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ga = require('../prod-approval.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 const IDX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 
 test('PA1 URETIM etiketleri yakalanir (serbest yazim + kelime icine gomulu)', () => {
@@ -345,7 +346,11 @@ test('PA13 BILET LIMIT TASIR: detail.ask_limit_on_launch + resolvedLaunchOptions
   try {
     process.env.OPSX_SMART_FLOW_KEY_LEGACY = 'FLOW-LEGACY';
     runner.getTemplateLaunchSettingsOnServer = async () => ({ askLimitOnLaunch: true });
-    runner.prefillSurveyDefaultsOnServer = async (_s, _t, ev) => ({ ...ev, tbmwans_pwd: 'x' });
+    const varsayilanParola = sahteSir();
+    runner.prefillSurveyDefaultsOnServer = async (_s, _t, ev) => ({
+      ...ev,
+      tbmwans_pwd: varsayilanParola,
+    });
     gates.openSmartTicket = async (arg) => {
       gecen = arg;
       return { ticketId: 7, externalTicketId: 'SMART-7' };
@@ -372,7 +377,11 @@ test('PA13 BILET LIMIT TASIR: detail.ask_limit_on_launch + resolvedLaunchOptions
       'limit degeri bilete yazilmamis',
     );
     // ZORUNLU SURVEY VARSAYILANLARI onceden dolduruldu: replay yolu bunu yapmaz
-    assert.equal(gecen.extraVars.tbmwans_pwd, 'x', 'survey varsayilanlari doldurulmamis');
+    assert.equal(
+      gecen.extraVars.tbmwans_pwd,
+      varsayilanParola,
+      'survey varsayilanlari doldurulmamis',
+    );
     // GERCEK sunucu/template kimligi: 0 ya da uydurma deger, onaylanmis isi
     // "AWX sunucusu bulunamadi" ile sessizce oldururdu
     assert.equal(gecen.server.id, 3);

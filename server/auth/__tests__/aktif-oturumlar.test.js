@@ -15,12 +15,15 @@
 
 const { test, beforeEach, after, before } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
+const SAHTE_GUCLU_ADMIN = sahteSir('Guclu-Admin-');
 
 process.env.SESSION_STORE = 'memory';
 process.env.LOCAL_USER = 'yereluser';
-process.env.LOCAL_USER_PASS = 'Guclu-Sifre-123!';
+process.env.LOCAL_USER_PASS = SAHTE_GUCLU_SIFRE;
 process.env.LOCAL_ADMIN_USER = 'yereladmin';
-process.env.LOCAL_ADMIN_PASS = 'Guclu-Admin-456!';
+process.env.LOCAL_ADMIN_PASS = SAHTE_GUCLU_ADMIN;
 delete process.env.LDAP_URL;
 
 const db = require('../../db/index.cjs');
@@ -67,7 +70,7 @@ const UA = {
 };
 
 async function giris(username = 'yereluser', ua = UA.win) {
-  const password = username === 'yereladmin' ? 'Guclu-Admin-456!' : 'Guclu-Sifre-123!';
+  const password = username === 'yereladmin' ? SAHTE_GUCLU_ADMIN : SAHTE_GUCLU_SIFRE;
   const r = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'user-agent': ua },

@@ -28,6 +28,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { kur, ornek, KULLANICI: U, PLAN_GOVDE, T, hex } = require('./_kaynak_harness.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const CM_PAROLA = sahteSir('COKGIZLI');
+const URL_SIRRI = sahteSir('SECRET3');
 
 async function opsBaslat(h, user, body) {
   const r = await h.istek('POST', '/ops', user, body);
@@ -194,12 +198,12 @@ test('K3 gecmis kaydi: icerik YOK, sha256 + boyut; runner redaksiyonu da uygulan
       targets: [],
       confirmed: true,
       cmName: 'ledger-accounting-config',
-      data: { 'app.properties': 'db.password=COKGIZLI456' },
+      data: { 'app.properties': `db.password=${CM_PAROLA}` },
     });
     const g2 = h.durum.history.at(-1).params;
     assert.ok(
-      !g2.includes('COKGIZLI456') &&
-        !g2.includes(Buffer.from('COKGIZLI456').toString('base64').slice(0, 12)),
+      !g2.includes(CM_PAROLA) &&
+        !g2.includes(Buffer.from(CM_PAROLA).toString('base64').slice(0, 12)),
     );
     assert.match(g2, /sha256/);
     // ESKI satirlar (/api/ansible/history cevabi): icerik ozetlenir.
@@ -250,7 +254,7 @@ test('K3 helm_template onizlemesi: Secret data/stringData ve sir adli degerler M
       '  name: wydenapp-db',
       'stringData:',
       // Anahtar adi sir GIBI DEGIL: yalniz Secret kurali yakalar.
-      '  connection-url: jdbc://u:SECRET3@db',
+      `  connection-url: jdbc://u:${URL_SIRRI}@db`,
       '---',
       'kind: ConfigMap',
       'data:',
@@ -285,7 +289,7 @@ test('K3 helm_template onizlemesi: Secret data/stringData ve sir adli degerler M
       'U0VDUkVUMQ',
       'SECRETBLOCK2',
       'BEGIN KEY',
-      'SECRET3',
+      URL_SIRRI,
       'SECRET4',
       'SECRET7',
     ]) {

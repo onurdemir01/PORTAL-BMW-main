@@ -13,6 +13,7 @@ const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const AWX = { istekler: [] };
 const awx = http.createServer((req, res) => {
@@ -126,7 +127,14 @@ const tabanSatirlar = () => [
     last_status: 'ok',
     last_checked_at: null,
   },
-  { server_no: 2, name: 'Maestro AWX', url, username: 'svc', password: 'yanlis', enabled: 1 },
+  {
+    server_no: 2,
+    name: 'Maestro AWX',
+    url,
+    username: 'svc',
+    password: sahteSir('yanlis'),
+    enabled: 1,
+  },
   { server_no: 3, name: 'AWX Eksik', url, enabled: 1 },
   { server_no: 4, name: 'AWX Eski', url, token: 'tok-4', enabled: 0 },
 ];

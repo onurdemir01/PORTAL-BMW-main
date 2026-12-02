@@ -11,6 +11,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const db = require('../index.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const [PAROLA, BELIRTEC] = [sahteSir('gizli'), sahteSir('sekret')];
 
 // ── portal audit zinciri ──────────────────────────────────────────────────────
 test('auditPortal(): portal_audit_logs INSERT v3 hash zinciriyle yazilir', async (t) => {
@@ -79,7 +81,7 @@ test('auditMutations(): body redaksiyonu — sifre/token degerleri audit detayin
     method: 'POST',
     path: '/items',
     originalUrl: '/api/test/items',
-    body: { name: 'abc', password: 'gizli123', nested: { apiToken: 'sekret' } },
+    body: { name: 'abc', password: PAROLA, nested: { apiToken: BELIRTEC } },
     session: { user: { username: 'adm', role: 'Admin' } },
     ip: '1.2.3.4',
   };
@@ -100,8 +102,8 @@ test('auditMutations(): body redaksiyonu — sifre/token degerleri audit detayin
   assert.equal(inserts.length, 1, 'bir audit kaydi yazilmali');
   const detail = inserts[0][8];
   assert.match(detail, /abc/);
-  assert.doesNotMatch(detail, /gizli123/);
-  assert.doesNotMatch(detail, /sekret/);
+  assert.ok(!detail.includes(PAROLA));
+  assert.ok(!detail.includes(BELIRTEC));
   assert.match(detail, /\[REDACTED\]/);
 });
 

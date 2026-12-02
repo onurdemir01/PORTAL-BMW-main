@@ -104,6 +104,13 @@ const KAPILAR = [
     ci: 'node scripts/ic-ad-bekcisi.cjs --tum',
     hizli: true,
   },
+  {
+    id: 'K18',
+    ad: 'sir ve parola (tum agac, testler dahil)',
+    komut: ['node', 'scripts/sir-tarama.cjs', '--tum'],
+    ci: 'node scripts/sir-tarama.cjs --tum',
+    hizli: true,
+  },
 ];
 
 // Kapi listesinde olmayan ama CI'da ayrica kosan kapilar (fark araligi ister / ayri is).

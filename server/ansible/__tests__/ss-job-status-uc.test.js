@@ -13,6 +13,8 @@ const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const WAS_PAROLA = sahteSir('Gizli');
 
 const AWX = {
   status: 'successful',
@@ -201,7 +203,7 @@ test('JS2 sahiplik: baskasinin isi 403, Admin acik; gecmis okunamazsa fail-open'
 
 test('JS3 WAS isi: gecmis okunamazsa 503, gecmissiz Admin olmayan 403, cikti maskeli', async () => {
   AWX.playbook = '/runner/project/opsx_was_operation.yml';
-  AWX.stdout = 'stopServer.sh app1 -password Gizli123 password=abc\nRESULT\tstop\tOK';
+  AWX.stdout = `stopServer.sh app1 -password ${WAS_PAROLA} password=${sahteSir()}\nRESULT\tstop\tOK`;
   DB.gecmisHata = true;
   let r = await cagir(KULLANICI);
   assert.equal(r.status, 503);
@@ -210,14 +212,14 @@ test('JS3 WAS isi: gecmis okunamazsa 503, gecmissiz Admin olmayan 403, cikti mas
   assert.equal(r.status, 403);
   r = await cagir(ADMIN);
   assert.equal(r.status, 200);
-  assert.ok(!r.body.output.includes('Gizli123'), 'WAS ciktisi maskesiz dondu');
-  assert.ok(!DB.arsiv.join('').includes('Gizli123'), 'WAS ciktisi maskesiz arsivlendi');
+  assert.ok(!r.body.output.includes(WAS_PAROLA), 'WAS ciktisi maskesiz dondu');
+  assert.ok(!DB.arsiv.join('').includes(WAS_PAROLA), 'WAS ciktisi maskesiz arsivlendi');
   // Gecmisteki platform alani da WAS isi sayar.
   AWX.playbook = 'baska.yml';
   DB.gecmis = { username: 'ornekkisi', template_id: null, params: '{"platform":"was-nd"}' };
   r = await cagir(KULLANICI);
   assert.equal(r.status, 200);
-  assert.ok(!r.body.output.includes('Gizli123'));
+  assert.ok(!r.body.output.includes(WAS_PAROLA));
 });
 
 test('JS4 terminal durumda gecmis sonlanir ve arsivlenir; kosan iste yazim yok', async () => {

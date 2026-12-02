@@ -55,6 +55,9 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { adaylar } = require('./fixtures/python-bul.cjs');
+const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi degerler her kosuda uretilir (GIZLI_ oneki sizinti kontrolu icin; repoda sabit sir yok).
+const gz = (etiket) => `GIZLI_${etiket}_${rastgele(8)}`;
 
 const BETIK = path.join(
   __dirname,
@@ -1177,12 +1180,12 @@ test(
     const sirli = durumu(
       domainXml([{ ad: 'A.ear', grup: 'g' }], {
         ek:
-          '<system-properties><property name="db.sifre" value="GIZLI_DEGER_1"/></system-properties>\n' +
-          '<profiles><profile name="p"><datasource><password>GIZLI_DEGER_2</password></datasource></profile></profiles>\n',
+          `<system-properties><property name="db.sifre" value="${gz('DEGER_1')}"/></system-properties>\n` +
+          `<profiles><profile name="p"><datasource><password>${gz('DEGER_2')}</password></datasource></profile></profiles>\n`,
       }),
       hostXml([{ ad: 'J', grup: 'g' }]).replace(
         '<servers>',
-        '<management><secret value="GIZLI_DEGER_3"/></management><servers>',
+        `<management><secret value="${gz('DEGER_3')}"/></management><servers>`,
       ),
     );
     assert.equal(sirli.x.durum, 'VAR');
@@ -1605,9 +1608,9 @@ test(
       '-XX:MaxMetaspaceSize=512m',
       '-Djava.awt.headless=true',
       '-Dapp.ortam=PROD_ACIK_A',
-      '-Djavax.net.ssl.keyStorePassword=GIZLI_B',
-      '--password=GIZLI_C',
-      '-javaagent:/opt/a.jar=token=GIZLI_D',
+      `-Djavax.net.ssl.keyStorePassword=${gz('B')}`,
+      `--password=${gz('C')}`,
+      `-javaagent:/opt/a.jar=token=${gz('D')}`,
       '-Dbayrak',
     ].join(' ');
     fs.writeFileSync(
@@ -1615,11 +1618,11 @@ test(
       `<?xml version="1.0" encoding="UTF-8"?>
 <process:Server xmlns:process="http://www.ibm.com/websphere/appserver/schemas/5.0/process.xmi" xmlns:xmi="http://www.omg.org/XMI" name="srv1">
   <processDefinitions xmi:type="processexec:JavaProcessDef" executableName="\${JAVA_HOME}/bin/java">
-    <jvmEntries initialHeapSize="512" maximumHeapSize="2048" debugArgs="-agentlib:jdwp=GIZLI_H" genericJvmArguments="${argumanlar}&#10;-Duser.timezone=Europe/Istanbul">
+    <jvmEntries initialHeapSize="512" maximumHeapSize="2048" debugArgs="-agentlib:jdwp=${gz('H')}" genericJvmArguments="${argumanlar}&#10;-Duser.timezone=Europe/Istanbul">
       <systemProperties name="java.security.policy" value="/opt/policy"/>
       <systemProperties name="com.ibm.ozel" value="ACIK_E"/>
-      <systemProperties name="javax.net.ssl.trustStorePassword" value="GIZLI_F"/>
-      <systemProperties name="jboss.AP&#304;_KEY" value="GIZLI_G"/>
+      <systemProperties name="javax.net.ssl.trustStorePassword" value="${gz('F')}"/>
+      <systemProperties name="jboss.AP&#304;_KEY" value="${gz('G')}"/>
       <systemProperties name="degersiz"/>
     </jvmEntries>
   </processDefinitions>
@@ -1756,7 +1759,7 @@ test(
     if (GERCEK_PROC_YOK) {
       t.diagnostic(GERCEK_PROC_YOK);
     } else {
-      const SIR = 'GIZLI_PAROLA_8f3a';
+      const SIR = gz('PAROLA');
       const surecler = [
         bekleyenSurec('sleep', ['60'], war),
         bekleyenSurec('sleep', ['60'], path.join(v8, 'NODEAPP.ear1')),

@@ -30,10 +30,11 @@
 const http = require('node:http');
 const path = require('node:path');
 const Module = require('node:module');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 
 const SERVER = path.join(__dirname, '..', '..', '..');
 const SUNUCU_ID = 1;
-const TOKEN = 'SX-SIM-TOKEN-5d21c0';
+const TOKEN = sahteSir('SX-SIM-TOKEN');
 const ATLA_ANAHTARI = 'guvenlik.smart_onayi_atla';
 
 for (const k of Object.keys(process.env)) {

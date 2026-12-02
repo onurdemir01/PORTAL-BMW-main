@@ -18,6 +18,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const SRV = path.join(__dirname, '..', '..');
 const RUNNER_SRC = fs.readFileSync(path.join(SRV, 'ansible', 'runner.cjs'), 'utf8');
@@ -39,8 +40,8 @@ function handlerKaynagi(src, rota) {
   throw new Error(`handler sonu bulunamadi: ${rota}`);
 }
 
-const GIZLI = 'Gizli123';
-const HAM = `TASK [x]\nstopServer.sh app1 -password ${GIZLI} password=abc\nRESULT\tstop\tOK\n`;
+const GIZLI = sahteSir('Gizli');
+const HAM = `TASK [x]\nstopServer.sh app1 -password ${GIZLI} password=${sahteSir()}\nRESULT\tstop\tOK\n`;
 
 function sahteDb(dunya) {
   return {

@@ -11,6 +11,8 @@ const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const PAROLA = sahteSir('cokgizli');
 
 const AWX = { istekler: [], isler: [], silHata: null, iptalHata: null };
 const awx = http.createServer((req, res) => {
@@ -113,7 +115,7 @@ const bilet = (ek = {}) => ({
   resolvedAt: null,
   pendingLaunch: {
     templateName: 'Sifre degistir',
-    extraVars: { hedef: 'ORNAPP01', parola: 'cokgizli', gizli_alan: 'x' },
+    extraVars: { hedef: 'ORNAPP01', parola: PAROLA, gizli_alan: 'x' },
     specFields: [{ variable: 'parola', type: 'password' }],
     overrides: { fieldOverrides: [{ fieldName: 'gizli_alan', hidden: true }] },
   },
@@ -313,7 +315,7 @@ test('OK4 smart talep: sahiplik, maskeli degiskenler, son tarih alanlari', async
     parola: '***gizli***',
     gizli_alan: '***gizli***',
   });
-  assert.ok(!JSON.stringify(d.body).includes('cokgizli'), 'parola istemciye gitti');
+  assert.ok(!JSON.stringify(d.body).includes(PAROLA), 'parola istemciye gitti');
   const s = await cagir('get /api/ansible/ss/smart-ticket/:id/status', {
     params: { id: '7' },
     user: KULLANICI,
@@ -327,6 +329,6 @@ test('OK4 smart talep: sahiplik, maskeli degiskenler, son tarih alanlari', async
   ]);
   const m = await cagir('get /api/ansible/ss/smart-tickets/mine', { user: KULLANICI });
   assert.equal(m.body.tickets.length, 2);
-  assert.ok(!JSON.stringify(m.body).includes('cokgizli'), 'mine ham paketi tasidi');
+  assert.ok(!JSON.stringify(m.body).includes(PAROLA), 'mine ham paketi tasidi');
   assert.ok('deadline' in m.body.tickets[0]);
 });

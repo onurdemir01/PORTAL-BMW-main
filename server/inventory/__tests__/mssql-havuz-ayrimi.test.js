@@ -21,6 +21,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const oku = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -112,9 +113,9 @@ test('MV3 iki envanter havuzu AYRI nesne ve KENDI kimligiyle kurulur', async () 
     MSSQL_SERVER: 'sunucu',
     MSSQL_DATABASE: 'db',
     MSSQL_USER: 'YAZMA',
-    MSSQL_PASSWORD: 'p',
+    MSSQL_PASSWORD: sahteSir(),
     MSSQL_RO_USER: 'SALT_OKUNUR',
-    MSSQL_RO_PASSWORD: 'p',
+    MSSQL_RO_PASSWORD: sahteSir(),
   });
   // Modulleri TAZE yukle — onceki testlerden kalan `_pool` olmasin.
   for (const m of ['../mssql.cjs', '../mssql-readonly.cjs'])

@@ -39,7 +39,8 @@ LOCAL_ADMIN_PASS=<guclu-bir-sifre-yazin>
 
 ```bash
 npm run dev:all     # SERVER (:5055) + WEB (vite :3000) birlikte
-# http://localhost:3000  → admin/admin ile giris (LDAP yoksa local fallback)
+# http://localhost:3000  → LDAP yoksa yerel yedek hesap: LOCAL_ADMIN_USER / LOCAL_ADMIN_PASS
+#                          (parola .env'de; kullanici adiyla ayni parola reddedilir)
 ```
 
 Testler ve kontroller:

@@ -20,11 +20,15 @@ const { Readable } = require('node:stream');
 const undici = require('undici');
 
 const { createTicket, checkTicketStatus, getFlowMetadata } = require('../client.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sahte kimlik degerleri her kosuda uretilir (repoda sabit parola yok).
+const METADATA_PAROLA = sahteSir('Cok-Gizli-');
+const API_PAROLA = sahteSir('gizli');
 
 const ORTAM = {
   SMART_API_URL: 'https://smart.ornek.invalid:8443/',
   SMART_API_USERNAME: 'portal',
-  SMART_API_PASSWORD: 'gizli',
+  SMART_API_PASSWORD: API_PAROLA,
   SMART_RFF_TOKEN: 'genel-belirtec',
   SMART_DOMAIN: 'ALAN',
   SMART_PROXY_URL: undefined,
@@ -100,7 +104,7 @@ test('SI1 createTicket govdesi, kimlik ve donus', async (t) => {
   assert.equal(istek.headersTimeout, 20_000);
   assert.equal(istek.bodyTimeout, 20_000);
   assert.deepEqual(istek.headers, {
-    authorization: `Basic ${Buffer.from('portal:gizli').toString('base64')}`,
+    authorization: `Basic ${Buffer.from(`portal:${API_PAROLA}`).toString('base64')}`,
     'content-type': 'application/json;charset=UTF-8',
     'rff-request-token': 'genel-belirtec',
   });
@@ -195,15 +199,15 @@ test('SI5 log metadata degerlerini yazmaz', async (t) => {
   await createTicket({
     flowKey: 'A',
     username: 'ali',
-    metadata: { parola: 'Cok-Gizli-123', bos: '', sayi: 0 },
+    metadata: { parola: METADATA_PAROLA, bos: '', sayi: 0 },
   });
   const satirlar = s.log.mock.calls.map((c) => c.arguments.join(' '));
-  assert.ok(!satirlar.some((l) => l.includes('Cok-Gizli-123')), 'metadata degeri loga dustu');
+  assert.ok(!satirlar.some((l) => l.includes(METADATA_PAROLA)), 'metadata degeri loga dustu');
   const govde = satirlar.find((l) => l.startsWith('[Smart] createTicket govdesi'));
   assert.equal(
     govde,
     '[Smart] createTicket govdesi (flowKey=A, logonName=ali): ' +
-      '[{"key":"parola","value":"<dolu:13>"},{"key":"bos","value":"<bos>"},{"key":"sayi","value":"<dolu:1>"}]',
+      `[{"key":"parola","value":"<dolu:${METADATA_PAROLA.length}>"},{"key":"bos","value":"<bos>"},{"key":"sayi","value":"<dolu:1>"}]`,
   );
   assert.ok(satirlar.some((l) => l.startsWith('[Smart] createTicket yaniti (flowKey=A):')));
 });

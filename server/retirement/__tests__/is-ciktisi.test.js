@@ -19,6 +19,13 @@ const path = require('node:path');
 
 const M = require('../is-ciktisi.cjs');
 const { BEKLENEN_PLAYBOOK } = require('../../ansible/template-preflight.cjs');
+const { sahteSir, rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok): gz('05') -> 'GZ05_<rastgele>'.
+const GZ = new Map();
+const gz = (n) => {
+  if (!GZ.has(n)) GZ.set(n, `GZ${n}_${rastgele(6)}`);
+  return GZ.get(n);
+};
 
 const IDX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const MOD = fs.readFileSync(path.join(__dirname, '..', 'is-ciktisi.cjs'), 'utf8');
@@ -326,22 +333,23 @@ test('RC3 DB okunamazsa 424 olculemedi (gecici) ve AWX okunmaz; arsiv okunamazsa
 test('RC4 cikti MASKELI: canli yanit, arsive giden ve arsivden okunan; sunucu tokeni, parola desenleri, Bearer', async () => {
   const eski = [process.env.AWX_7_URL, process.env.AWX_7_TOKEN];
   process.env.AWX_7_URL = 'https://awx7.test';
-  process.env.AWX_7_TOKEN = 'SunucuTokeni7xyz';
+  const [p1, p2, t3, sunucu, p5] = [
+    sahteSir('Gizli1'),
+    sahteSir('Gizli2'),
+    sahteSir('Gizli3'),
+    sahteSir('SunucuTokeni'),
+    sahteSir('Gizli5'),
+  ];
+  process.env.AWX_7_TOKEN = sunucu;
   try {
     const sirli = [
-      'TASK [x] password=Gizli1Parola',
-      "<host> EXEC /bin/sh -c 'TBMWANS_PWD='Gizli2Parola' python3 loader.py'",
-      'Authorization: Bearer Gizli3Token',
-      'token SunucuTokeni7xyz',
-      '"environment": {"TBMWANS_PWD": "Gizli5Parola"}',
+      `TASK [x] password=${p1}`,
+      `<host> EXEC /bin/sh -c 'TBMWANS_PWD='${p2}' python3 loader.py'`,
+      `Authorization: Bearer ${t3}`,
+      `token ${sunucu}`,
+      `"environment": {"TBMWANS_PWD": "${p5}"}`,
     ].join('\n');
-    const SIRLAR = [
-      'Gizli1Parola',
-      'Gizli2Parola',
-      'Gizli3Token',
-      'SunucuTokeni7xyz',
-      'Gizli5Parola',
-    ];
+    const SIRLAR = [p1, p2, t3, sunucu, p5];
     const temiz = (s, ne) => {
       for (const x of SIRLAR) assert.ok(!String(s).includes(x), `${ne}: ${x} maskelenmedi`);
     };
@@ -751,24 +759,24 @@ test('RC16 isaretsiz eski "restoring" girdisi: sunucu belirsiz, AWX ve arsiv OKU
 
 test('RC17 maske: ek anahtarlar, tirnakli / kacisli / bosluklu degerler, Basic ve URL kimligi; zararsiz kelimeler degismez', () => {
   const sirli = [
-    ['ansible_become_pass=GZ01 x', 'GZ01'],
-    ['"ansible_become_pass": "GZ02"', 'GZ02'],
-    ["'ansible_ssh_pass': 'GZ03'", 'GZ03'],
-    ['client_secret=GZ04', 'GZ04'],
-    ['"api_key": "GZ05"', 'GZ05'],
-    ['{"token": "GZ06"}', 'GZ06'],
-    ['X-Auth-Token: GZ07', 'GZ07'],
-    ['Authorization: Basic R1owOA==', 'R1owOA=='],
-    ['Authorization: ApiKey GZ08', 'GZ08'],
-    ['Authorization: AWS4-HMAC-SHA256 Credential=GZ081, SignedHeaders=host', 'GZ081'],
-    ['{"Authorization":"GZ082"}', 'GZ082'],
-    ['{"http.Authorization":"GZ083"}', 'GZ083'],
-    ['https://kullanici:GZ09@awx.test/api', 'GZ09'],
-    ['"password": "Giz\\"liGZ10"', 'liGZ10'],
-    ['"password": "it\'s GZ11"', 'GZ11'],
-    ['password: "a GZ12"', 'GZ12'],
-    ["cmd -password 'a GZ13' -x", 'GZ13'],
-    ['--password=GZ14', 'GZ14'],
+    [`ansible_become_pass=${gz('01')} x`, gz('01')],
+    [`"ansible_become_pass": "${gz('02')}"`, gz('02')],
+    [`'ansible_ssh_pass': '${gz('03')}'`, gz('03')],
+    [`client_secret=${gz('04')}`, gz('04')],
+    [`"api_key": "${gz('05')}"`, gz('05')],
+    [`{"token": "${gz('06')}"}`, gz('06')],
+    [`X-Auth-Token: ${gz('07')}`, gz('07')],
+    [`Authorization: Basic ${Buffer.from(`u:${gz('08b')}`).toString('base64')}`, gz('08b')],
+    [`Authorization: ApiKey ${gz('08')}`, gz('08')],
+    [`Authorization: AWS4-HMAC-SHA256 Credential=${gz('081')}, SignedHeaders=host`, gz('081')],
+    [`{"Authorization":"${gz('082')}"}`, gz('082')],
+    [`{"http.Authorization":"${gz('083')}"}`, gz('083')],
+    [`https://kullanici:${gz('09')}@awx.test/api`, gz('09')],
+    [`"password": "${gz('10a')}\\"li${gz('10')}"`, `li${gz('10')}`],
+    [`"password": "it's ${gz('11')}"`, gz('11')],
+    [`password: "a ${gz('12')}"`, gz('12')],
+    [`cmd -password 'a ${gz('13')}' -x`, gz('13')],
+    [`--password=${gz('14')}`, gz('14')],
   ];
   for (const [g, s] of sirli) assert.ok(!M.maskele(g).includes(s), `${g} -> ${M.maskele(g)}`);
   for (const z of [
@@ -947,19 +955,19 @@ test('RC23 eski job-status result / fixResult maskeli; is gecmisi is numarasi in
   const js = dilim(IDX, "router.get('/:id/targets/:tid/job-status", '// ── POLLER');
   assert.match(js, esnek(/result: maskeleDerin\(result\), fixResult: maskeleDerin\(fixResult\)/));
   const d = M.maskeleDerin({
-    line: 'PLAN\tpassword=GZ1',
-    blok: ['ProxyPass / https://u:GZ2@h/', { token: 'GZ3', normal: 'ok' }],
-    password: 'GZ4',
+    line: `PLAN\tpassword=${gz('1')}`,
+    blok: [`ProxyPass / https://u:${gz('2')}@h/`, { token: gz('3'), normal: 'ok' }],
+    password: gz('4'),
     nested: {
-      api_key: 'GZ5',
-      credential: { deger: 'GZ6' },
-      Authorization: 'ApiKey GZ7',
-      client_secret: 'GZ8',
-      auth_token: 'GZ9',
+      api_key: gz('5'),
+      credential: { deger: gz('6') },
+      Authorization: `ApiKey ${gz('7')}`,
+      client_secret: gz('8'),
+      auth_token: gz('9'),
       nullable: { password: null, api_key: null, Authorization: null },
-      password_hash: 'GZ15',
-      token_value: 'GZ16',
-      'http.Authorization': 'GZ17',
+      password_hash: gz('15'),
+      token_value: gz('16'),
+      'http.Authorization': gz('17'),
       token_count: 17,
       password_rotation_days: 30,
       credential_status: 'active',
@@ -970,18 +978,18 @@ test('RC23 eski job-status result / fixResult maskeli; is gecmisi is numarasi in
     yok: null,
   });
   for (const sir of [
-    'GZ1',
-    'GZ2',
-    'GZ3',
-    'GZ4',
-    'GZ5',
-    'GZ6',
-    'GZ7',
-    'GZ8',
-    'GZ9',
-    'GZ15',
-    'GZ16',
-    'GZ17',
+    gz('1'),
+    gz('2'),
+    gz('3'),
+    gz('4'),
+    gz('5'),
+    gz('6'),
+    gz('7'),
+    gz('8'),
+    gz('9'),
+    gz('15'),
+    gz('16'),
+    gz('17'),
   ])
     assert.ok(!JSON.stringify(d).includes(sir), `maskelenmemis sir: ${sir}`);
   assert.deepEqual(

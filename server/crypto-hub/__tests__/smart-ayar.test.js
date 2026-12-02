@@ -14,9 +14,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const H = require('./_node_harness.cjs');
 const { CRYPTO_TENANTS, tenantOf } = require('../kiracilar.cjs');
+const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const { K, GOVDE, T, G_EVM, G_BTC, SIR } = H;
-const TOKEN = 'CRYPTO+TOKEN/abc123=';
+// Her kosuda uretilir (repoda sabit belirtec yok); '+', '/', '=' karakterleri korunur.
+const TOKEN = `CRYPTO+TOKEN/${rastgele(8)}=`;
 const SABLON = 'KONU: {{ opsx.kiraci }}\nACIKLAMA: {{ opsx.aciklama }}';
 const YORUM = '# KONU: {{ opsx.kiraci }}\n   # ACIKLAMA: x\n';
 const KENDI = { enabled: true, flowKey: 'FLOW_CRYPTO', metadataFields: SABLON };
