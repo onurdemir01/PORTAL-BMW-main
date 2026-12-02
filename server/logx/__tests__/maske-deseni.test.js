@@ -1,4 +1,4 @@
-// server/logx/__tests__/maske-deseni.test.js - MD1..MD8 (2026-10-23).
+// server/logx/__tests__/maske-deseni.test.js - MD1..MD9 (2026-10-23; MD9 2026-12-02).
 //
 // LogX maskeleme kurali admin'den gelir ve AI'ya giden her log satirina olay dongusunde
 // uygulanir. Iki ariza vardi: (1) desen yalniz derlenerek dogrulaniyordu - felaket geri izleme
@@ -166,4 +166,38 @@ test('MD8: liste ucu reddedilenleri dondurur ve ekran gosterir', () => {
   assert.match(ui, /setReddedilen\(Array\.isArray\(r\.reddedilen\) \? r\.reddedilen : \[\]\)/);
   assert.match(ui, /reddedilen\.length > 0 &&/);
   assert.match(ui, /güvenlik denetiminden geçmediği için uygulanmıyor/);
+});
+
+test('MD9: seed sabit kurallarla birebir; AUTH_HDR DB kaydi yalniz eski desenle kaldiysa guncellenir', async () => {
+  const { MASK_RULES_SEED, seedMaskRules } = require('../../db/mssql-setup.cjs');
+  const { _SABIT_KURALLAR } = require('../masker.cjs');
+  assert.deepEqual(
+    _SABIT_KURALLAR.map((k) => [k.name, k.re.source, k.re.flags, k.tag]),
+    MASK_RULES_SEED.map((k) => [k.name, k.pattern, k.flags, k.replacement]),
+  );
+  const sorgular = [];
+  const pool = {
+    request() {
+      const p = {};
+      const istek = {
+        input(k, v) {
+          p[k] = v;
+          return istek;
+        },
+        async query(sql) {
+          sorgular.push({ sql, p: { ...p } });
+          return /^\s*SELECT/.test(sql) ? { recordset: [{ x: 1 }] } : { rowsAffected: [1] };
+        },
+      };
+      return istek;
+    },
+  };
+  await seedMaskRules(pool);
+  const g = sorgular.filter((q) => /UPDATE logx_mask_rules/.test(q.sql));
+  assert.equal(g.length, 1);
+  assert.equal(g[0].p.old_pattern, String.raw`Authorization:\s*\S+`);
+  assert.equal(g[0].p.new_pattern, MASK_RULES_SEED.find((k) => k.name === 'AUTH_HDR').pattern);
+  assert.match(g[0].sql, /WHERE name = 'AUTH_HDR' AND pattern = @old_pattern/);
+  // Var olan kurallara yeniden INSERT yok (admin duzenlemesi korunur).
+  assert.ok(!sorgular.some((q) => /INSERT/.test(q.sql)));
 });
