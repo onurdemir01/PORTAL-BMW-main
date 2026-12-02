@@ -4,10 +4,11 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
-### Changed (çalışma zamanı bağımlılıkları: Dependabot #372'nin yerine, 2026-12-02, PR-G2)
+### Changed (bağımlılıklar: Dependabot #372 ve #379'un yerine, 2026-12-02, PR-G2)
 
 - `@tanstack/react-virtual` 3.14.28, `ldapts` 9.3.1, `mssql` 12.8.1, `react-router-dom` 7.18.6. Alt paketler: `@tanstack/virtual-core` 3.19.13, `@tediousjs/connection-string` 1.1.3, `react-router` 7.18.6. Hepsi 7 günü doldurmuş (en yenisi 2026-11-22), yayımcı aynı, kurulum betiği yok.
-- Dependabot yalnız `gelistirme/` manifestini günceller, kök manifest türetilmediği için #372'nin `verify`'ı kırmızıydı (K5). Burada `npm run manifest` ile türetildi; `main` bu sürümleri içerince Dependabot #372'yi kendisi kapatır.
+- Geliştirme (#379): `@types/node` 22.20.7, `@types/react` 19.3.2, `@typescript-eslint/*` 8.74.0, `vitest` / `@vitest/coverage-v8` 5.1.2, `eslint-plugin-sonarjs` 4.2.3, `fast-check` 4.11.0, `lint-staged` 17.6.2. En yenisi 2026-11-25 (7 gün); alt paketler `--before` ile pencere dışında.
+- Dependabot yalnız `gelistirme/` manifestini günceller; kök kilide de giren paket varken (#372'de çalışma zamanı paketleri, #379'da `@types/node`) kök manifest türetilmediği için `verify` K5'te kırmızıydı. Burada `npm run manifest` ile türetildi; `main` bu sürümleri içerince Dependabot iki PR'ı da kendisi kapatır.
 
 ### Fixed (main kapıları: cross-spawn kritik zafiyeti ve Nginx Hub Sonar bulguları, 2026-12-02, PR-G1)
 
