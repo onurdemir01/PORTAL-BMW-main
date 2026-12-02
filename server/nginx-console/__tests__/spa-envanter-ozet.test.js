@@ -88,6 +88,7 @@
 //        olculemedi (ilgi-bilinmiyor); S8 Dynatrace 'var' ile 404-riski kaybolmaz; ilgili 'var' yine var
 //   SO44 V: paketi olup .version'u bos / okunmayan sunucu varken 'esit' DENMEZ (nginx-kismi); fark kalir
 //   SO45 route baglanti toplami: conn_total NULL gunler sayilmaz; connOlculenGun ayri (etiket '7 gun' sanmaz)
+//   SO46 nginxOneki: bossa /usr/nginx, sondaki '/' atilir; cok '/' iceren girdide dogrusal (Sonar S8786)
 'use strict';
 
 const { test } = require('node:test');
@@ -2720,4 +2721,17 @@ test('SO45 route baglanti toplami: conn_total NULL gun sayilmaz, connOlculenGun 
     }),
   );
   assert.deepEqual([u.durum, u.conn7, u.olculenGun, u.connOlculenGun], ['var', 7, 7, 4]);
+});
+
+test("SO46 nginxOneki: varsayilan, sondaki '/' atilir, ortadaki kalir; cok '/' dogrusal", () => {
+  assert.equal(O.nginxOneki(undefined), '/usr/nginx');
+  assert.equal(O.nginxOneki(''), '/usr/nginx');
+  assert.equal(O.nginxOneki('/opt/nginx///'), '/opt/nginx');
+  assert.equal(O.nginxOneki('/opt//nginx'), '/opt//nginx');
+  assert.equal(O.nginxOneki('/'), '');
+  // Eski '/+$' bu girdide her baslangicta geri izlerdi; dongu dogrusal ve sonuc ayni.
+  const cok = `${'/'.repeat(100000)}x`;
+  const bas = process.hrtime.bigint();
+  assert.equal(O.nginxOneki(cok), cok);
+  assert.ok(process.hrtime.bigint() - bas < 1_000_000_000n, 'nginxOneki dogrusal degil');
 });

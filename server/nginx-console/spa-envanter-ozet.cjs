@@ -491,9 +491,20 @@ function paketEsle(indeks, ns, app) {
  * @param {Iterable<string>|Set<string>|null} yollar
  * @returns {'var'|'yok'|null}
  */
+/**
+ * Nginx kurulum oneki: bossa '/usr/nginx'; sondaki '/' karakterleri atilir. Dongu (duzenli ifade degil):
+ * '/+$' cok '/' iceren girdide her baslangicta geri izler (Sonar S8786), bu dogrusal.
+ */
+function nginxOneki(prefix) {
+  const s = String(prefix || '/usr/nginx');
+  let i = s.length;
+  while (i > 0 && s[i - 1] === '/') i -= 1;
+  return s.slice(0, i);
+}
+
 function serverBlogu(yollar, prefix, ns, app) {
   if (!yollar) return null;
-  const hedef = L(`${String(prefix || '/usr/nginx').replace(/\/+$/, '')}/conf.d/${app}-${ns}.conf`);
+  const hedef = L(`${nginxOneki(prefix)}/conf.d/${app}-${ns}.conf`);
   if (yollar instanceof Set) return yollar.has(hedef) ? 'var' : 'yok';
   for (const y of yollar) if (L(y) === hedef) return 'var';
   return 'yok';
@@ -811,7 +822,9 @@ function surumKarsilastir(nginx, ocp) {
   if (a && a === b) return 'esit';
   const x = surumAyristir(a);
   const y = surumAyristir(b);
-  if (!x || x.ek !== y?.ek) return 'farkli';
+  // Biri ayristirilamazsa (bicim disi etiket) ya da ekleri farkliysa siralanamaz (S6582: tek tek denetim).
+  if (!x || !y) return 'farkli';
+  if (x.ek !== y.ek) return 'farkli';
   for (let i = 0; i < x.sayilar.length; i += 1)
     if (x.sayilar[i] !== y.sayilar[i]) return x.sayilar[i] < y.sayilar[i] ? 'geride' : 'ileride';
   return 'farkli';
@@ -1644,7 +1657,7 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
     conn7: toplaOlculen(olculen, 'conn7'),
     reqSon: toplaOlculen(olculen, 'reqSon'),
     connSon: toplaOlculen(olculen, 'connSon'),
-    sonGun: gunler.length ? gunler.reduce((a, b) => (b > a ? b : a)) : null,
+    sonGun: gunler.length ? gunler.reduce((a, b) => (b > a ? b : a), gunler[0]) : null,
     // Toplamlarin en az kac olculen gunden geldigi (ekran '7 gun' yerine bunu yazar); olculen yoksa null.
     olculenGun: olculenGunler.length ? Math.min(...olculenGunler) : null,
     // Baglanti toplaminin en az kac gunden geldigi (conn_total NULL gunler haric); baglanti olculen yoksa null.
@@ -2156,6 +2169,7 @@ function routesuzKapsami(kumeler, taranan) {
 }
 
 module.exports = {
+  nginxOneki,
   KURAL_TARIHI,
   KIP_ANAHTARI,
   KURAL_KIPLERI,
