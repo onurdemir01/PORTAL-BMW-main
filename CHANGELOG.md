@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Nginx Hub › SPA Uygulamaları › Envanter › Intranet: filo listesi boş görünüyordu, 2026-12-03)
+
+- **Liste:** intranet Nginx filosundaki uygulamalar artık varsayılan olarak hepsi listelenir; sınıfı intranet olmayan satır etiketiyle sona eklenir, "gizle" ile yalnız intranet sınıfı kalır. Önceden sınıf dışı uygulamalar gizliydi; sahada 554 uygulamanın 540'ı "sınıfı internet" olduğu için ekranda tek satır kalıyordu.
+- **Etiket:** networkDomain beyanı olmadığı için kural gereği internet sayılan uygulama ayrı yazılır ("sınıfı internet (networkDomain beyanı yok)") ve başlık sayacında ayrı sayılır; açıkça internet beyanlı uygulama "sınıfı internet" kalır.
+- **Ölçülemeyen sunucu:** nedeni artık satırda yazılır (yalnız ipucunda değil): `HOST: neden`.
+- Test: `spa-intranet-envanter.test.tsx` IN1 (yeni varsayılan, gizle / göster, beyansız etiketi), IN5 (satır sayısı), yeni IN9 (neden ekranda).
+
 ### Fixed (K19 güvenilirlik, sunucu tarafı: 86 bulgu, 2026-12-02, PR-R1)
 
 - **Yüksek / orta:** SPA Özet'te `filter`'a işlev sarmalanarak verilir (S7727); CORS / no-cache ayrıştırıcısının üç düzenli ifadesi `locNorm` sonrası tek boşlukla, geri izlemesiz (S8786).
