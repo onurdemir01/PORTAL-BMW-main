@@ -106,11 +106,11 @@ function appendSelectorClauses(baseSelector, { tag, managementZone } = {}) {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)) {
-      clauses.push(`tag("${t.replace(/"/g, '')}")`);
+      clauses.push(`tag("${t.replaceAll('"', '')}")`);
     }
   }
   if (managementZone?.trim()) {
-    clauses.push(`mzName("${managementZone.trim().replace(/"/g, '')}")`);
+    clauses.push(`mzName("${managementZone.trim().replaceAll('"', '')}")`);
   }
   return clauses.join(',');
 }
@@ -278,7 +278,7 @@ function initDynatrace(app) {
     let entitySelector = req.query.entitySelector || '';
     if (!entitySelector && (host?.trim() || tag || managementZone?.trim())) {
       const base = host?.trim()
-        ? `type("HOST"),entityName.contains("${host.trim().replace(/"/g, '')}")`
+        ? `type("HOST"),entityName.contains("${host.trim().replaceAll('"', '')}")`
         : '';
       entitySelector = appendSelectorClauses(base, { tag, managementZone });
     }
@@ -325,7 +325,7 @@ function initDynatrace(app) {
       const effectiveType = (type || (host ? 'HOST' : 'SERVICE')).trim().toUpperCase();
       const baseSelector =
         selector?.trim() ||
-        `type("${effectiveType}"),entityName.contains("${searchName.replace(/"/g, '')}")`;
+        `type("${effectiveType}"),entityName.contains("${searchName.replaceAll('"', '')}")`;
       const entitySelector = appendSelectorClauses(baseSelector, { tag, managementZone });
       const args = {
         entitySelector,

@@ -32,7 +32,7 @@ function konuSatiri(mesaj) {
   const satir = String(mesaj ?? '')
     .split('\n')
     .find((s) => !s.startsWith('#'));
-  return (satir ?? '').replace(/\r/g, '');
+  return (satir ?? '').replaceAll('\r', '');
 }
 
 /** Konu satiri kurala uyuyor mu? null = uygun, metin = neden. Uzunluk karakter (kod noktasi). */

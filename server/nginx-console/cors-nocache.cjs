@@ -26,7 +26,9 @@
 
 const UYG_YOL_RE = /\/applications\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)/;
 const MAP_RE = /^map\s+\$http_origin\s+\$allowed_origin_([A-Za-z0-9_]+)$/;
-const JS_LOC_RE = /^location\s+~\*?\s*(.+)$/;
+// Baslik / direktif metni ifadeler()/locNorm'dan gecer (tek bosluk, kirpilmis): '\\s+...(.+)' yerine tek
+// bosluk ve bosluksuz baslangic; belirsiz geri izleme yok (Sonar S8786), sonuc ayni.
+const JS_LOC_RE = /^location ~\*? ?(\S.*)$/;
 const NO_CACHE_RE = /^add_header\s+Cache-Control\s+["']?no-cache["']?(\s+always)?$/i;
 const CORS_REF_RE = /\$allowed_origin_([A-Za-z0-9_]+)/g;
 
@@ -34,7 +36,7 @@ const L = (s) => String(s == null ? '' : s).toLowerCase();
 const tirnaksiz = (s) => String(s || '').replace(/^["']|["']$/g, '');
 
 /** Uygulamanin CORS degisken soneki (betik ve nginx_ops ile ayni): <app>_<ns>, '-' -> '_', kucuk harf. */
-const corsDegiskeni = (ns, app) => L(`${app}_${ns}`.replace(/-/g, '_'));
+const corsDegiskeni = (ns, app) => L(`${app}_${ns}`.replaceAll('-', '_'));
 
 /** ifadeler() cikisi -> her blok icin {baslik, direktifler} (yalniz dogrudan cocuk direktifler). */
 function bloklar(ifadeListesi) {
@@ -69,7 +71,7 @@ function mapHukmu(direktifler) {
   let nullOrigin = false;
   let tum = false;
   for (const d of direktifler) {
-    const m = /^(\S+)\s+(.+)$/.exec(d);
+    const m = /^(\S+) (.+)$/.exec(d);
     if (!m) continue;
     const anahtar = m[1];
     const deger = tirnaksiz(m[2].trim());
@@ -138,7 +140,7 @@ function dosyaTara(metin, ifadeler) {
     if (!loc) continue;
     const dosyalar = noCacheDosyalari(loc[1]);
     if (!dosyalar || !b.direktifler.some((x) => NO_CACHE_RE.test(x))) continue;
-    const yol = b.direktifler.map((x) => /^(root|alias)\s+(.+)$/.exec(x)).find(Boolean);
+    const yol = b.direktifler.map((x) => /^(root|alias) (.+)$/.exec(x)).find(Boolean);
     const u = yol ? UYG_YOL_RE.exec(yol[2]) : null;
     if (!u) continue;
     const key = `${u[1]}/${u[2]}`;

@@ -24,7 +24,7 @@ const flatten = (s) =>
     .trim();
 
 /** Cift tirnaklari tek tirnaga cevirir (prettier tirnak stilini degistirebiliyor). */
-const singleQuoted = (s) => String(s == null ? '' : s).replace(/"/g, "'");
+const singleQuoted = (s) => String(s == null ? '' : s).replaceAll('"', "'");
 
 /** Ikisi birden: bicimlendiriciden TAMAMEN bagimsiz karsilastirma icin. */
 const normalize = (s) => singleQuoted(flatten(s));

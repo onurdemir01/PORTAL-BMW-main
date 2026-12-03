@@ -38,7 +38,7 @@ test('buildSmartMetadata sonradan islemesi: \\n kacisi, kosullu bos satirlar, uc
   assert.ok(i > 0, 'sonradan isleme yok');
   const chain = SRC.slice(i, i + 300);
   for (const s of [
-    ".replace(/\\\\n/g, '\\n')",
+    ".replaceAll('\\\\n', '\\n')",
     ".replace(/(?<![ \\t])[ \\t]+\\n/g, '\\n')",
     ".replace(/\\n{2,}/g, '\\n')",
     '.trim()',

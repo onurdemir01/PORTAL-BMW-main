@@ -776,6 +776,9 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     const takili = hedef(1, { status: 'stopping', lastJobId: 1400 });
     const tablo = await ac([takili]);
     // Gecis durumunda 4 sn'de bir /canli: kayit yaniti yazilir; red ve ag hatasi ekrani bozmaz.
+    // Aralik ertelenmis bir efektte kurulur (tablo cizildikten SONRA): tam suit yukunde hemen bakmak
+    // onu kaciriyordu (CI'da ve yerelde ara sira kirmizi). Kurulana kadar beklenir; iddia ayni.
+    await waitFor(() => expect(aralik.mock.calls.some((c) => c[1] === 4000)).toBe(true));
     const canliCagri = aralik.mock.calls.find((c) => c[1] === 4000);
     aralik.mockRestore();
     expect(canliCagri).toBeTruthy();

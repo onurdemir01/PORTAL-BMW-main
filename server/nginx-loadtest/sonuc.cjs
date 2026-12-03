@@ -219,7 +219,7 @@ function sayi(x) {
   const k = s.toLowerCase();
   if (s === '' || k === 'nan' || k === '-' || k === 'none' || k === 'null') return null;
   if (!pyOndalikBicimi(s)) return null;
-  const v = Number(s.replace(/_/g, ''));
+  const v = Number(s.replaceAll('_', ''));
   return Number.isFinite(v) ? v : null;
 }
 
@@ -227,7 +227,7 @@ function sayi(x) {
 function tamSayi(s) {
   const t = String(s).trim();
   if (!pyTamsayiBicimi(t)) return null;
-  const v = Number(t.replace(/_/g, ''));
+  const v = Number(t.replaceAll('_', ''));
   return Number.isFinite(v) ? v : null;
 }
 
@@ -235,7 +235,7 @@ function tamSayi(s) {
 function ondalik(s) {
   const t = String(s).trim();
   if (!pyOndalikBicimi(t)) return null;
-  const v = Number(t.replace(/_/g, ''));
+  const v = Number(t.replaceAll('_', ''));
   return Number.isFinite(v) ? v : null;
 }
 
@@ -1079,7 +1079,7 @@ class SatirYazici extends Writable {
     }
     if (this.ilk) {
       this.ilk = false;
-      if (s.charCodeAt(0) === 0xfeff) s = s.slice(1);
+      if (s.codePointAt(0) === 0xfeff) s = s.slice(1);
     }
     this.isle(s);
   }

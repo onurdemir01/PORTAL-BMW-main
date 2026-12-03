@@ -72,7 +72,7 @@ const dizinOf = (yol) => String(yol).split('/').slice(0, -1).join('/');
 /** Yorumsuz metin -> ifadeler: blok basligi ({), direktif (;) ve blok sonu (}). CRLF kabul edilir. */
 function ifadeler(metin) {
   const temiz = String(metin || '')
-    .replace(/\r/g, '')
+    .replaceAll('\r', '')
     .split('\n')
     .map((l) => {
       // Yorum: ilk '#'den satir sonuna (indexOf: '#.*$' cok '#'li satirda geri izler, Sonar S8786).

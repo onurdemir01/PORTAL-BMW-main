@@ -161,5 +161,5 @@ test('C5: kullaniciya ozel HTML paylasimli onbellege dusmez', () => {
 
 test('C5: gomulen JSON script blogunu erken kapatamaz', () => {
   assert.match(SERVER, /const escapeForScript = /);
-  assert.match(SERVER, /replace\(\/<\/g, "\\\\u003c"\)/);
+  assert.match(SERVER, /replaceAll\("<", "\\\\u003c"\)/);
 });

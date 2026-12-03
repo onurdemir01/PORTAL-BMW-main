@@ -1256,7 +1256,7 @@ function initCryptoHub(app) {
       if (params.action === 'values_files') {
         // Satir basina bir yol; base64 cunku yollarda bosluk/ozel karakter olabilir.
         extraVars.crypto_hub_values_paths_b64 = Buffer.from(
-          params.valuesPaths.join(String.fromCharCode(10)) + String.fromCharCode(10),
+          params.valuesPaths.join(String.fromCodePoint(10)) + String.fromCodePoint(10),
           'utf8',
         ).toString('base64');
       }
@@ -1744,7 +1744,7 @@ function initCryptoHub(app) {
     }
     res.json({
       ok: true,
-      content: r.lines.join(String.fromCharCode(10)) + String.fromCharCode(10),
+      content: r.lines.join(String.fromCodePoint(10)) + String.fromCodePoint(10),
       degisen: r.degisen,
       atlanan: r.atlanan,
     });

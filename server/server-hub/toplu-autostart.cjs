@@ -678,8 +678,7 @@ async function secimDogrula(is, og) {
     const kilit = await topluKilidi(c.host, c.gen, c.jvm, { haricIs: is.id, belirsizler });
     return kilit ? { neden: kilit } : { c };
   });
-  for (let i = 0; i < liste.length; i += 1) {
-    const o = liste[i];
+  for (const [i, o] of liste.entries()) {
     const { c, neden } = kararlar[i];
     if (!c) {
       await ogeDurum(o.id, [SECIM], 'DUSTU', {
@@ -930,8 +929,7 @@ async function planIlerlet(is, og, iptalMi) {
     // planlanir (reddedilen olmadan). Gercek red yoksa (yalniz bu satir) duser: dongu olmaz.
     const durdurulduMu = (x) => x.durum === 'FAIL' && XML_DURDURULDU_RE.test(x.mesaj || '');
     const gercekRed = xml && s.some((x) => x.durum === 'FAIL' && !durdurulduMu(x));
-    for (let i = 0; i < liste.length; i += 1) {
-      const o = liste[i];
+    for (const [i, o] of liste.entries()) {
       const x = s[i];
       const satir = x.durum ? `${x.durum} ${x.mesaj}`.trim() : null;
       if (x.durum === 'PLAN')
@@ -1079,8 +1077,7 @@ async function parcaIsiniIsle(is, liste) {
     }
   }
   const s = parcaSonuclari(liste, result);
-  for (let i = 0; i < liste.length; i += 1) {
-    const o = liste[i];
+  for (const [i, o] of liste.entries()) {
     const x = s[i];
     const satir = x.durum ? `${x.durum} ${x.mesaj}`.trim() : null;
     if (x.dogrulandi)

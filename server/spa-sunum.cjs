@@ -125,7 +125,7 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
     const THEME_CACHE_TTL_MS = 30_000;
     const themeCache = new Map(); // username -> { value, at }
 
-    async function readThemePrefCached(username) {
+    const readThemePrefCached = async (username) => {
       const key = String(username).toLowerCase();
       const hit = themeCache.get(key);
       if (hit && Date.now() - hit.at < THEME_CACHE_TTL_MS) return hit.value;
@@ -147,7 +147,7 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
       if (themeCache.size > 500) themeCache.clear();
       themeCache.set(key, { value, at: Date.now() });
       return value;
-    }
+    };
     // Tercih yazma yolu bunu dusurebilsin diye disari acilir.
     app.locals.invalidateThemePref = (u) => themeCache.delete(String(u || '').toLowerCase());
 
@@ -166,7 +166,7 @@ function spaSunumunuKur(app, { distDir, prodDist }) {
     // oturum yoksa (giris ekrani) hic sorgulanmaz.
     const escapeForScript = (json) =>
       // </script> ve HTML yorum acilislari script blogunu erken kapatabilir.
-      json.replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+      json.replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
 
     const sendIndexHtml = async (req, res) => {
       try {

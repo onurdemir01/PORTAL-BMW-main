@@ -21,8 +21,8 @@ function resolveCaPath(configuredPath) {
 function normalizePemContent(content) {
   return String(content || '')
     .replace(/^\uFEFF/, '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '\n');
+    .replaceAll('\r\n', '\n')
+    .replaceAll('\r', '\n');
 }
 
 function parsePemCertificates(content) {
