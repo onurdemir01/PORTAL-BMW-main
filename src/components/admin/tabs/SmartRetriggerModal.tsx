@@ -229,7 +229,7 @@ export default function SmartRetriggerModal({ ticket, onClose, onDone }: Props) 
                 className="mt-0.5"
               />
               <span className="font-semibold text-gray-800">
-                <span>Pencere dışında hemen çalıştır</span>
+                Pencere dışında hemen çalıştır{' '}
                 <span className="block font-normal text-gray-500">
                   Production'da OCO penceresi dışında değişiklik demektir.
                 </span>

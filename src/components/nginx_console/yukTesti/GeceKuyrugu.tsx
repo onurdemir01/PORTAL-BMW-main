@@ -1142,7 +1142,7 @@ function KuyrukAyrinti({
                 onChange={() => setSurenDurdur(true)}
               />
               <span>
-                <span>Süren koşuyu şimdi durdur</span>
+                Süren koşuyu şimdi durdur{' '}
                 <span className="block text-[12px]" style={{ color: 'var(--text-secondary)' }}>
                   Durdurulan koşu devamda baştan koşulur; sonucu kullanılmaz.
                 </span>
