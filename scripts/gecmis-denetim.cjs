@@ -12,7 +12,7 @@
 // Kural TEK KAYNAK: .husky/commit-msg konu satirini buradan denetler (--konu).
 //   - konu satiri 8-120 karakter (Merge / Revert / fixup! / squash! haric);
 //   - main'e giden her first-parent commit birlesmis bir PR'a bagli (GitHub commit -> PR iliskisi).
-//     Muaf: github-actions[bot] (teslim imzasi / kapsam raporu is akislari, [skip ci]).
+//     Muaf: github-actions[bot] (kapsam raporu is akisi, [skip ci]).
 // Zorla push'ta (onceki uc yeni gecmisin atasi degil) aralik belirsizdir: yalniz son commit denetlenir
 // ve bu acikca yazilir.
 'use strict';

@@ -121,23 +121,13 @@ Kurumsal iş tanımının kaynağı [`deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORT
   - **Neden:** groovy her dala aynı anda uygulanır; kod ise dal dal ilerler. 2026-11-18'deki iş #46'da groovy, kurumsal dalda henüz bulunmayan `kapsam:kurumsal` betiğini çağırdı ve iş `npm error Missing script` ile düştü.
   - **Kural:** adım eklemek ya da değiştirmek groovy değişikliği gerektirmez; değişiklik bu betikte yapılır. Groovy'ye yeni bir `run …` eklenmez (bekçi KJ1 / KJ3).
   - **Kurumsal depo:** yeni sözleşmeyle ilk kez çalışacak dala önce güncel kod gönderilir.
-- **Kurumsal aktarım (ZIP):** kurumsal dal main'in **birebir** kopyası olur. Kurumsal PC GitHub'a git ile erişemediği için kod main ZIP'iyle taşınır. Yöntem, kurumsal klonda, kurumsal dalda:
-  1. `git pull`
-  2. `git rm -r -q .`: izlenen bütün dosyalar silinir. Kopyalarken "üzerine yaz / atla" sorusu çıkmaz ve main'de silinmiş dosyalar geride kalmaz.
-  3. GitHub'dan main ZIP'i indirilir; `PORTAL-BMW-main-main` klasörünün **içeriği** klonun köküne kopyalanır. ZIP, GitHub Actions'taki "Teslim imzası" ve "Kapsam raporu" işleri bittikten sonra indirilir.
-  4. Kuruma gitmeyen dizinler silinir: `.github`, `.claude`, `.agent`, `sunum`, `server/ansible/playbooks`.
-  5. `git add -A`. Node varsa `node scripts/teslim.cjs --dogrula` çalıştırılır; `BIREBIR` yazmalı.
-  6. Commit (kurumun PBI biçimiyle), push, iş yeniden koşturulur.
-  - **Neden:** 2026-11-18'deki iş #48'de dal, main'in yarım bir kopyasıydı. Aynı commit'te gelen iki dosyadan `scripts/kurumsal-derle.cjs` gelmiş, `package.json` satırı gelmemişti; iş `npm error Missing script` ile düştü. Var olan dosyaların üzerine kopyalama bu tür karışık ağaç üretir.
-  - **Kuruma gitmeyenler:** liste tek yerde, [`scripts/teslim.cjs`](../scripts/teslim.cjs) `KURUMA_GITMEYEN`. Kurumsal derlemede kullanılmazlar ve kurumsal depoya gitmezler. İmza onları iki yönde de yok sayar: kopyalansalar da kopyalanmasalar da ilk adım geçer.
+- **Kurumsal aktarım:** kurumsal dal main'in birebir kopyası **olmak zorunda değildir** (kullanıcı kararı, 2026-12-04). Kurumsal tarafta istenen dosya alınır, istenmeyen silinir ya da orada değiştirilir; kurumsal derleme main ile eşitlik aramaz, teslim imzası yoktur. Eksik bir parça ilgili adımın kendi hatasıyla durur (örneğin derleme araçları yoksa `kur.cjs`, `package.json` satırı yoksa npm).
+  - **Önerilen yöntem (zorunlu değil):** kurumsal klonda `git rm -r -q .`, ardından main ZIP'inin içeriğini kopyalayıp kuruma gitmeyen dizinleri silmek. Var olan dosyaların üzerine kopyalama karışık ağaç üretebilir (iş #48: `scripts/kurumsal-derle.cjs` gelmiş, `package.json` satırı gelmemişti).
+  - **Kuruma gitmeyenler:** liste tek yerde, [`scripts/kuruma-gitmeyen.cjs`](../scripts/kuruma-gitmeyen.cjs). Kapsam raporu, kurumsal prova ve Sonar taklidi (K15) bu listeyle kurumun ağacına yaklaşır.
     - `.github/`, `.claude/`, `.agent/`: GitHub CI ve ajan talimatları (iş #50).
     - `sunum/`: tanıtım sunumu (iş #50).
-    - `server/ansible/playbooks/`: Ansible playbook'ları; AWX aynası `bmw_portal/` ve tanı playbook'ları (iş #52). Portal bunları çalıştırmaz, AWX çalıştırır; AWX'e kopyalama [AWX-KOPYALAMA-HARITASI.md](AWX-KOPYALAMA-HARITASI.md). Kurumsal Sonar 14 hotspot'un 11'ini ve 6 Python bulgusunu burada buluyordu. Çalışma zamanı yalnız `server/ansible/playbook-revisions.json`'u okur; o bu dizinin dışındadır.
-  - **Teslim imzası:** [`kalite/teslim.json`](../kalite/teslim.json), main'deki her izlenen dosyanın git blob sha'sı (`kalite/` ve kuruma gitmeyenler hariç). [`.github/workflows/teslim-imzasi.yml`](../.github/workflows/teslim-imzasi.yml) her main push'undan sonra tazeler; elle düzenlenmez. `kurumsal:derle`'nin ilk adımı ([`scripts/teslim.cjs`](../scripts/teslim.cjs) `--dogrula`) kodu bununla karşılaştırır. Fark varsa iş orada durur ve farkı dosya dosya söyler: içeriği farklı, eksik, fazla.
-  - **Tazeleme penceresi:** main'e push'tan sonra yaklaşık bir dakika imza eskidir. O arada indirilen ZIP ilk adımda düşer; mesaj nedenini söyler, ZIP yeniden indirilir.
-  - **Sınır:** `package.json`'ın kendisi eskiyse `kurumsal:derle` hiç çalışmaz (iş #48). Onu yalnız bu aktarım yöntemi önler.
+    - `server/ansible/playbooks/`: Ansible playbook'ları; AWX aynası `bmw_portal/` ve tanı playbook'ları (iş #52). Portal bunları çalıştırmaz, AWX çalıştırır; AWX'e kopyalama [AWX-KOPYALAMA-HARITASI.md](AWX-KOPYALAMA-HARITASI.md). Çalışma zamanı yalnız `server/ansible/playbook-revisions.json`'u okur; o bu dizinin dışındadır.
 - **Prova (K14):** [`scripts/kurumsal-prova.cjs`](../scripts/kurumsal-prova.cjs) kurumsal işi CI'da tekrarlar. Kurumsal klon gibi temiz bir git ağacında, groovy'deki Node sürümüyle:
-  - imzayı yazar;
   - kuruma gitmeyen dizinleri ağaçtan ve indeksten siler (kurumsal depodaki ağaç);
   - `npm install` çalıştırır (kurumun `jf npm install`'ı);
   - groovy'nin geri kalan komutlarını aynen `npm <komut>` olarak koşturur;
@@ -164,7 +154,7 @@ Kurumsal iş tanımının kaynağı [`deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORT
 - **TST ve PRD:** [`TST_…`](../deploy/jenkins/TST_JAVASCRIPT_GAR_BMW_PORTAL.groovy) ve [`PRD_…`](../deploy/jenkins/PRD_JAVASCRIPT_GAR_BMW_PORTAL.groovy). Derleme, paket, war ve staging DVL ile birebir aynıdır (bekçi KJ4).
   - TST deployment adı `BMWPORTAL-T`. Kurumdaki `-D` / `-T` / `-Q` kalıbından türetildi; TST SI kaydıyla doğrulanmalı.
   - PRD'de deploy adımı yoktur. Üretim kurulumu staging'deki `BMWPORTAL.war`'dan ayrı süreçle yapılır.
-- **Bekçi:** `server/__tests__/kurumsal-pipeline.test.js` (teslim imzası: `server/__tests__/teslim.test.js`). Şunları denetler:
+- **Bekçi:** `server/__tests__/kurumsal-pipeline.test.js`. Şunları denetler:
   - Node sürümü izin listesinde ve Dockerfile ile aynı;
   - araç yalnız nodejs, elle ajan yok;
   - komut sırası ve betiklerin varlığı;

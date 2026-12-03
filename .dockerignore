@@ -21,7 +21,7 @@ logs
 *.crt
 *.cer
 server/ansible/ocp-clusters.json
-# Ansible playbook'lari calisma zamaninda kullanilmaz ve kurumsal pakete de girmez (scripts/teslim.cjs).
+# Ansible playbook'lari calisma zamaninda kullanilmaz ve kurumsal pakete de girmez (scripts/kuruma-gitmeyen.cjs).
 server/ansible/playbooks
 server/data
 sunum

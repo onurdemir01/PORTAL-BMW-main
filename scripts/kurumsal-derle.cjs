@@ -8,10 +8,9 @@
 // bu betigi cagirir; derleme adimlari KODLA BIRLIKTE surumlenir ve her dal kendi adimlarini kosar.
 // Adim eklemek / degistirmek groovy degisikligi GEREKTIRMEZ.
 //
-// ILK ADIM TESLIM BUTUNLUGU (2026-11-18, kurumsal is #48): kurumsal dal main'in yarim bir kopyasiydi
-// (bu betik gelmis, package.json satiri gelmemisti). scripts/teslim.cjs kodu main'in imzasiyla
-// (kalite/teslim.json) karsilastirir; yarim kopya anlasilmaz bir adimda degil, burada ve dosya dosya
-// soylenerek durur.
+// Teslim imzasi YOK (2026-12-04, kullanici karari): kurumsal tarafta dosya alinir, silinir ya da
+// degistirilir; derleme main ile birebir esitlik aramaz. Eksik bir parca, ilgili adimin kendi hatasiyla
+// durur (or. derleme araclari yoksa kur.cjs, paket satiri yoksa npm).
 //
 // SOZLESME (degismez; deploy/jenkins/*.groovy ve server/__tests__/kurumsal-pipeline.test.js):
 //   - betik adi: kurumsal:derle
@@ -28,8 +27,6 @@ const CIKTI = 'build/BMWPORTAL/PORTAL-BMW-main';
 const NODE = process.execPath;
 
 const ADIMLAR = [
-  // Kurumsal daldaki kod main'in birebir kopyasi mi (yarim aktarim: is #48)?
-  { ad: 'teslim butunlugu', komut: NODE, argumanlar: ['scripts/teslim.cjs', '--dogrula'] },
   // Derleme araclari (vite vb.) gelistirme/ agacindan; kokteki `npm install` yalniz calisma zamani.
   { ad: 'derleme araclari', komut: NODE, argumanlar: ['scripts/kur.cjs'] },
   // CI'in gercek testlerle urettigi kapsam raporu -> coverage/lcov.info (bayatsa Sonar kosusu duser).

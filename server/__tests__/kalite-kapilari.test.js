@@ -28,7 +28,7 @@ const kapsam = require('../../scripts/kapsam-esik.cjs');
 const bicim = require('../../scripts/bicim-kapisi.cjs');
 const sonar = require('../../scripts/sonar-kapi.cjs');
 const { KAPILAR, CI_EK } = require('../../scripts/kapi.cjs');
-const { KURUMA_GITMEYEN } = require('../../scripts/teslim.cjs');
+const { KURUMA_GITMEYEN } = require('../../scripts/kuruma-gitmeyen.cjs');
 
 test('KK1 sir taramasi: gercek desen her dosyada yakalanir, yer tutucu ve tanimlayici gecer', () => {
   // Girdiler calisma aninda uretilir: repoda sabit sir yok (testte de, 2026-12-02).
@@ -310,7 +310,7 @@ test('KK12 kurumsal Sonar taklidi (K15): kurumun siniflandirmasi birebir, kod di
     '-Dsonar.test.inclusions=**/*.test.js,**/*.test.tsx',
   ]);
   // Ek dislama YALNIZ kurumsal depoda bulunmayan dizinler (teslim listesinin aynisi; is #52).
-  const { KURUMA_GITMEYEN } = require('../../scripts/teslim.cjs');
+  const { KURUMA_GITMEYEN } = require('../../scripts/kuruma-gitmeyen.cjs');
   assert.deepEqual(
     sonar.KURUM_AGACINDA_YOK,
     KURUMA_GITMEYEN.map((d) => `${d}**`),

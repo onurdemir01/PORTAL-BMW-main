@@ -6,8 +6,7 @@
 // her kirilma (eksik npm betigi, yanlis paket yeri, derleme hatasi, 15 dk zaman asimi) ancak orada
 // gorunuyordu. Prova ayni komutlari, ayni sirayla, kurumsal klona benzeyen temiz bir agacta kosturur:
 //   1. git worktree (commit'lenmis HEAD): node_modules yok, git indeksi var;
-//   2. teslim imzasi o agactan yazilir (main'de .github/workflows/teslim-imzasi.yml'in yaptigi), sonra
-//      kuruma gitmeyen dizinler (scripts/teslim.cjs KURUMA_GITMEYEN: .github, sunum, Ansible ...) agactan
+//   2. kuruma gitmeyen dizinler (scripts/kuruma-gitmeyen.cjs: .github, sunum, Ansible ...) agactan
 //      ve indeksten silinir: prova kurumsal depodaki agacta kosar (is #52);
 //   3. `npm install` (kurumun `jf npm install`i), sonra groovy'de install'dan sonraki her komut
 //      `npm <komut>` olarak (kutuphanenin NPMPipeline'i boyle cagirir);
@@ -22,7 +21,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { CIKTI } = require('./kurumsal-derle.cjs');
-const { KURUMA_GITMEYEN } = require('./teslim.cjs');
+const { KURUMA_GITMEYEN } = require('./kuruma-gitmeyen.cjs');
 const { aracYolu, kabukIcin } = require('./arac-yolu.cjs');
 
 const KOK = path.join(__dirname, '..');
@@ -138,7 +137,6 @@ function prova({
   };
   try {
     if (!adim('temiz agac', 'git', ['worktree', 'add', '--detach', agac, 'HEAD'], kok)) return 1;
-    if (!adim('teslim imzasi', process.execPath, ['scripts/teslim.cjs', '--yaz'], agac)) return 1;
     const silinecek = ['rm', '-r', '-q', '--ignore-unmatch', '--', ...KURUMA_GITMEYEN];
     if (!adim('kurum agaci (kuruma gitmeyenler silinir)', 'git', silinecek, agac)) return 1;
     for (const k of g.komutlar) {

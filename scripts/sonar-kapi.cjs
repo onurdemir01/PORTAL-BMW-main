@@ -34,7 +34,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { aracYolu } = require('./arac-yolu.cjs');
-const { KURUMA_GITMEYEN } = require('./teslim.cjs');
+const { KURUMA_GITMEYEN } = require('./kuruma-gitmeyen.cjs');
 
 const KOK = path.join(__dirname, '..');
 const IMAJ = 'sonarqube:26.11.0.134175-community';
@@ -69,9 +69,9 @@ function incelemeBul(hotspot, satirMetni, liste) {
 }
 
 /**
- * Kurumsal depoda BULUNMAYAN dizinler (scripts/teslim.cjs KURUMA_GITMEYEN; aktarimda silinir, CI provasi
+ * Kurumsal depoda BULUNMAYAN dizinler (scripts/kuruma-gitmeyen.cjs; aktarimda silinir, CI provasi
  * kurum agacini boyle kurar). Taklit kurumun tarayacagi agaci tarar: bu dizinler kurumda yoktur, bu
- * yuzden taramada da yoktur. Kurumun desenleri gevsetilmez; liste teslim listesinin aynisidir (KK12).
+ * yuzden taramada da yoktur. Kurumun desenleri gevsetilmez; liste kuruma-gitmeyen.cjs'in aynisidir (KK12).
  */
 const KURUM_AGACINDA_YOK = KURUMA_GITMEYEN.map((d) => `${d}**`);
 

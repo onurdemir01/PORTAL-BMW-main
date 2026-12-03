@@ -111,7 +111,7 @@
     "yereldeYok": {
       "plsql:S1192": "Topluluk surumunde PL/SQL cozumleyicisi yok. Tek bulgu (kod icindeki SQL sabiti) duzeltildi.",
       "docker:S6505": "SonarQube 26.11 Community'de bu kural yok. Dockerfile'daki her npm kurulumu --ignore-scripts ile; bekci KK15.",
-      "ansible:S2612, ansible:S5332": "Topluluk surumunde Ansible cozumleyicisi yok; playbook'lar kuruma gitmez (server/ansible/playbooks/, teslim.cjs KURUMA_GITMEYEN).",
+      "ansible:S2612, ansible:S5332": "Topluluk surumunde Ansible cozumleyicisi yok; playbook'lar kuruma gitmez (server/ansible/playbooks/, scripts/kuruma-gitmeyen.cjs).",
       "kurum Security bulgulari (2026-12-02)": "Kurumsal taramada 8 guvenlik bulgusu (Security) acikken K15 ayni kodda 0 zafiyet gosterdi: kurum ticari surumun guvenlik kurallarini (sir ifsasi, sabit kimlik bilgisi) da kosar, 26.11 Community bunlarin karsiligini tasimaz. Kural listesi alinamadi; yerel karsiligi scripts/sir-tarama.cjs --tum (K18, testler dahil tum agac, S2068 / S6418 / sir ifsasi desenleri). Kurum yeniden taradiginda Security 0 degilse kurallar buraya ya da bekciye eklenir."
     }
   }

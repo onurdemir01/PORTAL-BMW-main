@@ -14,7 +14,7 @@
 // *.test.js / *.test.tsx'i test sayar (kalite/kurumsal-sonar.json). scripts/ ve __tests__ altindaki
 // yardimcilar (fixtures, harness) kurumda KAYNAKTIR; rapor onlari tasimadiginda kurum, testlerin
 // calistirdigi bu kodu %0 sayiyordu (olcum: ~12 bin satir; yardimcilar %98, scripts %77 kapsaniyor).
-// Kuruma gitmeyen dizinler (scripts/teslim.cjs KURUMA_GITMEYEN) rapora girmez. K13'un kendi
+// Kuruma gitmeyen dizinler (scripts/kuruma-gitmeyen.cjs) rapora girmez. K13'un kendi
 // siniflandirmasi (sonar-project.properties: src, server, shared) bu kumenin alt kumesidir; SonarQube
 // taramadigi dosyanin satirlarini yok sayar.
 // Yalniz SonarQube'un kullandigi satirlar yazilir (SF, DA, BRDA, LF, LH, BRF, BRH): islev
@@ -34,7 +34,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { aracYolu } = require('./arac-yolu.cjs');
-const { KURUMA_GITMEYEN } = require('./teslim.cjs');
+const { KURUMA_GITMEYEN } = require('./kuruma-gitmeyen.cjs');
 
 const KOK = path.join(__dirname, '..');
 const GIRDI = path.join(KOK, 'coverage', 'lcov.info');

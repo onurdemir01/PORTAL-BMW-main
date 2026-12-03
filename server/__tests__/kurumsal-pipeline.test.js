@@ -32,7 +32,7 @@ const derlemeBolumu = (metin) => {
 
 // Kurumsal standart_pipeline kutuphanesinin Node izin listesinden (StandardPipelineUtilities.groovy,
 // 2026-11-17 okundu) bu repoda kullanilabilenler. 22.20.0 listede YOK.
-const NODE_IZINLI = ['22.23.4', '24.22.1', '26.12.1'];
+const NODE_IZINLI = ['22.23.5', '24.22.3', '26.13.1'];
 const PAKET_KOKU = 'build/BMWPORTAL';
 // Groovy YALNIZ install + tek giris noktasini cagirir (kurumsal is #46, 2026-11-18): groovy her dala ayni
 // anda uygulanir; yeni bir npm betigi cagirirsa o betigi tasimayan dal "Missing script" ile kirilir.
@@ -161,10 +161,10 @@ test('KJ3 bekcinin kendisi kor degil: her bozulma ayri yakalanir', () => {
   const asil = oku(GROOVY);
   const b = BAGLAM();
   const bozuk = [
-    ['izin disi Node', asil.replace('nodejs: "22.23.4"', 'nodejs: "22.20.0"'), /izin listesinde/],
+    ['izin disi Node', asil.replace('nodejs: "22.23.5"', 'nodejs: "22.20.0"'), /izin listesinde/],
     [
       'ek arac (Linux ajani kaybolur)',
-      asil.replace('tools: [nodejs: "22.23.4"]', 'tools: [nodejs: "22.23.4", jdk: \'OPEN8\']'),
+      asil.replace('tools: [nodejs: "22.23.5"]', 'tools: [nodejs: "22.23.5", jdk: \'OPEN8\']'),
       /yalniz nodejs/,
     ],
     [
@@ -265,8 +265,7 @@ test("KJ5 tek giris noktasi: adimlar kodla birlikte, cikti groovy'nin sikistirdi
   );
   const ozet = GIRIS.ADIMLAR.map((a) => [path.basename(a.komut), ...a.argumanlar].join(' '));
   assert.deepEqual(ozet, [
-    // Ilk adim teslim butunlugu (is #48): yarim aktarim derlemeden once, dosyasiyla soylenir.
-    `${path.basename(process.execPath)} scripts/teslim.cjs --dogrula`,
+    // Teslim imzasi YOK (2026-12-04): kurumsal tarafta dosya alinir / silinir / degistirilir.
     `${path.basename(process.execPath)} scripts/kur.cjs`,
     `${path.basename(process.execPath)} scripts/kapsam-yayinla.cjs --kurumsal`,
     'npm run -s build',
@@ -313,7 +312,7 @@ test('KJ6 calistir(): ilk dusen adimda durur, adimi ve cikis kodunu soyler; heps
 test('KJ7 prova groovy ayristiricisi: Node, komutlar, sikistirma; eksik ya da yanlis groovy reddedilir', () => {
   const asil = oku(GROOVY);
   const g = PROVA.groovyOku(asil);
-  assert.equal(g.node, '22.23.4');
+  assert.equal(g.node, '22.23.5');
   assert.deepEqual(g.komutlar, BEKLENEN_KOMUTLAR);
   assert.deepEqual(g.sikistir, { from: PAKET_KOKU, to: 'BMWPORTAL/BMWPORTAL.war' });
   assert.equal(PROVA.GROOVY, GROOVY);
@@ -329,7 +328,7 @@ test('KJ7 prova groovy ayristiricisi: Node, komutlar, sikistirma; eksik ya da ya
     sikistir: undefined,
   });
   const bozuk = [
-    [asil.replace('tools: [nodejs: "22.23.4"]', 'tools: []'), /tools nodejs yok/],
+    [asil.replace('tools: [nodejs: "22.23.5"]', 'tools: []'), /tools nodejs yok/],
     [asil.replace(/commands: \[[\s\S]*?\]/, 'commands: []'), /commands yok/],
     [asil.replace(/compress: \[[^\]]*\]/, ''), /compress yok/],
     [asil.replace('"install",\n', ''), /ilk komutu install degil: run kurumsal:derle/],
@@ -341,7 +340,7 @@ test('KJ7 prova groovy ayristiricisi: Node, komutlar, sikistirma; eksik ya da ya
   const t = { yaz: [], hata: [] };
   const g2 = { yaz: (m) => t.yaz.push(m), hata: (m) => t.hata.push(m) };
   assert.equal(PROVA.main(['--node-surumu'], { kok: KOK, ...g2 }), 0);
-  assert.deepEqual(t.yaz, ['22.23.4']);
+  assert.deepEqual(t.yaz, ['22.23.5']);
   assert.equal(PROVA.main(['--bilinmeyen'], { kok: KOK, ...g2 }), 2);
   assert.match(t.hata.at(-1), /kullanim/);
   const bos = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'prova-kok-'));
@@ -393,7 +392,7 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
       yaz: (m) => t.yaz.push(m),
       hata: (m) => t.hata.push(m),
       simdi: () => (n++ === 0 ? 0 : dk * 60000),
-      surum: 'v22.23.4',
+      surum: 'v22.23.5',
     });
     return { kod, ...t };
   };
@@ -408,7 +407,6 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
     const nodeAd = path.basename(process.execPath);
     assert.deepEqual(ozet, [
       `git worktree add --detach ${agac} HEAD`,
-      `${nodeAd} scripts/teslim.cjs --yaz`,
       // Is #52: prova kurumsal depodaki agacta kosar (kuruma gitmeyenler silinir).
       'git rm -r -q --ignore-unmatch -- .github/ .claude/ .agent/ sunum/ server/ansible/playbooks/',
       'npm install',
@@ -417,8 +415,8 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
       `git worktree remove --force ${agac}`,
     ]);
     assert.equal(s.kayit[0].cwd, KOK);
-    assert.equal(s.kayit[5].cwd, path.join(agac, CIKTI), 'moduller paketin icinde yuklenmeli');
-    for (const k of s.kayit.slice(1, 5)) {
+    assert.equal(s.kayit[4].cwd, path.join(agac, CIKTI), 'moduller paketin icinde yuklenmeli');
+    for (const k of s.kayit.slice(1, 4)) {
       assert.equal(k.cwd, agac, `${k.args.join(' ')} temiz agacta kosmadi`);
       assert.equal(k.env.BUILD_NOTE, undefined, 'Sonar kosusu tetiklenmemeli');
     }
@@ -436,7 +434,6 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
   // Dusen adimda durur (sonraki adim kosmaz), adimi soyler, agaci yine siler.
   const dusmeler = [
     ['worktree add', 'temiz agac'],
-    ['teslim.cjs', 'teslim imzasi'],
     ['--ignore-unmatch', 'kurum agaci (kuruma gitmeyenler silinir)'],
     ['npm install', 'groovy "install"'],
     ['kurumsal:derle', 'groovy "run kurumsal:derle"'],
@@ -486,6 +483,6 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
     simdi: () => 0,
     surum: 'v20.0.0',
   });
-  assert.match(t.yaz[0], /UYARI: Node v20\.0\.0; kurumsal is Node 22\.23\.4/);
+  assert.match(t.yaz[0], /UYARI: Node v20\.0\.0; kurumsal is Node 22\.23\.5/);
   assert.deepEqual(PROVA.ortam({ A: '1', BUILD_NOTE: 'x' }), { A: '1' });
 });

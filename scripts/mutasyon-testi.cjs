@@ -19,47 +19,6 @@ const MIN_KILL_PCT = 85;
 /** Targeted security/compliance mutation catalog (exact token replacements on live logic). */
 const TARGETS = [
   {
-    // Kurumsal teslim imzasi (kurumsal is #48): yarim aktarimin her bicimi ayri yakalanir. Yalniz
-    // gecici git depolarinda kosan testler (TS1-TS6); TS7/TS8 repo kokundeki dosyalari okur.
-    id: 'teslim-imza',
-    file: 'scripts/teslim.cjs',
-    runner: 'node',
-    tests: ['server/__tests__/teslim.test.js'],
-    testNamePattern: '^TS([1-6]|4b) ',
-    specs: [
-      {
-        id: 'tes-eksik',
-        find: 'if (!Object.hasOwn(mevcut, yol)) eksik.push(yol);',
-        replace: 'if (false) eksik.push(yol);',
-        desc: 'ignore files missing from the delivered tree',
-      },
-      {
-        id: 'tes-farkli',
-        find: 'else if (mevcut[yol] !== sha) farkli.push(yol);',
-        replace: '',
-        desc: 'ignore files whose content differs',
-      },
-      {
-        id: 'tes-fazla',
-        find: 'if (!Object.hasOwn(beklenen, yol)) fazla.push(yol);',
-        replace: 'if (false) fazla.push(yol);',
-        desc: 'ignore extra files not in main',
-      },
-      {
-        id: 'tes-haric',
-        find: 'if (IMZA_DISI.some((h) => yol.startsWith(h))) continue;',
-        replace: '',
-        desc: 'include kalite/ and non-delivered dirs (.github, sunum, ...) in the signature',
-      },
-      {
-        id: 'tes-birebir',
-        find: 'if (!fark) {',
-        replace: 'if (true) {',
-        desc: 'always report the tree as identical',
-      },
-    ],
-  },
-  {
     // Intranet SPA paket kurulumu (2026-11-30, Glomo disi hedefi kaldirilirken intranet icin gecerli
     // olan iki spec buraya alindi): uygula plana bagli, AWX izin listesi Portal'dan ezilmez.
     id: 'spa-paket-intranet',

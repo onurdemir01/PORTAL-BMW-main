@@ -99,8 +99,8 @@ test('KP2 kaynakMi kurumun kaynak saydigi kod dosyalari', () => {
     assert.equal(kaynakMi(y), false, y);
 });
 
-test('KP2b kuruma gitmeyen dizinler teslim listesinden (tek kaynak)', () => {
-  const { KURUMA_GITMEYEN } = require('../../scripts/teslim.cjs');
+test('KP2b kuruma gitmeyen dizinler tek kaynaktan (scripts/kuruma-gitmeyen.cjs)', () => {
+  const { KURUMA_GITMEYEN } = require('../../scripts/kuruma-gitmeyen.cjs');
   assert.ok(KURUMA_GITMEYEN.length > 0);
   for (const d of KURUMA_GITMEYEN) assert.equal(kaynakMi(`${d}a.cjs`), false, d);
 });
@@ -150,7 +150,7 @@ test('KP3 kaynakOzeti icerik ve dosya listesine bagli, test dosyasina degil', ()
 test('KP4 --dogrula guncel raporda 0, bayat ya da eksik raporda 1', () => {
   const { d } = geciciDepo();
   try {
-    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs', 'teslim.cjs'])
+    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs', 'kuruma-gitmeyen.cjs'])
       fs.copyFileSync(path.join(KOK, 'scripts', betik), path.join(d, 'scripts', betik));
     const kos = (...a) =>
       spawnSync(process.execPath, ['scripts/kapsam-yayinla.cjs', ...a], {
@@ -181,7 +181,7 @@ test('KP4 --dogrula guncel raporda 0, bayat ya da eksik raporda 1', () => {
 test('KP7 --kurumsal: guncel rapor kopyalanir; bayat ya da eksik rapor Sonar kosusunu dusurur', () => {
   const { d } = geciciDepo();
   try {
-    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs', 'teslim.cjs'])
+    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs', 'kuruma-gitmeyen.cjs'])
       fs.copyFileSync(path.join(KOK, 'scripts', betik), path.join(d, 'scripts', betik));
     const kos = (env, ...a) =>
       spawnSync(process.execPath, ['scripts/kapsam-yayinla.cjs', ...a], {
@@ -245,7 +245,7 @@ test('KP5 SonarQube ayari ve tazeleme is akisi', () => {
   // Kurumun kaynak sayacagi her izlenen kod dosyasi raporda: yeni bir ust dizin kaynakMi'ye eklenmeden kalmasin
   // (eklenmezse kurum o kodu %0 sayar).
   const { KOD, TEST } = require('../../scripts/kapsam-yayinla.cjs');
-  const { KURUMA_GITMEYEN } = require('../../scripts/teslim.cjs');
+  const { KURUMA_GITMEYEN } = require('../../scripts/kuruma-gitmeyen.cjs');
   const disarida = execFileSync('git', ['ls-files', '-z'], { cwd: KOK, encoding: 'utf8' })
     .split('\0')
     .filter(

@@ -94,8 +94,8 @@ test('AY4 dogrusal ayristiricilar eski desenle ayni (uc durumlar)', () => {
     ['a.b/c', ['a.b']],
     ['x.cjs-y.md docs/A.md', ['x.cjs-y.md', 'docs/A.md']],
     [
-      'scripts/teslim.cjs: ve `deploy/jenkins/DVL.groovy`',
-      ['scripts/teslim.cjs', 'deploy/jenkins/DVL.groovy'],
+      'scripts/kur.cjs: ve `deploy/jenkins/DVL.groovy`',
+      ['scripts/kur.cjs', 'deploy/jenkins/DVL.groovy'],
     ],
   ])
     assert.deepEqual(uzantiliYollar(girdi), beklenen, girdi);
