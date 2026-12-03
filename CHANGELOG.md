@@ -37,6 +37,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
   - GY4: bekçi. `try` içinde görünürlük motorunu yükleyen her `catch` kapalı kapı kurar ya da satıra bağlı, gerekçeli muafiyet listesindedir (en çok 5).
   - Mutasyon: üç mutantın üçü de kırmızı.
 
+### Changed (bağımlılıklar: 7 günü dolmuş tüm güncellemeler, 2026-12-02, PR-P1)
+
+- `npm update --save --before=<bugün−7 gün>`: 83 alt paket sürümü ve `@types/react` 19.3.3. Paket aralıkları kurulu sürümlere çekildi (`express` ^5.3.0, `react` / `react-dom` ^19.3.1, `compression` ^1.8.2).
+- `--before` geçmişe dönük çözümleme yaptığı için güvenlik istisnasıyla alınmış `cross-spawn` 7.1.0'ı 7.0.6'ya geri düşürüyordu (kritik zafiyet geri gelirdi). Yeniden 7.1.0'a alındı; geri düşen başka paket yok (`ansi-styles` yalnız yer değiştirdi).
+- Daha yeni sürümler (`eslint` 10.16, `vite` 8.4.1, `mssql` 12.8.4 …) 7 günü doldurunca sonraki dilimde.
+
 ### Fixed (Nginx Hub › SPA Uygulamaları › Envanter › Intranet: filo listesi boş görünüyordu, 2026-12-03)
 
 - **Liste:** intranet Nginx filosundaki uygulamalar artık varsayılan olarak hepsi listelenir; sınıfı intranet olmayan satır etiketiyle sona eklenir, "gizle" ile yalnız intranet sınıfı kalır. Önceden sınıf dışı uygulamalar gizliydi; sahada 554 uygulamanın 540'ı "sınıfı internet" olduğu için ekranda tek satır kalıyordu.
