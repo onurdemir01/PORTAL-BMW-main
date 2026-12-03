@@ -1,7 +1,7 @@
 {
   "aciklama": "Kurumsal teslim imzasi: main agacindaki her izlenen dosyanin git blob sha degeri (kuruma gitmeyenler haric). Elle duzenlenmez: main'e her push'tan sonra .github/workflows/teslim-imzasi.yml yazar. Kurumsal derleme ilk adimda bununla karsilastirir: node scripts/teslim.cjs --dogrula",
-  "kaynak": "94242386b2160d72328f727154ede92054a54a8b",
-  "dosyaSayisi": 1772,
+  "kaynak": "400a1391f6bb8a07704c85d93f4a36554347bb5b",
+  "dosyaSayisi": 1774,
   "dosyalar": {
     ".dockerignore": "f9e1eb6fc01103ce6157d7e928cd45710e36a78a",
     ".editorconfig": "23e0f2650e4e1da0b0f94f59d04dee6c4110ce8b",
@@ -435,6 +435,7 @@
     "server/auth/__tests__/gorunurluk-uclari.test.js": "51f884b205f2db7152fdfc364f287a75c93324f5",
     "server/auth/__tests__/ldap-arama-hizi.test.js": "974f9c0874547542516771eb0cf25393a82aa784",
     "server/auth/__tests__/ldap-giris-akisi.test.js": "dbcf191f5dc2de25e33164ee370ac2b3b4ca2b66",
+    "server/auth/__tests__/ldap-giris-akisi.test.js,": "0140d697ce44cda71bd73f7e842ca774c7750df1",
     "server/auth/__tests__/ldap-grup-arama.test.js": "6049af410262393bf20500c1d581da647d6de385",
     "server/auth/__tests__/ldap.test.js": "751a06cef29113cd242ef0bbaef967f8a4a53832",
     "server/auth/__tests__/nginx-hub-access.test.js": "ee6892a6d298087036e89e542c69884874da47ea",
@@ -1774,6 +1775,7 @@
     "tsconfig.json": "1226fa58bf2f87a9ac341f31ccd8bd4879dfe894",
     "tsconfig.server-check.json": "812f549b5c9344fabc331c6f60567364eaa032c4",
     "vite.config.ts": "e92d357a428a5b8912416bdc3cec7fff6a543ff5",
-    "vitest.config.ts": "0e3b8afc263b551d4b95f48aa99cd4aa560cf5fb"
+    "vitest.config.ts": "0e3b8afc263b551d4b95f48aa99cd4aa560cf5fb",
+    "x": "b3a425249b207819e63bf9a2716fd16f63b0f7b7"
   }
 }
