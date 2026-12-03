@@ -942,8 +942,22 @@ export interface Sh360Ayrinti extends Sh360Ozet {
 }
 // KOPYA DURUMU (2026-11-14, server/server-hub/kopya-durumu.cjs): kopya grubu (ortam + nesil + JVM adı) başına satır.
 export type ShKopyaDurum = 'calisiyor' | 'kapali' | 'bilinmiyor';
+/** Kopyanın vhost trafiği (son 7 gün). OLCULEMEDI ≠ YOK. */
+export interface ShKopyaTrafik {
+  durum: 'VAR' | 'YOK' | 'OLCULEMEDI';
+  req7d: number | null;
+  /** OLCULEMEDI nedeni (assess trafficState: UNREADABLE / UNVERIFIED / NOT_MAPPED / bilinmiyor). */
+  neden?: string;
+}
 export interface ShKopya {
   host: string;
+  /** Bu sunucudaki gerçek JVM adı (grup adı büyük / küçük harf duyarsız). Eski yanıtta yok. */
+  jvm?: string;
+  envGroup?: string | null;
+  cfgSrc?: string | null;
+  kaynak?: string | null;
+  domainKapali?: boolean;
+  trafik?: ShKopyaTrafik;
   /** Son bilinen çalışma (bayat sunucuda da); null = ölçülemedi. Sayım `durum`dan yapılır. */
   running: boolean | null;
   durum: ShKopyaDurum;
@@ -980,6 +994,80 @@ export interface ShKopyaGrubu {
   retirement: ShRetirementBaglam[];
   ocp: { namespace: string; cluster: string }[];
   copies: ShKopya[];
+  /** "Durdur + auto-start kapat" kararı (sunucu, kopya-durumu.cjs kapatKarari). Eski yanıtta yok. */
+  kapat?: ShKopyaKapatKarari;
+}
+// KOPYA KAPAT (2026-12-02, server/server-hub/kopya-kapat.cjs): çalışan kopyaları azınlıkta olan grupta çalışanlar
+// durdurulur + auto-start kapatılır; kapalı kopyaların açık auto-start'ı kapatılır. Kural istemciye kopyalanmaz.
+export type ShKopyaKapatEylem = 'DURDUR_VE_KAPAT' | 'YALNIZ_AUTOSTART_KAPAT' | 'ATLA';
+export interface ShKopyaKapatKarari {
+  /** YOK: düğme çıkmaz; PASIF: pasif düğme + neden; UYGUN: düğme. */
+  durum: 'YOK' | 'PASIF' | 'UYGUN';
+  neden: string;
+  /** PROD (ya da prod sayılan sunucu): kırmızı onay kutusu + uygulama adı elle yazılır (prodOnay + onayAdi). */
+  prod: boolean;
+  ozet: { durdur: number; autostartKapat: number; dokunulmaz: number };
+  /** Çalışan (durdurulacak) kopyaların trafiği: VAR -> kırmızı uyarı, OLCULEMEDI -> 'ölçülemedi'; engel değil. */
+  trafik: 'VAR' | 'YOK' | 'OLCULEMEDI' | null;
+  /** Yalnız UYGUN'da dolu. */
+  ogeler: {
+    host: string;
+    jvm: string;
+    gen: number;
+    eylem: ShKopyaKapatEylem;
+    neden: string;
+    autoStart: string;
+    trafik: ShKopyaTrafik | null;
+  }[];
+}
+export type ShKopyaKapatOgeDurum =
+  | 'SECIM'
+  | 'ADAY'
+  | 'PLANLANIYOR'
+  | 'PLAN_GECTI'
+  | 'DUSTU'
+  | 'BEKLIYOR'
+  | 'DURDURULUYOR'
+  | 'AS_KAPATILIYOR'
+  | 'TARANIYOR'
+  | 'KAPANDI'
+  | 'KAPANMADI'
+  | 'FAIL'
+  | 'ATLANDI'
+  | 'IPTAL'
+  | 'YARIM_KALDI';
+export interface ShKopyaKapatOge {
+  id: number;
+  sira: number;
+  host: string;
+  gen: number;
+  jvm: string;
+  eylem: Exclude<ShKopyaKapatEylem, 'ATLA'>;
+  durum: ShKopyaKapatOgeDurum;
+  neden: string | null;
+  /** Planlanan (önizlemede taze) auto-start değeri. */
+  autoStart: string | null;
+  trafik: ShKopyaTrafik | null;
+  planJobId: number | null;
+  durdurmaJobId: number | null;
+  fixJobId: number | null;
+  taramaJobId: number | null;
+  stopState: string | null;
+  killResult: string | null;
+  /** server_hub_fix sonucu: OK | SKIP | FAIL | null. */
+  fixSonuc: string | null;
+  baslamaAt: string | null;
+  bitisAt: string | null;
+}
+export interface ShKopyaKapatGrup {
+  anahtar: string | null;
+  app: string | null;
+  env: string | null;
+  gen: number;
+  prod: boolean;
+  planlanan: { running: number; stopped: number; total: number } | null;
+  /** Zaten kapalı ve auto-start'ı kapalı kopyalar (öğe değil). */
+  dokunulmaz: { host: string; jvm: string; neden: string }[];
 }
 export interface ShKopyaDurumuSonuc {
   ok: boolean;
@@ -1768,6 +1856,57 @@ export const serverHubApi = {
   // KOPYA DURUMU (2026-11-14)
   kopyaDurumu: (fresh = false): Promise<ShKopyaDurumuSonuc> =>
     fetch(`${BASE}/kopya-durumu${fresh ? '?fresh=1' : ''}`).then(safeJson),
+  // KOPYA KAPAT (2026-12-02): yalnız grup anahtarı gönderilir (hedef sunucuda türetilir). PROD'da hem oluşturma hem
+  // onay prodOnay:true + onayAdi (grup adı birebir) ister; yoksa 400 code 'prod_onay' / 'prod_ad'.
+  kopyaKapatListe: (): Promise<{
+    ok: boolean;
+    aktif: ShTopluIs | null;
+    son: ShTopluIs[];
+    message?: string;
+  }> => fetch(`${BASE}/kopya-kapat`).then(safeJson),
+  kopyaKapatDurum: (
+    id: number,
+  ): Promise<{
+    ok: boolean;
+    is?: ShTopluIs;
+    grup?: ShKopyaKapatGrup | null;
+    ogeler?: ShKopyaKapatOge[];
+    message?: string;
+  }> => fetch(`${BASE}/kopya-kapat/${id}`).then(safeJson),
+  kopyaKapatOlustur: (
+    anahtar: string,
+    secenek?: { prodOnay?: boolean; onayAdi?: string },
+  ): Promise<{
+    ok: boolean;
+    id?: number;
+    adet?: number;
+    prod?: boolean;
+    dogrulaniyor?: boolean;
+    message?: string;
+    code?: string;
+  }> =>
+    fetch(
+      `${BASE}/kopya-kapat`,
+      json({
+        anahtar,
+        ...(secenek?.prodOnay ? { prodOnay: true, onayAdi: secenek.onayAdi ?? '' } : {}),
+      }),
+    ).then(safeJson),
+  kopyaKapatOnayla: (
+    id: number,
+    secenek?: { prodOnay?: boolean; onayAdi?: string },
+  ): Promise<{ ok: boolean; id?: number; adet?: number; message?: string; code?: string }> =>
+    fetch(
+      `${BASE}/kopya-kapat/${id}/onayla`,
+      json({
+        confirmed: true,
+        ...(secenek?.prodOnay ? { prodOnay: true, onayAdi: secenek.onayAdi ?? '' } : {}),
+      }),
+    ).then(safeJson),
+  kopyaKapatIptal: (
+    id: number,
+  ): Promise<{ ok: boolean; id?: number; durum?: string; message?: string }> =>
+    fetch(`${BASE}/kopya-kapat/${id}/iptal`, json({})).then(safeJson),
   // UYGULAMA 360 (2026-11-07)
   uygulamalar360: (fresh = false): Promise<Sh360Sonuc> =>
     fetch(`${BASE}/uygulamalar-360${fresh ? '?fresh=1' : ''}`).then(safeJson),
