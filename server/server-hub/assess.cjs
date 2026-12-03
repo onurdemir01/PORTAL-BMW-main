@@ -759,8 +759,7 @@ function assess(data, opts = {}) {
     // Esleme kurali: envanterEslestir (ad / ad-sayi / grup / domain). Eslesen her JVM envanter
     // bilgisini bugunku gibi alir; eslesmeyen uygulama "yalniz envanterde" satiri olur.
     const eslesmeler = envanterEslestir(apps, h.jvms);
-    for (let ai = 0; ai < apps.length; ai++) {
-      const a = apps[ai];
+    for (const [ai, a] of apps.entries()) {
       const es = eslesmeler[ai];
       const coklu = es.tur !== 'ad';
       // Numarali / grup eslesmesinde envanter durumu UYGULAMA duzeyindedir: biri calisiyorsa uygulama

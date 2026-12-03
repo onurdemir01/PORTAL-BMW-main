@@ -503,7 +503,7 @@ function summarize(hosts) {
 
 function csvField(v) {
   const t = v == null ? '' : String(v);
-  return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  return /[";\r\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
 }
 
 /** Rapor: sunucu basina tek satir (TR Excel: noktali virgul + UTF-8 BOM). */

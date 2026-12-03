@@ -159,7 +159,7 @@ function notConfigured(kind, keyName) {
 
 function basenameOf(p) {
   const s = String(p || '')
-    .replace(/\\/g, '/')
+    .replaceAll('\\', '/')
     .trim();
   return s.slice(s.lastIndexOf('/') + 1).toLowerCase();
 }

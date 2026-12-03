@@ -2220,7 +2220,7 @@ function initNginxConsole(app) {
         currentSha256: conflicts[0]?.currentSha256 || null,
       });
 
-    const normalized = content.replace(/\r\n/g, '\n');
+    const normalized = content.replaceAll('\r\n', '\n');
     const body = normalized.endsWith('\n') ? normalized : normalized + '\n';
     const content_b64 = Buffer.from(body, 'utf8').toString('base64');
     const newSha = crypto.createHash('sha256').update(body).digest('hex');

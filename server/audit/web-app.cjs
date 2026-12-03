@@ -125,7 +125,7 @@ function buildCertIndex(certRows) {
 function adVaryantlari(ad) {
   const a = String(ad || '').toLowerCase();
   if (!a.includes('_')) return [a];
-  return [...new Set([a, a.replace(/_/g, '-'), a.replace(/_/g, '')])];
+  return [...new Set([a, a.replaceAll('_', '-'), a.replaceAll('_', '')])];
 }
 
 /**

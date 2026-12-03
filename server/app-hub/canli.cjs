@@ -25,7 +25,7 @@ const L = (s) =>
 // go-template eksik etiket/anotasyon icin "<no value>" basar; gitops alani iki index'i birlestirdigi icin
 // "<no value><no value>" da gelebilir. Isaret hangi sayida olursa olsun silinir; geriye bir sey kalmazsa null.
 const bos = (v) => {
-  const s = v == null ? '' : String(v).replace(/<no value>/g, '');
+  const s = v == null ? '' : String(v).replaceAll('<no value>', '');
   return s === '' ? null : s;
 };
 const tam = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
