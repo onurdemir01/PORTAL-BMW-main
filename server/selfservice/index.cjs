@@ -63,8 +63,9 @@ function initSelfService(app) {
         return selfService(req, res, next);
       }
     });
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Self Service', e));
   }
 
   // ── SESSIZ KESME (2026-08-28) ────────────────────────────────────────────────

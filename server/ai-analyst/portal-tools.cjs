@@ -734,7 +734,8 @@ async function canUseTool(user, elementKey) {
     const { canSee } = require('../auth/visibility.cjs');
     return await canSee(user, elementKey);
   } catch {
-    return true; // motor yoksa engelleme (mevcut davranis)
+    // Motor yoksa REDDET (O1, 2026-12-04): eskiden `return true` ile her araca izin veriyordu.
+    return false;
   }
 }
 

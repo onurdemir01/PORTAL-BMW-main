@@ -184,8 +184,9 @@ function initFileX(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     app.use('/api/filex', requireVisiblePrefix('FileX'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    app.use('/api/filex', require('../auth/gorunurluk-yok.cjs').gorunurlukYok('FileX', e));
   }
 
   // GET /api/filex/apps?search= — OpsX/LogX ile AYNI kaynak.

@@ -129,8 +129,12 @@ function initDynatrace(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     app.use('/api/dynatrace', requireVisiblePrefix('Performance', { exempt: ['/health'] }));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    app.use(
+      '/api/dynatrace',
+      require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Performance', e),
+    );
   }
 
   // ── Health ────────────────────────────────────────────────────────────────

@@ -193,8 +193,9 @@ function createRouter() {
   router.use(requireAdmin);
   try {
     router.use(require('../auth/visibility.cjs').requireVisiblePrefix('AppHub'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Application Hub', e));
   }
   try {
     // JVM parametresi ucu KENDI denetimini MASKELI yazar (jvm-param.cjs): genel katman govdeyi acik yazardi.

@@ -1107,8 +1107,9 @@ function initScaleX(app) {
   router.use(requireAuth);
   try {
     router.use(require('../auth/visibility.cjs').requireVisiblePrefix('ScaleX'));
-  } catch {
-    /* gorunurluk motoru yoksa auth tek basina korur */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('ScaleX', e));
   }
 
   // ── Ayarlar — EKRANIN SINIRLARI SUNUCUDAN OGRENMESI ──────────────────────

@@ -25,6 +25,18 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - Bekçiler: KK17 (tavan yalnız düşer, düzey `warning`, kural dışlanamaz), KK7 `shellcheck-disable` sayımı (tavan 3). Mutasyon: 4 / 4 kırmızı.
 - **AWX kopyası:** `nginx_loadtest/files` (4 betik, ayna sha listesi güncellendi), `spa_package_install/files/spa_package_host.sh`, `ear_envanter/files/deployment_oku.sh`, `scalex/scalex_app/files/scalex_batch.sh`. Değişiklikler davranışsız; kopya gecikirse işler aynen koşar.
 
+### Security (görünürlük motoru yüklenemezse sayfa uçları kapalı, O1, 2026-12-04)
+
+- **Bulgu:** 22 yönlendirici sayfa görünürlük kapısını `try { router.use(requireVisible('X')) } catch { /* motor yoksa yoksay */ }` ile kuruyordu. Görünürlük motoru (`server/auth/visibility.cjs`) yüklenemezse kapı sessizce kalkıyor, uçlar oturum açmış herkese açılıyordu (fail-open). Testte kanıtlandı: motor bozukken Telnet ve SPA Raporu uçları 200 döndü. AI Analist araç denetimi (`portal-tools.cjs`) hata durumunda açıkça `return true` ile izin veriyordu.
+- **Düzeltme (kullanıcı kararı: kapalı):** yeni `server/auth/gorunurluk-yok.cjs` ara katmanı. Kurulumda günlüğe modül adı ve hata, her isteğe 503 ve açık ileti. 22 `catch` bunu kurar; AI Analist araç denetimi hata durumunda reddeder.
+- **Kapsam dışı:** zaten kapalı tasarlanmış yerler (Nginx Hub / CIS / Yük Testi `hazir()`, Crypto Hub `canSee` boş küme / false, LogX tanı metni). OpsX başka ekibin alanı; aynı düzeltme PR'da öneri olarak yazılı.
+- **Testler:** `gorunurluk-yok.test.js`.
+  - GY1: yardımcı.
+  - GY2: Telnet, motor bozukken 503.
+  - GY3: SPA Raporu ve Intranet, 503.
+  - GY4: bekçi. `try` içinde görünürlük motorunu yükleyen her `catch` kapalı kapı kurar ya da satıra bağlı, gerekçeli muafiyet listesindedir (en çok 5).
+  - Mutasyon: üç mutantın üçü de kırmızı.
+
 ### Fixed (Nginx Hub › SPA Uygulamaları › Envanter › Intranet: filo listesi boş görünüyordu, 2026-12-03)
 
 - **Liste:** intranet Nginx filosundaki uygulamalar artık varsayılan olarak hepsi listelenir; sınıfı intranet olmayan satır etiketiyle sona eklenir, "gizle" ile yalnız intranet sınıfı kalır. Önceden sınıf dışı uygulamalar gizliydi; sahada 554 uygulamanın 540'ı "sınıfı internet" olduğu için ekranda tek satır kalıyordu.

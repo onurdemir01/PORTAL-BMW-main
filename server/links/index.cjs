@@ -337,8 +337,9 @@ function initLinks(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     router.use(requireVisiblePrefix('Linkler'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Linkler', e));
   }
   // Tum mutasyonlar portal_audit_logs'a yazilir.
   try {

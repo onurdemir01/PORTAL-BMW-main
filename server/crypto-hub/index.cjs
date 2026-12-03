@@ -846,8 +846,9 @@ function initCryptoHub(app) {
   try {
     const { requireVisible } = require('../auth/visibility.cjs');
     router.use(requireVisible('CryptoHub'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Crypto Hub', e));
   }
 
   // ── UYGULAMA BAZLI YETKI (kullanici, 2026-10-01) ──────────────────────────────────

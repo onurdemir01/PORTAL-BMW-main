@@ -267,8 +267,10 @@ function initSpaReport(app) {
   let requireVisible = null;
   try {
     ({ requireVisible } = require('../auth/visibility.cjs'));
-  } catch {
-    /* gorunurluk motoru yoksa yoksay */
+  } catch (e) {
+    // Motor yoksa rapor ve Intranet uclari KAPALI (O1, 2026-12-04).
+    const kapali = require('../auth/gorunurluk-yok.cjs').gorunurlukYok('SPA Raporu', e);
+    requireVisible = () => kapali;
   }
   // INTRANET SPA AYRI SAYFA (2026-10-19): kendi gorunurluk anahtari ('ArkIntranetSpa'), rapor
   // router'indan ONCE. Beyan SPA Raporu ile AYNI uygulama alanina yazilir.

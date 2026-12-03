@@ -302,8 +302,9 @@ function initLogXv2(app) {
   try {
     const { requireVisiblePrefix } = require('../../auth/visibility.cjs');
     router.use(requireVisiblePrefix('LogX'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../../auth/gorunurluk-yok.cjs').gorunurlukYok('LogX', e));
   }
 
   // ── Requests (resumption + state machine) ───────────────────────────────────

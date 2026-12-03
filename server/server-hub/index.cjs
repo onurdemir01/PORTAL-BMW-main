@@ -1014,8 +1014,9 @@ function initServerHub(app) {
         eslesir: rebootKontroluUcu,
       }),
     );
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Server Hub', e));
   }
 
   router.get('/overview', async (req, res) => {

@@ -2422,8 +2422,9 @@ function initAnsibleRunner(app) {
   let requireAnsiblePage = (req, res, next) => next();
   try {
     requireAnsiblePage = require('../auth/visibility.cjs').requireVisible('Ansible');
-  } catch {
-    /* motor yoksa gecis serbest (mevcut davranis) */
+  } catch (e) {
+    // Motor yoksa Ansible sayfa uclari KAPALI (O1, 2026-12-04).
+    requireAnsiblePage = require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Ansible', e);
   }
 
   // GET /api/ansible/awx/health — GERCEK AWX baglanti kontrolu (actions.md #8).
