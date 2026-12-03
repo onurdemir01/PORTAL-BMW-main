@@ -178,7 +178,8 @@ rotate_log_if_needed() {
   local size
   size="$(wc -c < "$OUT_FILE" 2>/dev/null | tr -d '[:space:]')"
   [[ -n "$size" && "$size" -gt "$LOG_ROTATE_MAX_BYTES" ]] || return 0
-  local rotated="$OUT_FILE.$(date +%Y%m%d%H%M%S)"
+  local rotated
+  rotated="$OUT_FILE.$(date +%Y%m%d%H%M%S)"
   mv "$OUT_FILE" "$rotated"
   echo "[$ENV_NAME] log donduruldu: $rotated"
   # Bu env icin son LOG_ROTATE_KEEP rotasyon disindakileri sil.
@@ -282,8 +283,8 @@ start_env() {
   # "listening" gorulene ya da surec olene kadar bekle (en fazla ~15 sn). Onceden 1 sn
   # sonra 'yasiyor' denip cikiliyordu; EADDRINUSE/DB acilisi daha gec gelince yanlis
   # 'calisiyor' raporlaniyordu.
-  local i bound=""
-  for i in $(seq 1 30); do
+  local bound=""
+  for _ in $(seq 1 30); do
     is_alive "$pid" || break
     if [[ -n "$port" ]]; then
       case " $(port_pids "$port") " in *" $pid "*) bound=1; break ;; esac

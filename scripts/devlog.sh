@@ -70,5 +70,5 @@ cleanup() {
 trap cleanup EXIT
 
 # ── Sunucu + frontend baslat, her ikisini de dosyaya yaz ──────────────────────
-cd "$ROOT"
+cd "$ROOT" || exit 1
 npm run dev:all 2>&1 | tee -a "$LOG_ALL"

@@ -346,7 +346,7 @@ sikistirma_duzenle() {   # sikistirma_duzenle <kaynak> <hedef> <gzip|brotli> <se
 # istenen degil (T_METIN). -T ciktisi yalniz gecici dosyada aranir, BASILMAZ. Uretici blogu (isaretten dosya sonuna) sayilmaz: etkin
 # seviye brotli.conf'tan okunur, blok seviye satiri kendi "baska dosyada" UYARI'sini uretmesin.
 konf_dogrula() {
-  local t="$1" sev_ad="" yan satir tur a b gorulen=0 farkli=0 h2=0
+  local t="$1" sev_ad="" yan tur a b gorulen=0 farkli=0 h2=0
   [ "$AE" = gzip ] && sev_ad=gzip_comp_level
   [ "$AE" = br ] && sev_ad=brotli_comp_level
   T_METIN=""

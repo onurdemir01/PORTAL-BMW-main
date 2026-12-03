@@ -104,6 +104,12 @@ const KAPILAR = [
     ci: 'node scripts/ic-ad-bekcisi.cjs --tum',
     hizli: true,
   },
+  {
+    id: 'K20',
+    ad: 'kabuk betikleri (shellcheck)',
+    komut: ['node', 'scripts/kabuk-denetim.cjs'],
+    ci: 'node scripts/kabuk-denetim.cjs',
+  },
 ];
 
 // Kapi listesinde olmayan ama CI'da ayrica kosan kapilar (fark araligi ister / ayri is).

@@ -17,6 +17,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
   - **SVG adları:** çalışan iş simgesi `role="img"` + "İş çalışıyor"; halka grafik adı her zaman dolu (metin etiket yoksa dilim özeti); boyutlandırma tutamacı süs (`aria-hidden`).
   - **`ArkaPlan` testleri (AP1–AP5):** kapatma, sürükleme, yayılma sınırı, `kapatabilir=false`, tuş kabarcığı. Mutasyon: `stopPropagation`'sız 1/5, kancasız 3/5 kırmızı.
 
+### Added (K20: kabuk betikleri shellcheck kapısı, 2026-12-02)
+
+- `scripts/kabuk-denetim.cjs`: git izli bütün `.sh` (29 betik; AWX'e giden ScaleX, SPA paketi, yük testi, EAR ve dağıtım betikleri) `shellcheck -S warning` ile taranır; bulgu sayısı `kalite/esikler.json` `kabuk.uyariTavani`'nı geçemez. `npm run kapi` ve CI (`verify`). Sonar kabuk dilini taramadığı için bu betikler hiçbir statik denetimden geçmiyordu.
+- İlk tarama 20 uyarı; 18'i düzeltildi, davranış aynı: kullanılmayan yerel değişkenler, `cd` hatasının yutulması (`|| exit 1`), birleşik `local x=$(…)` dönüş kodunu maskeliyordu, komut adına benzeyen tırnaksız atamalar (`STEP=write`, `PHASE=done`), virgüllü ALPN listesi tırnaklandı, `M=($(…))` satır satır okuma, `bash -s` / `executable: /bin/bash` ile koşan iki betiğe `# shellcheck shell=bash` lehçe bildirimi.
+- Kalan 2 (tavan 2): ScaleX runner'ın kullanılmayan iki yerel değişkeni. Runner'a dokunmak paket sürümünü (VERSION / manifest, S9) artırır ve AWX kopyası güncellenene kadar üretimde sürüm uyuşmazlığı uyarısı üretir; runner'ın bir sonraki gerçek değişikliğinde temizlenir.
+- Bekçiler: KK17 (tavan yalnız düşer, düzey `warning`, kural dışlanamaz), KK7 `shellcheck-disable` sayımı (tavan 3). Mutasyon: 4 / 4 kırmızı.
+- **AWX kopyası:** `nginx_loadtest/files` (4 betik, ayna sha listesi güncellendi), `spa_package_install/files/spa_package_host.sh`, `ear_envanter/files/deployment_oku.sh`, `scalex/scalex_app/files/scalex_batch.sh`. Değişiklikler davranışsız; kopya gecikirse işler aynen koşar.
+
 ### Fixed (Nginx Hub › SPA Uygulamaları › Envanter › Intranet: filo listesi boş görünüyordu, 2026-12-03)
 
 - **Liste:** intranet Nginx filosundaki uygulamalar artık varsayılan olarak hepsi listelenir; sınıfı intranet olmayan satır etiketiyle sona eklenir, "gizle" ile yalnız intranet sınıfı kalır. Önceden sınıf dışı uygulamalar gizliydi; sahada 554 uygulamanın 540'ı "sınıfı internet" olduğu için ekranda tek satır kalıyordu.

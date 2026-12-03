@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # deployment_oku.sh - BMW Portal > Uygulama Envanteri FAZ 2: calisan JVM'lerin deployment durumu.
 #
 # Kullanici: "JVM ayakta ancak deployment'i incelesin"; komut:

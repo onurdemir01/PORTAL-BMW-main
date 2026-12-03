@@ -354,8 +354,12 @@ const TABAN = {
     'ts-expect-error': 0,
     'eslint-disable': 2,
     'test-only-skip': 0,
+    // Uc yer, ScaleX runner'da bilincli kelime bolme ve nginx_console_push'ta degisken kaynak (2026-12-02).
+    'shellcheck-disable': 3,
   },
 };
+// K20 kabuk betigi uyari tavani (ilk tarama 20 -> 2; kalan ikisi ScaleX runner, kalite/esikler.json notu).
+const TABAN_K20_TAVAN = 2;
 
 test('KK5 esikler yalniz sikilasir: kapsam, Sonar kosullari ve bastirma tavanlari tabandan gevsek degil', () => {
   assert.ok(ESIK.kapsam.satirMin >= TABAN.kapsamSatirMin, 'kapsam esigi tabanin altina indi');
@@ -443,6 +447,7 @@ test('KK7 bastirma sayilari tavanin altinda (NOSONAR, ts-ignore, eslint-disable,
     'ts-expect-error': say(/@ts-expect-error/),
     'eslint-disable': say(/(?:\/\/|\/\*)\s*eslint-disable/),
     'test-only-skip': say(/\b(?:it|test|describe)\.(?:only|skip)\(/),
+    'shellcheck-disable': say(/#\s*shellcheck\s+disable=/),
   };
 
   for (const [ad, n] of Object.entries(sayim))
@@ -670,5 +675,18 @@ test('KK15 Dockerfile: her npm kurulumu betiksiz, baglamin tamami kopyalanmaz', 
   assert.ok(
     !satirlar.some((l) => /^\s*(?:COPY|ADD)\s+(?:--\S+\s+)*\.\s+\S+/.test(l)),
     'COPY . . var',
+  );
+});
+
+test('KK17 K20 kabuk betikleri: uyari tavani yalniz duser, duzey warning, CI ve kapi kosturur', () => {
+  const t = ESIK.kabuk && ESIK.kabuk.uyariTavani;
+  assert.ok(Number.isInteger(t) && t >= 0, 'kabuk.uyariTavani gecerli tam sayi degil');
+  assert.ok(t <= TABAN_K20_TAVAN, `kabuk uyari tavani yukseltildi: ${t} > ${TABAN_K20_TAVAN}`);
+  const betik = oku('scripts/kabuk-denetim.cjs');
+  assert.match(betik, /'-S', 'warning'/, 'shellcheck duzeyi gevsetildi (warning olmali)');
+  assert.ok(!/--exclude|-e SC|--severity=error/.test(betik), 'shellcheck kurali dislanmis');
+  assert.ok(
+    KAPILAR.some((k) => k.id === 'K20' && k.ci === 'node scripts/kabuk-denetim.cjs'),
+    'K20 kapi listesinde yok',
   );
 });

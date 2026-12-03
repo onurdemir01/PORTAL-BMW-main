@@ -30,6 +30,11 @@
     "ts-ignore": 0,
     "ts-expect-error": 0,
     "eslint-disable": 2,
-    "test-only-skip": 0
+    "test-only-skip": 0,
+    "shellcheck-disable": 3
+  },
+  "kabuk": {
+    "uyariTavani": 2,
+    "not": "K20 (2026-12-02): shellcheck -S warning, git izli butun .sh. Ilk tarama 20 uyari; 18'i duzeltildi. Kalan 2: scalex_runner.sh kullanilmayan iki yerel degisken (SC2034). Runner degisikligi paket surumunu (VERSION / manifest, S9) artirir ve AWX'te surum uyusmazligi uyarisi uretir; runner'in bir sonraki gercek degisikliginde temizlenir, tavan 0'a iner."
   }
 }

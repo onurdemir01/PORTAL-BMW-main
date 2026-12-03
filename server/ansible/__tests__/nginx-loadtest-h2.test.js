@@ -238,7 +238,7 @@ test('NA9 (e) on_kontrol.sh: h2 --http2, curl h2siz red YOK (yollar h1, ALPN ope
     "openssl yolunda yollar_h2 '-', alpn_kaynak openssl",
   );
   assert.ok(
-    o.includes('local a=(s_client -connect "$HEDEF_IP:443" -alpn h2,http/1.1)'),
+    o.includes(`local a=(s_client -connect "$HEDEF_IP:443" -alpn 'h2,http/1.1')`),
     'openssl TEK baglanti, k6 gibi h2,http/1.1 sunar',
   );
   assert.ok(
