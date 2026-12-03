@@ -377,7 +377,7 @@ function extractDiscoveryResult(rawArtifacts) {
           notScalableReason: d.scalable === 'no' ? d.reason || null : null,
           // CronJob'a ozgu; digerlerinde null. `disc_val` bosluklari alt cizgiye
           // cevirdigi icin cron ifadesi geri cevrilir ("0_2_*_*_*" -> "0 2 * * *").
-          schedule: d.schedule ? String(d.schedule).replace(/_/g, ' ') : null,
+          schedule: d.schedule ? String(d.schedule).replaceAll('_', ' ') : null,
           suspended: (() => {
             if (d.suspended === 'true') return true;
             if (d.suspended === 'false') return false;

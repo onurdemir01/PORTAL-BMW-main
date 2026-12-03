@@ -630,7 +630,7 @@ function awxRequestToServerTek(server, token, method, pathname, body = null, opt
   // satirina, hata metnine ve `e.body`'ye dusmesin. JSON'da '/' ayrica '\/' olarak kacabilir.
   const gizliler = (opts && Array.isArray(opts.gizliler) ? opts.gizliler : [])
     .filter((g) => typeof g === 'string' && g.length >= 4)
-    .flatMap((g) => [g, g.split('/').join('\\/')])
+    .flatMap((g) => [g, g.replaceAll('/', '\\/')])
     .sort((x, y) => y.length - x.length);
   const gizliSil = (m) =>
     gizliler.reduce((acc, g) => acc.split(g).join('****'), String(m == null ? '' : m));

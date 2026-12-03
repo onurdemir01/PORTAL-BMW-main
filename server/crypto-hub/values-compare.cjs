@@ -142,8 +142,7 @@ function uygula(lines, secimler) {
     const yol = [];
     let bulundu = -1;
     let girinti = '';
-    for (let i = 0; i < cikti.length; i += 1) {
-      const l = cikti[i];
+    for (const [i, l] of cikti.entries()) {
       if (!l.trim() || l.trim().startsWith('#')) continue;
       const m = l.match(/^(\s*)(-\s*)?([A-Za-z0-9_.\-/]+)\s*:\s*(?!\s)(.*)$/);
       if (!m) continue;

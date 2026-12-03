@@ -293,3 +293,113 @@ test('OB8 belirsiz launch: zaman asimi / 5xx isaretlenir, AWX 4xx reddi isaretle
   }
   assert.equal(S.history.length, 0, 'basarisiz launch gecmise yazilmaz');
 });
+
+// ── KOPYA KAPAT (2026-12-02): kopyaDurdurBaslat ───────────────────────────────────────────────────────
+//   OB9  test ortami: operation stop, tek JVM server_config_map, limit host + DB islem sunucusu, denetimde kaynak
+//   OB10 PROD: prodOnay yoksa 409 'prod_onay' ve launch YOK (envanter prod, bos ortam, sunucu adi prod, ad kurali P);
+//        prodOnay ile Smart kapisi cagrilmadan baslar, denetimde prodOnay
+//   OB11 metadatahub -> 'standalone'; sablon Limit kapali -> launch YOK; anti-TOCTOU ayni
+//   OB12 topluRestartBaslat degismedi: prod yine 'uretim' (prodOnay gecirilemez)
+
+const durdur = (ek = {}) =>
+  O.kopyaDurdurBaslat({
+    req: istek('ayse'),
+    application: 'crm',
+    host: 'APP01',
+    gen: 8,
+    jvm: 'crm',
+    ...ek,
+  });
+
+test('OB9 kopyaDurdurBaslat test ortami: stop, tek JVM, limit, denetimde kaynak', async () => {
+  const r = await durdur();
+  assert.deepEqual([r.jobId, r.awxServerId, r.limit], [4242, 3, 'APP01,ORLABT02']);
+  assert.deepEqual(S.launches[0].extraVars, {
+    application: 'crm',
+    operation: 'stop',
+    jboss_version: 'jboss8',
+    server_config_map: { APP01: [{ name: 'crm', jbossMajor: '8' }] },
+  });
+  assert.equal(S.launches[0].user, 'ayse');
+  assert.deepEqual(
+    [S.audits[0].tur, S.audits[0].d.kaynak, S.audits[0].d.prodOnay],
+    ['opsx_operation', 'server-hub-kopya-kapat', false],
+  );
+});
+
+test('OB10 kopyaDurdurBaslat PROD: prodOnay yoksa 409 prod_onay, launch yok; prodOnay ile baslar', async () => {
+  const durumlar = [
+    [satir('APP01', 'Production', '/vhosting8/crm.ear'), 'APP01'],
+    [satir('APP01', '', '/vhosting8/crm.ear'), 'APP01'],
+    [satir('ORJBPROD01', 'TEST', '/vhosting8/crm.ear'), 'ORJBPROD01'],
+    [satir('ORJBOP18', 'TEST', '/vhosting8/crm.ear'), 'ORJBOP18'],
+  ];
+  for (const [inv, host] of durumlar) {
+    S.inv = [inv];
+    await assert.rejects(
+      durdur({ host }),
+      (e) => e.status === 409 && e.code === 'prod_onay' && /prod/.test(e.message),
+      host,
+    );
+    await assert.rejects(durdur({ host, prodOnay: 'true' }), (e) => e.code === 'prod_onay');
+  }
+  assert.equal(S.launches.length, 0, 'onaysiz prod durdurma baslamaz');
+  for (const [inv, host] of durumlar) {
+    S.inv = [inv];
+    const r = await durdur({ host, prodOnay: true });
+    assert.equal(r.jobId, 4242, host);
+  }
+  assert.equal(S.launches.length, durumlar.length);
+  assert.ok(S.launches.every((l) => l.extraVars.operation === 'stop'));
+  assert.ok(
+    S.audits.every((a) => a.d.prodOnay === true && a.d.kaynak === 'server-hub-kopya-kapat'),
+  );
+  const src = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
+  const fn = src.slice(
+    src.indexOf('async function kopyaDurdurBaslat('),
+    src.indexOf('function initOpsX('),
+  );
+  assert.ok(
+    !fn.includes('opsxProductionKapisi'),
+    'kopya kapat Smart bileti acmaz (kullanici karari)',
+  );
+});
+
+test('OB11 kopyaDurdurBaslat: standalone, Limit kapali, anti-TOCTOU', async () => {
+  await assert.rejects(durdur({ host: 'ORABAT01' }), (e) => e.code === 'standalone');
+  S.settings = { askLimitOnLaunch: false };
+  await assert.rejects(durdur(), (e) => e.code === 'limit_kabul_edilmiyor');
+  S.settings = { askLimitOnLaunch: true };
+  await assert.rejects(durdur({ host: 'APP09' }), (e) => e.status === 400);
+  await assert.rejects(
+    durdur({ host: 'APP02' }),
+    (e) => e.status === 400 && /JBoss 8/.test(e.message),
+  );
+  assert.equal(S.launches.length, 0);
+});
+
+test('OB12 topluRestartBaslat prod politikasi degismedi (prodOnay yok sayilir)', async () => {
+  S.inv = [satir('APP01', 'Production', '/vhosting8/crm.ear')];
+  await assert.rejects(
+    O.topluRestartBaslat({
+      req: istek(),
+      application: 'crm',
+      host: 'APP01',
+      gen: 8,
+      jvm: 'crm',
+      prodOnay: true,
+    }),
+    (e) => e.code === 'uretim' && /OpsX'ten tek tek/.test(e.message),
+  );
+  assert.equal(S.launches.length, 0);
+  assert.equal(S.audits.length, 0, 'restart denetiminde kaynak alani yok (eski bicim korunur)');
+  S.inv = [satir('APP01', 'TEST', '/vhosting8/crm.ear')];
+  await O.topluRestartBaslat({
+    req: istek(),
+    application: 'crm',
+    host: 'APP01',
+    gen: 8,
+    jvm: 'crm',
+  });
+  assert.equal(S.audits[0].d.kaynak, undefined);
+});

@@ -28,7 +28,8 @@ import {
 
 export default function SpaIntranetEnvanter() {
   const { data, hata, loading, ozet, load } = useEnvanterVerisi();
-  const [digerleri, setDigerleri] = useState(false);
+  // Varsayılan: filodaki tüm uygulamalar (sınıfı intranet olmayanlar etiketiyle; kullanıcı 2026-12-03).
+  const [digerleri, setDigerleri] = useState(true);
 
   const filo = useMemo(() => (data ? T.intranetFilosu(data) : null), [data]);
   const uygulamalar = useMemo(() => (filo ? T.intranetUygulamalari(filo) : []), [filo]);
@@ -179,10 +180,10 @@ function FiloGovdesi({
           className="text-[11px]"
           style={{ color: 'var(--status-warning-text)' }}
           data-testid="intranet-olculemeyen"
-          title={olculemeyen.map((o) => `${o.host}: ${o.neden || '?'}`).join('\n')}
         >
           {fmtNumber(olculemeyen.length)} sunucu ölçülemedi (
-          {olculemeyen.map((o) => o.host).join(', ')}); bu sunucularda eşitlik söylenmez.
+          {olculemeyen.map((o) => `${o.host}: ${o.neden || 'neden bilinmiyor'}`).join('; ')}); bu
+          sunucularda eşitlik söylenmez.
         </div>
       )}
       <UygulamaTablosu satirlar={gosterilen} hostlar={filo.hosts} ozet={ozet} />

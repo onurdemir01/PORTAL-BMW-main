@@ -453,8 +453,7 @@ async function jbossDetay(adHam, zaman) {
     };
     if (a.tableMissing) hub.hata = 'Server Hub tablolari bulunamadi.';
     const { hedefHostlar, agirlar } = agirR;
-    for (let i = 0; i < hedefHostlar.length; i++) {
-      const h = hedefHostlar[i];
+    for (const [i, h] of hedefHostlar.entries()) {
       const agir = agirlar[i];
       const d = sh.hostDetail(h, agir);
       for (const j of d.jvms || []) {

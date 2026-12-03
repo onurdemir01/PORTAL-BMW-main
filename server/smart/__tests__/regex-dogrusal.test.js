@@ -32,7 +32,7 @@ test('SM1 sondaki dizi kirpma: cikti ayni, kotu girdide hizli', () => {
 });
 
 test('SM2 metadata satir sonu oncesi bosluk silme (g): cikti ayni, kotu girdide hizli', () => {
-  const yeni = H.literalAl(META, String.raw`.replace(/\\n/g, '\n')` + '\n        .replace(');
+  const yeni = H.literalAl(META, String.raw`.replaceAll('\\n', '\n')` + '\n        .replace(');
   H.esdeger({
     eski: /[ \t]+\n/g,
     yeni,

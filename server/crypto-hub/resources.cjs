@@ -714,8 +714,7 @@ function maskeleManifest(lines, sirRe) {
   let blokGirinti = -1;
   let atla = -1;
   let envSir = -1;
-  for (let i = 0; i < s.length; i += 1) {
-    const l = s[i];
+  for (const [i, l] of s.entries()) {
     const girinti = l.length - l.trimStart().length;
     const bos = l.trim() === '' || /^\s*#/.test(l);
     if (/^---(\s|$)/.test(l)) {

@@ -2294,7 +2294,7 @@ function ortamDagilimi(satirlar, opt = {}) {
     }
     return { ...temel, spa: bu.length, ...sayac, sinifOlculemedi };
   });
-  const say = (f) => spaSatir.filter(f).length;
+  const say = (f) => spaSatir.filter((s) => f(s)).length;
   return {
     ortamlar,
     ust: {

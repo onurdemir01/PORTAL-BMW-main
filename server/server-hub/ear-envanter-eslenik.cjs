@@ -100,7 +100,7 @@ function harf(i) {
   let n = i + 1;
   while (n > 0) {
     const m = (n - 1) % 26;
-    s = String.fromCharCode(65 + m) + s;
+    s = String.fromCodePoint(65 + m) + s;
     n = Math.floor((n - 1) / 26);
   }
   return s;

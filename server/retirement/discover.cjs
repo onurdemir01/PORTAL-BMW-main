@@ -433,8 +433,7 @@ function vhostIndeksi(vhostRows, ipMap) {
     if (!l) m.set(k, (l = []));
     if (l[l.length - 1] !== vi) l.push(vi);
   };
-  for (let vi = 0; vi < vhostRows.length; vi++) {
-    const v = vhostRows[vi];
+  for (const [vi, v] of vhostRows.entries()) {
     for (const t of String(v.proxy_targets || '').split(',')) {
       const x = t.trim();
       if (!x || x.startsWith('~')) continue;

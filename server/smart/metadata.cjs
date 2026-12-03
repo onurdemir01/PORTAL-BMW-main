@@ -104,7 +104,7 @@ function buildSmartMetadata(
       // Cok satirli deger (2026-09-18): `\n` kacisi gercek satir sonuna cevrilir; kosullu
       // ({% if %}) satirlar bos kalinca ardisik bos satirlar tek satira iner, uc bosluk atilir.
       metadata[key] = String(smartMetaEnv.renderString(rawValue, ctx))
-        .replace(/\\n/g, '\n')
+        .replaceAll('\\n', '\n')
         .replace(/(?<![ \t])[ \t]+\n/g, '\n')
         .replace(/\n{2,}/g, '\n')
         .trim();

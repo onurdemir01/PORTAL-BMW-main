@@ -30,10 +30,10 @@ function liste(anahtar) {
 // noktali I / noktasiz i buraya yalnizca Turkce klavye/telefon otomatik buyuk harfi yuzunden gelir.
 function katla(s) {
   return s
-    .replace(/\u0130/g, 'I') // buyuk noktali I
-    .replace(/\u0131/g, 'i') // noktasiz kucuk i
+    .replaceAll('\u0130', 'I') // buyuk noktali I
+    .replaceAll('\u0131', 'i') // noktasiz kucuk i
     .toLowerCase()
-    .replace(/i\u0307/g, 'i'); // i + birlesik nokta (eski toLowerCase ciktisi)
+    .replaceAll('i\u0307', 'i'); // i + birlesik nokta (eski toLowerCase ciktisi)
 }
 
 function hata(code, message) {

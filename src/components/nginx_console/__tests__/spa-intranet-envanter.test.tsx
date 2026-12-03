@@ -1,8 +1,10 @@
 // spa-intranet-envanter.test.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Intranet (SpaIntranetEnvanter,
 // 2026-12-02 ADIM E).
 //
-//   IN1 satır = intranet sınıfındaki uygulama (servis sayfası yok); iki servis vhost'undaki uygulama tek satır;
-//       sınıfı intranet olmayan / özette olmayan sessizce düşmez: sayılır ve "göster" ile etiketiyle listelenir
+//   IN1 satır = filodaki uygulama (servis sayfası yok); iki servis vhost'undaki uygulama tek satır; sınıfı
+//       intranet olmayan / özette olmayan varsayılan olarak etiketiyle listelenir (2026-12-03), "gizle" ile
+//       yalnız intranet sınıfı kalır; networkDomain beyanı olmadığı için internet sayılan ayrı etiketlenir
+//   IN9 ölçülemeyen sunucunun nedeni ekranda yazılır (yalnız ipucunda değil)
 //   IN2 Sürüm ve Eşitlik Internet sekmesiyle aynı gösterim; ölçülemeyen sunucu varken "eşit" yazmaz
 //   IN3 OpenShift'te istek: route sayısı (kaynak OpenShift); route 0 ölçüldüyse 0; route ölçülemezse Dynatrace
 //       (kaynak Dynatrace); ikisi de yoksa ölçülemedi (0 / yok DEĞİL, kaynak yazılmaz); alt sınır "≥ N"
@@ -117,6 +119,7 @@ const HIC = satir({
 const ALT = satir({ key: 'ic-prod/alt-app' });
 const INTERNET_SINIF = satir({ key: 'ic-prod/dis-app' });
 const OZETSIZ = satir({ key: 'ic-prod/kayip-app' });
+const BEYANSIZ = satir({ key: 'ic-prod/beyansiz-app' });
 
 const SERVIS_YANITI = {
   ok: true,
@@ -138,7 +141,7 @@ const SERVIS_YANITI = {
       sunucular: [sunucu('ORNGXP50'), sunucu('ORNGXP51')],
       uyarilar: [],
       servisler: [
-        servis('ICERI', [ROUTE, IKI_SERVIS_A, DYNA, HIC, ALT, INTERNET_SINIF, OZETSIZ]),
+        servis('ICERI', [ROUTE, IKI_SERVIS_A, DYNA, HIC, ALT, INTERNET_SINIF, OZETSIZ, BEYANSIZ]),
         servis('IKINCI', [IKI_SERVIS_B]),
       ],
     },
@@ -162,13 +165,14 @@ const ozetSatiri = (
   app: string,
   trafik: Partial<SpaOzetSatir['trafik']>,
   sinif: 'internet' | 'intranet' | 'olculemedi' = 'intranet',
+  kaynak: 'nd' | 'nd-varsayilan' = 'nd',
 ) =>
   ({
     anahtar: `ic-prod|${app}`,
     ortam: 'prod',
     namespace: 'ic-prod',
     uygulama: app,
-    agSinifi: { deger: sinif, kaynak: 'nd', sebep: null },
+    agSinifi: { deger: sinif, kaynak, sebep: null },
     surum: null,
     ocpSurum: {
       durum: 'esit',
@@ -217,6 +221,7 @@ const OZET_YANITI = {
       ocp: ocpIstek({ route: 2, olculemedi: 1, req7: 5, altSinir: true }),
     }),
     ozetSatiri('dis-app', { ocp: ocpIstek({ req7: 1 }) }, 'internet'),
+    ozetSatiri('beyansiz-app', { ocp: ocpIstek({ req7: 2 }) }, 'internet', 'nd-varsayilan'),
   ],
 };
 
@@ -251,27 +256,55 @@ const hazir = async () => {
 };
 
 describe('Envanter › Intranet', () => {
-  it('IN1 satır = intranet uygulaması; iki servisteki uygulama tek satır; sınıf dışı sayılır ve gösterilir', async () => {
+  it('IN1 filodaki tüm uygulamalar etiketiyle; iki servisteki uygulama tek satır; gizle ile yalnız intranet', async () => {
     await hazir();
     expect(screen.queryByText(/glomo-app/)).toBeNull();
     const adlar = () =>
       satirlar().map((r) => within(r).getAllByRole('cell')[0].textContent?.split('/')[1]);
-    expect(adlar()).toEqual(['alt-app', 'dyna-app', 'hic-app', 'iki-app', 'route-app']);
+    // Varsayılan: hepsi listede; intranet sınıfı önce (anahtar sırası), sınıf dışı sonra.
+    expect(satirlar()).toHaveLength(8);
+    expect(adlar().slice(0, 5)).toEqual(['alt-app', 'dyna-app', 'hic-app', 'iki-app', 'route-app']);
     expect(screen.getByTestId('intranet-sayi').textContent).toBe('5');
     expect(screen.getByTestId('intranet-sayi-etiket').textContent).toBe('intranet SPA');
     const diger = screen.getByTestId('intranet-diger');
-    expect(diger.textContent).toContain('+2 uygulama daha');
-    expect(diger.textContent).toContain('1 sınıfı internet');
+    expect(diger.textContent).toContain('+3 uygulama daha');
+    expect(diger.textContent).toContain('1 sınıfı internet,');
+    expect(diger.textContent).toContain('1 sınıfı internet (networkDomain beyanı yok)');
     expect(diger.textContent).toContain('1 SPA özetinde yok');
-    fireEvent.click(within(diger).getByRole('button', { name: 'göster' }));
-    expect(satirlar()).toHaveLength(7);
     expect(within(satirOf('dis-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
       'sınıfı internet',
+    );
+    expect(within(satirOf('beyansiz-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
+      'sınıfı internet (networkDomain beyanı yok)',
     );
     expect(within(satirOf('kayip-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
       'SPA özetinde yok',
     );
     expect(within(satirOf('route-app')).queryByTestId('intranet-sinif-disi')).toBeNull();
+    fireEvent.click(within(diger).getByRole('button', { name: 'gizle' }));
+    expect(adlar()).toEqual(['alt-app', 'dyna-app', 'hic-app', 'iki-app', 'route-app']);
+    fireEvent.click(within(diger).getByRole('button', { name: 'göster' }));
+    expect(satirlar()).toHaveLength(8);
+  });
+
+  it('IN9 ölçülemeyen sunucunun nedeni ekranda yazılır', async () => {
+    servisYaniti = {
+      ...SERVIS_YANITI,
+      filolar: [
+        {
+          ...SERVIS_YANITI.filolar[1],
+          sunucular: [
+            sunucu('ORNGXP50'),
+            { ...sunucu('ORNGXP51', 'bayat'), neden: 'son ölçüm 11 saat önce (en çok 3 saat)' },
+          ],
+        },
+      ],
+    };
+    await hazir();
+    const o = screen.getByTestId('intranet-olculemeyen').textContent;
+    expect(o).toContain('1 sunucu ölçülemedi');
+    expect(o).toContain('ORNGXP51: son ölçüm 11 saat önce (en çok 3 saat)');
+    expect(o).not.toContain('ORNGXP50');
   });
 
   it('IN2 sürüm ve eşitlik; ölçülemeyen sunucu varken eşit yazmaz', async () => {
@@ -313,10 +346,10 @@ describe('Envanter › Intranet', () => {
     ozetHata = true;
     render(<SpaIntranetEnvanter />);
     expect(await screen.findByText('SPA özeti okunamadı')).toBeTruthy();
-    expect(satirlar()).toHaveLength(7);
+    expect(satirlar()).toHaveLength(8);
     expect(screen.queryByTestId('intranet-diger')).toBeNull();
     expect(screen.queryByTestId('intranet-sinif-disi')).toBeNull();
-    expect(screen.getByTestId('intranet-sayi').textContent).toBe('7');
+    expect(screen.getByTestId('intranet-sayi').textContent).toBe('8');
     const etiket = screen.getByTestId('intranet-sayi-etiket').textContent;
     expect(etiket).not.toContain('intranet SPA');
     expect(etiket).toBe('uygulama (ağ sınıfı ölçülemedi)');

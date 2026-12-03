@@ -14,6 +14,7 @@
 
 const { test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { randomBytes } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -86,11 +87,15 @@ const kisi = (o = {}) => ({
 beforeEach((t) => {
   eskiEnv = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
   for (const k of ENV) delete process.env[k];
+  const servicePassword = randomBytes(32).toString('hex');
+  const userPassword = randomBytes(32).toString('hex');
   process.env.LDAP_URL = 'ldaps://dizin.ornek.invalid';
   process.env.LDAP_BASE_DN = 'DC=ornek,DC=invalid';
   process.env.LDAP_BIND_DN = 'CN=svc-portal,OU=Svc,DC=ornek,DC=invalid';
-  process.env.LDAP_BIND_PASSWORD = 'servis-parolasi';
+  process.env.LDAP_BIND_PASSWORD = servicePassword;
   durum = {
+    servicePassword,
+    userPassword,
     istemciler: [],
     bindler: [],
     aramalar: [],
@@ -110,7 +115,7 @@ afterEach(() => {
   }
 });
 
-const giris = (lookup) => yukle().authenticateLdap('ali.veli', 'kullanici-parolasi', lookup);
+const giris = (lookup) => yukle().authenticateLdap('ali.veli', durum.userPassword, lookup);
 
 test('LD1 rol: Admin grubu tam / DN sonu; alt dizi Admin vermez; beyaz liste; eski değişken adı', async () => {
   process.env.LDAP_ADMIN_GROUP = ADMIN_G;
@@ -154,7 +159,7 @@ test('LD2 akış: servis hesabı, arama, kullanıcı yok, AD hata kodları, ağ 
   // servis hesabi baglanamazsa
   durum.bindHatasi[svc] = new Error('invalid credentials');
   await assert.rejects(giris(), { message: 'Servis hesabı bağlanamadı: invalid credentials' });
-  assert.deepEqual(durum.bindler[0], [svc, 'servis-parolasi']);
+  assert.deepEqual(durum.bindler[0], [svc, durum.servicePassword]);
   assert.equal(durum.istemciler[0].kapandi, true);
   // arama duserse hata aynen yukari, istemci kapanir
   durum.bindHatasi = {};
@@ -187,7 +192,7 @@ test('LD2 akış: servis hesabı, arama, kullanıcı yok, AD hata kodları, ağ 
       (e) => e.constructor.name === 'GirisHatasi' && e.code === kod && e.status === status,
       ad,
     );
-    assert.deepEqual(durum.bindler.at(-1), [dn, 'kullanici-parolasi']);
+    assert.deepEqual(durum.bindler.at(-1), [dn, durum.userPassword]);
     assert.ok(
       durum.istemciler.every((c) => c.kapandi),
       'istemci acik kaldi',
@@ -239,17 +244,23 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
   // girilen ad AD hesap adindan farkliysa: UPN / posta ile giriste oturum adi AD'deki hesap adi,
   // hesap adiyla aramada girilen ad kalir
   const m = yukle();
-  p = await m.authenticateLdap('aveli', 'pw', {
+  p = await m.authenticateLdap('aveli', durum.userPassword, {
     attr: 'userPrincipalName',
     value: 'aveli@ornek.invalid',
   });
   assert.equal(p.username, 'ali.veli');
-  p = await m.authenticateLdap('aveli', 'pw', { attr: 'mail', value: 'aveli@ornek.invalid' });
+  p = await m.authenticateLdap('aveli', durum.userPassword, {
+    attr: 'mail',
+    value: 'aveli@ornek.invalid',
+  });
   assert.equal(p.username, 'ali.veli');
-  p = await m.authenticateLdap('aveli', 'pw', { attr: 'sAMAccountName', value: 'aveli' });
+  p = await m.authenticateLdap('aveli', durum.userPassword, {
+    attr: 'sAMAccountName',
+    value: 'aveli',
+  });
   assert.equal(p.username, 'aveli');
   durum.kayitlar = [kisi({ sAMAccountName: undefined })];
-  p = await m.authenticateLdap('aveli', 'pw', {
+  p = await m.authenticateLdap('aveli', durum.userPassword, {
     attr: 'userPrincipalName',
     value: 'aveli@ornek.invalid',
   });

@@ -15,7 +15,7 @@ function hasControlChars(value, opts = {}) {
   const s = String(value == null ? '' : value);
   const c1 = Boolean(opts.c1);
   for (let i = 0; i < s.length; i++) {
-    const code = s.charCodeAt(i);
+    const code = s.codePointAt(i);
     if (code <= 0x1f || code === 0x7f) return true;
     if (c1 && code >= 0x80 && code <= 0x9f) return true;
   }
@@ -33,7 +33,7 @@ function replaceControlCharsWithSpace(value) {
   let out = '';
   let inCtrl = false;
   for (let i = 0; i < s.length; i++) {
-    const code = s.charCodeAt(i);
+    const code = s.codePointAt(i);
     if (code <= 0x1f || code === 0x7f) {
       if (!inCtrl) {
         out += ' ';
