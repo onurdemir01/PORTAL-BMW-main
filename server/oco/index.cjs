@@ -49,8 +49,9 @@ function initOco(app) {
   try {
     const { requireVisible } = require('../auth/visibility.cjs');
     router.use(requireVisible('OcoTakvimi'));
-  } catch {
-    /* gorunurluk motoru yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('OCO Takvimi', e));
   }
 
   router.get('/calendar', async (req, res) => {

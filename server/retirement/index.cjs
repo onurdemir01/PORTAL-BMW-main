@@ -503,8 +503,9 @@ function initRetirement(app) {
         canSee: gor.canSee,
       }),
     );
-  } catch {
-    /* yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Retirement', e));
   }
   // IS CIKTISI (2026-10-26, salt okunur, ayri modul): Admin + ServerHub kapilarindan SONRA baglanir.
   require('./is-ciktisi.cjs').mount(router, {

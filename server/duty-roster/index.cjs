@@ -165,8 +165,9 @@ function initDutyRoster(app) {
   try {
     const { requireVisiblePrefix } = require('../auth/visibility.cjs');
     app.use('/api/duty-roster', requireVisiblePrefix('Nöbet'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    app.use('/api/duty-roster', require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Nöbet', e));
   }
   // Tum mutasyonlar portal_audit_logs'a yazilir.
   try {

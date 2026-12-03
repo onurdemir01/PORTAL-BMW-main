@@ -103,8 +103,9 @@ function initDenetim(app) {
       if (!hit) return next();
       return requireVisible('tab:denetim:' + hit[1])(req, res, next);
     });
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('Denetim', e));
   }
 
   // YANIT ONBELLEGI (2026-09-15): gorunurluk kapisindan SONRA - onbellek yetki

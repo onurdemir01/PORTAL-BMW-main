@@ -198,8 +198,9 @@ function createRouter() {
   router.use(requireAdmin);
   try {
     router.use(require('../auth/visibility.cjs').requireVisiblePrefix('BmwHub'));
-  } catch {
-    /* motor yoksa yoksay */
+  } catch (e) {
+    // Motor yuklenemezse uclar KAPALI (O1, 2026-12-04; server/auth/gorunurluk-yok.cjs).
+    router.use(require('../auth/gorunurluk-yok.cjs').gorunurlukYok('BMW Hub', e));
   }
   try {
     router.use(require('../audit/index.cjs').auditMutations('bmw_hub'));
