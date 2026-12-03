@@ -1,3 +1,15 @@
+// server/auth/__tests__/ldap-giris-akisi.test.js — LDAP GIRIS AKISI ve ROL KARARI (2026-11-27, kapsam PR-2).
+//
+// Rolu (Admin / User / red) veren `determineRole` ve giris akisi `authenticateLdap` hicbir testte
+// kosmuyordu; ayricalik yukseltme kurali ("DN sonu eslesmesi, alt dizi degil") ve LDAPS sertifika
+// dogrulamasi yalnizca yorumdaydi. ldapts sahte istemcisi (require.cache) uzerinden GERCEK modul kosar.
+//   LD1 rol: Admin grubu tam / DN sonu; alt dizi Admin vermez; beyaz liste (LDAP_USER_GROUP); eski ad
+//   LD2 akis: servis hesabi, arama, kullanici yok, AD hata kodlari, ag hatasi, her istemci kapatilir
+//   LD3 profil: ad normallestirme, UPN ile giris, gruplar (tekil, 200 siniri), ad / posta / birim yedekleri,
+//       fotograf bicimleri, filtre kacisi
+//   LD4 TLS: ldaps'ta dogrulama acik (bilincli kapatma), CA dosyasi okunamazsa baglanilmaz, ldap'ta TLS yok
+//   LD5 kullanici adiyla arama (yetki simulasyonu): bicim, gruplar, bulunamadi / hata null, istemci kapanir
+//   LD6 e-postayla arama (nobetci zenginlestirme): bicim, yedek alanlar, fotograf, filtre kacisi, null yollari
 'use strict';
 
 const { test, beforeEach, afterEach } = require('node:test');
@@ -164,7 +176,11 @@ test('LD2 akış: servis hesabı, arama, kullanıcı yok, AD hata kodları, ağ 
   // kullanici parolasi yanlis / hesap kilitli / devre disi: AD kodu GirisHatasi'na cevrilir
   durum.kayitlar = [kisi()];
   for (const [ad, kod, status] of [
-    ['80090308: LdapErr: DSID-0C09044E, comment: AcceptSecurityContext error, data 52e, v4563', 'kimlik', 401],
+    [
+      '80090308: LdapErr: DSID-0C09044E, comment: AcceptSecurityContext error, data 52e, v4563',
+      'kimlik',
+      401,
+    ],
     ['AcceptSecurityContext error, data 775, v4563', 'kilitli', 403],
     ['AcceptSecurityContext error, data 533, v4563', 'devre_disi', 403],
     ['bilinmeyen bind hatasi', 'kimlik', 401],
@@ -177,7 +193,10 @@ test('LD2 akış: servis hesabı, arama, kullanıcı yok, AD hata kodları, ağ 
       ad,
     );
     assert.deepEqual(durum.bindler.at(-1), [dn, durum.userPassword]);
-    assert.ok(durum.istemciler.every((c) => c.kapandi), 'istemci acik kaldi');
+    assert.ok(
+      durum.istemciler.every((c) => c.kapandi),
+      'istemci acik kaldi',
+    );
   }
   // baglanti koptuysa kimlik hatasi DEGIL (sayaca yazilmaz): ham hata
   const ag = Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' });
@@ -211,34 +230,74 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
   );
   assert.equal(p.avatarUrl, `data:image/jpeg;base64,${foto.toString('base64')}`);
   assert.equal(p.photoUrl, p.avatarUrl);
+  // varsayilan arama alani sAMAccountName, deger kacisli
   const filtre = durum.aramalar.at(-1)[1].filter;
   assert.equal(filtre, '(sAMAccountName=ali.veli)');
   assert.equal(durum.aramalar.at(-1)[0], 'DC=ornek,DC=invalid');
+  // UPN ile giris: arama UPN'le, oturum adi AD'deki hesap adi; kaciliyor
   p = await giris({ attr: 'userPrincipalName', value: 'ali*(veli)\\@ornek.invalid' });
-  assert.equal(durum.aramalar.at(-1)[1].filter, '(userPrincipalName=ali\\2a\\28veli\\29\\5c@ornek.invalid)');
+  assert.equal(
+    durum.aramalar.at(-1)[1].filter,
+    '(userPrincipalName=ali\\2a\\28veli\\29\\5c@ornek.invalid)',
+  );
   assert.equal(p.username, 'ali.veli');
+  // girilen ad AD hesap adindan farkliysa: UPN / posta ile giriste oturum adi AD'deki hesap adi,
+  // hesap adiyla aramada girilen ad kalir
   const m = yukle();
-  p = await m.authenticateLdap('aveli', durum.userPassword, { attr: 'userPrincipalName', value: 'aveli@ornek.invalid' });
+  p = await m.authenticateLdap('aveli', durum.userPassword, {
+    attr: 'userPrincipalName',
+    value: 'aveli@ornek.invalid',
+  });
   assert.equal(p.username, 'ali.veli');
-  p = await m.authenticateLdap('aveli', durum.userPassword, { attr: 'mail', value: 'aveli@ornek.invalid' });
+  p = await m.authenticateLdap('aveli', durum.userPassword, {
+    attr: 'mail',
+    value: 'aveli@ornek.invalid',
+  });
   assert.equal(p.username, 'ali.veli');
-  p = await m.authenticateLdap('aveli', durum.userPassword, { attr: 'sAMAccountName', value: 'aveli' });
+  p = await m.authenticateLdap('aveli', durum.userPassword, {
+    attr: 'sAMAccountName',
+    value: 'aveli',
+  });
   assert.equal(p.username, 'aveli');
   durum.kayitlar = [kisi({ sAMAccountName: undefined })];
-  p = await m.authenticateLdap('aveli', durum.userPassword, { attr: 'userPrincipalName', value: 'aveli@ornek.invalid' });
-  assert.equal(p.username, 'aveli');
+  p = await m.authenticateLdap('aveli', durum.userPassword, {
+    attr: 'userPrincipalName',
+    value: 'aveli@ornek.invalid',
+  });
+  assert.equal(p.username, 'aveli'); // hesap adi yoksa girilen ad
   durum.kayitlar = [kisi()];
+  // ozel arama alani (ortam degiskeni)
   process.env.AUTH_LDAP_SEARCH_ATTR = 'cn';
   await giris();
   assert.equal(durum.aramalar.at(-1)[1].filter, '(cn=ali.veli)');
   delete process.env.AUTH_LDAP_SEARCH_ATTR;
-  durum.kayitlar = [kisi({ mail: '', userPrincipalName: 'ali@ornek.invalid', displayName: '', department: '', physicalDeliveryOfficeName: 'Istanbul', jpegPhoto: foto.toString('base64') })];
+  // yedek alanlar: posta yoksa UPN, ad yoksa cn / girilen ad, birim yedekleri; posta da yoksa uyari
+  durum.kayitlar = [
+    kisi({
+      mail: '',
+      userPrincipalName: 'ali@ornek.invalid',
+      displayName: '',
+      department: '',
+      physicalDeliveryOfficeName: 'Istanbul',
+      jpegPhoto: foto.toString('base64'),
+    }),
+  ];
   p = await giris();
   assert.equal(p.mail, 'ali@ornek.invalid');
   assert.equal(p.displayName, 'Ali Veli');
   assert.equal(p.department, 'Istanbul');
   assert.match(p.avatarUrl, /^data:image\/jpeg;base64,/);
-  durum.kayitlar = [kisi({ mail: '', displayName: '', cn: '', department: '', ou: 'MW', memberOf: USER_G, thumbnailPhoto: [foto] })];
+  durum.kayitlar = [
+    kisi({
+      mail: '',
+      displayName: '',
+      cn: '',
+      department: '',
+      ou: 'MW',
+      memberOf: USER_G,
+      thumbnailPhoto: [foto],
+    }),
+  ];
   p = await giris();
   assert.equal(p.mail, '');
   assert.equal(p.displayName, 'ali.veli');
@@ -246,12 +305,18 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
   assert.deepEqual(p.groups, [USER_G]);
   assert.ok(p.avatarUrl);
   assert.ok(durum.log.warn.some((w) => /ne "mail" ne "userPrincipalName" dolu/.test(w)));
+  // fotograf yok ya da bos: null, alanlar loglanir
   durum.kayitlar = [kisi({ thumbnailPhoto: Buffer.alloc(0) })];
   assert.equal((await giris()).avatarUrl, null);
   durum.kayitlar = [kisi()];
   assert.equal((await giris()).avatarUrl, null);
   assert.ok(durum.log.log.some((l) => /fotograf alani bulunamadi/.test(l)));
-  durum.kayitlar = [kisi({ memberOf: Array.from({ length: 205 }, (_, i) => `CN=G${i},OU=Groups,DC=ornek,DC=invalid`) })];
+  // 200 grup siniri: fazlasi kirpilir, uyari
+  durum.kayitlar = [
+    kisi({
+      memberOf: Array.from({ length: 205 }, (_, i) => `CN=G${i},OU=Groups,DC=ornek,DC=invalid`),
+    }),
+  ];
   p = await giris();
   assert.equal(p.groups.length, 200);
   assert.ok(durum.log.warn.some((w) => /205 grup bulundu, ilk 200/.test(w)));
@@ -278,6 +343,7 @@ test("LD4 TLS: ldaps'ta doğrulama açık, bilinçli kapatma, CA dosyası; ldap'
     durum.istemciler = [];
     await giris();
     assert.equal(String(durum.istemciler[0].opts.tlsOptions.ca[0]), 'SAHTE CA');
+    // CA okunamazsa BAGLANILMAZ (sessizce dogrulamasiz baglanti yok)
     process.env.LDAP_CA_CERT_PATH = path.join(dizin, 'yok.pem');
     durum.istemciler = [];
     await assert.rejects(giris(), { code: 'ENOENT' });
@@ -290,13 +356,16 @@ test("LD4 TLS: ldaps'ta doğrulama açık, bilinçli kapatma, CA dosyası; ldap'
   durum.istemciler = [];
   await giris();
   assert.equal(durum.istemciler[0].opts.tlsOptions, undefined);
+  // yapilandirilmamis
   delete process.env.LDAP_BIND_DN;
   await assert.rejects(giris(), { message: 'LDAP yapılandırılmamış' });
 });
 
 test('LD5 kullanıcı adıyla arama: biçim, gruplar, bulunamadı / hata null, istemci kapanır', async () => {
   const { findLdapUserByUsername } = yukle();
-  durum.kayitlar = [kisi({ mail: '', userPrincipalName: 'ali@ornek.invalid', memberOf: [` ${USER_G} `, ''] })];
+  durum.kayitlar = [
+    kisi({ mail: '', userPrincipalName: 'ali@ornek.invalid', memberOf: [` ${USER_G} `, ''] }),
+  ];
   assert.deepEqual(await findLdapUserByUsername(' Ali.Veli '), {
     username: 'ali.veli',
     displayName: 'Ali Veli',
@@ -305,7 +374,15 @@ test('LD5 kullanıcı adıyla arama: biçim, gruplar, bulunamadı / hata null, i
   });
   assert.equal(durum.aramalar.at(-1)[1].filter, '(sAMAccountName=Ali.Veli)');
   assert.equal(durum.istemciler.at(-1).kapandi, true);
-  durum.kayitlar = [kisi({ sAMAccountName: undefined, displayName: undefined, cn: undefined, mail: undefined, memberOf: USER_G })];
+  durum.kayitlar = [
+    kisi({
+      sAMAccountName: undefined,
+      displayName: undefined,
+      cn: undefined,
+      mail: undefined,
+      memberOf: USER_G,
+    }),
+  ];
   assert.deepEqual(await findLdapUserByUsername('Baska.Kisi'), {
     username: 'baska.kisi',
     displayName: '',
@@ -317,6 +394,7 @@ test('LD5 kullanıcı adıyla arama: biçim, gruplar, bulunamadı / hata null, i
   durum.kayitlar = [];
   assert.equal(await findLdapUserByUsername('yok'), null);
   assert.equal(await findLdapUserByUsername('  '), null);
+  // hata: null + uyari, istemci yine kapanir
   durum.aramaHatasi = new Error('zaman asimi');
   durum.istemciler = [];
   assert.equal(await findLdapUserByUsername('ali'), null);
@@ -341,7 +419,20 @@ test('LD6 e-postayla arama: biçim, yedek alanlar, fotoğraf, filtre kaçışı,
   });
   assert.equal(durum.aramalar.at(-1)[1].filter, '(mail=ali.veli@ornek.invalid)');
   assert.equal(durum.istemciler.at(-1).kapandi, true);
-  durum.kayitlar = [kisi({ sAMAccountName: undefined, displayName: '', cn: '', mail: '', department: '', physicalDeliveryOfficeName: '', ou: 'MW', title: '', mobile: '555' })];
+  // yedekler: posta yoksa aranan adres, birim ofis / ou, telefon cep; bos alanlar null
+  durum.kayitlar = [
+    kisi({
+      sAMAccountName: undefined,
+      displayName: '',
+      cn: '',
+      mail: '',
+      department: '',
+      physicalDeliveryOfficeName: '',
+      ou: 'MW',
+      title: '',
+      mobile: '555',
+    }),
+  ];
   assert.deepEqual(await findLdapUserByEmail('x*(y)@ornek.invalid'), {
     username: '',
     displayName: '',
