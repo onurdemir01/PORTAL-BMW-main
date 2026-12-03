@@ -22,7 +22,9 @@ let uyarilar;
 let origWarn, origErr, origLog;
 
 function taze() {
-  for (const m of [PORTAL, DBIDX, INV, RO]) delete require.cache[m];
+  for (const m of [PORTAL, DBIDX, INV, RO]) {
+    delete require.cache[m];
+  }
 }
 
 // Sahte tarn havuzu + ConnectionPool. `ayar.gecikme` ms sonra connect cozulur.
@@ -38,14 +40,14 @@ function sahteHavuz(ayar = {}) {
         min: cfg.pool && cfg.pool.min,
         numUsed: () => 3,
         numFree: () => 2,
-        numPendingAcquires: () => 1,
+        numPendingAcquires: () => 1
       };
       kurulan.push(this);
     }
     connect() {
       const hata = typeof ayar.hata === 'function' ? ayar.hata() : ayar.hata;
       return new Promise((res, rej) =>
-        setTimeout(() => (hata ? rej(new Error('baglanamadi')) : res(this)), ayar.gecikme || 5),
+        setTimeout(() => (hata ? rej(new Error('baglanamadi')) : res(this)), ayar.gecikme || 5)
       );
     }
     on(ad, fn) {
@@ -64,10 +66,10 @@ function sahteHavuz(ayar = {}) {
           return new Promise((res) =>
             setTimeout(
               () => res({ recordset: [{ a: 1 }, { a: 2 }], rowsAffected: [2] }),
-              ayar.sorguMs || 1,
-            ),
+              ayar.sorguMs || 1
+            )
           );
-        },
+        }
       };
     }
   };
@@ -82,7 +84,7 @@ beforeEach(() => {
     MSSQL_USER: 'u',
     MSSQL_PASSWORD: sahteSir(),
     MSSQL_RO_USER: 'ro',
-    MSSQL_RO_PASSWORD: sahteSir(),
+    MSSQL_RO_PASSWORD: sahteSir()
   });
   delete process.env.SLOW_QUERY_MS;
   delete process.env.TBMWANS_DB_POOL_MIN;
@@ -117,9 +119,9 @@ test('Y1 esik altinda sessiz, ustunde tek satir; SQL bosluklari daraltilir ve 15
       pool: 'x',
       waitNs: 100_000_000n,
       queryNs: 300_000_000n,
-      sqlText: 'SELECT 1',
+      sqlText: 'SELECT 1'
     }),
-    false,
+    false
   );
   assert.equal(yavas().length, 0);
 
@@ -130,9 +132,9 @@ test('Y1 esik altinda sessiz, ustunde tek satir; SQL bosluklari daraltilir ve 15
       waitNs: 200_000_000n,
       queryNs: 400_000_000n,
       result: { recordset: [1, 2, 3] },
-      sqlText: uzun,
+      sqlText: uzun
     }),
-    true,
+    true
   );
   const s = yavas();
   assert.equal(s.length, 1);
@@ -148,13 +150,13 @@ test('Y2 SLOW_QUERY_MS env esigi; gecersiz deger varsayilana duser', () => {
   process.env.SLOW_QUERY_MS = '50';
   assert.equal(
     m.reportQueryTiming({ pool: 'x', waitNs: 0n, queryNs: 60_000_000n, sqlText: 'q' }),
-    true,
+    true
   );
   process.env.SLOW_QUERY_MS = 'abc';
   assert.equal(m.slowQueryThresholdMs(), 500);
   assert.equal(
     m.reportQueryTiming({ pool: 'x', waitNs: 0n, queryNs: 60_000_000n, sqlText: 'q' }),
-    false,
+    false
   );
 });
 
@@ -168,7 +170,7 @@ test('Y3 Portal adapter: bekleme/sorgu ayri olculur, parametre DEGERI gunluge ya
   assert.equal(s.length, 1, s.join('\n'));
   assert.match(
     s[0],
-    /^\[SlowQuery\] pool=portal wait=\d+\.\dms query=\d+\.\dms loopLag=\d+ms rows=2 sql="SELECT \* FROM t WHERE parola = @p1 AND n = @p2"$/,
+    /^\[SlowQuery\] pool=portal wait=\d+\.\dms query=\d+\.\dms loopLag=\d+ms rows=2 sql="SELECT \* FROM t WHERE parola = @p1 AND n = @p2"$/
   );
   assert.doesNotMatch(s[0], /GIZLI-DEGER-123/);
   assert.doesNotMatch(s[0].match(/sql="([^"]*)"/)[1], /42/);
@@ -204,7 +206,7 @@ test('Y5 TBMWANS query/queryLong olculur; input degerleri gunluge yazilmaz', asy
   sahteHavuz();
   const inv = require(INV);
   await inv.query('SELECT  *\n FROM Inventory WHERE h=@h', [
-    { name: 'h', type: sql.NVarChar, value: 'GIZLI-HOST' },
+    { name: 'h', type: sql.NVarChar, value: 'GIZLI-HOST' }
   ]);
   await inv.queryLong('SELECT 2', []);
   const s = yavas();
@@ -237,9 +239,9 @@ test('Y7 sorgu hatasi aynen iletilir ve gunluk satiri status=error tasir', async
       'p',
       0n,
       'SELECT x',
-      () => new Promise((_, rej) => setTimeout(() => rej(new Error('boom')), 2)),
+      () => new Promise((_, rej) => setTimeout(() => rej(new Error('boom')), 2))
     ),
-    /boom/,
+    /boom/
   );
   assert.match(yavas()[0], /rows=- status=error/);
 });
@@ -276,8 +278,8 @@ test('A1 TBMWANS ana ve salt-okunur havuz: min env (varsayilan 2), idle 300000',
     kurulan.map((p) => p.config.pool),
     [
       { max: 20, min: 2, idleTimeoutMillis: 300000 },
-      { max: 10, min: 2, idleTimeoutMillis: 300000 },
-    ],
+      { max: 10, min: 2, idleTimeoutMillis: 300000 }
+    ]
   );
   taze();
   process.env.TBMWANS_DB_POOL_MIN = '5';
@@ -286,7 +288,7 @@ test('A1 TBMWANS ana ve salt-okunur havuz: min env (varsayilan 2), idle 300000',
   await require(RO).getReadOnlyPool();
   assert.deepEqual(
     k2.map((p) => p.config.pool.min),
-    [5, 5],
+    [5, 5]
   );
 });
 
@@ -294,7 +296,7 @@ test('A1 TBMWANS ana ve salt-okunur havuz: min env (varsayilan 2), idle 300000',
 const MODULLER = [
   ['portal-mssql', () => require(PORTAL).getPool],
   ['inventory/mssql', () => require(INV).getPool],
-  ['mssql-readonly', () => require(RO).getReadOnlyPool],
+  ['mssql-readonly', () => require(RO).getReadOnlyPool]
 ];
 
 for (const [ad, al] of MODULLER) {
@@ -369,7 +371,7 @@ function sahteIstek({ baseUrl, routePath, originalUrl, method = 'GET' }) {
     originalUrl,
     url: originalUrl,
     route: routePath ? { path: routePath } : undefined,
-    query: { token: 'GIZLI' },
+    query: { token: 'GIZLI' }
   };
   return { req, res };
 }
@@ -381,7 +383,7 @@ test('SH1 yavas istek: rota KALIBI yazilir; ham URL / query string / deger yazil
   const { req, res } = sahteIstek({
     baseUrl: '/api/oco',
     routePath: '/calendar',
-    originalUrl: '/api/oco/calendar?token=GIZLI&group=6203',
+    originalUrl: '/api/oco/calendar?token=GIZLI&group=6203'
   });
   await new Promise((r) => m.middleware(req, res, r));
   await new Promise((r) => setTimeout(r, 3));
@@ -390,7 +392,7 @@ test('SH1 yavas istek: rota KALIBI yazilir; ham URL / query string / deger yazil
   assert.equal(s.length, 1, uyarilar.join('\n'));
   assert.match(
     s[0],
-    /^\[SlowHttp\] method=GET route=\/api\/oco\/calendar status=200 ms=\d+ loopLag=\d+ms$/,
+    /^\[SlowHttp\] method=GET route=\/api\/oco\/calendar status=200 ms=\d+ loopLag=\d+ms$/
   );
   assert.doesNotMatch(s[0], /GIZLI|\?|6203/);
 });
@@ -408,7 +410,7 @@ test('SH2 rota eslesmediyse yalniz baseUrl; esik altinda sessiz', async () => {
   const b = sahteIstek({
     baseUrl: '/api/oco',
     routePath: '/calendar',
-    originalUrl: '/api/oco/calendar',
+    originalUrl: '/api/oco/calendar'
   });
   m.middleware(b.req, b.res, () => {});
   b.res.emit('finish');

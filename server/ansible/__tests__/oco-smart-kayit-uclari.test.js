@@ -22,18 +22,24 @@ const awx = http.createServer((req, res) => {
     res.writeHead(kod, { 'content-type': 'application/json' });
     res.end(g === null ? '' : JSON.stringify(g));
   };
-  if (req.method === 'GET' && u.pathname === '/api/v2/jobs/')
+  if (req.method === 'GET' && u.pathname === '/api/v2/jobs/') {
     return json(200, { results: AWX.isler });
+  }
   if (req.method === 'DELETE' && /^\/api\/v2\/schedules\/\d+\/$/.test(u.pathname)) {
-    if (AWX.silHata) return json(AWX.silHata, { detail: 'silinemedi' });
+    if (AWX.silHata) {
+      return json(AWX.silHata, { detail: 'silinemedi' });
+    }
     return json(204, null);
   }
   if (req.method === 'POST' && /^\/api\/v2\/jobs\/\d+\/cancel\/$/.test(u.pathname)) {
-    if (AWX.iptalHata) return json(AWX.iptalHata, { detail: 'iptal reddi' });
+    if (AWX.iptalHata) {
+      return json(AWX.iptalHata, { detail: 'iptal reddi' });
+    }
     return json(202, null);
   }
-  if (req.method === 'GET' && /^\/api\/v2\/jobs\/\d+\/$/.test(u.pathname))
+  if (req.method === 'GET' && /^\/api\/v2\/jobs\/\d+\/$/.test(u.pathname)) {
     return json(200, { id: 1, status: 'successful' });
+  }
   json(404, {});
 });
 
@@ -43,13 +49,13 @@ function sahte(rel, exports) {
 }
 sahte('db/index.cjs', {
   query: async (sql) =>
-    /COUNT\(\*\) AS n/.test(String(sql)) ? { rows: [{ n: 1 }] } : { rows: [], rowCount: 0 },
+    /COUNT\(\*\) AS n/.test(String(sql)) ? { rows: [{ n: 1 }] } : { rows: [], rowCount: 0 }
 });
 const denetim = [];
 sahte('audit/index.cjs', {
   auditPortal: (req, olay, ek) =>
     denetim.push({ olay, detay: ek?.detail ? JSON.parse(ek.detail) : null }),
-  auditLogin: () => {},
+  auditLogin: () => {}
 });
 
 const uclar = {};
@@ -60,9 +66,11 @@ const app = new Proxy(
       k === 'use'
         ? () => {}
         : (yol, ...fn) => {
-            if (typeof yol === 'string') uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
-          },
-  },
+            if (typeof yol === 'string') {
+              uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
+            }
+          }
+  }
 );
 const ADMIN = { username: 'adm1', role: 'Admin' };
 const KULLANICI = { username: 'OrnekKisi', role: 'User' };
@@ -76,7 +84,7 @@ function cagir(uc, { params = {}, query = {}, body = {}, user = ADMIN } = {}) {
       },
       json(g) {
         resolve({ status: this.kod, body: g });
-      },
+      }
     };
     Promise.resolve(uclar[uc]({ params, query, body, session: { user } }, res)).catch(reject);
   });
@@ -99,7 +107,7 @@ const kayit = (ek = {}) => ({
   cancelledBy: null,
   cancelNote: null,
   createdAt: '2026-11-20T10:00:00Z',
-  ...ek,
+  ...ek
 });
 const bilet = (ek = {}) => ({
   id: 7,
@@ -117,9 +125,9 @@ const bilet = (ek = {}) => ({
     templateName: 'Sifre degistir',
     extraVars: { hedef: 'ORNAPP01', parola: PAROLA, gizli_alan: 'x' },
     specFields: [{ variable: 'parola', type: 'password' }],
-    overrides: { fieldOverrides: [{ fieldName: 'gizli_alan', hidden: true }] },
+    overrides: { fieldOverrides: [{ fieldName: 'gizli_alan', hidden: true }] }
   },
-  ...ek,
+  ...ek
 });
 
 let ocoStore;
@@ -129,7 +137,9 @@ const ENV = ['AWX_1_URL', 'AWX_1_TOKEN'];
 const eskiEnv = {};
 before(async () => {
   await new Promise((r) => awx.listen(0, '127.0.0.1', r));
-  for (const k of ENV) eskiEnv[k] = process.env[k];
+  for (const k of ENV) {
+    eskiEnv[k] = process.env[k];
+  }
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
   process.env.AWX_1_TOKEN = 'test-token';
   require('../runner.cjs').initAnsibleRunner(app);
@@ -144,8 +154,11 @@ after(() => {
   require('../../oco/poller.cjs').stopPoller();
   awx.close();
   for (const k of ENV) {
-    if (eskiEnv[k] === undefined) delete process.env[k];
-    else process.env[k] = eskiEnv[k];
+    if (eskiEnv[k] === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = eskiEnv[k];
+    }
   }
 });
 beforeEach((t) => {
@@ -156,21 +169,21 @@ beforeEach((t) => {
   t.mock.method(ocoStore, 'adminCancel', async (id, alan) => ({
     ...kayit(),
     status: 'CANCELLED',
-    ...alan,
+    ...alan
   }));
 });
 
 test('OK1 zamanlanmis liste: suzgecler, tavan, modul etiketi; mine yalniz kendi', async (t) => {
   const listAll = t.mock.method(ocoStore, 'listAll', async () => ({
     total: 2,
-    items: [kayit(), kayit({ id: 6, awxTemplateId: 77, pendingLaunch: null })],
+    items: [kayit(), kayit({ id: 6, awxTemplateId: 77, pendingLaunch: null })]
   }));
   t.mock.method(kayitlar, 'getByKey', async (k) =>
-    k === 'scalex_run' ? { awxServerId: 1 } : null,
+    k === 'scalex_run' ? { awxServerId: 1 } : null
   );
   t.mock.method(kayitlar, 'getEffectiveTemplateId', () => 41);
   const r = await cagir('get /api/ansible/ss/oco/scheduled/all', {
-    query: { limit: '9999', offset: '20', status: ' SCHEDULED ', username: ' ali ', q: ' oco ' },
+    query: { limit: '9999', offset: '20', status: ' SCHEDULED ', username: ' ali ', q: ' oco ' }
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(listAll.mock.calls[0].arguments[0], {
@@ -178,15 +191,15 @@ test('OK1 zamanlanmis liste: suzgecler, tavan, modul etiketi; mine yalniz kendi'
     offset: 20,
     status: 'SCHEDULED',
     username: 'ali',
-    q: 'oco',
+    q: 'oco'
   });
   assert.equal(r.body.total, 2);
   assert.deepEqual(
     r.body.items.map((x) => [x.module, x.templateName]),
     [
       ['ScaleX', 'ScaleX Stop'],
-      ['Self Service', ''],
-    ],
+      ['Self Service', '']
+    ]
   );
   assert.equal('pendingLaunch' in r.body.items[0], false, 'ham paket istemciye gitti');
   listAll.mock.mockImplementation(async () => {
@@ -206,7 +219,7 @@ test('OK1 zamanlanmis liste: suzgecler, tavan, modul etiketi; mine yalniz kendi'
     'runAt',
     'status',
     'templateName',
-    'windowEnd',
+    'windowEnd'
   ]);
 });
 
@@ -222,7 +235,7 @@ test('OK2 admin-cancel: schedule ve kosan isler; hata yollarinda kayit degismez'
   ocoStore.get.mock.mockImplementation(async () => kayit());
   AWX.isler = [
     { id: 801, status: 'running' },
-    { id: 802, status: 'successful' },
+    { id: 802, status: 'successful' }
   ];
   let r = await cagir(uc, { params: { id: '5' } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -247,7 +260,7 @@ test('OK2 admin-cancel: schedule ve kosan isler; hata yollarinda kayit degismez'
 
   AWX.silHata = null;
   ocoStore.get.mock.mockImplementation(async () =>
-    kayit({ status: 'LAUNCHED', awxScheduleId: null, awxJobId: 900 }),
+    kayit({ status: 'LAUNCHED', awxScheduleId: null, awxJobId: 900 })
   );
   r = await cagir(uc, { params: { id: '5' } });
   assert.equal(r.status, 200);
@@ -264,7 +277,7 @@ test('OK2 admin-cancel: schedule ve kosan isler; hata yollarinda kayit degismez'
   assert.match(r.body.message, /kayıt değiştirilmedi/);
 
   ocoStore.get.mock.mockImplementation(async () =>
-    kayit({ status: 'SCHEDULED', awxScheduleId: null }),
+    kayit({ status: 'SCHEDULED', awxScheduleId: null })
   );
   ocoStore.adminCancel.mock.mockImplementation(async () => null);
   r = await cagir(uc, { params: { id: '5' } });
@@ -291,7 +304,7 @@ test('OK4 smart talep: sahiplik, maskeli degiskenler, son tarih alanlari', async
   const al = t.mock.method(smartStore, 'getTicket', async () => bilet());
   for (const uc of [
     'get /api/ansible/ss/smart-ticket/:id/status',
-    'get /api/ansible/ss/smart-ticket/:id/detail',
+    'get /api/ansible/ss/smart-ticket/:id/detail'
   ]) {
     al.mock.mockImplementation(async () => null);
     assert.equal((await cagir(uc, { params: { id: '7' }, user: KULLANICI })).status, 404, uc);
@@ -308,24 +321,24 @@ test('OK4 smart talep: sahiplik, maskeli degiskenler, son tarih alanlari', async
   al.mock.mockImplementation(async () => bilet());
   const d = await cagir('get /api/ansible/ss/smart-ticket/:id/detail', {
     params: { id: '7' },
-    user: KULLANICI,
+    user: KULLANICI
   });
   assert.deepEqual(d.body.extraVars, {
     hedef: 'ORNAPP01',
     parola: '***gizli***',
-    gizli_alan: '***gizli***',
+    gizli_alan: '***gizli***'
   });
   assert.ok(!JSON.stringify(d.body).includes(PAROLA), 'parola istemciye gitti');
   const s = await cagir('get /api/ansible/ss/smart-ticket/:id/status', {
     params: { id: '7' },
-    user: KULLANICI,
+    user: KULLANICI
   });
   assert.equal(s.body.status, 'PENDING');
   assert.ok('deadline' in s.body && 'deadlineKaynak' in s.body && s.body.serverNow);
 
   t.mock.method(smartStore, 'listByUsername', async () => [
     bilet(),
-    bilet({ id: 8, status: 'LAUNCHED' }),
+    bilet({ id: 8, status: 'LAUNCHED' })
   ]);
   const m = await cagir('get /api/ansible/ss/smart-tickets/mine', { user: KULLANICI });
   assert.equal(m.body.tickets.length, 2);

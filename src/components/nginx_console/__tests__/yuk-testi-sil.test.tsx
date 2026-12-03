@@ -50,17 +50,17 @@ const api = vi.hoisted(() => ({
   karsilastirCoklu: vi.fn(),
   etiketDegistir: vi.fn(),
   kosuSil: vi.fn(),
-  kosulariSil: vi.fn(),
+  kosulariSil: vi.fn()
 }));
 vi.mock('@/api/nginxLoadtestApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/nginxLoadtestApi')>()),
-  nginxLoadtestApi: api,
+  nginxLoadtestApi: api
 }));
 const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
-  warning: vi.fn(),
+  warning: vi.fn()
 }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 
@@ -90,7 +90,7 @@ function kosu(id: number, o: Partial<NlKosu> = {}): NlKosu {
     hedefTuru: 'sunucu',
     motor: 'k6',
     protokol: 'h1',
-    ...o,
+    ...o
   };
 }
 function ayrinti(id: number, o: Partial<NlKosu> = {}) {
@@ -106,7 +106,7 @@ function ayrinti(id: number, o: Partial<NlKosu> = {}) {
       bosluk: 30,
       bosta: 60,
       kip: 'ka',
-      ae: 'br',
+      ae: 'br'
     },
     onKontrol: null,
     gecersizNedenleri: [],
@@ -123,7 +123,7 @@ function ayrinti(id: number, o: Partial<NlKosu> = {}) {
     aracSeti: null,
     sonucOzeti: null,
     serbestAg: null,
-    planUyarilari: [],
+    planUyarilari: []
   };
 }
 function Konum() {
@@ -134,12 +134,16 @@ const konum = () => new URLSearchParams(screen.getByTestId('konum').textContent 
 const onayGirdisi = () => screen.getByRole('textbox', { name: /Onaylamak için/ });
 
 beforeEach(() => {
-  for (const x of Object.values(api)) x.mockReset();
-  for (const x of Object.values(toast)) x.mockReset();
+  for (const x of Object.values(api)) {
+    x.mockReset();
+  }
+  for (const x of Object.values(toast)) {
+    x.mockReset();
+  }
   api.kosular.mockResolvedValue({
     ok: true,
     kosular: [1, 2, 3, 4].map((i) => kosu(i)),
-    dahaVar: false,
+    dahaVar: false
   });
   api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [] });
 });
@@ -170,13 +174,13 @@ describe('Yük Testi — koşu silme', () => {
           etiket: '[K3] A12',
           hedefHost: 'ORNGXT33',
           hedefIp: '10.0.0.9',
-          hedefTuru: 'sunucu',
-        },
-      ],
+          hedefTuru: 'sunucu'
+        }
+      ]
     });
     const onSilindi = vi.fn();
     const { unmount } = render(
-      <KosuAyrinti kosuId={12} isAdmin onGeri={vi.fn()} onSilindi={onSilindi} />,
+      <KosuAyrinti kosuId={12} isAdmin onGeri={vi.fn()} onSilindi={onSilindi} />
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Sil' }));
     const pencere = await screen.findByRole('dialog');
@@ -197,7 +201,7 @@ describe('Yük Testi — koşu silme', () => {
     await waitFor(() => expect(api.kosuSil).toHaveBeenCalledWith(12, '12'));
     await waitFor(() => expect(onSilindi).toHaveBeenCalledTimes(1));
     expect(toast.success).toHaveBeenCalledWith(
-      expect.stringMatching(/Koşu #12 silindi.*ham ölçüm dosyaları durur/),
+      expect.stringMatching(/Koşu #12 silindi.*ham ölçüm dosyaları durur/)
     );
     unmount();
     // İptal: istek gitmez, pencere kapanir.
@@ -205,21 +209,21 @@ describe('Yük Testi — koşu silme', () => {
     const r2 = render(<KosuAyrinti kosuId={12} isAdmin onGeri={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Sil' }));
     fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'İptal' }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'İptal' })
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(api.kosuSil).not.toHaveBeenCalled();
     r2.unmount();
     // Admin olmayan: baskasinin kaydinda Sil yok; kendi kaydinda var.
     const r3 = render(
-      <KosuAyrinti kosuId={12} isAdmin={false} kullaniciAdi="veli" onGeri={vi.fn()} />,
+      <KosuAyrinti kosuId={12} isAdmin={false} kullaniciAdi="veli" onGeri={vi.fn()} />
     );
     await screen.findByText(/Koşu #12|#12/);
     expect(screen.queryByRole('button', { name: 'Sil' })).toBeNull();
     r3.unmount();
     api.kosu.mockResolvedValue({ ok: true, kosu: ayrinti(12, { createdBy: 'Veli' }), adimlar: [] });
     const r4 = render(
-      <KosuAyrinti kosuId={12} isAdmin={false} kullaniciAdi="veli" onGeri={vi.fn()} />,
+      <KosuAyrinti kosuId={12} isAdmin={false} kullaniciAdi="veli" onGeri={vi.fn()} />
     );
     expect(await screen.findByRole('button', { name: 'Sil' })).toBeEnabled();
     r4.unmount();
@@ -242,13 +246,13 @@ describe('Yük Testi — koşu silme', () => {
           id: 12,
           kod: 'kuyruga_bagli',
           metin:
-            'Koşu #12 gece kuyruğu K3 içinde bekleyen / çalışan bir öğeye bağlı; önce kuyruktan çıkarın (ya da kuyruğu İptal edin).',
-        },
-      ],
+            'Koşu #12 gece kuyruğu K3 içinde bekleyen / çalışan bir öğeye bağlı; önce kuyruktan çıkarın (ya da kuyruğu İptal edin).'
+        }
+      ]
     });
     const onSilindi = vi.fn();
     const { unmount } = render(
-      <KosuAyrinti kosuId={12} isAdmin onGeri={vi.fn()} onSilindi={onSilindi} />,
+      <KosuAyrinti kosuId={12} isAdmin onGeri={vi.fn()} onSilindi={onSilindi} />
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Sil' }));
     fireEvent.change(onayGirdisi(), { target: { value: '#12' } });
@@ -263,18 +267,18 @@ describe('Yük Testi — koşu silme', () => {
     api.kosuSil.mockRejectedValue(
       Object.assign(
         new Error(
-          'Yalnız koşuyu başlatan kişi ya da Admin silebilir: #12 (ali). Hiçbir kayıt silinmedi.',
+          'Yalnız koşuyu başlatan kişi ya da Admin silebilir: #12 (ali). Hiçbir kayıt silinmedi.'
         ),
-        { status: 403, code: 'yetki_yok' },
-      ),
+        { status: 403, code: 'yetki_yok' }
+      )
     );
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sil' }));
     expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toMatch(
-      /Yalnız koşuyu başlatan kişi/,
+      /Yalnız koşuyu başlatan kişi/
     );
     unmount();
     api.kosu.mockRejectedValue(
-      Object.assign(new Error('Koşu bulunamadı.'), { status: 409, code: 'kosu_yok' }),
+      Object.assign(new Error('Koşu bulunamadı.'), { status: 409, code: 'kosu_yok' })
     );
     render(<KosuAyrinti kosuId={44} isAdmin onGeri={vi.fn()} />);
     expect(await screen.findByText('Koşu #44 bulunamadı')).toBeTruthy();
@@ -285,7 +289,7 @@ describe('Yük Testi — koşu silme', () => {
     api.kosular.mockResolvedValue({
       ok: true,
       kosular: [kosu(1), kosu(2), kosu(3, { durum: 'RUNNING' }), kosu(4, { islem: 'on_kontrol' })],
-      dahaVar: false,
+      dahaVar: false
     });
     api.kosulariSil.mockResolvedValue({ ok: true, sayi: 2, silinen: [{ id: 1 }, { id: 4 }] });
     const { unmount } = render(<YukTestiTab isAdmin />);
@@ -302,7 +306,7 @@ describe('Yük Testi — koşu silme', () => {
     expect(
       within(pencere)
         .getAllByRole('listitem')
-        .map((li) => li.textContent?.slice(0, 3)),
+        .map((li) => li.textContent?.slice(0, 3))
     ).toEqual(['#1K', '#4Ö']);
     const onay = within(pencere).getByRole('button', { name: '2 kaydı sil' });
     fireEvent.change(onayGirdisi(), { target: { value: '#2' } });
@@ -311,7 +315,7 @@ describe('Yük Testi — koşu silme', () => {
     fireEvent.click(onay);
     await waitFor(() => expect(api.kosulariSil).toHaveBeenCalledWith([1, 4], '2'));
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Koşu 1 ayrıntısı' })).toBeNull(),
+      expect(screen.queryByRole('button', { name: 'Koşu 1 ayrıntısı' })).toBeNull()
     );
     expect(screen.queryByRole('button', { name: 'Koşu 4 ayrıntısı' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Koşu 2 ayrıntısı' })).toBeTruthy();
@@ -322,7 +326,7 @@ describe('Yük Testi — koşu silme', () => {
     api.kosular.mockResolvedValue({
       ok: true,
       kosular: [kosu(1, { createdBy: 'veli' }), kosu(2)],
-      dahaVar: false,
+      dahaVar: false
     });
     const r2 = render(<YukTestiTab isAdmin={false} kullaniciAdi="veli" />);
     expect(await screen.findByRole('checkbox', { name: 'Kayıt 1 seç' })).toBeEnabled();
@@ -339,7 +343,7 @@ describe('Yük Testi — koşu silme', () => {
     expect(
       within(karisik)
         .getAllByRole('listitem')
-        .map((li) => li.textContent?.slice(0, 2)),
+        .map((li) => li.textContent?.slice(0, 2))
     ).toEqual(['#1']);
     api.kosulariSil.mockResolvedValue({ ok: true, sayi: 1, silinen: [{ id: 1 }] });
     fireEvent.change(onayGirdisi(), { target: { value: '1' } });
@@ -359,7 +363,7 @@ describe('Yük Testi — koşu silme', () => {
     api.kosular.mockResolvedValue({
       ok: true,
       kosular: [kosu(2), kosu(5, { durum: 'RUNNING' }), kosu(6, { islem: 'on_kontrol' })],
-      dahaVar: false,
+      dahaVar: false
     });
     const r4 = render(<YukTestiTab isAdmin={false} kullaniciAdi="ayse" />);
     expect(await screen.findByRole('checkbox', { name: 'Kayıt 5 seç' })).toBeDisabled();
@@ -380,9 +384,9 @@ describe('Yük Testi — koşu silme', () => {
           id: 2,
           kod: 'kosu_kilitli',
           metin:
-            'Koşu #2: kilitleri henüz bırakılmadı (uzaktaki yük sürüyor olabilir); kilit bırakılınca silinebilir.',
-        },
-      ],
+            'Koşu #2: kilitleri henüz bırakılmadı (uzaktaki yük sürüyor olabilir); kilit bırakılınca silinebilir.'
+        }
+      ]
     });
     render(<YukTestiTab isAdmin />);
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Kayıt 1 seç' }));
@@ -391,7 +395,7 @@ describe('Yük Testi — koşu silme', () => {
     fireEvent.click(screen.getByRole('button', { name: /Seçilenleri sil/ }));
     fireEvent.change(onayGirdisi(), { target: { value: '3' } });
     fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '3 kaydı sil' }),
+      within(screen.getByRole('dialog')).getByRole('button', { name: '3 kaydı sil' })
     );
     const uyari = await within(screen.getByRole('dialog')).findByRole('alert');
     expect(uyari.textContent).toMatch(/1 kayıt silinemiyor; hiçbir kayıt silinmedi/);
@@ -408,11 +412,11 @@ describe('Yük Testi — koşu silme', () => {
     api.kosular.mockResolvedValue({
       ok: true,
       kosular: Array.from({ length: 52 }, (_, i) => kosu(i + 1)),
-      dahaVar: false,
+      dahaVar: false
     });
     render(<YukTestiTab isAdmin />);
     fireEvent.click(
-      await screen.findByRole('checkbox', { name: 'Görünen seçilebilir kayıtların hepsini seç' }),
+      await screen.findByRole('checkbox', { name: 'Görünen seçilebilir kayıtların hepsini seç' })
     );
     expect(screen.getByText('50 seçili (en çok 50)')).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Kayıt 51 seç' })).toBeDisabled();
@@ -426,15 +430,16 @@ describe('Yük Testi — koşu silme', () => {
     api.kosular.mockResolvedValue({
       ok: true,
       kosular: [1, 3, 4].map((i) => kosu(i)),
-      dahaVar: false,
+      dahaVar: false
     });
     api.karsilastirCoklu.mockImplementation(async (o: { ref: number; kosular: number[] }) => {
-      if (o.ref === 2 || o.kosular.includes(2))
+      if (o.ref === 2 || o.kosular.includes(2)) {
         throw Object.assign(new Error('Koşu bulunamadı: #2.'), {
           status: 409,
           code: 'kosu_yok',
-          eksik: [2],
+          eksik: [2]
         });
+      }
       throw Object.assign(new Error('durdur'), { status: 424 });
     });
     render(
@@ -442,14 +447,14 @@ describe('Yük Testi — koşu silme', () => {
         <YukTestiTab isAdmin={false} />
         <Konum />
       </>,
-      { initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=2&kosular=2,3,4'] },
+      { initialEntries: ['/nginx?tab=yuktesti&yt=coklu&ref=2&kosular=2,3,4'] }
     );
     await waitFor(() => expect(konum().get('kosular')).toBe('3,4'));
     // Referans silindi: kalanlarin en eskisi (kosu 3: 2026-11-01).
     expect(konum().get('ref')).toBe('3');
     expect(await screen.findByText('Silinmiş koşu çıkarıldı: #2')).toBeTruthy();
     await waitFor(() =>
-      expect(api.karsilastirCoklu).toHaveBeenLastCalledWith({ ref: 3, kosular: [4] }),
+      expect(api.karsilastirCoklu).toHaveBeenLastCalledWith({ ref: 3, kosular: [4] })
     );
     fireEvent.click(screen.getByRole('button', { name: 'Kapat' }));
     expect(screen.queryByText(/Silinmiş koşu çıkarıldı/)).toBeNull();
@@ -475,7 +480,7 @@ describe('Yük Testi — koşu silme', () => {
       dinlenmeKosuId: null,
       dinlenmeBitis: null,
       ogeSayisi: 3,
-      bitenSayisi: 3,
+      bitenSayisi: 3
     } as NlKuyruk;
     const oge = (id: number, kosuId: number, o: Partial<NlKuyrukOge> = {}) =>
       ({
@@ -497,17 +502,17 @@ describe('Yük Testi — koşu silme', () => {
           hedefHost: null,
           vhost: null,
           yukHost: null,
-          parametreler: null,
+          parametreler: null
         },
         kosuSilindi: false,
         onKontrolSilindi: false,
-        ...o,
+        ...o
       }) as NlKuyrukOge;
     api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [kuyruk] });
     api.kuyruk.mockResolvedValue({
       ok: true,
       kuyruk,
-      ogeler: [oge(1, 11, { kosuSilindi: true, onKontrolSilindi: true }), oge(2, 21), oge(3, 31)],
+      ogeler: [oge(1, 11, { kosuSilindi: true, onKontrolSilindi: true }), oge(2, 21), oge(3, 31)]
     });
     api.karsilastirCoklu.mockReturnValue(new Promise(() => {}));
     render(
@@ -515,7 +520,7 @@ describe('Yük Testi — koşu silme', () => {
         <YukTestiTab isAdmin />
         <Konum />
       </>,
-      { initialEntries: ['/nginx?tab=yuktesti'] },
+      { initialEntries: ['/nginx?tab=yuktesti'] }
     );
     fireEvent.click(await screen.findByRole('tab', { name: /Gece kuyruğu/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Kuyruk #7' }));
@@ -535,7 +540,7 @@ describe('Yük Testi — koşu silme', () => {
     const yanit = (status: number, body: unknown) =>
       new Response(JSON.stringify(body), {
         status,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' }
       });
     const f = vi.fn();
     vi.stubGlobal('fetch', f);
@@ -545,26 +550,26 @@ describe('Yük Testi — koşu silme', () => {
       expect(f.mock.calls[0][0]).toBe('/api/nginx-loadtest/kosular/12');
       expect(f.mock.calls[0][1]).toMatchObject({
         method: 'DELETE',
-        body: JSON.stringify({ confirmText: '12' }),
+        body: JSON.stringify({ confirmText: '12' })
       });
       f.mockResolvedValueOnce(
         yanit(409, {
           ok: false,
           code: 'silinemez',
           message: 'm',
-          silinemeyenler: [{ id: 2, kod: 'kosu_suruyor', metin: 't' }],
-        }),
+          silinemeyenler: [{ id: 2, kod: 'kosu_suruyor', metin: 't' }]
+        })
       );
       const r = await gercek.kosulariSil([1, 2], '2');
       expect(f.mock.calls[1][0]).toBe('/api/nginx-loadtest/kosular/sil');
       expect(f.mock.calls[1][1]).toMatchObject({
         method: 'POST',
-        body: JSON.stringify({ kosular: [1, 2], confirmText: '2' }),
+        body: JSON.stringify({ kosular: [1, 2], confirmText: '2' })
       });
       expect([r.ok, r.code, r.silinemeyenler?.[0].kod]).toEqual([
         false,
         'silinemez',
-        'kosu_suruyor',
+        'kosu_suruyor'
       ]);
       f.mockResolvedValueOnce(
         yanit(409, {
@@ -572,24 +577,24 @@ describe('Yük Testi — koşu silme', () => {
           code: 'yetki_yok',
           message: 'Yalnız koşuyu başlatan kişi ya da Admin silebilir.',
           upstreamStatus: 403,
-          nginxRed: true,
-        }),
+          nginxRed: true
+        })
       );
       await expect(gercek.kosuSil(3, '3')).rejects.toMatchObject({
         status: 403,
-        code: 'yetki_yok',
+        code: 'yetki_yok'
       });
       f.mockResolvedValueOnce(
         yanit(409, {
           ok: false,
           code: 'kosu_yok',
           message: 'Koşu bulunamadı.',
-          eksik: [2, 'x', 5],
-        }),
+          eksik: [2, 'x', 5]
+        })
       );
       await expect(gercek.karsilastirCoklu({ ref: 1, kosular: [2, 5] })).rejects.toMatchObject({
         code: 'kosu_yok',
-        eksik: [2, 5],
+        eksik: [2, 5]
       });
       f.mockResolvedValueOnce(yanit(400, { ok: false, code: 'gecersiz_istek', message: 'x' }));
       const e = await gercek.karsilastirCoklu({ ref: 1, kosular: [2] }).catch((x) => x);
@@ -606,8 +611,8 @@ describe('Yük Testi — koşu silme', () => {
       message: '2 kayıt silinemiyor; hiçbir kayıt silinmedi',
       silinemeyenler: [
         { id: 1, kod: 'kosu_kilitli', metin: 'Koşu #1: kilitleri henüz bırakılmadı.' },
-        { id: 2, kod: 'kuyruga_bagli', metin: 'Koşu #2 gece kuyruğu K3 içinde.' },
-      ],
+        { id: 2, kod: 'kuyruga_bagli', metin: 'Koşu #2 gece kuyruğu K3 içinde.' }
+      ]
     });
     render(<YukTestiTab isAdmin />);
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Kayıt 1 seç' }));
@@ -615,13 +620,13 @@ describe('Yük Testi — koşu silme', () => {
     fireEvent.click(screen.getByRole('button', { name: /Seçilenleri sil/ }));
     fireEvent.change(onayGirdisi(), { target: { value: '2' } });
     fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '2 kaydı sil' }),
+      within(screen.getByRole('dialog')).getByRole('button', { name: '2 kaydı sil' })
     );
     const uyari = await within(screen.getByRole('dialog')).findByRole('alert');
     expect(uyari.textContent).toMatch(/2 kayıt silinemiyor; hiçbir kayıt silinmedi/);
     expect(within(uyari).getAllByRole('listitem')).toHaveLength(2);
     expect(
-      within(uyari).queryByRole('button', { name: 'Silinemeyenleri seçimden çıkar' }),
+      within(uyari).queryByRole('button', { name: 'Silinemeyenleri seçimden çıkar' })
     ).toBeNull();
   });
 });

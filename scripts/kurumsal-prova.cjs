@@ -34,7 +34,7 @@ const PAKET_ICERIGI = [
   'dist/index.html',
   'dist/.paket.json',
   'server',
-  'deploy/release.sh',
+  'deploy/release.sh'
 ];
 
 // Paketin icinde kosar: sunucunun giris dosyasinin yukledigi her modul (dinlemeye baslamadan).
@@ -44,7 +44,7 @@ const MODUL_YUKLE = [
   "const adlar = [...new Set([...giris.matchAll(/require\\('(\\.\\/[^']+)'\\)/g)].map((m) => m[1]))];",
   "for (const m of adlar) require(path.resolve('server', m));",
   'console.log(`[prova] calisma zamani: server/index.cjs ${adlar.length} modul yuklendi`);',
-  'process.exit(0);',
+  'process.exit(0);'
 ].join('\n');
 
 /** Satir yorumlari (`//` sonrasi) atilir; satir satir (dogrusal, Sonar S8786). */
@@ -69,26 +69,37 @@ function ayristir(metin) {
 function groovyOku(metin) {
   const g = ayristir(metin);
   const eksik = [];
-  if (!g.node) eksik.push('tools nodejs');
-  if (!g.komutlar?.length) eksik.push('commands');
-  if (!g.sikistir) eksik.push('compress');
-  if (eksik.length) throw new Error(`groovy okunamadi: ${eksik.join(', ')} yok`);
-  if (g.komutlar[0] !== 'install')
+  if (!g.node) {
+    eksik.push('tools nodejs');
+  }
+  if (!g.komutlar?.length) {
+    eksik.push('commands');
+  }
+  if (!g.sikistir) {
+    eksik.push('compress');
+  }
+  if (eksik.length) {
+    throw new Error(`groovy okunamadi: ${eksik.join(', ')} yok`);
+  }
+  if (g.komutlar[0] !== 'install') {
     throw new Error(`groovy'nin ilk komutu install degil: ${g.komutlar[0]}`);
+  }
   return g;
 }
 
 /** Sikistirilan dizinde paket eksiksiz mi? -> eksik listesi (bos = tamam). */
 function paketDenetle(agac, sikistirKoku, cikti = CIKTI) {
   const goreli = path.posix.relative(sikistirKoku, cikti);
-  if (goreli.startsWith('..') || path.posix.isAbsolute(goreli))
+  if (goreli.startsWith('..') || path.posix.isAbsolute(goreli)) {
     return [`paket (${cikti}) sikistirilan dizinin (${sikistirKoku}) altinda degil`];
+  }
   const eksik = PAKET_ICERIGI.filter((p) => !fs.existsSync(path.join(agac, cikti, p))).map(
-    (p) => `${cikti}/${p}`,
+    (p) => `${cikti}/${p}`
   );
   const pkgYol = path.join(agac, cikti, 'package.json');
-  if (fs.existsSync(pkgYol) && JSON.parse(fs.readFileSync(pkgYol, 'utf8')).devDependencies)
+  if (fs.existsSync(pkgYol) && JSON.parse(fs.readFileSync(pkgYol, 'utf8')).devDependencies) {
     eksik.push(`${cikti}/package.json devDependencies tasiyor (calisma zamani paketi degil)`);
+  }
   return eksik;
 }
 
@@ -107,7 +118,7 @@ function prova({
   simdi = Date.now,
   surum = process.version,
   // Komut adi -> mutlak yol (git / npm PATH'te aranmaz; scripts/arac-yolu.cjs).
-  cozumle = (k) => (path.isAbsolute(k) ? k : kabukIcin(aracYolu(k))),
+  cozumle = (k) => (path.isAbsolute(k) ? k : kabukIcin(aracYolu(k)))
 } = {}) {
   let g;
   try {
@@ -116,8 +127,9 @@ function prova({
     hata(`[prova] ${e.message}`);
     return 1;
   }
-  if (surum !== `v${g.node}`)
+  if (surum !== `v${g.node}`) {
     yaz(`[prova] UYARI: Node ${surum}; kurumsal is Node ${g.node} kullanir.`);
+  }
   const gecici = fs.mkdtempSync(path.join(os.tmpdir(), 'kurumsal-prova-'));
   const agac = path.join(gecici, 'agac');
   const bas = simdi();
@@ -127,7 +139,7 @@ function prova({
       cwd,
       stdio: 'inherit',
       env: ortam(),
-      shell: process.platform === 'win32' && komut === 'npm',
+      shell: process.platform === 'win32' && komut === 'npm'
     });
     if (r.error || r.status !== 0) {
       hata(`[prova] DUSTU: ${ad} (cikis ${r.status ?? 1}${r.error ? ', ' + r.error.message : ''})`);
@@ -136,24 +148,34 @@ function prova({
     return true;
   };
   try {
-    if (!adim('temiz agac', 'git', ['worktree', 'add', '--detach', agac, 'HEAD'], kok)) return 1;
+    if (!adim('temiz agac', 'git', ['worktree', 'add', '--detach', agac, 'HEAD'], kok)) {
+      return 1;
+    }
     const silinecek = ['rm', '-r', '-q', '--ignore-unmatch', '--', ...KURUMA_GITMEYEN];
-    if (!adim('kurum agaci (kuruma gitmeyenler silinir)', 'git', silinecek, agac)) return 1;
+    if (!adim('kurum agaci (kuruma gitmeyenler silinir)', 'git', silinecek, agac)) {
+      return 1;
+    }
     for (const k of g.komutlar) {
-      if (!adim(`groovy "${k}"`, 'npm', k.split(/\s+/), agac)) return 1;
+      if (!adim(`groovy "${k}"`, 'npm', k.split(/\s+/), agac)) {
+        return 1;
+      }
     }
     const eksik = paketDenetle(agac, g.sikistir.from);
     if (eksik.length) {
       hata(`[prova] PAKET EKSIK (groovy ${g.sikistir.from} dizinini sikistirir):`);
-      for (const e of eksik) hata(`  - ${e}`);
+      for (const e of eksik) {
+        hata(`  - ${e}`);
+      }
       return 1;
     }
     const paket = path.join(agac, CIKTI);
-    if (!adim('calisma zamani modulleri', process.execPath, ['-e', MODUL_YUKLE], paket)) return 1;
+    if (!adim('calisma zamani modulleri', process.execPath, ['-e', MODUL_YUKLE], paket)) {
+      return 1;
+    }
     const dk = (simdi() - bas) / 60000;
     if (dk > SURE_SINIRI_DK) {
       hata(
-        `[prova] SURE ASILDI: ${dk.toFixed(1)} dk > ${SURE_SINIRI_DK} dk (kurumsal is 15 dk'da kesilir).`,
+        `[prova] SURE ASILDI: ${dk.toFixed(1)} dk > ${SURE_SINIRI_DK} dk (kurumsal is 15 dk'da kesilir).`
       );
       return 1;
     }
@@ -167,7 +189,9 @@ function prova({
 
 /** `--node-surumu`: groovy'deki Node surumunu yazar (CI setup-node icin); argumansiz: prova. */
 function main(argv, { kok = KOK, yaz = console.log, hata = console.error, ...secenek } = {}) {
-  if (!argv.length) return prova({ kok, yaz, hata, ...secenek });
+  if (!argv.length) {
+    return prova({ kok, yaz, hata, ...secenek });
+  }
   if (argv[0] === '--node-surumu' && argv.length === 1) {
     try {
       yaz(groovyOku(fs.readFileSync(path.join(kok, GROOVY), 'utf8')).node);
@@ -181,7 +205,9 @@ function main(argv, { kok = KOK, yaz = console.log, hata = console.error, ...sec
   return 2;
 }
 
-if (require.main === module) process.exit(main(process.argv.slice(2)));
+if (require.main === module) {
+  process.exit(main(process.argv.slice(2)));
+}
 
 module.exports = {
   GROOVY,
@@ -193,5 +219,5 @@ module.exports = {
   paketDenetle,
   ortam,
   prova,
-  main,
+  main
 };

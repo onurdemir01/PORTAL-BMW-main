@@ -14,7 +14,7 @@ interface CardProps {
 const PADDING_CLASSES: Record<NonNullable<CardProps['padding']>, string> = {
   none: '',
   sm: 'px-4 py-3',
-  md: 'p-6',
+  md: 'p-6'
 };
 
 // PatternFly Card: beyaz yuzey, 3px kose, yumusak golge, kenarlik yok.
@@ -26,7 +26,7 @@ export default function Card({
   className = '',
   onClick,
   style,
-  children,
+  children
 }: CardProps) {
   const base =
     padding === 'md'

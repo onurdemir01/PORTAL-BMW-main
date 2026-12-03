@@ -24,7 +24,7 @@ import Varsayilan, {
   sureMetni,
   gecenMetni,
   ozetMetni,
-  KOS_ORANI,
+  KOS_ORANI
 } from '../SmartBeklemeSayaci';
 
 const SN = 1000;
@@ -76,7 +76,7 @@ describe('SB1 sayacDurumu', () => {
       kalanMs: null,
       gecenMs: 12 * DK,
       oran: null,
-      evre: 'bekle',
+      evre: 'bekle'
     });
   });
 
@@ -110,17 +110,17 @@ describe('SB2 bicimleyiciler', () => {
     expect(geri(2 * SA)).toBe('Zaman aşımına 2 saat kaldı');
     expect(geri(30 * SN)).toBe('Zaman aşımına 1 dakikadan az kaldı');
     expect(ozetMetni({ kip: 'geri', kalanMs: 0, gecenMs: 0, oran: 1, evre: 'bitti' })).toBe(
-      'Smart onayı için süre doldu',
+      'Smart onayı için süre doldu'
     );
     const sinirsiz = (gecenMs: number) =>
       ozetMetni({ kip: 'sinirsiz', kalanMs: null, gecenMs, oran: null, evre: 'bekle' });
     expect(sinirsiz(12 * DK)).toBe('Smart onayı 12 dakikadır bekleniyor, süre sınırı yok');
     expect(sinirsiz(SA + 5 * DK)).toBe(
-      'Smart onayı 1 saat 5 dakikadır bekleniyor, süre sınırı yok',
+      'Smart onayı 1 saat 5 dakikadır bekleniyor, süre sınırı yok'
     );
     expect(sinirsiz(2 * SA)).toBe('Smart onayı 2 saattir bekleniyor, süre sınırı yok');
     expect(sinirsiz(20 * SN)).toBe(
-      'Smart onayı 1 dakikadan kısa süredir bekleniyor, süre sınırı yok',
+      'Smart onayı 1 dakikadan kısa süredir bekleniyor, süre sınırı yok'
     );
   });
 });
@@ -179,7 +179,7 @@ describe('SmartBeklemeSayaci bileseni', () => {
     expect(screen.queryByText('Zaman aşımına kalan')).toBeNull();
     expect(screen.getByRole('timer', { name: 'Smart onayı için süre doldu' })).toHaveAttribute(
       'data-evre',
-      'bitti',
+      'bitti'
     );
     expect(screen.getByTestId('sbs-konum').style.left).toBe('100%');
   });
@@ -191,11 +191,11 @@ describe('SmartBeklemeSayaci bileseni', () => {
     expect(screen.getByText('Bekleme süresi')).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Süre sınırı yok — talep onaylanana ya da Smart'ta reddedilene kadar bekler.",
-      ),
+        "Süre sınırı yok — talep onaylanana ya da Smart'ta reddedilene kadar bekler."
+      )
     ).toBeInTheDocument();
     const kok = screen.getByRole('timer', {
-      name: 'Smart onayı 12 dakikadır bekleniyor, süre sınırı yok',
+      name: 'Smart onayı 12 dakikadır bekleniyor, süre sınırı yok'
     });
     expect(kok).toHaveAttribute('data-kip', 'sinirsiz');
     expect(kok).toHaveAttribute('data-evre', 'bekle');
@@ -207,7 +207,7 @@ describe('SmartBeklemeSayaci bileseni', () => {
   it('SB5 kompakt: tek satir metin, parkur yok', () => {
     anda(T0 + 20 * DK + 19 * SN);
     const { rerender } = render(
-      <SmartBeklemeSayaci createdAt={iso(T0)} deadline={iso(D30)} kompakt />,
+      <SmartBeklemeSayaci createdAt={iso(T0)} deadline={iso(D30)} kompakt />
     );
     const kok = screen.getByRole('timer');
     expect(screen.getByTestId('sbs-metin').textContent).toBe('Kalan 09:41');
@@ -258,7 +258,9 @@ describe('SmartBeklemeSayaci bileseni', () => {
         vi.advanceTimersByTime(adimMs);
       });
       const simdiki = canli.textContent ?? '';
-      if (simdiki !== onceki) duyurular.push(simdiki);
+      if (simdiki !== onceki) {
+        duyurular.push(simdiki);
+      }
       onceki = simdiki;
     }
     return duyurular;
@@ -272,7 +274,7 @@ describe('SmartBeklemeSayaci bileseni', () => {
     // Ozet yine erisilebilir: role=timer aria-label'i guncel.
     expect(screen.getByRole('timer')).toHaveAttribute(
       'aria-label',
-      'Smart onayı 1 saattir bekleniyor, süre sınırı yok',
+      'Smart onayı 1 saattir bekleniyor, süre sınırı yok'
     );
   });
 
@@ -287,7 +289,7 @@ describe('SmartBeklemeSayaci bileseni', () => {
       'Zaman aşımına 10 dakikadan az kaldı',
       'Zaman aşımına 5 dakikadan az kaldı',
       'Zaman aşımına 1 dakikadan az kaldı',
-      'Smart onayı için süre doldu',
+      'Smart onayı için süre doldu'
     ]);
   });
 
@@ -303,7 +305,7 @@ describe('SmartBeklemeSayaci bileseni', () => {
         deadline={iso(D30)}
         serverNow={iso(yanitSunucu)}
         alindiMs={yanitYerel}
-      />,
+      />
     );
     // Kayma kurulus aninda olculseydi "14:41" gorunurdu (yanitin yasi kadar fazla).
     expect(screen.getByTestId('sbs-deger')).toHaveTextContent('09:41');
@@ -317,7 +319,7 @@ describe('SmartBeklemeSayaci bileseni', () => {
     const yanitSunucu = T0 + 15 * DK + 19 * SN;
     anda(yanitSunucu - 10 * DK + 5 * DK); // bayat yanit, istemci 10 dk geride
     const { rerender } = render(
-      <SmartBeklemeSayaci createdAt={iso(T0)} deadline={iso(D30)} serverNow={iso(yanitSunucu)} />,
+      <SmartBeklemeSayaci createdAt={iso(T0)} deadline={iso(D30)} serverNow={iso(yanitSunucu)} />
     );
     // Gelis ani bilinmiyor: ilk olcum kurulus aninda (bayat) - bu kadari kacinilmaz.
     expect(screen.getByTestId('sbs-deger')).toHaveTextContent('14:41');
@@ -327,7 +329,7 @@ describe('SmartBeklemeSayaci bileseni', () => {
         createdAt={iso(T0)}
         deadline={iso(D30)}
         serverNow={iso(T0 + 20 * DK + 19 * SN)}
-      />,
+      />
     );
     act(() => {
       vi.advanceTimersByTime(SN);
@@ -339,7 +341,7 @@ describe('SmartBeklemeSayaci bileseni', () => {
         createdAt={iso(T0)}
         deadline={iso(D30)}
         serverNow={iso(T0 + 20 * DK + 21.5 * SN)}
-      />,
+      />
     );
     act(() => {
       vi.advanceTimersByTime(SN);
@@ -365,11 +367,11 @@ describe('SmartBeklemeSayaci bileseni', () => {
     const sunucu = T0 + 20 * DK + 19 * SN;
     anda(sunucu - 10 * DK);
     const { container, rerender } = render(
-      <SmartBeklemeSayaci createdAt={null} deadline={null} serverNow={null} />,
+      <SmartBeklemeSayaci createdAt={null} deadline={null} serverNow={null} />
     );
     expect(container.firstChild).toBeNull();
     rerender(
-      <SmartBeklemeSayaci createdAt={iso(T0)} deadline={iso(D30)} serverNow={iso(sunucu)} />,
+      <SmartBeklemeSayaci createdAt={iso(T0)} deadline={iso(D30)} serverNow={iso(sunucu)} />
     );
     act(() => {
       vi.advanceTimersByTime(0);
@@ -381,7 +383,7 @@ describe('SmartBeklemeSayaci bileseni', () => {
     const kur = vi.spyOn(globalThis, 'setInterval');
     anda(T0);
     const { container, rerender } = render(
-      <SmartBeklemeSayaci createdAt={null} deadline={iso(D30)} />,
+      <SmartBeklemeSayaci createdAt={null} deadline={iso(D30)} />
     );
     expect(container.firstChild).toBeNull();
     rerender(<SmartBeklemeSayaci createdAt={undefined} deadline={null} kompakt />);
@@ -414,12 +416,12 @@ describe('SmartBeklemeSayaci bileseni', () => {
     expect(kok.querySelectorAll('.sbs-hiz > span')).toHaveLength(3);
     const css = [...document.querySelectorAll('style')].map((s) => s.textContent ?? '').join('\n');
     expect(css).toContain(
-      '.sbs[data-evre="kos"] .sbs-bacak{animation-name:sbs-adim-kos;animation-duration:.175s}',
+      '.sbs[data-evre="kos"] .sbs-bacak{animation-name:sbs-adim-kos;animation-duration:.175s}'
     );
     expect(css).toContain('.sbs[data-evre="kos"] .sbs-hiz{display:block}');
     expect(css).toContain('--sbs-renk:var(--status-warning-text)');
     expect(css).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)\{\.sbs \*[^}]*animation:none!important/,
+      /@media \(prefers-reduced-motion: reduce\)\{\.sbs \*[^}]*animation:none!important/
     );
     expect(css).not.toMatch(/var\(--status-warning\)/); // TK8: metin icin -text tonu
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i); // sabit hex renk yok

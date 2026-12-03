@@ -19,7 +19,9 @@ test('auditPortal(): portal_audit_logs INSERT v3 hash zinciriyle yazilir', async
   const queries = [];
   t.mock.method(db, 'query', async (sql, params) => {
     queries.push({ sql, params });
-    if (/SELECT TOP 1 entry_hash/i.test(sql)) return { rows: [{ entry_hash: 'v3:prevhash' }] };
+    if (/SELECT TOP 1 entry_hash/i.test(sql)) {
+      return { rows: [{ entry_hash: 'v3:prevhash' }] };
+    }
     return { rows: [], rowCount: 1 };
   });
   const { portalAudit } = require('../../audit/index.cjs');
@@ -51,11 +53,13 @@ test('verifyChain(): bozulmus kayit tespit edilir', async (t) => {
       action: 'login',
       detail: 'TAMPERED',
       prev_hash: h1,
-      entry_hash: mk(h1, 'u1', 'login', 'orijinal'),
-    },
+      entry_hash: mk(h1, 'u1', 'login', 'orijinal')
+    }
   ];
   t.mock.method(db, 'query', async (sql) => {
-    if (/COUNT\(\*\)/i.test(sql)) return { rows: [{ total: 2 }] };
+    if (/COUNT\(\*\)/i.test(sql)) {
+      return { rows: [{ total: 2 }] };
+    }
     return { rows };
   });
   const { createAuditChain } = require('../../audit/index.cjs');
@@ -68,8 +72,12 @@ test('verifyChain(): bozulmus kayit tespit edilir', async (t) => {
 test('auditMutations(): body redaksiyonu — sifre/token degerleri audit detayina yazilmaz', async (t) => {
   const inserts = [];
   t.mock.method(db, 'query', async (sql, params) => {
-    if (/INSERT INTO portal_audit_logs/i.test(sql)) inserts.push(params);
-    if (/SELECT TOP 1 entry_hash/i.test(sql)) return { rows: [] };
+    if (/INSERT INTO portal_audit_logs/i.test(sql)) {
+      inserts.push(params);
+    }
+    if (/SELECT TOP 1 entry_hash/i.test(sql)) {
+      return { rows: [] };
+    }
     return { rows: [], rowCount: 1 };
   });
   const { auditMutations } = require('../../audit/index.cjs');
@@ -83,13 +91,15 @@ test('auditMutations(): body redaksiyonu — sifre/token degerleri audit detayin
     originalUrl: '/api/test/items',
     body: { name: 'abc', password: PAROLA, nested: { apiToken: BELIRTEC } },
     session: { user: { username: 'adm', role: 'Admin' } },
-    ip: '1.2.3.4',
+    ip: '1.2.3.4'
   };
   const res = {
     statusCode: 200,
     on: (ev, cb) => {
-      if (ev === 'finish') finishCb = cb;
-    },
+      if (ev === 'finish') {
+        finishCb = cb;
+      }
+    }
   };
   await new Promise((resolve) => {
     mw(req, res, resolve);
@@ -113,8 +123,8 @@ test("loadEnvOverrides(): beyaz liste DISINDAKI anahtar process.env'e uygulanmaz
     rows: [
       { env_key: 'AI_PROVIDER', env_value: 'anthropic' },
       { env_key: 'EVIL_INJECTED_KEY', env_value: 'hacked' },
-      { env_key: 'PATH', env_value: '/tmp/evil' },
-    ],
+      { env_key: 'PATH', env_value: '/tmp/evil' }
+    ]
   }));
   const savedPath = process.env.PATH;
   delete process.env.EVIL_INJECTED_KEY;
@@ -127,8 +137,11 @@ test("loadEnvOverrides(): beyaz liste DISINDAKI anahtar process.env'e uygulanmaz
   assert.equal(process.env.EVIL_INJECTED_KEY, undefined, 'beyaz liste disi anahtar uygulanmamali');
   assert.equal(process.env.PATH, savedPath, 'PATH degismemeli');
 
-  if (prevProvider === undefined) delete process.env.AI_PROVIDER;
-  else process.env.AI_PROVIDER = prevProvider;
+  if (prevProvider === undefined) {
+    delete process.env.AI_PROVIDER;
+  } else {
+    process.env.AI_PROVIDER = prevProvider;
+  }
 });
 
 test('setEnvOverride(): beyaz liste disi anahtar reddedilir', async (t) => {
@@ -144,7 +157,7 @@ test('SYSTEM_CONFIG_KEYS: NODE_ENV listede DEGIL (DB uzerinden degistirilemez)',
   const { SYSTEM_CONFIG_KEYS } = require('../env-overrides.cjs');
   assert.ok(
     !SYSTEM_CONFIG_KEYS.includes('NODE_ENV'),
-    "NODE_ENV DB override whitelist'inde olmamali",
+    "NODE_ENV DB override whitelist'inde olmamali"
   );
 });
 
@@ -156,15 +169,18 @@ test('setEnvOverride(): NODE_ENV acikca reddedilir (whitelist disi)', async (t) 
 
 test('loadEnvOverrides(): DB icinde NODE_ENV satiri olsa bile process.env.NODE_ENV DEGISMEZ', async (t) => {
   t.mock.method(db, 'query', async () => ({
-    rows: [{ env_key: 'NODE_ENV', env_value: 'development' }],
+    rows: [{ env_key: 'NODE_ENV', env_value: 'development' }]
   }));
   const savedNodeEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   const { loadEnvOverrides } = require('../env-overrides.cjs');
   await loadEnvOverrides();
   assert.equal(process.env.NODE_ENV, 'production', "DB'deki NODE_ENV satiri uygulanmamali");
-  if (savedNodeEnv === undefined) delete process.env.NODE_ENV;
-  else process.env.NODE_ENV = savedNodeEnv;
+  if (savedNodeEnv === undefined) {
+    delete process.env.NODE_ENV;
+  } else {
+    process.env.NODE_ENV = savedNodeEnv;
+  }
 });
 
 // ── ai_review_3.md #17: production'da anahtarsiz gizli-deger yazimi ARTIK reddedilir ──
@@ -178,13 +194,19 @@ test('setEnvOverride(): production + ENV_OVERRIDES_ENCRYPTION_KEY yokken ANTHROP
   const { setEnvOverride } = require('../env-overrides.cjs');
   await assert.rejects(
     () => setEnvOverride('ANTHROPIC_API_KEY', 'sk-secret', 'adm'),
-    /ENV_OVERRIDES_ENCRYPTION_KEY tanimli degil/,
+    /ENV_OVERRIDES_ENCRYPTION_KEY tanimli degil/
   );
 
-  if (savedNodeEnv === undefined) delete process.env.NODE_ENV;
-  else process.env.NODE_ENV = savedNodeEnv;
-  if (savedKey === undefined) delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
-  else process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  if (savedNodeEnv === undefined) {
+    delete process.env.NODE_ENV;
+  } else {
+    process.env.NODE_ENV = savedNodeEnv;
+  }
+  if (savedKey === undefined) {
+    delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
+  } else {
+    process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  }
 });
 
 test('setEnvOverride(): DEV/test ortaminda (production DEGIL) anahtarsiz yazim hala duz metin olarak kabul edilir', async (t) => {
@@ -206,14 +228,20 @@ test('setEnvOverride(): DEV/test ortaminda (production DEGIL) anahtarsiz yazim h
   assert.equal(
     writtenValue,
     'sk-secret',
-    'anahtarsiz dev/test ortaminda graceful-degrade (duz metin) korunmali',
+    'anahtarsiz dev/test ortaminda graceful-degrade (duz metin) korunmali'
   );
 
   delete process.env.ANTHROPIC_API_KEY;
-  if (savedNodeEnv === undefined) delete process.env.NODE_ENV;
-  else process.env.NODE_ENV = savedNodeEnv;
-  if (savedKey === undefined) delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
-  else process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  if (savedNodeEnv === undefined) {
+    delete process.env.NODE_ENV;
+  } else {
+    process.env.NODE_ENV = savedNodeEnv;
+  }
+  if (savedKey === undefined) {
+    delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
+  } else {
+    process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  }
 });
 
 // ── env-overrides sifreli gizli-anahtar saklama (review.md #7) ─────────────────
@@ -236,17 +264,20 @@ test("setEnvOverride(): ENV_OVERRIDES_ENCRYPTION_KEY tanimliyken ANTHROPIC_API_K
   assert.ok(writtenValue.startsWith('enc:v1:'), "DB'ye yazilan deger sifreli olmali");
   assert.ok(
     !writtenValue.includes('sk-plaintext-secret'),
-    'duz metin sifreli deger icinde gorunmemeli',
+    'duz metin sifreli deger icinde gorunmemeli'
   );
   assert.equal(
     process.env.ANTHROPIC_API_KEY,
     'sk-plaintext-secret',
-    'process.env her zaman duz deger almali',
+    'process.env her zaman duz deger almali'
   );
 
   delete process.env.ANTHROPIC_API_KEY;
-  if (savedKey === undefined) delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
-  else process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  if (savedKey === undefined) {
+    delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
+  } else {
+    process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  }
 });
 
 test('setEnvOverride(): gizli-olmayan anahtar (AWX_URL) sifrelenmez, duz metin kalir', async (t) => {
@@ -268,8 +299,11 @@ test('setEnvOverride(): gizli-olmayan anahtar (AWX_URL) sifrelenmez, duz metin k
   assert.equal(writtenValue, 'https://awx.internal');
 
   delete process.env.AWX_URL;
-  if (savedKey === undefined) delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
-  else process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  if (savedKey === undefined) {
+    delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
+  } else {
+    process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  }
 });
 
 test("loadEnvOverrides(): sifreli ANTHROPIC_API_KEY dogru anahtarla cozulup process.env'e duz yazilir", async (t) => {
@@ -291,7 +325,7 @@ test("loadEnvOverrides(): sifreli ANTHROPIC_API_KEY dogru anahtarla cozulup proc
   delete process.env.OPENAI_API_KEY;
 
   t.mock.method(db, 'query', async () => ({
-    rows: [{ env_key: 'OPENAI_API_KEY', env_value: stored }],
+    rows: [{ env_key: 'OPENAI_API_KEY', env_value: stored }]
   }));
   const { loadEnvOverrides } = require('../env-overrides.cjs');
   await loadEnvOverrides();
@@ -299,8 +333,11 @@ test("loadEnvOverrides(): sifreli ANTHROPIC_API_KEY dogru anahtarla cozulup proc
   assert.equal(process.env.OPENAI_API_KEY, 'sk-roundtrip-secret');
 
   delete process.env.OPENAI_API_KEY;
-  if (savedKey === undefined) delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
-  else process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  if (savedKey === undefined) {
+    delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
+  } else {
+    process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  }
 });
 
 test('loadEnvOverrides(): ENV_OVERRIDES_ENCRYPTION_KEY eksikken sifreli satir atlanir, process crash olmaz', async (t) => {
@@ -309,18 +346,21 @@ test('loadEnvOverrides(): ENV_OVERRIDES_ENCRYPTION_KEY eksikken sifreli satir at
   delete process.env.ANTHROPIC_API_KEY;
 
   t.mock.method(db, 'query', async () => ({
-    rows: [{ env_key: 'ANTHROPIC_API_KEY', env_value: 'enc:v1:eyJmYWtlIjoidmFsdWUifQ==' }],
+    rows: [{ env_key: 'ANTHROPIC_API_KEY', env_value: 'enc:v1:eyJmYWtlIjoidmFsdWUifQ==' }]
   }));
   const { loadEnvOverrides } = require('../env-overrides.cjs');
   await assert.doesNotReject(() => loadEnvOverrides());
   assert.equal(
     process.env.ANTHROPIC_API_KEY,
     undefined,
-    "anahtar yoksa cozulemeyen satir process.env'e uygulanmamali",
+    "anahtar yoksa cozulemeyen satir process.env'e uygulanmamali"
   );
 
-  if (savedKey === undefined) delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
-  else process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  if (savedKey === undefined) {
+    delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
+  } else {
+    process.env.ENV_OVERRIDES_ENCRYPTION_KEY = savedKey;
+  }
 });
 
 // ── kullanici tercihleri (portal_user_preferences) ────────────────────────────
@@ -328,7 +368,9 @@ test('setPref(): UPDATE bulamazsa INSERT (upsert), null deger DELETE', async (t)
   const calls = [];
   t.mock.method(db, 'query', async (sql, params) => {
     calls.push({ sql, params });
-    if (/^UPDATE/i.test(sql.trim())) return { rows: [], rowCount: 0 }; // yok → insert'e dus
+    if (/^UPDATE/i.test(sql.trim())) {
+      return { rows: [], rowCount: 0 };
+    } // yok → insert'e dus
     return { rows: [], rowCount: 1 };
   });
   const users = require('../../auth/users.cjs');
@@ -336,7 +378,7 @@ test('setPref(): UPDATE bulamazsa INSERT (upsert), null deger DELETE', async (t)
   await users.setPref('JDoe', 'bmw-theme', 'dark');
   assert.ok(
     calls.some((c) => /INSERT INTO portal_user_preferences/i.test(c.sql)),
-    'INSERT olmali',
+    'INSERT olmali'
   );
   const ins = calls.find((c) => /INSERT INTO portal_user_preferences/i.test(c.sql));
   assert.equal(ins.params[0], 'jdoe', 'username lowercase saklanir');
@@ -347,7 +389,7 @@ test('setPref(): UPDATE bulamazsa INSERT (upsert), null deger DELETE', async (t)
   await users.setPref('jdoe', 'bmw-theme', null);
   assert.ok(
     calls.some((c) => /DELETE FROM portal_user_preferences/i.test(c.sql)),
-    'null → DELETE olmali',
+    'null → DELETE olmali'
   );
 });
 
@@ -356,8 +398,8 @@ test('reloadMaskRules(): DB kurallari sirayla derlenir ve maskString onlari kull
   t.mock.method(db, 'query', async () => ({
     rows: [
       { name: 'FOO', pattern: 'foo\\d+', flags: 'g', replacement: '[FOO]', sort_order: 1 },
-      { name: 'BAR', pattern: 'bar', flags: 'gi', replacement: '[BAR]', sort_order: 2 },
-    ],
+      { name: 'BAR', pattern: 'bar', flags: 'gi', replacement: '[BAR]', sort_order: 2 }
+    ]
   }));
   const masker = require('../../logx/masker.cjs');
   const n = await masker.reloadMaskRules();
@@ -393,7 +435,7 @@ test('duty-roster upsertItem(): kayit ZATEN VARSA tek UPDATE sorgusu yeterli, IN
     firstName: 'Ali',
     lastName: 'Veli',
     phone: '5551112233',
-    email: 'Ali.Veli@Corp.com',
+    email: 'Ali.Veli@Corp.com'
   });
 
   assert.equal(calls.length, 1, 'kayit zaten varsa tek sorgu (UPDATE) yeterli olmali');
@@ -405,7 +447,9 @@ test('duty-roster upsertItem(): kayit YOKSA UPDATE (0 satir) + INSERT sirasiyla 
   const calls = [];
   t.mock.method(db, 'query', async (sql, params) => {
     calls.push({ sql: sql.replace(/\s+/g, ' ').trim(), params });
-    if (/^UPDATE/i.test(sql.trim())) return { rows: [], rowCount: 0 }; // hicbir satir eslesmedi
+    if (/^UPDATE/i.test(sql.trim())) {
+      return { rows: [], rowCount: 0 };
+    } // hicbir satir eslesmedi
     return { rows: [], rowCount: 1 };
   });
   const { _upsertItem: upsertItem } = require('../../duty-roster/index.cjs');
@@ -415,7 +459,7 @@ test('duty-roster upsertItem(): kayit YOKSA UPDATE (0 satir) + INSERT sirasiyla 
     firstName: 'Ayse',
     lastName: 'Kaya',
     phone: '5559998877',
-    email: 'ayse@corp.com',
+    email: 'ayse@corp.com'
   });
 
   assert.equal(calls.length, 2, 'yeni kayit icin UPDATE (0 satir) + INSERT gerekir');

@@ -29,7 +29,9 @@ const HAS_ANSIBLE = spawnSync('ansible-playbook', ['--version'], { stdio: 'ignor
 // CI'DA ATLAMA SESSIZ OLMASIN (VT0 ile ayni gerekce): `Jenkinsfile` ansible
 // kurmuyorsa bu ailenin tamami sessizce atlanir ve suit yine yesil doner.
 test('CK0 CI`da ansible KURULU (CK ailesi sessizce atlanmasin)', () => {
-  if (process.env.CI !== 'true') return;
+  if (process.env.CI !== 'true') {
+    return;
+  }
   assert.ok(HAS_ANSIBLE, 'CI=true ama `ansible-playbook` yok — CK ailesi kosmuyor.');
 });
 
@@ -67,18 +69,18 @@ function cozumleIfade(ifade, vars, clusters) {
               enabled: true,
               environments: ['test'],
               jump_server: 'j',
-              platform: 'ark',
-            },
-          ]),
+              platform: 'ark'
+            }
+          ])
         ),
-        defaults: {},
+        defaults: {}
       },
       target_platform: 'ark',
       target_environment: 'test',
       target_namespace: 'ns1',
       discovery_mode: 'workloads',
       username: 'svcac',
-      ...vars,
+      ...vars
     };
     fs.writeFileSync(
       play,
@@ -97,25 +99,27 @@ function cozumleIfade(ifade, vars, clusters) {
         '            loop_var: scalex_target',
         '      rescue:',
         '        - ansible.builtin.debug:',
-        '            msg: "PREPARE_FAILED"',
-      ].join('\n'),
+        '            msg: "PREPARE_FAILED"'
+      ].join('\n')
     );
     const r = spawnSync('ansible-playbook', [play], {
       encoding: 'utf8',
       env: {
         ...process.env,
         ANSIBLE_LOCALHOST_WARNING: 'False',
-        ANSIBLE_DEPRECATION_WARNINGS: 'False',
-      },
+        ANSIBLE_DEPRECATION_WARNINGS: 'False'
+      }
     });
     const out = `${r.stdout || ''}${r.stderr || ''}`;
     assert.ok(!/PREPARE_FAILED/.test(out), `01_prepare dustu:\n${out.slice(-2000)}`);
     const sonuc = {};
-    for (const m of out.matchAll(/COZUM:([^=\]]+)=\[(.*?)\]/g)) sonuc[m[1]] = m[2];
+    for (const m of out.matchAll(/COZUM:([^=\]]+)=\[(.*?)\]/g)) {
+      sonuc[m[1]] = m[2];
+    }
     assert.equal(
       Object.keys(sonuc).length,
       clusters.length,
-      `beklenen ${clusters.length} cozum, gelen ${Object.keys(sonuc).length}:\n${out.slice(-2000)}`,
+      `beklenen ${clusters.length} cozum, gelen ${Object.keys(sonuc).length}:\n${out.slice(-2000)}`
     );
     return sonuc;
   } finally {
@@ -127,7 +131,7 @@ function cozumleIfade(ifade, vars, clusters) {
 test('CK1 sozlukteki cluster KENDI listesini alir', { skip: !HAS_ANSIBLE }, () => {
   const c = cozumle(
     { scalex_cluster_kinds: { c1: 'a.io,b.io', c2: 'z.io' }, scalex_extra_kinds: 'a.io,b.io,z.io' },
-    ['c1', 'c2'],
+    ['c1', 'c2']
   );
   assert.equal(c.c1, 'a.io,b.io');
   assert.equal(c.c2, 'z.io');
@@ -141,7 +145,7 @@ test('CK1 sozlukteki cluster KENDI listesini alir', { skip: !HAS_ANSIBLE }, () =
 test('CK2 sozlukte OLMAYAN cluster BOS alir (birlesime DUSMEZ)', { skip: !HAS_ANSIBLE }, () => {
   const c = cozumle({ scalex_cluster_kinds: { c1: 'a.io' }, scalex_extra_kinds: 'a.io,b.io' }, [
     'c1',
-    'c3',
+    'c3'
   ]);
   assert.equal(c.c1, 'a.io');
   assert.equal(c.c3, '', 'kaydi olmayan cluster BASKASININ listesiyle sinirlandi');
@@ -169,7 +173,7 @@ test('CK4 hic onbellek yoksa BOS gecer (fail-safe)', { skip: !HAS_ANSIBLE }, () 
 test('CK5 sozlukteki BOS deger birlesige geri DUSMEZ', { skip: !HAS_ANSIBLE }, () => {
   const c = cozumle(
     { scalex_cluster_kinds: { c1: '', c2: 'z.io' }, scalex_extra_kinds: 'a.io,b.io' },
-    ['c1', 'c2'],
+    ['c1', 'c2']
   );
   assert.equal(c.c1, '', '`default(x, true)` kullanilmis — bos deger birlesige dustu');
   assert.equal(c.c2, 'z.io');
@@ -187,7 +191,7 @@ test('CK6 sozluk yerine METIN gelirse birlesik listeye DUSULUR', { skip: !HAS_AN
     assert.equal(
       c.c1,
       'u.io',
-      `bozuk sozluk (${JSON.stringify(bozuk)}) tum kapsami soguk yola dusurdu`,
+      `bozuk sozluk (${JSON.stringify(bozuk)}) tum kapsami soguk yola dusurdu`
     );
   }
 });
@@ -210,7 +214,7 @@ test('CK7 `default(x, true)` boolean bicimi kullanilmiyor', () => {
   assert.doesNotMatch(
     ifade,
     esnek(/\|\s*default\([^)]*,\s*(true|True|1)\s*\)/),
-    'boolean `default` bicimi: kasitli bos deger birlesik listeye geri duser',
+    'boolean `default` bicimi: kasitli bos deger birlesik listeye geri duser'
   );
 });
 
@@ -228,7 +232,7 @@ test('CK8 isaret YALNIZCA sozlukteki cluster icin `yes`', { skip: !HAS_ANSIBLE }
   const c = cozumleIfade(
     ifade,
     { scalex_cluster_kinds: { c1: 'a.io', c2: '' }, scalex_extra_kinds: 'u.io' },
-    ['c1', 'c2', 'c3'],
+    ['c1', 'c2', 'c3']
   );
   assert.equal(c.c1, 'yes', 'dolu kaydi olan cluster taranmamis sayildi');
   // ASIL NOKTA: BOS deger de "tarandi"dir. Aksi halde ekstra CRD'si olmayan
@@ -261,17 +265,17 @@ function prepareKosar(vars) {
             enabled: true,
             environments: ['test'],
             jump_server: 'j',
-            platform: 'ark',
-          },
+            platform: 'ark'
+          }
         },
-        defaults: {},
+        defaults: {}
       },
       target_platform: 'ark',
       target_environment: 'test',
       target_namespace: 'ns1',
       discovery_mode: 'workloads',
       username: 'svcac',
-      ...vars,
+      ...vars
     };
     fs.writeFileSync(
       play,
@@ -285,12 +289,12 @@ function prepareKosar(vars) {
         `        - ansible.builtin.include_tasks: ${path.join(DISC, '01_prepare.yml')}`,
         '        - ansible.builtin.debug: { msg: "PREPARE_OK" }',
         '      rescue:',
-        '        - ansible.builtin.debug: { msg: "PREPARE_FAILED" }',
-      ].join('\n'),
+        '        - ansible.builtin.debug: { msg: "PREPARE_FAILED" }'
+      ].join('\n')
     );
     const r = spawnSync('ansible-playbook', [play], {
       encoding: 'utf8',
-      env: { ...process.env, ANSIBLE_LOCALHOST_WARNING: 'False' },
+      env: { ...process.env, ANSIBLE_LOCALHOST_WARNING: 'False' }
     });
     const out = `${r.stdout || ''}${r.stderr || ''}`;
     return { ok: /PREPARE_OK/.test(out), out };
@@ -306,7 +310,7 @@ test(
     // Gecerli liste GECER.
     assert.ok(
       prepareKosar({ scalex_target_namespaces: ['ns2', 'ns3'] }).ok,
-      'gecerli namespace listesi reddedildi',
+      'gecerli namespace listesi reddedildi'
     );
     // ILK gecerli ama SONRAKI gecersiz: yalnizca ilkine bakan bir dogrulama bunu
     // KACIRIR.
@@ -314,5 +318,5 @@ test(
       const r = prepareKosar({ scalex_target_namespaces: ['ns2', kotu] });
       assert.equal(r.ok, false, `gecersiz namespace KABUL EDILDI: ${JSON.stringify(kotu)}`);
     }
-  },
+  }
 );

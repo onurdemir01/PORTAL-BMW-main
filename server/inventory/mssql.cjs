@@ -27,7 +27,9 @@ function closeQuietly(pool) {
   try {
     if (pool && typeof pool.close === 'function') {
       const r = pool.close();
-      if (r && typeof r.catch === 'function') r.catch(() => {});
+      if (r && typeof r.catch === 'function') {
+        r.catch(() => {});
+      }
     }
   } catch {
     /* yoksay */
@@ -59,7 +61,7 @@ async function connectOnce() {
       options: { trustServerCertificate: true, encrypt: false },
       connectionTimeout: 10000,
       requestTimeout: 30000,
-      pool: { max: MAIN_POOL_MAX, min: poolMin(), idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS },
+      pool: { max: MAIN_POOL_MAX, min: poolMin(), idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS }
     }).connect();
     // Reset cached pool if it closes unexpectedly so next call reconnects
     pool.on('error', (err) => {
@@ -71,7 +73,9 @@ async function connectOnce() {
       }
       _lastErrorAt = Date.now();
     });
-    if (_superseded && _superseded !== pool) closeQuietly(_superseded);
+    if (_superseded && _superseded !== pool) {
+      closeQuietly(_superseded);
+    }
     _superseded = null;
     _pool = pool;
     _available = true;
@@ -85,9 +89,15 @@ async function connectOnce() {
 }
 
 async function getPool() {
-  if (_pool) return _pool;
-  if (_connecting) return _connecting;
-  if (Date.now() - _lastErrorAt < RETRY_COOLDOWN_MS) return null;
+  if (_pool) {
+    return _pool;
+  }
+  if (_connecting) {
+    return _connecting;
+  }
+  if (Date.now() - _lastErrorAt < RETRY_COOLDOWN_MS) {
+    return null;
+  }
   if (!isConfigured()) {
     console.warn('[Inventory] MSSQL env vars eksik — envanter devre disi.');
     return null;
@@ -115,7 +125,9 @@ async function query(sqlText, inputs = []) {
   const w0 = process.hrtime.bigint();
   const pool = await getPool();
   const waitNs = process.hrtime.bigint() - w0;
-  if (!pool) throw new Error('MSSQL bağlantısı yok');
+  if (!pool) {
+    throw new Error('MSSQL bağlantısı yok');
+  }
   const req = pool.request();
   for (const { name, type, value } of inputs) {
     req.input(name, type, value);
@@ -141,10 +153,12 @@ async function connectLongOnce() {
       options: { trustServerCertificate: true, encrypt: false },
       connectionTimeout: 10000,
       requestTimeout: Number.parseInt(process.env.MSSQL_LONG_REQUEST_TIMEOUT_MS || '180000', 10),
-      pool: { max: LONG_POOL_MAX, min: 0, idleTimeoutMillis: 60000 },
+      pool: { max: LONG_POOL_MAX, min: 0, idleTimeoutMillis: 60000 }
     }).connect();
     pool.on('error', () => {
-      if (_longPool === pool) _longPool = null;
+      if (_longPool === pool) {
+        _longPool = null;
+      }
       closeQuietly(pool);
     });
     _longPool = pool;
@@ -155,11 +169,19 @@ async function connectLongOnce() {
   return _longPool;
 }
 async function getLongPool() {
-  if (_longPool) return _longPool;
-  if (_longConnecting) return _longConnecting;
+  if (_longPool) {
+    return _longPool;
+  }
+  if (_longConnecting) {
+    return _longConnecting;
+  }
   const base = await getPool();
-  if (!base) return null;
-  if (_longPool) return _longPool;
+  if (!base) {
+    return null;
+  }
+  if (_longPool) {
+    return _longPool;
+  }
   if (!_longConnecting) {
     _longConnecting = connectLongOnce().finally(() => {
       _longConnecting = null;
@@ -172,13 +194,17 @@ async function queryLong(sqlText, inputs = []) {
   const longPool = await getLongPool();
   const pool = longPool || (await getPool());
   const waitNs = process.hrtime.bigint() - w0;
-  if (!pool) throw new Error('MSSQL bağlantısı yok');
+  if (!pool) {
+    throw new Error('MSSQL bağlantısı yok');
+  }
   const req = pool.request();
-  for (const { name, type, value } of inputs) req.input(name, type, value);
+  for (const { name, type, value } of inputs) {
+    req.input(name, type, value);
+  }
   // Uzun havuz kurulamadiysa ana havuza dusulur; gunlukte AYRI etiket (ana havuzun 30 sn
   // zaman asimiyla calistigi gorunsun, "pool=tbmwans" ile karismasin).
   return timeQuery(longPool ? 'tbmwans-long' : 'tbmwans(long-fallback)', waitNs, sqlText, () =>
-    req.query(sqlText),
+    req.query(sqlText)
   );
 }
 

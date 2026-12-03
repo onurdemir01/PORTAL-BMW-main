@@ -38,12 +38,15 @@ function mount(router, { iliskiHesabi, audit = (_req, _info) => {} }) {
     const ad = String(b?.sinif || '')
       .trim()
       .toUpperCase();
-    if (s.okunamadi && !s.siniflar.some((x) => x.ad === ad))
+    if (s.okunamadi && !s.siniflar.some((x) => x.ad === ad)) {
       throw N.hata(424, 'Sınıf tablosu okunamadı; sınıf doğrulanamadı.');
+    }
     return s.siniflar;
   };
   const idAl = (req) => {
-    if (!ID_RE.test(String(req.params.id))) throw N.hata(400, 'Geçersiz not kimliği.');
+    if (!ID_RE.test(String(req.params.id))) {
+      throw N.hata(400, 'Geçersiz not kimliği.');
+    }
     return Number(req.params.id);
   };
 
@@ -51,7 +54,7 @@ function mount(router, { iliskiHesabi, audit = (_req, _info) => {} }) {
     const [n, s, h] = await Promise.all([
       N.notlariOku({ arsiv: req.query.arsiv === '1' }),
       N.siniflariOku(),
-      grafikCtx(),
+      grafikCtx()
     ]);
     const yetim = new Set(h ? N.notlariIndeksle(n.notlar, h.grafik).yetimler.map((x) => x.id) : []);
     res.json({
@@ -66,23 +69,24 @@ function mount(router, { iliskiHesabi, audit = (_req, _info) => {} }) {
         return {
           ...x,
           yetim: h ? yetim.has(x.id) : null,
-          veriDegisti: !!(x.imza && simdi && simdi !== x.imza),
+          veriDegisti: !!(x.imza && simdi && simdi !== x.imza)
         };
-      }),
+      })
     });
   });
 
   router.get('/notlar/varlik', async (req, res) => {
     const anahtar = String(req.query.anahtar || '');
-    if (!N.KONU_RE.test(anahtar))
+    if (!N.KONU_RE.test(anahtar)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz varlık anahtarı.' });
+    }
     const [nd, h] = await Promise.all([N.notDurumu(), grafikCtx()]);
     const indeks = N.notlariIndeksle(nd.notlar, h ? h.grafik : null);
     const kn = N.kararNotlari(anahtar, {
       indeks,
       siniflar: nd.siniflar,
       g: h ? h.grafik : null,
-      kararlar: h ? h.kararlar : null,
+      kararlar: h ? h.kararlar : null
     });
     res.json({ ok: true, okunamadi: nd.okunamadi, siniflar: nd.siniflar, notlar: kn.notlar });
   });
@@ -93,7 +97,7 @@ function mount(router, { iliskiHesabi, audit = (_req, _info) => {} }) {
       const h = await grafikCtx();
       const id = await N.notEkle(n, {
         kim: kim(req),
-        imza: h ? N.imzaOf(h.grafik, h.kararlar, n.konu) : null,
+        imza: h ? N.imzaOf(h.grafik, h.kararlar, n.konu) : null
       });
       N.onbellekSil();
       audit(req, {
@@ -102,7 +106,7 @@ function mount(router, { iliskiHesabi, audit = (_req, _info) => {} }) {
         konu: n.konu,
         sinif: n.sinif,
         supheli_kod: n.supheli_kod,
-        yayilim: n.yayilim,
+        yayilim: n.yayilim
       });
       res.status(201).json({ ok: true, id, yetim: h ? !h.grafik.dugumler.has(n.konu) : null });
     } catch (err) {
@@ -116,17 +120,22 @@ function mount(router, { iliskiHesabi, audit = (_req, _info) => {} }) {
       const once = await N.notGetir(id).catch((e) => {
         throw N.hata(424, e.message);
       });
-      if (!once) throw N.hata(409, 'Not artık yok.');
+      if (!once) {
+        throw N.hata(409, 'Not artık yok.');
+      }
       const b = req.body || {};
-      if (b.konu != null && String(b.konu).trim() !== once.konu)
+      if (b.konu != null && String(b.konu).trim() !== once.konu) {
         throw N.hata(400, 'Notun konusu değiştirilemez; yeni not ekleyin.');
+      }
       const n = N.notDogrula({ ...b, konu: once.konu }, await yazimSiniflari(b));
-      if (!Number.isInteger(Number(b.surum))) throw N.hata(400, 'surum eksik.');
+      if (!Number.isInteger(Number(b.surum))) {
+        throw N.hata(400, 'surum eksik.');
+      }
       const h = await grafikCtx();
       await N.notGuncelle(id, n, {
         kim: kim(req),
         surum: Number(b.surum),
-        imza: h ? N.imzaOf(h.grafik, h.kararlar, once.konu) : once.imza,
+        imza: h ? N.imzaOf(h.grafik, h.kararlar, once.konu) : once.imza
       });
       N.onbellekSil();
       audit(req, { op: 'not_guncelle', id, konu: once.konu, sinif: n.sinif });
@@ -140,11 +149,12 @@ function mount(router, { iliskiHesabi, audit = (_req, _info) => {} }) {
     try {
       const id = idAl(req);
       const kalici = req.query.kalici === '1';
-      if (kalici && req.query.onay !== '1')
+      if (kalici && req.query.onay !== '1') {
         throw N.hata(
           400,
-          'Kalıcı silme açık onay ister (onay=1). Arşivlemek için kalici parametresini kaldırın.',
+          'Kalıcı silme açık onay ister (onay=1). Arşivlemek için kalici parametresini kaldırın.'
         );
+      }
       const once = await N.notDurum(id, kalici ? 'SIL' : 'ARSIV', { kim: kim(req) });
       N.onbellekSil();
       audit(req, { op: kalici ? 'not_sil' : 'not_arsivle', id, konu: once.konu });

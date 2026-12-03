@@ -19,8 +19,8 @@ vi.mock('@/api/scalexApi', () => ({
   scalexApi: {
     apps: mockApps,
     discover: mockDiscover,
-    discoverStatus: mockDiscoverStatus,
-  },
+    discoverStatus: mockDiscoverStatus
+  }
 }));
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ function makeWorkload(overrides: Partial<ScaleXWorkload> = {}): ScaleXWorkload {
     restorable: false,
     gitops: null,
     source: 'discovery',
-    ...overrides,
+    ...overrides
   };
 }
 
@@ -63,9 +63,9 @@ function makeStatusResponse(workloads: ScaleXWorkload[], extra: Record<string, u
       pdbWarning: null,
       workloads,
       kindReports: [],
-      ...extra,
+      ...extra
     },
-    message: undefined,
+    message: undefined
   };
 }
 
@@ -73,7 +73,7 @@ const defaultScope: ScaleXScope = {
   env: 'dev',
   tenant: 't1',
   namespace: 'ns-test',
-  clusters: ['cluster-a'],
+  clusters: ['cluster-a']
 };
 
 const defaultProps = {
@@ -84,7 +84,7 @@ const defaultProps = {
   // Hafiza bilesen DISINDA tutulur (sayfa duzeyinde `useRef`); testlerde ayni
   // nesne paylasilir ve her testten once TEMIZLENIR — aksi halde ilk testten
   // sonraki hicbir testte otomatik tarama tetiklenmezdi.
-  autoScanMemo: new Map<string, number>(),
+  autoScanMemo: new Map<string, number>()
 };
 
 const POLL_MS = 3000;
@@ -105,7 +105,7 @@ beforeEach(() => {
 
   // Clipboard mock (jsdom does not implement navigator.clipboard)
   Object.assign(navigator, {
-    clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    clipboard: { writeText: vi.fn().mockResolvedValue(undefined) }
   });
 
   defaultProps.autoScanMemo.clear();
@@ -123,7 +123,7 @@ beforeEach(() => {
     hiddenCount: 0,
     scannedAt: null,
     scannedEmpty: false,
-    scanUnknown: false,
+    scanUnknown: false
   });
 
   // Default: discover() succeeds (launches the AWX job)
@@ -133,7 +133,7 @@ beforeEach(() => {
     templateId: 1,
     jobId: 42,
     status: 'pending',
-    mode: 'workloads',
+    mode: 'workloads'
   });
 });
 
@@ -162,7 +162,7 @@ function stubLayout(viewport = 600, row = 64) {
     configurable: true,
     get() {
       return isScroller(this) ? viewport : row;
-    },
+    }
   });
   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, value: 800 });
   // @tanstack/virtual-core 3.19.6 (2026-10-16) gorus alanini `clientHeight` / `clientWidth`
@@ -172,7 +172,7 @@ function stubLayout(viewport = 600, row = 64) {
     configurable: true,
     get() {
       return isScroller(this) ? viewport : row;
-    },
+    }
   });
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, value: 800 });
 
@@ -188,16 +188,24 @@ function stubLayout(viewport = 600, row = 64) {
       right: 800,
       x: 0,
       y: 0,
-      toJSON: () => ({}),
+      toJSON: () => ({})
     } as DOMRect;
   };
 
   return () => {
     Element.prototype.getBoundingClientRect = origRect;
-    if (origH) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', origH);
-    if (origW) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origW);
-    if (origCH) Object.defineProperty(Element.prototype, 'clientHeight', origCH);
-    if (origCW) Object.defineProperty(Element.prototype, 'clientWidth', origCW);
+    if (origH) {
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', origH);
+    }
+    if (origW) {
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origW);
+    }
+    if (origCH) {
+      Object.defineProperty(Element.prototype, 'clientHeight', origCH);
+    }
+    if (origCW) {
+      Object.defineProperty(Element.prototype, 'clientWidth', origCW);
+    }
   };
 }
 
@@ -206,7 +214,7 @@ describe('WorkloadStep - 150+ uygulama', () => {
     const restore = stubLayout();
     try {
       const many = Array.from({ length: 200 }, (_, i) =>
-        makeWorkload({ name: `app-${String(i).padStart(3, '0')}` }),
+        makeWorkload({ name: `app-${String(i).padStart(3, '0')}` })
       );
       mockDiscoverStatus.mockResolvedValue(makeStatusResponse(many));
       const onSubmit = vi.fn();
@@ -257,7 +265,7 @@ describe('WorkloadStep - discovery', () => {
       specReplicas: 3,
       readyReplicas: 3,
       statusReplicas: 3,
-      image: 'registry/app-one:v1.2',
+      image: 'registry/app-one:v1.2'
     });
     const w2 = makeWorkload({
       name: 'app-two',
@@ -266,7 +274,7 @@ describe('WorkloadStep - discovery', () => {
       readyReplicas: 1,
       statusReplicas: 2,
       hasHpa: true,
-      image: 'registry/app-two:v3',
+      image: 'registry/app-two:v3'
     });
 
     mockDiscoverStatus.mockResolvedValue(makeStatusResponse([w1, w2]));
@@ -304,7 +312,7 @@ describe('WorkloadStep - discovery', () => {
       cluster: 'cluster-a',
       specReplicas: 3,
       readyReplicas: 3,
-      statusReplicas: 3,
+      statusReplicas: 3
     });
     const w2 = makeWorkload({
       name: 'my-app',
@@ -312,7 +320,7 @@ describe('WorkloadStep - discovery', () => {
       cluster: 'cluster-a',
       specReplicas: 1,
       readyReplicas: 1,
-      statusReplicas: 1,
+      statusReplicas: 1
     });
 
     mockDiscoverStatus.mockResolvedValue(makeStatusResponse([w1, w2]));
@@ -336,20 +344,20 @@ describe('WorkloadStep - discovery', () => {
     const w1 = makeWorkload({
       name: 'my-app',
       kind: 'Deployment',
-      cluster: 'cluster-a',
+      cluster: 'cluster-a'
     });
     const w2 = makeWorkload({
       name: 'my-app',
       kind: 'StatefulSet',
-      cluster: 'cluster-b',
+      cluster: 'cluster-b'
     });
     const crossScope: ScaleXScope = {
       ...defaultScope,
-      clusters: ['cluster-a', 'cluster-b'],
+      clusters: ['cluster-a', 'cluster-b']
     };
 
     mockDiscoverStatus.mockResolvedValue(
-      makeStatusResponse([w1, w2], { clusters: ['cluster-a', 'cluster-b'] }),
+      makeStatusResponse([w1, w2], { clusters: ['cluster-a', 'cluster-b'] })
     );
 
     await renderAndPoll(<WorkloadStep {...defaultProps} scope={crossScope} />);
@@ -376,12 +384,12 @@ describe('WorkloadStep - discovery', () => {
     expect(args.clusterWorkloadKinds).toContainEqual({
       cluster: 'cluster-a',
       name: 'my-app',
-      kind: 'Deployment',
+      kind: 'Deployment'
     });
     expect(args.clusterWorkloadKinds).toContainEqual({
       cluster: 'cluster-b',
       name: 'my-app',
-      kind: 'StatefulSet',
+      kind: 'StatefulSet'
     });
   });
 
@@ -395,7 +403,7 @@ describe('WorkloadStep - discovery', () => {
       name: 'sifir-app',
       specReplicas: 0,
       readyReplicas: 0,
-      statusReplicas: 0,
+      statusReplicas: 0
     });
     mockDiscoverStatus.mockResolvedValue(makeStatusResponse([running, zero]));
 
@@ -430,7 +438,7 @@ describe('WorkloadStep - discovery', () => {
     expect(screen.getByRole('button', { name: /replica 0 \(1\)/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Süz (1)' })).toHaveAttribute(
       'aria-expanded',
-      'true',
+      'true'
     );
   });
 
@@ -466,7 +474,7 @@ describe('WorkloadStep - discovery', () => {
       name: 'sifir-app',
       specReplicas: 0,
       readyReplicas: 0,
-      statusReplicas: 0,
+      statusReplicas: 0
     });
     mockDiscoverStatus.mockResolvedValue(makeStatusResponse([running, zero]));
 
@@ -497,18 +505,18 @@ describe('WorkloadStep - discovery', () => {
       name: 'karma-app',
       cluster: 'cluster-a',
       kind: 'DaemonSet',
-      scalable: false,
+      scalable: false
     });
     const scalable = makeWorkload({ name: 'karma-app', cluster: 'cluster-b', kind: 'Deployment' });
     mockDiscoverStatus.mockResolvedValue(
-      makeStatusResponse([unscalable, scalable], { clusters: ['cluster-a', 'cluster-b'] }),
+      makeStatusResponse([unscalable, scalable], { clusters: ['cluster-a', 'cluster-b'] })
     );
 
     await renderAndPoll(
       <WorkloadStep
         {...defaultProps}
         scope={{ ...defaultScope, clusters: ['cluster-a', 'cluster-b'] }}
-      />,
+      />
     );
     expect(screen.getByRole('checkbox')).not.toBeDisabled();
   });
@@ -522,7 +530,7 @@ describe('WorkloadStep - discovery', () => {
     // The error phase is reached after a SINGLE poll iteration, not after
     // MAX_POLL_ERRORS (5) iterations. The error message is the 403-specific one.
     expect(
-      screen.getByText('Bu keşif için yetkiniz yok — yöneticinize başvurun.'),
+      screen.getByText('Bu keşif için yetkiniz yok — yöneticinize başvurun.')
     ).toBeInTheDocument();
 
     // discoverStatus was called exactly once (not retried)
@@ -538,8 +546,8 @@ describe('WorkloadStep - discovery', () => {
     mockDiscoverStatus.mockResolvedValue(
       makeStatusResponse(workloads, {
         packageVersion: '2',
-        expectedPackageVersion: '3',
-      }),
+        expectedPackageVersion: '3'
+      })
     );
 
     await renderAndPoll(<WorkloadStep {...defaultProps} />);
@@ -579,7 +587,7 @@ describe('WorkloadStep - discovery', () => {
     });
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-      'cp -r server/ansible/playbooks/bmw_portal/ <AWX_PROJECT_DIR>/',
+      'cp -r server/ansible/playbooks/bmw_portal/ <AWX_PROJECT_DIR>/'
     );
   });
 });
@@ -590,7 +598,7 @@ describe('WorkloadStep - accessibility', () => {
   it('workload checkboxes have proper role attributes', async () => {
     const workloads = [
       makeWorkload({ name: 'alpha-app', kind: 'Deployment' }),
-      makeWorkload({ name: 'beta-app', kind: 'StatefulSet' }),
+      makeWorkload({ name: 'beta-app', kind: 'StatefulSet' })
     ];
     mockDiscoverStatus.mockResolvedValue(makeStatusResponse(workloads));
 
@@ -621,7 +629,7 @@ describe('WorkloadStep - accessibility', () => {
       jobId: 0,
       status: 'error',
       mode: 'workloads',
-      message: 'Test hatası: keşif başlatılamadı',
+      message: 'Test hatası: keşif başlatılamadı'
     });
 
     await renderAndPoll(<WorkloadStep {...defaultProps} />);
@@ -637,8 +645,8 @@ describe('WorkloadStep - accessibility', () => {
     mockDiscoverStatus.mockResolvedValue(
       makeStatusResponse(workloads, {
         packageVersion: '1',
-        expectedPackageVersion: '5',
-      }),
+        expectedPackageVersion: '5'
+      })
     );
 
     await renderAndPoll(<WorkloadStep {...defaultProps} />);
@@ -668,8 +676,8 @@ describe('WorkloadStep - accessibility', () => {
     mockDiscoverStatus.mockResolvedValue(
       makeStatusResponse([], {
         failedClusters: ['cluster-a'],
-        overallStatus: 'error',
-      }),
+        overallStatus: 'error'
+      })
     );
 
     await renderAndPoll(<WorkloadStep {...defaultProps} />);
@@ -705,7 +713,7 @@ function katalogDolu(names: string[], extra: Record<string, unknown> = {}) {
     scannedAt: '2026-09-19T00:00:00Z',
     scannedEmpty: false,
     scanUnknown: false,
-    ...extra,
+    ...extra
   };
 }
 
@@ -756,7 +764,7 @@ describe('WorkloadStep - hizli secim akisi', () => {
       hiddenCount: 0,
       scannedAt: null,
       scannedEmpty: false,
-      scanUnknown: false,
+      scanUnknown: false
     });
     mockDiscoverStatus.mockResolvedValue(makeStatusResponse([makeWorkload()]));
     await renderAndPoll(<WorkloadStep {...defaultProps} />);
@@ -781,7 +789,7 @@ describe('WorkloadStep - hizli secim akisi', () => {
       hiddenCount: 0,
       scannedAt: null,
       scannedEmpty: true,
-      scanUnknown: false,
+      scanUnknown: false
     });
     await renderAndPoll(<WorkloadStep {...defaultProps} />);
 
@@ -798,7 +806,7 @@ describe('WorkloadStep - hizli secim akisi', () => {
       hiddenCount: 0,
       scannedAt: '2026-09-19T00:00:00Z',
       scannedEmpty: true,
-      scanUnknown: false,
+      scanUnknown: false
     });
     await renderAndPoll(<WorkloadStep {...defaultProps} />);
     expect(mockDiscover).not.toHaveBeenCalled();
@@ -814,7 +822,7 @@ describe('WorkloadStep - hizli secim akisi', () => {
       hiddenCount: 0,
       scannedAt: null,
       scannedEmpty: false,
-      scanUnknown: true,
+      scanUnknown: true
     });
     await renderAndPoll(<WorkloadStep {...defaultProps} />);
 
@@ -832,7 +840,7 @@ describe('WorkloadStep - hizli secim akisi', () => {
       hiddenCount: 0,
       scannedAt: null,
       scannedEmpty: false,
-      scanUnknown: false,
+      scanUnknown: false
     });
     mockDiscoverStatus.mockResolvedValue(makeStatusResponse([makeWorkload()]));
 
@@ -891,7 +899,7 @@ describe('WorkloadStep - hedef bazli secim', () => {
     return [
       makeWorkload({ name: 'odeme-api', cluster: 'c1' }),
       makeWorkload({ name: 'odeme-api', cluster: 'c2' }),
-      makeWorkload({ name: 'batch', cluster: 'c1' }),
+      makeWorkload({ name: 'batch', cluster: 'c1' })
     ];
   }
 
@@ -908,7 +916,7 @@ describe('WorkloadStep - hedef bazli secim', () => {
     expect(
       t.some((x: { cluster: string }) => x.cluster === 'c1') &&
         t.some((x: { cluster: string }) => x.cluster === 'c2'),
-      'her iki cluster dahil degil',
+      'her iki cluster dahil degil'
     ).toBe(true);
   });
 
@@ -941,7 +949,7 @@ describe('WorkloadStep - hedef bazli secim', () => {
     const k = onSubmit.mock.calls[0][0].clusterWorkloadKinds;
     expect(
       !k.some((x: { cluster: string }) => x.cluster === 'c2'),
-      'haric tutulan cluster tip haritasinda hala var',
+      'haric tutulan cluster tip haritasinda hala var'
     ).toBe(true);
   });
 
@@ -1002,7 +1010,7 @@ describe('WorkloadStep - yoklama ritmi', () => {
       finished: false,
       failed: false,
       output: '',
-      result: null,
+      result: null
     });
     render(<WorkloadStep {...defaultProps} />);
 
@@ -1028,7 +1036,7 @@ describe('WorkloadStep - yoklama ritmi', () => {
       finished: false,
       failed: false,
       output: '',
-      result: null,
+      result: null
     });
     render(<WorkloadStep {...defaultProps} />);
 
@@ -1085,7 +1093,7 @@ describe('WorkloadStep - katalogdan devam (PR-G)', () => {
       hiddenCount: 0,
       scannedAt: new Date().toISOString(),
       scannedEmpty: false,
-      scanUnknown: false,
+      scanUnknown: false
     });
 
   it('KD1 TAZE onceki sonuc varsa KESIF ACILMAZ, liste ANINDA gelir', async () => {
@@ -1094,7 +1102,7 @@ describe('WorkloadStep - katalogdan devam (PR-G)', () => {
         {...defaultProps}
         initialWorkloads={[canliSatir()]}
         initialFetchedAt={Date.now() - 5_000}
-      />,
+      />
     );
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
@@ -1121,7 +1129,7 @@ describe('WorkloadStep - katalogdan devam (PR-G)', () => {
         initialWorkloads={[canliSatir()]}
         // 2 dakikalik pencerenin DISINDA.
         initialFetchedAt={Date.now() - 5 * 60_000}
-      />,
+      />
     );
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
@@ -1140,7 +1148,7 @@ describe('WorkloadStep - katalogdan devam (PR-G)', () => {
         {...defaultProps}
         initialWorkloads={[canliSatir({ namespace: 'baska-ns' })]}
         initialFetchedAt={Date.now() - 5_000}
-      />,
+      />
     );
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
@@ -1158,7 +1166,7 @@ describe('WorkloadStep - katalogdan devam (PR-G)', () => {
         {...defaultProps}
         initialWorkloads={[canliSatir({ cluster: 'baska-cluster' })]}
         initialFetchedAt={Date.now() - 5_000}
-      />,
+      />
     );
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
@@ -1185,7 +1193,7 @@ describe('WorkloadStep - katalogdan devam (PR-G)', () => {
           // kullaniciyi bilmedigi bir islemi onaylamaya birakmak olurdu.
           initialWorkloads={[canliSatir({ source: 'mirror' })]}
           initialFetchedAt={damga}
-        />,
+        />
       );
       await act(async () => {
         await vi.advanceTimersByTimeAsync(0);
@@ -1206,7 +1214,7 @@ describe('WorkloadStep - katalogdan devam (PR-G)', () => {
         initial={['test-app']}
         initialWorkloads={[canliSatir()]}
         initialFetchedAt={damga}
-      />,
+      />
     );
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
@@ -1233,7 +1241,7 @@ describe('WorkloadStep - katalogdan devam (PR-G)', () => {
 describe('WorkloadStep - kaynak temizligi (PR-G)', () => {
   it('KD7 sayfa, namespace VE kapsam degisiminde onceki sonucu bosaltiyor', async () => {
     const src = await import('node:fs').then((fs) =>
-      fs.readFileSync('src/components/scalex/ScaleXPage.tsx', 'utf8'),
+      fs.readFileSync('src/components/scalex/ScaleXPage.tsx', 'utf8')
     );
     // NamespaceStep `onSubmit` blogu
     const nsBlok = src.slice(src.indexOf('<NamespaceStep'), src.indexOf("{step === 'workloads'"));

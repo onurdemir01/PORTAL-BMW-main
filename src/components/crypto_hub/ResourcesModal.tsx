@@ -18,7 +18,7 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   QuestionMarkCircleIcon,
-  ArrowUturnLeftIcon,
+  ArrowUturnLeftIcon
 } from '@heroicons/react/24/outline';
 import { Modal } from '@/components/common/Modal';
 import { useAuth } from '@/contexts/AuthContext';
@@ -31,7 +31,7 @@ import {
   type CryptoResChange,
   type CryptoResDogrulama,
   type CryptoResources,
-  type CryptoTenant,
+  type CryptoTenant
 } from '@/api/cryptoHubApi';
 import {
   ALANLAR,
@@ -45,41 +45,45 @@ import {
   bicimle,
   heapTahminiMi,
   dogrula,
-  ayniMiktar,
+  ayniMiktar
 } from '../../../shared/cryptoHubResources.cjs';
 
 const SM_BTN =
   'inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium leading-none rounded-lg border whitespace-nowrap disabled:opacity-40';
 const KUTU = 'rounded-lg border px-3 py-2 text-[12px]';
 const ton = (t: 'ok' | 'warn' | 'danger' | 'muted' | 'info'): React.CSSProperties => {
-  if (t === 'ok')
+  if (t === 'ok') {
     return {
       color: 'var(--status-success)',
       borderColor: 'var(--status-success)',
-      background: 'var(--status-success-bg, transparent)',
+      background: 'var(--status-success-bg, transparent)'
     };
-  if (t === 'warn')
+  }
+  if (t === 'warn') {
     return {
       color: 'var(--status-warning)',
       borderColor: 'var(--status-warning)',
-      background: 'var(--status-warning-bg, transparent)',
+      background: 'var(--status-warning-bg, transparent)'
     };
-  if (t === 'danger')
+  }
+  if (t === 'danger') {
     return {
       color: 'var(--status-danger)',
       borderColor: 'var(--status-danger)',
-      background: 'var(--status-danger-bg)',
+      background: 'var(--status-danger-bg)'
     };
-  if (t === 'info')
+  }
+  if (t === 'info') {
     return {
       color: 'var(--text-primary)',
       borderColor: 'var(--border)',
-      background: 'var(--bg-elevated)',
+      background: 'var(--bg-elevated)'
     };
+  }
   return {
     color: 'var(--text-muted)',
     borderColor: 'var(--border-subtle)',
-    background: 'var(--bg-elevated)',
+    background: 'var(--bg-elevated)'
   };
 };
 const btn = (t?: 'primary' | 'danger'): React.CSSProperties =>
@@ -90,14 +94,14 @@ const btn = (t?: 'primary' | 'danger'): React.CSSProperties =>
       : {
           borderColor: 'var(--border)',
           background: 'var(--bg-surface)',
-          color: 'var(--text-primary)',
+          color: 'var(--text-primary)'
         };
 
 const ETIKET: Record<CryptoResAlan, string> = {
   'requests.cpu': 'requests · cpu',
   'requests.memory': 'requests · bellek',
   'limits.cpu': 'limits · cpu',
-  'limits.memory': 'limits · bellek',
+  'limits.memory': 'limits · bellek'
 };
 const turOf = (a: CryptoResAlan) => (a.endsWith('.cpu') ? 'cpu' : 'memory');
 
@@ -107,33 +111,33 @@ const DURUM_TON: Record<string, 'ok' | 'warn' | 'danger' | 'muted' | 'info'> = {
   dur: 'danger',
   uyari: 'warn',
   olculemedi: 'warn',
-  bilgi: 'muted',
+  bilgi: 'muted'
 };
 const DURUM_ETIKET: Record<string, string> = {
   gecti: 'geçti',
   dur: 'DUR',
   uyari: 'uyarı',
   olculemedi: 'ölçülemedi',
-  bilgi: 'bilgi',
+  bilgi: 'bilgi'
 };
 
 const SONUC_METNI: Record<string, { metin: string; t: 'ok' | 'warn' | 'danger' }> = {
   uygulandi: {
     metin: 'Uygulandı: dosya yazıldı, helm upgrade geçti, gözlem temiz, eş dosyalar yazıldı.',
-    t: 'ok',
+    t: 'ok'
   },
   uygulandi_sorunlu: {
     metin:
       'Uygulandı AMA sorun var (otomatik geri alma YOK) — ayrıntı aşağıda. Gerekirse "Geri al" ile eski değerleri aynı yoldan uygulayın.',
-    t: 'warn',
+    t: 'warn'
   },
   dur: { metin: 'Durdu: hiçbir şey değişmedi.', t: 'danger' },
   geri_alindi: {
     metin:
       'helm upgrade düştü; kümenin önceki revizyona döndüğü (helm history: deployed) ve dosyanın yedekten geri alındığı ÖLÇÜLDÜ.',
-    t: 'danger',
+    t: 'danger'
   },
-  geri_alinamadi: { metin: 'GERİ ALINAMADI — elle müdahale gerekli.', t: 'danger' },
+  geri_alinamadi: { metin: 'GERİ ALINAMADI — elle müdahale gerekli.', t: 'danger' }
 };
 
 /** Sonuç kodlarının ayrı açıklaması (RESEND kod alanı virgülle birden çok olabilir). */
@@ -143,7 +147,7 @@ const KOD_METNI: Record<string, string> = {
   ES_YAZILAMADI:
     'Eş cluster dosyasına aynı düzenleme YAZILAMADI — aktif ve pasif dosya ayrıştı; devirde pasif taraf eski değerle açılır. Eş dosyayı ayrıca düzeltin.',
   KUME_GERI_ALINAMADI:
-    'Kümenin geri döndüğü doğrulanamadı (helm geri alması düştü ya da son revizyon "deployed" değil / ölçülemedi). Dosya ile küme ayrışmış olabilir.',
+    'Kümenin geri döndüğü doğrulanamadı (helm geri alması düştü ya da son revizyon "deployed" değil / ölçülemedi). Dosya ile küme ayrışmış olabilir.'
 };
 
 /** Adım durumunun ekrandaki karşılığı: ölçülemedi SARI, atlanan bilgi, gerisi DUR. */
@@ -155,7 +159,7 @@ type DosyaHucre = { deger: string; kaynak: 'dosya' | 'chart' | 'olculemedi' | 't
 
 function dosyaHucreleri(
   res: CryptoResources | null,
-  yol: string | null,
+  yol: string | null
 ): Record<CryptoResAlan, DosyaHucre> {
   const out = {} as Record<CryptoResAlan, DosyaHucre>;
   const src = res?.src;
@@ -167,17 +171,25 @@ function dosyaHucreleri(
     (res?.errors || []).some((e) => /dosya/.test(e.asama)) ||
     (res?.checks || []).some((c) => /^dosya/.test(c.kontrol) && c.durum === 'dur');
   for (const a of ALANLAR as CryptoResAlan[]) {
-    if (!res || !yol) out[a] = { deger: '', kaynak: 'olculemedi' };
-    else if (!src || src.durum === 'olculemedi') out[a] = { deger: '', kaynak: 'olculemedi' };
-    else if (src.durum === 'tanimsiz') out[a] = { deger: '', kaynak: 'tanimsiz' };
-    else {
+    if (!res || !yol) {
+      out[a] = { deger: '', kaynak: 'olculemedi' };
+    } else if (!src || src.durum === 'olculemedi') {
+      out[a] = { deger: '', kaynak: 'olculemedi' };
+    } else if (src.durum === 'tanimsiz') {
+      out[a] = { deger: '', kaynak: 'tanimsiz' };
+    } else {
       const s = satirlar.find((f) => f.alan === a);
-      if (s && (s.deger === 'OKUNAMADI' || s.deger === 'GECERSIZ'))
+      if (s && (s.deger === 'OKUNAMADI' || s.deger === 'GECERSIZ')) {
         out[a] = { deger: '', kaynak: 'olculemedi' };
-      else if (s && s.deger !== 'YOK') out[a] = { deger: s.deger, kaynak: 'dosya' };
-      else if (!s && dosyaHatasi) out[a] = { deger: '', kaynak: 'olculemedi' };
+      } else if (s && s.deger !== 'YOK') {
+        out[a] = { deger: s.deger, kaynak: 'dosya' };
+      } else if (!s && dosyaHatasi) {
+        out[a] = { deger: '', kaynak: 'olculemedi' };
+      }
       // Dosyada alan ya da blok yok: değer chart varsayılanından gelir ("sınırsız" DEĞİL).
-      else out[a] = { deger: '', kaynak: 'chart' };
+      else {
+        out[a] = { deger: '', kaynak: 'chart' };
+      }
     }
   }
   return out;
@@ -189,7 +201,7 @@ function KaynakEtiketi({ k }: { k: DosyaHucre['kaynak'] | 'canli' }) {
     chart: { t: 'muted' as const, m: 'chart varsayılanı' },
     olculemedi: { t: 'warn' as const, m: 'ölçülemedi' },
     tanimsiz: { t: 'muted' as const, m: 'dosya tanımlı değil' },
-    canli: { t: 'info' as const, m: 'canlı' },
+    canli: { t: 'info' as const, m: 'canlı' }
   }[k];
   return (
     <span className="px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap" style={ton(m.t)}>
@@ -234,24 +246,32 @@ async function isiBekle(
   serverId: number,
   jobId: number,
   dakika: number,
-  iptal: React.MutableRefObject<boolean>,
+  iptal: React.MutableRefObject<boolean>
 ): Promise<{ result: CryptoOpsResult | null; hata: string | null }> {
   const bitis = Date.now() + dakika * 60 * 1000;
   for (;;) {
-    if (iptal.current) return { result: null, hata: 'iptal' };
+    if (iptal.current) {
+      return { result: null, hata: 'iptal' };
+    }
     const r = await cryptoOpsApi.result(serverId, jobId);
-    if (!r.ok) return { result: null, hata: r.message || 'Sonuç okunamadı.' };
-    if (r.result) return { result: r.result, hata: null };
-    if (['failed', 'error', 'canceled'].includes(r.status))
+    if (!r.ok) {
+      return { result: null, hata: r.message || 'Sonuç okunamadı.' };
+    }
+    if (r.result) {
+      return { result: r.result, hata: null };
+    }
+    if (['failed', 'error', 'canceled'].includes(r.status)) {
       return {
         result: null,
-        hata: `İş ${r.status} durumunda bitti (#${jobId}); sonuç satırı gelmedi.`,
+        hata: `İş ${r.status} durumunda bitti (#${jobId}); sonuç satırı gelmedi.`
       };
-    if (Date.now() > bitis)
+    }
+    if (Date.now() > bitis) {
       return {
         result: null,
-        hata: `İş hâlâ sürüyor (#${jobId}); Ansible ekranından izleyebilirsiniz.`,
+        hata: `İş hâlâ sürüyor (#${jobId}); Ansible ekranından izleyebilirsiniz.`
       };
+    }
     await new Promise((res) => setTimeout(res, 3000));
   }
 }
@@ -263,7 +283,7 @@ export function ResourcesModal({
   tenantLabel,
   kind,
   name,
-  onClose,
+  onClose
 }: {
   tenant: CryptoTenant;
   tenantLabel: string;
@@ -278,27 +298,27 @@ export function ResourcesModal({
     () => () => {
       iptal.current = true;
     },
-    [],
+    []
   );
 
   const wlKind = String(kind).toLowerCase().startsWith('stateful') ? 'StatefulSet' : 'Deployment';
   const kapi = kaynakYazmaKapisi(tenant);
   const kayitlar = useMemo(
     () => isYukuKayitlari(tenant.app, tenant.helmRelease, wlKind, name),
-    [tenant.app, tenant.helmRelease, wlKind, name],
+    [tenant.app, tenant.helmRelease, wlKind, name]
   );
 
   const [get, setGet] = useState<{ asama: Asama; res: CryptoResources | null; hata: string }>({
     asama: 'bos',
     res: null,
-    hata: '',
+    hata: ''
   });
   const [kapSecim, setKap] = useState('');
   const [yeni, setYeni] = useState<Record<CryptoResAlan, string>>({
     'requests.cpu': '',
     'requests.memory': '',
     'limits.cpu': '',
-    'limits.memory': '',
+    'limits.memory': ''
   });
   const [asim, setAsim] = useState(false);
   const [gerekce, setGerekce] = useState('');
@@ -328,7 +348,9 @@ export function ResourcesModal({
       return;
     }
     const b = await isiBekle(s.awxServerId, s.jobId, 6, iptal);
-    if (iptal.current) return;
+    if (iptal.current) {
+      return;
+    }
     if (!b.result?.resources) {
       setGet({ asama: 'hata', res: null, hata: b.hata || 'Kaynak satırı gelmedi (ölçülemedi).' });
       return;
@@ -339,20 +361,28 @@ export function ResourcesModal({
   // Ilk okuma effect flush'indan SONRA (useAsyncEffect): set-state-in-effect yok.
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await oku();
+      if (alive()) {
+        await oku();
+      }
     },
-    [oku],
+    [oku]
   );
 
   const res = get.res;
   const canliKaplar = useMemo(
     () => (res?.live || []).filter((l) => l.kind === wlKind && l.ad === name),
-    [res, wlKind, name],
+    [res, wlKind, name]
   );
   const kapSecenekleri = useMemo(() => {
     const s = new Set<string>();
-    for (const l of canliKaplar) s.add(l.kap);
-    for (const k of kayitlar) if (k.kap) s.add(k.kap);
+    for (const l of canliKaplar) {
+      s.add(l.kap);
+    }
+    for (const k of kayitlar) {
+      if (k.kap) {
+        s.add(k.kap);
+      }
+    }
     return [...s];
   }, [canliKaplar, kayitlar]);
   // Secilmemisse VARSAYILAN kap: kayitli (yaziya acik) kap, yoksa ilk kap. Turetilir, effect yok.
@@ -374,9 +404,13 @@ export function ResourcesModal({
   const degisiklik: CryptoResChange[] = [];
   for (const a of ALANLAR as CryptoResAlan[]) {
     const y = yeni[a].trim();
-    if (!y) continue;
+    if (!y) {
+      continue;
+    }
     const eski = dosya[a].kaynak === 'dosya' ? dosya[a].deger : '';
-    if (eski && ayniMiktar(eski, y, turOf(a))) continue;
+    if (eski && ayniMiktar(eski, y, turOf(a))) {
+      continue;
+    }
     degisiklik.push({ alan: a, eski, yeni: y });
   }
 
@@ -387,7 +421,7 @@ export function ResourcesModal({
       return `${ETIKET[a]}: "${yeni[a].trim()}" standart biçimde değil${oneri ? ` — "${oneri}" mi?` : ''} (cpu: 1500m ya da 2; bellek: 512Mi ya da 4Gi; 512M onluk birimdir, 512Mi ile aynı DEĞİL).`;
     });
   const olcEksik = (ALANLAR as CryptoResAlan[]).filter(
-    (a) => yeni[a].trim() && dosya[a].kaynak === 'olculemedi',
+    (a) => yeni[a].trim() && dosya[a].kaynak === 'olculemedi'
   );
 
   const canliDeger = (a: CryptoResAlan) => (canliKap ? canliKap[a] : null);
@@ -405,7 +439,7 @@ export function ResourcesModal({
           limitRange: res ? res.limitRange : { durum: 'olculemedi' },
           asim: admin && asim,
           admin,
-          gerekce,
+          gerekce
         })
       : null;
 
@@ -435,7 +469,7 @@ export function ResourcesModal({
       changes: degisiklik,
       policyOverride: admin && asim ? true : undefined,
       reason: admin && asim ? gerekce : undefined,
-      live: canliHarita || undefined,
+      live: canliHarita || undefined
     });
     if (!s.ok || s.jobId == null || s.awxServerId == null) {
       setPlan({
@@ -443,19 +477,21 @@ export function ResourcesModal({
         res: null,
         hata: s.message || 'Önizleme başlatılamadı.',
         dogrulama: s.dogrulama || null,
-        degisiklik,
+        degisiklik
       });
       return;
     }
     const b = await isiBekle(s.awxServerId, s.jobId, 16, iptal);
-    if (iptal.current) return;
+    if (iptal.current) {
+      return;
+    }
     if (!b.result?.resources) {
       setPlan({
         asama: 'hata',
         res: null,
         hata: b.hata || 'Plan satırı gelmedi.',
         dogrulama: s.dogrulama || null,
-        degisiklik,
+        degisiklik
       });
       return;
     }
@@ -466,7 +502,7 @@ export function ResourcesModal({
       res: b.result.resources,
       hata: '',
       dogrulama: s.dogrulama || null,
-      degisiklik,
+      degisiklik
     });
   };
 
@@ -476,7 +512,9 @@ export function ResourcesModal({
   const planBekleyen = !!p?.plan?.bekleyen;
 
   const uygulaCalistir = async () => {
-    if (!p?.planJetonu) return;
+    if (!p?.planJetonu) {
+      return;
+    }
     setUygula({ asama: 'calisiyor', res: null, sonuc: null, hata: '' });
     const s = await cryptoOpsApi.run({
       tenant: tenant.key,
@@ -485,7 +523,7 @@ export function ResourcesModal({
       confirmed: true,
       planToken: p.planJetonu,
       riskyAck: planRiskli ? riskliOnay : undefined,
-      acceptPending: planBekleyen ? bekleyenOnay : undefined,
+      acceptPending: planBekleyen ? bekleyenOnay : undefined
     });
     setOnay(false);
     if (!s.ok || s.jobId == null || s.awxServerId == null) {
@@ -493,23 +531,25 @@ export function ResourcesModal({
         asama: 'hata',
         res: null,
         sonuc: null,
-        hata: s.message || 'Uygulama başlatılamadı.',
+        hata: s.message || 'Uygulama başlatılamadı.'
       });
       return;
     }
     // Jeton TEK KULLANIMLIK: önizleme sonucu artık uygulanamaz.
     setPlan((x) => ({
       ...x,
-      res: x.res ? { ...x.res, planJetonu: null, planJetonDurumu: 'kullanildi' } : x.res,
+      res: x.res ? { ...x.res, planJetonu: null, planJetonDurumu: 'kullanildi' } : x.res
     }));
     const b = await isiBekle(s.awxServerId, s.jobId, 45, iptal);
-    if (iptal.current) return;
+    if (iptal.current) {
+      return;
+    }
     if (!b.result?.resources) {
       setUygula({
         asama: 'hata',
         res: null,
         sonuc: b.result,
-        hata: b.hata || 'Sonuç satırı gelmedi.',
+        hata: b.hata || 'Sonuç satırı gelmedi.'
       });
       return;
     }
@@ -524,12 +564,14 @@ export function ResourcesModal({
       'requests.cpu': '',
       'requests.memory': '',
       'limits.cpu': '',
-      'limits.memory': '',
+      'limits.memory': ''
     };
     const notlar: string[] = [];
     for (const e of birincil) {
       const a = e.alan as CryptoResAlan;
-      if (!(ALANLAR as string[]).includes(a)) continue;
+      if (!(ALANLAR as string[]).includes(a)) {
+        continue;
+      }
       if (e.eski && e.eski !== 'YOK') {
         y[a] = standartMi(e.eski, turOf(a)) ? e.eski : standartla(e.eski, turOf(a)) || e.eski;
       } else {
@@ -537,11 +579,11 @@ export function ResourcesModal({
         if (onceki) {
           y[a] = standartla(onceki, turOf(a)) || onceki;
           notlar.push(
-            `${ETIKET[a]} dosyada yoktu (chart varsayılanı); önceki çalışan değer (${onceki}) AÇIKÇA yazılacak.`,
+            `${ETIKET[a]} dosyada yoktu (chart varsayılanı); önceki çalışan değer (${onceki}) AÇIKÇA yazılacak.`
           );
         } else {
           notlar.push(
-            `${ETIKET[a]} dosyada yoktu ve önceki çalışan değer bilinmiyor — elle girin.`,
+            `${ETIKET[a]} dosyada yoktu ve önceki çalışan değer bilinmiyor — elle girin.`
           );
         }
       }
@@ -555,7 +597,7 @@ export function ResourcesModal({
 
   const lr = res?.limitRange;
   const lrSatir = (lr?.kurallar || []).filter(
-    (k) => k.tur === 'Container' && (k.kaynak === 'cpu' || k.kaynak === 'memory'),
+    (k) => k.tur === 'Container' && (k.kaynak === 'cpu' || k.kaynak === 'memory')
   );
   const heapCanli = heapTahminiMi(canliDeger('limits.memory'));
   const heapYeni = yeni['limits.memory'].trim()
@@ -671,7 +713,7 @@ export function ResourcesModal({
                   style={{
                     borderColor: 'var(--border)',
                     background: 'var(--bg-surface)',
-                    color: 'var(--text-primary)',
+                    color: 'var(--text-primary)'
                   }}
                 >
                   {kapSecenekleri.map((k) => (
@@ -798,7 +840,7 @@ export function ResourcesModal({
                                 res: null,
                                 hata: '',
                                 dogrulama: null,
-                                degisiklik: [],
+                                degisiklik: []
                               });
                             }}
                             placeholder={turOf(a) === 'cpu' ? 'örn. 1500m' : 'örn. 4Gi'}
@@ -806,7 +848,7 @@ export function ResourcesModal({
                             style={{
                               borderColor: 'var(--border)',
                               background: 'var(--bg-surface)',
-                              color: 'var(--text-primary)',
+                              color: 'var(--text-primary)'
                             }}
                           />
                         </td>
@@ -922,7 +964,7 @@ export function ResourcesModal({
                       style={{
                         borderColor: 'var(--border)',
                         background: 'var(--bg-surface)',
-                        color: 'var(--text-primary)',
+                        color: 'var(--text-primary)'
                       }}
                     />
                   )}
@@ -990,14 +1032,14 @@ export function ResourcesModal({
                 baslik="Adımlar"
                 satirlar={uygula.res.steps.map((s) => ({
                   d: adimTon(s.durum),
-                  m: `${s.adim}: ${s.mesaj}`,
+                  m: `${s.adim}: ${s.mesaj}`
                 }))}
               />
               <Liste
                 baslik="Gözlem (~3 dk)"
                 satirlar={uygula.res.obs.map((o) => ({
                   d: o.durum === 'sorun' ? 'dur' : o.durum,
-                  m: `${o.kontrol}: ${o.mesaj}`,
+                  m: `${o.kontrol}: ${o.mesaj}`
                 }))}
               />
               {uygula.sonuc?.routes &&
@@ -1132,7 +1174,9 @@ export function ResourcesModal({
 }
 
 function Liste({ baslik, satirlar }: { baslik: string; satirlar: { d: string; m: string }[] }) {
-  if (!satirlar.length) return null;
+  if (!satirlar.length) {
+    return null;
+  }
   return (
     <div>
       <Baslik>{baslik}</Baslik>

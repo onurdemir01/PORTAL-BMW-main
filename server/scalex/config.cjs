@@ -47,7 +47,7 @@ const TUNABLES = Object.freeze({
   // Tek kesif isinde taranabilecek namespace tavani. Eskiden yalniz ekranda (StoppedPanel)
   // sabit 60'ti; sunucu `namespaces` listesini sinirsiz kabul ediyor ve her biri icin
   // cluster basina bir yetki sorgusu atiyordu. Artik sunucu uygular, ekran buradan okur.
-  SCALEX_MAX_AUDIT_NAMESPACES: { fallback: 60, hardMin: 1, hardMax: 500 },
+  SCALEX_MAX_AUDIT_NAMESPACES: { fallback: 60, hardMin: 1, hardMax: 500 }
 });
 
 // ── PROD SMART KIPI (2026-10-13) ────────────────────────────────────────────
@@ -70,14 +70,16 @@ function smartMode() {
   const raw = String(process.env[SMART_MODE_KEY] ?? '')
     .trim()
     .toLowerCase();
-  if (!raw) return { value: 'required', source: 'default', problem: null };
+  if (!raw) {
+    return { value: 'required', source: 'default', problem: null };
+  }
   if (!SMART_MODES.includes(raw)) {
     return {
       value: 'required',
       source: 'default',
       problem:
         `${SMART_MODE_KEY}: "${raw.slice(0, 40)}" tanınmıyor (required / oco_only) — ` +
-        'SMART gerekli sayılıyor.',
+        'SMART gerekli sayılıyor.'
     };
   }
   return { value: raw, source: 'admin', problem: null };
@@ -90,11 +92,15 @@ function smartMode() {
  * @returns {string|null} hata metni ya da null
  */
 function ayarHatasi(key, value) {
-  if (key !== SMART_MODE_KEY) return null;
+  if (key !== SMART_MODE_KEY) {
+    return null;
+  }
   const v = String(value ?? '')
     .trim()
     .toLowerCase();
-  if (!v || SMART_MODES.includes(v)) return null;
+  if (!v || SMART_MODES.includes(v)) {
+    return null;
+  }
   return `${SMART_MODE_KEY} yalnızca "required" ya da "oco_only" olabilir (boş = required).`;
 }
 
@@ -102,7 +108,9 @@ function ayarHatasi(key, value) {
 function readOne(key) {
   const spec = TUNABLES[key];
   const raw = String(process.env[key] ?? '').trim();
-  if (!raw) return { value: spec.fallback, source: 'default', problem: null };
+  if (!raw) {
+    return { value: spec.fallback, source: 'default', problem: null };
+  }
   if (!/^[0-9]{1,7}$/.test(raw)) {
     // HAM DEGER KIRPILIR. `system-config` PUT'u yalnizca satir sonu kontrol ediyor,
     // UZUNLUK kapisi yok: 1 MB'lik tek satirlik bir override, `GET /api/scalex/config`
@@ -110,7 +118,7 @@ function readOne(key) {
     return {
       value: spec.fallback,
       source: 'default',
-      problem: `${key}: "${raw.slice(0, 40)}" bir tam sayı değil — fabrika değeri (${spec.fallback}) kullanılıyor.`,
+      problem: `${key}: "${raw.slice(0, 40)}" bir tam sayı değil — fabrika değeri (${spec.fallback}) kullanılıyor.`
     };
   }
   const n = Number(raw);
@@ -118,7 +126,7 @@ function readOne(key) {
     return {
       value: spec.fallback,
       source: 'default',
-      problem: `${key}: ${n} izin verilen aralığın (${spec.hardMin}–${spec.hardMax}) dışında — fabrika değeri (${spec.fallback}) kullanılıyor.`,
+      problem: `${key}: ${n} izin verilen aralığın (${spec.hardMin}–${spec.hardMax}) dışında — fabrika değeri (${spec.fallback}) kullanılıyor.`
     };
   }
   return { value: n, source: 'admin', problem: null };
@@ -137,7 +145,9 @@ function readTunables() {
     const r = readOne(key);
     values[key] = r.value;
     sources[key] = r.source;
-    if (r.problem) problems.push(r.problem);
+    if (r.problem) {
+      problems.push(r.problem);
+    }
   }
 
   // ── TUTARLILIK: min <= default <= max ──────────────────────────────────────
@@ -150,12 +160,12 @@ function readTunables() {
     problems.push(
       `Doğrulama bütçesi üçlüsü tutarsız (min=${min}, varsayılan=${def}, max=${max}). ` +
         'Üçü birden fabrika değerlerine (30 / 300 / 3600) döndürüldü; ' +
-        'min ≤ varsayılan ≤ max olacak şekilde düzeltin.',
+        'min ≤ varsayılan ≤ max olacak şekilde düzeltin.'
     );
     for (const k of [
       'SCALEX_VERIFY_TIMEOUT_MIN',
       'SCALEX_VERIFY_TIMEOUT_DEFAULT',
-      'SCALEX_VERIFY_TIMEOUT_MAX',
+      'SCALEX_VERIFY_TIMEOUT_MAX'
     ]) {
       values[k] = TUNABLES[k].fallback;
       sources[k] = 'default';
@@ -178,7 +188,7 @@ function readTunables() {
     const adminYazdi = sources.SCALEX_PROD_CONFIRM_THRESHOLD === 'admin';
     const duzeltilmis = Math.min(
       TUNABLES.SCALEX_PROD_CONFIRM_THRESHOLD.fallback,
-      values.SCALEX_MAX_TARGETS,
+      values.SCALEX_MAX_TARGETS
     );
     problems.push(
       adminYazdi
@@ -189,7 +199,7 @@ function readTunables() {
           // tavani daraltmis olmasinda.
           `Hedef tavanı (${values.SCALEX_MAX_TARGETS}) fabrika yazılı onay eşiğinden ` +
             `(${TUNABLES.SCALEX_PROD_CONFIRM_THRESHOLD.fallback}) küçük — eşik ${duzeltilmis} ` +
-            `değerine çekildi, yoksa prod yazılı onay kapısı hiç ateşlenmezdi.`,
+            `değerine çekildi, yoksa prod yazılı onay kapısı hiç ateşlenmezdi.`
     );
     values.SCALEX_PROD_CONFIRM_THRESHOLD = duzeltilmis;
     sources.SCALEX_PROD_CONFIRM_THRESHOLD = 'default';
@@ -201,7 +211,7 @@ function readTunables() {
   if (values.SCALEX_VERIFY_FAIL_MULTIPLIER === 1) {
     problems.push(
       'Fail çarpanı 1: kapatmada uyarı ve hata eşiği aynı saniyeye düşüyor; ' +
-        '"uyar ama beklemeye devam et" davranışı kalkar.',
+        '"uyar ama beklemeye devam et" davranışı kalkar.'
     );
   }
 
@@ -224,14 +234,14 @@ function publicConfig() {
       default: values.SCALEX_VERIFY_TIMEOUT_DEFAULT,
       min: values.SCALEX_VERIFY_TIMEOUT_MIN,
       max: values.SCALEX_VERIFY_TIMEOUT_MAX,
-      failMultiplier: values.SCALEX_VERIFY_FAIL_MULTIPLIER,
+      failMultiplier: values.SCALEX_VERIFY_FAIL_MULTIPLIER
     },
     maxTargets: values.SCALEX_MAX_TARGETS,
     prodConfirmThreshold: values.SCALEX_PROD_CONFIRM_THRESHOLD,
     maxAuditGroups: values.SCALEX_MAX_AUDIT_GROUPS,
     maxAuditNamespaces: values.SCALEX_MAX_AUDIT_NAMESPACES,
     sources: { ...sources, [SMART_MODE_KEY]: kip.source },
-    problems: kip.problem ? [...problems, kip.problem] : problems,
+    problems: kip.problem ? [...problems, kip.problem] : problems
   };
 }
 
@@ -243,5 +253,5 @@ module.exports = {
   tunable,
   smartMode,
   ayarHatasi,
-  publicConfig,
+  publicConfig
 };

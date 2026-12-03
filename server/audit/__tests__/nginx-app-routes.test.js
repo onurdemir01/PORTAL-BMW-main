@@ -16,13 +16,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { routesForApp, resolveRouteForApp, hostOf } = require('../nginx-app-routes.cjs');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const r = (ns, routeName, addr, tt = 'reencrypt', cluster = 'orocpprod1') => ({
   namespace_name: ns,
   route_name: routeName,
   route_address: addr,
   termination_type: tt,
-  cluster_name: cluster,
+  cluster_name: cluster
 });
 
 test('NR1 kurumsal kalip: adresten eslesir ve URL doner', () => {
@@ -30,9 +31,9 @@ test('NR1 kurumsal kalip: adresten eslesir ve URL doner', () => {
     r(
       'accounts-prod',
       'digital-accounts-app-v0',
-      'digital-accounts-app-v0-accounts-prod.apps.fw.sirket.invalid',
+      'digital-accounts-app-v0-accounts-prod.apps.fw.sirket.invalid'
     ),
-    r('accounts-prod', 'baska-app-v0', 'baska-app-v0-accounts-prod.apps.fw.sirket.invalid'),
+    r('accounts-prod', 'baska-app-v0', 'baska-app-v0-accounts-prod.apps.fw.sirket.invalid')
   ];
   const out = resolveRouteForApp(rows, 'accounts-prod', 'digital-accounts-app-v0');
   assert.equal(out.ok, true);
@@ -48,7 +49,7 @@ test('NR2 COKLU ROUTE: otomatik secim YOK, aday listesiyle reddedilir', () => {
   // hostname'i) ama route ADI uygulamayla ayni - yani o da bu uygulamanin route'u.
   const rows = [
     r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt'),
-    r('x-prod', 'app-v0', 'internet-app.sirket.invalid', 'passthrough'),
+    r('x-prod', 'app-v0', 'internet-app.sirket.invalid', 'passthrough')
   ];
   const out = resolveRouteForApp(rows, 'x-prod', 'app-v0');
   assert.equal(out.ok, false);
@@ -65,7 +66,7 @@ test('NR3 ROUTE YOK: URL UYDURULMAZ, sebep yazilir', () => {
   const out = resolveRouteForApp(
     [r('baska-prod', 'app-v0', 'app-v0-baska-prod.apps.fw.sirket.invalid')],
     'x-prod',
-    'app-v0',
+    'app-v0'
   );
   assert.equal(out.ok, false);
   assert.equal(out.code, 'no_route');
@@ -78,7 +79,7 @@ test('NR4 AYNI ADRES BIRDEN FAZLA CLUSTER: coklu aday DEGIL (prod ns/app 1-2-4"t
   const rows = [
     r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt', 'orocpprod1'),
     r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt', 'orocpprod2'),
-    r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt', 'orocpprod4'),
+    r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt', 'orocpprod4')
   ];
   const out = resolveRouteForApp(rows, 'x-prod', 'app-v0');
   assert.equal(out.ok, true, 'ayni adres farkli cluster"larda coklu aday sayildi');
@@ -100,7 +101,7 @@ test('NR6 ADRESTEN ve ADDAN eslesmeler BIRLIKTE toplanir (gorunmez route olmasin
   // yanlis secim. Mutasyonla degil, NR2'nin kurgusunu duzeltirken ortaya cikti.
   const rows = [
     r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt'),
-    r('x-prod', 'app-v0', 'eski-ad.apps.fw.sirket.invalid', 'edge'),
+    r('x-prod', 'app-v0', 'eski-ad.apps.fw.sirket.invalid', 'edge')
   ];
   const { adaylar } = routesForApp(rows, 'x-prod', 'app-v0');
   assert.equal(adaylar.length, 2, 'route adindan eslesen ikinci route gorunmez olmus');
@@ -116,7 +117,7 @@ test('NR6b ATFEDILEMEYEN route sayisi GORUNUR: "tek route" ile "atfedebildigimiz
   // tek route'u var" izlenimi verirdi.
   const rows = [
     r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt'),
-    r('x-prod', 'bambaska-route', 'ozel-ad.sirket.invalid', 'passthrough'),
+    r('x-prod', 'bambaska-route', 'ozel-ad.sirket.invalid', 'passthrough')
   ];
   const out = resolveRouteForApp(rows, 'x-prod', 'app-v0');
   assert.equal(out.ok, true);
@@ -124,7 +125,7 @@ test('NR6b ATFEDILEMEYEN route sayisi GORUNUR: "tek route" ile "atfedebildigimiz
   // Cluster yinelemesi atfedilemeyen SAYILMAZ (ayni route uc prod cluster'inda durur)
   const yinelemeli = [
     r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt', 'orocpprod1'),
-    r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt', 'orocpprod2'),
+    r('x-prod', 'app-v0', 'app-v0-x-prod.apps.fw.sirket.invalid', 'reencrypt', 'orocpprod2')
   ];
   assert.equal(resolveRouteForApp(yinelemeli, 'x-prod', 'app-v0').atfedilmeyen, 0);
 });
@@ -145,29 +146,30 @@ test('NR8 ILERI YONLE AYNI KURAL: appFromAddress paylasilir', () => {
   const SRC = fs.readFileSync(path.join(__dirname, '..', 'nginx-app-routes.cjs'), 'utf8');
   assert.ok(
     /require\('\.\/route-stats\.cjs'\)/.test(SRC) && /appFromAddress/.test(SRC),
-    'ters cozucu kendi eslesme kuralini yazmis - ileri yonle kayar',
+    'ters cozucu kendi eslesme kuralini yazmis - ileri yonle kayar'
   );
   assert.ok(
     !/slice\(0, *-/.test(SRC.replace(/\/\/.*$/gm, '')),
-    'ters cozucu etiket bolmeyi KENDI yapiyor; appFromAddress kullanilmali',
+    'ters cozucu etiket bolmeyi KENDI yapiyor; appFromAddress kullanilmali'
   );
 });
 
 test('NR9 input_url Self Servis secenek kaynagina BAGLI: elle URL giremez', () => {
   const CS = fs.readFileSync(
     path.join(__dirname, '..', '..', 'ansible', 'choice-sources.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.ok(CS.includes("'ocp-app-routes'"), 'secenek kaynagi kayitli degil');
   // Kaynak namespace VE application alanlarina bagli olmali: yalniz namespace'e bagli
   // olsa butun namespace'in route'lari aday olurdu.
   const blok = CS.slice(CS.indexOf("'ocp-app-routes'"), CS.indexOf("'nginx-hosts'"));
-  for (const p of ['namespace', 'application', 'env'])
+  for (const p of ['namespace', 'application', 'env']) {
     assert.ok(new RegExp(`name: '${p}'`).test(blok), `kaynak '${p}' parametresi istemiyor`);
+  }
   // Cluster katalogu bossa BOS donmeli (baska ortamin route'u aday olmasin)
   assert.ok(
-    /if \(!clusters\.length\) return \[\];/.test(blok),
-    'cluster katalogu bosken tum envanter taraniyor - baska ortamin route"u aday olur',
+    esnek(/if \(!clusters\.length\) return \[\];/).test(blok),
+    'cluster katalogu bosken tum envanter taraniyor - baska ortamin route"u aday olur'
   );
   // Etiket KANIT tasimali
   assert.ok(/route adından eşleşti/.test(blok), 'zayif eslesme etiketinde gorunmuyor');
@@ -178,7 +180,7 @@ test('NR9 input_url Self Servis secenek kaynagina BAGLI: elle URL giremez', () =
 test('NR10 hostOf: sema ve yol atilir', () => {
   assert.equal(
     hostOf('https://app-v0-x-prod.apps.fw.sirket.invalid/'),
-    'app-v0-x-prod.apps.fw.sirket.invalid',
+    'app-v0-x-prod.apps.fw.sirket.invalid'
   );
   assert.equal(hostOf('http://a.b.c/yol/x'), 'a.b.c');
   assert.equal(hostOf('  A.B.C  '), 'a.b.c');

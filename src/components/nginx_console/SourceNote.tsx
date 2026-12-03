@@ -16,32 +16,32 @@ const SOURCES: Record<SourceKey, { job: string; what: string; refresh: string }>
     job: 'nginx_console_fetch',
     what: 'sunuculardan alınan konfigürasyon dökümü (/sw/BMW_PORTAL/nginx_console/raw)',
     refresh:
-      'Instances sekmesinden sunucu seçip “Seçilileri yenile”; tüm filo için AWX’te gece koşusu.',
+      'Instances sekmesinden sunucu seçip “Seçilileri yenile”; tüm filo için AWX’te gece koşusu.'
   },
   audit: {
     job: 'nginx_audit',
     what: 'dbo.Nginx_Audit_* tabloları (nginx -T tabanlı denetim)',
-    refresh: 'AWX’te nginx_audit job’ı (günlük); tarama 30-40 dk sürer.',
+    refresh: 'AWX’te nginx_audit job’ı (günlük); tarama 30-40 dk sürer.'
   },
   cis: {
     job: 'nginx_cis',
     what: 'dbo.Nginx_Cis_* tabloları (CIS Benchmark ölçümleri)',
-    refresh: '“Skoru tazele” düğmesi tüm filoyu, satırdaki “tazele” tek sunucuyu yeniden tarar.',
+    refresh: '“Skoru tazele” düğmesi tüm filoyu, satırdaki “tazele” tek sunucuyu yeniden tarar.'
   },
   spa: {
     job: 'nginx_config_audit + route_inventory',
     what: 'dbo.Nginx_Config_Audit ve OpenShift route envanteri',
-    refresh: 'AWX’te nginx_config_audit ve route_inventory job’ları (günlük).',
+    refresh: 'AWX’te nginx_config_audit ve route_inventory job’ları (günlük).'
   },
   api: {
     job: 'nginx_ratelimit_inventory',
     what: 'dbo.NginxRateLimitInventory (API/location ve rate limit taraması)',
-    refresh: 'AWX’te nginx_ratelimit_inventory job’ı (günlük).',
+    refresh: 'AWX’te nginx_ratelimit_inventory job’ı (günlük).'
   },
   inventory: {
     job: 'nginx_metadata',
     what: 'dbo.nginx_inventory (sunucu üst verisi; her koşuda sıfırdan yazılır)',
-    refresh: 'AWX’te nginx_metadata job’ı (günlük).',
+    refresh: 'AWX’te nginx_metadata job’ı (günlük).'
   },
   // RP Secimi (2026-10-05): bu sekme HICBIR ISTEN BESLENMEZ. Var olan bir job adi yazmak, elle
   // guncellenen bir listeyi taze olcum gibi gosterirdi.
@@ -50,7 +50,7 @@ const SOURCES: Record<SourceKey, { job: string; what: string; refresh: string }>
     what: 'GT Agile BMW Nginx sunucu envanteri (Excel, 2026-10-05); kodda rvpSecim.ts',
     refresh:
       'Bu liste bir taramadan GELMEZ. Sunucu eklenince ya da çıkınca rvpSecim.ts güncellenmelidir — ' +
-      'listede göremediğiniz bir sunucu için GT Agile BMW ekibine danışın.',
+      'listede göremediğiniz bir sunucu için GT Agile BMW ekibine danışın.'
   },
   // Yuk Testi (2026-10-27): veri ZAMANLANMIS bir taramadan gelmez; her kosu kullanicinin baslattigi kendi
   // AWX isidir (bmw_portal/nginx_loadtest). Var olan bir dokum / denetim isinin adi yazilmaz.
@@ -58,8 +58,8 @@ const SOURCES: Record<SourceKey, { job: string; what: string; refresh: string }>
     job: 'nginx_loadtest.yml (Portal’ın başlattığı koşular)',
     what: 'her koşunun /sw’deki sonuç dizini (nginx_loadtest/<koşu>: k6 istemci özeti, hedefin CPU kaydı ve access log satırları); Portal tablolarında adım adım değerlendirme',
     refresh:
-      'Zamanlanmış tarama yok — yeni ölçüm için “Yeni koşu”. Sonuçlar iş bitince Portal tarafından okunur.',
-  },
+      'Zamanlanmış tarama yok — yeni ölçüm için “Yeni koşu”. Sonuçlar iş bitince Portal tarafından okunur.'
+  }
 };
 
 /**
@@ -71,7 +71,7 @@ const SOURCES: Record<SourceKey, { job: string; what: string; refresh: string }>
 export function SourceNote({
   source,
   scanDate,
-  extra,
+  extra
 }: {
   source: SourceKey;
   scanDate?: string | null;
@@ -84,7 +84,7 @@ export function SourceNote({
       style={{
         borderColor: 'var(--border-subtle)',
         background: 'var(--bg-elevated)',
-        color: 'var(--text-muted)',
+        color: 'var(--text-muted)'
       }}
     >
       <InformationCircleIcon className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />

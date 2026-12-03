@@ -64,7 +64,9 @@ function anahtar(username) {
 function buda(now) {
   for (const [k, v] of kayitlar) {
     const bayat = now - v.lastFail >= PENCERE_MS && now >= v.lockedUntil;
-    if (!bayat && kayitlar.size <= KAYIT_UST) break;
+    if (!bayat && kayitlar.size <= KAYIT_UST) {
+      break;
+    }
     kayitlar.delete(k);
   }
 }
@@ -73,13 +75,16 @@ function buda(now) {
 function kontrol(username) {
   const v = kayitlar.get(anahtar(username));
   const now = saat();
-  if (!v) return { ok: true };
+  if (!v) {
+    return { ok: true };
+  }
   if (now - v.lastFail >= PENCERE_MS && now >= v.lockedUntil) {
     kayitlar.delete(anahtar(username));
     return { ok: true };
   }
-  if (now < v.lockedUntil)
+  if (now < v.lockedUntil) {
     return { ok: false, retryAfter: Math.ceil((v.lockedUntil - now) / 1000) };
+  }
   return { ok: true };
 }
 
@@ -89,9 +94,13 @@ function kontrol(username) {
  */
 function ayniHataliSifre(username, password) {
   const v = kayitlar.get(anahtar(username));
-  if (!v?.sonOzet) return 0;
+  if (!v?.sonOzet) {
+    return 0;
+  }
   const kalan = v.sonOzetAn + AYNI_SIFRE_PENCERE_MS - saat();
-  if (kalan <= 0) return 0;
+  if (kalan <= 0) {
+    return 0;
+  }
   const ozet = sifreOzeti(username, password);
   return crypto.timingSafeEqual(ozet, v.sonOzet) ? Math.ceil(kalan / 1000) : 0;
 }
@@ -117,13 +126,13 @@ function hataKaydet(username, password) {
     lastFail: now,
     lockedUntil,
     sonOzet: password === undefined ? null : sifreOzeti(username, password),
-    sonOzetAn: now,
+    sonOzetAn: now
   });
   buda(now);
   return {
     fails,
     kalan: Math.max(0, max - fails),
-    retryAfter: lockedUntil ? Math.ceil((lockedUntil - now) / 1000) : 0,
+    retryAfter: lockedUntil ? Math.ceil((lockedUntil - now) / 1000) : 0
   };
 }
 
@@ -146,5 +155,5 @@ module.exports = {
   _sifirla,
   _kayitlar: kayitlar,
   KAYIT_UST,
-  PENCERE_MS,
+  PENCERE_MS
 };

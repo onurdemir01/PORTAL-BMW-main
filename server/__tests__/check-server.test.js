@@ -22,14 +22,14 @@ test('CS1 olumcul tanilar kapiyi dusurur, digerleri yalniz sayilir', () => {
     assert.equal(r.gecti, false, `TS${kod} olumcul sayilmadi`);
     assert.deepEqual(r.satirlar, [
       '[check:server] FAIL - 1 fatal server checkJs diagnostic(s):',
-      tani(kod),
+      tani(kod)
     ]);
   }
   for (const kod of ['2339', '2345', '2555', '7006', '18048', '23040']) {
     const r = degerlendir({ status: 2, output: `${tani(kod)}\r\n${tani('2580')}\r\n` });
     assert.equal(r.gecti, true, `TS${kod} olumcul sayildi`);
     assert.deepEqual(r.satirlar, [
-      '[check:server] OK - 0 fatal diagnostics in server/, shared/, scripts/ (2 non-fatal strict=false notices).',
+      '[check:server] OK - 0 fatal diagnostics in server/, shared/, scripts/ (2 non-fatal strict=false notices).'
     ]);
   }
   const iki = degerlendir({ status: 2, output: `${tani('2304')}\n${tani('2307')}\n` });
@@ -42,7 +42,7 @@ test('CS2 tsc tanisiz basarisiz olursa kapi duser', () => {
   assert.equal(r.gecti, false);
   assert.deepEqual(r.satirlar, [
     '[check:server] FAIL - tsc exited with code 1 without diagnostics:',
-    'tsc coktu: bellek yetmedi',
+    'tsc coktu: bellek yetmedi'
   ]);
 });
 
@@ -71,11 +71,11 @@ test('CS4 main: gecmezse stderr ve cikis 1, gecerse stdout', (t) => {
   main(() => ({ status: 2, output: tani('2304') }));
   assert.deepEqual(
     hata.mock.calls.map((c) => c.arguments[0]),
-    ['[check:server] FAIL - 1 fatal server checkJs diagnostic(s):', tani('2304')],
+    ['[check:server] FAIL - 1 fatal server checkJs diagnostic(s):', tani('2304')]
   );
   assert.deepEqual(
     cikis.mock.calls.map((c) => c.arguments[0]),
-    [1],
+    [1]
   );
   assert.equal(log.mock.callCount(), 0);
 

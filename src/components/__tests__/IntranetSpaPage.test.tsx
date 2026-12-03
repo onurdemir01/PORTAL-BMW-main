@@ -47,7 +47,7 @@ import {
   suzTakvim,
   takvimCsvSatirlari,
   takvimSirala,
-  tarihGoster,
+  tarihGoster
 } from '@/components/intranetSpa';
 import type { TakvimPlanSatir, TakvimSatir, TakvimYanit } from '@/api/arkSpaApi';
 import { toast } from '@/hooks/useToast';
@@ -62,7 +62,7 @@ const api = vi.hoisted(() => ({
   set: vi.fn(),
   planOnizle: vi.fn(),
   planYukle: vi.fn(),
-  beyan: vi.fn(),
+  beyan: vi.fn()
 }));
 vi.mock('@/api/arkSpaApi', () => ({
   arkSpaApi: {
@@ -73,14 +73,14 @@ vi.mock('@/api/arkSpaApi', () => ({
     takvimSet: api.set,
     planOnizle: api.planOnizle,
     planYukle: api.planYukle,
-    intranetBeyan: api.beyan,
-  },
+    intranetBeyan: api.beyan
+  }
 }));
 vi.mock('@/utils/csv', () => ({ downloadCsv: vi.fn() }));
 // Paket kurulumu kendi testinde (IntranetPaketKurulum.test.tsx, Admin kapısı dahil); burada yalnız
 // bu sekmede çizilmediği sınanır (IT10; Envanter'deki yeri IntranetSpaEnvanter.test.tsx IK5).
 vi.mock('@/components/IntranetPaketKurulum', () => ({
-  default: () => <section aria-label="Paket kurulumu (sahte)" />,
+  default: () => <section aria-label="Paket kurulumu (sahte)" />
 }));
 
 const KAYNAK = {
@@ -88,7 +88,7 @@ const KAYNAK = {
   ekipEposta: 'liste',
   routeAdresleri: 'liste',
   dynatrace: 'liste',
-  aciklama: 'liste',
+  aciklama: 'liste'
 } as const;
 const S = (uygulama: string, o: Partial<TakvimSatir> = {}): TakvimSatir => ({
   set: 'Set 1',
@@ -113,14 +113,14 @@ const S = (uygulama: string, o: Partial<TakvimSatir> = {}): TakvimSatir => ({
   surum: 1,
   guncelleyen: null,
   guncelleme: null,
-  ...o,
+  ...o
 });
 const P = (
   set: string,
   setSira: number,
   gecisTarihi: string,
   dc: string,
-  o: Partial<TakvimPlanSatir> = {},
+  o: Partial<TakvimPlanSatir> = {}
 ): TakvimPlanSatir => ({
   set,
   setSira,
@@ -131,7 +131,7 @@ const P = (
   surum: 1,
   guncelleyen: null,
   guncelleme: null,
-  ...o,
+  ...o
 });
 const yanit = (rows: TakvimSatir[], o: Partial<TakvimYanit> = {}): TakvimYanit => ({
   ok: true,
@@ -140,19 +140,21 @@ const yanit = (rows: TakvimSatir[], o: Partial<TakvimYanit> = {}): TakvimYanit =
   plan: [],
   takvimdeYok: [],
   canli: { durum: 'var', message: '', kesifTarihi: null, dynatraceOkunamadi: false },
-  ...o,
+  ...o
 });
 const ORNEK = [
   S('app-3', { set: 'Set 2', setSira: 2, gecisTarihi: '2026-12-08', sira: 1, ekip: 'ekip-b' }),
   S('app-2', { sira: 2 }),
   S('app-1', { sira: 1 }),
-  S('app-p', { set: 'Pilot', setSira: 0, gecisTarihi: '2026-12-01', sira: 1, ekip: 'ekip-b' }),
+  S('app-p', { set: 'Pilot', setSira: 0, gecisTarihi: '2026-12-01', sira: 1, ekip: 'ekip-b' })
 ];
 
 /** Takvim sayfanın "Intranet SPA Offload Geçişleri" sekmesi: derin linkle açılır. */
 const GECISLER = { initialEntries: ['/ark-spa/intranet-spa?tab=gecisler'] };
 function ciz(ui: ReactElement, role?: string) {
-  if (!role) return render(ui, GECISLER);
+  if (!role) {
+    return render(ui, GECISLER);
+  }
   const deger = { user: { username: 'onur', role } } as unknown as ContextType<typeof AuthContext>;
   return render(<AuthContext.Provider value={deger}>{ui}</AuthContext.Provider>, GECISLER);
 }
@@ -199,7 +201,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       'route_adresleri',
       'dynatrace_durumu',
       'dynatrace_istek',
-      'aciklama',
+      'aciklama'
     ]);
     expect(uygulamaSirasi()).toEqual(['app-p', 'app-1', 'app-2', 'app-3']);
     const ilk = within(govdeSatirlari()[0]).getAllByRole('cell');
@@ -216,9 +218,10 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       /Değerlendirme/i,
       /Eksik sunucu/i,
       /Paket/i,
-      /Kapatma adayı/i,
-    ])
+      /Kapatma adayı/i
+    ]) {
       expect(screen.queryByText(eski)).toBeNull();
+    }
     expect(screen.queryByRole('group', { name: 'Setler' })).toBeNull();
     expect(screen.queryByText('Setin tarihini değiştir')).toBeNull();
     expect(screen.queryByRole('button', { name: /PROD|TEST|Tümü/ })).toBeNull();
@@ -257,8 +260,8 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
         'app-3.ornek.example',
         'istek alıyor',
         '120',
-        '',
-      ],
+        ''
+      ]
     ]);
   });
 
@@ -266,8 +269,8 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     api.takvim.mockResolvedValue(
       yanit(
         [S('app-1', { canli: true, inUse: 'yes', aciklama: 'eski not', canliNot: 'eski not' })],
-        { plan: [P('Set 1', 1, '2026-12-03', 'DC-A')] },
-      ),
+        { plan: [P('Set 1', 1, '2026-12-03', 'DC-A')] }
+      )
     );
     ciz(<IntranetSpaPage />, 'User');
     await screen.findByText('app-1');
@@ -287,14 +290,14 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       canliNot: '',
       listeAciklama: 'liste notu',
       canliNamespace: 'ns-a-prod',
-      canliUygulama: 'app-1',
+      canliUygulama: 'app-1'
     };
     api.takvim.mockResolvedValue(
       yanit([
         S('APP-1', canli),
         S('APP-1', { ...canli, set: 'Set 8', setSira: 8, gecisTarihi: '2026-12-19' }),
-        S('app-2', { aciklama: 'yalniz liste', listeAciklama: 'yalniz liste' }),
-      ]),
+        S('app-2', { aciklama: 'yalniz liste', listeAciklama: 'yalniz liste' })
+      ])
     );
     api.beyan.mockResolvedValue({ ok: true });
     ciz(<IntranetSpaPage />, 'Admin');
@@ -313,16 +316,16 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
         namespace: 'ns-a-prod',
         application: 'app-1',
         inUse: 'yes',
-        note: 'yeni not',
-      }),
+        note: 'yeni not'
+      })
     );
     // Aynı uygulamanın diğer DC satırı da aynı notu gösterir (tek uygulama notu).
     await waitFor(() =>
-      expect(screen.getByLabelText('Set 8 APP-1 açıklama')).toHaveValue('yeni not'),
+      expect(screen.getByLabelText('Set 8 APP-1 açıklama')).toHaveValue('yeni not')
     );
     // Değişmeyen değer gönderilmez.
     fireEvent.blur(screen.getByLabelText('Set 1 APP-1 açıklama'), {
-      target: { value: 'yeni not' },
+      target: { value: 'yeni not' }
     });
     expect(api.beyan).toHaveBeenCalledTimes(1);
     // Not silinebilir: boş not gider, hücre listedeki açıklamaya döner.
@@ -332,8 +335,8 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('Set 1 APP-1 açıklama').closest('td')).toHaveAttribute(
         'title',
-        'yüklenen listeden',
-      ),
+        'yüklenen listeden'
+      )
     );
   });
 
@@ -341,8 +344,8 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     api.takvim.mockResolvedValue(
       yanit([
         S('app-1', { surum: 4 }),
-        S('app-1', { set: 'Set 8', setSira: 8, gecisTarihi: '2026-12-19', surum: 2 }),
-      ]),
+        S('app-1', { set: 'Set 8', setSira: 8, gecisTarihi: '2026-12-19', surum: 2 })
+      ])
     );
     api.tarih.mockResolvedValueOnce({
       ok: true,
@@ -356,16 +359,16 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
           uygulama: 'app-1',
           surum: 5,
           guncelleyen: 'onur',
-          guncelleme: null,
-        },
-      ],
+          guncelleme: null
+        }
+      ]
     });
     ciz(<IntranetSpaPage />, 'Admin');
     await screen.findAllByText('app-1');
     fireEvent.click(screen.getByRole('button', { name: 'Set 1 app-1 geçiş tarihini düzenle' }));
     expect(within(liste()).getByRole('button', { name: 'Kaydet' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Set 1 app-1 geçiş tarihi'), {
-      target: { value: '2026-12-04' },
+      target: { value: '2026-12-04' }
     });
     fireEvent.click(within(liste()).getByRole('button', { name: 'Kaydet' }));
     await waitFor(() =>
@@ -374,8 +377,8 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
         namespace: 'ns-a-prod',
         uygulama: 'app-1',
         tarih: '2026-12-04',
-        beklenenSurum: 4,
-      }),
+        beklenenSurum: 4
+      })
     );
     // satır + set ilerlemesi (plansız set: satırların tarihi)
     expect(await screen.findAllByText('04.12.2026 Cuma')).toHaveLength(2);
@@ -385,7 +388,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     api.tarih.mockResolvedValueOnce({ ok: false, code: 'takvim_cakisma', message: 'değişti' });
     fireEvent.click(screen.getByRole('button', { name: 'Set 1 app-1 geçiş tarihini düzenle' }));
     fireEvent.change(screen.getByLabelText('Set 1 app-1 geçiş tarihi'), {
-      target: { value: '2026-12-05' },
+      target: { value: '2026-12-05' }
     });
     fireEvent.click(within(liste()).getByRole('button', { name: 'Kaydet' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('değişti'));
@@ -400,10 +403,10 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
         [
           S('app-1', { surum: 2 }),
           S('app-2', { sira: 2, surum: 7 }),
-          S('app-p', { set: 'Pilot', setSira: 0, gecisTarihi: '2026-12-01' }),
+          S('app-p', { set: 'Pilot', setSira: 0, gecisTarihi: '2026-12-01' })
         ],
-        { plan: [P('Set 1', 1, '2026-12-03', 'DC-A', { surum: 3 })] },
-      ),
+        { plan: [P('Set 1', 1, '2026-12-03', 'DC-A', { surum: 3 })] }
+      )
     );
     const uyari = vi.spyOn(toast, 'warning').mockImplementation(() => '');
     api.set.mockResolvedValue({
@@ -421,7 +424,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
           uygulama: 'app-1',
           surum: 3,
           guncelleyen: 'onur',
-          guncelleme: null,
+          guncelleme: null
         },
         {
           set: 'Set 1',
@@ -432,9 +435,9 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
           uygulama: 'app-2',
           surum: 8,
           guncelleyen: 'onur',
-          guncelleme: null,
-        },
-      ],
+          guncelleme: null
+        }
+      ]
     });
     ciz(<IntranetSpaPage />, 'Admin');
     await screen.findByText('app-1');
@@ -448,12 +451,12 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     expect(screen.getByLabelText('Set 1 geçiş tarihi')).toHaveValue('2026-12-03');
     expect(screen.getByLabelText('Set 1 DC')).toHaveValue('DC-A');
     fireEvent.change(screen.getByLabelText('Set 1 geçiş tarihi'), {
-      target: { value: '2026-12-10' },
+      target: { value: '2026-12-10' }
     });
     fireEvent.click(within(ilerleme()).getByRole('button', { name: 'Kaydet' }));
     // Onay adımı: kaç uygulamanın hangi tarihe gideceği söylenir, onaysız istek gitmez.
     expect(within(ilerleme()).getByRole('alert')).toHaveTextContent(
-      'Set 1: 2 uygulamanın geçiş tarihi 10.12.2026 Perşembe olacak.',
+      'Set 1: 2 uygulamanın geçiş tarihi 10.12.2026 Perşembe olacak.'
     );
     expect(api.set).not.toHaveBeenCalled();
     fireEvent.click(within(ilerleme()).getByRole('button', { name: 'Onayla' }));
@@ -466,19 +469,19 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
         yeniIp: '192.0.2.42',
         beklenenSurum: 3,
         beklenen: { 'ns-a-prod/app-1': 2, 'ns-a-prod/app-2': 7 },
-        topla: false,
-      }),
+        topla: false
+      })
     );
     // yanıt: plan ve setin satırları güncellendi, düzenleme kapandı
     await waitFor(() => expect(hucreler(ilerlemeSatiri('Set 1'))[1]).toBe('10.12.2026 Perşembe'));
     expect(screen.queryByLabelText('Set 1 geçiş tarihi')).toBeNull();
     expect(hucreler(govdeSatirlari()[0]).slice(0, 2)).toEqual(['Set 1', '10.12.2026 Perşembe']);
     expect(toast.success).toHaveBeenCalledWith(
-      'Set 1 planı güncellendi (2 uygulamanın tarihi değişti).',
+      'Set 1 planı güncellendi (2 uygulamanın tarihi değişti).'
     );
     // aynı DC uyarısı yazımı engellemez, ayrıca söylenir
     expect(uyari).toHaveBeenCalledWith(
-      'Aynı DC’de (DC-A) 1 uygulama birden fazla sette: Set 1, Set 7.',
+      'Aynı DC’de (DC-A) 1 uygulama birden fazla sette: Set 1, Set 7.'
     );
   });
 
@@ -488,10 +491,10 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
         [
           S('app-1'),
           S('app-2', { sira: 2, gecisTarihi: '2026-12-05' }),
-          S('app-p', { set: 'Pilot', setSira: 0, gecisTarihi: '2026-12-01' }),
+          S('app-p', { set: 'Pilot', setSira: 0, gecisTarihi: '2026-12-01' })
         ],
-        { plan: [P('Set 1', 1, '2026-12-03', 'DC-A', { surum: 2 })] },
-      ),
+        { plan: [P('Set 1', 1, '2026-12-03', 'DC-A', { surum: 2 })] }
+      )
     );
     api.set.mockResolvedValue({ ok: false, code: 'takvim_cakisma', message: 'değişti' });
     ciz(<IntranetSpaPage />, 'Admin');
@@ -505,7 +508,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     expect(api.set.mock.calls[0][0]).toMatchObject({
       gecisTarihi: '2026-12-03',
       yeniIp: '192.0.2.200',
-      topla: false,
+      topla: false
     });
     // 409: liste tazelenir, düzenleme kapanır
     await waitFor(() => expect(api.takvim).toHaveBeenCalledTimes(2));
@@ -516,7 +519,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     fireEvent.click(screen.getByLabelText(/Farklı tarihteki 1 uygulamayı da bu tarihe al/));
     fireEvent.click(within(ilerleme()).getByRole('button', { name: 'Kaydet' }));
     expect(within(ilerleme()).getByRole('alert')).toHaveTextContent(
-      'Set 1: 1 uygulamanın geçiş tarihi 03.12.2026 Perşembe olacak.',
+      'Set 1: 1 uygulamanın geçiş tarihi 03.12.2026 Perşembe olacak.'
     );
     fireEvent.click(within(ilerleme()).getByRole('button', { name: 'Onayla' }));
     await waitFor(() => expect(api.set).toHaveBeenCalledTimes(2));
@@ -536,7 +539,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       yeniIp: '',
       beklenenSurum: 0,
       beklenen: { 'ns-a-prod/app-p': 1 },
-      topla: false,
+      topla: false
     });
   });
 
@@ -553,7 +556,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       uyarilar: [],
       uyariSayisi: 0,
       fark: { mevcut: 1, yeni: 1, kalkan: 1, tarihDegisen: 0, elleKaybolan: 0 },
-      yukleme: { id: 'yk-1', yukleyen: null, zaman: null, kilit: 'yk-1:1:1' },
+      yukleme: { id: 'yk-1', yukleyen: null, zaman: null, kilit: 'yk-1:1:1' }
     });
     ciz(<IntranetSpaPage />, 'Admin');
     await screen.findByText('app-1');
@@ -580,12 +583,12 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       uyarilar: ['ns-a-prod/app-1 aynı DC’de (DC-A) 2 sette: Set 1, Set 2.'],
       uyariSayisi: 3,
       fark: { mevcut: 1, yeni: 0, kalkan: 0, tarihDegisen: 1, elleKaybolan: 1 },
-      yukleme: { id: 'yk-1', yukleyen: null, zaman: null, kilit: 'yk-1:1:2' },
+      yukleme: { id: 'yk-1', yukleyen: null, zaman: null, kilit: 'yk-1:1:2' }
     });
     api.yukle.mockResolvedValue({ ok: true, satir: 1, yukleme: 'yk-2' });
     fireEvent.change(girdi, { target: { files: [new File(['ok'], 'b.csv')] } });
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Onayla ve yükle' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: 'Onayla ve yükle' })).toBeEnabled()
     );
     expect(screen.getByText(/aynı DC’de \(DC-A\) 2 sette: Set 1, Set 2/)).toBeInTheDocument();
     expect(screen.getByText('Toplam 3 uyarı; ilk 1 gösteriliyor.')).toBeInTheDocument();
@@ -599,7 +602,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     api.onizle.mockClear();
     fireEvent.change(girdi, { target: { files: [new File(['x'.repeat(600001)], 'buyuk.csv')] } });
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/çok büyük/)),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/çok büyük/))
     );
     expect(api.onizle).not.toHaveBeenCalled();
   });
@@ -617,9 +620,9 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
           gecisTarihi: '2026-12-03',
           dc: 'DC-A',
           eskiIp: '192.0.2.41',
-          yeniIp: '192.0.2.42',
+          yeniIp: '192.0.2.42'
         },
-        { set: 'Set 1', setSira: 1, gecisTarihi: '2026-12-08', dc: '', eskiIp: '', yeniIp: '' },
+        { set: 'Set 1', setSira: 1, gecisTarihi: '2026-12-08', dc: '', eskiIp: '', yeniIp: '' }
       ],
       hatalar: [],
       hataSayisi: 0,
@@ -630,16 +633,16 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
           eskiTarih: '2026-12-03',
           yeniTarih: '2026-12-08',
           uygulama: 2,
-          elle: 1,
-        },
+          elle: 1
+        }
       ],
       uyarilar: ['Takvimde uygulaması olmayan set: Pilot.'],
-      kilit: 'plan 1:1:1 | takvim 1:1:1',
+      kilit: 'plan 1:1:1 | takvim 1:1:1'
     });
     api.planYukle.mockResolvedValueOnce({
       ok: false,
       code: 'takvim_cakisma',
-      message: 'değişti',
+      message: 'değişti'
     });
     ciz(<IntranetSpaPage />, 'Admin');
     await screen.findByText('app-1');
@@ -649,12 +652,12 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     expect(api.planOnizle).toHaveBeenCalledWith('plan');
     expect(within(oniz).getByText(/plan\.csv · 2 set/)).toBeInTheDocument();
     expect(
-      within(oniz).getByText('Pilot: 03.12.2026 Perşembe · DC-A · 192.0.2.41 → 192.0.2.42'),
+      within(oniz).getByText('Pilot: 03.12.2026 Perşembe · DC-A · 192.0.2.41 → 192.0.2.42')
     ).toBeInTheDocument();
     expect(within(oniz).getByText('Set 1: 08.12.2026 Salı · DC belirtilmemiş')).toBeInTheDocument();
     expect(within(oniz).getByText(/1 yeni, 0 çıkacak, 1 değişen/)).toBeInTheDocument();
     expect(within(oniz).getByRole('alert')).toHaveTextContent(
-      'Set 1: 2 uygulamanın tarihi değişecek (08.12.2026 Salı); elle düzeltilmiş 1 tarih kaybolacak.',
+      'Set 1: 2 uygulamanın tarihi değişecek (08.12.2026 Salı); elle düzeltilmiş 1 tarih kaybolacak.'
     );
     expect(within(oniz).getByText(/Takvimde uygulaması olmayan set: Pilot/)).toBeInTheDocument();
     // çakışma: önizleme tazelenir
@@ -668,17 +671,17 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       fark: { mevcut: 1, yeni: 1, kalkan: 0, degisen: 1 },
       tasima: [],
       uyarilar: [],
-      kilit: 'plan 1:1:1 | takvim 1:2:2',
+      kilit: 'plan 1:1:1 | takvim 1:2:2'
     });
     fireEvent.click(within(oniz).getByRole('button', { name: 'Onayla ve yükle' }));
     await waitFor(() =>
-      expect(api.planYukle).toHaveBeenCalledWith('plan', 'plan 1:1:1 | takvim 1:1:1'),
+      expect(api.planYukle).toHaveBeenCalledWith('plan', 'plan 1:1:1 | takvim 1:1:1')
     );
     await waitFor(() => expect(api.planOnizle).toHaveBeenCalledTimes(2));
     api.planYukle.mockResolvedValueOnce({ ok: true, satir: 2, tasinan: 0 });
     fireEvent.click(screen.getByRole('button', { name: 'Onayla ve yükle' }));
     await waitFor(() =>
-      expect(api.planYukle).toHaveBeenLastCalledWith('plan', 'plan 1:1:1 | takvim 1:2:2'),
+      expect(api.planYukle).toHaveBeenLastCalledWith('plan', 'plan 1:1:1 | takvim 1:2:2')
     );
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Set planı yüklendi: 2 set.'));
     await waitFor(() => expect(api.takvim).toHaveBeenCalledTimes(2));
@@ -690,13 +693,13 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     api.takvim.mockReturnValueOnce(
       new Promise<TakvimYanit>((r) => {
         bitir = r;
-      }),
+      })
     );
     const bekle = ciz(<IntranetSpaPage />);
     expect(screen.getByText('Geçiş takvimi yükleniyor…')).toBeInTheDocument();
     bitir(yanit([], { yukleme: null }));
     expect(await screen.findByText(/Geçiş takvimi henüz yüklenmedi/)).toHaveTextContent(
-      'Yöneticinin yüklemesi bekleniyor.',
+      'Yöneticinin yüklemesi bekleniyor.'
     );
     expect(screen.queryByText('Geçiş takvimi yükleniyor…')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Set ilerlemesi' })).toBeNull();
@@ -708,14 +711,14 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
           durum: 'okunamadi',
           message: 'zaman aşımı',
           kesifTarihi: null,
-          dynatraceOkunamadi: false,
+          dynatraceOkunamadi: false
         },
-        takvimdeYok: [{ namespace: 'ns-b-prod', uygulama: 'app-x', ekip: 'ekip-c' }],
-      }),
+        takvimdeYok: [{ namespace: 'ns-b-prod', uygulama: 'app-x', ekip: 'ekip-c' }]
+      })
     );
     const { unmount } = ciz(<IntranetSpaPage />);
     expect(
-      await screen.findByText(/Canlı Intranet SPA raporu alınamadı \(zaman aşımı\)/),
+      await screen.findByText(/Canlı Intranet SPA raporu alınamadı \(zaman aşımı\)/)
     ).toBeInTheDocument();
     expect(screen.getByText('Takvimde yok: 1 canlı PROD intranet SPA')).toBeInTheDocument();
     expect(screen.getByText(/ns-b-prod \/ app-x · ekip-c/)).toBeInTheDocument();
@@ -724,13 +727,13 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     api.takvim.mockResolvedValue(yanit([], { yukleme: null }));
     ciz(<IntranetSpaPage />, 'Admin');
     expect(await screen.findByText(/Geçiş takvimi henüz yüklenmedi/)).toHaveTextContent(
-      /Takvim yükle/,
+      /Takvim yükle/
     );
   });
 
   it('IT10 paket kurulumu bu sekmede yok (Envanter sekmesinde)', async () => {
     api.takvim.mockResolvedValue(
-      yanit([S('app-1')], { plan: [P('Set 1', 1, '2026-12-03', 'DC-A')] }),
+      yanit([S('app-1')], { plan: [P('Set 1', 1, '2026-12-03', 'DC-A')] })
     );
     ciz(<IntranetSpaPage />, 'Admin');
     await screen.findByText('app-1');
@@ -750,14 +753,14 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
     vi.setSystemTime(new Date('2026-12-08T21:30:00Z'));
     const dcA = [
       ...Array.from({ length: 2 }, (_, i) =>
-        S(`p${i}`, { set: 'Pilot', setSira: 0, gecisTarihi: '2026-12-03' }),
+        S(`p${i}`, { set: 'Pilot', setSira: 0, gecisTarihi: '2026-12-03' })
       ),
       ...Array.from({ length: 3 }, (_, i) =>
-        S(`a${i}`, { set: 'Set 1', setSira: 1, gecisTarihi: '2026-12-09', sira: i + 1 }),
-      ),
+        S(`a${i}`, { set: 'Set 1', setSira: 1, gecisTarihi: '2026-12-09', sira: i + 1 })
+      )
     ];
     const dcB = Array.from({ length: 2 }, (_, i) =>
-      S(`p${i}`, { set: 'Set 7', setSira: 7, gecisTarihi: '2026-12-17' }),
+      S(`p${i}`, { set: 'Set 7', setSira: 7, gecisTarihi: '2026-12-17' })
     );
     api.takvim.mockResolvedValue(
       yanit([...dcA, ...dcB, S('x1', { set: 'Set 14', setSira: 14, gecisTarihi: '2027-01-05' })], {
@@ -766,11 +769,11 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
           P('Set 1', 1, '2026-12-09', 'DC-A'),
           P('Set 7', 7, '2026-12-17', 'DC-B', {
             eskiIp: '198.51.100.41',
-            yeniIp: '198.51.100.42',
+            yeniIp: '198.51.100.42'
           }),
-          P('Set 8', 8, '2026-12-19', 'DC-B'),
-        ],
-      }),
+          P('Set 8', 8, '2026-12-19', 'DC-B')
+        ]
+      })
     );
     ciz(<IntranetSpaPage />);
     await screen.findByText('x1');
@@ -779,7 +782,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       within(tablo)
         .getAllByRole('columnheader')
         .slice(0, 10)
-        .map((h) => h.textContent),
+        .map((h) => h.textContent)
     ).toEqual([...ILERLEME_CSV_BASLIK]);
     // DC grup başlıkları plan sırasıyla, DC belirtilmemiş en sonda
     expect(within(tablo).getByText('DC-A · 5 uygulama')).toBeInTheDocument();
@@ -795,14 +798,14 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       '0,400',
       '2',
       '%40,0',
-      'Geçti',
+      'Geçti'
     ]);
     expect(hucreler(ilerlemeSatiri('Set 1')).slice(5)).toEqual([
       '3',
       '0,600',
       '5',
       '%100,0',
-      'Bugün',
+      'Bugün'
     ]);
     // DC-B kendi paydasıyla yeniden başlar; uygulaması 0 olan plan seti de görünür
     expect(hucreler(ilerlemeSatiri('Set 7')).slice(2)).toEqual([
@@ -813,14 +816,14 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       '1,000',
       '2',
       '%100,0',
-      'Planlı',
+      'Planlı'
     ]);
     expect(hucreler(ilerlemeSatiri('Set 8')).slice(5)).toEqual([
       '0',
       '0,000',
       '2',
       '%100,0',
-      'Planlı',
+      'Planlı'
     ]);
     expect(hucreler(ilerlemeSatiri('Set 14'))).toEqual([
       'Set 14',
@@ -832,7 +835,7 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
       '1,000',
       '1',
       '%100,0',
-      'Planlı · plan yok',
+      'Planlı · plan yok'
     ]);
     fireEvent.click(screen.getByRole('button', { name: /Set ilerlemesi CSV/ }));
     expect(downloadCsv).toHaveBeenCalledWith(
@@ -849,9 +852,9 @@ describe('IntranetSpaPage — geçiş takvimi', () => {
           '1,000',
           '1',
           '%100,0',
-          'Planlı · plan yok',
-        ],
-      ]),
+          'Planlı · plan yok'
+        ]
+      ])
     );
   });
 });
@@ -867,18 +870,18 @@ describe('intranetSpa yardımcıları', () => {
     expect(
       takvimSirala([
         S('on', { set: 'Set 10', setSira: 10 }),
-        S('iki', { set: 'Set 2', setSira: 2 }),
-      ]).map((r) => r.set),
+        S('iki', { set: 'Set 2', setSira: 2 })
+      ]).map((r) => r.set)
     ).toEqual(['Set 2', 'Set 10']);
     // anahtar set dahil: aynı uygulamanın iki DC satırı ayrı
     expect(satirAnahtari(S('app-1'))).not.toBe(
-      satirAnahtari(S('app-1', { set: 'Set 8', setSira: 8 })),
+      satirAnahtari(S('app-1', { set: 'Set 8', setSira: 8 }))
     );
     expect(
-      suzTakvim(sirali, { set: 'all', ekip: 'all', q: '08.12' }).map((r) => r.uygulama),
+      suzTakvim(sirali, { set: 'all', ekip: 'all', q: '08.12' }).map((r) => r.uygulama)
     ).toEqual(['app-3']);
     expect(takvimCsvSatirlari([S('app-1', { aciklama: 'not' })])[0]).toHaveLength(
-      TAKVIM_CSV_BASLIK.length,
+      TAKVIM_CSV_BASLIK.length
     );
     // Formül enjeksiyonu: =, +, -, @ ile başlayan hücre etkisizleşir; düz metin aynen kalır.
     const f = takvimCsvSatirlari([
@@ -887,15 +890,15 @@ describe('intranetSpa yardımcıları', () => {
         ekip: '+ekip',
         ekipEposta: '@x',
         routeAdresleri: '-r',
-        dynatraceDurumu: 'istek alıyor',
-      }),
+        dynatraceDurumu: 'istek alıyor'
+      })
     ])[0];
     expect([f[3], f[4], f[7], f[8], f[10]]).toEqual([
       "'+ekip",
       "'@x",
       "'-r",
       'istek alıyor',
-      '\'=HYPERLINK("http://kotu.example")',
+      '\'=HYPERLINK("http://kotu.example")'
     ]);
   });
 
@@ -905,18 +908,20 @@ describe('intranetSpa yardımcıları', () => {
     const setAdi = (i: number) => (i === 0 ? 'Pilot' : `Set ${i}`);
     const rows: TakvimSatir[] = [];
     const plan: TakvimPlanSatir[] = [];
-    for (let dc = 0; dc < 2; dc++)
+    for (let dc = 0; dc < 2; dc++) {
       adet.forEach((n, i) => {
         const sira = dc * 7 + i;
         const tarih = `2026-12-${String(3 + sira).padStart(2, '0')}`;
         plan.push(P(setAdi(sira), sira, tarih, dc ? 'DC-B' : 'DC-A'));
-        for (let k = 0; k < n; k++)
+        for (let k = 0; k < n; k++) {
           rows.push(S(`app-${i}-${k}`, { set: setAdi(sira), setSira: sira, gecisTarihi: tarih }));
+        }
       });
+    }
     const g = setIlerlemesi(rows, plan, '2026-12-10');
     expect(g.map((x) => [x.dc, x.toplam])).toEqual([
       ['DC-A', 365],
-      ['DC-B', 365],
+      ['DC-B', 365]
     ]);
     const ozet = (x: (typeof g)[number]) =>
       x.setler.map((s) => [s.set, s.uygulama, fmtOran(s.pay), s.kumulatif, fmtYuzde(s.yuzde)]);
@@ -927,7 +932,7 @@ describe('intranetSpa yardımcıları', () => {
       ['Set 3', 61, '0,167', 185, '%50,7'],
       ['Set 4', 60, '0,164', 245, '%67,1'],
       ['Set 5', 60, '0,164', 305, '%83,6'],
-      ['Set 6', 60, '0,164', 365, '%100,0'],
+      ['Set 6', 60, '0,164', 365, '%100,0']
     ]);
     // ikinci DC yüzdeyi yeniden 1,9'dan başlatır; Set 10 > Set 2 sırası korunur
     expect(ozet(g[1]).map((x) => [x[0], x[4]])).toEqual([
@@ -937,16 +942,16 @@ describe('intranetSpa yardımcıları', () => {
       ['Set 10', '%50,7'],
       ['Set 11', '%67,1'],
       ['Set 12', '%83,6'],
-      ['Set 13', '%100,0'],
+      ['Set 13', '%100,0']
     ]);
     // durum sınırı: tarihi bugün olan set "bugun", dünkü "gecti", yarınki "planli"
     expect(g[0].setler.slice(5, 7).map((s) => [s.tarih, s.durum])).toEqual([
       ['2026-12-08', 'gecti'],
-      ['2026-12-09', 'gecti'],
+      ['2026-12-09', 'gecti']
     ]);
     expect(g[1].setler.slice(0, 2).map((s) => [s.tarih, s.durum])).toEqual([
       ['2026-12-10', 'bugun'],
-      ['2026-12-11', 'planli'],
+      ['2026-12-11', 'planli']
     ]);
 
     // plan yok + farklı tarih + uygulaması 0 olan plan seti + DC'si boş plan
@@ -956,34 +961,34 @@ describe('intranetSpa yardımcıları', () => {
         S('b', { set: 'Set 3', setSira: 3, gecisTarihi: '2026-12-10' }),
         S('c', { set: 'Set 3', setSira: 3, gecisTarihi: '2026-12-08' }),
         S('d', { set: 'Set 1', setSira: 1, gecisTarihi: '2026-12-06' }),
-        S('e', { set: 'Set 2', setSira: 2, gecisTarihi: '2026-12-07' }),
+        S('e', { set: 'Set 2', setSira: 2, gecisTarihi: '2026-12-07' })
       ],
       [
         P('Set 1', 1, '2026-12-05', 'DC-A'),
         P('Set 2', 2, '2026-12-07', ''),
-        P('Set 9', 9, '2026-12-20', 'DC-A'),
+        P('Set 9', 9, '2026-12-20', 'DC-A')
       ],
-      '2026-12-07',
+      '2026-12-07'
     );
     expect(
-      k.map((x) => [x.dc, x.toplam, x.setler.map((s) => [s.set, s.uygulama, s.farkliTarih])]),
+      k.map((x) => [x.dc, x.toplam, x.setler.map((s) => [s.set, s.uygulama, s.farkliTarih])])
     ).toEqual([
       [
         'DC-A',
         1,
         [
           ['Set 1', 1, 1],
-          ['Set 9', 0, 0],
-        ],
+          ['Set 9', 0, 0]
+        ]
       ],
       [
         '',
         4,
         [
           ['Set 2', 1, 0],
-          ['Set 3', 3, 1],
-        ],
-      ],
+          ['Set 3', 3, 1]
+        ]
+      ]
     ]);
     // DC adı kırpılmış ve harf duyarsız gruplanır (sunucunun aynı DC uyarısıyla aynı); görünen ad
     // grubun ilk setinin yazımı
@@ -991,13 +996,13 @@ describe('intranetSpa yardımcıları', () => {
       [
         S('a', { set: 'Set 1', setSira: 1 }),
         S('b', { set: 'Set 2', setSira: 2 }),
-        S('c', { set: 'Set 2', setSira: 2 }),
+        S('c', { set: 'Set 2', setSira: 2 })
       ],
       [P('Set 1', 1, '2026-12-03', 'DC-A'), P('Set 2', 2, '2026-12-03', ' dc-a ')],
-      '2026-12-01',
+      '2026-12-01'
     );
     expect(h.map((x) => [x.dc, x.toplam, x.setler.map((s) => fmtOran(s.pay))])).toEqual([
-      ['DC-A', 3, ['0,333', '0,667']],
+      ['DC-A', 3, ['0,333', '0,667']]
     ]);
     const set3 = k[1].setler[1];
     // plansız set: tarih satırların en sık tarihi
@@ -1015,16 +1020,16 @@ describe('intranetSpa yardımcıları', () => {
       '1,000',
       '1',
       '%100,0',
-      'Geçti · 1 uygulama farklı tarihte',
+      'Geçti · 1 uygulama farklı tarihte'
     ]);
     expect(csv[3][2]).toBe('DC belirtilmemiş');
     expect(csv[3][9]).toBe('Planlı · 1 uygulama farklı tarihte · plan yok');
     expect(
-      ilerlemeCsvSatirlari(setIlerlemesi([], [P('Set 1', 1, '2026-12-05', '=X')], ''))[0][2],
+      ilerlemeCsvSatirlari(setIlerlemesi([], [P('Set 1', 1, '2026-12-05', '=X')], ''))[0][2]
     ).toBe("'=X");
     // boş DC payda 0: pay / yüzde boş işaret
     expect(
-      fmtOran(setIlerlemesi([], [P('Set 1', 1, '2026-12-05', 'DC-A')], '')[0].setler[0].pay),
+      fmtOran(setIlerlemesi([], [P('Set 1', 1, '2026-12-05', 'DC-A')], '')[0].setler[0].pay)
     ).toBe('—');
   });
 

@@ -7,7 +7,7 @@ import { useFloatingWindow, ResizeHandle, centeredPos } from '../useFloatingWind
 function TestWindow({
   autoHeight = false,
   defaultSize = { w: 600, h: 400 },
-  minSize = { w: 300, h: 200 },
+  minSize = { w: 300, h: 200 }
 }: {
   autoHeight?: boolean;
   defaultSize?: { w: number; h: number };
@@ -16,7 +16,7 @@ function TestWindow({
   const { ref, pos, size, style, startMove, startResize, recenter } = useFloatingWindow(
     defaultSize,
     minSize,
-    { autoHeight },
+    { autoHeight }
   );
   return (
     <div
@@ -50,12 +50,12 @@ describe('useFloatingWindow and ResizeHandle', () => {
     Object.defineProperty(window, 'innerWidth', {
       value: 1280,
       configurable: true,
-      writable: true,
+      writable: true
     });
     Object.defineProperty(window, 'innerHeight', {
       value: 800,
       configurable: true,
-      writable: true,
+      writable: true
     });
   });
 
@@ -88,7 +88,7 @@ describe('useFloatingWindow and ResizeHandle', () => {
         bottom: top + height,
         x: left,
         y: top,
-        toJSON: () => ({}),
+        toJSON: () => ({})
       };
     });
 
@@ -153,7 +153,7 @@ describe('useFloatingWindow and ResizeHandle', () => {
       bottom: 1600,
       x: 340,
       y: 700,
-      toJSON: () => ({}),
+      toJSON: () => ({})
     });
 
     act(() => {

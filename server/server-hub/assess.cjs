@@ -42,7 +42,7 @@ const {
   ocpMetni,
   celiskiMetni,
   dogrulamaMetni,
-  yalnizEnvanter,
+  yalnizEnvanter
 } = require('./capraz.cjs');
 
 const SEV = { ok: 0, info: 1, warning: 2, danger: 3 };
@@ -68,9 +68,13 @@ const FRESH_MAX_DAYS = 2;
  *  jboss-cli ve host XML yok; ya da dogru kullanici (was) ust dizine giremiyor (izin). Ikisi de
  *  'CLI calistirilamadi' degil 'kullanilan kurulum yok' demektir. */
 function jbKalinti(b) {
-  if (b?.cli !== 'SKIP') return false;
+  if (b?.cli !== 'SKIP') {
+    return false;
+  }
   const n = String(b.note || '');
-  if (/^jboss-cli yok\b/.test(n) && /host XML (bulunamadi|okunamadi)/.test(n)) return true;
+  if (/^jboss-cli yok\b/.test(n) && /host XML (bulunamadi|okunamadi)/.test(n)) {
+    return true;
+  }
   return /JBoss dizini GORULEMEDI/.test(n) && /giremiyor \(izin\)/.test(n);
 }
 
@@ -98,7 +102,7 @@ const SUNUCU_RETIRE_ENGEL_KODLARI = Object.freeze([
   'SCAN_PARTIAL',
   'LOAD_EXCLUDED',
   'PRODUCT_NOT_SCANNED',
-  'WEB_PRESENCE_UNKNOWN',
+  'WEB_PRESENCE_UNKNOWN'
 ]);
 function hcKapali(b) {
   return !!b && b.cli === 'SKIP' && /host controller calismiyor/.test(String(b.note || ''));
@@ -116,14 +120,16 @@ function domainKapaliOzeti(gen, nj) {
     ? ` (${autoStartAcik} tanesinde host XML'de auto-start açık: reboot'ta açılabilir)`
     : '';
   let jvmMetni = `${durmus} JVM durmuş${acikEki}${kosan}`;
-  if (!liste.length) jvmMetni = 'JVM tanımı okunamadı';
-  else if (hepsiKapali)
+  if (!liste.length) {
+    jvmMetni = 'JVM tanımı okunamadı';
+  } else if (hepsiKapali) {
     jvmMetni = `${durmus} JVM durmuş, hepsinde host XML'de auto-start kapalı: reboot'ta açılacak JVM yok${kosan}`;
+  }
   return {
     durmus,
     autoStartAcik,
     hepsiKapali,
-    text: `JBoss ${gen} domain kapalı (host controller çalışmıyor) — ${jvmMetni}; JVM bazında auto-start bulgusu üretilmedi`,
+    text: `JBoss ${gen} domain kapalı (host controller çalışmıyor) — ${jvmMetni}; JVM bazında auto-start bulgusu üretilmedi`
   };
 }
 const GUN_MS = 86400000;
@@ -137,7 +143,9 @@ const nz = (x) => (x == null || x === '' ? null : x);
 const TEKRAR_RE = /^([A-Z]+) (\S+) (\d+) (\d+)ip$/;
 /** repeat_uris -> [{ metot, yol, istek, istemci }]; bicim disi parca atlanir. */
 function tekrarUrileri(s) {
-  if (s == null || s === '') return [];
+  if (s == null || s === '') {
+    return [];
+  }
   return String(s)
     .split(' | ')
     .map((p) => TEKRAR_RE.exec(p.trim()))
@@ -159,26 +167,33 @@ const vhostYalnizTekrar = (v) =>
  */
 function yalnizTekrarOzeti(vhostlar) {
   const trafikli = vhostlar.filter((v) => Number.isFinite(v.req7d) && v.req7d > 0);
-  if (!trafikli.length || !trafikli.every(vhostYalnizTekrar)) return null;
+  if (!trafikli.length || !trafikli.every(vhostYalnizTekrar)) {
+    return null;
+  }
   const uriler = new Map();
-  for (const v of trafikli)
+  for (const v of trafikli) {
     for (const u of v.repeatUris || []) {
       const k = `${u.metot} ${u.yol}`;
       const e = uriler.get(k);
       uriler.set(k, e ? { ...e, istek: e.istek + u.istek } : { ...u });
     }
+  }
   return {
     istek: trafikli.reduce((a, v) => a + v.req7d, 0),
     uriler: [...uriler.values()]
       .sort((a, b) => b.istek - a.istek || (a.yol < b.yol ? -1 : 1))
-      .slice(0, 3),
+      .slice(0, 3)
   };
 }
 const tekrarMetni = (t) =>
   t?.uriler.length ? t.uriler.map((u) => `${u.metot} ${u.yol}`).join(', ') : 'URI kaydı yok';
 const zamanMs = (x) => {
-  if (x == null || x === '') return null;
-  if (typeof x === 'number') return Number.isFinite(x) ? x : null;
+  if (x == null || x === '') {
+    return null;
+  }
+  if (typeof x === 'number') {
+    return Number.isFinite(x) ? x : null;
+  }
   const t = x instanceof Date ? x.getTime() : Date.parse(String(x));
   return Number.isFinite(t) ? t : null;
 };
@@ -187,7 +202,9 @@ const tarihStr = (x) => {
   return t == null ? null : new Date(t).toISOString().slice(0, 10);
 };
 const gunNo = (d) => {
-  if (!d) return null;
+  if (!d) {
+    return null;
+  }
   const t = Date.parse(`${String(d).slice(0, 10)}T00:00:00Z`);
   return Number.isFinite(t) ? Math.floor(t / GUN_MS) : null;
 };
@@ -233,11 +250,17 @@ function hedefAyristir(t) {
   const s = String(t == null ? '' : t).trim();
   // '~' gecerli bir hostta yoktur: kesme eki ya da tasma jetonu ('~TRUNC' host[:port]
   // desenine UYAR ve portsuz bir "hedef" sanilirdi). Hedef DEGIL.
-  if (!s || s.includes('~')) return null;
+  if (!s || s.includes('~')) {
+    return null;
+  }
   const m6 = /^\[([0-9A-Fa-f:.]+)\](?::(\d+))?$/.exec(s);
-  if (m6) return { host: m6[1].toLowerCase(), port: m6[2] ? Number(m6[2]) : null };
+  if (m6) {
+    return { host: m6[1].toLowerCase(), port: m6[2] ? Number(m6[2]) : null };
+  }
   const m = s.match(/^\[?([^\]:]+)\]?(?::(\d+))?$/);
-  if (m) return { host: shortHost(m[1]), port: m[2] ? Number(m[2]) : null };
+  if (m) {
+    return { host: shortHost(m[1]), port: m[2] ? Number(m[2]) : null };
+  }
   return null;
 }
 
@@ -257,7 +280,9 @@ function parseTargets(text) {
  * kodlanmamis '@' iceren parolanin kuyrugu da kalmasin.
  */
 function hedefUserinfoSil(text) {
-  if (text == null) return text;
+  if (text == null) {
+    return text;
+  }
   return String(text)
     .split(',')
     .map((t) => t.replace(/^[^,]*@/, ''))
@@ -291,14 +316,15 @@ function hedefListesi(raw) {
   const eksik = hepsi.some((p) => p.includes('~') && !dinamikMi(p));
   // gosterim: sira korunur (tarayici jetonu basa yazar); kesik parca yerine sonda '~'
   const gosterim = (() => {
-    if (eksik || dinamik)
+    if (eksik || dinamik) {
       return [
         ...hepsi
           .map((p) => p.trim())
           .filter((p) => p && (!p.includes('~') || dinamikMi(p)))
           .map((p) => (dinamikMi(p) ? DINAMIK_JETON : p)),
-        ...(eksik ? ['~'] : []),
+        ...(eksik ? ['~'] : [])
       ].join(',');
+    }
     return temiz;
   })();
   return { parcalar, eksik, dinamik, gosterim };
@@ -319,8 +345,12 @@ const erisimKaynakli = (detail) => ERISIM_DESENI.test(String(detail || ''));
 
 /** Web urununun calisma durumu (ps): "kontrol olculemedi" bulgusunun once bunu soylemesi gerekir. */
 function calismaDurumu(w) {
-  if (w.running) return 'ürün ÇALIŞIYOR (süreç görüldü)';
-  if (w.runningKnown) return 'ürün çalışmıyor (süreç yok)';
+  if (w.running) {
+    return 'ürün ÇALIŞIYOR (süreç görüldü)';
+  }
+  if (w.runningKnown) {
+    return 'ürün çalışmıyor (süreç yok)';
+  }
   return 'ürünün çalışıp çalışmadığı ölçülemedi (süreç listesi görünmüyor)';
 }
 
@@ -332,17 +362,17 @@ function calismaDurumu(w) {
 const ERISIM_NEDENLERI = [
   [
     /cannot open shared object file/i,
-    'kontrol, çalışan sunucunun kütüphane yolunu göremedi (ör. libssl) — config hatası değil, kontrol ortamı eksik',
+    'kontrol, çalışan sunucunun kütüphane yolunu göremedi (ör. libssl) — config hatası değil, kontrol ortamı eksik'
   ],
   [
     /Could not open configuration file/i,
-    'kontrol varsayılan config dosyasını bulamadı — ürün başka bir config / kurulum yoluyla çalışıyor',
+    'kontrol varsayılan config dosyasını bulamadı — ürün başka bir config / kurulum yoluyla çalışıyor'
   ],
   [
     /SSL0227E|GSK|key database|certificate|could not open SSL|BIO_new_file/i,
-    'www sertifika / anahtar deposunu okuyamadı',
+    'www sertifika / anahtar deposunu okuyamadı'
   ],
-  [/Permission denied|\(13\)|Operation not permitted/i, 'www bir dosyaya erişemedi (yetki)'],
+  [/Permission denied|\(13\)|Operation not permitted/i, 'www bir dosyaya erişemedi (yetki)']
 ];
 function erisimNedeni(ham) {
   const t = String(ham || '');
@@ -379,9 +409,15 @@ function envanterEslestir(apps, jvms) {
   const adlar = new Map();
   for (const a of apps || []) {
     const ad = L(a?.app);
-    if (!ad) continue;
-    if (!adlar.has(ad)) adlar.set(ad, { domainler: new Set(), jvms: [], tur: null });
-    if (L(a.domain)) adlar.get(ad).domainler.add(L(a.domain));
+    if (!ad) {
+      continue;
+    }
+    if (!adlar.has(ad)) {
+      adlar.set(ad, { domainler: new Set(), jvms: [], tur: null });
+    }
+    if (L(a.domain)) {
+      adlar.get(ad).domainler.add(L(a.domain));
+    }
   }
   const alinan = new Set();
   for (const [ad, x] of adlar) {
@@ -393,43 +429,60 @@ function envanterEslestir(apps, jvms) {
     }
   }
   const domainSayisi = new Map();
-  for (const x of adlar.values())
-    for (const d of x.domainler) domainSayisi.set(d, (domainSayisi.get(d) || 0) + 1);
+  for (const x of adlar.values()) {
+    for (const d of x.domainler) {
+      domainSayisi.set(d, (domainSayisi.get(d) || 0) + 1);
+    }
+  }
   const SIRA = ['ad-sayi', 'grup', 'domain'];
   const talep = new Map();
   for (const [ad, x] of adlar) {
-    if (x.tur) continue;
+    if (x.tur) {
+      continue;
+    }
     // Son ek 1-3 hane (APP2024 bir yil / baska uygulama, numara degil). Ad rakamla bitiyorsa ayirac
     // ZORUNLU: APP1 + 2 = APP12 ile APP + 12 ayirt edilemez (APP1 -> APP1-2 / APP1_02 eslesir).
     const sayiRe = new RegExp(
-      `^${regexKacis(ad)}${/[0-9]$/.test(ad) ? '[-_.]' : '[-_.]?'}[0-9]{1,3}$`,
+      `^${regexKacis(ad)}${/[0-9]$/.test(ad) ? '[-_.]' : '[-_.]?'}[0-9]{1,3}$`
     );
     for (const j of taranan) {
-      if (alinan.has(j)) continue;
+      if (alinan.has(j)) {
+        continue;
+      }
       const g = L(j.group);
       let tur = null;
-      if (sayiRe.test(L(j.name))) tur = 'ad-sayi';
-      else if (g && (g === ad || g === `${ad}_group` || g === `${ad}-group`)) tur = 'grup';
-      else if (g && x.domainler.has(g) && domainSayisi.get(g) === 1) tur = 'domain';
-      if (!tur) continue;
+      if (sayiRe.test(L(j.name))) {
+        tur = 'ad-sayi';
+      } else if (g && (g === ad || g === `${ad}_group` || g === `${ad}-group`)) {
+        tur = 'grup';
+      } else if (g && x.domainler.has(g) && domainSayisi.get(g) === 1) {
+        tur = 'domain';
+      }
+      if (!tur) {
+        continue;
+      }
       const o = talep.get(j);
       // Daha uzun ad daha ozgul; esitlikte once gelen eslesme turu (ad-sayi > grup > domain).
       if (
         !o ||
         ad.length > o.ad.length ||
         (ad.length === o.ad.length && SIRA.indexOf(tur) < SIRA.indexOf(o.tur))
-      )
+      ) {
         talep.set(j, { ad, tur });
+      }
     }
   }
   for (const [j, { ad, tur }] of talep) {
     const x = adlar.get(ad);
     x.jvms.push(j);
     // Birden cok tur: en zayif olan yazilir (ekranda "neden eslesti" sorusunun durust cevabi).
-    if (!x.tur || SIRA.indexOf(tur) > SIRA.indexOf(x.tur)) x.tur = tur;
+    if (!x.tur || SIRA.indexOf(tur) > SIRA.indexOf(x.tur)) {
+      x.tur = tur;
+    }
   }
-  for (const x of adlar.values())
+  for (const x of adlar.values()) {
     x.jvms.sort((p, q) => (p.gen || 0) - (q.gen || 0) || L(p.name).localeCompare(L(q.name)));
+  }
   return (apps || []).map((a) => {
     const x = adlar.get(L(a?.app));
     return x ? { jvms: x.jvms, tur: x.tur } : { jvms: [], tur: null };
@@ -452,7 +505,7 @@ function assess(data, opts = {}) {
   const byHost = new Map();
   const H = (h) => {
     const k = shortHost(h);
-    if (!byHost.has(k))
+    if (!byHost.has(k)) {
       byHost.set(k, {
         host: k,
         scanned: true,
@@ -475,8 +528,9 @@ function assess(data, opts = {}) {
         vhosts: [],
         ips: [],
         sshd: null,
-        findings: [],
+        findings: []
       });
+    }
     return byHost.get(k);
   };
   for (const r of data.hosts || []) {
@@ -499,7 +553,7 @@ function assess(data, opts = {}) {
     h.sockVisibility = nz(r.sock_visibility) ? U(r.sock_visibility) : null;
     h.loadedAt = zamanMs(r.loaded_at);
   }
-  for (const r of data.init || [])
+  for (const r of data.init || []) {
     H(r.host).init.push({
       root: r.root,
       file: r.file,
@@ -508,9 +562,10 @@ function assess(data, opts = {}) {
       status: U(r.status),
       majority: null,
       majorityCount: 0,
-      variantCount: 0,
+      variantCount: 0
     });
-  for (const r of data.jboss || [])
+  }
+  for (const r of data.jboss || []) {
     H(r.host).jboss.push({
       gen: Number(r.gen),
       hostName: r.host_name || '',
@@ -519,8 +574,9 @@ function assess(data, opts = {}) {
       // serbest metin alanlari maskeli (kural 9, ucuncu katman)
       note: maskText(r.note || ''),
       cliRunAs: nz(r.cli_run_as),
-      cliRescue: nz(r.cli_rescue) == null ? null : maskText(r.cli_rescue),
+      cliRescue: nz(r.cli_rescue) == null ? null : maskText(r.cli_rescue)
     });
+  }
   const portListesi = (s) =>
     String(s || '')
       .split(',')
@@ -554,14 +610,19 @@ function assess(data, opts = {}) {
       vhosts: [],
       req24h: null,
       req7d: null,
-      matchKind: null,
+      matchKind: null
     };
-    if (r.jvm_arg_status !== undefined) j.jvmArgStatus = nz(r.jvm_arg_status);
+    if (r.jvm_arg_status !== undefined) {
+      j.jvmArgStatus = nz(r.jvm_arg_status);
+    }
     // PARAMETRE FARKI (2026-11-06): filo sorgusu agir jvm_arg_diff metnini DEGIL yalniz hafif
     // isaretini getirir (index.cjs ARG_FARK_IFADE): 0 fark yok, 1 fark var, 2 olculemedi ('reason=').
-    if (r.jvm_arg_fark !== undefined)
+    if (r.jvm_arg_fark !== undefined) {
       j.argFark = r.jvm_arg_fark == null ? null : Number(r.jvm_arg_fark);
-    if (r.jvm_args_src !== undefined) j.jvmArgsSrc = nz(r.jvm_args_src);
+    }
+    if (r.jvm_args_src !== undefined) {
+      j.jvmArgsSrc = nz(r.jvm_args_src);
+    }
     // SUREC BASLANGICI (2026-11-14, Toplu Restart): restart kaniti icin restart ONCESI ve SONRASI tarama degeri
     // karsilastirilir (Date.now ile DEGIL). Bos / sayi degilse null.
     if (r.process_start_epoch !== undefined) {
@@ -572,10 +633,15 @@ function assess(data, opts = {}) {
           : ps;
     }
     // AGIR KOLONLAR yalniz tek sunucu ayrintisinda gelir; geldiyse beyaz liste maskesi.
-    if (r.jvm_args !== undefined) j.jvmArgs = maskJvmArgs(nz(r.jvm_args));
-    if (r.configured_jvm_args !== undefined)
+    if (r.jvm_args !== undefined) {
+      j.jvmArgs = maskJvmArgs(nz(r.jvm_args));
+    }
+    if (r.configured_jvm_args !== undefined) {
       j.configuredJvmArgs = maskJvmArgs(nz(r.configured_jvm_args));
-    if (r.jvm_arg_diff !== undefined) j.jvmArgDiff = maskJvmArgDiff(nz(r.jvm_arg_diff));
+    }
+    if (r.jvm_arg_diff !== undefined) {
+      j.jvmArgDiff = maskJvmArgDiff(nz(r.jvm_arg_diff));
+    }
     H(r.host).jvms.push(j);
   }
   // HAM detail yalniz siniflandirma ve "line N of F" ayristirmasi icin tutulur; disariya
@@ -597,7 +663,7 @@ function assess(data, opts = {}) {
       runAs: nz(r.run_as) ? L(r.run_as) : null,
       checkRc: r.check_rc == null || r.check_rc === '' ? null : Number(r.check_rc),
       vhostTrust: nz(r.vhost_trust) ? U(r.vhost_trust) : null,
-      runningSrc: wSrc,
+      runningSrc: wSrc
     };
     webHam.set(w, String(r.detail || ''));
     H(r.host).web.push(w);
@@ -640,7 +706,7 @@ function assess(data, opts = {}) {
       // tespit edilen imzalar. NULL (eski satir) / -1 = olculemedi -> vhost eskisi gibi ACTIVE okunur.
       repeat7d: r.repeat_7d == null || r.repeat_7d === '' ? null : Number(r.repeat_7d),
       repeatUris: tekrarUrileri(r.repeat_uris),
-      jvm: null,
+      jvm: null
     };
     vhostHedef.set(v, hl);
     H(r.host).vhosts.push(v);
@@ -649,21 +715,25 @@ function assess(data, opts = {}) {
   // hic yazilamamis sunucu "taramada yok" olarak kalir (hazirlikta notScanned).
   for (const r of data.loadIssues || []) {
     const k = shortHost(r.host);
-    if (!k || !byHost.has(k)) continue;
+    if (!k || !byHost.has(k)) {
+      continue;
+    }
     byHost.get(k).loadIssues.push({
       scanDate: tarihStr(r.scan_date),
       issue: U(r.issue),
       detail: maskText(r.detail || ''),
-      runAt: zamanMs(r.run_at),
+      runAt: zamanMs(r.run_at)
     });
   }
   // Sunucu basina yalniz EN YENI kosunun (en buyuk run_at) satirlari gecerlidir.
   for (const h of byHost.values()) {
     const enYeni = h.loadIssues.reduce(
       (a, x) => (x.runAt != null && x.runAt > a ? x.runAt : a),
-      -1,
+      -1
     );
-    if (enYeni >= 0) h.loadIssues = h.loadIssues.filter((x) => x.runAt === enYeni);
+    if (enYeni >= 0) {
+      h.loadIssues = h.loadIssues.filter((x) => x.runAt === enYeni);
+    }
   }
   // ── Ortam (2026-09-22): dbo.Inventory.env; yoksa sunucu adindan (…P\d = prod). Non-Prod/Prod kirilimi.
   const ENV_TR = {
@@ -674,18 +744,24 @@ function assess(data, opts = {}) {
     ALPHA: 'ALPHA',
     ODM: 'ODM',
     DEV: 'DEV',
-    EDU: 'EDU',
+    EDU: 'EDU'
   };
   const envByHost = new Map();
   for (const r of data.invEnv || []) {
     const k = shortHost(r.host);
     const v = ENV_TR[U(r.env)] || null;
-    if (k && v) envByHost.set(k, v);
+    if (k && v) {
+      envByHost.set(k, v);
+    }
   }
   const envOf = (host) => {
-    if (envByHost.has(host)) return envByHost.get(host);
+    if (envByHost.has(host)) {
+      return envByHost.get(host);
+    }
     const m = /^[A-Z]{4,6}?(A?)([DTQPO])\d+$/.exec(host);
-    if (m) return { D: 'DEV', T: 'TEST', Q: 'QA', P: 'PROD', O: 'ODM' }[m[2]] || 'BILINMIYOR';
+    if (m) {
+      return { D: 'DEV', T: 'TEST', Q: 'QA', P: 'PROD', O: 'ODM' }[m[2]] || 'BILINMIYOR';
+    }
     return 'BILINMIYOR';
   };
 
@@ -693,8 +769,12 @@ function assess(data, opts = {}) {
   const appsByHost = new Map();
   for (const r of data.mwApps || []) {
     const k = shortHost(r.host);
-    if (!k) continue;
-    if (!appsByHost.has(k)) appsByHost.set(k, []);
+    if (!k) {
+      continue;
+    }
+    if (!appsByHost.has(k)) {
+      appsByHost.set(k, []);
+    }
     appsByHost.get(k).push({
       app: String(r.app || '').trim(),
       status: L(r.status),
@@ -706,41 +786,51 @@ function assess(data, opts = {}) {
         .map((x) => L(x)),
       domain: String(r.domain || '').trim(),
       tier: r.tier == null ? null : String(r.tier),
-      env: ENV_TR[U(r.env)] || null,
+      env: ENV_TR[U(r.env)] || null
     });
   }
 
-  for (const r of data.sshd || [])
+  for (const r of data.sshd || []) {
     H(r.host).sshd = {
       maxSessions: r.max_sessions == null ? null : Number(r.max_sessions),
       maxStartups: r.max_startups || '',
-      activeSessions: r.active_sessions == null ? null : Number(r.active_sessions),
+      activeSessions: r.active_sessions == null ? null : Number(r.active_sessions)
     };
-  for (const r of data.ips || [])
+  }
+  for (const r of data.ips || []) {
     H(r.host).ips.push({
       ip: r.ip,
       iface: r.iface || '',
       usedBy: L(r.used_by) || 'none',
       // SUNUCU_RETIRE_ADAYI (2026-11-28): bos used_by 'none' okunur ama OLCULMUS degildir.
       usedByOlculdu: Boolean(L(r.used_by)),
-      primary: Number(r.is_primary) === 1,
+      primary: Number(r.is_primary) === 1
     });
+  }
 
   // Envanter <-> CLI birlestirme: CLI'da olmayan uygulamalar envanterden eklenir (kaynak isaretli),
   // ikisinde de varsa celiski (calisiyor/kapali ya da auto-start) BULGU olarak isaretlenir.
   // Envanterdeki urunler (dbo.Inventory) - tarama sonucundan AYRI tutulur (kullanici, 2026-09-24)
   const invProductsByHost = new Map();
   for (const r of data.invEnv || []) {
-    if (!r?.host) continue;
+    if (!r?.host) {
+      continue;
+    }
     const k = U(shortHost(r.host));
-    if ((r.invProducts || []).length) invProductsByHost.set(k, r.invProducts);
+    if ((r.invProducts || []).length) {
+      invProductsByHost.set(k, r.invProducts);
+    }
   }
   for (const h of byHost.values()) {
     h.invProducts = invProductsByHost.get(U(h.host)) || [];
     h.env = envOf(h.host);
     h.envGroup = (() => {
-      if (h.env === 'PROD') return 'Production';
-      if (h.env === 'BILINMIYOR') return 'Bilinmiyor';
+      if (h.env === 'PROD') {
+        return 'Production';
+      }
+      if (h.env === 'BILINMIYOR') {
+        return 'Bilinmiyor';
+      }
       return 'Non-Production';
     })();
     // JBOSS OLMAYAN SUNUCU (kullanici, 2026-09-24): "JBoss olmayan sunuculara bakmani istemiyorum".
@@ -769,8 +859,12 @@ function assess(data, opts = {}) {
       const invRunning = a.status === 'running';
       const invAuto = (() => {
         if (a.autoStarts.length) {
-          if (a.autoStarts.every((x) => x === 'true')) return 'true';
-          if (a.autoStarts.every((x) => x === 'false')) return 'false';
+          if (a.autoStarts.every((x) => x === 'true')) {
+            return 'true';
+          }
+          if (a.autoStarts.every((x) => x === 'false')) {
+            return 'false';
+          }
           return 'karisik';
         }
         return 'unknown';
@@ -788,19 +882,22 @@ function assess(data, opts = {}) {
         // OLCULEMEYEN calisma durumu envanterle "celisemez" (v3): running=0 + UNMEASURED
         // "kapali" demek degil.
         if (!coklu) {
-          if (a.status && hit.runningKnown !== false && hit.running !== invRunning)
+          if (a.status && hit.runningKnown !== false && hit.running !== invRunning) {
             hit.mismatch.push(
-              `durum: envanter ${a.status}, tarama ${hit.running ? 'çalışıyor' : 'kapalı'}`,
+              `durum: envanter ${a.status}, tarama ${hit.running ? 'çalışıyor' : 'kapalı'}`
             );
+          }
         } else {
-          if (a.status && olculen.length === es.jvms.length && grupCalisan > 0 !== invRunning)
+          if (a.status && olculen.length === es.jvms.length && grupCalisan > 0 !== invRunning) {
             hit.mismatch.push(
-              `durum: envanter ${a.status} (${a.app}), taramada ${grupCalisan}/${es.jvms.length} JVM çalışıyor`,
+              `durum: envanter ${a.status} (${a.app}), taramada ${grupCalisan}/${es.jvms.length} JVM çalışıyor`
             );
+          }
           // Bilgi notu: envanterin JVM sayisi ile eslesen tarama JVM'i sayisi farkli. Celiski DEGIL
           // (mismatch / "envanterle" sayacina girmez); uygulama basina TEK not (ilk eslesen JVM'de).
-          if (hi === 0 && a.jvmCount > 0 && a.jvmCount !== es.jvms.length)
+          if (hi === 0 && a.jvmCount > 0 && a.jvmCount !== es.jvms.length) {
             hit.invNot = `JVM sayısı: envanter ${a.jvmCount} (${a.app}), taramada eşleşen ${es.jvms.length} (${es.jvms.map((x) => x.name).join(', ')})`;
+          }
         }
         // TANIMSIZ SUREC (T2-C2, tur 3 #8): cfg_src=UNAVAILABLE satirinda tanim kaynagi OKUNDU
         // ve bu JVM orada YOK. Yetkili kaynagin "tanimsiz" kaniti, yetkisiz envanterin
@@ -814,8 +911,9 @@ function assess(data, opts = {}) {
           invAuto !== 'karisik' &&
           hit.autoStart !== 'unknown' &&
           hit.autoStart !== invAuto
-        )
+        ) {
           hit.mismatch.push(`auto-start: envanter ${invAuto}, tarama ${hit.autoStart}`);
+        }
         // CLI auto-start okuyamadiysa ENVANTER kazanir (kullanici: "JVM bilgisi envanterden gelsin").
         // YALNIZ birebir ad eslemesinde: numarali / grup / domain eslemesinde envanter degeri UYGULAMA
         // duzeyindedir, tek JVM'in auto-start'i degildir; o JVM'e yazilirsa REBOOT_RISK /
@@ -825,18 +923,26 @@ function assess(data, opts = {}) {
           hit.autoStartSource = 'envanter';
           // Envanter de cevap veremediyse SEBEBI yaz: "karisik" demek, ayni uygulamanin
           // JVM'lerinden bazisi true bazisi false demektir - tek bir cevap UYDURULMAZ.
-          if (invAuto === 'karisik') hit.autoStartReason = 'envanter-celiskili';
-        } else hit.autoStartSource = hit.autoStartSource || 'cli';
+          if (invAuto === 'karisik') {
+            hit.autoStartReason = 'envanter-celiskili';
+          }
+        } else {
+          hit.autoStartSource = hit.autoStartSource || 'cli';
+        }
         // Ne CLI ne envanter: sebep "ikisi de okunamadi".
-        if (hit.autoStart === 'unknown' && !hit.autoStartReason)
+        if (hit.autoStart === 'unknown' && !hit.autoStartReason) {
           hit.autoStartReason = invAuto === 'unknown' ? 'envanterde-yok' : 'cli-okunamadi';
+        }
       }
       // YALNIZ ENVANTERDE: taramada bu uygulamayi tasiyan JVM yok. Satir BILGI icin kalir (gen 0
       // uyumluluk icin), ama tarama JVM'i DEGILDIR: yalnizEnvanter / source 'envanter' olan satirda
       // eylem, retire adayi, kopya grubu ve tarama sayaci uretilmez; ekran "JBoss 0" yerine
       // "yalniz envanterde" yazar. Ayni uygulamanin ikinci envanter satiri (baska domain) ikinci satir
       // uretmez.
-      if (!es.jvms.length && !h.jvms.some((j) => j.source === 'envanter' && L(j.name) === L(a.app)))
+      if (
+        !es.jvms.length &&
+        !h.jvms.some((j) => j.source === 'envanter' && L(j.name) === L(a.app))
+      ) {
         h.jvms.push({
           yalnizEnvanter: true,
           gen: 0,
@@ -865,31 +971,44 @@ function assess(data, opts = {}) {
           mismatch: [],
           autoStartSource: 'envanter',
           autoStartReason: (() => {
-            if (invAuto === 'karisik') return 'envanter-celiskili';
-            if (invAuto === 'unknown') return 'envanterde-yok';
+            if (invAuto === 'karisik') {
+              return 'envanter-celiskili';
+            }
+            if (invAuto === 'unknown') {
+              return 'envanterde-yok';
+            }
             return null;
-          })(),
+          })()
         });
+      }
     }
-    for (const j of h.jvms) if (!j.source) j.source = 'cli';
+    for (const j of h.jvms) {
+      if (!j.source) {
+        j.source = 'cli';
+      }
+    }
     // TANIMSIZ SUREC (T2-C2): cfg_src=UNAVAILABLE = tanim kaynagi (CLI listesi ya da host XML)
     // OKUNDU ama ps'te calisan bu JVM orada tanimli degil. auto-start'in bilinmemesinin sebebi
     // "CLI cevap vermedi" DEGIL, tanimin olmamasidir; envanter sebepleri de bunu ortmez.
     // Tanimi olmayan JVM'in auto-start degeri de YOKTUR (tur 3 #8): tarayici ya da envanter
     // ne derse desin deger 'unknown' kalir; REBOOT_RISK / STOPPED_AUTOSTART_ON uretilmez.
-    for (const j of h.jvms)
+    for (const j of h.jvms) {
       if (j.source === 'cli' && j.cfgSrc === 'UNAVAILABLE') {
         j.autoStart = 'unknown';
         j.autoStartReason = 'tanimsiz-surec';
       }
+    }
     // DOMAIN KAPALI (hcKapali): o nesilde auto-start canli okunamaz / yazilamaz (server_hub_fix.sh
     // "host controller'a baglanilamadi ... HICBIR SEY DEGISMEDI"). JVM isaretlenir; bulgu dongusu
     // JVM bazinda STOPPED_AUTOSTART_ON ve auto-start eylemi uretmez, yerine sunucu+nesil basina tek
     // JBOSS_DOMAIN_DOWN yazar. Yazma kapisi (autostart-dogrulama.cjs jvmAutoStartKapisi) da bu isarete bakar.
     const kapaliNesil = new Set(h.jboss.filter(hcKapali).map((b) => b.gen));
     h.jbossDomainKapali = [...kapaliNesil].sort((x, y) => x - y);
-    for (const j of h.jvms)
-      if (j.source === 'cli' && kapaliNesil.has(Number(j.gen))) j.domainKapali = true;
+    for (const j of h.jvms) {
+      if (j.source === 'cli' && kapaliNesil.has(Number(j.gen))) {
+        j.domainKapali = true;
+      }
+    }
   }
 
   // ── JVM <-> vhost eslemesi ──────────────────────────────────────────────────────
@@ -903,14 +1022,20 @@ function assess(data, opts = {}) {
   // Istek sayilari taramadan gelir ve hc.jsp/hc.html ZATEN haric tutulur (count_log: hc ayri
   // sayilir, r24/r7'ye girmez); access log yolu VHOST kaydinda accessLog alanindadir.
   const allVhosts = [];
-  for (const h of byHost.values()) for (const v of h.vhosts) allVhosts.push({ host: h.host, v });
+  for (const h of byHost.values()) {
+    for (const v of h.vhosts) {
+      allVhosts.push({ host: h.host, v });
+    }
+  }
   // Web-App kuralinin bekledigi indeks: SUNUCU -> vhost listesi (buyuk harf anahtar).
   // Sertifika envanteri yerine BU TARAMANIN vhost'lari kullanilir; trafik sayilari da ayni
   // kayittan gelsin diye her girdi kendi vhost'una geri referans tasir.
   const vhostIndex = new Map();
   for (const { host, v } of allVhosts) {
     const k = U(host);
-    if (!vhostIndex.has(k)) vhostIndex.set(k, []);
+    if (!vhostIndex.has(k)) {
+      vhostIndex.set(k, []);
+    }
     const [vip, vport] = String(v.listen || '').split(':');
     vhostIndex.get(k).push({
       host,
@@ -920,7 +1045,7 @@ function assess(data, opts = {}) {
       confFile: v.confFile || '',
       product: v.product || '',
       __host: host,
-      __v: v,
+      __v: v
     });
   }
   // ── Envanter sunuculari (v3) ─────────────────────────────────────────────────────
@@ -930,7 +1055,9 @@ function assess(data, opts = {}) {
   const envanterHostlari = new Set();
   for (const r of data.invEnv || []) {
     const k = U(shortHost(r.host));
-    if (k) envanterHostlari.add(k);
+    if (k) {
+      envanterHostlari.add(k);
+    }
   }
 
   // ── PROXY HEDEFI COZUMLEMESI (C1, EK-3 kapsami) ──────────────────────────────────
@@ -948,22 +1075,31 @@ function assess(data, opts = {}) {
   // olmayan sunucuya cozulen hedef (sonrakiHop, asagida) de hedefi bilinmeyendir.
   const YEREL_HEDEF = new Set(['localhost', 'ip6-localhost', '::1', '0:0:0:0:0:0:0:1', '0.0.0.0']);
   const ipSahipleri = new Map();
-  for (const h of byHost.values())
+  for (const h of byHost.values()) {
     for (const x of h.ips) {
       const ip = String(x.ip || '')
         .trim()
         .toLowerCase();
-      if (!ip) continue;
-      if (!ipSahipleri.has(ip)) ipSahipleri.set(ip, new Set());
+      if (!ip) {
+        continue;
+      }
+      if (!ipSahipleri.has(ip)) {
+        ipSahipleri.set(ip, new Set());
+      }
       ipSahipleri.get(ip).add(h.host);
     }
+  }
   const ipMi = (s) => /^\d+\.\d+\.\d+\.\d+$/.test(s) || s.includes(':');
   const hedefSunucu = (webHost, hedefHost) => {
     const s = String(hedefHost || '')
       .trim()
       .toLowerCase();
-    if (!s) return null;
-    if (YEREL_HEDEF.has(s) || /^127\./.test(s)) return webHost;
+    if (!s) {
+      return null;
+    }
+    if (YEREL_HEDEF.has(s) || /^127\./.test(s)) {
+      return webHost;
+    }
     if (ipMi(s)) {
       const k = ipSahipleri.get(s);
       return k?.size === 1 ? [...k][0] : null;
@@ -978,14 +1114,18 @@ function assess(data, opts = {}) {
   // JVM'SIZ (ya da taranmamis) sunucuya cozulen hedefler: karar tazelik/olcum hesaplandiktan
   // sonra verilir (asagida, sonrakiHop).
   const jvmsizHedefler = [];
-  for (const h of byHost.values()) h.bilinmeyenHedef = [];
+  for (const h of byHost.values()) {
+    h.bilinmeyenHedef = [];
+  }
   for (const { host, v } of allVhosts) {
     const w = byHost.get(host);
     const perHost = new Map();
     const hl = vhostHedef.get(v) || { parcalar: [], dinamik: false };
     for (const parca of hl.parcalar) {
       // unix soketi web sunucusunun kendi yerel surecidir (JBoss unix soketi dinlemez)
-      if (/^unix:/i.test(parca)) continue;
+      if (/^unix:/i.test(parca)) {
+        continue;
+      }
       const t = hedefAyristir(parca);
       const th = t ? hedefSunucu(host, t.host) : null;
       if (!th) {
@@ -994,7 +1134,7 @@ function assess(data, opts = {}) {
           target: parca,
           port: t ? t.port : null,
           tur: 'HEDEF',
-          neden: 'COZULEMEDI',
+          neden: 'COZULEMEDI'
         });
         continue;
       }
@@ -1002,8 +1142,12 @@ function assess(data, opts = {}) {
       // JVM'in kendi sunucusunda calisir): trafik ancak o sunucudaki olculmus bir vhost onu
       // yeniden sayarsa kaybolmaz.
       const ts = byHost.get(th);
-      if (!ts?.jvms.length) jvmsizHedefler.push({ w, v, target: parca, port: t.port, th });
-      if (!perHost.has(th)) perHost.set(th, []);
+      if (!ts?.jvms.length) {
+        jvmsizHedefler.push({ w, v, target: parca, port: t.port, th });
+      }
+      if (!perHost.has(th)) {
+        perHost.set(th, []);
+      }
       perHost.get(th).push(t.port);
     }
     // DINAMIK proxy (#6): hedef kaydi birakmayan mekanizma ('~DYNAMIC'); liste tam ama trafigin
@@ -1013,18 +1157,23 @@ function assess(data, opts = {}) {
     // daha once yuklenmis satir '' tasiyabilir - o '' "proxy yok" DEGILDIR. Neden ayri tutulur:
     // metin "hedef kaydi yok" degil "conf okunamadi" demeli (kural 6).
     const confOkunamadi = v.trafficReason === 'CONF_UNREADABLE';
-    if (hl.dinamik || confOkunamadi)
+    if (hl.dinamik || confOkunamadi) {
       w.bilinmeyenHedef.push({
         v,
         target: hl.dinamik ? DINAMIK_JETON : null,
         port: null,
         tur: 'HEDEF',
-        neden: confOkunamadi ? 'CONF_OKUNAMADI' : 'DINAMIK',
+        neden: confOkunamadi ? 'CONF_OKUNAMADI' : 'DINAMIK'
       });
+    }
     // KESIK liste (C4): kesilen kisimda hangi sunucu:port oldugu bilinmez
-    if (v.targetsTruncated) w.bilinmeyenHedef.push({ v, target: '~', port: null, tur: 'EKSIK' });
+    if (v.targetsTruncated) {
+      w.bilinmeyenHedef.push({ v, target: '~', port: null, tur: 'EKSIK' });
+    }
     for (const [th, ports] of perHost) {
-      if (!proxyIdx.has(th)) proxyIdx.set(th, []);
+      if (!proxyIdx.has(th)) {
+        proxyIdx.set(th, []);
+      }
       proxyIdx.get(th).push({ host, v, ports });
     }
   }
@@ -1032,7 +1181,7 @@ function assess(data, opts = {}) {
   // ── TAZELIK (v3) ─────────────────────────────────────────────────────────────────
   const latestScan = [...byHost.values()].reduce(
     (a, h) => (h.scanDate && (!a || h.scanDate > a) ? h.scanDate : a),
-    null,
+    null
   );
   const latestGun = gunNo(latestScan);
   const nowGun = Math.floor(now / GUN_MS);
@@ -1048,11 +1197,11 @@ function assess(data, opts = {}) {
         x.issue !== 'DUPLICATE_ROWS_DROPPED' &&
         (h.loadedAt != null
           ? x.runAt != null && x.runAt > h.loadedAt
-          : !!(x.scanDate && h.scanDate && x.scanDate > h.scanDate)),
+          : !!(x.scanDate && h.scanDate && x.scanDate > h.scanDate))
     );
     h.loadExcluded = h.loadExcludedIssues.length > 0;
     h.loadDuplicate = h.loadIssues.filter(
-      (x) => x.issue === 'HOST_DUPLICATE_SAME_MACHINE' && x.scanDate === h.scanDate,
+      (x) => x.issue === 'HOST_DUPLICATE_SAME_MACHINE' && x.scanDate === h.scanDate
     );
     const g = gunNo(h.scanDate);
     // TARAMADAN DUSEN (kullanici 2026-10-08: "artik varolmayan silinmis sunucularin da bilgisi
@@ -1078,14 +1227,14 @@ function assess(data, opts = {}) {
         (w) =>
           w.vhostTrust == null ||
           (w.vhostTrust === 'FULL' &&
-            (w.syntaxVerification == null || w.syntaxVerification === 'VERIFIED')),
+            (w.syntaxVerification == null || w.syntaxVerification === 'VERIFIED'))
       );
     // ENVANTERDEKI WEB URUNU TARAMADA YOK (C2; PRODUCT_NOT_SCANNED ile AYNI kosul): urun
     // standart disi yolda kurulu ya da yetki yuzunden gorulemedi. WEB satiri hic yoksa
     // every([]) true donerdi ve ayni Portal "olculemedi" dedigi sunucuyu katman kapisinda
     // "olculmus" sayardi.
     h.webUrunGorulmedi = (h.invProducts || []).filter(
-      (ip) => WEB_URUN.has(U(ip)) && !(h.products || []).some((x) => U(x).startsWith(U(ip))),
+      (ip) => WEB_URUN.has(U(ip)) && !(h.products || []).some((x) => U(x).startsWith(U(ip)))
     );
     h.measured =
       h.fresh &&
@@ -1097,9 +1246,15 @@ function assess(data, opts = {}) {
   /** Taranmis sunucu nesnesi; envanterde olup taranmamissa olculmemis yer tutucu; yoksa null. */
   const hostBilgi = (name) => {
     const k = U(shortHost(name));
-    if (!k) return null;
-    if (byHost.has(k)) return byHost.get(k);
-    if (!envanterHostlari.has(k)) return null;
+    if (!k) {
+      return null;
+    }
+    if (byHost.has(k)) {
+      return byHost.get(k);
+    }
+    if (!envanterHostlari.has(k)) {
+      return null;
+    }
     return {
       host: k,
       scanned: false,
@@ -1108,7 +1263,7 @@ function assess(data, opts = {}) {
       trustOk: false,
       measured: false,
       webLegacy: false,
-      loadExcluded: false,
+      loadExcluded: false
     };
   };
   const olculmus = (v) =>
@@ -1130,18 +1285,22 @@ function assess(data, opts = {}) {
       .map(Number);
   const sonrakiHop = (th, port) => {
     const t = byHost.get(th);
-    if (!t?.measured) return false;
+    if (!t?.measured) {
+      return false;
+    }
     return t.vhosts.some((x) => port == null || listenPortlari(x.listen).includes(port));
   };
-  for (const c of jvmsizHedefler)
-    if (!sonrakiHop(c.th, c.port))
+  for (const c of jvmsizHedefler) {
+    if (!sonrakiHop(c.th, c.port)) {
       c.w.bilinmeyenHedef.push({
         v: c.v,
         target: c.target,
         port: c.port,
         tur: 'HEDEF',
-        neden: byHost.has(c.th) ? 'JVMSIZ' : 'TARANMAMIS',
+        neden: byHost.has(c.th) ? 'JVMSIZ' : 'TARANMAMIS'
       });
+    }
+  }
 
   for (const h of byHost.values()) {
     for (const j of h.jvms) {
@@ -1151,8 +1310,11 @@ function assess(data, opts = {}) {
       for (const { host, v, ports } of proxyIdx.get(h.host) || []) {
         let kind = null;
         for (const p of ports) {
-          if (p == null) kind = kind || 'PROXY_HOST_ONLY';
-          else if (j.ports.includes(p) || cfgYetkili.includes(p)) kind = 'EXACT_JVM';
+          if (p == null) {
+            kind = kind || 'PROXY_HOST_ONLY';
+          } else if (j.ports.includes(p) || cfgYetkili.includes(p)) {
+            kind = 'EXACT_JVM';
+          }
         }
         if (kind) {
           j.vhosts.push({ host, v, kind });
@@ -1165,13 +1327,13 @@ function assess(data, opts = {}) {
       if (j.name) {
         const rel = matchWebForApp(
           { app: j.name, appHost: h.host, domain: j.domain || '' },
-          vhostIndex,
+          vhostIndex
         );
         j.webMatch = {
           tier: rel.tier,
           how: rel.how,
           webHost: rel.webHostCandidate,
-          vhostsOnWebHost: rel.vhostCountOnHost,
+          vhostsOnWebHost: rel.vhostCountOnHost
         };
         if (!j.vhosts.length) {
           if (rel.matched) {
@@ -1184,7 +1346,9 @@ function assess(data, opts = {}) {
             const needle = L(j.name);
             const cands = new Set([U(h.host), U(rel.webHostCandidate || '')].filter(Boolean));
             for (const { host, v } of allVhosts) {
-              if (!cands.has(U(host))) continue;
+              if (!cands.has(U(host))) {
+                continue;
+              }
               if (L(v.aliases).includes(needle)) {
                 j.vhosts.push({ host, v, kind: 'ALIAS' });
                 j.matchKind = 'alias';
@@ -1193,7 +1357,9 @@ function assess(data, opts = {}) {
           }
         }
       }
-      for (const m of j.vhosts) m.v.jvm = `${h.host}/${j.name}`;
+      for (const m of j.vhosts) {
+        m.v.jvm = `${h.host}/${j.name}`;
+      }
       j.mapping = j.vhosts.length
         ? MAPPING_SIRASI.find((k) => j.vhosts.some((m) => m.kind === k)) || 'NOT_MAPPED'
         : 'NOT_MAPPED';
@@ -1202,10 +1368,16 @@ function assess(data, opts = {}) {
       // sunucularina bakiyordu; proxy eslesmesinde asil web sunucusu (webHostOf) hic
       // incelenmiyordu (NONE guvenli sunucu kanitsiz "7 gundur istek yok" uretebilirdi).
       const gate = new Set([U(h.host)]);
-      for (const m of j.vhosts) gate.add(U(shortHost(m.host)));
+      for (const m of j.vhosts) {
+        gate.add(U(shortHost(m.host)));
+      }
       // TUM 3-tier adaylari (A->W ve son harf P, 2026-10-12): kapi kumesi genisledikce daha temkinli.
-      for (const wh of webHostAdaylari(h.host)) gate.add(U(shortHost(wh)));
-      if (j.webMatch?.webHost) gate.add(U(shortHost(j.webMatch.webHost)));
+      for (const wh of webHostAdaylari(h.host)) {
+        gate.add(U(shortHost(wh)));
+      }
+      if (j.webMatch?.webHost) {
+        gate.add(U(shortHost(j.webMatch.webHost)));
+      }
       j.gateHosts = [...gate];
       j.trustBad = j.gateHosts.some((n) => {
         const b = hostBilgi(n);
@@ -1218,19 +1390,23 @@ function assess(data, opts = {}) {
       const mapped = j.vhosts;
       const olc = mapped.filter((m) => olculmus(m.v));
       let ts;
-      if (olc.some((m) => m.v.req7d > 0)) ts = 'ACTIVE';
-      else if (mapped.length && olc.length === mapped.length && !j.trustBad)
+      if (olc.some((m) => m.v.req7d > 0)) {
+        ts = 'ACTIVE';
+      } else if (mapped.length && olc.length === mapped.length && !j.trustBad) {
         ts = 'NO_RECENT_TRAFFIC';
-      else if (!mapped.length) ts = j.trustBad ? 'UNVERIFIED' : 'NOT_MAPPED';
-      else if (
+      } else if (!mapped.length) {
+        ts = j.trustBad ? 'UNVERIFIED' : 'NOT_MAPPED';
+      } else if (
         mapped.some(
           (m) =>
             m.v.trafficState === 'UNREADABLE' ||
-            (m.v.trafficState == null && (m.v.req7d == null || m.v.req7d < 0)),
+            (m.v.trafficState == null && (m.v.req7d == null || m.v.req7d < 0))
         )
-      )
+      ) {
         ts = 'UNREADABLE';
-      else ts = 'UNVERIFIED';
+      } else {
+        ts = 'UNVERIFIED';
+      }
       j.trafficState = ts;
       // YALNIZ TEKRAR EDEN ISTEK (2026-11-18): trafigi olan her olculmus vhost'a 7 gundur yalniz saglik
       // kontrolu benzeri istek geliyor. ts ACTIVE KALIR (sayim degismez); retire icin ayri, SUPHELI etiket.
@@ -1258,15 +1434,27 @@ function assess(data, opts = {}) {
   for (const h of byHost.values()) {
     const sahipli = new Set();
     for (const j of h.jvms) {
-      if (j.running && j.runningKnown !== false) for (const p of j.ports) sahipli.add(p);
-      if (j.cfgPortsAuth) for (const p of j.cfgPorts) sahipli.add(p);
+      if (j.running && j.runningKnown !== false) {
+        for (const p of j.ports) {
+          sahipli.add(p);
+        }
+      }
+      if (j.cfgPortsAuth) {
+        for (const p of j.cfgPorts) {
+          sahipli.add(p);
+        }
+      }
     }
     const liste = [];
     for (const { host, v, ports } of proxyIdx.get(h.host) || []) {
       const w = byHost.get(host);
-      if (!w?.fresh) continue;
+      if (!w?.fresh) {
+        continue;
+      }
       for (const p of ports) {
-        if (p == null || sahipli.has(p)) continue;
+        if (p == null || sahipli.has(p)) {
+          continue;
+        }
         liste.push({
           host,
           serverName: v.serverName || '',
@@ -1276,7 +1464,7 @@ function assess(data, opts = {}) {
           req7d: v.req7d,
           trafficState: v.trafficState,
           trafik: !olculmus(v) || v.req7d > 0,
-          v,
+          v
         });
       }
     }
@@ -1308,17 +1496,31 @@ function assess(data, opts = {}) {
    * PORT turundaki kapi (atfedilemeyenTrafik) degismedi: orada port sahipligi gercek bir atiftir.
    */
   const hedefiBilinmeyenTrafik = (h, j) => {
-    if (j.running && j.runningKnown !== false && !portBilinmiyor(h, j)) return [];
+    if (j.running && j.runningKnown !== false && !portBilinmiyor(h, j)) {
+      return [];
+    }
     const adaylar = new Map();
-    for (const b of tierOf(h.host)) adaylar.set(b.host, b);
-    for (const n of j.gateHosts || []) if (byHost.has(n)) adaylar.set(n, byHost.get(n));
+    for (const b of tierOf(h.host)) {
+      adaylar.set(b.host, b);
+    }
+    for (const n of j.gateHosts || []) {
+      if (byHost.has(n)) {
+        adaylar.set(n, byHost.get(n));
+      }
+    }
     adaylar.set(h.host, h);
     const out = [];
     for (const w of adaylar.values()) {
-      if (!w.scanned || !w.fresh || !w.bilinmeyenHedef) continue;
+      if (!w.scanned || !w.fresh || !w.bilinmeyenHedef) {
+        continue;
+      }
       for (const e of w.bilinmeyenHedef) {
-        if (j.vhosts.some((m) => m.v === e.v)) continue;
-        if (!(e.tur === 'EKSIK' || !olculmus(e.v) || e.v.req7d > 0)) continue;
+        if (j.vhosts.some((m) => m.v === e.v)) {
+          continue;
+        }
+        if (!(e.tur === 'EKSIK' || !olculmus(e.v) || e.v.req7d > 0)) {
+          continue;
+        }
         out.push({
           host: w.host,
           serverName: e.v.serverName || '',
@@ -1329,7 +1531,7 @@ function assess(data, opts = {}) {
           req7d: e.v.req7d,
           trafficState: e.v.trafficState,
           trafik: true,
-          v: e.v,
+          v: e.v
         });
       }
     }
@@ -1350,22 +1552,27 @@ function assess(data, opts = {}) {
     kind: x.tur,
     reason: x.neden || null,
     req7d: x.req7d,
-    trafficState: x.trafficState,
+    trafficState: x.trafficState
   });
   const HEDEF_NEDEN_METNI = {
     COZULEMEDI: 'hedefi bilinmiyor',
     JVMSIZ: 'hedef sunucuda JVM ya da bu portu dinleyen ölçülmüş vhost yok',
-    TARANMAMIS: 'hedef sunucu taranmamış',
+    TARANMAMIS: 'hedef sunucu taranmamış'
   };
   /** Bulgu metni parcasi: hangi web sunucusu/vhost, nereye. */
   const atfMetni = (x) => {
-    if (x.tur === 'EKSIK') return `${x.host}/${x.serverName || '?'} → hedef listesi kesik`;
-    if (x.tur === 'HEDEF' && x.neden === 'DINAMIK')
+    if (x.tur === 'EKSIK') {
+      return `${x.host}/${x.serverName || '?'} → hedef listesi kesik`;
+    }
+    if (x.tur === 'HEDEF' && x.neden === 'DINAMIK') {
       return `${x.host}/${x.serverName || '?'} → dinamik proxy (hedef kaydı yok)`;
-    if (x.tur === 'HEDEF' && x.neden === 'CONF_OKUNAMADI')
+    }
+    if (x.tur === 'HEDEF' && x.neden === 'CONF_OKUNAMADI') {
       return `${x.host}/${x.serverName || '?'} → hedef bilinmiyor (vhost conf'u okunamadı)`;
-    if (x.tur === 'HEDEF')
+    }
+    if (x.tur === 'HEDEF') {
       return `${x.host}/${x.serverName || '?'} → ${x.target} (${HEDEF_NEDEN_METNI[x.neden] || 'hedefi bilinmiyor'})`;
+    }
     return `${x.host}/${x.serverName || '?'} → :${x.port}`;
   };
 
@@ -1383,17 +1590,24 @@ function assess(data, opts = {}) {
     if (!tierCache.has(key)) {
       const uyeler = [];
       for (const w of byHost.values()) {
-        if (envOf(w.host) !== env || siteOf(w.host) !== site) continue;
+        if (envOf(w.host) !== env || siteOf(w.host) !== site) {
+          continue;
+        }
         if (
           w.web.length ||
           webEnvanter(w.invProducts) ||
           w.scanErrors.some((t) => t.startsWith('web_presence_unknown:'))
-        )
+        ) {
           uyeler.push(w);
+        }
       }
       for (const [k, urunler] of invProductsByHost) {
-        if (byHost.has(k) || !webEnvanter(urunler)) continue;
-        if (envOf(k) !== env || siteOf(k) !== site) continue;
+        if (byHost.has(k) || !webEnvanter(urunler)) {
+          continue;
+        }
+        if (envOf(k) !== env || siteOf(k) !== site) {
+          continue;
+        }
         uyeler.push(hostBilgi(k));
       }
       tierCache.set(key, uyeler.filter(Boolean));
@@ -1416,16 +1630,19 @@ function assess(data, opts = {}) {
   const retireEngeli = (h, j, { tekrarKabul = false } = {}) => {
     const gate = j.gateHosts.map(hostBilgi).filter(Boolean);
     const bayat = [h, ...gate].filter((b) => b.scanned && !b.fresh);
-    if (bayat.length)
+    if (bayat.length) {
       return {
         kod: 'STALE',
-        metin: `bayat kanıt: ${bayat[0].host} ${bayat[0].scanDate || '?'}${bayat[0].loadExcluded ? ' (son yükleme dışlandı)' : ''}`,
+        metin: `bayat kanıt: ${bayat[0].host} ${bayat[0].scanDate || '?'}${bayat[0].loadExcluded ? ' (son yükleme dışlandı)' : ''}`
       };
+    }
     const tier = tierOf(h.host);
     const ilgili = new Map();
-    for (const b of [...gate, ...tier]) ilgili.set(b.host, b);
+    for (const b of [...gate, ...tier]) {
+      ilgili.set(b.host, b);
+    }
     const eski = [...ilgili.values()].filter((b) => b.scanned && b.webLegacy);
-    if (eski.length || j.vhosts.some((m) => m.v.trafficState == null))
+    if (eski.length || j.vhosts.some((m) => m.v.trafficState == null)) {
       return {
         kod: 'LEGACY',
         metin: `v2 trafik kanıtı yok (eski tarama satırı${
@@ -1436,33 +1653,38 @@ function assess(data, opts = {}) {
                 .map((b) => b.host)
                 .join(', ')
             : ''
-        })`,
+        })`
       };
+    }
     const olcmeyen = [...ilgili.values()].filter((b) => !b.measured);
-    if (olcmeyen.length)
+    if (olcmeyen.length) {
       return {
         kod: 'WEB_TIER',
         metin: `web katmanında ölçülemeyen host var: ${olcmeyen
           .slice(0, 5)
           .map((b) => b.host)
-          .join(', ')}${olcmeyen.length > 5 ? ' +' + (olcmeyen.length - 5) : ''}`,
+          .join(', ')}${olcmeyen.length > 5 ? ' +' + (olcmeyen.length - 5) : ''}`
       };
-    if (j.vhosts.some((m) => m.kind !== 'EXACT_JVM' && m.kind !== 'WEB_APP'))
+    }
+    if (j.vhosts.some((m) => m.kind !== 'EXACT_JVM' && m.kind !== 'WEB_APP')) {
       return { kod: 'MAPPING', metin: `eşleme türü ${j.mapping}` };
+    }
     if (
       !j.vhosts.every(
         (m) =>
           m.v.trafficReason === 'OK' &&
-          (m.v.trafficState === 'NO_RECENT_TRAFFIC' || (tekrarKabul && vhostYalnizTekrar(m.v))),
+          (m.v.trafficState === 'NO_RECENT_TRAFFIC' || (tekrarKabul && vhostYalnizTekrar(m.v)))
       )
-    )
+    ) {
       return { kod: 'NO_V2', metin: 'v2 trafik kanıtı yok' };
+    }
     const atf = [...atfedilemeyenTrafik(h, j), ...hedefiBilinmeyenTrafik(h, j)];
-    if (atf.length)
+    if (atf.length) {
       return {
         kod: 'UNATTRIBUTED',
-        metin: `atfedilemeyen proxy trafiği var: ${atf.slice(0, 3).map(atfMetni).join(', ')}${atf.length > 3 ? ' +' + (atf.length - 3) : ''}`,
+        metin: `atfedilemeyen proxy trafiği var: ${atf.slice(0, 3).map(atfMetni).join(', ')}${atf.length > 3 ? ' +' + (atf.length - 3) : ''}`
       };
+    }
     return null;
   };
 
@@ -1508,7 +1730,7 @@ function assess(data, opts = {}) {
       'envanterde çelişkili: aynı uygulamanın JVM’lerinden bazısı açık, bazısı kapalı',
     // T2-C2: kaynak OKUNDU; sorun erisim degil tanim. "CLI cevap vermedi" yanlis yere baktirir.
     'tanimsiz-surec':
-      "JVM tanım kaynağında yok (ps'te tanımsız süreç) — tanım listesi alındı, bu JVM orada tanımlı değil",
+      "JVM tanım kaynağında yok (ps'te tanımsız süreç) — tanım listesi alındı, bu JVM orada tanımlı değil"
   };
   /** AUTOSTART_UNKNOWN onu: tanimsiz surecte deger OKUNAMAMIS degil, hic TANIMLANMAMISTIR. */
   const autoStartOnek = (sebep) =>
@@ -1522,13 +1744,18 @@ function assess(data, opts = {}) {
   // OKUNAMAYAN (UNREADABLE, v3) dosya cogunluk hesabina GIRMEZ: cok sayida okunamayan
   // sunucunun ortak bos sha'si filo cogunlugu olur ve gercek dosyalari DIFF gosterirdi.
   const shaCounts = new Map(); // "root/file" -> Map(sha -> n)
-  for (const h of byHost.values())
+  for (const h of byHost.values()) {
     for (const i of h.init) {
-      if (!i.sha || i.refStatus === 'UNREADABLE') continue;
+      if (!i.sha || i.refStatus === 'UNREADABLE') {
+        continue;
+      }
       const k = `${i.root}/${i.file}`;
-      if (!shaCounts.has(k)) shaCounts.set(k, new Map());
+      if (!shaCounts.has(k)) {
+        shaCounts.set(k, new Map());
+      }
       shaCounts.get(k).set(i.sha, (shaCounts.get(k).get(i.sha) || 0) + 1);
     }
+  }
   const majorityOf = new Map();
   for (const [k, m] of shaCounts) {
     const sorted = [...m.entries()].sort((a, b) => b[1] - a[1]);
@@ -1536,23 +1763,31 @@ function assess(data, opts = {}) {
       sha: sorted[0][0],
       count: sorted[0][1],
       variants: sorted.length,
-      total: sorted.reduce((a, x) => a + x[1], 0),
+      total: sorted.reduce((a, x) => a + x[1], 0)
     });
   }
-  for (const h of byHost.values())
+  for (const h of byHost.values()) {
     for (const i of h.init) {
       const mj = majorityOf.get(`${i.root}/${i.file}`);
-      if (!mj) continue;
+      if (!mj) {
+        continue;
+      }
       i.majority = mj.sha;
       i.majorityCount = mj.count;
       i.variantCount = mj.variants;
       i.majorityTotal = mj.total;
       i.hostSpecific = SUNUCUYA_OZEL_INIT.has(String(i.file || '').toLowerCase());
-      if (i.refStatus === 'UNREADABLE') i.status = 'UNREADABLE';
-      else if (i.refStatus === 'MISSING') i.status = 'MISSING';
-      else if (i.sha && i.sha === mj.sha) i.status = 'OK';
-      else if (i.sha) i.status = 'DIFF';
+      if (i.refStatus === 'UNREADABLE') {
+        i.status = 'UNREADABLE';
+      } else if (i.refStatus === 'MISSING') {
+        i.status = 'MISSING';
+      } else if (i.sha && i.sha === mj.sha) {
+        i.status = 'OK';
+      } else if (i.sha) {
+        i.status = 'DIFF';
+      }
     }
+  }
 
   // ── Bulgular ───────────────────────────────────────────────────────────────────
   // SEVIYE DEGISIKLIKLERI (2026-10-20, Server Hub > Kurallar & Limitler; ayarlar.cjs): kod -> seviye.
@@ -1565,7 +1800,9 @@ function assess(data, opts = {}) {
   const kokYoksay = new Set((opts?.kokYoksay || KOK_YOKSAY_VARSAYILAN).map(L));
   const earVeri = data?.ear || null;
   const earByHost = new Map();
-  for (const x of earVeri?.hostlar || []) earByHost.set(U(shortHost(x.host)), x);
+  for (const x of earVeri?.hostlar || []) {
+    earByHost.set(U(shortHost(x.host)), x);
+  }
   // CAPRAZ KONTROLLER bulgu dongusunden ONCE: sunucu basina dongu bulgulari eklerken durumu ve
   // sayaclari da kapatir; capraz bulgu oraya kendi sunucusunda girer. Ortam, tazelik, calisma ve
   // trafik bu noktada hesaplanmis. Envanter (taranmamis sunucular dahil) "prod'da kopyasi var mi"
@@ -1581,7 +1818,7 @@ function assess(data, opts = {}) {
     earOf: (host) => {
       const e = earByHost.get(U(host));
       return e && earTaze(e) ? e : null;
-    },
+    }
   });
   // ── SUNUCU RETIRE ADAYI (2026-11-28, kullanici: "Bulgular kisminda direkt retire edilebilir/silinebilir
   // JBoss7 ve IHS sunucularini gormek istiyorum"): makinenin KENDISI kapatilip silinebilir mi. TUTUCU: tek bir
@@ -1592,166 +1829,275 @@ function assess(data, opts = {}) {
   const SR_ENGEL_KODLARI = new Set(SUNUCU_RETIRE_ENGEL_KODLARI);
   const SR_JVM_TANIM_YOK = new Set(['PS_ONLY', 'UNAVAILABLE']);
   const srOrtakEngel = (h, F) => {
-    if (semaBilinmiyor) return 'Server Hub şeması okunamadı';
-    if (!h.fresh || h.loadExcluded || h.taramadanDustu) return 'tarama taze değil';
-    if (h.scanErrors.some((t) => /^(deadline:|fuse:|web_presence_unknown:)/.test(t)))
+    if (semaBilinmiyor) {
+      return 'Server Hub şeması okunamadı';
+    }
+    if (!h.fresh || h.loadExcluded || h.taramadanDustu) {
+      return 'tarama taze değil';
+    }
+    if (h.scanErrors.some((t) => /^(deadline:|fuse:|web_presence_unknown:)/.test(t))) {
       return 'tarama kısmi';
-    if (h.webLegacy) return 'eski tarama satırı';
-    if (h.procVisibility !== 'FULL') return 'süreç görünürlüğü tam değil';
-    if (!h.products.length) return 'taramada ürün yok';
+    }
+    if (h.webLegacy) {
+      return 'eski tarama satırı';
+    }
+    if (h.procVisibility !== 'FULL') {
+      return 'süreç görünürlüğü tam değil';
+    }
+    if (!h.products.length) {
+      return 'taramada ürün yok';
+    }
     const yabanci = h.products.find((p) => !SR_URUN.has(U(p)));
-    if (yabanci) return `JBoss 7 / IHS dışı ürün: ${yabanci}`;
+    if (yabanci) {
+      return `JBoss 7 / IHS dışı ürün: ${yabanci}`;
+    }
     const invYabanci = (h.invProducts || []).find((p) => !SR_ENVANTER.has(U(p)));
-    if (invYabanci) return `envanterde JBoss / IHS dışı ürün: ${invYabanci}`;
-    if (h.webUrunGorulmedi.length) return 'envanterdeki web ürünü taramada yok';
+    if (invYabanci) {
+      return `envanterde JBoss / IHS dışı ürün: ${invYabanci}`;
+    }
+    if (h.webUrunGorulmedi.length) {
+      return 'envanterdeki web ürünü taramada yok';
+    }
     const webYabanci = [...h.web, ...h.vhosts].find((w) => U(w.product) !== 'IHS');
-    if (webYabanci) return `web satırında IHS dışı ürün: ${webYabanci.product || '?'}`;
-    if (h.jboss.some((b) => Number(b.gen) !== 7)) return 'JBoss 7 dışı JBoss kurulumu';
+    if (webYabanci) {
+      return `web satırında IHS dışı ürün: ${webYabanci.product || '?'}`;
+    }
+    if (h.jboss.some((b) => Number(b.gen) !== 7)) {
+      return 'JBoss 7 dışı JBoss kurulumu';
+    }
     // IP envanteri (www fazi): satir yoksa baska sunucudaki RP / LB'nin IP hedefi bu sunucuya
     // cozulemez (ust katman ve TRAFFIC_UNATTRIBUTED kapilari bos gecer) -> olculemedi.
-    if (!h.ips.some((x) => x.primary)) return 'IP envanteri yok (birincil IP satırı yok)';
-    if (h.ips.some((x) => !x.primary && !x.usedByOlculdu))
+    if (!h.ips.some((x) => x.primary)) {
+      return 'IP envanteri yok (birincil IP satırı yok)';
+    }
+    if (h.ips.some((x) => !x.primary && !x.usedByOlculdu)) {
       return 'birincil olmayan IP kullanımı ölçülemedi';
-    if (h.ips.some((x) => !x.primary && x.usedBy !== 'none'))
+    }
+    if (h.ips.some((x) => !x.primary && x.usedBy !== 'none')) {
       return 'birincil olmayan IP kullanımda';
+    }
     const engelKod = F.find((f) => SR_ENGEL_KODLARI.has(f.code));
-    if (engelKod) return `engel bulgusu: ${engelKod.code}`;
+    if (engelKod) {
+      return `engel bulgusu: ${engelKod.code}`;
+    }
     return null;
   };
   // Uygulama Envanteri host durumu: yalniz TAM tam listedir (KISMI / ZAMAN_ASIMI / PYTHON_YOK ... eksik
   // liste; kullanimdaki EAR listede olmayabilir). KOK_YOK yalniz JBoss'suz sunucuda kabul edilir.
   const srEarEngeli = (h, zorunlu, cliAdlari) => {
-    if (h.ear?.durum !== 'VAR') return zorunlu ? `Uygulama Envanteri verisi ${h.ear?.durum}` : null;
+    if (h.ear?.durum !== 'VAR') {
+      return zorunlu ? `Uygulama Envanteri verisi ${h.ear?.durum}` : null;
+    }
     const tamDurum = zorunlu ? ['TAM'] : ['TAM', 'KOK_YOK'];
-    if (!tamDurum.includes(h.ear.hostDurum))
+    if (!tamDurum.includes(h.ear.hostDurum)) {
       return `Uygulama Envanteri taraması tam değil: ${h.ear.hostDurum || '?'}`;
-    if (!zorunlu && h.ear.uygulamalar.length)
+    }
+    if (!zorunlu && h.ear.uygulamalar.length) {
       return `JBoss taranmadı ama Uygulama Envanteri'nde uygulama var: ${h.ear.uygulamalar[0].ad}`;
+    }
     for (const u of h.ear.uygulamalar) {
       if (u.xml?.durum === 'VAR') {
         const yabanci = (u.xml.jvmler || []).find((x) => !cliAdlari.has(U(x?.ad)));
-        if (yabanci) return `EAR ${u.ad} taramada olmayan JVM'e bağlı: ${yabanci.ad || '?'}`;
+        if (yabanci) {
+          return `EAR ${u.ad} taramada olmayan JVM'e bağlı: ${yabanci.ad || '?'}`;
+        }
       }
-      if (u.xml?.durum !== 'JVM_YOK') continue;
+      if (u.xml?.durum !== 'JVM_YOK') {
+        continue;
+      }
       const kk = kullanimKaniti(u.kullanim || u.xml.kullanim, h.ear.taranma, now);
-      if (kk.aktif) return `EAR kullanımda: ${u.ad}`;
-      if (kk.olculemedi) return `EAR kullanımı ölçülemedi: ${u.ad}`;
-      if (kk.kor) return `EAR ${u.ad}: ${kk.kor}`;
+      if (kk.aktif) {
+        return `EAR kullanımda: ${u.ad}`;
+      }
+      if (kk.olculemedi) {
+        return `EAR kullanımı ölçülemedi: ${u.ad}`;
+      }
+      if (kk.kor) {
+        return `EAR ${u.ad}: ${kk.kor}`;
+      }
     }
     return null;
   };
   const srJbossEngeli = (h) => {
-    if (!h.jboss.length) return 'JBoss kurulum satırı yok';
+    if (!h.jboss.length) {
+      return 'JBoss kurulum satırı yok';
+    }
     for (const b of h.jboss) {
-      if (jbKalinti(b)) return `JBoss ${b.gen} kurulumu kalıntı`;
+      if (jbKalinti(b)) {
+        return `JBoss ${b.gen} kurulumu kalıntı`;
+      }
       // CLI'ya erisilemediyse yalniz domain KAPALIYKEN (host controller calismiyor, JVM'ler host XML'den)
       // kabul: CLI FAIL / DENIED / nedensiz SKIP'te JVM listesi ve durumu CLI'dan dogrulanmadi.
-      if (b.cli !== 'OK' && !hcKapali(b)) return `JBoss ${b.gen} CLI ${b.cli || '?'}`;
+      if (b.cli !== 'OK' && !hcKapali(b)) {
+        return `JBoss ${b.gen} CLI ${b.cli || '?'}`;
+      }
     }
     const cliJ = h.jvms.filter((j) => j.source === 'cli');
-    if (!cliJ.length) return 'tarama JVM satırı yok';
-    if (h.jvms.some(yalnizEnvanter)) return 'yalnız envanterde uygulama var';
+    if (!cliJ.length) {
+      return 'tarama JVM satırı yok';
+    }
+    if (h.jvms.some(yalnizEnvanter)) {
+      return 'yalnız envanterde uygulama var';
+    }
     for (const j of cliJ) {
-      if (j.gen !== 7) return `${j.name}: JBoss 7 değil`;
-      if (!j.runningKnown) return `${j.name}: çalışma durumu ölçülemedi`;
-      if (j.running) return `${j.name}: çalışıyor`;
-      if (!j.cfgSrc || SR_JVM_TANIM_YOK.has(j.cfgSrc))
+      if (j.gen !== 7) {
+        return `${j.name}: JBoss 7 değil`;
+      }
+      if (!j.runningKnown) {
+        return `${j.name}: çalışma durumu ölçülemedi`;
+      }
+      if (j.running) {
+        return `${j.name}: çalışıyor`;
+      }
+      if (!j.cfgSrc || SR_JVM_TANIM_YOK.has(j.cfgSrc)) {
         return `${j.name}: JVM tanım listesi okunmadı`;
-      if (j.trafficState !== 'NO_RECENT_TRAFFIC') return `${j.name}: trafik ${j.trafficState}`;
+      }
+      if (j.trafficState !== 'NO_RECENT_TRAFFIC') {
+        return `${j.name}: trafik ${j.trafficState}`;
+      }
       const engel = retireEngeli(h, j);
-      if (engel) return `${j.name}: ${engel.metin}`;
+      if (engel) {
+        return `${j.name}: ${engel.metin}`;
+      }
       // Esli vhost'lar IHS kuralinin AYNI olcutleriyle (tam log, 7 gun kapsam, tekrar olculmus).
       for (const m of j.vhosts) {
         const w = byHost.get(m.host);
         const e = w ? srVhostEngeli(w, m.v) : `vhost sunucusu ${m.host} taranmadı`;
-        if (e) return `${j.name}: ${e}`;
+        if (e) {
+          return `${j.name}: ${e}`;
+        }
       }
     }
     return srEarEngeli(h, true, new Set(cliJ.map((j) => U(j.name))));
   };
   const srVhostEngeli = (h, v) => {
     const ad = v.serverName || '?';
-    if (v.trafficState !== 'NO_RECENT_TRAFFIC' || v.trafficReason !== 'OK')
+    if (v.trafficState !== 'NO_RECENT_TRAFFIC' || v.trafficReason !== 'OK') {
       return `vhost ${ad}: trafik ${v.trafficState || '?'} / ${v.trafficReason || '?'}`;
-    if (v.req7d !== 0) return `vhost ${ad}: 7 günlük istek ${v.req7d}`;
-    if (v.sampled) return `vhost ${ad}: log kısmi okundu`;
-    if (v.repeat7d !== 0) return `vhost ${ad}: tekrar eden istek ölçümü ${v.repeat7d}`;
+    }
+    if (v.req7d !== 0) {
+      return `vhost ${ad}: 7 günlük istek ${v.req7d}`;
+    }
+    if (v.sampled) {
+      return `vhost ${ad}: log kısmi okundu`;
+    }
+    if (v.repeat7d !== 0) {
+      return `vhost ${ad}: tekrar eden istek ölçümü ${v.repeat7d}`;
+    }
     const sinir = Date.parse(`${h.scanDate}T00:00:00Z`) / 1000 - 7 * 86400;
-    if (!(v.coverFromEpoch > 0 && v.coverFromEpoch <= sinir))
+    if (!(v.coverFromEpoch > 0 && v.coverFromEpoch <= sinir)) {
       return `vhost ${ad}: log 7 günü kapsamıyor`;
+    }
     return null;
   };
   const srIhsEngeli = (h) => {
-    if (!h.measured) return 'web ölçümü tam değil';
-    if (h.fuseVhost) return 'vhost envanteri sigortayla kesildi';
+    if (!h.measured) {
+      return 'web ölçümü tam değil';
+    }
+    if (h.fuseVhost) {
+      return 'vhost envanteri sigortayla kesildi';
+    }
     const wr = h.web.filter((w) => w.product === 'IHS');
-    if (!wr.length) return 'IHS web satırı yok';
-    if (wr.some((w) => w.vhostTrust !== 'FULL' || w.syntaxVerification !== 'VERIFIED'))
+    if (!wr.length) {
+      return 'IHS web satırı yok';
+    }
+    if (wr.some((w) => w.vhostTrust !== 'FULL' || w.syntaxVerification !== 'VERIFIED')) {
       return 'IHS vhost güveni tam değil';
-    if (!h.vhosts.length) return 'IHS vhost tanımı yok';
+    }
+    if (!h.vhosts.length) {
+      return 'IHS vhost tanımı yok';
+    }
     for (const v of h.vhosts) {
       const e = srVhostEngeli(h, v);
-      if (e) return e;
+      if (e) {
+        return e;
+      }
     }
     const olcmeyen = tierOf(h.host).find((b) => !b.measured);
-    if (olcmeyen) return `web katmanında ölçülemeyen host: ${olcmeyen.host}`;
+    if (olcmeyen) {
+      return `web katmanında ölçülemeyen host: ${olcmeyen.host}`;
+    }
     for (const w of tierOf(h.host)) {
-      if (w.host === h.host || !w.bilinmeyenHedef) continue;
+      if (w.host === h.host || !w.bilinmeyenHedef) {
+        continue;
+      }
       const b = w.bilinmeyenHedef.find((e) => e.tur === 'EKSIK' || !olculmus(e.v) || e.v.req7d > 0);
-      if (b) return `${w.host}: hedefi bilinmeyen proxy trafiği`;
+      if (b) {
+        return `${w.host}: hedefi bilinmeyen proxy trafiği`;
+      }
     }
     return null;
   };
   /** Baska sunucudaki (RP / Nginx / IHS) vhost bu sunucuya proxy ediyorsa: olculmus ve trafiksiz olmali. */
   const srUstKatmanEngeli = (h) => {
     for (const { host, v } of proxyIdx.get(h.host) || []) {
-      if (host === h.host) continue;
+      if (host === h.host) {
+        continue;
+      }
       const w = byHost.get(host);
-      if (!w?.fresh || !w.measured) return `üst katman ${host} ölçülemedi`;
-      if (!olculmus(v) || v.req7d !== 0 || v.trafficState !== 'NO_RECENT_TRAFFIC')
+      if (!w?.fresh || !w.measured) {
+        return `üst katman ${host} ölçülemedi`;
+      }
+      if (!olculmus(v) || v.req7d !== 0 || v.trafficState !== 'NO_RECENT_TRAFFIC') {
         return `üst katman ${host}/${v.serverName || '?'} bu sunucuya trafik gönderiyor ya da ölçülemedi`;
+      }
       // Yerel vhost'la AYNI siklik: tam log, 7 gun kapsam, tekrar eden istek olculmus.
       const e = srVhostEngeli(w, v);
-      if (e) return `üst katman ${host}: ${e}`;
+      if (e) {
+        return `üst katman ${host}: ${e}`;
+      }
     }
     return null;
   };
   /** Engel yoksa { urunler, jvmSayisi, vhostSayisi, metin }; varsa { engel }. */
   const sunucuRetireKarari = (h, F) => {
     const ortak = srOrtakEngel(h, F);
-    if (ortak) return { engel: ortak };
+    if (ortak) {
+      return { engel: ortak };
+    }
     const urunler = [...new Set(h.products.map(U))].sort(varsayilanSira);
     const jboss = urunler.includes('JBOSS7');
     const ihs = urunler.includes('IHS');
-    if (!ihs && (h.web.length || h.vhosts.length))
+    if (!ihs && (h.web.length || h.vhosts.length)) {
       return { engel: 'IHS taranmadı ama web satırı var' };
-    if (!jboss && h.jboss.length) return { engel: 'JBoss taranmadı ama JBoss kurulum satırı var' };
+    }
+    if (!jboss && h.jboss.length) {
+      return { engel: 'JBoss taranmadı ama JBoss kurulum satırı var' };
+    }
     const engel =
       (jboss ? srJbossEngeli(h) : srEarEngeli(h, false, new Set())) ||
       (ihs ? srIhsEngeli(h) : null) ||
       srUstKatmanEngeli(h);
-    if (engel) return { engel };
+    if (engel) {
+      return { engel };
+    }
     const jvmSayisi = jboss ? h.jvms.filter((j) => j.source === 'cli').length : 0;
     const vhostSayisi = ihs ? h.vhosts.length : 0;
     // LB saglik kontrolu (istek sayilmaz) suruyorsa makine hala havuz uyesi: kanitta ve metinde gorunur.
     const hcVhostlari = [
       ...(ihs ? h.vhosts : []),
-      ...h.jvms.flatMap((j) => (j.source === 'cli' ? j.vhosts.map((m) => m.v) : [])),
+      ...h.jvms.flatMap((j) => (j.source === 'cli' ? j.vhosts.map((m) => m.v) : []))
     ];
     const hcToplam24h = [...new Set(hcVhostlari)].reduce(
       (a, v) => a + (v.hc24h > 0 ? v.hc24h : 0),
-      0,
+      0
     );
     const parca = [];
-    if (jboss) parca.push(`JBoss 7: ${jvmSayisi} JVM'in hepsi kapalı, 7 gündür istek yok`);
-    if (ihs) parca.push(`IHS: ${vhostSayisi} vhost'un hepsinde 7 gündür istek yok`);
-    if (hcToplam24h > 0) parca.push(`LB sağlık kontrolü sürüyor (24 saatte ${hcToplam24h})`);
+    if (jboss) {
+      parca.push(`JBoss 7: ${jvmSayisi} JVM'in hepsi kapalı, 7 gündür istek yok`);
+    }
+    if (ihs) {
+      parca.push(`IHS: ${vhostSayisi} vhost'un hepsinde 7 gündür istek yok`);
+    }
+    if (hcToplam24h > 0) {
+      parca.push(`LB sağlık kontrolü sürüyor (24 saatte ${hcToplam24h})`);
+    }
     const kontrol = [
       SR_KONTROL.ortak,
       ...(jboss ? [SR_KONTROL.jboss] : []),
       ...(ihs ? [SR_KONTROL.ihs] : []),
       SR_KONTROL.ust,
-      SR_KONTROL.taranmayan,
+      SR_KONTROL.taranmayan
     ];
     return { urunler, jvmSayisi, vhostSayisi, hcToplam24h, kontrol, metin: parca.join('; ') };
   };
@@ -1763,7 +2109,7 @@ function assess(data, opts = {}) {
     ihs: "IHS vhost'larının hepsi ölçülmüş, 7 günü kapsıyor, istek ve tekrar eden istek yok",
     ust: 'üst katmandan bu sunucuya ölçülmemiş ya da aktif proxy hedefi yok',
     taranmayan:
-      'TARANMAYAN (elle doğrula): JBoss / IHS dışı süreçler, IHS ana sunucu (VirtualHost dışı) logu, taranmayan üst katman',
+      'TARANMAYAN (elle doğrula): JBoss / IHS dışı süreçler, IHS ana sunucu (VirtualHost dışı) logu, taranmayan üst katman'
   };
 
   const hosts = [];
@@ -1781,7 +2127,7 @@ function assess(data, opts = {}) {
         code,
         text,
         fix: fix || null,
-        ...(ek || {}),
+        ...(ek || {})
       });
     };
     // ── yukleme ve tarama kapsami (v3) ──
@@ -1791,10 +2137,10 @@ function assess(data, opts = {}) {
         'warning',
         'scan',
         'LOAD_EXCLUDED',
-        `Son tarama yüklenemedi (${[...new Set(h.loadExcludedIssues.map((x) => x.issue))].join(', ')}${ilk.detail ? ': ' + ilk.detail : ''}) — gösterilen veri önceki yükleme (${h.scanDate || '?'}); eylem önerilmez`,
+        `Son tarama yüklenemedi (${[...new Set(h.loadExcludedIssues.map((x) => x.issue))].join(', ')}${ilk.detail ? ': ' + ilk.detail : ''}) — gösterilen veri önceki yükleme (${h.scanDate || '?'}); eylem önerilmez`
       );
     }
-    if (h.loadDuplicate.length)
+    if (h.loadDuplicate.length) {
       add(
         'info',
         'scan',
@@ -1804,17 +2150,21 @@ function assess(data, opts = {}) {
             .map((x) => x.detail)
             .filter(Boolean)
             .join('; ') || '?'
-        }`,
+        }`
       );
+    }
     const kismi = h.scanErrors.filter((t) => /^(deadline:|fuse:)/.test(t));
-    if (kismi.length)
+    if (kismi.length) {
       add('info', 'scan', 'SCAN_PARTIAL', `tarama kısmi: ${kismi.join(', ')}`, null, {
         // hazirlik: yalniz zaman butcesi (deadline) faz atlatti ise "olculemedi"
-        deadline: kismi.some((t) => t.startsWith('deadline:')),
+        deadline: kismi.some((t) => t.startsWith('deadline:'))
       });
+    }
     // EK-5: varligi OLCULEMEYEN web urunu "yok" degildir
     for (const t of h.scanErrors) {
-      if (!t.startsWith('web_presence_unknown:')) continue;
+      if (!t.startsWith('web_presence_unknown:')) {
+        continue;
+      }
       const urun = t.slice('web_presence_unknown:'.length) || '?';
       add(
         'info',
@@ -1822,7 +2172,7 @@ function assess(data, opts = {}) {
         'WEB_PRESENCE_UNKNOWN',
         `${urun} kurulu mu ÖLÇÜLEMEDİ (yetki/dzdo reddi) — "yok" sayılmaz`,
         null,
-        { product: urun },
+        { product: urun }
       );
     }
     // init
@@ -1833,7 +2183,7 @@ function assess(data, opts = {}) {
           'info',
           'init',
           'INIT_UNREADABLE',
-          `${i.root}/${i.file} OKUNAMADI (yetki ya da dzdo reddi) — var/yok/farklı olduğu bilinmiyor`,
+          `${i.root}/${i.file} OKUNAMADI (yetki ya da dzdo reddi) — var/yok/farklı olduğu bilinmiyor`
         );
         continue;
       }
@@ -1843,7 +2193,7 @@ function assess(data, opts = {}) {
           'info',
           'init',
           'INIT_DIFF_OLCUT_DISI',
-          `${i.root}/${i.file} filo çoğunluğundan farklı (çoğunluk ${i.majorityCount}/${i.majorityTotal || '?'} sunucu, ${i.variantCount} sürüm) — uyum ölçütü start.sh olduğu için sayıma katılmaz`,
+          `${i.root}/${i.file} filo çoğunluğundan farklı (çoğunluk ${i.majorityCount}/${i.majorityTotal || '?'} sunucu, ${i.variantCount} sürüm) — uyum ölçütü start.sh olduğu için sayıma katılmaz`
         );
       } else if (i.status === 'DIFF' && i.hostSpecific) {
         // Sunucuya ozel dosya: fark BEKLENEN durumdur, uyumsuzluk degil.
@@ -1851,23 +2201,25 @@ function assess(data, opts = {}) {
           'info',
           'init',
           'INIT_HOST_SPECIFIC',
-          `${i.root}/${i.file} filo çoğunluğundan farklı — bu dosya sunucuya özeldir (JBoss kurulumunu tarif eder), farklı olması beklenir; uyum sayımına katılmaz`,
+          `${i.root}/${i.file} filo çoğunluğundan farklı — bu dosya sunucuya özeldir (JBoss kurulumunu tarif eder), farklı olması beklenir; uyum sayımına katılmaz`
         );
-      } else if (i.status === 'DIFF')
+      } else if (i.status === 'DIFF') {
         add(
           'warning',
           'init',
           'INIT_DIFF',
-          `${i.root}/${i.file} filo çoğunluğundan farklı (çoğunluk ${i.majorityCount}/${i.majorityTotal || '?'} sunucu, ${i.variantCount} sürüm)${i.refStatus === 'OK' ? ' — repo referansıyla AYNI' : ''}`,
+          `${i.root}/${i.file} filo çoğunluğundan farklı (çoğunluk ${i.majorityCount}/${i.majorityTotal || '?'} sunucu, ${i.variantCount} sürüm)${i.refStatus === 'OK' ? ' — repo referansıyla AYNI' : ''}`
         );
-      else if (i.status === 'MISSING')
+      } else if (i.status === 'MISSING') {
         add('info', 'init', 'INIT_MISSING', `${i.root}/${i.file} yok`);
+      }
     }
     // jboss host
     const domainBulgusu = new Set();
     for (const b of h.jboss) {
-      if (b.cli === 'FAIL')
+      if (b.cli === 'FAIL') {
         add('info', 'jboss', 'CLI_FAIL', `JBoss ${b.gen} CLI erişilemedi: ${b.note}`.trim());
+      }
       // CLI HIC DENENMEDI (2026-10-01). Tarama UC durum uretiyor - OK / FAIL / SKIP - ama
       // burada yalnizca FAIL raporlaniyordu. SKIP sebebi (jboss-cli yok, host controller
       // calismiyor) veritabanina YAZILIYOR ama ekranda GORUNMUYORDU; sonucta "1748 JVM'de
@@ -1880,22 +2232,25 @@ function assess(data, opts = {}) {
       // execute '/bin/bash -lc ...'". Bu bir kurulum ya da baglanti sorunu DEGIL; dzdo
       // kural listesine jboss-cli eklenmesi gerekiyor. Ayri kod olmazsa yanlis yerde
       // aranir (nitekim arandi).
-      if (b.cli === 'DENIED')
+      if (b.cli === 'DENIED') {
         add('warning', 'jboss', 'CLI_DENIED', `JBoss ${b.gen} CLI yetki reddi: ${b.note}`.trim());
+      }
       // KALINTI (2026-10-08): CLI'nin 'calistirilamamasi' bir CLI sorunu degil, KURULUM YOK.
       // Dizin var ama jboss-cli ve host XML yok, ya da was dizine giremiyor (genelde eski
       // /usr/jboss kalintisi olan JBoss 8 sunuculari). JBoss CLI kartinin paydasina girmez.
-      if (jbKalinti(b))
+      if (jbKalinti(b)) {
         add(
           'info',
           'jboss',
           'JBOSS_KALINTI',
-          `JBoss ${b.gen} dizini var ama kullanılan bir kurulum görünmüyor: ${b.note}`.trim(),
+          `JBoss ${b.gen} dizini var ama kullanılan bir kurulum görünmüyor: ${b.note}`.trim()
         );
-      else if (b.cli === 'SKIP' && b.note)
+      } else if (b.cli === 'SKIP' && b.note) {
         add('info', 'jboss', 'CLI_SKIP', `JBoss ${b.gen} CLI çalıştırılamadı: ${b.note}`.trim());
-      if (b.hostState === 'restart-required' || b.hostState === 'reload-required')
+      }
+      if (b.hostState === 'restart-required' || b.hostState === 'reload-required') {
         add('warning', 'jboss', 'HOST_RESTART', `JBoss ${b.gen} host controller ${b.hostState}`);
+      }
       // DOMAIN KAPALI (hcKapali, 2026-11-15): sunucu+nesil basina TEK bulgu; JVM'ler icin ayri ayri
       // STOPPED_AUTOSTART_ON (ve Toplu Auto-Start "kapat" adayi) uretilmez. Seviye: uyari; Non-Production
       // sunucuda bilgi (domain bilerek kapatilmis olabilir). Admin seviyeyi degistirdiyse o gecerli (ortam
@@ -1911,14 +2266,15 @@ function assess(data, opts = {}) {
           gen: b.gen,
           jvmSayisi: nj.length,
           autoStartAcik: oz.autoStartAcik,
-          ...(adminSeviye ? { adminSeviye: true } : {}),
+          ...(adminSeviye ? { adminSeviye: true } : {})
         });
         const f = F[F.length - 1];
         // HOST XML ILE KAPATILDI (2026-11-15, kullanici: "bunlar yanlis retire edilmis uygulamalar o yuzden
         // auto-start'lari kapatilmali"): domain'in TUM JVM'lerinde auto-start false ise reboot'ta hicbir sey acilmaz
         // -> her ortamda (prod dahil) bilgi. Admin seviye degistirdiyse o gecerli.
-        if (oz.hepsiKapali && !adminSeviye && f.severity === 'warning') f.severity = 'info';
-        else if (h.envGroup === 'Non-Production' && !adminSeviye && f.severity === 'warning') {
+        if (oz.hepsiKapali && !adminSeviye && f.severity === 'warning') {
+          f.severity = 'info';
+        } else if (h.envGroup === 'Non-Production' && !adminSeviye && f.severity === 'warning') {
           f.severity = 'info';
           f.defaultSeverity = 'warning';
           f.prodSeverity = 'warning';
@@ -1939,13 +2295,14 @@ function assess(data, opts = {}) {
       const cliJ = h.jvms.filter((j) => j.source === 'cli');
       const nesiller = (src) =>
         [...new Set(cliJ.filter((j) => j.cfgSrc === src).map((j) => j.gen))].sort(varsayilanSira);
-      for (const g of nesiller('PS_ONLY'))
+      for (const g of nesiller('PS_ONLY')) {
         add(
           'warning',
           'jvm',
           'JVM_INVENTORY_UNMEASURED',
-          `JBoss ${g} tanımlı JVM envanteri ölçülemedi (CLI ve host XML okunamadı) - durmuş JVM'ler listede olmayabilir`,
+          `JBoss ${g} tanımlı JVM envanteri ölçülemedi (CLI ve host XML okunamadı) - durmuş JVM'ler listede olmayabilir`
         );
+      }
       for (const g of nesiller('UNAVAILABLE')) {
         const adlar = cliJ
           .filter((j) => j.gen === g && j.cfgSrc === 'UNAVAILABLE')
@@ -1955,12 +2312,18 @@ function assess(data, opts = {}) {
         // yoksa (liste bos dondu) JBOSS satirinin cli durumu.
         const kaynaklar = new Set();
         for (const j of cliJ) {
-          if (j.gen !== g) continue;
-          if (/^CLI/.test(j.cfgSrc || '')) kaynaklar.add('CLI');
-          else if (j.cfgSrc === 'XML') kaynaklar.add('host XML');
+          if (j.gen !== g) {
+            continue;
+          }
+          if (/^CLI/.test(j.cfgSrc || '')) {
+            kaynaklar.add('CLI');
+          } else if (j.cfgSrc === 'XML') {
+            kaynaklar.add('host XML');
+          }
         }
-        if (!kaynaklar.size && h.jboss.some((b) => b.gen === g && b.cli === 'OK'))
+        if (!kaynaklar.size && h.jboss.some((b) => b.gen === g && b.cli === 'OK')) {
           kaynaklar.add('CLI');
+        }
         const ad = `${adlar.slice(0, 5).join(', ')}${adlar.length > 5 ? ' +' + (adlar.length - 5) : ''}`;
         add(
           'warning',
@@ -1968,7 +2331,7 @@ function assess(data, opts = {}) {
           'JVM_UNDEFINED_PROCESS',
           `JBoss ${g}: tanım kaynağı okundu${kaynaklar.size ? ' (' + [...kaynaklar].join(', ') + ')' : ''}, çalışan ${ad} tanımda yok (ps'te tanımsız süreç)`,
           null,
-          { undefinedJvms: adlar.slice(0, 50) },
+          { undefinedJvms: adlar.slice(0, 50) }
         );
       }
     }
@@ -1977,13 +2340,14 @@ function assess(data, opts = {}) {
     if (
       (h.products || []).some((x) => /^JBOSS/i.test(x)) &&
       !h.jvms.some((j) => j.source === 'cli')
-    )
+    ) {
       add(
         'warning',
         'jvm',
         'JVM_DATA_MISSING',
-        `Taramada JBoss var (${h.products.filter((x) => /^JBOSS/i.test(x)).join(', ')}) ama JVM satırı gelmedi — JVM durumu ölçülemedi`,
+        `Taramada JBoss var (${h.products.filter((x) => /^JBOSS/i.test(x)).join(', ')}) ama JVM satırı gelmedi — JVM durumu ölçülemedi`
       );
+    }
     for (const j of h.jvms) {
       // YALNIZ ENVANTERDE (2026-11-14): tarama JVM'i degil (envanterEslestir). Calisma / auto-start
       // degeri envanterden odunctur: REBOOT_RISK / STOPPED_AUTOSTART_ON / RETIRE_CANDIDATE ve
@@ -1991,7 +2355,9 @@ function assess(data, opts = {}) {
       // URETILMEZ. Tek bilgi bulgusu yazilir; Retirement kaydi bilgi olarak satirda kalir.
       if (yalnizEnvanter(j)) {
         const cx0 = capraz.jvm(h.host, j);
-        if (cx0?.retirement.length) j.retirement = cx0.retirement;
+        if (cx0?.retirement.length) {
+          j.retirement = cx0.retirement;
+        }
         // Taramadan HIC JVM satiri gelmediyse (JVM_DATA_MISSING) "eslesmedi" denmez: olculemedi.
         const taramaJvmYok = !h.jvms.some((x) => x.source === 'cli');
         const envanterDurumu = j.invStatus ? `, durum ${j.invStatus}` : '';
@@ -2001,7 +2367,7 @@ function assess(data, opts = {}) {
           'INV_ONLY_APP',
           taramaJvmYok
             ? `${j.name}: yalnız envanterde (MWAppsInventory${envanterDurumu}) — bu sunucunun taramasından JVM satırı gelmedi, eşleşme ölçülemedi; eylem önerilmez`
-            : `${j.name}: yalnız envanterde (MWAppsInventory${envanterDurumu}) — bu sunucunun taramasında uygulamanın JVM'i bulunamadı (ad, ad + numara ya da server-group eşleşmedi); eylem önerilmez`,
+            : `${j.name}: yalnız envanterde (MWAppsInventory${envanterDurumu}) — bu sunucunun taramasında uygulamanın JVM'i bulunamadı (ad, ad + numara ya da server-group eşleşmedi); eylem önerilmez`
         );
         continue;
       }
@@ -2017,15 +2383,16 @@ function assess(data, opts = {}) {
       // runningKnown (v3): hidepid/ps korlugunde (running_src=UNMEASURED) running=0
       // "kapali" DEGILDIR. Bu JVM icin calisma durumuna dayanan HICBIR bulgu/eylem uretilmez.
       const rk = j.runningKnown !== false;
-      if (!rk)
+      if (!rk) {
         add(
           'info',
           'jvm',
           'RUNNING_UNMEASURED',
           j.semaBilinmiyor
             ? `${id} çalışma durumu ÖLÇÜLEMEDİ (Server Hub şeması okunamadı: running_src seçilemedi) — kapalı sayılmaz, eylem önerilmez`
-            : `${id} çalışma durumu ÖLÇÜLEMEDİ (süreç görünmüyor: hidepid / ps körlüğü) — kapalı sayılmaz, eylem önerilmez`,
+            : `${id} çalışma durumu ÖLÇÜLEMEDİ (süreç görünmüyor: hidepid / ps körlüğü) — kapalı sayılmaz, eylem önerilmez`
         );
+      }
       // AUTO-START UYUMSUZLUGU retirement supheleridir (kullanici 2026-11-06: "auto-start false uygulama
       // ayakta ise ya da tam tersi ise bunlar da risktir, retirement icin suphedir"): R7 / R8 adayi.
       if (rk && j.running && j.autoStart === 'false') {
@@ -2034,7 +2401,7 @@ function assess(data, opts = {}) {
           'jvm',
           'REBOOT_RISK',
           `${id} çalışıyor ama auto-start KAPALI — reboot sonrası açılmaz`,
-          fixOn,
+          fixOn
         );
         h.retireAdaylari.push({
           kural: 'R7',
@@ -2042,51 +2409,59 @@ function assess(data, opts = {}) {
           ad: j.name,
           host: h.host,
           gen: j.gen,
-          engel: null,
+          engel: null
         });
       }
       // NEDEN BILINMIYOR (kullanici, 2026-09-28: "1930 bilinmiyor durumunda raporlamissin,
       // nedir bunlar? neyi bilinmiyor olarak algiliyorsun"). Uc ayri durum ayni kelimeyle
       // gosteriliyordu; hangisinin agir bastigi rapordan okunamiyordu.
-      if (j.running && j.autoStart === 'unknown' && h.hasJboss)
+      if (j.running && j.autoStart === 'unknown' && h.hasJboss) {
         add(
           'info',
           'jvm',
           'AUTOSTART_UNKNOWN',
           `${id} ${autoStartOnek(j.autoStartReason)} — ${AUTOSTART_SEBEP[j.autoStartReason] || AUTOSTART_SEBEP['cli-okunamadi']}`,
           null,
-          { autoStartReason: j.autoStartReason || 'cli-okunamadi' },
+          { autoStartReason: j.autoStartReason || 'cli-okunamadi' }
         );
-      if ((j.mismatch || []).length)
+      }
+      if ((j.mismatch || []).length) {
         add('info', 'jvm', 'INV_MISMATCH', `${id}: ${j.mismatch.join('; ')}`);
-      if (j.invNot) add('info', 'jvm', 'INV_JVM_COUNT', `${id}: ${j.invNot}`);
+      }
+      if (j.invNot) {
+        add('info', 'jvm', 'INV_JVM_COUNT', `${id}: ${j.invNot}`);
+      }
       // KRITIK (kullanici 2026-11-06: "jvm kapali auto start acik ise kritik").
       // DOMAIN KAPALI (hcKapali): JVM bazinda bulgu YOK - sunucu+nesil basina tek JBOSS_DOMAIN_DOWN yazildi.
       // Retirement adayi (R8) bulgudan ayridir ve AYNEN kalir (retire-etiket.cjs h.retireAdaylari okur).
       if (rk && !j.running && j.autoStart === 'true') {
-        if (j.domainKapali !== true)
+        if (j.domainKapali !== true) {
           add(
             'danger',
             'jvm',
             'STOPPED_AUTOSTART_ON',
             `${id} kapalı ama auto-start AÇIK — reboot'ta açılacak`,
-            fixOff,
+            fixOff
           );
+        }
         h.retireAdaylari.push({
           kural: 'R8',
           tur: 'JVM',
           ad: j.name,
           host: h.host,
           gen: j.gen,
-          engel: null,
+          engel: null
         });
       }
       // ── CAPRAZ KONTROLLER (capraz.cjs): her biri hem bulgu hem etiket adayi (R9-R12). ──
       const cx = capraz.jvm(h.host, j);
-      if (cx?.retirement.length) j.retirement = cx.retirement;
+      if (cx?.retirement.length) {
+        j.retirement = cx.retirement;
+      }
       // Uygulama 360 (uygulama-360.cjs) kopya basina capraz sonucu buradan okur (bulgu metnini ayristirmaz).
-      if (cx && (cx.kopya || cx.kalinti || cx.ocp || cx.celiski.length))
+      if (cx && (cx.kopya || cx.kalinti || cx.ocp || cx.celiski.length)) {
         j.capraz = { kopya: cx.kopya, kalinti: cx.kalinti, ocp: cx.ocp, celiski: cx.celiski };
+      }
       const jAday = (kural) =>
         h.retireAdaylari.push({
           kural,
@@ -2094,7 +2469,7 @@ function assess(data, opts = {}) {
           ad: j.name,
           host: h.host,
           gen: j.gen,
-          engel: null,
+          engel: null
         });
       if (cx?.kopya) {
         add(
@@ -2103,7 +2478,7 @@ function assess(data, opts = {}) {
           'KOPYA_TUTARSIZ',
           `${id}: aynı ortamdaki kopyalarla tutarsız — ${kopyaMetni(j, cx.kopya)}`,
           null,
-          { capraz: { tur: 'kopya', ...cx.kopya } },
+          { capraz: { tur: 'kopya', ...cx.kopya } }
         );
         jAday('R9');
       }
@@ -2114,15 +2489,17 @@ function assess(data, opts = {}) {
           'ORTAM_KALINTISI',
           `${id} (${h.env}) çalışıyor ama ${cx.kalinti.taban} prod'da çalışmıyor — ${kalintiMetni(cx.kalinti)}`,
           null,
-          { capraz: { tur: 'kalinti', ...cx.kalinti } },
+          { capraz: { tur: 'kalinti', ...cx.kalinti } }
         );
         jAday('R10');
       }
       if (cx?.ocp) {
         add('info', 'capraz', 'OCP_KOPYASI', `${id}: ${ocpMetni(cx.ocp)}`, null, {
-          capraz: { tur: 'ocp', ...cx.ocp },
+          capraz: { tur: 'ocp', ...cx.ocp }
         });
-        if (cx.ocp.aday) jAday('R11');
+        if (cx.ocp.aday) {
+          jAday('R11');
+        }
       }
       if (cx?.celiski.length) {
         add(
@@ -2131,7 +2508,7 @@ function assess(data, opts = {}) {
           'RETIRE_KAYDI_CELISKI',
           `${id}: ${cx.celiski.map(celiskiMetni).join('; ')}`,
           null,
-          { capraz: { tur: 'celiski', kayitlar: cx.celiski } },
+          { capraz: { tur: 'celiski', kayitlar: cx.celiski } }
         );
         jAday('R12');
       }
@@ -2140,43 +2517,47 @@ function assess(data, opts = {}) {
       // belirsiz: operatorun dogrulama taramasi olabilir) bilgiye dusmez: UYARI (inceleme B1).
       const belirsiz = cx ? cx.dogrulanamadi.filter((b) => b.sira === 'belirsiz') : [];
       const eskiNot = cx ? cx.dogrulanamadi.filter((b) => b.sira !== 'belirsiz') : [];
-      if (belirsiz.length)
+      if (belirsiz.length) {
         add(
           'warning',
           'capraz',
           'RETIRE_AYNI_GUN_DOGRULA',
           `${id}: ${belirsiz.map(dogrulamaMetni).join('; ')}`,
           null,
-          { capraz: { tur: 'dogrulama', kayitlar: belirsiz } },
+          { capraz: { tur: 'dogrulama', kayitlar: belirsiz } }
         );
-      if (eskiNot.length)
+      }
+      if (eskiNot.length) {
         add(
           'info',
           'capraz',
           'RETIRE_DOGRULAMA_BEKLIYOR',
           `${id}: ${eskiNot.map(dogrulamaMetni).join('; ')}`,
           null,
-          { capraz: { tur: 'dogrulama', kayitlar: eskiNot } },
+          { capraz: { tur: 'dogrulama', kayitlar: eskiNot } }
         );
+      }
       // KRITIK (kullanici: "JVM ayakta ancak parametrelerde degisiklik varsa kritik"). Olculemeyen
       // fark (2) bulgu degildir; ayrinti sunucu sayfasinda maskeli jvm_arg_diff'te.
-      if (rk && j.running && j.argFark === 1)
+      if (rk && j.running && j.argFark === 1) {
         add(
           'danger',
           'jvm',
           'JVM_PARAM_FARKI',
-          `${id} çalışıyor ama yapılandırılan JVM parametreleri çalışan süreçtekinden FARKLI — bir sonraki restart'ta davranış değişir`,
+          `${id} çalışıyor ama yapılandırılan JVM parametreleri çalışan süreçtekinden FARKLI — bir sonraki restart'ta davranış değişir`
         );
+      }
       if (
         j.running &&
         (j.serverState === 'restart-required' || j.serverState === 'reload-required')
-      )
+      ) {
         add(
           'warning',
           'jvm',
           'RESTART_REQUIRED',
-          `${id} ${j.serverState}: runtime'da etkin olmayan değişiklik var`,
+          `${id} ${j.serverState}: runtime'da etkin olmayan değişiklik var`
         );
+      }
       const ts = j.trafficState;
       // HANGI LOG OKUNDU (kullanici, 2026-09-28): "NO_LOAD bulgulari icin en son hangi
       // log dosyasinin okundugunu da gormek istiyorum."
@@ -2201,21 +2582,25 @@ function assess(data, opts = {}) {
         read: m.v.req7d != null && m.v.req7d >= 0,
         trafficState: m.v.trafficState || null,
         trafficReason: m.v.trafficReason || null,
-        kind: m.kind || null,
+        kind: m.kind || null
       }));
       const logKanit = {
         logs: loglar,
         scanDate: h.scanDate || null,
         matchKind: j.matchKind || null,
         mapping: j.mapping || 'NOT_MAPPED',
-        trafficState: ts || null,
+        trafficState: ts || null
       };
       // Kanit: hangi web sunucusu, hangi vhost, hangi access log (kullanici istegi)
       const kanit = (() => {
-        if (j.vhosts.length)
+        if (j.vhosts.length) {
           return ` [${(() => {
-            if (j.matchKind === 'proxy') return 'proxy hedefi';
-            if (j.matchKind === 'web-app') return 'Web-App ilişkisi';
+            if (j.matchKind === 'proxy') {
+              return 'proxy hedefi';
+            }
+            if (j.matchKind === 'web-app') {
+              return 'Web-App ilişkisi';
+            }
             return j.matchKind;
           })()}: ${j.vhosts
             .map(
@@ -2223,10 +2608,11 @@ function assess(data, opts = {}) {
                 String(m.host) +
                 '/' +
                 (m.v.serverName || '?') +
-                (m.v.accessLog ? ' → ' + m.v.accessLog : ''),
+                (m.v.accessLog ? ' → ' + m.v.accessLog : '')
             )
             .slice(0, 2)
             .join(', ')}${j.vhosts.length > 2 ? ' +' + (j.vhosts.length - 2) : ''}]`;
+        }
         return '';
       })();
       const durmus = rk && !j.running;
@@ -2237,16 +2623,16 @@ function assess(data, opts = {}) {
       // indirir ve nedenini yazar.
       // R13 de R1 gibi retire kanitini okur: engel etiketi KESIN'den SUPHELI'ye indirir ve nedenini yazar.
       const tekrarEngeli = durmus && tekrar ? retireEngeli(h, j, { tekrarKabul: true }) : null;
-      if (durmus && tekrar)
+      if (durmus && tekrar) {
         h.retireAdaylari.push({
           kural: 'R13',
           tur: 'JVM',
           ad: j.name,
           host: h.host,
           gen: j.gen,
-          engel: tekrarEngeli ? tekrarEngeli.metin : null,
+          engel: tekrarEngeli ? tekrarEngeli.metin : null
         });
-      else if (
+      } else if (
         durmus &&
         ((j.autoStart === 'true' && ts === 'NO_RECENT_TRAFFIC') ||
           (j.autoStart === 'false' && ts === 'ACTIVE'))
@@ -2258,7 +2644,7 @@ function assess(data, opts = {}) {
           ad: j.name,
           host: h.host,
           gen: j.gen,
-          engel: engel ? engel.metin : null,
+          engel: engel ? engel.metin : null
         });
       }
       if (durmus && ts === 'NO_RECENT_TRAFFIC') {
@@ -2274,45 +2660,49 @@ function assess(data, opts = {}) {
           'RETIRE_CANDIDATE',
           `${id} kapalı ve web katmanında 7 gündür istek yok (hc.jsp/hc.html hariç) — retire adayı${kanit}${engel ? ' — eylem önerilmez: ' + engel.metin : ''}`,
           engel ? null : { action: 'jboss_retire', gen: j.gen, jvm: j.name },
-          { ...logKanit, retireBlock: engel ? engel.kod : null },
+          { ...logKanit, retireBlock: engel ? engel.kod : null }
         );
       } else if (durmus && (ts === 'UNREADABLE' || ts === 'UNVERIFIED'))
-        // OLCULEMEDI != YOK: esli loglardan biri okunamadi ya da web katmani dogrulanamadi;
-        // "7 gundur istek yok" iddiasi KURULMAZ.
+      // OLCULEMEDI != YOK: esli loglardan biri okunamadi ya da web katmani dogrulanamadi;
+      // "7 gundur istek yok" iddiasi KURULMAZ.
+      {
         add(
           'info',
           'jvm',
           'TRAFFIC_UNVERIFIED',
           `${id} kapalı ama web katmanı trafiği DOĞRULANAMADI (${ts === 'UNREADABLE' ? 'log okunamadı' : 'web sunucusu ölçülemedi'}) — retire önerilmez${kanit}`,
           null,
-          logKanit,
+          logKanit
         );
-      else if (durmus && ts === 'NOT_MAPPED' && j.autoStart === 'false')
+      } else if (durmus && ts === 'NOT_MAPPED' && j.autoStart === 'false') {
         add(
           'info',
           'jvm',
           'STOPPED',
-          `${id} kapalı (web katmanı eşlenemedi${j.webMatch ? ': ' + j.webMatch.how : ''})`,
+          `${id} kapalı (web katmanı eşlenemedi${j.webMatch ? ': ' + j.webMatch.how : ''})`
         );
-      if (rk && j.running && ts === 'NO_RECENT_TRAFFIC')
+      }
+      if (rk && j.running && ts === 'NO_RECENT_TRAFFIC') {
         add(
           'warning',
           'jvm',
           'NO_LOAD',
           `${id} çalışıyor ama 7 gündür istek yok (hc.jsp/hc.html hariç)${kanit}`,
           null,
-          logKanit,
+          logKanit
         );
+      }
       // YALNIZ TEKRAR EDEN ISTEK: eylem ONERILMEZ (jboss_retire yalniz NO_RECENT_TRAFFIC kanitiyla).
-      if (rk && tekrar)
+      if (rk && tekrar) {
         add(
           'warning',
           'jvm',
           'ONLY_REPEAT_TRAFFIC',
           `${id} ${j.running ? 'çalışıyor ama' : 'kapalı;'} web katmanına 7 gündür yalnız tekrar eden istek geliyor (olası health check: ${tekrarMetni(tekrar)}) — ${j.running ? 'gerçek kullanıcı yok' : 'retire adayı olabilir, elle doğrula'}${tekrarEngeli ? ' — kanıt eksik: ' + tekrarEngeli.metin : ''}${kanit}`,
           null,
-          { ...logKanit, tekrar, retireBlock: tekrarEngeli ? tekrarEngeli.kod : null },
+          { ...logKanit, tekrar, retireBlock: tekrarEngeli ? tekrarEngeli.kod : null }
         );
+      }
       // EK-3: bu sunucuya giden ve hicbir JVM'e atfedilemeyen proxy trafigi varken portu
       // bilinmeyen (durmus / olculemeyen) JVM'in trafigi bilinemez. Calistigi BILINEN JVM'e
       // eklenmez (retire konusu degildir; NO_PID sunucularda gurultu olurdu).
@@ -2322,11 +2712,11 @@ function assess(data, opts = {}) {
       if (!(rk && j.running)) {
         const atf = [
           ...atfedilemeyenTrafik(h, j),
-          ...(durmus && ts === 'NO_RECENT_TRAFFIC' ? hedefiBilinmeyenTrafik(h, j) : []),
+          ...(durmus && ts === 'NO_RECENT_TRAFFIC' ? hedefiBilinmeyenTrafik(h, j) : [])
         ];
         // Metin olculeni anlatir: portu otoriter cfg_ports ile BILINEN JVM'de engel yalniz
         // hedefi bilinmeyen/kesik proxy'dir; orada "portu olculemedi" denmez (T2-C1).
-        if (atf.length)
+        if (atf.length) {
           add(
             'warning',
             'jvm',
@@ -2337,12 +2727,13 @@ function assess(data, opts = {}) {
                 (x) =>
                   String(atfMetni(x)) +
                   ' ' +
-                  (x.trafficState || (x.req7d > 0 ? 'ACTIVE' : 'ölçülemedi')),
+                  (x.trafficState || (x.req7d > 0 ? 'ACTIVE' : 'ölçülemedi'))
               )
               .join(', ')}${atf.length > 3 ? ' +' + (atf.length - 3) : ''}) — retire önerilmez`,
             null,
-            { unattributed: atf.slice(0, 20).map(atfDisa) },
+            { unattributed: atf.slice(0, 20).map(atfDisa) }
           );
+        }
       }
     }
     // ── UYGULAMA (EAR) (2026-11-06) ── Uygulama Envanteri'nin son taramasi. Veri yoksa, okunamadiysa
@@ -2350,8 +2741,12 @@ function assess(data, opts = {}) {
     const ear = earByHost.get(h.host) || null;
     const earYas = ear?.taranma ? Math.floor((now - Date.parse(ear.taranma)) / GUN_MS) : null;
     h.ear = (() => {
-      if (!earVeri || earVeri.okunamadi) return { durum: 'OKUNAMADI' };
-      if (!ear) return { durum: 'YOK' };
+      if (!earVeri || earVeri.okunamadi) {
+        return { durum: 'OKUNAMADI' };
+      }
+      if (!ear) {
+        return { durum: 'YOK' };
+      }
       return {
         durum: earYas == null || earYas > EAR_VERI_MAX_GUN ? 'ESKI' : 'VAR',
         taranma: ear.taranma,
@@ -2366,10 +2761,10 @@ function assess(data, opts = {}) {
           durum: u.durum,
           warSayisi: u.warSayisi,
           xml: u.xml,
-          kullanim: u.kullanim || null,
+          kullanim: u.kullanim || null
         })),
         // Faz 2: null = deployment kontrolu kapali / olculmedi.
-        deployment: ear.deployment || null,
+        deployment: ear.deployment || null
       };
     })();
     // Retirement'la kapatilmis hedefin JVM'i taramada yok ama paketi ozgun adiyla diskte (capraz.cjs;
@@ -2381,19 +2776,20 @@ function assess(data, opts = {}) {
         'RETIRE_KAYDI_CELISKI',
         `${c.kok}/${c.paket}: ${celiskiMetni({ ...c, nedenler: ['paket'] })}`,
         null,
-        { capraz: { tur: 'celiski', kayitlar: [c] }, ear: { kok: c.kok, ad: c.paket } },
+        { capraz: { tur: 'celiski', kayitlar: [c] }, ear: { kok: c.kok, ad: c.paket } }
       );
       h.retireAdaylari.push({ kural: 'R12', tur: 'EAR', ad: c.paket, host: h.host, kok: c.kok });
     }
-    for (const c of capraz.hostBekleyen(h.host))
+    for (const c of capraz.hostBekleyen(h.host)) {
       add(
         'info',
         'capraz',
         'RETIRE_DOGRULAMA_BEKLIYOR',
         `${c.kok}/${c.paket}: ${dogrulamaMetni(c)}`,
         null,
-        { capraz: { tur: 'dogrulama', kayitlar: [c] }, ear: { kok: c.kok, ad: c.paket } },
+        { capraz: { tur: 'dogrulama', kayitlar: [c] }, ear: { kok: c.kok, ad: c.paket } }
       );
+    }
     if (h.ear.durum === 'VAR') {
       const olcmeyen = new Map();
       for (const u of ear.uygulamalar) {
@@ -2417,7 +2813,7 @@ function assess(data, opts = {}) {
               'EAR_WAR_YOK',
               `${yer}: EAR içinde WAR yok ama dizin kullanımda (${kk.metin}) — silinmemeli`,
               null,
-              { ear: { ...konu, kullanim } },
+              { ear: { ...konu, kullanim } }
             );
           } else {
             add(
@@ -2426,7 +2822,7 @@ function assess(data, opts = {}) {
               'EAR_WAR_YOK',
               `${yer}: EAR içinde WAR yok — çalıştıracak web modülü yok, silinebilir olabilir`,
               null,
-              { ear: konu },
+              { ear: konu }
             );
             h.retireAdaylari.push({ kural: 'R3', tur: 'EAR', ad: u.ad, host: h.host, kok: u.kok });
           }
@@ -2434,13 +2830,15 @@ function assess(data, opts = {}) {
         if (x?.durum === 'JVM_YOK') {
           const dep = (x.deploymentlar || []).map((d) => d.ad).filter(Boolean);
           const gruplar = [
-            ...new Set((x.deploymentlar || []).flatMap((d) => (d.gruplar || []).map((g) => g.ad))),
+            ...new Set((x.deploymentlar || []).flatMap((d) => (d.gruplar || []).map((g) => g.ad)))
           ];
           const metin = (() => {
-            if (x.neden === 'GRUPTA_YOK')
+            if (x.neden === 'GRUPTA_YOK') {
               return `deployment tanımlı (${dep.slice(0, 3).join(', ') || '?'}) ama hiçbir server-group'a atanmamış`;
-            if (x.neden === 'SUNUCU_YOK')
+            }
+            if (x.neden === 'SUNUCU_YOK') {
               return `atandığı server-group'un (${gruplar.slice(0, 3).join(', ') || '?'}) bu sunucuda JVM'i yok (host.xml)`;
+            }
             return `domain.xml'de deployment tanımı yok — diskte duruyor ama hiçbir JVM'e yüklenmiyor`;
           })();
           // Kullanimda: EAR_JVM_YOK yerine bilgi, R5 retire adayi YOK. Olculemediyse / kismen goruldiyse uyari
@@ -2452,15 +2850,18 @@ function assess(data, opts = {}) {
               'EAR_JBOSS_DISI_KULLANIM',
               `${yer}: JBoss'a bağlı değil ama dizin kullanımda (${kk.metin})`,
               null,
-              { ear: { ...konu, neden: x.neden || 'TANIM_YOK', kullanim } },
+              { ear: { ...konu, neden: x.neden || 'TANIM_YOK', kullanim } }
             );
           } else {
             const nedenEki = kk.neden ? ` (${kk.neden})` : '';
             let ek = '';
-            if (kk.olculemedi) ek = ` — ${OLCULEMEDI_EKI}${nedenEki}`;
-            else if (kk.kor) ek = ` — dizin kullanımı görülmedi ama ${kk.kor}`;
+            if (kk.olculemedi) {
+              ek = ` — ${OLCULEMEDI_EKI}${nedenEki}`;
+            } else if (kk.kor) {
+              ek = ` — dizin kullanımı görülmedi ama ${kk.kor}`;
+            }
             add('warning', 'ear', 'EAR_JVM_YOK', `${yer}: ${metin}${ek}`, null, {
-              ear: { ...konu, neden: x.neden || 'TANIM_YOK' },
+              ear: { ...konu, neden: x.neden || 'TANIM_YOK' }
             });
             h.retireAdaylari.push({
               kural: 'R5',
@@ -2468,25 +2869,28 @@ function assess(data, opts = {}) {
               ad: u.ad,
               host: h.host,
               kok: u.kok,
-              neden: x.neden || 'TANIM_YOK',
+              neden: x.neden || 'TANIM_YOK'
             });
           }
         } else if (x?.durum === 'OLCULEMEDI') {
           const k = x.neden || 'neden bilinmiyor';
-          if (!olcmeyen.has(k)) olcmeyen.set(k, []);
+          if (!olcmeyen.has(k)) {
+            olcmeyen.set(k, []);
+          }
           olcmeyen.get(k).push(u.ad);
         }
       }
       // Ayni nedenle okunamayan EAR'lar tek bulgu (ayni domain.xml her EAR icin ayni sebeple okunamaz).
-      for (const [neden, adlar] of olcmeyen)
+      for (const [neden, adlar] of olcmeyen) {
         add(
           'info',
           'ear',
           'EAR_XML_OLCULEMEDI',
           `JBoss yapılandırması okunamadı (${neden}) — ${adlar.length} EAR'ın JVM eşlemesi yapılamadı ("JVM yok" sayılmaz): ${adlar.slice(0, 5).join(', ')}${adlar.length > 5 ? ' +' + (adlar.length - 5) : ''}`,
           null,
-          { ear: { neden, uygulamalar: adlar.slice(0, 50) } },
+          { ear: { neden, uygulamalar: adlar.slice(0, 50) } }
         );
+      }
       // FAZ 2: calisan JVM'lerin deployment durumu (JBoss CLI). Kontrol kapaliysa (null) bulgu YOK.
       const dep = ear.deployment;
       if (dep && Array.isArray(dep.jvmler)) {
@@ -2512,34 +2916,36 @@ function assess(data, opts = {}) {
               'DEPLOY_YOK',
               `${id} ayakta ama üzerinde hiçbir deployment yok — boşta çalışan JVM`,
               null,
-              konu,
+              konu
             );
             continue;
           }
           const failed = dl.filter((d) => d.durum === 'FAILED');
-          if (failed.length)
+          if (failed.length) {
             add(
               'danger',
               'ear',
               'DEPLOY_FAILED',
               `${id}: deployment FAILED — ${adlar(failed)}`,
               null,
-              konu,
+              konu
             );
+          }
           const kapali = dl.filter((d) => d.etkin === false);
-          if (kapali.length)
+          if (kapali.length) {
             add(
               'warning',
               'ear',
               'DEPLOY_KAPALI',
               `${id}: devre dışı deployment — ${adlar(kapali)}`,
               null,
-              konu,
+              konu
             );
+          }
           const uyusmayan = dl.filter(
-            (d) => !diskEar.has(U(d.ad)) && !diskEar.has(U(d.calisma_adi)),
+            (d) => !diskEar.has(U(d.ad)) && !diskEar.has(U(d.calisma_adi))
           );
-          if (uyusmayan.length)
+          if (uyusmayan.length) {
             h.retireAdaylari.push({
               kural: 'R6',
               tur: 'JVM',
@@ -2547,24 +2953,30 @@ function assess(data, opts = {}) {
               host: h.host,
               gen: Number(dj.nesil) || 0,
               engel: null,
-              deployment: uyusmayan.slice(0, 10).map((d) => d.ad),
+              deployment: uyusmayan.slice(0, 10).map((d) => d.ad)
             });
+          }
         }
-        if (olcmeyen.length)
+        if (olcmeyen.length) {
           add(
             'info',
             'ear',
             'DEPLOY_OLCULEMEDI',
             `Deployment durumu ölçülemedi (JBoss CLI) — "deployment yok" sayılmaz: ${olcmeyen.slice(0, 5).join(', ')}${olcmeyen.length > 5 ? ' +' + (olcmeyen.length - 5) : ''}`,
             null,
-            { deployment: { jvmler: olcmeyen.slice(0, 50) } },
+            { deployment: { jvmler: olcmeyen.slice(0, 50) } }
           );
+        }
       }
       if (ear.kokGirdileri) {
         const kokBasina = new Map();
         for (const g of ear.kokGirdileri.girdiler) {
-          if (!g?.ad || kokYoksay.has(L(g.ad))) continue;
-          if (!kokBasina.has(g.kok)) kokBasina.set(g.kok, []);
+          if (!g?.ad || kokYoksay.has(L(g.ad))) {
+            continue;
+          }
+          if (!kokBasina.has(g.kok)) {
+            kokBasina.set(g.kok, []);
+          }
           kokBasina.get(g.kok).push(g);
         }
         const kesik =
@@ -2581,17 +2993,13 @@ function assess(data, opts = {}) {
               .slice(0, 5)
               .map(
                 (g) =>
-                  String(g.ad) +
-                  ' (' +
-                  (TIP[g.tip] || '?') +
-                  (g.hedef ? ' → ' + g.hedef : '') +
-                  ')',
+                  String(g.ad) + ' (' + (TIP[g.tip] || '?') + (g.hedef ? ' → ' + g.hedef : '') + ')'
               )
               .join(', ')}${gl.length > 5 ? ' +' + (gl.length - 5) : ''}${kesik}`,
             null,
-            { ear: { kok, girdiler: gl.slice(0, 100) } },
+            { ear: { kok, girdiler: gl.slice(0, 100) } }
           );
-          for (const g of gl)
+          for (const g of gl) {
             h.retireAdaylari.push({
               kural: 'R4',
               tur: 'GIRDI',
@@ -2599,8 +3007,9 @@ function assess(data, opts = {}) {
               host: h.host,
               kok,
               tip: g.tip,
-              hedef: g.hedef || null,
+              hedef: g.hedef || null
             });
+          }
         }
       }
     }
@@ -2609,16 +3018,19 @@ function assess(data, opts = {}) {
     // sayfa "300 sunucuda 127 nginx" gibi eksik bir tablo gosterir. Fark acikca bulgu olur.
     for (const ip of h.invProducts || []) {
       const gorundu = (h.products || []).some((x) => U(x).startsWith(ip));
-      if (!gorundu)
+      if (!gorundu) {
         add(
           'warning',
           'scan',
           'PRODUCT_NOT_SCANNED',
-          `Envanterde ${ip} var ama tarama bu sunucuda göremedi (yetki ya da yol farkı olabilir)`,
+          `Envanterde ${ip} var ama tarama bu sunucuda göremedi (yetki ya da yol farkı olabilir)`
         );
+      }
     }
     for (const sp of h.products || []) {
-      if (sp === 'NONE') continue;
+      if (sp === 'NONE') {
+        continue;
+      }
       const base = U(sp).replace(/(?<![0-9])[0-9]+$/, '');
       if (
         (h.invProducts || []).length &&
@@ -2628,7 +3040,7 @@ function assess(data, opts = {}) {
           'info',
           'scan',
           'PRODUCT_NOT_IN_INVENTORY',
-          `Taramada ${sp} bulundu ama envanterde (dbo.Inventory) yok`,
+          `Taramada ${sp} bulundu ama envanterde (dbo.Inventory) yok`
         );
       }
     }
@@ -2649,14 +3061,22 @@ function assess(data, opts = {}) {
       const erisim = erisimKaynakli(ham);
       let sinif;
       if (w.checkClass != null) {
-        if (w.checkClass === 'SYNTAX_ERROR' && w.syntaxVerification === 'VERIFIED') sinif = 'FAIL';
-        else if (w.checkClass === 'ACCESS_DENIED' || w.checkClass === 'SYNTAX_ERROR')
+        if (w.checkClass === 'SYNTAX_ERROR' && w.syntaxVerification === 'VERIFIED') {
+          sinif = 'FAIL';
+        } else if (w.checkClass === 'ACCESS_DENIED' || w.checkClass === 'SYNTAX_ERROR') {
           sinif = 'UNVERIFIED';
-        else if (w.checkClass === 'OK') sinif = 'OK';
-        else sinif = 'UNKNOWN';
-      } else if (w.syntax === 'FAIL') sinif = erisim ? 'UNVERIFIED' : 'FAIL';
-      else if (w.syntax === 'UNKNOWN') sinif = 'UNKNOWN';
-      else sinif = 'OK';
+        } else if (w.checkClass === 'OK') {
+          sinif = 'OK';
+        } else {
+          sinif = 'UNKNOWN';
+        }
+      } else if (w.syntax === 'FAIL') {
+        sinif = erisim ? 'UNVERIFIED' : 'FAIL';
+      } else if (w.syntax === 'UNKNOWN') {
+        sinif = 'UNKNOWN';
+      } else {
+        sinif = 'OK';
+      }
       if (sinif === 'UNVERIFIED') {
         // URUN CALISIYOR MU + KOK NEDEN (kullanici, 2026-10-19: "bu hatalar normal mi, urunler
         // gercekten var calisiyor ancak bu kontroller mi yapilamadi?" / "urunlerin gercekten var ve
@@ -2669,7 +3089,7 @@ function assess(data, opts = {}) {
           'web',
           'SYNTAX_UNVERIFIED',
           `${w.product} sözdizimi DOĞRULANAMADI — ${calismaDurumu(w)}; ${erisimNedeni(ham)}; ` +
-            `config satırını yorumlamak çözüm değildir: ${w.detail}`.trim(),
+            `config satırını yorumlamak çözüm değildir: ${w.detail}`.trim()
         );
         continue;
       }
@@ -2695,9 +3115,9 @@ function assess(data, opts = {}) {
                 action: 'apache_comment_line',
                 product: w.product,
                 file: m[2].replace(/:$/, ''),
-                line: Number(m[1]),
+                line: Number(m[1])
               }
-            : null,
+            : null
         );
       }
       // OLCULEMEDI SESSIZ KALMAZ (2026-09-26): web ikilisi dzdo ile kosar; dzdo kurali
@@ -2708,21 +3128,28 @@ function assess(data, opts = {}) {
           'info',
           'web',
           'SYNTAX_UNKNOWN',
-          `${w.product} sözdizimi ölçülemedi: ${w.detail}`.trim(),
+          `${w.product} sözdizimi ölçülemedi: ${w.detail}`.trim()
         );
       }
       // webRunningKnown (v3): BLIND'da ps'te gorulmeyen web "calismiyor" DEGILDIR.
-      if (w.runningKnown !== false && !w.running && h.vhosts.some((v) => v.product === w.product))
+      if (w.runningKnown !== false && !w.running && h.vhosts.some((v) => v.product === w.product)) {
         add('warning', 'web', 'NOT_RUNNING', `${w.product} çalışmıyor ama vhost tanımları var`);
+      }
     }
     for (const v of h.vhosts) {
-      if (v.jvm || !v.serverName || v.serverName === '_') continue;
+      if (v.jvm || !v.serverName || v.serverName === '_') {
+        continue;
+      }
       if (v.trafficState != null) {
         // v3 satiri: yalniz NO_RECENT_TRAFFIC + OK + urunun vhost_trust=FULL. UNVERIFIED /
         // UNREADABLE (-1) "bosta" DEGILDIR -> bulgu yok.
-        if (v.trafficState !== 'NO_RECENT_TRAFFIC' || v.trafficReason !== 'OK') continue;
+        if (v.trafficState !== 'NO_RECENT_TRAFFIC' || v.trafficReason !== 'OK') {
+          continue;
+        }
         const wr = h.web.find((w) => w.product === v.product);
-        if (wr?.vhostTrust !== 'FULL') continue;
+        if (wr?.vhostTrust !== 'FULL') {
+          continue;
+        }
         // Sigorta (fuse:VHOST) bu sunucunun vhost envanterini kestiyse eylem onerilmez.
         const eylemOk = !h.fuseVhost && v.product !== 'NGINX' && !!v.confFile;
         add(
@@ -2735,9 +3162,9 @@ function assess(data, opts = {}) {
                 action: 'apache_retire_vhost',
                 product: v.product,
                 file: v.confFile,
-                server_name: v.serverName,
+                server_name: v.serverName
               }
-            : null,
+            : null
         );
       } else if (v.req7d === 0) {
         // ESKI SATIR: bilgi kalir, yazma eylemi YOK (v2 kaniti - durum/sebep/guven - yok).
@@ -2745,48 +3172,52 @@ function assess(data, opts = {}) {
           'info',
           'web',
           'VHOST_IDLE',
-          `${v.product} ${v.serverName}: 7 gündür istek yok (eski tarama satırı — eylem önerilmez)`,
+          `${v.product} ${v.serverName}: 7 gündür istek yok (eski tarama satırı — eylem önerilmez)`
         );
       }
     }
     // ip - BOSTA IP UYARI DEGIL, BILGI (kullanici, 2026-10-19: "bosta IP olan sunucu bunlari warning
     // olarak gosterme lutfen"). Sayim ve liste yerinde; sunucunun durumunu 'warning'e cekmez.
-    for (const ip of h.ips)
-      if (ip.usedBy === 'none' && !ip.primary)
+    for (const ip of h.ips) {
+      if (ip.usedBy === 'none' && !ip.primary) {
         add(
           'info',
           'ip',
           'IP_UNUSED',
-          `${ip.ip} (${ip.iface}) hiçbir vhost/soket kullanmıyor — boşta IP`,
+          `${ip.ip} (${ip.iface}) hiçbir vhost/soket kullanmıyor — boşta IP`
         );
+      }
+    }
     // sshd: MaxSessions dusuk (varsayilan 10) -> Ansible delegate/forks ile "mux_client_request_session"
     if (h.sshd?.maxSessions != null) {
       const near =
         h.sshd.activeSessions != null &&
         h.sshd.activeSessions >= Math.max(1, Math.floor(h.sshd.maxSessions * 0.8));
-      if (near)
+      if (near) {
         add(
           'warning',
           'ssh',
           'SSH_SESSIONS_NEAR',
-          `sshd MaxSessions ${h.sshd.maxSessions}, açık oturum ${h.sshd.activeSessions} — sınıra yakın (mux_client_request_session riski)`,
+          `sshd MaxSessions ${h.sshd.maxSessions}, açık oturum ${h.sshd.activeSessions} — sınıra yakın (mux_client_request_session riski)`
         );
-      else if (h.sshd.maxSessions <= 10)
+      } else if (h.sshd.maxSessions <= 10) {
         add(
           'info',
           'ssh',
           'SSH_MAXSESSIONS_LOW',
-          `sshd MaxSessions ${h.sshd.maxSessions} (varsayılan) — Ansible delegate/forks ile tıkanabilir; öneri 64`,
+          `sshd MaxSessions ${h.sshd.maxSessions} (varsayılan) — Ansible delegate/forks ile tıkanabilir; öneri 64`
         );
+      }
     }
     // scan cost
-    if (h.cpuS != null && h.cpuS > 10)
+    if (h.cpuS != null && h.cpuS > 10) {
       add('info', 'scan', 'SCAN_COST', `tarama ${h.cpuS.toFixed(1)} sn CPU harcadı`);
+    }
     // SUNUCU RETIRE ADAYI: JVM, EAR ve web bloklari bittikten sonra (engel bulgularini F'den okur).
     // Yikici eylem ONERILMEZ (fix null); karar ve ilk engel sunucu nesnesinde de tasinir.
     const sr = sunucuRetireKarari(h, F);
     h.sunucuRetireEngeli = sr.engel || null;
-    if (!sr.engel)
+    if (!sr.engel) {
       add(
         'warning',
         'sunucu',
@@ -2799,53 +3230,62 @@ function assess(data, opts = {}) {
             jvmSayisi: sr.jvmSayisi,
             vhostSayisi: sr.vhostSayisi,
             hcToplam24h: sr.hcToplam24h,
-            kontrol: sr.kontrol,
-          },
-        },
+            kontrol: sr.kontrol
+          }
+        }
       );
+    }
 
     // EYLEM TAZELIK KAPISI (v3, TUM eylemler): bayat ya da son yuklemede disarida kalan
     // sunucunun kaniti bugunun eylemini BESLEMEZ. Bulgu kalir; eylem kalkar. Gerekce: bayat
     // sozdizimi hatasi duzeltilmisse apache_comment_line gecerli bir satiri yorumlar ve -t
     // gectigi icin geri alinmaz; bayat trafik "7 gundur istek yok"u bugune tasir.
-    if (!h.fresh)
+    if (!h.fresh) {
       for (const f of F) {
         f.fix = null;
         f.stale = true;
         f.text = `${f.text} (bayat kanıt: ${h.scanDate || '?'})`;
       }
+    }
     // SEMA KAPISI (C3): kolon listesi okunamadiysa v3 kanitlari (running_src, vhost_trust,
     // traffic_state, scan_errors, LoadIssues izi) hic secilmedi; HICBIR eylem onerilmez.
     h.schemaUnknown = semaBilinmiyor;
-    if (semaBilinmiyor)
+    if (semaBilinmiyor) {
       for (const f of F) {
-        if (f.fix) f.text = `${f.text} (Server Hub şeması okunamadı — eylem önerilmez)`;
+        if (f.fix) {
+          f.text = `${f.text} (Server Hub şeması okunamadı — eylem önerilmez)`;
+        }
         f.fix = null;
         f.schemaUnknown = true;
       }
+    }
 
     // NON-PROD TAVANI (2026-11-15, kullanici: "tum non-production ortamini kritik olarak gostermesek mi"):
     // Non-Production sunucuda (DEV/TEST/QA/ALPHA/ODM/EDU) KRITIK bulgu UYARI olarak sayilir. Bulgu, metni ve
     // eylemi aynen kalir; yalniz seviye iner ve f.ortamTavani isaretlenir (ekran "non-prod: kritik -> uyari"
     // der, gizlemez). Admin seviye degisikliginden SONRA uygulanir. Ortami BILINMIYOR sunucu prod gibi
     // ele alinir (tavan yok): yanlislikla prod'u yumusatmaktansa.
-    if (h.envGroup === 'Non-Production')
-      for (const f of F)
+    if (h.envGroup === 'Non-Production') {
+      for (const f of F) {
         if (f.severity === 'danger') {
-          if (!f.defaultSeverity) f.defaultSeverity = 'danger';
+          if (!f.defaultSeverity) {
+            f.defaultSeverity = 'danger';
+          }
           // prodSeverity: bu bulgu prod'da hangi seviyede olurdu (Admin degisikligi dahil). defaultSeverity kodun
           // varsayilanidir; Admin uyari->kritik yaptiysa ekran "prod'da Kritik" demeli (inceleme 2026-11-15).
           f.prodSeverity = 'danger';
           f.severity = 'warning';
           f.ortamTavani = true;
         }
+      }
+    }
     h.hostClass = hostClassOf(h.host);
     const worst = F.reduce((a, f) => Math.max(a, SEV[f.severity]), 0);
     h.status = Object.keys(SEV).find((k) => SEV[k] === worst);
     h.counts = {
       danger: F.filter((f) => f.severity === 'danger').length,
       warning: F.filter((f) => f.severity === 'warning').length,
-      info: F.filter((f) => f.severity === 'info').length,
+      info: F.filter((f) => f.severity === 'info').length
     };
     hosts.push(h);
   }
@@ -2866,7 +3306,9 @@ function assess(data, opts = {}) {
   const byEnv = {};
   for (const g of envGroups) {
     const hs = genel.filter((h) => h.envGroup === g);
-    if (!hs.length) continue;
+    if (!hs.length) {
+      continue;
+    }
     const js = hs.flatMap((h) => h.jvms).filter((j) => !yalnizEnvanter(j));
     byEnv[g] = {
       hosts: hs.length,
@@ -2880,11 +3322,11 @@ function assess(data, opts = {}) {
       autoOff: js.filter((j) => j.autoStart === 'false').length,
       rebootRisk: hs.reduce(
         (a, h) => a + h.findings.filter((f) => f.code === 'REBOOT_RISK').length,
-        0,
+        0
       ),
       initDiff: hs.reduce(
         (a, h) => a + h.init.filter((i) => i.status === 'DIFF' && !i.hostSpecific).length,
-        0,
+        0
       ),
       web: Object.fromEntries(
         ['IHS', 'RHA', 'NGINX'].map((p) => {
@@ -2896,17 +3338,17 @@ function assess(data, opts = {}) {
               syntaxFail: rows.filter((w) => w.syntax === 'FAIL').length,
               notRunning: rows.filter((w) => w.runningKnown !== false && !w.running).length,
               notRunningUnmeasured: rows.filter((w) => w.runningKnown === false && !w.running)
-                .length,
-            },
+                .length
+            }
           ];
-        }),
-      ),
+        })
+      )
     };
   }
   const bulguSay = (hs, code, kosul) =>
     hs.reduce(
       (a, h) => a + h.findings.filter((f) => f.code === code && (!kosul || kosul(f))).length,
-      0,
+      0
     );
   const summary = {
     byEnv,
@@ -2923,23 +3365,23 @@ function assess(data, opts = {}) {
       }).length,
       unreadableFiles: genel.reduce(
         (a, h) => a + h.init.filter((i) => olcuteGirer(i) && i.status === 'UNREADABLE').length,
-        0,
+        0
       ),
       diffFiles: genel.reduce(
         (a, h) => a + h.init.filter((i) => olcuteGirer(i) && i.status === 'DIFF').length,
-        0,
+        0
       ),
       // Olcut disi dosyalardaki farklar: GORUNUR ama uyum sayisini bozmaz.
       otherDiffFiles: genel.reduce(
         (a, h) =>
           a +
           h.init.filter((i) => i.status === 'DIFF' && !i.hostSpecific && !olcuteGirer(i)).length,
-        0,
+        0
       ),
       olcutDosyasi: 'start.sh',
       missingFiles: genel.reduce(
         (a, h) => a + h.init.filter((i) => i.status === 'MISSING').length,
-        0,
+        0
       ),
       // repo referansi ile filo cogunlugu ayrisan dosyalar (repo guncel degil ya da dagitim eksik)
       refDiffFiles: [...majorityOf.entries()]
@@ -2947,7 +3389,7 @@ function assess(data, opts = {}) {
           const any = [...byHost.values()].flatMap((h) => h.init).find((i) => i.sha === m.sha);
           return any && any.refStatus !== 'OK';
         })
-        .map(([k, m]) => ({ file: k, hosts: m.count })),
+        .map(([k, m]) => ({ file: k, hosts: m.count }))
     },
     jvm: {
       total: jvms.length,
@@ -2960,7 +3402,7 @@ function assess(data, opts = {}) {
       retireBlockedByWebTier: bulguSay(
         genel,
         'RETIRE_CANDIDATE',
-        (f) => !f.fix && f.retireBlock === 'WEB_TIER',
+        (f) => !f.fix && f.retireBlock === 'WEB_TIER'
       ),
       trafficUnverified: bulguSay(genel, 'TRAFFIC_UNVERIFIED'),
       autoOn: jvms.filter((j) => j.autoStart === 'true').length,
@@ -2971,28 +3413,28 @@ function assess(data, opts = {}) {
         'cli-okunamadi',
         'envanterde-yok',
         'envanter-celiskili',
-        'tanimsiz-surec',
+        'tanimsiz-surec'
       ].reduce((m, k) => {
         m[k] = jvms.filter(
-          (j) => j.autoStart === 'unknown' && (j.autoStartReason || 'cli-okunamadi') === k,
+          (j) => j.autoStart === 'unknown' && (j.autoStartReason || 'cli-okunamadi') === k
         ).length;
         return m;
       }, {}),
       restartRequired: jvms.filter((j) => j.running && /required/.test(j.serverState)).length,
       rebootRisk: genel.reduce(
         (a, h) => a + h.findings.filter((f) => f.code === 'REBOOT_RISK').length,
-        0,
+        0
       ),
       retireCandidates: genel.reduce(
         (a, h) => a + h.findings.filter((f) => f.code === 'RETIRE_CANDIDATE').length,
-        0,
+        0
       ),
       noLoad: genel.reduce((a, h) => a + h.findings.filter((f) => f.code === 'NO_LOAD').length, 0),
       mapped: jvms.filter((j) => j.req7d != null).length,
       fromInventory: jvmsTum.filter(yalnizEnvanter).length,
       autoStartFromInventory: jvms.filter((j) => j.autoStartSource === 'envanter').length,
       mismatched: jvms.filter((j) => (j.mismatch || []).length > 0).length,
-      invApps: genel.reduce((a, h) => a + (h.invApps || 0), 0),
+      invApps: genel.reduce((a, h) => a + (h.invApps || 0), 0)
     },
     web: {},
     ips: {
@@ -3000,18 +3442,18 @@ function assess(data, opts = {}) {
       // yalniz 'none' atil; 'unverified' (web katmani ya da soket olculemedi) ASLA atil degil
       unused: genel.reduce(
         (a, h) => a + h.ips.filter((i) => i.usedBy === 'none' && !i.primary).length,
-        0,
+        0
       ),
       unverified: genel.reduce(
         (a, h) => a + h.ips.filter((i) => i.usedBy === 'unverified').length,
-        0,
-      ),
+        0
+      )
     },
     // YUKLEME / TAZELIK (v3): eylemleri kapatan sunucular gorunur olsun
     load: {
       excluded: genel.filter((h) => h.loadExcluded).length,
       duplicate: genel.filter((h) => h.loadDuplicate.length > 0).length,
-      stale: genel.filter((h) => !h.fresh).length,
+      stale: genel.filter((h) => !h.fresh).length
     },
     ssh: {
       hosts: genel.filter((h) => h.sshd).length,
@@ -3019,8 +3461,8 @@ function assess(data, opts = {}) {
         .length,
       near: genel.reduce(
         (a, h) => a + h.findings.filter((f) => f.code === 'SSH_SESSIONS_NEAR').length,
-        0,
-      ),
+        0
+      )
     },
     // Urun kapsami: envanterde KAC sunucuda var, tarama KACINDA gordu (kullanici, 2026-09-24)
     coverage: ['NGINX', 'IHS', 'RHA', 'JBOSS'].reduce((a, prod) => {
@@ -3031,8 +3473,8 @@ function assess(data, opts = {}) {
         scannedNotInInventory: genel.filter(
           (h) =>
             (h.products || []).some((x) => U(x).startsWith(prod)) &&
-            !(h.invProducts || []).includes(prod),
-        ).length,
+            !(h.invProducts || []).includes(prod)
+        ).length
       };
       return a;
     }, {}),
@@ -3049,10 +3491,12 @@ function assess(data, opts = {}) {
         a[sinif] = special.filter((h) => U(h.host).slice(2).startsWith(sinif)).length;
         return a;
       }, {}),
-      jvms: special.reduce((a, h) => a + h.jvms.filter((j) => !yalnizEnvanter(j)).length, 0),
-    },
+      jvms: special.reduce((a, h) => a + h.jvms.filter((j) => !yalnizEnvanter(j)).length, 0)
+    }
   };
-  for (const h of genel) summary.hosts[h.status] += 1;
+  for (const h of genel) {
+    summary.hosts[h.status] += 1;
+  }
   for (const p of ['IHS', 'RHA', 'NGINX']) {
     const rows = web.filter((w) => w.product === p);
     summary.web[p] = {
@@ -3066,8 +3510,8 @@ function assess(data, opts = {}) {
       vhosts: genel.reduce((a, h) => a + h.vhosts.filter((v) => v.product === p).length, 0),
       idleVhosts: genel.reduce(
         (a, h) => a + h.vhosts.filter((v) => v.product === p && v.req7d === 0).length,
-        0,
-      ),
+        0
+      )
     };
   }
 
@@ -3103,7 +3547,7 @@ function assess(data, opts = {}) {
       unreadableFiles: say((i) => olcuteGirer(i) && i.status === 'UNREADABLE'),
       diffFiles: say((i) => olcuteGirer(i) && i.status === 'DIFF'),
       otherDiffFiles: say((i) => i.status === 'DIFF' && !i.hostSpecific && !olcuteGirer(i)),
-      olcutDosyasi: 'start.sh',
+      olcutDosyasi: 'start.sh'
     };
   };
   /** Bu urunu TARAMADA tasidigi GORULEN sunucular. Web urunlerinde WEB satirinin kendisi
@@ -3114,7 +3558,9 @@ function assess(data, opts = {}) {
       : genel.filter((h) => h.web.some((w) => w.product === p));
 
   summary.productInit = {};
-  for (const p of URUN_KARTLARI) summary.productInit[p] = initOlcumu(urunHostlari(p));
+  for (const p of URUN_KARTLARI) {
+    summary.productInit[p] = initOlcumu(urunHostlari(p));
+  }
 
   // JBoss'un SOZDIZIMI OLCUMU YOKTUR: tarayici `nginx -t` / `apachectl -t` karsiligi bir
   // komut kosturmuyor. Karsiligi "yapilandirma okunabildi mi" sorusudur (jboss-cli). Bunu
@@ -3139,7 +3585,7 @@ function assess(data, opts = {}) {
     denied: jbHostlari.filter((h) => jbAny(h, 'DENIED')).length,
     skip: jbHostlari.filter((h) => jbAny(h, 'SKIP')).length,
     // CLI satiri HIC gelmemis JBoss sunucusu: olculemedi, "okundu" degil
-    noRow: jbHostlari.filter((h) => h.jboss.length === 0).length,
+    noRow: jbHostlari.filter((h) => h.jboss.length === 0).length
   };
 
   // Kartlarin AYRIK OLMADIGINI sayiya dok: "4 urun de ayni sunucuda olabilir" (kullanici).
@@ -3150,7 +3596,7 @@ function assess(data, opts = {}) {
     const set = URUN_KARTLARI.filter((p) =>
       p === 'JBOSS'
         ? h.jboss.length > 0 || (h.products || []).some((x) => /^JBOSS/i.test(x))
-        : h.web.some((w) => w.product === p),
+        : h.web.some((w) => w.product === p)
     );
     if (set.length > 1) {
       cokUrunlu += 1;
@@ -3163,7 +3609,7 @@ function assess(data, opts = {}) {
     combos: [...birlikte.entries()]
       .map(([combo, hosts]) => ({ combo, hosts }))
       .sort((a, b) => b.hosts - a.hosts)
-      .slice(0, 6),
+      .slice(0, 6)
   };
   void urunSeti;
   // ── KAPSAMA: ENVANTERDE KAC VAR, TARAMA KACINA ERISEBILDI (kullanici, 2026-10-01) ──
@@ -3184,7 +3630,11 @@ function assess(data, opts = {}) {
   /** Envanterde bu urunu tasiyan host'lar. */
   const envanterUrun = (p) => {
     const out = new Set();
-    for (const [host, urunler] of invProductsByHost) if (urunler.includes(p)) out.add(host);
+    for (const [host, urunler] of invProductsByHost) {
+      if (urunler.includes(p)) {
+        out.add(host);
+      }
+    }
     return out;
   };
   /** Taramada bu urun icin GERCEKTEN veri gelen host'lar. */
@@ -3194,13 +3644,21 @@ function assess(data, opts = {}) {
       // JBoss icin olcut: JVM satiri geldi mi. "urun kurulu" demek yetmez - veri cekemediysek
       // o sunucu hakkinda hicbir sey bilmiyoruz.
       // "Yalniz envanterde" satiri tarama verisi DEGILDIR (2026-11-14).
-      for (const h of genel) if ((h.jvms || []).some((j) => !yalnizEnvanter(j))) out.add(U(h.host));
+      for (const h of genel) {
+        if ((h.jvms || []).some((j) => !yalnizEnvanter(j))) {
+          out.add(U(h.host));
+        }
+      }
       return out;
     }
     // `web` host basina GOMULU satirlardan geliyor (genel.flatMap) ve `host` alani
     // TASIMIYOR - w.host kullanmak hepsini bos anahtara toplar (ilk surumde oldu, smoke
     // testte RHA/NGINX kapsamasi 0 cikti).
-    for (const h of genel) if ((h.web || []).some((w) => w.product === p)) out.add(U(h.host));
+    for (const h of genel) {
+      if ((h.web || []).some((w) => w.product === p)) {
+        out.add(U(h.host));
+      }
+    }
     return out;
   };
   // ENVANTER SUTUNU YOK MU: dbo.Inventory'de o urunun surum sutunu hic yoksa envanter
@@ -3222,7 +3680,7 @@ function assess(data, opts = {}) {
       missingHosts: [...env]
         .filter((h) => !tar.has(h))
         .sort(varsayilanSira)
-        .slice(0, 50),
+        .slice(0, 50)
     };
   };
 
@@ -3232,9 +3690,13 @@ function assess(data, opts = {}) {
   let envJvm = 0;
   const envJvmByHost = new Map();
   for (const [host, apps] of appsByHost) {
-    if (!jbossEnvHosts.has(U(host))) continue;
+    if (!jbossEnvHosts.has(U(host))) {
+      continue;
+    }
     let n = 0;
-    for (const a of apps) n += a.jvmCount || (a.autoStarts || []).length || 0;
+    for (const a of apps) {
+      n += a.jvmCount || (a.autoStarts || []).length || 0;
+    }
     envJvm += n;
     envJvmByHost.set(U(host), (envJvmByHost.get(U(host)) || 0) + n);
   }
@@ -3249,7 +3711,9 @@ function assess(data, opts = {}) {
   const tarJvmByHost = new Map();
   for (const h of genel) {
     const n = (h.jvms || []).filter((j) => j.source !== 'envanter').length;
-    if (n) tarJvmByHost.set(U(h.host), (tarJvmByHost.get(U(h.host)) || 0) + n);
+    if (n) {
+      tarJvmByHost.set(U(h.host), (tarJvmByHost.get(U(h.host)) || 0) + n);
+    }
   }
   let jvmEslesen = 0;
   let jvmFazla = 0;
@@ -3276,14 +3740,13 @@ function assess(data, opts = {}) {
       inventory: envanterHostlari.size,
       scanned: [...envanterHostlari].filter((h) => tarananlar.has(h)).length,
       scannedNotInInventory: [...tarananlar].filter((h) => !envanterHostlari.has(h)).length,
-      missing:
-        envanterHostlari.size - [...envanterHostlari].filter((h) => tarananlar.has(h)).length,
+      missing: envanterHostlari.size - [...envanterHostlari].filter((h) => tarananlar.has(h)).length
     },
     products: {
       JBOSS: kapsamaSatiri('JBOSS'),
       RHA: kapsamaSatiri('RHA'),
       IHS: kapsamaSatiri('IHS'),
-      NGINX: kapsamaSatiri('NGINX'),
+      NGINX: kapsamaSatiri('NGINX')
     },
     jvm: {
       // Envanter (MWAppsInventory) ne diyor, tarama kac JVM satiri getirdi.
@@ -3299,8 +3762,8 @@ function assess(data, opts = {}) {
       scannedNotInInventoryHosts: jvmEnvDisiHost,
       // CLI'dan okunamayip ENVANTERDEN tamamlanan satirlar ayri durur: bunlar "bilgisini
       // cektik" sayilmaz, envanterden odunc alindi.
-      fromInventory: jvmsTum.filter(yalnizEnvanter).length,
-    },
+      fromInventory: jvmsTum.filter(yalnizEnvanter).length
+    }
   };
 
   const cpu = genel.filter((h) => h.cpuS != null);
@@ -3321,7 +3784,7 @@ function assess(data, opts = {}) {
     v3Hosts,
     legacyHosts: semaBilinmiyor ? null : hosts.length - v3Hosts,
     rollbackAllowed: !semaBilinmiyor && v3Hosts === 0,
-    schemaUnknown: semaBilinmiyor,
+    schemaUnknown: semaBilinmiyor
   };
   summary.schemaUnknown = semaBilinmiyor;
   // FILO BAYAT (EK-2): en son basarili yukleme FRESH_MAX_DAYS'ten eskiyse hicbir sunucu
@@ -3337,14 +3800,14 @@ function assess(data, opts = {}) {
         host: h.host,
         scanDate: h.scanDate || null,
         env: h.env || null,
-        products: h.products || [],
+        products: h.products || []
       }))
       .sort(
         (a, b) =>
           String(b.scanDate || '').localeCompare(String(a.scanDate || '')) ||
-          a.host.localeCompare(b.host),
+          a.host.localeCompare(b.host)
       )
-      .slice(0, 500),
+      .slice(0, 500)
   };
   return { hosts, summary, latestScan, staleFleet, schemaUnknown: semaBilinmiyor };
 }
@@ -3353,8 +3816,8 @@ function assess(data, opts = {}) {
 function flattenFindings(hosts) {
   const out = [];
   // Taramadan dusen sunucularin (son tam taramada yok) bulgulari listeye/CSV'ye GIRMEZ.
-  for (const h of hosts.filter((x) => !x.taramadanDustu))
-    for (const f of h.findings)
+  for (const h of hosts.filter((x) => !x.taramadanDustu)) {
+    for (const f of h.findings) {
       out.push({
         host: h.host,
         hostClass: h.hostClass || 'genel',
@@ -3382,17 +3845,19 @@ function flattenFindings(hosts) {
           ? {
               gen: f.gen,
               autoStartAcik: f.autoStartAcik,
-              ...(f.adminSeviye ? { adminSeviye: true } : {}),
+              ...(f.adminSeviye ? { adminSeviye: true } : {})
             }
           : {}),
         // SUNUCU_RETIRE_ADAYI (2026-11-28): olculmus kanit ozeti (urunler, JVM / vhost sayisi, kontroller)
-        ...(f.code === 'SUNUCU_RETIRE_ADAYI' ? { sunucuRetire: f.sunucuRetire } : {}),
+        ...(f.code === 'SUNUCU_RETIRE_ADAYI' ? { sunucuRetire: f.sunucuRetire } : {})
       });
+    }
+  }
   out.sort(
     (a, b) =>
       SEV[b.severity] - SEV[a.severity] ||
       a.area.localeCompare(b.area) ||
-      a.host.localeCompare(b.host),
+      a.host.localeCompare(b.host)
   );
   return out;
 }
@@ -3414,5 +3879,5 @@ module.exports = {
   envanterEslestir,
   tekrarUrileri,
   yalnizTekrarOzeti,
-  SUNUCU_RETIRE_ENGEL_KODLARI,
+  SUNUCU_RETIRE_ENGEL_KODLARI
 };

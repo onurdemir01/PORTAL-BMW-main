@@ -54,7 +54,7 @@ function withBrokenCopy(mutate, fn) {
     'server/ansible/playbook-revisions.json',
     'server/ansible/playbooks/bmw_portal/logx/ocp/logx_ocp_namespace_discovery.yml',
     'server/ansible/playbooks/bmw_portal/logx/ocp/logx_ocp_app_discovery.yml',
-    'server/ansible/playbooks/bmw_portal/logx/ocp/logx_ocp_discover_fetch.yml',
+    'server/ansible/playbooks/bmw_portal/logx/ocp/logx_ocp_discover_fetch.yml'
   ]) {
     const dst = path.join(tmp, rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
@@ -96,9 +96,9 @@ test('PF4 surum ucluSU ayrisirsa DUSER', () => {
     (tmp) =>
       fs.writeFileSync(
         path.join(tmp, 'server/ansible/playbooks/bmw_portal/scalex/scalex_app/VERSION'),
-        '4\n',
+        '4\n'
       ),
-    (tmp) => run(tmp),
+    (tmp) => run(tmp)
   );
   assert.equal(r.code, 1, 'surum ayrismasi yakalanmadi');
   assert.match(r.out, /surum ucluSU AYRISMIS/);
@@ -109,11 +109,11 @@ test('PF5 runner ozeti manifest ile uyusmazsa DUSER', () => {
     (tmp) => {
       const f = path.join(
         tmp,
-        'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh',
+        'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh'
       );
       fs.appendFileSync(f, '\n# degistirildi\n');
     },
-    (tmp) => run(tmp),
+    (tmp) => run(tmp)
   );
   assert.equal(r.code, 1, 'ozet uyusmazligi yakalanmadi');
   assert.match(r.out, /ozeti MANIFEST ile uyusmuyor/);
@@ -125,7 +125,7 @@ test('PF6 `.env.example` eksik degisken tasiyorsa DUSER', () => {
       const f = path.join(tmp, '.env.example');
       fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/^LOG_KEEP=$/m, ''));
     },
-    (tmp) => run(tmp),
+    (tmp) => run(tmp)
   );
   assert.equal(r.code, 1, 'belgelenmemis env degiskeni yakalanmadi');
   assert.match(r.out, /LOG_KEEP/);
@@ -137,7 +137,7 @@ test('PF7 CI adimi silinirse DUSER', () => {
       const f = path.join(tmp, 'Jenkinsfile');
       fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/\s*sh 'npm run test:ui'\n/, '\n'));
     },
-    (tmp) => run(tmp),
+    (tmp) => run(tmp)
   );
   assert.equal(r.code, 1, 'eksik CI adimi yakalanmadi');
   assert.match(r.out, /CI adimi EKSIK: npm run test:ui/);
@@ -149,7 +149,7 @@ test('PF8 `lint:ascii` kapisi acilirsa DUSER', () => {
       const f = path.join(tmp, 'scripts/check-ascii.cjs');
       fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/\n\s*process\.exit\(1\);/, ''));
     },
-    (tmp) => run(tmp),
+    (tmp) => run(tmp)
   );
   assert.equal(r.code, 1, 'acilan kapi yakalanmadi');
   assert.match(r.out, /lint:ascii kapisi ACIK/);

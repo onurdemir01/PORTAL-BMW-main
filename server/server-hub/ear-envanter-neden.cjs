@@ -12,7 +12,7 @@ const UYGULAMA_ETIKET = Object.freeze({
   KISMI_IZIN: 'kısmi · izin',
   ARSIV_ACILMADI: 'arşiv açılmadı',
   ATLANDI_ZAMAN: 'atlandı · süre',
-  HATA: 'hata',
+  HATA: 'hata'
 });
 
 const HOST_ACIKLAMA = Object.freeze({
@@ -23,7 +23,7 @@ const HOST_ACIKLAMA = Object.freeze({
   YAZILAMADI: "Sonuç /sw'ye yazılamadı.",
   HATA: 'Tarama hata verdi.',
   SONUC_YOK: 'Bu sunucudan sonuç gelmedi.',
-  OKUNAMADI: 'Sonuç dosyası okunamadı ya da bozuk.',
+  OKUNAMADI: 'Sonuç dosyası okunamadı ya da bozuk.'
 });
 
 const PLAYBOOK_ETIKET = Object.freeze({
@@ -33,11 +33,13 @@ const PLAYBOOK_ETIKET = Object.freeze({
   ZAMAN_ASIMI: 'zaman aşımı',
   KIMLIK_GECISI_YOK: 'kimlik geçişi yok',
   YAZILAMADI: 'yazılamadı',
-  HATA: 'hata',
+  HATA: 'hata'
 });
 
 function jsonDizi(v) {
-  if (Array.isArray(v)) return v;
+  if (Array.isArray(v)) {
+    return v;
+  }
   try {
     const x = JSON.parse(String(v || '[]'));
     return Array.isArray(x) ? x : [];
@@ -60,8 +62,9 @@ function nedenMetni(h) {
   const kokler = jsonDizi(h?.kokler);
   const uyg = Number(h?.uygulama_sayisi || 0);
   const eksik = Number(h?.eksik_uygulama || 0);
-  if (durum === 'TAM')
+  if (durum === 'TAM') {
     return uyg > 0 ? `başarılı · ${uyg} uygulama tam tarandı` : 'başarılı · kök var, uygulama yok';
+  }
   if (durum === 'KOK_YOK') {
     const yok = kokler
       .filter((k) => k?.durum === 'YOK')
@@ -73,7 +76,9 @@ function nedenMetni(h) {
   }
   if (durum === 'KISMI' || durum === 'ZAMAN_ASIMI') {
     const parca = [];
-    if (durum === 'ZAMAN_ASIMI') parca.push('süre doldu');
+    if (durum === 'ZAMAN_ASIMI') {
+      parca.push('süre doldu');
+    }
     if (eksik > 0) {
       const ilk = h.ilk_eksik_ad
         ? `: ${kisa(h.ilk_eksik_ad, 80)} (${UYGULAMA_ETIKET[h.ilk_eksik_durum] || String(h.ilk_eksik_durum || '').toLowerCase()})`
@@ -81,25 +86,37 @@ function nedenMetni(h) {
       parca.push(`${eksik} uygulama eksik tarandı${ilk}${eksik > 1 ? ' …' : ''}`);
     }
     const kokHata = kokler.filter((k) => k?.durum === 'HATA');
-    for (const k of kokHata.slice(0, 2))
+    for (const k of kokHata.slice(0, 2)) {
       parca.push(`${k.yol} okunamadı${k.hata ? ' (' + k.hata + ')' : ''}`);
-    if (uyarilar.length)
+    }
+    if (uyarilar.length) {
       parca.push(
-        uyarilar.length > 1 ? `${uyarilar[0]} (+${uyarilar.length - 1} uyarı)` : uyarilar[0],
+        uyarilar.length > 1 ? `${uyarilar[0]} (+${uyarilar.length - 1} uyarı)` : uyarilar[0]
       );
-    if (h.hata) parca.push(kisa(h.hata, 200));
-    if (parca.length) return kisa(parca.join(' · '));
-    if (durum === 'ZAMAN_ASIMI') return HOST_ACIKLAMA.ZAMAN_ASIMI;
+    }
+    if (h.hata) {
+      parca.push(kisa(h.hata, 200));
+    }
+    if (parca.length) {
+      return kisa(parca.join(' · '));
+    }
+    if (durum === 'ZAMAN_ASIMI') {
+      return HOST_ACIKLAMA.ZAMAN_ASIMI;
+    }
     return 'kısmi tarandı; ayrıntı kaydı yok';
   }
-  if (h?.hata) return kisa(h.hata);
+  if (h?.hata) {
+    return kisa(h.hata);
+  }
   return HOST_ACIKLAMA[durum] || (durum ? `durum: ${durum}` : 'durum kaydı yok');
 }
 
 /** Playbook ham kodu -> okunur metin; bilinmeyen kod oldugu gibi, bos kod icin "kayit yok" metni. */
 function playbookEtiketi(kod) {
   const k = String(kod || '').trim();
-  if (!k) return 'kayıt yok';
+  if (!k) {
+    return 'kayıt yok';
+  }
   return PLAYBOOK_ETIKET[k] || k;
 }
 

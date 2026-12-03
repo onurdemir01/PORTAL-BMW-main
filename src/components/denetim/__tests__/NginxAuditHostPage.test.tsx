@@ -46,7 +46,7 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         ssl: true,
         cert: 'kart.crt',
         certPath: '/ssl/kart.crt',
-        locations: 6,
+        locations: 6
       },
       {
         file: 'a.conf',
@@ -57,7 +57,7 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         ssl: true,
         cert: '',
         certPath: '',
-        locations: 0,
+        locations: 0
       },
       {
         file: 'b.conf',
@@ -68,8 +68,8 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         ssl: false,
         cert: '',
         certPath: '',
-        locations: 4,
-      },
+        locations: 4
+      }
     ],
     locationsByFile: [
       {
@@ -82,7 +82,7 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         undefined: 1,
         other: 1,
         fqdnList: [{ location: '/dis/', target: 'dis.ornek.invalid' }],
-        undefinedList: [{ location: '/kayip/', target: 'kayip_ups' }],
+        undefinedList: [{ location: '/kayip/', target: 'kayip_ups' }]
       },
       {
         file: 'b.conf',
@@ -94,8 +94,8 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         undefined: 0,
         other: 4,
         fqdnList: [],
-        undefinedList: [],
-      },
+        undefinedList: []
+      }
     ],
     upstreamList: [
       {
@@ -105,7 +105,7 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         resolve: true,
         keepalive: false,
         zone: true,
-        used: true,
+        used: true
       },
       {
         name: 'bos_ups',
@@ -114,11 +114,11 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         resolve: false,
         keepalive: false,
         zone: false,
-        used: false,
-      },
+        used: false
+      }
     ],
     settingsMismatched: [
-      { directive: 'client_max_body_size', context: 'http', value: '50m', reference: '10m' },
+      { directive: 'client_max_body_size', context: 'http', value: '50m', reference: '10m' }
     ],
     settingsOverrides: [
       {
@@ -126,8 +126,8 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         value: '600s',
         context: 'location',
         reference: '60s',
-        count: 3,
-      },
+        count: 3
+      }
     ],
     settingsAll: [
       {
@@ -136,7 +136,7 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         value: 'off',
         reference: 'off',
         matches: true,
-        file: 'bmw_defaults.conf',
+        file: 'bmw_defaults.conf'
       },
       {
         directive: 'client_max_body_size',
@@ -144,7 +144,7 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         value: '50m',
         reference: '10m',
         matches: false,
-        file: '',
+        file: ''
       },
       {
         directive: 'gzip',
@@ -152,8 +152,8 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         value: null,
         reference: 'off',
         matches: false,
-        file: null,
-      },
+        file: null
+      }
     ],
     refFiles: [
       {
@@ -164,7 +164,7 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         missing: 0,
         changed: 0,
         extra: 0,
-        details: [],
+        details: []
       },
       {
         refFile: 'proxy_settings.conf',
@@ -178,8 +178,8 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
           { kind: 'missing', key: 'proxy_buffering', ref: 'on', server: null },
           { kind: 'changed', key: 'proxy_read_timeout', ref: '60s', server: '600s' },
           { kind: 'extra', key: 'proxy_hide_header', ref: null, server: 'X-Powered-By' },
-          { kind: 'garip', key: 'x', ref: 'a', server: 'b' },
-        ],
+          { kind: 'garip', key: 'x', ref: 'a', server: 'b' }
+        ]
       },
       {
         refFile: 'rate_limits.conf',
@@ -189,7 +189,7 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         missing: 0,
         changed: 0,
         extra: 0,
-        details: [],
+        details: []
       },
       {
         refFile: 'eski.conf',
@@ -199,13 +199,13 @@ const host = (ek: Partial<NginxAuditHost> = {}): NginxAuditHost =>
         missing: 0,
         changed: 0,
         extra: 0,
-        details: [],
-      },
+        details: []
+      }
     ],
     exception: null,
     refFilesDiff: 1,
     refFilesMissing: 1,
-    ...ek,
+    ...ek
   }) as unknown as NginxAuditHost;
 
 const yanit = (h: NginxAuditHost | null, ek: Record<string, unknown> = {}) => ({
@@ -214,7 +214,7 @@ const yanit = (h: NginxAuditHost | null, ek: Record<string, unknown> = {}) => ({
   scanDate: '2026-11-24',
   filesReady: true,
   schemaReady: true,
-  ...ek,
+  ...ek
 });
 
 function ciz(yol = '/denetim/nginx-audit/orngxp01') {
@@ -223,7 +223,7 @@ function ciz(yol = '/denetim/nginx-audit/orngxp01') {
       <Routes>
         <Route path="/denetim/nginx-audit/:host" element={<NginxAuditHostPage />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 
@@ -242,7 +242,7 @@ describe('NginxAuditHostPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
     expect(await screen.findByText('Bu sunucu son taramada yok')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Listeye dön' }).getAttribute('href')).toBe(
-      '/nginx-console?tab=audit',
+      '/nginx-console?tab=audit'
     );
   });
 
@@ -251,7 +251,7 @@ describe('NginxAuditHostPage', () => {
     ciz();
     expect(await screen.findByText('nginx -T geçerli')).toBeTruthy();
     expect(screen.getByText('PROD').getAttribute('title')).toBe(
-      'Ortam sunucu adı kalıbından türetildi',
+      'Ortam sunucu adı kalıbından türetildi'
     );
     expect(screen.getByText('Intranet')).toBeTruthy();
     expect(screen.getByText(/Tarama: 2026-11-24/)).toBeTruthy();
@@ -263,7 +263,7 @@ describe('NginxAuditHostPage', () => {
     expect(screen.getByText('kart.crt')).toBeTruthy();
     // location: liste rozetleri
     expect(screen.getByText('/kayip/ → kayip_ups').getAttribute('title')).toMatch(
-      /ne upstream ne çözümlenebilir/,
+      /ne upstream ne çözümlenebilir/
     );
     expect(screen.getByText('/dis/ → dis.ornek.invalid')).toBeTruthy();
     expect(screen.getByText("Upstream'ler (2)")).toBeTruthy();
@@ -306,22 +306,22 @@ describe('NginxAuditHostPage', () => {
               value: 'off',
               reference: 'off',
               matches: true,
-              file: 'x',
-            },
+              file: 'x'
+            }
           ],
           settingsOverrides: [],
           proxyUndefined: 0,
           proxyFqdn: 0,
           settingsMismatch: 0,
-          refFilesDiff: 0,
+          refFilesDiff: 0
         } as Partial<NginxAuditHost>),
-        { filesReady: false },
-      ),
+        { filesReady: false }
+      )
     );
     ciz();
     expect(await screen.findByText('nginx -T HATA')).toBeTruthy();
     expect(screen.getByText('PROD').getAttribute('title')).toBe(
-      'Envanter kaydı var ama ortam değeri tanınmıyor',
+      'Envanter kaydı var ama ortam değeri tanınmıyor'
     );
     expect(screen.getByText('Internet')).toBeTruthy();
     expect(screen.queryByText('Pendik')).toBeNull();
@@ -332,7 +332,7 @@ describe('NginxAuditHostPage', () => {
     expect(screen.getByText('location yok')).toBeTruthy();
     expect(screen.getByText('Bu sunucuda upstream tanımı yok.')).toBeTruthy();
     expect(
-      screen.getByText('Global ayarların tamamı referansla uyumlu (1 direktif).'),
+      screen.getByText('Global ayarların tamamı referansla uyumlu (1 direktif).')
     ).toBeTruthy();
     expect(screen.getByTitle('DDL henüz uygulanmadı')).toBeTruthy();
     expect(screen.getByText('Henüz açık değil')).toBeTruthy();
@@ -345,9 +345,9 @@ describe('NginxAuditHostPage', () => {
           envSource: 'inventory',
           settingsAll: [],
           settingsMismatched: [],
-          refFiles: [],
-        } as Partial<NginxAuditHost>),
-      ),
+          refFiles: []
+        } as Partial<NginxAuditHost>)
+      )
     );
     const { unmount } = ciz();
     expect(await screen.findByText('PROD')).toBeTruthy();
@@ -356,13 +356,13 @@ describe('NginxAuditHostPage', () => {
     expect(screen.getByText(/dosya uyumu verisi taşımıyor/)).toBeTruthy();
     unmount();
     api.nginxAuditHost.mockResolvedValueOnce(
-      yanit(host({ envSource: 'none' } as Partial<NginxAuditHost>)),
+      yanit(host({ envSource: 'none' } as Partial<NginxAuditHost>))
     );
     ciz();
     await waitFor(() =>
       expect(screen.getByText('PROD').getAttribute('title')).toBe(
-        'Ne ad kalıbı ne envanter ortamı biliyor',
-      ),
+        'Ne ad kalıbı ne envanter ortamı biliyor'
+      )
     );
     expect(screen.getByText('kart_ups')).toBeTruthy();
   });

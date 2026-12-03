@@ -54,38 +54,42 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
     setSearchParams(
       (p) => {
         const n = new URLSearchParams(p);
-        if (id !== 'bulgular') for (const k of OZET_PARAMLARI) n.delete(k);
+        if (id !== 'bulgular') {
+          for (const k of OZET_PARAMLARI) {
+            n.delete(k);
+          }
+        }
         n.set('tab', 'spadiscovery');
         n.set('bolum', id);
         return n;
       },
-      { replace: true },
+      { replace: true }
     );
 
   const bolumler: { id: Bolum; label: string; aciklama: string }[] = [
     {
       id: 'ozet',
       label: 'Özet',
-      aciklama: 'Ortam başına internet / intranet SPA sayısı ve kaçının Nginx’te kurulu olduğu',
+      aciklama: 'Ortam başına internet / intranet SPA sayısı ve kaçının Nginx’te kurulu olduğu'
     },
     {
       id: 'kesif',
       label: 'Uygulamalar',
       aciklama:
-        'OpenShift (ARK) SPA uygulamaları — pod içinde nginx ölçümü, istek ve reverse proxy durumu',
+        'OpenShift (ARK) SPA uygulamaları — pod içinde nginx ölçümü, istek ve reverse proxy durumu'
     },
     {
       id: 'envanter',
       label: 'Envanter',
       aciklama:
-        'Yeni PROD SPA filolarında servis ve paket envanteri — Internet: servis başına location, sürüm, eşitlik, OpenShift, istek, CORS ve NO_CACHE; Servisler / Paketler: Glomo, Non-Glomo ve Intranet',
+        'Yeni PROD SPA filolarında servis ve paket envanteri — Internet: servis başına location, sürüm, eşitlik, OpenShift, istek, CORS ve NO_CACHE; Servisler / Paketler: Glomo, Non-Glomo ve Intranet'
     },
     {
       id: 'bulgular',
       label: 'Bulgular',
       aciklama:
-        'PROD Nginx deploy / sürüm / konfig / eşlenik, yanlış filo ve 404 riski kartları; uygulama satırları',
-    },
+        'PROD Nginx deploy / sürüm / konfig / eşlenik, yanlış filo ve 404 riski kartları; uygulama satırları'
+    }
   ];
 
   // YETKİ YOKSA bunu AÇIKÇA söyle. Boş bir kabuk göstermek, kullanıcının veri bekleyip
@@ -113,7 +117,7 @@ export default function NginxSpaBirlesik({ gorunur, onOpen }: Props) {
             className={`px-3 py-1.5 text-xs font-medium rounded-md ${etkin === b.id ? 'shadow-sm' : ''}`}
             style={{
               background: etkin === b.id ? 'var(--bg-surface)' : 'transparent',
-              color: etkin === b.id ? 'var(--text-primary)' : 'var(--text-muted)',
+              color: etkin === b.id ? 'var(--text-primary)' : 'var(--text-muted)'
             }}
           >
             {b.label}

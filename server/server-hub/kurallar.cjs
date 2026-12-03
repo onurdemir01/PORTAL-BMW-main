@@ -20,9 +20,13 @@ const { varsayilanSira } = require('../util/siralama.cjs');
 function sayimlar(a) {
   const out = new Map();
   for (const h of a?.hosts || []) {
-    if (h.taramadanDustu) continue;
+    if (h.taramadanDustu) {
+      continue;
+    }
     for (const f of h.findings || []) {
-      if (!out.has(f.code)) out.set(f.code, { bulgu: 0, sunucu: new Set() });
+      if (!out.has(f.code)) {
+        out.set(f.code, { bulgu: 0, sunucu: new Set() });
+      }
       const b = out.get(f.code);
       b.bulgu += 1;
       b.sunucu.add(h.host);
@@ -50,7 +54,9 @@ function kurallarYaniti(ayar, a, gecmis) {
       ad: m.ad,
       neTaranir: m.neTaranir,
       ciktilar: m.ciktilar.map((c) => {
-        if (!c.kod) return { kod: null, kosul: c.kosul, varsayilan: 'ok', gecerli: 'ok' };
+        if (!c.kod) {
+          return { kod: null, kosul: c.kosul, varsayilan: 'ok', gecerli: 'ok' };
+        }
         const k = meta(`seviye:${c.kod}`);
         const n = say.get(c.kod);
         return {
@@ -65,20 +71,24 @@ function kurallarYaniti(ayar, a, gecmis) {
           aciklama: k ? k.aciklama : '',
           bulgu: (() => {
             if (olculdu) {
-              if (n) return n.bulgu;
+              if (n) {
+                return n.bulgu;
+              }
               return 0;
             }
             return null;
           })(),
           sunucu: (() => {
             if (olculdu) {
-              if (n) return n.sunucu.size;
+              if (n) {
+                return n.sunucu.size;
+              }
               return 0;
             }
             return null;
-          })(),
+          })()
         };
-      }),
+      })
     })),
     limitler: limitListesi(ayar),
     // Retirement etiket kurallari ve kokte yok sayilan girdiler (2026-11-06; Admin degistirir).
@@ -90,11 +100,11 @@ function kurallarYaniti(ayar, a, gecmis) {
         varsayilan: [...KOK_YOKSAY_VARSAYILAN].sort(varsayilanSira),
         degistiren: k ? k.updatedBy : null,
         zaman: k ? k.updatedAt : null,
-        not: k ? k.aciklama : '',
+        not: k ? k.aciklama : ''
       };
     })(),
     // null = gecmis OKUNAMADI (bos liste ile ayni sey degil)
-    gecmis,
+    gecmis
   };
 }
 
@@ -111,7 +121,7 @@ function limitListesi(ayar) {
       gecerli: ayar.limitler[ad],
       degistiren: k ? k.updatedBy : null,
       zaman: k ? k.updatedAt : null,
-      not: k ? k.aciklama : '',
+      not: k ? k.aciklama : ''
     };
   });
 }
@@ -145,16 +155,17 @@ function mount(router, { ayarlar, getAssessment, onbellekSil, audit }) {
         kod: req.params.kod,
         seviye: req.body?.seviye,
         aciklama: req.body?.aciklama,
-        kim: kim(req),
+        kim: kim(req)
       });
       onbellekSil();
-      if (!r.degismedi)
+      if (!r.degismedi) {
         audit(req, {
           op: 'seviye_degistir',
           kod: String(req.params.kod),
           eski: r.eski,
-          yeni: r.yeni,
+          yeni: r.yeni
         });
+      }
       res.json({ ok: true, ...r });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -167,10 +178,11 @@ function mount(router, { ayarlar, getAssessment, onbellekSil, audit }) {
         ad: req.params.ad,
         deger: req.body?.deger,
         aciklama: req.body?.aciklama,
-        kim: kim(req),
+        kim: kim(req)
       });
-      if (!r.degismedi)
+      if (!r.degismedi) {
         audit(req, { op: 'limit_degistir', ad: String(req.params.ad), eski: r.eski, yeni: r.yeni });
+      }
       res.json({ ok: true, ...r });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -184,15 +196,16 @@ function mount(router, { ayarlar, getAssessment, onbellekSil, audit }) {
         kural: req.params.kural,
         seviye: req.body?.seviye,
         aciklama: req.body?.aciklama,
-        kim: kim(req),
+        kim: kim(req)
       });
-      if (!r.degismedi)
+      if (!r.degismedi) {
         audit(req, {
           op: 'etiket_degistir',
           kural: String(req.params.kural),
           eski: r.eski,
-          yeni: r.yeni,
+          yeni: r.yeni
         });
+      }
       res.json({ ok: true, ...r });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -205,10 +218,12 @@ function mount(router, { ayarlar, getAssessment, onbellekSil, audit }) {
       const r = await ayarlar.kokYoksayYaz({
         liste: req.body?.liste,
         aciklama: req.body?.aciklama,
-        kim: kim(req),
+        kim: kim(req)
       });
       onbellekSil();
-      if (!r.degismedi) audit(req, { op: 'kok_yoksay_degistir', eski: r.eski, yeni: r.yeni });
+      if (!r.degismedi) {
+        audit(req, { op: 'kok_yoksay_degistir', eski: r.eski, yeni: r.yeni });
+      }
       res.json({ ok: true, ...r });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });

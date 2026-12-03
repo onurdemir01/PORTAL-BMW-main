@@ -37,7 +37,7 @@ const BASE = {
   namespace: 'ns',
   jumpHost: 'jump01',
   isActive: true,
-  createdBy: 'admin',
+  createdBy: 'admin'
 };
 
 test('tenant YOKSA ayna satiri PASIF (is_active=0) ve _atanmadi tenant ile yazilir', async () => {
@@ -49,7 +49,7 @@ test('tenant YOKSA ayna satiri PASIF (is_active=0) ve _atanmadi tenant ile yazil
     assert.equal(
       ins.params[ins.params.length - 1],
       0,
-      'is_active 0 olmali (sihirbaz agacina sizmasin)',
+      'is_active 0 olmali (sihirbaz agacina sizmasin)'
     );
   });
 });
@@ -71,14 +71,14 @@ test('ayni legacy_id ikinci kez aynalanirsa INSERT degil UPDATE yapilir (idempot
       await store._mirrorToIndex({ ...BASE, tenant: 'ark' });
       assert.ok(
         calls.some((c) => /UPDATE ocp_cluster_index/i.test(c.sql)),
-        'UPDATE bekleniyor',
+        'UPDATE bekleniyor'
       );
       assert.ok(
         !calls.some((c) => /INSERT INTO ocp_cluster_index/i.test(c.sql)),
-        'INSERT olmamali',
+        'INSERT olmamali'
       );
     },
-    { existing: true },
+    { existing: true }
   );
 });
 

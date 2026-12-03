@@ -13,7 +13,7 @@ import {
   type FarkAlani,
   type OrtamGrubu,
   type UyeSatiri,
-  ortamGruplari,
+  ortamGruplari
 } from './ocpKarsilastir';
 
 const ALAN_AD: Record<FarkAlani, string> = {
@@ -21,13 +21,15 @@ const ALAN_AD: Record<FarkAlani, string> = {
   replika: 'replika',
   surum: 'sürüm',
   kaynak: 'CPU / bellek',
-  jvm: 'JVM',
+  jvm: 'JVM'
 };
 const FARK_HUCRE = { background: 'var(--status-warning-bg)' };
 const MONO = { fontFamily: 'var(--font-mono)' };
 
 function FarkNotu({ farklar }: { farklar: Fark[] }) {
-  if (!farklar.length) return null;
+  if (!farklar.length) {
+    return null;
+  }
   return (
     <div className="mt-0.5 text-[11px]" style={{ color: 'var(--status-warning-text)' }}>
       {farklar.map((f) => (
@@ -38,15 +40,19 @@ function FarkNotu({ farklar }: { farklar: Fark[] }) {
 }
 
 function DurumHap({ g }: { g: OrtamGrubu }) {
-  if (g.katalogDisi)
+  if (g.katalogDisi) {
     return (
       <Hap ton="notr" title="Cluster Portal kataloğunda yok: ortamı bilinmiyor, canlı okunamaz">
         ortam bilinmiyor · karşılaştırılmaz
       </Hap>
     );
-  if (g.olculen < 2)
+  }
+  if (g.olculen < 2) {
     return <Hap ton="notr">{g.olculen ? 'tek cluster ölçüldü' : 'ölçülemedi'}</Hap>;
-  if (g.farkliUye) return <Hap ton="uyari">{`${g.farkliUye} cluster'da fark`}</Hap>;
+  }
+  if (g.farkliUye) {
+    return <Hap ton="uyari">{`${g.farkliUye} cluster'da fark`}</Hap>;
+  }
   return <Hap ton="iyi">cluster'lar aynı</Hap>;
 }
 
@@ -56,9 +62,9 @@ function parametreSayisi(u: UyeSatiri): number {
       a +
       (c.jvm || []).reduce(
         (b, e) => b + (e.referans || !e.deger.trim().startsWith('-') ? 1 : argBol(e.deger).length),
-        0,
+        0
       ),
-    0,
+    0
   );
 }
 
@@ -66,15 +72,17 @@ function JvmHucresi({
   u,
   karsilastirildi,
   acik,
-  ac,
+  ac
 }: {
   u: UyeSatiri;
   karsilastirildi: boolean;
   acik: boolean;
   ac: () => void;
 }) {
-  if (!u.olculdu) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
-  if (u.containerlar.length && u.containerlar.every((c) => c.jvm === null))
+  if (!u.olculdu) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
+  if (u.containerlar.length && u.containerlar.every((c) => c.jvm === null)) {
     return (
       <span
         style={{ color: 'var(--text-muted)' }}
@@ -83,6 +91,7 @@ function JvmHucresi({
         ölçülemedi
       </span>
     );
+  }
   const farklar = u.farklar.filter((f) => f.alan === 'jvm');
   const sayi = parametreSayisi(u);
   const dugme = sayi > 0 && (
@@ -90,7 +99,7 @@ function JvmHucresi({
       {acik ? 'gizle' : 'tümünü göster'}
     </button>
   );
-  if (farklar.length)
+  if (farklar.length) {
     return (
       <div className="space-y-0.5" data-testid="jvm-fark">
         {farklar.map((f) => (
@@ -102,7 +111,10 @@ function JvmHucresi({
         {dugme}
       </div>
     );
-  if (!sayi) return <span style={{ color: 'var(--text-muted)' }}>tanımlı değil</span>;
+  }
+  if (!sayi) {
+    return <span style={{ color: 'var(--text-muted)' }}>tanımlı değil</span>;
+  }
   return (
     <span className="inline-flex flex-wrap items-center gap-2 text-[12px]">
       <span style={{ color: karsilastirildi ? 'var(--status-success)' : 'var(--text-secondary)' }}>
@@ -163,7 +175,7 @@ function UyeSatir({ u, g }: { u: UyeSatiri; g: OrtamGrubu }) {
                   u.pod.toplam && u.pod.hazir < u.pod.toplam
                     ? 'var(--status-warning-text)'
                     : undefined,
-                fontWeight: 600,
+                fontWeight: 600
               }}
             >
               {u.pod.hazir} / {u.pod.toplam}
@@ -251,7 +263,7 @@ function UyeSatir({ u, g }: { u: UyeSatiri; g: OrtamGrubu }) {
                     </p>
                   ) : (
                     <JvmArglari key={e.ad} baslik={e.ad} args={e.deger} bosMetin={`${e.ad} boş.`} />
-                  ),
+                  )
                 )}
               </div>
             ))}
@@ -298,7 +310,7 @@ function OrtamKarti({ g }: { g: OrtamGrubu }) {
                   ...MONO,
                   background: 'var(--bg-surface)',
                   border: `1px solid ${g.surumler.length > 1 ? 'var(--status-warning-text)' : 'var(--border-subtle)'}`,
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               >
                 {s.surum}
@@ -340,18 +352,19 @@ function OrtamKarti({ g }: { g: OrtamGrubu }) {
 
 export default function OcpOrtamlar({
   yerler,
-  okumalar,
+  okumalar
 }: {
   yerler: OcpYer[];
   okumalar: OcpCanliOkuma[];
 }) {
   const gruplar = useMemo(() => ortamGruplari(yerler, okumalar), [yerler, okumalar]);
-  if (!yerler.length)
+  if (!yerler.length) {
     return (
       <p className="p-4 text-[13px]" style={{ color: 'var(--text-muted)' }}>
         Envanterde bu uygulama için cluster / namespace kaydı yok.
       </p>
     );
+  }
   return (
     <div>
       {gruplar.map((g) => (

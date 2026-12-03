@@ -25,7 +25,7 @@ function operasyonUyarilari() {
     .map((u) => ({
       sunucu: u.sunucu.trim(),
       uygulama: typeof u.uygulama === 'string' ? u.uygulama : '-',
-      aciklama: typeof u.aciklama === 'string' ? u.aciklama : '',
+      aciklama: typeof u.aciklama === 'string' ? u.aciklama : ''
     }));
 }
 function raporDizini() {
@@ -49,10 +49,15 @@ function girdiyiAyikla(ham) {
     const ad = String(oge ?? '')
       .trim()
       .toUpperCase();
-    if (!ad || gorulen.has(ad)) continue;
+    if (!ad || gorulen.has(ad)) {
+      continue;
+    }
     gorulen.add(ad);
-    if (SUNUCU_AD_RE.test(ad)) sunucular.push(ad);
-    else gecersiz.push(ad);
+    if (SUNUCU_AD_RE.test(ad)) {
+      sunucular.push(ad);
+    } else {
+      gecersiz.push(ad);
+    }
   }
   return { sunucular, gecersiz };
 }
@@ -62,9 +67,13 @@ function hostDizini(kayitlar) {
   for (const k of kayitlar) {
     const host = String(k.host ?? '').trim();
     const ip = String(k.ip ?? '').trim();
-    if (!host || !ip) continue;
+    if (!host || !ip) {
+      continue;
+    }
     const anahtar = host.toUpperCase();
-    if (!dizin.has(anahtar)) dizin.set(anahtar, []);
+    if (!dizin.has(anahtar)) {
+      dizin.set(anahtar, []);
+    }
     dizin.get(anahtar).push({ host, ip });
   }
   return dizin;
@@ -94,7 +103,9 @@ function lbIpCoz({ sunucular, kayitlar, dijitalKanalMetni = '' }) {
       for (const anahtar of eslesen(parca)) {
         for (const r of dizin.get(anahtar)) {
           const id = `${r.host.toUpperCase()}|${r.ip}`;
-          if (!kayit.has(id)) kayit.set(id, { host: r.host, ip: r.ip, neden });
+          if (!kayit.has(id)) {
+            kayit.set(id, { host: r.host, ip: r.ip, neden });
+          }
         }
       }
     };
@@ -132,7 +143,9 @@ function lbIpCoz({ sunucular, kayitlar, dijitalKanalMetni = '' }) {
         ekle(ankara, 'web_eslenigi');
       }
       for (const satir of dijitalSatirlar) {
-        if (!satir.toUpperCase().includes(sunucu)) continue;
+        if (!satir.toUpperCase().includes(sunucu)) {
+          continue;
+        }
         const dijitalWeb = satir.split(/\s+/)[0].toUpperCase();
         eslenikler.push(dijitalWeb);
         ekle(dijitalWeb, 'dijital_kanal_web');
@@ -153,7 +166,7 @@ async function dijitalKanalOku() {
   try {
     const metin = await fs.readFile(
       path.join(raporDizini(), 'dijital-kanal-sunuculari.txt'),
-      'utf8',
+      'utf8'
     );
     return { ok: true, metin };
   } catch {
@@ -165,11 +178,13 @@ function veriDurumu(kayitlar, simdi = Date.now()) {
   let son = 0;
   for (const k of kayitlar) {
     const t = k.last_seen_at ? new Date(k.last_seen_at).getTime() : 0;
-    if (Number.isFinite(t) && t > son) son = t;
+    if (Number.isFinite(t) && t > son) {
+      son = t;
+    }
   }
   return {
     veriTarihi: son ? new Date(son).toISOString() : null,
-    veriBayat: simdi - son > VERI_BAYAT_SAAT * 3600 * 1000,
+    veriBayat: simdi - son > VERI_BAYAT_SAAT * 3600 * 1000
   };
 }
 
@@ -179,5 +194,5 @@ module.exports = {
   dijitalKanalOku,
   veriDurumu,
   operasyonUyarilari,
-  VERI_BAYAT_SAAT,
+  VERI_BAYAT_SAAT
 };

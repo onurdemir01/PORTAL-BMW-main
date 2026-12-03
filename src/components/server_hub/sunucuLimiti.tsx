@@ -16,7 +16,7 @@ export const VARSAYILAN_LIMIT: Record<ShLimitAd, number> = {
   hazirlik: 500,
   toplu_autostart: 500,
   toplu_restart: 200,
-  toplu_is_basina_jvm: 10,
+  toplu_is_basina_jvm: 10
 };
 
 export interface SunucuLimiti {
@@ -33,17 +33,21 @@ export function useSunucuLimiti(ad: ShLimitAd): SunucuLimiti {
       try {
         const r = await serverHubApi.limitler();
         const l = r.ok ? r.limitler.find((x) => x.ad === ad) : undefined;
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setS(
           l
             ? { enCok: l.gecerli, tahmini: !!r.okunamadi }
-            : { enCok: VARSAYILAN_LIMIT[ad], tahmini: true },
+            : { enCok: VARSAYILAN_LIMIT[ad], tahmini: true }
         );
       } catch {
-        if (alive()) setS({ enCok: VARSAYILAN_LIMIT[ad], tahmini: true });
+        if (alive()) {
+          setS({ enCok: VARSAYILAN_LIMIT[ad], tahmini: true });
+        }
       }
     },
-    [ad],
+    [ad]
   );
   return s;
 }
@@ -55,8 +59,8 @@ export function sunucuAdlari(metin: string): string[] {
       String(metin || '')
         .split(/[\s,;]+/)
         .map((t) => t.trim().replace(/:\d+$/, '').split('.')[0].toUpperCase())
-        .filter(Boolean),
-    ),
+        .filter(Boolean)
+    )
   ];
 }
 
@@ -64,7 +68,9 @@ export const limitAsildi = (l: SunucuLimiti, sayi: number) => l.enCok != null &&
 
 /** "12 / 50 sunucu · tek seferde en fazla 50" göstergesi; sınır aşılınca kırmızı ve neden yazar. */
 export function LimitNotu({ limit, sayi }: { limit: SunucuLimiti; sayi: number }) {
-  if (limit.enCok == null) return null;
+  if (limit.enCok == null) {
+    return null;
+  }
   const asti = sayi > limit.enCok;
   return (
     <span

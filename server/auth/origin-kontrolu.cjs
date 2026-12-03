@@ -25,7 +25,7 @@ function liste() {
       s
         .trim()
         .toLowerCase()
-        .replace(/(?<!\/)\/+$/, ''),
+        .replace(/(?<!\/)\/+$/, '')
     )
     .filter(Boolean);
 }
@@ -41,39 +41,59 @@ function kokenCoz(deger) {
 
 /** Istek kabul edilir mi? { ok, sebep } */
 function kokenUygunMu(req) {
-  if (!DEGISTIREN.has(req.method)) return { ok: true };
+  if (!DEGISTIREN.has(req.method)) {
+    return { ok: true };
+  }
   const origin = req.headers.origin;
   const referer = req.headers.referer || req.headers.referrer;
-  if (origin === undefined && !referer) return { ok: true, sebep: 'baslik-yok' };
-  if (origin === 'null') return { ok: false, sebep: 'origin-null' };
+  if (origin === undefined && !referer) {
+    return { ok: true, sebep: 'baslik-yok' };
+  }
+  if (origin === 'null') {
+    return { ok: false, sebep: 'origin-null' };
+  }
   const k = kokenCoz(origin !== undefined ? origin : referer);
-  if (!k) return { ok: false, sebep: 'cozulemedi' };
+  if (!k) {
+    return { ok: false, sebep: 'cozulemedi' };
+  }
   const host = String(req.headers.host || '').toLowerCase();
-  if (host && k.host === host) return { ok: true };
+  if (host && k.host === host) {
+    return { ok: true };
+  }
   // service.cjs CORS'u ile AYNI varsayilan: gelistirmede Vite proxy'si Host'u hedefe
   // cevirebilir, koken ise localhost:3000 kalir.
   const cors = String(process.env.CORS_ORIGIN || 'http://localhost:3000')
     .toLowerCase()
     .replace(/(?<!\/)\/+$/, '');
-  if (cors && k.origin === cors) return { ok: true };
-  if (liste().includes(k.origin)) return { ok: true };
+  if (cors && k.origin === cors) {
+    return { ok: true };
+  }
+  if (liste().includes(k.origin)) {
+    return { ok: true };
+  }
   return { ok: false, sebep: `yabanci-koken ${k.origin}` };
 }
 
 function originKontrolu() {
   return function originKontroluMw(req, res, next) {
     const mod = String(process.env.CSRF_ORIGIN_CHECK || 'enforce').toLowerCase();
-    if (mod === 'off') return next();
+    if (mod === 'off') {
+      return next();
+    }
     const r = kokenUygunMu(req);
-    if (r.ok) return next();
+    if (r.ok) {
+      return next();
+    }
     console.warn(
-      `[CSRF] ${mod === 'log' ? '(yalnizca log) ' : ''}reddedilen istek: ${req.method} ${req.originalUrl} sebep=${r.sebep}`,
+      `[CSRF] ${mod === 'log' ? '(yalnizca log) ' : ''}reddedilen istek: ${req.method} ${req.originalUrl} sebep=${r.sebep}`
     );
-    if (mod === 'log') return next();
+    if (mod === 'log') {
+      return next();
+    }
     try {
       require('../audit/index.cjs').auditPortal(req, 'csrf_blocked', {
         result: 'fail',
-        detail: `${req.method} ${req.path} ${r.sebep}`,
+        detail: `${req.method} ${req.path} ${r.sebep}`
       });
     } catch {
       /* denetim yoksa yoksay */
@@ -82,7 +102,7 @@ function originKontrolu() {
       ok: false,
       code: 'koken',
       error:
-        'İstek portalın kendi sayfasından gelmediği için reddedildi. Sayfayı yenileyip tekrar deneyin.',
+        'İstek portalın kendi sayfasından gelmediği için reddedildi. Sayfayı yenileyip tekrar deneyin.'
     });
   };
 }

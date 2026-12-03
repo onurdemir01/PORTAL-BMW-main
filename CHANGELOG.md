@@ -4,6 +4,20 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Changed (toplu biçim: K19'un iki büyük koku kuralı, 2026-12-04)
+
+- **Sondaki virgül (Sonar S1537, ~14 bin koku):** `.prettierrc` `trailingComma: none`.
+- **Süslü parantez (S121, ~12 bin koku):** ESLint `curly: ['error', 'all']`, `eslint-config-prettier`'den sonra (Prettier ile çatışmaz).
+- **Kapsam:** `eslint --fix` ve `prettier --write` ile 1670 kod dosyası. Davranış aynı; Markdown, CSS, HTML ve JSON (biçim kapısı dışı) dokunulmadan kaldı.
+- **Kaynak metnine bakan bekçiler:** `server/__tests__/fixtures/kod-deseni.cjs` `esnek` iki biçim farkını daha tolere eder.
+  - Tek deyimli gövdenin isteğe bağlı süslü parantezi: `)` ve `else` sonrası `{`, `;` sonrası `}`.
+  - Desenin sonundaki virgül.
+  - Yeni testler: KD1–KD4 (mutant kırmızı). `regex-esdeger` çapası da aynı kuralla güncellendi.
+  - Biçime bağlı ~60 iddia `esnek` / `iceriyor` / `konum`'a geçti; blok kesen testler dengeli ayraç ya da gerçek kapanış kullanır.
+- **Mutasyon kataloğu:** 11 spec biçimden sonra eşleşmiyordu; mutant sessizce üretilmiyordu (bekçi yakaladı). `find` koşul başlığına (`if (…) {`) bağlandı; 35/35 mutant üretilir ve öldürülür.
+- **Veri kataloğu:** `server/katalog/tablolar.json` içindeki 434 `dosya:satır` başvurusu yeni satırlara taşındı.
+- **O1'in testlerdeki izi:** görünürlük motorunu eksik taklit eden testler sessiz açık kalmaya dayanıyordu. Taklitler tamamlandı; motor düşünce 503 ve AI Analist araç reddi artık iddia ediliyor.
+
 ### Fixed (K19 güvenilirlik, ön yüz: 227 bulgu, 2026-12-02, PR-R2)
 
 - **`replaceAll` (S7781, 28):** sabit desenli `.replace(/x/g, …)`, `split().join()` ve genel bayraklı düzenli ifadeyle `replace` yerine `replaceAll`.

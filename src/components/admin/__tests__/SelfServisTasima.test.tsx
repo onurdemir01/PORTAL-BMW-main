@@ -19,7 +19,7 @@ import { join } from 'node:path';
 const api = vi.hoisted(() => ({
   servers: vi.fn(),
   surveySpecAdmin: vi.fn(),
-  ssJobStatus: vi.fn(),
+  ssJobStatus: vi.fn()
 }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 const tasima = vi.hoisted(() => ({
@@ -31,7 +31,7 @@ const tasima = vi.hoisted(() => ({
   tasi: vi.fn(),
   geriAlOnizleme: vi.fn(),
   geriAl: vi.fn(),
-  hazirlikIptal: vi.fn(),
+  hazirlikIptal: vi.fn()
 }));
 vi.mock('@/api/ssTasimaApi', () => ({ ssTasimaApi: tasima }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
@@ -40,12 +40,12 @@ vi.mock('@/hooks/useToast', () => ({ toast }));
 import SelfServisTasima, {
   topluCalistir,
   topluUygunluk,
-  varsayilanCift,
+  varsayilanCift
 } from '../tabs/SelfServisTasima';
 import {
   DenemePenceresi,
   GeriAlPenceresi,
-  TasiPenceresi,
+  TasiPenceresi
 } from '../tabs/SelfServisTasimaPencereleri';
 import { servisinIsiMi } from '@/utils/ssBaglar';
 import type { SsTasimaSatiri } from '@/api/ssTasimaApi';
@@ -77,14 +77,14 @@ function satir(ek: Partial<SsTasimaSatiri>): SsTasimaSatiri {
     deneme: null,
     kayit: null,
     sonKayitDurumu: null,
-    ...ek,
+    ...ek
   };
 }
 
 const SUNUCULAR = [
   { id: 1, name: 'maestro', configured: true },
   { id: 2, name: 'maestro2', configured: true },
-  { id: 3, name: 'Maestro3 yeni', configured: true },
+  { id: 3, name: 'Maestro3 yeni', configured: true }
 ];
 
 describe('Self Servis Taşıma', () => {
@@ -103,7 +103,7 @@ describe('Self Servis Taşıma', () => {
       sunucuHatalari: [],
       kayitHatasi: null,
       hedefTemplateleri: [],
-      satirlar: [],
+      satirlar: []
     });
     render(<SelfServisTasima />);
     await waitFor(() => expect(tasima.plan).toHaveBeenCalled());
@@ -111,7 +111,7 @@ describe('Self Servis Taşıma', () => {
     expect(screen.getByText('Self Servis Taşıma (maestro2 → Maestro3 yeni)')).toBeTruthy();
     expect(varsayilanCift([{ id: 5, name: 'x', configured: true }])).toEqual({
       from: null,
-      to: null,
+      to: null
     });
   });
 
@@ -131,9 +131,9 @@ describe('Self Servis Taşıma', () => {
           title: 'Engelli servis',
           durum: 'ENGEL',
           cipler: ['ENGEL', 'SURVEY_BOS'],
-          surveyEylemi: 'yaz',
-        }),
-      ],
+          surveyEylemi: 'yaz'
+        })
+      ]
     });
     render(<SelfServisTasima />);
     await screen.findByText('Hazir servis');
@@ -154,17 +154,17 @@ describe('Self Servis Taşıma', () => {
       [
         satir({
           itemId: 'a',
-          deneme: { jobId: 1, at: null, status: 'successful', gecerli: true, neden: null },
+          deneme: { jobId: 1, at: null, status: 'successful', gecerli: true, neden: null }
         }),
         satir({
           itemId: 'b',
-          deneme: { jobId: 2, at: null, status: 'successful', gecerli: true, neden: null },
+          deneme: { jobId: 2, at: null, status: 'successful', gecerli: true, neden: null }
         }),
         satir({ itemId: 'c', durum: 'ENGEL' }),
-        satir({ itemId: 'd' }),
+        satir({ itemId: 'd' })
       ],
       3,
-      '',
+      ''
     );
     expect(sonuc.map((s) => s.tur)).toEqual(['hata', 'ok', 'atlandi', 'atlandi']);
     expect(tasima.tasi).toHaveBeenCalledTimes(2);
@@ -179,11 +179,11 @@ describe('Self Servis Taşıma', () => {
     expect(dugme.disabled).toBe(true);
     fireEvent.click(screen.getByLabelText('Deneme koşusu olmadan taşı'));
     fireEvent.change(screen.getByLabelText('Denemesiz taşıma gerekçesi'), {
-      target: { value: 'kisa' },
+      target: { value: 'kisa' }
     });
     expect(dugme.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Denemesiz taşıma gerekçesi'), {
-      target: { value: 'okuma servisi, zararsız' },
+      target: { value: 'okuma servisi, zararsız' }
     });
     expect(dugme.disabled).toBe(false);
     fireEvent.click(dugme);
@@ -192,7 +192,7 @@ describe('Self Servis Taşıma', () => {
       to: 3,
       toT: 30,
       planHash: 'h1',
-      denemesizGerekce: 'okuma servisi, zararsız',
+      denemesizGerekce: 'okuma servisi, zararsız'
     });
     expect(screen.getByText('İptal')).toBeTruthy();
   });
@@ -201,13 +201,13 @@ describe('Self Servis Taşıma', () => {
     for (const f of [
       'SelfServisTasima.tsx',
       'SelfServisTasimaPencereleri.tsx',
-      'SelfServisTasimaDetay.tsx',
+      'SelfServisTasimaDetay.tsx'
     ]) {
       const src = readFileSync(join(__dirname, '..', 'tabs', f), 'utf8');
       expect(src).not.toMatch(/Vazge[cç]/);
     }
     expect(
-      readFileSync(join(__dirname, '..', 'tabs', 'SelfServisTasimaPencereleri.tsx'), 'utf8'),
+      readFileSync(join(__dirname, '..', 'tabs', 'SelfServisTasimaPencereleri.tsx'), 'utf8')
     ).toMatch(/İptal/);
   });
 
@@ -215,13 +215,13 @@ describe('Self Servis Taşıma', () => {
     const item = {
       awxServerId: 3,
       awxTemplateId: 30,
-      oncekiBaglar: [{ awxServerId: 2, awxTemplateId: 20 }],
+      oncekiBaglar: [{ awxServerId: 2, awxTemplateId: 20 }]
     };
     expect(servisinIsiMi(item, { awx_server_id: 2, template_id: 20 })).toBe(true);
     expect(servisinIsiMi(item, { awx_server_id: 3, template_id: 30 })).toBe(true);
     expect(servisinIsiMi(item, { awx_server_id: 3, template_id: 20 })).toBe(false);
     expect(
-      servisinIsiMi({ awxServerId: 3, awxTemplateId: 30 }, { awx_server_id: 2, template_id: 20 }),
+      servisinIsiMi({ awxServerId: 3, awxTemplateId: 30 }, { awx_server_id: 2, template_id: 20 })
     ).toBe(false);
     const sayfa = readFileSync(join(__dirname, '..', '..', 'SelfServicePage.tsx'), 'utf8');
     expect(sayfa).toMatch(/filter\(\(h\) => !item \|\| servisinIsiMi\(item, h\)\)/);
@@ -241,8 +241,8 @@ describe('Self Servis Taşıma', () => {
       cipler: ['ENGEL', 'SURVEY_FARKLI'],
       surveyEylemi: 'yaz',
       engeller: [
-        { anahtar: 'hedef_baska_serviste', baslik: "Hedef template zaten 'Canli' servisine bağlı" },
-      ],
+        { anahtar: 'hedef_baska_serviste', baslik: "Hedef template zaten 'Canli' servisine bağlı" }
+      ]
     });
     tasima.plan.mockResolvedValue({
       ok: true,
@@ -254,22 +254,22 @@ describe('Self Servis Taşıma', () => {
       hedefTemplateleri: [],
       satirlar: [
         satir({ itemId: 'a', title: 'Serbest', durum: 'SURVEY_BOS', surveyEylemi: 'yaz' }),
-        bagli,
-      ],
+        bagli
+      ]
     });
     render(<SelfServisTasima />);
     await screen.findByText('Bagli servis');
     expect(screen.getAllByText("Survey'i hedefe yaz").length).toBe(1);
     expect(topluUygunluk('survey', bagli, '')).toMatch(/hedef bağlı/);
     expect(
-      topluUygunluk('survey', satir({ surveyEylemi: 'yaz', hedefSurveyHash: null }), ''),
+      topluUygunluk('survey', satir({ surveyEylemi: 'yaz', hedefSurveyHash: null }), '')
     ).toMatch(/okunamadı/);
     tasima.surveyYaz.mockResolvedValue({ ok: true });
     const sonuc = await topluCalistir(
       'survey',
       [satir({ itemId: 'a', surveyEylemi: 'yaz' }), bagli],
       3,
-      '',
+      ''
     );
     expect(sonuc.map((x) => x.tur)).toEqual(['ok', 'atlandi']);
     expect(tasima.surveyYaz).toHaveBeenCalledTimes(1);
@@ -291,9 +291,9 @@ describe('Self Servis Taşıma', () => {
           title: 'Serbest',
           durum: 'SURVEY_BOS',
           surveyEylemi: 'yaz',
-          hedefteSilinecekSoru: 2,
-        }),
-      ],
+          hedefteSilinecekSoru: 2
+        })
+      ]
     });
     render(<SelfServisTasima />);
     await screen.findByText('Serbest');
@@ -316,12 +316,12 @@ describe('Self Servis Taşıma', () => {
       onayGerekenDegisiklikler: [],
       engeller: [],
       okunamayan: [],
-      uyarilar: [],
+      uyarilar: []
     });
     tasima.geriAl.mockResolvedValue({ ok: true, kaydiKapatti: true });
     const onBitti = vi.fn();
     render(
-      <GeriAlPenceresi satir={satir({ durum: 'ENGEL' })} onKapat={() => {}} onBitti={onBitti} />,
+      <GeriAlPenceresi satir={satir({ durum: 'ENGEL' })} onKapat={() => {}} onBitti={onBitti} />
     );
     const dugme = (await screen.findByText('Kaydı kapat')).closest('button') as HTMLButtonElement;
     expect(screen.getByText(/maestro2, template #/)).toBeTruthy();
@@ -340,7 +340,7 @@ describe('Self Servis Taşıma', () => {
       .mockResolvedValueOnce({
         ok: false,
         smartGerekli: true,
-        message: 'Bu servis Smart onayı istiyor.',
+        message: 'Bu servis Smart onayı istiyor.'
       });
     render(<DenemePenceresi satir={satir({})} to={3} onKapat={() => {}} onBitti={() => {}} />);
     const kostur = screen.getByTestId('deneme-kostur') as HTMLButtonElement;
@@ -365,7 +365,7 @@ describe('Self Servis Taşıma', () => {
       sunucuHatalari: [],
       kayitHatasi: null,
       hedefTemplateleri: [],
-      satirlar: [satir({ itemId: 'a', title: 'Hazirlikta servis', kayit: hazirlik })],
+      satirlar: [satir({ itemId: 'a', title: 'Hazirlikta servis', kayit: hazirlik })]
     });
     tasima.hazirlikIptal.mockResolvedValue({ ok: true });
     const tarayiciOnayi = vi.spyOn(window, 'confirm');

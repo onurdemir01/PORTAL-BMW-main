@@ -19,7 +19,7 @@ vi.mock('@/api/opsxApi', () => ({
           jbossVersion: '8.0',
           status: 'running',
           appPath: '/vhosting/ORCCSECURETRACKER.ear',
-          kurulum: '7',
+          kurulum: '7'
         },
         {
           host: 'ORJBOP18',
@@ -27,11 +27,11 @@ vi.mock('@/api/opsxApi', () => ({
           jbossVersion: '8.1',
           status: 'running',
           appPath: '/vhosting8/ORCCSECURETRACKER.ear',
-          kurulum: '8',
-        },
-      ],
-    })),
-  },
+          kurulum: '8'
+        }
+      ]
+    }))
+  }
 }));
 
 import HostSelectStep from '../steps/HostSelectStep';
@@ -46,7 +46,7 @@ describe('OpsX sunucu secimi: ayni sunucuda iki JBoss 8 kurulumu', () => {
         onSubmit={(v) => {
           gonderilen = v;
         }}
-      />,
+      />
     );
     await screen.findByText('/usr/jboss8');
     const kutular = screen.getAllByRole('checkbox') as HTMLInputElement[];
@@ -67,12 +67,12 @@ describe('OpsX sunucu secimi: ayni sunucuda iki JBoss 8 kurulumu', () => {
         onSubmit={(v) => {
           gonderilen = v;
         }}
-      />,
+      />
     );
     const satir = (await screen.findByText('/usr/jboss')).closest('label') as HTMLElement;
     expect(satir.textContent).toContain('standart dışı');
     expect(
-      (screen.getByText('/usr/jboss8').closest('label') as HTMLElement).textContent,
+      (screen.getByText('/usr/jboss8').closest('label') as HTMLElement).textContent
     ).not.toContain('standart dışı');
     fireEvent.click(satir.querySelector('input') as HTMLInputElement);
     fireEvent.click(screen.getByRole('button', { name: /Devam/ }));

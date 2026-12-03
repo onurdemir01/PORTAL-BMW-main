@@ -20,7 +20,9 @@ const URETIM_ADI = '__Host-portal.sid';
 // (server/auth/index.cjs). Gelistirmede secilseydi tarayici cerezi REDDEDER ve kimse giris
 // yapamazdi — bu yuzden production disinda `__Host-` acik verilse bile eski ada dusulur.
 function cookieSecure() {
-  if (process.env.NODE_ENV === 'production') return true;
+  if (process.env.NODE_ENV === 'production') {
+    return true;
+  }
   const raw = String(process.env.COOKIE_SECURE || '')
     .trim()
     .toLowerCase();
@@ -31,21 +33,29 @@ function cerezAdi() {
   const guvenli = cookieSecure();
   const acik = String(process.env.SESSION_COOKIE_NAME || '').trim();
   if (/^__Host-[A-Za-z0-9._-]{1,56}$/.test(acik)) {
-    if (guvenli) return acik;
+    if (guvenli) {
+      return acik;
+    }
     console.warn(
-      `[Auth] SESSION_COOKIE_NAME=${acik} yalnizca HTTPS (production veya COOKIE_SECURE=1) ile kullanilabilir; ${ESKI_AD} kullaniliyor.`,
+      `[Auth] SESSION_COOKIE_NAME=${acik} yalnizca HTTPS (production veya COOKIE_SECURE=1) ile kullanilabilir; ${ESKI_AD} kullaniliyor.`
     );
     return ESKI_AD;
   }
-  if (/^[A-Za-z0-9._-]{1,64}$/.test(acik)) return acik;
+  if (/^[A-Za-z0-9._-]{1,64}$/.test(acik)) {
+    return acik;
+  }
   return guvenli ? URETIM_ADI : ESKI_AD;
 }
 
 function cerezOku(baslik, ad) {
   for (const parca of String(baslik || '').split(';')) {
     const i = parca.indexOf('=');
-    if (i < 0) continue;
-    if (parca.slice(0, i).trim() === ad) return parca.slice(i + 1).trim();
+    if (i < 0) {
+      continue;
+    }
+    if (parca.slice(0, i).trim() === ad) {
+      return parca.slice(i + 1).trim();
+    }
   }
   return null;
 }
@@ -60,17 +70,25 @@ function silmeSecenekleri() {
 /** Oturum cerez(ler)ini siler: gecerli ad + (farkliysa) eski ad. */
 function cerezleriSil(res, ad = cerezAdi()) {
   res.clearCookie(ad, silmeSecenekleri());
-  if (ad !== ESKI_AD) res.clearCookie(ESKI_AD, silmeSecenekleri());
+  if (ad !== ESKI_AD) {
+    res.clearCookie(ESKI_AD, silmeSecenekleri());
+  }
 }
 
 /** express-session'dan ONCE: eski adla gelen cerezi yeni ada tasir. */
 function eskiCereziTasi(ad) {
   return function eskiCereziTasiMw(req, res, next) {
-    if (ad === ESKI_AD) return next();
+    if (ad === ESKI_AD) {
+      return next();
+    }
     const baslik = req.headers.cookie;
-    if (!baslik) return next();
+    if (!baslik) {
+      return next();
+    }
     const eski = cerezOku(baslik, ESKI_AD);
-    if (!eski) return next();
+    if (!eski) {
+      return next();
+    }
     // Yeni ad zaten varsa YENI kazanir; artakalan eski cerez yalnizca silinir.
     if (cerezOku(baslik, ad) !== null) {
       res.clearCookie(ESKI_AD, silmeSecenekleri());
@@ -97,7 +115,9 @@ function istektekiOturumCerezi(req) {
  */
 function oturumHizAnahtari(req) {
   const ham = istektekiOturumCerezi(req);
-  if (!ham) return null;
+  if (!ham) {
+    return null;
+  }
   return `sid:${require('node:crypto').createHash('sha256').update(ham).digest('hex').slice(0, 32)}`;
 }
 
@@ -111,5 +131,5 @@ module.exports = {
   silmeSecenekleri,
   cookieSecure,
   ESKI_AD,
-  URETIM_ADI,
+  URETIM_ADI
 };

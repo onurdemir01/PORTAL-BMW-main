@@ -22,7 +22,7 @@ function Cip({ v, ton }: { v: unknown; ton: 'ekle' | 'cikar' }) {
       style={{
         ...yolStili,
         background: ekle ? 'var(--status-success-bg)' : 'var(--status-danger-bg)',
-        color: ekle ? 'var(--status-success)' : 'var(--status-danger-text)',
+        color: ekle ? 'var(--status-success)' : 'var(--status-danger-text)'
       }}
     >
       {ekle ? '+ ' : '− '}
@@ -34,13 +34,15 @@ function Cip({ v, ton }: { v: unknown; ton: 'ekle' | 'cikar' }) {
 function Grup({
   baslik,
   adet,
-  children,
+  children
 }: {
   baslik: string;
   adet: number;
   children: React.ReactNode;
 }) {
-  if (!adet) return null;
+  if (!adet) {
+    return null;
+  }
   return (
     <section className="space-y-1">
       <h4

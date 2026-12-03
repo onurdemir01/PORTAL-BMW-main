@@ -24,7 +24,7 @@ export const DERIN_BAGLANTI_ANAHTARLARI = [
   'env',
   'tenant',
   'namespace',
-  'cluster',
+  'cluster'
 ] as const;
 
 // Sunucudaki SAFE_MANUAL_APP_RE / SAFE_OCP_NAME_RE ile aynı karakter kümesi.
@@ -61,22 +61,24 @@ function ocpHedefOku(p: URLSearchParams): { hedef: OcpHedef | null; uyari: strin
     app: al(p, 'app'),
     env: al(p, 'env'),
     tenant: al(p, 'tenant'),
-    namespace: al(p, 'namespace'),
+    namespace: al(p, 'namespace')
   };
   const cluster = al(p, 'cluster');
-  if (cluster) hedef.cluster = cluster;
+  if (cluster) {
+    hedef.cluster = cluster;
+  }
   const eksik = (['app', 'env', 'tenant', 'namespace'] as const).filter((k) => !hedef[k]);
   if (eksik.length) {
     return {
       hedef: null,
-      uyari: `Bağlantıda eksik bilgi var (${eksik.join(', ')}) — hedefi elle seçin.`,
+      uyari: `Bağlantıda eksik bilgi var (${eksik.join(', ')}) — hedefi elle seçin.`
     };
   }
   const bozuk = (Object.entries(hedef) as [string, string][]).filter(([, v]) => !AD_RE.test(v));
   if (bozuk.length) {
     return {
       hedef: null,
-      uyari: `Bağlantıdaki değer geçersiz (${bozuk.map(([k]) => k).join(', ')}) — hedefi elle seçin.`,
+      uyari: `Bağlantıdaki değer geçersiz (${bozuk.map(([k]) => k).join(', ')}) — hedefi elle seçin.`
     };
   }
   return { hedef, uyari: null };
@@ -84,12 +86,15 @@ function ocpHedefOku(p: URLSearchParams): { hedef: OcpHedef | null; uyari: strin
 
 function appOku(p: URLSearchParams): { app: string | null; uyari: string | null } {
   const app = al(p, 'app');
-  if (!app) return { app: null, uyari: 'Bağlantıda uygulama adı yok — uygulamayı elle seçin.' };
-  if (!AD_RE.test(app))
+  if (!app) {
+    return { app: null, uyari: 'Bağlantıda uygulama adı yok — uygulamayı elle seçin.' };
+  }
+  if (!AD_RE.test(app)) {
     return {
       app: null,
-      uyari: `Bağlantıdaki uygulama adı geçersiz: "${app}" — uygulamayı elle seçin.`,
+      uyari: `Bağlantıdaki uygulama adı geçersiz: "${app}" — uygulamayı elle seçin.`
     };
+  }
   return { app, uyari: null };
 }
 
@@ -100,7 +105,9 @@ function parametreler(search: string | URLSearchParams): URLSearchParams {
 export function opsxOnSecimOku(search: string | URLSearchParams): OnSecimOkuma<OpsxOnSecim> {
   const p = parametreler(search);
   const platform = al(p, 'platform').toLowerCase();
-  if (!platform) return { onSecim: null, uyari: null };
+  if (!platform) {
+    return { onSecim: null, uyari: null };
+  }
   if (platform === 'jboss' || platform === 'was') {
     const { app, uyari } = appOku(p);
     return { onSecim: app ? { platform, app } : null, uyari };
@@ -115,7 +122,9 @@ export function opsxOnSecimOku(search: string | URLSearchParams): OnSecimOkuma<O
 export function logxOnSecimOku(search: string | URLSearchParams): OnSecimOkuma<LogxOnSecim> {
   const p = parametreler(search);
   const platform = al(p, 'platform').toLowerCase();
-  if (!platform) return { onSecim: null, uyari: null };
+  if (!platform) {
+    return { onSecim: null, uyari: null };
+  }
   if (platform === 'legacy') {
     const { app, uyari } = appOku(p);
     return { onSecim: app ? { platform: 'legacy', app } : null, uyari };
@@ -138,20 +147,28 @@ export function derinBaglantiTemizle(): void {
       degisti = true;
     }
   }
-  if (degisti) window.history.replaceState(window.history.state, '', url.toString());
+  if (degisti) {
+    window.history.replaceState(window.history.state, '', url.toString());
+  }
 }
 
 /** Arama sonucu TEK satırsa ve o satır aranan adın kendisiyse (büyük/küçük harf duyarsız)
  *  envanterdeki yazımıyla döner; aksi halde null. Taban ad + -D/-T/-Q varyantları birden çok
  *  satır döndürdüğü için otomatik seçilmez — kullanıcı varyantı kendisi seçer. */
 export function tekTamEslesme(apps: readonly string[], aranan: string): string | null {
-  if (apps.length !== 1) return null;
+  if (apps.length !== 1) {
+    return null;
+  }
   return apps[0].toUpperCase() === aranan.trim().toUpperCase() ? apps[0] : null;
 }
 
 function sorgu(v: Record<string, string | undefined>): string {
   const p = new URLSearchParams();
-  for (const [k, d] of Object.entries(v)) if (d) p.set(k, d);
+  for (const [k, d] of Object.entries(v)) {
+    if (d) {
+      p.set(k, d);
+    }
+  }
   return p.toString();
 }
 

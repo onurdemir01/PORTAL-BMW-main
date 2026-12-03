@@ -38,10 +38,13 @@ function konuSatiri(mesaj) {
 /** Konu satiri kurala uyuyor mu? null = uygun, metin = neden. Uzunluk karakter (kod noktasi). */
 function konuDenetle(konu) {
   const k = String(konu ?? '');
-  if (MUAF_KONU.test(k)) return null;
+  if (MUAF_KONU.test(k)) {
+    return null;
+  }
   const n = [...k].length;
-  if (n < KONU_EN_AZ || n > KONU_EN_COK)
+  if (n < KONU_EN_AZ || n > KONU_EN_COK) {
     return `konu satiri ${KONU_EN_AZ}-${KONU_EN_COK} karakter olmali (simdi ${n})`;
+  }
   return null;
 }
 
@@ -49,7 +52,7 @@ function git(args, cwd) {
   return execFileSync(aracYolu('git'), args, {
     cwd,
     encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
+    maxBuffer: 64 * 1024 * 1024
   });
 }
 
@@ -74,7 +77,7 @@ function commitler(aralik, { pr = false, cwd = process.cwd() } = {}) {
     'log',
     `--format=%H${ALAN}%an${ALAN}%s`,
     ...(pr ? [] : ['--first-parent']),
-    ...kapsam,
+    ...kapsam
   ];
   const liste = git(bicim, cwd)
     .split('\n')
@@ -93,10 +96,12 @@ async function prdanMi(sha, { depo, jeton, getir = fetch }) {
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${jeton}`,
       'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'portal-kalite-kapisi',
-    },
+      'User-Agent': 'portal-kalite-kapisi'
+    }
   });
-  if (!r.ok) throw new Error(`GitHub API ${r.status} (${sha.slice(0, 12)})`);
+  if (!r.ok) {
+    throw new Error(`GitHub API ${r.status} (${sha.slice(0, 12)})`);
+  }
   const prler = await r.json();
   return Array.isArray(prler) && prler.some((p) => p?.merged_at);
 }
@@ -109,16 +114,21 @@ async function denetle(liste, prDenetimi) {
   const ihlaller = [];
   for (const c of liste) {
     const konuNedeni = konuDenetle(c.konu);
-    if (konuNedeni) ihlaller.push({ sha: c.sha, konu: c.konu, neden: konuNedeni });
-    if (prDenetimi && c.yazar !== BOT && !(await prdanMi(c.sha, prDenetimi)))
+    if (konuNedeni) {
+      ihlaller.push({ sha: c.sha, konu: c.konu, neden: konuNedeni });
+    }
+    if (prDenetimi && c.yazar !== BOT && !(await prdanMi(c.sha, prDenetimi))) {
       ihlaller.push({ sha: c.sha, konu: c.konu, neden: "PR'siz: dogrudan main'e gitti" });
+    }
   }
   return ihlaller;
 }
 
 function ozetYaz(satirlar) {
   const dosya = process.env.GITHUB_STEP_SUMMARY;
-  if (dosya) fs.appendFileSync(dosya, `${satirlar.join('\n')}\n`);
+  if (dosya) {
+    fs.appendFileSync(dosya, `${satirlar.join('\n')}\n`);
+  }
 }
 
 async function main(argv) {
@@ -139,36 +149,42 @@ async function main(argv) {
   const aralik = argv[argv.indexOf('--aralik') + 1];
   const pr = argv.includes('--pr');
   const { liste, zorla } = commitler(aralik, { pr });
-  if (zorla)
+  if (zorla) {
     console.warn(
-      `[gecmis] UYARI: onceki uc yeni gecmisin atasi degil (zorla push); yalniz son commit denetlenir.`,
+      `[gecmis] UYARI: onceki uc yeni gecmisin atasi degil (zorla push); yalniz son commit denetlenir.`
     );
+  }
   const jeton = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   const depo = process.env.GITHUB_REPOSITORY;
   let prDenetimi = null;
   if (!pr) {
-    if (jeton && depo) prDenetimi = { depo, jeton };
-    else if (process.env.CI) throw new Error('CI: GITHUB_TOKEN ve GITHUB_REPOSITORY gerekli');
-    else
+    if (jeton && depo) {
+      prDenetimi = { depo, jeton };
+    } else if (process.env.CI) {
+      throw new Error('CI: GITHUB_TOKEN ve GITHUB_REPOSITORY gerekli');
+    } else {
       console.warn(
-        "[gecmis] PR iliskisi yalniz CI'da denetlenir (jeton yok); konu satiri denetlendi.",
+        "[gecmis] PR iliskisi yalniz CI'da denetlenir (jeton yok); konu satiri denetlendi."
       );
+    }
   }
   const ihlaller = await denetle(liste, prDenetimi);
   const baslik = `[gecmis] K16 ${aralik}${pr ? ' (PR)' : ''}: ${liste.length} commit, ${ihlaller.length} ihlal`;
   console.log(baslik);
-  for (const i of ihlaller) console.error(`  - ${i.sha.slice(0, 12)} ${i.neden}: ${i.konu}`);
+  for (const i of ihlaller) {
+    console.error(`  - ${i.sha.slice(0, 12)} ${i.neden}: ${i.konu}`);
+  }
   ozetYaz([
     `### K16 main gecmisi`,
     '',
     `${liste.length} commit, ${ihlaller.length} ihlal${zorla ? ' (zorla push: yalniz son commit)' : ''}.`,
     ...(ihlaller.length ? ['', '| commit | neden |', '| --- | --- |'] : []),
-    ...ihlaller.map((i) => `| \`${i.sha.slice(0, 12)}\` | ${i.neden} |`),
+    ...ihlaller.map((i) => `| \`${i.sha.slice(0, 12)}\` | ${i.neden} |`)
   ]);
   return ihlaller.length ? 1 : 0;
 }
 
-if (require.main === module)
+if (require.main === module) {
   main(process.argv.slice(2)).then(
     (rc) => {
       process.exitCode = rc;
@@ -176,8 +192,9 @@ if (require.main === module)
     (err) => {
       console.error(`[gecmis] HATA: ${err?.message}`);
       process.exitCode = 1;
-    },
+    }
   );
+}
 
 module.exports = {
   konuSatiri,
@@ -187,5 +204,5 @@ module.exports = {
   denetle,
   KONU_EN_AZ,
   KONU_EN_COK,
-  BOT,
+  BOT
 };

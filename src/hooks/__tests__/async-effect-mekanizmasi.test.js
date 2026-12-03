@@ -24,6 +24,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const HOOK = path.join(ROOT, 'src', 'hooks', 'useAsyncEffect.ts');
@@ -40,12 +41,12 @@ test('AM1 ERTELEME duruyor ve `run`dan ONCE geliyor', () => {
   const cagri = src.indexOf('run(');
   assert.ok(
     ertele > 0,
-    'erteleme (`await Promise.resolve()`) SILINMIS — hook artik hicbir sey cozmuyor',
+    'erteleme (`await Promise.resolve()`) SILINMIS — hook artik hicbir sey cozmuyor'
   );
   assert.ok(cagri > 0, 'callback hic cagrilmiyor');
   assert.ok(
     ertele < cagri,
-    'erteleme `run` cagrisindan SONRA — is yine effect govdesinde senkron baslar',
+    'erteleme `run` cagrisindan SONRA — is yine effect govdesinde senkron baslar'
   );
 });
 
@@ -53,7 +54,7 @@ test('AM2 IPTAL mekanizmasi duruyor', () => {
   const src = codeOnly(fs.readFileSync(HOOK, 'utf8'));
   assert.match(src, /return \(\) => \{\s*live = false;/, 'temizleme fonksiyonu yok');
   assert.match(src, /run\(\(\) => live\)/, '`alive()` gercek bayragi dondurmuyor (hep true?)');
-  assert.match(src, /if \(!live\) return;/, 'erteleme penceresinde sokulma kontrolu yok');
+  assert.match(src, esnek(/if \(!live\) return;/), 'erteleme penceresinde sokulma kontrolu yok');
 });
 
 test('AM3 hook DAVRANIS testleriyle korunuyor (yalnizca kaynak taramasiyla degil)', () => {
@@ -75,8 +76,9 @@ test('AM4 cagri yerleri GERCEKTEN hook kullaniyor (goc geri alinmadi)', () => {
     const walk = (d) => {
       for (const e of fs.readdirSync(d, { withFileTypes: true })) {
         const f = path.join(d, e.name);
-        if (e.isDirectory()) walk(f);
-        else if (/\.tsx?$/.test(e.name) && !f.includes('__tests__')) {
+        if (e.isDirectory()) {
+          walk(f);
+        } else if (/\.tsx?$/.test(e.name) && !f.includes('__tests__')) {
           n += (fs.readFileSync(f, 'utf8').match(/useAsyncEffect\(/g) || []).length;
         }
       }
@@ -88,6 +90,6 @@ test('AM4 cagri yerleri GERCEKTEN hook kullaniyor (goc geri alinmadi)', () => {
   // Hook tanimi da sayilir (+1 export satiri degil, cagri yok) — 19 goc beklenir.
   assert.ok(
     kullanim >= 19,
-    `yalnizca ${kullanim} yerde useAsyncEffect kullaniliyor (>=19 bekleniyor) — goc geri mi alindi?`,
+    `yalnizca ${kullanim} yerde useAsyncEffect kullaniliyor (>=19 bekleniyor) — goc geri mi alindi?`
   );
 });

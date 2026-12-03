@@ -31,7 +31,7 @@ const OP_RESULTS = Object.freeze(['OK', 'SKIP', 'FAIL', 'OLCULEMEDI']);
 const ALLOWED_BY_STATE = Object.freeze({
   RUNNING: Object.freeze(['stop', 'restart']),
   STOPPED: Object.freeze(['start']),
-  ASKIDA: Object.freeze(['stop', 'restart']),
+  ASKIDA: Object.freeze(['stop', 'restart'])
 });
 
 // KILIT SURESI.
@@ -45,9 +45,13 @@ const DEFAULT_LOCK_TTL_MIN = 60;
 
 function lockTtlMinutes(env = process.env) {
   const raw = String(env.OPSX_WAS_LOCK_TTL_MIN ?? '').trim();
-  if (!raw) return DEFAULT_LOCK_TTL_MIN;
+  if (!raw) {
+    return DEFAULT_LOCK_TTL_MIN;
+  }
   const n = Number(raw);
-  if (!Number.isInteger(n)) return DEFAULT_LOCK_TTL_MIN;
+  if (!Number.isInteger(n)) {
+    return DEFAULT_LOCK_TTL_MIN;
+  }
   // Alt sinir: template timeout + 5 dk pay. Ust sinir: yarim gun (kalici kilit olmasin).
   return Math.min(Math.max(n, TEMPLATE_TIMEOUT_MIN + 5), 720);
 }
@@ -68,12 +72,14 @@ const ENV_MAP = Object.freeze({
   TST: 'Test',
   ALPHA: 'Alpha',
   QA: 'QA',
-  ODM: 'ODM',
+  ODM: 'ODM'
 });
 
 function normalizeEnv(raw) {
   const s = String(raw ?? '').trim();
-  if (!s) return '';
+  if (!s) {
+    return '';
+  }
   return ENV_MAP[s.toUpperCase()] || s;
 }
 
@@ -112,7 +118,9 @@ function shapeInventoryHosts(rows) {
   const seen = new Set();
   for (const r of Array.isArray(rows) ? rows : []) {
     const host = normalizeHost(r?.host);
-    if (!host || seen.has(host)) continue;
+    if (!host || seen.has(host)) {
+      continue;
+    }
     seen.add(host);
     const os = String(r?.os ?? '').trim();
     const linux = isSelectableOs(os);
@@ -128,11 +136,14 @@ function shapeInventoryHosts(rows) {
         .toLowerCase(),
       selectable: linux && validHost,
       reason: (() => {
-        if (!linux)
+        if (!linux) {
           return `İşletim sistemi ${os || 'bilinmiyor'} — bu sürümde yalnız Linux desteklenir.`;
-        if (!validHost) return 'Sunucu adı beklenmeyen karakter içeriyor.';
+        }
+        if (!validHost) {
+          return 'Sunucu adı beklenmeyen karakter içeriyor.';
+        }
         return '';
-      })(),
+      })()
     });
   }
   return out.sort((a, b) => byText(a.host, b.host));
@@ -141,8 +152,12 @@ function shapeInventoryHosts(rows) {
 // Kod noktasi sirasi. localeCompare KULLANILMAZ: sonucu ICU/isletim sistemi diline gore
 // degisir ("GB;03" bir makinede once, digerinde sonra gelir).
 function byText(a, b) {
-  if (a < b) return -1;
-  if (a > b) return 1;
+  if (a < b) {
+    return -1;
+  }
+  if (a > b) {
+    return 1;
+  }
   return 0;
 }
 
@@ -171,10 +186,18 @@ function shortText(v, max = 400) {
 // ADMU0509I ("appears to be stopped") TEK BASINA STOPPED DEGILDIR: N=0 da gerekir.
 function classify(pids, ss) {
   const n = Number(pids);
-  if (!Number.isInteger(n) || n < 0) return 'OLCULEMEDI';
-  if (n >= 2) return 'COKLU_SUREC';
-  if (ss === 'UP') return n === 1 ? 'RUNNING' : 'OLCULEMEDI';
-  if (ss === 'ULASILAMIYOR') return n === 1 ? 'ASKIDA' : 'STOPPED';
+  if (!Number.isInteger(n) || n < 0) {
+    return 'OLCULEMEDI';
+  }
+  if (n >= 2) {
+    return 'COKLU_SUREC';
+  }
+  if (ss === 'UP') {
+    return n === 1 ? 'RUNNING' : 'OLCULEMEDI';
+  }
+  if (ss === 'ULASILAMIYOR') {
+    return n === 1 ? 'ASKIDA' : 'STOPPED';
+  }
   return 'OLCULEMEDI';
 }
 
@@ -183,7 +206,9 @@ function isMeasured(state) {
 }
 
 function normalizePids(v) {
-  if (typeof v === 'number' && Number.isInteger(v) && v >= -1) return v;
+  if (typeof v === 'number' && Number.isInteger(v) && v >= -1) {
+    return v;
+  }
   if (typeof v === 'string' && /^-?\d{1,6}$/.test(v.trim())) {
     const n = Number(v.trim());
     return n >= -1 ? n : -1;
@@ -221,7 +246,7 @@ function normalizeServer(raw, { hostOk, hostReason, kimlik }) {
     pids,
     ss,
     reason,
-    kimlik,
+    kimlik
   };
 }
 
@@ -234,7 +259,9 @@ function parseDiscoverResult(raw, requestedHosts = []) {
   const seen = new Set();
   for (const h of hostsIn) {
     const host = normalizeHost(h?.host);
-    if (!host || seen.has(host)) continue;
+    if (!host || seen.has(host)) {
+      continue;
+    }
     seen.add(host);
     const hostOk = h?.overall === 'ok';
     const hostReason = shortText(h?.reason ?? '', 300);
@@ -242,32 +269,34 @@ function parseDiscoverResult(raw, requestedHosts = []) {
     for (const p of Array.isArray(h?.profiles) ? h.profiles : []) {
       const kimlik = KIMLIK_VALUES.includes(p?.kimlik) ? p.kimlik : 'olculemedi';
       const servers = (Array.isArray(p?.servers) ? p.servers : []).map((s) =>
-        normalizeServer(s, { hostOk, hostReason, kimlik }),
+        normalizeServer(s, { hostOk, hostReason, kimlik })
       );
       profiles.push({
         profile: String(p?.profile ?? '').trim(),
         cell: String(p?.cell ?? '').trim(),
         node: String(p?.node ?? '').trim(),
         kimlik,
-        servers,
+        servers
       });
     }
     hosts.push({
       host,
       overall: hostOk ? 'ok' : 'olculemedi',
       reason: hostOk ? hostReason : hostReason || 'sebep bildirilmedi',
-      profiles,
+      profiles
     });
   }
   for (const rh of requestedHosts || []) {
     const host = normalizeHost(rh);
-    if (!host || seen.has(host)) continue;
+    if (!host || seen.has(host)) {
+      continue;
+    }
     seen.add(host);
     hosts.push({
       host,
       overall: 'olculemedi',
       reason: 'keşif sonucunda bu sunucu yok (erişilemedi ya da playbook sonuç üretmedi)',
-      profiles: [],
+      profiles: []
     });
   }
   hosts.sort((a, b) => byText(a.host, b.host));
@@ -287,7 +316,7 @@ function allInstances(discovery) {
           cell: p.cell,
           node: p.node,
           kimlik: p.kimlik,
-          ...s,
+          ...s
         });
       }
     }
@@ -319,12 +348,16 @@ function findTarget(discovery, t) {
 //   'A,B'     birden cok kumede gorundu (virgullu)
 function clusterInfo(raw) {
   const s = String(raw ?? '').trim();
-  if (!s) return { known: true, names: [] };
+  if (!s) {
+    return { known: true, names: [] };
+  }
   const names = s
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean);
-  if (!names.length || names.includes('?')) return { known: false, names: [] };
+  if (!names.length || names.includes('?')) {
+    return { known: false, names: [] };
+  }
   return { known: true, names };
 }
 
@@ -335,9 +368,15 @@ function clusterInfo(raw) {
 function peersOf(discovery, target) {
   const tc = clusterInfo(target.cluster);
   return allInstances(discovery).filter((i) => {
-    if (sameTarget(i, target)) return false;
-    if (i.server === target.server) return true;
-    if (!tc.known || !tc.names.length || i.cell !== target.cell) return false;
+    if (sameTarget(i, target)) {
+      return false;
+    }
+    if (i.server === target.server) {
+      return true;
+    }
+    if (!tc.known || !tc.names.length || i.cell !== target.cell) {
+      return false;
+    }
     const ic = clusterInfo(i.cluster);
     return ic.known && ic.names.some((n) => tc.names.includes(n));
   });
@@ -349,7 +388,7 @@ function peerSummary(discovery, target) {
     total: peers.length,
     running: peers.filter((p) => p.state === 'RUNNING').length,
     unknown: peers.filter((p) => !isMeasured(p.state)).length,
-    clusterKnown: clusterInfo(target.cluster).known,
+    clusterKnown: clusterInfo(target.cluster).known
   };
 }
 
@@ -360,13 +399,15 @@ function peerSummary(discovery, target) {
 //                 BILINMIYOR, muhafazakar olarak her zaman sorulur.
 function computeWarnings(discovery, target, operation) {
   const out = [];
-  if (!target) return out;
+  if (!target) {
+    return out;
+  }
   if (target.state === 'ASKIDA' && (operation === 'stop' || operation === 'restart')) {
     out.push({
       code: 'ASKIDA',
       message:
         'JVM süreci var ama sunucu yanıt vermiyor (ASKIDA). Durdurma süreci sonlandıramayabilir; ' +
-        'işlem sonunda gerçek durum ayrıca raporlanır.',
+        'işlem sonunda gerçek durum ayrıca raporlanır.'
     });
   }
   if (
@@ -382,7 +423,7 @@ function computeWarnings(discovery, target, operation) {
           "Bu JVM'in küme bilgisi ölçülemedi: kümesinde çalışan başka üye kalıp kalmadığı BİLİNMİYOR, " +
           'bu JVM son çalışan üye olabilir.' +
           (s.running ? ` Aynı adlı ${s.running} örnek başka sunucuda çalışıyor ölçüldü.` : '') +
-          ` İşlem süresince uygulama hizmet veremeyebilir.${ek} Keşfedilmeyen sunucular hesaba katılmadı.`,
+          ` İşlem süresince uygulama hizmet veremeyebilir.${ek} Keşfedilmeyen sunucular hesaba katılmadı.`
       });
     } else if (s.running === 0) {
       const kume = clusterInfo(target.cluster).names;
@@ -392,7 +433,7 @@ function computeWarnings(discovery, target, operation) {
           (kume.length
             ? `Bu JVM, "${kume.join(', ')}" kümesinin ve keşfedilen sunucular arasında ölçülen SON çalışan örneği.`
             : 'Bu JVM, keşfedilen sunucular arasında bu uygulamanın ölçülen SON çalışan örneği.') +
-          ` İşlem süresince uygulama hizmet veremeyebilir.${ek} Keşfedilmeyen sunucular hesaba katılmadı.`,
+          ` İşlem süresince uygulama hizmet veremeyebilir.${ek} Keşfedilmeyen sunucular hesaba katılmadı.`
       });
     }
   }
@@ -400,9 +441,15 @@ function computeWarnings(discovery, target, operation) {
 }
 
 function allowedOperations(target) {
-  if (!target) return [];
-  if (target.hostOverall && target.hostOverall !== 'ok') return [];
-  if (target.kimlik !== 'var') return [];
+  if (!target) {
+    return [];
+  }
+  if (target.hostOverall && target.hostOverall !== 'ok') {
+    return [];
+  }
+  if (target.kimlik !== 'var') {
+    return [];
+  }
   return [...(ALLOWED_BY_STATE[target.state] || [])];
 }
 
@@ -415,48 +462,52 @@ function gateOperation(target, operation) {
     return {
       ok: false,
       status: 409,
-      message: 'Seçilen JVM keşif sonucunda yok — keşfi yenileyin.',
+      message: 'Seçilen JVM keşif sonucunda yok — keşfi yenileyin.'
     };
   }
   if (target.hostOverall && target.hostOverall !== 'ok') {
     return {
       ok: false,
       status: 409,
-      message: `${target.host} ölçülemedi — gerçek durum bilinmiyor, işlem yapılmaz.`,
+      message: `${target.host} ölçülemedi — gerçek durum bilinmiyor, işlem yapılmaz.`
     };
   }
   if (target.state === 'OLCULEMEDI') {
     return {
       ok: false,
       status: 409,
-      message: `${target.server} durumu ölçülemedi — gerçek durum bilinmiyor, işlem yapılmaz.${target.reason ? ' (' + target.reason + ')' : ''}`,
+      message: `${target.server} durumu ölçülemedi — gerçek durum bilinmiyor, işlem yapılmaz.${target.reason ? ' (' + target.reason + ')' : ''}`
     };
   }
   if (target.state === 'COKLU_SUREC') {
     return {
       ok: false,
       status: 409,
-      message: `${target.server} için birden fazla süreç eşleşti — hangisine dokunulacağı belirsiz, işlem yapılmaz.`,
+      message: `${target.server} için birden fazla süreç eşleşti — hangisine dokunulacağı belirsiz, işlem yapılmaz.`
     };
   }
   if (target.kimlik !== 'var') {
     return {
       ok: false,
       status: 409,
-      message: `Profil kimliği (soap.client.props) ${target.kimlik === 'yok' ? 'bulunamadı' : 'ölçülemedi'} — işlem yapılmaz.`,
+      message: `Profil kimliği (soap.client.props) ${target.kimlik === 'yok' ? 'bulunamadı' : 'ölçülemedi'} — işlem yapılmaz.`
     };
   }
   const allowed = ALLOWED_BY_STATE[target.state] || [];
   if (!allowed.includes(operation)) {
     const neden = (() => {
-      if (target.state === 'STOPPED') return 'JVM zaten durmuş görünüyor';
-      if (target.state === 'RUNNING') return 'JVM zaten çalışıyor';
+      if (target.state === 'STOPPED') {
+        return 'JVM zaten durmuş görünüyor';
+      }
+      if (target.state === 'RUNNING') {
+        return 'JVM zaten çalışıyor';
+      }
       return `JVM durumu ${target.state}`;
     })();
     return {
       ok: false,
       status: 409,
-      message: `${neden} — "${operation}" bu durumda izinli değil (izinli: ${allowed.join(', ') || 'yok'}).`,
+      message: `${neden} — "${operation}" bu durumda izinli değil (izinli: ${allowed.join(', ') || 'yok'}).`
     };
   }
   return { ok: true };
@@ -468,7 +519,9 @@ function gateOperation(target, operation) {
 function targetsForApp(discovery, app) {
   const rows = [];
   for (const i of allInstances(discovery)) {
-    if (i.server !== app) continue;
+    if (i.server !== app) {
+      continue;
+    }
     const ops = allowedOperations(i);
     const peers = peerSummary(discovery, i);
     rows.push({
@@ -490,8 +543,8 @@ function targetsForApp(discovery, app) {
       warnings: {
         stop: computeWarnings(discovery, i, 'stop'),
         restart: computeWarnings(discovery, i, 'restart'),
-        start: computeWarnings(discovery, i, 'start'),
-      },
+        start: computeWarnings(discovery, i, 'start')
+      }
     });
   }
   return rows.sort((a, b) => byText(`${a.host}|${a.profile}`, `${b.host}|${b.profile}`));
@@ -500,9 +553,13 @@ function targetsForApp(discovery, app) {
 // Kesfin yasi. `finished` AWX'ten (ISO). Okunamazsa GECERSIZ sayilir (fail-closed).
 function discoveryAge(finishedIso, now = Date.now()) {
   const t = new Date(String(finishedIso ?? '')).getTime();
-  if (!finishedIso || !Number.isFinite(t)) return { ok: false, reason: 'zaman okunamadı' };
+  if (!finishedIso || !Number.isFinite(t)) {
+    return { ok: false, reason: 'zaman okunamadı' };
+  }
   const age = now - t;
-  if (age < -60_000) return { ok: false, reason: 'zaman gelecekte' };
+  if (age < -60_000) {
+    return { ok: false, reason: 'zaman gelecekte' };
+  }
   if (age > DISCOVERY_MAX_AGE_MS) {
     return { ok: false, reason: `keşif ${Math.round(age / 60000)} dk önce yapıldı (en çok 15 dk)` };
   }
@@ -513,14 +570,18 @@ function discoveryAge(finishedIso, now = Date.now()) {
 // opsx_was_op_result'i normalize eder. Sonuc yoksa ya da tanimsizsa OLCULEMEDI:
 // "basarili mi bilmiyoruz" ile "basarisiz" ayri sey, ikisi de "OK" DEGIL.
 function parseOpResult(raw) {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
   const result = OP_RESULTS.includes(raw.result) ? raw.result : 'OLCULEMEDI';
   // Once/sonra: bilinen durum aynen; '-' ya da bos = olcum HIC yapilmadi (ornegin girdi
   // kapisinda reddedildi) -> bos (ekranda "—"); baska her deger OLCULEMEDI. Hicbiri
   // STOPPED'a dusmez.
   const st = (v) => {
     const s = String(v ?? '').trim();
-    if (!s || s === '-') return '';
+    if (!s || s === '-') {
+      return '';
+    }
     return STATES.includes(s) ? s : 'OLCULEMEDI';
   };
   // STEP durumu = adimin HEDEFINE ulasip ulasmadigi (README "STEP durumu"). Mesaji 'UYARI:'
@@ -533,7 +594,7 @@ function parseOpResult(raw) {
       step: shortText(s?.step ?? '', 80),
       status,
       msg,
-      warning: status === 'OK' && /^\s*UYARI\b/i.test(msg),
+      warning: status === 'OK' && /^\s*UYARI\b/i.test(msg)
     };
   });
   return {
@@ -548,7 +609,7 @@ function parseOpResult(raw) {
     after: st(raw.after),
     result,
     steps,
-    line: shortText(raw.line ?? '', 600),
+    line: shortText(raw.line ?? '', 600)
   };
 }
 
@@ -556,21 +617,34 @@ function parseOpResult(raw) {
 // isteginse (yanlis template, eski artifact) "basarili" sayilmaz: gercek durum BILINMIYOR.
 // Alan sonucta bos ise (eski playbook) o alan icin karar verilmez.
 function opResultMismatch(parsed, params) {
-  if (!parsed) return '';
+  if (!parsed) {
+    return '';
+  }
   const p = params || {};
   const farklar = [];
-  if (parsed.requestId && p.request_id && parsed.requestId !== String(p.request_id))
+  if (parsed.requestId && p.request_id && parsed.requestId !== String(p.request_id)) {
     farklar.push('istek kimliği');
-  if (parsed.host && p.host && parsed.host !== normalizeHost(p.host)) farklar.push('sunucu');
-  if (parsed.server && p.server && parsed.server !== String(p.server)) farklar.push('JVM');
+  }
+  if (parsed.host && p.host && parsed.host !== normalizeHost(p.host)) {
+    farklar.push('sunucu');
+  }
+  if (parsed.server && p.server && parsed.server !== String(p.server)) {
+    farklar.push('JVM');
+  }
   return farklar.join(', ');
 }
 
 // Ekran rengi/etiketi. OLCULEMEDI ayri (sari) - "gercek durum bilinmiyor".
 function resultSeverity(result) {
-  if (result === 'OK') return 'ok';
-  if (result === 'SKIP') return 'skip';
-  if (result === 'FAIL') return 'fail';
+  if (result === 'OK') {
+    return 'ok';
+  }
+  if (result === 'SKIP') {
+    return 'skip';
+  }
+  if (result === 'FAIL') {
+    return 'fail';
+  }
   return 'unknown';
 }
 
@@ -589,7 +663,7 @@ function auditResultOf(result) {
 function lockKeys({ app, host, cell, node, server }) {
   return {
     app: `A|${String(app)}`,
-    target: `T|${normalizeHost(host)}|${cell}|${node}|${server}`,
+    target: `T|${normalizeHost(host)}|${cell}|${node}|${server}`
   };
 }
 
@@ -598,7 +672,7 @@ async function ensureLockRow(db, key) {
     await db.query(
       `IF NOT EXISTS (SELECT 1 FROM opsx_was_locks WHERE lock_key = $1)
          INSERT INTO opsx_was_locks (lock_key, held) VALUES ($1, 0)`,
-      [key],
+      [key]
     );
   } catch (e) {
     // Esszamanli iki istek ayni anda INSERT edebilir; UNIQUE ihlali (2627/2601)
@@ -617,7 +691,7 @@ async function casLock(db, key, { lockId, holder, desc, ttlMin }) {
             awx_server_id = NULL, awx_job_id = NULL, updated_at = GETUTCDATE()
       WHERE lock_key = $1
         AND (held IS NULL OR held = 0 OR locked_until IS NULL OR locked_until < GETUTCDATE())`,
-    [key, holder, lockId, desc, ttlMin],
+    [key, holder, lockId, desc, ttlMin]
   );
   return rowCount > 0;
 }
@@ -626,7 +700,7 @@ async function readLock(db, key) {
   const { rows } = await db.query(
     `SELECT TOP 1 lock_key, held, holder, lock_id, target_desc, locked_until, awx_server_id, awx_job_id, last_op_finished_at
        FROM opsx_was_locks WHERE lock_key = $1`,
-    [key],
+    [key]
   );
   return rows[0] || null;
 }
@@ -634,7 +708,9 @@ async function readLock(db, key) {
 // AWX zamanini (ISO) tek bicime getirir: 'YYYY-MM-DDTHH:MM:SS.mmmZ' (24 karakter). Bu
 // bicimde metin karsilastirmasi zaman karsilastirmasidir (kolon NVARCHAR). Okunamazsa null.
 function isoOrNull(v) {
-  if (v == null || v === '') return null;
+  if (v == null || v === '') {
+    return null;
+  }
   const t = new Date(String(v)).getTime();
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
 }
@@ -648,7 +724,7 @@ async function releaseLockById(db, key, lockId, finishedIso = null) {
   const { rowCount } = await db.query(
     `UPDATE opsx_was_locks SET held = 0, updated_at = GETUTCDATE(), ${LAST_OP_SET.replaceAll('$FIN', () => '$3')}
       WHERE lock_key = $1 AND lock_id = $2 AND held = 1`,
-    [key, lockId, isoOrNull(finishedIso)],
+    [key, lockId, isoOrNull(finishedIso)]
   );
   return rowCount > 0;
 }
@@ -658,9 +734,12 @@ async function releaseLockById(db, key, lockId, finishedIso = null) {
 async function boundJobState(jobState, row) {
   try {
     const r = await jobState(Number(row.awx_server_id), Number(row.awx_job_id));
-    if (r === true) return { terminal: true, finished: null };
-    if (r && typeof r === 'object' && r.terminal === true)
+    if (r === true) {
+      return { terminal: true, finished: null };
+    }
+    if (r && typeof r === 'object' && r.terminal === true) {
       return { terminal: true, finished: r.finished ?? null };
+    }
   } catch {
     /* AWX okunamadi: bitmis SAYILMAZ */
   }
@@ -686,12 +765,16 @@ async function acquireLocks(db, keys, { lockId, holder, desc, isJobTerminal, ttl
         if (js.terminal && row.lock_id) {
           await releaseLockById(db, key, row.lock_id, js.finished);
           ok = await casLock(db, key, { lockId, holder, desc, ttlMin: ttl });
-          if (!ok) row = await readLock(db, key);
+          if (!ok) {
+            row = await readLock(db, key);
+          }
         }
       }
     }
     if (!ok) {
-      for (const k of taken) await releaseLockById(db, k, lockId);
+      for (const k of taken) {
+        await releaseLockById(db, k, lockId);
+      }
       return { ok: false, busyKey: key, busy: row };
     }
     taken.push(key);
@@ -708,13 +791,15 @@ async function bindLocks(db, keys, lockId, { awxServerId, awxJobId }) {
       `UPDATE opsx_was_locks
           SET awx_server_id = $3, awx_job_id = $4, updated_at = GETUTCDATE()
         WHERE lock_key = $1 AND lock_id = $2 AND held = 1`,
-      [key, lockId, awxServerId, awxJobId],
+      [key, lockId, awxServerId, awxJobId]
     );
   }
 }
 
 async function releaseLocks(db, keys, lockId) {
-  for (const key of [keys.app, keys.target]) await releaseLockById(db, key, lockId);
+  for (const key of [keys.app, keys.target]) {
+    await releaseLockById(db, key, lockId);
+  }
 }
 
 // Is terminale ulasti: o ise bagli TUM kilitler birakilir ve isin AWX bitis zamani
@@ -724,7 +809,7 @@ async function releaseLocksForJob(db, awxServerId, awxJobId, finishedIso = null)
   const { rowCount } = await db.query(
     `UPDATE opsx_was_locks SET held = 0, updated_at = GETUTCDATE(), ${LAST_OP_SET.replaceAll('$FIN', () => '$3')}
       WHERE awx_server_id = $1 AND awx_job_id = $2 AND held = 1`,
-    [awxServerId, awxJobId, isoOrNull(finishedIso)],
+    [awxServerId, awxJobId, isoOrNull(finishedIso)]
   );
   return rowCount;
 }
@@ -737,11 +822,16 @@ async function releaseLocksForJob(db, awxServerId, awxJobId, finishedIso = null)
 // Donus: '' (gecerli) ya da red sebebi.
 function staleDiscovery(discoveryStartedIso, lastOpFinishedIso) {
   const son = isoOrNull(lastOpFinishedIso);
-  if (!son) return '';
+  if (!son) {
+    return '';
+  }
   const bas = isoOrNull(discoveryStartedIso);
-  if (!bas) return 'keşfin başlangıç zamanı okunamadı';
-  if (bas <= son)
+  if (!bas) {
+    return 'keşfin başlangıç zamanı okunamadı';
+  }
+  if (bas <= son) {
     return `keşif bu uygulamadaki son işlem bitmeden başlamış (son işlem ${son}, keşif ${bas})`;
+  }
   return '';
 }
 
@@ -763,7 +853,7 @@ async function insertOpRecord(db, { serverId, jobId, requestId, username, params
     `INSERT INTO opsx_was_ops (awx_server_id, awx_job_id, request_id, username, params)
      SELECT $1, $2, $3, $4, $5
       WHERE NOT EXISTS (SELECT 1 FROM opsx_was_ops WHERE awx_server_id = $1 AND awx_job_id = $2)`,
-    [serverId, jobId, requestId || null, username || null, JSON.stringify(params || {})],
+    [serverId, jobId, requestId || null, username || null, JSON.stringify(params || {})]
   );
   return rowCount > 0;
 }
@@ -771,7 +861,7 @@ async function insertOpRecord(db, { serverId, jobId, requestId, username, params
 async function loadOpRecord(db, serverId, jobId) {
   const { rows } = await db.query(
     `SELECT TOP 1 username, params, audited_at FROM opsx_was_ops WHERE awx_server_id = $1 AND awx_job_id = $2`,
-    [serverId, jobId],
+    [serverId, jobId]
   );
   return rows[0] || null;
 }
@@ -785,15 +875,17 @@ async function markOpAudited(db, r) {
     r.before || null,
     r.after || null,
     r.awxStatus || null,
-    isoOrNull(r.finished),
+    isoOrNull(r.finished)
   ];
   const upd = await db.query(
     `UPDATE opsx_was_ops SET result = $3, before_state = $4, after_state = $5, awx_status = $6,
             awx_finished = $7, audited_at = GETUTCDATE()
       WHERE awx_server_id = $1 AND awx_job_id = $2 AND audited_at IS NULL`,
-    vals,
+    vals
   );
-  if (upd.rowCount > 0) return true;
+  if (upd.rowCount > 0) {
+    return true;
+  }
   // Satir hic yoksa (launch'taki INSERT basarisizdi) burada olusturulur - yine TEK sefer.
   try {
     const ins = await db.query(
@@ -801,11 +893,13 @@ async function markOpAudited(db, r) {
               awx_finished, request_id, username, params, audited_at)
        SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, GETUTCDATE()
         WHERE NOT EXISTS (SELECT 1 FROM opsx_was_ops WHERE awx_server_id = $1 AND awx_job_id = $2)`,
-      [...vals, r.requestId || null, r.username || null, JSON.stringify(r.params || {})],
+      [...vals, r.requestId || null, r.username || null, JSON.stringify(r.params || {})]
     );
     return ins.rowCount > 0;
   } catch (e) {
-    if (isUniqueViolation(e)) return false;
+    if (isUniqueViolation(e)) {
+      return false;
+    }
     throw e;
   }
 }
@@ -817,19 +911,21 @@ async function pendingWasJobs(db, limit = 20) {
   const a = await db.query(
     `SELECT TOP 50 awx_server_id, awx_job_id FROM opsx_was_ops
       WHERE audited_at IS NULL AND created_at >= DATEADD(HOUR, -24, GETUTCDATE())
-      ORDER BY id ASC`,
+      ORDER BY id ASC`
   );
   const b = await db.query(
     `SELECT TOP 50 awx_server_id, awx_job_id FROM opsx_was_locks
       WHERE held = 1 AND awx_server_id IS NOT NULL AND awx_job_id IS NOT NULL
-      ORDER BY id ASC`,
+      ORDER BY id ASC`
   );
   const out = [];
   const seen = new Set();
   for (const r of [...(a.rows || []), ...(b.rows || [])]) {
     const sid = Number(r.awx_server_id);
     const jid = Number(r.awx_job_id);
-    if (!Number.isInteger(sid) || !Number.isInteger(jid) || seen.has(`${sid}:${jid}`)) continue;
+    if (!Number.isInteger(sid) || !Number.isInteger(jid) || seen.has(`${sid}:${jid}`)) {
+      continue;
+    }
     seen.add(`${sid}:${jid}`);
     out.push({ serverId: sid, jobId: jid });
   }
@@ -841,7 +937,7 @@ async function activeAppLock(db, app) {
   const { rows } = await db.query(
     `SELECT TOP 1 holder, target_desc, awx_job_id, locked_until FROM opsx_was_locks
       WHERE lock_key = $1 AND held = 1 AND locked_until > GETUTCDATE()`,
-    [`A|${String(app)}`],
+    [`A|${String(app)}`]
   );
   return rows[0] || null;
 }
@@ -891,5 +987,5 @@ module.exports = {
   insertOpRecord,
   loadOpRecord,
   markOpAudited,
-  pendingWasJobs,
+  pendingWasJobs
 };

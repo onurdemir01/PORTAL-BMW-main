@@ -20,7 +20,7 @@ const EKRANLAR = [
   'server-hub-bulgular',
   'server-hub-sunucular',
   'uygulama-360',
-  'retirement-etiketleri',
+  'retirement-etiketleri'
 ];
 // EarTablo yerelUyar ile ayni islecler.
 const ISLECLER = [
@@ -34,7 +34,7 @@ const ISLECLER = [
   'gun',
   'evet',
   'hayir',
-  'eksik',
+  'eksik'
 ];
 const ANAHTAR_RE = /^[A-Za-z0-9_]{1,64}$/;
 const SIRA_RE = /^[A-Za-z0-9_]{1,64}:(asc|desc)$/;
@@ -49,12 +49,17 @@ const skaler = (v) => v === null || ['string', 'number', 'boolean'].includes(typ
 
 /** Gorunumu dogrular ve yalniz bilinen alanlarla yeniden kurar. */
 function gorunumDogrula(g) {
-  if (!g || typeof g !== 'object') throw hata(400, 'Görünüm eksik.');
+  if (!g || typeof g !== 'object') {
+    throw hata(400, 'Görünüm eksik.');
+  }
   const f = Array.isArray(g.f) ? g.f : null;
-  if (!f || f.length > 30) throw hata(400, 'Süzgeç listesi geçersiz (en çok 30).');
+  if (!f || f.length > 30) {
+    throw hata(400, 'Süzgeç listesi geçersiz (en çok 30).');
+  }
   const temiz = f.map((x) => {
-    if (!x || !ANAHTAR_RE.test(T(x.k)) || !ISLECLER.includes(T(x.op)))
+    if (!x || !ANAHTAR_RE.test(T(x.k)) || !ISLECLER.includes(T(x.op))) {
       throw hata(400, `Geçersiz süzgeç: ${T(x?.k) || '?'} ${T(x?.op) || '?'}`);
+    }
     const v = x.v;
     if (v !== undefined) {
       const l = Array.isArray(v) ? v : [v];
@@ -62,35 +67,47 @@ function gorunumDogrula(g) {
         l.length > 200 ||
         !l.every(skaler) ||
         l.some((y) => typeof y === 'string' && y.length > 200)
-      )
+      ) {
         throw hata(400, `Süzgeç değeri geçersiz: ${T(x.k)}`);
+      }
     }
     return v === undefined ? { k: T(x.k), op: T(x.op) } : { k: T(x.k), op: T(x.op), v };
   });
   const s = T(g.s);
-  if (s && !SIRA_RE.test(s)) throw hata(400, 'Sıralama geçersiz.');
+  if (s && !SIRA_RE.test(s)) {
+    throw hata(400, 'Sıralama geçersiz.');
+  }
   const kolonlar = g.kolonlar == null ? undefined : g.kolonlar;
   if (
     kolonlar !== undefined &&
     (!Array.isArray(kolonlar) ||
       kolonlar.length > 40 ||
       !kolonlar.every((k) => ANAHTAR_RE.test(T(k))))
-  )
+  ) {
     throw hata(400, 'Kolon listesi geçersiz.');
+  }
   const out = { f: temiz, s };
-  if (kolonlar) out.kolonlar = kolonlar.map(T);
-  if (JSON.stringify(out).length > EN_COK_JSON) throw hata(400, 'Görünüm çok büyük.');
+  if (kolonlar) {
+    out.kolonlar = kolonlar.map(T);
+  }
+  if (JSON.stringify(out).length > EN_COK_JSON) {
+    throw hata(400, 'Görünüm çok büyük.');
+  }
   return out;
 }
 
 function ekranDogrula(ekran) {
   const e = T(ekran);
-  if (!EKRANLAR.includes(e)) throw hata(400, `Geçersiz ekran: ${e || '(boş)'}`);
+  if (!EKRANLAR.includes(e)) {
+    throw hata(400, `Geçersiz ekran: ${e || '(boş)'}`);
+  }
   return e;
 }
 function adDogrula(ad) {
   const a = T(ad);
-  if (!a || a.length > 60) throw hata(400, 'Görünüm adı 1–60 karakter olmalı.');
+  if (!a || a.length > 60) {
+    throw hata(400, 'Görünüm adı 1–60 karakter olmalı.');
+  }
   return a;
 }
 
@@ -99,7 +116,7 @@ async function oku(ekran) {
   try {
     const { rows } = await db().query(
       `SELECT ad, gorunum, kaydeden, zaman FROM server_hub_gorunumler WHERE ekran = $1 ORDER BY ad`,
-      [ekran],
+      [ekran]
     );
     const gorunumler = [];
     for (const r of rows || []) {
@@ -108,7 +125,7 @@ async function oku(ekran) {
           ad: T(r.ad),
           ...gorunumDogrula(JSON.parse(String(r.gorunum || ''))),
           kaydeden: r.kaydeden || null,
-          zaman: r.zaman ? new Date(r.zaman).toISOString() : null,
+          zaman: r.zaman ? new Date(r.zaman).toISOString() : null
         });
       } catch {
         // Bozuk / eski satir ekrana gitmez; digerleri gelir.
@@ -141,7 +158,7 @@ async function yaz({ ekran, ad, gorunum, kim }) {
      END
      COMMIT;
      SELECT 1 AS tamam;`,
-      [e, a, JSON.stringify(g), kim],
+      [e, a, JSON.stringify(g), kim]
     )
     .catch((err) => {
       // Sinir asimi kullanicinin duzeltecegi bir girdi hatasidir (400); digerleri depo (424).
@@ -158,13 +175,14 @@ async function sil({ ekran, ad }) {
   try {
     ({ rows } = await db().query(
       `DELETE FROM server_hub_gorunumler OUTPUT DELETED.ad WHERE ekran = $1 AND ad = $2`,
-      [e, a],
+      [e, a]
     ));
   } catch (err) {
     throw hata(424, err?.message || 'Görünüm silinemedi.');
   }
-  if (!(rows || []).length)
+  if (!(rows || []).length) {
     throw hata(409, `${a} görünümü artık yok (başka biri silmiş olabilir).`);
+  }
   return { ekran: e, ad: a };
 }
 

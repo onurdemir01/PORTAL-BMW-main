@@ -39,7 +39,7 @@ function grafik() {
     serverName: 'app1.ornek.local',
     aliases: '',
     req7d: 0,
-    trafficState: 'NO_RECENT_TRAFFIC',
+    trafficState: 'NO_RECENT_TRAFFIC'
   };
   const hosts = [
     {
@@ -60,7 +60,7 @@ function grafik() {
           ports: [8109],
           cfgPorts: [],
           cfgPortsAuth: false,
-          vhosts: [{ host: 'WEBSRV01', v: shV, kind: 'EXACT_JVM' }],
+          vhosts: [{ host: 'WEBSRV01', v: shV, kind: 'EXACT_JVM' }]
         },
         {
           gen: 8,
@@ -71,9 +71,9 @@ function grafik() {
           ports: [8209],
           cfgPorts: [],
           cfgPortsAuth: false,
-          vhosts: [],
-        },
-      ],
+          vhosts: []
+        }
+      ]
     },
     {
       host: 'WEBSRV01',
@@ -83,8 +83,8 @@ function grafik() {
       ips: [{ ip: '10.0.0.10' }],
       jvms: [],
       web: [{ product: 'IHS', running: true, runningKnown: true }],
-      vhosts: [shV],
-    },
+      vhosts: [shV]
+    }
   ];
   const veri = { hostlar: new Map(), ipEnvanteri: { okunamadi: false, satirlar: [] } };
   const g = grafikKur({ hosts, veri });
@@ -92,7 +92,7 @@ function grafik() {
     g,
     dogrulamalar: dogrula(g, { veri }),
     hosts,
-    simdi: () => Date.parse('2026-11-07T12:00:00Z'),
+    simdi: () => Date.parse('2026-11-07T12:00:00Z')
   });
   return { hosts, veri, g, kararlar };
 }
@@ -107,7 +107,7 @@ const not = (ek = {}) => ({
   durum: 'AKTIF',
   imza: null,
   surum: 1,
-  ...ek,
+  ...ek
 });
 
 test('NT1 dogrulama', () => {
@@ -117,9 +117,9 @@ test('NT1 dogrulama', () => {
       konu: 'app:APP1',
       sinif: 'bilinen',
       etiketler: ['geçiş', 'geçiş', ' SCC-123 '],
-      metin: 'Planlı kapanış',
+      metin: 'Planlı kapanış'
     },
-    s,
+    s
   );
   assert.deepEqual(n, {
     konu: 'app:APP1',
@@ -127,7 +127,7 @@ test('NT1 dogrulama', () => {
     sinif: 'BILINEN',
     etiketler: ['geçiş', 'SCC-123'],
     metin: 'Planlı kapanış',
-    yayilim: 'YALNIZ',
+    yayilim: 'YALNIZ'
   });
   assert.equal(
     N.notDogrula(
@@ -136,17 +136,17 @@ test('NT1 dogrulama', () => {
         sinif: 'DUZELTILECEK',
         metin: 'abc',
         supheli_kod: 'web_yalniz_hc',
-        yayilim: 'zincir',
+        yayilim: 'zincir'
       },
-      s,
+      s
     ).supheli_kod,
-    'WEB_YALNIZ_HC',
+    'WEB_YALNIZ_HC'
   );
   const atar = (b, kod) =>
     assert.throws(
       () => N.notDogrula(b, s),
       (e) => e.status === kod,
-      JSON.stringify(b),
+      JSON.stringify(b)
     );
   atar({ konu: 'uygulama:X', sinif: 'BILINEN', metin: 'abc' }, 400);
   atar({ konu: 'app:X', sinif: 'YOK_BOYLE', metin: 'abc' }, 422);
@@ -157,9 +157,9 @@ test('NT1 dogrulama', () => {
       konu: 'app:X',
       sinif: 'BILINEN',
       metin: 'abc',
-      etiketler: Array.from({ length: 21 }, (_, i) => `e${i}`),
+      etiketler: Array.from({ length: 21 }, (_, i) => `e${i}`)
     },
-    400,
+    400
   );
   atar({ konu: 'app:X', sinif: 'BILINEN', metin: 'abc', supheli_kod: 'kod boslukla' }, 400);
   assert.deepEqual(
@@ -168,7 +168,7 @@ test('NT1 dogrulama', () => {
       baslik: 'LB’den çıkarıldı',
       renk: 'bilgi',
       etki: 'bilgi',
-      sira: 5,
+      sira: 5
     }),
     {
       ad: 'LB_CIKARILDI',
@@ -176,12 +176,12 @@ test('NT1 dogrulama', () => {
       renk: 'bilgi',
       etki: 'BILGI',
       aciklama: '',
-      sira: 5,
-    },
+      sira: 5
+    }
   );
   assert.throws(
     () => N.sinifDogrula({ ad: 'X1', baslik: 'ab', renk: 'mor', etki: 'BILGI' }),
-    (e) => e.status === 400,
+    (e) => e.status === 400
   );
 });
 
@@ -195,31 +195,31 @@ test('NT2 yayilim, yetim, arsiv', () => {
   assert.deepEqual(
     asagi.get('ip:10.0.0.10'),
     ['app:APP1', jvm, vh, 'ip:10.0.0.10'],
-    'app -> kopya -> vhost -> IP yolu',
+    'app -> kopya -> vhost -> IP yolu'
   );
   assert.ok(!asagi.has('sunucu:APPSRV01'), 'ASAGI yukari (sunucu) cikmaz');
   assert.ok(!asagi.has('app:BASKA'));
   const zincir = N.yayilimKumesi(g, 'app:APP1', 'ZINCIR');
   assert.ok(
     zincir.has('sunucu:APPSRV01') && zincir.has('app:BASKA'),
-    'ZINCIR bagli bileseni kapsar',
+    'ZINCIR bagli bileseni kapsar'
   );
   const { varlikNotlari, yetimler } = N.notlariIndeksle(
     [
       not({ id: 1, yayilim: 'ASAGI' }),
       not({ id: 2, konu: 'app:ESKIUYG' }),
-      not({ id: 3, durum: 'ARSIV' }),
+      not({ id: 3, durum: 'ARSIV' })
     ],
-    g,
+    g
   );
   assert.deepEqual(
     yetimler.map((x) => x.id),
     [2],
-    'konu grafikte yok: yetim (silinmez)',
+    'konu grafikte yok: yetim (silinmez)'
   );
   assert.deepEqual(
     varlikNotlari.get(vh).map((x) => [x.not.id, x.dogrudan]),
-    [[1, false]],
+    [[1, false]]
   );
   assert.ok(!varlikNotlari.has('sunucu:APPSRV01'));
   assert.ok(![...varlikNotlari.values()].flat().some((x) => x.not.id === 3), 'arsiv uygulanmaz');
@@ -264,7 +264,7 @@ const satir = (ek = {}) => ({
   surum: 2,
   olusturan: 'ayse',
   olusturuldu: new Date(),
-  ...ek,
+  ...ek
 });
 
 test('NT4 DB islemleri', async () => {
@@ -277,54 +277,54 @@ test('NT4 DB islemleri', async () => {
       sinif: 'BILINEN',
       etiketler: ['a'],
       metin: 'mmm',
-      yayilim: 'YALNIZ',
+      yayilim: 'YALNIZ'
     },
-    { kim: 'ayse', imza: 'a'.repeat(32) },
+    { kim: 'ayse', imza: 'a'.repeat(32) }
   );
   assert.equal(id, 7);
   assert.ok(
     s.cagrilar.some(
-      (c) => /INSERT INTO server_hub_not_gecmisi/.test(c.sql) && c.params[1] === 'EKLE',
-    ),
+      (c) => /INSERT INTO server_hub_not_gecmisi/.test(c.sql) && c.params[1] === 'EKLE'
+    )
   );
   // iyimser kilit
   s = sahte([
     [/SELECT id, konu/, () => ({ rows: [satir()] })],
-    [/UPDATE server_hub_notlar/, () => ({ rowCount: 0 })],
+    [/UPDATE server_hub_notlar/, () => ({ rowCount: 0 })]
   ]);
   yukle();
   await assert.rejects(
     N.notGuncelle(
       7,
       { supheli_kod: null, sinif: 'BILINEN', etiketler: [], metin: 'yeni', yayilim: 'YALNIZ' },
-      { kim: 'x', surum: 1, imza: null },
+      { kim: 'x', surum: 1, imza: null }
     ),
     (e) => e.status === 409,
-    'eski surum',
+    'eski surum'
   );
   await assert.rejects(
     N.notGuncelle(
       7,
       { supheli_kod: null, sinif: 'BILINEN', etiketler: [], metin: 'yeni', yayilim: 'YALNIZ' },
-      { kim: 'x', surum: 2, imza: null },
+      { kim: 'x', surum: 2, imza: null }
     ),
     (e) => e.status === 409,
-    'arada degisti (rowCount 0)',
+    'arada degisti (rowCount 0)'
   );
   // arsiv / sil / geri al -> gecmis
   for (const [durum, islem, re] of [
     ['ARSIV', 'ARSIV', /UPDATE server_hub_notlar SET durum/],
     ['SIL', 'SIL', /DELETE FROM server_hub_notlar/],
-    ['AKTIF', 'GERI_AL', /UPDATE server_hub_notlar SET durum/],
+    ['AKTIF', 'GERI_AL', /UPDATE server_hub_notlar SET durum/]
   ]) {
     s = sahte([
-      [/SELECT id, konu/, () => ({ rows: [satir(durum === 'AKTIF' ? { durum: 'ARSIV' } : {})] })],
+      [/SELECT id, konu/, () => ({ rows: [satir(durum === 'AKTIF' ? { durum: 'ARSIV' } : {})] })]
     ]);
     yukle();
     await N.notDurum(7, durum, { kim: 'ayse' });
     assert.ok(
       s.cagrilar.some((c) => re.test(c.sql)),
-      durum,
+      durum
     );
     const g = s.cagrilar.find((c) => /server_hub_not_gecmisi/.test(c.sql));
     assert.equal(g.params[1], islem);
@@ -340,11 +340,11 @@ test('NT4 DB islemleri', async () => {
   await assert.rejects(
     N.sinifSil('LB_CIKARILDI'),
     (e) => e.status === 409,
-    'aktif notu olan sinif silinmez',
+    'aktif notu olan sinif silinmez'
   );
   s = sahte([
     [/SELECT COUNT/, () => ({ rows: [{ n: 0 }] })],
-    [/DELETE FROM server_hub_siniflar/, () => ({ rows: [{ ad: 'LB_CIKARILDI' }] })],
+    [/DELETE FROM server_hub_siniflar/, () => ({ rows: [{ ad: 'LB_CIKARILDI' }] })]
   ]);
   yukle();
   await N.sinifSil('LB_CIKARILDI');
@@ -353,8 +353,8 @@ test('NT4 DB islemleri', async () => {
     mod: {
       query: async () => {
         throw new Error('tablo yok');
-      },
-    },
+      }
+    }
   });
   yukle();
   const o = await N.notlariOku();
@@ -381,11 +381,11 @@ async function sunucu(fn, { kurallar = [], notDurumu = null } = {}) {
     getAssessment: async () => ({ tableMissing: false, hosts: gr.hosts }),
     iliskiVerisi: async () => gr.veri,
     simdi: () => Date.parse('2026-11-07T12:00:00Z'),
-    ...(notDurumu ? { notDurumu } : {}),
+    ...(notDurumu ? { notDurumu } : {})
   });
   require('../notlar-uclar.cjs').mount(router, {
     iliskiHesabi: hesap,
-    audit: (req, d) => audit.push(d),
+    audit: (req, d) => audit.push(d)
   });
   app.use('/api/server-hub', router);
   const srv = app.listen(0, '127.0.0.1');
@@ -395,7 +395,7 @@ async function sunucu(fn, { kurallar = [], notDurumu = null } = {}) {
     const r = await fetch(kok + u, {
       method,
       headers: { 'Content-Type': 'application/json' },
-      body: govde ? JSON.stringify(govde) : undefined,
+      body: govde ? JSON.stringify(govde) : undefined
     });
     return { status: r.status, body: await r.json() };
   };
@@ -415,27 +415,27 @@ test('NT5 uclar', async () => {
         konu: A.jvm('APPSRV01', 8, 'APP1'),
         sinif: 'BILINEN',
         metin: 'Planlı kapalı',
-        supheli_kod: 'JVM_KAPALI',
+        supheli_kod: 'JVM_KAPALI'
       });
       assert.deepEqual([r.status, r.body.id, r.body.yetim], [201, 7, false]);
       const ins = s.cagrilar.find((c) => /INSERT INTO server_hub_notlar/.test(c.sql));
       assert.equal(
         ins.params[6],
         require('../notlar.cjs').imzaOf(gr.g, gr.kararlar, A.jvm('APPSRV01', 8, 'APP1')),
-        'yazildigi anki imza saklanir',
+        'yazildigi anki imza saklanir'
       );
       assert.equal(
         (await J('/notlar', 'POST', { konu: 'app:YOKUYG', sinif: 'BILINEN', metin: 'abc' })).body
           .yetim,
-        true,
+        true
       );
       assert.equal(
         (await J('/notlar', 'POST', { konu: 'bozuk', sinif: 'BILINEN', metin: 'abc' })).status,
-        400,
+        400
       );
       assert.equal(
         (await J('/notlar', 'POST', { konu: 'app:X', sinif: 'YOK', metin: 'abc' })).status,
-        422,
+        422
       );
       assert.equal(
         (
@@ -443,27 +443,27 @@ test('NT5 uclar', async () => {
             konu: 'app:BASKA',
             sinif: 'BILINEN',
             metin: 'abc',
-            surum: 2,
+            surum: 2
           })
         ).status,
         400,
-        'konu degismez',
+        'konu degismez'
       );
       assert.equal(
         (await J('/notlar/7', 'PUT', { sinif: 'BILINEN', metin: 'abc', surum: 1 })).status,
         409,
-        'eski surum',
+        'eski surum'
       );
       assert.equal(
         (await J('/notlar/7', 'PUT', { sinif: 'BILINEN', metin: 'abc', surum: 2 })).status,
-        200,
+        200
       );
       assert.equal((await J('/notlar/abc', 'PUT', {})).status, 400);
       assert.equal((await J('/notlar/7', 'DELETE')).body.durum, 'ARSIV');
       assert.equal(
         (await J('/notlar/7?kalici=1', 'DELETE')).status,
         400,
-        'kalici silme onay ister',
+        'kalici silme onay ister'
       );
       assert.equal((await J('/notlar/7?kalici=1&onay=1', 'DELETE')).body.durum, 'SILINDI');
       assert.equal((await J('/notlar/7/geri-al', 'POST')).body.durum, 'AKTIF');
@@ -481,10 +481,10 @@ test('NT5 uclar', async () => {
             ad: 'lb_cikarildi',
             baslik: 'LB’den çıkarıldı',
             renk: 'bilgi',
-            etki: 'BILGI',
+            etki: 'BILGI'
           })
         ).status,
-        200,
+        200
       );
       assert.equal((await J('/siniflar/BILINEN', 'DELETE')).status, 409);
       assert.deepEqual(
@@ -496,8 +496,8 @@ test('NT5 uclar', async () => {
           'not_arsivle',
           'not_sil',
           'not_geri_al',
-          'sinif_kaydet',
-        ],
+          'sinif_kaydet'
+        ]
       );
     },
     {
@@ -505,7 +505,7 @@ test('NT5 uclar', async () => {
         [/INSERT INTO server_hub_notlar/, () => ({ rows: [{ id: 7 }] })],
         [
           /SELECT id, konu, supheli_kod, sinif, etiketler, metin, yayilim, durum, imza, surum, olusturan, olusturuldu, guncelleyen, guncellendi\s+FROM server_hub_notlar WHERE id/,
-          () => ({ rows: [satir({ konu: A.jvm('APPSRV01', 8, 'APP1'), durum: durumSimdi })] }),
+          () => ({ rows: [satir({ konu: A.jvm('APPSRV01', 8, 'APP1'), durum: durumSimdi })] })
         ],
         [/UPDATE server_hub_notlar\s+SET supheli_kod/, () => ({ rowCount: 1 })],
         [
@@ -513,18 +513,18 @@ test('NT5 uclar', async () => {
           (params) => {
             durumSimdi = params[1];
             return { rowCount: 1 };
-          },
+          }
         ],
         [
           /FROM server_hub_notlar/,
-          () => ({ rows: [satir({ konu: A.jvm('APPSRV01', 8, 'APP1') })] }),
+          () => ({ rows: [satir({ konu: A.jvm('APPSRV01', 8, 'APP1') })] })
         ],
         [
           /FROM server_hub_not_gecmisi/,
-          () => ({ rows: [{ islem: 'EKLE', onceki: null, kim: 'ayse', zaman: new Date() }] }),
-        ],
-      ],
-    },
+          () => ({ rows: [{ islem: 'EKLE', onceki: null, kim: 'ayse', zaman: new Date() }] })
+        ]
+      ]
+    }
   );
 });
 
@@ -539,24 +539,24 @@ test('NT6 kararlar + notlar: BILINEN ayri, madde isareti, karar degismez', async
         id: 1,
         konu: 'app:APP1',
         sinif: 'OLMASI_GEREKEN',
-        metin: 'test ortami, kapali olmasi normal',
+        metin: 'test ortami, kapali olmasi normal'
       }),
       not({
         id: 2,
         konu: jvm,
         sinif: 'DUZELTILECEK',
         supheli_kod: 'JVM_KAPALI',
-        metin: 'acilacak',
+        metin: 'acilacak'
       }),
       not({
         id: 4,
         konu: jvm,
         sinif: 'BILINEN',
         supheli_kod: 'WEB_TRAFIK_YOK',
-        metin: 'trafik baska kopyaya alindi',
+        metin: 'trafik baska kopyaya alindi'
       }),
-      not({ id: 3, konu: 'app:BASKA', sinif: 'SAHIBINE_SORULDU', metin: 'soruldu' }),
-    ],
+      not({ id: 3, konu: 'app:BASKA', sinif: 'SAHIBINE_SORULDU', metin: 'soruldu' })
+    ]
   });
   await sunucu(
     async ({ J, gr }) => {
@@ -577,23 +577,23 @@ test('NT6 kararlar + notlar: BILINEN ayri, madde isareti, karar degismez', async
       assert.deepEqual(
         k.notlar.map((n) => n.id).sort(),
         [2, 4],
-        'uygulamaya yazilan not (YALNIZ) kopyaya yayilmaz',
+        'uygulamaya yazilan not (YALNIZ) kopyaya yayilmaz'
       );
       assert.equal(
         k.maddeler.find((x) => x.kod === 'JVM_KAPALI').bilinen,
         null,
-        'DUZELTILECEK (BILGI) bastirmaz',
+        'DUZELTILECEK (BILGI) bastirmaz'
       );
       assert.equal(
         k.maddeler.find((x) => x.kod === 'WEB_TRAFIK_YOK').bilinen.id,
         4,
-        'BILINEN not yalniz kendi maddesini bastirir',
+        'BILINEN not yalniz kendi maddesini bastirir'
       );
       assert.equal(k.bilinen, null, 'kopyanin tamami bilinen degil');
       assert.equal(d.body.uygulama.bilinen.id, 1);
       assert.equal(k.karar, gr.kararlar.kopyalar.get(jvm).karar);
     },
-    { notDurumu },
+    { notDurumu }
   );
 });
 
@@ -601,12 +601,12 @@ test('NT7 geri al sinifi dogrular, ayni duruma gecis 409, sira 0, sinif silme te
   // geri al: sinifi silinmis not 409; sinif tablosu okunamaz ve sinif varsayilan degilse 424.
   let s = sahte([
     [/SELECT id, konu/, () => ({ rows: [satir({ durum: 'ARSIV', sinif: 'LB_CIKARILDI' })] })],
-    [/FROM server_hub_siniflar/, () => ({ rows: [] })],
+    [/FROM server_hub_siniflar/, () => ({ rows: [] })]
   ]);
   yukle();
   await assert.rejects(
     N.notDurum(7, 'AKTIF', { kim: 'x' }),
-    (e) => e.status === 409 && /LB_CIKARILDI\) artık yok/.test(e.message),
+    (e) => e.status === 409 && /LB_CIKARILDI\) artık yok/.test(e.message)
   );
   assert.ok(!s.cagrilar.some((c) => /UPDATE server_hub_notlar SET durum/.test(c.sql)), 'yazim yok');
   s = sahte([
@@ -615,8 +615,8 @@ test('NT7 geri al sinifi dogrular, ayni duruma gecis 409, sira 0, sinif silme te
       /FROM server_hub_siniflar/,
       () => {
         throw new Error('tablo kilitli');
-      },
-    ],
+      }
+    ]
   ]);
   yukle();
   await assert.rejects(N.notDurum(7, 'AKTIF', { kim: 'x' }), (e) => e.status === 424);
@@ -626,9 +626,9 @@ test('NT7 geri al sinifi dogrular, ayni duruma gecis 409, sira 0, sinif silme te
     [
       /FROM server_hub_siniflar/,
       () => ({
-        rows: [{ ad: 'LB_CIKARILDI', baslik: 'LB', renk: 'bilgi', etki: 'BILGI', sira: 0 }],
-      }),
-    ],
+        rows: [{ ad: 'LB_CIKARILDI', baslik: 'LB', renk: 'bilgi', etki: 'BILGI', sira: 0 }]
+      })
+    ]
   ]);
   yukle();
   await N.notDurum(7, 'AKTIF', { kim: 'x' });
@@ -638,7 +638,7 @@ test('NT7 geri al sinifi dogrular, ayni duruma gecis 409, sira 0, sinif silme te
   yukle();
   await assert.rejects(
     N.notDurum(7, 'ARSIV', { kim: 'x' }),
-    (e) => e.status === 409 && e.message === 'Not zaten arşivde.',
+    (e) => e.status === 409 && e.message === 'Not zaten arşivde.'
   );
   assert.ok(!s.cagrilar.some((c) => /server_hub_not_gecmisi/.test(c.sql)), 'bos gecmis kaydi yok');
   // sira 0 okunurken 100'e donmez; sayi olmayan 100
@@ -648,10 +648,10 @@ test('NT7 geri al sinifi dogrular, ayni duruma gecis 409, sira 0, sinif silme te
       () => ({
         rows: [
           { ad: 'ILK', baslik: 'İlk', renk: 'bilgi', etki: 'BILGI', sira: 0 },
-          { ad: 'BOS', baslik: 'Boş', renk: 'bilgi', etki: 'BILGI', sira: null },
-        ],
-      }),
-    ],
+          { ad: 'BOS', baslik: 'Boş', renk: 'bilgi', etki: 'BILGI', sira: null }
+        ]
+      })
+    ]
   ]);
   yukle();
   const so = await N.siniflariOku();
@@ -661,14 +661,14 @@ test('NT7 geri al sinifi dogrular, ayni duruma gecis 409, sira 0, sinif silme te
   // sinif silme: aktif not kosulu DELETE'in kendisinde (sayim ile silme arasindaki yaris)
   s = sahte([
     [/SELECT COUNT/, () => ({ rows: [{ n: 0 }] })],
-    [/DELETE FROM server_hub_siniflar/, () => ({ rows: [] })],
+    [/DELETE FROM server_hub_siniflar/, () => ({ rows: [] })]
   ]);
   yukle();
   await assert.rejects(N.sinifSil('LB_CIKARILDI'), (e) => e.status === 409);
   const del = s.cagrilar.find((c) => /DELETE FROM server_hub_siniflar/.test(c.sql));
   assert.match(
     del.sql.replace(/\s+/g, ' '),
-    /NOT EXISTS \(SELECT 1 FROM server_hub_notlar WHERE sinif = \$1 AND durum = 'AKTIF'\)/,
+    /NOT EXISTS \(SELECT 1 FROM server_hub_notlar WHERE sinif = \$1 AND durum = 'AKTIF'\)/
   );
   // uc: sinif tablosu okunamaz -> varsayilan olmayan sinif 424 (422 "bilinmeyen" degil); varsayilan yazilir
   await sunucu(
@@ -676,11 +676,11 @@ test('NT7 geri al sinifi dogrular, ayni duruma gecis 409, sira 0, sinif silme te
       const r = await J('/notlar', 'POST', { konu: 'app:X', sinif: 'LB_CIKARILDI', metin: 'abc' });
       assert.deepEqual(
         [r.status, r.body.message],
-        [424, 'Sınıf tablosu okunamadı; sınıf doğrulanamadı.'],
+        [424, 'Sınıf tablosu okunamadı; sınıf doğrulanamadı.']
       );
       assert.equal(
         (await J('/notlar', 'POST', { konu: 'app:X', sinif: 'BILINEN', metin: 'abc' })).status,
-        201,
+        201
       );
       assert.equal((await J('/notlar?arsiv=1')).body.siniflarOkunamadi, true);
     },
@@ -690,10 +690,10 @@ test('NT7 geri al sinifi dogrular, ayni duruma gecis 409, sira 0, sinif silme te
           /FROM server_hub_siniflar/,
           () => {
             throw new Error('tablo kilitli');
-          },
+          }
         ],
-        [/INSERT INTO server_hub_notlar/, () => ({ rows: [{ id: 8 }] })],
-      ],
-    },
+        [/INSERT INTO server_hub_notlar/, () => ({ rows: [{ id: 8 }] })]
+      ]
+    }
   );
 });

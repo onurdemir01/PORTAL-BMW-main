@@ -7,7 +7,7 @@ import type { OpsxPlatform } from '@/api/opsxApi';
 
 const PlatformStep: React.FC<{ onSelect: (p: OpsxPlatform) => void; busy?: boolean }> = ({
   onSelect,
-  busy,
+  busy
 }) => (
   <div className="py-6">
     <p className="text-sm text-[var(--text-secondary)] text-center mb-6">

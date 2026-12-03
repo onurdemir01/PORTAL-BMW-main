@@ -29,24 +29,30 @@ function kapsamKur(kayitlar, resmi, { envs = ENVS } = {}) {
   const gorulen = new Set();
   let skippedNoEnv = 0;
   for (const r of kayitlar || []) {
-    if (r.cluster) gorulen.add(String(r.cluster).toLowerCase());
+    if (r.cluster) {
+      gorulen.add(String(r.cluster).toLowerCase());
+    }
     const env = envOfNamespace(r.namespace);
     if (!env) {
       skippedNoEnv++;
       continue;
     }
-    if (!envs.includes(env)) continue;
+    if (!envs.includes(env)) {
+      continue;
+    }
     const key = r.key || r.application;
     if (!apps.has(key)) {
       apps.set(key, {
         application: r.application,
         ...(r.key ? { key: r.key } : {}),
         ...(r.alt ? { alt: r.alt } : {}),
-        envs: {},
+        envs: {}
       });
     }
     const e = apps.get(key).envs;
-    if (!e[env]) e[env] = [];
+    if (!e[env]) {
+      e[env] = [];
+    }
     e[env].push({ cluster: r.cluster, namespace: r.namespace });
   }
 
@@ -59,7 +65,7 @@ function kapsamKur(kayitlar, resmi, { envs = ENVS } = {}) {
     .sort(
       (a, b) =>
         a.application.localeCompare(b.application) ||
-        String(a.alt || '').localeCompare(String(b.alt || '')),
+        String(a.alt || '').localeCompare(String(b.alt || ''))
     );
 
   // Kismi kapsam BIR HUKUM DEGIL GOZLEMDIR (bkz. ocp-clusters.cjs): cluster basina sayi verilir,
@@ -68,13 +74,15 @@ function kapsamKur(kayitlar, resmi, { envs = ENVS } = {}) {
     apps.values(),
     envs,
     resmi,
-    gorulen,
+    gorulen
   );
 
   // Ozet: hangi "eksik ortam" deseni kac satirda goruluyor (en sik 10).
   const patternCount = new Map();
   for (const r of rows) {
-    if (!r.missing.length) continue;
+    if (!r.missing.length) {
+      continue;
+    }
     const k = r.missing.join(',');
     patternCount.set(k, (patternCount.get(k) || 0) + 1);
   }
@@ -90,7 +98,7 @@ function kapsamKur(kayitlar, resmi, { envs = ENVS } = {}) {
     patterns,
     envClusters,
     envClusterKaynagi,
-    rows,
+    rows
   };
 }
 
@@ -110,7 +118,7 @@ function routeKaydi(r) {
     application: route,
     alt: taban,
     cluster: r.cluster_name,
-    namespace: ns,
+    namespace: ns
   };
 }
 

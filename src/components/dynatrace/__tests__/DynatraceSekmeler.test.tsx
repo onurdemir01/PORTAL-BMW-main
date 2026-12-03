@@ -18,33 +18,33 @@ const dt = vi.hoisted(() => ({
   entities: vi.fn(),
   metrics: vi.fn(),
   metricsQuery: vi.fn(),
-  problemDetails: vi.fn(),
+  problemDetails: vi.fn()
 }));
 vi.mock('@/api/dynatraceApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/dynatraceApi')>()),
-  dynatraceApi: dt,
+  dynatraceApi: dt
 }));
 const ins = vi.hoisted(() => ({
   health: vi.fn(),
   problems: vi.fn(),
   events: vi.fn(),
-  services: vi.fn(),
+  services: vi.fn()
 }));
 vi.mock('@/api/instanaApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/instanaApi')>()),
-  instanaApi: ins,
+  instanaApi: ins
 }));
 const spl = vi.hoisted(() => ({ health: vi.fn(), products: vi.fn(), search: vi.fn() }));
 vi.mock('@/api/splunkApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/splunkApi')>()),
-  splunkApi: spl,
+  splunkApi: spl
 }));
 const gorunur = vi.hoisted(() => ({ sekmeler: null as string[] | null }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     canViewPage: (k: string) =>
-      gorunur.sekmeler === null || gorunur.sekmeler.includes(k.replace('Perf:', '')),
-  }),
+      gorunur.sekmeler === null || gorunur.sekmeler.includes(k.replace('Perf:', ''))
+  })
 }));
 
 import DynatracePage from '../DynatracePage';
@@ -56,7 +56,7 @@ const ciz = () =>
         <Route path="/performance" element={<DynatracePage />} />
         <Route path="/ai-analyst" element={<div>AI ANALIST</div>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 const sekme = (ad: string) => fireEvent.click(screen.getByRole('tab', { name: ad }));
 
@@ -68,7 +68,7 @@ beforeEach(() => {
   dt.environments.mockResolvedValue({
     ok: true,
     aliases: ['prod-a', 'test-a'],
-    defaultAlias: 'prod-a',
+    defaultAlias: 'prod-a'
   });
   dt.problems.mockResolvedValue({ ok: true, problems: [], text: '' });
   dt.events.mockResolvedValue({ ok: true, events: [], text: '' });
@@ -105,17 +105,17 @@ describe('Performance sayfası', () => {
           entityId: 'SERVICE-1',
           displayName: 'odeme-api',
           type: 'SERVICE',
-          owningTeam: 'Ekip-Kart',
+          owningTeam: 'Ekip-Kart'
         },
         {
           entityId: 'SERVICE-2',
           displayName: 'odeme-ui',
           type: 'SERVICE',
-          owningTeam: 'Ekip-Mobil',
+          owningTeam: 'Ekip-Mobil'
         },
-        { entityId: 'SERVICE-3', displayName: 'odeme-batch', type: 'SERVICE' },
+        { entityId: 'SERVICE-3', displayName: 'odeme-batch', type: 'SERVICE' }
       ],
-      text: 'ham',
+      text: 'ham'
     });
     fireEvent.keyDown(ad, { key: 'Enter' });
     expect(await screen.findByText('odeme-api')).toBeTruthy();
@@ -124,7 +124,7 @@ describe('Performance sayfası', () => {
       type: 'SERVICE',
       env: 'test-a',
       tag: 'kart',
-      managementZone: 'bolge-1',
+      managementZone: 'bolge-1'
     });
     expect(screen.getByText('Atanmamış ekip')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ekip-Mobil' }));
@@ -189,7 +189,7 @@ describe('Problemler ve Events', () => {
         {
           evidenceType: 'EVENT',
           displayName: 'olay',
-          data: { properties: [{ key: 'dt.event.description', value: 'Disk dolu' }] },
+          data: { properties: [{ key: 'dt.event.description', value: 'Disk dolu' }] }
         },
         { evidenceType: 'EVENT', displayName: 'Yeniden baslama' },
         {
@@ -197,13 +197,13 @@ describe('Problemler ve Events', () => {
           displayName: 'CPU',
           unit: 'Percent',
           valueBeforeChangePoint: 20,
-          valueAfterChangePoint: 95.55,
+          valueAfterChangePoint: 95.55
         },
         { evidenceType: 'METRIC', displayName: 'Yanit suresi' },
         { evidenceType: 'TRANSACTIONAL', displayName: 'Islem yavas' },
-        { evidenceType: 'BILINMEYEN' },
-      ],
-    },
+        { evidenceType: 'BILINMEYEN' }
+      ]
+    }
   };
   const detayMetni = `Problem in the following json:\n${JSON.stringify(DETAY_JSON)}\nAc: https://dt.ornek.invalid/#problems/problemdetails;pid=<problemId>.`;
 
@@ -218,17 +218,17 @@ describe('Problemler ve Events', () => {
           status: 'OPEN',
           severityLevel: 'PERFORMANCE',
           impactLevel: 'SERVICES',
-          startTime: '10:00',
+          startTime: '10:00'
         },
         {
           problemId: 'P-2',
           displayId: 'P-2612',
           title: 'Duz metin problem',
           status: 'OPEN',
-          severityLevel: 'ERROR',
-        },
+          severityLevel: 'ERROR'
+        }
       ],
-      text: 'ham problem',
+      text: 'ham problem'
     });
     ciz();
     expect(await screen.findByText('Yanit suresi artti')).toBeTruthy();
@@ -237,8 +237,8 @@ describe('Problemler ve Events', () => {
         env: 'prod-a',
         status: 'OPEN',
         host: undefined,
-        refresh: false,
-      }),
+        refresh: false
+      })
     );
     expect(screen.getByText(/P-2611 · OPEN · SERVICES/)).toBeTruthy();
     const host = screen.getByPlaceholderText('Başlıkta host/servis ara…');
@@ -249,12 +249,12 @@ describe('Problemler ve Events', () => {
         env: 'prod-a',
         status: 'OPEN',
         host: 'odeme',
-        refresh: false,
-      }),
+        refresh: false
+      })
     );
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
     await waitFor(() =>
-      expect(dt.problems).toHaveBeenLastCalledWith(expect.objectContaining({ refresh: true })),
+      expect(dt.problems).toHaveBeenLastCalledWith(expect.objectContaining({ refresh: true }))
     );
 
     // Detay: gomulu JSON ozeti.
@@ -271,18 +271,19 @@ describe('Problemler ve Events', () => {
       'Yeniden baslama',
       'CPU: 20.0% → 95.5%',
       'Yanit suresi',
-      'Islem yavas',
-    ])
+      'Islem yavas'
+    ]) {
       expect(within(p).getByText(k)).toBeTruthy();
+    }
     // Adsiz ve turu bilinmeyen kanit listeye dusmez.
     expect(within(p).queryByText('undefined')).toBeNull();
     expect(within(p).getByText('Bitiş')).toBeTruthy();
     expect((within(p).getByRole('link') as HTMLAnchorElement).href).toBe(
-      'https://dt.ornek.invalid/#problems/problemdetails;pid=P-1',
+      'https://dt.ornek.invalid/#problems/problemdetails;pid=P-1'
     );
     fireEvent.click(within(p).getByRole('button', { name: '×' }));
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Problem Detayı' })).toBeNull(),
+      expect(screen.queryByRole('dialog', { name: 'Problem Detayı' })).toBeNull()
     );
 
     // Duz metin (JSON yok) ve hata.
@@ -291,14 +292,14 @@ describe('Problemler ve Events', () => {
     expect(await screen.findByText('yalniz metin')).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Problem Detayı' })).toBeNull(),
+      expect(screen.queryByRole('dialog', { name: 'Problem Detayı' })).toBeNull()
     );
     dt.problemDetails.mockRejectedValueOnce(new Error('detay yok'));
     fireEvent.click(screen.getByText('Duz metin problem').closest('button') as HTMLElement);
     expect(await screen.findByText(/detay yok/)).toBeTruthy();
     // AI analist: problem kimligiyle istem.
     fireEvent.click(
-      within(screen.getByRole('dialog', { name: 'Problem Detayı' })).getAllByRole('button')[0],
+      within(screen.getByRole('dialog', { name: 'Problem Detayı' })).getAllByRole('button')[0]
     );
     expect(await screen.findByText('AI ANALIST')).toBeTruthy();
     expect(sessionStorage.getItem('aiAnalystChatPrefill')).toContain('P-2');
@@ -327,17 +328,17 @@ describe('Problemler ve Events', () => {
           eventType: 'CONTAINER_RESTART',
           status: 'OPEN',
           title: 'Pod yeniden basladi',
-          startTime: '10:00',
+          startTime: '10:00'
         },
         {
           eventId: 'e2',
           eventType: 'CONTAINER_RESTART',
           status: 'OPEN',
-          title: 'Pod yeniden basladi',
+          title: 'Pod yeniden basladi'
         },
-        { eventId: 'e3', eventType: 'OZEL_TIP', status: 'CLOSED', title: 'Ozel olay' },
+        { eventId: 'e3', eventType: 'OZEL_TIP', status: 'CLOSED', title: 'Ozel olay' }
       ],
-      text: '',
+      text: ''
     });
     ciz();
     await screen.findByText('Bağlı');
@@ -348,11 +349,11 @@ describe('Problemler ve Events', () => {
     expect(screen.getByText(/CLOSED/)).toBeTruthy();
     fireEvent.change(screen.getByDisplayValue('Son 1 saat'), { target: { value: 'now-24h' } });
     fireEvent.change(screen.getByDisplayValue('Tüm event tipleri'), {
-      target: { value: 'CONTAINER_RESTART' },
+      target: { value: 'CONTAINER_RESTART' }
     });
     fireEvent.change(screen.getByPlaceholderText('Host'), { target: { value: ' h1 ' } });
     fireEvent.change(screen.getByPlaceholderText('Tag (k:v, virgüllü)'), {
-      target: { value: ' a:b ' },
+      target: { value: ' a:b ' }
     });
     const bolge = screen.getByPlaceholderText('Management Zone');
     fireEvent.change(bolge, { target: { value: ' kart ' } });
@@ -365,8 +366,8 @@ describe('Problemler ve Events', () => {
         refresh: false,
         host: 'h1',
         tag: 'a:b',
-        managementZone: 'kart',
-      }),
+        managementZone: 'kart'
+      })
     );
     dt.events.mockResolvedValueOnce({ ok: true, events: [] });
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
@@ -390,8 +391,8 @@ describe('Instana ve Splunk', () => {
       items: [
         { title: 'Yuksek gecikme', state: 'OPEN', owningTeam: 'Ekip-Kart' },
         { name: 'Hata orani', owningTeam: 'Ekip-Mobil' },
-        { foo: 1 },
-      ],
+        { foo: 1 }
+      ]
     });
     ciz();
     await screen.findByText('Bağlantı yok');
@@ -432,8 +433,8 @@ describe('Instana ve Splunk', () => {
     // AI analist: kart düğmesi istemi yazıp yönlendirir.
     fireEvent.click(
       within(
-        screen.getByText('odeme-svc').closest('div')?.parentElement as HTMLElement,
-      ).getAllByRole('button')[0],
+        screen.getByText('odeme-svc').closest('div')?.parentElement as HTMLElement
+      ).getAllByRole('button')[0]
     );
     expect(await screen.findByText('AI ANALIST')).toBeTruthy();
     expect(sessionStorage.getItem('aiAnalystChatPrefill')).toContain('"odeme-svc"');
@@ -463,7 +464,7 @@ describe('Instana ve Splunk', () => {
       ok: true,
       eventCount: 2,
       sample: ['ERROR satir 1', 'WARN satir 2'],
-      query: 'search index=kart',
+      query: 'search index=kart'
     });
     const a = ciz();
     expect(await screen.findByText('ERROR satir 1')).toBeTruthy();
@@ -479,7 +480,7 @@ describe('Instana ve Splunk', () => {
     expect(spl.search).toHaveBeenLastCalledWith({
       product: 'kart',
       windowMinutes: 60,
-      refresh: false,
+      refresh: false
     });
     spl.search.mockResolvedValueOnce({ ok: false, message: 'connect ECONNREFUSED' });
     fireEvent.change(screen.getByDisplayValue('kart'), { target: { value: 'mobil' } });
@@ -490,7 +491,7 @@ describe('Instana ve Splunk', () => {
     expect(spl.search).toHaveBeenLastCalledWith({
       product: 'mobil',
       windowMinutes: 60,
-      refresh: true,
+      refresh: true
     });
     a.unmount();
     spl.health.mockResolvedValueOnce({ configured: false });

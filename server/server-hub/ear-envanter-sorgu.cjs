@@ -24,7 +24,9 @@ const kosuNo = (v) => {
 
 /** limit/offset -> SQL parcasi + parametreler. limit null: sayfasiz (tum satirlar). */
 function sayfa(limit, offset, ilk) {
-  if (limit == null) return { sql: '', params: [] };
+  if (limit == null) {
+    return { sql: '', params: [] };
+  }
   const lim = Math.max(1, Math.min(SAYFA_UST, Number(limit) || 100));
   const off = Math.max(0, Number(offset) || 0);
   return { sql: `OFFSET $${ilk} ROWS FETCH NEXT $${ilk + 1} ROWS ONLY`, params: [off, lim] };
@@ -48,13 +50,22 @@ const WAR_SECIM = `w.kosu_id, w.host, h.ortam, u.jboss, u.kok, u.ad AS uygulama,
 function eskiSuzgecler({ ortam, jboss, durum, servlet }) {
   const f = [];
   const o = eslenik().ortamOf(ortam);
-  if (o) f.push({ k: 'ortam', op: 'in', v: [o] });
-  if (['7', '8', '?'].includes(jboss)) f.push({ k: 'jboss', op: 'esit', v: jboss });
+  if (o) {
+    f.push({ k: 'ortam', op: 'in', v: [o] });
+  }
+  if (['7', '8', '?'].includes(jboss)) {
+    f.push({ k: 'jboss', op: 'esit', v: jboss });
+  }
   const d = String(durum || '').slice(0, 24);
-  if (d === 'EKSIK') f.push({ k: 'durum', op: 'eksik', v: null });
-  else if (d) f.push({ k: 'durum', op: 'esit', v: d });
+  if (d === 'EKSIK') {
+    f.push({ k: 'durum', op: 'eksik', v: null });
+  } else if (d) {
+    f.push({ k: 'durum', op: 'esit', v: d });
+  }
   const s = String(servlet || '').slice(0, 24);
-  if (s) f.push({ k: 'servlet', op: 'icerir', v: s });
+  if (s) {
+    f.push({ k: 'servlet', op: 'icerir', v: s });
+  }
   return f;
 }
 
@@ -62,18 +73,25 @@ function eskiSuzgecler({ ortam, jboss, durum, servlet }) {
 function eslenikAnahtarSaglayici(kosu) {
   let a = null;
   return async (alan, kararlar, op) => {
-    if (!a) a = await eslenik().analiz({ kosu });
+    if (!a) {
+      a = await eslenik().analiz({ kosu });
+    }
     const out = [];
     for (const [anahtar, k] of a.kopyaKarari) {
       const v = k[alan];
       if (
         (() => {
-          if (op === 'bos') return v == null;
-          if (op === 'dolu') return v != null;
+          if (op === 'bos') {
+            return v == null;
+          }
+          if (op === 'dolu') {
+            return v != null;
+          }
           return kararlar?.includes(v);
         })()
-      )
+      ) {
         out.push(anahtar);
+      }
     }
     return out;
   };
@@ -81,7 +99,9 @@ function eslenikAnahtarSaglayici(kosu) {
 
 /** Sayfadaki uygulamalara WAR teknolojileri, WAR adlari ve eslenik kararlari eklenir. */
 async function uygulamaEkleri(satirlar, kosu) {
-  if (!satirlar.length) return satirlar;
+  if (!satirlar.length) {
+    return satirlar;
+  }
   const anahtarlar = satirlar.map((r) => ({ kosu_id: r.kosu_id, host: r.host, uyg_no: r.uyg_no }));
   const { rows } = await db().query(
     `SELECT w.kosu_id, w.host, w.uyg_no, w.ad, ${kolonlar.WAR_TEK.map((k) => 'w.' + k).join(', ')}
@@ -89,17 +109,23 @@ async function uygulamaEkleri(satirlar, kosu) {
        JOIN OPENJSON($1) WITH (kosu_id INT, host NVARCHAR(128), uyg_no INT) k
          ON k.kosu_id = w.kosu_id AND k.host = w.host AND k.uyg_no = w.uyg_no
       ORDER BY w.war_no`,
-    [JSON.stringify(anahtarlar)],
+    [JSON.stringify(anahtarlar)]
   );
   const ek = new Map();
   for (const r of rows || []) {
     const a = `${r.kosu_id}|${r.host}|${r.uyg_no}`;
-    if (!ek.has(a))
+    if (!ek.has(a)) {
       ek.set(a, { warlar: [], ...Object.fromEntries(kolonlar.WAR_TEK.map((k) => [k, new Set()])) });
+    }
     const e = ek.get(a);
     e.warlar.push(r.ad);
-    for (const k of kolonlar.WAR_TEK)
-      if (r[k]) for (const p of String(r[k]).split(', ')) e[k].add(p);
+    for (const k of kolonlar.WAR_TEK) {
+      if (r[k]) {
+        for (const p of String(r[k]).split(', ')) {
+          e[k].add(p);
+        }
+      }
+    }
   }
   let analiz = null;
   try {
@@ -117,13 +143,13 @@ async function uygulamaEkleri(satirlar, kosu) {
       ...Object.fromEntries(
         kolonlar.WAR_TEK.map((t) => [
           t,
-          e?.[t].size ? [...e[t]].sort(varsayilanSira).join(', ') : null,
-        ]),
+          e?.[t].size ? [...e[t]].sort(varsayilanSira).join(', ') : null
+        ])
       ),
       eslenik_ortam_ici: k ? k.ortam_ici : null,
       eslenik_ortamlar_arasi: k ? k.ortamlar_arasi : null,
       eslenik_nesil: k ? k.nesil : null,
-      eslenik_okunamadi: analiz.hata ? true : undefined,
+      eslenik_okunamadi: analiz.hata ? true : undefined
     };
   });
 }
@@ -136,12 +162,12 @@ async function uygulamalar({ kosu, q, ortam, jboss, durum, servlet, f, s, limit,
   const k = kosuNo(kosu);
   const suzgec = [
     ...kolonlar.suzgecleriAyristir('uygulamalar', eskiSuzgecler({ ortam, jboss, durum, servlet })),
-    ...kolonlar.suzgecleriAyristir('uygulamalar', f),
+    ...kolonlar.suzgecleriAyristir('uygulamalar', f)
   ];
   const kos = await kolonlar.kosullar('uygulamalar', suzgec, {
     ilk: 2,
     q,
-    eslenikAnahtarlari: eslenikAnahtarSaglayici(k),
+    eslenikAnahtarlari: eslenikAnahtarSaglayici(k)
   });
   const sira = kolonlar.siraAyristir('uygulamalar', s);
   const sy = sayfa(limit, offset, 2 + kos.params.length);
@@ -152,7 +178,7 @@ async function uygulamalar({ kosu, q, ortam, jboss, durum, servlet, f, s, limit,
       ${kos.where.length ? 'WHERE ' + kos.where.join('\n        AND ') : ''}
       ORDER BY ${sira}
       ${sy.sql}`,
-    [k, ...kos.params, ...sy.params],
+    [k, ...kos.params, ...sy.params]
   );
   const satirlar = await uygulamaEkleri(rows || [], k);
   return { satirlar, toplam: rows?.[0] ? Number(rows[0].toplam) : 0 };
@@ -163,7 +189,7 @@ async function warlar({ kosu, q, f, s, limit, offset } = {}) {
   const k = kosuNo(kosu);
   const kos = await kolonlar.kosullar('warlar', kolonlar.suzgecleriAyristir('warlar', f), {
     ilk: 2,
-    q,
+    q
   });
   const sira = kolonlar.siraAyristir('warlar', s);
   const sy = sayfa(limit, offset, 2 + kos.params.length);
@@ -174,7 +200,7 @@ async function warlar({ kosu, q, f, s, limit, offset } = {}) {
       ${kos.where.length ? 'WHERE ' + kos.where.join('\n        AND ') : ''}
       ORDER BY ${sira}
       ${sy.sql}`,
-    [k, ...kos.params, ...sy.params],
+    [k, ...kos.params, ...sy.params]
   );
   return { satirlar: rows || [], toplam: rows?.[0] ? Number(rows[0].toplam) : 0 };
 }
@@ -196,13 +222,13 @@ async function hostlar({ kosu } = {}) {
        OUTER APPLY (SELECT TOP 1 x.ad AS ilk_eksik_ad, x.durum AS ilk_eksik_durum FROM ear_envanter_uygulamalari x
                      WHERE x.kosu_id = h.kosu_id AND x.host = h.host AND x.durum <> 'TAM' ORDER BY x.uyg_no) f
       ORDER BY h.host`,
-    [kosuNo(kosu)],
+    [kosuNo(kosu)]
   );
   return (rows || []).map((r) => ({
     ...r,
     eksik_uygulama: Number(r.eksik_uygulama || 0),
     neden: neden.nedenMetni(r),
-    playbook_etiket: neden.playbookEtiketi(r.playbook_durum),
+    playbook_etiket: neden.playbookEtiketi(r.playbook_durum)
   }));
 }
 
@@ -221,8 +247,8 @@ async function kutuphaneler({ kosu, q, f, s, limit, offset } = {}) {
     kolonlar.suzgecleriAyristir('kutuphaneler', f),
     {
       ilk: 2,
-      q,
-    },
+      q
+    }
   );
   const sira = kolonlar.siraAyristir('kutuphaneler', s);
   const sy = sayfa(limit, offset, 2 + kos.params.length);
@@ -237,7 +263,7 @@ async function kutuphaneler({ kosu, q, f, s, limit, offset } = {}) {
       ${kos.having.length ? 'HAVING ' + kos.having.join(' AND ') : ''}
       ORDER BY ${sira}
       ${sy.sql}`,
-    [kosuNo(kosu), ...kos.params, ...sy.params],
+    [kosuNo(kosu), ...kos.params, ...sy.params]
   );
   return { satirlar: rows || [], toplam: rows?.[0] ? Number(rows[0].toplam) : 0 };
 }
@@ -256,7 +282,7 @@ async function kutuphaneKullananlar({ kosu, ad, surum, limit, offset }) {
      SELECT x.*, COUNT(*) OVER() AS toplam FROM x
       ORDER BY x.host, x.uygulama, x.kok
       ${sy.sql}`,
-    [kosuNo(kosu), String(ad || '').slice(0, 200), String(surum ?? '').slice(0, 100), ...sy.params],
+    [kosuNo(kosu), String(ad || '').slice(0, 200), String(surum ?? '').slice(0, 100), ...sy.params]
   );
   return { satirlar: rows || [], toplam: rows?.[0] ? Number(rows[0].toplam) : 0 };
 }
@@ -267,11 +293,12 @@ async function kutuphaneKullananlar({ kosu, ad, surum, limit, offset }) {
  */
 async function degerler({ gorunum, kolon, kosu, q, f, ara }) {
   const kol = kolonlar.kolonOf(gorunum, kolon);
-  if (!kol?.secim)
+  if (!kol?.secim) {
     throw Object.assign(new Error('Bu kolon için değer listesi yok.'), {
       status: 400,
-      code: 'gecersiz_kolon',
+      code: 'gecersiz_kolon'
     });
+  }
   const k = kosuNo(kosu);
   if (kol.eslenik) {
     const a = await eslenik().analiz({ kosu: k });
@@ -289,7 +316,7 @@ async function degerler({ gorunum, kolon, kosu, q, f, ara }) {
     ilk: 2,
     q,
     haric: kolon,
-    eslenikAnahtarlari: eslenikAnahtarSaglayici(k),
+    eslenikAnahtarlari: eslenikAnahtarSaglayici(k)
   });
   const aranan = likeDeseni(ara);
   const where = [...kos.where];
@@ -307,7 +334,9 @@ async function degerler({ gorunum, kolon, kosu, q, f, ara }) {
     sayim = "COUNT(DISTINCT CONCAT(u.kosu_id, '|', u.host, '|', u.uyg_no))";
   }
   const cte = gorunum === 'kutuphaneler' ? KULLANIM_CTE : SON_CTE;
-  if (gorunum === 'kutuphaneler') kaynak = 'k JOIN ear_envanter_set_kutuphaneleri s ON s.iz = k.iz';
+  if (gorunum === 'kutuphaneler') {
+    kaynak = 'k JOIN ear_envanter_set_kutuphaneleri s ON s.iz = k.iz';
+  }
   const { rows } = await db().query(
     `WITH ${cte}
      SELECT TOP (${kolonlar.SINIR_SECENEK}) ${kol.ifade} AS deger, ${sayim} AS sayi, COUNT(*) OVER() AS farkli
@@ -315,14 +344,14 @@ async function degerler({ gorunum, kolon, kosu, q, f, ara }) {
       ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
       GROUP BY ${kol.ifade}
       ORDER BY ${sayim} DESC, ${kol.ifade}`,
-    params,
+    params
   );
   return {
     degerler: (rows || []).map((r) => ({
       deger: r.deger == null ? null : r.deger,
-      sayi: Number(r.sayi),
+      sayi: Number(r.sayi)
     })),
-    farkli: rows?.[0] ? Number(rows[0].farkli) : 0,
+    farkli: rows?.[0] ? Number(rows[0].farkli) : 0
   };
 }
 
@@ -332,20 +361,22 @@ async function uygulamaDetay({ kosu, host, uygNo }) {
     `SELECT u.*, h.ortam, h.taranma_utc, h.durum AS host_durum FROM ear_envanter_uygulamalari u
        JOIN ear_envanter_hostlari h ON h.kosu_id = u.kosu_id AND h.host = u.host
       WHERE u.kosu_id = $1 AND u.host = $2 AND u.uyg_no = $3`,
-    [kosu, host, uygNo],
+    [kosu, host, uygNo]
   );
   const u = a.rows?.[0];
-  if (!u) return null;
+  if (!u) {
+    return null;
+  }
   const w = await db().query(
     `SELECT * FROM ear_envanter_warlari WHERE kosu_id = $1 AND host = $2 AND uyg_no = $3 ORDER BY war_no`,
-    [kosu, host, uygNo],
+    [kosu, host, uygNo]
   );
   const izler = [
     ...new Set(
       [u.ear_kutuphane_seti, ...(w.rows || []).map((x) => x.kutuphane_seti)]
         .filter(Boolean)
-        .map((x) => String(x).trim()),
-    ),
+        .map((x) => String(x).trim())
+    )
   ];
   const setler = await setSatirlari(izler);
   const kopyalar = await db().query(
@@ -356,16 +387,16 @@ async function uygulamaDetay({ kosu, host, uygNo }) {
        JOIN ear_envanter_hostlari h ON h.kosu_id = u.kosu_id AND h.host = u.host
       WHERE u.ad = $2
       ORDER BY u.host, u.kok`,
-    [0, u.ad],
+    [0, u.ad]
   );
   return {
     uygulama: u,
     warlar: (w.rows || []).map((x) => ({
       ...x,
-      kutuphaneler: setler.get(String(x.kutuphane_seti || '').trim()) || [],
+      kutuphaneler: setler.get(String(x.kutuphane_seti || '').trim()) || []
     })),
     earKutuphaneleri: setler.get(String(u.ear_kutuphane_seti || '').trim()) || [],
-    kopyalar: kopyalar.rows || [],
+    kopyalar: kopyalar.rows || []
   };
 }
 
@@ -375,11 +406,13 @@ async function setSatirlari(izler) {
   for (let i = 0; i < izler.length; i += 1000) {
     const { rows } = await db().query(
       `SELECT iz, sira, ad, surum, boyut FROM ear_envanter_set_kutuphaneleri WHERE iz IN (SELECT value FROM OPENJSON($1)) ORDER BY iz, sira`,
-      [JSON.stringify(izler.slice(i, i + 1000))],
+      [JSON.stringify(izler.slice(i, i + 1000))]
     );
     for (const r of rows || []) {
       const iz = String(r.iz).trim();
-      if (!harita.has(iz)) harita.set(iz, []);
+      if (!harita.has(iz)) {
+        harita.set(iz, []);
+      }
       harita
         .get(iz)
         .push({ ad: r.ad, surum: r.surum, boyut: r.boyut == null ? null : Number(r.boyut) });
@@ -407,7 +440,7 @@ async function eslenikler({
   tarihFarki,
   tarihFarkiMax,
   limit,
-  offset,
+  offset
 } = {}) {
   const a = await eslenik().analiz({ kosu });
   const liste = (v) =>
@@ -443,21 +476,22 @@ async function eslenikler({
     const gruplar = a.ortamIci.filter(uygun).map((g) => ({
       ...g,
       // Eski ekran alani: degisken harfi -> hostlar.
-      gruplar: g.degiskenler.map((d) => ({ iz: d.harf, hostlar: d.hostlar })),
+      gruplar: g.degiskenler.map((d) => ({ iz: d.harf, hostlar: d.hostlar }))
     }));
     return { gruplar, ikiNesil: a.nesil, ortamYok: a.ortamYok };
   }
   const tumListe = eslenik().turListesi(a, tur).filter(uygun);
   const sayilar = {};
-  for (const g of tumListe)
+  for (const g of tumListe) {
     sayilar[g.karar || 'ORTAM_YOK'] = (sayilar[g.karar || 'ORTAM_YOK'] || 0) + 1;
+  }
   const lim =
     limit == null ? tumListe.length : Math.max(1, Math.min(SAYFA_UST, Number(limit) || 100));
   const off = Math.max(0, Number(offset) || 0);
   return {
     satirlar: tumListe.slice(off, off + lim).map((g) => ({ ...g, kopyalar: undefined })),
     toplam: tumListe.length,
-    sayilar,
+    sayilar
   };
 }
 
@@ -473,7 +507,7 @@ async function kosular(limit = 20) {
     `SELECT TOP (${Math.max(1, Math.min(100, Number(limit) || 20))}) id, kip, kaynak, kapsam, durum, beklenen, tam, kismi, kok_yok,
             basarisiz, parti_sayisi, baslatan, hata, created_at, finished_at, zamanlayici_anahtari,
             (SELECT COUNT(*) FROM ear_envanter_hostlari h WHERE h.kosu_id = k.id) AS alinan
-       FROM ear_envanter_kosulari k ORDER BY id DESC`,
+       FROM ear_envanter_kosulari k ORDER BY id DESC`
   );
   return rows || [];
 }
@@ -483,14 +517,16 @@ async function kosuDetay(id, { hostlarla = true } = {}) {
   const k = await db().query(
     `SELECT id, kip, kaynak, kapsam, durum, beklenen, tam, kismi, kok_yok, basarisiz, parti_sayisi, parametreler, baslatan,
             hata, zamanlayici_anahtari, created_at, finished_at FROM ear_envanter_kosulari WHERE id = $1`,
-    [id],
+    [id]
   );
   const kosu = k.rows?.[0];
-  if (!kosu) return null;
+  if (!kosu) {
+    return null;
+  }
   const p = await db().query(
     `SELECT parti_no, host_sayisi, durum, awx_server_id, awx_job_id, awx_durum, baslatma_denemesi, alim_denemesi, hata,
             started_at, finished_at FROM ear_envanter_partileri WHERE kosu_id = $1 ORDER BY parti_no`,
-    [id],
+    [id]
   );
   const h = hostlarla ? await hostlar({ kosu: id }) : [];
   let parametre = {};
@@ -511,14 +547,14 @@ async function sayilar() {
             (SELECT COUNT(*) FROM ear_envanter_uygulamalari u JOIN son ON son.host = u.host AND son.kosu_id = u.kosu_id) AS uygulama,
             (SELECT COUNT(*) FROM ear_envanter_uygulamalari u JOIN son ON son.host = u.host AND son.kosu_id = u.kosu_id WHERE u.durum <> 'TAM') AS eksik_uygulama,
             (SELECT COUNT(*) FROM ear_envanter_warlari w JOIN son ON son.host = w.host AND son.kosu_id = w.kosu_id) AS war`,
-    [0],
+    [0]
   );
   const r = rows?.[0] || {};
   return {
     host: Number(r.host || 0),
     uygulama: Number(r.uygulama || 0),
     eksikUygulama: Number(r.eksik_uygulama || 0),
-    war: Number(r.war || 0),
+    war: Number(r.war || 0)
   };
 }
 
@@ -538,5 +574,5 @@ module.exports = {
   eslenikFarki,
   kosular,
   kosuDetay,
-  sayilar,
+  sayilar
 };

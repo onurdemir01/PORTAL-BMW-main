@@ -61,7 +61,9 @@ let _sonHataAt = 0;
 function okuyucu(query) {
   try {
     const m = require('../inventory/mssql.cjs');
-    if (m && query === m.query && typeof m.queryLong === 'function') return m.queryLong;
+    if (m && query === m.query && typeof m.queryLong === 'function') {
+      return m.queryLong;
+    }
   } catch {
     /* mssql modulu yok: verilen fonksiyon */
   }
@@ -70,7 +72,9 @@ function okuyucu(query) {
 
 /** Donen nesneye yas bilgisi yazar (onbellek nesnesi paylasilir; alanlar her cagrida tazelenir). */
 function yasli(o, at, hatali) {
-  if (!o) return o;
+  if (!o) {
+    return o;
+  }
   const yasMs = at ? Math.max(0, Date.now() - at) : null;
   o.asOf = at ? new Date(at).toISOString() : null;
   o.yasMs = yasMs;
@@ -94,11 +98,13 @@ function indexOwners(rows) {
   const byNs = new Map();
   for (const r of rows || []) {
     const ns = L(r.namespace);
-    if (!ns) continue;
+    if (!ns) {
+      continue;
+    }
     byNs.set(ns, {
       group: String(r.owner_group_name || '').trim() || null,
       email: String(r.owner_email || '').trim() || null,
-      status: String(r.lookup_status || '').trim() || 'BILINMIYOR',
+      status: String(r.lookup_status || '').trim() || 'BILINMIYOR'
     });
   }
   return byNs;
@@ -119,7 +125,9 @@ function indexAppOwners(rows) {
   for (const r of rows || []) {
     const ns = L(r.namespace);
     const app = L(r.application);
-    if (!ns || !app) continue;
+    if (!ns || !app) {
+      continue;
+    }
     const o = {
       group: String(r.owner_group_name || '').trim() || null,
       email: String(r.owner_email || '').trim() || null,
@@ -130,7 +138,7 @@ function indexAppOwners(rows) {
       message: String(r.lookup_message || '').trim(),
       configurationId:
         r.configuration_id == null ? null : String(r.configuration_id).trim() || null,
-      cluster: String(r.cluster || '').trim() || null,
+      cluster: String(r.cluster || '').trim() || null
     };
     const k = ns + '/' + app;
     const prev = byApp.get(k);
@@ -149,20 +157,20 @@ const tabloYok = (e) =>
 async function oku(query) {
   const nsP = query(
     `SELECT namespace, owner_group_name, owner_email, lookup_status
-       FROM dbo.Openshift_Namespace_Owners`,
+       FROM dbo.Openshift_Namespace_Owners`
   ).then(
     (r) => ({ ok: true, map: indexOwners(r.recordset || []) }),
     // tablo yok / sorgu dustu: ready=false
-    (e) => ({ ok: false, gecici: !tabloYok(e) }),
+    (e) => ({ ok: false, gecici: !tabloYok(e) })
   );
   const appP = query(
     `SELECT cluster, namespace, application, owner_group_name, owner_email, kaynak,
             configuration_id, lookup_status, lookup_message
-       FROM dbo.Openshift_App_Owners`,
+       FROM dbo.Openshift_App_Owners`
   ).then(
     (r) => ({ ok: true, map: indexAppOwners(r.recordset || []) }),
     // tablo henuz yok (dagitim sirasi): eski davranis
-    (e) => ({ ok: false, gecici: !tabloYok(e) }),
+    (e) => ({ ok: false, gecici: !tabloYok(e) })
   );
   const [ns, app] = await Promise.all([nsP, appP]);
   // ready: en az bir sahiplik kaynagi okundu (ekran "veri yok" demesin). Uygulama tablosu
@@ -172,18 +180,22 @@ async function oku(query) {
     nsReady: ns.ok,
     byNs: ns.ok ? ns.map : new Map(),
     appReady: app.ok,
-    byApp: app.ok ? app.map : new Map(),
+    byApp: app.ok ? app.map : new Map()
   };
   return { out, nsGecici: !!ns.gecici, appGecici: !!app.gecici };
 }
 
 /** Tek-ucus yenileme. Tam okuma onbellege girer; gecici dususte onceki iyi deger korunur. */
 function yenile(query) {
-  if (_inflight) return _inflight;
+  if (_inflight) {
+    return _inflight;
+  }
   const nesil = _nesil;
   const p = oku(okuyucu(query))
     .then(({ out, nsGecici, appGecici }) => {
-      if (nesil !== _nesil) return out; // _resetCache arada cagrildi: eski sonuc yazilmaz
+      if (nesil !== _nesil) {
+        return out;
+      } // _resetCache arada cagrildi: eski sonuc yazilmaz
       if (!nsGecici && !appGecici) {
         _cache = out;
         _cacheAt = Date.now();
@@ -191,19 +203,23 @@ function yenile(query) {
         return yasli(out, _cacheAt, false);
       }
       _sonHataAt = Date.now();
-      if (_cache) return yasli(_cache, _cacheAt, true);
+      if (_cache) {
+        return yasli(_cache, _cacheAt, true);
+      }
       return yasli(
         {
           ...out,
           ...(appGecici ? { appError: 'gecici' } : {}),
-          ...(nsGecici ? { nsError: 'gecici' } : {}),
+          ...(nsGecici ? { nsError: 'gecici' } : {})
         },
         0,
-        true,
+        true
       );
     })
     .finally(() => {
-      if (_inflight === p) _inflight = null;
+      if (_inflight === p) {
+        _inflight = null;
+      }
     });
   _inflight = p;
   return p;
@@ -221,7 +237,9 @@ async function loadNamespaceOwners(query, { bekle = false } = {}) {
     if (Date.now() - _cacheAt >= TTL_MS) {
       if (_inflight || !geriCekilmede()) {
         const p = yenile(query);
-        if (bekle) return p;
+        if (bekle) {
+          return p;
+        }
         p.catch((e) => console.warn('[ns-owners] arka plan yenileme hatasi:', e?.message));
       }
     }
@@ -243,14 +261,22 @@ function ownersFor(byNs, namespaces) {
   const unknownNs = [];
   for (const ns0 of namespaces || []) {
     const ns = L(ns0);
-    if (!ns) continue;
-    const o = byNs.get(ns);
-    if (!o?.group) {
-      if (!unknownNs.includes(ns)) unknownNs.push(ns);
+    if (!ns) {
       continue;
     }
-    if (!groups.includes(o.group)) groups.push(o.group);
-    if (o.email && !emails.includes(o.email)) emails.push(o.email);
+    const o = byNs.get(ns);
+    if (!o?.group) {
+      if (!unknownNs.includes(ns)) {
+        unknownNs.push(ns);
+      }
+      continue;
+    }
+    if (!groups.includes(o.group)) {
+      groups.push(o.group);
+    }
+    if (o.email && !emails.includes(o.email)) {
+      emails.push(o.email);
+    }
   }
   return { groups, emails, unknownNs };
 }
@@ -293,11 +319,15 @@ function ownersForApp(owners, app, namespaces) {
       // Ayni grup bir ortamda uygulama kaydindan da bulunduysa kaynak uygulamanindir.
       kaynaklar[i] = kaynak;
     }
-    if (email && !emails.includes(email)) emails.push(email);
+    if (email && !emails.includes(email)) {
+      emails.push(email);
+    }
   };
   for (const ns0 of namespaces || []) {
     const ns = L(ns0);
-    if (!ns) continue;
+    if (!ns) {
+      continue;
+    }
     const a = byApp.get(appKey(ns, app));
     if (uygulamaSahibiMi(a)) {
       ekle(a.group, a.email, a.kaynak);
@@ -307,17 +337,25 @@ function ownersForApp(owners, app, namespaces) {
     // kendi yazdigi namespace sahibi).
     const n = byNs.get(ns);
     const yedek = (() => {
-      if (n?.group) return n;
-      if (a?.group) return a;
+      if (n?.group) {
+        return n;
+      }
+      if (a?.group) {
+        return a;
+      }
       return null;
     })();
     if (!yedek) {
       const liste = nsOkunamadi ? veriYokNs : unknownNs;
-      if (!liste.includes(ns)) liste.push(ns);
+      if (!liste.includes(ns)) {
+        liste.push(ns);
+      }
       continue;
     }
     ekle(yedek.group, yedek.email, KAYNAK_NAMESPACE);
-    if (!nsSahibi.includes(ns)) nsSahibi.push(ns);
+    if (!nsSahibi.includes(ns)) {
+      nsSahibi.push(ns);
+    }
   }
   return { groups, emails, unknownNs, veriYokNs, kaynaklar, nsSahibi, appReady };
 }
@@ -333,7 +371,9 @@ function _resetCache() {
 /** Test icin: onbellek yasini geri alir (TTL asimi); geri cekilme suresini de geri alir. */
 function _yaslandir(ms) {
   _cacheAt -= ms;
-  if (_sonHataAt) _sonHataAt -= ms;
+  if (_sonHataAt) {
+    _sonHataAt -= ms;
+  }
 }
 
 module.exports = {
@@ -346,5 +386,5 @@ module.exports = {
   TTL_MS,
   GERI_CEKILME_MS,
   _resetCache,
-  _yaslandir,
+  _yaslandir
 };

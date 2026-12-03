@@ -29,13 +29,15 @@ const durum = {
   gatewayBitissiz: false, // gateway yaniti `expires` tasimasin
   controllerKod: 200,
   sayac: 0,
-  otomatikGecerli: true, // yeni verilen token gecerli sayilsin mi
+  otomatikGecerli: true // yeni verilen token gecerli sayilsin mi
 };
 
 function tokenVer(onek) {
   durum.sayac += 1;
   const t = `${onek}-${durum.sayac}-abcdef`;
-  if (durum.otomatikGecerli) durum.gecerli.add(t);
+  if (durum.otomatikGecerli) {
+    durum.gecerli.add(t);
+  }
   return t;
 }
 
@@ -57,35 +59,45 @@ before(async () => {
       if (req.method === 'POST' && yol === '/api/gateway/v1/tokens/') {
         if (durum.gatewayHtml) {
           res.writeHead(durum.gatewayKod === 200 ? 404 : durum.gatewayKod, {
-            'content-type': 'text/html',
+            'content-type': 'text/html'
           });
           return res.end('<!doctype html><title>Not Found</title>');
         }
-        if (durum.gatewayKod !== 200) return json(durum.gatewayKod, { detail: 'yok' });
+        if (durum.gatewayKod !== 200) {
+          return json(durum.gatewayKod, { detail: 'yok' });
+        }
         const gw = { token: tokenVer('gw') };
-        if (!durum.gatewayBitissiz) gw.expires = '2999-01-01T00:00:00Z';
+        if (!durum.gatewayBitissiz) {
+          gw.expires = '2999-01-01T00:00:00Z';
+        }
         return json(201, gw);
       }
       if (
         req.method === 'POST' &&
         (yol === '/api/controller/v2/tokens/' || yol === '/api/v2/tokens/')
       ) {
-        if (durum.controllerKod !== 200) return json(durum.controllerKod, { detail: 'red' });
+        if (durum.controllerKod !== 200) {
+          return json(durum.controllerKod, { detail: 'red' });
+        }
         return json(201, { token: tokenVer('ctl'), expires: '2999-01-01T00:00:00Z' });
       }
       const bearer = auth.startsWith('Bearer ') ? auth.slice(7) : '';
       if (!durum.gecerli.has(bearer)) {
         return json(401, {
           detail:
-            'Authentication credentials were not provided. To establish a login session, visit /api/login/.',
+            'Authentication credentials were not provided. To establish a login session, visit /api/login/.'
         });
       }
       if (/\/jobs\/5\/stdout\/$/.test(yol)) {
         res.writeHead(200, { 'content-type': 'text/plain' });
         return res.end('PLAY [all] ***\nok: [h1]\n');
       }
-      if (/\/jobs\/5\/$/.test(yol)) return json(200, { id: 5, status: 'successful' });
-      if (/\/me\/$/.test(yol)) return json(200, { results: [{ username: 'iptalci', id: 9 }] });
+      if (/\/jobs\/5\/$/.test(yol)) {
+        return json(200, { id: 5, status: 'successful' });
+      }
+      if (/\/me\/$/.test(yol)) {
+        return json(200, { results: [{ username: 'iptalci', id: 9 }] });
+      }
       return json(404, { detail: 'not found' });
     });
   });
@@ -105,7 +117,11 @@ before(async () => {
 
 after(async () => {
   await new Promise((r) => srv.close(r));
-  for (const k of Object.keys(process.env)) if (/^AWX_[123]_/.test(k)) delete process.env[k];
+  for (const k of Object.keys(process.env)) {
+    if (/^AWX_[123]_/.test(k)) {
+      delete process.env[k];
+    }
+  }
 });
 
 const runner = require('../runner.cjs');
@@ -120,7 +136,9 @@ const sessizle = () => {
 let geriAl = null;
 
 beforeEach(() => {
-  if (geriAl) geriAl();
+  if (geriAl) {
+    geriAl();
+  }
   geriAl = sessizle();
   runner.clearTokenCache();
   durum.istekler.length = 0;
@@ -154,7 +172,7 @@ test('T2 gateway 404 / HTML -> controller /tokens/ zincirine dusulur', async () 
   assert.equal((await runner.getJobOnServer(1, 5)).status, 'successful');
   assert.deepEqual(
     tokenIstekleri().map((r) => r.yol),
-    ['/api/gateway/v1/tokens/', '/api/controller/v2/tokens/'],
+    ['/api/gateway/v1/tokens/', '/api/controller/v2/tokens/']
   );
   runner.clearTokenCache();
   durum.istekler.length = 0;
@@ -171,7 +189,7 @@ test('T3 hepsi basarisiz: hata denenen her ucu HTTP koduyla yazar, parola yazmaz
     assert.match(e.message, /\/api\/gateway\/v1\/tokens\/.*HTTP 405/);
     assert.match(
       e.message,
-      /\/api\/controller\/v2\/tokens\/.*HTTP 403|HTTP 403.*\/api\/controller\/v2\/tokens\//,
+      /\/api\/controller\/v2\/tokens\/.*HTTP 403|HTTP 403.*\/api\/controller\/v2\/tokens\//
     );
     assert.ok(!e.message.includes(SIFRE), 'parola hata metnine dustu');
     return true;
@@ -182,7 +200,7 @@ test('T4 klasik /api/v2 sunucusu: gateway ucuna HIC istek gitmez', async () => {
   assert.equal((await runner.getJobOnServer(2, 5)).status, 'successful');
   assert.deepEqual(
     tokenIstekleri().map((r) => r.yol),
-    ['/api/v2/tokens/'],
+    ['/api/v2/tokens/']
   );
 });
 
@@ -291,10 +309,12 @@ test('T13 kalici 401: art arda N cagri AWX te en cok 2 token uretir (bekleme sur
   assert.equal(isIstekleri().length, 2 + 9, 'bekleme suresinde tekrar yapilmamali');
   // Klasik /api/v2 sunucusu da ayni korumayi tasir.
   durum.istekler.length = 0;
-  for (let i = 0; i < 5; i += 1) await assert.rejects(runner.getJobOnServer(2, 5));
+  for (let i = 0; i < 5; i += 1) {
+    await assert.rejects(runner.getJobOnServer(2, 5));
+  }
   assert.deepEqual(
     tokenIstekleri().map((r) => r.yol),
-    ['/api/v2/tokens/', '/api/v2/tokens/'],
+    ['/api/v2/tokens/', '/api/v2/tokens/']
   );
 });
 
@@ -346,7 +366,7 @@ test('T16 gateway JSON 401/403: ayni parolayla controller ucu DENENMEZ (hesap ki
     });
     assert.deepEqual(
       tokenIstekleri().map((r) => r.yol),
-      ['/api/gateway/v1/tokens/'],
+      ['/api/gateway/v1/tokens/']
     );
   } // JSON disi 401 (vekil sayfasi) gateway'in yoklugu sayilir: zincire dusulur.
   runner.clearTokenCache();
@@ -355,7 +375,7 @@ test('T16 gateway JSON 401/403: ayni parolayla controller ucu DENENMEZ (hesap ki
   assert.equal((await runner.getJobOnServer(1, 5)).status, 'successful');
   assert.deepEqual(
     tokenIstekleri().map((r) => r.yol),
-    ['/api/gateway/v1/tokens/', '/api/controller/v2/tokens/'],
+    ['/api/gateway/v1/tokens/', '/api/controller/v2/tokens/']
   );
 });
 

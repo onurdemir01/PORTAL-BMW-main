@@ -35,7 +35,7 @@ import {
   MagnifyingGlassIcon,
   ChevronRightIcon,
   ExclamationTriangleIcon,
-  ClockIcon,
+  ClockIcon
 } from '@heroicons/react/24/outline';
 import type { LegacyDiscoveryResult } from '@/api/logxV2Api';
 import {
@@ -50,7 +50,7 @@ import {
   selectionPressure,
   SELECTION_MAX_BYTES,
   fmtSize,
-  toNumericSize,
+  toNumericSize
 } from '@/components/logx_v2/shared/logFileMeta';
 import { fmtRelative, fmtDateTime } from '@/utils/datetime';
 import LegacySorunlar from '@/components/logx_v2/shared/LegacySorunlar';
@@ -76,7 +76,7 @@ function envBadgeClass(env?: string) {
   const map: Record<string, string> = {
     PROD: 'bg-red-50 text-red-700',
     TEST: 'bg-yellow-50 text-yellow-700',
-    DEV: 'bg-green-50 text-green-700',
+    DEV: 'bg-green-50 text-green-700'
   };
   return map[env || ''] || 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]';
 }
@@ -99,7 +99,9 @@ const TriCheckbox: React.FC<{
 }> = ({ checked, indeterminate, onChange, ...rest }) => {
   const ref = useRef<HTMLInputElement>(null);
   React.useEffect(() => {
-    if (ref.current) ref.current.indeterminate = indeterminate && !checked;
+    if (ref.current) {
+      ref.current.indeterminate = indeterminate && !checked;
+    }
   }, [indeterminate, checked]);
   return (
     <input
@@ -151,7 +153,7 @@ const FileSelectionStep: React.FC<Props> = ({
   onSubmit,
   busy,
   manualHosts = [],
-  onBackToHosts,
+  onBackToHosts
 }) => {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
@@ -173,7 +175,7 @@ const FileSelectionStep: React.FC<Props> = ({
   const taranamayan = useMemo(() => kesifSorunlari(result), [result]);
   const okHosts = useMemo(
     () => (result.hosts || []).filter((h) => h.status === 'ok'),
-    [result.hosts],
+    [result.hosts]
   );
 
   // D1 · Zenginleştirme + SIRALAMA. Her düzeyde EN YENİ ÜSTTE:
@@ -182,9 +184,15 @@ const FileSelectionStep: React.FC<Props> = ({
   // düşer — "bilinmiyor"u üste koymak, sıralamanın amacını yok ederdi.
   const grouped = useMemo(() => {
     const byNewestDesc = (a: { newest: number | null }, b: { newest: number | null }) => {
-      if (a.newest === b.newest) return 0;
-      if (a.newest === null) return 1;
-      if (b.newest === null) return -1;
+      if (a.newest === b.newest) {
+        return 0;
+      }
+      if (a.newest === null) {
+        return 1;
+      }
+      if (b.newest === null) {
+        return -1;
+      }
       return b.newest - a.newest;
     };
 
@@ -200,26 +208,28 @@ const FileSelectionStep: React.FC<Props> = ({
           size: toNumericSize(f.size),
           environment: f.environment,
           at: normalizeMtime(f.mtime, f.path),
-          kind: logKind(f.path),
+          kind: logKind(f.path)
         }));
 
         const dirMap = new Map<string, EnrichedFile[]>();
         for (const f of enriched) {
           const d = dirOf(f.path);
-          if (!dirMap.has(d)) dirMap.set(d, []);
+          if (!dirMap.has(d)) {
+            dirMap.set(d, []);
+          }
           dirMap.get(d)!.push(f);
         }
 
         const dirs = Array.from(dirMap.entries())
           .map(([dir, files]) => {
             const sorted = [...files].sort((a, b) =>
-              byNewestDesc({ newest: a.at }, { newest: b.at }),
+              byNewestDesc({ newest: a.at }, { newest: b.at })
             );
             return {
               dir,
               files: sorted,
               bytes: sorted.reduce((n, f) => n + (f.size || 0), 0),
-              newest: sorted.length ? sorted[0].at : null,
+              newest: sorted.length ? sorted[0].at : null
             };
           })
           .sort(byNewestDesc);
@@ -229,7 +239,7 @@ const FileSelectionStep: React.FC<Props> = ({
           files: enriched,
           dirs,
           bytes: enriched.reduce((n, f) => n + (f.size || 0), 0),
-          newest: dirs.length ? dirs[0].newest : null,
+          newest: dirs.length ? dirs[0].newest : null
         };
       })
       .sort(byNewestDesc);
@@ -240,7 +250,13 @@ const FileSelectionStep: React.FC<Props> = ({
   // dosyanin neden secilemedigini ANLASIN (bos checkbox tek basina belirsizdi).
   const emptyFileKeys = useMemo(() => {
     const s = new Set<string>();
-    for (const h of grouped) for (const f of h.files) if (f.size === 0) s.add(key(h.host, f.path));
+    for (const h of grouped) {
+      for (const f of h.files) {
+        if (f.size === 0) {
+          s.add(key(h.host, f.path));
+        }
+      }
+    }
     return s;
   }, [grouped]);
 
@@ -251,9 +267,15 @@ const FileSelectionStep: React.FC<Props> = ({
   // Süzgeçten geçen ağaç. Boş kalan dizin/sunucu HİÇ gösterilmez.
   const visible = useMemo(() => {
     const matches = (host: string, f: EnrichedFile) => {
-      if (onlySelected && !selected.has(key(host, f.path))) return false;
-      if (onlyRecent && (f.at === null || f.at < recentCutoff)) return false;
-      if (!query) return true;
+      if (onlySelected && !selected.has(key(host, f.path))) {
+        return false;
+      }
+      if (onlyRecent && (f.at === null || f.at < recentCutoff)) {
+        return false;
+      }
+      if (!query) {
+        return true;
+      }
       return f.path.toLowerCase().includes(query);
     };
     return grouped
@@ -269,7 +291,7 @@ const FileSelectionStep: React.FC<Props> = ({
           files,
           totalFiles: h.files.length,
           bytes: files.reduce((n, f) => n + (f.size || 0), 0),
-          newest: h.newest,
+          newest: h.newest
         };
       })
       .filter((h) => h.files.length > 0);
@@ -279,11 +301,11 @@ const FileSelectionStep: React.FC<Props> = ({
   // artık bu "15.000 satırı DOM'a bas" anlamına GELMİYOR: liste sanallaştırılmış.
   const isHostOpen = useCallback(
     (host: string) => filtering || singleHost || openHosts.has(host),
-    [filtering, singleHost, openHosts],
+    [filtering, singleHost, openHosts]
   );
   const isDirOpen = useCallback(
     (host: string, dir: string) => filtering || singleHost || openDirs.has(`${host}::${dir}`),
-    [filtering, singleHost, openDirs],
+    [filtering, singleHost, openDirs]
   );
 
   // Ağaç -> düz satır listesi. Sanallaştırıcı yalnızca düz dizi ile çalışır; iç içe
@@ -299,9 +321,11 @@ const FileSelectionStep: React.FC<Props> = ({
         shown: h.files.length,
         total: h.totalFiles,
         bytes: h.bytes,
-        newest: h.newest,
+        newest: h.newest
       });
-      if (!isHostOpen(h.host)) continue;
+      if (!isHostOpen(h.host)) {
+        continue;
+      }
       for (const d of h.dirs) {
         out.push({
           t: 'dir',
@@ -309,10 +333,14 @@ const FileSelectionStep: React.FC<Props> = ({
           dir: d.dir,
           files: d.files,
           bytes: d.bytes,
-          newest: d.newest,
+          newest: d.newest
         });
-        if (!isDirOpen(h.host, d.dir)) continue;
-        for (const f of d.files) out.push({ t: 'file', host: h.host, f });
+        if (!isDirOpen(h.host, d.dir)) {
+          continue;
+        }
+        for (const f of d.files) {
+          out.push({ t: 'file', host: h.host, f });
+        }
       }
     }
     return out;
@@ -322,14 +350,17 @@ const FileSelectionStep: React.FC<Props> = ({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (i) => (rows[i].t === 'file' ? ROW_HEIGHT : GROUP_HEIGHT),
-    overscan: 12,
+    overscan: 12
   });
 
   function toggleSet(setter: React.Dispatch<React.SetStateAction<Set<string>>>, id: string) {
     setter((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
       return next;
     });
   }
@@ -340,9 +371,14 @@ const FileSelectionStep: React.FC<Props> = ({
       for (const p of paths) {
         const k = key(p.host, p.path);
         // Bos dosyalar secilemez — ama once secilmis olanlarin iptaline izin ver.
-        if (on && emptyFileKeys.has(k)) continue;
-        if (on) next.add(k);
-        else next.delete(k);
+        if (on && emptyFileKeys.has(k)) {
+          continue;
+        }
+        if (on) {
+          next.add(k);
+        } else {
+          next.delete(k);
+        }
       }
       return next;
     });
@@ -364,7 +400,9 @@ const FileSelectionStep: React.FC<Props> = ({
     const hosts = new Set<string>();
     for (const h of grouped) {
       for (const f of h.files) {
-        if (!selected.has(key(h.host, f.path))) continue;
+        if (!selected.has(key(h.host, f.path))) {
+          continue;
+        }
         list.push({ host: h.host, path: f.path });
         bytes += f.size || 0;
         hosts.add(h.host);
@@ -385,7 +423,7 @@ const FileSelectionStep: React.FC<Props> = ({
     ok: '',
     warn: 'border-[var(--status-warning)] bg-[var(--status-warning-bg)] text-amber-800',
     danger: 'border-[var(--status-warning)] bg-[var(--status-warning-bg)] text-amber-800',
-    over: 'border-[var(--status-danger)] bg-[var(--status-danger-bg)] text-red-700',
+    over: 'border-[var(--status-danger)] bg-[var(--status-danger-bg)] text-red-700'
   }[pressure];
 
   return (
@@ -491,7 +529,7 @@ const FileSelectionStep: React.FC<Props> = ({
             <button
               onClick={() =>
                 setOpenHosts((prev) =>
-                  prev.size ? new Set() : new Set(grouped.map((h) => h.host)),
+                  prev.size ? new Set() : new Set(grouped.map((h) => h.host))
                 )
               }
               className="px-2.5 py-1 rounded-full border border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--text-muted)] transition-colors"
@@ -580,7 +618,7 @@ const FileSelectionStep: React.FC<Props> = ({
                 top: 0,
                 left: 0,
                 width: '100%',
-                transform: `translateY(${v.start}px)`,
+                transform: `translateY(${v.start}px)`
               };
 
               if (row.t === 'host') {
@@ -600,7 +638,7 @@ const FileSelectionStep: React.FC<Props> = ({
                       onChange={() =>
                         setMany(
                           row.files.map((f) => ({ host: row.host, path: f.path })),
-                          !sel.all,
+                          !sel.all
                         )
                       }
                       aria-label={`${row.host} görünen dosyaların tümünü seç`}
@@ -659,7 +697,7 @@ const FileSelectionStep: React.FC<Props> = ({
                       onChange={() =>
                         setMany(
                           row.files.map((f) => ({ host: row.host, path: f.path })),
-                          !sel.all,
+                          !sel.all
                         )
                       }
                       aria-label={`${row.dir} dizinini seç`}

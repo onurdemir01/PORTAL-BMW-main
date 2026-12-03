@@ -21,7 +21,7 @@ import {
   type ShTopluIs,
   type ShTopluOge,
   type ShTopluOgeDurum,
-  type ShTopluSecim,
+  type ShTopluSecim
 } from '@/api/serverHubApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
@@ -36,7 +36,7 @@ import {
   TopluAdayTablosu,
   TopluIsBasligi,
   planKalanMs,
-  useTopluYoklama,
+  useTopluYoklama
 } from './topluOrtak';
 import { belirsizHataMi, belirsizMesaji, belirsizSonrasiIs } from './topluBelirsiz';
 import { autoStartSonucYay } from './autoStartIsi';
@@ -50,7 +50,7 @@ import {
   xmlKapsami,
   xmlOgesiMi,
   xmlSecimi,
-  type XmlOnayKapsami,
+  type XmlOnayKapsami
 } from './TopluXmlKapat';
 
 /** Yoklama aralığı (sunucu yürütücüsü 10 sn'de bir ilerler). */
@@ -72,7 +72,7 @@ const IS_ETIKET: Record<string, string> = {
   IPTAL: 'İptal edildi',
   YARIM_KALDI: 'Yarım kaldı (Portal yeniden başladı)',
   PLAN_HATA: 'Plan okunamadı',
-  PLAN_ESKIDI: 'Plan eskidi (bitişinden 15 dk sonra)',
+  PLAN_ESKIDI: 'Plan eskidi (bitişinden 15 dk sonra)'
 };
 const OGE_ETIKET: Record<ShTopluOgeDurum, string> = {
   SECIM: 'seçim doğrulanıyor (taze tarama)',
@@ -87,7 +87,7 @@ const OGE_ETIKET: Record<ShTopluOgeDurum, string> = {
   SKIP: 'zaten hedefte',
   FAIL: 'BAŞARISIZ',
   IPTAL: 'iptal',
-  YARIM_KALDI: 'yarım kaldı',
+  YARIM_KALDI: 'yarım kaldı'
 };
 const kirmiziMi = (d: string) => d === 'BITTI_HATALI' || d === 'PLAN_HATA' || d === 'YARIM_KALDI';
 const ogeRengi = (d: ShTopluOgeDurum) =>
@@ -106,9 +106,13 @@ const ogeRengi = (d: ShTopluOgeDurum) =>
 export function awxIsSayisi(liste: { host: string }[], isBasina: number): number {
   const n = Math.max(1, Math.floor(isBasina) || 1);
   const say = new Map<string, number>();
-  for (const x of liste) say.set(x.host, (say.get(x.host) || 0) + 1);
+  for (const x of liste) {
+    say.set(x.host, (say.get(x.host) || 0) + 1);
+  }
   let toplam = 0;
-  for (const k of say.values()) toplam += Math.ceil(k / n);
+  for (const k of say.values()) {
+    toplam += Math.ceil(k / n);
+  }
   return toplam;
 }
 
@@ -117,9 +121,13 @@ export function awxIsSayisi(liste: { host: string }[], isBasina: number): number
  * eski kayıtlardaki "AWX'e gitmiş olabilir". "çalıştırılmadı: toplu iş durduruldu" satırı belirsiz DEĞİLDİR.
  */
 export function belirsizMi(o: { durum: string; neden?: string | null }): boolean {
-  if (o.durum !== 'YARIM_KALDI' && o.durum !== 'FAIL') return false;
+  if (o.durum !== 'YARIM_KALDI' && o.durum !== 'FAIL') {
+    return false;
+  }
   const t = String(o.neden ?? '');
-  if (/^çalıştırılmadı/.test(t)) return false;
+  if (/^çalıştırılmadı/.test(t)) {
+    return false;
+  }
   return /sonucu belirsiz|AWX['’]e gitmiş olabilir/.test(t);
 }
 
@@ -128,7 +136,9 @@ export function acilanIsSayisi(ogeler: ShTopluOge[], tur: 'plan' | 'uygulama'): 
   const k = new Set<string>();
   for (const o of ogeler) {
     const id = tur === 'plan' ? o.planJobId : o.awxJobId;
-    if (id == null) continue;
+    if (id == null) {
+      continue;
+    }
     k.add(tur === 'plan' ? String(id) : `${o.awxServerId ?? ''}|${id}`);
   }
   return k.size;
@@ -178,7 +188,7 @@ function AdayTablosu({
   satirlar,
   secili,
   setSecili,
-  kilitli,
+  kilitli
 }: {
   baslik: string;
   satirlar: ShTopluAday[];
@@ -308,9 +318,11 @@ export default function TopluAutoStartTab() {
     try {
       const [a, l] = await Promise.all([
         serverHubApi.topluAutoStartAdaylar(fresh),
-        serverHubApi.topluAutoStartListe(),
+        serverHubApi.topluAutoStartListe()
       ]);
-      if (!a.ok) throw new Error(a.message || 'Aday listesi okunamadı.');
+      if (!a.ok) {
+        throw new Error(a.message || 'Aday listesi okunamadı.');
+      }
       setVeri(a);
       setSecili(new Set(a.adaylar.map(anahtar)));
       setXmlSecili(new Set());
@@ -324,14 +336,18 @@ export default function TopluAutoStartTab() {
   }, []);
 
   useAsyncEffect(async () => {
-    if (gorunur && !veri && !yukleniyor && !hata) await adaylariYukle(false);
+    if (gorunur && !veri && !yukleniyor && !hata) {
+      await adaylariYukle(false);
+    }
   }, [gorunur]);
 
   const [simdi, setSimdi] = useState(() => Date.now());
   const durumOku = useCallback(async (id: number) => {
     const r = await serverHubApi.topluAutoStartDurum(id);
     setSimdi(Date.now());
-    if (!r.ok || !r.is) return;
+    if (!r.ok || !r.is) {
+      return;
+    }
     setIs(r.is);
     const og = r.ogeler || [];
     setOgeler(og);
@@ -342,19 +358,23 @@ export default function TopluAutoStartTab() {
       return;
     }
     for (const o of og) {
-      if (!o.dogrulandi || y.ids.has(o.id)) continue;
+      if (!o.dogrulandi || y.ids.has(o.id)) {
+        continue;
+      }
       y.ids.add(o.id);
       autoStartSonucYay(o.host, o.gen, o.jvm, {
         tur: o.durum === 'SKIP' ? 'skip' : 'ok',
         mesaj: o.neden || '',
         deger: o.hedef === 'false' ? 'false' : 'true',
-        jobId: o.awxJobId,
+        jobId: o.awxJobId
       });
     }
   }, []);
 
   useAsyncEffect(async () => {
-    if (izlenen != null) await durumOku(izlenen).catch(() => {});
+    if (izlenen != null) {
+      await durumOku(izlenen).catch(() => {});
+    }
   }, [izlenen, durumOku]);
 
   // Gosterilen is: yalniz izlenen isin okunmus satiri (izlenen degisince eski is gosterilmez).
@@ -374,7 +394,7 @@ export default function TopluAutoStartTab() {
     onayBekliyor,
     durumOku,
     yoklamaMs: YOKLAMA_MS,
-    planYoklamaMs: PLAN_YOKLAMA_MS,
+    planYoklamaMs: PLAN_YOKLAMA_MS
   });
   const kalanMs = planKalanMs(onayBekliyor, is?.planBitisAt, PLAN_GECERLILIK_MS, simdi);
   const planDoldu = kalanMs != null && kalanMs <= 0;
@@ -396,16 +416,18 @@ export default function TopluAutoStartTab() {
   const prodOnayIste = (
     tur: 'plan' | 'uygula',
     liste: { host: string; gen: number; jvm: string }[],
-    mesaj?: string,
+    mesaj?: string
   ) =>
     setXmlOnay({
       tur,
       kapsam: xmlKapsami(liste.map((x) => ({ host: x.host, gen: x.gen, jvm: x.jvm, prod: true }))),
-      uyari: `Sunucu prod onayı istedi: ${mesaj || 'kapsamda Production / ortamı bilinmeyen sunucu var'}`,
+      uyari: `Sunucu prod onayı istedi: ${mesaj || 'kapsamda Production / ortamı bilinmeyen sunucu var'}`
     });
 
   const gonder = async (liste: ShTopluSecim[], prodOnay?: boolean) => {
-    if (!liste.length || aktifVar || (limit != null && liste.length > limit)) return;
+    if (!liste.length || aktifVar || (limit != null && liste.length > limit)) {
+      return;
+    }
     setGonderiliyor(true);
     const baslangic = Date.now();
     const oncekiSonId = izlenen;
@@ -423,7 +445,7 @@ export default function TopluAutoStartTab() {
         return;
       }
       toast.success(
-        `Toplu iş #${r.id} açıldı: ${r.adet} JVM, ${r.hostSayisi} sunucu. Seçim taze taramayla doğrulanıyor; ardından canlı değerler okunur (salt okunur plan).`,
+        `Toplu iş #${r.id} açıldı: ${r.adet} JVM, ${r.hostSayisi} sunucu. Seçim taze taramayla doğrulanıyor; ardından canlı değerler okunur (salt okunur plan).`
       );
       setIzlenen(r.id);
     } catch (e) {
@@ -443,12 +465,14 @@ export default function TopluAutoStartTab() {
         okunan = belirsizSonrasiIs(
           await serverHubApi.topluAutoStartListe(),
           baslangic,
-          oncekiSonId,
+          oncekiSonId
         );
       } catch {
         okunamadi = true;
       }
-      if (okunan) setIzlenen(okunan.id);
+      if (okunan) {
+        setIzlenen(okunan.id);
+      }
       toast.error(belirsizMesaji('Toplu auto-start', mesaj, { is: okunan, okunamadi }));
     } finally {
       setGonderiliyor(false);
@@ -460,10 +484,12 @@ export default function TopluAutoStartTab() {
   const xmlProdMu = (host: string) => xmlGruplari.some((g) => g.host === host && g.prod);
   // Host XML planı: önce kapsam penceresi (prod varsa işaret); pencere onaylayınca toplu iş açılır.
   const xmlPlanla = () => {
-    if (!xmlSecim.length || aktifVar) return;
+    if (!xmlSecim.length || aktifVar) {
+      return;
+    }
     setXmlOnay({
       tur: 'plan',
-      kapsam: xmlKapsami(xmlSecim.map((x) => ({ ...x, prod: xmlProdMu(x.host) }))),
+      kapsam: xmlKapsami(xmlSecim.map((x) => ({ ...x, prod: xmlProdMu(x.host) })))
     });
   };
   const xmlIs = ogeler.some(xmlOgesiMi);
@@ -474,30 +500,37 @@ export default function TopluAutoStartTab() {
       const r = prodOnay
         ? await serverHubApi.topluAutoStartOnayla(id, { prodOnay: true })
         : await serverHubApi.topluAutoStartOnayla(id);
-      if (!r.ok && r.code === 'prod_onay' && !prodOnay && xmlIs)
+      if (!r.ok && r.code === 'prod_onay' && !prodOnay && xmlIs) {
         prodOnayIste(
           'uygula',
           ogeler.filter((o) => o.durum === 'PLAN_GECTI'),
-          r.message,
+          r.message
         );
-      else if (!r.ok) toast.error(r.message || 'Onay verilemedi.');
-      else toast.success(`Toplu iş #${id}: ${r.adet} JVM uygulanıyor (sunucular sırayla).`);
+      } else if (!r.ok) {
+        toast.error(r.message || 'Onay verilemedi.');
+      } else {
+        toast.success(`Toplu iş #${id}: ${r.adet} JVM uygulanıyor (sunucular sırayla).`);
+      }
       await durumOku(id);
     } catch (e) {
-      if (prodOnayRedMi(e) && !prodOnay && xmlIs)
+      if (prodOnayRedMi(e) && !prodOnay && xmlIs) {
         prodOnayIste(
           'uygula',
           ogeler.filter((o) => o.durum === 'PLAN_GECTI'),
-          e instanceof Error ? e.message : String(e),
+          e instanceof Error ? e.message : String(e)
         );
-      else toast.error(e instanceof Error ? e.message : String(e));
+      } else {
+        toast.error(e instanceof Error ? e.message : String(e));
+      }
     } finally {
       setGonderiliyor(false);
     }
   };
 
   const onayVer = async () => {
-    if (!is || is.durum !== 'PLAN_HAZIR') return;
+    if (!is || is.durum !== 'PLAN_HAZIR') {
+      return;
+    }
     if (xmlIs) {
       const gecen = ogeler.filter((o) => o.durum === 'PLAN_GECTI');
       setXmlOnay({
@@ -507,9 +540,9 @@ export default function TopluAutoStartTab() {
             host: o.host,
             gen: o.gen,
             jvm: o.jvm,
-            prod: prodOgesiMi(o, veri?.adaylarXml),
-          })),
-        ),
+            prod: prodOgesiMi(o, veri?.adaylarXml)
+          }))
+        )
       });
       return;
     }
@@ -517,23 +550,31 @@ export default function TopluAutoStartTab() {
       !(await onayla({
         baslik: 'Toplu auto-start',
         metin: onayMetni(ogeler, isBasina),
-        onayMetni: 'Onayla ve uygula',
+        onayMetni: 'Onayla ve uygula'
       }))
-    )
+    ) {
       return;
+    }
     await onayGonder(is.id);
   };
 
   const xmlOnayla = (prodOnay: boolean) => {
     const o = xmlOnay;
     setXmlOnay(null);
-    if (!o) return;
-    if (o.tur === 'plan') void gonder(xmlSecim, prodOnay);
-    else if (is && is.durum === 'PLAN_HAZIR') void onayGonder(is.id, prodOnay);
+    if (!o) {
+      return;
+    }
+    if (o.tur === 'plan') {
+      void gonder(xmlSecim, prodOnay);
+    } else if (is && is.durum === 'PLAN_HAZIR') {
+      void onayGonder(is.id, prodOnay);
+    }
   };
 
   const iptalEt = async () => {
-    if (!is) return;
+    if (!is) {
+      return;
+    }
     if (
       !(await onayla({
         baslik: 'Toplu işi iptal et',
@@ -545,13 +586,16 @@ export default function TopluAutoStartTab() {
               : 'Plan iptal edilir; hiçbir JVM’e dokunulmaz.',
         onayMetni: 'İptal et',
         iptalMetni: 'Devam etsin',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     try {
       const r = await serverHubApi.topluAutoStartIptal(is.id);
-      if (!r.ok) toast.error(r.message || 'İptal edilemedi.');
+      if (!r.ok) {
+        toast.error(r.message || 'İptal edilemedi.');
+      }
       await durumOku(is.id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -565,7 +609,7 @@ export default function TopluAutoStartTab() {
   // "yarım kaldı" iki ayrı şey: sonucu belirsiz (AWX'te sürüyor olabilir; JVM kilitli) ve hiç çalıştırılmayan.
   const belirsizSayisi = ogeler.filter(belirsizMi).length;
   const calistirilmayanSayisi = ogeler.filter(
-    (o) => o.durum === 'YARIM_KALDI' && !belirsizMi(o),
+    (o) => o.durum === 'YARIM_KALDI' && !belirsizMi(o)
   ).length;
   const dusenler = ogeler.filter((o) => o.durum === 'DUSTU');
   const bitti = !!is && !YURUYEN.has(is.durum) && is.durum !== 'PLAN_HAZIR';
@@ -691,7 +735,7 @@ export default function TopluAutoStartTab() {
           className="rounded-xl border p-4 space-y-3"
           style={{
             borderColor: kirmiziMi(is.durum) ? 'var(--status-danger)' : 'var(--border-subtle)',
-            background: 'var(--bg-surface)',
+            background: 'var(--bg-surface)'
           }}
           aria-label={`Toplu iş #${is.id}`}
         >
@@ -721,7 +765,7 @@ export default function TopluAutoStartTab() {
             <span>
               uygulanacak / uygulanan{' '}
               {fmtNumber(
-                ogeler.length - say('DUSTU') - say('SECIM') - say('ADAY') - say('PLANLANIYOR'),
+                ogeler.length - say('DUSTU') - say('SECIM') - say('ADAY') - say('PLANLANIYOR')
               )}
             </span>
             <span>düşen {fmtNumber(say('DUSTU'))}</span>
@@ -781,7 +825,7 @@ export default function TopluAutoStartTab() {
                   ? 'var(--text-secondary)'
                   : kirmiziMi(is.durum) || say('FAIL') || say('YARIM_KALDI')
                     ? 'var(--status-danger)'
-                    : 'var(--status-success)',
+                    : 'var(--status-success)'
               }}
             >
               {hicUygulanmadi

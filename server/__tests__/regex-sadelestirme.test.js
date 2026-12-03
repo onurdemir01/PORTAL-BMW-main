@@ -54,7 +54,7 @@ test('RS1 sir taramasi yer tutucu listesi tek desenle ayni sonuc; sozcuk yer tut
       'secret',
       ' ',
       '\n',
-      ...HARF_UC,
+      ...HARF_UC
     ],
     el: [
       '***',
@@ -69,11 +69,11 @@ test('RS1 sir taramasi yer tutucu listesi tek desenle ayni sonuc; sozcuk yer tut
       '%s',
       '[GIZLENDI]',
       'pw-${x}',
-      ', x',
+      ', x'
     ],
     adet: 30000,
     maks: 4,
-    enAzEslesen: 3000,
+    enAzEslesen: 3000
   });
   // Sikilasma: eski sozcuk yer tutuculari ve kisa degerler artik sirdir.
   for (const s of [
@@ -89,9 +89,10 @@ test('RS1 sir taramasi yer tutucu listesi tek desenle ayni sonuc; sozcuk yer tut
     'redacted',
     'gizli',
     'x',
-    'xx',
-  ])
+    'xx'
+  ]) {
     assert.equal(yerTutucuMu(s), false, s);
+  }
   for (const s of [
     '***',
     '***gizli***',
@@ -111,9 +112,10 @@ test('RS1 sir taramasi yer tutucu listesi tek desenle ayni sonuc; sozcuk yer tut
     '{}',
     '',
     '  ',
-    ', x',
-  ])
+    ', x'
+  ]) {
     assert.equal(yerTutucuMu(s), true, s);
+  }
 });
 
 test('RS2 rate limit zone gruplari ayni', () => {
@@ -123,7 +125,7 @@ test('RS2 rate limit zone gruplari ayni', () => {
     yeni,
     tokenlar: ['zone=', 'ZONE=', 'api_1', 'a.b', '-', ':', '10', 'm', 'K', ' ', ';', ...HARF_UC],
     adet: 8000,
-    enAzEslesen: 2000,
+    enAzEslesen: 2000
   });
 });
 
@@ -135,7 +137,7 @@ test('RS3 degisen karakter siniflari BMP boyunca ayni karakterleri secer', () =>
     ['[A-Za-z0-9+/]', '[a-z0-9+/]', 'i'], // degisken-gizle Basic
     ['[A-Za-z0-9._~+/=-]', '[\\w.~+/=-]', 'i'], // runner + log Bearer / Basic
     ['[A-Za-z0-9_.\\-]', '[\\w.-]', 'i'], // ratelimit zone
-    ['[^\\S\\n\\r\\u2028\\u2029]', '(?![\\n\\r\\u2028\\u2029])\\s', ''], // Crypto Hub bos deger
+    ['[^\\S\\n\\r\\u2028\\u2029]', '(?![\\n\\r\\u2028\\u2029])\\s', ''] // Crypto Hub bos deger
   ];
   for (const [e, y, b] of ciftler) {
     const eski = new RegExp(`^${e}$`, b);
@@ -144,8 +146,12 @@ test('RS3 degisen karakter siniflari BMP boyunca ayni karakterleri secer', () =>
     for (let k = 0; k <= 0xffff; k += 1) {
       const c = String.fromCharCode(k);
       const a = eski.test(c);
-      if (a !== yeni.test(c)) assert.fail(`${e} /${b} -> ${y}: U+${k.toString(16)} farkli`);
-      if (a) secilen += 1;
+      if (a !== yeni.test(c)) {
+        assert.fail(`${e} /${b} -> ${y}: U+${k.toString(16)} farkli`);
+      }
+      if (a) {
+        secilen += 1;
+      }
     }
     assert.ok(secilen > 20, `${e}: ${secilen}`);
   }

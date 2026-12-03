@@ -36,8 +36,8 @@ const ADIMLAR = [
   {
     ad: 'calisma zamani paketi',
     komut: NODE,
-    argumanlar: ['scripts/paket.cjs', '--cikti', CIKTI, '--derleme-yok'],
-  },
+    argumanlar: ['scripts/paket.cjs', '--cikti', CIKTI, '--derleme-yok']
+  }
 ];
 
 /** Adimlari sirayla kosar; ilk dusen adimda durur. Cikis kodunu doner (0 = hepsi tamam). */
@@ -46,18 +46,22 @@ const coz = (komut) => (path.isAbsolute(komut) ? komut : aracYolu(komut));
 
 function calistir(
   adimlar = ADIMLAR,
-  { kos = spawnSync, yaz = console.log, hata = console.error, cozumle = coz } = {},
+  { kos = spawnSync, yaz = console.log, hata = console.error, cozumle = coz } = {}
 ) {
   for (const [i, a] of adimlar.entries()) {
     yaz(
-      `[kurumsal] ${i + 1}/${adimlar.length} ${a.ad}: ${[path.basename(a.komut), ...a.argumanlar].join(' ')}`,
+      `[kurumsal] ${i + 1}/${adimlar.length} ${a.ad}: ${[path.basename(a.komut), ...a.argumanlar].join(' ')}`
     );
     const r = kos(cozumle(a.komut), a.argumanlar, { cwd: KOK, stdio: 'inherit', env: process.env });
     const kod = r.error || r.status == null ? 1 : r.status;
     if (kod !== 0) {
       const ayrinti = [`cikis ${kod}`];
-      if (r.error) ayrinti.push(r.error.message);
-      if (r.signal) ayrinti.push(`sinyal ${r.signal}`);
+      if (r.error) {
+        ayrinti.push(r.error.message);
+      }
+      if (r.signal) {
+        ayrinti.push(`sinyal ${r.signal}`);
+      }
       hata(`[kurumsal] ADIM DUSTU: ${a.ad} (${ayrinti.join(', ')})`);
       return kod;
     }
@@ -66,6 +70,8 @@ function calistir(
   return 0;
 }
 
-if (require.main === module) process.exit(calistir());
+if (require.main === module) {
+  process.exit(calistir());
+}
 
 module.exports = { ADIMLAR, CIKTI, calistir };

@@ -47,16 +47,17 @@ export function hostKey(host: string, major: string): string {
 /** `hostKey` cozumlemesi — secilen anahtarlari sunucuya gonderilecek cifte cevirir. */
 export function parseHostKey(key: string): { host: string; jbossMajor: string } {
   const i = String(key || '').indexOf('|');
-  if (i < 0)
+  if (i < 0) {
     return {
       host: String(key || '')
         .trim()
         .toUpperCase(),
-      jbossMajor: '',
+      jbossMajor: ''
     };
+  }
   return {
     host: String(key).slice(0, i).trim().toUpperCase(),
-    jbossMajor: String(key).slice(i + 1),
+    jbossMajor: String(key).slice(i + 1)
   };
 }
 

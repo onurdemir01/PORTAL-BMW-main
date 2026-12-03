@@ -30,7 +30,7 @@ interface Durum {
 const bosDurum = (sahip: string | null): Durum => ({
   sahip,
   taslaklar: new Map(),
-  restartBekleyen: new Map(),
+  restartBekleyen: new Map()
 });
 
 let durum: Durum = bosDurum(null);
@@ -38,7 +38,9 @@ const dinleyiciler = new Set<() => void>();
 
 function yay(yeni: Durum) {
   durum = yeni;
-  for (const d of dinleyiciler) d();
+  for (const d of dinleyiciler) {
+    d();
+  }
 }
 
 function abone(d: () => void) {
@@ -55,7 +57,9 @@ function abone(d: () => void) {
  */
 export function oturumSahibiniDogrula(kullanici: string) {
   const sahip = kullanici.trim().toLowerCase();
-  if (durum.sahip === sahip) return;
+  if (durum.sahip === sahip) {
+    return;
+  }
   durum = durum.sahip === null ? { ...durum, sahip } : bosDurum(sahip);
 }
 
@@ -67,7 +71,9 @@ export function taslakSakla(key: string, deger: string, temel: string) {
 }
 
 export function taslakSil(key: string) {
-  if (!durum.taslaklar.has(key)) return;
+  if (!durum.taslaklar.has(key)) {
+    return;
+  }
   const t = new Map(durum.taslaklar);
   t.delete(key);
   yay({ ...durum, taslaklar: t });
@@ -91,7 +97,7 @@ export function useRestartBekleyen(): ReadonlyMap<string, string> {
   return useSyncExternalStore(
     abone,
     () => durum.restartBekleyen,
-    () => durum.restartBekleyen,
+    () => durum.restartBekleyen
   );
 }
 

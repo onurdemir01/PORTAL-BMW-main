@@ -23,7 +23,7 @@ import {
   ExclamationTriangleIcon,
   CheckCircleIcon,
   ArrowUturnLeftIcon,
-  BoltIcon,
+  BoltIcon
 } from '@heroicons/react/24/outline';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useOps, OpsConfirm, type OpsRequest } from './OpsPanel';
@@ -43,13 +43,13 @@ const HEDEFSIZ: Hedef = {
   targets: [],
   note:
     'Bu config map için rollout hedefi kayıtlı değil — hangi bileşenin yeniden ' +
-    'başlatılacağını Podlar sekmesinden seçin.',
+    'başlatılacağını Podlar sekmesinden seçin.'
 };
 
 export function ConfigMapsPanel({
   tenantKey,
   tenantLabel,
-  namespace,
+  namespace
 }: {
   tenantKey: string;
   tenantLabel: string;
@@ -65,14 +65,18 @@ export function ConfigMapsPanel({
 
   const listeyiGetir = async () => {
     const r = await run({ action: 'configmaps', targets: [] });
-    if (r) setListe(r);
+    if (r) {
+      setListe(r);
+    }
   };
 
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await listeyiGetir();
+      if (alive()) {
+        await listeyiGetir();
+      }
     },
-    [tenantKey],
+    [tenantKey]
   );
 
   const ac = async (ad: string) => {
@@ -80,7 +84,9 @@ export function ConfigMapsPanel({
     setVeri(null);
     setYazildi(null);
     const r = await run({ action: 'configmap_get', targets: [], cmName: ad });
-    if (!r) return;
+    if (!r) {
+      return;
+    }
     const d = r.configMapData || [];
     setVeri(d);
     setTaslak(Object.fromEntries(d.map((x) => [x.key, x.value])));
@@ -91,22 +97,28 @@ export function ConfigMapsPanel({
     .map((x) => ({ key: x.key, eski: x.value, yeni: taslak[x.key] }));
 
   const kaydet = () => {
-    if (!degisenler.length) return;
+    if (!degisenler.length) {
+      return;
+    }
     setOnay({
       action: 'configmap_put',
       targets: [],
       cmName: secili,
       // YALNIZ DEGISENLER gonderilir: dokunulmamis anahtarlari da yazmak, arada baskasinin
       // yaptigi bir degisikligi sessizce geri almak olurdu.
-      data: Object.fromEntries(degisenler.map((d) => [d.key, d.yeni])),
+      data: Object.fromEntries(degisenler.map((d) => [d.key, d.yeni]))
     });
   };
 
   const yaz = async () => {
-    if (!onay) return;
+    if (!onay) {
+      return;
+    }
     const r = await run(onay);
     setOnay(null);
-    if (!r) return;
+    if (!r) {
+      return;
+    }
     if (r.results.some((x) => x.ok && /guncellendi/i.test(x.message))) {
       toast.success('Config map güncellendi — pod’lara yansıması için rollout gerekiyor.');
       // Eslesme LISTEDEN gelir (sunucu cozer); liste tazelenmemisse HEDEFSIZ'e duseriz -
@@ -160,7 +172,7 @@ export function ConfigMapsPanel({
           style={{
             color: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)',
+            borderColor: 'var(--status-danger)'
           }}
         >
           <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
@@ -175,7 +187,7 @@ export function ConfigMapsPanel({
           style={{
             color: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            borderColor: 'var(--status-warning)',
+            borderColor: 'var(--status-warning)'
           }}
         >
           <div>
@@ -230,7 +242,7 @@ export function ConfigMapsPanel({
                 className="w-full text-left px-3 py-1.5 border-b hover:bg-[var(--bg-elevated)]"
                 style={{
                   borderColor: 'var(--border-subtle)',
-                  background: c.name === secili ? 'var(--bg-elevated)' : undefined,
+                  background: c.name === secili ? 'var(--bg-elevated)' : undefined
                 }}
               >
                 <div className="text-xs font-mono" style={{ color: 'var(--text-primary)' }}>
@@ -260,7 +272,7 @@ export function ConfigMapsPanel({
                   style={{
                     color: 'var(--status-warning)',
                     background: 'var(--status-warning-bg)',
-                    borderColor: 'var(--status-warning)',
+                    borderColor: 'var(--status-warning)'
                   }}
                 >
                   Bu config map’i <b>{secilenOzet.managedBy}</b> yönetiyor: elle yaptığınız
@@ -300,7 +312,7 @@ export function ConfigMapsPanel({
                             style={{
                               borderColor: degisti ? 'var(--status-warning)' : 'var(--border)',
                               background: 'var(--bg-surface)',
-                              color: 'var(--text-primary)',
+                              color: 'var(--text-primary)'
                             }}
                           />
                         ) : (
@@ -311,7 +323,7 @@ export function ConfigMapsPanel({
                             style={{
                               borderColor: degisti ? 'var(--status-warning)' : 'var(--border)',
                               background: 'var(--bg-surface)',
-                              color: 'var(--text-primary)',
+                              color: 'var(--text-primary)'
                             }}
                           />
                         )}
@@ -325,7 +337,7 @@ export function ConfigMapsPanel({
                       className="rounded-lg border p-2 space-y-1"
                       style={{
                         borderColor: 'var(--border-subtle)',
-                        background: 'var(--bg-elevated)',
+                        background: 'var(--bg-elevated)'
                       }}
                     >
                       <div

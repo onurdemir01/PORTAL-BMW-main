@@ -24,11 +24,11 @@ test('createClusterIndexRow(): duplicate (MSSQL 2627) → status 409 dostça mes
           assert.equal(err.status, 409);
           assert.match(err.message, /zaten var/i);
           return true;
-        },
+        }
       ),
     async () => {
       throw Object.assign(new Error('Violation of UNIQUE KEY constraint'), { number: 2627 });
-    },
+    }
   );
 });
 
@@ -41,11 +41,11 @@ test('createClusterIndexRow(): unique-DIŞI hata olduğu gibi yükselir (409 DE�
           assert.notEqual(err.status, 409);
           assert.match(err.message, /connection lost/i);
           return true;
-        },
+        }
       ),
     async () => {
       throw new Error('connection lost');
-    },
+    }
   );
 });
 
@@ -57,10 +57,10 @@ test('createTerminalHostRow(): duplicate (2601 unique index) → 409', async () 
         (err) => {
           assert.equal(err.status, 409);
           return true;
-        },
+        }
       ),
     async () => {
       throw Object.assign(new Error('duplicate key'), { number: 2601 });
-    },
+    }
   );
 });

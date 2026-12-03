@@ -19,13 +19,13 @@ import {
   ExclamationTriangleIcon,
   ArrowPathIcon,
   StopCircleIcon,
-  ClockIcon,
+  ClockIcon
 } from '@heroicons/react/24/outline';
 import {
   telnetApi,
   type TelnetPlatform,
   type TelnetRunResult,
-  type TelnetResult,
+  type TelnetResult
 } from '@/api/telnetApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { AuthContext } from '@/contexts/AuthContext';
@@ -59,7 +59,7 @@ const STEP_TITLES: Record<Step, string> = {
   ocp_target: 'Openshift Hedefi',
   ocp_cluster: 'Cluster Seçimi',
   telnet_input: 'Telnet Hedefi',
-  done: 'Test Sonucu',
+  done: 'Test Sonucu'
 };
 
 // Geçen süre "2:07" biçiminde — saniye cinsinden ham sayı okunmuyor.
@@ -104,13 +104,19 @@ const TelnetWizardPage: React.FC = () => {
   const jobStartedAt = trackedJob?.startedAt;
   const jobFinished = !!trackedJob?.done;
   useEffect(() => {
-    if (!jobStartedAt) return;
+    if (!jobStartedAt) {
+      return;
+    }
     const initId = window.setTimeout(() => setElapsed(Date.now() - jobStartedAt), 0);
     return () => window.clearTimeout(initId);
   }, [jobStartedAt, jobFinished]);
   useEffect(() => {
-    if (!jobStartedAt) return;
-    if (jobFinished) return;
+    if (!jobStartedAt) {
+      return;
+    }
+    if (jobFinished) {
+      return;
+    }
     const t = setInterval(() => setElapsed(Date.now() - jobStartedAt), 1000);
     return () => clearInterval(t);
   }, [jobStartedAt, jobFinished]);
@@ -137,11 +143,13 @@ const TelnetWizardPage: React.FC = () => {
   }
 
   function trackJob(r: TelnetRunResult) {
-    if (r.jobId == null) return;
+    if (r.jobId == null) {
+      return;
+    }
     const id = addJob({
       title: `Telnet #${r.jobId}`,
       fetchStatus: () => telnetApi.jobStatus(r.awxServerId, r.jobId as number),
-      filterable: true,
+      filterable: true
     });
     setTrackedJobId(id);
   }
@@ -166,7 +174,9 @@ const TelnetWizardPage: React.FC = () => {
 
   function back() {
     const target = backTargetFor(step);
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     setError(null);
     if (target === 'platform') {
       restart();
@@ -176,7 +186,9 @@ const TelnetWizardPage: React.FC = () => {
   }
 
   async function runTelnet(ip: string, port: string) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -190,7 +202,7 @@ const TelnetWizardPage: React.FC = () => {
               namespaces,
               cluster,
               ip,
-              port,
+              port
             })
           : await telnetApi.run({ platform: 'legacy', application: app, hosts, ip, port });
       // safeJson() 4xx/5xx'te reddetmez — backend'in ok:false + message ile döndüğü
@@ -216,7 +228,9 @@ const TelnetWizardPage: React.FC = () => {
   const [lastTarget, setLastTarget] = useState<{ ip: string; port: string } | null>(null);
 
   function rerunSameTargets() {
-    if (!lastTarget) return;
+    if (!lastTarget) {
+      return;
+    }
     setResult(null);
     setTrackedJobId(null);
     setElapsed(0);
@@ -224,11 +238,15 @@ const TelnetWizardPage: React.FC = () => {
   }
 
   async function cancelJob() {
-    if (!result || result.jobId == null || cancelling) return;
+    if (!result || result.jobId == null || cancelling) {
+      return;
+    }
     setCancelling(true);
     try {
       const r = await telnetApi.cancel(result.awxServerId, result.jobId);
-      if (!r.ok) setError(r.message || 'İş iptal edilemedi.');
+      if (!r.ok) {
+        setError(r.message || 'İş iptal edilemedi.');
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -260,15 +278,15 @@ const TelnetWizardPage: React.FC = () => {
           {
             label: `${namespaces.length} namespace`,
             value: namespaces.join(', '),
-            title: namespaces.join(', '),
-          },
+            title: namespaces.join(', ')
+          }
         ]}
       />
     ) : (
       <ContextChips
         items={[
           { label: 'Uygulama', value: app },
-          { label: `${hosts.length} sunucu`, value: hosts.join(', '), title: hosts.join(', ') },
+          { label: `${hosts.length} sunucu`, value: hosts.join(', '), title: hosts.join(', ') }
         ]}
       />
     );

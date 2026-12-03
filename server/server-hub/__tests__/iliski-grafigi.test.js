@@ -38,7 +38,7 @@ const jvm = (ad, ek = {}) => ({
   cfgPortsAuth: false,
   vhosts: [],
   trafficState: null,
-  ...ek,
+  ...ek
 });
 const sunucu = (host, ek = {}) => ({
   host,
@@ -49,7 +49,7 @@ const sunucu = (host, ek = {}) => ({
   web: [],
   vhosts: [],
   ips: [],
-  ...ek,
+  ...ek
 });
 const kurulum = ({ nesil = '8', sunucular, gruplar, soket_gruplari, profiller = [] }) => ({
   kurulum: `/usr/jboss${nesil === '8' ? '8' : ''}/AppServer`,
@@ -59,13 +59,13 @@ const kurulum = ({ nesil = '8', sunucular, gruplar, soket_gruplari, profiller = 
   sunucular,
   gruplar,
   soket_gruplari,
-  profiller,
+  profiller
 });
 const sokGrup = (ad = 's', ek = {}) => ({
   ad,
   soketler: { ajp: 8009, http: 8080 },
   outbound: [],
-  ...ek,
+  ...ek
 });
 const vhostW = (sn, adres, ek = {}) => ({
   server_name: sn,
@@ -75,7 +75,7 @@ const vhostW = (sn, adres, ek = {}) => ({
   hedefler: [],
   jk: [],
   log: null,
-  ...ek,
+  ...ek
 });
 const webK = (ek = {}) => ({
   urun: 'IHS',
@@ -88,7 +88,7 @@ const webK = (ek = {}) => ({
   workers: [],
   balancerlar: [],
   was: null,
-  ...ek,
+  ...ek
 });
 const veri = (hostlar) => ({
   hostlar: new Map(
@@ -101,11 +101,11 @@ const veri = (hostlar) => ({
         web: null,
         baglanti: null,
         was: null,
-        ...v,
-      },
-    ]),
+        ...v
+      }
+    ])
   ),
-  ipEnvanteri: { okunamadi: false, satirlar: [] },
+  ipEnvanteri: { okunamadi: false, satirlar: [] }
 });
 const kenarlar = (g, kaynak, tur = 'yonlendirir') =>
   g.kenarlar.filter((e) => e.kaynak === kaynak && e.tur === tur);
@@ -118,19 +118,19 @@ test('IG1 2-tier: localhost ProxyPass -> ofsetli Faz A portu KESIN; Server Hub i
     serverName: 'app1.ornek.local',
     aliases: '',
     req7d: 12,
-    trafficState: 'ACTIVE',
+    trafficState: 'ACTIVE'
   };
   const j = jvm('APP1-JVM1', {
     ports: [8109],
-    vhosts: [{ host: 'APPSRV01', v: shV, kind: 'EXACT_JVM' }],
+    vhosts: [{ host: 'APPSRV01', v: shV, kind: 'EXACT_JVM' }]
   });
   const hosts = [
     sunucu('APPSRV01', {
       jvms: [j],
       web: [{ product: 'IHS', running: true, runningKnown: true }],
       vhosts: [shV],
-      ips: [{ ip: '10.0.0.5' }],
-    }),
+      ips: [{ ip: '10.0.0.5' }]
+    })
   ];
   const v = veri({
     APPSRV01: {
@@ -138,8 +138,8 @@ test('IG1 2-tier: localhost ProxyPass -> ofsetli Faz A portu KESIN; Server Hub i
         kurulum({
           sunucular: [{ ad: 'APP1-JVM1', grup: 'g', soket_grubu: '', port_ofseti: 100 }],
           gruplar: [{ ad: 'g', profil: 'p', soket_grubu: 's', port_ofseti: 0 }],
-          soket_gruplari: [sokGrup()],
-        }),
+          soket_gruplari: [sokGrup()]
+        })
       ],
       web: {
         durum: 'TAM',
@@ -148,13 +148,13 @@ test('IG1 2-tier: localhost ProxyPass -> ofsetli Faz A portu KESIN; Server Hub i
           webK({
             vhostlar: [
               vhostW('app1.ornek.local', '10.0.0.5:443', {
-                hedefler: [{ tur: 'proxy', sema: 'ajp', host: 'localhost', port: 8109 }],
-              }),
-            ],
-          }),
-        ],
-      },
-    },
+                hedefler: [{ tur: 'proxy', sema: 'ajp', host: 'localhost', port: 8109 }]
+              })
+            ]
+          })
+        ]
+      }
+    }
   });
   const g = grafikKur({ hosts, veri: v });
   const e = kenarlar(g, vk);
@@ -164,7 +164,7 @@ test('IG1 2-tier: localhost ProxyPass -> ofsetli Faz A portu KESIN; Server Hub i
   assert.equal(e[0].durum, 'DOGRULANDI', 'Server Hub + config iki ayri aile');
   assert.ok(
     e[0].yontemler.some((y) => /8009 \+ 100 = 8109/.test(y.kanit)),
-    'kanit hesabi gosterir',
+    'kanit hesabi gosterir'
   );
   assert.deepEqual(g.dugumler.get(vk).kaynaklar.sort(), ['faz_w', 'server_hub']);
   // Portalin ad kurali: JVM adi uygulama adidir; yalniz -D / -T / -Q ortam eki atilir.
@@ -176,20 +176,20 @@ test('IG2 3-tier mod_jk: worker IP ile cozulur; kayan IP cozulmez', () => {
     sunucu('WEBSRV01', { ips: [{ ip: '10.0.0.10' }] }),
     sunucu('APPSRV01', {
       ips: [{ ip: '10.0.1.7' }, { ip: '10.0.9.9' }],
-      jvms: [jvm('APP2', { gen: 7 })],
+      jvms: [jvm('APP2', { gen: 7 })]
     }),
-    sunucu('APPSRV02', { ips: [{ ip: '10.0.9.9' }] }),
+    sunucu('APPSRV02', { ips: [{ ip: '10.0.9.9' }] })
   ];
   const k7 = kurulum({
     nesil: '7',
     sunucular: [{ ad: 'APP2', grup: 'g', soket_grubu: '', port_ofseti: null }],
     gruplar: [{ ad: 'g', profil: 'p', soket_grubu: 's', port_ofseti: 0 }],
-    soket_gruplari: [sokGrup()],
+    soket_gruplari: [sokGrup()]
   });
   const workers = [
     { ad: 'app2lb', tur: 'lb', host: '', port: null, uyeler: ['w1', 'w2'] },
     { ad: 'w1', tur: 'ajp13', host: '10.0.1.7', port: 8009, uyeler: [] },
-    { ad: 'w2', tur: 'ajp13', host: '10.0.9.9', port: 8009, uyeler: [] },
+    { ad: 'w2', tur: 'ajp13', host: '10.0.9.9', port: 8009, uyeler: [] }
   ];
   const v = veri({
     APPSRV01: { jboss: [k7] },
@@ -198,28 +198,28 @@ test('IG2 3-tier mod_jk: worker IP ile cozulur; kayan IP cozulmez', () => {
         durum: 'TAM',
         ipler: ['10.0.0.10'],
         kurulumlar: [
-          webK({ workers, vhostlar: [vhostW('app2.ornek.local', '*:80', { jk: ['app2lb'] })] }),
-        ],
-      },
-    },
+          webK({ workers, vhostlar: [vhostW('app2.ornek.local', '*:80', { jk: ['app2lb'] })] })
+        ]
+      }
+    }
   });
   const g = grafikKur({ hosts, veri: v });
   const e = kenarlar(g, A.vhost('WEBSRV01', 'IHS', 'app2.ornek.local', 80));
   assert.deepEqual(
     e.map((x) => [x.hedef, x.guven, x.yontemler[0].ad]),
-    [[A.jvm('APPSRV01', 7, 'APP2'), 'KESIN', 'mod_jk']],
+    [[A.jvm('APPSRV01', 7, 'APP2'), 'KESIN', 'mod_jk']]
   );
   // Tek aile (config) kaniti DOGRULANDI sayilmaz.
   assert.equal(e[0].durum, 'TEK_KAYNAK');
   // Kayan IP'li worker (w2) ilk sahibine BAGLANMAZ: kanitta yalniz w1 var.
   assert.ok(
     !e[0].yontemler.some((x) => x.kanit.includes('10.0.9.9')),
-    JSON.stringify(e[0].yontemler),
+    JSON.stringify(e[0].yontemler)
   );
   assert.equal(
     g.dugumler.get('ip:10.0.9.9').veri.kayan,
     true,
-    'iki sahipli IP kayan; hedef cozulmez (tahmin yok)',
+    'iki sahipli IP kayan; hedef cozulmez (tahmin yok)'
   );
 });
 
@@ -227,20 +227,20 @@ function mcVeri({
   balancer = 'mybal',
   proxies = ['web1'],
   vhostBal = 'mybal',
-  jvmAd = 'APP3-T',
+  jvmAd = 'APP3-T'
 } = {}) {
   const k8 = kurulum({
     sunucular: [{ ad: jvmAd, grup: 'g', soket_grubu: '', port_ofseti: null }],
     gruplar: [{ ad: 'g', profil: 'p', soket_grubu: 's', port_ofseti: 0 }],
     soket_gruplari: [
-      sokGrup('s', { outbound: [{ ad: 'web1', host: 'websrv03.ornek.local', port: 6666 }] }),
+      sokGrup('s', { outbound: [{ ad: 'web1', host: 'websrv03.ornek.local', port: 6666 }] })
     ],
     profiller: [
       {
         ad: 'p',
-        modcluster: { tur: 'proxy', proxies, proxy_list: [], balancer, advertise: false },
-      },
-    ],
+        modcluster: { tur: 'proxy', proxies, proxy_list: [], balancer, advertise: false }
+      }
+    ]
   });
   return veri({
     APPSRV03: { jboss: [k8] },
@@ -254,13 +254,13 @@ function mcVeri({
             mod_cluster: true,
             vhostlar: [
               vhostW('app3.ornek.local', '*:80', {
-                hedefler: [{ tur: 'mc', sema: 'balancer', host: vhostBal, port: null }],
-              }),
-            ],
-          }),
-        ],
-      },
-    },
+                hedefler: [{ tur: 'mc', sema: 'balancer', host: vhostBal, port: null }]
+              })
+            ]
+          })
+        ]
+      }
+    }
   });
 }
 
@@ -271,24 +271,24 @@ test('IG3 mod_cluster: balancer + proxy GUCLU; balancer farkli YOK; taban ad GUC
   const e1 = kenarlar(grafikKur({ hosts, veri: mcVeri() }), vk);
   assert.deepEqual(
     e1.map((x) => [x.hedef, x.guven, x.yontemler[0].ad]),
-    [[jk, 'GUCLU', 'mod_cluster']],
+    [[jk, 'GUCLU', 'mod_cluster']]
   );
   assert.equal(
     kenarlar(grafikKur({ hosts, veri: mcVeri({ balancer: 'baska' }) }), vk).length,
     0,
-    'JBoss baska balancer',
+    'JBoss baska balancer'
   );
   const e3 = kenarlar(grafikKur({ hosts, veri: mcVeri({ balancer: '', vhostBal: 'app3' }) }), vk);
   assert.equal(e3[0].guven, 'GUCLU', 'balancer bos: taban ad (APP3-T -> APP3) = balancer');
   const e4 = kenarlar(
     grafikKur({ hosts, veri: mcVeri({ balancer: '', vhostBal: 'ilgisiz' }) }),
-    vk,
+    vk
   );
   assert.equal(e4[0].guven, 'ZAYIF', 'yalniz proxy listesi');
   assert.equal(
     kenarlar(grafikKur({ hosts, veri: mcVeri({ proxies: [] }) }), vk).length,
     0,
-    'bu web sunucusuna kaydolmuyor',
+    'bu web sunucusuna kaydolmuyor'
   );
 });
 
@@ -302,10 +302,10 @@ test('IG4 WAS eklentisi: vhost grubu -> cluster transport -> serverindex WC port
             ad: 'srv1',
             tur: 'APPLICATION_SERVER',
             uclar: [{ ad: 'WC_defaulthost', port: 9080 }],
-            uygulamalar: ['APP4'],
-          },
-        ],
-      },
+            uygulamalar: ['APP4']
+          }
+        ]
+      }
     },
     WEBSRV04: {
       web: {
@@ -317,23 +317,23 @@ test('IG4 WAS eklentisi: vhost grubu -> cluster transport -> serverindex WC port
             was: {
               clusterlar: [{ ad: 'C1', sunucular: [{ ad: 'srv1', host: 'wassrv01', port: 9080 }] }],
               vhostgruplari: { default_host: ['*:80'] },
-              rotalar: [{ cluster: 'C1', urigroup: 'U', vhostgroup: 'default_host' }],
-            },
-          }),
-        ],
-      },
-    },
+              rotalar: [{ cluster: 'C1', urigroup: 'U', vhostgroup: 'default_host' }]
+            }
+          })
+        ]
+      }
+    }
   });
   const g = grafikKur({ hosts, veri: v });
   const e = kenarlar(g, A.vhost('WEBSRV04', 'IHS', 'app4.ornek.local', 80));
   assert.deepEqual(
     e.map((x) => [x.hedef, x.guven, x.yontemler[0].ad]),
-    [[A.was('WASSRV01', 'srv1'), 'KESIN', 'was_plugin']],
+    [[A.was('WASSRV01', 'srv1'), 'KESIN', 'was_plugin']]
   );
   assert.equal(
     kenarlar(g, A.vhost('WEBSRV04', 'IHS', 'baska.ornek.local', 8443)).length,
     0,
-    'port vhost grubunda yok',
+    'port vhost grubunda yok'
   );
   assert.ok(kenarlar(g, A.app('APP4'), 'kopya').some((x) => x.hedef === A.was('WASSRV01', 'srv1')));
 });
@@ -350,26 +350,26 @@ test('IG5 cok adim RP -> WEB: hedef portu dinleyen vhost', () => {
             urun: 'RHA',
             vhostlar: [
               vhostW('dis.ornek.local', '*:443', {
-                hedefler: [{ tur: 'proxy', sema: 'http', host: 'websrv05', port: 80 }],
-              }),
-            ],
-          }),
-        ],
-      },
+                hedefler: [{ tur: 'proxy', sema: 'http', host: 'websrv05', port: 80 }]
+              })
+            ]
+          })
+        ]
+      }
     },
     WEBSRV05: {
       web: {
         durum: 'TAM',
         ipler: [],
-        kurulumlar: [webK({ vhostlar: [vhostW('ic.ornek.local', '*:80')] })],
-      },
-    },
+        kurulumlar: [webK({ vhostlar: [vhostW('ic.ornek.local', '*:80')] })]
+      }
+    }
   });
   const g = grafikKur({ hosts, veri: v });
   const e = kenarlar(g, A.vhost('RPSRV01', 'RHA', 'dis.ornek.local', 443));
   assert.deepEqual(
     e.map((x) => x.hedef),
-    [A.vhost('WEBSRV05', 'IHS', 'ic.ornek.local', 80)],
+    [A.vhost('WEBSRV05', 'IHS', 'ic.ornek.local', 80)]
   );
 });
 
@@ -379,10 +379,10 @@ test('IG6 CELISKI: Server Hub ve config ayni vhost icin farkli JVM', () => {
     sunucu('APPSRV06', {
       jvms: [
         jvm('A6', { ports: [8009], vhosts: [{ host: 'APPSRV06', v: shV, kind: 'EXACT_JVM' }] }),
-        jvm('B6', { ports: [8109] }),
+        jvm('B6', { ports: [8109] })
       ],
-      vhosts: [shV],
-    }),
+      vhosts: [shV]
+    })
   ];
   const v = veri({
     APPSRV06: {
@@ -393,20 +393,20 @@ test('IG6 CELISKI: Server Hub ve config ayni vhost icin farkli JVM', () => {
           webK({
             vhostlar: [
               vhostW('app6.ornek.local', '*:80', {
-                hedefler: [{ tur: 'proxy', sema: 'ajp', host: 'localhost', port: 8109 }],
-              }),
-            ],
-          }),
-        ],
-      },
-    },
+                hedefler: [{ tur: 'proxy', sema: 'ajp', host: 'localhost', port: 8109 }]
+              })
+            ]
+          })
+        ]
+      }
+    }
   });
   const g = grafikKur({ hosts, veri: v });
   const e = kenarlar(g, A.vhost('APPSRV06', 'IHS', 'app6.ornek.local', 80));
   assert.equal(e.length, 2);
   assert.ok(
     e.every((x) => x.durum === 'CELISKI'),
-    JSON.stringify(e.map((x) => x.durum)),
+    JSON.stringify(e.map((x) => x.durum))
   );
   assert.match(e[0].celiski, /Server Hub .*A6.* config .*B6/);
 });
@@ -414,12 +414,12 @@ test('IG6 CELISKI: Server Hub ve config ayni vhost icin farkli JVM', () => {
 test('IG7 baglanti: sahibi bilinen IP -> sunucu cagirir; bilinmeyen IP; loopback', () => {
   const hosts = [
     sunucu('APPSRV07', { ips: [{ ip: '10.0.7.1' }] }),
-    sunucu('CLISRV01', { ips: [{ ip: '10.0.0.21' }] }),
+    sunucu('CLISRV01', { ips: [{ ip: '10.0.0.21' }] })
   ];
   const k8 = kurulum({
     sunucular: [{ ad: 'APP7', grup: 'g', soket_grubu: '', port_ofseti: null }],
     gruplar: [{ ad: 'g', profil: 'p', soket_grubu: 's', port_ofseti: 0 }],
-    soket_gruplari: [sokGrup()],
+    soket_gruplari: [sokGrup()]
   });
   const v = veri({
     APPSRV07: {
@@ -434,13 +434,13 @@ test('IG7 baglanti: sahibi bilinen IP -> sunucu cagirir; bilinmeyen IP; loopback
             uzaklar: [
               { ip: '10.0.0.21', gozlem: 3 },
               { ip: '10.99.0.1', gozlem: 1 },
-              { ip: '127.0.0.1', gozlem: 2 },
-            ],
+              { ip: '127.0.0.1', gozlem: 2 }
+            ]
           },
-          { port: 8009, sahipler: [{ jvm: 'APP7' }], dinleniyor: false, uzaklar: [] },
-        ],
-      },
-    },
+          { port: 8009, sahipler: [{ jvm: 'APP7' }], dinleniyor: false, uzaklar: [] }
+        ]
+      }
+    }
   });
   const g = grafikKur({ hosts, veri: v });
   const jk = A.jvm('APPSRV07', 8, 'APP7');
@@ -459,14 +459,14 @@ test('IG8 ara ve varlik', () => {
   assert.deepEqual(
     s.slice(0, 2).map((x) => x.anahtar),
     ['app:APP1', 'jvm:APP1SRV|8|APP1'],
-    'tam ad once, uygulama once',
+    'tam ad once, uygulama once'
   );
   assert.ok(s.some((x) => x.anahtar === 'app:APP10'));
   assert.deepEqual(ara(g, ''), []);
   const v = varlik(g, 'app:APP1');
   assert.deepEqual(
     v.kenarlar.map((e) => [e.yon, e.tur, e.karsi.anahtar]),
-    [['cikis', 'kopya', 'jvm:APP1SRV|8|APP1']],
+    [['cikis', 'kopya', 'jvm:APP1SRV|8|APP1']]
   );
   assert.ok(v.bilesen.boyut >= 3, 'app -> jvm -> sunucu');
   assert.equal(varlik(g, 'app:YOK'), null);
@@ -479,7 +479,7 @@ test('IG9 capraz dogrulama: UYUM / CELISKI / OLCULMEDI', () => {
     serverName: 'a.ornek.local',
     aliases: '',
     req7d: 0,
-    trafficState: 'NO_RECENT_TRAFFIC',
+    trafficState: 'NO_RECENT_TRAFFIC'
   };
   const shB = {
     product: 'IHS',
@@ -487,7 +487,7 @@ test('IG9 capraz dogrulama: UYUM / CELISKI / OLCULMEDI', () => {
     serverName: 'b.ornek.local',
     aliases: '',
     req7d: 40,
-    trafficState: 'ACTIVE',
+    trafficState: 'ACTIVE'
   };
   const hosts = [
     sunucu('APPSRV09', {
@@ -495,26 +495,26 @@ test('IG9 capraz dogrulama: UYUM / CELISKI / OLCULMEDI', () => {
       jvms: [
         jvm('J1', { ports: [8109], cfgPorts: [8109], cfgPortsAuth: true }),
         jvm('J2', { ports: [9999] }),
-        jvm('J3', { ports: [8209], running: false }),
+        jvm('J3', { ports: [8209], running: false })
       ],
       web: [{ product: 'IHS', running: true, runningKnown: true }],
       vhosts: [
         shA,
         shB,
-        { product: 'IHS', listen: '*:81', serverName: 'yalnizsh.ornek.local', aliases: '' },
+        { product: 'IHS', listen: '*:81', serverName: 'yalnizsh.ornek.local', aliases: '' }
       ],
-      ips: [{ ip: '10.0.0.5' }],
+      ips: [{ ip: '10.0.0.5' }]
     }),
-    sunucu('ESKISRV', { scanDate: '2026-10-01' }),
+    sunucu('ESKISRV', { scanDate: '2026-10-01' })
   ];
   const k8 = kurulum({
     sunucular: [
       { ad: 'J1', grup: 'g', soket_grubu: '', port_ofseti: 100 },
       { ad: 'J2', grup: 'g', soket_grubu: '', port_ofseti: 200 },
-      { ad: 'J3', grup: 'g', soket_grubu: '', port_ofseti: 300 },
+      { ad: 'J3', grup: 'g', soket_grubu: '', port_ofseti: 300 }
     ],
     gruplar: [{ ad: 'g', profil: 'p', soket_grubu: 's', port_ofseti: 0 }],
-    soket_gruplari: [sokGrup('s', { soketler: { ajp: 8009 } })],
+    soket_gruplari: [sokGrup('s', { soketler: { ajp: 8009 } })]
   });
   const v = veri({
     APPSRV09: {
@@ -528,27 +528,27 @@ test('IG9 capraz dogrulama: UYUM / CELISKI / OLCULMEDI', () => {
             calisiyor: false,
             vhostlar: [
               vhostW('a.ornek.local', '10.0.0.5:443', { log: { durum: 'OLCULDU', gercek_7g: 5 } }),
-              vhostW('b.ornek.local', '10.9.9.9:80', { log: { durum: 'KISMI', gercek_7g: 0 } }),
-            ],
-          }),
-        ],
+              vhostW('b.ornek.local', '10.9.9.9:80', { log: { durum: 'KISMI', gercek_7g: 0 } })
+            ]
+          })
+        ]
       },
       baglanti: {
         durum: 'OLCULDU',
         portlar: [
           { port: 8109, dinleniyor: true, uzaklar: [] },
-          { port: 8309, dinleniyor: true, uzaklar: [] },
-        ],
-      },
+          { port: 8309, dinleniyor: true, uzaklar: [] }
+        ]
+      }
     },
-    ESKISRV: { taranma: '2026-11-07T00:00:00.000Z' },
+    ESKISRV: { taranma: '2026-11-07T00:00:00.000Z' }
   });
   v.ipEnvanteri = {
     okunamadi: false,
     satirlar: [
       { host: 'APPSRV09', ip: '10.0.0.5' },
-      { host: 'APPSRV09', ip: '10.0.0.77' },
-    ],
+      { host: 'APPSRV09', ip: '10.0.0.77' }
+    ]
   };
   const g = grafikKur({ hosts, veri: v });
   const d = dogrula(g, { veri: v });
@@ -557,12 +557,12 @@ test('IG9 capraz dogrulama: UYUM / CELISKI / OLCULMEDI', () => {
   assert.equal(
     kod(A.jvm('APPSRV09', 8, 'J2'), 'PORT_UYUMU').durum,
     'CELISKI',
-    'Server Hub 9999, xml 8209',
+    'Server Hub 9999, xml 8209'
   );
   assert.equal(
     kod(A.jvm('APPSRV09', 8, 'J3'), 'CALISMA_DINLEME').durum,
     'CELISKI',
-    'kapali ama dinleniyor',
+    'kapali ama dinleniyor'
   );
   assert.equal(kod(A.jvm('APPSRV09', 8, 'J1'), 'CALISMA_DINLEME').durum, 'UYUM');
   const va = A.vhost('APPSRV09', 'IHS', 'a.ornek.local', 443);
@@ -582,7 +582,7 @@ test('IG9 capraz dogrulama: UYUM / CELISKI / OLCULMEDI', () => {
   // Faz A yoksa PORT_UYUMU OLCULMEDI (dogrulandi SAYILMAZ)
   const g2 = grafikKur({
     hosts: [sunucu('X', { jvms: [jvm('J', { ports: [1] })] })],
-    veri: veri({}),
+    veri: veri({})
   });
   assert.equal(dogrula(g2, { veri: veri({}) }).get(A.jvm('X', 8, 'J'))[0].durum, 'OLCULMEDI');
 });
@@ -598,23 +598,23 @@ test('IG10 HIZ: 3000 sunucu <= 1,5 sn', () => {
       serverName: `app${i}.ornek.local`,
       aliases: '',
       req7d: i % 3,
-      trafficState: 'ACTIVE',
+      trafficState: 'ACTIVE'
     };
     hosts.push(
       sunucu(h, {
         jvms: [jvm(`APP${i}`, { ports: [8109], vhosts: [{ host: h, v: shV, kind: 'EXACT_JVM' }] })],
         vhosts: [shV],
         web: [{ product: 'IHS', running: true, runningKnown: true }],
-        ips: [{ ip: `10.1.${i >> 8}.${i & 255}` }],
-      }),
+        ips: [{ ip: `10.1.${i >> 8}.${i & 255}` }]
+      })
     );
     hv[h] = {
       jboss: [
         kurulum({
           sunucular: [{ ad: `APP${i}`, grup: 'g', soket_grubu: '', port_ofseti: 100 }],
           gruplar: [{ ad: 'g', profil: 'p', soket_grubu: 's', port_ofseti: 0 }],
-          soket_gruplari: [sokGrup()],
-        }),
+          soket_gruplari: [sokGrup()]
+        })
       ],
       web: {
         durum: 'TAM',
@@ -624,12 +624,12 @@ test('IG10 HIZ: 3000 sunucu <= 1,5 sn', () => {
             vhostlar: [
               vhostW(`app${i}.ornek.local`, `10.1.${i >> 8}.${i & 255}:80`, {
                 hedefler: [{ tur: 'proxy', sema: 'ajp', host: 'localhost', port: 8109 }],
-                log: { durum: 'OLCULDU', gercek_7g: i % 3 },
-              }),
-            ],
-          }),
-        ],
-      },
+                log: { durum: 'OLCULDU', gercek_7g: i % 3 }
+              })
+            ]
+          })
+        ]
+      }
     };
   }
   const v = veri(hv);
@@ -641,7 +641,7 @@ test('IG10 HIZ: 3000 sunucu <= 1,5 sn', () => {
   assert.ok(ms <= 1500, `grafik + dogrulama ${ms.toFixed(0)} ms`);
   assert.equal(
     g.kenarlar.filter((e) => e.tur === 'yonlendirir' && e.durum === 'DOGRULANDI').length,
-    3000,
+    3000
   );
 });
 
@@ -655,7 +655,7 @@ test('IG11 onbellek: ayni degerlendirmede yeniden kurulmaz; tek ucus; veri bayat
       okuma++;
       return veri({});
     },
-    simdi: () => simdi,
+    simdi: () => simdi
   });
   const [r1, r2] = await Promise.all([hesap(false), hesap(false)]);
   assert.equal(okuma, 1, 'tek ucus');
@@ -667,7 +667,7 @@ test('IG11 onbellek: ayni degerlendirmede yeniden kurulmaz; tek ucus; veri bayat
   assert.equal(okuma, 2, 'veri bayatladi');
   const yok = await iliskiHesabiKur({
     getAssessment: async () => ({ tableMissing: true }),
-    iliskiVerisi: async () => veri({}),
+    iliskiVerisi: async () => veri({})
   })(false);
   assert.equal(yok.grafik, null);
 });
@@ -690,14 +690,14 @@ test('IG12 iliski verisi: kucuk projeksiyon; NULL kolon olculmedi; IP envanteri 
             server_name: 'a',
             adres: ['*:80'],
             hedefler: [
-              { tur: 'proxy', sema: 'ajp', host: 'x', port: 8009, dosya: '/cok/uzun/yol' },
+              { tur: 'proxy', sema: 'ajp', host: 'x', port: 8009, dosya: '/cok/uzun/yol' }
             ],
             loglar: [{ durum: 'OLCULDU', gercek_7g: 3, ilk_yollar: [{ yol: '/a', n: 3 }] }],
-            buyuk: 'x'.repeat(10000),
-          },
-        ],
-      },
-    ],
+            buyuk: 'x'.repeat(10000)
+          }
+        ]
+      }
+    ]
   };
   require.cache[DB] = {
     id: DB,
@@ -712,11 +712,11 @@ test('IG12 iliski verisi: kucuk projeksiyon; NULL kolon olculmedi; IP envanteri 
             xml_ozeti: null,
             web_ozeti: JSON.stringify(web),
             baglanti_ozeti: null,
-            was_ozeti: null,
-          },
-        ],
-      }),
-    },
+            was_ozeti: null
+          }
+        ]
+      })
+    }
   };
   require.cache[INV] = {
     id: INV,
@@ -725,8 +725,8 @@ test('IG12 iliski verisi: kucuk projeksiyon; NULL kolon olculmedi; IP envanteri 
     exports: {
       query: async () => {
         throw new Error('yok');
-      },
-    },
+      }
+    }
   };
   delete require.cache[require.resolve('../iliski-verisi.cjs')];
   try {
@@ -738,7 +738,7 @@ test('IG12 iliski verisi: kucuk projeksiyon; NULL kolon olculmedi; IP envanteri 
     const vv = h.web.kurulumlar[0].vhostlar[0];
     assert.ok(
       !('buyuk' in vv) && !('dosya' in vv.hedefler[0]) && !('ilk_yollar' in vv.log),
-      'projeksiyon yalniz gerekenleri tasir',
+      'projeksiyon yalniz gerekenleri tasir'
     );
     assert.equal(h.web.kurulumlar[0].hata_sayisi, 1);
     assert.equal(v.ipEnvanteri.okunamadi, true);
@@ -755,7 +755,7 @@ test('IG13 IP sahipligi yalniz Faz W ip addr listesinden de kurulur', () => {
     nesil: '7',
     sunucular: [{ ad: 'APPX1', grup: 'g', soket_grubu: '', port_ofseti: null }],
     gruplar: [{ ad: 'g', profil: 'p', soket_grubu: 's', port_ofseti: 0 }],
-    soket_gruplari: [sokGrup()],
+    soket_gruplari: [sokGrup()]
   });
   const v = veri({
     APPX: { jboss: [k7], web: { durum: 'WEB_YOK', ipler: ['10.5.5.5'], kurulumlar: [] } },
@@ -766,16 +766,16 @@ test('IG13 IP sahipligi yalniz Faz W ip addr listesinden de kurulur', () => {
         kurulumlar: [
           webK({
             workers: [{ ad: 'w', tur: 'ajp13', host: '10.5.5.5', port: 8009, uyeler: [] }],
-            vhostlar: [vhostW('x.ornek.local', '*:80', { jk: ['w'] })],
-          }),
-        ],
-      },
-    },
+            vhostlar: [vhostW('x.ornek.local', '*:80', { jk: ['w'] })]
+          })
+        ]
+      }
+    }
   });
   const g = grafikKur({ hosts, veri: v });
   assert.deepEqual(
     kenarlar(g, A.vhost('WEBX', 'IHS', 'x.ornek.local', 80)).map((e) => e.hedef),
-    [A.jvm('APPX', 7, 'APPX1')],
+    [A.jvm('APPX', 7, 'APPX1')]
   );
 });
 
@@ -796,25 +796,25 @@ test('IG14 sunucu adi: UE FQDN / kisa ayni sunucu; IPv4 adi kisaltilmaz; UE sunu
     web_ozeti: JSON.stringify({
       durum: 'WEB_YOK',
       ipler: { durum: 'OLCULDU', liste: [{ ip }] },
-      kurulumlar: [],
+      kurulumlar: []
     }),
     baglanti_ozeti: null,
-    was_ozeti: null,
+    was_ozeti: null
   });
   const oku = async (rows) => {
     require.cache[DB] = {
       id: DB,
       filename: DB,
       loaded: true,
-      exports: { query: async () => ({ rows }) },
+      exports: { query: async () => ({ rows }) }
     };
     require.cache[INV] = {
       id: INV,
       filename: INV,
       loaded: true,
       exports: {
-        query: async () => ({ recordset: [{ host: 'appsrv01.ornek.local', ip: '10.0.1.1' }] }),
-      },
+        query: async () => ({ recordset: [{ host: 'appsrv01.ornek.local', ip: '10.0.1.1' }] })
+      }
     };
     delete require.cache[require.resolve('../iliski-verisi.cjs')];
     try {
@@ -828,7 +828,7 @@ test('IG14 sunucu adi: UE FQDN / kisa ayni sunucu; IPv4 adi kisaltilmaz; UE sunu
     satir('appsrv01.ornek.local', '2026-11-05 01:00:00'),
     satir('APPSRV01', '2026-11-07 01:00:00'),
     satir('10.1.1.5', '2026-11-07 01:00:00', '10.1.1.5'),
-    satir('10.1.1.6', '2026-11-07 01:00:00', '10.1.1.6'),
+    satir('10.1.1.6', '2026-11-07 01:00:00', '10.1.1.6')
   ];
   for (const rows of [eskiOnce, [...eskiOnce].reverse()]) {
     const v = await oku(rows);
@@ -870,7 +870,9 @@ test('IG15 iliski verisi partili okunur: once (host, kosu, bayt) listesi, agir k
             sorgular.push({ tur: 'liste', sql });
             return { rows: liste };
           }
-          if (agirHata) throw new Error(agirHata);
+          if (agirHata) {
+            throw new Error(agirHata);
+          }
           const istenen = JSON.parse(params[0]);
           sorgular.push({ tur: 'agir', sql, istenen });
           return {
@@ -880,17 +882,17 @@ test('IG15 iliski verisi partili okunur: once (host, kosu, bayt) listesi, agir k
               xml_ozeti: null,
               web_ozeti: null,
               baglanti_ozeti: null,
-              was_ozeti: null,
-            })),
+              was_ozeti: null
+            }))
           };
-        },
-      },
+        }
+      }
     };
     require.cache[INV] = {
       id: INV,
       filename: INV,
       loaded: true,
-      exports: { query: async () => ({ recordset: [] }) },
+      exports: { query: async () => ({ recordset: [] }) }
     };
     delete require.cache[require.resolve('../iliski-verisi.cjs')];
     try {
@@ -912,7 +914,7 @@ test('IG15 iliski verisi partili okunur: once (host, kosu, bayt) listesi, agir k
   assert.ok(!/_ozeti/.test(listeKolonlari), 'liste sorgusu agir kolon cekmez (yalniz boyutu)');
   assert.deepEqual(
     agir.map((s) => s.istenen.length),
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1]
   );
   assert.match(agir[0].sql, /OPENJSON\(\$1\)/);
   assert.deepEqual(agir[0].istenen[0], { h: 'SRV0001', k: 7 });
@@ -921,12 +923,12 @@ test('IG15 iliski verisi partili okunur: once (host, kosu, bayt) listesi, agir k
   const b = await oku([h(1, MB), h(2, MB), h(3, 40 * MB), h(4, MB)]);
   assert.deepEqual(
     b.sorgular.filter((s) => s.tur === 'agir').map((s) => s.istenen.map((x) => x.h)),
-    [['SRV0001', 'SRV0002'], ['SRV0003'], ['SRV0004']],
+    [['SRV0001', 'SRV0002'], ['SRV0003'], ['SRV0004']]
   );
   const c = await oku(Array.from({ length: 1200 }, (_, i) => h(i, 100)));
   assert.deepEqual(
     c.sorgular.filter((s) => s.tur === 'agir').map((s) => s.istenen.length),
-    [500, 500, 200],
+    [500, 500, 200]
   );
   assert.equal(c.v.hostlar.size, 1200);
 

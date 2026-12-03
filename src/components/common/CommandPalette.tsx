@@ -26,16 +26,16 @@ const META: Record<string, { description: string; keywords?: string }> = {
   Telnet: { description: 'Bağlantı (ip/port) testi', keywords: 'telnet port baglanti test' },
   'Self Service': {
     description: 'Ansible servis istekleri',
-    keywords: 'ansible servis self otomasyon',
+    keywords: 'ansible servis self otomasyon'
   },
   Ansible: { description: 'Template ve job yönetimi', keywords: 'playbook template awx' },
   Performance: {
     description: 'Dynatrace/Instana metrikler',
-    keywords: 'dynatrace instana metric alarm',
+    keywords: 'dynatrace instana metric alarm'
   },
   'AI Analist': { description: 'AI destekli analiz sohbeti', keywords: 'ai analist llm' },
   Nöbet: { description: 'Nöbet çizelgesi', keywords: 'nobet roster' },
-  Admin: { description: 'Sistem yönetimi', keywords: 'admin yonetim' },
+  Admin: { description: 'Sistem yönetimi', keywords: 'admin yonetim' }
 };
 
 const PAGES: PaletteItem[] = PAGE_ELEMENTS.map((p) => ({
@@ -43,7 +43,7 @@ const PAGES: PaletteItem[] = PAGE_ELEMENTS.map((p) => ({
   label: p.label,
   to: p.route,
   description: META[p.id]?.description ?? '',
-  keywords: META[p.id]?.keywords,
+  keywords: META[p.id]?.keywords
 }));
 
 export function CommandPalette() {
@@ -100,7 +100,9 @@ export function CommandPalette() {
     }
   }
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!open || typeof document === 'undefined') {
+    return null;
+  }
 
   // Kendine özgü "üstte hizalı" (pt-[15vh]) konumlandırma korunur — merkezde
   // hizalanan diğer modallerden farklı, bilinçli bir tasarım tercihi. Yalnızca
@@ -194,6 +196,6 @@ export function CommandPalette() {
         </div>
       </div>
     </ArkaPlan>,
-    document.body,
+    document.body
   );
 }

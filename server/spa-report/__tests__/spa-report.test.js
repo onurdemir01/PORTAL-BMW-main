@@ -24,14 +24,14 @@ const satir = (o) => ({
   location_path: '/x/',
   host: 'ORNGXP40',
   vhost: 'GLOMO-PROD.conf',
-  ...o,
+  ...o
 });
 
 test('AR1: ayni tanim mirror sunucularda TEKRAR ETMEZ, sunucular toplanir', () => {
   // Prod'da ayni vhost 4-8 nginx'te durur. Tekillestirmezsek ekip ayni uygulamayi
   // sekiz kez gorur ve listeyi okuyamaz.
   const r = buildSpaReport({
-    rows: [satir({ host: 'ORNGXP40' }), satir({ host: 'ORNGXP41' }), satir({ host: 'ORNGXP48' })],
+    rows: [satir({ host: 'ORNGXP40' }), satir({ host: 'ORNGXP41' }), satir({ host: 'ORNGXP48' })]
   });
   assert.equal(r.rows.length, 1);
   assert.deepEqual(r.rows[0].hosts, ['ORNGXP40', 'ORNGXP41', 'ORNGXP48']);
@@ -39,11 +39,11 @@ test('AR1: ayni tanim mirror sunucularda TEKRAR ETMEZ, sunucular toplanir', () =
 
 test('AR2: yalniz PROD; baska ortamlar rapora GIRMEZ', () => {
   const r = buildSpaReport({
-    rows: [satir({}), satir({ env: 'TEST', application: 'y-app-v1' })],
+    rows: [satir({}), satir({ env: 'TEST', application: 'y-app-v1' })]
   });
   assert.deepEqual(
     r.rows.map((x) => x.application),
-    ['x-app-v1'],
+    ['x-app-v1']
   );
 });
 
@@ -67,11 +67,11 @@ test('AR4: OLCUM ile BEYAN ayri tasinir ve biri digerini EZMEZ', () => {
       sampled: false,
       lastSeen: null,
       hosts: 4,
-      unknownHosts: 0,
+      unknownHosts: 0
     }),
     beyanlar: new Map([
-      ['ns1-prod/x-app-v1', { inUse: 'yes', inUseBy: 'onur', note: 'yilda bir kosar' }],
-    ]),
+      ['ns1-prod/x-app-v1', { inUse: 'yes', inUseBy: 'onur', note: 'yilda bir kosar' }]
+    ])
   });
   const row = r.rows[0];
   assert.equal(row.traffic.state, 'idle', 'olcum beyanla degistirilmis');
@@ -90,16 +90,16 @@ test('AR6: servis ozetinde beyan BEKLEYEN sayisi gorunur', () => {
     rows: [
       satir({ application: 'a-app-v1' }),
       satir({ application: 'b-app-v1' }),
-      satir({ service: 'WEBFORMS', application: 'c-app-v1' }),
+      satir({ service: 'WEBFORMS', application: 'c-app-v1' })
     ],
-    beyanlar: new Map([['ns1-prod/a-app-v1', { inUse: 'yes' }]]),
+    beyanlar: new Map([['ns1-prod/a-app-v1', { inUse: 'yes' }]])
   });
   const glomo = r.services.find((s) => s.service === 'GLOMO');
   assert.equal(glomo.apps, 2);
   assert.equal(glomo.declared, 1, 'beyan sayisi yanlis - ekip "ne kadari bekliyor" goremiyor');
   assert.ok(
     r.services.some((s) => s.service === 'WEBFORMS'),
-    'servisler ayri ayri listelenmiyor',
+    'servisler ayri ayri listelenmiyor'
   );
 });
 
@@ -109,13 +109,13 @@ test('AR7: uc sozlesmesi - beyan TEK ALANDIR ve kim yazdigi kaydedilir', () => {
       .readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8')
       .split('\n')
       .filter((l) => !l.trim().startsWith('//'))
-      .join('\n'),
+      .join('\n')
   );
   // AYNI ALAN: SPA Tasimalari'nin tablosuna yazilir, ikinci bir tablo acilmaz.
   assert.match(
     src,
     /nginx_migration_tracking/,
-    'beyan ayri bir yere yaziliyor - iki ekranda iki cevap olur',
+    'beyan ayri bir yere yaziliyor - iki ekranda iki cevap olur'
   );
   // Okuma group_id'ye BAKMAZ: ayni uygulamanin tasima satiri varsa o beyan gorunmeli.
   assert.match(src, /ORDER BY updated_at ASC/, 'en yeni beyanin kazandigi garanti degil');
@@ -123,7 +123,7 @@ test('AR7: uc sozlesmesi - beyan TEK ALANDIR ve kim yazdigi kaydedilir', () => {
   assert.match(
     src,
     /SELECT TOP 1 group_id FROM nginx_migration_tracking/,
-    'mevcut satir aranmiyor',
+    'mevcut satir aranmiyor'
   );
   // KIM yazdi: beyan bir olcum degil, ifadedir - kimin soyledigi bilinmeden degeri olmaz.
   assert.match(src, /in_use_by = \$4/, 'beyani kimin yazdigi kaydedilmiyor');
@@ -144,13 +144,13 @@ test('AR8: sayfa UC YERDE de kayitli (menu sessizce dusmesin)', () => {
   assert.match(
     oku('src/config/elements.ts'),
     /itemIds: \['ArkSpaRaporu', 'ArkIntranetSpa'\]/,
-    'NAV_GROUPS',
+    'NAV_GROUPS'
   );
   assert.match(oku('src/App.tsx'), /path='\/ark-spa\/spa-raporu'/, 'App.tsx route');
   assert.match(
     oku('src/App.tsx'),
     /path='\/ark-spa-raporu' element=\{<Navigate to='\/ark-spa\/spa-raporu'/,
-    'eski adres yonlendirilmiyor',
+    'eski adres yonlendirilmiyor'
   );
   assert.match(oku('server/index.cjs'), /spa-report/, 'sunucu modulu baglanmamis');
 });
@@ -164,7 +164,7 @@ test('AR8b: kaldirilan Glomo Gecis Plani sayfasi geri gelmez, eski menu kaydi ac
   assert.match(
     setup,
     /async function removeRetiredPages\(pool\) \{[\s\S]*?for \(const key of \[[^\]]*'ArkGlomoGecis'[^\]]*\]\)[\s\S]*?DELETE FROM portal_element_visibility WHERE element_key = @k[\s\S]*?DELETE FROM portal_elements WHERE element_key = @k/,
-    'menu temizligi yok',
+    'menu temizligi yok'
   );
   assert.match(setup, /await removeRetiredPages\(pool\);/, 'menu temizligi cagrilmiyor');
   assert.doesNotMatch(setup, /DROP TABLE spa_gecis_|DELETE FROM spa_gecis_/, 'veri silinmemeli');
@@ -184,7 +184,7 @@ const ekran = () =>
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, ' ')
       .split(chr10)
       .filter((l) => !l.trim().startsWith('//'))
-      .join(chr10),
+      .join(chr10)
   );
 const chr10 = String.fromCharCode(10);
 
@@ -199,16 +199,17 @@ test('AR9: kolon sirasi - Location, Ekip Beyanindan HEMEN SONRA', () => {
     'Namespace',
     'Ekip',
     'Yük Durumu',
-    'Açıklama',
+    'Açıklama'
   ];
   const yerler = sira.map((b) => src.indexOf(`>${b}</th>`));
   for (let i = 0; i < sira.length; i += 1) {
     assert.ok(yerler[i] >= 0, `"${sira[i]}" basligi yok`);
-    if (i)
+    if (i) {
       assert.ok(
         yerler[i] > yerler[i - 1],
-        `kolon sirasi bozuk: "${sira[i]}" "${sira[i - 1]}"nden once geliyor`,
+        `kolon sirasi bozuk: "${sira[i]}" "${sira[i - 1]}"nden once geliyor`
       );
+    }
   }
   // BASLIK ile HUCRE sirasi ayni olmali: yalniz basligi tasimak veriyi yanlis sutuna yazar.
   const govde = src.slice(src.indexOf('satirlar.map'));
@@ -242,11 +243,11 @@ test('AR10: "olculemedi" ipucu jargonla degil OLAN BITENLE anlatilir', () => {
 //   2. yanit gelince EKRAN ayni uygulamanin TUM satirlarini guncelliyordu
 const SPA_UI = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'components', 'ArkSpaRaporuPage.tsx'),
-  'utf8',
+  'utf8'
 );
 const SPA_API = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'api', 'arkSpaApi.ts'),
-  'utf8',
+  'utf8'
 );
 const SPA_IDX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 
@@ -257,7 +258,7 @@ const satirlar3 = [
     application: 'app-v1',
     namespace: 'ns-prod',
     location_path: '/a/',
-    host: 'H1',
+    host: 'H1'
   },
   {
     service: 'GLOMO',
@@ -265,7 +266,7 @@ const satirlar3 = [
     application: 'app-v1',
     namespace: 'ns-prod',
     location_path: '/b/',
-    host: 'H1',
+    host: 'H1'
   },
   {
     service: 'GLOMO',
@@ -273,21 +274,21 @@ const satirlar3 = [
     application: 'app-v1',
     namespace: 'ns-prod',
     location_path: '/c/',
-    host: 'H1',
-  },
+    host: 'H1'
+  }
 ];
 
 test('LB1 location beyani YALNIZ o satiri etkiler; otekiler uygulamadan devralir', () => {
   const beyanlar = new Map([
     ['ns-prod/app-v1', { inUse: 'yes', inUseBy: 'uyg', note: 'uygulama geneli' }],
-    ['ns-prod/app-v1\u0000/b/', { inUse: 'no', inUseBy: 'loc', note: 'bu location' }],
+    ['ns-prod/app-v1\u0000/b/', { inUse: 'no', inUseBy: 'loc', note: 'bu location' }]
   ]);
   const r = buildSpaReport({
     rows: satirlar3,
     beyanlar,
     trafficOf: () => null,
     ekipOf: () => ['EKIP-A'],
-    env: 'PROD',
+    env: 'PROD'
   });
   const by = Object.fromEntries(r.rows.map((x) => [x.location, x]));
   assert.equal(by['/b/'].inUse, 'no', 'location beyani gecmiyor');
@@ -305,7 +306,7 @@ test('LB2 hic beyan yoksa inUseScope null (uydurma beyan yok)', () => {
     beyanlar: new Map(),
     trafficOf: () => null,
     ekipOf: () => [],
-    env: 'PROD',
+    env: 'PROD'
   });
   for (const x of r.rows) {
     assert.equal(x.inUse, null);
@@ -319,7 +320,7 @@ test('LB3 ekran istegi LOCATION gonderiyor', () => {
   assert.match(
     SPA_UI.slice(i, i + 300),
     /location: r\.location,/,
-    'istek location TASIMIYOR - sunucu uygulama satirina yazar ve hata geri gelir',
+    'istek location TASIMIYOR - sunucu uygulama satirina yazar ve hata geri gelir'
   );
   assert.match(SPA_API, /location: string;/, 'API tipi location almiyor');
 });
@@ -327,13 +328,13 @@ test('LB3 ekran istegi LOCATION gonderiyor', () => {
 test('LB4 ekran YALNIZ o satiri guncelliyor (uygulama geneli DEGIL)', () => {
   assert.ok(
     !/x\.namespace === r\.namespace && x\.application === r\.application/.test(SPA_UI),
-    'yanit gelince ayni uygulamanin TUM satirlari guncelleniyor - hatanin ikinci yarisi',
+    'yanit gelince ayni uygulamanin TUM satirlari guncelleniyor - hatanin ikinci yarisi'
   );
   assert.match(SPA_UI, /satirAnahtari\(x\) === k/, 'satir anahtari location icermiyor olabilir');
   assert.match(
     SPA_UI,
     /const satirAnahtari = \(r: ArkSatir\) =>[^\n]*r\.location/,
-    'satir anahtari location TASIMIYOR',
+    'satir anahtari location TASIMIYOR'
   );
 });
 
@@ -356,7 +357,7 @@ test('SF1 ekip suzgeci var ve "bilinmiyor" AYRI secenek', () => {
   assert.match(
     SPA_UI.slice(i, i + 260),
     /data\?\.rows \|\| \[\]/,
-    'ekip listesi suzulmus satirlardan',
+    'ekip listesi suzulmus satirlardan'
   );
 });
 
@@ -369,6 +370,6 @@ test('SF2 yuk suzgeci UC durumu AYRI tutuyor ("olcum yok" != "yuk almiyor")', ()
   assert.match(
     SPA_UI.slice(i, i + 200),
     /r\.traffic \? r\.traffic\.state : 'none'/,
-    'olcumu olmayan satir "yuk almiyor" ile ayni kefeye konmus',
+    'olcumu olmayan satir "yuk almiyor" ile ayni kefeye konmus'
   );
 });

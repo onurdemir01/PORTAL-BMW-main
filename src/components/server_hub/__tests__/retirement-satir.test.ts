@@ -12,7 +12,7 @@ import {
   hedefteCanliIs,
   sonrakiAdim,
   webSonuclari,
-  type SatirBaglami,
+  type SatirBaglami
 } from '@/components/server_hub/retirementSatir';
 import { retirementAdimi } from '@/components/server_hub/retirementAdim';
 
@@ -40,7 +40,7 @@ const hedef = (status: RtTargetStatus, o: Partial<RtTarget> = {}): RtTarget => (
   windowEnd: null,
   webSonuc: null,
   detail: null,
-  ...o,
+  ...o
 });
 const web = (status: string, o: Partial<RtWeb2> = {}): RtWeb2 => ({
   host: 'ORJBWP01',
@@ -50,14 +50,14 @@ const web = (status: string, o: Partial<RtWeb2> = {}): RtWeb2 => ({
   status,
   jobId: 5,
   message: null,
-  ...o,
+  ...o
 });
 const k: SatirBaglami = {
   kayitKapali: false,
   kayitIptal: false,
   effectiveDeleteAt: '2026-11-10',
   saat: '23:00',
-  bugun: new Date('2026-11-01T10:00:00Z'),
+  bugun: new Date('2026-11-01T10:00:00Z')
 };
 const TUM: RtTargetStatus[] = [
   'pending',
@@ -72,7 +72,7 @@ const TUM: RtTargetStatus[] = [
   'active',
   'rollback_failed',
   'failed',
-  'skipped',
+  'skipped'
 ];
 
 describe('retirementSatir', () => {
@@ -82,9 +82,9 @@ describe('retirementSatir', () => {
         hedef(s, {
           scheduledAt: '2026-11-02T20:00:00Z',
           deletedAt: s === 'deleted' ? '2026-11-03T21:00:00Z' : null,
-          rolledBackAt: '2026-11-01T09:00:00Z',
+          rolledBackAt: '2026-11-01T09:00:00Z'
         }),
-        k,
+        k
       );
       expect(r.metin.trim().length, s).toBeGreaterThan(5);
       expect(r.metin, s).not.toMatch(/^Durum: /);
@@ -93,46 +93,47 @@ describe('retirementSatir', () => {
       sonrakiAdim(
         hedef('stop_scheduled', {
           scheduledAt: '2026-11-02T20:00:00Z',
-          windowEnd: '2026-11-02T23:00:00Z',
+          windowEnd: '2026-11-02T23:00:00Z'
         }),
-        k,
-      ).metin,
+        k
+      ).metin
     ).toMatch(/^STOP .+ – .+ OCO penceresinde başlar$/);
   });
 
   it('RS2 ton tablosu', () => {
     const t = (st: RtTargetStatus, o: Partial<RtTarget> = {}, kk: Partial<SatirBaglami> = {}) =>
       sonrakiAdim(hedef(st, o), { ...k, ...kk });
-    for (const s of ['failed', 'planned', 'pending', 'rollback_failed'] as RtTargetStatus[])
+    for (const s of ['failed', 'planned', 'pending', 'rollback_failed'] as RtTargetStatus[]) {
       expect(t(s).ton, s).toBe('aksan');
+    }
     expect(t('failed').metin).toMatch(/İş çıktısında inceleyin/);
     // YARIM STOP: vhost kalkti ama JBoss durmadi.
     expect(t('failed', { webSonuc: [web('ok')] })).toEqual({
       metin: expect.stringMatching(/vhost kaldırıldı ama JBoss durmadı/),
-      ton: 'uyari',
+      ton: 'uyari'
     });
     expect(t('stopped', {}, { kayitIptal: true, kayitKapali: true })).toEqual({
       metin: expect.stringMatching(/DURDURULMUŞ kaldı/),
-      ton: 'uyari',
+      ton: 'uyari'
     });
     expect(t('stopped', { webSonuc: [web('failed')] })).toEqual({
       metin: 'Sıradaki: web adımını yeniden deneyin',
-      ton: 'aksan',
+      ton: 'aksan'
     });
     expect(t('stopped', { deleteNowAt: '2026-11-01T08:00:00Z' }).ton).toBe('uyari');
     expect(t('stopped', {}, { kayitAtladi: '2026-11-01T08:00:00Z' }).metin).toMatch(
-      /^Silme sırada/,
+      /^Silme sırada/
     );
     expect(t('stopped')).toEqual({
       metin: expect.stringMatching(/ 23:00 · 9 gün kaldı$/),
-      ton: 'notr',
+      ton: 'notr'
     });
     expect(t('stopped', {}, { effectiveDeleteAt: '2026-11-01' })).toEqual({
       metin: 'Silme BUGÜN 23:00',
-      ton: 'uyari',
+      ton: 'uyari'
     });
     expect(t('stopped', {}, { effectiveDeleteAt: '2026-10-30' }).metin).toMatch(
-      /^Silme günü geçti/,
+      /^Silme günü geçti/
     );
     expect(t('stopped', {}, { effectiveDeleteAt: null }).metin).toBe('Silme tarihi yok');
     for (const s of [
@@ -142,20 +143,21 @@ describe('retirementSatir', () => {
       'rolling_back',
       'deleted',
       'skipped',
-      'active',
-    ] as RtTargetStatus[])
+      'active'
+    ] as RtTargetStatus[]) {
       expect(t(s).ton, s).toBe('notr');
+    }
     // Kayit kapaliyken baslat / onayla "sıradaki" denmez.
     expect(t('pending', {}, { kayitKapali: true })).toEqual({
       metin: 'Kayıt kapalı · bu hedefte işlem yapılmaz',
-      ton: 'notr',
+      ton: 'notr'
     });
     // Atlanan hedef yeniden alinabilir (BASLATILABILIR): metin dugmeyi soyler; kayit kapaliyken dugme yok.
     expect(t('skipped').metin).toBe(
-      'Kayıttan çıkarıldı — işlem yapılmaz; yeniden almak için “Retirement’ı başlat”',
+      'Kayıttan çıkarıldı — işlem yapılmaz; yeniden almak için “Retirement’ı başlat”'
     );
     expect(t('skipped', {}, { kayitKapali: true }).metin).toBe(
-      'Kayıttan çıkarıldı · işlem yapılmaz',
+      'Kayıttan çıkarıldı · işlem yapılmaz'
     );
   });
 
@@ -165,14 +167,16 @@ describe('retirementSatir', () => {
         const adim = retirementAdimi(s, kayitKapali);
         const metin = sonrakiAdim(
           hedef(s, { scheduledAt: '2026-11-02T20:00:00Z', rolledBackAt: '2026-11-01T09:00:00Z' }),
-          { ...k, kayitKapali },
+          { ...k, kayitKapali }
         ).metin;
-        if (adim.tur === 'baslat')
+        if (adim.tur === 'baslat') {
           expect(metin, `${s}/${kayitKapali}`).not.toMatch(/işlem yapılmaz$/);
-        if (adim.tur === 'yok' && kayitKapali)
+        }
+        if (adim.tur === 'yok' && kayitKapali) {
           expect(metin, `${s}/${kayitKapali}`).not.toMatch(
-            /^Sıradaki: (Retirement’ı başlat|sonucu gör)/,
+            /^Sıradaki: (Retirement’ı başlat|sonucu gör)/
           );
+        }
       }
     }
   });
@@ -181,25 +185,25 @@ describe('retirementSatir', () => {
     const ws = [
       web('ok', { host: 'GBA' }),
       web('failed', { host: 'GBB', serverName: 'CRM.BMW.DE' }),
-      web('skip', { host: ' gba', serverName: ' CRM.bmw.de ' }),
+      web('skip', { host: ' gba', serverName: ' CRM.bmw.de ' })
     ];
     expect(webSonuclari(ws, 'gba', 'crm.BMW.de').map((x) => x.i)).toEqual([0, 2]);
     expect(webSonuclari(ws, 'GBB', 'crm.bmw.de').map((x) => [x.i, x.w.status])).toEqual([
-      [1, 'failed'],
+      [1, 'failed']
     ]);
     expect(webSonuclari(null, 'GBA', 'x')).toEqual([]);
   });
 
   it('RS5 gecisAdimi ve hedefteCanliIs', () => {
     expect(['planning', 'stopping', 'deleting', 'rolling_back', 'stopped'].map(gecisAdimi)).toEqual(
-      ['onkontrol', 'stop', 'delete', 'rollback', undefined],
+      ['onkontrol', 'stop', 'delete', 'rollback', undefined]
     );
     const is = (durum: 'suruyor' | 'basarili') => ({
       adim: 'stop' as const,
       jobId: 1,
       durum,
       basladi: null,
-      bitti: null,
+      bitti: null
     });
     expect(hedefteCanliIs({ awxIsleri: [is('basarili'), is('suruyor')] })).toBe(true);
     expect(hedefteCanliIs({ awxIsleri: [is('basarili')] })).toBe(false);

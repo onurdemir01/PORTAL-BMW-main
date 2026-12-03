@@ -88,7 +88,9 @@ let _d = null;
 const M = (v, n) => String(v == null ? '' : v).slice(0, n);
 
 function yedekYolu(v) {
-  if (typeof v !== 'string' || v.length > 400 || !YEDEK_RE.test(v) || v.trim() !== v) return null;
+  if (typeof v !== 'string' || v.length > 400 || !YEDEK_RE.test(v) || v.trim() !== v) {
+    return null;
+  }
   return v.split('/').some((parca) => parca === '.' || parca === '..') ? null : v;
 }
 const hata = (status, message, code) => Object.assign(new Error(message), { status, code });
@@ -116,25 +118,29 @@ const ocoOku = (no) =>
   (_d?.ocoPenceresiOku || require('../oco/pencere-oku.cjs').ocoPenceresiOku)(no);
 async function ocoKapisi(ham) {
   const no = require('../oco/client.cjs').normalizeOcoNumber(ham);
-  if (!no)
+  if (!no) {
     throw hata(
       400,
       'Production sunucusunda silme için OCO numarası gerekli (yalnız rakam).',
-      'oco_gerekli',
+      'oco_gerekli'
     );
+  }
   const p = await ocoOku(no);
-  if (!p?.ok)
+  if (!p?.ok) {
     throw hata(
       Number(p?.status) >= 500 ? Number(p.status) : 409,
       `OCO ${no}: ${M(p?.message || 'pencere okunamadı', 300)} — Production'da silme yalnız açık OCO penceresinde.`,
-      'oco_pencere',
+      'oco_pencere'
     );
+  }
   return p.ocoNumber || no;
 }
 
 async function isDurumu(serverId, jobId) {
   try {
-    if (_d && typeof _d.isDurumu === 'function') return await _d.isDurumu(serverId, jobId);
+    if (_d && typeof _d.isDurumu === 'function') {
+      return await _d.isDurumu(serverId, jobId);
+    }
     return await require('../ansible/runner.cjs').getJobStatusOnServer(serverId, jobId);
   } catch (e) {
     console.warn(`[EarTemizlik] is #${jobId} okunamadi:`, e?.message);
@@ -143,7 +149,9 @@ async function isDurumu(serverId, jobId) {
 }
 
 function envanterKosu(opts) {
-  if (_d && typeof _d.envanterKosu === 'function') return _d.envanterKosu(opts);
+  if (_d && typeof _d.envanterKosu === 'function') {
+    return _d.envanterKosu(opts);
+  }
   return require('./ear-envanter-poller.cjs').kosuOlustur(opts);
 }
 
@@ -154,7 +162,9 @@ function sonucOku(st) {
 
 function denetim(req, detail) {
   try {
-    if (_d?.audit) _d.audit(req, detail);
+    if (_d?.audit) {
+      _d.audit(req, detail);
+    }
   } catch {
     // denetim kaydi yazilamadi: islem yine tamam
   }
@@ -166,7 +176,7 @@ function sozdeIstek(kim) {
   return {
     session: { user: { username: ad, displayName: ad, role: 'Admin' } },
     sessionID: null,
-    ip: null,
+    ip: null
   };
 }
 
@@ -179,10 +189,15 @@ const prodMu = (h) => h?.envGroup !== 'Non-Production';
 
 /** Bulgu {kok, ad, jboss} temizlige uygun mu; degilse nedeni. */
 function bicimEngeli(kok, ad, jboss) {
-  if (!Object.hasOwn(KOKLER, kok))
+  if (!Object.hasOwn(KOKLER, kok)) {
     return `Kök ${kok} temizlik kapsamında değil (yalnız /vhosting, /vhosting8)`;
-  if (KOKLER[kok] !== jboss) return `Kök ${kok} ile JBoss ${jboss} uyuşmuyor`;
-  if (!AD_RE.test(String(ad || ''))) return 'EAR adı temizlik için izin verilen biçimde değil';
+  }
+  if (KOKLER[kok] !== jboss) {
+    return `Kök ${kok} ile JBoss ${jboss} uyuşmuyor`;
+  }
+  if (!AD_RE.test(String(ad || ''))) {
+    return 'EAR adı temizlik için izin verilen biçimde değil';
+  }
   return null;
 }
 
@@ -207,12 +222,17 @@ function xmlEngeli(h, kok, ad) {
 function kullanimEngeli(h, kok, ad, now) {
   const ul = (h.ear && Array.isArray(h.ear.uygulamalar) && h.ear.uygulamalar) || [];
   const u = ul.find((x) => x && x.kok === kok && x.ad === ad);
-  if (!u) return `${OLCULEMEDI_EKI} (envanter kaydı bulunamadı)`;
+  if (!u) {
+    return `${OLCULEMEDI_EKI} (envanter kaydı bulunamadı)`;
+  }
   const k = u.kullanim || u.xml?.kullanim || null;
   const kk = kullanimKaniti(k, h.ear?.taranma, now);
-  if (kk.aktif) return `${ENGEL_KULLANIM} (${kk.metin})`;
-  if (kk.olculemedi)
+  if (kk.aktif) {
+    return `${ENGEL_KULLANIM} (${kk.metin})`;
+  }
+  if (kk.olculemedi) {
     return `${OLCULEMEDI_EKI}${kk.neden ? ' (' + kk.neden + ')' : ''}; ${kk.cozum}`;
+  }
   return null;
 }
 
@@ -223,9 +243,13 @@ function kullanimEngeli(h, kok, ad, now) {
 function kullanimUyarisi(h, kok, ad, now) {
   const ul = (h.ear && Array.isArray(h.ear.uygulamalar) && h.ear.uygulamalar) || [];
   const u = ul.find((x) => x && x.kok === kok && x.ad === ad);
-  if (u?.xml?.durum !== 'JVM_YOK') return null;
+  if (u?.xml?.durum !== 'JVM_YOK') {
+    return null;
+  }
   const kk = kullanimKaniti(u.kullanim || u.xml.kullanim, h.ear?.taranma, now);
-  if (kk.aktif || kk.olculemedi) return null;
+  if (kk.aktif || kk.olculemedi) {
+    return null;
+  }
   return kk.kor ? `dizin kullanımı kısmen görüldü: ${kk.kor}` : null;
 }
 
@@ -234,7 +258,9 @@ function adaylariTuret(a, now = Date.now()) {
   const out = [];
   for (const h of a?.hosts || []) {
     for (const f of h.findings || []) {
-      if (f?.code !== 'EAR_WAR_YOK' || !f.ear) continue;
+      if (f?.code !== 'EAR_WAR_YOK' || !f.ear) {
+        continue;
+      }
       const kok = String(f.ear.kok || '');
       const ad = String(f.ear.ad || '');
       const jboss = Number(f.ear.jboss);
@@ -249,7 +275,7 @@ function adaylariTuret(a, now = Date.now()) {
         engel:
           bicimEngeli(kok, ad, jboss) || xmlEngeli(h, kok, ad) || kullanimEngeli(h, kok, ad, now),
         kullanimUyarisi: kullanimUyarisi(h, kok, ad, now),
-        kayit: null,
+        kayit: null
       });
     }
   }
@@ -264,14 +290,18 @@ function adayBul(a, host, kok, ad) {
 // ── KAYIT ────────────────────────────────────────────────────────────────────────────────────────
 
 function planOku(json) {
-  if (!json) return null;
+  if (!json) {
+    return null;
+  }
   try {
     const p = JSON.parse(json);
-    if (!p || typeof p !== 'object') return null;
+    if (!p || typeof p !== 'object') {
+      return null;
+    }
     return {
       fp: typeof p.fp === 'string' ? p.fp : '',
       ls: Array.isArray(p.ls) ? p.ls.map(String) : [],
-      info: Array.isArray(p.info) ? p.info.filter((x) => x && typeof x === 'object') : [],
+      info: Array.isArray(p.info) ? p.info.filter((x) => x && typeof x === 'object') : []
     };
   } catch {
     return null;
@@ -284,13 +314,17 @@ const iso = (v) => (v ? new Date(v).toISOString() : null);
 const siradaMi = (r) => !!r && r.durum === 'PLAN_HAZIR' && r.sil_istendi_at != null;
 
 function kalanSn(r) {
-  if (r.durum !== 'PLAN_HAZIR' || !r.plan_bitis_at || siradaMi(r)) return null;
+  if (r.durum !== 'PLAN_HAZIR' || !r.plan_bitis_at || siradaMi(r)) {
+    return null;
+  }
   const son = new Date(r.plan_bitis_at).getTime() + PLAN_GECERLILIK_DK * 60 * 1000;
   return Math.max(0, Math.round((son - Date.now()) / 1000));
 }
 
 function kayitSatiri(r) {
-  if (!r) return null;
+  if (!r) {
+    return null;
+  }
   return {
     id: r.id,
     host: r.host,
@@ -312,11 +346,11 @@ function kayitSatiri(r) {
     yedek: yedekYolu(r.yedek),
     envanter: {
       kosuId: r.envanter_kosu_id == null ? null : Number(r.envanter_kosu_id),
-      not: r.envanter_notu || null,
+      not: r.envanter_notu || null
     },
     sirada: siradaMi(r),
     topluId: r.toplu_id || null,
-    ocoNo: r.oco_no || null,
+    ocoNo: r.oco_no || null
   };
 }
 
@@ -334,15 +368,16 @@ async function gecis(id, eski, yeni, alanlar = {}) {
   const p = [id, eski, yeni];
   for (const [k, v] of Object.entries(alanlar)) {
     // SIMDI: DB saati (plan_bitis_at eskime kosulu da DB saatiyle; iki saat karismaz).
-    if (v === SIMDI) set.push(`${k} = SYSUTCDATETIME()`);
-    else {
+    if (v === SIMDI) {
+      set.push(`${k} = SYSUTCDATETIME()`);
+    } else {
       p.push(v);
       set.push(`${k} = $${p.length}`);
     }
   }
   const r = await db().query(
     `UPDATE server_hub_ear_temizlik SET ${set.join(', ')} WHERE id = $1 AND durum = $2`,
-    p,
+    p
   );
   return r?.rowCount === 1;
 }
@@ -353,14 +388,14 @@ async function gecis(id, eski, yeni, alanlar = {}) {
  */
 async function eskit() {
   await db().query(
-    `UPDATE server_hub_ear_temizlik SET durum = 'PLAN_ESKIDI', updated_at = SYSUTCDATETIME() WHERE durum = 'PLAN_HAZIR' AND sil_istendi_at IS NULL AND plan_bitis_at < DATEADD(minute, -${PLAN_GECERLILIK_DK}, SYSUTCDATETIME())`,
+    `UPDATE server_hub_ear_temizlik SET durum = 'PLAN_ESKIDI', updated_at = SYSUTCDATETIME() WHERE durum = 'PLAN_HAZIR' AND sil_istendi_at IS NULL AND plan_bitis_at < DATEADD(minute, -${PLAN_GECERLILIK_DK}, SYSUTCDATETIME())`
   );
 }
 
 async function aktifKayit(host, kok, ad) {
   const { rows } = await db().query(
     `SELECT TOP 1 * FROM server_hub_ear_temizlik WHERE host = $1 AND kok = $2 AND ad = $3 AND durum IN (${IN(AKTIF)}) ORDER BY id DESC`,
-    [host, kok, ad],
+    [host, kok, ad]
   );
   return rows?.[0] ? rows[0] : null;
 }
@@ -369,9 +404,13 @@ async function aktifKayit(host, kok, ad) {
 
 /** set_stats sonucu: { sonuc, mesaj, ear } ya da null (yok / baska eylem). */
 function earSonucu(result) {
-  if (!result || typeof result !== 'object' || result.action !== ACTION) return null;
+  if (!result || typeof result !== 'object' || result.action !== ACTION) {
+    return null;
+  }
   const p = String(result.line || '').split('\t');
-  if (p[0] !== 'RESULT' || p[1] !== ACTION) return null;
+  if (p[0] !== 'RESULT' || p[1] !== ACTION) {
+    return null;
+  }
   const ear = result.ear && typeof result.ear === 'object' ? result.ear : {};
   return { sonuc: p[2] || '', mesaj: p.slice(3).join(' '), ear };
 }
@@ -384,20 +423,26 @@ function lsBasligiGecerli(r, ilk) {
 
 /** Plan kipinde ekranda teyit edilecek ls ciktisi eksikse nedeni; tamsa null. */
 function lsEksigi(r, ear) {
-  if (!Array.isArray(ear.ls))
+  if (!Array.isArray(ear.ls)) {
     return `ls -ltr çıktısı gelmedi (set_stats ear.ls liste değil: ${typeof ear.ls}) — playbook güncel mi?`;
-  if (!ear.ls.length) return 'ls -ltr çıktısı gelmedi — teyit edilemez';
-  if (!lsBasligiGecerli(r, ear.ls[0]))
+  }
+  if (!ear.ls.length) {
+    return 'ls -ltr çıktısı gelmedi — teyit edilemez';
+  }
+  if (!lsBasligiGecerli(r, ear.ls[0])) {
     return `ls çıktısının ilk satırı ${r.kok}/${r.ad} için ls -ld / ls -l satırı değil — teyit edilemez`;
+  }
   return null;
 }
 
 function lsKes(ls) {
   const l = (Array.isArray(ls) ? ls : []).map((x) => M(x, SATIR_MAX));
-  if (l.length <= LS_MAX) return l;
+  if (l.length <= LS_MAX) {
+    return l;
+  }
   return [
     ...l.slice(0, LS_MAX - 1),
-    `... (Portal: ${l.length - (LS_MAX - 1)} satır daha gösterilmedi)`,
+    `... (Portal: ${l.length - (LS_MAX - 1)} satır daha gösterilmedi)`
   ];
 }
 
@@ -417,24 +462,26 @@ const playbookNotu = (jobId, status) =>
 /** PLANLANIYOR kaydi: plan isi bittiyse PLAN_HAZIR ya da PLAN_HATA. */
 async function planIlerlet(r) {
   if (r.plan_job_id == null) {
-    if (dakikaGecti(r.updated_at || r.created_at, NUMARASIZ_DK))
+    if (dakikaGecti(r.updated_at || r.created_at, NUMARASIZ_DK)) {
       await gecis(r.id, 'PLANLANIYOR', 'PLAN_HATA', {
-        sonuc: 'ön kontrol başlatılamadı (iş numarası yok)',
+        sonuc: 'ön kontrol başlatılamadı (iş numarası yok)'
       });
+    }
     return;
   }
   const st = await isDurumu(r.plan_awx_server_id, r.plan_job_id);
   if (!st || !IS_TERMINAL.has(st.status)) {
-    if (dakikaGecti(r.updated_at || r.created_at, IS_ZAMAN_ASIMI_SAAT * 60))
+    if (dakikaGecti(r.updated_at || r.created_at, IS_ZAMAN_ASIMI_SAAT * 60)) {
       await gecis(r.id, 'PLANLANIYOR', 'PLAN_HATA', {
-        sonuc: `ön kontrol işi #${r.plan_job_id} ${IS_ZAMAN_ASIMI_SAAT} saatte bitmedi — AWX'ten kontrol edin`,
+        sonuc: `ön kontrol işi #${r.plan_job_id} ${IS_ZAMAN_ASIMI_SAAT} saatte bitmedi — AWX'ten kontrol edin`
       });
+    }
     return;
   }
   const s = earSonucu(sonucOku(st));
   if (!s) {
     await gecis(r.id, 'PLANLANIYOR', 'PLAN_HATA', {
-      sonuc: M(playbookNotu(r.plan_job_id, st.status), 1000),
+      sonuc: M(playbookNotu(r.plan_job_id, st.status), 1000)
     });
     return;
   }
@@ -443,25 +490,30 @@ async function planIlerlet(r) {
   // Salt okunur on kontrol OK donmemeli (OK = silindi): betik silme kipinde kosmus olabilir; ayrica isaretlenir.
   const anomali = s.sonuc === 'OK';
   let neden = null;
-  if (anomali)
+  if (anomali) {
     neden = `BEKLENMEDİK: salt okunur ön kontrol işi #${r.plan_job_id} sonucu OK (${s.mesaj}) — silme kipinde koşmuş olabilir; AWX'ten ve sunucudan kontrol edin`;
-  else if (s.sonuc !== 'PLAN') neden = `${s.sonuc || '?'} ${s.mesaj}`.trim();
-  else if (!fp) neden = `parmak izi yok: ${s.mesaj}`;
-  else neden = lsEksigi(r, s.ear);
+  } else if (s.sonuc !== 'PLAN') {
+    neden = `${s.sonuc || '?'} ${s.mesaj}`.trim();
+  } else if (!fp) {
+    neden = `parmak izi yok: ${s.mesaj}`;
+  } else {
+    neden = lsEksigi(r, s.ear);
+  }
   let yazildi;
-  if (!neden)
+  if (!neden) {
     yazildi = await gecis(r.id, 'PLANLANIYOR', 'PLAN_HAZIR', {
       plan_json: pj,
       plan_bitis_at: SIMDI,
-      sonuc: M(s.mesaj, 1000) || null,
+      sonuc: M(s.mesaj, 1000) || null
     });
-  else
+  } else {
     yazildi = await gecis(r.id, 'PLANLANIYOR', 'PLAN_HATA', {
       plan_json: pj,
       plan_bitis_at: SIMDI,
-      sonuc: M(neden, 1000),
+      sonuc: M(neden, 1000)
     });
-  if (yazildi)
+  }
+  if (yazildi) {
     denetim(sozdeIstek(r.olusturan), {
       op: 'ear_temizlik_sonuc',
       faz: 'plan',
@@ -471,8 +523,9 @@ async function planIlerlet(r) {
       ad: r.ad,
       sonuc: s.sonuc,
       jobId: r.plan_job_id,
-      ...(anomali ? { anomali: true, yedek: M(s.ear.backup, 400) || null } : {}),
+      ...(anomali ? { anomali: true, yedek: M(s.ear.backup, 400) || null } : {})
     });
+  }
 }
 
 /** SILINDI'den sonra tek sunucu Uygulama Envanteri taramasi; sonucu verilen kayitlara yazilir. */
@@ -486,16 +539,18 @@ async function envanterBaslat(host, idler, kim) {
       kapsam: 'SECILI',
       kaynak: 'ELLE',
       baslatan: kim,
-      req: sozdeIstek(kim),
+      req: sozdeIstek(kim)
     });
     kosuId = k?.id != null ? Number(k.id) : null;
     const ph = k?.ilkParti?.hata;
     // ilkParti.hata: AWX isi baslatilamadi (gecici: poller yeniden dener / son deneme: tarama sonucsuz biter).
-    if (ph)
+    if (ph) {
       not = k.ilkParti.yenidenDenenecek
         ? `Uygulama Envanteri taraması #${kosuId} açıldı ama AWX işi henüz başlatılamadı (${M(ph, 200)}); yeniden denenecek`
         : `Uygulama Envanteri taraması #${kosuId} başlatılamadı (${M(ph, 200)}); uyarı bir sonraki taramada kalkar`;
-    else not = `Uygulama Envanteri taraması #${kosuId} başladı; uyarı tarama bitince kalkar`;
+    } else {
+      not = `Uygulama Envanteri taraması #${kosuId} başladı; uyarı tarama bitince kalkar`;
+    }
   } catch (e) {
     // Yalniz 'kosu_calisiyor' baska kosu demektir; diger 409'lar (sablon / limit yapilandirmasi) gercek hata.
     not =
@@ -503,18 +558,19 @@ async function envanterBaslat(host, idler, kim) {
         ? ENVANTER_SURUYOR
         : `Uygulama Envanteri taraması başlatılamadı (${M(e?.message, 200)}); uyarı bir sonraki taramada kalkar`;
   }
-  for (const id of idler)
+  for (const id of idler) {
     await db().query(
       `UPDATE server_hub_ear_temizlik SET envanter_kosu_id = $2, envanter_notu = $3, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'SILINDI'`,
-      [id, kosuId, M(not, 400)],
+      [id, kosuId, M(not, 400)]
     );
+  }
 }
 
 /** Sunucuda sirada ya da SILINIYOR kayit var mi (varsa envanter taramasi son silmeye birakilir). */
 async function hostBekleyenVar(host) {
   const { rows } = await db().query(
     `SELECT * FROM server_hub_ear_temizlik WHERE host = $1 AND durum IN ('PLAN_HAZIR', 'SILINIYOR') ORDER BY id`,
-    [host],
+    [host]
   );
   return (rows || []).some((x) => x.durum === 'SILINIYOR' || siradaMi(x));
 }
@@ -524,25 +580,31 @@ async function hostBekleyenVar(host) {
  * hepsi icin TEK tarama baslatir. Sahiplenme kayit basina CAS: iki es zamanli cagridan yalniz biri sahiplenir.
  */
 async function envanterKontrol(host) {
-  if (await hostBekleyenVar(host)) return;
+  if (await hostBekleyenVar(host)) {
+    return;
+  }
   const { rows } = await db().query(
     `SELECT * FROM server_hub_ear_temizlik WHERE host = $1 AND durum = 'SILINDI' AND envanter_notu = $2 ORDER BY id`,
-    [host, ENVANTER_BEKLIYOR],
+    [host, ENVANTER_BEKLIYOR]
   );
   const alinan = [];
   for (const r of rows || []) {
     const u = await db().query(
       `UPDATE server_hub_ear_temizlik SET envanter_notu = $3, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'SILINDI' AND envanter_notu = $2`,
-      [r.id, ENVANTER_BEKLIYOR, ENVANTER_BASLATILIYOR],
+      [r.id, ENVANTER_BEKLIYOR, ENVANTER_BASLATILIYOR]
     );
-    if (u?.rowCount === 1) alinan.push(r);
+    if (u?.rowCount === 1) {
+      alinan.push(r);
+    }
   }
-  if (!alinan.length) return;
+  if (!alinan.length) {
+    return;
+  }
   const son = alinan.at(-1);
   await envanterBaslat(
     host,
     alinan.map((x) => x.id),
-    son.onaylayan || son.sil_isteyen || son.olusturan,
+    son.onaylayan || son.sil_isteyen || son.olusturan
   );
 }
 
@@ -554,10 +616,11 @@ async function silIlerlet(r) {
     if (
       dakikaGecti(r.updated_at, NUMARASIZ_DK) &&
       (await gecis(r.id, 'SILINIYOR', 'BELIRSIZ', {
-        sonuc: "silme işinin numarası yazılamadı — AWX'e gitmiş olabilir; AWX'ten kontrol edin",
+        sonuc: "silme işinin numarası yazılamadı — AWX'e gitmiş olabilir; AWX'ten kontrol edin"
       }))
-    )
+    ) {
       await envanterKontrol(r.host);
+    }
     return;
   }
   const st = await isDurumu(r.sil_awx_server_id, r.sil_job_id);
@@ -565,10 +628,11 @@ async function silIlerlet(r) {
     if (
       dakikaGecti(r.updated_at, IS_ZAMAN_ASIMI_SAAT * 60) &&
       (await gecis(r.id, 'SILINIYOR', 'BELIRSIZ', {
-        sonuc: `silme işi #${r.sil_job_id} ${IS_ZAMAN_ASIMI_SAAT} saatte bitmedi — AWX'ten kontrol edin`,
+        sonuc: `silme işi #${r.sil_job_id} ${IS_ZAMAN_ASIMI_SAAT} saatte bitmedi — AWX'ten kontrol edin`
       }))
-    )
+    ) {
       await envanterKontrol(r.host);
+    }
     return;
   }
   const s = earSonucu(sonucOku(st));
@@ -584,13 +648,15 @@ async function silIlerlet(r) {
       sonuc: yedek
         ? M(s.mesaj, 1000)
         : 'AWX silme başarısı bildirdi ancak geçerli yedek yolu gelmedi. Sunucudaki sonucu elle doğrulayın.',
-      yedek,
+      yedek
     };
   } else {
     yeni = 'HATA';
     alan = { sonuc: M(`${s.sonuc || '?'} ${s.mesaj}`.trim(), 1000) };
   }
-  if (!(await gecis(r.id, 'SILINIYOR', yeni, alan))) return;
+  if (!(await gecis(r.id, 'SILINIYOR', yeni, alan))) {
+    return;
+  }
   denetim(sozdeIstek(r.onaylayan || r.olusturan), {
     op: 'ear_temizlik_sonuc',
     faz: 'sil',
@@ -600,28 +666,34 @@ async function silIlerlet(r) {
     ad: r.ad,
     durum: yeni,
     yedek: alan.yedek || null,
-    jobId: r.sil_job_id,
+    jobId: r.sil_job_id
   });
   // SILINDI once taramayi bekler; sunucuda baska bekleyen silme yoksa envanterKontrol hemen tek tarama baslatir.
-  if (yeni === 'SILINDI')
+  if (yeni === 'SILINDI') {
     await db().query(
       `UPDATE server_hub_ear_temizlik SET envanter_notu = $2, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'SILINDI'`,
-      [r.id, ENVANTER_BEKLIYOR],
+      [r.id, ENVANTER_BEKLIYOR]
     );
+  }
   await envanterKontrol(r.host);
 }
 
 async function ilerlet(r) {
-  if (r.durum === 'PLANLANIYOR') await planIlerlet(r);
-  else if (r.durum === 'SILINIYOR') await silIlerlet(r);
+  if (r.durum === 'PLANLANIYOR') {
+    await planIlerlet(r);
+  } else if (r.durum === 'SILINIYOR') {
+    await silIlerlet(r);
+  }
 }
 
 /** Suren tum kayitlari ilerlet, sonra kuyrugu (GET uclari). */
 async function surenleriIlerlet() {
   const { rows } = await db().query(
-    `SELECT * FROM server_hub_ear_temizlik WHERE durum IN (${IN(SUREN)}) ORDER BY id`,
+    `SELECT * FROM server_hub_ear_temizlik WHERE durum IN (${IN(SUREN)}) ORDER BY id`
   );
-  for (const r of rows || []) await ilerlet(r);
+  for (const r of rows || []) {
+    await ilerlet(r);
+  }
   await kuyrukIlerlet();
 }
 
@@ -640,9 +712,11 @@ async function baslat(r, sonuc) {
   const kim = M(r.sil_isteyen || r.onaylayan || r.olusturan, 128);
   const al = await db().query(
     `UPDATE server_hub_ear_temizlik SET durum = 'SILINIYOR', onaylayan = $2, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR' AND sil_istendi_at IS NOT NULL`,
-    [r.id, kim],
+    [r.id, kim]
   );
-  if (al?.rowCount !== 1) return false;
+  if (al?.rowCount !== 1) {
+    return false;
+  }
   const bekleyen = _istekler.get(r.id);
   const req = bekleyen || sozdeIstek(kim);
   const plan = planOku(r.plan_json);
@@ -653,7 +727,7 @@ async function baslat(r, sonuc) {
     j = await _d.launch(req, REGISTRY_KEY, TEMPLATE_ADI, extraVarsOf(r, false, fp), {
       op: 'ear_temizlik_sil',
       ...ozet,
-      ...(r.toplu_id ? { topluId: r.toplu_id } : {}),
+      ...(r.toplu_id ? { topluId: r.toplu_id } : {})
     });
   } catch (e) {
     if (e?.launchBelirsiz) {
@@ -665,7 +739,7 @@ async function baslat(r, sonuc) {
       // Tekli istek yanit bekliyor: kayit teyit bekleyen plana doner, istek hatayi gorur (yeniden denenebilir).
       await db().query(
         `UPDATE server_hub_ear_temizlik SET durum = 'PLAN_HAZIR', onaylayan = NULL, sil_istendi_at = NULL, sil_isteyen = NULL, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'SILINIYOR' AND sil_job_id IS NULL`,
-        [r.id],
+        [r.id]
       );
       sonuc.set(r.id, { hata: e });
     } else {
@@ -673,7 +747,7 @@ async function baslat(r, sonuc) {
       const not = `silme işi başlatılamadı: ${M(e?.message, 300)} — yeniden ön kontrol çalıştırın`;
       await db().query(
         `UPDATE server_hub_ear_temizlik SET durum = 'HATA', sonuc = $2, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'SILINIYOR' AND sil_job_id IS NULL`,
-        [r.id, M(not, 1000)],
+        [r.id, M(not, 1000)]
       );
       denetim(req, { op: 'ear_temizlik_sonuc', faz: 'sil', ...ozet, durum: 'HATA' });
       sonuc.set(r.id, { hata: e });
@@ -688,7 +762,7 @@ async function baslat(r, sonuc) {
     prod: r.prod === true || r.prod === 1,
     ...(r.oco_no ? { ocoNo: r.oco_no } : {}),
     jobId: j.jobId ?? null,
-    ...(r.toplu_id ? { topluId: r.toplu_id } : {}),
+    ...(r.toplu_id ? { topluId: r.toplu_id } : {})
   });
   try {
     await db().query(
@@ -696,8 +770,8 @@ async function baslat(r, sonuc) {
       [
         r.id,
         j.awxServerId == null ? null : Number(j.awxServerId),
-        j.jobId == null ? null : Number(j.jobId),
-      ],
+        j.jobId == null ? null : Number(j.jobId)
+      ]
     );
     sonuc.set(r.id, { basladi: true });
   } catch (e) {
@@ -706,8 +780,8 @@ async function baslat(r, sonuc) {
       hata: hata(
         502,
         `Silme işi #${j.jobId ?? '?'} AWX'te başlatıldı ama kayda yazılamadı (${M(e?.message, 200)}) — tekrar denemeyin; sonucu AWX'ten izleyin (kayıt ${NUMARASIZ_DK} dk sonra BELIRSIZ olur).`,
-        'kayit_yazilamadi',
-      ),
+        'kayit_yazilamadi'
+      )
     });
   }
   return true;
@@ -716,15 +790,17 @@ async function baslat(r, sonuc) {
 /** Sirada SIRA_BEKLEME_DK'yi asan kayitlar PLAN_ESKIDI (DB saatiyle). */
 async function siraEskit() {
   const { rows } = await db().query(
-    `SELECT * FROM server_hub_ear_temizlik WHERE durum = 'PLAN_HAZIR' AND sil_istendi_at < DATEADD(minute, -${SIRA_BEKLEME_DK}, SYSUTCDATETIME()) ORDER BY id`,
+    `SELECT * FROM server_hub_ear_temizlik WHERE durum = 'PLAN_HAZIR' AND sil_istendi_at < DATEADD(minute, -${SIRA_BEKLEME_DK}, SYSUTCDATETIME()) ORDER BY id`
   );
   const hostlar = new Set();
   for (const r of rows || []) {
     const u = await db().query(
       `UPDATE server_hub_ear_temizlik SET durum = 'PLAN_ESKIDI', sonuc = $2, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR' AND sil_istendi_at IS NOT NULL`,
-      [r.id, SIRA_ESKIDI_NOTU],
+      [r.id, SIRA_ESKIDI_NOTU]
     );
-    if (u?.rowCount !== 1) continue;
+    if (u?.rowCount !== 1) {
+      continue;
+    }
     hostlar.add(r.host);
     denetim(sozdeIstek(r.sil_isteyen || r.olusturan), {
       op: 'ear_temizlik_sonuc',
@@ -733,17 +809,19 @@ async function siraEskit() {
       host: r.host,
       kok: r.kok,
       ad: r.ad,
-      durum: 'PLAN_ESKIDI',
+      durum: 'PLAN_ESKIDI'
     });
   }
-  for (const h of hostlar) await envanterKontrol(h);
+  for (const h of hostlar) {
+    await envanterKontrol(h);
+  }
 }
 
 /** Tek kuyruk turu: sunucu basina tek SILINIYOR, toplamda en cok TOPLU_ESZAMANLI. */
 async function kuyrukTuru(sonuc) {
   await siraEskit();
   const { rows } = await db().query(
-    `SELECT * FROM server_hub_ear_temizlik WHERE durum IN ('PLAN_HAZIR', 'SILINIYOR') ORDER BY id`,
+    `SELECT * FROM server_hub_ear_temizlik WHERE durum IN ('PLAN_HAZIR', 'SILINIYOR') ORDER BY id`
   );
   const hepsi = rows || [];
   const mesgul = new Set(hepsi.filter((x) => x.durum === 'SILINIYOR').map((x) => x.host));
@@ -752,12 +830,16 @@ async function kuyrukTuru(sonuc) {
     .filter(siradaMi)
     .sort(
       (a, b) =>
-        new Date(a.sil_istendi_at).getTime() - new Date(b.sil_istendi_at).getTime() || a.id - b.id,
+        new Date(a.sil_istendi_at).getTime() - new Date(b.sil_istendi_at).getTime() || a.id - b.id
     );
   let a;
   for (const r of sira) {
-    if (suren >= TOPLU_ESZAMANLI) break;
-    if (mesgul.has(r.host)) continue;
+    if (suren >= TOPLU_ESZAMANLI) {
+      break;
+    }
+    if (mesgul.has(r.host)) {
+      continue;
+    }
     // Sirada beklerken bulgu kalkmis / engel olusmus olabilir: baslatmadan once onbellekli degerlendirmeyle yeniden
     // denetlenir (betigin silme anindaki kapilarinin onunde ikinci savunma). Degerlendirme okunamazsa bu tur
     // HICBIR kayit baslamaz (fail-closed); kayitlar sirada kalir.
@@ -767,12 +849,14 @@ async function kuyrukTuru(sonuc) {
       } catch (e) {
         console.warn(
           '[EarTemizlik] kuyruk: degerlendirme okunamadi, baslatma ertelendi:',
-          e?.message,
+          e?.message
         );
         return;
       }
     }
-    if (!(await siradanDusur(r, a, sonuc))) continue;
+    if (!(await siradanDusur(r, a, sonuc))) {
+      continue;
+    }
     // CAS'i kaybetse de (baska tur baslatti / iptal edildi) sunucu bu tur icin dolu sayilir: temkinli.
     mesgul.add(r.host);
     suren += 1;
@@ -787,13 +871,15 @@ async function kuyrukTuru(sonuc) {
 async function siradanDusur(r, a, sonuc) {
   try {
     bulguKapisi(a, r);
-    if (prodKayit(r)) await ocoKapisi(r.oco_no);
+    if (prodKayit(r)) {
+      await ocoKapisi(r.oco_no);
+    }
     return true;
   } catch (e) {
     const not = `sırada iken yeniden denetlendi: ${M(e?.message, 300)}`;
     const u = await db().query(
       `UPDATE server_hub_ear_temizlik SET durum = 'IPTAL', sonuc = $2, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR' AND sil_istendi_at IS NOT NULL`,
-      [r.id, M(not, 1000)],
+      [r.id, M(not, 1000)]
     );
     if (u?.rowCount === 1) {
       denetim(sozdeIstek(r.sil_isteyen || r.olusturan), {
@@ -803,7 +889,7 @@ async function siradanDusur(r, a, sonuc) {
         host: r.host,
         kok: r.kok,
         ad: r.ad,
-        durum: 'IPTAL',
+        durum: 'IPTAL'
       });
       sonuc.set(r.id, { hata: e });
       await envanterKontrol(r.host);
@@ -843,7 +929,7 @@ function extraVarsOf(r, planOnly, fp) {
     gen: Number(r.jboss),
     ear_root: r.kok,
     ear_name: r.ad,
-    ear_fp: planOnly ? '' : fp,
+    ear_fp: planOnly ? '' : fp
   };
 }
 
@@ -852,10 +938,15 @@ function girdiDogrula(body) {
   const host = String(b.host || '').toUpperCase();
   const kok = String(b.kok || '');
   const ad = String(b.ad || '');
-  if (!hostRe().test(host)) throw hata(400, 'Geçersiz sunucu adı.', 'gecersiz_host');
-  if (!Object.hasOwn(KOKLER, kok))
+  if (!hostRe().test(host)) {
+    throw hata(400, 'Geçersiz sunucu adı.', 'gecersiz_host');
+  }
+  if (!Object.hasOwn(KOKLER, kok)) {
     throw hata(400, 'Kök yalnız /vhosting ya da /vhosting8 olabilir.', 'gecersiz_kok');
-  if (!AD_RE.test(ad)) throw hata(400, 'Geçersiz EAR adı.', 'gecersiz_ad');
+  }
+  if (!AD_RE.test(ad)) {
+    throw hata(400, 'Geçersiz EAR adı.', 'gecersiz_ad');
+  }
   return { host, kok, ad };
 }
 
@@ -867,33 +958,41 @@ async function onKontrol(req, body, degerlendirme) {
   const { host, kok, ad } = girdiDogrula(body);
   const a = degerlendirme || (await _d.getAssessment(true));
   const aday = adayBul(a, host, kok, ad);
-  if (!aday)
+  if (!aday) {
     throw hata(
       404,
       `${host} üzerinde ${kok}/${ad} için güncel "EAR içinde WAR yok" bulgusu yok — sayfayı yenileyin.`,
-      'bulgu_yok',
+      'bulgu_yok'
     );
-  if (aday.engel) throw hata(409, `${kok}/${ad}: ${aday.engel}`, 'engel');
+  }
+  if (aday.engel) {
+    throw hata(409, `${kok}/${ad}: ${aday.engel}`, 'engel');
+  }
   await eskit();
   const akt = await aktifKayit(host, kok, ad);
-  if (akt) throw hata(409, `${kok}/${ad} için kayıt #${akt.id} hâlâ ${akt.durum}.`, 'aktif_kayit');
+  if (akt) {
+    throw hata(409, `${kok}/${ad} için kayıt #${akt.id} hâlâ ${akt.durum}.`, 'aktif_kayit');
+  }
   let id;
   try {
     const r = await db().query(
       `INSERT INTO server_hub_ear_temizlik (host, kok, ad, jboss, ortam, prod, durum, olusturan) VALUES ($1, $2, $3, $4, $5, $6, 'PLANLANIYOR', $7) RETURNING id`,
-      [host, kok, ad, aday.jboss, aday.ortam, aday.prod ? 1 : 0, kullanici(req)],
+      [host, kok, ad, aday.jboss, aday.ortam, aday.prod ? 1 : 0, kullanici(req)]
     );
     id = r.rows?.[0]?.id;
   } catch (e) {
-    if (/UX_shet_aktif|duplicate key|UNIQUE/i.test(String(e?.message)))
+    if (/UX_shet_aktif|duplicate key|UNIQUE/i.test(String(e?.message))) {
       throw hata(
         409,
         `${kok}/${ad} için başka bir kayıt az önce açıldı — sayfayı yenileyin.`,
-        'aktif_kayit',
+        'aktif_kayit'
       );
+    }
     throw e;
   }
-  if (!id) throw hata(500, 'EAR temizlik kaydı oluşturulamadı.');
+  if (!id) {
+    throw hata(500, 'EAR temizlik kaydı oluşturulamadı.');
+  }
   const kayit = { id, host, kok, ad, jboss: aday.jboss };
   let j;
   try {
@@ -902,7 +1001,7 @@ async function onKontrol(req, body, degerlendirme) {
       id,
       host,
       kok,
-      ad,
+      ad
     });
   } catch (e) {
     const not = e?.launchBelirsiz
@@ -916,8 +1015,8 @@ async function onKontrol(req, body, degerlendirme) {
     [
       id,
       j.awxServerId == null ? null : Number(j.awxServerId),
-      j.jobId == null ? null : Number(j.jobId),
-    ],
+      j.jobId == null ? null : Number(j.jobId)
+    ]
   );
   denetim(req, {
     op: 'ear_temizlik_plan',
@@ -926,7 +1025,7 @@ async function onKontrol(req, body, degerlendirme) {
     kok,
     ad,
     prod: aday.prod,
-    jobId: j.jobId ?? null,
+    jobId: j.jobId ?? null
   });
   return kayitSatiri(await kayitOku(id));
 }
@@ -936,50 +1035,61 @@ async function onKontrol(req, body, degerlendirme) {
  * toplu silme (onay metni orada "<n> EAR SIL"; EAR adi kayit basina sorulmaz).
  */
 function silKapilari(r, body, adKontrol = true) {
-  if (r.durum === 'PLAN_ESKIDI')
+  if (r.durum === 'PLAN_ESKIDI') {
     throw hata(
       409,
       `Ön kontrol ${PLAN_GECERLILIK_DK} dakikadan eski — yeniden ön kontrol çalıştırın.`,
-      'plan_eskidi',
+      'plan_eskidi'
     );
-  if (r.durum !== 'PLAN_HAZIR')
+  }
+  if (r.durum !== 'PLAN_HAZIR') {
     throw hata(
       409,
       `Kayıt #${r.id} ${r.durum} durumunda; silme yalnız hazır ön kontrolden sonra.`,
-      'durum',
+      'durum'
     );
-  if (siradaMi(r)) throw hata(409, `Kayıt #${r.id} için silme zaten istendi (sırada).`, 'sirada');
-  if (adKontrol && String(body.onayMetni ?? '') !== r.ad)
+  }
+  if (siradaMi(r)) {
+    throw hata(409, `Kayıt #${r.id} için silme zaten istendi (sırada).`, 'sirada');
+  }
+  if (adKontrol && String(body.onayMetni ?? '') !== r.ad) {
     throw hata(400, `Onay için EAR adı birebir yazılmalı (${r.ad}).`, 'onay_metni');
-  if (Number(body.planJobId) !== Number(r.plan_job_id) || r.plan_job_id == null)
+  }
+  if (Number(body.planJobId) !== Number(r.plan_job_id) || r.plan_job_id == null) {
     throw hata(
       409,
       'Ekranda görülen ön kontrol işi kayıttakiyle aynı değil — sayfayı yenileyin.',
-      'plan_degisti',
+      'plan_degisti'
     );
+  }
   const plan = planOku(r.plan_json);
-  if (!plan || !FP_RE.test(plan.fp))
+  if (!plan || !FP_RE.test(plan.fp)) {
     throw hata(409, 'Ön kontrolde parmak izi yok — yeniden ön kontrol çalıştırın.', 'fp_yok');
+  }
   // Kullanici ls -ltr'yi gormeden teyit edemez: kayitta gecerli ls ciktisi yoksa silme yok.
-  if (!plan.ls.length || !lsBasligiGecerli(r, plan.ls[0]))
+  if (!plan.ls.length || !lsBasligiGecerli(r, plan.ls[0])) {
     throw hata(
       409,
       'Ön kontrolde ls -ltr çıktısı yok — teyit edilemez; yeniden ön kontrol çalıştırın.',
-      'ls_yok',
+      'ls_yok'
     );
+  }
   return plan.fp;
 }
 
 /** Silme aninda taze bulgu hala var ve engel yok; degilse hata atar. */
 function bulguKapisi(a, r) {
   const aday = adayBul(a, r.host, r.kok, r.ad);
-  if (!aday)
+  if (!aday) {
     throw hata(
       409,
       `${r.kok}/${r.ad} için "EAR içinde WAR yok" bulgusu artık yok — silinmedi.`,
-      'bulgu_yok',
+      'bulgu_yok'
     );
-  if (aday.engel) throw hata(409, `${r.kok}/${r.ad}: ${aday.engel} — silinmedi.`, 'engel');
+  }
+  if (aday.engel) {
+    throw hata(409, `${r.kok}/${r.ad}: ${aday.engel} — silinmedi.`, 'engel');
+  }
 }
 
 /**
@@ -989,7 +1099,7 @@ function bulguKapisi(a, r) {
 async function silIste(id, planJobId, kim, topluId, ocoNo = null) {
   const r = await db().query(
     `UPDATE server_hub_ear_temizlik SET sil_istendi_at = SYSUTCDATETIME(), sil_isteyen = $2, onaylayan = $2, toplu_id = $4, oco_no = $5, updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR' AND plan_job_id = $3 AND sil_istendi_at IS NULL AND plan_bitis_at > DATEADD(minute, -${PLAN_GECERLILIK_DK}, SYSUTCDATETIME())`,
-    [id, kim, Number(planJobId), topluId, ocoNo],
+    [id, kim, Number(planJobId), topluId, ocoNo]
   );
   return !!r && r.rowCount === 1;
 }
@@ -1001,7 +1111,9 @@ async function silIste(id, planJobId, kim, topluId, ocoNo = null) {
 async function sil(req, id, body) {
   await eskit();
   const r = await kayitOku(id);
-  if (!r) throw hata(404, `Kayıt #${id} yok.`, 'kayit_yok');
+  if (!r) {
+    throw hata(404, `Kayıt #${id} yok.`, 'kayit_yok');
+  }
   silKapilari(r, body);
   bulguKapisi(await _d.getAssessment(true), r);
   const ocoNo = prodKayit(r) ? await ocoKapisi(body.ocoNo) : null;
@@ -1009,16 +1121,17 @@ async function sil(req, id, body) {
   if (!(await silIste(id, r.plan_job_id, kim, null, ocoNo))) {
     await eskit();
     const g = await kayitOku(id);
-    if (g?.durum === 'PLAN_ESKIDI')
+    if (g?.durum === 'PLAN_ESKIDI') {
       throw hata(
         409,
         `Ön kontrol ${PLAN_GECERLILIK_DK} dakikadan eski — yeniden ön kontrol çalıştırın.`,
-        'plan_eskidi',
+        'plan_eskidi'
       );
+    }
     throw hata(
       409,
       `Kayıt #${id} az önce değişti (${g ? g.durum : 'yok'}) — sayfayı yenileyin.`,
-      'durum',
+      'durum'
     );
   }
   _istekler.set(id, req);
@@ -1032,16 +1145,19 @@ async function sil(req, id, body) {
     _istekler.delete(id);
   }
   const s = sonuc.get(id);
-  if (s?.hata) throw s.hata;
+  if (s?.hata) {
+    throw s.hata;
+  }
   const kayit = kayitSatiri(await kayitOku(id));
   // Kuyruk hatasi sonucu yuttuysa ve istek geri alindiysa (PLAN_HAZIR, sirada degil) basari denmez.
-  if (kayit?.durum === 'PLAN_HAZIR' && !kayit.sirada)
+  if (kayit?.durum === 'PLAN_HAZIR' && !kayit.sirada) {
     throw hata(
       502,
       `Kayıt #${id} için silme işi başlatılamadı — kayıt hazır ön kontrole döndü; yeniden deneyin.`,
-      'baslatilamadi',
+      'baslatilamadi'
     );
-  if (kayit?.sirada)
+  }
+  if (kayit?.sirada) {
     denetim(req, {
       op: 'ear_temizlik_sil',
       id,
@@ -1050,8 +1166,9 @@ async function sil(req, id, body) {
       ad: r.ad,
       prod: r.prod === true || r.prod === 1,
       ...(ocoNo ? { ocoNo } : {}),
-      sirada: true,
+      sirada: true
     });
+  }
   return kayit;
 }
 
@@ -1061,11 +1178,13 @@ async function iptal(req, id) {
   const once = await kayitOku(id);
   if (!(await gecis(id, 'PLAN_HAZIR', 'IPTAL'))) {
     const r = await kayitOku(id);
-    if (!r) throw hata(404, `Kayıt #${id} yok.`, 'kayit_yok');
+    if (!r) {
+      throw hata(404, `Kayıt #${id} yok.`, 'kayit_yok');
+    }
     throw hata(
       409,
       `Kayıt #${id} ${r.durum} durumunda; yalnız hazır ön kontrol iptal edilebilir.`,
-      'durum',
+      'durum'
     );
   }
   const r = await kayitOku(id);
@@ -1076,9 +1195,11 @@ async function iptal(req, id) {
     host: r?.host,
     kok: r?.kok,
     ad: r?.ad,
-    ...(sirada ? { sirada: true } : {}),
+    ...(sirada ? { sirada: true } : {})
   });
-  if (sirada && r) await envanterKontrol(r.host);
+  if (sirada && r) {
+    await envanterKontrol(r.host);
+  }
   return kayitSatiri(r);
 }
 
@@ -1091,17 +1212,20 @@ async function liste(fresh) {
     db().query(`SELECT TOP ${SON_KAYIT} * FROM server_hub_ear_temizlik ORDER BY id DESC`),
     // Son 50'ye ek olarak TUM aktif kayitlar (50 ogelik toplu islem + yeni kayitlar: sirada olan listeden dusmez).
     db().query(
-      `SELECT * FROM server_hub_ear_temizlik WHERE durum IN (${IN(AKTIF)}) ORDER BY id DESC`,
-    ),
+      `SELECT * FROM server_hub_ear_temizlik WHERE durum IN (${IN(AKTIF)}) ORDER BY id DESC`
+    )
   ]);
   const birlesik = new Map();
-  for (const r of [...(son?.rows || []), ...(aktif?.rows || [])]) birlesik.set(Number(r.id), r);
+  for (const r of [...(son?.rows || []), ...(aktif?.rows || [])]) {
+    birlesik.set(Number(r.id), r);
+  }
   const kayitlar = [...birlesik.values()]
     .sort((x, y) => Number(y.id) - Number(x.id))
     .map(kayitSatiri);
   const adaylar = a?.tableMissing ? [] : adaylariTuret(a);
-  for (const x of adaylar)
+  for (const x of adaylar) {
     x.kayit = kayitlar.find((k) => k.host === x.host && k.kok === x.kok && k.ad === x.ad) || null;
+  }
   return { planGecerlilikDk: PLAN_GECERLILIK_DK, adaylar, kayitlar };
 }
 
@@ -1112,17 +1236,27 @@ async function liste(fresh) {
 async function tekKayit(id) {
   await eskit();
   const r = await kayitOku(id);
-  if (!r) throw hata(404, `Kayıt #${id} yok.`, 'kayit_yok');
+  if (!r) {
+    throw hata(404, `Kayıt #${id} yok.`, 'kayit_yok');
+  }
   const sirada = siradaMi(r);
-  if (!SUREN.includes(r.durum) && !sirada) return kayitSatiri(r);
+  if (!SUREN.includes(r.durum) && !sirada) {
+    return kayitSatiri(r);
+  }
   if (sirada) {
     const { rows } = await db().query(
       `SELECT * FROM server_hub_ear_temizlik WHERE host = $1 AND durum = 'SILINIYOR' ORDER BY id`,
-      [r.host],
+      [r.host]
     );
-    for (const x of rows || []) await ilerlet(x);
-  } else await ilerlet(r);
-  if (sirada || r.durum === 'SILINIYOR') await kuyrukIlerlet();
+    for (const x of rows || []) {
+      await ilerlet(x);
+    }
+  } else {
+    await ilerlet(r);
+  }
+  if (sirada || r.durum === 'SILINIYOR') {
+    await kuyrukIlerlet();
+  }
   return kayitSatiri(await kayitOku(id));
 }
 
@@ -1130,9 +1264,12 @@ async function tekKayit(id) {
 
 /** Toplu oge listesi: dizi, 1..TOPLU_MAX. */
 function topluListe(liste, ad) {
-  if (!Array.isArray(liste) || !liste.length) throw hata(400, `${ad} boş olamaz.`, 'toplu_bos');
-  if (liste.length > TOPLU_MAX)
+  if (!Array.isArray(liste) || !liste.length) {
+    throw hata(400, `${ad} boş olamaz.`, 'toplu_bos');
+  }
+  if (liste.length > TOPLU_MAX) {
     throw hata(400, `Tek seferde en çok ${TOPLU_MAX} öğe (${liste.length} geldi).`, 'toplu_fazla');
+  }
   return liste;
 }
 
@@ -1149,14 +1286,15 @@ async function topluOnKontrol(req, body) {
         host: M(o.host, 128),
         kok: M(o.kok, 64),
         ad: M(o.ad, 256),
-        gecersiz: e,
+        gecersiz: e
       };
     }
   });
   const gecerli = girdiler.filter((g) => !g.gecersiz);
   const anahtarlar = new Set(gecerli.map((g) => `${g.host}\t${g.kok}\t${g.ad}`));
-  if (anahtarlar.size !== gecerli.length)
+  if (anahtarlar.size !== gecerli.length) {
     throw hata(400, 'Aynı EAR listede birden fazla kez var.', 'toplu_tekrar');
+  }
   const a = await _d.getAssessment(true);
   const sonuclar = [];
   const hatalar = [];
@@ -1185,8 +1323,8 @@ async function topluOnKontrol(req, body) {
       kok: x.kok,
       ad: x.ad,
       ok: x.ok,
-      ...(x.id ? { id: x.id } : {}),
-    })),
+      ...(x.id ? { id: x.id } : {})
+    }))
   });
   const ek = { sonuclar, basarili, basarisiz };
   if (!basarili) {
@@ -1199,9 +1337,11 @@ async function topluOnKontrol(req, body) {
       e = hata(
         durum >= 500 ? durum : 502,
         `Hiçbir ön kontrol başlatılamadı (AWX: ${M(hatalar[0].message, 200)}).`,
-        'toplu_awx',
+        'toplu_awx'
       );
-    } else e = hata(409, 'Hiçbir ön kontrol başlatılamadı.', 'toplu_hicbiri');
+    } else {
+      e = hata(409, 'Hiçbir ön kontrol başlatılamadı.', 'toplu_hicbiri');
+    }
     throw Object.assign(e, { ek });
   }
   return ek;
@@ -1215,19 +1355,22 @@ async function topluSil(req, body) {
   const liste = topluListe(body?.kayitlar, 'Kayıt listesi');
   const ogeler = liste.map((x) => {
     const id = Number(x?.id);
-    if (!Number.isInteger(id) || id <= 0)
+    if (!Number.isInteger(id) || id <= 0) {
       throw hata(400, 'Geçersiz kayıt numarası.', 'gecersiz_id');
+    }
     return { id, planJobId: x.planJobId };
   });
-  if (new Set(ogeler.map((x) => x.id)).size !== ogeler.length)
+  if (new Set(ogeler.map((x) => x.id)).size !== ogeler.length) {
     throw hata(400, 'Aynı kayıt listede birden fazla kez var.', 'toplu_tekrar');
+  }
   const beklenen = `${ogeler.length} EAR SIL`;
-  if (String(body?.onayMetni ?? '') !== beklenen)
+  if (String(body?.onayMetni ?? '') !== beklenen) {
     throw hata(409, `Onay için tam "${beklenen}" yazılmalı.`, 'onay_metni');
+  }
   await eskit();
   const { rows } = await db().query(
     `SELECT * FROM server_hub_ear_temizlik WHERE id IN (${ogeler.map((_, i) => '$' + (i + 1)).join(', ')}) ORDER BY id`,
-    ogeler.map((x) => x.id),
+    ogeler.map((x) => x.id)
   );
   const kayitlar = new Map((rows || []).map((r) => [Number(r.id), r]));
   const a = await _d.getAssessment(true);
@@ -1235,22 +1378,25 @@ async function topluSil(req, body) {
   for (const o of ogeler) {
     const r = kayitlar.get(o.id);
     try {
-      if (!r) throw hata(404, `Kayıt #${o.id} yok.`, 'kayit_yok');
+      if (!r) {
+        throw hata(404, `Kayıt #${o.id} yok.`, 'kayit_yok');
+      }
       silKapilari(r, { planJobId: o.planJobId }, false);
       bulguKapisi(a, r);
     } catch (e) {
       reddedilenler.push({ id: o.id, message: M(e?.message, 500) });
     }
   }
-  if (reddedilenler.length)
+  if (reddedilenler.length) {
     throw Object.assign(
       hata(
         409,
         `${reddedilenler.length} kayıt silmeye uygun değil — hiçbir kayıt değişmedi.`,
-        'toplu_red',
+        'toplu_red'
       ),
-      { ek: { reddedilenler } },
+      { ek: { reddedilenler } }
     );
+  }
   // Secimde Production kayit varsa TEK OCO numarasi hepsini kapsar; bir kez denetlenir, her prod kayda yazilir.
   const prodVar = ogeler.some((o) => prodKayit(kayitlar.get(o.id)));
   const ocoNo = prodVar ? await ocoKapisi(body?.ocoNo) : null;
@@ -1268,16 +1414,20 @@ async function topluSil(req, body) {
     }
     try {
       const kr = kayitlar.get(o.id);
-      if (await silIste(o.id, kr.plan_job_id, kim, topluId, prodKayit(kr) ? ocoNo : null))
+      if (await silIste(o.id, kr.plan_job_id, kim, topluId, prodKayit(kr) ? ocoNo : null)) {
         isaretli.push(o.id);
-      else kaybedenler.push(o.id);
+      } else {
+        kaybedenler.push(o.id);
+      }
     } catch (e) {
       console.error(`[EarTemizlik] toplu ${topluId} kayit #${o.id} isaretlenemedi:`, e?.message);
       isaretHatasi = e;
       kaybedenler.push(o.id);
     }
   }
-  if (isaretHatasi && !isaretli.length) throw isaretHatasi;
+  if (isaretHatasi && !isaretli.length) {
+    throw isaretHatasi;
+  }
   const prod = isaretli.filter((id) => {
     const r = kayitlar.get(id);
     return r.prod === true || r.prod === 1;
@@ -1293,22 +1443,23 @@ async function topluSil(req, body) {
     ogeler: isaretli.map((id) => {
       const r = kayitlar.get(id);
       return { id, host: r.host, kok: r.kok, ad: r.ad };
-    }),
+    })
   });
-  if (!isaretli.length)
+  if (!isaretli.length) {
     throw Object.assign(
       hata(
         409,
         'Kayıtların hiçbiri işaretlenemedi (bu arada durumları değişti) — sayfayı yenileyin.',
-        'toplu_kaybedildi',
+        'toplu_kaybedildi'
       ),
       {
         ek: {
           kaybedenler,
-          reddedilenler: kaybedenler.map((id) => ({ id, message: 'Bu arada durumu değişti.' })),
-        },
-      },
+          reddedilenler: kaybedenler.map((id) => ({ id, message: 'Bu arada durumu değişti.' }))
+        }
+      }
     );
+  }
   // Isaretlenen kayitlar artik kuyrukta: kuyruk / sayim hatasi istegi DUSURMEZ (kuyruk yurutucusu ve GET uclari
   // devam ettirir); sayilar o durumda isaretlenenlerden turetilir.
   let sonuc = new Map();
@@ -1322,7 +1473,7 @@ async function topluSil(req, body) {
   try {
     const { rows: sonra } = await db().query(
       `SELECT * FROM server_hub_ear_temizlik WHERE toplu_id = $1 ORDER BY id`,
-      [topluId],
+      [topluId]
     );
     sirada = (sonra || []).filter(siradaMi).length;
   } catch (e) {
@@ -1334,23 +1485,29 @@ async function topluSil(req, body) {
 /** POST toplu/:topluId/iptal: o toplu islemde hala sirada olanlar IPTAL (CAS); SILINIYOR olanlara dokunulmaz. */
 async function topluIptal(req, topluId) {
   const t = String(topluId || '').toLowerCase();
-  if (!UUID_RE.test(t)) throw hata(400, 'Geçersiz toplu işlem kimliği.', 'gecersiz_toplu');
+  if (!UUID_RE.test(t)) {
+    throw hata(400, 'Geçersiz toplu işlem kimliği.', 'gecersiz_toplu');
+  }
   const { rows } = await db().query(
     `SELECT * FROM server_hub_ear_temizlik WHERE toplu_id = $1 ORDER BY id`,
-    [t],
+    [t]
   );
-  if (!rows?.length) throw hata(404, `Toplu işlem ${t} yok.`, 'toplu_yok');
+  if (!rows?.length) {
+    throw hata(404, `Toplu işlem ${t} yok.`, 'toplu_yok');
+  }
   const iptalEdilen = [];
   for (const r of rows.filter(siradaMi)) {
     const u = await db().query(
       `UPDATE server_hub_ear_temizlik SET durum = 'IPTAL', updated_at = SYSUTCDATETIME() WHERE id = $1 AND durum = 'PLAN_HAZIR' AND sil_istendi_at IS NOT NULL AND toplu_id = $2`,
-      [r.id, t],
+      [r.id, t]
     );
-    if (u?.rowCount === 1) iptalEdilen.push(r);
+    if (u?.rowCount === 1) {
+      iptalEdilen.push(r);
+    }
   }
   const { rows: sonra } = await db().query(
     `SELECT * FROM server_hub_ear_temizlik WHERE toplu_id = $1 ORDER BY id`,
-    [t],
+    [t]
   );
   const suren = (sonra || []).filter((x) => x.durum === 'SILINIYOR').length;
   denetim(req, {
@@ -1358,9 +1515,11 @@ async function topluIptal(req, topluId) {
     topluId: t,
     iptal: iptalEdilen.length,
     suren,
-    ogeler: iptalEdilen.map((r) => ({ id: r.id, host: r.host, kok: r.kok, ad: r.ad })),
+    ogeler: iptalEdilen.map((r) => ({ id: r.id, host: r.host, kok: r.kok, ad: r.ad }))
   });
-  for (const h of new Set(iptalEdilen.map((r) => r.host))) await envanterKontrol(h);
+  for (const h of new Set(iptalEdilen.map((r) => r.host))) {
+    await envanterKontrol(h);
+  }
   return { iptal: iptalEdilen.length, suren };
 }
 
@@ -1375,7 +1534,9 @@ let _turSurer = false;
 
 /** Tek yurutucu turu; bagimliliklar kurulmadiysa (mount olmadi) hicbir sey yapmaz. Donus: tur kostu mu. */
 async function yurutucuTuru() {
-  if (!_d || _turSurer) return false;
+  if (!_d || _turSurer) {
+    return false;
+  }
   _turSurer = true;
   try {
     await eskit();
@@ -1387,11 +1548,15 @@ async function yurutucuTuru() {
 }
 
 function startPoller() {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   _timer = setInterval(() => {
     yurutucuTuru().catch((e) => console.warn('[EarTemizlik] yurutucu turu hatasi:', e?.message));
   }, YURUTUCU_SN * 1000);
-  if (_timer.unref) _timer.unref();
+  if (_timer.unref) {
+    _timer.unref();
+  }
   console.log(`[EarTemizlik] yurutucu basladi (${YURUTUCU_SN} sn)`);
 }
 
@@ -1419,7 +1584,9 @@ function mount(router, deps) {
 
   router.get('/ear-temizlik/:id', async (req, res) => {
     const id = idOf(req);
-    if (!id) return gecersiz(res);
+    if (!id) {
+      return gecersiz(res);
+    }
     try {
       res.json({ ok: true, kayit: await tekKayit(id) });
     } catch (err) {
@@ -1445,8 +1612,9 @@ function mount(router, deps) {
   });
 
   router.post('/ear-temizlik/toplu/sil', async (req, res) => {
-    if (req.body?.confirmed !== true)
+    if (req.body?.confirmed !== true) {
       return res.status(400).json({ ok: false, message: 'Bu işlem açık onay ister (confirmed).' });
+    }
     try {
       res.json({ ok: true, ...(await topluSil(req, req.body)) });
     } catch (err) {
@@ -1464,9 +1632,12 @@ function mount(router, deps) {
 
   router.post('/ear-temizlik/:id/sil', async (req, res) => {
     const id = idOf(req);
-    if (!id) return gecersiz(res);
-    if (req.body?.confirmed !== true)
+    if (!id) {
+      return gecersiz(res);
+    }
+    if (req.body?.confirmed !== true) {
       return res.status(400).json({ ok: false, message: 'Bu işlem açık onay ister (confirmed).' });
+    }
     try {
       const kayit = await sil(req, id, req.body);
       res.json({ ok: true, kayit, sirada: !!kayit?.sirada });
@@ -1477,7 +1648,9 @@ function mount(router, deps) {
 
   router.post('/ear-temizlik/:id/iptal', async (req, res) => {
     const id = idOf(req);
-    if (!id) return gecersiz(res);
+    if (!id) {
+      return gecersiz(res);
+    }
     try {
       res.json({ ok: true, kayit: await iptal(req, id) });
     } catch (err) {
@@ -1520,5 +1693,5 @@ module.exports = {
   topluIptal,
   yurutucuTuru,
   startPoller,
-  YURUTUCU_SN,
+  YURUTUCU_SN
 };

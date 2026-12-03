@@ -23,18 +23,18 @@ const { normalize } = require('../../util/guard-text.cjs');
 
 const SRC = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'components', 'server_hub', 'RetirementAkis.tsx'),
-  'utf8',
+  'utf8'
 );
 const TAB = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'components', 'server_hub', 'RetirementTab.tsx'),
-  'utf8',
+  'utf8'
 );
 const IDX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 
 test('AK1 KALAN GUN: tarih yoksa null (0 gun DEGIL)', () => {
   // `kalanGun` saf fonksiyon; burada kaynak duzeyinde sozlesmesi kilitlenir.
   assert.match(SRC, /export function kalanGun\(/, 'kalanGun ihrac edilmiyor');
-  assert.match(SRC, /if \(!effectiveDeleteAt\) return null;/, 'tarih yoksa null donmuyor');
+  assert.match(SRC, esnek(/if \(!effectiveDeleteAt\) return null;/), 'tarih yoksa null donmuyor');
   // "0 gun" ile "tarih yok" ekranda da AYRI yazilmali
   assert.match(SRC, /tarih YOK — STOP yapılınca/, 'tarih yok hali ekranda ayrilmiyor');
   assert.match(SRC, /silme BUGÜN/, 'bugun hali ayri yazilmiyor');
@@ -53,7 +53,7 @@ test('AK3 asamalar KOMUTU yaziyor (kullanici "hangi komut" diye sordu)', () => {
     'stop-servers',
     'apache_retire_vhost',
     'app_retirement_delete.yml',
-    'app_retirement_rollback.yml',
+    'app_retirement_rollback.yml'
   ]) {
     assert.ok(SRC.includes(k), `akista ${k} komutu yazili degil`);
   }
@@ -71,7 +71,7 @@ test('AK4 LB/IP/DNS asamasi VAR ve "elle" diyor', () => {
   assert.match(
     SRC.slice(i, i + 300),
     /durum: 'elle'/,
-    'LB/IP/DNS asamasi elle olarak isaretlenmemis',
+    'LB/IP/DNS asamasi elle olarak isaretlenmemis'
   );
 });
 
@@ -79,7 +79,7 @@ test('AK5 NGINX vhost otomatik DEGIL - akista yazili', () => {
   assert.match(
     SRC,
     /NGINX otomatik DEĞİL|NGINX otomatik DEGIL/,
-    'nginx istisnasi akista yazili degil',
+    'nginx istisnasi akista yazili degil'
   );
   assert.match(SRC, /ELLE \(NGINX\)/, 'manual vhost sayisi nginx olarak etiketlenmiyor');
 });
@@ -89,13 +89,13 @@ test('AK6 GERI ALINDIYSA bekleme/DELETE atlanir, silme devre disi yazilir', () =
   assert.match(
     SRC,
     /geri alındı — silme devre dışı/,
-    'geri alinmis hedefte silme devre disi yazilmiyor',
+    'geri alinmis hedefte silme devre disi yazilmiyor'
   );
   const bekleme = SRC.slice(SRC.indexOf('const beklemeDurum'), SRC.indexOf('const beklemeBilgi'));
   assert.match(
     bekleme,
     esnek(/geriAlindi \? 'atlandi'/),
-    'geri alinmis hedefte bekleme atlanmiyor',
+    'geri alinmis hedefte bekleme atlanmiyor'
   );
 });
 
@@ -111,7 +111,7 @@ test('AK8 TAKILMIS gecis durumu icin "Durumu tazele" yolu var ve OLCER', () => {
   // ne geri alma dugmesi gorunuyordu.
   const ep = IDX.slice(
     IDX.indexOf("router.post('/:id/targets/:tid/refresh-status'"),
-    IDX.indexOf('// ── GERI AL'),
+    IDX.indexOf('// ── GERI AL')
   );
   assert.ok(ep.length > 0, 'refresh-status ucu yok');
   // OKUNAMADI != BASARISIZ: AWX okunamazsa hedefe DOKUNULMAZ
@@ -127,7 +127,7 @@ test('AK8 TAKILMIS gecis durumu icin "Durumu tazele" yolu var ve OLCER', () => {
   assert.match(
     tab,
     /'planning', 'stopping', 'rolling_back', 'deleting'/,
-    'tazele dugmesi gecis durumlarina bagli degil',
+    'tazele dugmesi gecis durumlarina bagli degil'
   );
   assert.match(tab, /Durumu tazele/, 'tazele dugmesi yok');
 });

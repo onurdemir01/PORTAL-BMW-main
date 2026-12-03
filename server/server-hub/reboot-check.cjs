@@ -61,7 +61,7 @@ const URUN_ADI = {
   CTG: 'CTG',
   JBOSS7: 'JBoss 7',
   JBOSS8: 'JBoss 8',
-  WAS: 'WebSphere',
+  WAS: 'WebSphere'
 };
 
 // SURUM ISARETI (v3): playbook rc_sonuc'a betik_surum yazar. Yoksa ya da GEREKLI'den kucukse AWX'teki betik eski:
@@ -76,7 +76,7 @@ function betikSurumu(r) {
   const n = Number(ham);
   return {
     guncel: yazili && Number.isFinite(n) && n >= BETIK_SURUM_GEREKLI,
-    etiket: yazili ? `sürüm ${String(ham).trim()}` : 'sürüm yok',
+    etiket: yazili ? `sürüm ${String(ham).trim()}` : 'sürüm yok'
   };
 }
 // Inceleme B1 (2026-11-16): surum 3 betiginde urun kapatma ve 3x120 sn yeniden deneme VARDI (ansible 68af043c7); eksigi yalniz
@@ -118,7 +118,7 @@ function sonucSatirlari(r) {
         urun: q[2] || '',
         ad: q[3] || '',
         sonuc: q[4] || '',
-        mesaj: q.slice(5).join('|'),
+        mesaj: q.slice(5).join('|')
       };
     });
 }
@@ -147,33 +147,46 @@ function nesilKarsilastirilamaz(once, diger) {
 const evDizini = (d) => (String(d || '').startsWith('jboss_home=') ? String(d).slice(11) : '');
 function onceNesilCevir(once, diger) {
   const o = dizi(once);
-  if (!nesilKarsilastirilamaz(o, diger)) return { satirlar: o, cevrildi: false, belirsiz: [] };
+  if (!nesilKarsilastirilamaz(o, diger)) {
+    return { satirlar: o, cevrildi: false, belirsiz: [] };
+  }
   const harita = new Map();
   let d7 = false;
   for (const l of dizi(diger)) {
     const q = l.split('|');
     if (q[0] === 'JVM' && /^JBOSS[78]$/.test(q[1])) {
       const h = evDizini(q[3]);
-      if (h) harita.set(h, q[1]);
+      if (h) {
+        harita.set(h, q[1]);
+      }
     }
-    if (q[0] === 'URUN' && q[1] === 'JBOSS7') d7 = true;
+    if (q[0] === 'URUN' && q[1] === 'JBOSS7') {
+      d7 = true;
+    }
   }
   let j7 = false;
   const cev = o.map((l) => {
     const q = l.split('|');
-    if (q[0] !== 'JVM' || !/^JBOSS[78]$/.test(q[1])) return l;
+    if (q[0] !== 'JVM' || !/^JBOSS[78]$/.test(q[1])) {
+      return l;
+    }
     const h = evDizini(q[3]);
     let g = q[1];
-    if (h && harita.has(h)) g = harita.get(h);
-    else if (/jboss8|vhosting8/.test(h)) g = 'JBOSS8';
-    if (g === 'JBOSS7') j7 = true;
+    if (h && harita.has(h)) {
+      g = harita.get(h);
+    } else if (/jboss8|vhosting8/.test(h)) {
+      g = 'JBOSS8';
+    }
+    if (g === 'JBOSS7') {
+      j7 = true;
+    }
     return [q[0], g, ...q.slice(2)].join('|');
   });
   const belirsiz = !j7 && !d7 && cev.some((l) => l.startsWith('URUN|JBOSS7|'));
   return {
     satirlar: belirsiz ? cev.filter((l) => !l.startsWith('URUN|JBOSS7|')) : cev,
     cevrildi: true,
-    belirsiz: belirsiz ? ['JBOSS7'] : [],
+    belirsiz: belirsiz ? ['JBOSS7'] : []
   };
 }
 
@@ -181,17 +194,24 @@ function onceNesilCevir(once, diger) {
 function kume(satirlar, haricJb = false) {
   const g = { urun: new Set(), jvm: new Set() };
   for (const l of dizi(satirlar)) {
-    if (haricJb && JB_SATIR.test(l)) continue;
+    if (haricJb && JB_SATIR.test(l)) {
+      continue;
+    }
     const p = l.split('|');
-    if (p[0] === 'URUN' && p[1]) g.urun.add(p[1]);
-    else if (p[0] === 'JVM' && p[1] && p[2]) g.jvm.add(`${p[1]}|${p[2]}`);
+    if (p[0] === 'URUN' && p[1]) {
+      g.urun.add(p[1]);
+    } else if (p[0] === 'JVM' && p[1] && p[2]) {
+      g.jvm.add(`${p[1]}|${p[2]}`);
+    }
   }
   return g;
 }
 /** Reboot oncesi kume (reboot_duzelt.sh once_norm): URUN satirlari + JVM'i gorulen urunler. */
 function onceKume(satirlar, haricJb = false) {
   const g = kume(satirlar, haricJb);
-  for (const k of g.jvm) g.urun.add(k.split('|')[0]);
+  for (const k of g.jvm) {
+    g.urun.add(k.split('|')[0]);
+  }
   return g;
 }
 
@@ -208,8 +228,12 @@ function onceKume(satirlar, haricJb = false) {
 // BOOT'suz once 'bootsuz' doner: betik plani HATA yazar, hicbir sey yapilmaz -> hepsi korunur.
 // -> 'bootsuz'|'bos'|'eski'|''
 function kapatmaKapisi(once) {
-  if (!bootVar(once)) return 'bootsuz';
-  if (!izlenenVar(once)) return 'bos';
+  if (!bootVar(once)) {
+    return 'bootsuz';
+  }
+  if (!izlenenVar(once)) {
+    return 'bos';
+  }
   return !surumVar(once) && dizi(once).some((l) => JB_SATIR.test(l)) ? 'eski' : '';
 }
 // v4 (2026-11-16, kullanici ORTDST01: "standart kurulum, dokunmak istesen dokunurdun"; secim "Her yerde kapat"): 'bos' kapi
@@ -226,7 +250,9 @@ function sonKume(satirlar, onceUrun) {
   const g = kume(satirlar);
   for (const k of g.jvm) {
     const u = k.split('|')[0];
-    if (!onceUrun.has(u)) g.urun.add(u);
+    if (!onceUrun.has(u)) {
+      g.urun.add(u);
+    }
   }
   return g;
 }
@@ -258,22 +284,29 @@ function betikEtkisi(once, r) {
     gecti: [],
     kapatmaz: () => false,
     metin: '',
-    gectiNotu: '',
+    gectiNotu: ''
   };
-  if (!r || surum.guncel) return yok;
+  if (!r || surum.guncel) {
+    return yok;
+  }
   const n = Number(r.betik_surum);
-  if (!(Number.isFinite(n) && n >= 3))
+  if (!(Number.isFinite(n) && n >= 3)) {
     return { ...yok, eski: true, kapatmaz: () => true, metin: betikEskiMetni(r) };
+  }
   const onceVar = Array.isArray(once) && bootVar(once);
   const bos = onceVar
     ? kapatmaKapisi(once) === 'bos'
     : dizi(r.plan).some((l) => l.startsWith('BILGI|BOS|'));
-  if (!bos) return yok;
+  if (!bos) {
+    return yok;
+  }
   const ilk = sonKume(r.goruntu, new Set()).urun;
   const son = sonKume(r.son_goruntu, new Set()).urun;
   const hala = V3_BOS_KAPATMAZ.filter((u) => son.has(u));
   const gecti = V3_BOS_KAPATMAZ.filter((u) => !son.has(u) && ilk.has(u));
-  if (!hala.length && !gecti.length) return yok;
+  if (!hala.length && !gecti.length) {
+    return yok;
+  }
   const ad = (x) => x.map((u) => URUN_ADI[u]).join(', ');
   return {
     eski: hala.length > 0,
@@ -287,7 +320,7 @@ function betikEtkisi(once, r) {
       : '',
     gectiNotu: gecti.length
       ? `${ad(gecti)} reboot öncesi çalışmıyordu, reboot sonrası çalıştı ve son kontrolde kendiliğinden kapanmıştı; ${surum.etiket} betik reboot öncesi görüntüsü boş sunucuda bunlara dokunmaz. Son durum reboot öncesiyle aynı (yeniden çalıştırmak bir şey değiştirmez) — beklenen durum mu kontrol edin.`
-      : '',
+      : ''
   };
 }
 
@@ -304,14 +337,26 @@ function portalKalan(once, son) {
   const o = onceKume(cev.satirlar);
   const s = sonKume(son, o.urun);
   const out = [];
-  for (const u of [...o.urun].sort(varsayilanSira))
-    if (!s.urun.has(u)) out.push(`FARK|DOWN|URUN|${u}||`);
-  for (const k of [...o.jvm].sort(varsayilanSira))
-    if (!s.jvm.has(k)) out.push(`FARK|DOWN|JVM|${k}|`);
-  for (const k of [...s.jvm].sort(varsayilanSira))
-    if (!o.jvm.has(k) && o.urun.has(k.split('|')[0])) out.push(`FARK|NEW|JVM|${k}|`);
-  for (const u of [...s.urun].sort(varsayilanSira))
-    if (!o.urun.has(u) && !kapiKorur(kapi, u)) out.push(`FARK|NEW|URUN|${u}||`);
+  for (const u of [...o.urun].sort(varsayilanSira)) {
+    if (!s.urun.has(u)) {
+      out.push(`FARK|DOWN|URUN|${u}||`);
+    }
+  }
+  for (const k of [...o.jvm].sort(varsayilanSira)) {
+    if (!s.jvm.has(k)) {
+      out.push(`FARK|DOWN|JVM|${k}|`);
+    }
+  }
+  for (const k of [...s.jvm].sort(varsayilanSira)) {
+    if (!o.jvm.has(k) && o.urun.has(k.split('|')[0])) {
+      out.push(`FARK|NEW|JVM|${k}|`);
+    }
+  }
+  for (const u of [...s.urun].sort(varsayilanSira)) {
+    if (!o.urun.has(u) && !kapiKorur(kapi, u)) {
+      out.push(`FARK|NEW|URUN|${u}||`);
+    }
+  }
   return out;
 }
 
@@ -356,59 +401,78 @@ function kontrolNedenAyrimi(once, r) {
   const surum = betikSurumu(r);
   // 2026-11-16: 'betik eski' sunucu bazinda ve etkiye gore (betikEtkisi); surum 3 yalniz bos once + calisan CTG/JBoss/WAS'ta.
   const etki = betikEtkisi(once, r);
-  if (etki.eski) neden.push(etki.metin);
+  if (etki.eski) {
+    neden.push(etki.metin);
+  }
   // Inceleme B2: yalniz ilk goruntude calisip kendiliginden kapanan CTG/JBoss/WAS -> notr kontrol notu (betik eski degil).
-  if (etki.gectiNotu) neden.push(etki.gectiNotu);
+  if (etki.gectiNotu) {
+    neden.push(etki.gectiNotu);
+  }
   // ESKI: AWX'teki ESKI betik JBoss'u hic islemedi (2026-11-14 surumu). Yeni betik cevirir (BILGI|NESIL, kontrol degil);
   // yalniz cevrilemeyen JBoss 7 urunu (BILGI|BELIRSIZ ya da Portal'in ayni hesabi) kontrol nedenidir.
-  if (plan.some((l) => l.startsWith('BILGI|ESKI|')))
+  if (plan.some((l) => l.startsWith('BILGI|ESKI|'))) {
     neden.push(
-      'Reboot öncesi görüntü eski betik sürümüyle alınmış ve AWX\'teki eski betik JBoss ürün/JVM\'lerine dokunmadı. Güncel betikle "Reboot sonrası kontrol et ve düzelt"i yeniden çalıştırın.',
+      'Reboot öncesi görüntü eski betik sürümüyle alınmış ve AWX\'teki eski betik JBoss ürün/JVM\'lerine dokunmadı. Güncel betikle "Reboot sonrası kontrol et ve düzelt"i yeniden çalıştırın.'
     );
+  }
   const cev = onceVar ? onceNesilCevir(once, r?.son_goruntu) : { satirlar: [], belirsiz: [] };
-  if (cev.belirsiz.length || plan.some((l) => l.startsWith('BILGI|BELIRSIZ|')))
+  if (cev.belirsiz.length || plan.some((l) => l.startsWith('BILGI|BELIRSIZ|'))) {
     neden.push(
-      'Reboot öncesi görüntü eski betik sürümüyle alınmış; JBoss 7 ürün satırının nesli belirlenemedi (JBoss 8 olabilir) — JBoss 7 ürününe dokunulmadı, elle kontrol edin.',
+      'Reboot öncesi görüntü eski betik sürümüyle alınmış; JBoss 7 ürün satırının nesli belirlenemedi (JBoss 8 olabilir) — JBoss 7 ürününe dokunulmadı, elle kontrol edin.'
     );
+  }
   // 2026-11-15 ("nasil bulduysan oyle birak"): once calismayan urun KAPATILIR. Hala calisan oge iki turdur:
   //   korunan (kapatma kapisi: eski surum once'nin JBoss urunu; v4'ten beri bos once korumaz) -> gercekten "dokunulmadi";
   //   kapatilmasi gereken (urun; ya da urunu once calismayan JVM) -> "hala calisiyor" (urun ayrica KALAN'da, sorunlu).
   const korunan = [];
   const kapanmali = [];
   const ekle = (liste, etiket) => {
-    if (!liste.includes(etiket)) liste.push(etiket);
+    if (!liste.includes(etiket)) {
+      liste.push(etiket);
+    }
   };
   if (onceVar) {
     const kapi = kapatmaKapisi(once);
     const o = onceKume(cev.satirlar);
     const s = sonKume(r?.son_goruntu, o.urun);
-    for (const u of [...s.urun].sort(varsayilanSira))
-      if (!o.urun.has(u)) ekle(kapiKorur(kapi, u) ? korunan : kapanmali, u);
+    for (const u of [...s.urun].sort(varsayilanSira)) {
+      if (!o.urun.has(u)) {
+        ekle(kapiKorur(kapi, u) ? korunan : kapanmali, u);
+      }
+    }
     for (const k of [...s.jvm].sort(varsayilanSira)) {
       const u = k.split('|')[0];
-      if (!o.jvm.has(k) && !o.urun.has(u))
+      if (!o.jvm.has(k) && !o.urun.has(u)) {
         ekle(kapiKorur(kapi, u) ? korunan : kapanmali, k.replace('|', '/'));
+      }
     }
   } else {
     const son = new Set(dizi(r?.son_goruntu).map((l) => l.split('|').slice(0, 3).join('|')));
     for (const l of plan) {
-      if (!l.startsWith('BILGI|') || !/dokunulmadi/.test(l)) continue;
+      if (!l.startsWith('BILGI|') || !/dokunulmadi/.test(l)) {
+        continue;
+      }
       const p = l.split('|');
       const u = p[2] || '';
       const ad = p[3] || '';
-      if (!u) continue;
+      if (!u) {
+        continue;
+      }
       const anahtar = ad ? `JVM|${u}|${ad}` : `URUN|${u}|`;
       const etiket = ad ? `${u}/${ad}` : u;
       // Yeni betikte kapinin korudugu her not 'kapatilmadi' icerir; digeri (yeni betigin "urun asamasinda kapatilir" JVM
       // notu ya da ESKI betigin her "dokunulmadi" notu) yeni kurala gore kapatilmasi gereken ogedir (inceleme R2 #5).
-      if (son.has(anahtar)) ekle(/kapatilmadi/.test(l) ? korunan : kapanmali, etiket);
+      if (son.has(anahtar)) {
+        ekle(/kapatilmadi/.test(l) ? korunan : kapanmali, etiket);
+      }
     }
   }
   const liste = (x) => `${x.slice(0, 10).join(', ')}${x.length > 10 ? ' …' : ''}`;
-  if (korunan.length)
+  if (korunan.length) {
     neden.push(
-      `Reboot öncesi çalışmayan ${korunan.length} öğe şimdi çalışıyor ve dokunulmadı (${onceVar ? 'önce görüntüsü eski sürüm, JBoss nesli belirsiz — kapatma güvenli değildi' : 'plan notuna göre'}): ${liste(korunan)} — beklenen durum mu kontrol edin.`,
+      `Reboot öncesi çalışmayan ${korunan.length} öğe şimdi çalışıyor ve dokunulmadı (${onceVar ? 'önce görüntüsü eski sürüm, JBoss nesli belirsiz — kapatma güvenli değildi' : 'plan notuna göre'}): ${liste(korunan)} — beklenen durum mu kontrol edin.`
     );
+  }
   // Surum biliniyor: "eski betikle degerlendirildiyse" gibi belirsiz bir cumle yazilmaz (v3, B3).
   // KARAR (2026-11-16): surum 3 + bos once + hala calisan CTG/JBoss/WAS durumu 'kontrol'e CEKILMEZ: v4 kuraliyla oge hala
   // reboot oncesinden farkli (kalan, 'sorunlu') - durust olan bu; yalniz aciklama kesin olarak "betik surum 3 kapatmadi" der.
@@ -419,11 +483,13 @@ function kontrolNedenAyrimi(once, r) {
     const diger = kapanmali.filter((x) => !etki.kapatmaz(urunu(x)));
     const eskiNot = `AWX'teki betik eski (${surum.etiket}): ${eskiSurumNedeni(surum.etiket)}`;
     let kuyruk = 'kapatma sonucunu kontrol edin.';
-    if (eskiK.length && !diger.length) kuyruk = `${eskiNot}.`;
-    else if (eskiK.length)
+    if (eskiK.length && !diger.length) {
+      kuyruk = `${eskiNot}.`;
+    } else if (eskiK.length) {
       kuyruk = `${liste(eskiK)} için ${eskiNot}; ${liste(diger)} için kapatma sonucunu kontrol edin.`;
+    }
     neden.push(
-      `Reboot öncesi çalışmayan ${kapanmali.length} öğe hâlâ çalışıyor; otomatik kapatılması gerekiyordu: ${liste(kapanmali)} — ${kuyruk}`,
+      `Reboot öncesi çalışmayan ${kapanmali.length} öğe hâlâ çalışıyor; otomatik kapatılması gerekiyordu: ${liste(kapanmali)} — ${kuyruk}`
     );
   }
   // v3 B2 ("kapatip, kontrol edilecek yaz"): otomasyonun KAPATTIGI her URUN (JVM degil) fark kalmasa da kontrol nedenidir.
@@ -432,13 +498,14 @@ function kontrolNedenAyrimi(once, r) {
   const kapatilan = new Set(
     sonucSatirlari(r)
       .filter((x) => x.islem === 'durdur' && !x.ad && x.sonuc === 'OK')
-      .map((x) => x.urun),
+      .map((x) => x.urun)
   );
   const kapali = URUNLER.filter((u) => kapatilan.has(u) && !sk.urun.has(u));
-  if (kapali.length)
+  if (kapali.length) {
     neden.push(
-      `${kapali.map((u) => URUN_ADI[u]).join(', ')} reboot öncesi çalışmıyordu, reboot sonrası çalışıyordu${KAPATTI_EKI}`,
+      `${kapali.map((u) => URUN_ADI[u]).join(', ')} reboot öncesi çalışmıyordu, reboot sonrası çalışıyordu${KAPATTI_EKI}`
     );
+  }
   return { onceBos, neden };
 }
 
@@ -477,12 +544,19 @@ function hedefBaglami(once, r) {
   const s = olculdu ? sonKume(r?.son_goruntu, o.urun) : null;
   const urunJvmVar = (g, u) => [...g.jvm].some((k) => k.startsWith(`${u}|`));
   const hedefte = (x) => {
-    if (!s) return false;
+    if (!s) {
+      return false;
+    }
     const k = `${x.urun}|${x.ad}`;
-    if (!URUN_ADI[x.urun]) return true;
-    if (x.islem === 'baslat') return x.ad ? s.jvm.has(k) : s.urun.has(x.urun);
-    if (x.islem === 'durdur')
+    if (!URUN_ADI[x.urun]) {
+      return true;
+    }
+    if (x.islem === 'baslat') {
+      return x.ad ? s.jvm.has(k) : s.urun.has(x.urun);
+    }
+    if (x.islem === 'durdur') {
       return x.ad ? !s.jvm.has(k) : !s.urun.has(x.urun) && !urunJvmVar(s, x.urun);
+    }
     return true;
   };
   return { isl, onceVar, cev, kapi, o, ilk, s, hedefte };
@@ -501,10 +575,16 @@ function komutSayaci(once, r) {
   for (const x of b.isl) {
     if (x.sonuc === 'OK') {
       c.ok += 1;
-      if (!b.s) c.okOlculemedi += 1;
-      else if (!b.hedefte(x)) c.okHedefteDegil += 1;
-    } else if (x.sonuc === 'FAIL') c.fail += 1;
-    else if (x.sonuc === 'SKIP') c.skip += 1;
+      if (!b.s) {
+        c.okOlculemedi += 1;
+      } else if (!b.hedefte(x)) {
+        c.okHedefteDegil += 1;
+      }
+    } else if (x.sonuc === 'FAIL') {
+      c.fail += 1;
+    } else if (x.sonuc === 'SKIP') {
+      c.skip += 1;
+    }
   }
   return c;
 }
@@ -517,15 +597,21 @@ function komutKoprusu(sunucular, hedefler, onceSat = null) {
   const t = { ok: 0, fail: 0, skip: 0, okHedefteDegil: 0, okOlculemedi: 0, sunucu: 0 };
   for (const h of hedefler) {
     const r = sunucular?.[h];
-    if (!r) continue;
+    if (!r) {
+      continue;
+    }
     const c = komutSayaci(onceSat?.[h], r);
-    for (const k of ['ok', 'fail', 'skip', 'okHedefteDegil', 'okOlculemedi']) t[k] += c[k];
-    if (c.ok + c.fail + c.skip) t.sunucu += 1;
+    for (const k of ['ok', 'fail', 'skip', 'okHedefteDegil', 'okOlculemedi']) {
+      t[k] += c[k];
+    }
+    if (c.ok + c.fail + c.skip) {
+      t.sunucu += 1;
+    }
   }
   return {
     ...t,
     komut: t.ok + t.fail + t.skip,
-    basarili: t.ok - t.okHedefteDegil - t.okOlculemedi,
+    basarili: t.ok - t.okHedefteDegil - t.okOlculemedi
   };
 }
 
@@ -537,12 +623,18 @@ function otomasyonOzeti(once, r) {
   const onceBootsuz = Array.isArray(once) && !bootVar(once);
   const basarili = (x) => x.sonuc === 'OK' && hedefte(x);
   let sinif = 'dokunmadi';
-  if (komut.length) sinif = komut.every(basarili) ? 'basarili' : 'basarisiz';
+  if (komut.length) {
+    sinif = komut.every(basarili) ? 'basarili' : 'basarisiz';
+  }
 
   const gorulen = new Set(isl.map((x) => x.urun));
   for (const g of [o, ilk, ...(s ? [s] : [])]) {
-    for (const u of g.urun) gorulen.add(u);
-    for (const k of g.jvm) gorulen.add(k.split('|')[0]);
+    for (const u of g.urun) {
+      gorulen.add(u);
+    }
+    for (const k of g.jvm) {
+      gorulen.add(k.split('|')[0]);
+    }
   }
   const deneme = (mesaj) => {
     const m = /\((\d+)\. denemede/.exec(mesaj);
@@ -553,20 +645,30 @@ function otomasyonOzeti(once, r) {
     [...o.jvm, ...g.jvm].some((k) => k.startsWith(`${u}|`) && o.jvm.has(k) !== g.jvm.has(k));
   const etki = betikEtkisi(once, r);
   const calismayanNeden = (u) => {
-    if (onceBootsuz) return 'önce görüntüsü eski biçimde / BOOT yok — işlem yapılmadı';
-    if (planHata) return 'plan hata verdi — işlem yapılmadı';
-    if (!s) return 'son durum ölçülemedi';
+    if (onceBootsuz) {
+      return 'önce görüntüsü eski biçimde / BOOT yok — işlem yapılmadı';
+    }
+    if (planHata) {
+      return 'plan hata verdi — işlem yapılmadı';
+    }
+    if (!s) {
+      return 'son durum ölçülemedi';
+    }
     if (!fark(s, u)) {
-      if (isl.some((x) => x.urun === u && x.sonuc === 'SKIP'))
+      if (isl.some((x) => x.urun === u && x.sonuc === 'SKIP')) {
         return 'zaten doğru durumdaydı (komut gerekmedi)';
+      }
       return fark(ilk, u) ? 'kendiliğinden düzeldi (komut gerekmedi)' : 'değişiklik yok';
     }
-    if (cev.belirsiz.includes(u) || (kapi === 'eski' && kapiKorur(kapi, u)))
+    if (cev.belirsiz.includes(u) || (kapi === 'eski' && kapiKorur(kapi, u))) {
       return 'eski sürüm önce — JBoss dokunulmadı';
+    }
     // v4: bos once hicbir urunu korumaz; 'bootsuz' yukarida, 'eski' bir ustte - baska koruyan kapi yok.
     // Inceleme F5: betik SKIP yazdiysa (ornegin "zaten baslatiliyordu") nedeni gorunur; "komut calismadi" eksik kalirdi.
     const skip = isl.find((x) => x.urun === u && x.sonuc === 'SKIP');
-    if (skip) return `komut koşulmadı (betik: ${skip.mesaj || 'gerek görülmedi'}) — fark kaldı`;
+    if (skip) {
+      return `komut koşulmadı (betik: ${skip.mesaj || 'gerek görülmedi'}) — fark kaldı`;
+    }
     // 2026-11-16: yalniz eski betigin gercekten islemedigi urunde (betikEtkisi.kapatmaz) "betik eski" denir.
     return etki.kapatmaz(u)
       ? "AWX'teki betik eski — işlem yapılmadı"
@@ -574,31 +676,34 @@ function otomasyonOzeti(once, r) {
   };
   // Inceleme F2: komut OK dondu ama son goruntu alinamadi -> "acilamadi" denmez; dogrulanamadi (yine hata sinifi).
   const durumu = (x) => {
-    if (x.sonuc === 'OK' && !s) return 'olcmedi';
+    if (x.sonuc === 'OK' && !s) {
+      return 'olcmedi';
+    }
     return basarili(x) ? 'ok' : 'hata';
   };
   const METIN = {
     baslat: {
       ok: 'açıldı ✓',
       olcmedi: 'açma komutu OK — son durum ölçülemedi ✗',
-      hata: 'açılamadı ✗',
+      hata: 'açılamadı ✗'
     },
     durdur: {
       ok: 'kapatıldı ✓',
       olcmedi: 'kapatma komutu OK — son durum ölçülemedi ✗',
-      hata: 'kapatılamadı ✗',
-    },
+      hata: 'kapatılamadı ✗'
+    }
   };
   const teknoloji = URUNLER.filter((u) => gorulen.has(u)).map((u) => {
     const kx = komut.filter((x) => x.urun === u);
-    if (!kx.length)
+    if (!kx.length) {
       return {
         urun: u,
         ad: URUN_ADI[u],
         calistirildi: false,
         ozet: calismayanNeden(u),
-        sonuc: 'yok',
+        sonuc: 'yok'
       };
+    }
     const parca = [];
     for (const x of kx.filter((y) => !y.ad)) {
       const d = durumu(x);
@@ -606,17 +711,20 @@ function otomasyonOzeti(once, r) {
       parca.push(x.islem === 'baslat' && d === 'ok' ? `${m}${deneme(x.mesaj)}` : m);
     }
     const jv = kx.filter((y) => y.ad);
-    for (const islem of ['baslat', 'durdur'])
+    for (const islem of ['baslat', 'durdur']) {
       for (const d of ['ok', 'olcmedi', 'hata']) {
         const n = jv.filter((y) => y.islem === islem && durumu(y) === d).length;
-        if (n) parca.push(`${n} JVM ${METIN[islem][d]}`);
+        if (n) {
+          parca.push(`${n} JVM ${METIN[islem][d]}`);
+        }
       }
+    }
     return {
       urun: u,
       ad: URUN_ADI[u],
       calistirildi: true,
       ozet: parca.join(', '),
-      sonuc: kx.every(basarili) ? 'ok' : 'hata',
+      sonuc: kx.every(basarili) ? 'ok' : 'hata'
     };
   });
   return { sinif, teknoloji };
@@ -638,7 +746,7 @@ function sonraDegerlendir(sunucular, hedefler, onceSat = null) {
         sebep: 'sunucudan sonuc gelmedi (ulasilamadi ya da kopya dogrulanamadi)',
         // Inceleme F3: sonuc gelmeyen sunucuda komut kosmus olabilir (rc_sonuc yalniz son adimda yazilir); "dokunmadi"
         // yanlis guvence olurdu. Dogrulanamayan otomasyon basarisiz sayilir, nedeni yazilir.
-        otomasyon: { sinif: 'basarisiz', teknoloji: [], not: OTOMASYON_BILINMIYOR },
+        otomasyon: { sinif: 'basarisiz', teknoloji: [], not: OTOMASYON_BILINMIYOR }
       };
       continue;
     }
@@ -657,7 +765,7 @@ function sonraDegerlendir(sunucular, hedefler, onceSat = null) {
         sebep: 'son goruntu alinamadi',
         islem: islemler.length,
         hatali,
-        otomasyon,
+        otomasyon
       };
       continue;
     }
@@ -671,13 +779,17 @@ function sonraDegerlendir(sunucular, hedefler, onceSat = null) {
       ...ayrim.neden,
       ...(ayrim.onceBos && !ayrim.neden.length && rebootDogrulanamadi(once, r)
         ? [REBOOT_DOGRULANAMADI]
-        : []),
+        : [])
     ];
     const bilgi = ayrim.onceBos ? [ONCE_BOS_NEDEN] : [];
     let durum = 'sorunsuz';
-    if (kalan) durum = 'sorunlu';
-    else if (neden.length) durum = 'kontrol';
-    else if (ayrim.onceBos) durum = 'kapsam_disi';
+    if (kalan) {
+      durum = 'sorunlu';
+    } else if (neden.length) {
+      durum = 'kontrol';
+    } else if (ayrim.onceBos) {
+      durum = 'kapsam_disi';
+    }
     out[h] = {
       durum,
       kalan,
@@ -688,7 +800,7 @@ function sonraDegerlendir(sunucular, hedefler, onceSat = null) {
       ...(durum === 'kontrol' ? { sebep: [...neden, ...bilgi].join(' ') } : {}),
       ...(durum === 'kapsam_disi' ? { sebep: KAPSAM_DISI_ACIKLAMA } : {}),
       ...(r.durulma ? { durulma: String(r.durulma) } : {}),
-      otomasyon,
+      otomasyon
     };
   }
   return out;
@@ -703,8 +815,12 @@ function kayitDurumu(d, sonucVar) {
   const sorunsuz = say('sorunsuz');
   const kapsamDisi = say('kapsam_disi');
   const kontrol = say('kontrol');
-  if (d.length && sorunsuz > 0 && sorunsuz + kapsamDisi === d.length) return 'tamam';
-  if (d.length && sorunsuz + kapsamDisi + kontrol === d.length) return 'kontrol';
+  if (d.length && sorunsuz > 0 && sorunsuz + kapsamDisi === d.length) {
+    return 'tamam';
+  }
+  if (d.length && sorunsuz + kapsamDisi + kontrol === d.length) {
+    return 'kontrol';
+  }
   return sonucVar ? 'sorunlu' : 'sonra_hata';
 }
 
@@ -713,10 +829,16 @@ function kayitDurumu(d, sonucVar) {
  * tam olmayan sonucu %100 ya da sifir olmayani %0 gostermez (1999/2000 -> %99,9; 1/5000 -> %0,1).
  */
 function yuzdeMetni(pay, payda) {
-  if (!payda) return '—';
+  if (!payda) {
+    return '—';
+  }
   let v = Math.round((pay * 1000) / payda) / 10;
-  if (v >= 100 && pay < payda) v = 99.9;
-  if (v <= 0 && pay > 0) v = 0.1;
+  if (v >= 100 && pay < payda) {
+    v = 99.9;
+  }
+  if (v <= 0 && pay > 0) {
+    v = 0.1;
+  }
   return `%${String(v).replace('.', ',')}`;
 }
 const oran = (pay, payda) => ({ pay, payda, metin: yuzdeMetni(pay, payda) });
@@ -742,18 +864,32 @@ function ogeSayaci(once, r) {
   const korunan = new Set();
   const ekle = (u, ad, calismali) => {
     const k = `${u}|${ad}`;
-    if (!oge.has(k)) oge.set(k, { u, ad, calismali });
+    if (!oge.has(k)) {
+      oge.set(k, { u, ad, calismali });
+    }
   };
-  for (const u of o.urun) ekle(u, '', true);
-  for (const k of o.jvm) ekle(...k.split('|'), true);
+  for (const u of o.urun) {
+    ekle(u, '', true);
+  }
+  for (const k of o.jvm) {
+    ekle(...k.split('|'), true);
+  }
   for (const g of [ilk, s]) {
     for (const u of g.urun) {
-      if (o.urun.has(u)) continue;
-      if (kapiKorur(kapi, u) || cev.belirsiz.includes(u)) korunan.add(u);
-      else ekle(u, '', false);
+      if (o.urun.has(u)) {
+        continue;
+      }
+      if (kapiKorur(kapi, u) || cev.belirsiz.includes(u)) {
+        korunan.add(u);
+      } else {
+        ekle(u, '', false);
+      }
     }
-    for (const k of g.jvm)
-      if (!o.jvm.has(k) && o.urun.has(k.split('|')[0])) ekle(...k.split('|'), false);
+    for (const k of g.jvm) {
+      if (!o.jvm.has(k) && o.urun.has(k.split('|')[0])) {
+        ekle(...k.split('|'), false);
+      }
+    }
   }
   const komutu = (u, ad, islem) =>
     isl.find((y) => y.urun === u && y.ad === ad && y.islem === islem);
@@ -767,27 +903,40 @@ function ogeSayaci(once, r) {
     otomatik: 0,
     kendiliginden: 0,
     halaSapan: 0,
-    korunan: [...korunan].filter((u) => s.urun.has(u)).length,
+    korunan: [...korunan].filter((u) => s.urun.has(u)).length
   };
   for (const x of oge.values()) {
     const var_ = (g) => (x.ad ? g.jvm.has(`${x.u}|${x.ad}`) : g.urun.has(x.u));
     const ilkV = var_(ilk);
     const sonDogru = var_(s) === x.calismali;
     c.hedef += 1;
-    if (x.calismali) c.once += 1;
-    if (sonDogru) c.dogru += 1;
-    if (ilkV === x.calismali) continue;
+    if (x.calismali) {
+      c.once += 1;
+    }
+    if (sonDogru) {
+      c.dogru += 1;
+    }
+    if (ilkV === x.calismali) {
+      continue;
+    }
     c.ilkSapan += 1;
-    if (x.calismali) c.ilkDown += 1;
-    else c.ilkNew += 1;
+    if (x.calismali) {
+      c.ilkDown += 1;
+    } else {
+      c.ilkNew += 1;
+    }
     const islem = x.calismali ? 'baslat' : 'durdur';
     const kendi = komutu(x.u, x.ad, islem);
     const urunleBirlikte =
       !!x.ad && x.calismali && kendi?.sonuc !== 'FAIL' && komutu(x.u, '', 'baslat')?.sonuc === 'OK';
     const komutOk = kendi?.sonuc === 'OK' || urunleBirlikte;
-    if (!sonDogru) c.halaSapan += 1;
-    else if (komutOk) c.otomatik += 1;
-    else c.kendiliginden += 1;
+    if (!sonDogru) {
+      c.halaSapan += 1;
+    } else if (komutOk) {
+      c.otomatik += 1;
+    } else {
+      c.kendiliginden += 1;
+    }
   }
   return c;
 }
@@ -819,7 +968,7 @@ function yoneticiOzeti(sunucular, hedefler, onceSat = null, deg = null) {
     kontrol: 0,
     sorunlu: 0,
     birakilan: 0,
-    birakilanKontrolNotlu: 0,
+    birakilanKontrolNotlu: 0
   };
   const oge = {
     once: 0,
@@ -831,7 +980,7 @@ function yoneticiOzeti(sunucular, hedefler, onceSat = null, deg = null) {
     otomatik: 0,
     kendiliginden: 0,
     halaSapan: 0,
-    korunan: 0,
+    korunan: 0
   };
   const olculenler = [];
   for (const h of hedefler) {
@@ -851,8 +1000,11 @@ function yoneticiOzeti(sunucular, hedefler, onceSat = null, deg = null) {
     const r = sunucular?.[h];
     if (kontrolNedenAyrimi(once, r).onceBos) {
       sn.onceBos += 1;
-      if (x.durum === 'kontrol') sn.onceBosKontrol += 1;
-      else if (x.durum === 'sorunlu') sn.onceBosSorunlu += 1;
+      if (x.durum === 'kontrol') {
+        sn.onceBosKontrol += 1;
+      } else if (x.durum === 'sorunlu') {
+        sn.onceBosSorunlu += 1;
+      }
       continue;
     }
     // Inceleme B4: BOOT'lu once'si olmayan sunucu (onceSat verilmis ama bu sunucu icin kullanilabilir once yok) karsilastirilamaz;
@@ -865,11 +1017,17 @@ function yoneticiOzeti(sunucular, hedefler, onceSat = null, deg = null) {
       continue;
     }
     sn.karsilastirilabilir += 1;
-    if (x.durum === 'sorunsuz') sn.sorunsuz += 1;
-    else if (x.durum === 'kontrol') sn.kontrol += 1;
-    else sn.sorunlu += 1;
+    if (x.durum === 'sorunsuz') {
+      sn.sorunsuz += 1;
+    } else if (x.durum === 'kontrol') {
+      sn.kontrol += 1;
+    } else {
+      sn.sorunlu += 1;
+    }
     const c = ogeSayaci(once, r);
-    for (const k of Object.keys(oge)) oge[k] += c[k];
+    for (const k of Object.keys(oge)) {
+      oge[k] += c[k];
+    }
     // Inceleme Y7 (birakildi tanimi): son durum olculdu (karsilastirilabilir) VE kalan fark 0 VE kapatma kapisinin korudugu
     // calisan oge yok -> sunucu reboot oncesi haliyle birakildi. Otomasyonun fazladan calisan urunu KAPATIP fark kalmayan
     // sunucu ('kontrol' notlu) da birakilandir; yalniz 'sorunsuz' sayilsaydi basarisiz gibi gorunurdu (yoneticiye yaniltici).
@@ -881,7 +1039,9 @@ function yoneticiOzeti(sunucular, hedefler, onceSat = null, deg = null) {
       dizi(x.neden).every((n) => KAPATTI_NEDENI.test(n));
     if (!x.kalan && c.korunan === 0 && (x.durum === 'sorunsuz' || yalnizKapatti)) {
       sn.birakilan += 1;
-      if (yalnizKapatti) sn.birakilanKontrolNotlu += 1;
+      if (yalnizKapatti) {
+        sn.birakilanKontrolNotlu += 1;
+      }
     }
   }
   sn.onceBosDiger = sn.onceBosKontrol + sn.onceBosSorunlu;
@@ -896,25 +1056,25 @@ function yoneticiOzeti(sunucular, hedefler, onceSat = null, deg = null) {
     donus: oran(oge.dogru, oge.hedef),
     otomasyon: oran(komutOlculen.basarili, mudahale),
     komut: oran(komut.ok, komut.ok + komut.fail),
-    kapanan: oran(oge.otomatik + oge.kendiliginden, oge.ilkSapan),
+    kapanan: oran(oge.otomatik + oge.kendiliginden, oge.ilkSapan)
   };
   const p = [];
   const kapsamEk = [
     ...(sn.olculemeyen ? [`${sn.olculemeyen} sunucu ölçülemedi`] : []),
     ...(sn.onceYok
       ? [`${sn.onceYok} sunucunun reboot öncesi görüntüsü alınamadığı için karşılaştırma yapılmadı`]
-      : []),
+      : [])
   ];
   p.push(
-    `Kayıttaki ${sn.toplam} sunucunun ${sn.olculen} tanesinde reboot sonrası son durum ölçüldü${kapsamEk.length ? ', ' + kapsamEk.join(', ') : ''}.`,
+    `Kayıttaki ${sn.toplam} sunucunun ${sn.olculen} tanesinde reboot sonrası son durum ölçüldü${kapsamEk.length ? ', ' + kapsamEk.join(', ') : ''}.`
   );
   if (sn.onceBos) {
     const ek = [
       ...(sn.onceBosKontrol ? [`${sn.onceBosKontrol} tanesi kontrol bekliyor`] : []),
-      ...(sn.onceBosSorunlu ? [`${sn.onceBosSorunlu} tanesinde sorun kaldı`] : []),
+      ...(sn.onceBosSorunlu ? [`${sn.onceBosSorunlu} tanesinde sorun kaldı`] : [])
     ];
     p.push(
-      `${sn.onceBos} sunucu reboot öncesi izlenen uygulama çalıştırmadığı için karşılaştırma dışı kaldı${ek.length ? ' (bunlardan ' + ek.join(', ') + ')' : ''}.`,
+      `${sn.onceBos} sunucu reboot öncesi izlenen uygulama çalıştırmadığı için karşılaştırma dışı kaldı${ek.length ? ' (bunlardan ' + ek.join(', ') + ')' : ''}.`
     );
   }
   if (sn.karsilastirilabilir) {
@@ -923,41 +1083,47 @@ function yoneticiOzeti(sunucular, hedefler, onceSat = null, deg = null) {
     // birakilan + kontrolBekleyen + sorunlu == karsilastirilabilir (B4).
     const ek = [
       ...(kontrolBekleyen ? [`${kontrolBekleyen} sunucu kontrol bekliyor`] : []),
-      ...(sn.sorunlu ? [`${sn.sorunlu} sunucuda sorun kaldı`] : []),
+      ...(sn.sorunlu ? [`${sn.sorunlu} sunucuda sorun kaldı`] : [])
     ];
     const notlu = sn.birakilanKontrolNotlu
       ? ` (bunlardan ${sn.birakilanKontrolNotlu} tanesinde otomasyon fazladan çalışan ürünü kapattı; kontrol notu var)`
       : '';
     p.push(
-      `Karşılaştırılabilen ${sn.karsilastirilabilir} sunucudan ${sn.birakilan} tanesi reboot öncesi haliyle bırakıldı (${o.birakildi.metin})${notlu}${ek.length ? '; ' + ek.join(', ') : ''}.`,
+      `Karşılaştırılabilen ${sn.karsilastirilabilir} sunucudan ${sn.birakilan} tanesi reboot öncesi haliyle bırakıldı (${o.birakildi.metin})${notlu}${ek.length ? '; ' + ek.join(', ') : ''}.`
     );
-  } else p.push('Karşılaştırılabilen (önce görüntüsü dolu ve son durumu ölçülen) sunucu yok.');
-  if (oge.hedef)
+  } else {
+    p.push('Karşılaştırılabilen (önce görüntüsü dolu ve son durumu ölçülen) sunucu yok.');
+  }
+  if (oge.hedef) {
     p.push(
-      `Karşılaştırılabilen sunucularda öğe bazında (ürün + JVM) reboot öncesi hale dönüş ${o.donus.metin} (${oge.dogru} / ${oge.hedef}); reboot öncesi çalışan öğe sayısı ${oge.once}${oge.korunan ? '; reboot öncesi çalışmayan ' + oge.korunan + ' öğe kapatma güvenli olmadığı için dokunulmadı (kontrol bekliyor)' : ''}.`,
+      `Karşılaştırılabilen sunucularda öğe bazında (ürün + JVM) reboot öncesi hale dönüş ${o.donus.metin} (${oge.dogru} / ${oge.hedef}); reboot öncesi çalışan öğe sayısı ${oge.once}${oge.korunan ? '; reboot öncesi çalışmayan ' + oge.korunan + ' öğe kapatma güvenli olmadığı için dokunulmadı (kontrol bekliyor)' : ''}.`
     );
-  if (oge.ilkSapan)
+  }
+  if (oge.ilkSapan) {
     p.push(
-      `Bu sunucularda reboot sonrası ilk kontrolde ${oge.ilkSapan} öğe reboot öncesinden farklıydı (${oge.ilkDown} kapalı, ${oge.ilkNew} fazladan çalışan); ${oge.otomatik} tanesini otomasyon düzeltti, ${oge.kendiliginden} tanesi kendiliğinden düzeldi (${o.kapanan.metin} kapatıldı)${oge.halaSapan ? ', ' + oge.halaSapan + ' öğe hâlâ farklı' : ''}.`,
+      `Bu sunucularda reboot sonrası ilk kontrolde ${oge.ilkSapan} öğe reboot öncesinden farklıydı (${oge.ilkDown} kapalı, ${oge.ilkNew} fazladan çalışan); ${oge.otomatik} tanesini otomasyon düzeltti, ${oge.kendiliginden} tanesi kendiliğinden düzeldi (${o.kapanan.metin} kapatıldı)${oge.halaSapan ? ', ' + oge.halaSapan + ' öğe hâlâ farklı' : ''}.`
     );
-  else if (oge.hedef)
+  } else if (oge.hedef) {
     p.push('Bu sunucularda reboot sonrası ilk kontrolde reboot öncesinden farklı öğe yoktu.');
-  if (mudahale)
+  }
+  if (mudahale) {
     p.push(
-      `Otomasyon son durumu ölçülen sunucularda ${mudahale} açma/kapatma komutu çalıştırdı; ${komutOlculen.basarili} tanesinin hedefi son kontrolde doğrulandı (${o.otomasyon.metin})${dogrulanamayan ? '; ölçülemeyen sunucularda çalışan ' + dogrulanamayan + ' komutun sonucu doğrulanamadı' : ''}.`,
+      `Otomasyon son durumu ölçülen sunucularda ${mudahale} açma/kapatma komutu çalıştırdı; ${komutOlculen.basarili} tanesinin hedefi son kontrolde doğrulandı (${o.otomasyon.metin})${dogrulanamayan ? '; ölçülemeyen sunucularda çalışan ' + dogrulanamayan + ' komutun sonucu doğrulanamadı' : ''}.`
     );
-  else if (dogrulanamayan)
+  } else if (dogrulanamayan) {
     p.push(
-      `Otomasyon yalnız ölçülemeyen sunucularda ${dogrulanamayan} komut çalıştırdı; sonucu doğrulanamadı.`,
+      `Otomasyon yalnız ölçülemeyen sunucularda ${dogrulanamayan} komut çalıştırdı; sonucu doğrulanamadı.`
     );
-  if (komut.ok + komut.fail)
+  }
+  if (komut.ok + komut.fail) {
     p.push(
-      `Komut başarı oranı (dönüş kodu) ${o.komut.metin} (${komut.ok} / ${o.komut.payda})${komut.skip ? '; ' + komut.skip + ' öğede komuta gerek kalmadı' : ''}.`,
+      `Komut başarı oranı (dönüş kodu) ${o.komut.metin} (${komut.ok} / ${o.komut.payda})${komut.skip ? '; ' + komut.skip + ' öğede komuta gerek kalmadı' : ''}.`
     );
-  else
+  } else {
     p.push(
-      `Otomasyonun müdahalesine gerek olmadı${komut.skip ? ' (' + komut.skip + ' öğede komut gerekmedi)' : ''}.`,
+      `Otomasyonun müdahalesine gerek olmadı${komut.skip ? ' (' + komut.skip + ' öğede komut gerekmedi)' : ''}.`
     );
+  }
   return { sunucu: sn, oge, komut, komutOlculen, oran: o, metin: p.join(' ') };
 }
 
@@ -983,7 +1149,7 @@ function yoneticiOzeti(sunucular, hedefler, onceSat = null, deg = null) {
 const OKUNUR_SEBEP = {
   'sunucudan sonuc gelmedi (ulasilamadi ya da kopya dogrulanamadi)':
     'Sunucuya ulaşılamadı (sonuç gelmedi)',
-  'son goruntu alinamadi': 'İşlem sonrası son durum ölçülemedi',
+  'son goruntu alinamadi': 'İşlem sonrası son durum ölçülemedi'
 };
 const SEVIYE_KOVALARI = ['mudahalesiz', 'duzeltildi', 'kontrol', 'yapilamadi', 'hatali'];
 function sunucuSeviyesi(sunucular, hedefler, onceSat = null, deg = null) {
@@ -1004,7 +1170,7 @@ function sunucuSeviyesi(sunucular, hedefler, onceSat = null, deg = null) {
         urun: y.urun,
         ad: y.ad,
         sonuc: y.sonuc,
-        hedefte: y.sonuc === 'OK' && !!b.s && b.hedefte(y),
+        hedefte: y.sonuc === 'OK' && !!b.s && b.hedefte(y)
       }));
     const olculemedi = !x || x.durum === 'olculemedi';
     const onceGecerli = !onceSat || (Array.isArray(once) && bootVar(once));
@@ -1029,43 +1195,63 @@ function sunucuSeviyesi(sunucular, hedefler, onceSat = null, deg = null) {
       // 'duzeltildi' YALNIZ en az bir komut basarili donup son kontrolde hedefteyse (dogrulama bulgusu: komutu hata donup
       // kendiliginden duzelen sunucu otomasyonla duzeltilmis sayilmaz).
       k = komutlar.some((y) => y.hedefte) ? 'duzeltildi' : 'mudahalesiz';
-      if (k === 'mudahalesiz' && komutlar.length)
+      if (k === 'mudahalesiz' && komutlar.length) {
         etiket.push(
           komutlar.some((y) => y.sonuc === 'FAIL')
             ? 'komut hata döndü; kendiliğinden düzeldi'
-            : 'komut hedefe ulaşmadı; kendiliğinden düzeldi',
+            : 'komut hedefe ulaşmadı; kendiliğinden düzeldi'
         );
-      if (x.durum === 'kapsam_disi') etiket.push('izlenen uygulama yoktu');
-      if (yalnizKapatti) etiket.push('fazladan çalışan ürün kapatıldı');
+      }
+      if (x.durum === 'kapsam_disi') {
+        etiket.push('izlenen uygulama yoktu');
+      }
+      if (yalnizKapatti) {
+        etiket.push('fazladan çalışan ürün kapatıldı');
+      }
     } else if (!olculemedi && onceGecerli && !x.kalan && x.durum === 'kontrol') {
       k = 'kontrol';
       neden.push(...dizi(x.neden));
     } else {
       k = komutlar.length ? 'hatali' : 'yapilamadi';
       if (k === 'yapilamadi') {
-        if (!onceGecerli || r?.once_var === false) altNeden = 'once_yok';
-        else if (!r || r.sonuc_yok) altNeden = 'ulasilamadi';
-        else if (!x || x.durum === 'olculemedi') altNeden = 'olculemedi';
-        else altNeden = 'komutsuz';
+        if (!onceGecerli || r?.once_var === false) {
+          altNeden = 'once_yok';
+        } else if (!r || r.sonuc_yok) {
+          altNeden = 'ulasilamadi';
+        } else if (!x || x.durum === 'olculemedi') {
+          altNeden = 'olculemedi';
+        } else {
+          altNeden = 'komutsuz';
+        }
       }
       // Once goruntusu yoksa asil neden odur (sonuc gelmese de); digerleri sonraDegerlendir sebebinin okunur karsiligi.
-      if (!onceGecerli || r?.once_var === false)
+      if (!onceGecerli || r?.once_var === false) {
         neden.push('Reboot öncesi görüntüsü yok; karşılaştırma yapılamadı');
-      else if (!x || x.durum === 'olculemedi')
+      } else if (!x || x.durum === 'olculemedi') {
         neden.push(
-          `${OKUNUR_SEBEP[x?.sebep] || 'Sunucudan sonuç gelmedi'}${!r || r.sonuc_yok ? ' — yapılan işlem bilinmiyor' : ''}`,
+          `${OKUNUR_SEBEP[x?.sebep] || 'Sunucudan sonuç gelmedi'}${!r || r.sonuc_yok ? ' — yapılan işlem bilinmiyor' : ''}`
         );
-      if (x?.kalan) neden.push(`${x.kalan} öğe reboot öncesinden farklı kaldı`);
-      if (korunan)
+      }
+      if (x?.kalan) {
+        neden.push(`${x.kalan} öğe reboot öncesinden farklı kaldı`);
+      }
+      if (korunan) {
         neden.push(
-          `reboot öncesi çalışmayan ${korunan} ürün kapatma güvenli olmadığı için açık bırakıldı`,
+          `reboot öncesi çalışmayan ${korunan} ürün kapatma güvenli olmadığı için açık bırakıldı`
         );
+      }
       const fail = komutlar.filter((y) => y.sonuc === 'FAIL').length;
-      if (fail) neden.push(`${fail} komut hata döndü`);
-      if (x?.durum === 'kontrol') neden.push(...dizi(x.neden));
+      if (fail) {
+        neden.push(`${fail} komut hata döndü`);
+      }
+      if (x?.durum === 'kontrol') {
+        neden.push(...dizi(x.neden));
+      }
     }
     kova[k].push(h);
-    if (komutlar.length) islemYapilan += 1;
+    if (komutlar.length) {
+      islemYapilan += 1;
+    }
     // bilinmiyor: sonra'ya gonderildi (once gecerli) ama sonuc gelmedi; komut kosmus olabilir (rc_sonuc yalniz son adimda
     // yazilir) -> 'islem yok' DENMEZ. Once'si olmayan sunucu sonra'ya hic gonderilmez: orada 'islem yok' dogrudur.
     sunucu[h] = {
@@ -1076,12 +1262,12 @@ function sunucuSeviyesi(sunucular, hedefler, onceSat = null, deg = null) {
       durum: x?.durum || 'olculemedi',
       kalan: x?.kalan || 0,
       bilinmiyor: onceGecerli && (!r || !!r.sonuc_yok),
-      ...(altNeden ? { altNeden } : {}),
+      ...(altNeden ? { altNeden } : {})
     };
     const gorulen = new Set();
     for (const y of komutlar) {
       const anahtar = `${y.islem}|${y.urun}|${y.ad ? 'jvm' : 'urun'}`;
-      if (!islem.has(anahtar))
+      if (!islem.has(anahtar)) {
         islem.set(anahtar, {
           anahtar,
           islem: y.islem,
@@ -1091,13 +1277,19 @@ function sunucuSeviyesi(sunucular, hedefler, onceSat = null, deg = null) {
           ok: 0,
           fail: 0,
           hedefte: 0,
-          sunucular: [],
+          sunucular: []
         });
+      }
       const t = islem.get(anahtar);
       t.komut += 1;
-      if (y.sonuc === 'OK') t.ok += 1;
-      else t.fail += 1;
-      if (y.hedefte) t.hedefte += 1;
+      if (y.sonuc === 'OK') {
+        t.ok += 1;
+      } else {
+        t.fail += 1;
+      }
+      if (y.hedefte) {
+        t.hedefte += 1;
+      }
       if (!gorulen.has(anahtar)) {
         gorulen.add(anahtar);
         t.sunucular.push(h);
@@ -1109,7 +1301,7 @@ function sunucuSeviyesi(sunucular, hedefler, onceSat = null, deg = null) {
     (a, b) =>
       b.sunucular.length - a.sunucular.length ||
       b.komut - a.komut ||
-      varsayilanSira(a.anahtar, b.anahtar),
+      varsayilanSira(a.anahtar, b.anahtar)
   );
   return {
     toplam: hedefler.length,
@@ -1122,19 +1314,19 @@ function sunucuSeviyesi(sunucular, hedefler, onceSat = null, deg = null) {
     // icin ek bir etikete sahip olabilir").
     etiketSay: {
       izlenenYok: Object.values(sunucu).filter((x) => x.etiket.includes('izlenen uygulama yoktu'))
-        .length,
+        .length
     },
     // Hic islem yapilamayan sunucularin alt nedenleri (ozet kirilimi).
     yapilamadiNeden: Object.fromEntries(
       ['ulasilamadi', 'once_yok', 'olculemedi', 'komutsuz'].map((n) => [
         n,
-        kova.yapilamadi.filter((h) => sunucu[h].altNeden === n).length,
-      ]),
+        kova.yapilamadi.filter((h) => sunucu[h].altNeden === n).length
+      ])
     ),
     // Otomasyonun devreye girip sonucu belli oldugu sunucular: eski haline getirilen + getirilemeyen.
     otomasyon: oran(sayi.duzeltildi, sayi.duzeltildi + sayi.hatali),
     islemler,
-    sunucu,
+    sunucu
   };
 }
 
@@ -1150,7 +1342,9 @@ const goruntuTamam = (r) =>
 function onceGirdisi(onceSunucular) {
   const rc = {};
   for (const [h, r] of Object.entries(onceSunucular || {})) {
-    if (goruntuTamam(r)) rc[h] = r.goruntu;
+    if (goruntuTamam(r)) {
+      rc[h] = r.goruntu;
+    }
   }
   return rc;
 }
@@ -1173,7 +1367,7 @@ function satir(r, ayrinti) {
     // yetmiyor"): kosan fazda AWX'in ANLIK is durumu (pending/waiting/running) ve fazin baslangici.
     // Kosarken kayda baska yazim olmadigi icin updated_at = fazin baslatildigi an.
     awxDurum: r.awx_durum || null,
-    fazBasladi: /_kosuyor$/.test(String(r.status || '')) ? r.updated_at : null,
+    fazBasladi: /_kosuyor$/.test(String(r.status || '')) ? r.updated_at : null
   };
   if (ayrinti) {
     o.once.sonuc = jsonOku(r.once_json);
@@ -1206,8 +1400,8 @@ function sonraOzeti(r, sonuc, job) {
       job,
       sunucu: deg,
       yonetici,
-      seviye: sunucuSeviyesi(sonuc?.sunucular || {}, hedefler, onceSat, deg),
-    },
+      seviye: sunucuSeviyesi(sonuc?.sunucular || {}, hedefler, onceSat, deg)
+    }
   };
   return { durum, ozet };
 }
@@ -1218,16 +1412,22 @@ function sonraOzeti(r, sonuc, job) {
 // kayda yazilir (liste rozeti de duzelir). Yalniz sonuclanmis durumlar; kosan faz ilerlet'te.
 const SONUCLANMIS = new Set(['tamam', 'sorunlu', 'kontrol']);
 async function yenidenDegerlendir(r) {
-  if (!r || !SONUCLANMIS.has(r.status)) return r;
+  if (!r || !SONUCLANMIS.has(r.status)) {
+    return r;
+  }
   const sonuc = jsonOku(r.sonra_json);
-  if (!sonuc?.sunucular) return r;
+  if (!sonuc?.sunucular) {
+    return r;
+  }
   const eski = jsonOku(r.ozet_json) || {};
   const { durum, ozet } = sonraOzeti(r, sonuc, eski.sonra?.job || sonuc.job || '');
-  if (durum === r.status && JSON.stringify(ozet.sonra) === JSON.stringify(eski.sonra)) return r;
+  if (durum === r.status && JSON.stringify(ozet.sonra) === JSON.stringify(eski.sonra)) {
+    return r;
+  }
   const ozetJson = JSON.stringify(ozet);
   await db().query(
     `UPDATE reboot_checks SET status = $1, ozet_json = $2 WHERE id = $3 AND status = $4`,
-    [durum, ozetJson, r.id, r.status],
+    [durum, ozetJson, r.id, r.status]
   );
   return { ...r, status: durum, ozet_json: ozetJson };
 }
@@ -1240,17 +1440,27 @@ async function kayit(id) {
 /** Kosan faz bittiyse AWX sonucunu okuyup kayda yazar (okunamazsa hicbir sey yazmaz). */
 async function ilerlet(r) {
   const faz = (() => {
-    if (r.status === 'once_kosuyor') return 'once';
-    if (r.status === 'sonra_kosuyor') return 'sonra';
+    if (r.status === 'once_kosuyor') {
+      return 'once';
+    }
+    if (r.status === 'sonra_kosuyor') {
+      return 'sonra';
+    }
     return null;
   })();
-  if (!faz) return r;
+  if (!faz) {
+    return r;
+  }
   const jobId = faz === 'once' ? r.once_job_id : r.sonra_job_id;
   const serverId = faz === 'once' ? r.once_server_id : r.sonra_server_id;
-  if (!jobId) return r;
+  if (!jobId) {
+    return r;
+  }
   const runner = require('../ansible/runner.cjs');
   const info = await runner.getJobStatusOnServer(Number(serverId) || 0, Number(jobId));
-  if (!TERMINAL.has(info.status)) return { ...r, awx_durum: String(info.status || 'bilinmiyor') };
+  if (!TERMINAL.has(info.status)) {
+    return { ...r, awx_durum: String(info.status || 'bilinmiyor') };
+  }
   const { extractStatsKey } = require('../opsx/index.cjs');
   const sonuc = extractStatsKey(info.artifacts, 'reboot_check_result') || null;
   const hedefler = jsonOku(r.hosts_json) || [];
@@ -1261,7 +1471,7 @@ async function ilerlet(r) {
     const onceBos = alinan.filter((h) => !izlenenVar(sunucular[h].goruntu));
     const durum = alinan.length ? 'once_hazir' : 'once_hata';
     const ozet = {
-      once: { alinan: alinan.length, toplam: hedefler.length, job: info.status, once_bos: onceBos },
+      once: { alinan: alinan.length, toplam: hedefler.length, job: info.status, once_bos: onceBos }
     };
     await db().query(
       `UPDATE reboot_checks SET status = $1, once_json = $2, once_at = GETUTCDATE(), ozet_json = $3, updated_at = GETUTCDATE() WHERE id = $4 AND status = 'once_kosuyor'`,
@@ -1269,8 +1479,8 @@ async function ilerlet(r) {
         durum,
         JSON.stringify(sonuc || { job: info.status }).slice(0, 4000000),
         JSON.stringify(ozet),
-        r.id,
-      ],
+        r.id
+      ]
     );
   } else {
     const { durum, ozet } = sonraOzeti(r, sonuc, info.status);
@@ -1280,8 +1490,8 @@ async function ilerlet(r) {
         durum,
         JSON.stringify(sonuc || { job: info.status }).slice(0, 4000000),
         JSON.stringify(ozet),
-        r.id,
-      ],
+        r.id
+      ]
     );
   }
   return kayit(r.id);
@@ -1311,7 +1521,7 @@ function mount(router, { launch, HOST_RE, limit }) {
     try {
       const { rows } = await db().query(
         `SELECT TOP 50 id, hosts_json, notes, status, created_by, created_at, once_job_id, once_server_id, once_at,
-                sonra_job_id, sonra_server_id, sonra_at, ozet_json, kaynak, awx_workflow_id FROM reboot_checks ORDER BY id DESC`,
+                sonra_job_id, sonra_server_id, sonra_at, ozet_json, kaynak, awx_workflow_id FROM reboot_checks ORDER BY id DESC`
       );
       res.json({ ok: true, kayitlar: (rows || []).map((r) => satir(r, false)) });
     } catch (err) {
@@ -1323,11 +1533,14 @@ function mount(router, { launch, HOST_RE, limit }) {
   // (reboot-rapor.cjs). Yeni sekmede acilir; e-postaya yapistirilabilir (Outlook uyumlu tablo yerlesimi).
   router.get('/reboot-check/:id/rapor', async (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0)
+    if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).type('text').send('Geçersiz kayıt.');
+    }
     try {
       let r = await kayit(id);
-      if (!r) return res.status(404).type('text').send('Kayıt yok.');
+      if (!r) {
+        return res.status(404).type('text').send('Kayıt yok.');
+      }
       try {
         r = await yenidenDegerlendir(r);
       } catch (e) {
@@ -1338,8 +1551,8 @@ function mount(router, { launch, HOST_RE, limit }) {
         .type('html')
         .send(
           require('./reboot-rapor.cjs').raporHtml(satir(r, true), {
-            eposta: String(req.query?.eposta || '') === '1',
-          }),
+            eposta: String(req.query?.eposta || '') === '1'
+          })
         );
     } catch (err) {
       res.status(500).type('text').send(err.message);
@@ -1348,11 +1561,14 @@ function mount(router, { launch, HOST_RE, limit }) {
 
   router.get('/reboot-check/:id', async (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0)
+    if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ ok: false, message: 'Geçersiz kayıt.' });
+    }
     try {
       let r = await kayit(id);
-      if (!r) return res.status(404).json({ ok: false, message: 'Kayıt yok.' });
+      if (!r) {
+        return res.status(404).json({ ok: false, message: 'Kayıt yok.' });
+      }
       try {
         r = await ilerlet(r);
       } catch (e) {
@@ -1379,17 +1595,18 @@ function mount(router, { launch, HOST_RE, limit }) {
           .map((h) =>
             String(h || '')
               .trim()
-              .toUpperCase(),
+              .toUpperCase()
           )
-          .filter(Boolean),
-      ),
+          .filter(Boolean)
+      )
     ];
     const enCok = limit ? await limit('reboot') : MAX_HOST;
-    if (!hosts.length || hosts.length > enCok || hosts.some((h) => !HOST_RE.test(h)))
+    if (!hosts.length || hosts.length > enCok || hosts.some((h) => !HOST_RE.test(h))) {
       return res.status(400).json({
         ok: false,
-        message: `1-${enCok} arası geçerli sunucu adı gerekli (tek seferde en fazla ${enCok} sunucu; Admin Server Hub › Kurallar & Limitler'den artırabilir).`,
+        message: `1-${enCok} arası geçerli sunucu adı gerekli (tek seferde en fazla ${enCok} sunucu; Admin Server Hub › Kurallar & Limitler'den artırabilir).`
       });
+    }
     const not = String(req.body?.not || '').slice(0, 500);
     try {
       const j = await launch(
@@ -1397,7 +1614,7 @@ function mount(router, { launch, HOST_RE, limit }) {
         REGISTRY_KEY,
         `Reboot kontrolü: ÖNCE ${hosts.length === 1 ? hosts[0] : hosts.length + ' sunucu'}`,
         { rc_faz: 'once', target_hosts: hosts.join(',') },
-        { op: 'reboot_check_once', hosts },
+        { op: 'reboot_check_once', hosts }
       );
       const { rows } = await db().query(
         `INSERT INTO reboot_checks (hosts_json, notes, status, created_by, once_job_id, once_server_id)
@@ -1407,8 +1624,8 @@ function mount(router, { launch, HOST_RE, limit }) {
           not || null,
           req.session?.user?.username || 'unknown',
           j.jobId,
-          j.awxServerId,
-        ],
+          j.awxServerId
+        ]
       );
       res.json({ ok: true, id: rows?.[0]?.id ?? null, ...j });
     } catch (err) {
@@ -1420,41 +1637,47 @@ function mount(router, { launch, HOST_RE, limit }) {
   // ve DURDURUR). Yalniz "once" goruntusu ALINAN sunucular hedeflenir.
   router.post('/reboot-check/:id/sonra', async (req, res) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0)
+    if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ ok: false, message: 'Geçersiz kayıt.' });
-    if (req.body?.onay !== true)
+    }
+    if (req.body?.onay !== true) {
       return res.status(400).json({
         ok: false,
-        message: 'Reboot sonrası düzeltme JVM/web başlatır ve durdurur; onay gerekli.',
+        message: 'Reboot sonrası düzeltme JVM/web başlatır ve durdurur; onay gerekli.'
       });
+    }
     try {
       const r = await kayit(id);
-      if (!r) return res.status(404).json({ ok: false, message: 'Kayıt yok.' });
-      if (!SONRA_ACIK.includes(r.status))
+      if (!r) {
+        return res.status(404).json({ ok: false, message: 'Kayıt yok.' });
+      }
+      if (!SONRA_ACIK.includes(r.status)) {
         return res.status(409).json({
           ok: false,
-          message: `Kayıt bu durumda reboot sonrası kontrole uygun değil (${r.status}).`,
+          message: `Kayıt bu durumda reboot sonrası kontrole uygun değil (${r.status}).`
         });
+      }
       const once = jsonOku(r.once_json);
       const rcOnce = onceGirdisi(once?.sunucular);
       const hedef = Object.keys(rcOnce);
-      if (!hedef.length)
+      if (!hedef.length) {
         return res.status(409).json({
           ok: false,
           message:
-            'Hiçbir sunucunun (yeni biçimde) "önce" görüntüsü yok; reboot sonrası kontrol yapılamaz. Reboot öncesi görüntüyü yeniden alın.',
+            'Hiçbir sunucunun (yeni biçimde) "önce" görüntüsü yok; reboot sonrası kontrol yapılamaz. Reboot öncesi görüntüyü yeniden alın.'
         });
+      }
       const j = await launch(
         req,
         REGISTRY_KEY,
         `Reboot kontrolü: SONRA ${hedef.length === 1 ? hedef[0] : hedef.length + ' sunucu'}`,
         { rc_faz: 'sonra', target_hosts: hedef.join(','), rc_once: rcOnce },
-        { op: 'reboot_check_sonra', id, hosts: hedef },
+        { op: 'reboot_check_sonra', id, hosts: hedef }
       );
       await db().query(
         `UPDATE reboot_checks SET status = 'sonra_kosuyor', sonra_job_id = $1, sonra_server_id = $2, sonra_hedef_json = $3,
                 sonra_json = NULL, updated_at = GETUTCDATE() WHERE id = $4`,
-        [j.jobId, j.awxServerId, JSON.stringify(hedef), id],
+        [j.jobId, j.awxServerId, JSON.stringify(hedef), id]
       );
       const disarida = (jsonOku(r.hosts_json) || []).filter((h) => !hedef.includes(h));
       res.json({ ok: true, ...j, hedef, disarida });
@@ -1502,5 +1725,5 @@ module.exports = {
   URUNLER,
   URUN_ADI,
   SONRA_ACIK,
-  REGISTRY_KEY,
+  REGISTRY_KEY
 };

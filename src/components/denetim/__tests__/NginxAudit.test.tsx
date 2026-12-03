@@ -14,12 +14,12 @@ const api = vi.hoisted(() => ({
   nginxAuditAllowedAdd: vi.fn(),
   nginxAuditAllowedRemove: vi.fn(),
   nginxAuditExceptionSet: vi.fn(),
-  nginxAuditExceptionClear: vi.fn(),
+  nginxAuditExceptionClear: vi.fn()
 }));
 vi.mock('@/api/denetimApi', () => ({ denetimApi: api }));
 const yetki = vi.hoisted(() => ({ role: 'Admin' }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'u', role: yetki.role } }),
+  useAuth: () => ({ user: { username: 'u', role: yetki.role } })
 }));
 const tost = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/hooks/useToast', () => tost);
@@ -61,7 +61,7 @@ const host = (ek: Partial<NginxAuditHost>): NginxAuditHost =>
     settingsOverrides: [],
     settingsAll: [],
     refFiles: [],
-    ...ek,
+    ...ek
   }) as NginxAuditHost;
 
 const HOSTS = [
@@ -78,7 +78,7 @@ const HOSTS = [
     compliance: 70,
     issues: 5,
     refFilesDiff: 2,
-    complianceParts: [{ label: 'upstream', ok: 1, total: 2, pct: 50 }],
+    complianceParts: [{ label: 'upstream', ok: 1, total: 2, pct: 50 }]
   }),
   host({
     host: 'NGX03',
@@ -91,7 +91,7 @@ const HOSTS = [
     issues: 2,
     refFilesDiff: 1,
     refFilesMissing: 1,
-    tier: 'intranet',
+    tier: 'intranet'
   }),
   host({
     host: 'NGX04',
@@ -99,8 +99,8 @@ const HOSTS = [
     upsNoResolve: 1,
     proxyUndefined: 7,
     proxyUndefinedRaw: 7,
-    exception: { note: 'eski proxy', by: 'admin', at: '2026-11-01T00:00:00Z' },
-  }),
+    exception: { note: 'eski proxy', by: 'admin', at: '2026-11-01T00:00:00Z' }
+  })
 ];
 
 const veri = (ek: Partial<NginxAuditResult> = {}): NginxAuditResult =>
@@ -128,10 +128,10 @@ const veri = (ek: Partial<NginxAuditResult> = {}): NginxAuditResult =>
       upsNoResolve: 4,
       unusedUpstreams: 0,
       excepted: 1,
-      hostsEnvUnknown: 1,
+      hostsEnvUnknown: 1
     },
     _cache: { computedAt: '2026-11-20T02:05:00Z', yasMs: 5 * 60000 },
-    ...ek,
+    ...ek
   }) as unknown as NginxAuditResult;
 
 const sunucuSirasi = () =>
@@ -147,7 +147,7 @@ function goster() {
         <Route path="/denetim" element={<NginxAudit />} />
         <Route path="/denetim/nginx-audit/:host" element={<p>SUNUCU SAYFASI</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 
@@ -163,10 +163,10 @@ beforeEach(() => {
         directive: 'client_max_body_size',
         value: '10m',
         note: 'yukleme',
-        created_by: 'ali',
+        created_by: 'ali'
       },
-      { id: 2, directive: 'gzip', value: 'off', note: '', created_by: '' },
-    ],
+      { id: 2, directive: 'gzip', value: 'off', note: '', created_by: '' }
+    ]
   });
 });
 
@@ -262,7 +262,7 @@ describe('NginxAudit', () => {
     const kaydet = screen.getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement;
     expect(kaydet.disabled).toBe(true);
     fireEvent.change(screen.getByPlaceholderText(/Eski reverse proxy/), {
-      target: { value: '  test sunucusu  ' },
+      target: { value: '  test sunucusu  ' }
     });
     fireEvent.click(kaydet);
     expect(await screen.findByText('Yetki yok (ornek)')).toBeTruthy();
@@ -272,9 +272,9 @@ describe('NginxAudit', () => {
         hosts: HOSTS.map((h) =>
           h.host === 'NGX02'
             ? { ...h, exception: { note: 'test sunucusu', by: 'u', at: null }, proxyUndefined: 0 }
-            : h,
-        ),
-      }),
+            : h
+        )
+      })
     );
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
     await waitFor(() => expect(screen.queryByText('İstisna tanımla')).toBeNull());
@@ -297,9 +297,9 @@ describe('NginxAudit', () => {
     api.nginxAudit.mockResolvedValue(
       veri({
         hosts: HOSTS.map((h) =>
-          h.host === 'NGX04' ? { ...h, exception: null, proxyUndefined: 7 } : h,
-        ),
-      }),
+          h.host === 'NGX04' ? { ...h, exception: null, proxyUndefined: 7 } : h
+        )
+      })
     );
     fireEvent.click(screen.getByRole('button', { name: 'İstisnayı kaldır' }));
     await waitFor(() => expect(screen.queryByText('İstisnayı düzenle')).toBeNull());
@@ -333,12 +333,12 @@ describe('NginxAudit', () => {
     // Referans sutunu kurulum referansindan; referansi olmayan direktifte tire.
     expect(within(kabul).getByText('1m')).toBeTruthy();
     expect(
-      within(screen.getByText('gzip').closest('tr') as HTMLElement).getByText('—'),
+      within(screen.getByText('gzip').closest('tr') as HTMLElement).getByText('—')
     ).toBeTruthy();
     const ekle = screen.getByRole('button', { name: 'Ekle' }) as HTMLButtonElement;
     expect(ekle.disabled).toBe(true);
     fireEvent.change(screen.getByPlaceholderText('client_max_body_size'), {
-      target: { value: ' gzip ' },
+      target: { value: ' gzip ' }
     });
     fireEvent.change(screen.getByPlaceholderText('10m'), { target: { value: ' on ' } });
     fireEvent.change(screen.getByPlaceholderText('neden kabul?'), { target: { value: 'not' } });

@@ -16,8 +16,8 @@ vi.mock('@/api/inventoryApi', async () => {
       ...actual.inventoryApi,
       distinct: vi.fn(),
       historyAt: vi.fn(),
-      historyDiff: vi.fn(),
-    },
+      historyDiff: vi.fn()
+    }
   };
 });
 
@@ -33,9 +33,9 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
         <Tabs
           tabs={[
             { id: 't1', label: 'Tab 1', count: 5, content: <div>Content 1</div> },
-            { id: 't2', label: 'Tab 2', count: 0, content: <div>Content 2</div> },
+            { id: 't2', label: 'Tab 2', count: 0, content: <div>Content 2</div> }
           ]}
-        />,
+        />
       );
 
       expect(screen.getByText('Content 1')).toBeTruthy();
@@ -52,9 +52,9 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
           onChange={onChange}
           tabs={[
             { id: 't1', label: 'Tab 1', content: <div>Nested 1</div> },
-            { id: 't2', label: 'Tab 2', content: <div>Nested 2</div> },
+            { id: 't2', label: 'Tab 2', content: <div>Nested 2</div> }
           ]}
-        />,
+        />
       );
       expect(screen.getByText('Nested 1')).toBeTruthy();
       fireEvent.click(screen.getByText('Tab 2'));
@@ -68,9 +68,9 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
           activeTab={1}
           tabs={[
             { id: 't1', label: 'Pill 1' },
-            { id: 't2', label: 'Pill 2' },
+            { id: 't2', label: 'Pill 2' }
           ]}
-        />,
+        />
       );
       expect(screen.getByText('Pill 2')).toBeTruthy();
     });
@@ -83,8 +83,8 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
         values: [
           { value: 'Prod', count: 10 },
           { value: 'Test', count: 4 },
-          { value: '', count: 1 },
-        ],
+          { value: '', count: 1 }
+        ]
       });
 
       const onApply = vi.fn();
@@ -101,7 +101,7 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
           anchorEl={anchor}
           onApply={onApply}
           onClose={onClose}
-        />,
+        />
       );
 
       await waitFor(() => expect(screen.getByText('Prod')).toBeTruthy());
@@ -135,7 +135,7 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
     it('handles reset button and empty values', async () => {
       vi.mocked(inventoryApi.distinct).mockResolvedValue({
         ok: true,
-        values: [],
+        values: []
       });
       const onApply = vi.fn();
       const onClose = vi.fn();
@@ -147,7 +147,7 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
           anchorEl={null}
           onApply={onApply}
           onClose={onClose}
-        />,
+        />
       );
       await waitFor(() => expect(screen.getByText('Değer bulunamadı.')).toBeTruthy());
       fireEvent.click(screen.getByText('Sıfırla'));
@@ -164,8 +164,8 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
         count: 2,
         rows: [
           { key: 'SRV1', data: { hostname: 'SRV1', env: 'Prod' } },
-          { key: 'SRV2', data: { hostname: 'SRV2', env: 'Test' } },
-        ],
+          { key: 'SRV2', data: { hostname: 'SRV2', env: 'Test' } }
+        ]
       });
       vi.mocked(inventoryApi.historyDiff).mockResolvedValue({
         ok: true,
@@ -175,10 +175,10 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
           {
             key: 'SRV1',
             fields: {
-              env: { before: 'Test', after: 'Prod' },
-            },
-          },
-        ],
+              env: { before: 'Test', after: 'Prod' }
+            }
+          }
+        ]
       });
 
       render(<HistoryPanel open table="Inventory" label="Sunucu Envanteri" onClose={vi.fn()} />);
@@ -188,7 +188,7 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
 
       // Filter rows
       fireEvent.change(screen.getByPlaceholderText('Satırlarda ara…'), {
-        target: { value: 'SRV1' },
+        target: { value: 'SRV1' }
       });
       expect(screen.getByText('SRV1')).toBeTruthy();
       expect(screen.queryByText('SRV2')).toBeNull();
@@ -205,12 +205,12 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
         ok: true,
         at: '2026-10-01',
         count: 0,
-        rows: [],
+        rows: []
       });
 
       const { unmount } = render(<HistoryPanel open table="Inventory" onClose={vi.fn()} />);
       await waitFor(() =>
-        expect(screen.getByText('Bu tarih için kayıtlı geçmiş yok.')).toBeTruthy(),
+        expect(screen.getByText('Bu tarih için kayıtlı geçmiş yok.')).toBeTruthy()
       );
       unmount();
 
@@ -219,7 +219,7 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
         at: '2026-10-01',
         count: 0,
         rows: [],
-        message: 'History DB error',
+        message: 'History DB error'
       });
       render(<HistoryPanel open table="Inventory" onClose={vi.fn()} />);
       await waitFor(() => expect(screen.getByText('History DB error')).toBeTruthy());
@@ -241,7 +241,7 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
           multiFilters={{}}
           onApplyColumnFilter={onApplyColumnFilter}
           loading
-        />,
+        />
       );
       expect(document.querySelectorAll('.skeleton').length).toBeGreaterThan(0);
 
@@ -254,11 +254,11 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
           rows={[
             { hostname: 'B-HOST', env: 'Production', updated_at: new Date('2026-01-01T00:00:00Z') },
             { hostname: 'A-HOST', env: 'Test', updated_at: null },
-            { hostname: 'C-HOST', env: 'CustomEnv', updated_at: '2026-02-01' },
+            { hostname: 'C-HOST', env: 'CustomEnv', updated_at: '2026-02-01' }
           ]}
           multiFilters={{ env: ['Production'] }}
           onApplyColumnFilter={onApplyColumnFilter}
-        />,
+        />
       );
 
       expect(screen.getByText('Production')).toBeTruthy();
@@ -282,7 +282,7 @@ describe('Tabs, ColumnFilterDropdown, HistoryPanel, and DynamicTable', () => {
           sortBy="hostname"
           sortDir="ASC"
           onSort={onSort}
-        />,
+        />
       );
       fireEvent.click(screen.getByText('hostname'));
       expect(onSort).toHaveBeenCalledWith('hostname', 'DESC');

@@ -4,7 +4,7 @@ import {
   type NobetciResult,
   type NobetRecord,
   type NobetPerson,
-  type QuickLink,
+  type QuickLink
 } from '@/api/nobetciApi';
 import { Modal } from '@/components/common/Modal';
 import { UserCircleIcon } from '@heroicons/react/24/outline';
@@ -17,23 +17,23 @@ const DUTY_ROSTER_HELP_SECTIONS: HelpSection[] = [
   {
     icon: PhoneIcon,
     title: 'Bugünün Nöbetçisi',
-    body: 'Üstteki kart, bugün nöbetçi olan kişiyi dahili/telefon/e-posta bilgileriyle gösterir. Birincil nöbetçiye ulaşılamazsa, kartta gösterilen "Yedek" kişi aranmalıdır.',
+    body: 'Üstteki kart, bugün nöbetçi olan kişiyi dahili/telefon/e-posta bilgileriyle gösterir. Birincil nöbetçiye ulaşılamazsa, kartta gösterilen "Yedek" kişi aranmalıdır.'
   },
   {
     icon: CalendarIcon,
     title: 'Nöbet Takvimi',
-    body: 'Tablo, seçilen aya ait tüm nöbet dönemlerini listeler — "Ay" filtresiyle geçmiş/gelecek dönemleri görebilir, "Tümü" ile filtreyi kaldırabilirsiniz. Bugüne ait satır mavi vurgu ile işaretlenir.',
+    body: 'Tablo, seçilen aya ait tüm nöbet dönemlerini listeler — "Ay" filtresiyle geçmiş/gelecek dönemleri görebilir, "Tümü" ile filtreyi kaldırabilirsiniz. Bugüne ait satır mavi vurgu ile işaretlenir.'
   },
   {
     icon: UserCircleIcon,
     title: 'Bir Kişinin Tüm Nöbetleri',
-    body: 'Tablodaki bir nöbetçi ya da yedek adına tıklayınca o kişinin KAYITLI TÜM nöbetleri açılır: her kaydın rolü (asıl/yedek), başlangıç-bitiş tarihi ve geçmiş/bugün/yaklaşan durumu. Bu liste üstteki "Ay" filtresinden ETKİLENMEZ — soru "bu ay ne zaman nöbetçi" değil, "kayıtlı tüm nöbetleri ne zaman" olduğu için. Kişi eşleştirmesi e-posta üzerinden yapılır; iki farklı kişi aynı ada sahip olabileceğinden ad tek başına güvenli bir anahtar değildir. Kayıtta e-posta boşsa ada düşülür.',
+    body: 'Tablodaki bir nöbetçi ya da yedek adına tıklayınca o kişinin KAYITLI TÜM nöbetleri açılır: her kaydın rolü (asıl/yedek), başlangıç-bitiş tarihi ve geçmiş/bugün/yaklaşan durumu. Bu liste üstteki "Ay" filtresinden ETKİLENMEZ — soru "bu ay ne zaman nöbetçi" değil, "kayıtlı tüm nöbetleri ne zaman" olduğu için. Kişi eşleştirmesi e-posta üzerinden yapılır; iki farklı kişi aynı ada sahip olabileceğinden ad tek başına güvenli bir anahtar değildir. Kayıtta e-posta boşsa ada düşülür.'
   },
   {
     icon: LinkIcon,
     title: 'Hızlı Bağlantılar',
-    body: 'Sayfanın altındaki kısayollar, nöbetle ilgili sık kullanılan harici sayfalara (ör. eskalasyon prosedürü) doğrudan erişim sağlar.',
-  },
+    body: 'Sayfanın altındaki kısayollar, nöbetle ilgili sık kullanılan harici sayfalara (ör. eskalasyon prosedürü) doğrudan erişim sağlar.'
+  }
 ];
 
 // ---------- helpers ----------
@@ -42,14 +42,16 @@ const DUTY_ROSTER_HELP_SECTIONS: HelpSection[] = [
 function PersonButton({
   person,
   onClick,
-  muted = false,
+  muted = false
 }: {
   person: NobetPerson | null | undefined;
   onClick: (p: NobetPerson) => void;
   muted?: boolean;
 }) {
   const name = person?.name?.trim();
-  if (!person || !name) return <span style={{ color: 'var(--text-muted)' }}>-</span>;
+  if (!person || !name) {
+    return <span style={{ color: 'var(--text-muted)' }}>-</span>;
+  }
   return (
     <button
       type="button"
@@ -58,7 +60,7 @@ function PersonButton({
       className="text-left rounded px-1 -mx-1 transition-colors hover:underline focus:outline-none focus-visible:ring-2"
       style={{
         color: muted ? 'var(--text-muted)' : 'var(--text-primary)',
-        fontWeight: muted ? 400 : 600,
+        fontWeight: muted ? 400 : 600
       }}
     >
       {name}
@@ -70,9 +72,13 @@ function PersonButton({
  *  ad üzerinden eşleştirmek onların nöbetlerini birbirine karıştırırdı. E-posta yoksa
  *  ada düşülür (kayıtta e-posta boş olabiliyor) — bu durum kaçınılmaz bir tavizdir. */
 function personKey(p: NobetPerson | null | undefined): string | null {
-  if (!p) return null;
+  if (!p) {
+    return null;
+  }
   const email = (p.email || '').trim().toLowerCase();
-  if (email) return `e:${email}`;
+  if (email) {
+    return `e:${email}`;
+  }
   const name = (p.name || '').trim().toLowerCase();
   return name ? `n:${name}` : null;
 }
@@ -86,10 +92,14 @@ type PersonDuty = { record: NobetRecord; role: DutyRole };
 function dutiesOfPerson(list: NobetRecord[], key: string): PersonDuty[] {
   const out: PersonDuty[] = [];
   for (const r of list) {
-    if (personKey(r.asNobetci) === key) out.push({ record: r, role: 'nobetci' });
+    if (personKey(r.asNobetci) === key) {
+      out.push({ record: r, role: 'nobetci' });
+    }
     // Aynı kayıtta hem asıl hem yedek olması beklenmez ama olursa İKİSİ de gösterilir;
     // birini yutmak kaydı olduğundan farklı gösterirdi.
-    if (personKey(r.yedekNobetci) === key) out.push({ record: r, role: 'yedek' });
+    if (personKey(r.yedekNobetci) === key) {
+      out.push({ record: r, role: 'yedek' });
+    }
   }
   return out.sort((a, b) => (a.record.startDate || '').localeCompare(b.record.startDate || ''));
 }
@@ -101,14 +111,20 @@ function todayLocalIso(): string {
 }
 
 function dutyPhase(r: NobetRecord, todayIso: string): 'gecmis' | 'bugun' | 'gelecek' {
-  if (r.isToday) return 'bugun';
+  if (r.isToday) {
+    return 'bugun';
+  }
   const end = (r.endDate || r.startDate || '').slice(0, 10);
-  if (end && end < todayIso) return 'gecmis';
+  if (end && end < todayIso) {
+    return 'gecmis';
+  }
   return 'gelecek';
 }
 
 function getYearMonth(iso: string | null): string {
-  if (!iso) return '';
+  if (!iso) {
+    return '';
+  }
   const m = iso.match(/^(\d{4}-\d{2})/);
   return m ? m[1] : '';
 }
@@ -117,7 +133,7 @@ function getYearMonth(iso: string | null): string {
 function Avatar({
   name,
   avatarUrl,
-  size = 'md',
+  size = 'md'
 }: {
   name?: string | null;
   avatarUrl?: string | null;
@@ -150,7 +166,7 @@ function Avatar({
 function PersonDutiesModal({
   person,
   list,
-  onClose,
+  onClose
 }: {
   person: NobetPerson | null;
   list: NobetRecord[];
@@ -168,7 +184,7 @@ function PersonDutiesModal({
   const PHASE: Record<string, { label: string; fg: string; bg: string }> = {
     gecmis: { label: 'geçmiş', fg: 'var(--text-muted)', bg: 'var(--bg-elevated)' },
     bugun: { label: 'bugün', fg: 'var(--accent)', bg: 'rgb(var(--accent-rgb) / 0.12)' },
-    gelecek: { label: 'yaklaşan', fg: 'var(--status-info)', bg: 'var(--bg-elevated)' },
+    gelecek: { label: 'yaklaşan', fg: 'var(--status-info)', bg: 'var(--bg-elevated)' }
   };
 
   return (
@@ -229,7 +245,7 @@ function PersonDutiesModal({
                         textTransform: 'uppercase',
                         color: 'var(--text-muted)',
                         background: 'var(--bg-base)',
-                        borderBottom: '1px solid var(--border)',
+                        borderBottom: '1px solid var(--border)'
                       }}
                     >
                       {h}
@@ -252,7 +268,7 @@ function PersonDutiesModal({
                             d.role === 'nobetci'
                               ? {
                                   background: 'rgb(var(--accent-rgb) / 0.12)',
-                                  color: 'var(--accent)',
+                                  color: 'var(--accent)'
                                 }
                               : { background: 'var(--bg-elevated)', color: 'var(--text-muted)' }
                           }
@@ -356,7 +372,7 @@ export default function DutyRosterPage() {
               background:
                 'linear-gradient(135deg, rgb(var(--accent-rgb) / 0.06) 0%, rgba(139,92,246,0.04) 100%)',
               borderColor: 'rgb(var(--accent-rgb) / 0.15)',
-              boxShadow: 'var(--shadow-md)',
+              boxShadow: 'var(--shadow-md)'
             }}
           >
             <div className="flex flex-wrap items-start gap-4">
@@ -534,12 +550,12 @@ export default function DutyRosterPage() {
                           fontWeight: 700,
                           letterSpacing: '0.08em',
                           textTransform: 'uppercase',
-                          color: 'var(--text-muted)',
+                          color: 'var(--text-muted)'
                         }}
                       >
                         {h}
                       </th>
-                    ),
+                    )
                   )}
                 </tr>
               </thead>
@@ -553,9 +569,9 @@ export default function DutyRosterPage() {
                       ...(r.isToday
                         ? {
                             background: 'rgb(var(--accent-rgb) / 0.06)',
-                            borderLeft: '4px solid var(--accent)',
+                            borderLeft: '4px solid var(--accent)'
                           }
-                        : {}),
+                        : {})
                     }}
                     /* Hover ortak `.pf-table-sticky tbody tr:hover` kuralindan gelir;
                        JS ile inline yazmak hem CSS'i ezerdi hem her satira iki olay
@@ -629,7 +645,7 @@ export default function DutyRosterPage() {
               style={{
                 borderColor: 'var(--border)',
                 color: 'var(--accent)',
-                boxShadow: 'var(--shadow-xs)',
+                boxShadow: 'var(--shadow-xs)'
               }}
             >
               {link.icon && <span className="leading-none">{link.icon}</span>}

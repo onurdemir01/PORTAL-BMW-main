@@ -14,7 +14,7 @@ import {
   CheckCircleIcon,
   ClipboardDocumentIcon,
   ExclamationTriangleIcon,
-  QuestionMarkCircleIcon,
+  QuestionMarkCircleIcon
 } from '@heroicons/react/24/outline';
 import { Link } from 'react-router-dom';
 import { toast } from '@/hooks/useToast';
@@ -32,7 +32,7 @@ import {
   type RvpKitle,
   type RvpNprAcik,
   type RvpSecim,
-  type RvpSunucu,
+  type RvpSunucu
 } from './rvpSecim';
 
 type SoruSecenek = { deger: string; etiket: string; alt: string };
@@ -50,8 +50,8 @@ export const RVP_SORULAR: readonly Soru[] = [
     secenekler: [
       { deger: 'ark', etiket: 'ARK', alt: 'OpenShift ARK cluster’ı' },
       { deger: 'hosting', etiket: 'Hosting', alt: 'Hosting ortamı' },
-      { deger: 'hicbiri', etiket: 'Hiçbiri', alt: 'İkisi de değil / bilmiyorum' },
-    ],
+      { deger: 'hicbiri', etiket: 'Hiçbiri', alt: 'İkisi de değil / bilmiyorum' }
+    ]
   },
   {
     anahtar: 'kitle',
@@ -60,22 +60,22 @@ export const RVP_SORULAR: readonly Soru[] = [
       {
         deger: 'internet',
         etiket: 'İnternete açılacak',
-        alt: 'Müşteri ortamı / dijital kanallar — mobil şube, internet şube, bonus flash, e-trader gibi',
+        alt: 'Müşteri ortamı / dijital kanallar — mobil şube, internet şube, bonus flash, e-trader gibi'
       },
       {
         deger: 'intranet',
         etiket: 'Intranet servisi',
-        alt: 'Kurum içi — Step, Connect, Corpus gibi',
-      },
-    ],
+        alt: 'Kurum içi — Step, Connect, Corpus gibi'
+      }
+    ]
   },
   {
     anahtar: 'glomo',
     baslik: 'Uygulama Glomo mu?',
     secenekler: [
       { deger: 'glomo', etiket: 'Glomo', alt: 'Tanım RVP kaydıyla açılır' },
-      { deger: 'nonglomo', etiket: 'Non-Glomo', alt: 'Sunucu seçimiyle devam' },
-    ],
+      { deger: 'nonglomo', etiket: 'Non-Glomo', alt: 'Sunucu seçimiyle devam' }
+    ]
   },
   {
     anahtar: 'nprAcik',
@@ -85,15 +85,15 @@ export const RVP_SORULAR: readonly Soru[] = [
       {
         deger: 'hayir',
         etiket: 'Hayır, açılmayacak',
-        alt: 'Non-prod yalnız kurum içinden erişilecek',
-      },
-    ],
-  },
+        alt: 'Non-prod yalnız kurum içinden erişilecek'
+      }
+    ]
+  }
 ] as const;
 
 const ORTAM_BASLIK: Record<'nonProd' | 'prod', string> = {
   nonProd: 'Non-Production',
-  prod: 'Production',
+  prod: 'Production'
 };
 
 // Alt aglar kurum ic agidir, repoda degil Portal ayarinda (NGINX_RVP_ALT_AGLARI); sekme bir kez okur.
@@ -136,7 +136,7 @@ function OrtamBlogu({ tur, blok }: { tur: 'nonProd' | 'prod'; blok: RvpBlok }) {
       toast.error('Kopyalanamadı — sunucu adlarını tablodan alabilirsiniz');
     }
   };
-  if (blok.durum === 'tanimsiz')
+  if (blok.durum === 'tanimsiz') {
     return (
       <div
         className="rounded-xl border p-3"
@@ -153,6 +153,7 @@ function OrtamBlogu({ tur, blok }: { tur: 'nonProd' | 'prod'; blok: RvpBlok }) {
         )}
       </div>
     );
+  }
   return (
     <div
       className="rounded-xl border overflow-hidden"
@@ -214,14 +215,18 @@ export function RvpSecimTab() {
     let iptal = false;
     nginxConsoleApi.rvpAltAglari().then(
       (r) => {
-        if (iptal) return;
+        if (iptal) {
+          return;
+        }
         setAltAglar(r.altAglar || {});
         setRvpAyar(r.rvp || BOS_RVP_AYARI);
         setAyarHatasi(r.rvpHata || null);
       },
       () => {
-        if (!iptal) setAyarHatasi('RP Seçimi kurum verisi okunamadı.');
-      },
+        if (!iptal) {
+          setAyarHatasi('RP Seçimi kurum verisi okunamadı.');
+        }
+      }
     );
     return () => {
       iptal = true;
@@ -237,17 +242,27 @@ export function RvpSecimTab() {
       const sira: Soru['anahtar'][] = ['backend', 'kitle', 'glomo', 'nprAcik'];
       const i = sira.indexOf(anahtar);
       const yeni: RvpSecim = { ...eski };
-      for (const k of sira.slice(i)) delete yeni[k];
-      if (anahtar === 'backend') yeni.backend = deger as RvpBackend;
-      if (anahtar === 'kitle') yeni.kitle = deger as RvpKitle;
-      if (anahtar === 'glomo') yeni.glomo = deger as RvpGlomo;
-      if (anahtar === 'nprAcik') yeni.nprAcik = deger as RvpNprAcik;
+      for (const k of sira.slice(i)) {
+        delete yeni[k];
+      }
+      if (anahtar === 'backend') {
+        yeni.backend = deger as RvpBackend;
+      }
+      if (anahtar === 'kitle') {
+        yeni.kitle = deger as RvpKitle;
+      }
+      if (anahtar === 'glomo') {
+        yeni.glomo = deger as RvpGlomo;
+      }
+      if (anahtar === 'nprAcik') {
+        yeni.nprAcik = deger as RvpNprAcik;
+      }
       return yeni;
     });
   };
 
   const sorulanlar = RVP_SORULAR.filter(
-    (q) => secim[q.anahtar] !== undefined || q.anahtar === siradaki,
+    (q) => secim[q.anahtar] !== undefined || q.anahtar === siradaki
   );
 
   return (
@@ -260,7 +275,7 @@ export function RvpSecimTab() {
             style={{
               borderColor: 'var(--status-warning)',
               background: 'var(--status-warning-bg)',
-              color: 'var(--status-warning-text)',
+              color: 'var(--status-warning-text)'
             }}
           >
             {ayarHatasi}
@@ -289,7 +304,7 @@ export function RvpSecimTab() {
               className="rounded-xl border p-4"
               style={{
                 borderColor: secili ? 'var(--border-subtle)' : 'var(--accent)',
-                background: 'var(--bg-surface)',
+                background: 'var(--bg-surface)'
               }}
             >
               <div className="text-sm font-semibold mb-2.5">{q.baslik}</div>
@@ -303,7 +318,7 @@ export function RvpSecimTab() {
                       className="text-left rounded-lg border px-3 py-2 min-w-[200px] max-w-[340px] transition-colors"
                       style={{
                         borderColor: aktif ? 'var(--accent)' : 'var(--border)',
-                        background: aktif ? 'var(--bg-elevated)' : 'transparent',
+                        background: aktif ? 'var(--bg-elevated)' : 'transparent'
                       }}
                     >
                       <div className="flex items-center gap-1.5 text-sm font-medium">

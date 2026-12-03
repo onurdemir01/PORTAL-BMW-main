@@ -21,7 +21,7 @@
 const API_CLUSTERS = Object.freeze([
   Object.freeze({ key: 'mblcustomers', label: 'mblcustomers' }),
   Object.freeze({ key: 'customers', label: 'customers' }),
-  Object.freeze({ key: 'mcustomers', label: 'mcustomers' }),
+  Object.freeze({ key: 'mcustomers', label: 'mcustomers' })
 ]);
 
 module.exports = { API_CLUSTERS };

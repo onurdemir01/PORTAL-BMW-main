@@ -28,16 +28,20 @@ const SelectedTargetsBar: React.FC<Props> = ({
   busy,
   onRemove,
   onClear,
-  onSubmit,
+  onSubmit
 }) => {
   // Sepet boşken hiç yer kaplamaz — kullanıcı henüz bir şey toplamadıysa gösterecek bir şey yok.
-  if (targets.length === 0) return null;
+  if (targets.length === 0) {
+    return null;
+  }
 
   // Namespace'e göre grupla: aynı namespace'ten beş uygulama seçildiğinde ad beş kez
   // tekrarlanmasın, tek başlık altında toplansın.
   const byNamespace = new Map<string, { target: OcpFetchTarget; index: number }[]>();
   targets.forEach((target, index) => {
-    if (!byNamespace.has(target.namespace)) byNamespace.set(target.namespace, []);
+    if (!byNamespace.has(target.namespace)) {
+      byNamespace.set(target.namespace, []);
+    }
     byNamespace.get(target.namespace)!.push({ target, index });
   });
 

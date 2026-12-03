@@ -76,7 +76,9 @@ const DbUsagePanel: React.FC = () => {
         setError(null);
       } else {
         setError(data.message || 'Doluluk okunamadı.');
-        if (data.state) setHk(data.state);
+        if (data.state) {
+          setHk(data.state);
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -87,14 +89,18 @@ const DbUsagePanel: React.FC = () => {
 
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await load();
+      if (alive()) {
+        await load();
+      }
     },
-    [load],
+    [load]
   );
 
   // Temizlik calisirken 3 sn'de bir yenile
   useEffect(() => {
-    if (hk?.status !== 'running') return;
+    if (hk?.status !== 'running') {
+      return;
+    }
     const t = setInterval(load, 3000);
     return () => clearInterval(t);
   }, [hk?.status, load]);

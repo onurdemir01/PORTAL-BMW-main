@@ -17,7 +17,7 @@ import {
   MagnifyingGlassIcon,
   MagnifyingGlassCircleIcon,
   ChevronRightIcon,
-  PlusIcon,
+  PlusIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { logxV2Api, type OcpAppItem } from '@/api/logxV2Api';
@@ -64,8 +64,12 @@ const NETWORK_KINDS = new Set(['service', 'route', 'ingress']);
 
 export function roleOfKind(kind: string): OcpRole {
   const k = String(kind || '').toLowerCase();
-  if (POD_KINDS.has(k)) return 'pod';
-  if (NETWORK_KINDS.has(k)) return 'network';
+  if (POD_KINDS.has(k)) {
+    return 'pod';
+  }
+  if (NETWORK_KINDS.has(k)) {
+    return 'network';
+  }
   return 'app';
 }
 
@@ -87,21 +91,28 @@ export function groupApps(items: OcpAppItem[]): AppGroup[] {
   >();
   for (const it of items || []) {
     const name = String(it?.name || '').trim();
-    if (!name) continue;
-    if (!byName.has(name))
+    if (!name) {
+      continue;
+    }
+    if (!byName.has(name)) {
       byName.set(name, { name, kinds: new Set(), replicas: null, roles: new Set() });
+    }
     const g = byName.get(name)!;
-    if (it.kind) g.kinds.add(it.kind);
+    if (it.kind) {
+      g.kinds.add(it.kind);
+    }
     g.roles.add(roleOfKind(it.kind));
     // Replica sayısı yalnız iş yüklerinde anlamlı; ilk dolu değeri koru.
-    if (g.replicas === null && typeof it.replicas === 'number') g.replicas = it.replicas;
+    if (g.replicas === null && typeof it.replicas === 'number') {
+      g.replicas = it.replicas;
+    }
   }
   return [...byName.values()]
     .map((g) => ({
       name: g.name,
       kinds: [...g.kinds].sort((a, b) => a.localeCompare(b)),
       replicas: g.replicas,
-      role: (g.roles.has('app') ? 'app' : g.roles.has('pod') ? 'pod' : 'network') as OcpRole,
+      role: (g.roles.has('app') ? 'app' : g.roles.has('pod') ? 'pod' : 'network') as OcpRole
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -136,7 +147,7 @@ const NOT_READY_TEXT: Record<string, string> = {
     "Uygulama keşfi için AWX job template'i tanımlı değil. Yönetici Admin > Ansible " +
     "Yapılandırma ekranından template'i eşleştirmeli.",
   disabled: "Uygulama keşfi playbook'u yönetici tarafından devre dışı bırakılmış.",
-  unknown: 'Uygulama keşfi şu anda çalıştırılamıyor. Yöneticiye bildirin.',
+  unknown: 'Uygulama keşfi şu anda çalıştırılamıyor. Yöneticiye bildirin.'
 };
 
 // Tarih → "10 Ağu 12:34" (rozetlerde yer kaplamasın diye kısa).
@@ -148,18 +159,18 @@ const SECTION_META: Record<OcpRole, { title: string; hint: string; selectable: b
   app: {
     title: 'Uygulamalar',
     hint: "Seçilen her uygulamanın eşleşen TÜM pod'larının logu tek arşivde toplanır.",
-    selectable: true,
+    selectable: true
   },
   pod: {
     title: 'Tek pod seç (ileri düzey)',
     hint: "Yalnızca tek bir pod'un logu gerekiyorsa. Uygulamayı seçerseniz zaten tüm pod'ları gelir.",
-    selectable: true,
+    selectable: true
   },
   network: {
     title: 'Ağ objeleri',
     hint: 'Service/Route log üretmez — yalnızca namespace içeriğini göstermek için listelenir.',
-    selectable: false,
-  },
+    selectable: false
+  }
 };
 
 const AppNameStep: React.FC<Props> = ({
@@ -174,7 +185,7 @@ const AppNameStep: React.FC<Props> = ({
   busy,
   submitLabel,
   autoScanMemo,
-  initialSearch,
+  initialSearch
 }) => {
   const [search, setSearch] = useState(initialSearch ?? '');
   const [items, setItems] = useState<OcpAppItem[]>([]);
@@ -215,7 +226,7 @@ const AppNameStep: React.FC<Props> = ({
   const [openRoles, setOpenRoles] = useState<Record<OcpRole, boolean>>({
     app: true,
     pod: false,
-    network: false,
+    network: false
   });
   // Cluster süzgeci — yalnızca birden çok cluster seçiliyken anlamlı.
   const [clusterFilter, setClusterFilter] = useState<string | null>(null);
@@ -230,7 +241,9 @@ const AppNameStep: React.FC<Props> = ({
   // sunar — envanterde henüz taranmamış YENİ bir namespace için kaçış yolu.
   useAsyncEffect(
     async (alive) => {
-      if (!env || !tenant || !namespace || !clusterKey) return;
+      if (!env || !tenant || !namespace || !clusterKey) {
+        return;
+      }
       const scanMemo = autoScanMemo ?? localScanRef.current;
       setLoadingCache(true);
       setSelected(new Set());
@@ -238,7 +251,9 @@ const AppNameStep: React.FC<Props> = ({
         const r = await logxV2Api
           .inventoryApps(env, tenant, clusterKey.split(','), namespace)
           .catch(() => null);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         // KISITLI NAMESPACE: otomatik canlı tarama YAPILMAZ. Eskiden liste boş
         // (cached:false) geldiği için sihirbaz "taranmamış" sanıp AWX taramasını
         // başlatıyor, o da 403 ile düşüyordu — kullanıcı sebepsiz bir "hata" görüyordu.
@@ -264,12 +279,16 @@ const AppNameStep: React.FC<Props> = ({
           // ZATEN TARANMIŞ VE BOŞ ÇIKMIŞSA tekrar tarama: namespace gerçekten boş.
           // Kullanıcı isterse elle tazeler. Bu kontrol olmadan boş bir namespace her
           // girişte (ve her kullanıcı için) ~1 dk'lık bir AWX job'ı açıyordu.
-          if (r?.scannedEmpty) return;
+          if (r?.scannedEmpty) {
+            return;
+          }
           // TARAMA KAYDI OKUNAMADIYSA da otomatik tarama YAPMA. "Hiç taranmadı" ile
           // "kaydı okuyamadım" aynı şey değil: kayıt okunamıyorsa taradıktan sonra da
           // okunamayacak, yani otomatik tarama sonsuza kadar tekrarlanırdı. Elle
           // tarama düğmesi açık kalır — kullanıcının kaçış yolu korunur.
-          if (r?.scanUnknown) return;
+          if (r?.scanUnknown) {
+            return;
+          }
           // KAYIT YOKSA KULLANICIYA SORMA, TARA. Aynı (cluster, namespace) için yalnız BİR
           // kez. Hafıza SAYFA seviyesindedir: bileşen içi bir ref, adım değişimindeki
           // remount'ta sıfırlanıp korumayı etkisiz bırakıyordu (üretimdeki sonsuz döngü).
@@ -278,7 +297,9 @@ const AppNameStep: React.FC<Props> = ({
             scanMemo.set(key, Date.now());
             // BAŞARISIZ OLACAĞI BELLİ BİR JOB'I HİÇ AÇMA (bkz. checkReadiness başlığı).
             const blocked = await checkReadiness();
-            if (!alive()) return;
+            if (!alive()) {
+              return;
+            }
             if (blocked) {
               setNotReady(blocked);
               return;
@@ -295,16 +316,20 @@ const AppNameStep: React.FC<Props> = ({
         setSources(r.sources || {});
         setMembership(r.clusters || {});
       } finally {
-        if (alive()) setLoadingCache(false);
+        if (alive()) {
+          setLoadingCache(false);
+        }
       }
     },
-    [env, tenant, clusterKey, namespace, reloadToken, autoScanMemo, onDiscover],
+    [env, tenant, clusterKey, namespace, reloadToken, autoScanMemo, onDiscover]
   );
 
   // Elle tetiklenen taramalar da aynı kapıdan geçer: hazır değilse job açmak yerine
   // kullanıcıya ne yapılması gerektiğini söyler.
   async function handleDiscover() {
-    if (!onDiscover) return;
+    if (!onDiscover) {
+      return;
+    }
     const blocked = await checkReadiness();
     if (blocked) {
       setNotReady(blocked);
@@ -323,7 +348,9 @@ const AppNameStep: React.FC<Props> = ({
     const appNames = new Set(groups.filter((g) => g.role === 'app').map((g) => g.name));
     const keep = (g: AppGroup) => !(g.role === 'network' && appNames.has(g.name));
     const inCluster = (name: string) => {
-      if (!clusterFilter) return true;
+      if (!clusterFilter) {
+        return true;
+      }
       const owners = membership[name];
       // Üyelik bilgisi YOKSA gizleme: bilgisizlik, yokluk değildir.
       return !owners || owners.includes(clusterFilter);
@@ -346,8 +373,11 @@ const AppNameStep: React.FC<Props> = ({
   function toggle(name: string) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else if (next.size < limit) next.add(name);
+      if (next.has(name)) {
+        next.delete(name);
+      } else if (next.size < limit) {
+        next.add(name);
+      }
       return next;
     });
   }
@@ -359,8 +389,11 @@ const AppNameStep: React.FC<Props> = ({
     setSelected((prev) => {
       const next = new Set(prev);
       for (const n of names) {
-        if (allOn) next.delete(n);
-        else if (next.size < limit) next.add(n);
+        if (allOn) {
+          next.delete(n);
+        } else if (next.size < limit) {
+          next.add(n);
+        }
       }
       return next;
     });
@@ -374,7 +407,9 @@ const AppNameStep: React.FC<Props> = ({
   const canAddFreeText =
     query.length > 0 && !exactExists && !selected.has(freeName) && !freeFormatBad;
   function addFreeText() {
-    if (!canAddFreeText || atLimit) return;
+    if (!canAddFreeText || atLimit) {
+      return;
+    }
     toggle(freeName);
     setSearch('');
   }
@@ -507,7 +542,9 @@ const AppNameStep: React.FC<Props> = ({
       {hasAnyRow ? (
         <div className="space-y-2">
           {sections.map(({ role, rows, total }) => {
-            if (total === 0) return null;
+            if (total === 0) {
+              return null;
+            }
             const meta = SECTION_META[role];
             // Arama/süzgeç varken eşleşme olan bölüm KENDİLİĞİNDEN açılır: kullanıcı
             // aradığı pod'u bulmak için ayrıca tıklamak zorunda kalmasın.

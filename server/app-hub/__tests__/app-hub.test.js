@@ -23,7 +23,7 @@ const SS = {
   g1: sahteSir('gizli1'),
   tok: sahteSir('abc'),
   cok: sahteSir('cokgizli'),
-  ocp: sahteSir(),
+  ocp: sahteSir()
 };
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -35,7 +35,7 @@ const BETIK = path.join(
   'bmw_portal',
   'app_hub',
   'files',
-  'app_hub_ocp.sh',
+  'app_hub_ocp.sh'
 );
 const PLAYBOOK =
   process.env.APP_HUB_PLAYBOOK ||
@@ -50,7 +50,7 @@ function sahte(yol, exp) {
 
 const bashVar =
   spawnSync('bash', ['-c', 'command -v awk timeout cut >/dev/null && echo ok'], {
-    encoding: 'utf8',
+    encoding: 'utf8'
   }).stdout.trim() === 'ok';
 const ansibleVar = spawnSync('ansible-playbook', ['--version'], { encoding: 'utf8' }).status === 0;
 
@@ -69,7 +69,7 @@ function sahteOcKur() {
       '2',
       'RollingUpdate',
       'musteri-api',
-      '2026-01-01T00:00:00Z',
+      '2026-01-01T00:00:00Z'
     ].join(T),
     ['CONT', '-', '-', 'app', 'registry/x:1.2', '500m', '1Gi', '1', '2Gi'].join(T),
     [
@@ -77,20 +77,20 @@ function sahteOcKur() {
       'app',
       'JAVA_OPTS',
       'deger',
-      `-Xmx1g -XX:+UseG1GC -Dspring.profiles.active=prod -Ddb.password=${SS.g1} -Dfoo=bar --token=${SS.tok} -Duser.timezone=Europe/Istanbul`,
+      `-Xmx1g -XX:+UseG1GC -Dspring.profiles.active=prod -Ddb.password=${SS.g1} -Dfoo=bar --token=${SS.tok} -Duser.timezone=Europe/Istanbul`
     ].join(T),
     ['ENVRAW', 'app', 'DB_PASSWORD', 'deger', SS.cok].join(T),
     ['ENVRAW', 'app', 'JAVA_TOOL_OPTIONS', 'ref', 'secret:jto-secret'].join(T),
     ['ENVRAW', 'app', 'OTHER', 'deger', 'x'].join(T),
     'SEL\tapp=musteri-api,',
-    '',
+    ''
   ].join('\n');
   const pods = [
     ['POD', 'musteri-api-1', 'Running', 'worker-01', 'RCRC', '1,2,', '2026-11-08T08:00:00Z'].join(
-      T,
+      T
     ),
     ['POD', 'musteri-api-2', 'Pending', '-', 'C', '0,', '-'].join(T),
-    '',
+    ''
   ].join('\n');
   fs.writeFileSync(path.join(dir, 'dep.txt'), dep);
   fs.writeFileSync(path.join(dir, 'pods.txt'), pods);
@@ -114,8 +114,8 @@ function sahteOcKur() {
       '    esac ;;',
       '  *) echo "beklenmeyen: $*" >&2; exit 9 ;;',
       'esac',
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   fs.chmodSync(oc, 0o700);
   return { dir, oc };
@@ -140,9 +140,9 @@ function betikKos(env, sureSiniri = false) {
           NS: 'musteri',
           APP: 'musteri-api',
           KUBECONFIG: kubeconfig,
-          ...env,
-        },
-      },
+          ...env
+        }
+      }
     );
     assert.equal(fs.existsSync(kubeconfig), false, 'betik kendi kubeconfig dosyasini temizlemedi');
     return { ...r, calls: fs.readFileSync(path.join(dir, 'calls.txt'), 'utf8') };
@@ -169,12 +169,13 @@ test(
     assert.ok(deger.includes('-Duser.timezone=Europe/Istanbul'), deger);
     assert.ok(deger.includes('-Ddb.password=***'), 'parola maskelenmedi');
     assert.ok(deger.includes('-Dfoo=***'), 'beyaz liste disi -D acik kaldi');
-    for (const sir of [SS.g1, SS.tok, SS.cok, 'bar'])
+    for (const sir of [SS.g1, SS.tok, SS.cok, 'bar']) {
       assert.ok(!r.stdout.includes(sir), `sir sizdi: ${sir}`);
+    }
     const jto = env.find((l) => l.split('\t')[4] === 'JAVA_TOOL_OPTIONS');
     assert.equal(jto.split('\t')[5], 'ref');
     assert.ok(!satir.some((l) => l.includes('DB_PASSWORD')), 'JVM disi env yazildi');
-  },
+  }
 );
 
 test(
@@ -192,15 +193,15 @@ test(
       r.calls
         .trim()
         .split('\n')
-        .map((l) => l.split(' ')[0]),
+        .map((l) => l.split(' ')[0])
     );
     assert.deepEqual(
       [...altKomutlar].sort(),
       ['get', 'login'],
-      `salt okunur degil: ${[...altKomutlar]}`,
+      `salt okunur degil: ${[...altKomutlar]}`
     );
     assert.ok(!/OCP_PASS/.test(r.stdout) && !r.stdout.includes(SS.ocp));
-  },
+  }
 );
 
 test(
@@ -211,14 +212,14 @@ test(
       { NS: 'Kotu NS' },
       { APP: 'a;rm -rf /' },
       { KUBECONFIG: '/etc/passwd' },
-      { OCP_URL: '' },
+      { OCP_URL: '' }
     ]) {
       const r = betikKos(env);
       assert.notEqual(r.status, 0);
       assert.match(r.stdout, /^ERR\t/m);
       assert.equal(r.calls.trim(), '', `oc cagrildi: ${r.calls}`);
     }
-  },
+  }
 );
 
 test(
@@ -227,7 +228,7 @@ test(
   () => {
     const r = betikKos({ APP_HUB_FAKE_SLEEP: '2' }, true);
     assert.notEqual(r.status, 0, 'sure siniri betigi durdurmadi');
-  },
+  }
 );
 
 test(
@@ -237,7 +238,7 @@ test(
     for (const [kind, mesaj] of Object.entries({
       deployment: 'deployment okunamadi',
       pods: 'pod listesi okunamadi',
-      hpa: 'hpa okunamadi',
+      hpa: 'hpa okunamadi'
     })) {
       const r = betikKos({ APP_HUB_FAKE_FAIL_KIND: kind });
       assert.notEqual(r.status, 0, `${kind} hatasi basarili cikti:\n${r.stdout}`);
@@ -247,14 +248,16 @@ test(
     const timeout = betikKos({ APP_HUB_FAKE_TIMEOUT_KIND: 'pods' });
     assert.notEqual(timeout.status, 0, `pod timeout basarili cikti:\n${timeout.stdout}`);
     assert.match(timeout.stdout, /^ERR\tpod listesi okunamadi: command timed out/m);
-  },
+  }
 );
 
 test('AH4 betik kaynagi: oc yalniz login ve get ile cagrilir (metin bekcisi)', () => {
   const s = fs.readFileSync(BETIK, 'utf8');
   const cagrilar = [...s.matchAll(/\bOC\s+([a-z-]+)/g)].map((m) => m[1]);
   assert.ok(cagrilar.length >= 4);
-  for (const c of cagrilar) assert.ok(['login', 'get'].includes(c), `yazan oc alt komutu: ${c}`);
+  for (const c of cagrilar) {
+    assert.ok(['login', 'get'].includes(c), `yazan oc alt komutu: ${c}`);
+  }
   // oc ikilisi YALNIZ OC() sarmalayicisinda calisir; dogrudan "$OC_BIN" cagrisi alt komut bekcisini atlatirdi.
   const dogrudan = s.split('\n').filter((l) => !/^\s*#/.test(l) && l.includes('"$OC_BIN"'));
   assert.equal(dogrudan.length, 1, `OC() disinda oc cagrisi: ${dogrudan.join(' | ')}`);
@@ -271,8 +274,9 @@ test('AH5 playbook: # yorum yok, kimlik gorevleri no_log, set_stats fail oncesi,
       /resolved_password|OCP_PASS/.test(b) &&
       !/^"Gecici|^"Betik|^"Bastion sonuclari|^"Her hedefin/.test(b)
     ) {
-      if (/resolved_password:|OCP_PASS:/.test(b))
+      if (/resolved_password:|OCP_PASS:/.test(b)) {
         assert.match(b, /no_log: true/, `no_log eksik: ${b.slice(0, 60)}`);
+      }
     }
   }
   const iStats = s.indexOf('ansible.builtin.set_stats');
@@ -294,14 +298,14 @@ test('AH5b playbook: gecici kimlik ve betik normal/rescue yolunda temizlenir, ka
   const temizlik = always[1];
   assert.ok(
     !normal.includes('Gecici kubeconfig dosyalari silinir'),
-    'kubeconfig temizligi normal block icinde kaldi',
+    'kubeconfig temizligi normal block icinde kaldi'
   );
   assert.match(temizlik, /Gecici kubeconfig dosyalari silinir/);
   assert.match(temizlik, /Betik silinir/);
   assert.match(
     temizlik,
     /my_targets \| default\(\[\]\)/,
-    'erken hata yolunda tanimsiz my_targets korunmuyor',
+    'erken hata yolunda tanimsiz my_targets korunmuyor'
   );
   assert.match(temizlik, /Gecici kubeconfig temizligi dogrulanir/);
   assert.match(temizlik, /Gecici betik temizligi dogrulanir/);
@@ -309,7 +313,7 @@ test('AH5b playbook: gecici kimlik ve betik normal/rescue yolunda temizlenir, ka
   assert.match(
     temizlik,
     /selectattr\('stat\.exists', 'equalto', true\) \| list \| length == 0/,
-    'kalinti fail-closed exact denetlenmiyor',
+    'kalinti fail-closed exact denetlenmiyor'
   );
 });
 
@@ -337,9 +341,9 @@ test(
           'if [ "$1" = login ]; then : > "$KUBECONFIG"; exit 0; fi',
           'if [ "$1" = get ]; then exit 0; fi',
           'exit 9',
-          '',
+          ''
         ].join('\n'),
-        { mode: 0o755 },
+        { mode: 0o755 }
       );
       const marker = '        - name: "Bastion sonuclari"';
       const kaynak = fs.readFileSync(PLAYBOOK, 'utf8');
@@ -354,8 +358,8 @@ test(
               kubeconfig +
               '"\n            content: "fixture"\n            mode: "0600"\n\n' +
               '        - name: "Sentetik okuma sonrasi hata"\n          ansible.builtin.fail:\n            msg: "fixture failure"\n\n' +
-              marker,
-          ),
+              marker
+          )
       );
       const extra = JSON.stringify({
         terminal_hosts: ['localhost'],
@@ -364,18 +368,18 @@ test(
             cluster_name: 'c1',
             terminal_host: 'localhost',
             api_url: 'https://api.example',
-            username: 'u',
-          },
+            username: 'u'
+          }
         ],
         app_hub_targets: [{ cluster: 'c1', namespace: 'demo' }],
         app_hub_app: 'demo',
         oc_binary: fakeOc,
-        tower_job_id: jobId,
+        tower_job_id: jobId
       });
       const r = spawnSync(
         'ansible-playbook',
         [fixturePlaybook, '-i', 'localhost,', '--connection=local', '-e', extra],
-        { encoding: 'utf8' },
+        { encoding: 'utf8' }
       );
       assert.notEqual(r.status, 0, `sentetik hata job'u dusurmedi:\n${r.stdout}\n${r.stderr}`);
       assert.match(r.stdout, /TASK \[Gecici kubeconfig dosyalari silinir\]/);
@@ -392,25 +396,25 @@ test(
         cleanupMutation,
         cleanupStart[0] +
           cleanupMarker +
-          cleanupStart[1].replace('            state: absent', '            state: touch'),
+          cleanupStart[1].replace('            state: absent', '            state: touch')
       );
       const m = spawnSync(
         'ansible-playbook',
         [cleanupMutation, '-i', 'localhost,', '--connection=local', '-e', extra],
-        { encoding: 'utf8' },
+        { encoding: 'utf8' }
       );
       assert.notEqual(m.status, 0, 'cleanup no-op mutasyonu job basarisi olmamali');
       assert.match(m.stdout, /Application Hub gecici kimlik veya betik dosyasi temizlenemedi/);
       assert.equal(
         fs.existsSync(kubeconfig),
         true,
-        `cleanup mutasyonu gercek kalinti uretmedi:\n${m.stdout}\n${m.stderr}`,
+        `cleanup mutasyonu gercek kalinti uretmedi:\n${m.stdout}\n${m.stderr}`
       );
     } finally {
       fs.rmSync(kubeconfig, { force: true });
       fs.rmSync(tmp, { recursive: true, force: true });
     }
-  },
+  }
 );
 
 const C = require('../canli.cjs');
@@ -427,7 +431,7 @@ test('AH6 ayristirici: nesne, container, maskeli env, pod, node, hata ve not', (
       'main',
       'JAVA_OPTS',
       'deger',
-      '-Xmx2g -Dsecret.key=sizdi -Dfile.encoding=UTF-8',
+      '-Xmx2g -Dsecret.key=sizdi -Dfile.encoding=UTF-8'
     ].join(T),
     ['ENV', 'Rollout', 'app', 'main', 'JAVA_TOOL_OPTIONS', 'ref', 'configmap:jvm'].join(T),
     ['POD', 'app-1', 'Running', 'node-a', '1/1', '0', '2026-11-08T00:00:00Z'].join(T),
@@ -436,7 +440,7 @@ test('AH6 ayristirici: nesne, container, maskeli env, pod, node, hata ve not', (
     ['HPA', 'app-hpa', 'Rollout', '2', '8', '4'].join(T),
     'NOTE\tbir not',
     'ERR\tbir hata',
-    'END\t1\t3',
+    'END\t1\t3'
   ]);
   assert.equal(c.nesneler.length, 1);
   const n = c.nesneler[0];
@@ -448,12 +452,12 @@ test('AH6 ayristirici: nesne, container, maskeli env, pod, node, hata ve not', (
   assert.equal(
     e[0].deger,
     '-Xmx2g -Dsecret.key=*** -Dfile.encoding=UTF-8',
-    'Portal ikinci maske katmani calismadi',
+    'Portal ikinci maske katmani calismadi'
   );
   assert.equal(e[1].kaynak, 'referans');
   assert.deepEqual(c.nodelar, [
     { ad: 'node-a', pod: 2 },
-    { ad: 'node-b', pod: 1 },
+    { ad: 'node-b', pod: 1 }
   ]);
   assert.equal(c.podlar[1].restart, 7);
   assert.equal(c.podlar[1].baslama, null);
@@ -470,22 +474,20 @@ test('AH6 ayristirici: nesne, container, maskeli env, pod, node, hata ve not', (
         namespace: 'n',
         ok: false,
         error: 'login dustu',
-        lines: ['ERR\toc login basarisiz'],
-      },
-    ],
+        lines: ['ERR\toc login basarisiz']
+      }
+    ]
   });
   assert.equal(s.hedefler[0].ok, true);
   assert.equal(s.hedefler[1].ok, false);
   assert.match(s.hedefler[1].hata, /login dustu · oc login basarisiz/);
   const yarim = C.sonucuCoz({
-    results: [
-      { cluster: 'c', namespace: 'n', ok: true, lines: ['OBJ\tDeployment\tx\t1\t1\t1\t1'] },
-    ],
+    results: [{ cluster: 'c', namespace: 'n', ok: true, lines: ['OBJ\tDeployment\tx\t1\t1\t1\t1'] }]
   });
   assert.equal(yarim.hedefler[0].ok, false, 'END gelmeyen (kesilen) cikti tamam sayildi');
   const errYutma = C.sonucuCoz({
     overall_status: 'ok',
-    results: [{ cluster: 'c', namespace: 'n', ok: true, lines: ['ERR\tforbidden', 'END\t0\t0'] }],
+    results: [{ cluster: 'c', namespace: 'n', ok: true, lines: ['ERR\tforbidden', 'END\t0\t0'] }]
   });
   assert.equal(errYutma.hedefler[0].ok, false, 'ERR satiri basarili hedef sayildi');
   assert.equal(errYutma.genel, 'failed', 'ERR satiri genel basari arkasinda gizlendi');
@@ -497,21 +499,21 @@ const SQL = { NVarChar: () => 'nvarchar' };
 const sorgu = { yanit: /** @type {(t?: any, p?: any) => any} */ (() => ({ recordset: [] })) };
 sahte(require.resolve('../../inventory/mssql.cjs'), {
   sql: SQL,
-  query: async (t, p) => sorgu.yanit(t, p),
+  query: async (t, p) => sorgu.yanit(t, p)
 });
 const portalDb = {
   yanit: /** @type {(t?: any, p?: any) => any} */ (async () => ({ rows: [] })),
   transaction: /** @type {(work: any) => any} */ (
     async (work) => work({ query: async () => ({ rows: [], rowCount: 0 }) })
-  ),
+  )
 };
 sahte(require.resolve('../../db/index.cjs'), {
   query: (t, p) => portalDb.yanit(t, p),
-  transaction: (work) => portalDb.transaction(work),
+  transaction: (work) => portalDb.transaction(work)
 });
 sahte(require.resolve('../../config/apps-table.cjs'), {
   getAppsTable: () => 'MWAppsInventory',
-  getWasAppsTable: () => 'WASAppsInventory',
+  getWasAppsTable: () => 'WASAppsInventory'
 });
 const hub = { hosts: [], agir: new Map() };
 sahte(require.resolve('../../server-hub/index.cjs'), {
@@ -520,9 +522,9 @@ sahte(require.resolve('../../server-hub/index.cjs'), {
   hostDetail: (h, agir) => ({
     jvms: h.jvms.map((j) => ({
       ...j,
-      jvmArgs: (agir.get(`${j.gen}|${j.name.toLowerCase()}`) || {}).jvm_args || null,
-    })),
-  }),
+      jvmArgs: (agir.get(`${j.gen}|${j.name.toLowerCase()}`) || {}).jvm_args || null
+    }))
+  })
 });
 sahte(require.resolve('../../retirement/discover.cjs'), {
   parseAppName: (a) => {
@@ -544,10 +546,10 @@ sahte(require.resolve('../../retirement/discover.cjs'), {
             serverName: 'musteri.bank',
             product: 'RHA',
             kaynak: 'ajp',
-            trafik: { durum: 'var', req7: 1200 },
-          },
-        ],
-      },
+            trafik: { durum: 'var', req7: 1200 }
+          }
+        ]
+      }
     ],
     summary: {
       trafik: {
@@ -557,22 +559,26 @@ sahte(require.resolve('../../retirement/discover.cjs'), {
         olculemedi: 0,
         req7Toplam: 1200,
         altSinir: false,
-        okunamadi: null,
-      },
-    },
-  }),
+        okunamadi: null
+      }
+    }
+  })
 });
 sahte(require.resolve('../../auth/index.cjs'), {
   getRequestUser: (req) => (req.session && req.session.user) || null,
   requireAdmin: (req, res, next) => {
     const u = req.session && req.session.user;
-    if (!u) return res.status(401).json({ ok: false, error: 'oturum yok' });
-    if (u.role !== 'Admin') return res.status(403).json({ ok: false, error: 'admin gerekli' });
+    if (!u) {
+      return res.status(401).json({ ok: false, error: 'oturum yok' });
+    }
+    if (u.role !== 'Admin') {
+      return res.status(403).json({ ok: false, error: 'admin gerekli' });
+    }
     next();
-  },
+  }
 });
 sahte(require.resolve('../../auth/visibility.cjs'), {
-  requireVisiblePrefix: () => (_q, _s, n) => n(),
+  requireVisiblePrefix: () => (_q, _s, n) => n()
 });
 sahte(require.resolve('../../audit/index.cjs'), { auditMutations: () => (_q, _s, n) => n() });
 
@@ -582,7 +588,7 @@ sahte(require.resolve('../../ansible/runner.cjs'), {
     awx.okumalar += 1;
     return awx.durum;
   },
-  launchJobOnServer: async () => ({ jobId: 1, status: 'pending' }),
+  launchJobOnServer: async () => ({ jobId: 1, status: 'pending' })
 });
 
 const V = require('../veri.cjs');
@@ -622,22 +628,25 @@ test('AH7 Admin disi kullanici aramaya ve ayrintiya ulasamaz', async () => {
 
 test('AH8 arama: JBoss -D/-T/-Q taban ada toplanir, okunamayan tip ayri soylenir', async () => {
   sorgu.yanit = (t) => {
-    if (t.includes('MWAppsInventory'))
+    if (t.includes('MWAppsInventory')) {
       return {
         recordset: [
           { app: 'MUSTERI', host: 'H1' },
           { app: 'MUSTERI-T', host: 'H2' },
-          { app: 'MUSTERIX', host: 'H3' },
-        ],
+          { app: 'MUSTERIX', host: 'H3' }
+        ]
       };
-    if (t.includes('WASAppsInventory')) throw new Error('WAS tablosu yok');
+    }
+    if (t.includes('WASAppsInventory')) {
+      throw new Error('WAS tablosu yok');
+    }
     return { recordset: [{ app: 'musteri-api', ns: 2, cl: 3 }] };
   };
   const r = await V.ara('musteri');
   const jb = r.sonuclar.filter((s) => s.tip === 'jboss');
   assert.deepEqual(
     jb.map((s) => s.ad),
-    ['MUSTERI', 'MUSTERIX'],
+    ['MUSTERI', 'MUSTERIX']
   );
   assert.deepEqual(jb[0].varyantlar, ['MUSTERI', 'MUSTERI-T']);
   assert.equal(jb[0].ozet, '2 sunucu');
@@ -653,10 +662,10 @@ test("AH8b arama harf duyarsiz: kucuk / karisik harf ayni sonucu verir; LIKE tab
   const tablo = {
     MWAppsInventory: [
       { app: 'GEINTERNETBRANCH-T', host: 'OGJBOT03' },
-      { app: 'GEINTERNETBRANCH-D', host: 'OGJBOT03' },
+      { app: 'GEINTERNETBRANCH-D', host: 'OGJBOT03' }
     ],
     WASAppsInventory: [{ app: 'GEINTERNETWAS', n: 1 }],
-    Openshift_Inventory: [{ app: 'geinternet-api', ns: 1, cl: 1 }],
+    Openshift_Inventory: [{ app: 'geinternet-api', ns: 1, cl: 1 }]
   };
   sorgu.yanit = (t, p) => {
     metinler.push(t);
@@ -671,22 +680,23 @@ test("AH8b arama harf duyarsiz: kucuk / karisik harf ayni sonucu verir; LIKE tab
     assert.deepEqual(
       r.sonuclar.map((s) => `${s.tip}:${s.ad}`).sort(),
       ['jboss:GEINTERNETBRANCH', 'ocp:geinternet-api', 'was:GEINTERNETWAS'],
-      q,
+      q
     );
     assert.deepEqual(
       r.sonuclar.find((s) => s.tip === 'jboss').varyantlar,
       ['GEINTERNETBRANCH-D', 'GEINTERNETBRANCH-T'],
-      q,
+      q
     );
   }
   assert.equal(metinler.length, 9);
-  for (const t of metinler)
+  for (const t of metinler) {
     assert.match(t, /(app|application) COLLATE Latin1_General_CI_AI LIKE '%' \+ @q \+ '%'/);
+  }
 });
 
 test('AH9 JBoss birlesik gorunum: surum, heap, JVM (maskeli), web, kapasite MB -> GB', async () => {
   sorgu.yanit = (t) => {
-    if (t.includes('FROM dbo.MWAppsInventory'))
+    if (t.includes('FROM dbo.MWAppsInventory')) {
       return {
         recordset: [
           {
@@ -698,14 +708,16 @@ test('AH9 JBoss birlesik gorunum: surum, heap, JVM (maskeli), web, kapasite MB -
             jre_version: '17',
             min_heap: '1024',
             max_heap: '4096',
-            app_path: '/vhosting8/x',
-          },
-        ],
+            app_path: '/vhosting8/x'
+          }
+        ]
       };
-    if (t.includes('FROM dbo.Inventory'))
+    }
+    if (t.includes('FROM dbo.Inventory')) {
       return {
-        recordset: [{ host: 'OPJBAP01', cpu: 8, memory: 32768, os: 'RHEL', os_version: '8.10' }],
+        recordset: [{ host: 'OPJBAP01', cpu: 8, memory: 32768, os: 'RHEL', os_version: '8.10' }]
       };
+    }
     return { recordset: [] };
   };
   hub.hosts = [
@@ -720,11 +732,11 @@ test('AH9 JBoss birlesik gorunum: surum, heap, JVM (maskeli), web, kapasite MB -
           running: true,
           runningKnown: true,
           autoStart: 'true',
-          ports: [8080],
+          ports: [8080]
         },
-        { name: 'BASKA', gen: 8, running: true },
-      ],
-    },
+        { name: 'BASKA', gen: 8, running: true }
+      ]
+    }
   ];
   hub.agir = new Map([['8|musteri', { jvm_args: '-Xmx4g -Dsifre=*** -Dfile.encoding=UTF-8' }]]);
   const d = await V.jbossDetay('MUSTERI');
@@ -749,7 +761,7 @@ test('AH9 JBoss birlesik gorunum: surum, heap, JVM (maskeli), web, kapasite MB -
   const okunamadi = await V.jbossDetay('MUSTERI');
   assert.ok(
     okunamadi && okunamadi.kaynaklar.envanter.hata,
-    'envanter okunamadi ama "yok" (null) dondu',
+    'envanter okunamadi ama "yok" (null) dondu'
   );
 });
 
@@ -758,7 +770,7 @@ test('AH10 onbellek: ayni anahtar tek ucus, hata onbellege yazilmaz', async () =
   const uret = () => new Promise((r) => setTimeout(() => r(++n), 20));
   const [a, b] = await Promise.all([
     _ic.onbellekli('k1', false, uret),
-    _ic.onbellekli('k1', false, uret),
+    _ic.onbellekli('k1', false, uret)
   ]);
   assert.equal(a, 1);
   assert.equal(b, 1);
@@ -782,12 +794,12 @@ test('AH11 WAS: was_ozeti sunucular[].jvm okunur; okunamayan durum "parametre yo
           en_cok_heap_mb: 2048,
           jvm_argumanlari: '-Xquickstart -Dapp.ortam=***',
           sistem_ozellikleri: [{ ad: 'java.security.policy', deger: '/opt/p' }],
-          ozellik_kesildi: false,
-        },
+          ozellik_kesildi: false
+        }
       },
       { ad: 'srv2', jvm: { yol: '/y/server.xml', durum: 'IZIN' } },
-      { ad: 'srv3' },
-    ],
+      { ad: 'srv3' }
+    ]
   };
   const a = V.wasSunucuBilgisi(oz, 'SRV1');
   assert.equal(a.jvmDurumu, 'OKUNDU');
@@ -807,7 +819,7 @@ test('AH11 WAS: was_ozeti sunucular[].jvm okunur; okunamayan durum "parametre yo
 // sunucu satiri, domain'ler listelenir; JVM durumunun kaynagi ve envanterle celiskisi tasinir.
 test('AH12 ayni host + uygulama tek satir; JVM durum kaniti tasinir', async () => {
   sorgu.yanit = (t) => {
-    if (t.includes('FROM dbo.MWAppsInventory'))
+    if (t.includes('FROM dbo.MWAppsInventory')) {
       return {
         recordset: [
           {
@@ -815,17 +827,18 @@ test('AH12 ayni host + uygulama tek satir; JVM durum kaniti tasinir', async () =
             host: 'opjbap01',
             env: 'Production',
             domain: 'dom-a',
-            jboss_version: 'EAP 8.0',
+            jboss_version: 'EAP 8.0'
           },
           {
             app: 'MUSTERI',
             host: 'opjbap01',
             env: 'Production',
             domain: 'dom-b',
-            jboss_version: 'EAP 8.0',
-          },
-        ],
+            jboss_version: 'EAP 8.0'
+          }
+        ]
       };
+    }
     return { recordset: [] };
   };
   hub.hosts = [
@@ -842,7 +855,7 @@ test('AH12 ayni host + uygulama tek satir; JVM durum kaniti tasinir', async () =
           runningSrc: 'PS',
           invStatus: 'running',
           mismatch: [],
-          domain: 'dom-a',
+          domain: 'dom-a'
         },
         {
           name: 'MUSTERI',
@@ -851,10 +864,10 @@ test('AH12 ayni host + uygulama tek satir; JVM durum kaniti tasinir', async () =
           runningKnown: true,
           invStatus: 'stopped',
           mismatch: [],
-          domain: 'dom-b',
-        },
-      ],
-    },
+          domain: 'dom-b'
+        }
+      ]
+    }
   ];
   hub.agir = new Map();
   const d = await V.jbossDetay('MUSTERI');
@@ -866,7 +879,7 @@ test('AH12 ayni host + uygulama tek satir; JVM durum kaniti tasinir', async () =
   assert.equal(
     b.durumKaynagi,
     'ENVANTER',
-    'taramada gorulmeyen JVM envanterden geldigini soylemiyor',
+    'taramada gorulmeyen JVM envanterden geldigini soylemiyor'
   );
   assert.equal(b.calisiyor, false);
 });
@@ -877,27 +890,30 @@ test('AH12 ayni host + uygulama tek satir; JVM durum kaniti tasinir', async () =
 test('AH13 OCP istek: cluster bos kullanim satiri dolu cluster envanter satirina eslesir; ayni cluster satiri onceliklidir', async () => {
   const usage = [];
   sorgu.yanit = (t) => {
-    if (t.includes('FROM dbo.Openshift_Inventory'))
+    if (t.includes('FROM dbo.Openshift_Inventory')) {
       return {
         recordset: [
           {
             cluster: 'orocp4prod1',
             namespace: 'account-management-ch-prod',
-            application: 'account-mngt-app-v0',
+            application: 'account-mngt-app-v0'
           },
           {
             cluster: 'orocp4prod2',
             namespace: 'baska-ns-prod',
-            application: 'account-mngt-app-v0',
+            application: 'account-mngt-app-v0'
           },
           {
             cluster: 'orocp4dev1',
             namespace: 'account-management-ch-dev',
-            application: 'account-mngt-app-v0',
-          },
-        ],
+            application: 'account-mngt-app-v0'
+          }
+        ]
       };
-    if (t.includes('FROM dbo.BMW_Application_Usage')) return { recordset: usage };
+    }
+    if (t.includes('FROM dbo.BMW_Application_Usage')) {
+      return { recordset: usage };
+    }
     return { recordset: [] };
   };
   usage.push(
@@ -907,7 +923,7 @@ test('AH13 OCP istek: cluster bos kullanim satiri dolu cluster envanter satirina
       req_total: '1040346',
       window_days: 7,
       measured: true,
-      scan_date: new Date('2026-11-16T00:00:00Z'),
+      scan_date: new Date('2026-11-16T00:00:00Z')
     },
     {
       cluster: '',
@@ -915,7 +931,7 @@ test('AH13 OCP istek: cluster bos kullanim satiri dolu cluster envanter satirina
       req_total: '5',
       window_days: 7,
       measured: true,
-      scan_date: new Date('2026-11-16T00:00:00Z'),
+      scan_date: new Date('2026-11-16T00:00:00Z')
     },
     {
       cluster: 'orocp4prod2',
@@ -923,38 +939,38 @@ test('AH13 OCP istek: cluster bos kullanim satiri dolu cluster envanter satirina
       req_total: '42',
       window_days: 7,
       measured: true,
-      scan_date: new Date('2026-11-16T00:00:00Z'),
-    },
+      scan_date: new Date('2026-11-16T00:00:00Z')
+    }
   );
   const d = await V.ocpDetay('account-mngt-app-v0');
   const y = (ns) => d.yerler.find((x) => x.namespace === ns);
   assert.deepEqual(
     y('account-management-ch-prod').istek,
     { toplam: 1040346, gun: 7, olculdu: true, tarih: '2026-11-16', tumCluster: true },
-    "cluster '' kullanim satiri envanter satirina eslesmedi (ekranda 'olculemedi')",
+    "cluster '' kullanim satiri envanter satirina eslesmedi (ekranda 'olculemedi')"
   );
   assert.equal(
     typeof y('account-management-ch-prod').istek.toplam,
     'number',
-    'BIGINT string sayiya cevrilmedi',
+    'BIGINT string sayiya cevrilmedi'
   );
   assert.equal(
     y('baska-ns-prod').istek.toplam,
     42,
-    'ayni cluster satiri varken bos cluster satiri secildi',
+    'ayni cluster satiri varken bos cluster satiri secildi'
   );
   assert.equal(y('baska-ns-prod').istek.tumCluster, false);
   assert.equal(
     y('account-management-ch-dev').istek,
     null,
-    'olcumu olmayan namespace olculmus gorundu',
+    'olcumu olmayan namespace olculmus gorundu'
   );
 });
 
 test('AH14 canli sonuc: controller-local history, template, app ve hedefler exact olmadan okunmaz ya da kaydedilmez', async () => {
   const hedefler = [
     { cluster: 'c1', namespace: 'ns-a' },
-    { cluster: 'c2', namespace: 'ns-b' },
+    { cluster: 'c2', namespace: 'ns-b' }
   ];
   const history = (ek = {}) => ({
     template_id: 77,
@@ -963,8 +979,8 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
       platform: 'app-hub-ocp',
       app_hub_app: 'demo',
       app_hub_targets: hedefler,
-      ...ek,
-    }),
+      ...ek
+    })
   });
   let historyRows = [history()];
   let kayitHatasi = false;
@@ -976,16 +992,18 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
       assert.match(
         t,
         /awx_server_id = \$1 AND job_id = \$2/,
-        'controller-local history sorgusu gevsetildi',
+        'controller-local history sorgusu gevsetildi'
       );
       return { rows: Number(p[0]) === 2 ? historyRows : [] };
     }
-    if (/FROM app_hub_ocp_canli WHERE uygulama/.test(t)) return { rows: [] };
+    if (/FROM app_hub_ocp_canli WHERE uygulama/.test(t)) {
+      return { rows: [] };
+    }
     return { rows: [] };
   };
   portalDb.transaction = async (work) => {
     const onceKayitlar = new Map(
-      [...kayitlar].map(([k, v]) => [k, { app: v.app, targets: v.targets.map((x) => ({ ...x })) }]),
+      [...kayitlar].map(([k, v]) => [k, { app: v.app, targets: v.targets.map((x) => ({ ...x })) }])
     );
     const onceInsert = insertler.length;
     try {
@@ -1000,10 +1018,10 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
                 ? eski.targets.map((x) => ({
                     uygulama: eski.app,
                     cluster: x.cluster,
-                    namespace: x.namespace,
+                    namespace: x.namespace
                   }))
                 : [],
-              rowCount: eski ? eski.targets.length : 0,
+              rowCount: eski ? eski.targets.length : 0
             };
           }
           if (/INSERT INTO app_hub_ocp_canli/.test(t)) {
@@ -1025,11 +1043,13 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
             return { rows: [], rowCount: yeni.length };
           }
           throw new Error(`beklenmeyen transaction sorgusu: ${t}`);
-        },
+        }
       });
     } catch (e) {
       kayitlar.clear();
-      for (const [k, v] of onceKayitlar) kayitlar.set(k, v);
+      for (const [k, v] of onceKayitlar) {
+        kayitlar.set(k, v);
+      }
       insertler.length = onceInsert;
       throw e;
     }
@@ -1039,13 +1059,13 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
       app: 'demo',
       overall_status: 'ok',
       results: hedefler.map((h) => ({ ...h, ok: true, lines: ['END\t0\t0'] })),
-      ...ek,
-    },
+      ...ek
+    }
   });
   const durum = (artifacts = artifact(), templateId = 77) => ({
     status: 'successful',
     artifacts,
-    templateId,
+    templateId
   });
   awx.durum = durum();
   awx.okumalar = 0;
@@ -1061,7 +1081,7 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
     [{ ...history(), template_id: 0 }],
     [history({ app_hub_app: 'baska' })],
     [{ ...history(), params: '{bozuk' }],
-    [history(), history()],
+    [history(), history()]
   ]) {
     historyRows = rows;
     const once = awx.okumalar;
@@ -1075,7 +1095,7 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
   assert.equal(
     r.body.upstreamStatus || r.status,
     404,
-    'baska controller ayni job id ile kabul edildi',
+    'baska controller ayni job id ile kabul edildi'
   );
   assert.equal(awx.okumalar, once, 'yanlis controller isi AWX tarafindan okundu');
 
@@ -1088,20 +1108,20 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
       results: [...hedefler, { cluster: 'c3', namespace: 'ns-c' }].map((h) => ({
         ...h,
         ok: true,
-        lines: ['END\t0\t0'],
-      })),
+        lines: ['END\t0\t0']
+      }))
     }),
     artifact({
-      results: [hedefler[0], hedefler[0]].map((h) => ({ ...h, ok: true, lines: ['END\t0\t0'] })),
+      results: [hedefler[0], hedefler[0]].map((h) => ({ ...h, ok: true, lines: ['END\t0\t0'] }))
     }),
     // Ayni sayida hedef ama biri farkli: yalniz sayiyi degil hedeflerin kendisini de karsilastir.
     artifact({
       results: [hedefler[0], { cluster: 'c2', namespace: 'ns-z' }].map((h) => ({
         ...h,
         ok: true,
-        lines: ['END\t0\t0'],
-      })),
-    }),
+        lines: ['END\t0\t0']
+      }))
+    })
   ]) {
     awx.durum = durum(raw);
     const once = insertler.length;
@@ -1116,7 +1136,7 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
   assert.equal(
     r.body.upstreamStatus || r.status,
     409,
-    'farkli pozitif history/live template ID kabul edildi',
+    'farkli pozitif history/live template ID kabul edildi'
   );
   historyRows = [history()];
   awx.durum = durum(artifact(), null);
@@ -1124,7 +1144,7 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
   assert.equal(
     r.body.upstreamStatus || r.status,
     409,
-    'AWX template kimligi olculemeden is kabul edildi',
+    'AWX template kimligi olculemeden is kabul edildi'
   );
 
   historyRows = [history({ app_hub_targets: [{ cluster: 'c1', namespace: 'ns-a' }] })];
@@ -1133,7 +1153,7 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
   assert.equal(
     r.body.upstreamStatus || r.status,
     409,
-    'history ile artifact hedefleri farkli ama kabul edildi',
+    'history ile artifact hedefleri farkli ama kabul edildi'
   );
 
   historyRows = [history()];
@@ -1157,20 +1177,22 @@ test('AH14 canli sonuc: controller-local history, template, app ve hedefler exac
   const onceParalel = insertler.length;
   const paralel = await Promise.all([
     istek('GET', '/ocp/canli/2/903?ad=demo'),
-    istek('GET', '/ocp/canli/2/903?ad=demo'),
+    istek('GET', '/ocp/canli/2/903?ad=demo')
   ]);
   assert.deepEqual(
     paralel.map((x) => x.status),
-    [200, 200],
+    [200, 200]
   );
   assert.equal(
     insertler.length,
     onceParalel + 2,
-    'paralel poll ayni job hedeflerini iki kez yazdi',
+    'paralel poll ayni job hedeflerini iki kez yazdi'
   );
 
   portalDb.yanit = async (t) => {
-    if (/FROM ansible_job_history/.test(t)) throw new Error('history unavailable');
+    if (/FROM ansible_job_history/.test(t)) {
+      throw new Error('history unavailable');
+    }
     return { rows: [] };
   };
   const historyHatasiOnce = awx.okumalar;

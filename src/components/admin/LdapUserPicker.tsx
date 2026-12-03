@@ -20,7 +20,7 @@ import {
   MagnifyingGlassIcon,
   ExclamationTriangleIcon,
   CheckCircleIcon,
-  ArrowPathIcon,
+  ArrowPathIcon
 } from '@heroicons/react/24/outline';
 
 export interface LdapUser {
@@ -35,7 +35,9 @@ export interface LdapUser {
 export async function ldapUserSearch(q: string): Promise<{ users: LdapUser[]; error?: string }> {
   const r = await fetch(`/api/visibility/ldap-users?q=${encodeURIComponent(q)}`);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.ok === false) return { users: [], error: j.error || 'LDAP araması yapılamadı.' };
+  if (!r.ok || j.ok === false) {
+    return { users: [], error: j.error || 'LDAP araması yapılamadı.' };
+  }
   return { users: Array.isArray(j.users) ? j.users : [] };
 }
 
@@ -45,7 +47,7 @@ export function LdapUserPicker({
   placeholder,
   className,
   search = ldapUserSearch,
-  field = 'username',
+  field = 'username'
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -83,16 +85,20 @@ export function LdapUserPicker({
 
   useEffect(
     () => () => {
-      if (zaman.current) window.clearTimeout(zaman.current);
+      if (zaman.current) {
+        window.clearTimeout(zaman.current);
+      }
     },
-    [],
+    []
   );
 
   // Dışarı tıklayınca liste kapanır (aksi halde seçim yapmadan devam eden kullanıcının
   // önünü kapatır).
   useEffect(() => {
     const dinle = (e: MouseEvent) => {
-      if (kutu.current && !kutu.current.contains(e.target as Node)) setAcik(false);
+      if (kutu.current && !kutu.current.contains(e.target as Node)) {
+        setAcik(false);
+      }
     };
     document.addEventListener('mousedown', dinle);
     return () => document.removeEventListener('mousedown', dinle);
@@ -104,7 +110,9 @@ export function LdapUserPicker({
     setHata('');
     setSecili(null);
     setElle(true);
-    if (zaman.current) window.clearTimeout(zaman.current);
+    if (zaman.current) {
+      window.clearTimeout(zaman.current);
+    }
     istekNo.current += 1;
     if (v.trim().length < 3) {
       setSonuc([]);
@@ -118,15 +126,21 @@ export function LdapUserPicker({
       setAcik(true);
       try {
         const r = await search(v.trim());
-        if (no !== istekNo.current) return;
+        if (no !== istekNo.current) {
+          return;
+        }
         setSonuc(r.users);
         setHata(r.error || '');
       } catch (e: unknown) {
-        if (no !== istekNo.current) return;
+        if (no !== istekNo.current) {
+          return;
+        }
         setSonuc([]);
         setHata(e instanceof Error ? e.message : 'LDAP araması yapılamadı.');
       } finally {
-        if (no === istekNo.current) setAriyor(false);
+        if (no === istekNo.current) {
+          setAriyor(false);
+        }
       }
     }, 300);
   };
@@ -168,7 +182,9 @@ export function LdapUserPicker({
           value={value}
           onChange={(e) => yaz(e.target.value)}
           onFocus={() => {
-            if (sonuc.length) setAcik(true);
+            if (sonuc.length) {
+              setAcik(true);
+            }
           }}
           placeholder={placeholder || 'ad, kullanıcı adı ya da e-posta ile ara (en az 3 karakter)'}
           className={className}
@@ -241,7 +257,7 @@ export function LdapUserPicker({
           style={{
             borderColor: 'var(--status-success)',
             background: 'var(--status-success-bg)',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-secondary)'
           }}
           data-testid="ldap-secili"
         >

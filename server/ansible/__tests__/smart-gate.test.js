@@ -11,7 +11,7 @@ const SA = (skipWhen) => ({ enabled: true, flowKey: 'F', skipWhen });
 test('kapali servis hicbir durumda onay istemez', () => {
   assert.strictEqual(
     isSmartRequired({ enabled: false, skipWhen: '' }, { op_selection: 'create' }),
-    false,
+    false
   );
   assert.strictEqual(isSmartRequired(undefined, {}), false);
 });
@@ -88,7 +88,7 @@ test('parseSkipRules: yorum ve bos satirlar atlanir', () => {
   const { rules, invalid } = parseSkipRules('# yorum\n\nop_selection: read\n  \naction: a, b');
   assert.deepStrictEqual(rules, [
     { field: 'op_selection', values: ['read'] },
-    { field: 'action', values: ['a', 'b'] },
+    { field: 'action', values: ['a', 'b'] }
   ]);
   assert.deepStrictEqual(invalid, []);
 });

@@ -39,7 +39,7 @@ const declKey = (ns, app, loc) =>
   crypto
     .createHash('sha256')
     .update(
-      `${String(ns || '').trim()}\u0000${String(app || '').trim()}\u0000${String(loc || '').trim()}`,
+      `${String(ns || '').trim()}\u0000${String(app || '').trim()}\u0000${String(loc || '').trim()}`
     )
     .digest('hex');
 
@@ -53,7 +53,7 @@ async function loadBeyanlar() {
     const r = await db.query(
       `SELECT namespace, application, in_use, in_use_by, in_use_at, note, updated_at
          FROM nginx_migration_tracking
-        ORDER BY updated_at ASC`,
+        ORDER BY updated_at ASC`
     );
     for (const x of r.rows || []) {
       const k = `${String(x.namespace || '').trim()}/${String(x.application || '').trim()}`;
@@ -64,7 +64,7 @@ async function loadBeyanlar() {
         // BEYAN TARIHI (2026-10-01): ekran "kim" yaninda "ne zaman"i da gostersin -
         // bir yil onceki beyan bugunku kadar guvenilir degildir.
         inUseAt: x.in_use_at || x.updated_at || null,
-        note: x.note || '',
+        note: x.note || ''
       });
     }
   } catch {
@@ -76,7 +76,7 @@ async function loadBeyanlar() {
     const r = await db.query(
       `SELECT namespace, application, location_path, in_use, in_use_by, in_use_at, note, updated_at
          FROM nginx_spa_location_in_use
-        ORDER BY updated_at ASC`,
+        ORDER BY updated_at ASC`
     );
     for (const x of r.rows || []) {
       const k = `${String(x.namespace || '').trim()}/${String(x.application || '').trim()}\u0000${String(x.location_path || '').trim()}`;
@@ -84,7 +84,7 @@ async function loadBeyanlar() {
         inUse: x.in_use == null ? null : String(x.in_use),
         inUseBy: x.in_use_by || null,
         inUseAt: x.in_use_at || x.updated_at || null,
-        note: x.note || '',
+        note: x.note || ''
       });
     }
   } catch {
@@ -108,7 +108,7 @@ async function loadReport(fresh) {
   }
 
   const tarih = await query(
-    `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit`,
+    `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit`
   )
     .then((r) => r.recordset?.[0]?.d || null)
     .catch(() => null);
@@ -122,7 +122,7 @@ async function loadReport(fresh) {
     spaTrafikSorgusu,
     spaTrafikIndeksi,
     spaTrafikDurumu,
-    spaTrafikAnahtari,
+    spaTrafikAnahtari
   } = require('../audit/nginx-migration.cjs');
 
   const { spaSatirlari, trafikSatirlari } = await (async () => {
@@ -132,7 +132,7 @@ async function loadReport(fresh) {
            FROM dbo.Nginx_Config_Audit
           WHERE scan_date = @d
             AND (COL_LENGTH('dbo.Nginx_Config_Audit', 'kind') IS NULL OR kind IS NULL OR kind = 'spa')`,
-        [{ name: 'd', type: sql.NVarChar(10), value: tarih }],
+        [{ name: 'd', type: sql.NVarChar(10), value: tarih }]
       )
         .then((r) => r.recordset || [])
         .catch(() => []),
@@ -141,7 +141,7 @@ async function loadReport(fresh) {
       query(SPA_TRAFIK_SEMA_SQL)
         .then((r) => r.recordset?.[0] || {})
         .then((s) => (s.trf ? query(spaTrafikSorgusu(!!s.fs)).then((r) => r.recordset || []) : []))
-        .catch(() => []),
+        .catch(() => [])
     ]);
     return { spaSatirlari: a, trafikSatirlari: b };
   })();
@@ -152,7 +152,7 @@ async function loadReport(fresh) {
   // iken verilir. Kisa pencerede durum 'unknown' + kismi=['pencere'] ("son N gunde istek
   // yok, 7 gun olculemedi").
   const trfIdx = spaTrafikIndeksi(trafikSatirlari, (x) =>
-    spaTrafikAnahtari(x.service, x.env, x.location),
+    spaTrafikAnahtari(x.service, x.env, x.location)
   );
   // TANIMIN SUNUCULARI: build.cjs satiri (U(service), U(env), T(location)) ile anahtarlar;
   // ayni normalizasyon burada da yapilir ki tanim sunuculari kaybolmasin.
@@ -164,7 +164,9 @@ async function loadReport(fresh) {
   const tanimlar = new Map();
   for (const r of spaSatirlari) {
     const k = spaTrafikAnahtari(nU(r.service), nU(r.env), nT(r.location_path));
-    if (!tanimlar.has(k)) tanimlar.set(k, []);
+    if (!tanimlar.has(k)) {
+      tanimlar.set(k, []);
+    }
     tanimlar.get(k).push({ host: r.host, vhost: r.vhost });
   }
   const trafficOf = (service, env, location) => {
@@ -182,7 +184,7 @@ async function loadReport(fresh) {
     beyanlar,
     // Uygulama sahibi (yoksa namespace sahibi); kaynak teamKaynak'ta.
     ekipOf: (ns, app) => ownersForApp(owners, app, [ns]),
-    env: 'PROD',
+    env: 'PROD'
   });
   // ELLE ETIKET (2026-11-12, "her yerde gecerli, SPA'ya da bagla"): tanimin TUM sunuculari ayni
   // 'Yerine gec' + tek etikete sahipse satir `serviceEtiket` tasir (ekranda gosterilir). `service`
@@ -193,11 +195,14 @@ async function loadReport(fresh) {
       _cache = { at: 0, value: null };
     }, 'spa-report');
     const etM = (await et.etiketHaritasi()).m;
-    if (etM.size)
+    if (etM.size) {
       for (const row of r.rows || []) {
         const t = [...new Set((row.hosts || []).map((h) => et.tekEtiket(etM, h)))];
-        if (t.length === 1 && t[0] && t[0] !== row.service) row.serviceEtiket = t[0];
+        if (t.length === 1 && t[0] && t[0] !== row.service) {
+          row.serviceEtiket = t[0];
+        }
       }
+    }
   } catch {
     /* etiket modulu yoksa rapor eskisi gibi */
   }
@@ -208,7 +213,7 @@ async function loadReport(fresh) {
     ownersReady: owners.ready !== false,
     // Host kipi / kova satirlari "olcum var" SAYILMAZ (bu raporun tanimi location yolu).
     trafficReady: trfIdx.satir > 0,
-    ...r,
+    ...r
   };
   let guncel = true;
   try {
@@ -216,7 +221,9 @@ async function loadReport(fresh) {
   } catch {
     /* modul yoksa yoksay */
   }
-  if (guncel) _cache = { at: Date.now(), value };
+  if (guncel) {
+    _cache = { at: Date.now(), value };
+  }
   return { ...value, cached: false };
 }
 
@@ -242,7 +249,7 @@ async function uygulamaBeyaniYaz({ namespace: ns, application: app2, inUse, note
   const ex = await db.query(
     `SELECT TOP 1 group_id FROM nginx_migration_tracking
       WHERE namespace = $1 AND application = $2 ORDER BY updated_at DESC`,
-    [ns, app2],
+    [ns, app2]
   );
   if (ex.rows.length) {
     await db.query(
@@ -250,13 +257,13 @@ async function uygulamaBeyaniYaz({ namespace: ns, application: app2, inUse, note
           SET in_use = $3, in_use_by = $4, in_use_at = GETUTCDATE(), note = $5,
               updated_by = $4, updated_at = GETUTCDATE()
         WHERE group_id = $1 AND namespace = $2 AND application = $6`,
-      [ex.rows[0].group_id, ns, inUse, by, note, app2],
+      [ex.rows[0].group_id, ns, inUse, by, note, app2]
     );
   } else {
     await db.query(
       `INSERT INTO nginx_migration_tracking (group_id, namespace, application, state, in_use, in_use_by, in_use_at, note, updated_by)
        VALUES ('ark', $1, $2, 'none', $3, $4, GETUTCDATE(), $5, $4)`,
-      [ns, app2, inUse, by, note],
+      [ns, app2, inUse, by, note]
     );
   }
   _cache = { at: 0, value: null };
@@ -277,14 +284,18 @@ function initSpaReport(app) {
   const intranetRouter = express.Router();
   intranetRouter.use(express.json({ limit: '64kb' }));
   intranetRouter.use('/intranet', requireAuth);
-  if (requireVisible) intranetRouter.use('/intranet', requireVisible('ArkIntranetSpa'));
+  if (requireVisible) {
+    intranetRouter.use('/intranet', requireVisible('ArkIntranetSpa'));
+  }
   require('./intranet.cjs').mountIntranet(intranetRouter, { loadBeyanlar, uygulamaBeyaniYaz });
   app.use('/api/spa-report', intranetRouter);
 
   const router = express.Router();
   router.use(express.json({ limit: '256kb' }));
   router.use(requireAuth);
-  if (requireVisible) router.use(requireVisible('ArkSpaRaporu'));
+  if (requireVisible) {
+    router.use(requireVisible('ArkSpaRaporu'));
+  }
 
   router.get('/', async (req, res) => {
     try {
@@ -302,10 +313,12 @@ function initSpaReport(app) {
     const loc = String(req.body?.location || '').trim();
     const inUse = req.body?.inUse == null || req.body?.inUse === '' ? null : String(req.body.inUse);
     const note = String(req.body?.note || '').slice(0, 500);
-    if (!ns || !app2)
+    if (!ns || !app2) {
       return res.status(400).json({ ok: false, message: 'namespace ve application zorunlu.' });
-    if (inUse !== null && !BEYAN.has(inUse))
+    }
+    if (inUse !== null && !BEYAN.has(inUse)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz beyan.' });
+    }
     const user = require('../auth/utils.cjs').getRequestUser(req) || {};
     const by = user.username || null;
 
@@ -317,7 +330,7 @@ function initSpaReport(app) {
       try {
         const ex = await db.query(
           `SELECT TOP 1 id FROM nginx_spa_location_in_use WHERE decl_key = $1`,
-          [key],
+          [key]
         );
         if (ex.rows.length) {
           await db.query(
@@ -325,14 +338,14 @@ function initSpaReport(app) {
                 SET in_use = $2, in_use_by = $3, in_use_at = GETUTCDATE(), note = $4,
                     updated_by = $3, updated_at = GETUTCDATE()
               WHERE decl_key = $1`,
-            [key, inUse, by, note],
+            [key, inUse, by, note]
           );
         } else {
           await db.query(
             `INSERT INTO nginx_spa_location_in_use
                (decl_key, namespace, application, location_path, in_use, in_use_by, in_use_at, note, updated_by)
              VALUES ($1, $2, $3, $4, $5, $6, GETUTCDATE(), $7, $6)`,
-            [key, ns, app2, loc, inUse, by, note],
+            [key, ns, app2, loc, inUse, by, note]
           );
         }
         _cache = { at: 0, value: null };
@@ -369,5 +382,5 @@ module.exports = {
   loadBeyanlar,
   uygulamaBeyaniYaz,
   BEYAN,
-  intranetOzeti,
+  intranetOzeti
 };

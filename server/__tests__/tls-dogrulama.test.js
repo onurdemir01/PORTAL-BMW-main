@@ -38,10 +38,12 @@ const TLS_ENV = [
   'OCP_TLS_DOGRULAMA',
   'NOBETCI_TLS_CA',
   'NOBETCI_TLS_DOGRULAMA',
-  'CORP_CA_CERT_PATH',
+  'CORP_CA_CERT_PATH'
 ];
 function envTemizle() {
-  for (const k of TLS_ENV) delete process.env[k];
+  for (const k of TLS_ENV) {
+    delete process.env[k];
+  }
   tg._sifirla();
 }
 
@@ -50,14 +52,18 @@ function envTemizle() {
 // yorumdaki `/*` ile dosyayi yutabiliyordu; bkz. bellek "yorum /* tuzagi").
 const KAPALI_DESENLERI = [
   /\brejectUnauthorized['"]?\s*[:=]\s*(false|0|null|undefined|!\s*1|!\s*true|''|"")(?![\w.])/,
-  /NODE_TLS_REJECT_UNAUTHORIZED['"]?\]?\s*=\s*['"`]?0/,
+  /NODE_TLS_REJECT_UNAUTHORIZED['"]?\]?\s*=\s*['"`]?0/
 ];
 function kapaliSatirlar(metin) {
   const bulunan = [];
   metin.split('\n').forEach((satir, i) => {
     const t = satir.trim();
-    if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return;
-    if (KAPALI_DESENLERI.some((d) => d.test(satir))) bulunan.push(`${i + 1}: ${t}`);
+    if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) {
+      return;
+    }
+    if (KAPALI_DESENLERI.some((d) => d.test(satir))) {
+      bulunan.push(`${i + 1}: ${t}`);
+    }
   });
   return bulunan;
 }
@@ -66,9 +72,13 @@ function kaynakDosyalari(dizin) {
   for (const e of fs.readdirSync(dizin, { withFileTypes: true })) {
     const tam = path.join(dizin, e.name);
     if (e.isDirectory()) {
-      if (e.name === 'node_modules' || e.name === '__tests__') continue;
+      if (e.name === 'node_modules' || e.name === '__tests__') {
+        continue;
+      }
       out.push(...kaynakDosyalari(tam));
-    } else if (/\.(c|m)?js$/.test(e.name)) out.push(tam);
+    } else if (/\.(c|m)?js$/.test(e.name)) {
+      out.push(tam);
+    }
   }
   return out;
 }
@@ -77,14 +87,15 @@ test('TD1 server/ ve scripts/ altinda sabit `rejectUnauthorized: false` yok', ()
   const ihlal = [];
   for (const kok of ['server', 'scripts']) {
     for (const f of kaynakDosyalari(path.join(ROOT, kok))) {
-      for (const s of kapaliSatirlar(fs.readFileSync(f, 'utf8')))
+      for (const s of kapaliSatirlar(fs.readFileSync(f, 'utf8'))) {
         ihlal.push(`${path.relative(ROOT, f)}:${s}`);
+      }
     }
   }
   assert.deepEqual(
     ihlal,
     [],
-    'TLS dogrulamasi kaynakta kapatilmis; server/util/tls-guven.cjs kullanin',
+    'TLS dogrulamasi kaynakta kapatilmis; server/util/tls-guven.cjs kullanin'
   );
   // Bekcinin taradigi kume bos degil (yanlis dizin = kor bekci).
   assert.ok(kaynakDosyalari(path.join(ROOT, 'server')).some((f) => f.endsWith('runner.cjs')));
@@ -99,18 +110,22 @@ test('TD2 bekci sentetik bozuk kaynagi yakaliyor, dogruyu gecir', () => {
     '  rejectUnauthorized: !1,',
     '  rejectUnauthorized: 0 }',
     "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';",
-    "process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0';",
+    "process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0';"
   ];
-  for (const b of bozuk) assert.equal(kapaliSatirlar(b).length, 1, `yakalanmadi: ${b}`);
+  for (const b of bozuk) {
+    assert.equal(kapaliSatirlar(b).length, 1, `yakalanmadi: ${b}`);
+  }
   const dogru = [
     '  rejectUnauthorized: true,',
     '  rejectUnauthorized: dogrula,',
     '  rejectUnauthorized: falseyDegil,',
     "  rejectUnauthorized: process.env.LDAP_REJECT_UNAUTHORIZED !== 'false',",
     '// eskiden rejectUnauthorized: false idi',
-    ' * rejectUnauthorized: false yasak',
+    ' * rejectUnauthorized: false yasak'
   ];
-  for (const d of dogru) assert.deepEqual(kapaliSatirlar(d), [], `yanlis alarm: ${d}`);
+  for (const d of dogru) {
+    assert.deepEqual(kapaliSatirlar(d), [], `yanlis alarm: ${d}`);
+  }
 });
 
 // ── Gercek HTTPS sunucusu ───────────────────────────────────────────────────
@@ -136,7 +151,7 @@ before(async () => {
   fs.writeFileSync(
     ext,
     'basicConstraints=CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n' +
-      'subjectAltName=DNS:localhost,IP:127.0.0.1\n',
+      'subjectAltName=DNS:localhost,IP:127.0.0.1\n'
   );
   for (const ad of ['ca', 'ca2']) {
     openssl(
@@ -157,14 +172,14 @@ before(async () => {
         '-addext',
         'basicConstraints=critical,CA:TRUE',
         '-addext',
-        'keyUsage=critical,keyCertSign,cRLSign',
+        'keyUsage=critical,keyCertSign,cRLSign'
       ],
-      gecici,
+      gecici
     );
   }
   for (const [ad, ca] of [
     ['srv', 'ca'],
-    ['srv2', 'ca2'],
+    ['srv2', 'ca2']
   ]) {
     openssl(
       [
@@ -177,9 +192,9 @@ before(async () => {
         '-out',
         `${ad}.csr`,
         '-subj',
-        '/CN=localhost',
+        '/CN=localhost'
       ],
-      gecici,
+      gecici
     );
     openssl(
       [
@@ -197,21 +212,21 @@ before(async () => {
         '-days',
         '2',
         '-extfile',
-        'ext.cnf',
+        'ext.cnf'
       ],
-      gecici,
+      gecici
     );
   }
   sunucu = https.createServer(
     {
       key: fs.readFileSync(path.join(gecici, 'srv.key')),
-      cert: fs.readFileSync(path.join(gecici, 'srv.pem')),
+      cert: fs.readFileSync(path.join(gecici, 'srv.pem'))
     },
     (req, res) => {
       istekler.push({ url: req.url, authorization: req.headers.authorization || null });
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ results: [{ username: 'tls-test', id: 7 }], gitVersion: 'v1' }));
-    },
+    }
   );
   await new Promise((r) => sunucu.listen(0, '127.0.0.1', r));
   port = sunucu.address().port;
@@ -219,8 +234,12 @@ before(async () => {
 
 after(async () => {
   envTemizle();
-  if (sunucu) await new Promise((r) => sunucu.close(r));
-  if (gecici) fs.rmSync(gecici, { recursive: true, force: true });
+  if (sunucu) {
+    await new Promise((r) => sunucu.close(r));
+  }
+  if (gecici) {
+    fs.rmSync(gecici, { recursive: true, force: true });
+  }
 });
 
 const yol = (ad) => path.join(gecici, ad);
@@ -243,12 +262,12 @@ function iste(anahtar, url, ek = {}) {
         method: 'GET',
         agent: false,
         headers: { Authorization: 'Bearer GIZLI_TOKEN' },
-        ...opts,
+        ...opts
       },
       (res) => {
         res.resume();
         res.on('end', () => resolve({ durum: res.statusCode }));
-      },
+      }
     );
     req.on('error', (e) => resolve({ hata: tg.tlsHatasiAcikla(e, anahtar, url.hostname) }));
     req.end();
@@ -258,7 +277,9 @@ function iste(anahtar, url, ek = {}) {
 const atla = () => (OPENSSL_YOK ? 'openssl yok' : false);
 
 test('TD3 CA tanimsiz: dogrulamada durur, istek sunucuya ulasmaz, hata cozum yolunu soyler', async (t) => {
-  if (atla()) return t.skip(atla());
+  if (atla()) {
+    return t.skip(atla());
+  }
   envTemizle();
   istekler = [];
   const r = await iste('awx', hedef());
@@ -271,7 +292,9 @@ test('TD3 CA tanimsiz: dogrulamada durur, istek sunucuya ulasmaz, hata cozum yol
 });
 
 test('TD4 <ONEK>_TLS_CA ile ayni sunucu dogrulanir; baska entegrasyonu etkilemez', async (t) => {
-  if (atla()) return t.skip(atla());
+  if (atla()) {
+    return t.skip(atla());
+  }
   envTemizle();
   process.env.AWX_TLS_CA = yol('ca.pem');
   istekler = [];
@@ -286,7 +309,9 @@ test('TD4 <ONEK>_TLS_CA ile ayni sunucu dogrulanir; baska entegrasyonu etkilemez
 });
 
 test('TD5 ek CA verilince NODE_EXTRA_CA_CERTS (sistem paketi) kaybolmaz', async (t) => {
-  if (atla()) return t.skip(atla());
+  if (atla()) {
+    return t.skip(atla());
+  }
   // Ikinci sunucu ca2 ile imzali; ca2 YALNIZ NODE_EXTRA_CA_CERTS'te. AWX_TLS_CA=ca (ilk sunucu).
   // Explicit `ca` varsayilan depoyu birakirsa ikinci sunucu reddedilir.
   const betik = `
@@ -316,21 +341,23 @@ test('TD5 ek CA verilince NODE_EXTRA_CA_CERTS (sistem paketi) kaybolmaz', async 
       ['-e', betik, gecici, String(port)],
       {
         env: { ...process.env, NODE_EXTRA_CA_CERTS: yol('ca2.pem'), AWX_TLS_CA: yol('ca.pem') },
-        timeout: 20000,
+        timeout: 20000
       },
-      (err, stdout, stderr) => resolve({ err, stdout: String(stdout), stderr: String(stderr) }),
+      (err, stdout, stderr) => resolve({ err, stdout: String(stdout), stderr: String(stderr) })
     );
   });
   const satir = r.stdout.trim().split('\n').pop();
   assert.deepEqual(
     JSON.parse(satir || 'null'),
     [200, 200],
-    `alt surec: ${r.stdout} ${r.stderr} ${r.err || ''}`,
+    `alt surec: ${r.stdout} ${r.stderr} ${r.err || ''}`
   );
 });
 
 test('TD6 acil cikis: anlik gecerli, UYARI loglanir, geri alinca yine dogrular', async (t) => {
-  if (atla()) return t.skip(atla());
+  if (atla()) {
+    return t.skip(atla());
+  }
   envTemizle();
   const uyarilar = [];
   const eski = console.warn;
@@ -358,16 +385,18 @@ test('TD6 acil cikis: anlik gecerli, UYARI loglanir, geri alinca yine dogrular',
 });
 
 test('TD7 sunucuAdi: IP`ye baglanip gercek ada gore dogrular; yanlis ad reddedilir', async (t) => {
-  if (atla()) return t.skip(atla());
+  if (atla()) {
+    return t.skip(atla());
+  }
   envTemizle();
   process.env.NOBETCI_TLS_CA = yol('ca.pem');
   assert.deepEqual(
     tg.tlsSecenekleri('nobetci', hedef(), { sunucuAdi: 'localhost' }).servername,
-    'localhost',
+    'localhost'
   );
   assert.equal(
     tg.tlsSecenekleri('nobetci', hedef(), { sunucuAdi: '10.0.0.1' }).servername,
-    undefined,
+    undefined
   );
   assert.deepEqual(await iste('nobetci', hedef(), { sunucuAdi: 'localhost' }), { durum: 200 });
   const r = await iste('nobetci', hedef(), { sunucuAdi: 'baska.ornek' });
@@ -378,13 +407,15 @@ test('TD7 sunucuAdi: IP`ye baglanip gercek ada gore dogrular; yanlis ad reddedil
   assert.match(
     src,
     esnek(
-      /tlsSecenekleri\("nobetci", parsed, \{ sunucuAdi: hostOverride \? parsed\.hostname : undefined \}\)/,
-    ),
+      /tlsSecenekleri\("nobetci", parsed, \{ sunucuAdi: hostOverride \? parsed\.hostname : undefined \}\)/
+    )
   );
 });
 
 test('TD8 zorunlu ek CA okunamazsa acik hata; bos PEM reddedilir; http: hedefe TLS alani yok', (t) => {
-  if (atla()) return t.skip(atla());
+  if (atla()) {
+    return t.skip(atla());
+  }
   envTemizle();
   process.env.AWX_TLS_CA = yol('olmayan.pem');
   assert.throws(() => tg.tlsSecenekleri('awx', hedef()), /AWX_TLS_CA okunamadi/);
@@ -392,7 +423,7 @@ test('TD8 zorunlu ek CA okunamazsa acik hata; bos PEM reddedilir; http: hedefe T
   process.env.AWX_TLS_CA = yol('bos.pem');
   assert.throws(
     () => tg.tlsSecenekleri('awx', hedef()),
-    /AWX_TLS_CA dosyasinda PEM sertifikasi yok/,
+    /AWX_TLS_CA dosyasinda PEM sertifikasi yok/
   );
   // Paylasilan CORP_CA_CERT_PATH okunamazsa atlanir (AWX bozulmaz), uyari bir kez.
   envTemizle();
@@ -405,7 +436,9 @@ test('TD8 zorunlu ek CA okunamazsa acik hata; bos PEM reddedilir; http: hedefe T
 });
 
 test('TD9 onbellek: ayni dosya ayni baglam; dosya degisince yeniden kurulur', (t) => {
-  if (atla()) return t.skip(atla());
+  if (atla()) {
+    return t.skip(atla());
+  }
   envTemizle();
   fs.copyFileSync(yol('ca.pem'), yol('donen.pem'));
   process.env.OCP_TLS_CA = yol('donen.pem');
@@ -421,7 +454,9 @@ test('TD9 onbellek: ayni dosya ayni baglam; dosya degisince yeniden kurulur', (t
 });
 
 test('TD10 AWX yolu: CA yoksa Bearer token gitmez ve hata AWX_TLS_CA`yi soyler; CA ile calisir', async (t) => {
-  if (atla()) return t.skip(atla());
+  if (atla()) {
+    return t.skip(atla());
+  }
   envTemizle();
   const runner = require('../ansible/runner.cjs');
   process.env.AWX_9_URL = `https://127.0.0.1:${port}`;
@@ -445,7 +480,9 @@ test('TD10 AWX yolu: CA yoksa Bearer token gitmez ve hata AWX_TLS_CA`yi soyler; 
 });
 
 test('TD11 OCP yoklamalari: dogrulanamazsa token gitmez, "erisilemedi" + cozum; CA ile erisilir', async (t) => {
-  if (atla()) return t.skip(atla());
+  if (atla()) {
+    return t.skip(atla());
+  }
   envTemizle();
   const { _probeClusterApiVersion } = require('../ansible/runner.cjs');
   const { _probeApiUrl } = require('../logx/v2/ocp-health.cjs');
@@ -453,7 +490,7 @@ test('TD11 OCP yoklamalari: dogrulanamazsa token gitmez, "erisilemedi" + cozum; 
   istekler = [];
   for (const sonuc of [
     await _probeClusterApiVersion({ apiUrl: api, token: 'GIZLI_TOKEN' }),
-    await _probeApiUrl(api, 'GIZLI_TOKEN'),
+    await _probeApiUrl(api, 'GIZLI_TOKEN')
   ]) {
     assert.equal(sonuc.ok, false);
     assert.match(sonuc.message, /OCP API TLS sertifikasi dogrulanamadi/);
@@ -468,7 +505,7 @@ test('TD11 OCP yoklamalari: dogrulanamazsa token gitmez, "erisilemedi" + cozum; 
   process.env.OCP_TLS_CA = yol('olmayan.pem');
   assert.match(
     (await _probeClusterApiVersion({ apiUrl: api, token: 'x' })).message,
-    /OCP_TLS_CA okunamadi/,
+    /OCP_TLS_CA okunamadi/
   );
   assert.match((await _probeApiUrl(api, 'x')).message, /OCP_TLS_CA okunamadi/);
 });

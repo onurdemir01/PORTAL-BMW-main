@@ -18,9 +18,12 @@ interface Props {
 }
 
 export function sebepMetni(sebep: OturumBitisSebebi): string {
-  if (sebep === 'idle')
+  if (sebep === 'idle') {
     return 'Bir süredir işlem yapılmadığı için oturumunuz güvenlik gereği kapandı.';
-  if (sebep === 'absolute') return 'Oturumunuzun en uzun açık kalabileceği süre doldu.';
+  }
+  if (sebep === 'absolute') {
+    return 'Oturumunuzun en uzun açık kalabileceği süre doldu.';
+  }
   return 'Oturumunuz sona erdi.';
 }
 
@@ -37,7 +40,9 @@ const ReloginOverlay: React.FC<Props> = ({ username, sebep, onLogin, onLogout })
 
   const gonder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (gonderiliyor) return;
+    if (gonderiliyor) {
+      return;
+    }
     if (!kullanici.trim() || !sifre) {
       setHata('Kullanıcı adı ve şifre gereklidir.');
       return;
@@ -72,7 +77,7 @@ const ReloginOverlay: React.FC<Props> = ({ username, sebep, onLogin, onLogout })
         style={{
           background: 'var(--bg-surface)',
           boxShadow: 'var(--shadow-lg)',
-          borderRadius: 'var(--radius-md)',
+          borderRadius: 'var(--radius-md)'
         }}
       >
         <div className="flex items-start gap-3">
@@ -88,7 +93,7 @@ const ReloginOverlay: React.FC<Props> = ({ username, sebep, onLogin, onLogout })
                 fontFamily: 'var(--font-display)',
                 fontSize: '1.125rem',
                 fontWeight: 500,
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             >
               Devam etmek için yeniden giriş yapın

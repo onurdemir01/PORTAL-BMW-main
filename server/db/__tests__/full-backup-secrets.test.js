@@ -32,7 +32,7 @@ test('sir tasiyan kolon adlari maskelenir', () => {
     'password',
     'client_secret',
     'session_token',
-    'pending_launch_json',
+    'pending_launch_json'
   ]) {
     assert.ok(re.test(col), `sir tasiyan kolon yakalanmiyor: ${col}`);
   }
@@ -46,7 +46,7 @@ test('maskeleme satir yazimina GERCEKTEN uygulanir', () => {
   assert.match(
     SRC,
     /maskedCols\.has\(k\) && v !== null && v !== undefined \? MASK : csvEscape\(v\)/,
-    'maskeleme kurulmus ama satir yaziminda kullanilmiyor',
+    'maskeleme kurulmus ama satir yaziminda kullanilmiyor'
   );
 });
 
@@ -54,7 +54,7 @@ test("WriteStream 'error' dinleyicisi var (disk dolarsa surec cokmez)", () => {
   assert.match(
     SRC,
     /ws\.on\('error', fail\)/,
-    "ws 'error' dinleyicisi yok — unhandled error process'i dusurur",
+    "ws 'error' dinleyicisi yok — unhandled error process'i dusurur"
   );
 });
 
@@ -83,12 +83,12 @@ test('sayisal env degerleri dogrulanir ve kelepcelenir', () => {
     SRC,
     // Prettier cok satira acinca SONDA VIRGUL birakiyor (`max: 60, })`).
     /checkIntervalMinutes: numEnv\([\s\S]{0,120}?max: 60,? ?\}\)/,
-    'tick araligi 60 dk ile sinirlanmali — asarsa saatlik pencere hic yakalanmaz',
+    'tick araligi 60 dk ile sinirlanmali — asarsa saatlik pencere hic yakalanmaz'
   );
   assert.match(SRC, /hour: numEnv\([^)]*min: 0, max: 23 \}\)/);
   assert.ok(
     !/Number\(process\.env\.DB_FULL_BACKUP/.test(SRC),
-    'ham Number() donusumu kalmis (NaN riski)',
+    'ham Number() donusumu kalmis (NaN riski)'
   );
 });
 

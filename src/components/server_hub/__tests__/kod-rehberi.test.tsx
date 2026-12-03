@@ -16,11 +16,11 @@ const m = vi.hoisted(() => ({
   host: vi.fn(),
   retireEtiketleri: vi.fn(),
   kurallar: vi.fn(),
-  jvmAutoStart: vi.fn(),
+  jvmAutoStart: vi.fn()
 }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
@@ -38,7 +38,7 @@ const bulgu = (host: string, code: string, text: string) => ({
   area: 'jvm',
   code,
   text,
-  fixable: false,
+  fixable: false
 });
 
 const KURALLAR: ShKurallar = {
@@ -59,23 +59,23 @@ const KURALLAR: ShKurallar = {
           kod: 'REBOOT_RISK',
           kosul: 'JVM çalışıyor ama auto-start kapalı',
           varsayilan: 'danger',
-          gecerli: 'danger',
+          gecerli: 'danger'
         },
         {
           kod: 'STOPPED_AUTOSTART_ON',
           kosul: 'JVM kapalı ama auto-start açık',
           varsayilan: 'danger',
-          gecerli: 'warning',
+          gecerli: 'warning'
         },
         {
           kod: 'KOPYA_TUTARSIZ',
           kosul: 'eşlenik kopyalar tutarsız',
           varsayilan: 'warning',
-          gecerli: 'warning',
+          gecerli: 'warning'
         },
-        { kod: null, kosul: 'sorun yok', varsayilan: 'ok', gecerli: 'ok' },
-      ],
-    },
+        { kod: null, kosul: 'sorun yok', varsayilan: 'ok', gecerli: 'ok' }
+      ]
+    }
   ],
   limitler: [],
   etiketKurallari: [
@@ -89,10 +89,10 @@ const KURALLAR: ShKurallar = {
       degistiren: null,
       zaman: null,
       aciklama: '',
-      dogrulama: null,
-    },
+      dogrulama: null
+    }
   ],
-  gecmis: [],
+  gecmis: []
 };
 
 beforeEach(() => {
@@ -108,8 +108,8 @@ beforeEach(() => {
     latestScan: '2026-11-11',
     findings: [
       bulgu('ORAPP01', 'REBOOT_RISK', 'app1 auto-start kapalı'),
-      bulgu('ORAPP02', 'STOPPED_AUTOSTART_ON', 'app2 kapalı'),
-    ],
+      bulgu('ORAPP02', 'STOPPED_AUTOSTART_ON', 'app2 kapalı')
+    ]
   });
   m.kurallar.mockResolvedValue(KURALLAR);
 });
@@ -166,7 +166,7 @@ describe('Bulgular kodları', () => {
     const panel = await screen.findByRole('dialog', { name: 'Kod rehberi' });
     expect(await within(panel).findByText(/R1–R1 kodları nedir/)).toBeInTheDocument();
     expect(
-      within(panel).getByText(/Retirement Analizi › Retirement etiketleri/),
+      within(panel).getByText(/Retirement Analizi › Retirement etiketleri/)
     ).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Kod rehberi' })).toBeNull();
@@ -177,7 +177,7 @@ describe('Bulgular kodları', () => {
       env: 'TEST',
       envGroup: 'Non-Production',
       severity: 'warning' as const,
-      ortamTavani: true,
+      ortamTavani: true
     };
     m.findings.mockResolvedValue({
       ok: true,
@@ -193,9 +193,9 @@ describe('Bulgular kodları', () => {
           text: 'np3',
           severity: 'info' as const,
           defaultSeverity: 'warning' as const,
-          prodSeverity: 'warning' as const,
-        },
-      ],
+          prodSeverity: 'warning' as const
+        }
+      ]
     });
     shOnbellek._sifirlaForTest();
     render(<FindingsTab />);

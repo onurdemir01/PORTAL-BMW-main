@@ -21,13 +21,16 @@ const inventoryDb = require('../../inventory/mssql.cjs');
 
 async function getNamespaces({ clusterNames }) {
   const clusters = [
-    ...new Set((clusterNames || []).map((c) => String(c || '').trim()).filter(Boolean)),
+    ...new Set((clusterNames || []).map((c) => String(c || '').trim()).filter(Boolean))
   ];
-  if (!clusters.length)
+  if (!clusters.length) {
     return { items: [], cached: false, fetchedAt: null, stale: false, source: null };
+  }
 
   const pool = await inventoryDb.getPool();
-  if (!pool) return { items: [], cached: false, fetchedAt: null, stale: false, source: null };
+  if (!pool) {
+    return { items: [], cached: false, fetchedAt: null, stale: false, source: null };
+  }
 
   const req = pool.request();
   clusters.forEach((c, i) => req.input(`c${i}`, c));
@@ -45,7 +48,7 @@ async function getNamespaces({ clusterNames }) {
        FROM dbo.Openshift_Inventory
       WHERE cluster IN (${placeholders})
       GROUP BY cluster, namespace
-      ORDER BY namespace`,
+      ORDER BY namespace`
   );
   const fetchedAt = await latestLoadedAt(pool, clusters);
   const counts = {};
@@ -53,7 +56,9 @@ async function getNamespaces({ clusterNames }) {
   const items = [];
   for (const r of result.recordset) {
     const ns = String(r.namespace || '').trim();
-    if (!ns) continue;
+    if (!ns) {
+      continue;
+    }
     if (!(ns in counts)) {
       counts[ns] = 0;
       clusterMap[ns] = [];
@@ -63,7 +68,9 @@ async function getNamespaces({ clusterNames }) {
     // cevabi, cluster'larin toplami degil (ayni uygulama her cluster'da tekrar eder).
     counts[ns] = Math.max(counts[ns], Number(r.app_count || 0));
     const cluster = String(r.cluster || '').trim();
-    if (cluster && !clusterMap[ns].includes(cluster)) clusterMap[ns].push(cluster);
+    if (cluster && !clusterMap[ns].includes(cluster)) {
+      clusterMap[ns].push(cluster);
+    }
   }
   return {
     items,
@@ -72,20 +79,23 @@ async function getNamespaces({ clusterNames }) {
     cached: result.recordset.length > 0,
     fetchedAt,
     stale: false, // tazelik zamanlanmis job'un periyoduyla belirlenir, TTL-bazli degil
-    source: 'openshift_inventory',
+    source: 'openshift_inventory'
   };
 }
 
 async function getApps({ clusterNames, namespace }) {
   const ns = String(namespace || '').trim();
   const clusters = [
-    ...new Set((clusterNames || []).map((c) => String(c || '').trim()).filter(Boolean)),
+    ...new Set((clusterNames || []).map((c) => String(c || '').trim()).filter(Boolean))
   ];
-  if (!ns || !clusters.length)
+  if (!ns || !clusters.length) {
     return { items: [], cached: false, fetchedAt: null, stale: false, source: null };
+  }
 
   const pool = await inventoryDb.getPool();
-  if (!pool) return { items: [], cached: false, fetchedAt: null, stale: false, source: null };
+  if (!pool) {
+    return { items: [], cached: false, fetchedAt: null, stale: false, source: null };
+  }
 
   const req = pool.request();
   req.input('ns', ns);
@@ -97,20 +107,24 @@ async function getApps({ clusterNames, namespace }) {
   const result = await req.query(
     `SELECT DISTINCT cluster, application FROM dbo.Openshift_Inventory
       WHERE namespace = @ns AND cluster IN (${placeholders})
-      ORDER BY application`,
+      ORDER BY application`
   );
   const fetchedAt = await latestLoadedAt(pool, clusters);
   const clusterMap = {};
   const items = [];
   for (const r of result.recordset) {
     const name = String(r.application || '').trim();
-    if (!name) continue;
+    if (!name) {
+      continue;
+    }
     if (!(name in clusterMap)) {
       clusterMap[name] = [];
       items.push({ kind: 'Unknown', name, replicas: null, image: null, labelApp: null });
     }
     const cluster = String(r.cluster || '').trim();
-    if (cluster && !clusterMap[name].includes(cluster)) clusterMap[name].push(cluster);
+    if (cluster && !clusterMap[name].includes(cluster)) {
+      clusterMap[name].push(cluster);
+    }
   }
   return {
     items,
@@ -118,7 +132,7 @@ async function getApps({ clusterNames, namespace }) {
     cached: result.recordset.length > 0,
     fetchedAt,
     stale: false,
-    source: 'openshift_inventory',
+    source: 'openshift_inventory'
   };
 }
 
@@ -128,7 +142,7 @@ async function latestLoadedAt(pool, clusters) {
     clusters.forEach((c, i) => req.input(`c${i}`, c));
     const placeholders = clusters.map((_, i) => `@c${i}`).join(', ');
     const result = await req.query(
-      `SELECT MAX(loaded_at) AS latest FROM dbo.Openshift_Inventory WHERE cluster IN (${placeholders})`,
+      `SELECT MAX(loaded_at) AS latest FROM dbo.Openshift_Inventory WHERE cluster IN (${placeholders})`
     );
     return result.recordset[0]?.latest || null;
   } catch {

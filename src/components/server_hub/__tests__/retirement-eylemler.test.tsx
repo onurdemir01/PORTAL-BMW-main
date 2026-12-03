@@ -43,7 +43,7 @@ const api = vi.hoisted(() => ({
   deletePlan: vi.fn(),
   note: vi.fn(),
   cikar: vi.fn(),
-  webKesif: vi.fn(),
+  webKesif: vi.fn()
 }));
 const izle = vi.hoisted(() => ({ addJob: vi.fn() }));
 const toastM = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -57,7 +57,7 @@ const WEB = {
   serverName: 'pos.ornek.invalid',
   product: 'IHS',
   port: '443',
-  confFile: 'mod-jk.conf',
+  confFile: 'mod-jk.conf'
 };
 const hedef = (id: number, o: Partial<RtTarget> = {}): RtTarget => ({
   id,
@@ -86,7 +86,7 @@ const hedef = (id: number, o: Partial<RtTarget> = {}): RtTarget => ({
   awxIsleri: [],
   inPlace: false,
   digerSurumler: [],
-  ...o,
+  ...o
 });
 const kayit = (targets: RtTarget[], o: Partial<RtRecord> = {}): RtRecord => ({
   id: 37,
@@ -108,7 +108,7 @@ const kayit = (targets: RtTarget[], o: Partial<RtRecord> = {}): RtRecord => ({
   effectiveDeleteAt: '2027-01-10',
   targets,
   events: [],
-  ...o,
+  ...o
 });
 const izin = { jobId: 700, at: null, izinler: ['onay:stop'] };
 const durdu = { status: 'stopped', stoppedAt: '2026-11-26T09:00:00Z' } as const;
@@ -124,7 +124,7 @@ const ok = (o: Partial<RtOnKontrolKaydi> = {}): RtOnKontrolKaydi => ({
   kullanildi: false,
   hazir: true,
   izinler: ['onay:geri-al:1000'],
-  ...o,
+  ...o
 });
 const wsOk = (status: string, jobId: number | null) => ({
   host: 'ORJEXW01',
@@ -133,7 +133,7 @@ const wsOk = (status: string, jobId: number | null) => ({
   confFile: 'mod-jk.conf',
   status,
   jobId,
-  message: null,
+  message: null
 });
 const KESIF = { ok: true, base: 'ORPOSWEBAPI', summary: {}, targets: [] };
 
@@ -155,7 +155,9 @@ const dugme = (el: HTMLElement, ad: RegExp | string) =>
 /** Is izleyicisine verilen isin `fetchStatus`'u (basliga gore; ayni baslik birden fazlaysa sonuncusu). */
 const isDurumu = (baslik: string) => {
   const c = izle.addJob.mock.calls.filter((x) => String(x[0].title).startsWith(baslik)).pop();
-  if (!c) throw new Error(`is yok: ${baslik}`);
+  if (!c) {
+    throw new Error(`is yok: ${baslik}`);
+  }
   return c[0].fetchStatus as () => Promise<unknown>;
 };
 /** ESC yalniz ustteki onay katmanini kapatir; kayit penceresi (hedef tablosu) acik kalir. */
@@ -170,7 +172,7 @@ const bitir = async (baslik: string, s: Record<string, unknown> = {}) => {
     ok: true,
     status: 'successful',
     output: 'PLAY RECAP',
-    ...s,
+    ...s
   });
   let r: unknown;
   await act(async () => {
@@ -183,7 +185,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.list.mockResolvedValue({
     ok: true,
-    records: [{ ...kayit([]), targets: 1, stopped: 0, envs: [] }],
+    records: [{ ...kayit([]), targets: 1, stopped: 0, envs: [] }]
   });
   api.config.mockResolvedValue({
     ok: true,
@@ -191,7 +193,7 @@ beforeEach(() => {
     sccMailConfigured: false,
     sccMailTo: null,
     smartFlows: {},
-    pollSeconds: 300,
+    pollSeconds: 300
   });
   api.get.mockImplementation(async () => ({ ok: true, record: kayit(hedefler, kayitEk) }));
   api.canli.mockResolvedValue({ ok: false });
@@ -218,23 +220,23 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
           confFile: '',
           ok: false,
           elle: true,
-          message: 'NGINX: otomatik kapatma yok',
-        },
-      ],
+          message: 'NGINX: otomatik kapatma yok'
+        }
+      ]
     });
     // Sunucu on kontrolu baslatinca hedef 'planning' olur.
     hedefler = [hedef(1, { web: [WEB], status: 'planning' })];
     fireEvent.click(dugme(satir(tablo, 1), /Retirement'ı başlat/));
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'Ön kontrol başladı (#700) — bitince onay penceresi açılacak.',
-      ),
+        'Ön kontrol başladı (#700) — bitince onay penceresi açılacak.'
+      )
     );
     expect(api.stop).toHaveBeenCalledWith(37, 1, false, false);
     expect(basliklar()).toEqual([
       'Retirement: trafik ölçümü ORPOSWEBAPI (ORJEXW01)',
       'Retirement: vhost planı pos.ornek.invalid @ ORJEXW01',
-      'Retirement: ön kontrol ORPOSWEBAPI @ ORJEXP01',
+      'Retirement: ön kontrol ORPOSWEBAPI @ ORJEXP01'
     ]);
     expect(screen.queryByRole('dialog', { name: 'STOP onayı' })).toBeNull();
 
@@ -243,14 +245,14 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
       ok: false,
       status: '',
       output: '',
-      message: 'AWX kapalı',
+      message: 'AWX kapalı'
     });
     await expect(isDurumu('Retirement: ön kontrol')()).rejects.toThrow('AWX kapalı');
     api.jobStatus.mockResolvedValueOnce({ ok: true, status: 'running', output: 'TASK' });
     expect(await isDurumu('Retirement: ön kontrol')()).toEqual({
       status: 'running',
       output: 'TASK',
-      result: undefined,
+      result: undefined
     });
     expect(screen.queryByRole('dialog', { name: 'STOP onayı' })).toBeNull();
 
@@ -262,7 +264,7 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
     expect(pencere).toHaveTextContent('plan okunuyor… (server_hub_fix #702)');
     // Otomatik kapatilamayan (NGINX) vhost ayri listede: is baslatilmadi, sebep yazili.
     expect(pencere).toHaveTextContent(
-      'Otomatik kapatılmayacak — dokunulmaz, gerekirse elle kontrol edinelle.ornek.invalid @ ORJEXW02 · ?NGINX: otomatik kapatma yok',
+      'Otomatik kapatılmayacak — dokunulmaz, gerekirse elle kontrol edinelle.ornek.invalid @ ORJEXW02 · ?NGINX: otomatik kapatma yok'
     );
     expect(pencere).toHaveTextContent('ölçülüyor… (Server Hub taraması #701)');
     const onay = dugme(pencere, 'Onayla ve durdur');
@@ -270,7 +272,7 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
 
     // Vhost plani bitti: kapatilacak blogun sonucu pencerede.
     await bitir('Retirement: vhost planı', {
-      fixResult: { line: 'RESULT\tORJEXW01\tPLAN\t1 blok kapatılacak', blok: [] },
+      fixResult: { line: 'RESULT\tORJEXW01\tPLAN\t1 blok kapatılacak', blok: [] }
     });
     expect(api.jobStatus).toHaveBeenLastCalledWith(37, 1, 3, 702);
     expect(pencere).toHaveTextContent('1 blok kapatılacak');
@@ -291,7 +293,7 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
       jobId: 800,
       status: 'pending',
       awxServerId: 3,
-      sccWarning: 'SCC e-postası gönderilemedi',
+      sccWarning: 'SCC e-postası gönderilemedi'
     });
     fireEvent.click(onay);
     await waitFor(() => expect(toastM.success).toHaveBeenCalledWith('STOP işi başladı (#800).'));
@@ -312,15 +314,15 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
       trafikTarama: { ok: false, hosts: [], message: 'Server Hub şablonu yok' },
       vhostPlanlar: {
         1: null,
-        2: [{ ...WEB, host: 'ORJEXW02', ok: false, message: 'conf okunamadı' }],
-      },
+        2: [{ ...WEB, host: 'ORJEXW02', ok: false, message: 'conf okunamadı' }]
+      }
     });
     hedefler = [hedef(1, { web: [WEB], status: 'planning' }), hedef(2, { status: 'planning' })];
     fireEvent.click(screen.getByRole('button', { name: /Seçilenlerde Retirement’ı başlat \(2\)/ }));
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'Ön kontrol başladı (#900) — 2 sunucu tek işte — bitince onay penceresi açılacak.',
-      ),
+        'Ön kontrol başladı (#900) — 2 sunucu tek işte — bitince onay penceresi açılacak.'
+      )
     );
     expect(api.stopToplu).toHaveBeenCalledWith(37, [1, 2], false, false);
     // Plani dusen vhost'un isi yok; trafik taramasi baslamadi: yalniz ana is izlenir.
@@ -329,7 +331,7 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
 
     hedefler = [
       hedef(1, { web: [WEB], status: 'planned', stopIzin: izin }),
-      hedef(2, { status: 'failed', resultText: 'FAIL — paket kilitli' }),
+      hedef(2, { status: 'failed', resultText: 'FAIL — paket kilitli' })
     ];
     // Ikinci hedefin kendi sonucu (ayni is) varsayilan yanittan okunur.
     api.jobStatus.mockResolvedValue({ ok: true, status: 'successful', output: '' });
@@ -337,11 +339,11 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
     // Ayni is, her hedef kendi sonucuyla: ikinci hedefin durumu da okunur.
     expect(api.jobStatus.mock.calls).toEqual([
       [37, 1, 3, 900],
-      [37, 2, 3, 900],
+      [37, 2, 3, 900]
     ]);
     const pencere = await screen.findByRole('dialog', { name: 'STOP onayı' });
     expect(toastM.error).toHaveBeenCalledWith(
-      'ORPOSWEBAPI @ ORJEXP02: ön kontrol başarısız — FAIL — paket kilitli',
+      'ORPOSWEBAPI @ ORJEXP02: ön kontrol başarısız — FAIL — paket kilitli'
     );
     expect(pencere).toHaveTextContent('ORJEXP01');
     expect(pencere).not.toHaveTextContent('ORJEXP02');
@@ -352,7 +354,7 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
 
   it('RE3 PROD: OCO penceresine zamanlama, şimdi çalıştır, red ve istisna', async () => {
     const tablo = await ac([hedef(1, { env: 'PROD', status: 'planned', stopIzin: izin })], {
-      ocoNo: 'CHG-1',
+      ocoNo: 'CHG-1'
     });
     const pencereyiAc = () => {
       fireEvent.click(dugme(satir(tablo, 1), /Sonucu gör ve onayla/));
@@ -368,13 +370,13 @@ describe('Retirement kayıt penceresi: STOP akışı', () => {
       runAtText: '28.11.2026 22:00',
       jobId: null,
       status: null,
-      awxServerId: 3,
+      awxServerId: 3
     });
     fireEvent.click(dugme(pencere, 'Onayla ve OCO penceresine zamanla'));
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'STOP OCO penceresine zamanlandı: 28.11.2026 22:00.',
-      ),
+        'STOP OCO penceresine zamanlandı: 28.11.2026 22:00.'
+      )
     );
     expect(api.stop).toHaveBeenLastCalledWith(37, 1, true, false);
     // Zamanlandi: is BASLAMADI, izlenecek is yok.
@@ -405,25 +407,25 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
       ok: true,
       jobId: 1000,
       status: 'pending',
-      awxServerId: 3,
+      awxServerId: 3
     });
     hedefler = [
       hedef(1, {
         ...durdu,
         webSonuc: [wsOk('ok', 510)],
-        geriAlOnKontrol: ok({ durum: 'running', hazir: false, izinler: [] }),
-      }),
+        geriAlOnKontrol: ok({ durum: 'running', hazir: false, izinler: [] })
+      })
     ];
     fireEvent.click(dugme(satir(tablo, 1), /Geri aktif et/));
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'ORPOSWEBAPI @ ORJEXP01: geri alma ön kontrolü başladı (#1000) — bitince onay penceresi açılacak.',
-      ),
+        'ORPOSWEBAPI @ ORJEXP01: geri alma ön kontrolü başladı (#1000) — bitince onay penceresi açılacak.'
+      )
     );
     expect(api.rollback).toHaveBeenCalledWith(37, 1, false, null);
     expect(basliklar()).toEqual(['Retirement: geri alma ön kontrolü ORPOSWEBAPI @ ORJEXP01']);
     await waitFor(() =>
-      expect(satir(tablo, 1)).toHaveTextContent('geri alma ön kontrolü sürüyor…'),
+      expect(satir(tablo, 1)).toHaveTextContent('geri alma ön kontrolü sürüyor…')
     );
     expect(screen.queryByRole('dialog', { name: 'Geri aktif et' })).toBeNull();
 
@@ -439,11 +441,11 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
       jobId: 1001,
       status: 'pending',
       awxServerId: 3,
-      web: { denendi: 1, atlanan: 0, hata: 0, notlar: [] },
+      web: { denendi: 1, atlanan: 0, hata: 0, notlar: [] }
     });
     fireEvent.click(dugme(pencere, 'Onayla ve geri aktif et'));
     await waitFor(() =>
-      expect(toastM.success).toHaveBeenCalledWith('1 vhost geri açma işi başlatıldı.'),
+      expect(toastM.success).toHaveBeenCalledWith('1 vhost geri açma işi başlatıldı.')
     );
     expect(api.rollback).toHaveBeenLastCalledWith(37, 1, true, 1000);
     expect(toastM.success).toHaveBeenCalledWith('Geri alma işi başladı (#1001).');
@@ -458,7 +460,7 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
     const tablo = await ac([
       hedef(1, durdu),
       hedef(2, durdu),
-      hedef(3, { ...durdu, geriAlOnKontrol: ok({ jobId: 1003, izinler: ['onay:geri-al:1003'] }) }),
+      hedef(3, { ...durdu, geriAlOnKontrol: ok({ jobId: 1003, izinler: ['onay:geri-al:1003'] }) })
     ]);
     const hedef3 = hedefler[2];
     // 1: on kontrol basarisiz biter -> sebep, pencere YOK.
@@ -466,7 +468,7 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
       ok: true,
       jobId: 1000,
       status: 'pending',
-      awxServerId: 3,
+      awxServerId: 3
     });
     fireEvent.click(dugme(satir(tablo, 1), /Geri aktif et/));
     await waitFor(() => expect(api.rollback).toHaveBeenCalledTimes(1));
@@ -475,7 +477,7 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
       ok: true,
       jobId: 1002,
       status: 'pending',
-      awxServerId: 3,
+      awxServerId: 3
     });
     await waitFor(() => expect(dugme(satir(tablo, 2), /Geri aktif et/)).toBeEnabled());
     fireEvent.click(dugme(satir(tablo, 2), /Geri aktif et/));
@@ -483,23 +485,23 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
     hedefler = [
       hedef(1, {
         ...durdu,
-        geriAlOnKontrol: ok({ durum: 'failed', hazir: false, izinler: [], mesaj: 'paket yok' }),
+        geriAlOnKontrol: ok({ durum: 'failed', hazir: false, izinler: [], mesaj: 'paket yok' })
       }),
       hedef(2, {
         status: 'deleted',
         deletedAt: '2026-11-26T11:00:00Z',
-        geriAlOnKontrol: ok({ jobId: 1002 }),
+        geriAlOnKontrol: ok({ jobId: 1002 })
       }),
-      hedef3,
+      hedef3
     ];
     await bitir('Retirement: geri alma ön kontrolü ORPOSWEBAPI @ ORJEXP01');
     await waitFor(() =>
       expect(toastM.error).toHaveBeenCalledWith(
-        'ORPOSWEBAPI @ ORJEXP01: geri alma ön kontrolü başarısız — paket yok',
-      ),
+        'ORPOSWEBAPI @ ORJEXP01: geri alma ön kontrolü başarısız — paket yok'
+      )
     );
     expect(toastM.error).toHaveBeenCalledWith(
-      'ORPOSWEBAPI @ ORJEXP02: hedef artık geri alınabilir durumda değil (deleted) — onay penceresi açılmadı.',
+      'ORPOSWEBAPI @ ORJEXP02: hedef artık geri alınabilir durumda değil (deleted) — onay penceresi açılmadı.'
     );
     expect(screen.queryByRole('dialog', { name: 'Geri aktif et' })).toBeNull();
 
@@ -524,13 +526,11 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
       jobId: 1004,
       status: 'pending',
       awxServerId: 3,
-      web: { denendi: 0, atlanan: 0, hata: 2, notlar: [] },
+      web: { denendi: 0, atlanan: 0, hata: 2, notlar: [] }
     });
     fireEvent.click(dugme(pencere, 'Onayla ve geri aktif et'));
     await waitFor(() =>
-      expect(toastM.error).toHaveBeenCalledWith(
-        '2 vhost geri açılamadı — Olaylar listesine bakın.',
-      ),
+      expect(toastM.error).toHaveBeenCalledWith('2 vhost geri açılamadı — Olaylar listesine bakın.')
     );
     expect(api.rollback).toHaveBeenLastCalledWith(37, 3, true, 1003);
   });
@@ -539,7 +539,7 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
     const durdurulmuslar = () => [
       hedef(1, durdu),
       hedef(2, { status: 'rollback_failed' }),
-      hedef(3),
+      hedef(3)
     ];
     const iptalAc = async () => {
       fireEvent.click(await screen.findByRole('button', { name: /Kaydı iptal et/ }));
@@ -547,15 +547,15 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
     };
     api.cancel.mockImplementation(async () => ({
       ok: true,
-      record: kayit(hedefler, { status: 'cancelled' }),
+      record: kayit(hedefler, { status: 'cancelled' })
     }));
 
     await ac(durdurulmuslar());
     fireEvent.click(dugme(await iptalAc(), 'Yalnız kaydı iptal et'));
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'Kayıt iptal edildi. 2 uygulama DURDURULMUŞ halde kaldı — geri getirmek için "Geri aktif et".',
-      ),
+        'Kayıt iptal edildi. 2 uygulama DURDURULMUŞ halde kaldı — geri getirmek için "Geri aktif et".'
+      )
     );
     expect(api.cancel).toHaveBeenCalledWith(37, 'kullanıcı iptal etti');
     expect(api.rollback).not.toHaveBeenCalled();
@@ -566,35 +566,36 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
       [
         [true, true],
         'success',
-        'Kayıt iptal edildi. 2 hedef için geri alma ön kontrolü başladı — her biri bitince onay penceresi açılır.',
+        'Kayıt iptal edildi. 2 hedef için geri alma ön kontrolü başladı — her biri bitince onay penceresi açılır.'
       ],
       [
         [true, false],
         'error',
-        'Kayıt iptal edildi. 1/2 hedef için geri alma ön kontrolü başladı; diğerleri başlatılamadı (yukarıdaki hatalar) — onlar DURDURULMUŞ kaldı.',
+        'Kayıt iptal edildi. 1/2 hedef için geri alma ön kontrolü başladı; diğerleri başlatılamadı (yukarıdaki hatalar) — onlar DURDURULMUŞ kaldı.'
       ],
       [
         [false, false],
         'error',
-        'Kayıt iptal edildi ama hiçbir hedef için geri alma ön kontrolü başlatılamadı — uygulamalar DURDURULMUŞ kaldı.',
-      ],
+        'Kayıt iptal edildi ama hiçbir hedef için geri alma ön kontrolü başlatılamadı — uygulamalar DURDURULMUŞ kaldı.'
+      ]
     ];
     for (const [sonuclar, tur, metin] of durumlar) {
       cleanup();
       vi.clearAllMocks();
-      for (const [i, b] of sonuclar.entries())
+      for (const [i, b] of sonuclar.entries()) {
         api.rollback.mockResolvedValueOnce(
           b
             ? { ok: true, jobId: 1100 + i, status: 'pending', awxServerId: 3 }
-            : { ok: false, message: `hedef ${i + 1} kilitli` },
+            : { ok: false, message: `hedef ${i + 1} kilitli` }
         );
+      }
       await ac(durdurulmuslar());
       fireEvent.click(dugme(await iptalAc(), 'İptal et ve 2 uygulamayı geri aktif et'));
       await waitFor(() => expect(toastM[tur]).toHaveBeenCalledWith(metin));
       // Durdurulmus hedefler sirayla, geri alma ON KONTROLU olarak (onaysiz).
       expect(api.rollback.mock.calls).toEqual([
         [37, 1, false, null],
-        [37, 2, false, null],
+        [37, 2, false, null]
       ]);
     }
 
@@ -612,7 +613,7 @@ describe('Retirement kayıt penceresi: geri al ve iptal', () => {
     await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('Kayıt kilitli'));
     api.cancel.mockResolvedValueOnce({
       ok: true,
-      record: kayit([hedef(3)], { status: 'cancelled' }),
+      record: kayit([hedef(3)], { status: 'cancelled' })
     });
     fireEvent.click(dugme(await iptalAc(), 'Yalnız kaydı iptal et'));
     await waitFor(() => expect(toastM.success).toHaveBeenCalledWith('Kayıt iptal edildi.'));
@@ -642,8 +643,8 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     fireEvent.click(toplu);
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'Silme tarihi bugüne çekildi. Zamanlayıcı en geç ~2 dk içinde 2 hedefi silecek — Olaylar ve hedef durumunu izleyin.',
-      ),
+        'Silme tarihi bugüne çekildi. Zamanlayıcı en geç ~2 dk içinde 2 hedefi silecek — Olaylar ve hedef durumunu izleyin.'
+      )
     );
     expect(api.deleteNow).toHaveBeenLastCalledWith(37, ' ORPOSWEBAPI ');
     expect(screen.queryByRole('dialog', { name: 'Beklemeyi atla (tüm hedefler)' })).toBeNull();
@@ -661,19 +662,19 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     await waitFor(() => expect(toastM.error).toHaveBeenCalledWith('Bekleme atlanamadı.'));
     api.deleteNowTarget.mockResolvedValueOnce({
       ok: true,
-      record: kayit([hedef(1, durdu), hedef(2, { ...durdu, deleteNowAt: '2026-11-27T08:00:00Z' })]),
+      record: kayit([hedef(1, durdu), hedef(2, { ...durdu, deleteNowAt: '2026-11-27T08:00:00Z' })])
     });
     fireEvent.click(dugme(pencere, 'Bu sunucunun beklemesini atla'));
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'ORPOSWEBAPI @ ORJEXP02: zamanlayıcı en geç ~5 dk içinde YALNIZ bu hedefi silecek — diğer hedefler kendi tarihini bekler.',
-      ),
+        'ORPOSWEBAPI @ ORJEXP02: zamanlayıcı en geç ~5 dk içinde YALNIZ bu hedefi silecek — diğer hedefler kendi tarihini bekler.'
+      )
     );
     expect(api.deleteNowTarget).toHaveBeenLastCalledWith(37, 2, 'ORPOSWEBAPI');
     // Kayit yaniti yazildi: bu hedefte artik "silme sirada".
     expect(satir(tablo, 2)).toHaveTextContent('silme sırada');
     expect(
-      within(satir(tablo, 1)).getByRole('button', { name: 'beklemeyi atla (admin)' }),
+      within(satir(tablo, 1)).getByRole('button', { name: 'beklemeyi atla (admin)' })
     ).toBeTruthy();
   });
 
@@ -690,7 +691,7 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
 
     api.webRetryPlan.mockResolvedValueOnce({
       ok: true,
-      vhostPlan: [{ ...WEB, ok: true, jobId: 1200, awxServerId: 3 }],
+      vhostPlan: [{ ...WEB, ok: true, jobId: 1200, awxServerId: 3 }]
     });
     onizle();
     let pencere = await screen.findByRole('dialog', { name: 'Web adımını yeniden dene' });
@@ -700,7 +701,7 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     expect(onay).toBeDisabled();
     // Plan basarisiz biterse de bekleme biter; blok hatasi pencerede.
     await bitir('Retirement: vhost planı', {
-      fixResult: { line: 'RESULT\tORJEXW01\tFAIL\tconf kilitli' },
+      fixResult: { line: 'RESULT\tORJEXW01\tFAIL\tconf kilitli' }
     });
     expect(pencere).toHaveTextContent('PLAN BAŞARISIZ — web adımı da düşecek: conf kilitli');
     expect(onay).toBeEnabled();
@@ -709,13 +710,13 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
       ok: true,
       adet: 1,
       basladi: 1,
-      record: kayit([t({ webSonuc: [{ ...wsOk('running', 1300), awxServerId: 3 }] })]),
+      record: kayit([t({ webSonuc: [{ ...wsOk('running', 1300), awxServerId: 3 }] })])
     });
     fireEvent.click(onay);
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        '1 vhost işi başladı (#1300) — satırdaki ‘İş çıktısı’ndan izleyebilirsiniz.',
-      ),
+        '1 vhost işi başladı (#1300) — satırdaki ‘İş çıktısı’ndan izleyebilirsiniz.'
+      )
     );
     expect(api.webRetry).toHaveBeenLastCalledWith(37, 1);
     expect(screen.queryByRole('dialog', { name: 'Web adımını yeniden dene' })).toBeNull();
@@ -740,14 +741,14 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
       [
         { ok: true, adet: 2, basladi: 0, kilitli: true, pollSaniye: 60 },
         'success',
-        '2 vhost kuyrukta: zamanlayıcı şu an çalışıyor, iş bu turda başlar (en geç ~1 dk).',
+        '2 vhost kuyrukta: zamanlayıcı şu an çalışıyor, iş bu turda başlar (en geç ~1 dk).'
       ],
       [
         { ok: true, adet: 2, basladi: 0, kilitli: false, baslatmaHatasi: 'AWX 503' },
         'error',
-        '2 vhost kuyrukta ama iş HENÜZ BAŞLATILAMADI: AWX 503 — zamanlayıcı en geç ~5 dk içinde yeniden dener; Olaylar listesine bakın.',
+        '2 vhost kuyrukta ama iş HENÜZ BAŞLATILAMADI: AWX 503 — zamanlayıcı en geç ~5 dk içinde yeniden dener; Olaylar listesine bakın.'
       ],
-      [{ ok: false, message: 'vhost yok' }, 'error', 'vhost yok'],
+      [{ ok: false, message: 'vhost yok' }, 'error', 'vhost yok']
     ] as const) {
       hedefler = [t()];
       api.webRetryPlan.mockResolvedValueOnce({ ok: true, vhostPlan: [] });
@@ -761,7 +762,7 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
       // Onay dugmesine dogrudan yol: plan isi bitmis bir onizleme.
       api.webRetryPlan.mockResolvedValueOnce({
         ok: true,
-        vhostPlan: [{ ...WEB, ok: false, message: 'conf yok' }],
+        vhostPlan: [{ ...WEB, ok: false, message: 'conf yok' }]
       });
       onizle();
       pencere = await screen.findByRole('dialog', { name: 'Web adımını yeniden dene' });
@@ -794,8 +795,8 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     api.canli.mockResolvedValueOnce({
       ok: true,
       record: kayit([
-        hedef(1, { status: 'stopping', lastJobId: 1400, resultText: 'canlı: JVM duruyor' }),
-      ]),
+        hedef(1, { status: 'stopping', lastJobId: 1400, resultText: 'canlı: JVM duruyor' })
+      ])
     });
     await act(async () => {
       tik();
@@ -840,10 +841,10 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     api.reconcileJob.mockResolvedValueOnce({ ok: true, jobId: 1401 });
     fireEvent.click(dugme(pencere, 'Doğrula ve bağla'));
     await waitFor(() =>
-      expect(toastM.success).toHaveBeenCalledWith('AWX işi #1401 hedefe bağlandı.'),
+      expect(toastM.success).toHaveBeenCalledWith('AWX işi #1401 hedefe bağlandı.')
     );
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Mevcut AWX işini uzlaştır' })).toBeNull(),
+      expect(screen.queryByRole('dialog', { name: 'Mevcut AWX işini uzlaştır' })).toBeNull()
     );
 
     // Durum degisti: kayit yaniti yoksa yeniden okunur; varsa dogrudan yazilir.
@@ -853,15 +854,15 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
       ok: true,
       degisti: true,
       from: 'stopping',
-      to: 'stopped',
+      to: 'stopped'
     });
     await tazele();
     await waitFor(() =>
-      expect(toastM.success).toHaveBeenCalledWith('ORPOSWEBAPI @ ORJEXP01: stopping → stopped'),
+      expect(toastM.success).toHaveBeenCalledWith('ORPOSWEBAPI @ ORJEXP01: stopping → stopped')
     );
     await waitFor(() => expect(api.get.mock.calls.length).toBe(once + 1));
     await waitFor(() =>
-      expect(within(satir(tablo, 1)).queryByRole('button', { name: /Durumu tazele/ })).toBeNull(),
+      expect(within(satir(tablo, 1)).queryByRole('button', { name: /Durumu tazele/ })).toBeNull()
     );
   });
 
@@ -880,14 +881,14 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
       ok: true,
       jobId: 1500,
       status: 'pending',
-      awxServerId: 3,
+      awxServerId: 3
     });
     await waitFor(() => expect(dugme(satir(tablo, 1), 'silme ön kontrolü')).toBeEnabled());
     fireEvent.click(dugme(satir(tablo, 1), 'silme ön kontrolü'));
     await waitFor(() =>
       expect(toastM.success).toHaveBeenCalledWith(
-        'ORPOSWEBAPI @ ORJEXP01: silme ön kontrolü başladı (#1500) — hiçbir şey silinmez, liste bitince görünür.',
-      ),
+        'ORPOSWEBAPI @ ORJEXP01: silme ön kontrolü başladı (#1500) — hiçbir şey silinmez, liste bitince görünür.'
+      )
     );
     expect(api.deletePlan).toHaveBeenLastCalledWith(37, 1);
     expect(basliklar()).toEqual(['Retirement: silme ön kontrolü ORPOSWEBAPI @ ORJEXP01']);
@@ -900,9 +901,9 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
         silmeOnKontrol: ok({
           jobId: 1500,
           mesaj: 'silinecekler okundu',
-          izinler: ['onay:sil:1500'],
-        }),
-      }),
+          izinler: ['onay:sil:1500']
+        })
+      })
     ];
     await bitir('Retirement: silme ön kontrolü');
     await screen.findByRole('dialog', { name: 'Silme ön kontrolü' });
@@ -914,7 +915,7 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
       ok: true,
       jobId: 1501,
       status: 'pending',
-      awxServerId: 3,
+      awxServerId: 3
     });
     fireEvent.click(dugme(pencere, 'Ön kontrolü yeniden çalıştır'));
     await waitFor(() => expect(api.deletePlan).toHaveBeenCalledTimes(4));
@@ -943,10 +944,10 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
             at: '2026-11-27T08:00:00Z',
             kind: 'NOT',
             text: 'LB üyesi çıkarıldı',
-            username: 'onur',
-          },
-        ],
-      } as Partial<RtRecord>),
+            username: 'onur'
+          }
+        ]
+      } as Partial<RtRecord>)
     });
     fireEvent.keyDown(notAlani, { key: 'Enter' });
     await waitFor(() => expect(notAlani).toHaveValue(''));
@@ -960,7 +961,7 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     fireEvent.click(dugme(satir(tablo, 2), 'kayıttan çıkar'));
     pencere = await screen.findByRole('dialog', { name: 'Hedefi kayıttan çıkar' });
     fireEvent.change(within(pencere).getByRole('textbox'), {
-      target: { value: '  yalnız JBoss 8  ' },
+      target: { value: '  yalnız JBoss 8  ' }
     });
     api.cikar.mockResolvedValueOnce({ ok: false });
     fireEvent.click(dugme(pencere, 'Kayıttan çıkar'));
@@ -968,11 +969,11 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     expect(api.cikar).toHaveBeenLastCalledWith(37, 2, 'yalnız JBoss 8');
     api.cikar.mockResolvedValueOnce({
       ok: true,
-      record: kayit([hedef(1), hedef(2, { status: 'skipped' })]),
+      record: kayit([hedef(1), hedef(2, { status: 'skipped' })])
     });
     fireEvent.click(dugme(pencere, 'Kayıttan çıkar'));
     await waitFor(() =>
-      expect(toastM.success).toHaveBeenCalledWith('ORJEXP02 kayıttan çıkarıldı.'),
+      expect(toastM.success).toHaveBeenCalledWith('ORJEXP02 kayıttan çıkarıldı.')
     );
     expect(screen.queryByRole('dialog', { name: 'Hedefi kayıttan çıkar' })).toBeNull();
     expect(within(satir(tablo, 2)).queryByRole('button', { name: 'kayıttan çıkar' })).toBeNull();
@@ -998,11 +999,11 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
           eski: 0,
           eklenen: [
             WEB,
-            { ...WEB, host: 'ORJEXW09', serverName: 'yan.ornek.invalid', product: undefined },
+            { ...WEB, host: 'ORJEXW09', serverName: 'yan.ornek.invalid', product: undefined }
           ],
           webHow: '3-tier aday: Server Hub',
           webUyari: null,
-          islem: 'eklenecek (2)',
+          islem: 'eklenecek (2)'
         },
         {
           tid: 2,
@@ -1014,9 +1015,9 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
           eklenen: [],
           webHow: 'kural yok',
           webUyari: 'web katmanı bulunamadı',
-          islem: 'değişiklik yok',
-        },
-      ],
+          islem: 'değişiklik yok'
+        }
+      ]
     };
 
     api.webKesif.mockResolvedValueOnce({ ok: false, message: 'Server Hub okunamadı' });
@@ -1047,9 +1048,9 @@ describe('Retirement kayıt penceresi: silme, web ve bakım eylemleri', () => {
     for (const [yanit, metin] of [
       [
         { ok: true, eklenenToplam: 2, record: kayit([hedef(1, { web: [WEB] }), hedef(2, durdu)]) },
-        '2 vhost kayda eklendi.',
+        '2 vhost kayda eklendi.'
       ],
-      [{ ok: true, eklenenToplam: 0 }, 'Eklenecek yeni vhost yoktu.'],
+      [{ ok: true, eklenenToplam: 0 }, 'Eklenecek yeni vhost yoktu.']
     ] as const) {
       api.webKesif.mockResolvedValueOnce(onizleme);
       yenile();

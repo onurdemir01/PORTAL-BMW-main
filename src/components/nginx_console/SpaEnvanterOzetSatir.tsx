@@ -18,7 +18,7 @@ import {
   type SpaOzetAyrinti,
   type SpaOzetNpSunucu,
   type SpaOzetSatir,
-  type SpaOzetSunucu,
+  type SpaOzetSunucu
 } from '@/api/nginxConsoleApi';
 import * as Z from './spaEnvanterOzetSaf';
 
@@ -29,7 +29,7 @@ const KURULUM: Record<SpaOzetSunucu['kurulum'], { metin: string; ton: Z.Ton }> =
   'kismi-kurulum': { metin: 'eksik kurulum', ton: 'danger' },
   yok: { metin: 'yok', ton: 'neutral' },
   'duz-paket': { metin: 'düz paket', ton: 'warning' },
-  olculemedi: { metin: 'ölçülemedi', ton: 'neutral' },
+  olculemedi: { metin: 'ölçülemedi', ton: 'neutral' }
 };
 const KURULUM_SEBEP: Record<string, string> = {
   'dizin-yok': 'conf gösteriyor, paket dizini yok',
@@ -39,29 +39,31 @@ const KURULUM_SEBEP: Record<string, string> = {
   'server-blogu-olculemedi': 'server bloğu ölçülemedi',
   bayat: 'son ölçüm eski',
   'dokum-yok': 'döküm yok',
-  'eski-betik': 'döküm betiği eski',
+  'eski-betik': 'döküm betiği eski'
 };
 const TUR: Record<string, { metin: string; ton: Z.Ton; title: string }> = {
   uzun: { metin: 'uzun', ton: 'info', title: 'Sınıfa katılır' },
   ozel: {
     metin: 'özel alan adı',
     ton: 'info',
-    title: 'Noktalı ama OCP kalıbında değil; sınıfa uzun olarak katılır',
+    title: 'Noktalı ama OCP kalıbında değil; sınıfa uzun olarak katılır'
   },
   kisa: { metin: 'kısa DNS', ton: 'neutral', title: 'Noktasız host; sınıfa katılmaz' },
-  bos: { metin: 'host yok', ton: 'neutral', title: 'Host okunmadı; uzun sayılır' },
+  bos: { metin: 'host yok', ton: 'neutral', title: 'Host okunmadı; uzun sayılır' }
 };
 
 export default function SpaEnvanterOzetSatir({
   satir,
-  onOpen,
+  onOpen
 }: {
   satir: SpaOzetSatir;
   onOpen: (host: string) => void;
 }) {
   const np = !satir.deploy && !!satir.npKurulum;
   const ilk = (): Sekme => {
-    if (satir.deploy) return 'sunucular';
+    if (satir.deploy) {
+      return 'sunucular';
+    }
     return np ? 'np' : 'routes';
   };
   const [sekme, setSekme] = useState<Sekme>(ilk);
@@ -71,21 +73,28 @@ export default function SpaEnvanterOzetSatir({
     async (alive) => {
       try {
         const r = await nginxConsoleApi.spaEnvanterOzetUygulama(satir.namespace, satir.uygulama);
-        if (!alive()) return;
-        if (r.ok) setD(r);
-        else setHata(r.message || 'Uygulama ayrıntısı alınamadı.');
+        if (!alive()) {
+          return;
+        }
+        if (r.ok) {
+          setD(r);
+        } else {
+          setHata(r.message || 'Uygulama ayrıntısı alınamadı.');
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [satir.namespace, satir.uygulama],
+    [satir.namespace, satir.uygulama]
   );
   const sekmeler: { id: Sekme; ad: string }[] = [
     ...(satir.deploy ? [{ id: 'sunucular' as const, ad: 'Sunucular' }] : []),
     ...(np ? [{ id: 'np' as const, ad: 'Non-PROD Nginx' }] : []),
     { id: 'routes', ad: 'Route’lar' },
     { id: 'trafik', ad: 'Trafik' },
-    { id: 'neden', ad: 'Neden' },
+    { id: 'neden', ad: 'Neden' }
   ];
   return (
     <div className="space-y-2 pt-2 min-w-0" data-testid="ozet-ayrinti">
@@ -105,7 +114,7 @@ export default function SpaEnvanterOzetSatir({
             className={`px-3 py-1 text-xs font-medium rounded-md ${sekme === x.id ? 'shadow-sm' : ''}`}
             style={{
               background: sekme === x.id ? 'var(--bg-elevated)' : 'transparent',
-              color: sekme === x.id ? 'var(--text-primary)' : 'var(--text-secondary)',
+              color: sekme === x.id ? 'var(--text-primary)' : 'var(--text-secondary)'
             }}
           >
             {x.ad}
@@ -127,20 +136,23 @@ export default function SpaEnvanterOzetSatir({
 
 /** Bayrak hücresi: ölçülmeyen sunucuda "?" (yok DEĞİL). */
 const bayrak = (v: boolean | null) => {
-  if (v === null) return '?';
+  if (v === null) {
+    return '?';
+  }
   return v ? '✓' : '—';
 };
 
 /** N4: non-PROD satırın ortamındaki sunucular (taraf, tarama durumu, H / A / C, RP tanımı). */
 function NpSunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) => void }) {
   const liste: SpaOzetNpSunucu[] = d.npSunucular || [];
-  if (!liste.length)
+  if (!liste.length) {
     return (
       <div className="text-xs" style={{ color: 'var(--text-muted)' }} data-testid="ozet-np-yok">
         Bu ortam için kurum ayarında non-PROD Nginx sunucusu yok (ya da ortam eki yok); hüküm
         verilmez.
       </div>
     );
+  }
   return (
     <div className="overflow-x-auto max-w-full space-y-1" data-testid="ozet-np-sunucular">
       <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -155,7 +167,7 @@ function NpSunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) 
                 <th key={b} className="px-2 py-1 text-left whitespace-nowrap">
                   {b}
                 </th>
-              ),
+              )
             )}
           </tr>
         </thead>
@@ -208,7 +220,7 @@ const OCP_OKUMA: Record<string, string> = {
   'imaj-yolu-farkli': 'imaj yolu <namespace>/<uygulama> değil',
   'cok-etiket': 'birden çok etiket',
   digest: 'digest ile (etiket yok)',
-  etiketsiz: 'etiket yok / biçim dışı',
+  etiketsiz: 'etiket yok / biçim dışı'
 };
 
 /** V: beklenen PROD cluster'ı başına OCP okuması; ölçülemeyen satır "—" değil sebebini yazar. */
@@ -270,12 +282,14 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
     'Config',
     'Conf imzası',
     'nginx -t',
-    'Ölçüm',
+    'Ölçüm'
   ];
   const gruplar = new Map<string, SpaOzetSunucu[]>();
   for (const s of d.sunucular) {
     const k = `${s.filo}|${s.site || ''}`;
-    if (!gruplar.has(k)) gruplar.set(k, []);
+    if (!gruplar.has(k)) {
+      gruplar.set(k, []);
+    }
     gruplar.get(k)!.push(s);
   }
   const vurgu = (s: SpaOzetSunucu, alan: string) =>
@@ -395,10 +409,12 @@ function Sunucular({ d, onOpen }: { d: SpaOzetAyrinti; onOpen: (host: string) =>
 
 /** Route düzeyi sayı: passthrough bağlantıdır, istek değil (etiket ayrı). */
 function routeSayisi(r: NonNullable<SpaOzetAyrinti['routeTrafik']>[number]): string {
-  if (r.durum === 'olculemedi') return `ölçülemedi (${Z.routeSebebi(r.sebep)})`;
+  if (r.durum === 'olculemedi') {
+    return `ölçülemedi (${Z.routeSebebi(r.sebep)})`;
+  }
   const parca = [
     r.req7 != null ? `istek ${fmtNumber(r.req7)}` : '',
-    r.conn7 != null ? `bağlantı ${fmtNumber(r.conn7)}` : '',
+    r.conn7 != null ? `bağlantı ${fmtNumber(r.conn7)}` : ''
   ].filter(Boolean);
   const gun = Z.routeGunEtiketi(r.olculenGun);
   const connGun = Z.baglantiGunEtiketi(r);
@@ -408,15 +424,20 @@ function routeSayisi(r: NonNullable<SpaOzetAyrinti['routeTrafik']>[number]): str
 
 /** Eski PROD RP tanımı ölçülemedi: route'suz satırda tanım bir route host'una bağlanamaz (ölçülemez). */
 function eskiRpOlculemediMetni(satir: SpaOzetSatir): string {
-  if (satir.ortam !== 'prod') return '—';
-  if (satir.routeDurumu === 'yok')
+  if (satir.ortam !== 'prod') {
+    return '—';
+  }
+  if (satir.routeDurumu === 'yok') {
     return 'ölçülemez (route’suz: tanım bir route host’una bağlanamaz)';
+  }
   return 'ölçülemedi (RP denetimi okunamadı ya da eski RP taranmadı)';
 }
 
 /** Route hükme katılıyor mu: host'u okunmayan route'un DNS geçişi bilinmez ("yok" hükmünü engeller). */
 function routeIlgiNotu(r: NonNullable<SpaOzetAyrinti['routeTrafik']>[number]): string {
-  if (r.ilgili) return '';
+  if (r.ilgili) {
+    return '';
+  }
   return r.ilgiliBilinmiyor
     ? ' (host okunmadı: hükme katılıp katılmadığı bilinmiyor)'
     : ' (hükme katılmaz)';
@@ -437,7 +458,7 @@ function Routes({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
       {routesuz}
     </div>
   );
-  if (!d.routes.length)
+  if (!d.routes.length) {
     return (
       not || (
         <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -445,6 +466,7 @@ function Routes({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
         </div>
       )
     );
+  }
   return (
     <div className="overflow-x-auto max-w-full space-y-1" data-testid="ozet-routes">
       {not}
@@ -458,7 +480,7 @@ function Routes({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
               'İstek (route)',
               "Cluster'lar",
               'Termination',
-              'Paylaşılan',
+              'Paylaşılan'
             ].map((b) => (
               <th key={b} className="px-2 py-1 text-left whitespace-nowrap">
                 {b}
@@ -480,7 +502,7 @@ function Routes({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
                 style={{
                   borderColor: 'var(--border-subtle)',
                   background: pass ? 'var(--status-warning-bg)' : undefined,
-                  color: r.tur === 'kisa' ? 'var(--text-muted)' : undefined,
+                  color: r.tur === 'kisa' ? 'var(--text-muted)' : undefined
                 }}
               >
                 <td className="px-2 py-1 break-all">{r.host}</td>
@@ -530,7 +552,7 @@ function Trafik({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
         {rt.conn7 != null && ` · ${Z.baglantiGunEtiketi(rt)} bağlantı ${fmtNumber(rt.conn7)}`}
         {rt.sonGun ? ` · son gün ${rt.sonGun}` : ''}
         {rt.genisPencere ? ' · geniş pencere (ilk koşu 14 gün)' : ''}
-      </span>,
+      </span>
     ]);
   }
   satirlar.push(
@@ -543,7 +565,7 @@ function Trafik({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
         {t.scanDate ? ` · tarama ${t.scanDate}` : ''}
         {t.olcum ? ` · ${t.olcum} cluster ölçüldü` : ''}
         {d.trafik?.not ? ` · ${d.trafik.not}` : ''}
-      </>,
+      </>
     ],
     [
       'İnternet RP',
@@ -553,25 +575,28 @@ function Trafik({ d, satir }: { d: SpaOzetAyrinti; satir: SpaOzetSatir }) {
         {t.rpReq7 != null && ` · 7 gün ${fmtNumber(t.rpReq7)}`}
         {d.trafik?.rpReq24 != null && ` · 24 saat ${fmtNumber(d.trafik.rpReq24)}`}
         {d.trafik?.rpSon ? ` · son ${fmtDateTime(d.trafik.rpSon)}` : ''}
-      </>,
+      </>
     ],
     [
       'Eski PROD RP',
       t.eskiRpTanimli == null
         ? eskiRpOlculemediMetni(satir)
-        : `${t.eskiRpTanimli ? 'tanımlı' : 'tanım yok'}${t.eskiRpProxy ? ' (proxy ile OCP’ye gidiyor)' : ''}`,
-    ],
+        : `${t.eskiRpTanimli ? 'tanımlı' : 'tanım yok'}${t.eskiRpProxy ? ' (proxy ile OCP’ye gidiyor)' : ''}`
+    ]
   );
-  if (satir.s8?.istekKaynak)
+  if (satir.s8?.istekKaynak) {
     satirlar.push([
       '404 hükmünde istek kaynağı',
       <span key="k" data-testid="ozet-trafik-kaynak">
         {satir.s8.istekKaynak === 'route' ? 'OCP route düzeyi' : 'Dynatrace (uygulama düzeyi)'}
         {satir.s8.istekCeliski &&
           ' · çelişki: Dynatrace istek gösteriyor, uzun route’lar istek almıyor (kısa DNS / küme içi / eski RP olabilir)'}
-      </span>,
+      </span>
     ]);
-  if (satir.s8?.hukum) satirlar.push(['404 riski', Z.s8Metni(satir.s8.hukum)]);
+  }
+  if (satir.s8?.hukum) {
+    satirlar.push(['404 riski', Z.s8Metni(satir.s8.hukum)]);
+  }
   return (
     <dl
       className="text-xs grid gap-x-3 gap-y-1"

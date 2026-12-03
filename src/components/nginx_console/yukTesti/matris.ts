@@ -11,7 +11,7 @@ import type {
   NlKuyrukGovde,
   NlMotor,
   NlParametreler,
-  NlProtokol,
+  NlProtokol
 } from '@/api/nginxLoadtestApi';
 import {
   AE_ETIKETI,
@@ -21,7 +21,7 @@ import {
   adimDegerleri,
   butceSn,
   hazirlikPayiSn,
-  parametreSunucuAyari,
+  parametreSunucuAyari
 } from './yukTestiOrtak';
 import { sureMetni } from '@/components/server_hub/retirementCikti';
 import { MAX_OGE } from './kuyrukTaslak';
@@ -35,11 +35,11 @@ export const MATRIS_PROTOKOLLERI: {
 }[] = [
   { id: 'h2', ad: 'HTTP/2', protokol: 'h2', kip: 'ka' },
   { id: 'h1_ka', ad: 'HTTP/1.1 keep-alive', protokol: 'h1', kip: 'ka' },
-  { id: 'h1_yeni', ad: 'HTTP/1.1 yeni bağlantı', protokol: 'h1', kip: 'yeni' },
+  { id: 'h1_yeni', ad: 'HTTP/1.1 yeni bağlantı', protokol: 'h1', kip: 'yeni' }
 ];
 export const MATRIS_STATIC: { deger: boolean; ad: string }[] = [
   { deger: true, ad: 'static açık' },
-  { deger: false, ad: 'static kapalı' },
+  { deger: false, ad: 'static kapalı' }
 ];
 const AE_ADI: Record<'br' | 'gzip', string> = { br: 'Brotli', gzip: 'Gzip' };
 
@@ -57,13 +57,13 @@ export const MATRIS_VARSAYILAN: MatrisSecimi = {
   brSeviyeler: '6 4',
   gzipSeviyeler: '6 4',
   sikistirmasiz: true,
-  staticler: [true, false],
+  staticler: [true, false]
 };
 
 /** "6 4" / "6,4" -> seviyeler, yazildigi sirayla; bos metin []. Aralik disi, sayi olmayan ya da tekrar eden deger hata. */
 export function seviyeleriAyristir(
   metin: string,
-  ae: 'br' | 'gzip',
+  ae: 'br' | 'gzip'
 ): { seviyeler: number[]; hata: string | null } {
   const parcalar = String(metin || '')
     .trim()
@@ -73,10 +73,12 @@ export function seviyeleriAyristir(
   const seviyeler: number[] = [];
   for (const p of parcalar) {
     const n = /^\d{1,2}$/.test(p) ? Number(p) : Number.NaN;
-    if (!(n >= 1 && n <= ust))
+    if (!(n >= 1 && n <= ust)) {
       return { seviyeler: [], hata: `${AE_ADI[ae]} seviyeleri 1–${ust} arası olmalı.` };
-    if (seviyeler.includes(n))
+    }
+    if (seviyeler.includes(n)) {
       return { seviyeler: [], hata: `${AE_ADI[ae]} seviyesi ${n} iki kez yazılmış.` };
+    }
     seviyeler.push(n);
   }
   return { seviyeler, hata: null };
@@ -89,17 +91,19 @@ export interface MatrisOgesi {
 /** Secimden ogeler (sira protokol, sikistirma, static). `hatalar` doluysa `ogeler` bos. `dizin` formun sunucu ayarindan. */
 export function matrisUret(
   govde: NlKuyrukGovde | null,
-  s: MatrisSecimi,
+  s: MatrisSecimi
 ): { ogeler: MatrisOgesi[]; hatalar: { br?: string; gzip?: string } } {
   const br = seviyeleriAyristir(s.brSeviyeler, 'br');
   const gz = seviyeleriAyristir(s.gzipSeviyeler, 'gzip');
   const hatalar = { ...(br.hata ? { br: br.hata } : {}), ...(gz.hata ? { gzip: gz.hata } : {}) };
   const dizin = govde?.parametreler.sunucuAyar?.dizin;
-  if (br.hata || gz.hata || !govde || !dizin) return { ogeler: [], hatalar };
+  if (br.hata || gz.hata || !govde || !dizin) {
+    return { ogeler: [], hatalar };
+  }
   const sikistirmalar: { ae: NlAe; seviye: number | null; ad: string }[] = [
     ...br.seviyeler.map((seviye) => ({ ae: 'br' as const, seviye, ad: `Brotli ${seviye}` })),
     ...gz.seviyeler.map((seviye) => ({ ae: 'gzip' as const, seviye, ad: `Gzip ${seviye}` })),
-    ...(s.sikistirmasiz ? [{ ae: 'identity' as const, seviye: null, ad: 'Sıkıştırmasız' }] : []),
+    ...(s.sikistirmasiz ? [{ ae: 'identity' as const, seviye: null, ad: 'Sıkıştırmasız' }] : [])
   ];
   const ogeler: MatrisOgesi[] = [];
   for (const pr of MATRIS_PROTOKOLLERI.filter((x) => s.protokoller.includes(x.id))) {
@@ -114,9 +118,9 @@ export function matrisUret(
               protokol: pr.protokol,
               kip: pr.kip,
               ae: c.ae,
-              sunucuAyar: { seviye: c.seviye, static: st.deger, dizin },
-            },
-          },
+              sunucuAyar: { seviye: c.seviye, static: st.deger, dizin }
+            }
+          }
         });
       }
     }
@@ -133,15 +137,22 @@ export function matrisKapaliNedeni(o: {
   taslakSayisi: number;
   ogeSayisi: number;
 }): string | null {
-  if (o.motor === 'wrk') return 'Toplu ekleme yalnız k6 ile çalışır: wrk HTTP/2 konuşmaz.';
+  if (o.motor === 'wrk') {
+    return 'Toplu ekleme yalnız k6 ile çalışır: wrk HTTP/2 konuşmaz.';
+  }
   // Ayar kutusu yalniz sunucu hedefinde cizilir: serbestte olmayan kutuyu aratmaz (sunucu da sunucuAyar'i reddeder).
-  if (o.hedefTuru !== 'sunucu')
+  if (o.hedefTuru !== 'sunucu') {
     return 'Toplu ekleme yalnız sunucu hedefinde çalışır: sıkıştırma ve static her öğede hedef sunucuya kurulur.';
-  if (!o.srvAyarli)
+  }
+  if (!o.srvAyarli) {
     return 'Gelişmiş ayarlarda “Sunucuyu koşu öncesi ayarla”yı açın: sıkıştırma ve static her öğede sunucuya kurulur.';
-  if (!o.formHazir) return 'Önce formdaki eksikleri giderin.';
-  if (o.taslakSayisi + o.ogeSayisi > MAX_OGE)
+  }
+  if (!o.formHazir) {
+    return 'Önce formdaki eksikleri giderin.';
+  }
+  if (o.taslakSayisi + o.ogeSayisi > MAX_OGE) {
     return `Taslakta ${o.taslakSayisi} öğe var; ${o.ogeSayisi} öğe daha eklenirse ${MAX_OGE} sınırı aşılır.`;
+  }
   return null;
 }
 
@@ -159,7 +170,7 @@ export function ogeOzeti(p: NlParametreler): { ozet: string; butceSn: number | n
     KIP_ETIKETI[p.kip],
     AE_ETIKETI[p.ae],
     parametreSunucuAyari(p),
-    butce != null ? `≈ ${sureMetni(butce)}` : '',
+    butce != null ? `≈ ${sureMetni(butce)}` : ''
   ]
     .filter(Boolean)
     .join(' · ');

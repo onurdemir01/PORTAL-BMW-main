@@ -26,11 +26,13 @@ const satir = (o: Record<string, unknown>) => ({
   createdAt: '2026-10-15T08:00:00.000Z',
   deadline: null,
   deadlineKaynak: null,
-  ...o,
+  ...o
 });
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
   // Yalniz Date sahte (findBy* icin zamanlayicilar gercek); istemci saati sunucudan 10 dk geride.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(Date.parse(SUNUCU) - 10 * 60_000));
@@ -54,16 +56,16 @@ describe('Admin > Smart Talepleri zaman asimi sayaci', () => {
           status: 'PENDING',
           templateName: 'JBoss restart',
           deadline: '2026-10-15T08:30:00.000Z',
-          deadlineKaynak: 'oco',
+          deadlineKaynak: 'oco'
         }),
         satir({
           id: 2,
           status: 'LAUNCHED',
           templateName: 'Log temizle',
           jobId: 55,
-          resolvedAt: '2026-10-15T08:05:30.000Z',
-        }),
-      ],
+          resolvedAt: '2026-10-15T08:05:30.000Z'
+        })
+      ]
     });
     render(<SmartTicketsTab />);
     const bekleyen = (await screen.findByText('JBoss restart')).closest('tr') as HTMLElement;
@@ -88,9 +90,9 @@ describe('Admin > Smart Talepleri zaman asimi sayaci', () => {
           status: 'PENDING',
           templateName: 'JBoss restart',
           deadline: '2026-10-15T08:30:00.000Z',
-          deadlineKaynak: 'genel',
-        }),
-      ],
+          deadlineKaynak: 'genel'
+        })
+      ]
     });
     render(<SmartTicketsTab />);
     const metin = () => {

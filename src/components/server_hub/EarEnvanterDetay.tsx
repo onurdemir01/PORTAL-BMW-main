@@ -19,7 +19,7 @@ import {
   type EarAgac,
   type EarKutuphane,
   type EarWar,
-  type EarKullanim,
+  type EarKullanim
 } from '@/api/earEnvanterApi';
 import {
   uygulamaDurumu,
@@ -31,7 +31,7 @@ import {
   xmlNedenMetni,
   kullanimDurumu,
   surecMetni,
-  utcMs,
+  utcMs
 } from './earEnvanter';
 import {
   Rozet,
@@ -44,7 +44,7 @@ import {
   TABLO,
   TH,
   TD,
-  thStil,
+  thStil
 } from './EarEnvanterUi';
 
 const say = (n: number | null | undefined) => (n == null ? '—' : fmtNumber(n));
@@ -65,7 +65,7 @@ export function pencereAraligi(ust: number, adet: number): [number, number] {
 /** JBoss'a bağlı olmayan EAR'ın dizin kullanımı: süreçler ve son yazma (tarayıcı sürüm 4). */
 export function DizinKullanimi({
   k,
-  taramaMs,
+  taramaMs
 }: {
   k: EarKullanim | null | undefined;
   taramaMs: number;
@@ -116,7 +116,7 @@ export function DizinKullanimi({
 /** JBoss eşlemesi: bu EAR hangi deployment / server-group / JVM'e bağlı; okunamadıysa nedeni. */
 export function JbossEslesmesi({
   ham,
-  taranma,
+  taranma
 }: {
   ham: string | null | undefined;
   /** Uygulama Envanteri tarama anı (UTC): 7 gün eşiğinin referansı (duvar saati değil). */
@@ -176,12 +176,13 @@ export function JbossEslesmesi({
 }
 
 function KutuphaneListesi({ l }: { l: EarKutuphane[] }) {
-  if (!l.length)
+  if (!l.length) {
     return (
       <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
         Kütüphane yok.
       </div>
     );
+  }
   return (
     <div className="max-h-64 overflow-auto rounded border" style={{ borderColor: 'var(--border)' }}>
       <table className={TABLO}>
@@ -227,7 +228,7 @@ function WarKarti({ w }: { w: EarWar }) {
     ['jackson', w.jackson],
     ['thymeleaf', w.thymeleaf],
     ['struts', w.struts],
-    ['servlet', w.servlet],
+    ['servlet', w.servlet]
   ];
   return (
     <div className="rounded-lg border p-2 space-y-1.5" style={{ borderColor: 'var(--border)' }}>
@@ -294,7 +295,9 @@ export function AgacGoruntuleyici({ agac }: { agac: EarAgac }) {
           onChange={(e) => {
             setQ(e.target.value);
             setUst(0);
-            if (kap.current) kap.current.scrollTop = 0;
+            if (kap.current) {
+              kap.current.scrollTop = 0;
+            }
           }}
         />
         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -323,7 +326,7 @@ export function AgacGoruntuleyici({ agac }: { agac: EarAgac }) {
                   style={{
                     top: (bas + i) * SATIR_YUKSEKLIK,
                     height: SATIR_YUKSEKLIK,
-                    lineHeight: `${SATIR_YUKSEKLIK}px`,
+                    lineHeight: `${SATIR_YUKSEKLIK}px`
                   }}
                   title={String(s[0])}
                 >
@@ -340,7 +343,7 @@ export function AgacGoruntuleyici({ agac }: { agac: EarAgac }) {
 
 export default function EarEnvanterDetay({
   hedef,
-  onClose,
+  onClose
 }: {
   hedef: { kosu: number; host: string; uyg: number };
   onClose: () => void;
@@ -357,12 +360,16 @@ export default function EarEnvanterDetay({
       setD(null);
       try {
         const r = await earApi.uygulama(hedef.kosu, hedef.host, hedef.uyg);
-        if (alive()) setD(r);
+        if (alive()) {
+          setD(r);
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [hedef.kosu, hedef.host, hedef.uyg, tazele],
+    [hedef.kosu, hedef.host, hedef.uyg, tazele]
   );
   const agaciYukle = async () => {
     setAgacYukleniyor(true);
@@ -434,7 +441,7 @@ export default function EarEnvanterDetay({
               className="rounded-lg border px-3 py-2 text-[11px] space-y-0.5"
               style={{
                 borderColor: 'var(--status-warning)',
-                background: 'var(--status-warning-bg)',
+                background: 'var(--status-warning-bg)'
               }}
             >
               <div className="font-semibold" style={{ color: 'var(--status-warning-text)' }}>
@@ -480,7 +487,7 @@ export default function EarEnvanterDetay({
                         <th key={b} className={TH} style={thStil}>
                           {b}
                         </th>
-                      ),
+                      )
                     )}
                   </tr>
                 </thead>

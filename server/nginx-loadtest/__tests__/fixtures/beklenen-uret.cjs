@@ -24,15 +24,20 @@ const { varsayilanSira } = require('../../../util/siralama.cjs');
 // ust yapilar girintili kalir. Dosya ~400 KB yerine ~1/3; satir bazli fark okunur kalir.
 function yaprakMi(x) {
   const ilkel = (v) => v === null || typeof v !== 'object';
-  if (Array.isArray(x)) return x.every(ilkel);
+  if (Array.isArray(x)) {
+    return x.every(ilkel);
+  }
   return Object.values(x).every((v) => ilkel(v) || (Array.isArray(v) && v.every(ilkel)));
 }
 
 function yaz(x, girinti) {
-  if (x === null || typeof x !== 'object' || yaprakMi(x)) return JSON.stringify(x);
+  if (x === null || typeof x !== 'object' || yaprakMi(x)) {
+    return JSON.stringify(x);
+  }
   const ic = girinti + ' ';
-  if (Array.isArray(x))
+  if (Array.isArray(x)) {
     return x.length ? `[\n${x.map((e) => ic + yaz(e, ic)).join(',\n')}\n${girinti}]` : '[]';
+  }
   const anahtarlar = Object.keys(x).sort(varsayilanSira);
   return `{\n${anahtarlar.map((k) => String(ic) + JSON.stringify(k) + ': ' + yaz(x[k], ic)).join(',\n')}\n${girinti}}`;
 }
@@ -59,7 +64,7 @@ function main(argv) {
     const r = spawnSync(
       python,
       ['-I', path.join(__dirname, 'karsilastir_referans.py'), betik, kok, durumYolu, cikti],
-      { encoding: 'utf8' },
+      { encoding: 'utf8' }
     );
     if (r.status !== 0) {
       console.error(`referans kosusu basarisiz (rc=${r.status}):\n${r.stdout}\n${r.stderr}`);
@@ -76,9 +81,11 @@ function main(argv) {
         ['esik_p95', '--esik-p95'],
         ['esik_zarar', '--esik-zarar'],
         ['kademe_cpu', '--kademe-cpu'],
-        ['kademe_p95', '--kademe-p95'],
+        ['kademe_p95', '--kademe-p95']
       ]) {
-        if (d[ad] !== undefined) arg.push(bayrak, String(d[ad]));
+        if (d[ad] !== undefined) {
+          arg.push(bayrak, String(d[ad]));
+        }
       }
       const c = spawnSync(python, arg, { encoding: 'utf8' });
       const ilk =
@@ -90,7 +97,7 @@ function main(argv) {
           : `rc=${c.status}`;
       if (ilk !== k.karar) {
         console.error(
-          `CLI capraz kontrolu tutmadi: ${d.ref}->${d.aday}: modul=${k.karar} cli=${ilk}\n${c.stderr}`,
+          `CLI capraz kontrolu tutmadi: ${d.ref}->${d.aday}: modul=${k.karar} cli=${ilk}\n${c.stderr}`
         );
         return 1;
       }
@@ -99,7 +106,7 @@ function main(argv) {
     const hedef = path.join(__dirname, 'karsilastir-beklenen.json');
     fs.writeFileSync(hedef, yaz(sonuc, '') + '\n');
     console.log(
-      `yazildi: ${hedef} (adim=${ADIMLAR.length}, karar=${sonuc.kararlar.length}, python=${sonuc.python})`,
+      `yazildi: ${hedef} (adim=${ADIMLAR.length}, karar=${sonuc.kararlar.length}, python=${sonuc.python})`
     );
     return 0;
   } finally {

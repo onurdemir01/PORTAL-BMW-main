@@ -23,7 +23,7 @@ import {
   SOLUK,
   SurumHucre,
   useEnvanterVerisi,
-  type OzetDurumu,
+  type OzetDurumu
 } from './SpaEnvanterOrtak';
 
 export default function SpaIntranetEnvanter() {
@@ -37,10 +37,10 @@ export default function SpaIntranetEnvanter() {
   // Sınıf yalnız özet hazırken bilinir (d null = bilinmiyor: ayıklanmaz, hepsi listelenir).
   const siniflar = useMemo(
     () => uygulamalar.map((u) => ({ u, d: harita ? T.sinifDurumu(u, harita) : null })),
-    [uygulamalar, harita],
+    [uygulamalar, harita]
   );
 
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         compact
@@ -51,11 +51,14 @@ export default function SpaIntranetEnvanter() {
         testId="intranet-hata"
       />
     );
-  if (!data) return <LoadingLogo compact />;
+  }
+  if (!data) {
+    return <LoadingLogo compact />;
+  }
 
   const intranet = siniflar.filter((x) => x.d === null || x.d === 'intranet');
   const diger = siniflar.filter(
-    (x): x is { u: T.Uygulama; d: T.SinifDisi } => x.d !== null && x.d !== 'intranet',
+    (x): x is { u: T.Uygulama; d: T.SinifDisi } => x.d !== null && x.d !== 'intranet'
   );
   const sayac = T.sinifSayaci(diger.map((x) => x.d));
   const gosterilen = digerleri ? [...intranet, ...diger] : intranet;
@@ -106,7 +109,7 @@ export default function SpaIntranetEnvanter() {
 const SAYI_ETIKETI: Record<OzetDurumu['durum'], string> = {
   hazir: 'intranet SPA',
   hata: 'uygulama (ağ sınıfı ölçülemedi)',
-  yukleniyor: 'uygulama (ağ sınıfı yükleniyor)',
+  yukleniyor: 'uygulama (ağ sınıfı yükleniyor)'
 };
 
 function FiloGovdesi({
@@ -119,7 +122,7 @@ function FiloGovdesi({
   digerleri,
   setDigerleri,
   gosterilen,
-  ozet,
+  ozet
 }: {
   filo: NcServisFilo | null;
   uygulamaSayisi: number;
@@ -133,13 +136,14 @@ function FiloGovdesi({
   gosterilen: { u: T.Uygulama; d: T.SinifDurumu | null }[];
   ozet: OzetDurumu;
 }) {
-  if (!filo?.hosts.length)
+  if (!filo?.hosts.length) {
     return (
       <Note tone="warning" title="Filo tanımlı değil">
         Intranet filosunun sunucu listesi kurum ayarında yok; uygulamalar ölçülemedi.
       </Note>
     );
-  if (!uygulamaSayisi)
+  }
+  if (!uygulamaSayisi) {
     return (
       <Note tone="warning" title="Uygulama bulunamadı">
         {filo.sunucular.every((s) => s.durum !== 'olculdu')
@@ -147,6 +151,7 @@ function FiloGovdesi({
           : 'Ölçülen sunucularda SPA tanımı bulunamadı.'}
       </Note>
     );
+  }
   const olculemeyen = filo.sunucular.filter((s) => s.durum !== 'olculdu');
   const digerMetni = (Object.keys(T.SINIF_DISI_METNI) as T.SinifDisi[])
     .filter((k) => sayac[k] > 0)
@@ -194,15 +199,19 @@ function FiloGovdesi({
 function UygulamaTablosu({
   satirlar,
   hostlar,
-  ozet,
+  ozet
 }: {
   satirlar: { u: T.Uygulama; d: T.SinifDurumu | null }[];
   hostlar: string[];
   ozet: OzetDurumu;
 }) {
   const bagOf = (u: T.Uygulama): OzetBagi => {
-    if (ozet.durum === 'yukleniyor') return { durum: 'yukleniyor' };
-    if (ozet.durum === 'hata') return { durum: 'hata', sebep: ozet.sebep };
+    if (ozet.durum === 'yukleniyor') {
+      return { durum: 'yukleniyor' };
+    }
+    if (ozet.durum === 'hata') {
+      return { durum: 'hata', sebep: ozet.sebep };
+    }
     const s = ozetSatiriBul(T.paketSatiri(u), ozet.harita);
     return s ? { durum: 'satir', satir: s } : { durum: 'satir-yok' };
   };

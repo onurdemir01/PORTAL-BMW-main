@@ -29,7 +29,7 @@ const { varsayilanSira } = require('../util/siralama.cjs');
 
 const SOURCES = {
   mw: { table: 'dbo.MWAppsInventory', label: 'JBoss uygulamalari' },
-  was: { table: 'dbo.WASAppsInventory', label: 'WAS uygulamalari' },
+  was: { table: 'dbo.WASAppsInventory', label: 'WAS uygulamalari' }
 };
 
 const ENVS = ['DEV', 'TEST', 'QA', 'PROD'];
@@ -46,15 +46,19 @@ const COLUMN_ENV_GROUP = {
   QA: ['QA'],
   // ODM/Alpha ad kuralinin disinda; celiski uretmesinler.
   ODM: null,
-  Alpha: null,
+  Alpha: null
 };
 
 function parseApp(app) {
   const m = /^(.*)-([A-Za-z])$/.exec(app);
-  if (!m) return { base: app, env: 'PROD', standard: true, reason: null };
+  if (!m) {
+    return { base: app, env: 'PROD', standard: true, reason: null };
+  }
 
   const [, base, letter] = m;
-  if (SUFFIX_ENV[letter]) return { base, env: SUFFIX_ENV[letter], standard: true, reason: null };
+  if (SUFFIX_ENV[letter]) {
+    return { base, env: SUFFIX_ENV[letter], standard: true, reason: null };
+  }
 
   const upper = letter.toUpperCase();
   if (SUFFIX_ENV[upper]) {
@@ -82,7 +86,7 @@ function registerAppEnvs(router) {
       const src = SOURCES[key];
 
       const rs = await query(
-        `SELECT app, env, host, domain FROM ${src.table} WHERE app IS NOT NULL AND app <> ''`,
+        `SELECT app, env, host, domain FROM ${src.table} WHERE app IS NOT NULL AND app <> ''`
       );
       const raw = rs.recordset || [];
 
@@ -97,7 +101,9 @@ function registerAppEnvs(router) {
 
       for (const r of raw) {
         const app = String(r.app || '').trim();
-        if (!app) continue;
+        if (!app) {
+          continue;
+        }
         const host = String(r.host || '').trim();
         const envCol = String(r.env || '').trim();
 
@@ -109,7 +115,7 @@ function registerAppEnvs(router) {
             app,
             reason: `Ortam sözcüğüyle biten ad: ${wordHit[0]}`,
             hosts: new Set(),
-            envColumn: new Set(),
+            envColumn: new Set()
           };
           e.hosts.add(host);
           e.envColumn.add(envCol);
@@ -119,7 +125,7 @@ function registerAppEnvs(router) {
             app,
             reason: p.reason,
             hosts: new Set(),
-            envColumn: new Set(),
+            envColumn: new Set()
           };
           e.hosts.add(host);
           e.envColumn.add(envCol);
@@ -128,11 +134,17 @@ function registerAppEnvs(router) {
 
         // Ortami cozulemeyen adlar matrise girmez - uydurma bir kutuya koymak, matrisi
         // yanlis doldurmak olurdu.
-        if (!p.env) continue;
+        if (!p.env) {
+          continue;
+        }
 
-        if (!apps.has(p.base)) apps.set(p.base, { base: p.base, envs: {} });
+        if (!apps.has(p.base)) {
+          apps.set(p.base, { base: p.base, envs: {} });
+        }
         const entry = apps.get(p.base);
-        if (!entry.envs[p.env]) entry.envs[p.env] = { hosts: new Set(), rows: 0 };
+        if (!entry.envs[p.env]) {
+          entry.envs[p.env] = { hosts: new Set(), rows: 0 };
+        }
         entry.envs[p.env].hosts.add(host);
         entry.envs[p.env].rows++;
 
@@ -146,7 +158,7 @@ function registerAppEnvs(router) {
           const u = outOfScope.get(envCol) || {
             envColumn: envCol,
             apps: new Set(),
-            known: group === null,
+            known: group === null
           };
           u.apps.add(app);
           outOfScope.set(envCol, u);
@@ -156,7 +168,7 @@ function registerAppEnvs(router) {
             base: p.base,
             nameEnv: p.env,
             envColumn: envCol,
-            hosts: new Set(),
+            hosts: new Set()
           };
           c.hosts.add(host);
           conflicts.set(app, c);
@@ -180,7 +192,9 @@ function registerAppEnvs(router) {
       // En sik eksik-ortam desenleri (SPA tarafindaki ile ayni fikir).
       const patternMap = new Map();
       for (const r of rows) {
-        if (!r.missing.length) continue;
+        if (!r.missing.length) {
+          continue;
+        }
         const k = r.missing.join(',');
         patternMap.set(k, (patternMap.get(k) || 0) + 1);
       }
@@ -205,7 +219,7 @@ function registerAppEnvs(router) {
             app: e.app,
             reason: e.reason,
             hosts: [...e.hosts].sort(sortTr),
-            envColumn: [...e.envColumn].filter(Boolean).sort(varsayilanSira),
+            envColumn: [...e.envColumn].filter(Boolean).sort(varsayilanSira)
           }))
           .sort((a, b) => a.app.localeCompare(b.app, 'tr')),
         conflicts: [...conflicts.values()]
@@ -213,7 +227,7 @@ function registerAppEnvs(router) {
           .sort((a, b) => a.app.localeCompare(b.app, 'tr')),
         outOfScopeEnvColumns: [...outOfScope.values()]
           .map((u) => ({ envColumn: u.envColumn, appCount: u.apps.size, known: u.known }))
-          .sort((a, b) => b.appCount - a.appCount),
+          .sort((a, b) => b.appCount - a.appCount)
       });
     } catch (err) {
       res

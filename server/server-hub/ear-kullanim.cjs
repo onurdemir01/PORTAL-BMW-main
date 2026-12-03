@@ -34,21 +34,30 @@ const pozitif = (v) =>
 
 /** Tarama zamani (ISO / ms) -> ms; okunamazsa null. */
 function taramaMs(t) {
-  if (t == null || t === '') return null;
-  if (typeof t === 'number') return Number.isFinite(t) ? t : null;
+  if (t == null || t === '') {
+    return null;
+  }
+  if (typeof t === 'number') {
+    return Number.isFinite(t) ? t : null;
+  }
   const s = String(t);
   const ms = Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(s) || !/T/.test(s) ? s : `${s}Z`);
   return Number.isFinite(ms) ? ms : null;
 }
 
 function olculemediNedeni(k, gelecek, digerSayi, sahipBilinmiyor) {
-  if (gelecek) return 'son yazma tarama anından ileri tarihli (saat kayması?) — kanıt sayılmaz';
-  if (k.durum === 'YOK' && k.hidepid)
+  if (gelecek) {
+    return 'son yazma tarama anından ileri tarihli (saat kayması?) — kanıt sayılmaz';
+  }
+  if (k.durum === 'YOK' && k.hidepid) {
     return `hidepid=${String(k.hidepid).slice(0, 16)}: diğer kullanıcıların süreçleri görünmüyor`;
-  if (digerSayi)
+  }
+  if (digerSayi) {
     return `uygulama hesabına ait ${digerSayi} süreç izin yüzünden okunamadı; dizini kullanıyor olabilir`;
-  if (sahipBilinmiyor)
+  }
+  if (sahipBilinmiyor) {
     return `${pozitif(k.okunamayan)} süreç okunamadı ve sahipleri bu tarayıcı sürümünde ayrılmadı`;
+  }
   return String(k.not || k.durum || '').slice(0, 200);
 }
 
@@ -74,7 +83,7 @@ function kullanimKaniti(k, tarama, simdi = Date.now()) {
       metin: '',
       neden: 'tarama kullanım ölçmeyen eski tarayıcıyla yapıldı',
       kor: '',
-      cozum: COZUM_YENIDEN_TARA,
+      cozum: COZUM_YENIDEN_TARA
     };
   }
   const ref = taramaMs(tarama) ?? simdi;
@@ -85,14 +94,17 @@ function kullanimKaniti(k, tarama, simdi = Date.now()) {
   const gelecek = sonMs != null && sonMs - ref > GELECEK_PAY_MS;
   const yakin = sonMs != null && !gelecek && ref - sonMs <= KULLANIM_YAZMA_GUN * GUN_MS;
   const parcalar = [];
-  if (surecVar)
+  if (surecVar) {
     parcalar.push(
       `süreç: ${surecler
         .slice(0, 3)
         .map((p) => `${String(p.comm || '?')} pid ${pozitif(p.pid)} [${String(p.nasil || '?')}]`)
-        .join(', ')}${surecler.length > 3 ? ' +' + (surecler.length - 3) : ''}`,
+        .join(', ')}${surecler.length > 3 ? ' +' + (surecler.length - 3) : ''}`
     );
-  if (sonMs != null) parcalar.push(`son yazma: ${kurumZamanMetni(sonMs)}`);
+  }
+  if (sonMs != null) {
+    parcalar.push(`son yazma: ${kurumZamanMetni(sonMs)}`);
+  }
   const aktif = surecVar || yakin;
   const gizli = k.durum === 'YOK' && Boolean(k.hidepid);
   const okunamayan = pozitif(k.okunamayan);
@@ -111,7 +123,7 @@ function kullanimKaniti(k, tarama, simdi = Date.now()) {
       !aktif && !olculemedi && okunamayan
         ? `${okunamayan} root / sistem hesabı süreci izin yüzünden yalnız komut satırından denetlendi`
         : '',
-    cozum: olculemedi && digerSayi != null && !gelecek && !gizli ? COZUM_DIGER : COZUM_YENIDEN_TARA,
+    cozum: olculemedi && digerSayi != null && !gelecek && !gizli ? COZUM_DIGER : COZUM_YENIDEN_TARA
   };
 }
 
@@ -120,5 +132,5 @@ module.exports = {
   GELECEK_PAY_MS,
   OLCULEMEDI_EKI,
   kullanimKaniti,
-  taramaMs,
+  taramaMs
 };

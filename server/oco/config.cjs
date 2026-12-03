@@ -43,7 +43,7 @@ function getConfig() {
     pollIntervalSeconds: (() => {
       const v = Number(process.env.OCO_POLL_INTERVAL_SECONDS);
       return Number.isFinite(v) && v > 0 ? v : 30;
-    })(),
+    })()
   };
 }
 

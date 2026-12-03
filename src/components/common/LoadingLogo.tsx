@@ -11,7 +11,7 @@ export function LoadingLogo({
   label = 'Yükleniyor…',
   hint,
   hintAfterSec = 20,
-  compact = false,
+  compact = false
 }: {
   label?: string;
   hint?: string;

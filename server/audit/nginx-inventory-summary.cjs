@@ -37,9 +37,13 @@ function distribution(rows, field, mapper) {
  */
 function toGiB(v) {
   const m = /^([\d.]+)\s*([KMGT])i?B?$/i.exec(String(v || '').trim());
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const n = Number.parseFloat(m[1]);
-  if (!Number.isFinite(n)) return null;
+  if (!Number.isFinite(n)) {
+    return null;
+  }
   const mult = { k: 1 / 1048576, m: 1 / 1024, g: 1, t: 1024 }[m[2].toLowerCase()];
   return n * mult;
 }
@@ -74,8 +78,12 @@ function summarizeNginxInventory(recordset) {
   // 2026-11-30: kalip disi adlar icin genel harf kurali (envOfHostGenel; ..CNOP01 -> PROD).
   const { envOfHostGenel: envOfHost, UNKNOWN_ENV } = require('./nginx-hosts.cjs');
   const toBucket = (e) => {
-    if (e === 'PROD') return 'production';
-    if (e === UNKNOWN_ENV) return null;
+    if (e === 'PROD') {
+      return 'production';
+    }
+    if (e === UNKNOWN_ENV) {
+      return null;
+    }
     return 'non-production';
   };
   let envCorrected = 0;
@@ -84,21 +92,25 @@ function summarizeNginxInventory(recordset) {
     const envRaw = norm(r.env);
     const byName = toBucket(envOfHost(hostname));
     const env = byName || envRaw;
-    if (byName && envRaw && byName !== envRaw) envCorrected++;
+    if (byName && envRaw && byName !== envRaw) {
+      envCorrected++;
+    }
     return {
       ...r,
       hostname,
       env,
       envRaw,
       envByName: envOfHost(hostname),
-      location: norm(r.location),
+      location: norm(r.location)
     };
   });
 
   // -- ORTAM: env x location kirilimi ---------------------------------------
   const envMap = new Map();
   for (const r of rows) {
-    if (!envMap.has(r.env)) envMap.set(r.env, { env: r.env, hosts: 0, locations: new Map() });
+    if (!envMap.has(r.env)) {
+      envMap.set(r.env, { env: r.env, hosts: 0, locations: new Map() });
+    }
     const e = envMap.get(r.env);
     e.hosts += 1;
     e.locations.set(r.location, (e.locations.get(r.location) || 0) + 1);
@@ -109,7 +121,7 @@ function summarizeNginxInventory(recordset) {
       hosts: e.hosts,
       locations: [...e.locations.entries()]
         .map(([location, hosts]) => ({ location, hosts }))
-        .sort((a, b) => b.hosts - a.hosts || a.location.localeCompare(b.location)),
+        .sort((a, b) => b.hosts - a.hosts || a.location.localeCompare(b.location))
     }))
     .sort((a, b) => b.hosts - a.hosts || a.env.localeCompare(b.env));
 
@@ -118,7 +130,9 @@ function summarizeNginxInventory(recordset) {
   const svcMap = new Map();
   for (const r of rows) {
     for (const s of new Set(splitServices(r.services))) {
-      if (!svcMap.has(s)) svcMap.set(s, { service: s, hosts: new Set(), envs: new Set() });
+      if (!svcMap.has(s)) {
+        svcMap.set(s, { service: s, hosts: new Set(), envs: new Set() });
+      }
       svcMap.get(s).hosts.add(r.hostname);
       svcMap.get(s).envs.add(r.env);
     }
@@ -131,7 +145,7 @@ function summarizeNginxInventory(recordset) {
       service: s.service,
       hosts: s.hosts.size,
       envs: [...s.envs].sort(varsayilanSira),
-      hostnames: [...s.hosts].sort(varsayilanSira),
+      hostnames: [...s.hosts].sort(varsayilanSira)
     }))
     .sort((a, b) => b.hosts - a.hosts || a.service.localeCompare(b.service));
   // LISTESI TOPLANMAYAN SUNUCULAR: nginx_metadata betigi 5'ten fazla service'i olan sunucuda
@@ -155,7 +169,7 @@ function summarizeNginxInventory(recordset) {
       cpuTotal: rows.reduce((a, r) => a + (Number.parseInt(r.cpu, 10) || 0), 0),
       memory: sumGiB(rows, 'memory'),
       diskNginx: sumGiB(rows, 'disk_usr_nginx'),
-      diskWebLog: sumGiB(rows, 'disk_web_log'),
+      diskWebLog: sumGiB(rows, 'disk_web_log')
     },
     byEnv,
     byService,
@@ -166,7 +180,7 @@ function summarizeNginxInventory(recordset) {
       os: distribution(rows, 'os'),
       kernel: distribution(rows, 'kernel'),
       architecture: distribution(rows, 'architecture'),
-      metadata: distribution(rows, 'metadata_version'),
+      metadata: distribution(rows, 'metadata_version')
     },
     resources: {
       cpu: distribution(rows, 'cpu'),
@@ -174,13 +188,13 @@ function summarizeNginxInventory(recordset) {
       diskNginx: distribution(rows, 'disk_usr_nginx'),
       diskWebLog: distribution(rows, 'disk_web_log'),
       configCount: distribution(rows, 'config_count'),
-      serviceCount: distribution(rows, 'service_count'),
+      serviceCount: distribution(rows, 'service_count')
     },
     other: {
       domain: distribution(rows, 'domain'),
       subnet: distribution(rows, 'subnet'),
-      nginxUser: distribution(rows, 'nginx_user'),
-    },
+      nginxUser: distribution(rows, 'nginx_user')
+    }
   };
 }
 
@@ -189,5 +203,5 @@ module.exports = {
   _distribution: distribution,
   _toGiB: toGiB,
   _splitServices: splitServices,
-  _UNKNOWN: UNKNOWN,
+  _UNKNOWN: UNKNOWN
 };

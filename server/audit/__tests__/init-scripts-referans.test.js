@@ -47,6 +47,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const path = require('node:path');
+const { iceriyor } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const SERVER = path.join(__dirname, '..', '..');
 function sahteModul(rel, exportsObj) {
@@ -57,7 +58,7 @@ function sahteModul(rel, exportsObj) {
     loaded: true,
     exports: exportsObj,
     children: [],
-    paths: [],
+    paths: []
   };
 }
 const gec = (_req, _res, next) => next();
@@ -68,7 +69,9 @@ function norm(s) {
     .replace(/\r/g, '')
     .split('\n')
     .map((l) => l.replace(/[ \t]+$/, ''));
-  while (lines.length && lines[lines.length - 1] === '') lines.pop();
+  while (lines.length && lines[lines.length - 1] === '') {
+    lines.pop();
+  }
   return lines.map((l) => l + '\n').join('');
 }
 const APP =
@@ -77,7 +80,7 @@ const V = {
   repo: APP,
   nl: APP + '\n',
   crlf: (APP + '\n').replace(/\n/g, '\r\n'),
-  real: (APP + '\n').replace('oneshot', 'simple'),
+  real: (APP + '\n').replace('oneshot', 'simple')
 };
 const SH = '#!/bin/bash\necho start\n';
 const SH_CRLF = SH.replace(/\n/g, '\r\n');
@@ -92,34 +95,48 @@ function satir(host, app, start) {
   return {
     host,
     appdomain_service: app ? fp(app).raw : null,
-    start_sh: start ? fp(start).raw : null,
+    start_sh: start ? fp(start).raw : null
   };
 }
 
 async function query(text, params) {
   const t = String(text);
-  if (DB && DB.sorgular) DB.sorgular.push(t);
+  if (DB && DB.sorgular) {
+    DB.sorgular.push(t);
+  }
   const p = Object.fromEntries((params || []).map((x) => [x.name, x.value]));
   if (t.includes('MAX(load_date)')) {
-    if (!t.includes('FROM dbo.InitScriptsInventory')) throw new Error('load_date yanlis tablodan');
-    if (DB.ageThrow) throw new Error('yas sorgusu dustu');
+    if (!t.includes('FROM dbo.InitScriptsInventory')) {
+      throw new Error('load_date yanlis tablodan');
+    }
+    if (DB.ageThrow) {
+      throw new Error('yas sorgusu dustu');
+    }
     return rs([DB.loadDate || { t: null, m: null }]);
   }
   if (t.includes('MAX(scan_date)')) {
-    if (p.root !== DB.expectRoot && DB.expectRoot) throw new Error('scan_date kok parametresi yok');
+    if (p.root !== DB.expectRoot && DB.expectRoot) {
+      throw new Error('scan_date kok parametresi yok');
+    }
     return rs([DB.scanDate || { t: null, m: null }]);
   }
-  if (t.includes('FROM sys.columns') && t.includes("OBJECT_ID('dbo.InitScriptsInventory8')"))
+  if (t.includes('FROM sys.columns') && t.includes("OBJECT_ID('dbo.InitScriptsInventory8')")) {
     return rs((DB.cols8 || ALL_COLS).map((name) => ({ name })));
-  if (t.includes('FROM sys.columns') && t.includes("OBJECT_ID('dbo.InitScriptsInventory')"))
+  }
+  if (t.includes('FROM sys.columns') && t.includes("OBJECT_ID('dbo.InitScriptsInventory')")) {
     return rs((DB.cols || ALL_COLS).map((name) => ({ name })));
+  }
   // Sunucu geneli bolumun (kokten bagimsiz) ek tablo varlik sorgusu
   if (t.includes("OBJECT_ID('dbo.InitScriptsDetail') AS hwd")) {
-    if (DB.sgThrow) throw new Error('sunucu geneli ayrinti dustu');
+    if (DB.sgThrow) {
+      throw new Error('sunucu geneli ayrinti dustu');
+    }
     return rs([{ hwd: DB.detail ? 1 : null, hwr: DB.refs ? 1 : null }]);
   }
   if (t.includes("OBJECT_ID('dbo.InitScriptsDetail') AS d")) {
-    if (DB.extrasThrow) throw new Error('detay sorgusu dustu');
+    if (DB.extrasThrow) {
+      throw new Error('detay sorgusu dustu');
+    }
     return rs([{ d: DB.detail ? 1 : null, r: DB.refs ? 1 : null }]);
   }
   // Sorgu hangi suzgeci yaziyorsa sahte DB o suzgeci uygular (kok ya da dosya adlari).
@@ -133,24 +150,30 @@ async function query(text, params) {
     return rs((DB.detail || []).filter(suz));
   }
   if (t.includes('FROM dbo.InitScriptsReference')) {
-    if (DB.refThrow) throw new Error('referans sorgusu dustu');
+    if (DB.refThrow) {
+      throw new Error('referans sorgusu dustu');
+    }
     const refs = (DB.refs || []).filter(suz);
     // SQL ORDER BY'in esi: sorgu siralamiyorsa sahte DB de siralamaz (girdi sirasi).
     if (/ORDER BY script, norm_sha512/.test(t)) {
       refs.sort(
-        (a, b) => a.script.localeCompare(b.script) || a.norm_sha512.localeCompare(b.norm_sha512),
+        (a, b) => a.script.localeCompare(b.script) || a.norm_sha512.localeCompare(b.norm_sha512)
       );
     }
     return rs(refs);
   }
-  if (t.includes('FROM dbo.InitScriptsInventory8')) return rs(DB.rows8 || []);
-  if (t.includes('FROM dbo.InitScriptsInventory')) return rs(DB.rows || []);
+  if (t.includes('FROM dbo.InitScriptsInventory8')) {
+    return rs(DB.rows8 || []);
+  }
+  if (t.includes('FROM dbo.InitScriptsInventory')) {
+    return rs(DB.rows || []);
+  }
   return rs([]);
 }
 sahteModul('inventory/mssql.cjs', {
   query,
   queryLong: query,
-  sql: new Proxy({}, { get: () => 'tip' }),
+  sql: new Proxy({}, { get: () => 'tip' })
 });
 sahteModul('auth/index.cjs', { requireAuth: gec, requireAdmin: gec, getRequestUser: () => null });
 sahteModul('auth/visibility.cjs', { requireVisiblePrefix: () => gec, requireVisible: () => gec });
@@ -192,13 +215,21 @@ function kokteAppdomainYok(j) {
 /** Teshisteki dagilim: 30 "LF + son satir sonu", 5 depo birebir, 3 CRLF. */
 function filo() {
   const hosts = [];
-  for (let i = 0; i < 30; i++) hosts.push([`ORNL${String(i).padStart(2, '0')}`, V.nl]);
-  for (let i = 0; i < 5; i++) hosts.push([`ORREPO${i}`, V.repo]);
-  for (let i = 0; i < 3; i++) hosts.push([`ORCRLF${i}`, V.crlf]);
+  for (let i = 0; i < 30; i++) {
+    hosts.push([`ORNL${String(i).padStart(2, '0')}`, V.nl]);
+  }
+  for (let i = 0; i < 5; i++) {
+    hosts.push([`ORREPO${i}`, V.repo]);
+  }
+  for (let i = 0; i < 3; i++) {
+    hosts.push([`ORCRLF${i}`, V.crlf]);
+  }
   return hosts;
 }
 function detay(root, host, script, s, state = 'OK') {
-  if (!s) return { host, root, script, norm_sha512: null, has_cr: null, state };
+  if (!s) {
+    return { host, root, script, norm_sha512: null, has_cr: null, state };
+  }
   const f = fp(s);
   return { host, root, script, norm_sha512: f.norm, has_cr: f.cr, state };
 }
@@ -209,12 +240,12 @@ test('IR1 ekip referansi + ayrinti: bicim farki sapma degil, depo kopyasi uyumlu
     rows: hosts.map(([h, s]) => satir(h, s, SH)),
     detail: hosts.flatMap(([h, s]) => [
       detay('vhosting', h, 'appdomain.service', s),
-      detay('vhosting', h, 'start.sh', SH),
+      detay('vhosting', h, 'start.sh', SH)
     ]),
     refs: [
       { script: 'appdomain.service', raw_sha512: fp(V.repo).raw, norm_sha512: fp(V.repo).norm },
-      { script: 'start.sh', raw_sha512: fp(SH).raw, norm_sha512: fp(SH).norm },
-    ],
+      { script: 'start.sh', raw_sha512: fp(SH).raw, norm_sha512: fp(SH).norm }
+    ]
   };
   const j = await al();
   const a = sg(j);
@@ -243,14 +274,14 @@ test('IR1 ekip referansi + ayrinti: bicim farki sapma degil, depo kopyasi uyumlu
     farkli: 0,
     yok: 0,
     okunamadi: 0,
-    kokFarki: 0,
+    kokFarki: 0
   });
   assert.equal(sgSatir(a, 'ORREPO0').durum, 'ayni', 'depo birebir kopyasi uyumlu');
   assert.equal(sgSatir(a, 'ORNL00').durum, 'ayni', 'kanonik bicim uyumlu');
   const crlf = sgSatir(a, 'ORCRLF0');
   assert.deepEqual(
     [crlf.durum, crlf.kaynak, crlf.kokler, crlf.kokFarki, crlf.hash],
-    ['bicim', 'vhosting', ['vhosting'], null, fp(V.crlf).raw],
+    ['bicim', 'vhosting', ['vhosting'], null, fp(V.crlf).raw]
   );
   // Kok sekmesi artik yalniz kok dosyalarini olcer: appdomain istatistige/satira girmez.
   kokteAppdomainYok(j);
@@ -283,14 +314,14 @@ test('IR3 .sh dosyasinda CRLF: sapma degil ama ayri sayilir, tam uyumlu sayilmaz
   const hosts = [
     ['GBA1', SH],
     ['GBA2', SH],
-    ['GBA3', SH_CRLF],
+    ['GBA3', SH_CRLF]
   ];
   DB = {
     rows: hosts.map(([h, s]) => satir(h, V.nl, s)),
     detail: hosts.flatMap(([h, s]) => [
       detay('vhosting', h, 'start.sh', s),
-      detay('vhosting', h, 'appdomain.service', V.nl),
-    ]),
+      detay('vhosting', h, 'appdomain.service', V.nl)
+    ])
   };
   const j = await al();
   const s = script(j, 'start_sh');
@@ -313,18 +344,18 @@ test('IR4 gercek icerik farki sapmadir; MISSING ve UNREADABLE ayri', async () =>
       satir('GBB2', V.nl, SH),
       satir('GBB3', V.real, SH),
       satir('GBB4', null, SH),
-      satir('GBB5', null, SH),
+      satir('GBB5', null, SH)
     ],
     detail: [
       detay('vhosting', 'GBB1', 'appdomain.service', V.nl),
       detay('vhosting', 'GBB2', 'appdomain.service', V.nl),
       detay('vhosting', 'GBB3', 'appdomain.service', V.real),
       detay('vhosting', 'GBB4', 'appdomain.service', null, 'MISSING'),
-      detay('vhosting', 'GBB5', 'appdomain.service', null, 'UNREADABLE'),
+      detay('vhosting', 'GBB5', 'appdomain.service', null, 'UNREADABLE')
     ],
     refs: [
-      { script: 'appdomain.service', raw_sha512: fp(V.repo).raw, norm_sha512: fp(V.repo).norm },
-    ],
+      { script: 'appdomain.service', raw_sha512: fp(V.repo).raw, norm_sha512: fp(V.repo).norm }
+    ]
   };
   const j = await al();
   const a = sg(j);
@@ -335,11 +366,11 @@ test('IR4 gercek icerik farki sapmadir; MISSING ve UNREADABLE ayri', async () =>
   assert.equal(a.present, 3);
   assert.deepEqual(
     ['GBB1', 'GBB3', 'GBB4', 'GBB5'].map((h) => sgSatir(a, h).durum),
-    ['ayni', 'farkli', 'yok', 'okunamadi'],
+    ['ayni', 'farkli', 'yok', 'okunamadi']
   );
   assert.deepEqual(
     [a.sayilar.farkli, a.sayilar.yok, a.sayilar.okunamadi, a.sayilar.ayni],
-    [1, 1, 1, 2],
+    [1, 1, 1, 2]
   );
   kokteAppdomainYok(j);
 });
@@ -354,7 +385,7 @@ test('IR5 appdomain.service referansi iki tablodan (ayrinti varken): iki sekmede
     script: 'appdomain.service',
     norm_sha512: h,
     has_cr: 0,
-    state: 'OK',
+    state: 'OK'
   });
   const rows = [r('GBH1', X), r('GBH2', X), r('GBH3', X), r('GBH4', Y), r('GBH5', Y)];
   const rows8 = [r('GBH4', Y), r('GBH5', Y), r('GBH6', Y), r('GBH7', Y)];
@@ -363,8 +394,8 @@ test('IR5 appdomain.service referansi iki tablodan (ayrinti varken): iki sekmede
     rows8,
     detail: [
       ...rows.map((x) => d('vhosting', x.host, x.appdomain_service)),
-      ...rows8.map((x) => d('vhosting8', x.host, x.appdomain_service)),
-    ],
+      ...rows8.map((x) => d('vhosting8', x.host, x.appdomain_service))
+    ]
   };
   const j1 = await al('vhosting');
   const j8 = await al('vhosting8');
@@ -375,7 +406,7 @@ test('IR5 appdomain.service referansi iki tablodan (ayrinti varken): iki sekmede
   assert.deepEqual(
     a.rows.map((x) => x.host),
     ['GBH1', 'GBH2', 'GBH3', 'GBH4', 'GBH5', 'GBH6', 'GBH7'],
-    'iki kokte de olan sunucu (GBH4/GBH5) TEK satir',
+    'iki kokte de olan sunucu (GBH4/GBH5) TEK satir'
   );
   assert.deepEqual(sgSatir(a, 'GBH4').kokler, ['vhosting', 'vhosting8']);
   assert.equal(a.deviatingCount, 3);
@@ -409,9 +440,9 @@ test('IR15 ayni sunucu iki kokte farkli: yeni tarihli kaynak + "iki kok farkli" 
       r('GBK3', X, YENI),
       r('GBK4', X, YENI),
       r('GBK5', X, YENI),
-      r('GBK6', X, YENI),
+      r('GBK6', X, YENI)
     ],
-    rows8: [r('GBK1', Y, YENI), r('GBK2', X, ESKI), r('GBK3', Y, YENI), r('GBK4', null, YENI)],
+    rows8: [r('GBK1', Y, YENI), r('GBK2', X, ESKI), r('GBK3', Y, YENI), r('GBK4', null, YENI)]
   };
   const j1 = await al('vhosting');
   const j8 = await al('vhosting8');
@@ -439,11 +470,11 @@ test('IR15 ayni sunucu iki kokte farkli: yeni tarihli kaynak + "iki kok farkli" 
     detail: [
       { ...detay('vhosting', 'GBM1', 'appdomain.service', V.crlf), scan_date: YENI },
       { ...detay('vhosting8', 'GBM1', 'appdomain.service', V.nl), scan_date: ESKI },
-      { ...detay('vhosting', 'GBM2', 'appdomain.service', V.nl), scan_date: YENI },
+      { ...detay('vhosting', 'GBM2', 'appdomain.service', V.nl), scan_date: YENI }
     ],
     refs: [
-      { script: 'appdomain.service', raw_sha512: fp(V.repo).raw, norm_sha512: fp(V.repo).norm },
-    ],
+      { script: 'appdomain.service', raw_sha512: fp(V.repo).raw, norm_sha512: fp(V.repo).norm }
+    ]
   };
   const k1 = await al('vhosting');
   const k8 = await al('vhosting8');
@@ -451,7 +482,7 @@ test('IR15 ayni sunucu iki kokte farkli: yeni tarihli kaynak + "iki kok farkli" 
   const m1 = sgSatir(sg(k1), 'GBM1');
   assert.deepEqual(
     [m1.kaynak, m1.hash, m1.kokFarki, m1.durum, m1.tarih],
-    ['vhosting', fp(V.crlf).raw, 'bicim', 'bicim', YENI],
+    ['vhosting', fp(V.crlf).raw, 'bicim', 'bicim', YENI]
   );
 });
 
@@ -461,9 +492,9 @@ test('IR16 sunucu geneli ek tablo sorgusu duserse: bolum eski yoldan + error, ko
     rows: hosts.map(([h, s]) => satir(h, s, SH)),
     detail: hosts.flatMap(([h, s]) => [
       detay('vhosting', h, 'appdomain.service', s),
-      detay('vhosting', h, 'start.sh', SH),
+      detay('vhosting', h, 'start.sh', SH)
     ]),
-    sgThrow: true,
+    sgThrow: true
   };
   const j = await al();
   assert.match(j.sunucuGeneli.error, /sunucu geneli ayrinti dustu/);
@@ -484,7 +515,7 @@ test('IR17 kaynak secimi kenarlari: olculmemis bos yeni kayit, karisik tarih kay
     cols: [...ALL_COLS, 'load_date'],
     cols8: [...ALL_COLS, 'load_date'],
     rows: [r('ORN1', X, ESKI), r('ORN2', X, YENI), r('ORDUP', X, YENI), r('ORDUP', Y, YENI)],
-    rows8: [r('ORN1', null, YENI), r('orn2', X, YENI)],
+    rows8: [r('ORN1', null, YENI), r('orn2', X, YENI)]
   };
   const j1 = await al('vhosting');
   const j8 = await al('vhosting8');
@@ -494,13 +525,13 @@ test('IR17 kaynak secimi kenarlari: olculmemis bos yeni kayit, karisik tarih kay
   assert.deepEqual(
     [n1.kaynak, n1.hash, n1.durum, n1.kokFarki, n1.digerKaynak],
     ['vhosting', X, 'ayni', 'durum', 'vhosting8'],
-    'olculmemis bos yeni kayit dolu kaydi golgelememeli',
+    'olculmemis bos yeni kayit dolu kaydi golgelememeli'
   );
   // B7: buyuk/kucuk harf farki ayni sunucu (tek satir), ayni tabloda yinelenen satir kok farki degil
   assert.deepEqual(
     a.rows.map((x) => x.host),
     ['ORDUP', 'ORN1', 'ORN2'],
-    'ORN2/orn2 tek satir, ORDUP tek satir',
+    'ORN2/orn2 tek satir, ORDUP tek satir'
   );
   assert.deepEqual(sgSatir(a, 'ORN2').kokler, ['vhosting', 'vhosting8']);
   const dup = sgSatir(a, 'ORDUP');
@@ -513,7 +544,7 @@ test('IR17 kaynak secimi kenarlari: olculmemis bos yeni kayit, karisik tarih kay
     rows: [r('GBP1', X, ESKI), r('GBP2', X, YENI)],
     rows8: [
       { host: 'GBP1', appdomain_service: null, start_sh: null },
-      { host: 'GBP2', appdomain_service: Y, start_sh: null },
+      { host: 'GBP2', appdomain_service: Y, start_sh: null }
     ],
     detail: [
       {
@@ -523,7 +554,7 @@ test('IR17 kaynak secimi kenarlari: olculmemis bos yeni kayit, karisik tarih kay
         norm_sha512: null,
         has_cr: null,
         state: 'MISSING',
-        scan_date: YENI,
+        scan_date: YENI
       },
       {
         host: 'GBP1',
@@ -532,7 +563,7 @@ test('IR17 kaynak secimi kenarlari: olculmemis bos yeni kayit, karisik tarih kay
         norm_sha512: X,
         has_cr: 0,
         state: 'OK',
-        scan_date: ESKI,
+        scan_date: ESKI
       },
       {
         host: 'GBP2',
@@ -541,9 +572,9 @@ test('IR17 kaynak secimi kenarlari: olculmemis bos yeni kayit, karisik tarih kay
         norm_sha512: Y,
         has_cr: 0,
         state: 'OK',
-        scan_date: ESKI,
-      },
-    ],
+        scan_date: ESKI
+      }
+    ]
   };
   const k1 = await al('vhosting');
   const k8 = await al('vhosting8');
@@ -556,7 +587,7 @@ test('IR17 kaynak secimi kenarlari: olculmemis bos yeni kayit, karisik tarih kay
   assert.deepEqual(
     [p2.kaynak, p2.hash],
     ['vhosting8', Y],
-    'load_date (YENI) ile scan_date (ESKI) karsilastirilmamali: esit say -> /vhosting8',
+    'load_date (YENI) ile scan_date (ESKI) karsilastirilmamali: esit say -> /vhosting8'
   );
 
   // Ayni kaynak tarihli olculmus bos (MISSING) yeni kayit kazanir: dosya kaldirilmis.
@@ -571,7 +602,7 @@ test('IR17 kaynak secimi kenarlari: olculmemis bos yeni kayit, karisik tarih kay
         norm_sha512: null,
         has_cr: null,
         state: 'MISSING',
-        scan_date: YENI,
+        scan_date: YENI
       },
       {
         host: 'GBQ1',
@@ -580,15 +611,15 @@ test('IR17 kaynak secimi kenarlari: olculmemis bos yeni kayit, karisik tarih kay
         norm_sha512: X,
         has_cr: 0,
         state: 'OK',
-        scan_date: ESKI,
-      },
-    ],
+        scan_date: ESKI
+      }
+    ]
   };
   const q = sgSatir(sg(await al('vhosting8')), 'GBQ1');
   assert.deepEqual(
     [q.kaynak, q.hash, q.durum, q.kokFarki],
     ['vhosting8', null, 'yok', 'durum'],
-    'ayrinti (harf farkli host) MISSING + daha yeni scan_date: kaldirilmis dosya',
+    'ayrinti (harf farkli host) MISSING + daha yeni scan_date: kaldirilmis dosya'
   );
 });
 
@@ -598,15 +629,15 @@ test('IR18 sutun eksigi tablo bazinda; yalniz sunucu geneli sutunu olan kok bos 
   DB = {
     cols8: ['host', 'start_sh'],
     rows: [satir('GBR1', V.nl, SH)],
-    rows8: [satir('GBR1', null, SH)],
+    rows8: [satir('GBR1', null, SH)]
   };
   const j8 = await al('vhosting8');
   assert.ok(
     !j8.missingColumns.includes('appdomain.service'),
-    'kok sekmesi sunucu geneliyi bildirmez',
+    'kok sekmesi sunucu geneliyi bildirmez'
   );
   assert.deepEqual(j8.sunucuGeneli.missingColumns, [
-    { root: 'vhosting8', label: 'appdomain.service' },
+    { root: 'vhosting8', label: 'appdomain.service' }
   ]);
   assert.deepEqual(sgSatir(sg(j8), 'GBR1').kokler, ['vhosting']);
   const j1 = await al('vhosting');
@@ -615,7 +646,7 @@ test('IR18 sutun eksigi tablo bazinda; yalniz sunucu geneli sutunu olan kok bos 
   // B6: kok tablosunda yalniz host + appdomain_service -> kok bos, neden bos oldugu soylenir.
   DB = {
     cols: ['host', 'appdomain_service'],
-    rows: [{ host: 'GBR2', appdomain_service: fp(V.nl).raw }],
+    rows: [{ host: 'GBR2', appdomain_service: fp(V.nl).raw }]
   };
   const b = await al('vhosting');
   assert.deepEqual([b.hosts, b.scriptCount, b.scripts.length], [0, 0, 0]);
@@ -664,7 +695,9 @@ function eskiRapor(raw, scripts, majorityOverride) {
         absent.push(host);
         continue;
       }
-      if (!byHash.has(h)) byHash.set(h, []);
+      if (!byHash.has(h)) {
+        byHash.set(h, []);
+      }
       byHash.get(h).push(host);
     }
     const variants = [...byHash.entries()]
@@ -682,7 +715,7 @@ function eskiRapor(raw, scripts, majorityOverride) {
       majorityHash: majority ? majority.hash : null,
       majorityCount: majority ? majority.count : 0,
       deviatingCount: majority ? variants.slice(1).reduce((a, v) => a + v.count, 0) : 0,
-      variants,
+      variants
     };
   });
   const majorityOf =
@@ -702,7 +735,9 @@ function eskiRapor(raw, scripts, majorityOverride) {
         continue;
       }
       const maj = majorityOf.get(sc.key);
-      if (maj && val !== maj) deviations.push(sc.label);
+      if (maj && val !== maj) {
+        deviations.push(sc.label);
+      }
     }
     return {
       host: String(r.host).trim(),
@@ -711,7 +746,7 @@ function eskiRapor(raw, scripts, majorityOverride) {
       missing,
       missingCount: missing.length,
       hasCustom: !!customHash,
-      customHash,
+      customHash
     };
   });
   return { scriptStats, hostRows };
@@ -726,7 +761,7 @@ function eskiOzet(scripts, scriptStats, hostRows) {
       .reduce((a, sc) => a + sc.variantCount, 0),
     customHosts: hostRows.filter((r) => r.hasCustom).length,
     scripts: scriptStats,
-    hostRows,
+    hostRows
   };
 }
 // 2026-11-14 oncesi INIT_SCRIPTS etiketleri (git adcd3056): eski missingColumns bu listeden.
@@ -744,7 +779,7 @@ const ESKI_INIT_ETIKETLER = [
   ['exceptionList_ini', 'exceptionList.ini'],
   ['startApplicationServers_jy', 'startApplicationServers.jy'],
   ['stopApplicationServers_jy', 'stopApplicationServers.jy'],
-  ['startCustom_sh', 'startCustom.sh'],
+  ['startCustom_sh', 'startCustom.sh']
 ];
 function eskiYanit(rows, scripts) {
   const g = rows.filter((r) => !/^[A-Z]{2}(?:EVM|PRV)/i.test(r.host));
@@ -760,9 +795,15 @@ function eskiYanit(rows, scripts) {
 }
 /** Yeni yanittan yalniz ESKI yanitta olan alanlari secer (ek alanlar serbest). */
 function eskiAlanlar(yeni, eski) {
-  if (yeni === null || typeof yeni !== 'object') return yeni;
-  if (Array.isArray(yeni)) return yeni.map((x, i) => eskiAlanlar(x, eski && eski[i]));
-  if (!eski || typeof eski !== 'object') return yeni;
+  if (yeni === null || typeof yeni !== 'object') {
+    return yeni;
+  }
+  if (Array.isArray(yeni)) {
+    return yeni.map((x, i) => eskiAlanlar(x, eski && eski[i]));
+  }
+  if (!eski || typeof eski !== 'object') {
+    return yeni;
+  }
   return Object.fromEntries(Object.keys(eski).map((k) => [k, eskiAlanlar(yeni[k], eski[k])]));
 }
 
@@ -774,7 +815,7 @@ test('IR2b eski veri BIREBIR eski algoritma (ozel sunucular, eksik, startCustom,
   const SC = [
     { key: 'start_sh', label: 'start.sh' },
     { key: 'functions_sh', label: 'functions.sh' },
-    { key: 'startCustom_sh', label: 'startCustom.sh', perServer: true },
+    { key: 'startCustom_sh', label: 'startCustom.sh', perServer: true }
   ];
   const h = (c) => c.repeat(128);
   // functions.sh: ozel kumenin kendi cogunlugu (z) genelinkinden (f) farkli - eski kod ozel
@@ -785,57 +826,57 @@ test('IR2b eski veri BIREBIR eski algoritma (ozel sunucular, eksik, startCustom,
       appdomain_service: h('a'),
       start_sh: h('s'),
       functions_sh: h('f'),
-      startCustom_sh: h('1'),
+      startCustom_sh: h('1')
     },
     {
       host: 'ORA02',
       appdomain_service: h('a'),
       start_sh: h('s'),
       functions_sh: null,
-      startCustom_sh: null,
+      startCustom_sh: null
     },
     {
       host: 'ORA03',
       appdomain_service: h('b'),
       start_sh: h('s'),
       functions_sh: h('f'),
-      startCustom_sh: h('2'),
+      startCustom_sh: h('2')
     },
     {
       host: 'ORA04',
       appdomain_service: h('b'),
       start_sh: h('t'),
       functions_sh: h('g'),
-      startCustom_sh: null,
+      startCustom_sh: null
     },
     {
       host: 'ORA05',
       appdomain_service: h('a'),
       start_sh: null,
       functions_sh: null,
-      startCustom_sh: null,
+      startCustom_sh: null
     },
     {
       host: 'OREVM01',
       appdomain_service: h('b'),
       start_sh: h('t'),
       functions_sh: null,
-      startCustom_sh: h('3'),
+      startCustom_sh: h('3')
     },
     {
       host: 'OREVM02',
       appdomain_service: h('b'),
       start_sh: h('t'),
       functions_sh: h('z'),
-      startCustom_sh: null,
+      startCustom_sh: null
     },
     {
       host: 'ORPRV01',
       appdomain_service: h('a'),
       start_sh: h('s'),
       functions_sh: h('z'),
-      startCustom_sh: null,
-    },
+      startCustom_sh: null
+    }
   ];
   for (const root of ['vhosting', 'vhosting8']) {
     const sorgular = [];
@@ -861,30 +902,30 @@ test('IR2b eski veri BIREBIR eski algoritma (ozel sunucular, eksik, startCustom,
     assert.deepEqual(
       eskiAlanlar(a, eg.scriptStats[0]),
       eg.scriptStats[0],
-      `${root}: sunucu geneli`,
+      `${root}: sunucu geneli`
     );
     const eo = eskiRapor(
       ozelSatir,
       [APP_SC],
-      new Map([[APP_SC.key, eg.scriptStats[0].majorityHash]]),
+      new Map([[APP_SC.key, eg.scriptStats[0].majorityHash]])
     );
     assert.deepEqual(eskiAlanlar(a.special, eo.scriptStats[0]), eo.scriptStats[0]);
     assert.deepEqual(
       a.rows.map((x) => [x.host, x.durum]),
       eg.hostRows.map((h) => [
         h.host,
-        h.deviationCount ? 'farkli' : h.missingCount ? 'yok' : 'ayni',
-      ]),
+        h.deviationCount ? 'farkli' : h.missingCount ? 'yok' : 'ayni'
+      ])
     );
     // Oteki kokun tablosundan YALNIZ host + sunucu geneli sutun okunur (kok dosyalari degil).
     const oteki = root === 'vhosting' ? 'dbo.InitScriptsInventory8' : 'dbo.InitScriptsInventory';
     const otekiOkuma = sorgular.filter((t) =>
-      new RegExp(`^\\s*SELECT host\\b.*FROM ${oteki}\\s*$`).test(t),
+      new RegExp(`^\\s*SELECT host\\b.*FROM ${oteki}\\s*$`).test(t)
     );
     assert.deepEqual(
       otekiOkuma,
       [`SELECT host, appdomain_service FROM ${oteki}`],
-      `${root}: ${otekiOkuma}`,
+      `${root}: ${otekiOkuma}`
     );
   }
 });
@@ -895,17 +936,17 @@ test('IR6 OREVM/ORPRV genel envanterin ekip referansina gore olculur', async () 
       satir('ORN1', V.nl, SH),
       satir('ORN2', V.nl, SH),
       satir('OREVM01', V.repo, SH),
-      satir('ORPRV01', V.real, SH),
+      satir('ORPRV01', V.real, SH)
     ],
     detail: [
       detay('vhosting', 'ORN1', 'appdomain.service', V.nl),
       detay('vhosting', 'ORN2', 'appdomain.service', V.nl),
       detay('vhosting', 'OREVM01', 'appdomain.service', V.repo),
-      detay('vhosting', 'ORPRV01', 'appdomain.service', V.real),
+      detay('vhosting', 'ORPRV01', 'appdomain.service', V.real)
     ],
     refs: [
-      { script: 'appdomain.service', raw_sha512: fp(V.repo).raw, norm_sha512: fp(V.repo).norm },
-    ],
+      { script: 'appdomain.service', raw_sha512: fp(V.repo).raw, norm_sha512: fp(V.repo).norm }
+    ]
   };
   const j = await al();
   assert.ok(j.special);
@@ -913,7 +954,7 @@ test('IR6 OREVM/ORPRV genel envanterin ekip referansina gore olculur', async () 
   assert.deepEqual(
     a.rows.map((r) => r.host),
     ['ORN1', 'ORN2'],
-    'ozel sunucular genel satirlarda yok',
+    'ozel sunucular genel satirlarda yok'
   );
   const s = a.special;
   assert.equal(s.referenceSource, 'ekip');
@@ -939,12 +980,12 @@ test('IR8 verinin yasi: load_date > scan_date > bilinmiyor', async () => {
   DB = {
     rows,
     cols: [...ALL_COLS, 'load_date'],
-    loadDate: { t: '2026-11-11 03:00:00', m: 3 * 1440 + 30 },
+    loadDate: { t: '2026-11-11 03:00:00', m: 3 * 1440 + 30 }
   };
   let j = await al();
   assert.deepEqual(
     [j.loadedAt, j.ageDays, j.ageMinutes, j.ageSource],
-    ['2026-11-11 03:00:00', 3, 3 * 1440 + 30, 'load_date'],
+    ['2026-11-11 03:00:00', 3, 3 * 1440 + 30, 'load_date']
   );
 
   // load_date sutunu yok (eski loader) ama ayrinti tablosu var -> scan_date
@@ -952,7 +993,7 @@ test('IR8 verinin yasi: load_date > scan_date > bilinmiyor', async () => {
     rows,
     detail: [detay('vhosting', 'GBY1', 'appdomain.service', V.nl)],
     scanDate: { t: '2026-11-14 01:00:00', m: 90 },
-    expectRoot: 'vhosting',
+    expectRoot: 'vhosting'
   };
   j = await al();
   assert.deepEqual([j.loadedAt, j.ageDays, j.ageSource], ['2026-11-14 01:00:00', 0, 'scan_date']);
@@ -979,34 +1020,34 @@ test('IR9 istemci: veri yasi seridi, yas bilinmiyorsa uyari, bicim/CRLF/okunamaz
   const fs = require('node:fs');
   const page = fs.readFileSync(
     path.join(SERVER, '..', 'src', 'components', 'DenetimPage.tsx'),
-    'utf8',
+    'utf8'
   );
   const tek = page.replace(/\s+/g, ' ');
   assert.ok(
     tek.includes(
-      '{data && data.ageSource !== undefined && <InitDataAge data={data} job={meta.job} />}',
+      '{data && data.ageSource !== undefined && <InitDataAge data={data} job={meta.job} />}'
     ),
-    'yas seridi cizilmiyor',
+    'yas seridi cizilmiyor'
   );
   assert.match(page, /const INIT_STALE_DAYS = 2;/);
   assert.match(
     page,
-    /const old = known && \(minutes \?\? \(days as number\) \* 1440\) > INIT_STALE_DAYS \* 1440;/,
+    /const old = known && \(minutes \?\? \(days as number\) \* 1440\) > INIT_STALE_DAYS \* 1440;/
   );
   assert.match(page, /const stale = !known \|\| old;/);
   assert.match(
     tek,
     /<b>\s*Veri \{days\} gün önce yüklendi — <code>\{job\}<\/code> işi çalışmıyor olabilir\.\s*<\/b>/,
-    '2 gunden eski veri uyarisi yok',
+    '2 gunden eski veri uyarisi yok'
   );
   assert.ok(
     tek.includes(
-      "{data.detailAvailable ? 'Yalnız boşluk/satır sonu farkı olan kopyalar sapma sayılmaz.'",
+      "{data.detailAvailable ? 'Yalnız boşluk/satır sonu farkı olan kopyalar sapma sayılmaz.'"
     ),
-    'eski veride bicim farki iddiasi yapilmamali',
+    'eski veride bicim farki iddiasi yapilmamali'
   );
   assert.ok(
-    page.includes('Verinin yaşı bilinmiyor (eski yükleyici); sonuçlar güncel olmayabilir.'),
+    page.includes('Verinin yaşı bilinmiyor (eski yükleyici); sonuçlar güncel olmayabilir.')
   );
   for (const alan of [
     '(h.formatOnly || []).map(',
@@ -1014,7 +1055,7 @@ test('IR9 istemci: veri yasi seridi, yas bilinmiyorsa uyari, bicim/CRLF/okunamaz
     '(h.unreadable || []).map(',
     'sc.crlfHosts!.slice(0, 40)',
     'sc.unreadableHosts!.slice(0, 40)',
-    'v.rawVariants!.map(',
+    'v.rawVariants!.map('
   ]) {
     assert.ok(page.includes(alan), `${alan} ekranda gosterilmiyor`);
   }
@@ -1026,12 +1067,12 @@ test('IR10 kismi ek tablo hatasi: ayrinti okundu ama referans dustu -> tamamen e
     rows: hosts.map(([h, s]) => satir(h, s, SH)),
     detail: hosts.flatMap(([h, s]) => [
       detay('vhosting', h, 'appdomain.service', s),
-      detay('vhosting', h, 'start.sh', SH),
+      detay('vhosting', h, 'start.sh', SH)
     ]),
     refs: [
-      { script: 'appdomain.service', raw_sha512: fp(V.repo).raw, norm_sha512: fp(V.repo).norm },
+      { script: 'appdomain.service', raw_sha512: fp(V.repo).raw, norm_sha512: fp(V.repo).norm }
     ],
-    refThrow: true,
+    refThrow: true
   };
   const j = await al();
   assert.match(j.extrasError, /referans sorgusu dustu/);
@@ -1044,7 +1085,7 @@ test('IR10 kismi ek tablo hatasi: ayrinti okundu ama referans dustu -> tamamen e
   assert.deepEqual(
     [a.variantCount, a.deviatingCount, a.formatOnlyCount],
     [3, 8, 0],
-    'eski yol (ham + cogunluk)',
+    'eski yol (ham + cogunluk)'
   );
 });
 
@@ -1058,8 +1099,8 @@ test('IR11 ayrinti satiri eksik kopya ayni ham hash uzerinden normu alir: tek su
       .filter(([h]) => !/^ORCRLF[12]$/.test(h))
       .flatMap(([h, s]) => [
         detay('vhosting', h, 'appdomain.service', s),
-        detay('vhosting', h, 'start.sh', SH),
-      ]),
+        detay('vhosting', h, 'start.sh', SH)
+      ])
   };
   const j = await al();
   const a = sg(j);
@@ -1075,7 +1116,7 @@ test('IR12 startCustom.sh CRLF: script ve sunucu satiri tutarli', async () => {
   const C = ['host', 'appdomain_service', 'startCustom_sh'];
   const rows = [
     { host: 'GBC1', appdomain_service: fp(V.nl).raw, startCustom_sh: fp(SH_CRLF).raw },
-    { host: 'GBC2', appdomain_service: fp(V.nl).raw, startCustom_sh: fp(SH).raw },
+    { host: 'GBC2', appdomain_service: fp(V.nl).raw, startCustom_sh: fp(SH).raw }
   ];
   DB = {
     rows,
@@ -1084,8 +1125,8 @@ test('IR12 startCustom.sh CRLF: script ve sunucu satiri tutarli', async () => {
       detay('vhosting', 'GBC1', 'appdomain.service', V.nl),
       detay('vhosting', 'GBC2', 'appdomain.service', V.nl),
       detay('vhosting', 'GBC1', 'startCustom.sh', SH_CRLF),
-      detay('vhosting', 'GBC2', 'startCustom.sh', SH),
-    ],
+      detay('vhosting', 'GBC2', 'startCustom.sh', SH)
+    ]
   };
   const j = await al();
   const c = script(j, 'startCustom_sh');
@@ -1104,8 +1145,8 @@ test('IR13 referans tablosunda cift satir: sirali ilk kazanir', async () => {
     // girdi sirasi: buyuk once - sorgu siralamazsa ya da son kazanirsa sonuc degisir
     refs: [
       { script: 'appdomain.service', raw_sha512: buyuk.raw, norm_sha512: buyuk.norm },
-      { script: 'appdomain.service', raw_sha512: kucuk.raw, norm_sha512: kucuk.norm },
-    ],
+      { script: 'appdomain.service', raw_sha512: kucuk.raw, norm_sha512: kucuk.norm }
+    ]
   };
   const j = await al();
   assert.equal(sg(j).referenceNorm, kucuk.norm);
@@ -1115,33 +1156,33 @@ test('IR14 istemci: eski veri/Deployment gorunumu korunur, yaniltici "sapma sayi
   const fs = require('node:fs');
   const page = fs.readFileSync(
     path.join(SERVER, '..', 'src', 'components', 'DenetimPage.tsx'),
-    'utf8',
+    'utf8'
   );
   const tek = page.replace(/\s+/g, ' ');
-  const var_ = (s, m) => assert.ok(tek.includes(s), m || s);
+  const var_ = (s, m) => assert.ok(iceriyor(tek, s), m || s);
   var_("const ekipVar = shown?.referenceSource === 'ekip' || shown?.referenceSource === 'karma';");
   var_("{ekipVar ? 'Referans' : 'Çoğunluk'}", 'eski veride baslik Cogunluk kalmali');
   var_(
     '{ekipVar && sc.referenceSource && !sc.perServer && (',
-    'cogunluk cipi eski veride cizilmemeli',
+    'cogunluk cipi eski veride cizilmemeli'
   );
   var_(
     "...(kind === 'init' ? ['bicim_farki', 'crlf', 'okunamayan'] : []),",
-    'Deployment sunucu CSV eski sutunlar',
+    'Deployment sunucu CSV eski sutunlar'
   );
   var_("...(kind === 'init' ? [ 'referans_kaynak',", 'Deployment script CSV eski sutunlar');
   var_(
     "{!sc.perServer && isRef ? ' — referansla aynı içerik, sapma sayılmaz:'",
-    'sapma sayilmaz yalniz referans surumunde',
+    'sapma sayilmaz yalniz referans surumunde'
   );
   assert.ok(
     !tek.includes('(satır sonu / boşluk) — sapma sayılmaz:'),
-    'kosulsuz sapma sayilmaz metni kaldi',
+    'kosulsuz sapma sayilmaz metni kaldi'
   );
   var_('const tumuSapiyor = !sc.perServer && n <= 1 && sc.deviatingCount > 0;');
   var_(
     ": tumuSapiyor ? 'bg-amber-50 text-amber-700 border-amber-200'",
-    'tum filo sapiyorken yesil',
+    'tum filo sapiyorken yesil'
   );
   // 2026-11-16: sunucu geneli dosya kok tablosunda degil, kokten bagimsiz ust bolumde
   var_('{sunucuGeneli && <InitSunucuGeneli data={sunucuGeneli} />}', 'sunucu geneli bolum yok');
@@ -1149,6 +1190,6 @@ test('IR14 istemci: eski veri/Deployment gorunumu korunur, yaniltici "sapma sayi
   assert.ok(!tek.includes('sc.hostWide'), 'kok tablosunda sunucu geneli cipi kaldi');
   var_(
     '{sc.referenceHash || sc.referenceNorm ? (sc.referenceCount ?? sc.majorityCount) : sc.majorityCount}',
-    'startCustom adedi 0 gorunur',
+    'startCustom adedi 0 gorunur'
   );
 });

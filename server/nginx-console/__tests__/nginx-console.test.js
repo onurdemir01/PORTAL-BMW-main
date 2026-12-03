@@ -3,7 +3,7 @@
 // birlestirme (ayni parmak izi = tek satir, host/kullanim listesi), kalan gun.
 // NH5-NH7: yol beyaz listesi, kayitlar (paths/seed/nav/route), push betigi sozlesmesi.
 'use strict';
-const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
+const { esnek, iceriyor } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -56,7 +56,7 @@ const SAMPLE = [
   '@@END',
   '@@CERT /usr/nginx/certs/missing.crt',
   'exists=0',
-  '@@END',
+  '@@END'
 ].join('\n');
 
 test('NH1 parseDump: baslik, nginx -t, agac, dosya icerigi, sertifika kullanimi ve alanlari', () => {
@@ -90,7 +90,7 @@ test('NH2 buildTree: prefix altinda ic ice dizinler, dosyalar sirali', () => {
   const confd = t.dirs.find((x) => x.name === 'conf.d');
   assert.deepEqual(
     confd.files.map((f) => f.name),
-    ['GLOMO-PROD.conf'],
+    ['GLOMO-PROD.conf']
   );
   assert.equal(confd.dirs[0].name, 'application-confs');
   assert.equal(confd.dirs[0].files[0].path, '/usr/nginx/conf.d/application-confs/glomo-x-y.conf');
@@ -108,7 +108,7 @@ test('NH3 aggregateCerts: ayni parmak izi iki sunucuda TEK satir; hostCount/useC
   assert.equal(glomo.daysLeft, 30);
   assert.deepEqual(
     glomo.hosts.map((h) => h.host),
-    ['ORNGXP40', 'ORNGXP41'],
+    ['ORNGXP40', 'ORNGXP41']
   );
   assert.equal(glomo.hosts[0].uses[0].serverName, 'glomo.sirket.invalid');
   // eksik dosya host basina ayri (parmak izi yok)
@@ -145,10 +145,10 @@ test('NH6 kayitlar: PLAYBOOKS, registry seed, sayfa elementi (Admin), nav, route
         path.join(
           ROOT,
           'server/ansible/playbooks/bmw_portal',
-          PLAYBOOKS[k === 'nginx_console_fetch' ? 'nginxConsoleFetch' : 'nginxConsolePush'],
-        ),
+          PLAYBOOKS[k === 'nginx_console_fetch' ? 'nginxConsoleFetch' : 'nginxConsolePush']
+        )
       ),
-      `${k} playbook dosyasi yok`,
+      `${k} playbook dosyasi yok`
     );
   }
   const setup = read('server/db/mssql-setup.cjs');
@@ -158,12 +158,12 @@ test('NH6 kayitlar: PLAYBOOKS, registry seed, sayfa elementi (Admin), nav, route
   assert.match(setup, /page_name: 'NginxConsole', roles: 'Admin'/);
   assert.match(
     read('src/config/elements.ts'),
-    /id: 'NginxConsole', label: 'Nginx Hub', route: '\/nginx-console'/,
+    /id: 'NginxConsole', label: 'Nginx Hub', route: '\/nginx-console'/
   );
   // 2026-09-19: kendi nav grubu (Envanter'den ayri) + nginx yesili lazer cerceve / parlayan Hub
   assert.match(
     read('src/config/elements.ts'),
-    /id: 'nginxhub', label: 'Nginx Hub', itemIds: \['NginxConsole'\]/,
+    /id: 'nginxhub', label: 'Nginx Hub', itemIds: \['NginxConsole'\]/
   );
   assert.match(setup, /element_key: 'navgroup:nginxhub'/);
   assert.match(setup, /parent_key = 'navgroup:nginxhub' WHERE element_key = 'NginxConsole'/);
@@ -173,7 +173,7 @@ test('NH6 kayitlar: PLAYBOOKS, registry seed, sayfa elementi (Admin), nav, route
   assert.match(css, /--nginx-green:\s*#009639/); // marka rengi TOKEN (nav blogunda sabit hex yasak, bkz. pf6-palette D)
   assert.match(
     css,
-    /prefers-reduced-motion: reduce\) \{\s*\.nginx-hub-link::before, \.nginx-hub-word \{ animation: none; \}/,
+    /prefers-reduced-motion: reduce\) \{\s*\.nginx-hub-link::before, \.nginx-hub-word \{ animation: none; \}/
   );
   assert.match(read('src/App.tsx'), /PageVisibilityRoute pageId="NginxConsole"/);
   assert.match(read('server/index.cjs'), /nginx-console\/index\.cjs'\)\.initNginxConsole\(app\)/);
@@ -183,10 +183,10 @@ test('NH6 kayitlar: PLAYBOOKS, registry seed, sayfa elementi (Admin), nav, route
   assert.match(nc, /router\.use\(adminKapisi\(\(\) => gorunurlukKapisi\)\);/);
   assert.match(
     nc,
-    /adminOkumaKapisi\(\{\s*okuma: ADMIN_DISI_OKUMA,\s*mesaj: 'Nginx Hub yalnız Admin\.'/,
+    /adminOkumaKapisi\(\{\s*okuma: ADMIN_DISI_OKUMA,\s*mesaj: 'Nginx Hub yalnız Admin\.'/
   );
   const kapi = read('server/auth/admin-okuma-kapisi.cjs');
-  assert.match(kapi, /if \(isAdmin\(req\)\) return next\(\);/);
+  assert.match(kapi, esnek(/if \(isAdmin\(req\)\) return next\(\);/));
   assert.match(kapi, /res\.status\(403\)\.json\(\{ ok: false, message: mesaj \}\)/);
 });
 
@@ -201,7 +201,7 @@ test('NH7 push betigi sozlesmesi: beyaz liste, kilit, yedek, nginx -t geri alma,
   assert.match(sh, /echo "RESULT\|ok\|/);
   // dump betigi anahtar dosyalarini okumaz
   const dump = read(
-    'server/ansible/playbooks/bmw_portal/nginx_console/files/nginx_console_dump.sh',
+    'server/ansible/playbooks/bmw_portal/nginx_console/files/nginx_console_dump.sh'
   );
   assert.match(dump, /\*\.key\|\*\.pem_key\|\*private\*\) continue/);
   // playbook'lar: add_host ile hedef (AWX limit'e guvenilmez), www ile dzdo, yazici sunucu uzerinden /sw.
@@ -212,14 +212,14 @@ test('NH7 push betigi sozlesmesi: beyaz liste, kilit, yedek, nginx -t geri alma,
     assert.match(y, /become_user: www/);
     assert.match(
       y,
-      /delegate_to: "\{\{ portal_yazici_host \| default\('yazici-sunucu-tanimsiz', true\) \}\}"/,
+      /delegate_to: "\{\{ portal_yazici_host \| default\('yazici-sunucu-tanimsiz', true\) \}\}"/
     );
     assert.doesNotMatch(y, /(delegate_to|hosts):\s*[A-Z]{2}[A-Z]+[0-9]{2}\b/, 'sabit sunucu adi');
   }
   const fetch = read('server/ansible/playbooks/bmw_portal/nginx_console/nginx_console_fetch.yml');
   assert.match(
     fetch,
-    /^ {2}hosts: "\{\{ portal_yazici_host \| default\('yazici-sunucu-tanimsiz', true\) \}\}"$/m,
+    /^ {2}hosts: "\{\{ portal_yazici_host \| default\('yazici-sunucu-tanimsiz', true\) \}\}"$/m
   );
   assert.doesNotMatch(fetch, /hostvars\['/, "kesif hatasi hostvars[portal_yazici_host]'tan okunur");
   const push = read('server/ansible/playbooks/bmw_portal/nginx_console/nginx_console_push.yml');
@@ -227,7 +227,7 @@ test('NH7 push betigi sozlesmesi: beyaz liste, kilit, yedek, nginx -t geri alma,
   assert.match(push, /- portal_yazici_host \| default\('', true\) is string\n/);
   assert.match(
     push,
-    /- \(portal_yazici_host \| default\('', true\) \| string \| trim \| length\) > 0/,
+    /- \(portal_yazici_host \| default\('', true\) \| string \| trim \| length\) > 0/
   );
 });
 
@@ -253,35 +253,35 @@ test('NH9 diffState: eklenen / degisen / silinen; degismeyen dosya HIC olay uret
   const prev = new Map([
     ['/usr/nginx/conf.d/a.conf', { sha256: '1', size: 1, mtime: 't' }],
     ['/usr/nginx/conf.d/b.conf', { sha256: '2', size: 1, mtime: 't' }],
-    ['/usr/nginx/conf.d/gone.conf', { sha256: '3', size: 1, mtime: 't' }],
+    ['/usr/nginx/conf.d/gone.conf', { sha256: '3', size: 1, mtime: 't' }]
   ]);
   const tree = [
     { path: '/usr/nginx/conf.d/a.conf', sha256: '1', size: 1, mtime: 't' },
     { path: '/usr/nginx/conf.d/b.conf', sha256: '22', size: 2, mtime: 't2' },
-    { path: '/usr/nginx/conf.d/new.conf', sha256: '9', size: 1, mtime: 't' },
+    { path: '/usr/nginx/conf.d/new.conf', sha256: '9', size: 1, mtime: 't' }
   ];
   const d = history.diffState(prev, tree);
   assert.deepEqual(
     d.added.map((f) => f.path),
-    ['/usr/nginx/conf.d/new.conf'],
+    ['/usr/nginx/conf.d/new.conf']
   );
   assert.deepEqual(
     d.changed.map((f) => [f.path, f.oldSha, f.sha256]),
-    [['/usr/nginx/conf.d/b.conf', '2', '22']],
+    [['/usr/nginx/conf.d/b.conf', '2', '22']]
   );
   assert.deepEqual(d.deleted, [{ path: '/usr/nginx/conf.d/gone.conf', oldSha: '3' }]);
 });
 
 test('NH10 agac satiri 5 alan (sahip) ve eski 4 alan ikisi de okunur', () => {
   const d5 = parseDump(
-    '@@TREE\n10\t2026-01-01 00:00:00\tabc\twww\t/usr/nginx/conf.d/x y.conf\n@@END',
+    '@@TREE\n10\t2026-01-01 00:00:00\tabc\twww\t/usr/nginx/conf.d/x y.conf\n@@END'
   );
   assert.deepEqual(d5.tree[0], {
     size: 10,
     mtime: '2026-01-01 00:00:00',
     sha256: 'abc',
     owner: 'www',
-    path: '/usr/nginx/conf.d/x y.conf',
+    path: '/usr/nginx/conf.d/x y.conf'
   });
   const d4 = parseDump('@@TREE\n10\t2026-01-01 00:00:00\tabc\t/usr/nginx/conf.d/x.conf\n@@END');
   assert.equal(d4.tree[0].owner, null);
@@ -303,7 +303,7 @@ test("NH11 gecmis tablolari + indeksler seed'de; publish niyeti + ingest kaynak 
   // degismeyen dosya icin satir yazilmaz: yalniz added/changed/deleted olaylari INSERT eder
   assert.match(
     h,
-    /for \(const f of added\)[\s\S]*for \(const f of changed\)[\s\S]*for \(const d of deleted\)/,
+    /for \(const f of added\)[\s\S]*for \(const f of changed\)[\s\S]*for \(const d of deleted\)/
   );
   assert.match(h, /pending = 1 AND seen_at > DATEADD\(day, -7, GETUTCDATE\(\)\)/);
   const ui = read('src/components/nginx_console/NginxConsolePage.tsx');
@@ -334,7 +334,7 @@ const D = (o) => ({
   signal: '',
   image: '',
   note: '',
-  ...o,
+  ...o
 });
 const GS_DISC = [
   D({
@@ -342,19 +342,19 @@ const GS_DISC = [
     host: 'a.apps',
     workload: 'sube-portali-app-v1',
     is_spa: 1,
-    signal: 'nginx-start.sh',
+    signal: 'nginx-start.sh'
   }),
   D({ route: 'r2', host: 'b.apps', workload: 'eski-portal', is_spa: 1, signal: 'image' }),
   D({ route: 'r3', host: 'c.apps', workload: 'java-app-v2', is_spa: 0 }),
-  D({ route: 'r4', host: 'd.apps', workload_kind: '', workload: '', note: 'servis bulunamadi: x' }),
+  D({ route: 'r4', host: 'd.apps', workload_kind: '', workload: '', note: 'servis bulunamadi: x' })
 ];
 const GS_INV = [
   {
     cluster_name: 'orocpprod1',
     namespace_name: 'sube-prod',
     route_name: 'r1',
-    route_address: 'a.apps',
-  },
+    route_address: 'a.apps'
+  }
 ];
 const GS_USE = [
   {
@@ -365,8 +365,8 @@ const GS_USE = [
     req_total: 1500,
     services_total: 2,
     measured: 1,
-    note: '',
-  },
+    note: ''
+  }
 ];
 const GS = () => buildSpaDiscovery(GS_DISC, GS_INV, GS_USE);
 
@@ -438,7 +438,7 @@ const GS_RUNS = [
     spa: 2,
     eslesmeyen: 1,
     sebep: '',
-    scan_date: '2026-10-01',
+    scan_date: '2026-10-01'
   },
   {
     cluster: 'oiocp3rdprod1',
@@ -449,7 +449,7 @@ const GS_RUNS = [
     spa: null,
     eslesmeyen: null,
     sebep: 'oc login rc=1: Login failed',
-    scan_date: '2026-10-01',
+    scan_date: '2026-10-01'
   },
   {
     cluster: 'orocpqa1',
@@ -460,14 +460,14 @@ const GS_RUNS = [
     spa: null,
     eslesmeyen: null,
     sebep: 'kesif dustu: TypeError',
-    scan_date: '2026-10-01',
-  },
+    scan_date: '2026-10-01'
+  }
 ];
 const GS_DISC2 = [
   ...GS_DISC.map((d) => ({
     ...d,
     scan_date: '2026-10-01',
-    match_by: d.is_spa || d.workload === 'java-app-v2' ? 'selector' : '',
+    match_by: d.is_spa || d.workload === 'java-app-v2' ? 'selector' : ''
   })),
   // Dun taranmis, bugun taranamamis cluster: verisi DURUR ama ESKI diye isaretlenir.
   D({
@@ -477,7 +477,7 @@ const GS_DISC2 = [
     is_spa: 1,
     signal: 'image',
     scan_date: '2026-09-30',
-    match_by: 'ad',
+    match_by: 'ad'
   }),
   D({
     cluster: 'orocpqa1',
@@ -485,10 +485,10 @@ const GS_DISC2 = [
     workload: '',
     workload_kind: '',
     note: 'servis okunamadi (yetki yok), ayni adli is yuku de yok: q2-svc',
-    scan_date: '2026-09-30',
+    scan_date: '2026-09-30'
   }),
   // Durum kaydi OLMAYAN cluster (yukleyicinin eski surumu).
-  D({ cluster: 'odocpprod1', route: 'z1', workload: 'z', is_spa: 0, scan_date: '2026-10-01' }),
+  D({ cluster: 'odocpprod1', route: 'z1', workload: 'z', is_spa: 0, scan_date: '2026-10-01' })
 ];
 const GS2 = () => buildSpaDiscovery(GS_DISC2, GS_INV, GS_USE, GS_RUNS);
 
@@ -503,7 +503,7 @@ test('GS7 TARANAMAYAN cluster "SPA yok" diye gorunmez; sebebi kapsamda yazar', (
   assert.equal(
     k.clusters[0].status === 'login' || k.clusters[0].status === 'hata',
     true,
-    'sorunlu cluster en ustte degil',
+    'sorunlu cluster en ustte degil'
   );
 });
 
@@ -545,13 +545,13 @@ test('GS12 uc nokta CLUSTER BASINA en yeni taramayi okur; match_by yoksa da cali
   assert.doesNotMatch(
     src,
     esnek(
-      /FROM dbo\.BMW_Spa_Discovery WHERE scan_date = \(SELECT MAX\(scan_date\) FROM dbo\.BMW_Spa_Discovery\)/,
+      /FROM dbo\.BMW_Spa_Discovery WHERE scan_date = \(SELECT MAX\(scan_date\) FROM dbo\.BMW_Spa_Discovery\)/
     ),
-    'tek global MAX(scan_date) geri gelmis',
+    'tek global MAX(scan_date) geri gelmis'
   );
   assert.match(
     src,
-    /SELECT cluster, MAX\(scan_date\) AS sd FROM dbo\.BMW_Spa_Discovery GROUP BY cluster/,
+    /SELECT cluster, MAX\(scan_date\) AS sd FROM dbo\.BMW_Spa_Discovery GROUP BY cluster/
   );
   assert.match(src, /COL_LENGTH\('dbo\.BMW_Spa_Discovery', 'match_by'\)/);
   assert.match(src, /CAST\(NULL AS NVARCHAR\(16\)\) AS match_by/, 'sutun yokken sorgu patlar');
@@ -569,11 +569,11 @@ test('GS12 uc nokta CLUSTER BASINA en yeni taramayi okur; match_by yoksa da cali
   assert.match(
     src,
     /getClusterTree\(\)/,
-    'kapsam paydasi katalogdan okunmuyor - elle cluster listesi uydurma olur',
+    'kapsam paydasi katalogdan okunmuyor - elle cluster listesi uydurma olur'
   );
   assert.ok(
     !/FROM dbo\.ocp_cluster_index/.test(src),
-    'katalog ENVANTER sorgusuyla okunuyor - o tablo Portal DB"sinde, sorgu sessizce duser',
+    'katalog ENVANTER sorgusuyla okunuyor - o tablo Portal DB"sinde, sorgu sessizce duser'
   );
 });
 
@@ -583,7 +583,7 @@ test('GS13 ekran bos gorunumun SEBEBINI soyler ve kapsami gosterir', () => {
   assert.match(
     ui,
     /'Bu süzgeçlerle uygulama yok; '[\s\S]{0,20}toplam \{nf\(apps\.length\)\} uygulama var/,
-    'bos gorunum sebebini soylemiyor',
+    'bos gorunum sebebini soylemiyor'
   );
   assert.match(ui, /<Kapsam k=\{data\.coverage\} \/>/, 'kapsam paneli yok');
   // 2026-11-12: SPA kolonu kalkti; zayif kanit rozeti Uygulama hucresindeki SpaDurumRozeti'nde.
@@ -591,12 +591,12 @@ test('GS13 ekran bos gorunumun SEBEBINI soyler ve kapsami gosterir', () => {
   assert.match(
     ui,
     /a\.weakEvidence \? ' \(zayıf kanıt: route servis yerine ad eşleşmesiyle bağlandı\)'/,
-    'zayif kanit ayrinti panelinde yazmiyor',
+    'zayif kanit ayrinti panelinde yazmiyor'
   );
   assert.match(
     ui,
     /\{a\.spa !== 'evet' && \([\s\S]{0,200}?<SpaDurumRozeti a=\{a\} \/>/,
-    'SPA durum rozeti Uygulama hucresine baglanmiyor',
+    'SPA durum rozeti Uygulama hucresine baglanmiyor'
   );
 });
 
@@ -615,7 +615,7 @@ test('GS14 kisitli kosu OTEKI cluster lari kirmiziya boyamaz; hedeflenip sonuc v
       spa: 1,
       eslesmeyen: 0,
       sebep: '',
-      scan_date: '2026-09-30',
+      scan_date: '2026-09-30'
     },
     {
       cluster: 'orocpprod2',
@@ -626,8 +626,8 @@ test('GS14 kisitli kosu OTEKI cluster lari kirmiziya boyamaz; hedeflenip sonuc v
       spa: null,
       eslesmeyen: null,
       sebep: "sonuc gelmedi: jump server'a erisilemedi ya da gorev kosmadi",
-      scan_date: '2026-10-01',
-    },
+      scan_date: '2026-10-01'
+    }
   ];
   const disc = [
     ...GS_DISC2,
@@ -637,7 +637,7 @@ test('GS14 kisitli kosu OTEKI cluster lari kirmiziya boyamaz; hedeflenip sonuc v
       workload: 'x',
       is_spa: 1,
       signal: 'image',
-      scan_date: '2026-09-30',
+      scan_date: '2026-09-30'
     }),
     D({
       cluster: 'orocpprod2',
@@ -645,8 +645,8 @@ test('GS14 kisitli kosu OTEKI cluster lari kirmiziya boyamaz; hedeflenip sonuc v
       workload: 'y',
       is_spa: 1,
       signal: 'image',
-      scan_date: '2026-09-29',
-    }),
+      scan_date: '2026-09-29'
+    })
   ];
   const k = buildSpaDiscovery(disc, GS_INV, GS_USE, runs).coverage;
   const by = Object.fromEntries(k.clusters.map((c) => [c.cluster, c]));
@@ -655,12 +655,12 @@ test('GS14 kisitli kosu OTEKI cluster lari kirmiziya boyamaz; hedeflenip sonuc v
   assert.doesNotMatch(
     by.orocpdrcprod1.reason,
     /erişilememiş|erisilememis/,
-    'hedeflenmeyen cluster icin erisim tahmini yapiliyor',
+    'hedeflenmeyen cluster icin erisim tahmini yapiliyor'
   );
   assert.equal(
     by.orocpprod2.bucket,
     'taranamadi',
-    "yukleyicinin 'erisilemedi' kaydi taranamadi sayilmiyor",
+    "yukleyicinin 'erisilemedi' kaydi taranamadi sayilmiyor"
   );
   assert.equal(by.orocpprod2.stale, true);
   assert.equal(k.older, 1);
@@ -674,7 +674,7 @@ test('GS15 basarisiz son kosu VERI YAZMAZ: ayni gunun satirlari da ESKI sayilir'
   // Dusmanca dogrulama: ilk (hatali) kosuyla ayni gun yeniden kosulup login dusen cluster in
   // satirlari tarih esit oldugu icin "guncel" gorunuyordu.
   const runs = [
-    { cluster: 'orocpprod1', durum: 'login', sebep: 'Login failed', scan_date: '2026-10-01' },
+    { cluster: 'orocpprod1', durum: 'login', sebep: 'Login failed', scan_date: '2026-10-01' }
   ];
   const disc = [D({ route: 'z', workload: 'z', scan_date: '2026-10-01' })];
   const c = buildSpaDiscovery(disc, GS_INV, GS_USE, runs).coverage.clusters[0];
@@ -684,7 +684,7 @@ test('GS15 basarisiz son kosu VERI YAZMAZ: ayni gunun satirlari da ESKI sayilir'
     [D({ route: 'z', workload: 'z', scan_date: '2026-10-02' })],
     GS_INV,
     GS_USE,
-    [{ cluster: 'orocpprod1', durum: 'ok', scan_date: '2026-10-01' }],
+    [{ cluster: 'orocpprod1', durum: 'ok', scan_date: '2026-10-01' }]
   ).coverage.clusters[0];
   assert.equal(c2.bucket, 'bilinmiyor', 'durum kaydindan yeni veri tam tarama sayiliyor');
   assert.match(c2.reason, /yarım kalmış olabilir/);
@@ -699,7 +699,7 @@ test('GS16 durum tablosu OKUNAMAZSA kapsam "bilinmiyor" der, uc nokta 500 e dusm
   assert.ok(i > 0, 'durum sorgusu bulunamadi');
   assert.ok(
     src.slice(i, i + 400).includes('.catch(() => null)'),
-    'durum sorgusu hatasi tum uc noktayi dusuruyor',
+    'durum sorgusu hatasi tum uc noktayi dusuruyor'
   );
 });
 
@@ -720,7 +720,7 @@ test('GS17 ekran: API hatasi "satir yok" gibi gorunmez; eksik taramada "kacirila
 test('GS18 route u SIFIRA inen ok cluster in eski satirlari GOSTERILMEZ', () => {
   const runs = [{ cluster: 'orocpprod1', durum: 'ok', routes: 0, scan_date: '2026-10-02' }];
   const disc = [
-    D({ route: 'eski', workload: 'eski-app', is_spa: 1, signal: 'image', scan_date: '2026-10-01' }),
+    D({ route: 'eski', workload: 'eski-app', is_spa: 1, signal: 'image', scan_date: '2026-10-01' })
   ];
   const r = buildSpaDiscovery(disc, GS_INV, GS_USE, runs);
   assert.equal(r.rows.length, 0, 'artik var olmayan route lar gosteriliyor');
@@ -730,7 +730,7 @@ test('GS18 route u SIFIRA inen ok cluster in eski satirlari GOSTERILMEZ', () => 
     [D({ route: 'yeni', scan_date: '2026-10-02' })],
     GS_INV,
     GS_USE,
-    runs,
+    runs
   );
   assert.equal(r2.rows.length, 1);
 });
@@ -741,12 +741,12 @@ test('GS19-21 ekran: eski veri isareti kapsamdan; veri yokken "yok" denmez; hata
   var_('a.staleClusters.includes(c)', 'satir isareti kapsamdan (staleClusters) turetilmiyor');
   assert.ok(
     !ui.includes('scanDate < data.scanDate'),
-    'satir isareti yine global en yeni tarihle karsilastiriyor',
+    'satir isareti yine global en yeni tarihle karsilastiriyor'
   );
   // veri yokken tablo "Kesif verisi yok" der; ozet matrisi 2026-12-02'de kalkti (dosyasi da yok).
   assert.ok(
     !fs.existsSync(path.join(ROOT, 'src/components/nginx_console/SpaOzetMatrisi.tsx')),
-    'kaldirilan ozet matrisi dosyasi geri geldi',
+    'kaldirilan ozet matrisi dosyasi geri geldi'
   );
   var_('Keşif verisi yok.', 'veri yok cumlesi yok');
   var_('{hata ? (', 'hata varken tablo "satir yok" diyor');
@@ -769,9 +769,9 @@ test('GS22 ayni uygulama iki cluster da iki route la TEK satir; adresler ve clus
       host: 'web-p1.apps',
       workload: 'web-ui',
       is_spa: 1,
-      signal: 'image',
+      signal: 'image'
     }),
-    D({ cluster: 'orocpprod2', route: 'web', host: 'web-p2.apps', workload: 'web-ui', is_spa: 0 }),
+    D({ cluster: 'orocpprod2', route: 'web', host: 'web-p2.apps', workload: 'web-ui', is_spa: 0 })
   ];
   const r = buildSpaDiscovery(disc, GS_INV, GS_USE, []);
   const a = r.apps.filter((x) => x.application === 'web-ui');
@@ -789,13 +789,13 @@ test('GS23 SPA karari UC DURUMLU: hicbir route eslesmediyse "bilinmiyor", "hayir
         route: 'x1',
         workload: '',
         workload_kind: '',
-        note: 'servis okunamadi (yetki yok), ayni adli is yuku de yok: x1',
+        note: 'servis okunamadi (yetki yok), ayni adli is yuku de yok: x1'
       }),
-      D({ route: 'y1', workload: 'java-svc', is_spa: 0 }),
+      D({ route: 'y1', workload: 'java-svc', is_spa: 0 })
     ],
     GS_INV,
     GS_USE,
-    [],
+    []
   );
   const by = Object.fromEntries(r.apps.map((a) => [a.application, a]));
   assert.equal(by.x1.spa, 'bilinmiyor', 'olculemeyen uygulama "SPA degil" diye gosteriliyor');
@@ -809,36 +809,38 @@ test('GS24 OpenShift platform namespace leri kapsam disi ama SAYILIR', () => {
     'openshift-console',
     'openshift-monitoring',
     'kube-system',
-    'default',
-  ])
+    'default'
+  ]) {
     assert.equal(platformNamespace(ns), true, ns);
-  for (const ns of ['sube-prod', 'openshiftapp-prod', 'kubernetes-dash', 'mydefault'])
+  }
+  for (const ns of ['sube-prod', 'openshiftapp-prod', 'kubernetes-dash', 'mydefault']) {
     assert.equal(platformNamespace(ns), false, `uygulama namespace i platform sayildi: ${ns}`);
+  }
   const r = buildSpaDiscovery(
     [
       D({
         namespace: 'openshift-console',
         route: 'console',
         workload: '',
-        note: 'servis okunamadi (yetki yok), ayni adli is yuku de yok: console',
+        note: 'servis okunamadi (yetki yok), ayni adli is yuku de yok: console'
       }),
       D({
         namespace: 'openshift-monitoring',
         route: 'grafana',
         workload: '',
-        note: 'servis okunamadi (yetki yok), ayni adli is yuku de yok: grafana',
+        note: 'servis okunamadi (yetki yok), ayni adli is yuku de yok: grafana'
       }),
-      D({ route: 'r1', workload: 'app-1', is_spa: 1, signal: 'image' }),
+      D({ route: 'r1', workload: 'app-1', is_spa: 1, signal: 'image' })
     ],
     GS_INV,
     GS_USE,
-    [],
+    []
   );
   assert.equal(r.apps.length, 1, 'platform route lari uygulama sayiliyor');
   assert.deepEqual(
     r.platformHidden,
     { routes: 2, namespaces: 2 },
-    'atlanan platform route lari sayilmiyor',
+    'atlanan platform route lari sayilmiyor'
   );
   assert.equal(r.summary.unmatched, 0, 'platform namespace lerinin "okunamadi" notu ozete giriyor');
 });
@@ -852,7 +854,7 @@ test('GS25 istek DORT durumlu; envanter "kismen" route sayisiyla', () => {
       window_days: 7,
       req_total: 10,
       services_total: 1,
-      measured: 1,
+      measured: 1
     },
     {
       namespace: 'sube-prod',
@@ -861,7 +863,7 @@ test('GS25 istek DORT durumlu; envanter "kismen" route sayisiyla', () => {
       window_days: 7,
       req_total: 0,
       services_total: 1,
-      measured: 1,
+      measured: 1
     },
     {
       namespace: 'sube-prod',
@@ -871,16 +873,16 @@ test('GS25 istek DORT durumlu; envanter "kismen" route sayisiyla', () => {
       req_total: 0,
       services_total: 0,
       measured: 0,
-      note: 'zaman asimi',
-    },
+      note: 'zaman asimi'
+    }
   ];
   const inv = [
     {
       cluster_name: 'orocpprod1',
       namespace_name: 'sube-prod',
       route_name: 'k1',
-      route_address: 'k1.apps',
-    },
+      route_address: 'k1.apps'
+    }
   ];
   const r = buildSpaDiscovery(
     [
@@ -889,11 +891,11 @@ test('GS25 istek DORT durumlu; envanter "kismen" route sayisiyla', () => {
       D({ route: 'o', workload: 'a-olcu', is_spa: 1, signal: 'image' }),
       D({ route: 'n', workload: 'a-none', is_spa: 1, signal: 'image' }),
       D({ route: 'k1', host: 'k1.apps', workload: 'a-kis', is_spa: 1, signal: 'image' }),
-      D({ route: 'k2', host: 'k2.apps', workload: 'a-kis', is_spa: 1, signal: 'image' }),
+      D({ route: 'k2', host: 'k2.apps', workload: 'a-kis', is_spa: 1, signal: 'image' })
     ],
     inv,
     use,
-    [],
+    []
   );
   const by = Object.fromEntries(r.apps.map((a) => [a.application, a]));
   assert.equal(by['a-var'].istek, 'var');
@@ -911,7 +913,7 @@ test('GS26 uc nokta route satirlarini yalniz ?satir=1 ile gonderir (yanit boyutu
   const src = gsNorm(read('server/nginx-console/index.cjs'));
   assert.ok(
     src.includes("spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' })"),
-    'route satirlari her zaman gonderiliyor',
+    'route satirlari her zaman gonderiliyor'
   );
   assert.ok(!src.includes('delete sonuc.rows'), 'paylasilan hesap nesnesi yerinde degistiriliyor');
   const { spaYanitGovdesi } = require('../spa-discovery.cjs');
@@ -923,7 +925,7 @@ test('GS26 uc nokta route satirlarini yalniz ?satir=1 ile gonderir (yanit boyutu
 
 test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRDI" rozeti yok, suzgecler bagli', () => {
   const ui = gsNorm(read('src/components/nginx_console/NginxSpaDiscovery.tsx'));
-  const var_ = (parca, mesaj) => assert.ok(ui.includes(parca), mesaj + ' :: ' + parca);
+  const var_ = (parca, mesaj) => assert.ok(iceriyor(ui, parca), mesaj + ' :: ' + parca);
   // KOLON SIRASI bicimden bagimsiz: prettier diziyi cok satira bolup sonuna virgul ekliyor
   // (ilk yazimda bu yuzden kirmiziya dondu); bosluk ve sondaki virgul yok sayilir.
   // 2026-10-01 (kullanici): 'Istek' -> 'Uygulama istegi' (Dynatrace oldugu ipucunda) ve
@@ -951,7 +953,7 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
     alan(m[1].trim(), 'id'),
     alan(m[1].trim(), 'baslik'),
     alan(m[1].trim(), 'grup'),
-    /(?:^|[\s,])gizlenebilir: true/.test(m[1]),
+    /(?:^|[\s,])gizlenebilir: true/.test(m[1])
   ]);
   assert.deepEqual(
     kolonlar,
@@ -965,9 +967,9 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
       ['rpIstek', 'İstek', 'rp', false],
       ['envanter', 'Route envanteri', '', true],
       ['adresler', 'Adresler', '', true],
-      ['clusterlar', "Cluster'lar", '', true],
+      ['clusterlar', "Cluster'lar", '', true]
     ],
-    'kolon duzeni beklenen sade duzende degil',
+    'kolon duzeni beklenen sade duzende degil'
   );
   var_("const RP_GRUP_BASLIGI = 'Reverse proxy';", 'Reverse proxy ust basligi yok');
   // Baslik ve satir AYNI gorunur listeden; ayrinti ve bos sonuc satiri colSpan'i da oradan.
@@ -975,11 +977,11 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   var_('<TabloBasligi gorunur={gorunur} />', 'baslik gorunur kolon listesinden cizilmiyor');
   var_(
     '{gorunur.map((id) => ( <td key={id} data-kolon={id}',
-    'satir hucreleri gorunur kolon listesinden cizilmiyor',
+    'satir hucreleri gorunur kolon listesinden cizilmiyor'
   );
   assert.ok(
     ui.split('colSpan={gorunur.length}').length - 1 >= 2,
-    'ayrinti / bos sonuc satiri colSpan gorunur kolon sayisindan degil',
+    'ayrinti / bos sonuc satiri colSpan gorunur kolon sayisindan degil'
   );
   assert.ok(!ui.includes('KOLON_SAYISI'), 'sabit kolon sayisi geri geldi');
   assert.ok(!ui.includes("'İş yükü'"), 'is yuku kolonu hala var');
@@ -993,7 +995,7 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
       'kalip',
       'setKalip',
       "if (kalip !== 'tumu' && a.pattern !== kalip) return false;",
-      'ad kalibi',
+      'ad kalibi'
     ],
     ['istek', 'setIstek', "if (istek !== 'tumu' && a.istek !== istek) return false;", 'istek'],
     // 2026-12-02: ag suzgeci Ozet ile ayni sinifi (agSinifi) okur, route TLS'i (a.ag) DEGIL.
@@ -1003,14 +1005,14 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
       'rpIstek',
       'setRpIstek',
       "if (rpIstek !== 'tumu' && a.rpIstek !== rpIstek) return false;",
-      'RP istegi',
+      'RP istegi'
     ],
     [
       'cluster',
       'setCluster',
       "if (cluster !== 'tumu' && !a.clusters.includes(cluster)) return false;",
-      'cluster',
-    ],
+      'cluster'
+    ]
   ]) {
     var_(`value={${deg}} onChange={(e) => ${set}(`, `${ad} suzgec kutusu yok/bagli degil`);
     var_(kosul, `${ad} suzgeci satirlara uygulanmiyor`);
@@ -1027,7 +1029,7 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
   // sayi + baglanti (sessizce dusmez). SPA gorunumu suzme mantiginda uygulanir.
   var_(
     'const apps = useMemo(() => tumApps.filter((a) => a.spa === spa), [tumApps, spa]);',
-    'SPA gorunumu uygulanmiyor',
+    'SPA gorunumu uygulanmiyor'
   );
   var_("data-testid='spa-olculemedi'", 'SPA olculemedi sayisi / baglantisi yok');
   var_("data-testid='spa-degil-notu'", 'SPA olmayanlarin sayisi yazmiyor');
@@ -1055,15 +1057,17 @@ test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, i
     const re = /([^{}]+)\{([^{}]*)\}/g;
     let m;
     // Secici, govdeden onceki son ';'ten sonrasidir (@import satiri ilk kurala yapismasin).
-    while ((m = re.exec(css)))
+    while ((m = re.exec(css))) {
       if (
         m[1]
           .split(';')
           .pop()
           .split(',')
           .some((s) => s.trim() === sec)
-      )
+      ) {
         l.push(m[2]);
+      }
+    }
     return l;
   };
   const kural = (sec) => {
@@ -1078,7 +1082,9 @@ test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, i
   };
   const px = (v) => {
     const m = String(v || '').match(/^([\d.]+)(rem|px)$/);
-    if (m) return Number(m[1]) * (m[2] === 'rem' ? 16 : 1);
+    if (m) {
+      return Number(m[1]) * (m[2] === 'rem' ? 16 : 1);
+    }
     return NaN;
   };
 
@@ -1094,19 +1100,20 @@ test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, i
   assert.ok(mh && mh !== 'none', 'kaydirma kabinin yuksekligi sinirsiz: baslik yapismaz');
   assert.ok(
     px(oz(kap, 'scroll-padding-top')) >= 52,
-    'scroll-padding-top yapiskan basligin yuksekligini (Rahat 52 px) kapsamiyor: odak basligin altinda kalir',
+    'scroll-padding-top yapiskan basligin yuksekligini (Rahat 52 px) kapsamiyor: odak basligin altinda kalir'
   );
 
   // IKINCI SATIR: sarar, kirpmaz; yalniz duz metin kisalir
   const ik = kural('.ng-spa-tablo .ng-ikinci');
   assert.equal(oz(ik, 'flex-wrap'), 'wrap', 'ikinci satir sarmiyor: sigmayan rozet kaybolur');
   assert.equal(oz(ik, 'min-width'), 'min-content', 'genis tek rozet yan hucreye tasar');
-  for (const yasak of ['overflow', 'overflow-x', 'text-overflow'])
+  for (const yasak of ['overflow', 'overflow-x', 'text-overflow']) {
     assert.equal(
       oz(ik, yasak),
       null,
-      `ikinci satir yine kirpiyor (${yasak}): rozet "..." arkasinda kalir`,
+      `ikinci satir yine kirpiyor (${yasak}): rozet "..." arkasinda kalir`
     );
+  }
   const kisa = kural('.ng-spa-tablo .ng-kisa');
   assert.equal(oz(kisa, 'text-overflow'), 'ellipsis', 'duz metin kisalmiyor');
   assert.equal(oz(kisa, 'overflow'), 'hidden', 'duz metin kisalmiyor');
@@ -1117,14 +1124,17 @@ test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, i
   assert.equal(
     oz(kural('.ng-spa-tablo .ng-adresler'), 'contain'),
     'inline-size',
-    'adres kolonu tabloyu genisletir',
+    'adres kolonu tabloyu genisletir'
   );
 
   // KONTRAST: ikincil metin her satir zemininde (iki tema) >= 4.5
   const tokenlar = (sec) => {
     const t = {};
-    for (const g of govdeler(sec))
-      for (const m of g.matchAll(/--([\w-]+)\s*:\s*([^;]+)/g)) t[m[1]] = m[2].trim();
+    for (const g of govdeler(sec)) {
+      for (const m of g.matchAll(/--([\w-]+)\s*:\s*([^;]+)/g)) {
+        t[m[1]] = m[2].trim();
+      }
+    }
     return t;
   };
   const ACIK = tokenlar(':root');
@@ -1138,7 +1148,9 @@ test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, i
   const renk = (deger, tok) => {
     const v = deger.trim();
     const t = v.match(/^var\(--([\w-]+)\)$/);
-    if (t) return renk(tok[t[1]] || assert.fail(`token yok: ${t[1]}`), tok);
+    if (t) {
+      return renk(tok[t[1]] || assert.fail(`token yok: ${t[1]}`), tok);
+    }
     const c = v.match(/^color-mix\(in srgb, (.+?) ([\d.]+)%, (.+)\)$/);
     if (c) {
       const [a, b, p] = [renk(c[1], tok), renk(c[3], tok), Number(c[2]) / 100];
@@ -1162,12 +1174,12 @@ test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, i
     normal: zemin('.ng-spa-tablo > tbody > tr.ng-satir'),
     zebra: zemin('.ng-spa-tablo > tbody > tr.ng-satir.ng-cizgili'),
     hover: zemin('.ng-spa-tablo > tbody > tr.ng-satir:hover'),
-    secili: zemin('.ng-spa-tablo > tbody > tr.ng-satir.ng-secili'),
+    secili: zemin('.ng-spa-tablo > tbody > tr.ng-satir.ng-secili')
   };
   const baslikZemin = oz(kural('.ng-spa-tablo > thead > tr > th'), 'background');
   const olc = [
     ['.ng-spa-tablo .ng-ikinci', ZEMINLER],
-    ['.ng-spa-tablo .ng-baslik-alt', { baslik: baslikZemin }],
+    ['.ng-spa-tablo .ng-baslik-alt', { baslik: baslikZemin }]
   ];
   // Namespace satiri bilesende SOLUK; SOLUK'un token'i da ayni olcuye girer.
   const ui = gsNorm(read('src/components/nginx_console/NginxSpaDiscovery.tsx'));
@@ -1175,7 +1187,7 @@ test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, i
   assert.ok(soluk, 'SOLUK sabiti yok');
   for (const [tema, tok] of [
     ['acik', ACIK],
-    ['koyu', KOYU],
+    ['koyu', KOYU]
   ]) {
     for (const [sec, zeminler] of olc) {
       const on = renk(oz(kural(sec), 'color'), tok);
@@ -1188,7 +1200,7 @@ test('GS28 ekran CSS: yapiskan baslik ve ilk kolon, kap siniri + klavye odagi, i
       const r = oran(renk(soluk[1], tok), renk(z, tok));
       assert.ok(
         r >= 4.5,
-        `${tema} tema SOLUK (namespace) / ${ad} zemin: kontrast ${r.toFixed(2)} < 4.5`,
+        `${tema} tema SOLUK (namespace) / ${ad} zemin: kontrast ${r.toFixed(2)} < 4.5`
       );
     }
   }
@@ -1204,14 +1216,14 @@ test('GS29 routeDetay: adres basina cluster / termination / SPA, paylasilan adre
         host: 'web.apps',
         workload: 'web-ui',
         is_spa: 0,
-        termination: 'passthrough',
+        termination: 'passthrough'
       }),
       D({ route: 'o1', host: 'ortak.apps', workload: 'web-ui', is_spa: 1 }),
-      D({ route: 'o2', host: 'ortak.apps', workload: 'diger-ui', is_spa: 1, termination: null }),
+      D({ route: 'o2', host: 'ortak.apps', workload: 'diger-ui', is_spa: 1, termination: null })
     ],
     GS_INV,
     GS_USE,
-    [],
+    []
   );
   const web = r.apps.find((x) => x.application === 'web-ui');
   assert.deepEqual(web.routeDetay, [
@@ -1221,8 +1233,8 @@ test('GS29 routeDetay: adres basina cluster / termination / SPA, paylasilan adre
       clusters: ['orocpprod1', 'orocpprod2'],
       terms: ['passthrough', 'reencrypt'],
       spa: true,
-      paylasilan: false,
-    },
+      paylasilan: false
+    }
   ]);
   const diger = r.apps.find((x) => x.application === 'diger-ui');
   assert.deepEqual(diger.routeDetay[0].terms, ['bilinmiyor']);
@@ -1231,7 +1243,7 @@ test('GS29 routeDetay: adres basina cluster / termination / SPA, paylasilan adre
   const govde = spaYanitGovdesi(r);
   assert.ok(
     govde.apps.every((a) => !('routeDetay' in a)),
-    'routeDetay HTTP govdesine yazildi',
+    'routeDetay HTTP govdesine yazildi'
   );
   assert.ok('routeDetay' in web, 'govde kurulurken hesap nesnesi degisti');
 });

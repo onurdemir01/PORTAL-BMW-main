@@ -5,7 +5,7 @@ const BASE = '/api/server-hub/reboot-check';
 const json = (body: unknown): RequestInit => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify(body)
 });
 
 export interface RcSunucuSonuc {
@@ -243,5 +243,5 @@ export const rebootCheckApi = {
   once: (hosts: string[], not: string): Promise<RcLaunch> =>
     fetch(BASE, json({ hosts, not })).then(safeJson),
   sonra: (id: number): Promise<RcLaunch> =>
-    fetch(`${BASE}/${id}/sonra`, json({ onay: true })).then(safeJson),
+    fetch(`${BASE}/${id}/sonra`, json({ onay: true })).then(safeJson)
 };

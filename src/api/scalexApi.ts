@@ -527,7 +527,7 @@ export async function durumJson(res: Response): Promise<any> {
   if (!res.ok && res.status < 500 && body && typeof body === 'object' && body.ok === false) {
     throw Object.assign(new Error(body.message || `HTTP ${res.status}`), {
       status: Number(body.upstreamStatus) || res.status,
-      code: body.code,
+      code: body.code
     });
   }
   return body;
@@ -537,7 +537,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   const r = await fetch(`${BASE}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body)
   });
   return safeJson(r);
 }
@@ -556,7 +556,7 @@ export const scalexApi = {
   async namespaces(
     env: string,
     tenant: string,
-    clusters: string[],
+    clusters: string[]
   ): Promise<ScaleXNamespaceList & { ok: boolean; message?: string }> {
     const q = new URLSearchParams({ env, tenant, clusters: clusters.join(',') });
     return safeJson(await fetch(`${BASE}/namespaces?${q}`));
@@ -565,7 +565,7 @@ export const scalexApi = {
   discover(scope: ScaleXScope, mode: DiscoveryMode = 'workloads') {
     return post<ScaleXJobRef & { ok: boolean; mode: string; message?: string }>('/discover', {
       ...scope,
-      mode,
+      mode
     });
   },
 
@@ -579,8 +579,8 @@ export const scalexApi = {
       await fetch(`${BASE}/namespaces/discover`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ env, tenant, clusters }),
-      }),
+        body: JSON.stringify({ env, tenant, clusters })
+      })
     ) as Promise<{
       ok: boolean;
       serverId: number;
@@ -593,7 +593,7 @@ export const scalexApi = {
   async discoverNamespacesStatus(serverId: number, jobId: number, env: string, tenant: string) {
     const q = new URLSearchParams({ env, tenant });
     return durumJson(
-      await fetch(`${BASE}/namespaces/discover/${serverId}/${jobId}/status?${q}`),
+      await fetch(`${BASE}/namespaces/discover/${serverId}/${jobId}/status?${q}`)
     ) as Promise<{
       ok: boolean;
       status: string;
@@ -631,7 +631,7 @@ export const scalexApi = {
        * Boş/verilmemiş → sunucu tam çarpım varsayar (bugünkü davranış).
        */
       targets?: { cluster: string; name: string }[];
-    },
+    }
   ) {
     return post<ScaleXPreview & { message?: string }>('/preview', scope);
   },
@@ -680,7 +680,7 @@ export const scalexApi = {
       ocoAction?: 'schedule' | 'later';
       ocoNumber?: string;
       writtenConfirm?: string;
-    },
+    }
   ) {
     return post<
       ScaleXJobRef & {
@@ -742,7 +742,7 @@ export const scalexApi = {
   cancel(serverId: number, jobId: number) {
     return post<{ ok: boolean; canceled?: boolean; message?: string }>(
       `/cancel/${serverId}/${jobId}`,
-      {},
+      {}
     );
   },
 
@@ -761,7 +761,7 @@ export const scalexApi = {
       env: scope.env,
       tenant: scope.tenant,
       namespace: scope.namespace,
-      clusters: scope.clusters.join(','),
+      clusters: scope.clusters.join(',')
     });
     return safeJson(await fetch(`${BASE}/apps?${q}`)) as Promise<{
       ok: boolean;
@@ -809,7 +809,7 @@ export const scalexApi = {
   async ocoScheduleCancel(id: number, note?: string) {
     return post<{ ok: boolean; message?: string; record?: ScaleXOcoSchedule }>(
       `/oco-schedules/${id}/cancel`,
-      { note: note || '' },
+      { note: note || '' }
     );
   },
 
@@ -835,8 +835,12 @@ export const scalexApi = {
    */
   async clusterCaps(params: { env?: string; tenant?: string } = {}) {
     const q = new URLSearchParams();
-    if (params.env) q.set('env', params.env);
-    if (params.tenant) q.set('tenant', params.tenant);
+    if (params.env) {
+      q.set('env', params.env);
+    }
+    if (params.tenant) {
+      q.set('tenant', params.tenant);
+    }
     return safeJson(await fetch(`${BASE}/admin/cluster-caps?${q}`)) as Promise<{
       ok: boolean;
       message?: string;
@@ -877,7 +881,7 @@ export const scalexApi = {
     const r = await fetch(`${BASE}/admin/smart-mode`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode }),
+      body: JSON.stringify({ mode })
     });
     return safeJson(r) as Promise<{ ok: boolean; smartMode?: string; message?: string }>;
   },
@@ -893,8 +897,12 @@ export const scalexApi = {
    */
   async ocoDiagnose(params: { number: string; env?: string; action?: string }) {
     const q = new URLSearchParams({ number: params.number });
-    if (params.env) q.set('env', params.env);
-    if (params.action) q.set('action', params.action);
+    if (params.env) {
+      q.set('env', params.env);
+    }
+    if (params.action) {
+      q.set('action', params.action);
+    }
     return safeJson(await fetch(`${BASE}/admin/oco-diagnose?${q}`)) as Promise<{
       ok: boolean;
       message?: string;
@@ -954,7 +962,7 @@ export const scalexApi = {
     const scoped = !!(env && tenant);
     const q = new URLSearchParams({
       ...(scoped ? { env: env as string, tenant: tenant as string } : {}),
-      ...(scoped && cluster ? { cluster } : {}),
+      ...(scoped && cluster ? { cluster } : {})
     });
     return safeJson(await fetch(`${BASE}/stopped?${q}`)) as Promise<{
       ok: boolean;
@@ -1006,7 +1014,7 @@ export const scalexApi = {
       workloadKind?: string;
       previousReplicas?: number;
       stoppedBy?: string;
-    },
+    }
   ) {
     return post<{ ok: boolean; message?: string }>('/adopt', body);
   },
@@ -1062,7 +1070,7 @@ export const scalexApi = {
    *  yetkiyi verdiginde satir bir sonraki kesife kadar "cozulmemis" gorunurdu. */
   async clearRbacFinding(id: number) {
     return safeJson(
-      await fetch(`${BASE}/admin/rbac-findings/${id}`, { method: 'DELETE' }),
+      await fetch(`${BASE}/admin/rbac-findings/${id}`, { method: 'DELETE' })
     ) as Promise<{ ok: boolean; message?: string }>;
-  },
+  }
 };

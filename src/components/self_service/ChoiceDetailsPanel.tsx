@@ -16,12 +16,14 @@ interface Props {
 }
 
 function limitMetni(u: ChoiceDetailUc) {
-  if (!u.etkiler.ip && !u.etkiler.location) return 'limit yok — etkilenmez';
+  if (!u.etkiler.ip && !u.etkiler.location) {
+    return 'limit yok — etkilenmez';
+  }
   const parca = (ad: string, v: string, farkli: boolean, etkiler: boolean) =>
     etkiler ? `${ad} ${v || 'tanımsız'}${farkli ? ' (sunucular arasında farklı)' : ''}` : '';
   return [
     parca('IP', u.ip, u.ipFarkli, u.etkiler.ip),
-    parca('location', u.loc, u.locFarkli, u.etkiler.location),
+    parca('location', u.loc, u.locFarkli, u.etkiler.location)
   ]
     .filter(Boolean)
     .join(' · ');
@@ -40,22 +42,31 @@ export default function ChoiceDetailsPanel({ source, params, value, className = 
       setDetay(null);
       try {
         const r = await ansibleApi.choiceDetails(source, params, value);
-        if (!alive()) return;
-        if (!r.ok || !r.detay) setErr(r.message || 'Ayrıntı alınamadı.');
-        else setDetay(r.detay);
+        if (!alive()) {
+          return;
+        }
+        if (!r.ok || !r.detay) {
+          setErr(r.message || 'Ayrıntı alınamadı.');
+        } else {
+          setDetay(r.detay);
+        }
       } catch (e: unknown) {
-        if (alive()) setErr(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [source, paramsKey, value],
+    [source, paramsKey, value]
   );
 
   const zoneSatiri = detay
     ? [
         ...detay.zonelar.ip.map((z) => ({ z, tur: 'IP' })),
-        ...detay.zonelar.location.map((z) => ({ z, tur: 'location' })),
+        ...detay.zonelar.location.map((z) => ({ z, tur: 'location' }))
       ]
     : [];
 

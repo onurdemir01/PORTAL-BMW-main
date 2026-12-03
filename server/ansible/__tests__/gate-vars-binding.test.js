@@ -62,7 +62,7 @@ test('runner.cjs: gateVars kullanan HER kapsamda gateVars BAGLI', () => {
     bad,
     [],
     'gateVars su kapsam(lar)da bagli degil - calisma aninda "gateVars is not defined" verir:\n  ' +
-      bad.join('\n  '),
+      bad.join('\n  ')
   );
 });
 
@@ -77,7 +77,7 @@ test('kontrol GERCEKTEN yakaliyor: sentetik bozuk kaynak reddedilir', () => {
     '  app.post("/api/ansible/launch-ss/:id", async (req, res) => {',
     '    const { detail, overrides, extraVars } = await resolveSsLaunchPlan(1);',
     '    if (isSmartRequired(overrides.smartApproval, gateVars)) { return; }',
-    '  });',
+    '  });'
   ].join('\n');
   const bad = unboundScopes(broken, 'gateVars');
   assert.strictEqual(bad.length, 1, 'bozuk kaynakta tam bir kapsam isaretlenmeli');
@@ -93,7 +93,7 @@ test('kontrol YANLIS ALARM vermiyor: duzeltilmis sentetik kaynak temiz', () => {
     '  app.post("/api/ansible/launch-ss/:id", async (req, res) => {',
     '    const { detail, overrides, extraVars, gateVars } = await resolveSsLaunchPlan(1);',
     '    if (isSmartRequired(overrides.smartApproval, gateVars)) { return; }',
-    '  });',
+    '  });'
   ].join('\n');
   assert.deepStrictEqual(unboundScopes(fixed, 'gateVars'), []);
 });

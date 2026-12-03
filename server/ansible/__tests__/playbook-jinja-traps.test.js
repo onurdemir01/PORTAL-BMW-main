@@ -84,7 +84,9 @@ test('TUZAK 1: katlamali skalerde `{% set %}` bosluk denetimi ZORUNLU', () => {
     let m;
     while ((m = re.exec(code)) !== null) {
       const block = m[1];
-      if (!/\{%-?\s*set\s/.test(block)) continue;
+      if (!/\{%-?\s*set\s/.test(block)) {
+        continue;
+      }
       // Her `{% set %}` etiketi HEM acilista HEM kapanista bosluk denetimli olmali.
       for (const tag of block.match(/\{%-?[\s\S]*?-?%\}/g) || []) {
         if (!/^\{%-/.test(tag) || !/-%\}$/.test(tag)) {
@@ -97,7 +99,7 @@ test('TUZAK 1: katlamali skalerde `{% set %}` bosluk denetimi ZORUNLU', () => {
     offenders,
     [],
     'katlamali skalerde bosluk denetimsiz Jinja etiketi — deger basinda bosluklarla yayinlanir:\n' +
-      offenders.join('\n'),
+      offenders.join('\n')
   );
 });
 
@@ -112,7 +114,9 @@ test('TUZAK 2: parola tasiyan gorevde `no_log` var', () => {
     // tasiyan satir bir yorum satiri olamaz; olcut CALISAN metin olmali.
     // Kural GEVSEMEDI: `--password=` gecen her GOREV hala no_log tasimak zorunda.
     const src = codeOnly(read(f));
-    if (!/--password=/.test(src)) continue;
+    if (!/--password=/.test(src)) {
+      continue;
+    }
     // Gorev bloklarini kabaca ayir; parola gecen blokta no_log aranir.
     const tasks = src.split(/\n(?=\s*-\s+name:)/);
     for (const t of tasks) {
@@ -130,11 +134,13 @@ test('TUZAK 2b: `no_log` gorevi mumkun oldugunca DAR — sonuc ayri gorevde okun
   // sanitize edip basmali.
   for (const f of FILES) {
     const src = read(f);
-    if (!/--password=/.test(src)) continue;
+    if (!/--password=/.test(src)) {
+      continue;
+    }
     assert.match(
       src,
       /(register:\s*login_results|sanitized|stderr)/i,
-      `${f}: parola tasiyan login var ama sonucu sanitize edip basan bir gorev yok — hata "censored" kalir`,
+      `${f}: parola tasiyan login var ama sonucu sanitize edip basan bir gorev yok — hata "censored" kalir`
     );
   }
 });
@@ -144,7 +150,9 @@ test('vault parolalari yalnizca DEGISKEN ADI uzerinden cozuluyor', () => {
   // degiskeninin ADINI tasir, playbook `lookup('vars', <ad>)` ile cozer.
   for (const f of FILES) {
     const src = read(f);
-    if (!/credential_key/.test(src)) continue;
+    if (!/credential_key/.test(src)) {
+      continue;
+    }
     // BICIM DEGIL KURAL olculur. Playbook `lookup(` ile `'vars'` arasina satir
     // sonu koyabilir ve anahtara `| default('')` gibi bir suzgec ekleyebilir;
     // ikisi de kurali DEGISTIRMEZ. Onceki desen `lookup('vars'` bitisikligini
@@ -153,7 +161,7 @@ test('vault parolalari yalnizca DEGISKEN ADI uzerinden cozuluyor', () => {
     assert.match(
       norm(src),
       /lookup\( ?"vars", ?item\.credential_key\b/,
-      `${f}: credential_key kullaniliyor ama lookup('vars', ...) ile cozulmuyor`,
+      `${f}: credential_key kullaniliyor ama lookup('vars', ...) ile cozulmuyor`
     );
   }
 });
@@ -180,7 +188,9 @@ function parsePlays(src) {
     if (/^- /.test(line)) {
       cur = { lines: [line] };
       plays.push(cur);
-    } else if (cur) cur.lines.push(line);
+    } else if (cur) {
+      cur.lines.push(line);
+    }
   }
   return plays.map((p) => {
     const text = p.lines.join('\n');
@@ -191,7 +201,7 @@ function parsePlays(src) {
       isLocal: /^localhost$/.test(hosts.trim()),
       hasSetStats: /ansible\.builtin\.set_stats:/.test(text),
       hasRescue: /^\s+rescue:/m.test(text),
-      hasIgnoreUnreachable: /^\s*ignore_unreachable:\s*true/m.test(text),
+      hasIgnoreUnreachable: /^\s*ignore_unreachable:\s*true/m.test(text)
     };
   });
 }
@@ -200,7 +210,9 @@ function parsePlays(src) {
 // tum play'lerde ayri ayri okunur ve tasima sorunu yaratmaz).
 function playVarNames(play) {
   const m = play.text.match(/^  vars:\n((?:(?:[ \t]+.*)?\n)*?)(?=^  \S|^- |\Z)/m);
-  if (!m) return [];
+  if (!m) {
+    return [];
+  }
   return [...m[1].matchAll(/^    ([A-Za-z_][A-Za-z0-9_]*):/gm)].map((x) => x[1]);
 }
 
@@ -209,21 +221,30 @@ test("TUZAK 3: ayri toplayici play varsa, oncesindeki host play'leri rescue + ig
   for (const f of FILES) {
     const plays = parsePlays(read(f));
     const aggIdx = plays.findIndex((p) => p.isLocal && p.hasSetStats);
-    if (aggIdx < 1) continue; // ayri toplayici yok -> tuzak yok
-    if (FAIL_GUARD_EXEMPT.has(baseName(f))) continue;
+    if (aggIdx < 1) {
+      continue;
+    } // ayri toplayici yok -> tuzak yok
+    if (FAIL_GUARD_EXEMPT.has(baseName(f))) {
+      continue;
+    }
     for (let i = 0; i < aggIdx; i++) {
       const p = plays[i];
-      if (p.isLocal || !p.hosts) continue; // hazirlik play'leri host calistirmaz
-      if (!p.hasRescue)
+      if (p.isLocal || !p.hosts) {
+        continue;
+      } // hazirlik play'leri host calistirmaz
+      if (!p.hasRescue) {
         offenders.push(`${f} play#${i} (hosts: ${p.hosts.slice(0, 30)}): rescue YOK`);
-      if (!p.hasIgnoreUnreachable) offenders.push(`${f} play#${i}: ignore_unreachable YOK`);
+      }
+      if (!p.hasIgnoreUnreachable) {
+        offenders.push(`${f} play#${i}: ignore_unreachable YOK`);
+      }
     }
   }
   assert.deepEqual(
     offenders,
     [],
     "bu play'ler duserse toplayici play ATLANIR ve sonuc sozlesmesi HIC yayinlanmaz:\n" +
-      offenders.join('\n'),
+      offenders.join('\n')
   );
 });
 
@@ -241,7 +262,7 @@ const FAIL_GUARD_EXEMPT = new Set([
   'logx_ocp_app_discovery.yml',
   'logx_ocp_discover_fetch.yml',
   'logx_ocp_namespace_discovery.yml',
-  'nginx_config_migration.yml',
+  'nginx_config_migration.yml'
 ]);
 
 test('TUZAK 3: toplayici play, hicbir sonuc yoksa isi BASARISIZ yapar', () => {
@@ -249,12 +270,18 @@ test('TUZAK 3: toplayici play, hicbir sonuc yoksa isi BASARISIZ yapar', () => {
   // halde portal yesil gosterirdi; mevcut durumdan DAHA KOTU olurdu.
   const offenders = [];
   for (const f of FILES) {
-    if (FAIL_GUARD_EXEMPT.has(baseName(f))) continue;
+    if (FAIL_GUARD_EXEMPT.has(baseName(f))) {
+      continue;
+    }
     const plays = parsePlays(read(f));
     const agg = plays.find((p) => p.isLocal && p.hasSetStats);
-    if (!agg) continue;
+    if (!agg) {
+      continue;
+    }
     const idx = plays.indexOf(agg);
-    if (idx < 1) continue; // ayri toplayici degil
+    if (idx < 1) {
+      continue;
+    } // ayri toplayici degil
     // Basarisizlik mekanizmasi `fail` VEYA `assert` olabilir — ikisi de isi kirmizi
     // yapar. ASIL KURAL SIRA: once `set_stats` (artifact yayinlansin), SONRA
     // basarisizlik. Ters sirada olursa is dogru sekilde kirmizi doner ama sonuc
@@ -265,16 +292,18 @@ test('TUZAK 3: toplayici play, hicbir sonuc yoksa isi BASARISIZ yapar', () => {
       ...['ansible.builtin.fail:', 'ansible.builtin.assert:'].map((k) => {
         const i = agg.text.indexOf(k);
         return i < 0 ? Infinity : i;
-      }),
+      })
     );
-    if (!Number.isFinite(failIdx)) offenders.push(`${f}: basarisizlik mekanizmasi yok`);
-    else if (failIdx < ssIdx)
+    if (!Number.isFinite(failIdx)) {
+      offenders.push(`${f}: basarisizlik mekanizmasi yok`);
+    } else if (failIdx < ssIdx) {
       offenders.push(`${f}: basarisizlik set_stats'ten ONCE — sonuc yayinlanmaz`);
+    }
   }
   assert.deepEqual(
     offenders,
     [],
-    'toplayici play sonuc yokken `fail` etmiyor — AWX isi yesil gorunur:\n' + offenders.join('\n'),
+    'toplayici play sonuc yokken `fail` etmiyor — AWX isi yesil gorunur:\n' + offenders.join('\n')
   );
 });
 
@@ -290,7 +319,7 @@ test('TUZAK 3 bekcisi KOR DEGIL: sentetik ihlali yakalar', () => {
     '  hosts: localhost',
     '  tasks:',
     '    - ansible.builtin.set_stats:',
-    '        data: { r: 1 }',
+    '        data: { r: 1 }'
   ].join('\n');
   const plays = parsePlays(bad);
   const aggIdx = plays.findIndex((p) => p.isLocal && p.hasSetStats);
@@ -327,7 +356,9 @@ const DEFAULTLI = (text, name) => {
   while ((m = re.exec(text))) {
     gorulen++;
     const sonrasi = text.slice(m.index + name.length, m.index + name.length + 40);
-    if (!/^\s*\|\s*default\s*\(/.test(sonrasi)) return false; // ciplak basvuru var
+    if (!/^\s*\|\s*default\s*\(/.test(sonrasi)) {
+      return false;
+    } // ciplak basvuru var
   }
   return gorulen > 0;
 };
@@ -343,17 +374,27 @@ const CROSS_PLAY_VARS_EXEMPT = new Set(['nginx_config_migration.yml']);
 test('TUZAK 4: bir play, onceki play’in `vars:` blogundaki degiskene basvurmuyor', () => {
   const offenders = [];
   for (const f of FILES) {
-    if (CROSS_PLAY_VARS_EXEMPT.has(baseName(f))) continue;
+    if (CROSS_PLAY_VARS_EXEMPT.has(baseName(f))) {
+      continue;
+    }
     const plays = parsePlays(codeOnly(read(f)));
-    if (plays.length < 2) continue;
+    if (plays.length < 2) {
+      continue;
+    }
 
     const definedIn = new Map(); // degisken adi -> ilk tanimlandigi play indeksi
     plays.forEach((play, i) => {
       const text = play.text;
       for (const [name, j] of definedIn) {
-        if (j >= i) continue;
-        if (!new RegExp(`(?<![\\w.])${name}(?![\\w])`).test(text)) continue;
-        if (DEFAULTLI(text, name)) continue; // her basvuru yazili bir yedege dusuyor
+        if (j >= i) {
+          continue;
+        }
+        if (!new RegExp(`(?<![\\w.])${name}(?![\\w])`).test(text)) {
+          continue;
+        }
+        if (DEFAULTLI(text, name)) {
+          continue;
+        } // her basvuru yazili bir yedege dusuyor
         // Mesru tasima yollari: set_fact, add_host host var'i, ya da bu play'in kendi vars'i
         const carried = plays.slice(0, i).some((prev) => {
           const t = prev.text;
@@ -366,13 +407,17 @@ test('TUZAK 4: bir play, onceki play’in `vars:` blogundaki degiskene basvurmuy
           offenders.push(`${f} play#${i + 1} → "${name}" (play#${j + 1} vars'inda, tasinmamis)`);
         }
       }
-      for (const name of playVarNames(play)) if (!definedIn.has(name)) definedIn.set(name, i);
+      for (const name of playVarNames(play)) {
+        if (!definedIn.has(name)) {
+          definedIn.set(name, i);
+        }
+      }
     });
   }
   assert.deepEqual(
     offenders,
     [],
-    `play vars'i sonraki play'e TASINMAZ — bu basvurular calisma aninda tanimsiz olur:\n${offenders.join('\n')}`,
+    `play vars'i sonraki play'e TASINMAZ — bu basvurular calisma aninda tanimsiz olur:\n${offenders.join('\n')}`
   );
 });
 
@@ -390,14 +435,14 @@ test('TUZAK 4 bekcisi KOR DEGIL: sentetik ihlali yakalar', () => {
     '  hosts: localhost',
     '  tasks:',
     '    - name: baska sey',
-    '      ansible.builtin.debug: { msg: "{{ benim_degiskenim }}" }',
+    '      ansible.builtin.debug: { msg: "{{ benim_degiskenim }}" }'
   ].join('\n');
   const plays = parsePlays(bad);
   assert.equal(plays.length, 2, 'sentetik ornek iki play olarak ayrismali');
   assert.deepEqual(playVarNames(plays[0]), ['benim_degiskenim']);
   assert.ok(
     /(?<![\w.])benim_degiskenim(?![\w])/.test(plays[1].text),
-    'bekcinin arama deseni ikinci play’deki basvuruyu gormeli',
+    'bekcinin arama deseni ikinci play’deki basvuruyu gormeli'
   );
   // `default` muafiyeti bir DELIK acmasin: ciplak basvuru hala ihlaldir.
   assert.equal(DEFAULTLI(plays[1].text, 'benim_degiskenim'), false);
@@ -460,10 +505,14 @@ function skalerParcalari(src) {
 function kacisliDizgiler(src) {
   const out = [];
   for (const p of skalerParcalari(src)) {
-    if (p.stil === 'cift') continue;
+    if (p.stil === 'cift') {
+      continue;
+    }
     for (const b of p.metin.matchAll(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}/g)) {
       for (const m of b[0].matchAll(KACISLI_DIZGI)) {
-        if (REGEX_ONCESI.test(b[0].slice(Math.max(0, m.index - 40), m.index))) continue;
+        if (REGEX_ONCESI.test(b[0].slice(Math.max(0, m.index - 40), m.index))) {
+          continue;
+        }
         const satir = p.satir + p.metin.slice(0, b.index + m.index).split('\n').length - 1;
         out.push({ satir, dizgi: m[0] });
       }
@@ -474,12 +523,15 @@ function kacisliDizgiler(src) {
 
 test("TUZAK 5: cift tirnak disinda Jinja dizgisinde '\\t' / '\\n' yok (regex haric)", () => {
   const ihlal = [];
-  for (const f of FILES)
-    for (const k of kacisliDizgiler(read(f))) ihlal.push(`${baseName(f)}:${k.satir} ${k.dizgi}`);
+  for (const f of FILES) {
+    for (const k of kacisliDizgiler(read(f))) {
+      ihlal.push(`${baseName(f)}:${k.satir} ${k.dizgi}`);
+    }
+  }
   assert.deepEqual(
     ihlal,
     [],
-    'sekme / satir sonu cift tirnakli bir degiskende olmali (ornek: x_sekme: "\\t")',
+    'sekme / satir sonu cift tirnakli bir degiskende olmali (ornek: x_sekme: "\\t")'
   );
 });
 
@@ -497,7 +549,7 @@ test('TUZAK 5 bekcisi KOR DEGIL: sentetik ihlalleri yakalar, guvenli bicimleri g
   assert.deepEqual(
     ihlal("a: >-\n  {{ s | regex_replace('[\\r\\n]+', ' ') }}\n"),
     [],
-    'regex_replace',
+    'regex_replace'
   );
   assert.deepEqual(ihlal("shell: |\n  printf 'a\\tb\\n'\n"), [], 'Jinja disi kabuk metni');
   assert.deepEqual(ihlal("# {{ s.split('\\t') }}\n"), [], 'yorum');

@@ -21,14 +21,14 @@ describe('logxV2Api hata nesnesi', () => {
           ok: false,
           message: 'Bu isteğe erişim yetkiniz yok.',
           code: 'logx_forbidden',
-          upstreamStatus: 403,
-        }),
-      ),
+          upstreamStatus: 403
+        })
+      )
     );
     await expect(logxV2Api.jobStatus(1)).rejects.toMatchObject({
       status: 403,
       code: 'logx_forbidden',
-      message: 'Bu isteğe erişim yetkiniz yok.',
+      message: 'Bu isteğe erişim yetkiniz yok.'
     });
   });
 
@@ -40,21 +40,21 @@ describe('logxV2Api hata nesnesi', () => {
           ok: false,
           message: 'AWX yanıt vermedi.',
           code: 'logx_upstream_unavailable',
-          upstreamStatus: 503,
-        }),
-      ),
+          upstreamStatus: 503
+        })
+      )
     );
     await expect(logxV2Api.cancelJob(1)).rejects.toMatchObject({
       status: 503,
-      message: 'AWX yanıt vermedi.',
+      message: 'AWX yanıt vermedi.'
     });
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => json(400, { ok: false, message: 'geçersiz' })),
+      vi.fn(async () => json(400, { ok: false, message: 'geçersiz' }))
     );
     await expect(logxV2Api.jobStatus(1)).rejects.toMatchObject({
       status: 400,
-      message: 'geçersiz',
+      message: 'geçersiz'
     });
   });
 });

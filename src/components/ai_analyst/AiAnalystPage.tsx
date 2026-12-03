@@ -14,13 +14,13 @@ import {
   XCircleIcon,
   ChevronDownIcon,
   ChatBubbleLeftRightIcon,
-  DocumentTextIcon,
+  DocumentTextIcon
 } from '@heroicons/react/24/outline';
 import {
   aiAnalystApi,
   type AnalystEvent,
   type ChatSources,
-  type AiConversation,
+  type AiConversation
 } from '@/api/aiAnalystApi';
 import LogAnalysisPanel from './LogAnalysisPanel';
 import { useOnay } from '@/components/common/OnayPenceresi';
@@ -40,7 +40,7 @@ const STARTER_PROMPTS = [
   'Ortamların genel sağlık durumunu değerlendir',
   "app-server-01 hostundaki /var/log/jboss/server.log'da son hataları bul ve Dynatrace event'leriyle karşılaştır",
   "Envanterde 'jboss' geçen hostları listele, birinde ERROR loglarını çek ve kök neden analizi yap",
-  'Açık güvenlik bulgularını (security problems) önceliklendir',
+  'Açık güvenlik bulgularını (security problems) önceliklendir'
 ];
 
 function StepBubble({ item }: { item: Extract<ChatItem, { kind: 'step' }> }) {
@@ -95,7 +95,7 @@ const AiAnalystPage: React.FC = () => {
   const { onayla, onayPenceresi } = useOnay();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mode, setMode] = useState<AnalystMode>(
-    searchParams.get('mode') === 'logs' ? 'logs' : 'chat',
+    searchParams.get('mode') === 'logs' ? 'logs' : 'chat'
   );
   const [items, setItems] = useState<ChatItem[]>([]);
   const [input, setInput] = useState('');
@@ -123,9 +123,13 @@ const AiAnalystPage: React.FC = () => {
 
   // Kayitli sohbeti yukler — mesajlar ChatItem'lara donusturulur (tool → adim karti).
   async function loadConversation(id: number) {
-    if (running) return;
+    if (running) {
+      return;
+    }
     const data = await aiAnalystApi.getConversation(id).catch(() => null);
-    if (!data) return;
+    if (!data) {
+      return;
+    }
     setConversationId(id);
     setMode('chat');
     setItems(
@@ -139,14 +143,16 @@ const AiAnalystPage: React.FC = () => {
                 name: m.tool_name || 'tool',
                 args: m.content.slice(0, 800),
                 result: '',
-                ok: true,
-              },
-      ),
+                ok: true
+              }
+      )
     );
   }
 
   function newConversation() {
-    if (running) return;
+    if (running) {
+      return;
+    }
     setConversationId(null);
     setItems([]);
   }
@@ -158,10 +164,11 @@ const AiAnalystPage: React.FC = () => {
         baslik: 'Sohbeti sil',
         metin: 'Bu sohbet kalıcı olarak silinecek. Devam edilsin mi?',
         onayMetni: 'Sil',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     await aiAnalystApi.deleteConversation(id).catch(() => {});
     if (id === conversationId) {
       setConversationId(null);
@@ -220,18 +227,20 @@ const AiAnalystPage: React.FC = () => {
 
   async function send(text?: string) {
     const msg = (text ?? input).trim();
-    if (!msg || running) return;
+    if (!msg || running) {
+      return;
+    }
     setInput('');
     setRunning(true);
 
     const history = items
       .filter(
         (it): it is Extract<ChatItem, { kind: 'user' | 'assistant' }> =>
-          it.kind === 'user' || it.kind === 'assistant',
+          it.kind === 'user' || it.kind === 'assistant'
       )
       .map((it) => ({
         role: it.kind === 'user' ? ('user' as const) : ('assistant' as const),
-        content: it.text,
+        content: it.text
       }));
 
     setItems((prev) => [...prev, { kind: 'user', text: msg }]);
@@ -245,7 +254,7 @@ const AiAnalystPage: React.FC = () => {
           messages: [...history, { role: 'user', content: msg }],
           sources,
           instanaEnv,
-          conversationId,
+          conversationId
         },
         (e: AnalystEvent) => {
           if (e.type === 'conversation') {
@@ -255,14 +264,15 @@ const AiAnalystPage: React.FC = () => {
           }
           setItems((prev) => {
             const next = [...prev];
-            if (e.type === 'status') next.push({ kind: 'status', text: e.text });
-            else if (e.type === 'tool_call')
+            if (e.type === 'status') {
+              next.push({ kind: 'status', text: e.text });
+            } else if (e.type === 'tool_call') {
               next.push({
                 kind: 'step',
                 name: e.name,
-                args: JSON.stringify(e.args, null, 1).slice(0, 800),
+                args: JSON.stringify(e.args, null, 1).slice(0, 800)
               });
-            else if (e.type === 'tool_result') {
+            } else if (e.type === 'tool_result') {
               // son eşleşen bekleyen adımı güncelle
               for (let i = next.length - 1; i >= 0; i--) {
                 const it = next[i];
@@ -273,14 +283,18 @@ const AiAnalystPage: React.FC = () => {
               }
             } else if (e.type === 'text') {
               const last = next[next.length - 1];
-              if (last?.kind === 'assistant')
+              if (last?.kind === 'assistant') {
                 next[next.length - 1] = { kind: 'assistant', text: last.text + '\n' + e.text };
-              else next.push({ kind: 'assistant', text: e.text });
-            } else if (e.type === 'error') next.push({ kind: 'error', text: e.message });
+              } else {
+                next.push({ kind: 'assistant', text: e.text });
+              }
+            } else if (e.type === 'error') {
+              next.push({ kind: 'error', text: e.message });
+            }
             return next;
           });
         },
-        ac.signal,
+        ac.signal
       );
     } catch (err: unknown) {
       if ((err as Error).name !== 'AbortError') {
@@ -323,8 +337,11 @@ const AiAnalystPage: React.FC = () => {
                   value={conversationId ?? ''}
                   onChange={(e) => {
                     const v = e.target.value;
-                    if (v) void loadConversation(Number(v));
-                    else newConversation();
+                    if (v) {
+                      void loadConversation(Number(v));
+                    } else {
+                      newConversation();
+                    }
                   }}
                   disabled={running}
                   className="text-xs border rounded-full px-2.5 py-1.5 outline-none bg-white max-w-[220px]"
@@ -388,7 +405,7 @@ const AiAnalystPage: React.FC = () => {
       >
         {[
           { id: 'chat' as const, label: 'Kaynak Analizi', icon: ChatBubbleLeftRightIcon },
-          { id: 'logs' as const, label: 'Log Analizi', icon: DocumentTextIcon },
+          { id: 'logs' as const, label: 'Log Analizi', icon: DocumentTextIcon }
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -478,12 +495,13 @@ const AiAnalystPage: React.FC = () => {
                 </div>
               );
             }
-            if (item.kind === 'step')
+            if (item.kind === 'step') {
               return (
                 <div key={i} className="max-w-[85%]">
                   <StepBubble item={item} />
                 </div>
               );
+            }
             if (item.kind === 'status') {
               return (
                 <p key={i} className="text-xs text-center" style={{ color: 'var(--text-muted)' }}>

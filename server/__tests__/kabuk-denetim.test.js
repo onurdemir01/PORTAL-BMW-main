@@ -20,15 +20,15 @@ test('KD1 ayristir yalniz warning / error satirlarini sayar', () => {
     'b.sh:1:1: error: Tips depend on target shell and yours is unknown. Add a shebang. [SC2148]',
     'c.sh:9:1: note: This function is never invoked. [SC2329]',
     'd.sh:2:1: style: Use $(...) notation. [SC2006]',
-    'bozuk satir',
+    'bozuk satir'
   ].join('\n');
   const b = ayristir(cikti);
   assert.deepEqual(
     b.map((x) => [x.dosya, x.satir, x.duzey, x.kod]),
     [
       ['a.sh', 3, 'warning', 'SC2034'],
-      ['b.sh', 1, 'error', 'SC2148'],
-    ],
+      ['b.sh', 1, 'error', 'SC2148']
+    ]
   );
   assert.deepEqual(ayristir(''), []);
   assert.deepEqual(ayristir(undefined), []);
@@ -41,8 +41,9 @@ test('KD2 karar: tavan asilirsa KIRMIZI', () => {
   assert.equal(karar(iki, 1).tamam, false);
   assert.match(karar(iki, 1).neden, /2 bulgu, tavan 1/);
   assert.equal(karar([], 0).tamam, true);
-  for (const t of [undefined, null, -1, 1.5, '2'])
+  for (const t of [undefined, null, -1, 1.5, '2']) {
     assert.equal(karar([], t).tamam, false, String(t));
+  }
 });
 
 let shellcheck = null;
@@ -64,17 +65,17 @@ test(
       fs.writeFileSync(temiz, '#!/bin/bash\nSTEP=\'write\'\necho "$STEP"\n');
       const kos = (f) =>
         ayristir(
-          spawnSync(shellcheck, ['-S', 'warning', '-f', 'gcc', f], { encoding: 'utf8' }).stdout,
+          spawnSync(shellcheck, ['-S', 'warning', '-f', 'gcc', f], { encoding: 'utf8' }).stdout
         );
       assert.deepEqual(
         kos(kirli).map((b) => b.kod),
-        ['SC2209'],
+        ['SC2209']
       );
       assert.deepEqual(kos(temiz), []);
     } finally {
       fs.rmSync(d, { recursive: true, force: true });
     }
-  },
+  }
 );
 
 test('KD4 betik listesi git izli .sh dosyalari, AWX betikleri dahil', () => {
@@ -83,6 +84,6 @@ test('KD4 betik listesi git izli .sh dosyalari, AWX betikleri dahil', () => {
   assert.ok(l.every((f) => f.endsWith('.sh')));
   assert.ok(
     l.some((f) => f.startsWith('server/ansible/playbooks/')),
-    'AWX betikleri listede yok',
+    'AWX betikleri listede yok'
   );
 });

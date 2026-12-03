@@ -30,16 +30,20 @@ const _seriZincir = new Map();
 
 /** fn'i `seri` zincirinin sonuna ekler; seri yoksa hemen calistirir. */
 function seriyeKoy(seri, fn) {
-  if (!seri) return Promise.resolve().then(fn);
+  if (!seri) {
+    return Promise.resolve().then(fn);
+  }
   const once = _seriZincir.get(seri) || Promise.resolve();
   const p = once.then(fn);
   const son = p.then(
     () => {},
-    () => {},
+    () => {}
   );
   _seriZincir.set(seri, son);
   son.then(() => {
-    if (_seriZincir.get(seri) === son) _seriZincir.delete(seri);
+    if (_seriZincir.get(seri) === son) {
+      _seriZincir.delete(seri);
+    }
   });
   return p;
 }
@@ -53,7 +57,7 @@ function createWarmCache({
   maxAgeMs = 6 * 60 * 60 * 1000,
   checkMs = 5 * 60 * 1000,
   seri = null,
-  now = Date.now,
+  now = Date.now
 }) {
   let value = null; // { at, checkedAt, ms, payload, token }
   let inflight = null;
@@ -67,7 +71,9 @@ function createWarmCache({
 
   /** Hesap baslatir; ucusta hesap varsa ONA KATILIR (ayni soz). Ic kullanim: isitma, kontrol, ilk get. */
   function baslat() {
-    if (inflight) return inflight;
+    if (inflight) {
+      return inflight;
+    }
     inflight = seriyeKoy(seri, async () => {
       let tk;
       if (token) {
@@ -82,8 +88,12 @@ function createWarmCache({
       const payload = await compute();
       const at = now();
       value = { at, checkedAt: at, ms: at - t0, payload, token: tk };
-      if (tk !== undefined) sonGorulen = tk;
-      if (value.ms > 5000) log.warn(`[warm:${name}] hesap ${value.ms} ms surdu`);
+      if (tk !== undefined) {
+        sonGorulen = tk;
+      }
+      if (value.ms > 5000) {
+        log.warn(`[warm:${name}] hesap ${value.ms} ms surdu`);
+      }
       return value;
     }).finally(() => {
       inflight = null;
@@ -98,15 +108,21 @@ function createWarmCache({
   // ek hesabi paylasir.
   let tekrar = null;
   function run() {
-    if (!inflight) return baslat();
-    if (tekrar) return tekrar;
+    if (!inflight) {
+      return baslat();
+    }
+    if (tekrar) {
+      return tekrar;
+    }
     const p = inflight
       .then(
         () => {},
-        () => {},
+        () => {}
       )
       .then(() => {
-        if (tekrar === p) tekrar = null;
+        if (tekrar === p) {
+          tekrar = null;
+        }
         return baslat();
       });
     tekrar = p;
@@ -117,11 +133,19 @@ function createWarmCache({
 
   /** Belirtecli tur: gerekirse hesaplar, gerekmezse mevcut degeri doner. Belirtec yoksa run(). */
   function kontrol() {
-    if (!token) return baslat();
-    if (checking) return checking;
+    if (!token) {
+      return baslat();
+    }
+    if (checking) {
+      return checking;
+    }
     checking = (async () => {
-      if (inflight) return inflight;
-      if (!value) return baslat();
+      if (inflight) {
+        return inflight;
+      }
+      if (!value) {
+        return baslat();
+      }
       const yas = now() - value.at;
       const azami = azamiYas(value);
       let t;
@@ -132,7 +156,7 @@ function createWarmCache({
         if (yas >= azami) {
           log.warn(
             `[warm:${name}] belirtec okunamadi, azami yas asildi, hesaplaniyor:`,
-            e?.message,
+            e?.message
           );
           return baslat();
         }
@@ -150,7 +174,7 @@ function createWarmCache({
         return value;
       }
       bilgi(
-        `[warm:${name}] hesaplaniyor (${t !== value.token ? 'belirtec degisti' : 'azami yas'})`,
+        `[warm:${name}] hesaplaniyor (${t !== value.token ? 'belirtec degisti' : 'azami yas'})`
       );
       return baslat();
     })().finally(() => {
@@ -170,15 +194,19 @@ function createWarmCache({
         checkedAt: new Date(kontrolAt).toISOString(),
         yasMs: Math.max(0, now() - v.at),
         ms: v.ms,
-        stale: now() - kontrolAt > ttlMs,
-      },
+        stale: now() - kontrolAt > ttlMs
+      }
     };
   }
 
   /** @param {{fresh?: boolean}} o  fresh: hesabi BEKLE (kullanici "Yenile"ye basti) */
   async function get({ fresh = false } = {}) {
-    if (fresh) return decorate(await run());
-    if (!value) return decorate(await baslat());
+    if (fresh) {
+      return decorate(await run());
+    }
+    if (!value) {
+      return decorate(await baslat());
+    }
     const kontrolAt = token ? value.checkedAt : value.at;
     if (now() - kontrolAt > ttlMs) {
       Promise.resolve()
@@ -195,7 +223,7 @@ function createWarmCache({
       setInterval(
         () =>
           kontrol().catch((e) => log.warn(`[warm:${name}] periyodik yenileme hatasi:`, e?.message)),
-        araMs,
+        araMs
       ).unref?.();
     }, delayMs).unref?.();
   }

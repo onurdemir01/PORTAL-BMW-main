@@ -33,14 +33,14 @@ import {
   ArrowLeftIcon,
   ArchiveBoxIcon,
   CloudArrowDownIcon,
-  DocumentTextIcon,
+  DocumentTextIcon
 } from '@heroicons/react/24/outline';
 import { Modal } from '@/components/common/Modal';
 import {
   cryptoHubApi,
   type CryptoActionDef,
   type CryptoPlan,
-  type CryptoPlanStep,
+  type CryptoPlanStep
 } from '@/api/cryptoHubApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { ValuesEditor, type ValuesFileOption } from './ValuesEditor';
@@ -64,7 +64,7 @@ const KIND: Record<
 > = {
   command: { label: 'komut', color: 'var(--text-secondary)', Icon: CommandLineIcon },
   check: { label: 'kontrol', color: 'var(--status-info)', Icon: MagnifyingGlassIcon },
-  manual: { label: 'Portal dışı', color: 'var(--status-warning)', Icon: HandRaisedIcon },
+  manual: { label: 'Portal dışı', color: 'var(--status-warning)', Icon: HandRaisedIcon }
 };
 
 const VER_RE = /^[0-9][0-9A-Za-z._-]{0,63}$/;
@@ -78,7 +78,7 @@ function CopyButton({ text, label = 'Kopyala' }: { text: string; label?: string 
       style={{
         borderColor: 'var(--border)',
         background: 'var(--bg-surface)',
-        color: 'var(--text-secondary)',
+        color: 'var(--text-secondary)'
       }}
       onClick={async () => {
         try {
@@ -107,7 +107,7 @@ function Step({ s }: { s: CryptoPlanStep }) {
       className="rounded-xl border px-4 py-3 space-y-2"
       style={{
         borderColor: s.writes ? 'var(--status-danger)' : 'var(--border-subtle)',
-        background: s.writes ? 'var(--status-danger-bg)' : 'var(--bg-surface)',
+        background: s.writes ? 'var(--status-danger-bg)' : 'var(--bg-surface)'
       }}
     >
       <div className="flex items-center gap-2 flex-wrap">
@@ -150,7 +150,7 @@ function Step({ s }: { s: CryptoPlanStep }) {
           style={{
             background: 'var(--bg-elevated)',
             color: 'var(--text-primary)',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace'
           }}
         >
           {s.command}
@@ -177,7 +177,7 @@ function VersionStep({
   known,
   value,
   onChange,
-  onNext,
+  onNext
 }: {
   running: string;
   known: KnownVersion[];
@@ -189,7 +189,9 @@ function VersionStep({
   const liste = useMemo(() => {
     const m = new Map<string, Set<KnownVersion['source']>>();
     for (const k of known) {
-      if (!k.version) continue;
+      if (!k.version) {
+        continue;
+      }
       let sourceSet = m.get(k.version);
       if (!sourceSet) {
         sourceSet = new Set();
@@ -228,7 +230,7 @@ function VersionStep({
           className="rounded-xl border p-4"
           style={{
             borderColor: value ? 'var(--accent)' : 'var(--border-subtle)',
-            background: 'var(--bg-surface)',
+            background: 'var(--bg-surface)'
           }}
         >
           <div
@@ -272,12 +274,12 @@ function VersionStep({
                           borderColor: 'var(--accent)',
                           background: 'var(--accent-bg)',
                           color: 'var(--accent)',
-                          fontWeight: 600,
+                          fontWeight: 600
                         }
                       : {
                           borderColor: 'var(--border-subtle)',
                           background: 'var(--bg-surface)',
-                          color: 'var(--text-primary)',
+                          color: 'var(--text-primary)'
                         }
                   }
                   title={
@@ -325,7 +327,7 @@ function VersionStep({
         className="rounded-xl border p-4 space-y-2"
         style={{
           borderColor: manual ? 'var(--accent)' : 'var(--border-subtle)',
-          background: 'var(--bg-surface)',
+          background: 'var(--bg-surface)'
         }}
       >
         <label
@@ -337,7 +339,9 @@ function VersionStep({
             checked={manual}
             onChange={(e) => {
               setManual(e.target.checked);
-              if (e.target.checked) onChange('');
+              if (e.target.checked) {
+                onChange('');
+              }
             }}
           />
           <span>Listede olmayan bir sürüme geçeceğim</span>
@@ -354,7 +358,7 @@ function VersionStep({
               style={{
                 borderColor: gecerli ? 'var(--border)' : 'var(--status-danger)',
                 background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             />
             {!gecerli && (
@@ -380,7 +384,7 @@ function VersionStep({
           style={{
             borderColor: 'var(--accent)',
             background: 'var(--accent)',
-            color: 'var(--accent-fg, #fff)',
+            color: 'var(--accent-fg, #fff)'
           }}
         >
           Komutları göster <ArrowRightIcon className="h-4 w-4" />
@@ -403,7 +407,7 @@ function ValuesStep({
   release,
   files,
   onBack,
-  onNext,
+  onNext
 }: {
   tenantKey: string;
   tenantLabel: string;
@@ -421,7 +425,7 @@ function ValuesStep({
         style={{
           color: 'var(--text-secondary)',
           background: 'var(--bg-elevated)',
-          borderColor: 'var(--border-subtle)',
+          borderColor: 'var(--border-subtle)'
         }}
       >
         <DocumentTextIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -457,7 +461,7 @@ function ValuesStep({
           style={{
             borderColor: 'var(--border)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
           onClick={onBack}
         >
@@ -470,7 +474,7 @@ function ValuesStep({
           style={{
             borderColor: 'var(--accent)',
             background: 'var(--accent)',
-            color: 'var(--accent-fg, #fff)',
+            color: 'var(--accent-fg, #fff)'
           }}
           onClick={onNext}
         >
@@ -491,7 +495,7 @@ export function PlanModal({
   release = '',
   valuesFiles = [],
   listing = true,
-  onClose,
+  onClose
 }: {
   tenantKey: string;
   tenantLabel: string;
@@ -517,7 +521,7 @@ export function PlanModal({
   // Rollout'ta surum secimi YOKTUR (kosan surum neyse odur); akis dogrudan values ile baslar.
   const rolloutMu = action.key === 'values_rollout';
   const [step, setStep] = useState<'version' | 'values' | 'plan'>(
-    needsVersion ? 'version' : rolloutMu && release ? 'values' : 'plan',
+    needsVersion ? 'version' : rolloutMu && release ? 'values' : 'plan'
   );
   const [plan, setPlan] = useState<CryptoPlan | null>(null);
   const [err, setErr] = useState('');
@@ -526,12 +530,16 @@ export function PlanModal({
 
   useAsyncEffect(
     async (alive) => {
-      if (step !== 'plan') return;
+      if (step !== 'plan') {
+        return;
+      }
       setLoading(true);
       setErr('');
       try {
         const r = await cryptoHubApi.plan(tenantKey, action.key, version);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (!r.ok || !r.plan) {
           setErr(r.message || 'Plan üretilemedi.');
           setPlan(null);
@@ -539,12 +547,16 @@ export function PlanModal({
         }
         setPlan(r.plan);
       } catch (e: unknown) {
-        if (alive()) setErr(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [tenantKey, action.key, step, reload],
+    [tenantKey, action.key, step, reload]
   );
 
   const tumKomutlar = useMemo(
@@ -553,7 +565,7 @@ export function PlanModal({
         .filter((s) => s.command)
         .map((s) => `# ${s.n}. ${s.title}\n${s.command}`)
         .join('\n\n'),
-    [plan],
+    [plan]
   );
 
   const altBaslik =
@@ -578,7 +590,7 @@ export function PlanModal({
               style={{
                 borderColor: 'var(--border)',
                 background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
               onClick={() => setStep(release ? 'values' : 'version')}
             >
@@ -609,7 +621,7 @@ export function PlanModal({
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
             onClick={onClose}
           >
@@ -689,7 +701,7 @@ export function PlanModal({
                   style={{
                     background: 'var(--status-danger-bg)',
                     color: 'var(--status-danger)',
-                    border: '1px solid var(--status-danger)',
+                    border: '1px solid var(--status-danger)'
                   }}
                 >
                   {plan.writeCount} adım ortamda değişiklik yapar
@@ -699,7 +711,7 @@ export function PlanModal({
                     className="px-2 py-0.5 rounded-full"
                     style={{
                       background: 'var(--status-warning-bg)',
-                      color: 'var(--status-warning)',
+                      color: 'var(--status-warning)'
                     }}
                   >
                     {plan.unknownCount} adım doğrulanmalı
@@ -720,12 +732,12 @@ export function PlanModal({
                   ? {
                       color: 'var(--status-success)',
                       background: 'var(--status-success-bg)',
-                      borderColor: 'var(--status-success)',
+                      borderColor: 'var(--status-success)'
                     }
                   : {
                       color: 'var(--status-info)',
                       background: 'var(--status-info-bg)',
-                      borderColor: 'var(--status-info)',
+                      borderColor: 'var(--status-info)'
                     }
               }
             >
@@ -763,7 +775,7 @@ export function PlanModal({
                 style={{
                   color: 'var(--status-warning)',
                   background: 'var(--status-warning-bg)',
-                  borderColor: 'var(--status-warning)',
+                  borderColor: 'var(--status-warning)'
                 }}
               >
                 <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -777,7 +789,7 @@ export function PlanModal({
                 style={{
                   color: 'var(--status-danger)',
                   background: 'var(--status-danger-bg)',
-                  borderColor: 'var(--status-danger)',
+                  borderColor: 'var(--status-danger)'
                 }}
               >
                 {err}

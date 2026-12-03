@@ -31,7 +31,7 @@ const SIM: Record<Durum, { isaret: string; renk: string }> = {
   hata: { isaret: '✕', renk: 'var(--status-danger-text)' },
   elle: { isaret: '✋', renk: 'var(--status-warning-text)' },
   atlandi: { isaret: '–', renk: 'var(--text-muted)' },
-  bilinmiyor: { isaret: '?', renk: 'var(--status-warning-text)' },
+  bilinmiyor: { isaret: '?', renk: 'var(--status-warning-text)' }
 };
 
 interface Asama {
@@ -45,9 +45,13 @@ interface Asama {
 
 /** Silme gunune kalan gun. `null` = tarih YOK (stop yapilmamis) - "0 gun" DEMEK DEGIL. */
 export function kalanGun(effectiveDeleteAt: string | null, bugun = new Date()): number | null {
-  if (!effectiveDeleteAt) return null;
+  if (!effectiveDeleteAt) {
+    return null;
+  }
   const hedef = new Date(`${effectiveDeleteAt}T00:00:00Z`).getTime();
-  if (!Number.isFinite(hedef)) return null;
+  if (!Number.isFinite(hedef)) {
+    return null;
+  }
   const g = new Date(bugun).toISOString().slice(0, 10);
   const simdi = new Date(`${g}T00:00:00Z`).getTime();
   return Math.round((hedef - simdi) / 86400000);
@@ -111,7 +115,7 @@ export function asamalar(rec: RtRecord, t: RtTarget, bugun = new Date()): Asama[
     'restoring',
     'restored',
     'restore_manual',
-    'restore_failed',
+    'restore_failed'
   ]);
   const webDurum: Durum =
     web.length === 0
@@ -144,7 +148,7 @@ export function asamalar(rec: RtRecord, t: RtTarget, bugun = new Date()): Asama[
           sayi('restore_manual') ? `${sayi('restore_manual')} elle geri açılmalı` : '',
           web.filter((w) => w.status === 'failed' || w.status === 'restore_failed').length
             ? `${web.filter((w) => w.status === 'failed' || w.status === 'restore_failed').length} HATA`
-            : '',
+            : ''
         ]
           .filter(Boolean)
           .join(' · ');
@@ -189,36 +193,36 @@ export function asamalar(rec: RtRecord, t: RtTarget, bugun = new Date()): Asama[
       durum: planDurum,
       komut:
         'app_retirement_stop.yml · plan_only=true — sunucuya DOKUNMAZ, ne yapılacağını listeler (“Retirement’ı başlat”)',
-      bilgi: t.planText || undefined,
+      bilgi: t.planText || undefined
     },
     {
       ad: '2 · STOP',
       durum: stopDurum,
       komut:
         'auto-start=false → /server-group=<APP>_Group:stop-servers (STOPPED beklenir) → paketler .<smart>.old',
-      bilgi: stopBilgi,
+      bilgi: stopBilgi
     },
     {
       ad: '3 · Web (vhost)',
       durum: webDurum,
       komut:
         'server_hub_fix · apache_retire_vhost — yedek alır, apachectl -t geçmezse GERİ ALIR. NGINX otomatik DEĞİL',
-      bilgi: webBilgi,
+      bilgi: webBilgi
     },
     {
       ad: '4 · Bekleme',
       durum: beklemeDurum,
       komut:
         'Portal zamanlayıcısı birkaç dakikada bir bakar; silme günü 23:00’ten (TR) sonraki ilk turda DELETE başlar, Portal o saatte kapalıysa ertesi gece. Ekstra onay İSTENMEZ',
-      bilgi: beklemeBilgi,
+      bilgi: beklemeBilgi
     },
     {
       ad: '5 · DELETE',
       durum: delDurum,
       komut:
         'app_retirement_delete.yml — *.<smart>.old sil + deployment kaydı + boşsa server-group kaldır. GERİ ALINAMAZ',
-      bilgi: silindi && t.deletedAt ? fmtDateTime(t.deletedAt) : undefined,
-    },
+      bilgi: silindi && t.deletedAt ? fmtDateTime(t.deletedAt) : undefined
+    }
   ];
 
   // ── Geri alma: YALNIZ ilgiliyse (gurultu yapmasin)
@@ -228,7 +232,7 @@ export function asamalar(rec: RtRecord, t: RtTarget, bugun = new Date()): Asama[
       durum: st === 'rolling_back' ? 'suruyor' : st === 'rollback_failed' ? 'hata' : 'bitti',
       komut:
         'app_retirement_rollback.yml — paketler .old’dan kurtarılır → auto-start=true → JVM başlatılır',
-      bilgi: t.rolledBackAt ? fmtDateTime(t.rolledBackAt) : t.resultText || undefined,
+      bilgi: t.rolledBackAt ? fmtDateTime(t.rolledBackAt) : t.resultText || undefined
     });
   }
 
@@ -237,7 +241,7 @@ export function asamalar(rec: RtRecord, t: RtTarget, bugun = new Date()): Asama[
     ad: '⚑ LB / IP / DNS',
     durum: 'elle',
     komut: 'Portal bu adımı ÇALIŞTIRMAZ — LB member, IP ve DNS kaydı Smart üzerinden ELLE',
-    bilgi: `DNS yeniden kullanım: ${rec.dnsReuse ? 'evet' : 'hayır'} · LB: ${rec.lbReuse ? 'evet' : 'hayır'}`,
+    bilgi: `DNS yeniden kullanım: ${rec.dnsReuse ? 'evet' : 'hayır'} · LB: ${rec.lbReuse ? 'evet' : 'hayır'}`
   });
 
   return liste;

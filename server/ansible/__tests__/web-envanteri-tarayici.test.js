@@ -41,14 +41,15 @@ const BETIK = path.join(
   'bmw_portal',
   'ear_envanter',
   'files',
-  'web_tara.py',
+  'web_tara.py'
 );
 const KAYNAK = fs.readFileSync(BETIK, 'utf8');
 
 function pythonuBul() {
   for (const [komut, on] of adaylar()) {
-    if (spawnSync(komut, [...on, '-c', 'import gzip, zlib'], { stdio: 'ignore' }).status === 0)
+    if (spawnSync(komut, [...on, '-c', 'import gzip, zlib'], { stdio: 'ignore' }).status === 0) {
       return { komut, on };
+    }
   }
   return null;
 }
@@ -61,7 +62,9 @@ const SIMDI = Date.UTC(2026, 10, 7, 12, 0, 0) / 1000;
 function yaz(p, icerik, mtime) {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, icerik);
-  if (mtime) fs.utimesSync(p, mtime, mtime);
+  if (mtime) {
+    fs.utimesSync(p, mtime, mtime);
+  }
 }
 
 const AY = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -83,9 +86,11 @@ function hataSatiri(t, govde) {
 function sahteProc(kok, { surecler = [], gorunur = true, tcp = '', tcp6 = '' } = {}) {
   const proc = path.join(kok, 'proc');
   fs.mkdirSync(proc, { recursive: true });
-  if (gorunur) yaz(path.join(proc, '1', 'cmdline'), 'init\0');
+  if (gorunur) {
+    yaz(path.join(proc, '1', 'cmdline'), 'init\0');
+  }
   surecler.forEach((argv, i) =>
-    yaz(path.join(proc, String(100 + i), 'cmdline'), argv.join('\0') + '\0'),
+    yaz(path.join(proc, String(100 + i), 'cmdline'), argv.join('\0') + '\0')
   );
   const bas =
     '  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n';
@@ -103,9 +108,9 @@ function kos(kok, env = {}) {
       EAR_WEB_SIMDI: String(SIMDI),
       EAR_WEB_KOKLER: '',
       EAR_WEB_PROC: path.join(kok, 'proc'),
-      ...env,
+      ...env
     },
-    maxBuffer: 64 * 1024 * 1024,
+    maxBuffer: 64 * 1024 * 1024
   });
   assert.equal(r.status, 0, String(r.stderr));
   const out = String(r.stdout);
@@ -138,8 +143,8 @@ function ihsAgaci(kok) {
       '  JkLogFile logs/mod_jk.log',
       '</IfModule>',
       'Include conf.d/*.conf',
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   yaz(
     path.join(ihs, 'conf.d', 'app1.conf'),
@@ -153,13 +158,13 @@ function ihsAgaci(kok) {
       '  JkMountFile conf/uriworkermap.properties',
       '  CustomLog logs/app1_access_log combined',
       '</VirtualHost>',
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   yaz(path.join(ihs, 'conf', 'ssl', 'app1.crt'), 'SERTIFIKA');
   yaz(
     path.join(ihs, 'conf', 'uriworkermap.properties'),
-    '# yorum\n/servis/*=app1lb\n!/servis/statik/*=app1lb\n',
+    '# yorum\n/servis/*=app1lb\n!/servis/statik/*=app1lb\n'
   );
   yaz(
     path.join(ihs, 'conf', 'workers.properties'),
@@ -175,8 +180,8 @@ function ihsAgaci(kok) {
       'worker.app1b.host=10.0.1.7',
       'worker.app1b.port=8109',
       'worker.durum.type=status',
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   return ihs;
 }
@@ -190,8 +195,8 @@ test(
     sahteProc(kok, {
       surecler: [
         [`${ihs}/bin/httpd`, '-d', ihs, '-k', 'start', '-DSSL'],
-        [`${ihs}/bin/httpd`, '-d', ihs],
-      ],
+        [`${ihs}/bin/httpd`, '-d', ihs]
+      ]
     });
     const y = kos(kok);
     assert.equal(y.sema, 1);
@@ -207,8 +212,8 @@ test(
       k.dinle.map((d) => [d.adres, d.port]),
       [
         ['*', 80],
-        ['10.0.0.5', 443],
-      ],
+        ['10.0.0.5', 443]
+      ]
     );
     assert.equal(k.hatalar.length, 0, JSON.stringify(k.hatalar));
     assert.equal(k.vhostlar.length, 1);
@@ -223,8 +228,8 @@ test(
       v.jk_mount.map((m) => [m.yol, m.worker]),
       [
         ['/app1/*', 'app1lb'],
-        ['/servis/*', 'app1lb'],
-      ],
+        ['/servis/*', 'app1lb']
+      ]
     );
     assert.equal(k.jk.workers.durum, 'OKUNDU');
     const w = Object.fromEntries(k.jk.workers.workerlar.map((x) => [x.ad, x]));
@@ -237,11 +242,9 @@ test(
     assert.equal(k.jk.log, path.join(ihs, 'logs', 'mod_jk.log'));
     // IfModule karari kayitli (denetlenebilir)
     assert.ok(
-      k.if_kararlari.some(
-        (x) => x.tur === 'IfModule' && x.deger === 'mod_jk.c' && x.sonuc === true,
-      ),
+      k.if_kararlari.some((x) => x.tur === 'IfModule' && x.deger === 'mod_jk.c' && x.sonuc === true)
     );
-  },
+  }
 );
 
 // ── WT2 RHA + mod_proxy / mod_cluster ─────────────────────────────────────────────────────────
@@ -284,11 +287,11 @@ test(
         '  EnableMCPMReceive',
         '  ManagerBalancerName mycluster',
         '</VirtualHost>',
-        '',
-      ].join('\n'),
+        ''
+      ].join('\n')
     );
     sahteProc(kok, {
-      surecler: [['/opt/jbcs/httpd/sbin/httpd', '-d', rha, '-f', 'conf/httpd.conf']],
+      surecler: [['/opt/jbcs/httpd/sbin/httpd', '-d', rha, '-f', 'conf/httpd.conf']]
     });
     const y = kos(kok);
     const k = y.kurulumlar[0];
@@ -297,8 +300,8 @@ test(
       k.dinle.map((d) => [d.adres, d.port]),
       [
         ['10.0.0.9', 80],
-        ['*', 6666],
-      ],
+        ['*', 6666]
+      ]
     );
     const v = Object.fromEntries(k.vhostlar.map((x) => [x.server_name, x]));
     assert.deepEqual(v['app2.ornek.local'].adres, ['10.0.0.9:80']);
@@ -309,8 +312,8 @@ test(
       [
         ['mc', '/', 'balancer', 'app2', null],
         ['proxy', '/eski', 'http', 'eskisrv', 8080],
-        ['rewrite', '^/yeni/(.*)$', 'ajp', 'yenisrv', 8209],
-      ],
+        ['rewrite', '^/yeni/(.*)$', 'ajp', 'yenisrv', 8209]
+      ]
     );
     // URL'deki kullanici bilgisi pakete girmez
     assert.ok(!JSON.stringify(y).includes('sir@'));
@@ -322,16 +325,16 @@ test(
       k.balancerlar.find((b) => b.ad === 'statikbal').uyeler.map((u) => [u.host, u.port]),
       [
         ['appsrv02', 8009],
-        ['appsrv03', 8009],
-      ],
+        ['appsrv03', 8009]
+      ]
     );
     assert.equal(k.mod_cluster.yuklu, true);
     assert.equal(k.mod_cluster.yonergeler.managerbalancername, 'mycluster');
     assert.deepEqual(
       k.mod_cluster.mcmp_vhostlari.map((x) => x.adres),
-      [['*:6666']],
+      [['*:6666']]
     );
-  },
+  }
 );
 
 // ── WT3 WAS eklentisi ──────────────────────────────────────────────────────────────────────────
@@ -350,8 +353,8 @@ test(
         '<VirtualHost *:80>',
         '  ServerName was1.ornek.local',
         '</VirtualHost>',
-        '',
-      ].join('\n'),
+        ''
+      ].join('\n')
     );
     yaz(
       plugin,
@@ -365,7 +368,7 @@ test(
   </ServerCluster>
   <UriGroup Name="Cluster1_URIs"><Uri Name="/app4/*"/></UriGroup>
   <Route ServerCluster="Cluster1" UriGroup="Cluster1_URIs" VirtualHostGroup="default_host"/>
-</Config>`,
+</Config>`
     );
     sahteProc(kok, { surecler: [[`${ihs}/bin/httpd`, '-d', ihs]] });
     const y = kos(kok);
@@ -378,23 +381,23 @@ test(
       [
         ['was01_srv1', 'was01', 9080, 'http'],
         ['was01_srv1', 'was01', 9443, 'https'],
-        ['was02_srv1', 'was02', 9080, 'http'],
-      ],
+        ['was02_srv1', 'was02', 9080, 'http']
+      ]
     );
     assert.deepEqual(k.was.urigruplari, { Cluster1_URIs: ['/app4/*'] });
     assert.deepEqual(k.was.vhostgruplari, { default_host: ['*:80', '*:443'] });
     assert.deepEqual(k.was.rotalar, [
-      { cluster: 'Cluster1', urigroup: 'Cluster1_URIs', vhostgroup: 'default_host' },
+      { cluster: 'Cluster1', urigroup: 'Cluster1_URIs', vhostgroup: 'default_host' }
     ]);
     // DOCTYPE'li eklenti yapilandirmasi AYRISTIRILMAZ
     fs.writeFileSync(
       plugin,
-      '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><Config>&e;</Config>',
+      '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><Config>&e;</Config>'
     );
     const y2 = kos(kok);
     assert.equal(y2.kurulumlar[0].was.durum, 'REDDEDILDI');
     assert.deepEqual(y2.kurulumlar[0].was.clusterlar, []);
-  },
+  }
 );
 
 // ── WT4 config hatalari ve kosullu bloklar ─────────────────────────────────────────────────────
@@ -426,8 +429,8 @@ test(
         '    ServerName tanimli.ornek.local',
         '  </VirtualHost>',
         '</IfDefine>',
-        '',
-      ].join('\n'),
+        ''
+      ].join('\n')
     );
     yaz(path.join(r, 'conf', 'a.conf'), 'Include conf/b.conf\n');
     yaz(path.join(r, 'conf', 'b.conf'), 'Include conf/a.conf\n');
@@ -443,10 +446,10 @@ test(
     // ps gorunur, -D OZEL yok: IfDefine blogu ATLANIR
     assert.deepEqual(
       k.vhostlar.map((v) => v.server_name),
-      ['olumsuz.ornek.local'],
+      ['olumsuz.ornek.local']
     );
     assert.ok(
-      k.if_kararlari.some((x) => x.tur === 'IfDefine' && x.sonuc === false && x.belirsiz === false),
+      k.if_kararlari.some((x) => x.tur === 'IfDefine' && x.sonuc === false && x.belirsiz === false)
     );
     // ps gorunmez (hidepid): tanim bilinemez -> blok ISLENIR ama belirsiz isaretlenir
     const kok2 = geciciKok();
@@ -460,7 +463,7 @@ test(
     const tanimli = k2.vhostlar.find((v) => v.server_name === 'tanimli.ornek.local');
     assert.ok(tanimli && tanimli.belirsiz === true);
     assert.equal(k2.vhostlar.find((v) => v.server_name === 'olumsuz.ornek.local').belirsiz, false);
-  },
+  }
 );
 
 // ── WT5 soketler ve IP'ler ─────────────────────────────────────────────────────────────────────
@@ -475,7 +478,7 @@ test(
         '   0: 0500000A:01BB 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1\n' +
         '   1: 00000000:0050 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 2\n' +
         '   2: 0100007F:1F90 0100007F:D431 01 00000000:00000000 00:00000000 00000000     0        0 3\n',
-      tcp6: '   0: 00000000000000000000000000000000:1A0A 00000000000000000000000000000000:0000 0A 0 0 0 0 0 4\n',
+      tcp6: '   0: 00000000000000000000000000000000:1A0A 00000000000000000000000000000000:0000 0A 0 0 0 0 0 4\n'
     });
     const ipDosya = path.join(kok, 'ip.txt');
     yaz(
@@ -483,7 +486,7 @@ test(
       '1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n' +
         '2: eth0    inet 10.0.0.5/24 brd 10.0.0.255 scope global eth0\\       valid_lft forever\n' +
         '2: eth0    inet 10.0.0.6/24 brd 10.0.0.255 scope global secondary eth0:1\\       valid_lft forever\n' +
-        '2: eth0    inet6 fe80::1/64 scope link \\       valid_lft forever\n',
+        '2: eth0    inet6 fe80::1/64 scope link \\       valid_lft forever\n'
     );
     const y = kos(kok, { EAR_WEB_IP_DOSYA: ipDosya });
     assert.equal(y.durum, 'WEB_YOK');
@@ -492,8 +495,8 @@ test(
       [
         ['10.0.0.5', 443, 4],
         ['0.0.0.0', 80, 4],
-        ['::', 6666, 6],
-      ],
+        ['::', 6666, 6]
+      ]
     );
     assert.deepEqual(
       y.ipler.liste.map((x) => [x.ip, x.onek, x.iface, x.aile]),
@@ -501,13 +504,13 @@ test(
         ['127.0.0.1', 8, 'lo', 4],
         ['10.0.0.5', 24, 'eth0', 4],
         ['10.0.0.6', 24, 'eth0', 4],
-        ['fe80::1', 64, 'eth0', 6],
-      ],
+        ['fe80::1', 64, 'eth0', 6]
+      ]
     );
     const y2 = kos(kok, { EAR_WEB_IP_DOSYA: path.join(kok, 'yok.txt') });
     assert.equal(y2.ipler.durum, 'OLCULEMEDI');
     assert.deepEqual(y2.ipler.liste, []);
-  },
+  }
 );
 
 // ── WT6 access log ozeti ───────────────────────────────────────────────────────────────────────
@@ -528,8 +531,8 @@ function logluAgac(kok, { satirlar, ayri = true, desen = null }) {
       '<VirtualHost *:80>',
       '  ServerName miras2.ornek.local',
       '</VirtualHost>',
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   sahteProc(kok, { surecler: [[`${r}/bin/httpd`, '-d', r]] });
   return r;
@@ -571,7 +574,7 @@ test(
     assert.ok(o.kapsama_bas <= s - 7 * D, 'kapsama pencereyi ortuyor');
     assert.deepEqual(o.hc_istemcileri, [
       { ip: '10.9.9.1', n: 2 },
-      { ip: '10.9.9.2', n: 1 },
+      { ip: '10.9.9.2', n: 1 }
     ]);
     assert.equal(o.istemci_sayisi, 4);
     assert.equal(o.ilk_yollar[0].yol, '/app');
@@ -592,14 +595,14 @@ test(
     fs.writeFileSync(buyuk, satir.repeat(Math.ceil((1.5 * 1024 * 1024) / satir.length)) + guncel);
     fs.utimesSync(buyuk, s - 60, s - 60);
     const o3 = kos(kok, { EAR_WEB_LOG_MB: '1' }).kurulumlar[0].vhostlar.find(
-      (x) => x.server_name === 'ana.ornek.local',
+      (x) => x.server_name === 'ana.ornek.local'
     ).loglar[0];
     assert.equal(o3.ornek, true);
     assert.equal(o3.durum, 'KISMI');
     // LOGFORMAT FARKLI: satirlar ayristirilamaz -> OLCULEMEDI (0 istek DEGIL)
     fs.writeFileSync(
       buyuk,
-      'baska bicim satiri 1\nbaska bicim satiri 2\n' + erisim('10.1.1.1', s - H, '/a'),
+      'baska bicim satiri 1\nbaska bicim satiri 2\n' + erisim('10.1.1.1', s - H, '/a')
     );
     fs.utimesSync(buyuk, s - 60, s - 60);
     const o4 = kos(kok).kurulumlar[0].vhostlar.find((x) => x.server_name === 'ana.ornek.local')
@@ -610,7 +613,7 @@ test(
     const o5 = kos(kok).kurulumlar[0].vhostlar.find((x) => x.server_name === 'ana.ornek.local')
       .loglar[0];
     assert.equal(o5.durum, 'OLCULEMEDI');
-  },
+  }
 );
 
 test('WT6b rotatelogs borusu: tarih desenli dosyalar okunur', { skip: SKIP }, () => {
@@ -622,7 +625,7 @@ test('WT6b rotatelogs borusu: tarih desenli dosyalar okunur', { skip: SKIP }, ()
   yaz(
     path.join(r, 'logs', 'rot_access.20261101'),
     erisim('10.1.1.2', s - 6 * 86400, '/app/b'),
-    s - 6 * 86400,
+    s - 6 * 86400
   );
   const o = kos(kok).kurulumlar[0].vhostlar[0].loglar[0];
   assert.equal(o.desen, `|${r}/logs/rot_access.%Y%m%d`);
@@ -645,7 +648,9 @@ test(
       hc += iki;
       karisik += iki;
       // gunde bir gercek istek
-      if (t % 86400 < 600) karisik += erisim('10.5.5.5', t, '/app/sayfa');
+      if (t % 86400 < 600) {
+        karisik += erisim('10.5.5.5', t, '/app/sayfa');
+      }
       // tek istemciden mesai saatinde 12, gece 1 istek: duzenli degil -> tekrar sayilmaz
       const saat = new Date(t * 1000).getUTCHours();
       karisik += erisim('10.9.9.9', t, '/api/siparis').repeat(saat >= 6 && saat <= 15 ? 12 : 1);
@@ -660,7 +665,7 @@ test(
     assert.equal(o.tekrar_7g, o.gercek_7g, 'yalniz saglik kontrolu');
     assert.deepEqual(
       o.tekrar_uriler.map((u) => u.yol),
-      ['GET /app/status'],
+      ['GET /app/status']
     );
     assert.equal(o.tekrar_uriler[0].istemci, 2);
     assert.ok(!JSON.stringify(o).includes('t='), 'sorgu dizesi pakete girmez');
@@ -668,22 +673,22 @@ test(
     assert.equal(m.durum, 'OLCULDU', m.neden);
     assert.ok(
       m.tekrar_7g > 0 && m.tekrar_7g < m.gercek_7g,
-      `karisik: ${m.tekrar_7g} / ${m.gercek_7g}`,
+      `karisik: ${m.tekrar_7g} / ${m.gercek_7g}`
     );
     assert.deepEqual(
       m.tekrar_uriler.map((u) => u.yol),
-      ['GET /app/status'],
+      ['GET /app/status']
     );
     // KISA PENCERE: 7 gun kapsanmadi -> -1 (olculemedi)
     yaz(
       path.join(r, 'logs', 'ana_access_log'),
       erisim('10.0.0.1', s - 3600, '/app/status'),
-      s - 60,
+      s - 60
     );
     const k = kos(kok).kurulumlar[0].vhostlar.find((x) => x.server_name === 'ana.ornek.local')
       .loglar[0];
     assert.equal(k.tekrar_7g, -1);
-  },
+  }
 );
 
 // ── WT7 error loglari ──────────────────────────────────────────────────────────────────────────
@@ -698,28 +703,28 @@ test(
       path.join(ihs, 'logs', 'error_log'),
       hataSatiri(
         s - 3600,
-        '[proxy:error] [pid 1] AH00957: AJP: attempt to connect to 10.0.1.7:8109 (10.0.1.7) failed',
+        '[proxy:error] [pid 1] AH00957: AJP: attempt to connect to 10.0.1.7:8109 (10.0.1.7) failed'
       ) +
         hataSatiri(
           s - 7200,
-          '[proxy:error] [pid 1] AH00957: AJP: attempt to connect to 10.0.1.7:8109 (10.0.1.7) failed',
+          '[proxy:error] [pid 1] AH00957: AJP: attempt to connect to 10.0.1.7:8109 (10.0.1.7) failed'
         ) +
         hataSatiri(
           s - 9000,
-          '[proxy_http:error] [pid 2] AH01114: HTTP: failed to make connection to backend: eskisrv',
+          '[proxy_http:error] [pid 2] AH01114: HTTP: failed to make connection to backend: eskisrv'
         ) +
         hataSatiri(
           s - 9 * 86400,
-          '[proxy:error] AH00957: AJP: attempt to connect to eskihost:8009 (x) failed',
+          '[proxy:error] AH00957: AJP: attempt to connect to eskihost:8009 (x) failed'
         ) +
-        hataSatiri(s - 100, '[core:notice] AH00094: Command line: httpd'),
+        hataSatiri(s - 100, '[core:notice] AH00094: Command line: httpd')
     );
     yaz(
       path.join(ihs, 'logs', 'mod_jk.log'),
       hataSatiri(
         s - 500,
-        '[1:2] [error] ajp_connect_to_endpoint::jk_ajp_common.c (1068): (app1a) Failed opening socket to (10.0.1.8:8009) (errno=111)',
-      ),
+        '[1:2] [error] ajp_connect_to_endpoint::jk_ajp_common.c (1068): (app1a) Failed opening socket to (10.0.1.8:8009) (errno=111)'
+      )
     );
     sahteProc(kok, { surecler: [[`${ihs}/bin/httpd`, '-d', ihs]] });
     const k = kos(kok).kurulumlar[0];
@@ -728,15 +733,15 @@ test(
       e.error_log.hatalar.map((h) => [h.tur, h.hedef, h.n]),
       [
         ['proxy', '10.0.1.7:8109', 2],
-        ['proxy', 'eskisrv', 1],
-      ],
+        ['proxy', 'eskisrv', 1]
+      ]
     );
     assert.equal(e.error_log.hatalar[0].son, s - 3600);
     assert.deepEqual(
       e['mod_jk.log'].hatalar.map((h) => [h.tur, h.hedef, h.n]),
-      [['jk', '10.0.1.8:8009', 1]],
+      [['jk', '10.0.1.8:8009', 1]]
     );
-  },
+  }
 );
 
 // ── WT8 salt okunur ────────────────────────────────────────────────────────────────────────────
@@ -750,10 +755,11 @@ function agacIzi(dizin) {
       if (st.isDirectory()) {
         out.push(`${rel}/ d ${st.mode} ${st.mtimeMs}`);
         gez(p);
-      } else
+      } else {
         out.push(
-          `${rel} ${st.mode} ${st.size} ${st.mtimeMs} ${crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')}`,
+          `${rel} ${st.mode} ${st.size} ${st.mtimeMs} ${crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex')}`
         );
+      }
     }
   };
   gez(dizin);
@@ -766,11 +772,11 @@ test('WT8 SALT OKUNUR: agac tarama oncesi / sonrasi ayni', { skip: SKIP }, () =>
   yaz(
     path.join(ihs, 'logs', 'app1_access_log'),
     erisim('10.1.1.1', SIMDI - 60, '/app1/x'),
-    SIMDI - 60,
+    SIMDI - 60
   );
   yaz(
     path.join(ihs, 'logs', 'error_log'),
-    hataSatiri(SIMDI - 60, 'AH00957: AJP: attempt to connect to a:1 (a) failed'),
+    hataSatiri(SIMDI - 60, 'AH00957: AJP: attempt to connect to a:1 (a) failed')
   );
   sahteProc(kok, { surecler: [[`${ihs}/bin/httpd`, '-d', ihs]] });
   const once = agacIzi(kok);
@@ -794,11 +800,11 @@ test(
       PY.komut,
       [...PY.on, '-c', 'import ast,sys; ast.parse(sys.stdin.read(), feature_version=(3, 6))'],
       {
-        input: KAYNAK,
-      },
+        input: KAYNAK
+      }
     );
     assert.equal(r.status, 0, String(r.stderr));
-  },
+  }
 );
 
 const AST_DENETIM = `
@@ -845,9 +851,10 @@ test(
       'ftplib',
       'smtplib',
       'pty',
-      'ctypes',
-    ])
+      'ctypes'
+    ]) {
       assert.ok(!ithal.includes(yasak), `yasak modul: ${yasak}`);
+    }
     const IZIN = {
       os: ['environ', 'lstat', 'stat', 'open', 'fdopen', 'listdir', 'fstat', 'getuid'],
       'os.path': [],
@@ -863,22 +870,32 @@ test(
       fnmatch: ['fnmatch'],
       sys: [],
       ElementTree: ['fromstring'],
-      stat: ['S_ISREG', 'S_ISLNK'],
+      stat: ['S_ISREG', 'S_ISLNK']
     };
     for (const [nesne, nitelik, argv, kip, bayrak] of cagri) {
-      if (!(nesne in IZIN)) continue;
-      if (nesne === 'os' && nitelik === 'environ') continue;
+      if (!(nesne in IZIN)) {
+        continue;
+      }
+      if (nesne === 'os' && nitelik === 'environ') {
+        continue;
+      }
       assert.ok(IZIN[nesne].includes(nitelik), `izin listesinde yok: ${nesne}.${nitelik}`);
-      if (nesne === 'subprocess')
+      if (nesne === 'subprocess') {
         assert.deepEqual(
           argv,
           ['<degisken>', '-o', 'addr', 'show'],
-          'tek alt surec ip -o addr show',
+          'tek alt surec ip -o addr show'
         );
-      if (nesne === 'os' && nitelik === 'open')
+      }
+      if (nesne === 'os' && nitelik === 'open') {
         assert.match(String(bayrak), /O_RDONLY/, 'os.open yalniz O_RDONLY');
-      if (nesne === 'os' && nitelik === 'fdopen') assert.equal(kip, 'rb');
-      if (nesne === 'gzip') assert.equal(kip, 'rb');
+      }
+      if (nesne === 'os' && nitelik === 'fdopen') {
+        assert.equal(kip, 'rb');
+      }
+      if (nesne === 'gzip') {
+        assert.equal(kip, 'rb');
+      }
     }
     assert.equal(cagri.filter(([n]) => n === 'subprocess').length, 1);
     // stdout disinda yazma yok: .write cagrilari yalniz sys.stdout uzerinden
@@ -888,9 +905,9 @@ test(
     // ip ikilisi yalniz sabit aday listesinden
     assert.match(
       KAYNAK,
-      /IP_ADAYLARI = \('\/usr\/sbin\/ip', '\/sbin\/ip', '\/usr\/bin\/ip', '\/bin\/ip'\)/,
+      /IP_ADAYLARI = \('\/usr\/sbin\/ip', '\/sbin\/ip', '\/usr\/bin\/ip', '\/bin\/ip'\)/
     );
-  },
+  }
 );
 
 // ── WT11 web yok ───────────────────────────────────────────────────────────────────────────────

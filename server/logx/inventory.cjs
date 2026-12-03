@@ -9,7 +9,7 @@ async function listHosts() {
             middleware_type, middleware_version, port, is_active, notes, server_type
      FROM inventory_hosts
      WHERE is_active = 1
-     ORDER BY environment, hostname`,
+     ORDER BY environment, hostname`
   );
   return rows.map(normalizeHost);
 }
@@ -20,7 +20,7 @@ async function getAllHosts() {
             middleware_type, middleware_version, port, is_active, notes, server_type,
             created_at, updated_at
      FROM inventory_hosts
-     ORDER BY environment, hostname`,
+     ORDER BY environment, hostname`
   );
   return rows.map(normalizeHost);
 }
@@ -42,7 +42,7 @@ async function createHost(data) {
     port,
     is_active,
     notes,
-    server_type,
+    server_type
   } = data;
   const { rows } = await db.query(
     `INSERT INTO inventory_hosts
@@ -61,8 +61,8 @@ async function createHost(data) {
       port || 1111,
       is_active !== false ? 1 : 0,
       notes || null,
-      server_type || 'generic',
-    ],
+      server_type || 'generic'
+    ]
   );
   return rows[0] ? normalizeHost(rows[0]) : null;
 }
@@ -79,7 +79,7 @@ async function updateHost(id, data) {
     port,
     is_active,
     notes,
-    server_type,
+    server_type
   } = data;
   const { rows } = await db.query(
     `UPDATE inventory_hosts SET
@@ -100,8 +100,8 @@ async function updateHost(id, data) {
       is_active !== false ? 1 : 0,
       notes || null,
       server_type || 'generic',
-      id,
-    ],
+      id
+    ]
   );
   return rows[0] ? normalizeHost(rows[0]) : null;
 }

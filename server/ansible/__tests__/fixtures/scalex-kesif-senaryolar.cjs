@@ -21,7 +21,7 @@ const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
 const ROOT = path.join(__dirname, '..', '..', '..', '..');
 const RUNNER = path.join(
   ROOT,
-  'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh',
+  'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh'
 );
 const SAHTE_OC = path.join(__dirname, 'scalex-sahte-oc.cjs');
 
@@ -41,20 +41,20 @@ const TEMEL_MODEL = {
       { name: 'buyuk-kayit', spec: 0 },
       { name: 'data-app-eslesen', spec: 0 },
       { name: 'bozuk-prev', spec: 0 },
-      { name: 'bos-faz', spec: 0 },
+      { name: 'bos-faz', spec: 0 }
     ],
     sts: [
       { name: 'kafka', spec: 3 },
-      { name: 'odeme-api', spec: 1 },
+      { name: 'odeme-api', spec: 1 }
     ],
     dc: [{ name: 'eski-app', spec: 0, rev: 7 }],
     rollout: [{ name: 'canary-app', spec: 5, status: 5, ready: 5 }],
     ds: [
       {
         name: 'log-ajan',
-        hamStatus: { desiredNumberScheduled: 6, currentNumberScheduled: 6, numberReady: 5 },
+        hamStatus: { desiredNumberScheduled: 6, currentNumberScheduled: 6, numberReady: 5 }
       },
-      { name: 'bos-ds' },
+      { name: 'bos-ds' }
     ],
     cronjob: [
       {
@@ -62,15 +62,15 @@ const TEMEL_MODEL = {
         hamSpec: {
           suspend: true,
           schedule: '0 2 * * *',
-          jobTemplate: { spec: { template: { spec: { containers: [{ image: 'reg/job:3' }] } } } },
-        },
+          jobTemplate: { spec: { template: { spec: { containers: [{ image: 'reg/job:3' }] } } } }
+        }
       },
-      { name: 'askisiz-is', hamSpec: { schedule: '*/5 * * * *' } },
-    ],
+      { name: 'askisiz-is', hamSpec: { schedule: '*/5 * * * *' } }
+    ]
   },
   hpa: [
     { name: 'odeme-hpa', target: 'odeme-api' },
-    { name: 'kafka-hpa', kind: 'StatefulSet', target: 'kafka' },
+    { name: 'kafka-hpa', kind: 'StatefulSet', target: 'kafka' }
   ],
   pdb: ['odeme-pdb', 'kafka-pdb'],
   cm: {
@@ -78,55 +78,55 @@ const TEMEL_MODEL = {
       app: 'sifir-app',
       kind: 'deploy',
       previous_replicas: '3',
-      phase: 'scaled_down',
+      phase: 'scaled_down'
     },
     // Yeni onek ONCELIKLI: ayni uygulamanin eski kaydi da var.
     'chaos-scale-state-sifir-app': {
       app: 'sifir-app',
       kind: 'deploy',
       previous_replicas: '9',
-      phase: 'eski',
+      phase: 'eski'
     },
     'chaos-scale-state-eski-app': {
       app: 'eski-app',
       kind: 'dc',
       previous_replicas: '2',
-      phase: 'scaled_down',
+      phase: 'scaled_down'
     },
     // Ad eslesmesi yok, `data.app` eslesir.
     'scalex-state-Data-App-X': {
       app: 'data-app-eslesen',
       kind: 'deploy',
       previous_replicas: '5',
-      phase: 'scaled_down',
+      phase: 'scaled_down'
     },
     'scalex-state-bozuk-prev': {
       app: 'bozuk-prev',
       kind: 'deploy',
       previous_replicas: 'abc',
-      phase: 'scaled_down',
+      phase: 'scaled_down'
     },
     'scalex-state-bos-faz': { app: 'bos-faz', kind: 'deploy', previous_replicas: '1' },
     'scalex-state-buyuk-kayit': {
       app: 'BUYUK-KAYIT',
       kind: 'deploy',
       previous_replicas: '4',
-      phase: 'scaled down',
+      phase: 'scaled down'
     },
-    'ilgisiz-cm': { foo: 'bar' },
-  },
+    'ilgisiz-cm': { foo: 'bar' }
+  }
 };
 
 const CRDLER = {
   'kafkas.kafka.strimzi.io': {
     kind: 'Kafka',
-    nesneler: [{ name: 'olay-kafka', spec: 3, status: 3, ready: 2 }],
+    nesneler: [{ name: 'olay-kafka', spec: 3, status: 3, ready: 2 }]
   },
   'conjurfollowers.conjur.cyberark.com': {
     kind: 'ConjurFollower',
-    nesneler: [{ name: 'conjur-f', spec: 2 }],
+    nesneler: [{ name: 'conjur-f', spec: 2 }]
   },
-  'prometheuses.metrics.example.com': { kind: 'Prometheus', nesneler: [] },
+  'prometheuses.metrics.example.com': { kind: 'Prometheus', nesneler: [] }
 };
 
 const SENARYOLAR = [
@@ -141,16 +141,16 @@ const SENARYOLAR = [
     model: { crdler: CRDLER, yasakTipler: ['conjurfollowers.conjur.cyberark.com'] },
     env: {
       SCALEX_EXTRA_KINDS:
-        'kafkas.kafka.strimzi.io,conjurfollowers.conjur.cyberark.com,prometheuses.metrics.example.com,otel.yok.example.com,statefulsets.apps',
-    },
+        'kafkas.kafka.strimzi.io,conjurfollowers.conjur.cyberark.com,prometheuses.metrics.example.com,otel.yok.example.com,statefulsets.apps'
+    }
   },
   {
     ad: 'crd-filtre',
     model: { crdler: CRDLER },
     env: {
       APP_RAW: 'olay-kafka,odeme-api',
-      SCALEX_EXTRA_KINDS: 'kafkas.kafka.strimzi.io,conjurfollowers.conjur.cyberark.com',
-    },
+      SCALEX_EXTRA_KINDS: 'kafkas.kafka.strimzi.io,conjurfollowers.conjur.cyberark.com'
+    }
   },
   { ad: 'cok-ns', env: { NS_LIST: 'ns1,ns2' } },
   {
@@ -163,10 +163,10 @@ const SENARYOLAR = [
         ['scalex-state-' + 'u'.repeat(180)]: {
           app: 'baska',
           previous_replicas: '6',
-          phase: 'scaled_down',
-        },
-      },
-    },
+          phase: 'scaled_down'
+        }
+      }
+    }
   },
   {
     // Bos namespace + TEK tip yetkisiz: birlesik cagri SATIRSIZ ve rc=1 doner.
@@ -175,15 +175,15 @@ const SENARYOLAR = [
     ad: 'bos-ns-yasak',
     model: {
       nesneler: { deploy: [], sts: [], dc: [], rollout: [], ds: [], cronjob: [] },
-      yasakTipler: ['rollout'],
+      yasakTipler: ['rollout']
     },
-    bilinenFark: true,
+    bilinenFark: true
   },
   {
     ad: 'hepsi-yasak',
     model: { yasakTipler: ['deploy', 'sts', 'dc', 'rollout', 'ds', 'cronjob'] },
-    bilinenFark: true,
-  },
+    bilinenFark: true
+  }
 ];
 
 // Zaman olcumleri ve ortama bagli degerler dondurulur.
@@ -204,7 +204,7 @@ function kostur(senaryo, { runner = RUNNER, pathEk = null } = {}) {
   fs.writeFileSync(
     path.join(dir, 'oc'),
     `#!/bin/bash\nexec node ${JSON.stringify(SAHTE_OC)} "$@"\n`,
-    { mode: 0o755 },
+    { mode: 0o755 }
   );
   fs.writeFileSync(path.join(dir, 'curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
   const cikti = execFileSync(BASH, [runner], {
@@ -226,8 +226,8 @@ function kostur(senaryo, { runner = RUNNER, pathEk = null } = {}) {
       APP_RAW: '',
       TLS_VERIFY: 'false',
       JOB_ID: '42',
-      ...senaryo.env,
-    },
+      ...senaryo.env
+    }
   });
   const satirlar = cikti
     .split('\n')

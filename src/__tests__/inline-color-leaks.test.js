@@ -23,8 +23,11 @@ const ROOT = path.join(__dirname, '..');
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
-    else if (/\.tsx$/.test(e.name)) out.push(p);
+    if (e.isDirectory()) {
+      walk(p, out);
+    } else if (/\.tsx$/.test(e.name)) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -52,8 +55,8 @@ function coveredClasses() {
   const css = fs.readFileSync(path.join(ROOT, 'index.css'), 'utf8');
   return new Set(
     [...css.matchAll(new RegExp(`:root \\.([a-z-]+-(?:${COLOR_FAMILIES})-[0-9]{2,3})`, 'g'))].map(
-      (m) => m[1],
-    ),
+      (m) => m[1]
+    )
   );
 }
 
@@ -66,30 +69,36 @@ test('ham Tailwind renk sinifi uyum katmaninin DISINDA kalmiyor', () => {
     const src = fs.readFileSync(f, 'utf8');
     const re = new RegExp(`\\b((?:bg|text|border)-(?:${COLOR_FAMILIES})-[0-9]{2,3})\\b`, 'g');
     for (const m of src.matchAll(re)) {
-      if (covered.has(m[1])) continue;
-      if (!escaped.has(m[1])) escaped.set(m[1], []);
+      if (covered.has(m[1])) {
+        continue;
+      }
+      if (!escaped.has(m[1])) {
+        escaped.set(m[1], []);
+      }
       escaped.get(m[1]).push(path.relative(ROOT, f));
     }
   }
   const lines = [...escaped.entries()].map(
-    ([cls, files]) => `${cls} → ${[...new Set(files)].slice(0, 3).join(', ')}`,
+    ([cls, files]) => `${cls} → ${[...new Set(files)].slice(0, 3).join(', ')}`
   );
   assert.deepEqual(
     lines,
     [],
     'Bu siniflar uyum katmaninda ESLENMIYOR; koyu temada ham Tailwind rengi basar.\n' +
       'Cozum markup degistirmek DEGIL, index.css uyum katmanina esleme eklemek:\n' +
-      lines.join('\n'),
+      lines.join('\n')
   );
 });
 
 test('style={{}} icinde sabit hex renk kalmadi (istisnalar haric)', () => {
   const offenders = [];
   for (const f of TSX) {
-    if (ALLOWED.has(path.basename(f))) continue;
+    if (ALLOWED.has(path.basename(f))) {
+      continue;
+    }
     const src = fs.readFileSync(f, 'utf8');
     for (const m of src.matchAll(
-      /(background|backgroundColor|color|borderColor)\s*:\s*"#[0-9a-fA-F]{3,8}"/g,
+      /(background|backgroundColor|color|borderColor)\s*:\s*"#[0-9a-fA-F]{3,8}"/g
     )) {
       offenders.push(`${path.relative(ROOT, f)}: ${m[0]}`);
     }
@@ -102,8 +111,9 @@ test('aksan zemini uzerinde SABIT beyaz metin kalmadi', () => {
   const offenders = [];
   for (const f of TSX) {
     const src = fs.readFileSync(f, 'utf8');
-    if (/background: "var\(--accent\)", color: "#fff"/.test(src))
+    if (/background: "var\(--accent\)", color: "#fff"/.test(src)) {
       offenders.push(path.relative(ROOT, f));
+    }
   }
   assert.deepEqual(offenders, [], `aksan ustunde sabit beyaz metin: ${offenders.join(', ')}`);
 });
@@ -117,7 +127,7 @@ test('terminal renkleri TOKEN’DA ama TEMADAN BAGIMSIZ (bilincli)', () => {
     '--term-danger',
     '--term-warning',
     '--term-info',
-    '--term-muted',
+    '--term-muted'
   ]) {
     assert.ok(css.includes(`${t}:`), `terminal token eksik: ${t}`);
   }
@@ -126,7 +136,7 @@ test('terminal renkleri TOKEN’DA ama TEMADAN BAGIMSIZ (bilincli)', () => {
   const end = darkBlock.indexOf('\n}');
   assert.ok(
     !/--term-/.test(darkBlock.slice(0, end)),
-    'terminal renkleri koyu temada yeniden tanimlanmis — terminal her temada koyu kalmali',
+    'terminal renkleri koyu temada yeniden tanimlanmis — terminal her temada koyu kalmali'
   );
 });
 
@@ -143,7 +153,7 @@ test('terminal saydamliklari HEX-ALFA birlestirmesiyle URETILMIYOR', () => {
   assert.match(
     src,
     /rgb\(\$\{meta\.rgb\} \/ 0\.\d+\)/,
-    'saydamlik icin rgb(R G B / A) kullanilmali',
+    'saydamlik icin rgb(R G B / A) kullanilmali'
   );
 });
 
@@ -165,13 +175,13 @@ test('yapiskan tablo basligi ORTAK siniftan, sabit renksiz', () => {
     'DenetimPage.tsx',
     'DutyRosterPage.tsx',
     'admin/tabs/SmartTicketsTab.tsx',
-    'admin/tabs/OcoSchedulesPanel.tsx',
+    'admin/tabs/OcoSchedulesPanel.tsx'
   ]) {
     const src = fs.readFileSync(path.join(ROOT, 'components', f), 'utf8');
     assert.match(
       src,
       /pf-table-sticky/,
-      `${f}: yapiskan baslik yok, 50+ satirda baslik kayboluyor`,
+      `${f}: yapiskan baslik yok, 50+ satirda baslik kayboluyor`
     );
   }
 });
@@ -184,7 +194,7 @@ test('tablo bos-durum satiri ORTAK bilesenden', () => {
   for (const f of [
     'DenetimPage.tsx',
     'envanter/DynamicTable.tsx',
-    'admin/tabs/SmartTicketsTab.tsx',
+    'admin/tabs/SmartTicketsTab.tsx'
   ]) {
     const src = fs.readFileSync(path.join(ROOT, 'components', f), 'utf8');
     assert.match(src, /<TableEmptyRow colSpan=/, `${f}: hala elle yazilmis bos-durum satiri`);

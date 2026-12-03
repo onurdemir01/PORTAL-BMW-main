@@ -34,14 +34,20 @@ function ayarla(veri) {
 }
 function ileAyar(yol, fn) {
   const eski = process.env.KURUM_AYAR_DOSYASI;
-  if (yol === undefined) delete process.env.KURUM_AYAR_DOSYASI;
-  else process.env.KURUM_AYAR_DOSYASI = yol;
+  if (yol === undefined) {
+    delete process.env.KURUM_AYAR_DOSYASI;
+  } else {
+    process.env.KURUM_AYAR_DOSYASI = yol;
+  }
   kurumAyariOnbellekSifirla();
   try {
     return fn();
   } finally {
-    if (eski === undefined) delete process.env.KURUM_AYAR_DOSYASI;
-    else process.env.KURUM_AYAR_DOSYASI = eski;
+    if (eski === undefined) {
+      delete process.env.KURUM_AYAR_DOSYASI;
+    } else {
+      process.env.KURUM_AYAR_DOSYASI = eski;
+    }
     kurumAyariOnbellekSifirla();
   }
 }
@@ -55,8 +61,8 @@ test('FL1 kurum ayari orneginden uc filo; intranet yalniz PROD', () => {
     [
       ['glomo', 'Glomo'],
       ['nonglomo', 'Non-Glomo'],
-      ['intranet', 'Intranet'],
-    ],
+      ['intranet', 'Intranet']
+    ]
   );
   const by = Object.fromEntries(f.filolar.map((x) => [x.id, x.hosts]));
   assert.deepEqual(by.glomo, [...ornek.gocGruplari.glomo.yeni].sort());
@@ -70,7 +76,7 @@ test('FL1 kurum ayari orneginden uc filo; intranet yalniz PROD', () => {
       .filter((h) => !intranetProd.includes(h))
       .sort()
       .map((h) => [h, 'prod-degil']),
-    'intranet listesindeki PROD olmayan sunucu sessizce dusmez',
+    'intranet listesindeki PROD olmayan sunucu sessizce dusmez'
   );
   assert.deepEqual(f.uyarilar, []);
   assert.equal(f.beklenen, null);
@@ -81,7 +87,7 @@ test('FL2 Non-Glomo = other.yeni - intranet - glomo.yeni; dusen sunucu nedeniyle
     glomoYeni: ['orngxp40', 'ORNGXP41'],
     otherYeni: ['ORNGXP44', 'ORNGXP50', 'ORNGXP41', ' orngxp45 '],
     intranet: ['ORNGXP50', 'ORNGXT50'],
-    envOf: PROD,
+    envOf: PROD
   });
   const by = Object.fromEntries(f.filolar.map((x) => [x.id, x.hosts]));
   assert.deepEqual(by.nonglomo, ['ORNGXP44', 'ORNGXP45']);
@@ -90,7 +96,7 @@ test('FL2 Non-Glomo = other.yeni - intranet - glomo.yeni; dusen sunucu nedeniyle
   assert.deepEqual(f.haric, [
     { host: 'ORNGXP41', filo: 'nonglomo', neden: 'glomo' },
     { host: 'ORNGXP50', filo: 'nonglomo', neden: 'intranet' },
-    { host: 'ORNGXT50', filo: 'intranet', neden: 'prod-degil' },
+    { host: 'ORNGXT50', filo: 'intranet', neden: 'prod-degil' }
   ]);
 });
 
@@ -99,10 +105,10 @@ test('FL3 ayni sunucu iki filoda -> filo_kesisimi', () => {
     glomoYeni: ['ORNGXP40', 'ORNGXP50'],
     otherYeni: ['ORNGXP44'],
     intranet: ['ORNGXP50'],
-    envOf: PROD,
+    envOf: PROD
   });
   assert.deepEqual(f.uyarilar, [
-    { kod: 'filo_kesisimi', host: 'ORNGXP50', filolar: ['glomo', 'intranet'] },
+    { kod: 'filo_kesisimi', host: 'ORNGXP50', filolar: ['glomo', 'intranet'] }
   ]);
   assert.ok(f.filolar.find((x) => x.id === 'glomo').hosts.includes('ORNGXP50'));
 });
@@ -112,11 +118,11 @@ test('FL4 beklenen sayi: ayarda varsa beklenmeyen_sayi, yoksa yalniz bilgi', () 
     glomoYeni: ['ORNGXP40', 'ORNGXP41'],
     otherYeni: ['ORNGXP44'],
     intranet: ['ORNGXP50', 'ORNGXP51'],
-    envOf: PROD,
+    envOf: PROD
   };
   assert.deepEqual(filolarHesapla(g).uyarilar, []);
   assert.deepEqual(filolarHesapla({ ...g, beklenen: 2 }).uyarilar, [
-    { kod: 'beklenmeyen_sayi', filo: 'nonglomo', sayi: 1, beklenen: 2 },
+    { kod: 'beklenmeyen_sayi', filo: 'nonglomo', sayi: 1, beklenen: 2 }
   ]);
   assert.deepEqual(filolarHesapla({ ...g, beklenen: 'alti' }).uyarilar, []);
   const ornek = JSON.parse(fs.readFileSync(ORNEK, 'utf8'));
@@ -128,8 +134,8 @@ test('FL4 beklenen sayi: ayarda varsa beklenmeyen_sayi, yoksa yalniz bilgi', () 
     [
       ['beklenmeyen_sayi', 'glomo', 6],
       ['beklenmeyen_sayi', 'nonglomo', 6],
-      ['beklenmeyen_sayi', 'intranet', 6],
-    ],
+      ['beklenmeyen_sayi', 'intranet', 6]
+    ]
   );
 });
 
@@ -139,15 +145,15 @@ test('FL5 ayar yok -> bos filolar, bos_filo uyarisi ve hata', () => {
   assert.equal(f.hata.split(';').length, 1, 'ayni hata bir kez');
   assert.deepEqual(
     f.filolar.map((x) => x.hosts),
-    [[], [], []],
+    [[], [], []]
   );
   assert.deepEqual(
     f.uyarilar.map((u) => [u.kod, u.filo]),
     [
       ['bos_filo', 'glomo'],
       ['bos_filo', 'nonglomo'],
-      ['bos_filo', 'intranet'],
-    ],
+      ['bos_filo', 'intranet']
+    ]
   );
   const eksik = ileAyar(ayarla({ nginx: { intranetSunuculari: ['ORNGXP50'] } }), () => filolar());
   assert.match(eksik.hata, /nginx\.gocGruplari\.glomo\.yeni yok/);
@@ -163,38 +169,38 @@ test('FL6 npSunucularHesapla: ortam anahtardan, celiski, bilinmeyen ortam, bos t
     intranet: ['ornGXD50', 'ORNGXT50', 'ORNGXT51', 'ORNGXP50', 'ORZZZ01', 'ORNGXT33'],
     internetNonprod: { DEV: ['ORNGXD01'], TEST: ['ORNGXT33', 'ORNGXD09'], ALFA: ['ORNGXA01'] },
     envOf,
-    hatalar: [null, 'x hatasi', 'x hatasi'],
+    hatalar: [null, 'x hatasi', 'x hatasi']
   });
   assert.deepEqual(r.ortamlar.dev, { internet: ['ORNGXD01'], intranet: ['ORNGXD50'], celiski: [] });
   // ORNGXD09 TEST anahtarinda: anahtar kazanir, ad ortami uyari olarak gorunur.
   assert.deepEqual(r.ortamlar.test, {
     internet: ['ORNGXD09'],
     intranet: ['ORNGXT50'],
-    celiski: ['ORNGXT33'],
+    celiski: ['ORNGXT33']
   });
   assert.deepEqual(r.ortamlar.edu, { internet: [], intranet: ['ORNGXT51'], celiski: [] });
   assert.deepEqual(r.celiski, [{ host: 'ORNGXT33', neden: 'iki-listede', ortamlar: ['test'] }]);
   const kod = (k) => r.uyarilar.filter((u) => u.kod === k);
   assert.deepEqual(kod('ortam-celiskisi'), [
-    { kod: 'ortam-celiskisi', host: 'ORNGXD09', ortam: 'TEST', adOrtami: 'DEV' },
+    { kod: 'ortam-celiskisi', host: 'ORNGXD09', ortam: 'TEST', adOrtami: 'DEV' }
   ]);
   assert.deepEqual(kod('ortam-bilinmiyor'), [{ kod: 'ortam-bilinmiyor', host: 'ORZZZ01' }]);
   assert.deepEqual(kod('ortam-anahtari-bilinmiyor'), [
-    { kod: 'ortam-anahtari-bilinmiyor', anahtar: 'ALFA' },
+    { kod: 'ortam-anahtari-bilinmiyor', anahtar: 'ALFA' }
   ]);
   assert.ok(!Object.values(r.ortamlar).some((o) => o.intranet.includes('ORNGXP50')), 'PROD atandi');
   assert.ok(
     !Object.values(r.ortamlar).some((o) => o.intranet.includes('ORZZZ01')),
-    'bilinmeyen atandi',
+    'bilinmeyen atandi'
   );
   // Bos taraf sessiz degil: EDU internet, QA iki taraf.
   assert.deepEqual(
     kod('internet-rp-listesi-yok').map((u) => u.ortam),
-    ['qa', 'edu'],
+    ['qa', 'edu']
   );
   assert.deepEqual(
     kod('intranet-listesi-yok').map((u) => u.ortam),
-    ['qa'],
+    ['qa']
   );
   assert.equal(r.hata, 'x hatasi');
 });

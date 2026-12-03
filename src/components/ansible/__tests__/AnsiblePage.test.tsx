@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
   run: vi.fn(),
   jobStatus: vi.fn(),
   jobOutput: vi.fn(),
-  saveSsItem: vi.fn(),
+  saveSsItem: vi.fn()
 }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -27,7 +27,7 @@ vi.mock('@/components/self_service/FieldOverridesModal', () => ({
         incelemeyi kapat
       </button>
     </div>
-  ),
+  )
 }));
 
 import AnsiblePage from '../AnsiblePage';
@@ -43,19 +43,21 @@ const sablon = (id: number, ek: Record<string, unknown> = {}) => ({
   labels: [],
   isReadOnly: false,
   lastLaunch: null,
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
   toast.success.mockReset();
   toast.error.mockReset();
   api.servers.mockResolvedValue({
     ok: true,
     servers: [
       { id: 1, name: 'AWX Prod', configured: true },
-      { id: 2, name: 'AWX Eksik', configured: false },
-    ],
+      { id: 2, name: 'AWX Eksik', configured: false }
+    ]
   });
   api.templates.mockResolvedValue({
     ok: true,
@@ -67,10 +69,10 @@ beforeEach(() => {
         variables: 'env_mode: qa\nretry: 3\n# yorum\n---\nadi: "tirnakli"',
         hiddenVariables: ['vault_pass'],
         labels: ['ops'],
-        lastLaunch: '2026-11-20T08:00:00Z',
+        lastLaunch: '2026-11-20T08:00:00Z'
       }),
-      sablon(11, { name: 'Deploy App' }),
-    ],
+      sablon(11, { name: 'Deploy App' })
+    ]
   });
 });
 afterEach(() => vi.useRealTimers());
@@ -123,7 +125,7 @@ describe('AnsiblePage', () => {
   it('sayfalama: 24 kartlik sayfalar, ileri / geri / numara', async () => {
     api.templates.mockResolvedValueOnce({
       ok: true,
-      templates: Array.from({ length: 30 }, (_, i) => sablon(100 + i)),
+      templates: Array.from({ length: 30 }, (_, i) => sablon(100 + i))
     });
     render(<AnsiblePage />);
     await screen.findByText('Sablon 100');
@@ -151,7 +153,7 @@ describe('AnsiblePage', () => {
     expect(editor.value).toBe('env_mode: qa\nretry: 3\nadi: tirnakli');
     expect(screen.getByText('3 değişken · geçerli YAML')).toBeTruthy();
     expect(screen.getByTestId('gizli-degiskenler').textContent).toMatch(
-      /1 gizli değişken.*vault_pass/,
+      /1 gizli değişken.*vault_pass/
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'JSON' }));
@@ -159,7 +161,7 @@ describe('AnsiblePage', () => {
     fireEvent.change(editor, { target: { value: '[1, 2]' } });
     expect(screen.getByText(/JSON bir nesne \(obje\) olmalı/)).toBeTruthy();
     expect((screen.getByRole('button', { name: /İş Başlat/ }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
     fireEvent.change(editor, { target: { value: '{bozuk' } });
     expect(screen.getByText(/Geçersiz JSON/)).toBeTruthy();
@@ -172,7 +174,7 @@ describe('AnsiblePage', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.click(screen.getByRole('button', { name: /İş Başlat/ }));
     await waitFor(() =>
-      expect(api.run).toHaveBeenCalledWith(10, { hedef: 'ORNAPP01', adet: 2 }, 'web*'),
+      expect(api.run).toHaveBeenCalledWith(10, { hedef: 'ORNAPP01', adet: 2 }, 'web*')
     );
     expect(await screen.findByText('Job #501 — Health Check')).toBeTruthy();
     expect(await screen.findByText('TASK [a]')).toBeTruthy();
@@ -214,7 +216,9 @@ describe('AnsiblePage', () => {
     // Yuk altinda deterministik: ilk durum sorgusunun reddi islenip 5 sn'lik yeniden deneme
     // kurulmadan saat ilerletilmez (kapi K8'de bu yaris yakalandi).
     await waitFor(() => expect(api.jobStatus).toHaveBeenCalledTimes(1));
-    for (let i = 0; i < 5; i++) await act(async () => {});
+    for (let i = 0; i < 5; i++) {
+      await act(async () => {});
+    }
     await act(async () => {
       vi.advanceTimersByTime(5000);
     });
@@ -246,15 +250,15 @@ describe('AnsiblePage', () => {
             type: 'multiplechoice',
             required: true,
             default: 'qa',
-            choices: 'qa\nprod',
+            choices: 'qa\nprod'
           },
           {
             name: 'hedef',
             label: 'Hedef',
             type: 'text',
             required: false,
-            choices: ['A', ' ', 'B'],
-          },
+            choices: ['A', ' ', 'B']
+          }
         ],
         extraVars: 'env_mode: qa',
         extraVarsParsed: { env_mode: 'qa' },
@@ -262,9 +266,9 @@ describe('AnsiblePage', () => {
         credentials: [{ name: 'ssh-key', kind: 'ssh' }, { name: 'vault' }],
         recentJobs: [
           { id: 9, status: 'successful', finished: '2026-11-19T10:00:00Z' },
-          { id: 8, status: 'garip', finished: null },
-        ],
-      },
+          { id: 8, status: 'garip', finished: null }
+        ]
+      }
     });
     api.saveSsItem.mockResolvedValueOnce({ ok: false, message: 'Kayit reddedildi' });
     await sayfa();
@@ -289,7 +293,7 @@ describe('AnsiblePage', () => {
     expect(isim.value).toBe('Health Check');
     fireEvent.change(isim, { target: { value: '  ' } });
     expect((screen.getByRole('button', { name: /Kaydet/ }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
     fireEvent.change(isim, { target: { value: ' Saglik ' } });
     fireEvent.change(screen.getByLabelText('Açıklama'), { target: { value: 'kisa' } });
@@ -301,7 +305,7 @@ describe('AnsiblePage', () => {
       description: 'kisa',
       awxServerId: 1,
       awxTemplateId: 10,
-      enabled: false,
+      enabled: false
     });
     expect(govde.order).toBeLessThan(2 ** 31);
 

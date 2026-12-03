@@ -15,7 +15,7 @@ const {
   buildCertIndex,
   matchWebForApp,
   webHostAdaylari,
-  adVaryantlari,
+  adVaryantlari
 } = require('../audit/web-app.cjs');
 const { webConfKanonik, urunAilesi, webKanonikAnahtar } = require('./web-liste.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
@@ -30,14 +30,18 @@ const U = (s) =>
 // (nginx_metadata kurali AP<n>$ yalniz tier'i A olmayan sunucularda dogru; burada genellestirildi).
 function siteOf(host) {
   const m = /^([A-Z]{5,})([A-Z])(\d+)$/.exec(U(host));
-  if (!m) return 'Pendik';
+  if (!m) {
+    return 'Pendik';
+  }
   return m[1].length >= 6 && m[1].endsWith('A') ? 'Ankara' : 'Pendik';
 }
 
 /** "CRM-T" -> { base: "CRM", env: "TEST" }; "CRM" -> PROD. */
 function parseAppName(app) {
   const m = /^(.*)-([DdTtQq])$/.exec(String(app || '').trim());
-  if (!m) return { base: String(app || '').trim(), env: 'PROD' };
+  if (!m) {
+    return { base: String(app || '').trim(), env: 'PROD' };
+  }
   return { base: m[1], env: { D: 'DEV', T: 'TEST', Q: 'QA' }[m[2].toUpperCase()] };
 }
 
@@ -55,11 +59,13 @@ const ENVANTER_ORTAM = {
   TEST: 'TEST',
   ALPHA: 'ALPHA',
   ODM: 'ODM',
-  DEV: 'DEV',
+  DEV: 'DEV'
 };
 function hedefOrtami(app, envanterEnv) {
   const p = parseAppName(app);
-  if (/-[DdTtQq]$/.test(String(app || '').trim())) return p.env;
+  if (/-[DdTtQq]$/.test(String(app || '').trim())) {
+    return p.env;
+  }
   return (
     ENVANTER_ORTAM[
       String(envanterEnv || '')
@@ -84,7 +90,9 @@ function jvmIndeksi(rows) {
       .toUpperCase()}|${String(r.jvm || '')
       .trim()
       .toUpperCase()}`;
-    if (!m.has(k)) m.set(k, []);
+    if (!m.has(k)) {
+      m.set(k, []);
+    }
     m.get(k).push(r);
   }
   return m;
@@ -96,12 +104,15 @@ function jvmSec(idx, host, app, gen) {
         .trim()
         .toUpperCase()}|${String(app || '')
         .trim()
-        .toUpperCase()}`,
+        .toUpperCase()}`
     ) || [];
-  if (!l.length) return null;
+  if (!l.length) {
+    return null;
+  }
   const surumlu = l.filter((r) => r.gen != null && r.gen !== '');
-  if (gen != null && surumlu.length)
+  if (gen != null && surumlu.length) {
     return surumlu.find((r) => Number(r.gen) === Number(gen)) || null;
+  }
   return l.length === 1 ? l[0] : null;
 }
 
@@ -109,8 +120,12 @@ function jvmSec(idx, host, app, gen) {
 // EAP 7.4.8 / 7.3.8 / 7.0.8 JBoss 8 sayiliyordu (job_3438186 denetimi, 2026-10-22).
 function genOf(jbossVersion) {
   const v = String(jbossVersion || '');
-  if (/jboss.?8|eap.?8/i.test(v)) return 8;
-  if (/jboss.?7|eap.?7/i.test(v)) return 7;
+  if (/jboss.?8|eap.?8/i.test(v)) {
+    return 8;
+  }
+  if (/jboss.?7|eap.?7/i.test(v)) {
+    return 7;
+  }
   const m = /(\d+)/.exec(v);
   const n = m ? Number(m[1]) : Number.NaN;
   return n === 7 || n === 8 ? n : null;
@@ -124,8 +139,12 @@ function kolOf(appPath, jbossVersion) {
   const p = String(appPath || '')
     .trim()
     .toLowerCase();
-  if (p.startsWith('/vhosting8/')) return 8;
-  if (p.startsWith('/vhosting/')) return 7;
+  if (p.startsWith('/vhosting8/')) {
+    return 8;
+  }
+  if (p.startsWith('/vhosting/')) {
+    return 7;
+  }
   return genOf(jbossVersion);
 }
 // Envanterin 'NF' (paket dizini bulunamadi) isareti ve mutlak olmayan yol = paket yolu YOK.
@@ -161,16 +180,20 @@ const paketYolu = (p) => {
 const TRAFIK_OLCULDU = new Set(['ACTIVE', 'NO_RECENT_TRAFFIC']);
 
 function trafikSinifi(v) {
-  if (!v) return { durum: 'olculemedi', sebep: 'Server Hub taramasinda bu vhost icin kayit yok' };
+  if (!v) {
+    return { durum: 'olculemedi', sebep: 'Server Hub taramasinda bu vhost icin kayit yok' };
+  }
   const st = String(v.traffic_state || '').toUpperCase();
-  if (!TRAFIK_OLCULDU.has(st))
+  if (!TRAFIK_OLCULDU.has(st)) {
     return { durum: 'olculemedi', sebep: String(v.traffic_reason || st || 'bilinmiyor') };
+  }
   const r7 = Number(v.req_7d);
   const r24 = Number(v.req_24h);
   // -1 ile 0 AYRI: degismez geregi olculmus durumda >= 0 olmali; -1 gelirse veri
   // tutarsizdir ve "yok" saymak yanlis olurdu.
-  if (!Number.isFinite(r7) || r7 < 0)
+  if (!Number.isFinite(r7) || r7 < 0) {
     return { durum: 'olculemedi', sebep: `${st} ama sayi yok (${v.req_7d})` };
+  }
   // TEKRAR EDEN ISTEK (scan_ver 2.6, 2026-11-18): istegin TAMAMI saglik kontrolu benzeri ise durum
   // 'var' KALIR (kayit acan yine onaylar) ama ekran "yalniz tekrar eden istek" ve URI'yi soyler.
   const rp = v.repeat_7d == null || v.repeat_7d === '' ? Number.NaN : Number(v.repeat_7d);
@@ -182,7 +205,7 @@ function trafikSinifi(v) {
             .split(' | ')
             .map((x) => x.trim().replace(/ \d+ \d+ip$/, ''))
             .filter(Boolean)
-            .slice(0, 3),
+            .slice(0, 3)
         }
       : null;
   return {
@@ -193,7 +216,7 @@ function trafikSinifi(v) {
     hc24: Number.isFinite(Number(v.hc_24h)) && Number(v.hc_24h) >= 0 ? Number(v.hc_24h) : null,
     sampled: Number(v.sampled) === 1,
     sonIstek: v.last_req_epoch ? new Date(Number(v.last_req_epoch) * 1000).toISOString() : null,
-    tarama: v.scan_date ? new Date(v.scan_date).toISOString().slice(0, 10) : null,
+    tarama: v.scan_date ? new Date(v.scan_date).toISOString().slice(0, 10) : null
   };
 }
 
@@ -223,26 +246,30 @@ function hubWebFallback(app, appHost, certSonucu, hubVhostsByHost) {
   const adaylar = [
     {
       host: certSonucu.webHostCandidate,
-      how: U(certSonucu.webHostCandidate) === U(appHost) ? 'aynı host' : 'harf-dönüşümü',
+      how: U(certSonucu.webHostCandidate) === U(appHost) ? 'aynı host' : 'harf-dönüşümü'
     },
     ...(certSonucu.tier === '2-tier' ? [] : webHostAdaylari(appHost)).map((h) => ({
       host: h,
-      how: 'harf-dönüşümü',
+      how: 'harf-dönüşümü'
     })),
-    { host: appHost, how: 'aynı host' },
+    { host: appHost, how: 'aynı host' }
   ];
   const goruldu = new Set();
   for (const c of adaylar) {
     const h = U(c.host);
-    if (!h || goruldu.has(h)) continue;
+    if (!h || goruldu.has(h)) {
+      continue;
+    }
     goruldu.add(h);
     const list = hubVhostsByHost.get(h) || [];
     const hits = list.filter((v) =>
       [v.server_name, ...String(v.aliases || '').split(/[\s,]+/)].some(
-        (n) => n && needles.has(ilkEtiket(n)),
-      ),
+        (n) => n && needles.has(ilkEtiket(n))
+      )
     );
-    if (!hits.length) continue;
+    if (!hits.length) {
+      continue;
+    }
     const tekil = new Map();
     for (const v of hits) {
       // PORT ANAHTARDA: ayni conf'ta :80 ve :443 iki ayri blok (sertifika yolu da port
@@ -255,20 +282,22 @@ function hubWebFallback(app, appHost, certSonucu, hubVhostsByHost) {
       const k = `${U(v.host)}|${String(v.server_name || '')
         .trim()
         .toLowerCase()}|${port}|${v.conf_file || ''}`;
-      if (tekil.has(k)) continue;
+      if (tekil.has(k)) {
+        continue;
+      }
       tekil.set(k, {
         host: U(v.host),
         serverName: String(v.server_name || '').trim(),
         product: String(v.product || ''),
         port,
-        confFile: String(v.conf_file || ''),
+        confFile: String(v.conf_file || '')
       });
     }
     return {
       ...certSonucu,
       matched: true,
       how: `Server Hub (${c.how}) + server_name ilk etiketi = uygulama adı · sertifika envanterinde yok`,
-      web: [...tekil.values()],
+      web: [...tekil.values()]
     };
   }
   return certSonucu;
@@ -293,8 +322,12 @@ function ipSahipleri(ipRows) {
   const m = new Map();
   for (const r of ipRows || []) {
     const ip = String(r.ip || '').trim();
-    if (!ip) continue;
-    if (!m.has(ip)) m.set(ip, new Set());
+    if (!ip) {
+      continue;
+    }
+    if (!m.has(ip)) {
+      m.set(ip, new Set());
+    }
     m.get(ip).add(U(r.host));
   }
   return m;
@@ -304,8 +337,12 @@ function hedefSunucusu(hh, vhostHost, ipMap) {
     .trim()
     .toLowerCase()
     .replace(/^\[|\]$/g, '');
-  if (!h) return null;
-  if (h === 'localhost' || h === '::1' || h === '0.0.0.0' || /^127\./.test(h)) return U(vhostHost);
+  if (!h) {
+    return null;
+  }
+  if (h === 'localhost' || h === '::1' || h === '0.0.0.0' || /^127\./.test(h)) {
+    return U(vhostHost);
+  }
   if (/^[0-9.]+$/.test(h)) {
     const o = ipMap.get(h);
     return o?.size === 1 ? [...o][0] : null;
@@ -313,19 +350,28 @@ function hedefSunucusu(hh, vhostHost, ipMap) {
   return U(h.split('.')[0]);
 }
 function ajpWeb(appHost, jvm, vhostRows, ipMap) {
-  if (!jvm) return [];
+  if (!jvm) {
+    return [];
+  }
   const portlar = new Set([...portListesi(jvm.cfg_ports), ...portListesi(jvm.ports)]);
-  if (!portlar.size) return [];
+  if (!portlar.size) {
+    return [];
+  }
   const out = [];
   for (const v of vhostRows || []) {
     for (const t of String(v.proxy_targets || '').split(',')) {
       const x = t.trim();
-      if (!x || x.startsWith('~')) continue;
-      const i = x.lastIndexOf(':');
-      if (i <= 0) continue;
-      const port = x.slice(i + 1);
-      if (!portlar.has(port) || hedefSunucusu(x.slice(0, i), v.host, ipMap) !== U(appHost))
+      if (!x || x.startsWith('~')) {
         continue;
+      }
+      const i = x.lastIndexOf(':');
+      if (i <= 0) {
+        continue;
+      }
+      const port = x.slice(i + 1);
+      if (!portlar.has(port) || hedefSunucusu(x.slice(0, i), v.host, ipMap) !== U(appHost)) {
+        continue;
+      }
       out.push({
         host: U(v.host),
         serverName: String(v.server_name || '').trim(),
@@ -337,7 +383,7 @@ function ajpWeb(appHost, jvm, vhostRows, ipMap) {
             .pop() || '',
         confFile: String(v.conf_file || ''),
         kaynak: 'ajp',
-        ajpHedef: x,
+        ajpHedef: x
       });
       break;
     }
@@ -349,7 +395,7 @@ function webUyariMetni(web, host, hubVhostsByHost) {
   const uc =
     web.tier === '3-tier' || (web.tier !== '2-tier' && (web.webHostAdaylari || []).length > 0);
   const aday = (web.webHostAdaylari || []).map(
-    (h) => `${U(h)}${hubVhostsByHost.has(U(h)) ? '' : ' (taramada yok)'}`,
+    (h) => `${U(h)}${hubVhostsByHost.has(U(h)) ? '' : ' (taramada yok)'}`
   );
   const denenen = [...aday, `${U(host)} (aynı host)`].join(', ');
   return `${uc ? '3-tier: ' : ''}web vhost'u BULUNAMADI — denenen: ${denenen}. Retirement bu vhost'u KAPATMAZ ve trafiğini kontrol edemez; web sunucusunu elle doğrulayın.`;
@@ -380,20 +426,26 @@ const envHarfi = (h) => {
   return m ? m[1] : '';
 };
 function mcWeb(app, appHost, gen, vhostRows) {
-  if (Number(gen) === 7) return [];
+  if (Number(gen) === 7) {
+    return [];
+  }
   const adlar = new Set(adVaryantlari(app));
   const site = siteOf(appHost);
   const env = envHarfi(appHost);
   const out = [];
   for (const v of vhostRows || []) {
     const vh = U(v.host);
-    if (!(vh === U(appHost) || (siteOf(vh) === site && envHarfi(vh) === env))) continue;
+    if (!(vh === U(appHost) || (siteOf(vh) === site && envHarfi(vh) === env))) {
+      continue;
+    }
     const bal = String(v.proxy_targets || '')
       .split(',')
       .map((x) => x.trim().toLowerCase())
       .filter((x) => x && !x.startsWith('~') && !x.includes(':'));
     const hit = bal.find((b) => adlar.has(b));
-    if (!hit) continue;
+    if (!hit) {
+      continue;
+    }
     out.push({
       host: vh,
       serverName: String(v.server_name || '').trim(),
@@ -405,7 +457,7 @@ function mcWeb(app, appHost, gen, vhostRows) {
           .pop() || '',
       confFile: String(v.conf_file || ''),
       kaynak: 'mc',
-      mcBalancer: hit,
+      mcBalancer: hit
     });
   }
   return out;
@@ -423,26 +475,38 @@ const BOS_IP = new Map();
 const _vhostIndeksleri = new WeakMap();
 function vhostIndeksi(vhostRows, ipMap) {
   let ipBasina = _vhostIndeksleri.get(vhostRows);
-  if (!ipBasina) _vhostIndeksleri.set(vhostRows, (ipBasina = new WeakMap()));
+  if (!ipBasina) {
+    _vhostIndeksleri.set(vhostRows, (ipBasina = new WeakMap()));
+  }
   const hazir = ipBasina.get(ipMap);
-  if (hazir) return hazir;
+  if (hazir) {
+    return hazir;
+  }
   const ajp = new Map();
   const mc = new Map();
   const ekle = (m, k, vi) => {
     let l = m.get(k);
-    if (!l) m.set(k, (l = []));
-    if (l[l.length - 1] !== vi) l.push(vi);
+    if (!l) {
+      m.set(k, (l = []));
+    }
+    if (l[l.length - 1] !== vi) {
+      l.push(vi);
+    }
   };
   for (const [vi, v] of vhostRows.entries()) {
     for (const t of String(v.proxy_targets || '').split(',')) {
       const x = t.trim();
-      if (!x || x.startsWith('~')) continue;
+      if (!x || x.startsWith('~')) {
+        continue;
+      }
       const i = x.lastIndexOf(':');
       if (i > 0) {
         const srv = hedefSunucusu(x.slice(0, i), v.host, ipMap);
         if (srv != null) {
           let pm = ajp.get(srv);
-          if (!pm) ajp.set(srv, (pm = new Map()));
+          if (!pm) {
+            ajp.set(srv, (pm = new Map()));
+          }
           ekle(pm, x.slice(i + 1), vi);
         }
       } else if (!x.includes(':')) {
@@ -457,7 +521,9 @@ function vhostIndeksi(vhostRows, ipMap) {
 /** Bu uygulamanin ajpWeb/mcWeb'de eslesebilecegi vhost'lar (ust kume), orijinal sirayla. */
 function adayVhostlar(app, host, ctx) {
   const vhostRows = ctx.vhostRows || [];
-  if (!vhostRows.length) return vhostRows;
+  if (!vhostRows.length) {
+    return vhostRows;
+  }
   const idx = vhostIndeksi(vhostRows, ctx.ipMap || BOS_IP);
   const set = new Set();
   const jvm = ctx.jvm || null;
@@ -465,23 +531,33 @@ function adayVhostlar(app, host, ctx) {
     const pm = idx.ajp.get(U(host));
     if (pm) {
       for (const p of new Set([...portListesi(jvm.cfg_ports), ...portListesi(jvm.ports)])) {
-        for (const vi of pm.get(p) || []) set.add(vi);
+        for (const vi of pm.get(p) || []) {
+          set.add(vi);
+        }
       }
     }
   }
   if (ctx.modCluster !== false && Number(ctx.gen ?? null) !== 7) {
-    for (const ad of adVaryantlari(app)) for (const vi of idx.mc.get(ad) || []) set.add(vi);
+    for (const ad of adVaryantlari(app)) {
+      for (const vi of idx.mc.get(ad) || []) {
+        set.add(vi);
+      }
+    }
   }
   return [...set].sort((a, b) => a - b).map((vi) => vhostRows[vi]);
 }
 
 function webZenginlestir(app, host, web, ctx) {
   let w = web;
-  if (!w.matched) w = hubWebFallback(app, host, w, ctx.hubVhostsByHost || new Map());
+  if (!w.matched) {
+    w = hubWebFallback(app, host, w, ctx.hubVhostsByHost || new Map());
+  }
   const anahtar = (x) =>
     `${U(x.host)}|${String(x.serverName || '').toLowerCase()}|${x.port || ''}|${x.confFile || ''}`;
   const ekle = (wx, liste, tur, ozet, kisa) => {
-    if (!liste.length) return wx;
+    if (!liste.length) {
+      return wx;
+    }
     const mevcut = new Map((wx.web || []).map((x) => [anahtar(x), { ...x }]));
     // AYNI DOSYA, IKI YAZIM (bkz. web-liste.cjs): IHS sertifika girdisi 'mod-jk.conf' = Server Hub
     // '/usr/IBMIHS/conf/mod-jk.conf' (ayni host + ServerName + port). BELIRLENIMCI: baska kokun
@@ -490,22 +566,34 @@ function webZenginlestir(app, host, web, ctx) {
     const kanonik = new Map();
     for (const [mk, x] of mevcut) {
       const c = webConfKanonik(x);
-      if (c !== String(x.confFile || '')) kanonik.set(anahtar({ ...x, confFile: c }), mk);
+      if (c !== String(x.confFile || '')) {
+        kanonik.set(anahtar({ ...x, confFile: c }), mk);
+      }
     }
     let yeni = 0;
     for (const a of liste) {
       const k = anahtar(a);
       const hedef = (() => {
-        if (mevcut.has(k)) return k;
-        if (urunAilesi(a.product) !== 'RHA') return kanonik.get(k);
+        if (mevcut.has(k)) {
+          return k;
+        }
+        if (urunAilesi(a.product) !== 'RHA') {
+          return kanonik.get(k);
+        }
         return undefined;
       })();
-      if (hedef && hedef !== k) mevcut.get(hedef).confFile = a.confFile;
+      if (hedef && hedef !== k) {
+        mevcut.get(hedef).confFile = a.confFile;
+      }
       if (hedef) {
         const m = mevcut.get(hedef);
         m.kaynak = m.kaynak && m.kaynak !== 'ad' ? `${m.kaynak}+${tur}` : `ad+${tur}`;
-        if (a.ajpHedef) m.ajpHedef = a.ajpHedef;
-        if (a.mcBalancer) m.mcBalancer = a.mcBalancer;
+        if (a.ajpHedef) {
+          m.ajpHedef = a.ajpHedef;
+        }
+        if (a.mcBalancer) {
+          m.mcBalancer = a.mcBalancer;
+        }
       } else {
         mevcut.set(k, a);
         yeni += 1;
@@ -515,7 +603,7 @@ function webZenginlestir(app, host, web, ctx) {
       ...wx,
       matched: true,
       web: [...mevcut.values()],
-      how: `${wx.matched ? String(wx.how) + ' + ' : ''}${ozet} (${liste.length} vhost${yeni ? ', ' + yeni + ' yalniz ' + kisa + ' ile bulundu' : ''})`,
+      how: `${wx.matched ? String(wx.how) + ' + ' : ''}${ozet} (${liste.length} vhost${yeni ? ', ' + yeni + ' yalniz ' + kisa + ' ile bulundu' : ''})`
     };
   };
   // Tum filo yerine yalniz ADAY vhost'lar (bkz. vhostIndeksi) - sonuc ayni, is uygulama x vhost degil.
@@ -526,16 +614,17 @@ function webZenginlestir(app, host, web, ctx) {
     ajpWeb(host, ctx.jvm || null, adaylar, ipMap),
     'ajp',
     'AJP/proxy hedefi = JVM portu',
-    'AJP',
+    'AJP'
   );
-  if (ctx.modCluster !== false)
+  if (ctx.modCluster !== false) {
     w = ekle(
       w,
       mcWeb(app, host, ctx.gen ?? null, adaylar),
       'mc',
       'mod_cluster balancer adı = uygulama adı',
-      'mod_cluster',
+      'mod_cluster'
     );
+  }
   return w;
 }
 
@@ -543,7 +632,7 @@ function webZenginlestir(app, host, web, ctx) {
 async function hubBaglamiYukle(query) {
   const enYeni = `JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_Hosts GROUP BY host) m ON m.host = t.host AND m.d = t.scan_date`;
   const jvmCols = await query(
-    `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Jvms')`,
+    `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Jvms')`
   )
     .then((r) => (r.recordset || []).map((c) => String(c.name).toLowerCase()))
     .catch(() => []);
@@ -555,7 +644,7 @@ async function hubBaglamiYukle(query) {
   const hata = [];
   const [vhostRows, jvmRows, ipRows] = await Promise.all([
     query(
-      `SELECT t.host, t.server_name, t.aliases, t.listen, t.conf_file, t.product, t.proxy_targets FROM dbo.Server_Hub_Vhosts t ${enYeni}`,
+      `SELECT t.host, t.server_name, t.aliases, t.listen, t.conf_file, t.product, t.proxy_targets FROM dbo.Server_Hub_Vhosts t ${enYeni}`
     )
       .then((r) => r.recordset || [])
       .catch((e) => {
@@ -572,12 +661,14 @@ async function hubBaglamiYukle(query) {
       : Promise.resolve([]),
     query(`SELECT t.host, t.ip FROM dbo.Server_Hub_Ips t ${enYeni}`)
       .then((r) => r.recordset || [])
-      .catch(() => []),
+      .catch(() => [])
   ]);
   const hubVhostsByHost = new Map();
   for (const v of vhostRows) {
     const h = U(v.host);
-    if (!hubVhostsByHost.has(h)) hubVhostsByHost.set(h, []);
+    if (!hubVhostsByHost.has(h)) {
+      hubVhostsByHost.set(h, []);
+    }
     hubVhostsByHost.get(h).push(v);
   }
   const jvms = jvmIndeksi(jvmRows);
@@ -586,7 +677,7 @@ async function hubBaglamiYukle(query) {
     hubVhostsByHost,
     ipMap: ipSahipleri(ipRows),
     jvmOf: (host, app, gen = null) => jvmSec(jvms, host, app, gen),
-    hata,
+    hata
   };
 }
 
@@ -600,7 +691,9 @@ function inPlaceIsaretle(targets) {
   const kollar = new Map();
   for (const t of targets) {
     const k = `${t.host}|${U(t.appName)}`;
-    if (!kollar.has(k)) kollar.set(k, new Set());
+    if (!kollar.has(k)) {
+      kollar.set(k, new Set());
+    }
     kollar.get(k).add(t.gen ?? 0);
   }
   // DIGER KURULUMUN KESIN VHOST'U (2026-10-27, kullanici: "Jboss7 sectim gidip Redhat Apache'yi de bulup islem
@@ -611,15 +704,21 @@ function inPlaceIsaretle(targets) {
   const sahipli = new Map();
   for (const t of targets) {
     for (const w of t.web || []) {
-      if (!kesin(w)) continue;
+      if (!kesin(w)) {
+        continue;
+      }
       const k = `${t.host}|${U(t.appName)}|${webKanonikAnahtar(w)}`;
-      if (!sahipli.has(k)) sahipli.set(k, new Set());
+      if (!sahipli.has(k)) {
+        sahipli.set(k, new Set());
+      }
       sahipli.get(k).add(t.gen ?? 0);
     }
   }
   for (const t of targets) {
     const set = kollar.get(`${t.host}|${U(t.appName)}`);
-    if (!set || set.size < 2) continue;
+    if (!set || set.size < 2) {
+      continue;
+    }
     t.inPlace = true;
     t.digerSurumler = [...set].filter((g) => g !== (t.gen ?? 0)).sort(varsayilanSira);
     const diger = t.digerSurumler
@@ -627,15 +726,19 @@ function inPlaceIsaretle(targets) {
       .join(', ');
     t.web = (t.web || [])
       .filter((w) => {
-        if (kesin(w)) return true;
+        if (kesin(w)) {
+          return true;
+        }
         const s = sahipli.get(`${t.host}|${U(t.appName)}|${webKanonikAnahtar(w)}`);
         return !s || ![...s].some((g) => g !== (t.gen ?? 0));
       })
       .map((w) => {
-        if (kesin(w)) return w;
+        if (kesin(w)) {
+          return w;
+        }
         return {
           ...w,
-          elle: `in-place: ${t.appName} bu sunucuda ${diger} kurulumunda da var; vhost yalnız ad/sertifika ile eşleşti, hangi kurulumun önünde olduğu doğrulanamadı — otomatik kapatılmaz, elle kontrol edilmeli`,
+          elle: `in-place: ${t.appName} bu sunucuda ${diger} kurulumunda da var; vhost yalnız ad/sertifika ile eşleşti, hangi kurulumun önünde olduğu doğrulanamadı — otomatik kapatılmaz, elle kontrol edilmeli`
         };
       });
   }
@@ -653,13 +756,15 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
       `${U(v.host)}|${String(v.server_name || '')
         .trim()
         .toLowerCase()}`,
-      v,
-    ]),
+      v
+    ])
   );
   const hubVhostsByHost = new Map();
   for (const v of vhostRows || []) {
     const h = U(v.host);
-    if (!hubVhostsByHost.has(h)) hubVhostsByHost.set(h, []);
+    if (!hubVhostsByHost.has(h)) {
+      hubVhostsByHost.set(h, []);
+    }
     hubVhostsByHost.get(h).push(v);
   }
   const seen = new Set();
@@ -667,10 +772,14 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
   for (const r of invRows || []) {
     const app = String(r.app || '').trim();
     const host = U(r.host);
-    if (!app || !host) continue;
+    if (!app || !host) {
+      continue;
+    }
     const { base: b } = parseAppName(app);
     const env = hedefOrtami(app, r.env);
-    if (U(b) !== U(base)) continue;
+    if (U(b) !== U(base)) {
+      continue;
+    }
     // IN-PLACE (job_3438186, 2026-10-22 - CANLI ETKI): ayni uygulama ayni sunucuda hem JBoss 7 hem
     // JBoss 8'de calisabilir; envanter iki satir dondurur. Anahtar eskiden `host|app` idi: IKINCI satir
     // atiliyor, hangi surumun gorunecegini SQL satir sirasi (ORDER BY yok) seciyordu - JBoss 7 retire
@@ -678,7 +787,9 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
     // Anahtar KOL'u da icerir: iki kurulum iki ayri hedef, kullanici hangisini acikca secer.
     const gen = kolOf(r.app_path, r.jboss_version);
     const key = `${host}|${app}|${gen ?? ''}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     const j = jvmSec(jvms, host, app, gen);
     // Sertifika eslesmesi + Server Hub + AJP/proxy (ortak: Denetim > Web-App de kullanir).
@@ -686,7 +797,7 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
       app,
       host,
       matchWebForApp({ app, appHost: host, domain: r.domain || '' }, certByHost),
-      { hubVhostsByHost, vhostRows, ipMap, jvm: j, gen },
+      { hubVhostsByHost, vhostRows, ipMap, jvm: j, gen }
     );
     // SOZLESME v3 (D1-C15, D1-C28): running=0 tek basina "kapali" DEGIL. running_src
     // UNMEASURED (hidepid / ps korlugu) ise calisma durumu BILINMIYOR; NULL (eski satir ya da
@@ -697,14 +808,20 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
     // olsun) baska kurulumun onudur: listelenmez, otomatik kapatilmaz; sayisi webHow'da soylenir. Urunu bilinmeyen
     // girdi ve surumu bilinmeyen hedef eskisi gibi kalir.
     const beklenenUrun = (() => {
-      if (gen === 7) return 'IHS';
-      if (gen === 8) return 'RHA';
+      if (gen === 7) {
+        return 'IHS';
+      }
+      if (gen === 8) {
+        return 'RHA';
+      }
       return '';
     })();
     const yanlisUrun = (w) =>
       !!beklenenUrun && !!urunAilesi(w.product) && urunAilesi(w.product) !== beklenenUrun;
     const elenenUrun = web.web.filter(yanlisUrun).length;
-    if (elenenUrun) web.web = web.web.filter((w) => !yanlisUrun(w));
+    if (elenenUrun) {
+      web.web = web.web.filter((w) => !yanlisUrun(w));
+    }
     targets.push({
       host,
       site: siteOf(host),
@@ -728,13 +845,14 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
           vhostByKey.get(
             `${U(w.host)}|${String(w.serverName || '')
               .trim()
-              .toLowerCase()}`,
-          ),
-        ),
+              .toLowerCase()}`
+          )
+        )
       })),
       webHow: (() => {
-        if (elenenUrun)
+        if (elenenUrun) {
           return `${web.how} · JBoss ${gen} için ${elenenUrun} ${beklenenUrun === 'IHS' ? 'Red Hat Apache' : 'IBM HTTP Server'} vhost'u sayılmadı (JBoss ${gen} yalnız ${beklenenUrun === 'IHS' ? 'IBM HTTP Server' : 'Red Hat Apache'} arkasında çalışır)`;
+        }
         return web.how;
       })(),
       // WEB BULUNAMADI UYARISI (2026-10-12, kullanici: "3-tier bir uygulamayi retire etmek
@@ -742,16 +860,17 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
       // DEMEK DEGIL: retirement o vhost'u KAPATMAZ ve trafik kontrolu de yapamaz.
       webUyari: web.web.length ? null : webUyariMetni(web, host, hubVhostsByHost),
       hub: (() => {
-        if (j)
+        if (j) {
           return {
             running: Number(j.running) === 1,
             runningSrc,
             runningKnown: runningSrc !== 'UNMEASURED',
             autoStart: String(j.auto_start || 'unknown'),
-            scanDate: j.scan_date ? new Date(j.scan_date).toISOString().slice(0, 10) : null,
+            scanDate: j.scan_date ? new Date(j.scan_date).toISOString().slice(0, 10) : null
           };
+        }
         return null;
-      })(),
+      })()
     });
   }
   inPlaceIsaretle(targets);
@@ -761,23 +880,23 @@ function buildTargets(base, invRows, certRows, jvmRows, vhostRows, ipRows = []) 
       (order[a.env] ?? 9) - (order[b.env] ?? 9) ||
       a.site.localeCompare(b.site) ||
       a.host.localeCompare(b.host) ||
-      (a.gen ?? 0) - (b.gen ?? 0),
+      (a.gen ?? 0) - (b.gen ?? 0)
   );
   const summary = {
     total: targets.length,
     bySite: {
       Pendik: targets.filter((t) => t.site === 'Pendik').length,
-      Ankara: targets.filter((t) => t.site === 'Ankara').length,
+      Ankara: targets.filter((t) => t.site === 'Ankara').length
     },
     byEnv: Object.fromEntries(
       ['PROD', 'QA', 'TEST', 'DEV', 'ALPHA', 'ODM'].map((e) => [
         e,
-        targets.filter((t) => t.env === e).length,
-      ]),
+        targets.filter((t) => t.env === e).length
+      ])
     ),
     webMatched: targets.filter((t) => t.web.length).length,
     webBulunamadi: targets.filter((t) => !t.web.length).length,
-    prod: targets.some((t) => t.env === 'PROD'),
+    prod: targets.some((t) => t.env === 'PROD')
   };
   return { base, targets, summary };
 }
@@ -800,7 +919,7 @@ function filoWebOku(query, tekrarSel) {
   let eksik = false;
   return Promise.all([
     query(
-      `SELECT host, ip, port, server_name, conf_file, product, env FROM dbo.BMW_Certificates_Inventory`,
+      `SELECT host, ip, port, server_name, conf_file, product, env FROM dbo.BMW_Certificates_Inventory`
     )
       .then((r) => r.recordset || [])
       .catch(() => {
@@ -829,7 +948,7 @@ function filoWebOku(query, tekrarSel) {
       .catch(() => {
         eksik = true;
         return [];
-      }),
+      })
   ]).then(([certs, vhosts, ips]) => ({
     at,
     okumaMs: Date.now() - at,
@@ -837,24 +956,33 @@ function filoWebOku(query, tekrarSel) {
     vhosts,
     ips,
     trafikError,
-    tam: !eksik && trafikError == null,
+    tam: !eksik && trafikError == null
   }));
 }
 
 /** Filo web kaynaklari; onbellek=true ise 60 sn paylasilir (yalniz tam okuma). yasMs: okumanin yasi. */
 function filoWebKaynaklari(query, tekrarSel, onbellek) {
   const yasli = (d, kaynak) => ({ ...d, kaynak, yasMs: Math.max(0, Date.now() - d.at) });
-  if (!onbellek) return filoWebOku(query, tekrarSel).then((d) => yasli(d, 'taze'));
+  if (!onbellek) {
+    return filoWebOku(query, tekrarSel).then((d) => yasli(d, 'taze'));
+  }
   const f = _filo;
   if (f && f.anahtar === tekrarSel) {
-    if (f.ucus) return f.ucus.then((d) => yasli(d, 'ortak'));
-    if (Date.now() - f.at < FILO_MS) return Promise.resolve(yasli(f.deger, 'onbellek'));
+    if (f.ucus) {
+      return f.ucus.then((d) => yasli(d, 'ortak'));
+    }
+    if (Date.now() - f.at < FILO_MS) {
+      return Promise.resolve(yasli(f.deger, 'onbellek'));
+    }
   }
   const kayit = { anahtar: tekrarSel, at: Date.now(), ucus: null, deger: null };
   kayit.ucus = filoWebOku(query, tekrarSel).then((d) => {
     if (_filo === kayit) {
-      if (d.tam) Object.assign(kayit, { at: d.at, ucus: null, deger: d });
-      else _filo = null;
+      if (d.tam) {
+        Object.assign(kayit, { at: d.at, ucus: null, deger: d });
+      } else {
+        _filo = null;
+      }
     }
     return d;
   });
@@ -891,10 +1019,10 @@ async function discover(base, db, opts) {
     // Tekrar eden istek kolonlari (scan_ver 2.6) yukleyici ilk kostugunda eklenir; yoksa NULL secilir
     // (kolon eksikligi tum vhost trafigini 'olculemedi'ye dusurmesin).
     query(
-      `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Vhosts') AND name IN ('repeat_7d', 'repeat_uris')`,
+      `SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Server_Hub_Vhosts') AND name IN ('repeat_7d', 'repeat_uris')`
     )
       .then((r) => (r.recordset || []).map((c) => String(c.name).toLowerCase()))
-      .catch(() => []),
+      .catch(() => [])
   ]);
   const tekrarSel =
     vhCols.includes('repeat_7d') && vhCols.includes('repeat_uris')
@@ -909,7 +1037,7 @@ async function discover(base, db, opts) {
   const [inv, filo, jvms] = await Promise.all([
     query(
       `SELECT DISTINCT app, host, env, domain, jboss_version, app_path, status FROM dbo.MWAppsInventory WHERE app = @b OR app LIKE @b + '-_'`,
-      p,
+      p
     ).then((r) => r.recordset || []),
     filoWebKaynaklari(query, tekrarSel, opts?.filoOnbellek === true),
     jvmCols == null
@@ -918,7 +1046,7 @@ async function discover(base, db, opts) {
           `SELECT ${jvmSel} FROM dbo.Server_Hub_Jvms t
              JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Server_Hub_Hosts GROUP BY host) m ON m.host = t.host AND m.d = t.scan_date
             WHERE t.jvm = @b OR t.jvm LIKE @b + '-_'`,
-          p,
+          p
         )
           .then((r) => r.recordset || [])
           .catch((e) => {
@@ -926,7 +1054,7 @@ async function discover(base, db, opts) {
             hubError = String(e?.message || e || 'okunamadi');
             console.warn('[Retirement] Server_Hub_Jvms okunamadi:', hubError);
             return [];
-          }),
+          })
   ]);
   const t2 = Date.now();
   const trafikError = filo.trafikError;
@@ -946,7 +1074,7 @@ async function discover(base, db, opts) {
     // hc HARIC 7 gunluk toplam; sampled varsa ALT SINIR oldugu ayrica bildirilir.
     req7Toplam: tumWeb.reduce((a, w) => a + (w.trafik?.durum === 'var' ? w.trafik.req7 : 0), 0),
     altSinir: tumWeb.some((w) => w.trafik?.durum === 'var' && w.trafik.sampled),
-    okunamadi: trafikError,
+    okunamadi: trafikError
   };
   return out;
 }
@@ -955,10 +1083,12 @@ async function searchApps(q) {
   const { query, sql } = require('../inventory/mssql.cjs');
   const r = await query(
     `SELECT DISTINCT TOP 30 app FROM dbo.MWAppsInventory WHERE app LIKE '%' + @q + '%' ORDER BY app`,
-    [{ name: 'q', type: sql.NVarChar(128), value: String(q || '').slice(0, 64) }],
+    [{ name: 'q', type: sql.NVarChar(128), value: String(q || '').slice(0, 64) }]
   );
   const bases = new Set();
-  for (const row of r.recordset || []) bases.add(parseAppName(row.app).base);
+  for (const row of r.recordset || []) {
+    bases.add(parseAppName(row.app).base);
+  }
   return [...bases].sort(varsayilanSira);
 }
 
@@ -986,5 +1116,5 @@ module.exports = {
   FILO_MS,
   _filoSifirlaForTest: () => {
     _filo = null;
-  },
+  }
 };

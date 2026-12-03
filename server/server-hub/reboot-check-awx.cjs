@@ -58,7 +58,7 @@ const _durum = {
   neden: null,
   hata: null,
   bulunan: null,
-  isler: new Map(),
+  isler: new Map()
 };
 
 /** Is basina son sonuc (ekran icin): en yeni IS_SINIR is tutulur. */
@@ -67,7 +67,7 @@ function isKaydet(jobId, sonuc) {
   _durum.isler.set(Number(jobId), {
     jobId: Number(jobId),
     ...sonuc,
-    zaman: new Date().toISOString(),
+    zaman: new Date().toISOString()
   });
   while (_durum.isler.size > IS_SINIR) {
     const enEski = Math.min(..._durum.isler.keys());
@@ -87,7 +87,7 @@ function alimDurumu() {
     neden: _durum.neden,
     hata: _durum.hata,
     bulunan: _durum.bulunan,
-    isler: [..._durum.isler.values()].sort((a, b) => b.jobId - a.jobId).map((x) => ({ ...x })),
+    isler: [..._durum.isler.values()].sort((a, b) => b.jobId - a.jobId).map((x) => ({ ...x }))
   };
 }
 
@@ -110,9 +110,13 @@ const maskele = (s) => {
 async function sablonBul() {
   const reg = require('../ansible/playbook-registry.cjs');
   const row = await reg.getByKey(rc().REGISTRY_KEY);
-  if (!row || row.enabled === false) return null;
+  if (!row || row.enabled === false) {
+    return null;
+  }
   const templateId = Number(reg.getEffectiveTemplateId(row)) || 0;
-  if (!templateId) return null;
+  if (!templateId) {
+    return null;
+  }
   return { templateId, serverId: row.awxServerId != null ? Number(row.awxServerId) : 0 };
 }
 
@@ -120,7 +124,9 @@ async function sablonBul() {
 function hostlarOf(sunucular) {
   const out = new Set();
   for (const h of Object.keys(sunucular && typeof sunucular === 'object' ? sunucular : {})) {
-    if (HOST_RE.test(h)) out.add(h);
+    if (HOST_RE.test(h)) {
+      out.add(h);
+    }
   }
   return [...out].sort(varsayilanSira);
 }
@@ -137,10 +143,14 @@ function rcOnceOf(ham) {
     return null;
   }
   const v = o && typeof o === 'object' ? o.rc_once : null;
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) {
+    return null;
+  }
   const out = {};
   for (const [h, satirlar] of Object.entries(v)) {
-    if (HOST_RE.test(h) && Array.isArray(satirlar)) out[h] = satirlar.map((l) => String(l));
+    if (HOST_RE.test(h) && Array.isArray(satirlar)) {
+      out[h] = satirlar.map((l) => String(l));
+    }
   }
   return Object.keys(out).length ? out : null;
 }
@@ -152,10 +162,12 @@ function rcOnceOf(ham) {
 function sakliOnceOf(sunucular) {
   const out = {};
   for (const [h, r] of Object.entries(
-    sunucular && typeof sunucular === 'object' ? sunucular : {},
+    sunucular && typeof sunucular === 'object' ? sunucular : {}
   )) {
     const g = r && Array.isArray(r.once_goruntu) ? r.once_goruntu.map((l) => String(l)) : [];
-    if (HOST_RE.test(h) && g.some((l) => l.startsWith('BOOT|'))) out[h] = g;
+    if (HOST_RE.test(h) && g.some((l) => l.startsWith('BOOT|'))) {
+      out[h] = g;
+    }
   }
   return Object.keys(out).length ? out : null;
 }
@@ -216,7 +228,7 @@ async function eslesenKayit(s, st, hedef, jobId) {
         AND once_job_id IS NOT NULL AND once_job_id < $2
         AND created_at >= DATEADD(day, -${GERI_GUN}, SYSUTCDATETIME())
       ORDER BY once_job_id DESC`,
-    [s.serverId, Number(jobId)],
+    [s.serverId, Number(jobId)]
   );
   const buyuk = (l) => new Set((Array.isArray(l) ? l : []).map((h) => String(h).toUpperCase()));
   const hedefK = buyuk(hedef);
@@ -227,8 +239,9 @@ async function eslesenKayit(s, st, hedef, jobId) {
       st.workflowJobId &&
       r.awx_workflow_id &&
       Number(r.awx_workflow_id) !== Number(st.workflowJobId)
-    )
+    ) {
       return false;
+    }
     let hostlar = [];
     try {
       hostlar = JSON.parse(r.hosts_json || '[]');
@@ -236,7 +249,9 @@ async function eslesenKayit(s, st, hedef, jobId) {
       hostlar = [];
     }
     const kume = buyuk(hostlar);
-    if (!hedefK.size || ![...hedefK].every((h) => kume.has(h))) return false;
+    if (!hedefK.size || ![...hedefK].every((h) => kume.has(h))) {
+      return false;
+    }
     if (rcK && (rcK.size !== kume.size || ![...rcK].every((h) => kume.has(h)))) {
       // rc_once kaydin once goruntusunden gelmediyse (baska once): kaydin goruntusu alinan sunuculari ile karsilastir.
       let alinan = null;
@@ -248,7 +263,9 @@ async function eslesenKayit(s, st, hedef, jobId) {
       } catch {
         alinan = null;
       }
-      if (alinan?.size !== rcK.size || ![...rcK].every((h) => alinan.has(h))) return false;
+      if (alinan?.size !== rcK.size || ![...rcK].every((h) => alinan.has(h))) {
+        return false;
+      }
     }
     return true;
   };
@@ -264,7 +281,7 @@ async function portalIsiMi(s, jobId) {
   try {
     const { rows } = await db().query(
       `SELECT TOP 1 1 AS var FROM ansible_job_history WHERE job_id = $1 AND (awx_server_id = $2 OR ($2 = 0 AND awx_server_id IS NULL))`,
-      [Number(jobId), s.serverId],
+      [Number(jobId), s.serverId]
     );
     return !!rows?.length;
   } catch {
@@ -289,7 +306,7 @@ async function isiAl(s, jobId) {
   const bilinen = await db().query(
     `SELECT TOP 1 id FROM reboot_checks
       WHERE (once_server_id = $1 AND once_job_id = $2) OR (sonra_server_id = $1 AND sonra_job_id = $2)`,
-    [s.serverId, jobId],
+    [s.serverId, jobId]
   );
   if (bilinen.rows?.length) {
     _bakildi.add(anahtar);
@@ -297,7 +314,9 @@ async function isiAl(s, jobId) {
   }
   // Portal'in baslattigi is (yeniden calistirmada kayittan dusen eski sonra isi dahil) ALINMAZ.
   const portal = await portalIsiMi(s, jobId);
-  if (portal === null) return { atlandi: 'gecmis_okunamadi' };
+  if (portal === null) {
+    return { atlandi: 'gecmis_okunamadi' };
+  }
   if (portal) {
     _bakildi.add(anahtar);
     return { atlandi: 'portal_gecmisi' };
@@ -326,7 +345,7 @@ async function isiAl(s, jobId) {
     const r = await db().query(
       ONCE_EKLE_SQL,
       [JSON.stringify(hedef), notMetni(st, jobId), baslatan, Number(jobId), s.serverId, wf],
-      { tekrar: false },
+      { tekrar: false }
     );
     id = r.rows?.[0] ? r.rows[0].id : null;
   } else {
@@ -335,9 +354,11 @@ async function isiAl(s, jobId) {
       const r = await db().query(
         SONRA_BAGLA_SQL,
         [Number(jobId), s.serverId, JSON.stringify(hedef), es.id],
-        { tekrar: false },
+        { tekrar: false }
       );
-      if (r.rows?.[0] && Number(r.rows[0].n) === 1) id = es.id;
+      if (r.rows?.[0] && Number(r.rows[0].n) === 1) {
+        id = es.id;
+      }
     }
     if (id == null) {
       const rcOnceEv = rcOnceOf(st.extraVarsHam);
@@ -347,21 +368,24 @@ async function isiAl(s, jobId) {
             faz: 'once',
             kaynak: rcOnceEv ? 'rc_once' : 'sunucu',
             sunucular: Object.fromEntries(
-              Object.entries(rcOnce).map(([h, g]) => [h, { goruntu_ok: true, goruntu: g }]),
-            ),
+              Object.entries(rcOnce).map(([h, g]) => [h, { goruntu_ok: true, goruntu: g }])
+            )
           })
         : null;
       const hostlar = [...new Set([...hedef, ...Object.keys(rcOnce || {})])].sort(varsayilanSira);
       let onceKaynagi = 'yok';
-      if (rcOnceEv) onceKaynagi = 'rc_once';
-      else if (rcOnce) onceKaynagi = 'sunucu';
+      if (rcOnceEv) {
+        onceKaynagi = 'rc_once';
+      } else if (rcOnce) {
+        onceKaynagi = 'sunucu';
+      }
       const ozet = {
         once: {
           alinan: Object.keys(rcOnce || {}).length,
           toplam: hostlar.length,
           job: onceKaynagi,
-          once_bos: [],
-        },
+          once_bos: []
+        }
       };
       const r = await db().query(
         SONRA_EKLE_SQL,
@@ -374,27 +398,31 @@ async function isiAl(s, jobId) {
           Number(jobId),
           s.serverId,
           JSON.stringify(hedef),
-          wf,
+          wf
         ],
-        { tekrar: false },
+        { tekrar: false }
       );
       id = r.rows?.[0] ? r.rows[0].id : null;
     }
   }
   _bakildi.add(anahtar);
-  if (id == null) return { atlandi: 'zaten_alindi' };
+  if (id == null) {
+    return { atlandi: 'zaten_alindi' };
+  }
   // Sonucu Portal kaydiyla AYNI yoldan yaz (once_hazir / once_hata ya da sonra degerlendirmesi).
   try {
     const kayit = await rc().kayit(Number(id));
-    if (kayit) await rc().ilerlet(kayit);
+    if (kayit) {
+      await rc().ilerlet(kayit);
+    }
   } catch (e) {
     console.warn(
       `[RebootCheck] AWX isi ${jobId} (kayit ${id}) sonucu okunamadi, sonraki okumada:`,
-      maskele(e?.message),
+      maskele(e?.message)
     );
   }
   console.log(
-    `[RebootCheck] AWX isi ${jobId} (${faz}) kayit ${id} olarak alindi (${hedef.length} sunucu)`,
+    `[RebootCheck] AWX isi ${jobId} (${faz}) kayit ${id} olarak alindi (${hedef.length} sunucu)`
   );
   return { alindi: Number(id), faz };
 }
@@ -405,7 +433,9 @@ async function awxIsleriniAl({ simdi = Date.now(), zorla = false } = {}) {
   // AWX'i Yenile'den once listelemis olabilir (az once biten is onda yok). Bitince BIR yeni tarama kuyruga girer;
   // kuyruktaki varken gelen zorla cagri ona katilir (2026-11-21 inceleme).
   if (_suren) {
-    if (!zorla) return _suren;
+    if (!zorla) {
+      return _suren;
+    }
     if (!_zorlaSirada) {
       _zorlaSirada = _suren
         .catch(() => {})
@@ -416,7 +446,9 @@ async function awxIsleriniAl({ simdi = Date.now(), zorla = false } = {}) {
     }
     return _zorlaSirada;
   }
-  if (!zorla && simdi - _sonTarama < ARALIK_MS) return null;
+  if (!zorla && simdi - _sonTarama < ARALIK_MS) {
+    return null;
+  }
   _sonTarama = simdi;
   _suren = tara(simdi).finally(() => {
     _suren = null;
@@ -456,7 +488,7 @@ async function tara(simdi) {
   try {
     isler = await runner().listTemplateJobsOnServer(s.serverId, s.templateId, {
       finishedAfter: new Date(simdi - GERI_GUN * 86400000).toISOString(),
-      pageSize: SAYFA,
+      pageSize: SAYFA
     });
   } catch (e) {
     _durum.hata = maskele(e?.message) || 'AWX okunamadı';
@@ -466,18 +498,24 @@ async function tara(simdi) {
   const yeni = isler
     .filter((j) => !_bakildi.has(`${s.serverId}:${j.id}`))
     .sort((a, b) => a.id - b.id);
-  if (!yeni.length) return { alinan: [] };
-  if (_bakildi.size > BAKILDI_SINIR) _bakildi.clear();
+  if (!yeni.length) {
+    return { alinan: [] };
+  }
+  if (_bakildi.size > BAKILDI_SINIR) {
+    _bakildi.clear();
+  }
   const alinan = [];
   for (const j of yeni) {
     try {
       const r = await isiAl(s, j.id);
-      if (r.alindi) alinan.push(r.alindi);
+      if (r.alindi) {
+        alinan.push(r.alindi);
+      }
       isKaydet(
         j.id,
         r.alindi
           ? { sonuc: 'alindi', kayitId: r.alindi, faz: r.faz || null, awxDurum: j.status || null }
-          : { sonuc: 'atlandi', neden: r.atlandi || null, awxDurum: j.status || null },
+          : { sonuc: 'atlandi', neden: r.atlandi || null, awxDurum: j.status || null }
       );
     } catch (e) {
       const mesaj = maskele(e?.message);
@@ -485,7 +523,7 @@ async function tara(simdi) {
         sonuc: 'hata',
         neden: 'hata',
         mesaj: M(mesaj, 300),
-        awxDurum: j.status || null,
+        awxDurum: j.status || null
       });
       console.warn(`[RebootCheck] AWX isi ${j.id} alinamadi:`, mesaj);
     }
@@ -494,9 +532,13 @@ async function tara(simdi) {
 }
 
 function startPoller() {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   _timer = setInterval(() => {
-    if (_ticking) return;
+    if (_ticking) {
+      return;
+    }
     _ticking = true;
     awxIsleriniAl()
       .catch((e) => console.warn('[RebootCheck] AWX isleri:', maskele(e?.message)))
@@ -504,7 +546,9 @@ function startPoller() {
         _ticking = false;
       });
   }, ARALIK_MS);
-  if (_timer.unref) _timer.unref();
+  if (_timer.unref) {
+    _timer.unref();
+  }
   console.log(`[RebootCheck] AWX alimi basladi (${ARALIK_MS / 1000} sn)`);
 }
 
@@ -535,8 +579,8 @@ module.exports = {
       sablon: null,
       neden: null,
       hata: null,
-      bulunan: null,
+      bulunan: null
     });
     _durum.isler.clear();
-  },
+  }
 };

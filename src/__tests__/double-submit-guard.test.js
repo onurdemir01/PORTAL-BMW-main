@@ -17,6 +17,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
+const { esnek } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
+
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 // Dort sihirbaz da GERCEK altyapi isi tetikliyor: AWX job'i, OCP'de gecici pod,
@@ -26,7 +28,7 @@ const WIZARDS = [
   { file: 'components/telnet/TelnetWizardPage.tsx', ref: 'busyRef' },
   { file: 'components/opsx/OpsXWizardPage.tsx', ref: 'busyRef' },
   { file: 'components/filex/FileXWizardPage.tsx', ref: 'busyRef' },
-  { file: 'components/SelfServicePage.tsx', ref: 'launchingRef' },
+  { file: 'components/SelfServicePage.tsx', ref: 'launchingRef' }
 ];
 
 for (const w of WIZARDS) {
@@ -36,14 +38,14 @@ for (const w of WIZARDS) {
     assert.match(
       src,
       new RegExp(`const ${w.ref} = (React\\.)?useRef\\(false\\)`),
-      `${w.ref} yok — ayni tick’teki iki tik iki AWX job’i acabilir`,
+      `${w.ref} yok — ayni tick’teki iki tik iki AWX job’i acabilir`
     );
-    assert.match(src, new RegExp(`if \\(${w.ref}\\.current\\) return;`));
+    assert.match(src, esnek(new RegExp(`if \\(${w.ref}\\.current\\) return;`)));
     assert.match(src, new RegExp(`${w.ref}\\.current = true;`));
     assert.match(
       src,
       new RegExp(`${w.ref}\\.current = false;`),
-      'guard hic birakilmiyor — sayfa kilitlenir',
+      'guard hic birakilmiyor — sayfa kilitlenir'
     );
   });
 }
@@ -53,8 +55,12 @@ test('H1: state tabanli eski guard hicbir sihirbazda kalmadi', () => {
   for (const w of WIZARDS) {
     const src = read(w.file);
     // `if (busy) return;` HEMEN ARDINDAN `setBusy(true)` — tam olarak yarisan kalip.
-    if (/if \(busy\) return;\s*\n\s*setBusy\(true\);/.test(src)) offenders.push(w.file);
-    if (/if \(launching\) return;\s*\n\s*setLaunching\(true\);/.test(src)) offenders.push(w.file);
+    if (esnek(/if \(busy\) return;\s*\n\s*setBusy\(true\);/).test(src)) {
+      offenders.push(w.file);
+    }
+    if (esnek(/if \(launching\) return;\s*\n\s*setLaunching\(true\);/).test(src)) {
+      offenders.push(w.file);
+    }
   }
   assert.deepEqual(offenders, [], `state tabanli guard duruyor: ${offenders.join(', ')}`);
 });
@@ -69,12 +75,12 @@ test('H2: FileX poll’u bayat yaniti ATIYOR (unmount + yeniden baslatma)', () =
   assert.match(
     src.replace(/\s+/g, ' '),
     /useEffect\( *\(\) => \(\) => \{ runIdRef\.current \+= 1;/,
-    'unmount’ta kusak artirilmiyor — unmount sonrasi setState',
+    'unmount’ta kusak artirilmiyor — unmount sonrasi setState'
   );
   // Yeniden baslatma: eski akisin gec gelen yaniti yeni ekrani EZMEMELI.
   assert.match(src, /runIdRef\.current \+= 1;\s*\/\/ eski akışın/);
   // Hem basari hem hata yolunda kontrol edilmeli.
-  const checks = (src.match(/if \(myRun !== runIdRef\.current\) return;/g) || []).length;
+  const checks = (src.match(esnek(/if \(myRun !== runIdRef\.current\) return;/g)) || []).length;
   assert.equal(checks, 2, 'kusak kontrolu hem then hem catch yolunda olmali');
 });
 
@@ -88,22 +94,22 @@ test('H2: interval her cikis yolunda temizleniyor', () => {
   const clears = (src.match(/clearInterval\(pollRef\.current\)/g) || []).length;
   assert.ok(
     clears >= 3,
-    `clearInterval cagrisi az (${clears}) — bir cikis yolu sizdiriyor olabilir`,
+    `clearInterval cagrisi az (${clears}) — bir cikis yolu sizdiriyor olabilir`
   );
   const kapatGovde = src.slice(
     src.indexOf('const kapat = ('),
-    src.indexOf('pollRef.current = setInterval('),
+    src.indexOf('pollRef.current = setInterval(')
   );
   assert.match(kapatGovde, /clearInterval\(pollRef\.current\)/, '`kapat` interval`i temizlemiyor');
   const yoklama = src.slice(
     src.indexOf('pollRef.current = setInterval('),
-    src.indexOf('}, POLL_INTERVAL_MS);'),
+    src.indexOf('}, POLL_INTERVAL_MS);')
   );
   assert.ok(yoklama.length > 200, 'yoklama govdesi bulunamadi');
   const cikislar = (yoklama.match(/\bkapat\(/g) || []).length;
   assert.ok(
     cikislar >= 4,
-    `yoklamanin ${cikislar} cikisi \`kapat\`tan geciyor (en az 4 bekleniyor)`,
+    `yoklamanin ${cikislar} cikisi \`kapat\`tan geciyor (en az 4 bekleniyor)`
   );
   // `kapat`tan gecmeden ekran degistiren cikis yok: tek dogrudan adim, `kapat(null)`dan
   // hemen sonra gelen sonuc ekrani.

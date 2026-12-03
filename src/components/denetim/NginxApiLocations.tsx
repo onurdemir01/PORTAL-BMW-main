@@ -18,7 +18,7 @@ import { ArrowDownTrayIcon, ArrowPathIcon, MagnifyingGlassIcon } from '@heroicon
 import {
   denetimApi,
   type NginxApiLocationsResult,
-  type NginxApiLocationRow,
+  type NginxApiLocationRow
 } from '@/api/denetimApi';
 import { Panel, StatTile, Pill, TableShell, Th, Td, Note } from './ui';
 import { fmtDateTime } from '@/utils/datetime';
@@ -29,7 +29,7 @@ import {
   kategoriyeGrupla,
   ortamAdi,
   ortamKategorisi,
-  type OrtamKategorisi,
+  type OrtamKategorisi
 } from './NginxOrtamRozeti';
 
 type KatGrup = { kat: OrtamKategorisi; ortamlar: string[] };
@@ -37,7 +37,9 @@ type KatGrup = { kat: OrtamKategorisi; ortamlar: string[] };
 /** Kategorideki ortamların sunucu birleşimi ve ortam ortam döküm; kategoride hiç yoksa null. */
 function kategoriSunuculari(row: NginxApiLocationRow, g: KatGrup) {
   const bulunan = g.ortamlar.filter((e) => row.envs[e]);
-  if (!bulunan.length) return null;
+  if (!bulunan.length) {
+    return null;
+  }
   const hosts = [...new Set(bulunan.flatMap((e) => row.envs[e].hosts))];
   const dokum = bulunan.map((e) => `${e}: ${row.envs[e].hosts.join(', ')}`).join(' · ');
   return { hosts, dokum };
@@ -61,7 +63,9 @@ export function NginxApiLocations() {
       if (r.ok) {
         setData(r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -87,15 +91,23 @@ export function NginxApiLocations() {
     void (async () => {
       try {
         const r = await denetimApi.nginxApiLocations();
-        if (!alive) return;
+        if (!alive) {
+          return;
+        }
         if (r.ok) {
           setData(r);
           setErr('');
-        } else setErr(r.message || 'Veri alınamadı.');
+        } else {
+          setErr(r.message || 'Veri alınamadı.');
+        }
       } catch (e: unknown) {
-        if (alive) setErr(e instanceof Error ? e.message : String(e));
+        if (alive) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+        }
       }
     })();
     return () => {
@@ -108,13 +120,20 @@ export function NginxApiLocations() {
   const qDeferred = useDeferredValue(q);
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = qDeferred.trim().toLowerCase();
     return data.rows.filter((r) => {
-      if (needle && !`${r.location} ${r.config}`.toLowerCase().includes(needle)) return false;
-      if (envFilter && !r.presentEnvs.some((e) => ortamKategorisi(e) === envFilter)) return false;
-      if (onlyProblem && !(r.limitDrift || r.envLimitDrift || r.missingEnvs.length > 0))
+      if (needle && !`${r.location} ${r.config}`.toLowerCase().includes(needle)) {
         return false;
+      }
+      if (envFilter && !r.presentEnvs.some((e) => ortamKategorisi(e) === envFilter)) {
+        return false;
+      }
+      if (onlyProblem && !(r.limitDrift || r.envLimitDrift || r.missingEnvs.length > 0)) {
+        return false;
+      }
       return true;
     });
   }, [data, qDeferred, envFilter, onlyProblem]);
@@ -133,14 +152,19 @@ export function NginxApiLocations() {
     setLimit(300);
   }
 
-  if (loading && !data) return <LoadingLogo />;
-  if (err)
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
+  if (err) {
     return (
       <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
         {err}
       </div>
     );
-  if (!data) return null;
+  }
+  if (!data) {
+    return null;
+  }
   if (!data.scanDate) {
     return (
       <Note tone="info" title="Henüz tarama kaydı yok">
@@ -253,7 +277,7 @@ export function NginxApiLocations() {
                     'eksik_ortam',
                     'eksik_ortam_ayrinti',
                     'sunucu_farki',
-                    'ortam_farki',
+                    'ortam_farki'
                   ],
                   rows.map((r) => {
                     const covRows = r.clusters || [];
@@ -265,16 +289,16 @@ export function NginxApiLocations() {
                       ...covRows.map((c) =>
                         c.groups
                           .map((g) => `${g.ip || '-'}/${g.srv || '-'} x${g.hosts.length}`)
-                          .join(' | '),
+                          .join(' | ')
                       ),
                       ...covRows.map((c) => c.missing.join(' ')),
                       ...covRows.map((c) => (c.notScanned || []).join(' ')),
                       eksikKategoriMetni(r.missingEnvs, data.envs),
                       r.missingEnvs.join(' '),
                       r.limitDrift ? 'EVET' : '',
-                      r.envLimitDrift ? 'EVET' : '',
+                      r.envLimitDrift ? 'EVET' : ''
                     ];
-                  }),
+                  })
                 )
               }
               className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -346,7 +370,7 @@ const LocationRow = React.memo(function LocationRow({
   envs,
   tumOrtamlar,
   open,
-  onToggle,
+  onToggle
 }: {
   row: NginxApiLocationRow;
   rowKey: string;
@@ -396,7 +420,7 @@ const LocationRow = React.memo(function LocationRow({
         </Td>
         {envs.map((g) => {
           const cell = kategoriSunuculari(row, g);
-          if (!cell)
+          if (!cell) {
             return (
               <Td
                 key={g.kat}
@@ -407,6 +431,7 @@ const LocationRow = React.memo(function LocationRow({
                 —
               </Td>
             );
+          }
           return (
             <Td key={g.kat} align="right" className="tabular-nums" title={cell.dokum}>
               {cell.hosts.length}
@@ -472,7 +497,7 @@ const LocationRow = React.memo(function LocationRow({
                                   color:
                                     c.limitDrift && gi > 0
                                       ? 'var(--status-danger)'
-                                      : 'var(--status-success)',
+                                      : 'var(--status-success)'
                                 }}
                                 title={
                                   c.limitDrift
@@ -505,7 +530,7 @@ const LocationRow = React.memo(function LocationRow({
                               className="px-1.5 py-0.5 rounded"
                               style={{
                                 background: 'var(--status-danger-bg)',
-                                color: 'var(--status-danger)',
+                                color: 'var(--status-danger)'
                               }}
                               title="Sunucu tarandı ama bu location orada bulunamadı."
                             >
@@ -530,7 +555,7 @@ const LocationRow = React.memo(function LocationRow({
                               className="px-1.5 py-0.5 rounded"
                               style={{
                                 background: 'var(--bg-elevated)',
-                                color: 'var(--text-muted)',
+                                color: 'var(--text-muted)'
                               }}
                               title="Bu sunucu son taramada HİÇ satır üretmedi: ulaşılamamış ya da dbo.Inventory'de nginx_version boş olduğu için taramanın sunucu listesine hiç girmemiş olabilir. 'Yok' demek DEĞİLDİR — soru sorulmamıştır."
                             >
@@ -574,7 +599,7 @@ const LocationRow = React.memo(function LocationRow({
                             className="px-1.5 py-0.5 rounded font-mono"
                             style={{
                               background: 'var(--bg-surface)',
-                              color: 'var(--text-primary)',
+                              color: 'var(--text-primary)'
                             }}
                           >
                             {h}

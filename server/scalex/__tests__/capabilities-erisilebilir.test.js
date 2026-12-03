@@ -45,13 +45,13 @@ test('CA1 `capabilities` NAMESPACE ISTEMEZ, digerleri ISTER', () => {
   // Asil kapi: bu gecmiyorsa tablo hic dolmaz.
   assert.doesNotThrow(
     () => launch.assertValidDiscoveryTargets({ namespace: '', apps: [], mode: 'capabilities' }),
-    'capabilities namespace istiyor — cluster yetenek taramasi HIC calisamaz',
+    'capabilities namespace istiyor — cluster yetenek taramasi HIC calisamaz'
   );
   for (const mode of ['workloads', 'state', 'health', undefined]) {
     assert.throws(
       () => launch.assertValidDiscoveryTargets({ namespace: '', apps: [], mode }),
       /namespace/i,
-      `mode=${mode} icin namespace zorunlulugu kalkmis`,
+      `mode=${mode} icin namespace zorunlulugu kalkmis`
     );
   }
 });
@@ -60,10 +60,10 @@ test('CA2 namespace VERILIRSE `capabilities`te de DOGRULANIR (kural gevsemedi)',
   assert.throws(
     () => launch.assertValidDiscoveryTargets({ namespace: 'GEÇERSİZ NS', mode: 'capabilities' }),
     /namespace/i,
-    'capabilities modunda gecersiz namespace sessizce kabul ediliyor',
+    'capabilities modunda gecersiz namespace sessizce kabul ediliyor'
   );
   assert.doesNotThrow(() =>
-    launch.assertValidDiscoveryTargets({ namespace: 'gecerli-ns', mode: 'capabilities' }),
+    launch.assertValidDiscoveryTargets({ namespace: 'gecerli-ns', mode: 'capabilities' })
   );
 });
 
@@ -72,7 +72,7 @@ test('CA3 uygulama adi kurali HER modda AYNI kalir', () => {
     assert.throws(
       () => launch.assertValidDiscoveryTargets({ namespace: 'ns', apps: ['KÖTÜ AD'], mode }),
       /uygulama/i,
-      `mode=${mode}: uygulama adi dogrulamasi dusmus`,
+      `mode=${mode}: uygulama adi dogrulamasi dusmus`
     );
   }
 });
@@ -83,7 +83,7 @@ test('CA4 `/discover` `mode`u dogrulayiciya GECIRIYOR', () => {
   assert.match(
     d,
     /assertValidDiscoveryTargets\(\{[^}]*\bmode\b/,
-    'mode gecirilmiyor — capabilities yine namespace isteyecek',
+    'mode gecirilmiyor — capabilities yine namespace isteyecek'
   );
   assert.doesNotMatch(d, esnek(/if\s*\(\s*(true|false|0|null|undefined)\s*\)/), 'olu/sabit dal');
 });
@@ -102,7 +102,7 @@ test('CA5 istemci modu sunucunun KABUL LISTESIYLE ayni', () => {
   assert.deepEqual(
     istemci,
     sunucu,
-    'istemci ve sunucu mod listeleri ayristi — bir mod ekrandan tetiklenemez kalir',
+    'istemci ve sunucu mod listeleri ayristi — bir mod ekrandan tetiklenemez kalir'
   );
 });
 
@@ -122,7 +122,7 @@ test('CA7 bos-durum metni artik YANLIS yonlendirmiyor', () => {
   assert.doesNotMatch(
     ham,
     esnek(/Keşif ekranından bir tarama koştuğunuzda liste\s*\n?\s*kendiliğinden dolar/),
-    'yanlis yonlendiren bos-durum metni geri gelmis',
+    'yanlis yonlendiren bos-durum metni geri gelmis'
   );
   assert.match(ham, /<strong>Tara<\/strong>/, 'kullaniciya nereye basacagi soylenmiyor');
 });

@@ -36,11 +36,14 @@ function ortamIstisnalari() {
   const { veri } = kurumAyari();
   const ham = veri?.nginx?.ortamIstisnalari;
   const out = {};
-  if (ham && typeof ham === 'object' && !Array.isArray(ham))
+  if (ham && typeof ham === 'object' && !Array.isArray(ham)) {
     for (const [k, v] of Object.entries(ham)) {
       const ortam = String(v).trim().toUpperCase();
-      if (ORTAMLAR.has(ortam)) out[String(k).trim().toUpperCase()] = ortam;
+      if (ORTAMLAR.has(ortam)) {
+        out[String(k).trim().toUpperCase()] = ortam;
+      }
     }
+  }
   return out;
 }
 const intranetKumesi = () => new Set(sunucuListesi('nginx.intranetSunuculari').liste);
@@ -59,15 +62,23 @@ function envOfHost(host) {
   const h = String(host || '')
     .trim()
     .toUpperCase();
-  if (!h) return UNKNOWN_ENV;
+  if (!h) {
+    return UNKNOWN_ENV;
+  }
   const istisna = ortamIstisnalari()[h];
-  if (istisna) return istisna;
+  if (istisna) {
+    return istisna;
+  }
   // Ad kurali: iki harfli kurum oneki + rol. Onek kalibin parcasi DEGIL (kurum oneki koda yazilmaz).
   // Reverse proxy production (..RVPP.. / ..RVPAP..) - ortam harfi tasimaz, hepsi prod.
-  if (/^[A-Z]{2}RVP/.test(h)) return 'PROD';
+  if (/^[A-Z]{2}RVP/.test(h)) {
+    return 'PROD';
+  }
   // ..NGW (API gateway) / ..NGX (reverse proxy) + istege bagli 'A' (Ankara) + ortam harfi.
   const m = /^[A-Z]{2}NG[WX](?:A)?([DTQP])/.exec(h);
-  if (m) return LETTER_TO_ENV[m[1]] || UNKNOWN_ENV;
+  if (m) {
+    return LETTER_TO_ENV[m[1]] || UNKNOWN_ENV;
+  }
   return UNKNOWN_ENV;
 }
 
@@ -81,7 +92,9 @@ const GENEL_HARF = { ...LETTER_TO_ENV, A: 'ALPHA' };
 /** envOfHost; o BILINMIYOR derse genel harf kurali. @returns {string} */
 function envOfHostGenel(host) {
   const dar = envOfHost(host);
-  if (dar !== UNKNOWN_ENV) return dar;
+  if (dar !== UNKNOWN_ENV) {
+    return dar;
+  }
   const ad = String(host || '')
     .trim()
     .toUpperCase()
@@ -97,8 +110,12 @@ function siteOfHost(host) {
     .toUpperCase();
   // ORNGXAP.. (intranet SPA, 2026-09-10) da Ankara'dir - eklenmeden once bu hostlar
   // lokasyonsuz gorunuyordu. 'AP' onceki desende yoktu, testle yakalandi.
-  if (/^[A-Z]{2}(?:NGWAP|NGXAP|RVPAP)/.test(h)) return 'Ankara';
-  if (/^[A-Z]{2}(?:NGWP|NGXP|RVPP)/.test(h)) return 'Pendik';
+  if (/^[A-Z]{2}(?:NGWAP|NGXAP|RVPAP)/.test(h)) {
+    return 'Ankara';
+  }
+  if (/^[A-Z]{2}(?:NGWP|NGXP|RVPP)/.test(h)) {
+    return 'Pendik';
+  }
   return '';
 }
 
@@ -115,7 +132,7 @@ const INVENTORY_ENV = {
   ALPHA: 'ALPHA',
   ODM: 'ODM',
   DEV: 'DEV',
-  EDU: 'EDU',
+  EDU: 'EDU'
 };
 
 /** dbo.Inventory.env -> Portal ortam etiketi; taninmayan deger BILINMIYOR. */
@@ -140,7 +157,7 @@ function tierOfHost(host) {
   return intranetKumesi().has(
     String(host || '')
       .trim()
-      .toUpperCase(),
+      .toUpperCase()
   )
     ? 'intranet'
     : 'internet';
@@ -167,11 +184,13 @@ let _rpAnahtar = null;
  */
 function internetRpHosts() {
   const anahtar = kurumAyari().veri;
-  if (_rpHosts && _rpAnahtar === anahtar) return _rpHosts;
+  if (_rpHosts && _rpAnahtar === anahtar) {
+    return _rpHosts;
+  }
   const gruplar = require('./nginx-migration.cjs').migrationGroups();
   const { harita } = sunucuHaritasi('nginx.internetRpNonprod');
   const INTERNET_RP_NONPROD = Object.fromEntries(
-    NONPROD_ORTAMLAR.map((e) => [e, Object.freeze([...(harita[e] || [])])]),
+    NONPROD_ORTAMLAR.map((e) => [e, Object.freeze([...(harita[e] || [])])])
   );
   const U = (h) =>
     String(h || '')
@@ -190,8 +209,8 @@ function internetRpHosts() {
       id: g.id,
       label: g.label,
       oldHosts: g.oldHosts.map(U),
-      newHosts: g.newHosts.map(U),
-    })),
+      newHosts: g.newHosts.map(U)
+    }))
   });
   _rpAnahtar = anahtar;
   return _rpHosts;
@@ -214,5 +233,5 @@ module.exports = {
   ENV_ORDER,
   UNKNOWN_ENV,
   ortamIstisnalari,
-  kurumAyarHatasi,
+  kurumAyarHatasi
 };

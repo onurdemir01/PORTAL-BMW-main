@@ -26,7 +26,7 @@ const KESIN = [
   ['Google API anahtari', /\bAIza[0-9A-Za-z_-]{35}\b/],
   ['imzali adres (sig=)', /[?&]sig=[A-Za-z0-9%_-]{20,}/],
   ['ozel anahtar', /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----/],
-  ['JWT', /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
+  ['JWT', /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/]
 ];
 
 // Parola sozcukleri (Sonar S2068 credentialWords + Turkce karsiliklari) ve sir sozcukleri (S6418).
@@ -57,16 +57,24 @@ const MASKE_YER_TUTUCU = [
   /^\.{3}$/,
   /^<[^<>]*>$/,
   /^\[[A-Z_ ]*\]$/,
-  /^\{\}$/,
+  /^\{\}$/
 ];
 
 /** Deger dinamik ya da yer tutucu mu? (sablon / degisken acilimi / maske). Saf islev. */
 function yerTutucuMu(v) {
-  if (/^[\s,;)\]}]/.test(String(v))) return true; // iki sabitin arasi: ['password=', 'token: "']
+  if (/^[\s,;)\]}]/.test(String(v))) {
+    return true;
+  } // iki sabitin arasi: ['password=', 'token: "']
   const d = String(v).trim();
-  if (d === '') return true;
-  if (/\$\{|\{\{|^\$[A-Za-z_(]|^%[A-Za-z_]+%$/.test(d)) return true; // ${x}, {{ x }}, $X, %X%
-  if (/^(?:\{[^{}]*\}|%[sd]|%\(\w+\)s|…)$/.test(d)) return true; // bicim yeri: {0}, {%s}, %s, %(ad)s, …
+  if (d === '') {
+    return true;
+  }
+  if (/\$\{|\{\{|^\$[A-Za-z_(]|^%[A-Za-z_]+%$/.test(d)) {
+    return true;
+  } // ${x}, {{ x }}, $X, %X%
+  if (/^(?:\{[^{}]*\}|%[sd]|%\(\w+\)s|…)$/.test(d)) {
+    return true;
+  } // bicim yeri: {0}, {%s}, %s, %(ad)s, …
   return MASKE_YER_TUTUCU.some((re) => re.test(d));
 }
 
@@ -76,12 +84,21 @@ function yerTutucuMu(v) {
  */
 function adMi(v) {
   const d = String(v).trim();
-  if (/\s/.test(d)) return true;
-  if (/^(?:\/|\.\/|https?:\/\/)/.test(d)) return true; // yol ya da adres (/api/.../tokens)
-  if (/^(?:true|false|yes|no|on|off|null|undefined)$/i.test(d)) return true; // ALLOW_WEAK_LOCAL_PASS=true
-  // Turkce 'gizli' / 'sir' deger olarak paroladir (parola alaninda 'gizli' degeri); etiket sayilmaz.
-  if (new RegExp(`^(?:${PAROLA}|${AD_SOZ}|(?:current|new)-password|one-time-code)$`, 'iu').test(d))
+  if (/\s/.test(d)) {
     return true;
+  }
+  if (/^(?:\/|\.\/|https?:\/\/)/.test(d)) {
+    return true;
+  } // yol ya da adres (/api/.../tokens)
+  if (/^(?:true|false|yes|no|on|off|null|undefined)$/i.test(d)) {
+    return true;
+  } // ALLOW_WEAK_LOCAL_PASS=true
+  // Turkce 'gizli' / 'sir' deger olarak paroladir (parola alaninda 'gizli' degeri); etiket sayilmaz.
+  if (
+    new RegExp(`^(?:${PAROLA}|${AD_SOZ}|(?:current|new)-password|one-time-code)$`, 'iu').test(d)
+  ) {
+    return true;
+  }
   return /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(d) && new RegExp(AD_SOZ).test(d);
 }
 
@@ -110,28 +127,28 @@ const DEGERLI = [
     new RegExp(`(?<![\\w-])-{1,2}${PAROLA}\\s+([^\\s"'\`]+)`, 'giu'),
     1,
     // Duz yazida bayrak adi gecer ("--password var"): yalniz rakam iceren deger bulgudur.
-    (v) => !v.startsWith('-') && /\d/.test(v),
+    (v) => !v.startsWith('-') && /\d/.test(v)
   ],
   // XML / yapilandirma: <password>***</password>, name="...Password" value="***".
   [
     'parola (XML ogesi)',
     new RegExp(`<(${'[\\w.:-]*'}${PAROLA}[\\w.:-]*)>([^<]+)</`, 'giu'),
     2,
-    () => true,
+    () => true
   ],
   [
     'parola (ad / deger ozniteligi)',
     new RegExp(
       `name=\\\\?["'][^"']*${PAROLA}[^"']*\\\\?["'][^>]*?value=\\\\?["']([^"'\\\\]*)`,
-      'giu',
+      'giu'
     ),
     1,
-    () => true,
+    () => true
   ],
   // HTTP Basic: base64("kullanici:parola").
   ['Basic kimlik bilgisi', /\bBasic\s+([A-Za-z0-9+/]{8,}={0,2})(?![A-Za-z0-9+/=])/g, 1, basicMi],
   ['adreste kimlik bilgisi', /:\/\/[\p{L}\p{N}._%+~-]+:([^@\s/'"`]+)@/gu, 1, () => true],
-  ['Bearer belirteci', /\bBearer\s+([A-Za-z0-9._~+/-]{24,})/g, 1, () => true],
+  ['Bearer belirteci', /\bBearer\s+([A-Za-z0-9._~+/-]{24,})/g, 1, () => true]
 ];
 
 // Eklenmesi yasak dosyalar (yol). .env.example serbest.
@@ -139,7 +156,7 @@ const YASAK_DOSYA = [
   [/\.har$/i, 'HAR kaydi (oturum cerezi, parola, kisisel veri tasir)'],
   [/(^|\/)\.env(\.[^/]*)?$/, 'ortam dosyasi'],
   [/\.(pem|key|p12|pfx|jks|keystore)$/i, 'anahtar / sertifika deposu'],
-  [/(^|\/)id_(rsa|ecdsa|ed25519)$/, 'SSH ozel anahtari'],
+  [/(^|\/)id_(rsa|ecdsa|ed25519)$/, 'SSH ozel anahtari']
 ];
 const YASAK_ISTISNA = /(^|\/)\.env\.example$/;
 
@@ -148,15 +165,23 @@ function satirTara(ham) {
   // Dizgi icindeki kacis dizileri ayrac sayilir: 'TASK [x]\\npassword=...' satir basinda paroladir.
   const satir = String(ham).replace(/\\[ntr]/g, ' ');
   const out = [];
-  for (const [ad, re] of KESIN) if (re.test(satir)) out.push(ad);
+  for (const [ad, re] of KESIN) {
+    if (re.test(satir)) {
+      out.push(ad);
+    }
+  }
   for (const [ad, re, grup, kosul] of DEGERLI) {
     re.lastIndex = 0;
     for (const m of satir.matchAll(re)) {
       const v = m[grup];
       // Uclu ifadenin dali (`tur ? 'password' : 'text'`) atama degildir.
-      if (/\?\s*["'`]?$/.test(satir.slice(0, m.index))) continue;
+      if (/\?\s*["'`]?$/.test(satir.slice(0, m.index))) {
+        continue;
+      }
       // Durum kodu PASS (CIS / test sonucu: `PASS: 'success'`) parola anahtari degildir.
-      if (grup > 1 && m[1] === 'PASS') continue;
+      if (grup > 1 && m[1] === 'PASS') {
+        continue;
+      }
       if (!yerTutucuMu(v) && !adMi(v) && kosul(v)) {
         out.push(ad);
         break;
@@ -168,7 +193,9 @@ function satirTara(ham) {
 
 /** Dosya yolu yasak mi? -> sebep ya da null. Saf islev. */
 function dosyaYasak(yol) {
-  if (YASAK_ISTISNA.test(yol)) return null;
+  if (YASAK_ISTISNA.test(yol)) {
+    return null;
+  }
   const hit = YASAK_DOSYA.find(([re]) => re.test(yol));
   return hit ? hit[1] : null;
 }
@@ -197,10 +224,15 @@ function farkTara(fark, eklenenDosyalar = []) {
   const bulgular = [];
   for (const yol of eklenenDosyalar) {
     const sebep = dosyaYasak(yol);
-    if (sebep) bulgular.push({ dosya: yol, satir: 0, ad: `yasak dosya: ${sebep}` });
+    if (sebep) {
+      bulgular.push({ dosya: yol, satir: 0, ad: `yasak dosya: ${sebep}` });
+    }
   }
-  for (const { dosya, satir, metin } of farkAyristir(fark))
-    for (const ad of satirTara(metin)) bulgular.push({ dosya, satir, ad });
+  for (const { dosya, satir, metin } of farkAyristir(fark)) {
+    for (const ad of satirTara(metin)) {
+      bulgular.push({ dosya, satir, ad });
+    }
+  }
   return bulgular;
 }
 
@@ -215,7 +247,9 @@ function metinTara(metin) {
   String(metin)
     .split('\n')
     .forEach((s, i) => {
-      for (const ad of satirTara(s)) bulgular.push({ satir: i + 1, ad });
+      for (const ad of satirTara(s)) {
+        bulgular.push({ satir: i + 1, ad });
+      }
     });
   return bulgular;
 }
@@ -226,15 +260,21 @@ function tumAgac() {
   const dosyalar = git(['ls-files', '-z']).split('\0').filter(Boolean);
   for (const dosya of dosyalar) {
     const sebep = dosyaYasak(dosya);
-    if (sebep) bulgular.push({ dosya, satir: 0, ad: `yasak dosya: ${sebep}` });
+    if (sebep) {
+      bulgular.push({ dosya, satir: 0, ad: `yasak dosya: ${sebep}` });
+    }
     let buf;
     try {
       buf = fs.readFileSync(dosya);
     } catch {
       continue; // izlenen ama calisma agacinda silinmis dosya: git kendi gosterir
     }
-    if (!metinMi(buf)) continue;
-    for (const b of metinTara(buf.toString('utf8'))) bulgular.push({ dosya, ...b });
+    if (!metinMi(buf)) {
+      continue;
+    }
+    for (const b of metinTara(buf.toString('utf8'))) {
+      bulgular.push({ dosya, ...b });
+    }
   }
   return { bulgular, baglam: `${dosyalar.length} izlenen dosya` };
 }
@@ -245,13 +285,14 @@ function rapor(bulgular, baglam) {
     return 0;
   }
   console.error(
-    `[sir-tarama] KIRMIZI (${baglam}): ${bulgular.length} bulgu. Degerler yazdirilmaz.`,
+    `[sir-tarama] KIRMIZI (${baglam}): ${bulgular.length} bulgu. Degerler yazdirilmaz.`
   );
-  for (const b of bulgular.slice(0, 400))
+  for (const b of bulgular.slice(0, 400)) {
     console.error(`  - ${b.dosya}${b.satir ? ':' + b.satir : ''}  ${b.ad}`);
+  }
   console.error(
     '  Sir ise: commit etme, degeri dondur (rotate). Belgede / ornekte: ${DEGISKEN} / <...> / ***.\n' +
-      '  Testte: sahte degeri calisma aninda uret (server/__tests__/fixtures/sahte-sir.cjs).',
+      '  Testte: sahte degeri calisma aninda uret (server/__tests__/fixtures/sahte-sir.cjs).'
   );
   return 1;
 }
@@ -266,8 +307,12 @@ function main(argv) {
     const metin = fs.readFileSync(yol, 'utf8');
     const bulgular = [];
     metin.split('\n').forEach((s, i) => {
-      if (s.startsWith('#')) return;
-      for (const ad of satirTara(s)) bulgular.push({ dosya: 'commit mesaji', satir: i + 1, ad });
+      if (s.startsWith('#')) {
+        return;
+      }
+      for (const ad of satirTara(s)) {
+        bulgular.push({ dosya: 'commit mesaji', satir: i + 1, ad });
+      }
     });
     return rapor(bulgular, 'commit mesaji');
   }
@@ -289,14 +334,18 @@ function main(argv) {
   const gitleaks = aracYolu('gitleaks', { zorunlu: false });
   if (gitleaks) {
     const gl = spawnSync(gitleaks, ['protect', '--staged', '--redact', '--no-banner'], {
-      stdio: 'inherit',
+      stdio: 'inherit'
     });
-    if (gl.error || gl.status !== 0) rc = 1;
+    if (gl.error || gl.status !== 0) {
+      rc = 1;
+    }
   }
   return rc;
 }
 
-if (require.main === module) process.exitCode = main(process.argv.slice(2));
+if (require.main === module) {
+  process.exitCode = main(process.argv.slice(2));
+}
 
 module.exports = {
   satirTara,
@@ -307,5 +356,5 @@ module.exports = {
   yerTutucuMu,
   adMi,
   tumAgac,
-  main,
+  main
 };

@@ -26,24 +26,32 @@ const durum = {
   hedefler: [],
   gecmisHata: false,
   gecmis: [],
-  kesif: null,
+  kesif: null
 };
 sahte('../../db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
     durum.sorgular.push({ sql: s, params });
-    if (/^SELECT \* FROM retirement_records WHERE id = \$1/.test(s))
+    if (/^SELECT \* FROM retirement_records WHERE id = \$1/.test(s)) {
       return { rows: durum.kayit ? [durum.kayit] : [] };
-    if (/^SELECT \* FROM retirement_targets WHERE record_id = \$1/.test(s))
+    }
+    if (/^SELECT \* FROM retirement_targets WHERE record_id = \$1/.test(s)) {
       return { rows: durum.hedefler };
-    if (/FROM retirement_events/.test(s)) return { rows: [] };
+    }
+    if (/FROM retirement_events/.test(s)) {
+      return { rows: [] };
+    }
     if (/FROM ansible_job_history/.test(s)) {
-      if (durum.gecmisHata) throw new Error('gecmis okunamadi');
+      if (durum.gecmisHata) {
+        throw new Error('gecmis okunamadi');
+      }
       return { rows: durum.gecmis.filter((g) => params.map(Number).includes(g.job_id)) };
     }
-    if (/^INSERT INTO retirement_records/.test(s)) return { rows: [{ id: 41 }], rowCount: 1 };
+    if (/^INSERT INTO retirement_records/.test(s)) {
+      return { rows: [{ id: 41 }], rowCount: 1 };
+    }
     return { rows: [], rowCount: 1 };
-  },
+  }
 });
 sahte('../../auth/index.cjs', { requireAuth: (req, res, next) => next() });
 sahte('../../auth/visibility.cjs', { requireVisiblePrefix: () => (req, res, next) => next() });
@@ -53,21 +61,23 @@ sahte('../poller.cjs', {
   zamanlayici: () => ({}),
   awxDurumu: () => null,
   webSimdi: async () => ({ kosan: 0 }),
-  pollSaniye: () => 300,
+  pollSaniye: () => 300
 });
 sahte('../../audit/index.cjs', { auditPortal: () => {} });
 sahte('../discover.cjs', { discover: async () => durum.kesif, searchApps: async () => [] });
 sahte('../../ansible/runner.cjs', {
   redactSecrets: (s) => s,
-  getServerById: (id) => (id === 1 ? { id: 1 } : null),
+  getServerById: (id) => (id === 1 ? { id: 1 } : null)
 });
 
 const { initRetirement } = require('../index.cjs');
 let router = null;
 initRetirement({
   use: (yol, r) => {
-    if (yol === '/api/retirement') router = r;
-  },
+    if (yol === '/api/retirement') {
+      router = r;
+    }
+  }
 });
 const isleyici = (yontem, yol) => {
   const l = router.stack.find((x) => x.route && x.route.path === yol && x.route.methods[yontem]);
@@ -85,7 +95,7 @@ async function cagir(yontem, yol, req) {
     json(b) {
       this.body = b;
       return this;
-    },
+    }
   };
   await isleyici(yontem, yol)(
     {
@@ -93,9 +103,9 @@ async function cagir(yontem, yol, req) {
       query: {},
       body: {},
       params: {},
-      ...req,
+      ...req
     },
-    res,
+    res
   );
   return res;
 }
@@ -108,11 +118,11 @@ test('IK1 diger_surumler CREATE + ALTER ile tanimli ve NULL (eski kayit = bilinm
   assert.match(
     t,
     /diger_surumler\s+NVARCHAR\(100\) NULL/,
-    'CREATE TABLE retirement_targets diger_surumler tasimiyor',
+    'CREATE TABLE retirement_targets diger_surumler tasimiyor'
   );
   assert.ok(
     SETUP.includes('ALTER TABLE retirement_targets ADD diger_surumler NVARCHAR(100) NULL'),
-    'mevcut kurulumlara ALTER yok',
+    'mevcut kurulumlara ALTER yok'
   );
   assert.match(SETUP, /table: 'retirement_targets',\s*col: 'diger_surumler',/);
 });
@@ -124,7 +134,7 @@ test('IK2 kayit acilirken kesfin in-place isareti hedefe yazilir ([8] / [7] / []
     appName: 'ORPOSWEBAPI-T',
     appPath: '/vhosting/ORPOSWEBAPI.ear',
     web: [],
-    ...o,
+    ...o
   });
   durum.kesif = {
     targets: [
@@ -134,12 +144,12 @@ test('IK2 kayit acilirken kesfin in-place isareti hedefe yazilir ([8] / [7] / []
         gen: 8,
         appPath: '/vhosting8/ORPOSWEBAPI.ear',
         inPlace: true,
-        digerSurumler: [7],
+        digerSurumler: [7]
       }),
       h({ host: 'ORJEXP06', gen: 8 }),
-      h({ host: 'ORJEXP07', gen: null, inPlace: true, digerSurumler: [0, 8] }),
+      h({ host: 'ORJEXP07', gen: null, inPlace: true, digerSurumler: [0, 8] })
     ],
-    summary: { bySite: { Pendik: 4, Ankara: 0 } },
+    summary: { bySite: { Pendik: 4, Ankara: 0 } }
   };
   durum.sorgular = [];
   const r = await cagir('post', '/', { body: { app: 'ORPOSWEBAPI', smartNo: '123456' } });
@@ -148,23 +158,23 @@ test('IK2 kayit acilirken kesfin in-place isareti hedefe yazilir ([8] / [7] / []
   assert.equal(ins.length, 4);
   assert.match(
     ins[0].sql,
-    /\(record_id, host, site, env, app_name, jboss_gen, app_path, web_json, diger_surumler\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, \$8, \$9\)/,
+    /\(record_id, host, site, env, app_name, jboss_gen, app_path, web_json, diger_surumler\) VALUES \(\$1, \$2, \$3, \$4, \$5, \$6, \$7, \$8, \$9\)/
   );
   assert.deepEqual(
     ins.map((x) => x.params[8]),
     ['[8]', '[7]', '[]', '[0,8]'],
-    'in-place isareti kayda yazilmadi',
+    'in-place isareti kayda yazilmadi'
   );
   const olay = durum.sorgular.find(
-    (x) => /^INSERT INTO retirement_events/.test(x.sql) && x.params[2] === 'created',
+    (x) => /^INSERT INTO retirement_events/.test(x.sql) && x.params[2] === 'created'
   );
   assert.match(
     olay.params[3],
-    /IN-PLACE: ORPOSWEBAPI-T @ ORJEXP05 \(JBoss 7; aynı sunucuda diğer kurulum: JBoss 8\)/,
+    /IN-PLACE: ORPOSWEBAPI-T @ ORJEXP05 \(JBoss 7; aynı sunucuda diğer kurulum: JBoss 8\)/
   );
   assert.ok(
     !/ORJEXP06/.test(olay.params[3].split('IN-PLACE')[1]),
-    'tek kurulumlu hedef in-place sayildi',
+    'tek kurulumlu hedef in-place sayildi'
   );
 });
 
@@ -178,25 +188,25 @@ test('IK5 cok sayida in-place hedefte olay metni yarida kalmaz: ilk 5 hedef + "+
     appPath: '/vhosting/X.ear',
     web: [],
     inPlace: true,
-    digerSurumler: [8],
+    digerSurumler: [8]
   });
   durum.kesif = {
     targets: Array.from({ length: 8 }, (_, i) => h(i + 1)),
-    summary: { bySite: { Pendik: 8, Ankara: 0 } },
+    summary: { bySite: { Pendik: 8, Ankara: 0 } }
   };
   durum.sorgular = [];
   const r = await cagir('post', '/', {
-    body: { app: 'ORCORPORATEBANKINGSERVICE', smartNo: '123456', ocoNo: '' },
+    body: { app: 'ORCORPORATEBANKINGSERVICE', smartNo: '123456', ocoNo: '' }
   });
   assert.equal(r.statusCode, 200, JSON.stringify(r.body));
   const olay = durum.sorgular.find(
-    (x) => /^INSERT INTO retirement_events/.test(x.sql) && x.params[2] === 'created',
+    (x) => /^INSERT INTO retirement_events/.test(x.sql) && x.params[2] === 'created'
   ).params[3];
   assert.ok(olay.length <= 1000, `olay ${olay.length} karakter`);
   assert.match(
     olay,
     /ORJEXP05 \(JBoss 7; aynı sunucuda diğer kurulum: JBoss 8\) \+3 hedef daha/,
-    'kalan in-place hedef sayisi yazilmadi (metin kesildi)',
+    'kalan in-place hedef sayisi yazilmadi (metin kesildi)'
   );
   assert.ok(!/ORJEXP06/.test(olay));
 });
@@ -208,7 +218,7 @@ test('IK3 hedef satiri inPlace / digerSurumler: [] false, [8] true, NULL ve bozu
     status: 'open',
     planned_delete_at: null,
     stop_at: null,
-    delete_after_days: 45,
+    delete_after_days: 45
   };
   const t = (id, diger, o = {}) => ({
     id,
@@ -219,7 +229,7 @@ test('IK3 hedef satiri inPlace / digerSurumler: [] false, [8] true, NULL ve bozu
     jboss_gen: 8,
     web_json: '[]',
     diger_surumler: diger,
-    ...o,
+    ...o
   });
   durum.hedefler = [
     t(1, null),
@@ -228,7 +238,7 @@ test('IK3 hedef satiri inPlace / digerSurumler: [] false, [8] true, NULL ve bozu
     t(4, 'bozuk'),
     t(5, '[0]'),
     t(6, '[]', { status: 'stopped', last_job_id: 500 }),
-    t(7, '[]', { status: 'planning', last_job_id: 501 }),
+    t(7, '[]', { status: 'planning', last_job_id: 501 })
   ];
   durum.gecmis = [
     {
@@ -242,9 +252,9 @@ test('IK3 hedef satiri inPlace / digerSurumler: [] false, [8] true, NULL ve bozu
         target_host: 'H6',
         application: 'A',
         jboss_gen: '8',
-        plan_only: false,
-      }),
-    },
+        plan_only: false
+      })
+    }
   ];
   durum.gecmisHata = false;
   durum.sorgular = [];
@@ -258,21 +268,21 @@ test('IK3 hedef satiri inPlace / digerSurumler: [] false, [8] true, NULL ve bozu
       [false, []],
       [true, [8]],
       [null, null],
-      [true, [0]],
-    ],
+      [true, [0]]
+    ]
   );
   assert.equal(
     durum.sorgular.filter((x) => /FROM ansible_job_history/.test(x.sql)).length,
     1,
-    'gecmis hedef basina sorgulaniyor (N+1)',
+    'gecmis hedef basina sorgulaniyor (N+1)'
   );
   assert.deepEqual(
     ts[5].awxIsleri.map((x) => [x.adim, x.jobId, x.durum, x.sunucuKapali]),
-    [['stop', 500, 'basarili', false]],
+    [['stop', 500, 'basarili', false]]
   );
   assert.deepEqual(
     ts[6].awxIsleri.map((x) => [x.adim, x.jobId, x.durum]),
-    [['onkontrol', 501, 'suruyor']],
+    [['onkontrol', 501, 'suruyor']]
   );
   assert.deepEqual(ts[0].awxIsleri, [], 'isi olmayan hedefte awxIsleri bos dizi degil');
 });
@@ -287,7 +297,7 @@ test('IK4 is gecmisi okunamazsa kayit YINE doner; kanitlanamayan is listeye konm
   assert.deepEqual(
     ts[6].awxIsleri.map((x) => x.adim),
     ['onkontrol'],
-    "'planning' degismezi gecmissiz de kanit",
+    "'planning' degismezi gecmissiz de kanit"
   );
   durum.gecmisHata = false;
 });

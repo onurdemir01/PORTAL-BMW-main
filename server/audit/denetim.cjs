@@ -36,13 +36,15 @@ let _proxyCols = null;
 const PROXY_COLS_TTL = 60_000;
 
 async function hasProxyColumns() {
-  if (_proxyCols !== null && Date.now() - _proxyColsAt < PROXY_COLS_TTL) return _proxyCols;
+  if (_proxyCols !== null && Date.now() - _proxyColsAt < PROXY_COLS_TTL) {
+    return _proxyCols;
+  }
   try {
     const { query } = require('../inventory/mssql.cjs');
     const r = await query(
       `SELECT COUNT(*) AS n FROM sys.columns
         WHERE object_id = OBJECT_ID('dbo.Nginx_Config_Audit')
-          AND name IN ('kind','upstream_name','target_url','upstream_defined')`,
+          AND name IN ('kind','upstream_name','target_url','upstream_defined')`
     );
     _proxyCols = Number(r.recordset?.[0]?.n || 0) === 4;
   } catch {
@@ -78,7 +80,7 @@ function initDenetim(app) {
       [/^\/(nginx-api|nginx-api-locations)(\/|$)/, 'api'],
       // Upstream Envanteri (2026-11-19) Envanter'in alt sekmesi: ayni sekme anahtari.
       [/^\/(nginx-inventory|nginx-upstreams)(\/|$)/, 'envanter'],
-      [/^\/(nginx-audit|nginx-locations|nginx-proxy)(\/|$)/, 'audit'],
+      [/^\/(nginx-audit|nginx-locations|nginx-proxy)(\/|$)/, 'audit']
     ];
     const TAB_OF_PATH = [
       [/^\/ocp-coverage(\/|$)/, 'ocp'],
@@ -89,18 +91,22 @@ function initDenetim(app) {
       [/^\/envanter(\/|$)/, 'envanter'],
       [/^\/app-envs(\/|$)/, 'appenvs'],
       [/^\/web-app(\/|$)/, 'webapp'],
-      [/^\/veri-katalogu(\/|$)/, 'katalog'],
+      [/^\/veri-katalogu(\/|$)/, 'katalog']
     ];
     router.use((req, res, next) => {
       if (NGINX_PATH.test(req.path)) {
         const nx = NGINX_TAB_OF_PATH.find(([re]) => re.test(req.path));
         return requireVisible('NginxConsole')(req, res, () => {
-          if (!nx) return next();
+          if (!nx) {
+            return next();
+          }
           return requireVisible('tab:nginx:' + nx[1])(req, res, next);
         });
       }
       const hit = TAB_OF_PATH.find(([re]) => re.test(req.path));
-      if (!hit) return next();
+      if (!hit) {
+        return next();
+      }
       return requireVisible('tab:denetim:' + hit[1])(req, res, next);
     });
   } catch (e) {
@@ -115,7 +121,7 @@ function initDenetim(app) {
   // Elle etiket degisince (Envanter/API/SPA yanitlari etikete uyar) bayat yanit kalmasin.
   require('./nginx-host-labels.cjs').degisinceHaberVer(
     () => responseCache.clear(),
-    'denetim-yanit',
+    'denetim-yanit'
   );
   // Eski sunucu suzgeci (Nginx Hub sekmeleri). Modul yuklenemezse hicbir sey gizlenmez.
   const eskiSunucuSuzgec = async (req) => {
@@ -131,7 +137,7 @@ function initDenetim(app) {
   // /veri-katalogu bu onbellekten GECER (2026-11-13): kendi 10 dk onbellegi de var ama govde kucuk
   // (tek giris) ve ?fresh=1 iki katmani birlikte atlar.
   router.use((req, res, next) =>
-    req.path === '/web-app' ? next() : responseCache.middleware(req, res, next),
+    req.path === '/web-app' ? next() : responseCache.middleware(req, res, next)
   );
 
   // ── 1c) NGINX AUDIT: TUM nginx sunuculari, nginx -T tabanli ───────────────────────
@@ -154,7 +160,7 @@ function initDenetim(app) {
         filesReady: false,
         scanDate: null,
         hosts: [],
-        totals: null,
+        totals: null
       };
     }
     const scanDate = dateRes.recordset?.[0]?.d || null;
@@ -165,13 +171,15 @@ function initDenetim(app) {
         filesReady: false,
         scanDate: null,
         hosts: [],
-        totals: null,
+        totals: null
       };
     }
 
     const hostCond = onlyHost ? ' AND host = @host' : '';
     const params = [{ name: 'scanDate', type: sql.Date, value: scanDate }];
-    if (onlyHost) params.push({ name: 'host', type: sql.NVarChar(64), value: onlyHost });
+    if (onlyHost) {
+      params.push({ name: 'host', type: sql.NVarChar(64), value: onlyHost });
+    }
     // Butun audit tablolari yanitta ilan edilen Hosts snapshot'ini okumali. Tablo
     // basina MAX kullanmak, yarim yuklemede eski detaylari yeni taramaya tasirdi.
     const latest = () => `WHERE scan_date = @scanDate${hostCond}`;
@@ -188,7 +196,7 @@ function initDenetim(app) {
     // Ortam: ad kalibi tutmayan hostlar icin dbo.Inventory.env (middleware_inventory).
     const invQ = query(
       `SELECT host, env FROM dbo.Inventory
-        WHERE nginx_version IS NOT NULL AND LTRIM(RTRIM(nginx_version)) <> ''`,
+        WHERE nginx_version IS NOT NULL AND LTRIM(RTRIM(nginx_version)) <> ''`
     )
       .then((r) => r.recordset || [])
       .catch(() => []);
@@ -201,7 +209,7 @@ function initDenetim(app) {
     // Istisnalar Portal DB'sinde (nginx_audit_exceptions); tablo yoksa bos.
     const excQ = require('../db/index.cjs')
       .query(
-        `SELECT host, note, created_by, created_at, updated_by, updated_at FROM nginx_audit_exceptions`,
+        `SELECT host, note, created_by, created_at, updated_by, updated_at FROM nginx_audit_exceptions`
       )
       .then((r) => r.rows || [])
       .catch(() => []);
@@ -223,7 +231,7 @@ function initDenetim(app) {
         filesQ,
         invQ,
         excQ,
-        allowedQ,
+        allowedQ
       ]);
 
     // ESKI SUNUCULAR: tek sunucu sayfasi (onlyHost) suzulmez; filo ozeti eskileri ozetlemeden
@@ -239,7 +247,7 @@ function initDenetim(app) {
       allowed,
       files: suz(files.rows),
       inventory,
-      exceptions,
+      exceptions
     });
     return {
       ok: true,
@@ -247,7 +255,7 @@ function initDenetim(app) {
       filesReady: files.ready,
       scanDate,
       ...out,
-      ...(es ? { eskiGizli: es.bilgi() } : {}),
+      ...(es ? { eskiGizli: es.bilgi() } : {})
     };
   }
 
@@ -270,7 +278,7 @@ function initDenetim(app) {
     token: () => nginxAuditToken(anaHavuzSorgu),
     maxAgeMs: (p) => (p?.eskiGizli?.olculemedi ? 10 * 60 * 1000 : 60 * 60 * 1000),
     checkMs: 5 * 60 * 1000,
-    seri: 'tbmwans-agir',
+    seri: 'tbmwans-agir'
   });
   nginxAuditWarm.warm(45000);
   // Eski sunucu temizliginden sonra yanit onbellegi ve sicak audit hesabi tazelenir.
@@ -298,8 +306,12 @@ function initDenetim(app) {
     let getRequestUser = (_req) => null;
     try {
       const auth = require('../auth/index.cjs');
-      if (typeof auth.requireAdmin === 'function') requireAdmin = auth.requireAdmin;
-      if (typeof auth.getRequestUser === 'function') getRequestUser = auth.getRequestUser;
+      if (typeof auth.requireAdmin === 'function') {
+        requireAdmin = auth.requireAdmin;
+      }
+      if (typeof auth.getRequestUser === 'function') {
+        getRequestUser = auth.getRequestUser;
+      }
     } catch {
       /* auth modulu yoksa yazma kapali kalir */
     }
@@ -309,7 +321,7 @@ function initDenetim(app) {
     router.get('/nginx-audit/allowed', async (_req, res) => {
       try {
         const r = await db.query(
-          `SELECT id, directive, value, note, created_by, created_at FROM nginx_audit_allowed_values ORDER BY directive, value`,
+          `SELECT id, directive, value, note, created_by, created_at FROM nginx_audit_allowed_values ORDER BY directive, value`
         );
         res.json({ ok: true, rows: r.rows || [] });
       } catch (err) {
@@ -325,24 +337,27 @@ function initDenetim(app) {
         const note = String(req.body?.note || '')
           .trim()
           .slice(0, 500);
-        if (!/^[a-z_][a-z0-9_]*$/.test(directive))
+        if (!/^[a-z_][a-z0-9_]*$/.test(directive)) {
           return res
             .status(400)
             .json({ ok: false, message: 'Direktif adı geçersiz (ör. client_max_body_size).' });
-        if (!value || value.length > 256)
+        }
+        if (!value || value.length > 256) {
           return res
             .status(400)
             .json({ ok: false, message: 'Değer zorunlu (en çok 256 karakter).' });
+        }
         const by = req.user?.username || req.user?.email || null;
         const ex = await db.query(
           `SELECT 1 FROM nginx_audit_allowed_values WHERE directive = $1 AND value = $2`,
-          [directive, value],
+          [directive, value]
         );
-        if (!(ex.rows || []).length)
+        if (!(ex.rows || []).length) {
           await db.query(
             `INSERT INTO nginx_audit_allowed_values (directive, value, note, created_by) VALUES ($1, $2, $3, $4)`,
-            [directive, value, note || null, by],
+            [directive, value, note || null, by]
           );
+        }
         responseCache.clear();
         nginxAuditWarm.run().catch(() => {});
         res.json({ ok: true });
@@ -353,8 +368,9 @@ function initDenetim(app) {
     router.delete('/nginx-audit/allowed/:id', requireAdmin, async (req, res) => {
       try {
         const id = Number(req.params.id);
-        if (!Number.isInteger(id) || id <= 0)
+        if (!Number.isInteger(id) || id <= 0) {
           return res.status(400).json({ ok: false, message: 'id geçersiz' });
+        }
         await db.query(`DELETE FROM nginx_audit_allowed_values WHERE id = $1`, [id]);
         responseCache.clear();
         nginxAuditWarm.run().catch(() => {});
@@ -371,24 +387,26 @@ function initDenetim(app) {
       const note = String(req.body?.note || '')
         .trim()
         .slice(0, 500);
-      if (!HOST_RE.test(host))
+      if (!HOST_RE.test(host)) {
         return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
-      if (!note)
+      }
+      if (!note) {
         return res
           .status(400)
           .json({ ok: false, message: 'İstisna notu zorunlu (neden istisna?).' });
+      }
       const by = getRequestUser(req)?.username || null;
       try {
         const ex = await db.query(`SELECT 1 FROM nginx_audit_exceptions WHERE host = $1`, [host]);
         if (ex.rows.length) {
           await db.query(
             `UPDATE nginx_audit_exceptions SET note = $2, updated_by = $3, updated_at = GETUTCDATE() WHERE host = $1`,
-            [host, note, by],
+            [host, note, by]
           );
         } else {
           await db.query(
             `INSERT INTO nginx_audit_exceptions (host, note, created_by, updated_by) VALUES ($1, $2, $3, $3)`,
-            [host, note, by],
+            [host, note, by]
           );
         }
         responseCache.clear();
@@ -397,7 +415,7 @@ function initDenetim(app) {
           require('./index.cjs').auditPortal(req, 'nginx_audit_exception_set', {
             username: by,
             result: 'ok',
-            detail: JSON.stringify({ host, note }),
+            detail: JSON.stringify({ host, note })
           });
         } catch {
           /* yoksay */
@@ -416,10 +434,13 @@ function initDenetim(app) {
         const host = String(req.params.host || '')
           .trim()
           .toUpperCase();
-        if (!et.HOST_RE.test(host))
+        if (!et.HOST_RE.test(host)) {
           return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
+        }
         const g = et.dogrula(req.body || {});
-        if (g.hata) return res.status(400).json({ ok: false, message: g.hata });
+        if (g.hata) {
+          return res.status(400).json({ ok: false, message: g.hata });
+        }
         const by = getRequestUser(req)?.username || null;
         try {
           await et.etiketYaz(db, host, g, by);
@@ -428,7 +449,7 @@ function initDenetim(app) {
             require('./index.cjs').auditPortal(req, 'nginx_host_label_set', {
               username: by,
               result: 'ok',
-              detail: JSON.stringify({ host, kip: g.mod, etiketler: g.etiketler }),
+              detail: JSON.stringify({ host, kip: g.mod, etiketler: g.etiketler })
             });
           } catch {
             /* yoksay */
@@ -442,8 +463,9 @@ function initDenetim(app) {
         const host = String(req.params.host || '')
           .trim()
           .toUpperCase();
-        if (!et.HOST_RE.test(host))
+        if (!et.HOST_RE.test(host)) {
           return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
+        }
         try {
           await et.etiketSil(db, host);
           responseCache.clear();
@@ -451,7 +473,7 @@ function initDenetim(app) {
             require('./index.cjs').auditPortal(req, 'nginx_host_label_clear', {
               username: getRequestUser(req)?.username,
               result: 'ok',
-              detail: JSON.stringify({ host }),
+              detail: JSON.stringify({ host })
             });
           } catch {
             /* yoksay */
@@ -467,8 +489,9 @@ function initDenetim(app) {
       const host = String(req.params.host || '')
         .trim()
         .toUpperCase();
-      if (!HOST_RE.test(host))
+      if (!HOST_RE.test(host)) {
         return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
+      }
       try {
         await db.query(`DELETE FROM nginx_audit_exceptions WHERE host = $1`, [host]);
         responseCache.clear();
@@ -477,7 +500,7 @@ function initDenetim(app) {
           require('./index.cjs').auditPortal(req, 'nginx_audit_exception_clear', {
             username: getRequestUser(req)?.username,
             result: 'ok',
-            detail: JSON.stringify({ host }),
+            detail: JSON.stringify({ host })
           });
         } catch {
           /* yoksay */
@@ -514,7 +537,7 @@ function initDenetim(app) {
         scanDate: out.scanDate,
         scannedAt: await scanStamp(query, 'dbo.Nginx_Audit_Hosts'),
         host: found,
-        reference: out.reference || [],
+        reference: out.reference || []
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Nginx audit verisi alınamadı.' });
@@ -536,7 +559,7 @@ function initDenetim(app) {
       if (!clusters) {
         return res.status(400).json({
           ok: false,
-          message: `Bilinmeyen platform: ${platform}. Geçerli: ${Object.keys(platformKumeleri()).join(', ')}`,
+          message: `Bilinmeyen platform: ${platform}. Geçerli: ${Object.keys(platformKumeleri()).join(', ')}`
         });
       }
       const inputs = clusters.map((c, i) => ({ name: `c${i}`, type: sql.NVarChar(100), value: c }));
@@ -549,7 +572,7 @@ function initDenetim(app) {
         platforms: Object.keys(platformKumeleri()),
         clusters,
         envs,
-        ...kapsamKur((result.recordset || []).map(kayit), ortamKumeleri()[platform], { envs }),
+        ...kapsamKur((result.recordset || []).map(kayit), ortamKumeleri()[platform], { envs })
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || hata });
@@ -562,8 +585,8 @@ function initDenetim(app) {
            FROM dbo.Openshift_Inventory
           WHERE cluster IN (${ph})`,
       kayit: (r) => ({ cluster: r.cluster, namespace: r.namespace, application: r.application }),
-      hata: 'OpenShift kapsam verisi alınamadı.',
-    }),
+      hata: 'OpenShift kapsam verisi alınamadı.'
+    })
   );
 
   // OPENSHIFT ROUTE KAPSAMI (2026-10-14, kullanici: "bunun aynisini Route envanteri icinde yapabilir
@@ -582,7 +605,7 @@ function initDenetim(app) {
           WHERE cluster_name IN (${ph})`,
       kayit: routeKaydi,
       envs: ['prod'],
-      hata: 'OpenShift route kapsam verisi alınamadı.',
+      hata: 'OpenShift route kapsam verisi alınamadı.'
     });
   });
 
@@ -627,12 +650,12 @@ function initDenetim(app) {
     { key: 'stopApplicationServers_jy', label: 'stopApplicationServers.jy' },
     { key: 'startRHA_sh', label: 'startRHA.sh', optional: true },
     { key: 'startLiberty_sh', label: 'startLiberty.sh', optional: true },
-    { key: 'startCustom_sh', label: 'startCustom.sh', perServer: true },
+    { key: 'startCustom_sh', label: 'startCustom.sh', perServer: true }
   ];
 
   const INIT_TABLES = {
     vhosting: 'dbo.InitScriptsInventory',
-    vhosting8: 'dbo.InitScriptsInventory8',
+    vhosting8: 'dbo.InitScriptsInventory8'
   };
   // Uzun bicimli ayrinti (norm/CR/durum) ve ekip referansi; ikisi de olmayabilir (eski veri).
   const INIT_DETAIL_TABLE = 'dbo.InitScriptsDetail';
@@ -659,7 +682,7 @@ function initDenetim(app) {
         scanDate
           ? `SELECT CONVERT(varchar(10), CAST(@d AS DATE), 23) AS d`
           : `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.NginxRateLimitInventory`,
-        scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : [],
+        scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : []
       );
       const effectiveDate = dateRes.recordset?.[0]?.d || null;
       if (!effectiveDate) {
@@ -668,7 +691,7 @@ function initDenetim(app) {
           ok: true,
           scanDate: null,
           availableDates: [],
-          ...summarize([]),
+          ...summarize([])
         });
       }
 
@@ -683,18 +706,18 @@ function initDenetim(app) {
              FROM dbo.NginxRateLimitInventory
             WHERE scan_date = @d
             GROUP BY host, config_file`,
-          [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }],
+          [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }]
         ),
         query(
           `SELECT DISTINCT CONVERT(varchar(10), scan_date, 23) AS d
-             FROM dbo.NginxRateLimitInventory ORDER BY d DESC`,
+             FROM dbo.NginxRateLimitInventory ORDER BY d DESC`
         ),
         // Sunucunun SERVISI (vhost dosyasi) nginx_audit'in server bloklarindan; tablo
         // yoksa ya da job kosmadiysa sutun "—" kalir, ekran calisir.
         query(
           `SELECT host, conf_file, server_name FROM dbo.Nginx_Audit_Servers
-            WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Audit_Servers)`,
-        ).catch(() => ({ recordset: [] })),
+            WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Audit_Servers)`
+        ).catch(() => ({ recordset: [] }))
       ]);
 
       // Toplama mantigi SAF ve AYRI: DB olmadan test edilebilsin diye
@@ -705,7 +728,7 @@ function initDenetim(app) {
       const summary = summarize(
         es.ayir(aggRes.recordset || []),
         es.ayir(srvRes.recordset || []),
-        etk.m,
+        etk.m
       );
       res.json({
         ok: true,
@@ -714,7 +737,7 @@ function initDenetim(app) {
         availableDates: (datesRes.recordset || []).map((r) => r.d),
         ...summary,
         etiketHatasi: etk.hata,
-        eskiGizli: es.bilgi(),
+        eskiGizli: es.bilgi()
       });
     } catch (err) {
       res.status(503).json({ ok: false, message: err.message });
@@ -742,7 +765,7 @@ function initDenetim(app) {
           envs: [],
           services: [],
           totals: { rows: 0, vhosts: 0, hosts: 0, nonProdTarget: 0, undefinedUpstream: 0 },
-          rows: [],
+          rows: []
         });
       }
 
@@ -752,7 +775,7 @@ function initDenetim(app) {
           ? `SELECT CONVERT(varchar(10), CAST(@d AS DATE), 23) AS d`
           : `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d
                FROM dbo.Nginx_Config_Audit WHERE kind = 'proxy'`,
-        scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : [],
+        scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : []
       );
       const effectiveDate = dateRes.recordset?.[0]?.d || null;
       if (!effectiveDate) {
@@ -763,7 +786,7 @@ function initDenetim(app) {
           envs: [],
           services: [],
           totals: { rows: 0, vhosts: 0, hosts: 0, nonProdTarget: 0, undefinedUpstream: 0 },
-          rows: [],
+          rows: []
         });
       }
 
@@ -773,7 +796,7 @@ function initDenetim(app) {
            FROM dbo.Nginx_Config_Audit
           WHERE scan_date = @d AND kind = 'proxy'
           ORDER BY env, service, vhost, location_path, host`,
-        [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }],
+        [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }]
       );
 
       // Ayni tanim prod'da 4-8 sunucuda AYNADIR; location bazinda tekillestirilir,
@@ -794,7 +817,7 @@ function initDenetim(app) {
             upstreamDefined: x.upstream_defined === 1 || x.upstream_defined === true,
             inOcpInventory: x.in_ocp_inventory === 1 || x.in_ocp_inventory === true,
             status: x.status,
-            hosts: [],
+            hosts: []
           });
         }
         map.get(key).hosts.push(x.host);
@@ -813,9 +836,9 @@ function initDenetim(app) {
           vhosts: new Set(rows.map((x) => x.vhost)).size,
           hosts: new Set((r.recordset || []).map((x) => x.host)).size,
           nonProdTarget: rows.filter((x) => x.status === 'NON_PROD_TARGET').length,
-          undefinedUpstream: rows.filter((x) => !x.upstreamDefined).length,
+          undefinedUpstream: rows.filter((x) => !x.upstreamDefined).length
         },
-        rows,
+        rows
       });
     } catch (err) {
       res.status(503).json({ ok: false, message: err.message });
@@ -839,7 +862,7 @@ function initDenetim(app) {
         scanDate
           ? `SELECT CONVERT(varchar(10), CAST(@d AS DATE), 23) AS d`
           : `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.NginxRateLimitInventory`,
-        scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : [],
+        scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : []
       );
       const effectiveDate = dateRes.recordset?.[0]?.d || null;
       if (!effectiveDate) {
@@ -850,7 +873,7 @@ function initDenetim(app) {
         `SELECT host, config_file, api_location, ip_rate_limit, server_rate_limit
            FROM dbo.NginxRateLimitInventory
           WHERE scan_date = @d`,
-        [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }],
+        [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }]
       );
 
       const es = await eskiSunucuSuzgec(req);
@@ -861,7 +884,7 @@ function initDenetim(app) {
         envs,
         rows,
         scannedHosts,
-        eskiGizli: es.bilgi(),
+        eskiGizli: es.bilgi()
       });
     } catch (err) {
       res.status(503).json({ ok: false, message: err.message });
@@ -886,7 +909,7 @@ function initDenetim(app) {
                 memory, nginx_version, nginx_user, nginx_prefix, config_count,
                 disk_usr_nginx, disk_web_log, source_last_update
            FROM dbo.nginx_inventory
-          ORDER BY env, location, hostname`,
+          ORDER BY env, location, hostname`
       );
 
       const es = await eskiSunucuSuzgec(req);
@@ -896,7 +919,7 @@ function initDenetim(app) {
       const { m: etiketler, hata: etiketHatasi } = await et.etiketHaritasi();
       const rows = et.etiketUygula(
         es.ayir(r.recordset || [], (x) => x.hostname),
-        etiketler,
+        etiketler
       );
       // En yeni source_last_update, verinin ne kadar taze oldugunu soyler. Tabloda
       // scan_date YOK (TRUNCATE+yeniden yazim), bu yuzden tazelik gostergesi budur.
@@ -913,7 +936,7 @@ function initDenetim(app) {
         // hosts: ozetleyicinin DUZELTILMIS env tasiyan satirlari (ham tablo satirlari degil)
         ...summarizeNginxInventory(rows),
         etiketHatasi,
-        eskiGizli: es.bilgi(),
+        eskiGizli: es.bilgi()
       });
     } catch (err) {
       res.status(503).json({ ok: false, message: err.message });
@@ -948,13 +971,17 @@ function initDenetim(app) {
         .slice(0, 100);
 
       const dateRes = await readLatestAuditDate(query);
-      if (dateRes._missing) return res.json({ ok: true, hazir: false, neden: 'tablo' });
+      if (dateRes._missing) {
+        return res.json({ ok: true, hazir: false, neden: 'tablo' });
+      }
       const scanDate = dateRes.recordset?.[0]?.d || null;
-      if (!scanDate) return res.json({ ok: true, hazir: false, neden: 'tarama' });
+      if (!scanDate) {
+        return res.json({ ok: true, hazir: false, neden: 'tarama' });
+      }
       const kol = await query(
         `SELECT COL_LENGTH('dbo.Nginx_Audit_Upstreams', 'servers') AS s,
                 COL_LENGTH('dbo.Nginx_Audit_Servers', 'http2') AS h,
-                COL_LENGTH('dbo.Nginx_Audit_Servers', 'http2_source') AS k`,
+                COL_LENGTH('dbo.Nginx_Audit_Servers', 'http2_source') AS k`
       );
       const serversOlculdu = kol.recordset?.[0]?.s != null;
       const http2Olculdu = kol.recordset?.[0]?.h != null && kol.recordset?.[0]?.k != null;
@@ -964,7 +991,7 @@ function initDenetim(app) {
       const agOku = () =>
         query(`SELECT hostname, ip, domain, subnet FROM dbo.nginx_inventory`).then(
           (x) => x.recordset || [],
-          () => null,
+          () => null
         );
 
       if (host) {
@@ -974,14 +1001,14 @@ function initDenetim(app) {
           query(
             `SELECT conf_file, name, server, ${serversKol}, resolve, keepalive, zone, used
                FROM dbo.Nginx_Audit_Upstreams ${w}`,
-            params,
+            params
           ),
           query(
             `SELECT conf_file, srv_seq, location, proxy_target, target_kind
                FROM dbo.Nginx_Audit_Locations ${w} AND target_kind IN ('upstream', 'fqdn', 'variable', 'unix', 'undefined')`,
-            params,
+            params
           ),
-          query(`SELECT seq, server_name, conf_file FROM dbo.Nginx_Audit_Servers ${w}`, params),
+          query(`SELECT seq, server_name, conf_file FROM dbo.Nginx_Audit_Servers ${w}`, params)
         ]);
         return res.json({
           ok: true,
@@ -993,8 +1020,8 @@ function initDenetim(app) {
             u.recordset || [],
             l.recordset || [],
             s.recordset || [],
-            serversOlculdu,
-          ),
+            serversOlculdu
+          )
         });
       }
 
@@ -1011,7 +1038,7 @@ function initDenetim(app) {
              LEFT JOIN dbo.Nginx_Audit_Servers s
                ON s.scan_date = l.scan_date AND s.host = l.host AND s.seq = l.srv_seq
             WHERE l.scan_date = @scanDate AND l.target_kind = 'upstream'`,
-          params,
+          params
         );
         return res.json({
           ok: true,
@@ -1024,14 +1051,15 @@ function initDenetim(app) {
             es.ayir(r.recordset || [], (x) => x.host),
             serversOlculdu,
             http2Olculdu,
-            inv ? ue.agHaritasi(inv) : null,
-          ),
+            inv ? ue.agHaritasi(inv) : null
+          )
         });
       }
 
       if (ara) {
-        if (ara.length < 2)
+        if (ara.length < 2) {
           return res.status(400).json({ ok: false, message: 'Arama en az 2 karakter.' });
+        }
         const like = '%' + ara.replace(/[[%_]/g, (c) => '[' + c + ']') + '%';
         params.push({ name: 'ara', type: sql.NVarChar(120), value: like });
         const r = await query(
@@ -1039,12 +1067,12 @@ function initDenetim(app) {
              FROM dbo.Nginx_Audit_Upstreams
             WHERE scan_date = @scanDate
               AND (name LIKE @ara OR server LIKE @ara${serversOlculdu ? ' OR servers LIKE @ara' : ''})`,
-          params,
+          params
         );
         const satirlar = ue.aramaSonucu(
           es.ayir(r.recordset || [], (x) => x.host),
           ara,
-          serversOlculdu,
+          serversOlculdu
         );
         return res.json({
           ok: true,
@@ -1053,7 +1081,7 @@ function initDenetim(app) {
           serversOlculdu,
           ara,
           kesildi: (r.recordset || []).length >= 2000,
-          satirlar,
+          satirlar
         });
       }
 
@@ -1067,27 +1095,27 @@ function initDenetim(app) {
                   SUM(CASE WHEN keepalive = 0 THEN 1 ELSE 0 END) AS keepalive_yok
              FROM dbo.Nginx_Audit_Upstreams ${w}
             GROUP BY host`,
-          params,
+          params
         ),
         query(
           `SELECT host, target_kind, COUNT(*) AS n
              FROM dbo.Nginx_Audit_Locations ${w} AND target_kind IN ('upstream', 'fqdn', 'variable', 'unix', 'undefined')
             GROUP BY host, target_kind`,
-          params,
+          params
         ),
         http2Olculdu
           ? query(
               `SELECT host, COUNT(*) AS n, SUM(CASE WHEN http2 = 1 THEN 1 ELSE 0 END) AS acik
                  FROM dbo.Nginx_Audit_Servers ${w}
                 GROUP BY host`,
-              params,
+              params
             )
           : null,
         agOku(),
         query(`SELECT DISTINCT host, listen FROM dbo.Nginx_Audit_Servers ${w}`, params).then(
           (x) => x.recordset || [],
-          () => null,
-        ),
+          () => null
+        )
       ]);
       const ayir = (rows) => es.ayir(rows || [], (x) => x.host);
       res.json({
@@ -1101,12 +1129,12 @@ function initDenetim(app) {
             ayir(u.recordset),
             ayir(l.recordset),
             envOfHost,
-            s2 ? ayir(s2.recordset) : null,
+            s2 ? ayir(s2.recordset) : null
           ),
           inv,
-          dl,
+          dl
         ),
-        eskiGizli: es.bilgi(),
+        eskiGizli: es.bilgi()
       });
     } catch (err) {
       res.status(503).json({ ok: false, message: err.message });
@@ -1145,9 +1173,15 @@ function initDenetim(app) {
 
   /** Disaridan verilen referans: eski cagri bicimi duz hash dizgisi, yenisi {raw, norm, source}. */
   function asReference(v) {
-    if (!v) return null;
-    if (typeof v === 'string') return { raw: v, norm: null, source: 'cogunluk' };
-    if (!v.raw && !v.norm) return null;
+    if (!v) {
+      return null;
+    }
+    if (typeof v === 'string') {
+      return { raw: v, norm: null, source: 'cogunluk' };
+    }
+    if (!v.raw && !v.norm) {
+      return null;
+    }
     return { raw: v.raw || null, norm: v.norm || null, source: v.source || 'cogunluk' };
   }
 
@@ -1158,8 +1192,8 @@ function initDenetim(app) {
         sc.key,
         sc.referenceHash || sc.referenceNorm
           ? { raw: sc.referenceHash, norm: sc.referenceNorm, source: sc.referenceSource }
-          : sc.majorityHash,
-      ]),
+          : sc.majorityHash
+      ])
     );
   }
 
@@ -1192,15 +1226,23 @@ function initDenetim(app) {
         raw: rawv || null,
         norm: d?.norm ? String(d.norm).trim() : null,
         hasCr: !!(d && (d.hasCr === true || d.hasCr === 1)),
-        state: d?.state ? String(d.state).trim().toUpperCase() : null,
+        state: d?.state ? String(d.state).trim().toUpperCase() : null
       };
     };
     const isUnreadable = (c) => c.state === 'UNREADABLE' || c.state === 'ERROR';
     const classify = (c, ref) => {
-      if (!c.raw) return isUnreadable(c) ? 'unreadable' : 'missing';
-      if (!ref) return 'ok';
-      if (c.raw === ref.raw || (ref.norm && c.raw === ref.norm)) return 'ok';
-      if (ref.norm && c.norm && c.norm === ref.norm) return 'format';
+      if (!c.raw) {
+        return isUnreadable(c) ? 'unreadable' : 'missing';
+      }
+      if (!ref) {
+        return 'ok';
+      }
+      if (c.raw === ref.raw || (ref.norm && c.raw === ref.norm)) {
+        return 'ok';
+      }
+      if (ref.norm && c.norm && c.norm === ref.norm) {
+        return 'format';
+      }
       return 'deviation';
     };
     const crRisk = (c, sc) => !!c.raw && c.hasCr && CR_SENSITIVE_RE.test(sc.label);
@@ -1212,19 +1254,27 @@ function initDenetim(app) {
       const m = new Map();
       for (const r of raw) {
         const c = cellOf(r, sc);
-        if (c.raw && c.norm && !m.has(c.raw)) m.set(c.raw, c.norm);
+        if (c.raw && c.norm && !m.has(c.raw)) {
+          m.set(c.raw, c.norm);
+        }
       }
       const t = teamRefs?.get(sc.key);
-      if (t?.raw && t.norm && !m.has(t.raw)) m.set(t.raw, t.norm);
+      if (t?.raw && t.norm && !m.has(t.raw)) {
+        m.set(t.raw, t.norm);
+      }
       const kr = asReference(majorityOverride?.get(sc.key));
-      if (kr?.raw && kr.norm && !m.has(kr.raw)) m.set(kr.raw, kr.norm);
+      if (kr?.raw && kr.norm && !m.has(kr.raw)) {
+        m.set(kr.raw, kr.norm);
+      }
       return m;
     };
     const cellsOf = (sc) => {
       const m = normByRaw(sc);
       return (r) => {
         const c = cellOf(r, sc);
-        if (c.raw && !c.norm && m.has(c.raw)) c.norm = m.get(c.raw);
+        if (c.raw && !c.norm && m.has(c.raw)) {
+          c.norm = m.get(c.raw);
+        }
         return c;
       };
     };
@@ -1243,10 +1293,14 @@ function initDenetim(app) {
         }
         // Icerik surumu: norm biliniyorsa norm, yoksa (eski veri) ham hash.
         const k = c.norm || c.raw;
-        if (!groups.has(k)) groups.set(k, { norm: c.norm, hosts: [], byRaw: new Map() });
+        if (!groups.has(k)) {
+          groups.set(k, { norm: c.norm, hosts: [], byRaw: new Map() });
+        }
         const g = groups.get(k);
         g.hosts.push(c.host);
-        if (!g.byRaw.has(c.raw)) g.byRaw.set(c.raw, []);
+        if (!g.byRaw.has(c.raw)) {
+          g.byRaw.set(c.raw, []);
+        }
         g.byRaw.get(c.raw).push(c.host);
       }
       let variants = [...groups.values()].map((g) => {
@@ -1259,7 +1313,7 @@ function initDenetim(app) {
           count: g.hosts.length,
           hosts: g.hosts.sort(),
           rawVariants,
-          isReference: false,
+          isReference: false
         };
       });
       variants.sort((a, b) => b.count - a.count || a.hash.localeCompare(b.hash));
@@ -1284,7 +1338,7 @@ function initDenetim(app) {
         // Referans grubu basa; geri kalan kalabaliktan aza.
         variants = [
           ...variants.filter((v) => v.isReference),
-          ...variants.filter((v) => !v.isReference),
+          ...variants.filter((v) => !v.isReference)
         ];
       }
 
@@ -1292,12 +1346,17 @@ function initDenetim(app) {
       const crlfHosts = [];
       for (const c of cells) {
         const k = classify(c, ref);
-        if (k in counts) counts[k] += 1;
-        if (crRisk(c, sc)) crlfHosts.push(c.host);
+        if (k in counts) {
+          counts[k] += 1;
+        }
+        if (crRisk(c, sc)) {
+          crlfHosts.push(c.host);
+        }
       }
       let deviatingCount = counts.deviation;
-      if (sc.perServer)
+      if (sc.perServer) {
         deviatingCount = majority ? variants.slice(1).reduce((a, v) => a + v.count, 0) : 0;
+      }
       return {
         key: sc.key,
         label: sc.label,
@@ -1320,7 +1379,7 @@ function initDenetim(app) {
         crlfCount: crlfHosts.length,
         crlfHosts: crlfHosts.toSorted(varsayilanSira),
         deviatingCount,
-        variants,
+        variants
       };
     });
 
@@ -1334,16 +1393,23 @@ function initDenetim(app) {
       for (const sc of scripts) {
         const c = cellFns.get(sc.key)(r);
         // CR riski sunucuya ozel betikte de gercek: script satirindaki sayimla ayni olsun.
-        if (crRisk(c, sc)) crlf.push(sc.label);
+        if (crRisk(c, sc)) {
+          crlf.push(sc.label);
+        }
         if (sc.perServer) {
           customHash = c.raw;
           continue;
         }
         const k = classify(c, refOf.get(sc.key));
-        if (k === 'missing') missing.push(sc.label);
-        else if (k === 'unreadable') unreadable.push(sc.label);
-        else if (k === 'format') formatOnly.push(sc.label);
-        else if (k === 'deviation') deviations.push(sc.label);
+        if (k === 'missing') {
+          missing.push(sc.label);
+        } else if (k === 'unreadable') {
+          unreadable.push(sc.label);
+        } else if (k === 'format') {
+          formatOnly.push(sc.label);
+        } else if (k === 'deviation') {
+          deviations.push(sc.label);
+        }
       }
       return {
         host: String(r.host).trim(),
@@ -1358,7 +1424,7 @@ function initDenetim(app) {
         unreadable,
         unreadableCount: unreadable.length,
         hasCustom: !!customHash,
-        customHash,
+        customHash
       };
     });
     return { scriptStats, hostRows };
@@ -1382,7 +1448,9 @@ function initDenetim(app) {
           absent.push(host);
           continue;
         }
-        if (!byHash.has(h)) byHash.set(h, []);
+        if (!byHash.has(h)) {
+          byHash.set(h, []);
+        }
         byHash.get(h).push(host);
       }
       const variants = [...byHash.entries()]
@@ -1412,7 +1480,7 @@ function initDenetim(app) {
         crlfCount: 0,
         crlfHosts: [],
         deviatingCount: majority ? variants.slice(1).reduce((a, v) => a + v.count, 0) : 0,
-        variants,
+        variants
       };
     });
     const overrideOf = (key) => {
@@ -1437,7 +1505,9 @@ function initDenetim(app) {
           continue;
         }
         const maj = majorityOf.get(sc.key);
-        if (maj && val !== maj) deviations.push(sc.label);
+        if (maj && val !== maj) {
+          deviations.push(sc.label);
+        }
       }
       return {
         host: String(r.host).trim(),
@@ -1452,7 +1522,7 @@ function initDenetim(app) {
         unreadable: [],
         unreadableCount: 0,
         hasCustom: !!customHash,
-        customHash,
+        customHash
       };
     });
     return { scriptStats, hostRows };
@@ -1463,8 +1533,12 @@ function initDenetim(app) {
     const src = scriptStats
       .filter((sc) => !sc.perServer && sc.referenceSource)
       .map((sc) => sc.referenceSource);
-    if (!src.length) return null;
-    if (src.every((s) => s === 'ekip')) return 'ekip';
+    if (!src.length) {
+      return null;
+    }
+    if (src.every((s) => s === 'ekip')) {
+      return 'ekip';
+    }
     return src.includes('ekip') ? 'karma' : 'cogunluk';
   }
 
@@ -1479,7 +1553,7 @@ function initDenetim(app) {
           r.deviationCount === 0 &&
           r.missingCount === 0 &&
           (r.unreadableCount || 0) === 0 &&
-          (r.crlfCount || 0) === 0,
+          (r.crlfCount || 0) === 0
       ).length,
       totalVariants: scriptStats
         .filter((sc) => !sc.perServer)
@@ -1489,7 +1563,7 @@ function initDenetim(app) {
       customHosts: hostRows.filter((r) => r.hasCustom).length,
       referenceSource: referenceSourceOf(scriptStats),
       scripts: scriptStats,
-      hostRows,
+      hostRows
     };
   }
 
@@ -1520,35 +1594,43 @@ function initDenetim(app) {
         totalVariants: 0,
         customHosts: 0,
         scripts: [],
-        hostRows: [],
+        hostRows: []
       });
       const ex = await query(`SELECT OBJECT_ID('${DEPLOY_TABLE}') AS oid`);
       if (!ex.recordset?.[0]?.oid) {
         return res.json(
           empty(
-            "dbo.DeployScriptsInventory tablosu henüz yok — check_deployment_scripts job'ı bir kez koşmalı.",
-          ),
+            "dbo.DeployScriptsInventory tablosu henüz yok — check_deployment_scripts job'ı bir kez koşmalı."
+          )
         );
       }
       const rowsRes = await query(
         `SELECT host, script, sha512, scan_date FROM ${DEPLOY_TABLE} WHERE root = @root ORDER BY host, script`,
-        [{ name: 'root', type: sql.NVarChar, value: root }],
+        [{ name: 'root', type: sql.NVarChar, value: root }]
       );
       const rows = rowsRes.recordset || [];
-      if (!rows.length) return res.json(empty(`/${root} için kayıt yok.`));
+      if (!rows.length) {
+        return res.json(empty(`/${root} için kayıt yok.`));
+      }
       // Uzun tablo -> Init ile ayni "host basina satir" sekli; script listesi VERIDEN.
       const names = [
-        ...new Set(rows.map((r) => String(r.script || '').trim()).filter(Boolean)),
+        ...new Set(rows.map((r) => String(r.script || '').trim()).filter(Boolean))
       ].sort(varsayilanSira);
       const scripts = names.map((n) => ({ key: n, label: n }));
       const byHost = new Map();
       let scanDate = null;
       for (const r of rows) {
         const host = String(r.host || '').trim();
-        if (!host) continue;
-        if (!byHost.has(host)) byHost.set(host, { host });
+        if (!host) {
+          continue;
+        }
+        if (!byHost.has(host)) {
+          byHost.set(host, { host });
+        }
         byHost.get(host)[String(r.script).trim()] = r.sha512 ? String(r.sha512).trim() : '';
-        if (r.scan_date && (!scanDate || r.scan_date > scanDate)) scanDate = r.scan_date;
+        if (r.scan_date && (!scanDate || r.scan_date > scanDate)) {
+          scanDate = r.scan_date;
+        }
       }
       const raw = [...byHost.values()].sort((a, b) => a.host.localeCompare(b.host));
       // Init ile AYNI ayrim (kullanici, 2026-09-24): cogunluk genel envanterden, OREVM*/ORPRV*
@@ -1569,7 +1651,7 @@ function initDenetim(app) {
         scanDate: scanDate ? new Date(scanDate).toISOString().slice(0, 10) : null,
         missingColumns: [],
         ...scriptReportSummary(scripts, scriptStats, hostRows),
-        special,
+        special
       });
     } catch (err) {
       res
@@ -1583,10 +1665,12 @@ function initDenetim(app) {
     const out = new Map();
     for (const r of recordset || []) {
       const key = keyOfLabel.get(String(r.script || '').trim());
-      if (!key || !r.norm_sha512 || out.has(key)) continue;
+      if (!key || !r.norm_sha512 || out.has(key)) {
+        continue;
+      }
       out.set(key, {
         raw: String(r.raw_sha512 || '').trim() || null,
-        norm: String(r.norm_sha512).trim(),
+        norm: String(r.norm_sha512).trim()
       });
     }
     return out;
@@ -1605,12 +1689,12 @@ function initDenetim(app) {
       teamRefs: new Map(),
       detailAvailable: false,
       detailExists: false,
-      error: null,
+      error: null
     };
     const keyOfLabel = new Map(scripts.map((sc) => [sc.label, sc.key]));
     try {
       const ex = await query(
-        `SELECT OBJECT_ID('${INIT_DETAIL_TABLE}') AS d, OBJECT_ID('${INIT_REFERENCE_TABLE}') AS r`,
+        `SELECT OBJECT_ID('${INIT_DETAIL_TABLE}') AS d, OBJECT_ID('${INIT_REFERENCE_TABLE}') AS r`
       );
       const e = ex.recordset?.[0] || {};
       out.detailExists = !!e.d;
@@ -1618,22 +1702,28 @@ function initDenetim(app) {
         const dr = await query(
           `SELECT host, root, script, norm_sha512, has_cr, state FROM ${INIT_DETAIL_TABLE}
             WHERE root = @root`,
-          [{ name: 'root', type: sqlTypes.NVarChar, value: root }],
+          [{ name: 'root', type: sqlTypes.NVarChar, value: root }]
         );
         for (const r of dr.recordset || []) {
           const host = String(r.host || '').trim();
           const key = keyOfLabel.get(String(r.script || '').trim());
-          if (!host || !key || String(r.root) !== root) continue;
+          if (!host || !key || String(r.root) !== root) {
+            continue;
+          }
           const val = { norm: r.norm_sha512 || null, hasCr: r.has_cr, state: r.state || null };
-          if (!out.details.has(host)) out.details.set(host, {});
+          if (!out.details.has(host)) {
+            out.details.set(host, {});
+          }
           out.details.get(host)[key] = val;
-          if (val.norm || val.state) out.detailAvailable = true;
+          if (val.norm || val.state) {
+            out.detailAvailable = true;
+          }
         }
       }
       if (e.r) {
         const rr = await query(
           `SELECT script, raw_sha512, norm_sha512 FROM ${INIT_REFERENCE_TABLE}
-            ORDER BY script, norm_sha512, raw_sha512`,
+            ORDER BY script, norm_sha512, raw_sha512`
         );
         out.teamRefs = teamRefsOf(rr.recordset, keyOfLabel);
       }
@@ -1674,13 +1764,13 @@ function initDenetim(app) {
       teamRefs: new Map(),
       detailAvailable: false,
       missingColumns: [],
-      error: null,
+      error: null
     };
     const keyOfLabel = new Map(HOST_WIDE_SCRIPTS.map((sc) => [sc.label, sc.key]));
     for (const root of Object.keys(INIT_TABLES)) {
       const table = INIT_TABLES[root];
       const cr = await query(
-        `SELECT c.name FROM sys.columns c WHERE c.object_id = OBJECT_ID('${table}')`,
+        `SELECT c.name FROM sys.columns c WHERE c.object_id = OBJECT_ID('${table}')`
       );
       const have = new Set((cr.recordset || []).map((r) => String(r.name)));
       const cols = HOST_WIDE_SCRIPTS.map((sc) => sc.key).filter((k) => have.has(k));
@@ -1688,10 +1778,14 @@ function initDenetim(app) {
       // tablo (kok) bazinda raporlanir.
       if (have.has('host')) {
         for (const sc of HOST_WIDE_SCRIPTS) {
-          if (!sc.optional && !have.has(sc.key)) out.missingColumns.push({ root, label: sc.label });
+          if (!sc.optional && !have.has(sc.key)) {
+            out.missingColumns.push({ root, label: sc.label });
+          }
         }
       }
-      if (!have.has('host') || !cols.length) continue;
+      if (!have.has('host') || !cols.length) {
+        continue;
+      }
       const tarih = have.has('load_date')
         ? ', CONVERT(VARCHAR(19), load_date, 120) AS load_date'
         : '';
@@ -1699,18 +1793,18 @@ function initDenetim(app) {
       out.tables.push({
         root,
         cols: new Set(cols),
-        rows: (rr.recordset || []).filter((r) => String(r.host || '').trim()),
+        rows: (rr.recordset || []).filter((r) => String(r.host || '').trim())
       });
     }
     try {
       const ex = await query(
-        `SELECT OBJECT_ID('${INIT_DETAIL_TABLE}') AS hwd, OBJECT_ID('${INIT_REFERENCE_TABLE}') AS hwr`,
+        `SELECT OBJECT_ID('${INIT_DETAIL_TABLE}') AS hwd, OBJECT_ID('${INIT_REFERENCE_TABLE}') AS hwr`
       );
       const e = ex.recordset?.[0] || {};
       const params = HOST_WIDE_SCRIPTS.map((sc, i) => ({
         name: `hw${i}`,
         type: sqlTypes.NVarChar,
-        value: sc.label,
+        value: sc.label
       }));
       const hwIn = HOST_WIDE_SCRIPTS.map((_, i) => `@hw${i}`).join(', ');
       if (e.hwd) {
@@ -1718,30 +1812,36 @@ function initDenetim(app) {
           `SELECT host, root, script, norm_sha512, has_cr, state,
                   CONVERT(VARCHAR(19), scan_date, 120) AS scan_date
              FROM ${INIT_DETAIL_TABLE} WHERE script IN (${hwIn})`,
-          params,
+          params
         );
         for (const r of dr.recordset || []) {
           const host = String(r.host || '').trim();
           const root = String(r.root || '').trim();
           const key = keyOfLabel.get(String(r.script || '').trim());
-          if (!host || !key || !INIT_TABLES[root]) continue;
+          if (!host || !key || !INIT_TABLES[root]) {
+            continue;
+          }
           const val = {
             norm: r.norm_sha512 || null,
             hasCr: r.has_cr,
             state: r.state || null,
-            date: r.scan_date ? String(r.scan_date) : null,
+            date: r.scan_date ? String(r.scan_date) : null
           };
           const id = `${root}|${host.toUpperCase()}`;
-          if (!out.details.has(id)) out.details.set(id, {});
+          if (!out.details.has(id)) {
+            out.details.set(id, {});
+          }
           out.details.get(id)[key] = val;
-          if (val.norm || val.state) out.detailAvailable = true;
+          if (val.norm || val.state) {
+            out.detailAvailable = true;
+          }
         }
       }
       if (e.hwr) {
         const rr = await query(
           `SELECT script, raw_sha512, norm_sha512 FROM ${INIT_REFERENCE_TABLE}
             WHERE script IN (${hwIn}) ORDER BY script, norm_sha512, raw_sha512`,
-          params,
+          params
         );
         out.teamRefs = teamRefsOf(rr.recordset, keyOfLabel);
       }
@@ -1769,19 +1869,27 @@ function initDenetim(app) {
    */
   const olculdu = (c) => !!c.raw || !!c.detail?.state;
   function hostWideSourceOrder(a, b) {
-    if (olculdu(a) !== olculdu(b)) return olculdu(a) ? -1 : 1;
+    if (olculdu(a) !== olculdu(b)) {
+      return olculdu(a) ? -1 : 1;
+    }
     if (a.date && b.date && a.dateSrc === b.dateSrc && a.date !== b.date) {
       return a.date > b.date ? -1 : 1;
     }
-    if (!!a.raw !== !!b.raw) return a.raw ? -1 : 1;
+    if (!!a.raw !== !!b.raw) {
+      return a.raw ? -1 : 1;
+    }
     return rootRank(a.root) - rootRank(b.root);
   }
 
   /** Secilen kaynakla oteki kok arasindaki fark (bilgi): 'icerik' | 'bicim' | 'durum' | null. */
   function rootConflict(chosen, other) {
-    if (!other) return null;
+    if (!other) {
+      return null;
+    }
     if (chosen.raw && other.raw) {
-      if (chosen.raw === other.raw) return null;
+      if (chosen.raw === other.raw) {
+        return null;
+      }
       const n1 = chosen.detail?.norm;
       const n2 = other.detail?.norm;
       return n1 && n2 && n1 === n2 ? 'bicim' : 'icerik';
@@ -1793,7 +1901,9 @@ function initDenetim(app) {
   function mergeHostWide(sc, src) {
     const byHost = new Map();
     for (const t of src.tables) {
-      if (!t.cols.has(sc.key)) continue;
+      if (!t.cols.has(sc.key)) {
+        continue;
+      }
       for (const r of t.rows) {
         const host = String(r.host).trim();
         // Anahtar buyuk harfle (B7): ORXX ile gbxx ayni sunucudur, tek satir.
@@ -1804,9 +1914,14 @@ function initDenetim(app) {
         const scanDate = detail?.date || '';
         const date = loadDate || scanDate || null;
         let dateSrc = null;
-        if (loadDate) dateSrc = 'load_date';
-        else if (scanDate) dateSrc = 'scan_date';
-        if (!byHost.has(anahtar)) byHost.set(anahtar, []);
+        if (loadDate) {
+          dateSrc = 'load_date';
+        } else if (scanDate) {
+          dateSrc = 'scan_date';
+        }
+        if (!byHost.has(anahtar)) {
+          byHost.set(anahtar, []);
+        }
         byHost.get(anahtar).push({ host, root: t.root, raw: raw || null, date, dateSrc, detail });
       }
     }
@@ -1823,17 +1938,25 @@ function initDenetim(app) {
         chosen,
         other,
         roots: [...new Set(cands.map((c) => c.root))].sort((a, b) => a.localeCompare(b)),
-        conflict: rootConflict(chosen, other),
+        conflict: rootConflict(chosen, other)
       });
     }
     return merged.sort((a, b) => varsayilanSira(a.host, b.host));
   }
 
   const durumOf = (hr) => {
-    if (hr.deviationCount) return 'farkli';
-    if (hr.unreadableCount) return 'okunamadi';
-    if (hr.missingCount) return 'yok';
-    if (hr.formatOnlyCount) return 'bicim';
+    if (hr.deviationCount) {
+      return 'farkli';
+    }
+    if (hr.unreadableCount) {
+      return 'okunamadi';
+    }
+    if (hr.missingCount) {
+      return 'yok';
+    }
+    if (hr.formatOnlyCount) {
+      return 'bicim';
+    }
     return 'ayni';
   };
 
@@ -1846,7 +1969,9 @@ function initDenetim(app) {
       const m = byHost.get(hr.host);
       const durum = durumOf(hr);
       sayilar[durum] += 1;
-      if (m.conflict) kokFarki += 1;
+      if (m.conflict) {
+        kokFarki += 1;
+      }
       return {
         host: hr.host,
         durum,
@@ -1857,7 +1982,7 @@ function initDenetim(app) {
         kokler: m.roots,
         kokFarki: m.conflict,
         digerKaynak: m.other ? m.other.root : null,
-        digerHash: m.other ? m.other.raw : null,
+        digerHash: m.other ? m.other.raw : null
       };
     });
     return { ...stat, rows, sayilar: { ...sayilar, kokFarki } };
@@ -1874,16 +1999,20 @@ function initDenetim(app) {
         detailAvailable: false,
         teamReferenceAvailable: false,
         missingColumns: [],
-        error: err?.message || String(err),
+        error: err?.message || String(err)
       };
     }
     const files = [];
     for (const sc of HOST_WIDE_SCRIPTS) {
       const merged = mergeHostWide(sc, src);
-      if (!merged.length) continue;
+      if (!merged.length) {
+        continue;
+      }
       const details = new Map();
       for (const m of merged) {
-        if (m.chosen.detail) details.set(m.host, { [sc.key]: m.chosen.detail });
+        if (m.chosen.detail) {
+          details.set(m.host, { [sc.key]: m.chosen.detail });
+        }
       }
       const rowsOf = (list) => list.map((m) => ({ host: m.host, [sc.key]: m.chosen.raw }));
       const genel = merged.filter((m) => !isSpecialHost(m.host));
@@ -1902,7 +2031,7 @@ function initDenetim(app) {
       detailAvailable: src.detailAvailable,
       teamReferenceAvailable: src.teamRefs.size > 0,
       missingColumns: src.missingColumns,
-      error: src.error,
+      error: src.error
     };
   }
 
@@ -1917,7 +2046,9 @@ function initDenetim(app) {
     const imza = JSON.stringify(sunucuGeneli);
     if (sonSunucuGeneliImza !== null && imza !== sonSunucuGeneliImza) {
       for (const key of [...responseCache.store.keys()]) {
-        if (/\/init-scripts(\?|$)/.test(key)) responseCache.store.delete(key);
+        if (/\/init-scripts(\?|$)/.test(key)) {
+          responseCache.store.delete(key);
+        }
       }
     }
     sonSunucuGeneliImza = imza;
@@ -1934,7 +2065,9 @@ function initDenetim(app) {
     const out = { loadedAt: null, ageMinutes: null, ageDays: null, ageSource: null };
     const al = (rec, source) => {
       const r = rec?.recordset?.[0] || {};
-      if (!r.t) return false;
+      if (!r.t) {
+        return false;
+      }
       out.loadedAt = String(r.t);
       const m = Number(r.m);
       out.ageMinutes = Number.isFinite(m) ? Math.max(0, m) : null;
@@ -1946,16 +2079,18 @@ function initDenetim(app) {
       if (haveLoadDate) {
         const r = await query(
           `SELECT CONVERT(VARCHAR(19), MAX(load_date), 120) AS t,
-                  DATEDIFF(MINUTE, MAX(load_date), SYSDATETIME()) AS m FROM ${table}`,
+                  DATEDIFF(MINUTE, MAX(load_date), SYSDATETIME()) AS m FROM ${table}`
         );
-        if (al(r, 'load_date')) return out;
+        if (al(r, 'load_date')) {
+          return out;
+        }
       }
       if (detailExists) {
         const r = await query(
           `SELECT CONVERT(VARCHAR(19), MAX(scan_date), 120) AS t,
                   DATEDIFF(MINUTE, MAX(scan_date), SYSDATETIME()) AS m
              FROM ${INIT_DETAIL_TABLE} WHERE root = @root`,
-          [{ name: 'root', type: sqlTypes.NVarChar, value: root }],
+          [{ name: 'root', type: sqlTypes.NVarChar, value: root }]
         );
         al(r, 'scan_date');
       }
@@ -1977,7 +2112,7 @@ function initDenetim(app) {
       // yalnizca var olan sutunlardan kurulur. Sutun adlari INIT_SCRIPTS'teki SABIT
       // liste ile kesistirilir - disaridan gelen hicbir metin SQL'e girmez.
       const colRes = await query(
-        `SELECT c.name FROM sys.columns c WHERE c.object_id = OBJECT_ID('${table}')`,
+        `SELECT c.name FROM sys.columns c WHERE c.object_id = OBJECT_ID('${table}')`
       );
       const have = new Set((colRes.recordset || []).map((r) => String(r.name)));
       // Kok sekmesi YALNIZ koke ait dosyalari olcer; sunucu geneli dosya (appdomain.service)
@@ -1985,7 +2120,7 @@ function initDenetim(app) {
       const scripts = INIT_SCRIPTS.filter((sc) => have.has(sc.key) && !sc.hostWide);
       // Sunucu geneli sutun eksigi kok sekmesinde degil, sunucuGeneli.missingColumns'ta (B5).
       const missingColumns = INIT_SCRIPTS.filter(
-        (sc) => !sc.optional && !sc.hostWide && !have.has(sc.key),
+        (sc) => !sc.optional && !sc.hostWide && !have.has(sc.key)
       ).map((sc) => sc.label);
       const sunucuGeneli = await buildSunucuGeneli(query, sql);
       sunucuGeneliDegistiyse(sunucuGeneli);
@@ -2014,15 +2149,15 @@ function initDenetim(app) {
           ...(yalnizSunucuGeneli
             ? {
                 message:
-                  'Bu kökün tablosunda ölçülecek kök dosyası sütunu yok; sunucu geneli dosyalar üstteki bölümde.',
+                  'Bu kökün tablosunda ölçülecek kök dosyası sütunu yok; sunucu geneli dosyalar üstteki bölümde.'
               }
             : {}),
-          sunucuGeneli,
+          sunucuGeneli
         });
       }
 
       const rowsRes = await query(
-        `SELECT host, ${scripts.map((sc) => sc.key).join(', ')} FROM ${table} ORDER BY host`,
+        `SELECT host, ${scripts.map((sc) => sc.key).join(', ')} FROM ${table} ORDER BY host`
       );
       const raw = (rowsRes.recordset || []).filter((r) => String(r.host || '').trim());
 
@@ -2035,7 +2170,7 @@ function initDenetim(app) {
         table,
         root,
         have.has('load_date'),
-        ek.detailExists,
+        ek.detailExists
       );
       const opts = { details: ek.details, teamRefs: ek.teamRefs };
 
@@ -2060,7 +2195,7 @@ function initDenetim(app) {
         extrasError: ek.error,
         ...age,
         special,
-        sunucuGeneli,
+        sunucuGeneli
       });
     } catch (err) {
       res

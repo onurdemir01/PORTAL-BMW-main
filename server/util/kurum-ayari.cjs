@@ -27,7 +27,7 @@ const BOS_ONBELLEK = {
   ino: -1,
   ctimeMs: -1,
   veri: {},
-  hata: null,
+  hata: null
 };
 let onbellek = BOS_ONBELLEK;
 const ayniDosya = (o, yol, st) =>
@@ -40,7 +40,9 @@ const ayniDosya = (o, yol, st) =>
 /** Ayar dosyasinin tamami -> { veri, hata }. Degisiklik zamani ayniysa onbellekten. */
 function kurumAyari(env = process.env) {
   const ham = String(env.KURUM_AYAR_DOSYASI ?? '').trim();
-  if (!ham) return { veri: {}, hata: 'KURUM_AYAR_DOSYASI tanimli degil' };
+  if (!ham) {
+    return { veri: {}, hata: 'KURUM_AYAR_DOSYASI tanimli degil' };
+  }
   const yol = path.resolve(ham);
   let st;
   try {
@@ -48,13 +50,18 @@ function kurumAyari(env = process.env) {
   } catch {
     return { veri: {}, hata: `KURUM_AYAR_DOSYASI okunamadi (${path.basename(yol)})` };
   }
-  if (ayniDosya(onbellek, yol, st)) return onbellek;
+  if (ayniDosya(onbellek, yol, st)) {
+    return onbellek;
+  }
   let veri = {};
   let hata = null;
   try {
     const n = JSON.parse(fs.readFileSync(yol, 'utf8'));
-    if (n && typeof n === 'object' && !Array.isArray(n)) veri = n;
-    else hata = 'KURUM_AYAR_DOSYASI bir JSON nesnesi degil';
+    if (n && typeof n === 'object' && !Array.isArray(n)) {
+      veri = n;
+    } else {
+      hata = 'KURUM_AYAR_DOSYASI bir JSON nesnesi degil';
+    }
   } catch {
     hata = 'KURUM_AYAR_DOSYASI gecerli bir JSON degil';
   }
@@ -65,7 +72,7 @@ function kurumAyari(env = process.env) {
     ino: st.ino,
     ctimeMs: st.ctimeMs,
     veri,
-    hata,
+    hata
   };
   return onbellek;
 }
@@ -79,11 +86,14 @@ function kurumAyariOnbellekSifirla() {
 /** Noktali anahtar ('nginx.intranetSunuculari') -> { deger, hata }; yoksa deger undefined. */
 function bolum(anahtar, env = process.env) {
   const { veri, hata } = kurumAyari(env);
-  if (hata) return { deger: undefined, hata };
+  if (hata) {
+    return { deger: undefined, hata };
+  }
   let d = veri;
   for (const parca of String(anahtar).split('.')) {
-    if (!d || typeof d !== 'object' || !Object.hasOwn(d, parca))
+    if (!d || typeof d !== 'object' || !Object.hasOwn(d, parca)) {
       return { deger: undefined, hata: `kurum ayarinda ${anahtar} yok` };
+    }
     d = d[parca];
   }
   return { deger: d, hata: null };
@@ -95,8 +105,12 @@ const buyuk = (v) => String(v).trim().toUpperCase();
 /** Sunucu adi listesi -> { liste: string[] (BUYUK HARF), hata }. Gecersiz tek girdi atilir, soylenir. */
 function sunucuListesi(anahtar, env = process.env) {
   const { deger, hata } = bolum(anahtar, env);
-  if (hata) return { liste: [], hata };
-  if (!Array.isArray(deger)) return { liste: [], hata: `kurum ayari ${anahtar} bir liste degil` };
+  if (hata) {
+    return { liste: [], hata };
+  }
+  if (!Array.isArray(deger)) {
+    return { liste: [], hata: `kurum ayari ${anahtar} bir liste degil` };
+  }
   const liste = deger.filter((v) => typeof v === 'string' && SUNUCU.test(v.trim())).map(buyuk);
   const atilan = deger.length - liste.length;
   return { liste, hata: atilan ? `kurum ayari ${anahtar}: ${atilan} gecersiz girdi atildi` : null };
@@ -105,9 +119,12 @@ function sunucuListesi(anahtar, env = process.env) {
 /** { anahtar: [sunucu...] } -> { harita: {ANAHTAR: string[]}, hata }. Anahtarlar buyuk harf. */
 function sunucuHaritasi(anahtar, env = process.env) {
   const { deger, hata } = bolum(anahtar, env);
-  if (hata) return { harita: {}, hata };
-  if (!deger || typeof deger !== 'object' || Array.isArray(deger))
+  if (hata) {
+    return { harita: {}, hata };
+  }
+  if (!deger || typeof deger !== 'object' || Array.isArray(deger)) {
     return { harita: {}, hata: `kurum ayari ${anahtar} bir nesne degil` };
+  }
   const harita = {};
   let atilan = 0;
   for (const [k, v] of Object.entries(deger)) {
@@ -119,16 +136,19 @@ function sunucuHaritasi(anahtar, env = process.env) {
   }
   return {
     harita,
-    hata: atilan ? `kurum ayari ${anahtar}: ${atilan} gecersiz girdi atildi` : null,
+    hata: atilan ? `kurum ayari ${anahtar}: ${atilan} gecersiz girdi atildi` : null
   };
 }
 
 /** Tek sunucu adi -> { ad: string (BUYUK) | '', hata }. */
 function sunucuAdi(anahtar, env = process.env) {
   const { deger, hata } = bolum(anahtar, env);
-  if (hata) return { ad: '', hata };
-  if (typeof deger !== 'string' || !SUNUCU.test(deger.trim()))
+  if (hata) {
+    return { ad: '', hata };
+  }
+  if (typeof deger !== 'string' || !SUNUCU.test(deger.trim())) {
     return { ad: '', hata: `kurum ayari ${anahtar} gecerli bir sunucu adi degil` };
+  }
   return { ad: buyuk(deger), hata: null };
 }
 
@@ -138,5 +158,5 @@ module.exports = {
   bolum,
   sunucuListesi,
   sunucuHaritasi,
-  sunucuAdi,
+  sunucuAdi
 };

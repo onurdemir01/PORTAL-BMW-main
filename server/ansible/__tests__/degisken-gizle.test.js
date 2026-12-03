@@ -18,7 +18,7 @@ const http = require('node:http');
 const {
   awxDegiskenleriniAyikla,
   sablonDegiskenAlanlari,
-  nesnedenAyikla,
+  nesnedenAyikla
 } = require('../degisken-gizle.cjs');
 const { sahteSir, rastgele, sahteOzelAnahtar } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
@@ -35,7 +35,7 @@ test('DG1 adi sir olan degisken cikar; digerleri aynen kalir', () => {
     'vault_secret: x',
     'kullanici_parola: y',
     'ssh_private_key: z',
-    'tekrar_sayisi: 3',
+    'tekrar_sayisi: 3'
   ].join('\n');
   const { metin, gizlenen } = awxDegiskenleriniAyikla(ham);
   assert.equal(metin, 'hedef_ortam: test\ntekrar_sayisi: 3');
@@ -45,11 +45,11 @@ test('DG1 adi sir olan degisken cikar; digerleri aynen kalir', () => {
     'api_key',
     'vault_secret',
     'kullanici_parola',
-    'ssh_private_key',
+    'ssh_private_key'
   ]);
   // Adi "key" ile BITMEYEN / sir cagristirmayan degiskenler kalir.
   const masum = awxDegiskenleriniAyikla(
-    'keyboard: tr\nmonkey_count: 2\nanahtar_kelime: a',
+    'keyboard: tr\nmonkey_count: 2\nanahtar_kelime: a'
   ).gizlenen;
   assert.deepEqual(masum, []);
 });
@@ -61,7 +61,7 @@ test('DG2 adi masum ama degeri sir tasiyan degisken cikar', () => {
     adres: `https://kullanici:${PAROLA}@depo.example/yol`,
     baslik: `Bearer ${BELIRTEC}`,
     kanca: `https://akis.example/tetikle?api-version=1&sig=${BELIRTEC}`,
-    anahtar_metni: sahteOzelAnahtar('rsa').split('\n')[0],
+    anahtar_metni: sahteOzelAnahtar('rsa').split('\n')[0]
   };
   for (const [ad, deger] of Object.entries(ornekler)) {
     const { metin, gizlenen } = awxDegiskenleriniAyikla(`ortam: qa\n${ad}: "${deger}"`);
@@ -89,7 +89,7 @@ test('DG4 ic ice sir: ust seviye degiskenin tamami cikar', () => {
     '  sunucu: db.example',
     `  parola: ${PAROLA}`,
     '  port: 1433',
-    'ortam: qa',
+    'ortam: qa'
   ].join('\n');
   assert.deepEqual(awxDegiskenleriniAyikla(yaml), { metin: 'ortam: qa', gizlenen: ['veritabani'] });
   // Liste ogesi icindeki anahtar ve ic ice degerdeki baglanti dizgisi.
@@ -99,16 +99,16 @@ test('DG4 ic ice sir: ust seviye degiskenin tamami cikar', () => {
     `    token: ${BELIRTEC}`,
     'kaynaklar:',
     `  - "Server=x;PWD=${PAROLA}"`,
-    'z: 1',
+    'z: 1'
   ].join('\n');
   assert.deepEqual(awxDegiskenleriniAyikla(liste), {
     metin: 'z: 1',
-    gizlenen: ['hedefler', 'kaynaklar'],
+    gizlenen: ['hedefler', 'kaynaklar']
   });
   const { nesne, gizlenen } = nesnedenAyikla({
     a: { b: { sifre: sahteSir() } },
     c: [{ d: `Bearer ${BELIRTEC}` }],
-    e: { f: 1 },
+    e: { f: 1 }
   });
   assert.deepEqual(nesne, { e: { f: 1 } });
   assert.deepEqual(gizlenen, ['a', 'c']);
@@ -125,7 +125,7 @@ test('DG5 JSON bicimi; sir yoksa metin bayt bayt ayni', () => {
   // AWX extra_vars'i nesne olarak da dondurebilir.
   assert.deepEqual(sablonDegiskenAlanlari({ a: 1, token: 't' }), {
     variables: '{\n  "a": 1\n}',
-    hiddenVariables: ['token'],
+    hiddenVariables: ['token']
   });
 });
 
@@ -135,14 +135,14 @@ test('DG6 cok satirli blok, yorum, akis bicimi, bos girdi', () => {
     '  sqlcmd -S db.example \\',
     `    -P ${PAROLA}`,
     '  echo bitti',
-    'kalan: 1',
+    'kalan: 1'
   ].join('\n');
   // `-P <parola>` desenlerde yok: blok kalir (bilinen sinir; adi sir olmayan serbest metin).
   assert.equal(awxDegiskenleriniAyikla(blok).gizlenen.length, 0);
   const blok2 = [
     'betik: |',
     `  curl -H "Authorization: Bearer ${BELIRTEC}" https://x.example`,
-    'kalan: 1',
+    'kalan: 1'
   ].join('\n');
   assert.deepEqual(awxDegiskenleriniAyikla(blok2), { metin: 'kalan: 1', gizlenen: ['betik'] });
   const bayrak = ['betik: |', `  arac --password ${PAROLA} --hedef x`, 'kalan: 1'].join('\n');
@@ -160,7 +160,7 @@ test('DG6 cok satirli blok, yorum, akis bicimi, bos girdi', () => {
   // Tirnakli anahtar.
   assert.deepEqual(awxDegiskenleriniAyikla(`"db_password": x\n'ad': y`), {
     metin: "'ad': y",
-    gizlenen: ['db_password'],
+    gizlenen: ['db_password']
   });
 });
 
@@ -170,10 +170,15 @@ function sahteAwx(sablonlar) {
     const u = new URL(req.url, 'http://x');
     res.setHeader('Content-Type', 'application/json');
     const m = /\/job_templates\/(\d+)\/(survey_spec\/)?$/.exec(u.pathname);
-    if (m && m[2]) return res.end(JSON.stringify({ spec: [] }));
-    if (m) return res.end(JSON.stringify(sablonlar.find((t) => t.id === Number(m[1])) || {}));
-    if (/\/job_templates\/$/.test(u.pathname))
+    if (m && m[2]) {
+      return res.end(JSON.stringify({ spec: [] }));
+    }
+    if (m) {
+      return res.end(JSON.stringify(sablonlar.find((t) => t.id === Number(m[1])) || {}));
+    }
+    if (/\/job_templates\/$/.test(u.pathname)) {
       return res.end(JSON.stringify({ count: sablonlar.length, next: null, results: sablonlar }));
+    }
     res.end(JSON.stringify({ results: [], count: 0, next: null }));
   });
   return new Promise((coz) => srv.listen(0, '127.0.0.1', () => coz(srv)));
@@ -185,10 +190,10 @@ test('DG7 runner sablon listesi arindirilmis degisken dondurur', async () => {
       id: 11,
       name: 'Sirli',
       playbook: 'a.yml',
-      extra_vars: `ortam: qa\ndb_conn: "Server=db.example;PWD=${PAROLA}"\nops_token: ${BELIRTEC}`,
+      extra_vars: `ortam: qa\ndb_conn: "Server=db.example;PWD=${PAROLA}"\nops_token: ${BELIRTEC}`
     },
     { id: 12, name: 'Temiz', playbook: 'b.yml', extra_vars: 'ortam: test' },
-    { id: 13, name: 'Bos', playbook: 'c.yml', extra_vars: '' },
+    { id: 13, name: 'Bos', playbook: 'c.yml', extra_vars: '' }
   ];
   const srv = await sahteAwx(sablonlar);
   const onceki = { ...process.env };
@@ -210,8 +215,11 @@ test('DG7 runner sablon listesi arindirilmis degisken dondurur', async () => {
     assert.equal(liste.find((t) => t.id === 13).variables, '');
   } finally {
     for (const k of ['AWX_9_URL', 'AWX_9_TOKEN', 'AWX_9_NAME']) {
-      if (onceki[k] === undefined) delete process.env[k];
-      else process.env[k] = onceki[k];
+      if (onceki[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = onceki[k];
+      }
     }
     await new Promise((coz) => srv.close(coz));
   }
@@ -229,7 +237,7 @@ test('DG8 runner ham extra_vars`i arindirmadan yanita koymaz', () => {
     .map((s, i) => [i + 1, s])
     .filter(
       ([, s]) =>
-        !/^\s*(\/\/|\*)/.test(s) && /\b(t|detail|tpl|template|sablon)\??\.extra_vars\b/.test(s),
+        !/^\s*(\/\/|\*)/.test(s) && /\b(t|detail|tpl|template|sablon)\??\.extra_vars\b/.test(s)
     );
   // Sunucu ICI tek okuma: Smart metadata sablon baglami (tarayiciya donmez).
   // (Prettier gereksiz parantezi kaldirir: `String((t?.extra_vars) || '')` -> `String(t?.extra_vars || '')`.)
@@ -239,7 +247,7 @@ test('DG8 runner ham extra_vars`i arindirmadan yanita koymaz', () => {
     .filter(
       ([, s]) =>
         !/(awxDegiskenleriniAyikla|sablonDegiskenAlanlari)\((\w+)\.extra_vars\)/.test(s) &&
-        !IC.test(s),
+        !IC.test(s)
     )
     .map(([n, s]) => `${n}: ${s.trim()}`);
   assert.deepEqual(arindirmasiz, []);
@@ -247,13 +255,13 @@ test('DG8 runner ham extra_vars`i arindirmadan yanita koymaz', () => {
   // kalmasin: okuma sayisi tabani ve sablon listesinin arindirdigi ayrica aranir.
   assert.ok(
     okuyan.length >= 4,
-    `extra_vars okumasi az bulundu (${okuyan.length}) - desen bayatlamis olabilir`,
+    `extra_vars okumasi az bulundu (${okuyan.length}) - desen bayatlamis olabilir`
   );
   const liste = satirlar.join('\n').match(/function sablonListesi\([\s\S]*?\n\}/)?.[0] || '';
   assert.match(
     liste,
     /\.\.\.sablonDegiskenAlanlari\(t\.extra_vars\),/,
-    'sablon listesi arindirmiyor',
+    'sablon listesi arindirmiyor'
   );
 });
 
@@ -263,7 +271,7 @@ test('DG9 YAML akis nesnesi liste ogesi ({ password: ... }) ust blogu cikarir', 
     'ortam: qa',
     'hesaplar:',
     `  - { user: 'app', password: '${PAROLA}' }`,
-    'surum: 2',
+    'surum: 2'
   ].join('\n');
   const r = awxDegiskenleriniAyikla(ham);
   assert.deepEqual(r.gizlenen, ['hesaplar']);
@@ -277,7 +285,7 @@ test('DG10 Basic base64 ve kabuk/export env atamasi yakalanir', () => {
     'ortam: test',
     `yetki_basligi: "Basic ${Buffer.from(`user:${PAROLA}`).toString('base64')}"`,
     `komut: "export PGPASSWORD=${PAROLA} && psql"`,
-    'acik_alan: "merhaba"',
+    'acik_alan: "merhaba"'
   ].join('\n');
   const r = awxDegiskenleriniAyikla(ham);
   assert.deepEqual(r.gizlenen, ['yetki_basligi', 'komut']);

@@ -12,7 +12,7 @@ import {
   type Sh360Ayrinti,
   type Sh360Ozet,
   type Sh360Sonuc,
-  type ShRetireSonuc,
+  type ShRetireSonuc
 } from '@/api/serverHubApi';
 import { fmtNumber } from '@/utils/datetime';
 import { toast } from '@/hooks/useToast';
@@ -38,7 +38,7 @@ import {
   ortamRozeti,
   u360Say,
   u360Suz,
-  type U360Hizli,
+  type U360Hizli
 } from './uygulama360';
 
 const MUTED: React.CSSProperties = { color: 'var(--text-muted)' };
@@ -54,7 +54,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
     anahtar: string,
     baslik: string,
     aciklama: string,
-    f: (u: Sh360Ozet) => number | null,
+    f: (u: Sh360Ozet) => number | null
   ) =>
     ek({
       anahtar,
@@ -66,7 +66,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
       hucre: (u) => {
         const v = f(u);
         return v == null ? <Bos /> : <span className="tabular-nums">{fmtNumber(v)}</span>;
-      },
+      }
     });
   return [
     {
@@ -83,7 +83,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
             {u.sunucuSayisi} sunucu · {u.kopyaSayisi} kopya · JBoss {u.nesiller.join('/')}
           </div>
         </div>
-      ),
+      )
     },
     {
       anahtar: 'ortamlar',
@@ -98,7 +98,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
             <Rozet key={o.ortam} {...ortamRozeti(o)} />
           ))}
         </div>
-      ),
+      )
     },
     {
       anahtar: 'etiket',
@@ -107,7 +107,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
       suzgec: 'secim',
       secenekler: [
         { deger: 'KESIN', etiket: 'kesin' },
-        { deger: 'SUPHELI', etiket: 'şüpheli' },
+        { deger: 'SUPHELI', etiket: 'şüpheli' }
       ],
       deger: (u) => u.etiket?.seviye ?? null,
       hucre: (u) =>
@@ -120,7 +120,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
           </div>
         ) : (
           <Bos />
-        ),
+        )
     },
     {
       anahtar: 'risk',
@@ -141,7 +141,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
           </span>
         ) : (
           <Bos />
-        ),
+        )
     },
     {
       anahtar: 'ocp',
@@ -170,7 +170,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
           </div>
         ) : (
           <span style={MUTED}>{ocpOkunamadi ? 'okunamadı' : '—'}</span>
-        ),
+        )
     },
     {
       anahtar: 'retirement',
@@ -195,7 +195,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
           </div>
         ) : (
           <Bos />
-        ),
+        )
     },
     ek({
       anahtar: 'nesil',
@@ -203,7 +203,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
       aciklama: 'Kopyaların JBoss nesilleri (7, 8).',
       suzgec: 'secim',
       deger: (u) => u.nesiller.map(String),
-      hucre: (u) => u.nesiller.join(' / '),
+      hucre: (u) => u.nesiller.join(' / ')
     }),
     ek({
       anahtar: 'tier',
@@ -211,7 +211,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
       aciklama: 'MWAppsInventory tier.',
       suzgec: 'secim',
       deger: (u) => u.tier,
-      hucre: (u) => (u.tier.length ? u.tier.join(' / ') : <Bos />),
+      hucre: (u) => (u.tier.length ? u.tier.join(' / ') : <Bos />)
     }),
     sayi('sunucu', 'Sunucu', 'Kopyaların bulunduğu sunucu sayısı.', (u) => u.sunucuSayisi),
     sayi('kapali', 'Kapalı', 'Kapalı kopya (ölçülemeyen sayılmaz).', (u) => u.kapali),
@@ -219,31 +219,31 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
       'olculemeyen',
       'Ölçülemeyen',
       'Çalışması ölçülemeyen kopya (hidepid / ps körlüğü).',
-      (u) => u.olculemeyen,
+      (u) => u.olculemeyen
     ),
     sayi(
       'autostart',
       'Auto-start uyumsuz',
       'Çalışıyor + auto-start kapalı ya da kapalı + auto-start açık kopya.',
-      (u) => u.autostartUyumsuz,
+      (u) => u.autostartUyumsuz
     ),
     sayi(
       'kopyaTutarsiz',
       'Kopyalardan farklı',
       'Aynı ortamdaki eşlenik kopyalardan sapan kopya.',
-      (u) => u.kopyaTutarsiz,
+      (u) => u.kopyaTutarsiz
     ),
     sayi(
       'kalinti',
       'Prod’da yok',
       'Prod’da çalışan kopyası olmayan uygulamanın çalışan non-prod kopyası.',
-      (u) => u.kalinti,
+      (u) => u.kalinti
     ),
     sayi(
       'ear',
       'EAR',
       'Kopyalara bağlı EAR sayısı (Uygulama Envanteri). Boş: EAR verisi yok.',
-      (u) => u.ear?.sayi ?? null,
+      (u) => u.ear?.sayi ?? null
     ),
     sayi('war', 'WAR', 'Bağlı EAR’lardaki WAR toplamı.', (u) => u.ear?.war ?? null),
     ek({
@@ -253,7 +253,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
       suzgec: 'secim',
       secenekler: Object.entries(DEPLOYMENT_METNI).map(([deger, etiket]) => ({ deger, etiket })),
       deger: (u) => u.deployment,
-      hucre: (u) => (u.deployment ? DEPLOYMENT_METNI[u.deployment] : <Bos />),
+      hucre: (u) => (u.deployment ? DEPLOYMENT_METNI[u.deployment] : <Bos />)
     }),
     ek({
       anahtar: 'trafik',
@@ -263,22 +263,22 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
       suzgec: 'secim',
       secenekler: ['ACTIVE', 'NO_RECENT_TRAFFIC', 'OLCULEMEDI'].map((d) => ({
         deger: d,
-        etiket: TRAFIK_METNI[d],
+        etiket: TRAFIK_METNI[d]
       })),
       deger: (u) => u.trafik,
-      hucre: (u) => TRAFIK_METNI[u.trafik] || u.trafik,
+      hucre: (u) => TRAFIK_METNI[u.trafik] || u.trafik
     }),
     sayi(
       'istek',
       'JBoss istek (7 gün)',
       'Ölçülen vhost’ların 7 günlük istek toplamı (hc hariç).',
-      (u) => u.istek7g,
+      (u) => u.istek7g
     ),
     sayi(
       'ocpIstek',
       'OpenShift istek',
       'Dynatrace isteği (ortam grubu başına bir kez).',
-      (u) => u.ocp?.istek ?? null,
+      (u) => u.ocp?.istek ?? null
     ),
     ek({
       anahtar: 'kurallar',
@@ -291,7 +291,7 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
           <span className="font-mono text-[11px]">{u.etiket.kurallar.join(' ')}</span>
         ) : (
           <Bos />
-        ),
+        )
     }),
     ek({
       anahtar: 'sonTarama',
@@ -300,14 +300,14 @@ function kolonlarOf(ayrintili: boolean, ocpOkunamadi: boolean): EarKolon<Sh360Oz
       suzgec: 'tarih',
       sirala: true,
       deger: (u) => u.sonTarama,
-      hucre: (u) => u.sonTarama || <Bos />,
+      hucre: (u) => u.sonTarama || <Bos />
     }),
     sayi(
       'bayat',
       'Bayat kopya',
       'Taraması bayat sunucudaki kopya: karar vermez.',
-      (u) => u.bayatKopya,
-    ),
+      (u) => u.bayatKopya
+    )
   ];
 }
 
@@ -328,7 +328,7 @@ function UygulamaAyrinti({
   anahtar,
   ocpOkunamadi,
   onListeYenile,
-  onRetirementAc,
+  onRetirementAc
 }: {
   anahtar: string;
   ocpOkunamadi: boolean;
@@ -345,37 +345,49 @@ function UygulamaAyrinti({
       setHata('');
       try {
         const r = await serverHubApi.uygulama360(anahtar);
-        if (!alive()) return;
-        if (r.ok && r.uygulama) setD(r.uygulama);
-        else {
+        if (!alive()) {
+          return;
+        }
+        if (r.ok && r.uygulama) {
+          setD(r.uygulama);
+        } else {
           setHata(r.message || 'Uygulama ayrıntısı okunamadı.');
           // 409: uygulama artık listede yok (tarama değişti) — liste de tazelensin.
-          if (r._httpStatus === 409) onListeYenile();
+          if (r._httpStatus === 409) {
+            onListeYenile();
+          }
         }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [anahtar, tazele],
+    [anahtar, tazele]
   );
   // Sunucu paneli etiket verisini ister; yalnız bir sunucu açılınca indirilir.
   const retireYukle = useCallback(async (fresh = false) => {
     try {
       const r = await serverHubApi.retireEtiketleri(fresh);
-      if (r.ok) setRetire(r);
-      else toast.error(r.message || 'Retirement etiketleri alınamadı.');
+      if (r.ok) {
+        setRetire(r);
+      } else {
+        toast.error(r.message || 'Retirement etiketleri alınamadı.');
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (host && !retire && alive()) await retireYukle();
+      if (host && !retire && alive()) {
+        await retireYukle();
+      }
     },
-    [host, retire, retireYukle],
+    [host, retire, retireYukle]
   );
 
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         title="Uygulama ayrıntısı okunamadı"
@@ -384,15 +396,17 @@ function UygulamaAyrinti({
         compact
       />
     );
-  if (!d)
+  }
+  if (!d) {
     return (
       <div className="text-xs py-3" style={MUTED}>
         yükleniyor…
       </div>
     );
+  }
   const ocpAd = d.kopyalar.find((k) => k.capraz?.ocp)?.capraz?.ocp?.ad || null;
   const celiskiler = d.kopyalar.flatMap((k) =>
-    (k.capraz?.celiski || []).map((c) => ({ ...c, host: k.host })),
+    (k.capraz?.celiski || []).map((c) => ({ ...c, host: k.host }))
   );
   return (
     <div className="space-y-3" data-testid="uygulama-360-ayrinti">
@@ -422,7 +436,7 @@ function UygulamaAyrinti({
                   className="text-left rounded-lg border px-2 py-1.5 min-w-[12rem]"
                   style={{
                     borderColor: host === c.host ? 'var(--accent)' : 'var(--border-subtle)',
-                    background: 'var(--bg-surface)',
+                    background: 'var(--bg-surface)'
                   }}
                 >
                   <span className="block text-[11px] font-mono font-semibold">{c.host}</span>
@@ -533,7 +547,7 @@ function UygulamaAyrinti({
                     ? 'JVM çalışıyor'
                     : n === 'autostart'
                       ? 'auto-start açık'
-                      : 'paket diskte',
+                      : 'paket diskte'
                 )
                 .join(', ')}
             </div>
@@ -545,7 +559,7 @@ function UygulamaAyrinti({
 }
 
 export default function Uygulama360Tab({
-  onRetirementAc,
+  onRetirementAc
 }: {
   onRetirementAc?: (uygulama: string, not: string) => void;
 }) {
@@ -569,7 +583,9 @@ export default function Uygulama360Tab({
       if (r.ok) {
         setVeri(r);
         setHata('');
-      } else setHata(r.message || 'Uygulama 360 okunamadı.');
+      } else {
+        setHata(r.message || 'Uygulama 360 okunamadı.');
+      }
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
     } finally {
@@ -577,7 +593,9 @@ export default function Uygulama360Tab({
     }
   }, []);
   useAsyncEffect(async () => {
-    if (gorunur && !veri && !hata) await yukle();
+    if (gorunur && !veri && !hata) {
+      await yukle();
+    }
   }, [gorunur, veri, hata, yukle]);
   const liste = useMemo(() => veri?.uygulamalar || [], [veri]);
   const satirlar = useMemo(() => u360Suz(liste, hizli), [liste, hizli]);
@@ -594,7 +612,7 @@ export default function Uygulama360Tab({
     }
   };
 
-  if (!veri && hata)
+  if (!veri && hata) {
     return (
       <LoadError
         title="Uygulama 360 okunamadı"
@@ -603,17 +621,19 @@ export default function Uygulama360Tab({
         retrying={yuk}
       />
     );
-  if (!veri)
+  }
+  if (!veri) {
     return (
       <div className="py-10 flex justify-center">
         <LoadingLogo />
       </div>
     );
+  }
   const okunamayan = [
     veri.capraz?.ocp.okunamadi && 'OpenShift envanteri (OpenShift kolonu “okunamadı” yazar)',
     veri.capraz?.kullanim.okunamadi && 'Dynatrace kullanımı (OpenShift isteği ölçülemedi)',
     veri.capraz?.retirement.okunamadi && 'Retirement kayıtları (Retirement kolonu boş)',
-    veri.ear?.okunamadi && 'Uygulama Envanteri (EAR / WAR / Deployment boş)',
+    veri.ear?.okunamadi && 'Uygulama Envanteri (EAR / WAR / Deployment boş)'
   ].filter(Boolean);
   return (
     <div className="space-y-3" data-testid="uygulama-360">
@@ -628,7 +648,7 @@ export default function Uygulama360Tab({
           style={{
             borderColor: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            color: 'var(--status-warning-text)',
+            color: 'var(--status-warning-text)'
           }}
         >
           Okunamayan kaynak: {okunamayan.join(', ')}. Bu kaynağa dayanan sütunlar “temiz” demek
@@ -656,7 +676,7 @@ export default function Uygulama360Tab({
                 className="px-2.5 py-1 rounded-lg border"
                 style={{
                   borderColor: hizli === h.id ? 'var(--accent)' : 'var(--border-subtle)',
-                  background: hizli === h.id ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                  background: hizli === h.id ? 'var(--bg-elevated)' : 'var(--bg-surface)'
                 }}
               >
                 {h.etiket} <b className="tabular-nums">{fmtNumber(sayilar[h.id])}</b>

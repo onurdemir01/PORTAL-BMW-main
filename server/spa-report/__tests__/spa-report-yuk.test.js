@@ -26,7 +26,7 @@ function sahteModul(rel, exportsObj) {
     loaded: true,
     exports: exportsObj,
     children: [],
-    paths: [],
+    paths: []
   };
 }
 
@@ -40,14 +40,21 @@ async function query(text) {
   const t = String(text);
   SORGULAR.push(t);
   const rs = (recordset) => ({ recordset });
-  if (t.includes("OBJECT_ID('dbo.Nginx_Spa_Traffic')")) return rs([{ trf: 1, fs: DB.fs }]);
+  if (t.includes("OBJECT_ID('dbo.Nginx_Spa_Traffic')")) {
+    return rs([{ trf: 1, fs: DB.fs }]);
+  }
   if (t.includes('FROM dbo.Nginx_Spa_Traffic')) {
-    if (!DB.fs && /first_seen/.test(t.replace(/AS first_seen/g, '')))
+    if (!DB.fs && /first_seen/.test(t.replace(/AS first_seen/g, ''))) {
       throw new Error("Invalid column name 'first_seen'.");
+    }
     return rs(DB.trafik);
   }
-  if (t.includes('MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit')) return rs([{ d: GUN }]);
-  if (t.includes('FROM dbo.Nginx_Config_Audit')) return rs(DB.config);
+  if (t.includes('MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit')) {
+    return rs([{ d: GUN }]);
+  }
+  if (t.includes('FROM dbo.Nginx_Config_Audit')) {
+    return rs(DB.config);
+  }
   return rs([]);
 }
 sahteModul('inventory/mssql.cjs', { query, sql: new Proxy({}, { get: () => () => 'tip' }) });
@@ -63,7 +70,7 @@ const CFG = (host, o = {}) => ({
   location_path: '/kart/',
   host,
   vhost: 'GLOMO-PROD',
-  ...o,
+  ...o
 });
 const LOAD = (host, o = {}) => ({
   host,
@@ -79,7 +86,7 @@ const LOAD = (host, o = {}) => ({
   error: null,
   first_seen: TAM,
   scan_date: GUN,
-  ...o,
+  ...o
 });
 const LOADERR = (host, vhost) => ({
   ...LOAD(host),
@@ -91,7 +98,7 @@ const LOADERR = (host, vhost) => ({
   req_7d: null,
   hc_24h: null,
   error: 'log www ile okunamiyor: /web_log/glomo.log',
-  first_seen: null,
+  first_seen: null
 });
 
 async function rapor(db) {
@@ -108,7 +115,7 @@ const IKI = [CFG('H1'), CFG('H2')];
 test('AY1 gunluk rotasyon (~3 gun, sampled=0) emekli adayi suzgecine GIRMEZ', async () => {
   const r = await rapor({
     config: IKI,
-    trafik: [LOAD('H1', { first_seen: ROT3 }), LOAD('H2', { first_seen: ROT3 })],
+    trafik: [LOAD('H1', { first_seen: ROT3 }), LOAD('H2', { first_seen: ROT3 })]
   });
   const t = r.rows[0].traffic;
   assert.equal(t.state, 'unknown', '3 gunluk olcum "yuk almiyor" gosterildi');
@@ -123,7 +130,7 @@ test('AY2 tam pencere + her mirror olculdu + istek yok -> idle (emekli adayi)', 
   assert.equal(emekliAdayi(r).length, 1);
   const yuk = await rapor({
     config: IKI,
-    trafik: [LOAD('H1', { first_seen: ROT3, req_7d: 3 }), LOAD('H2')],
+    trafik: [LOAD('H1', { first_seen: ROT3, req_7d: 3 }), LOAD('H2')]
   });
   assert.equal(yuk.rows[0].traffic.state, 'active');
   assert.equal(yuk.rows[0].traffic.req7, 3);
@@ -143,7 +150,7 @@ test('AY4 first_seen kolonu YOK: sorgu dusmez ve "yuk almiyor" denmez', async ()
   const r = await rapor({
     config: IKI,
     fs: null,
-    trafik: [LOAD('H1', { first_seen: null }), LOAD('H2', { first_seen: null })],
+    trafik: [LOAD('H1', { first_seen: null }), LOAD('H2', { first_seen: null })]
   });
   assert.equal(r.trafficReady, true, 'kolon yokken trafik sorgusu dustu');
   assert.equal(r.rows[0].traffic.state, 'unknown');
@@ -155,14 +162,14 @@ test('AY6 tanim sunuculari rapor satiriyla AYNI normalizasyonla bulunur (bosluk 
   // anahtarla tutulsaydi bulunamaz, H2'nin satirsizligi gorulmez ve 0 "idle" olurdu.
   const cfg = [
     CFG('H1', { service: ' glomo', env: 'prod ' }),
-    CFG('H2', { service: 'Glomo', location_path: '/kart/ ' }),
+    CFG('H2', { service: 'Glomo', location_path: '/kart/ ' })
   ];
   const r = await rapor({ config: cfg, trafik: [LOAD('H1')] });
   assert.equal(r.rows.length, 1);
   assert.equal(
     r.rows[0].traffic.state,
     'unknown',
-    'tanim sunuculari kayboldu: satirsiz mirror gorulmedi',
+    'tanim sunuculari kayboldu: satirsiz mirror gorulmedi'
   );
   assert.equal(r.rows[0].traffic.missingHosts, 1);
 });
@@ -171,9 +178,9 @@ test('AY5 host kipi satirlari ve kovalar rapora yazilmaz, "olcum var" saymaz', a
   const hk = [
     {
       ...LOAD('H1', { service: null, env: null, location: '@kart.irp.local', req_7d: 900 }),
-      vhost: 'kart-app-v1-kart-prod',
+      vhost: 'kart-app-v1-kart-prod'
     },
-    { ...LOAD('H1', { service: null, env: null, location: '@_', req_7d: 240 }), vhost: '_' },
+    { ...LOAD('H1', { service: null, env: null, location: '@_', req_7d: 240 }), vhost: '_' }
   ];
   const yalniz = await rapor({ config: [CFG('H1')], trafik: hk });
   assert.equal(yalniz.trafficReady, false, 'host kipi satiri "yuk olcumu var" sayildi');
@@ -182,7 +189,7 @@ test('AY5 host kipi satirlari ve kovalar rapora yazilmaz, "olcum var" saymaz', a
   assert.equal(karisik.rows[0].traffic.state, 'idle');
   assert.equal(karisik.rows[0].traffic.req7, 0);
   const trf = SORGULAR.find(
-    (s) => s.includes('FROM dbo.Nginx_Spa_Traffic') && s.includes('req_7d'),
+    (s) => s.includes('FROM dbo.Nginx_Spa_Traffic') && s.includes('req_7d')
   );
   assert.match(trf, /location NOT LIKE '@%'/, 'host kipi satirlari SQL de suzulmuyor');
   assert.match(trf, /scan_date, 23\) AS scan_date/);

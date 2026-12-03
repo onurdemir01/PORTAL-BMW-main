@@ -15,7 +15,7 @@ import {
   ArrowPathIcon,
   ArrowDownTrayIcon,
   ClockIcon,
-  Cog6ToothIcon,
+  Cog6ToothIcon
 } from '@heroicons/react/24/outline';
 import {
   opsxApi,
@@ -34,7 +34,7 @@ import {
   type WasTarget,
   type WasOperation,
   type WasRunResult,
-  type WasRunStatus,
+  type WasRunStatus
 } from '@/api/opsxApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -102,7 +102,7 @@ const STEP_TITLES: Record<Step, string> = {
   ocp_operation: 'İşlem Seçimi',
   ocp_cluster: 'Cluster Seçimi',
   ocp_pods: 'Pod Seçimi',
-  done: 'İşlem Başlatıldı',
+  done: 'İşlem Başlatıldı'
 };
 
 const DUMP_OPERATIONS = new Set(['threaddump', 'heapdump']);
@@ -117,9 +117,15 @@ const POD_SELECT_OPERATIONS = new Set(['threaddump', 'heapdump', 'poddelete']);
 // POST /api/opsx/run'da yeniden doğrulanır. Her ön-dolum alanı ilk kullanımda TÜKETİLİR: kullanıcı
 // "← Geri" ile döndüğünde aynı otomatik seçim tekrar devreye girip onu ileri itmez.
 function ilkAdim(os: ReturnType<typeof opsxOnSecimOku>['onSecim']): Step {
-  if (!os) return 'platform';
-  if (os.platform === 'jboss') return 'legacy_app';
-  if (os.platform === 'was') return 'was_app';
+  if (!os) {
+    return 'platform';
+  }
+  if (os.platform === 'jboss') {
+    return 'legacy_app';
+  }
+  if (os.platform === 'was') {
+    return 'was_app';
+  }
   return 'ocp_target';
 }
 
@@ -134,19 +140,21 @@ const OpsXWizardPage: React.FC = () => {
   const [jbossOnSecim, setJbossOnSecim] = useState<{ app: string; otomatik: boolean } | null>(() =>
     ilkOnSecim.onSecim?.platform === 'jboss'
       ? { app: ilkOnSecim.onSecim.app, otomatik: true }
-      : null,
+      : null
   );
   const [wasOnApp, setWasOnApp] = useState<string | null>(() =>
-    ilkOnSecim.onSecim?.platform === 'was' ? ilkOnSecim.onSecim.app : null,
+    ilkOnSecim.onSecim?.platform === 'was' ? ilkOnSecim.onSecim.app : null
   );
   const [ocpOnSecim, setOcpOnSecim] = useState<OcpHedef | null>(() => {
     const os = ilkOnSecim.onSecim;
-    if (os?.platform !== 'ocp') return null;
+    if (os?.platform !== 'ocp') {
+      return null;
+    }
     const { app, env, tenant, namespace } = os;
     return { app, env, tenant, namespace };
   });
   const [ocpOnCluster, setOcpOnCluster] = useState<string | null>(() =>
-    ilkOnSecim.onSecim?.platform === 'ocp' ? ilkOnSecim.onSecim.cluster || null : null,
+    ilkOnSecim.onSecim?.platform === 'ocp' ? ilkOnSecim.onSecim.cluster || null : null
   );
   // Yapilandirma dugmesi YALNIZCA adminlere gorunur. Bu KOZMETIK bir kapi:
   // /api/opsx/smart-config uclari ayrica requireAdmin tasir (bkz. server/opsx/index.cjs),
@@ -155,7 +163,7 @@ const OpsXWizardPage: React.FC = () => {
   const [smartConfigOpen, setSmartConfigOpen] = useState(false);
   const [step, setStep] = useState<Step>(() => ilkAdim(ilkOnSecim.onSecim));
   const [platform, setPlatform] = useState<OpsxPlatform | null>(() =>
-    !ilkOnSecim.onSecim ? null : ilkOnSecim.onSecim.platform === 'ocp' ? 'openshift' : 'legacy',
+    !ilkOnSecim.onSecim ? null : ilkOnSecim.onSecim.platform === 'ocp' ? 'openshift' : 'legacy'
   );
   const [app, setApp] = useState('');
   const [jbossVersions, setJbossVersions] = useState<string[]>([]);
@@ -184,8 +192,9 @@ const OpsXWizardPage: React.FC = () => {
   // Smart talebi acildiysa sagdaki "Taleplerim" paneline haber ver (2026-10-12): panel Outlet disinda
   // mount edilir ve kendiliginden yeni talebi ogrenemez.
   useEffect(() => {
-    if (result && 'pendingApproval' in result && result.pendingApproval)
+    if (result && 'pendingApproval' in result && result.pendingApproval) {
       window.dispatchEvent(new CustomEvent('portal:smart-ticket-created'));
+    }
   }, [result]);
   const [trackedJobId, setTrackedJobId] = useState<string | null>(null);
   // Dump akışı restart/stop/start'tan FARKLI: iş bitince indirilecek bir dosya üretir.
@@ -196,29 +205,38 @@ const OpsXWizardPage: React.FC = () => {
   const [dumpStatus, setDumpStatus] = useState<OpsxDumpStatus | null>(null);
   // Pod silme (2026-09-18): ayri durum ucu, pod basina Silindi / Bulunamadi / Hata
   const [podDeleteJob, setPodDeleteJob] = useState<{ awxServerId: number; jobId: number } | null>(
-    null,
+    null
   );
   const [podDeleteStatus, setPodDeleteStatus] = useState<OpsxPodDeleteStatus | null>(null);
   const [podDeleteMode, setPodDeleteMode] = useState(false);
   useEffect(() => {
-    if (!podDeleteJob) return;
+    if (!podDeleteJob) {
+      return;
+    }
     let cancelled = false;
     const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
     const tick = async () => {
       try {
         const r = await opsxApi.podDeleteStatus(podDeleteJob.awxServerId, podDeleteJob.jobId);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setPodDeleteStatus(r);
-        if (r.ok && TERMINAL.has(r.status)) return;
+        if (r.ok && TERMINAL.has(r.status)) {
+          return;
+        }
       } catch (e) {
-        if (!cancelled)
+        if (!cancelled) {
           setPodDeleteStatus({
             ok: false,
             status: 'unknown',
-            message: e instanceof Error ? e.message : String(e),
+            message: e instanceof Error ? e.message : String(e)
           });
+        }
       }
-      if (!cancelled) timer = window.setTimeout(tick, 5000);
+      if (!cancelled) {
+        timer = window.setTimeout(tick, 5000);
+      }
     };
     let timer = window.setTimeout(tick, 3000);
     return () => {
@@ -296,7 +314,7 @@ const OpsXWizardPage: React.FC = () => {
     talepSonu,
     sifirla: talepSonuSifirla,
     sonDurum: talepDurumu,
-    sonDurumAlindiMs: talepDurumuAlindiMs,
+    sonDurumAlindiMs: talepDurumuAlindiMs
   } = useOnaySonrasiTakip(bekleyenTalep, ({ jobId, awxServerId }) => {
     setResult((onceki) =>
       onceki
@@ -305,23 +323,27 @@ const OpsXWizardPage: React.FC = () => {
             pendingApproval: false,
             jobId,
             awxServerId,
-            status: 'pending',
+            status: 'pending'
           } as typeof onceki)
-        : onceki,
+        : onceki
     );
-    if (podDeleteMode) setPodDeleteJob({ awxServerId, jobId });
+    if (podDeleteMode) {
+      setPodDeleteJob({ awxServerId, jobId });
+    }
     const id = addJob({
       title: `OpsX #${jobId}`,
-      fetchStatus: () => opsxApi.jobStatus(awxServerId, jobId),
+      fetchStatus: () => opsxApi.jobStatus(awxServerId, jobId)
     });
     setTrackedJobId(id);
   });
 
   function trackJob(r: OpsxRunResult | OpsxDumpLaunchResult) {
-    if (r.jobId == null) return;
+    if (r.jobId == null) {
+      return;
+    }
     const id = addJob({
       title: `OpsX #${r.jobId}`,
-      fetchStatus: () => opsxApi.jobStatus(r.awxServerId, r.jobId as number),
+      fetchStatus: () => opsxApi.jobStatus(r.awxServerId, r.jobId as number)
     });
     setTrackedJobId(id);
   }
@@ -330,7 +352,9 @@ const OpsXWizardPage: React.FC = () => {
   // Genel AWX log takibinden (trackJob/JobTrackerContext) BAĞIMSIZ — o sadece stdout
   // gösterir, bu ise set_stats'tan gelen yapılandırılmış sonucu (dosya hazır mı?) okur.
   useEffect(() => {
-    if (!dumpJob) return;
+    if (!dumpJob) {
+      return;
+    }
     let cancelled = false;
     let timer: number | undefined;
     const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
@@ -338,20 +362,26 @@ const OpsXWizardPage: React.FC = () => {
     async function tick() {
       try {
         const r = await opsxApi.dumpStatus(dumpJob!.awxServerId, dumpJob!.jobId);
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         setDumpStatus(r);
         if (!TERMINAL.has(r.status)) {
           timer = window.setTimeout(tick, 3000);
         }
       } catch {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         timer = window.setTimeout(tick, 5000);
       }
     }
     void tick();
     return () => {
       cancelled = true;
-      if (timer) window.clearTimeout(timer);
+      if (timer) {
+        window.clearTimeout(timer);
+      }
     };
   }, [dumpJob]);
 
@@ -390,7 +420,9 @@ const OpsXWizardPage: React.FC = () => {
 
   function back() {
     const target = backTargetFor(step);
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     setError(null);
     if (target === 'platform') {
       restart();
@@ -405,9 +437,11 @@ const OpsXWizardPage: React.FC = () => {
   // islem (su an SADECE restart aktif).
   async function runLegacy(
     operation: OpsxOperation,
-    serverConfigMap?: Record<string, OpsxServerConfigSelection[]>,
+    serverConfigMap?: Record<string, OpsxServerConfigSelection[]>
   ) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -418,7 +452,7 @@ const OpsXWizardPage: React.FC = () => {
         operation,
         hosts,
         hostMajors,
-        serverConfigMap,
+        serverConfigMap
       });
       // safeJson() 4xx/5xx'te reddetmez (bkz. src/api/http.ts) — backend'in ok:false +
       // message ile döndüğü hatalar burada AÇIKÇA kontrol edilmezse kullanıcıya "İşlem
@@ -444,7 +478,9 @@ const OpsXWizardPage: React.FC = () => {
   // {HOST: [pid,...]} eşlemesi — aynı uygulamaya ait bir host'ta birden fazla JVM varsa
   // birden fazla PID seçilmiş olabilir.
   async function runLegacyDump(dumpType: OpsxDumpType, pidMap: Record<string, OpsxPidSelection[]>) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -492,9 +528,11 @@ const OpsXWizardPage: React.FC = () => {
       title: `OpsX WAS ${label} #${jobId}`,
       fetchStatus: async () => {
         const s = await opsxWasApi.runStatus(awxServerId, jobId);
-        if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+        if (!s.ok) {
+          throw new Error(s.message || 'Durum okunamadı.');
+        }
         return { status: s.status, output: s.output || '', result: s.result ? s : undefined };
-      },
+      }
     });
     setTrackedJobId(id);
   }
@@ -502,8 +540,12 @@ const OpsXWizardPage: React.FC = () => {
   // WAS: TEK sunucu + TEK JVM. Sunucu; onayı, JVM adını, keşfin sahibini/yaşını (≤15 dk),
   // ölçülen durumu ve kilidi YENİDEN doğrular — bu fonksiyon yalnız gövdeyi kurar.
   async function runWas(v: { confirmed: boolean; confirmText: string; ackWarnings: boolean }) {
-    if (!wasSel || !wasTarget || !wasOperation || !wasDiscovery) return;
-    if (busyRef.current) return;
+    if (!wasSel || !wasTarget || !wasOperation || !wasDiscovery) {
+      return;
+    }
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -520,7 +562,7 @@ const OpsXWizardPage: React.FC = () => {
         confirmText: v.confirmText,
         discoverJobId: wasDiscovery.jobId,
         discoverServerId: wasDiscovery.awxServerId,
-        ackWarnings: v.ackWarnings,
+        ackWarnings: v.ackWarnings
       });
       if (!r.ok || r.jobId == null || r.awxServerId == null) {
         setError(r.message || 'İşlem başlatılamadı.');
@@ -549,7 +591,9 @@ const OpsXWizardPage: React.FC = () => {
   }
 
   async function runOpenshift(ocOperation: OpsxOcpOperation, cluster: string) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -560,7 +604,7 @@ const OpsXWizardPage: React.FC = () => {
         tenant,
         pairs,
         ocOperation,
-        cluster,
+        cluster
       });
       if (!r.ok) {
         setError(r.message || 'İşlem başlatılamadı.');
@@ -584,9 +628,11 @@ const OpsXWizardPage: React.FC = () => {
     dumpType: OpsxDumpType,
     selectedPods: { cluster: string; namespace: string; pod: string }[],
     threadDumpCount: number,
-    threadDumpInterval: number,
+    threadDumpInterval: number
   ) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -598,7 +644,7 @@ const OpsXWizardPage: React.FC = () => {
         selectedPods,
         dumpType,
         dumpType === 'threaddump' ? threadDumpCount : undefined,
-        dumpType === 'threaddump' ? threadDumpInterval : undefined,
+        dumpType === 'threaddump' ? threadDumpInterval : undefined
       );
       if (!r.ok) {
         setError(r.message || 'Dump işi başlatılamadı.');
@@ -620,9 +666,11 @@ const OpsXWizardPage: React.FC = () => {
 
   async function runOpenshiftPodDelete(
     selectedPods: { cluster: string; namespace: string; pod: string }[],
-    consent: boolean,
+    consent: boolean
   ) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -670,7 +718,9 @@ const OpsXWizardPage: React.FC = () => {
   }
 
   function submitOcpCluster(cluster: string) {
-    if (!ocOperationPending) return;
+    if (!ocOperationPending) {
+      return;
+    }
     void runOpenshift(ocOperationPending, cluster);
   }
 

@@ -22,7 +22,7 @@ import {
   ArrowPathIcon,
   ArrowUturnLeftIcon,
   ScaleIcon,
-  ExclamationTriangleIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { useOps, OpsConfirm, type OpsRequest } from './OpsPanel';
@@ -39,12 +39,13 @@ const SM =
  *  uydurulmuş bir tarih, okunamayan bir damgadan daha kötüdür. */
 export function yedekTarihi(path: string): string {
   const m = String(path || '').match(/\.(\d{14})\.bak$/);
-  if (!m)
+  if (!m) {
     return (
       String(path || '')
         .split('/')
         .pop() || ''
     );
+  }
   const d = m[1];
   return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)} ${d.slice(8, 10)}:${d.slice(10, 12)}:${d.slice(12, 14)}`;
 }
@@ -53,7 +54,7 @@ export function ValuesHistory({
   tenantKey,
   tenantLabel,
   namespace,
-  files,
+  files
 }: {
   tenantKey: string;
   tenantLabel: string;
@@ -67,32 +68,44 @@ export function ValuesHistory({
   const [onay, setOnay] = useState<OpsRequest | null>(null);
 
   const getir = async (yol = hedef) => {
-    if (!yol) return;
+    if (!yol) {
+      return;
+    }
     setFark(null);
     const r = await run({ action: 'values_backups', targets: [], valuesPath: yol });
-    if (r) setListe(r);
+    if (r) {
+      setListe(r);
+    }
   };
 
   // Deponun kendi hook'u: yuklemeyi effect flush'indan SONRAKI mikro-goreve erteler,
   // boylece ilk setState effect govdesinde SENKRON olmaz (React 19 set-state-in-effect).
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await getir(hedef);
+      if (alive()) {
+        await getir(hedef);
+      }
     },
-    [tenantKey, hedef],
+    [tenantKey, hedef]
   );
 
   const karsilastir = async (yedek: string) => {
     // Yedek de bir values dosyasi: karsilastirma AYNI motorla yapilir.
     const r = await run({ action: 'values_files', targets: [], valuesPaths: [yedek, hedef] });
-    if (r) setFark({ yedek, sonuc: r });
+    if (r) {
+      setFark({ yedek, sonuc: r });
+    }
   };
 
   const geriYukle = async () => {
-    if (!onay) return;
+    if (!onay) {
+      return;
+    }
     const r = await run(onay);
     setOnay(null);
-    if (!r) return;
+    if (!r) {
+      return;
+    }
     if (r.results.some((x) => x.ok)) {
       toast.success('Eski sürüm geri yüklendi — mevcut hal de yedeklendi.');
       void getir(hedef);
@@ -121,7 +134,7 @@ export function ValuesHistory({
           style={{
             borderColor: 'var(--border)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
           value={hedef}
           onChange={(e) => {
@@ -153,7 +166,7 @@ export function ValuesHistory({
           style={{
             color: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)',
+            borderColor: 'var(--status-danger)'
           }}
         >
           <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
@@ -220,7 +233,7 @@ export function ValuesHistory({
                             action: 'values_restore',
                             targets: [],
                             valuesPath: hedef,
-                            backupPath: b.path,
+                            backupPath: b.path
                           })
                         }
                       >

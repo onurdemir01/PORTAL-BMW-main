@@ -33,12 +33,18 @@ const kim = (req) => {
 };
 
 const isoGun = (v) => {
-  if (!v) return '';
-  if (v instanceof Date) return Number.isNaN(v.getTime()) ? '' : v.toISOString().slice(0, 10);
+  if (!v) {
+    return '';
+  }
+  if (v instanceof Date) {
+    return Number.isNaN(v.getTime()) ? '' : v.toISOString().slice(0, 10);
+  }
   return String(v).slice(0, 10);
 };
 const isoAn = (v) => {
-  if (!v) return null;
+  if (!v) {
+    return null;
+  }
   const d = v instanceof Date ? v : new Date(v);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 };
@@ -59,7 +65,7 @@ function satirdanIs(r) {
     guncelleyenAd: r.guncelleyen_ad || '',
     olusturma: isoAn(r.olusturma),
     guncelleme: isoAn(r.guncelleme),
-    kapanis: isoAn(r.kapanis),
+    kapanis: isoAn(r.kapanis)
   };
 }
 
@@ -70,7 +76,7 @@ function satirdanNot(r) {
     metin: r.metin,
     yazanKullanici: r.yazan_kullanici,
     yazanAd: r.yazan_ad || r.yazan_kullanici,
-    olusturma: isoAn(r.olusturma),
+    olusturma: isoAn(r.olusturma)
   };
 }
 
@@ -84,9 +90,14 @@ function ozetle(isler, bugun) {
     const d = K.DURUMLAR.find((x) => x.key === is.durum);
     if (d?.acikMi) {
       o.acik += 1;
-      if (!is.sahip) o.sahipsiz += 1;
-      if (K.gecikmisMi(is, bugun)) o.gecikmis += 1;
-      else if (is.sonTarih && is.sonTarih <= haftaSonu) o.buHafta += 1;
+      if (!is.sahip) {
+        o.sahipsiz += 1;
+      }
+      if (K.gecikmisMi(is, bugun)) {
+        o.gecikmis += 1;
+      } else if (is.sonTarih && is.sonTarih <= haftaSonu) {
+        o.buHafta += 1;
+      }
     } else if (is.durum === 'tamam' && is.kapanis && Date.parse(is.kapanis) >= otuzOnce) {
       o.tamamlanan30 += 1;
     }
@@ -101,7 +112,7 @@ const kapaliMi = (durum) => !K.DURUMLAR.find((d) => d.key === durum)?.acikMi;
 async function notYaz(isId, tur, metin, k, conn = db) {
   await conn.query(
     `INSERT INTO bmw_hub_notlar (is_id, tur, metin, yazan_kullanici, yazan_ad) VALUES ($1, $2, $3, $4, $5)`,
-    [isId, tur, metin, k.kullanici, k.ad],
+    [isId, tur, metin, k.kullanici, k.ad]
   );
 }
 
@@ -123,8 +134,8 @@ async function isEkle(v, k) {
       v.sonTarih || null,
       k.kullanici,
       k.ad,
-      k.ad,
-    ],
+      k.ad
+    ]
   );
   await notYaz(id, 'olusturma', 'İşi açtı.', k);
   return id;
@@ -145,27 +156,31 @@ function cakisma(res, is) {
     ok: false,
     code: 'bmw_cakisma',
     error: `Bu iş siz düzenlerken ${is?.guncelleyenAd || 'başka biri'} tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.`,
-    is,
+    is
   });
 }
 
 /** PATCH ile degisen alanlarin gecmis metni. Yalniz izlenen alanlar yazilir. */
 function degisimMetinleri(eski, yeni) {
   const m = [];
-  if (yeni.durum !== undefined && yeni.durum !== eski.durum)
+  if (yeni.durum !== undefined && yeni.durum !== eski.durum) {
     m.push([
       'durum',
-      `Durum: ${DURUM_AD[eski.durum] || eski.durum} → ${DURUM_AD[yeni.durum] || yeni.durum}`,
+      `Durum: ${DURUM_AD[eski.durum] || eski.durum} → ${DURUM_AD[yeni.durum] || yeni.durum}`
     ]);
-  if (yeni.sahip !== undefined && yeni.sahip !== eski.sahip)
+  }
+  if (yeni.sahip !== undefined && yeni.sahip !== eski.sahip) {
     m.push(['sahip', `Sahip: ${eski.sahip || 'yok'} → ${yeni.sahip || 'yok'}`]);
-  if (yeni.sonTarih !== undefined && yeni.sonTarih !== eski.sonTarih)
+  }
+  if (yeni.sonTarih !== undefined && yeni.sonTarih !== eski.sonTarih) {
     m.push(['tarih', `Son tarih: ${eski.sonTarih || 'yok'} → ${yeni.sonTarih || 'yok'}`]);
-  if (yeni.oncelik !== undefined && yeni.oncelik !== eski.oncelik)
+  }
+  if (yeni.oncelik !== undefined && yeni.oncelik !== eski.oncelik) {
     m.push([
       'oncelik',
-      `Öncelik: ${ONCELIK_AD[eski.oncelik] || eski.oncelik} → ${ONCELIK_AD[yeni.oncelik] || yeni.oncelik}`,
+      `Öncelik: ${ONCELIK_AD[eski.oncelik] || eski.oncelik} → ${ONCELIK_AD[yeni.oncelik] || yeni.oncelik}`
     ]);
+  }
   return m;
 }
 
@@ -177,7 +192,7 @@ const KOLON = {
   kategori: 'kategori',
   sahip: 'sahip',
   beklenen: 'beklenen',
-  sonTarih: 'son_tarih',
+  sonTarih: 'son_tarih'
 };
 
 const dbHatasi = (res, e, ne) => {
@@ -211,7 +226,7 @@ function createRouter() {
   router.get('/isler', async (_req, res) => {
     try {
       const { rows } = await db.query(
-        `SELECT TOP ${LISTE_TAVAN} * FROM bmw_hub_isler ORDER BY guncelleme DESC`,
+        `SELECT TOP ${LISTE_TAVAN} * FROM bmw_hub_isler ORDER BY guncelleme DESC`
       );
       const isler = rows.map(satirdanIs);
       const bugun = K.bugunIst();
@@ -220,7 +235,7 @@ function createRouter() {
         isler,
         ozet: ozetle(isler, bugun),
         bugun,
-        tavan: rows.length >= LISTE_TAVAN ? LISTE_TAVAN : null,
+        tavan: rows.length >= LISTE_TAVAN ? LISTE_TAVAN : null
       });
     } catch (e) {
       return dbHatasi(res, e, 'İşler okunamadı');
@@ -230,11 +245,12 @@ function createRouter() {
   router.get('/isler/:id', async (req, res) => {
     try {
       const is = await isOku(req.params.id);
-      if (!is)
+      if (!is) {
         return res.status(404).json({ ok: false, error: 'İş bulunamadı (silinmiş olabilir).' });
+      }
       const { rows } = await db.query(
         `SELECT * FROM bmw_hub_notlar WHERE is_id = $1 ORDER BY olusturma DESC, id DESC`,
-        [req.params.id],
+        [req.params.id]
       );
       res.json({ ok: true, is, notlar: rows.map(satirdanNot) });
     } catch (e) {
@@ -244,7 +260,9 @@ function createRouter() {
 
   router.post('/isler', async (req, res) => {
     const { deger, hatalar } = K.isDogrula(req.body);
-    if (hatalar.length) return res.status(400).json({ ok: false, error: hatalar.join(' ') });
+    if (hatalar.length) {
+      return res.status(400).json({ ok: false, error: hatalar.join(' ') });
+    }
     try {
       const id = await isEkle(deger, kim(req));
       res.json({ ok: true, is: await isOku(id) });
@@ -257,23 +275,28 @@ function createRouter() {
   // ayni ayristiriciyla onizleme gosterir, buraya hatali gelmesi beklenmez.
   router.post('/toplu', async (req, res) => {
     const sonuc = K.topluAyristir(req.body?.metin);
-    if (!sonuc.length) return res.status(400).json({ ok: false, error: 'Eklenecek satır yok.' });
-    if (sonuc.length > K.SINIR.toplu)
+    if (!sonuc.length) {
+      return res.status(400).json({ ok: false, error: 'Eklenecek satır yok.' });
+    }
+    if (sonuc.length > K.SINIR.toplu) {
       return res
         .status(400)
         .json({ ok: false, error: `Bir seferde en çok ${K.SINIR.toplu} iş eklenebilir.` });
+    }
     const hatali = sonuc.filter((s) => s.hatalar.length);
     if (hatali.length) {
       return res.status(400).json({
         ok: false,
         error: `${hatali.length} satırda hata var; hiçbir iş eklenmedi. İlk hata: satır ${hatali[0].satir}: ${hatali[0].hatalar[0]}`,
-        satirlar: hatali.map((s) => ({ satir: s.satir, hatalar: s.hatalar })),
+        satirlar: hatali.map((s) => ({ satir: s.satir, hatalar: s.hatalar }))
       });
     }
     const k = kim(req);
     const eklenen = [];
     try {
-      for (const s of sonuc) eklenen.push(await isEkle(s.deger, k));
+      for (const s of sonuc) {
+        eklenen.push(await isEkle(s.deger, k));
+      }
     } catch (e) {
       // Yarim kalan toplu ekleme geri alinir: "hepsi ya hicbiri" sozu DB hatasinda da gecerli.
       for (const id of eklenen) {
@@ -288,7 +311,7 @@ function createRouter() {
       return res.status(500).json({
         ok: false,
         error:
-          'Toplu ekleme yarıda kaldı ve geri alındı. Portal veritabanını kontrol edip tekrar deneyin.',
+          'Toplu ekleme yarıda kaldı ve geri alındı. Portal veritabanını kontrol edip tekrar deneyin.'
       });
     }
     res.json({ ok: true, eklenen: eklenen.length });
@@ -297,25 +320,34 @@ function createRouter() {
   router.patch('/isler/:id', async (req, res) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const gelen = {};
-    for (const k of Object.keys(KOLON)) if (Object.hasOwn(body, k)) gelen[k] = body[k];
-    if (!Object.keys(gelen).length)
+    for (const k of Object.keys(KOLON)) {
+      if (Object.hasOwn(body, k)) {
+        gelen[k] = body[k];
+      }
+    }
+    if (!Object.keys(gelen).length) {
       return res.status(400).json({ ok: false, error: 'Değişecek alan yok.' });
+    }
     const { deger, hatalar } = K.isDogrula(gelen, { kismi: true });
-    if (hatalar.length) return res.status(400).json({ ok: false, error: hatalar.join(' ') });
+    if (hatalar.length) {
+      return res.status(400).json({ ok: false, error: hatalar.join(' ') });
+    }
     try {
       const { id } = req.params;
       const { rows } = await db.query(
         'SELECT *, CONVERT(varchar(33), guncelleme, 126) AS guncelleme_sql FROM bmw_hub_isler WHERE id = $1',
-        [id],
+        [id]
       );
       const satir = rows[0];
       const eski = satir ? satirdanIs(satir) : null;
-      if (!eski)
+      if (!eski) {
         return res.status(404).json({ ok: false, error: 'İş bulunamadı (silinmiş olabilir).' });
+      }
       // CAKISMA: iki admin ayni isi ayni anda duzenlerse sonraki kaydin oncekini sessizce
       // ezmemesi icin ekran okudugu `guncelleme` damgasini gonderir.
-      if (body.beklenenGuncelleme && body.beklenenGuncelleme !== eski.guncelleme)
+      if (body.beklenenGuncelleme && body.beklenenGuncelleme !== eski.guncelleme) {
         return cakisma(res, eski);
+      }
       const k = kim(req);
       const set = [];
       const params = [];
@@ -323,7 +355,7 @@ function createRouter() {
         params.push(
           alan === 'sonTarih' || alan === 'sahip' || alan === 'beklenen' || alan === 'aciklama'
             ? v || null
-            : v,
+            : v
         );
         set.push(`${KOLON[alan]} = $${params.length}`);
       }
@@ -338,17 +370,22 @@ function createRouter() {
         const { rowCount } = await tx.query(
           `UPDATE bmw_hub_isler SET ${set.join(', ')}
            WHERE id = $${params.length - 1} AND guncelleme = CONVERT(datetime2(7), $${params.length}, 126)`,
-          params,
+          params
         );
-        if (rowCount === 0) return null;
-        for (const [tur, metin] of degisimMetinleri(eski, deger))
+        if (rowCount === 0) {
+          return null;
+        }
+        for (const [tur, metin] of degisimMetinleri(eski, deger)) {
           await notYaz(id, tur, metin, k, tx);
+        }
         const { rows: guncellenen } = await tx.query('SELECT * FROM bmw_hub_isler WHERE id = $1', [
-          id,
+          id
         ]);
         return satirdanIs(guncellenen[0]);
       });
-      if (!yeni) return cakisma(res, await isOku(id));
+      if (!yeni) {
+        return cakisma(res, await isOku(id));
+      }
       res.json({ ok: true, is: yeni });
     } catch (e) {
       return dbHatasi(res, e, 'İş güncellenemedi');
@@ -357,20 +394,24 @@ function createRouter() {
 
   router.post('/isler/:id/notlar', async (req, res) => {
     const metin = String(req.body?.metin || '').trim();
-    if (!metin) return res.status(400).json({ ok: false, error: 'Not boş olamaz.' });
-    if (metin.length > K.SINIR.not)
+    if (!metin) {
+      return res.status(400).json({ ok: false, error: 'Not boş olamaz.' });
+    }
+    if (metin.length > K.SINIR.not) {
       return res
         .status(400)
         .json({ ok: false, error: `Not en çok ${K.SINIR.not} karakter olabilir.` });
+    }
     try {
       const is = await isOku(req.params.id);
-      if (!is)
+      if (!is) {
         return res.status(404).json({ ok: false, error: 'İş bulunamadı (silinmiş olabilir).' });
+      }
       const k = kim(req);
       await notYaz(req.params.id, 'not', metin, k);
       await db.query(
         `UPDATE bmw_hub_isler SET guncelleyen_ad = $1, ${SONRAKI_DAMGA} WHERE id = $2`,
-        [k.ad, req.params.id],
+        [k.ad, req.params.id]
       );
       res.json({ ok: true });
     } catch (e) {
@@ -381,8 +422,9 @@ function createRouter() {
   router.delete('/isler/:id', async (req, res) => {
     try {
       const is = await isOku(req.params.id);
-      if (!is)
+      if (!is) {
         return res.status(404).json({ ok: false, error: 'İş bulunamadı (silinmiş olabilir).' });
+      }
       await db.query(`DELETE FROM bmw_hub_notlar WHERE is_id = $1`, [req.params.id]);
       await db.query(`DELETE FROM bmw_hub_isler WHERE id = $1`, [req.params.id]);
       console.log(`[BmwHub] is silindi: ${req.params.id} (${kim(req).kullanici})`);

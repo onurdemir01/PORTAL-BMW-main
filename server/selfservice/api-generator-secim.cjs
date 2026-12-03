@@ -41,11 +41,11 @@ const kaynakTanimi = () => ({
   source: KAYNAK,
   params: { env: 'env', site: 'site', channel: 'channel', islem: ISLEM_ALANI },
   optional: ['site', 'channel', 'islem'],
-  details: true,
+  details: true
 });
 const kosul = () => ({
   mode: 'any',
-  conditions: ISLEMLER.map((v) => ({ field: ISLEM_ALANI, equals: v })),
+  conditions: ISLEMLER.map((v) => ({ field: ISLEM_ALANI, equals: v }))
 });
 
 /** chosen_api icin kodla verilen AWX alan ayari (DB'deki etiket / varsayilan korunur). */
@@ -59,7 +59,7 @@ function kodBaglama(eski) {
     choicesSource: kaynakTanimi(),
     dependsOn: kosul(),
     requiredWhenActive: true,
-    kodlaBagli: true,
+    kodlaBagli: true
   };
 }
 
@@ -75,7 +75,7 @@ function kodTasarimciAlani(alan) {
     required: true,
     choicesSource: kaynakTanimi(),
     dependsOn: kosul(),
-    kodlaBagli: true,
+    kodlaBagli: true
   };
 }
 
@@ -84,17 +84,19 @@ function kodTasarimciAlani(alan) {
  * Survey Tasarimcisi alani); diger sablonlarda girdi AYNEN (ayni nesne) doner.
  */
 function etkinOverrides(detail, overrides) {
-  if (!apiGeneratorMi(detail)) return overrides;
+  if (!apiGeneratorMi(detail)) {
+    return overrides;
+  }
   const base = overrides || {};
   const liste = Array.isArray(base.fieldOverrides) ? base.fieldOverrides : [];
   const eski = liste.find((o) => o?.fieldName === ALAN);
   const out = {
     ...base,
-    fieldOverrides: [...liste.filter((o) => o?.fieldName !== ALAN), kodBaglama(eski)],
+    fieldOverrides: [...liste.filter((o) => o?.fieldName !== ALAN), kodBaglama(eski)]
   };
   if (Array.isArray(base.customSurveyFields)) {
     out.customSurveyFields = base.customSurveyFields.map((f) =>
-      f && String(f.name || '').trim() === ALAN ? kodTasarimciAlani(f) : f,
+      f && String(f.name || '').trim() === ALAN ? kodTasarimciAlani(f) : f
     );
   }
   return out;
@@ -109,5 +111,5 @@ module.exports = {
   apiGeneratorMi,
   kodBaglama,
   kodTasarimciAlani,
-  etkinOverrides,
+  etkinOverrides
 };

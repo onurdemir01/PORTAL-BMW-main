@@ -59,7 +59,7 @@ test('UN2 `Agent({ connect })` kurulabiliyor ve GERCEK istekte calisiyor', async
       const body = await r.body.json();
       assert.deepEqual(body, { ok: true, path: '/deneme' });
       await agent.close();
-    },
+    }
   );
 });
 
@@ -69,7 +69,7 @@ test('UN3 `ProxyAgent({ uri, requestTls })` kurulabiliyor', () => {
   // adlandirilsaydi kurulum burada patlardi.
   const agent = new undici.ProxyAgent({
     uri: 'http://127.0.0.1:1',
-    requestTls: { rejectUnauthorized: false },
+    requestTls: { rejectUnauthorized: false }
   });
   assert.ok(agent, 'ProxyAgent kurulamadi');
   assert.equal(typeof agent.close, 'function');
@@ -88,7 +88,7 @@ test('UN4 `fetch` dispatcher secenegiyle calisiyor (MCP yolu)', async () => {
       assert.equal(res.status, 200);
       assert.deepEqual(await res.json(), { mcp: true });
       await agent.close();
-    },
+    }
   );
 });
 
@@ -104,7 +104,7 @@ test('UN5 HTTP hata kodu ISTISNA FIRLATMAZ (kod `statusCode`a bakiyor)', async (
       const r = await undici.request(`${base}/hata`);
       assert.equal(r.statusCode, 503, 'hata kodu istisnaya donusmus olabilir');
       await r.body.text();
-    },
+    }
   );
 });
 
@@ -113,7 +113,7 @@ test('UN6 bildirilen surum ile KURULU surum ayni ana surumde', () => {
   const declared = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).dependencies
     .undici;
   const installed = JSON.parse(
-    fs.readFileSync(path.join(ROOT, 'node_modules', 'undici', 'package.json'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'node_modules', 'undici', 'package.json'), 'utf8')
   ).version;
   const major = (v) =>
     String(v)
@@ -122,6 +122,6 @@ test('UN6 bildirilen surum ile KURULU surum ayni ana surumde', () => {
   assert.equal(
     major(declared),
     major(installed),
-    `package.json ${declared} diyor, kurulu ${installed} — ana surum ayrismis`,
+    `package.json ${declared} diyor, kurulu ${installed} — ana surum ayrismis`
   );
 });

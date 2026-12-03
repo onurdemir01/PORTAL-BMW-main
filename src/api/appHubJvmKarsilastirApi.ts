@@ -87,15 +87,15 @@ export const UYGULAMA_TAVANI = 20;
 export const jvmKarsilastirApi = {
   async karsilastir(
     g: { uygulamalar: string[]; ortam: string; nesil: NesilSecimi; fresh?: boolean },
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<JvmKarsilastirmaYaniti> {
     return okJson(
       await fetch('/api/app-hub/jvm-karsilastir', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(g),
-        signal,
-      }),
+        signal
+      })
     );
-  },
+  }
 };

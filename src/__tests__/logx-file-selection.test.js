@@ -12,14 +12,15 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const SRC = fs.readFileSync(
   path.join(__dirname, '..', 'components', 'logx_v2', 'steps', 'legacy', 'FileSelectionStep.tsx'),
-  'utf8',
+  'utf8'
 );
 const DOWNLOAD = fs.readFileSync(
   path.join(__dirname, '..', 'components', 'logx_v2', 'shared', 'DownloadStep.tsx'),
-  'utf8',
+  'utf8'
 );
 
 // ── BICIM DUYARSIZ OKUMA ────────────────────────────────────────────────────
@@ -33,7 +34,7 @@ test('D2: liste sanallastirilmis (FileX ile AYNI kutuphane)', () => {
   assert.match(
     norm(SRC),
     /from "@tanstack\/react-virtual"/,
-    'sanallastirma yok — 15.000 satir DOM’a basilir',
+    'sanallastirma yok — 15.000 satir DOM’a basilir'
   );
   assert.match(norm(SRC), /useVirtualizer\(\{/);
   assert.match(norm(SRC), /getScrollElement: \(\) => scrollRef\.current/);
@@ -56,15 +57,15 @@ test('D4: arama dogrudan degil, ERTELENMIS degerle suzuyor', () => {
   assert.match(
     SRC,
     /const searchPending = rawQuery !== query;/,
-    'kullanici suzmenin surdugunu gormeli',
+    'kullanici suzmenin surdugunu gormeli'
   );
 });
 
 test('D1: siralama her duzeyde EN YENI USTTE, tarihsizler ALTTA', () => {
   assert.match(SRC, /const byNewestDesc = /);
   // null'lar sona: "bilinmiyor"u ust sira yapmak siralamanin amacini yok ederdi.
-  assert.match(SRC, /if \(a\.newest === null\) return 1;/);
-  assert.match(SRC, /if \(b\.newest === null\) return -1;/);
+  assert.match(SRC, esnek(/if \(a\.newest === null\) return 1;/));
+  assert.match(SRC, esnek(/if \(b\.newest === null\) return -1;/));
   assert.match(SRC, /\.sort\(byNewestDesc\)/);
 });
 
@@ -73,7 +74,7 @@ test('D3: gonderilecek GOVDE olculuyor ve sinir asilirsa buton kapali', () => {
   assert.match(
     SRC,
     /disabled=\{selected\.size === 0 \|\| busy \|\| overLimit\}/,
-    'sinir asildiginda gonderim engellenmiyor — istek sunucuya HIC ulasmaz',
+    'sinir asildiginda gonderim engellenmiyor — istek sunucuya HIC ulasmaz'
   );
 });
 
@@ -83,7 +84,7 @@ test('EK: log tipi rozeti, son-24-saat suzgeci ve grup toplami var', () => {
   assert.match(
     SRC,
     /row\.bytes > 0 && ` · \$\{fmtSize\(row\.bytes\)\}`/,
-    'dizin/host grup toplami gosterilmiyor',
+    'dizin/host grup toplami gosterilmiyor'
   );
 });
 
@@ -94,7 +95,7 @@ test('EK: indirme ekraninda sizeBytes GOSTERILIYOR', () => {
   assert.match(
     DOWNLOAD,
     /items\.reduce\(\(n, it\) => n \+ \(it\.sizeBytes \|\| 0\), 0\)/,
-    'coklu arsivde toplam boyut gosterilmiyor',
+    'coklu arsivde toplam boyut gosterilmiyor'
   );
 });
 
@@ -103,6 +104,6 @@ test('mtime tipi duzeltilmis (number | string)', () => {
   assert.match(
     api,
     /mtime\?: number \| string;/,
-    'tip hala yalniz `string` — ansible.builtin.find epoch SAYI dondurur',
+    'tip hala yalniz `string` — ansible.builtin.find epoch SAYI dondurur'
   );
 });

@@ -25,7 +25,7 @@ function rowToTicket(r) {
     approvedAt: r.approved_at ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
-    resolvedAt: r.resolved_at,
+    resolvedAt: r.resolved_at
   };
 }
 
@@ -35,7 +35,7 @@ async function createTicket({
   awxServerId,
   awxTemplateId,
   flowKey,
-  pendingLaunch,
+  pendingLaunch
 }) {
   const { rows } = await db.query(
     `INSERT INTO smart_tickets (external_ticket_id, username, awx_server_id, awx_template_id, flow_key, status, pending_launch_json)
@@ -47,8 +47,8 @@ async function createTicket({
       awxServerId,
       awxTemplateId,
       flowKey || null,
-      JSON.stringify(pendingLaunch),
-    ],
+      JSON.stringify(pendingLaunch)
+    ]
   );
   return rowToTicket(rows[0]);
 }
@@ -82,7 +82,7 @@ async function listAll({ limit = 100, offset = 0, status = '', username = '', q 
     params.push(`%${q}%`);
     // Talep numarasi ya da pendingLaunch icindeki servis adi/degiskenler icinde arama.
     where.push(
-      `(external_ticket_id LIKE $${params.length} OR pending_launch_json LIKE $${params.length})`,
+      `(external_ticket_id LIKE $${params.length} OR pending_launch_json LIKE $${params.length})`
     );
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
@@ -99,7 +99,7 @@ async function listAll({ limit = 100, offset = 0, status = '', username = '', q 
     `SELECT * FROM smart_tickets ${whereSql}
       ORDER BY created_at DESC
       OFFSET ${off} ROWS FETCH NEXT ${lim} ROWS ONLY`,
-    params,
+    params
   );
   return { total, tickets: rows.map(rowToTicket) };
 }
@@ -108,10 +108,12 @@ async function listAll({ limit = 100, offset = 0, status = '', username = '', q 
 // kapsar; aksi halde "3 bekliyor" rozeti yalnizca gorunen sayfayi sayardi.
 async function statusSummary() {
   const { rows } = await db.query(
-    `SELECT status, COUNT(*) AS n FROM smart_tickets GROUP BY status`,
+    `SELECT status, COUNT(*) AS n FROM smart_tickets GROUP BY status`
   );
   const out = {};
-  for (const r of rows) out[r.status] = Number(r.n);
+  for (const r of rows) {
+    out[r.status] = Number(r.n);
+  }
   return out;
 }
 
@@ -119,7 +121,7 @@ async function statusSummary() {
 async function listByUsername(username) {
   const { rows } = await db.query(
     `SELECT * FROM smart_tickets WHERE LOWER(username) = LOWER($1) ORDER BY created_at DESC`,
-    [username],
+    [username]
   );
   return rows.map(rowToTicket);
 }
@@ -136,7 +138,9 @@ async function listByUsername(username) {
 // zorunda degil, admin baskasinin talebini iptal edebiliyor.
 async function cancelTicket(id, username, isAdmin, note = '', actor = '') {
   const params = [id];
-  if (!isAdmin) params.push(username);
+  if (!isAdmin) {
+    params.push(username);
+  }
   const ownerCond = isAdmin ? '' : `AND LOWER(username) = LOWER($${params.length})`;
   params.push(note ? String(note).slice(0, 1000) : null);
   const noteP = `$${params.length}`;
@@ -148,7 +152,7 @@ async function cancelTicket(id, username, isAdmin, note = '', actor = '') {
            cancel_note = ${noteP}, cancelled_by = ${actorP}
      OUTPUT INSERTED.*
      WHERE id = $1 AND status = 'PENDING' ${ownerCond}`,
-    params,
+    params
   );
   return rows[0] ? rowToTicket(rows[0]) : null;
 }
@@ -165,7 +169,7 @@ async function claimForLaunch(id) {
        SET status = 'LAUNCHING', updated_at = GETUTCDATE()
      OUTPUT INSERTED.*
      WHERE id = $1 AND status = 'PENDING'`,
-    [id],
+    [id]
   );
   return rows[0] ? rowToTicket(rows[0]) : null;
 }
@@ -178,7 +182,7 @@ async function claimTimeoutForRetrigger(id) {
        SET status = 'LAUNCHING', updated_at = GETUTCDATE()
      OUTPUT INSERTED.*
      WHERE id = $1 AND status = 'TIMEOUT'`,
-    [id],
+    [id]
   );
   return rows[0] ? rowToTicket(rows[0]) : null;
 }
@@ -191,7 +195,7 @@ async function markApproved(id, smartStateName) {
        SET approved_at = GETUTCDATE(), smart_state_name = $2, updated_at = GETUTCDATE()
      OUTPUT INSERTED.id
      WHERE id = $1 AND status = 'PENDING' AND approved_at IS NULL`,
-    [id, smartStateName || null],
+    [id, smartStateName || null]
   );
   return rows.length > 0;
 }
@@ -201,7 +205,7 @@ async function markApproved(id, smartStateName) {
 // arada olusan sonuclari sessizce eziyordu.
 async function markState(
   id,
-  { status, smartStateName, awxJobId, errorMessage, resolved, expected },
+  { status, smartStateName, awxJobId, errorMessage, resolved, expected }
 ) {
   const params = [status, smartStateName || null, awxJobId || null, errorMessage || null, id];
   let cond = '';
@@ -223,7 +227,7 @@ async function markState(
            updated_at = GETUTCDATE(), resolved_at = ${resolved ? 'GETUTCDATE()' : 'resolved_at'}
      OUTPUT INSERTED.id
      WHERE id = $5${cond}`,
-    params,
+    params
   );
   return rows.length > 0;
 }
@@ -237,12 +241,14 @@ async function markState(
 async function findByOcoRecordIds(ids) {
   const want = new Set((ids || []).map(Number).filter(Number.isInteger));
   const out = new Map();
-  if (!want.size) return out;
+  if (!want.size) {
+    return out;
+  }
   const { rows } = await db.query(
     `SELECT * FROM smart_tickets
       WHERE pending_launch_json LIKE '%"ocoRecordId":%'
         AND created_at >= DATEADD(day, -90, GETUTCDATE())
-      ORDER BY id DESC`,
+      ORDER BY id DESC`
   );
   for (const r of rows) {
     let pl;
@@ -252,7 +258,9 @@ async function findByOcoRecordIds(ids) {
       continue;
     }
     const o = Number(pl?.ocoRecordId);
-    if (!want.has(o) || out.has(o)) continue;
+    if (!want.has(o) || out.has(o)) {
+      continue;
+    }
     out.set(o, rowToTicket(r));
   }
   return out;
@@ -270,5 +278,5 @@ module.exports = {
   claimTimeoutForRetrigger,
   markApproved,
   markState,
-  findByOcoRecordIds,
+  findByOcoRecordIds
 };

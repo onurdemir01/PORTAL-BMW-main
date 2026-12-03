@@ -33,8 +33,11 @@ let awx;
 let poller;
 let alim;
 beforeEach(() => {
-  for (const k of Object.keys(require.cache))
-    if (/ear-envanter-(awx|poller|ayar|alim|saklama)\.cjs$/.test(k)) delete require.cache[k];
+  for (const k of Object.keys(require.cache)) {
+    if (/ear-envanter-(awx|poller|ayar|alim|saklama)\.cjs$/.test(k)) {
+      delete require.cache[k];
+    }
+  }
   awx = require('../ear-envanter-awx.cjs');
   poller = require('../ear-envanter-poller.cjs');
   alim = require('../ear-envanter-alim.cjs');
@@ -42,13 +45,15 @@ beforeEach(() => {
 afterEach(() => {
   poller._durdurForTest();
   F.dbKaldir();
-  for (const y of [REG_YOLU, INV_YOLU, RUNNER_YOLU]) delete require.cache[y];
+  for (const y of [REG_YOLU, INV_YOLU, RUNNER_YOLU]) {
+    delete require.cache[y];
+  }
 });
 
 const sablonVar = (templateId = 4242, awxServerId = 2) =>
   sahteModul(REG_YOLU, {
     getByKey: async () => ({ enabled: true, awxServerId }),
-    getEffectiveTemplateId: () => templateId,
+    getEffectiveTemplateId: () => templateId
   });
 
 const awxStats = (ek = {}) => ({
@@ -62,9 +67,9 @@ const awxStats = (ek = {}) => ({
     { host: 'APPSRV01', durum: 'SONUC', paket: 'True' },
     { host: 'appsrv01', durum: 'SONUC', paket: 'True' },
     { host: 'HOSTC', durum: 'ULASILAMADI', paket: 'False' },
-    { host: 'bad host', durum: 'SONUC' },
+    { host: 'bad host', durum: 'SONUC' }
   ],
-  ...ek,
+  ...ek
 });
 
 test('EAX1 sablon yoksa AWX cagrilmaz; 2 dk kisitlamasi', async () => {
@@ -74,7 +79,7 @@ test('EAX1 sablon yoksa AWX cagrilmaz; 2 dk kisitlamasi', async () => {
     listTemplateJobsOnServer: async () => {
       liste += 1;
       return [];
-    },
+    }
   });
   sahteModul(REG_YOLU, { getByKey: async () => null, getEffectiveTemplateId: () => null });
   F.dbKur(F.sahteDb());
@@ -97,19 +102,19 @@ test('EAX2 is secimi ve kosu acma', async () => {
     903: {
       status: 'successful',
       templateId: 4242,
-      artifacts: { ear_envanter_result: awxStats({ kaynak: 'PORTAL', awx_job_id: '903' }) },
+      artifacts: { ear_envanter_result: awxStats({ kaynak: 'PORTAL', awx_job_id: '903' }) }
     },
     902: {
       status: 'successful',
       templateId: 99,
-      artifacts: { ear_envanter_result: awxStats({ awx_job_id: '902' }) },
+      artifacts: { ear_envanter_result: awxStats({ awx_job_id: '902' }) }
     },
     901: {
       status: 'successful',
       templateId: 4242,
       launchedBy: 'ayse',
-      artifacts: { ear_envanter_result: awxStats() },
-    },
+      artifacts: { ear_envanter_result: awxStats() }
+    }
   };
   let okunamaz = true;
   sahteModul(RUNNER_YOLU, {
@@ -120,18 +125,22 @@ test('EAX2 is secimi ve kosu acma', async () => {
     },
     getJobStatusOnServer: async (sid, id) => {
       detay.push([sid, id]);
-      if (id === 900 && okunamaz) throw new Error('AWX zaman asimi');
-      if (id === 900) return { status: 'failed', templateId: 4242, artifacts: {} };
+      if (id === 900 && okunamaz) {
+        throw new Error('AWX zaman asimi');
+      }
+      if (id === 900) {
+        return { status: 'failed', templateId: 4242, artifacts: {} };
+      }
       return { jobId: id, ...isler[id] };
-    },
+    }
   });
   sahteModul(INV_YOLU, { query: async () => ({ recordset: [{ host: 'appsrv01', env: 'PROD' }] }) });
   const db = F.sahteDb([
     [
       /SELECT TOP 1 kosu_id FROM ear_envanter_partileri/,
-      (p) => ({ rows: p[1] === 905 ? [{ kosu_id: 3 }] : [] }),
+      (p) => ({ rows: p[1] === 905 ? [{ kosu_id: 3 }] : [] })
     ],
-    [/INSERT INTO ear_envanter_kosulari/, () => ({ rows: [{ id: 88 }] })],
+    [/INSERT INTO ear_envanter_kosulari/, () => ({ rows: [{ id: 88 }] })]
   ]);
   F.dbKur(db);
   const simdi = Date.parse('2026-11-05T12:00:00Z');
@@ -150,14 +159,14 @@ test('EAX2 is secimi ve kosu acma', async () => {
     dizin: alim.earDizin(),
     awx_job_id: 901,
     limit: 'appsrv01,hostc.ornek.local',
-    awx_baslatan: 'ayse',
+    awx_baslatan: 'ayse'
   });
   assert.equal(baslatan, 'awx:ayse');
   assert.equal(sid, 2);
   assert.equal(jid, 901);
   assert.deepEqual(JSON.parse(hostlar), [
     { host: 'APPSRV01', ortam: 'PROD' },
-    { host: 'HOSTC', ortam: '' },
+    { host: 'HOSTC', ortam: '' }
   ]);
   assert.equal(durum, 'successful');
   assert.equal(ins[0].opts.tekrar, false, 'kosu acma yeniden denenmemeli');
@@ -174,11 +183,11 @@ test('EAX3 SQL sozlesmesi', () => {
   const sql = awx.AWX_KOSU_SQL;
   assert.match(
     sql,
-    /WHERE NOT EXISTS \(SELECT 1 FROM ear_envanter_partileri WITH \(UPDLOCK, HOLDLOCK\)\s+WHERE awx_server_id = \$5 AND awx_job_id = \$6\)/,
+    /WHERE NOT EXISTS \(SELECT 1 FROM ear_envanter_partileri WITH \(UPDLOCK, HOLDLOCK\)\s+WHERE awx_server_id = \$5 AND awx_job_id = \$6\)/
   );
   assert.ok(
     !/CALISIYOR'\s*OR|durum = 'CALISIYOR'/.test(sql.split('IF @@ROWCOUNT')[0]),
-    'calisan Portal kosusunu beklememeli',
+    'calisan Portal kosusunu beklememeli'
   );
   assert.match(sql, /SELECT \$1, 'AWX', 'SECILI', 'CALISIYOR'/);
   const kolonlar = (tablo) => {
@@ -188,14 +197,15 @@ test('EAX3 SQL sozlesmesi', () => {
   };
   for (const [tablo, liste] of [
     ['ear_envanter_kosulari', /INSERT INTO ear_envanter_kosulari \(([^)]*)\)/],
-    ['ear_envanter_partileri', /INSERT INTO ear_envanter_partileri \(([^)]*)\)/],
+    ['ear_envanter_partileri', /INSERT INTO ear_envanter_partileri \(([^)]*)\)/]
   ]) {
     const var_ = kolonlar(tablo);
     for (const k of liste
       .exec(sql)[1]
       .split(',')
-      .map((s) => s.trim()))
+      .map((s) => s.trim())) {
       assert.ok(var_.has(k), `${tablo}.${k} DDL'de yok`);
+    }
   }
 });
 
@@ -212,7 +222,7 @@ test("EAX4 AWX kosusunun alimi awx-<is>/raw'dan", async () => {
     kaynak: 'AWX',
     kapsam: 'SECILI',
     durum: 'CALISIYOR',
-    parametreler: JSON.stringify({ dizin: d, awx_job_id: 901 }),
+    parametreler: JSON.stringify({ dizin: d, awx_job_id: 901 })
   };
   const parti = {
     id: 5,
@@ -222,24 +232,24 @@ test("EAX4 AWX kosusunun alimi awx-<is>/raw'dan", async () => {
     awx_job_id: 901,
     hostlar: JSON.stringify([
       { host: 'APPSRV01', ortam: 'PROD' },
-      { host: 'HOSTC', ortam: '' },
-    ]),
+      { host: 'HOSTC', ortam: '' }
+    ])
   };
   const db = F.sahteDb([
     [/^SET XACT_ABORT ON;\nBEGIN TRAN;\nDELETE FROM ear_envanter_warlari/, () => ({ rowCount: 1 })],
-    [/SET durum = 'BITTI'/, () => ({ rowCount: 1 })],
+    [/SET durum = 'BITTI'/, () => ({ rowCount: 1 })]
   ]);
   F.dbKur(db);
   await poller.partiyiAl(kosu, parti, {
     status: 'successful',
-    artifacts: { ear_envanter_result: awxStats() },
+    artifacts: { ear_envanter_result: awxStats() }
   });
   const yazilan = db.cagrilar
     .filter((c) => c.sql === alim.HOST_YAZ_SQL)
     .map((c) => [c.params[1], JSON.parse(c.params[2])[0].durum]);
   assert.deepEqual(yazilan, [
     ['APPSRV01', 'TAM'],
-    ['HOSTC', 'ULASILAMADI'],
+    ['HOSTC', 'ULASILAMADI']
   ]);
   const bitti = db.cagrilar.find((c) => /SET durum = 'BITTI'/.test(c.sql));
   assert.equal(bitti.params[2], null, 'set_stats AWX is numarasiyla eslesmeli (not yok)');
@@ -252,7 +262,7 @@ test("EAX4 AWX kosusunun alimi awx-<is>/raw'dan", async () => {
   assert.match(
     poller.statsHaritasi(awxStats(), { ...kosu, id: 41, kaynak: 'ELLE' }, { parti_no: 3 })
       .uyusmazlik,
-    /başka bir koşuya ait/,
+    /başka bir koşuya ait/
   );
 });
 
@@ -265,9 +275,11 @@ test('EAX5 limitDenetimi', async () => {
     getTemplateDefaultLimitOnServer: async (sid, tid) => {
       okuma += 1;
       assert.deepEqual([sid, tid], [2, 4242]);
-      if (ayar instanceof Error) throw ayar;
+      if (ayar instanceof Error) {
+        throw ayar;
+      }
       return ayar;
-    },
+    }
   });
   sablonVar();
   await assert.rejects(awx.limitDenetimi(), (e) => {
@@ -276,7 +288,9 @@ test('EAX5 limitDenetimi', async () => {
     assert.match(e.message, /Limit alanı dolu \("all"\)/);
     return true;
   });
-  for (ayar of ['', '   ', undefined, new Error('AWX yok')]) await awx.limitDenetimi();
+  for (ayar of ['', '   ', undefined, new Error('AWX yok')]) {
+    await awx.limitDenetimi();
+  }
   assert.equal(okuma, 5);
 
   sahteModul(REG_YOLU, { getByKey: async () => null, getEffectiveTemplateId: () => null });
@@ -289,14 +303,14 @@ test('EAX6 Portal kipi: sablon Limit dolu iken parti baslatilmaz', async () => {
   sablonVar();
   sahteModul(RUNNER_YOLU, {
     redactSecrets: (s) => s,
-    getTemplateDefaultLimitOnServer: async () => 'HOSTA',
+    getTemplateDefaultLimitOnServer: async () => 'HOSTA'
   });
   let cagri = 0;
   poller.kur({
     launch: async () => {
       cagri += 1;
       return { jobId: 1, awxServerId: 2, status: 'pending' };
-    },
+    }
   });
   const db = F.sahteDb([
     [
@@ -310,19 +324,19 @@ test('EAX6 Portal kipi: sablon Limit dolu iken parti baslatilmaz', async () => {
             hostlar: '[{"host":"APPSRV01"}]',
             host_sayisi: 1,
             durum: 'BEKLIYOR',
-            baslatma_denemesi: 0,
-          },
-        ],
-      }),
+            baslatma_denemesi: 0
+          }
+        ]
+      })
     ],
     [
       /SET durum = 'CALISIYOR', baslatma_denemesi = baslatma_denemesi \+ 1/,
-      () => ({ rowCount: 1 }),
+      () => ({ rowCount: 1 })
     ],
     [
       /FROM ear_envanter_kosulari k LEFT JOIN ear_envanter_hostlari/,
-      () => ({ rows: [{ beklenen: 1 }] }),
-    ],
+      () => ({ rows: [{ beklenen: 1 }] })
+    ]
   ]);
   F.dbKur(db);
   const kosu = { id: 41, kip: 'OZET', kaynak: 'ELLE', baslatan: 'ayse', parametreler: '{}' };
@@ -330,7 +344,7 @@ test('EAX6 Portal kipi: sablon Limit dolu iken parti baslatilmaz', async () => {
   assert.equal(cagri, 0, 'AWX isi baslatilmamali');
   assert.match(r.hata, /Limit alanı dolu \("HOSTA"\)/);
   const bitir = db.cagrilar.find((c) =>
-    /UPDATE ear_envanter_kosulari\s+SET durum = \$2/.test(c.sql),
+    /UPDATE ear_envanter_kosulari\s+SET durum = \$2/.test(c.sql)
   );
   assert.equal(bitir.params[1], 'BASARISIZ');
   assert.match(bitir.params[6], /Limit alanı dolu/);
@@ -345,9 +359,11 @@ test('EAX7 poller turu AWX islerini alir; AWX hatasi turu dusurmez', async (t) =
     redactSecrets: (s) => s,
     listTemplateJobsOnServer: async () => {
       liste += 1;
-      if (patla) throw new Error('AWX yok');
+      if (patla) {
+        throw new Error('AWX yok');
+      }
       return [];
-    },
+    }
   });
   F.dbKur(F.sahteDb([[/FROM ear_envanter_ayarlar/, () => ({ rows: [] })]]));
   await poller.tick(new Date('2026-11-05T12:00:00Z'));

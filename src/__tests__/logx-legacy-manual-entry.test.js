@@ -45,7 +45,7 @@ test('ME1 bayrak YALNIZCA elle giris varken gonderilir (kapi bos yere acilmaz)',
     // virgul de bicime gore gelir/gider. Olculen KURAL: bayrak, elle giris olup
     // olmadigina BAGLI.
     /discoverLegacy\(\s*requestId,\s*legacyApp,\s*hosts,\s*opts\.manual\.length > 0,?\s*\)/,
-    'bayrak kosulsuz gonderiliyor ya da hic gonderilmiyor',
+    'bayrak kosulsuz gonderiliyor ya da hic gonderilmiyor'
   );
 });
 
@@ -53,7 +53,7 @@ test('ME2 API bayragi YALNIZCA true iken govdeye koyar', () => {
   assert.match(
     norm(API),
     /\.\.\.\(allowManual \? \{ allowManual: true \} : \{\}\)/,
-    'bayrak her istekte gonderiliyor — kapi surekli acik kalir',
+    'bayrak her istekte gonderiliyor — kapi surekli acik kalir'
   );
 });
 
@@ -68,7 +68,7 @@ test('ME3 gonderilecek deger BUYUK HARFE cevrilir ve ekranda GOSTERILIR', () => 
   assert.match(
     norm(HOST_STEP),
     /\{manualNew\.join\(", "\)\}/,
-    'gonderilecek sunucu adlari gosterilmiyor',
+    'gonderilecek sunucu adlari gosterilmiyor'
   );
 });
 
@@ -76,13 +76,13 @@ test('ME4 listede ZATEN VARSA serbest metin yolu CIKMAZ (yinelenen giris olmasin
   assert.match(
     norm(APP_STEP),
     /const exactExists = apps\.some\(\(a\) => a\.toUpperCase\(\) === typed\)/,
-    'uygulama adi icin yinelenen giris kontrolu yok',
+    'uygulama adi icin yinelenen giris kontrolu yok'
   );
   assert.match(norm(APP_STEP), /!exactExists/, 'kontrol hesaplaniyor ama KULLANILMIYOR');
   assert.match(
     norm(HOST_STEP),
     /const manualInInventory = manualTokens\.filter\(\(t\) => inventoryNames\.has\(t\)\)/,
-    'sunucu icin envanterde-var kontrolu yok',
+    'sunucu icin envanterde-var kontrolu yok'
   );
 });
 
@@ -100,7 +100,7 @@ test('ME5 bicim hatasi ANINDA soylenir (400 beklenmez)', () => {
   assert.match(
     n,
     /const manualBad = manualTokens\.filter\(\(t\) => !SAFE_MANUAL_HOST_RE\.test\(t\)/,
-    'bicim durumu regex`ten TURETILMIYOR — denetim sahte olabilir',
+    'bicim durumu regex`ten TURETILMIYOR — denetim sahte olabilir'
   );
   assert.match(n, /const manualFormatBad = manualBad\.length > 0/);
   assert.match(n, /\{manualTyped && manualFormatBad && \(/, 'hata mesaji RENDER EDILMIYOR');
@@ -112,7 +112,7 @@ test('ME6 gecersiz deger EKLENEMEZ (dugme kapali)', () => {
   assert.match(
     n,
     /const manualCanAdd = manualNew\.length > 0 && !manualFormatBad/,
-    'ekleme kosulu eksik',
+    'ekleme kosulu eksik'
   );
   assert.match(n, /disabled=\{busy \|\| !manualCanAdd\}/, 'dugme kosula BAGLI degil');
 });
@@ -138,12 +138,12 @@ test('ME8 envanterde HIC sunucu yokken de elle giris YAPILABILIR', () => {
   assert.doesNotMatch(
     n,
     esnek(/if \(hosts\.length === 0 && manual\.length === 0\)/),
-    'ayri "envanter bos" ekrani geri gelmis — tarama dugmesi orada yok',
+    'ayri "envanter bos" ekrani geri gelmis — tarama dugmesi orada yok'
   );
   assert.equal(
     (n.match(/\{manualEntryBlock\}/g) || []).length,
     1,
-    'elle giris blogu tek duzende bir kez cizilmeli',
+    'elle giris blogu tek duzende bir kez cizilmeli'
   );
 });
 
@@ -153,7 +153,7 @@ test('ME9 elle girilenler gonderilen listeye DAHIL ediliyor', () => {
   assert.match(
     norm(HOST_STEP),
     /onSubmit\(\[\.\.\.selectedHostNames, \.\.\.manual\], \{ manual \}\)/,
-    'elle girilen sunucular gonderime dahil edilmiyor — kullanici ekledi saniyor',
+    'elle girilen sunucular gonderime dahil edilmiyor — kullanici ekledi saniyor'
   );
   // DUGME ELLE EKLENENLERI DE SAYAR — raporlanan hata buydu.
   assert.match(norm(HOST_STEP), /const toplam = selectedHostNames\.length \+ manual\.length/);

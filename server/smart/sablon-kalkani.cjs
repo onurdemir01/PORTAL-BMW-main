@@ -31,7 +31,7 @@ const ENGELLI_ADLAR = new Set([
   '__defineGetter__',
   '__defineSetter__',
   '__lookupGetter__',
-  '__lookupSetter__',
+  '__lookupSetter__'
 ]);
 
 const GUVENSIZ_DEGERLER = new Set(
@@ -47,8 +47,8 @@ const GUVENSIZ_DEGERLER = new Set(
     globalThis.eval,
     globalThis.process,
     typeof require === 'function' ? require : null,
-    typeof module === 'object' ? module : null,
-  ].filter(Boolean),
+    typeof module === 'object' ? module : null
+  ].filter(Boolean)
 );
 
 const RANGE_UST_SINIR = 10000;
@@ -66,12 +66,20 @@ function guvensizMi(deger) {
 }
 
 function guvenliMemberLookup(obj, val) {
-  if (obj === undefined || obj === null) return undefined;
-  if (guvensizMi(obj)) return undefined;
+  if (obj === undefined || obj === null) {
+    return undefined;
+  }
+  if (guvensizMi(obj)) {
+    return undefined;
+  }
   const ad = anahtar(val);
-  if (ENGELLI_ADLAR.has(ad)) return undefined;
+  if (ENGELLI_ADLAR.has(ad)) {
+    return undefined;
+  }
   const deger = obj[ad];
-  if (guvensizMi(deger)) return undefined;
+  if (guvensizMi(deger)) {
+    return undefined;
+  }
   if (typeof deger === 'function') {
     return function (...args) {
       return deger.apply(obj, args);
@@ -81,17 +89,21 @@ function guvenliMemberLookup(obj, val) {
 }
 
 function runtimeSertlestir(runtime) {
-  if (runtime[KALKAN_ISARETI]) return runtime;
+  if (runtime[KALKAN_ISARETI]) {
+    return runtime;
+  }
   const asilContextOrFrameLookup = runtime.contextOrFrameLookup;
   const asilCallWrap = runtime.callWrap;
   const asillar = {
     memberLookup: runtime.memberLookup,
     contextOrFrameLookup: asilContextOrFrameLookup,
-    callWrap: asilCallWrap,
+    callWrap: asilCallWrap
   };
   runtime.memberLookup = guvenliMemberLookup;
   runtime.contextOrFrameLookup = function guvenliContextOrFrameLookup(context, frame, name) {
-    if (ENGELLI_ADLAR.has(anahtar(name))) return undefined;
+    if (ENGELLI_ADLAR.has(anahtar(name))) {
+      return undefined;
+    }
     const deger = asilContextOrFrameLookup(context, frame, name);
     return guvensizMi(deger) ? undefined : deger;
   };
@@ -107,7 +119,9 @@ function runtimeSertlestir(runtime) {
 
 function runtimeKalkaniniKaldir(runtime) {
   const asillar = runtime[KALKAN_ISARETI];
-  if (!asillar) return;
+  if (!asillar) {
+    return;
+  }
   Object.assign(runtime, asillar);
   delete runtime[KALKAN_ISARETI];
 }
@@ -166,5 +180,5 @@ module.exports = {
   ENGELLI_ADLAR,
   GUVENSIZ_DEGERLER,
   RANGE_UST_SINIR,
-  KALKAN_ISARETI,
+  KALKAN_ISARETI
 };

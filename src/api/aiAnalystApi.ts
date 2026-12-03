@@ -64,8 +64,9 @@ const HEALTH_TTL = 5 * 60 * 1000;
 
 export const aiAnalystApi = {
   health: (): Promise<AiAnalystHealth> => {
-    if (_healthCache && Date.now() - _healthCacheAt < HEALTH_TTL)
+    if (_healthCache && Date.now() - _healthCacheAt < HEALTH_TTL) {
       return Promise.resolve(_healthCache);
+    }
     return fetch(`${BASE}/health`)
       .then(safeJson)
       .then((d) => {
@@ -79,7 +80,7 @@ export const aiAnalystApi = {
     fetch(`${BASE}/analyze-logs`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lines, context }),
+      body: JSON.stringify({ lines, context })
     }).then(safeJson),
 
   // Sohbet gecmisi — DB'de kalici (restart/refresh sonrasi devam edilebilir)
@@ -89,7 +90,7 @@ export const aiAnalystApi = {
       .then((d) => d.conversations ?? []),
 
   getConversation: (
-    id: number,
+    id: number
   ): Promise<{ conversation: AiConversation; messages: AiMessage[] } | null> =>
     fetch(`${BASE}/conversations/${id}`).then((r) => (r.ok ? safeJson(r) : null)),
 
@@ -105,13 +106,13 @@ export const aiAnalystApi = {
       conversationId?: number | null;
     },
     onEvent: (e: AnalystEvent) => void,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<void> {
     const res = await fetch(`${BASE}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal,
+      signal
     });
 
     if (!res.ok || !res.body) {
@@ -127,14 +128,18 @@ export const aiAnalystApi = {
     let buffer = '';
     for (;;) {
       const { done, value } = await reader.read();
-      if (done) break;
+      if (done) {
+        break;
+      }
       buffer += decoder.decode(value, { stream: true });
       // SSE çerçeveleri "\n\n" ile ayrılır; "data: {...}" satırlarını parse et
       const frames = buffer.split('\n\n');
       buffer = frames.pop() ?? '';
       for (const frame of frames) {
         const line = frame.split('\n').find((l) => l.startsWith('data: '));
-        if (!line) continue;
+        if (!line) {
+          continue;
+        }
         try {
           onEvent(JSON.parse(line.slice(6)) as AnalystEvent);
         } catch {
@@ -142,5 +147,5 @@ export const aiAnalystApi = {
         }
       }
     }
-  },
+  }
 };

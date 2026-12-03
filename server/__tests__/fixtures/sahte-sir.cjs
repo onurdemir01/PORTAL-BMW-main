@@ -16,7 +16,9 @@ const BUYUK_RAKAM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 function rastgele(n, alfabe = HARF_RAKAM) {
   const b = crypto.randomBytes(n);
   let s = '';
-  for (let i = 0; i < n; i += 1) s += alfabe[b[i] % alfabe.length];
+  for (let i = 0; i < n; i += 1) {
+    s += alfabe[b[i] % alfabe.length];
+  }
   return s;
 }
 
@@ -70,5 +72,5 @@ module.exports = {
   sahteAwsAnahtari,
   sahteGithubBelirteci,
   sahteJwt,
-  sahteOzelAnahtar,
+  sahteOzelAnahtar
 };

@@ -26,7 +26,7 @@ function sahteModul(rel, exportsObj) {
     loaded: true,
     exports: exportsObj,
     children: [],
-    paths: [],
+    paths: []
   };
 }
 
@@ -42,7 +42,7 @@ const APP_ROWS = [
     kaynak: 'SI51_AGILE',
     configuration_id: '4177193',
     lookup_status: 'OK',
-    lookup_message: '',
+    lookup_message: ''
   },
   {
     cluster: 'orocpprod1',
@@ -53,24 +53,34 @@ const APP_ROWS = [
     kaynak: 'SI51_AGILE',
     configuration_id: '4177193',
     lookup_status: 'OK',
-    lookup_message: '',
-  },
+    lookup_message: ''
+  }
 ];
 const NS_ROWS = [
-  { namespace: NS, owner_group_name: 'GT-NS', owner_email: 'ns@banka.com', lookup_status: 'OK' },
+  { namespace: NS, owner_group_name: 'GT-NS', owner_email: 'ns@banka.com', lookup_status: 'OK' }
 ];
 const DB = { nsHata: null };
 async function query(text) {
   const t = String(text);
   const rs = (recordset) => ({ recordset });
   if (t.includes('Openshift_Namespace_Owners')) {
-    if (DB.nsHata) throw DB.nsHata;
+    if (DB.nsHata) {
+      throw DB.nsHata;
+    }
     return rs(NS_ROWS);
   }
-  if (t.includes('Openshift_App_Owners')) return rs(APP_ROWS);
-  if (t.includes("OBJECT_ID('dbo.Nginx_Spa_Traffic')")) return rs([{ trf: 1, fs: 40 }]);
-  if (t.includes('FROM dbo.Nginx_Spa_Traffic')) return rs([]);
-  if (t.includes('MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit')) return rs([{ d: GUN }]);
+  if (t.includes('Openshift_App_Owners')) {
+    return rs(APP_ROWS);
+  }
+  if (t.includes("OBJECT_ID('dbo.Nginx_Spa_Traffic')")) {
+    return rs([{ trf: 1, fs: 40 }]);
+  }
+  if (t.includes('FROM dbo.Nginx_Spa_Traffic')) {
+    return rs([]);
+  }
+  if (t.includes('MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit')) {
+    return rs([{ d: GUN }]);
+  }
   if (t.includes('FROM dbo.Nginx_Config_Audit')) {
     const C = (application, location_path) => ({
       service: 'GLOMO',
@@ -79,7 +89,7 @@ async function query(text) {
       namespace: NS,
       location_path,
       host: 'H1',
-      vhost: 'GLOMO-PROD',
+      vhost: 'GLOMO-PROD'
     });
     return rs([C('kart-app-v1', '/kart/'), C('baska-app-v1', '/baska/')]);
   }
@@ -106,7 +116,7 @@ const IA = (application) => ({
   clusters: ['orocpprod1'],
   staleClusters: [],
   weakEvidence: false,
-  pattern: 'uymuyor',
+  pattern: 'uymuyor'
 });
 const intranet = async () => {
   onbellekSil();
@@ -117,8 +127,8 @@ const intranet = async () => {
     spaKesfi: async () => ({
       scanDate: '2026-10-18',
       apps: [IA('kart-ui'), IA('baska-ui')],
-      coverage: { clusters: [] },
-    }),
+      coverage: { clusters: [] }
+    })
   });
   assert.equal(r.ok, true);
   return Object.fromEntries(r.rows.map((x) => [x.application, x]));
@@ -136,11 +146,11 @@ test('AY-S1 loadReport: team / teamKaynak UYGULAMA sahibinden, satiri olmayan uy
   assert.deepEqual(
     [by['kart-app-v1'].team, by['kart-app-v1'].teamKaynak],
     [['GT-Uyg'], ['SI51_AGILE']],
-    'ekipOf uygulama adini vermedi',
+    'ekipOf uygulama adini vermedi'
   );
   assert.deepEqual(
     [by['baska-app-v1'].team, by['baska-app-v1'].teamKaynak],
-    [['GT-NS'], ['NAMESPACE']],
+    [['GT-NS'], ['NAMESPACE']]
   );
   assert.equal(by['baska-app-v1'].teamVeriYok, undefined);
 });
@@ -151,7 +161,7 @@ test('AY-S2 loadIntranet: ekip / ekipKaynak UYGULAMA sahibinden, yedek isaretli'
   assert.deepEqual(
     [by['kart-ui'].ekip, by['kart-ui'].ekipKaynak, by['kart-ui'].ekipEposta],
     [['GT-Uyg'], ['SI51_AGILE'], ['uyg@banka.com']],
-    'ownersForApp uygulama adini almadi',
+    'ownersForApp uygulama adini almadi'
   );
   assert.deepEqual([by['baska-ui'].ekip, by['baska-ui'].ekipKaynak], [['GT-NS'], ['NAMESPACE']]);
   assert.equal(by['baska-ui'].ekipVeriYok, undefined);
@@ -163,7 +173,7 @@ test('AY-S3 namespace tablosu gecici okunamaz: sahipsiz satir "veri yok" bayragi
     const r = await rapor();
     assert.deepEqual(
       [r['kart-app-v1'].team, r['kart-app-v1'].teamVeriYok],
-      [['GT-Uyg'], undefined],
+      [['GT-Uyg'], undefined]
     );
     assert.deepEqual([r['baska-app-v1'].team, r['baska-app-v1'].teamVeriYok], [[], true]);
     const i = await intranet();

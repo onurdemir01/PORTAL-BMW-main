@@ -22,7 +22,7 @@ const sv = vi.hoisted(() => ({
   jobs: [] as Json[],
   download: null as Json | null,
   downloads: [] as Json[],
-  sira: 1,
+  sira: 1
 }));
 const api = vi.hoisted(() => ({
   getRequest: vi.fn(),
@@ -35,11 +35,11 @@ const api = vi.hoisted(() => ({
   discoverLegacy: vi.fn(),
   transferLegacy: vi.fn(),
   discoverNamespaces: vi.fn(),
-  discoverFetchOcp: vi.fn(),
+  discoverFetchOcp: vi.fn()
 }));
 vi.mock('@/api/logxV2Api', async (orig) => ({
   ...((await orig()) as object),
-  logxV2Api: api,
+  logxV2Api: api
 }));
 const ozet = (p: Json) => JSON.stringify(p, (k, v) => (typeof v === 'function' ? undefined : v));
 vi.mock('@/components/logx_v2/steps/PlatformStep', () => ({
@@ -48,7 +48,7 @@ vi.mock('@/components/logx_v2/steps/PlatformStep', () => ({
       <button onClick={() => p.onSelect('legacy')}>platform:legacy</button>
       <button onClick={() => p.onSelect('openshift')}>platform:openshift</button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/steps/legacy/AppSearchStep', () => ({
   default: (p: Json & { onSelect: (a: string) => void }) => (
@@ -56,7 +56,7 @@ vi.mock('@/components/logx_v2/steps/legacy/AppSearchStep', () => ({
       {ozet(p)}
       <button onClick={() => p.onSelect('ODEME-APP')}>uygulama:sec</button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/steps/legacy/HostSelectStep', () => ({
   default: (p: Json & { onSubmit: (h: string[], o: { manual: string[] }) => void }) => (
@@ -67,7 +67,7 @@ vi.mock('@/components/logx_v2/steps/legacy/HostSelectStep', () => ({
       </button>
       <button onClick={() => p.onSubmit(['ORWASP01'], { manual: [] })}>sunucu:envanter</button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/steps/legacy/FileSelectionStep', () => ({
   default: (p: Json & { onSubmit: (s: unknown[]) => void; onBackToHosts: () => void }) => (
@@ -78,7 +78,7 @@ vi.mock('@/components/logx_v2/steps/legacy/FileSelectionStep', () => ({
       </button>
       <button onClick={p.onBackToHosts}>dosya:sunuculara</button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/steps/ocp/ClusterSelectStep', () => ({
   default: (p: { onSubmit: (e: string, t: string, c: string[]) => void }) => (
@@ -86,7 +86,7 @@ vi.mock('@/components/logx_v2/steps/ocp/ClusterSelectStep', () => ({
       <button onClick={() => p.onSubmit('prod', 'ark', ['c1', 'c2'])}>cluster:sec</button>
       <button onClick={() => p.onSubmit('prod', 'ark', ['c1', 'c2', 'c3'])}>cluster:uc</button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/steps/ocp/NamespacePickerStep', () => ({
   default: (p: Json & { onSelect: (n: string) => void; onRediscover: () => void }) => (
@@ -95,7 +95,7 @@ vi.mock('@/components/logx_v2/steps/ocp/NamespacePickerStep', () => ({
       <button onClick={() => p.onSelect('ns-a')}>namespace:sec</button>
       <button onClick={p.onRediscover}>namespace:yeniden</button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/steps/ocp/AppNameStep', () => ({
   default: (p: Json & { onSubmit: (a: string[]) => void; onDiscover: () => void }) => (
@@ -108,11 +108,11 @@ vi.mock('@/components/logx_v2/steps/ocp/AppNameStep', () => ({
       </button>
       <button onClick={p.onDiscover}>ocp:tara</button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/steps/ocp/SelectedTargetsBar', () => ({
   default: (
-    p: Json & { onRemove: (i: number) => void; onClear: () => void; onSubmit: () => void },
+    p: Json & { onRemove: (i: number) => void; onClear: () => void; onSubmit: () => void }
   ) => (
     <div data-testid="sepet">
       {ozet(p)}
@@ -120,7 +120,7 @@ vi.mock('@/components/logx_v2/steps/ocp/SelectedTargetsBar', () => ({
       <button onClick={p.onClear}>sepet:temizle</button>
       <button onClick={p.onSubmit}>sepet:topla</button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/shared/JobProgress', () => ({
   default: (p: { jobId: number; discoveringLabel: string; onDone: (r: Json) => void }) => (
@@ -135,7 +135,7 @@ vi.mock('@/components/logx_v2/shared/JobProgress', () => ({
             status: 'error',
             artifacts: null,
             errorMessage: 'AWX yanıt vermiyor',
-            technicalDetail: 'iz: 502',
+            technicalDetail: 'iz: 502'
           })
         }
       >
@@ -152,7 +152,7 @@ vi.mock('@/components/logx_v2/shared/JobProgress', () => ({
         is:hatali-sonuc
       </button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/shared/DownloadStep', () => ({
   default: (p: Json & { onRestart: () => void; eksik?: React.ReactNode }) => (
@@ -161,11 +161,11 @@ vi.mock('@/components/logx_v2/shared/DownloadStep', () => ({
       <div data-testid="eksik">{p.eksik}</div>
       <button onClick={p.onRestart}>indir:yeni</button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/shared/FailedStep', () => ({
   default: (
-    p: Json & { onRestart: () => void; onBackToHosts?: () => void; children?: React.ReactNode },
+    p: Json & { onRestart: () => void; onBackToHosts?: () => void; children?: React.ReactNode }
   ) => (
     <div data-testid="adim-hata">
       {ozet({ jobId: p.jobId, message: p.message, technicalDetail: p.technicalDetail })}
@@ -173,7 +173,7 @@ vi.mock('@/components/logx_v2/shared/FailedStep', () => ({
       <button onClick={p.onRestart}>hata:bastan</button>
       {p.onBackToHosts && <button onClick={p.onBackToHosts}>hata:sunuculara</button>}
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/logx_v2/shared/LogXYonetimDugmesi', () => ({ default: () => null }));
 
@@ -190,7 +190,7 @@ const istek = (o: Json): Json => ({
   createdAt: '2026-11-27T10:00:00Z',
   updatedAt: '2026-11-27T10:00:00Z',
   expiresAt: '2026-11-28T10:00:00Z',
-  ...o,
+  ...o
 });
 const is = (jobType: string, o: Json = {}): Json => ({
   id: sv.sira++ + 10,
@@ -201,17 +201,19 @@ const is = (jobType: string, o: Json = {}): Json => ({
   startedAt: null,
   finishedAt: null,
   errorMessage: null,
-  ...o,
+  ...o
 });
 const ilerlet = (o: Json, yeniIs?: string) => {
   sv.req = { ...sv.req, ...o };
-  if (yeniIs) sv.jobs = [...sv.jobs, is(yeniIs)];
+  if (yeniIs) {
+    sv.jobs = [...sv.jobs, is(yeniIs)];
+  }
 };
 const INDIR = {
   token: 't1',
   filename: 'logx-r1.zip',
   sizeBytes: 1024,
-  expiresAt: '2026-11-28T10:00:00Z',
+  expiresAt: '2026-11-28T10:00:00Z'
 };
 const KAYITLI = {
   cached: true,
@@ -225,7 +227,7 @@ const KAYITLI = {
   unreadableSources: [],
   hiddenCount: 2,
   restriction: true,
-  message: 'Prod ortamı kısıtlı: yalnız izinli namespace listelenir.',
+  message: 'Prod ortamı kısıtlı: yalnız izinli namespace listelenir.'
 };
 
 const tikla = (ad: string) => fireEvent.click(screen.getByRole('button', { name: ad }));
@@ -255,7 +257,7 @@ beforeEach(() => {
     request: sv.req,
     jobs: sv.jobs,
     download: sv.download,
-    downloads: sv.downloads,
+    downloads: sv.downloads
   }));
   api.createRequest.mockImplementation(async (platform: string) => {
     sv.req = istek({ id: platform === 'legacy' ? 'r1' : 'r2', platform });
@@ -265,12 +267,14 @@ beforeEach(() => {
     async (_id: string, env: string, tenant: string, clusters: string[]) => {
       ilerlet({ input: { env, tenant, clusters } });
       return { ok: true };
-    },
+    }
   );
   api.resetRequest.mockImplementation(async (_id: string, to: string) => {
-    if (to === 'ocp_cluster_select')
+    if (to === 'ocp_cluster_select') {
       ilerlet({ state: 'draft', input: null, discoveryResult: null });
-    else ilerlet({ state: 'draft', discoveryResult: null, selectedFiles: null });
+    } else {
+      ilerlet({ state: 'draft', discoveryResult: null, selectedFiles: null });
+    }
     return { ok: true };
   });
   api.discoverLegacy.mockImplementation(
@@ -278,12 +282,12 @@ beforeEach(() => {
       ilerlet(
         {
           state: 'discovering',
-          input: { app, hosts, ...(elle ? { manualHosts: ['ORWASP99'] } : {}) },
+          input: { app, hosts, ...(elle ? { manualHosts: ['ORWASP99'] } : {}) }
         },
-        'legacy_discovery',
+        'legacy_discovery'
       );
       return { ok: true };
-    },
+    }
   );
   api.transferLegacy.mockImplementation(async () => {
     ilerlet({ state: 'transferring' }, 'legacy_transfer');
@@ -297,9 +301,9 @@ beforeEach(() => {
     ilerlet(
       {
         state: 'app_discovering',
-        input: { ...(sv.req!.input as Json), appDiscoveryNamespaces: ns },
+        input: { ...(sv.req!.input as Json), appDiscoveryNamespaces: ns }
       },
-      'ocp_app_discovery',
+      'ocp_app_discovery'
     );
     return { ok: true };
   });
@@ -310,7 +314,7 @@ beforeEach(() => {
   api.inventoryNamespaces.mockResolvedValue(KAYITLI);
   api.getClusterTree.mockResolvedValue({
     ok: true,
-    tree: { prod: { ark: ['c1', 'c2'], bos: [] } },
+    tree: { prod: { ark: ['c1', 'c2'], bos: [] } }
   });
 });
 
@@ -336,15 +340,15 @@ describe('LogX sihirbazı yönetimi', () => {
         'r1',
         'ODEME-APP',
         ['ORWASP01', 'ORWASP99'],
-        true,
-      ),
+        true
+      )
     );
     expect((await adim('is')).textContent).toMatch(/^11\|Dosyalar taranıyor…/);
     expect(screen.queryByRole('button', { name: 'Geri' })).toBeNull(); // is calisirken geri yok
     // tarama biter -> dosya secimi
     ilerlet({
       state: 'discovered',
-      discoveryResult: { hosts: [{ host: 'ORWASP01', status: 'ok', files: [] }] },
+      discoveryResult: { hosts: [{ host: 'ORWASP01', status: 'ok', files: [] }] }
     });
     tikla('is:bitti');
     expect(await propsBekle('adim-dosya')).toMatchObject({ manualHosts: ['ORWASP99'] });
@@ -353,11 +357,11 @@ describe('LogX sihirbazı yönetimi', () => {
     await waitFor(() => expect(api.resetRequest).toHaveBeenCalledWith('r1', 'legacy_app'));
     expect(await propsBekle('adim-sunucu')).toMatchObject({
       app: 'ODEME-APP',
-      initialManual: ['ORWASP99'],
+      initialManual: ['ORWASP99']
     });
     tikla('sunucu:envanter');
     await waitFor(() =>
-      expect(api.discoverLegacy).toHaveBeenLastCalledWith('r1', 'ODEME-APP', ['ORWASP01'], false),
+      expect(api.discoverLegacy).toHaveBeenLastCalledWith('r1', 'ODEME-APP', ['ORWASP01'], false)
     );
     ilerlet({ state: 'discovered', discoveryResult: { hosts: [] } });
     tikla('is:bitti');
@@ -373,8 +377,8 @@ describe('LogX sihirbazı yönetimi', () => {
     tikla((await adim('adim-dosya')) && 'dosya:gonder');
     await waitFor(() =>
       expect(api.transferLegacy).toHaveBeenCalledWith('r1', [
-        { host: 'ORWASP01', path: '/log/a.log' },
-      ]),
+        { host: 'ORWASP01', path: '/log/a.log' }
+      ])
     );
     expect((await adim('is')).textContent).toContain("Dosyalar aktarılıyor ve zip'leniyor…");
     // is durumu sorgulanamadi: kurtarma karti; yenile yoklamayi geri getirir
@@ -396,13 +400,13 @@ describe('LogX sihirbazı yönetimi', () => {
                   status: 'ok',
                   per_file_status: [
                     { path: '/log/a.log', status: 'ok' },
-                    { path: '/log/b.log', status: 'error', error: 'izin yok' },
-                  ],
-                },
-              ],
-            },
+                    { path: '/log/b.log', status: 'error', error: 'izin yok' }
+                  ]
+                }
+              ]
+            }
           }
-        : j,
+        : j
     );
     sv.download = INDIR;
     sv.downloads = [INDIR];
@@ -410,7 +414,7 @@ describe('LogX sihirbazı yönetimi', () => {
     tikla('is:bitti');
     expect((await propsBekle('adim-indir')).download).toEqual(INDIR);
     expect(screen.getByTestId('eksik').textContent).toContain(
-      'Arşiv eksik — seçilen dosya: 2, arşive giren: 1, alınamayan: 1.',
+      'Arşiv eksik — seçilen dosya: 2, arşive giren: 1, alınamayan: 1.'
     );
     expect(screen.getByText('İndirmeye Hazır')).toBeTruthy();
     tikla('indir:yeni');
@@ -425,29 +429,29 @@ describe('LogX sihirbazı yönetimi', () => {
       'transferring',
       'legacy_transfer',
       'Dosya aktarma',
-      "Dosyalar aktarılıyor ve zip'leniyor…",
+      "Dosyalar aktarılıyor ve zip'leniyor…"
     ],
     [
       'openshift',
       'namespace_discovering',
       'ocp_namespace_discovery',
       'Namespace tarama',
-      "Namespace'ler taranıyor…",
+      "Namespace'ler taranıyor…"
     ],
     [
       'openshift',
       'app_discovering',
       'ocp_app_discovery',
       'Uygulama tarama',
-      'Namespace içindeki uygulamalar taranıyor…',
+      'Namespace içindeki uygulamalar taranıyor…'
     ],
     [
       'openshift',
       'transferring',
       'ocp_discover_fetch',
       'Log toplama',
-      "Pod'lar taranıyor ve loglar toplanıyor…",
-    ],
+      "Pod'lar taranıyor ve loglar toplanıyor…"
+    ]
   ])(
     'LX2 %s %s: iş kaydı yok ve iş durumu sorgulanamadı kartları',
     async (platform, state, jobType, etiket, yazi) => {
@@ -455,7 +459,7 @@ describe('LogX sihirbazı yönetimi', () => {
         id: 'r9',
         platform,
         state,
-        input: { env: 'test', tenant: 'ark', clusters: ['c1'] },
+        input: { env: 'test', tenant: 'ark', clusters: ['c1'] }
       });
       await ac('?logxRequest=r9');
       expect(await screen.findByText(`${etiket} işinin kaydı bulunamadı.`)).toBeTruthy();
@@ -465,7 +469,7 @@ describe('LogX sihirbazı yönetimi', () => {
       expect((await adim('is')).textContent).toContain(yazi);
       tikla('is:mesajsiz');
       expect((await adim('logx-job-poll-error')).textContent).toContain(
-        'İşin durumu sorgulanamadı.',
+        'İşin durumu sorgulanamadı.'
       );
       tikla('Durumu yenile');
       await adim('is');
@@ -479,7 +483,7 @@ describe('LogX sihirbazı yönetimi', () => {
       expect(screen.getByRole('button', { name: 'platform:openshift' })).toBeTruthy();
       sv.req = istek({ id: 'r9', platform, state });
       sv.jobs = [];
-    },
+    }
   );
 
   it('LX3 OpenShift: kayıtlı namespace listesi, uygulama, sepet (tekrarsız, 20 sınırı), toplama', async () => {
@@ -489,7 +493,7 @@ describe('LogX sihirbazı yönetimi', () => {
     expect(screen.getByText('Cluster Seçimi')).toBeTruthy();
     tikla('cluster:sec');
     await waitFor(() =>
-      expect(api.selectClusters).toHaveBeenCalledWith('r2', 'prod', 'ark', ['c1', 'c2']),
+      expect(api.selectClusters).toHaveBeenCalledWith('r2', 'prod', 'ark', ['c1', 'c2'])
     );
     await adim('adim-namespace');
     expect(api.inventoryNamespaces).toHaveBeenCalledWith('prod', 'ark', ['c1', 'c2']);
@@ -501,7 +505,7 @@ describe('LogX sihirbazı yönetimi', () => {
       counts: { 'ns-a': 3 },
       hiddenCount: 2,
       restrictionMessage: 'Prod ortamı kısıtlı: yalnız izinli namespace listelenir.',
-      selectedClusters: ['c1', 'c2'],
+      selectedClusters: ['c1', 'c2']
     });
     expect(screen.getByText('c1, c2')).toBeTruthy();
     expect(props('sepet')).toMatchObject({ targets: [], max: 20 });
@@ -510,14 +514,14 @@ describe('LogX sihirbazı yönetimi', () => {
       namespace: 'ns-a',
       env: 'prod',
       tenant: 'ark',
-      remainingSlots: 20,
+      remainingSlots: 20
     });
     tikla('ocp:iki');
     // sepete eklenir, namespace ekranina donulur
     expect(await adim('adim-namespace')).toBeTruthy();
     expect(props('sepet').targets).toEqual([
       { namespace: 'ns-a', appName: 'app1' },
-      { namespace: 'ns-a', appName: 'app2' },
+      { namespace: 'ns-a', appName: 'app2' }
     ]);
     tikla('namespace:sec');
     expect((await propsBekle('adim-ocp-uygulama')).remainingSlots).toBe(18);
@@ -554,7 +558,7 @@ describe('LogX sihirbazı yönetimi', () => {
     api.inventoryNamespaces.mockResolvedValueOnce({
       ...KAYITLI,
       restriction: false,
-      message: 'bilgi notu',
+      message: 'bilgi notu'
     });
     tikla('cluster:sec');
     expect(await adim('adim-namespace')).toBeTruthy();
@@ -585,11 +589,11 @@ describe('LogX sihirbazı yönetimi', () => {
             status: 'failed',
             namespaces: [],
             error: "'username' is undefined",
-            hiddenCount: 2,
+            hiddenCount: 2
           },
-          { cluster_name: 'c4' },
-        ],
-      },
+          { cluster_name: 'c4' }
+        ]
+      }
     });
     tikla('is:bitti');
     expect(await adim('adim-namespace')).toBeTruthy();
@@ -598,10 +602,10 @@ describe('LogX sihirbazı yönetimi', () => {
       failedClusters: ['c2', 'c3'],
       failedDetails: [
         { cluster: 'c2', error: 'Bilinmeyen hata.' },
-        { cluster: 'c3', error: "'username' is undefined" },
+        { cluster: 'c3', error: "'username' is undefined" }
       ],
       cache: null,
-      hiddenCount: 3,
+      hiddenCount: 3
     });
     // yeniden tara
     tikla('namespace:yeniden');
@@ -618,7 +622,7 @@ describe('LogX sihirbazı yönetimi', () => {
     tikla('is:bitti');
     expect(await propsBekle('adim-ocp-uygulama')).toMatchObject({
       namespace: 'ns-a',
-      reloadToken: 1,
+      reloadToken: 1
     });
     // sunucuda taranan namespace kayitli olsa da sepete ekleme namespace ekranina doner
     tikla('ocp:iki');
@@ -642,7 +646,7 @@ describe('LogX sihirbazı yönetimi', () => {
       id: 'r4',
       platform: 'openshift',
       state: 'apps_discovered',
-      input: { env: 'test', tenant: 'ark', clusters: ['c1'], appDiscoveryNamespaces: ['ns-z'] },
+      input: { env: 'test', tenant: 'ark', clusters: ['c1'], appDiscoveryNamespaces: ['ns-z'] }
     });
     await ac('?logxRequest=r4');
     expect(await propsBekle('adim-ocp-uygulama')).toMatchObject({ namespace: 'ns-z' });
@@ -654,7 +658,7 @@ describe('LogX sihirbazı yönetimi', () => {
       id: 'r11',
       state: 'discovered',
       input: { app: 'ODEME-APP', manualHosts: ['ORWASP77'] },
-      discoveryResult: { hosts: [] },
+      discoveryResult: { hosts: [] }
     });
     await ac('?logxRequest=r11');
     expect(await propsBekle('adim-dosya')).toMatchObject({ manualHosts: ['ORWASP77'] });
@@ -662,7 +666,7 @@ describe('LogX sihirbazı yönetimi', () => {
     tikla('Geri');
     expect(await propsBekle('adim-sunucu')).toMatchObject({
       app: 'ODEME-APP',
-      initialManual: ['ORWASP77'],
+      initialManual: ['ORWASP77']
     });
   });
 
@@ -678,7 +682,7 @@ describe('LogX sihirbazı yönetimi', () => {
       id: 'r5',
       platform: 'openshift',
       state: 'namespaces_discovered',
-      input: { env: 'prod', tenant: 'ark', clusters: ['c1'] },
+      input: { env: 'prod', tenant: 'ark', clusters: ['c1'] }
     });
     await ac('?logxRequest=r5');
     expect(await adim('adim-namespace')).toBeTruthy();
@@ -690,7 +694,7 @@ describe('LogX sihirbazı yönetimi', () => {
       id: 'r6',
       state: 'failed',
       input: { app: 'ODEME-APP' },
-      errorMessage: 'Aktarım başarısız.',
+      errorMessage: 'Aktarım başarısız.'
     });
     sv.jobs = [
       is('legacy_discovery', { status: 'successful' }),
@@ -703,25 +707,25 @@ describe('LogX sihirbazı yönetimi', () => {
               host: 'ORWASP02',
               status: 'unreachable',
               error: 'ssh zaman aşımı',
-              per_file_status: [{ path: '/a' }],
+              per_file_status: [{ path: '/a' }]
             },
             {
               host: 'ORWASP04',
               status: 'ok',
-              per_file_status: [{ path: '/log/b.log', status: 'error', error: 'izin yok' }],
-            },
-          ],
-        },
-      }),
+              per_file_status: [{ path: '/log/b.log', status: 'error', error: 'izin yok' }]
+            }
+          ]
+        }
+      })
     ];
     await ac('?logxRequest=r6');
     await adim('adim-hata');
     expect(await propsBekle('adim-hata')).toMatchObject({
       jobId: sv.jobs[1].id,
-      message: 'Aktarım başarısız.',
+      message: 'Aktarım başarısız.'
     });
     expect(screen.getByTestId('logx-basarisizlik-sebepleri').textContent).toContain(
-      'Dosya alınamayan sunucular',
+      'Dosya alınamayan sunucular'
     );
     const sebepler = screen.getByTestId('logx-basarisizlik-sebepleri').textContent!;
     expect(sebepler).toContain('ORWASP02');
@@ -738,16 +742,16 @@ describe('LogX sihirbazı yönetimi', () => {
     sv.jobs = [
       is('legacy_discovery', {
         status: 'failed',
-        artifacts: { hosts: [{ host: 'ORWASP03', status: 'error', error: 'find yok' }] },
-      }),
+        artifacts: { hosts: [{ host: 'ORWASP03', status: 'error', error: 'find yok' }] }
+      })
     ];
     await ac('?logxRequest=r7');
     await adim('adim-hata');
     expect((await propsBekle('adim-hata')).message).toBe(
-      'İşlem tamamlanamadı. Lütfen sistem yöneticinize başvurun.',
+      'İşlem tamamlanamadı. Lütfen sistem yöneticinize başvurun.'
     );
     expect(screen.getByTestId('logx-basarisizlik-sebepleri').textContent).toContain(
-      'Taranamayan sunucular',
+      'Taranamayan sunucular'
     );
     expect(screen.queryByRole('button', { name: 'hata:sunuculara' })).toBeNull(); // input.app yok
     tikla('hata:bastan');
@@ -768,7 +772,7 @@ describe('LogX sihirbazı yönetimi', () => {
 
   it.each([
     ['expired', null, 'Bu isteğin süresi doldu; indirme bağlantısı artık geçerli değil.'],
-    ['ready', null, 'İstek tamamlandı ama indirilecek arşiv bulunamadı (temizlenmiş olabilir).'],
+    ['ready', null, 'İstek tamamlandı ama indirilecek arşiv bulunamadı (temizlenmiş olabilir).']
   ])('LX6g %s istek (indirme yok)', async (state, _d, metin) => {
     sv.req = istek({ id: 'r10', state });
     await ac('?logxRequest=r10');
@@ -801,7 +805,7 @@ describe('LogX sihirbazı yönetimi', () => {
     await adim('adim-hata');
     expect(await propsBekle('adim-hata')).toMatchObject({
       message: 'pod bulunamadı',
-      technicalDetail: 'iz: 502',
+      technicalDetail: 'iz: 502'
     });
   });
 
@@ -811,7 +815,7 @@ describe('LogX sihirbazı yönetimi', () => {
     expect(api.createRequest).toHaveBeenCalledWith('legacy');
     expect(await propsBekle('adim-uygulama')).toMatchObject({
       initialSearch: 'ODEME-APP',
-      autoSelectExact: true,
+      autoSelectExact: true
     });
     expect(url().get('platform')).toBeNull(); // on-secim parametreleri silinir
     tikla('uygulama:sec');
@@ -823,28 +827,28 @@ describe('LogX sihirbazı yönetimi', () => {
     [
       '?platform=openshift&env=uat&tenant=ark&namespace=ns-a&app=x',
       "Bağlantıdaki ortam “uat” tanımlı değil — cluster'ı elle seçin.",
-      'adim-cluster',
+      'adim-cluster'
     ],
     [
       '?platform=openshift&env=PROD&tenant=yok&namespace=ns-a&app=x',
       "Bağlantıdaki tenant “yok” prod ortamında yok — cluster'ı elle seçin.",
-      'adim-cluster',
+      'adim-cluster'
     ],
     [
       '?platform=openshift&env=prod&tenant=ark&cluster=c9&namespace=ns-a&app=x',
       "Bağlantıdaki cluster “c9” prod / ark grubunda yok — cluster'ı elle seçin.",
-      'adim-cluster',
+      'adim-cluster'
     ],
     [
       '?platform=openshift&env=prod&tenant=bos&namespace=ns-a&app=x',
       "prod / bos için aktif cluster yok — cluster'ı elle seçin.",
-      'adim-cluster',
+      'adim-cluster'
     ],
     [
       '?platform=openshift&env=prod&tenant=ark&cluster=C1&namespace=ns-q&app=x',
       "“ns-q” seçilen cluster'ların namespace listesinde yok (ya da erişiminiz yok) — namespace'i listeden seçin.",
-      'adim-namespace',
-    ],
+      'adim-namespace'
+    ]
   ])('LX7b OpenShift derin bağlantı uyarısı %#', async (arama, uyari, adimId) => {
     await ac(arama);
     expect((await screen.findByTestId('logx-ondolum-uyari')).textContent).toContain(uyari);
@@ -857,7 +861,7 @@ describe('LogX sihirbazı yönetimi', () => {
     await ac('?platform=openshift&env=prod&tenant=ark&namespace=NS-B&app=odeme');
     expect(await propsBekle('adim-ocp-uygulama')).toMatchObject({
       namespace: 'ns-b',
-      initialSearch: 'odeme',
+      initialSearch: 'odeme'
     });
     expect(api.selectClusters).toHaveBeenCalledWith('r2', 'prod', 'ark', ['c1', 'c2']);
   });
@@ -867,7 +871,7 @@ describe('LogX sihirbazı yönetimi', () => {
     await ac('?platform=openshift&env=prod&tenant=ark&cluster=c2&namespace=ns-x&app=odeme');
     expect(await propsBekle('adim-ocp-uygulama')).toMatchObject({
       namespace: 'ns-x',
-      initialSearch: 'odeme',
+      initialSearch: 'odeme'
     });
     expect(api.selectClusters).toHaveBeenCalledWith('r2', 'prod', 'ark', ['c2']);
     // sepete ekleyince on-arama tukenir; kayitli liste olmadigi icin namespace'ler canli taranir
@@ -875,7 +879,7 @@ describe('LogX sihirbazı yönetimi', () => {
     // secim adimindayken sepet gorunur; tarama baslayinca gizlenir
     expect(props('sepet').targets).toEqual([
       { namespace: 'ns-x', appName: 'app1' },
-      { namespace: 'ns-x', appName: 'app2' },
+      { namespace: 'ns-x', appName: 'app2' }
     ]);
     expect((await adim('is')).textContent).toContain("Namespace'ler taranıyor…");
   });

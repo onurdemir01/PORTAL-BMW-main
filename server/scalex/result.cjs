@@ -20,14 +20,18 @@ function extractStatsKey(rawArtifacts, key) {
   // yakaladi.
   if (typeof direct === 'string') {
     const t = direct.trim();
-    if (!t) return null;
+    if (!t) {
+      return null;
+    }
     try {
       return JSON.parse(t);
     } catch {
       return null;
     }
   }
-  if (direct !== undefined && direct !== null) return direct;
+  if (direct !== undefined && direct !== null) {
+    return direct;
+  }
   // Bazi kurulumlar degeri ayri bir `<key>_json` alaninda sunuyor.
   for (const candidate of [a[`${key}_json`], a.data?.[`${key}_json`]]) {
     if (typeof candidate === 'string' && candidate.trim()) {
@@ -56,8 +60,12 @@ function normalizeStatus(value) {
 // bir sonuc "kirpilmadi" gorunur ve kullanici eksik listeye tam liste sanip bakar.
 // TEK yardimci — her bool alan bundan gecer.
 function toBool(value) {
-  if (value === true) return true;
-  if (typeof value === 'string') return ['true', 'yes', '1'].includes(value.trim().toLowerCase());
+  if (value === true) {
+    return true;
+  }
+  if (typeof value === 'string') {
+    return ['true', 'yes', '1'].includes(value.trim().toLowerCase());
+  }
   return false;
 }
 
@@ -71,7 +79,9 @@ function toInt(value) {
 // "bu adim bedava" derdi. Burada eksik deger `null` kalir ve ekran "olculmedi"
 // diyebilir.
 function msOrNull(value) {
-  if (value === undefined || value === null || value === '' || value === '-') return null;
+  if (value === undefined || value === null || value === '' || value === '-') {
+    return null;
+  }
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
@@ -82,7 +92,9 @@ function msOrNull(value) {
 // Ikisini de AYNI sekle indirger; ekran tek bir bicim okur.
 function extractScaleXResult(rawArtifacts) {
   const raw = extractStatsKey(rawArtifacts, 'scalex_result');
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
 
   const counts = raw.counts || {};
   return {
@@ -121,7 +133,7 @@ function extractScaleXResult(rawArtifacts) {
       verifyOk: toInt(counts.verify_ok),
       verifyFail: toInt(counts.verify_fail),
       blocked: toInt(counts.blocked),
-      hpaSeen: toInt(counts.hpa_seen),
+      hpaSeen: toInt(counts.hpa_seen)
     },
     targets: (Array.isArray(raw.targets) ? raw.targets : []).map((t) => ({
       cluster: String(t.cluster || ''),
@@ -137,7 +149,7 @@ function extractScaleXResult(rawArtifacts) {
       //
       // `=== true` SART: paket 7 ve oncesi bu alani HIC gondermez ve `undefined`
       // kalir — o zaman eski davranis (yalnizca `status`) gecerli olur.
-      verified: t.verified === true,
+      verified: t.verified === true
     })),
     targetsTruncated: toBool(raw.targets_truncated),
     targetsTotal: toInt(raw.targets_total),
@@ -146,7 +158,7 @@ function extractScaleXResult(rawArtifacts) {
     rowsTotal: toInt(raw.rows_total),
     validationError: raw.validation_error ? String(raw.validation_error) : null,
     failedTask: raw.failed_task ? String(raw.failed_task) : null,
-    jobId: String(raw.job_id || ''),
+    jobId: String(raw.job_id || '')
   };
 }
 
@@ -157,7 +169,9 @@ function parseDetailPairs(detail) {
   const out = {};
   for (const part of String(detail || '').split(' ')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i)] = part.slice(i + 1);
+    if (i > 0) {
+      out[part.slice(0, i)] = part.slice(i + 1);
+    }
   }
   return out;
 }
@@ -165,7 +179,9 @@ function parseDetailPairs(detail) {
 // Kesif isinin sonucu. Ham satirlari ekranin dogrudan kullanabilecegi nesnelere cevirir.
 function extractDiscoveryResult(rawArtifacts) {
   const raw = extractStatsKey(rawArtifacts, 'scalex_discovery_result');
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
 
   const items = Array.isArray(raw.items) ? raw.items : [];
   const counts = raw.counts || {};
@@ -183,9 +199,12 @@ function extractDiscoveryResult(rawArtifacts) {
     // cevaplar — katalog supurmesi (`is_deleted=1`) yalnizca taranmis bir
     // namespace icin mesrudur.
     namespaces: (() => {
-      if (Array.isArray(raw.namespaces))
+      if (Array.isArray(raw.namespaces)) {
         return raw.namespaces.map((x) => String(x).trim()).filter(Boolean);
-      if (String(raw.namespace || '').trim()) return [String(raw.namespace).trim()];
+      }
+      if (String(raw.namespace || '').trim()) {
+        return [String(raw.namespace).trim()];
+      }
       return [];
     })(),
     platform: String(raw.platform || ''),
@@ -202,8 +221,8 @@ function extractDiscoveryResult(rawArtifacts) {
         cluster: String(i.cluster || ''),
         step: String(i.step || ''),
         status: normalizeStatus(i.status),
-        detail: String(i.detail || ''),
-      })),
+        detail: String(i.detail || '')
+      }))
   };
 
   // ── SATIR BASINA NAMESPACE ─────────────────────────────────────────────────
@@ -249,13 +268,17 @@ function extractDiscoveryResult(rawArtifacts) {
         // ucuncu bir deger var: onbellegin HIC sorulmadigi modlar ('-' → null).
         // `false` demek "onbellek vardi ama tutmadi" olurdu — ayri bir arizadir.
         cached: (() => {
-          if (d.cached === 'yes') return true;
-          if (d.cached === 'no') return false;
+          if (d.cached === 'yes') {
+            return true;
+          }
+          if (d.cached === 'no') {
+            return false;
+          }
           return null;
         })(),
         setupMs: msOrNull(d.setup_ms),
         discoverMs: msOrNull(d.discover_ms),
-        elapsedMs: msOrNull(d.elapsed_ms),
+        elapsedMs: msOrNull(d.elapsed_ms)
       };
     });
 
@@ -273,7 +296,7 @@ function extractDiscoveryResult(rawArtifacts) {
           startEpochMs: msOrNull(pt.start_epoch_ms),
           prepMs: msOrNull(pt.prep_ms),
           transportMs: msOrNull(pt.transport_ms),
-          publishMs: msOrNull(pt.publish_ms),
+          publishMs: msOrNull(pt.publish_ms)
         }
       : null;
 
@@ -302,7 +325,7 @@ function extractDiscoveryResult(rawArtifacts) {
           kinds: [],
           rbac: {},
           resourcesReadable: true,
-          scanned: false,
+          scanned: false
         });
       }
       return perCluster.get(k);
@@ -311,10 +334,14 @@ function extractDiscoveryResult(rawArtifacts) {
       const step = String(i.step || '');
       if (step === 'CAP_KIND') {
         const d = parseDetailPairs(i.detail);
-        if (d.kind) al(i.cluster).kinds.push(String(d.kind));
+        if (d.kind) {
+          al(i.cluster).kinds.push(String(d.kind));
+        }
       } else if (step === 'CAP_RBAC') {
         const d = parseDetailPairs(i.detail);
-        if (d.resource) al(i.cluster).rbac[String(d.resource)] = String(d.allowed) === 'yes';
+        if (d.resource) {
+          al(i.cluster).rbac[String(d.resource)] = String(d.allowed) === 'yes';
+        }
       } else if (step === 'CAP_SUMMARY') {
         const d = parseDetailPairs(i.detail);
         const c = al(i.cluster);
@@ -352,7 +379,7 @@ function extractDiscoveryResult(rawArtifacts) {
           // 'no_permission' kullanicinin platformdan ISTEYEBILECEGI bir sey;
           // 'api_absent' ise hakkinda yapacak bir sey olmayan bir olgu.
           reason: d.reason || null,
-          verb: d.verb || null,
+          verb: d.verb || null
         };
       });
 
@@ -379,8 +406,12 @@ function extractDiscoveryResult(rawArtifacts) {
           // cevirdigi icin cron ifadesi geri cevrilir ("0_2_*_*_*" -> "0 2 * * *").
           schedule: d.schedule ? String(d.schedule).replaceAll('_', ' ') : null,
           suspended: (() => {
-            if (d.suspended === 'true') return true;
-            if (d.suspended === 'false') return false;
+            if (d.suspended === 'true') {
+              return true;
+            }
+            if (d.suspended === 'false') {
+              return false;
+            }
             return null;
           })(),
           // DaemonSet'e ozgu: dugum sayisi.
@@ -400,7 +431,7 @@ function extractDiscoveryResult(rawArtifacts) {
           // GitOps: `argocd:<app>` ya da `managed_by:<x>`; `no` ise bos birakilir.
           // ArgoCD auto-sync acikken replica 0 birkac DAKIKADA sessizce geri alinir —
           // dogrula-ve-tut penceresi (15 sn) bunu yakalayamaz, o yuzden ONCEDEN uyariyoruz.
-          gitops: d.gitops && d.gitops !== 'no' ? d.gitops : null,
+          gitops: d.gitops && d.gitops !== 'no' ? d.gitops : null
         };
       });
   }
@@ -425,7 +456,7 @@ function extractDiscoveryResult(rawArtifacts) {
           phase: d.phase && d.phase !== '-' ? d.phase : null,
           createdAt: d.created_at && d.created_at !== '-' ? d.created_at : null,
           createdBy: d.created_by && d.created_by !== '-' ? d.created_by : null,
-          jobId: d.job_id && d.job_id !== '-' ? d.job_id : null,
+          jobId: d.job_id && d.job_id !== '-' ? d.job_id : null
         };
       });
   }
@@ -452,7 +483,7 @@ function extractDiscoveryResult(rawArtifacts) {
           workloadAbsent: d.workload_absent === 'yes',
           specReplicas: d.spec != null ? toInt(d.spec) : null,
           statusReplicas: d.status != null ? toInt(d.status) : null,
-          readyReplicas: d.ready != null ? toInt(d.ready) : null,
+          readyReplicas: d.ready != null ? toInt(d.ready) : null
         };
       });
   }
@@ -465,7 +496,7 @@ function extractDiscoveryResult(rawArtifacts) {
         app: String(i.app || ''),
         step: String(i.step),
         status: normalizeStatus(i.status),
-        detail: String(i.detail || ''),
+        detail: String(i.detail || '')
       }));
   }
 
@@ -480,5 +511,5 @@ module.exports = {
   msOrNull,
   normalizeStatus,
   toBool,
-  EXPECTED_PACKAGE_VERSION,
+  EXPECTED_PACKAGE_VERSION
 };

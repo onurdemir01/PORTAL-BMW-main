@@ -45,19 +45,31 @@ const _onbellek = new WeakMap();
 function ocpAyari() {
   const { veri } = kurumAyari();
   const hazir = _onbellek.get(veri);
-  if (hazir) return hazir;
+  if (hazir) {
+    return hazir;
+  }
   const ocp = veri?.ocp && typeof veri.ocp === 'object' ? veri.ocp : {};
   const platform = {};
-  for (const [p, liste] of Object.entries(ocp.platformKumeleri || {})) platform[p] = kumeler(liste);
+  for (const [p, liste] of Object.entries(ocp.platformKumeleri || {})) {
+    platform[p] = kumeler(liste);
+  }
   const ortam = {};
   for (const [p, ortamlar] of Object.entries(ocp.ortamKumeleri || {})) {
-    if (!ortamlar || typeof ortamlar !== 'object') continue;
+    if (!ortamlar || typeof ortamlar !== 'object') {
+      continue;
+    }
     ortam[p] = {};
-    for (const [e, liste] of Object.entries(ortamlar)) ortam[p][e] = kumeler(liste);
+    for (const [e, liste] of Object.entries(ortamlar)) {
+      ortam[p][e] = kumeler(liste);
+    }
   }
   // cluster -> platform (ters indeks)
   const ters = new Map();
-  for (const [p, liste] of Object.entries(platform)) for (const c of liste) ters.set(c, p);
+  for (const [p, liste] of Object.entries(platform)) {
+    for (const c of liste) {
+      ters.set(c, p);
+    }
+  }
   const sonuc = { platform, ortam, ters };
   _onbellek.set(veri, sonuc);
   return sonuc;
@@ -77,7 +89,11 @@ const ENVS = ['dev', 'test', 'qa', 'edu', 'prod'];
 // karsilastirmasina HIC girmez - bunlar altyapi/operator namespace'leri, uygulama degil.
 function envOfNamespace(ns) {
   const n = String(ns || '').toLowerCase();
-  for (const e of ENVS) if (n.endsWith('-' + e)) return e;
+  for (const e of ENVS) {
+    if (n.endsWith('-' + e)) {
+      return e;
+    }
+  }
   return null;
 }
 

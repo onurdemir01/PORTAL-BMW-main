@@ -35,18 +35,26 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
   // ve "kaldir" akisi tek yerde kalsin.
   const excHostAll = new Map(); // HOST -> note
   for (const e of exceptions) {
-    if (e.host && String(e.item_id) === HOST_ALL) excHostAll.set(U(e.host), e.note || '');
-    else if (e.host) excHost.set(`${U(e.host)}|${e.item_id}`, e.note || '');
-    else excGlobal.set(String(e.item_id), e.note || '');
+    if (e.host && String(e.item_id) === HOST_ALL) {
+      excHostAll.set(U(e.host), e.note || '');
+    } else if (e.host) {
+      excHost.set(`${U(e.host)}|${e.item_id}`, e.note || '');
+    } else {
+      excGlobal.set(String(e.item_id), e.note || '');
+    }
   }
   // KURUM REFERANSLARI (2026-09-22): bir madde icin BIRDEN FAZLA kabul edilen deger olabilir
   // (ornek 5.2.2 -> "1m" ve "10m"); olculen deger bunlardan HERHANGI BIRINE esitse gecer.
   const ovr = new Map();
   for (const o of overrides) {
     const k = String(o.item_id);
-    if (!ovr.has(k)) ovr.set(k, { values: [], notes: [] });
+    if (!ovr.has(k)) {
+      ovr.set(k, { values: [], notes: [] });
+    }
     ovr.get(k).values.push(String(o.expected ?? ''));
-    if (o.note) ovr.get(k).notes.push(o.note);
+    if (o.note) {
+      ovr.get(k).notes.push(o.note);
+    }
   }
   const expectedText = (k) => (ovr.has(k) ? ovr.get(k).values.join(' | ') : null);
 
@@ -65,17 +73,19 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
       passed: 0,
       failed: 0,
       excepted: 0,
-      skipped: 0,
+      skipped: 0
     });
   }
   const resByHost = new Map();
   for (const r of results) {
     const H = U(r.host);
-    if (!resByHost.has(H)) resByHost.set(H, new Map());
+    if (!resByHost.has(H)) {
+      resByHost.set(H, new Map());
+    }
     resByHost.get(H).set(String(r.item_id), r);
   }
-  for (const H of resByHost.keys())
-    if (!byHost.has(H))
+  for (const H of resByHost.keys()) {
+    if (!byHost.has(H)) {
       byHost.set(H, {
         host: H,
         nginxVersion: null,
@@ -88,29 +98,45 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
         passed: 0,
         failed: 0,
         excepted: 0,
-        skipped: 0,
+        skipped: 0
       });
+    }
+  }
 
   for (const h of byHost.values()) {
     const rs = resByHost.get(h.host) || new Map();
     for (const item of ITEMS) {
       const r = rs.get(item.id);
       const exNote = (() => {
-        if (excHostAll.has(h.host)) return excHostAll.get(h.host);
-        if (excHost.has(`${h.host}|${item.id}`)) return excHost.get(`${h.host}|${item.id}`);
-        if (excGlobal.has(item.id)) return excGlobal.get(item.id);
+        if (excHostAll.has(h.host)) {
+          return excHostAll.get(h.host);
+        }
+        if (excHost.has(`${h.host}|${item.id}`)) {
+          return excHost.get(`${h.host}|${item.id}`);
+        }
+        if (excGlobal.has(item.id)) {
+          return excGlobal.get(item.id);
+        }
         return null;
       })();
       const exScope = (() => {
-        if (excHostAll.has(h.host)) return 'hostAll';
-        if (excHost.has(`${h.host}|${item.id}`)) return 'host';
-        if (excGlobal.has(item.id)) return 'global';
+        if (excHostAll.has(h.host)) {
+          return 'hostAll';
+        }
+        if (excHost.has(`${h.host}|${item.id}`)) {
+          return 'host';
+        }
+        if (excGlobal.has(item.id)) {
+          return 'global';
+        }
         return null;
       })();
       const o = ovr.get(item.id) || null;
       const observed = (() => {
         if (r) {
-          if (r.observed == null) return '';
+          if (r.observed == null) {
+            return '';
+          }
           return String(r.observed);
         }
         return '';
@@ -122,8 +148,12 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
       if (exScope) {
         status = 'EXCEPTED';
         source = (() => {
-          if (exScope === 'hostAll') return 'istisna (sunucu komple)';
-          if (exScope === 'host') return 'istisna (bu sunucu)';
+          if (exScope === 'hostAll') {
+            return 'istisna (sunucu komple)';
+          }
+          if (exScope === 'host') {
+            return 'istisna (bu sunucu)';
+          }
           return 'istisna (tüm filo)';
         })();
       } else if (!r) {
@@ -151,10 +181,15 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
         status !== 'NA' &&
         status !== 'MANUAL' &&
         status !== 'NODATA';
-      if (status === 'EXCEPTED') h.excepted += 1;
-      else if (!counts) h.skipped += 1;
-      else if (status === 'PASS') h.passed += 1;
-      else h.failed += 1;
+      if (status === 'EXCEPTED') {
+        h.excepted += 1;
+      } else if (!counts) {
+        h.skipped += 1;
+      } else if (status === 'PASS') {
+        h.passed += 1;
+      } else {
+        h.failed += 1;
+      }
 
       h.items.push({
         id: item.id,
@@ -171,13 +206,17 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
         measurable,
         expected: o ? expectedText(item.id) : item.expects,
         expectedSource: (() => {
-          if (o) return 'kurum';
-          if (item.expects) return 'CIS';
+          if (o) {
+            return 'kurum';
+          }
+          if (item.expects) {
+            return 'CIS';
+          }
           return null;
         })(),
         exceptionNote: exNote,
         counts,
-        fix: item.fix,
+        fix: item.fix
       });
     }
     h.exceptedHost = excHostAll.has(h.host);
@@ -187,7 +226,7 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
   }
 
   const list = [...byHost.values()].sort(
-    (a, b) => (a.score ?? 101) - (b.score ?? 101) || a.host.localeCompare(b.host),
+    (a, b) => (a.score ?? 101) - (b.score ?? 101) || a.host.localeCompare(b.host)
   );
   // madde bazinda filo ozeti: kac sunucuda gecti/kaldi/istisna
   const perItem = ITEMS.map((item) => {
@@ -200,10 +239,16 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
     // filoda GERCEKTEN hangi degerlerin oldugunu gorsun ve tek tikla referans yapabilsin.
     const obsMap = new Map();
     for (const [i, c] of cells.entries()) {
-      if (c.status === 'EXCEPTED' || c.status === 'NODATA') continue;
+      if (c.status === 'EXCEPTED' || c.status === 'NODATA') {
+        continue;
+      }
       const v = String(c.observed || '').trim();
-      if (!v || v === '-') continue;
-      if (!obsMap.has(v)) obsMap.set(v, []);
+      if (!v || v === '-') {
+        continue;
+      }
+      if (!obsMap.has(v)) {
+        obsMap.set(v, []);
+      }
       obsMap.get(v).push(list[i].host);
     }
     const observedValues = [...obsMap.entries()]
@@ -229,20 +274,28 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
         status: c.status,
         observed: c.observed,
         detail: c.detail,
-        exceptionNote: c.exceptionNote,
+        exceptionNote: c.exceptionNote
       })),
       expected: expectedText(item.id) ?? item.expects,
       expectedSource: (() => {
-        if (ovr.has(item.id)) return 'kurum';
-        if (item.expects) return 'CIS';
+        if (ovr.has(item.id)) {
+          return 'kurum';
+        }
+        if (item.expects) {
+          return 'CIS';
+        }
         return null;
       })(),
       expectedValues: (() => {
-        if (ovr.has(item.id)) return ovr.get(item.id).values;
-        if (item.expects) return [item.expects];
+        if (ovr.has(item.id)) {
+          return ovr.get(item.id).values;
+        }
+        if (item.expects) {
+          return [item.expects];
+        }
         return [];
       })(),
-      exception: excGlobal.has(item.id) ? { scope: 'global', note: excGlobal.get(item.id) } : null,
+      exception: excGlobal.has(item.id) ? { scope: 'global', note: excGlobal.get(item.id) } : null
     };
   }).sort((a, b) => cmpItemId(a.id, b.id));
 
@@ -255,7 +308,7 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
     scanDate: list.reduce((a, h) => (h.scanDate && (!a || h.scanDate > a) ? h.scanDate : a), null),
     scannedAt: list.reduce(
       (a, h) => (h.scannedAt && (!a || h.scannedAt > a) ? h.scannedAt : a),
-      null,
+      null
     ),
     avgScore: scored.length
       ? Math.round(scored.reduce((a, h) => a + h.score, 0) / scored.length)
@@ -265,7 +318,7 @@ function scoreAll({ results = [], hosts = [], exceptions = [], overrides = [] } 
     failCells: list.reduce((a, h) => a + h.failed, 0),
     exceptedCells: list.reduce((a, h) => a + h.excepted, 0),
     items: ITEMS.length,
-    tFail: list.filter((h) => h.tState === 'fail').length,
+    tFail: list.filter((h) => h.tState === 'fail').length
   };
   return { hosts: list, perItem, summary };
 }

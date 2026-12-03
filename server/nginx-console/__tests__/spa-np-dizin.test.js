@@ -17,9 +17,15 @@ function sahte(o = {}) {
   const cagrilar = [];
   const query = async (q, p = []) => {
     cagrilar.push({ q, p });
-    if (/OBJECT_ID/.test(q)) return { recordset: [{ oid: o.tabloYok ? null : 7 }] };
-    if (o.hata) throw new Error(o.hata);
-    if (/MAX\(scan_date\), 23\) AS d/.test(q)) return { recordset: [{ d: '2026-12-01' }] };
+    if (/OBJECT_ID/.test(q)) {
+      return { recordset: [{ oid: o.tabloYok ? null : 7 }] };
+    }
+    if (o.hata) {
+      throw new Error(o.hata);
+    }
+    if (/MAX\(scan_date\), 23\) AS d/.test(q)) {
+      return { recordset: [{ d: '2026-12-01' }] };
+    }
     return { recordset: o.satirlar || [] };
   };
   return { query, cagrilar };
@@ -33,7 +39,7 @@ const satir = (host, i) => ({
   app_deployed: true,
   conf_exists: 0,
   status: 'MISSING_CONF',
-  scan_date: '2026-12-01',
+  scan_date: '2026-12-01'
 });
 
 test('ND1 sorgu: sunucu basina son tarama, tavan + 1, belirli sira, parametreli IN', async () => {
@@ -47,7 +53,7 @@ test('ND1 sorgu: sunucu basina son tarama, tavan + 1, belirli sira, parametreli 
   assert.match(q.q, /ORDER BY d\.host, d\.namespace, d\.application/);
   assert.deepEqual(
     q.p.map((x) => x.value),
-    ['ORNGXT33', 'ORNGXD50'],
+    ['ORNGXT33', 'ORNGXD50']
   );
   assert.ok(!q.q.includes('ORNGXT33'), 'sunucu adi sorguya gomuldu');
   assert.equal(r.maxTarih, '2026-12-01');
@@ -69,12 +75,12 @@ test('ND2 tavan + 1 satir -> kesildi; bayraklar bool; host buyuk harf', async ()
     app: true,
     conf: false,
     status: 'MISSING_CONF',
-    scanDate: '2026-12-01',
+    scanDate: '2026-12-01'
   });
   const tam = await ND.oku({
     hosts: ['ORNGXT33'],
     query: sahte({ satirlar: satirlar.slice(1) }).query,
-    sql,
+    sql
   });
   assert.equal(tam.kesildi, false, 'tam tavan kesildi sayildi');
 });
@@ -88,7 +94,7 @@ test('ND3 tablo yok -> tabloYok; sorgu hatasi -> okunamadi (bos liste DEGIL)', a
   const h = await ND.oku({
     hosts: ['ORNGXT33'],
     query: sahte({ hata: 'baglanti koptu' }).query,
-    sql,
+    sql
   });
   assert.equal(h.okunamadi, 'baglanti koptu');
   assert.equal(h.tabloYok, false);

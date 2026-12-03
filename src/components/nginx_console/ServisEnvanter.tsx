@@ -13,7 +13,7 @@ import {
   ArrowPathIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  MagnifyingGlassIcon,
+  MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { Pill } from '@/components/denetim/ui';
@@ -30,7 +30,7 @@ import {
   type NcServisEnvanter,
   type NcServisFilo,
   type NcServisSatiri,
-  type NcUygunluk,
+  type NcUygunluk
 } from '@/api/nginxConsoleApi';
 import { FiloUyarilari } from './FiloUyarilari';
 
@@ -40,35 +40,35 @@ const HUKUM: Record<NcServis['hukum'], { label: string; tone: Ton; aciklama: str
   esit: {
     label: 'EŞİT',
     tone: 'success',
-    aciklama: 'Tüm sunucular ölçüldü; tanım ve sürüm her sunucuda aynı.',
+    aciklama: 'Tüm sunucular ölçüldü; tanım ve sürüm her sunucuda aynı.'
   },
   farkli: {
     label: 'FARKLI',
     tone: 'danger',
-    aciklama: 'En az bir uygulamanın tanımı ya da sürümü sunucular arasında farklı ya da eksik.',
+    aciklama: 'En az bir uygulamanın tanımı ya da sürümü sunucular arasında farklı ya da eksik.'
   },
   olculemedi: {
     label: 'ÖLÇÜLEMEDİ',
     tone: 'warning',
-    aciklama: 'Kesin fark yok ama en az bir sunucu ya da uygulama ölçülemedi; eşit denemez.',
-  },
+    aciklama: 'Kesin fark yok ama en az bir sunucu ya da uygulama ölçülemedi; eşit denemez.'
+  }
 };
 const TANIM: Record<NcServisSatiri['tanimDurumu'], { label: string; tone: Ton }> = {
   esit: { label: 'eşit', tone: 'success' },
   eksik: { label: 'eksik', tone: 'warning' },
   farkli: { label: 'farklı', tone: 'danger' },
-  olculemedi: { label: 'ölçülemedi', tone: 'warning' },
+  olculemedi: { label: 'ölçülemedi', tone: 'warning' }
 };
 const SURUM: Record<NcServisSatiri['surumDurumu'], { label: string; tone: Ton }> = {
   ayni: { label: 'aynı', tone: 'success' },
   eksik: { label: 'eksik', tone: 'warning' },
   farkli: { label: 'farklı', tone: 'danger' },
-  olculemedi: { label: 'okunamadı', tone: 'warning' },
+  olculemedi: { label: 'okunamadı', tone: 'warning' }
 };
 const UYGUNLUK: Record<NcUygunluk, { label: string; tone: Ton }> = {
   uygun: { label: 'uygun', tone: 'success' },
   ihlal: { label: 'ihlal', tone: 'danger' },
-  bilinmiyor: { label: 'bilinmiyor', tone: 'warning' },
+  bilinmiyor: { label: 'bilinmiyor', tone: 'warning' }
 };
 const SEBEP: Record<string, string> = {
   'kuralB-intranet': "internet nginx'inde tanımlı ama networkDomain intranet",
@@ -83,7 +83,7 @@ const SEBEP: Record<string, string> = {
   'nd-belirsiz': 'ConfigMap adayları farklı değer veriyor',
   'nd-bilinmeyen': 'geçersiz networkDomain değeri',
   'nd-configmap_yok': "ConfigMap'te application.json / config.json yok",
-  'nd-olculmedi': 'ölçülmedi (eski tarama)',
+  'nd-olculmedi': 'ölçülmedi (eski tarama)'
 };
 const SUNUCU_DURUM: Record<string, { label: string; tone: Ton }> = {
   olculdu: { label: 'ölçüldü', tone: 'success' },
@@ -91,63 +91,63 @@ const SUNUCU_DURUM: Record<string, { label: string; tone: Ton }> = {
   'eski-betik': { label: 'paket verisi yok', tone: 'warning' },
   olculemedi: { label: 'ölçülemedi', tone: 'warning' },
   'conf-okunamadi': { label: 'conf okunamadı', tone: 'warning' },
-  'dokum-yok': { label: 'döküm yok', tone: 'danger' },
+  'dokum-yok': { label: 'döküm yok', tone: 'danger' }
 };
 const FARK_ADI: Record<string, string> = {
   version: 'sürüm',
   icerik: 'dosyalar',
   config: 'config',
-  sikistirma: 'bayat sıkıştırma',
+  sikistirma: 'bayat sıkıştırma'
 };
 const KOVA: Record<NcKuralAKova, { label: string; aciklama: string }> = {
   donusturulmeli: {
     label: 'Dönüştürülmeli',
     aciklama:
-      "networkDomain internet, Glomo / Non-Glomo nginx'inde tanımsız ve OCP route'undan istek alıyor.",
+      "networkDomain internet, Glomo / Non-Glomo nginx'inde tanımsız ve OCP route'undan istek alıyor."
   },
   'donusturulmeli-istek-yok': {
     label: 'Dönüştürülmeli (istek yok)',
-    aciklama: 'Aynı durum ama son ölçümde istek görülmedi; ayar yine yanlış.',
+    aciklama: 'Aynı durum ama son ölçümde istek görülmedi; ayar yine yanlış.'
   },
   'istek-olculemedi': {
     label: 'İstek ölçülemedi',
-    aciklama: 'Dynatrace isteği ölçemedi (servis yok / ölçüm yok); istek yok sayılmaz.',
+    aciklama: 'Dynatrace isteği ölçemedi (servis yok / ölçüm yok); istek yok sayılmaz.'
   },
   'rp-olculemedi': {
     label: 'RP ölçülemedi',
-    aciklama: 'Internet RP tanımı ölçülemedi ya da kapsam dışı; tanımsız denemez.',
+    aciklama: 'Internet RP tanımı ölçülemedi ya da kapsam dışı; tanımsız denemez.'
   },
   'nginx-olculemedi': {
     label: 'Nginx ölçülemedi',
     aciklama:
-      "Glomo / Non-Glomo sunucularından en az biri taze ölçülmedi; nginx'te tanımsız denemez.",
+      "Glomo / Non-Glomo sunucularından en az biri taze ölçülmedi; nginx'te tanımsız denemez."
   },
   'spa-olculemedi': {
     label: 'SPA keşfi okunamadı',
-    aciklama: 'Ağ / RP / istek bilgisi okunamadı; karar verilemez.',
+    aciklama: 'Ağ / RP / istek bilgisi okunamadı; karar verilemez.'
   },
   'spa-kesfinde-yok': {
     label: 'SPA keşfinde yok',
-    aciklama: 'networkDomain internet ama SPA keşfinde satır yok (ARK dışı ya da ad eşleşmedi).',
+    aciklama: 'networkDomain internet ama SPA keşfinde satır yok (ARK dışı ya da ad eşleşmedi).'
   },
   celiski: {
     label: 'Çelişki',
-    aciklama: 'Nginx dökümü ile RP denetimi uyuşmuyor (biri tanımlı, öbürü tanımsız diyor).',
+    aciklama: 'Nginx dökümü ile RP denetimi uyuşmuyor (biri tanımlı, öbürü tanımsız diyor).'
   },
   olculemedi: {
     label: 'networkDomain belirsiz',
     aciklama:
-      "networkDomain cluster'lar arasında farklı ya da ölçülemedi; en az bir cluster internet diyor.",
+      "networkDomain cluster'lar arasında farklı ya da ölçülemedi; en az bir cluster internet diyor."
   },
   'nd-bayat': {
     label: 'networkDomain eski',
-    aciklama: 'networkDomain internet ama son OCP okuması eski; taze ölçüm olmadan karar verilmez.',
+    aciklama: 'networkDomain internet ama son OCP okuması eski; taze ölçüm olmadan karar verilmez.'
   },
   'ortam-bilinmiyor': {
     label: 'Ortam bilinmiyor',
     aciklama:
-      "Namespace soneki ortam söylemiyor ve PROD cluster'ında değil; PROD dışı diye elenmez.",
-  },
+      "Namespace soneki ortam söylemiyor ve PROD cluster'ında değil; PROD dışı diye elenmez."
+  }
 };
 
 export function ServisEnvanter({ onOpen }: { onOpen: (host: string) => void }) {
@@ -186,7 +186,9 @@ export function ServisEnvanter({ onOpen }: { onOpen: (host: string) => void }) {
       />
     );
   }
-  if (!data) return <LoadingLogo compact />;
+  if (!data) {
+    return <LoadingLogo compact />;
+  }
 
   return (
     <div className="space-y-4" data-testid="servis-envanter">
@@ -229,7 +231,7 @@ function Uyari({ children, tehlike = false }: { children: React.ReactNode; tehli
       style={{
         borderColor: tehlike ? 'var(--status-danger)' : 'var(--status-warning)',
         background: tehlike ? 'var(--status-danger-bg)' : 'var(--status-warning-bg)',
-        color: tehlike ? 'var(--status-danger)' : 'var(--status-warning-text)',
+        color: tehlike ? 'var(--status-danger)' : 'var(--status-warning-text)'
       }}
       role="alert"
     >
@@ -293,13 +295,13 @@ const sorunlu = (r: NcServisSatiri) =>
 
 const SERVIS_ADI: Record<string, string> = {
   '?': 'Servise bağlanamadı',
-  '@host': 'Kendi vhost’u (host kipi)',
+  '@host': 'Kendi vhost’u (host kipi)'
 };
 const servisAdi = (s: string) => SERVIS_ADI[s] || s;
 
 function ServisBolumu({
   filolar,
-  onOpen,
+  onOpen
 }: {
   filolar: NcServisFilo[];
   onOpen: (host: string) => void;
@@ -311,21 +313,21 @@ function ServisBolumu({
   const servisAdlari = useMemo(
     () =>
       [...new Set(filolar.flatMap((f) => f.servisler.map((s) => s.servis)))].sort((a, b) =>
-        a.localeCompare(b),
+        a.localeCompare(b)
       ),
-    [filolar],
+    [filolar]
   );
   const suz = useCallback(
     (r: NcServisSatiri) =>
       (!yalnizSorunlu || sorunlu(r)) &&
       (!q || r.key.toLowerCase().includes(q.trim().toLowerCase())),
-    [yalnizSorunlu, q],
+    [yalnizSorunlu, q]
   );
   const gorunen = filolar.filter((f) => !filoId || f.id === filoId);
   const duz: DuzSatir[] = gorunen.flatMap((f) =>
     f.servisler
       .filter((s) => !servis || s.servis === servis)
-      .flatMap((s) => s.uygulamalar.filter(suz).map((r) => ({ filo: f, servis: s, r }))),
+      .flatMap((s) => s.uygulamalar.filter(suz).map((r) => ({ filo: f, servis: s, r })))
   );
   const csv = () =>
     downloadCsv(
@@ -343,7 +345,7 @@ function ServisBolumu({
         'networkDomain',
         'networkDomain durumu',
         'Uygunluk',
-        'Sebep',
+        'Sebep'
       ],
       duz.map(({ filo, servis: s, r }) => [
         filo.label,
@@ -358,8 +360,8 @@ function ServisBolumu({
         r.networkDomain.deger || '',
         r.networkDomain.durum || r.networkDomain.eslesme,
         UYGUNLUK[r.uygunluk].label,
-        r.uygunlukSebep ? SEBEP[r.uygunlukSebep] || r.uygunlukSebep : '',
-      ]),
+        r.uygunlukSebep ? SEBEP[r.uygunlukSebep] || r.uygunlukSebep : ''
+      ])
     );
   return (
     <section className="space-y-3" data-testid="servis-bolumu">
@@ -441,7 +443,7 @@ function FiloKart({
   f,
   servisSuz,
   suz,
-  onOpen,
+  onOpen
 }: {
   f: NcServisFilo;
   servisSuz: string;
@@ -474,7 +476,7 @@ function FiloKart({
                 style={{ borderColor: 'var(--border-subtle)' }}
                 title={[
                   s.neden,
-                  s.servisler.length ? `servisler: ${s.servisler.map(servisAdi).join(', ')}` : null,
+                  s.servisler.length ? `servisler: ${s.servisler.map(servisAdi).join(', ')}` : null
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -534,7 +536,7 @@ function ServisKart({
   f,
   s,
   suz,
-  onOpen,
+  onOpen
 }: {
   f: NcServisFilo;
   s: NcServis;
@@ -620,7 +622,9 @@ function ServisKart({
 
 function NdHucre({ r }: { r: NcServisSatiri }) {
   const n = r.networkDomain;
-  if (!n.durum) return <span style={{ color: 'var(--text-muted)' }}>eşleşmedi</span>;
+  if (!n.durum) {
+    return <span style={{ color: 'var(--text-muted)' }}>eşleşmedi</span>;
+  }
   return (
     <span>
       <span className="font-mono">{n.deger || '—'}</span>
@@ -652,7 +656,9 @@ function NdHucre({ r }: { r: NcServisSatiri }) {
  */
 function UyumsuzIsaret({ r }: { r: NcServisSatiri }) {
   const x = r.uyumsuzluk;
-  if (!x) return null;
+  if (!x) {
+    return null;
+  }
   const nd = x.beyanEksik ? `${x.nd} (anahtar yok)` : x.nd;
   return (
     <div
@@ -669,7 +675,7 @@ function UyumsuzIsaret({ r }: { r: NcServisSatiri }) {
 function ServisSatiri({
   r,
   hosts,
-  onOpen,
+  onOpen
 }: {
   r: NcServisSatiri;
   hosts: string[];
@@ -831,7 +837,7 @@ function KuralATablosu({ kuralA }: { kuralA: NonNullable<NcServisEnvanter['kural
         'Ağ',
         'RP',
         'İstek',
-        'Intranet filosunda',
+        'Intranet filosunda'
       ],
       kuralA.satirlar.map((s) => [
         KOVA[s.kova].label,
@@ -843,8 +849,8 @@ function KuralATablosu({ kuralA }: { kuralA: NonNullable<NcServisEnvanter['kural
         s.ag || '',
         s.rp || '',
         s.istek || '',
-        s.intranetFiloda ? 'evet' : 'hayır',
-      ]),
+        s.intranetFiloda ? 'evet' : 'hayır'
+      ])
     );
   return (
     <section
@@ -888,7 +894,7 @@ function KuralATablosu({ kuralA }: { kuralA: NonNullable<NcServisEnvanter['kural
               className={`px-2 py-1 text-xs rounded-md border ${kova === k ? 'font-semibold' : ''}`}
               style={{
                 borderColor: kova === k ? 'var(--text-primary)' : 'var(--border-subtle)',
-                color: kuralA.sayac[k] ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: kuralA.sayac[k] ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
               data-testid={`kural-a-kova-${k}`}
             >

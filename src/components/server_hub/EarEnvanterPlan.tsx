@@ -20,7 +20,7 @@ const SIRALAR: [string, string][] = [
   ['IKINCI', 'ikinci'],
   ['UCUNCU', 'üçüncü'],
   ['DORDUNCU', 'dördüncü'],
-  ['SON', 'son'],
+  ['SON', 'son']
 ];
 export type KapsamTuru = 'FILO' | 'SORUNLU' | 'ORTAM' | 'WEB' | 'FILO_WEB';
 export interface KapsamDegeri {
@@ -30,13 +30,18 @@ export interface KapsamDegeri {
 
 /** Sunucunun kapsam dizgisi: FILO | SORUNLU | ORTAM:A,B | WEB | FILO_WEB */
 export function kapsamDizgisi(k: KapsamDegeri): string {
-  if (k.tur !== 'ORTAM') return k.tur;
+  if (k.tur !== 'ORTAM') {
+    return k.tur;
+  }
   return `ORTAM:${[...new Set(k.ortamlar.map((o) => o.trim().toUpperCase()).filter(Boolean))].sort((a, b) => a.localeCompare(b)).join(',')}`;
 }
 export function kapsamAyristir(s: string | undefined): KapsamDegeri {
-  if (s === 'SORUNLU' || s === 'WEB' || s === 'FILO_WEB') return { tur: s, ortamlar: [] };
-  if (s && s.startsWith('ORTAM:'))
+  if (s === 'SORUNLU' || s === 'WEB' || s === 'FILO_WEB') {
+    return { tur: s, ortamlar: [] };
+  }
+  if (s && s.startsWith('ORTAM:')) {
     return { tur: 'ORTAM', ortamlar: s.slice(6).split(',').filter(Boolean) };
+  }
   return { tur: 'FILO', ortamlar: [] };
 }
 
@@ -45,14 +50,14 @@ const KAPSAM_ACIKLAMA: Record<KapsamTuru, string> = {
   SORUNLU: 'Son taraması tam olmayan ya da hiç taranmamış sunucular (kök yok sorun sayılmaz).',
   ORTAM: 'Yalnız seçilen ortamlardaki sunucular.',
   WEB: 'Server Hub taramasında IHS / Red Hat Apache bulunan sunucular (3-tier web sunucuları JBoss envanterinde yoktur).',
-  FILO_WEB: 'JBoss envanterindeki sunucular ve web sunucuları birlikte.',
+  FILO_WEB: 'JBoss envanterindeki sunucular ve web sunucuları birlikte.'
 };
 const KAPSAM_AD: Record<KapsamTuru, string> = {
   FILO: 'Tüm filo',
   SORUNLU: 'Yalnız sorunlular',
   ORTAM: 'Ortam seç',
   WEB: 'Web sunucuları',
-  FILO_WEB: 'Filo + web',
+  FILO_WEB: 'Filo + web'
 };
 
 /** Kapsam seçici: tür + (ORTAM için) envanterdeki ortamlar, sunucu sayısıyla. */
@@ -62,7 +67,7 @@ export function KapsamSecici({
   onChange,
   disabled = false,
   secimYok = false,
-  radioAdi,
+  radioAdi
 }: {
   ad: string;
   deger: KapsamDegeri;
@@ -80,19 +85,25 @@ export function KapsamSecici({
   const ortamGerek = !secimYok && deger.tur === 'ORTAM';
   useAsyncEffect(
     async (alive) => {
-      if (!ortamGerek || liste) return;
+      if (!ortamGerek || liste) {
+        return;
+      }
       try {
         const r = await earApi.ortamlar();
-        if (alive()) setListe(r.ortamlar);
+        if (alive()) {
+          setListe(r.ortamlar);
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [ortamGerek, liste],
+    [ortamGerek, liste]
   );
   const secili = new Set(deger.ortamlar);
   const gorunen = (liste || []).filter(
-    (o) => !ara || o.ortam.toLowerCase().includes(ara.toLowerCase()),
+    (o) => !ara || o.ortam.toLowerCase().includes(ara.toLowerCase())
   );
   return (
     <div className="space-y-1">
@@ -151,7 +162,7 @@ export function KapsamSecici({
                           tur: 'ORTAM',
                           ortamlar: e.target.checked
                             ? [...deger.ortamlar, o.ortam]
-                            : deger.ortamlar.filter((x) => x !== o.ortam),
+                            : deger.ortamlar.filter((x) => x !== o.ortam)
                         })
                       }
                     />
@@ -182,13 +193,13 @@ const ALANLAR: EarPlanAlani[] = [
   'saat',
   'kip',
   'kapsam',
-  'baslangic',
+  'baslangic'
 ];
 
 function Alan({
   baslik,
   aciklama,
-  children,
+  children
 }: {
   baslik: string;
   aciklama: string;
@@ -211,7 +222,7 @@ function Alan({
 export function PlanKarti({
   plan,
   ozet,
-  onKaydedildi,
+  onKaydedildi
 }: {
   plan: 'p1' | 'p2';
   ozet: EarOzet;
@@ -221,7 +232,7 @@ export function PlanKarti({
   const varsayilan = (k: EarPlanAlani) =>
     a.tanimlar.find((t) => t.anahtar === `${plan}_${k}`)?.varsayilan ?? '';
   const kayitli = Object.fromEntries(
-    ALANLAR.map((k) => [k, a.deger[`${plan}_${k}`] ?? varsayilan(k)]),
+    ALANLAR.map((k) => [k, a.deger[`${plan}_${k}`] ?? varsayilan(k)])
   ) as Record<EarPlanAlani, string>;
   const [t, setT] = useState(kayitli);
   const [mesgul, setMesgul] = useState(false);
@@ -265,7 +276,7 @@ export function PlanKarti({
   const gunSecimi = sec(
     'gun',
     GUNLER.map((g, i) => [String(i), g]),
-    'gün',
+    'gün'
   );
   return (
     <section
@@ -279,7 +290,7 @@ export function PlanKarti({
           <span
             className="font-normal"
             style={{
-              color: kayitli.acik === 'ACIK' ? 'var(--text-secondary)' : 'var(--text-muted)',
+              color: kayitli.acik === 'ACIK' ? 'var(--text-secondary)' : 'var(--text-muted)'
             }}
           >
             · {kayitli.acik === 'ACIK' ? 'açık' : 'kapalı'}
@@ -305,9 +316,9 @@ export function PlanKarti({
           'acik',
           [
             ['KAPALI', 'kapalı'],
-            ['ACIK', 'açık'],
+            ['ACIK', 'açık']
           ],
-          'durum',
+          'durum'
         )}
       </Alan>
       <Alan
@@ -319,15 +330,15 @@ export function PlanKarti({
           {sec(
             'aralik',
             Array.from({ length: 12 }, (_, i) => [String(i + 1), String(i + 1)]),
-            'aralık',
+            'aralık'
           )}
           {sec(
             'birim',
             [
               ['HAFTA', 'haftada'],
-              ['AY', 'ayda'],
+              ['AY', 'ayda']
             ],
-            'birim',
+            'birim'
           )}{' '}
           bir
         </span>
@@ -370,9 +381,9 @@ export function PlanKarti({
           'kip',
           [
             ['OZET', 'ÖZET'],
-            ['TAM', 'TAM'],
+            ['TAM', 'TAM']
           ],
-          'kip',
+          'kip'
         )}
       </Alan>
       <Alan baslik="Kapsam" aciklama="Hangi sunucuların taranacağı.">
@@ -442,7 +453,7 @@ export function PlanKarti({
 /** İki plan + öncelik notu. */
 export function PlanlarGorunum({
   ozet,
-  onKaydedildi,
+  onKaydedildi
 }: {
   ozet: EarOzet;
   onKaydedildi: () => void;

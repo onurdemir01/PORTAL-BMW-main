@@ -25,10 +25,15 @@ function serverFiles() {
   const out = [];
   (function walk(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '__tests__' || e.name.startsWith('.')) continue;
+      if (e.name === 'node_modules' || e.name === '__tests__' || e.name.startsWith('.')) {
+        continue;
+      }
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith('.cjs')) out.push(p);
+      if (e.isDirectory()) {
+        walk(p);
+      } else if (e.name.endsWith('.cjs')) {
+        out.push(p);
+      }
     }
   })(SERVER);
   return out;
@@ -53,13 +58,18 @@ test('AZ1 yetki karari hatasi IZIN olarak yorumlanmiyor', () => {
     const re = /(\w[\w.\s]*\([^;]{0,400}?)\.catch\(/g;
     let m;
     while ((m = re.exec(src))) {
-      if (!DECISION.test(m[1])) continue;
+      if (!DECISION.test(m[1])) {
+        continue;
+      }
       chains++;
       let depth = 1;
       let end = re.lastIndex;
       for (; end < src.length && depth > 0; end++) {
-        if (src[end] === '(') depth++;
-        else if (src[end] === ')') depth--;
+        if (src[end] === '(') {
+          depth++;
+        } else if (src[end] === ')') {
+          depth--;
+        }
       }
       const handler = src.slice(re.lastIndex, end - 1).replace(/\s+/g, ' ');
       // TEHLIKELI: hata durumunda "izin var" anlamina gelen bir deger donmek.
@@ -73,7 +83,7 @@ test('AZ1 yetki karari hatasi IZIN olarak yorumlanmiyor', () => {
   // Bekci yanlis yere bakiyorsa sessizce yesil kalmasin.
   assert.ok(
     chains >= 3,
-    `yalnizca ${chains} yetki-karari zinciri bulundu — desen degismis olabilir`,
+    `yalnizca ${chains} yetki-karari zinciri bulundu — desen degismis olabilir`
   );
   assert.deepEqual(
     offenders,
@@ -81,7 +91,7 @@ test('AZ1 yetki karari hatasi IZIN olarak yorumlanmiyor', () => {
     'Yetki karari HATA ALDIGINDA IZIN VERILIYOR:\n' +
       offenders.join('\n') +
       '\n\nBilinmezlik izin anlamina gelmez. `.catch(() => false)` kullanip\n' +
-      'ardindan REDDEDIN (bkz. logx/v2, opsx, telnet — dordu de boyle).',
+      'ardindan REDDEDIN (bkz. logx/v2, opsx, telnet — dordu de boyle).'
   );
 });
 
@@ -101,8 +111,9 @@ test('AZ2 sahiplik sorgusu DB hatasinda REDDEDIYOR (her modulde)', () => {
     let depth = 0;
     let block = '';
     for (let i = open; i < src.length; i++) {
-      if (src[i] === '{') depth++;
-      else if (src[i] === '}' && --depth === 0) {
+      if (src[i] === '{') {
+        depth++;
+      } else if (src[i] === '}' && --depth === 0) {
         block = src.slice(open, i);
         break;
       }
@@ -110,7 +121,7 @@ test('AZ2 sahiplik sorgusu DB hatasinda REDDEDIYOR (her modulde)', () => {
     assert.match(
       block.replace(/\s+/g, ' '),
       /return[\s\S]*50\d|status\(50\d\)/,
-      `${rel}: DB hatasinda erisim REDDEDILMIYOR — bilinmezlikte kapi aciliyor`,
+      `${rel}: DB hatasinda erisim REDDEDILMIYOR — bilinmezlikte kapi aciliyor`
     );
   }
 });

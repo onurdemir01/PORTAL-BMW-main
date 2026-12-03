@@ -22,13 +22,13 @@ async function main() {
   console.log('Ortam:            ', env);
   console.log(
     'URL:              ',
-    process.env.INSTANA_MCP_URL || '(tanimli degil: .env INSTANA_MCP_URL)',
+    process.env.INSTANA_MCP_URL || '(tanimli degil: .env INSTANA_MCP_URL)'
   );
   console.log(
     'Token tanimli:    ',
     instana.isConfigured(env)
       ? 'evet'
-      : 'HAYIR — .env.local INSTANA_API_TOKEN/BASE_URL kontrol edin',
+      : 'HAYIR — .env.local INSTANA_API_TOKEN/BASE_URL kontrol edin'
   );
   console.log('MCP_TLS_INSECURE: ', process.env.MCP_TLS_INSECURE || '(kapali)');
   console.log('CORP_CA_CERT_PATH:', process.env.CORP_CA_CERT_PATH || '(yok)');

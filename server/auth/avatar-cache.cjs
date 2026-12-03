@@ -11,9 +11,13 @@ const AVATAR_CACHE_MAX = 500;
 const _avatarCache = new Map(); // username (lowercase) → data:URL string
 
 function cacheAvatar(username, dataUrl) {
-  if (!username || !dataUrl) return;
+  if (!username || !dataUrl) {
+    return;
+  }
   const key = username.toLowerCase();
-  if (_avatarCache.has(key)) _avatarCache.delete(key); // LRU: move-to-end
+  if (_avatarCache.has(key)) {
+    _avatarCache.delete(key);
+  } // LRU: move-to-end
   if (_avatarCache.size >= AVATAR_CACHE_MAX) {
     const oldest = _avatarCache.keys().next().value;
     _avatarCache.delete(oldest);
@@ -22,7 +26,9 @@ function cacheAvatar(username, dataUrl) {
 }
 
 function getAvatar(username) {
-  if (!username) return null;
+  if (!username) {
+    return null;
+  }
   return _avatarCache.get(String(username).toLowerCase()) || null;
 }
 

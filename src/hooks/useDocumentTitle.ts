@@ -21,12 +21,18 @@ export const APP_NAME = 'BMW Portal';
 const MENU_DISI: Record<string, string> = { '/403': 'Yetkisiz Erişim' };
 
 export function titleForPath(pathname: string): string {
-  if (MENU_DISI[pathname]) return `${MENU_DISI[pathname]} · ${APP_NAME}`;
+  if (MENU_DISI[pathname]) {
+    return `${MENU_DISI[pathname]} · ${APP_NAME}`;
+  }
   let best: { label: string; len: number } | null = null;
   for (const p of PAGES) {
-    if (p.route === '/') continue;
+    if (p.route === '/') {
+      continue;
+    }
     if (pathname === p.route || pathname.startsWith(p.route + '/')) {
-      if (!best || p.route.length > best.len) best = { label: p.label, len: p.route.length };
+      if (!best || p.route.length > best.len) {
+        best = { label: p.label, len: p.route.length };
+      }
     }
   }
   return best ? `${best.label} · ${APP_NAME}` : APP_NAME;

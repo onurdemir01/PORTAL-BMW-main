@@ -14,7 +14,7 @@ import {
   ArrowDownIcon,
   TrashIcon,
   PlusIcon,
-  ArrowPathIcon,
+  ArrowPathIcon
 } from '@heroicons/react/24/outline';
 import { logxV2Api, type OcpRuntimeConfig } from '@/api/logxV2Api';
 import { useToast } from '@/hooks/useToast';
@@ -24,18 +24,18 @@ const TIMEOUTS: { key: keyof OcpRuntimeConfig; label: string; help: string }[] =
   {
     key: 'ocAsyncTimeout',
     label: 'Namespace keşfi (sn)',
-    help: 'oc login + proje listeleme için üst sınır.',
+    help: 'oc login + proje listeleme için üst sınır.'
   },
   {
     key: 'ocListTimeout',
     label: 'Pod listeleme (sn)',
-    help: "Namespace içindeki pod'ların taranması.",
+    help: "Namespace içindeki pod'ların taranması."
   },
   {
     key: 'ocLogTimeout',
     label: 'Log çekme (sn)',
-    help: 'Pod loglarının indirilmesi — büyük loglarda artırın.',
-  },
+    help: 'Pod loglarının indirilmesi — büyük loglarda artırın.'
+  }
 ];
 
 export default function OcpRuntimeSettings() {
@@ -66,7 +66,9 @@ export default function OcpRuntimeSettings() {
   }, []);
 
   async function save() {
-    if (!cfg) return;
+    if (!cfg) {
+      return;
+    }
     setSaving(true);
     try {
       const r = await logxV2Api.admin.saveOcpRuntimeConfig(cfg);
@@ -84,17 +86,23 @@ export default function OcpRuntimeSettings() {
   }
 
   function moveCandidate(i: number, dir: -1 | 1) {
-    if (!cfg) return;
+    if (!cfg) {
+      return;
+    }
     const list = [...cfg.ocBinaryCandidates];
     const j = i + dir;
-    if (j < 0 || j >= list.length) return;
+    if (j < 0 || j >= list.length) {
+      return;
+    }
     [list[i], list[j]] = [list[j], list[i]];
     patch({ ocBinaryCandidates: list });
   }
 
   function addCandidate() {
     const v = newPath.trim();
-    if (!v || !cfg) return;
+    if (!v || !cfg) {
+      return;
+    }
     if (cfg.ocBinaryCandidates.includes(v)) {
       toast.error('Bu yol zaten listede.');
       return;
@@ -103,9 +111,15 @@ export default function OcpRuntimeSettings() {
     setNewPath('');
   }
 
-  if (loading) return <LoadingLogo compact />;
-  if (error) return <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">{error}</div>;
-  if (!cfg) return null;
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
+  if (error) {
+    return <div className="bg-red-50 rounded-xl p-4 text-sm text-red-700">{error}</div>;
+  }
+  if (!cfg) {
+    return null;
+  }
 
   return (
     <div className="space-y-4">
@@ -163,7 +177,9 @@ export default function OcpRuntimeSettings() {
             value={newPath}
             onChange={(e) => setNewPath(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') addCandidate();
+              if (e.key === 'Enter') {
+                addCandidate();
+              }
             }}
             placeholder="/usr/local/bin/oc"
             aria-label="Yeni oc yolu"

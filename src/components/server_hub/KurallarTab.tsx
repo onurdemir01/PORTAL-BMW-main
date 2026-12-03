@@ -16,7 +16,7 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
-  ArrowUturnLeftIcon,
+  ArrowUturnLeftIcon
 } from '@heroicons/react/24/outline';
 import {
   serverHubApi,
@@ -27,7 +27,7 @@ import {
   type ShSeverity,
   type ShAyarGecmis,
   type ShEtiketKurali,
-  type ShEtiketSeviye,
+  type ShEtiketSeviye
 } from '@/api/serverHubApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
@@ -44,29 +44,29 @@ export const SEVIYE: Record<
     renk: 'var(--status-danger)',
     zemin: 'var(--status-danger-bg)',
     metin: 'var(--status-danger-text)',
-    etki: 'Sunucu durumu kritik olur, kritik sayacına girer.',
+    etki: 'Sunucu durumu kritik olur, kritik sayacına girer.'
   },
   warning: {
     etiket: 'uyarı',
     renk: 'var(--status-warning)',
     zemin: 'var(--status-warning-bg)',
     metin: 'var(--status-warning-text)',
-    etki: 'Sunucu durumu uyarı olur, uyarı sayacına girer.',
+    etki: 'Sunucu durumu uyarı olur, uyarı sayacına girer.'
   },
   info: {
     etiket: 'bilgi',
     renk: 'var(--status-info)',
     zemin: 'var(--status-info-bg)',
     metin: 'var(--status-info)',
-    etki: 'Listelenir, bilgi sayacına girer; sunucu durumu en fazla “bilgi” olur.',
+    etki: 'Listelenir, bilgi sayacına girer; sunucu durumu en fazla “bilgi” olur.'
   },
   ok: {
     etiket: 'sorun yok',
     renk: 'var(--status-success)',
     zemin: 'var(--status-success-bg)',
     metin: OK_METIN,
-    etki: 'Bulgu listede kalır ama sayılmaz, sunucu durumunu etkilemez.',
-  },
+    etki: 'Bulgu listede kalır ama sayılmaz, sunucu durumunu etkilemez.'
+  }
 };
 const SIRA: ShSeverity[] = ['danger', 'warning', 'info', 'ok'];
 const BTN =
@@ -76,12 +76,12 @@ const btnStil = (birincil = false): React.CSSProperties =>
     ? {
         background: 'var(--accent)',
         borderColor: 'var(--accent)',
-        color: 'var(--text-on-accent, #fff)',
+        color: 'var(--text-on-accent, #fff)'
       }
     : {
         background: 'var(--bg-surface)',
         borderColor: 'var(--border)',
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       };
 const say = (n: number | null | undefined) => (n == null ? '—' : fmtNumber(n));
 
@@ -100,9 +100,15 @@ export function SeviyeRozeti({ s, kucuk = false }: { s: ShSeverity; kucuk?: bool
 
 /** Geçmiş satırının okunur adı: 'seviye:REBOOT_RISK' → "REBOOT_RISK seviyesi". */
 function ayarAdi(anahtar: string, limitler: ShLimit[]): string {
-  if (anahtar.startsWith('seviye:')) return `${anahtar.slice(7)} seviyesi`;
-  if (anahtar.startsWith('etiket:')) return `${anahtar.slice(7)} retirement etiketi`;
-  if (anahtar === 'liste:kok_yoksay') return 'Kökte yok sayılan girdiler';
+  if (anahtar.startsWith('seviye:')) {
+    return `${anahtar.slice(7)} seviyesi`;
+  }
+  if (anahtar.startsWith('etiket:')) {
+    return `${anahtar.slice(7)} retirement etiketi`;
+  }
+  if (anahtar === 'liste:kok_yoksay') {
+    return 'Kökte yok sayılan girdiler';
+  }
   if (anahtar.startsWith('limit:')) {
     const l = limitler.find((x) => x.ad === anahtar.slice(6));
     return `${l ? l.etiket : anahtar.slice(6)} · tek seferde ${(l && l.birim) || 'sunucu'}`;
@@ -130,23 +136,33 @@ export default function KurallarTab() {
       setYukleniyor(true);
       try {
         const r = await serverHubApi.kurallar(tazele > 0);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (r.ok) {
           setVeri(r);
           setHata('');
-        } else setHata(r.message || 'Kurallar alınamadı.');
+        } else {
+          setHata(r.message || 'Kurallar alınamadı.');
+        }
       } catch (e) {
-        if (alive()) setHata(String(e));
+        if (alive()) {
+          setHata(String(e));
+        }
       } finally {
-        if (alive()) setYukleniyor(false);
+        if (alive()) {
+          setYukleniyor(false);
+        }
       }
     },
-    [tazele],
+    [tazele]
   );
   const yenile = () => setTazele((n) => n + 1);
 
   const maddeler = useMemo(() => {
-    if (!veri) return [] as ShKuralMadde[];
+    if (!veri) {
+      return [] as ShKuralMadde[];
+    }
     // Türkçe küçük harf "I"yı "ı" yapar (SYNTAX_FAIL → syntax_faıl): kod araması için ı/i eşitlenir.
     const norm = (t: string) => t.toLocaleLowerCase('tr').replaceAll('ı', 'i');
     const aranan = norm(q.trim());
@@ -157,18 +173,19 @@ export default function KurallarTab() {
         (m) =>
           !aranan ||
           norm(
-            [m.ad, m.neTaranir, ...m.ciktilar.flatMap((c) => [c.kod || '', c.kosul])].join(' '),
-          ).includes(aranan),
+            [m.ad, m.neTaranir, ...m.ciktilar.flatMap((c) => [c.kod || '', c.kosul])].join(' ')
+          ).includes(aranan)
       );
   }, [veri, q, alan, yalnizDegisen]);
 
-  if (yukleniyor && !veri)
+  if (yukleniyor && !veri) {
     return (
       <div className="py-10 flex justify-center">
         <LoadingLogo />
       </div>
     );
-  if (!veri)
+  }
+  if (!veri) {
     return (
       <div
         className="text-sm rounded-xl border px-3 py-2"
@@ -177,6 +194,7 @@ export default function KurallarTab() {
         {hata}
       </div>
     );
+  }
 
   const degisen = veri.maddeler
     .flatMap((m) => m.ciktilar)
@@ -186,7 +204,7 @@ export default function KurallarTab() {
     .map((a) => ({
       alan: a,
       ad: veri.alanlar[a] || a,
-      maddeler: maddeler.filter((m) => m.alan === a),
+      maddeler: maddeler.filter((m) => m.alan === a)
     }))
     .filter((g) => g.maddeler.length);
 
@@ -294,7 +312,7 @@ export default function KurallarTab() {
               style={{
                 borderColor: 'var(--border)',
                 background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             />
           </div>
@@ -306,7 +324,7 @@ export default function KurallarTab() {
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           >
             <option value="">Tüm alanlar</option>
@@ -367,7 +385,7 @@ export default function KurallarTab() {
 function MaddeKarti({
   m,
   kilitli,
-  onKaydedildi,
+  onKaydedildi
 }: {
   m: ShKuralMadde;
   kilitli: boolean;
@@ -425,7 +443,7 @@ function MaddeKarti({
 function CiktiSatiri({
   c,
   kilitli,
-  onKaydedildi,
+  onKaydedildi
 }: {
   c: ShKuralCikti;
   kilitli: boolean;
@@ -437,7 +455,9 @@ function CiktiSatiri({
   const degisti = !!c.kod && c.gecerli !== c.varsayilan;
 
   const kaydet = async (seviye: ShSeverity) => {
-    if (!c.kod) return;
+    if (!c.kod) {
+      return;
+    }
     setGonderiliyor(true);
     try {
       const r = await serverHubApi.seviyeDegistir(c.kod, seviye, not);
@@ -448,7 +468,7 @@ function CiktiSatiri({
       toast.success(
         r.degismedi
           ? `${c.kod} zaten ${SEVIYE[seviye].etiket}.`
-          : `${c.kod}: ${SEVIYE[c.gecerli].etiket} → ${SEVIYE[seviye].etiket}. Sunucu durumları yeni seviyeyle hesaplanıyor.`,
+          : `${c.kod}: ${SEVIYE[c.gecerli].etiket} → ${SEVIYE[seviye].etiket}. Sunucu durumları yeni seviyeyle hesaplanıyor.`
       );
       setBekleyen(null);
       setNot('');
@@ -460,7 +480,7 @@ function CiktiSatiri({
     }
   };
 
-  if (!c.kod)
+  if (!c.kod) {
     return (
       <tr className="border-t" style={{ borderColor: 'var(--border-subtle)' }}>
         <td className="px-3 py-1.5" style={{ color: 'var(--text-secondary)' }}>
@@ -478,6 +498,7 @@ function CiktiSatiri({
         <td className="px-3 py-1.5" />
       </tr>
     );
+  }
 
   return (
     <>
@@ -485,7 +506,7 @@ function CiktiSatiri({
         className="border-t align-top"
         style={{
           borderColor: 'var(--border-subtle)',
-          background: degisti ? 'var(--bg-elevated)' : undefined,
+          background: degisti ? 'var(--bg-elevated)' : undefined
         }}
       >
         <td className="px-3 py-1.5" style={{ color: 'var(--text-primary)' }}>
@@ -538,7 +559,7 @@ function CiktiSatiri({
               style={{
                 borderColor: SEVIYE[bekleyen || c.gecerli].renk,
                 color: SEVIYE[bekleyen || c.gecerli].metin,
-                background: 'var(--bg-surface)',
+                background: 'var(--bg-surface)'
               }}
             >
               {SIRA.map((s) => (
@@ -603,7 +624,7 @@ function CiktiSatiri({
                 style={{
                   borderColor: 'var(--border)',
                   background: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               />
               <button
@@ -638,7 +659,7 @@ function CiktiSatiri({
 function LimitlerBolumu({
   limitler,
   kilitli,
-  onKaydedildi,
+  onKaydedildi
 }: {
   limitler: ShLimit[];
   kilitli: boolean;
@@ -685,7 +706,7 @@ function LimitlerBolumu({
 function LimitSatiri({
   l,
   kilitli,
-  onKaydedildi,
+  onKaydedildi
 }: {
   l: ShLimit;
   kilitli: boolean;
@@ -757,7 +778,7 @@ function LimitSatiri({
             style={{
               borderColor: gecerli ? 'var(--border)' : 'var(--status-danger)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           />
           <input
@@ -771,7 +792,7 @@ function LimitSatiri({
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           />
           <button
@@ -811,13 +832,13 @@ function LimitSatiri({
 const ETIKET: Record<ShEtiketSeviye, { etiket: string; renk: string }> = {
   KESIN: { etiket: 'kesin', renk: 'var(--status-danger-text)' },
   SUPHELI: { etiket: 'şüpheli', renk: 'var(--status-warning-text)' },
-  KAPALI: { etiket: 'kapalı (etiket üretmez)', renk: 'var(--text-muted)' },
+  KAPALI: { etiket: 'kapalı (etiket üretmez)', renk: 'var(--text-muted)' }
 };
 
 function EtiketKurallariBolumu({
   kurallar,
   kilitli,
-  onKaydedildi,
+  onKaydedildi
 }: {
   kurallar: ShEtiketKurali[];
   kilitli: boolean;
@@ -869,7 +890,7 @@ function EtiketKurallariBolumu({
 function EtiketKuraliSatiri({
   k,
   kilitli,
-  onKaydedildi,
+  onKaydedildi
 }: {
   k: ShEtiketKurali;
   kilitli: boolean;
@@ -901,7 +922,7 @@ function EtiketKuraliSatiri({
       className="border-t align-top"
       style={{
         borderColor: 'var(--border-subtle)',
-        background: k.gecerli !== k.varsayilan ? 'var(--bg-elevated)' : undefined,
+        background: k.gecerli !== k.varsayilan ? 'var(--bg-elevated)' : undefined
       }}
     >
       <td className="px-3 py-2">
@@ -933,7 +954,7 @@ function EtiketKuraliSatiri({
             style={{
               borderColor: 'var(--border)',
               color: ETIKET[secim].renk,
-              background: 'var(--bg-surface)',
+              background: 'var(--bg-surface)'
             }}
           >
             {(Object.keys(ETIKET) as ShEtiketSeviye[]).map((s) => (
@@ -955,7 +976,7 @@ function EtiketKuraliSatiri({
                 style={{
                   borderColor: 'var(--border)',
                   background: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               />
               <button
@@ -990,7 +1011,7 @@ function EtiketKuraliSatiri({
 function KokYoksayBolumu({
   y,
   kilitli,
-  onKaydedildi,
+  onKaydedildi
 }: {
   y: NonNullable<ShKurallar['kokYoksay']>;
   kilitli: boolean;
@@ -1004,8 +1025,8 @@ function KokYoksayBolumu({
       metin
         .split(/[,\n]+/)
         .map((x) => x.trim())
-        .filter(Boolean),
-    ),
+        .filter(Boolean)
+    )
   ].sort((a, b) => a.localeCompare(b));
   const degisti = liste.join(',') !== [...y.gecerli].sort((a, b) => a.localeCompare(b)).join(',');
   const kaydet = async (l: string[]) => {
@@ -1057,7 +1078,7 @@ function KokYoksayBolumu({
         style={{
           borderColor: 'var(--border)',
           background: 'var(--bg-surface)',
-          color: 'var(--text-primary)',
+          color: 'var(--text-primary)'
         }}
       />
       <div className="flex items-center gap-1.5 flex-wrap">
@@ -1071,7 +1092,7 @@ function KokYoksayBolumu({
           style={{
             borderColor: 'var(--border)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
         />
         <button
@@ -1105,7 +1126,7 @@ function KokYoksayBolumu({
 
 function GecmisBolumu({
   gecmis,
-  limitler,
+  limitler
 }: {
   gecmis: ShAyarGecmis[] | null;
   limitler: ShLimit[];

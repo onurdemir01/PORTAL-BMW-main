@@ -14,7 +14,7 @@ const {
   _writeSavedQueries: writeSavedQueries,
   _buildAdvancedWhereClause: buildAdvancedWhereClause,
   _setSqCache: setSqCache,
-  _getSqCache: getSqCache,
+  _getSqCache: getSqCache
 } = require('../index.cjs');
 
 test('isSelectOnly(): SELECT olmayan ifadeler reddedilir', () => {
@@ -37,7 +37,7 @@ test('isSelectOnly(): coklu ifade (noktali virgul) reddedilir — tek-ifade zoru
 test('isSelectOnly(): OPENDATASOURCE reddedilir', () => {
   assert.equal(
     isSelectOnly("SELECT * FROM OPENDATASOURCE('SQLNCLI', '...').db.schema.table"),
-    false,
+    false
   );
 });
 
@@ -45,7 +45,7 @@ test('isSelectOnly(): 4-parcali linked-server adlandirmasi (sunucu.db.sema.tablo
   assert.equal(isSelectOnly('SELECT * FROM LinkedServer.SomeDb.dbo.SomeTable'), false);
   assert.equal(
     isSelectOnly('SELECT * FROM users u JOIN LinkedServer.SomeDb.dbo.SomeTable t ON 1=1'),
-    false,
+    false
   );
 });
 
@@ -69,7 +69,7 @@ test('extractReferencedTables(): basit FROM/JOIN tablo adlarini cikarir', () => 
 
 test('extractReferencedTables(): schema-onekli (dbo.Table) ve koseli parantezli isimleri de yakalar', () => {
   const tables = extractReferencedTables(
-    'SELECT * FROM dbo.portal_env_overrides p JOIN [dbo].[logx_audit_logs] l ON 1=1',
+    'SELECT * FROM dbo.portal_env_overrides p JOIN [dbo].[logx_audit_logs] l ON 1=1'
   );
   assert.deepEqual(new Set(tables), new Set(['portal_env_overrides', 'logx_audit_logs']));
 });
@@ -84,7 +84,7 @@ test('buildAdvancedWhereClause(): WHERE oneki olmadan yalniz kosul metnini doner
   const clause = buildAdvancedWhereClause(
     { mode: 'AND', filters: [{ col: 'name', op: 'equals', value: 'x' }] },
     ['name'],
-    fakeReq,
+    fakeReq
   );
   assert.equal(clause.startsWith('WHERE'), false);
   assert.match(clause, /^CAST\(\[name\] AS NVARCHAR\(MAX\)\) = @af0$/);
@@ -106,7 +106,7 @@ test('writeSavedQueries(): sadece DEGISEN kayitlar UPSERT edilir, degismeyenler 
       isDefault: false,
       publishedBy: 'a',
       description: '',
-      savedAt: '2026-01-01',
+      savedAt: '2026-01-01'
     },
     {
       name: 'q2',
@@ -115,8 +115,8 @@ test('writeSavedQueries(): sadece DEGISEN kayitlar UPSERT edilir, degismeyenler 
       isDefault: false,
       publishedBy: 'a',
       description: '',
-      savedAt: '2026-01-01',
-    },
+      savedAt: '2026-01-01'
+    }
   ]);
   const writes = [];
   t.mock.method(db, 'query', async (sql, params) => {
@@ -139,7 +139,7 @@ test('writeSavedQueries(): sadece DEGISEN kayitlar UPSERT edilir, degismeyenler 
       isDefault: false,
       publishedBy: 'a',
       description: '',
-      savedAt: '2026-01-01',
+      savedAt: '2026-01-01'
     },
     {
       name: 'q2',
@@ -148,13 +148,13 @@ test('writeSavedQueries(): sadece DEGISEN kayitlar UPSERT edilir, degismeyenler 
       isDefault: false,
       publishedBy: 'a',
       description: '',
-      savedAt: '2026-01-01',
-    },
+      savedAt: '2026-01-01'
+    }
   ]);
   assert.deepEqual(
     writes,
     ['q2'],
-    'yalniz degisen q2 UPDATE edilmeli, degismeyen q1 atlanmali, hicbir DELETE calismamali (ikisi de listede kaliyor)',
+    'yalniz degisen q2 UPDATE edilmeli, degismeyen q1 atlanmali, hicbir DELETE calismamali (ikisi de listede kaliyor)'
   );
 });
 
@@ -167,7 +167,7 @@ test('writeSavedQueries(): listeden CIKARILAN kayit silinir, hicbir sey once top
       isDefault: false,
       publishedBy: 'a',
       description: '',
-      savedAt: '2026-01-01',
+      savedAt: '2026-01-01'
     },
     {
       name: 'drop',
@@ -176,8 +176,8 @@ test('writeSavedQueries(): listeden CIKARILAN kayit silinir, hicbir sey once top
       isDefault: false,
       publishedBy: 'a',
       description: '',
-      savedAt: '2026-01-01',
-    },
+      savedAt: '2026-01-01'
+    }
   ]);
   const calls = [];
   t.mock.method(db, 'query', async (sql, params) => {
@@ -198,13 +198,13 @@ test('writeSavedQueries(): listeden CIKARILAN kayit silinir, hicbir sey once top
       isDefault: false,
       publishedBy: 'a',
       description: '',
-      savedAt: '2026-01-01',
-    },
+      savedAt: '2026-01-01'
+    }
   ]);
   assert.deepEqual(
     calls,
     ['UPDATE', 'DELETE'],
-    "once degisen kaydin UPSERT'i, SONRA kaldirilanin DELETE'i calismali — hicbir zaman once toptan silme yok",
+    "once degisen kaydin UPSERT'i, SONRA kaldirilanin DELETE'i calismali — hicbir zaman once toptan silme yok"
   );
 });
 
@@ -226,7 +226,7 @@ test('writeSavedQueries(): bos cache ile ilk yazim tum kayitlari yeni sayar (mig
       isDefault: false,
       publishedBy: 'a',
       description: '',
-      savedAt: '2026-01-01',
+      savedAt: '2026-01-01'
     },
     {
       name: 'n2',
@@ -235,8 +235,8 @@ test('writeSavedQueries(): bos cache ile ilk yazim tum kayitlari yeni sayar (mig
       isDefault: false,
       publishedBy: 'a',
       description: '',
-      savedAt: '2026-01-01',
-    },
+      savedAt: '2026-01-01'
+    }
   ]);
   assert.equal(updateCount, 2);
   assert.equal(getSqCache().length, 2);
@@ -253,7 +253,7 @@ test('custom sorgu varsayilan limiti 200 DEGIL ust sinir (10000); truncated bayr
   assert.ok(/parseInt\(limitParam \|\| String\(MAX_ROWS\), 10\)/.test(src));
   assert.ok(
     /truncated: result\.recordset\.length >= limit/.test(src),
-    'sinira takilma yanitta bildirilmeli',
+    'sinira takilma yanitta bildirilmeli'
   );
 });
 
@@ -267,7 +267,7 @@ test('custom sorgu varsayilan limiti 200 DEGIL ust sinir (10000); truncated bayr
 // o AND'i gormuyordu. Bu bekciler hem SQL'i hem gorunurlugu kilitler.
 const INV_SRC = require('node:fs').readFileSync(
   require('node:path').join(__dirname, '..', 'index.cjs'),
-  'utf8',
+  'utf8'
 );
 
 function sahteReq() {
@@ -275,7 +275,7 @@ function sahteReq() {
     parameters: {},
     input(n, t, v) {
       this.parameters[n] = { value: v };
-    },
+    }
   };
 }
 
@@ -287,7 +287,7 @@ test('GF1 OR grubu OR ile birlesir, AND grubu AND ile', () => {
     { mode: 'OR', filters: [f('orocpqa1'), f('orocpqa2')] },
     ['cluster_name'],
     sahteReq(),
-    types,
+    types
   );
   assert.match(orSql, / OR /, 'OR grubu AND ile birlestirilmis - kullanicinin sikayeti');
   assert.ok(!/ AND /.test(orSql), 'OR grubunda AND var');
@@ -305,7 +305,7 @@ test('GF2 OR grubu WHERE icinde PARANTEZLENIR (yoksa AND once baglar)', () => {
   assert.match(
     INV_SRC.slice(i, i + 200),
     /parts\.push\(`\(\$\{advancedWhere\}\)`\)/,
-    'OR grubu parantezlenmeden WHERE e ekleniyor',
+    'OR grubu parantezlenmeden WHERE e ekleniyor'
   );
 });
 
@@ -318,12 +318,12 @@ test('GF3 bilinmeyen kolon SESSIZCE suzgeci dusurur ama TUM kosulu dusurmez', ()
       mode: 'OR',
       filters: [
         { col: 'yok_boyle_kolon', op: 'contains', value: 'x' },
-        { col: 'cluster_name', op: 'contains', value: 'orocpqa2' },
-      ],
+        { col: 'cluster_name', op: 'contains', value: 'orocpqa2' }
+      ]
     },
     ['cluster_name'],
     sahteReq(),
-    new Map([['cluster_name', 'nvarchar']]),
+    new Map([['cluster_name', 'nvarchar']])
   );
   assert.match(sql2, /cluster_name/);
   assert.ok(!/yok_boyle_kolon/.test(sql2));
@@ -334,7 +334,7 @@ test('GF4 CALISAN KOSUL yanitta doner ve ekranda gosterilir', () => {
   assert.match(INV_SRC, /appliedWhere: _appliedWhere \|\| null/, 'kosul yanitta donmuyor');
   const ui = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', '..', '..', 'src', 'components', 'EnvanterPage.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.match(ui, /setAppliedWhere\(r\.appliedWhere \?\? null\)/, 'ekran kosulu almiyor');
   assert.match(ui, /Çalışan koşul/, 'kosul ekranda gosterilmiyor');
@@ -358,20 +358,21 @@ test('linked-server tarayicisi eski desenle ayni karari verir ve uzun girdide do
     'SELECT * FROM',
     'SELECT * FROM [].A.B.C',
     'SELECT * FROM A.B.C.D.E',
-    'SELECT * FROM A.[B C].D.E',
+    'SELECT * FROM A.[B C].D.E'
   ];
   // Rastgele kisa girdiler: eski desenle ayni sonuc.
   let t = 1234567;
   const r = () => (t = (t * 1103515245 + 12345) >>> 0) / 2 ** 32;
   const harf = ['A', 'B', '.', ' ', '[', ']', '_', '1', 'FROM ', 'JOIN '];
-  for (let n = 0; n < 3000; n++)
+  for (let n = 0; n < 3000; n++) {
     ornekler.push(
       'SELECT * ' +
         Array.from(
           { length: 4 + Math.floor(r() * 14) },
-          () => harf[Math.floor(r() * harf.length)],
-        ).join(''),
+          () => harf[Math.floor(r() * harf.length)]
+        ).join('')
     );
+  }
   for (const s of ornekler) {
     const c = s.replace(/\s+/g, ' ').trim();
     assert.equal(tara(c), ESKI.test(c), c);

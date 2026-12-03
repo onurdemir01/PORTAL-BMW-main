@@ -31,7 +31,7 @@ const ZONE_CATALOG = Object.freeze([
     burst: 200,
     nodelay: true,
     label: 'IP başına istek',
-    desc: 'Aynı IP saniyede 500 istek (burst 200, nodelay)',
+    desc: 'Aynı IP saniyede 500 istek (burst 200, nodelay)'
   },
   {
     key: 'server_limit',
@@ -42,7 +42,7 @@ const ZONE_CATALOG = Object.freeze([
     burst: 200,
     nodelay: true,
     label: 'Sunucu adı başına istek',
-    desc: 'Bir vhost saniyede 5000 istek (burst 200, nodelay)',
+    desc: 'Bir vhost saniyede 5000 istek (burst 200, nodelay)'
   },
   {
     key: 'limit_connection_perip',
@@ -51,8 +51,8 @@ const ZONE_CATALOG = Object.freeze([
     size: '20m',
     conn: 200,
     label: 'IP başına eşzamanlı bağlantı',
-    desc: 'Aynı IP en fazla 200 eşzamanlı bağlantı',
-  },
+    desc: 'Aynı IP en fazla 200 eşzamanlı bağlantı'
+  }
 ]);
 
 const DIRECTIVES = [
@@ -61,7 +61,7 @@ const DIRECTIVES = [
   'limit_req',
   'limit_conn',
   'limit_req_status',
-  'limit_conn_status',
+  'limit_conn_status'
 ];
 
 // BILEREK KAPALI (2026-11-09, rate_limit_enabled). Kurulum / configuration_delivery / upgrade
@@ -85,7 +85,9 @@ const SORGU_DIREKTIFLERI = [...DIRECTIVES, INCLUDE_SIGNAL];
 // P5); parametreli IN ile plan onu kullanamaz.
 const DIREKTIF_RE = /^[a-z_]+$/;
 for (const d of SORGU_DIREKTIFLERI) {
-  if (!DIREKTIF_RE.test(d)) throw new Error('ratelimit: gecersiz direktif sabiti ' + d);
+  if (!DIREKTIF_RE.test(d)) {
+    throw new Error('ratelimit: gecersiz direktif sabiti ' + d);
+  }
 }
 const DIREKTIF_IN = SORGU_DIREKTIFLERI.map((d) => `'${d}'`).join(',');
 // Tarih listesi tarama basina tek satir tutan Hosts tablosundan (Settings 1,56M satir/gun).
@@ -105,23 +107,27 @@ async function hamSatirlar({ query, sql, effectiveDate }) {
     tk = null;
   }
   const anahtar = tk ? `${effectiveDate}|${tk}` : null;
-  if (anahtar && _ham.has(anahtar)) return _ham.get(anahtar);
+  if (anahtar && _ham.has(anahtar)) {
+    return _ham.get(anahtar);
+  }
   const [setRes, datesRes] = await Promise.all([
     query(
       `SELECT host, conf_file, context, directive, value, reference_value, matches
          FROM ${TABLE}
         WHERE scan_date = @d AND directive IN (${DIREKTIF_IN})
         ORDER BY host, directive`,
-      [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }],
+      [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }]
     ),
     query(
-      `SELECT DISTINCT TOP 30 CONVERT(varchar(10), scan_date, 23) AS d FROM ${HOSTS_TABLE} ORDER BY d DESC`,
-    ),
+      `SELECT DISTINCT TOP 30 CONVERT(varchar(10), scan_date, 23) AS d FROM ${HOSTS_TABLE} ORDER BY d DESC`
+    )
   ]);
   const v = { setRows: setRes.recordset || [], dates: (datesRes.recordset || []).map((x) => x.d) };
   if (anahtar) {
     _ham.set(anahtar, v);
-    while (_ham.size > HAM_MAKS) _ham.delete(_ham.keys().next().value);
+    while (_ham.size > HAM_MAKS) {
+      _ham.delete(_ham.keys().next().value);
+    }
   }
   return v;
 }
@@ -130,7 +136,7 @@ const rx = {
   zone: /zone=([\w.-]+)(?::([0-9]+[kmg]?))?/i,
   rate: /rate=([0-9]+r\/[sm])/i,
   burst: /burst=([0-9]+)/i,
-  firstWord: /^\s*(\S+)/,
+  firstWord: /^\s*(\S+)/
 };
 
 /** `$binary_remote_addr zone=request_limit:20m rate=500r/s` → {name,size,rate,variable} */
@@ -141,7 +147,7 @@ function parseReqZone(value) {
     name: z ? z[1] : null,
     size: z?.[2] ? z[2] : null,
     rate: (rx.rate.exec(v) || [])[1] || null,
-    variable: (rx.firstWord.exec(v) || [])[1] || null,
+    variable: (rx.firstWord.exec(v) || [])[1] || null
   };
 }
 
@@ -160,7 +166,7 @@ function parseReqApply(value) {
   return {
     name: z ? z[1] : null,
     burst: (rx.burst.exec(v) || [])[1] ? Number((rx.burst.exec(v) || [])[1]) : null,
-    nodelay: /\bnodelay\b/i.test(v),
+    nodelay: /\bnodelay\b/i.test(v)
   };
 }
 
@@ -177,9 +183,15 @@ function hostStatus(h, olculdu = true, hostDurum = null) {
   // durum hic olculmediyse "limit eksik" DEMEK yanlistir: eksik olan limit degil, olcum.
   // Calisan ama duran bir nginx'te konfigurasyon okunabilir, o yuzden onu bastirmayiz -
   // degerleri gosteririz, ama ekran "su an uygulanmiyor" der.
-  if (hostDurum === 'kurulumyok') return { durum: 'kurulumyok', eksikler: [], farklar: [] };
-  if (hostDurum === 'configbozuk') return { durum: 'configbozuk', eksikler: [], farklar: [] };
-  if (hostDurum === 'bilinmiyor') return { durum: 'bilinmiyor', eksikler: [], farklar: [] };
+  if (hostDurum === 'kurulumyok') {
+    return { durum: 'kurulumyok', eksikler: [], farklar: [] };
+  }
+  if (hostDurum === 'configbozuk') {
+    return { durum: 'configbozuk', eksikler: [], farklar: [] };
+  }
+  if (hostDurum === 'bilinmiyor') {
+    return { durum: 'bilinmiyor', eksikler: [], farklar: [] };
+  }
   // OLCULMEDI != EKSIK (2026-09-26). nginx_audit'in WATCH listesinde limit_req_zone /
   // limit_conn_zone / limit_req / limit_conn YOKTU; tabloda hic satir olmadigi icin ilk
   // surum TUM FILOYU "eksik" diye kirmiziya boyadi - oysa sunucularda limitler duruyordu.
@@ -192,7 +204,9 @@ function hostStatus(h, olculdu = true, hostDurum = null) {
   if (h.include === 'disabled' && ZONE_CATALOG.every((z) => !zones[z.key] && !applied[z.key])) {
     return { durum: 'kapali', eksikler: [], farklar: [] };
   }
-  if (!olculdu) return { durum: 'bilinmiyor', eksikler: [], farklar: [] };
+  if (!olculdu) {
+    return { durum: 'bilinmiyor', eksikler: [], farklar: [] };
+  }
   const eksikler = [];
   const farklar = [];
   for (const z of ZONE_CATALOG) {
@@ -207,21 +221,30 @@ function hostStatus(h, olculdu = true, hostDurum = null) {
       continue;
     }
     if (z.kind === 'req') {
-      if (z.rate && tanim.rate && tanim.rate !== z.rate)
+      if (z.rate && tanim.rate && tanim.rate !== z.rate) {
         farklar.push(`${z.key} rate=${tanim.rate} (standart ${z.rate})`);
-      if (z.burst != null && uyg.burst != null && uyg.burst !== z.burst)
+      }
+      if (z.burst != null && uyg.burst != null && uyg.burst !== z.burst) {
         farklar.push(`${z.key} burst=${uyg.burst} (standart ${z.burst})`);
-      if (z.nodelay && uyg.nodelay === false) farklar.push(`${z.key} nodelay YOK`);
+      }
+      if (z.nodelay && uyg.nodelay === false) {
+        farklar.push(`${z.key} nodelay YOK`);
+      }
     } else if (z.conn != null && uyg.conn != null && uyg.conn !== z.conn) {
       farklar.push(`${z.key} ${uyg.conn} bağlantı (standart ${z.conn})`);
     }
   }
   // Satir HIC yoksa sebep yazilir: toggle satiri eklemez, elle duzeltilmesi gerekir.
-  if (eksikler.length && h.include === 'missing')
+  if (eksikler.length && h.include === 'missing') {
     eksikler.unshift("nginx.conf'ta rate_limits.conf include satırı yok");
+  }
   const durum = (() => {
-    if (eksikler.length) return 'eksik';
-    if (farklar.length) return 'farkli';
+    if (eksikler.length) {
+      return 'eksik';
+    }
+    if (farklar.length) {
+      return 'farkli';
+    }
     return 'standart';
   })();
   return { durum, eksikler, farklar };
@@ -236,7 +259,7 @@ async function loadRateLimits({ scanDate, suz } = {}) {
     scanDate
       ? `SELECT CONVERT(varchar(10), CAST(@d AS DATE), 23) AS d`
       : `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM ${HOSTS_TABLE}`,
-    scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : [],
+    scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : []
   );
   const effectiveDate = dRes.recordset?.[0]?.d || null;
   if (!effectiveDate) {
@@ -246,7 +269,7 @@ async function loadRateLimits({ scanDate, suz } = {}) {
       availableDates: [],
       hosts: [],
       summary: emptySummary(),
-      catalog: { file: LIMIT_FILE, zones: ZONE_CATALOG },
+      catalog: { file: LIMIT_FILE, zones: ZONE_CATALOG }
     };
   }
 
@@ -263,7 +286,7 @@ async function loadRateLimits({ scanDate, suz } = {}) {
         status: null,
         mismatch: 0,
         raw: [],
-        include: null,
+        include: null
       });
     }
     return byHost.get(host);
@@ -279,31 +302,45 @@ async function loadRateLimits({ scanDate, suz } = {}) {
         .toLowerCase();
       const iv = Object.hasOwn(INCLUDE_ALIASES, ham) ? INCLUDE_ALIASES[ham] : ham;
       h.include = INCLUDE_VALUES.has(iv) ? iv : null;
-      if (r.matches === false || r.matches === 0) h.mismatch += 1;
+      if (r.matches === false || r.matches === 0) {
+        h.mismatch += 1;
+      }
       continue;
     }
-    if (r.conf_file) h.files.add(r.conf_file);
-    if (r.matches === false || r.matches === 0) h.mismatch += 1;
+    if (r.conf_file) {
+      h.files.add(r.conf_file);
+    }
+    if (r.matches === false || r.matches === 0) {
+      h.mismatch += 1;
+    }
     const v = r.value || '';
     switch (r.directive) {
       case 'limit_req_zone': {
         const z = parseReqZone(v);
-        if (z.name) h.zones[z.name] = { kind: 'req', ...z, file: r.conf_file, context: r.context };
+        if (z.name) {
+          h.zones[z.name] = { kind: 'req', ...z, file: r.conf_file, context: r.context };
+        }
         break;
       }
       case 'limit_conn_zone': {
         const z = parseReqZone(v);
-        if (z.name) h.zones[z.name] = { kind: 'conn', ...z, file: r.conf_file, context: r.context };
+        if (z.name) {
+          h.zones[z.name] = { kind: 'conn', ...z, file: r.conf_file, context: r.context };
+        }
         break;
       }
       case 'limit_req': {
         const a = parseReqApply(v);
-        if (a.name) h.applied[a.name] = { kind: 'req', ...a, context: r.context };
+        if (a.name) {
+          h.applied[a.name] = { kind: 'req', ...a, context: r.context };
+        }
         break;
       }
       case 'limit_conn': {
         const a = parseConnApply(v);
-        if (a.name) h.applied[a.name] = { kind: 'conn', ...a, context: r.context };
+        if (a.name) {
+          h.applied[a.name] = { kind: 'conn', ...a, context: r.context };
+        }
         break;
       }
       default:
@@ -322,7 +359,7 @@ async function loadRateLimits({ scanDate, suz } = {}) {
         context: r.context,
         directive: r.directive,
         value: sentetik ? `— referansta: ${r.reference_value || ''}` : v,
-        matches: r.matches === true || r.matches === 1,
+        matches: r.matches === true || r.matches === 1
       });
     }
   }
@@ -333,8 +370,7 @@ async function loadRateLimits({ scanDate, suz } = {}) {
   // tarar. Tum filoda include kapaliyken zone satiri hic olmaz; sinyal sayilmasaydi ekran
   // "nginx_audit surumu henuz kosmamis" derdi (yanlis).
   const olculdu = [...byHost.values()].some(
-    (h) =>
-      Object.keys(h.zones).length > 0 || Object.keys(h.applied).length > 0 || h.include != null,
+    (h) => Object.keys(h.zones).length > 0 || Object.keys(h.applied).length > 0 || h.include != null
   );
 
   // SUNUCU DURUMLARI: nginx kurulu degilse o sunucunun HIC ayar satiri olmaz ve eski
@@ -347,7 +383,11 @@ async function loadRateLimits({ scanDate, suz } = {}) {
   } catch (e) {
     console.warn('[ratelimit] sunucu durumlari okunamadi:', e.message);
   }
-  for (const [host] of durumlar) if (!byHost.has(host)) al(host);
+  for (const [host] of durumlar) {
+    if (!byHost.has(host)) {
+      al(host);
+    }
+  }
 
   // suz: eski (kapatilmis) sunuculari ozetten ONCE duser (eski-sunucu.cjs; Nginx Hub).
   const tumHosts = [...byHost.values()];
@@ -362,8 +402,12 @@ async function loadRateLimits({ scanDate, suz } = {}) {
         kurulu: d ? d.durum !== 'kurulumyok' : null,
         calisiyor: (() => {
           if (d) {
-            if (d.runState === 'running') return true;
-            if (d.runState === 'stopped') return false;
+            if (d.runState === 'running') {
+              return true;
+            }
+            if (d.runState === 'stopped') {
+              return false;
+            }
             return null;
           }
           return null;
@@ -386,7 +430,7 @@ async function loadRateLimits({ scanDate, suz } = {}) {
         durum: st.durum,
         eksikler: st.eksikler,
         farklar: st.farklar,
-        detay: h.raw,
+        detay: h.raw
       };
     })
     .sort((a, b) => a.host.localeCompare(b.host));
@@ -408,7 +452,7 @@ async function loadRateLimits({ scanDate, suz } = {}) {
         ? "Bu taramada limit direktifleri yok: nginx_audit'in WATCH listesine limit_req_zone / " +
           'limit_conn_zone / limit_req / limit_conn eklendi, ama o sürüm henüz koşmamış. ' +
           'Sunucularda limit OLMADIĞI anlamına GELMEZ.'
-        : undefined,
+        : undefined
   };
 }
 
@@ -434,7 +478,9 @@ function envOfHost(host) {
     .toUpperCase();
   // Sondaki sayi grubu ve ondan hemen onceki harf.
   const m = /^([A-Z]+)(\d+)[A-Z]*$/.exec(h);
-  if (!m) return 'DIGER';
+  if (!m) {
+    return 'DIGER';
+  }
   return ENV_HARF[m[1].slice(-1)] || 'DIGER';
 }
 
@@ -451,13 +497,15 @@ function emptySummary() {
     configbozuk: 0,
     dosyaYuklenmemis: 0,
     byEnv: {},
-    rates: [],
+    rates: []
   };
 }
 
 /** Bilerek kapali sunucu varsa bilgi metni (uyari degil); yoksa undefined. */
 function kapaliMesaji(s) {
-  if (!s?.kapali) return undefined;
+  if (!s?.kapali) {
+    return undefined;
+  }
   const hepsi = s.kapali === s.hosts;
   return (
     `${hepsi ? 'Tüm sunucularda' : s.kapali + ' sunucuda'} rate limit bilerek kapatılmış: ` +
@@ -474,7 +522,9 @@ function summarize(hosts) {
     s[h.durum] += 1;
     // Bilerek kapali sunucuda rate_limits.conf'un yuklenmemesi beklenen sonuctur; "dosya
     // yuklu degil" (kaybolmus) sayacina girmez, kendi sayacinda (kapali) sayilir.
-    if (!h.fileLoaded && h.durum !== 'kapali') s.dosyaYuklenmemis += 1;
+    if (!h.fileLoaded && h.durum !== 'kapali') {
+      s.dosyaYuklenmemis += 1;
+    }
     const e = (s.byEnv[h.env] = s.byEnv[h.env] || {
       hosts: 0,
       standart: 0,
@@ -484,11 +534,13 @@ function summarize(hosts) {
       bilinmiyor: 0,
       kurulumyok: 0,
       calismiyor: 0,
-      configbozuk: 0,
+      configbozuk: 0
     });
     // "Calismiyor" bir DURUM degil bir BAYRAK: limit degerleri yine olculmustur, ama
     // su an uygulanmiyor. Ayri sayilir ki ozet "her sey standart" demesin.
-    if (h.calisiyor === false && h.durum !== 'kurulumyok') s.calismiyor += 1;
+    if (h.calisiyor === false && h.durum !== 'kurulumyok') {
+      s.calismiyor += 1;
+    }
     e.hosts += 1;
     e[h.durum] += 1;
     const k = `${h.requestRate || '—'} / ${h.serverRate || '—'}`;
@@ -519,7 +571,7 @@ function toCsv(hosts, scanDate) {
     'rate_limits.conf yüklü',
     'Durum',
     'Eksikler',
-    'Farklar',
+    'Farklar'
   ];
   const lines = [head.join(';')];
   for (const h of hosts) {
@@ -533,8 +585,12 @@ function toCsv(hosts, scanDate) {
         h.connLimit,
         h.applied.length,
         (() => {
-          if (h.fileLoaded) return 'evet';
-          if (h.durum === 'kapali') return 'hayır (bilerek kapalı)';
+          if (h.fileLoaded) {
+            return 'evet';
+          }
+          if (h.durum === 'kapali') {
+            return 'hayır (bilerek kapalı)';
+          }
           return 'HAYIR';
         })(),
         {
@@ -545,14 +601,14 @@ function toCsv(hosts, scanDate) {
           bilinmiyor: 'ölçülmedi',
           kurulumyok: 'NGINX KURULU DEĞİL',
           calismiyor: 'nginx ÇALIŞMIYOR',
-          configbozuk: 'KONFİGÜRASYON GEÇERSİZ',
+          configbozuk: 'KONFİGÜRASYON GEÇERSİZ'
         }[h.durum] +
           (h.calisiyor === false && h.durum !== 'kurulumyok' ? ' (nginx çalışmıyor)' : ''),
         h.eksikler.join(' | '),
-        h.farklar.join(' | '),
+        h.farklar.join(' | ')
       ]
         .map(csvField)
-        .join(';'),
+        .join(';')
     );
   }
   // BOM Excel icin GEREKLI, ama KACISLA yazilir: kaynakta literal olarak durdugunda
@@ -577,5 +633,5 @@ module.exports = {
   DIRECTIVES,
   TABLE,
   INCLUDE_SIGNAL,
-  SORGU_DIREKTIFLERI,
+  SORGU_DIREKTIFLERI
 };

@@ -20,8 +20,8 @@ const mockDiscoverStatus = vi.hoisted(() => vi.fn());
 vi.mock('@/api/opsxApi', () => ({
   opsxWasApi: {
     discover: mockDiscover,
-    discoverStatus: mockDiscoverStatus,
-  },
+    discoverStatus: mockDiscoverStatus
+  }
 }));
 
 function target(over: Partial<WasTarget> = {}): WasTarget {
@@ -42,7 +42,7 @@ function target(over: Partial<WasTarget> = {}): WasTarget {
     allowedOps: ['stop', 'restart'],
     peers: { total: 1, running: 1, unknown: 0 },
     warnings: { stop: [], restart: [], start: [] },
-    ...over,
+    ...over
   };
 }
 
@@ -55,7 +55,7 @@ const HOST_INFO = [
     wasVersion: '9.0.5',
     status: 'running',
     selectable: true,
-    reason: '',
+    reason: ''
   },
   {
     host: 'ORWASP02',
@@ -65,8 +65,8 @@ const HOST_INFO = [
     wasVersion: '9.0.5',
     status: 'running',
     selectable: true,
-    reason: '',
-  },
+    reason: ''
+  }
 ];
 
 function statusWith(targets: WasTarget[]) {
@@ -77,12 +77,12 @@ function statusWith(targets: WasTarget[]) {
     app: 'APPX',
     hosts: [
       { host: 'ORWASP01', overall: 'ok', reason: '', hasApp: true },
-      { host: 'ORWASP02', overall: 'ok', reason: '', hasApp: true },
+      { host: 'ORWASP02', overall: 'ok', reason: '', hasApp: true }
     ],
     targets,
     finishedAt: new Date(now - 60_000).toISOString(),
     validUntil: new Date(now + 14 * 60_000).toISOString(),
-    appLock: null,
+    appLock: null
   };
 }
 
@@ -92,7 +92,7 @@ beforeEach(() => {
     jobId: 501,
     awxServerId: 1,
     status: 'pending',
-    hosts: ['ORWASP01', 'ORWASP02'],
+    hosts: ['ORWASP01', 'ORWASP02']
   });
 });
 
@@ -114,9 +114,9 @@ describe('WasJvmSelectStep', () => {
           ss: '?',
           reason: 'serverStatus yanitsiz',
           selectable: false,
-          allowedOps: [],
-        }),
-      ]),
+          allowedOps: []
+        })
+      ])
     );
     const onSubmit = vi.fn();
     render(<WasJvmSelectStep app="APPX" hostInfo={HOST_INFO} onSubmit={onSubmit} />);
@@ -160,9 +160,9 @@ describe('WasJvmSelectStep', () => {
           state: 'STOPPED',
           pids: 0,
           ss: 'ULASILAMIYOR',
-          allowedOps: ['start'],
-        }),
-      ]),
+          allowedOps: ['start']
+        })
+      ])
     );
     render(<WasJvmSelectStep app="APPX" hostInfo={HOST_INFO} onSubmit={vi.fn()} />);
     const radios = await screen.findAllByRole('radio');
@@ -197,7 +197,7 @@ describe('WasJvmSelectStep', () => {
         hostInfo={HOST_INFO}
         resume={{ jobId: 777, awxServerId: 2 }}
         onSubmit={vi.fn()}
-      />,
+      />
     );
     await screen.findAllByRole('radio');
     expect(mockDiscover).not.toHaveBeenCalled();
@@ -219,7 +219,7 @@ describe('WasConfirmStep', () => {
         operation="stop"
         env="Production"
         onConfirm={onConfirm}
-      />,
+      />
     );
     const input = screen.getByLabelText(/Onaylamak için JVM adını yazın/);
     const consent = screen.getByRole('checkbox', { name: /sonuçlarını kabul ediyorum/ });
@@ -247,7 +247,7 @@ describe('WasConfirmStep', () => {
     expect(onConfirm).toHaveBeenCalledWith({
       confirmed: true,
       confirmText: 'APPX',
-      ackWarnings: false,
+      ackWarnings: false
     });
   });
 
@@ -259,14 +259,14 @@ describe('WasConfirmStep', () => {
       warnings: {
         stop: [{ code: 'ASKIDA', message: 'JVM süreci var ama sunucu yanıt vermiyor (ASKIDA).' }],
         restart: [],
-        start: [],
-      },
+        start: []
+      }
     });
     render(
-      <WasConfirmStep app="APPX" target={t} operation="stop" env="Test" onConfirm={onConfirm} />,
+      <WasConfirmStep app="APPX" target={t} operation="stop" env="Test" onConfirm={onConfirm} />
     );
     fireEvent.change(screen.getByLabelText(/Onaylamak için JVM adını yazın/), {
-      target: { value: 'APPX' },
+      target: { value: 'APPX' }
     });
     fireEvent.click(screen.getByRole('checkbox', { name: /sonuçlarını kabul ediyorum/ }));
     const button = screen.getByRole('button', { name: /Durdur: APPX @ ORWASP01/ });
@@ -277,7 +277,7 @@ describe('WasConfirmStep', () => {
     expect(onConfirm).toHaveBeenCalledWith({
       confirmed: true,
       confirmText: 'APPX',
-      ackWarnings: true,
+      ackWarnings: true
     });
   });
 });
@@ -299,8 +299,8 @@ describe('WasResultPanel', () => {
         after: '',
         result: 'OLCULEMEDI',
         steps: [{ step: 'stop_dogrula', status: 'OLCULEMEDI', msg: 'serverStatus yanitsiz' }],
-        line: 'RESULT\tstop\tOLCULEMEDI\tRUNNING\t-\tson durum bilinmiyor',
-      },
+        line: 'RESULT\tstop\tOLCULEMEDI\tRUNNING\t-\tson durum bilinmiyor'
+      }
     };
     render(
       <WasResultPanel
@@ -313,7 +313,7 @@ describe('WasResultPanel', () => {
         run={run}
         title="OpsX WAS #9001"
         onNew={vi.fn()}
-      />,
+      />
     );
     const head = screen.getByText('Ölçülemedi — gerçek durum bilinmiyor');
     expect(head.closest('div.rounded-xl')?.className).toMatch(/yellow/);
@@ -342,10 +342,10 @@ describe('WasResultPanel', () => {
         steps: [
           { step: 'nodeagent', status: 'OK', msg: 'UYARI: nodeagent sureci yok', warning: true },
           { step: 'stop_dogrulama', status: 'FAIL', msg: 'RUNNING: pid 42' },
-          { step: 'once', status: 'OK', msg: 'RUNNING: pid 42' },
+          { step: 'once', status: 'OK', msg: 'RUNNING: pid 42' }
         ],
-        line: 'RESULT\tstop\tFAIL\tRUNNING\tRUNNING\tdurdurulamadi',
-      },
+        line: 'RESULT\tstop\tFAIL\tRUNNING\tRUNNING\tdurdurulamadi'
+      }
     };
     render(
       <WasResultPanel
@@ -359,7 +359,7 @@ describe('WasResultPanel', () => {
         title="OpsX WAS #9002"
         onNew={vi.fn()}
         launchWarning="İşlem başlatıldı (AWX #9002) ancak kaydı Portal veritabanına yazılamadı"
-      />,
+      />
     );
     const rozet = (adim: string) => screen.getByText(adim).previousElementSibling as HTMLElement;
     expect(rozet('nodeagent').textContent).toBe('Uyarı');
@@ -376,13 +376,13 @@ describe('WasResultPanel', () => {
         app="APPX"
         target={target({
           cluster: '?',
-          peers: { total: 1, running: 0, unknown: 1, clusterKnown: false },
+          peers: { total: 1, running: 0, unknown: 1, clusterKnown: false }
         })}
         operation="stop"
         env="Production"
         busy={false}
         onConfirm={onConfirm}
-      />,
+      />
     );
     expect(screen.getByText(/küme bilgisi ölçülemedi/)).toBeInTheDocument();
     expect(screen.queryByText(/^\?\s·/)).toBeNull();

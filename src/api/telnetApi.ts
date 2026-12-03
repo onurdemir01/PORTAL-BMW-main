@@ -87,7 +87,7 @@ export const telnetApi = {
   // namespacesForCluster, doğrudan yeniden kullanılır).
   getOcpNamespaces: (env: string, tenant: string): Promise<{ ok: boolean; namespaces: string[] }> =>
     fetch(
-      `${BASE}/ocp/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}`,
+      `${BASE}/ocp/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}`
     ).then(okJson),
 
   // Testi tetikler. AWX job template'i tanımlı değilse sunucu 501 + açıklayıcı mesaj döner.
@@ -114,7 +114,7 @@ export const telnetApi = {
     fetch(`${BASE}/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     }).then(safeJson),
 
   jobStatus: (serverId: number, jobId: number): Promise<TelnetJobStatus> =>
@@ -124,5 +124,5 @@ export const telnetApi = {
   // IP/port girildiginde iptal edebilmek gercek bir ihtiyac (is, her birim icin 60 sn
   // pod bekleme + 10 sn telnet timeout suresince surer).
   cancel: (serverId: number, jobId: number): Promise<{ ok: boolean; message?: string }> =>
-    fetch(`${BASE}/cancel/${serverId}/${jobId}`, { method: 'POST' }).then(safeJson),
+    fetch(`${BASE}/cancel/${serverId}/${jobId}`, { method: 'POST' }).then(safeJson)
 };

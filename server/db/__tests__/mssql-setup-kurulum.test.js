@@ -18,17 +18,19 @@ function stub(rel, exports) {
 }
 stub('../../inventory/mssql.cjs', {
   getPool: async () => {
-    if (durum.havuzHatasi) throw durum.havuzHatasi;
+    if (durum.havuzHatasi) {
+      throw durum.havuzHatasi;
+    }
     return durum.pool;
   },
-  sql: {},
+  sql: {}
 });
 const indeksCagrilari = [];
 stub('../external-indexes.cjs', {
   ensureExternalIndexes: async (pool) => {
     indeksCagrilari.push(pool);
     return [];
-  },
+  }
 });
 
 const kurulum = require('../mssql-setup.cjs');
@@ -51,20 +53,25 @@ function havuz({ kurulu = false, hataDeseni = null, yanit = (_metin, _girdiler) 
         async query(sql) {
           const metin = String(sql);
           sorgular.push({ metin, girdiler: { ...girdiler } });
-          if (hataDeseni && hataDeseni.test(metin)) throw new Error('sahte DB hatasi');
+          if (hataDeseni && hataDeseni.test(metin)) {
+            throw new Error('sahte DB hatasi');
+          }
           const ozel = yanit(metin, girdiler);
-          if (ozel) return ozel;
+          if (ozel) {
+            return ozel;
+          }
           const varlik =
             /INFORMATION_SCHEMA\.(TABLES|COLUMNS)|sys\.(indexes|columns|objects|tables)|OBJECT_ID\(|COL_LENGTH\(/i.test(
-              metin,
+              metin
             ) && /^\s*SELECT/i.test(metin);
-          if (varlik && kurulu)
+          if (varlik && kurulu) {
             return { recordset: [{ x: 1, len: 4000, cnt: 1 }], rowsAffected: [1] };
+          }
           return { recordset: [], rowsAffected: [0] };
-        },
+        }
       };
       return r;
-    },
+    }
   };
 }
 
@@ -90,7 +97,7 @@ test('MK1 havuz alinamazsa ya da null ise kurulum atlanir', async (t) => {
   await kurulum.setupTables();
   assert.deepEqual(uyarilar, [
     '[DB] Tablo kurulumu atlandi — MSSQL baglantisi yok.',
-    '[DB] Tablo kurulumu atlandi — MSSQL pool null.',
+    '[DB] Tablo kurulumu atlandi — MSSQL pool null.'
   ]);
 });
 
@@ -103,25 +110,26 @@ test('MK2 bos veritabani: tablolar olusturulur, kolonlar eklenir, seedler yazar'
   const creates = p.sorgular.filter((q) => /^\s*CREATE TABLE/i.test(q.metin));
   assert.ok(creates.length >= 100, `CREATE TABLE sayisi ${creates.length}`);
   const tablolar = new Set(creates.map((q) => /CREATE TABLE\s+(?:dbo\.)?(\w+)/i.exec(q.metin)[1]));
-  for (const ad of ['inventory_hosts', 'ansible_job_history', 'portal_elements'])
+  for (const ad of ['inventory_hosts', 'ansible_job_history', 'portal_elements']) {
     assert.ok(tablolar.has(ad), `${ad} olusturulmadi`);
+  }
   assert.ok(
     p.sorgular.some((q) => /ALTER TABLE \w+ ADD /i.test(q.metin)),
-    'eksik kolon ALTER ADD ile eklenmedi',
+    'eksik kolon ALTER ADD ile eklenmedi'
   );
   assert.ok(
     p.sorgular.some((q) => /INSERT INTO ansible_playbook_registry/i.test(q.metin)),
-    'playbook kayit seedi yazilmadi',
+    'playbook kayit seedi yazilmadi'
   );
   assert.ok(
     p.sorgular.some((q) => /INSERT INTO portal_elements/i.test(q.metin)),
-    'portal ogeleri seedi yazilmadi',
+    'portal ogeleri seedi yazilmadi'
   );
   // Tablo olusturma hatasi yok (sahte DB her sorguya cevap verdi).
   assert.equal(
     uyarilar.filter((u) => /Tablo olusturulamadi/.test(u)).length,
     0,
-    uyarilar.slice(0, 5).join('\n'),
+    uyarilar.slice(0, 5).join('\n')
   );
   // Dis tablo indeksleri boot'u bloklamadan 15 sn sonra.
   assert.equal(indeksCagrilari.length, 0);
@@ -146,13 +154,13 @@ test('MK4 tek sorgunun hatasi kurulumu durdurmaz', async (t) => {
   const uyarilar = sessiz(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const p = havuz({
-    hataDeseni: /CREATE TABLE inventory_hosts|INSERT INTO ansible_playbook_registry/,
+    hataDeseni: /CREATE TABLE inventory_hosts|INSERT INTO ansible_playbook_registry/
   });
   durum.pool = p;
   await kurulum.setupTables();
   assert.ok(
     uyarilar.some((u) => /Tablo olusturulamadi \(inventory_hosts\)/.test(u)),
-    uyarilar.join('\n'),
+    uyarilar.join('\n')
   );
   // Sonraki tablolar yine olusturuldu.
   assert.ok(p.sorgular.some((q) => /CREATE TABLE ansible_job_history/i.test(q.metin)));
@@ -163,13 +171,17 @@ test('MK5 olu LogX tablolari dusurulur; kullanici adi cakismasi silinmez, uyaril
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const p = havuz({
     yanit: (sql) => {
-      if (/TABLE_NAME = 'logx_(sessions|permissions)'/.test(sql)) return { recordset: [{ x: 1 }] };
-      if (/WHERE a\.username <> LOWER\(a\.username\)/.test(sql))
+      if (/TABLE_NAME = 'logx_(sessions|permissions)'/.test(sql)) {
+        return { recordset: [{ x: 1 }] };
+      }
+      if (/WHERE a\.username <> LOWER\(a\.username\)/.test(sql)) {
         return { recordset: [{ username: 'OrnekKisi' }] };
-      if (/UPDATE user_role_overrides SET username = LOWER/.test(sql))
+      }
+      if (/UPDATE user_role_overrides SET username = LOWER/.test(sql)) {
         return { recordset: [], rowsAffected: [2] };
+      }
       return null;
-    },
+    }
   });
   durum.pool = p;
   await kurulum.setupTables();
@@ -190,10 +202,10 @@ test('MK6 dis veritabani tablolarina DDL gitmez', async (t) => {
     /\b(Server_Hub_\w+|Nginx_\w+|MWAppsInventory|Openshift_Inventory|BMW_\w+|Inventory)\b/;
   const ddl = p.sorgular.filter(
     (q) =>
-      /^\s*(CREATE|ALTER|DROP)\s+(TABLE|INDEX)/i.test(q.metin) && dis.test(q.metin.split('(')[0]),
+      /^\s*(CREATE|ALTER|DROP)\s+(TABLE|INDEX)/i.test(q.metin) && dis.test(q.metin.split('(')[0])
   );
   assert.deepEqual(
     ddl.map((q) => q.metin.slice(0, 80)),
-    [],
+    []
   );
 });

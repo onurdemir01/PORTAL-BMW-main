@@ -14,7 +14,7 @@ import {
   ArrowPathIcon,
   GlobeAltIcon,
   MagnifyingGlassIcon,
-  ChevronRightIcon,
+  ChevronRightIcon
 } from '@heroicons/react/24/outline';
 import { nginxExposeApi, type NginxExposeResult, type NginxExposeRow } from '@/api/nginxExposeApi';
 import { ansibleApi, type AwxServer } from '@/api/ansibleApi';
@@ -30,7 +30,7 @@ const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
  *  bu yalnizca herkese calismayacak bir form gostermemek icin. */
 function ExposeConfigPanel({
   config,
-  onSaved,
+  onSaved
 }: {
   config: { awxServerId: number; templateId: number; targetHost: string };
   onSaved: () => void;
@@ -48,11 +48,15 @@ function ExposeConfigPanel({
     void (async () => {
       try {
         const r = await ansibleApi.servers();
-        if (alive && r.ok) setServers(r.servers || []);
+        if (alive && r.ok) {
+          setServers(r.servers || []);
+        }
       } catch {
         // Sunucu listesi alinamazsa form yine kullanilabilir olmali: id elle de
         // girilebilir. Bu yuzden hata YUTULMUYOR, sadece listeyi bos birakiyor.
-        if (alive) setMsg({ tone: 'bad', text: 'AWX sunucu listesi alınamadı.' });
+        if (alive) {
+          setMsg({ tone: 'bad', text: 'AWX sunucu listesi alınamadı.' });
+        }
       }
     })();
     return () => {
@@ -71,7 +75,7 @@ function ExposeConfigPanel({
       const r = await nginxExposeApi.saveConfig({
         awxServerId,
         templateId: tid,
-        targetHost: targetHost.trim(),
+        targetHost: targetHost.trim()
       });
       if (r.ok) {
         setMsg({ tone: 'ok', text: 'Kaydedildi. Buton artık çalışır.' });
@@ -185,7 +189,9 @@ export function NginxInternetExpose() {
       if (r.ok) {
         setData(r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -211,15 +217,23 @@ export function NginxInternetExpose() {
     void (async () => {
       try {
         const r = await nginxExposeApi.apis();
-        if (!alive) return;
+        if (!alive) {
+          return;
+        }
         if (r.ok) {
           setData(r);
           setErr('');
-        } else setErr(r.message || 'Veri alınamadı.');
+        } else {
+          setErr(r.message || 'Veri alınamadı.');
+        }
       } catch (e: unknown) {
-        if (alive) setErr(e instanceof Error ? e.message : String(e));
+        if (alive) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+        }
       }
     })();
     return () => {
@@ -228,25 +242,31 @@ export function NginxInternetExpose() {
   }, []);
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
-    if (!needle) return data.rows;
+    if (!needle) {
+      return data.rows;
+    }
     return data.rows.filter(
       (r) =>
         r.api.toLowerCase().includes(needle) ||
-        r.locations.some((l) => l.path.toLowerCase().includes(needle)),
+        r.locations.some((l) => l.path.toLowerCase().includes(needle))
     );
   }, [data, q]);
 
   async function confirmOpen() {
-    if (!pending) return;
+    if (!pending) {
+      return;
+    }
     setBusy(true);
     try {
       const r = await nginxExposeApi.open(pending.row.api, pending.host);
       if (r.ok) {
         setResult({
           tone: 'ok',
-          text: `${pending.row.api} için iş başlatıldı${r.job?.id ? ` (job ${r.job.id})` : ''}. Hedef: ${r.targetHost || '—'}. Sonucu AWX'ten izleyebilirsiniz.`,
+          text: `${pending.row.api} için iş başlatıldı${r.job?.id ? ` (job ${r.job.id})` : ''}. Hedef: ${r.targetHost || '—'}. Sonucu AWX'ten izleyebilirsiniz.`
         });
       } else {
         setResult({ tone: 'bad', text: r.message || 'İş başlatılamadı.' });
@@ -259,14 +279,19 @@ export function NginxInternetExpose() {
     }
   }
 
-  if (loading && !data) return <LoadingLogo />;
-  if (err)
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
+  if (err) {
     return (
       <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
         {err}
       </div>
     );
-  if (!data) return null;
+  }
+  if (!data) {
+    return null;
+  }
 
   if (!data.scanDate) {
     return (
@@ -404,7 +429,7 @@ export function NginxInternetExpose() {
                       style={{
                         borderColor: 'var(--accent-light)',
                         background: 'var(--accent-bg)',
-                        color: 'var(--accent)',
+                        color: 'var(--accent)'
                       }}
                     >
                       <GlobeAltIcon className="w-3.5 h-3.5" /> API&apos;yi internete aç
@@ -418,7 +443,7 @@ export function NginxInternetExpose() {
                         className="px-4 py-3 border-t"
                         style={{
                           background: 'var(--bg-elevated)',
-                          borderColor: 'var(--border-subtle)',
+                          borderColor: 'var(--border-subtle)'
                         }}
                       >
                         <div

@@ -26,9 +26,11 @@ function brotliKodlamasi(baslik) {
 /** Express ara katmani: `Content-Encoding: br` -> 415, govde okunmaz. */
 function brotliGovdeReddi() {
   return (req, res, next) => {
-    if (!brotliKodlamasi(req.headers['content-encoding'])) return next();
+    if (!brotliKodlamasi(req.headers['content-encoding'])) {
+      return next();
+    }
     console.warn(
-      `[guvenlik] Brotli sikistirilmis istek govdesi reddedildi: ${req.method} ${String(req.originalUrl || req.url).split('?')[0]} (${req.ip})`,
+      `[guvenlik] Brotli sikistirilmis istek govdesi reddedildi: ${req.method} ${String(req.originalUrl || req.url).split('?')[0]} (${req.ip})`
     );
     // Govde okunmadigi icin baglanti yeniden kullanilmaz.
     res.set('Connection', 'close');

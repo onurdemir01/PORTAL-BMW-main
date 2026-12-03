@@ -45,7 +45,7 @@ test('MB1 ardisik hatalardan sonra AG TURU HARCANMIYOR (geri cekilme)', async ()
     const c = createMcpClient({ name: 'test', url: ULASILMAZ });
     await assert.rejects(
       () => c.callTool('x'),
-      (e) => !e.mcpBackoff,
+      (e) => !e.mcpBackoff
     );
     const d1 = c.getStatus();
     assert.ok(d1.consecutiveFailures >= 1, 'ardisik hata sayaci artmiyor');
@@ -58,7 +58,7 @@ test('MB1 ardisik hatalardan sonra AG TURU HARCANMIYOR (geri cekilme)', async ()
         assert.equal(e.mcpBackoff, true, 'pencere icinde yine ag turu yapiliyor');
         assert.ok(e.retryInSeconds > 0, 'kalan sure bildirilmiyor');
         return true;
-      },
+      }
     );
     // Ag turu yapilmadiginin OLCUMU: neredeyse aninda donmeli.
     const gecen = Date.now() - t0;
@@ -76,7 +76,7 @@ test('MB2 hata YINE firlatiliyor — sorun GIZLENMIYOR', async () => {
         assert.match(e.message, /geri çekilmede/i, 'sebep soylenmiyor');
         assert.match(e.message, /Son hata:/, 'asil hata kayboluyor');
         return true;
-      },
+      }
     );
     assert.ok(c.getStatus().lastError, 'son hata durumda tutulmuyor');
   });
@@ -92,7 +92,7 @@ test('MB3 LOG KADEMELI — ayni satir tekrar tekrar yazilmiyor', async () => {
       name: 'test',
       url: ULASILMAZ,
       _backoffBaseMs: 1,
-      _backoffMaxMs: 1,
+      _backoffMaxMs: 1
     });
     for (let i = 0; i < 8; i++) {
       await c.callTool('x').catch(() => {});
@@ -102,7 +102,7 @@ test('MB3 LOG KADEMELI — ayni satir tekrar tekrar yazilmiyor', async () => {
     const hata = satirlar.filter((l) => l.includes('Baglanti hatasi'));
     assert.ok(
       hata.length <= 4,
-      `sekiz GERCEK denemede ${hata.length} tam "Baglanti hatasi" satiri — kademeli log calismiyor`,
+      `sekiz GERCEK denemede ${hata.length} tam "Baglanti hatasi" satiri — kademeli log calismiyor`
     );
   });
 });
@@ -132,12 +132,12 @@ test('MB5 geri cekilme TAVANI var (duzeltme sonsuza dek gorunmez kalmasin)', () 
   const tavan = Function(`return (${m[1].replace(/_/g, '')})`)();
   assert.ok(
     tavan > 0 && tavan <= 10 * 60_000,
-    `tavan cok buyuk (${tavan} ms) — duzeltme gec fark edilir`,
+    `tavan cok buyuk (${tavan} ms) — duzeltme gec fark edilir`
   );
   assert.match(
     kod,
     /Math\.min\(BACKOFF_BASE_MS \* 2 \*\* \(_ardArda - 1\), BACKOFF_MAX_MS\)/,
-    'ustel buyume + tavan KARAR NOKTASINDA degil',
+    'ustel buyume + tavan KARAR NOKTASINDA degil'
   );
 });
 

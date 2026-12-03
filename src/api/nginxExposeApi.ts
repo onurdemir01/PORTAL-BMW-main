@@ -51,13 +51,13 @@ export const nginxExposeApi = {
     fetch(`${BASE}/open`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ api, sourceHost }),
+      body: JSON.stringify({ api, sourceHost })
     }).then(safeJson),
 
   saveConfig: (cfg: NginxExposeConfig): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/config`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cfg),
-    }).then(safeJson),
+      body: JSON.stringify(cfg)
+    }).then(safeJson)
 };

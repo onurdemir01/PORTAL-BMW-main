@@ -21,7 +21,7 @@ const row = (o) => ({ stoppedBy: 'ayse', stoppedByGroups: ['CN=ekipA,OU=x'], ...
 
 test('OW1 kendi kaydini GORUR', () => {
   const out = filterStoppedByOwnership([row({ stoppedBy: 'ayse' })], {
-    user: { username: 'AYSE', role: 'User', groups: [] },
+    user: { username: 'AYSE', role: 'User', groups: [] }
   });
   assert.equal(out.length, 1, 'kullanici kendi kaydini goremiyor (buyuk/kucuk harf?)');
 });
@@ -31,8 +31,8 @@ test('OW2 EKIP arkadasinin kaydini GORUR', () => {
     [row({ stoppedBy: 'ayse', stoppedByGroups: ['CN=ekipA,OU=x'] })],
     {
       // DN buyuk/kucuk harf ve bosluk acisindan kaynaga gore degisebiliyor.
-      user: { username: 'mehmet', role: 'User', groups: ['  cn=ekipa,ou=x  '] },
-    },
+      user: { username: 'mehmet', role: 'User', groups: ['  cn=ekipa,ou=x  '] }
+    }
   );
   assert.equal(out.length, 1, 'ayni ekipten biri kaydi goremiyor');
 });
@@ -41,8 +41,8 @@ test('OW3 BASKA ekipten biri GOREMEZ', () => {
   const out = filterStoppedByOwnership(
     [row({ stoppedBy: 'ayse', stoppedByGroups: ['CN=ekipA,OU=x'] })],
     {
-      user: { username: 'veli', role: 'User', groups: ['CN=ekipB,OU=x'] },
-    },
+      user: { username: 'veli', role: 'User', groups: ['CN=ekipB,OU=x'] }
+    }
   );
   assert.equal(out.length, 0, 'baska ekipten biri kaydi goruyor — kural hic uygulanmiyor');
 });
@@ -53,8 +53,8 @@ test('OW4 ADMIN her seyi gorur', () => {
   const out = filterStoppedByOwnership(
     [row({ stoppedBy: 'ayse', stoppedByGroups: ['CN=ekipA,OU=x'] })],
     {
-      user: { username: 'veli', role: 'Admin', groups: [] },
-    },
+      user: { username: 'veli', role: 'Admin', groups: [] }
+    }
   );
   assert.equal(out.length, 1, 'admin baskasinin kaydini goremiyor');
 });
@@ -63,13 +63,13 @@ test('OW5 grup bilgisi YAZILMAMIS kayit GIZLENMEZ (null != bos dizi)', () => {
   // `null` = bu ozellikten ONCEKI kayit. Bilgisizligi "sana ait degil" diye
   // yorumlamak, eski kayitlarin TAMAMINI bir anda gorunmez yapardi.
   const out = filterStoppedByOwnership([row({ stoppedBy: 'ayse', stoppedByGroups: null })], {
-    user: { username: 'veli', role: 'User', groups: ['CN=ekipB,OU=x'] },
+    user: { username: 'veli', role: 'User', groups: ['CN=ekipB,OU=x'] }
   });
   assert.equal(out.length, 1, 'eski kayitlar (grup bilgisi yok) gizleniyor — veri kaybolur');
 
   // Bos dizi FARKLI: sahibin grubu YOK demektir, o zaman yalnizca sahibi gorur.
   const out2 = filterStoppedByOwnership([row({ stoppedBy: 'ayse', stoppedByGroups: [] })], {
-    user: { username: 'veli', role: 'User', groups: ['CN=ekipB,OU=x'] },
+    user: { username: 'veli', role: 'User', groups: ['CN=ekipB,OU=x'] }
   });
   assert.equal(out2.length, 0, 'bos dizi ile null ayni sayiliyor — ikisi AYRI seyler');
 });
@@ -77,7 +77,7 @@ test('OW5 grup bilgisi YAZILMAMIS kayit GIZLENMEZ (null != bos dizi)', () => {
 test('OW6 sahibi BILINMEYEN kayit GIZLENMEZ', () => {
   for (const owner of ['', null, 'bilinmiyor']) {
     const out = filterStoppedByOwnership([row({ stoppedBy: owner, stoppedByGroups: [] })], {
-      user: { username: 'veli', role: 'User', groups: [] },
+      user: { username: 'veli', role: 'User', groups: [] }
     });
     assert.equal(out.length, 1, `sahibi "${owner}" olan kayit gizleniyor`);
   }
@@ -93,7 +93,7 @@ test('OW7 uc SUZGEC AYRI: yetki kapisi ile sahiplik birlestirilmemis', () => {
   assert.match(
     idx.replace(/\s+/g, ' '),
     /filterStoppedByOwnership\(allowed,/,
-    'sahiplik suzgeci yetki suzgecinin ciktisina uygulanmiyor',
+    'sahiplik suzgeci yetki suzgecinin ciktisina uygulanmiyor'
   );
 });
 
@@ -114,7 +114,7 @@ test('OW-ISTEMCI stoppedByGroups tarayiciya gitmez; suzgec onu kullanmaya devam 
     stoppedBy: 'ayse',
     stoppedByGroups: [GRUP, 'CN=diger,OU=x'],
     driftStatus: 'in_sync',
-    restoreAttempts: 0,
+    restoreAttempts: 0
   };
   const giden = istemciSatiri(satir);
   assert.ok(!('stoppedByGroups' in giden));
@@ -137,11 +137,11 @@ test('OW-ISTEMCI stoppedByGroups tarayiciya gitmez; suzgec onu kullanmaya devam 
   assert.ok(
     govde.indexOf('filterStoppedByOwnership(allowed') <
       govde.indexOf('rows.map(state.istemciSatiri)'),
-    'alan suzgecten ONCE cikarilirsa sahiplik suzgeci kor kalir',
+    'alan suzgecten ONCE cikarilirsa sahiplik suzgeci kor kalir'
   );
   // Ekibin kaydini gorme kurali alan cikarildiktan sonra da gecerli (suzgec ham satirla calisir).
   const gorunen = filterStoppedByOwnership([row({ stoppedBy: 'ayse', stoppedByGroups: [GRUP] })], {
-    user: { username: 'mehmet', role: 'User', groups: [GRUP] },
+    user: { username: 'mehmet', role: 'User', groups: [GRUP] }
   }).map(istemciSatiri);
   assert.equal(gorunen.length, 1);
   assert.ok(!('stoppedByGroups' in gorunen[0]));

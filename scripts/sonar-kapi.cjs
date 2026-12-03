@@ -63,7 +63,7 @@ function incelemeBul(hotspot, satirMetni, liste) {
   const kural = hotspot.ruleKey || hotspot.rule;
   return (
     liste.find(
-      (k) => k.kural === kural && k.dosya === dosya && String(satirMetni || '').includes(k.icerik),
+      (k) => k.kural === kural && k.dosya === dosya && String(satirMetni || '').includes(k.icerik)
     ) || null
   );
 }
@@ -83,7 +83,7 @@ function kurumsalArgumanlar(k, lcov = KURUMSAL_LCOV) {
     `-Dsonar.test.inclusions=${k.testInclusions.join(',')}`,
     `-Dsonar.exclusions=${[...k.exclusions, ...KURUM_AGACINDA_YOK].join(',')}`,
     `-Dsonar.coverage.exclusions=${k.coverageExclusions.join(',')}`,
-    `-Dsonar.javascript.lcov.reportPaths=${lcov}`,
+    `-Dsonar.javascript.lcov.reportPaths=${lcov}`
   ];
 }
 
@@ -101,7 +101,7 @@ function profilKurallari(k) {
         .map(([ad, deger]) => `${ad}=${deger}`)
         .join(';');
       return { dil, kural, params };
-    }),
+    })
   );
 }
 
@@ -120,38 +120,41 @@ async function kurumProfiliKur(api, k, proje) {
       continue;
     }
     const profiller = (await api('/api/qualityprofiles/search', { language: dil })).profiles || [];
-    if (profiller.some((p) => p.name === KURUMSAL_PROFIL))
+    if (profiller.some((p) => p.name === KURUMSAL_PROFIL)) {
       await api(
         '/api/qualityprofiles/delete',
         { language: dil, qualityProfile: KURUMSAL_PROFIL },
-        'POST',
+        'POST'
       );
+    }
     const yeni = await api(
       '/api/qualityprofiles/create',
       { language: dil, name: KURUMSAL_PROFIL },
-      'POST',
+      'POST'
     );
     const anahtar = yeni.profile.key;
     // K13'un kullandigi yerlesik varsayilan profil (26.x'te adi "Sonar way core").
     const yerlesik = profiller.find((p) => p.isBuiltIn && p.isDefault);
-    if (!yerlesik) eksik.push(`${dil}: yerlesik varsayilan profil yok`);
-    else
+    if (!yerlesik) {
+      eksik.push(`${dil}: yerlesik varsayilan profil yok`);
+    } else {
       await api(
         '/api/qualityprofiles/activate_rules',
         {
           targetKey: anahtar,
           qprofile: yerlesik.key,
           activation: 'true',
-          types: 'BUG,VULNERABILITY,SECURITY_HOTSPOT',
+          types: 'BUG,VULNERABILITY,SECURITY_HOTSPOT'
         },
-        'POST',
+        'POST'
       );
+    }
     for (const r of kurallar.filter((x) => x.dil === dil)) {
       try {
         await api(
           '/api/qualityprofiles/activate_rule',
           { key: anahtar, rule: r.kural, ...(r.params ? { params: r.params } : {}) },
-          'POST',
+          'POST'
         );
         etkin += 1;
       } catch (err) {
@@ -161,10 +164,12 @@ async function kurumProfiliKur(api, k, proje) {
     await api(
       '/api/qualityprofiles/add_project',
       { language: dil, qualityProfile: KURUMSAL_PROFIL, project: proje },
-      'POST',
+      'POST'
     );
   }
-  if (eksik.length) throw new Error(`kurum profili kurulamadi:\n  ${eksik.join('\n  ')}`);
+  if (eksik.length) {
+    throw new Error(`kurum profili kurulamadi:\n  ${eksik.join('\n  ')}`);
+  }
   return etkin;
 }
 
@@ -175,7 +180,7 @@ function tumKuralAyarlari(a) {
     kural: p.kural,
     params: Object.entries(p.degerler || {})
       .map(([ad, deger]) => `${ad}=${deger}`)
-      .join(';'),
+      .join(';')
   }));
 }
 
@@ -191,34 +196,37 @@ async function tumKurallarProfiliKur(api, a, proje) {
   const eksik = [];
   for (const dil of diller) {
     const profiller = (await api('/api/qualityprofiles/search', { language: dil })).profiles || [];
-    if (profiller.some((p) => p.name === TUM_PROFIL))
+    if (profiller.some((p) => p.name === TUM_PROFIL)) {
       await api(
         '/api/qualityprofiles/delete',
         { language: dil, qualityProfile: TUM_PROFIL },
-        'POST',
+        'POST'
       );
+    }
     const anahtar = (
       await api('/api/qualityprofiles/create', { language: dil, name: TUM_PROFIL }, 'POST')
     ).profile.key;
     await api(
       '/api/qualityprofiles/activate_rules',
       { targetKey: anahtar, languages: dil, is_template: 'false' },
-      'POST',
+      'POST'
     );
     for (const r of ayarlar.filter((x) => x.dil === dil)) {
       // Sunucu bilinmeyen parametreyi SESSIZCE yok sayar: anahtar kuralin tanimiyla dogrulanir.
       const tanim = new Set(
-        ((await api('/api/rules/show', { key: r.kural })).rule?.params || []).map((x) => x.key),
+        ((await api('/api/rules/show', { key: r.kural })).rule?.params || []).map((x) => x.key)
       );
       const yanlis = r.params
         .split(';')
         .map((x) => x.split('=')[0])
         .filter((k) => k && !tanim.has(k));
-      if (yanlis.length) eksik.push(`${r.kural}: bilinmeyen parametre ${yanlis.join(', ')}`);
+      if (yanlis.length) {
+        eksik.push(`${r.kural}: bilinmeyen parametre ${yanlis.join(', ')}`);
+      }
       await api(
         '/api/qualityprofiles/activate_rule',
         { key: anahtar, rule: r.kural, ...(r.params ? { params: r.params } : {}) },
-        'POST',
+        'POST'
       );
     }
     const kapali = await api('/api/rules/search', {
@@ -226,19 +234,23 @@ async function tumKurallarProfiliKur(api, a, proje) {
       activation: 'false',
       languages: dil,
       is_template: 'false',
-      ps: '1',
+      ps: '1'
     });
-    if (kapali.total) eksik.push(`${dil}: ${kapali.total} kural etkin degil`);
+    if (kapali.total) {
+      eksik.push(`${dil}: ${kapali.total} kural etkin degil`);
+    }
     sayilar[dil] = (
       await api('/api/rules/search', { qprofile: anahtar, activation: 'true', ps: '1' })
     ).total;
     await api(
       '/api/qualityprofiles/add_project',
       { language: dil, qualityProfile: TUM_PROFIL, project: proje },
-      'POST',
+      'POST'
     );
   }
-  if (eksik.length) throw new Error(`tum kurallar profili eksik:\n  ${eksik.join('\n  ')}`);
+  if (eksik.length) {
+    throw new Error(`tum kurallar profili eksik:\n  ${eksik.join('\n  ')}`);
+  }
   return sayilar;
 }
 
@@ -254,24 +266,24 @@ const OLCUM_METRIKLERI = [
   'software_quality_reliability_rating',
   'software_quality_security_rating',
   'software_quality_maintainability_rating',
-  'ncloc',
+  'ncloc'
 ];
 
 /** K19 olcum raporu: puanlar, sayilar, kural / dizin / etki kirilimi. */
 async function olcumRaporu(api, proje) {
   const m = await api('/api/measures/component', {
     component: proje,
-    metricKeys: OLCUM_METRIKLERI.join(','),
+    metricKeys: OLCUM_METRIKLERI.join(',')
   });
   const olcum = Object.fromEntries((m.component?.measures || []).map((x) => [x.metric, x.value]));
   const f = await api('/api/issues/search', {
     componentKeys: proje,
     issueStatuses: 'OPEN,CONFIRMED',
     ps: '1',
-    facets: 'rules,directories,types,impactSoftwareQualities,impactSeverities,languages',
+    facets: 'rules,directories,types,impactSoftwareQualities,impactSeverities,languages'
   });
   const facet = Object.fromEntries(
-    (f.facets || []).map((x) => [x.property, (x.values || []).map((v) => [v.val, v.count])]),
+    (f.facets || []).map((x) => [x.property, (x.values || []).map((v) => [v.val, v.count])])
   );
   // Guvenilirlik puanini dusurenler: guvenilirlik etkili her bulgu (bug + etkili koku), tek tek.
   const g = await api('/api/issues/search', {
@@ -279,20 +291,20 @@ async function olcumRaporu(api, proje) {
     issueStatuses: 'OPEN,CONFIRMED',
     impactSoftwareQualities: 'RELIABILITY',
     ps: '500',
-    facets: 'rules,impactSeverities',
+    facets: 'rules,impactSeverities'
   });
   const guvenilirlik = {
     toplam: g.total,
     facet: Object.fromEntries(
-      (g.facets || []).map((x) => [x.property, (x.values || []).map((v) => [v.val, v.count])]),
+      (g.facets || []).map((x) => [x.property, (x.values || []).map((v) => [v.val, v.count])])
     ),
     bulgular: (g.issues || []).map((i) => ({
       kural: i.rule,
       tur: i.type,
       etki: (i.impacts || []).map((x) => `${x.softwareQuality}:${x.severity}`).join(','),
       yer: `${String(i.component).split(':').slice(1).join(':')}:${i.line ?? ''}`,
-      ileti: i.message,
-    })),
+      ileti: i.message
+    }))
   };
   return { olcum, toplam: f.total, facet, guvenilirlik };
 }
@@ -302,7 +314,7 @@ function durumOzeti(ps) {
   const p = ps?.projectStatus || {};
   const satirlar = (p.conditions || []).map(
     (c) =>
-      `  ${c.status === 'OK' ? 'TAMAM  ' : 'KIRMIZI'} ${c.metricKey} = ${c.actualValue ?? '-'} (esik ${c.comparator} ${c.errorThreshold})`,
+      `  ${c.status === 'OK' ? 'TAMAM  ' : 'KIRMIZI'} ${c.metricKey} = ${c.actualValue ?? '-'} (esik ${c.comparator} ${c.errorThreshold})`
   );
   return { tamam: p.status === 'OK', satirlar };
 }
@@ -318,9 +330,9 @@ function istemci(host, yetki) {
         method: yontem,
         headers: {
           ...(yetki ? { Authorization: yetki } : {}),
-          ...(yontem === 'POST' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+          ...(yontem === 'POST' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {})
         },
-        body: yontem === 'POST' ? govde : undefined,
+        body: yontem === 'POST' ? govde : undefined
       });
     // Sunucu bosta kalan baglantiyi kapatir; havuzdan gelen kapanmis sokette istek sunucuya hic
     // ulasmadan duser (UND_ERR_SOCKET). Yalniz bu sinif icin yeni baglantiyla bir kez daha denenir.
@@ -328,12 +340,16 @@ function istemci(host, yetki) {
     try {
       r = await istek();
     } catch (e) {
-      if (!['UND_ERR_SOCKET', 'ECONNRESET', 'UND_ERR_CLOSED'].includes(e?.cause?.code)) throw e;
+      if (!['UND_ERR_SOCKET', 'ECONNRESET', 'UND_ERR_CLOSED'].includes(e?.cause?.code)) {
+        throw e;
+      }
       await bekle(500);
       r = await istek();
     }
     const metin = await r.text();
-    if (!r.ok) throw new Error(`${yontem} ${yol} -> ${r.status} ${metin.slice(0, 200)}`);
+    if (!r.ok) {
+      throw new Error(`${yontem} ${yol} -> ${r.status} ${metin.slice(0, 200)}`);
+    }
     return metin ? JSON.parse(metin) : {};
   };
 }
@@ -343,11 +359,15 @@ async function ayaktaBekle(host, sureSn) {
   for (;;) {
     try {
       const d = await istemci(host)('/api/system/status');
-      if (d.status === 'UP') return;
+      if (d.status === 'UP') {
+        return;
+      }
     } catch {
       /* sunucu henuz dinlemiyor */
     }
-    if (Date.now() > son) throw new Error(`SonarQube ${sureSn} sn icinde ayaga kalkmadi (${host})`);
+    if (Date.now() > son) {
+      throw new Error(`SonarQube ${sureSn} sn icinde ayaga kalkmadi (${host})`);
+    }
     await bekle(5000);
   }
 }
@@ -356,9 +376,11 @@ function dockerBaslat() {
   const var_ = spawnSync(
     aracYolu('docker'),
     ['ps', '-a', '--filter', `name=^${KONTEYNER}$`, '--format', '{{.Status}}'],
-    { encoding: 'utf8' },
+    { encoding: 'utf8' }
   );
-  if (var_.error) throw new Error('docker bulunamadi (--docker icin Docker gerekir)');
+  if (var_.error) {
+    throw new Error('docker bulunamadi (--docker icin Docker gerekir)');
+  }
   if (String(var_.stdout).trim()) {
     spawnSync(aracYolu('docker'), ['start', KONTEYNER], { stdio: 'inherit' });
     return;
@@ -374,57 +396,67 @@ function dockerBaslat() {
       '9000:9000',
       '-e',
       'SONAR_ES_BOOTSTRAP_CHECKS_DISABLE=true',
-      IMAJ,
+      IMAJ
     ],
-    { stdio: 'inherit' },
+    { stdio: 'inherit' }
   );
-  if (r.status !== 0) throw new Error('SonarQube konteyneri baslatilamadi');
+  if (r.status !== 0) {
+    throw new Error('SonarQube konteyneri baslatilamadi');
+  }
 }
 
 /** Yonetici yetkisi -> { yetki (provizyon), jeton (tarayici) }. */
 async function kimlik(host, ci) {
-  if (process.env.SONAR_TOKEN)
+  if (process.env.SONAR_TOKEN) {
     return { yetki: `Bearer ${process.env.SONAR_TOKEN}`, jeton: process.env.SONAR_TOKEN };
+  }
   let parola = process.env.SONAR_ADMIN_PASSWORD;
   if (!parola && ci) {
     // Taze konteyner: fabrika parolasi tek kullanimlik; kosu boyunca rastgele bir parolaya cevrilir.
     // Fabrika parolasi koda yazilmaz (repoda parola yok, sir taramasi K18): yerelde `.env`
     // (git disi), CI'da depo sirri SONAR_ILK_PAROLA verir.
     const ilk = process.env.SONAR_ILK_PAROLA;
-    if (!ilk)
+    if (!ilk) {
       throw new Error(
-        "--ci icin SONAR_ILK_PAROLA gerekli (taze konteynerin fabrika parolasi; yerelde .env, CI'da depo sirri)",
+        "--ci icin SONAR_ILK_PAROLA gerekli (taze konteynerin fabrika parolasi; yerelde .env, CI'da depo sirri)"
       );
+    }
     parola = `K${crypto.randomBytes(18).toString('base64url')}9!`;
     const ilkYetki = Buffer.from(`admin:${ilk}`).toString('base64');
     await istemci(host, `Basic ${ilkYetki}`)(
       '/api/users/change_password',
       { login: 'admin', previousPassword: ilk, password: parola },
-      'POST',
+      'POST'
     );
   }
-  if (!parola) throw new Error('SONAR_TOKEN ya da SONAR_ADMIN_PASSWORD gerekli (CI disinda)');
+  if (!parola) {
+    throw new Error('SONAR_TOKEN ya da SONAR_ADMIN_PASSWORD gerekli (CI disinda)');
+  }
   const yetki = `Basic ${Buffer.from('admin:' + parola).toString('base64')}`;
   const t = await istemci(host, yetki)(
     '/api/user_tokens/generate',
     { name: `kapi-${Date.now()}` },
-    'POST',
+    'POST'
   );
   return { yetki, jeton: t.token };
 }
 
 async function kapiyiEsitle(api, ad, hedef, projeAnahtari) {
   const liste = await api('/api/qualitygates/list');
-  if (!(liste.qualitygates || []).some((g) => g.name === ad))
+  if (!(liste.qualitygates || []).some((g) => g.name === ad)) {
     await api('/api/qualitygates/create', { name: ad }, 'POST');
+  }
   const mevcut = await api('/api/qualitygates/show', { name: ad });
-  for (const c of mevcut.conditions || [])
+  for (const c of mevcut.conditions || []) {
     await api('/api/qualitygates/delete_condition', { id: c.id }, 'POST');
-  for (const k of hedef)
+  }
+  for (const k of hedef) {
     await api('/api/qualitygates/create_condition', { gateName: ad, ...k }, 'POST');
+  }
   const proje = await api('/api/projects/search', { projects: projeAnahtari });
-  if (!(proje.components || []).length)
+  if (!(proje.components || []).length) {
     await api('/api/projects/create', { project: projeAnahtari, name: projeAnahtari }, 'POST');
+  }
   await api('/api/qualitygates/select', { gateName: ad, projectKey: projeAnahtari }, 'POST');
 }
 
@@ -432,14 +464,21 @@ async function kapiyiEsitle(api, ad, hedef, projeAnahtari) {
 async function analizBekle(api) {
   const rapor = fs.readFileSync(path.join(KOK, '.scannerwork', 'report-task.txt'), 'utf8');
   const id = (/^ceTaskId=(.+)$/m.exec(rapor) || [])[1];
-  if (!id) throw new Error('report-task.txt icinde ceTaskId yok');
+  if (!id) {
+    throw new Error('report-task.txt icinde ceTaskId yok');
+  }
   const son = Date.now() + 30 * 60 * 1000;
   for (;;) {
     const { task } = await api('/api/ce/task', { id });
-    if (task.status === 'SUCCESS') return;
-    if (task.status === 'FAILED' || task.status === 'CANCELED')
+    if (task.status === 'SUCCESS') {
+      return;
+    }
+    if (task.status === 'FAILED' || task.status === 'CANCELED') {
       throw new Error(`sunucu analizi ${task.status}: ${task.errorMessage || ''}`);
-    if (Date.now() > son) throw new Error('sunucu analizi 30 dk icinde bitmedi');
+    }
+    if (Date.now() > son) {
+      throw new Error('sunucu analizi 30 dk icinde bitmedi');
+    }
     await bekle(5000);
   }
 }
@@ -456,10 +495,11 @@ function satirOku(dosya, satir) {
 /** K15: inceleme kaydi uygulanmaz; bekleyen hotspot'lari listeler, sayisini dondurur. */
 async function hotspotlariYaz(api, proje) {
   const hs = await api('/api/hotspots/search', { project: proje, status: 'TO_REVIEW', ps: '500' });
-  for (const h of hs.hotspots || [])
+  for (const h of hs.hotspots || []) {
     console.error(
-      `  - hotspot ${h.ruleKey} ${String(h.component).split(':').slice(1).join(':')}:${h.line ?? ''} ${h.message}`,
+      `  - hotspot ${h.ruleKey} ${String(h.component).split(':').slice(1).join(':')}:${h.line ?? ''} ${h.message}`
     );
+  }
   return hs.paging?.total ?? (hs.hotspots || []).length;
 }
 
@@ -484,7 +524,7 @@ async function incelemeleriUygula(api, proje) {
     await api(
       '/api/hotspots/change_status',
       { hotspot: h.key, status: 'REVIEWED', resolution: 'SAFE', comment: not(k) },
-      'POST',
+      'POST'
     );
     uygulanan += 1;
   }
@@ -494,7 +534,7 @@ async function incelemeleriUygula(api, proje) {
         componentKeys: proje,
         rules: kurallar,
         issueStatuses: 'OPEN,CONFIRMED',
-        ps: '500',
+        ps: '500'
       })
     : { issues: [] };
   for (const i of is.issues || []) {
@@ -502,22 +542,26 @@ async function incelemeleriUygula(api, proje) {
     const k = incelemeBul(
       { component: i.component, ruleKey: i.rule },
       satirOku(dosya, i.line),
-      liste,
+      liste
     );
-    if (!k) continue; // kayitsiz sorun kapida zaten sayilir
+    if (!k) {
+      continue;
+    } // kayitsiz sorun kapida zaten sayilir
     await api('/api/issues/add_comment', { issue: i.key, text: not(k) }, 'POST');
     await api('/api/issues/do_transition', { issue: i.key, transition: 'accept' }, 'POST');
     uygulanan += 1;
   }
   if (kalan.length) {
     console.error(
-      "[sonar-kapi] inceleme bekleyen hotspot (kodu duzelt ya da kalite/sonar-inceleme.json'a gerekcesiyle ekle):",
+      "[sonar-kapi] inceleme bekleyen hotspot (kodu duzelt ya da kalite/sonar-inceleme.json'a gerekcesiyle ekle):"
     );
-    for (const s of kalan) console.error(s);
+    for (const s of kalan) {
+      console.error(s);
+    }
   }
   if (uygulanan) {
     console.log(
-      `[sonar-kapi] ${uygulanan} kayitli inceleme uygulandi (kalite/sonar-inceleme.json).`,
+      `[sonar-kapi] ${uygulanan} kayitli inceleme uygulandi (kalite/sonar-inceleme.json).`
     );
     await bekle(5000); // olcumler ve kapi canli guncellenir
   }
@@ -534,7 +578,9 @@ function yerelOrtamiYukle() {
   } catch {
     return;
   }
-  for (const ad of ['.env.local', '.env']) dotenv.config({ path: path.join(KOK, ad), quiet: true });
+  for (const ad of ['.env.local', '.env']) {
+    dotenv.config({ path: path.join(KOK, ad), quiet: true });
+  }
 }
 
 async function main(argv) {
@@ -559,13 +605,16 @@ async function main(argv) {
     : 'kalite/kapsam/lcov.info';
   const olc = argv.includes('--olc');
   let tamam = true;
-  if (!olc)
+  if (!olc) {
     tamam = await k13k15(api, host, jeton, e, {
       proje,
       lcov,
-      kurumsal: argv.includes('--kurumsal'),
+      kurumsal: argv.includes('--kurumsal')
     });
-  if (!olc && !argv.includes('--tum-kurallar')) return tamam ? 0 : 1;
+  }
+  if (!olc && !argv.includes('--tum-kurallar')) {
+    return tamam ? 0 : 1;
+  }
 
   // K19: her dilin butun kurallari. --olc: yalniz K19, kapi sonucu cikisi bozmaz, rapor yazilir.
   const t = e.sonar.tumKurallar;
@@ -576,7 +625,7 @@ async function main(argv) {
   console.log(
     `[sonar-kapi] "${TUM_PROFIL}" profili kuruldu: ${Object.entries(sayilar)
       .map(([d, n]) => `${d} ${n}`)
-      .join(', ')}.`,
+      .join(', ')}.`
   );
   const tum = await tara(
     api,
@@ -587,15 +636,17 @@ async function main(argv) {
       proje: TUM_PROJE,
       lcov,
       argumanlar: [`-Dsonar.javascript.lcov.reportPaths=${lcov}`, '-Dsonar.scm.disabled=true'],
-      inceleme: false,
-    },
+      inceleme: false
+    }
   );
   const rapor = await olcumRaporu(api, TUM_PROJE);
   fs.mkdirSync(path.join(KOK, 'coverage'), { recursive: true });
   fs.writeFileSync(path.join(KOK, 'coverage', 'k19-olcum.json'), JSON.stringify(rapor, null, 2));
   console.log(`[sonar-kapi] K19 olcum: ${JSON.stringify(rapor.olcum)}; acik bulgu ${rapor.toplam}`);
   console.log('[sonar-kapi] K19 ayrinti: coverage/k19-olcum.json');
-  if (olc) return 0;
+  if (olc) {
+    return 0;
+  }
   return tamam && tum ? 0 : 1;
 }
 
@@ -603,21 +654,23 @@ async function main(argv) {
 async function k13k15(api, host, jeton, e, { proje, lcov, kurumsal }) {
   await kapiyiEsitle(api, e.sonar.kapiAdi, kosullar(e), proje);
   console.log(
-    `[sonar-kapi] "${e.sonar.kapiAdi}" kapisi ${kosullar(e).length} kosulla esitlendi, proje ${proje}.`,
+    `[sonar-kapi] "${e.sonar.kapiAdi}" kapisi ${kosullar(e).length} kosulla esitlendi, proje ${proje}.`
   );
   const tamam = await tara(api, host, jeton, e, {
     proje,
     lcov,
-    argumanlar: [`-Dsonar.javascript.lcov.reportPaths=${lcov}`, '-Dsonar.scm.disabled=true'],
+    argumanlar: [`-Dsonar.javascript.lcov.reportPaths=${lcov}`, '-Dsonar.scm.disabled=true']
   });
-  if (!kurumsal) return tamam;
+  if (!kurumsal) {
+    return tamam;
+  }
 
   // K15: kurumun siniflandirmasi. Kapsam raporu kurumun yukledigi gibi: yalniz kaynak dosyalari.
   const { lcovSuz } = require('./kapsam-yayinla.cjs');
   fs.mkdirSync(path.join(KOK, 'coverage'), { recursive: true });
   fs.writeFileSync(
     path.join(KOK, KURUMSAL_LCOV),
-    lcovSuz(fs.readFileSync(path.join(KOK, lcov), 'utf8')).metin,
+    lcovSuz(fs.readFileSync(path.join(KOK, lcov), 'utf8')).metin
   );
   await kapiyiEsitle(api, e.sonar.kapiAdi, kosullar(e), KURUMSAL_PROJE);
   const k = JSON.parse(fs.readFileSync(path.join(KOK, 'kalite', 'kurumsal-sonar.json'), 'utf8'));
@@ -627,7 +680,7 @@ async function k13k15(api, host, jeton, e, { proje, lcov, kurumsal }) {
     proje: KURUMSAL_PROJE,
     lcov: KURUMSAL_LCOV,
     argumanlar: kurumsalArgumanlar(k),
-    inceleme: false,
+    inceleme: false
   });
   return tamam && kurumsalYesil;
 }
@@ -643,25 +696,33 @@ async function tara(api, host, jeton, e, { proje, lcov, argumanlar, inceleme = t
       `-Dsonar.projectKey=${proje}`,
       `-Dsonar.projectName=${proje}`,
       ...argumanlar,
-      '-Dsonar.javascript.node.maxspace=8192',
+      '-Dsonar.javascript.node.maxspace=8192'
     ],
-    { cwd: KOK, stdio: 'inherit', env: { ...process.env, SONAR_TOKEN: jeton } },
+    { cwd: KOK, stdio: 'inherit', env: { ...process.env, SONAR_TOKEN: jeton } }
   );
-  if (tarama.status !== 0) throw new Error(`tarayici basarisiz (cikis ${tarama.status})`);
+  if (tarama.status !== 0) {
+    throw new Error(`tarayici basarisiz (cikis ${tarama.status})`);
+  }
   await analizBekle(api);
   // K15: kayit uygulanmaz; inceleme bekleyen hotspot mutlak 0 (SonarQube `security_hotspots`
   // metrigini kapi kosulu olarak kabul etmez, sayi burada denetlenir).
   let bekleyenHotspot = 0;
-  if (inceleme) await incelemeleriUygula(api, proje);
-  else bekleyenHotspot = await hotspotlariYaz(api, proje);
+  if (inceleme) {
+    await incelemeleriUygula(api, proje);
+  } else {
+    bekleyenHotspot = await hotspotlariYaz(api, proje);
+  }
   const ps = await api('/api/qualitygates/project_status', { projectKey: proje });
   const { tamam, satirlar } = durumOzeti(ps);
-  if (!inceleme)
+  if (!inceleme) {
     satirlar.push(
-      `  ${bekleyenHotspot ? 'KIRMIZI' : 'TAMAM  '} inceleme bekleyen hotspot = ${bekleyenHotspot} (mutlak 0)`,
+      `  ${bekleyenHotspot ? 'KIRMIZI' : 'TAMAM  '} inceleme bekleyen hotspot = ${bekleyenHotspot} (mutlak 0)`
     );
+  }
   console.log(`\n[sonar-kapi] ${e.sonar.kapiAdi} (${proje}, kapsam raporu ${lcov}):`);
-  for (const s of satirlar) console.log(s);
+  for (const s of satirlar) {
+    console.log(s);
+  }
   if (!tamam || bekleyenHotspot) {
     // Notu dusuren bulgular: bug / zafiyet ve MQR guvenilirlik / guvenlik etkisi olan kokular
     // (yalniz bug listelemek MQR notu kirmiziyken ekrani bos birakiyordu).
@@ -669,15 +730,16 @@ async function tara(api, host, jeton, e, { proje, lcov, argumanlar, inceleme = t
     const d = await api('/api/issues/search', {
       componentKeys: proje,
       issueStatuses: 'OPEN,CONFIRMED',
-      ps: '50',
+      ps: '50'
     });
     console.error(`[sonar-kapi] acik bulgu: ${d.total ?? (d.issues || []).length}`);
-    for (const i of d.issues || [])
+    for (const i of d.issues || []) {
       console.error(
-        `  - ${i.rule} ${String(i.component).split(':').slice(1).join(':')}:${i.line ?? ''} ${i.message}`,
+        `  - ${i.rule} ${String(i.component).split(':').slice(1).join(':')}:${i.line ?? ''} ${i.message}`
       );
+    }
     console.error(
-      `[sonar-kapi] KIRMIZI. Ayrinti: ${host}/dashboard?id=${encodeURIComponent(proje)}`,
+      `[sonar-kapi] KIRMIZI. Ayrinti: ${host}/dashboard?id=${encodeURIComponent(proje)}`
     );
     return false;
   }
@@ -685,7 +747,7 @@ async function tara(api, host, jeton, e, { proje, lcov, argumanlar, inceleme = t
   return true;
 }
 
-if (require.main === module)
+if (require.main === module) {
   main(process.argv.slice(2)).then(
     (rc) => {
       process.exitCode = rc;
@@ -694,8 +756,9 @@ if (require.main === module)
       const neden = err?.cause ? ` (${err.cause.code || err.cause.message})` : '';
       console.error(`[sonar-kapi] HATA: ${err?.message}${neden}`);
       process.exitCode = 1;
-    },
+    }
   );
+}
 
 module.exports = {
   kosullar,
@@ -712,5 +775,5 @@ module.exports = {
   IMAJ,
   KURUMSAL_PROJE,
   KURUMSAL_LCOV,
-  KURUMSAL_PROFIL,
+  KURUMSAL_PROFIL
 };

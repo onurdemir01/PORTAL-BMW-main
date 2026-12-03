@@ -28,7 +28,7 @@ import {
   type NlCokluKarsilastirma,
   type NlCokluOlcu,
   type NlFark,
-  type NlKosu,
+  type NlKosu
 } from '@/api/nginxLoadtestApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDate, fmtDateTime } from '@/utils/datetime';
@@ -40,7 +40,7 @@ import {
   hedefEtiketi,
   kademeMetni,
   kararBilgisi,
-  type AdimBirimi,
+  type AdimBirimi
 } from './yukTestiOrtak';
 import CokluGrafik, { type CokluSeri } from './CokluGrafik';
 import {
@@ -62,7 +62,7 @@ import {
   urlDurumuYaz,
   type CokluSiralama,
   type CokluUrl,
-  type FarkKosu,
+  type FarkKosu
 } from './cokluKarsilastirma';
 
 const SOLUK = 'var(--text-muted)';
@@ -71,7 +71,7 @@ const DURUM_IPUCU: Record<NlFark['durum'], string> = {
   kotu: 'gürültü dışı kötüleşme',
   gurultu_ici: 'gürültü / eşik içinde',
   renklendirilmez: 'bu ölçünün kararda kuralı yok (renklendirilmez)',
-  yok: 'bir tarafta ölçülmedi',
+  yok: 'bir tarafta ölçülmedi'
 };
 
 /** Fark hucresi: yalniz gurultu disi fark renkli. */
@@ -97,17 +97,17 @@ const BOS_CIKARILAN: Cikarilan = { silinmis: [], onKontrol: [], bitmemis: [] };
 const CIKARMA_METNI: Record<keyof Cikarilan, { baslik: string; govde: string }> = {
   silinmis: {
     baslik: 'Silinmiş koşu çıkarıldı',
-    govde: 'Bu numaralar Portal’da bulunamadı (silinmiş olabilir); seçimden ve adresten çıkarıldı.',
+    govde: 'Bu numaralar Portal’da bulunamadı (silinmiş olabilir); seçimden ve adresten çıkarıldı.'
   },
   onKontrol: {
     baslik: 'Ön kontrol kaydı çıkarıldı',
-    govde: 'Ön kontrol yük üretmez, karşılaştırılmaz; seçimden ve adresten çıkarıldı.',
+    govde: 'Ön kontrol yük üretmez, karşılaştırılmaz; seçimden ve adresten çıkarıldı.'
   },
   bitmemis: {
     baslik: 'Bitmemiş koşu çıkarıldı',
     govde:
-      'Koşu henüz sürüyor (adımları yarım); seçimden ve adresten çıkarıldı. Bitince yeniden seçin.',
-  },
+      'Koşu henüz sürüyor (adımları yarım); seçimden ve adresten çıkarıldı. Bitince yeniden seçin.'
+  }
 };
 
 export interface KuyrukNotu {
@@ -117,14 +117,14 @@ export interface KuyrukNotu {
 
 export default function CokluKarsilastir({
   kuyrukNotu = null,
-  onKuyrukNotuKapat,
+  onKuyrukNotuKapat
 }: { kuyrukNotu?: KuyrukNotu | null; onKuyrukNotuKapat?: () => void } = {}) {
   const [sp, setSp] = useSearchParams();
   const durum = useMemo(() => urlDurumuOku(sp), [sp]);
   const yaz = useCallback(
     (d: Partial<CokluUrl>) =>
       setSp((onceki) => urlDurumuYaz(onceki, { ...urlDurumuOku(onceki), ...d }), { replace: true }),
-    [setSp],
+    [setSp]
   );
 
   const [kosular, setKosular] = useState<NlKosu[] | null>(null);
@@ -150,9 +150,11 @@ export default function CokluKarsilastir({
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
 
   const byId = useMemo(() => new Map((kosular || []).map((k) => [k.id, k])), [kosular]);
@@ -197,7 +199,7 @@ export default function CokluKarsilastir({
           const grup: Cikarilan = {
             silinmis: sayilar(x.eksik),
             onKontrol: sayilar(x.onKontrol),
-            bitmemis: sayilar(x.bitmemis),
+            bitmemis: sayilar(x.bitmemis)
           };
           const cikar = [...grup.silinmis, ...grup.onKontrol, ...grup.bitmemis];
           const kalan = durum.kosular.filter((id) => !cikar.includes(id));
@@ -208,33 +210,37 @@ export default function CokluKarsilastir({
             setCikarilan((c) => ({
               silinmis: birles(c.silinmis, grup.silinmis),
               onKontrol: birles(c.onKontrol, grup.onKontrol),
-              bitmemis: birles(c.bitmemis, grup.bitmemis),
+              bitmemis: birles(c.bitmemis, grup.bitmemis)
             }));
             setHata('');
             yaz({ kosular: kalan, ref: ref != null && kalan.includes(ref) ? ref : enEski(kalan) });
-          } else setHata(e instanceof Error ? e.message : String(e));
+          } else {
+            setHata(e instanceof Error ? e.message : String(e));
+          }
         }
       } finally {
-        if (no === istekNo.current) setBekliyor(false);
+        if (no === istekNo.current) {
+          setBekliyor(false);
+        }
       }
     },
-    [anahtar],
+    [anahtar]
   );
 
   const secili = durum.kosular;
   const hedefler = useMemo(
     () =>
       [...new Set((kosular || []).map(hedefEtiketi).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b),
+        a.localeCompare(b)
       ),
-    [kosular],
+    [kosular]
   );
   const q = arama.trim().toLocaleLowerCase('tr');
   const liste = (kosular || []).filter(
     (k) =>
       (!hedef || hedefEtiketi(k) === hedef) &&
       (!tarihten || (k.createdAt != null && k.createdAt.slice(0, 10) >= tarihten)) &&
-      (!q || `${k.etiket || ''} #${k.id} ${k.senaryoAd || ''}`.toLocaleLowerCase('tr').includes(q)),
+      (!q || `${k.etiket || ''} #${k.id} ${k.senaryoAd || ''}`.toLocaleLowerCase('tr').includes(q))
   );
   const degistir = (id: number, ekle: boolean) => {
     const yeni = ekle
@@ -257,21 +263,23 @@ export default function CokluKarsilastir({
           id: veri.ref.id,
           ad: kosuEtiketi(veri.ref),
           ref: true,
-          noktalar: veri.ref.hizlar.map((h) => ({ x: h.hiz, y: h[olcu] })),
+          noktalar: veri.ref.hizlar.map((h) => ({ x: h.hiz, y: h[olcu] }))
         },
         // Renk kosuya bagli: sunucunun aday sirasi (siralama degisince renk degismez).
         ...veri.adaylar.map((a) => ({
           id: a.id,
           ad: kosuEtiketi(a),
           ref: false,
-          noktalar: a.hizlar.map((h) => ({ x: h.hiz, y: h[olcu] })),
-        })),
+          noktalar: a.hizlar.map((h) => ({ x: h.hiz, y: h[olcu] }))
+        }))
       ]
     : [];
   const gorunenOlculer = OLCU_SIRASI.filter((o) => COKLU_OLCULER.includes(o));
 
   function csvIndir() {
-    if (!veri) return;
+    if (!veri) {
+      return;
+    }
     const metin = csvMetni(veri, olcu, sirali);
     try {
       const url = URL.createObjectURL(new Blob([metin], { type: 'text/csv;charset=utf-8' }));
@@ -372,7 +380,7 @@ export default function CokluKarsilastir({
                     style={{
                       background: ref ? TON.aksan.zemin : 'var(--bg-elevated)',
                       boxShadow: ref ? `inset 0 0 0 1px ${TON.aksan.kenar}` : undefined,
-                      color: 'var(--text-primary)',
+                      color: 'var(--text-primary)'
                     }}
                   >
                     <label className="flex items-center gap-1" title="Referans yap">
@@ -443,7 +451,7 @@ export default function CokluKarsilastir({
                       className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-[12px]"
                       style={{
                         color: 'var(--text-primary)',
-                        opacity: !isaretli && doldu ? 0.5 : 1,
+                        opacity: !isaretli && doldu ? 0.5 : 1
                       }}
                     >
                       <input
@@ -718,7 +726,7 @@ export default function CokluKarsilastir({
                       ? {
                           background: 'var(--bg-surface)',
                           color: 'var(--text-primary)',
-                          boxShadow: 'inset 0 0 0 1px var(--border)',
+                          boxShadow: 'inset 0 0 0 1px var(--border)'
                         }
                       : { color: 'var(--text-secondary)' }
                   }
@@ -803,7 +811,7 @@ export default function CokluKarsilastir({
 
 /** Kosu hucresi; nginx olmayan hedefte (meta nginx false, 2026-11-13) "nginx yok" cipi: o satirin karari CPU'suz. */
 function KosuHucre({
-  k,
+  k
 }: {
   k: { id: number; etiket: string | null; createdAt: string | null; nginx?: false };
 }) {
@@ -849,7 +857,7 @@ function KosuFarki({ k, referans }: { k: FarkKosu; referans: FarkKosu }) {
 function OzetSatiri({
   a,
   birim,
-  referans,
+  referans
 }: {
   a: NlCokluAday;
   birim: AdimBirimi;
@@ -908,7 +916,7 @@ function MatrisSatiri({
   veri,
   olcu,
   fark,
-  referans = false,
+  referans = false
 }: {
   ad: string;
   id: number;
@@ -930,7 +938,7 @@ function MatrisSatiri({
         className="sticky left-0 z-[1] px-3 py-1.5 text-left font-medium"
         style={{
           background: referans ? 'var(--bg-elevated)' : 'var(--bg-surface)',
-          minWidth: '14rem',
+          minWidth: '14rem'
         }}
       >
         <span className="block max-w-[16rem] truncate" title={ad}>

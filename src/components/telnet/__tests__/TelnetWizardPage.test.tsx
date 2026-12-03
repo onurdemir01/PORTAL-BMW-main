@@ -33,28 +33,28 @@ vi.mock('../steps/PlatformStep', () => ({
         ocp sec
       </button>
     </div>
-  ),
+  )
 }));
 vi.mock('../steps/AppSearchStep', () => ({
   default: (p: { onSelect: (x: string) => void }) => (
     <button type="button" onClick={() => p.onSelect('pay-api')}>
       uygulama sec
     </button>
-  ),
+  )
 }));
 vi.mock('../steps/JbossVersionStep', () => ({
   default: (p: { app: string; onSubmit: (v: string[]) => void }) => (
     <button type="button" onClick={() => p.onSubmit(['8'])}>
       surum sec {p.app}
     </button>
-  ),
+  )
 }));
 vi.mock('../steps/HostSelectStep', () => ({
   default: (p: { jbossVersions: string[]; onSubmit: (v: string[]) => void }) => (
     <button type="button" onClick={() => p.onSubmit(['APP01', 'APP02'])}>
       sunucu sec {p.jbossVersions.join(',')}
     </button>
-  ),
+  )
 }));
 vi.mock('../steps/OcpTargetStep', () => ({
   default: (p: {
@@ -66,7 +66,7 @@ vi.mock('../steps/OcpTargetStep', () => ({
     >
       ocp hedef sec
     </button>
-  ),
+  )
 }));
 vi.mock('../steps/OcpClusterPickStep', () => ({
   default: (p: { env: string; tenant: string; onSubmit: (c: string) => void }) => (
@@ -78,7 +78,7 @@ vi.mock('../steps/OcpClusterPickStep', () => ({
         tek cluster
       </button>
     </div>
-  ),
+  )
 }));
 vi.mock('../steps/TelnetInputStep', () => ({
   default: (p: {
@@ -93,10 +93,10 @@ vi.mock('../steps/TelnetInputStep', () => ({
         test et
       </button>
     </div>
-  ),
+  )
 }));
 vi.mock('../steps/TelnetResultPanel', () => ({
-  default: (p: { result: { ozet: string } }) => <p>SONUC PANELI {p.result.ozet}</p>,
+  default: (p: { result: { ozet: string } }) => <p>SONUC PANELI {p.result.ozet}</p>
 }));
 
 import TelnetWizardPage from '../TelnetWizardPage';
@@ -105,7 +105,7 @@ function goster(role = 'User') {
   return render(
     <AuthContext.Provider value={{ user: { username: 'u', role } } as never}>
       <TelnetWizardPage />
-    </AuthContext.Provider>,
+    </AuthContext.Provider>
   );
 }
 const tikla = (ad: string | RegExp) => fireEvent.click(screen.getByRole('button', { name: ad }));
@@ -125,7 +125,7 @@ beforeEach(() => {
     jobId: 77,
     awxServerId: 2,
     status: 'pending',
-    sentBody: { extra_vars: { ip: '10.0.0.5' } },
+    sentBody: { extra_vars: { ip: '10.0.0.5' } }
   });
   api.cancel.mockResolvedValue({ ok: true });
 });
@@ -144,7 +144,7 @@ describe('TelnetWizardPage', () => {
       application: 'pay-api',
       hosts: ['APP01', 'APP02'],
       ip: '10.0.0.5',
-      port: '443',
+      port: '443'
     });
     const isTanimi = takip.addJob.mock.calls[0][0];
     expect(isTanimi.title).toBe('Telnet #77');
@@ -171,7 +171,7 @@ describe('TelnetWizardPage', () => {
       namespaces: ['ns1', 'ns2'],
       cluster: '',
       ip: '10.0.0.5',
-      port: '443',
+      port: '443'
     });
     expect(screen.getByText(/AWX'e gönderilen gövde/)).toBeTruthy();
   });
@@ -228,13 +228,13 @@ describe('TelnetWizardPage', () => {
         output: '> acik 443\nbaska satir\n> kapali 80',
         status: 'running',
         startedAt: t0,
-        pollErr: 'yoklama gecikti',
-      },
+        pollErr: 'yoklama gecikti'
+      }
     ];
     rerender(
       <AuthContext.Provider value={{ user: { username: 'u', role: 'User' } } as never}>
         <TelnetWizardPage />
-      </AuthContext.Provider>,
+      </AuthContext.Provider>
     );
     await act(async () => {
       vi.advanceTimersByTime(1100);
@@ -258,7 +258,7 @@ describe('TelnetWizardPage', () => {
     rerender(
       <AuthContext.Provider value={{ user: { username: 'u', role: 'User' } } as never}>
         <TelnetWizardPage />
-      </AuthContext.Provider>,
+      </AuthContext.Provider>
     );
     expect(screen.getByText('İş bitti ama yapılandırılmış sonuç gelmedi.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Testi durdur/ })).toBeNull();
@@ -267,7 +267,7 @@ describe('TelnetWizardPage', () => {
     rerender(
       <AuthContext.Provider value={{ user: { username: 'u', role: 'User' } } as never}>
         <TelnetWizardPage />
-      </AuthContext.Provider>,
+      </AuthContext.Provider>
     );
     expect(screen.getByText('SONUC PANELI 2 acik')).toBeTruthy();
     // Ayni hedeflerle tekrar: girdi adimi son hedefle acilir.

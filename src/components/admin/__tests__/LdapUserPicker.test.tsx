@@ -16,7 +16,7 @@ const KULLANICI: LdapUser = {
   displayName: 'Ornek Kisi',
   mail: 'ornekkisi@ornekbanka.invalid',
   department: 'Middleware',
-  title: null,
+  title: null
 };
 
 function kur(onChange = vi.fn(), users: LdapUser[] = [KULLANICI]) {

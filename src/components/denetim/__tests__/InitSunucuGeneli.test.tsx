@@ -15,7 +15,7 @@ import type {
   InitScriptsResult,
   InitSunucuGeneli,
   InitSunucuGeneliBlock,
-  InitSunucuGeneliRow,
+  InitSunucuGeneliRow
 } from '@/api/denetimApi';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ canSee: () => true }) }));
@@ -29,7 +29,7 @@ const H = (c: string) => c.repeat(128);
 const satir = (
   host: string,
   durum: InitSunucuGeneliRow['durum'],
-  extra: Partial<InitSunucuGeneliRow> = {},
+  extra: Partial<InitSunucuGeneliRow> = {}
 ): InitSunucuGeneliRow => ({
   host,
   durum,
@@ -41,7 +41,7 @@ const satir = (
   kokFarki: null,
   digerKaynak: 'vhosting',
   digerHash: null,
-  ...extra,
+  ...extra
 });
 const blok = (rows: InitSunucuGeneliRow[]): InitSunucuGeneliBlock => {
   const say = (d: InitSunucuGeneliRow['durum']) => rows.filter((r) => r.durum === d).length;
@@ -69,8 +69,8 @@ const blok = (rows: InitSunucuGeneliRow[]): InitSunucuGeneliBlock => {
       farkli: say('farkli'),
       yok: say('yok'),
       okunamadi: say('okunamadi'),
-      kokFarki: rows.filter((r) => r.kokFarki).length,
-    },
+      kokFarki: rows.filter((r) => r.kokFarki).length
+    }
   };
 };
 const SG: InitSunucuGeneli = {
@@ -83,16 +83,16 @@ const SG: InitSunucuGeneli = {
           kokFarki: 'icerik',
           kaynak: 'vhosting',
           digerKaynak: 'vhosting8',
-          digerHash: H('a'),
+          digerHash: H('a')
         }),
-        satir('ORAPP04', 'yok', { kokler: ['vhosting'], digerKaynak: null }),
+        satir('ORAPP04', 'yok', { kokler: ['vhosting'], digerKaynak: null })
       ]),
-      special: blok([satir('OREVM01', 'farkli')]),
-    },
+      special: blok([satir('OREVM01', 'farkli')])
+    }
   ],
   detailAvailable: true,
   teamReferenceAvailable: true,
-  error: null,
+  error: null
 };
 const kok = (root: string, script: string): InitScriptsResult => ({
   ok: true,
@@ -116,11 +116,11 @@ const kok = (root: string, script: string): InitScriptsResult => ({
       majorityHash: H('s'),
       majorityCount: 2,
       deviatingCount: 0,
-      variants: [],
-    },
+      variants: []
+    }
   ],
   hostRows: [],
-  sunucuGeneli: SG,
+  sunucuGeneli: SG
 });
 
 const bolum = () => screen.getByRole('region', { name: 'Sunucu geneli: appdomain.service' });
@@ -133,7 +133,7 @@ describe('Denetim > Init Scripts — sunucu geneli bölüm', () => {
   beforeEach(() => {
     mockInit.mockReset();
     mockInit.mockImplementation((root: string) =>
-      Promise.resolve(kok(root, root === 'vhosting8' ? 'startJboss8.sh' : 'start.sh')),
+      Promise.resolve(kok(root, root === 'vhosting8' ? 'startJboss8.sh' : 'start.sh'))
     );
   });
 
@@ -146,7 +146,7 @@ describe('Denetim > Init Scripts — sunucu geneli bölüm', () => {
       '4:sunucu (tek satır)',
       '2:aynı',
       '1:farklı',
-      '1:iki kök farklı (bilgi)',
+      '1:iki kök farklı (bilgi)'
     ]);
     // Bolum kok seciminden (select) ONCE gelir.
     const select = screen.getByDisplayValue('/vhosting');
@@ -171,7 +171,7 @@ describe('Denetim > Init Scripts — sunucu geneli bölüm', () => {
       expect(within(b).getAllByText(h)).toHaveLength(1);
     }
     expect(
-      within(b).getByText('iki kök farklı (içerik farklı) — /vhosting kaydı kullanıldı'),
+      within(b).getByText('iki kök farklı (içerik farklı) — /vhosting kaydı kullanıldı')
     ).toBeInTheDocument();
     expect(within(b).getByText('referans: ekip sürümü (depo)')).toBeInTheDocument();
 
@@ -181,13 +181,13 @@ describe('Denetim > Init Scripts — sunucu geneli bölüm', () => {
     expect(within(b).getByText('ORAPP04')).toBeInTheDocument();
 
     fireEvent.change(within(b).getByLabelText('Sunucu geneli: sunucu ara'), {
-      target: { value: 'app04' },
+      target: { value: 'app04' }
     });
     expect(within(b).queryByText('ORAPP03')).toBeNull();
 
     fireEvent.click(within(b).getByRole('button', { name: '…EVM / …PRV · 1' }));
     fireEvent.change(within(b).getByLabelText('Sunucu geneli: sunucu ara'), {
-      target: { value: '' },
+      target: { value: '' }
     });
     expect(within(b).getByText('OREVM01')).toBeInTheDocument();
     expect(within(b).queryByText('ORAPP04')).toBeNull();
@@ -202,16 +202,16 @@ describe('Denetim > Init Scripts — sunucu geneli bölüm', () => {
           detailAvailable: false,
           teamReferenceAvailable: false,
           missingColumns: [],
-          error: 'baglanti koptu',
-        },
-      }),
+          error: 'baglanti koptu'
+        }
+      })
     );
     render(<DenetimPage />, { initialEntries: ['/denetim?tab=init'] });
     await screen.findByText('start.sh');
     expect(
       screen.getByText(
-        'Sunucu geneli bölüm okunamadı (baglanti koptu); appdomain.service bu kez gösterilemiyor.',
-      ),
+        'Sunucu geneli bölüm okunamadı (baglanti koptu); appdomain.service bu kez gösterilemiyor.'
+      )
     ).toBeInTheDocument();
     expect(screen.queryByText(/ham hash ve çoğunlukla hesaplandı/)).toBeNull();
     expect(screen.queryByRole('region', { name: /Sunucu geneli/ })).toBeNull();
@@ -224,14 +224,14 @@ describe('Denetim > Init Scripts — sunucu geneli bölüm', () => {
         sunucuGeneli: {
           ...SG,
           error: 'ayrinti dustu',
-          missingColumns: [{ root: 'vhosting8', label: 'appdomain.service' }],
-        },
-      }),
+          missingColumns: [{ root: 'vhosting8', label: 'appdomain.service' }]
+        }
+      })
     );
     render(<DenetimPage />, { initialEntries: ['/denetim?tab=init'] });
     await screen.findByText('start.sh');
     expect(
-      screen.getByText(/ayrıntı\/referans tabloları okunamadı \(ayrinti dustu\)/),
+      screen.getByText(/ayrıntı\/referans tabloları okunamadı \(ayrinti dustu\)/)
     ).toBeInTheDocument();
     expect(screen.queryByText(/Sunucu geneli bölüm okunamadı/)).toBeNull();
     expect(screen.getByText('/vhosting8 → appdomain.service')).toBeInTheDocument();

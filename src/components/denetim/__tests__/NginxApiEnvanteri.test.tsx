@@ -14,7 +14,7 @@ vi.mock('@/api/denetimApi', () => ({ denetimApi: denetim }));
 const csv = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/csv', () => ({ downloadCsv: csv }));
 vi.mock('../NginxInternetExpose', () => ({
-  NginxInternetExpose: () => <div>internete acma ekrani</div>,
+  NginxInternetExpose: () => <div>internete acma ekrani</div>
 }));
 vi.mock('../NginxApiLocations', () => ({ NginxApiLocations: () => <div>api bazli ekran</div> }));
 
@@ -24,7 +24,7 @@ const hucre = (minLoc: number, maxLoc: number) => ({
   minLoc,
   maxLoc,
   hosts: 2,
-  locations: minLoc + maxLoc,
+  locations: minLoc + maxLoc
 });
 const konfig = (config: string, ek: Record<string, unknown> = {}) => ({
   config,
@@ -38,9 +38,9 @@ const konfig = (config: string, ek: Record<string, unknown> = {}) => ({
   noLimitEverywhere: false,
   hosts: [
     { host: 'ORNTST01', env: 'test', site: '', locations: 3, noLimit: 0 },
-    { host: 'ORNPRD01', env: 'prod', site: 'Ankara', locations: 3, noLimit: 1 },
+    { host: 'ORNPRD01', env: 'prod', site: 'Ankara', locations: 3, noLimit: 1 }
   ],
-  ...ek,
+  ...ek
 });
 const veri = (ek: Record<string, unknown> = {}) => ({
   ok: true,
@@ -54,7 +54,7 @@ const veri = (ek: Record<string, unknown> = {}) => ({
     locations: 1200,
     noLimitLocations: 5,
     configsWithoutLimit: 1,
-    inconsistentConfigs: 2,
+    inconsistentConfigs: 2
   },
   byEnv: [
     {
@@ -63,7 +63,7 @@ const veri = (ek: Record<string, unknown> = {}) => ({
       configs: 3,
       locations: 600,
       noLimitLocations: 5,
-      configsWithoutLimit: 1,
+      configsWithoutLimit: 1
     },
     {
       env: 'prod',
@@ -71,8 +71,8 @@ const veri = (ek: Record<string, unknown> = {}) => ({
       configs: 3,
       locations: 600,
       noLimitLocations: 0,
-      configsWithoutLimit: 0,
-    },
+      configsWithoutLimit: 0
+    }
   ],
   byHost: [
     {
@@ -84,7 +84,7 @@ const veri = (ek: Record<string, unknown> = {}) => ({
       etiket: { mod: 'ekle', etiketler: ['elle'], oto: ['customers'] },
       configs: 3,
       locations: 300,
-      noLimitLocations: 5,
+      noLimitLocations: 5
     },
     {
       host: 'ORNPRD01',
@@ -95,8 +95,8 @@ const veri = (ek: Record<string, unknown> = {}) => ({
       etiket: null,
       configs: 3,
       locations: 300,
-      noLimitLocations: 0,
-    },
+      noLimitLocations: 0
+    }
   ],
   byConfig: [
     konfig('odeme.conf'),
@@ -104,16 +104,16 @@ const veri = (ek: Record<string, unknown> = {}) => ({
       envs: { test: hucre(2, 4) },
       missingEnvs: ['prod'],
       hostInconsistent: true,
-      envInconsistent: true,
+      envInconsistent: true
     }),
     konfig('acik.conf', { noLimitEverywhere: true }),
     // Her biri TEK bulgulu: "Sadece sorunlular" her kosulu ayri ayri tanimali.
     konfig('sunucu.conf', { hostInconsistent: true }),
     konfig('ortam.conf', { envInconsistent: true }),
-    konfig('eksik.conf', { missingEnvs: ['prod'], envs: { test: hucre(3, 3) } }),
+    konfig('eksik.conf', { missingEnvs: ['prod'], envs: { test: hucre(3, 3) } })
   ],
   noLimitConfigs: ['acik.conf'],
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
@@ -129,7 +129,7 @@ describe('NginxApiEnvanteri', () => {
     expect(await screen.findByText('Ortama göre')).toBeTruthy();
     expect(screen.getByText('1.200')).toBeTruthy();
     expect(screen.getByTitle(/Hiçbir location'ında/).getAttribute('style')).toContain(
-      '--status-warning-bg',
+      '--status-warning-bg'
     );
     expect(screen.getByText('2026-11-25')).toBeTruthy();
     const test = screen
@@ -138,7 +138,7 @@ describe('NginxApiEnvanteri', () => {
     expect(within(test).getByText('600')).toBeTruthy();
     expect(within(test).getByText('5')).toBeTruthy();
     expect(test.getAttribute('title')).toBe(
-      'test: 2 sunucu · 3 konfig. · 600 API bloğu · 1 limitsiz konfig.',
+      'test: 2 sunucu · 3 konfig. · 600 API bloğu · 1 limitsiz konfig.'
     );
     const prod = screen.getByText('Production', { selector: 'span' }).closest('tr') as HTMLElement;
     expect(within(prod).getAllByText('0')).toHaveLength(2);
@@ -149,8 +149,8 @@ describe('NginxApiEnvanteri', () => {
       expect.arrayContaining(['ortam', 'limitsiz_konfig']),
       [
         ['Production', 2, 3, 600, 0, 0],
-        ['Non-Production', 2, 3, 600, 5, 1],
-      ],
+        ['Non-Production', 2, 3, 600, 5, 1]
+      ]
     );
     // Ortam gorunumunde karsilastirma tablosu yok: acik.conf yalniz limitsiz panelinde.
     expect(screen.getByText('Rate limit tanımı olmayan konfigürasyonlar')).toBeTruthy();
@@ -173,7 +173,7 @@ describe('NginxApiEnvanteri', () => {
     expect(csv.mock.calls[0][0]).toBe('nginx_api_sunucu');
     expect(csv.mock.calls[0][2]).toEqual([
       ['ORNTST01', 'customers elle', 'Non-Production', '', 3, 300, 5],
-      ['ORNPRD01', '', 'Production', 'Ankara', 3, 300, 0],
+      ['ORNPRD01', '', 'Production', 'Ankara', 3, 300, 0]
     ]);
   });
 
@@ -190,7 +190,7 @@ describe('NginxApiEnvanteri', () => {
     expect(within(kart).getByText('2–4').className).toContain('--status-danger');
     expect(within(kart).getByText('—').getAttribute('title')).toBe('bu kategoride yok (prod)');
     expect(within(kart).getByText('eksik: Production').getAttribute('title')).toBe(
-      'eksik ortam: prod',
+      'eksik ortam: prod'
     );
     expect(within(kart).getByText('ortam farkı')).toBeTruthy();
     expect(within(kart).getByText('sunucu farkı')).toBeTruthy();
@@ -209,10 +209,11 @@ describe('NginxApiEnvanteri', () => {
     fireEvent.click(screen.getByLabelText('Sadece sorunlular'));
     expect(screen.getByText('5 konfigürasyon gösteriliyor.')).toBeTruthy();
     expect(screen.queryByText('odeme.conf')).toBeNull();
-    for (const k of ['sunucu.conf', 'ortam.conf', 'eksik.conf'])
+    for (const k of ['sunucu.conf', 'ortam.conf', 'eksik.conf']) {
       expect(screen.getByText(k)).toBeTruthy();
+    }
     fireEvent.change(screen.getByPlaceholderText('konfigürasyon ara'), {
-      target: { value: ' KART ' },
+      target: { value: ' KART ' }
     });
     expect(screen.getByText('1 konfigürasyon gösteriliyor.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
@@ -226,9 +227,9 @@ describe('NginxApiEnvanteri', () => {
         'eksik_ortam_ayrinti',
         'ortam_farki',
         'sunucu_farki',
-        'limitsiz',
+        'limitsiz'
       ],
-      [['kart.conf', '', '2-4', 'Production', 'prod', 'EVET', 'EVET', '']],
+      [['kart.conf', '', '2-4', 'Production', 'prod', 'EVET', 'EVET', '']]
     );
     fireEvent.click(screen.getByLabelText('Sadece sorunlular'));
     fireEvent.change(screen.getByPlaceholderText('konfigürasyon ara'), { target: { value: '' } });
@@ -241,13 +242,13 @@ describe('NginxApiEnvanteri', () => {
       env,
       site: '',
       locations,
-      noLimit,
+      noLimit
     });
     const c = (minLoc: number, maxLoc: number, hosts: number) => ({
       minLoc,
       maxLoc,
       hosts,
-      locations: maxLoc * hosts,
+      locations: maxLoc * hosts
     });
     denetim.nginxApi.mockResolvedValue(
       veri({
@@ -258,7 +259,7 @@ describe('NginxApiEnvanteri', () => {
           locations: 113,
           noLimitLocations: 45,
           configsWithoutLimit: 0,
-          inconsistentConfigs: 2,
+          inconsistentConfigs: 2
         },
         byEnv: [
           {
@@ -267,7 +268,7 @@ describe('NginxApiEnvanteri', () => {
             configs: 3,
             locations: 42,
             noLimitLocations: 5,
-            configsWithoutLimit: 1,
+            configsWithoutLimit: 1
           },
           {
             env: 'QA',
@@ -275,7 +276,7 @@ describe('NginxApiEnvanteri', () => {
             configs: 2,
             locations: 43,
             noLimitLocations: 40,
-            configsWithoutLimit: 1,
+            configsWithoutLimit: 1
           },
           {
             env: 'PROD',
@@ -283,8 +284,8 @@ describe('NginxApiEnvanteri', () => {
             configs: 3,
             locations: 28,
             noLimitLocations: 0,
-            configsWithoutLimit: 0,
-          },
+            configsWithoutLimit: 0
+          }
         ],
         byHost: [],
         byConfig: [
@@ -298,23 +299,23 @@ describe('NginxApiEnvanteri', () => {
               h('ORNDEV02', 'DEV', 17),
               h('ORNQA01', 'QA', 20, 20),
               h('ORNQA02', 'QA', 20, 20),
-              h('ORNPRD01', 'PROD', 20),
-            ],
+              h('ORNPRD01', 'PROD', 20)
+            ]
           }),
           konfig('b.conf', {
             envs: { DEV: c(5, 5, 1), PROD: c(5, 5, 1) },
             presentEnvs: ['DEV', 'PROD'],
             missingEnvs: ['QA'],
-            hosts: [h('ORNDEV01', 'DEV', 5, 5), h('ORNPRD01', 'PROD', 5)],
+            hosts: [h('ORNDEV01', 'DEV', 5, 5), h('ORNPRD01', 'PROD', 5)]
           }),
           konfig('c.conf', {
             envs: { DEV: c(3, 3, 1), QA: c(3, 3, 1), PROD: c(3, 3, 1) },
             presentEnvs: ['DEV', 'QA', 'PROD'],
-            hosts: [h('ORNDEV01', 'DEV', 3), h('ORNQA01', 'QA', 3), h('ORNPRD01', 'PROD', 3)],
-          }),
+            hosts: [h('ORNDEV01', 'DEV', 3), h('ORNQA01', 'QA', 3), h('ORNPRD01', 'PROD', 3)]
+          })
         ],
-        noLimitConfigs: [],
-      }),
+        noLimitConfigs: []
+      })
     );
     render(<NginxApiEnvanteri />);
     await screen.findByText('Ortama göre');
@@ -322,12 +323,12 @@ describe('NginxApiEnvanteri', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
     expect(csv.mock.calls[0][2]).toEqual([
       ['Production', 1, 3, 28, 0, 0],
-      ['Non-Production', 4, 3, 85, 45, 1],
+      ['Non-Production', 4, 3, 85, 45, 1]
     ]);
     const np = screen.getByText('Non-Production', { selector: 'span' }).closest('tr')!;
     expect(np.getAttribute('title')).toBe(
       'DEV: 2 sunucu · 3 konfig. · 42 API bloğu · 1 limitsiz konfig.\n' +
-        'QA: 2 sunucu · 2 konfig. · 43 API bloğu · 1 limitsiz konfig.',
+        'QA: 2 sunucu · 2 konfig. · 43 API bloğu · 1 limitsiz konfig.'
     );
     // Sunucunun bulgu sayaci aynen.
     expect(screen.getByTitle(/Ortamlar veya aynı ortamdaki/).textContent).toBe('tutarsız konfig.2');
@@ -337,22 +338,22 @@ describe('NginxApiEnvanteri', () => {
     // a.conf: Non-Production hucresi araligi, ipucunda ortam ortam dokum; renk sari (sunucu farki yok).
     const aralik = within(satir('a.conf')).getByText('17–20');
     expect(aralik.getAttribute('title')).toBe(
-      'DEV 17 (2 sunucu · toplam 34 location) · QA 20 (2 sunucu · toplam 40 location)',
+      'DEV 17 (2 sunucu · toplam 34 location) · QA 20 (2 sunucu · toplam 40 location)'
     );
     expect(aralik.className).toContain('--status-warning');
     expect(aralik.className).not.toContain('--status-danger');
     expect(within(satir('a.conf')).getByText('20').getAttribute('title')).toBe(
-      'PROD 20 (1 sunucu · toplam 20 location)',
+      'PROD 20 (1 sunucu · toplam 20 location)'
     );
     expect(within(satir('a.conf')).getByText('ortam farkı').getAttribute('title')).toBe(
-      'ortamların API sayısı: DEV 17 · QA 20 · PROD 20',
+      'ortamların API sayısı: DEV 17 · QA 20 · PROD 20'
     );
     // b.conf: kategoride kismi eksik; ham ortam ekranda degil, yalniz ipucunda.
     expect(within(satir('b.conf')).getAllByText('5')[1].getAttribute('title')).toBe(
-      'DEV 5 (1 sunucu · toplam 5 location) · yok: QA',
+      'DEV 5 (1 sunucu · toplam 5 location) · yok: QA'
     );
     expect(
-      within(satir('b.conf')).getByText('eksik: Non-Production (1/2)').getAttribute('title'),
+      within(satir('b.conf')).getByText('eksik: Non-Production (1/2)').getAttribute('title')
     ).toBe('eksik ortam: QA');
     expect(within(satir('b.conf')).queryByText(/eksik:.*QA/)).toBeNull();
     // c.conf: her yerde ayni -> tek sayi, bulgu yok.
@@ -365,13 +366,13 @@ describe('NginxApiEnvanteri', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
     expect(csv.mock.calls[1][2]).toEqual([
       ['a.conf', 20, '17-20', '', '', 'EVET', '', ''],
-      ['b.conf', 5, 5, 'Non-Production (1/2)', 'QA', '', '', ''],
+      ['b.conf', 5, 5, 'Non-Production (1/2)', 'QA', '', '', '']
     ]);
   });
 
   it('API bazli ve internete acma sekmeleri; yenile; tarama ani', async () => {
     denetim.nginxApi.mockResolvedValueOnce(
-      veri({ scannedAt: '2026-11-25T08:30:00Z', noLimitConfigs: [] }),
+      veri({ scannedAt: '2026-11-25T08:30:00Z', noLimitConfigs: [] })
     );
     render(<NginxApiEnvanteri />);
     await screen.findByText('Ortama göre');
@@ -390,16 +391,16 @@ describe('NginxApiEnvanteri', () => {
           locations: 7,
           noLimitLocations: 0,
           configsWithoutLimit: 0,
-          inconsistentConfigs: 0,
-        },
-      }),
+          inconsistentConfigs: 0
+        }
+      })
     );
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
     await waitFor(() => expect(denetim.nginxApi).toHaveBeenCalledTimes(2));
     expect(denetim.nginxApi).toHaveBeenLastCalledWith(undefined);
     expect(await screen.findByText('7')).toBeTruthy();
     expect(screen.getByTitle(/Hiçbir location'ında/).getAttribute('style')).not.toContain(
-      '--status-warning',
+      '--status-warning'
     );
   });
 

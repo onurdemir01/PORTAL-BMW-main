@@ -28,14 +28,14 @@ import {
   ClockIcon,
   SignalIcon,
   GlobeAltIcon,
-  CircleStackIcon,
+  CircleStackIcon
 } from '@heroicons/react/24/outline';
 import {
   denetimApi,
   type OcpCoverageResult,
   type OcpCoverageRow,
   type InitScriptsResult,
-  type InitScriptStat,
+  type InitScriptStat
 } from '@/api/denetimApi';
 import { Select } from '@/components/ui/Form';
 import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
@@ -61,71 +61,71 @@ export const NGINX_DENETIM_HELP: HelpSection[] = [
   {
     icon: ServerStackIcon,
     title: 'Nginx API Envanteri',
-    body: "nginx_ratelimit_inventory job'ının günlük taramasını gösterir: hangi sunucuda, hangi konfigürasyon dosyasında kaç API (location) bloğu tanımlı ve bunların rate limit durumu. ÖNEMLİ: kaynak tablo ortam bilgisi TAŞIMAZ ve konfigürasyon dosya adları ortamdan bağımsız olarak AYNIDIR — aynı 'x.conf' hem DEV hem PROD sunucusunda bulunur. Bu yüzden ortam sunucu adından türetilir (…NGWD..=dev, …NGWT..=test, …NGWQ..=qa, …NGWP../…NGWAP..=prod); kalıba uymayan sunucu sessizce bir ortama atanmaz, 'BİLİNMİYOR' olarak görünür. 'Konfigürasyon Karşılaştırma' görünümü asıl bulguyu üretir: bir satır tek bir dosyanın tüm ortamlardaki hâlidir, hücredeki sayı o ortamdaki API bloğu sayısıdır ve '—' dosyanın o ortamda hiç bulunmadığı anlamına gelir. İki tür sürüklenme ayrı işaretlenir: 'ortam farkı' ortamların beklenen API sayısı birbirinden farklı, 'sunucu farkı' AYNI ortamdaki sunucular birbirinden farklı (hücrede aralık olarak gösterilir, örn. 17–20) — ikincisi genelde bir sunucuya dağıtımın ulaşmadığı anlamına gelir. 'Rate limit tanımı olmayan konfigürasyonlar' listesi ise hiçbir location'ında ne IP bazlı ne de sunucu bazlı limit bulunmayan dosyaları toplar.",
+    body: "nginx_ratelimit_inventory job'ının günlük taramasını gösterir: hangi sunucuda, hangi konfigürasyon dosyasında kaç API (location) bloğu tanımlı ve bunların rate limit durumu. ÖNEMLİ: kaynak tablo ortam bilgisi TAŞIMAZ ve konfigürasyon dosya adları ortamdan bağımsız olarak AYNIDIR — aynı 'x.conf' hem DEV hem PROD sunucusunda bulunur. Bu yüzden ortam sunucu adından türetilir (…NGWD..=dev, …NGWT..=test, …NGWQ..=qa, …NGWP../…NGWAP..=prod); kalıba uymayan sunucu sessizce bir ortama atanmaz, 'BİLİNMİYOR' olarak görünür. 'Konfigürasyon Karşılaştırma' görünümü asıl bulguyu üretir: bir satır tek bir dosyanın tüm ortamlardaki hâlidir, hücredeki sayı o ortamdaki API bloğu sayısıdır ve '—' dosyanın o ortamda hiç bulunmadığı anlamına gelir. İki tür sürüklenme ayrı işaretlenir: 'ortam farkı' ortamların beklenen API sayısı birbirinden farklı, 'sunucu farkı' AYNI ortamdaki sunucular birbirinden farklı (hücrede aralık olarak gösterilir, örn. 17–20) — ikincisi genelde bir sunucuya dağıtımın ulaşmadığı anlamına gelir. 'Rate limit tanımı olmayan konfigürasyonlar' listesi ise hiçbir location'ında ne IP bazlı ne de sunucu bazlı limit bulunmayan dosyaları toplar."
   },
   {
     icon: ServerStackIcon,
     title: 'Nginx Audit',
-    body: "TUM nginx sunucularinin konfigurasyon denetimi; veriyi bmw_nginx/nginx_audit isi uretir. Konfigurasyon 'nginx -T' ile okunur - yani include'lar dahil, nginx'in kendi gordugu haliyle; dosyalari tek tek okumak conf/ altindaki include'lari kacirirdi. Hostlar dbo.Inventory'den kesfedilir, sabit liste yoktur. Ortam once sunucu adi kalibindan, tutmazsa dbo.Inventory.env kaydindan gelir; ikisi de bilmiyorsa BILINMIYOR gorunur. Her satir bir SUNUCU; tiklayinca sunucunun KENDI SAYFASI acilir (/denetim/nginx-audit/<host>), bes bolum: (1) server bloklari - hangi ip:port dinleniyor, hangi sertifika sunuluyor; (2) location'lar dosya basina - kac tane, kaci proxy_pass tasiyor, kaci tanimli bir upstream'e gidiyor, kaci dogrudan DNS adina gidiyor (calisir ama resolve/keepalive/zone devre disi), kaci TANIMSIZ bir hedefe gidiyor (nginx BASLAMAZ); (3) upstream'ler - resolve/keepalive/zone var mi, en az bir location kullaniyor mu; (4) ayarlar - kurulum referansiyla (nginx_installation: bmw_defaults.conf, proxy_settings.conf, rate_limits.conf, nginx.conf) karsilastirma. AYAR MANTIGI: sunucudaki GLOBAL deger referanstan farkliysa bulgudur; bir location'in kendi icinde farkli deger vermesi (orn. 60s timeout) bulgu DEGIL yerel ayardir ve ayri listelenir. (5) kurulum dosyasi uyumu - nginx_installation/operations/files altindaki dosyalar (licences haric) sunucuya oldugu gibi kopyalanir; sunucudaki kopya referansla birebir mi, degilse hangi direktif eksik/degismis/fazla. Referans degerler koda gomulu degildir, her kosuda kurulum dosyalarindan okunur. Terimler icin sekmenin ustundeki Sozluk acilir. ISTISNA: yonetici bir sunucuyu not ile istisna yapabilir (en sagdaki sutun) - o satirda ayar sapmasi/atlayan/tanimsiz/dosya farki gosterilmez, toplam kartlarina girmez, siralamada sona duser; sunucu sayfasi ham veriyi gostermeye devam eder. Not zorunludur (neden istisna?). 'nginx -T' hata verdiyse sunucu HATA olarak isaretlenir: konfigurasyon reload edilemez. (Eski 'Nginx Legacy (PROD)' sekmesi 2026-09-17'de kaldirildi: burada gosterilenler onu kapsiyor.)",
+    body: "TUM nginx sunucularinin konfigurasyon denetimi; veriyi bmw_nginx/nginx_audit isi uretir. Konfigurasyon 'nginx -T' ile okunur - yani include'lar dahil, nginx'in kendi gordugu haliyle; dosyalari tek tek okumak conf/ altindaki include'lari kacirirdi. Hostlar dbo.Inventory'den kesfedilir, sabit liste yoktur. Ortam once sunucu adi kalibindan, tutmazsa dbo.Inventory.env kaydindan gelir; ikisi de bilmiyorsa BILINMIYOR gorunur. Her satir bir SUNUCU; tiklayinca sunucunun KENDI SAYFASI acilir (/denetim/nginx-audit/<host>), bes bolum: (1) server bloklari - hangi ip:port dinleniyor, hangi sertifika sunuluyor; (2) location'lar dosya basina - kac tane, kaci proxy_pass tasiyor, kaci tanimli bir upstream'e gidiyor, kaci dogrudan DNS adina gidiyor (calisir ama resolve/keepalive/zone devre disi), kaci TANIMSIZ bir hedefe gidiyor (nginx BASLAMAZ); (3) upstream'ler - resolve/keepalive/zone var mi, en az bir location kullaniyor mu; (4) ayarlar - kurulum referansiyla (nginx_installation: bmw_defaults.conf, proxy_settings.conf, rate_limits.conf, nginx.conf) karsilastirma. AYAR MANTIGI: sunucudaki GLOBAL deger referanstan farkliysa bulgudur; bir location'in kendi icinde farkli deger vermesi (orn. 60s timeout) bulgu DEGIL yerel ayardir ve ayri listelenir. (5) kurulum dosyasi uyumu - nginx_installation/operations/files altindaki dosyalar (licences haric) sunucuya oldugu gibi kopyalanir; sunucudaki kopya referansla birebir mi, degilse hangi direktif eksik/degismis/fazla. Referans degerler koda gomulu degildir, her kosuda kurulum dosyalarindan okunur. Terimler icin sekmenin ustundeki Sozluk acilir. ISTISNA: yonetici bir sunucuyu not ile istisna yapabilir (en sagdaki sutun) - o satirda ayar sapmasi/atlayan/tanimsiz/dosya farki gosterilmez, toplam kartlarina girmez, siralamada sona duser; sunucu sayfasi ham veriyi gostermeye devam eder. Not zorunludur (neden istisna?). 'nginx -T' hata verdiyse sunucu HATA olarak isaretlenir: konfigurasyon reload edilemez. (Eski 'Nginx Legacy (PROD)' sekmesi 2026-09-17'de kaldirildi: burada gosterilenler onu kapsiyor.)"
   },
   {
     icon: ServerStackIcon,
     title: 'Nginx Envanteri',
-    body: "nginx_metadata job'ının topladığı sunucu üst verisini gösterir (dbo.nginx_inventory). Her sunucuda bir .metadata dosyası üretilip toplanır. ÖNEMLİ: tablo her koşuda TRUNCATE edilip yeniden yazılır — yani GEÇMİŞ YOKTUR, gördüğünüz her zaman \"şu anki hâl\"dir; bu yüzden tarih seçici yerine en yeni source_last_update değeri gösterilir. NginxRateLimitInventory'den farklı olarak bu tabloda ORTAM KOLONU vardır, sunucu adından türetmeye gerek kalmaz. Beş görünüm var: 'Ortam' hangi ortamda kaç sunucu olduğunu ve bunların Pendik/Ankara dağılımını; 'Versiyonlar' nginx/OS/kernel/mimari dağılımını; 'Service'ler' bir service'i kaç sunucunun barındırdığını (services alanı tekil adlara bölünüp sayılır); 'Kaynaklar' cpu/bellek/disk/konfigürasyon dağılımını; 'Sunucular' ise tüm alanları arama ve CSV ile birlikte verir. Bellek ve disk toplamları yalnızca ÇÖZÜMLENEBİLEN değerlerden hesaplanır — çözümlenemeyen sunucu varsa sayı sarı renkle işaretlenir ve kaçının dışarıda kaldığı ipucunda yazar; uydurulmuş bir sayı toplamı sessizce bozardı.",
-  },
+    body: "nginx_metadata job'ının topladığı sunucu üst verisini gösterir (dbo.nginx_inventory). Her sunucuda bir .metadata dosyası üretilip toplanır. ÖNEMLİ: tablo her koşuda TRUNCATE edilip yeniden yazılır — yani GEÇMİŞ YOKTUR, gördüğünüz her zaman \"şu anki hâl\"dir; bu yüzden tarih seçici yerine en yeni source_last_update değeri gösterilir. NginxRateLimitInventory'den farklı olarak bu tabloda ORTAM KOLONU vardır, sunucu adından türetmeye gerek kalmaz. Beş görünüm var: 'Ortam' hangi ortamda kaç sunucu olduğunu ve bunların Pendik/Ankara dağılımını; 'Versiyonlar' nginx/OS/kernel/mimari dağılımını; 'Service'ler' bir service'i kaç sunucunun barındırdığını (services alanı tekil adlara bölünüp sayılır); 'Kaynaklar' cpu/bellek/disk/konfigürasyon dağılımını; 'Sunucular' ise tüm alanları arama ve CSV ile birlikte verir. Bellek ve disk toplamları yalnızca ÇÖZÜMLENEBİLEN değerlerden hesaplanır — çözümlenemeyen sunucu varsa sayı sarı renkle işaretlenir ve kaçının dışarıda kaldığı ipucunda yazar; uydurulmuş bir sayı toplamı sessizce bozardı."
+  }
 ];
 
 const HELP: HelpSection[] = [
   {
     icon: ChartBarSquareIcon,
     title: 'Envanter Audit',
-    body: "Inventory, MWAppsInventory ve WASAppsInventory tablolarının dağılımları. Üstte özet sayaçlar; Sunucular kaynağında ayrıca ürün kapsamı (hangi üründen kaç sunucuda var, kaç ayrı sürümle). Dağılımlar bölümünde boyut seçerek (domain, subnet, OS, sürüm…) oransal kırılımı görürsünüz. En altta çapraz dağılım: satır ve sütunu kendiniz seçip örneğin JBoss sürümlerinin domain'lere göre yayılımını çıkarırsınız; hücre koyulaştıkça sayı büyür. Uygulama tablolarında sayımı 'uygulama' yerine 'sunucu' yapabilirsiniz — aynı sunucuda birden çok uygulama olabildiği için ikisi farklı sorulara cevap verir.",
+    body: "Inventory, MWAppsInventory ve WASAppsInventory tablolarının dağılımları. Üstte özet sayaçlar; Sunucular kaynağında ayrıca ürün kapsamı (hangi üründen kaç sunucuda var, kaç ayrı sürümle). Dağılımlar bölümünde boyut seçerek (domain, subnet, OS, sürüm…) oransal kırılımı görürsünüz. En altta çapraz dağılım: satır ve sütunu kendiniz seçip örneğin JBoss sürümlerinin domain'lere göre yayılımını çıkarırsınız; hücre koyulaştıkça sayı büyür. Uygulama tablolarında sayımı 'uygulama' yerine 'sunucu' yapabilirsiniz — aynı sunucuda birden çok uygulama olabildiği için ikisi farklı sorulara cevap verir."
   },
   {
     icon: ClockIcon,
     title: 'Envanter Değişim',
-    body: "Envanter Audit BUGÜNÜ gösterir; bu sekme ZAMANI gösterir. Üstte seçtiğiniz iki tarih arasında kaç satır gelmiş, gitmiş ve değişmiş; altında satır sayısının gün gün trendi. 'Gelen ve giden kayıtlar' hangi sunucunun/uygulamanın eklendiğini veya düştüğünü tek tek listeler. 'En çok değişen kolonlar' gürültü kaynağını gösterir — bir kolon sürekli başı çekiyorsa farkı kirletiyordur ve hesabın dışına alınması konuşulabilir. 'Tarama sağlığı' her tablonun son anlık görüntüsünü verir; 'Durduruldu' satır sayısının ani düştüğü ve güvenlik eşiği devreye girip geçmişe kitlesel silme YAZILMADIĞI anlamına gelir — yani envanter job'ı yarım kalmış olabilir. 'Sessiz tablolar' bir haftadır hiç değişmemiş olanları işaret eder: ya gerçekten sabittirler ya da taramaları kırılmıştır. ÖNEMLİ: geçmiş yalnızca Portal günlük anlık görüntü almaya başladıktan sonrasını kapsar; envanter tabloları her yenilemede sıfırdan yazıldığı için daha eski tarihler geriye dönük üretilemez.",
+    body: "Envanter Audit BUGÜNÜ gösterir; bu sekme ZAMANI gösterir. Üstte seçtiğiniz iki tarih arasında kaç satır gelmiş, gitmiş ve değişmiş; altında satır sayısının gün gün trendi. 'Gelen ve giden kayıtlar' hangi sunucunun/uygulamanın eklendiğini veya düştüğünü tek tek listeler. 'En çok değişen kolonlar' gürültü kaynağını gösterir — bir kolon sürekli başı çekiyorsa farkı kirletiyordur ve hesabın dışına alınması konuşulabilir. 'Tarama sağlığı' her tablonun son anlık görüntüsünü verir; 'Durduruldu' satır sayısının ani düştüğü ve güvenlik eşiği devreye girip geçmişe kitlesel silme YAZILMADIĞI anlamına gelir — yani envanter job'ı yarım kalmış olabilir. 'Sessiz tablolar' bir haftadır hiç değişmemiş olanları işaret eder: ya gerçekten sabittirler ya da taramaları kırılmıştır. ÖNEMLİ: geçmiş yalnızca Portal günlük anlık görüntü almaya başladıktan sonrasını kapsar; envanter tabloları her yenilemede sıfırdan yazıldığı için daha eski tarihler geriye dönük üretilemez."
   },
   {
     icon: LinkIcon,
     title: 'Web-App Relations',
-    body: "Her uygulama satırının önünde onu servis eden web sunucusunu gösterir: host, IP, port, server_name. Kaynak MWAppsInventory/WASAppsInventory ile BMW_Certificates_Inventory'nin çarpıştırılmasıdır. 3-tier sunucularda web sunucusu, uygulama sunucusunun adındaki 5. karakter A→W çevrilerek bulunur (ODCRAAP01 → ODCRWAP01); 2-tier'de web sunucusu uygulamanın kendi sunucusudur. Doğru vhost'u seçmek için uygulama adı küçük harfle server_name içinde aranır — önce tam ad, tutmazsa ortam son eki atılmış taban ad. Eşleşmenin hangi yolla kurulduğu her satırda yazar; kural tahmine dayalı olduğu için bu bilgi gizlenmez. Hiçbir yol tutmazsa satır 'eşleşmedi' der ve uydurma bir sunucu yazılmaz, yalnızca kurala göre beklenen aday gösterilir.",
+    body: "Her uygulama satırının önünde onu servis eden web sunucusunu gösterir: host, IP, port, server_name. Kaynak MWAppsInventory/WASAppsInventory ile BMW_Certificates_Inventory'nin çarpıştırılmasıdır. 3-tier sunucularda web sunucusu, uygulama sunucusunun adındaki 5. karakter A→W çevrilerek bulunur (ODCRAAP01 → ODCRWAP01); 2-tier'de web sunucusu uygulamanın kendi sunucusudur. Doğru vhost'u seçmek için uygulama adı küçük harfle server_name içinde aranır — önce tam ad, tutmazsa ortam son eki atılmış taban ad. Eşleşmenin hangi yolla kurulduğu her satırda yazar; kural tahmine dayalı olduğu için bu bilgi gizlenmez. Hiçbir yol tutmazsa satır 'eşleşmedi' der ve uydurma bir sunucu yazılmaz, yalnızca kurala göre beklenen aday gösterilir."
   },
   {
     icon: RectangleGroupIcon,
     title: 'Jboss/WAS Applications Audit',
-    body: "MWAppsInventory / WASAppsInventory üzerinden, bir uygulamanın hangi ortamlara dağıtıldığını gösterir. Ortam uygulama adının son ekinden türer: -D geliştirme, -T test, -Q QA, eksiz ad production; satırlar son ek atılmış taban ada göre gruplanır. 'Ad kuralı dışı' sekmesinde bu kalıba uymayan adlar (küçük harfli son ek, tanınmayan tek harf, -DEV/-PROD gibi ortam sözcüğü) sebebiyle birlikte listelenir. 'Çelişki' sekmesinde ise adın söylediği ortam ile envanterdeki env sütunu uyuşmayanlar çıkar — env sütunu sunucu adından türetildiği için bu, uygulamanın başka bir ortamın sunucusunda çalıştığına işaret eder. Sunucu adı geliştirme ile testi ayırt edemediğinden -D uygulamaları bu listeye alınmaz.",
+    body: "MWAppsInventory / WASAppsInventory üzerinden, bir uygulamanın hangi ortamlara dağıtıldığını gösterir. Ortam uygulama adının son ekinden türer: -D geliştirme, -T test, -Q QA, eksiz ad production; satırlar son ek atılmış taban ada göre gruplanır. 'Ad kuralı dışı' sekmesinde bu kalıba uymayan adlar (küçük harfli son ek, tanınmayan tek harf, -DEV/-PROD gibi ortam sözcüğü) sebebiyle birlikte listelenir. 'Çelişki' sekmesinde ise adın söylediği ortam ile envanterdeki env sütunu uyuşmayanlar çıkar — env sütunu sunucu adından türetildiği için bu, uygulamanın başka bir ortamın sunucusunda çalıştığına işaret eder. Sunucu adı geliştirme ile testi ayırt edemediğinden -D uygulamaları bu listeye alınmaz."
   },
   {
     icon: DocumentDuplicateIcon,
     title: 'Init Script Audit',
-    body: "check_initialize job'ının topladığı sha512 değerlerini karşılaştırır: bir script sunucular arasında kaç ayrı sürümle duruyor, hangi sunucular çoğunluktan ayrılmış, hangilerinde dosya hiç yok. Referans olarak en kalabalık hash alınır — tabloda kanonik sürümü işaretleyen bir alan yok, initialize.yaml da şablonu tüm sunuculara aynı dağıttığı için en kalabalık sürüm pratikte şablonun kendisidir. startCustom.sh bunun bilinen istisnasıdır: sunucuya özel olması tasarım gereğidir (initialize.yaml yeniden kurulumda onu yedekten geri kopyalar), o yüzden sapma sayılmaz, ayrıca listelenir.",
+    body: "check_initialize job'ının topladığı sha512 değerlerini karşılaştırır: bir script sunucular arasında kaç ayrı sürümle duruyor, hangi sunucular çoğunluktan ayrılmış, hangilerinde dosya hiç yok. Referans olarak en kalabalık hash alınır — tabloda kanonik sürümü işaretleyen bir alan yok, initialize.yaml da şablonu tüm sunuculara aynı dağıttığı için en kalabalık sürüm pratikte şablonun kendisidir. startCustom.sh bunun bilinen istisnasıdır: sunucuya özel olması tasarım gereğidir (initialize.yaml yeniden kurulumda onu yedekten geri kopyalar), o yüzden sapma sayılmaz, ayrıca listelenir."
   },
   {
     icon: DocumentDuplicateIcon,
     title: 'Deployment Scripts Audit',
-    body: "check_deployment_scripts job'ının topladığı sha512 değerlerini karşılaştırır: /vhosting/HYSUXSCRIPTS ve /vhosting8/HYSUXSCRIPTS altındaki deployment script'leri (was_startstop.sh, was_fulldeploy_rsync.sh, was_fulldeploy_unzip.sh, was_setenvironment.sh, was_checkapp.sh …) sunucular arasında kaç ayrı sürümle duruyor, hangi sunucular çoğunluktan ayrılmış, hangilerinde dosya hiç yok. Init Script ile aynı mantık; script listesi sabit değil, sunucuda ne varsa o gelir (vhosting8'de ek script'ler var).",
+    body: "check_deployment_scripts job'ının topladığı sha512 değerlerini karşılaştırır: /vhosting/HYSUXSCRIPTS ve /vhosting8/HYSUXSCRIPTS altındaki deployment script'leri (was_startstop.sh, was_fulldeploy_rsync.sh, was_fulldeploy_unzip.sh, was_setenvironment.sh, was_checkapp.sh …) sunucular arasında kaç ayrı sürümle duruyor, hangi sunucular çoğunluktan ayrılmış, hangilerinde dosya hiç yok. Init Script ile aynı mantık; script listesi sabit değil, sunucuda ne varsa o gelir (vhosting8'de ek script'ler var)."
   },
   {
     icon: SignalIcon,
     title: 'Route Trafiği',
-    body: "route_traffic job'ının her cluster'ın Thanos'undan çektiği route başına HTTP istek sayıları (OCP router/HAProxy sayacı, günde bir). Soru: bu uygulama yaşıyor mu? 'aktif' = son 30 günde istek var; 'atıl aday' = 30 gündür istek yok ama 90 gün içinde vardı; 'emekli aday' = 90 gündür (ya da verinin tamamında) hiç istek yok; 'veri yok' = route envanterde var ama router sayacında hiç görünmedi. Job yeni koşmaya başladıysa üstteki not kaç günün kapsandığını yazar — 'emekli' hükmü 90 gün dolunca kesinleşir. 4xx/5xx yüzdeleri son 90 günün toplamına göre; %100 4xx = trafik geliyor ama uygulama cevap vermiyor. Dikkat: …NGX'e taşınan internet SPA'larında paket doğrudan nginx'ten sunulur, OCP route sayacı düşer — bu atıl demek değildir.",
+    body: "route_traffic job'ının her cluster'ın Thanos'undan çektiği route başına HTTP istek sayıları (OCP router/HAProxy sayacı, günde bir). Soru: bu uygulama yaşıyor mu? 'aktif' = son 30 günde istek var; 'atıl aday' = 30 gündür istek yok ama 90 gün içinde vardı; 'emekli aday' = 90 gündür (ya da verinin tamamında) hiç istek yok; 'veri yok' = route envanterde var ama router sayacında hiç görünmedi. Job yeni koşmaya başladıysa üstteki not kaç günün kapsandığını yazar — 'emekli' hükmü 90 gün dolunca kesinleşir. 4xx/5xx yüzdeleri son 90 günün toplamına göre; %100 4xx = trafik geliyor ama uygulama cevap vermiyor. Dikkat: …NGX'e taşınan internet SPA'larında paket doğrudan nginx'ten sunulur, OCP route sayacı düşer — bu atıl demek değildir."
   },
   {
     icon: Squares2X2Icon,
     title: 'Openshift Audit',
-    body: "Bir uygulamanın bir platformun hangi ortamlarında var, hangilerinde eksik olduğunu gösterir. Ortam bilgisi cluster'dan DEĞİL, namespace son ekinden (-dev/-test/-qa/-prod) gelir — çünkü ark_dev ile ark_test aynı cluster'ları paylaşır, cluster tek başına ortam bilgisi taşımaz. Hücredeki k/n, uygulamanın o ortamın kaç cluster'ında bulunduğunu söyler: yeşil hepsinde, SARI ise bir kısmında (kısmi kapsam), kırmızı hiçbirinde. Önceden hücre yalnızca VAR/YOK gösteriyordu ve 5 cluster'ın 1'inde olan uygulama 5'inde olanla ayırt edilemiyordu. ARK'ta n, ortamın resmi cluster listesinden gelir (dev: test1+test2+test4 · test: test1+test2+test4 · qa: qa1+qa2+ankqa2 · prod: prod1+prod2+prod4+ankprod2+drcprod1); bir ortamın namespace'i listede olmayan bir cluster'da görülürse 'beklenmeyen' olarak ayrıca işaretlenir. Diğer platformlarda n veriden çıkarılır — o ortamda gerçekten namespace barındıran cluster'lar sayılır. 'Ortam başına cluster'lar' paneli hangileri olduğunu ve her birindeki uygulama sayısını gösterir. KISMİ KAPSAM BİR HÜKÜM DEĞİL GÖZLEMDİR: bazı uygulamaların bazı cluster'larda (örneğin DR) bulunmaması meşru olabilir, o yüzden 'eksik' damgası vurulmaz — yalnızca görünür kılınır. Üstteki 'Sadece kısmi kapsam' filtresiyle bunları ayıklayabilirsiniz.",
+    body: "Bir uygulamanın bir platformun hangi ortamlarında var, hangilerinde eksik olduğunu gösterir. Ortam bilgisi cluster'dan DEĞİL, namespace son ekinden (-dev/-test/-qa/-prod) gelir — çünkü ark_dev ile ark_test aynı cluster'ları paylaşır, cluster tek başına ortam bilgisi taşımaz. Hücredeki k/n, uygulamanın o ortamın kaç cluster'ında bulunduğunu söyler: yeşil hepsinde, SARI ise bir kısmında (kısmi kapsam), kırmızı hiçbirinde. Önceden hücre yalnızca VAR/YOK gösteriyordu ve 5 cluster'ın 1'inde olan uygulama 5'inde olanla ayırt edilemiyordu. ARK'ta n, ortamın resmi cluster listesinden gelir (dev: test1+test2+test4 · test: test1+test2+test4 · qa: qa1+qa2+ankqa2 · prod: prod1+prod2+prod4+ankprod2+drcprod1); bir ortamın namespace'i listede olmayan bir cluster'da görülürse 'beklenmeyen' olarak ayrıca işaretlenir. Diğer platformlarda n veriden çıkarılır — o ortamda gerçekten namespace barındıran cluster'lar sayılır. 'Ortam başına cluster'lar' paneli hangileri olduğunu ve her birindeki uygulama sayısını gösterir. KISMİ KAPSAM BİR HÜKÜM DEĞİL GÖZLEMDİR: bazı uygulamaların bazı cluster'larda (örneğin DR) bulunmaması meşru olabilir, o yüzden 'eksik' damgası vurulmaz — yalnızca görünür kılınır. Üstteki 'Sadece kısmi kapsam' filtresiyle bunları ayıklayabilirsiniz."
   },
   {
     icon: GlobeAltIcon,
     title: 'Openshift Route Audit',
-    body: "Yalnız production: route envanterindeki (dbo.BMW_Openshift_Route_Inventory, route_inventory job'ı; tablo her koşuda baştan yazılır) -prod namespace'lerindeki route'lar, prod cluster'larının hangisinde var. Dev/test/qa karşılaştırması bu ekranda yapılmaz — dev'deki bir route'un prod'da olması beklenmez. Satır = namespace tabanı (-prod eki atılmış) + route adı; her prod cluster bir sütundur. ARK'ta sütunlar resmi prod listesidir (prod1, prod2, prod4, ankprod2, drcprod1); listede olmayan bir cluster'da prod route'u görülürse o cluster 'beklenmeyen' sütunu olarak eklenir. Kapsam = route'un resmi prod cluster'larının kaçında olduğu (k/n): tam, kısmi ya da yalnız beklenmeyen cluster'da. Hiç kaydı gelmeyen cluster (job o cluster'a giriş yapamadıysa) 'veri yok' diye işaretlenir ve n'ye katılmaz — ölçülemedi, yok demek değildir. Her sütunun altındaki kutularla süzülür: route / namespace metniyle, her cluster için var / yok, kapsam türüyle.",
+    body: "Yalnız production: route envanterindeki (dbo.BMW_Openshift_Route_Inventory, route_inventory job'ı; tablo her koşuda baştan yazılır) -prod namespace'lerindeki route'lar, prod cluster'larının hangisinde var. Dev/test/qa karşılaştırması bu ekranda yapılmaz — dev'deki bir route'un prod'da olması beklenmez. Satır = namespace tabanı (-prod eki atılmış) + route adı; her prod cluster bir sütundur. ARK'ta sütunlar resmi prod listesidir (prod1, prod2, prod4, ankprod2, drcprod1); listede olmayan bir cluster'da prod route'u görülürse o cluster 'beklenmeyen' sütunu olarak eklenir. Kapsam = route'un resmi prod cluster'larının kaçında olduğu (k/n): tam, kısmi ya da yalnız beklenmeyen cluster'da. Hiç kaydı gelmeyen cluster (job o cluster'a giriş yapamadıysa) 'veri yok' diye işaretlenir ve n'ye katılmaz — ölçülemedi, yok demek değildir. Her sütunun altındaki kutularla süzülür: route / namespace metniyle, her cluster için var / yok, kapsam türüyle."
   },
   {
     icon: CircleStackIcon,
     title: 'Veri Kataloğu',
-    body: "Portal DB ve TBMWANS'taki her tablonun ne için tutulduğunu, hangi Portal işinin ya da AWX playbook'unun yazdığını (nasıl, ne zaman, hangi dosya), kimin okuduğunu ve saklama kuralını gösterir. Açıklamalar server/katalog/tablolar.json kataloğundan gelir; satır sayısı ve ayrılmış boyut veritabanından canlı okunur (10 dk önbellek, Yenile atlar). Üstteki fark paneli iki yönlüdür: 'Katalogda yok' = veritabanında var ama kataloğa yazılmamış (yeni bir iş tablo açmış olabilir); 'Veritabanında yok' = katalogda var ama canlı veritabanında bulunamadı (kaldırılmış ya da henüz oluşturulmamış). Bir veritabanı okunamazsa o veritabanının tabloları 'bilinmiyor' görünür ve fark hesaplanmaz — 'yok' sayılmaz. 'Kullanılmıyor' rozeti okuyanı olmayan tabloları işaretler; silmeden önce gözden geçirilmeli. Satırın solundaki ok ayrıntıyı açar. Alan sütununa göre sıralıyken tablolar alan başlıkları altında gruplanır.",
-  },
+    body: "Portal DB ve TBMWANS'taki her tablonun ne için tutulduğunu, hangi Portal işinin ya da AWX playbook'unun yazdığını (nasıl, ne zaman, hangi dosya), kimin okuduğunu ve saklama kuralını gösterir. Açıklamalar server/katalog/tablolar.json kataloğundan gelir; satır sayısı ve ayrılmış boyut veritabanından canlı okunur (10 dk önbellek, Yenile atlar). Üstteki fark paneli iki yönlüdür: 'Katalogda yok' = veritabanında var ama kataloğa yazılmamış (yeni bir iş tablo açmış olabilir); 'Veritabanında yok' = katalogda var ama canlı veritabanında bulunamadı (kaldırılmış ya da henüz oluşturulmamış). Bir veritabanı okunamazsa o veritabanının tabloları 'bilinmiyor' görünür ve fark hesaplanmaz — 'yok' sayılmaz. 'Kullanılmıyor' rozeti okuyanı olmayan tabloları işaretler; silmeden önce gözden geçirilmeli. Satırın solundaki ok ayrıntıyı açar. Alan sütununa göre sıralıyken tablolar alan başlıkları altında gruplanır."
+  }
 ];
 
 type DenetimTab =
@@ -148,7 +148,7 @@ const DENETIM_TABS: DenetimTab[] = [
   'degisim',
   'appenvs',
   'webapp',
-  'katalog',
+  'katalog'
 ];
 
 export default function DenetimPage() {
@@ -243,7 +243,7 @@ export default function DenetimPage() {
               { id: 'degisim', label: 'Envanter Değişim', icon: ClockIcon },
               { id: 'appenvs', label: 'JBoss/WAS', icon: RectangleGroupIcon },
               { id: 'webapp', label: 'Web-App', icon: LinkIcon },
-              { id: 'katalog', label: 'Veri Kataloğu', icon: CircleStackIcon },
+              { id: 'katalog', label: 'Veri Kataloğu', icon: CircleStackIcon }
             ] as const
           )
             // SEKME BAZLI erisim (2026-09-17): Admin > Denetim Erisimi ile acilan sekmeler.
@@ -259,7 +259,7 @@ export default function DenetimPage() {
                   className="flex items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium whitespace-nowrap transition-colors border-b-2"
                   style={{
                     color: active ? 'var(--accent)' : 'var(--text-muted)',
-                    borderColor: active ? 'var(--accent)' : 'transparent',
+                    borderColor: active ? 'var(--accent)' : 'transparent'
                   }}
                 >
                   <t.icon className="w-4 h-4 flex-shrink-0" /> {t.label}
@@ -311,7 +311,9 @@ function OcpCoverage() {
   // uygulamalari gizler; "prod 5/5 degil" sorusunun cevabinin cogu tam o uygulamalardir.
   const envFiltreKur = (env: string, v: string) => {
     setEnvFiltre((m) => ({ ...m, [env]: v }));
-    if (v) setOnlyMissing(false);
+    if (v) {
+      setOnlyMissing(false);
+    }
   };
 
   const load = useCallback(async (p: string) => {
@@ -324,8 +326,11 @@ function OcpCoverage() {
       if (r.ok && bicimTamam) {
         setData(r);
         setErr('');
-      } else if (r.ok) setErr('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.');
-      else setErr(r.message || 'Veri alınamadı.');
+      } else if (r.ok) {
+        setErr('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -355,7 +360,7 @@ function OcpCoverage() {
       const beklenmeyen = [...hepsi].filter((c) => !resmiSet.has(c));
       return { k: on.size, n: all.length, on, all, beklenmeyen, veriYok };
     },
-    [data],
+    [data]
   );
 
   const isPartial = useCallback(
@@ -364,36 +369,62 @@ function OcpCoverage() {
         const { k, n } = coverageOf(row, e);
         return k > 0 && n > 0 && k < n;
       }),
-    [data, coverageOf],
+    [data, coverageOf]
   );
 
   /** Bir satir, bir ortam sutununun suzgecine uyuyor mu. */
   const envFiltreUyar = useCallback(
     (row: OcpCoverageRow, env: string, f: string) => {
-      if (!f) return true;
+      if (!f) {
+        return true;
+      }
       const ortamda = (row.envs[env] ?? []).length > 0;
       const { k, n, on } = coverageOf(row, env);
       const hepsi = new Set((row.envs[env] ?? []).map((h) => h.cluster));
-      if (f === 'tam') return k > 0 && n > 0 && k === n;
-      if (f === 'kismi') return k > 0 && n > 0 && k < n;
-      if (f === 'var') return ortamda;
-      if (f === 'yok') return !ortamda;
-      if (f.startsWith('yok:')) return ortamda && !on.has(f.slice(4)) && !hepsi.has(f.slice(4));
-      if (f.startsWith('var:')) return hepsi.has(f.slice(4));
+      if (f === 'tam') {
+        return k > 0 && n > 0 && k === n;
+      }
+      if (f === 'kismi') {
+        return k > 0 && n > 0 && k < n;
+      }
+      if (f === 'var') {
+        return ortamda;
+      }
+      if (f === 'yok') {
+        return !ortamda;
+      }
+      if (f.startsWith('yok:')) {
+        return ortamda && !on.has(f.slice(4)) && !hepsi.has(f.slice(4));
+      }
+      if (f.startsWith('var:')) {
+        return hepsi.has(f.slice(4));
+      }
       return true;
     },
-    [coverageOf],
+    [coverageOf]
   );
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
     const aktif = Object.entries(envFiltre).filter(([, v]) => v);
     return data.rows.filter((r) => {
-      if (onlyMissing && r.missingCount === 0) return false;
-      if (onlyPartial && !isPartial(r)) return false;
-      if (needle && !r.application.toLowerCase().includes(needle)) return false;
-      for (const [e, f] of aktif) if (!envFiltreUyar(r, e, f)) return false;
+      if (onlyMissing && r.missingCount === 0) {
+        return false;
+      }
+      if (onlyPartial && !isPartial(r)) {
+        return false;
+      }
+      if (needle && !r.application.toLowerCase().includes(needle)) {
+        return false;
+      }
+      for (const [e, f] of aktif) {
+        if (!envFiltreUyar(r, e, f)) {
+          return false;
+        }
+      }
       return true;
     });
   }, [data, q, onlyMissing, onlyPartial, isPartial, envFiltre, envFiltreUyar]);
@@ -401,24 +432,28 @@ function OcpCoverage() {
   /** Ortamda en az bir namespace'i olan uygulama sayisi (filtreden bagimsiz, TUM satirlar). */
   const ortamdaSayi = useMemo(() => {
     const m: Record<string, number> = {};
-    for (const e of data?.envs ?? [])
+    for (const e of data?.envs ?? []) {
       m[e] = (data?.rows ?? []).filter((r) => (r.envs[e] ?? []).length > 0).length;
+    }
     return m;
   }, [data]);
   const filtreVar = Object.values(envFiltre).some(Boolean);
 
   const partialCount = useMemo(
     () => (data ? data.rows.filter(isPartial).length : 0),
-    [data, isPartial],
+    [data, isPartial]
   );
 
-  if (loading && !data) return <LoadingLogo />;
-  if (err)
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
+  if (err) {
     return (
       <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
         {err}
       </div>
     );
+  }
 
   return (
     <div className="space-y-3">
@@ -487,8 +522,8 @@ function OcpCoverage() {
                     const { k, n } = coverageOf(r, e);
                     return k ? `${k}/${n}` : 'YOK';
                   }),
-                  r.missing.join(' '),
-                ]),
+                  r.missing.join(' ')
+                ])
               )
             }
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -613,7 +648,9 @@ function OcpCoverage() {
           <div className="space-y-1.5">
             {envs.map((e) => {
               const list = data.envClusters?.[e] ?? [];
-              if (!list.length) return null;
+              if (!list.length) {
+                return null;
+              }
               return (
                 <div key={e} className="flex flex-wrap items-baseline gap-1.5">
                   <span className="w-12 shrink-0 text-xs font-semibold uppercase text-[var(--text-secondary)]">
@@ -647,10 +684,13 @@ function OcpCoverage() {
                         aria-pressed={secili}
                         onClick={() => {
                           envFiltreKur(e, secili ? '' : hedef);
-                          if (!secili) setOnlyPartial(false);
+                          if (!secili) {
+                            setOnlyPartial(false);
+                          }
                           // scrollIntoView DEGIL: AppLayout kok kabini da kaydirip ust cubugu ekrandan cikariyordu.
-                          if (!secili && tabloRef.current)
+                          if (!secili && tabloRef.current) {
                             ogeyeKaydir(tabloRef.current, null, false);
+                          }
                         }}
                         className={`text-[11px] px-2 py-0.5 rounded-lg border font-mono ${hedef ? 'cursor-pointer hover:underline' : 'cursor-default'} ${secili ? 'ring-2 ring-[var(--accent)]' : ''} ${c.beklenmeyen ? 'bg-amber-50 text-amber-800 border-amber-300' : ''} ${c.veriYok ? 'border-dashed' : ''}`}
                         style={
@@ -659,7 +699,7 @@ function OcpCoverage() {
                             : {
                                 borderColor: c.veriYok ? 'var(--border)' : 'var(--border-subtle)',
                                 background: 'var(--bg-elevated)',
-                                color: c.apps ? 'var(--text-secondary)' : 'var(--text-muted)',
+                                color: c.apps ? 'var(--text-secondary)' : 'var(--text-muted)'
                               }
                         }
                         title={
@@ -763,7 +803,7 @@ function OcpCoverage() {
                           <option key={c.cluster} value={`yok:${c.cluster}`}>
                             {c.cluster}’de yok
                           </option>
-                        ),
+                        )
                       )}
                     </select>
                   </th>
@@ -786,8 +826,12 @@ function OcpCoverage() {
                   const { k, n, on, all, beklenmeyen, veriYok } = coverageOf(r, e);
                   const partial = k > 0 && n > 0 && k < n;
                   const cls = (() => {
-                    if (!k) return 'bg-red-50 text-red-600 border-red-200';
-                    if (partial) return 'bg-amber-50 text-amber-700 border-amber-200';
+                    if (!k) {
+                      return 'bg-red-50 text-red-600 border-red-200';
+                    }
+                    if (partial) {
+                      return 'bg-amber-50 text-amber-700 border-amber-200';
+                    }
                     return 'bg-emerald-50 text-emerald-700 border-emerald-200';
                   })();
                   const eksik = all.filter((c) => !on.has(c));
@@ -846,15 +890,15 @@ const SCRIPTS_AUDIT_META = {
     csv: 'init',
     job: 'check_initialize',
     intro:
-      "İnit script'leri (/vhosting[8]/scripts/initialize) — sha512 referanstan (ekip sürümü ya da çoğunluk) sapanlar.",
+      "İnit script'leri (/vhosting[8]/scripts/initialize) — sha512 referanstan (ekip sürümü ya da çoğunluk) sapanlar."
   },
   deploy: {
     api: (root: string) => denetimApi.deployScripts(root),
     csv: 'deployment',
     job: 'check_deployment_scripts',
     intro:
-      "Deployment script'leri (/vhosting[8]/HYSUXSCRIPTS/*.sh: was_startstop.sh, was_fulldeploy_*.sh …) — sha512 çoğunluktan sapanlar.",
-  },
+      "Deployment script'leri (/vhosting[8]/HYSUXSCRIPTS/*.sh: was_startstop.sh, was_fulldeploy_*.sh …) — sha512 çoğunluktan sapanlar."
+  }
 } as const;
 function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
   const meta = SCRIPTS_AUDIT_META[kind];
@@ -879,14 +923,16 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
         if (res.ok) {
           setData(res);
           setErr('');
-        } else setErr(res.message || 'Veri alınamadı.');
+        } else {
+          setErr(res.message || 'Veri alınamadı.');
+        }
       } catch (e: unknown) {
         setErr(e instanceof Error ? e.message : String(e));
       } finally {
         setLoading(false);
       }
     },
-    [meta],
+    [meta]
   );
 
   useAsyncEffect(async () => {
@@ -901,7 +947,7 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
   const shown = useMemo(
     () =>
       cls === 'ozel' && data?.special ? ({ ...data, ...data.special } as InitScriptsResult) : data,
-    [data, cls],
+    [data, cls]
   );
 
   // startCustom.sh (sunucuya ozel) sutunu yalniz Init'te var
@@ -911,7 +957,9 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
   const ekipVar = shown?.referenceSource === 'ekip' || shown?.referenceSource === 'karma';
 
   const scripts = useMemo(() => {
-    if (!shown) return [];
+    if (!shown) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
     return shown.scripts.filter((sc) => {
       if (
@@ -922,15 +970,20 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
         sc.missing === 0 &&
         !sc.unreadable &&
         !sc.crlfCount
-      )
+      ) {
         return false;
-      if (needle && !sc.label.toLowerCase().includes(needle)) return false;
+      }
+      if (needle && !sc.label.toLowerCase().includes(needle)) {
+        return false;
+      }
       return true;
     });
   }, [shown, q, onlyDiff]);
 
   const hostRows = useMemo(() => {
-    if (!shown) return [];
+    if (!shown) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
     return shown.hostRows
       .filter((h) => {
@@ -940,9 +993,12 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
           h.missingCount === 0 &&
           !h.unreadableCount &&
           !h.crlfCount
-        )
+        ) {
           return false;
-        if (needle && !h.host.toLowerCase().includes(needle)) return false;
+        }
+        if (needle && !h.host.toLowerCase().includes(needle)) {
+          return false;
+        }
         return true;
       })
       .sort((a, b) => b.deviationCount - a.deviationCount || a.host.localeCompare(b.host));
@@ -952,7 +1008,9 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
   // Yenile de kayboluyor, okunamayan bir koke gecen kullanici sayfayi yenilemeden geri donemiyordu.
   // Arac cubugu kalir; ozet ve tablolar yerine LoadError (onceki kokun verisi yeni kokun altinda
   // gosterilmez).
-  if (loading && !data && !err) return <LoadingLogo />;
+  if (loading && !data && !err) {
+    return <LoadingLogo />;
+  }
 
   // Sunucu geneli dosya (appdomain.service, 2026-11-16): kokten BAGIMSIZ bolum, kok seciminin
   // USTUNDE. Sunucu her kok icin ayni icerigi doner; kok degisince bolum ayni kalir.
@@ -984,7 +1042,7 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
             {(
               [
                 { id: 'genel', label: 'Genel envanter', n: data.hosts },
-                { id: 'ozel', label: '…EVM / …PRV', n: data.special.hosts },
+                { id: 'ozel', label: '…EVM / …PRV', n: data.special.hosts }
               ] as const
             ).map((c) => (
               <button
@@ -1011,7 +1069,7 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
           {(
             [
               { id: 'script', label: 'Script bazlı' },
-              { id: 'host', label: 'Sunucu bazlı' },
+              { id: 'host', label: 'Sunucu bazlı' }
             ] as const
           ).map((v) => (
             <button
@@ -1069,9 +1127,9 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
                             'referans_hash',
                             'bicim_farki_adet',
                             'crlf_adet',
-                            'okunamayan_adet',
+                            'okunamayan_adet'
                           ]
-                        : []),
+                        : [])
                     ],
                     scripts.map((sc) => [
                       sc.label,
@@ -1087,10 +1145,10 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
                             refHashOf(sc).slice(0, 16),
                             sc.formatOnlyCount || 0,
                             sc.crlfCount || 0,
-                            sc.unreadable || 0,
+                            sc.unreadable || 0
                           ]
-                        : []),
-                    ]),
+                        : [])
+                    ])
                   )
                 : csvDownload(
                     `${meta.csv}_sunucu_sapma_${root}`,
@@ -1101,7 +1159,7 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
                       'eksik_adedi',
                       'eksik_scriptler',
                       'startCustom_var',
-                      ...(kind === 'init' ? ['bicim_farki', 'crlf', 'okunamayan'] : []),
+                      ...(kind === 'init' ? ['bicim_farki', 'crlf', 'okunamayan'] : [])
                     ],
                     hostRows.map((h) => [
                       h.host,
@@ -1114,10 +1172,10 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
                         ? [
                             (h.formatOnly || []).join(' '),
                             (h.crlf || []).join(' '),
-                            (h.unreadable || []).join(' '),
+                            (h.unreadable || []).join(' ')
                           ]
-                        : []),
-                    ]),
+                        : [])
+                    ])
                   )
             }
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -1353,7 +1411,7 @@ function ScriptsAudit({ kind }: { kind: keyof typeof SCRIPTS_AUDIT_META }) {
                                 // isReference yoksa (eski yanit / Deployment) ilk surum cogunluktur.
                                 const isRef = v.isReference ?? i === 0;
                                 const refIdx = sc.variants.filter(
-                                  (x, j) => x.isReference ?? j === 0,
+                                  (x, j) => x.isReference ?? j === 0
                                 ).length;
                                 return (
                                   <div

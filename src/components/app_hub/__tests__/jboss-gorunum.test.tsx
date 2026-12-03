@@ -30,7 +30,7 @@ const jvm = (o: Partial<JbossJvm>): JbossJvm => ({
   istek7g: null,
   taze: true,
   taramaTarihi: '2026-11-11',
-  ...o,
+  ...o
 });
 const sunucu = (o: Partial<JbossSunucu>): JbossSunucu => ({
   host: 'H1',
@@ -51,7 +51,7 @@ const sunucu = (o: Partial<JbossSunucu>): JbossSunucu => ({
   web: [],
   webUyari: null,
   kapasite: { cpu: 4, bellekGb: 16, os: null, osSurum: null } as JbossSunucu['kapasite'],
-  ...o,
+  ...o
 });
 function detay(sunucular: JbossSunucu[]): JbossDetay {
   return {
@@ -67,11 +67,11 @@ function detay(sunucular: JbossSunucu[]): JbossDetay {
       webSunucuSayisi: 2,
       toplamCpu: 12,
       toplamBellekGb: 48,
-      yuk: null,
+      yuk: null
     },
     sunucular,
     webSunuculari: [],
-    kaynaklar: {},
+    kaynaklar: {}
   } as JbossDetay;
 }
 const satirlar = () => screen.getAllByTestId('sunucu-satiri');
@@ -83,7 +83,7 @@ describe('Application Hub — JBoss görünümü', () => {
     const d = detay([
       sunucu({ host: 'H1' }),
       sunucu({ host: 'H1' }),
-      sunucu({ host: 'H2', ortam: 'TEST', jbossSurum: 'EAP 8.0' }),
+      sunucu({ host: 'H2', ortam: 'TEST', jbossSurum: 'EAP 8.0' })
     ]);
     render(<JbossGorunum d={d} />);
     const [a, b] = satirlar();
@@ -102,7 +102,7 @@ describe('Application Hub — JBoss görünümü', () => {
     const d = detay([
       sunucu({ host: 'P1', jbossSurum: 'EAP 7.4' }),
       sunucu({ host: 'P2', jbossSurum: 'EAP 8.0' }),
-      sunucu({ host: 'T1', ortam: 'TEST', jbossSurum: 'EAP 8.0' }),
+      sunucu({ host: 'T1', ortam: 'TEST', jbossSurum: 'EAP 8.0' })
     ]);
     render(<JbossGorunum d={d} />);
     const ortamlar = screen.getAllByTestId('ortam-satiri');
@@ -110,12 +110,12 @@ describe('Application Hub — JBoss görünümü', () => {
     expect(
       within(ortamlar[0])
         .getAllByTestId('surum')
-        .map((s) => s.textContent),
+        .map((s) => s.textContent)
     ).toEqual(['EAP 8.01 sunucu', 'EAP 7.41 sunucu']);
     expect(
       within(ortamlar[1])
         .getAllByTestId('surum')
-        .map((s) => s.textContent),
+        .map((s) => s.textContent)
     ).toEqual(['EAP 8.0']);
     fireEvent.click(ortamlar[1]);
     expect(satirlar().map((r) => r.textContent)).toEqual([expect.stringContaining('T1')]);
@@ -128,12 +128,12 @@ describe('Application Hub — JBoss görünümü', () => {
       sunucu({ host: 'P1', jbossSurum: 'EAP 7.4' }),
       sunucu({ host: 'P2', jbossSurum: 'EAP 8.0' }),
       sunucu({ host: 'P3', jbossSurum: null }),
-      sunucu({ host: 'T1', ortam: 'TEST', jbossSurum: 'EAP 8.0' }),
+      sunucu({ host: 'T1', ortam: 'TEST', jbossSurum: 'EAP 8.0' })
     ]);
     render(<JbossGorunum d={d} />);
     const hostlar = () =>
       satirlar().map((r) =>
-        ['P1', 'P2', 'P3', 'T1'].find((h) => (r.textContent || '').includes(h)),
+        ['P1', 'P2', 'P3', 'T1'].find((h) => (r.textContent || '').includes(h))
       );
     const surumDugmesi = (ortamSira: number, metin: string) =>
       within(screen.getAllByTestId('ortam-satiri')[ortamSira])
@@ -174,10 +174,10 @@ describe('Application Hub — JBoss görünümü', () => {
             calisiyor: false,
             durumKaynagi: 'ENVANTER',
             envanterDurumu: 'stopped',
-            uyumsuzluk: ['durum: envanter stopped, tarama çalışıyor'],
-          }),
-        ],
-      }),
+            uyumsuzluk: ['durum: envanter stopped, tarama çalışıyor']
+          })
+        ]
+      })
     ]);
     render(<JbossGorunum d={d} />);
     const params = screen.getAllByTestId('jvm-arglari')[0];
@@ -185,7 +185,7 @@ describe('Application Hub — JBoss görünümü', () => {
       '-Xmx4g',
       '-Dapp.ortam=prod',
       '-Ddb.password=***',
-      '-XX:+UseG1GC',
+      '-XX:+UseG1GC'
     ]);
     expect(screen.queryByText('Bellek')).toBeNull();
     expect(screen.getAllByText(/1 parola değeri gizli/).length).toBeGreaterThan(0);

@@ -18,7 +18,7 @@ const {
   agKarari,
   spaYanitGovdesi,
   YANIT_VARSAYILAN,
-  YANIT_BOS_DIZI,
+  YANIT_BOS_DIZI
 } = require('../spa-discovery.cjs');
 const { rpTanimlari, normLoc, pencereSaat, KODLAR } = require('../spa-rp.cjs');
 const { internetRpHosts, intranetHosts } = require('../../audit/nginx-hosts.cjs');
@@ -47,7 +47,7 @@ const D = (o) => ({
   note: '',
   match_by: 'selector',
   scan_date: GUN,
-  ...o,
+  ...o
 });
 /** Kurumsal adresli uygulama route'u: <app>-<ns>.apps(-t).fw.sirket.invalid */
 const A = (app, ns, o = {}) => {
@@ -58,7 +58,7 @@ const A = (app, ns, o = {}) => {
     namespace: ns,
     host: `${app}-${ns}.${prod ? 'apps' : 'apps-t'}.fw.sirket.invalid`,
     cluster: prod ? 'orocpprod1' : 'orocptest1',
-    ...o,
+    ...o
   });
 };
 /** Nginx_Config_Audit LOC satiri (include -> application-confs). */
@@ -75,7 +75,7 @@ const LOC = (host, ns, app, o = {}) => ({
   upstream_name: null,
   target_url: null,
   scan_date: GUN,
-  ...o,
+  ...o
 });
 /** Nginx_Config_Audit PRX satiri: analyzer target_url'e proxy_ssl_name yoksa upstream'i yazar
  *  ve application'a ilk DNS etiketinin TAHMININI koyar, namespace NULL. */
@@ -92,7 +92,7 @@ const PRX = (host, upstream, o = {}) => ({
   upstream_name: upstream,
   target_url: upstream,
   scan_date: GUN,
-  ...o,
+  ...o
 });
 /** Host'un o gun TARANDIGINI gosteren, hicbir kesif uygulamasina baglanmayan satir. */
 const IZ = (host) => LOC(host, 'iz-yok-test', 'iz', { vhost: 'IZ-X', location_path: '/iz/' });
@@ -109,7 +109,7 @@ const TRF = (host, vhost, location, o = {}) => ({
   error: null,
   first_seen: '20260901000000',
   scan_date: GUN,
-  ...o,
+  ...o
 });
 /** LOADERR satiri ANALYZER'IN YAZDIGI GIBI: service/env/location NULL (yalniz host, vhost). */
 const LOADERR = (host, vhost, msg) => ({
@@ -125,7 +125,7 @@ const LOADERR = (host, vhost, msg) => ({
   last_seen: null,
   error: msg,
   first_seen: null,
-  scan_date: GUN,
+  scan_date: GUN
 });
 /** RP kaynaklari: varsayilan dort tablo da okundu (bos). `tablolar` yalniz farki yazar. */
 const K = (o = {}) => {
@@ -137,7 +137,7 @@ const K = (o = {}) => {
     ups: [],
     trf: [],
     ...rest,
-    tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var', ...(tablolar || {}) },
+    tablolar: { cfg: 'var', dir: 'var', trf: 'var', ups: 'var', ...(tablolar || {}) }
   };
 };
 /** Fixture'larda URETILEN kodlar (SR35: sozluk bekcisi - her kod listede ve ekranda). */
@@ -147,19 +147,30 @@ const GORULEN = {
   rpNeden: new Set(),
   rpIstekNeden: new Set(),
   rpEsles: new Set(),
-  trafikNeden: new Set(),
+  trafikNeden: new Set()
 };
 const topla = (r) => {
   for (const a of r.apps) {
     GORULEN.rp.add(a.rp);
     GORULEN.rpIstek.add(a.rpIstek);
-    if (a.rpNeden) GORULEN.rpNeden.add(a.rpNeden.split(':')[0]);
-    for (const n of a.rpIstekNeden || []) GORULEN.rpIstekNeden.add(n);
-    if (a.rpEsles) GORULEN.rpEsles.add(a.rpEsles);
+    if (a.rpNeden) {
+      GORULEN.rpNeden.add(a.rpNeden.split(':')[0]);
+    }
+    for (const n of a.rpIstekNeden || []) {
+      GORULEN.rpIstekNeden.add(n);
+    }
+    if (a.rpEsles) {
+      GORULEN.rpEsles.add(a.rpEsles);
+    }
   }
   // Ayrinti paneli: tanim basina trafik 'olculemedi' nedeni (TRAFIK_NEDEN sozlugu).
-  for (const m of (r.rpDetay || new Map()).values())
-    for (const d of m.values()) if (d.trafik?.neden) GORULEN.trafikNeden.add(d.trafik.neden);
+  for (const m of (r.rpDetay || new Map()).values()) {
+    for (const d of m.values()) {
+      if (d.trafik?.neden) {
+        GORULEN.trafikNeden.add(d.trafik.neden);
+      }
+    }
+  }
   return r;
 };
 const run = (disc, kaynak, { inv = [], use = [], runs = [], katalog } = {}) =>
@@ -231,7 +242,7 @@ test('SR5 kapsam disi: EDU (RP listesi yok), ortamsiz namespace, ARK disi platfo
   const disc = [
     A('edu-ui', 'kart-edu'),
     A('ortamsiz-ui', 'kart'),
-    A('host-ui', 'kart-test', { cluster: 'orocp3rdtest3' }),
+    A('host-ui', 'kart-test', { cluster: 'orocp3rdtest3' })
   ];
   const b = by(run(disc, K({ cfg: [...T_TANIM] })));
   assert.equal(b['edu-ui'].rp, 'kapsam-disi');
@@ -249,12 +260,12 @@ test('SR6 K4: RP kolonlari yalniz SPA ve internet/karisik; digerleri uygulanamaz
     A('edge-ui', 'kart-test', { termination: 'edge' }),
     A('karma-ui', 'kart-test'),
     A('karma-ui', 'kart-test', { route: 'karma-ic', termination: 'reencrypt' }),
-    A('kisa-ui', 'kart-test', { host: 'kisa-ui', termination: 'reencrypt' }),
+    A('kisa-ui', 'kart-test', { host: 'kisa-ui', termination: 'reencrypt' })
   ];
   const cfg = [
     ...T_TANIM.map((x) => ({ ...x, application: 'intra-ui', location_path: '/intra-ui/' })),
     ...T_TANIM.map((x) => ({ ...x, application: 'kisa-ui', location_path: '/kisa-ui/' })),
-    LOC('ORNGXT33', 'kart-test', 'api-svc'),
+    LOC('ORNGXT33', 'kart-test', 'api-svc')
   ];
   const b = by(run(disc, K({ cfg })));
   assert.equal(b['intra-ui'].ag, 'intranet');
@@ -263,7 +274,7 @@ test('SR6 K4: RP kolonlari yalniz SPA ve internet/karisik; digerleri uygulanamaz
   // Yalniz kisa DNS route (ag 'yok'): internet RP'de tanimi da celiski (sessizce kalkmaz).
   assert.deepEqual(
     [b['kisa-ui'].ag, b['kisa-ui'].rp, b['kisa-ui'].agCelisme],
-    ['yok', 'uygulanamaz', true],
+    ['yok', 'uygulanamaz', true]
   );
   assert.equal(b['api-svc'].rp, 'uygulanamaz', 'SPA olmayana RP karari verildi');
   assert.equal(b['api-svc'].agCelisme, undefined);
@@ -286,7 +297,7 @@ test('SR8 ad kalibina UYMAYAN SPA nin proxy tanimi bulunur (isSpaApp suzgeci YOK
   const disc = [A('eski-portal', 'odeme-prod')];
   const cfg = [
     ...PROD_ALL.map(IZ),
-    PRX('ORRVPP02', 'eski-portal-odeme-prod.apps.fw.sirket.invalid'),
+    PRX('ORRVPP02', 'eski-portal-odeme-prod.apps.fw.sirket.invalid')
   ];
   const r = run(disc, K({ cfg }));
   const a = by(r)['eski-portal'];
@@ -302,10 +313,10 @@ test('SR8 ad kalibina UYMAYAN SPA nin proxy tanimi bulunur (isSpaApp suzgeci YOK
           host: 'ORRVPP02',
           name: 'onur',
           server: 'eski-portal-odeme-prod.apps.fw.sirket.invalid:443',
-          scan_date: GUN,
-        },
-      ],
-    }),
+          scan_date: GUN
+        }
+      ]
+    })
   );
   assert.equal(by(r2)['eski-portal'].rp, 'tanimli', 'takma ad upstream server ile cozulmedi');
   const t = rpTanimlari(r2.rpDetay, 'odeme-prod', 'eski-portal');
@@ -325,8 +336,8 @@ test('SR9 yeni PROD dizin kurulumu tanimdir (K3); olcum kaynagi yok; conf yoksa 
       conf_exists: 1,
       conf_name: 'eski-portal-odeme-prod.conf',
       scan_date: GUN,
-      ...o,
-    },
+      ...o
+    }
   ];
   const a = by(run(disc, K({ cfg: PROD_ALL.map(IZ), dir: dir() })))['eski-portal'];
   assert.equal(a.rp, 'tanimli');
@@ -334,7 +345,7 @@ test('SR9 yeni PROD dizin kurulumu tanimdir (K3); olcum kaynagi yok; conf yoksa 
   assert.equal(
     a.rpIstek,
     'kaynak-yok',
-    'olcum kaynagi olmayan tanim "yok" ya da olculemedi sayildi',
+    'olcum kaynagi olmayan tanim "yok" ya da olculemedi sayildi'
   );
   assert.deepEqual(a.rpSorun, ['MISSING_APP']);
   const c = by(run(disc, K({ cfg: PROD_ALL.map(IZ), dir: dir({ conf_exists: 0 }) })))[
@@ -350,7 +361,7 @@ const ESKI = '20260901000000'; // scan_date'ten 30 gun once: tam pencere
 test('SR10 LOADERR (service/env/location NULL) tanimi olculemedi yapar; "yok" DEGIL', () => {
   const trf = [
     LOADERR('ORNGXT33', 'KART-TEST', 'log dosyasi yok: /web_log/kart.log'),
-    TRF('ORNGXT34', 'KART-TEST', '/kart-ui/', { first_seen: ESKI }),
+    TRF('ORNGXT34', 'KART-TEST', '/kart-ui/', { first_seen: ESKI })
   ];
   const a = istekOf(trf);
   assert.equal(a.rpIstek, 'olculemedi', 'okunamayan log "istek yok" a dustu');
@@ -364,7 +375,7 @@ test('SR10 LOADERR (service/env/location NULL) tanimi olculemedi yapar; "yok" DE
   // vhost '*' (betigin tum sunucu hatasi) da ayni host'taki tum tanimlari olculemedi yapar.
   assert.equal(
     istekOf([LOADERR('ORNGXT33', '*', 'tarih hesaplanamadi'), trf[1]]).rpIstek,
-    'olculemedi',
+    'olculemedi'
   );
 });
 
@@ -377,7 +388,7 @@ test('SR11 location bicimi betikle ayni: "^~ /x/" olculur, "= /x" olculemez', ()
   assert.equal(normLoc('@adli'), null);
   const onekli = T_TANIM.map((x) => ({ ...x, location_path: '^~ /kart-ui/' }));
   const trf = ['ORNGXT33', 'ORNGXT34'].map((h) =>
-    TRF(h, 'KART-TEST', '/kart-ui/', { req_7d: 4, req_24h: 1, first_seen: ESKI }),
+    TRF(h, 'KART-TEST', '/kart-ui/', { req_7d: 4, req_24h: 1, first_seen: ESKI })
   );
   const a = istekOf(trf, onekli);
   assert.equal(a.rpIstek, 'var', '"^~" onekli tanim trafikle eslesmedi');
@@ -389,7 +400,7 @@ test('SR11 location bicimi betikle ayni: "^~ /x/" olculur, "= /x" olculemez', ()
 test('SR12 0 istek ancak tam pencerede "yok"; kisa pencere / sampled / first_seen yok -> kismi', () => {
   const iki = (o33, o34 = o33) => [
     TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', o33),
-    TRF('ORNGXT34', 'KART-TEST', '/kart-ui/', o34),
+    TRF('ORNGXT34', 'KART-TEST', '/kart-ui/', o34)
   ];
   const yok = istekOf(iki({ first_seen: ESKI }));
   assert.equal(yok.rpIstek, 'yok');
@@ -420,13 +431,13 @@ test('SR13 istek var: mirror tanimlar TOPLANIR, son istek en yenisi', () => {
     TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', {
       req_7d: 5,
       req_24h: 1,
-      last_seen: '20260930101010',
+      last_seen: '20260930101010'
     }),
     TRF('ORNGXT34', 'KART-TEST', '/kart-ui/', {
       req_7d: 7,
       req_24h: 2,
-      last_seen: '20260930121212',
-    }),
+      last_seen: '20260930121212'
+    })
   ]);
   assert.equal(a.rpIstek, 'var');
   assert.equal(a.rpReq7, 12);
@@ -454,7 +465,7 @@ test('SR15 PROD: eski proxy olculur, olcum kaynagi olmayan yeni dizin tanimi 0 i
   const disc = [A('eski-portal', 'odeme-prod')];
   const cfg = [
     ...PROD_ALL.map(IZ),
-    PRX('ORRVPP01', 'eski-portal-odeme-prod.apps.fw.sirket.invalid'),
+    PRX('ORRVPP01', 'eski-portal-odeme-prod.apps.fw.sirket.invalid')
   ];
   const trf = [TRF('ORRVPP01', 'GLOMO-PROD', '/x/', { first_seen: ESKI })];
   const dir = [
@@ -465,8 +476,8 @@ test('SR15 PROD: eski proxy olculur, olcum kaynagi olmayan yeni dizin tanimi 0 i
       hys_deployed: 1,
       app_deployed: 1,
       conf_exists: 1,
-      scan_date: GUN,
-    },
+      scan_date: GUN
+    }
   ];
   assert.equal(by(run(disc, K({ cfg, trf })))['eski-portal'].rpIstek, 'yok');
   const a = by(run(disc, K({ cfg, trf, dir })))['eski-portal'];
@@ -484,7 +495,7 @@ test('SR16 Dynatrace servisi yok: "servis-yok" (istek yok DEGIL); sorgu dustuyse
       window_days: 7,
       req_total: 0,
       services_total: 0,
-      measured: 1,
+      measured: 1
     },
     {
       namespace: 'kart-test',
@@ -493,15 +504,16 @@ test('SR16 Dynatrace servisi yok: "servis-yok" (istek yok DEGIL); sorgu dustuyse
       window_days: 7,
       req_total: 0,
       services_total: 2,
-      measured: 1,
-    },
+      measured: 1
+    }
   ];
   const b = by(run(T_DISC, K(), { use }));
   assert.equal(b['kart-ui'].istek, 'servis-yok');
   assert.equal(b['bos-ui'].istek, 'yok');
   const r = buildSpaDiscovery(T_DISC, [], null, [], K());
-  for (const a of r.apps)
+  for (const a of r.apps) {
     assert.equal(a.istek, 'olculemedi', 'okunamayan Dynatrace "olcum yok" gorundu');
+  }
   assert.equal(r.rpKapsam.dynatraceOkunamadi, true);
 });
 
@@ -528,7 +540,7 @@ test('SR18 ag: "" TLS yok -> diger, NULL -> bilinmiyor, ikisi birden karisik; ro
     A('null-ui', 'kart-test', { termination: null }),
     A('bos-tls', 'kart-test', { termination: '' }),
     A('cift', 'kart-test'),
-    A('cift', 'kart-test', { cluster: 'orocptest2' }),
+    A('cift', 'kart-test', { cluster: 'orocptest2' })
   ];
   const b = by(buildSpaDiscovery(disc, [], [], [], K()));
   assert.equal(b['null-ui'].ag, 'bilinmiyor');
@@ -545,15 +557,15 @@ test('SR19 ag capraz kontrolu envanterle celisirse UYARIR, ag degerini EZMEZ', (
       namespace_name: 'kart-test',
       route_name: 'kart-ui',
       route_address: 'x',
-      termination_type: 'reencrypt',
+      termination_type: 'reencrypt'
     },
     {
       cluster_name: 'orocptest1',
       namespace_name: 'kart-test',
       route_name: 'bos-ui',
       route_address: 'y',
-      termination_type: 'passthrough',
-    },
+      termination_type: 'passthrough'
+    }
   ];
   const b = by(buildSpaDiscovery(T_DISC, inv, [], [], K()));
   assert.equal(b['kart-ui'].ag, 'internet', 'envanter ag degerini ezdi');
@@ -567,13 +579,13 @@ test('SR19 ag capraz kontrolu envanterle celisirse UYARIR, ag degerini EZMEZ', (
       [{ namespace_name: 'kart-test', route_name: 'd-ui', termination_type: null }],
       [],
       [],
-      K(),
-    ),
+      K()
+    )
   );
   assert.equal(b2['d-ui'].agEnvanter, 'uyumlu');
   assert.equal(
     by(buildSpaDiscovery(T_DISC, [], [], [], K()))['kart-ui'].agEnvanter,
-    'envanterde-yok',
+    'envanterde-yok'
   );
   // AYNI CLUSTER ONCE: baska cluster'daki ayni adli route'un farkli tipi celiski DEGIL.
   const b3 = by(
@@ -584,19 +596,19 @@ test('SR19 ag capraz kontrolu envanterle celisirse UYARIR, ag degerini EZMEZ', (
           cluster_name: 'orocptest2',
           namespace_name: 'kart-test',
           route_name: 'c-ui',
-          termination_type: 'reencrypt',
+          termination_type: 'reencrypt'
         },
         {
           cluster_name: 'orocptest1',
           namespace_name: 'kart-test',
           route_name: 'c-ui',
-          termination_type: 'passthrough',
-        },
+          termination_type: 'passthrough'
+        }
       ],
       [],
       [],
-      K(),
-    ),
+      K()
+    )
   );
   assert.equal(b3['c-ui'].agEnvanter, 'uyumlu', 'baska cluster in satiriyla karsilastirildi');
 });
@@ -606,7 +618,9 @@ test('SR20 internet RP listesi TEK yerden: ORNGXT07 yok, intranet ile kesisim yo
   assert.ok(!RP.all.has('ORNGXT07'), 'ORNGXT07 RP sayildi (kullanici: SAYILMAZ)');
   const intranet = new Set(intranetHosts());
   assert.ok(intranet.size > 0, 'ornek ayarda intranet listesi bos');
-  for (const h of RP.all) assert.ok(!intranet.has(h), `${h} hem internet RP hem intranet`);
+  for (const h of RP.all) {
+    assert.ok(!intranet.has(h), `${h} hem internet RP hem intranet`);
+  }
   const grup = new Set(migrationGroups().flatMap((g) => [...g.oldHosts, ...g.newHosts]));
   assert.deepEqual(new Set(PROD_ALL), grup, 'PROD RP listesi tasima gruplarindan ayristi');
   assert.deepEqual(RP.byEnv.DEV, ['ORNGXD01', 'ORNGXD02']);
@@ -617,7 +631,7 @@ test('SR20 internet RP listesi TEK yerden: ORNGXT07 yok, intranet ile kesisim yo
   const src = read('server/audit/nginx-hosts.cjs');
   assert.ok(
     !/ORRVPP0[1-9]'|ORNGXP4[0-9]'/.test(src),
-    'PROD RP listesi nginx-hosts.cjs e kopyalanmis',
+    'PROD RP listesi nginx-hosts.cjs e kopyalanmis'
   );
 });
 
@@ -642,13 +656,13 @@ test('SR21 yanit butcesi: 10 bin uygulamalik satir listesi 8 MB onbellek sinirin
       req_total: 1234,
       services_total: 2,
       measured: 1,
-      note: '',
+      note: ''
     });
     if (spa) {
       for (const h of ['ORNGXT33', 'ORNGXT34']) {
         cfg.push(LOC(h, ns, app, { location_path: `/${app}/`, include_name: `kart-${app}-${ns}` }));
         trf.push(
-          TRF(h, 'KART-TEST', `/${app}/`, { req_7d: 10, req_24h: 2, last_seen: '20260930101010' }),
+          TRF(h, 'KART-TEST', `/${app}/`, { req_7d: 10, req_24h: 2, last_seen: '20260930101010' })
         );
       }
     }
@@ -658,7 +672,7 @@ test('SR21 yanit butcesi: 10 bin uygulamalik satir listesi 8 MB onbellek sinirin
   assert.equal(
     r.apps.filter((a) => a.rp === 'tanimli').length,
     5000,
-    'fixture tanimlari baglanmadi',
+    'fixture tanimlari baglanmadi'
   );
   // OLCULEN SEY GERCEK HTTP GOVDESI (spaYanitGovdesi): eskiden JSON.stringify(r) olculuyordu,
   // uc noktanin gonderdigi govde degil.
@@ -666,7 +680,7 @@ test('SR21 yanit butcesi: 10 bin uygulamalik satir listesi 8 MB onbellek sinirin
   const mb = govde.length / 1024 / 1024;
   assert.ok(
     mb < 8,
-    `yanit ${mb.toFixed(2)} MB - 8 MB onbellek sinirini asti (tanim listesi satira gomulmus olabilir)`,
+    `yanit ${mb.toFixed(2)} MB - 8 MB onbellek sinirini asti (tanim listesi satira gomulmus olabilir)`
   );
   assert.ok(!('rpDetay' in JSON.parse(JSON.stringify(r))), 'ayrinti haritasi yanita sizdi');
   assert.ok(!('rows' in JSON.parse(govde)), 'route satirlari ?satir=1 olmadan govdeye girdi');
@@ -708,8 +722,8 @@ test('SR21b yanit butcesi GERCEKCI profilde: iki route, uzun FQDN, bes ortam, PR
             signal: 'nginx-start',
             image: `registry.example/${ns}/${app}:1.0.${i}`,
             note: i % 10 === 0 ? 'servis okunamadi: forbidden' : '',
-            match_by: i % 10 === 0 ? 'ad' : 'selector',
-          }),
+            match_by: i % 10 === 0 ? 'ad' : 'selector'
+          })
         );
         inv.push({
           cluster_name: cl,
@@ -717,10 +731,14 @@ test('SR21b yanit butcesi GERCEKCI profilde: iki route, uzun FQDN, bes ortam, PR
           route_name: app + suf,
           route_address: host,
           termination_type: (() => {
-            if (suf) return 'reencrypt';
-            if (i % 13 === 0) return 'edge';
+            if (suf) {
+              return 'reencrypt';
+            }
+            if (i % 13 === 0) {
+              return 'edge';
+            }
             return term;
-          })(),
+          })()
         });
       }
     }
@@ -732,29 +750,31 @@ test('SR21b yanit butcesi GERCEKCI profilde: iki route, uzun FQDN, bes ortam, PR
       req_total: 123456,
       services_total: i % 9 === 0 ? 0 : 3,
       measured: 1,
-      note: i % 11 === 0 ? 'dynatrace timeout' : '',
+      note: i % 11 === 0 ? 'dynatrace timeout' : ''
     });
-    if (!spa) continue;
+    if (!spa) {
+      continue;
+    }
     const ENV = env.toUpperCase();
     for (const h of prod ? PROD_ESKI : RP.byEnv[ENV] || []) {
       cfg.push(
         LOC(h, ns, app, {
           vhost: `KART-${ENV}`,
           env: ENV,
-          status: i % 6 === 0 ? 'BROKEN_INCLUDE' : 'OK',
-        }),
+          status: i % 6 === 0 ? 'BROKEN_INCLUDE' : 'OK'
+        })
       );
       trf.push(
         TRF(h, `KART-${ENV}`, `/${app}/`, {
           req_24h: 20,
           req_7d: 1000,
           hc_24h: 1,
-          last_seen: '20260930101010',
-        }),
+          last_seen: '20260930101010'
+        })
       );
     }
-    if (prod)
-      for (const h of PROD_YENI)
+    if (prod) {
+      for (const h of PROD_YENI) {
         dir.push({
           host: h,
           namespace: ns,
@@ -763,10 +783,14 @@ test('SR21b yanit butcesi GERCEKCI profilde: iki route, uzun FQDN, bes ortam, PR
           app_deployed: i % 4 === 0 ? 0 : 1,
           conf_exists: 1,
           conf_name: `${app}-${ns}.conf`,
-          scan_date: GUN,
+          scan_date: GUN
         });
+      }
+    }
   }
-  for (const h of RP.all) cfg.push(IZ(h));
+  for (const h of RP.all) {
+    cfg.push(IZ(h));
+  }
   const r = buildSpaDiscovery(disc, inv, use, [], K({ cfg, trf, dir }));
   assert.equal(r.apps.length, 10000);
   // Profil gercekten agir mi (yoksa bekci yine kor kalir): PROD'da iki yol, sorunlu tanimlar.
@@ -774,18 +798,18 @@ test('SR21b yanit butcesi GERCEKCI profilde: iki route, uzun FQDN, bes ortam, PR
   assert.ok(prodTanimli.length > 500, 'PROD tanimlari baglanmadi - profil hafif kaldi');
   assert.ok(
     prodTanimli.every((a) => a.rpYol.length === 2),
-    'PROD include + dizin birlikte gelmedi',
+    'PROD include + dizin birlikte gelmedi'
   );
   assert.ok(
     r.apps.some((a) => (a.rpSorun || []).length >= 2),
-    'rpSorun dolu satir yok',
+    'rpSorun dolu satir yok'
   );
   assert.ok(
     r.apps.every((a) => a.hosts.length === 2 && a.clusters.length === 2),
-    'iki route x iki cluster',
+    'iki route x iki cluster'
   );
   const govde = JSON.stringify(
-    spaYanitGovdesi({ ok: true, tableMissing: false, scanDate: GUN, ...r }),
+    spaYanitGovdesi({ ok: true, tableMissing: false, scanDate: GUN, ...r })
   );
   const mb = govde.length / 1024 / 1024;
   assert.ok(mb < 8, `gercekci profilde yanit ${mb.toFixed(2)} MB - 8 MB onbellek sinirini asti`);
@@ -793,7 +817,7 @@ test('SR21b yanit butcesi GERCEKCI profilde: iki route, uzun FQDN, bes ortam, PR
   const ornek = JSON.parse(govde).apps.find((a) => a.spa === 'hayir');
   assert.ok(
     ornek && !('rp' in ornek) && !('rpIstek' in ornek),
-    'varsayilan rp/rpIstek govdeye yazildi',
+    'varsayilan rp/rpIstek govdeye yazildi'
   );
 });
 
@@ -808,25 +832,25 @@ test('SR26 upstream okunamadi / yok / bos: takma adli PROD proxy varken PROD "ta
       host: 'ORRVPP02',
       name: 'onur',
       server: 'eski-portal-odeme-prod.apps.fw.sirket.invalid:443',
-      scan_date: GUN,
-    },
+      scan_date: GUN
+    }
   ];
   assert.equal(
     by(run(disc, K({ cfg, ups })))['eski-portal'].rp,
     'tanimli',
-    'kontrol: upstream okundu',
+    'kontrol: upstream okundu'
   );
   for (const [ad, kaynak, neden] of [
     ['okunamadi', K({ cfg, ups: null, tablolar: { ups: 'okunamadi' } }), 'okunamadi:upstream'],
     ['tablo yok', K({ cfg, ups: null, tablolar: { ups: 'yok' } }), 'tablo-yok:upstream'],
-    ['bos (is kosmadi / adi icermiyor)', K({ cfg, ups: [] }), 'hedef-cozulemedi'],
+    ['bos (is kosmadi / adi icermiyor)', K({ cfg, ups: [] }), 'hedef-cozulemedi']
   ]) {
     const r = run(disc, kaynak);
     const a = by(r)['eski-portal'];
     assert.equal(
       a.rp,
       'olculemedi',
-      `upstream ${ad}: takma adin hedefi bilinmezken tanimsiz dendi`,
+      `upstream ${ad}: takma adin hedefi bilinmezken tanimsiz dendi`
     );
     assert.equal(a.rpNeden, neden, `upstream ${ad}`);
     assert.equal(r.rpKapsam.hedefCozulemeyen.PROD, 1, `upstream ${ad}: kapsamda sayilmadi`);
@@ -837,7 +861,7 @@ test('SR26 upstream okunamadi / yok / bos: takma adli PROD proxy varken PROD "ta
   // Baska ortamin cozulemeyen takma adi bu ortamin kararini etkilemez.
   const testte = run(
     [A('bos-ui', 'kart-test')],
-    K({ cfg: [...RP.byEnv.TEST.map(IZ), PRX('ORRVPP02', 'onur')] }),
+    K({ cfg: [...RP.byEnv.TEST.map(IZ), PRX('ORRVPP02', 'onur')] })
   );
   assert.equal(by(testte)['bos-ui'].rp, 'tanimsiz');
 });
@@ -847,7 +871,7 @@ test('SR28 paylasilan adres / ad carpismasi: tanim uygulamaya AYRILAMAZ - "kesin
   const host = 'online.ornekbanka.invalid';
   const disc = [
     A('hesap-ui', 'online-prod', { host, route: 'hesap' }),
-    A('kart-ui', 'online-prod', { host, route: 'kart' }),
+    A('kart-ui', 'online-prod', { host, route: 'kart' })
   ];
   const cfg = [...PROD_ALL.map(IZ), PRX('ORRVPP07', host, { location_path: '/hesap/' })];
   const trf = [TRF('ORRVPP07', 'GLOMO-PROD', '/hesap/', { req_7d: 900, req_24h: 100 })];
@@ -857,7 +881,7 @@ test('SR28 paylasilan adres / ad carpismasi: tanim uygulamaya AYRILAMAZ - "kesin
     assert.equal(
       b[ad].rpIstek,
       'ayrilamaz',
-      `${ad}: paylasilan tanimin trafigi bu uygulamaya yazildi`,
+      `${ad}: paylasilan tanimin trafigi bu uygulamaya yazildi`
     );
     assert.equal(b[ad].rpReq7, undefined, `${ad}: ayrilamayan trafik satira yazildi`);
   }
@@ -866,30 +890,30 @@ test('SR28 paylasilan adres / ad carpismasi: tanim uygulamaya AYRILAMAZ - "kesin
     run(
       [
         A('mavi', 'online-prod', { host, route: 'web' }),
-        A('yesil', 'online-prod', { host, route: 'web' }),
+        A('yesil', 'online-prod', { host, route: 'web' })
       ],
-      K({ cfg, trf }),
-    ),
+      K({ cfg, trf })
+    )
   );
   assert.equal(bg.mavi.rpEsles, undefined, 'ayni route un is yukleri paylasimli sayildi');
   assert.equal(bg.mavi.rpIstek, 'var');
   // P3: genel DNS etiketi ('mobil') kesifte OLMAYAN yabanci hedefe ('mobil.vendor-cdn.net') baglanmaz.
   const disc3 = [
     A('mobil-web', 'mobil-prod', { host: 'mobil.sirket.invalid' }),
-    A('kart-mobil', 'kart-prod', { host: 'mobil.kart.invalid' }),
+    A('kart-mobil', 'kart-prod', { host: 'mobil.kart.invalid' })
   ];
   const b3 = by(
-    run(disc3, K({ cfg: [...PROD_ALL.map(IZ), PRX('ORRVPP07', 'mobil.vendor-cdn.net')] })),
+    run(disc3, K({ cfg: [...PROD_ALL.map(IZ), PRX('ORRVPP07', 'mobil.vendor-cdn.net')] }))
   );
   assert.equal(b3['mobil-web'].rp, 'tanimsiz', 'genel etiket yabanci hedefle eslesti');
   assert.equal(b3['kart-mobil'].rp, 'tanimsiz');
   // P9: '<app>-<ns>' bolme carpismasi (odeme-ui + kart-prod = odeme + ui-kart-prod) -> belirsiz.
   const disc9 = [
     A('odeme-ui', 'kart-prod', { host: 'odeme.sirket.invalid' }),
-    A('odeme', 'ui-kart-prod', { host: 'odeme2.sirket.invalid' }),
+    A('odeme', 'ui-kart-prod', { host: 'odeme2.sirket.invalid' })
   ];
   const b9 = byNs(
-    run(disc9, K({ cfg: [...PROD_ALL.map(IZ), PRX('ORRVPP07', 'odeme-ui-kart-prod')] })),
+    run(disc9, K({ cfg: [...PROD_ALL.map(IZ), PRX('ORRVPP07', 'odeme-ui-kart-prod')] }))
   );
   for (const k of ['kart-prod/odeme-ui', 'ui-kart-prod/odeme']) {
     assert.equal(b9[k].rpEsles, 'belirsiz', `${k}: ad carpismasi kesin baglandi`);
@@ -899,21 +923,21 @@ test('SR28 paylasilan adres / ad carpismasi: tanim uygulamaya AYRILAMAZ - "kesin
   const hostT = 'online.sirket.invalid';
   const discT = [
     A('hesap-ui', 'online-test', { host: hostT, route: 'hesap' }),
-    A('kart-ui', 'online-test', { host: hostT, route: 'kart' }),
+    A('kart-ui', 'online-test', { host: hostT, route: 'kart' })
   ];
   const cfgT = [
     LOC('ORNGXT33', 'online-test', 'hesap-ui'),
-    PRX('ORNGXT34', hostT, { vhost: 'ONLINE-TEST', env: 'TEST', location_path: '/online/' }),
+    PRX('ORNGXT34', hostT, { vhost: 'ONLINE-TEST', env: 'TEST', location_path: '/online/' })
   ];
   const trfT = [
     TRF('ORNGXT33', 'KART-TEST', '/hesap-ui/', { first_seen: ESKI }),
-    TRF('ORNGXT34', 'ONLINE-TEST', '/online/', { req_7d: 50, first_seen: ESKI }),
+    TRF('ORNGXT34', 'ONLINE-TEST', '/online/', { req_7d: 50, first_seen: ESKI })
   ];
   const bT = by(run(discT, K({ cfg: cfgT, trf: trfT })));
   assert.equal(
     bT['hesap-ui'].rpIstek,
     'kismi',
-    'kendi tanimi 0 + ayrilamayan tanim varken "yok" dendi',
+    'kendi tanimi 0 + ayrilamayan tanim varken "yok" dendi'
   );
   assert.deepEqual(bT['hesap-ui'].rpIstekNeden, ['ayrilamaz']);
   assert.equal(bT['kart-ui'].rpIstek, 'ayrilamaz');
@@ -935,19 +959,19 @@ test('SR29 ortamin bir RP sunucusu TARANMAMISKEN 0 istek "yok" DEGIL: kismi + ho
   assert.equal(
     p6b.rpIstek,
     'kismi',
-    'baska tasima grubunda 0 istek + Ankara taranmadi: "yok" dendi',
+    'baska tasima grubunda 0 istek + Ankara taranmadi: "yok" dendi'
   );
   // Kontrol: Ankara taranmis ve orada da tanim yok -> "yok".
   const tam = kos(
     [...PROD_ALL.map(IZ), PRX('ORRVPP07', hedef)],
-    [TRF('ORRVPP07', 'GLOMO-PROD', '/x/')],
+    [TRF('ORRVPP07', 'GLOMO-PROD', '/x/')]
   );
   assert.equal(tam.rpIstek, 'yok');
   assert.equal(tam.rpIstekNeden, undefined);
   // Istek GORULDUYSE taranmayan host "var"i dusurmez.
   const var_ = kos(
     [...ankarasiz, PRX('ORRVPP07', hedef)],
-    [TRF('ORRVPP07', 'GLOMO-PROD', '/x/', { req_7d: 3 })],
+    [TRF('ORRVPP07', 'GLOMO-PROD', '/x/', { req_7d: 3 })]
   );
   assert.equal(var_.rpIstek, 'var');
   // P7: TEST - T33 tanimli ve 0 istek; T34 taranmadi.
@@ -956,9 +980,9 @@ test('SR29 ortamin bir RP sunucusu TARANMAMISKEN 0 istek "yok" DEGIL: kismi + ho
       [A('kart-ui', 'kart-test')],
       K({
         cfg: [LOC('ORNGXT33', 'kart-test', 'kart-ui')],
-        trf: [TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', { first_seen: ESKI })],
-      }),
-    ),
+        trf: [TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', { first_seen: ESKI })]
+      })
+    )
   )['kart-ui'];
   assert.equal(p7.rpIstek, 'kismi', 'T34 taranmamisken "istek yok" dendi');
   assert.deepEqual(p7.rpIstekNeden, ['host-taranmadi']);
@@ -968,7 +992,7 @@ test('SR30 ayni adli uygulama iki namespace te + flat LOC: hicbir aday "tanimsiz
   // Analyzer flat duzende ns='' ve app=stem yazar; adin birden cok namespace'te olmasi gercekci.
   const disc = [
     A('kampanya', 'a-test', { host: 'kampanya.a.sirket.invalid' }),
-    A('kampanya', 'b-test', { host: 'kampanya.b.sirket.invalid' }),
+    A('kampanya', 'b-test', { host: 'kampanya.b.sirket.invalid' })
   ];
   const flat = LOC('ORNGXT33', '', 'kampanya', { status: 'NAME_MISMATCH' });
   const r = run(disc, K({ cfg: [...RP.byEnv.TEST.map(IZ), flat] }));
@@ -988,8 +1012,8 @@ test('SR30 ayni adli uygulama iki namespace te + flat LOC: hicbir aday "tanimsiz
   const ad = by(
     run(
       [A('kart-ui', 'kart-test')],
-      K({ cfg: [IZ('ORNGXT34'), LOC('ORNGXT33', '', 'kart-ui-kart-test')] }),
-    ),
+      K({ cfg: [IZ('ORNGXT34'), LOC('ORNGXT33', '', 'kart-ui-kart-test')] })
+    )
   )['kart-ui'];
   assert.equal(ad.rp, 'tanimli');
   assert.equal(ad.rpEsles, 'ad');
@@ -1003,22 +1027,22 @@ test('SR31 "-prod" eki YALNIZ PROD RP de denenir: TEST RP deki ciplak ad PROD uy
       namespace_name: 'kart-prod',
       route_name: 'kart-ui-app-v1',
       route_address: 'kart-ui-app-v1-kart-prod.apps.fw.sirket.invalid',
-      termination_type: 'passthrough',
+      termination_type: 'passthrough'
     },
     {
       cluster_name: 'orocptest1',
       namespace_name: 'kart-test',
       route_name: 'kart-ui-app-v1',
       route_address: 'kart-ui-app-v1-kart-test.apps-t.fw.sirket.invalid',
-      termination_type: 'passthrough',
-    },
+      termination_type: 'passthrough'
+    }
   ];
   const tam = [...PROD_ALL.map(IZ), ...RP.byEnv.TEST.map(IZ)];
   const testRp = PRX('ORNGXT33', 'kart-ui-app-v1-kart', { vhost: 'KART-TEST', env: 'TEST' });
   // Iki kapi: kesif indeksi (envantersiz) ve resolveTarget'in kendi '-prod' denemesi (envanterli).
   for (const [ad, ek] of [
     ['envantersiz', {}],
-    ['envanterli (resolveTarget yolu)', { inv }],
+    ['envanterli (resolveTarget yolu)', { inv }]
   ]) {
     const p = byNs(run(disc, K({ cfg: [...tam, testRp] }), ek))['kart-prod/kart-ui-app-v1'];
     assert.equal(p.rp, 'tanimsiz', `${ad}: TEST RP deki tanim PROD uygulamasina baglandi`);
@@ -1042,12 +1066,12 @@ test('SR32 dizin tablosu config ten FARKLI gunden: yeni PROD taranmis sayilmaz, 
       app_deployed: 1,
       conf_exists: 1,
       conf_name: 'baska-baska-prod.conf',
-      scan_date: g,
+      scan_date: g
     }));
   // Kontrol: ayni gun -> 24 PROD host da taranmis -> tanimsiz.
   assert.equal(
     by(run(disc, K({ cfg: eskiProd, dir: dirSatir(GUN) })))['yeni-app-v1'].rp,
-    'tanimsiz',
+    'tanimsiz'
   );
   // Limitli kosu config'i bugune tasidi, dizin tablosu 2026-09-20'de kaldi.
   const r = run(disc, K({ cfg: eskiProd, dir: dirSatir('2026-09-20') }));
@@ -1060,7 +1084,7 @@ test('SR32 dizin tablosu config ten FARKLI gunden: yeni PROD taranmis sayilmaz, 
   assert.deepEqual(
     new Set(r.rpKapsam.taranmayan.PROD),
     RP.prodNew,
-    'eski gunun dizin satirlari yeni PROD u taranmis saydirdi',
+    'eski gunun dizin satirlari yeni PROD u taranmis saydirdi'
   );
   // Eski gunun dizin TANIMI yine gosterilir (bilinen en son durum; tanimli bir kanittir).
   assert.equal(by(r).baska.rp, 'tanimli');
@@ -1070,7 +1094,7 @@ test('SR32 dizin tablosu config ten FARKLI gunden: yeni PROD taranmis sayilmaz, 
 test('SR33 Dynatrace cluster lari TOPLANIR: pasif cluster in 0 i "istek yok" yapmaz; sira onemsiz', () => {
   const disc = [
     A('odeme-ui-app-v1', 'odeme-prod'),
-    A('odeme-ui-app-v1', 'odeme-prod', { cluster: 'orocpprod2' }),
+    A('odeme-ui-app-v1', 'odeme-prod', { cluster: 'orocpprod2' })
   ];
   const U = (cluster, o = {}) => ({
     cluster,
@@ -1082,18 +1106,18 @@ test('SR33 Dynatrace cluster lari TOPLANIR: pasif cluster in 0 i "istek yok" yap
     services_total: 2,
     measured: 1,
     note: null,
-    ...o,
+    ...o
   });
   const kos = (use) => by(run(disc, K(), { use }))['odeme-ui-app-v1'];
   for (const use of [
     [U('orocpprod1'), U('orocpprod2', { req_total: 900 })],
-    [U('orocpprod2', { req_total: 900 }), U('orocpprod1')],
+    [U('orocpprod2', { req_total: 900 }), U('orocpprod1')]
   ]) {
     const a = kos(use);
     assert.equal(
       a.istek,
       'var',
-      `aktif/pasif: pasif cluster in 0 i secildi (${use[0].cluster} once)`,
+      `aktif/pasif: pasif cluster in 0 i secildi (${use[0].cluster} once)`
     );
     assert.equal(a.reqShown, 900);
   }
@@ -1102,7 +1126,7 @@ test('SR33 Dynatrace cluster lari TOPLANIR: pasif cluster in 0 i "istek yok" yap
   assert.equal(yarim.usage.olcum, '1/2');
   assert.equal(
     kos([U('orocpprod1', { services_total: 0 }), U('orocpprod2', { services_total: 0 })]).istek,
-    'servis-yok',
+    'servis-yok'
   );
   assert.equal(kos([U('orocpprod1'), U('orocpprod2')]).istek, 'yok');
   // Ayni cluster in ESKI gunu yeni gununu ezmez (sira ne olursa olsun).
@@ -1110,17 +1134,17 @@ test('SR33 Dynatrace cluster lari TOPLANIR: pasif cluster in 0 i "istek yok" yap
     kos([
       U('orocpprod1', { req_total: 5, scan_date: '2026-09-28' }),
       U('orocpprod1'),
-      U('orocpprod2'),
+      U('orocpprod2')
     ]).istek,
-    'yok',
+    'yok'
   );
   assert.equal(
     kos([
       U('orocpprod1'),
       U('orocpprod1', { req_total: 5, scan_date: '2026-09-28' }),
-      U('orocpprod2'),
+      U('orocpprod2')
     ]).istek,
-    'yok',
+    'yok'
   );
 });
 
@@ -1132,7 +1156,7 @@ test('SR38 YALNIZ baska ortamin RP sinde tanimli: KENDI ortaminda tanimsiz/olcul
   // sayilsin (ortamin RP hostlari taranmamissa 'olculemedi'), baska ortamdaki tanim uyari.
   const disc = [A('kart-ui', 'kart-test')];
   const prodRp = PRX('ORRVPP07', 'kart-ui-kart-test.apps-t.fw.sirket.invalid', {
-    status: 'NON_PROD_TARGET',
+    status: 'NON_PROD_TARGET'
   });
   const tam = [...RP.byEnv.TEST.map(IZ), prodRp];
   const r = run(disc, K({ cfg: tam }));
@@ -1153,7 +1177,7 @@ test('SR38 YALNIZ baska ortamin RP sinde tanimli: KENDI ortaminda tanimsiz/olcul
   assert.equal(
     b.rp,
     'olculemedi',
-    'T34 taranmamisken ortam disi tanimli uygulamaya tanimsiz dendi',
+    'T34 taranmamisken ortam disi tanimli uygulamaya tanimsiz dendi'
   );
   assert.equal(b.rpNeden, 'host-taranmadi');
   assert.deepEqual(b.rpSorun, ['ORTAM_DISI']);
@@ -1165,10 +1189,10 @@ test('SR38 YALNIZ baska ortamin RP sinde tanimli: KENDI ortaminda tanimsiz/olcul
         cfg: [
           ...PROD_ALL.map(IZ),
           ...RP.byEnv.TEST.map(IZ),
-          LOC('ORNGXT33', 'odeme-prod', 'odeme-ui'),
-        ],
-      }),
-    ),
+          LOC('ORNGXT33', 'odeme-prod', 'odeme-ui')
+        ]
+      })
+    )
   )['odeme-ui'];
   assert.equal(p.rp, 'tanimsiz');
   assert.deepEqual(p.rpOrtamDisi, ['TEST']);
@@ -1176,15 +1200,15 @@ test('SR38 YALNIZ baska ortamin RP sinde tanimli: KENDI ortaminda tanimsiz/olcul
   const e = by(
     run(
       [A('edu-ui', 'kart-edu')],
-      K({ cfg: [...RP.byEnv.TEST.map(IZ), LOC('ORNGXT33', 'kart-edu', 'edu-ui')] }),
-    ),
+      K({ cfg: [...RP.byEnv.TEST.map(IZ), LOC('ORNGXT33', 'kart-edu', 'edu-ui')] })
+    )
   )['edu-ui'];
   assert.equal(e.rp, 'kapsam-disi');
   assert.equal(e.rpNeden, 'rp-listesi-yok');
   assert.deepEqual(e.rpSorun, ['ORTAM_DISI']);
   // Ortamsiz namespace: kendi ortami bilinmez, tanim 'tanimli' kalir ve ORTAM_DISI yazilmaz.
   const o = by(
-    run([A('ortamsiz-ui', 'kart')], K({ cfg: [LOC('ORNGXT33', 'kart', 'ortamsiz-ui')] })),
+    run([A('ortamsiz-ui', 'kart')], K({ cfg: [LOC('ORNGXT33', 'kart', 'ortamsiz-ui')] }))
   )['ortamsiz-ui'];
   assert.equal(o.rp, 'tanimli');
   assert.equal(o.rpSorun, undefined);
@@ -1195,7 +1219,7 @@ test('SR38 YALNIZ baska ortamin RP sinde tanimli: KENDI ortaminda tanimsiz/olcul
 // (ORRVPP07) test adresine proxy'si 900 istek aliyor.
 const K3_DISC = [A('kart-ui', 'kart-test')];
 const K3_PRX = PRX('ORRVPP07', 'kart-ui-kart-test.apps-t.fw.sirket.invalid', {
-  status: 'NON_PROD_TARGET',
+  status: 'NON_PROD_TARGET'
 });
 const K3_CFG = [...RP.byEnv.TEST.map(IZ), LOC('ORNGXT33', 'kart-test', 'kart-ui'), K3_PRX];
 const K3_KENDI0 = TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', { first_seen: ESKI });
@@ -1205,7 +1229,7 @@ const K3_DISI900 = TRF('ORRVPP07', 'GLOMO-PROD', '/x/', {
   req_7d: 900,
   req_24h: 90,
   last_seen: '20260930235959',
-  first_seen: '20260929000000',
+  first_seen: '20260929000000'
 });
 const k3 = (trf, cfg = K3_CFG) => by(run(K3_DISC, K({ cfg, trf })))['kart-ui'];
 
@@ -1228,7 +1252,7 @@ test('SR39 karisik durum (K3): karar ve sayilar YALNIZ kendi ortamindan; baska o
   assert.equal(
     a.rpIstek,
     'yok',
-    'baska ortamin istegi kendi ortaminin kararina girdi (eski toplama)',
+    'baska ortamin istegi kendi ortaminin kararina girdi (eski toplama)'
   );
   assert.equal(a.rpIstekNeden, undefined);
   assert.equal(a.rpReq7, 0, 'baska ortamin istegi kendi sayisina eklendi');
@@ -1243,8 +1267,8 @@ test('SR39 karisik durum (K3): karar ve sayilar YALNIZ kendi ortamindan; baska o
     t.map((d) => [d.env, d.trafik?.req7]),
     [
       ['PROD', 900],
-      ['TEST', 0],
-    ],
+      ['TEST', 0]
+    ]
   );
   assert.equal(rr.appSummary.spaRpIstek.yok, 1, 'ozet "istek yok" kirilimi K3 ile tutarsiz');
   assert.equal(rr.appSummary.spaRpIstek.var, undefined);
@@ -1257,7 +1281,7 @@ test('SR39 karisik durum (K3): karar ve sayilar YALNIZ kendi ortamindan; baska o
   // Kendi penceresi kisa (0, 2 gun): 'kismi' kalir; 900 kismi'yi 'var'a CEVIRMEZ.
   const k = k3([
     TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', { first_seen: '20260929000000' }),
-    K3_DISI900,
+    K3_DISI900
   ]);
   assert.equal(k.rpIstek, 'kismi');
   assert.deepEqual(k.rpIstekNeden, ['pencere']);
@@ -1276,7 +1300,7 @@ test('SR39 karisik durum (K3): karar ve sayilar YALNIZ kendi ortamindan; baska o
   // Baska ortamin olculmus 0'i bilgi olarak YAZILMAZ (kisa pencerede "7 gunde yok" degil).
   const sifir = k3([
     K3_KENDI0,
-    TRF('ORRVPP07', 'GLOMO-PROD', '/x/', { first_seen: '20260930000000' }),
+    TRF('ORRVPP07', 'GLOMO-PROD', '/x/', { first_seen: '20260930000000' })
   ]);
   assert.equal(sifir.rpReq7Disi, undefined, 'baska ortamin (alt sinir) 0 i bilgi olarak yazildi');
 });
@@ -1299,7 +1323,7 @@ const HTRF = (host, vhost, o = {}) => ({
   error: null,
   first_seen: ESKI,
   scan_date: GUN,
-  ...o,
+  ...o
 });
 /** HLOADERR: sayilar NULL, error dolu; vhost '*' KULLANILMAZ. */
 const HERR = (host, vhost, msg) => ({
@@ -1308,7 +1332,7 @@ const HERR = (host, vhost, msg) => ({
   req_7d: null,
   hc_24h: null,
   first_seen: null,
-  error: msg,
+  error: msg
 });
 const HKOVA = (host, loc, req7) => ({ ...HTRF(host, '_'), location: loc, req_7d: req7 });
 const DIZIN = (host, ns, app, o = {}) => ({
@@ -1320,7 +1344,7 @@ const DIZIN = (host, ns, app, o = {}) => ({
   conf_exists: 1,
   conf_name: `${app}-${ns}.conf`,
   scan_date: GUN,
-  ...o,
+  ...o
 });
 const YP_APP = 'odeme-ui-app-v1';
 const YP_NS = 'odeme-prod';
@@ -1332,15 +1356,15 @@ const ypKos = (trf, o = {}) => {
       cfg: [...PROD_ALL.map(IZ), ...(o.cfg || [])],
       dir: o.dir || [DIZIN('ORNGXP40', YP_NS, YP_APP)],
       trf,
-      ...(o.k || {}),
-    }),
+      ...(o.k || {})
+    })
   );
   return { r, a: by(r)[YP_APP], t: rpTanimlari(r.rpDetay, YP_NS, YP_APP) };
 };
 
 test('SR40 dizin tanimi host kipi satirina baglanir: vhost=<app>-<ns> (harf duyarsiz), istek var / gercek 0', () => {
   const v = ypKos([
-    HTRF('ORNGXP40', YP_VH, { req_7d: 120, req_24h: 12, hc_24h: 3, last_seen: '20260930101010' }),
+    HTRF('ORNGXP40', YP_VH, { req_7d: 120, req_24h: 12, hc_24h: 3, last_seen: '20260930101010' })
   ]);
   assert.equal(v.a.rp, 'tanimli');
   assert.deepEqual(v.a.rpYol, ['dizin']);
@@ -1360,16 +1384,16 @@ test('SR40 dizin tanimi host kipi satirina baglanir: vhost=<app>-<ns> (harf duya
   // Diskteki harf (Odeme-UI...) eslesmeyi bozmaz.
   assert.equal(
     ypKos([HTRF('ORNGXP40', 'Odeme-UI-App-V1-Odeme-Prod', { req_7d: 4 })]).a.rpIstek,
-    'var',
+    'var'
   );
   // Yedek aday conf_name govdesi: conf.d ve application-confs ayni adla yazilir.
   const yedek = ypKos([HTRF('ORNGXP40', `${YP_VH}-2`, { req_7d: 7 })], {
-    dir: [DIZIN('ORNGXP40', YP_NS, YP_APP, { conf_name: `${YP_VH}-2.conf` })],
+    dir: [DIZIN('ORNGXP40', YP_NS, YP_APP, { conf_name: `${YP_VH}-2.conf` })]
   });
   assert.equal(yedek.a.rpIstek, 'var', 'conf_name govdesi denenmedi');
   // ek-prod ile baglanan dizin satiri (ns '-prod'suz): vhost dizin satirinin KENDI ns'iyle.
   const ek = ypKos([HTRF('ORNGXP40', `${YP_APP}-odeme`, { req_7d: 9 })], {
-    dir: [DIZIN('ORNGXP40', 'odeme', YP_APP)],
+    dir: [DIZIN('ORNGXP40', 'odeme', YP_APP)]
   });
   assert.equal(ek.a.rpEsles, 'ek-prod');
   assert.equal(ek.a.rpIstek, 'var');
@@ -1396,18 +1420,18 @@ test('SR41 host kipinde eslesme YOKSA olculemedi (0 DEGIL): satir yok / host kip
     [
       'sunucuda yalniz location kipi satiri',
       [TRF('ORNGXP40', 'GLOMO-PROD', '/glomo/'), baska],
-      'host-kipi-yok',
+      'host-kipi-yok'
     ],
     [
       'HLOADERR (access_log off)',
       [HERR('ORNGXP40', YP_VH, 'access_log off - vhost loglamiyor'), baska],
-      'log',
+      'log'
     ],
     [
       'HOST|* tarih hatasi olcumu ezer',
       [HTRF('ORNGXP40', YP_VH, { req_7d: 5 }), LOADERR('ORNGXP40', '*', 'tarih hesaplanamadi')],
-      'log',
-    ],
+      'log'
+    ]
   ]) {
     const { a, t } = ypKos(trf);
     assert.equal(a.rpIstek, 'olculemedi', `${ad}: olculemeyen dizin tanimi "${a.rpIstek}"`);
@@ -1423,9 +1447,9 @@ test('SR41 host kipinde eslesme YOKSA olculemedi (0 DEGIL): satir yok / host kip
   const ayri = ypKos(
     [
       TRF('ORNGXP40', 'GLOMO-PROD', '/odeme/', { req_7d: 2 }),
-      HERR('ORNGXP40', 'GLOMO-PROD', 'ayni adli host kipi hatasi'),
+      HERR('ORNGXP40', 'GLOMO-PROD', 'ayni adli host kipi hatasi')
     ],
-    { cfg: [loc], dir: [] },
+    { cfg: [loc], dir: [] }
   );
   assert.equal(ayri.a.rpIstek, 'var', 'host kipi hatasi location kipi olcumunu dusurdu');
   // Trafik tablosu okunamadi: dizin tanimi olculemedi ('kaynak-yok' DEGIL - kaynak var olabilir).
@@ -1450,7 +1474,7 @@ test('SR42 kova (eslesmeyen Host / IP / alansiz) uygulamaya EKLENMEZ ama o sunuc
   // Istek varsa kova "var"i dusurmez.
   assert.equal(
     ypKos([HTRF('ORNGXP40', YP_VH, { req_7d: 3 }), HKOVA('ORNGXP40', '@_', 31)]).a.rpIstek,
-    'var',
+    'var'
   );
   // Kova bir uygulamanin vhost'u sayilmaz ('_' adli dizin satiri yok sayilir).
   const kovaApp = ypKos([HKOVA('ORNGXP40', '@_', 31)]);
@@ -1463,7 +1487,7 @@ test('SR43 eski analyzer (hicbir yerde "@" satiri yok): dizin tanimi kaynak-yok 
   assert.equal(
     eski.a.rpIstek,
     'kaynak-yok',
-    'host kipi hic yokken dizin tanimi olculemedi/yok oldu',
+    'host kipi hic yokken dizin tanimi olculemedi/yok oldu'
   );
   assert.equal(eski.t[0].trafik, null);
   assert.equal(eski.r.rpKapsam.hostKipi, false);
@@ -1484,14 +1508,14 @@ test('SR43 eski analyzer (hicbir yerde "@" satiri yok): dizin tanimi kaynak-yok 
   const loc = LOC('ORNGXP40', YP_NS, YP_APP, { vhost: 'GLOMO-PROD', location_path: '/odeme/' });
   const s = ypKos([TRF('ORNGXP40', 'GLOMO-PROD', '/odeme/', { req_7d: 6 })], {
     cfg: [loc],
-    dir: [],
+    dir: []
   });
   assert.deepEqual(s.a.rpYol, ['include']);
   assert.equal(s.a.rpIstek, 'var', 'yeni PROD servis vhost u olculmuyor');
   // Eski PROD proxy + yeni PROD dizin, ikisi de olculmus 0 (tam pencere): artik "yok"
   // (eskiden dizin kaynak-yok oldugu icin hep 'kismi' idi - SR15).
   const iki = ypKos([TRF('ORRVPP01', 'GLOMO-PROD', '/x/'), HTRF('ORNGXP40', YP_VH)], {
-    cfg: [PRX('ORRVPP01', `${YP_VH}.apps.fw.sirket.invalid`)],
+    cfg: [PRX('ORRVPP01', `${YP_VH}.apps.fw.sirket.invalid`)]
   });
   assert.deepEqual(iki.a.rpYol, ['dizin', 'proxy']);
   assert.equal(iki.a.rpIstek, 'yok');
@@ -1501,13 +1525,13 @@ test('SR43 eski analyzer (hicbir yerde "@" satiri yok): dizin tanimi kaynak-yok 
     ypKos(
       [
         TRF('ORRVPP01', 'GLOMO-PROD', '/x/'),
-        HERR('ORNGXP40', YP_VH, 'log dosyasi yok: /web_log/spa-prod-bmw-nginx.log'),
+        HERR('ORNGXP40', YP_VH, 'log dosyasi yok: /web_log/spa-prod-bmw-nginx.log')
       ],
       {
-        cfg: [PRX('ORRVPP01', `${YP_VH}.apps.fw.sirket.invalid`)],
-      },
+        cfg: [PRX('ORRVPP01', `${YP_VH}.apps.fw.sirket.invalid`)]
+      }
     ).a.rpIstek,
-    'olculemedi',
+    'olculemedi'
   );
 });
 
@@ -1526,10 +1550,10 @@ test('SR45 conf_name yedegi BASKA uygulamanin vhost unu baglamaz: yalniz <app>-<
       'kart-ui dizini de var',
       [
         DIZIN(H, 'odeme-prod', 'kart-ui'),
-        DIZIN(H, 'odeme-prod', 'ui', { conf_name: 'kart-ui-odeme-prod.conf' }),
-      ],
+        DIZIN(H, 'odeme-prod', 'ui', { conf_name: 'kart-ui-odeme-prod.conf' })
+      ]
     ],
-    ['yalniz ui dizini', [DIZIN(H, 'odeme-prod', 'ui', { conf_name: 'kart-ui-odeme-prod.conf' })]],
+    ['yalniz ui dizini', [DIZIN(H, 'odeme-prod', 'ui', { conf_name: 'kart-ui-odeme-prod.conf' })]]
   ]) {
     const r = run(disc, K({ cfg: PROD_ALL.map(IZ), dir, trf: kartTrf }));
     const ui = by(r).ui;
@@ -1542,21 +1566,21 @@ test('SR45 conf_name yedegi BASKA uygulamanin vhost unu baglamaz: yalniz <app>-<
   assert.equal(
     kos([DIZIN(H, 'odeme-prod', 'kart-ui'), DIZIN(H, 'odeme-prod', 'ui')], kartTrf)['kart-ui']
       .rpReq7,
-    500,
+    500
   );
   // '-N' yedegi BASKA bir dizin satirinin '<app>-<ns>'i ise aday degil (o ad onun vhost'u).
   const nKos = (dir) =>
     byNs(
       run(
         [A('x', 'y-prod'), A('x', 'y-prod-2')],
-        K({ cfg: PROD_ALL.map(IZ), dir, trf: [HTRF(H, 'x-y-prod-2', { req_7d: 5 })] }),
-      ),
+        K({ cfg: PROD_ALL.map(IZ), dir, trf: [HTRF(H, 'x-y-prod-2', { req_7d: 5 })] })
+      )
     )['y-prod/x'];
   const ekli = DIZIN(H, 'y-prod', 'x', { conf_name: 'x-y-prod-2.conf' });
   assert.equal(
     nKos([ekli, DIZIN(H, 'y-prod-2', 'x')]).rpIstek,
     'olculemedi',
-    "'-N' adi baska dizin satirinin vhost'u iken baglandi",
+    "'-N' adi baska dizin satirinin vhost'u iken baglandi"
   );
   // Ayni ad baska bir dizin satirina ait DEGILSE '-N' yedegi gecerli (SR40 ile ayni kural).
   assert.equal(nKos([ekli]).rpIstek, 'var');
@@ -1569,8 +1593,8 @@ test('SR46 ayni conf.d adina iki dizin satiri (<app>-<ns> bolme carpismasi): tra
   const r = by(
     run(
       [A('kart-ui', 'x-prod'), A('kart', 'ui-x-prod')],
-      K({ cfg: PROD_ALL.map(IZ), dir: iki, trf }),
-    ),
+      K({ cfg: PROD_ALL.map(IZ), dir: iki, trf })
+    )
   );
   for (const app of ['kart-ui', 'kart']) {
     assert.equal(r[app].rp, 'tanimli', app);
@@ -1585,7 +1609,7 @@ test('SR46 ayni conf.d adina iki dizin satiri (<app>-<ns> bolme carpismasi): tra
   assert.equal(tek.rpIstek, 'ayrilamaz');
   // Carpisma yoksa kesin ve 'var'.
   const yalniz = by(
-    run([A('kart-ui', 'x-prod')], K({ cfg: PROD_ALL.map(IZ), dir: iki.slice(0, 1), trf })),
+    run([A('kart-ui', 'x-prod')], K({ cfg: PROD_ALL.map(IZ), dir: iki.slice(0, 1), trf }))
   )['kart-ui'];
   assert.equal(yalniz.rpEsles, undefined);
   assert.equal(yalniz.rpIstek, 'var');
@@ -1601,11 +1625,11 @@ test('SR47 host kipinde sampled=1 kovadan geliyorsa (pencere tam) neden yalniz "
   assert.deepEqual(
     tam.rpIstekNeden,
     ['eslesmeyen-host'],
-    'kova kaynakli sampled pencere diye yazildi',
+    'kova kaynakli sampled pencere diye yazildi'
   );
   const kisa = ypKos([
     HTRF('ORNGXP40', YP_VH, { sampled: 1, first_seen: '20260930220000' }),
-    kova,
+    kova
   ]).a;
   assert.deepEqual(kisa.rpIstekNeden, ['pencere', 'eslesmeyen-host']);
   // Kova YOKSA sampled=1 pencere sayilir (eski veri okunamadi) - alt sinir dusmez.
@@ -1614,7 +1638,7 @@ test('SR47 host kipinde sampled=1 kovadan geliyorsa (pencere tam) neden yalniz "
   const loc = LOC('ORNGXP40', YP_NS, YP_APP, { vhost: 'GLOMO-PROD', location_path: '/odeme/' });
   const l = ypKos([TRF('ORNGXP40', 'GLOMO-PROD', '/odeme/', { sampled: 1 }), kova], {
     cfg: [loc],
-    dir: [],
+    dir: []
   }).a;
   assert.deepEqual(l.rpIstekNeden, ['pencere']);
 });
@@ -1643,13 +1667,13 @@ test('SR48 K3: kendi ortaminin tanimi olculemediyse baska ortamin 900 istegi kar
   // (b) Kendi tanimi LOADERR: eskiden PROD RP'nin 900 istegi satira 'var 900' yazdiriyordu.
   const b = k3([
     LOADERR('ORNGXT33', 'KART-TEST', 'log dosyasi yok: /web_log/kart.log'),
-    K3_DISI900,
+    K3_DISI900
   ]);
   assert.equal(b.rp, 'tanimli');
   assert.equal(
     b.rpIstek,
     'olculemedi',
-    'baska ortamin istegi kendi olculemeyen taniminin yerine gecti',
+    'baska ortamin istegi kendi olculemeyen taniminin yerine gecti'
   );
   assert.equal(b.rpOlcum, '0/1');
   assert.equal(b.rpReq7, undefined, 'olculemeyen hucreye sayi yazildi');
@@ -1663,7 +1687,7 @@ test('SR48 K3: kendi ortaminin tanimi olculemediyse baska ortamin 900 istegi kar
   // kaynak-yok: PROD uygulamasinin kendi tanimi yalniz yeni PROD dizini ve o gun HICBIR yerde
   // host kipi satiri yok; TEST RP'deki (ortam disi) include tanimi 900 istek aliyor.
   const ky = ypKos([TRF('ORNGXT33', 'KART-TEST', `/${YP_APP}/`, { req_7d: 900 })], {
-    cfg: [LOC('ORNGXT33', YP_NS, YP_APP)],
+    cfg: [LOC('ORNGXT33', YP_NS, YP_APP)]
   }).a;
   assert.equal(ky.rp, 'tanimli');
   assert.deepEqual(ky.rpYol, ['dizin']);
@@ -1671,7 +1695,7 @@ test('SR48 K3: kendi ortaminin tanimi olculemediyse baska ortamin 900 istegi kar
   assert.equal(
     ky.rpIstek,
     'kaynak-yok',
-    'baska ortamin istegi olcum kaynagi olmayan kendi taniminin yerine gecti',
+    'baska ortamin istegi olcum kaynagi olmayan kendi taniminin yerine gecti'
   );
   assert.equal(ky.rpOlcum, undefined);
   assert.equal(ky.rpReq7, undefined);
@@ -1687,15 +1711,15 @@ test('SR48 K3: kendi ortaminin tanimi olculemediyse baska ortamin 900 istegi kar
         dir: [DIZIN(H, 'x-prod', 'kart-ui'), DIZIN(H, 'ui-x-prod', 'kart')],
         trf: [
           HTRF(H, 'kart-ui-x-prod', { req_7d: 42 }),
-          TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', { req_7d: 900 }),
-        ],
-      }),
-    ),
+          TRF('ORNGXT33', 'KART-TEST', '/kart-ui/', { req_7d: 900 })
+        ]
+      })
+    )
   )['kart-ui'];
   assert.equal(
     ay.rpIstek,
     'ayrilamaz',
-    'baska ortamin istegi ayrilamayan kendi taniminin yerine gecti',
+    'baska ortamin istegi ayrilamayan kendi taniminin yerine gecti'
   );
   assert.equal(ay.rpEsles, 'belirsiz');
   assert.equal(ay.rpReq7, undefined);
@@ -1713,7 +1737,7 @@ test('SR49 K3: YALNIZ baska ortamda tanimli -> rp tanimsiz, rpIstek uygulanamaz;
   assert.equal(
     c.rpIstek,
     'uygulanamaz',
-    'kendi ortaminda tanimsiz uygulamada RP istegi baska ortamdan hesaplandi',
+    'kendi ortaminda tanimsiz uygulamada RP istegi baska ortamdan hesaplandi'
   );
   assert.deepEqual(c.rpSorun, ['ORTAM_DISI']);
   assert.deepEqual(c.rpOrtamDisi, ['PROD']);
@@ -1727,9 +1751,10 @@ test('SR49 K3: YALNIZ baska ortamda tanimli -> rp tanimsiz, rpIstek uygulanamaz;
     'rpPencereSa',
     'rpYol',
     'rpHost',
-    'rpEsles',
-  ])
+    'rpEsles'
+  ]) {
     assert.equal(c[f], undefined, `${f} baska ortamin taniminden yazildi`);
+  }
   assert.equal(rr.appSummary.spaRp.tanimsiz, 1);
   assert.equal(rr.appSummary.spaRpIstek.uygulanamaz, 1);
   // Ortamin bir RP host'u taranmadi: rp 'olculemedi' (host-taranmadi), rpIstek yine
@@ -1749,8 +1774,8 @@ test('SR49 K3: YALNIZ baska ortamda tanimli -> rp tanimsiz, rpIstek uygulanamaz;
     [K3_DISI900, LOADERR('ORRVPP08', 'GLOMO-PROD', 'izin yok')],
     [
       ...cfgDisi,
-      PRX('ORRVPP08', 'kart-ui-kart-test.apps-t.fw.sirket.invalid', { location_path: '/y/' }),
-    ],
+      PRX('ORRVPP08', 'kart-ui-kart-test.apps-t.fw.sirket.invalid', { location_path: '/y/' })
+    ]
   );
   assert.equal(iki.rpReq7Disi, 900);
   // Baska ortamin AYRILAMAYAN tanimi ('<app>-<ns>' carpismasi -> belirsiz): istegi bu
@@ -1760,15 +1785,15 @@ test('SR49 K3: YALNIZ baska ortamda tanimli -> rp tanimsiz, rpIstek uygulanamaz;
       [A('kart-ui', 'x-prod'), A('kart', 'ui-x-prod')],
       K({
         cfg: [...PROD_ALL.map(IZ), LOC('ORNGXT33', '', 'kart-ui-x-prod')],
-        trf: [TRF('ORNGXT33', 'KART-TEST', '/kart-ui-x-prod/', { req_7d: 900 })],
-      }),
-    ),
+        trf: [TRF('ORNGXT33', 'KART-TEST', '/kart-ui-x-prod/', { req_7d: 900 })]
+      })
+    )
   );
   for (const app of ['kart-ui', 'kart']) {
     assert.deepEqual(
       bel[app].rpOrtamDisi,
       ['TEST'],
-      `${app}: belirsiz tanim baglanmadi (test bos)`,
+      `${app}: belirsiz tanim baglanmadi (test bos)`
     );
     assert.equal(bel[app].rpReq7Disi, undefined, `${app}: ayrilamayan tanimin istegi yazildi`);
   }
@@ -1783,7 +1808,7 @@ test('SR50 K3: ozet kirilimlari suzgec kodlariyla tutarli; baska ortamin zayif/s
   const prx = (app, loc) =>
     PRX('ORRVPP07', `${app}-kart-test.apps-t.fw.sirket.invalid`, {
       location_path: loc,
-      status: 'NON_PROD_TARGET',
+      status: 'NON_PROD_TARGET'
     });
   const cfg = [
     ...RP.byEnv.TEST.map(IZ),
@@ -1791,16 +1816,16 @@ test('SR50 K3: ozet kirilimlari suzgec kodlariyla tutarli; baska ortamin zayif/s
     LOC('ORNGXT33', 'kart-test', 'b-ui', { vhost: 'B-TEST' }),
     prx('a-ui', '/a/'),
     prx('b-ui', '/b/'),
-    prx('c-ui', '/c/'),
+    prx('c-ui', '/c/')
   ];
   const trf = [
     TRF('ORNGXT33', 'KART-TEST', '/a-ui/'),
     LOADERR('ORNGXT33', 'B-TEST', 'izin yok'),
-    ...['/a/', '/b/', '/c/'].map((l) => TRF('ORRVPP07', 'GLOMO-PROD', l, { req_7d: 900 })),
+    ...['/a/', '/b/', '/c/'].map((l) => TRF('ORRVPP07', 'GLOMO-PROD', l, { req_7d: 900 }))
   ];
   const r = run(
     [A('a-ui', 'kart-test'), A('b-ui', 'kart-test'), A('c-ui', 'kart-test')],
-    K({ cfg, trf }),
+    K({ cfg, trf })
   );
   const b = by(r);
   assert.deepEqual(
@@ -1808,8 +1833,8 @@ test('SR50 K3: ozet kirilimlari suzgec kodlariyla tutarli; baska ortamin zayif/s
     [
       ['tanimli', 'yok', 0, 900],
       ['tanimli', 'olculemedi', undefined, 900],
-      ['tanimsiz', 'uygulanamaz', undefined, 900],
-    ],
+      ['tanimsiz', 'uygulanamaz', undefined, 900]
+    ]
   );
   // Ozet kirilimi (ust bant ve suzgec seceneklerindeki sayilar) satirlarla ayni kodlari sayar.
   assert.deepEqual(r.appSummary.spaRpIstek, { yok: 1, olculemedi: 1, uygulanamaz: 1 });
@@ -1823,10 +1848,10 @@ test('SR50 K3: ozet kirilimlari suzgec kodlariyla tutarli; baska ortamin zayif/s
       K({
         cfg: [
           PRX('ORRVPP07', 'odeme-ui-odeme-prod.apps.fw.sirket.invalid'),
-          LOC('ORNGXT33', '', 'odeme-ui-odeme-prod', { status: 'BROKEN_INCLUDE' }),
-        ],
-      }),
-    ),
+          LOC('ORNGXT33', '', 'odeme-ui-odeme-prod', { status: 'BROKEN_INCLUDE' })
+        ]
+      })
+    )
   )['odeme-ui'];
   assert.equal(p.rp, 'tanimli');
   assert.deepEqual(p.rpYol, ['proxy'], 'baska ortamin tanim yolu kendi yoluna girdi');
@@ -1848,28 +1873,48 @@ function sahteDb(ayar = {}) {
     sorgular.push({ t, hostlar: inputs.map((i) => i.value) });
     const ver = (rows) => ({ recordset: rows });
     const dus = (ad) => {
-      if ((ayar.dus || []).includes(ad)) throw new Error(`${ad} dustu`);
+      if ((ayar.dus || []).includes(ad)) {
+        throw new Error(`${ad} dustu`);
+      }
     };
     const hostlar = new Set(inputs.map((i) => i.value));
     const suz = (rows) => (rows || []).filter((r) => hostlar.has(r.host));
-    if (t.includes("OBJECT_ID('dbo.BMW_Spa_Discovery') AS oid")) return ver([{ oid: 1 }]);
-    if (t.includes('MAX(scan_date), 23) AS d FROM dbo.BMW_Spa_Discovery')) return ver([{ d: GUN }]);
+    if (t.includes("OBJECT_ID('dbo.BMW_Spa_Discovery') AS oid")) {
+      return ver([{ oid: 1 }]);
+    }
+    if (t.includes('MAX(scan_date), 23) AS d FROM dbo.BMW_Spa_Discovery')) {
+      return ver([{ d: GUN }]);
+    }
     if (t.includes("COL_LENGTH('dbo.BMW_Spa_Discovery', 'match_by') AS mb")) {
       dus('sema');
       return ver([
-        { mb: 1, run: null, cfg: 1, dir: 1, trf: 1, ups: 1, prx: 4, fs: 40, ...ayar.sema },
+        { mb: 1, run: null, cfg: 1, dir: 1, trf: 1, ups: 1, prx: 4, fs: 40, ...ayar.sema }
       ]);
     }
-    if (t.includes('FROM dbo.BMW_Spa_Discovery_Run')) return ver(ayar.runs || []);
-    if (t.includes('FROM dbo.BMW_Spa_Discovery d')) return ver(ayar.disc || T_DISC);
-    if (t.includes('FROM dbo.BMW_Openshift_Route_Inventory')) return (dus('envanter'), ver([]));
-    if (t.includes('FROM dbo.BMW_Application_Usage'))
+    if (t.includes('FROM dbo.BMW_Spa_Discovery_Run')) {
+      return ver(ayar.runs || []);
+    }
+    if (t.includes('FROM dbo.BMW_Spa_Discovery d')) {
+      return ver(ayar.disc || T_DISC);
+    }
+    if (t.includes('FROM dbo.BMW_Openshift_Route_Inventory')) {
+      return (dus('envanter'), ver([]));
+    }
+    if (t.includes('FROM dbo.BMW_Application_Usage')) {
       return (dus('dynatrace'), ver(ayar.usage || []));
-    if (t.includes('FROM dbo.Nginx_Config_Audit'))
+    }
+    if (t.includes('FROM dbo.Nginx_Config_Audit')) {
       return (dus('cfg'), ver(suz(ayar.cfg || T_TANIM)));
-    if (t.includes('FROM dbo.Nginx_Intranet_Audit')) return (dus('dir'), ver(suz(ayar.dir)));
-    if (t.includes('FROM dbo.Nginx_Audit_Upstreams')) return (dus('ups'), ver(suz(ayar.ups)));
-    if (t.includes('FROM dbo.Nginx_Spa_Traffic')) return (dus('trf'), ver(suz(ayar.trf)));
+    }
+    if (t.includes('FROM dbo.Nginx_Intranet_Audit')) {
+      return (dus('dir'), ver(suz(ayar.dir)));
+    }
+    if (t.includes('FROM dbo.Nginx_Audit_Upstreams')) {
+      return (dus('ups'), ver(suz(ayar.ups)));
+    }
+    if (t.includes('FROM dbo.Nginx_Spa_Traffic')) {
+      return (dus('trf'), ver(suz(ayar.trf)));
+    }
     throw new Error('beklenmeyen sorgu: ' + t.slice(0, 80));
   };
   const m = new Module(MSSQL);
@@ -1920,8 +1965,8 @@ test('SR24b uc nokta: upstream sorgusu DUSERSE takma adli PROD proxy li uygulama
       host: 'ORRVPP02',
       name: 'onur',
       server: 'eski-portal-odeme-prod.apps.fw.sirket.invalid:443',
-      scan_date: GUN,
-    },
+      scan_date: GUN
+    }
   ];
   sahteDb({ disc, cfg, ups });
   let r = await hesapla();
@@ -1940,7 +1985,7 @@ test('SR25 uc nokta: sema sorgusu dusunce tablolar "okunamadi" (yok DEGIL); tabl
     cfg: 'okunamadi',
     dir: 'okunamadi',
     trf: 'okunamadi',
-    ups: 'okunamadi',
+    ups: 'okunamadi'
   });
   assert.equal(by(r)['bos-ui'].rp, 'olculemedi');
   assert.equal(by(r)['bos-ui'].rpNeden, 'okunamadi:config', 'sema bilinmezken "tablo yok" dendi');
@@ -1957,7 +2002,7 @@ test('SR25 uc nokta: sema sorgusu dusunce tablolar "okunamadi" (yok DEGIL); tabl
   await hesapla();
   assert.ok(sorgusu(sq, 'Nginx_Config_Audit').t.includes('CAST(NULL AS NVARCHAR(16)) AS kind'));
   assert.ok(
-    sorgusu(sq, 'Nginx_Spa_Traffic').t.includes('CAST(NULL AS NVARCHAR(20)) AS first_seen'),
+    sorgusu(sq, 'Nginx_Spa_Traffic').t.includes('CAST(NULL AS NVARCHAR(20)) AS first_seen')
   );
 });
 
@@ -1976,9 +2021,9 @@ test('SR26a yalniz ARK: ARK disi uygulama / cluster / kapsam / payda yok', async
       prod: {
         ark: ['orocpprod1', 'orocpprod2'],
         hosting: ['orocp3rdprod1'],
-        wyden: ['oiocp3rdwyprod1'],
-      },
-    }),
+        wyden: ['oiocp3rdwyprod1']
+      }
+    })
   };
   require.cache[ADMIN] = am;
   try {
@@ -1986,7 +2031,7 @@ test('SR26a yalniz ARK: ARK disi uygulama / cluster / kapsam / payda yok', async
       A('kart-ui', 'kart-prod'),
       A('kart-ui', 'kart-prod', { cluster: 'orocpprod2' }),
       A('hosting-ui', 'host-prod', { cluster: 'orocp3rdprod1' }),
-      A('wyden-ui', 'wy-prod', { cluster: 'oiocp3rdwyprod1' }),
+      A('wyden-ui', 'wy-prod', { cluster: 'oiocp3rdwyprod1' })
     ];
     const runs = ['orocpprod1', 'orocpprod2', 'orocp3rdprod1', 'oiocp3rdwyprod1', 'odocpprod1'].map(
       (cluster) => ({
@@ -1994,8 +2039,8 @@ test('SR26a yalniz ARK: ARK disi uygulama / cluster / kapsam / payda yok', async
         durum: cluster === 'odocpprod1' ? 'login' : 'ok',
         routes: 1,
         spa: 1,
-        scan_date: GUN,
-      }),
+        scan_date: GUN
+      })
     );
     sahteDb({ disc, runs, sema: { run: 1 } });
     const r = await hesapla();
@@ -2006,26 +2051,29 @@ test('SR26a yalniz ARK: ARK disi uygulama / cluster / kapsam / payda yok', async
     assert.deepEqual(
       r.clusters,
       ['orocpprod1', 'orocpprod2'],
-      'cluster suzgecinde ARK disi cluster',
+      'cluster suzgecinde ARK disi cluster'
     );
     assert.equal(
       r.coverage.total,
       2,
-      `kapsam ARK disi cluster sayiyor: ${JSON.stringify(r.coverage)}`,
+      `kapsam ARK disi cluster sayiyor: ${JSON.stringify(r.coverage)}`
     );
     assert.equal(
       r.coverage.failed,
       0,
-      'ARK disi cluster login hatasi kapsam panelini kirmizi yapti',
+      'ARK disi cluster login hatasi kapsam panelini kirmizi yapti'
     );
     assert.deepEqual(
       [b['kart-ui'].kapsamVar, b['kart-ui'].kapsamToplam, b['kart-ui'].kapsamDurum],
       [2, 2, 'tam'],
-      'payda ARK disi prod cluster sayiyor',
+      'payda ARK disi prod cluster sayiyor'
     );
   } finally {
-    if (once) require.cache[ADMIN] = once;
-    else delete require.cache[ADMIN];
+    if (once) {
+      require.cache[ADMIN] = once;
+    } else {
+      delete require.cache[ADMIN];
+    }
   }
 });
 
@@ -2038,13 +2086,13 @@ test('SR51 uc nokta: cluster kolonu BOS Dynatrace satiri ARK suzgecinde dusmez; 
   const disc = [
     A('account-mngt-open-dd-app-v0', 'account-management-ch-prod', {
       termination: 'reencrypt',
-      workload_kind: 'Rollout',
+      workload_kind: 'Rollout'
     }),
     A('ai-channel-catalog-app-v0', 'ai-channel-management-prod', {
       termination: 'reencrypt',
-      workload_kind: 'Rollout',
+      workload_kind: 'Rollout'
     }),
-    A('kart-ui', 'kart-prod', { termination: 'reencrypt' }),
+    A('kart-ui', 'kart-prod', { termination: 'reencrypt' })
   ];
   const tarih = new Date(Date.UTC(2026, 10, 16));
   const U = (namespace, app, o = {}) => ({
@@ -2057,13 +2105,13 @@ test('SR51 uc nokta: cluster kolonu BOS Dynatrace satiri ARK suzgecinde dusmez; 
     services_total: 1,
     measured: true,
     note: null,
-    ...o,
+    ...o
   });
   const usage = [
     U('account-management-ch-prod', 'account-mngt-open-dd-app-v0', { req_total: '1040346' }),
     U('ai-channel-management-prod', 'ai-channel-catalog-app-v0', { services_total: 0 }),
     // ACIKCA ARK DISI cluster'in satiri hala atilir (ayni ad baska platformda olcumu tasimaz).
-    U('kart-prod', 'kart-ui', { cluster: 'orocp3rdprod1', req_total: '999' }),
+    U('kart-prod', 'kart-ui', { cluster: 'orocp3rdprod1', req_total: '999' })
   ];
   sahteDb({ disc, usage });
   const r = await hesapla();
@@ -2077,7 +2125,7 @@ test('SR51 uc nokta: cluster kolonu BOS Dynatrace satiri ARK suzgecinde dusmez; 
   assert.equal(
     b['kart-ui'].istek,
     'olcum-yok',
-    'ARK disi cluster in olcumu ARK uygulamasina yazildi',
+    'ARK disi cluster in olcumu ARK uygulamasina yazildi'
   );
 
   const intranet = require('../../spa-report/intranet.cjs');
@@ -2085,7 +2133,7 @@ test('SR51 uc nokta: cluster kolonu BOS Dynatrace satiri ARK suzgecinde dusmez; 
   const rapor = await intranet.loadIntranet(true, {
     spaKesfi: async () => JSON.parse(JSON.stringify(r)),
     mssql: { query: async () => ({ recordset: [] }), sql: { NVarChar: (n) => ({ n }) } },
-    loadBeyanlar: async () => new Map(),
+    loadBeyanlar: async () => new Map()
   });
   intranet.onbellekSil();
   const satir = Object.fromEntries(rapor.rows.map((x) => [x.application, x]));
@@ -2098,7 +2146,7 @@ test('SR51 uc nokta: cluster kolonu BOS Dynatrace satiri ARK suzgecinde dusmez; 
     windowDays: 7,
     services: 1,
     note: '',
-    olcum: '',
+    olcum: ''
   });
   assert.equal(satir['ai-channel-catalog-app-v0'].istek, 'servis-yok');
   assert.equal(rapor.dynatraceTarihi, '2026-11-16');
@@ -2119,7 +2167,7 @@ const cagir = (isleyici, query) =>
         resolve({ code: this.statusCode, body: JSON.parse(JSON.stringify(body)) });
         return this;
       },
-      setHeader() {},
+      setHeader() {}
     };
     Promise.resolve(isleyici({ query }, res)).catch(reject);
   });
@@ -2140,7 +2188,7 @@ test('SR34 uc nokta govdesi: varsayilanlar yazilmaz (istemci doldurur), route sa
   const g2 = await cagir(uclar.kesif, { satir: '1' });
   assert.ok(
     Array.isArray(g2.body.rows) && g2.body.rows.length === 3,
-    '?satir=1 route satirlarini getirmedi',
+    '?satir=1 route satirlarini getirmedi'
   );
   nc._spaSifirlaForTest();
 });
@@ -2153,7 +2201,7 @@ test('SR36 ayrinti ucu: bellek ozeti yokken AYNI ANDA gelen tiklamalar TEK tam h
   assert.equal(tamHesapSayisi(sq), 1, 'eszamanli uc tiklama ayri tam hesap baslatti');
   assert.deepEqual(
     uc.map((s) => s.code),
-    [200, 200, 200],
+    [200, 200, 200]
   );
   assert.equal(new Set(uc.map((s) => s.body.hesaplandi)).size, 1, 'yanitlar farkli hesaplardan');
   assert.equal(uc[0].body.tanimlar.length, 2);
@@ -2206,17 +2254,17 @@ test('SR22 uc nokta: okunamadi null olur, en yeni tarama DB de secilir, onbellek
   const govde = src.slice(bas, son);
   assert.ok(
     !govde.includes('.catch(() => [])'),
-    'bir kaynak hatayi [] ile yutuyor (olculemedi = yok karisir)',
+    'bir kaynak hatayi [] ile yutuyor (olculemedi = yok karisir)'
   );
   assert.match(
     govde,
-    /const yoksaNull = \(p\) =>\s*p\.then\(\(r\) => r\.recordset \|\| \[\]\)\.catch\(\(\) => null\);/,
+    /const yoksaNull = \(p\) =>\s*p\.then\(\(r\) => r\.recordset \|\| \[\]\)\.catch\(\(\) => null\);/
   );
   // Envanter ve Dynatrace sorgulari yoksaNull ile sarili (eskiden .catch(() => []) idi).
   assert.match(
     govde,
     /yoksaNull\(\s*query\(\s*`SELECT cluster_name, namespace_name, route_name, route_address, termination_type FROM dbo\.BMW_Openshift_Route_Inventory`/,
-    'route envanteri hatasi null a cevrilmiyor',
+    'route envanteri hatasi null a cevrilmiyor'
   );
   // Dynatrace: hata null'a cevrilir VE secim CLUSTER basina yapilir (tablonun tekil anahtari
   // scan_date, cluster, namespace, app). Bolumlemeden cluster cikarsa ayni gunun prod1/prod2
@@ -2224,24 +2272,24 @@ test('SR22 uc nokta: okunamadi null olur, en yeni tarama DB de secilir, onbellek
   assert.match(
     govde,
     /yoksaNull\(\s*query\(\s*`SELECT cluster, namespace, app, scan_date[^`]*FROM dbo\.BMW_Application_Usage/,
-    'Dynatrace hatasi null a cevrilmiyor (ya da cluster kolonu secilmiyor)',
+    'Dynatrace hatasi null a cevrilmiyor (ya da cluster kolonu secilmiyor)'
   );
   assert.match(
     govde,
     /ROW_NUMBER\(\) OVER \(PARTITION BY cluster, namespace, app ORDER BY scan_date DESC\) AS rn\s+FROM dbo\.BMW_Application_Usage/,
-    'Dynatrace en yeni satiri CLUSTER basina secilmiyor',
+    'Dynatrace en yeni satiri CLUSTER basina secilmiyor'
   );
   for (const t of [
     'Nginx_Config_Audit',
     'Nginx_Intranet_Audit',
     'Nginx_Audit_Upstreams',
-    'Nginx_Spa_Traffic',
+    'Nginx_Spa_Traffic'
   ]) {
     assert.ok(
       govde.includes(
-        `FROM dbo.${t} WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.${t}) AND host IN (`,
+        `FROM dbo.${t} WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.${t}) AND host IN (`
       ),
-      `${t}: en yeni tarama veritabaninda secilmiyor / host suzgeci yok`,
+      `${t}: en yeni tarama veritabaninda secilmiyor / host suzgeci yok`
     );
   }
   // 2026-10-06: altinci arguman cluster katalogu (kapsam oraninin paydasi).
@@ -2249,19 +2297,19 @@ test('SR22 uc nokta: okunamadi null olur, en yeni tarama DB de secilir, onbellek
   assert.match(
     src,
     /router\.get\(\s*'\/spa-discovery',\s*spaCache\.middleware,\s*spaKesfiUcu\s*\);/,
-    'yanit onbellegi /spa-discovery ucuna bagli degil',
+    'yanit onbellegi /spa-discovery ucuna bagli degil'
   );
   assert.ok(src.includes('const spaCache = createResponseCache();'));
   assert.match(
     src,
     /router\.get\(\s*'\/spa-discovery\/rp',\s*spaRpAyrintiUcu\s*\);/,
-    'ayrinti ucu yok',
+    'ayrinti ucu yok'
   );
   assert.ok(src.includes('rpTanimlari(memo.detay, ns, app)'));
   // Govde KUCULTULUR ve route satirlari yalniz ?satir=1 ile gider (davranis: SR34).
   assert.ok(
     src.includes("spaYanitGovdesi(sonuc, { satir: String(req.query.satir || '') === '1' })"),
-    'ana uc govdeyi spaYanitGovdesi ile kurmuyor',
+    'ana uc govdeyi spaYanitGovdesi ile kurmuyor'
   );
 });
 
@@ -2272,7 +2320,7 @@ test('SR23 ekran: uc yeni kolon ve suzgec, ayrinti paneli, Yenile onbellegi atla
   var_(
     ui,
     'nginxConsoleApi.spaRp(a.namespace, a.application',
-    'satira tiklayinca ayrinti istenmiyor',
+    'satira tiklayinca ayrinti istenmiyor'
   );
   var_(ui, 'onClick={() => onSec(anahtar(a))}', 'satir tiklanabilir degil');
   var_(ui, 'yukle(true)', 'Yenile onbellegi atlamiyor');
@@ -2280,14 +2328,14 @@ test('SR23 ekran: uc yeni kolon ve suzgec, ayrinti paneli, Yenile onbellegi atla
   var_(
     api,
     '/spa-discovery/rp?ns=${encodeURIComponent(ns)}&app=${encodeURIComponent(app)}',
-    'ayrinti ucu cagrisi yok',
+    'ayrinti ucu cagrisi yok'
   );
   // 2026-10-03: basliklar KOLONLAR tablosundan (kolon basina ipucu); "Uygulama istegi"
   // kolonunun IPUCU Dynatrace oldugunu soyler (alt satirdaki 'Dynatrace' yetmez, ipucu sart).
   assert.match(
     ui,
     /baslik: 'Uygulama isteği',[^}]*ipucu: '[^']*Dynatrace/,
-    '"Uygulama istegi" basliginin ipucu Dynatrace oldugunu soylemiyor',
+    '"Uygulama istegi" basliginin ipucu Dynatrace oldugunu soylemiyor'
   );
   // OLCULEMEDI ile YOK/TANIMSIZ ayri etiketlenir - her etiket KENDI haritasinda aranir
   // (DURUM_ETIKETI'nde de "kismi" var; tum dosyada aramak bekciyi kor yapardi).
@@ -2301,17 +2349,19 @@ test('SR23 ekran: uc yeni kolon ve suzgec, ayrinti paneli, Yenile onbellegi atla
   for (const k of [
     "tanimsiz: { t: 'tanımsız'",
     "olculemedi: { t: 'ölçülemedi'",
-    "'kapsam-disi': { t: 'kapsam dışı'",
-  ])
+    "'kapsam-disi': { t: 'kapsam dışı'"
+  ]) {
     var_(rpE, k, 'RP etiketi eksik');
+  }
   const rpiE = blok('const RPI_ETIKET', 'const YOL_ADI');
   for (const k of [
     "yok: { t: 'istek yok'",
     "kismi: { t: 'kısmi'",
     "olculemedi: { t: 'ölçülemedi'",
-    "'kaynak-yok': { t: 'ölçüm kaynağı yok'",
-  ])
+    "'kaynak-yok': { t: 'ölçüm kaynağı yok'"
+  ]) {
     var_(rpiE, k, 'RP istegi etiketi eksik');
+  }
   var_(ui, "a.istek === 'servis-yok'", 'Dynatrace servisi yok ayri gosterilmiyor');
 });
 
@@ -2323,22 +2373,22 @@ test('SR37 ekran: satir memo bileseni, sabit onSec; acik panel tablo surumune ba
   assert.match(
     ui,
     /const onSec = useCallback\(\s*\(key: string\) => setSecili\(\(s\) => \(s === key \? null : key\)\),\s*\[\],?\s*\);/,
-    'onSec sabit degil (memo her satiri yeniden cizer)',
+    'onSec sabit degil (memo her satiri yeniden cizer)'
   );
   assert.match(
     ui,
     /<SpaSatir\s+key=\{anahtar\(a\)\}[^>]*\sonSec=\{onSec\}/,
-    'satirlar memo bileseniyle cizilmiyor',
+    'satirlar memo bileseniyle cizilmiyor'
   );
   // "Yenile" sonrasi acik panel yeniden cekilir: surum bagimlilikta.
   assert.match(
     ui,
     /\[a\.namespace, a\.application, surum\],?\s*\);/,
-    'ayrinti paneli tablo surumune bagli degil',
+    'ayrinti paneli tablo surumune bagli degil'
   );
   assert.ok(
     ui.includes('d.hesaplandi !== tabloHesap'),
-    'panel hesabini tablo hesabiyla karsilastirmiyor',
+    'panel hesabini tablo hesabiyla karsilastirmiyor'
   );
 });
 
@@ -2350,8 +2400,9 @@ test('SR27 govdede yazilmayan varsayilanlar istemcide AYNI degerle geri doldurul
   const v = api.match(/export const SPA_YANIT_VARSAYILAN = \{([^}]*)\} as const/);
   assert.ok(v, 'istemci varsayilan listesi (SPA_YANIT_VARSAYILAN) yok');
   const istemci = {};
-  for (const m of v[1].matchAll(/(\w+): (?:'([^']*)'|(true|false|null))/g))
+  for (const m of v[1].matchAll(/(\w+): (?:'([^']*)'|(true|false|null))/g)) {
     istemci[m[1]] = m[2] !== undefined ? m[2] : JSON.parse(m[3]);
+  }
   assert.deepEqual(istemci, { ...YANIT_VARSAYILAN }, 'sunucu ve istemci varsayilanlari ayristi');
   const d = api.match(/export const SPA_YANIT_BOS_DIZI = \[([^\]]*)\] as const/);
   assert.ok(d, 'istemci bos dizi listesi (SPA_YANIT_BOS_DIZI) yok');
@@ -2359,7 +2410,7 @@ test('SR27 govdede yazilmayan varsayilanlar istemcide AYNI degerle geri doldurul
   // Doldurma GERCEKTEN cagriliyor.
   const fn = api.slice(
     api.indexOf('spaDiscovery: (fresh = false)'),
-    api.indexOf('spaRp: (ns: string'),
+    api.indexOf('spaRp: (ns: string')
   );
   assert.ok(fn.includes('.then(spaYanitDoldur)'), 'spaDiscovery yaniti doldurmuyor');
 });
@@ -2370,13 +2421,16 @@ test('SR35 kod sozlugu: uretilen her kod listede, listedeki her kod uretiliyor v
   // anahtarla ONCE dener; kod geriye donuk olarak listede durur.
   const ULASILAMAZ = { rpEsles: new Set(['envanter']) };
   for (const [alan, liste] of Object.entries(KODLAR)) {
-    for (const v of GORULEN[alan])
+    for (const v of GORULEN[alan]) {
       assert.ok(liste.includes(v), `${alan}: '${v}' uretildi ama KODLAR listesinde yok`);
+    }
     for (const v of liste) {
-      if (ULASILAMAZ[alan]?.has(v)) continue;
+      if (ULASILAMAZ[alan]?.has(v)) {
+        continue;
+      }
       assert.ok(
         GORULEN[alan].has(v),
-        `${alan}: '${v}' hicbir fixture'da uretilmedi (liste bayat ya da bekci eksik)`,
+        `${alan}: '${v}' hicbir fixture'da uretilmedi (liste bayat ya da bekci eksik)`
       );
     }
   }
@@ -2393,36 +2447,46 @@ test('SR35 kod sozlugu: uretilen her kod listede, listedeki her kod uretiliyor v
     ['rp', blok('const RP_ETIKET', 'const RPI_ETIKET'), 'RP_ETIKET'],
     ['rpIstek', blok('const RPI_ETIKET', 'const RPI_NEDEN_METNI'), 'RPI_ETIKET'],
     ['rpIstekNeden', blok('const RPI_NEDEN_METNI', 'const YOL_ADI'), 'RPI_NEDEN_METNI'],
-    ['rpEsles', blok('const ESLES_ADI', 'const TABLO_ADI'), 'ESLES_ADI'],
+    ['rpEsles', blok('const ESLES_ADI', 'const TABLO_ADI'), 'ESLES_ADI']
   ];
-  for (const [alan, s, ad] of sozluk)
-    for (const k of KODLAR[alan]) assert.ok(anahtarVar(s, k), `${ad}: '${k}' kodunun etiketi yok`);
+  for (const [alan, s, ad] of sozluk) {
+    for (const k of KODLAR[alan]) {
+      assert.ok(anahtarVar(s, k), `${ad}: '${k}' kodunun etiketi yok`);
+    }
+  }
   const neden = blok('function rpNedenMetni(', 'function rpIstekNedenMetni(');
-  for (const k of KODLAR.rpNeden)
+  for (const k of KODLAR.rpNeden) {
     assert.ok(neden.includes(`case '${k}':`), `rpNedenMetni: '${k}' metni yok (ham kod gorunur)`);
+  }
   // 2026-10-03: hucrenin IKINCI SATIRI neden ve eslesmeyi kisa adla yazar (tam metin ipucunda).
   // Kisa adi olmayan kod ikinci satirda ham gorunmez ama "neden olculemedi" bilgisi satirdan
   // duser; liste bayatlamasin.
   const nedenKisa = blok('const RP_NEDEN_KISA', 'const ESLES_KISA');
-  for (const k of KODLAR.rpNeden)
+  for (const k of KODLAR.rpNeden) {
     assert.ok(anahtarVar(nedenKisa, k), `RP_NEDEN_KISA: '${k}' kisa adi yok`);
+  }
   const eslesKisa = blok('const ESLES_KISA', 'function RpHucre(');
-  for (const k of KODLAR.rpEsles)
+  for (const k of KODLAR.rpEsles) {
     assert.ok(anahtarVar(eslesKisa, k), `ESLES_KISA: '${k}' kisa adi yok`);
+  }
   const tablo = blok('const TABLO_ADI', 'const TRAFIK_NEDEN');
-  for (const k of ['config', 'dizin', 'upstream'])
+  for (const k of ['config', 'dizin', 'upstream']) {
     assert.ok(anahtarVar(tablo, k), `TABLO_ADI: '${k}' yok`);
+  }
   // Ayrinti paneli: tanim basina 'olculemedi' nedeni ham kod olarak gorunmez.
   const trfNeden = blok('const TRAFIK_NEDEN', 'const zaman');
-  for (const k of KODLAR.trafikNeden)
+  for (const k of KODLAR.trafikNeden) {
     assert.ok(anahtarVar(trfNeden, k), `TRAFIK_NEDEN: '${k}' metni yok (ham kod gorunur)`);
+  }
   // RP ve RP istegi suzgeclerinde her kod bir secenek.
   const rpSec = blok("title='Reverse proxy'de tanımlı mı'", '</select>');
-  for (const k of KODLAR.rp)
+  for (const k of KODLAR.rp) {
     assert.ok(rpSec.includes(`<option value='${k}'>`), `RP suzgeci: '${k}' secenegi yok`);
+  }
   const rpiSec = blok("title='RP isteği (access log)'", '</select>');
-  for (const k of KODLAR.rpIstek)
+  for (const k of KODLAR.rpIstek) {
     assert.ok(rpiSec.includes(`<option value='${k}'>`), `RP istegi suzgeci: '${k}' secenegi yok`);
+  }
   // TS tipleri de ayni kodlari tasir (tsc ekranin yeni kodu yanlis karsilastirmasini yakalar).
   const api = normalize(read('src/api/nginxConsoleApi.ts'));
   const tip = (bas) => {
@@ -2434,10 +2498,12 @@ test('SR35 kod sozlugu: uretilen her kod listede, listedeki her kod uretiliyor v
     ['rp', 'export type NgSpaRp ='],
     ['rpIstek', 'export type NgSpaRpIstek ='],
     ['rpIstekNeden', 'export type NgSpaRpIstekNeden ='],
-    ['rpEsles', 'rpEsles?:'],
+    ['rpEsles', 'rpEsles?:']
   ]) {
     const t = tip(bas);
-    for (const k of KODLAR[alan]) assert.ok(t.includes(`'${k}'`), `${bas} '${k}' kodunu icermiyor`);
+    for (const k of KODLAR[alan]) {
+      assert.ok(t.includes(`'${k}'`), `${bas} '${k}' kodunu icermiyor`);
+    }
   }
 });
 
@@ -2459,8 +2525,8 @@ test('KP1 4/4 Tam ve 3/4 Kismi', () => {
     run(
       ['p1', 'p2', 'p3', 'p4'].map((c) => AC('x-app-v0', 'x-prod', c)),
       K(),
-      { katalog: P4, runs: RUN(['p1', 'ok'], ['p2', 'kismi'], ['p3', 'ok'], ['p4', 'kismi']) },
-    ),
+      { katalog: P4, runs: RUN(['p1', 'ok'], ['p2', 'kismi'], ['p3', 'ok'], ['p4', 'kismi']) }
+    )
   )['x-app-v0'];
   assert.equal(tam.kapsamDurum, 'tam');
   assert.equal(tam.kapsamVar, 4);
@@ -2472,9 +2538,9 @@ test('KP1 4/4 Tam ve 3/4 Kismi', () => {
       K(),
       {
         katalog: P4,
-        runs: RUN(['p1', 'ok'], ['p2', 'ok'], ['p3', 'ok'], ['p4', 'ok']),
-      },
-    ),
+        runs: RUN(['p1', 'ok'], ['p2', 'ok'], ['p3', 'ok'], ['p4', 'ok'])
+      }
+    )
   )['x-app-v0'];
   assert.equal(kismi.kapsamDurum, 'kismi');
   assert.equal(kismi.kapsamVar, 3);
@@ -2488,9 +2554,9 @@ test('KP2 ERISILEMEYEN cluster PAYDAYA GIRMEZ (uydurma eksiklik raporu yok)', ()
       K(),
       {
         katalog: P4,
-        runs: RUN(['p1', 'ok'], ['p2', 'ok'], ['p3', 'ok'], ['p4', 'login']),
-      },
-    ),
+        runs: RUN(['p1', 'ok'], ['p2', 'ok'], ['p3', 'ok'], ['p4', 'login'])
+      }
+    )
   )['x-app-v0'];
   assert.equal(r.kapsamToplam, 3, 'erisilemeyen cluster paydaya girmis');
   assert.equal(r.kapsamDurum, 'tam', 'erisilemeyen cluster yuzunden Kismi denmis');
@@ -2503,8 +2569,8 @@ test('KP3 "kismi" TARANDI sayilir (route varligi guvenilir)', () => {
   const r = by(
     run([AC('x-app-v0', 'x-prod', 'p1'), AC('x-app-v0', 'x-prod', 'p2')], K(), {
       katalog: KAT(['p1', 'prod'], ['p2', 'prod']),
-      runs: RUN(['p1', 'ok'], ['p2', 'kismi']),
-    }),
+      runs: RUN(['p1', 'ok'], ['p2', 'kismi'])
+    })
   )['x-app-v0'];
   assert.equal(r.kapsamToplam, 2);
   assert.equal(r.kapsamDurum, 'tam');
@@ -2513,13 +2579,13 @@ test('KP3 "kismi" TARANDI sayilir (route varligi guvenilir)', () => {
 test('KP4 KATALOG OKUNAMAZSA oran IDDIA EDILMEZ', () => {
   // Uydurma bir payda ile oran yazmak, var olmayan bir eksiklik raporlamak olurdu.
   const r = by(
-    run([AC('x-app-v0', 'x-prod', 'p1')], K(), { katalog: null, runs: RUN(['p1', 'ok']) }),
+    run([AC('x-app-v0', 'x-prod', 'p1')], K(), { katalog: null, runs: RUN(['p1', 'ok']) })
   )['x-app-v0'];
   assert.equal(r.kapsamDurum, 'olculemedi');
   assert.equal(r.kapsamToplam, 0);
   // Cluster katalogda YOKSA da oran iddia edilmez
   const y = by(
-    run([AC('x-app-v0', 'x-prod', 'bilinmeyen')], K(), { katalog: P4, runs: RUN(['p1', 'ok']) }),
+    run([AC('x-app-v0', 'x-prod', 'bilinmeyen')], K(), { katalog: P4, runs: RUN(['p1', 'ok']) })
   )['x-app-v0'];
   assert.equal(y.kapsamDurum, 'olculemedi');
 });
@@ -2531,8 +2597,8 @@ test('KP5 UYGULAMA IKI ORTAMDA: oran IDDIA EDILMEZ', () => {
   const r = by(
     run([AC('x-app-v0', 'x-prod', 'p1'), AC('x-app-v0', 'x-prod', 't1')], K(), {
       katalog: KAT(['p1', 'prod'], ['p2', 'prod'], ['t1', 'test'], ['t2', 'test']),
-      runs: RUN(['p1', 'ok'], ['p2', 'ok'], ['t1', 'ok'], ['t2', 'ok']),
-    }),
+      runs: RUN(['p1', 'ok'], ['p2', 'ok'], ['t1', 'ok'], ['t2', 'ok'])
+    })
   )['x-app-v0'];
   assert.equal(r.kapsamDurum, 'olculemedi', 'iki ortamli uygulamada oran iddia edilmis');
   assert.equal(r.kapsamToplam, 0);
@@ -2549,7 +2615,7 @@ test('SR-RS1 RP servisi tanimin config satirindan; yalniz kendi ortaminin taniml
   const b2 = by(run(T_DISC, K({ cfg: [...T_TANIM, disi] })));
   assert.ok(
     (b2['kart-ui'].rpSorun || []).includes('ORTAM_DISI'),
-    'fixture ortam disi tanim uretmedi',
+    'fixture ortam disi tanim uretmedi'
   );
   assert.deepEqual(b2['kart-ui'].rpServis, ['KART']);
 });
@@ -2563,8 +2629,8 @@ test('SR-RS2 yeni PROD dizin tanimi: Glomo grubunda GLOMO; diger grupta servis a
   const cfg = [
     PRX(digerEski, 'web-ui-odeme-prod.apps.fw.sirket.invalid', {
       service: 'WEBFORMS',
-      vhost: 'WEBFORMS-PROD',
-    }),
+      vhost: 'WEBFORMS-PROD'
+    })
   ];
   const dir = [DIZIN(glomoYeni, 'odeme-prod', 'glo-ui'), DIZIN(digerYeni, 'odeme-prod', 'web-ui')];
   const r = run(disc, K({ cfg, dir }));
@@ -2597,22 +2663,25 @@ test('SR-RS4 Glomo disi yeni PROD dizini: servis bos, GLOMO grubu GLOMO; rpFilo 
   assert.equal(b['web-ui'].rp, 'tanimli');
   assert.equal(b['web-ui'].rpServis, undefined, 'Glomo disi grubun servis adi uyduruldu');
   assert.deepEqual(b['glo-ui'].rpServis, ['GLOMO']);
-  for (const app of ['web-ui', 'glo-ui'])
+  for (const app of ['web-ui', 'glo-ui']) {
     assert.ok(!('rpFilo' in b[app]), `${app}: kullanilmayan rpFilo alani yanita yazildi`);
+  }
   const tanimlar = run(disc, K({ dir })).rpDetay;
-  for (const app of ['web-ui', 'glo-ui'])
-    for (const d of rpTanimlari(tanimlar, 'odeme-prod', app))
+  for (const app of ['web-ui', 'glo-ui']) {
+    for (const d of rpTanimlari(tanimlar, 'odeme-prod', app)) {
       assert.ok(!('filo' in d), `${app}: kullanilmayan filo alani tanima yazildi`);
+    }
+  }
   // Tasima grubunda olmayan RP (or. non-PROD): filo yok.
   const RP = {
     groups: [
       { id: 'glomo', newHosts: ['NGXG1'] },
-      { id: 'other', newHosts: ['NGXO1'] },
-    ],
+      { id: 'other', newHosts: ['NGXO1'] }
+    ]
   };
   assert.deepEqual(
     ['NGXG1', 'ngxo1', 'ORNGXT01'].map((h) => filoOf(h, RP)),
-    ['glomo', 'nonglomo', ''],
+    ['glomo', 'nonglomo', '']
   );
 });
 
@@ -2622,18 +2691,18 @@ test('SR-RS3 servis adi normalize: -ARK-DEV / -ARK eki atilir, NON-GLOMO etiketi
   const RP = { groups: [] };
   assert.deepEqual(servisOf('ORNEKDIGITAL-ARK', 'ORNGXT01', RP, ''), { servis: 'ORNEKDIGITAL' });
   assert.deepEqual(servisOf('ornekdigital-ark-dev', 'ORNGXT01', RP, ''), {
-    servis: 'ORNEKDIGITAL',
+    servis: 'ORNEKDIGITAL'
   });
   assert.deepEqual(
     servisOf('WEBFORMS', 'ORNGXP01', RP, 'NON-GLOMO'),
     { servis: 'WEBFORMS' },
-    'NON-GLOMO etiketi tanim adini ezdi',
+    'NON-GLOMO etiketi tanim adini ezdi'
   );
   assert.deepEqual(servisOf('', 'ORNGXP01', RP, 'nonglomo'), { servis: '' });
   assert.deepEqual(
     servisOf('KART-PROD', 'ORNGXP01', RP, 'kart'),
     { servis: 'KART' },
-    'ayni servisin farkli yazimi etiket sayildi',
+    'ayni servisin farkli yazimi etiket sayildi'
   );
 });
 
@@ -2651,8 +2720,8 @@ test('SR-ESKI uc nokta: eski sunucunun RP tanim satirlari hesaptan dusurulur, es
       hostlar: [...gorulen].sort(),
       gun: 14,
       gosteriliyor: false,
-      olculemedi: false,
-    }),
+      olculemedi: false
+    })
   });
   try {
     sahteDb();
@@ -2682,7 +2751,7 @@ test('SR-ES eslenik servis bazli: baska servisin sunucusu eksik sayilmaz; ayni s
     // tek-ui KART servisinde yalniz T33'te -> eksik T34
     LOC('ORNGXT33', 'kart-test', 'tek-ui'),
     // pos-ui BASKA servis (POS) ve yalniz T33'te; POS'u tasiyan tek sunucu T33 -> tam
-    LOC('ORNGXT33', 'kart-test', 'pos-ui', { service: 'POS', vhost: 'POS-TEST' }),
+    LOC('ORNGXT33', 'kart-test', 'pos-ui', { service: 'POS', vhost: 'POS-TEST' })
   ];
   const b = by(run(disc, K({ cfg })));
   assert.equal(b['kart-ui'].rpEslenik, 'tam');

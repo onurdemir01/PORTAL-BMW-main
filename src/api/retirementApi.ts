@@ -334,7 +334,7 @@ export interface RtVhostPlan {
 const json = (body: unknown) => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify(body)
 });
 
 /** DNS silme / IP iadesi ozeti (server/retirement/dns-ip.cjs). */
@@ -398,7 +398,7 @@ export const retirementApi = {
   list: (): Promise<{ ok: boolean; records: RtRecordRow[]; message?: string }> =>
     fetch(BASE).then(safeJson),
   get: (
-    id: number,
+    id: number
   ): Promise<{
     ok: boolean;
     record: RtRecord;
@@ -411,13 +411,13 @@ export const retirementApi = {
   cikar: (
     id: number,
     tid: number,
-    neden: string,
+    neden: string
   ): Promise<{ ok: boolean; message?: string; record?: RtRecord }> =>
     fetch(`${BASE}/${id}/targets/${tid}/cikar`, json({ neden })).then(safeJson),
   /** Web kesfini bugunku kurallarla yeniden kosturur. uygula=false: yalniz onizleme. */
   webKesif: (
     id: number,
-    uygula: boolean,
+    uygula: boolean
   ): Promise<{
     ok: boolean;
     message?: string;
@@ -438,7 +438,7 @@ export const retirementApi = {
     }[];
   }> => fetch(`${BASE}/${id}/web-kesif`, json({ uygula })).then(safeJson),
   canli: (
-    id: number,
+    id: number
   ): Promise<{
     ok: boolean;
     record: RtRecord;
@@ -462,7 +462,7 @@ export const retirementApi = {
     fetch(BASE, json(p)).then(safeJson),
   cancel: (
     id: number,
-    reason: string,
+    reason: string
   ): Promise<{ ok: boolean; record: RtRecord; message?: string }> =>
     fetch(`${BASE}/${id}/cancel`, json({ reason })).then(safeJson),
   note: (id: number, text: string): Promise<{ ok: boolean; record: RtRecord; message?: string }> =>
@@ -471,12 +471,12 @@ export const retirementApi = {
   dnsTur: (
     id: number,
     ad: string,
-    tur: DnsTur | null,
+    tur: DnsTur | null
   ): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/${id}/dns-tur`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ad, tur }),
+      body: JSON.stringify({ ad, tur })
     }).then(safeJson),
   /** `simdiCalistir`: yalniz Admin; OCO penceresi ileride olsa da STOP'u HEMEN calistirir (varsayilan: pencereye zamanla). */
   stop: (id: number, tid: number, confirmed: boolean, simdiCalistir = false): Promise<RtLaunch> =>
@@ -486,7 +486,7 @@ export const retirementApi = {
     id: number,
     tids: number[],
     confirmed: boolean,
-    simdiCalistir = false,
+    simdiCalistir = false
   ): Promise<RtLaunch> =>
     fetch(`${BASE}/${id}/stop-toplu`, json({ tids, confirmed, simdiCalistir })).then(safeJson),
   // GERI AL (2026-10-07): STOP'un tersi. Hedef 'rolling_back' olur olmaz zamanlanmis
@@ -497,13 +497,13 @@ export const retirementApi = {
     id: number,
     tid: number,
     confirmed: boolean,
-    onKontrolJobId?: number | null,
+    onKontrolJobId?: number | null
   ): Promise<
     RtLaunch & { web?: { denendi: number; atlanan: number; hata: number; notlar: string[] } }
   > =>
     fetch(
       `${BASE}/${id}/targets/${tid}/rollback`,
-      json({ confirmed, onKontrolJobId: onKontrolJobId ?? undefined }),
+      json({ confirmed, onKontrolJobId: onKontrolJobId ?? undefined })
     ).then(safeJson),
   /** SILME ON KONTROLU (elle, 2026-10-22): durdurulmus hedefte "ne silinecek?" - hicbir sey silinmez. */
   deletePlan: (id: number, tid: number): Promise<RtLaunch & { record?: RtRecord }> =>
@@ -516,12 +516,12 @@ export const retirementApi = {
    *  HICBIR SEY degismez. Donus STOP on kontrolundeki vhostPlan ile ayni bicim. */
   webRetryPlan: (
     id: number,
-    tid: number,
+    tid: number
   ): Promise<{ ok: boolean; message?: string; vhostPlan?: RtLaunch['vhostPlan'] }> =>
     fetch(`${BASE}/${id}/targets/${tid}/web-retry/plan`, json({})).then(safeJson),
   webRetry: (
     id: number,
-    tid: number,
+    tid: number
   ): Promise<{
     ok: boolean;
     message?: string;
@@ -534,7 +534,7 @@ export const retirementApi = {
   }> => fetch(`${BASE}/${id}/targets/${tid}/web-retry`, json({})).then(safeJson),
   refreshStatus: (
     id: number,
-    tid: number,
+    tid: number
   ): Promise<{
     ok: boolean;
     degisti?: boolean;
@@ -551,7 +551,7 @@ export const retirementApi = {
   reconcileJob: (
     id: number,
     tid: number,
-    jobId: number,
+    jobId: number
   ): Promise<{
     ok: boolean;
     jobId?: number;
@@ -562,7 +562,7 @@ export const retirementApi = {
   /** SCC bilgilendirme adresi (virgulle). Kime BOS -> ekran degeri kalkar, ortam degiskenine dusulur. */
   sccKaydet: (
     to: string,
-    cc: string,
+    cc: string
   ): Promise<{
     ok: boolean;
     message?: string;
@@ -575,7 +575,7 @@ export const retirementApi = {
     fetch(`${BASE}/config/scc`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ to, cc }),
+      body: JSON.stringify({ to, cc })
     }).then(safeJson),
   /** ADMIN: beklemeyi atla. DELETE'i BASLATMAZ; silme tarihini bugune ceker, silmeyi her
    *  zamanki zamanlayici yakalar (bekleme yolu boylece sinanir). `confirmApp` = kayit
@@ -584,12 +584,12 @@ export const retirementApi = {
   deleteNowTarget: (
     id: number,
     tid: number,
-    confirmApp: string,
+    confirmApp: string
   ): Promise<{ ok: boolean; message?: string; pollSaniye?: number; record?: RtRecord }> =>
     fetch(`${BASE}/${id}/targets/${tid}/delete-now`, json({ confirmApp })).then(safeJson),
   deleteNow: (
     id: number,
-    confirmApp: string,
+    confirmApp: string
   ): Promise<{
     ok: boolean;
     message?: string;
@@ -605,17 +605,17 @@ export const retirementApi = {
     tid: number,
     adim: RtIsAdim,
     web?: number,
-    signal?: AbortSignal,
+    signal?: AbortSignal
   ): Promise<RtIsCiktisi | RtIsCiktisiRed> =>
     fetch(
       `${BASE}/${id}/targets/${tid}/is-ciktisi?adim=${encodeURIComponent(adim)}${web != null ? `&web=${web}` : ''}`,
-      { signal },
+      { signal }
     ).then(safeJson),
   jobStatus: (
     id: number,
     tid: number,
     awxServerId: number,
-    jobId: number,
+    jobId: number
   ): Promise<{
     ok: boolean;
     status: string;
@@ -630,5 +630,5 @@ export const retirementApi = {
       kip?: string;
       jkdeg?: string[];
     } | null;
-  }> => fetch(`${BASE}/${id}/targets/${tid}/job-status/${awxServerId}/${jobId}`).then(safeJson),
+  }> => fetch(`${BASE}/${id}/targets/${tid}/job-status/${awxServerId}/${jobId}`).then(safeJson)
 };

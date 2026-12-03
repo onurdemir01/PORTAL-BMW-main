@@ -22,7 +22,7 @@ export function TopluAdayTablosu<T extends { host: string; jvm: string }>({
   tumunuEtiketi,
   kolonlar,
   hucreler,
-  satirSinifi = 'border-t',
+  satirSinifi = 'border-t'
 }: {
   satirlar: T[];
   anahtar: (x: T) => string;
@@ -37,7 +37,9 @@ export function TopluAdayTablosu<T extends { host: string; jvm: string }>({
   hucreler: (x: T) => React.ReactNode;
   satirSinifi?: string;
 }) {
-  if (!satirlar.length) return null;
+  if (!satirlar.length) {
+    return null;
+  }
   const hepsi = satirlar.every((x) => secili.has(anahtar(x)));
   return (
     <div
@@ -57,8 +59,11 @@ export function TopluAdayTablosu<T extends { host: string; jvm: string }>({
             setSecili((s) => {
               const n = new Set(s);
               for (const x of satirlar) {
-                if (hepsi) n.delete(anahtar(x));
-                else n.add(anahtar(x));
+                if (hepsi) {
+                  n.delete(anahtar(x));
+                } else {
+                  n.add(anahtar(x));
+                }
               }
               return n;
             })
@@ -94,8 +99,11 @@ export function TopluAdayTablosu<T extends { host: string; jvm: string }>({
                     onChange={() =>
                       setSecili((s) => {
                         const n = new Set(s);
-                        if (n.has(anahtar(x))) n.delete(anahtar(x));
-                        else n.add(anahtar(x));
+                        if (n.has(anahtar(x))) {
+                          n.delete(anahtar(x));
+                        } else {
+                          n.add(anahtar(x));
+                        }
                         return n;
                       })
                     }
@@ -122,7 +130,7 @@ export function AdayBolumuUstu({
   yukleniyor,
   veriVar,
   hata,
-  onYenile,
+  onYenile
 }: {
   baslik: string;
   aciklama: React.ReactNode;
@@ -171,7 +179,7 @@ export function AdayBolumuUstu({
 export function AdayNotlari({
   schemaUnknown,
   bos,
-  bosMetni,
+  bosMetni
 }: {
   schemaUnknown?: boolean;
   bos: boolean;
@@ -197,13 +205,15 @@ export function AdayNotlari({
 export function DislananlarListesi<T extends { host: string; jvm: string; neden?: string }>({
   liste,
   anahtar,
-  ozet,
+  ozet
 }: {
   liste: T[];
   anahtar: (x: T) => string;
   ozet: string;
 }) {
-  if (!liste.length) return null;
+  if (!liste.length) {
+    return null;
+  }
   return (
     <details className="text-[12px]">
       <summary className="cursor-pointer" style={{ color: 'var(--text-muted)' }}>
@@ -242,7 +252,7 @@ export function TopluIsBasligi({
   gonderiliyor,
   planDoldu,
   onOnay,
-  onIptal,
+  onIptal
 }: {
   is: TopluIsOzeti;
   baslik: string;
@@ -299,7 +309,7 @@ export function useTopluYoklama({
   onayBekliyor,
   durumOku,
   yoklamaMs,
-  planYoklamaMs,
+  planYoklamaMs
 }: {
   gorunur: boolean;
   izlenen: number | null;
@@ -310,12 +320,14 @@ export function useTopluYoklama({
   planYoklamaMs: number;
 }) {
   useEffect(() => {
-    if (!gorunur || izlenen == null || (!yuruyor && !onayBekliyor)) return undefined;
+    if (!gorunur || izlenen == null || (!yuruyor && !onayBekliyor)) {
+      return undefined;
+    }
     const t = setInterval(
       () => {
         void durumOku(izlenen).catch(() => {});
       },
-      yuruyor ? yoklamaMs : planYoklamaMs,
+      yuruyor ? yoklamaMs : planYoklamaMs
     );
     return () => clearInterval(t);
   }, [gorunur, izlenen, yuruyor, onayBekliyor, durumOku, yoklamaMs, planYoklamaMs]);
@@ -326,7 +338,7 @@ export function planKalanMs(
   onayBekliyor: boolean,
   planBitisAt: string | null | undefined,
   gecerlilikMs: number,
-  simdi: number,
+  simdi: number
 ): number | null {
   return onayBekliyor && planBitisAt
     ? new Date(planBitisAt).getTime() + gecerlilikMs - simdi

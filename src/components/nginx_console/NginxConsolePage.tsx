@@ -31,7 +31,7 @@ import {
   FunnelIcon,
   QuestionMarkCircleIcon,
   BeakerIcon,
-  TableCellsIcon,
+  TableCellsIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { useAuth } from '@/contexts/AuthContext';
@@ -68,7 +68,7 @@ import {
   type NcCertsResult,
   type NcAggCert,
   type NcCert,
-  type NcChange,
+  type NcChange
 } from '@/api/nginxConsoleApi';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import LoadError from '@/components/common/LoadError';
@@ -104,7 +104,7 @@ const TABS: readonly Tab[] = [
   'spadiscovery',
   'api',
   'envanter',
-  'audit',
+  'audit'
 ];
 // Panel basliklarindaki kucuk dugmeler: HEPSI ayni boyut/yazi (2026-09-19: btn-primary'nin buyuk
 // dolgusu "Sunucular" basligini eziyordu, iki dugmenin yazisi da farkli buyuklukteydi).
@@ -116,7 +116,7 @@ const smBtn = (primary = false): React.CSSProperties =>
     : {
         borderColor: 'var(--border)',
         background: 'var(--bg-surface)',
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       };
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
 
@@ -137,7 +137,7 @@ const HUB_TABS = [
   { id: 'ratelimit', label: 'Rate Limit', icon: FunnelIcon },
   // RP Secimi (2026-10-05, kullanici): "hangi sunucuya deployment yapacagini bilmiyor" -
   // salt okunur sihirbaz, tanim YAPMAZ (karar tablosu rvpSecim.ts).
-  { id: 'rvpsecim', label: 'RP Seçimi', icon: QuestionMarkCircleIcon },
+  { id: 'rvpsecim', label: 'RP Seçimi', icon: QuestionMarkCircleIcon }
   // Yuk Testi 2026-11-13'te BMW Hub menusune tasindi (/yuk-testi; ?tab=yuktesti App.tsx'te yonlenir).
 ] as const;
 // SPA + GERCEK SPA KESFI BIRLESTI (kullanici, 2026-10-08: "ikisi kafa karistirmaya
@@ -151,7 +151,7 @@ const HUB_TABS = [
 const HUB_AUDIT_TABS = [
   { id: 'spadiscovery', label: 'SPA Uygulamaları' },
   { id: 'api', label: 'API Envanteri' },
-  { id: 'audit', label: 'Audit' },
+  { id: 'audit', label: 'Audit' }
 ] as const;
 
 const fmtBytes = (n: number | null | undefined) =>
@@ -164,7 +164,9 @@ const fmtBytes = (n: number | null | undefined) =>
         : `${n} B`;
 const shortSha = (s: string | null | undefined) => (s ? s.slice(0, 10) : '—');
 const ageOf = (iso: string | null | undefined) => {
-  if (!iso) return null;
+  if (!iso) {
+    return null;
+  }
   const h = (Date.now() - new Date(iso).getTime()) / 3600000;
   return h < 1
     ? `${Math.max(1, Math.round(h * 60))} dk`
@@ -191,15 +193,17 @@ function lineDiff(a: string, b: string): { added: number; removed: number; hunks
     return {
       added: B.filter((l) => !sa.has(l)).length,
       removed: A.filter((l) => !sb.has(l)).length,
-      hunks: ['(dosya büyük — satır satır fark gösterilmiyor)'],
+      hunks: ['(dosya büyük — satır satır fark gösterilmiyor)']
     };
   }
   const n = A.length,
     m = B.length;
   const dp: Uint16Array[] = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--)
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
       dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
   const out: string[] = [];
   let i = 0,
     j = 0,
@@ -231,7 +235,11 @@ function lineDiff(a: string, b: string): { added: number; removed: number; hunks
   // Yalniz degisen satirlar + 2 satir baglam
   const keep = new Set<number>();
   out.forEach((l, k) => {
-    if (l[0] !== ' ') for (let c = k - 2; c <= k + 2; c++) keep.add(c);
+    if (l[0] !== ' ') {
+      for (let c = k - 2; c <= k + 2; c++) {
+        keep.add(c);
+      }
+    }
   });
   const hunks: string[] = [];
   let last = -2;
@@ -260,7 +268,9 @@ export default function NginxConsolePage() {
     const raw = searchParams.get('tab');
     // ESKI BAGLANTI TAKMA ADI: ?tab=spa artik birlesik sayfaya gider. 'spa' Tab tipinde
     // DEGIL - render edilen bir sekme olmadigi icin orada durmasi yaniltici olurdu.
-    if (raw === 'spa') return 'spadiscovery';
+    if (raw === 'spa') {
+      return 'spadiscovery';
+    }
     const v = raw as Tab | null;
     return v && TABS.includes(v) ? v : 'dashboard';
   })();
@@ -280,7 +290,9 @@ export default function NginxConsolePage() {
       if (r.ok) {
         setHosts(r.hosts);
         setHostsErr(null);
-      } else setHostsErr(r.message || 'Sunucu listesi alınamadı.');
+      } else {
+        setHostsErr(r.message || 'Sunucu listesi alınamadı.');
+      }
     } catch (e) {
       setHostsErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -288,10 +300,14 @@ export default function NginxConsolePage() {
     }
   }, []);
   useAsyncEffect(async () => {
-    if (tab === 'dashboard' || tab === 'instances') await loadHosts();
+    if (tab === 'dashboard' || tab === 'instances') {
+      await loadHosts();
+    }
   }, [tab, loadHosts]);
   const refreshHosts = async (list: string[]) => {
-    if (!list.length) return;
+    if (!list.length) {
+      return;
+    }
     try {
       const r = await nginxConsoleApi.refresh(list, false);
       if (!r.ok) {
@@ -305,13 +321,15 @@ export default function NginxConsolePage() {
           title: `Nginx dokum · ${list.length} sunucu #${r.jobId}`,
           fetchStatus: async () => {
             const s = await nginxConsoleApi.jobStatus(r.awxServerId, r.jobId as number);
-            if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+            if (!s.ok) {
+              throw new Error(s.message || 'Durum okunamadı.');
+            }
             if (TERMINAL.has(s.status) && !done) {
               done = true;
               void loadHosts();
             }
             return { status: s.status, output: s.output || '', result: s.result };
-          },
+          }
         });
       }
     } catch (e) {
@@ -332,13 +350,15 @@ export default function NginxConsolePage() {
   // 'spadiscovery' girisini eski 'spa' yetkisi de acar (iki anahtarin VEYA'si, bkz. spaGorunur).
   const spaGorunur = canSee('tab:nginx:spadiscovery') || canSee('tab:nginx:spa');
   const auditTabs = HUB_AUDIT_TABS.filter((x) =>
-    x.id === 'spadiscovery' ? spaGorunur : canSee(`tab:nginx:${x.id}`),
+    x.id === 'spadiscovery' ? spaGorunur : canSee(`tab:nginx:${x.id}`)
   );
   const visibleIds = [...hubTabs, ...auditTabs].map((x) => x.id) as Tab[];
   // Acik sekme kapatildiysa ilk gorunur sekmeye gec (bos ekranda kalma).
   useEffect(() => {
     const id = window.setTimeout(() => {
-      if (visibleIds.length && !visibleIds.includes(tab)) setTab(visibleIds[0]);
+      if (visibleIds.length && !visibleIds.includes(tab)) {
+        setTab(visibleIds[0]);
+      }
     }, 0);
     return () => window.clearTimeout(id);
   }, [tab, visibleIds]);
@@ -360,7 +380,7 @@ export default function NginxConsolePage() {
     yuktesti: 'yuktesti',
     spadiscovery: 'spa',
     api: 'api',
-    envanter: 'inventory',
+    envanter: 'inventory'
   };
   // ESKI SUNUCU NOTU (2026-11-12): sekmenin verisini getiren uc(lar) kac eski sunucuyu gizledi.
   const ESKI_KAYNAK: Record<Tab, readonly EskiKaynak[]> = {
@@ -378,7 +398,7 @@ export default function NginxConsolePage() {
     yuktesti: [],
     spadiscovery: ['spaKesif'],
     api: ['api', 'apiLocations'],
-    envanter: ['envanter', 'upstream'],
+    envanter: ['envanter', 'upstream']
   };
   // Dokum tabanli sekmelerde "son tarama" = en yeni dokum/gorulme ani.
   const lastDump = useMemo(() => {
@@ -419,7 +439,7 @@ export default function NginxConsolePage() {
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md ${tab === t.id ? 'shadow-sm' : ''}`}
                 style={{
                   background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
-                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)',
+                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
                 <t.icon className="w-4 h-4" /> {t.label}
@@ -439,7 +459,7 @@ export default function NginxConsolePage() {
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md ${tab === t.id ? 'shadow-sm' : ''}`}
                 style={{
                   background: tab === t.id ? 'var(--bg-surface)' : 'transparent',
-                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)',
+                  color: tab === t.id ? 'var(--text-primary)' : 'var(--text-muted)'
                 }}
               >
                 <ShieldCheckIcon className="w-4 h-4" /> {t.label}
@@ -463,7 +483,7 @@ export default function NginxConsolePage() {
           style={{
             borderColor: 'var(--border-subtle)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-secondary)',
+            color: 'var(--text-secondary)'
           }}
         >
           Bu sayfada size açık bir bölüm yok. Erişim için yöneticinize başvurun (Admin &gt; Nginx
@@ -542,7 +562,7 @@ export default function NginxConsolePage() {
 // ── Konfigurasyon ─────────────────────────────────────────────────────────────────────
 function ConfigTab({
   isAdmin,
-  initialHost = null,
+  initialHost = null
 }: {
   isAdmin: boolean;
   initialHost?: string | null;
@@ -590,9 +610,11 @@ function ConfigTab({
         setHostsErr(
           r.inventoryError
             ? `Envanter okunamadı (${r.inventoryError}); yalnız dokumu olan sunucular listelendi.`
-            : '',
+            : ''
         );
-      } else setHostsErr(r.message || 'Sunucu listesi alınamadı.');
+      } else {
+        setHostsErr(r.message || 'Sunucu listesi alınamadı.');
+      }
     } catch (e) {
       setHostsErr(e instanceof Error ? e.message : String(e));
     }
@@ -614,7 +636,9 @@ function ConfigTab({
     }
   }, []);
   useAsyncEffect(async () => {
-    if (!cur) return;
+    if (!cur) {
+      return;
+    }
     setFile(null);
     setDraft('');
     setMode('update');
@@ -624,11 +648,15 @@ function ConfigTab({
   const [prevInitialHost, setPrevInitialHost] = useState(initialHost);
   if (initialHost !== prevInitialHost) {
     setPrevInitialHost(initialHost);
-    if (initialHost) setCur(initialHost);
+    if (initialHost) {
+      setCur(initialHost);
+    }
   }
 
   const openFile = async (p: string) => {
-    if (!cur) return;
+    if (!cur) {
+      return;
+    }
     const f = await nginxConsoleApi.file(cur, p);
     if (!f.ok) {
       toast.error(f.message || 'Dosya okunamadı.');
@@ -651,14 +679,17 @@ function ConfigTab({
         !(
           h.host.toLowerCase().includes(needle) ||
           [h.service, ...(h.services || [])].some((s) =>
-            (s || '').toLowerCase().includes(needle),
+            (s || '').toLowerCase().includes(needle)
           ) ||
           (h.env || '').includes(needle)
         )
-      )
+      ) {
         continue;
+      }
       const key = groupKey(h);
-      if (!g.has(key)) g.set(key, []);
+      if (!g.has(key)) {
+        g.set(key, []);
+      }
       g.get(key)!.push(h);
     }
     return [...g.entries()].sort((a, b) => a[0].localeCompare(b[0]));
@@ -667,21 +698,25 @@ function ConfigTab({
   function trackJob(
     title: string,
     r: { jobId: number | null; awxServerId: number },
-    onDone?: () => void,
+    onDone?: () => void
   ) {
-    if (r.jobId == null) return;
+    if (r.jobId == null) {
+      return;
+    }
     let done = false;
     addJob({
       title,
       fetchStatus: async () => {
         const s = await nginxConsoleApi.jobStatus(r.awxServerId, r.jobId as number);
-        if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+        if (!s.ok) {
+          throw new Error(s.message || 'Durum okunamadı.');
+        }
         if (TERMINAL.has(s.status) && !done) {
           done = true;
           onDone?.();
         }
         return { status: s.status, output: s.output || '', result: s.result };
-      },
+      }
     });
   }
 
@@ -693,7 +728,9 @@ function ConfigTab({
     onOk: () => void;
   } | null>(null);
   const refresh = async (list: string[], all = false, confirmed = false) => {
-    if (!all && !list.length) return;
+    if (!all && !list.length) {
+      return;
+    }
     if (!confirmed && all) {
       setAsk({
         title: 'Tüm filoyu yenile',
@@ -705,7 +742,7 @@ function ConfigTab({
             sunucu). Sunucu başına birkaç saniye; filo geneli AWX forks ayarına göre dakikalar
             sürebilir. İş penceresinden izlenebilir.
           </>
-        ),
+        )
       });
       return;
     }
@@ -714,7 +751,7 @@ function ConfigTab({
         title: `${list.length} sunucuyu yenile`,
         okLabel: 'Başlat',
         onOk: () => refresh(list, false, true),
-        body: <>{list.length} sunucunun dokumu alınacak. Devam edilsin mi?</>,
+        body: <>{list.length} sunucunun dokumu alınacak. Devam edilsin mi?</>
       });
       return;
     }
@@ -733,8 +770,10 @@ function ConfigTab({
         r,
         () => {
           void loadHosts();
-          if (cur && (all || list.includes(cur))) void loadTree(cur);
-        },
+          if (cur && (all || list.includes(cur))) {
+            void loadTree(cur);
+          }
+        }
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -745,7 +784,9 @@ function ConfigTab({
 
   // Onay penceresi acilirken: hedef = acik sunucu; ayni servisin diger sunucularinda bu dosya var mi/sha ne?
   const openConfirm = async () => {
-    if (!cur) return;
+    if (!cur) {
+      return;
+    }
     const p = mode === 'create' ? newPath.trim() : file?.path || '';
     const group = hosts
       .filter((h) => h.dumpedAt && groupKey(h) === groupKey(curHost))
@@ -753,10 +794,11 @@ function ConfigTab({
     setPubHosts(new Set([cur]));
     try {
       const r = await nginxConsoleApi.compare(p, group.length ? group : [cur]);
-      if (r.ok)
+      if (r.ok) {
         setPubShas(
-          Object.fromEntries(r.rows.map((x) => [x.host, { sha256: x.sha256, exists: x.exists }])),
+          Object.fromEntries(r.rows.map((x) => [x.host, { sha256: x.sha256, exists: x.exists }]))
         );
+      }
     } catch {
       setPubShas({});
     }
@@ -784,7 +826,7 @@ function ConfigTab({
         mode,
         content: draft,
         expectedSha,
-        force,
+        force
       });
       if (!r.ok) {
         if (r.conflicts?.length) {
@@ -801,7 +843,7 @@ function ConfigTab({
                   Force ile sunucudaki mevcut hal üzerine yazılır; yedek yine alınır.
                 </div>
               </>
-            ),
+            )
           });
           return;
         }
@@ -810,7 +852,7 @@ function ConfigTab({
       }
       setConfirm(false);
       toast.success(
-        `Publish başlatıldı (job ${r.jobId}, ${targets.length} sunucu) — sonuç iş penceresinde; bitince dosya yeniden okunur.`,
+        `Publish başlatıldı (job ${r.jobId}, ${targets.length} sunucu) — sonuç iş penceresinde; bitince dosya yeniden okunur.`
       );
       trackJob(
         `Nginx publish · ${p.split('/').pop()} → ${targets.length === 1 ? targets[0] : targets.length + ' sunucu'} #${r.jobId}`,
@@ -820,9 +862,11 @@ function ConfigTab({
           if (mode === 'create') {
             setMode('update');
             await openFile(p);
-          } else await openFile(p);
+          } else {
+            await openFile(p);
+          }
           void loadHosts();
-        },
+        }
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -835,12 +879,12 @@ function ConfigTab({
     mode === 'create' ? draft.trim().length > 0 : !!file && draft !== (file.content || '');
   const diff = useMemo(
     () => (confirm ? lineDiff(mode === 'create' ? '' : file?.content || '', draft) : null),
-    [confirm, draft, file, mode],
+    [confirm, draft, file, mode]
   );
   const curHost = hosts.find((h) => h.host === cur) || null;
   const groupHosts = useMemo(
     () => hosts.filter((h) => h.dumpedAt && h.host !== cur && groupKey(h) === groupKey(curHost)),
-    [hosts, cur, curHost],
+    [hosts, cur, curHost]
   );
 
   return (
@@ -949,7 +993,7 @@ function ConfigTab({
                         setChecked((s) => {
                           const n = new Set(s);
                           list.forEach((h) =>
-                            e.target.checked ? n.add(h.host) : n.delete(h.host),
+                            e.target.checked ? n.add(h.host) : n.delete(h.host)
                           );
                           return n;
                         })
@@ -996,7 +1040,7 @@ function ConfigTab({
                               className="text-[9px] uppercase px-1 rounded border"
                               style={{
                                 borderColor: 'var(--border-subtle)',
-                                color: 'var(--text-muted)',
+                                color: 'var(--text-muted)'
                               }}
                             >
                               {h.env}
@@ -1153,8 +1197,11 @@ function ConfigTab({
                       // Okunamazsa bildirilir (2026-11-27): eskiden dugme hicbir sey yapmiyordu.
                       try {
                         const r = await nginxConsoleApi.compare(file.path);
-                        if (r.ok) setCompare(r);
-                        else toast.error(r.message || 'Karşılaştırma okunamadı.');
+                        if (r.ok) {
+                          setCompare(r);
+                        } else {
+                          toast.error(r.message || 'Karşılaştırma okunamadı.');
+                        }
                       } catch (e) {
                         toast.error(e instanceof Error ? e.message : String(e));
                       }
@@ -1182,7 +1229,9 @@ function ConfigTab({
                   if (mode === 'create') {
                     setMode('update');
                     setDraft(file?.content || '');
-                  } else setDraft(file?.content || '');
+                  } else {
+                    setDraft(file?.content || '');
+                  }
                 }}
                 className={SM_BTN}
                 style={smBtn()}
@@ -1251,7 +1300,7 @@ function ConfigTab({
                   borderColor: 'var(--border)',
                   background: 'var(--bg-base)',
                   color: 'var(--text-primary)',
-                  tabSize: 4,
+                  tabSize: 4
                 }}
               />
               {!isAdmin && (
@@ -1373,7 +1422,7 @@ function ConfigTab({
                         ? 'var(--status-success)'
                         : l.startsWith('-')
                           ? 'var(--status-danger)'
-                          : undefined,
+                          : undefined
                     }}
                   >
                     {l}
@@ -1479,7 +1528,7 @@ function TreeNode({
   depth,
   onOpen,
   current,
-  defaultOpen = false,
+  defaultOpen = false
 }: {
   node: NcTreeDir;
   depth: number;
@@ -1517,7 +1566,7 @@ function TreeNode({
               className={`flex items-center gap-1 py-0.5 w-full text-left rounded ${current === f.path ? 'font-semibold' : ''}`}
               style={{
                 paddingLeft: (depth + 1) * 12,
-                background: current === f.path ? 'var(--bg-elevated)' : undefined,
+                background: current === f.path ? 'var(--bg-elevated)' : undefined
               }}
               title={`${fmtBytes(f.size)} · ${f.mtime} · sha ${shortSha(f.sha256)}`}
             >
@@ -1542,7 +1591,7 @@ function NewFileModal({
   host,
   prefix,
   hosts,
-  onCreate,
+  onCreate
 }: {
   open: boolean;
   onClose: () => void;
@@ -1551,7 +1600,9 @@ function NewFileModal({
   hosts: NcHost[];
   onCreate: (path: string, content: string) => void;
 }) {
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
   return (
     <NewFileModalBody
       onClose={onClose}
@@ -1568,7 +1619,7 @@ function NewFileModalBody({
   host,
   prefix,
   hosts,
-  onCreate,
+  onCreate
 }: {
   onClose: () => void;
   host: string | null;
@@ -1595,7 +1646,9 @@ function NewFileModalBody({
       n.files.forEach((f) => out.push(f.path));
       n.dirs.forEach(walk);
     };
-    if (srcTree?.tree) walk(srcTree.tree);
+    if (srcTree?.tree) {
+      walk(srcTree.tree);
+    }
     return out;
   }, [srcTree]);
   const valid =
@@ -1668,7 +1721,9 @@ function NewFileModalBody({
                   const f = await nginxConsoleApi.file(srcHost, e.target.value);
                   if (f.ok && f.content != null) {
                     setContent(f.content);
-                    if (p.endsWith('/')) setP(p + e.target.value.split('/').pop());
+                    if (p.endsWith('/')) {
+                      setP(p + e.target.value.split('/').pop());
+                    }
                   }
                 }
               }}
@@ -1705,7 +1760,7 @@ const SOURCE_TR: Record<
   'portal-publish': { label: 'Portal publish', tone: 'success' },
   server: { label: 'sunucuda değişti', tone: 'warning' },
   'first-seen': { label: 'ilk görülme', tone: 'neutral' },
-  deleted: { label: 'silindi', tone: 'danger' },
+  deleted: { label: 'silindi', tone: 'danger' }
 };
 const fmtWhen = (c: NcChange) => fmtDateTime(c.dumpTime || c.seenAt);
 
@@ -1713,7 +1768,7 @@ const fmtWhen = (c: NcChange) => fmtDateTime(c.dumpTime || c.seenAt);
 function DiffView({
   oldSha,
   newSha,
-  labels,
+  labels
 }: {
   oldSha: string | null;
   newSha: string | null;
@@ -1727,13 +1782,13 @@ function DiffView({
     try {
       const [a, b] = await Promise.all([
         oldSha ? nginxConsoleApi.blob(oldSha) : Promise.resolve({ ok: true, content: '' }),
-        newSha ? nginxConsoleApi.blob(newSha) : Promise.resolve({ ok: true, content: '' }),
+        newSha ? nginxConsoleApi.blob(newSha) : Promise.resolve({ ok: true, content: '' })
       ]);
       if (!a.ok || !b.ok) {
         setErr(
           (a as { message?: string }).message ||
             (b as { message?: string }).message ||
-            'İçerik alınamadı.',
+            'İçerik alınamadı.'
         );
         return;
       }
@@ -1742,13 +1797,16 @@ function DiffView({
       setErr(e instanceof Error ? e.message : String(e));
     }
   }, [oldSha, newSha]);
-  if (err) return <div className="text-xs text-amber-700">{err}</div>;
-  if (!state)
+  if (err) {
+    return <div className="text-xs text-amber-700">{err}</div>;
+  }
+  if (!state) {
     return (
       <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
         Fark hesaplanıyor…
       </div>
     );
+  }
   const d = lineDiff(state.a, state.b);
   return (
     <div className="text-xs space-y-1">
@@ -1776,7 +1834,7 @@ function DiffView({
                 ? 'var(--status-success)'
                 : l.startsWith('-')
                   ? 'var(--status-danger)'
-                  : undefined,
+                  : undefined
             }}
           >
             {l}
@@ -1792,7 +1850,7 @@ function FileHistory({
   path,
   currentSha,
   isAdmin,
-  onRestore,
+  onRestore
 }: {
   host: string;
   path: string;
@@ -1816,8 +1874,11 @@ function FileHistory({
     setHata(null);
     try {
       const r = await nginxConsoleApi.history(host, path);
-      if (r.ok) setVersions(r.versions);
-      else setHata(r.message || '');
+      if (r.ok) {
+        setVersions(r.versions);
+      } else {
+        setHata(r.message || '');
+      }
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
     }
@@ -1939,7 +2000,7 @@ function ChangesTab() {
   const [rows, setRows] = useState<NcChange[] | null>(null);
   const [q, setQ] = useState('');
   const [src, setSrc] = useState<'all' | 'server' | 'portal-publish' | 'deleted' | 'first-seen'>(
-    'all',
+    'all'
   );
   const [days, setDays] = useState(7);
   const [sel, setSel] = useState<NcChange | null>(null);
@@ -1949,7 +2010,7 @@ function ChangesTab() {
     const r = await nginxConsoleApi.changes({
       source: src === 'all' ? undefined : src,
       since,
-      limit: 500,
+      limit: 500
     });
     setRows(r.ok ? r.changes : []);
   }, [src, days]);
@@ -1957,15 +2018,17 @@ function ChangesTab() {
     await load();
   }, [load]);
   const list = useMemo(() => {
-    if (!rows) return [];
+    if (!rows) {
+      return [];
+    }
     const n = q.trim().toLowerCase();
     return n
       ? rows.filter((c) =>
           [c.host, c.path, c.requester, c.fileOwner].some((x) =>
             String(x || '')
               .toLowerCase()
-              .includes(n),
-          ),
+              .includes(n)
+          )
         )
       : rows;
   }, [rows, q]);
@@ -1998,7 +2061,7 @@ function ChangesTab() {
               ['server', 'Sunucuda değişti'],
               ['portal-publish', 'Portal publish'],
               ['deleted', 'Silindi'],
-              ['first-seen', 'İlk görülme'],
+              ['first-seen', 'İlk görülme']
             ] as const
           ).map(([id, label]) => (
             <button
@@ -2007,7 +2070,7 @@ function ChangesTab() {
               className={`px-2.5 py-1 text-xs rounded-md ${src === id ? 'shadow-sm' : ''}`}
               style={{
                 background: src === id ? 'var(--bg-surface)' : 'transparent',
-                color: src === id ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: src === id ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
             >
               {label}
@@ -2132,7 +2195,7 @@ function CertsTab() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [only, setOnly] = useState<'all' | 'expiring' | 'expired' | 'missing' | 'self' | 'unused'>(
-    'all',
+    'all'
   );
   const [sel, setSel] = useState<NcAggCert | null>(null);
   // Hata govdesi veri sanilip `data.certs.filter`da cokuyordu (2026-11-07): okunamadi ayri.
@@ -2160,16 +2223,30 @@ function CertsTab() {
   }, [load]);
 
   const rows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
     return data.certs.filter((c) => {
-      if (only === 'expiring' && !(c.daysLeft != null && c.daysLeft <= 90)) return false;
-      if (only === 'expired' && !(c.daysLeft != null && c.daysLeft < 0)) return false;
-      if (only === 'missing' && c.exists) return false;
-      if (only === 'self' && !c.selfSigned) return false;
+      if (only === 'expiring' && !(c.daysLeft != null && c.daysLeft <= 90)) {
+        return false;
+      }
+      if (only === 'expired' && !(c.daysLeft != null && c.daysLeft < 0)) {
+        return false;
+      }
+      if (only === 'missing' && c.exists) {
+        return false;
+      }
+      if (only === 'self' && !c.selfSigned) {
+        return false;
+      }
       // kullanilmayan: nginx'in yukledigi hicbir conf'ta gecmiyor (yalniz yedek/eski dosyada ya da hic)
-      if (only === 'unused' && (c.loadedUseCount ?? c.useCount) !== 0) return false;
-      if (!needle) return true;
+      if (only === 'unused' && (c.loadedUseCount ?? c.useCount) !== 0) {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
       return [
         c.cn,
         c.issuerCn,
@@ -2178,11 +2255,11 @@ function CertsTab() {
         ...(c.san || []),
         ...c.hosts.map((h) => h.host),
         ...c.hosts.map((h) => h.path),
-        ...c.hosts.flatMap((h) => h.uses.map((u) => u.serverName + ' ' + u.conf)),
+        ...c.hosts.flatMap((h) => h.uses.map((u) => u.serverName + ' ' + u.conf))
       ].some((x) =>
         String(x || '')
           .toLowerCase()
-          .includes(needle),
+          .includes(needle)
       );
     });
   }, [data, q, only]);
@@ -2198,7 +2275,7 @@ function CertsTab() {
       'sunucu_sayisi',
       'kullanim',
       'sunucular',
-      'san',
+      'san'
     ];
     const body = rows.map((c) => [
       c.cn || '',
@@ -2210,7 +2287,7 @@ function CertsTab() {
       c.hostCount,
       c.useCount,
       c.hosts.map((h) => h.host).join(' '),
-      (c.san || []).join(' '),
+      (c.san || []).join(' ')
     ]);
     const text = [head, ...body]
       .map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(';'))
@@ -2282,7 +2359,7 @@ function CertsTab() {
               ['expired', 'Dolmuş'],
               ['missing', 'Dosyası yok'],
               ['self', 'Self-signed'],
-              ['unused', 'Kullanılmayan'],
+              ['unused', 'Kullanılmayan']
             ] as const
           ).map(([id, label]) => (
             <button
@@ -2291,7 +2368,7 @@ function CertsTab() {
               className={`px-2.5 py-1 text-xs rounded-md ${only === id ? 'shadow-sm' : ''}`}
               style={{
                 background: only === id ? 'var(--bg-surface)' : 'transparent',
-                color: only === id ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: only === id ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
             >
               {label}
@@ -2435,7 +2512,7 @@ function Tile({
   n,
   l,
   tone,
-  onClick,
+  onClick
 }: {
   n: number;
   l: string;
@@ -2456,7 +2533,7 @@ function Tile({
               ? 'var(--status-danger)'
               : tone === 'warning' && n > 0
                 ? 'var(--status-warning)'
-                : undefined,
+                : undefined
         }}
       >
         {fmtNumber(n)}
@@ -2558,7 +2635,7 @@ function Row({
   k,
   v,
   mono,
-  extra,
+  extra
 }: {
   k: string;
   v: string | null | undefined;

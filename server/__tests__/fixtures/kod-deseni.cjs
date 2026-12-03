@@ -8,7 +8,10 @@
 //     sonrasi, zincirdeki `.` oncesi; desendeki her bosluk);
 //   - dizgi tirnagi (' ya da ");
 //   - kapanistan once sondaki virgul;
-//   - JSX'te bitisik etiketler arasindaki satir sonu (`><`).
+//   - JSX'te bitisik etiketler arasindaki satir sonu (`><`);
+//   - tek deyimli govdenin suslu parantezi (2026-12-04, ESLint `curly: all` / Sonar S121): `if (x) y;`
+//     deseni `if (x) {\n  y;\n}` ile de eslesir. `)` ve `else` sonrasi `{`, `;` sonrasi `}` istege bagli;
+//   - desenin sonundaki virgul (son ogenin virgulu `trailingComma: none` ile kalkar).
 // Belirteclerin kendisi, sirasi ve desenin geri kalani (sinif, gruplar, niceleyiciler) AYNI kalir.
 'use strict';
 
@@ -29,11 +32,20 @@ function esnek(re) {
       adim = 2;
       const n = ikili[1];
       // Ardindan niceleyici geliyorsa (`\(?`) belirtecin kendisi niceleniyor: araya bir sey girmez.
-      if (sinif || NICELEYICI.has(k[i + 2])) out += ikili;
-      else if (n === '(' || n === '{' || n === '[') out += `${ikili}\\s*`;
-      else if (n === ')' || n === '}' || n === ']') out += `,?\\s*${ikili}`;
-      else if (n === '.') out += `\\s*${ikili}`;
-      else out += ikili;
+      if (sinif || NICELEYICI.has(k[i + 2])) {
+        out += ikili;
+      } else if (n === '(' || n === '{' || n === '[') {
+        out += `${ikili}\\s*`;
+      } else if (n === ')') {
+        // Tek deyimli govde artik suslu parantezli olabilir: `if (x) y` -> `if (x) { y }`.
+        out += `,?\\s*${ikili}(?:\\s*\\{)?`;
+      } else if (n === '}' || n === ']') {
+        out += `,?\\s*${ikili}`;
+      } else if (n === '.') {
+        out += `\\s*${ikili}`;
+      } else {
+        out += ikili;
+      }
     } else if (c === '{' && /^\{\d+(,\d*)?\}/.test(k.slice(i))) {
       // Niceleyici ({0,200}): oldugu gibi.
       const son = k.indexOf('}', i);
@@ -41,7 +53,9 @@ function esnek(re) {
       adim = son + 1 - i;
     } else if (sinif) {
       out += c;
-      if (c === ']') sinif = false;
+      if (c === ']') {
+        sinif = false;
+      }
     } else if (c === '[') {
       sinif = true;
       out += c;
@@ -54,8 +68,19 @@ function esnek(re) {
       // kardes / ic ice etiketler ayri satirlara duser (`><` -> `>\n  <`).
       const once = k[i - 1] === '}' || k[i - 1] === '"' || k[i - 1] === "'" ? '\\s*' : '';
       out += `${once}>${k[i + 1] === '<' ? '\\s*' : ''}`;
-    } else if ((c === ',' || c === ';') && !NICELEYICI.has(k[i + 1])) {
-      out += `${c}\\s*`;
+    } else if (!sinif && k.startsWith('else ', i) && !/[\w$]/.test(k[i - 1] || '')) {
+      out += 'else\\s*(?:\\{\\s*)?';
+      adim = 5;
+    } else if (c === ';' && !NICELEYICI.has(k[i + 1])) {
+      // Tek deyimli govdenin kapanisi istege bagli.
+      out += ';\\s*(?:\\}\\s*)?';
+    } else if (c === ',' && !NICELEYICI.has(k[i + 1])) {
+      // Desenin SONUNDAKI virgul istege bagli: son ogenin virgulu Prettier trailingComma: none ile gider.
+      // Yerine kapanis gelmeli: virgul belirtec siniri da tasir (`items: rows,` != `items: rows.map(`).
+      // Kesilmis blogun sonu (girdinin sonu) da kapanis sayilir.
+      out += /^(?:\s|\\s\*|\\n)*$/.test(k.slice(i + 1))
+        ? '(?:,|(?=\\s*(?:[)\\]}]|$)))\\s*'
+        : `${c}\\s*`;
     } else {
       out += c;
     }
@@ -74,7 +99,9 @@ function parcaDeseni(parca) {
 /** `parca`nin `metin`de `bas`tan sonraki ilk konumu ve eslesen uzunluk; yoksa { konum: -1 }. */
 function parcaBul(metin, parca, bas = 0) {
   const birebir = metin.indexOf(parca, bas);
-  if (birebir >= 0) return { konum: birebir, uzunluk: parca.length };
+  if (birebir >= 0) {
+    return { konum: birebir, uzunluk: parca.length };
+  }
   const re = new RegExp(parcaDeseni(parca).source, 'g');
   re.lastIndex = bas;
   const m = re.exec(metin);

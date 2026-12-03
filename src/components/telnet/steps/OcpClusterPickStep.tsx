@@ -36,31 +36,39 @@ const OcpClusterPickStep: React.FC<{
       setError(null);
       try {
         const r = await telnetApi.getClusters();
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         const names = r.tree?.[env]?.[tenant] || [];
         setClusters(names);
         setSelected(names.length === 1 ? names[0] : null);
       } catch (err) {
-        if (alive()) setError(err instanceof Error ? err.message : String(err));
+        if (alive()) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [env, tenant],
+    [env, tenant]
   );
 
-  if (loading)
+  if (loading) {
     return (
       <div className="py-8 text-center text-sm text-[var(--text-muted)]">
         Cluster'lar yükleniyor...
       </div>
     );
-  if (error)
+  }
+  if (error) {
     return (
       <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700">
         {error}
       </div>
     );
+  }
 
   if (clusters.length === 0) {
     return (
@@ -75,7 +83,9 @@ const OcpClusterPickStep: React.FC<{
   }
 
   function submit() {
-    if (selected == null) return;
+    if (selected == null) {
+      return;
+    }
     onSubmit(selected === ALL ? '' : selected);
   }
 

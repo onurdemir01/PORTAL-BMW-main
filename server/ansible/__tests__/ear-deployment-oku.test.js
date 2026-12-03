@@ -26,7 +26,7 @@ const BETIK = path.join(
   'bmw_portal',
   'ear_envanter',
   'files',
-  'deployment_oku.sh',
+  'deployment_oku.sh'
 );
 const KAYNAK = fs.readFileSync(BETIK, 'utf8');
 const TIMEOUT_VAR =
@@ -65,7 +65,7 @@ function ortam({ psSatirlari, cli7 = 'bin', cli8 = 'jboss/bin', sure, zaman } = 
   fs.writeFileSync(
     path.join(bin, 'ps'),
     `#!/bin/bash\ncat <<'PS_SON'\n${psSatirlari.join('\n')}\nPS_SON\n`,
-    { mode: 0o755 },
+    { mode: 0o755 }
   );
   const kayit = path.join(kok, 'cli.kayit');
   const sahteCli = `#!/bin/bash
@@ -96,7 +96,7 @@ esac
     EAR_JBOSS: `${kurulum7}:${kurulum8}`,
     LC_ALL: 'C',
     ...(sure != null ? { EAR_DEP_SURE: String(sure) } : {}),
-    ...(zaman != null ? { EAR_DEP_ZAMAN: String(zaman) } : {}),
+    ...(zaman != null ? { EAR_DEP_ZAMAN: String(zaman) } : {})
   };
   return { kok, kayit, env, kurulum7, kurulum8 };
 }
@@ -106,17 +106,17 @@ function kos(o) {
     input: KAYNAK,
     env: o.env,
     encoding: 'utf8',
-    timeout: 60000,
+    timeout: 60000
   });
   assert.equal(r.status, 0, `betik kod ${r.status}: ${r.stderr}`);
   return r.stdout;
 }
 const hostAdi = String(
-  spawnSync('bash', ['-c', 'printf %s "$HOSTNAME"'], { encoding: 'utf8' }).stdout,
+  spawnSync('bash', ['-c', 'printf %s "$HOSTNAME"'], { encoding: 'utf8' }).stdout
 );
 const jvmler = (out) =>
   Object.fromEntries(
-    alim.deploymentCoz(Buffer.from(out)).jvmler.map((j) => [`${j.nesil}|${j.ad}`, j]),
+    alim.deploymentCoz(Buffer.from(out)).jvmler.map((j) => [`${j.nesil}|${j.ad}`, j])
   );
 const ps7 = (ad) =>
   `/usr/bin/java -D[Server:${ad}] -Djboss.home.dir=/usr/jboss/AppServer -server org.jboss.as.server`;
@@ -134,8 +134,8 @@ test(
         ps7('APPJVM'), // ayni surec iki satir (thread / sarmalayici)
         '/usr/bin/java -D[Host Controller] -Djboss.home.dir=/usr/jboss/AppServer',
         'grep -- -D\\[Server:',
-        '/usr/sbin/sshd -D',
-      ],
+        '/usr/sbin/sshd -D'
+      ]
     });
     const out = kos(o);
     assert.match(out, /^@@EAR_DEPLOYMENT_BASLA@@\nsurum=1\n/);
@@ -147,25 +147,25 @@ test(
       'ARG --command=/host=master/server=APPJVM:read-children-resources(child-type=deployment,include-runtime=true,recursive=false)',
       'ARG -c',
       `ARG --controller=${hostAdi}:9998`,
-      'ARG --command=/host=primary/server=APP8:read-children-resources(child-type=deployment,include-runtime=true,recursive=false)',
+      'ARG --command=/host=primary/server=APP8:read-children-resources(child-type=deployment,include-runtime=true,recursive=false)'
     ]);
     const j = jvmler(out);
     assert.deepEqual(
       Object.keys(j).sort(),
       ['7|APPJVM', '8|APP8'],
-      'host controller / grep / tekrar JVM sayilmamali',
+      'host controller / grep / tekrar JVM sayilmamali'
     );
     assert.equal(j['7|APPJVM'].durum, 'OK');
     assert.deepEqual(j['7|APPJVM'].deploymentlar, [
       { ad: 'ODEME.ear', calisma_adi: 'ODEME.ear', etkin: true, durum: 'OK' },
-      { ad: 'ESKI.ear', calisma_adi: 'ESKI.ear', etkin: false, durum: 'FAILED' },
+      { ad: 'ESKI.ear', calisma_adi: 'ESKI.ear', etkin: false, durum: 'FAILED' }
     ]);
     assert.deepEqual(
       [j['8|APP8'].durum, j['8|APP8'].deploymentlar],
       ['OK', []],
-      'bos sonuc = deployment yok (olculmus)',
+      'bos sonuc = deployment yok (olculmus)'
     );
-  },
+  }
 );
 
 test(
@@ -175,7 +175,7 @@ test(
     const o = ortam({
       psSatirlari: [ps7('HATALI'), ps7('YAVAS'), ps8('SEKIZ'), ps7('kotu;ad'), ps7('$(id)')],
       cli8: null,
-      zaman: 1,
+      zaman: 1
     });
     const out = kos(o);
     const j = jvmler(out);
@@ -187,7 +187,7 @@ test(
     const kayit = fs.readFileSync(o.kayit, 'utf8');
     assert.ok(
       !kayit.includes('kotu') && !kayit.includes('$(id)') && !kayit.includes('uid='),
-      'gecersiz ad CLIya verildi',
+      'gecersiz ad CLIya verildi'
     );
     // Butce: 0 sn -> hicbir CLI cagrilmaz.
     const b = ortam({ psSatirlari: [ps7('APPJVM'), ps8('APP8')], sure: 0 });
@@ -199,9 +199,9 @@ test(
     assert.deepEqual(alim.deploymentCoz(Buffer.from(kos(bos))), {
       surum: 1,
       kesik: false,
-      jvmler: [],
+      jvmler: []
     });
-  },
+  }
 );
 
 test('DO3 kaynak: yalniz okuma islemi; dosyaya yazan komut / yonlendirme yok; Jinja isareti yok; bash -n', () => {
@@ -210,7 +210,7 @@ test('DO3 kaynak: yalniz okuma islemi; dosyaya yazan komut / yonlendirme yok; Ji
     .join('\n');
   const islemler = [...kod.matchAll(/--command="([^"]*)"/g)].map((m) => m[1]);
   assert.deepEqual(islemler, [
-    '/host=$hst/server=$ad:read-children-resources(child-type=deployment,include-runtime=true,recursive=false)',
+    '/host=$hst/server=$ad:read-children-resources(child-type=deployment,include-runtime=true,recursive=false)'
   ]);
   for (const kotu of [
     ':deploy',
@@ -222,9 +222,10 @@ test('DO3 kaynak: yalniz okuma islemi; dosyaya yazan komut / yonlendirme yok; Ji
     ':reload',
     ':shutdown',
     ':add',
-    ':kill',
-  ])
+    ':kill'
+  ]) {
     assert.ok(!kod.includes(kotu), `yazan CLI islemi: ${kotu}`);
+  }
   for (const kotu of [
     /\brm\b/,
     /\bmv\b/,
@@ -236,14 +237,17 @@ test('DO3 kaynak: yalniz okuma islemi; dosyaya yazan komut / yonlendirme yok; Ji
     /\bmkdir\b/,
     /\btouch\b/,
     /\bdzdo\b/,
-    /\bsudo\b/,
-  ])
+    /\bsudo\b/
+  ]) {
     assert.ok(!kotu.test(kod), `yazan / yetki degistiren komut: ${kotu}`);
+  }
   // Yonlendirme yalniz /dev/null'a ya da 2>&1.
-  for (const m of kod.matchAll(/(\d?)>(>?)\s*(\S+)/g))
+  for (const m of kod.matchAll(/(\d?)>(>?)\s*(\S+)/g)) {
     assert.ok(m[3] === '/dev/null' || m[3].startsWith('&1'), `dosyaya yonlendirme: ${m[0]}`);
-  for (const kotu of ['{{', '{%', '{#'])
+  }
+  for (const kotu of ['{{', '{%', '{#']) {
     assert.ok(!KAYNAK.includes(kotu), `Jinja isareti: ${kotu}`);
+  }
   const r = spawnSync('bash', ['-n'], { input: KAYNAK });
   assert.equal(r.status, 0, String(r.stderr));
 });

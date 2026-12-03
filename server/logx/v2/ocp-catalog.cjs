@@ -34,7 +34,7 @@ function mergeFreshness(a, b) {
   const newest = dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null;
   return {
     fetchedAt: newest ? newest.toISOString() : null,
-    stale: Boolean((a?.cached && a?.stale) || (b?.cached && b?.stale)),
+    stale: Boolean((a?.cached && a?.stale) || (b?.cached && b?.stale))
   };
 }
 
@@ -52,7 +52,9 @@ async function safe(promise, fallback, label, sink) {
     return await promise;
   } catch (e) {
     console.warn(`[OcpCatalog] kaynak okunamadi (${label}):`, e.message);
-    if (sink && !sink.includes(label)) sink.push(label);
+    if (sink && !sink.includes(label)) {
+      sink.push(label);
+    }
     return fallback;
   }
 }
@@ -62,28 +64,36 @@ const EMPTY = { items: [], cached: false, fetchedAt: null, stale: false, source:
 // Donus: { items[], sources: { [ad]: 'inventory'|'discovery' }, cached, fetchedAt, stale }
 // `sources` onyuzun her satirin nereden geldigini rozetleyebilmesi icindir.
 function addClusterToMap(clusterMap, name, cluster) {
-  if (!cluster) return;
-  if (!clusterMap[name]) clusterMap[name] = [];
-  if (!clusterMap[name].includes(cluster)) clusterMap[name].push(cluster);
+  if (!cluster) {
+    return;
+  }
+  if (!clusterMap[name]) {
+    clusterMap[name] = [];
+  }
+  if (!clusterMap[name].includes(cluster)) {
+    clusterMap[name].push(cluster);
+  }
 }
 
 async function getNamespaces({ env, tenant, clusterNames }) {
   const clusters = [
-    ...new Set((clusterNames || []).map((c) => String(c || '').trim()).filter(Boolean)),
+    ...new Set((clusterNames || []).map((c) => String(c || '').trim()).filter(Boolean))
   ];
-  if (!clusters.length) return { ...EMPTY, items: [], sources: {}, unreadableSources: [] };
+  if (!clusters.length) {
+    return { ...EMPTY, items: [], sources: {}, unreadableSources: [] };
+  }
 
   const unreadable = [];
   const inv = await safe(
     inventory.getNamespaces({ clusterNames: clusters }),
     EMPTY,
     'inventory',
-    unreadable,
+    unreadable
   );
   const cachedPerCluster = await Promise.all(
     clusters.map((clusterName) =>
-      safe(cache.getNamespaces({ env, tenant, clusterName }), EMPTY, 'cache', unreadable),
-    ),
+      safe(cache.getNamespaces({ env, tenant, clusterName }), EMPTY, 'cache', unreadable)
+    )
   );
 
   const sources = {};
@@ -95,11 +105,15 @@ async function getNamespaces({ env, tenant, clusterNames }) {
   // ONCE envanter: ayni ad iki kaynakta da varsa envanter kazanir (birincil kaynak).
   for (const ns of inv.items || []) {
     sources[ns] = 'inventory';
-    for (const c of inv.clusters?.[ns] || []) addCluster(ns, c);
+    for (const c of inv.clusters?.[ns] || []) {
+      addCluster(ns, c);
+    }
   }
   cachedPerCluster.forEach((out, i) => {
     for (const ns of out.items || []) {
-      if (!sources[ns]) sources[ns] = 'discovery';
+      if (!sources[ns]) {
+        sources[ns] = 'discovery';
+      }
       addCluster(ns, clusters[i]); // onbellek cluster BASINA okunur; indis = cluster
     }
   });
@@ -122,8 +136,7 @@ async function getNamespaces({ env, tenant, clusterNames }) {
     cached: Boolean(inv.cached || cachedPerCluster.some((c) => c.cached)),
     ...freshness,
     // Onyuz rozeti icin: liste tamamen envanterden mi geliyor, karisik mi?
-    source:
-      inv.cached && cachedPerCluster.every((c) => !c.cached) ? 'openshift_inventory' : 'mixed',
+    source: inv.cached && cachedPerCluster.every((c) => !c.cached) ? 'openshift_inventory' : 'mixed'
   };
 }
 
@@ -133,21 +146,23 @@ async function getNamespaces({ env, tenant, clusterNames }) {
 async function getApps({ env, tenant, clusterNames, namespace }) {
   const ns = String(namespace || '').trim();
   const clusters = [
-    ...new Set((clusterNames || []).map((c) => String(c || '').trim()).filter(Boolean)),
+    ...new Set((clusterNames || []).map((c) => String(c || '').trim()).filter(Boolean))
   ];
-  if (!ns || !clusters.length) return { ...EMPTY, items: [], sources: {}, unreadableSources: [] };
+  if (!ns || !clusters.length) {
+    return { ...EMPTY, items: [], sources: {}, unreadableSources: [] };
+  }
 
   const unreadable = [];
   const inv = await safe(
     inventory.getApps({ clusterNames: clusters, namespace: ns }),
     EMPTY,
     'inventory',
-    unreadable,
+    unreadable
   );
   const cachedPerCluster = await Promise.all(
     clusters.map((clusterName) =>
-      safe(cache.getApps({ env, tenant, clusterName, namespace: ns }), EMPTY, 'cache', unreadable),
-    ),
+      safe(cache.getApps({ env, tenant, clusterName, namespace: ns }), EMPTY, 'cache', unreadable)
+    )
   );
 
   const byName = new Map();
@@ -158,17 +173,25 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
   const addCluster = (name, cluster) => addClusterToMap(clusterMap, name, cluster);
 
   for (const it of inv.items || []) {
-    if (!it?.name) continue;
+    if (!it?.name) {
+      continue;
+    }
     byName.set(it.name, it);
     sources[it.name] = 'inventory';
-    for (const c of inv.clusters?.[it.name] || []) addCluster(it.name, c);
+    for (const c of inv.clusters?.[it.name] || []) {
+      addCluster(it.name, c);
+    }
   }
   cachedPerCluster.forEach((out, i) => {
     for (const it of out.items || []) {
-      if (!it?.name) continue;
+      if (!it?.name) {
+        continue;
+      }
       // Onbellek kaydi daha zengin — envanterin yalin kaydinin UZERINE yazar.
       byName.set(it.name, it);
-      if (sources[it.name] !== 'inventory') sources[it.name] = 'discovery';
+      if (sources[it.name] !== 'inventory') {
+        sources[it.name] = 'discovery';
+      }
       addCluster(it.name, clusters[i]);
     }
   });
@@ -198,8 +221,7 @@ async function getApps({ env, tenant, clusterNames, namespace }) {
     unreadableSources: unreadable,
     cached: Boolean(inv.cached || cachedPerCluster.some((c) => c.cached)),
     ...freshness,
-    source:
-      inv.cached && cachedPerCluster.every((c) => !c.cached) ? 'openshift_inventory' : 'mixed',
+    source: inv.cached && cachedPerCluster.every((c) => !c.cached) ? 'openshift_inventory' : 'mixed'
   };
 }
 

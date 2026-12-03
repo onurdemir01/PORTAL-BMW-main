@@ -9,35 +9,52 @@ import {
   ssTasimaApi,
   type SsTasimaDetay,
   type SurveyFarkSatiri,
-  type SsTasimaKaydi,
+  type SsTasimaKaydi
 } from '@/api/ssTasimaApi';
 
 const ETIKET: Record<SurveyFarkSatiri['etiket'], string> = {
   yalniz_kaynakta: 'yalnız kaynakta',
   yalniz_hedefte: 'yalnız hedefte',
   farkli: 'farklı',
-  ayni: 'aynı',
+  ayni: 'aynı'
 };
 
 function hucre(v: unknown, olculemedi?: boolean): string {
-  if (olculemedi) return 'ölçülemedi';
-  if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'açık' : 'kapalı';
+  if (olculemedi) {
+    return 'ölçülemedi';
+  }
+  if (v === null || v === undefined || v === '') {
+    return '—';
+  }
+  if (typeof v === 'boolean') {
+    return v ? 'açık' : 'kapalı';
+  }
   return String(v);
 }
 
 function alanHucre(a: SurveyFarkSatiri['kaynak'], alan: string): string {
-  if (!a) return '—';
-  if (alan === 'default') return a.parola ? 'gizli – kopyalanamaz' : a.default || '—';
-  if (alan === 'choices') return a.choices.join(', ') || '—';
-  if (alan === 'required') return a.required ? 'evet' : 'hayır';
-  if (alan === 'minmax')
+  if (!a) {
+    return '—';
+  }
+  if (alan === 'default') {
+    return a.parola ? 'gizli – kopyalanamaz' : a.default || '—';
+  }
+  if (alan === 'choices') {
+    return a.choices.join(', ') || '—';
+  }
+  if (alan === 'required') {
+    return a.required ? 'evet' : 'hayır';
+  }
+  if (alan === 'minmax') {
     return a.min === null && a.max === null ? '—' : `${a.min ?? ''}–${a.max ?? ''}`;
+  }
   return String((a as unknown as Record<string, unknown>)[alan] ?? '—');
 }
 
 export function KayitListesi({ kayitlar }: { kayitlar: SsTasimaKaydi[] }) {
-  if (!kayitlar.length) return <p className="text-gray-400">Kayıt yok.</p>;
+  if (!kayitlar.length) {
+    return <p className="text-gray-400">Kayıt yok.</p>;
+  }
   return (
     <ul className="space-y-1">
       {kayitlar.map((k) => (
@@ -66,7 +83,7 @@ export default function SelfServisTasimaDetay({
   itemId,
   to,
   toT,
-  onKapat,
+  onKapat
 }: {
   itemId: string;
   to: number;
@@ -80,7 +97,9 @@ export default function SelfServisTasimaDetay({
   // Çekmece servis başına yeniden kurulur (çağıran `key` verir): durum sıfırlamaya gerek yok.
   useEffect(() => {
     let canli = true;
-    if (!toT) return;
+    if (!toT) {
+      return;
+    }
     ssTasimaApi
       .detay(itemId, to, toT)
       .then((r) => canli && setD(r))
@@ -210,7 +229,7 @@ export default function SelfServisTasimaDetay({
                                       ? 'Seçenekler'
                                       : 'Min/Max'}
                           </th>
-                        ),
+                        )
                       )}
                     </tr>
                   </thead>
@@ -249,7 +268,7 @@ export default function SelfServisTasimaDetay({
                                 {r.etiket === 'yalniz_hedefte' ? alanHucre(r.hedef, a) : ''}
                               </td>
                             );
-                          },
+                          }
                         )}
                       </tr>
                     ))}

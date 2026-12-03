@@ -30,8 +30,9 @@ async function fakeQuery(sqlText, params) {
   if (
     s.includes("IF NOT EXISTS (SELECT 1 FROM inventory_table_visibility WHERE table_name = '*')")
   ) {
-    if (!tv.find((r) => r.table_name === '*'))
+    if (!tv.find((r) => r.table_name === '*')) {
       tv.push({ id: nextId++, table_name: '*', is_active: true });
+    }
     return { recordset: [] };
   }
   if (s.startsWith('SELECT table_name, is_active FROM inventory_table_visibility')) {
@@ -41,7 +42,7 @@ async function fakeQuery(sqlText, params) {
     return {
       recordset: tv
         .filter((r) => r.table_name !== '*' && !r.is_active)
-        .map((r) => ({ table_name: r.table_name })),
+        .map((r) => ({ table_name: r.table_name }))
     };
   }
   if (s.startsWith('INSERT INTO inventory_table_visibility (table_name) VALUES')) {
@@ -50,12 +51,16 @@ async function fakeQuery(sqlText, params) {
   }
   if (s.startsWith('UPDATE inventory_table_visibility SET is_active = 1')) {
     const row = tv.find((r) => r.table_name === paramVal(params, 't'));
-    if (row) row.is_active = true;
+    if (row) {
+      row.is_active = true;
+    }
     return { recordset: [] };
   }
   if (s.startsWith('UPDATE inventory_table_visibility SET is_active = 0')) {
     const row = tv.find((r) => r.table_name === paramVal(params, 't'));
-    if (row) row.is_active = false;
+    if (row) {
+      row.is_active = false;
+    }
     return { recordset: [] };
   }
   if (s.startsWith('SELECT COUNT(*) AS n FROM inventory_table_role_visibility')) {
@@ -71,7 +76,7 @@ async function fakeQuery(sqlText, params) {
     rv.push({
       table_visibility_id: paramVal(params, 'id'),
       role_name: paramVal(params, 'r'),
-      can_view: true,
+      can_view: true
     });
     return { recordset: [] };
   }
@@ -86,10 +91,16 @@ async function fakeQuery(sqlText, params) {
   ) {
     const results = [];
     for (const r of rv) {
-      if (!r.can_view) continue;
+      if (!r.can_view) {
+        continue;
+      }
       const t = tv.find((x) => x.id === r.table_visibility_id);
-      if (!t) continue;
-      if (t.table_name !== '*' && !t.is_active) continue;
+      if (!t) {
+        continue;
+      }
+      if (t.table_name !== '*' && !t.is_active) {
+        continue;
+      }
       results.push({ role_name: r.role_name, table_name: t.table_name });
     }
     return { recordset: results };
@@ -101,9 +112,13 @@ async function fakeQuery(sqlText, params) {
     const username = paramVal(params, 'u');
     const results = [];
     for (const o of ov) {
-      if (o.username !== username) continue;
+      if (o.username !== username) {
+        continue;
+      }
       const t = tv.find((x) => x.id === o.table_visibility_id);
-      if (!t) continue;
+      if (!t) {
+        continue;
+      }
       results.push({ table_name: t.table_name, override_type: o.override_type });
     }
     return { recordset: results };
@@ -120,8 +135,8 @@ mock.module(
     sql: { NVarChar: () => 'nvarchar', Int: 'int', MAX: 'max' },
     isAvailable: () => true,
     getPool: async () => null,
-    poolStats: () => ({}),
-  }),
+    poolStats: () => ({})
+  })
 );
 
 const inv = require('../index.cjs');
@@ -158,7 +173,7 @@ test('migrateLegacyVisibleTablesIfNeeded(): eski tablo da BOSSA DEFAULT_VISIBLE 
   assert.deepEqual(userRows, ['Inventory', 'MWAppsInventory', 'OpenshiftInventory']);
   const adminIsStar = rv.some(
     (r) =>
-      r.role_name === 'Admin' && tv.find((t) => t.id === r.table_visibility_id)?.table_name === '*',
+      r.role_name === 'Admin' && tv.find((t) => t.id === r.table_visibility_id)?.table_name === '*'
   );
   assert.ok(adminIsStar, 'Admin varsayilan olarak * (tum tablolar) olmali');
 });
@@ -192,7 +207,7 @@ test('migrateLegacyVisibleTablesIfNeeded(): rol-gorunurlugu ZATEN doluysa TEKRAR
   assert.equal(
     rv.length,
     countAfterFirst,
-    'zaten dolu oldugu icin ikinci cagri hicbir sey degistirmemeli',
+    'zaten dolu oldugu icin ikinci cagri hicbir sey degistirmemeli'
   );
 });
 

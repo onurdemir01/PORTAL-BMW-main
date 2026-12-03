@@ -32,8 +32,8 @@ vi.mock('@/api/serverHubApi', () => ({
     kurallar: mockKurallar,
     seviyeDegistir: mockSeviye,
     limitDegistir: mockLimit,
-    limitler: vi.fn(),
-  },
+    limitler: vi.fn()
+  }
 }));
 
 function veri(o: Partial<ShKurallar> = {}): ShKurallar {
@@ -60,7 +60,7 @@ function veri(o: Partial<ShKurallar> = {}): ShKurallar {
             zaman: '2026-10-20T08:00:00Z',
             aciklama: 'test ortamı',
             bulgu: 3,
-            sunucu: 2,
+            sunucu: 2
           },
           {
             kod: 'STOPPED_AUTOSTART_ON',
@@ -68,10 +68,10 @@ function veri(o: Partial<ShKurallar> = {}): ShKurallar {
             varsayilan: 'warning',
             gecerli: 'warning',
             bulgu: 0,
-            sunucu: 0,
+            sunucu: 0
           },
-          { kod: null, kosul: 'Çalışıyor + auto-start açık.', varsayilan: 'ok', gecerli: 'ok' },
-        ],
+          { kod: null, kosul: 'Çalışıyor + auto-start açık.', varsayilan: 'ok', gecerli: 'ok' }
+        ]
       },
       {
         id: 'web-sozdizimi',
@@ -86,11 +86,11 @@ function veri(o: Partial<ShKurallar> = {}): ShKurallar {
             varsayilan: 'danger',
             gecerli: 'danger',
             bulgu: null,
-            sunucu: null,
+            sunucu: null
           },
-          { kod: null, kosul: 'Sözdizimi doğru.', varsayilan: 'ok', gecerli: 'ok' },
-        ],
-      },
+          { kod: null, kosul: 'Sözdizimi doğru.', varsayilan: 'ok', gecerli: 'ok' }
+        ]
+      }
     ],
     limitler: [
       {
@@ -102,7 +102,7 @@ function veri(o: Partial<ShKurallar> = {}): ShKurallar {
         gecerli: 50,
         degistiren: null,
         zaman: null,
-        not: '',
+        not: ''
       },
       {
         ad: 'reboot',
@@ -113,8 +113,8 @@ function veri(o: Partial<ShKurallar> = {}): ShKurallar {
         gecerli: 120,
         degistiren: 'veli',
         zaman: '2026-10-19T08:00:00Z',
-        not: 'patch günü',
-      },
+        not: 'patch günü'
+      }
     ],
     gecmis: [
       {
@@ -123,10 +123,10 @@ function veri(o: Partial<ShKurallar> = {}): ShKurallar {
         yeni: 'warning',
         aciklama: 'test ortamı',
         degistiren: 'ayse',
-        zaman: '2026-10-20T08:00:00Z',
-      },
+        zaman: '2026-10-20T08:00:00Z'
+      }
     ],
-    ...o,
+    ...o
   };
 }
 const satir = (kod: string) => screen.getByText(kod).closest('tr') as HTMLElement;
@@ -143,17 +143,17 @@ describe('Server Hub › Kurallar & Limitler', () => {
     render(<KurallarTab />);
     expect(await screen.findByText('Auto-start ↔ çalışma durumu')).toBeTruthy();
     expect(
-      screen.getByText('Ne taranır: JVM çalışma durumu ile auto-start uyumlu mu.'),
+      screen.getByText('Ne taranır: JVM çalışma durumu ile auto-start uyumlu mu.')
     ).toBeTruthy();
     const rr = satir('REBOOT_RISK');
     expect(within(rr).getByText('kritik')).toBeTruthy();
     expect((within(rr).getByLabelText('REBOOT_RISK seviyesi') as HTMLSelectElement).value).toBe(
-      'warning',
+      'warning'
     );
     expect(within(rr).getByText('3 bulgu · 2 sunucu')).toBeTruthy();
     expect(within(satir('STOPPED_AUTOSTART_ON')).getByText('0 bulgu · 0 sunucu')).toBeTruthy();
     expect(
-      within(satir('SYNTAX_FAIL')).getByTitle('Son tarama okunamadı — ölçülemedi').textContent,
+      within(satir('SYNTAX_FAIL')).getByTitle('Son tarama okunamadı — ölçülemedi').textContent
     ).toBe('—');
     expect(screen.getAllByText('bulgu üretilmez')).toHaveLength(2);
     const ok = screen.getByText('Çalışıyor + auto-start açık.').closest('tr') as HTMLElement;
@@ -163,9 +163,10 @@ describe('Server Hub › Kurallar & Limitler', () => {
       'Sunucu durumu kritik olur',
       'Sunucu durumu uyarı olur',
       'en fazla “bilgi”',
-      'Bulgu listede kalır ama sayılmaz',
-    ])
+      'Bulgu listede kalır ama sayılmaz'
+    ]) {
       expect(etki.textContent).toContain(t);
+    }
     expect(screen.getByText(/Açılış Hazırlığı ve özet kartları/)).toBeTruthy();
   });
 
@@ -173,21 +174,21 @@ describe('Server Hub › Kurallar & Limitler', () => {
     render(<KurallarTab />);
     await screen.findByText('STOPPED_AUTOSTART_ON');
     fireEvent.change(screen.getByLabelText('STOPPED_AUTOSTART_ON seviyesi'), {
-      target: { value: 'info' },
+      target: { value: 'info' }
     });
     fireEvent.click(screen.getByText('İptal'));
     expect(mockSeviye).not.toHaveBeenCalled();
     expect(
-      (screen.getByLabelText('STOPPED_AUTOSTART_ON seviyesi') as HTMLSelectElement).value,
+      (screen.getByLabelText('STOPPED_AUTOSTART_ON seviyesi') as HTMLSelectElement).value
     ).toBe('warning');
     fireEvent.change(screen.getByLabelText('STOPPED_AUTOSTART_ON seviyesi'), {
-      target: { value: 'info' },
+      target: { value: 'info' }
     });
     const aciklama = screen.getByLabelText('STOPPED_AUTOSTART_ON değişiklik açıklaması');
     fireEvent.change(aciklama, { target: { value: 'gürültü' } });
     fireEvent.click(within(aciklama.closest('tr') as HTMLElement).getByText('Kaydet'));
     await waitFor(() =>
-      expect(mockSeviye).toHaveBeenCalledWith('STOPPED_AUTOSTART_ON', 'info', 'gürültü'),
+      expect(mockSeviye).toHaveBeenCalledWith('STOPPED_AUTOSTART_ON', 'info', 'gürültü')
     );
     await waitFor(() => expect(mockKurallar).toHaveBeenCalledTimes(2));
     expect(mockKurallar).toHaveBeenLastCalledWith(true);
@@ -212,12 +213,12 @@ describe('Server Hub › Kurallar & Limitler', () => {
     fireEvent.click(screen.getByLabelText(/Yalnız seviyesi değiştirilenler/));
     // kod küçük harfle aranabilmeli (Türkçe "I" → "ı" tuzağı)
     fireEvent.change(screen.getByLabelText('Madde, kod ya da koşul ara'), {
-      target: { value: 'syntax_fail' },
+      target: { value: 'syntax_fail' }
     });
     expect(screen.queryByText('Auto-start ↔ çalışma durumu')).toBeNull();
     expect(screen.getByText('Web sunucu sözdizimi')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Madde, kod ya da koşul ara'), {
-      target: { value: '' },
+      target: { value: '' }
     });
     fireEvent.change(screen.getByLabelText('Alana göre süz'), { target: { value: 'jvm' } });
     expect(screen.queryByText('Web sunucu sözdizimi')).toBeNull();
@@ -236,7 +237,7 @@ describe('Server Hub › Kurallar & Limitler', () => {
     expect(kaydet.disabled).toBe(true);
     fireEvent.change(reboot, { target: { value: '200' } });
     fireEvent.change(within(tr).getByLabelText('Reboot Kontrolü limit açıklaması'), {
-      target: { value: 'büyük patch' },
+      target: { value: 'büyük patch' }
     });
     fireEvent.click(kaydet);
     await waitFor(() => expect(mockLimit).toHaveBeenCalledWith('reboot', 200, 'büyük patch'));
@@ -245,11 +246,10 @@ describe('Server Hub › Kurallar & Limitler', () => {
     render(<KurallarTab />);
     expect(await screen.findByText(/Server Hub ayarları okunamadı \(baglanti yok\)/)).toBeTruthy();
     expect((screen.getByLabelText('REBOOT_RISK seviyesi') as HTMLSelectElement).disabled).toBe(
-      true,
+      true
     );
     expect(
-      (screen.getByLabelText('Şimdi tara tek seferde en fazla sunucu') as HTMLInputElement)
-        .disabled,
+      (screen.getByLabelText('Şimdi tara tek seferde en fazla sunucu') as HTMLInputElement).disabled
     ).toBe(true);
   });
 
@@ -266,18 +266,18 @@ describe('Server Hub › Kurallar & Limitler', () => {
 describe('KT7 girdi ekranlarında tek seferde sunucu sayısı', () => {
   it('ayrıştırma, gösterge ve aşım', () => {
     expect(
-      sunucuAdlari('orapp01, ORAPP02.fw.sirket.invalid:8080\norapp01;  orapp03 orapp04:8080'),
+      sunucuAdlari('orapp01, ORAPP02.fw.sirket.invalid:8080\norapp01;  orapp03 orapp04:8080')
     ).toEqual(['ORAPP01', 'ORAPP02', 'ORAPP03', 'ORAPP04']);
     expect(limitAsildi({ enCok: null, tahmini: false }, 9999)).toBe(false);
     expect(limitAsildi({ enCok: 2, tahmini: false }, 3)).toBe(true);
     const { rerender } = render(<LimitNotu limit={{ enCok: 50, tahmini: false }} sayi={12} />);
     expect(screen.getByTestId('sunucu-limiti').textContent).toBe(
-      '12 / 50 sunucu · tek seferde en fazla 50',
+      '12 / 50 sunucu · tek seferde en fazla 50'
     );
     rerender(<LimitNotu limit={{ enCok: 50, tahmini: true }} sayi={53} />);
     const t = screen.getByTestId('sunucu-limiti');
     expect(t.textContent).toMatch(
-      /53 \/ 50 sunucu .* \(varsayılan; güncel limit okunamadı\) — 3 fazla; listeyi bölün ya da Admin Kurallar & Limitler'den artırsın/,
+      /53 \/ 50 sunucu .* \(varsayılan; güncel limit okunamadı\) — 3 fazla; listeyi bölün ya da Admin Kurallar & Limitler'den artırsın/
     );
     expect(t.getAttribute('style')).toContain('--status-danger-text');
   });
@@ -299,15 +299,15 @@ describe('KT7 girdi ekranlarında tek seferde sunucu sayısı', () => {
     expect(sh).toMatch(/\{ id: 'kurallar', label: 'Kurallar & Limitler' \}/);
     // Sekme ziyaret edilince kurulur ve acik kalir (SekmeKabi; 2026-11-05 hiz).
     expect(sh).toMatch(
-      /acilan\.has\('kurallar'\) && \(\s*<SekmeKabi id="kurallar" etkin=\{tab\}>\s*<KurallarTab \/>/,
+      /acilan\.has\('kurallar'\) && \(\s*<SekmeKabi id="kurallar" etkin=\{tab\}>\s*<KurallarTab \/>/
     );
     // sınır aşılınca düğme kilitli (sunucu da reddeder; ekran önceden söyler)
     expect(sh).toMatch(
-      /disabled=\{busy \|\| !metin\.trim\(\) \|\| limitAsildi\(hazirlikLimiti, girilen\)\}/,
+      /disabled=\{busy \|\| !metin\.trim\(\) \|\| limitAsildi\(hazirlikLimiti, girilen\)\}/
     );
     expect(sh).toMatch(/const girilen = sunucuAdlari\(metin\)\.length;/);
     expect(rk).toMatch(
-      /disabled=\{!hosts\.length \|\| limitAsildi\(rebootLimiti, hosts\.length\) \|\| busy\}/,
+      /disabled=\{!hosts\.length \|\| limitAsildi\(rebootLimiti, hosts\.length\) \|\| busy\}/
     );
   });
 
@@ -316,19 +316,19 @@ describe('KT7 girdi ekranlarında tek seferde sunucu sayısı', () => {
     expect(sh).toMatch(/<SeviyeAyarBandi ayar=\{data\.ayar\} \/>/);
     expect(sh).toMatch(/bulgu kodunun seviyesi Admin tarafından değiştirildi/);
     expect(sh).toMatch(
-      /Server Hub ayarları okunamadı: bu raporda varsayılan seviyeler uygulandı\./,
+      /Server Hub ayarları okunamadı: bu raporda varsayılan seviyeler uygulandı\./
     );
     expect(
       (
         sh.match(
           new RegExp(
             esnek(
-              /<SeviyeDegistiIsareti d=\{f\.defaultSeverity\} ortam=\{f\.ortamTavani\} prod=\{f\.prodSeverity\} \/>/,
+              /<SeviyeDegistiIsareti d=\{f\.defaultSeverity\} ortam=\{f\.ortamTavani\} prod=\{f\.prodSeverity\} \/>/
             ).source,
-            'g',
-          ),
+            'g'
+          )
         ) || []
-      ).length,
+      ).length
     ).toBe(2);
     expect(sh).toMatch(/<option value="ok">sorun yok \(seviyesi değiştirilen\)<\/option>/);
   });

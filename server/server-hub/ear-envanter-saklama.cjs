@@ -27,10 +27,12 @@ async function parcaliSil(tablo, kosul, params) {
   let toplam = 0;
   for (let i = 0; i < 1000; i++) {
     const r = await db().query(`DELETE TOP (${PARCA}) FROM ${tablo} WHERE ${kosul}`, params, {
-      tekrar: false,
+      tekrar: false
     });
     toplam += Number(r.rowCount || 0);
-    if (Number(r.rowCount || 0) < PARCA) break;
+    if (Number(r.rowCount || 0) < PARCA) {
+      break;
+    }
   }
   return toplam;
 }
@@ -40,13 +42,15 @@ async function dbSiniri(n) {
   const { rows } = await db().query(
     `SELECT COUNT(*) AS adet, MIN(id) AS sinir FROM (
        SELECT TOP (${Math.max(2, Math.min(52, Number(n) || 12))}) id FROM ear_envanter_kosulari
-        WHERE kapsam = 'FILO' AND durum <> 'CALISIYOR' ORDER BY id DESC) t`,
+        WHERE kapsam = 'FILO' AND durum <> 'CALISIYOR' ORDER BY id DESC) t`
   );
   const r = rows?.[0];
-  if (!r || Number(r.adet) < Number(n) || r.sinir == null) return null;
+  if (!r || Number(r.adet) < Number(n) || r.sinir == null) {
+    return null;
+  }
   // Calisan kosu (olagan disi: cok eski) sinirin altinda kalmasin.
   const c = await db().query(
-    `SELECT MIN(id) AS id FROM ear_envanter_kosulari WHERE durum = 'CALISIYOR'`,
+    `SELECT MIN(id) AS id FROM ear_envanter_kosulari WHERE durum = 'CALISIYOR'`
   );
   const calisan = c.rows?.[0]?.id != null ? Number(c.rows[0].id) : null;
   return calisan != null ? Math.min(Number(r.sinir), calisan) : Number(r.sinir);
@@ -61,7 +65,7 @@ async function dbSaklama(n) {
     sonuc.host = await parcaliSil('ear_envanter_hostlari', 'kosu_id < $1', [sinir]);
     sonuc.parti = await parcaliSil('ear_envanter_partileri', 'kosu_id < $1', [sinir]);
     sonuc.kosu = await parcaliSil('ear_envanter_kosulari', "id < $1 AND durum <> 'CALISIYOR'", [
-      sinir,
+      sinir
     ]);
   }
   // Hicbir WAR / uygulamanin gostermedigi setler. Yeni set alim transaction'inda satiriyla birlikte
@@ -71,12 +75,12 @@ async function dbSaklama(n) {
     `created_at < DATEADD(HOUR, -6, SYSUTCDATETIME())
        AND NOT EXISTS (SELECT 1 FROM ear_envanter_warlari w WHERE w.kutuphane_seti = ear_envanter_kutuphane_setleri.iz)
        AND NOT EXISTS (SELECT 1 FROM ear_envanter_uygulamalari u WHERE u.ear_kutuphane_seti = ear_envanter_kutuphane_setleri.iz)`,
-    [],
+    []
   );
   await parcaliSil(
     'ear_envanter_set_kutuphaneleri',
     'NOT EXISTS (SELECT 1 FROM ear_envanter_kutuphane_setleri s WHERE s.iz = ear_envanter_set_kutuphaneleri.iz)',
-    [],
+    []
   );
   return sonuc;
 }
@@ -87,19 +91,19 @@ async function hamKorunan(n) {
     `SELECT id, kip, durum FROM ear_envanter_kosulari k
       WHERE k.durum = 'CALISIYOR'
          OR EXISTS (SELECT 1 FROM ear_envanter_partileri p WHERE p.kosu_id = k.id AND p.durum IN ('CALISIYOR', 'ALINIYOR'))
-         OR k.id IN (SELECT TOP (${Math.max(1, Math.min(10, Number(n) || 3))}) id FROM ear_envanter_kosulari WHERE kip = 'TAM' ORDER BY id DESC)`,
+         OR k.id IN (SELECT TOP (${Math.max(1, Math.min(10, Number(n) || 3))}) id FROM ear_envanter_kosulari WHERE kip = 'TAM' ORDER BY id DESC)`
   );
   const tum = await db().query(`SELECT id FROM ear_envanter_kosulari`);
   const awx = await db().query(
     `SELECT p.awx_job_id, p.kosu_id FROM ear_envanter_partileri p
        JOIN ear_envanter_kosulari k ON k.id = p.kosu_id
-      WHERE k.kaynak = 'AWX' AND p.awx_job_id IS NOT NULL`,
+      WHERE k.kaynak = 'AWX' AND p.awx_job_id IS NOT NULL`
   );
   return {
     korunan: new Set((rows || []).map((r) => Number(r.id))),
     bilinen: new Set((tum.rows || []).map((r) => Number(r.id))),
     // AWX is no -> kosu no
-    awxKosu: new Map((awx.rows || []).map((r) => [Number(r.awx_job_id), Number(r.kosu_id)])),
+    awxKosu: new Map((awx.rows || []).map((r) => [Number(r.awx_job_id), Number(r.kosu_id)]))
   };
 }
 
@@ -124,14 +128,22 @@ async function hamSaklama(n, { dizin = alim.earDizin(), simdi = Date.now() } = {
   const { korunan, bilinen, awxKosu } = await hamKorunan(n);
   const girisler = await fs.promises.readdir(dizin, { withFileTypes: true });
   for (const g of girisler) {
-    if (!g.isDirectory()) continue;
+    if (!g.isDirectory()) {
+      continue;
+    }
     const m = KOSU_DIZINI.exec(g.name);
     const a = m ? null : AWX_DIZINI.exec(g.name);
-    if (!m && !a) continue;
+    if (!m && !a) {
+      continue;
+    }
     // awx-<is>: kosusu yoksa (henuz alinmadi) NaN -> bilinmeyen, 7 gun korunur.
     const id = (() => {
-      if (m) return Number(m[1]);
-      if (awxKosu.has(Number(a[1]))) return awxKosu.get(Number(a[1]));
+      if (m) {
+        return Number(m[1]);
+      }
+      if (awxKosu.has(Number(a[1]))) {
+        return awxKosu.get(Number(a[1]));
+      }
       return Number.NaN;
     })();
     if (korunan.has(id)) {
@@ -141,8 +153,12 @@ async function hamSaklama(n, { dizin = alim.earDizin(), simdi = Date.now() } = {
     const tam = path.join(dizin, g.name);
     try {
       const st = await fs.promises.lstat(tam);
-      if (!st.isDirectory()) continue;
-      if (!bilinen.has(id) && simdi - st.mtimeMs < YETIM_GUN * 86400000) continue;
+      if (!st.isDirectory()) {
+        continue;
+      }
+      if (!bilinen.has(id) && simdi - st.mtimeMs < YETIM_GUN * 86400000) {
+        continue;
+      }
       await fs.promises.rm(tam, { recursive: true, force: true });
       sonuc.silinen.push(g.name);
     } catch (e) {
@@ -154,7 +170,9 @@ async function hamSaklama(n, { dizin = alim.earDizin(), simdi = Date.now() } = {
 
 async function saklama() {
   const a = await ayar.oku();
-  if (a.okunamadi) return { atlandi: 'ayarlar okunamadı' };
+  if (a.okunamadi) {
+    return { atlandi: 'ayarlar okunamadı' };
+  }
   const dbSonuc = await dbSaklama(Number(a.deger.saklama_kosu));
   let ham;
   try {
@@ -162,10 +180,11 @@ async function saklama() {
   } catch (e) {
     ham = { hata: e.message };
   }
-  if (dbSonuc.kosu || dbSonuc.set || ham.silinen?.length)
+  if (dbSonuc.kosu || dbSonuc.set || ham.silinen?.length) {
     console.log(
-      `[EarEnvanter] saklama: kosu=${dbSonuc.kosu} set=${dbSonuc.set} ham=${(ham.silinen || []).length}`,
+      `[EarEnvanter] saklama: kosu=${dbSonuc.kosu} set=${dbSonuc.set} ham=${(ham.silinen || []).length}`
     );
+  }
   return { db: dbSonuc, ham };
 }
 
@@ -177,5 +196,5 @@ module.exports = {
   hamKorunan,
   KOSU_DIZINI,
   AWX_DIZINI,
-  PARCA,
+  PARCA
 };

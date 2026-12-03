@@ -21,13 +21,16 @@ function initSelfService(app) {
   // Service sayfa gorunurlugu) ve audit loglama ise NORMAL SEKILDE uygulanmaya devam eder
   // (asagida route TANIMI o middleware'lerden SONRA).
   router.use((req, res, next) => {
-    if (req.method === 'GET') return next();
+    if (req.method === 'GET') {
+      return next();
+    }
     if (
       req.path === '/ip-check' ||
       req.path === '/server-ip-check' ||
       req.path === '/openshift-check'
-    )
+    ) {
       return next();
+    }
     return requireAdmin(req, res, next);
   });
   // Tum mutasyonlar portal_audit_logs'a yazilir (bkz. server/audit/index.cjs) — /ip-check
@@ -48,15 +51,21 @@ function initSelfService(app) {
     router.use(requireVisiblePrefix('Self Service', { exempt: SORGU_UCLARI }));
     const selfService = requireVisible('Self Service');
     router.use(async (req, res, next) => {
-      if (!SORGU_UCLARI.includes(req.path)) return next();
+      if (!SORGU_UCLARI.includes(req.path)) {
+        return next();
+      }
       const { getRequestUser } = require('../auth/index.cjs');
       const user = getRequestUser(req);
       // Oturum yoksa ya da motor okunamazsa karar Self Service kapisinin (401 / fail-closed + Admin muaf).
-      if (!user) return selfService(req, res, next);
+      if (!user) {
+        return selfService(req, res, next);
+      }
       try {
         // 2026-11-13: sorgular BMW Hub menusunde AYRI sayfa (IpSorgu / OcpSorgu); eski izinler de gecer.
         for (const anahtar of ['IpSorgu', 'OcpSorgu', 'BmwHub', 'Self Service']) {
-          if (await canSee(user, anahtar)) return next();
+          if (await canSee(user, anahtar)) {
+            return next();
+          }
         }
         return res.status(403).json({ ok: false, error: 'Bu kaynağa erişiminiz kapalı.' });
       } catch {
@@ -91,14 +100,20 @@ function initSelfService(app) {
       const ips = [];
       for (const item of raw) {
         const v = String(item ?? '').trim();
-        if (!v) continue;
+        if (!v) {
+          continue;
+        }
         const key = v.toUpperCase();
-        if (seen.has(key)) continue;
+        if (seen.has(key)) {
+          continue;
+        }
         seen.add(key);
         ips.push(v);
       }
       const ipsTruncated = Math.max(0, ips.length - MAX_CHECK_ITEMS);
-      if (ipsTruncated > 0) ips.length = MAX_CHECK_ITEMS;
+      if (ipsTruncated > 0) {
+        ips.length = MAX_CHECK_ITEMS;
+      }
       if (ips.length === 0) {
         return res.status(400).json({ ok: false, message: 'Geçerli bir IP bulunamadı.' });
       }
@@ -108,7 +123,7 @@ function initSelfService(app) {
       const placeholders = ips.map((_, i) => `@ip${i}`).join(', ');
       const result = await query(
         `SELECT host, ip, created_at, updated_at, last_seen_at FROM dbo.IPInventory WHERE ip IN (${placeholders})`,
-        inputs,
+        inputs
       );
       const rows = result.recordset || [];
 
@@ -119,7 +134,9 @@ function initSelfService(app) {
         const key = String(r.ip || '')
           .trim()
           .toUpperCase();
-        if (!byIp.has(key)) byIp.set(key, []);
+        if (!byIp.has(key)) {
+          byIp.set(key, []);
+        }
         byIp.get(key).push(r);
       }
 
@@ -135,7 +152,7 @@ function initSelfService(app) {
         totalFound: results.filter((r) => r.found).length,
         // Degerlendirilmeyen girdi sayisi — 0 degilse arayuz UYARIR (bkz. yukaridaki not).
         truncated: ipsTruncated,
-        maxItems: MAX_CHECK_ITEMS,
+        maxItems: MAX_CHECK_ITEMS
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Sorgulama başarısız.' });
@@ -155,11 +172,13 @@ function initSelfService(app) {
         lbIpCoz,
         girdiyiAyikla,
         dijitalKanalOku,
-        veriDurumu,
+        veriDurumu
       } = require('./lb-ip-kurallari.cjs');
       const { sunucular, gecersiz } = girdiyiAyikla(raw);
       const serversTruncated = Math.max(0, sunucular.length - MAX_CHECK_ITEMS);
-      if (serversTruncated > 0) sunucular.length = MAX_CHECK_ITEMS;
+      if (serversTruncated > 0) {
+        sunucular.length = MAX_CHECK_ITEMS;
+      }
       if (sunucular.length === 0) {
         return res.status(400).json({ ok: false, message: 'Geçerli bir sunucu adı bulunamadı.' });
       }
@@ -167,7 +186,7 @@ function initSelfService(app) {
       const { query } = require('../inventory/mssql.cjs');
       const [tablo, dijitalKanal] = await Promise.all([
         query('SELECT host, ip, last_seen_at FROM dbo.IPInventory'),
-        dijitalKanalOku(),
+        dijitalKanalOku()
       ]);
       const kayitlar = tablo.recordset || [];
       // Bos tablo "hicbir sunucu bulunamadi" diye okunmasin.
@@ -182,7 +201,7 @@ function initSelfService(app) {
         dijitalKanalOkundu: dijitalKanal.ok,
         gecersiz,
         truncated: serversTruncated,
-        maxItems: MAX_CHECK_ITEMS,
+        maxItems: MAX_CHECK_ITEMS
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Sorgulama başarısız.' });
@@ -210,14 +229,20 @@ function initSelfService(app) {
       const items = [];
       for (const item of raw) {
         const v = String(item ?? '').trim();
-        if (!v) continue;
+        if (!v) {
+          continue;
+        }
         const key = v.toLowerCase();
-        if (seen.has(key)) continue;
+        if (seen.has(key)) {
+          continue;
+        }
         seen.add(key);
         items.push(v);
       }
       const itemsTruncated = Math.max(0, items.length - MAX_CHECK_ITEMS);
-      if (itemsTruncated > 0) items.length = MAX_CHECK_ITEMS;
+      if (itemsTruncated > 0) {
+        items.length = MAX_CHECK_ITEMS;
+      }
       if (items.length === 0) {
         return res
           .status(400)
@@ -231,7 +256,7 @@ function initSelfService(app) {
         `SELECT DISTINCT namespace, application, owner_group_name, owner_email
            FROM dbo.Openshift_Inventory
           WHERE namespace IN (${placeholders}) OR application IN (${placeholders})`,
-        inputs,
+        inputs
       );
       const rows = result.recordset || [];
 
@@ -239,8 +264,12 @@ function initSelfService(app) {
       // bul - kullanici "yazdigim isim gercekten envanterde var mi" diye de merak eder.
       const matchedKeys = new Set();
       for (const r of rows) {
-        if (r.namespace) matchedKeys.add(String(r.namespace).trim().toLowerCase());
-        if (r.application) matchedKeys.add(String(r.application).trim().toLowerCase());
+        if (r.namespace) {
+          matchedKeys.add(String(r.namespace).trim().toLowerCase());
+        }
+        if (r.application) {
+          matchedKeys.add(String(r.application).trim().toLowerCase());
+        }
       }
       const notFound = items.filter((v) => !matchedKeys.has(v.toLowerCase()));
 
@@ -251,7 +280,7 @@ function initSelfService(app) {
         totalChecked: items.length,
         totalMatchedRows: rows.length,
         truncated: itemsTruncated,
-        maxItems: MAX_CHECK_ITEMS,
+        maxItems: MAX_CHECK_ITEMS
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Sorgulama başarısız.' });
@@ -268,9 +297,11 @@ function initSelfService(app) {
         env: req.query.env,
         service: req.query.service,
         namespace: req.query.namespace,
-        application: req.query.application,
+        application: req.query.application
       });
-      if (!r.ok) return res.status(r.status || 400).json(r);
+      if (!r.ok) {
+        return res.status(r.status || 400).json(r);
+      }
       res.json(r);
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Tanımlar okunamadı.' });
@@ -289,7 +320,9 @@ function initSelfService(app) {
   router.put('/groups/:id', async (req, res) => {
     const { label, icon, sortOrder, isActive } = req.body || {};
     const updated = await updateGroup(req.params.id, { label, icon, sortOrder, isActive });
-    if (!updated) return res.status(404).json({ ok: false, error: 'Grup bulunamadı.' });
+    if (!updated) {
+      return res.status(404).json({ ok: false, error: 'Grup bulunamadı.' });
+    }
     res.json({ ok: true, group: updated });
   });
 

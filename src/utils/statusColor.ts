@@ -10,14 +10,18 @@ const KEYWORD_MAP: [RegExp, StatusLevel][] = [
   [/error|fail(ed|ure)?|exception|oomkilled|crash/i, 'error'],
   [/warn(ing)?|degrad|resource_contention|slow/i, 'warning'],
   [/info|custom_info|notice/i, 'info'],
-  [/success|ok|healthy|resolved|closed|active/i, 'success'],
+  [/success|ok|healthy|resolved|closed|active/i, 'success']
 ];
 
 export function statusColor(input: string | null | undefined): StatusLevel {
   const s = String(input || '').trim();
-  if (!s) return 'neutral';
+  if (!s) {
+    return 'neutral';
+  }
   for (const [re, level] of KEYWORD_MAP) {
-    if (re.test(s)) return level;
+    if (re.test(s)) {
+      return level;
+    }
   }
   return 'neutral';
 }
@@ -31,7 +35,7 @@ export function statusClasses(level: StatusLevel): string {
     warning: 'pf-label--gold',
     info: 'pf-label--blue',
     success: 'pf-label--green',
-    neutral: 'pf-label--grey',
+    neutral: 'pf-label--grey'
   };
   return MAP[level];
 }

@@ -29,7 +29,9 @@
 
 /** Tek bir kosul. values: { alanAdi: deger } */
 function evaluateCondition(cond, values) {
-  if (!cond?.field) return false;
+  if (!cond?.field) {
+    return false;
+  }
   const raw = values?.[cond.field];
   const val = raw === undefined || raw === null ? '' : String(raw).trim();
   return cond.operator === 'notEmpty' ? val !== '' : val === (cond.equals ?? '');
@@ -38,7 +40,9 @@ function evaluateCondition(cond, values) {
 /** Bir kosul listesini kendi baglaciyla degerlendirir. mode='any' -> VEYA, aksi halde VE. */
 function evaluateList(conditions, mode, values) {
   const list = Array.isArray(conditions) ? conditions : [];
-  if (list.length === 0) return true;
+  if (list.length === 0) {
+    return true;
+  }
   const results = list.map((c) => evaluateCondition(c, values));
   return mode === 'any' ? results.some(Boolean) : results.every(Boolean);
 }
@@ -46,7 +50,9 @@ function evaluateList(conditions, mode, values) {
 /** dependsOn icindeki DOLU gruplar (bos gruplar YOK SAYILIR - yarim kalmis bir grup
  *  alani sessizce gizlememeli). */
 function nonEmptyGroups(dependsOn) {
-  if (!Array.isArray(dependsOn?.groups)) return [];
+  if (!Array.isArray(dependsOn?.groups)) {
+    return [];
+  }
   return dependsOn.groups.filter((g) => Array.isArray(g?.conditions) && g.conditions.length > 0);
 }
 
@@ -56,7 +62,9 @@ function nonEmptyGroups(dependsOn) {
  * @param {Record<string, unknown>} values
  */
 function isFieldActive(dependsOn, values) {
-  if (!dependsOn) return true;
+  if (!dependsOn) {
+    return true;
+  }
   const groups = nonEmptyGroups(dependsOn);
   if (groups.length > 0) {
     const results = groups.map((g) => evaluateList(g.conditions, g.mode, values));
@@ -67,7 +75,9 @@ function isFieldActive(dependsOn, values) {
 
 /** Kayit dogrulamasi ve "kendine bagli olma" kontrolu icin: TUM kosullar tek listede. */
 function allConditions(dependsOn) {
-  if (!dependsOn) return [];
+  if (!dependsOn) {
+    return [];
+  }
   const flat = Array.isArray(dependsOn.conditions) ? dependsOn.conditions : [];
   const grouped = Array.isArray(dependsOn.groups)
     ? dependsOn.groups.flatMap((g) => (g && Array.isArray(g.conditions) ? g.conditions : []))
@@ -86,5 +96,5 @@ module.exports = {
   nonEmptyGroups,
   isFieldActive,
   allConditions,
-  hasNoConditions,
+  hasNoConditions
 };

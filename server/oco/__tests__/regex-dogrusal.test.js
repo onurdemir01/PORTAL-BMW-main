@@ -24,7 +24,7 @@ test('OC1 etiketleriBosluga: eski replace ile ayni cikti, kotu girdide hizli', (
     tokenlar: ETIKET,
     el: ['<<a>', '<>a<b>', 'a<', '<a', 'x<>y', '<a><b>c</b>', '<<>>'],
     adet: 6000,
-    enAzEslesen: 3000,
+    enAzEslesen: 3000
   });
   H.hizli(etiketleriBosluga, '<'.repeat(50000), { kip: 'fn' });
   H.hizli(etiketleriBosluga, '<a>'.repeat(20000) + '<'.repeat(20000), { kip: 'fn' });
@@ -33,7 +33,9 @@ test('OC1 etiketleriBosluga: eski replace ile ayni cikti, kotu girdide hizli', (
 test('OC1b upstreamHint: etiketli duz metin govdesinde eski yolla ayni ipucu', () => {
   const eskiIpucu = (text) => {
     const raw = String(text || '').trim();
-    if (!raw) return '';
+    if (!raw) {
+      return '';
+    }
     try {
       const j = JSON.parse(raw);
       const m = j?.ResultMessage || j?.Message || j?.message || j?.error || '';
@@ -55,22 +57,24 @@ test('OC1b upstreamHint: etiketli duz metin govdesinde eski yolla ayni ipucu', (
   };
   const girdiler = H.girdiler({
     tokenlar: [...ETIKET, 'Hata', '{"Message":"x"}', '<html>'],
-    adet: 3000,
+    adet: 3000
   });
-  for (const s of girdiler) assert.equal(upstreamHint(s), eskiIpucu(s), JSON.stringify(s));
+  for (const s of girdiler) {
+    assert.equal(upstreamHint(s), eskiIpucu(s), JSON.stringify(s));
+  }
 });
 
 test('OC2 OCO baseUrl sondaki egik cizgi kirpma: cikti ayni, kotu girdide hizli', () => {
   const yeni = H.literalAl(
     CONFIG,
-    "String(process.env.OCO_API_URL || '')\n      .trim()\n      .replace(",
+    "String(process.env.OCO_API_URL || '')\n      .trim()\n      .replace("
   );
   H.esdeger({
     eski: /\/+$/,
     yeni,
     kip: 'replace',
     tokenlar: ['/', '/', '/', 'https:', 'oco.local', 'a', ' ', '\n', 'ş'],
-    enAzEslesen: 500,
+    enAzEslesen: 500
   });
   H.hizli(yeni, `${'/'.repeat(50000)}a`, { kip: 'replace' });
 });

@@ -30,40 +30,43 @@ const SQL = { NVarChar: () => 'nvarchar' };
 sahte(require.resolve('../../inventory/mssql.cjs'), {
   sql: SQL,
   query: async (t) => {
-    if (t.includes('FROM dbo.MWAppsInventory'))
+    if (t.includes('FROM dbo.MWAppsInventory')) {
       return {
         recordset: [
-          { app: 'MUSTERI', host: 'opjbap01', env: 'Production', jboss_version: 'EAP 8.0' },
-        ],
+          { app: 'MUSTERI', host: 'opjbap01', env: 'Production', jboss_version: 'EAP 8.0' }
+        ]
       };
+    }
     return { recordset: [] };
-  },
+  }
 });
 const portalDb = { satirlar: [], hata: null, sorgular: [] };
 sahte(require.resolve('../../db/index.cjs'), {
   query: async (t) => {
     portalDb.sorgular.push(t);
-    if (portalDb.hata) throw new Error(portalDb.hata);
+    if (portalDb.hata) {
+      throw new Error(portalDb.hata);
+    }
     return { rows: t.includes('retirement_targets') ? portalDb.satirlar : [] };
-  },
+  }
 });
 sahte(require.resolve('../../config/apps-table.cjs'), {
   getAppsTable: () => 'MWAppsInventory',
-  getWasAppsTable: () => 'WASAppsInventory',
+  getWasAppsTable: () => 'WASAppsInventory'
 });
 const hub = { capraz: null, jvms: [] };
 sahte(require.resolve('../../server-hub/index.cjs'), {
   getAssessment: async () => ({
     hosts: [{ host: 'OPJBAP01', fresh: true, scanDate: '2026-11-15', jvms: hub.jvms }],
     latestScan: '2026-11-15',
-    capraz: hub.capraz,
+    capraz: hub.capraz
   }),
   loadJvmAgir: async () => new Map(),
-  hostDetail: (h) => ({ jvms: h.jvms.map((j) => ({ ...j })) }),
+  hostDetail: (h) => ({ jvms: h.jvms.map((j) => ({ ...j })) })
 });
 sahte(require.resolve('../../retirement/discover.cjs'), {
   parseAppName: (a) => ({ base: String(a), env: 'PROD' }),
-  discover: async () => ({ targets: [], summary: null }),
+  discover: async () => ({ targets: [], summary: null })
 });
 
 const V = require('../veri.cjs');
@@ -79,7 +82,7 @@ const hedefSatiri = (o) => ({
   status: 'stopped',
   stopped_at: new Date('2026-10-13T21:30:00Z'),
   kayit_durum: 'open',
-  ...o,
+  ...o
 });
 const jvmBul = (d, ad) => d.sunucular[0].jvmler.find((j) => j.ad === ad);
 
@@ -91,7 +94,7 @@ test('RH7 JVM retirement alani tasinir: esleme degerlendirmeden, durum + STOP an
       gen: 8,
       running: false,
       runningKnown: true,
-      retirement: [{ kayit: 24, hedef: 71, durum: 'stop_scheduled' }],
+      retirement: [{ kayit: 24, hedef: 71, durum: 'stop_scheduled' }]
     },
     {
       name: 'MUSTERI2',
@@ -103,9 +106,9 @@ test('RH7 JVM retirement alani tasinir: esleme degerlendirmeden, durum + STOP an
       capraz: {
         celiski: [
           { kayit: 25, hedef: 72, durum: 'stopped', nedenler: ['autostart', 'calisiyor'] },
-          { kayit: 99, hedef: 999, durum: 'stopped', nedenler: ['paket'] },
-        ],
-      },
+          { kayit: 99, hedef: 999, durum: 'stopped', nedenler: ['paket'] }
+        ]
+      }
     },
     {
       name: 'MUSTERI3',
@@ -113,7 +116,7 @@ test('RH7 JVM retirement alani tasinir: esleme degerlendirmeden, durum + STOP an
       gen: 8,
       running: false,
       runningKnown: true,
-      retirement: [{ kayit: 30, hedef: 90, durum: 'stopped' }],
+      retirement: [{ kayit: 30, hedef: 90, durum: 'stopped' }]
     },
     { name: 'MUSTERI4', invApp: 'MUSTERI', gen: 8, running: false, runningKnown: true },
     {
@@ -122,8 +125,8 @@ test('RH7 JVM retirement alani tasinir: esleme degerlendirmeden, durum + STOP an
       gen: 8,
       running: true,
       runningKnown: true,
-      retirement: [{ kayit: 26, hedef: 73, durum: 'stopped' }],
-    },
+      retirement: [{ kayit: 26, hedef: 73, durum: 'stopped' }]
+    }
   ];
   portalDb.hata = null;
   portalDb.satirlar = [
@@ -132,19 +135,19 @@ test('RH7 JVM retirement alani tasinir: esleme degerlendirmeden, durum + STOP an
       id: 72,
       record_id: 25,
       app_name: 'MUSTERI2',
-      stopped_at: new Date('2026-11-01T08:00:00Z'),
+      stopped_at: new Date('2026-11-01T08:00:00Z')
     }),
     hedefSatiri({
       id: 73,
       record_id: 26,
       app_name: 'MUSTERI5',
-      stopped_at: new Date('2026-10-13T22:30:00Z'),
-    }),
+      stopped_at: new Date('2026-10-13T22:30:00Z')
+    })
   ];
   const d = await V.jbossDetay('MUSTERI');
   assert.ok(
     portalDb.sorgular.some((t) => t.includes('FROM retirement_targets')),
-    'mevcut retirementHedefleri sorgusu kullanilmadi',
+    'mevcut retirementHedefleri sorgusu kullanilmadi'
   );
   assert.deepEqual(
     jvmBul(d, 'MUSTERI').retirement,
@@ -154,9 +157,9 @@ test('RH7 JVM retirement alani tasinir: esleme degerlendirmeden, durum + STOP an
       durum: 'stopped',
       kapatildi: true,
       durduruldu: '2026-10-13T21:30:00.000Z',
-      celiski: [],
+      celiski: []
     },
-    'canli durum (stopped) ve STOP ani tasinmadi; degerlendirmedeki eski durum kaldi',
+    'canli durum (stopped) ve STOP ani tasinmadi; degerlendirmedeki eski durum kaldi'
   );
   assert.deepEqual(
     jvmBul(d, 'MUSTERI2').retirement,
@@ -166,9 +169,9 @@ test('RH7 JVM retirement alani tasinir: esleme degerlendirmeden, durum + STOP an
       durum: 'stopped',
       kapatildi: true,
       durduruldu: '2026-11-01T08:00:00.000Z',
-      celiski: ['calisiyor', 'autostart'],
+      celiski: ['calisiyor', 'autostart']
     },
-    'Server Hub celiski karari tasinmadi ya da baska hedefin (999) nedeni karisti',
+    'Server Hub celiski karari tasinmadi ya da baska hedefin (999) nedeni karisti'
   );
   // Gece STOP'u (yerel 14.10 01:30): tam an tasinir, UTC gunune ('2026-10-13') kirpilmaz. Server Hub
   // celiski kanitlamadiysa (STOP gunu / oncesi tarama) celiski bos: ekran sari "dogrulama bekliyor".
@@ -177,7 +180,7 @@ test('RH7 JVM retirement alani tasinir: esleme degerlendirmeden, durum + STOP an
   assert.equal(
     jvmBul(d, 'MUSTERI3').retirement,
     null,
-    'canli okumada olmayan (iptal edilmis) hedef tasindi',
+    'canli okumada olmayan (iptal edilmis) hedef tasindi'
   );
   assert.equal(jvmBul(d, 'MUSTERI4').retirement, null);
   assert.equal('retireJvm' in d.ozet, false, 'kullanilmayan ozet.retireJvm sozlesmede kaldi');
@@ -199,7 +202,7 @@ test('RH8 degerlendirmede retirement okunamadi: JVM alani null, kaynak hatasi ve
   assert.equal(
     d2.kaynaklar.retirement.okunamadi,
     true,
-    'degerlendirme retirement tasimiyorsa "okundu" sayildi',
+    'degerlendirme retirement tasimiyorsa "okundu" sayildi'
   );
   assert.match(d2.kaynaklar.retirement.hata, /retirement durumunu taşımıyor/);
 });
@@ -213,8 +216,8 @@ test('RH9 canli okuma dustu: degerlendirmedeki durum gosterilir, tarih null, hat
       running: true,
       runningKnown: true,
       retirement: [{ kayit: 24, hedef: 71, durum: 'stopped' }],
-      capraz: { celiski: [{ kayit: 24, hedef: 71, durum: 'stopped', nedenler: ['calisiyor'] }] },
-    },
+      capraz: { celiski: [{ kayit: 24, hedef: 71, durum: 'stopped', nedenler: ['calisiyor'] }] }
+    }
   ];
   portalDb.hata = 'Portal DB baglantisi yok';
   const d = await V.jbossDetay('MUSTERI');
@@ -226,9 +229,9 @@ test('RH9 canli okuma dustu: degerlendirmedeki durum gosterilir, tarih null, hat
       durum: 'stopped',
       kapatildi: true,
       durduruldu: null,
-      celiski: ['calisiyor'],
+      celiski: ['calisiyor']
     },
-    'canli okuma dusunce Server Hub kanitli celiski kayboldu (gercek alarm bastirildi)',
+    'canli okuma dusunce Server Hub kanitli celiski kayboldu (gercek alarm bastirildi)'
   );
   assert.equal(d.kaynaklar.retirement.okunamadi, false);
   assert.match(d.kaynaklar.retirement.hata, /STOP tarihi okunamadı \(Portal DB baglantisi yok\)/);
@@ -242,7 +245,7 @@ test('RH10 retirementSec: once STOP / silme yapilmis hedef, sonra en yeni kayit'
   const bagli = [
     { kayit: 40, hedef: 5, durum: 'pending' },
     { kayit: 24, hedef: 3, durum: 'stopped' },
-    { kayit: 30, hedef: 4, durum: 'deleted' },
+    { kayit: 30, hedef: 4, durum: 'deleted' }
   ];
   assert.deepEqual(retirementSec(bagli, null), {
     kayit: 30,
@@ -250,11 +253,11 @@ test('RH10 retirementSec: once STOP / silme yapilmis hedef, sonra en yeni kayit'
     durum: 'deleted',
     kapatildi: true,
     durduruldu: null,
-    celiski: [],
+    celiski: []
   });
   const taze = new Map([
     [3, { hedef: 3, durum: 'stopped', durdurulduMs: Date.parse('2026-10-13T22:30:00Z') }],
-    [5, { hedef: 5, durum: 'pending', durdurulduMs: null }],
+    [5, { hedef: 5, durum: 'pending', durdurulduMs: null }]
   ]);
   assert.deepEqual(retirementSec(bagli, taze), {
     kayit: 24,
@@ -262,7 +265,7 @@ test('RH10 retirementSec: once STOP / silme yapilmis hedef, sonra en yeni kayit'
     durum: 'stopped',
     kapatildi: true,
     durduruldu: '2026-10-13T22:30:00.000Z',
-    celiski: [],
+    celiski: []
   });
   assert.equal(retirementSec([{ kayit: 40, hedef: 5, durum: 'pending' }], taze).durum, 'pending');
 });
@@ -276,29 +279,30 @@ test('RH11 kapatildi yalniz stopped / deleted; kapatilmamis hedefin celiskisi ta
     'deleting',
     'active',
     'pending',
-    'stop_scheduled',
+    'stop_scheduled'
   ]) {
     const r = retirementSec([{ kayit: 1, hedef: 1, durum }], null, [
-      { hedef: 1, nedenler: ['calisiyor'] },
+      { hedef: 1, nedenler: ['calisiyor'] }
     ]);
     assert.equal(r.kapatildi, false, `${durum} kapatilmis sayildi (gercek alarm bastirilir)`);
     assert.deepEqual(r.celiski, [], `${durum}: kapatilmamis hedefin celiskisi tasindi`);
   }
-  for (const durum of ['stopped', 'deleted', 'STOPPED'])
+  for (const durum of ['stopped', 'deleted', 'STOPPED']) {
     assert.equal(retirementSec([{ kayit: 1, hedef: 1, durum }], null).kapatildi, true, durum);
+  }
   // Iki kapatilmis hedef: nedenler birlesir, sabit sira (calisiyor, autostart, paket); bagli olmayan
   // hedefin (3) nedeni karismaz.
   const r = retirementSec(
     [
       { kayit: 2, hedef: 2, durum: 'stopped' },
-      { kayit: 1, hedef: 1, durum: 'deleted' },
+      { kayit: 1, hedef: 1, durum: 'deleted' }
     ],
     null,
     [
       { hedef: 1, nedenler: ['paket'] },
       { hedef: 2, nedenler: ['autostart'] },
-      { hedef: 3, nedenler: ['calisiyor'] },
-    ],
+      { hedef: 3, nedenler: ['calisiyor'] }
+    ]
   );
   assert.deepEqual(r.celiski, ['autostart', 'paket']);
 });

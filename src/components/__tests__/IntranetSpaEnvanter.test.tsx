@@ -46,12 +46,12 @@ const mockRapor = vi.hoisted(() => vi.fn());
 const mockBeyan = vi.hoisted(() => vi.fn());
 const mockTakvim = vi.hoisted(() => vi.fn());
 vi.mock('@/api/arkSpaApi', () => ({
-  arkSpaApi: { intranet: mockRapor, intranetBeyan: mockBeyan, takvim: mockTakvim },
+  arkSpaApi: { intranet: mockRapor, intranetBeyan: mockBeyan, takvim: mockTakvim }
 }));
 // Paket kurulumu kendi testinde (IntranetPaketKurulum.test.tsx, Admin kapısı dahil); burada yalnız
 // hangi sekmede ve nerede durduğu sınanır (IK5).
 vi.mock('@/components/IntranetPaketKurulum', () => ({
-  default: () => <section aria-label="Paket kurulumu (sahte)" />,
+  default: () => <section aria-label="Paket kurulumu (sahte)" />
 }));
 
 const SAYFA = '/ark-spa/intranet-spa';
@@ -66,7 +66,7 @@ const ac = (adres = SAYFA) =>
       <IntranetSpaPage />
       <Konum />
     </>,
-    { initialEntries: [adres] },
+    { initialEntries: [adres] }
   );
 const sekme = (ad: string) => screen.getByRole('tab', { name: ad });
 const takvimYanit = { ok: true, yukleme: null, rows: [], plan: [], takvimdeYok: [], canli: null };
@@ -78,7 +78,7 @@ const SV = (host: string, status = 'OK') => ({
   hys: status !== 'YOK',
   app: status === 'OK',
   conf: status === 'OK',
-  status,
+  status
 });
 const TAMAM: IntranetSatir['kurulum'] = {
   durum: 'tamam',
@@ -87,7 +87,7 @@ const TAMAM: IntranetSatir['kurulum'] = {
   sunucular: [SV('ORNGXP50'), SV('ORNGXP51')],
   eksik: [],
   taranmayan: [],
-  eslesme: 'kesin',
+  eslesme: 'kesin'
 };
 const R = (application: string, o: Partial<IntranetSatir> = {}): IntranetSatir => ({
   env: 'PROD',
@@ -111,7 +111,7 @@ const R = (application: string, o: Partial<IntranetSatir> = {}): IntranetSatir =
   note: '',
   degerlendirme: [],
   kurulum: TAMAM,
-  ...o,
+  ...o
 });
 function rapor(o: Partial<IntranetRapor> = {}): IntranetRapor {
   return {
@@ -130,7 +130,7 @@ function rapor(o: Partial<IntranetRapor> = {}): IntranetRapor {
         req: 0,
         inUse: 'no',
         inUseBy: 'ayse',
-        degerlendirme: ['kapatma-adayi'],
+        degerlendirme: ['kapatma-adayi']
       }),
       R('servissiz-ui', {
         istek: 'servis-yok',
@@ -143,8 +143,8 @@ function rapor(o: Partial<IntranetRapor> = {}): IntranetRapor {
           sunucular: [],
           eksik: [],
           taranmayan: ['ORNGXP50', 'ORNGXP51'],
-          eslesme: '',
-        },
+          eslesme: ''
+        }
       }),
       R('yarim-ui', {
         istek: 'olculemedi',
@@ -157,8 +157,8 @@ function rapor(o: Partial<IntranetRapor> = {}): IntranetRapor {
           sunucular: [SV('ORNGXP50'), SV('ORNGXP51', 'MISSING_APP')],
           eksik: ['ORNGXP51'],
           taranmayan: ['ORNGXAP50'],
-          eslesme: 'ek-prod',
-        },
+          eslesme: 'ek-prod'
+        }
       }),
       R('olcumsuz-ui', {
         istek: 'olcum-yok',
@@ -171,10 +171,10 @@ function rapor(o: Partial<IntranetRapor> = {}): IntranetRapor {
           sunucular: [SV('ORNGXP50', 'YOK'), SV('ORNGXP51', 'YOK')],
           eksik: ['ORNGXP50', 'ORNGXP51'],
           taranmayan: [],
-          eslesme: '',
-        },
+          eslesme: ''
+        }
       }),
-      R('aktif-ui', { env: 'TEST', namespace: 'kart-prod', istek: 'var', req: 9 }),
+      R('aktif-ui', { env: 'TEST', namespace: 'kart-prod', istek: 'var', req: 9 })
     ],
     envs: [
       {
@@ -190,7 +190,7 @@ function rapor(o: Partial<IntranetRapor> = {}): IntranetRapor {
         celiski: 0,
         kurulumTamam: 1,
         kurulumKismi: 0,
-        kurulumYok: 0,
+        kurulumYok: 0
       },
       {
         env: 'PROD',
@@ -205,10 +205,10 @@ function rapor(o: Partial<IntranetRapor> = {}): IntranetRapor {
         celiski: 0,
         kurulumTamam: 2,
         kurulumKismi: 1,
-        kurulumYok: 1,
-      },
+        kurulumYok: 1
+      }
     ],
-    ...o,
+    ...o
   };
 }
 const govdeSatirlari = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
@@ -245,7 +245,7 @@ describe('Intranet SPA envanteri', () => {
     for (const [app, metin] of [
       ['servissiz-ui', /Dynatrace servisi yok/],
       ['yarim-ui', /ölçülemedi/],
-      ['olcumsuz-ui', /ölçüm yok/],
+      ['olcumsuz-ui', /ölçüm yok/]
     ] as const) {
       expect(satirMetni(app)).toMatch(metin);
       expect(satirMetni(app)).not.toMatch(/istek almıyor/);
@@ -259,7 +259,7 @@ describe('Intranet SPA envanteri', () => {
     expect(
       within(aktif)
         .getByText(/istek alıyor/)
-        .getAttribute('title'),
+        .getAttribute('title')
     ).toMatch(/Son 35 günde 1\.234 istek/);
   });
 
@@ -274,14 +274,16 @@ describe('Intranet SPA envanteri', () => {
         namespace: 'kart-prod',
         application: 'aktif-ui',
         inUse: 'yes',
-        note: '',
-      }),
+        note: ''
+      })
     );
     await waitFor(() => expect(satirMetni('aktif-ui')).toMatch(/veli/));
     fireEvent.click(screen.getByRole('button', { name: /tüm ortamlar/ }));
     const ikiSatir = govdeSatirlari().filter((r) => r.textContent?.includes('aktif-ui'));
     expect(ikiSatir).toHaveLength(2);
-    for (const r of ikiSatir) expect(r.textContent).toMatch(/veli/);
+    for (const r of ikiSatir) {
+      expect(r.textContent).toMatch(/veli/);
+    }
     const hata = vi.spyOn(toast, 'error');
     mockBeyan.mockResolvedValue({ ok: false, message: 'Geçersiz beyan.' });
     fireEvent.change(screen.getByLabelText('olcumsuz-ui ekip beyanı'), { target: { value: 'no' } });
@@ -295,9 +297,9 @@ describe('Intranet SPA envanteri', () => {
       rapor({
         rows: [
           R('bekle-ui', { istek: 'yok', req: 0, degerlendirme: ['teyit-bekliyor'] }),
-          R('celiski-ui'),
-        ],
-      }),
+          R('celiski-ui')
+        ]
+      })
     );
     mockBeyan.mockResolvedValue({ ok: true, inUseBy: 'veli', inUseAt: '2026-10-19T08:00:00.000Z' });
     render(<IntranetSpaPage />);
@@ -315,7 +317,7 @@ describe('Intranet SPA envanteri', () => {
     const celiski = within(ozet).getByRole('button', { name: /çelişki\s*1/ });
     fireEvent.click(celiski);
     expect(govdeSatirlari().map((x) => x.textContent)).toEqual([
-      expect.stringContaining('celiski-ui'),
+      expect.stringContaining('celiski-ui')
     ]);
   });
 
@@ -328,13 +330,13 @@ describe('Intranet SPA envanteri', () => {
     fireEvent.click(kutu);
     expect(kutu.getAttribute('aria-pressed')).toBe('true');
     expect(govdeSatirlari().map((r) => r.textContent)).toEqual([
-      expect.stringContaining('atil-ui'),
+      expect.stringContaining('atil-ui')
     ]);
     fireEvent.click(kutu);
     expect(govdeSatirlari()).toHaveLength(5);
     fireEvent.click(within(ozet).getByRole('button', { name: /servis yok/ }));
     expect(govdeSatirlari().map((r) => r.textContent)).toEqual([
-      expect.stringContaining('servissiz-ui'),
+      expect.stringContaining('servissiz-ui')
     ]);
     fireEvent.click(within(ozet).getByRole('button', { name: /servis yok/ }));
     fireEvent.click(within(ozet).getByRole('button', { name: /beyan bekleyen/ }));
@@ -349,7 +351,7 @@ describe('Intranet SPA envanteri', () => {
     await screen.findByText('atil-ui');
     const satir = govdeSatirlari().find((r) => r.textContent?.includes('yarim-ui'))!;
     const dugme = within(satir).getByRole('button', {
-      name: /yarim-ui-kart-prod\.apps\.fw\.sirket\.invalid/,
+      name: /yarim-ui-kart-prod\.apps\.fw\.sirket\.invalid/
     });
     fireEvent.click(dugme);
     expect(dugme.getAttribute('aria-expanded')).toBe('true');
@@ -364,13 +366,13 @@ describe('Intranet SPA envanteri', () => {
     mockRapor.mockResolvedValue(
       rapor({
         dynatraceOkunamadi: true,
-        sorunluCluster: [{ cluster: 'orocpp2', durum: 'login', sebep: 'login basarisiz' }],
-      }),
+        sorunluCluster: [{ cluster: 'orocpp2', durum: 'login', sebep: 'login basarisiz' }]
+      })
     );
     render(<IntranetSpaPage />);
     await screen.findByText('atil-ui');
     expect(
-      screen.getByText(/Dynatrace kullanım verisi \(BMW_Application_Usage\) okunamadı/),
+      screen.getByText(/Dynatrace kullanım verisi \(BMW_Application_Usage\) okunamadı/)
     ).toBeTruthy();
     expect(screen.getByText(/orocpp2 \(login: login basarisiz\)/)).toBeTruthy();
     const rows = intranetCsvSatirlari(rapor().rows!, (v) => v);
@@ -393,25 +395,25 @@ describe('Intranet SPA envanteri', () => {
     expect(satirMetni('servissiz-ui')).toMatch(/ölçülemedi/);
     expect(satirMetni('servissiz-ui')).not.toMatch(/kurulu değil/);
     expect(
-      screen.getByText(/Son intranet dizin taramasında satırı olmayan sunucular: ORNGXAP50/),
+      screen.getByText(/Son intranet dizin taramasında satırı olmayan sunucular: ORNGXAP50/)
     ).toBeTruthy();
     const ozet = screen.getByTestId('intranet-ozet');
     const kutu = within(ozet).getByRole('button', { name: /kurulu değil/ });
     fireEvent.click(kutu);
     expect(govdeSatirlari().map((r) => r.textContent)).toEqual([
-      expect.stringContaining('olcumsuz-ui'),
+      expect.stringContaining('olcumsuz-ui')
     ]);
     fireEvent.click(kutu);
     expect(govdeSatirlari()).toHaveLength(5);
     expect(kutu.getAttribute('aria-pressed')).toBe('false');
     fireEvent.change(screen.getByLabelText('Intranet sunucu kurulumuna göre süz'), {
-      target: { value: 'kismi' },
+      target: { value: 'kismi' }
     });
     expect(govdeSatirlari().map((r) => r.textContent)).toEqual([
-      expect.stringContaining('yarim-ui'),
+      expect.stringContaining('yarim-ui')
     ]);
     fireEvent.click(
-      within(govdeSatirlari()[0]).getByRole('button', { name: /yarim-ui-kart-prod/ }),
+      within(govdeSatirlari()[0]).getByRole('button', { name: /yarim-ui-kart-prod/ })
     );
     const metin = document.body.textContent || '';
     expect(metin).toMatch(/ORNGXP51\s*Pendik\s*✓\s*✗\s*✗\s*uygulama dosyaları yok/);
@@ -425,7 +427,7 @@ describe('Intranet SPA envanteri', () => {
       yarim[i('kurulu_sunucu')],
       yarim[i('beklenen_sunucu')],
       yarim[i('eksik_sunucular')],
-      yarim[i('taranmayan_sunucular')],
+      yarim[i('taranmayan_sunucular')]
     ]).toEqual(['kısmi', '1', '2', 'ORNGXP51', 'ORNGXAP50']);
     const olcsuz = csv.find((r) => r[i('uygulama')] === 'servissiz-ui')!;
     expect([olcsuz[i('intranet_kurulum')], olcsuz[i('kurulu_sunucu')]]).toEqual(['ölçülemedi', '']);
@@ -436,7 +438,7 @@ describe('Intranet SPA envanteri', () => {
     render(<IntranetSpaPage />);
     await screen.findByText('atil-ui');
     expect(
-      screen.getByText(/Intranet dizin taraması \(Nginx_Intranet_Audit\) okunamadı/),
+      screen.getByText(/Intranet dizin taraması \(Nginx_Intranet_Audit\) okunamadı/)
     ).toBeTruthy();
   });
 
@@ -445,16 +447,16 @@ describe('Intranet SPA envanteri', () => {
       rapor({
         platformDisi: [
           { platform: 'wyden', uygulama: 2, clusters: ['oiocp3rdwyprod1'] },
-          { platform: 'cluster-yok', uygulama: 1, clusters: [] },
-        ],
-      }),
+          { platform: 'cluster-yok', uygulama: 1, clusters: [] }
+        ]
+      })
     );
     const { unmount } = render(<IntranetSpaPage />);
     await screen.findByText('atil-ui');
     expect(
       screen.getByText(
-        'ARK dışı cluster’lardaki intranet SPA’lar bu listeye girmez: wyden 2 (oiocp3rdwyprod1) · cluster-yok 1 (cluster yok)',
-      ),
+        'ARK dışı cluster’lardaki intranet SPA’lar bu listeye girmez: wyden 2 (oiocp3rdwyprod1) · cluster-yok 1 (cluster yok)'
+      )
     ).toBeTruthy();
     unmount();
     mockRapor.mockResolvedValue(rapor());
@@ -470,9 +472,9 @@ describe('Intranet SPA envanteri', () => {
           R('aktif-ui', { ekip: ['APP-AGILE'], ekipKaynak: ['ARK997_AGILE'] }),
           R('atil-ui', { ekip: ['GT-Kart'], ekipKaynak: ['NAMESPACE'] }),
           R('eski-ui'),
-          R('veri-ui', { ekip: [], ekipKaynak: [], ekipVeriYok: true }),
-        ],
-      }),
+          R('veri-ui', { ekip: [], ekipKaynak: [], ekipVeriYok: true })
+        ]
+      })
     );
     render(<IntranetSpaPage />);
     await screen.findByText('atil-ui');
@@ -490,11 +492,11 @@ describe('Intranet SPA envanteri', () => {
   it('IU10 rapor alınamadı bandı; ağ hatası; Yenile taze okur', async () => {
     mockRapor.mockResolvedValue({
       ok: false,
-      message: 'Intranet SPA raporu geçici olarak alınamadı.',
+      message: 'Intranet SPA raporu geçici olarak alınamadı.'
     });
     const { unmount } = render(<IntranetSpaPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Intranet SPA raporu geçici olarak alınamadı.',
+      'Intranet SPA raporu geçici olarak alınamadı.'
     );
     expect(mockRapor).toHaveBeenLastCalledWith(false);
     mockRapor.mockResolvedValue(rapor());
@@ -518,7 +520,7 @@ describe('Intranet SPA sekmeleri', () => {
     expect(
       within(liste)
         .getAllByRole('tab')
-        .map((t) => t.textContent),
+        .map((t) => t.textContent)
     ).toEqual(SEKME_ADLARI);
     expect(sekme('Envanter')).toHaveAttribute('aria-selected', 'true');
     expect(sekme('Intranet SPA Offload Geçişleri')).toHaveAttribute('aria-selected', 'false');
@@ -561,7 +563,7 @@ describe('Intranet SPA sekmeleri', () => {
     for (const adres of [
       `${SAYFA}?sekme=gecisler`,
       `${SAYFA}?tab=xyz&sekme=gecisler`,
-      `${SAYFA}?tab=&sekme=gecisler`,
+      `${SAYFA}?tab=&sekme=gecisler`
     ]) {
       mockTakvim.mockClear();
       const { unmount } = ac(adres);
@@ -612,7 +614,7 @@ describe('Intranet SPA sekmeleri', () => {
         <IntranetSpaPage />
         <GeriVeYol />
       </>,
-      { initialEntries: ['/onceki', SAYFA] },
+      { initialEntries: ['/onceki', SAYFA] }
     );
     await screen.findByText('atil-ui');
     fireEvent.click(sekme('Intranet SPA Offload Geçişleri'));
@@ -628,7 +630,7 @@ describe('Intranet SPA sekmeleri', () => {
     await screen.findByText('atil-ui');
     const paket = screen.getByRole('region', { name: 'Paket kurulumu (sahte)' });
     expect(
-      screen.getByRole('table').compareDocumentPosition(paket) & Node.DOCUMENT_POSITION_FOLLOWING,
+      screen.getByRole('table').compareDocumentPosition(paket) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     unmount();
     mockTakvim.mockResolvedValue(takvimYanit);

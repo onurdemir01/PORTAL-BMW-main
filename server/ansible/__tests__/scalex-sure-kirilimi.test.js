@@ -59,7 +59,7 @@ test('O1 damgalar dogru sirada: oyun basi < tasima basi < tasima include`lari < 
   assert.match(stats, /playbook_timing:\s*"\{\{ _disc_playbook_timing \}\}"/);
   assert.ok(
     p.indexOf('_disc_playbook_timing:') < p.indexOf('ansible.builtin.set_stats:'),
-    'kirilim set_stats`tan SONRA hesaplaniyor',
+    'kirilim set_stats`tan SONRA hesaplaniyor'
   );
 });
 
@@ -75,7 +75,7 @@ function yayinKostur(damgalar) {
       oc_namespaces_effective: ['ns1'],
       oc_platform: 'p',
       oc_environment: 'lab',
-      ...damgalar,
+      ...damgalar
     };
     const play = path.join(tmp, 'p.yml');
     fs.writeFileSync(
@@ -85,8 +85,8 @@ function yayinKostur(damgalar) {
         '  connection: local',
         '  gather_facts: false',
         '  tasks:',
-        `    - ansible.builtin.include_tasks: ${JSON.stringify(PUBLISH)}`,
-      ].join('\n'),
+        `    - ansible.builtin.include_tasks: ${JSON.stringify(PUBLISH)}`
+      ].join('\n')
     );
     const vf = path.join(tmp, 'v.json');
     fs.writeFileSync(vf, JSON.stringify(vars));
@@ -97,8 +97,8 @@ function yayinKostur(damgalar) {
         ANSIBLE_STDOUT_CALLBACK: 'json',
         ANSIBLE_SHOW_CUSTOM_STATS: '1',
         ANSIBLE_LOCALHOST_WARNING: '0',
-        ANSIBLE_INVENTORY_UNPARSED_WARNING: '0',
-      },
+        ANSIBLE_INVENTORY_UNPARSED_WARNING: '0'
+      }
     });
     assert.equal(r.status, 0, r.stdout.slice(-3000) + r.stderr.slice(-2000));
     const j = JSON.parse(r.stdout.slice(r.stdout.indexOf('{')));
@@ -113,7 +113,7 @@ test('O2a yayin: damgalar varsa paylar SAYI ve tutarli', { skip: !HAS_ANSIBLE },
   const pt = yayinKostur({
     _t_play_start_ms: simdi - 10000,
     _t_transport_start_ms: simdi - 7000,
-    _t_transport_end_ms: simdi - 2000,
+    _t_transport_end_ms: simdi - 2000
   });
   assert.equal(Number(pt.start_epoch_ms), simdi - 10000);
   assert.equal(Number(pt.prep_ms), 3000);
@@ -126,6 +126,6 @@ test('O2b yayin: damga yoksa -1 (portal NULL yapar), gorev DUSMEZ', { skip: !HAS
   const pt = yayinKostur({});
   assert.deepEqual(
     [pt.start_epoch_ms, pt.prep_ms, pt.transport_ms, pt.publish_ms].map(Number),
-    [-1, -1, -1, -1],
+    [-1, -1, -1, -1]
   );
 });

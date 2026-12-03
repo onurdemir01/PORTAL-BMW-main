@@ -32,10 +32,13 @@ function geciciSpool() {
     spool,
     dir,
     temizle() {
-      if (onceki === undefined) delete process.env.LOG_DIR;
-      else process.env.LOG_DIR = onceki;
+      if (onceki === undefined) {
+        delete process.env.LOG_DIR;
+      } else {
+        process.env.LOG_DIR = onceki;
+      }
       fs.rmSync(dir, { recursive: true, force: true });
-    },
+    }
   };
 }
 
@@ -52,7 +55,7 @@ test('SP1 tek girdi SATIR TAVANINI asamaz (detail kirpilir, girdi ATILMAZ)', () 
     assert.equal(satirlar.length, 1, 'girdi ATILMIS — kayip kabul edilemez');
     assert.ok(
       Buffer.byteLength(satirlar[0], 'utf8') <= spool.SPOOL_MAX_LINE_BYTES,
-      `satir tavani asildi: ${Buffer.byteLength(satirlar[0], 'utf8')}`,
+      `satir tavani asildi: ${Buffer.byteLength(satirlar[0], 'utf8')}`
     );
     const kayit = JSON.parse(satirlar[0]);
     assert.equal(kayit.entry.username, 'u', 'kim alani KAYBOLMUS');
@@ -76,11 +79,11 @@ test('SP2 dosya TAVANA ulasinca yeni girdi REDDEDILIR (sessizce buyumez)', () =>
     assert.equal(
       spool.append('t', { username: 'u', action: 'a', detail: 'd' }),
       false,
-      'tavan asilmisken append true dondu — dosya sinirsiz buyur',
+      'tavan asilmisken append true dondu — dosya sinirsiz buyur'
     );
     assert.ok(
       hatalar.some((h) => /KAYIT KAYBI/.test(h)),
-      'tavan asildi ama SESSIZ kalindi',
+      'tavan asildi ama SESSIZ kalindi'
     );
   } finally {
     console.error = ozgun;
@@ -98,12 +101,16 @@ test('SP3 `depth` dosyayi BELLEGE ALMADAN sayar', () => {
     const satir = JSON.stringify({ ts: 'x', entry: { username: 'u', action: 'a', detail: 'd' } });
     const parca = (satir + '\n').repeat(1000);
     const akis = fs.createWriteStream(file);
-    for (let i = 0; i < 200; i++) akis.write(parca);
+    for (let i = 0; i < 200; i++) {
+      akis.write(parca);
+    }
     akis.end();
 
     return new Promise((cozumle) => {
       akis.on('close', () => {
-        if (global.gc) global.gc();
+        if (global.gc) {
+          global.gc();
+        }
         const onceHeap = process.memoryUsage().heapUsed;
         assert.equal(spool.depth('t'), 200000, 'satir sayisi yanlis');
         const sonraHeap = process.memoryUsage().heapUsed;
@@ -114,7 +121,7 @@ test('SP3 `depth` dosyayi BELLEGE ALMADAN sayar', () => {
         // artmamali — akis tabanli sayim sabit bellek kullanir.
         assert.ok(
           artis < boyut / 2,
-          `depth() dosyayi bellege aldi: dosya ${boyut} B, heap artisi ${artis} B`,
+          `depth() dosyayi bellege aldi: dosya ${boyut} B, heap artisi ${artis} B`
         );
         temizle();
         cozumle();
@@ -188,10 +195,12 @@ test('DT1 onbellek GIRIS SAYISINI sinirlar (kullanici anahtari heap doldurmaz)',
   const cache = require('../../dynatrace/cache.cjs');
   cache.clear();
   // `?host=` serbest metin: saldirgan/dikkatsiz bir dongu binlerce anahtar uretir.
-  for (let i = 0; i < 5000; i++) cache.set(`events-prod-x-1-host("h${i}")`, { i });
+  for (let i = 0; i < 5000; i++) {
+    cache.set(`events-prod-x-1-host("h${i}")`, { i });
+  }
   assert.ok(
     cache.stats().entries <= cache.MAX_ENTRIES,
-    `giris sayisi sinirsiz: ${cache.stats().entries}`,
+    `giris sayisi sinirsiz: ${cache.stats().entries}`
   );
   cache.clear();
 });
@@ -216,7 +225,7 @@ test('DT3 SURESI DOLAN giris SILINIR (TTL bellegi de korur)', () => {
   assert.equal(
     cache.stats().entries,
     0,
-    'suresi dolan giris SILINMEDI — TTL yalnizca tazeligi koruyor, bellegi degil',
+    'suresi dolan giris SILINMEDI — TTL yalnizca tazeligi koruyor, bellegi degil'
   );
   cache.clear();
 });
@@ -241,7 +250,7 @@ test('VC1 `verifyChain` TUM tabloyu tek sorguda ISTEMEZ ve zinciri sayfalar aras
       action: 'a',
       detail: `d${i}`,
       prev_hash: prev,
-      entry_hash: h,
+      entry_hash: h
     });
     prev = h;
   }
@@ -250,15 +259,17 @@ test('VC1 `verifyChain` TUM tabloyu tek sorguda ISTEMEZ ve zinciri sayfalar aras
   const db = {
     async query(sql, params) {
       sorgular.push({ sql, params });
-      if (/COUNT\(\*\)/.test(sql)) return { rows: [{ total: N }] };
+      if (/COUNT\(\*\)/.test(sql)) {
+        return { rows: [{ total: N }] };
+      }
       assert.match(
         sql,
         /OFFSET .* FETCH NEXT/,
-        'zincir sorgusu SAYFASIZ — tum tablo bellege gider',
+        'zincir sorgusu SAYFASIZ — tum tablo bellege gider'
       );
       const [offset, limit] = params;
       return { rows: rows.slice(offset, offset + limit) };
-    },
+    }
   };
 
   const { createAuditChain } = loadAuditModule(db);
@@ -292,7 +303,7 @@ test('VC2 SAYFA SINIRINDAKI kurcalama gorulur (zincir sayfa basinda sifirlanmiyo
       action: 'a',
       detail: `d${i}`,
       prev_hash: prev,
-      entry_hash: h,
+      entry_hash: h
     });
     prev = h;
   }
@@ -305,10 +316,12 @@ test('VC2 SAYFA SINIRINDAKI kurcalama gorulur (zincir sayfa basinda sifirlanmiyo
 
   const db = {
     async query(sql, params) {
-      if (/COUNT\(\*\)/.test(sql)) return { rows: [{ total: N }] };
+      if (/COUNT\(\*\)/.test(sql)) {
+        return { rows: [{ total: N }] };
+      }
       const [offset, limit] = params;
       return { rows: rows.slice(offset, offset + limit) };
-    },
+    }
   };
   const { createAuditChain } = loadAuditModule(db);
   const sonuc = await createAuditChain('portal_audit_logs').verifyChain();
@@ -329,7 +342,9 @@ function loadAuditModule(db) {
   m.filename = path.join(__dirname, '..', 'index.cjs');
   m.paths = Module._nodeModulePaths(path.join(__dirname, '..'));
   const sahteRequire = (id) => {
-    if (id.includes('db')) return db;
+    if (id.includes('db')) {
+      return db;
+    }
     return m.require(id);
   };
   sahteRequire.resolve = (id) => require.resolve(id);

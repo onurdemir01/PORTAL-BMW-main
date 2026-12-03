@@ -35,16 +35,16 @@ const PKG = {
   ...(({ dependencies, devDependencies, overrides }) => ({
     dependencies,
     devDependencies,
-    overrides,
-  }))(JSON.parse(fs.readFileSync(path.join(KOK, 'gelistirme', 'package.json'), 'utf8'))),
+    overrides
+  }))(JSON.parse(fs.readFileSync(path.join(KOK, 'gelistirme', 'package.json'), 'utf8')))
 };
 const KILIT = JSON.parse(
-  fs.readFileSync(path.join(KOK, 'gelistirme', 'package-lock.json'), 'utf8'),
+  fs.readFileSync(path.join(KOK, 'gelistirme', 'package-lock.json'), 'utf8')
 );
 test('PK0 tam manifest gelistirme paketlerini tasir (budama sinanabilir)', () => {
   assert.ok(
     Object.keys(PKG.devDependencies || {}).length > 10,
-    'tam manifestte gelistirme paketleri yok',
+    'tam manifestte gelistirme paketleri yok'
   );
 });
 const oku = (p) => fs.readFileSync(path.join(KOK, p), 'utf8');
@@ -56,39 +56,44 @@ test('PK1 calisma zamani package.json', () => {
   assert.equal(
     p.scripts.prepare,
     undefined,
-    'husky prepare kurulumu kirar (husky gelistirme paketi)',
+    'husky prepare kurulumu kirar (husky gelistirme paketi)'
   );
   assert.equal(p.scripts.build, 'node scripts/dist-dogrula.cjs');
   assert.equal(p.scripts.test, 'node scripts/paket-duman.cjs');
-  for (const ad of ['start', 'prod', 'qa', 'migrate', 'tls:dene'])
+  for (const ad of ['start', 'prod', 'qa', 'migrate', 'tls:dene']) {
     assert.equal(p.scripts[ad], PKG.scripts[ad], ad);
+  }
   assert.ok(p.scripts['tls:dene'], 'deploy oncesi TLS teshisi pakette yok');
   for (const ad of ['dev', 'lint', 'test:ui', 'preview', 'ui:tarama', 'paket', 'guvenlik']) {
     assert.equal(p.scripts[ad], undefined, `${ad} gelistirme araci ister`);
   }
   assert.deepEqual(p.dependencies, PKG.dependencies);
   // Yalniz calisma zamani paketine ait override'lar kalir.
-  for (const k of Object.keys(p.overrides || {}))
+  for (const k of Object.keys(p.overrides || {})) {
     assert.ok(PKG.dependencies[k], `override ${k} calisma zamaninda yok`);
+  }
   assert.ok(
     p.overrides && p.overrides.compression,
-    'compression altindaki debug override kayboldu',
+    'compression altindaki debug override kayboldu'
   );
 });
 
 test('PK2 gercek kilit calisma zamanina budanir', () => {
   const pkg = P.paketJson(PKG);
   const b = P.kilitBudama(KILIT, pkg).packages;
-  for (const ad of Object.keys(PKG.dependencies))
+  for (const ad of Object.keys(PKG.dependencies)) {
     assert.ok(b[`node_modules/${ad}`], `${ad} budandi`);
+  }
   const gelistirme = Object.keys(b).filter((k) =>
     /(^|\/)node_modules\/(vite|vitest|eslint|picomatch|minimatch|uri-js|jsdom|typescript|@testing-library\/[^/]+)$/.test(
-      k,
-    ),
+      k
+    )
   );
   assert.deepEqual(gelistirme, [], 'gelistirme paketi pakete sizdi');
   for (const [k, v] of Object.entries(b)) {
-    if (!k) continue;
+    if (!k) {
+      continue;
+    }
     assert.equal(v.version, KILIT.packages[k].version, `${k} surumu degisti`);
     assert.ok(!v.dev && !v.devOptional, `${k} dev bayragi tasiyor`);
   }
@@ -108,8 +113,8 @@ test('PK3 npm cozumleme kurali ve erisilemeyen girdi', () => {
       'node_modules/a/node_modules/b': { version: '2.0.0' },
       'node_modules/b': { version: '1.0.0', dev: true },
       'node_modules/c': { version: '1.0.0', dependencies: { b: '^1' } },
-      'node_modules/d': { version: '1.0.0', devOptional: true },
-    },
+      'node_modules/d': { version: '1.0.0', devOptional: true }
+    }
   };
   assert.equal(P.cozumle(kilit.packages, 'node_modules/a', 'b'), 'node_modules/a/node_modules/b');
   assert.equal(P.cozumle(kilit.packages, 'node_modules/c', 'b'), 'node_modules/b');
@@ -119,7 +124,7 @@ test('PK3 npm cozumleme kurali ve erisilemeyen girdi', () => {
     '',
     'node_modules/a',
     'node_modules/a/node_modules/b',
-    'node_modules/d',
+    'node_modules/d'
   ]);
   assert.equal(b['node_modules/d'].optional, true, 'devOptional -> optional');
   assert.equal(b['node_modules/d'].devOptional, undefined);
@@ -129,11 +134,11 @@ test('PK4 gelistirme paketi sizintisi', () => {
   const dosyalar = [
     {
       goreli: 'server/a.cjs',
-      metin: "require('node:fs'); require('express'); require('mssql/lib/x');",
+      metin: "require('node:fs'); require('express'); require('mssql/lib/x');"
     },
     { goreli: 'server/b.cjs', metin: "const v = require('vite');\nimport('vitest/config');" },
     { goreli: 'server/ansible/x/files/k.js', metin: "import http from 'k6/http';" },
-    { goreli: 'server/c.mjs', metin: "import x from 'fs';\nimport 'eslint';" },
+    { goreli: 'server/c.mjs', metin: "import x from 'fs';\nimport 'eslint';" }
   ];
   const s = P.devSizintisi(dosyalar, ['express', 'mssql']);
   assert.deepEqual(s, ['server/b.cjs: vite', 'server/b.cjs: vitest', 'server/c.mjs: eslint']);
@@ -145,10 +150,15 @@ test('PK4b gercek sunucu / paylasilan / betik kodu calisma zamani disinda paket 
   const dosyalar = [];
   const yuru = (g) => {
     const tam = path.join(KOK, g);
-    if (P.haricMi(g)) return;
-    if (fs.statSync(tam).isDirectory())
+    if (P.haricMi(g)) {
+      return;
+    }
+    if (fs.statSync(tam).isDirectory()) {
       return fs.readdirSync(tam).forEach((x) => yuru(`${g}/${x}`));
-    if (/\.(c?js|mjs)$/.test(g)) dosyalar.push({ goreli: g, metin: fs.readFileSync(tam, 'utf8') });
+    }
+    if (/\.(c?js|mjs)$/.test(g)) {
+      dosyalar.push({ goreli: g, metin: fs.readFileSync(tam, 'utf8') });
+    }
   };
   ['server', 'shared', 'scripts'].forEach(yuru);
   assert.ok(dosyalar.length > 100);
@@ -173,7 +183,7 @@ test('PK5 haric listesi', () => {
     'scripts/kapi.cjs',
     'scripts/sonar-kapi.cjs',
     'scripts/bicim-kapisi.cjs',
-    'node_modules/x/index.js',
+    'node_modules/x/index.js'
   ]) {
     assert.equal(P.haricMi(g), true, g);
   }
@@ -182,12 +192,12 @@ test('PK5 haric listesi', () => {
     'server/index.cjs',
     'scripts/preflight.cjs',
     'scripts/dist-dogrula.cjs',
-    'deploy/release.sh',
+    'deploy/release.sh'
   ]) {
     assert.equal(P.haricMi(g), false, g);
   }
   assert.ok(
-    P.DAHIL.includes('server') && !P.DAHIL.includes('sunum') && !P.DAHIL.includes('Jenkinsfile'),
+    P.DAHIL.includes('server') && !P.DAHIL.includes('sunum') && !P.DAHIL.includes('Jenkinsfile')
   );
 });
 
@@ -205,15 +215,17 @@ test('PK6 dist manifesti ve dogrulayici', () => {
       .trim()
       .split('\n');
     assert.equal(satirlar.length, 2);
-    for (const s of satirlar) assert.match(s, /^[0-9a-f]{64} {2}\S+$/);
+    for (const s of satirlar) {
+      assert.match(s, /^[0-9a-f]{64} {2}\S+$/);
+    }
     assert.ok(
       !fs.existsSync(path.join(d, 'dist', '.manifest.json')),
-      'eski JSON manifest geri gelmis',
+      'eski JSON manifest geri gelmis'
     );
     const dogrula = () =>
       execFileSync(process.execPath, [path.join(KOK, 'scripts', 'dist-dogrula.cjs')], {
         cwd: d,
-        stdio: 'pipe',
+        stdio: 'pipe'
       }).toString();
     assert.match(dogrula(), /2 dosya dogrulandi \(surum 1\.0\.0, commit abc\)/);
     fs.writeFileSync(path.join(d, 'dist', 'assets', 'ApiKeyForm-a1.js'), 'x=2');
@@ -233,7 +245,7 @@ test('PK7 guvenlik kapisi karari', () => {
   const kilit = {
     'node_modules/qs': {},
     'node_modules/picomatch': { dev: true },
-    'node_modules/minimatch': { dev: true },
+    'node_modules/minimatch': { dev: true }
   };
   const audit = {
     vulnerabilities: {
@@ -242,9 +254,9 @@ test('PK7 guvenlik kapisi karari', () => {
       minimatch: {
         severity: 'moderate',
         nodes: ['node_modules/minimatch'],
-        fixAvailable: { name: 'x' },
-      },
-    },
+        fixAvailable: { name: 'x' }
+      }
+    }
   };
   const k = karar(audit, kilit);
   assert.equal(k.dusuren.length, 2);
@@ -256,10 +268,10 @@ test('PK7 guvenlik kapisi karari', () => {
   const k2 = karar(
     {
       vulnerabilities: {
-        qs: { severity: 'high', nodes: ['node_modules/qs'], fixAvailable: false },
-      },
+        qs: { severity: 'high', nodes: ['node_modules/qs'], fixAvailable: false }
+      }
     },
-    kilit,
+    kilit
   );
   assert.equal(k2.dusuren.length, 1);
   assert.deepEqual(karar({}, kilit), { dusuren: [], bilgi: [] });
@@ -272,15 +284,15 @@ test('PK8 dagitim betikleri sunucuda gelistirme paketi birakmaz', () => {
   // Kaynak agac (gelistirme/ var): tam kurulum -> build -> calisma zamanina indirgeme, BU SIRAYLA.
   assert.match(
     fn,
-    /if \[\[ -f gelistirme\/package\.json \]\]; then\n[^\n]*\n\s*node scripts\/kur\.cjs \|\| exit 1\n\s*npm run build \|\| exit 1\n\s*node scripts\/kur\.cjs --calisma-zamani \|\| exit 1/,
+    /if \[\[ -f gelistirme\/package\.json \]\]; then\n[^\n]*\n\s*node scripts\/kur\.cjs \|\| exit 1\n\s*npm run build \|\| exit 1\n\s*node scripts\/kur\.cjs --calisma-zamani \|\| exit 1/
   );
   assert.match(
     fn,
-    /npm ci --omit=dev --no-audit --no-fund \|\| exit 1\n\s*npm run build \|\| exit 1/,
+    /npm ci --omit=dev --no-audit --no-fund \|\| exit 1\n\s*npm run build \|\| exit 1/
   );
   assert.match(
     fn,
-    /npm run build \|\| exit 1\n\s*npm prune --omit=dev --no-audit --no-fund \|\| exit 1/,
+    /npm run build \|\| exit 1\n\s*npm prune --omit=dev --no-audit --no-fund \|\| exit 1/
   );
   for (const f of ['deploy/release.sh', 'deploy/release-git.sh', 'deploy/run.sh']) {
     assert.match(oku(f), /stage_bagimlilik_ve_build "\$/, `${f} ortak islevi kullanmiyor`);
@@ -292,13 +304,13 @@ test('PK9 Jenkinsfile: Guvenlik asamasi ve uretici ile Paket', () => {
   assert.match(j, /stage\('Güvenlik'\) \{\s*steps \{ sh 'npm run guvenlik' \}/);
   assert.ok(
     j.indexOf("stage('Güvenlik')") < j.indexOf("stage('Testler')"),
-    "Guvenlik Testler'den once",
+    "Guvenlik Testler'den once"
   );
   assert.match(j, /npm run paket -- --cikti .* --zip .* --derleme-yok/);
   assert.doesNotMatch(
     j,
     esnek(/cp -r dist server scripts deploy/),
-    'eski elle paketleme geri gelmis',
+    'eski elle paketleme geri gelmis'
   );
 });
 
@@ -312,12 +324,12 @@ test('PK-YER cikti repo disinda ya da yalniz build/ altinda (kurumsal Jenkins is
     '/depo/scripts/x',
     '/depo/build',
     '/depo/buildx/y',
-    '/depo/dist/p',
+    '/depo/dist/p'
   ]) {
     assert.match(
       String(hata(yasak)),
       /DISINDA ya da repo icinde build\/ altinda/,
-      `${yasak} reddedilmeli`,
+      `${yasak} reddedilmeli`
     );
   }
   assert.ok(!P.DAHIL.includes('build'), 'build/ pakete kopyalanirsa cikti kendini kopyalar');

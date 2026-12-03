@@ -27,7 +27,7 @@ const {
   spaTrafikAnahtari,
   spaTrafikSorgusu,
   spaTrafikIndeksi,
-  spaTrafikDurumu,
+  spaTrafikDurumu
 } = require('../nginx-migration.cjs');
 const spaRp = require('../../nginx-console/spa-rp.cjs');
 
@@ -51,7 +51,7 @@ const LOAD = (host, o = {}) => ({
   error: null,
   first_seen: TAM,
   scan_date: GUN,
-  ...o,
+  ...o
 });
 /** Location kipi LOADERR satiri: analyzer service/env/location'i NULL yazar. */
 const LOADERR = (host, vhost, error = 'log www ile okunamiyor: /web_log/x.log') => ({
@@ -67,13 +67,13 @@ const LOADERR = (host, vhost, error = 'log www ile okunamiyor: /web_log/x.log') 
   last_seen: null,
   error,
   first_seen: null,
-  scan_date: GUN,
+  scan_date: GUN
 });
 const durum = (rows, defs) =>
   spaTrafikDurumu(
     spaTrafikIndeksi(rows, (x) => spaTrafikAnahtari(x.service, x.env, x.location)),
     K,
-    defs,
+    defs
   );
 const TANIM = (...hosts) => hosts.map((host) => ({ host, vhost: 'GLOMO-PROD' }));
 
@@ -91,11 +91,13 @@ test('PW1 pencereSaat spa-rp.cjs ile BIREBIR; esik 168 saat', () => {
     '',
     null,
     'x',
-    ' 20260924000000',
+    ' 20260924000000'
   ];
-  for (const g of gunler)
-    for (const f of ilkler)
+  for (const g of gunler) {
+    for (const f of ilkler) {
       assert.equal(pencereSaat(g, f), spaRp.pencereSaat(g, f), `ayrisma: ${String(g)} / ${f}`);
+    }
+  }
   assert.equal(pencereSaat(GUN, TAM), 192);
   assert.equal(pencereSaat(GUN, ROT3), 68);
 });
@@ -153,7 +155,7 @@ test('PW3 mirror: pencere EN DAR olan (en yeni first_seen) - "7 gun olctuk" yala
   // first_seen'i yok -> toplam pencere BILINMEZ ("bugunku kayitta yok" denmez).
   const sifir = durum(
     [LOAD('A', { first_seen: '20261002050000' }), LOAD('B', { first_seen: null })],
-    TANIM('A', 'B'),
+    TANIM('A', 'B')
   );
   assert.equal(sifir.pencereSaat, null, 'first_seen yok mirror pencereyi zehirlemedi');
   assert.deepEqual(sifir.kismi, ['pencere-bilinmiyor']);
@@ -161,38 +163,38 @@ test('PW3 mirror: pencere EN DAR olan (en yeni first_seen) - "7 gun olctuk" yala
   // birinin first_seen'i yoksa o sunucunun penceresi bilinmez.
   const cift = durum(
     [LOAD('A', { req_24h: 1 }), LOAD('A', { first_seen: ROT3, req_24h: 2 })],
-    TANIM('A'),
+    TANIM('A')
   );
   assert.equal(cift.pencereSaat, 68, 'ayni sunucunun iki satirinda genis pencere alindi');
   assert.equal(cift.req24, 3);
   assert.equal(cift.hosts, 1);
   const ciftYok = durum(
     [LOAD('A', { first_seen: ROT3 }), LOAD('A', { first_seen: null })],
-    TANIM('A'),
+    TANIM('A')
   );
   assert.equal(ciftYok.pencereSaat, null);
   const ciftSifir = durum(
     [LOAD('A', { first_seen: '20261002050000' }), LOAD('A', { first_seen: null })],
-    TANIM('A'),
+    TANIM('A')
   );
   assert.equal(
     ciftSifir.pencereSaat,
     null,
-    'ayni sunucuda first_seen yok satir pencereyi zehirlemedi',
+    'ayni sunucuda first_seen yok satir pencereyi zehirlemedi'
   );
   // Ikisi de tam: idle; sayilar toplanir, son istek en yeni.
   const iki = durum(
     [
       LOAD('A', { req_7d: 0, last_seen: '20260920000000' }),
-      LOAD('B', { req_7d: 0, last_seen: '20260921000000' }),
+      LOAD('B', { req_7d: 0, last_seen: '20260921000000' })
     ],
-    TANIM('A', 'B'),
+    TANIM('A', 'B')
   );
   assert.equal(iki.state, 'idle');
   assert.equal(iki.lastSeen, '20260921000000');
   const yuk = durum(
     [LOAD('A', { req_7d: 5, req_24h: 1 }), LOAD('B', { req_7d: 7 })],
-    TANIM('A', 'B'),
+    TANIM('A', 'B')
   );
   assert.equal(yuk.req7, 12);
   assert.equal(yuk.req24, 1);
@@ -258,7 +260,7 @@ test('PW7 host kipi satirlari ve kovalar location tanimlarina YAZILMAZ', () => {
       req_24h: 50,
       error: null,
       first_seen: TAM,
-      scan_date: GUN,
+      scan_date: GUN
     },
     // kovalar: vhost '_'
     {
@@ -270,7 +272,7 @@ test('PW7 host kipi satirlari ve kovalar location tanimlarina YAZILMAZ', () => {
       req_7d: 240,
       error: null,
       first_seen: TAM,
-      scan_date: GUN,
+      scan_date: GUN
     },
     {
       host: 'A',
@@ -281,7 +283,7 @@ test('PW7 host kipi satirlari ve kovalar location tanimlarina YAZILMAZ', () => {
       req_7d: 29,
       error: null,
       first_seen: TAM,
-      scan_date: GUN,
+      scan_date: GUN
     },
     {
       host: 'A',
@@ -292,7 +294,7 @@ test('PW7 host kipi satirlari ve kovalar location tanimlarina YAZILMAZ', () => {
       req_7d: 3,
       error: null,
       first_seen: TAM,
-      scan_date: GUN,
+      scan_date: GUN
     },
     // host kipi hata satiri (location '@' - tam ad yok)
     {
@@ -304,7 +306,7 @@ test('PW7 host kipi satirlari ve kovalar location tanimlarina YAZILMAZ', () => {
       req_7d: null,
       error: "server_name'de tam ad yok",
       first_seen: null,
-      scan_date: GUN,
+      scan_date: GUN
     },
     // '_' vhost'lu ama '/' yollu bozuk satir da kova sayilir
     {
@@ -316,8 +318,8 @@ test('PW7 host kipi satirlari ve kovalar location tanimlarina YAZILMAZ', () => {
       req_7d: 77,
       error: null,
       first_seen: TAM,
-      scan_date: GUN,
-    },
+      scan_date: GUN
+    }
   ];
   const idx = spaTrafikIndeksi(hostKipi, (x) => spaTrafikAnahtari(x.service, x.env, x.location));
   assert.equal(idx.satir, 0, 'host kipi satiri "olcum var" sayildi');
@@ -335,7 +337,7 @@ test('PW9 sorgu: first_seen kolonu yoksa ADI yazilmaz; host kipi SQL de suzulur'
   const yok = spaTrafikSorgusu(false);
   assert.ok(
     !/first_seen/.test(yok.replace(/AS first_seen/g, '')),
-    "kolon yokken first_seen adi yazilmis - 'Invalid column name' ile sorgu duser",
+    "kolon yokken first_seen adi yazilmis - 'Invalid column name' ile sorgu duser"
   );
   assert.match(yok, /CAST\(NULL AS NVARCHAR\(20\)\) AS first_seen/);
   assert.match(spaTrafikSorgusu(true), /,\s*first_seen,/);
@@ -343,17 +345,17 @@ test('PW9 sorgu: first_seen kolonu yoksa ADI yazilmaz; host kipi SQL de suzulur'
     assert.match(
       q,
       /AND \(location IS NULL OR location NOT LIKE '@%'\)/,
-      'host kipi SQL de alinmali',
+      'host kipi SQL de alinmali'
     );
     assert.match(
       q,
       /CONVERT\(varchar\(10\), scan_date, 23\) AS scan_date/,
-      'pencere icin scan_date',
+      'pencere icin scan_date'
     );
     assert.match(q, /scan_date = \(SELECT MAX\(scan_date\) FROM dbo\.Nginx_Spa_Traffic\)/);
   }
   assert.match(
     spaTrafikSorgusu(true, ' AND host IN (@o0)'),
-    /NOT LIKE '@%'\) AND host IN \(@o0\)$/,
+    /NOT LIKE '@%'\) AND host IN \(@o0\)$/
   );
 });

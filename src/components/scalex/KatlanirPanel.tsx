@@ -58,7 +58,9 @@ class PanelHataSiniri extends React.Component<
   }
 
   render() {
-    if (!this.state.hata) return this.props.children;
+    if (!this.state.hata) {
+      return this.props.children;
+    }
     return (
       <div
         role="alert"
@@ -101,7 +103,7 @@ const KatlanirPanel: React.FC<Props> = ({
   vurgulu,
   acik,
   onDegistir,
-  children,
+  children
 }) => (
   <div className="card">
     <button

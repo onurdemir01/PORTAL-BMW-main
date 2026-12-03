@@ -9,13 +9,17 @@ export type TekrarDurumu = 'YALNIZ' | 'KISMEN' | null;
 /** YALNIZ: 7 gündür yalnız tekrar eden istek; KISMEN: tekrar eden istek var ama gerçek istek de var; null: yok / ölçülemedi. */
 export function tekrarDurumu(v: Pick<ShVhost, 'req7d' | 'repeat7d' | 'repeatUris'>): TekrarDurumu {
   const r = v.repeat7d;
-  if (r == null || r <= 0 || v.req7d == null || v.req7d <= 0) return null;
+  if (r == null || r <= 0 || v.req7d == null || v.req7d <= 0) {
+    return null;
+  }
   return r === v.req7d ? 'YALNIZ' : 'KISMEN';
 }
 
 export function TekrarRozeti({ v }: { v: Pick<ShVhost, 'req7d' | 'repeat7d' | 'repeatUris'> }) {
   const d = tekrarDurumu(v);
-  if (!d) return null;
+  if (!d) {
+    return null;
+  }
   const uriler = v.repeatUris || [];
   const baslik = `${d === 'YALNIZ' ? '7 gündür yalnız tekrar eden istek — retire adayı olabilir, elle doğrulayın' : `${v.repeat7d} / ${v.req7d} istek tekrar eden`}. Olası health check: ${
     uriler.map((u) => `${u.metot} ${u.yol} (${u.istek} istek, ${u.istemci} istemci)`).join('; ') ||

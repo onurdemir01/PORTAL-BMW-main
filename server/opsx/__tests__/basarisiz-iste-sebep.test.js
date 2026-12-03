@@ -30,7 +30,7 @@ const PB_DIR = path.join(
   'ansible',
   'playbooks',
   'bmw_portal',
-  'opsx_openshift_dump',
+  'opsx_openshift_dump'
 );
 const PODS_YML = fs.readFileSync(path.join(PB_DIR, 'opsx_openshift_pods.yaml'), 'utf8');
 const DUMP_YML = fs.readFileSync(path.join(PB_DIR, 'opsx_openshift_dump.yaml'), 'utf8');
@@ -41,7 +41,9 @@ function uclar() {
   let i = 0;
   for (;;) {
     const j = SRC.indexOf('runner.getJobStatusOnServer(serverId, jobId)', i);
-    if (j < 0) break;
+    if (j < 0) {
+      break;
+    }
     const k = SRC.indexOf('} catch (err) {', j);
     bloklar.push(SRC.slice(j, k > 0 ? k : j + 3000));
     i = j + 1;
@@ -56,7 +58,7 @@ const SONUC_UCLARI = [
   '/api/opsx/legacy/serverconfig/:serverId/:jobId/status',
   '/api/opsx/ocp/pods/:serverId/:jobId/status',
   '/api/opsx/poddelete/:serverId/:jobId/status',
-  '/api/opsx/dump/:serverId/:jobId/status',
+  '/api/opsx/dump/:serverId/:jobId/status'
 ];
 function sonucUcuGovdesi() {
   const i = SRC.indexOf('function sonucUcu(');
@@ -66,13 +68,14 @@ function sonucUcuGovdesi() {
 }
 
 test('BS1 durum uclari BASARISIZ iste artifact okumadan CIKMIYOR', () => {
-  for (const yol of SONUC_UCLARI)
+  for (const yol of SONUC_UCLARI) {
     assert.ok(SRC.includes(`sonucUcu('${yol}', {`), `${yol} ortak sonuc yardimcisindan kurulmuyor`);
+  }
   assert.equal((SRC.match(/sonucUcu\('\/api\/opsx\//g) || []).length, SONUC_UCLARI.length);
   assert.match(
     sonucUcuGovdesi(),
     /if \(!TERMINAL\.has\(statusInfo\.status\)\)[\s\S]*const raw = cikar\(statusInfo\.artifacts\);/,
-    'sonuc yardimcisi terminal iste artifact okumuyor',
+    'sonuc yardimcisi terminal iste artifact okumuyor'
   );
   const bloklar = uclar();
   assert.ok(bloklar.length >= 2, `beklenen durum ucu sayisi bulunamadi: ${bloklar.length}`);
@@ -83,7 +86,7 @@ test('BS1 durum uclari BASARISIZ iste artifact okumadan CIKMIYOR', () => {
     assert.ok(
       !erken,
       "bir durum ucu `status !== 'successful'` gorunce artifact'i okumadan donuyor - " +
-        'playbook sonucu set_stats ile YAYINLADIKTAN SONRA bilerek fail ediyor, sebep atilir',
+        'playbook sonucu set_stats ile YAYINLADIKTAN SONRA bilerek fail ediyor, sebep atilir'
     );
   }
 });
@@ -96,7 +99,7 @@ test('BS2 artifact YOKSA mesaj basarili/basarisiz ayrimi YAPIYOR', () => {
     ['pod', 'Pod listesi alınamadı (iş başarısız oldu).'],
     ['jvm', 'JVM listesi alınamadı (iş başarısız oldu).'],
     ['server-config', 'Server-Config listesi alınamadı (iş başarısız oldu).'],
-    ['dump', 'İşlem başarısız oldu.'],
+    ['dump', 'İşlem başarısız oldu.']
   ]) {
     assert.ok(SRC.includes(metin), `${ad}: basarisiz is mesaji kaybolmus`);
   }
@@ -105,7 +108,7 @@ test('BS2 artifact YOKSA mesaj basarili/basarisiz ayrimi YAPIYOR', () => {
   assert.match(
     sonucUcuGovdesi(),
     /if \(!raw\) \{[\s\S]*statusInfo\.status === 'successful' \? bosBasarili : bosBasarisiz/,
-    'artifact-yok kolunda basarili/basarisiz ayrimi yok',
+    'artifact-yok kolunda basarili/basarisiz ayrimi yok'
   );
   for (const yol of SONUC_UCLARI) {
     const i = SRC.indexOf(`sonucUcu('${yol}', {`);
@@ -116,9 +119,10 @@ test('BS2 artifact YOKSA mesaj basarili/basarisiz ayrimi YAPIYOR', () => {
   for (const metin of [
     'Pod listesi alınamadı (iş başarısız oldu).',
     'JVM listesi alınamadı (iş başarısız oldu).',
-    'Server-Config listesi alınamadı (iş başarısız oldu).',
-  ])
+    'Server-Config listesi alınamadı (iş başarısız oldu).'
+  ]) {
     assert.ok(SRC.includes(`bosBasarisiz: '${metin}'`), `${metin} basarisiz kolunda degil`);
+  }
 });
 
 test('BS3 pod sonucu BASARISIZ iste de ayristiriciya giriyor (sebep ekrana ulasir)', () => {
@@ -137,30 +141,30 @@ test('BS3 pod sonucu BASARISIZ iste de ayristiriciya giriyor (sebep ekrana ulasi
     .join(' ');
   assert.ok(
     !/status !== 'successful'\)\s*\{\s*return res\.json\(/.test(kod),
-    'pod artifact okumasindan ONCE basarili-degilse-cik kapisi var - sebep atilir',
+    'pod artifact okumasindan ONCE basarili-degilse-cik kapisi var - sebep atilir'
   );
   const blok = SRC.slice(j, j + 1800);
   assert.match(blok, /parsePodDiscoveryResult\(raw\)/, 'artifact ayristirilmiyor');
   assert.match(
     blok,
     /parsed\.pods\.length === 0 && parsed\.error/,
-    'pod bulunamadiginda hata metni donmuyor',
+    'pod bulunamadiginda hata metni donmuyor'
   );
 });
 
 test('BS4 playbook basarisizlik SEBEBINI AWX log’una basiyor', () => {
   for (const [ad, yml, degisken] of [
     ['pods', PODS_YML, 'merged_results'],
-    ['dump', DUMP_YML, 'flat_results'],
+    ['dump', DUMP_YML, 'flat_results']
   ]) {
     assert.match(
       yml,
       /SEBEBINI AWX log'una yaz/,
-      `${ad}: sebep log'a basilmiyor - login gorevi no_log oldugu icin AWX'te hicbir iz kalmaz`,
+      `${ad}: sebep log'a basilmiyor - login gorevi no_log oldugu icin AWX'te hicbir iz kalmaz`
     );
     assert.ok(
       yml.includes(`{{ ${degisken} | rejectattr('ok') | map(attribute='error') | list }}`),
-      `${ad}: log'a basilan sey basarisiz kayitlarin hata metni degil`,
+      `${ad}: log'a basilan sey basarisiz kayitlarin hata metni degil`
     );
   }
 });
@@ -168,7 +172,7 @@ test('BS4 playbook basarisizlik SEBEBINI AWX log’una basiyor', () => {
 test('BS5 fail mesaji SEBEPLERI tasiyor (sabit metin degil)', () => {
   for (const [ad, yml, degisken] of [
     ['pods', PODS_YML, 'merged_results'],
-    ['dump', DUMP_YML, 'flat_results'],
+    ['dump', DUMP_YML, 'flat_results']
   ]) {
     const i = yml.indexOf('Hicbir sonuc uretilemediyse isi BASARISIZ yap');
     assert.ok(i > 0, `${ad}: fail gorevi bulunamadi`);
@@ -176,7 +180,7 @@ test('BS5 fail mesaji SEBEPLERI tasiyor (sabit metin degil)', () => {
     assert.match(blok, /Sebepler:/, `${ad}: fail mesaji sebep tasimiyor`);
     assert.ok(
       blok.includes(`${degisken} | rejectattr('ok')`),
-      `${ad}: fail mesaji basarisiz kayitlardan beslenmiyor`,
+      `${ad}: fail mesaji basarisiz kayitlardan beslenmiyor`
     );
   }
 });

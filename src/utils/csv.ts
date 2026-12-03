@@ -85,7 +85,7 @@ export function csvCell(value: unknown): string {
 export function toCsv(
   header: readonly string[],
   rows: readonly (readonly unknown[])[],
-  { separator }: CsvOptions = {},
+  { separator }: CsvOptions = {}
 ): string {
   const sep = separator ?? csvSeparator();
   return [header, ...rows].map((r) => r.map(csvCell).join(sep)).join('\r\n');
@@ -102,7 +102,7 @@ export function downloadCsv(
   name: string,
   header: readonly string[],
   rows: readonly (readonly unknown[])[],
-  opts: CsvOptions = {},
+  opts: CsvOptions = {}
 ): void {
   const { withDate = true } = opts;
   const body = toCsv(header, rows, opts);

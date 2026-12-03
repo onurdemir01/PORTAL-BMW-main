@@ -66,7 +66,9 @@ function closeQuietly(pool) {
   try {
     if (pool && typeof pool.close === 'function') {
       const r = pool.close();
-      if (r && typeof r.catch === 'function') r.catch(() => {});
+      if (r && typeof r.catch === 'function') {
+        r.catch(() => {});
+      }
     }
   } catch {
     /* yoksay */
@@ -78,7 +80,9 @@ function closeQuietly(pool) {
 // bicimindeki string sorgular olculur; callback / tagged-template bicimi aynen gecer.
 // Havuz bekleme suresi burada bilinemez (getReadOnlyPool cagirana aittir) -> wait=0.
 function instrumentPool(pool) {
-  if (!pool || typeof pool.request !== 'function' || pool.__slowQueryWrapped) return pool;
+  if (!pool || typeof pool.request !== 'function' || pool.__slowQueryWrapped) {
+    return pool;
+  }
   const origRequest = pool.request.bind(pool);
   pool.request = function request(...args) {
     const req = origRequest(...args);
@@ -90,7 +94,9 @@ function instrumentPool(pool) {
         }
         const t0 = process.hrtime.bigint();
         const p = origQuery(command, ...rest);
-        if (!p || typeof p.then !== 'function') return p;
+        if (!p || typeof p.then !== 'function') {
+          return p;
+        }
         return p.then(
           (result) => {
             reportQueryTiming({
@@ -98,7 +104,7 @@ function instrumentPool(pool) {
               waitNs: 0n,
               queryNs: process.hrtime.bigint() - t0,
               result,
-              sqlText: command,
+              sqlText: command
             });
             return result;
           },
@@ -108,10 +114,10 @@ function instrumentPool(pool) {
               waitNs: 0n,
               queryNs: process.hrtime.bigint() - t0,
               sqlText: command,
-              failed: true,
+              failed: true
             });
             throw err;
-          },
+          }
         );
       };
     }
@@ -140,7 +146,7 @@ async function connectOnce() {
       options: { trustServerCertificate: true, encrypt: false },
       connectionTimeout: 10000,
       requestTimeout: 30000,
-      pool: { max: POOL_MAX, min: poolMin(), idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS },
+      pool: { max: POOL_MAX, min: poolMin(), idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS }
     }).connect();
     pool.on('error', (err) => {
       console.error('[Inventory:RO] MSSQL pool hatasi — yeniden kurulacak:', err.message);
@@ -150,7 +156,9 @@ async function connectOnce() {
       }
       _lastErrorAt = Date.now();
     });
-    if (_superseded && _superseded !== pool) closeQuietly(_superseded);
+    if (_superseded && _superseded !== pool) {
+      closeQuietly(_superseded);
+    }
     _superseded = null;
     _pool = instrumentPool(pool);
     console.log('[Inventory:RO] Salt-okunur MSSQL baglantisi kuruldu.');
@@ -163,10 +171,18 @@ async function connectOnce() {
 }
 
 async function getReadOnlyPool() {
-  if (_pool) return _pool;
-  if (_connecting) return _connecting;
-  if (Date.now() - _lastErrorAt < RETRY_COOLDOWN_MS) return null;
-  if (!isConfigured()) return null;
+  if (_pool) {
+    return _pool;
+  }
+  if (_connecting) {
+    return _connecting;
+  }
+  if (Date.now() - _lastErrorAt < RETRY_COOLDOWN_MS) {
+    return null;
+  }
+  if (!isConfigured()) {
+    return null;
+  }
   _connecting = connectOnce().finally(() => {
     _connecting = null;
   });

@@ -25,7 +25,7 @@ const m = vi.hoisted(() => ({
   explain: vi.fn(),
   denials: vi.fn(),
   envLabels: vi.fn(),
-  infra: vi.fn(),
+  infra: vi.fn()
 }));
 
 vi.mock('@/api/logxV2Api', () => ({
@@ -33,8 +33,8 @@ vi.mock('@/api/logxV2Api', () => ({
     manage: m,
     getClusterTree: vi.fn().mockResolvedValue({ ok: true, tree: {} }),
     searchLegacyApps: vi.fn().mockResolvedValue({ ok: true, apps: [] }),
-    inventoryNamespaces: vi.fn().mockResolvedValue({ ok: true, items: [] }),
-  },
+    inventoryNamespaces: vi.fn().mockResolvedValue({ ok: true, items: [] })
+  }
 }));
 
 const KAYNAK = {
@@ -46,7 +46,7 @@ const KAYNAK = {
     grants: ['ali'],
     groupGrants: ['CN=odeme-ekibi,OU=G'],
     createdBy: 'boss',
-    createdAt: '',
+    createdAt: ''
   },
   owners: [
     {
@@ -56,9 +56,9 @@ const KAYNAK = {
       principalType: 'user',
       principal: 'lider',
       createdBy: 'boss',
-      createdAt: '',
-    },
-  ],
+      createdAt: ''
+    }
+  ]
 };
 
 beforeEach(() => {
@@ -67,8 +67,8 @@ beforeEach(() => {
     ok: true,
     labels: [
       { label: 'PROD', sources: ['legacy', 'ocp'] },
-      { label: 'PRD', sources: ['ocp'] },
-    ],
+      { label: 'PRD', sources: ['ocp'] }
+    ]
   });
   m.denials.mockResolvedValue({ ok: true, denials: [] });
   m.infra.mockResolvedValue({ ok: true, clusters: [] });
@@ -85,12 +85,12 @@ describe('Y1 Admin görünümü', () => {
     expect(screen.getByPlaceholderText(/sahip: kullanıcı adı/)).toBeTruthy();
     expect(screen.getByText('grup odeme-ekibi')).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByTestId('logx-tek-kaynakli-ortam').textContent).toMatch(/PRD: ocp/),
+      expect(screen.getByTestId('logx-tek-kaynakli-ortam').textContent).toMatch(/PRD: ocp/)
     );
     fireEvent.change(screen.getByLabelText('ortam'), { target: { value: 'PROD' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Kısıtla' })[0]);
     await waitFor(() =>
-      expect(m.restrict).toHaveBeenCalledWith({ resourceType: 'env', resourceKey: 'PROD' }),
+      expect(m.restrict).toHaveBeenCalledWith({ resourceType: 'env', resourceKey: 'PROD' })
     );
   });
 });

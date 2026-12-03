@@ -19,14 +19,16 @@ const kontrolKarakteriVar = (s: string) =>
 /** Ad kurali (sunucu sablon.cjs ile ayni): kirpilmis 1-120, kontrol karakteri yok. Bos ad hata yazmaz (dugme kapali). */
 export function sablonAdiHatasi(ad: string): string | null {
   const a = ad.trim();
-  if (a.length > AD_MAX) return `En çok ${AD_MAX} karakter.`;
+  if (a.length > AD_MAX) {
+    return `En çok ${AD_MAX} karakter.`;
+  }
   return kontrolKarakteriVar(a) ? 'Kontrol karakteri olamaz.' : null;
 }
 
 export default function KayitliTest({
   govde,
   kapaliNedeni = null,
-  onYukle,
+  onYukle
 }: {
   /** Formun etiketsiz gecerli govdesi; form eksikse ya da hedef turu bilinmiyorsa null (kaydetme kapali). */
   govde: NlKuyrukGovde | null;
@@ -51,9 +53,11 @@ export default function KayitliTest({
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await oku();
+      if (alive()) {
+        await oku();
+      }
     },
-    [oku],
+    [oku]
   );
 
   const secili = liste?.find((s) => String(s.id) === seciliId) ?? null;
@@ -63,7 +67,7 @@ export default function KayitliTest({
   async function calistir(
     fn: () => Promise<{ ok: boolean; id?: number; code?: string; message?: string }>,
     basari: string,
-    sonra?: (id: number | undefined) => void,
+    sonra?: (id: number | undefined) => void
   ) {
     setMesgul(true);
     setHata('');
@@ -84,34 +88,44 @@ export default function KayitliTest({
     }
   }
   const farkliKaydet = () => {
-    if (!kaydedilir || !govde) return;
+    if (!kaydedilir || !govde) {
+      return;
+    }
     const yeniAd = ad.trim();
     void calistir(
       () => nginxLoadtestApi.sablonEkle({ ad: yeniAd, govde }),
       `Kayıtlı test eklendi: ${yeniAd}.`,
       (id) => {
         setAd('');
-        if (id != null) setSeciliId(String(id));
-      },
+        if (id != null) {
+          setSeciliId(String(id));
+        }
+      }
     );
   };
   const guncelle = () => {
-    if (!secili || !govde) return;
+    if (!secili || !govde) {
+      return;
+    }
     void calistir(
       () => nginxLoadtestApi.sablonGuncelle(secili.id, { ad: secili.ad, govde }),
-      `“${secili.ad}” güncellendi.`,
+      `“${secili.ad}” güncellendi.`
     );
   };
   const sil = () => {
-    if (!secili) return;
+    if (!secili) {
+      return;
+    }
     void calistir(
       () => nginxLoadtestApi.sablonSil(secili.id),
       `“${secili.ad}” silindi.`,
-      () => setSeciliId(''),
+      () => setSeciliId('')
     );
   };
   const yukle = () => {
-    if (!secili) return;
+    if (!secili) {
+      return;
+    }
     onYukle(secili.govde);
     toast.success(`“${secili.ad}” forma yüklendi.`);
   };
@@ -232,7 +246,9 @@ export default function KayitliTest({
       <Modal
         open={!!onay}
         onClose={() => {
-          if (!mesgul) setOnay(null);
+          if (!mesgul) {
+            setOnay(null);
+          }
         }}
         title={onay === 'sil' ? 'Kayıtlı test silinsin mi?' : 'Kayıtlı test güncellensin mi?'}
         size="sm"

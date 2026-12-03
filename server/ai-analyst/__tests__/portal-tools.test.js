@@ -15,12 +15,17 @@ _setQuickCheckDelayMs(5);
 
 function withEnv(vars, fn) {
   const saved = {};
-  for (const k of Object.keys(vars)) saved[k] = process.env[k];
+  for (const k of Object.keys(vars)) {
+    saved[k] = process.env[k];
+  }
   Object.assign(process.env, vars);
   const restore = () => {
     for (const k of Object.keys(vars)) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
+      if (saved[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = saved[k];
+      }
     }
   };
   let result;
@@ -30,7 +35,9 @@ function withEnv(vars, fn) {
     restore();
     throw err;
   }
-  if (result && typeof result.then === 'function') return result.finally(restore);
+  if (result && typeof result.then === 'function') {
+    return result.finally(restore);
+  }
   restore();
   return result;
 }
@@ -134,7 +141,7 @@ test('portal_logx_analyze_log: pending oldugunda mode="analyze" baglami dogru sa
     summary: 'test-ozet',
     severity: 'low',
     possibleCauses: [],
-    recommendations: [],
+    recommendations: []
   }));
 
   await withEnv({ AWX_LOG_FETCH_TEMPLATE_ID: '42' }, async () => {
@@ -142,7 +149,7 @@ test('portal_logx_analyze_log: pending oldugunda mode="analyze" baglami dogru sa
     const pending = await analyzeTool.exec({
       hostname: 'host4',
       logFilePath: '/var/log/a.log',
-      context: 'test-context',
+      context: 'test-context'
     });
     assert.match(pending.text, /henüz tamamlanmadı/);
     const jobId = Number(pending.text.match(/jobId=(\d+)/)[1]);

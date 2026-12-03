@@ -89,7 +89,9 @@ const OcpTargetStep: React.FC<{
       .then((r) => {
         setTree(r.tree);
         const os = onSecimRef.current;
-        if (!os || os.asama !== 'env') return;
+        if (!os || os.asama !== 'env') {
+          return;
+        }
         const e = anahtarBul(Object.keys(r.tree || {}), os.env);
         const t = e ? anahtarBul(Object.keys(r.tree[e] || {}), os.tenant) : null;
         if (!e || !t) {
@@ -97,7 +99,7 @@ const OcpTargetStep: React.FC<{
           setOnSecimUyari(
             !e
               ? `Bağlantıdaki ortam “${os.env}” tanımlı değil — hedefi elle seçin.`
-              : `Bağlantıdaki cluster grubu “${os.tenant}” ${e} ortamında yok — hedefi elle seçin.`,
+              : `Bağlantıdaki cluster grubu “${os.tenant}” ${e} ortamında yok — hedefi elle seçin.`
           );
           return;
         }
@@ -125,13 +127,17 @@ const OcpTargetStep: React.FC<{
       setNamespaceLocked(false);
       setNamespaceOptions([]);
       setAppOptions([]);
-      if (!env || !tenant) return;
+      if (!env || !tenant) {
+        return;
+      }
       // Ön-seçimli namespace: listede varsa listeden seçilmiş gibi kilitlenir; listede yoksa
       // (ya da liste okunamadıysa) "Yaz" kipine düşer — serbest yazım zaten meşru kaçış yolu —
       // ve liste DOLUYKEN bunun bir sapma olduğu söylenir.
       const onSecimNamespace = (liste: string[]) => {
         const os = onSecimRef.current;
-        if (!os || os.asama !== 'ns' || os.env !== env || os.tenant !== tenant) return;
+        if (!os || os.asama !== 'ns' || os.env !== env || os.tenant !== tenant) {
+          return;
+        }
         const ns = anahtarBul(liste, os.namespace);
         if (ns) {
           onSecimRef.current = { ...os, namespace: ns, asama: 'app' };
@@ -147,22 +153,26 @@ const OcpTargetStep: React.FC<{
         setSettledNamespace(os.namespace);
         if (liste.length > 0) {
           setOnSecimUyari(
-            `“${os.namespace}” bu cluster grubunun namespace envanterinde yok — yazılı olarak dolduruldu; doğrulayın.`,
+            `“${os.namespace}” bu cluster grubunun namespace envanterinde yok — yazılı olarak dolduruldu; doğrulayın.`
           );
         }
       };
       try {
         const r = await opsxApi.getOcpNamespaces(env, tenant);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setNamespaceOptions(r.namespaces || []);
         onSecimNamespace(r.namespaces || []);
       } catch {
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setNamespaceOptions([]);
         onSecimNamespace([]);
       }
     },
-    [env, tenant],
+    [env, tenant]
   );
 
   // namespace listeden seçilince (tıklama, anında) YA DA serbest yazımda kısa bir süre
@@ -176,7 +186,9 @@ const OcpTargetStep: React.FC<{
   useAsyncEffect(
     async (alive) => {
       setAppOptions([]);
-      if (!env || !tenant || !settledNamespace) return;
+      if (!env || !tenant || !settledNamespace) {
+        return;
+      }
       setAppsLoading(true);
       // Ön-seçimli uygulama: listede varsa çift DOĞRUDAN eklenir (tıklamayla aynı sonuç);
       // listede yoksa SESSİZCE DÜŞMEZ — kullanıcı neyin eklenmediğini görür.
@@ -188,8 +200,9 @@ const OcpTargetStep: React.FC<{
           os.env !== env ||
           os.tenant !== tenant ||
           os.namespace !== settledNamespace
-        )
+        ) {
           return;
+        }
         onSecimRef.current = null;
         const a = anahtarBul(liste, os.app);
         if (!a) {
@@ -200,24 +213,30 @@ const OcpTargetStep: React.FC<{
         setPairs((prev) =>
           prev.some((p) => p.namespace === ns && p.application === a)
             ? prev
-            : [...prev, { namespace: ns, application: a }],
+            : [...prev, { namespace: ns, application: a }]
         );
         setSonEklenen(`${ns}-${a}`);
       };
       try {
         const r = await opsxApi.getOcpApps(env, tenant, settledNamespace);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setAppOptions(r.apps || []);
         onSecimUygulama(r.apps || []);
       } catch {
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setAppOptions([]);
         onSecimUygulama([]);
       } finally {
-        if (alive()) setAppsLoading(false);
+        if (alive()) {
+          setAppsLoading(false);
+        }
       }
     },
-    [env, tenant, settledNamespace],
+    [env, tenant, settledNamespace]
   );
 
   // Uygulama listesi `settledNamespace` için çekildi; çift de ONUNLA kurulur (yazım kipinde
@@ -225,19 +244,25 @@ const OcpTargetStep: React.FC<{
   function addPair(app: string) {
     const ns = settledNamespace.trim();
     const a = app.trim();
-    if (!ns || !a) return;
-    if (pairs.some((p) => p.namespace === ns && p.application === a)) return;
+    if (!ns || !a) {
+      return;
+    }
+    if (pairs.some((p) => p.namespace === ns && p.application === a)) {
+      return;
+    }
     setPairs((prev) => [...prev, { namespace: ns, application: a }]);
     setSonEklenen(`${ns}-${a}`);
   }
   useEffect(() => {
-    if (!sonEklenen) return;
+    if (!sonEklenen) {
+      return;
+    }
     const t = window.setTimeout(() => setSonEklenen(null), 2500);
     return () => window.clearTimeout(t);
   }, [sonEklenen]);
   // Bu namespace'ten zaten eklenmiş uygulamalar listede tekrar görünmez.
   const kalanApps = appOptions.filter(
-    (a) => !pairs.some((p) => p.namespace === settledNamespace && p.application === a),
+    (a) => !pairs.some((p) => p.namespace === settledNamespace && p.application === a)
   );
 
   function removePair(i: number) {
@@ -246,13 +271,16 @@ const OcpTargetStep: React.FC<{
 
   const ready = env && tenant && pairs.length > 0;
 
-  if (loading) return <LoadingLogo compact />;
-  if (error)
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
+  if (error) {
     return (
       <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700">
         {error}
       </div>
     );
+  }
   if (envs.length === 0) {
     return (
       <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm text-amber-800">
@@ -420,7 +448,7 @@ const OcpTargetStep: React.FC<{
                 disabled={
                   busy ||
                   pairs.some(
-                    (p) => p.namespace === settledNamespace && p.application === OCP_TUM_PODLAR,
+                    (p) => p.namespace === settledNamespace && p.application === OCP_TUM_PODLAR
                   )
                 }
                 className="mb-2 w-full text-left px-3 py-2 text-xs border border-dashed border-[var(--border)] rounded-xl hover:border-[var(--accent)] disabled:opacity-50"
@@ -473,7 +501,7 @@ const OcpTargetStep: React.FC<{
                   sonEklenen === `${p.namespace}-${p.application}`
                     ? {
                         borderColor: 'var(--status-success)',
-                        background: 'var(--status-success-bg, transparent)',
+                        background: 'var(--status-success-bg, transparent)'
                       }
                     : { borderColor: 'var(--border)' }
                 }

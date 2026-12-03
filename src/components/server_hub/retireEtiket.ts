@@ -9,7 +9,7 @@ import type {
   ShKontrolDurum,
   ShRetireEtiketHer,
   ShRetirementBaglam,
-  ShJvm,
+  ShJvm
 } from '@/api/serverHubApi';
 import { HEDEF_DURUM } from './retirementStil';
 
@@ -28,13 +28,13 @@ export const ETIKET_SEVIYE: Record<'KESIN' | 'SUPHELI', EtiketBilgi> = {
   KESIN: {
     etiket: 'kesin',
     ton: 'kesin',
-    aciklama: 'Kurallar retire edilebilir diyor. Elle doğrulanınca Retirement kaydı açılabilir.',
+    aciklama: 'Kurallar retire edilebilir diyor. Elle doğrulanınca Retirement kaydı açılabilir.'
   },
   SUPHELI: {
     etiket: 'şüpheli',
     ton: 'supheli',
-    aciklama: 'Retire şüphesi var; karar için elle inceleme gerekir.',
-  },
+    aciklama: 'Retire şüphesi var; karar için elle inceleme gerekir.'
+  }
 };
 
 export const KONTROL_DURUM: Record<ShKontrolDurum, EtiketBilgi> = {
@@ -43,32 +43,36 @@ export const KONTROL_DURUM: Record<ShKontrolDurum, EtiketBilgi> = {
   YANLIS_ALARM: {
     etiket: 'yanlış alarm',
     ton: 'bilgi',
-    aciklama: 'Admin yanlış alarm dedi; varsayılan listede gizlenir.',
+    aciklama: 'Admin yanlış alarm dedi; varsayılan listede gizlenir.'
   },
   VERI_DEGISTI: {
     etiket: 'veri değişti',
     ton: 'uyari',
-    aciklama: 'Kontrolden sonra kanıt değişti; yeniden bakılmalı.',
+    aciklama: 'Kontrolden sonra kanıt değişti; yeniden bakılmalı.'
   },
   BILINMIYOR: {
     etiket: 'kontrol okunamadı',
     ton: 'uyari',
-    aciklama: 'Manuel kontrol kayıtları okunamadı; hiçbir etiket doğrulanmış sayılmaz.',
-  },
+    aciklama: 'Manuel kontrol kayıtları okunamadı; hiçbir etiket doğrulanmış sayılmaz.'
+  }
 };
 
 export const TUR_ETIKET: Record<ShEtiketTur, string> = {
   JVM: 'JVM / uygulama',
   EAR: 'EAR',
-  GIRDI: 'kök girdisi',
+  GIRDI: 'kök girdisi'
 };
 
 /** Etiketin okunur konusu: "oldapp (JBoss 7)", "BOS.ear (/vhosting)", "/vhosting/ESKI.war". */
 export function konuMetni(
-  e: Pick<ShRetireEtiketHer, 'tur' | 'ad' | 'gen' | 'nesil' | 'kok'>,
+  e: Pick<ShRetireEtiketHer, 'tur' | 'ad' | 'gen' | 'nesil' | 'kok'>
 ): string {
-  if (e.tur === 'JVM') return `${e.ad}${e.gen ? ` (JBoss ${e.gen})` : ''}`;
-  if (e.tur === 'EAR') return `${e.ad}${e.nesil && e.nesil !== '?' ? ` (JBoss ${e.nesil})` : ''}`;
+  if (e.tur === 'JVM') {
+    return `${e.ad}${e.gen ? ` (JBoss ${e.gen})` : ''}`;
+  }
+  if (e.tur === 'EAR') {
+    return `${e.ad}${e.nesil && e.nesil !== '?' ? ` (JBoss ${e.nesil})` : ''}`;
+  }
   return `${e.kok || ''}/${e.ad}`;
 }
 
@@ -85,7 +89,7 @@ export const BOS_SUZGEC: EtiketSuzgeci = {
   seviye: 'all',
   durum: 'acik',
   tur: 'all',
-  ortam: 'all',
+  ortam: 'all'
 };
 
 export function etiketSuz(etiketler: ShRetireEtiketHer[], s: EtiketSuzgeci): ShRetireEtiketHer[] {
@@ -103,7 +107,7 @@ export function etiketSuz(etiketler: ShRetireEtiketHer[], s: EtiketSuzgeci): ShR
       (!n ||
         e.ad.toLowerCase().includes(n) ||
         e.hostlar.some((h) => h.toLowerCase().includes(n)) ||
-        e.nedenler.some((x) => x.toLowerCase().includes(n))),
+        e.nedenler.some((x) => x.toLowerCase().includes(n)))
   );
 }
 
@@ -139,7 +143,7 @@ export const HIZLI_SUZGECLER: { id: HizliSuzgec; etiket: string }[] = [
   { id: 'tekrar', etiket: 'yalnız tekrar eden istek (R13)' },
   { id: 'retirementte', etiket: 'Retirement kaydı var' },
   { id: 'yanlis', etiket: 'yanlış alarm' },
-  { id: 'hepsi', etiket: 'hepsi' },
+  { id: 'hepsi', etiket: 'hepsi' }
 ];
 export function hizliSuz<T extends ShRetireEtiketHer>(etiketler: T[], h: HizliSuzgec): T[] {
   const acik = (e: T) => e.durum !== 'YANLIS_ALARM';
@@ -155,7 +159,7 @@ export function hizliSuz<T extends ShRetireEtiketHer>(etiketler: T[], h: HizliSu
     tekrar: (e) => acik(e) && e.kurallar.includes('R13'),
     retirementte: (e) => (e.retirement || []).length > 0,
     yanlis: (e) => e.durum === 'YANLIS_ALARM',
-    hepsi: () => true,
+    hepsi: () => true
   };
   const sec = f[h] || acik;
   return etiketler.filter((e) => sec(e));
@@ -163,9 +167,11 @@ export function hizliSuz<T extends ShRetireEtiketHer>(etiketler: T[], h: HizliSu
 
 /** Zincir özeti (sütun süzgeci): kanıt tam / kesinden indi / şüpheli + neden. */
 export function zincirDurumu(
-  e: Pick<ShRetireEtiketHer, 'seviye' | 'hamSeviye' | 'nedenler'>,
+  e: Pick<ShRetireEtiketHer, 'seviye' | 'hamSeviye' | 'nedenler'>
 ): 'TAM' | 'DUSTU' | 'NEDENLI' {
-  if (e.hamSeviye === 'KESIN' && e.seviye !== 'KESIN') return 'DUSTU';
+  if (e.hamSeviye === 'KESIN' && e.seviye !== 'KESIN') {
+    return 'DUSTU';
+  }
   return e.nedenler.length ? 'NEDENLI' : 'TAM';
 }
 
@@ -178,8 +184,12 @@ export const hostEtiketleri = (etiketler: ShRetireEtiketHer[] | null | undefined
  * konusu değildir (elle temizlenir): null. Yalnız KESİN + DOĞRULANDI etikette çağrılır.
  */
 export function retirementUygulamasi(e: Pick<ShRetireEtiketHer, 'tur' | 'ad'>): string | null {
-  if (e.tur === 'JVM') return e.ad;
-  if (e.tur === 'EAR') return e.ad.replace(/\.ear$/i, '');
+  if (e.tur === 'JVM') {
+    return e.ad;
+  }
+  if (e.tur === 'EAR') {
+    return e.ad.replace(/\.ear$/i, '');
+  }
   return null;
 }
 
@@ -191,10 +201,10 @@ export function komutDoldur(
     EAR?: string | null;
     GIRDI?: string | null;
     ACCESS_LOG?: string | null;
-  },
+  }
 ): string {
   return komut.replace(/<(JVM|EAR|GIRDI|ACCESS_LOG)>/g, (t, k: keyof typeof d) =>
-    d[k] ? String(d[k]) : t,
+    d[k] ? String(d[k]) : t
   );
 }
 
@@ -217,42 +227,50 @@ export function dogrulamaAdimlari(
   }[],
   etiketler: ShRetireEtiketHer[],
   kurallar: { kural: string; ad: string; dogrulama: ShDogrulama | null }[],
-  jvmAdi: (metin: string) => string | null = () => null,
+  jvmAdi: (metin: string) => string | null = () => null
 ): DogrulamaAdimi[] {
   const out = new Map<string, DogrulamaAdimi>();
   const ekle = (
     baslik: string,
     d: ShDogrulama | null | undefined,
-    degerler: Parameters<typeof komutDoldur>[1],
+    degerler: Parameters<typeof komutDoldur>[1]
   ) => {
-    if (!d) return;
+    if (!d) {
+      return;
+    }
     const a = out.get(baslik) || { baslik, dogrulama: d, komutlar: [] };
     for (const k of d.kontrol) {
       const dolu = komutDoldur(k, degerler);
-      if (!a.komutlar.includes(dolu)) a.komutlar.push(dolu);
+      if (!a.komutlar.includes(dolu)) {
+        a.komutlar.push(dolu);
+      }
     }
     out.set(baslik, a);
   };
-  for (const f of bulgular)
+  for (const f of bulgular) {
     ekle(f.code, f.dogrulama, {
       JVM: f.text ? jvmAdi(f.text) : null,
       EAR: f.ear?.ad || null,
-      GIRDI: f.ear?.girdiler?.[0]?.ad || null,
+      GIRDI: f.ear?.girdiler?.[0]?.ad || null
     });
+  }
   const kAd = new Map(kurallar.map((k) => [k.kural, k]));
-  for (const e of etiketler)
+  for (const e of etiketler) {
     for (const r of e.kurallar) {
       const k = kAd.get(r);
-      if (!k) continue;
+      if (!k) {
+        continue;
+      }
       // Ozet etikette kopya yok: log bilinmiyorsa yer tutucu kalir (uydurulmaz).
       const log = (e.kopyalar || []).flatMap((c) => c.web || []).find((w) => w.log)?.log || null;
       ekle(`${r} · ${k.ad}`, k.dogrulama, {
         JVM: e.tur === 'JVM' ? e.ad : null,
         EAR: e.tur === 'EAR' ? e.ad : null,
         GIRDI: e.tur === 'GIRDI' ? e.ad : null,
-        ACCESS_LOG: log,
+        ACCESS_LOG: log
       });
     }
+  }
   return [...out.values()];
 }
 
@@ -280,9 +298,11 @@ export function zincirKartlari(h: ShHostDetail): {
   const kullanilan = new Set<string>();
   const kartlar = (h.jvms || []).map((j) => {
     const earlar = uyg.filter((u) =>
-      (u.xml?.jvmler || []).some((x) => x.ad.toLowerCase() === String(j.name).toLowerCase()),
+      (u.xml?.jvmler || []).some((x) => x.ad.toLowerCase() === String(j.name).toLowerCase())
     );
-    for (const u of earlar) kullanilan.add(`${u.kok}/${u.ad}`);
+    for (const u of earlar) {
+      kullanilan.add(`${u.kok}/${u.ad}`);
+    }
     const webHostlari = new Set((j.vhosts || []).map((v) => v.host));
     const katman: ZincirKarti['katman'] = !webHostlari.size
       ? 'eslenemedi'
@@ -301,41 +321,51 @@ type DepJvm = NonNullable<NonNullable<ShHostDetail['ear']>['deployment']>['jvmle
  */
 export function deploymentMetni(
   h: ShHostDetail,
-  j: { name: string; gen: number; running: boolean; runningKnown?: boolean | null },
+  j: { name: string; gen: number; running: boolean; runningKnown?: boolean | null }
 ): { metin: string; ton: 'kotu' | 'uyari' | 'notr' | 'bilgi' } {
   const dep = h.ear && h.ear.durum === 'VAR' ? h.ear.deployment : null;
-  if (!dep)
+  if (!dep) {
     return {
       metin: 'kontrol kapalı (Uygulama Envanteri ayarı “Deployment kontrolü”)',
-      ton: 'notr',
+      ton: 'notr'
     };
-  if (j.runningKnown === false || !j.running)
+  }
+  if (j.runningKnown === false || !j.running) {
     return { metin: 'JVM kapalı — deployment okunmaz', ton: 'notr' };
+  }
   const x: DepJvm | undefined = dep.jvmler.find(
-    (d) => d.ad.toLowerCase() === String(j.name).toLowerCase() && Number(d.nesil) === Number(j.gen),
+    (d) => d.ad.toLowerCase() === String(j.name).toLowerCase() && Number(d.nesil) === Number(j.gen)
   );
-  if (!x) return { metin: 'ölçülmedi (tarama anında çalışmıyordu)', ton: 'uyari' };
-  if (x.durum !== 'OK')
+  if (!x) {
+    return { metin: 'ölçülmedi (tarama anında çalışmıyordu)', ton: 'uyari' };
+  }
+  if (x.durum !== 'OK') {
     return { metin: `ölçülemedi (${x.durum}${x.hata ? `: ${x.hata}` : ''})`, ton: 'uyari' };
+  }
   const l = x.deploymentlar || [];
-  if (!l.length) return { metin: 'hiçbir deployment yok', ton: 'kotu' };
+  if (!l.length) {
+    return { metin: 'hiçbir deployment yok', ton: 'kotu' };
+  }
   const kotu = l.some((d) => d.durum === 'FAILED');
   const uyari = l.some((d) => d.etkin === false);
   return {
     metin: l
       .map((d) => `${d.ad} ${d.durum || '?'}${d.etkin === false ? ' (devre dışı)' : ''}`)
       .join(' · '),
-    ton: kotu ? 'kotu' : uyari ? 'uyari' : 'bilgi',
+    ton: kotu ? 'kotu' : uyari ? 'uyari' : 'bilgi'
   };
 }
 
 /** Uygulama Envanteri durumunun okunur metni (EAR bulgusu yoksa NEDEN yok). */
 export function earDurumMetni(e: ShHostDetail['ear'] | null | undefined): string {
-  if (!e || e.durum === 'OKUNAMADI')
+  if (!e || e.durum === 'OKUNAMADI') {
     return 'Uygulama Envanteri okunamadı — EAR bulguları üretilmedi (“temiz” demek değil).';
-  if (e.durum === 'YOK')
+  }
+  if (e.durum === 'YOK') {
     return 'Bu sunucu Uygulama Envanteri’nde taranmamış — EAR bulguları yok (“temiz” demek değil).';
-  if (e.durum === 'ESKI')
+  }
+  if (e.durum === 'ESKI') {
     return `Uygulama Envanteri taraması eski (${e.yasGun ?? '?'} gün) — EAR bulguları üretilmedi; yeni tarama gerekir.`;
+  }
   return `Uygulama Envanteri: ${e.yasGun === 0 ? 'bugün' : `${e.yasGun} gün önce`} tarandı.`;
 }

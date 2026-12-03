@@ -31,7 +31,7 @@ const AppContext = createContext<AppContextType>({
   dtHealth: null,
   dtHealthLoading: true,
   selfSrvCount: 0,
-  selfSrvLoading: true,
+  selfSrvLoading: true
 });
 
 export const useAppData = () => useContext(AppContext);
@@ -65,38 +65,50 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       .catch((e: unknown) =>
         setNobetci({
           ok: false,
-          message: e instanceof Error && e.message ? e.message : 'Nöbet bilgisi alınamadı.',
-        } as NobetciResult),
+          message: e instanceof Error && e.message ? e.message : 'Nöbet bilgisi alınamadı.'
+        } as NobetciResult)
       )
       .finally(() => setNobetciL(false));
   }, []);
 
   useAsyncEffect((alive) => {
-    if (!alive()) return;
+    if (!alive()) {
+      return;
+    }
     loadNobetci();
 
     dynatraceApi
       .health()
       .then((r) => {
-        if (alive()) setDtHealth(r);
+        if (alive()) {
+          setDtHealth(r);
+        }
       })
       .catch(() => {})
       .finally(() => {
-        if (alive()) setDtHealthL(false);
+        if (alive()) {
+          setDtHealthL(false);
+        }
       });
 
     ansibleApi
       .ssItems()
       .then((r) => {
-        if (alive()) setSelfSrvCount((r.items || []).length);
+        if (alive()) {
+          setSelfSrvCount((r.items || []).length);
+        }
       })
       // OKUNAMADI != "0 servis". Eskiden hata yutuluyor, sayi 0 kaliyor ve Dashboard
       // "Yayinda servis yok" diyordu; oradaki "Katalog okunamadi" dali hic calisamiyordu.
       .catch(() => {
-        if (alive()) setSelfSrvCount(null);
+        if (alive()) {
+          setSelfSrvCount(null);
+        }
       })
       .finally(() => {
-        if (alive()) setSelfL(false);
+        if (alive()) {
+          setSelfL(false);
+        }
       });
   }, []);
 
@@ -109,7 +121,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         dtHealth,
         dtHealthLoading,
         selfSrvCount,
-        selfSrvLoading,
+        selfSrvLoading
       }}
     >
       {children}

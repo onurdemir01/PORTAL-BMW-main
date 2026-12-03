@@ -61,7 +61,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
+  type ReactNode
 } from 'react';
 import {
   ArrowPathIcon,
@@ -69,7 +69,7 @@ import {
   MagnifyingGlassIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  ViewColumnsIcon,
+  ViewColumnsIcon
 } from '@heroicons/react/24/outline';
 import {
   nginxConsoleApi,
@@ -81,7 +81,7 @@ import {
   type NgSpaRpIstekNeden,
   type NgSpaRpKapsam,
   type NgSpaRpTanim,
-  type SpaAgSinifi,
+  type SpaAgSinifi
 } from '@/api/nginxConsoleApi';
 import {
   ocpKarari,
@@ -90,7 +90,7 @@ import {
   paketKarari,
   type OzetBag,
   type OzetSatirPaket,
-  type PaketKarar,
+  type PaketKarar
 } from './spaUygulamaPaketSaf';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { downloadCsv } from '@/utils/csv';
@@ -105,7 +105,7 @@ const DURUM_ETIKETI: Record<string, { t: string; renk: string }> = {
   login: { t: 'giriş yapılamadı', renk: 'var(--status-danger)' },
   hata: { t: 'taranamadı', renk: 'var(--status-danger)' },
   erisilemedi: { t: 'sonuç gelmedi', renk: 'var(--status-danger)' },
-  bilinmiyor: { t: 'durum bilinmiyor', renk: 'var(--text-muted)' },
+  bilinmiyor: { t: 'durum bilinmiyor', renk: 'var(--text-muted)' }
 };
 
 // ── AĞ / RP / RP İSTEĞİ ETİKETLERİ ─────────────────────────────────────────────────────
@@ -124,34 +124,34 @@ const AG_ETIKET: Record<NgSpaApp['ag'], { t: string; renk: string; ipucu: string
   internet: {
     t: 'internet',
     renk: 'var(--text-primary)',
-    ipucu: 'Route TLS passthrough → internet (kural).',
+    ipucu: 'Route TLS passthrough → internet (kural).'
   },
   intranet: {
     t: 'intranet',
     renk: 'var(--text-secondary)',
-    ipucu: 'Route TLS reencrypt → intranet (kural).',
+    ipucu: 'Route TLS reencrypt → intranet (kural).'
   },
   karisik: {
     t: 'karışık',
     renk: WARN,
-    ipucu: "Hem passthrough hem reencrypt route var. RP'de internet gibi aranır.",
+    ipucu: "Hem passthrough hem reencrypt route var. RP'de internet gibi aranır."
   },
   diger: {
     t: 'diğer',
     renk: SOLUK,
-    ipucu: "Yalnız edge ya da TLS'siz route — kural dışında, sınıflanmaz; RP aranmaz.",
+    ipucu: "Yalnız edge ya da TLS'siz route — kural dışında, sınıflanmaz; RP aranmaz."
   },
   bilinmiyor: {
     t: 'bilinmiyor',
     renk: WARN,
-    ipucu: 'Route TLS bilgisi boş (NULL) — ağ ölçülemedi; "intranet" sayılmaz.',
+    ipucu: 'Route TLS bilgisi boş (NULL) — ağ ölçülemedi; "intranet" sayılmaz.'
   },
   yok: {
     t: 'uzun route yok',
     renk: SOLUK,
     ipucu:
-      "Yalnız kısa DNS (noktasız) route var. Kısa DNS sınıfa katılmaz (kural 2026-12-01); ağ route'tan okunamaz.",
-  },
+      "Yalnız kısa DNS (noktasız) route var. Kısa DNS sınıfa katılmaz (kural 2026-12-01); ağ route'tan okunamaz."
+  }
 };
 const AG_SAY_ADI: Record<string, string> = {
   passthrough: 'passthrough',
@@ -161,13 +161,13 @@ const AG_SAY_ADI: Record<string, string> = {
   bos: 'bilinmiyor',
   kisaDns: 'kısa DNS (sınıfa girmez)',
   ozel: 'özel alan adı',
-  hostOkunmadi: 'host okunmadı',
+  hostOkunmadi: 'host okunmadı'
 };
 const AG_ENVANTER_METNI: Record<NgSpaApp['agEnvanter'], string> = {
   uyumlu: 'termination_type keşifle aynı',
   celisik: 'termination_type keşiften FARKLI (Ağ keşiften alınır, bu yalnız uyarı)',
   'envanterde-yok': 'route envanterde yok (haftalık tablo; bilgi)',
-  olculemedi: 'route envanteri okunamadı ya da termination_type gelmedi',
+  olculemedi: 'route envanteri okunamadı ya da termination_type gelmedi'
 };
 
 /**
@@ -182,12 +182,12 @@ const agSinifOf = (a: NgSpaApp): AgSinif =>
 const AG_ADI: Record<AgSinif, string> = {
   internet: 'Internet',
   intranet: 'Intranet',
-  diger: 'Diğer',
+  diger: 'Diğer'
 };
 const AG_KAYNAK_METNI: Record<NonNullable<SpaAgSinifi['kaynak']>, string> = {
   nd: 'networkDomain etiketinden (OpenShift).',
   'nd-varsayilan': 'networkDomain etiketi yok → internet (kural).',
-  route: 'networkDomain kullanılamadı; route TLS tipinden (yedek).',
+  route: 'networkDomain kullanılamadı; route TLS tipinden (yedek).'
 };
 
 const RP_ETIKET: Record<NgSpaApp['rp'], { t: string; renk: string }> = {
@@ -195,50 +195,50 @@ const RP_ETIKET: Record<NgSpaApp['rp'], { t: string; renk: string }> = {
   tanimsiz: { t: 'tanımsız', renk: DANGER },
   olculemedi: { t: 'ölçülemedi', renk: WARN },
   'kapsam-disi': { t: 'kapsam dışı', renk: SOLUK },
-  uygulanamaz: { t: '—', renk: SOLUK },
+  uygulanamaz: { t: '—', renk: SOLUK }
 };
 const RPI_ETIKET: Record<NgSpaApp['rpIstek'], { t: string; renk: string; ipucu: string }> = {
   var: {
     t: 'istek var',
     renk: 'var(--text-primary)',
     ipucu:
-      'RP access log: kendi ortamının RP tanımlarında son 7 günde istek var (hc.jsp/hc.html hariç).',
+      'RP access log: kendi ortamının RP tanımlarında son 7 günde istek var (hc.jsp/hc.html hariç).'
   },
   yok: {
     t: 'istek yok',
     renk: WARN,
     ipucu:
-      "Kendi ortamının tüm RP tanımları ölçüldü, pencere ≥ 7 gün, örnekleme yok ve toplam 0 (başka ortamın RP'sindeki istek bu karara girmez).",
+      "Kendi ortamının tüm RP tanımları ölçüldü, pencere ≥ 7 gün, örnekleme yok ve toplam 0 (başka ortamın RP'sindeki istek bu karara girmez)."
   },
   kismi: {
     t: 'kısmi',
     renk: WARN,
-    ipucu: '0 istek bir ALT SINIRDIR — "istek yok" DEĞİL. Neden:',
+    ipucu: '0 istek bir ALT SINIRDIR — "istek yok" DEĞİL. Neden:'
   },
   olculemedi: {
     t: 'ölçülemedi',
     renk: WARN,
     ipucu:
-      'En az bir tanım ölçülemedi (log okunamadı, satır yok, location tipi) ve hiçbir yerde istek görülmedi.',
+      'En az bir tanım ölçülemedi (log okunamadı, satır yok, location tipi) ve hiçbir yerde istek görülmedi.'
   },
   'kaynak-yok': {
     t: 'ölçüm kaynağı yok',
     renk: MUTED,
     ipucu:
-      "Yalnız yeni PROD dizin tanımı var ve o gün hiçbir sunucuda host kipi satırı üretilmedi (nginx_spa_traffic.sh host kipi henüz koşmadı ya da SPA_HOST_MODE kapalı) — uygulama vhost'ları için access log sayımı yok.",
+      "Yalnız yeni PROD dizin tanımı var ve o gün hiçbir sunucuda host kipi satırı üretilmedi (nginx_spa_traffic.sh host kipi henüz koşmadı ya da SPA_HOST_MODE kapalı) — uygulama vhost'ları için access log sayımı yok."
   },
   ayrilamaz: {
     t: 'ayrılamaz',
     renk: MUTED,
     ipucu:
-      'Tanım bu uygulamaya ayrılamıyor (adresi başka route\'larla paylaşılıyor ya da ad birden çok uygulamaya çözülüyor) — trafiği bu uygulamanın "istek var/yok" kararına katılmaz. Ayrıntı için satıra tıklayın.',
+      'Tanım bu uygulamaya ayrılamıyor (adresi başka route\'larla paylaşılıyor ya da ad birden çok uygulamaya çözülüyor) — trafiği bu uygulamanın "istek var/yok" kararına katılmaz. Ayrıntı için satıra tıklayın.'
   },
   uygulanamaz: {
     t: '—',
     renk: SOLUK,
     ipucu:
-      "Kendi ortamının RP'sinde tanım yok, bulunamadı (RP ölçülemedi — 'yok' denmedi) ya da RP kapsam dışı; veya RP kolonları bu uygulama için hesaplanmıyor.",
-  },
+      "Kendi ortamının RP'sinde tanım yok, bulunamadı (RP ölçülemedi — 'yok' denmedi) ya da RP kapsam dışı; veya RP kolonları bu uygulama için hesaplanmıyor."
+  }
 };
 /** rpIstek='kismi' iken 0'ın neden alt sınır olduğu (sunucu: spa-rp.cjs KODLAR.rpIstekNeden). */
 const RPI_NEDEN_METNI: Record<NgSpaRpIstekNeden, string> = {
@@ -250,7 +250,7 @@ const RPI_NEDEN_METNI: Record<NgSpaRpIstekNeden, string> = {
     'ölçüm kaynağı olmayan tanım da var (yeni PROD dizin tanımı; host kipi satırı hiç üretilmedi)',
   ayrilamaz: 'uygulamaya ayrılamayan (paylaşımlı / belirsiz) tanım da var',
   'host-taranmadi':
-    'ortamın bir RP sunucusu son taramada yok — orada görülmeyen bir tanım istek alıyor olabilir',
+    'ortamın bir RP sunucusu son taramada yok — orada görülmeyen bir tanım istek alıyor olabilir'
 };
 const YOL_ADI: Record<string, { t: string; ipucu: string }> = {
   proxy: { t: 'proxy', ipucu: 'Eski PROD (…RVP*) proxy_pass → OpenShift route' },
@@ -258,8 +258,8 @@ const YOL_ADI: Record<string, { t: string; ipucu: string }> = {
   dizin: {
     t: 'dizin',
     ipucu:
-      "Yeni PROD sunucularındaki dizin kurulumu (application-confs conf var). RP isteği: uygulama vhost'unun (conf.d/<app>-<ns>.conf) ortak log'unda Host/SNI sayımı (host kipi).",
-  },
+      "Yeni PROD sunucularındaki dizin kurulumu (application-confs conf var). RP isteği: uygulama vhost'unun (conf.d/<app>-<ns>.conf) ortak log'unda Host/SNI sayımı (host kipi)."
+  }
 };
 const ESLES_ADI: Record<string, string> = {
   kesin: 'kesin',
@@ -268,12 +268,12 @@ const ESLES_ADI: Record<string, string> = {
   envanter: 'route envanteri üzerinden eşlendi',
   zayif: 'zayıf eşleşme (yalnız ad + ortam)',
   paylasimli: "aynı adresi paylaşan route'lar — tanım bu uygulamaya ayrılamaz",
-  belirsiz: 'ad birden çok uygulamaya çözülüyor — tanım bu uygulamaya ayrılamaz',
+  belirsiz: 'ad birden çok uygulamaya çözülüyor — tanım bu uygulamaya ayrılamaz'
 };
 const TABLO_ADI: Record<string, string> = {
   config: 'Nginx_Config_Audit',
   dizin: 'Nginx_Intranet_Audit',
-  upstream: 'Nginx_Audit_Upstreams',
+  upstream: 'Nginx_Audit_Upstreams'
 };
 /** Tanım başına trafik 'ölçülemedi' nedeni (sunucu: spa-rp.cjs KODLAR.trafikNeden). */
 const TRAFIK_NEDEN: Record<string, string> = {
@@ -284,7 +284,7 @@ const TRAFIK_NEDEN: Record<string, string> = {
   'host-kipi-yok':
     "sunucuda host kipi (uygulama vhost'u) satırı yok — SPA_HOST_MODE kapalı ya da conf.d'de uygulama vhost'u bulunamadı",
   'tablo-yok': 'trafik tablosu yok',
-  okunamadi: 'trafik tablosu okunamadı',
+  okunamadi: 'trafik tablosu okunamadı'
 };
 /** Ortam dışı tanım uyarısı: "PROD RP'de tanımlı". */
 const ortamDisiMetni = (a: NgSpaApp) =>
@@ -303,15 +303,18 @@ const disiIstekMetni = (a: NgSpaApp) =>
  * rp 'ölçülemedi' iken "tanım yok" denmez: tanım BULUNAMADI (olmadığı kesin değil).
  */
 function rpIstekUygulanamazMetni(a: NgSpaApp): string {
-  if (a.rp === 'uygulanamaz')
+  if (a.rp === 'uygulanamaz') {
     return a.spa !== 'evet'
       ? 'RP kolonları yalnız SPA uygulamalar için hesaplanır.'
       : `Ağ "${AG_ETIKET[a.ag]?.t || a.ag}": RP yalnız internet ve karışık uygulamalarda aranır.`;
+  }
   const ENV = String(a.env || '').toUpperCase() || '?';
-  if (a.rp === 'olculemedi')
+  if (a.rp === 'olculemedi') {
     return `Kendi ortamının (${ENV}) RP'sinde tanım bulunamadı — RP ölçülemedi ("tanımsız" da denmedi); RP isteği sorulmaz.`;
-  if (a.rp === 'kapsam-disi')
+  }
+  if (a.rp === 'kapsam-disi') {
     return `RP kapsam dışı (${ENV}) — kendi ortamının RP'sinde tanım aranmıyor; RP isteği sorulmaz.`;
+  }
   return `Kendi ortamının (${ENV}) RP'sinde tanım yok — RP isteği sorulmaz.`;
 }
 /** Kovanın 7 günlük toplamı (hiçbir uygulamaya yazılmayan istek). */
@@ -367,7 +370,9 @@ function rpIstekNedenMetni(a: NgSpaApp, k?: NgSpaRpKapsam | null): string {
   return (a.rpIstekNeden || [])
     .map((n) => {
       const m = RPI_NEDEN_METNI[n] || n;
-      if (n !== 'host-taranmadi') return `• ${m}`;
+      if (n !== 'host-taranmadi') {
+        return `• ${m}`;
+      }
       const l = k?.taranmayan?.[ENV] || [];
       return `• ${m}${l.length ? ` (taranmayan: ${l.join(', ')})` : ''}`;
     })
@@ -380,19 +385,21 @@ function rpIstekNedenMetni(a: NgSpaApp, k?: NgSpaRpKapsam | null): string {
  * Kovalar AYRIKTIR: her cluster tek sayıda geçer, toplamları cluster sayısıdır.
  */
 function Kapsam({ k }: { k: NgSpaCoverage }) {
-  if (k.error)
+  if (k.error) {
     return (
       <div className="text-[11px]" style={{ color: 'var(--status-warning)' }}>
         Kapsam ölçülemedi: {k.error} — hangi cluster'ların taranamadığı şu an bilinmiyor.
       </div>
     );
-  if (!k.measured)
+  }
+  if (!k.measured) {
     return (
       <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
         Cluster tarama durumu kaydı yok (yükleyicinin eski sürümüyle yüklenmiş veri) — hangi
         cluster'ların taranamadığı bilinmiyor.
       </div>
     );
+  }
   const sorunlu = k.clusters.filter((c) => c.bucket !== 'guncel');
   return (
     <details open={k.failed > 0} className="text-[11px]">
@@ -421,7 +428,7 @@ function Kapsam({ k }: { k: NgSpaCoverage }) {
                 c.bucket === 'onceki'
                   ? {
                       t: `son koşuya dahil değildi (son tarama ${c.runDate})`,
-                      renk: 'var(--text-muted)',
+                      renk: 'var(--text-muted)'
                     }
                   : DURUM_ETIKETI[c.status] || DURUM_ETIKETI.bilinmiyor;
               return (
@@ -561,7 +568,7 @@ function RpKapsamBand({ k }: { k: NgSpaRpKapsam }) {
                 title={[
                   `${h.env} · ${h.rol} · ${h.taranan ? 'tarandı' : 'son taramada YOK'} · trafik: ${h.trafik}${h.trafikHata ? ` (${h.trafikHata} log hatası)` : ''}`,
                   h.hostKipi != null ? `host kipi satırı: ${nf(h.hostKipi)}` : '',
-                  kovaMetni(h.kova),
+                  kovaMetni(h.kova)
                 ]
                   .filter(Boolean)
                   .join('\n')}
@@ -588,7 +595,7 @@ const TON_SINIFI: Record<Ton, string> = {
   kotu: 'pf-label--red',
   uyari: 'pf-label--gold',
   notr: 'pf-label--grey',
-  bilgi: 'pf-label--orange',
+  bilgi: 'pf-label--orange'
 };
 
 /**
@@ -601,7 +608,7 @@ function Rozet({
   olcum,
   testId,
   ipucu,
-  children,
+  children
 }: {
   ton: Ton;
   olcum?: boolean;
@@ -637,7 +644,7 @@ function Hucre({
   ipucu,
   rozetler,
   kisa,
-  children,
+  children
 }: {
   ipucu?: string;
   rozetler?: ReactNode[];
@@ -683,7 +690,9 @@ function SpaDurumRozeti({ a }: { a: NgSpaApp }) {
   // gosterelim"): satira tiklayinca acilan ayrinti panelinde 'SPA kaniti' satirinda yazar; toplam oran
   // "Tarama kapsami ve veri notlari"nda. SPA OLMAYAN satir 2026-12-02'den beri listelenmez (sayisi veri
   // notlarinda); rozet yalniz olculemeyen satirda.
-  if (a.spa !== 'bilinmiyor') return null;
+  if (a.spa !== 'bilinmiyor') {
+    return null;
+  }
   return (
     <Rozet
       ton="uyari"
@@ -702,7 +711,7 @@ function SpaDurumRozeti({ a }: { a: NgSpaApp }) {
  * ile "RP isteği var" birlikte tutarlıdır.
  */
 function IstekHucre({ a }: { a: NgSpaApp }) {
-  if (a.istek === 'olcum-yok')
+  if (a.istek === 'olcum-yok') {
     return (
       <Hucre ipucu="Bu uygulama için Dynatrace ölçümü bulunamadı — “istek almıyor” DEMEK DEĞİL.">
         <Rozet ton="notr" olcum>
@@ -710,7 +719,8 @@ function IstekHucre({ a }: { a: NgSpaApp }) {
         </Rozet>
       </Hucre>
     );
-  if (a.istek === 'olculemedi')
+  }
+  if (a.istek === 'olculemedi') {
     return (
       <Hucre
         ipucu={
@@ -724,10 +734,11 @@ function IstekHucre({ a }: { a: NgSpaApp }) {
         </Rozet>
       </Hucre>
     );
+  }
   const pencereMetni = a.usage
     ? `Dynatrace servis çağrıları · son ${a.usage.windowDays} gün · ${a.usage.services} servis · ölçüm ${a.usage.scanDate}`
     : '';
-  if (a.istek === 'servis-yok')
+  if (a.istek === 'servis-yok') {
     return (
       <Hucre
         ipucu={`Dynatrace servisi yok: Dynatrace'te bu uygulama için servis oluşmamış — “istek yok” DEMEK DEĞİL (statik SPA'nın pod'u istek almayabilir).\n${pencereMetni}`}
@@ -735,12 +746,14 @@ function IstekHucre({ a }: { a: NgSpaApp }) {
         <Rozet ton="notr">servis yok</Rozet>
       </Hucre>
     );
-  if (a.istek === 'yok')
+  }
+  if (a.istek === 'yok') {
     return (
       <Hucre ipucu={pencereMetni}>
         <Rozet ton="uyari">istek yok</Rozet>
       </Hucre>
     );
+  }
   return (
     <Hucre ipucu={pencereMetni}>
       <span style={{ color: 'var(--text-primary)' }}>{nf(a.reqShown || 0)}</span>
@@ -770,7 +783,7 @@ function AgHucre({ a }: { a: NgSpaApp }) {
     a.agCelisme
       ? "Çelişki: intranet uygulama internet RP'de tanımlı (kural ile tanım çelişiyor)."
       : '',
-    a.staleClusters.length ? 'Bir cluster son koşuda taranamadı; değer önceki koşudan.' : '',
+    a.staleClusters.length ? 'Bir cluster son koşuda taranamadı; değer önceki koşudan.' : ''
   ]
     .filter(Boolean)
     .join('\n');
@@ -791,7 +804,7 @@ function AgHucre({ a }: { a: NgSpaApp }) {
       <Rozet ton="bilgi" testId="ag-route-yedek">
         route'tan
       </Rozet>
-    ),
+    )
   ];
   return (
     <Hucre ipucu={title} rozetler={rozetler}>
@@ -803,7 +816,7 @@ function AgHucre({ a }: { a: NgSpaApp }) {
         <span
           style={{
             color: s === 'internet' ? 'var(--text-primary)' : 'var(--text-secondary)',
-            fontWeight: s === 'internet' ? 600 : 400,
+            fontWeight: s === 'internet' ? 600 : 400
           }}
         >
           {AG_ADI[s]}
@@ -826,7 +839,7 @@ function PaketHucre({ k, testId }: { k: PaketKarar; testId: string }) {
           <Rozet ton={k.rozet.ton} olcum={k.rozet.olcum} testId={`${testId}-isaret`}>
             {k.rozet.metin}
           </Rozet>
-        ),
+        )
       ]}
     >
       <span data-testid={testId} data-durum={k.csv}>
@@ -861,7 +874,7 @@ const RP_NEDEN_KISA: Record<string, string> = {
   'proxy-kolonu-yok': 'proxy kolonu yok',
   'host-taranmadi': 'sunucu taranmadı',
   'hedef-cozulemedi': 'hedef çözülemedi',
-  belirsiz: 'birden çok namespace',
+  belirsiz: 'birden çok namespace'
 };
 
 /** Eşleşme yolunun kısa adı (tanımlı hücrenin 2. satırı; tam metin ESLES_ADI ipucunda). */
@@ -871,13 +884,13 @@ const ESLES_KISA: Record<string, string> = {
   envanter: 'envanterden',
   zayif: 'zayıf eşleşme',
   paylasimli: 'paylaşımlı',
-  belirsiz: 'belirsiz',
+  belirsiz: 'belirsiz'
 };
 
 /** Reverse proxy › Tanım kolonu: tanımlı / tanımsız / ölçülemedi / kapsam dışı / —. */
 function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
   const e = RP_ETIKET[a.rp] || RP_ETIKET.olculemedi;
-  if (a.rp === 'uygulanamaz')
+  if (a.rp === 'uygulanamaz') {
     return (
       <Hucre
         ipucu={
@@ -889,6 +902,7 @@ function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
         <span style={{ color: e.renk }}>{e.t}</span>
       </Hucre>
     );
+  }
   const ortamDisi = !!a.rpSorun?.includes('ORTAM_DISI');
   if (a.rp === 'tanimli') {
     const sorunlar = (a.rpSorun || []).filter((s) => s !== 'ORTAM_DISI');
@@ -912,7 +926,7 @@ function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
         <Rozet ton="uyari" testId="rp-eslenik">
           {nf(a.rpEslenikEksik?.length || 0)} sunucuda yok
         </Rozet>
-      ),
+      )
     ];
     return (
       <Hucre
@@ -925,7 +939,7 @@ function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
             ? `Eşlenik: aynı servisin şu RP sunucularında tanım yok: ${(a.rpEslenikEksik || []).join(', ')}`
             : '',
           ortamDisi ? `Ortam dışı: ${ortamDisiMetni(a)} (uyarı)` : '',
-          'Ayrıntı için satıra tıklayın.',
+          'Ayrıntı için satıra tıklayın.'
         ]
           .filter(Boolean)
           .join('\n')}
@@ -972,7 +986,7 @@ function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
         ana,
         ortamDisi
           ? `Uyarı: yalnız ${ortamDisiMetni(a)} — ${ENV} için sayılmaz. Ayrıntı için satıra tıklayın.`
-          : '',
+          : ''
       ]
         .filter(Boolean)
         .join('\n')}
@@ -981,7 +995,7 @@ function RpHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
           <Rozet ton="bilgi" testId="rp-ortam-disi">
             {ortamDisiMetni(a)}
           </Rozet>
-        ),
+        )
       ]}
       kisa={kisa}
     >
@@ -1020,7 +1034,7 @@ function RpIstekHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
     a.rpSon ? `son istek: ${zaman(a.rpSon)}` : '',
     a.rpPencereSa != null ? `ölçülen pencere (en kısa): ${pencere(a.rpPencereSa)}` : '',
     a.rpOlcum ? `ölçülen/ölçülebilir tanım: ${a.rpOlcum}` : '',
-    disiIstekMetni(a),
+    disiIstekMetni(a)
   ]
     .filter(Boolean)
     .join('\n');
@@ -1031,7 +1045,7 @@ function RpIstekHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
         ortam dışı {disiOrt}: {nf(a.rpReq7Disi)}
       </Rozet>
     ) : null;
-  if (a.rpIstek === 'var')
+  if (a.rpIstek === 'var') {
     return (
       <Hucre ipucu={ipucu} rozetler={[disiRozet]}>
         <span style={{ color: e.renk }}>{nf(a.rpReq7 ?? 0)}</span>
@@ -1041,6 +1055,7 @@ function RpIstekHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
         </span>
       </Hucre>
     );
+  }
   if (a.rpIstek === 'kismi') {
     const neden = a.rpIstekNeden?.includes('host-taranmadi')
       ? 'sunucu taranmadı'
@@ -1056,12 +1071,13 @@ function RpIstekHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
       </Hucre>
     );
   }
-  if (a.rpIstek === 'uygulanamaz')
+  if (a.rpIstek === 'uygulanamaz') {
     return (
       <Hucre ipucu={ipucu}>
         <span style={{ color: SOLUK }}>{e.t}</span>
       </Hucre>
     );
+  }
   return (
     <Hucre ipucu={ipucu} rozetler={[disiRozet]}>
       <Rozet
@@ -1077,7 +1093,7 @@ function RpIstekHucre({ a, k }: { a: NgSpaApp; k?: NgSpaRpKapsam | null }) {
 
 /** Tanım başına trafik metni (ayrıntı paneli). */
 function TrafikHucre({ t, yol }: { t: NgSpaRpTanim['trafik']; yol?: NgSpaRpTanim['yol'] }) {
-  if (!t)
+  if (!t) {
     return (
       <span
         style={{ color: MUTED }}
@@ -1090,13 +1106,15 @@ function TrafikHucre({ t, yol }: { t: NgSpaRpTanim['trafik']; yol?: NgSpaRpTanim
         ölçüm kaynağı yok
       </span>
     );
-  if (t.durum === 'olculemedi')
+  }
+  if (t.durum === 'olculemedi') {
     return (
       <span style={{ color: WARN }} title={t.hata || ''}>
         ölçülemedi: {TRAFIK_NEDEN[t.neden || ''] || t.neden}
         {t.neden === 'log' && t.hata ? ` — ${t.hata}` : ''}
       </span>
     );
+  }
   const kismi = (t.kismi || []).map((n) => RPI_NEDEN_METNI[n] || n);
   return (
     <span
@@ -1106,7 +1124,7 @@ function TrafikHucre({ t, yol }: { t: NgSpaRpTanim['trafik']; yol?: NgSpaRpTanim
         t.atanmamis
           ? `bu sunucuda hiçbir uygulamaya yazılamayan istek (7g): ${nf(t.atanmamis)}`
           : '',
-        kismi.length ? `0 alt sınır: ${kismi.join('; ')}` : '',
+        kismi.length ? `0 alt sınır: ${kismi.join('; ')}` : ''
       ]
         .filter(Boolean)
         .join('\n')}
@@ -1131,7 +1149,7 @@ function RpAyrinti({
   k,
   surum,
   tabloHesap,
-  onYenile,
+  onYenile
 }: {
   a: NgSpaApp;
   k?: NgSpaRpKapsam | null;
@@ -1147,17 +1165,22 @@ function RpAyrinti({
     async (alive) => {
       try {
         const r = await nginxConsoleApi.spaRp(a.namespace, a.application);
-        if (!alive()) return;
-        if (r && r.ok === false) setHata(r.message || 'Ayrıntı okunamadı.');
-        else {
+        if (!alive()) {
+          return;
+        }
+        if (r && r.ok === false) {
+          setHata(r.message || 'Ayrıntı okunamadı.');
+        } else {
           setHata('');
           setYanit({ r, surum });
         }
       } catch (e: unknown) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [a.namespace, a.application, surum],
+    [a.namespace, a.application, surum]
   );
   const d = yanit && yanit.surum === surum ? yanit.r : null;
   const ag = AG_ETIKET[a.ag] || AG_ETIKET.bilinmiyor;
@@ -1265,7 +1288,7 @@ function RpAyrinti({
                     'Hedef',
                     '24s / 7g',
                     'Son istek',
-                    'Pencere',
+                    'Pencere'
                   ].map((h) => (
                     <th key={h} className="text-left pr-2 font-semibold whitespace-nowrap">
                       {h}
@@ -1401,7 +1424,7 @@ function RpAyrinti({
 function EnvanterHucre({ a }: { a: NgSpaApp }) {
   const title =
     "Bu uygulamanın route'u Openshift route envanterinde (dbo.BMW_Openshift_Route_Inventory) kayıtlı mı";
-  if (a.inventory === 'olculemedi')
+  if (a.inventory === 'olculemedi') {
     return (
       <Hucre ipucu="Route envanteri okunamadı — “kayıtlı değil” DEMEK DEĞİL.">
         <Rozet ton="uyari" olcum>
@@ -1409,13 +1432,15 @@ function EnvanterHucre({ a }: { a: NgSpaApp }) {
         </Rozet>
       </Hucre>
     );
-  if (a.inventory === 'kayitli')
+  }
+  if (a.inventory === 'kayitli') {
     return (
       <Hucre ipucu={title}>
         <span style={{ color: 'var(--text-secondary)' }}>kayıtlı</span>
       </Hucre>
     );
-  if (a.inventory === 'kismen')
+  }
+  if (a.inventory === 'kismen') {
     return (
       <Hucre ipucu={title}>
         <Rozet ton="uyari">
@@ -1423,6 +1448,7 @@ function EnvanterHucre({ a }: { a: NgSpaApp }) {
         </Rozet>
       </Hucre>
     );
+  }
   return (
     <Hucre ipucu={title}>
       {a.spa === 'evet' ? (
@@ -1442,7 +1468,9 @@ function EnvanterHucre({ a }: { a: NgSpaApp }) {
  */
 function adParcala(ad: string): [string, string] {
   const m = /-app(?:-emb)?-v$/.exec(ad);
-  if (m && m.index > 0) return [ad.slice(0, m.index), m[0]];
+  if (m && m.index > 0) {
+    return [ad.slice(0, m.index), m[0]];
+  }
   const i = ad.lastIndexOf('-');
   return i > 0 && ad.length - i <= 12 ? [ad.slice(0, i), ad.slice(i)] : [ad, ''];
 }
@@ -1512,14 +1540,16 @@ function CokluDeger({
   liste,
   genislik,
   ilk,
-  sinif,
+  sinif
 }: {
   liste: string[];
   genislik: string;
   ilk?: (s: string) => ReactNode;
   sinif?: string;
 }) {
-  if (!liste.length) return <span style={{ color: SOLUK }}>—</span>;
+  if (!liste.length) {
+    return <span style={{ color: SOLUK }}>—</span>;
+  }
   return (
     <span className={`flex items-center gap-1${sinif ? ` ${sinif}` : ''}`}>
       {ilk ? (
@@ -1545,7 +1575,9 @@ function CokluDeger({
 function AdresMetni({ h, a }: { h: string; a: NgSpaApp }) {
   const i = h.indexOf('.');
   const tekrar = i > 0 && h.toLowerCase().startsWith(a.application.toLowerCase());
-  if (!tekrar) return <span className="ng-adres-tek">{h}</span>;
+  if (!tekrar) {
+    return <span className="ng-adres-tek">{h}</span>;
+  }
   return (
     <span className="ng-adres">
       <span className="ng-adres-on" style={{ color: SOLUK }}>
@@ -1606,7 +1638,7 @@ function ClusterHucre({ a }: { a: NgSpaApp }) {
     a.kapsamBakilamayan
       ? `${a.kapsamBakilamayan} cluster'a hiç bakılamadı (login/DNS/yetki) — paydaya GİRMEZ, ` +
         'orada var mı yok mu bilinmiyor.'
-      : '',
+      : ''
   ]
     .filter(Boolean)
     .join('\n');
@@ -1624,7 +1656,7 @@ function ClusterHucre({ a }: { a: NgSpaApp }) {
               ? 'önceki koşudan'
               : `${eski}/${a.clusters.length} önceki koşudan`}
           </Rozet>
-        ),
+        )
       ]}
     >
       <CokluDeger liste={a.clusters} genislik="9rem" />
@@ -1641,7 +1673,7 @@ function UygulamaAyrinti({ a }: { a: NgSpaApp }) {
       style={{
         background: 'var(--bg-surface)',
         color: 'var(--text-secondary)',
-        gridTemplateColumns: 'max-content minmax(0, 1fr)',
+        gridTemplateColumns: 'max-content minmax(0, 1fr)'
       }}
       data-testid="ayrinti-uygulama"
     >
@@ -1715,27 +1747,27 @@ const KOLONLAR: readonly KolonTanim[] = [
     id: 'uygulama',
     baslik: 'Uygulama',
     alt: 'namespace · ortam',
-    ipucu: "Satıra tıklayınca adreslerin, cluster'ların ve RP tanımlarının tamamı açılır.",
+    ipucu: "Satıra tıklayınca adreslerin, cluster'ların ve RP tanımlarının tamamı açılır."
   },
   {
     id: 'ag',
     baslik: 'Ağ',
     ipucu:
-      'Özet ile aynı sınıf: networkDomain internet ya da etiket yok → internet, intranet → intranet. Ölçülemeyen sınıf internet sayılmaz. Route TLS tipi ipucunda.',
+      'Özet ile aynı sınıf: networkDomain internet ya da etiket yok → internet, intranet → intranet. Ölçülemeyen sınıf internet sayılmaz. Route TLS tipi ipucunda.'
   },
   {
     id: 'paket',
     baslik: 'Paket',
     alt: 'Nginx sunucuları',
     ipucu:
-      'PROD: uygulamanın kurulu olduğu yeni Nginx filolarında paket (.version + içerik + config) tüm sunucularda aynı mı. Non-PROD ve eski RP filosu kapsam dışı.',
+      'PROD: uygulamanın kurulu olduğu yeni Nginx filolarında paket (.version + içerik + config) tüm sunucularda aynı mı. Non-PROD ve eski RP filosu kapsam dışı.'
   },
   {
     id: 'ocp',
     baslik: 'OpenShift',
     alt: 'sürüm',
     ipucu:
-      "PROD imaj etiketi (App Hub OpenShift taraması); Nginx'teki paket sürümünden farklıysa işaretlenir.",
+      "PROD imaj etiketi (App Hub OpenShift taraması); Nginx'teki paket sürümünden farklıysa işaretlenir."
   },
   {
     id: 'istek',
@@ -1743,14 +1775,14 @@ const KOLONLAR: readonly KolonTanim[] = [
     alt: 'Dynatrace',
     sag: true,
     gizlenebilir: true,
-    ipucu: 'Dynatrace: uygulamanın pod/servis çağrıları (RP access log değil)',
+    ipucu: 'Dynatrace: uygulamanın pod/servis çağrıları (RP access log değil)'
   },
   {
     id: 'rp',
     baslik: 'Tanım',
     grup: 'rp',
     ipucu:
-      'Internet SPA kendi ortamının RP sunucularında tanımlı mı (yalnız başka ortamın RP\'sinde tanımlıysa "tanımsız" + ortam dışı uyarısı)',
+      'Internet SPA kendi ortamının RP sunucularında tanımlı mı (yalnız başka ortamın RP\'sinde tanımlıysa "tanımsız" + ortam dışı uyarısı)'
   },
   {
     id: 'rpIstek',
@@ -1758,27 +1790,27 @@ const KOLONLAR: readonly KolonTanim[] = [
     grup: 'rp',
     sag: true,
     ipucu:
-      "RP access log'una göre kendi ortamının RP tanımı istek alıyor mu (son 7 gün; yeni PROD: uygulama vhost'unun Host/SNI sayımı; başka ortamın RP'sindeki istek yalnız \"ortam dışı\" bilgisi, karara ve sayıya girmez)",
+      "RP access log'una göre kendi ortamının RP tanımı istek alıyor mu (son 7 gün; yeni PROD: uygulama vhost'unun Host/SNI sayımı; başka ortamın RP'sindeki istek yalnız \"ortam dışı\" bilgisi, karara ve sayıya girmez)"
   },
   {
     id: 'envanter',
     baslik: 'Route envanteri',
     gizlenebilir: true,
-    ipucu: "Route'u Openshift route envanterinde kayıtlı mı",
+    ipucu: "Route'u Openshift route envanterinde kayıtlı mı"
   },
   {
     id: 'adresler',
     baslik: 'Adresler',
     gizlenebilir: true,
     ipucu:
-      'İlk adres ve "+N" (alan adı soneki hep görünür, uygulama-namespace öneki önce kısalır); tamamı ipucunda ve ayrıntı panelinde',
+      'İlk adres ve "+N" (alan adı soneki hep görünür, uygulama-namespace öneki önce kısalır); tamamı ipucunda ve ayrıntı panelinde'
   },
   {
     id: 'clusterlar',
     baslik: "Cluster'lar",
     gizlenebilir: true,
-    ipucu: 'İlk cluster ve "+N"; tamamı ipucunda ve ayrıntı panelinde',
-  },
+    ipucu: 'İlk cluster ve "+N"; tamamı ipucunda ve ayrıntı panelinde'
+  }
 ];
 const KOLON = Object.fromEntries(KOLONLAR.map((k) => [k.id, k])) as Record<KolonId, KolonTanim>;
 const GIZLENEBILIR: KolonId[] = KOLONLAR.filter((k) => k.gizlenebilir).map((k) => k.id);
@@ -1799,8 +1831,11 @@ function kolonParcalari(gorunur: readonly KolonId[]) {
   for (const id of gorunur) {
     const g = KOLON[id].grup;
     const son = l[l.length - 1];
-    if (son && son.grup === g) son.idler.push(id);
-    else l.push({ grup: g, idler: [id] });
+    if (son && son.grup === g) {
+      son.idler.push(id);
+    } else {
+      l.push({ grup: g, idler: [id] });
+    }
   }
   return l;
 }
@@ -1813,7 +1848,7 @@ function hucreIcerigi(
   a: NgSpaApp,
   acik: boolean,
   oz: OzetBag,
-  k?: NgSpaRpKapsam | null,
+  k?: NgSpaRpKapsam | null
 ): ReactNode {
   switch (id) {
     case 'uygulama':
@@ -1853,13 +1888,15 @@ const VARSAYILAN_GORUNUM: Gorunum = { yogunluk: 'siki', gizli: [] };
 function gorunumOku(): Gorunum {
   try {
     const ham = window.localStorage.getItem(GORUNUM_ANAHTARI);
-    if (!ham) return VARSAYILAN_GORUNUM;
+    if (!ham) {
+      return VARSAYILAN_GORUNUM;
+    }
     const o = JSON.parse(ham) as { yogunluk?: unknown; gizli?: unknown } | null;
     const gizli: unknown[] = Array.isArray(o?.gizli) ? o.gizli : [];
     return {
       yogunluk: o?.yogunluk === 'rahat' ? 'rahat' : 'siki',
       // Yalnız GİZLENEBİLİR kolonlar: bozuk/eski kayıt zorunlu kolonu gizleyemez.
-      gizli: GIZLENEBILIR.filter((id) => gizli.includes(id)),
+      gizli: GIZLENEBILIR.filter((id) => gizli.includes(id))
     };
   } catch {
     return VARSAYILAN_GORUNUM;
@@ -1884,7 +1921,7 @@ const ORTAM_ETIKET: Record<string, string> = {
   test: 'Test',
   dev: 'Dev',
   edu: 'Edu',
-  belirsiz: 'Belirsiz',
+  belirsiz: 'Belirsiz'
 };
 const ortamOf = (a: NgSpaApp) => {
   const e = String(a.env || '').toLowerCase();
@@ -1962,7 +1999,7 @@ const SpaSatir = memo(function SpaSatir({
   tabloHesap,
   onYenile,
   cizgili,
-  gorunur,
+  gorunur
 }: SpaSatirProps) {
   return (
     <Fragment>
@@ -2014,7 +2051,9 @@ function TabloBasligi({ gorunur }: { gorunur: readonly KolonId[] }) {
       <tr>
         {gorunur.map((id) => {
           const kol = KOLON[id];
-          if (!kol.grup) return th(kol, true);
+          if (!kol.grup) {
+            return th(kol, true);
+          }
           return id === grupta[0] ? (
             <th
               key="grup-rp"
@@ -2070,7 +2109,7 @@ function YogunlukSecimi({ deger, onDegis }: { deger: Yogunluk; onDegis: (y: Yogu
  */
 function KolonMenusu({
   gizli,
-  onDegis,
+  onDegis
 }: {
   gizli: readonly KolonId[];
   onDegis: (gizli: KolonId[]) => void;
@@ -2080,12 +2119,18 @@ function KolonMenusu({
   const dugmeRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   useEffect(() => {
-    if (!acik) return;
+    if (!acik) {
+      return;
+    }
     const disari = (e: MouseEvent) => {
-      if (kapRef.current && !kapRef.current.contains(e.target as Node)) setAcik(false);
+      if (kapRef.current && !kapRef.current.contains(e.target as Node)) {
+        setAcik(false);
+      }
     };
     const tus = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape') {
+        return;
+      }
       setAcik(false);
       dugmeRef.current?.focus();
     };
@@ -2126,7 +2171,7 @@ function KolonMenusu({
                 checked={!gizli.includes(id)}
                 onChange={(e) =>
                   onDegis(
-                    GIZLENEBILIR.filter((x) => (x === id ? !e.target.checked : gizli.includes(x))),
+                    GIZLENEBILIR.filter((x) => (x === id ? !e.target.checked : gizli.includes(x)))
                   )
                 }
               />
@@ -2182,7 +2227,7 @@ export default function NginxSpaDiscovery() {
   // SABIT referans: memo'lu satirlar yalniz kolon menusu degisince yeniden cizilir.
   const gorunur = useMemo(
     () => KOLONLAR.map((kol) => kol.id).filter((id) => !gorunum.gizli.includes(id)),
-    [gorunum.gizli],
+    [gorunum.gizli]
   );
 
   // HATA GORUNUR: uc nokta 500 ya da ag hatasi verdiginde ekran "bu suzgeclerle satir yok"
@@ -2219,9 +2264,11 @@ export default function NginxSpaDiscovery() {
     setOzet({ durum: 'yukleniyor' });
     try {
       const y = await nginxConsoleApi.spaEnvanterOzeti(fresh);
-      if (!y || y.ok === false)
+      if (!y || y.ok === false) {
         setOzet({ durum: 'hata', sebep: y?.message || 'SPA özeti okunamadı.' });
-      else setOzet({ durum: 'hazir', harita: ozetHaritasi(y.satirlar || []) });
+      } else {
+        setOzet({ durum: 'hazir', harita: ozetHaritasi(y.satirlar || []) });
+      }
     } catch (e: unknown) {
       setOzet({ durum: 'hata', sebep: e instanceof Error ? e.message : String(e) });
     }
@@ -2257,7 +2304,7 @@ export default function NginxSpaDiscovery() {
   const spaSay = useMemo(
     () =>
       sayac(ortam === 'tumu' ? tumApps : tumApps.filter((a) => ortamOf(a) === ortam), (a) => a.spa),
-    [tumApps, ortam],
+    [tumApps, ortam]
   );
   const apps = useMemo(() => tumApps.filter((a) => a.spa === spa), [tumApps, spa]);
   const ortamSay = useMemo(() => sayac(apps, ortamOf), [apps]);
@@ -2265,31 +2312,38 @@ export default function NginxSpaDiscovery() {
   // yoksa (eski tercih) yine gosterilir ki secim gorunmez kalip listeyi bosaltmasin.
   const ortamlar = useMemo(
     () => [...ORTAM_SIRASI, 'belirsiz'].filter((e) => (ortamSay[e] || 0) > 0 || e === ortam),
-    [ortamSay, ortam],
+    [ortamSay, ortam]
   );
   const ortamApps = useMemo(
     () => (ortam === 'tumu' ? apps : apps.filter((a) => ortamOf(a) === ortam)),
-    [apps, ortam],
+    [apps, ortam]
   );
   const ortamNs = useMemo(
     () => [...new Set(ortamApps.map((a) => a.namespace))].sort((a, b) => a.localeCompare(b)),
-    [ortamApps],
+    [ortamApps]
   );
   const ortamCl = useMemo(
     () => [...new Set(ortamApps.flatMap((a) => a.clusters))].sort((a, b) => a.localeCompare(b)),
-    [ortamApps],
+    [ortamApps]
   );
   /** Ortam ya da SPA görünümü değişince o kümede olmayan namespace / cluster / servis seçimi düşer. */
   const kumedeTut = (yeni: NgSpaApp[]) => {
-    if (ns !== 'tumu' && !yeni.some((a) => a.namespace === ns)) setNs('tumu');
-    if (cluster !== 'tumu' && !yeni.some((a) => a.clusters.includes(cluster))) setCluster('tumu');
-    if (servis !== 'tumu' && servis !== 'yok' && !yeni.some((a) => a.rpServis?.includes(servis)))
+    if (ns !== 'tumu' && !yeni.some((a) => a.namespace === ns)) {
+      setNs('tumu');
+    }
+    if (cluster !== 'tumu' && !yeni.some((a) => a.clusters.includes(cluster))) {
+      setCluster('tumu');
+    }
+    if (servis !== 'tumu' && servis !== 'yok' && !yeni.some((a) => a.rpServis?.includes(servis))) {
       setServis('tumu');
+    }
   };
   const ortamSec = (v: string) => {
     setOrtam(v);
     // Baska ortamin namespace/cluster secimi kalirsa liste sessizce bosalirdi.
-    if (v !== 'tumu') kumedeTut(apps.filter((a) => ortamOf(a) === v));
+    if (v !== 'tumu') {
+      kumedeTut(apps.filter((a) => ortamOf(a) === v));
+    }
   };
   const spaSec = (v: SpaSecim) => {
     setSpa(v);
@@ -2298,8 +2352,12 @@ export default function NginxSpaDiscovery() {
   const servisSay = useMemo(() => {
     const m: Record<string, number> = {};
     for (const a of ortamApps) {
-      if (!a.rpServis?.length) m[''] = (m[''] || 0) + 1;
-      for (const s of a.rpServis || []) m[s] = (m[s] || 0) + 1;
+      if (!a.rpServis?.length) {
+        m[''] = (m[''] || 0) + 1;
+      }
+      for (const s of a.rpServis || []) {
+        m[s] = (m[s] || 0) + 1;
+      }
     }
     return m;
   }, [ortamApps]);
@@ -2308,7 +2366,7 @@ export default function NginxSpaDiscovery() {
       Object.keys(servisSay)
         .filter(Boolean)
         .sort((x, y) => x.localeCompare(y, 'tr')),
-    [servisSay],
+    [servisSay]
   );
   const say = useMemo(
     () => ({
@@ -2316,26 +2374,43 @@ export default function NginxSpaDiscovery() {
       istek: sayac(ortamApps, (a) => a.istek),
       ag: sayac(ortamApps, agSinifOf),
       rp: sayac(ortamApps, (a) => a.rp),
-      rpIstek: sayac(ortamApps, (a) => a.rpIstek),
+      rpIstek: sayac(ortamApps, (a) => a.rpIstek)
     }),
-    [ortamApps],
+    [ortamApps]
   );
 
   const satirlar = useMemo(() => {
     const ara = q.trim().toLowerCase();
     return ortamApps.filter((a) => {
-      if (ns !== 'tumu' && a.namespace !== ns) return false;
-      if (kalip !== 'tumu' && a.pattern !== kalip) return false;
-      if (istek !== 'tumu' && a.istek !== istek) return false;
-      if (ag !== 'tumu' && agSinifOf(a) !== ag) return false;
-      if (rp !== 'tumu' && a.rp !== rp) return false;
-      if (rpIstek !== 'tumu' && a.rpIstek !== rpIstek) return false;
-      if (cluster !== 'tumu' && !a.clusters.includes(cluster)) return false;
+      if (ns !== 'tumu' && a.namespace !== ns) {
+        return false;
+      }
+      if (kalip !== 'tumu' && a.pattern !== kalip) {
+        return false;
+      }
+      if (istek !== 'tumu' && a.istek !== istek) {
+        return false;
+      }
+      if (ag !== 'tumu' && agSinifOf(a) !== ag) {
+        return false;
+      }
+      if (rp !== 'tumu' && a.rp !== rp) {
+        return false;
+      }
+      if (rpIstek !== 'tumu' && a.rpIstek !== rpIstek) {
+        return false;
+      }
+      if (cluster !== 'tumu' && !a.clusters.includes(cluster)) {
+        return false;
+      }
       if (
         servis === 'yok' ? !!a.rpServis?.length : servis !== 'tumu' && !a.rpServis?.includes(servis)
-      )
+      ) {
         return false;
-      if (!ara) return true;
+      }
+      if (!ara) {
+        return true;
+      }
       return (
         a.application.toLowerCase().includes(ara) ||
         a.namespace.toLowerCase().includes(ara) ||
@@ -2405,7 +2480,7 @@ export default function NginxSpaDiscovery() {
         'route_envanteri',
         'adresler',
         'clusterlar',
-        'not',
+        'not'
       ],
       satirlar.map((a) => {
         const oz = baglar.get(anahtar(a)) || SATIR_YOK;
@@ -2440,7 +2515,7 @@ export default function NginxSpaDiscovery() {
           // ORTAM_DISI hangi ortam(lar)la birlikte: "tanimsiz" satirin baska ortamdaki tanimi.
           (a.rpSorun || [])
             .map((s) =>
-              s === 'ORTAM_DISI' && a.rpOrtamDisi?.length ? `${s}(${a.rpOrtamDisi.join('+')})` : s,
+              s === 'ORTAM_DISI' && a.rpOrtamDisi?.length ? `${s}(${a.rpOrtamDisi.join('+')})` : s
             )
             .join(' '),
           a.rpIstek,
@@ -2455,9 +2530,9 @@ export default function NginxSpaDiscovery() {
           a.inventory === 'kismen' ? `kısmen (${a.invRoutes}/${a.routeCount})` : a.inventory,
           a.hosts.join(' '),
           a.clusters.join(' '),
-          a.notes.join(' | '),
+          a.notes.join(' | ')
         ];
-      }),
+      })
     );
   }, [satirlar, ortam, baglar]);
 
@@ -2487,7 +2562,7 @@ export default function NginxSpaDiscovery() {
   const eksikTarama = [
     cv && cv.failed > 0 ? `${nf(cv.failed)} cluster taranamadı` : '',
     cv && cv.partial > 0 ? `${nf(cv.partial)} cluster kısmi tarandı` : '',
-    cv && (cv.error || (!cv.measured && (s?.apps || 0) > 0)) ? 'cluster kapsamı bilinmiyor' : '',
+    cv && (cv.error || (!cv.measured && (s?.apps || 0) > 0)) ? 'cluster kapsamı bilinmiyor' : ''
   ]
     .filter(Boolean)
     .join(', ');
@@ -2673,7 +2748,7 @@ export default function NginxSpaDiscovery() {
               className={`px-3 py-1.5 text-xs font-medium rounded-md ${secili ? 'shadow-sm' : ''}`}
               style={{
                 background: secili ? 'var(--bg-surface)' : 'transparent',
-                color: secili ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: secili ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
             >
               {e === 'tumu' ? 'Tüm ortamlar' : ORTAM_ETIKET[e]}

@@ -31,15 +31,16 @@ function gruplar(user) {
       .map((g) =>
         String(g || '')
           .trim()
-          .toLowerCase(),
+          .toLowerCase()
       )
-      .filter(Boolean),
+      .filter(Boolean)
   );
 }
 
 function sahipEslesir(row, user) {
-  if (row.principal_type === 'user')
+  if (row.principal_type === 'user') {
     return String(row.principal).toLowerCase() === String(user?.username || '').toLowerCase();
+  }
   return gruplar(user).has(String(row.principal).trim().toLowerCase());
 }
 
@@ -51,7 +52,7 @@ function satir(r) {
     principalType: r.principal_type,
     principal: r.principal,
     createdBy: r.created_by,
-    createdAt: r.created_at,
+    createdAt: r.created_at
   };
 }
 
@@ -60,40 +61,45 @@ async function listOwners(resourceType, resourceKey) {
     `SELECT * FROM logx_v2_restriction_owners
       WHERE resource_type = $1 AND resource_key = $2
       ORDER BY principal_type, principal`,
-    [resourceType, anahtar(resourceType, resourceKey)],
+    [resourceType, anahtar(resourceType, resourceKey)]
   );
   return rows.map(satir);
 }
 
 async function listAllOwners() {
   const { rows } = await db.query(
-    `SELECT * FROM logx_v2_restriction_owners ORDER BY resource_type, resource_key, principal`,
+    `SELECT * FROM logx_v2_restriction_owners ORDER BY resource_type, resource_key, principal`
   );
   return rows.map(satir);
 }
 
 async function addOwner({ resourceType, resourceKey, username, groupDn }, createdBy) {
-  if (!TIPLER.has(resourceType))
+  if (!TIPLER.has(resourceType)) {
     throw Object.assign(new Error(`Geçersiz resourceType: ${resourceType}`), { status: 400 });
+  }
   const k = anahtar(resourceType, resourceKey);
-  if (!k) throw Object.assign(new Error('resourceKey zorunlu.'), { status: 400 });
+  if (!k) {
+    throw Object.assign(new Error('resourceKey zorunlu.'), { status: 400 });
+  }
   const u = String(username || '').trim();
   const g = String(groupDn || '').trim();
-  if (!!u === !!g)
+  if (!!u === !!g) {
     throw Object.assign(
       new Error('Sahip için username YA DA groupDn verilmeli (ikisi birden değil).'),
       {
-        status: 400,
-      },
+        status: 400
+      }
     );
-  if (g.length > 500)
+  }
+  if (g.length > 500) {
     throw Object.assign(new Error('groupDn çok uzun (en fazla 500).'), { status: 400 });
+  }
   const { rows } = await db.query(
     `INSERT INTO logx_v2_restriction_owners
        (resource_type, resource_key, principal_type, principal, created_by)
      OUTPUT INSERTED.*
      VALUES ($1,$2,$3,$4,$5)`,
-    [resourceType, k, u ? 'user' : 'group', u || g, createdBy],
+    [resourceType, k, u ? 'user' : 'group', u || g, createdBy]
   );
   return satir(rows[0]);
 }
@@ -106,11 +112,13 @@ async function removeOwner(id) {
 // Admin ya da o kaynagin sahibi. DB okunamazsa KAPALI (yonetim yetkisi bir yazma
 // yetkisidir; "bilmiyorum" = "hayir").
 async function canManage(user, resourceType, resourceKey) {
-  if (user?.role === 'Admin') return true;
+  if (user?.role === 'Admin') {
+    return true;
+  }
   try {
     const owners = await listOwners(resourceType, resourceKey);
     return owners.some((o) =>
-      sahipEslesir({ principal_type: o.principalType, principal: o.principal }, user),
+      sahipEslesir({ principal_type: o.principalType, principal: o.principal }, user)
     );
   } catch {
     return false;
@@ -121,9 +129,9 @@ async function assertCanManage(user, resourceType, resourceKey) {
   if (!(await canManage(user, resourceType, resourceKey))) {
     throw Object.assign(
       new Error(
-        'Bu kaynağın LogX izinlerini yönetme yetkiniz yok (yalnızca Admin ve kaynak sahipleri).',
+        'Bu kaynağın LogX izinlerini yönetme yetkiniz yok (yalnızca Admin ve kaynak sahipleri).'
       ),
-      { status: 403 },
+      { status: 403 }
     );
   }
 }
@@ -133,10 +141,12 @@ async function ownedBy(user) {
   const all = await listAllOwners();
   const seen = new Map();
   for (const o of all) {
-    if (!sahipEslesir({ principal_type: o.principalType, principal: o.principal }, user)) continue;
+    if (!sahipEslesir({ principal_type: o.principalType, principal: o.principal }, user)) {
+      continue;
+    }
     seen.set(`${o.resourceType}\u0000${o.resourceKey}`, {
       resourceType: o.resourceType,
-      resourceKey: o.resourceKey,
+      resourceKey: o.resourceKey
     });
   }
   return [...seen.values()];
@@ -149,5 +159,5 @@ module.exports = {
   removeOwner,
   canManage,
   assertCanManage,
-  ownedBy,
+  ownedBy
 };

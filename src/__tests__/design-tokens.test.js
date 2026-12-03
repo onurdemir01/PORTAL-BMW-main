@@ -21,8 +21,11 @@ const INDEX_CSS = fs.readFileSync(path.join(ROOT, 'src', 'index.css'), 'utf8');
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
-    else if (/\.tsx?$/.test(e.name)) out.push(p);
+    if (e.isDirectory()) {
+      walk(p, out);
+    } else if (/\.tsx?$/.test(e.name)) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -40,7 +43,7 @@ test('G2: Tailwind sinifi icinde SABIT accent hex kalmadi', () => {
   assert.deepEqual(
     offenders,
     [],
-    `koyu temada acik-tema aksaninda takili kalir:\n${offenders.join('\n')}`,
+    `koyu temada acik-tema aksaninda takili kalir:\n${offenders.join('\n')}`
   );
 });
 
@@ -61,7 +64,7 @@ test('G1: koyu temada bozulan siniflar uyum katmaninda esleniyor', () => {
     '.text-black',
     '.divide-gray-200',
     '.ring-gray-200',
-    '.placeholder-gray-400',
+    '.placeholder-gray-400'
   ];
   const missing = required.filter((c) => !INDEX_CSS.includes(c));
   assert.deepEqual(missing, [], `uyum katmaninda eksik: ${missing.join(', ')}`);
@@ -72,7 +75,7 @@ test('G1: text-white BILEREK eslenmemis (esleseydi butun butonlari bozardi)', ()
   // beyaz-uzerine-beyaz uretirdi. Karar yorumda gerekcesiyle duruyor.
   assert.ok(
     !/:root \.text-white\s*\{/.test(INDEX_CSS),
-    'text-white eslenmis — btn-primary/masthead metinleri bozulur',
+    'text-white eslenmis — btn-primary/masthead metinleri bozulur'
   );
   assert.match(INDEX_CSS, /`text-white` BILEREK ESLENMEDI/);
 });
@@ -89,6 +92,6 @@ test('G3: veri yogun yuzeylerde (tablo) nefes uygulanmaz', () => {
   assert.match(
     INDEX_CSS,
     /:root table, :root th, :root td \{ line-height: 1\.45; \}/,
-    'tablo satirlari da acilirsa yogun ekranlarda satir sayisi duser',
+    'tablo satirlari da acilirsa yogun ekranlarda satir sayisi duser'
   );
 });

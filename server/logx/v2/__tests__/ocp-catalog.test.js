@@ -45,8 +45,8 @@ test('namespace: iki kaynak BIRLESTIRILIR, envanter kaynak etiketini kazanir', a
           items: ['ns-inv', 'ns-both'],
           cached: true,
           fetchedAt: '2026-08-09T06:00:00Z',
-          stale: false,
-        },
+          stale: false
+        }
       },
       cached: {
         namespaces: {
@@ -54,10 +54,10 @@ test('namespace: iki kaynak BIRLESTIRILIR, envanter kaynak etiketini kazanir', a
             items: ['ns-both', 'ns-scan'],
             cached: true,
             fetchedAt: '2026-08-09T14:32:00Z',
-            stale: false,
-          },
-        },
-      },
+            stale: false
+          }
+        }
+      }
     },
     async () => {
       const out = await catalog.getNamespaces(ARGS);
@@ -66,7 +66,7 @@ test('namespace: iki kaynak BIRLESTIRILIR, envanter kaynak etiketini kazanir', a
       assert.equal(out.sources['ns-scan'], 'discovery', 'kullanici taramasi listede GORUNMELI');
       assert.equal(out.sources['ns-both'], 'inventory', 'iki kaynakta da varsa envanter kazanir');
       assert.equal(out.source, 'mixed');
-    },
+    }
   );
 });
 
@@ -76,9 +76,9 @@ test('namespace: envanter BOS olsa bile kullanici taramasi gorunur (kirik dongun
       inv: { namespaces: { items: [], cached: false, fetchedAt: null, stale: false } },
       cached: {
         namespaces: {
-          c2: { items: ['yeni-ns'], cached: true, fetchedAt: '2026-08-09T14:32:00Z', stale: false },
-        },
-      },
+          c2: { items: ['yeni-ns'], cached: true, fetchedAt: '2026-08-09T14:32:00Z', stale: false }
+        }
+      }
     },
     async () => {
       const out = await catalog.getNamespaces(ARGS);
@@ -86,10 +86,10 @@ test('namespace: envanter BOS olsa bile kullanici taramasi gorunur (kirik dongun
       assert.equal(
         out.cached,
         true,
-        'liste bos degilse cached=true olmali (aksi halde UI onu yok sayar)',
+        'liste bos degilse cached=true olmali (aksi halde UI onu yok sayar)'
       );
       assert.equal(out.sources['yeni-ns'], 'discovery');
-    },
+    }
   );
 });
 
@@ -97,19 +97,19 @@ test('tazelik: en YENI zaman damgasi; herhangi biri bayatsa BAYAT', async () => 
   await withSources(
     {
       inv: {
-        namespaces: { items: ['a'], cached: true, fetchedAt: '2026-08-09T06:00:00Z', stale: false },
+        namespaces: { items: ['a'], cached: true, fetchedAt: '2026-08-09T06:00:00Z', stale: false }
       },
       cached: {
         namespaces: {
-          c1: { items: ['b'], cached: true, fetchedAt: '2026-08-09T14:32:00Z', stale: true },
-        },
-      },
+          c1: { items: ['b'], cached: true, fetchedAt: '2026-08-09T14:32:00Z', stale: true }
+        }
+      }
     },
     async () => {
       const out = await catalog.getNamespaces(ARGS);
       assert.equal(new Date(out.fetchedAt).toISOString(), '2026-08-09T14:32:00.000Z');
       assert.equal(out.stale, true, 'bayat kaynak varsa iyimser gosterip kullaniciyi yaniltma');
-    },
+    }
   );
 });
 
@@ -121,8 +121,8 @@ test('uygulama: ONBELLEK kaydi envanterin yalin kaydini EZER (kind/replica tasir
           items: [{ kind: 'Unknown', name: 'app1', replicas: null }],
           cached: true,
           fetchedAt: null,
-          stale: false,
-        },
+          stale: false
+        }
       },
       cached: {
         apps: {
@@ -130,10 +130,10 @@ test('uygulama: ONBELLEK kaydi envanterin yalin kaydini EZER (kind/replica tasir
             items: [{ kind: 'Deployment', name: 'app1', replicas: 3 }],
             cached: true,
             fetchedAt: null,
-            stale: false,
-          },
-        },
-      },
+            stale: false
+          }
+        }
+      }
     },
     async () => {
       const out = await catalog.getApps({ ...ARGS, namespace: 'ns1' });
@@ -141,7 +141,7 @@ test('uygulama: ONBELLEK kaydi envanterin yalin kaydini EZER (kind/replica tasir
       assert.equal(out.items[0].kind, 'Deployment', 'daha zengin kayit kazanmali');
       assert.equal(out.items[0].replicas, 3);
       assert.equal(out.sources.app1, 'inventory', 'kaynak etiketi yine envanterdir');
-    },
+    }
   );
 });
 
@@ -158,14 +158,14 @@ test('cluster uyeligi: hangi ad hangi cluster(lar)da — onyuz rozeti bunun uzer
           clusters: { 'ns-her-yerde': ['c1', 'c2'], 'ns-yalniz-c1': ['c1'] },
           cached: true,
           fetchedAt: null,
-          stale: false,
-        },
+          stale: false
+        }
       },
       cached: {
         namespaces: {
-          c2: { items: ['ns-taramadan-c2'], cached: true, fetchedAt: null, stale: false },
-        },
-      },
+          c2: { items: ['ns-taramadan-c2'], cached: true, fetchedAt: null, stale: false }
+        }
+      }
     },
     async () => {
       const out = await catalog.getNamespaces(ARGS);
@@ -175,9 +175,9 @@ test('cluster uyeligi: hangi ad hangi cluster(lar)da — onyuz rozeti bunun uzer
       assert.deepEqual(
         out.clusters['ns-taramadan-c2'],
         ['c2'],
-        "tarama sonucu kendi cluster'ina yazilmali",
+        "tarama sonucu kendi cluster'ina yazilmali"
       );
-    },
+    }
   );
 });
 
@@ -190,28 +190,28 @@ test('uygulama cluster uyeligi: envanter + tarama BIRLESIR', async () => {
           clusters: { app1: ['c1'] },
           cached: true,
           fetchedAt: null,
-          stale: false,
-        },
+          stale: false
+        }
       },
       cached: {
         apps: {
           c2: {
             items: [
               { kind: 'Deployment', name: 'app1', replicas: 2 },
-              { kind: 'Pod', name: 'app1-7-abcde', replicas: null },
+              { kind: 'Pod', name: 'app1-7-abcde', replicas: null }
             ],
             cached: true,
             fetchedAt: null,
-            stale: false,
-          },
-        },
-      },
+            stale: false
+          }
+        }
+      }
     },
     async () => {
       const out = await catalog.getApps({ ...ARGS, namespace: 'ns1' });
       assert.deepEqual(out.clusters.app1, ['c1', 'c2'], "iki kaynaktaki cluster'lar birlesmeli");
       assert.deepEqual(out.clusters['app1-7-abcde'], ['c2'], "pod yalnizca kendi cluster'inda");
-    },
+    }
   );
 });
 
@@ -256,7 +256,7 @@ test('envanter tablosuna YAZAN bir yol YOK (Onur karari)', () => {
   // vermesin diye kelime siniri + ardindan bosluk sarti.
   assert.ok(
     !/\b(INSERT\s+INTO|UPDATE\s+\w|DELETE\s+FROM|MERGE\s+\w)/i.test(src),
-    'katalog birlestiricisi salt-okunur olmali',
+    'katalog birlestiricisi salt-okunur olmali'
   );
   // Tabloya dogrudan erisim yok: yalnizca ocp-inventory.cjs uzerinden okunur.
   // Yorum satirlari haric tutulur — dosya basindaki mimari not tabloyu ADIYLA aniyor.
@@ -314,7 +314,7 @@ test('namespace: onbellek patlarsa envanter doner ve `cache` bildirilir', async 
     assert.deepEqual(
       out.unreadableSources,
       ['cache'],
-      'ayni etiket cluster basina TEKRARLANMAMALI',
+      'ayni etiket cluster basina TEKRARLANMAMALI'
     );
   });
 });
@@ -339,7 +339,7 @@ test('uygulama listesi de ayni sozlesmeyi tasir', async () => {
     const out = await catalog.getApps({ ...ARGS, namespace: 'ns1' });
     assert.deepEqual(
       out.items.map((i) => i.name),
-      ['app-scan'],
+      ['app-scan']
     );
     assert.deepEqual(out.unreadableSources, ['inventory']);
   });

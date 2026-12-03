@@ -14,38 +14,38 @@ export const TON: Record<Ton, { renk: string; zemin: string; metin: string; kena
     renk: 'var(--status-neutral)',
     zemin: 'var(--status-neutral-bg)',
     metin: 'var(--text-secondary)',
-    kenar: 'var(--border)',
+    kenar: 'var(--border)'
   },
   bilgi: {
     renk: 'var(--status-info)',
     zemin: 'var(--status-info-bg)',
     metin: 'var(--status-info)',
-    kenar: kenar('var(--status-info)'),
+    kenar: kenar('var(--status-info)')
   },
   aksan: {
     renk: 'var(--accent)',
     zemin: 'var(--accent-bg)',
     metin: 'var(--accent)',
-    kenar: kenar('var(--accent)'),
+    kenar: kenar('var(--accent)')
   },
   uyari: {
     renk: 'var(--status-warning)',
     zemin: 'var(--status-warning-bg)',
     metin: 'var(--status-warning-text)',
-    kenar: kenar('var(--status-warning)'),
+    kenar: kenar('var(--status-warning)')
   },
   basari: {
     renk: 'var(--status-success)',
     zemin: 'var(--status-success-bg)',
     metin: 'var(--status-success)',
-    kenar: kenar('var(--status-success)'),
+    kenar: kenar('var(--status-success)')
   },
   hata: {
     renk: 'var(--status-danger)',
     zemin: 'var(--status-danger-bg)',
     metin: 'var(--status-danger-text)',
-    kenar: kenar('var(--status-danger)'),
-  },
+    kenar: kenar('var(--status-danger)')
+  }
 };
 
 /** Web (vhost) adiminin durumu; `oncelik` en kotu girdiyi secer. Bilinmeyen: { etiket: status, ton: 'notr', oncelik: 3 }. */
@@ -62,7 +62,7 @@ export const WEB_DURUM: Record<
   pending: { etiket: 'sırada', ton: 'notr', oncelik: 4 },
   skip: { etiket: 'yapılacak şey yoktu', ton: 'notr', oncelik: 2 },
   ok: { etiket: 'kaldırıldı', ton: 'basari', oncelik: 1 },
-  restored: { etiket: 'geri açıldı', ton: 'basari', oncelik: 1 },
+  restored: { etiket: 'geri açıldı', ton: 'basari', oncelik: 1 }
 };
 /**
  * Retirement HEDEF durumu -> etiket + ton. Retirement listesi ve Server Hub etiketleri (Retirement
@@ -83,7 +83,7 @@ export const HEDEF_DURUM: Record<RtTargetStatus, { label: string; ton: Ton }> = 
   active: { label: 'GERİ AKTİF', ton: 'basari' },
   rollback_failed: { label: 'geri alma BAŞARISIZ', ton: 'hata' },
   failed: { label: 'başarısız', ton: 'hata' },
-  skipped: { label: 'atlandı', ton: 'notr' },
+  skipped: { label: 'atlandı', ton: 'notr' }
 };
 /** AWX isinin ekran durumu (is ciktisi listesi). */
 export const IS_DURUM: Record<string, { etiket: string; ton: Ton; canli?: boolean }> = {
@@ -91,7 +91,7 @@ export const IS_DURUM: Record<string, { etiket: string; ton: Ton; canli?: boolea
   basarili: { etiket: 'başarılı', ton: 'basari' },
   basarisiz: { etiket: 'başarısız', ton: 'hata' },
   iptal: { etiket: 'iptal edildi', ton: 'uyari' },
-  bilinmiyor: { etiket: 'durum bilinmiyor', ton: 'notr' },
+  bilinmiyor: { etiket: 'durum bilinmiyor', ton: 'notr' }
 };
 
 // outline-offset-2 ONEMLI (!): index.css'teki katmansiz `:focus-visible { outline-offset: 1px }` katmanli
@@ -111,28 +111,28 @@ export const smBtn = (primary = false): React.CSSProperties =>
     : {
         borderColor: 'var(--border)',
         background: 'var(--bg-surface)',
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       };
 export const BTN_TEHLIKE: React.CSSProperties = {
   background: 'var(--status-danger)',
   borderColor: 'var(--status-danger)',
-  color: 'var(--text-on-accent)',
+  color: 'var(--text-on-accent)'
 };
 export const BTN_BASARI: React.CSSProperties = {
   background: 'var(--status-success)',
   borderColor: 'var(--status-success)',
-  color: 'var(--text-on-accent)',
+  color: 'var(--text-on-accent)'
 };
 export const BTN_BASARI_IKINCIL: React.CSSProperties = {
   background: 'var(--bg-surface)',
   borderColor: 'var(--status-success)',
-  color: 'var(--status-success)',
+  color: 'var(--status-success)'
 };
 // Sari dolgulu dugme yok: sari zemin uzerinde hicbir metin tokeni AA vermiyor.
 export const BTN_UYARI: React.CSSProperties = {
   background: 'var(--bg-surface)',
   borderColor: 'var(--status-warning)',
-  color: 'var(--status-warning-text)',
+  color: 'var(--status-warning-text)'
 };
 export const SECILI_ZEMIN = 'color-mix(in srgb, var(--accent) 5%, var(--bg-surface))';
 export const ACIK_ZEMIN = 'color-mix(in srgb, var(--accent) 4%, var(--bg-surface))';
@@ -142,5 +142,5 @@ export const TH_STIL: React.CSSProperties = {
   fontWeight: 600,
   color: 'var(--text-secondary)',
   background: 'var(--bg-elevated)',
-  boxShadow: 'inset 0 -1px 0 var(--border)',
+  boxShadow: 'inset 0 -1px 0 var(--border)'
 };

@@ -12,7 +12,7 @@ import {
   MagnifyingGlassIcon,
   ExclamationTriangleIcon,
   ArrowPathIcon,
-  ArrowLeftIcon,
+  ArrowLeftIcon
 } from '@heroicons/react/24/outline';
 import { opsxWasApi, type WasHost } from '@/api/opsxApi';
 import { WasEnvBadge } from './WasBadges';
@@ -43,16 +43,22 @@ const WasHostPicker: React.FC<{
     opsxWasApi
       .getHosts(app)
       .then((r) => {
-        if (cancelled) return;
+        if (cancelled) {
+          return;
+        }
         if (!r.ok) {
           setError(r.message || 'Sunucu listesi alınamadı.');
           return;
         }
         setHosts(r.hosts || []);
-        if (r.maxDiscoverHosts) setMax(r.maxDiscoverHosts);
+        if (r.maxDiscoverHosts) {
+          setMax(r.maxDiscoverHosts);
+        }
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(errText(e));
+        if (!cancelled) {
+          setError(errText(e));
+        }
       });
     return () => {
       cancelled = true;
@@ -65,8 +71,11 @@ const WasHostPicker: React.FC<{
   function toggle(host: string) {
     setPicked((prev) => {
       const next = new Set(prev);
-      if (next.has(host)) next.delete(host);
-      else if (next.size < max) next.add(host);
+      if (next.has(host)) {
+        next.delete(host);
+      } else if (next.size < max) {
+        next.add(host);
+      }
       return next;
     });
   }
@@ -208,7 +217,9 @@ const WasAppSearchStep: React.FC<{
       opsxWasApi
         .searchApps(search)
         .then((r) => {
-          if (cancelled) return;
+          if (cancelled) {
+            return;
+          }
           if (!r.ok) {
             setApps([]);
             setError(r.message || 'Uygulama listesi alınamadı.');
@@ -218,10 +229,14 @@ const WasAppSearchStep: React.FC<{
           setTruncated(!!r.truncated);
         })
         .catch((e: unknown) => {
-          if (!cancelled) setError(errText(e));
+          if (!cancelled) {
+            setError(errText(e));
+          }
         })
         .finally(() => {
-          if (!cancelled) setLoading(false);
+          if (!cancelled) {
+            setLoading(false);
+          }
         });
     }, 250);
     return () => {

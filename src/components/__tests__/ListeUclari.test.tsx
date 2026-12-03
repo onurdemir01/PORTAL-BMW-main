@@ -33,7 +33,7 @@ const json = (status: number, body: unknown) => () =>
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => yanit()),
+    vi.fn(async () => yanit())
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -48,7 +48,7 @@ const ADIMLAR: [string, () => React.ReactElement][] = [
   ['Telnet OpenShift cluster', () => <TelnetOcpCluster env="PROD" tenant="ARK" onSubmit={bos} />],
   ['FileX uygulama arama', () => <FilexAppSearch onSelect={bos} />],
   ['FileX JBoss sürümü', () => <FilexJboss app="APP" onSubmit={bos} />],
-  ['FileX sunucu seçimi', () => <FilexHosts app="APP" jbossVersions={['7']} onSubmit={bos} />],
+  ['FileX sunucu seçimi', () => <FilexHosts app="APP" jbossVersions={['7']} onSubmit={bos} />]
 ];
 
 describe('Liste API hatasi: adim cokmez, mesaj gorunur', () => {
@@ -77,7 +77,7 @@ describe('Liste API hatasi: adim cokmez, mesaj gorunur', () => {
 describe('Uygulama arama: "okunamadi" ile "sonuc yok" ayri', () => {
   it.each([
     ['Telnet', () => <TelnetAppSearch onSelect={bos} />],
-    ['FileX', () => <FilexAppSearch onSelect={bos} />],
+    ['FileX', () => <FilexAppSearch onSelect={bos} />]
   ] as [string, () => React.ReactElement][])('LU4 %s', async (_ad, bilesen) => {
     yanit = json(500, { ok: false, message: 'Sunucu hatası' });
     const { unmount } = render(bilesen());
@@ -104,17 +104,17 @@ describe('Istemciler hata olarak HAM GOVDEYI firlatmaz', () => {
     ['ansibleApi.servers', () => ansibleApi.servers()],
     ['ansibleApi.recentJobs', () => ansibleApi.recentJobs()],
     ['playbookRegistryApi.list', () => playbookRegistryApi.list()],
-    ['roleApi.list', () => roleApi.list()],
+    ['roleApi.list', () => roleApi.list()]
   ] as [string, () => Promise<unknown>][])(
     'LU5 %s: mesaj sunucunun cumlesidir',
     async (_ad, cagir) => {
       yanit = json(500, { ok: false, message: 'Veritabanına ulaşılamadı.' });
       const hata = await cagir().then(
         () => null,
-        (e: Error) => e,
+        (e: Error) => e
       );
       expect(hata, 'basarisiz yanitta reddetmedi').toBeInstanceOf(Error);
       expect(hata?.message).toBe('Veritabanına ulaşılamadı.');
-    },
+    }
   );
 });

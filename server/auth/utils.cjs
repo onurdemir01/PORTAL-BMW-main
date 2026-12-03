@@ -1,7 +1,9 @@
 'use strict';
 
 function normalizeUsername(username) {
-  if (!username) return '';
+  if (!username) {
+    return '';
+  }
   return String(username).trim().toLowerCase().replace(/@.*/, '');
 }
 
@@ -16,10 +18,16 @@ function normalizeUsername(username) {
 // uretilerek Admin/User kimlik taklidi yapilamaz (secret tek basina yeterli olmaz).
 function trustedHeaderUser(req) {
   const secret = process.env.PORTAL_TRUSTED_HEADER_SECRET;
-  if (!secret) return null;
-  if (req.headers['x-portal-auth-secret'] !== secret) return null;
+  if (!secret) {
+    return null;
+  }
+  if (req.headers['x-portal-auth-secret'] !== secret) {
+    return null;
+  }
   const username = req.headers['x-portal-user'];
-  if (!username) return null;
+  if (!username) {
+    return null;
+  }
   const allowlist = String(process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS || '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
@@ -30,7 +38,7 @@ function trustedHeaderUser(req) {
   return {
     username,
     role: req.headers['x-portal-role'] === 'Admin' ? 'Admin' : 'User',
-    authSource: 'header',
+    authSource: 'header'
   };
 }
 
@@ -43,7 +51,9 @@ function trustedHeaderUser(req) {
 // require ediyordu (yapisal dongu; bugun zararsizdi ama gelecekte require sirasi degisirse
 // yari-yuklenmis modul donebilirdi). Bu dosya HICBIR auth alt-moduluna bagimli degildir.
 function getRequestUser(req) {
-  if (req.session?.user) return req.session.user;
+  if (req.session?.user) {
+    return req.session.user;
+  }
   const hdr = trustedHeaderUser(req);
   if (hdr) {
     req.user = hdr;
@@ -98,5 +108,5 @@ module.exports = {
   getRequestUser,
   getRequestRole,
   oturumYok,
-  SESSION_HEADER,
+  SESSION_HEADER
 };

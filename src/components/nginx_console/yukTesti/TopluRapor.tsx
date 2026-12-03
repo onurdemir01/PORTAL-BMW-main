@@ -22,7 +22,7 @@ import {
   kolonSecimiOku,
   kolonSecimiYaz,
   raporHizlari,
-  urlDurumuOku,
+  urlDurumuOku
 } from './topluRaporOrtak';
 
 export default function TopluRapor() {
@@ -46,18 +46,24 @@ export default function TopluRapor() {
       setYukleniyor(true);
       try {
         const r = await nginxLoadtestApi.rapor(kuyruk != null ? { kuyruk } : { kosular });
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setVeri(r);
         setHata('');
       } catch (e) {
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setVeri(null);
         setHata(hataMetni(e));
       } finally {
-        if (alive()) setYukleniyor(false);
+        if (alive()) {
+          setYukleniyor(false);
+        }
       }
     },
-    [anahtar, tazele],
+    [anahtar, tazele]
   );
 
   const setSecili = (l: string[]) => {
@@ -67,7 +73,7 @@ export default function TopluRapor() {
   const hizlar = useMemo(() => raporHizlari(veri?.satirlar ?? []), [veri]);
   const satirlar = useMemo(
     () => (veri?.satirlar ?? []).filter((s) => !hiz || s.hiz === Number(hiz)),
-    [veri, hiz],
+    [veri, hiz]
   );
   const kolonlar = RAPOR_KOLONLARI.filter((k) => secili.includes(k.id));
   const kosuSayisi = new Set((veri?.satirlar ?? []).map((s) => s.kosuNo)).size;
@@ -165,7 +171,7 @@ export default function TopluRapor() {
                       disabled={i === 0}
                       onChange={(e) =>
                         setSecili(
-                          e.target.checked ? [...secili, k.id] : secili.filter((x) => x !== k.id),
+                          e.target.checked ? [...secili, k.id] : secili.filter((x) => x !== k.id)
                         )
                       }
                     />
@@ -236,7 +242,7 @@ export default function TopluRapor() {
                       style={{
                         ...TH_STIL,
                         background: 'var(--bg-elevated)',
-                        borderColor: 'var(--border-subtle)',
+                        borderColor: 'var(--border-subtle)'
                       }}
                     >
                       {k.ad}
@@ -258,7 +264,7 @@ export default function TopluRapor() {
                           className={`border-b px-2.5 py-1.5 ${k.sayisal ? 'text-right tabular-nums' : ''} ${uzun ? 'max-w-[22rem] truncate' : 'whitespace-nowrap'} ${i === 0 ? 'sticky left-0 z-[5] font-mono font-semibold' : ''}`}
                           style={{
                             borderColor: 'var(--border-subtle)',
-                            ...(i === 0 ? { background: 'var(--bg-surface)' } : {}),
+                            ...(i === 0 ? { background: 'var(--bg-surface)' } : {})
                           }}
                         >
                           {m}

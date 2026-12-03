@@ -30,7 +30,7 @@ const tamPkg = () => {
 const pkg = tamPkg();
 const declared = new Set([
   ...Object.keys(pkg.dependencies || {}),
-  ...Object.keys(pkg.devDependencies || {}),
+  ...Object.keys(pkg.devDependencies || {})
 ]);
 
 // Node'un kendi modulleri bildirilmez. `node:` onekli olanlar zaten ayirt edilebilir;
@@ -57,15 +57,20 @@ const BUILTINS = new Set([
   'url',
   'util',
   'worker_threads',
-  'zlib',
+  'zlib'
 ]);
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'node_modules') continue;
+    if (e.name === 'node_modules') {
+      continue;
+    }
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
-    else if (/\.(cjs|mjs|js)$/.test(e.name)) out.push(p);
+    if (e.isDirectory()) {
+      walk(p, out);
+    } else if (/\.(cjs|mjs|js)$/.test(e.name)) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -73,7 +78,9 @@ function walk(dir, out = []) {
 // `require('paket')` / `require('paket/alt/yol')` → paket adi. Kapsam ('@scope/ad')
 // iki parcali okunur. Goreli yollar (`./`, `../`) ve `node:` onekliler atlanir.
 function packageNameOf(spec) {
-  if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('node:')) return null;
+  if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('node:')) {
+    return null;
+  }
   const parts = spec.split('/');
   return spec.startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0];
 }
@@ -89,14 +96,18 @@ test('DEP1 `server/` altinda require edilen her paket package.json`da BILDIRILMI
       .join('\n');
     for (const m of code.matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)/g)) {
       const name = packageNameOf(m[1]);
-      if (!name || BUILTINS.has(name) || declared.has(name)) continue;
-      if (!missing.has(name)) missing.set(name, new Set());
+      if (!name || BUILTINS.has(name) || declared.has(name)) {
+        continue;
+      }
+      if (!missing.has(name)) {
+        missing.set(name, new Set());
+      }
       missing.get(name).add(path.relative(ROOT, file));
     }
   }
 
   const lines = [...missing.entries()].map(
-    ([name, files]) => `${name} → ${[...files].slice(0, 3).join(', ')}`,
+    ([name, files]) => `${name} → ${[...files].slice(0, 3).join(', ')}`
   );
   assert.deepEqual(
     lines,
@@ -104,7 +115,7 @@ test('DEP1 `server/` altinda require edilen her paket package.json`da BILDIRILMI
     'Bu paketler require ediliyor ama package.json`da BILDIRILMEMIS.\n' +
       'Baska bir bagimliligin hoist etmesiyle cozuluyorlar: `npm ci` gecer, sunucu\n' +
       'ACILISTA duser. Cozum: package.json dependencies`e ekleyip lock`u esitlemek.\n' +
-      lines.join('\n'),
+      lines.join('\n')
   );
 });
 
@@ -121,7 +132,7 @@ test('DEP2 lock dosyasi package.json ile AYNI kok bagimliliklari tasiyor', () =>
       for (const [name, range] of Object.entries(p[alan] || {})) {
         if (lockDeps[name] !== range) {
           drift.push(
-            `${dizin || '(kok)'} ${name}: package.json=${range} lock=${lockDeps[name] ?? '(yok)'}`,
+            `${dizin || '(kok)'} ${name}: package.json=${range} lock=${lockDeps[name] ?? '(yok)'}`
           );
         }
       }
@@ -130,7 +141,7 @@ test('DEP2 lock dosyasi package.json ile AYNI kok bagimliliklari tasiyor', () =>
   assert.deepEqual(
     drift,
     [],
-    `lock dosyasi esitlenmemis (npm install gerekli):\n${drift.join('\n')}`,
+    `lock dosyasi esitlenmemis (npm install gerekli):\n${drift.join('\n')}`
   );
 });
 
@@ -139,13 +150,13 @@ test('DEP3 `express-rate-limit` bildirimi DURUYOR (gerileme bekcisi)', () => {
   // etmedi: paket baska bir bagimliligin altindan geldigi icin her sey calisiyordu.
   assert.ok(
     declared.has('express-rate-limit'),
-    'express-rate-limit yeniden bildirilmemis — sunucu hoisting sansina bagli',
+    'express-rate-limit yeniden bildirilmemis — sunucu hoisting sansina bagli'
   );
   const svc = fs.readFileSync(path.join(ROOT, 'server', 'service.cjs'), 'utf8');
   assert.match(
     svc,
     /require\(["']express-rate-limit["']\)/,
-    'kullanim kayboldu — bekci artik anlamsiz',
+    'kullanim kayboldu — bekci artik anlamsiz'
   );
 });
 
@@ -165,7 +176,7 @@ test('DEP4 React tip paketleri ACIKCA bildirilmis', () => {
   for (const name of ['@types/react', '@types/react-dom']) {
     assert.ok(
       declared[name],
-      `${name} bildirilmemis — tip cozumu baska bir paketin hoist'ine bagli kalir`,
+      `${name} bildirilmemis — tip cozumu baska bir paketin hoist'ine bagli kalir`
     );
   }
 });
@@ -181,7 +192,7 @@ test('DEP5 React tip paketleri React ile AYNI ana surumde', () => {
   assert.equal(
     major(pkg.devDependencies['@types/react']),
     major(pkg.dependencies.react),
-    '@types/react ile react ana surumleri ayrismis',
+    '@types/react ile react ana surumleri ayrismis'
   );
 });
 
@@ -192,12 +203,18 @@ test('DEP6 kendi tiplerini getiren pakete AYRI bir @types EKLENMEMIS', () => {
   const declared = { ...pkg.dependencies, ...pkg.devDependencies };
   const offenders = [];
   for (const name of Object.keys(declared)) {
-    if (!name.startsWith('@types/')) continue;
+    if (!name.startsWith('@types/')) {
+      continue;
+    }
     const target = name.slice('@types/'.length).replace(/^([^_]+)__(.+)$/, '@$1/$2');
     const targetPkg = path.join(ROOT, 'node_modules', target, 'package.json');
-    if (!fs.existsSync(targetPkg)) continue;
+    if (!fs.existsSync(targetPkg)) {
+      continue;
+    }
     const meta = JSON.parse(fs.readFileSync(targetPkg, 'utf8'));
-    if (meta.types || meta.typings) offenders.push(`${name} (${target} kendi tiplerini getiriyor)`);
+    if (meta.types || meta.typings) {
+      offenders.push(`${name} (${target} kendi tiplerini getiriyor)`);
+    }
   }
   assert.deepEqual(offenders, [], `Gereksiz @types paketi:\n${offenders.join('\n')}`);
 });

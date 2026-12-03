@@ -17,6 +17,7 @@ import { AuthContext } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import Masthead from '@/components/layout/Masthead';
 import { prefsApi } from '@/api/prefsApi';
+import { esnek } from '../../server/__tests__/fixtures/kod-deseni.cjs';
 
 const KOK = path.resolve(__dirname, '..', '..');
 const oku = (p: string) => fs.readFileSync(path.join(KOK, p), 'utf8');
@@ -35,13 +36,14 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (_url: string, init?: RequestInit) => {
-      if (init?.method === 'PUT')
+      if (init?.method === 'PUT') {
         yazilan.push(JSON.parse(String(init.body)).prefs || JSON.parse(String(init.body)));
+      }
       return new Response(JSON.stringify({ ok: true, prefs: sunucuPrefs }), {
         status: 200,
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json' }
       });
-    }),
+    })
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -53,7 +55,7 @@ const ciz = () =>
         {
           user: { username: 'ayse', displayName: 'Ayşe', role: 'User' },
           logout: vi.fn(),
-          canViewPage: () => true,
+          canViewPage: () => true
         } as never
       }
     >
@@ -62,7 +64,7 @@ const ciz = () =>
           <Masthead onToggleNav={() => {}} />
         </MemoryRouter>
       </ThemeProvider>
-    </AuthContext.Provider>,
+    </AuthContext.Provider>
   );
 
 describe('Renk körü modu', () => {
@@ -77,13 +79,13 @@ describe('Renk körü modu', () => {
     expect(d.getAttribute('aria-label')).toBe('Renk körü modunu kapat');
     expect(localStorage.getItem('bmw-renk')).toBe('cvd');
     await waitFor(() =>
-      expect(yazilan.some((p) => JSON.stringify(p).includes('"bmw-renk":"cvd"'))).toBe(true),
+      expect(yazilan.some((p) => JSON.stringify(p).includes('"bmw-renk":"cvd"'))).toBe(true)
     );
     fireEvent.click(d);
     expect(document.documentElement.hasAttribute('data-renk')).toBe(false);
     expect(localStorage.getItem('bmw-renk')).toBe('yok');
     await waitFor(() =>
-      expect(yazilan.some((p) => JSON.stringify(p).includes('"bmw-renk":"yok"'))).toBe(true),
+      expect(yazilan.some((p) => JSON.stringify(p).includes('"bmw-renk":"yok"'))).toBe(true)
     );
   });
 
@@ -111,38 +113,47 @@ describe('Renk körü modu', () => {
       for (const g of fs.readdirSync(d, { withFileTypes: true })) {
         const p = path.join(d, g.name);
         if (g.isDirectory()) {
-          if (g.name !== '__tests__' && g.name !== 'node_modules') gez(p);
+          if (g.name !== '__tests__' && g.name !== 'node_modules') {
+            gez(p);
+          }
         } else if (/\.(tsx|ts)$/.test(g.name)) {
           for (const m of fs
             .readFileSync(p, 'utf8')
-            .matchAll(/\b[a-z]+-(red|green|emerald)-(\d{2,3})\b/g))
+            .matchAll(/\b[a-z]+-(red|green|emerald)-(\d{2,3})\b/g)) {
             kullanilan.add(`${m[1]}-${m[2]}`);
+          }
         }
       }
     };
     gez(path.join(KOK, 'src'));
     expect(kullanilan.size).toBeGreaterThan(5);
-    for (const k of kullanilan)
+    for (const k of kullanilan) {
       expect(acik, `--color-${k} modda tanımlı değil`).toMatch(
-        new RegExp(`--color-${k}:\\s*oklch\\(`),
+        new RegExp(`--color-${k}:\\s*oklch\\(`)
       );
+    }
     // kırmızılar turuncu tonuna (hue 36-76), yeşiller gök mavisine (hue 230-244) döner
-    for (const m of acik.matchAll(/--color-red-\d+:\s*oklch\([^ ]+ [^ ]+ ([\d.]+)\)/g))
+    for (const m of acik.matchAll(/--color-red-\d+:\s*oklch\([^ ]+ [^ ]+ ([\d.]+)\)/g)) {
       expect(Number(m[1])).toBeLessThan(80);
-    for (const m of acik.matchAll(/--color-(green|emerald)-\d+:\s*oklch\([^ ]+ [^ ]+ ([\d.]+)\)/g))
+    }
+    for (const m of acik.matchAll(
+      /--color-(green|emerald)-\d+:\s*oklch\([^ ]+ [^ ]+ ([\d.]+)\)/g
+    )) {
       expect(Number(m[2])).toBeGreaterThan(225);
+    }
     for (const t of [
       '--status-danger:',
       '--status-danger-bg:',
       '--status-success:',
       '--status-success-bg:',
-      '--status-danger-text:',
+      '--status-danger-text:'
     ]) {
       expect(acik).toContain(t);
       expect(koyu).toContain(t);
     }
-    for (const t of ['--solid-danger:', '--solid-success:', '--nokta-ok:', '--nokta-hata:'])
+    for (const t of ['--solid-danger:', '--solid-success:', '--nokta-ok:', '--nokta-hata:']) {
       expect(acik).toContain(t);
+    }
     // normal görünüm: :root'taki eski değerler duruyor
     expect(css).toMatch(/--status-danger:\s+#b1380b;/);
     expect(css).toMatch(/--status-success:\s+#3d7317;/);
@@ -159,6 +170,6 @@ describe('Renk körü modu', () => {
     expect(html).toContain('document.documentElement.setAttribute("data-renk", "cvd")');
     const srv = oku('server/spa-sunum.cjs');
     expect(srv).toContain("renk: prefs['bmw-renk'] === 'cvd' ? 'cvd' : null");
-    expect(srv).toMatch(/if \((?:p && p\.renk|p\?\.renk) === 'cvd'\) boot\.renk = 'cvd';/);
+    expect(srv).toMatch(esnek(/if \((?:p && p\.renk|p\?\.renk) === 'cvd'\) boot\.renk = 'cvd';/));
   });
 });

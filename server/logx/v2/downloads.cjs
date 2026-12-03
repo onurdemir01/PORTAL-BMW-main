@@ -20,7 +20,7 @@ async function issueDownloadToken({
   stagedPath,
   filename,
   sizeBytes,
-  isFallback,
+  isFallback
 }) {
   const token = crypto.randomBytes(32).toString('hex');
   // size_bytes BIGINT sutunudur; playbook set_stats ham/Jinja string (or. "0", bir dict
@@ -40,8 +40,8 @@ async function issueDownloadToken({
       filename,
       safeSize,
       isFallback ? 1 : 0,
-      DOWNLOAD_TTL_MINUTES,
-    ],
+      DOWNLOAD_TTL_MINUTES
+    ]
   );
   return { token, expiresInMinutes: DOWNLOAD_TTL_MINUTES };
 }
@@ -56,14 +56,14 @@ async function getDownloadByToken(token) {
 async function getLatestDownloadForRequest(requestId) {
   const { rows } = await db.query(
     `SELECT TOP 1 token, filename, size_bytes, expires_at FROM logx_v2_downloads WHERE request_id = $1 ORDER BY id DESC`,
-    [requestId],
+    [requestId]
   );
   return rows[0]
     ? {
         token: rows[0].token,
         filename: rows[0].filename,
         sizeBytes: rows[0].size_bytes,
-        expiresAt: rows[0].expires_at,
+        expiresAt: rows[0].expires_at
       }
     : null;
 }
@@ -79,13 +79,15 @@ async function listDownloadsForRequest(requestId) {
     `SELECT token, filename, size_bytes, expires_at, staged_path, is_fallback
      FROM logx_v2_downloads
      WHERE request_id = $1 AND expires_at > GETUTCDATE() ORDER BY id DESC`,
-    [requestId],
+    [requestId]
   );
   const seen = new Set();
   const out = [];
   for (const r of rows) {
     const key = r.staged_path || r.filename || r.token;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     out.push({
       token: r.token,
@@ -95,7 +97,7 @@ async function listDownloadsForRequest(requestId) {
       // Arsiv PAYLASIMLI staging yerine kaynak host'un YEREL yedek dizinine dustuyse
       // portal onu goremeyebilir; indirme ekrani bunu onceden soylesin (eskiden kullanici
       // ancak indirmeye basinca 404 goruyordu).
-      isFallback: r.is_fallback === true || r.is_fallback === 1,
+      isFallback: r.is_fallback === true || r.is_fallback === 1
     });
   }
   return out;
@@ -107,7 +109,7 @@ async function listDownloadsForRequest(requestId) {
 async function listTokenizedPaths(requestId) {
   const { rows } = await db.query(
     `SELECT staged_path FROM logx_v2_downloads WHERE request_id = $1`,
-    [requestId],
+    [requestId]
   );
   return new Set(rows.map((r) => r.staged_path).filter(Boolean));
 }
@@ -134,15 +136,17 @@ function remoteFallbackDir() {
 /** Is baslatmadan once: uzak yedek dizini ayarli ve mutlak mi? Degilse 503 + acik ileti. */
 function uzakFallbackDiziniZorunlu() {
   const dizin = remoteFallbackDir();
-  if (dizin.startsWith('/') && dizin.length > 1) return dizin;
+  if (dizin.startsWith('/') && dizin.length > 1) {
+    return dizin;
+  }
   throw Object.assign(
     new Error(
       dizin
         ? `LOGX_STAGING_FALLBACK_DIR mutlak bir yol olmali ('/' ile baslar); verilen: '${dizin}'.`
         : 'LogX yedek teslim dizini ayarli degil (LOGX_STAGING_FALLBACK_DIR). Admin > Sistem > ' +
-            "Ortam degiskenlerinden ya da .env'den uzak hostta yazilabilir mutlak bir dizin verin.",
+            "Ortam degiskenlerinden ya da .env'den uzak hostta yazilabilir mutlak bir dizin verin."
     ),
-    { status: 503, code: 'logx_fallback_dir_unset' },
+    { status: 503, code: 'logx_fallback_dir_unset' }
   );
 }
 function localFallbackDir() {
@@ -159,7 +163,9 @@ async function handleDownloadRoute(req, res) {
   }
 
   const row = await getDownloadByToken(token).catch(() => null);
-  if (!row) return res.status(404).json({ ok: false, message: 'İndirme bulunamadı.' });
+  if (!row) {
+    return res.status(404).json({ ok: false, message: 'İndirme bulunamadı.' });
+  }
 
   const now = new Date();
   if (new Date(row.expires_at) < now) {
@@ -183,7 +189,7 @@ async function handleDownloadRoute(req, res) {
     console.warn(
       `[LogXv2] Indirme basarisiz — arsiv bulunamadi. staged_path="${row.staged_path}", ` +
         `filename="${row.filename}", aranan kokler=[${stagingRoots().join(', ')}]. Playbook arsivi ` +
-        `PAYLASILAN NFS staging dizinine yazmali; kaynak host NFS'e erisemiyorsa portal host'una fetch edilmeli.`,
+        `PAYLASILAN NFS staging dizinine yazmali; kaynak host NFS'e erisemiyorsa portal host'una fetch edilmeli.`
     );
     audit
       .log({
@@ -191,19 +197,19 @@ async function handleDownloadRoute(req, res) {
         role: currentRole,
         action: 'v2_download',
         result: 'not_found',
-        detail: `filename=${row.filename} token_prefix=${token.slice(0, 8)}`,
+        detail: `filename=${row.filename} token_prefix=${token.slice(0, 8)}`
       })
       .catch(() => {});
     return res.status(404).json({
       ok: false,
       message:
-        "Log arşivi portal sunucusunda bulunamadı. Genelde staging dizini (NFS) portal ile paylaşılmıyordur ya da temizlenmiştir. Lütfen tekrar deneyin veya yöneticinize staging mount'unu kontrol ettirin.",
+        "Log arşivi portal sunucusunda bulunamadı. Genelde staging dizini (NFS) portal ile paylaşılmıyordur ya da temizlenmiştir. Lütfen tekrar deneyin veya yöneticinize staging mount'unu kontrol ettirin."
     });
   }
 
   await db.query(
     `UPDATE logx_v2_downloads SET consumed_count = consumed_count + 1 WHERE token = $1`,
-    [token],
+    [token]
   );
   // Indirme TUKETIMI denetim kaydi (token issuance zaten finalizeIfNeeded'de loglaniyor; bu,
   // dosyanin gercekten kim tarafindan indirildigini hash-zincirli audit'e ekler).
@@ -213,7 +219,7 @@ async function handleDownloadRoute(req, res) {
       role: currentRole,
       action: 'v2_download',
       result: 'ok',
-      detail: `filename=${row.filename} token_prefix=${token.slice(0, 8)}`,
+      detail: `filename=${row.filename} token_prefix=${token.slice(0, 8)}`
     })
     .catch(() => {});
 
@@ -233,7 +239,7 @@ function stagingRoots() {
     // portalin kendi diskine yazildiysa) — ikisi de taranir. Ayarsiz uzak dizin kok OLMAZ:
     // path.resolve('') calisma dizinini dondururdu ve her dosya "staging altinda" sayilirdi.
     remoteFallbackDir(),
-    localFallbackDir(),
+    localFallbackDir()
   ]
     .filter(Boolean)
     .map((r) => path.resolve(r));
@@ -269,11 +275,15 @@ function resolveStagedFile({ stagedPath, filename }) {
   // 2) Portalin kendi staging koklerinde filename ile ara (mount yolu/isim uyusmazligina dayanikli).
   const base = filename ? path.basename(String(filename)) : '';
   if (base) {
-    for (const root of stagingRoots()) candidates.push(path.join(root, base));
+    for (const root of stagingRoots()) {
+      candidates.push(path.join(root, base));
+    }
   }
   for (const c of candidates) {
     try {
-      if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
+      if (fs.existsSync(c) && fs.statSync(c).isFile()) {
+        return c;
+      }
     } catch {
       /* erisim hatasi → siradaki aday */
     }
@@ -282,7 +292,9 @@ function resolveStagedFile({ stagedPath, filename }) {
 }
 
 async function deleteStagedFile(stagedPath) {
-  if (!stagedPath || !isUnderStagingRoot(stagedPath)) return;
+  if (!stagedPath || !isUnderStagingRoot(stagedPath)) {
+    return;
+  }
   await fs.promises.unlink(stagedPath).catch(() => {
     /* zaten silinmis olabilir */
   });
@@ -298,7 +310,7 @@ async function cleanupExpiredDownloads() {
   // kaybolmaz — temizlik 5 dakikada bir kosuyor, bir sonraki tur devam eder.
   const { rows } = await db.query(
     `SELECT TOP (${CLEANUP_BATCH}) token, staged_path FROM logx_v2_downloads
-      WHERE expires_at < GETUTCDATE()`,
+      WHERE expires_at < GETUTCDATE()`
   );
   for (const row of rows) {
     await deleteStagedFile(row.staged_path);
@@ -316,7 +328,7 @@ async function cleanupExpiredDownloads() {
   for (const parca of chunk(tokens)) {
     await db.query(
       `DELETE FROM logx_v2_downloads WHERE token IN (${parca.map((_, i) => '$' + (i + 1)).join(',')})`,
-      parca,
+      parca
     );
   }
   return rows.length;
@@ -336,5 +348,5 @@ module.exports = {
   listTokenizedPaths,
   remoteFallbackDir,
   uzakFallbackDiziniZorunlu,
-  localFallbackDir,
+  localFallbackDir
 };

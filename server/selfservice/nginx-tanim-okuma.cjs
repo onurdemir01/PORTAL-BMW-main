@@ -31,8 +31,11 @@ function yerelOkumaOf(detail) {
 
 /** Gonderilen degiskenlerde eylem read mi (alan adi ve deger harf duyarsiz). */
 function eylemReadMi(vars) {
-  for (const [k, v] of Object.entries(vars || {}))
-    if (EYLEM_ALANLARI.includes(T(k).toLowerCase()) && T(v).toLowerCase() === 'read') return true;
+  for (const [k, v] of Object.entries(vars || {})) {
+    if (EYLEM_ALANLARI.includes(T(k).toLowerCase()) && T(v).toLowerCase() === 'read') {
+      return true;
+    }
+  }
   return false;
 }
 
@@ -44,8 +47,12 @@ function yerelOkumaMi(detail, vars) {
 function filoHaritasi(groups) {
   const m = new Map();
   for (const g of groups || []) {
-    for (const h of g.oldHosts || []) m.set(U(h), { filo: 'eski', grup: g.id });
-    for (const h of g.newHosts || []) m.set(U(h), { filo: 'yeni', grup: g.id });
+    for (const h of g.oldHosts || []) {
+      m.set(U(h), { filo: 'eski', grup: g.id });
+    }
+    for (const h of g.newHosts || []) {
+      m.set(U(h), { filo: 'yeni', grup: g.id });
+    }
   }
   return m;
 }
@@ -59,22 +66,36 @@ function opsiyonelKolonEksikMi(err) {
   const kayitlar = [];
   while (bekleyen.length) {
     const hata = bekleyen.pop();
-    if (!hata || (typeof hata !== 'object' && typeof hata !== 'function') || gorulen.has(hata))
+    if (!hata || (typeof hata !== 'object' && typeof hata !== 'function') || gorulen.has(hata)) {
       continue;
+    }
     gorulen.add(hata);
     kayitlar.push(hata);
-    if (hata.originalError) bekleyen.push(hata.originalError);
-    if (hata.info) bekleyen.push(hata.info);
-    if (hata.cause) bekleyen.push(hata.cause);
-    if (Array.isArray(hata.precedingErrors)) bekleyen.push(...hata.precedingErrors);
+    if (hata.originalError) {
+      bekleyen.push(hata.originalError);
+    }
+    if (hata.info) {
+      bekleyen.push(hata.info);
+    }
+    if (hata.cause) {
+      bekleyen.push(hata.cause);
+    }
+    if (Array.isArray(hata.precedingErrors)) {
+      bekleyen.push(...hata.precedingErrors);
+    }
   }
   // Bir hata zincirindeki baglanti / yetki / baska SQL hatasi, 207 kaydiyla maskelenemez.
-  if (kayitlar.some((hata) => U(hata.code) && U(hata.code) !== 'EREQUEST')) return false;
-  if (kayitlar.some((hata) => Number.isFinite(Number(hata.number)) && Number(hata.number) !== 207))
+  if (kayitlar.some((hata) => U(hata.code) && U(hata.code) !== 'EREQUEST')) {
     return false;
+  }
+  if (
+    kayitlar.some((hata) => Number.isFinite(Number(hata.number)) && Number(hata.number) !== 207)
+  ) {
+    return false;
+  }
   return kayitlar.some((hata) => {
     const kolonlar = [...T(hata.message).matchAll(/Invalid column name ['"]([^'"]+)['"]/gi)].map(
-      (m) => T(m[1]).toLowerCase(),
+      (m) => T(m[1]).toLowerCase()
     );
     return (
       Number(hata.number) === 207 &&
@@ -100,7 +121,9 @@ function tanimTablosu(rows, { env, service, namespace, application, groups }) {
   let eskiFiloGizli = 0;
   for (const r of rows || []) {
     const loc = T(r.location_path);
-    if (!loc) continue;
+    if (!loc) {
+      continue;
+    }
     const host = U(r.host);
     const f = E === 'PROD' ? (fil.get(host) || { filo: 'bilinmiyor' }).filo : '';
     if (glomoProd && f === 'eski') {
@@ -109,23 +132,32 @@ function tanimTablosu(rows, { env, service, namespace, application, groups }) {
     }
     const app = T(r.application);
     const ns = T(r.namespace);
-    if (nsF && ns.toLowerCase() !== nsF) continue;
-    if (appF && app.toLowerCase() !== appF) continue;
+    if (nsF && ns.toLowerCase() !== nsF) {
+      continue;
+    }
+    if (appF && app.toLowerCase() !== appF) {
+      continue;
+    }
     const proxy = T(r.kind).toLowerCase() === 'proxy';
-    if (!byLoc.has(loc)) byLoc.set(loc, new Map());
+    if (!byLoc.has(loc)) {
+      byLoc.set(loc, new Map());
+    }
     const k = `${app.toLowerCase()}|${ns.toLowerCase()}|${proxy ? T(r.target_url).toLowerCase() : ''}`;
     const m = byLoc.get(loc);
-    if (!m.has(k))
+    if (!m.has(k)) {
       m.set(k, {
         application: app || null,
         namespace: ns || null,
         // eski filo proxy satirinda uygulama adi hedef adresin ilk etiketinden TAHMINDIR
         tahmin: proxy,
         hedef: proxy ? T(r.target_url) || null : null,
-        sunucular: [],
+        sunucular: []
       });
+    }
     const g = m.get(k);
-    if (!g.sunucular.some((x) => x.host === host)) g.sunucular.push({ host, filo: f || null });
+    if (!g.sunucular.some((x) => x.host === host)) {
+      g.sunucular.push({ host, filo: f || null });
+    }
   }
   const satirlar = [...byLoc.entries()]
     .map(([location, m]) => {
@@ -134,7 +166,7 @@ function tanimTablosu(rows, { env, service, namespace, application, groups }) {
         .sort((a, b) => T(a.application).localeCompare(T(b.application)));
       // ayni location'a sunucular arasinda FARKLI uygulama cevap veriyorsa isaretlenir
       const farkli = new Set(
-        cevaplar.map((c) => `${T(c.application).toLowerCase()}|${T(c.namespace).toLowerCase()}`),
+        cevaplar.map((c) => `${T(c.application).toLowerCase()}|${T(c.namespace).toLowerCase()}`)
       );
       return { location, cevaplar, tutarsiz: farkli.size > 1 };
     })
@@ -145,13 +177,15 @@ function tanimTablosu(rows, { env, service, namespace, application, groups }) {
 async function satirlariOku(query, sql, E, S) {
   const params = [
     { name: 'e', type: sql.NVarChar(16), value: E },
-    { name: 's', type: sql.NVarChar(64), value: S },
+    { name: 's', type: sql.NVarChar(64), value: S }
   ];
   const tarihR = await query(
-    `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit`,
+    `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit`
   );
   const tarih = tarihR.recordset?.[0]?.d || null;
-  if (!tarih) return { tarih: null, rows: [] };
+  if (!tarih) {
+    return { tarih: null, rows: [] };
+  }
   const where = `scan_date = @d AND UPPER(env) = @e AND UPPER(service) = @s`;
   const p = [...params, { name: 'd', type: sql.NVarChar(10), value: tarih }];
   // kind / target_url kolonlari DDL'e sonradan geldi; yoksa bunlarsiz okunur.
@@ -159,13 +193,15 @@ async function satirlariOku(query, sql, E, S) {
   try {
     r = await query(
       `SELECT DISTINCT host, location_path, application, namespace, kind, target_url FROM dbo.Nginx_Config_Audit WHERE ${where}`,
-      p,
+      p
     );
   } catch (err) {
-    if (!opsiyonelKolonEksikMi(err)) throw err;
+    if (!opsiyonelKolonEksikMi(err)) {
+      throw err;
+    }
     r = await query(
       `SELECT DISTINCT host, location_path, application, namespace FROM dbo.Nginx_Config_Audit WHERE ${where}`,
-      p,
+      p
     );
   }
   return { tarih, rows: r.recordset || [] };
@@ -175,9 +211,12 @@ async function satirlariOku(query, sql, E, S) {
 async function nginxTanimlari({ env, service, namespace, application }, deps = {}) {
   const E = U(env);
   const S = U(service);
-  if (!E || !S) return { ok: false, status: 400, message: 'Ortam ve servis seçilmeli.' };
-  if (!/^[A-Z0-9_-]{1,16}$/.test(E) || !/^[A-Z0-9_.-]{1,64}$/.test(S))
+  if (!E || !S) {
+    return { ok: false, status: 400, message: 'Ortam ve servis seçilmeli.' };
+  }
+  if (!/^[A-Z0-9_-]{1,16}$/.test(E) || !/^[A-Z0-9_.-]{1,64}$/.test(S)) {
     return { ok: false, status: 400, message: 'Geçersiz ortam ya da servis.' };
+  }
   const { query, sql } = deps.mssql || require('../inventory/mssql.cjs');
   const groups = deps.groups || require('../audit/nginx-migration.cjs').migrationGroups();
   let okunan;
@@ -190,18 +229,19 @@ async function nginxTanimlari({ env, service, namespace, application }, deps = {
       sebep: `Tanım taraması okunamadı: ${err.message}`,
       env: E,
       service: S,
-      satirlar: [],
+      satirlar: []
     };
   }
-  if (!okunan.tarih)
+  if (!okunan.tarih) {
     return {
       ok: true,
       durum: 'olculemedi',
       sebep: 'Tanım taraması (Nginx_Config_Audit) henüz hiç koşmadı.',
       env: E,
       service: S,
-      satirlar: [],
+      satirlar: []
     };
+  }
   const t = tanimTablosu(okunan.rows, { env: E, service: S, namespace, application, groups });
   return {
     ok: true,
@@ -212,7 +252,7 @@ async function nginxTanimlari({ env, service, namespace, application }, deps = {
     satirlar: t.satirlar,
     eskiFiloGizli: t.eskiFiloGizli,
     glomoProd: t.glomoProd,
-    filtre: { namespace: T(namespace) || null, application: T(application) || null },
+    filtre: { namespace: T(namespace) || null, application: T(application) || null }
   };
 }
 
@@ -222,5 +262,5 @@ module.exports = {
   eylemReadMi,
   tanimTablosu,
   nginxTanimlari,
-  PLAYBOOK_RE,
+  PLAYBOOK_RE
 };

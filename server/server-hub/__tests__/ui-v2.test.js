@@ -62,7 +62,7 @@ function tsYukle() {
     return require('typescript');
   } catch (e) {
     throw new Error(
-      'typescript paketi yuklenemedi - UI davranis bekcisi KOSAMADI (yesil sayilmaz): ' + e.message,
+      'typescript paketi yuklenemedi - UI davranis bekcisi KOSAMADI (yesil sayilmaz): ' + e.message
     );
   }
 }
@@ -73,8 +73,12 @@ function sahteModul() {
   const hedef = function () {};
   const p = new Proxy(hedef, {
     get(_t, k) {
-      if (k === '__esModule') return true;
-      if (k === Symbol.toPrimitive) return () => '';
+      if (k === '__esModule') {
+        return true;
+      }
+      if (k === Symbol.toPrimitive) {
+        return () => '';
+      }
       return p;
     },
     apply() {
@@ -82,7 +86,7 @@ function sahteModul() {
     },
     construct() {
       return p;
-    },
+    }
   });
   return p;
 }
@@ -100,8 +104,8 @@ function yukle(dosya, kaynak, adlar) {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2020,
       jsx: ts.JsxEmit.ReactJSX,
-      esModuleInterop: true,
-    },
+      esModuleInterop: true
+    }
   }).outputText;
   const ek =
     '\n;module.exports.__yardimcilar = {' +
@@ -152,7 +156,7 @@ const P = yukle(PAGE_PATH, PAGE_RAW, [
   'ALT_SINIR_ACIKLAMA',
   'TRAFIK_SEBEP_ETIKET',
   'vhostTrafikAciklamasi',
-  'autoStartDugmesi',
+  'autoStartDugmesi'
 ]);
 const R = yukle(RT_PATH, RT_RAW, [
   'hubDurumu',
@@ -161,7 +165,7 @@ const R = yukle(RT_PATH, RT_RAW, [
   'HubHucresi',
   'stopHubDurumu',
   'stopHubUyarisi',
-  'StopHubUyari',
+  'StopHubUyari'
 ]);
 
 /**
@@ -196,7 +200,9 @@ const katla = (s) =>
 function metinleri(dugum) {
   const out = [];
   const gez = (x) => {
-    if (x == null || typeof x === 'boolean') return;
+    if (x == null || typeof x === 'boolean') {
+      return;
+    }
     if (typeof x === 'string' || typeof x === 'number') {
       out.push(String(x));
       return;
@@ -205,7 +211,9 @@ function metinleri(dugum) {
       x.forEach(gez);
       return;
     }
-    if (typeof x === 'object' && x.props) gez(x.props.children);
+    if (typeof x === 'object' && x.props) {
+      gez(x.props.children);
+    }
   };
   gez(dugum);
   return out.join('');
@@ -216,12 +224,19 @@ const GIZLI_STIL = /display: ?'none'|visibility: ?'hidden'|opacity: ?0(?![.\d])/
 function gorunurlukSorunlari(el) {
   const p = (el && el.props) || {};
   const s = [];
-  if (p.hidden) s.push('hidden');
-  if (p['aria-hidden'] && String(p['aria-hidden']) !== 'false') s.push('aria-hidden');
-  if (GIZLI_SINIF.test(` ${p.className || ''} `)) s.push(`className '${p.className}'`);
+  if (p.hidden) {
+    s.push('hidden');
+  }
+  if (p['aria-hidden'] && String(p['aria-hidden']) !== 'false') {
+    s.push('aria-hidden');
+  }
+  if (GIZLI_SINIF.test(` ${p.className || ''} `)) {
+    s.push(`className '${p.className}'`);
+  }
   const st = p.style || {};
-  if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === 0)
+  if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === 0) {
     s.push(`style ${JSON.stringify(st)}`);
+  }
   return s;
 }
 
@@ -237,8 +252,8 @@ function kaynakAgaci(raw, dosya) {
         raw,
         ts.ScriptTarget.ES2020,
         true,
-        ts.ScriptKind.TSX,
-      ),
+        ts.ScriptKind.TSX
+      )
     );
   }
   return _agaclar.get(raw);
@@ -255,13 +270,23 @@ const dugumMetni = (sf, n) => normalize(n.getText(sf));
 function gizlilik(ts, sf, attrs) {
   const out = [];
   for (const a of attrs.properties) {
-    if (!ts.isJsxAttribute(a)) continue;
+    if (!ts.isJsxAttribute(a)) {
+      continue;
+    }
     const ad = a.name.getText(sf);
     const d = a.initializer ? dugumMetni(sf, a.initializer) : '{true}';
-    if (ad === 'hidden' && d !== '{false}') out.push(`hidden=${d}`);
-    if (ad === 'aria-hidden' && !/false/.test(d)) out.push(`aria-hidden=${d}`);
-    if (ad === 'className' && GIZLI_SINIF.test(d)) out.push(`className=${d}`);
-    if (ad === 'style' && GIZLI_STIL.test(d)) out.push(`style=${d}`);
+    if (ad === 'hidden' && d !== '{false}') {
+      out.push(`hidden=${d}`);
+    }
+    if (ad === 'aria-hidden' && !/false/.test(d)) {
+      out.push(`aria-hidden=${d}`);
+    }
+    if (ad === 'className' && GIZLI_SINIF.test(d)) {
+      out.push(`className=${d}`);
+    }
+    if (ad === 'style' && GIZLI_STIL.test(d)) {
+      out.push(`style=${d}`);
+    }
   }
   return out;
 }
@@ -288,14 +313,20 @@ function yerlesim(raw, dosya, fonksiyon, etiket) {
         if (ts.isJsxAttribute(a)) {
           const ini = a.initializer;
           ozellik[a.name.getText(sf)] = (() => {
-            if (!ini) return true;
+            if (!ini) {
+              return true;
+            }
             if (ts.isJsxExpression(ini)) {
-              if (ini.expression) return dugumMetni(sf, ini.expression);
+              if (ini.expression) {
+                return dugumMetni(sf, ini.expression);
+              }
               return '';
             }
             return dugumMetni(sf, ini);
           })();
-        } else ozellik['...'] = dugumMetni(sf, a);
+        } else {
+          ozellik['...'] = dugumMetni(sf, a);
+        }
       }
       const kosullar = [];
       const gizli = gizlilik(ts, sf, n.attributes);
@@ -308,19 +339,27 @@ function yerlesim(raw, dosya, fonksiyon, etiket) {
         }
         if (ts.isBinaryExpression(p)) {
           const op = p.operatorToken.getText(sf);
-          if (['&&', '||', '??'].includes(op))
+          if (['&&', '||', '??'].includes(op)) {
             kosullar.push(
               p.right === cocuk
                 ? `${dugumMetni(sf, p.left)} ${op}`
-                : `${op} ${dugumMetni(sf, p.right)}`,
+                : `${op} ${dugumMetni(sf, p.right)}`
             );
+          }
         } else if (ts.isConditionalExpression(p)) {
-          if (p.whenTrue === cocuk) kosullar.push(`${dugumMetni(sf, p.condition)} ?`);
-          else if (p.whenFalse === cocuk) kosullar.push(`${dugumMetni(sf, p.condition)} :`);
-        } else if (ts.isIfStatement(p)) kosullar.push(`if (${dugumMetni(sf, p.expression)})`);
-        else if (ts.isFunctionLike(p)) kosullar.push('=>');
-        else if (ts.isJsxElement(p)) {
-          if (p.openingElement.tagName.getText(sf) === 'details') gizli.push('<details> (kapali)');
+          if (p.whenTrue === cocuk) {
+            kosullar.push(`${dugumMetni(sf, p.condition)} ?`);
+          } else if (p.whenFalse === cocuk) {
+            kosullar.push(`${dugumMetni(sf, p.condition)} :`);
+          }
+        } else if (ts.isIfStatement(p)) {
+          kosullar.push(`if (${dugumMetni(sf, p.expression)})`);
+        } else if (ts.isFunctionLike(p)) {
+          kosullar.push('=>');
+        } else if (ts.isJsxElement(p)) {
+          if (p.openingElement.tagName.getText(sf) === 'details') {
+            gizli.push('<details> (kapali)');
+          }
           gizli.push(...gizlilik(ts, sf, p.openingElement.attributes));
         }
       }
@@ -328,7 +367,7 @@ function yerlesim(raw, dosya, fonksiyon, etiket) {
         ozellik,
         kosullar: kosullar.reverse(),
         gizli,
-        anaDonus: !oluKod && ustIfade === son && ts.isReturnStatement(son),
+        anaDonus: !oluKod && ustIfade === son && ts.isReturnStatement(son)
       });
     }
     ts.forEachChild(n, gez);
@@ -342,25 +381,26 @@ function tekYerlesim(raw, dosya, fonksiyon, etiket, { kosullar = [], ozellik = {
   assert.equal(
     y.length,
     1,
-    `${fonksiyon}: <${etiket}> ${y.length} kez basiliyor (1 bekleniyor) - gosterilmiyor ya da cift`,
+    `${fonksiyon}: <${etiket}> ${y.length} kez basiliyor (1 bekleniyor) - gosterilmiyor ya da cift`
   );
   const [e] = y;
   assert.deepEqual(
     e.kosullar,
     kosullar,
-    `${fonksiyon}: <${etiket}> beklenmeyen kosul altinda: [${e.kosullar.join(' / ')}]`,
+    `${fonksiyon}: <${etiket}> beklenmeyen kosul altinda: [${e.kosullar.join(' / ')}]`
   );
   assert.deepEqual(e.gizli, [], `${fonksiyon}: <${etiket}> gizli: ${e.gizli.join(', ')}`);
   assert.ok(
     e.anaDonus,
-    `${fonksiyon}: <${etiket}> fonksiyonun ana return'unde degil (olu dal / erken donus)`,
+    `${fonksiyon}: <${etiket}> fonksiyonun ana return'unde degil (olu dal / erken donus)`
   );
-  for (const [k, v] of Object.entries(ozellik))
+  for (const [k, v] of Object.entries(ozellik)) {
     assert.equal(
       e.ozellik[k],
       v,
-      `${fonksiyon}: <${etiket} ${k}={${e.ozellik[k]}}> (beklenen {${v}})`,
+      `${fonksiyon}: <${etiket} ${k}={${e.ozellik[k]}}> (beklenen {${v}})`
     );
+  }
   return e;
 }
 /** Fonksiyon icindeki `ad(...)` cagrilarinin arguman metinleri (normalize). */
@@ -368,8 +408,9 @@ function cagrilar(raw, dosya, fonksiyon, ad) {
   const { ts, sf, fn } = ustFonksiyon(raw, dosya, fonksiyon);
   const out = [];
   const gez = (n) => {
-    if (ts.isCallExpression(n) && n.expression.getText(sf) === ad)
+    if (ts.isCallExpression(n) && n.expression.getText(sf) === ad) {
       out.push(n.arguments.map((a) => dugumMetni(sf, a)));
+    }
     ts.forEachChild(n, gez);
   };
   gez(fn.body);
@@ -381,7 +422,7 @@ function okunanAnahtar(raw, dosya, fonksiyon, etiket, prop, nesne, kosullar = []
   const m = /^(\w+)\??\.(\w+)$/.exec(String(e.ozellik[prop] || ''));
   assert.ok(
     m && m[1] === nesne,
-    `${fonksiyon}: <${etiket} ${prop}={${e.ozellik[prop]}}> '${nesne}.<alan>' okumuyor`,
+    `${fonksiyon}: <${etiket} ${prop}={${e.ozellik[prop]}}> '${nesne}.<alan>' okumuyor`
   );
   return m[2];
 }
@@ -402,13 +443,13 @@ test("D1-U01 IP 'unverified' ayri etiket (DOGRULANAMADI) ve ayri renk; toUpperCa
   // Ozet karti: total - unused 'unverified'i de icerir; o dilim "kullanimda" diye ADLANDIRILAMAZ.
   assert.ok(
     !/\{ value: s\.ips\.total - s\.ips\.unused, color: SEV\.ok\.color, title: 'kullanımda',? \}/.test(
-      PAGE,
+      PAGE
     ),
-    "dogrulanamayan IP ozet kartinda 'kullanimda' sayiliyor",
+    "dogrulanamayan IP ozet kartinda 'kullanimda' sayiliyor"
   );
   assert.ok(
     PAGE.includes("title: 'boşta değil (doğrulanamayan dahil)'"),
-    'ozet karti dilim etiketi kayip',
+    'ozet karti dilim etiketi kayip'
   );
 });
 
@@ -449,7 +490,7 @@ test('D1-U03/U09 yeni bulgu kodlarinin etiketleri var ve listelerde kullaniliyor
     'WEB_PRESENCE_UNKNOWN',
     // Dalga 2: T2-C2 tanimsiz surec, C3 hazirlik sebebi
     'JVM_UNDEFINED_PROCESS',
-    'SCHEMA_UNKNOWN',
+    'SCHEMA_UNKNOWN'
   ];
   for (const k of yeni) {
     assert.equal(typeof KOD[k], 'string', `${k} etiketi yok`);
@@ -463,7 +504,7 @@ test('D1-U03/U09 yeni bulgu kodlarinin etiketleri var ve listelerde kullaniliyor
   // Bulgular tablosu 2026-11-11'den beri KodHucresi bileseninde (kodlar kapaliyken yalniz ad: kodAdi).
   assert.ok(
     say(PAGE, 'kodEtiketi(f.code)') + say(PAGE, 'kodEtiketi(kod)') >= 2,
-    'kod etiketi listelerde kullanilmiyor',
+    'kod etiketi listelerde kullanilmiyor'
   );
   assert.ok(say(PAGE, 'KOD_ETIKET[code] || code') >= 1, 'kodlar kapaliyken okunur ad yok');
 });
@@ -480,9 +521,9 @@ test('D1-U04/U09 tarama sonucu: yazilamayan sunucu sayisi + sebep, NOT_ATTEMPTED
       hosts_not_attempted: 1,
       excluded: [
         { host: 'ORAPPT01', issue: 'FORMAT' },
-        { host: 'ORAPPT02', issue: 'CTRL_CHAR' },
-      ],
-    },
+        { host: 'ORAPPT02', issue: 'CTRL_CHAR' }
+      ]
+    }
   });
   const t = r.satirlar.join(' | ');
   assert.equal(r.sorun, true);
@@ -498,8 +539,8 @@ test('D1-U04/U09 tarama sonucu: yazilamayan sunucu sayisi + sebep, NOT_ATTEMPTED
       hosts_total: 3,
       hosts_written: 3,
       hosts_excluded: 0,
-      hosts_not_attempted: 0,
-    }),
+      hosts_not_attempted: 0
+    })
   });
   assert.equal(s.sorun, false);
   assert.ok(!s.satirlar.join(' ').includes('yazılamadı'));
@@ -525,9 +566,10 @@ test("D1-U05 SH12 ve BA3 dizgileri korunur; RetirementTab olculemeyende 'bilinmi
     "area: 'web', product: p",
     "area: 'jboss'",
     'Ortam kırılımı',
-    'onGoFindings({ envGroup: g })',
-  ])
+    'onGoFindings({ envGroup: g })'
+  ]) {
     assert.ok(PAGE.includes(d), `SH12 dizgisi kayip: ${d}`);
+  }
   // Her URUN_KARTLARI urununun kendi init bari OLMALI: kullanici bunu ayri bar olarak
   // istedi (2026-10-06) ve paydasi `olcutHosts` olmali - `hosts` olursa olcut dosyasi
   // olmayan sunucular "uyumsuz" gorunur.
@@ -539,32 +581,33 @@ test("D1-U05 SH12 ve BA3 dizgileri korunur; RetirementTab olculemeyende 'bilinmi
     ['NGINX', 'Nginx'],
     ['JBOSS', 'JBoss'],
     ['RHA', 'Red Hat Apache'],
-    ['IHS', 'IBM HTTP Server'],
-  ])
+    ['IHS', 'IBM HTTP Server']
+  ]) {
     assert.ok(
       new RegExp(`${kod}:\\s*'${ad}'`).test(_adBlok),
-      `URUN_ADI['${kod}'] okunur ad degil (beklenen '${ad}')`,
+      `URUN_ADI['${kod}'] okunur ad degil (beklenen '${ad}')`
     );
+  }
   // Init bari GERCEKTEN cizilmeli: yardimci fonksiyonun TANIMI yetmez, CAGRILMASI ve
   // barin onun sayilarini kullanmasi gerekir (mutasyon M5 bu korlugu gosterdi).
   assert.ok(
     PAGE.includes('pi ? urunInitBari(pi) : null'),
-    'urun basina init bari kurulmuyor (yardimci tanimli ama cagrilmiyor)',
+    'urun basina init bari kurulmuyor (yardimci tanimli ama cagrilmiyor)'
   );
   assert.ok(
     /<Bar value=\{ib\.pay\} total=\{ib\.payda\}/.test(PAGE),
-    'init bari ib.pay / ib.payda ile cizilmiyor',
+    'init bari ib.pay / ib.payda ile cizilmiyor'
   );
   // BICIMLENDIRICIDEN BAGIMSIZ: PAGE normalize edilmis (bosluklar teke); prettier
   // ifadeyi cok satira bolse de bu iddia kirmiziya donmez.
   assert.ok(
     PAGE.includes('pi.olcutHosts : pi.hosts'),
-    'init barinin paydasi olcutHosts degil (olcut dosyasi olmayan sunucu uyumsuz gorunur)',
+    'init barinin paydasi olcutHosts degil (olcut dosyasi olmayan sunucu uyumsuz gorunur)'
   );
   // JBoss "syntax" DIYE ETIKETLENMEZ: tarayici JBoss icin -t karsiligi komut kosturmuyor
   assert.ok(
     PAGE.includes('Yapılandırma okundu (CLI)'),
-    'JBoss kartinin ust bari "yapilandirma okundu" demiyor',
+    'JBoss kartinin ust bari "yapilandirma okundu" demiyor'
   );
   // Kartlar ayrik kume degil: ortusme SAYIYLA soylenmeli
   assert.ok(PAGE.includes('productOverlap'), 'urun ortusmesi ekranda yok');
@@ -573,7 +616,7 @@ test("D1-U05 SH12 ve BA3 dizgileri korunur; RetirementTab olculemeyende 'bilinmi
   assert.ok(/ayrık küme değildir/.test(PAGE), 'kartlarin ayrik olmadigi yazilmiyor');
   assert.ok(
     /paydaların toplamı filo sayısından büyüktür/.test(PAGE),
-    'paydalarin toplaminin filo sayisini astigi yazilmiyor (sayilar sisik okunur)',
+    'paydalarin toplaminin filo sayisini astigi yazilmiyor (sayilar sisik okunur)'
   );
   // SH12 "kart -> bulgu gecisi" der, filtrenin SYNTAX_FAIL olmasini DEMEZ. Eski dizgi
   // `code: 'SYNTAX_FAIL'` tasiyordu: nginx -t her sunucuda erisimden dustugunde kart
@@ -581,7 +624,7 @@ test("D1-U05 SH12 ve BA3 dizgileri korunur; RetirementTab olculemeyende 'bilinmi
   // SYNTAX_UNKNOWN kodlarinda). Kod filtresi geri gelirse bu korluk de geri gelir.
   assert.ok(
     !/area: 'web', code: 'SYNTAX_FAIL'/.test(PAGE),
-    'web karti yine tek koda filtreliyor: olculemeyen bulgular (SYNTAX_UNVERIFIED/UNKNOWN) tiklamayla ulasilamaz',
+    'web karti yine tek koda filtreliyor: olculemeyen bulgular (SYNTAX_UNVERIFIED/UNKNOWN) tiklamayla ulasilamaz'
   );
   const hd = fonksiyon(R, 'hubDurumu');
   const u = hd({ running: false, autoStart: 'true', scanDate: '2026-10-01', runningKnown: false });
@@ -589,38 +632,38 @@ test("D1-U05 SH12 ve BA3 dizgileri korunur; RetirementTab olculemeyende 'bilinmi
   assert.ok(!/kapalı/.test(u.metin), "olculemeyen JVM 'kapali' gosteriliyor");
   assert.equal(
     hd({ running: false, autoStart: 'true', scanDate: null, runningKnown: true }).metin,
-    'kapalı',
+    'kapalı'
   );
   assert.equal(
     hd({ running: false, autoStart: 'true', scanDate: null }).metin,
     'kapalı',
-    'alan yoksa eski davranis',
+    'alan yoksa eski davranis'
   );
   assert.equal(
     hd({ running: true, autoStart: 'true', scanDate: null, runningKnown: true }).metin,
-    'çalışıyor',
+    'çalışıyor'
   );
   // Hucre hubHucresi uzerinden hubDurumu'nu kullanir (davranis: olculemeyen -> 'bilinmiyor').
   const hh = fonksiyon(R, 'hubHucresi');
   assert.match(
     hh({ running: false, autoStart: 'true', scanDate: null, runningKnown: false }, false).metin,
-    /^bilinmiyor · auto-start true$/,
+    /^bilinmiyor · auto-start true$/
   );
   assert.equal(
     hh({ running: true, autoStart: 'false', scanDate: null }, false).metin,
-    'çalışıyor · auto-start false',
+    'çalışıyor · auto-start false'
   );
   assert.ok(
     RT.includes('<HubHucresi hub={t.hub} okunamadi={hubYok} />'),
-    'kesif tablosu hucre yardimcisini kullanmiyor',
+    'kesif tablosu hucre yardimcisini kullanmiyor'
   );
   assert.ok(
     govde(RT_RAW, 'HubHucresi').includes('hubHucresi(hub, okunamadi)'),
-    'HubHucresi yardimciyi kullanmiyor',
+    'HubHucresi yardimciyi kullanmiyor'
   );
   assert.ok(
     !/t\.hub\.running \? 'çalışıyor' : 'kapalı'/.test(RT),
-    'RetirementTab eski ikili metne donmus',
+    'RetirementTab eski ikili metne donmus'
   );
 });
 
@@ -638,7 +681,7 @@ const KESIF_ENVANTER = [
     domain: '',
     jboss_version: '7.4',
     app_path: '/a',
-    status: 'running',
+    status: 'running'
   },
   {
     app: 'CRM-T',
@@ -647,27 +690,34 @@ const KESIF_ENVANTER = [
     domain: '',
     jboss_version: '8.0',
     app_path: '/b',
-    status: 'running',
-  },
+    status: 'running'
+  }
 ];
 const kesifDb = (jvmDussun) => ({
   sql: { NVarChar: () => 'nvarchar' },
   query: async (s) => {
     const q = String(s);
-    if (/sys\.columns/.test(q))
+    if (/sys\.columns/.test(q)) {
       return {
         recordset: ['host', 'jvm', 'running', 'auto_start', 'scan_date', 'running_src'].map(
-          (name) => ({ name }),
-        ),
+          (name) => ({ name })
+        )
       };
-    if (/dbo\.MWAppsInventory/.test(q)) return { recordset: KESIF_ENVANTER };
-    if (/BMW_Certificates_Inventory/.test(q)) return { recordset: [] };
+    }
+    if (/dbo\.MWAppsInventory/.test(q)) {
+      return { recordset: KESIF_ENVANTER };
+    }
+    if (/BMW_Certificates_Inventory/.test(q)) {
+      return { recordset: [] };
+    }
     if (/dbo\.Server_Hub_Jvms/.test(q)) {
-      if (jvmDussun) throw new Error('Timeout: Request failed to complete in 15000ms');
+      if (jvmDussun) {
+        throw new Error('Timeout: Request failed to complete in 15000ms');
+      }
       return { recordset: [] };
     }
     throw new Error(`sahte kesif: beklenmeyen SQL ${q.slice(0, 60)}`);
-  },
+  }
 });
 async function kesif(jvmDussun) {
   const warn = console.warn;
@@ -696,7 +746,7 @@ test("D1 RetirementTab: Server Hub okunamadiysa her hedef 'Server Hub okunamadi'
   // okunamadi her zaman kazanir: hub satiri olsa bile (ornegin eski onbellek) olcum gosterilmez
   assert.equal(
     hh({ running: true, autoStart: 'true', scanDate: null }, true).metin,
-    'Server Hub okunamadı',
+    'Server Hub okunamadı'
   );
 
   // GERCEK discover(): Jvms sorgusu duserse -> her hedefte 'Server Hub okunamadi'
@@ -708,13 +758,15 @@ test("D1 RetirementTab: Server Hub okunamadiysa her hedef 'Server Hub okunamadi'
     assert.equal(
       hh(t.hub, ho(dus)).metin,
       'Server Hub okunamadı',
-      `${t.host}: 'tarama yok' gosterildi`,
+      `${t.host}: 'tarama yok' gosterildi`
     );
   }
   // Jvms okundu ama satir yok -> gercekten 'tarama yok'
   const bos = await kesif(false);
   assert.equal(ho(bos), false);
-  for (const t of bos.targets) assert.equal(hh(t.hub, ho(bos)).metin, 'tarama yok');
+  for (const t of bos.targets) {
+    assert.equal(hh(t.hub, ho(bos)).metin, 'tarama yok');
+  }
 
   // DAVRANIS (T2-D1 kardesi): hucre BILESEN olarak cagrilir - ekrana cikan metin/title, gizli degil.
   const HH = fonksiyon(R, 'HubHucresi');
@@ -724,7 +776,7 @@ test("D1 RetirementTab: Server Hub okunamadiysa her hedef 'Server Hub okunamadi'
     assert.equal(
       metinleri(el),
       'Server Hub okunamadı',
-      `${t.host}: hucre ekranda okunamadi demiyor`,
+      `${t.host}: hucre ekranda okunamadi demiyor`
     );
     assert.equal(el.props.title, ok.aciklama, 'hucrenin title aciklamasi yardimcinin degil');
     assert.deepEqual(gorunurlukSorunlari(el), [], 'hub hucresi gizli');
@@ -733,22 +785,22 @@ test("D1 RetirementTab: Server Hub okunamadiysa her hedef 'Server Hub okunamadi'
   // YERLESIM (AST): kesif tablosunda her hedef satirinda TEK kez, gizlenmeden, bayrak hubYok
   tekYerlesim(RT_RAW, RT_PATH, 'CreateModal', 'HubHucresi', {
     kosullar: ['disc &&', 'disc.targets.length === 0 :', '=>'],
-    ozellik: { hub: 't.hub', okunamadi: 'hubYok' },
+    ozellik: { hub: 't.hub', okunamadi: 'hubYok' }
   });
 
   // BAGLANTI: hucre bayragi kesif yanitindan alir
   const cm = govde(RT_RAW, 'CreateModal');
   assert.ok(
     cm.includes('const hubYok = hubOkunamadi(disc);'),
-    'kesif tablosu hubUnavailable okumuyor',
+    'kesif tablosu hubUnavailable okumuyor'
   );
   assert.ok(
     cm.includes('<HubHucresi hub={t.hub} okunamadi={hubYok} />'),
-    'hucre bayragi kullanmiyor',
+    'hucre bayragi kullanmiyor'
   );
   assert.ok(
     !cm.includes('tarama yok'),
-    "kesif tablosunda bayraktan bagimsiz 'tarama yok' dali geri gelmis",
+    "kesif tablosunda bayraktan bagimsiz 'tarama yok' dali geri gelmis"
   );
 });
 
@@ -758,7 +810,7 @@ test('D1 RetirementTab STOP onayi: Server Hub okunamadiysa uyari EKRANA cikar; d
   assert.equal(
     sd(await kesif(true)),
     'okunamadi',
-    'GERCEK discover hubUnavailable -> okunamadi degil',
+    'GERCEK discover hubUnavailable -> okunamadi degil'
   );
   assert.equal(sd(await kesif(false)), 'okundu');
   assert.equal(sd(null), 'okunamadi', 'yanit yok -> okunamadi');
@@ -781,7 +833,7 @@ test('D1 RetirementTab STOP onayi: Server Hub okunamadiysa uyari EKRANA cikar; d
   assert.deepEqual(
     gorunurlukSorunlari(k),
     [],
-    'uyari kutusu gizli (hidden / display:none / gizleyen sinif)',
+    'uyari kutusu gizli (hidden / display:none / gizleyen sinif)'
   );
   assert.equal(SU({ durum: 'okundu' }), null, 'okunduysa kutu basildi');
   const dn = SU({ durum: 'denetleniyor' });
@@ -790,19 +842,19 @@ test('D1 RetirementTab STOP onayi: Server Hub okunamadiysa uyari EKRANA cikar; d
   // YERLESIM (AST): onay penceresinde ({ask && ...}) TEK kez, kosulsuz ve gizlenmeden.
   tekYerlesim(RT_RAW, RT_PATH, 'RecordModal', 'StopHubUyari', {
     kosullar: ['ask &&'],
-    ozellik: { durum: 'hubDurum' },
+    ozellik: { durum: 'hubDurum' }
   });
 
   // BAGLANTI (RecordModal): STOP dugmesi kontrollu acar; yanit/hata durumu yazar
   const rm = govde(RT_RAW, 'RecordModal');
   assert.ok(
     rm.includes('onClick={() => stopSor([t])}'),
-    'STOP dugmesi Server Hub denetimini atliyor',
+    'STOP dugmesi Server Hub denetimini atliyor'
   );
   // TOPLU (2026-10-08): "Secilenleri onayla ve durdur" da ayni denetimli pencereden gecer.
   assert.ok(
     rm.includes('onClick={() => stopSor(secili)}'),
-    'toplu STOP Server Hub denetimini atliyor',
+    'toplu STOP Server Hub denetimini atliyor'
   );
   assert.ok(!rm.includes('onClick={() => setAsk({ t })}'), 'STOP dugmesi onayi denetimsiz aciyor');
   const i = rm.indexOf('const stopSor = (ts: RtTarget[]) => {');
@@ -812,11 +864,11 @@ test('D1 RetirementTab STOP onayi: Server Hub okunamadiysa uyari EKRANA cikar; d
   assert.ok(sor.includes('retirementApi.discover(rec.app)'), 'onayda kesif okunmuyor');
   assert.ok(
     sor.includes('setHubDurum(stopHubDurumu(d))'),
-    'kesif yaniti durum yardimcisindan gecmiyor',
+    'kesif yaniti durum yardimcisindan gecmiyor'
   );
   assert.ok(
-    sor.includes(".catch(() => { if (hubIstek.current === no) setHubDurum('okunamadi'); })"),
-    "kesif dusunce 'okunamadi' yazilmiyor",
+    iceriyor(sor, ".catch(() => { if (hubIstek.current === no) setHubDurum('okunamadi'); })"),
+    "kesif dusunce 'okunamadi' yazilmiyor"
   );
   // Kural 7 deseni: uyari yalniz bilgi; onay dugmesi hub durumuna bagli KAPANMAZ
   // 2026-10-08: dugme artik TRAFIK kapisina bagli (istek varsa onay kutusu; olcum surerken
@@ -826,7 +878,7 @@ test('D1 RetirementTab STOP onayi: Server Hub okunamadiysa uyari EKRANA cikar; d
   const dugme = rm.slice(rm.lastIndexOf('<button', oc), rm.indexOf('</button>', oc));
   assert.ok(
     oc > 0 && dugme.includes('onClick={() => stopCalistir(ask.ts, true'),
-    'onay dugmesi bulunamadi',
+    'onay dugmesi bulunamadi'
   );
   const dis = (dugme.match(/disabled=\{([^}]*\([^)]*\)[^}]*)\}/) || [])[1] || '';
   const disNorm = dis
@@ -836,14 +888,14 @@ test('D1 RetirementTab STOP onayi: Server Hub okunamadiysa uyari EKRANA cikar; d
     .trim();
   assert.ok(
     !/hubDurum|stopHubUyarisi|okunamadi/.test(dugme),
-    'onay dugmesi hub durumuna bagli KAPANIYOR',
+    'onay dugmesi hub durumuna bagli KAPANIYOR'
   );
   // TOPLU (2026-10-08): kapi her hedefte ayni yardimci - !ask.ts.every((t) => stopOnayAcikMi(...)).
   assert.ok(
     disNorm === '' ||
       /^!stopOnayAcikMi\(/.test(disNorm) ||
       /^!ask\.ts\.every\(\(t\) => stopOnayAcikMi\(/.test(disNorm),
-    `onay dugmesinin kapisi beklenmedik: ${dis}`,
+    `onay dugmesinin kapisi beklenmedik: ${dis}`
   );
   assert.ok(!/disabled=\{[^}]*hubDurum/.test(rm), 'onay dugmesi hub durumuna gore kapatiliyor');
 });
@@ -853,31 +905,31 @@ test("T2-D2 retirementApi: RtDiscovery.summary.hubUnavailable tipte; RetirementT
   const raw = fs.readFileSync(RT_API_PATH, 'utf8');
   const sf = kaynakAgaci(raw, RT_API_PATH);
   const rd = sf.statements.find(
-    (s) => ts.isInterfaceDeclaration(s) && s.name.text === 'RtDiscovery',
+    (s) => ts.isInterfaceDeclaration(s) && s.name.text === 'RtDiscovery'
   );
   assert.ok(rd, 'retirementApi.ts RtDiscovery arayuzu yok');
   const sm = rd.members.find((m) => m.name && m.name.getText(sf) === 'summary');
   assert.ok(
     sm && sm.type && ts.isTypeLiteralNode(sm.type),
-    'RtDiscovery.summary tip literali degil',
+    'RtDiscovery.summary tip literali degil'
   );
   const hu = sm.type.members.find((m) => m.name && m.name.getText(sf) === 'hubUnavailable');
   assert.ok(hu, 'RtDiscovery.summary.hubUnavailable tipte yok (ekran yerel tipe donmus olur)');
   assert.ok(
     hu.questionToken,
-    'hubUnavailable istege bagli degil (eski sunucu yaniti alani tasimaz)',
+    'hubUnavailable istege bagli degil (eski sunucu yaniti alani tasimaz)'
   );
   assert.equal(hu.type.getText(sf), 'boolean');
   const rt = kaynakAgaci(RT_RAW, RT_PATH);
   const yerel = rt.statements.filter(
     (s) =>
       (ts.isTypeAliasDeclaration(s) || ts.isInterfaceDeclaration(s)) &&
-      /^RtDiscovery/.test(s.name.text),
+      /^RtDiscovery/.test(s.name.text)
   );
   assert.deepEqual(
     yerel.map((s) => s.name.text),
     [],
-    'RetirementTab yerel RtDiscovery* tipi tanimliyor',
+    'RetirementTab yerel RtDiscovery* tipi tanimliyor'
   );
 });
 
@@ -888,18 +940,18 @@ test("D1-U06 JVM tablosu: runningKnown=false satirinda 'kapali' YOK, 'bilinmiyor
   assert.equal(
     jb({ running: false, runningSrc: 'UNMEASURED' }),
     false,
-    'runningSrc tek basina yetmeli',
+    'runningSrc tek basina yetmeli'
   );
   assert.equal(jb({ running: false, runningKnown: true, runningSrc: 'PS_ABSENT' }), true);
   assert.equal(
     jb({ running: true, runningKnown: true, runningSrc: 'PS' }),
     true,
-    'BLIND+PS bilinen',
+    'BLIND+PS bilinen'
   );
   assert.equal(
     jb({ running: false }),
     true,
-    'eski yanit (alan yok) bilinen sayilir (C: NULL bilinen)',
+    'eski yanit (alan yok) bilinen sayilir (C: NULL bilinen)'
   );
   const jd = fonksiyon(P, 'jvmDurumu');
   const u = jd({ running: false, runningKnown: false, runningSrc: 'UNMEASURED' });
@@ -910,33 +962,34 @@ test("D1-U06 JVM tablosu: runningKnown=false satirinda 'kapali' YOK, 'bilinmiyor
   assert.notEqual(
     u.renk,
     jd({ running: false, runningKnown: true }).renk,
-    'bilinmiyor kapali ile ayni renkte',
+    'bilinmiyor kapali ile ayni renkte'
   );
   // T2-D2 (C3): sema okunamadiysa sebep hidepid DEGIL sema
   const s = jd({ running: false, runningKnown: false, runningSrc: null }, true);
   assert.equal(s.metin, 'bilinmiyor (şema okunamadı)');
   assert.ok(
     !/süreç görünmüyor/.test(s.metin) && !/hidepid/.test(s.aciklama),
-    'sema bilinmiyorken hidepid sebebi gosterildi',
+    'sema bilinmiyorken hidepid sebebi gosterildi'
   );
   assert.match(s.aciklama, /sys\.columns/);
   assert.equal(
     jd({ running: false, runningKnown: true, runningSrc: 'PS_ABSENT' }, true).metin,
     'kapalı',
-    'sema bayragi olculmus satiri degistirdi',
+    'sema bayragi olculmus satiri degistirdi'
   );
   // BAGLANTI (AST): HostModal'daki HER jvmDurumu cagrisi ayrintinin schemaUnknown'unu verir
   const c = cagrilar(PAGE_RAW, PAGE_PATH, 'HostModal', 'jvmDurumu');
   assert.ok(c.length >= 1, 'Durum hucresi jvmDurumu kullanmiyor');
-  for (const a of c)
+  for (const a of c) {
     assert.deepEqual(
       a,
       ['j', 'd.schemaUnknown === true'],
-      `jvmDurumu(${a.join(', ')}) sema bayragini vermiyor`,
+      `jvmDurumu(${a.join(', ')}) sema bayragini vermiyor`
     );
+  }
   assert.ok(
     !/j\.running \? 'çalışıyor' : 'kapalı'/.test(PAGE),
-    'Durum hucresi eski ikili metne donmus',
+    'Durum hucresi eski ikili metne donmus'
   );
 });
 
@@ -949,7 +1002,7 @@ test("D1-U07 auto-start onay metni olculemeyende 'calisma durumu olculemedi' der
     autoStart: 'true',
     running: false,
     runningKnown: false,
-    runningSrc: 'UNMEASURED',
+    runningSrc: 'UNMEASURED'
   };
   const t = om('ORAPPT01', j, false);
   assert.match(t, /çalışma durumu ölçülemedi/);
@@ -971,12 +1024,12 @@ test("D1-U07 auto-start onay metni olculemeyende 'calisma durumu olculemedi' der
   assert.match(
     onaylar[0][0],
     /\bmetin: autoStartOnayMetni\(host, j, ac, d\?\.schemaUnknown === true\)/,
-    'onay metni yardimcidan (sema bayragiyla) gelmiyor',
+    'onay metni yardimcidan (sema bayragiyla) gelmiyor'
   );
   assert.deepEqual(
     cagrilar(PAGE_RAW, PAGE_PATH, 'HostModal', 'window.confirm'),
     [],
-    'tarayici onayi geri gelmis',
+    'tarayici onayi geri gelmis'
   );
   // Kural 7: olculemeyen satirda dugme admine KAPANMAZ. 2026-11-14'ten beri is SURERKEN dugme yerine
   // durum ("#is - kosuyor") cizilir (autoStartIsi.ts); dugmenin kendisinde olcum tabanli disabled YOK.
@@ -987,11 +1040,11 @@ test("D1-U07 auto-start onay metni olculemeyende 'calisma durumu olculemedi' der
   const blok = PAGE.slice(PAGE.lastIndexOf('<button', tik), PAGE.indexOf('</button>', tik));
   assert.ok(
     !/\bdisabled\s*=/.test(blok),
-    'auto-start dugmesine disabled kosulu eklenmis (olculemeyende admine kapanmamali)',
+    'auto-start dugmesine disabled kosulu eklenmis (olculemeyende admine kapanmamali)'
   );
   assert.ok(
     PAGE.includes('{asIsleri.get(autoStartAnahtari(host, j.gen, j.name)) ? ('),
-    'is surerken dugme yerine durum cizilmiyor',
+    'is surerken dugme yerine durum cizilmiyor'
   );
 });
 
@@ -1014,9 +1067,10 @@ test('D1-U09 ozet kartlari olculemeyen sayaclarini AYRI gosterir; bulgu metni ol
     's.jvm.unmeasured',
     's.jvm.retireBlockedByWebTier',
     'w.notRunningUnmeasured',
-    'e.jvmUnmeasured',
-  ])
+    'e.jvmUnmeasured'
+  ]) {
     assert.ok(PAGE.includes(d), `ozet alani gosterilmiyor: ${d}`);
+  }
   // 'bayat kanit: <host> <tarih>' sunucunun yazdigi metindir; ekran onu degistirmeden basar.
   assert.ok(say(PAGE, '{f.text}') >= 2, 'bulgu metni oldugu gibi basilmiyor');
   assert.ok(!/f\.text\.replace\(/.test(PAGE), 'bulgu metni ekranda degistiriliyor');
@@ -1054,16 +1108,16 @@ test('D1-U10 init/web kartlari: okunamayan dosya ve olculemeyen sozdizimi AYRI, 
     compliant: 98,
     diffFiles: 2,
     olcutDosyasi: 'start.sh',
-    otherDiffFiles: 41,
+    otherDiffFiles: 41
   });
   assert.match(olcut.metin, /ölçüt: start\.sh/, olcut.metin);
   assert.match(olcut.metin, /41 fark ölçüt dışı dosyada \(sayıma katılmaz\)/, olcut.metin);
   assert.ok(!/ölçüt:/.test(eski.metin), 'alan yokken olcut satiri uydurulmus');
   assert.ok(
     !/ölçüt dışı/.test(
-      iu({ hosts: 10, compliant: 10, diffFiles: 0, olcutDosyasi: 'start.sh' }).metin,
+      iu({ hosts: 10, compliant: 10, diffFiles: 0, olcutDosyasi: 'start.sh' }).metin
     ),
-    'olcut disi fark 0 iken satir basiliyor',
+    'olcut disi fark 0 iken satir basiliyor'
   );
   // (4) web: olculemeyen sayisi ayri, yokken null (satir hic basilmaz)
   const wo = fonksiyon(P, 'webSyntaxOlculemedi');
@@ -1074,7 +1128,7 @@ test('D1-U10 init/web kartlari: okunamayan dosya ve olculemeyen sozdizimi AYRI, 
   assert.equal(
     wt({ hosts: 60, syntaxOk: 0, syntaxFail: 0, syntaxUnknown: 60 }),
     'warning',
-    'hicbir sunucuda sozdizimi olculemezken kart yesil',
+    'hicbir sunucuda sozdizimi olculemezken kart yesil'
   );
   assert.equal(wt({ hosts: 60, syntaxOk: 59, syntaxFail: 1, syntaxUnknown: 0 }), 'danger');
   assert.equal(wt({ hosts: 60, syntaxOk: 60, syntaxFail: 0, syntaxUnknown: 0 }), 'ok');
@@ -1084,16 +1138,17 @@ test('D1-U10 init/web kartlari: okunamayan dosya ve olculemeyen sozdizimi AYRI, 
     'initUyumMetni(s.init).metin',
     'initUyumMetni(s.init).tone',
     'webKartTonu(w)',
-    'webSyntaxOlculemedi(w)',
-  ])
+    'webSyntaxOlculemedi(w)'
+  ]) {
     assert.ok(PAGE.includes(d), `kart yardimciyi kullanmiyor: ${d}`);
+  }
   assert.ok(
     !/\{s\.init\.diffFiles\} dosya çoğunluktan farklı/.test(PAGE),
-    'init karti eski satiri (okunamayani yutan) basmaya donmus',
+    'init karti eski satiri (okunamayani yutan) basmaya donmus'
   );
   assert.ok(
     !/tone="ok"[\s\S]{0,120}onGoFindings\(\{ area: 'web'/.test(PAGE),
-    'web karti sabit yesil',
+    'web karti sabit yesil'
   );
 });
 
@@ -1105,7 +1160,7 @@ test('D1-U11 sunucu detayi tarayici surumunu ve kosan kullaniciyi yazar; alan yo
   const tk = fonksiyon(P, 'tarayiciKimligi');
   const iki = tk({
     scanVer: '2.1',
-    note: 'kosan: was (was); faz=was; inv=GB01; kosan: www (www); faz=www',
+    note: 'kosan: was (was); faz=was; inv=GB01; kosan: www (www); faz=www'
   });
   assert.match(iki, /tarayıcı v2\.1/);
   assert.match(iki, /koşan: was \(was\)/);
@@ -1126,7 +1181,7 @@ test("EK-2 staleFleet: kirmizi bant 'Son basarili yukleme N gun once - eylemler 
   const bf = fonksiyon(P, 'bayatFiloMetni');
   assert.equal(
     bf({ lastLoad: '2026-09-28', ageDays: 3 }),
-    'Son başarılı yükleme 3 gün önce — eylemler kapalı',
+    'Son başarılı yükleme 3 gün önce — eylemler kapalı'
   );
   assert.equal(bf(null), null);
   assert.equal(bf(undefined), null);
@@ -1152,12 +1207,13 @@ test('T2-D1 GeriAlmaBandi ve BayatFiloBandi: dolu veride oge doner (null degil),
   assert.equal(metinleri(el), gm(rb), 'bandin gorunen metni yardimcinin metni degil');
   assert.ok(/(^|\s)truncate(\s|$)/.test(el.props.className), 'bant tek satir degil (truncate yok)');
   assert.deepEqual(gorunurlukSorunlari(el), [], 'geri alma bandi gizli');
-  for (const bos of [{ allowed: true, v3Hosts: 0, message: '' }, null, undefined])
+  for (const bos of [{ allowed: true, v3Hosts: 0, message: '' }, null, undefined]) {
     assert.equal(
       GA({ rb: bos }),
       null,
-      `geri alma serbestken bant basildi: ${JSON.stringify(bos)}`,
+      `geri alma serbestken bant basildi: ${JSON.stringify(bos)}`
     );
+  }
 
   const BF = fonksiyon(P, 'BayatFiloBandi');
   const bf = fonksiyon(P, 'bayatFiloMetni');
@@ -1169,50 +1225,51 @@ test('T2-D1 GeriAlmaBandi ve BayatFiloBandi: dolu veride oge doner (null degil),
   assert.equal(metinleri(b), bf(sf), 'bandin gorunen metni yardimcinin metni degil');
   assert.equal(b.props.style.borderColor, 'var(--status-danger)', 'bant kirmizi degil');
   assert.deepEqual(gorunurlukSorunlari(b), [], 'bayat filo bandi gizli');
-  for (const bos of [null, undefined])
+  for (const bos of [null, undefined]) {
     assert.equal(BF({ sf: bos }), null, 'bayat degilken bant basildi');
+  }
 });
 
 test('T2-D1 bant yerlesimi (AST): Sunucular ve Bulgular sekmesinde TEK, kosulsuz, gizlenmeden, ana return icinde', () => {
   tekYerlesim(PAGE_RAW, PAGE_PATH, 'HostsTab', 'BayatFiloBandi', {
-    ozellik: { sf: 'data.staleFleet' },
+    ozellik: { sf: 'data.staleFleet' }
   });
   tekYerlesim(PAGE_RAW, PAGE_PATH, 'HostsTab', 'GeriAlmaBandi', {
-    ozellik: { rb: 'data.rollback' },
+    ozellik: { rb: 'data.rollback' }
   });
   tekYerlesim(PAGE_RAW, PAGE_PATH, 'FindingsTab', 'BayatFiloBandi', {
-    ozellik: { sf: 'data?.staleFleet' },
+    ozellik: { sf: 'data?.staleFleet' }
   });
   // kendi kendini sinama: yerlesim denetimi kosulu, gizli atayi ve olu donusu GERCEKTEN goruyor
   const dene = (kaynak) => yerlesim(kaynak, 'x.tsx', 'F', 'B')[0];
   assert.deepEqual(
     dene('function F() {\n  return <div>{false && (\n    <B a={x.y} />\n  )}</div>;\n}\n').kosullar,
-    ['false &&'],
+    ['false &&']
   );
   assert.deepEqual(
     dene("function F() {\n  return <div className='p hidden'><B a={x.y} /></div>;\n}\n").gizli,
-    ["className='p hidden'"],
+    ["className='p hidden'"]
   );
   assert.deepEqual(
     dene("function F() {\n  return <div style={{ display: 'none' }}><B /></div>;\n}\n").gizli
       .length,
-    1,
+    1
   );
   assert.equal(
     dene('function F() {\n  return null;\n  return <div><B /></div>;\n}\n').anaDonus,
-    false,
+    false
   );
   assert.deepEqual(dene('function F() {\n  return <div>{c ? <B /> : null}</div>;\n}\n').kosullar, [
-    'c ?',
+    'c ?'
   ]);
   assert.deepEqual(dene('function F() {\n  return <details><B /></details>;\n}\n').gizli, [
-    '<details> (kapali)',
+    '<details> (kapali)'
   ]);
   assert.deepEqual(dene('function F() {\n  return <div><B /></div>;\n}\n'), {
     ozellik: {},
     kosullar: [],
     gizli: [],
-    anaDonus: true,
+    anaDonus: true
   });
 });
 
@@ -1236,7 +1293,7 @@ const SH_SEMA = {
     'scan_errors',
     'proc_visibility',
     'sock_visibility',
-    'loaded_at',
+    'loaded_at'
   ],
   Server_Hub_Init: ['host', 'scan_date', 'root', 'file', 'status', 'sha512'],
   Server_Hub_Jboss: ['host', 'scan_date', 'gen', 'host_name', 'host_state', 'cli', 'note'],
@@ -1251,7 +1308,7 @@ const SH_SEMA = {
     'server_state',
     'ports',
     'running_src',
-    'cfg_src',
+    'cfg_src'
   ],
   Server_Hub_Web: ['host', 'scan_date', 'product', 'running', 'syntax', 'detail'],
   Server_Hub_Vhosts: [
@@ -1268,19 +1325,21 @@ const SH_SEMA = {
     'hc_24h',
     'shared',
     'sampled',
-    'conf_file',
+    'conf_file'
   ],
   Server_Hub_Ips: ['host', 'scan_date', 'ip', 'iface', 'used_by', 'is_primary'],
-  Server_Hub_Sshd: ['host', 'scan_date', 'max_sessions', 'max_startups', 'active_sessions'],
+  Server_Hub_Sshd: ['host', 'scan_date', 'max_sessions', 'max_startups', 'active_sessions']
 };
 /** index.cjs'in BEKLEDIGI tam kolon listesi (v3 semasi); test kendi listesini uydurmaz. */
 function tamSema() {
   const yol = require.resolve('../index.cjs');
   const once = require.cache[yol];
   const { SH_KOLONLAR } = require('../index.cjs');
-  if (!once) delete require.cache[yol];
+  if (!once) {
+    delete require.cache[yol];
+  }
   return Object.fromEntries(
-    Object.entries(SH_KOLONLAR).map(([t, c]) => [t.replace(/^dbo\./, ''), [...c]]),
+    Object.entries(SH_KOLONLAR).map(([t, c]) => [t.replace(/^dbo\./, ''), [...c]])
   );
 }
 const gunOnce = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -1305,8 +1364,8 @@ const SENARYO = {
             scan_ver: '2.1',
             proc_visibility: 'FULL',
             sock_visibility: 'PID',
-            loaded_at: `${gun}T06:00:00Z`,
-          },
+            loaded_at: `${gun}T06:00:00Z`
+          }
         ],
         Server_Hub_Jvms: [
           {
@@ -1320,10 +1379,10 @@ const SENARYO = {
             server_state: 'stopped',
             ports: '',
             running_src: 'PS_ABSENT',
-            cfg_src: 'CLI_WILDCARD',
-          },
-        ],
-      },
+            cfg_src: 'CLI_WILDCARD'
+          }
+        ]
+      }
     };
   },
   // C3: sys.columns sorgusu DUSER (sema = null). Bugunun taramasi; durmus JVM ve calismayan web.
@@ -1342,7 +1401,7 @@ const SENARYO = {
             wall_s: 1,
             cpu_s: 0.1,
             note: '',
-            scan_ver: '2.1',
+            scan_ver: '2.1'
           },
           {
             host: WEB,
@@ -1351,8 +1410,8 @@ const SENARYO = {
             wall_s: 1,
             cpu_s: 0.1,
             note: '',
-            scan_ver: '2.1',
-          },
+            scan_ver: '2.1'
+          }
         ],
         Server_Hub_Jvms: [
           {
@@ -1365,8 +1424,8 @@ const SENARYO = {
             auto_start: 'true',
             server_state: 'stopped',
             ports: '',
-            running_src: 'UNMEASURED',
-          },
+            running_src: 'UNMEASURED'
+          }
         ],
         Server_Hub_Web: [
           {
@@ -1376,10 +1435,10 @@ const SENARYO = {
             running: 0,
             syntax: 'OK',
             detail: '',
-            running_src: 'UNMEASURED',
-          },
-        ],
-      },
+            running_src: 'UNMEASURED'
+          }
+        ]
+      }
     };
   },
   // EK-3 C1/C4: durmus crm (NRT esli vhost) + ayni katmanda 5000 istekli api.bmw.de; hedefi
@@ -1407,7 +1466,7 @@ const SENARYO = {
       last_req_epoch: null,
       last_line_epoch: null,
       log_read_as: 'www',
-      ...ek,
+      ...ek
     });
     const h = (host, products) => ({
       host,
@@ -1421,7 +1480,7 @@ const SENARYO = {
       scan_errors: '',
       proc_visibility: 'FULL',
       sock_visibility: 'PID',
-      loaded_at: `${gun}T06:00:00Z`,
+      loaded_at: `${gun}T06:00:00Z`
     });
     return {
       sema: tamSema(),
@@ -1440,8 +1499,8 @@ const SENARYO = {
             server_state: 'stopped',
             ports: '',
             running_src: 'PS_ABSENT',
-            cfg_src: 'CLI_WILDCARD',
-          },
+            cfg_src: 'CLI_WILDCARD'
+          }
         ],
         Server_Hub_Web: [
           {
@@ -1456,8 +1515,8 @@ const SENARYO = {
             run_as: 'www',
             check_rc: 0,
             vhost_trust: 'FULL',
-            running_src: 'PS',
-          },
+            running_src: 'PS'
+          }
         ],
         Server_Hub_Vhosts: [
           v('crm.bmw.de'),
@@ -1465,8 +1524,8 @@ const SENARYO = {
             proxy_targets: 'crm-vip.bmw.local:8180,~TRUNC',
             req_24h: 700,
             req_7d: 5000,
-            traffic_state: 'ACTIVE',
-          }),
+            traffic_state: 'ACTIVE'
+          })
         ],
         Server_Hub_Ips: [
           {
@@ -1475,10 +1534,10 @@ const SENARYO = {
             ip: '10.1.2.3',
             iface: 'eth0',
             used_by: 'other',
-            is_primary: 1,
-          },
-        ],
-      },
+            is_primary: 1
+          }
+        ]
+      }
     };
   },
   // Tur 4: ayni katmanda '~DYNAMIC' (dinamik proxy, 5000 ACTIVE), conf'u okunamayan vhost (eski
@@ -1491,7 +1550,7 @@ const SENARYO = {
       server_name,
       access_log: `/l/${server_name}`,
       conf_file: `/c/${server_name}.conf`,
-      ...ek,
+      ...ek
     });
     const olcmedi = { req_24h: -1, req_7d: -1, hc_24h: -1 };
     s.satir.Server_Hub_Vhosts = [
@@ -1500,37 +1559,46 @@ const SENARYO = {
         proxy_targets: '~DYNAMIC',
         req_24h: 700,
         req_7d: 5000,
-        traffic_state: 'ACTIVE',
+        traffic_state: 'ACTIVE'
       }),
       v('conf.bmw.de', {
         ...olcmedi,
         access_log: '',
         traffic_state: 'UNREADABLE',
-        traffic_reason: 'CONF_UNREADABLE',
+        traffic_reason: 'CONF_UNREADABLE'
       }),
       v('kosul.bmw.de', {
         ...olcmedi,
         traffic_state: 'UNVERIFIED',
-        traffic_reason: 'CONDITIONAL_LOG',
-      }),
+        traffic_reason: 'CONDITIONAL_LOG'
+      })
     ];
     return s;
-  },
+  }
 };
 const _yanitlar = {};
 function sunucuYanitlari(ad = 'bayat') {
-  if (!_yanitlar[ad]) _yanitlar[ad] = sunucuyuKostur(SENARYO[ad]());
+  if (!_yanitlar[ad]) {
+    _yanitlar[ad] = sunucuyuKostur(SENARYO[ad]());
+  }
   return _yanitlar[ad];
 }
 async function sunucuyuKostur({ sema, satir, hostlar = [], hazirlik = null }) {
   const sorgu = async (sqlText) => {
     const s = String(sqlText);
-    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s)) return { recordset: [{ oid: 1 }] };
+    if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s)) {
+      return { recordset: [{ oid: 1 }] };
+    }
     if (/FROM sys\.columns c WHERE c\.object_id IN/.test(s)) {
-      if (!sema) throw new Error('Timeout: sys.columns okunamadi (sahte)');
+      if (!sema) {
+        throw new Error('Timeout: sys.columns okunamadi (sahte)');
+      }
       const out = [];
-      for (const m of s.matchAll(/OBJECT_ID\('dbo\.(\w+)'\)/g))
-        for (const c of sema[m[1]] || []) out.push({ tbl: m[1], name: c });
+      for (const m of s.matchAll(/OBJECT_ID\('dbo\.(\w+)'\)/g)) {
+        for (const c of sema[m[1]] || []) {
+          out.push({ tbl: m[1], name: c });
+        }
+      }
       return { recordset: out };
     }
     const m = /FROM dbo\.(Server_Hub_\w+) t\b/.exec(s);
@@ -1538,8 +1606,8 @@ async function sunucuyuKostur({ sema, satir, hostlar = [], hazirlik = null }) {
       const sec = [...s.matchAll(/\bt\.\[?(\w+)\]?/g)].map((x) => x[1]);
       return {
         recordset: (satir[m[1]] || []).map((r) =>
-          Object.fromEntries(Object.entries(r).filter(([k]) => sec.includes(k))),
-        ),
+          Object.fromEntries(Object.entries(r).filter(([k]) => sec.includes(k)))
+        )
       };
     }
     return { recordset: [] };
@@ -1547,7 +1615,7 @@ async function sunucuyuKostur({ sema, satir, hostlar = [], hazirlik = null }) {
   const stublar = [
     ['../../inventory/mssql.cjs', { query: sorgu, sql: { NVarChar: () => 'nvarchar' } }],
     ['../../auth/index.cjs', { requireAuth: (_q, _s, n) => n() }],
-    ['../../auth/visibility.cjs', { requireVisiblePrefix: () => (_q, _s, n) => n() }],
+    ['../../auth/visibility.cjs', { requireVisiblePrefix: () => (_q, _s, n) => n() }]
   ].map(([rel, exports]) => {
     const p = require.resolve(rel);
     const eski = require.cache[p];
@@ -1595,7 +1663,7 @@ async function sunucuyuKostur({ sema, satir, hostlar = [], hazirlik = null }) {
       const r = await fetch(`${kok}/reboot-readiness`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ hosts: hazirlik }),
+        body: JSON.stringify({ hosts: hazirlik })
       });
       assert.equal(r.status, 200, '/reboot-readiness 200 donmedi');
       hz = await r.json();
@@ -1604,13 +1672,18 @@ async function sunucuyuKostur({ sema, satir, hostlar = [], hazirlik = null }) {
   } finally {
     console.log = log;
     if (srv) {
-      if (typeof srv.closeAllConnections === 'function') srv.closeAllConnections();
+      if (typeof srv.closeAllConnections === 'function') {
+        srv.closeAllConnections();
+      }
       srv.close();
     }
     delete require.cache[indexYol];
     for (const [p, eski] of stublar) {
-      if (eski) require.cache[p] = eski;
-      else delete require.cache[p];
+      if (eski) {
+        require.cache[p] = eski;
+      } else {
+        delete require.cache[p];
+      }
     }
   }
 }
@@ -1622,26 +1695,26 @@ test("D2 EK-1 geri alma bandi: /overview rollback.allowed=false iken tek satir '
   assert.equal(
     gm({ allowed: true, v3Hosts: 0, message: '' }),
     null,
-    'geri alma serbestken bant gosterildi',
+    'geri alma serbestken bant gosterildi'
   );
   assert.equal(
     gm({ allowed: false, v3Hosts: 3, message: 'X mesaji.' }),
-    "Portal'ı geri almadan önce: X mesaji.",
+    "Portal'ı geri almadan önce: X mesaji."
   );
   assert.match(
     gm({ allowed: false, v3Hosts: 2, message: '' }),
-    /^Portal'ı geri almadan önce: 2 sunucunun son taraması yeni tarayıcıdan/,
+    /^Portal'ı geri almadan önce: 2 sunucunun son taraması yeni tarayıcıdan/
   );
   assert.match(
     gm({ allowed: false }),
     /^Portal'ı geri almadan önce: .*geri alınmamalı/,
-    'mesaj ve sayi yokken bant bos kaldi',
+    'mesaj ve sayi yokken bant bos kaldi'
   );
 
   const { o } = await sunucuYanitlari('bayat');
   assert.ok(
     o.rollback && o.rollback.allowed === false,
-    '/overview v3 veride rollback.allowed=false dondurmedi',
+    '/overview v3 veride rollback.allowed=false dondurmedi'
   );
   const k = okunanAnahtar(PAGE_RAW, PAGE_PATH, 'HostsTab', 'GeriAlmaBandi', 'rb', 'data');
   const el = fonksiyon(P, 'GeriAlmaBandi')({ rb: o[k] });
@@ -1657,7 +1730,7 @@ test('D3 EK-2 Bulgular sekmesi bandi: /findings staleFleet tasir ve sekme bandi 
   const { o, f } = await sunucuYanitlari('bayat');
   assert.ok(
     o.staleFleet && o.staleFleet.ageDays > 2,
-    '/overview bayat filoda staleFleet dondurmedi (duzenek)',
+    '/overview bayat filoda staleFleet dondurmedi (duzenek)'
   );
   const beklenen = `Son başarılı yükleme ${o.staleFleet.ageDays} gün önce — eylemler kapalı`;
   // Sunucular sekmesi
@@ -1665,24 +1738,24 @@ test('D3 EK-2 Bulgular sekmesi bandi: /findings staleFleet tasir ve sekme bandi 
   const bH = BF({ sf: o[kH] });
   assert.ok(
     bH && metinleri(bH).startsWith(beklenen),
-    'Sunucular sekmesinde bayat filo bandi cikmiyor',
+    'Sunucular sekmesinde bayat filo bandi cikmiyor'
   );
   // Bulgular sekmesi: veriyi /findings'ten alir
   const ft = govde(PAGE_RAW, 'FindingsTab');
   assert.ok(
     ft.includes('serverHubApi.findings(fresh)'),
-    'Bulgular sekmesi veriyi /findings ten almiyor',
+    'Bulgular sekmesi veriyi /findings ten almiyor'
   );
   const kF = okunanAnahtar(PAGE_RAW, PAGE_PATH, 'FindingsTab', 'BayatFiloBandi', 'sf', 'data');
   assert.ok(
     Object.hasOwn(f, kF),
-    `/findings yaniti '${kF}' tasimiyor (anahtarlar: ${Object.keys(f).join(',')}) - Bulgular sekmesindeki EK-2 bandi hic gorunmez`,
+    `/findings yaniti '${kF}' tasimiyor (anahtarlar: ${Object.keys(f).join(',')}) - Bulgular sekmesindeki EK-2 bandi hic gorunmez`
   );
   assert.deepEqual(f[kF], o.staleFleet, '/findings ve /overview bayatligi farkli bildiriyor');
   const bF = BF({ sf: f[kF] });
   assert.ok(
     bF && metinleri(bF).startsWith(beklenen),
-    'Bulgular sekmesinde bayat filo bandi cikmiyor',
+    'Bulgular sekmesinde bayat filo bandi cikmiyor'
   );
 });
 
@@ -1710,21 +1783,22 @@ test("T2-D2 schemaUnknown: 'Tarayici sema surumu bilinmiyor; eylemler kapali' ba
   assert.equal(
     o.schemaUnknown,
     true,
-    '/overview sema dusunce schemaUnknown=true dondurmedi (duzenek)',
+    '/overview sema dusunce schemaUnknown=true dondurmedi (duzenek)'
   );
   const kO = okunanAnahtar(PAGE_RAW, PAGE_PATH, 'HostsTab', 'SemaBandi', 'su', 'data');
   const kF = okunanAnahtar(PAGE_RAW, PAGE_PATH, 'FindingsTab', 'SemaBandi', 'su', 'data');
   const kH = okunanAnahtar(PAGE_RAW, PAGE_PATH, 'HostModal', 'SemaBandi', 'su', 'd', ['d &&']);
   assert.ok(
     SB({ su: o[kO] }),
-    `Sunucular sekmesi '${kO}' okuyor; /overview yanitinda sema bandi cikmiyor`,
+    `Sunucular sekmesi '${kO}' okuyor; /overview yanitinda sema bandi cikmiyor`
   );
   assert.ok(
     SB({ su: f[kF] }),
-    `Bulgular sekmesi '${kF}' okuyor; /findings yanitinda sema bandi cikmiyor`,
+    `Bulgular sekmesi '${kF}' okuyor; /findings yanitinda sema bandi cikmiyor`
   );
-  for (const ad of [APP, WEB])
+  for (const ad of [APP, WEB]) {
     assert.ok(SB({ su: h[ad][kH] }), `${ad} ayrintisi '${kH}' tasimiyor - sema bandi cikmiyor`);
+  }
 
   // Ayrintidaki JVM ve web satirlari: sebep SEMA, hidepid DEGIL; yine de "kapali/calismiyor" DEGIL.
   // HostModal'in cagrilarina verdigi bayrak ayni alani okur (AST).
@@ -1738,13 +1812,13 @@ test("T2-D2 schemaUnknown: 'Tarayici sema surumu bilinmiyor; eylemler kapali' ba
   const jvm = h[APP].jvms.find((j) => j.name === 'crm');
   assert.ok(
     jvm && jvm.runningKnown === false,
-    'duzenek: sema bilinmiyorken durmus JVM bilinmiyor gelmedi',
+    'duzenek: sema bilinmiyorken durmus JVM bilinmiyor gelmedi'
   );
   const jd = fonksiyon(P, 'jvmDurumu')(jvm, h[APP][bayrak('jvmDurumu')] === true);
   assert.equal(
     jd.metin,
     'bilinmiyor (şema okunamadı)',
-    'sema bilinmiyorken JVM satiri yanlis sebep gosteriyor',
+    'sema bilinmiyorken JVM satiri yanlis sebep gosteriyor'
   );
   assert.ok(!/hidepid/.test(jd.aciklama));
   const web = h[WEB].web.find((w) => w.product === 'IHS');
@@ -1753,7 +1827,7 @@ test("T2-D2 schemaUnknown: 'Tarayici sema surumu bilinmiyor; eylemler kapali' ba
   assert.equal(
     wd.metin,
     'bilinmiyor (şema okunamadı)',
-    `sema bilinmiyorken web satiri: ${wd.metin}`,
+    `sema bilinmiyorken web satiri: ${wd.metin}`
   );
 });
 
@@ -1779,8 +1853,9 @@ test('T2-D2 Sunucular sekmesi ozet/liste basliklari: sema bilinmiyorken olculeme
   const ilkler = [];
   const sabit = [];
   const gez = (n) => {
-    if (ts.isVariableDeclaration(n) && n.name.getText(sf) === 'sema')
+    if (ts.isVariableDeclaration(n) && n.name.getText(sf) === 'sema') {
       ilkler.push(n.initializer ? dugumMetni(sf, n.initializer) : '');
+    }
     if (
       (ts.isStringLiteral(n) ||
         ts.isNoSubstitutionTemplateLiteral(n) ||
@@ -1789,8 +1864,9 @@ test('T2-D2 Sunucular sekmesi ozet/liste basliklari: sema bilinmiyorken olculeme
         ts.isTemplateTail(n) ||
         ts.isJsxText(n)) &&
       /hidepid|süreç görünmüyor/i.test(n.text)
-    )
+    ) {
       sabit.push(normalize(n.text));
+    }
     ts.forEachChild(n, gez);
   };
   gez(fn.body);
@@ -1800,22 +1876,23 @@ test('T2-D2 Sunucular sekmesi ozet/liste basliklari: sema bilinmiyorken olculeme
   assert.deepEqual(
     sabit,
     [],
-    `HostsTab'da sema bayragindan bagimsiz sebep metni: ${sabit.join(' | ')}`,
+    `HostsTab'da sema bayragindan bagimsiz sebep metni: ${sabit.join(' | ')}`
   );
   const cs = cagrilar(PAGE_RAW, PAGE_PATH, 'HostsTab', 'olcumSebebi');
   assert.ok(
     cs.length >= 3,
-    `olcumSebebi ${cs.length} yerde (donut dilimi, ortam basligi, liste hucresi bekleniyor)`,
+    `olcumSebebi ${cs.length} yerde (donut dilimi, ortam basligi, liste hucresi bekleniyor)`
   );
-  for (const a of cs)
+  for (const a of cs) {
     assert.deepEqual(a, ['sema'], `olcumSebebi(${a.join(', ')}) sema bayragini vermiyor`);
+  }
   const ca = cagrilar(PAGE_RAW, PAGE_PATH, 'HostsTab', 'olculemeyenAciklama').map((a) =>
-    a.join(', '),
+    a.join(', ')
   );
   assert.deepEqual(
     ca.sort(),
     ["'jvm', sema", "'web', sema"],
-    `olculemeyenAciklama cagrilari: ${ca.join(' / ')}`,
+    `olculemeyenAciklama cagrilari: ${ca.join(' / ')}`
   );
 
   // SUNUCU YANITI: sema dusukken /overview bayragi true; okunan alan ayni ad
@@ -1823,7 +1900,7 @@ test('T2-D2 Sunucular sekmesi ozet/liste basliklari: sema bilinmiyorken olculeme
   assert.equal(
     o[m[1]],
     true,
-    `/overview '${m[1]}' tasimiyor - basliklar hidepid sebebini gosterir`,
+    `/overview '${m[1]}' tasimiyor - basliklar hidepid sebebini gosterir`
   );
   const { o: ob } = await sunucuYanitlari('bayat');
   assert.notEqual(ob[m[1]], true, 'sema okunurken bayrak true');
@@ -1835,14 +1912,14 @@ test('T2-D2 rollback.schemaUnknown: v3 sayimi yapilamadi - bant sebebi sema, "N 
   assert.match(bosMesaj, /şeması okunamadı/);
   assert.ok(
     !/yeni tarayıcıdan \(scan_ver dolu\)/.test(bosMesaj),
-    'sema bilinmiyorken v3 sunucu sayisi uyduruldu',
+    'sema bilinmiyorken v3 sunucu sayisi uyduruldu'
   );
   assert.ok(!/Bazı sunucunun/.test(bosMesaj));
   const { o } = await sunucuYanitlari('sema');
   assert.equal(
     o.rollback && o.rollback.schemaUnknown,
     true,
-    '/overview rollback.schemaUnknown tasimiyor (duzenek)',
+    '/overview rollback.schemaUnknown tasimiyor (duzenek)'
   );
   const k = okunanAnahtar(PAGE_RAW, PAGE_PATH, 'HostsTab', 'GeriAlmaBandi', 'rb', 'data');
   const el = P.GeriAlmaBandi({ rb: o[k] });
@@ -1861,21 +1938,22 @@ test('T2-D2 hazirlik sebep kodlari: SCHEMA_UNKNOWN / STALE_EVIDENCE ve her olcul
     BAYAT.code,
     ...Object.entries(KOD_ANLAMI)
       .filter(([, v]) => v.tip === 'unknown')
-      .map(([k]) => k),
+      .map(([k]) => k)
   ];
   const eksik = gerekli.filter((k) => typeof KOD[k] !== 'string' || KOD[k].trim().length < 4);
   assert.deepEqual(
     eksik,
     [],
-    `ekran etiketi eksik (hazirlikta 'bilinmiyor' sayilan kod): ${eksik.join(', ')}`,
+    `ekran etiketi eksik (hazirlikta 'bilinmiyor' sayilan kod): ${eksik.join(', ')}`
   );
   assert.match(KOD.SCHEMA_UNKNOWN, /şema/i);
-  for (const k of gerekli)
+  for (const k of gerekli) {
     assert.equal(hs({ code: k, aciklama: '' }), KOD[k], `${k}: aciklama bossa ham kod basildi`);
+  }
   assert.equal(
     hs({ code: 'SCHEMA_UNKNOWN', aciklama: ' sunucu metni ' }),
     'sunucu metni',
-    'sunucunun aciklamasi kullanilmadi',
+    'sunucunun aciklamasi kullanilmadi'
   );
   assert.equal(hs({ code: 'YENI_X', aciklama: '' }), 'YENI_X', 'etiketsiz kod dusuruldu');
   // GERCEK /reboot-readiness (sema dusuk): her sebep ekranda etiketli
@@ -1885,7 +1963,7 @@ test('T2-D2 hazirlik sebep kodlari: SCHEMA_UNKNOWN / STALE_EVIDENCE ve her olcul
     assert.equal(r.verdict, 'unknown', `${r.host}: sema bilinmiyorken kova ${r.verdict}`);
     assert.ok(
       r.reasons.some((y) => y.code === 'SCHEMA_UNKNOWN'),
-      `${r.host}: SCHEMA_UNKNOWN sebebi yok`,
+      `${r.host}: SCHEMA_UNKNOWN sebebi yok`
     );
   }
   for (const t of hz.topReasons) {
@@ -1897,12 +1975,12 @@ test('T2-D2 hazirlik sebep kodlari: SCHEMA_UNKNOWN / STALE_EVIDENCE ve her olcul
   assert.deepEqual(
     c.map((a) => a[0]).sort(),
     ['t', 'y'],
-    `hazirlikSebebi cagrilari: ${JSON.stringify(c)}`,
+    `hazirlikSebebi cagrilari: ${JSON.stringify(c)}`
   );
   assert.deepEqual(cagrilar(PAGE_RAW, PAGE_PATH, 'ReadinessTab', 'kodEtiketi'), [['t.code']]);
   assert.ok(
     !/\{t\.aciklama\} —/.test(govde(PAGE_RAW, 'ReadinessTab')),
-    'Sebepler listesi ham aciklamaya donmus',
+    'Sebepler listesi ham aciklamaya donmus'
   );
 });
 
@@ -1919,27 +1997,27 @@ test("T2-D2 vhosts[].targetsTruncated: 'hedef listesi kesik' rozeti (sunucu yani
   const ac = katla(rz.aciklama);
   assert.ok(
     !ac.includes('portu bilinmeyen'),
-    `rozet engeli portu bilinmeyen JVM'lere daraltiyor: ${rz.aciklama}`,
+    `rozet engeli portu bilinmeyen JVM'lere daraltiyor: ${rz.aciklama}`
   );
   assert.ok(
     !/portu (bilinmeyen|olculemeyen|olculmemis|bilinmiyor)/.test(ac),
-    `rozet engeli port kosuluna bagliyor: ${rz.aciklama}`,
+    `rozet engeli port kosuluna bagliyor: ${rz.aciklama}`
   );
   assert.ok(
     ac.includes('port bilgisinden bagimsiz'),
-    `rozet 'port bilgisinden bagimsiz' demiyor: ${rz.aciklama}`,
+    `rozet 'port bilgisinden bagimsiz' demiyor: ${rz.aciklama}`
   );
   assert.ok(
     ac.includes('onerilmez'),
-    `rozet retire engelini soylemiyor ('onerilmez' yok): ${rz.aciklama}`,
+    `rozet retire engelini soylemiyor ('onerilmez' yok): ${rz.aciklama}`
   );
   assert.ok(
     /katmandaki durmus jvm/.test(ac),
-    `rozet engelin kapsamini (katmandaki durmus JVM) soylemiyor: ${rz.aciklama}`,
+    `rozet engelin kapsamini (katmandaki durmus JVM) soylemiyor: ${rz.aciklama}`
   );
   assert.ok(
     !/etkilemez/.test(ac),
-    `rozet kesik listenin karari etkilemedigini soyluyor: ${rz.aciklama}`,
+    `rozet kesik listenin karari etkilemedigini soyluyor: ${rz.aciklama}`
   );
   for (const x of [false, null, undefined]) {
     assert.equal(hr(x), null);
@@ -1952,7 +2030,7 @@ test("T2-D2 vhosts[].targetsTruncated: 'hedef listesi kesik' rozeti (sunucu yani
   assert.deepEqual(gorunurlukSorunlari(el), [], 'rozet gizli');
   // YERLESIM: Web/vhost sekmesinde her vhost satirinda (map geri cagrisi), truncate div'inin DISINDA
   const e = tekYerlesim(PAGE_RAW, PAGE_PATH, 'HostModal', 'HedefKesikRozeti', {
-    kosullar: ['d &&', "tab === 'web' &&", 'd.vhosts.length === 0 :', '=>'],
+    kosullar: ['d &&', "tab === 'web' &&", 'd.vhosts.length === 0 :', '=>']
   });
   const m = /^v\.(\w+)$/.exec(String(e.ozellik.kesik));
   assert.ok(m, `rozet vhost alanini okumuyor: ${e.ozellik.kesik}`);
@@ -1964,7 +2042,7 @@ test("T2-D2 vhosts[].targetsTruncated: 'hedef listesi kesik' rozeti (sunucu yani
   assert.ok(api && crm, 'duzenek: vhost satirlari yok');
   assert.ok(
     HR({ kesik: api[m[1]] }),
-    `sunucu kesik listeyi '${m[1]}' alaninda tasimiyor - rozet cikmiyor`,
+    `sunucu kesik listeyi '${m[1]}' alaninda tasimiyor - rozet cikmiyor`
   );
   assert.equal(HR({ kesik: crm[m[1]] }), null, 'kesiksiz listede rozet');
   assert.ok(!String(api.proxyTargets).includes('TRUNC'), 'kesik jetonu hedef olarak gosterildi');
@@ -1974,12 +2052,14 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
   const KOD = P.KOD_ETIKET;
   assert.ok(
     !/bu sunucuya|sunucusuna/.test(KOD.TRAFFIC_UNATTRIBUTED),
-    `etiket hala sunucuya ozel: ${KOD.TRAFFIC_UNATTRIBUTED}`,
+    `etiket hala sunucuya ozel: ${KOD.TRAFFIC_UNATTRIBUTED}`
   );
   assert.match(KOD.TRAFFIC_UNATTRIBUTED, /katman/);
   const as = fonksiyon(P, 'atfedilemeyenSatiri');
   const TUR = P.ATF_TUR;
-  for (const k of ['PORT', 'HEDEF', 'EKSIK']) assert.ok(TUR && TUR[k], `${k} turu etiketsiz`);
+  for (const k of ['PORT', 'HEDEF', 'EKSIK']) {
+    assert.ok(TUR && TUR[k], `${k} turu etiketsiz`);
+  }
   const hedefS = as({
     host: 'ORCJWP01',
     serverName: 'api.bmw.de',
@@ -1987,13 +2067,13 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
     target: 'crm-vip.bmw.local:8180',
     kind: 'HEDEF',
     req7d: 5000,
-    trafficState: 'ACTIVE',
+    trafficState: 'ACTIVE'
   });
   assert.ok(
     hedefS.includes('crm-vip.bmw.local:8180') &&
       hedefS.includes(TUR.HEDEF) &&
       hedefS.includes('ORCJWP01/api.bmw.de'),
-    hedefS,
+    hedefS
   );
   assert.ok(!hedefS.includes(':8180 (:8180)'), 'port iki kez');
   const portS = as({
@@ -2003,7 +2083,7 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
     target: null,
     kind: 'PORT',
     req7d: -1,
-    trafficState: null,
+    trafficState: null
   });
   assert.ok(portS.includes(':8443') && portS.includes(TUR.PORT) && /ölçülemedi/.test(portS), portS);
   const eksikS = as({
@@ -2013,7 +2093,7 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
     target: '~',
     kind: 'EKSIK',
     req7d: 0,
-    trafficState: 'NO_RECENT_TRAFFIC',
+    trafficState: 'NO_RECENT_TRAFFIC'
   });
   assert.ok(eksikS.includes(TUR.EKSIK) && eksikS.includes('~'), eksikS);
   assert.ok(as({ kind: 'YENI', target: 'x:1' }).includes('YENI'), 'bilinmeyen tur dusuruldu');
@@ -2024,7 +2104,7 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
   // YERLESIM: sunucu penceresinin bulgu listesinde, her bulgunun altinda
   tekYerlesim(PAGE_RAW, PAGE_PATH, 'HostModal', 'AtfedilemeyenTrafik', {
     kosullar: ['d &&', "tab === 'findings' &&", 'd.findings.length === 0 :', '=>'],
-    ozellik: { f: 'f' },
+    ozellik: { f: 'f' }
   });
   // SUNUCU YANITI: gercek assess + hostDetail; HEDEF (VIP adi) ve EKSIK (~TRUNC) kayitlari ekranda
   const { h } = await sunucuYanitlari('ek3');
@@ -2038,13 +2118,14 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
   const yazi = metinleri(el);
   assert.ok(
     yazi.includes(`Atfedilemeyen proxy: ${liste.length}`),
-    'ozet satiri sayiyi gostermiyor',
+    'ozet satiri sayiyi gostermiyor'
   );
   for (const x of liste) {
     assert.ok(TUR[x.kind], `sunucunun turu (${x.kind}) ekranda etiketsiz`);
     assert.ok(yazi.includes(TUR[x.kind]), `${x.kind} turu panelde yok`);
-    if (x.kind !== 'EKSIK')
+    if (x.kind !== 'EKSIK') {
       assert.ok(yazi.includes(String(x.target)), `${x.target} hedefi panelde yok`);
+    }
   }
   assert.deepEqual([...new Set(liste.map((x) => x.kind))].sort(), ['EKSIK', 'HEDEF']);
   assert.ok(yazi.includes('crm-vip.bmw.local:8180'));
@@ -2055,6 +2136,7 @@ test('T2-D2 TRAFFIC_UNATTRIBUTED: unattributed[].kind ve .target ayrinti panelin
 // her bulgu kodunun ve auto-start sebebinin ekran etiketi olmali; UNAVAILABLE'a ozel kodun etiketi
 // "okunamadi" (yanlis kok neden) DEMEZ.
 const { assess } = require('../assess.cjs');
+const { iceriyor } = require('../../__tests__/fixtures/kod-deseni.cjs');
 function tanimKur(cfgSrc) {
   const g = gunOnce(0);
   return {
@@ -2071,8 +2153,8 @@ function tanimKur(cfgSrc) {
         scan_errors: '',
         proc_visibility: 'FULL',
         sock_visibility: 'PID',
-        loaded_at: `${g}T06:00:00Z`,
-      },
+        loaded_at: `${g}T06:00:00Z`
+      }
     ],
     init: [],
     jboss: [
@@ -2083,8 +2165,8 @@ function tanimKur(cfgSrc) {
         host_name: 'h',
         host_state: 'running',
         cli: cfgSrc === 'PS_ONLY' ? 'FAIL' : 'OK',
-        note: '',
-      },
+        note: ''
+      }
     ],
     jvms: [
       {
@@ -2098,7 +2180,7 @@ function tanimKur(cfgSrc) {
         server_state: 'running',
         ports: '8080',
         running_src: 'PS',
-        cfg_src: cfgSrc === 'PS_ONLY' ? 'PS_ONLY' : 'CLI_WILDCARD',
+        cfg_src: cfgSrc === 'PS_ONLY' ? 'PS_ONLY' : 'CLI_WILDCARD'
       },
       {
         host: APP,
@@ -2111,13 +2193,13 @@ function tanimKur(cfgSrc) {
         server_state: 'running',
         ports: '8090',
         running_src: 'PS',
-        cfg_src: cfgSrc,
-      },
+        cfg_src: cfgSrc
+      }
     ],
     web: [],
     vhosts: [],
     ips: [],
-    sshd: [],
+    sshd: []
   };
 }
 test("T2-D2 UNAVAILABLE/tanimsiz-surec: uretilen her kod ve auto-start sebebi etiketli; UNAVAILABLE etiketi 'okunamadi' demez", () => {
@@ -2130,12 +2212,13 @@ test("T2-D2 UNAVAILABLE/tanimsiz-surec: uretilen her kod ve auto-start sebebi et
   const kodlar = (r) => new Set(r.hosts[0].findings.map((f) => f.code));
   const ku = kodlar(u);
   const kp = kodlar(p);
-  for (const k of new Set([...ku, ...kp]))
+  for (const k of new Set([...ku, ...kp])) {
     assert.ok(KOD[k], `${k} uretiliyor ama ekranda etiketi yok`);
+  }
   const ozel = [...ku].filter((k) => !kp.has(k));
   assert.ok(
     ozel.length >= 1,
-    `UNAVAILABLE'a ozel bulgu kodu yok (kodlar: ${[...ku].join(',')}) - PS_ONLY ile ayni metin mi?`,
+    `UNAVAILABLE'a ozel bulgu kodu yok (kodlar: ${[...ku].join(',')}) - PS_ONLY ile ayni metin mi?`
   );
   // EK-6.7: UNAVAILABLE metninde "okunamadi", "cevap vermedi", "listede olmayabilir" GECMEZ;
   // tanim kaynagi OKUNDU, "olculemedi" de yanlis kok nedendir (T3 #10). Buyuk harf / isaretsiz
@@ -2144,7 +2227,7 @@ test("T2-D2 UNAVAILABLE/tanimsiz-surec: uretilen her kod ve auto-start sebebi et
   const yasakli = (s) => YASAK_UNAVAILABLE.filter((y) => katla(s).includes(y));
   assert.ok(
     ku.has('JVM_UNDEFINED_PROCESS') && !kp.has('JVM_UNDEFINED_PROCESS'),
-    `UNAVAILABLE JVM_UNDEFINED_PROCESS uretmiyor (EK-6.7): ${[...ku].join(',')}`,
+    `UNAVAILABLE JVM_UNDEFINED_PROCESS uretmiyor (EK-6.7): ${[...ku].join(',')}`
   );
   for (const k of new Set([...ozel, 'JVM_UNDEFINED_PROCESS'])) {
     assert.deepEqual(yasakli(KOD[k]), [], `${k} etiketi yanlis kok neden soyluyor: ${KOD[k]}`);
@@ -2153,19 +2236,27 @@ test("T2-D2 UNAVAILABLE/tanimsiz-surec: uretilen her kod ve auto-start sebebi et
   // auto-start sebepleri: ozet anahtarlari ve bulgu ekleri
   const sebepler = new Set();
   for (const r of [u, p]) {
-    for (const k of Object.keys(r.summary.jvm.autoUnknownBy || {})) sebepler.add(k);
-    for (const f of r.hosts[0].findings) if (f.autoStartReason) sebepler.add(f.autoStartReason);
+    for (const k of Object.keys(r.summary.jvm.autoUnknownBy || {})) {
+      sebepler.add(k);
+    }
+    for (const f of r.hosts[0].findings) {
+      if (f.autoStartReason) {
+        sebepler.add(f.autoStartReason);
+      }
+    }
   }
   assert.ok(sebepler.has('tanimsiz-surec'), 'duzenek: tanimsiz-surec sebebi uretilmedi');
-  for (const s of sebepler) assert.ok(SEBEP[s], `auto-start sebebi '${s}' ekranda etiketsiz`);
+  for (const s of sebepler) {
+    assert.ok(SEBEP[s], `auto-start sebebi '${s}' ekranda etiketsiz`);
+  }
   assert.ok(
     !/CLI|okunamad/.test(SEBEP['tanimsiz-surec']),
-    `tanimsiz-surec etiketi yanlis: ${SEBEP['tanimsiz-surec']}`,
+    `tanimsiz-surec etiketi yanlis: ${SEBEP['tanimsiz-surec']}`
   );
   assert.deepEqual(
     yasakli(SEBEP['tanimsiz-surec']),
     [],
-    `tanimsiz-surec etiketi yanlis kok neden: ${SEBEP['tanimsiz-surec']}`,
+    `tanimsiz-surec etiketi yanlis kok neden: ${SEBEP['tanimsiz-surec']}`
   );
   // kirilim: gercek ozet -> etiketli; etiketi olmayan yeni anahtar DUSURULMEZ; 0'lar yazilmaz
   const ku_ = kir(u.summary.jvm.autoUnknownBy);
@@ -2177,11 +2268,11 @@ test("T2-D2 UNAVAILABLE/tanimsiz-surec: uretilen her kod ve auto-start sebebi et
   const c = cagrilar(PAGE_RAW, PAGE_PATH, 'HostsTab', 'autoBilinmiyorKirilimi');
   assert.ok(
     c.length >= 1 && c.every((a) => a[0] === 's.jvm.autoUnknownBy'),
-    `kirilim cagrisi: ${JSON.stringify(c)}`,
+    `kirilim cagrisi: ${JSON.stringify(c)}`
   );
   assert.ok(
     !PAGE.includes("['cli-okunamadi', 'CLI cevap vermedi'],"),
-    'eski sabit uc-sebep listesi geri gelmis',
+    'eski sabit uc-sebep listesi geri gelmis'
   );
 });
 
@@ -2207,12 +2298,16 @@ const KOD_DESEN = /^[A-Z][A-Z0-9_]*$/;
 function assessKodlari(raw, dosya = ASSESS_PATH) {
   const metin = normalize(raw);
   const metinKodlari = new Set();
-  for (const m of metin.matchAll(/(?<![\w$.])add\( ?'[^']*', ?'[^']*', ?'([A-Z][A-Z0-9_]*)'/g))
+  for (const m of metin.matchAll(/(?<![\w$.])add\( ?'[^']*', ?'[^']*', ?'([A-Z][A-Z0-9_]*)'/g)) {
     metinKodlari.add(m[1]);
-  for (const m of metin.matchAll(/(?<![\w$.])code: ?'([A-Z][A-Z0-9_]*)'/g)) metinKodlari.add(m[1]);
+  }
+  for (const m of metin.matchAll(/(?<![\w$.])code: ?'([A-Z][A-Z0-9_]*)'/g)) {
+    metinKodlari.add(m[1]);
+  }
   const sebepler = new Set();
-  for (const m of metin.matchAll(/autoStartReason(?: =| \|\|) '([a-z][a-z-]*)'/g))
+  for (const m of metin.matchAll(/autoStartReason(?: =| \|\|) '([a-z][a-z-]*)'/g)) {
     sebepler.add(m[1]);
+  }
 
   const ts = tsYukle();
   const sf = ts.createSourceFile(
@@ -2220,15 +2315,19 @@ function assessKodlari(raw, dosya = ASSESS_PATH) {
     raw,
     ts.ScriptTarget.ES2020,
     true,
-    ts.ScriptKind.JS,
+    ts.ScriptKind.JS
   );
   const astKodlari = new Set();
   const dinamik = [];
   const yer = (n) =>
     `${path.basename(dosya)}:${sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1} ${normalize(n.getText(sf)).slice(0, 90)}`;
   const degismezler = (n) => {
-    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return [n.text];
-    if (ts.isParenthesizedExpression(n)) return degismezler(n.expression);
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) {
+      return [n.text];
+    }
+    if (ts.isParenthesizedExpression(n)) {
+      return degismezler(n.expression);
+    }
     if (ts.isConditionalExpression(n)) {
       const a = degismezler(n.whenTrue);
       const b = degismezler(n.whenFalse);
@@ -2241,28 +2340,38 @@ function assessKodlari(raw, dosya = ASSESS_PATH) {
       const p = n.parent;
       if (ts.isCallExpression(p) && p.expression === n) {
         const d = p.arguments.length > 2 ? degismezler(p.arguments[2]) : null;
-        if (d && d.every((k) => KOD_DESEN.test(k))) d.forEach((k) => astKodlari.add(k));
-        else dinamik.push(`kod adi degismez degil: ${yer(p)}`);
+        if (d && d.every((k) => KOD_DESEN.test(k))) {
+          d.forEach((k) => astKodlari.add(k));
+        } else {
+          dinamik.push(`kod adi degismez degil: ${yer(p)}`);
+        }
       } else if (
         !(ts.isVariableDeclaration(p) && p.name === n) &&
         !(ts.isPropertyAccessExpression(p) && p.name === n)
-      )
+      ) {
         dinamik.push(`add deger olarak kullaniliyor: ${yer(p)}`);
+      }
     }
     if (ts.isPropertyAssignment(n) && n.name.getText(sf) === 'code') {
       const d = degismezler(n.initializer);
-      if (d) d.filter((k) => KOD_DESEN.test(k)).forEach((k) => astKodlari.add(k));
-      else if (ts.isTemplateExpression(n.initializer) || ts.isBinaryExpression(n.initializer))
+      if (d) {
+        d.filter((k) => KOD_DESEN.test(k)).forEach((k) => astKodlari.add(k));
+      } else if (ts.isTemplateExpression(n.initializer) || ts.isBinaryExpression(n.initializer)) {
         dinamik.push(`code: sablon/birlestirme: ${yer(n)}`);
+      }
     }
     if (
       ts.isVariableDeclaration(n) &&
       n.name.getText(sf) === 'AUTOSTART_SEBEP' &&
       n.initializer &&
       ts.isObjectLiteralExpression(n.initializer)
-    )
-      for (const o of n.initializer.properties)
-        if (o.name) sebepler.add(ts.isStringLiteral(o.name) ? o.name.text : o.name.getText(sf));
+    ) {
+      for (const o of n.initializer.properties) {
+        if (o.name) {
+          sebepler.add(ts.isStringLiteral(o.name) ? o.name.text : o.name.getText(sf));
+        }
+      }
+    }
     ts.forEachChild(n, gez);
   };
   gez(sf);
@@ -2271,7 +2380,7 @@ function assessKodlari(raw, dosya = ASSESS_PATH) {
     metinKodlari,
     astKodlari,
     sebepler,
-    dinamik,
+    dinamik
   };
 }
 
@@ -2281,51 +2390,51 @@ test('EK-6.13 tarayicinin kendisi: prettier bicimi, cift tirnak, code:, sablon d
   assert.deepEqual(
     [...a.metinKodlari],
     ['YENI_A'],
-    'normalize taramasi satira bolunmus / cift tirnakli kodu gormedi',
+    'normalize taramasi satira bolunmus / cift tirnakli kodu gormedi'
   );
   assert.deepEqual([...a.astKodlari], ['YENI_A']);
   assert.deepEqual(a.dinamik, []);
   assert.deepEqual(
     [...o("F.push({ severity: 'info', code: 'YENI_B', text: 't' });\n").kodlar],
-    ['YENI_B'],
+    ['YENI_B']
   );
   assert.deepEqual(
     [
-      ...o("const add = () => 0;\nadd('info', 'jvm', c ? 'YENI_C' : 'YENI_D', 't');\n").kodlar,
+      ...o("const add = () => 0;\nadd('info', 'jvm', c ? 'YENI_C' : 'YENI_D', 't');\n").kodlar
     ].sort(),
-    ['YENI_C', 'YENI_D'],
+    ['YENI_C', 'YENI_D']
   );
   // kod adi metinden okunamayan uretim KIRMIZI
   assert.equal(
     o("const add = () => 0;\nadd('info', 'jvm', `RETIRE_${x}`, 't');\n").dinamik.length,
     1,
-    'sablon dizge kod adi goruldu sayildi',
+    'sablon dizge kod adi goruldu sayildi'
   );
   assert.equal(
     o("const add = () => 0;\nconst k = 'X_Y';\nadd('info', 'jvm', k, 't');\n").dinamik.length,
     1,
-    'degiskenle verilen kod goruldu sayildi',
+    'degiskenle verilen kod goruldu sayildi'
   );
   assert.equal(
     o("const add = () => 0;\nconst ekle = add;\nekle('info', 'jvm', 'GIZLI', 't');\n").dinamik
       .length,
     1,
-    'takma ad goruldu sayildi',
+    'takma ad goruldu sayildi'
   );
   assert.equal(
     o('F.push({ code: `X_${y}` });\n').dinamik.length,
     1,
-    'code: sablon dizge goruldu sayildi',
+    'code: sablon dizge goruldu sayildi'
   );
   // Set.add / dizi uyesi ve yorumdaki add( cagri sayilmaz; dogrudan aktarim (code: f.code) dinamik degil
   const t = o(
-    "const s = new Set();\ns.add('A');\ngate.add(x);\n// add('info', 'jvm', yanlis)\nconst r = { code: f.code };\n",
+    "const s = new Set();\ns.add('A');\ngate.add(x);\n// add('info', 'jvm', yanlis)\nconst r = { code: f.code };\n"
   );
   assert.deepEqual([...t.kodlar], []);
   assert.deepEqual(t.dinamik, []);
   // auto-start sebepleri: nesne anahtarlari ve atamalar
   const s = o(
-    "const AUTOSTART_SEBEP = {\n  'cli-okunamadi': 'x',\n  \"yeni-sebep\": 'y',\n};\nj.autoStartReason = 'atanan';\nz(j.autoStartReason || 'varsayilan');\n",
+    "const AUTOSTART_SEBEP = {\n  'cli-okunamadi': 'x',\n  \"yeni-sebep\": 'y',\n};\nj.autoStartReason = 'atanan';\nz(j.autoStartReason || 'varsayilan');\n"
   );
   assert.deepEqual([...s.sebepler].sort(), ['atanan', 'cli-okunamadi', 'varsayilan', 'yeni-sebep']);
 });
@@ -2337,7 +2446,7 @@ test("EK-6.13 assess.cjs'te uretilen HER bulgu kodu ve auto-start sebebi ekranda
   assert.deepEqual(
     dinamik,
     [],
-    `kod adi metinden okunamayan bulgu uretimi - ekran etiketi denetlenemez: ${dinamik.join(' | ')}`,
+    `kod adi metinden okunamayan bulgu uretimi - ekran etiketi denetlenemez: ${dinamik.join(' | ')}`
   );
   assert.ok(kodlar.size >= 30, `assess.cjs'te yalniz ${kodlar.size} kod bulundu - tarayici kor`);
   const eksik = [...kodlar]
@@ -2346,11 +2455,11 @@ test("EK-6.13 assess.cjs'te uretilen HER bulgu kodu ve auto-start sebebi ekranda
   assert.deepEqual(
     eksik,
     [],
-    `assess.cjs bu kodlari uretiyor ama ekranda etiketi yok (EK-6.13): ${eksik.join(', ')}`,
+    `assess.cjs bu kodlari uretiyor ama ekranda etiketi yok (EK-6.13): ${eksik.join(', ')}`
   );
   assert.ok(
     sebepler.size >= 4,
-    `assess.cjs'te yalniz ${sebepler.size} auto-start sebebi bulundu - tarayici kor`,
+    `assess.cjs'te yalniz ${sebepler.size} auto-start sebebi bulundu - tarayici kor`
   );
   const sEksik = [...sebepler]
     .filter((k) => typeof SEBEP[k] !== 'string' || SEBEP[k].trim().length < 4)
@@ -2358,11 +2467,13 @@ test("EK-6.13 assess.cjs'te uretilen HER bulgu kodu ve auto-start sebebi ekranda
   assert.deepEqual(
     sEksik,
     [],
-    `auto-start sebebi ekranda etiketsiz (EK-6.13): ${sEksik.join(', ')}`,
+    `auto-start sebebi ekranda etiketsiz (EK-6.13): ${sEksik.join(', ')}`
   );
   // kodEtiketi etiketli kodu "KOD - anlami" bicimiyle basar (ham kod tek basina kalmaz)
   const ke = fonksiyon(P, 'kodEtiketi');
-  for (const k of kodlar) assert.equal(ke(k), `${k} — ${KOD[k]}`);
+  for (const k of kodlar) {
+    assert.equal(ke(k), `${k} — ${KOD[k]}`);
+  }
 
   // DAVRANIS capraz denetimi: gercek assess'in urettigi her kod taranan kumede (tarayici kor degil)
   const zengin = tanimKur('UNAVAILABLE');
@@ -2380,7 +2491,7 @@ test("EK-6.13 assess.cjs'te uretilen HER bulgu kodu ve auto-start sebebi ekranda
     server_state: 'stopped',
     ports: '',
     running_src: 'PS_ABSENT',
-    cfg_src: 'CLI_WILDCARD',
+    cfg_src: 'CLI_WILDCARD'
   });
   zengin.sshd = [
     {
@@ -2388,17 +2499,24 @@ test("EK-6.13 assess.cjs'te uretilen HER bulgu kodu ve auto-start sebebi ekranda
       scan_date: gunOnce(0),
       max_sessions: 10,
       max_startups: '10:30:100',
-      active_sessions: 0,
-    },
+      active_sessions: 0
+    }
   ];
   const uretilen = new Set();
-  for (const d of [zengin, tanimKur('PS_ONLY')])
-    for (const f of assess(d, { now: Date.now() }).hosts[0].findings) uretilen.add(f.code);
+  for (const d of [zengin, tanimKur('PS_ONLY')]) {
+    for (const f of assess(d, { now: Date.now() }).hosts[0].findings) {
+      uretilen.add(f.code);
+    }
+  }
   // Sunucu retire (2026-11-28): tam kanitli 3 ve 2 katmanli fikstur (fixtures/sunucu-retire.cjs)
   const SR = require('./fixtures/sunucu-retire.cjs');
-  for (const d of [SR.ucKatman(), SR.ikiKatman()])
-    for (const h of assess(d, { now: SR.NOW }).hosts)
-      for (const f of h.findings) uretilen.add(f.code);
+  for (const d of [SR.ucKatman(), SR.ikiKatman()]) {
+    for (const h of assess(d, { now: SR.NOW }).hosts) {
+      for (const f of h.findings) {
+        uretilen.add(f.code);
+      }
+    }
+  }
   for (const k of [
     'SUNUCU_RETIRE_ADAYI',
     'HOST_RESTART',
@@ -2406,14 +2524,15 @@ test("EK-6.13 assess.cjs'te uretilen HER bulgu kodu ve auto-start sebebi ekranda
     'STOPPED',
     'SSH_MAXSESSIONS_LOW',
     'SCAN_COST',
-    'JVM_UNDEFINED_PROCESS',
-  ])
+    'JVM_UNDEFINED_PROCESS'
+  ]) {
     assert.ok(uretilen.has(k), `duzenek: ${k} uretilmedi (${[...uretilen].join(',')})`);
+  }
   const gorulmeyen = [...uretilen].filter((k) => !kodlar.has(k));
   assert.deepEqual(
     gorulmeyen,
     [],
-    `assess bu kodlari uretiyor ama kaynak taramasi gormuyor: ${gorulmeyen.join(', ')}`,
+    `assess bu kodlari uretiyor ama kaynak taramasi gormuyor: ${gorulmeyen.join(', ')}`
   );
 
   // Kural 6: OLCULMUS durumu anlatan kodun etiketi "olculemedi / bilinmiyor" demez.
@@ -2423,14 +2542,16 @@ test("EK-6.13 assess.cjs'te uretilen HER bulgu kodu ve auto-start sebebi ekranda
       .filter(([, v]) => v.tip === 'blocker' || v.tip === 'risk')
       .map(([k]) => k),
     'NOT_RUNNING',
-    'VHOST_IDLE',
+    'VHOST_IDLE'
   ];
-  for (const k of olculmus)
-    if (kodlar.has(k))
+  for (const k of olculmus) {
+    if (kodlar.has(k)) {
       assert.ok(
         !/olculemedi|olculmedi|bilinmiyor|dogrulanamadi|okunamadi/.test(katla(KOD[k])),
-        `${k} olculmus bir durumu anlatiyor ama etiketi olculemedi diyor: ${KOD[k]}`,
+        `${k} olculmus bir durumu anlatiyor ama etiketi olculemedi diyor: ${KOD[k]}`
       );
+    }
+  }
 });
 
 // ── Kural 6: init ve web ──────────────────────────────────────────────────────────────
@@ -2457,16 +2578,17 @@ test("K6 web running_src=UNMEASURED 'calismiyor' DEGIL", () => {
   assert.equal(wd({ running: true, runningSrc: 'PS' }).metin, 'çalışıyor');
   assert.equal(
     wd({ running: false, runningSrc: 'UNMEASURED' }, true).metin,
-    'bilinmiyor (şema okunamadı)',
+    'bilinmiyor (şema okunamadı)'
   );
   const c = cagrilar(PAGE_RAW, PAGE_PATH, 'HostModal', 'webDurumu');
   assert.ok(c.length >= 1, 'web karti yardimciyi kullanmiyor');
-  for (const a of c)
+  for (const a of c) {
     assert.deepEqual(
       a,
       ['w', 'd.schemaUnknown === true'],
-      `webDurumu(${a.join(', ')}) sema bayragini vermiyor`,
+      `webDurumu(${a.join(', ')}) sema bayragini vermiyor`
     );
+  }
 });
 
 // ── TUR 4 (EK-7.10 D acik isleri): reason, targetsDynamic, sampled, auto-start dugmesi ─────
@@ -2482,8 +2604,12 @@ function assessNedenleri(raw) {
   const sf = ts.createSourceFile('assess.cjs', raw, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS);
   const out = new Set();
   const lit = (n) => {
-    if (ts.isStringLiteral(n)) return [n.text];
-    if (ts.isParenthesizedExpression(n)) return lit(n.expression);
+    if (ts.isStringLiteral(n)) {
+      return [n.text];
+    }
+    if (ts.isParenthesizedExpression(n)) {
+      return lit(n.expression);
+    }
     if (ts.isConditionalExpression(n)) {
       const a = lit(n.whenTrue);
       const b = lit(n.whenFalse);
@@ -2492,8 +2618,9 @@ function assessNedenleri(raw) {
     return null;
   };
   const gez = (n) => {
-    if (ts.isPropertyAssignment(n) && n.name.getText(sf) === 'neden')
+    if (ts.isPropertyAssignment(n) && n.name.getText(sf) === 'neden') {
       (lit(n.initializer) || []).forEach((x) => out.add(x));
+    }
     ts.forEachChild(n, gez);
   };
   gez(sf);
@@ -2508,20 +2635,22 @@ test("T4-D1 unattributed[].reason ekranda: HEDEF genel etiket + nedenin etiketi;
   // genel HEDEF etiketi belirli bir kok neden IDDIA ETMEZ (neden ayrica yazilir)
   assert.ok(
     !/cozulemedi|taranmamis|jvm|dinamik/.test(katla(TUR.HEDEF)),
-    `HEDEF etiketi tek bir kok neden soyluyor: ${TUR.HEDEF}`,
+    `HEDEF etiketi tek bir kok neden soyluyor: ${TUR.HEDEF}`
   );
   // assess kaynagindaki HER neden degismezi etiketli (yeni neden etiketsiz eklenirse KIRMIZI)
   const nedenler = assessNedenleri(fs.readFileSync(ASSESS_PATH, 'utf8'));
-  for (const n of ['COZULEMEDI', 'DINAMIK', 'JVMSIZ', 'TARANMAMIS', 'CONF_OKUNAMADI'])
+  for (const n of ['COZULEMEDI', 'DINAMIK', 'JVMSIZ', 'TARANMAMIS', 'CONF_OKUNAMADI']) {
     assert.ok(
       nedenler.has(n),
-      `duzenek: assess kaynaginda '${n}' nedeni bulunamadi (${[...nedenler].join(',')}) - tarayici kor`,
+      `duzenek: assess kaynaginda '${n}' nedeni bulunamadi (${[...nedenler].join(',')}) - tarayici kor`
     );
-  for (const n of nedenler)
+  }
+  for (const n of nedenler) {
     assert.ok(
       typeof NEDEN[n] === 'string' && NEDEN[n].length > 4,
-      `assess '${n}' nedenini uretiyor ama ekranda etiketi yok`,
+      `assess '${n}' nedenini uretiyor ama ekranda etiketi yok`
     );
+  }
   // her neden KENDI kok nedenini soyler; COZULEMEDI disindakiler "cozulemedi" demez
   const satir = (reason) =>
     as({
@@ -2532,19 +2661,19 @@ test("T4-D1 unattributed[].reason ekranda: HEDEF genel etiket + nedenin etiketi;
       kind: 'HEDEF',
       reason,
       req7d: 5000,
-      trafficState: 'ACTIVE',
+      trafficState: 'ACTIVE'
     });
   for (const [n, kok] of [
     ['JVMSIZ', 'jvm'],
     ['TARANMAMIS', 'taranmamis'],
     ['DINAMIK', 'dinamik'],
-    ['CONF_OKUNAMADI', 'conf'],
+    ['CONF_OKUNAMADI', 'conf']
   ]) {
     const s = satir(n);
     assert.ok(s.includes(NEDEN[n]) && katla(s).includes(kok), `${n}: ${s}`);
     assert.ok(
       !katla(s).includes('cozulemedi'),
-      `${n} panelde 'cozulemedi' diye anlatildi (yanlis kok neden): ${s}`,
+      `${n} panelde 'cozulemedi' diye anlatildi (yanlis kok neden): ${s}`
     );
     assert.ok(s.includes(TUR.HEDEF), `${n}: tur etiketi yok: ${s}`);
   }
@@ -2558,27 +2687,28 @@ test("T4-D1 unattributed[].reason ekranda: HEDEF genel etiket + nedenin etiketi;
     target: 'balancer://x',
     kind: 'HEDEF',
     req7d: 5000,
-    trafficState: 'ACTIVE',
+    trafficState: 'ACTIVE'
   });
   assert.ok(eskiS.includes(TUR.HEDEF) && !katla(eskiS).includes('cozulemedi'), eskiS);
   // PORT/EKSIK'te reason null: neden eklenmez
   assert.ok(
     !as({ kind: 'PORT', port: 8443, reason: null }).includes('('),
-    'PORT satirina neden eklendi',
+    'PORT satirina neden eklendi'
   );
   // KOD etiketi yeni nedenleri de anar (katman genisliginde)
   const ke = katla(P.KOD_ETIKET.TRAFFIC_UNATTRIBUTED);
-  for (const k of ['dinamik', 'taranmamis', 'conf', 'kesik', 'katman'])
+  for (const k of ['dinamik', 'taranmamis', 'conf', 'kesik', 'katman']) {
     assert.ok(
       ke.includes(k),
-      `TRAFFIC_UNATTRIBUTED etiketi '${k}' demiyor: ${P.KOD_ETIKET.TRAFFIC_UNATTRIBUTED}`,
+      `TRAFFIC_UNATTRIBUTED etiketi '${k}' demiyor: ${P.KOD_ETIKET.TRAFFIC_UNATTRIBUTED}`
     );
+  }
   // TIP: serverHubApi.ts reason alanini tasir (tsc ekranin x.reason okumasini da denetler)
   const API = normalize(fs.readFileSync(path.join(ROOT, 'src', 'api', 'serverHubApi.ts'), 'utf8'));
   assert.match(
     API,
     /export interface ShUnattributed \{[^}]*reason\?: string \| null;/,
-    'ShUnattributed.reason tipte yok',
+    'ShUnattributed.reason tipte yok'
   );
   // SUNUCU YANITI: gercek assess + hostDetail; DINAMIK ve CONF_OKUNAMADI kayitlari panelde nedenleriyle
   const { h } = await sunucuYanitlari('dinamik');
@@ -2588,17 +2718,18 @@ test("T4-D1 unattributed[].reason ekranda: HEDEF genel etiket + nedenin etiketi;
   assert.deepEqual(
     [...new Set(liste.map((x) => x.reason))].sort(),
     ['CONF_OKUNAMADI', 'DINAMIK'],
-    JSON.stringify(liste),
+    JSON.stringify(liste)
   );
   const el = fonksiyon(P, 'AtfedilemeyenTrafik')({ f: tu[0] });
   assert.ok(el);
   assert.deepEqual(gorunurlukSorunlari(el), []);
   const yazi = metinleri(el);
-  for (const x of liste)
+  for (const x of liste) {
     assert.ok(yazi.includes(NEDEN[x.reason]), `${x.reason} nedeni panelde yok: ${yazi}`);
+  }
   assert.ok(
     !katla(yazi).includes('cozulemedi'),
-    `dinamik / conf okunamadi kaydi 'cozulemedi' diye anlatildi: ${yazi}`,
+    `dinamik / conf okunamadi kaydi 'cozulemedi' diye anlatildi: ${yazi}`
   );
 });
 
@@ -2611,15 +2742,15 @@ test("T4-D2 vhosts[].targetsDynamic: 'dinamik proxy' rozeti (sunucu yanitindan, 
   const ac = katla(rz.aciklama);
   assert.ok(
     ac.includes('port bilgisinden bagimsiz'),
-    `rozet 'port bilgisinden bagimsiz' demiyor: ${rz.aciklama}`,
+    `rozet 'port bilgisinden bagimsiz' demiyor: ${rz.aciklama}`
   );
   assert.ok(
     ac.includes('onerilmez') && /katmandaki durmus jvm/.test(ac),
-    `rozet retire engelini/kapsamini soylemiyor: ${rz.aciklama}`,
+    `rozet retire engelini/kapsamini soylemiyor: ${rz.aciklama}`
   );
   assert.ok(
     ac.includes('okunamad'),
-    `rozet 'conf okunamadi / blok bulunamadi' tetikleyicisini anlatmiyor: ${rz.aciklama}`,
+    `rozet 'conf okunamadi / blok bulunamadi' tetikleyicisini anlatmiyor: ${rz.aciklama}`
   );
   for (const x of [false, null, undefined]) {
     assert.equal(dr(x), null);
@@ -2632,7 +2763,7 @@ test("T4-D2 vhosts[].targetsDynamic: 'dinamik proxy' rozeti (sunucu yanitindan, 
   assert.deepEqual(gorunurlukSorunlari(el), [], 'rozet gizli');
   // YERLESIM: vhost tablosunda her satirda, kesik rozetiyle ayni kosullar altinda (truncate disi)
   const e = tekYerlesim(PAGE_RAW, PAGE_PATH, 'HostModal', 'DinamikProxyRozeti', {
-    kosullar: ['d &&', "tab === 'web' &&", 'd.vhosts.length === 0 :', '=>'],
+    kosullar: ['d &&', "tab === 'web' &&", 'd.vhosts.length === 0 :', '=>']
   });
   const m = /^v\.(\w+)$/.exec(String(e.ozellik.dinamik));
   assert.ok(m, `rozet vhost alanini okumuyor: ${e.ozellik.dinamik}`);
@@ -2640,7 +2771,7 @@ test("T4-D2 vhosts[].targetsDynamic: 'dinamik proxy' rozeti (sunucu yanitindan, 
   assert.match(
     normalize(fs.readFileSync(path.join(ROOT, 'src', 'api', 'serverHubApi.ts'), 'utf8')),
     /export interface ShVhost \{[^}]*targetsDynamic\?: boolean;/,
-    'ShVhost.targetsDynamic tipte yok',
+    'ShVhost.targetsDynamic tipte yok'
   );
   // SUNUCU YANITI
   const { h } = await sunucuYanitlari('dinamik');
@@ -2650,13 +2781,13 @@ test("T4-D2 vhosts[].targetsDynamic: 'dinamik proxy' rozeti (sunucu yanitindan, 
   assert.ok(api && crm, 'duzenek: vhost satirlari yok');
   assert.ok(
     DR({ dinamik: api[m[1]] }),
-    `sunucu dinamik proxy'yi '${m[1]}' alaninda tasimiyor - rozet cikmiyor`,
+    `sunucu dinamik proxy'yi '${m[1]}' alaninda tasimiyor - rozet cikmiyor`
   );
   assert.equal(DR({ dinamik: crm[m[1]] }), null, "dinamik olmayan vhost'ta rozet");
   assert.equal(
     fonksiyon(P, 'HedefKesikRozeti')({ kesik: api.targetsTruncated }),
     null,
-    "dinamik vhost 'hedef listesi kesik' diye gosterildi",
+    "dinamik vhost 'hedef listesi kesik' diye gosterildi"
   );
 });
 
@@ -2666,12 +2797,12 @@ test("T4-D3 sampled ('~') alt sinirin IKI sebebini soyler; '?' hucresi trafik se
   assert.match(s, /7g 4 \(alt sınır/);
   assert.ok(
     katla(s).includes('trafigin bir kismi'),
-    `alt sinirin 'trafigin bir kismi logda yok' sebebi yok: ${s}`,
+    `alt sinirin 'trafigin bir kismi logda yok' sebebi yok: ${s}`
   );
   assert.ok(!katla(s).includes('log kuyrugu okundu'), `eski tek sebepli metin: ${s}`);
   assert.ok(
     katla(P.ALT_SINIR_ACIKLAMA).includes('7 gunu kapsamadi') &&
-      katla(P.ALT_SINIR_ACIKLAMA).includes('trafigin bir kismi'),
+      katla(P.ALT_SINIR_ACIKLAMA).includes('trafigin bir kismi')
   );
   // LEJANT: '~' iki sebep; '?' "log okunamadi" diye DARALTILMAZ
   const sayfa = katla(PAGE_RAW);
@@ -2693,7 +2824,7 @@ test("T4-D3 sampled ('~') alt sinirin IKI sebebini soyler; '?' hucresi trafik se
     'VHOST_INVENTORY_PARTIAL',
     'LOCATION_LOG',
     'INCLUDE_UNRESOLVED',
-    'CONDITIONAL_LOG',
+    'CONDITIONAL_LOG'
   ];
   const UNREADABLE = [
     'CONF_UNREADABLE',
@@ -2703,10 +2834,11 @@ test("T4-D3 sampled ('~') alt sinirin IKI sebebini soyler; '?' hucresi trafik se
     'TIMEOUT',
     'LOG_MISSING',
     'BUDGET_EXCEEDED',
-    'DEADLINE',
+    'DEADLINE'
   ];
-  for (const rs of [...UNVERIFIED, ...UNREADABLE])
+  for (const rs of [...UNVERIFIED, ...UNREADABLE]) {
     assert.ok(typeof ET[rs] === 'string' && ET[rs].length > 4, `${rs} sebebi ekranda etiketsiz`);
+  }
   // log OKUNDU ama sayi kanit degil: "okunamadi" denmez
   for (const rs of [
     'CONDITIONAL_LOG',
@@ -2715,35 +2847,36 @@ test("T4-D3 sampled ('~') alt sinirin IKI sebebini soyler; '?' hucresi trafik se
     'NO_HOST_FIELD',
     'WINDOW_NOT_COVERED',
     'EMPTY_LOG',
-    'NO_TIMESTAMP',
+    'NO_TIMESTAMP'
   ]) {
     const t = va({ trafficState: 'UNVERIFIED', trafficReason: rs, sampled: false });
     assert.ok(!/okunamad|olculemedi/.test(katla(t)), `${rs}: log okundu ama '${t}'`);
     assert.ok(katla(t).includes('dogrulanamadi'), `${rs}: durum yazilmadi: ${t}`);
   }
-  for (const rs of ['CONF_UNREADABLE', 'DZDO_DENIED', 'PERM_DENIED', 'READ_ERROR'])
+  for (const rs of ['CONF_UNREADABLE', 'DZDO_DENIED', 'PERM_DENIED', 'READ_ERROR']) {
     assert.ok(
       /okunamad/.test(katla(va({ trafficState: 'UNREADABLE', trafficReason: rs }))),
-      `${rs}: okunamadi denmedi`,
+      `${rs}: okunamadi denmedi`
     );
+  }
   assert.ok(
     katla(va({ trafficState: 'ACTIVE', trafficReason: 'OK', sampled: true })).includes('alt sinir'),
-    'ACTIVE ~ alt sinir soylenmedi',
+    'ACTIVE ~ alt sinir soylenmedi'
   );
   assert.equal(
     va({ trafficState: 'NO_RECENT_TRAFFIC', trafficReason: 'OK' }),
-    '7 gündür istek yok (log okundu)',
+    '7 gündür istek yok (log okundu)'
   );
   assert.ok(
     va({ trafficState: 'UNVERIFIED', trafficReason: 'YENI_SEBEP' }).includes('YENI_SEBEP'),
-    'bilinmeyen sebep dusuruldu',
+    'bilinmeyen sebep dusuruldu'
   );
   assert.equal(va({}), '', 'eski satir (alan yok): aciklama uydurulmaz');
   // BAGLANTI (AST): vhost tablosundaki hucre yardimciyi vhost nesnesiyle cagirir
   assert.deepEqual(
     cagrilar(PAGE_RAW, PAGE_PATH, 'HostModal', 'vhostTrafikAciklamasi'),
     [['v']],
-    'vhost hucresi trafik aciklamasini gostermiyor',
+    'vhost hucresi trafik aciklamasini gostermiyor'
   );
   // SUNUCU YANITI: hostDetail vhost'u trafficState/trafficReason tasir
   const { h } = await sunucuYanitlari('dinamik');
@@ -2751,12 +2884,12 @@ test("T4-D3 sampled ('~') alt sinirin IKI sebebini soyler; '?' hucresi trafik se
   const t = va(kv);
   assert.ok(
     katla(t).includes('kosullu') && !/okunamad/.test(katla(t)),
-    `CONDITIONAL_LOG satiri: '${t}'`,
+    `CONDITIONAL_LOG satiri: '${t}'`
   );
   const cv = h[WEB].vhosts.find((x) => x.serverName === 'conf.bmw.de');
   assert.ok(
     /conf/.test(katla(va(cv))) && /okunamad/.test(katla(va(cv))),
-    `CONF_UNREADABLE satiri: '${va(cv)}'`,
+    `CONF_UNREADABLE satiri: '${va(cv)}'`
   );
 });
 
@@ -2767,30 +2900,30 @@ test("T4-D4 auto-start satir dugmesi: UNAVAILABLE / sema okunamadi / bayat sunuc
   assert.equal(
     u.goster,
     false,
-    'tanimsiz surece (UNAVAILABLE) auto-start dugmesi gosterildi - sunucu 400 doner',
+    'tanimsiz surece (UNAVAILABLE) auto-start dugmesi gosterildi - sunucu 400 doner'
   );
   assert.ok(katla(u.neden).includes('tanim'), `sebep: ${u.neden}`);
   assert.deepEqual(
     ad({ source: 'cli', cfgSrc: 'CLI_WILDCARD' }, { schemaUnknown: true, fresh: true }).goster,
     false,
-    'sema okunamadiyken dugme',
+    'sema okunamadiyken dugme'
   );
   assert.ok(
-    katla(ad({ source: 'cli', cfgSrc: 'XML' }, { schemaUnknown: true }).neden).includes('sema'),
+    katla(ad({ source: 'cli', cfgSrc: 'XML' }, { schemaUnknown: true }).neden).includes('sema')
   );
   assert.equal(
     ad({ source: 'cli', cfgSrc: 'XML' }, { fresh: false }).goster,
     false,
-    'bayat sunucuda dugme',
+    'bayat sunucuda dugme'
   );
   assert.ok(katla(ad({ source: 'cli', cfgSrc: 'XML' }, { fresh: false }).neden).includes('bayat'));
   // kural 7 (v3): calismasi OLCULEMEYEN JVM'de dugme admine ACIK
   assert.equal(
     ad(
       { source: 'cli', cfgSrc: 'CLI_WILDCARD', runningKnown: false, runningSrc: 'UNMEASURED' },
-      taze,
+      taze
     ).goster,
-    true,
+    true
   );
   // 2026-11-14 (uretim ORJIST02): "yalniz envanterde" satiri (gen 0, taramada JVM'i yok) tarama JVM'i
   // degil; sunucu /jvm-autostart 400 doner (jvmAutoStartKapisi) - dugme YOK, sebep yazilir.
@@ -2801,13 +2934,13 @@ test("T4-D4 auto-start satir dugmesi: UNAVAILABLE / sema okunamadi / bayat sunuc
   assert.equal(ad({}, {}).goster, true, 'eski yanit (alan yok): dugme kaybolmamali');
   // YERLESIM (AST): JVM satirindaki dugme yardimcinin kosulu altinda, gizlenmeden
   const y = yerlesim(PAGE_RAW, PAGE_PATH, 'HostModal', 'button').filter(
-    (e) => e.ozellik.onClick === '() => jvmAutoStart(j)',
+    (e) => e.ozellik.onClick === '() => jvmAutoStart(j)'
   );
   assert.equal(y.length, 1, `satir dugmesi ${y.length} kez`);
   assert.deepEqual(y[0].gizli, []);
   assert.ok(
     y[0].kosullar.includes('autoStartDugmesi(j, d).goster ?'),
-    `dugme yardimcinin kosulu altinda degil: [${y[0].kosullar.join(' / ')}]`,
+    `dugme yardimcinin kosulu altinda degil: [${y[0].kosullar.join(' / ')}]`
   );
   // 2026-11-14: ucuncu cagri "calisan JVM'de Kapat yok" dalinin kosulu (yine ayni (j, d)).
   assert.deepEqual(
@@ -2815,9 +2948,9 @@ test("T4-D4 auto-start satir dugmesi: UNAVAILABLE / sema okunamadi / bayat sunuc
     [
       ['j', 'd'],
       ['j', 'd'],
-      ['j', 'd'],
+      ['j', 'd']
     ],
-    'dugme ve sebep ayni (j, d) ile hesaplanmiyor',
+    'dugme ve sebep ayni (j, d) ile hesaplanmiyor'
   );
   // SUNUCU YANITI: gercek assess + hostDetail
   const { hostDetail } = require('../index.cjs');
@@ -2825,18 +2958,18 @@ test("T4-D4 auto-start satir dugmesi: UNAVAILABLE / sema okunamadi / bayat sunuc
   assert.equal(
     ad(
       hd.jvms.find((j) => j.name === 'hayalet'),
-      hd,
+      hd
     ).goster,
     false,
-    'hostDetail cfgSrc/source tasimiyor: tanimsiz surece dugme',
+    'hostDetail cfgSrc/source tasimiyor: tanimsiz surece dugme'
   );
   assert.equal(
     ad(
       hd.jvms.find((j) => j.name === 'tanimli'),
-      hd,
+      hd
     ).goster,
     true,
-    'tanimli JVM dugmesi kayboldu',
+    'tanimli JVM dugmesi kayboldu'
   );
   const b = tanimKur('UNAVAILABLE');
   b.hosts[0].scan_date = gunOnce(5);
@@ -2846,10 +2979,10 @@ test("T4-D4 auto-start satir dugmesi: UNAVAILABLE / sema okunamadi / bayat sunuc
   assert.equal(
     ad(
       hb.jvms.find((j) => j.name === 'tanimli'),
-      hb,
+      hb
     ).goster,
     false,
-    'bayat sunucuda (hostDetail.fresh=false) dugme gosterildi',
+    'bayat sunucuda (hostDetail.fresh=false) dugme gosterildi'
   );
 });
 
@@ -2859,30 +2992,30 @@ test('K3 toplu JVM islemi yok: auto-start cagrisi tek (host, jvm)', () => {
   assert.equal(
     (PAGE.match(/serverHubApi\.jvmAutoStart\(/g) || []).length,
     0,
-    "sayfa API'yi dogrudan cagiriyor (is takibi atlaniyor)",
+    "sayfa API'yi dogrudan cagiriyor (is takibi atlaniyor)"
   );
   const cagri = PAGE.match(/autoStartBaslat\(\{/g) || [];
   assert.equal(cagri.length, 2, 'auto-start cagrisi sayisi degisti (yalniz satir ve bulgu satiri)');
   assert.ok(
     !/\.map\([^)]*(jvmAutoStart|autoStartBaslat)/.test(PAGE),
-    'auto-start bir liste uzerinde donuyor',
+    'auto-start bir liste uzerinde donuyor'
   );
   assert.ok(
     !/for \([^)]*\) [^;]*(jvmAutoStart|autoStartBaslat)/.test(PAGE),
-    'auto-start dongude cagriliyor',
+    'auto-start dongude cagriliyor'
   );
   const IS = normalize(
-    fs.readFileSync(path.join(ROOT, 'src', 'components', 'server_hub', 'autoStartIsi.ts'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'src', 'components', 'server_hub', 'autoStartIsi.ts'), 'utf8')
   );
   assert.equal(
     (IS.match(/serverHubApi\.jvmAutoStart\(/g) || []).length,
     1,
-    'autoStartIsi tek (host, jvm) cagrisi yapmiyor',
+    'autoStartIsi tek (host, jvm) cagrisi yapmiyor'
   );
   assert.ok(
     /serverHubApi\.jvmAutoStart\(\{ host: p\.host, gen: p\.gen, jvm: p\.jvm, enable: p\.ac \}\)/.test(
-      IS,
+      IS
     ),
-    'cagri tek (host, gen, jvm) degil',
+    'cagri tek (host, gen, jvm) degil'
   );
 });

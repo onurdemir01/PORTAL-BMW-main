@@ -57,7 +57,7 @@ const SS = {
   g1: sahteSir('gizli1'),
   g2: sahteSir('gizli2'),
   cok: sahteSir('cokgizli'),
-  parola: sahteSir('parola-'),
+  parola: sahteSir('parola-')
 };
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -76,7 +76,7 @@ function sahte(yol, exp) {
 
 const bashVar =
   spawnSync('bash', ['-c', 'command -v awk timeout gzip base64 xargs >/dev/null && echo ok'], {
-    encoding: 'utf8',
+    encoding: 'utf8'
   }).stdout.trim() === 'ok';
 const ux = (p) => p.replace(/\\/g, '/');
 
@@ -93,14 +93,14 @@ const CM_KAYITLARI = (ns) =>
       JSON.stringify(
         { common: { networkDomain: 'internet', configType: 'common' }, dbPassword: SS.CM },
         null,
-        2,
-      ),
+        2
+      )
     ),
     cmRaw(
       ns,
       'duz',
       'application.json',
-      `{"app_properties.common.networkDomain":"intranet","configType":"common","apiKey":"${SS.Duz}"}`,
+      `{"app_properties.common.networkDomain":"intranet","configType":"common","apiKey":"${SS.Duz}"}`
     ),
     cmRaw(ns, 'anahtarsiz', 'application.json', `{"x":"${SS.Yok}"}`),
     cmRaw(ns, 'eski-cfg', 'config.json', '{\n\t"networkDomain" :\n\t"internet"\n}'),
@@ -109,11 +109,11 @@ const CM_KAYITLARI = (ns) =>
       ns,
       'cok',
       'application.json',
-      '{"networkDomain":"internet","a":{"networkDomain":"intranet"}}',
+      '{"networkDomain":"internet","a":{"networkDomain":"intranet"}}'
     ),
     cmRaw(ns, 'gecersiz', 'application.json', '{"networkDomain": null}'),
     cmRaw(ns, 'garip', 'application.json', '{"networkDomain":"dmz"}'),
-    '',
+    ''
   ].join('\n');
 
 function sahteOcKur({
@@ -121,7 +121,7 @@ function sahteOcKur({
   loginHata = false,
   bozukNs = '',
   cm = false,
-  cmYasak = false,
+  cmYasak = false
 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apphub-filo-oc-'));
   const oc = path.join(dir, 'oc');
@@ -138,7 +138,7 @@ function sahteOcKur({
         '3',
         'RollingUpdate',
         '',
-        '2026-01-01T00:00:00Z',
+        '2026-01-01T00:00:00Z'
       ].join(T),
       ['CONT', ns, 'Deployment', 'api', 'app', 'reg/x:1', '500m', '1Gi', '1', '2Gi'].join(T),
       [
@@ -149,18 +149,18 @@ function sahteOcKur({
         'app',
         'JAVA_OPTS',
         'deger',
-        `-Xmx1g -Ddb.password=${SS.g1} -Djavahost=${SS.g2} -Duser.timezone=UTC`,
+        `-Xmx1g -Ddb.password=${SS.g1} -Djavahost=${SS.g2} -Duser.timezone=UTC`
       ].join(T),
       ['ENVRAW', ns, 'Deployment', 'api', 'app', 'DB_PASSWORD', 'deger', SS.cok].join(T),
       ['ENVRAW', ns, 'Deployment', 'api', 'app', 'JAVA_TOOL_OPTIONS', 'ref', 'secret:jto'].join(T),
       ['VOL', ns, 'Deployment', 'api', 'api-config'].join(T),
-      '',
+      ''
     ].join('\n');
   fs.writeFileSync(
     path.join(dir, 'cm.txt'),
     CM_KAYITLARI('musteri') +
       cmRaw('openshift-x', 'sys', 'application.json', `{"s":"${SS.Sys}"}`) +
-      '\n',
+      '\n'
   );
   fs.writeFileSync(path.join(dir, 'cm-musteri.txt'), CM_KAYITLARI('musteri'));
   const cmDal = cm
@@ -170,7 +170,7 @@ function sahteOcKur({
     path.join(dir, 'obj-musteri.txt'),
     obj('musteri') +
       ['OBJ', 'openshift-x', 'Deployment', 'sys', '1', '1', '1', '1', '', '', 'x'].join(T) +
-      '\n',
+      '\n'
   );
   fs.writeFileSync(path.join(dir, 'obj-odeme.txt'), obj('odeme'));
   fs.writeFileSync(
@@ -188,8 +188,8 @@ function sahteOcKur({
       'w1',
       'RCRC',
       '1,2,',
-      '2026-11-08T08:00:00Z',
-    ].join(T) + '\n',
+      '2026-11-08T08:00:00Z'
+    ].join(T) + '\n'
   );
   fs.writeFileSync(path.join(dir, 'calls.txt'), '');
   fs.writeFileSync(
@@ -211,8 +211,8 @@ function sahteOcKur({
       '    esac ;;',
       '  *) echo "beklenmeyen: $*" >&2; exit 9 ;;',
       'esac',
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   fs.chmodSync(oc, 0o700);
   return { dir, oc };
@@ -236,8 +236,8 @@ function betikKos(secenek = {}, ekEnv = {}) {
         CLUSTER: 'c1',
         FLEET_JOB: is,
         KUBECONFIG: tuzak,
-        ...ekEnv,
-      },
+        ...ekEnv
+      }
     });
     assert.equal(fs.existsSync(tuzak), false, 'cagiranin KUBECONFIG yolu kullanildi');
     const yolDosyasi = path.join(dir, 'kubeconfig-yolu');
@@ -246,12 +246,12 @@ function betikKos(secenek = {}, ekEnv = {}) {
       assert.match(
         kubeconfig,
         new RegExp(`^/tmp/app-hub-fleet-w\\.${is}\\.[A-Za-z0-9]+/kubeconfig$`),
-        'kubeconfig betigin ozel is dizininde degil',
+        'kubeconfig betigin ozel is dizininde degil'
       );
       assert.equal(
         fs.existsSync(path.dirname(kubeconfig)),
         false,
-        'is dizini (kubeconfig) silinmedi',
+        'is dizini (kubeconfig) silinmedi'
       );
     }
     const satirlar = r.stdout.split('\n');
@@ -265,7 +265,7 @@ function betikKos(secenek = {}, ekEnv = {}) {
       kayit,
       kubeconfig,
       loginStdin,
-      calls: fs.readFileSync(path.join(dir, 'calls.txt'), 'utf8'),
+      calls: fs.readFileSync(path.join(dir, 'calls.txt'), 'utf8')
     };
   } finally {
     fs.rmSync(tuzak, { force: true });
@@ -287,11 +287,12 @@ test(
     const jo = env.find((l) => l.split('\t')[5] === 'JAVA_OPTS');
     assert.match(jo, /-Xmx1g -Ddb\.password=\*\*\* -Djavahost=\*\*\* -Duser\.timezone=UTC$/);
     assert.equal(env.find((l) => l.split('\t')[5] === 'JAVA_TOOL_OPTIONS').split('\t')[6], 'ref');
-    for (const sir of [SS.g1, SS.g2, SS.cok, SS.parola])
+    for (const sir of [SS.g1, SS.g2, SS.cok, SS.parola]) {
       assert.ok(!r.stdout.includes(sir) && !r.kayit.includes(sir), `sir sizdi: ${sir}`);
+    }
     assert.match(
       r.kayit,
-      /^POD\tmusteri\tReplicaSet\tapi-5d4f\t5d4f\t-\t-\tapi-5d4f-abc\tRunning\tw1\t2\/2\t3\t/m,
+      /^POD\tmusteri\tReplicaSet\tapi-5d4f\t5d4f\t-\t-\tapi-5d4f-abc\tRunning\tw1\t2\/2\t3\t/m
     );
     assert.match(r.kayit, /^NOTE\trollouts\.argoproj\.io is not defined on this cluster$/m);
     assert.ok(!/^(ERR|KINDFAIL)\t/m.test(r.kayit), r.kayit);
@@ -300,23 +301,23 @@ test(
       r.calls
         .trim()
         .split('\n')
-        .map((l) => l.split(' ')[0]),
+        .map((l) => l.split(' ')[0])
     );
     assert.deepEqual([...alt].sort(), ['get', 'login']);
     assert.equal(
       r.calls.split('\n').filter((l) => l.startsWith('login')).length,
       1,
-      'cluster basina tek login degil',
+      'cluster basina tek login degil'
     );
     assert.match(
       r.calls,
-      /^login --server=https:\/\/api\.x:6443 --username=u --insecure-skip-tls-verify=true$/m,
+      /^login --server=https:\/\/api\.x:6443 --username=u --insecure-skip-tls-verify=true$/m
     );
     // Parola oc'ye STDIN'den gider (argv `ps`'te herkese gorunur; 2026-11-22, kanarya: ilk saatlik kosu).
     assert.equal(r.loginStdin, SS.parola, "parola oc login'e stdin ile ulasmadi");
     assert.ok(!r.calls.includes(SS.parola), "parola oc argv'sinde");
     assert.ok(r.kubeconfig, 'oc login KUBECONFIG gormedi');
-  },
+  }
 );
 
 test(
@@ -330,7 +331,7 @@ test(
     assert.ok(!/deployment -n openshift-monitoring/.test(r.calls), 'sistem namespace okundu');
     assert.ok(/get deployment -n musteri/.test(r.calls), r.calls);
     assert.match(r.kayit, /^END\t1\t1$/m);
-  },
+  }
 );
 
 test(
@@ -342,7 +343,7 @@ test(
     assert.match(r.kayit, /^ERR\toc login failed: Login failed/m);
     assert.ok(!/^END\t/m.test(r.kayit), 'login hatasinda END yazildi');
     assert.ok(!r.calls.includes('get '), 'login hatasindan sonra get cagrildi');
-  },
+  }
 );
 
 test('AF4 betik kaynagi: yalniz login/get, tek OC() sarmalayicisi, maske desenleri birebir ve ENVIRON ile', () => {
@@ -350,7 +351,9 @@ test('AF4 betik kaynagi: yalniz login/get, tek OC() sarmalayicisi, maske desenle
   const tek = fs.readFileSync(TEK_BETIK, 'utf8');
   const cagrilar = [...s.matchAll(/\bOC\s+([a-z-]+)/g)].map((m) => m[1]);
   assert.ok(cagrilar.length >= 4);
-  for (const c of cagrilar) assert.ok(['login', 'get'].includes(c), `yazan oc alt komutu: ${c}`);
+  for (const c of cagrilar) {
+    assert.ok(['login', 'get'].includes(c), `yazan oc alt komutu: ${c}`);
+  }
   const dogrudan = s.split('\n').filter((l) => !/^\s*#/.test(l) && l.includes('"$OC_BIN"'));
   assert.equal(dogrudan.length, 1, dogrudan.join(' | '));
   assert.match(dogrudan[0], /^OC\(\) \{ timeout /);
@@ -362,7 +365,7 @@ test('AF4 betik kaynagi: yalniz login/get, tek OC() sarmalayicisi, maske desenle
   for (const m of [s, tek]) {
     assert.ok(
       !/awk[^\n]*-v (safe|sec|jvm)=/.test(m),
-      'maske deseni awk -v ile gidiyor (kacis yutulur)',
+      'maske deseni awk -v ile gidiyor (kacis yutulur)'
     );
     assert.match(m, /ENVIRON\["MASK_SAFE"\]/);
   }
@@ -376,8 +379,9 @@ test('AF5 playbook: yorum yok, no_log, set_stats fail oncesi, always temizligi, 
   assert.ok(!s.includes('\r'), 'CRLF');
   const bloklar = s.split(/\n\s*- name: /);
   for (const b of bloklar) {
-    if (/resolved_password:|OCP_PASS:/.test(b))
+    if (/resolved_password:|OCP_PASS:/.test(b)) {
       assert.match(b, /no_log: true/, `no_log eksik: ${b.slice(0, 60)}`);
+    }
   }
   const yaz = bloklar.find((b) => b.startsWith('"Write each scan to the shared directory"'));
   assert.ok(yaz && /no_log: true/.test(yaz), 'tarama ciktisini yazan gorev no_log degil');
@@ -385,18 +389,18 @@ test('AF5 playbook: yorum yok, no_log, set_stats fail oncesi, always temizligi, 
   const sonuc = bloklar.find((b) => b.startsWith('"Results of this bastion"'));
   assert.ok(
     sonuc && /no_log: true/.test(sonuc),
-    'tarama sonucunu dolasan gorev no_log degil (yuk AWX olayina gider)',
+    'tarama sonucunu dolasan gorev no_log degil (yuk AWX olayina gider)'
   );
   assert.ok(
     /async_status:[\s\S]{0,200}mode: cleanup/.test(s),
-    'poll:0 async dosyalari bastionda birikiyor',
+    'poll:0 async dosyalari bastionda birikiyor'
   );
   // Play duzeyinde connection: local, delegate_to'yu da yerel kostururdu (/sw dizini AWX konteynerinde acilirdi).
   const ilkPlay = s.split('\n- name: ')[1] || '';
   assert.match(ilkPlay, /Create the output directory on the writer host/, 'ilk play bulunamadi');
   assert.ok(
     !/^\s*connection: local/m.test(ilkPlay),
-    'yazici sunucuya delege edilen play connection: local',
+    'yazici sunucuya delege edilen play connection: local'
   );
   const iStats = s.indexOf('ansible.builtin.set_stats');
   const iFail = s.lastIndexOf('ansible.builtin.fail:');
@@ -412,7 +416,7 @@ test('AF5 playbook: yorum yok, no_log, set_stats fail oncesi, always temizligi, 
   // Temizlikte assert YOK: tek bastionda dusen assert tum partiyi dusurur, toplayici play kosmaz (sonuc kaybolur).
   assert.ok(
     !/ansible\.builtin\.assert/.test(always[1]),
-    'always icinde assert (sonuc yayinlanmaz)',
+    'always icinde assert (sonuc yayinlanmaz)'
   );
   // 2026-11-22 (PR-R): parola uzak komut satirina / -vvv ciktisina ve async is dosyasina gitmez; kosu dizini
   // tahmin edilemez; yazma hatasi "yazildi" sayilmaz. Davranis: server/ansible/__tests__/app-hub-filo-gercek-kosum.test.js.
@@ -420,22 +424,23 @@ test('AF5 playbook: yorum yok, no_log, set_stats fail oncesi, always temizligi, 
   const baslat = bloklar.find((b) => b.startsWith('"Start one scan per cluster"'));
   assert.ok(
     baslat && !/\bstdin:/.test(baslat),
-    'async goreve stdin: (2.16 async is dosyasina duz yazar)',
+    'async goreve stdin: (2.16 async is dosyasina duz yazar)'
   );
   assert.match(baslat, /FLEET_PASS_FILE: "\{\{ fleet_slot_dir \}\}\/p\.\{\{ item \}\}"/);
   const parolaDosyasi = bloklar.find((b) => b.startsWith('"One-shot password file per cluster'));
   assert.ok(
-    parolaDosyasi && /no_log: true/.test(parolaDosyasi) && /mode: "0600"/.test(parolaDosyasi),
+    parolaDosyasi && /no_log: true/.test(parolaDosyasi) && /mode: "0600"/.test(parolaDosyasi)
   );
   assert.ok(!/\/tmp\/app-hub-fleet-slots-\{\{/.test(s), 'slot dizini tahmin edilebilir yolda');
   assert.ok(!/KUBECONFIG:/.test(s), 'kubeconfig yolu playbook tarafindan /tmp altinda veriliyor');
   assert.ok(yaz && /ignore_errors: true/.test(yaz) && !/failed_when: false/.test(yaz), yaz);
   assert.match(s, /\(write_row is not unreachable\) and \(write_row is succeeded\)/);
-  for (const ad of s.matchAll(/- name: "([^"]+)"/g))
+  for (const ad of s.matchAll(/- name: "([^"]+)"/g)) {
     assert.ok(!/[çğıöşüÇĞİÖŞÜ]/.test(ad[1]), `Turkce gorev adi: ${ad[1]}`);
+  }
   assert.match(
     fs.readFileSync(path.join(ROOT, 'server', 'ansible', 'paths.cjs'), 'utf8'),
-    /appHubFleet: 'app_hub\/app_hub_fleet\.yml'/,
+    /appHubFleet: 'app_hub\/app_hub_fleet\.yml'/
   );
 });
 
@@ -458,7 +463,7 @@ function filoDb(sql, p) {
         pod_toplam: p[i + 8],
         kosu_id: p[i + 10],
         alinma: p[i + 11],
-        degisti: 'yeni',
+        degisti: 'yeni'
       });
     }
     return { rows: [], rowCount: p.length / 12 };
@@ -471,16 +476,17 @@ function filoDb(sql, p) {
       pod_toplam: p[5],
       kosu_id: p[7],
       alinma: p[9],
-      degisti: 'guncel',
+      degisti: 'guncel'
     });
     return { rows: [], rowCount: 1 };
   }
   if (t.startsWith('UPDATE app_hub_ocp_filo SET alinma')) {
-    for (const id of p.slice(2))
+    for (const id of p.slice(2)) {
       Object.assign(
         dbDurum.satirlar.find((x) => x.id === id),
-        { kosu_id: p[0], alinma: p[1] },
+        { kosu_id: p[0], alinma: p[1] }
       );
+    }
     return { rows: [], rowCount: p.length - 2 };
   }
   if (t.startsWith('DELETE FROM app_hub_ocp_filo WHERE id IN')) {
@@ -493,13 +499,17 @@ sahte(require.resolve('../../db/index.cjs'), {
   query: async (sql, p = []) => {
     dbDurum.sorgular.push({ sql: String(sql), p });
     const f = filoDb(sql, p);
-    if (f) return f;
+    if (f) {
+      return f;
+    }
     if (dbDurum.yanit) {
       const y = dbDurum.yanit(String(sql), p);
-      if (y) return y;
+      if (y) {
+        return y;
+      }
     }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 
 const F = require('../filo.cjs');
@@ -517,11 +527,11 @@ const kayitlar = (ekler = []) => [
     '2',
     'RollingUpdate',
     '',
-    '2026-01-01T00:00:00Z',
+    '2026-01-01T00:00:00Z'
   ].join(T),
   ['CONT', 'ns1', 'Deployment', 'api', 'app', 'reg/api:1', '500m', '1Gi', '1', '2Gi'].join(T),
   ['ENV', 'ns1', 'Deployment', 'api', 'app', 'JAVA_OPTS', 'deger', '-Xmx1g -Dsecret.key=acik'].join(
-    T,
+    T
   ),
   ['OBJ', 'ns1', 'Rollout', 'web', '2', '2', '2', '2', 'canary/bluegreen', '', 'x'].join(T),
   ['OBJ', 'ns2', 'DeploymentConfig', 'eski', '1', '1', '1', '1', 'Rolling', '', 'x'].join(T),
@@ -539,7 +549,7 @@ const kayitlar = (ekler = []) => [
     'w1',
     '1/1',
     '0',
-    't',
+    't'
   ].join(T),
   [
     'POD',
@@ -554,7 +564,7 @@ const kayitlar = (ekler = []) => [
     'w2',
     '1/1',
     '4',
-    't',
+    't'
   ].join(T),
   [
     'POD',
@@ -569,7 +579,7 @@ const kayitlar = (ekler = []) => [
     '-',
     '0/1',
     '0',
-    '-',
+    '-'
   ].join(T),
   [
     'POD',
@@ -584,7 +594,7 @@ const kayitlar = (ekler = []) => [
     'w1',
     '1/1',
     '0',
-    't',
+    't'
   ].join(T),
   [
     'POD',
@@ -599,17 +609,17 @@ const kayitlar = (ekler = []) => [
     'w3',
     '1/1',
     '0',
-    't',
+    't'
   ].join(T),
   ['POD', 'ns2', 'StatefulSet', 'db', '-', '-', '-', 'db-0', 'Running', 'w3', '1/1', '0', 't'].join(
-    T,
+    T
   ),
   ['POD', 'ns1', 'Job', 'goc-1', '-', '-', '-', 'goc-1-z', 'Succeeded', 'w1', '0/1', '0', 't'].join(
-    T,
+    T
   ),
   ['HPA', 'ns1', 'api-hpa', 'Deployment', 'api', '2', '6', '3'].join(T),
   ...ekler,
-  'END\t4\t7',
+  'END\t4\t7'
 ];
 
 test('AF6 ayristirici: pod sahibi, Job pod sayilmaz, HPA, pod sayisi, okunamayan ns null, ikinci maske', () => {
@@ -619,7 +629,7 @@ test('AF6 ayristirici: pod sahibi, Job pod sayilmaz, HPA, pod sayisi, okunamayan
   assert.equal(
     F.podSahibi('ReplicationController', 'eski-12', '-', '-', '-'),
     null,
-    'deployer / hook pod uygulamaya sayildi',
+    'deployer / hook pod uygulamaya sayildi'
   );
   assert.equal(F.podSahibi('StatefulSet', 'db', '-', '-', '-'), 'db');
   assert.equal(F.podSahibi('Job', 'goc-1', '-', '-', '-'), null);
@@ -632,22 +642,22 @@ test('AF6 ayristirici: pod sahibi, Job pod sayilmaz, HPA, pod sayisi, okunamayan
     hazir: 2,
     bitmis: 0,
     listelenen: 3,
-    okunamadi: false,
+    okunamadi: false
   });
   assert.equal(api.nesneler[0].tur, 'Deployment');
   assert.equal(api.nesneler[0].containerlar[0].limit.bellek, '2Gi');
   assert.equal(
     api.nesneler[0].containerlar[0].jvmEnv[0].deger,
     '-Xmx1g -Dsecret.key=***',
-    'ikinci maske katmani yok',
+    'ikinci maske katmani yok'
   );
   assert.deepEqual(
     api.hpa.map((h) => [h.ad, h.min, h.max, h.guncel]),
-    [['api-hpa', 2, 6, 3]],
+    [['api-hpa', 2, 6, 3]]
   );
   assert.deepEqual(api.nodelar, [
     { ad: 'w1', pod: 1 },
-    { ad: 'w2', pod: 1 },
+    { ad: 'w2', pod: 1 }
   ]);
   assert.equal(F.grupGovdesi(k.gruplar.get('ns1|web'), k).nesneler[0].tur, 'Argo Rollout');
   assert.equal(F.grupGovdesi(k.gruplar.get('ns1|web'), k).podOzet.toplam, 1);
@@ -673,8 +683,8 @@ test('AF6 ayristirici: pod sahibi, Job pod sayilmaz, HPA, pod sayisi, okunamayan
       'w1',
       '1/1',
       '0',
-      't',
-    ].join(T),
+      't'
+    ].join(T)
   );
   const k4 = F.kumele(kayitlar(cok));
   const g4 = F.grupGovdesi(k4.gruplar.get('ns1|api'), k4);
@@ -683,13 +693,13 @@ test('AF6 ayristirici: pod sahibi, Job pod sayilmaz, HPA, pod sayisi, okunamayan
   assert.equal(
     g4.nodelar.find((n) => n.ad === 'w1').pod,
     251,
-    'node dagilimi kisaltilmis listeden',
+    'node dagilimi kisaltilmis listeden'
   );
 });
 
 const paketle = (satirlar, ozet = 'APPHUB_FLEET_SUMMARY\t4\t7\t0\t3') =>
   Buffer.from(
-    `${ozet}\n@@APPHUB_FLEET_BEGIN@@\n${zlib.gzipSync(Buffer.from(satirlar.join('\n'))).toString('base64')}\n@@APPHUB_FLEET_END@@\n`,
+    `${ozet}\n@@APPHUB_FLEET_BEGIN@@\n${zlib.gzipSync(Buffer.from(satirlar.join('\n'))).toString('base64')}\n@@APPHUB_FLEET_END@@\n`
   );
 
 test('AF7 dosya: gecerli / bitis yok / bozuk icerik', () => {
@@ -699,11 +709,11 @@ test('AF7 dosya: gecerli / bitis yok / bozuk icerik', () => {
   assert.ok(ok.satirlar.includes('END\t4\t7'));
   assert.match(
     F.dosyaCoz(Buffer.from('APPHUB_FLEET_SUMMARY\t0\t0\t1\t0\n@@APPHUB_FLEET_BEGIN@@\nabc')).hata,
-    /bitis isareti yok/,
+    /bitis isareti yok/
   );
   assert.match(
     F.dosyaCoz(Buffer.from('@@APPHUB_FLEET_BEGIN@@\nbu-gzip-degil\n@@APPHUB_FLEET_END@@')).hata,
-    /cozulemedi/,
+    /cozulemedi/
   );
   assert.equal(F.dosyaAdi('ark/c 1'), 'ark_c_1.out');
 });
@@ -715,16 +725,17 @@ test('AF8 DB farki: ekle / ayni / guncelle / sil; okunamayan kapsam silinmez', a
   const api = dbDurum.satirlar.find((r) => r.uygulama === 'api');
   assert.equal(api.pod_toplam, 3);
   // Degisiklik izi CHAR(40) sutununa sigar ve sha256'dan gelir (sha1 degil).
-  for (const r of dbDurum.satirlar)
+  for (const r of dbDurum.satirlar) {
     assert.equal(
       r.ozet_sha,
-      require('node:crypto').createHash('sha256').update(r.sonuc_json).digest('hex').slice(0, 40),
+      require('node:crypto').createHash('sha256').update(r.sonuc_json).digest('hex').slice(0, 40)
     );
+  }
   const ikinci = await F.clusterYaz('c1', F.kumele(kayitlar()), 2);
   assert.deepEqual([ikinci.eklenen, ikinci.guncellenen, ikinci.silinen, ikinci.ayni], [0, 0, 0, 4]);
   assert.ok(
     dbDurum.satirlar.every((r) => r.kosu_id === 2),
-    'degismeyenin zamani/kosusu tazelenmedi',
+    'degismeyenin zamani/kosusu tazelenmedi'
   );
   const degisen = kayitlar().filter((l) => !l.includes('api-7c9d-c'));
   const u = await F.clusterYaz('c1', F.kumele(degisen), 3);
@@ -734,14 +745,14 @@ test('AF8 DB farki: ekle / ayni / guncelle / sil; okunamayan kapsam silinmez', a
   const korunan = await F.clusterYaz(
     'c1',
     F.kumele([...ns2Yok.slice(0, -1), 'NSFAIL\tdeployment\tns2', 'END\t2\t4']),
-    4,
+    4
   );
   assert.equal(korunan.silinen, 0, 'okunamayan namespace satirlari silindi');
   assert.equal(korunan.korunan, 2);
   const turYok = await F.clusterYaz(
     'c1',
     F.kumele([...ns2Yok.slice(0, -1), 'KINDFAIL\tstatefulset', 'END\t2\t4']),
-    5,
+    5
   );
   assert.equal(turYok.silinen, 0, 'okunamayan tur varken satir silindi');
   const sil = await F.clusterYaz('c1', F.kumele(ns2Yok), 6);
@@ -759,15 +770,15 @@ test('AF9 birlestirme: daha yeni okuma kazanir, kaynak etiketi', () => {
       namespace: 'NS1',
       alinma: '2026-11-18T09:00:00.000Z',
       kaynak: 'saatlik',
-      ok: true,
+      ok: true
     },
     {
       cluster: 'c2',
       namespace: 'ns1',
       alinma: '2026-11-18T09:00:00.000Z',
       kaynak: 'saatlik',
-      ok: true,
-    },
+      ok: true
+    }
   ];
   const b = F.birlestir(canli, saatlik);
   assert.equal(b.length, 2);
@@ -776,9 +787,9 @@ test('AF9 birlestirme: daha yeni okuma kazanir, kaynak etiketi', () => {
   saatlik[0].alinma = '2026-11-18T11:00:00.000Z';
   assert.equal(
     F.birlestir(canli, saatlik).find(
-      (r) => r.namespace.toLowerCase() === 'ns1' && r.cluster.toLowerCase() === 'c1',
+      (r) => r.namespace.toLowerCase() === 'ns1' && r.cluster.toLowerCase() === 'c1'
     ).kaynak,
-    'saatlik',
+    'saatlik'
   );
 });
 
@@ -789,41 +800,45 @@ const runnerDurum = {
   iptal: [],
   hata: null,
   durumHata: null,
-  durum: { status: 'successful', artifacts: {} },
+  durum: { status: 'successful', artifacts: {} }
 };
 sahte(require.resolve('../../ansible/playbook-registry.cjs'), {
   getByKey: async () => reg.satir,
-  getEffectiveTemplateId: (r) => r.templateId,
+  getEffectiveTemplateId: (r) => r.templateId
 });
 sahte(require.resolve('../../ansible/runner.cjs'), {
   launchJobOnServer: async (s, t, ev, limit, kim) => {
-    if (runnerDurum.hata) throw runnerDurum.hata;
+    if (runnerDurum.hata) {
+      throw runnerDurum.hata;
+    }
     runnerDurum.baslatilan.push({ s, t, ev, limit, kim });
     return { jobId: 777, status: 'pending' };
   },
   getJobStatusOnServer: async () => {
-    if (runnerDurum.durumHata) throw runnerDurum.durumHata;
+    if (runnerDurum.durumHata) {
+      throw runnerDurum.durumHata;
+    }
     return runnerDurum.durum;
   },
   cancelJobOnServer: async (s, j) => {
     runnerDurum.iptal.push([s, j]);
-  },
+  }
 });
 const preflight = [];
 sahte(require.resolve('../../ansible/template-preflight.cjs'), {
   assertRegistryTemplate: async (_s, _t, key) => {
     preflight.push(key);
-  },
+  }
 });
 sahte(require.resolve('../../logx/v2/admin.cjs'), {
   resolveTerminalHosts: async (_e, _t, adlar) => ({
     hosts: Object.fromEntries(adlar.filter((a) => a !== 'yok1').map((a) => [a, 'bastion1'])),
-    missing: adlar.filter((a) => a === 'yok1'),
+    missing: adlar.filter((a) => a === 'yok1')
   }),
-  resolveClusterMeta: async () => ({}),
+  resolveClusterMeta: async () => ({})
 });
 sahte(require.resolve('../../logx/v2/ocp-runtime-config.cjs'), {
-  getConfig: async () => ({ defaultOcpUsername: 'uxuser' }),
+  getConfig: async () => ({ defaultOcpUsername: 'uxuser' })
 });
 
 const P = require('../filo-poller.cjs');
@@ -831,11 +846,11 @@ const P = require('../filo-poller.cjs');
 test('AF10 zamanlayici: dilim, aralik, sablon yok, CAS bos, basari fan-out, hata yazimi', async () => {
   assert.equal(
     P.dilimAnahtari(Date.UTC(2026, 10, 18, 10, 59), 60),
-    P.dilimAnahtari(Date.UTC(2026, 10, 18, 10, 0), 60),
+    P.dilimAnahtari(Date.UTC(2026, 10, 18, 10, 0), 60)
   );
   assert.notEqual(
     P.dilimAnahtari(Date.UTC(2026, 10, 18, 11, 0), 60),
-    P.dilimAnahtari(Date.UTC(2026, 10, 18, 10, 59), 60),
+    P.dilimAnahtari(Date.UTC(2026, 10, 18, 10, 59), 60)
   );
   assert.equal(P.ayar({ APP_HUB_FILO_ARALIK_DK: '5' }).aralikDk, 30);
   assert.equal(P.ayar({ APP_HUB_FILO_ARALIK_DK: 'x' }).aralikDk, 60);
@@ -851,7 +866,7 @@ test('AF10 zamanlayici: dilim, aralik, sablon yok, CAS bos, basari fan-out, hata
     assert.equal(await P.zamanla(), null);
     assert.ok(
       !dbDurum.sorgular.some((q) => q.sql.includes('INSERT INTO app_hub_ocp_filo_kosu')),
-      'sablon yokken kosu acildi',
+      'sablon yokken kosu acildi'
     );
 
     reg.satir = { templateId: 55, awxServerId: 2 };
@@ -862,14 +877,16 @@ test('AF10 zamanlayici: dilim, aralik, sablon yok, CAS bos, basari fan-out, hata
     assert.equal(runnerDurum.baslatilan.length, 0, 'CAS bos dondugu halde AWX baslatildi');
 
     dbDurum.yanit = (sql) => {
-      if (sql.includes('INSERT INTO app_hub_ocp_filo_kosu')) return { rows: [{ id: 41 }] };
+      if (sql.includes('INSERT INTO app_hub_ocp_filo_kosu')) {
+        return { rows: [{ id: 41 }] };
+      }
       if (sql.includes('FROM ocp_cluster_index')) {
         return {
           rows: [
             { env: 'PROD', tenant: 'ark', cluster_name: 'c1' },
             { env: 'PROD', tenant: 'ark', cluster_name: 'c2' },
-            { env: 'PROD', tenant: 'ark', cluster_name: 'yok1' },
-          ],
+            { env: 'PROD', tenant: 'ark', cluster_name: 'yok1' }
+          ]
         };
       }
       return null;
@@ -886,18 +903,18 @@ test('AF10 zamanlayici: dilim, aralik, sablon yok, CAS bos, basari fan-out, hata
     assert.equal(b.ev.app_hub_fleet_writer, 'YAZICI01');
     assert.deepEqual(
       b.ev.ocp_clusters.map((c) => c.cluster_name),
-      ['c1', 'c2'],
+      ['c1', 'c2']
     );
     assert.deepEqual(b.ev.terminal_hosts, ['bastion1']);
     assert.equal(b.ev.ocp_username, 'uxuser');
     const calisiyor = dbDurum.sorgular.find((q) =>
-      q.sql.includes("durum = 'CALISIYOR', awx_job_id"),
+      q.sql.includes("durum = 'CALISIYOR', awx_job_id")
     );
     assert.deepEqual(calisiyor.p, [777, 2, 41]);
     assert.deepEqual(
       preflight.slice(-1),
       ['app_hub_ocp_filo'],
-      'kayit anahtari playbook korumasi cagrilmadi',
+      'kayit anahtari playbook korumasi cagrilmadi'
     );
 
     runnerDurum.hata = Object.assign(new Error('AWX 503'), { status: 503 });
@@ -933,13 +950,13 @@ test('AF11 alim: biten is -> ALINIYOR -> dosya -> onbellek -> BITTI; baska kosu 
           overall_status: 'partial',
           results: [
             { cluster: 'c1', ok: true, written: true },
-            { cluster: 'c2', ok: false, written: false, error: 'Bastion did not report' },
-          ],
-        },
-      },
+            { cluster: 'c2', ok: false, written: false, error: 'Bastion did not report' }
+          ]
+        }
+      }
     };
     dbDurum.yanit = (sql) => {
-      if (sql.includes('FROM app_hub_ocp_filo_kosu WHERE durum IN'))
+      if (sql.includes('FROM app_hub_ocp_filo_kosu WHERE durum IN')) {
         return {
           rows: [
             {
@@ -948,11 +965,14 @@ test('AF11 alim: biten is -> ALINIYOR -> dosya -> onbellek -> BITTI; baska kosu 
               awx_server_id: 2,
               awx_job_id: 777,
               yas: 100,
-              alim_yas: null,
-            },
-          ],
+              alim_yas: null
+            }
+          ]
         };
-      if (sql.includes("SET durum = 'ALINIYOR'")) return { rows: [], rowCount: 1 };
+      }
+      if (sql.includes("SET durum = 'ALINIYOR'")) {
+        return { rows: [], rowCount: 1 };
+      }
       return null;
     };
     dbDurum.sorgular = [];
@@ -964,17 +984,17 @@ test('AF11 alim: biten is -> ALINIYOR -> dosya -> onbellek -> BITTI; baska kosu 
       ozet.clusterlar.map((c) => [c.cluster, c.ok]),
       [
         ['c1', true],
-        ['c2', false],
-      ],
+        ['c2', false]
+      ]
     );
     assert.equal(ozet.clusterlar[1].hata, 'Bastion did not report');
     assert.equal(bitti.p[1], null);
     assert.equal(dbDurum.satirlar.length, 4, 'onbellege yazilmadi');
     assert.ok(
       dbDurum.satirlar.every(
-        (r) => r.alinma instanceof Date && r.alinma.toISOString() === '2026-11-18T10:00:00.000Z',
+        (r) => r.alinma instanceof Date && r.alinma.toISOString() === '2026-11-18T10:00:00.000Z'
       ),
-      'alinma tarama zamani (AWX baslangici) degil',
+      'alinma tarama zamani (AWX baslangici) degil'
     );
     const gecmis = dbDurum.sorgular.find((q) => q.sql.includes('UPDATE ansible_job_history'));
     assert.deepEqual(gecmis && gecmis.p, ['successful', 777, 2], 'is gecmisi kapatilmadi');
@@ -995,7 +1015,7 @@ test('AF11 alim: biten is -> ALINIYOR -> dosya -> onbellek -> BITTI; baska kosu 
     await P.ilerlet();
     assert.ok(
       !dbDurum.sorgular.some((q) => q.sql.includes("SET durum = 'ALINIYOR'")),
-      'bitmemis is alindi',
+      'bitmemis is alindi'
     );
   } finally {
     dbDurum.yanit = null;
@@ -1016,14 +1036,14 @@ test('AF12 canli.cjs: <no value> isareti bos sayilir', () => {
       '1',
       'RollingUpdate',
       '<no value><no value>',
-      'x',
+      'x'
     ].join(T),
-    'END\t1\t0',
+    'END\t1\t0'
   ]);
   assert.equal(c.nesneler[0].gitops, null);
   const d = C.satirlariCoz([
     ['OBJ', 'Deployment', 'a', '1', '1', '1', '1', '', 'argo-app<no value>', 'x'].join(T),
-    'END\t1\t0',
+    'END\t1\t0'
   ]);
   assert.equal(d.nesneler[0].gitops, 'argo-app');
 });
@@ -1043,7 +1063,7 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
       'w1',
       '0/1',
       '0',
-      't',
+      't'
     ].join(T),
     [
       'POD',
@@ -1058,8 +1078,8 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
       'w3',
       '0/1',
       '0',
-      't',
-    ].join(T),
+      't'
+    ].join(T)
   ];
   const k = F.kumele(kayitlar(ek));
   const api = F.grupGovdesi(k.gruplar.get('ns1|api'), k);
@@ -1068,7 +1088,7 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
   assert.equal(
     F.grupGovdesi(k.gruplar.get('ns2|eski'), k).podOzet.toplam,
     1,
-    'DC deployer pod sayildi',
+    'DC deployer pod sayildi'
   );
 
   // Buyuk govde: once pod listesi, sonra JVM ayrintisi atilir; o da yetmezse satir SILINMEZ.
@@ -1081,8 +1101,8 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
       'app',
       'JAVA_TOOL_OPTIONS',
       'deger',
-      `-Xmx1g ${'-Xss1m '.repeat(160000)}`,
-    ].join(T),
+      `-Xmx1g ${'-Xss1m '.repeat(160000)}`
+    ].join(T)
   ]);
   const g = F.grupGovdesi(F.kumele(buyukEnv).gruplar.get('ns1|api'), F.kumele(buyukEnv));
   const j = JSON.parse(F.govdeJson(g));
@@ -1091,7 +1111,7 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
   dbDurum.satirlar = [];
   await F.clusterYaz('c9', F.kumele(kayitlar()), 1);
   const dev = kayitlar().map((l) =>
-    l.startsWith('CONT\tns1\tDeployment\tapi') ? l.replace('reg/api:1', 'x'.repeat(950000)) : l,
+    l.startsWith('CONT\tns1\tDeployment\tapi') ? l.replace('reg/api:1', 'x'.repeat(950000)) : l
   );
   const r = await F.clusterYaz('c9', F.kumele(dev), 2);
   assert.equal(r.buyuk, 1);
@@ -1106,8 +1126,8 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
         namespace: 'ns1',
         alinma: '2026-11-18T11:00:00.000Z',
         ok: false,
-        hata: 'bastion zaman asimi',
-      },
+        hata: 'bastion zaman asimi'
+      }
     ],
     [
       {
@@ -1115,9 +1135,9 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
         namespace: 'ns1',
         alinma: '2026-11-18T10:00:00.000Z',
         ok: true,
-        kaynak: 'saatlik',
-      },
-    ],
+        kaynak: 'saatlik'
+      }
+    ]
   );
   assert.equal(b[0].kaynak, 'saatlik');
   assert.equal(b[0].sonOkumaHatasi, 'bastion zaman asimi');
@@ -1129,7 +1149,7 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
     awx_server_id: 2,
     awx_job_id: 900,
     yas: 100,
-    ...o,
+    ...o
   });
   try {
     runnerDurum.durumHata = new Error('404 Not Found');
@@ -1139,7 +1159,7 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
     await P.ilerlet();
     assert.ok(
       !dbDurum.sorgular.some((q) => q.sql.includes("durum = 'HATA'")),
-      'kisa AWX kesintisinde kosu kapatildi',
+      'kisa AWX kesintisinde kosu kapatildi'
     );
     dbDurum.yanit = (sql) =>
       sql.includes('FROM app_hub_ocp_filo_kosu WHERE durum IN')
@@ -1149,7 +1169,7 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
     await P.ilerlet();
     assert.ok(
       dbDurum.sorgular.some((q) => q.sql.includes("durum = 'HATA'") && q.p[2] === 'CALISIYOR'),
-      'okunamayan is tavanda kapanmadi',
+      'okunamayan is tavanda kapanmadi'
     );
 
     runnerDurum.durumHata = null;
@@ -1161,8 +1181,8 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
     assert.ok(dbDurum.sorgular.some((q) => q.sql.includes("durum = 'HATA'")));
     assert.ok(
       dbDurum.sorgular.some(
-        (q) => q.sql.includes('UPDATE ansible_job_history') && q.p[0] === 'canceled',
-      ),
+        (q) => q.sql.includes('UPDATE ansible_job_history') && q.p[0] === 'canceled'
+      )
     );
 
     dbDurum.yanit = (sql) =>
@@ -1173,7 +1193,7 @@ test('AF13 review: bitmis pod, buyuk govde, basarisiz yeni okuma, zamanlayici ta
     await P.ilerlet();
     assert.ok(
       dbDurum.sorgular.some((q) => q.sql.includes("durum = 'HATA'") && q.p[2] === 'ALINIYOR'),
-      'alim tavani yok',
+      'alim tavani yok'
     );
   } finally {
     runnerDurum.durumHata = null;
@@ -1198,7 +1218,7 @@ test('AF14 canli okuma pod ozeti: okunamadi null, 200 ustu END sayisi', () => {
     pod('a'),
     pod('b', 'Running', '0/1'),
     pod('c', 'Failed', '0/1'),
-    'END\t1\t3',
+    'END\t1\t3'
   ]);
   assert.deepEqual([az.podOzet.toplam, az.podOzet.hazir, az.podOzet.bitmis], [2, 1, 1]);
 });
@@ -1209,28 +1229,32 @@ test(
   () => {
     const r = betikKos({}, { FLEET_SCAN_BUDGET: '-1' });
     assert.equal(r.status, 0, r.stderr);
-    for (const t of ['deployment', 'pods', 'hpa', 'configmap'])
+    for (const t of ['deployment', 'pods', 'hpa', 'configmap']) {
       assert.match(r.kayit, new RegExp(`^KINDFAIL\\t${t.replace('.', '\\.')}$`, 'm'));
+    }
     assert.ok(!r.calls.includes('get configmap'), 'butce bittigi halde configmap okundu');
     assert.equal(
       F.networkDomainCoz(
         { ns: 'musteri', cmler: new Set(['api-config']) },
-        F.kumele(r.kayit.split('\n')),
+        F.kumele(r.kayit.split('\n'))
       ).durum,
-      'okunamadi',
+      'okunamadi'
     );
     assert.match(r.kayit, /^ERR\tdeployment was not read: scan budget/m);
     assert.ok(!r.calls.includes('get deployment'), 'butce bittigi halde okuma yapildi');
     const k = F.kumele(r.kayit.split('\n'));
     assert.equal(F.korunur(k, 'musteri'), true, 'butce bitince satirlar silinebilir');
-  },
+  }
 );
 
 test('AF16 kosu dizini: sondaki egik cizgiler atilir; goreli, .. ve sig dizin 422', () => {
   const onceki = process.env.APP_HUB_FILO_DIR;
   const dene = (v) => {
-    if (v === undefined) delete process.env.APP_HUB_FILO_DIR;
-    else process.env.APP_HUB_FILO_DIR = v;
+    if (v === undefined) {
+      delete process.env.APP_HUB_FILO_DIR;
+    } else {
+      process.env.APP_HUB_FILO_DIR = v;
+    }
     return F.filoDizini();
   };
   try {
@@ -1240,15 +1264,19 @@ test('AF16 kosu dizini: sondaki egik cizgiler atilir; goreli, .. ve sig dizin 42
     // Cok sayida egik cizgi (sonda olmayan) hizli ve dogru: geri izleme yok.
     const uzun = `/sw/a/b${'/'.repeat(50000)}x`;
     assert.equal(dene(uzun), uzun);
-    for (const kotu of ['sw/a/b', '/sw/../b/c', '/sw/a', '/', '///'])
+    for (const kotu of ['sw/a/b', '/sw/../b/c', '/sw/a', '/', '///']) {
       assert.throws(
         () => dene(kotu),
         (e) => e.status === 422 && /APP_HUB_FILO_DIR gecersiz/.test(e.message),
-        kotu,
+        kotu
       );
+    }
   } finally {
-    if (onceki === undefined) delete process.env.APP_HUB_FILO_DIR;
-    else process.env.APP_HUB_FILO_DIR = onceki;
+    if (onceki === undefined) {
+      delete process.env.APP_HUB_FILO_DIR;
+    } else {
+      process.env.APP_HUB_FILO_DIR = onceki;
+    }
   }
 });
 
@@ -1285,7 +1313,7 @@ test(
       fs.rmSync(kok, { recursive: true, force: true });
       fs.rmSync(hedef, { recursive: true, force: true });
     }
-  },
+  }
 );
 
 test(
@@ -1303,14 +1331,14 @@ test(
       assert.equal(
         fs.readFileSync(kurban, 'utf8'),
         'silinmemeli',
-        'slot.0 symlink hedefi sifirlandi',
+        'slot.0 symlink hedefi sifirlandi'
       );
       assert.ok(fs.existsSync(path.join(kok, 'slot.1')), 'ikinci slot kullanilmadi');
     } finally {
       fs.rmSync(kok, { recursive: true, force: true });
       fs.rmSync(path.dirname(kurban), { recursive: true, force: true });
     }
-  },
+  }
 );
 
 test('AF18 alim: giris kapisi dusunce kosu HATA sebebi tasir', async () => {
@@ -1322,12 +1350,12 @@ test('AF18 alim: giris kapisi dusunce kosu HATA sebebi tasir', async () => {
         dir: '',
         overall_status: 'failed',
         error: 'Required variables are missing or invalid: terminal_hosts=0',
-        results: [],
-      },
-    },
+        results: []
+      }
+    }
   };
   dbDurum.yanit = (sql) => {
-    if (sql.includes('FROM app_hub_ocp_filo_kosu WHERE durum IN'))
+    if (sql.includes('FROM app_hub_ocp_filo_kosu WHERE durum IN')) {
       return {
         rows: [
           {
@@ -1336,11 +1364,14 @@ test('AF18 alim: giris kapisi dusunce kosu HATA sebebi tasir', async () => {
             awx_server_id: 2,
             awx_job_id: 778,
             yas: 100,
-            alim_yas: null,
-          },
-        ],
+            alim_yas: null
+          }
+        ]
       };
-    if (sql.includes("SET durum = 'ALINIYOR'")) return { rows: [], rowCount: 1 };
+    }
+    if (sql.includes("SET durum = 'ALINIYOR'")) {
+      return { rows: [], rowCount: 1 };
+    }
     return null;
   };
   dbDurum.sorgular = [];
@@ -1352,7 +1383,7 @@ test('AF18 alim: giris kapisi dusunce kosu HATA sebebi tasir', async () => {
     assert.ok(!/başka bir koşuya/.test(hata.p[0]), 'kapi hatasi kosu uyusmazligi sanildi');
     assert.ok(
       !dbDurum.sorgular.some((q) => q.sql.includes("SET durum = 'BITTI'")),
-      'kapi hatasi BITTI yazdi',
+      'kapi hatasi BITTI yazdi'
     );
   } finally {
     dbDurum.yanit = null;
@@ -1373,7 +1404,7 @@ test(
       assert.equal(r.status, 0, r.stdout);
       assert.match(
         r.calls,
-        /^login --server=https:\/\/api\.x:6443 --username=u --insecure-skip-tls-verify=true$/m,
+        /^login --server=https:\/\/api\.x:6443 --username=u --insecure-skip-tls-verify=true$/m
       );
       assert.equal(r.loginStdin, 'dosyadan-parola');
       assert.equal(fs.existsSync(pf), false, 'parola dosyasi okunduktan sonra silinmedi');
@@ -1394,7 +1425,7 @@ test(
       fs.rmSync(kok, { recursive: true, force: true });
       fs.rmSync(disari, { recursive: true, force: true });
     }
-  },
+  }
 );
 
 test('AF19 alim: bastionda kalan gecici dosya kosu hata alaninda gorunur', async () => {
@@ -1415,13 +1446,13 @@ test('AF19 alim: bastionda kalan gecici dosya kosu hata alaninda gorunur', async
           overall_status: 'ok',
           results: [{ cluster: 'c1', ok: true, written: true }],
           cleanup_errors: [
-            'bast1: temporary credential, script or run files could not be removed: /tmp/x',
-          ],
-        },
-      },
+            'bast1: temporary credential, script or run files could not be removed: /tmp/x'
+          ]
+        }
+      }
     };
     dbDurum.yanit = (sql) => {
-      if (sql.includes('FROM app_hub_ocp_filo_kosu WHERE durum IN'))
+      if (sql.includes('FROM app_hub_ocp_filo_kosu WHERE durum IN')) {
         return {
           rows: [
             {
@@ -1430,11 +1461,14 @@ test('AF19 alim: bastionda kalan gecici dosya kosu hata alaninda gorunur', async
               awx_server_id: 2,
               awx_job_id: 779,
               yas: 100,
-              alim_yas: null,
-            },
-          ],
+              alim_yas: null
+            }
+          ]
         };
-      if (sql.includes("SET durum = 'ALINIYOR'")) return { rows: [], rowCount: 1 };
+      }
+      if (sql.includes("SET durum = 'ALINIYOR'")) {
+        return { rows: [], rowCount: 1 };
+      }
       return null;
     };
     dbDurum.sorgular = [];
@@ -1470,13 +1504,14 @@ test(
       ['CMND', 'musteri', 'duz', 'application.json', 'var', 'intranet', 'duz'].join(T),
       ['CMND', 'musteri', 'eski-cfg', 'config.json', 'var', 'internet', 'ic_ice'].join(T),
       ['CMND', 'musteri', 'garip', 'application.json', 'var', 'dmz', 'ic_ice'].join(T),
-      ['CMND', 'musteri', 'gecersiz', 'application.json', 'gecersiz', '-', 'ic_ice'].join(T),
+      ['CMND', 'musteri', 'gecersiz', 'application.json', 'gecersiz', '-', 'ic_ice'].join(T)
     ]);
-    for (const sir of [SS.CM, SS.Duz, SS.Yok, SS.Sys, 'dbPassword', 'CMRAW'])
+    for (const sir of [SS.CM, SS.Duz, SS.Yok, SS.Sys, 'dbPassword', 'CMRAW']) {
       assert.ok(
         !r.stdout.includes(sir) && !r.kayit.includes(sir),
-        `ConfigMap icerigi sizdi: ${sir}`,
+        `ConfigMap icerigi sizdi: ${sir}`
       );
+    }
     assert.ok(!/\tsys\t/.test(r.kayit), 'sistem namespace ConfigMap kaydi gecti');
     assert.match(r.kayit, /^VOL\tmusteri\tDeployment\tapi\tapi-config$/m);
     assert.match(r.kayit, /^CAP\tnetworkdomain$/m);
@@ -1485,14 +1520,14 @@ test(
     assert.equal(
       r.calls.split('\n').filter((l) => l.startsWith('get configmap')).length,
       1,
-      'configmap -A tek cagri degil',
+      'configmap -A tek cagri degil'
     );
     // Uctan uca: betik ciktisi -> ayristirici -> govde.
     const k = F.kumele(r.kayit.split('\n'));
     const nd = F.grupGovdesi(k.gruplar.get('musteri|api'), k).networkDomain;
     assert.deepEqual(
       [nd.durum, nd.deger, nd.etkin, nd.kaynak],
-      ['var', 'internet', 'internet', { configmap: 'api-config', anahtar: 'application.json' }],
+      ['var', 'internet', 'internet', { configmap: 'api-config', anahtar: 'application.json' }]
     );
 
     const y = betikKos({ cm: true, cmYasak: true, bozukNs: 'odeme' });
@@ -1501,9 +1536,10 @@ test(
     assert.ok(/get configmap -n musteri/.test(y.calls), y.calls);
     assert.ok(!/configmap -n openshift-monitoring/.test(y.calls), 'sistem namespace okundu');
     assert.equal(cmndSatirlari(y.kayit).length, 8);
-    for (const sir of [SS.CM, SS.Duz, 'CMRAW'])
+    for (const sir of [SS.CM, SS.Duz, 'CMRAW']) {
       assert.ok(!y.stdout.includes(sir) && !y.kayit.includes(sir), `geri donuste sizdi: ${sir}`);
-  },
+    }
+  }
 );
 
 const vol = (ns, ad, cm, tur = 'Deployment') => ['VOL', ns, tur, ad, cm].join(T);
@@ -1520,7 +1556,7 @@ const ND_TEMEL = [
   cmnd('ns1', 'web-cm', 'application.json', 'var', 'intranet', 'duz'),
   cmnd('ns2', 'eski-cm', 'application.json', 'yok'),
   cmnd('ns2', 'db-a', 'config.json', 'var', 'internet', 'ic_ice'),
-  cmnd('ns2', 'db-b', 'application.json', 'var', 'intranet', 'ic_ice'),
+  cmnd('ns2', 'db-b', 'application.json', 'var', 'intranet', 'ic_ice')
 ];
 const ndCoz = (ekler, ad) => {
   const k = F.kumele(kayitlar(ekler));
@@ -1532,7 +1568,7 @@ test('AF21 ayristirici networkDomain: var / yok / configmap_yok / olculmedi; app
   const api = ndCoz(ND_TEMEL, 'ns1|api');
   assert.deepEqual(
     [api.durum, api.deger, api.etkin, api.bicim, api.varsayilan],
-    ['var', 'internet', 'internet', 'ic_ice', false],
+    ['var', 'internet', 'internet', 'ic_ice', false]
   );
   assert.deepEqual(api.kaynak, { configmap: 'api-config', anahtar: 'application.json' });
   const web = ndCoz(ND_TEMEL, 'ns1|web');
@@ -1541,13 +1577,13 @@ test('AF21 ayristirici networkDomain: var / yok / configmap_yok / olculmedi; app
   assert.deepEqual(
     [eski.durum, eski.deger, eski.etkin, eski.varsayilan],
     ['yok', null, 'internet', true],
-    'anahtar yoksa internet sayilmadi (kullanici kurali 2026-12-01)',
+    'anahtar yoksa internet sayilmadi (kullanici kurali 2026-12-01)'
   );
   const db = ndCoz(ND_TEMEL, 'ns2|db');
   assert.deepEqual(
     [db.durum, db.deger, db.kaynak.configmap],
     ['var', 'intranet', 'db-b'],
-    'application.json config.json uzerinde ustun degil',
+    'application.json config.json uzerinde ustun degil'
   );
   // VOL canli ayristiriciya gitmez (nesne satirlari degismez).
   const k = F.kumele(kayitlar(ND_TEMEL));
@@ -1555,7 +1591,7 @@ test('AF21 ayristirici networkDomain: var / yok / configmap_yok / olculmedi; app
   assert.ok(k.gruplar.get('ns1|api').satirlar.every((s) => !s.startsWith('VOL')));
   assert.deepEqual(
     F.grupGovdesi(k.gruplar.get('ns1|api'), k).nesneler,
-    F.grupGovdesi(yalin.gruplar.get('ns1|api'), yalin).nesneler,
+    F.grupGovdesi(yalin.gruplar.get('ns1|api'), yalin).nesneler
   );
   // Eski bicim (CAP yok) -> olculmedi; VOL/CMND olsa bile.
   assert.equal(ndCoz(ND_TEMEL.slice(1), 'ns1|api').durum, 'olculmedi');
@@ -1565,35 +1601,35 @@ test('AF21 ayristirici networkDomain: var / yok / configmap_yok / olculmedi; app
   assert.equal(
     ndCoz(
       ['CAP\tnetworkdomain', cmnd('ns1', 'baska', 'application.json', 'var', 'internet')],
-      'ns1|api',
+      'ns1|api'
     ).durum,
     'configmap_yok',
-    'mount edilmeyen ConfigMap uygulamaya baglandi',
+    'mount edilmeyen ConfigMap uygulamaya baglandi'
   );
   // Govde JSON'unda alan korunur.
   assert.equal(
     JSON.parse(F.govdeJson(F.grupGovdesi(k.gruplar.get('ns1|api'), k))).networkDomain.deger,
-    'internet',
+    'internet'
   );
 });
 
 test('AF21c ayristirici networkDomain: deger buyuk/kucuk harf duyarsiz, ham deger korunur', () => {
   const buyukI = ndCoz(
     tekCm('g', cmnd('ns1', 'g', 'application.json', 'var', 'Internet')),
-    'ns1|api',
+    'ns1|api'
   );
   assert.deepEqual(
     [buyukI.durum, buyukI.deger, buyukI.etkin],
     ['var', 'Internet', 'internet'],
-    'Internet bilinmeyen sayildi',
+    'Internet bilinmeyen sayildi'
   );
   const buyukIntra = ndCoz(
     tekCm('g', cmnd('ns1', 'g', 'application.json', 'var', 'INTRANET')),
-    'ns1|api',
+    'ns1|api'
   );
   assert.deepEqual(
     [buyukIntra.durum, buyukIntra.deger, buyukIntra.etkin],
-    ['var', 'INTRANET', 'intranet'],
+    ['var', 'INTRANET', 'intranet']
   );
   const dmz = ndCoz(tekCm('g', cmnd('ns1', 'g', 'application.json', 'var', 'DMZ')), 'ns1|api');
   assert.deepEqual([dmz.durum, dmz.etkin], ['bilinmeyen', null]);
@@ -1611,15 +1647,15 @@ test('AF21b ayristirici networkDomain: okunamadi / belirsiz / bilinmeyen; satir 
   // Belirsiz: tek dosyada farkli degerler ya da iki aday farkli.
   assert.equal(
     ndCoz(tekCm('c', cmnd('ns1', 'c', 'application.json', 'cok')), 'ns1|api').durum,
-    'belirsiz',
+    'belirsiz'
   );
   const iki = ndCoz(
     [
       ...tekCm('a1', cmnd('ns1', 'a1', 'application.json', 'var', 'internet')),
       vol('ns1', 'api', 'a2'),
-      cmnd('ns1', 'a2', 'application.json', 'yok'),
+      cmnd('ns1', 'a2', 'application.json', 'yok')
     ],
-    'ns1|api',
+    'ns1|api'
   );
   assert.equal(iki.durum, 'belirsiz');
   assert.equal(iki.adaylar.length, 2);
@@ -1634,16 +1670,16 @@ test('AF21b ayristirici networkDomain: okunamadi / belirsiz / bilinmeyen; satir 
       tekCm(
         'g',
         cmnd('ns1', 'g', 'application.json', 'var', 'a b'),
-        cmnd('ns1', 'g', 'secret.json', 'var', 'internet'),
+        cmnd('ns1', 'g', 'secret.json', 'var', 'internet')
       ),
-      'ns1|api',
+      'ns1|api'
     ).durum,
-    'configmap_yok',
+    'configmap_yok'
   );
   // configmap okunamamasi satir silme kararini degistirmez (yalniz nesne turleri korur).
   assert.equal(F.korunur(F.kumele(kayitlar([...ND_TEMEL, 'KINDFAIL\tconfigmap'])), 'ns1'), false);
   assert.equal(
     F.korunur(F.kumele(kayitlar([...ND_TEMEL, 'NSFAIL\tconfigmap\tns1'])), 'ns1'),
-    false,
+    false
   );
 });

@@ -30,16 +30,25 @@ function anahtarla(lines) {
   const yol = [];
   for (const raw of lines || []) {
     const l = String(raw == null ? '' : raw);
-    if (!l.trim() || l.trim().startsWith('#')) continue;
+    if (!l.trim() || l.trim().startsWith('#')) {
+      continue;
+    }
     const m = l.match(/^(\s*)(-\s*)?([A-Za-z0-9_.\-/]+)\s*:\s*(?!\s)(.*)$/);
-    if (!m) continue;
+    if (!m) {
+      continue;
+    }
     const girinti = m[1].length;
     const ad = m[3];
     const deger = String(m[4] == null ? '' : m[4]).trim();
-    while (yol.length && yol[yol.length - 1].girinti >= girinti) yol.pop();
+    while (yol.length && yol[yol.length - 1].girinti >= girinti) {
+      yol.pop();
+    }
     const tam = [...yol.map((x) => x.ad), ad].join('.');
-    if (deger === '') yol.push({ girinti, ad });
-    else out.set(tam, deger);
+    if (deger === '') {
+      yol.push({ girinti, ad });
+    } else {
+      out.set(tam, deger);
+    }
   }
   return out;
 }
@@ -80,13 +89,17 @@ function karsilastir(files, sirRe) {
       anahtar: a,
       // GOSTERILEN deger maskeli olabilir; `ayni` YUKARIDA HAM degerlerden hesaplandi.
       degerler: ham.map((v) => {
-        if (v === null) return null;
-        if (sirli) return '****';
+        if (v === null) {
+          return null;
+        }
+        if (sirli) {
+          return '****';
+        }
         return v;
       }),
       ayni,
       sirli,
-      eksikVar: ham.some((v) => v === null),
+      eksikVar: ham.some((v) => v === null)
     };
   });
 
@@ -99,7 +112,7 @@ function karsilastir(files, sirRe) {
     farkliSayi: farkli.length,
     anahtarSayi: tumu.length,
     // IKIDEN AZ dosya okunduysa karsilastirma YAPILAMAZ - "uyumlu" demek yanlis olurdu.
-    karsilastirilabilir: okunan.length >= 2,
+    karsilastirilabilir: okunan.length >= 2
   };
 }
 
@@ -126,7 +139,9 @@ function uygula(lines, secimler) {
 
   // MASKE KAPISI: tek bir maskeli satir bile varsa HICBIR SEY yazilmaz.
   const maskeli = kaynak.some((l) => /:\s*\*{4}\s*$/.test(l));
-  if (maskeli) return { lines: kaynak, degisen: [], atlanan: [], maskeli: true };
+  if (maskeli) {
+    return { lines: kaynak, degisen: [], atlanan: [], maskeli: true };
+  }
 
   const cikti = [...kaynak];
   const degisen = [];
@@ -135,7 +150,9 @@ function uygula(lines, secimler) {
   for (const sec of istek) {
     const anahtar = String(sec?.anahtar || '').trim();
     const deger = String(sec?.deger != null ? sec.deger : '');
-    if (!anahtar) continue;
+    if (!anahtar) {
+      continue;
+    }
 
     // Hedef satiri YOL uzerinden bul: ayni adli baska bir anahtar (ornegin iki ayri blokta
     // `enabled`) yanlislikla guncellenmesin.
@@ -143,11 +160,17 @@ function uygula(lines, secimler) {
     let bulundu = -1;
     let girinti = '';
     for (const [i, l] of cikti.entries()) {
-      if (!l.trim() || l.trim().startsWith('#')) continue;
+      if (!l.trim() || l.trim().startsWith('#')) {
+        continue;
+      }
       const m = l.match(/^(\s*)(-\s*)?([A-Za-z0-9_.\-/]+)\s*:\s*(?!\s)(.*)$/);
-      if (!m) continue;
+      if (!m) {
+        continue;
+      }
       const gir = m[1].length;
-      while (yol.length && yol[yol.length - 1].girinti >= gir) yol.pop();
+      while (yol.length && yol[yol.length - 1].girinti >= gir) {
+        yol.pop();
+      }
       const tam = [...yol.map((x) => x.ad), m[3]].join('.');
       if (String(m[4] || '').trim() === '') {
         yol.push({ girinti: gir, ad: m[3] });
@@ -161,7 +184,7 @@ function uygula(lines, secimler) {
     if (bulundu < 0) {
       atlanan.push({
         anahtar,
-        sebep: 'hedef dosyada bu anahtar yok - nereye ekleneceği belirsiz, elle eklenmeli',
+        sebep: 'hedef dosyada bu anahtar yok - nereye ekleneceği belirsiz, elle eklenmeli'
       });
       continue;
     }

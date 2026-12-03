@@ -20,7 +20,7 @@ test('UH1 agent(): gercek Agent, HTTP/2 kapali, secenekler korunur', async () =>
   const a = h1.agent({
     connect: { rejectUnauthorized: true },
     keepAliveTimeout: 1234,
-    allowH2: true,
+    allowH2: true
   });
   try {
     assert.ok(a instanceof undici.Agent);
@@ -37,15 +37,19 @@ test('UH1 agent(): gercek Agent, HTTP/2 kapali, secenekler korunur', async () =>
 test('UH2 bekci: undici Agent / ProxyAgent yalniz server/util/undici-h1.cjs icinde kurulur', () => {
   const dosyalar = execFileSync('git', ['ls-files', 'server', 'scripts'], {
     cwd: KOK,
-    encoding: 'utf8',
+    encoding: 'utf8'
   })
     .split('\n')
     .filter((f) => /\.(c?js|mjs)$/.test(f) && !/__tests__\//.test(f));
   const ihlal = [];
   for (const f of dosyalar) {
-    if (f === 'server/util/undici-h1.cjs') continue;
+    if (f === 'server/util/undici-h1.cjs') {
+      continue;
+    }
     const metin = fs.readFileSync(path.join(KOK, f), 'utf8');
-    if (/\bnew\s+(?:Proxy)?Agent\s*\(/.test(metin)) ihlal.push(f);
+    if (/\bnew\s+(?:Proxy)?Agent\s*\(/.test(metin)) {
+      ihlal.push(f);
+    }
   }
   assert.deepEqual(ihlal, [], 'undici dispatcher HTTP/1.1 yardimcisi disinda kuruldu');
   // Bekci kor degil: kural ornegi yakalar.
@@ -56,7 +60,7 @@ test('UH2 bekci: undici Agent / ProxyAgent yalniz server/util/undici-h1.cjs icin
 test('UH3 proxyAgent(): gercek ProxyAgent, ic Agent de HTTP/1.1', async () => {
   const p = h1.proxyAgent({
     uri: 'http://vekil.ornek.invalid:3128',
-    requestTls: { servername: 'x' },
+    requestTls: { servername: 'x' }
   });
   try {
     assert.ok(p instanceof undici.ProxyAgent);

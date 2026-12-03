@@ -22,14 +22,16 @@ test("MEM1 120 host x ~2 MB dokum: ozet katmani heap'i sinirli tutar, icerik yal
     // kosuyu sessizce atlatiyor (66 ms'de status 0, olcum yok) — temizlenir; dosya
     // dogrudan (--test'siz) kosturulur, node:test tek dosyada da calisir.
     const env = Object.fromEntries(
-      Object.entries(process.env).filter(([k]) => !k.startsWith('NODE_TEST')),
+      Object.entries(process.env).filter(([k]) => !k.startsWith('NODE_TEST'))
     );
     const r = spawnSync(process.execPath, ['--expose-gc', __filename], { encoding: 'utf8', env });
     const out = (r.stdout || '') + (r.stderr || '');
     const m = /\[MEM1\] heap artisi ([\d.]+) MB/.exec(out);
     assert.equal(r.status, 0, `alt surec basarisiz:\n${out.slice(-1500)}`);
     assert.ok(m, `alt surec olcum uretmedi:\n${out.slice(-800)}`);
-    if (m) console.log(`[MEM1] heap artisi ${m[1]} MB (alt surec, --expose-gc)`);
+    if (m) {
+      console.log(`[MEM1] heap artisi ${m[1]} MB (alt surec, --expose-gc)`);
+    }
     return;
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nh-mem-'));
@@ -45,16 +47,17 @@ test("MEM1 120 host x ~2 MB dokum: ozet katmani heap'i sinirli tutar, icerik yal
   const tree = files
     .map(
       (_, i) =>
-        `${body.length}\t2026-09-20 00:00:00\t${String(i).padStart(64, '0')}\twww\t/usr/nginx/conf.d/application-confs/app-${i}.conf`,
+        `${body.length}\t2026-09-20 00:00:00\t${String(i).padStart(64, '0')}\twww\t/usr/nginx/conf.d/application-confs/app-${i}.conf`
     )
     .join('\n');
   const dumpText = `@@HOST HOSTX\n@@TIME 2026-09-20T00:00:00Z\n@@PREFIX /usr/nginx\n@@NGINX_T ok\nok\n@@END\n@@TREE\n${tree}\n@@END\n${files.join('\n')}\n`;
   const HOSTS = 120;
-  for (let h = 0; h < HOSTS; h++)
+  for (let h = 0; h < HOSTS; h++) {
     fs.writeFileSync(
       path.join(dir, 'raw', `ORNGX${String(h).padStart(3, '0')}.txt`),
-      dumpText.replace('HOSTX', `ORNGX${String(h).padStart(3, '0')}`),
+      dumpText.replace('HOSTX', `ORNGX${String(h).padStart(3, '0')}`)
     );
+  }
   assert.ok(dumpText.length > 1_500_000, `dokum yeterince buyuk olmali: ${dumpText.length}`);
 
   // gecmis ingest DB ister; testte devre disi (ingestDump null doner)
@@ -62,7 +65,9 @@ test("MEM1 120 host x ~2 MB dokum: ozet katmani heap'i sinirli tutar, icerik yal
   history.ingestDump = async () => null;
   const idx = require('../index.cjs');
 
-  if (global.gc) global.gc();
+  if (global.gc) {
+    global.gc();
+  }
   const before = process.memoryUsage().heapUsed;
   const hosts = fs
     .readdirSync(path.join(dir, 'raw'))
@@ -81,14 +86,16 @@ test("MEM1 120 host x ~2 MB dokum: ozet katmani heap'i sinirli tutar, icerik yal
     const full = idx._loadFullForTest(`ORNGX${String(h).padStart(3, '0')}`);
     assert.equal(full.files.size, 400);
   }
-  if (global.gc) global.gc();
+  if (global.gc) {
+    global.gc();
+  }
   const after = process.memoryUsage().heapUsed;
   const growthMb = (after - before) / 1048576;
   // 120 host x 2 MB = 240 MB ham; eski davranis en az bu kadar tutardi. Ozet+LRU(4) ile < 80 MB.
   console.log(`[MEM1] heap artisi ${growthMb.toFixed(1)} MB`);
   assert.ok(
     growthMb < 80,
-    `heap artisi ${growthMb.toFixed(1)} MB — tam dokumlar bellekte tutuluyor olabilir`,
+    `heap artisi ${growthMb.toFixed(1)} MB — tam dokumlar bellekte tutuluyor olabilir`
   );
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -135,8 +142,11 @@ test('MEM2 TAVANI ASAN dokum ayristirilmaz — `loadFull` "cok buyuk" der', asyn
     assert.equal(hata.status, 413);
     assert.match(hata.message, /boyut/i, 'kullaniciya NEDEN soylenmiyor');
   } finally {
-    if (onceki === undefined) delete process.env.NGINX_CONSOLE_DIR;
-    else process.env.NGINX_CONSOLE_DIR = onceki;
+    if (onceki === undefined) {
+      delete process.env.NGINX_CONSOLE_DIR;
+    } else {
+      process.env.NGINX_CONSOLE_DIR = onceki;
+    }
     fs.rmSync(dir, { recursive: true, force: true });
     delete require.cache[require.resolve('../index.cjs')];
   }
@@ -167,12 +177,15 @@ test("MEM3 dev dokum host'u LISTEDEN DUSURMEZ — `loadSummary` bayrakla doner",
       assert.equal(
         kayit.mtimeMs,
         fs.statSync(path.join(dir, 'raw', 'BIGHOST.txt')).mtimeMs,
-        'yan dosya dokum damgasini tasimali — yoksa duzelen dokum bir daha okunmaz',
+        'yan dosya dokum damgasini tasimali — yoksa duzelen dokum bir daha okunmaz'
       );
     }
   } finally {
-    if (onceki === undefined) delete process.env.NGINX_CONSOLE_DIR;
-    else process.env.NGINX_CONSOLE_DIR = onceki;
+    if (onceki === undefined) {
+      delete process.env.NGINX_CONSOLE_DIR;
+    } else {
+      process.env.NGINX_CONSOLE_DIR = onceki;
+    }
     fs.rmSync(dir, { recursive: true, force: true });
     delete require.cache[require.resolve('../index.cjs')];
   }
@@ -203,7 +216,9 @@ test('MEM4 dev dokum ozeti normal ozetle AYNI alanlari tasir — /hosts ve /cert
 
     for (const alan of Object.keys(normal)) {
       assert.ok(alan in dev, `yedek ozette "${alan}" alani yok — tuketici uclar patlar`);
-      if (Array.isArray(normal[alan])) assert.ok(Array.isArray(dev[alan]), `"${alan}" dizi olmali`);
+      if (Array.isArray(normal[alan])) {
+        assert.ok(Array.isArray(dev[alan]), `"${alan}" dizi olmali`);
+      }
     }
     assert.equal(typeof dev.nginxT?.status, 'string', 'nginxT.status yok — /hosts 500 doner');
     assert.ok(Array.isArray(dev.certUses), 'certUses dizi olmali — /certs 500 doner');
@@ -214,12 +229,15 @@ test('MEM4 dev dokum ozeti normal ozetle AYNI alanlari tasir — /hosts ve /cert
       host: sm.host,
       certUses: Array.isArray(sm.certUses) ? sm.certUses : [],
       certs: new Map((Array.isArray(sm.certs) ? sm.certs : []).map((c) => [c.path, c])),
-      loaded: sm.loaded ?? null,
+      loaded: sm.loaded ?? null
     }));
     assert.deepEqual(aggregateCerts(dumps), [], 'sertifika birlestirme dev dokumda patliyor');
   } finally {
-    if (onceki === undefined) delete process.env.NGINX_CONSOLE_DIR;
-    else process.env.NGINX_CONSOLE_DIR = onceki;
+    if (onceki === undefined) {
+      delete process.env.NGINX_CONSOLE_DIR;
+    } else {
+      process.env.NGINX_CONSOLE_DIR = onceki;
+    }
     fs.rmSync(dir, { recursive: true, force: true });
     delete require.cache[require.resolve('../index.cjs')];
   }
@@ -265,12 +283,14 @@ test('MEM5 akisli ayristirici: bellekteki ayristiriciyla AYNI sonucu verir; dev 
     const buyuk = path.join(dir, 'BIGSTREAM.txt');
     const akis = fs.createWriteStream(buyuk);
     akis.write('@@HOST BIGSTREAM\n@@PREFIX /usr/nginx\n@@TREE\n');
-    for (let i = 0; i < 2000; i++)
+    for (let i = 0; i < 2000; i++) {
       akis.write(`100\t2026-09-22 00:00:00\tsha${i}\twww\t/usr/nginx/conf.d/app-${i}.conf\n`);
+    }
     akis.write('@@END\n');
     const dolgu = '# ' + 'x'.repeat(4094) + '\n';
-    for (let i = 0; i < 6500; i++)
+    for (let i = 0; i < 6500; i++) {
       akis.write(`@@FILE /usr/nginx/conf.d/app-${i % 2000}.conf sha${i} 4096\n${dolgu}@@END\n`);
+    }
     akis.write('@@CERT /usr/nginx/ssl/b.crt\nexists=1\nsubject=CN=b.example.com\n@@END\n');
     await new Promise((r) => akis.end(r));
     assert.ok(fs.statSync(buyuk).size > 25 * 1024 * 1024, 'test dokumu yeterince buyuk degil');

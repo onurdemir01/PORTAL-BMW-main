@@ -21,7 +21,7 @@ const ts = require('typescript');
 const ROOT = path.join(__dirname, '..');
 function load(rel) {
   const out = ts.transpileModule(fs.readFileSync(path.join(ROOT, rel), 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const m = { exports: {} };
   new Function('module', 'exports', 'require', out)(m, m.exports, require);
@@ -34,7 +34,7 @@ const STDOUT = [
   'TASK [Kimlik dosyasi bulundu mu] ***',
   'ok: [localhost]',
   'TASK [Login and list namespace pods in parallel] ***',
-  'ok: [oraocp01]',
+  'ok: [oraocp01]'
 ].join('\n');
 
 test('AP1 GERCEK adim ciktidan okunur (kronometreden degil)', () => {
@@ -57,7 +57,7 @@ test('AP3 cikti YOKKEN sebep hakkinda IDDIA EDILMEZ', () => {
   assert.doesNotMatch(
     t,
     esnek(/sonuç kümesi|sonuc kumesi|büyük|yavaş|uzun sürüyor/i),
-    'sebep hakkinda uydurma iddia var',
+    'sebep hakkinda uydurma iddia var'
   );
 });
 
@@ -79,7 +79,7 @@ test('AP6 ESLESMEYEN gorev adi AYNEN gecer (ceviri uydurmaz)', () => {
 test('AP7 ekran KRONOMETREYE dayali metin URETMIYOR', () => {
   const src = fs.readFileSync(
     path.join(ROOT, 'components', 'logx_v2', 'shared', 'JobProgress.tsx'),
-    'utf8',
+    'utf8'
   );
   const code = src
     .split('\n')
@@ -89,7 +89,7 @@ test('AP7 ekran KRONOMETREYE dayali metin URETMIYOR', () => {
   assert.doesNotMatch(
     code,
     esnek(/function pseudoProgress\(/),
-    'sahte ilerleme yuzdesi geri gelmis',
+    'sahte ilerleme yuzdesi geri gelmis'
   );
   assert.doesNotMatch(code, esnek(/elapsedSec < \d+/), 'gecen sureye gore icerik uretiliyor');
   assert.match(code, /progressText\(status, output\)/, 'gercek adim kaynagi kullanilmiyor');

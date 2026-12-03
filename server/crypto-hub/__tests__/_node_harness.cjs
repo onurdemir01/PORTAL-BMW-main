@@ -40,7 +40,7 @@ const D = {
   api: 'hmz-harmonize-uis-api-evm-ethereum-mainnet',
   prc: 'hmz-harmonize-uis-processor-evm-ethereum-mainnet',
   nbx: 'hmz-harmonize-nbxplorer-mainnet',
-  dot: 'hmz-harmonize-substrate-polkadot-assethub',
+  dot: 'hmz-harmonize-substrate-polkadot-assethub'
 };
 const URL_A = 'https://eth-a.example.net/****';
 const URL_B = 'https://eth-b.example.net/****';
@@ -53,7 +53,7 @@ const VAL = {
   ltcP2p: '10.1.2.4:9333',
   ltcRpc: 'https://10.1.2.4:9332/wallet',
   dotUrl: `https://dot.example.net/v1/${SIR}`,
-  dotAuth: SIR,
+  dotAuth: SIR
 };
 const SHA = Object.fromEntries(Object.entries(VAL).map(([k, v]) => [k, hex(v)]));
 // Kullanicinin yazdigi YENI degerler (test isaretcisi SIR icerir: hicbir yere duz sizmamali).
@@ -64,13 +64,13 @@ const YENI = {
   ltcP2p: 'ltc-c.node.invalid:9333',
   ltcRpc: `http://ltc-c.node.invalid:9332/${SIR}`,
   dotUrl: `https://dot-c.node.invalid/${SIR}`,
-  dotAuth: `Bearer ${SIR}`,
+  dotAuth: `Bearer ${SIR}`
 };
 const YENI_GOVDE = {
   [G_EVM]: { rpc: YENI.evm },
   [G_BTC]: { p2p: YENI.btcP2p, rpc: YENI.btcRpc },
   [G_LTC]: { p2p: YENI.ltcP2p, rpc: YENI.ltcRpc },
-  [G_DOT]: { url: YENI.dotUrl, auth: YENI.dotAuth },
+  [G_DOT]: { url: YENI.dotUrl, auth: YENI.dotAuth }
 };
 
 /**
@@ -93,7 +93,7 @@ function satirlar(o = {}) {
     [D.idx, 'indexer'],
     [D.adp, 'adapter'],
     [D.api, 'api'],
-    [D.prc, 'processor'],
+    [D.prc, 'processor']
   ]) {
     add(
       'NODEDEP',
@@ -106,7 +106,7 @@ function satirlar(o = {}) {
       4,
       o.gitops?.[b] || 'hayir',
       'hmz',
-      b === 'processor' ? 'var' : '-',
+      b === 'processor' ? 'var' : '-'
     );
   }
   add('NODEALLOW', t, G_EVM, 'rpc', 'NODE_ADDR', 'url');
@@ -122,7 +122,7 @@ function satirlar(o = {}) {
     o.kaynak || 'literal',
     URL_A,
     SHA.a,
-    'hayir',
+    'hayir'
   );
   add(
     'NODEENV',
@@ -135,10 +135,11 @@ function satirlar(o = {}) {
     'literal',
     o.tutarsiz ? URL_B : URL_A,
     o.tutarsiz ? SHA.b : SHA.a,
-    'evet',
+    'evet'
   );
-  if (!o.apiTasimaz)
+  if (!o.apiTasimaz) {
     add('NODEENV', t, G_EVM, D.api, 'app', 'NODE_ADDR', 'rpc', 'literal', URL_A, SHA.a, 'hayir');
+  }
 
   add('NODEGRP', t, G_BTC, 'eski', 'eski-nbxplorer-mainnet', 'nbxplorer-mainnet (BTC)');
   add('NODEDEP', t, G_BTC, D.nbx, '-', 1, 1, 9, 'hayir', 'hmz');
@@ -155,7 +156,7 @@ function satirlar(o = {}) {
     'literal',
     '10.1.2.3:8333',
     SHA.btcP2p,
-    'hayir',
+    'hayir'
   );
   add(
     'NODEENV',
@@ -168,7 +169,7 @@ function satirlar(o = {}) {
     'literal',
     'https://10.1.2.3:8332/****',
     SHA.btcRpc,
-    'hayir',
+    'hayir'
   );
 
   add('NODEGRP', t, G_LTC, 'eski', 'eski-nbxplorer-mainnet', 'nbxplorer-mainnet (LTC)');
@@ -186,7 +187,7 @@ function satirlar(o = {}) {
     'literal',
     '10.1.2.4:9333',
     SHA.ltcP2p,
-    'hayir',
+    'hayir'
   );
   add(
     'NODEENV',
@@ -199,7 +200,7 @@ function satirlar(o = {}) {
     'literal',
     'https://10.1.2.4:9332/****',
     SHA.ltcRpc,
-    'hayir',
+    'hayir'
   );
 
   // Polkadot: SIDECAR_AUTH_VALUE SIRDIR. Betik hatasi benzetimi: maskeli alanlarda HAM sir.
@@ -209,7 +210,7 @@ function satirlar(o = {}) {
     G_DOT,
     'eski',
     'eski-substrate-polkadot-assethub',
-    'substrate-polkadot-assethub',
+    'substrate-polkadot-assethub'
   );
   add('NODEDEP', t, G_DOT, D.dot, '-', 1, 1, 2, 'hayir', 'hmz');
   add('NODEALLOW', t, G_DOT, 'auth', 'SIDECAR_AUTH_VALUE', 'sir');
@@ -225,7 +226,7 @@ function satirlar(o = {}) {
     'literal',
     `https://dot.example.net/v1/${SIR}`,
     SHA.dotUrl,
-    'hayir',
+    'hayir'
   );
   add(
     'NODEENV',
@@ -238,10 +239,12 @@ function satirlar(o = {}) {
     'literal',
     SIR,
     SHA.dotAuth,
-    'hayir',
+    'hayir'
   );
 
-  if (!o.endYok) add('NODEEND', t, 'node_env_get', o.eksik ? 'eksik' : 'ok');
+  if (!o.endYok) {
+    add('NODEEND', t, 'node_env_get', o.eksik ? 'eksik' : 'ok');
+  }
   return L;
 }
 
@@ -295,12 +298,12 @@ function yeniDurum() {
           flowKey: 'FLOW_OPENSHIFT',
           metadataFields:
             "JRDESTAPPLICATION_1: {{ opsx.hedefler }}\nACIKLAMA: {{ opsx.aciklama | default(opsx.islem) }}\nJRENV: {% if opsx.ortam == 'prod' %}Production_9{% else %}Test_3{% endif %}\nCLUSTER: {{ extraVars.oc_cluster }}",
-          integrationKey: 'RFF',
-        },
+          integrationKey: 'RFF'
+        }
       },
-      openshift: { ocClusterKey: 'oc_cluster', ocInputKey: 'oc_input' },
+      openshift: { ocClusterKey: 'oc_cluster', ocInputKey: 'oc_input' }
     },
-    sablonVarsayilan: { job_type: 'run' },
+    sablonVarsayilan: { job_type: 'run' }
   };
 }
 
@@ -320,7 +323,7 @@ const SUTUN_SIRASI = [
   'sonuc_kod',
   'oco_no',
   'oco_pencere_bas',
-  'oco_pencere_son',
+  'oco_pencere_son'
 ];
 
 const OCO_KOLONLAR = ['oco_no', 'oco_pencere_bas', 'oco_pencere_son'];
@@ -328,8 +331,11 @@ const OCO_KOLONLAR = ['oco_no', 'oco_pencere_bas', 'oco_pencere_son'];
 function izdusum(s, r) {
   const y = { ...r };
   for (const k of OCO_KOLONLAR) {
-    if (s.includes(k)) y[k] = r[k] === undefined ? null : r[k];
-    else delete y[k];
+    if (s.includes(k)) {
+      y[k] = r[k] === undefined ? null : r[k];
+    } else {
+      delete y[k];
+    }
   }
   return y;
 }
@@ -338,30 +344,37 @@ function dbSorgu(d, sqlText, p) {
   const s = String(sqlText).replace(/\s+/g, ' ').trim();
   d.logs.push(s);
   (d.dbParams = d.dbParams || []).push(p);
-  if (d.dbBozuk) return Promise.reject(new Error('db erisilemez'));
+  if (d.dbBozuk) {
+    return Promise.reject(new Error('db erisilemez'));
+  }
   const ok = (rows, rowCount) =>
     Promise.resolve({ rows, rowCount: rowCount == null ? rows.length : rowCount });
   if (
     /portal_config_blobs/.test(s) &&
     p[p.length - 1] !== 'crypto-hub:smart' &&
     p[0] !== 'crypto-hub:smart'
-  )
+  ) {
     return ok([], 0);
+  }
   if (/^SELECT data FROM portal_config_blobs/.test(s)) {
-    if (d.cryptoSmartBozuk) return Promise.reject(new Error('blob okunamadi'));
+    if (d.cryptoSmartBozuk) {
+      return Promise.reject(new Error('blob okunamadi'));
+    }
     return ok(
       d.cryptoSmart == null
         ? []
         : [
             {
               data:
-                typeof d.cryptoSmart === 'string' ? d.cryptoSmart : JSON.stringify(d.cryptoSmart),
-            },
-          ],
+                typeof d.cryptoSmart === 'string' ? d.cryptoSmart : JSON.stringify(d.cryptoSmart)
+            }
+          ]
     );
   }
   if (/^UPDATE portal_config_blobs SET data = \$1/.test(s)) {
-    if (d.cryptoSmart == null) return ok([], 0);
+    if (d.cryptoSmart == null) {
+      return ok([], 0);
+    }
     d.cryptoSmart = JSON.parse(p[0]);
     return ok([], 1);
   }
@@ -382,7 +395,7 @@ function dbSorgu(d, sqlText, p) {
         ? [...OCO_KOLONLAR, 'approved_at']
             .filter((k) => s.includes(`'${k}'`) && !d.ocoKolonEksik.includes(k))
             .map((COLUMN_NAME) => ({ COLUMN_NAME }))
-        : [],
+        : []
     );
   }
   if (/^INSERT INTO ansible_job_history/.test(s)) {
@@ -393,13 +406,13 @@ function dbSorgu(d, sqlText, p) {
       template_name: p[3],
       job_id: p[4],
       status: p[5],
-      params: p[6],
+      params: p[6]
     });
     return ok([], 1);
   }
   if (/^SELECT TOP 1 username, template_name FROM ansible_job_history/.test(s)) {
     const r = d.history.find(
-      (h) => Number(h.job_id) === Number(p[0]) && Number(h.awx_server_id) === Number(p[1]),
+      (h) => Number(h.job_id) === Number(p[0]) && Number(h.awx_server_id) === Number(p[1])
     );
     return ok(r ? [r] : []);
   }
@@ -409,11 +422,11 @@ function dbSorgu(d, sqlText, p) {
     if (
       d.indeks &&
       d.rows.some(
-        (r) => r.kapandi_at == null && r.tenant_key === row.tenant_key && r.kilit === row.kilit,
+        (r) => r.kapandi_at == null && r.tenant_key === row.tenant_key && r.kilit === row.kilit
       )
     ) {
       return Promise.reject(
-        Object.assign(new Error('Cannot insert duplicate key row in object'), { number: 2601 }),
+        Object.assign(new Error('Cannot insert duplicate key row in object'), { number: 2601 })
       );
     }
     Object.assign(row, {
@@ -426,37 +439,49 @@ function dbSorgu(d, sqlText, p) {
       sonuc_json: null,
       created_at: new Date(),
       updated_at: new Date(),
-      kapandi_at: null,
+      kapandi_at: null
     });
     d.rows.push(row);
     return ok([{ id: row.id }], 1);
   }
   if (
     /^UPDATE crypto_hub_node_changes SET durum = \$1, sonuc_kod = \$2, sonuc_json = \$3, kapandi_at = SYSUTCDATETIME\(\)/.test(
-      s,
+      s
     )
   ) {
     const cas = /WHERE id = \$4 AND kapandi_at IS NULL/.test(s);
     let n = 0;
     for (const r of d.rows) {
-      if (r.id !== Number(p[3])) continue;
-      if (cas && r.kapandi_at != null) continue;
+      if (r.id !== Number(p[3])) {
+        continue;
+      }
+      if (cas && r.kapandi_at != null) {
+        continue;
+      }
       Object.assign(r, { durum: p[0], sonuc_kod: p[1], sonuc_json: p[2], kapandi_at: new Date() });
-      if (/yeni_deger_secret = NULL/.test(s)) r.yeni_deger_secret = null;
+      if (/yeni_deger_secret = NULL/.test(s)) {
+        r.yeni_deger_secret = null;
+      }
       n += 1;
     }
     return ok([], n);
   }
   if (
     /^UPDATE crypto_hub_node_changes SET durum = 'BEKLIYOR', smart_ticket_id = \$1, external_ticket_id = \$2/.test(
-      s,
+      s
     )
   ) {
-    if (d.baglamaNoop) return ok([], 0);
+    if (d.baglamaNoop) {
+      return ok([], 0);
+    }
     let n = 0;
     for (const r of d.rows) {
-      if (r.id !== Number(p[2]) || r.kapandi_at != null) continue;
-      if (/AND durum = 'ACILIYOR'/.test(s) && r.durum !== 'ACILIYOR') continue;
+      if (r.id !== Number(p[2]) || r.kapandi_at != null) {
+        continue;
+      }
+      if (/AND durum = 'ACILIYOR'/.test(s) && r.durum !== 'ACILIYOR') {
+        continue;
+      }
       Object.assign(r, { durum: 'BEKLIYOR', smart_ticket_id: p[0], external_ticket_id: p[1] });
       n += 1;
     }
@@ -464,38 +489,50 @@ function dbSorgu(d, sqlText, p) {
   }
   if (/^UPDATE crypto_hub_node_changes SET durum = 'BEKLIYOR', external_ticket_id = \$1/.test(s)) {
     const r = d.rows.find((x) => x.id === Number(p[1]) && x.kapandi_at == null);
-    if (r) Object.assign(r, { durum: 'BEKLIYOR', external_ticket_id: p[0] });
+    if (r) {
+      Object.assign(r, { durum: 'BEKLIYOR', external_ticket_id: p[0] });
+    }
     return ok([], r ? 1 : 0);
   }
   // Dogrudan yolun sahiplenmesi: kosullar SQL metninden okunur (gevserse sahte DB de gevser).
   if (/^UPDATE crypto_hub_node_changes SET durum = 'CALISIYOR', yeni_deger_secret = NULL/.test(s)) {
-    if (d.casKayip) return ok([], 0);
-    if (d.casOncesi) d.casOncesi();
+    if (d.casKayip) {
+      return ok([], 0);
+    }
+    if (d.casOncesi) {
+      d.casOncesi();
+    }
     const r = d.rows.find(
       (x) =>
         x.id === Number(p[0]) &&
         (!/AND durum = 'ACILIYOR'/.test(s) || x.durum === 'ACILIYOR') &&
-        (!/AND kapandi_at IS NULL/.test(s) || x.kapandi_at == null),
+        (!/AND kapandi_at IS NULL/.test(s) || x.kapandi_at == null)
     );
-    if (r) Object.assign(r, { durum: 'CALISIYOR', yeni_deger_secret: null });
+    if (r) {
+      Object.assign(r, { durum: 'CALISIYOR', yeni_deger_secret: null });
+    }
     return ok([], r ? 1 : 0);
   }
   if (/^UPDATE crypto_hub_node_changes SET durum = 'CALISIYOR'/.test(s)) {
     const r = d.rows.find((x) => x.id === Number(p[2]) && x.kapandi_at == null);
-    if (r) Object.assign(r, { durum: 'CALISIYOR', awx_server_id: p[0], awx_job_id: p[1] });
-    if (r && /yeni_deger_secret = NULL/.test(s)) r.yeni_deger_secret = null;
+    if (r) {
+      Object.assign(r, { durum: 'CALISIYOR', awx_server_id: p[0], awx_job_id: p[1] });
+    }
+    if (r && /yeni_deger_secret = NULL/.test(s)) {
+      r.yeni_deger_secret = null;
+    }
     return ok([], r ? 1 : 0);
   }
   if (
     /^SELECT TOP 1 id, external_ticket_id FROM crypto_hub_node_changes WHERE tenant_key = \$1 AND grup = \$2 AND created_at >= DATEADD\(day, -(\d+), SYSUTCDATETIME\(\)\) AND durum NOT IN \('REDDEDILDI', 'HATA', 'IPTAL'\) AND id NOT IN \(SELECT es_talep_id FROM crypto_hub_node_changes WHERE es_talep_id IS NOT NULL AND tenant_key = \$3\) ORDER BY created_at DESC, id DESC$/.test(
-      s,
+      s
     )
   ) {
     const gun = Number(/DATEADD\(day, -(\d+)/.exec(s)[1]);
     const bagli = new Set(
       d.rows
         .filter((x) => x.es_talep_id != null && x.tenant_key === p[2])
-        .map((x) => Number(x.es_talep_id)),
+        .map((x) => Number(x.es_talep_id))
     );
     const r = d.rows
       .filter((x) => x.tenant_key === p[0] && x.grup === p[1])
@@ -510,7 +547,7 @@ function dbSorgu(d, sqlText, p) {
   }
   if (
     /^SELECT TOP 1 id, external_ticket_id FROM crypto_hub_node_changes WHERE tenant_key = \$1 AND kilit = \$2 AND kapandi_at IS NULL/.test(
-      s,
+      s
     )
   ) {
     const r = d.rows.find((x) => x.tenant_key === p[0] && x.kilit === p[1] && x.kapandi_at == null);
@@ -518,7 +555,7 @@ function dbSorgu(d, sqlText, p) {
   }
   if (
     /^SELECT TOP 1 id, external_ticket_id FROM smart_tickets WHERE pending_launch_json LIKE \$1/.test(
-      s,
+      s
     )
   ) {
     const desen = new RegExp(
@@ -526,7 +563,7 @@ function dbSorgu(d, sqlText, p) {
         String(p[0])
           .replace(/[.*+?^${}()|\\]/g, (c) => (c === '[' || c === ']' ? c : '\\' + c))
           .replace(/%/g, '.*') +
-        '$',
+        '$'
     );
     const r = [...d.smartTickets].reverse().find((t) => desen.test(t.pending_launch_json));
     return ok(r ? [{ id: r.id, external_ticket_id: r.external_ticket_id }] : []);
@@ -537,7 +574,7 @@ function dbSorgu(d, sqlText, p) {
   }
   if (/FROM crypto_hub_node_changes WHERE tenant_key = \$1 AND kapandi_at IS NULL$/.test(s)) {
     return ok(
-      d.rows.filter((x) => x.tenant_key === p[0] && x.kapandi_at == null).map((x) => izdusum(s, x)),
+      d.rows.filter((x) => x.tenant_key === p[0] && x.kapandi_at == null).map((x) => izdusum(s, x))
     );
   }
   if (/^SELECT TOP 20 .* FROM crypto_hub_node_changes WHERE tenant_key = \$1 ORDER BY/.test(s)) {
@@ -546,7 +583,7 @@ function dbSorgu(d, sqlText, p) {
         .filter((x) => x.tenant_key === p[0])
         .sort((a, b) => b.id - a.id)
         .slice(0, 20)
-        .map((x) => izdusum(s, x)),
+        .map((x) => izdusum(s, x))
     );
   }
   if (/FROM crypto_hub_node_changes WHERE kapandi_at IS NULL$/.test(s)) {
@@ -563,8 +600,11 @@ async function kur(o = {}) {
     const eski = require.cache[p];
     delete require.cache[p];
     const m = require(p);
-    if (eski) require.cache[p] = eski;
-    else delete require.cache[p];
+    if (eski) {
+      require.cache[p] = eski;
+    } else {
+      delete require.cache[p];
+    }
     return m;
   })();
 
@@ -573,29 +613,39 @@ async function kur(o = {}) {
     'auth/visibility.cjs': {
       requireVisible: () => (_req, _res, next) => next(),
       async canSee(user, key) {
-        if (user.motorBozuk) throw new Error('motor yok');
-        if (user.role === 'Admin') return true;
+        if (user.motorBozuk) {
+          throw new Error('motor yok');
+        }
+        if (user.role === 'Admin') {
+          return true;
+        }
         return (user.yetkiler || []).includes(key);
-      },
+      }
     },
     'auth/utils.cjs': { getRequestUser: (req) => req.session?.user || null },
     'ansible/playbook-registry.cjs': {
       async getByKey(key) {
-        if (key === 'crypto_hub_ops')
+        if (key === 'crypto_hub_ops') {
           return d.registryYok ? null : { key, enabled: true, awxServerId: 1, tid: 77 };
-        if (key === 'opsx_openshift_operation')
+        }
+        if (key === 'opsx_openshift_operation') {
           return { key, enabled: true, awxServerId: 1, tid: 55 };
+        }
         return null;
       },
-      getEffectiveTemplateId: (row) => row.tid,
+      getEffectiveTemplateId: (row) => row.tid
     },
     'ansible/template-preflight.cjs': {
       async assertTemplateAcceptsExtraVars(serverId, templateId, ev, o) {
         d.sira.push('preflight');
         d.preflight.push({ serverId, templateId, ev: { ...ev }, o });
-        if (d.preflightKanca) d.preflightKanca();
-        if (d.preflightHata) throw Object.assign(new Error(d.preflightHata), { status: 409 });
-      },
+        if (d.preflightKanca) {
+          d.preflightKanca();
+        }
+        if (d.preflightHata) {
+          throw Object.assign(new Error(d.preflightHata), { status: 409 });
+        }
+      }
     },
     'ansible/ss-customizations.cjs': { readCustom: async () => ({}) },
     'ansible/runner.cjs': {
@@ -611,7 +661,9 @@ async function kur(o = {}) {
       async performSsLaunchOnServer(serverId, templateId, args) {
         d.sira.push('launch:ss');
         d.ssLaunches.push({ serverId, templateId, ...args, extraVars: { ...args.extraVars } });
-        if (d.ssHata) throw d.ssHata;
+        if (d.ssHata) {
+          throw d.ssHata;
+        }
         const jobId = d.nextJob++;
         d.jobs.set(jobId, { status: 'running', artifacts: {} });
         d.history.push({
@@ -621,12 +673,14 @@ async function kur(o = {}) {
           template_name: args.templateName,
           job_id: jobId,
           status: 'pending',
-          params: JSON.stringify(REAL_REDACT(args.extraVars, args.specFields, args.overrides)),
+          params: JSON.stringify(REAL_REDACT(args.extraVars, args.specFields, args.overrides))
         });
         return { jobId, status: 'pending' };
       },
       async getJobStatusOnServer(serverId, jobId) {
-        if (d.awxBozuk) throw new Error('awx yok');
+        if (d.awxBozuk) {
+          throw new Error('awx yok');
+        }
         const j = d.jobs.get(Number(jobId)) || { status: 'running', artifacts: {} };
         return { jobId, status: j.status, artifacts: j.artifacts, finished: j.finished || null };
       },
@@ -644,27 +698,31 @@ async function kur(o = {}) {
       async getTemplateVariableDefaultsOnServer(serverId, templateId) {
         d.sira.push(`sablon:${templateId}`);
         return { ...d.sablonVarsayilan };
-      },
+      }
     },
     'ansible/change-gates.cjs': {
       async openSmartTicket(args) {
         d.sira.push('openSmartTicket');
         d.gateArgs = args;
         return gercekGates.openSmartTicket(args);
-      },
+      }
     },
     'smart/client.cjs': {
       async createTicket({ flowKey, username, metadata, integrationKey }) {
         d.sira.push('smart:create');
-        if (d.smartHata) throw new Error(d.smartHata);
+        if (d.smartHata) {
+          throw new Error(d.smartHata);
+        }
         const ticketId = `SM-${d.nextTicket}`;
         d.smartCreated.push({ flowKey, username, metadata, integrationKey, ticketId });
         return { ticketId };
       },
       async checkTicketStatus() {
-        if (d.smartDurumHata) throw new Error(d.smartDurumHata);
+        if (d.smartDurumHata) {
+          throw new Error(d.smartDurumHata);
+        }
         return d.smartDurum;
-      },
+      }
     },
     'smart/store.cjs': {
       async createTicket({
@@ -673,9 +731,11 @@ async function kur(o = {}) {
         awxServerId,
         awxTemplateId,
         flowKey,
-        pendingLaunch,
+        pendingLaunch
       }) {
-        if (d.storeHata) throw new Error(d.storeHata);
+        if (d.storeHata) {
+          throw new Error(d.storeHata);
+        }
         const t = {
           id: d.nextTicket++,
           external_ticket_id: externalTicketId,
@@ -686,7 +746,7 @@ async function kur(o = {}) {
           status: 'PENDING',
           pending_launch_json: JSON.stringify(pendingLaunch),
           awx_job_id: null,
-          created_at: new Date(),
+          created_at: new Date()
         };
         d.smartTickets.push(t);
         return { id: t.id, externalTicketId };
@@ -694,16 +754,24 @@ async function kur(o = {}) {
       async cancelTicket(id, username, isAdmin, note, actor) {
         d.iptaller = d.iptaller || [];
         d.iptaller.push({ id: Number(id), username, isAdmin, note, actor });
-        if (d.iptalYarisi) return null; // poller bileti bu arada LAUNCHING'e almis gibi
+        if (d.iptalYarisi) {
+          return null;
+        } // poller bileti bu arada LAUNCHING'e almis gibi
         const t = d.smartTickets.find((x) => x.id === Number(id) && x.status === 'PENDING');
-        if (!t) return null;
+        if (!t) {
+          return null;
+        }
         t.status = 'CANCELLED';
         return { id: t.id, status: 'CANCELLED' };
       },
       async getTicket(id) {
-        if (d.storeOkunamaz) throw new Error('store yok');
+        if (d.storeOkunamaz) {
+          throw new Error('store yok');
+        }
         const t = d.smartTickets.find((x) => x.id === Number(id));
-        if (!t) return null;
+        if (!t) {
+          return null;
+        }
         return {
           id: t.id,
           externalTicketId: t.external_ticket_id,
@@ -714,7 +782,7 @@ async function kur(o = {}) {
           errorMessage: t.error || null,
           approvedAt: t.approved_at || null,
           createdAt: t.created_at,
-          pendingLaunch: JSON.parse(t.pending_launch_json),
+          pendingLaunch: JSON.parse(t.pending_launch_json)
         };
       },
       // Poller yolu: gercek smart/poller.cjs bu dort yordamla bileti ilerletir.
@@ -730,65 +798,73 @@ async function kur(o = {}) {
             smartStateName: t.state || null,
             approvedAt: t.approved_at || null,
             createdAt: t.created_at,
-            pendingLaunch: JSON.parse(t.pending_launch_json),
+            pendingLaunch: JSON.parse(t.pending_launch_json)
           }));
       },
       async markApproved(id, stateName) {
         const t = d.smartTickets.find(
-          (x) => x.id === Number(id) && x.status === 'PENDING' && !x.approved_at,
+          (x) => x.id === Number(id) && x.status === 'PENDING' && !x.approved_at
         );
-        if (!t) return false;
+        if (!t) {
+          return false;
+        }
         t.approved_at = new Date();
         t.state = stateName || null;
         return true;
       },
       async claimForLaunch(id) {
         const t = d.smartTickets.find((x) => x.id === Number(id) && x.status === 'PENDING');
-        if (!t) return null;
+        if (!t) {
+          return null;
+        }
         t.status = 'LAUNCHING';
         return { id: t.id };
       },
       async markState(id, { status, smartStateName, awxJobId, errorMessage, expected }) {
         const t = d.smartTickets.find((x) => x.id === Number(id));
-        if (!t || (expected && ![].concat(expected).includes(t.status))) return false;
+        if (!t || (expected && ![].concat(expected).includes(t.status))) {
+          return false;
+        }
         Object.assign(t, {
           status,
           state: smartStateName || null,
           awx_job_id: awxJobId || null,
-          error: errorMessage || null,
+          error: errorMessage || null
         });
         return true;
-      },
+      }
     },
     'oco/client.cjs': {
       async getChangeOrder(numara) {
         d.sira.push('oco');
         d.ocoCagri.push(numara);
-        if (d.ocoHata) throw d.ocoHata;
+        if (d.ocoHata) {
+          throw d.ocoHata;
+        }
         const tarih = (ms) => `/Date(${ms}+0300)/`;
         return {
           payload: {
             GetChangeOrderByWfInstanceIdResult: {
               Result: d.oco
                 ? { PlannedStartDate: tarih(d.oco.basMs), PlannedEndDate: tarih(d.oco.sonMs) }
-                : {},
-            },
+                : {}
+            }
           },
-          result: {},
+          result: {}
         };
       },
-      httpStatus: GERCEK_OCO.httpStatus,
+      httpStatus: GERCEK_OCO.httpStatus
     },
     'opsx/config.cjs': {
       getConfig: async () => d.opsxCfg,
       parseExtraVarLines: GERCEK_OPSX_CFG.parseExtraVarLines,
       SMART_KEY_RE: GERCEK_OPSX_CFG.SMART_KEY_RE,
       SMART_TOKEN_RE: GERCEK_OPSX_CFG.SMART_TOKEN_RE,
-      SMART_METADATA_MAX: GERCEK_OPSX_CFG.SMART_METADATA_MAX,
+      SMART_METADATA_MAX: GERCEK_OPSX_CFG.SMART_METADATA_MAX
     },
     'opsx/index.cjs': { extractStatsKey: (a, k) => a?.[k] || null },
     'audit/index.cjs': {
-      auditPortal: (req, action, opts) => d.audits.push({ action, opts, user: req?.session?.user }),
+      auditPortal: (req, action, opts) => d.audits.push({ action, opts, user: req?.session?.user })
     },
     'inventory/mssql.cjs': {
       sql: { NVarChar: () => 'nvarchar' },
@@ -797,12 +873,14 @@ async function kur(o = {}) {
           return { recordset: d.components };
         }
         return { recordset: [] };
-      },
+      }
     },
-    'db/index.cjs': { query: (q, p) => dbSorgu(d, q, p || []) },
+    'db/index.cjs': { query: (q, p) => dbSorgu(d, q, p || []) }
   };
 
-  if (o.adminYok) delete sahte['auth/index.cjs'].requireAdmin;
+  if (o.adminYok) {
+    delete sahte['auth/index.cjs'].requireAdmin;
+  }
   const onceki = new Map();
   for (const [p, exp] of Object.entries(sahte)) {
     const r = yol(p);
@@ -817,10 +895,12 @@ async function kur(o = {}) {
     'crypto-hub/smart-ayar.cjs',
     'opsx/prod-approval.cjs',
     'smart/metadata.cjs',
-    'smart/poller.cjs',
+    'smart/poller.cjs'
   ].map(yol);
   const tazeOnceki = new Map(taze.map((r) => [r, require.cache[r]]));
-  for (const r of taze) delete require.cache[r];
+  for (const r of taze) {
+    delete require.cache[r];
+  }
   const mod = require('../index.cjs');
   const NODE = require('../node.cjs');
   const SA = require('../smart-ayar.cjs');
@@ -839,8 +919,11 @@ async function kur(o = {}) {
   process.env.CRYPTO_HUB_SONUC_TARAMA_SN = '0';
   const app = express();
   mod.initCryptoHub(app);
-  if (oncekiTarama === undefined) delete process.env.CRYPTO_HUB_SONUC_TARAMA_SN;
-  else process.env.CRYPTO_HUB_SONUC_TARAMA_SN = oncekiTarama;
+  if (oncekiTarama === undefined) {
+    delete process.env.CRYPTO_HUB_SONUC_TARAMA_SN;
+  } else {
+    process.env.CRYPTO_HUB_SONUC_TARAMA_SN = oncekiTarama;
+  }
   const srv = await new Promise((r) => {
     const s = http.createServer(app).listen(0, '127.0.0.1', () => r(s));
   });
@@ -853,7 +936,7 @@ async function kur(o = {}) {
     NODE.okumaKaydet(t, NODE.parseNodeLines(satirlar({ ...o, t })), at, {
       jobId: 1,
       serverId: 1,
-      username: 'okuyan',
+      username: 'okuyan'
     });
   }
 
@@ -861,7 +944,7 @@ async function kur(o = {}) {
     d.jobs.set(Number(jobId), {
       status,
       finished,
-      artifacts: { crypto_hub_ops_result: { tenant, action: 'node_env_get', lines } },
+      artifacts: { crypto_hub_ops_result: { tenant, action: 'node_env_get', lines } }
     });
   }
 
@@ -869,12 +952,18 @@ async function kur(o = {}) {
     await new Promise((r) => srv.close(r));
     Object.assign(console, konsol);
     for (const [r, eski] of onceki) {
-      if (eski) require.cache[r] = eski;
-      else delete require.cache[r];
+      if (eski) {
+        require.cache[r] = eski;
+      } else {
+        delete require.cache[r];
+      }
     }
     for (const [r, eski] of tazeOnceki) {
-      if (eski) require.cache[r] = eski;
-      else delete require.cache[r];
+      if (eski) {
+        require.cache[r] = eski;
+      } else {
+        delete require.cache[r];
+      }
     }
   }
 
@@ -883,7 +972,7 @@ async function kur(o = {}) {
     const t = d.smartTickets.find((x) => x.id === Number(ticketId));
     return NODE.launchOncesiDegerEkle({
       id: t.id,
-      pendingLaunch: JSON.parse(t.pending_launch_json),
+      pendingLaunch: JSON.parse(t.pending_launch_json)
     });
   }
 
@@ -904,7 +993,7 @@ async function kur(o = {}) {
         serverId: ticket.awxServerId,
         templateId: ticket.awxTemplateId,
         extraVars: k.extraVars,
-        jobId,
+        jobId
       });
       return { jobId };
     });
@@ -913,8 +1002,11 @@ async function kur(o = {}) {
       await poller.tick();
     } finally {
       for (const [k, v] of Object.entries(eski)) {
-        if (v === undefined) delete process.env[k];
-        else process.env[k] = v;
+        if (v === undefined) {
+          delete process.env[k];
+        } else {
+          process.env[k] = v;
+        }
       }
     }
   }
@@ -927,19 +1019,19 @@ const K = {
     username: 'nodecu',
     role: 'User',
     mail: 'nodecu@x.test',
-    yetkiler: ['cryptohub:node:degistir'],
+    yetkiler: ['cryptohub:node:degistir']
   },
   metacocu: { username: 'mete', role: 'User', yetkiler: ['cryptohub:app:metaco'] },
   wydenci: { username: 'wy', role: 'User', yetkiler: ['cryptohub:app:wyden'] },
   yetkisiz: { username: 'yok', role: 'User', yetkiler: [] },
-  admin: { username: 'boss', role: 'Admin', mail: 'boss@x.test' },
+  admin: { username: 'boss', role: 'Admin', mail: 'boss@x.test' }
 };
 
 /** Talep govdesi: `yeni` verilmezse grubun YENI_GOVDE degerleri. */
 /** Simdiden dakika olarak OCO penceresi. */
 const ocoPencere = (basDk, sonDk) => ({
   basMs: Date.now() + basDk * 60000,
-  sonMs: Date.now() + sonDk * 60000,
+  sonMs: Date.now() + sonDk * 60000
 });
 
 const GOVDE = (o = {}) => {
@@ -949,7 +1041,7 @@ const GOVDE = (o = {}) => {
     grup,
     yeni: { ...YENI_GOVDE[grup] },
     gerekce: 'Sağlayıcı A kesinti yaşıyor, C ye geçiyoruz',
-    ...o,
+    ...o
   };
 };
 
@@ -974,5 +1066,5 @@ module.exports = {
   GOVDE,
   ocoPencere,
   dbSorgu,
-  yeniDurum,
+  yeniDurum
 };

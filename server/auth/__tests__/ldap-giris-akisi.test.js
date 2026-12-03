@@ -33,15 +33,21 @@ class SahteClient {
   async bind(dn, parola) {
     durum.bindler.push([dn, parola]);
     const h = durum.bindHatasi[dn];
-    if (h) throw h;
+    if (h) {
+      throw h;
+    }
   }
   async unbind() {
     this.kapandi = true;
-    if (durum.unbindHatasi) throw new Error('unbind dustu');
+    if (durum.unbindHatasi) {
+      throw new Error('unbind dustu');
+    }
   }
   async search(base, opts) {
     durum.aramalar.push([base, opts]);
-    if (durum.aramaHatasi) throw durum.aramaHatasi;
+    if (durum.aramaHatasi) {
+      throw durum.aramaHatasi;
+    }
     return { searchEntries: durum.kayitlar };
   }
 }
@@ -51,7 +57,7 @@ function yukle() {
     id: ldaptsYol,
     filename: ldaptsYol,
     loaded: true,
-    exports: { Client: SahteClient },
+    exports: { Client: SahteClient }
   };
   delete require.cache[LDAP_YOL];
   return require(LDAP_YOL);
@@ -67,7 +73,7 @@ const ENV = [
   'LDAP_USER_GROUP',
   'AUTH_LDAP_SEARCH_ATTR',
   'LDAP_REJECT_UNAUTHORIZED',
-  'LDAP_CA_CERT_PATH',
+  'LDAP_CA_CERT_PATH'
 ];
 let eskiEnv;
 const ADMIN_G = 'CN=Portal-Admins,OU=Groups,DC=ornek,DC=invalid';
@@ -81,12 +87,14 @@ const kisi = (o = {}) => ({
   memberOf: [USER_G],
   department: 'Middleware',
   title: 'Uzman',
-  ...o,
+  ...o
 });
 
 beforeEach((t) => {
   eskiEnv = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
-  for (const k of ENV) delete process.env[k];
+  for (const k of ENV) {
+    delete process.env[k];
+  }
   const servicePassword = randomBytes(32).toString('hex');
   const userPassword = randomBytes(32).toString('hex');
   process.env.LDAP_URL = 'ldaps://dizin.ornek.invalid';
@@ -103,15 +111,18 @@ beforeEach((t) => {
     aramaHatasi: null,
     unbindHatasi: false,
     kayitlar: [kisi()],
-    log: { warn: [], log: [] },
+    log: { warn: [], log: [] }
   };
   t.mock.method(console, 'warn', (...a) => durum.log.warn.push(a.join(' ')));
   t.mock.method(console, 'log', (...a) => durum.log.log.push(a.join(' ')));
 });
 afterEach(() => {
   for (const [k, v] of Object.entries(eskiEnv)) {
-    if (v === undefined) delete process.env[k];
-    else process.env[k] = v;
+    if (v === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = v;
+    }
   }
 });
 
@@ -128,7 +139,7 @@ test('LD1 rol: Admin grubu tam / DN sonu; alt dizi Admin vermez; beyaz liste; es
   // ALT DIZI Admin VERMEZ (eski iki yonlu includes ayricalik yukseltiyordu)
   process.env.LDAP_ADMIN_GROUP = 'CN=Portal-Admins';
   durum.kayitlar = [
-    kisi({ memberOf: ['CN=Portal-Admins-Eski,OU=Groups,DC=ornek,DC=invalid', 'CN=Portal'] }),
+    kisi({ memberOf: ['CN=Portal-Admins-Eski,OU=Groups,DC=ornek,DC=invalid', 'CN=Portal'] })
   ];
   assert.equal((await giris()).role, 'User');
   // eski degisken adi (LDAP_GROUP_ADMIN_DN)
@@ -143,7 +154,7 @@ test('LD1 rol: Admin grubu tam / DN sonu; alt dizi Admin vermez; beyaz liste; es
   durum.kayitlar = [kisi({ memberOf: ['CN=Baska,OU=Groups,DC=ornek,DC=invalid'] })];
   await assert.rejects(
     giris(),
-    (e) => e.constructor.name === 'GirisHatasi' && e.code === 'grup' && e.status === 403,
+    (e) => e.constructor.name === 'GirisHatasi' && e.code === 'grup' && e.status === 403
   );
   // beyaz liste ve grup yok: red; liste yoksa (varsayilan) grupsuz dogrulanmis kisi User
   durum.kayitlar = [kisi({ memberOf: undefined })];
@@ -179,23 +190,23 @@ test('LD2 akış: servis hesabı, arama, kullanıcı yok, AD hata kodları, ağ 
     [
       '80090308: LdapErr: DSID-0C09044E, comment: AcceptSecurityContext error, data 52e, v4563',
       'kimlik',
-      401,
+      401
     ],
     ['AcceptSecurityContext error, data 775, v4563', 'kilitli', 403],
     ['AcceptSecurityContext error, data 533, v4563', 'devre_disi', 403],
-    ['bilinmeyen bind hatasi', 'kimlik', 401],
+    ['bilinmeyen bind hatasi', 'kimlik', 401]
   ]) {
     durum.istemciler = [];
     durum.bindHatasi[dn] = new Error(ad);
     await assert.rejects(
       giris(),
       (e) => e.constructor.name === 'GirisHatasi' && e.code === kod && e.status === status,
-      ad,
+      ad
     );
     assert.deepEqual(durum.bindler.at(-1), [dn, durum.userPassword]);
     assert.ok(
       durum.istemciler.every((c) => c.kapandi),
-      'istemci acik kaldi',
+      'istemci acik kaldi'
     );
   }
   // baglanti koptuysa kimlik hatasi DEGIL (sayaca yazilmaz): ham hata
@@ -225,8 +236,8 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
       role: 'User',
       authSource: 'ldap',
       avatarUrl: undefined,
-      photoUrl: undefined,
-    },
+      photoUrl: undefined
+    }
   );
   assert.equal(p.avatarUrl, `data:image/jpeg;base64,${foto.toString('base64')}`);
   assert.equal(p.photoUrl, p.avatarUrl);
@@ -238,7 +249,7 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
   p = await giris({ attr: 'userPrincipalName', value: 'ali*(veli)\\@ornek.invalid' });
   assert.equal(
     durum.aramalar.at(-1)[1].filter,
-    '(userPrincipalName=ali\\2a\\28veli\\29\\5c@ornek.invalid)',
+    '(userPrincipalName=ali\\2a\\28veli\\29\\5c@ornek.invalid)'
   );
   assert.equal(p.username, 'ali.veli');
   // girilen ad AD hesap adindan farkliysa: UPN / posta ile giriste oturum adi AD'deki hesap adi,
@@ -246,23 +257,23 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
   const m = yukle();
   p = await m.authenticateLdap('aveli', durum.userPassword, {
     attr: 'userPrincipalName',
-    value: 'aveli@ornek.invalid',
+    value: 'aveli@ornek.invalid'
   });
   assert.equal(p.username, 'ali.veli');
   p = await m.authenticateLdap('aveli', durum.userPassword, {
     attr: 'mail',
-    value: 'aveli@ornek.invalid',
+    value: 'aveli@ornek.invalid'
   });
   assert.equal(p.username, 'ali.veli');
   p = await m.authenticateLdap('aveli', durum.userPassword, {
     attr: 'sAMAccountName',
-    value: 'aveli',
+    value: 'aveli'
   });
   assert.equal(p.username, 'aveli');
   durum.kayitlar = [kisi({ sAMAccountName: undefined })];
   p = await m.authenticateLdap('aveli', durum.userPassword, {
     attr: 'userPrincipalName',
-    value: 'aveli@ornek.invalid',
+    value: 'aveli@ornek.invalid'
   });
   assert.equal(p.username, 'aveli'); // hesap adi yoksa girilen ad
   durum.kayitlar = [kisi()];
@@ -279,8 +290,8 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
       displayName: '',
       department: '',
       physicalDeliveryOfficeName: 'Istanbul',
-      jpegPhoto: foto.toString('base64'),
-    }),
+      jpegPhoto: foto.toString('base64')
+    })
   ];
   p = await giris();
   assert.equal(p.mail, 'ali@ornek.invalid');
@@ -295,8 +306,8 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
       department: '',
       ou: 'MW',
       memberOf: USER_G,
-      thumbnailPhoto: [foto],
-    }),
+      thumbnailPhoto: [foto]
+    })
   ];
   p = await giris();
   assert.equal(p.mail, '');
@@ -314,8 +325,8 @@ test('LD3 profil: ad, UPN ile giriş, gruplar (tekil, 200 sınırı), yedek alan
   // 200 grup siniri: fazlasi kirpilir, uyari
   durum.kayitlar = [
     kisi({
-      memberOf: Array.from({ length: 205 }, (_, i) => `CN=G${i},OU=Groups,DC=ornek,DC=invalid`),
-    }),
+      memberOf: Array.from({ length: 205 }, (_, i) => `CN=G${i},OU=Groups,DC=ornek,DC=invalid`)
+    })
   ];
   p = await giris();
   assert.equal(p.groups.length, 200);
@@ -328,7 +339,7 @@ test("LD4 TLS: ldaps'ta doğrulama açık, bilinçli kapatma, CA dosyası; ldap'
     url: 'ldaps://dizin.ornek.invalid',
     tlsOptions: { rejectUnauthorized: true },
     connectTimeout: 8000,
-    timeout: 8000,
+    timeout: 8000
   });
   process.env.LDAP_REJECT_UNAUTHORIZED = 'false';
   durum.istemciler = [];
@@ -364,13 +375,13 @@ test("LD4 TLS: ldaps'ta doğrulama açık, bilinçli kapatma, CA dosyası; ldap'
 test('LD5 kullanıcı adıyla arama: biçim, gruplar, bulunamadı / hata null, istemci kapanır', async () => {
   const { findLdapUserByUsername } = yukle();
   durum.kayitlar = [
-    kisi({ mail: '', userPrincipalName: 'ali@ornek.invalid', memberOf: [` ${USER_G} `, ''] }),
+    kisi({ mail: '', userPrincipalName: 'ali@ornek.invalid', memberOf: [` ${USER_G} `, ''] })
   ];
   assert.deepEqual(await findLdapUserByUsername(' Ali.Veli '), {
     username: 'ali.veli',
     displayName: 'Ali Veli',
     mail: 'ali@ornek.invalid',
-    groups: [USER_G],
+    groups: [USER_G]
   });
   assert.equal(durum.aramalar.at(-1)[1].filter, '(sAMAccountName=Ali.Veli)');
   assert.equal(durum.istemciler.at(-1).kapandi, true);
@@ -380,14 +391,14 @@ test('LD5 kullanıcı adıyla arama: biçim, gruplar, bulunamadı / hata null, i
       displayName: undefined,
       cn: undefined,
       mail: undefined,
-      memberOf: USER_G,
-    }),
+      memberOf: USER_G
+    })
   ];
   assert.deepEqual(await findLdapUserByUsername('Baska.Kisi'), {
     username: 'baska.kisi',
     displayName: '',
     mail: '',
-    groups: [USER_G],
+    groups: [USER_G]
   });
   durum.kayitlar = [kisi({ memberOf: undefined })];
   assert.deepEqual((await findLdapUserByUsername('x')).groups, []);
@@ -415,7 +426,7 @@ test('LD6 e-postayla arama: biçim, yedek alanlar, fotoğraf, filtre kaçışı,
     department: 'Middleware',
     title: 'Uzman',
     phone: '1234',
-    avatarUrl: `data:image/jpeg;base64,${foto.toString('base64')}`,
+    avatarUrl: `data:image/jpeg;base64,${foto.toString('base64')}`
   });
   assert.equal(durum.aramalar.at(-1)[1].filter, '(mail=ali.veli@ornek.invalid)');
   assert.equal(durum.istemciler.at(-1).kapandi, true);
@@ -430,8 +441,8 @@ test('LD6 e-postayla arama: biçim, yedek alanlar, fotoğraf, filtre kaçışı,
       physicalDeliveryOfficeName: '',
       ou: 'MW',
       title: '',
-      mobile: '555',
-    }),
+      mobile: '555'
+    })
   ];
   assert.deepEqual(await findLdapUserByEmail('x*(y)@ornek.invalid'), {
     username: '',
@@ -440,7 +451,7 @@ test('LD6 e-postayla arama: biçim, yedek alanlar, fotoğraf, filtre kaçışı,
     department: 'MW',
     title: null,
     phone: '555',
-    avatarUrl: null,
+    avatarUrl: null
   });
   assert.equal(durum.aramalar.at(-1)[1].filter, '(mail=x\\2a\\28y\\29@ornek.invalid)');
   durum.kayitlar = [kisi({ department: '', ou: '' })];

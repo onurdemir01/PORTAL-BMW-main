@@ -11,7 +11,7 @@ import type { ServerIpCheckResult } from '@/api/selfServiceApi';
 
 const { mockIp, mockSunucu } = vi.hoisted(() => ({ mockIp: vi.fn(), mockSunucu: vi.fn() }));
 vi.mock('@/api/selfServiceApi', () => ({
-  selfServiceApi: { ipCheck: mockIp, serverIpCheck: mockSunucu },
+  selfServiceApi: { ipCheck: mockIp, serverIpCheck: mockSunucu }
 }));
 
 const LB: ServerIpCheckResult = {
@@ -23,9 +23,9 @@ const LB: ServerIpCheckResult = {
       eslenikler: ['ORAPWP01'],
       kayitlar: [
         { host: 'ORAPAP01', ip: '10.0.0.1', neden: 'sunucu' },
-        { host: 'ORAPWP01', ip: '10.0.0.2', neden: 'web_eslenigi' },
-      ],
-    },
+        { host: 'ORAPWP01', ip: '10.0.0.2', neden: 'web_eslenigi' }
+      ]
+    }
   ],
   ipler: ['10.0.0.1', '10.0.0.2'],
   uyarilar: [],
@@ -34,7 +34,7 @@ const LB: ServerIpCheckResult = {
   dijitalKanalOkundu: true,
   gecersiz: [],
   truncated: 0,
-  maxItems: 1000,
+  maxItems: 1000
 };
 
 function sorgula(metin: string) {
@@ -50,7 +50,7 @@ describe('IpCheckSection', () => {
       totalChecked: 1,
       totalFound: 0,
       truncated: 0,
-      maxItems: 1000,
+      maxItems: 1000
     });
     mockSunucu.mockReset().mockResolvedValue(LB);
   });
@@ -93,13 +93,13 @@ describe('IpCheckSection', () => {
       ...LB,
       sonuclar: [
         ...LB.sonuclar,
-        { sunucu: 'ORYOKP01', bulundu: false, eslenikler: [], kayitlar: [] },
+        { sunucu: 'ORYOKP01', bulundu: false, eslenikler: [], kayitlar: [] }
       ],
       uyarilar: [{ sunucu: 'ORJBOP07', uygulama: '-', aciklama: 'batch kontrol edilmeli' }],
       gecersiz: ['A;B'],
       veriBayat: true,
       dijitalKanalOkundu: false,
-      truncated: 3,
+      truncated: 3
     });
     render(<IpCheckSection />);
     sorgula('ORAPAP01');

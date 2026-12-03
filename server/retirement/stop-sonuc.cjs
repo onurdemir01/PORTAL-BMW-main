@@ -23,17 +23,23 @@ function stopSonucu(
   host,
   extract,
   tekAnahtar = 'app_retirement_stop_result',
-  cokAnahtar = 'app_retirement_stop_results',
+  cokAnahtar = 'app_retirement_stop_results'
 ) {
   const cok = cokAnahtar ? extract(artifacts, cokAnahtar) : null;
   if (cok && typeof cok === 'object' && !Array.isArray(cok)) {
     const anahtarlar = Object.keys(cok);
     const k = anahtarlar.find((x) => U(x) === U(host));
-    if (k) return { sonuc: cok[k], coklu: anahtarlar.length > 1 };
-    if (anahtarlar.length > 1) return { sonuc: null, coklu: true };
+    if (k) {
+      return { sonuc: cok[k], coklu: anahtarlar.length > 1 };
+    }
+    if (anahtarlar.length > 1) {
+      return { sonuc: null, coklu: true };
+    }
   }
   const tek = extract(artifacts, tekAnahtar);
-  if (tek && (!tek.host || U(tek.host) === U(host))) return { sonuc: tek, coklu: false };
+  if (tek && (!tek.host || U(tek.host) === U(host))) {
+    return { sonuc: tek, coklu: false };
+  }
   return { sonuc: null, coklu: false };
 }
 
@@ -42,22 +48,23 @@ function stopKarari(jobStatus, { sonuc, coklu }) {
   const line = String(sonuc?.line || '');
   const kod = line.split('\t')[2] || '';
   const mesaj = line.split('\t').slice(2).join(' — ') || jobStatus;
-  if (coklu)
+  if (coklu) {
     return {
       line,
       kod,
       mesaj,
       ok: kod === 'OK',
       plan: kod === 'PLAN',
-      planOnly: sonuc ? !!sonuc.plan_only : null,
+      planOnly: sonuc ? !!sonuc.plan_only : null
     };
+  }
   return {
     line,
     kod,
     mesaj,
     ok: jobStatus === 'successful' && kod === 'OK',
     plan: jobStatus === 'successful',
-    planOnly: sonuc ? !!sonuc.plan_only : null,
+    planOnly: sonuc ? !!sonuc.plan_only : null
   };
 }
 
@@ -76,13 +83,14 @@ function stopKarari(jobStatus, { sonuc, coklu }) {
 // (betik ve playbook [A-Za-z0-9_.-] ile sinirliyor), dolayisiyla onekler karismaz.
 const ONAY_ONEKI = Object.freeze({ stop: 'onay:', delete: 'onay:sil:', rollback: 'onay:geri-al:' });
 function onayVar(iz, kind) {
-  if (kind === 'stop')
+  if (kind === 'stop') {
     return iz.some(
       (x) =>
         x.startsWith('onay:') &&
         !x.startsWith(ONAY_ONEKI.delete) &&
-        !x.startsWith(ONAY_ONEKI.rollback),
+        !x.startsWith(ONAY_ONEKI.rollback)
     );
+  }
   return iz.some((x) => x.startsWith(ONAY_ONEKI[kind]));
 }
 
@@ -94,10 +102,16 @@ function onKontrolIzinleri(json, jobId) {
   } catch {
     return null;
   }
-  if (!o || !Array.isArray(o.izinler)) return null;
+  if (!o || !Array.isArray(o.izinler)) {
+    return null;
+  }
   const iz = o.izinler.map((x) => String(x)).filter(Boolean);
-  if (!onayVar(iz, 'stop')) return null;
-  if (jobId != null && Number(o.jobId) !== Number(jobId)) return null;
+  if (!onayVar(iz, 'stop')) {
+    return null;
+  }
+  if (jobId != null && Number(o.jobId) !== Number(jobId)) {
+    return null;
+  }
   return iz;
 }
 
@@ -113,15 +127,17 @@ function planKaydi(result, jobId) {
   if (st || rn || ok) {
     const d = { steps: st || [], renamed: rn || [], onkontrol: ok || [] };
     detailJson = JSON.stringify(d);
-    if (detailJson.length > 60000)
+    if (detailJson.length > 60000) {
       detailJson = JSON.stringify({ ...d, steps: d.steps.slice(0, 100), kisaltildi: true });
-    if (detailJson.length > 60000)
+    }
+    if (detailJson.length > 60000) {
       detailJson = JSON.stringify({
         steps: [],
         renamed: d.renamed.slice(0, 100),
         onkontrol: d.onkontrol.slice(0, 200),
-        kisaltildi: true,
+        kisaltildi: true
       });
+    }
   }
   const izinJson =
     iz && onayVar(iz, 'stop')
@@ -155,7 +171,7 @@ function onKontrolBasladi(jobId, ek = {}) {
     ...ek,
     jobId: jobId == null ? null : Number(jobId),
     at: new Date().toISOString(),
-    durum: jobId == null ? 'baslatiliyor' : 'running',
+    durum: jobId == null ? 'baslatiliyor' : 'running'
   });
 }
 
@@ -169,9 +185,10 @@ function onKontrolSonucu(kind, jobStatus, result, jobId, onceki = null) {
   const plan = jobStatus === 'successful' && kod === 'PLAN';
   const ok = plan && onayVar(iz, kind);
   let mesaj = line.split('\t').slice(2).join(' — ') || `iş ${jobStatus || 'sonucu okunamadı'}`;
-  if (plan && !ok)
+  if (plan && !ok) {
     mesaj =
       'Ön kontrolün izin listesi gelmedi — AWX’teki retirement betikleri güncel değil (ön kontrol listesini üretmiyor). Betikler yüklenmeden bu işlem yapılmaz.';
+  }
   const o = {
     ...(onceki || {}),
     jobId: Number(jobId),
@@ -179,13 +196,14 @@ function onKontrolSonucu(kind, jobStatus, result, jobId, onceki = null) {
     durum: ok ? 'ok' : 'failed',
     mesaj: mesaj.slice(0, 1000),
     onkontrol: dizi(result?.onkontrol),
-    izinler: ok ? iz : [],
+    izinler: ok ? iz : []
   };
   delete o.kullanildi;
   let s = JSON.stringify(o);
   // Liste cok uzunsa EKRAN listesi kisaltilir; izinler (onaylanacak olan) ASLA kesilmez.
-  if (s.length > 60000)
+  if (s.length > 60000) {
     s = JSON.stringify({ ...o, onkontrol: o.onkontrol.slice(0, 300), kisaltildi: true });
+  }
   return s;
 }
 
@@ -193,14 +211,21 @@ function onKontrolSonucu(kind, jobStatus, result, jobId, onceki = null) {
  *  onay kimligini tasiyor; `jobId` verilirse ayni is, `maxYasDk` verilirse sonuc o kadar dakikadan taze. */
 function onKontrolGecerli(json, kind, { jobId = null, maxYasDk = null, now = new Date() } = {}) {
   const o = onKontrolOku(json);
-  if (o?.durum !== 'ok' || o.kullanildi) return null;
+  if (o?.durum !== 'ok' || o.kullanildi) {
+    return null;
+  }
   const iz = Array.isArray(o.izinler) ? o.izinler.map((x) => String(x)).filter(Boolean) : [];
-  if (!onayVar(iz, kind)) return null;
-  if (jobId != null && Number(o.jobId) !== Number(jobId)) return null;
+  if (!onayVar(iz, kind)) {
+    return null;
+  }
+  if (jobId != null && Number(o.jobId) !== Number(jobId)) {
+    return null;
+  }
   if (maxYasDk != null) {
     const t = Date.parse(o.at);
-    if (!Number.isFinite(t) || now.getTime() - t > maxYasDk * 60000 || t - now.getTime() > 60000)
+    if (!Number.isFinite(t) || now.getTime() - t > maxYasDk * 60000 || t - now.getTime() > 60000) {
       return null;
+    }
   }
   return iz;
 }
@@ -208,7 +233,9 @@ function onKontrolGecerli(json, kind, { jobId = null, maxYasDk = null, now = new
 /** Ekran icin gorunum (hedef satiri): liste + durum + onaya hazir mi. Izinler yalniz hazirken doner. */
 function onKontrolGorunum(json, kind, secenek = {}) {
   const o = onKontrolOku(json);
-  if (!o) return null;
+  if (!o) {
+    return null;
+  }
   const iz = onKontrolGecerli(o, kind, secenek);
   return {
     jobId: o.jobId ?? null,
@@ -221,7 +248,7 @@ function onKontrolGorunum(json, kind, secenek = {}) {
     kullanici: o.kullanici ?? null,
     kullanildi: !!o.kullanildi,
     hazir: !!iz,
-    izinler: iz || [],
+    izinler: iz || []
   };
 }
 
@@ -235,5 +262,5 @@ module.exports = {
   onKontrolBasladi,
   onKontrolSonucu,
   onKontrolGecerli,
-  onKontrolGorunum,
+  onKontrolGorunum
 };

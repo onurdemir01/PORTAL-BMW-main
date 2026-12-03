@@ -26,12 +26,12 @@ import {
   InformationCircleIcon,
   ChevronRightIcon,
   ChevronDownIcon,
-  CheckCircleIcon,
+  CheckCircleIcon
 } from '@heroicons/react/24/outline';
 import {
   nginxConsoleApi,
   type NginxRateLimitResult,
-  type NginxRateLimitHost,
+  type NginxRateLimitHost
 } from '@/api/nginxConsoleApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -59,7 +59,7 @@ const DURUM_AGIRLIK: Record<NginxRateLimitHost['durum'], number> = {
   farkli: 5,
   // Bilerek kapali bir bulgu degil, bir secim: standarttan once ama farkli'dan sonra.
   kapali: 6,
-  standart: 7,
+  standart: 7
 };
 
 type Sira = 'sorun' | 'sunucu' | 'ortam' | 'ipLimit' | 'baglanti';
@@ -69,26 +69,38 @@ const SIRA_ETIKET: Record<Sira, string> = {
   sunucu: 'sunucu adı',
   ortam: 'ortam, sonra sunucu',
   ipLimit: 'IP istek limiti',
-  baglanti: 'concurrent bağlantı limiti',
+  baglanti: 'concurrent bağlantı limiti'
 };
 
 /** Oran metnini sayiya cevirir ("500r/s" -> 500). Sayisal siralama icin; metin
  *  siralamasi "100r/s" > "50r/s" derdi ve rapor yanlis okunurdu. */
 function oranSayi(v: string | null): number | null {
-  if (!v) return null;
+  if (!v) {
+    return null;
+  }
   const m = /(?<![\d.])([\d.]+)\s*r\/(s|m)/i.exec(v);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const n = Number(m[1]);
-  if (!Number.isFinite(n)) return null;
+  if (!Number.isFinite(n)) {
+    return null;
+  }
   return m[2].toLowerCase() === 'm' ? n / 60 : n;
 }
 
 /** Olculemeyen deger (null) HER ZAMAN sona gider - 0 gibi davranmasi, limiti olmayan bir
  *  sunucuyu "en dusuk limitli" gibi gosterirdi. */
 function sayiKarsilastir(a: number | null, b: number | null): number {
-  if (a == null && b == null) return 0;
-  if (a == null) return 1;
-  if (b == null) return -1;
+  if (a == null && b == null) {
+    return 0;
+  }
+  if (a == null) {
+    return 1;
+  }
+  if (b == null) {
+    return -1;
+  }
   return a - b;
 }
 const btn = (primary = false): React.CSSProperties =>
@@ -97,7 +109,7 @@ const btn = (primary = false): React.CSSProperties =>
     : {
         borderColor: 'var(--border)',
         background: 'var(--bg-surface)',
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       };
 
 const DURUM: Record<NginxRateLimitHost['durum'], { label: string; color: string; bg: string }> = {
@@ -113,18 +125,18 @@ const DURUM: Record<NginxRateLimitHost['durum'], { label: string; color: string;
   kurulumyok: {
     label: 'nginx kurulu değil',
     color: 'var(--status-danger)',
-    bg: 'var(--status-danger-bg)',
+    bg: 'var(--status-danger-bg)'
   },
   calismiyor: {
     label: 'nginx çalışmıyor',
     color: 'var(--status-warning)',
-    bg: 'var(--status-warning-bg)',
+    bg: 'var(--status-warning-bg)'
   },
   configbozuk: {
     label: 'konfigürasyon geçersiz',
     color: 'var(--status-danger)',
-    bg: 'var(--status-danger-bg)',
-  },
+    bg: 'var(--status-danger-bg)'
+  }
 };
 
 export function RateLimitTab() {
@@ -155,7 +167,9 @@ export function RateLimitTab() {
       setErr('');
       try {
         const r = await nginxConsoleApi.rateLimit(scanDate || undefined);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (!r.ok && !r.tableMissing) {
           setErr(r.message || 'Rate limit verisi alınamadı.');
           setData(null);
@@ -163,20 +177,30 @@ export function RateLimitTab() {
         }
         setData(r);
       } catch (e: unknown) {
-        if (alive()) setErr(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [scanDate, tick],
+    [scanDate, tick]
   );
 
   const hosts = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const suzulmus = (data?.hosts || []).filter((h) => {
-      if (durum !== 'all' && h.durum !== durum) return false;
-      if (env !== 'all' && h.env !== env) return false;
-      if (!needle) return true;
+      if (durum !== 'all' && h.durum !== durum) {
+        return false;
+      }
+      if (env !== 'all' && h.env !== env) {
+        return false;
+      }
+      if (!needle) {
+        return true;
+      }
       return (
         h.host.toLowerCase().includes(needle) ||
         (h.requestRate || '').includes(needle) ||
@@ -200,7 +224,9 @@ export function RateLimitTab() {
           // Once durum agirligi; esitse CALISMAYAN ustte (degerler dosyada yazan degerler,
           // su an uygulanmiyor - bu da bakilmasi gereken bir durum), sonra ad.
           const d = (DURUM_AGIRLIK[a.durum] ?? 9) - (DURUM_AGIRLIK[b.durum] ?? 9);
-          if (d) return d;
+          if (d) {
+            return d;
+          }
           const c = Number(a.calisiyor === false) - Number(b.calisiyor === false);
           return -c || ad(a, b);
         }
@@ -217,7 +243,9 @@ export function RateLimitTab() {
     toast.success('Rapor indiriliyor (CSV).');
   };
 
-  if (loading && !data) return <LoadingLogo compact />;
+  if (loading && !data) {
+    return <LoadingLogo compact />;
+  }
   if (err) {
     return (
       <div
@@ -225,7 +253,7 @@ export function RateLimitTab() {
         style={{
           color: 'var(--status-danger)',
           background: 'var(--status-danger-bg)',
-          borderColor: 'var(--status-danger)',
+          borderColor: 'var(--status-danger)'
         }}
       >
         {err}
@@ -241,7 +269,7 @@ export function RateLimitTab() {
           style={{
             color: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            borderColor: 'var(--status-warning)',
+            borderColor: 'var(--status-warning)'
           }}
         >
           <span>{data.message}</span>
@@ -253,7 +281,7 @@ export function RateLimitTab() {
           style={{
             color: 'var(--status-info)',
             background: 'var(--status-info-bg)',
-            borderColor: 'var(--status-info)',
+            borderColor: 'var(--status-info)'
           }}
         >
           <InformationCircleIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -266,7 +294,7 @@ export function RateLimitTab() {
           style={{
             color: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            borderColor: 'var(--status-warning)',
+            borderColor: 'var(--status-warning)'
           }}
         >
           <InformationCircleIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -346,7 +374,7 @@ export function RateLimitTab() {
               style={{
                 borderColor: 'var(--border-subtle)',
                 background: 'var(--bg-elevated)',
-                color: 'var(--text-secondary)',
+                color: 'var(--text-secondary)'
               }}
             >
               {r.combo} <b>{r.hosts}</b> sunucu
@@ -370,7 +398,7 @@ export function RateLimitTab() {
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           />
         </div>
@@ -382,7 +410,7 @@ export function RateLimitTab() {
           style={{
             borderColor: 'var(--border)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
         >
           <option value="all">tüm ortamlar</option>
@@ -400,7 +428,7 @@ export function RateLimitTab() {
           style={{
             borderColor: 'var(--border)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
           title="Sıralama"
         >
@@ -418,7 +446,7 @@ export function RateLimitTab() {
           style={{
             borderColor: 'var(--border)',
             background: 'var(--bg-surface)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
         >
           <option value="all">tüm durumlar</option>
@@ -439,7 +467,7 @@ export function RateLimitTab() {
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           >
             <option value="">son tarama ({data?.scanDate})</option>
@@ -541,7 +569,7 @@ export function RateLimitTab() {
                             className="ml-2 text-[10px] px-1.5 py-0.5 rounded"
                             style={{
                               color: 'var(--status-warning)',
-                              background: 'var(--status-warning-bg)',
+                              background: 'var(--status-warning-bg)'
                             }}
                             title={
                               h.hostDurumMsg ||
@@ -582,7 +610,7 @@ export function RateLimitTab() {
                           style={{
                             color: d.color,
                             background: d.bg,
-                            border: `1px solid ${d.color}`,
+                            border: `1px solid ${d.color}`
                           }}
                         >
                           {h.durum === 'standart' ? (
@@ -640,7 +668,7 @@ export function RateLimitTab() {
                               background: 'var(--bg-surface)',
                               color: 'var(--text-primary)',
                               maxHeight: '30vh',
-                              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace'
                             }}
                           >
                             {h.detay.length === 0
@@ -678,7 +706,7 @@ export function RateLimitTab() {
 function Kpi({
   title,
   value,
-  tone,
+  tone
 }: {
   title: string;
   value: number;

@@ -38,7 +38,9 @@ interface Props {
 
 const ContextChips: React.FC<Props> = ({ items, className }) => {
   const visible = items.filter((c) => String(c.value ?? '').trim() !== '');
-  if (visible.length === 0) return null;
+  if (visible.length === 0) {
+    return null;
+  }
 
   return (
     <div

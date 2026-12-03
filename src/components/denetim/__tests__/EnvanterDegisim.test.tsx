@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
   historyTables: vi.fn(),
   historySeries: vi.fn(),
   historyDiff: vi.fn(),
-  historyRuns: vi.fn(),
+  historyRuns: vi.fn()
 }));
 vi.mock('@/api/inventoryApi', () => ({ inventoryApi: api }));
 
@@ -23,7 +23,7 @@ const TABLOLAR = [
   { table: 'sessiz', label: 'Sessiz tablo', mode: 'snapshot', key: ['ad'] },
   { table: 'hicdegismez', label: 'Hic degismez', mode: 'snapshot', key: ['ad'] },
   { table: 'orta', label: 'Uc gun once', mode: 'snapshot', key: ['ad'] },
-  { table: 'yerel', label: 'Yerel gecmis', mode: 'native', key: ['id'] },
+  { table: 'yerel', label: 'Yerel gecmis', mode: 'native', key: ['id'] }
 ];
 const kosu = (table_name: string, ek: Record<string, unknown> = {}) => ({
   table_name,
@@ -35,7 +35,7 @@ const kosu = (table_name: string, ek: Record<string, unknown> = {}) => ({
   removed: 0,
   status: 'ok',
   message: null,
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
@@ -45,21 +45,21 @@ beforeEach(() => {
     series: [
       { date: '2026-11-24', count: 0 },
       { date: '2026-11-25', count: 80 },
-      { date: '2026-11-26', count: 120 },
-    ],
+      { date: '2026-11-26', count: 120 }
+    ]
   });
   api.historyDiff.mockReset().mockResolvedValue({
     ok: true,
     added: [{ key: 'ORNAPP09', data: {} }],
     removed: [
       { key: 'ORNAPP01', data: {} },
-      { key: 'ORNAPP02', data: {} },
+      { key: 'ORNAPP02', data: {} }
     ],
     changed: [
       // ip once gorulur ama os daha cok degisir: siralama sayiya gore.
       { key: 'ORNAPP03', fields: { ip: { before: 1, after: 2 }, os: { before: 'a', after: 'b' } } },
-      { key: 'ORNAPP04', fields: { os: { before: 'a', after: 'c' } } },
-    ],
+      { key: 'ORNAPP04', fields: { os: { before: 'a', after: 'c' } } }
+    ]
   });
   api.historyRuns.mockReset().mockResolvedValue({
     ok: true,
@@ -69,7 +69,7 @@ beforeEach(() => {
         status: 'aborted',
         source_rows: null,
         message: 'satir sayisi %60 dustu',
-        started_at: once(30),
+        started_at: once(30)
       }),
       kosu('sessiz', { status: 'ok', started_at: once(0.5) }),
       kosu('sessiz', { changed: 3, started_at: once(24 * 10) }),
@@ -77,8 +77,8 @@ beforeEach(() => {
       // Uc gun once degisen tablo sessiz DEGIL (esik bir hafta).
       kosu('orta', { removed: 2, started_at: once(24 * 3) }),
       // Sunucular'in eski bir degisikligi de var: son degisiklik en YENI olandir.
-      kosu('sunucular', { changed: 5, started_at: once(24 * 12) }),
-    ],
+      kosu('sunucular', { changed: 5, started_at: once(24 * 12) })
+    ]
   });
 });
 
@@ -137,7 +137,7 @@ describe('EnvanterDegisim', () => {
     fireEvent.change(screen.getByLabelText('Başlangıç'), { target: { value: '2026-11-01' } });
     fireEvent.change(screen.getByLabelText('Bitiş'), { target: { value: '2026-11-20' } });
     await waitFor(() =>
-      expect(api.historyDiff).toHaveBeenLastCalledWith('uygulamalar', '2026-11-01', '2026-11-20'),
+      expect(api.historyDiff).toHaveBeenLastCalledWith('uygulamalar', '2026-11-01', '2026-11-20')
     );
     const n = api.historyRuns.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));

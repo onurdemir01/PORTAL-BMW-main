@@ -7,7 +7,7 @@ import {
   StarIcon,
   CheckCircleIcon,
   QuestionMarkCircleIcon,
-  ArrowDownTrayIcon,
+  ArrowDownTrayIcon
 } from '@heroicons/react/24/outline';
 import { inventoryApi, type SavedQuery, type QueryResult } from '@/api/inventoryApi';
 import DynamicTable from './DynamicTable';
@@ -31,19 +31,25 @@ function downloadResultCsv(columns: string[], rows: Record<string, unknown>[], n
   csvIndir(
     safe,
     columns,
-    rows.map((r) => columns.map((c) => r[c])),
+    rows.map((r) => columns.map((c) => r[c]))
   );
 }
 
 /** Sunucu yanitindan (`error` / `message`) ya da istisnadan kullaniciya gosterilecek metin. */
 function hataMetni(x: unknown, varsayilan: string): string {
-  if (x instanceof Error) return x.message || varsayilan;
+  if (x instanceof Error) {
+    return x.message || varsayilan;
+  }
   if (x && typeof x === 'object') {
     const o = x as { error?: unknown; message?: unknown };
     const m = o.error || o.message;
-    if (typeof m === 'string' && m) return m;
+    if (typeof m === 'string' && m) {
+      return m;
+    }
   }
-  if (typeof x === 'string' && x) return x;
+  if (typeof x === 'string' && x) {
+    return x;
+  }
   return varsayilan;
 }
 
@@ -67,7 +73,9 @@ const QueryPanel: React.FC<Props> = ({ onClose, isAdmin = false, onQueriesChange
       .savedQueries()
       .then((r) => {
         setSavedQueries(r.queries || []);
-        if (!r.ok) setError(hataMetni(r, 'Kayıtlı sorgular okunamadı.'));
+        if (!r.ok) {
+          setError(hataMetni(r, 'Kayıtlı sorgular okunamadı.'));
+        }
       })
       .catch((e: unknown) => setError(hataMetni(e, 'Kayıtlı sorgular okunamadı.')));
   }, []);
@@ -84,7 +92,9 @@ const QueryPanel: React.FC<Props> = ({ onClose, isAdmin = false, onQueriesChange
     setFilters({});
     try {
       const r = await inventoryApi.runQuery(sql);
-      if (!r.ok) throw new Error(hataMetni(r, 'Sorgu hatası'));
+      if (!r.ok) {
+        throw new Error(hataMetni(r, 'Sorgu hatası'));
+      }
       setResult(r);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
@@ -94,15 +104,19 @@ const QueryPanel: React.FC<Props> = ({ onClose, isAdmin = false, onQueriesChange
   }
 
   async function save() {
-    if (!saveName.trim()) return;
+    if (!saveName.trim()) {
+      return;
+    }
     setError(null);
     try {
       const k = await inventoryApi.runQuery(sql, {
         save: true,
         queryName: saveName.trim(),
-        description: saveDesc.trim(),
+        description: saveDesc.trim()
       });
-      if (!k.ok) throw new Error(hataMetni(k, 'Sorgu kaydedilemedi.'));
+      if (!k.ok) {
+        throw new Error(hataMetni(k, 'Sorgu kaydedilemedi.'));
+      }
       const r = await inventoryApi.savedQueries();
       setSavedQueries(r.queries || []);
       setSaveName('');
@@ -118,7 +132,7 @@ const QueryPanel: React.FC<Props> = ({ onClose, isAdmin = false, onQueriesChange
   async function islem(
     istek: () => Promise<{ ok?: boolean; error?: string }>,
     basarisiz: string,
-    basarili: () => void,
+    basarili: () => void
   ) {
     setError(null);
     try {
@@ -141,7 +155,7 @@ const QueryPanel: React.FC<Props> = ({ onClose, isAdmin = false, onQueriesChange
       () => {
         setSavedQueries((q) => q.filter((x) => x.name !== name));
         flash('Sorgu silindi.');
-      },
+      }
     );
 
   const publish = (name: string) =>
@@ -150,10 +164,10 @@ const QueryPanel: React.FC<Props> = ({ onClose, isAdmin = false, onQueriesChange
       'Sorgu durumu güncellenemedi.',
       () => {
         setSavedQueries((prev) =>
-          prev.map((q) => (q.name === name ? { ...q, isPublished: !q.isPublished } : q)),
+          prev.map((q) => (q.name === name ? { ...q, isPublished: !q.isPublished } : q))
         );
         flash('Sorgu durumu güncellendi.');
-      },
+      }
     );
 
   const setDefault = (name: string) =>
@@ -163,7 +177,7 @@ const QueryPanel: React.FC<Props> = ({ onClose, isAdmin = false, onQueriesChange
       () => {
         setSavedQueries((prev) => prev.map((q) => ({ ...q, isDefault: q.name === name })));
         flash(`"${name}" varsayılan sorgu yapıldı.`);
-      },
+      }
     );
 
   const visibleCols = result?.columns || [];

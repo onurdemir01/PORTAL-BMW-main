@@ -17,7 +17,7 @@ const kisi = (name: string | null, email: string | null, ek: Record<string, unkn
   email,
   intercom: null,
   phone: null,
-  ...ek,
+  ...ek
 });
 const ALI = kisi('Ali Yilmaz', 'ali@ornek.invalid', { intercom: '1234', phone: '0555 000 00 00' });
 // Ayni ad, farkli kisi: e-posta farkli oldugu icin nobetleri karismamali.
@@ -29,14 +29,14 @@ const kayit = (
   endDate: string,
   asNobetci: unknown,
   yedekNobetci: unknown,
-  isToday = false,
+  isToday = false
 ) => ({
   asRecordId: id,
   startDate,
   endDate,
   isToday,
   asNobetci,
-  yedekNobetci,
+  yedekNobetci
 });
 // Sira BILEREK karisik (r4 once): kisi penceresi tarihe gore siralar. r4'te e-posta buyuk harf ve bosluklu.
 const KAYITLAR = [
@@ -45,12 +45,12 @@ const KAYITLAR = [
     '2026-12-01',
     '2026-12-07',
     kisi('Ali Yilmaz', ' ALI@Ornek.invalid '),
-    kisi('', null),
+    kisi('', null)
   ),
   kayit('r1', '2026-10-05', '2026-10-11', ALI, AYSE),
   kayit('r2', '2026-11-10', '2026-11-16', AYSE, ALI, true),
   kayit('r3', '2026-11-24', '2026-11-30', ALI2, null),
-  kayit('r5', '2026-11-01', '2026-11-03', kisi('  ', null), kisi('ayse kaya', '')),
+  kayit('r5', '2026-11-01', '2026-11-03', kisi('  ', null), kisi('ayse kaya', ''))
 ];
 
 beforeEach(() => {
@@ -68,12 +68,12 @@ beforeEach(() => {
     yedekName: 'Ali Yilmaz',
     yedekIntercom: '1234',
     yedekEmail: 'ali@ornek.invalid',
-    date: '12.11.2026',
+    date: '12.11.2026'
   });
   api.list.mockReset().mockResolvedValue({ ok: true, records: KAYITLAR });
   api.links.mockReset().mockResolvedValue([
     { id: 'l1', label: 'Eskalasyon', url: 'https://ornek.invalid/eskalasyon', icon: '🚨' },
-    { id: 'l2', label: 'Runbook', url: 'https://ornek.invalid/runbook' },
+    { id: 'l2', label: 'Runbook', url: 'https://ornek.invalid/runbook' }
   ]);
 });
 afterEach(() => vi.useRealTimers());
@@ -128,13 +128,13 @@ describe('DutyRosterPage', () => {
     expect(within(pencere).getByText('3 nöbet kaydı')).toBeTruthy();
     expect(within(pencere).getByText('2 asıl · 1 yedek')).toBeTruthy();
     expect(
-      within(pencere).getByText(/Dahili 1234 · 0555 000 00 00 · ali@ornek.invalid/),
+      within(pencere).getByText(/Dahili 1234 · 0555 000 00 00 · ali@ornek.invalid/)
     ).toBeTruthy();
     const satirlar = within(pencere).getAllByRole('row').slice(1);
     expect(satirlar.map((r) => r.textContent)).toEqual([
       expect.stringMatching(/^Asıl.*geçmiş$/),
       expect.stringMatching(/^Yedek.*bugün$/),
-      expect.stringMatching(/^Asıl.*yaklaşan$/),
+      expect.stringMatching(/^Asıl.*yaklaşan$/)
     ]);
     // Siradaki: bugunku (yedek) kayit.
     expect(within(pencere).getByText(/sıradaki:/).textContent).toContain('(yedek)');
@@ -166,8 +166,8 @@ describe('DutyRosterPage', () => {
       records: [
         kayit('e1', '2026-11-01', '2026-11-02', kisi('Can', 'can@ornek.invalid'), null),
         // Bugun BITEN kayit gecmis sayilmaz (isToday bayragi olmasa da).
-        kayit('e2', '2026-11-11', '2026-11-12', kisi('Dila', 'dila@ornek.invalid'), null),
-      ],
+        kayit('e2', '2026-11-11', '2026-11-12', kisi('Dila', 'dila@ornek.invalid'), null)
+      ]
     });
     render(<DutyRosterPage />);
     expect((await screen.findByAltText('Can')).getAttribute('src')).toBe('/avatar/can.png');

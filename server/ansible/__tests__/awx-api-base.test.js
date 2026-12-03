@@ -43,7 +43,7 @@ test('MEVCUT sunucularin yollari DEGISMEZ (yan etki yok)', () => {
     '/api/v2/tokens/',
     '/api/v2/ping/',
     '/api/v2/job_templates/?page_size=100',
-    '/api/v2/jobs/42/stdout/?format=txt',
+    '/api/v2/jobs/42/stdout/?format=txt'
   ]) {
     assert.strictEqual(mapApiPath(AWX, p), p);
     assert.strictEqual(mapApiPath(undefined, p), p, 'sunucu bilinmiyorsa da degismemeli');
@@ -59,11 +59,11 @@ test('AAP 2.5 sunucusunda /api/v2 -> /api/controller/v2', () => {
 test('sorgu dizesi ve derin yollar KORUNUR', () => {
   assert.strictEqual(
     mapApiPath(AAP, '/api/v2/jobs/42/stdout/?format=txt'),
-    '/api/controller/v2/jobs/42/stdout/?format=txt',
+    '/api/controller/v2/jobs/42/stdout/?format=txt'
   );
   assert.strictEqual(
     mapApiPath(AAP, '/api/v2/job_events/?page_size=500&order_by=counter'),
-    '/api/controller/v2/job_events/?page_size=500&order_by=counter',
+    '/api/controller/v2/job_events/?page_size=500&order_by=counter'
   );
 });
 
@@ -78,6 +78,6 @@ test('cevrim yalnizca BASTAKI oneke uygulanir', () => {
   // Yol icinde gecen benzer bir metin ikinci kez cevrilmemeli.
   assert.strictEqual(
     mapApiPath(AAP, '/api/v2/job_templates/?search=/api/v2/'),
-    '/api/controller/v2/job_templates/?search=/api/v2/',
+    '/api/controller/v2/job_templates/?search=/api/v2/'
   );
 });

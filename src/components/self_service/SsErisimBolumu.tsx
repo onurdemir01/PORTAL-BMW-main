@@ -16,7 +16,7 @@ import {
   MagnifyingGlassIcon,
   XMarkIcon,
   ArrowPathIcon,
-  ExclamationTriangleIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import type { AnsibleSsItem, SsErisimModu } from '@/api/ansibleApi';
 
@@ -30,17 +30,24 @@ export interface LdapGroup {
 export async function ldapGroupSearch(q: string): Promise<{ groups: LdapGroup[]; error?: string }> {
   const r = await fetch(`/api/visibility/ldap-groups?q=${encodeURIComponent(q)}`);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.ok === false)
+  if (!r.ok || j.ok === false) {
     return { groups: [], error: j.error || 'LDAP grup araması yapılamadı.' };
+  }
   return { groups: Array.isArray(j.groups) ? j.groups : [] };
 }
 
 /** Sunucudaki `ssErisimModu` ile aynı kural: eski kayıt (mod yok) + açık = herkes. */
 export function ssErisimModu(item: Pick<AnsibleSsItem, 'enabled' | 'accessMode'>): SsErisimModu {
-  if (!item.enabled) return 'kapali';
+  if (!item.enabled) {
+    return 'kapali';
+  }
   const m = item.accessMode;
-  if (m === undefined || m === null || (m as string) === '') return 'herkes';
-  if (m === 'herkes' || m === 'ekipler') return m;
+  if (m === undefined || m === null || (m as string) === '') {
+    return 'herkes';
+  }
+  if (m === 'herkes' || m === 'ekipler') {
+    return m;
+  }
   return 'kapali';
 }
 
@@ -66,20 +73,20 @@ const SECENEKLER: {
     mod: 'kapali',
     baslik: 'Kapalı',
     aciklama: 'Yalnız yöneticiler görür ve çalıştırır.',
-    icon: LockClosedIcon,
+    icon: LockClosedIcon
   },
   {
     mod: 'ekipler',
     baslik: 'Seçili ekipler',
     aciklama: 'Seçtiğiniz LDAP gruplarının üyeleri.',
-    icon: UserGroupIcon,
+    icon: UserGroupIcon
   },
   {
     mod: 'herkes',
     baslik: 'Herkes',
     aciklama: 'Portala giren tüm kullanıcılar.',
-    icon: GlobeAltIcon,
-  },
+    icon: GlobeAltIcon
+  }
 ];
 
 export function SsErisimBolumu({
@@ -87,7 +94,7 @@ export function SsErisimBolumu({
   groups,
   onChange,
   bozuk = false,
-  search = ldapGroupSearch,
+  search = ldapGroupSearch
 }: {
   mode: SsErisimModu;
   groups: string[];
@@ -110,13 +117,17 @@ export function SsErisimBolumu({
 
   useEffect(
     () => () => {
-      if (zaman.current) window.clearTimeout(zaman.current);
+      if (zaman.current) {
+        window.clearTimeout(zaman.current);
+      }
     },
-    [],
+    []
   );
   useEffect(() => {
     const dinle = (e: MouseEvent) => {
-      if (kutu.current && !kutu.current.contains(e.target as Node)) setAcik(false);
+      if (kutu.current && !kutu.current.contains(e.target as Node)) {
+        setAcik(false);
+      }
     };
     document.addEventListener('mousedown', dinle);
     return () => document.removeEventListener('mousedown', dinle);
@@ -126,7 +137,9 @@ export function SsErisimBolumu({
 
   const ekle = (g: string) => {
     const t = g.trim();
-    if (!t || secili.has(grupAnahtari(t))) return;
+    if (!t || secili.has(grupAnahtari(t))) {
+      return;
+    }
     onChange({ mode, groups: [...groups, t] });
   };
   const cikar = (g: string) => onChange({ mode, groups: groups.filter((x) => x !== g) });
@@ -134,7 +147,9 @@ export function SsErisimBolumu({
   const yaz = (v: string) => {
     setQ(v);
     setHata('');
-    if (zaman.current) window.clearTimeout(zaman.current);
+    if (zaman.current) {
+      window.clearTimeout(zaman.current);
+    }
     istekNo.current += 1;
     if (v.trim().length < 3) {
       setSonuc([]);
@@ -148,22 +163,30 @@ export function SsErisimBolumu({
       setAcik(true);
       try {
         const r = await search(v.trim());
-        if (no !== istekNo.current) return;
+        if (no !== istekNo.current) {
+          return;
+        }
         setSonuc(r.groups);
         setHata(r.error || '');
       } catch (e: unknown) {
-        if (no !== istekNo.current) return;
+        if (no !== istekNo.current) {
+          return;
+        }
         setSonuc([]);
         setHata(e instanceof Error ? e.message : 'LDAP grup araması yapılamadı.');
       } finally {
-        if (no === istekNo.current) setAriyor(false);
+        if (no === istekNo.current) {
+          setAriyor(false);
+        }
       }
     }, 300);
   };
 
   // Elle ekleme (LDAP kapalı ya da arama düştüyse): yazılan CN ya da tam DN olduğu gibi eklenir.
   const elleEkle = () => {
-    if (!q.trim()) return;
+    if (!q.trim()) {
+      return;
+    }
     ekle(q);
     setQ('');
     setSonuc([]);
@@ -295,7 +318,9 @@ export function SsErisimBolumu({
                   value={q}
                   onChange={(e) => yaz(e.target.value)}
                   onFocus={() => {
-                    if (sonuc.length) setAcik(true);
+                    if (sonuc.length) {
+                      setAcik(true);
+                    }
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {

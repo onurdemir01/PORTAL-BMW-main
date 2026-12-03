@@ -24,7 +24,7 @@ async function getClusterRow(id) {
   const { rows } = await db.query(
     `SELECT TOP 1 id, env, tenant, cluster_name, api_url, token, terminal_host, default_namespace
      FROM ocp_cluster_index WHERE id = $1`,
-    [Number(id)],
+    [Number(id)]
   );
   return rows[0] || null;
 }
@@ -63,7 +63,7 @@ function probeApiUrl(apiUrl, token) {
         method: 'GET',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         ...tlsAlanlari,
-        timeout: 5000,
+        timeout: 5000
       },
       (response) => {
         // SINIRLI OKUMA. Bu bir SAGLIK YOKLAMASIDIR: yanittan yalnizca ilk 150
@@ -78,25 +78,26 @@ function probeApiUrl(apiUrl, token) {
         readResponseLimited(response, {
           maxBytes: HEALTH_MAX_BYTES,
           label: 'OCP saglik yoklamasi',
-          onAbort: () => request.destroy(),
+          onAbort: () => request.destroy()
         })
           .then((data) => {
             const code = response.statusCode || 0;
-            if (code && code < 400) resolve({ ok: true });
-            else if (code === 401 || code === 403) {
+            if (code && code < 400) {
+              resolve({ ok: true });
+            } else if (code === 401 || code === 403) {
               resolve({
                 ok: true,
-                message: `Erişilebilir (HTTP ${code} — kimlik doğrulama beklenen davranış, token portalda tutulmaz).`,
+                message: `Erişilebilir (HTTP ${code} — kimlik doğrulama beklenen davranış, token portalda tutulmaz).`
               });
             } else {
               resolve({ ok: false, message: `HTTP ${code}: ${data.slice(0, 150)}` });
             }
           })
           .catch((err) => resolve({ ok: false, message: err.message }));
-      },
+      }
     );
     request.on('error', (err) =>
-      resolve({ ok: false, message: tlsHatasiAcikla(err, 'ocp', parsed.hostname).message }),
+      resolve({ ok: false, message: tlsHatasiAcikla(err, 'ocp', parsed.hostname).message })
     );
     request.on('timeout', () => {
       request.destroy();
@@ -108,11 +109,13 @@ function probeApiUrl(apiUrl, token) {
 
 async function testConnection(id) {
   const row = await getClusterRow(id);
-  if (!row) throw Object.assign(new Error('Cluster bulunamadı.'), { status: 404 });
+  if (!row) {
+    throw Object.assign(new Error('Cluster bulunamadı.'), { status: 404 });
+  }
   if (!row.api_url) {
     throw Object.assign(
       new Error('Bu cluster için API URL tanımlı değil — satırdaki "API URL" alanını doldurun.'),
-      { status: 400 },
+      { status: 400 }
     );
   }
 
@@ -125,7 +128,7 @@ async function testConnection(id) {
   await db
     .query(
       `UPDATE ocp_cluster_index SET connection_status = $1, last_checked_at = GETUTCDATE() WHERE id = $2`,
-      [status, Number(id)],
+      [status, Number(id)]
     )
     .catch(() => {});
 
@@ -137,19 +140,21 @@ async function testConnection(id) {
 // devreye girer; iki ekranda iki farkli sonuc cikmasin.
 async function podStatus(id, { namespace = '', labelSelector = '' } = {}) {
   const row = await getClusterRow(id);
-  if (!row) throw Object.assign(new Error('Cluster bulunamadı.'), { status: 404 });
+  if (!row) {
+    throw Object.assign(new Error('Cluster bulunamadı.'), { status: 404 });
+  }
 
   const adminData = require('./admin.cjs');
   const { hosts, missing } = await adminData.resolveTerminalHosts(row.env, row.tenant, [
-    row.cluster_name,
+    row.cluster_name
   ]);
   if (missing.length) {
     throw Object.assign(
       new Error(
         `Bu cluster için Jump Server tanımlı değil: ${row.cluster_name} — satırdaki ` +
-          `"Jump Server" alanını doldurun ya da "${row.tenant}/${row.env}" için yedek eşleme tanımlayın.`,
+          `"Jump Server" alanını doldurun ya da "${row.tenant}/${row.env}" için yedek eşleme tanımlayın.`
       ),
-      { status: 400 },
+      { status: 400 }
     );
   }
   const jumpHost = hosts[row.cluster_name];
@@ -161,16 +166,16 @@ async function podStatus(id, { namespace = '', labelSelector = '' } = {}) {
   if (!templateId) {
     throw Object.assign(
       new Error(
-        'OCP pod durumu için template ID tanımlı değil (Admin > Playbook Kayıtları veya AWX_OCP_POD_STATUS_TEMPLATE_ID).',
+        'OCP pod durumu için template ID tanımlı değil (Admin > Playbook Kayıtları veya AWX_OCP_POD_STATUS_TEMPLATE_ID).'
       ),
-      { status: 503 },
+      { status: 503 }
     );
   }
 
   const extraVars = {
     jump_host: jumpHost,
     namespace: String(namespace || row.default_namespace || ''),
-    label_selector: String(labelSelector || ''),
+    label_selector: String(labelSelector || '')
   };
   // AWX "Prompt on launch" kapaliysa bu degiskenler sessizce yutulur ve playbook
   // --all-namespaces ile calisir (yanlis sonuc) — once uyar.
@@ -178,7 +183,7 @@ async function podStatus(id, { namespace = '', labelSelector = '' } = {}) {
     registryRow.awxServerId ?? 0,
     templateId,
     extraVars,
-    { label: 'ocp_pod_status' },
+    { label: 'ocp_pod_status' }
   );
 
   const launch = await runner.launchJob(Number(templateId), extraVars, jumpHost);
@@ -188,12 +193,14 @@ async function podStatus(id, { namespace = '', labelSelector = '' } = {}) {
   for (let attempt = 0; attempt < 30; attempt++) {
     await new Promise((r) => setTimeout(r, 2000));
     jobStatus = await runner.getJobStatus(launch.jobId);
-    if (['successful', 'failed', 'error', 'canceled'].includes(jobStatus.status)) break;
+    if (['successful', 'failed', 'error', 'canceled'].includes(jobStatus.status)) {
+      break;
+    }
   }
   if (jobStatus?.status !== 'successful') {
     throw Object.assign(
       new Error(`AWX job ${jobStatus?.status || 'zaman aşımı'} (job ${launch.jobId}).`),
-      { status: 502 },
+      { status: 502 }
     );
   }
   const output = await runner.getJobOutput(launch.jobId);

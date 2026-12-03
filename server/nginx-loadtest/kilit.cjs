@@ -32,9 +32,13 @@ const VARSAYILAN_KILIT_DK = 75;
 
 function kilitSuresiDk(env = process.env) {
   const ham = String(env.NGINX_LOADTEST_LOCK_TTL_MIN ?? '').trim();
-  if (!ham) return VARSAYILAN_KILIT_DK;
+  if (!ham) {
+    return VARSAYILAN_KILIT_DK;
+  }
   const n = Number(ham);
-  if (!Number.isInteger(n)) return VARSAYILAN_KILIT_DK;
+  if (!Number.isInteger(n)) {
+    return VARSAYILAN_KILIT_DK;
+  }
   // Alt sinir: template timeout + 5 dk pay. Ust sinir: yarim gun (kalici kilit olmasin).
   return Math.min(Math.max(n, SABLON_ZAMAN_ASIMI_DK + 5), 720);
 }
@@ -49,10 +53,13 @@ function kilitAnahtarlari({ hedef, hedefIp = null, hedefTuru = 'sunucu', yuk, ko
   }
   const serbest = hedefTuru === 'serbest';
   const out = [];
-  if (kosu || serbest) out.push('G|global');
+  if (kosu || serbest) {
+    out.push('G|global');
+  }
   if (serbest) {
-    if (!require('./dogrula.cjs').gecerliIpv4(hedefIp))
+    if (!require('./dogrula.cjs').gecerliIpv4(hedefIp)) {
       throw new TypeError('kilitAnahtarlari: serbest hedefte gecerli bir IPv4 gerekli');
+    }
     out.push(`T|IP:${hedefIp}`);
   } else {
     out.push(`T|${String(hedef).trim().toUpperCase()}`);
@@ -70,12 +77,14 @@ async function ensureLockRow(db, key) {
     await db.query(
       `IF NOT EXISTS (SELECT 1 FROM nginx_loadtest_kilitleri WHERE lock_key = $1)
          INSERT INTO nginx_loadtest_kilitleri (lock_key, held) VALUES ($1, 0)`,
-      [key],
+      [key]
     );
   } catch (e) {
     // Esszamanli iki istek ayni anda INSERT edebilir; UNIQUE ihlali satirin ZATEN var oldugu
     // anlamina gelir - sorun degil. Baska hata yukari.
-    if (!isUniqueViolation(e)) throw e;
+    if (!isUniqueViolation(e)) {
+      throw e;
+    }
   }
 }
 
@@ -103,13 +112,23 @@ function bagliIsKarari(bagTuru, awxStatus) {
     .trim()
     .toLowerCase();
   const t = (() => {
-    if (bagTuru == null || bagTuru === '' || bagTuru === 'on_kontrol') return 'on_kontrol';
-    if (bagTuru === 'kosu' || bagTuru === 'araclar' || bagTuru === 'onk_srv') return 'kosu';
+    if (bagTuru == null || bagTuru === '' || bagTuru === 'on_kontrol') {
+      return 'on_kontrol';
+    }
+    if (bagTuru === 'kosu' || bagTuru === 'araclar' || bagTuru === 'onk_srv') {
+      return 'kosu';
+    }
     return 'durdur';
   })();
-  if (s === 'successful') return 'birak';
-  if (s === 'failed') return t === 'durdur' ? 'tut' : 'birak';
-  if (s === 'canceled' || s === 'error') return t === 'on_kontrol' ? 'birak' : 'tut';
+  if (s === 'successful') {
+    return 'birak';
+  }
+  if (s === 'failed') {
+    return t === 'durdur' ? 'tut' : 'birak';
+  }
+  if (s === 'canceled' || s === 'error') {
+    return t === 'on_kontrol' ? 'birak' : 'tut';
+  }
   return 'tut';
 }
 
@@ -126,7 +145,7 @@ async function casLock(db, key, { lockId, holder, desc, ttlMin }) {
         AND (held IS NULL OR held = 0 OR locked_until IS NULL
              OR (locked_until < GETUTCDATE() AND awx_job_id IS NULL)
              OR locked_until < DATEADD(HOUR, -12, GETUTCDATE()))`,
-    [key, holder, lockId, desc, ttlMin],
+    [key, holder, lockId, desc, ttlMin]
   );
   return rowCount > 0;
 }
@@ -135,14 +154,16 @@ async function readLock(db, key) {
   const { rows } = await db.query(
     `SELECT TOP 1 lock_key, held, holder, lock_id, target_desc, locked_until, awx_server_id, awx_job_id, bag_turu, last_op_finished_at
        FROM nginx_loadtest_kilitleri WHERE lock_key = $1`,
-    [key],
+    [key]
   );
   return rows[0] || null;
 }
 
 // AWX zamanini (ISO) tek bicime getirir. Bu bicimde metin karsilastirmasi zaman karsilastirmasidir.
 function isoOrNull(v) {
-  if (v == null || v === '') return null;
+  if (v == null || v === '') {
+    return null;
+  }
   const t = new Date(String(v)).getTime();
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
 }
@@ -155,7 +176,7 @@ async function releaseLockById(db, key, lockId, finishedIso = null) {
   const { rowCount } = await db.query(
     `UPDATE nginx_loadtest_kilitleri SET held = 0, updated_at = GETUTCDATE(), ${LAST_OP_SET.replaceAll('$FIN', () => '$3')}
       WHERE lock_key = $1 AND lock_id = $2 AND held = 1`,
-    [key, lockId, isoOrNull(finishedIso)],
+    [key, lockId, isoOrNull(finishedIso)]
   );
   return rowCount > 0;
 }
@@ -165,9 +186,12 @@ async function releaseLockById(db, key, lockId, finishedIso = null) {
 async function boundJobState(jobState, row) {
   try {
     const r = await jobState(Number(row.awx_server_id), Number(row.awx_job_id));
-    if (r === true) return { terminal: true, finished: null, status: null };
-    if (r && typeof r === 'object' && r.terminal === true)
+    if (r === true) {
+      return { terminal: true, finished: null, status: null };
+    }
+    if (r && typeof r === 'object' && r.terminal === true) {
       return { terminal: true, finished: r.finished ?? null, status: r.status ?? null };
+    }
   } catch {
     /* AWX okunamadi: bitmis SAYILMAZ */
   }
@@ -198,12 +222,16 @@ async function acquireLocks(db, keys, { lockId, holder, desc, isJobTerminal, ttl
         } else if (js.terminal && row.lock_id) {
           await releaseLockById(db, key, row.lock_id, js.finished);
           ok = await casLock(db, key, { lockId, holder, desc, ttlMin: ttl });
-          if (!ok) row = await readLock(db, key);
+          if (!ok) {
+            row = await readLock(db, key);
+          }
         }
       }
     }
     if (!ok) {
-      for (const k of taken) await releaseLockById(db, k, lockId);
+      for (const k of taken) {
+        await releaseLockById(db, k, lockId);
+      }
       return { ok: false, busyKey: key, busy: row };
     }
     taken.push(key);
@@ -220,13 +248,15 @@ async function bindLocks(db, keys, lockId, { awxServerId, awxJobId, bagTuru = nu
       `UPDATE nginx_loadtest_kilitleri
           SET awx_server_id = $3, awx_job_id = $4, bag_turu = $5, updated_at = GETUTCDATE()
         WHERE lock_key = $1 AND lock_id = $2 AND held = 1`,
-      [key, lockId, awxServerId, awxJobId, bagTuru],
+      [key, lockId, awxServerId, awxJobId, bagTuru]
     );
   }
 }
 
 async function releaseLocks(db, keys, lockId) {
-  for (const key of keys) await releaseLockById(db, key, lockId);
+  for (const key of keys) {
+    await releaseLockById(db, key, lockId);
+  }
 }
 
 // Is terminale ulasti ve kural 'birak' dedi: o ise bagli TUM kilitler birakilir (ayni UPDATE'te
@@ -235,7 +265,7 @@ async function releaseLocksForJob(db, awxServerId, awxJobId, finishedIso = null)
   const { rowCount } = await db.query(
     `UPDATE nginx_loadtest_kilitleri SET held = 0, updated_at = GETUTCDATE(), ${LAST_OP_SET.replaceAll('$FIN', () => '$3')}
       WHERE awx_server_id = $1 AND awx_job_id = $2 AND held = 1`,
-    [awxServerId, awxJobId, isoOrNull(finishedIso)],
+    [awxServerId, awxJobId, isoOrNull(finishedIso)]
   );
   return rowCount;
 }
@@ -260,7 +290,7 @@ async function isinKilitleriniCoz(db, awxServerId, awxJobId, uzatSn = null) {
     `UPDATE nginx_loadtest_kilitleri
         SET awx_server_id = NULL, awx_job_id = NULL, bag_turu = NULL, updated_at = GETUTCDATE()${n === null ? '' : ', ' + SURE_UZAT('$3')}
       WHERE awx_server_id = $1 AND awx_job_id = $2 AND held = 1`,
-    n === null ? [awxServerId, awxJobId] : [awxServerId, awxJobId, n],
+    n === null ? [awxServerId, awxJobId] : [awxServerId, awxJobId, n]
   );
   return rowCount;
 }
@@ -271,13 +301,15 @@ async function isinKilitleriniCoz(db, awxServerId, awxJobId, uzatSn = null) {
  * kilidi hemen birakir; aksi halde TTL. Donus: baglanan satir sayisi.
  */
 async function durdurIsineBagla(db, kilitId, { awxServerId, awxJobId, uzatSn }) {
-  if (!kilitId) return 0;
+  if (!kilitId) {
+    return 0;
+  }
   const n = uzatmaSn(uzatSn) ?? kilitSuresiDk() * 60;
   const { rowCount } = await db.query(
     `UPDATE nginx_loadtest_kilitleri
         SET awx_server_id = $2, awx_job_id = $3, bag_turu = 'durdur', ${SURE_UZAT('$4')}, updated_at = GETUTCDATE()
       WHERE lock_id = $1 AND held = 1`,
-    [String(kilitId), awxServerId, awxJobId, n],
+    [String(kilitId), awxServerId, awxJobId, n]
   );
   return rowCount;
 }
@@ -285,8 +317,12 @@ async function durdurIsineBagla(db, kilitId, { awxServerId, awxJobId, uzatSn }) 
 // Ayni ise bagli kilitlerin bag turu normalde tektir (bindLocks hepsine ayni degeri yazar); yine de
 // farkli gelirse EN SIKI olan alinir (durdur > kosu > on_kontrol/NULL/araclar).
 const BAG_SIRASI = (t) => {
-  if (t == null || t === '' || t === 'on_kontrol' || t === 'araclar') return 0;
-  if (t === 'kosu' || t === 'onk_srv') return 1;
+  if (t == null || t === '' || t === 'on_kontrol' || t === 'araclar') {
+    return 0;
+  }
+  if (t === 'kosu' || t === 'onk_srv') {
+    return 1;
+  }
   return 2;
 };
 
@@ -296,18 +332,22 @@ async function bekleyenKilitIsleri(db, limit = 20) {
   const { rows } = await db.query(
     `SELECT TOP 50 awx_server_id, awx_job_id, bag_turu FROM nginx_loadtest_kilitleri
       WHERE held = 1 AND awx_server_id IS NOT NULL AND awx_job_id IS NOT NULL
-      ORDER BY id ASC`,
+      ORDER BY id ASC`
   );
   const out = [];
   const seen = new Map();
   for (const r of rows || []) {
     const sid = Number(r.awx_server_id);
     const jid = Number(r.awx_job_id);
-    if (!Number.isInteger(sid) || !Number.isInteger(jid)) continue;
+    if (!Number.isInteger(sid) || !Number.isInteger(jid)) {
+      continue;
+    }
     const bagTuru = r.bag_turu == null || r.bag_turu === '' ? null : String(r.bag_turu);
     const onceki = seen.get(`${sid}:${jid}`);
     if (onceki) {
-      if (BAG_SIRASI(bagTuru) > BAG_SIRASI(onceki.bagTuru)) onceki.bagTuru = bagTuru;
+      if (BAG_SIRASI(bagTuru) > BAG_SIRASI(onceki.bagTuru)) {
+        onceki.bagTuru = bagTuru;
+      }
       continue;
     }
     const is = { serverId: sid, jobId: jid, bagTuru };
@@ -321,15 +361,24 @@ async function bekleyenKilitIsleri(db, limit = 20) {
 function doluKilitMesaji(busyKey, busy) {
   // T|IP: dali T| dalindan ONCE (serbest hedef). G metni degismez: kim bolumundeki target_desc isi soyler.
   const ne = (() => {
-    if (busyKey === 'G|global') return 'Başka bir yük testi koşuyor';
-    if (busyKey === 'A|araclar') return 'Başka bir araç hazırlama işi sürüyor';
-    if (busyKey.startsWith('T|IP:')) return `${busyKey.slice(5)} IP'sine yönelik başka bir iş var`;
-    if (busyKey.startsWith('T|')) return `${busyKey.slice(2)} üzerinde başka bir iş var`;
+    if (busyKey === 'G|global') {
+      return 'Başka bir yük testi koşuyor';
+    }
+    if (busyKey === 'A|araclar') {
+      return 'Başka bir araç hazırlama işi sürüyor';
+    }
+    if (busyKey.startsWith('T|IP:')) {
+      return `${busyKey.slice(5)} IP'sine yönelik başka bir iş var`;
+    }
+    if (busyKey.startsWith('T|')) {
+      return `${busyKey.slice(2)} üzerinde başka bir iş var`;
+    }
     return `${busyKey.slice(2)} yük makinesi meşgul`;
   })();
   const kim = (() => {
-    if (busy?.holder)
+    if (busy?.holder) {
       return ` (${busy.holder}${busy.target_desc ? ': ' + busy.target_desc : ''}${busy.awx_job_id != null ? ', AWX iş #' + busy.awx_job_id : ''})`;
+    }
     return '';
   })();
   return `${ne}${kim}. İş bitince kilit kendiliğinden bırakılır.`;
@@ -354,5 +403,5 @@ module.exports = {
   isinKilitleriniCoz,
   durdurIsineBagla,
   bekleyenKilitIsleri,
-  doluKilitMesaji,
+  doluKilitMesaji
 };

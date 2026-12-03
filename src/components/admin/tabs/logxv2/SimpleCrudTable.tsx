@@ -10,7 +10,7 @@ import {
   XMarkIcon,
   CheckIcon,
   ExclamationTriangleIcon,
-  MagnifyingGlassIcon,
+  MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import { TableEmptyRow } from '@/components/common/EmptyState';
 
@@ -66,7 +66,7 @@ export default function SimpleCrudTable<T extends { id: number }>({
   onUpdate,
   onDelete,
   rowActions,
-  searchable = true,
+  searchable = true
 }: Props<T>) {
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
@@ -80,13 +80,15 @@ export default function SimpleCrudTable<T extends { id: number }>({
   // gerektirirdi.
   const visibleRows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return rows;
+    if (!q) {
+      return rows;
+    }
     return rows.filter((r) =>
       columns.some((c) =>
         String(r[c.key] ?? '')
           .toLowerCase()
-          .includes(q),
-      ),
+          .includes(q)
+      )
     );
   }, [rows, columns, query]);
 
@@ -111,8 +113,11 @@ export default function SimpleCrudTable<T extends { id: number }>({
   async function save() {
     setSaving(true);
     try {
-      if (editingId !== null) await onUpdate(editingId, form);
-      else await onCreate(form);
+      if (editingId !== null) {
+        await onUpdate(editingId, form);
+      } else {
+        await onCreate(form);
+      }
       cancel();
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : String(err));
@@ -143,7 +148,7 @@ export default function SimpleCrudTable<T extends { id: number }>({
                   onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
-                      [col.key]: col.type === 'number' ? Number(e.target.value) : e.target.value,
+                      [col.key]: col.type === 'number' ? Number(e.target.value) : e.target.value
                     }))
                   }
                   className="w-full min-w-[7rem] px-2 py-1.5 text-sm border border-gray-200 rounded-lg outline-none focus:border-black focus:ring-1 focus:ring-black transition"
@@ -317,7 +322,7 @@ export default function SimpleCrudTable<T extends { id: number }>({
                     )}
                   </td>
                 </tr>
-              ),
+              )
             )}
             {visibleRows.length === 0 && !adding && (
               <TableEmptyRow

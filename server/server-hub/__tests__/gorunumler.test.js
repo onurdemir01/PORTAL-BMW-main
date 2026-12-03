@@ -26,26 +26,35 @@ stub('../../db/index.cjs', {
     const s = N(sql);
     D.sorgular.push([s.slice(0, 40), p]);
     if (s.startsWith('SELECT ad, gorunum, kaydeden, zaman FROM server_hub_gorunumler')) {
-      if (D.dus) throw new Error('baglanti yok');
+      if (D.dus) {
+        throw new Error('baglanti yok');
+      }
       return { rows: D.satirlar.filter((r) => r.ekran === p[0]) };
     }
     if (s.startsWith('SET XACT_ABORT ON;') && s.includes('server_hub_gorunumler')) {
-      if (D.yazDus) throw new Error(D.yazDus);
+      if (D.yazDus) {
+        throw new Error(D.yazDus);
+      }
       const [ekran, ad, gorunum, kaydeden] = p;
       const i = D.satirlar.findIndex((r) => r.ekran === ekran && r.ad === ad);
       const r = { ekran, ad, gorunum, kaydeden, zaman: new Date('2026-11-07T10:00:00Z') };
-      if (i >= 0) D.satirlar[i] = r;
-      else D.satirlar.push(r);
+      if (i >= 0) {
+        D.satirlar[i] = r;
+      } else {
+        D.satirlar.push(r);
+      }
       return { rows: [{ tamam: 1 }] };
     }
     if (s.startsWith('DELETE FROM server_hub_gorunumler')) {
-      if (D.dus) throw new Error('baglanti yok');
+      if (D.dus) {
+        throw new Error('baglanti yok');
+      }
       const once = D.satirlar.length;
       D.satirlar = D.satirlar.filter((r) => !(r.ekran === p[0] && r.ad === p[1]));
       return { rows: once === D.satirlar.length ? [] : [{ ad: p[1] }] };
     }
     throw new Error(`sahte DB bilinmeyen SQL: ${s.slice(0, 80)}`);
-  },
+  }
 });
 
 const { gorunumDogrula, oku, mount, EKRANLAR } = require('../gorunumler.cjs');
@@ -56,19 +65,19 @@ test('G1 dogrulama: beyaz liste, bilinmeyen alanlar atilir', () => {
   const g = gorunumDogrula({
     f: [
       { k: 'onem', op: 'in', v: ['danger'], fazla: 'x' },
-      { k: 'islem', op: 'evet' },
+      { k: 'islem', op: 'evet' }
     ],
     s: 'kod:desc',
     kolonlar: ['host', 'kod'],
-    html: '<b>x</b>',
+    html: '<b>x</b>'
   });
   assert.deepEqual(g, {
     f: [
       { k: 'onem', op: 'in', v: ['danger'] },
-      { k: 'islem', op: 'evet' },
+      { k: 'islem', op: 'evet' }
     ],
     s: 'kod:desc',
-    kolonlar: ['host', 'kod'],
+    kolonlar: ['host', 'kod']
   });
   assert.deepEqual(gorunumDogrula({ f: [] }), { f: [], s: '' });
   const kotu = [
@@ -87,21 +96,22 @@ test('G1 dogrulama: beyaz liste, bilinmeyen alanlar atilir', () => {
       f: Array.from({ length: 30 }, (_, i) => ({
         k: `k${i}`,
         op: 'in',
-        v: Array.from({ length: 50 }, () => 'x'.repeat(10)),
-      })),
-    },
+        v: Array.from({ length: 50 }, () => 'x'.repeat(10))
+      }))
+    }
   ];
-  for (const g2 of kotu)
+  for (const g2 of kotu) {
     assert.throws(
       () => gorunumDogrula(g2),
       (e) => e.status === 400,
-      JSON.stringify(g2).slice(0, 80),
+      JSON.stringify(g2).slice(0, 80)
     );
+  }
   assert.deepEqual(EKRANLAR, [
     'server-hub-bulgular',
     'server-hub-sunucular',
     'uygulama-360',
-    'retirement-etiketleri',
+    'retirement-etiketleri'
   ]);
 });
 
@@ -113,7 +123,7 @@ test('G2 okuma: bozuk satir atlanir; DB hatasi okunamadi', async () => {
       ad: 'iyi',
       gorunum: JSON.stringify({ f: [{ k: 'onem', op: 'in', v: ['danger'] }], s: '' }),
       kaydeden: 'ayse',
-      zaman: new Date('2026-11-07T08:00:00Z'),
+      zaman: new Date('2026-11-07T08:00:00Z')
     },
     { ekran: 'server-hub-bulgular', ad: 'bozuk', gorunum: '{x', kaydeden: 'ayse', zaman: null },
     {
@@ -121,15 +131,15 @@ test('G2 okuma: bozuk satir atlanir; DB hatasi okunamadi', async () => {
       ad: 'zararli',
       gorunum: JSON.stringify({ f: [{ k: 'a', op: 'eval' }] }),
       kaydeden: 'x',
-      zaman: null,
+      zaman: null
     },
     {
       ekran: 'uygulama-360',
       ad: 'baska',
       gorunum: JSON.stringify({ f: [] }),
       kaydeden: 'x',
-      zaman: null,
-    },
+      zaman: null
+    }
   ];
   const r = await oku('server-hub-bulgular');
   assert.deepEqual(r, {
@@ -140,9 +150,9 @@ test('G2 okuma: bozuk satir atlanir; DB hatasi okunamadi', async () => {
         f: [{ k: 'onem', op: 'in', v: ['danger'] }],
         s: '',
         kaydeden: 'ayse',
-        zaman: '2026-11-07T08:00:00.000Z',
-      },
-    ],
+        zaman: '2026-11-07T08:00:00.000Z'
+      }
+    ]
   });
   D.dus = true;
   assert.deepEqual(await oku('server-hub-bulgular'), { okunamadi: true, gorunumler: [] });
@@ -170,11 +180,11 @@ test('G3 uclar: GET / PUT / DELETE, durum kodlari, denetim', async () => {
     fetch(`${kok}/gorunumler`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(b),
+      body: JSON.stringify(b)
     }).then(J);
   const sil = (ekran, ad) =>
     fetch(`${kok}/gorunumler?ekran=${encodeURIComponent(ekran)}&ad=${encodeURIComponent(ad)}`, {
-      method: 'DELETE',
+      method: 'DELETE'
     }).then(J);
   try {
     assert.equal((await fetch(`${kok}/gorunumler?ekran=baska`).then(J)).status, 400);
@@ -183,39 +193,40 @@ test('G3 uclar: GET / PUT / DELETE, durum kodlari, denetim', async () => {
     r = await put({
       ekran: 'server-hub-bulgular',
       ad: '  Prod JVM  ',
-      gorunum: { f: [{ k: 'ortam', op: 'in', v: ['PROD'] }], s: 'host:asc' },
+      gorunum: { f: [{ k: 'ortam', op: 'in', v: ['PROD'] }], s: 'host:asc' }
     });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.deepEqual(
       r.body.gorunumler.map((g) => [g.ad, g.kaydeden, g.s]),
-      [['Prod JVM', 'ayse', 'host:asc']],
+      [['Prod JVM', 'ayse', 'host:asc']]
     );
     assert.deepEqual(denetim, [
-      { op: 'gorunum_kaydet', ekran: 'server-hub-bulgular', ad: 'Prod JVM', suzgec: 1 },
+      { op: 'gorunum_kaydet', ekran: 'server-hub-bulgular', ad: 'Prod JVM', suzgec: 1 }
     ]);
     // Ayni ad guncellenir (iki satir olmaz).
     r = await put({ ekran: 'server-hub-bulgular', ad: 'Prod JVM', gorunum: { f: [] } });
     assert.deepEqual(
       r.body.gorunumler.map((g) => [g.ad, g.f.length]),
-      [['Prod JVM', 0]],
+      [['Prod JVM', 0]]
     );
     for (const b of [
       { ekran: 'yok', ad: 'a', gorunum: { f: [] } },
       { ekran: 'server-hub-bulgular', ad: '', gorunum: { f: [] } },
       { ekran: 'server-hub-bulgular', ad: 'x'.repeat(61), gorunum: { f: [] } },
-      { ekran: 'server-hub-bulgular', ad: 'a', gorunum: { f: [{ k: 'a', op: 'yok' }] } },
-    ])
+      { ekran: 'server-hub-bulgular', ad: 'a', gorunum: { f: [{ k: 'a', op: 'yok' }] } }
+    ]) {
       assert.equal((await put(b)).status, 400, JSON.stringify(b).slice(0, 60));
+    }
     D.yazDus = 'Bu ekranda en çok 50 ortak görünüm olabilir.';
     r = await put({ ekran: 'server-hub-bulgular', ad: 'yeni', gorunum: { f: [] } });
     assert.deepEqual(
       [r.status, r.body.message],
-      [400, 'Bu ekranda en çok 50 ortak görünüm olabilir.'],
+      [400, 'Bu ekranda en çok 50 ortak görünüm olabilir.']
     );
     D.yazDus = 'Timeout';
     assert.equal(
       (await put({ ekran: 'server-hub-bulgular', ad: 'yeni', gorunum: { f: [] } })).status,
-      424,
+      424
     );
     D.yazDus = null;
     assert.equal((await sil('server-hub-bulgular', 'olmayan')).status, 409);
@@ -224,7 +235,7 @@ test('G3 uclar: GET / PUT / DELETE, durum kodlari, denetim', async () => {
     assert.deepEqual(denetim.at(-1), {
       op: 'gorunum_sil',
       ekran: 'server-hub-bulgular',
-      ad: 'Prod JVM',
+      ad: 'Prod JVM'
     });
     assert.equal((await sil('yok', 'a')).status, 400);
     D.dus = true;

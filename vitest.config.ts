@@ -6,8 +6,8 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(import.meta.dirname, './src'),
-    },
+      '@': path.resolve(import.meta.dirname, './src')
+    }
   },
   test: {
     globals: true,
@@ -17,7 +17,7 @@ export default defineConfig({
     env: {
       KURUM_AYAR_DOSYASI:
         process.env.KURUM_AYAR_DOSYASI ||
-        path.resolve(import.meta.dirname, 'deploy/kurum-ayari.ornek.json'),
+        path.resolve(import.meta.dirname, 'deploy/kurum-ayari.ornek.json')
     },
     include: ['src/**/__tests__/**/*.{test,spec}.{ts,tsx}'],
     exclude: ['src/**/__tests__/**/*.test.js', 'node_modules/**'],
@@ -33,8 +33,8 @@ export default defineConfig({
         'src/**/*.test.{ts,tsx}',
         'src/**/*.spec.{ts,tsx}',
         'src/test/**',
-        'src/**/*.d.ts',
-      ],
-    },
-  },
+        'src/**/*.d.ts'
+      ]
+    }
+  }
 });

@@ -30,14 +30,20 @@ const DOC = path.join(ROOT, 'docs', 'OCP-YETKILERI.yaml');
 function scanFiles() {
   const out = [];
   const walk = (d) => {
-    if (!fs.existsSync(d)) return;
+    if (!fs.existsSync(d)) {
+      return;
+    }
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const f = path.join(d, e.name);
-      if (e.isDirectory()) walk(f);
+      if (e.isDirectory()) {
+        walk(f);
+      }
       // ScaleX'in is mantigi bir SHELL BETIGINDE yasiyor (scalex_runner.sh) —
       // yalnizca .yml taramak `oc patch`/`oc create`/`oc auth can-i` komutlarinin
       // TAMAMINI kacirirdi. Bu bekcinin ilk taslaginda tam olarak bu oldu.
-      else if (/\.(yml|yaml|sh|j2)$/.test(e.name)) out.push(f);
+      else if (/\.(yml|yaml|sh|j2)$/.test(e.name)) {
+        out.push(f);
+      }
     }
   };
   walk(AWX_TREE);
@@ -69,9 +75,9 @@ function ocSubcommand(line) {
     new RegExp(
       [
         '(?:"?\\{\\{\\s*oc_b\\w+\\s*\\}\\}"?|(?:^|[\\s;&|(`$"])oc)',
-        '\\s+(?:-n\\s+\\S+\\s+)?([a-z][a-z0-9-]*)',
-      ].join(''),
-    ),
+        '\\s+(?:-n\\s+\\S+\\s+)?([a-z][a-z0-9-]*)'
+      ].join('')
+    )
   );
   return m ? m[1] : null;
 }
@@ -81,7 +87,7 @@ function ocSubcommand(line) {
 const KOMUT_DEGIL = new Set([
   'binary', // "oc binary bulunamadi" (gorev adi)
   'client', // "oc client ... " (mesaj)
-  'bin', // degisken adi
+  'bin' // degisken adi
 ]);
 
 test('OP1 belge VAR ve talep icin gereken bolumleri tasiyor', () => {
@@ -91,7 +97,7 @@ test('OP1 belge VAR ve talep icin gereken bolumleri tasiyor', () => {
     'komutlar:',
     'talep_edilecek_roller:',
     'eksiklik_belirtileri:',
-    'degisiklik_gunlugu:',
+    'degisiklik_gunlugu:'
   ]) {
     assert.match(doc, new RegExp(`^${bolum}`, 'm'), `belgede "${bolum}" bolumu yok`);
   }
@@ -111,8 +117,12 @@ test("OP2 playbook'lardaki HER `oc` alt komutu belgede yazili", () => {
   for (const f of files) {
     codeLines(fs.readFileSync(f, 'utf8')).forEach((l, i) => {
       const sub = ocSubcommand(l);
-      if (!sub || KOMUT_DEGIL.has(sub)) return;
-      if (!bulunan.has(sub)) bulunan.set(sub, `${path.relative(ROOT, f)}:${i + 1}`);
+      if (!sub || KOMUT_DEGIL.has(sub)) {
+        return;
+      }
+      if (!bulunan.has(sub)) {
+        bulunan.set(sub, `${path.relative(ROOT, f)}:${i + 1}`);
+      }
     });
   }
 
@@ -132,7 +142,7 @@ test("OP2 playbook'lardaki HER `oc` alt komutu belgede yazili", () => {
       'Eksik birakilan bir komut, yetki talebine GIRMEZ ve uretimde cogu zaman\n' +
       'YANILTICI bir belirtiyle ortaya cikar (bos arsiv, geri olceklenen uygulama,\n' +
       '"namespace bulunamadi"). Komutu `komutlar:` altina ekleyin; yetki\n' +
-      'GENISLIYORSA `degisiklik_gunlugu:`na da satir yazin.',
+      'GENISLIYORSA `degisiklik_gunlugu:`na da satir yazin.'
   );
 });
 
@@ -152,7 +162,9 @@ test('OP3 belgede TANIMLI ama artik KULLANILMAYAN komut yok (belge sismesin)', (
   for (const f of files) {
     for (const l of codeLines(fs.readFileSync(f, 'utf8'))) {
       const sub = ocSubcommand(l);
-      if (sub) kullanilan.add(sub);
+      if (sub) {
+        kullanilan.add(sub);
+      }
     }
   }
   // Kimlik/tani komutlari her kurulumda gecerli; kullanimdan dusse de belgede kalir.
@@ -163,6 +175,6 @@ test('OP3 belgede TANIMLI ama artik KULLANILMAYAN komut yok (belge sismesin)', (
     [],
     "Belgede duran ama hicbir playbook'ta KULLANILMAYAN komut(lar): " +
       olu.join(', ') +
-      '\nGereksiz yetki talep edilmesine yol acar; belgeden cikarin.',
+      '\nGereksiz yetki talep edilmesine yol acar; belgeden cikarin.'
   );
 });

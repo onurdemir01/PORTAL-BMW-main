@@ -16,7 +16,7 @@ const kayit = (o: Partial<RtRecordRow>): RtRecordRow =>
     envs: [],
     targets: 1,
     stopped: 0,
-    ...o,
+    ...o
   }) as unknown as RtRecordRow;
 const ROWS = [
   kayit({
@@ -33,9 +33,9 @@ const ROWS = [
         toplam: 2,
         durdurulan: 2,
         silinen: 1,
-        uygulamalar: ['GFY_INTERNET_SERVICES-D'],
-      },
-    ],
+        uygulamalar: ['GFY_INTERNET_SERVICES-D']
+      }
+    ]
   }),
   kayit({
     id: 2,
@@ -43,8 +43,8 @@ const ROWS = [
     smartNo: '111',
     requestedBy: 'Cansu Özgöz',
     status: 'deleted',
-    envs: [{ env: 'QA', toplam: 1, durdurulan: 1, silinen: 1, uygulamalar: ['CRM-Q'] }],
-  }),
+    envs: [{ env: 'QA', toplam: 1, durdurulan: 1, silinen: 1, uygulamalar: ['CRM-Q'] }]
+  })
 ];
 const ids = (f: Partial<typeof BOS_FILTRE>) =>
   kayitFiltrele(ROWS, { ...BOS_FILTRE, ...f }).map((r) => r.id);

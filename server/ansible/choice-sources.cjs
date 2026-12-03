@@ -48,8 +48,12 @@ function normEnv(v) {
   const s = String(v || '')
     .trim()
     .toUpperCase();
-  if (!s) return '';
-  if (s === 'PRODUCTION') return 'PROD';
+  if (!s) {
+    return '';
+  }
+  if (s === 'PRODUCTION') {
+    return 'PROD';
+  }
   return s;
 }
 
@@ -66,13 +70,17 @@ async function clustersForEnv(env, tenant) {
   const ten = String(tenant || '')
     .trim()
     .toLowerCase();
-  if (!key) return [];
+  if (!key) {
+    return [];
+  }
   try {
     const tree = await require('../logx/v2/admin.cjs').getClusterTree();
     const byEnv = Object.entries(tree || {}).find(([k]) => String(k).toLowerCase() === key);
-    if (!byEnv) return [];
+    if (!byEnv) {
+      return [];
+    }
     const groups = Object.entries(byEnv[1]).filter(
-      ([t]) => !ten || String(t).toLowerCase() === ten,
+      ([t]) => !ten || String(t).toLowerCase() === ten
     );
     return [
       ...new Set(
@@ -80,8 +88,8 @@ async function clustersForEnv(env, tenant) {
           .map(([, cs]) => cs)
           .flat()
           .map((c) => String(c || '').trim())
-          .filter(Boolean),
-      ),
+          .filter(Boolean)
+      )
     ];
   } catch {
     return [];
@@ -104,13 +112,15 @@ async function ocpPairsForEnv(env, tenant) {
     rows = (
       await query(
         `SELECT DISTINCT namespace, application FROM dbo.Openshift_Inventory WHERE cluster IN (${ph})`,
-        params,
+        params
       )
     ).recordset;
   } else {
     // Katalogda o ortam/tenant yoksa: tenant verilmisse BOS doner (yanlis cluster'in
     // namespace'lerini listelemektense hic listelememek yegdir); tenant yoksa son-ek.
-    if (String(tenant || '').trim()) return [];
+    if (String(tenant || '').trim()) {
+      return [];
+    }
     const suffix =
       '%-' +
       String(env || '')
@@ -119,13 +129,13 @@ async function ocpPairsForEnv(env, tenant) {
     rows = (
       await query(
         `SELECT DISTINCT namespace, application FROM dbo.Openshift_Inventory WHERE LOWER(namespace) LIKE @s`,
-        [{ name: 's', type: sql.NVarChar(64), value: suffix }],
+        [{ name: 's', type: sql.NVarChar(64), value: suffix }]
       )
     ).recordset;
   }
   return (rows || []).map((r) => ({
     namespace: String(r.namespace || '').trim(),
-    application: String(r.application || '').trim(),
+    application: String(r.application || '').trim()
   }));
 }
 
@@ -143,7 +153,9 @@ async function ocpPairsForEnv(env, tenant) {
 // liste eskisi gibi yalniz OpenShift + ad kuralindan gelir ve bu durum satirda yazar.
 async function sunucudaKuruluSpalar(env) {
   const hedef = normEnv(env);
-  if (!hedef) return [];
+  if (!hedef) {
+    return [];
+  }
   const { envOfHost, tierOfHost } = require('../audit/nginx-hosts.cjs');
   const { query } = require('../inventory/mssql.cjs');
   let rows;
@@ -153,13 +165,13 @@ async function sunucudaKuruluSpalar(env) {
         await query(
           `SELECT host, namespace, application FROM dbo.Nginx_Intranet_Audit
             WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Intranet_Audit)
-              AND (hys_deployed = 1 OR app_deployed = 1)`,
+              AND (hys_deployed = 1 OR app_deployed = 1)`
         )
       ).recordset || [];
   } catch (e) {
     console.warn(
       '[choice-sources] Nginx_Intranet_Audit okunamadi (sunucu dizin taramasi):',
-      e.message,
+      e.message
     );
     return null;
   }
@@ -170,10 +182,16 @@ async function sunucudaKuruluSpalar(env) {
       .toUpperCase();
     const namespace = String(r.namespace || '').trim();
     const application = String(r.application || '').trim();
-    if (!host || !namespace || !application) continue;
-    if (envOfHost(host) !== hedef || tierOfHost(host) !== 'internet') continue;
+    if (!host || !namespace || !application) {
+      continue;
+    }
+    if (envOfHost(host) !== hedef || tierOfHost(host) !== 'internet') {
+      continue;
+    }
     const k = `${namespace}|${application}`;
-    if (!kurulu.has(k)) kurulu.set(k, { namespace, application, hosts: new Set() });
+    if (!kurulu.has(k)) {
+      kurulu.set(k, { namespace, application, hosts: new Set() });
+    }
     kurulu.get(k).hosts.add(host);
   }
   return [...kurulu.values()];
@@ -188,7 +206,9 @@ async function sunucudaKuruluSpalar(env) {
 // yoksa namespace son-eki), cluster basina SON tarama, yalniz is_spa = 1. Okunamazsa null.
 async function kesifteSpaOlanlar(env, tenant) {
   const clusters = new Set((await clustersForEnv(env, tenant)).map((c) => c.toLowerCase()));
-  if (!clusters.size && String(tenant || '').trim()) return [];
+  if (!clusters.size && String(tenant || '').trim()) {
+    return [];
+  }
   const sonek = `-${String(env || '')
     .trim()
     .toLowerCase()}`;
@@ -201,7 +221,7 @@ async function kesifteSpaOlanlar(env, tenant) {
           `SELECT d.cluster, d.namespace, d.workload FROM dbo.BMW_Spa_Discovery d
              JOIN (SELECT cluster, MAX(scan_date) AS sd FROM dbo.BMW_Spa_Discovery GROUP BY cluster) m
                ON m.cluster = d.cluster AND m.sd = d.scan_date
-            WHERE d.is_spa = 1`,
+            WHERE d.is_spa = 1`
         )
       ).recordset || [];
   } catch (e) {
@@ -213,15 +233,20 @@ async function kesifteSpaOlanlar(env, tenant) {
     const cluster = String(r.cluster || '').trim();
     const namespace = String(r.namespace || '').trim();
     const application = String(r.workload || '').trim();
-    if (!cluster || !namespace || !application) continue;
+    if (!cluster || !namespace || !application) {
+      continue;
+    }
     if (
       clusters.size
         ? !clusters.has(cluster.toLowerCase())
         : !namespace.toLowerCase().endsWith(sonek)
-    )
+    ) {
       continue;
+    }
     const k = `${namespace}|${application}`;
-    if (!kesif.has(k)) kesif.set(k, { namespace, application, clusters: new Set() });
+    if (!kesif.has(k)) {
+      kesif.set(k, { namespace, application, clusters: new Set() });
+    }
     kesif.get(k).clusters.add(cluster);
   }
   return [...kesif.values()];
@@ -242,7 +267,7 @@ async function nginxAuditRows(env, service) {
   const r = await query(
     `SELECT DISTINCT service, location_path, application, namespace, host
        FROM dbo.Nginx_Config_Audit WHERE ${where}`,
-    params,
+    params
   );
   return r.recordset || [];
 }
@@ -261,22 +286,32 @@ const SOURCES = {
       const [pairs, sunucu, kesif] = await Promise.all([
         ocpPairsForEnv(env, tenant),
         sunucudaKuruluSpalar(env),
-        kesifteSpaOlanlar(env, tenant),
+        kesifteSpaOlanlar(env, tenant)
       ]);
       // SPA sayisi: ad kuralina uyan OpenShift uygulamalari + sunucuda kurulu olanlar + SPA Kesfi'nde
       // konteynerinde nginx olanlar (tekil). Yalniz sunucuda kurulu bir uygulamanin namespace'i OpenShift
       // envanterinde olmasa da listelenir.
       const spalar = new Map();
       const ekle = (ns, app) => {
-        if (!spalar.has(ns)) spalar.set(ns, new Set());
-        if (app) spalar.get(ns).add(app);
+        if (!spalar.has(ns)) {
+          spalar.set(ns, new Set());
+        }
+        if (app) {
+          spalar.get(ns).add(app);
+        }
       };
       for (const p of pairs) {
-        if (!p.namespace) continue;
+        if (!p.namespace) {
+          continue;
+        }
         ekle(p.namespace, isSpaApp(p.application) ? p.application : null);
       }
-      for (const s of sunucu || []) ekle(s.namespace, s.application);
-      for (const s of kesif || []) ekle(s.namespace, s.application);
+      for (const s of sunucu || []) {
+        ekle(s.namespace, s.application);
+      }
+      for (const s of kesif || []) {
+        ekle(s.namespace, s.application);
+      }
       const count = new Map([...spalar].map(([ns, set]) => [ns, set.size]));
       // SPA'si olan namespace'ler once — nginx_ops SPA tanimi icin anlamli olanlar onlar.
       return [...count.entries()]
@@ -284,9 +319,9 @@ const SOURCES = {
         .map(([ns, n]) => ({
           value: ns,
           label: n ? `${ns}  (${n} SPA)` : ns,
-          group: n ? 'SPA uygulaması olan' : 'SPA uygulaması yok',
+          group: n ? 'SPA uygulaması olan' : 'SPA uygulaması yok'
         }));
-    },
+    }
   },
 
   // Secilen namespace'teki SPA uygulamalari: OpenShift'te -app-v / -app-emb-v adli olanlar + ortamin
@@ -297,7 +332,7 @@ const SOURCES = {
       'SPA uygulamaları (seçilen namespace): OpenShift *-app-v* adlılar + sunucuda kurulu olanlar (dizin taraması) + SPA Keşfi ile konteynerinde nginx görülenler',
     params: [
       { name: 'env', label: 'Ortam alanı', required: true },
-      { name: 'namespace', label: 'Namespace alanı', required: true },
+      { name: 'namespace', label: 'Namespace alanı', required: true }
     ],
     options: [{ name: 'tenant', label: 'Cluster grubu (tenant, ör. ark)', default: 'ark' }],
     async load({ env, namespace, tenant }) {
@@ -305,14 +340,14 @@ const SOURCES = {
       const [pairs, sunucu, kesif] = await Promise.all([
         ocpPairsForEnv(env, tenant),
         sunucudaKuruluSpalar(env),
-        kesifteSpaOlanlar(env, tenant),
+        kesifteSpaOlanlar(env, tenant)
       ]);
       const ocpde = new Set(pairs.filter((p) => p.namespace === ns).map((p) => p.application));
       const kurulu = new Map(
-        (sunucu || []).filter((s) => s.namespace === ns).map((s) => [s.application, s.hosts]),
+        (sunucu || []).filter((s) => s.namespace === ns).map((s) => [s.application, s.hosts])
       );
       const kesifte = new Map(
-        (kesif || []).filter((s) => s.namespace === ns).map((s) => [s.application, s.clusters]),
+        (kesif || []).filter((s) => s.namespace === ns).map((s) => [s.application, s.clusters])
       );
       const apps = new Set([...[...ocpde].filter(isSpaApp), ...kurulu.keys(), ...kesifte.keys()]);
       // KARSILASTIRMA ikinci satirda: hangi sunucularda kurulu, OpenShift envanterinde var mi, SPA
@@ -325,28 +360,34 @@ const SOURCES = {
           const cls = kesifte.get(a);
           const parca = [
             (() => {
-              if (hosts)
+              if (hosts) {
                 return `Sunucuda kurulu: ${[...hosts].sort((a, b) => Number(a > b) - Number(a < b)).join(', ')}`;
-              if (sunucu) return 'Sunucuda kurulu değil';
+              }
+              if (sunucu) {
+                return 'Sunucuda kurulu değil';
+              }
               return 'Sunucu taraması okunamadı';
             })(),
-            ocpde.has(a) ? "OpenShift'te var" : 'OpenShift envanterinde yok',
+            ocpde.has(a) ? "OpenShift'te var" : 'OpenShift envanterinde yok'
           ];
-          if (cls)
+          if (cls) {
             parca.push(
-              `SPA Keşfi: konteynerde nginx (${[...cls].sort((a, b) => Number(a > b) - Number(a < b)).join(', ')})`,
+              `SPA Keşfi: konteynerde nginx (${[...cls].sort((a, b) => Number(a > b) - Number(a < b)).join(', ')})`
             );
-          if (!isSpaApp(a)) parca.push('ad standardı dışı');
+          }
+          if (!isSpaApp(a)) {
+            parca.push('ad standardı dışı');
+          }
           return {
             value: a,
             label: a,
             alt: parca.join(' · '),
             group: isSpaApp(a)
               ? 'Ad standardına uyan'
-              : 'Ad standardı dışı (sunucuda kurulu ya da konteynerde nginx)',
+              : 'Ad standardı dışı (sunucuda kurulu ya da konteynerde nginx)'
           };
         });
-    },
+    }
   },
 
   // ── (namespace, uygulama) -> ROUTE ADRESI (kullanici, 2026-10-06) ────────────────────
@@ -375,28 +416,32 @@ const SOURCES = {
     params: [
       { name: 'env', label: 'Ortam alanı', required: true },
       { name: 'namespace', label: 'Namespace alanı', required: true },
-      { name: 'application', label: 'Uygulama alanı', required: true },
+      { name: 'application', label: 'Uygulama alanı', required: true }
     ],
     options: [{ name: 'tenant', label: 'Cluster grubu (tenant, ör. ark)', default: 'ark' }],
     async load({ env, namespace, application, tenant }) {
       const ns = String(namespace || '').trim();
       const app = String(application || '').trim();
-      if (!ns || !app) return [];
+      if (!ns || !app) {
+        return [];
+      }
       const { query, sql } = require('../inventory/mssql.cjs');
       const clusters = await clustersForEnv(env, tenant);
       // CLUSTER KATALOGU BOSSA BOS DONER: ortamin cluster'lari bilinmeden TUM envanteri
       // taramak, baska bir ortamin route'unu prod tanimina aday gostermek olurdu.
-      if (!clusters.length) return [];
+      if (!clusters.length) {
+        return [];
+      }
       const params = clusters.map((c, i) => ({
         name: `c${i}`,
         type: sql.NVarChar(200),
-        value: c,
+        value: c
       }));
       const ph = clusters.map((_, i) => `@c${i}`).join(', ');
       const r = await query(
         `SELECT DISTINCT cluster_name, namespace_name, route_name, route_address, termination_type
            FROM dbo.BMW_Openshift_Route_Inventory WHERE cluster_name IN (${ph})`,
-        params,
+        params
       );
       const { routesForApp } = require('../audit/nginx-app-routes.cjs');
       const { adaylar, suffixAdded, atfedilmeyen } = routesForApp(r.recordset || [], ns, app);
@@ -417,9 +462,9 @@ const SOURCES = {
           (a.how === 'name' ? '  ·  route adından eşleşti' : '') +
           (suffixAdded ? "  ·  namespace '-prod' ekiyle eşleşti" : '') +
           uyari,
-        group: adaylar.length > 1 ? 'Birden fazla route — hangisi olduğunu seçin' : undefined,
+        group: adaylar.length > 1 ? 'Birden fazla route — hangisi olduğunu seçin' : undefined
       }));
-    },
+    }
   },
 
   // Nginx sunuculari (Denetim > Nginx Envanteri, dbo.nginx_inventory; nginx_metadata job'i).
@@ -433,12 +478,16 @@ const SOURCES = {
       const { envOfHost } = require('../audit/nginx-hosts.cjs');
       const wantEnv = normEnv(env);
       const r = await query(
-        `SELECT hostname, env, location, service, services FROM dbo.nginx_inventory`,
+        `SELECT hostname, env, location, service, services FROM dbo.nginx_inventory`
       );
       // ELLE ETIKET (2026-11-12, "her yerde gecerli"): yalniz GORUNEN ad; secilen deger host adidir.
       const et = require('../audit/nginx-host-labels.cjs');
       et.degisinceHaberVer(() => {
-        for (const k of [...cache.keys()]) if (k.startsWith('nginx-hosts|')) cache.delete(k);
+        for (const k of [...cache.keys()]) {
+          if (k.startsWith('nginx-hosts|')) {
+            cache.delete(k);
+          }
+        }
       }, 'choice-sources-nginx-hosts');
       const { m: etiketler } = await et.etiketHaritasi();
       const out = [];
@@ -446,9 +495,13 @@ const SOURCES = {
         const host = String(row.hostname || '')
           .trim()
           .toUpperCase();
-        if (!host) continue;
+        if (!host) {
+          continue;
+        }
         const e = normEnv(row.env) || envOfHost(host);
-        if (wantEnv && e !== wantEnv) continue;
+        if (wantEnv && e !== wantEnv) {
+          continue;
+        }
         const e2 = etiketler.get(host);
         const svc = e2
           ? et
@@ -459,12 +512,12 @@ const SOURCES = {
         out.push({
           value: host,
           label: `${host}${svc ? '  ·  ' + svc : ''}${row.location ? '  ·  ' + row.location : ''}`,
-          group: e || 'BILINMIYOR',
+          group: e || 'BILINMIYOR'
         });
       }
       out.sort((a, b) => a.group.localeCompare(b.group) || a.value.localeCompare(b.value));
       return out;
-    },
+    }
   },
 
   // Reverse proxy servisleri (GLOMO, WEBFORMS, ...): son nginx_config_audit taramasinda
@@ -480,14 +533,14 @@ const SOURCES = {
             .map((r) =>
               String(r.service || '')
                 .trim()
-                .toUpperCase(),
+                .toUpperCase()
             )
-            .filter(Boolean),
-        ),
+            .filter(Boolean)
+        )
       ];
       svcs.sort((a, b) => Number(a > b) - Number(a < b));
       return svcs.map((s) => ({ value: s, label: s }));
-    },
+    }
   },
 
   // Mevcut location tanimlari (update/delete icin "eski" path): ortam + servis; namespace
@@ -498,7 +551,7 @@ const SOURCES = {
       { name: 'env', label: 'Ortam alanı', required: true },
       { name: 'service', label: 'Servis alanı', required: true },
       { name: 'namespace', label: 'Namespace alanı (opsiyonel daraltma)', required: false },
-      { name: 'application', label: 'Uygulama alanı (opsiyonel daraltma)', required: false },
+      { name: 'application', label: 'Uygulama alanı (opsiyonel daraltma)', required: false }
     ],
     async load({ env, service, namespace, application }) {
       const rows = await nginxAuditRows(env, service);
@@ -507,16 +560,24 @@ const SOURCES = {
       const byPath = new Map();
       for (const r of rows) {
         const path = String(r.location_path || '').trim();
-        if (!path) continue;
-        if (ns && String(r.namespace || '').trim() !== ns) continue;
-        if (app && String(r.application || '').trim() !== app) continue;
+        if (!path) {
+          continue;
+        }
+        if (ns && String(r.namespace || '').trim() !== ns) {
+          continue;
+        }
+        if (app && String(r.application || '').trim() !== app) {
+          continue;
+        }
         const who = [r.application, r.namespace].filter(Boolean).join(' / ');
-        if (!byPath.has(path)) byPath.set(path, who);
+        if (!byPath.has(path)) {
+          byPath.set(path, who);
+        }
       }
       return [...byPath.entries()]
         .sort((a, b) => a[0].localeCompare(b[0]))
         .map(([path, who]) => ({ value: path, label: who ? `${path}  —  ${who}` : path }));
-    },
+    }
   },
 
   // Denetim > Nginx API envanteri: dbo.NginxRateLimitInventory (nginx_ratelimit_inventory
@@ -533,36 +594,48 @@ const SOURCES = {
       const { query, sql } = require('../inventory/mssql.cjs');
       const { envOfHost } = require('../audit/nginx-hosts.cjs');
       const wantEnv = normEnv(env);
-      if (!wantEnv) return [];
+      if (!wantEnv) {
+        return [];
+      }
       const dateRes = await query(
-        `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.NginxRateLimitInventory`,
+        `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.NginxRateLimitInventory`
       );
       const d = dateRes.recordset?.[0]?.d;
-      if (!d) return [];
+      if (!d) {
+        return [];
+      }
       const r = await query(
         `SELECT DISTINCT host, config_file, api_location
            FROM dbo.NginxRateLimitInventory
           WHERE scan_date = @d`,
-        [{ name: 'd', type: sql.NVarChar(10), value: d }],
+        [{ name: 'd', type: sql.NVarChar(10), value: d }]
       );
       const locs = new Set();
       const confs = new Set();
       for (const row of r.recordset || []) {
-        if (envOfHost(row.host) !== wantEnv) continue;
+        if (envOfHost(row.host) !== wantEnv) {
+          continue;
+        }
         const loc = String(row.api_location || '').trim();
         const conf = String(row.config_file || '')
           .trim()
           .replace(/\.conf$/i, '');
-        if (loc) locs.add(loc);
-        if (conf) confs.add(conf);
+        if (loc) {
+          locs.add(loc);
+        }
+        if (conf) {
+          confs.add(conf);
+        }
       }
       const out = [];
-      for (const v of [...locs].sort((a, b) => Number(a > b) - Number(a < b)))
+      for (const v of [...locs].sort((a, b) => Number(a > b) - Number(a < b))) {
         out.push({ value: v, label: v, group: 'API yolu' });
-      for (const v of [...confs].sort((a, b) => Number(a > b) - Number(a < b)))
+      }
+      for (const v of [...confs].sort((a, b) => Number(a > b) - Number(a < b))) {
         out.push({ value: v, label: v, group: 'Konfigürasyon dosyası' });
+      }
       return out;
-    },
+    }
   },
 
   // ── API GENERATOR > RATE LIMIT: SECILEBILIR API LISTESI (kullanici, 2026-10-22) ─────────────
@@ -594,13 +667,13 @@ const SOURCES = {
         name: 'channel',
         label:
           'Kanal alanı (mblcustomers/customers/mcustomers; production rate limit için zorunlu)',
-        required: false,
+        required: false
       },
       {
         name: 'islem',
         label: 'İşlem alanı (op_selection; read ise kanal zorunlu değil)',
-        required: false,
-      },
+        required: false
+      }
     ],
     async load({ env, site, channel, islem }) {
       // Yalniz dogrulama: prod'da rate limit icin kanal kumesi zorunlu (bilinmiyorsa 400).
@@ -608,23 +681,27 @@ const SOURCES = {
       const { query, sql } = require('../inventory/mssql.cjs');
       const { apiGeneratorHosts } = require('../audit/nginx-api-kumeleri.cjs');
       const hosts = new Set(apiGeneratorHosts(env, site, channel));
-      if (!hosts.size) return [];
+      if (!hosts.size) {
+        return [];
+      }
       // Kok yol zone adindan cikarilir (kokYolu); ip_zone / server_zone yeni yukleyiciyle gelir, eski
       // kurulumda yoksa sorgu patlamasin diye once varliklari sorulur.
       const dateRes = await query(
         `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d,
                 COL_LENGTH('dbo.NginxRateLimitInventory', 'ip_zone') AS iz,
                 COL_LENGTH('dbo.NginxRateLimitInventory', 'server_zone') AS sz
-           FROM dbo.NginxRateLimitInventory`,
+           FROM dbo.NginxRateLimitInventory`
       );
       const m = dateRes.recordset?.[0] || {};
-      if (!m.d) return [];
+      if (!m.d) {
+        return [];
+      }
       const kol = m.iz != null && m.sz != null ? ', ip_zone, server_zone' : '';
       const r = await query(
         `SELECT host, config_file, api_location${kol}
            FROM dbo.NginxRateLimitInventory
           WHERE scan_date = @d`,
-        [{ name: 'd', type: sql.NVarChar(10), value: m.d }],
+        [{ name: 'd', type: sql.NVarChar(10), value: m.d }]
       );
       return apiGatewayConfChoices(r.recordset || [], hosts);
     },
@@ -643,7 +720,7 @@ const SOURCES = {
         `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d,
                 COL_LENGTH('dbo.NginxRateLimitInventory', 'ip_zone') AS iz,
                 COL_LENGTH('dbo.NginxRateLimitInventory', 'server_zone') AS sz
-           FROM dbo.NginxRateLimitInventory`,
+           FROM dbo.NginxRateLimitInventory`
       );
       const m = meta.recordset?.[0] || {};
       const zoneVar = m.iz != null && m.sz != null;
@@ -651,9 +728,11 @@ const SOURCES = {
         kume: kume ? kume.key : '',
         taramaTarihi: m.d || '',
         zoneVar,
-        mod: saltOkuma(islem) ? 'bilgi' : 'degisiklik',
+        mod: saltOkuma(islem) ? 'bilgi' : 'degisiklik'
       };
-      if (!m.d || !hosts.size) return apiGatewayConfDetay([], hosts, conf, opts);
+      if (!m.d || !hosts.size) {
+        return apiGatewayConfDetay([], hosts, conf, opts);
+      }
       const kol = zoneVar ? ', ip_zone, server_zone' : '';
       const d = [{ name: 'd', type: sql.NVarChar(10), value: m.d }];
       const kendi = await query(
@@ -663,12 +742,14 @@ const SOURCES = {
         [
           ...d,
           { name: 'c1', type: sql.NVarChar(255), value: conf },
-          { name: 'c2', type: sql.NVarChar(255), value: `${conf}.conf` },
-        ],
+          { name: 'c2', type: sql.NVarChar(255), value: `${conf}.conf` }
+        ]
       );
       const rows = (kendi.recordset || []).slice();
       const zonelar = zoneVar ? confZonelari(rows, hosts, conf) : [];
-      if (zonelar.length > ZONE_SORGU_SINIRI) opts.zoneKirpildi = true;
+      if (zonelar.length > ZONE_SORGU_SINIRI) {
+        opts.zoneKirpildi = true;
+      }
       if (zonelar.length && !opts.zoneKirpildi) {
         const zp = zonelar.map((z, i) => ({ name: `z${i}`, type: sql.NVarChar(512), value: z }));
         const ad = zp.map((p) => `@${p.name}`).join(', ');
@@ -676,13 +757,13 @@ const SOURCES = {
           `SELECT host, config_file, api_location, ip_rate_limit, server_rate_limit, ip_zone, server_zone
              FROM dbo.NginxRateLimitInventory
             WHERE scan_date = @d AND (ip_zone IN (${ad}) OR server_zone IN (${ad}))`,
-          [...d, ...zp],
+          [...d, ...zp]
         );
         rows.push(...(ortak.recordset || []));
       }
       return apiGatewayConfDetay(rows, hosts, conf, opts);
-    },
-  },
+    }
+  }
 };
 
 // Production'da API listesi ve ayrinti KANALIN sunucu kumesine gore gelir: api_generator'in
@@ -694,20 +775,26 @@ const SOURCES = {
 const saltOkuma = (islem) => T(islem).toLowerCase() === 'read';
 
 function apiGatewayKumesi(env, channel, islem) {
-  if (normEnv(env) !== 'PROD') return null;
+  if (normEnv(env) !== 'PROD') {
+    return null;
+  }
   const { API_CLUSTERS, apiCluster } = require('../audit/nginx-api-kumeleri.cjs');
   const kume = apiCluster(channel);
-  if (kume) return kume;
-  if (saltOkuma(islem)) return null;
+  if (kume) {
+    return kume;
+  }
+  if (saltOkuma(islem)) {
+    return null;
+  }
   const ad = String(channel || '').trim();
   const gecerli = API_CLUSTERS.map((k) => k.key).join(' / ');
   throw Object.assign(
     new Error(
       ad
         ? `Kanal "${ad}" için production sunucu kümesi tanımlı değil (geçerli: ${gecerli}); iş de bu kanalla çalışmaz.`
-        : `Production'da liste kanalın sunucu kümesinden gelir — önce Kanal alanını doldurun (${gecerli}).`,
+        : `Production'da liste kanalın sunucu kümesinden gelir — önce Kanal alanını doldurun (${gecerli}).`
     ),
-    { status: 400 },
+    { status: 400 }
   );
 }
 
@@ -737,17 +824,28 @@ function apiGatewayConfChoices(rows, hosts) {
     const host = String(row.host || '')
       .trim()
       .toUpperCase();
-    if (!hosts.has(host)) continue;
+    if (!hosts.has(host)) {
+      continue;
+    }
     const conf = String(row.config_file || '')
       .trim()
       .replace(/\.conf$/i, '');
-    if (!conf || !API_GENERATOR_GRANTED_DOMAINS.some((g) => conf.includes(g))) continue;
-    if (!byConf.has(conf)) byConf.set(conf, { locs: new Set(), zonlar: new Set() });
+    if (!conf || !API_GENERATOR_GRANTED_DOMAINS.some((g) => conf.includes(g))) {
+      continue;
+    }
+    if (!byConf.has(conf)) {
+      byConf.set(conf, { locs: new Set(), zonlar: new Set() });
+    }
     const c = byConf.get(conf);
     const yol = String(row.api_location || '').trim();
-    if (yol && !yol.startsWith('@')) c.locs.add(yol);
-    for (const z of [row.ip_zone, row.server_zone])
-      if (String(z || '').trim()) c.zonlar.add(String(z).trim());
+    if (yol && !yol.startsWith('@')) {
+      c.locs.add(yol);
+    }
+    for (const z of [row.ip_zone, row.server_zone]) {
+      if (String(z || '').trim()) {
+        c.zonlar.add(String(z).trim());
+      }
+    }
   }
   // Iki satir (kullanici, 2026-10-22: "<API adi> ile <Kok Yol> alt alta ve farkli renklerle"): label = ad,
   // alt = kok yol. Arama ikisinde de yapilir.
@@ -784,7 +882,9 @@ function kokYolu(locs, zonlar) {
   const say = new Map();
   for (const z of zonlar || []) {
     const m = /^(.*)_(?:rate|location)_limit$/.exec(String(z || '').trim());
-    if (!m?.[1].includes('/')) continue;
+    if (!m?.[1].includes('/')) {
+      continue;
+    }
     const govde = m[1].startsWith('/') ? m[1] : `/${m[1]}`;
     say.set(govde, (say.get(govde) || 0) + 1);
   }
@@ -801,14 +901,21 @@ function kokYolu(locs, zonlar) {
     const yalin = govde.replace(/(?<!\/)\/+$/, '');
     return yollar.find((y) => y === `${yalin}/`) || yollar.find((y) => y === yalin) || yalin;
   }
-  if (!yollar.length) return '';
-  if (yollar.length === 1) return yollar[0];
+  if (!yollar.length) {
+    return '';
+  }
+  if (yollar.length === 1) {
+    return yollar[0];
+  }
   const parcalar = yollar.map((y) => y.split('/'));
   const ortak = [];
   for (let i = 0; i < Math.min(...parcalar.map((p) => p.length)); i += 1) {
     const p = parcalar[0][i];
-    if (parcalar.every((q) => q[i] === p)) ortak.push(p);
-    else break;
+    if (parcalar.every((q) => q[i] === p)) {
+      ortak.push(p);
+    } else {
+      break;
+    }
   }
   const onek = ortak.join('/');
   if (onek.replaceAll('/', '')) {
@@ -826,9 +933,15 @@ function confZonelari(rows, hosts, conf) {
   const hedef = T(conf).toLowerCase();
   const out = new Set();
   for (const r of rows || []) {
-    if (!hosts.has(T(r.host).toUpperCase()) || confAdi(r).toLowerCase() !== hedef) continue;
-    if (T(r.ip_zone)) out.add(T(r.ip_zone));
-    if (T(r.server_zone)) out.add(T(r.server_zone));
+    if (!hosts.has(T(r.host).toUpperCase()) || confAdi(r).toLowerCase() !== hedef) {
+      continue;
+    }
+    if (T(r.ip_zone)) {
+      out.add(T(r.ip_zone));
+    }
+    if (T(r.server_zone)) {
+      out.add(T(r.server_zone));
+    }
   }
   return [...out].sort((a, b) => Number(a > b) - Number(a < b));
 }
@@ -858,8 +971,12 @@ function apiGatewayConfDetay(rows, hosts, conf, opts = {}) {
   const ipZ = new Map(); // host -> Set(zone)
   const locZ = new Map();
   const ekle = (m, h, z) => {
-    if (!z) return;
-    if (!m.has(h)) m.set(h, new Set());
+    if (!z) {
+      return;
+    }
+    if (!m.has(h)) {
+      m.set(h, new Set());
+    }
     m.get(h).add(z);
   };
   const varMi = (m, h, z) => !!z && m.has(h) && m.get(h).has(z);
@@ -873,14 +990,18 @@ function apiGatewayConfDetay(rows, hosts, conf, opts = {}) {
   // birikimler Set / OR oldugu icin tekrar sayilmaz.
   const uc = new Map();
   for (const r of icinde) {
-    if (T(r.api_location).startsWith('@')) continue;
+    if (T(r.api_location).startsWith('@')) {
+      continue;
+    }
     const h = T(r.host).toUpperCase();
     const kendi = kendiMi(r);
     const ipEt = zoneBilgisi ? varMi(ipZ, h, T(r.ip_zone)) : kendi && !!T(r.ip_rate_limit);
     const locEt = zoneBilgisi
       ? varMi(locZ, h, T(r.server_zone))
       : kendi && !!T(r.server_rate_limit);
-    if (!kendi && !ipEt && !locEt) continue;
+    if (!kendi && !ipEt && !locEt) {
+      continue;
+    }
     const c = confAdi(r);
     const anahtar = `${c.toLowerCase()} ${T(r.api_location)}`;
     if (!uc.has(anahtar)) {
@@ -894,15 +1015,23 @@ function apiGatewayConfDetay(rows, hosts, conf, opts = {}) {
         ipEt: false,
         locEt: false,
         ipZone: new Set(),
-        locZone: new Set(),
+        locZone: new Set()
       });
     }
     const e = uc.get(anahtar);
     e.hosts.add(T(r.host).toUpperCase());
-    if (T(r.ip_rate_limit)) e.ip.add(T(r.ip_rate_limit));
-    if (T(r.server_rate_limit)) e.loc.add(T(r.server_rate_limit));
-    if (zoneBilgisi && T(r.ip_zone)) e.ipZone.add(T(r.ip_zone));
-    if (zoneBilgisi && T(r.server_zone)) e.locZone.add(T(r.server_zone));
+    if (T(r.ip_rate_limit)) {
+      e.ip.add(T(r.ip_rate_limit));
+    }
+    if (T(r.server_rate_limit)) {
+      e.loc.add(T(r.server_rate_limit));
+    }
+    if (zoneBilgisi && T(r.ip_zone)) {
+      e.ipZone.add(T(r.ip_zone));
+    }
+    if (zoneBilgisi && T(r.server_zone)) {
+      e.locZone.add(T(r.server_zone));
+    }
     e.ipEt = e.ipEt || ipEt;
     e.locEt = e.locEt || locEt;
   }
@@ -935,14 +1064,14 @@ function apiGatewayConfDetay(rows, hosts, conf, opts = {}) {
       locFarkli: e.loc.size > 1,
       ipZone: deger(e.ipZone),
       locZone: deger(e.locZone),
-      etkiler: { ip: e.ipEt, location: e.locEt },
+      etkiler: { ip: e.ipEt, location: e.locEt }
     }))
     .sort(
       (a, b) =>
         Number(a.baskaConf) - Number(b.baskaConf) ||
         Number(b.kok) - Number(a.kok) ||
         a.conf.localeCompare(b.conf) ||
-        a.yol.localeCompare(b.yol),
+        a.yol.localeCompare(b.yol)
     );
   return {
     conf: T(conf),
@@ -954,16 +1083,16 @@ function apiGatewayConfDetay(rows, hosts, conf, opts = {}) {
     zoneKirpildi: !!opts.zoneKirpildi,
     zonelar: {
       ip: [...new Set([...ipZ.values()].flatMap((s) => [...s]))].sort(
-        (a, b) => Number(a > b) - Number(a < b),
+        (a, b) => Number(a > b) - Number(a < b)
       ),
       location: [...new Set([...locZ.values()].flatMap((s) => [...s]))].sort(
-        (a, b) => Number(a > b) - Number(a < b),
-      ),
+        (a, b) => Number(a > b) - Number(a < b)
+      )
     },
     // 'degisiklik' (rate_limit_change) | 'bilgi' (read: hicbir sey degismez, panel dili buna gore)
     mod: opts.mod === 'bilgi' ? 'bilgi' : 'degisiklik',
     etkilenen: uclar.filter((u) => u.etkiler.ip || u.etkiler.location).length,
-    uclar,
+    uclar
   };
 }
 
@@ -972,7 +1101,7 @@ function listSources() {
     name,
     label: s.label,
     params: s.params,
-    options: s.options || [],
+    options: s.options || []
   }));
 }
 
@@ -989,7 +1118,9 @@ async function loadChoices(sourceName, params) {
   const p = {};
   for (const def of src.params) {
     const v = String(params?.[def.name] ?? '').trim();
-    if (def.required && !v) return [];
+    if (def.required && !v) {
+      return [];
+    }
     p[def.name] = v;
   }
   // Sabit secenekler: istekte varsa o, yoksa kaynak varsayilani.
@@ -1000,7 +1131,9 @@ async function loadChoices(sourceName, params) {
   const key = cacheKey(sourceName, p);
   const hit = cache.get(key);
   if (hit) {
-    if (Date.now() - hit.at < CACHE_TTL_MS) return hit.choices;
+    if (Date.now() - hit.at < CACHE_TTL_MS) {
+      return hit.choices;
+    }
     // SURESI DOLAN GIRIS SILINIR. Eskiden yalnizca "taze degil" deyip geciliyor
     // ve giris sonsuza dek heap'te kaliyordu: TTL bellegi degil, yalnizca
     // tazeligi koruyordu.
@@ -1011,7 +1144,9 @@ async function loadChoices(sourceName, params) {
   // `Map.set` mevcut anahtarin sirasini degistirmez ve sicak bir giris haksiz
   // yere "en eski" sayilirdi.
   cache.delete(key);
-  while (cache.size >= CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value);
+  while (cache.size >= CACHE_MAX_ENTRIES) {
+    cache.delete(cache.keys().next().value);
+  }
   cache.set(key, { at: Date.now(), choices });
   return choices;
 }
@@ -1031,32 +1166,39 @@ async function loadChoiceDetails(sourceName, params, value) {
   const src = getSource(sourceName);
   if (!src || typeof src.details !== 'function') {
     throw Object.assign(new Error(`Bu seçenek kaynağının ayrıntı görünümü yok: ${sourceName}`), {
-      status: 404,
+      status: 404
     });
   }
   const secilen = String(value ?? '').trim();
-  if (!secilen) throw Object.assign(new Error('Ayrıntı için bir seçim gerekli.'), { status: 400 });
+  if (!secilen) {
+    throw Object.assign(new Error('Ayrıntı için bir seçim gerekli.'), { status: 400 });
+  }
   const liste = await loadChoices(sourceName, params);
   if (!liste.some((c) => c.value === secilen)) {
     throw Object.assign(new Error(`"${secilen}" bu listede yok; ayrıntı gösterilemez.`), {
-      status: 404,
+      status: 404
     });
   }
   const p = {};
-  for (const def of src.params) p[def.name] = String(params?.[def.name] ?? '').trim();
+  for (const def of src.params) {
+    p[def.name] = String(params?.[def.name] ?? '').trim();
+  }
   for (const def of src.options || []) {
     p[def.name] = String(params?.[def.name] ?? '').trim() || String(def.default ?? '');
   }
   const key = `${cacheKey(sourceName, p)}|${secilen}`;
   const varolan = detailCache.get(key);
   if (varolan) {
-    if (Date.now() - varolan.at < DETAIL_TTL_MS) return varolan.detay;
+    if (Date.now() - varolan.at < DETAIL_TTL_MS) {
+      return varolan.detay;
+    }
     detailCache.delete(key);
   }
   const detay = await src.details(p, secilen);
   detailCache.delete(key);
-  while (detailCache.size >= DETAIL_MAX_ENTRIES)
+  while (detailCache.size >= DETAIL_MAX_ENTRIES) {
     detailCache.delete(detailCache.keys().next().value);
+  }
   detailCache.set(key, { at: Date.now(), detay });
   return detay;
 }
@@ -1073,7 +1215,9 @@ function paramsFromValues(choicesSource, values) {
   }
   // Sabit secenekler (admin ekraninda girilen; or. tenant=ark) parametrelere eklenir.
   for (const [k, v] of Object.entries(choicesSource?.options || {})) {
-    if (String(v ?? '').trim()) out[k] = String(v).trim();
+    if (String(v ?? '').trim()) {
+      out[k] = String(v).trim();
+    }
   }
   return out;
 }
@@ -1083,7 +1227,9 @@ function paramsFromValues(choicesSource, values) {
  * cevap vermezse {status:503} (fail-closed). Bos choicesSource -> dogrulama yok.
  */
 async function assertValueInSource(choicesSource, value, values, label) {
-  if (!choicesSource?.source) return;
+  if (!choicesSource?.source) {
+    return;
+  }
   let choices;
   try {
     choices = await loadChoices(choicesSource.source, paramsFromValues(choicesSource, values));
@@ -1094,31 +1240,37 @@ async function assertValueInSource(choicesSource, value, values, label) {
     }
     throw Object.assign(
       new Error(
-        `${label}: seçenek listesi doğrulanamadı (${e.message}). İş başlatılmadı — biraz sonra tekrar deneyin.`,
+        `${label}: seçenek listesi doğrulanamadı (${e.message}). İş başlatılmadı — biraz sonra tekrar deneyin.`
       ),
-      { status: e.status === 404 ? 500 : 503 },
+      { status: e.status === 404 ? 500 : 503 }
     );
   }
   if (!choices.some((c) => c.value === value)) {
     throw Object.assign(
       new Error(
         `Geçersiz seçim (${label}): "${value}" envanter listesinde yok. Listeden seçin; ` +
-          `değer envantere yeni girdiyse bir sonraki taramayı bekleyin.`,
+          `değer envantere yeni girdiyse bir sonraki taramayı bekleyin.`
       ),
-      { status: 400 },
+      { status: 400 }
     );
   }
 }
 
 /** Kayit zamani dogrulamasi: kaynak var mi, zorunlu parametreleri bir alana bagli mi. */
 function validateChoicesSource(choicesSource, knownFieldNames) {
-  if (!choicesSource) return null;
+  if (!choicesSource) {
+    return null;
+  }
   const src = getSource(choicesSource.source);
-  if (!src) return `Bilinmeyen seçenek kaynağı: "${choicesSource.source}"`;
+  if (!src) {
+    return `Bilinmeyen seçenek kaynağı: "${choicesSource.source}"`;
+  }
   const map = choicesSource.params || {};
   for (const def of src.params) {
     const fieldName = String(map[def.name] || '').trim();
-    if (def.required && !fieldName) return `"${def.label}" için bir form alanı seçilmemiş.`;
+    if (def.required && !fieldName) {
+      return `"${def.label}" için bir form alanı seçilmemiş.`;
+    }
     if (fieldName && !knownFieldNames.includes(fieldName)) {
       return `Seçenek kaynağı tanımsız bir alana bağlı: "${fieldName}"`;
     }
@@ -1149,5 +1301,5 @@ module.exports = {
   assertValueInSource,
   validateChoicesSource,
   normEnv,
-  clearCache,
+  clearCache
 };

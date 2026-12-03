@@ -11,7 +11,9 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 
 for (const k of Object.keys(process.env)) {
-  if (/^AWX_/.test(k) || /^(HTTPS?_PROXY|https?_proxy)$/.test(k)) delete process.env[k];
+  if (/^AWX_/.test(k) || /^(HTTPS?_PROXY|https?_proxy)$/.test(k)) {
+    delete process.env[k];
+  }
 }
 
 const awx = { srv: null, istekler: [], cevap: (_req) => ({ durum: 404, govde: {} }) };
@@ -47,18 +49,18 @@ test('RE1 listTemplateJobsOnServer', async () => {
               { id: 901, status: 'successful', finished: '2026-11-05T10:00:00Z' },
               { id: 'x', status: 'successful' },
               null,
-              { id: 900, status: 'failed' },
-            ],
-          },
+              { id: 900, status: 'failed' }
+            ]
+          }
         }
       : { durum: 404, govde: { detail: 'yok' } };
   const r = await runner().listTemplateJobsOnServer(1, 4242, {
     finishedAfter: '2026-10-29T12:00:00.000Z',
-    pageSize: 50,
+    pageSize: 50
   });
   assert.deepEqual(r, [
     { id: 901, status: 'successful', finished: '2026-11-05T10:00:00Z' },
-    { id: 900, status: 'failed', finished: null },
+    { id: 900, status: 'failed', finished: null }
   ]);
   const son = awx.istekler.at(-1);
   assert.equal(son.method, 'GET');
@@ -79,7 +81,7 @@ test('RE1 listTemplateJobsOnServer', async () => {
     await runner().listTemplateJobsOnServer(1, 4242);
     assert.ok(
       awx.istekler.at(-1).url.startsWith('/api/controller/v2/job_templates/4242/jobs/?'),
-      awx.istekler.at(-1).url,
+      awx.istekler.at(-1).url
     );
   } finally {
     delete process.env.AWX_1_API_BASE;

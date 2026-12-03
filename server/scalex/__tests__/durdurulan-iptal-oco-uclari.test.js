@@ -21,21 +21,23 @@ const DB = { sahip: 'ornekkisi', islem: true, yazim: [] };
 sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
-    if (s.startsWith('SELECT TOP 1 username FROM ansible_job_history'))
+    if (s.startsWith('SELECT TOP 1 username FROM ansible_job_history')) {
       return { rows: DB.sahip ? [{ username: DB.sahip }] : [] };
-    if (s.startsWith('SELECT TOP 1 id FROM scalex_operations'))
+    }
+    if (s.startsWith('SELECT TOP 1 id FROM scalex_operations')) {
       return { rows: DB.islem ? [{ id: 4 }] : [] };
+    }
     if (s.startsWith('UPDATE scalex_operations')) {
       DB.yazim.push({ s, params });
       return { rows: [], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 const denetim = [];
 sahte('audit/index.cjs', {
   auditPortal: (req, olay, ek) =>
-    denetim.push({ olay, detay: ek?.detail ? JSON.parse(ek.detail) : null }),
+    denetim.push({ olay, detay: ek?.detail ? JSON.parse(ek.detail) : null })
 });
 sahte('auth/index.cjs', { requireAuth: (req, res, next) => next() });
 sahte('auth/visibility.cjs', { requireVisiblePrefix: () => (req, res, next) => next() });
@@ -48,7 +50,7 @@ sahte('ansible/runner.cjs', {
     return { canceled: true, alreadyTerminal: false };
   },
   getServers: () => [],
-  getServerById: () => null,
+  getServerById: () => null
 });
 
 const state = require('../state.cjs');
@@ -66,8 +68,8 @@ before(async () => {
       user: {
         username: req.headers['x-kim'] || 'ornekkisi',
         role: req.headers['x-rol'] || 'User',
-        groups: [],
-      },
+        groups: []
+      }
     };
     next();
   });
@@ -94,9 +96,9 @@ async function istek(yol, { method = 'GET', body, rol = 'User', kim } = {}) {
     headers: {
       'x-rol': rol,
       ...(kim ? { 'x-kim': kim } : {}),
-      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(body ? { 'content-type': 'application/json' } : {})
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? JSON.stringify(body) : undefined
   });
   return { status: r.status, body: await r.json() };
 }
@@ -110,34 +112,34 @@ const ayna = (app, ek = {}) => ({
   previousReplicas: 2,
   phase: 'stopped',
   stoppedBy: 'ornekkisi',
-  ...ek,
+  ...ek
 });
 
 test('DO1 /stopped: kapsamli ve genel okuma, suzgec sayilari', async (t) => {
   const kapsamli = t.mock.method(state, 'listMirror', async () => [
     ayna('a'),
     ayna('b'),
-    ayna('c'),
+    ayna('c')
   ]);
   const genel = t.mock.method(state, 'listMirrorAll', async () =>
-    Object.assign([ayna('a'), ayna('b'), ayna('c')], { truncated: true }),
+    Object.assign([ayna('a'), ayna('b'), ayna('c')], { truncated: true })
   );
   t.mock.method(katalog, 'filterStoppedForUser', async (rows) =>
-    rows.filter((r) => r.appName !== 'c'),
+    rows.filter((r) => r.appName !== 'c')
   );
   t.mock.method(katalog, 'filterStoppedByOwnership', (rows) =>
-    rows.filter((r) => r.appName !== 'b'),
+    rows.filter((r) => r.appName !== 'b')
   );
   let r = await istek('/stopped?env=prod&tenant=kart&cluster=c1');
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(kapsamli.mock.calls[0].arguments[0], {
     env: 'prod',
     tenant: 'kart',
-    clusterName: 'c1',
+    clusterName: 'c1'
   });
   assert.deepEqual(
     r.body.items.map((x) => x.appName),
-    ['a'],
+    ['a']
   );
   assert.deepEqual([r.body.hiddenCount, r.body.hiddenByOwnership, r.body.truncated], [2, 1, false]);
   assert.equal(denetim.length, 0, 'kapsamli okuma genel okuma diye denetime yazildi');
@@ -146,7 +148,7 @@ test('DO1 /stopped: kapsamli ve genel okuma, suzgec sayilari', async (t) => {
   assert.equal(r.body.truncated, true);
   assert.deepEqual(denetim.at(-1), {
     olay: 'scalex_stopped_global',
-    detay: { rows: 3, truncated: true },
+    detay: { rows: 3, truncated: true }
   });
 });
 
@@ -177,7 +179,7 @@ test('DO3 /oco-schedules/:id/update: denetimler, yeni OCO penceresi, yalniz bekl
     status: 'SCHEDULED',
     ownerGroups: [],
     pendingLaunch: { templateName: 'ScaleX', extraVars: { env: 'prod' } },
-    ...ek,
+    ...ek
   });
   const al = t.mock.method(ocoStore, 'get', async () => null);
   const guncelle = t.mock.method(ocoStore, 'update', async (id, yama) => ({ ...kayit(), ...yama }));
@@ -185,7 +187,7 @@ test('DO3 /oco-schedules/:id/update: denetimler, yeni OCO penceresi, yalniz bekl
   let r = await istek(yol, { method: 'POST', body: {} });
   assert.equal(r.body.upstreamStatus, 404);
   al.mock.mockImplementation(async () =>
-    kayit({ pendingLaunch: { templateName: 'Self Service' } }),
+    kayit({ pendingLaunch: { templateName: 'Self Service' } })
   );
   r = await istek(yol, { method: 'POST', body: {} });
   assert.equal(r.body.upstreamStatus, 404, 'ScaleX disi kayit gorundu');
@@ -209,21 +211,21 @@ test('DO3 /oco-schedules/:id/update: denetimler, yeni OCO penceresi, yalniz bekl
   const pencere = (bas, son) => ({
     payload: {
       GetChangeOrderByWfInstanceIdResult: {
-        Result: { PlannedStartDate: tarih(bas), PlannedEndDate: tarih(son) },
-      },
+        Result: { PlannedStartDate: tarih(bas), PlannedEndDate: tarih(son) }
+      }
     },
-    result: { Subject: 'Yeni kesinti' },
+    result: { Subject: 'Yeni kesinti' }
   });
   const simdi = Date.now();
   ocoClient.getChangeOrder.mock.mockImplementation(async () =>
-    pencere(simdi - 5 * 3600e3, simdi - 4 * 3600e3),
+    pencere(simdi - 5 * 3600e3, simdi - 4 * 3600e3)
   );
   r = await istek(yol, { method: 'POST', body: { ocoNumber: '22509999' } });
   assert.equal(r.body.ocoExpired, true);
   assert.equal(guncelle.mock.callCount(), 0, 'kapanmis pencereyle guncellendi');
 
   ocoClient.getChangeOrder.mock.mockImplementation(async () =>
-    pencere(simdi + 3600e3, simdi + 5 * 3600e3),
+    pencere(simdi + 3600e3, simdi + 5 * 3600e3)
   );
   r = await istek(yol, { method: 'POST', body: { ocoNumber: '22509999' } });
   assert.equal(r.status, 200, JSON.stringify(r.body));

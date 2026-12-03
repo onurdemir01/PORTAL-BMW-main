@@ -27,8 +27,8 @@ const DISC = fs.readFileSync(path.join(__dirname, '..', 'discover.cjs'), 'utf8')
 const TAB = flatten(
   fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'server_hub', 'RetirementTab.tsx'),
-    'utf8',
-  ),
+    'utf8'
+  )
 );
 
 test('TR1 ACTIVE -> trafik VAR, sayilar hc HARIC', () => {
@@ -39,7 +39,7 @@ test('TR1 ACTIVE -> trafik VAR, sayilar hc HARIC', () => {
     req_7d: 340,
     hc_24h: 2880,
     sampled: 0,
-    scan_date: '2026-10-07',
+    scan_date: '2026-10-07'
   });
   assert.equal(r.durum, 'var');
   assert.equal(r.req7, 340);
@@ -54,7 +54,7 @@ test('TR2 NO_RECENT_TRAFFIC -> trafik YOK (olculdu)', () => {
     traffic_reason: 'OK',
     req_24h: 0,
     req_7d: 0,
-    hc_24h: 2880,
+    hc_24h: 2880
   });
   assert.equal(r.durum, 'yok');
   assert.equal(r.req7, 0);
@@ -69,14 +69,14 @@ test('TR3 OLCULMEMIS durumlar "yok" SAYILMAZ', () => {
     'DZDO_DENIED',
     'EMPTY_LOG',
     'NO_TIMESTAMP',
-    '',
+    ''
   ]) {
     const r = trafikSinifi({
       traffic_state: st,
       traffic_reason: 'LOCATION_LOG',
       req_24h: -1,
       req_7d: -1,
-      hc_24h: -1,
+      hc_24h: -1
     });
     assert.equal(r.durum, 'olculemedi', `${st} durumu "${r.durum}" sayildi`);
     assert.ok(r.sebep, `${st} icin sebep yazilmamis`);
@@ -106,7 +106,7 @@ test('TR6 sampled=1 ALT SINIR olarak isaretlenir', () => {
     req_7d: 50,
     req_24h: 5,
     hc_24h: 100,
-    sampled: 1,
+    sampled: 1
   });
   assert.equal(r.sampled, true);
   assert.match(TAB, /tr\.sampled \? 'en az ' : ''/, 'ekran alt siniri belirtmiyor');
@@ -124,7 +124,7 @@ test('TR7 kesif ve ekran: sorgu en yeni taramadan, onay ZORUNLU', () => {
   assert.match(
     vqSon,
     /JOIN \(SELECT host, MAX\(scan_date\) AS d FROM dbo\.Server_Hub_Hosts GROUP BY host\) m\s*\n?\s*ON m\.host = v\.host AND m\.d = v\.scan_date/,
-    'vhost sorgusunda en yeni tarama suzgeci yok - eski taramanin trafigi "hala istek var" dedirtir',
+    'vhost sorgusunda en yeni tarama suzgeci yok - eski taramanin trafigi "hala istek var" dedirtir'
   );
   // Tablo okunamazsa HER vhost olculemedi olur - "yok" DEGIL
   assert.match(DISC, /trafikError = String/, 'okunamayan tablo bildirilmiyor');
@@ -132,7 +132,7 @@ test('TR7 kesif ve ekran: sorgu en yeni taramadan, onay ZORUNLU', () => {
   assert.match(
     DISC,
     esnek(/server_name \|\| ''\)\.trim\(\)\.toLowerCase\(\)/),
-    'vhost anahtari kasaya duyarli',
+    'vhost anahtari kasaya duyarli'
   );
   // Ozet uc kovayi AYRI tutar
   assert.match(DISC, /olculemedi: tumWeb\.filter/, 'ozet olculemedi kovasi tutmuyor');
@@ -141,19 +141,19 @@ test('TR7 kesif ve ekran: sorgu en yeni taramadan, onay ZORUNLU', () => {
   assert.match(
     TAB,
     /if \(trafikli\.length && !trafikOnay\)/,
-    'onay kutusu kayit acmayi engellemiyor',
+    'onay kutusu kayit acmayi engellemiyor'
   );
   assert.match(TAB, /devam etmek istiyorum/, 'onay metni yok');
   assert.match(
     TAB,
     /bu “istek yok” DEMEK DEĞİL/,
-    'olculemedi uyarisi "istek yok" ile karistirilabilir',
+    'olculemedi uyarisi "istek yok" ile karistirilabilir'
   );
   // Yalniz SECILI hedefler sayilir
   assert.match(
     TAB,
     /const trafikli = selected\.flatMap/,
-    'trafik tum hedeflerden sayiliyor (secili olmayan dahil)',
+    'trafik tum hedeflerden sayiliyor (secili olmayan dahil)'
   );
 });
 
@@ -167,7 +167,7 @@ test('TR8 yalniz tekrar eden istek (scan_ver 2.6): durum var KALIR, tekrar ozeti
       hc_24h: 0,
       repeat_7d: 2016,
       repeat_uris: 'GET /app/status 1008 2ip | HEAD /app/status 1008 1ip',
-      ...ek,
+      ...ek
     });
   const r = v({});
   assert.equal(r.durum, 'var', 'kayit acan yine onaylar');

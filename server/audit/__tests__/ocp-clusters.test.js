@@ -22,11 +22,11 @@ const app = (envs) => ({ envs });
 test('kume VERIDEN cikarilir - o ortamda namespace barindiran cluster"lar', () => {
   const out = envClustersFromApps(
     [app({ prod: [{ cluster: 'p1' }, { cluster: 'p2' }] }), app({ prod: [{ cluster: 'p1' }] })],
-    ENVS,
+    ENVS
   );
   assert.deepEqual(
     out.prod.map((c) => c.cluster),
-    ['p1', 'p2'],
+    ['p1', 'p2']
   );
   assert.deepEqual(out.dev, [], 'veride hic dev yoksa kume BOS - uydurulmaz');
 });
@@ -36,13 +36,13 @@ test('cluster basina uygulama sayisi - cok kullanilan once', () => {
     [
       app({ prod: [{ cluster: 'az' }, { cluster: 'cok' }] }),
       app({ prod: [{ cluster: 'cok' }] }),
-      app({ prod: [{ cluster: 'cok' }] }),
+      app({ prod: [{ cluster: 'cok' }] })
     ],
-    ENVS,
+    ENVS
   );
   assert.deepEqual(out.prod, [
     { cluster: 'cok', apps: 3 },
-    { cluster: 'az', apps: 1 },
+    { cluster: 'az', apps: 1 }
   ]);
 });
 
@@ -50,7 +50,7 @@ test('AYNI cluster"da birden fazla namespace: uygulama BIR kez sayilir', () => {
   // Aksi halde tek uygulamanin iki namespace"i cluster"i iki uygulama gibi gosterirdi.
   const out = envClustersFromApps(
     [app({ prod: [{ cluster: 'p1' }, { cluster: 'p1' }, { cluster: 'p1' }] })],
-    ENVS,
+    ENVS
   );
   assert.deepEqual(out.prod, [{ cluster: 'p1', apps: 1 }]);
 });
@@ -60,40 +60,44 @@ test('ortamlar birbirine karismaz', () => {
     [
       app({
         prod: [{ cluster: 'ortak' }],
-        test: [{ cluster: 'ortak' }, { cluster: 'yalniz-test' }],
-      }),
+        test: [{ cluster: 'ortak' }, { cluster: 'yalniz-test' }]
+      })
     ],
-    ENVS,
+    ENVS
   );
   // AYNI cluster iki ortamda da gorunebilir - bu NORMALDIR, ocp-platforms.cjs'te
   // belgelenen gercek durum budur.
   assert.deepEqual(
     out.prod.map((c) => c.cluster),
-    ['ortak'],
+    ['ortak']
   );
   assert.deepEqual(
     out.test.map((c) => c.cluster),
-    ['ortak', 'yalniz-test'],
+    ['ortak', 'yalniz-test']
   );
 });
 
 test('ilgilenilmeyen ortam sessizce ATILIR (cokme yok)', () => {
   const out = envClustersFromApps([app({ sandbox: [{ cluster: 'x' }] })], ENVS);
-  for (const e of ENVS) assert.deepEqual(out[e], []);
+  for (const e of ENVS) {
+    assert.deepEqual(out[e], []);
+  }
   assert.ok(!('sandbox' in out));
 });
 
 test('bozuk/eksik kayitlar cokertmez', () => {
   const out = envClustersFromApps(
     [app({ prod: [{ cluster: '' }, { cluster: null }, { cluster: 'gecerli' }] }), app(null), null],
-    ENVS,
+    ENVS
   );
   assert.deepEqual(out.prod, [{ cluster: 'gecerli', apps: 1 }], 'bos cluster adi sayilmaz');
 });
 
 test('bos girdi bos kume dondurur', () => {
   const out = envClustersFromApps([], ENVS);
-  for (const e of ENVS) assert.deepEqual(out[e], []);
+  for (const e of ENVS) {
+    assert.deepEqual(out[e], []);
+  }
   assert.deepEqual(envClustersFromApps(undefined, ENVS).prod, []);
 });
 
@@ -105,9 +109,9 @@ test('DR gibi az uygulamali cluster GIZLENMEZ - gorunur kalir', () => {
     [
       app({ prod: [{ cluster: 'ana1' }, { cluster: 'ana2' }, { cluster: 'dr' }] }),
       app({ prod: [{ cluster: 'ana1' }, { cluster: 'ana2' }] }),
-      app({ prod: [{ cluster: 'ana1' }, { cluster: 'ana2' }] }),
+      app({ prod: [{ cluster: 'ana1' }, { cluster: 'ana2' }] })
     ],
-    ENVS,
+    ENVS
   );
   const dr = out.prod.find((c) => c.cluster === 'dr');
   assert.ok(dr, 'az uygulamali cluster kumede DURMALI');
@@ -128,17 +132,17 @@ test('RK1 resmi listeli ortamda n = resmi liste (0 uygulamali cluster dahil); li
     {
       envs: {
         qa: [{ cluster: 'orocpqa1' }, { cluster: 'orocptest4' }],
-        edu: [{ cluster: 'orocpedu1' }],
-      },
+        edu: [{ cluster: 'orocpedu1' }]
+      }
     },
-    { envs: { qa: [{ cluster: 'orocpqa1' }] } },
+    { envs: { qa: [{ cluster: 'orocpqa1' }] } }
   ];
   const { kumeler, kaynak } = envClustersResmi(apps, ['qa', 'edu'], ENV_CLUSTERS.ark);
   assert.deepEqual(kumeler.qa, [
     { cluster: 'orocpqa1', apps: 2 },
     { cluster: 'orocpqa2', apps: 0 },
     { cluster: 'orocpankqa2', apps: 0 },
-    { cluster: 'orocptest4', apps: 1, beklenmeyen: true },
+    { cluster: 'orocptest4', apps: 1, beklenmeyen: true }
   ]);
   assert.deepEqual(kaynak, { qa: 'resmi', edu: 'veri' });
   assert.deepEqual(kumeler.edu, [{ cluster: 'orocpedu1', apps: 1 }]);

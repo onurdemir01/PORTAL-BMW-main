@@ -28,9 +28,13 @@ const EPOSTA_ALANI_EN_UZUN = 253;
 /** Segment e-posta ile mi bitiyor (eski EPOSTA.test ile ayni sonuc, dogrusal sure). */
 export function epostaMi(seg: string): boolean {
   const i = seg.lastIndexOf('@');
-  if (i < 1) return false;
+  if (i < 1) {
+    return false;
+  }
   const once = seg[i - 1];
-  if (once === '@' || once === '/') return false;
+  if (once === '@' || once === '/') {
+    return false;
+  }
   const alan = seg.slice(i + 1);
   return alan.length <= EPOSTA_ALANI_EN_UZUN && EPOSTA_ALANI.test(alan);
 }
@@ -57,7 +61,7 @@ const STATIK_UZANTI = [
   '.html',
   '.htm',
   '.txt',
-  '.wasm',
+  '.wasm'
 ];
 // Atilan alanlar: reviver bu anahtarlari nesne kurulurken siler (deger o kisa anda bellekte, sonra cop).
 const ATILAN = new Set([
@@ -72,7 +76,7 @@ const ATILAN = new Set([
   '_webSocketMessages',
   '_securityDetails',
   'redirectURL',
-  'encoding',
+  'encoding'
 ]);
 export const ORTA_ESIK = 50 * 1024;
 export const VARSAYILAN_BUYUK_ESIK = 512000;
@@ -142,9 +146,15 @@ const nesneMi = (x: unknown): x is Nesne =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
 /** Python dogrulugu: None / False / 0 / '' / [] / {} yanlis. */
 function dolu(x: unknown): boolean {
-  if (x == null || x === false || x === 0 || x === '' || Number.isNaN(x)) return false;
-  if (Array.isArray(x)) return x.length > 0;
-  if (nesneMi(x)) return Object.keys(x).length > 0;
+  if (x == null || x === false || x === 0 || x === '' || Number.isNaN(x)) {
+    return false;
+  }
+  if (Array.isArray(x)) {
+    return x.length > 0;
+  }
+  if (nesneMi(x)) {
+    return Object.keys(x).length > 0;
+  }
   return true;
 }
 const al = (d: Nesne, k: string): unknown =>
@@ -152,11 +162,17 @@ const al = (d: Nesne, k: string): unknown =>
 
 /** Python int(): sayi kesilir; metin kirpilir, alt cizgili rakam kabul; digeri hata (null). */
 function pyInt(x: unknown): number | null {
-  if (typeof x === 'boolean') return x ? 1 : 0;
-  if (typeof x === 'number') return Number.isFinite(x) ? Math.trunc(x) : null;
+  if (typeof x === 'boolean') {
+    return x ? 1 : 0;
+  }
+  if (typeof x === 'number') {
+    return Number.isFinite(x) ? Math.trunc(x) : null;
+  }
   if (typeof x === 'string') {
     const s = x.trim();
-    if (!/^[+-]?\d+(_\d+)*$/.test(s)) return null;
+    if (!/^[+-]?\d+(_\d+)*$/.test(s)) {
+      return null;
+    }
     return Number(s.replaceAll('_', ''));
   }
   return null;
@@ -164,13 +180,18 @@ function pyInt(x: unknown): number | null {
 
 /** "%g" (6 anlamli basamak; ustel bicim us < -4 ya da >= 6). */
 function pyG(x: number): string {
-  if (!Number.isFinite(x)) return x > 0 ? 'inf' : x < 0 ? '-inf' : 'nan';
-  if (x === 0) return Object.is(x, -0) ? '-0' : '0';
+  if (!Number.isFinite(x)) {
+    return x > 0 ? 'inf' : x < 0 ? '-inf' : 'nan';
+  }
+  if (x === 0) {
+    return Object.is(x, -0) ? '-0' : '0';
+  }
   const [mantis, usMetni] = x.toExponential(5).split('e');
   const us = Number(usMetni);
   const kirp = (s: string) => (s.includes('.') ? s.replace(/(?<!0)0+$/, '').replace(/\.$/, '') : s);
-  if (us < -4 || us >= 6)
+  if (us < -4 || us >= 6) {
     return `${kirp(mantis)}e${us < 0 ? '-' : '+'}${String(Math.abs(us)).padStart(2, '0')}`;
+  }
   return kirp(x.toFixed(5 - us));
 }
 /** har_senaryo.bicim: tam sayiysa "%d", degilse "%g". */
@@ -196,7 +217,9 @@ class UrlHatasi extends Error {}
 const ONALTILIK = /^[0-9a-fA-F]*$/;
 function ipv4Mu(s: string): boolean {
   const p = s.split('.');
-  if (p.length !== 4) return false;
+  if (p.length !== 4) {
+    return false;
+  }
   return p.every((o) => /^[0-9]{1,3}$/.test(o) && (o === '0' || o[0] !== '0') && Number(o) <= 255);
 }
 /** ipaddress.IPv6Address kurallari (kapsam kimligi, gomulu IPv4, tek '::'). */
@@ -205,21 +228,33 @@ function ipv6Mi(s: string): boolean {
   const yuzde = s.indexOf('%');
   if (yuzde >= 0) {
     const kapsam = s.slice(yuzde + 1);
-    if (!kapsam || kapsam.includes('%')) return false;
+    if (!kapsam || kapsam.includes('%')) {
+      return false;
+    }
     adres = s.slice(0, yuzde);
   }
-  if (!adres) return false;
+  if (!adres) {
+    return false;
+  }
   const p = adres.split(':');
-  if (p.length < 3) return false;
+  if (p.length < 3) {
+    return false;
+  }
   if (p[p.length - 1].includes('.')) {
-    if (!ipv4Mu(p.pop() as string)) return false;
+    if (!ipv4Mu(p.pop() as string)) {
+      return false;
+    }
     p.push('0', '0');
   }
-  if (p.length > 9) return false;
+  if (p.length > 9) {
+    return false;
+  }
   let atla: number | null = null;
   for (let i = 1; i < p.length - 1; i += 1) {
     if (!p[i]) {
-      if (atla != null) return false;
+      if (atla != null) {
+        return false;
+      }
       atla = i;
     }
   }
@@ -230,15 +265,23 @@ function ipv6Mi(s: string): boolean {
     alt = p.length - atla - 1;
     if (!p[0]) {
       ust -= 1;
-      if (ust) return false;
+      if (ust) {
+        return false;
+      }
     }
     if (!p[p.length - 1]) {
       alt -= 1;
-      if (alt) return false;
+      if (alt) {
+        return false;
+      }
     }
-    if (8 - (ust + alt) < 1) return false;
+    if (8 - (ust + alt) < 1) {
+      return false;
+    }
   } else {
-    if (p.length !== 8 || !p[0] || !p[p.length - 1]) return false;
+    if (p.length !== 8 || !p[0] || !p[p.length - 1]) {
+      return false;
+    }
     ust = p.length;
     alt = 0;
   }
@@ -250,24 +293,34 @@ function koseliDenetle(netloc: string) {
   const ac = hp.indexOf('[');
   let ad: string;
   if (ac >= 0) {
-    if (ac > 0) throw new UrlHatasi();
+    if (ac > 0) {
+      throw new UrlHatasi();
+    }
     const icerik = hp.slice(ac + 1);
     const kapa = icerik.indexOf(']');
     ad = kapa >= 0 ? icerik.slice(0, kapa) : icerik;
     const port = kapa >= 0 ? icerik.slice(kapa + 1) : '';
-    if (port && !port.startsWith(':')) throw new UrlHatasi();
+    if (port && !port.startsWith(':')) {
+      throw new UrlHatasi();
+    }
   } else {
     const iki = hp.indexOf(':');
     ad = iki >= 0 ? hp.slice(0, iki) : hp;
   }
   if (ad.startsWith('v')) {
-    if (!/^v[a-fA-F0-9]+\.[^]+$/.test(ad)) throw new UrlHatasi();
+    if (!/^v[a-fA-F0-9]+\.[^]+$/.test(ad)) {
+      throw new UrlHatasi();
+    }
   } else if (ipv4Mu(ad) || !ipv6Mi(ad)) {
     throw new UrlHatasi();
   }
 }
 const asciiMi = (s: string) => {
-  for (let i = 0; i < s.length; i += 1) if ((s.codePointAt(i) ?? 0) > 0x7f) return false;
+  for (let i = 0; i < s.length; i += 1) {
+    if ((s.codePointAt(i) ?? 0) > 0x7f) {
+      return false;
+    }
+  }
   return true;
 };
 function netlocDenetle(netloc: string) {
@@ -279,13 +332,19 @@ function netlocDenetle(netloc: string) {
   if (n === n2) {
     return;
   }
-  for (const c of '/?#@:') if (n2.includes(c)) throw new UrlHatasi();
+  for (const c of '/?#@:') {
+    if (n2.includes(c)) {
+      throw new UrlHatasi();
+    }
+  }
 }
 /** urllib.parse.urlsplit + .hostname (yalniz bu dosyanin kullandigi alanlar). Hata: UrlHatasi. */
 export function urlAyir(url: string): { sema: string; host: string; yol: string; sorgu: string } {
   // lstrip(C0 denetim + bosluk), sonra \t \r \n her yerden silinir (Python _UNSAFE_URL_BYTES_TO_REMOVE).
   let bas = 0;
-  while (bas < url.length && (url.codePointAt(bas) ?? 0) <= 0x20) bas += 1;
+  while (bas < url.length && (url.codePointAt(bas) ?? 0) <= 0x20) {
+    bas += 1;
+  }
   let u = url.slice(bas).replace(/[\t\r\n]/g, '');
   let sema = '';
   let netloc = '';
@@ -299,17 +358,25 @@ export function urlAyir(url: string): { sema: string; host: string; yol: string;
     let son = u.length;
     for (const c of '/?#') {
       const w = u.indexOf(c, 2);
-      if (w >= 0) son = Math.min(son, w);
+      if (w >= 0) {
+        son = Math.min(son, w);
+      }
     }
     netloc = u.slice(2, son);
     u = u.slice(son);
     const ac = netloc.includes('[');
     const kapa = netloc.includes(']');
-    if (ac !== kapa) throw new UrlHatasi();
-    if (ac && kapa) koseliDenetle(netloc);
+    if (ac !== kapa) {
+      throw new UrlHatasi();
+    }
+    if (ac && kapa) {
+      koseliDenetle(netloc);
+    }
   }
   const diyez = u.indexOf('#');
-  if (diyez >= 0) u = u.slice(0, diyez);
+  if (diyez >= 0) {
+    u = u.slice(0, diyez);
+  }
   const soru = u.indexOf('?');
   if (soru >= 0) {
     sorgu = u.slice(soru + 1);
@@ -337,40 +404,77 @@ export function urlAyir(url: string): { sema: string; host: string; yol: string;
 const sonuBiter = (s: string, ekler: string[]) => ekler.some((e) => s.endsWith(e));
 export function turBul(yol: string, mime: string): Tur {
   const p = yol.toLowerCase();
-  if (sonuBiter(p, ['.js', '.mjs'])) return 'js';
-  if (p.endsWith('.css')) return 'css';
-  if (p.endsWith('.json')) return 'json';
-  if (sonuBiter(p, ['.html', '.htm']) || p.endsWith('/')) return 'html';
-  if (p.endsWith('/config')) return 'config';
-  if (sonuBiter(p, ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.webp'])) return 'img';
-  if (sonuBiter(p, ['.woff', '.woff2', '.ttf', '.otf', '.eot'])) return 'font';
+  if (sonuBiter(p, ['.js', '.mjs'])) {
+    return 'js';
+  }
+  if (p.endsWith('.css')) {
+    return 'css';
+  }
+  if (p.endsWith('.json')) {
+    return 'json';
+  }
+  if (sonuBiter(p, ['.html', '.htm']) || p.endsWith('/')) {
+    return 'html';
+  }
+  if (p.endsWith('/config')) {
+    return 'config';
+  }
+  if (sonuBiter(p, ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.webp'])) {
+    return 'img';
+  }
+  if (sonuBiter(p, ['.woff', '.woff2', '.ttf', '.otf', '.eot'])) {
+    return 'font';
+  }
   const m = (mime || '').split(';')[0].trim().toLowerCase();
-  if (m === 'text/html') return 'html';
-  if (m === 'application/json') return 'json';
-  if (m.includes('javascript')) return 'js';
-  if (m === 'text/css') return 'css';
-  if (m.startsWith('image/')) return 'img';
-  if (m.startsWith('font/') || m.includes('font')) return 'font';
+  if (m === 'text/html') {
+    return 'html';
+  }
+  if (m === 'application/json') {
+    return 'json';
+  }
+  if (m.includes('javascript')) {
+    return 'js';
+  }
+  if (m === 'text/css') {
+    return 'css';
+  }
+  if (m.startsWith('image/')) {
+    return 'img';
+  }
+  if (m.startsWith('font/') || m.includes('font')) {
+    return 'font';
+  }
   return 'diger';
 }
 export function boyutBul(bayt: number, buyukEsik: number): Boyut {
-  if (bayt >= buyukEsik) return 'buyuk';
-  if (bayt >= ORTA_ESIK) return 'orta';
+  if (bayt >= buyukEsik) {
+    return 'buyuk';
+  }
+  if (bayt >= ORTA_ESIK) {
+    return 'orta';
+  }
   return 'kucuk';
 }
 export function kisiselVeriSuphesi(yol: string): boolean {
   for (const seg of yol.split('/')) {
-    if (!seg) continue;
-    if (RAKAM_SEGMENT.test(seg)) return true;
-    if (seg.includes('@') && !sonuBiter(seg.toLowerCase(), STATIK_UZANTI) && epostaMi(seg))
+    if (!seg) {
+      continue;
+    }
+    if (RAKAM_SEGMENT.test(seg)) {
       return true;
+    }
+    if (seg.includes('@') && !sonuBiter(seg.toLowerCase(), STATIK_UZANTI) && epostaMi(seg)) {
+      return true;
+    }
   }
   return RAKAM_11.test(yol);
 }
 
 /** Yol parametresi (";jsessionid=..." gibi): her segmentten ';' ve sonrasi atilir. `atildi`: yol degisti mi. */
 export function yolParametresiniAt(yol: string): { yol: string; atildi: boolean } {
-  if (!yol.includes(';')) return { yol, atildi: false };
+  if (!yol.includes(';')) {
+    return { yol, atildi: false };
+  }
   return {
     yol: yol
       .split('/')
@@ -379,7 +483,7 @@ export function yolParametresiniAt(yol: string): { yol: string; atildi: boolean 
         return j >= 0 ? s.slice(0, j) : s;
       })
       .join('/'),
-    atildi: true,
+    atildi: true
   };
 }
 
@@ -400,38 +504,58 @@ export function ele(girdi: Nesne, host: string, sorguAt: boolean): [string | nul
   const yanit: Nesne = dolu(hamY) && nesneMi(hamY) ? hamY : {};
   const urlHam = al(istek, 'url');
   const url = dolu(urlHam) ? urlHam : '';
-  if (typeof url !== 'string') return ['url_ayristirilamadi', null];
+  if (typeof url !== 'string') {
+    return ['url_ayristirilamadi', null];
+  }
   let u: ReturnType<typeof urlAyir>;
   try {
     u = urlAyir(url);
   } catch {
     return ['url_ayristirilamadi', null];
   }
-  if (u.sema !== 'http' && u.sema !== 'https') return ['sema_disi(data/blob)', null];
-  if (u.host !== host) return ['baska_host', null];
+  if (u.sema !== 'http' && u.sema !== 'https') {
+    return ['sema_disi(data/blob)', null];
+  }
+  if (u.host !== host) {
+    return ['baska_host', null];
+  }
   const yHam = al(istek, 'method');
   const yontem = dolu(yHam) ? yHam : '?';
-  if (yontem !== 'GET')
+  if (yontem !== 'GET') {
     return [
       `get_degil_${typeof yontem === 'string' && /^[A-Z]{1,10}\n?$/.test(yontem) ? yontem : '?'}`,
-      null,
+      null
     ];
+  }
   // Portal: ';' parametresi (oturum kimligi tasiyabilir) eleme ve tekillestirmeden ONCE atilir.
   const ayik = yolParametresiniAt(u.yol || '/');
   const yol = ayik.yol || '/';
-  if (RB_BEACON.test(yol)) return ['oneagent_rb', null];
+  if (RB_BEACON.test(yol)) {
+    return ['oneagent_rb', null];
+  }
   const sHam = al(yanit, 'status');
   const durum = pyInt(dolu(sHam) ? sHam : 0) ?? 0;
-  if (durum === 0) return ['durum_0', null];
-  if (durum >= 300 && durum < 400 && durum !== 304) return [`yonlendirme_${durum}`, null];
-  if (durum >= 400) return [`hata_${durum}`, null];
+  if (durum === 0) {
+    return ['durum_0', null];
+  }
+  if (durum >= 300 && durum < 400 && durum !== 304) {
+    return [`yonlendirme_${durum}`, null];
+  }
+  if (durum >= 400) {
+    return [`hata_${durum}`, null];
+  }
   const onbellek = al(girdi, '_fromCache');
-  if (dolu(onbellek))
+  if (dolu(onbellek)) {
     return [`onbellek_${onbellek === 'memory' || onbellek === 'disk' ? onbellek : 'diger'}`, null];
-  if (kisiselVeriSuphesi(yol)) return ['kisisel_veri_suphesi', null];
+  }
+  if (kisiselVeriSuphesi(yol)) {
+    return ['kisisel_veri_suphesi', null];
+  }
   let sorguAtildi = false;
   if (u.sorgu) {
-    if (!sorguAt) return ['sorgulu', null];
+    if (!sorguAt) {
+      return ['sorgulu', null];
+    }
     sorguAtildi = true;
   }
   const iHam = al(yanit, 'content');
@@ -449,15 +573,15 @@ export function ele(girdi: Nesne, host: string, sorguAt: boolean): [string | nul
       zaman: dolu(zHam) ? String(zHam) : '',
       sorguAtildi,
       parametreAtildi: ayik.atildi,
-      kosullu: durum === 304,
-    },
+      kosullu: durum === 304
+    }
   ];
 }
 
 /** HAR metni -> girdiler (log.entries). ATILAN anahtarlar ayristirma sirasinda silinir. */
 export function harOku(
   ad: string,
-  metin: string,
+  metin: string
 ): { ok: true; girdiler: unknown[] } | { ok: false; mesaj: string } {
   let har: unknown;
   try {
@@ -465,15 +589,16 @@ export function harOku(
       metin.codePointAt(0) === 0xfeff ? metin.slice(1) : metin,
       function kirp(this: unknown, k: string, v: unknown) {
         return nesneMi(this) && ATILAN.has(k) ? undefined : v;
-      },
+      }
     );
   } catch {
     return { ok: false, mesaj: `HAR geçerli JSON değil: ${ad}` };
   }
   const log = nesneMi(har) ? al(har, 'log') : undefined;
   const girdiler = nesneMi(log) ? al(log, 'entries') : undefined;
-  if (!Array.isArray(girdiler))
+  if (!Array.isArray(girdiler)) {
     return { ok: false, mesaj: `HAR biçimi tanınmadı (log.entries yok): ${ad}` };
+  }
   return { ok: true, girdiler };
 }
 
@@ -483,7 +608,7 @@ export function harOku(
  */
 export function senaryoUret(
   harlar: HarGirdisi[],
-  o: { host: string; buyukEsik?: number; sorguAt?: boolean },
+  o: { host: string; buyukEsik?: number; sorguAt?: boolean }
 ): SenaryoSonucu {
   const host = String(o.host || '')
     .trim()
@@ -494,7 +619,7 @@ export function senaryoUret(
     return {
       ok: false,
       kod: KOD_KULLANIM,
-      mesaj: 'Host geçersiz (yalnız küçük harf, rakam, nokta ve tire).',
+      mesaj: 'Host geçersiz (yalnız küçük harf, rakam, nokta ve tire).'
     };
   }
   if (!Number.isInteger(buyukEsik) || buyukEsik <= 0) {
@@ -516,7 +641,7 @@ export function senaryoUret(
     `sorgu_politikasi=${politika}`,
     `buyuk_esik_bayt=${buyukEsik}`,
     'kolonlar(K.tsv,B.tsv)=agirlik<TAB>har<TAB>tur<TAB>boyut<TAB>yol',
-    '',
+    ''
   ];
   const K: SenaryoSatiri[] = [];
   const B = new Map<string, SenaryoSatiri>();
@@ -531,7 +656,9 @@ export function senaryoUret(
     const h = harlar[n - 1];
     const w = h.agirlik ?? 1;
     const okunan = harOku(h.ad, h.metin);
-    if (!okunan.ok) return { ok: false, kod: KOD_KULLANIM, mesaj: okunan.mesaj };
+    if (!okunan.ok) {
+      return { ok: false, kod: KOD_KULLANIM, mesaj: okunan.mesaj };
+    }
     const girdiler = okunan.girdiler;
     const elenen: Record<string, number> = {};
     const tutulan: Kayit[] = [];
@@ -541,8 +668,11 @@ export function senaryoUret(
         continue;
       }
       const [neden, kayit] = ele(g, host, sorguAt);
-      if (neden) say(elenen, neden);
-      else tutulan.push(kayit as Kayit);
+      if (neden) {
+        say(elenen, neden);
+      } else {
+        tutulan.push(kayit as Kayit);
+      }
     }
     const sayac = new Map<string, { adet: number; bayt: number; mime: string }>();
     for (const k of tutulan) {
@@ -553,7 +683,9 @@ export function senaryoUret(
       }
       s.adet += 1;
       s.bayt = Math.max(s.bayt, k.bayt);
-      if (!s.mime) s.mime = k.mime;
+      if (!s.mime) {
+        s.mime = k.mime;
+      }
     }
     const turler: Record<string, number> = {};
     const boyutlar: Record<string, number> = {};
@@ -573,7 +705,9 @@ export function senaryoUret(
       toplamAgirlik += agirlik;
       agirlikliBayt += agirlik * s.bayt;
       K.push({ agirlik, har: n, tur, boyut: boy, yol });
-      if (boy === 'buyuk' && !B.has(yol)) B.set(yol, { agirlik: 1, har: n, tur, boyut: boy, yol });
+      if (boy === 'buyuk' && !B.has(yol)) {
+        B.set(yol, { agirlik: 1, har: n, tur, boyut: boy, yol });
+      }
     }
     // Sayfa acilis sirasi (Python sayfa_N.txt): yalniz OZET sayilari icin; dosya uretilmez.
     const sira = tutulan
@@ -602,7 +736,7 @@ export function senaryoUret(
       elenen,
       tur: turler,
       boyut: boyutlar,
-      sayfaSatir,
+      sayfaSatir
     };
     ozetHar.push(ho);
     ozetMetni.push(
@@ -611,7 +745,7 @@ export function senaryoUret(
       `  elenen: ${sirali(elenen) || '-'}`,
       `  tur: ${sirali(turler) || '-'}`,
       `  boyut: ${sirali(boyutlar) || '-'}`,
-      `  sayfa_${n}.txt_satir=${sayfaSatir}`,
+      `  sayfa_${n}.txt_satir=${sayfaSatir}`
     );
   }
   if (ihlal.size) {
@@ -623,11 +757,12 @@ export function senaryoUret(
     return {
       ok: false,
       kod: KOD_GUVENLIK,
-      mesaj: `Güvenlik: ${adet} yol beyaz listeye uymuyor (${dagilim}). Hiçbir satır üretilmedi. Yol iskeletleri (harf/rakam → x): ${ihlalIskelet.slice(0, 5).join('; ')}`,
+      mesaj: `Güvenlik: ${adet} yol beyaz listeye uymuyor (${dagilim}). Hiçbir satır üretilmedi. Yol iskeletleri (harf/rakam → x): ${ihlalIskelet.slice(0, 5).join('; ')}`
     };
   }
-  if (!K.length)
+  if (!K.length) {
     return { ok: false, kod: KOD_KULLANIM, mesaj: `Hiç istek kalmadı (host doğru mu? ${host})` };
+  }
   const ort = toplamAgirlik ? agirlikliBayt / toplamAgirlik : 0;
   const toplam = {
     kSatir: K.length,
@@ -635,15 +770,15 @@ export function senaryoUret(
     kAgirlikliOrtHamBayt: Math.trunc(ort),
     bSatir: B.size,
     sayfaDosyasi,
-    k304Agirlik: yuvarla6(agirlik304),
+    k304Agirlik: yuvarla6(agirlik304)
   };
   ozetMetni.push(
     '',
-    `[TOPLAM] K_satir=${toplam.kSatir} K_toplam_agirlik=${bicim(toplam.kToplamAgirlik)} K_agirlikli_ort_ham_bayt=${toplam.kAgirlikliOrtHamBayt} B_satir=${toplam.bSatir} sayfa_dosyasi=${sayfaDosyasi} K_304_agirlik=${bicim(toplam.k304Agirlik)}`,
+    `[TOPLAM] K_satir=${toplam.kSatir} K_toplam_agirlik=${bicim(toplam.kToplamAgirlik)} K_agirlikli_ort_ham_bayt=${toplam.kAgirlikliOrtHamBayt} B_satir=${toplam.bSatir} sayfa_dosyasi=${sayfaDosyasi} K_304_agirlik=${bicim(toplam.k304Agirlik)}`
   );
   if (agirlik304) {
     ozetMetni.push(
-      `NOT: K agirliginin %${((100 * agirlik304) / toplamAgirlik).toFixed(1)}'i tarayicida 304 (kosullu GET, govdesiz) idi. Yuk testi kosulsuz gonderir; sunucu 200 + tam govde doner, CPU-ms/istek ve bayt/istek biraz yuksek cikar. Butun adimlarda ayni oynatildigi icin adimlar arasi orana etkisi kucuktur (MAKUL).`,
+      `NOT: K agirliginin %${((100 * agirlik304) / toplamAgirlik).toFixed(1)}'i tarayicida 304 (kosullu GET, govdesiz) idi. Yuk testi kosulsuz gonderir; sunucu 200 + tam govde doner, CPU-ms/istek ve bayt/istek biraz yuksek cikar. Butun adimlarda ayni oynatildigi icin adimlar arasi orana etkisi kucuktur (MAKUL).`
     );
   }
   const bSatirlari = [...B.values()];
@@ -654,7 +789,7 @@ export function senaryoUret(
       return {
         ok: false,
         kod: KOD_GUVENLIK,
-        mesaj: 'Güvenlik: hazırlanan bir satır son denetimi geçemedi; hiçbir satır üretilmedi.',
+        mesaj: 'Güvenlik: hazırlanan bir satır son denetimi geçemedi; hiçbir satır üretilmedi.'
       };
     }
   }
@@ -663,7 +798,7 @@ export function senaryoUret(
     K,
     B: bSatirlari,
     ozetMetni,
-    ozet: { host, sorguPolitikasi: politika, buyukEsikBayt: buyukEsik, harlar: ozetHar, toplam },
+    ozet: { host, sorguPolitikasi: politika, buyukEsikBayt: buyukEsik, harlar: ozetHar, toplam }
   };
 }
 
@@ -674,25 +809,26 @@ export const satirMetni = (s: SenaryoSatiri) =>
 /** Sunucuya giden OZET: yalniz sayilar; HAR dosya ADLARI tarayicida kalir. Sayac anahtarindaki denetim karakteri
  *  (or. "POST\n" yontemi) '?' olur: sunucu denetim karakterli ozeti butunuyle reddeder. */
 export function gonderilecekOzet(
-  o: SenaryoOzeti,
+  o: SenaryoOzeti
 ): Omit<SenaryoOzeti, 'harlar'> & { harlar: Omit<HarOzeti, 'dosya'>[] } {
   const temiz = (c: Record<string, number>) => {
     const d: Record<string, number> = {};
-    for (const [k, v] of Object.entries(c))
+    for (const [k, v] of Object.entries(c)) {
       say(
         d,
         Array.from(k, (c) =>
-          (c.codePointAt(0) ?? 0) < 0x20 || c.codePointAt(0) === 0x7f ? '?' : c,
+          (c.codePointAt(0) ?? 0) < 0x20 || c.codePointAt(0) === 0x7f ? '?' : c
         )
           .join('')
           .slice(0, 80),
-        v,
+        v
       );
+    }
     return d;
   };
   return {
     ...o,
-    harlar: o.harlar.map(({ dosya: _dosya, ...h }) => ({ ...h, elenen: temiz(h.elenen) })),
+    harlar: o.harlar.map(({ dosya: _dosya, ...h }) => ({ ...h, elenen: temiz(h.elenen) }))
   };
 }
 
@@ -704,23 +840,44 @@ export const YOL_PARAMETRESI_METNI =
   'yolda ";" parametresi var (ör. ;jsessionid) — oturum bilgisi senaryoya giremez';
 /** Sunucu ve playbook'un da uyguladigi kural (sozlesme 2): beyaz liste, ? # \ ; yok, '//' ile baslamaz, '..' segmenti yok. */
 export function yolSorunu(yol: string): string | null {
-  if (!yol.startsWith('/'))
+  if (!yol.startsWith('/')) {
     return /^https?:\/\//i.test(yol)
       ? 'tam adres değil yol yazın (/ ile başlamalı)'
       : '/ ile başlamıyor';
-  if (yol.includes('?')) return 'sorgu dizesi (?) var';
-  if (yol.includes('#')) return 'parça (#) var';
-  if (yol.includes('\\')) return 'ters eğik çizgi var';
-  if (yol.startsWith('//')) return '// ile başlıyor';
-  if (yol.split('/').includes('..')) return '“..” segmenti var';
-  if (yol.includes(';')) return YOL_PARAMETRESI_METNI;
-  if (!BEYAZ_LISTE.test(yol)) return 'izin verilmeyen karakter (boşluk, tırnak, < > …)';
-  if (yol.length > EN_UZUN_YOL) return `yol çok uzun (> ${EN_UZUN_YOL})`;
-  if (/%(?![0-9A-Fa-f]{2})/.test(yol)) return 'bozuk % kodlaması var';
-  if (/%(2e|2f|5c|00|0a|0d|25)/i.test(yol))
+  }
+  if (yol.includes('?')) {
+    return 'sorgu dizesi (?) var';
+  }
+  if (yol.includes('#')) {
+    return 'parça (#) var';
+  }
+  if (yol.includes('\\')) {
+    return 'ters eğik çizgi var';
+  }
+  if (yol.startsWith('//')) {
+    return '// ile başlıyor';
+  }
+  if (yol.split('/').includes('..')) {
+    return '“..” segmenti var';
+  }
+  if (yol.includes(';')) {
+    return YOL_PARAMETRESI_METNI;
+  }
+  if (!BEYAZ_LISTE.test(yol)) {
+    return 'izin verilmeyen karakter (boşluk, tırnak, < > …)';
+  }
+  if (yol.length > EN_UZUN_YOL) {
+    return `yol çok uzun (> ${EN_UZUN_YOL})`;
+  }
+  if (/%(?![0-9A-Fa-f]{2})/.test(yol)) {
+    return 'bozuk % kodlaması var';
+  }
+  if (/%(2e|2f|5c|00|0a|0d|25)/i.test(yol)) {
     return 'kodlanmış nokta / eğik çizgi / kontrol karakteri var';
-  if (kisiselVeriSuphesi(yol))
+  }
+  if (kisiselVeriSuphesi(yol)) {
     return 'kişisel veri şüphesi (6+ haneli segment, e-posta ya da 11 hane)';
+  }
   return null;
 }
 
@@ -736,7 +893,9 @@ export function yolListesiSenaryosu(metin: string): ListeSonucu {
     .split('\n')
     .forEach((ham, i) => {
       const yol = ham.replace(/\r$/, '').trim();
-      if (!yol) return;
+      if (!yol) {
+        return;
+      }
       satir += 1;
       const neden = yolSorunu(yol);
       if (neden) {
@@ -745,14 +904,18 @@ export function yolListesiSenaryosu(metin: string): ListeSonucu {
       }
       sayac.set(yol, (sayac.get(yol) || 0) + 1);
     });
-  if (sorunlar.length) return { ok: false, sorunlar };
-  if (!sayac.size) return { ok: false, sorunlar: [{ satir: 0, neden: 'liste boş' }] };
+  if (sorunlar.length) {
+    return { ok: false, sorunlar };
+  }
+  if (!sayac.size) {
+    return { ok: false, sorunlar: [{ satir: 0, neden: 'liste boş' }] };
+  }
   const K: SenaryoSatiri[] = [...sayac.entries()].map(([yol, adet]) => ({
     agirlik: adet,
     har: 1,
     tur: turBul(yol, ''),
     boyut: 'kucuk',
-    yol,
+    yol
   }));
   return { ok: true, K, satir, tekrar: satir - sayac.size };
 }
@@ -760,21 +923,26 @@ export function yolListesiSenaryosu(metin: string): ListeSonucu {
 /** POST oncesi son kapi: satir sayisi, TSV boyutu ve her yol (sunucu ayni kurallarla yeniden reddeder). */
 export function gonderimKapisi(satirlar: SenaryoSatiri[]): string[] {
   const hatalar: string[] = [];
-  if (!satirlar.length) hatalar.push('Gönderilecek satır yok.');
-  if (satirlar.length > EN_COK_SATIR)
+  if (!satirlar.length) {
+    hatalar.push('Gönderilecek satır yok.');
+  }
+  if (satirlar.length > EN_COK_SATIR) {
     hatalar.push(
-      `Senaryo en çok ${EN_COK_SATIR} satır olabilir (${satirlar.length}). Daha az HAR kullanın ya da listeyi kısaltın.`,
+      `Senaryo en çok ${EN_COK_SATIR} satır olabilir (${satirlar.length}). Daha az HAR kullanın ya da listeyi kısaltın.`
     );
+  }
   // HAR'dan gelen yolda tipik ihlal: '//' ile baslayan ya da '..' segmentli yol (Python beyaz listesi ikisine de izin verir).
   const kotu = satirlar.map((s) => ({ s, neden: yolSorunu(s.yol) })).filter((x) => x.neden);
-  if (kotu.length)
+  if (kotu.length) {
     hatalar.push(
-      `${kotu.length} yol Portal kuralına uymuyor (ilki: ${kotu[0].neden}; iskelet ${iskelet(kotu[0].s.yol)}).`,
+      `${kotu.length} yol Portal kuralına uymuyor (ilki: ${kotu[0].neden}; iskelet ${iskelet(kotu[0].s.yol)}).`
     );
+  }
   const bayt = new TextEncoder().encode(
-    `agirlik\thar\ttur\tboyut\tyol\n${satirlar.map(satirMetni).join('\n')}\n`,
+    `agirlik\thar\ttur\tboyut\tyol\n${satirlar.map(satirMetni).join('\n')}\n`
   ).length;
-  if (bayt > EN_COK_TSV_BAYT)
+  if (bayt > EN_COK_TSV_BAYT) {
     hatalar.push(`Senaryo ${Math.ceil(bayt / 1024)} KB; üst sınır ${EN_COK_TSV_BAYT / 1024} KB.`);
+  }
   return hatalar;
 }

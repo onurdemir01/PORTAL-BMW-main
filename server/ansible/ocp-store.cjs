@@ -31,7 +31,7 @@ function normalizeCluster(raw) {
     // Katalog birlestirme: LogX/OpsX/Telnet sihirbazlarinin cluster agaci
     // (ocp_cluster_index) env+tenant+cluster_name ile anahtarlanir; bu katalogda
     // `tenant` yoktu. Admin bunu doldurdukca kayit ortak agacta da gorunur hale gelir.
-    tenant: String(raw.tenant || '').trim(),
+    tenant: String(raw.tenant || '').trim()
   };
 }
 
@@ -52,7 +52,7 @@ function rowToCluster(r) {
     createdAt: r.created_at || null,
     createdBy: r.created_by || null,
     lastCheckedAt: r.last_checked_at || null,
-    connectionStatus: r.connection_status || null,
+    connectionStatus: r.connection_status || null
   };
 }
 
@@ -73,8 +73,8 @@ async function insertClusterRow(c) {
       c.jumpHost,
       c.isActive !== false,
       c.createdBy || null,
-      c.tenant || null,
-    ],
+      c.tenant || null
+    ]
   );
 }
 
@@ -114,8 +114,8 @@ async function mirrorToIndex(c) {
         c.token,
         c.description,
         c.namespace,
-        c.id,
-      ],
+        c.id
+      ]
     );
     return;
   }
@@ -139,11 +139,15 @@ async function mirrorToIndex(c) {
       c.id,
       // Tenant atanmamissa PASIF gelir (sihirbaz agacina sizmasin).
       (() => {
-        if (isPlaceholderTenant) return 0;
-        if (c.isActive !== false) return 1;
+        if (isPlaceholderTenant) {
+          return 0;
+        }
+        if (c.isActive !== false) {
+          return 1;
+        }
         return 0;
-      })(),
-    ],
+      })()
+    ]
   );
 }
 
@@ -154,7 +158,7 @@ async function mirrorSafe(c, action) {
   } catch (e) {
     console.warn(
       `[OcpStore] ocp_cluster_index aynasi guncellenemedi (${action} ${c?.name}):`,
-      e.message,
+      e.message
     );
   }
 }
@@ -182,10 +186,11 @@ async function syncClustersIntoIndex() {
       console.warn(`[OcpStore] '${c.name}' ocp_cluster_index'e tasinamadi:`, e.message);
     }
   }
-  if (n)
+  if (n) {
     console.log(
-      `[OcpStore] ${n} cluster ocp_cluster_index ile senkronlandi (katalog birlestirme).`,
+      `[OcpStore] ${n} cluster ocp_cluster_index ile senkronlandi (katalog birlestirme).`
     );
+  }
 }
 
 // ── Bellek cache + yukleme ───────────────────────────────────────────────────
@@ -195,7 +200,9 @@ function readFallback() {
   try {
     if (fs.existsSync(LEGACY_OCP_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(LEGACY_OCP_FILE, 'utf-8'));
-      if (Array.isArray(parsed?.clusters)) return parsed.clusters.map(normalizeCluster);
+      if (Array.isArray(parsed?.clusters)) {
+        return parsed.clusters.map(normalizeCluster);
+      }
     }
   } catch {
     /* dosya bozuksa bos liste */
@@ -215,13 +222,17 @@ async function reloadCache() {
 // Tek seferlik goc: tablo bossa eski JSON dosyasi > 'ocp-clusters' blob'u sirasiyla.
 async function importLegacyIfEmpty() {
   const { rows } = await db.query(`SELECT COUNT(*) AS n FROM ansible_ocp_clusters`);
-  if (Number(rows[0]?.n || 0) > 0) return;
+  if (Number(rows[0]?.n || 0) > 0) {
+    return;
+  }
 
   let source = null;
   try {
     if (fs.existsSync(LEGACY_OCP_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(LEGACY_OCP_FILE, 'utf-8'));
-      if (Array.isArray(parsed?.clusters) && parsed.clusters.length) source = parsed.clusters;
+      if (Array.isArray(parsed?.clusters) && parsed.clusters.length) {
+        source = parsed.clusters;
+      }
     }
   } catch {
     /* dosya bozuk → blob dene */
@@ -229,17 +240,21 @@ async function importLegacyIfEmpty() {
   if (!source) {
     try {
       const blob = await db.query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-        'ocp-clusters',
+        'ocp-clusters'
       ]);
       if (blob.rows.length) {
         const parsed = JSON.parse(blob.rows[0].data);
-        if (Array.isArray(parsed?.clusters) && parsed.clusters.length) source = parsed.clusters;
+        if (Array.isArray(parsed?.clusters) && parsed.clusters.length) {
+          source = parsed.clusters;
+        }
       }
     } catch {
       /* blob yok */
     }
   }
-  if (!source) return;
+  if (!source) {
+    return;
+  }
 
   let count = 0;
   for (const raw of source) {
@@ -259,7 +274,7 @@ async function loadOcpStore() {
     await reloadCache();
     // Katalog birlestirme: mevcut satirlari ortak indekse aynala (idempotent).
     await syncClustersIntoIndex().catch((e) =>
-      console.warn('[OcpStore] indeks senkronu atlandi:', e.message),
+      console.warn('[OcpStore] indeks senkronu atlandi:', e.message)
     );
     console.log(`[OcpStore] ${_clusters.length} cluster DB'den yuklendi.`);
   } catch (e) {
@@ -278,7 +293,9 @@ async function addOcpCluster(cluster) {
 
 async function updateOcpCluster(id, fields) {
   const existing = getOcpClusters().find((c) => c.id === id);
-  if (!existing) return null;
+  if (!existing) {
+    return null;
+  }
   const merged = normalizeCluster({
     ...existing,
     ...(fields.name !== undefined ? { name: fields.name } : {}),
@@ -292,7 +309,7 @@ async function updateOcpCluster(id, fields) {
     ...(fields.jumpHost !== undefined ? { jumpHost: fields.jumpHost } : {}),
     ...(fields.isActive !== undefined ? { isActive: fields.isActive } : {}),
     ...(fields.tenant !== undefined ? { tenant: fields.tenant } : {}),
-    id,
+    id
   });
   await db.query(
     `UPDATE ansible_ocp_clusters SET name=$1, display=$2, env=$3, api_url=$4, console_url=$5,
@@ -310,8 +327,8 @@ async function updateOcpCluster(id, fields) {
       merged.jumpHost,
       merged.isActive !== false,
       merged.tenant || null,
-      id,
-    ],
+      id
+    ]
   );
   await mirrorSafe(merged, 'update');
   await reloadCache();
@@ -320,7 +337,9 @@ async function updateOcpCluster(id, fields) {
 
 async function deleteOcpCluster(id) {
   const { rowCount } = await db.query(`DELETE FROM ansible_ocp_clusters WHERE id = $1`, [id]);
-  if (!rowCount) return false;
+  if (!rowCount) {
+    return false;
+  }
   await mirrorDeleteSafe(id);
   await reloadCache();
   return true;
@@ -332,7 +351,7 @@ async function deleteOcpCluster(id) {
 async function setClusterConnectionStatus(id, status) {
   await db.query(
     `UPDATE ansible_ocp_clusters SET connection_status=$1, last_checked_at=GETUTCDATE() WHERE id=$2`,
-    [status, id],
+    [status, id]
   );
   await reloadCache();
 }
@@ -346,5 +365,5 @@ module.exports = {
   setClusterConnectionStatus,
   syncClustersIntoIndex,
   _mirrorToIndex: mirrorToIndex,
-  UNASSIGNED_TENANT,
+  UNASSIGNED_TENANT
 };

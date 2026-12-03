@@ -8,7 +8,7 @@ export const YALNIZ_ENVANTER_ETIKETI = 'yalnız envanterde';
 
 /** Taramada JVM'i olmayan, yalnız envanterden gelen satır mı. */
 export function yalnizEnvanterMi(
-  j: { source?: string | null; yalnizEnvanter?: boolean | null } | null | undefined,
+  j: { source?: string | null; yalnizEnvanter?: boolean | null } | null | undefined
 ): boolean {
   return !!j && (j.yalnizEnvanter === true || j.source === 'envanter');
 }
@@ -18,10 +18,14 @@ export function jvmNesilEtiketi(
   j:
     | { gen?: number | null; source?: string | null; yalnizEnvanter?: boolean | null }
     | null
-    | undefined,
+    | undefined
 ): string {
-  if (!j) return 'JBoss ?';
-  if (yalnizEnvanterMi(j) || j.gen === 0) return YALNIZ_ENVANTER_ETIKETI;
+  if (!j) {
+    return 'JBoss ?';
+  }
+  if (yalnizEnvanterMi(j) || j.gen === 0) {
+    return YALNIZ_ENVANTER_ETIKETI;
+  }
   return j.gen ? `JBoss ${j.gen}` : 'JBoss ?';
 }
 

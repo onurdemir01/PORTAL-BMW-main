@@ -16,7 +16,7 @@ const path = require('node:path');
 
 const SORULAR = [
   { variable: 'hedef', question_name: 'Hedef', type: 'text', required: true, default: '' },
-  { variable: 'ortam', question_name: 'Ortam', type: 'text', required: false, default: 'qa' },
+  { variable: 'ortam', question_name: 'Ortam', type: 'text', required: false, default: 'qa' }
 ];
 const AWX = { istekler: [], launchRed: null };
 const awx = http.createServer((req, res) => {
@@ -32,11 +32,15 @@ const awx = http.createServer((req, res) => {
     };
     let m;
     if ((m = /^\/api\/v2\/job_templates\/(\d+)\/survey_spec\/$/.exec(u.pathname))) {
-      if (m[1] === '42') return json(404, { detail: 'yok' });
+      if (m[1] === '42') {
+        return json(404, { detail: 'yok' });
+      }
       return json(200, { spec: SORULAR });
     }
     if ((m = /^\/api\/v2\/job_templates\/(\d+)\/launch\/$/.exec(u.pathname))) {
-      if (AWX.launchRed) return json(400, AWX.launchRed);
+      if (AWX.launchRed) {
+        return json(400, AWX.launchRed);
+      }
       return json(201, { id: 950, status: 'pending', ignored_fields: {} });
     }
     if ((m = /^\/api\/v2\/job_templates\/(\d+)\/$/.exec(u.pathname))) {
@@ -46,7 +50,7 @@ const awx = http.createServer((req, res) => {
         survey_enabled: true,
         ask_variables_on_launch: true,
         ask_limit_on_launch: true,
-        extra_vars: '',
+        extra_vars: ''
       });
     }
     json(404, {});
@@ -60,7 +64,7 @@ const ogeler = [41, 42].map((t) => ({
   awx_template_id: t,
   enabled: 1,
   access_mode: 'herkes',
-  access_groups: null,
+  access_groups: null
 }));
 ogeler.push({ ...ogeler[0], id: 'kapali', awx_template_id: 43, enabled: 0, access_mode: 'kapali' });
 const ozel = [
@@ -70,9 +74,9 @@ const ozel = [
     data: JSON.stringify({
       fieldOverrides: [{ fieldName: 'ortam', hidden: true, defaultValue: 'prod' }],
       rawExtraVars: 'sabit: 1\nhedef: ezilmez',
-      injectUserInfo: { enabled: true, emailKey: 'talep_eden_mail' },
-    }),
-  },
+      injectUserInfo: { enabled: true, emailKey: 'talep_eden_mail' }
+    })
+  }
 ];
 const DB = { gecmis: [] };
 function sahte(rel, exports) {
@@ -82,15 +86,21 @@ function sahte(rel, exports) {
 sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
-    if (s.startsWith('SELECT * FROM ansible_ss_items')) return { rows: ogeler };
-    if (s === 'SELECT * FROM ansible_ss_customizations') return { rows: ozel };
+    if (s.startsWith('SELECT * FROM ansible_ss_items')) {
+      return { rows: ogeler };
+    }
+    if (s === 'SELECT * FROM ansible_ss_customizations') {
+      return { rows: ozel };
+    }
     if (s.startsWith('INSERT INTO ansible_job_history')) {
       DB.gecmis.push(params);
       return { rows: [], rowCount: 1 };
     }
-    if (/COUNT\(\*\) AS n/.test(s)) return { rows: [{ n: 1 }] };
+    if (/COUNT\(\*\) AS n/.test(s)) {
+      return { rows: [{ n: 1 }] };
+    }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 const denetim = [];
 sahte('audit/index.cjs', { auditPortal: (req, olay) => denetim.push(olay), auditLogin: () => {} });
@@ -103,9 +113,11 @@ const app = new Proxy(
       k === 'use'
         ? () => {}
         : (yol, ...fn) => {
-            if (typeof yol === 'string') uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
-          },
-  },
+            if (typeof yol === 'string') {
+              uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
+            }
+          }
+  }
 );
 const KULLANICI = { username: 'ornekkisi', role: 'User', groups: [], mail: 'ornek@ornek.invalid' };
 function baslat(templateId, body = {}, serverId = '1') {
@@ -118,17 +130,17 @@ function baslat(templateId, body = {}, serverId = '1') {
       },
       json(g) {
         resolve({ status: this.kod, body: g });
-      },
+      }
     };
     Promise.resolve(
       uclar['post /api/ansible/launch-ss/:serverId/:templateId'](
         {
           params: { serverId, templateId: String(templateId) },
           body,
-          session: { user: KULLANICI },
+          session: { user: KULLANICI }
         },
-        res,
-      ),
+        res
+      )
     ).catch(reject);
   });
 }
@@ -139,7 +151,9 @@ const ENV = ['AWX_1_URL', 'AWX_1_TOKEN'];
 const eskiEnv = {};
 before(async () => {
   await new Promise((r) => awx.listen(0, '127.0.0.1', r));
-  for (const k of ENV) eskiEnv[k] = process.env[k];
+  for (const k of ENV) {
+    eskiEnv[k] = process.env[k];
+  }
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
   process.env.AWX_1_TOKEN = 'test-token';
   const log = console.log;
@@ -147,7 +161,9 @@ before(async () => {
   require('../runner.cjs').initAnsibleRunner(app);
   require('../../smart/poller.cjs').stopPoller();
   require('../../oco/poller.cjs').stopPoller();
-  for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 50; i++) {
+    await new Promise((r) => setImmediate(r));
+  }
   console.log = log;
   kapilar = require('../change-gates.cjs');
   onKontrol = require('../template-preflight.cjs');
@@ -157,8 +173,11 @@ after(() => {
   require('../../oco/poller.cjs').stopPoller();
   awx.close();
   for (const k of ENV) {
-    if (eskiEnv[k] === undefined) delete process.env[k];
-    else process.env[k] = eskiEnv[k];
+    if (eskiEnv[k] === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = eskiEnv[k];
+    }
   }
 });
 beforeEach((t) => {
@@ -175,7 +194,9 @@ beforeEach((t) => {
 
 const launchGovdesi = () => {
   const l = AWX.istekler.find((x) => x.yontem === 'POST' && /\/launch\/$/.test(x.yol));
-  if (!l) return null;
+  if (!l) {
+    return null;
+  }
   const ev = l.govde.extra_vars;
   return { ...l.govde, extra_vars: typeof ev === 'string' ? JSON.parse(ev) : ev };
 };
@@ -202,7 +223,7 @@ test('LS2 survey: zorunlu alan, gizli varsayilan, ham degiskenler ve kullanici b
   r = await baslat(41, {
     extraVars: { hedef: ' ORNAPP01 ', ortam: 'qa' },
     limit: 'WEB01',
-    templateName: 'Saglik',
+    templateName: 'Saglik'
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(r.body, { ok: true, jobId: 950, status: 'pending' });
@@ -235,13 +256,13 @@ test('LS4 kapi kararlari: error ve respond aynen; taninmayan karar is baslatmaz'
   kapilar.runChangeGates.mock.mockImplementation(async () => ({
     outcome: 'error',
     status: 409,
-    body: { ok: false, message: 'OCO penceresi disinda' },
+    body: { ok: false, message: 'OCO penceresi disinda' }
   }));
   let r = await baslat(41, { extraVars: { hedef: 'A' } });
   assert.deepEqual([r.status, r.body.message], [409, 'OCO penceresi disinda']);
   kapilar.runChangeGates.mock.mockImplementation(async () => ({
     outcome: 'respond',
-    body: { ok: true, pendingApproval: true, ticketId: 5 },
+    body: { ok: true, pendingApproval: true, ticketId: 5 }
   }));
   r = await baslat(41, { extraVars: { hedef: 'A' } });
   assert.deepEqual(r.body, { ok: true, pendingApproval: true, ticketId: 5 });

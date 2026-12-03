@@ -27,7 +27,7 @@ const DOGAL_ANAHTAR = Object.freeze({
   // 'server_name a c' iki ayri bloktur (ikisi de trafik alir). Yukleyici VHOST anahtari ile birebir.
   'dbo.Server_Hub_Vhosts': ['host', 'product', 'listen', 'server_name', 'aliases', 'conf_file'],
   'dbo.Server_Hub_Ips': ['host', 'ip', 'iface'],
-  'dbo.Server_Hub_Sshd': ['host'],
+  'dbo.Server_Hub_Sshd': ['host']
 });
 
 function anahtarDegeri(v) {
@@ -50,10 +50,14 @@ function tekillestir(tablo, satirlar) {
     return v == null || !Number.isFinite(n) ? null : n;
   };
   const temizle = (r) => {
-    if (r && Object.hasOwn(r, ID_KOLON)) delete r[ID_KOLON];
+    if (r && Object.hasOwn(r, ID_KOLON)) {
+      delete r[ID_KOLON];
+    }
     return r;
   };
-  if (!kolonlar) return { satirlar: liste.map(temizle), atilan: 0 };
+  if (!kolonlar) {
+    return { satirlar: liste.map(temizle), atilan: 0 };
+  }
   const yer = new Map(); // anahtar -> cikti dizisindeki konum
   const kalan = [];
   const kalanId = [];

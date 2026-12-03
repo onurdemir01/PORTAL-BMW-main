@@ -14,22 +14,34 @@
 // uretimde gercekten gorulen kaliplar).
 export function normalizeMtime(mtime: unknown, path?: string): number | null {
   const fromValue = parseMtimeValue(mtime);
-  if (fromValue !== null) return fromValue;
+  if (fromValue !== null) {
+    return fromValue;
+  }
   return path ? parseDateFromFilename(path) : null;
 }
 
 function parseMtimeValue(mtime: unknown): number | null {
-  if (mtime === null || mtime === undefined || mtime === '') return null;
+  if (mtime === null || mtime === undefined || mtime === '') {
+    return null;
+  }
 
-  if (typeof mtime === 'number' && Number.isFinite(mtime)) return epochToMs(mtime);
+  if (typeof mtime === 'number' && Number.isFinite(mtime)) {
+    return epochToMs(mtime);
+  }
 
   if (typeof mtime === 'string') {
     const t = mtime.trim();
-    if (!t) return null;
+    if (!t) {
+      return null;
+    }
     // Saf sayi metni: "1756300000" ya da "1756300000.5" — epoch, ISO degil.
-    if (/^-?\d+(\.\d+)?$/.test(t)) return epochToMs(Number(t));
+    if (/^-?\d+(\.\d+)?$/.test(t)) {
+      return epochToMs(Number(t));
+    }
     const parsed = Date.parse(t); // ISO 8601 ve benzerleri
-    if (Number.isFinite(parsed)) return parsed;
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
   }
   return null;
 }
@@ -38,7 +50,9 @@ function parseMtimeValue(mtime: unknown): number | null {
 // yorumlandiginda MS 5138 yilidir, milisaniye olarak 1973. Yani 10^11'in altindaki
 // her sey saniye, ustundeki her sey milisaniyedir — belirsizlik yok.
 function epochToMs(n: number): number | null {
-  if (!Number.isFinite(n) || n <= 0) return null;
+  if (!Number.isFinite(n) || n <= 0) {
+    return null;
+  }
   return n < 1e11 ? n * 1000 : n;
 }
 
@@ -52,18 +66,24 @@ export function parseDateFromFilename(path: string): number | null {
   const name = path.slice(path.lastIndexOf('/') + 1);
 
   let m = name.match(/(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})/);
-  if (m) return safeUtc(Number(m[1]), Number(m[2]), Number(m[3]));
+  if (m) {
+    return safeUtc(Number(m[1]), Number(m[2]), Number(m[3]));
+  }
 
   // Iki haneli yil: yalnizca ayirici ILE kabul edilir. Ayiricisiz "250827" gibi bir
   // dizi, dosya adindaki herhangi bir sayiyla karisirdi.
   m = name.match(/(?:^|[^0-9])(\d{2})[-_.](\d{2})[-_.](\d{2})(?:[^0-9]|$)/);
-  if (m) return safeUtc(2000 + Number(m[1]), Number(m[2]), Number(m[3]));
+  if (m) {
+    return safeUtc(2000 + Number(m[1]), Number(m[2]), Number(m[3]));
+  }
 
   return null;
 }
 
 function safeUtc(y: number, mo: number, d: number): number | null {
-  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) {
+    return null;
+  }
   const ms = Date.UTC(y, mo - 1, d);
   return Number.isFinite(ms) ? ms : null;
 }
@@ -89,12 +109,16 @@ const KIND_RULES: { kind: LogKind; re: RegExp }[] = [
   { kind: 'access', re: /(access|request|http)/i },
   { kind: 'audit', re: /(audit|security|auth)/i },
   { kind: 'trace', re: /(trace|debug|verbose)/i },
-  { kind: 'output', re: /(systemout|stdout|server|console|app|out)/i },
+  { kind: 'output', re: /(systemout|stdout|server|console|app|out)/i }
 ];
 
 export function logKind(path: string): LogKind {
   const name = path.slice(path.lastIndexOf('/') + 1);
-  for (const r of KIND_RULES) if (r.re.test(name)) return r.kind;
+  for (const r of KIND_RULES) {
+    if (r.re.test(name)) {
+      return r.kind;
+    }
+  }
   return 'other';
 }
 
@@ -106,7 +130,7 @@ export const KIND_LABEL: Record<LogKind, string> = {
   output: 'çıktı',
   trace: 'izleme',
   archive: 'arşiv',
-  other: 'diğer',
+  other: 'diğer'
 };
 
 // Rozet renkleri token uzerinden: koyu temada da dogru calisir.
@@ -118,7 +142,7 @@ export const KIND_CLASS: Record<LogKind, string> = {
   output: 'bg-[var(--bg-elevated)] text-[var(--text-secondary)]',
   trace: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]',
   archive: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]',
-  other: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]',
+  other: 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
 };
 
 // ── SECIM SINIRI (D3) ────────────────────────────────────────────────────────
@@ -145,9 +169,15 @@ export type SelectionPressure = 'ok' | 'warn' | 'danger' | 'over';
 // yollarinin uzunlugu kuruluma gore cok degisir.
 export function selectionPressure(bytes: number): SelectionPressure {
   const r = bytes / SELECTION_MAX_BYTES;
-  if (r > 1) return 'over';
-  if (r > 0.9) return 'danger';
-  if (r > 0.6) return 'warn';
+  if (r > 1) {
+    return 'over';
+  }
+  if (r > 0.9) {
+    return 'danger';
+  }
+  if (r > 0.6) {
+    return 'warn';
+  }
   return 'ok';
 }
 
@@ -169,7 +199,9 @@ export function toNumericSize(v: unknown): number {
 // bu fonksiyon paylasilan bir moduldedir ve yeni cagiranlar ham deger gecebilir.
 export function fmtSize(bytes?: number): string {
   const start = toNumericSize(bytes);
-  if (start <= 0) return '0 B';
+  if (start <= 0) {
+    return '0 B';
+  }
   const u = ['B', 'KB', 'MB', 'GB', 'TB'];
   let n = start,
     i = 0;

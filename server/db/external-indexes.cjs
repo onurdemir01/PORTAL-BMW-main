@@ -26,12 +26,12 @@ const WANTED = [
   {
     table: 'Nginx_Audit_Locations',
     name: 'IX_Nginx_Audit_Locations_scan',
-    cols: 'scan_date, host',
+    cols: 'scan_date, host'
   },
   {
     table: 'Nginx_Audit_Upstreams',
     name: 'IX_Nginx_Audit_Upstreams_scan',
-    cols: 'scan_date, host',
+    cols: 'scan_date, host'
   },
   { table: 'Nginx_Audit_Settings', name: 'IX_Nginx_Audit_Settings_scan', cols: 'scan_date, host' },
   { table: 'Nginx_Audit_Files', name: 'IX_Nginx_Audit_Files_scan', cols: 'scan_date, host' },
@@ -43,8 +43,8 @@ const WANTED = [
   {
     table: 'DeployScriptsInventory',
     name: 'IX_DeployScriptsInventory_scan',
-    cols: 'scan_date, host',
-  },
+    cols: 'scan_date, host'
+  }
 ];
 
 /** Eksik indeksleri sirayla yaratir. Hata bir tabloyu atlatir, digerlerini durdurmaz.
@@ -54,12 +54,14 @@ async function ensureExternalIndexes(pool, log = console) {
   const done = [];
   let ddl = null; // uzun zaman asimli baglanti (yalniz gerekirse acilir)
   const ddlPool = async () => {
-    if (ddl) return ddl;
+    if (ddl) {
+      return ddl;
+    }
     const sql = require('mssql');
     const cfg = {
       ...require('./portal-mssql.cjs').getConfig(),
       requestTimeout: 30 * 60 * 1000,
-      pool: { max: 1, min: 0, idleTimeoutMillis: 5000 },
+      pool: { max: 1, min: 0, idleTimeoutMillis: 5000 }
     };
     ddl = await new sql.ConnectionPool(cfg).connect();
     return ddl;
@@ -73,10 +75,12 @@ async function ensureExternalIndexes(pool, log = console) {
            (SELECT COUNT(*) FROM sys.indexes i JOIN sys.tables t ON t.object_id = i.object_id
              WHERE t.name = '${w.table}' AND t.schema_id = SCHEMA_ID('dbo') AND i.name = '${w.name}') AS has_index,
            (SELECT COUNT(*) FROM sys.columns c JOIN sys.tables t ON t.object_id = c.object_id
-             WHERE t.name = '${w.table}' AND t.schema_id = SCHEMA_ID('dbo') AND c.name = 'scan_date') AS has_col`,
+             WHERE t.name = '${w.table}' AND t.schema_id = SCHEMA_ID('dbo') AND c.name = 'scan_date') AS has_col`
         );
         const row = r.recordset?.[0] || {};
-        if (!row.has_table || row.has_index || !row.has_col) continue;
+        if (!row.has_table || row.has_index || !row.has_col) {
+          continue;
+        }
         // BUYUK TABLODA YARATMA (2026-09-22): milyon satirlik Nginx_Audit_Settings'te CREATE INDEX
         // GB'larca transaction log yazdi; log doluyken (9002) yarim kaldi, AG failover'ina kadar giden
         // zincirin parcasi oldu. Esigin ustunde yalniz loglanir; indeksi DBA ile koordine edip
@@ -84,12 +88,12 @@ async function ensureExternalIndexes(pool, log = console) {
         const cnt = await pool
           .request()
           .query(
-            `SELECT SUM(p.rows) AS n FROM sys.partitions p JOIN sys.tables t ON t.object_id = p.object_id WHERE t.name = '${w.table}' AND t.schema_id = SCHEMA_ID('dbo') AND p.index_id IN (0, 1)`,
+            `SELECT SUM(p.rows) AS n FROM sys.partitions p JOIN sys.tables t ON t.object_id = p.object_id WHERE t.name = '${w.table}' AND t.schema_id = SCHEMA_ID('dbo') AND p.index_id IN (0, 1)`
           );
         const rows = Number(cnt.recordset?.[0]?.n || 0);
         if (rows > MAX_ROWS_AUTO) {
           log.warn(
-            `[DB] Indeks ATLANDI (buyuk tablo, ${rows} satir > ${MAX_ROWS_AUTO}): dbo.${w.table} — DBA ile koordine edip elle: CREATE INDEX ${w.name} ON dbo.${w.table} (${w.cols})`,
+            `[DB] Indeks ATLANDI (buyuk tablo, ${rows} satir > ${MAX_ROWS_AUTO}): dbo.${w.table} — DBA ile koordine edip elle: CREATE INDEX ${w.name} ON dbo.${w.table} (${w.cols})`
           );
           continue;
         }
@@ -101,7 +105,7 @@ async function ensureExternalIndexes(pool, log = console) {
           .query(`CREATE INDEX ${w.name} ON dbo.${w.table} (${w.cols})`);
         done.push(w.name);
         log.log(
-          `[DB] Indeks olusturuldu: dbo.${w.table} (${w.cols}) ${Math.round((Date.now() - t0) / 1000)} sn`,
+          `[DB] Indeks olusturuldu: dbo.${w.table} (${w.cols}) ${Math.round((Date.now() - t0) / 1000)} sn`
         );
       } catch (err) {
         log.warn(`[DB] Indeks olusturulamadi (${w.table}):`, err.message);

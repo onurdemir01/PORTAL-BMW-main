@@ -33,7 +33,7 @@ const SOURCES = {
     numerics: [
       { key: 'memory', col: 'memory', label: 'toplam bellek (GB)' },
       { key: 'cpu', col: 'cpu', label: 'toplam vCPU' },
-      { key: 'jvm_count', col: 'jvm_count', label: 'toplam JVM' },
+      { key: 'jvm_count', col: 'jvm_count', label: 'toplam JVM' }
     ],
     dims: [
       DIM('env', 'Ortam'),
@@ -52,8 +52,8 @@ const SOURCES = {
       DIM('ihs_version', 'IHS sürümü', { product: 'IHS' }),
       DIM('rha_version', 'RHA sürümü', { product: 'RHA' }),
       DIM('ctg_version', 'CTG sürümü', { product: 'CTG' }),
-      DIM('nginx_version', 'Nginx sürümü', { product: 'Nginx' }),
-    ],
+      DIM('nginx_version', 'Nginx sürümü', { product: 'Nginx' })
+    ]
   },
   mw: {
     table: 'dbo.MWAppsInventory',
@@ -73,8 +73,8 @@ const SOURCES = {
       DIM('status', 'Durum'),
       DIM('tier', 'Katman'),
       DIM('autostarts', 'Otomatik başlatma'),
-      DIM('deployed', 'Dağıtılmış'),
-    ],
+      DIM('deployed', 'Dağıtılmış')
+    ]
   },
   was: {
     table: 'dbo.WASAppsInventory',
@@ -91,9 +91,9 @@ const SOURCES = {
       DIM('jdk_type', 'JDK türü'),
       DIM('os', 'İşletim sistemi'),
       DIM('os_version', 'OS sürümü'),
-      DIM('status', 'Durum'),
-    ],
-  },
+      DIM('status', 'Durum')
+    ]
+  }
 };
 
 // Bos/NULL degerleri tek bir gorunur etikette toplar. Aksi halde "" ve NULL ayri gruplar
@@ -112,11 +112,13 @@ const KOLON_TTL_MS = 10 * 60 * 1000;
 const _kolonOnbellek = new Map();
 async function tabloKolonlari(table) {
   const o = _kolonOnbellek.get(table);
-  if (o && Date.now() - o.at < KOLON_TTL_MS) return o.kolonlar;
+  if (o && Date.now() - o.at < KOLON_TTL_MS) {
+    return o.kolonlar;
+  }
   const { query, sql } = require('../inventory/mssql.cjs');
   const rs = await query(
     `SELECT LOWER(c.name) AS name FROM sys.columns c WHERE c.object_id = OBJECT_ID(@t)`,
-    [{ name: 't', type: sql.NVarChar(256), value: table }],
+    [{ name: 't', type: sql.NVarChar(256), value: table }]
   );
   const kolonlar = new Set((rs.recordset || []).map((x) => String(x.name)));
   _kolonOnbellek.set(table, { at: Date.now(), kolonlar });
@@ -124,7 +126,9 @@ async function tabloKolonlari(table) {
 }
 async function mevcutBoyutlar(srcKey) {
   const src = SOURCES[srcKey];
-  if (!src.dims.some((d) => d.istegeBagli)) return { dims: src.dims, eksik: [] };
+  if (!src.dims.some((d) => d.istegeBagli)) {
+    return { dims: src.dims, eksik: [] };
+  }
   let kolonlar = null;
   try {
     kolonlar = await tabloKolonlari(src.table);
@@ -150,8 +154,8 @@ function registerEnvanterMetrics(router) {
         key,
         label: s.label,
         unit: s.unit,
-        dims: s.dims.map((d) => ({ key: d.col, label: d.label, product: d.product || null })),
-      })),
+        dims: s.dims.map((d) => ({ key: d.col, label: d.label, product: d.product || null }))
+      }))
     });
   });
 
@@ -170,31 +174,34 @@ function registerEnvanterMetrics(router) {
         (d) => `
         SELECT '${d.col}' AS dim, ${NORM(d.col)} AS val, COUNT(*) AS n,
                ${src.hasHost ? 'COUNT(DISTINCT host)' : 'COUNT(*)'} AS hosts
-          FROM ${T} GROUP BY ${NORM(d.col)}`,
+          FROM ${T} GROUP BY ${NORM(d.col)}`
       );
 
       const totalsSelect = [
         'COUNT(*) AS rows_total',
         src.hasHost ? 'COUNT(DISTINCT host) AS host_total' : '0 AS host_total',
         src.hasApp ? 'COUNT(DISTINCT app) AS app_total' : '0 AS app_total',
-        ...src.numerics.map((nm) => `SUM(TRY_CONVERT(bigint, ${nm.col})) AS sum_${nm.key}`),
+        ...src.numerics.map((nm) => `SUM(TRY_CONVERT(bigint, ${nm.col})) AS sum_${nm.key}`)
       ].join(', ');
 
       const [distRes, totalRes] = await Promise.all([
         query(parts.join('\n        UNION ALL')),
-        query(`SELECT ${totalsSelect} FROM ${T}`),
+        query(`SELECT ${totalsSelect} FROM ${T}`)
       ]);
 
       const distributions = {};
-      for (const d of dims) distributions[d.col] = [];
+      for (const d of dims) {
+        distributions[d.col] = [];
+      }
       for (const r of distRes.recordset || []) {
         const bucket = distributions[r.dim];
-        if (bucket)
+        if (bucket) {
           bucket.push({
             value: String(r.val),
             count: Number(r.n) || 0,
-            hosts: Number(r.hosts) || 0,
+            hosts: Number(r.hosts) || 0
           });
+        }
       }
       for (const k of Object.keys(distributions)) {
         distributions[k].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'tr'));
@@ -214,7 +221,7 @@ function registerEnvanterMetrics(router) {
             label: d.product,
             installed: installed.reduce((a, x) => a + x.hosts, 0),
             versionCount: installed.length,
-            versions: installed,
+            versions: installed
           };
         })
         .sort((a, b) => b.installed - a.installed);
@@ -231,14 +238,14 @@ function registerEnvanterMetrics(router) {
           numerics: src.numerics.map((nm) => ({
             key: nm.key,
             label: nm.label,
-            value: Number(t['sum_' + nm.key]) || 0,
-          })),
+            value: Number(t['sum_' + nm.key]) || 0
+          }))
         },
         dims: dims.map((d) => ({ key: d.col, label: d.label })),
         products,
         distributions,
         // Tabloda olmadigi icin hesaplanmayan istege bagli kirilimlar (ekran not olarak yazar).
-        eksikBoyutlar,
+        eksikBoyutlar
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Envanter metrikleri alınamadı.' });
@@ -298,7 +305,7 @@ function registerEnvanterMetrics(router) {
         x: { key: x.col, label: x.label, values: sortDesc(colTotals) },
         y: { key: y.col, label: y.label, values: sortDesc(rowTotals) },
         cells,
-        total,
+        total
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Çapraz tablo alınamadı.' });

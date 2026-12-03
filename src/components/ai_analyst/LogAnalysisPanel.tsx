@@ -11,7 +11,7 @@ import {
   ClipboardDocumentIcon,
   ArrowPathIcon,
   ShieldCheckIcon,
-  ChatBubbleLeftRightIcon,
+  ChatBubbleLeftRightIcon
 } from '@heroicons/react/24/outline';
 import { aiAnalystApi, type LogAnalysisResult } from '@/api/aiAnalystApi';
 
@@ -19,7 +19,7 @@ const SEVERITY_STYLE: Record<string, { label: string; cls: string }> = {
   info: { label: 'Bilgi', cls: 'bg-blue-50 text-blue-700 border-blue-100' },
   warning: { label: 'Uyarı', cls: 'bg-amber-50 text-amber-700 border-amber-100' },
   error: { label: 'Hata', cls: 'bg-red-50 text-red-700 border-red-100' },
-  critical: { label: 'Kritik', cls: 'bg-red-100 text-red-800 border-red-200' },
+  critical: { label: 'Kritik', cls: 'bg-red-100 text-red-800 border-red-200' }
 };
 
 interface LogAnalysisPanelProps {
@@ -38,7 +38,7 @@ export default function LogAnalysisPanel({
   autorun,
   disabled,
   hostHint,
-  onDeepDive,
+  onDeepDive
 }: LogAnalysisPanelProps) {
   const [text, setText] = useState(initialText ?? '');
   const [context, setContext] = useState('');
@@ -55,15 +55,20 @@ export default function LogAnalysisPanel({
 
   async function analyze(input?: string) {
     const lines = (input ?? text).split('\n').filter((l) => l.trim());
-    if (lines.length === 0 || loading) return;
+    if (lines.length === 0 || loading) {
+      return;
+    }
 
     setLoading(true);
     setResult(null);
     setError('');
     try {
       const data = await aiAnalystApi.analyzeLogs(lines, context.trim());
-      if (!data.ok) setError(data.message || 'Analiz başarısız.');
-      else setResult(data);
+      if (!data.ok) {
+        setError(data.message || 'Analiz başarısız.');
+      } else {
+        setResult(data);
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Bağlantı hatası.');
     } finally {
@@ -283,7 +288,7 @@ export default function LogAnalysisPanel({
                       result.possibleCauses?.length
                         ? `OLASI NEDENLER: ${result.possibleCauses.join('; ')}`
                         : '',
-                      context.trim() ? `EK BAĞLAM: ${context.trim()}` : '',
+                      context.trim() ? `EK BAĞLAM: ${context.trim()}` : ''
                     ].filter(Boolean);
                     onDeepDive(parts.join('\n'));
                   }}
@@ -304,7 +309,7 @@ export default function LogAnalysisPanel({
                       : '',
                     result.recommendations?.length
                       ? `ÖNERİLER:\n${result.recommendations.map((r, i) => `  ${i + 1}. ${r}`).join('\n')}`
-                      : '',
+                      : ''
                   ]
                     .filter(Boolean)
                     .join('\n\n');

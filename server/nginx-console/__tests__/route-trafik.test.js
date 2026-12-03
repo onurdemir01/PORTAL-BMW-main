@@ -26,10 +26,18 @@ function sahte({ oid = 1, ct = 8, kume = [], route = [], sonGun = null } = {}) {
   const cagrilar = [];
   const query = async (metin, p = []) => {
     cagrilar.push({ metin: String(metin), p });
-    if (metin.includes('OBJECT_ID(')) return { recordset: [{ oid, ct }] };
-    if (metin.includes('AS conn_son_gun')) return { recordset: kume };
-    if (metin.includes('AS max_pencere')) return { recordset: route };
-    if (metin.includes(' AS d FROM')) return { recordset: [{ d: sonGun }] };
+    if (metin.includes('OBJECT_ID(')) {
+      return { recordset: [{ oid, ct }] };
+    }
+    if (metin.includes('AS conn_son_gun')) {
+      return { recordset: kume };
+    }
+    if (metin.includes('AS max_pencere')) {
+      return { recordset: route };
+    }
+    if (metin.includes(' AS d FROM')) {
+      return { recordset: [{ d: sonGun }] };
+    }
     throw new Error(`beklenmeyen sorgu: ${metin.slice(0, 60)}`);
   };
   return { cagrilar, query };
@@ -50,7 +58,7 @@ const kumeSatiri = (o = {}) => ({
   gun_sayisi: 7,
   conn_gun_sayisi: 7,
   satir: 3,
-  ...o,
+  ...o
 });
 const routeSatiri = (i, o = {}) => ({
   cluster: 'ark-prod-a',
@@ -64,7 +72,7 @@ const routeSatiri = (i, o = {}) => ({
   conn_son: 1,
   son_gun: '2026-12-02',
   max_pencere: 24,
-  ...o,
+  ...o
 });
 
 test('RT1 tablo yok: tabloYok, yalniz yoklama sorgusu', async () => {
@@ -77,7 +85,7 @@ test('RT1 tablo yok: tabloYok, yalniz yoklama sorgusu', async () => {
   assert.match(s.cagrilar[0].metin, /OBJECT_ID\('dbo\.BMW_Openshift_Route_Traffic'\)/);
   assert.match(
     s.cagrilar[0].metin,
-    /COL_LENGTH\('dbo\.BMW_Openshift_Route_Traffic', 'conn_total'\)/,
+    /COL_LENGTH\('dbo\.BMW_Openshift_Route_Traffic', 'conn_total'\)/
   );
 });
 
@@ -85,14 +93,15 @@ test('RT2 conn_total kolonu yok: kolon adi sorguya girmez, NULL secilir', async 
   const s = sahte({
     ct: null,
     kume: [kumeSatiri({ conn_son_gun: null })],
-    route: [routeSatiri(1)],
+    route: [routeSatiri(1)]
   });
   const r = await RT.oku({ clusters: ['ark-prod-a'], nowMs: SIMDI, query: s.query, sql });
   assert.equal(r.kolonYok, true);
   const veri = s.cagrilar.slice(1);
   assert.ok(veri.length >= 2);
-  for (const c of veri)
+  for (const c of veri) {
     assert.ok(!c.metin.includes('conn_total'), 'kolon yokken conn_total anildi');
+  }
   assert.ok(veri.every((c) => c.metin.includes('CAST(NULL AS BIGINT)')));
   // Kolon varken kolon okunur (kontrol).
   const v = sahte({ kume: [kumeSatiri()], route: [routeSatiri(1)] });
@@ -129,12 +138,12 @@ test('RT4 SQL siniri: TOP N+1, @bugun penceresi, parametreli cluster, -prod, ORD
   assert.match(secim, /COUNT\(DISTINCT t\.scan_date\) AS gun,/);
   assert.match(
     secim,
-    /COUNT\(DISTINCT CASE WHEN t\.conn_total IS NOT NULL THEN t\.scan_date END\) AS conn_gun/,
+    /COUNT\(DISTINCT CASE WHEN t\.conn_total IS NOT NULL THEN t\.scan_date END\) AS conn_gun/
   );
   assert.match(kume.metin, /COUNT\(DISTINCT scan_date\) AS gun_sayisi/);
   assert.match(
     kume.metin,
-    /COUNT\(DISTINCT CASE WHEN conn_total IS NOT NULL THEN scan_date END\) AS conn_gun_sayisi/,
+    /COUNT\(DISTINCT CASE WHEN conn_total IS NOT NULL THEN scan_date END\) AS conn_gun_sayisi/
   );
   assert.match(kosul, /t\.cluster IN \(@k0, @k1\)/);
   assert.match(kosul, /t\.namespace LIKE @nsLike/);
@@ -143,26 +152,29 @@ test('RT4 SQL siniri: TOP N+1, @bugun penceresi, parametreli cluster, -prod, ORD
   const join = dilim(route.metin, 'JOIN (', ') m ON');
   assert.match(join, pencere, 'son gun alt sorgusu pencereyi kullanmiyor');
   assert.match(kume.metin, /cluster IN \(@k0, @k1\)/);
-  for (const c of s.cagrilar) assert.ok(!/GETDATE/i.test(c.metin), 'DB saati kullanildi');
+  for (const c of s.cagrilar) {
+    assert.ok(!/GETDATE/i.test(c.metin), 'DB saati kullanildi');
+  }
   const p = Object.fromEntries(route.p.map((x) => [x.name, x.value]));
   assert.deepEqual(
     [p.bugun, p.nsLike, p.k0, p.k1],
-    ['2026-12-02', '%-prod', 'ark-prod-a', 'ark-prod-b'],
+    ['2026-12-02', '%-prod', 'ark-prod-a', 'ark-prod-b']
   );
   assert.ok(
     !/if \(false\)/.test(
-      require('node:fs').readFileSync(require.resolve('../route-trafik.cjs'), 'utf8'),
-    ),
+      require('node:fs').readFileSync(require.resolve('../route-trafik.cjs'), 'utf8')
+    )
   );
 });
 
 test('RT5 bos cluster listesi HATA', async () => {
   const s = sahte();
-  for (const clusters of [[], ['  ', ''], undefined])
+  for (const clusters of [[], ['  ', ''], undefined]) {
     await assert.rejects(
       RT.oku({ clusters, nowMs: SIMDI, query: s.query, sql }),
-      /ARK cluster listesi yok/,
+      /ARK cluster listesi yok/
     );
+  }
   assert.equal(s.cagrilar.length, 0);
 });
 
@@ -175,20 +187,20 @@ test('RT6 indeksle kucuk harf, NULL korunur; penceresiz tablo son gunu', async (
         namespace: 'Odeme-PROD',
         route: 'Odeme-UI',
         conn7: null,
-        conn_son: null,
-      }),
-    ],
+        conn_son: null
+      })
+    ]
   );
   assert.deepEqual(kumeler.get('ark-prod-a'), {
     sonGun: '2026-12-02',
     connSonGun: null,
     gunSayisi: 7,
     connGunSayisi: 7,
-    satir: 3,
+    satir: 3
   });
   assert.equal(
     RT.indeksle([kumeSatiri({ gun_sayisi: null })], []).kumeler.get('ark-prod-a').gunSayisi,
-    0,
+    0
   );
   const r = routelar.get('ark-prod-a|odeme-prod|odeme-ui');
   assert.ok(r, 'anahtar kucuk harfe cevrilmedi');
@@ -202,7 +214,7 @@ test('RT6 indeksle kucuk harf, NULL korunur; penceresiz tablo son gunu', async (
   assert.ok(s.cagrilar.some((c) => c.metin.includes(' AS d FROM')));
   // Penceresinde veri varsa skaler sorgu kosmaz; son gun cluster'lardan.
   const v = sahte({
-    kume: [kumeSatiri(), kumeSatiri({ cluster: 'ark-prod-b', son_gun: '2026-12-01' })],
+    kume: [kumeSatiri(), kumeSatiri({ cluster: 'ark-prod-b', son_gun: '2026-12-01' })]
   });
   const ov = await RT.oku({ clusters: ['ark-prod-a'], nowMs: SIMDI, query: v.query, sql });
   assert.equal(ov.tabloSonGun, '2026-12-02');

@@ -23,7 +23,7 @@ const ctr = (o: Partial<Ctr> = {}): Ctr => ({
   istek: { cpu: '500m', bellek: '1Gi' },
   limit: { cpu: '1', bellek: '2Gi' },
   jvmEnv: [],
-  ...o,
+  ...o
 });
 const nesne = (istenen: number, containerlar: Ctr[], tur = 'Deployment'): OcpCanliNesne => ({
   tur,
@@ -36,7 +36,7 @@ const nesne = (istenen: number, containerlar: Ctr[], tur = 'Deployment'): OcpCan
   strateji: null,
   gitops: null,
   olusturma: null,
-  containerlar,
+  containerlar
 });
 const okuma = (cluster: string, o: Partial<OcpCanliOkuma> = {}): OcpCanliOkuma => ({
   cluster,
@@ -50,7 +50,7 @@ const okuma = (cluster: string, o: Partial<OcpCanliOkuma> = {}): OcpCanliOkuma =
   nesneler: [nesne(2, [ctr()])],
   podlar: [],
   podOzet: { toplam: 2, hazir: 2, listelenen: 2, okunamadi: false },
-  ...o,
+  ...o
 });
 const yer = (cluster: string, ortam: string | null = 'PROD'): OcpYer => ({
   cluster,
@@ -63,7 +63,7 @@ const yer = (cluster: string, ortam: string | null = 'PROD'): OcpYer => ({
   routelar: [],
   routeEslesme: null,
   atfedilmeyenRoute: 0,
-  istek: null,
+  istek: null
 });
 const jvm = (deger: string) => [{ ad: 'JAVA_OPTS', kaynak: 'deger' as const, deger }];
 const uye = (g: ReturnType<typeof ortamGruplari>[number], cluster: string) =>
@@ -72,7 +72,7 @@ const uye = (g: ReturnType<typeof ortamGruplari>[number], cluster: string) =>
 describe('Application Hub — OCP ortam içi cluster karşılaştırması', () => {
   it('OK1 imajSurumu', () => {
     expect(imajSurumu('reg.example:5000/goh/acquiring-app-v0:0.0.32-391-prod')).toBe(
-      '0.0.32-391-prod',
+      '0.0.32-391-prod'
     );
     expect(imajSurumu('reg.example/x/app@sha256:0123456789abcdef0123')).toBe('sha256:0123456789ab');
     expect(imajSurumu('reg.example:5000/x/app')).toBe('latest (etiketsiz)');
@@ -93,8 +93,8 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
         okuma('x1', { nesneler: [nesne(5, [ctr({ imaj: 'r/a:0.0.1' })])] }),
         okuma('p1'),
         okuma('p2'),
-        okuma('q1'),
-      ],
+        okuma('q1')
+      ]
     );
     expect(g.map((x) => x.ortam)).toEqual(['PROD', 'QA', 'DEV', '']);
     expect(g[0].uyeler.map((u) => u.yer.cluster)).toEqual(['p1', 'p2']);
@@ -109,8 +109,8 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
       [
         okuma('p1'),
         okuma('x1'),
-        okuma('x2', { nesneler: [nesne(7, [ctr({ imaj: 'r/a:0.0.1' })])] }),
-      ],
+        okuma('x2', { nesneler: [nesne(7, [ctr({ imaj: 'r/a:0.0.1' })])] })
+      ]
     );
     expect(k.katalogDisi).toBe(true);
     expect(k.olculen).toBe(2);
@@ -121,11 +121,11 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
     const [g] = ortamGruplari(
       [yer('c1'), yer('c2'), yer('c3'), yer('c4')],
       ['-Xmx2g -Da=1', '-Xmx2g -Da=1', '-Xmx2g', '-Xmx2g'].map((v, i) =>
-        okuma(`c${i + 1}`, { nesneler: [nesne(2, [ctr({ jvmEnv: jvm(v) })])] }),
-      ),
+        okuma(`c${i + 1}`, { nesneler: [nesne(2, [ctr({ jvmEnv: jvm(v) })])] })
+      )
     );
     expect(uye(g, 'c1').farklar.map((x) => `${x.metin} | ${x.ipucu}`)).toEqual([
-      "yalnız bazılarında: -Da=1 | 2 cluster'da yok",
+      "yalnız bazılarında: -Da=1 | 2 cluster'da yok"
     ]);
     expect(uye(g, 'c3').farklar).toEqual([]);
     expect(g.farkliUye).toBe(2);
@@ -140,11 +140,11 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
         okuma('c3', {
           nesneler: [
             nesne(3, [
-              ctr({ imaj: 'reg.example/ns/app:1.0.1', limit: { cpu: '2', bellek: '2Gi' } }),
-            ]),
-          ],
-        }),
-      ],
+              ctr({ imaj: 'reg.example/ns/app:1.0.1', limit: { cpu: '2', bellek: '2Gi' } })
+            ])
+          ]
+        })
+      ]
     );
     expect(g.farkliUye).toBe(1);
     expect(g.farkSayilari).toEqual({ replika: 1, surum: 1, kaynak: 1 });
@@ -152,21 +152,21 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
     expect(f.find((x) => x.alan === 'replika')).toEqual({
       alan: 'replika',
       metin: 'istenen 3',
-      ipucu: 'çoğunluk: istenen 2',
+      ipucu: 'çoğunluk: istenen 2'
     });
     expect(f.find((x) => x.alan === 'surum')?.ipucu).toBe('çoğunluk: 1.0.0');
     expect(uye(g, 'c1').farklar).toEqual([]);
     expect(g.surumler).toEqual([
       { surum: '1.0.0', sayi: 2 },
-      { surum: '1.0.1', sayi: 1 },
+      { surum: '1.0.1', sayi: 1 }
     ]);
 
     const [b] = ortamGruplari(
       [yer('c1'), yer('c2')],
       [
         okuma('c1'),
-        okuma('c2', { nesneler: [nesne(2, [ctr({ imaj: 'reg.example/ns/app:2.0.0' })])] }),
-      ],
+        okuma('c2', { nesneler: [nesne(2, [ctr({ imaj: 'reg.example/ns/app:2.0.0' })])] })
+      ]
     );
     expect(b.farkliUye).toBe(2);
     expect(uye(b, 'c1').farklar[0].ipucu).toBe('diğerleri: 2.0.0');
@@ -180,8 +180,8 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
       [
         okuma('c1', { nesneler: ile('-Xmx2g -Dfile.encoding=UTF-8 -XX:+UseG1GC') }),
         okuma('c2', { nesneler: ile('-XX:+UseG1GC -Xmx2g -Dfile.encoding=UTF-8') }),
-        okuma('c3', { nesneler: ile('-Xmx4g -XX:+UseG1GC -Dzaman=1') }),
-      ],
+        okuma('c3', { nesneler: ile('-Xmx4g -XX:+UseG1GC -Dzaman=1') })
+      ]
     );
     expect(uye(g, 'c1').farklar).toEqual([]);
     expect(uye(g, 'c2').farklar).toEqual([]);
@@ -190,8 +190,8 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
       expect.arrayContaining([
         '-Xmx4g | çoğunluk: -Xmx2g',
         'eksik: -Dfile.encoding | diğerlerinde: -Dfile.encoding=UTF-8',
-        "fazla: -Dzaman=1 | 2 cluster'da yok",
-      ]),
+        "fazla: -Dzaman=1 | 2 cluster'da yok"
+      ])
     );
     expect(f).toHaveLength(3);
 
@@ -201,18 +201,18 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
         okuma('c1', {
           nesneler: [
             nesne(2, [
-              ctr({ jvmEnv: [{ ad: 'JAVA_OPTS', kaynak: 'referans', deger: 'configMap/a' }] }),
-            ]),
-          ],
+              ctr({ jvmEnv: [{ ad: 'JAVA_OPTS', kaynak: 'referans', deger: 'configMap/a' }] })
+            ])
+          ]
         }),
         okuma('c2', {
           nesneler: [
             nesne(2, [
-              ctr({ jvmEnv: [{ ad: 'JAVA_OPTS', kaynak: 'referans', deger: 'configMap/b' }] }),
-            ]),
-          ],
-        }),
-      ],
+              ctr({ jvmEnv: [{ ad: 'JAVA_OPTS', kaynak: 'referans', deger: 'configMap/b' }] })
+            ])
+          ]
+        })
+      ]
     );
     expect(uye(r, 'c1').farklar[0].metin).toBe('JAVA_OPTS=(configMap/a)');
     // Argüman olmayan değer tek anahtar
@@ -221,10 +221,10 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
       ['80', '80', '50'].map((v, i) =>
         okuma(`c${i + 1}`, {
           nesneler: [
-            nesne(2, [ctr({ jvmEnv: [{ ad: 'JAVA_MAX_MEM_RATIO', kaynak: 'deger', deger: v }] })]),
-          ],
-        }),
-      ),
+            nesne(2, [ctr({ jvmEnv: [{ ad: 'JAVA_MAX_MEM_RATIO', kaynak: 'deger', deger: v }] })])
+          ]
+        })
+      )
     );
     expect(uye(s, 'c3').farklar.map((x) => x.metin)).toEqual(['JAVA_MAX_MEM_RATIO=50']);
   });
@@ -237,13 +237,13 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
         okuma('c2', {
           ok: false,
           hata: 'zaman aşımı',
-          nesneler: [nesne(9, [ctr({ imaj: 'r/a:6.6.6' })])],
+          nesneler: [nesne(9, [ctr({ imaj: 'r/a:6.6.6' })])]
         }),
         okuma('c3', {
           notlar: ['JVM ayrıntısı boyut sınırı yüzünden gösterilmiyor.'],
-          nesneler: [nesne(2, [ctr({ jvmEnv: jvm('-Xmx8g') })])],
-        }),
-      ],
+          nesneler: [nesne(2, [ctr({ jvmEnv: jvm('-Xmx8g') })])]
+        })
+      ]
     );
     expect(g.olculen).toBe(2);
     expect(g.farkliUye).toBe(0);
@@ -259,16 +259,16 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
       [
         okuma('c1'),
         okuma('c2'),
-        okuma('c3', { nesneler: [nesne(2, [ctr({ imaj: 'baska.reg/ns/app:1.0.0' })])] }),
-      ],
+        okuma('c3', { nesneler: [nesne(2, [ctr({ imaj: 'baska.reg/ns/app:1.0.0' })])] })
+      ]
     );
     const f = uye(g, 'c3').farklar;
     expect(f).toEqual([
       {
         alan: 'surum',
         metin: 'baska.reg/ns/app:1.0.0',
-        ipucu: 'çoğunluk: reg.example/ns/app:1.0.0',
-      },
+        ipucu: 'çoğunluk: reg.example/ns/app:1.0.0'
+      }
     ]);
   });
 
@@ -279,10 +279,10 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
       okuma('c2', { nesneler: [nesne(2, [ctr({ jvmEnv: jvm('-Xmx2g -Da=1') })])] }),
       okuma('c3', {
         nesneler: [
-          nesne(2, [ctr({ imaj: 'reg.example/ns/app:1.0.1', jvmEnv: jvm('-Xmx4g -Da=1') })]),
-        ],
+          nesne(2, [ctr({ imaj: 'reg.example/ns/app:1.0.1', jvmEnv: jvm('-Xmx4g -Da=1') })])
+        ]
       }),
-      okuma('t1'),
+      okuma('t1')
     ];
     render(<OcpOrtamlar yerler={yerler} okumalar={okumalar} />);
     const kartlar = screen.getAllByTestId('ocp-ortam');
@@ -305,7 +305,7 @@ describe('Application Hub — OCP ortam içi cluster karşılaştırması', () =
     fireEvent.click(within(satirlar[0]).getByRole('button', { name: 'tümünü göster' }));
     expect(within(satirlar[0]).getByRole('button', { name: 'gizle' })).toHaveAttribute(
       'aria-expanded',
-      'true',
+      'true'
     );
     expect(screen.getByText('-Da=1', { exact: false })).toBeInTheDocument();
   });

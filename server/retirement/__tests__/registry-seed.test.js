@@ -17,7 +17,7 @@ const IDX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const SETUP = fs.readFileSync(path.join(__dirname, '..', '..', 'db', 'mssql-setup.cjs'), 'utf8');
 const tohum = SETUP.slice(
   SETUP.indexOf('const PLAYBOOK_REGISTRY_SEED'),
-  SETUP.indexOf('async function seedPlaybookRegistry'),
+  SETUP.indexOf('async function seedPlaybookRegistry')
 );
 
 test('RS1 retirement kodunun kullandigi HER kayit anahtarinin tohum satiri var', () => {
@@ -25,22 +25,24 @@ test('RS1 retirement kodunun kullandigi HER kayit anahtarinin tohum satiri var',
   // Anahtar sabitleri (..._REGISTRY_KEY = '...') + dogrudan getByKey('...') cagrilari
   const anahtarlar = new Set([
     ...[...IDX.matchAll(/REGISTRY_KEY = '([a-z0-9_]+)'/g)].map((m) => m[1]),
-    ...[...IDX.matchAll(/getByKey\('([a-z0-9_]+)'\)/g)].map((m) => m[1]),
+    ...[...IDX.matchAll(/getByKey\('([a-z0-9_]+)'\)/g)].map((m) => m[1])
   ]);
-  for (const k of ['app_retirement_stop', 'app_retirement_delete', 'app_retirement_rollback'])
+  for (const k of ['app_retirement_stop', 'app_retirement_delete', 'app_retirement_rollback']) {
     assert.ok(anahtarlar.has(k), `beklenen anahtar kodda yok: ${k} (bekci kendini dogrulayamiyor)`);
-  for (const k of anahtarlar)
+  }
+  for (const k of anahtarlar) {
     assert.match(
       tohum,
       new RegExp(`key_name: '${k}'`),
-      `"${k}" icin tohum satiri YOK - admin elle acmak zorunda kalir ve anahtari farkli yazabilir`,
+      `"${k}" icin tohum satiri YOK - admin elle acmak zorunda kalir ve anahtari farkli yazabilir`
     );
+  }
 });
 
 test('RS2 "tanimli degil" hatasi UC sebebi AYRI soyler', () => {
   const fn = IDX.slice(
     IDX.indexOf('async function launch('),
-    IDX.indexOf('const runner = require', IDX.indexOf('async function launch(')),
+    IDX.indexOf('const runner = require', IDX.indexOf('async function launch('))
   );
   assert.match(fn, /anahtarlı satır YOK/, 'satir yok durumu ayri soylenmiyor');
   assert.match(fn, /satırı KAPALI/, 'kapali satir durumu ayri soylenmiyor');

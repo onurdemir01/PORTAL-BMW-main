@@ -17,7 +17,7 @@ import { cryptoNodeApi, type CryptoSmartAyarYaniti } from '@/api/cryptoHubApi';
 import {
   buildMetadataTemplate,
   SmartFieldsTable,
-  type SmartField,
+  type SmartField
 } from '@/components/self_service/smartMetadata';
 import { METIN } from './nodeOrtak';
 
@@ -27,7 +27,7 @@ const ETIKET = 'block text-[11px] font-semibold mb-1';
 const KUCUK_BTN = 'text-[11px] px-2 py-1 rounded-lg border disabled:opacity-50 flex-shrink-0';
 const btnStil: React.CSSProperties = {
   borderColor: 'var(--border)',
-  color: 'var(--text-secondary)',
+  color: 'var(--text-secondary)'
 };
 const ikincil: React.CSSProperties = { color: 'var(--text-secondary)' };
 const soluk: React.CSSProperties = { color: 'var(--text-muted)' };
@@ -66,7 +66,9 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
     setHata('');
     try {
       const r = await cryptoNodeApi.smartAyar();
-      if (!r.ok || !r.smart) throw new Error(r.message || M.okunamadi);
+      if (!r.ok || !r.smart) {
+        throw new Error(r.message || M.okunamadi);
+      }
       setMeta(r);
       setEnabled(r.smart.enabled);
       setOcoTest(r.smart.ocoTest === true);
@@ -84,14 +86,16 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
 
   useAsyncEffect(
     async (alive) => {
-      if (!open || !alive()) return;
+      if (!open || !alive()) {
+        return;
+      }
       setAlanlar(null);
       setAlanHata('');
       setOnizleme(null);
       setOnizlemeHata('');
       await yukle();
     },
-    [open, yukle],
+    [open, yukle]
   );
 
   const kapatiyor = !!meta?.smart?.enabled && !enabled;
@@ -105,13 +109,17 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
 
   async function alanlariGetir() {
     const k = flowKey.trim();
-    if (!k) return;
+    if (!k) {
+      return;
+    }
     setAlanYukleniyor(true);
     setAlanHata('');
     setAlanlar(null);
     try {
       const r = await ansibleApi.smartFlowMetadata(k);
-      if (!r.ok) throw new Error(r.message || M.alanHata);
+      if (!r.ok) {
+        throw new Error(r.message || M.alanHata);
+      }
       setAlanlar((r.fields || []) as SmartField[]);
     } catch (e) {
       setAlanHata(e instanceof Error ? e.message : String(e));
@@ -121,19 +129,28 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
   }
 
   function otomatikDoldur() {
-    if (alanlar && alanlar.length) setMetadataFields(buildMetadataTemplate(alanlar));
+    if (alanlar && alanlar.length) {
+      setMetadataFields(buildMetadataTemplate(alanlar));
+    }
   }
 
   async function onizle() {
-    if (onizlemeBusy) return;
+    if (onizlemeBusy) {
+      return;
+    }
     setOnizlemeBusy(true);
     setOnizlemeHata('');
     setOnizleme(null);
     try {
       const r = await cryptoNodeApi.smartAyarOnizle(metadataFields);
-      if (!r.ok) throw new Error(r.message || M.onizlemeHata);
-      if (r.hata) setOnizlemeHata(r.hata);
-      else setOnizleme(r.metadata || {});
+      if (!r.ok) {
+        throw new Error(r.message || M.onizlemeHata);
+      }
+      if (r.hata) {
+        setOnizlemeHata(r.hata);
+      } else {
+        setOnizleme(r.metadata || {});
+      }
     } catch (e) {
       setOnizlemeHata(e instanceof Error ? e.message : String(e));
     } finally {
@@ -142,7 +159,9 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
   }
 
   async function kaydet() {
-    if (kaydetRef.current || !kaydedilebilir) return;
+    if (kaydetRef.current || !kaydedilebilir) {
+      return;
+    }
     kaydetRef.current = true;
     setKaydediyor(true);
     setHata('');
@@ -155,9 +174,11 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
         flowKey: flowKey.trim(),
         metadataFields,
         // Boş = "değiştirmedim"; sunucu mevcut değeri korur.
-        integrationKey: integrationKey.trim(),
+        integrationKey: integrationKey.trim()
       });
-      if (!r.ok) throw new Error(r.message || M.kaydedilemedi);
+      if (!r.ok) {
+        throw new Error(r.message || M.kaydedilemedi);
+      }
       toast.success(M.kaydedildi);
       await yukle();
       onKaydedildi?.();
@@ -209,7 +230,7 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
             style={{
               ...tehlike,
               borderColor: 'var(--status-danger)',
-              background: 'var(--status-danger-bg)',
+              background: 'var(--status-danger-bg)'
             }}
             role="alert"
           >

@@ -27,24 +27,24 @@ test('SH1 her kayittan once onceki surum gecmise yazilir (tablo + arsiv + restor
   const schema = read('db/mssql-setup.cjs');
   assert.ok(
     schema.includes('CREATE TABLE ansible_ss_customizations_history'),
-    'gecmis tablosu yok',
+    'gecmis tablosu yok'
   );
   const src = codeOnly(read('ansible/runner.cjs'));
   assert.match(
     src,
     /async function writeCustom\(serverId, templateId, data, opts = \{\}\) \{\s*await archiveCustom\(/,
-    'writeCustom arsivlemeden yaziyor',
+    'writeCustom arsivlemeden yaziyor'
   );
   assert.match(src, /INSERT INTO ansible_ss_customizations_history/, 'arsiv insert yok');
   assert.match(
     src,
     /'\/api\/ansible\/ss\/custom\/:serverId\/:templateId\/history'/,
-    'gecmis listesi ucu yok',
+    'gecmis listesi ucu yok'
   );
   assert.match(
     src,
     /'\/api\/ansible\/ss\/custom\/:serverId\/:templateId\/restore\/:historyId'/,
-    'geri yukleme ucu yok',
+    'geri yukleme ucu yok'
   );
   assert.match(src, /auditPortal\(req, 'ss_custom_save'/, 'kayit denetim izine dusmuyor');
 });
@@ -55,16 +55,16 @@ test("SH2 admin ekrani DB'deki GUNCEL hali okur (onbellek tazelenir), okuma hata
   assert.match(
     src,
     /customization: await freshCustom\(server\.id, req\.params\.templateId\)/,
-    'GET custom taze okumuyor (eski onbellek -> ezme)',
+    'GET custom taze okumuyor (eski onbellek -> ezme)'
   );
   assert.match(src, /_ssCustomLoadedAt = Date\.now\(\)/, 'onbellek yas damgasi yok');
   assert.doesNotMatch(
     src,
     // Yalniz GET (ekranin okudugu uc); POST kendi dogrulamasini yapar.
     esnek(
-      /app\.get\('\/api\/ansible\/ss\/custom\/:serverId\/:templateId', requireAuth, requireAdmin, async \(req, res\) => \{\s*const server = getServerById\(req\.params\.serverId\);\s*if \(!server\) return res\.status\(404\)/,
+      /app\.get\('\/api\/ansible\/ss\/custom\/:serverId\/:templateId', requireAuth, requireAdmin, async \(req, res\) => \{\s*const server = getServerById\(req\.params\.serverId\);\s*if \(!server\) return res\.status\(404\)/
     ),
-    'GET custom 404 donuyor - nginx HTML sayfasina cevirir, ekran bos acilir',
+    'GET custom 404 donuyor - nginx HTML sayfasina cevirir, ekran bos acilir'
   );
 });
 
@@ -74,7 +74,7 @@ test('SH3 ekran: ayarlar okunamadiysa Kaydet KILITLI; gecmis paneli + geri yukle
   assert.match(
     modal,
     /disabled=\{saving \|\| loadFailed\}/,
-    'Kaydet okuma hatasinda kilitlenmiyor (bos halle ezme yolu acik)',
+    'Kaydet okuma hatasinda kilitlenmiyor (bos halle ezme yolu acik)'
   );
   assert.match(modal, /ansibleApi\.customizationHistory\(/, 'gecmis listesi cekilmiyor');
   assert.match(modal, /ansibleApi\.restoreCustomization\(/, 'geri yukleme yok');
@@ -82,7 +82,7 @@ test('SH3 ekran: ayarlar okunamadiysa Kaydet KILITLI; gecmis paneli + geri yukle
   assert.match(
     modal,
     esnek(/await onayla\(\{ baslik: 'Sürümü geri yükle'/),
-    'geri yukleme onaysiz',
+    'geri yukleme onaysiz'
   );
   assert.doesNotMatch(modal, esnek(/window\.confirm\(/), 'tarayici onayi geri gelmis');
 });

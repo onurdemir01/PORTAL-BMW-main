@@ -8,7 +8,7 @@ import React, { useMemo, useState } from 'react';
 import {
   MagnifyingGlassIcon,
   ExclamationTriangleIcon,
-  ArrowPathIcon,
+  ArrowPathIcon
 } from '@heroicons/react/24/outline';
 import CacheBadge from '../../shared/CacheBadge';
 import { humanizeOcpError } from '@/utils/ocpError';
@@ -62,7 +62,7 @@ const NamespacePickerStep: React.FC<Props> = ({
   restrictionMessage,
   onRediscover,
   busy,
-  onSelect,
+  onSelect
 }) => {
   const [search, setSearch] = useState('');
   const [showErrors, setShowErrors] = useState(false);
@@ -89,25 +89,35 @@ const NamespacePickerStep: React.FC<Props> = ({
     for (const ns of namespaces || []) {
       // Yalnızca metin değerleri: çağıran yanlış şekilli bir sonuç geçirirse
       // "[object Object]" satırları basmak yerine sessizce elenirler.
-      if (typeof ns !== 'string') continue;
+      if (typeof ns !== 'string') {
+        continue;
+      }
       const clean = cleanNs(ns);
-      if (clean) set.add(clean);
+      if (clean) {
+        set.add(clean);
+      }
     }
     return [...set].sort((a, b) => {
       const sa = isSystemNs(a),
         sb = isSystemNs(b);
-      if (sa !== sb) return sa ? 1 : -1; // sistem namespace'leri sona
+      if (sa !== sb) {
+        return sa ? 1 : -1;
+      } // sistem namespace'leri sona
       return a.localeCompare(b);
     });
   }, [namespaces]);
 
   const multiCluster = selectedClusters.length > 1;
   const filtered = allNamespaces.filter((ns) => {
-    if (onlyWithApps && counts?.[ns] === 0) return false;
+    if (onlyWithApps && counts?.[ns] === 0) {
+      return false;
+    }
     if (clusterFilter) {
       const owners = clusterMembership?.[ns];
       // Üyelik bilgisi YOKSA gizleme: bilgisizlik, yokluk değildir.
-      if (owners && !owners.includes(clusterFilter)) return false;
+      if (owners && !owners.includes(clusterFilter)) {
+        return false;
+      }
     }
     return ns.toLowerCase().includes(search.toLowerCase());
   });

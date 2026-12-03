@@ -26,8 +26,9 @@ test('GD1 konu satiri uzunlugu ve muafiyetler', () => {
   assert.match(G.konuDenetle('a'.repeat(121)), /simdi 121/);
   assert.equal(G.konuDenetle('ş'.repeat(120)), null, 'Turkce harf tek karakter sayilir');
   assert.match(G.konuDenetle(''), /simdi 0/);
-  for (const m of ['Merge pull request #1', 'Revert "x"', 'fixup! a', 'squash! b'])
+  for (const m of ['Merge pull request #1', 'Revert "x"', 'fixup! a', 'squash! b']) {
     assert.equal(G.konuDenetle(`${m} ${'x'.repeat(130)}`), null, m);
+  }
   assert.match(G.konuDenetle(`merge ${'x'.repeat(130)}`), /simdi/, 'kucuk harf muaf degil');
 });
 
@@ -39,7 +40,7 @@ test('GD2 konu satiri kancadaki gibi okunur, --konu cikis kodu', () => {
     const yaz = (ad, metin) => {
       fs.writeFileSync(path.join(dizin, ad), metin);
       return spawnSync(process.execPath, [BETIK, '--konu', path.join(dizin, ad)], {
-        encoding: 'utf8',
+        encoding: 'utf8'
       });
     };
     assert.equal(yaz('iyi', 'Anlamli bir konu satiri\n\ngovde\n').status, 0);
@@ -47,7 +48,7 @@ test('GD2 konu satiri kancadaki gibi okunur, --konu cikis kodu', () => {
     assert.equal(kotu.status, 1);
     assert.match(
       kotu.stderr,
-      /\[commit-msg\] HATA: konu satiri 8-120 karakter olmali \(simdi 121\)/,
+      /\[commit-msg\] HATA: konu satiri 8-120 karakter olmali \(simdi 121\)/
     );
   } finally {
     fs.rmSync(dizin, { recursive: true, force: true });
@@ -77,8 +78,8 @@ function depoKur() {
         GIT_AUTHOR_NAME: 'Deneme',
         GIT_AUTHOR_EMAIL: 'deneme@ornek.invalid',
         GIT_COMMITTER_NAME: 'Deneme',
-        GIT_COMMITTER_EMAIL: 'deneme@ornek.invalid',
-      },
+        GIT_COMMITTER_EMAIL: 'deneme@ornek.invalid'
+      }
     }).trim();
   g('init', '-q', '-b', 'main');
   g('config', 'commit.gpgsign', 'false');
@@ -108,12 +109,12 @@ test('GD4 aralik: push first-parent, PR tum commit, zorla push son commit', () =
     assert.deepEqual(
       push.liste.map((c) => c.sha),
       [birlesme],
-      'push araliginda yalniz main adimi (dal commitleri PR icinde)',
+      'push araliginda yalniz main adimi (dal commitleri PR icinde)'
     );
     const pr = G.commitler(`${taban}..${dalUcu}`, { pr: true, cwd: dizin });
     assert.deepEqual(
       pr.liste.map((c) => c.konu),
-      ['Dal commit iki konusu', 'Dal commit bir konusu'],
+      ['Dal commit iki konusu', 'Dal commit bir konusu']
     );
     // Zorla push: onceki uc yeni gecmiste yok.
     g('checkout', '-q', '--orphan', 'yeni');
@@ -123,7 +124,7 @@ test('GD4 aralik: push first-parent, PR tum commit, zorla push son commit', () =
     assert.equal(zorla.zorla, true);
     assert.deepEqual(
       zorla.liste.map((c) => c.sha),
-      [yeniUc],
+      [yeniUc]
     );
   } finally {
     fs.rmSync(dizin, { recursive: true, force: true });
@@ -134,12 +135,12 @@ test("GD5 PR iliskisi: PR'siz kirmizi, bot muaf, API hatasi gecmez", async () =>
   const yanit = (durum, govde) => async () => ({
     ok: durum < 400,
     status: durum,
-    json: async () => govde,
+    json: async () => govde
   });
   const birlesmis = {
     depo: 'o/r',
     jeton: 't',
-    getir: yanit(200, [{ merged_at: '2026-11-20T00:00:00Z' }]),
+    getir: yanit(200, [{ merged_at: '2026-11-20T00:00:00Z' }])
   };
   const acik = { depo: 'o/r', jeton: 't', getir: yanit(200, [{ merged_at: null }]) };
   const yok = { depo: 'o/r', jeton: 't', getir: yanit(200, []) };
@@ -156,6 +157,6 @@ test("GD5 PR iliskisi: PR'siz kirmizi, bot muaf, API hatasi gecmez", async () =>
   assert.equal(ikisi.length, 2, 'konu ve PR ayri ihlal');
   await assert.rejects(
     G.denetle([c], { depo: 'o/r', jeton: 't', getir: yanit(403, {}) }),
-    /GitHub API 403/,
+    /GitHub API 403/
   );
 });

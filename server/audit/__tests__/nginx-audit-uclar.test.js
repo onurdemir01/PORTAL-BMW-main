@@ -23,7 +23,7 @@ const sahte = (rel, exports) => {
     id: yol,
     filename: yol,
     loaded: true,
-    exports,
+    exports
   };
 };
 
@@ -37,12 +37,12 @@ const D = {
   apiTarih: SCAN,
   apiHata: null,
   upsServers: true,
-  sorgular: [],
+  sorgular: []
 };
 const AUDIT = {
   hosts: [
     { host: 'ORNGXP01', status: 'OK', files: 3, server_blocks: 2, locations: 5, upstreams: 2 },
-    { host: 'ORNGXT02', status: 'OK', files: 1, server_blocks: 1, locations: 1, upstreams: 1 },
+    { host: 'ORNGXT02', status: 'OK', files: 1, server_blocks: 1, locations: 1, upstreams: 1 }
   ],
   servers: [{ host: 'ORNGXP01', conf_file: '/etc/nginx/conf.d/a.conf', seq: 1, listen: '443 ssl' }],
   locations: [
@@ -52,8 +52,8 @@ const AUDIT = {
       srv_seq: 1,
       location: '/api/',
       proxy_target: 'ups_a',
-      target_kind: 'upstream',
-    },
+      target_kind: 'upstream'
+    }
   ],
   upstreams: [
     {
@@ -65,8 +65,8 @@ const AUDIT = {
       resolve: 1,
       keepalive: 1,
       zone: 1,
-      used: 1,
-    },
+      used: 1
+    }
   ],
   settings: [
     {
@@ -76,9 +76,9 @@ const AUDIT = {
       directive: 'client_max_body_size',
       value: '50m',
       reference_value: '10m',
-      matches: 0,
-    },
-  ],
+      matches: 0
+    }
+  ]
 };
 
 const disDb = async (q, params = []) => {
@@ -87,32 +87,52 @@ const disDb = async (q, params = []) => {
   const p = Object.fromEntries((params || []).map((x) => [x.name, x.value]));
   const hostSuz = (rows) => (p.host ? rows.filter((r) => r.host === p.host) : rows);
   if (s.includes('MAX(scan_date), 23) AS d FROM dbo.Nginx_Audit_Hosts')) {
-    if (D.auditYok)
+    if (D.auditYok) {
       throw Object.assign(new Error("Invalid object name 'dbo.Nginx_Audit_Hosts'"), {
-        number: 208,
+        number: 208
       });
+    }
     return { recordset: [{ d: D.auditTarih }] };
   }
   if (s.includes('FROM dbo.Nginx_Audit_Files')) {
-    if (D.dosyaYok) throw new Error('Invalid object name');
+    if (D.dosyaYok) {
+      throw new Error('Invalid object name');
+    }
     return { recordset: [] };
   }
-  if (s.includes('FROM dbo.Inventory')) return { recordset: [{ host: 'ORNGXT02', env: 'TEST' }] };
-  if (s.includes('FROM dbo.Nginx_Audit_Hosts') && s.includes('settings_mismatch'))
+  if (s.includes('FROM dbo.Inventory')) {
+    return { recordset: [{ host: 'ORNGXT02', env: 'TEST' }] };
+  }
+  if (s.includes('FROM dbo.Nginx_Audit_Hosts') && s.includes('settings_mismatch')) {
     return { recordset: hostSuz(AUDIT.hosts) };
-  if (s.includes('seq, listen, server_name, ssl')) return { recordset: hostSuz(AUDIT.servers) };
-  if (s.includes('srv_seq, location, behaviour')) return { recordset: hostSuz(AUDIT.locations) };
-  if (s.includes('name, server, resolve, keepalive, zone, used FROM dbo.Nginx_Audit_Upstreams'))
+  }
+  if (s.includes('seq, listen, server_name, ssl')) {
+    return { recordset: hostSuz(AUDIT.servers) };
+  }
+  if (s.includes('srv_seq, location, behaviour')) {
+    return { recordset: hostSuz(AUDIT.locations) };
+  }
+  if (s.includes('name, server, resolve, keepalive, zone, used FROM dbo.Nginx_Audit_Upstreams')) {
     return { recordset: hostSuz(AUDIT.upstreams) };
-  if (s.includes('FROM dbo.Nginx_Audit_Settings')) return { recordset: hostSuz(AUDIT.settings) };
+  }
+  if (s.includes('FROM dbo.Nginx_Audit_Settings')) {
+    return { recordset: hostSuz(AUDIT.settings) };
+  }
   // scanStamp ve degisim belirtecleri
-  if (/MAX\(scanned_at\)|MAX\(id\)/.test(s)) return { recordset: [{}] };
+  if (/MAX\(scanned_at\)|MAX\(id\)/.test(s)) {
+    return { recordset: [{}] };
+  }
   // Proxy
-  if (s.includes('FROM sys.columns')) return { recordset: [{ n: D.proxyKolon }] };
-  if (s.includes("FROM dbo.Nginx_Config_Audit WHERE kind = 'proxy'"))
+  if (s.includes('FROM sys.columns')) {
+    return { recordset: [{ n: D.proxyKolon }] };
+  }
+  if (s.includes("FROM dbo.Nginx_Config_Audit WHERE kind = 'proxy'")) {
     return { recordset: [{ d: D.proxyTarih }] };
-  if (s.includes('CAST(@d AS DATE)')) return { recordset: [{ d: p.d }] };
-  if (s.includes("FROM dbo.Nginx_Config_Audit WHERE scan_date = @d AND kind = 'proxy'"))
+  }
+  if (s.includes('CAST(@d AS DATE)')) {
+    return { recordset: [{ d: p.d }] };
+  }
+  if (s.includes("FROM dbo.Nginx_Config_Audit WHERE scan_date = @d AND kind = 'proxy'")) {
     return {
       recordset: ['ORNGXP01', 'ORNGXP02'].flatMap((host) => [
         {
@@ -125,7 +145,7 @@ const disDb = async (q, params = []) => {
           target_url: 'https://kart.ornek.invalid',
           upstream_defined: 1,
           in_ocp_inventory: 1,
-          status: 'OK',
+          status: 'OK'
         },
         {
           service: 'GLOMO',
@@ -137,16 +157,19 @@ const disDb = async (q, params = []) => {
           target_url: 'https://eski-test.ornek.invalid',
           upstream_defined: 0,
           in_ocp_inventory: 0,
-          status: 'NON_PROD_TARGET',
-        },
-      ]),
+          status: 'NON_PROD_TARGET'
+        }
+      ])
     };
+  }
   // API
   if (s.includes('MAX(scan_date), 23) AS d FROM dbo.NginxRateLimitInventory')) {
-    if (D.apiHata) throw D.apiHata;
+    if (D.apiHata) {
+      throw D.apiHata;
+    }
     return { recordset: [{ d: D.apiTarih }] };
   }
-  if (s.includes('GROUP BY host, config_file'))
+  if (s.includes('GROUP BY host, config_file')) {
     return {
       recordset: [
         {
@@ -155,27 +178,36 @@ const disDb = async (q, params = []) => {
           locations: 4,
           no_limit: 1,
           ip_limited: 3,
-          srv_limited: 0,
-        },
-      ],
+          srv_limited: 0
+        }
+      ]
     };
-  if (s.includes('SELECT DISTINCT CONVERT(varchar(10), scan_date, 23) AS d'))
+  }
+  if (s.includes('SELECT DISTINCT CONVERT(varchar(10), scan_date, 23) AS d')) {
     return { recordset: [{ d: SCAN }, { d: '2026-11-13' }] };
-  if (s.includes('WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Audit_Servers)'))
+  }
+  if (s.includes('WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Audit_Servers)')) {
     return {
-      recordset: [{ host: 'ORNGXP01', conf_file: 'a.conf', server_name: 'kart.ornek.invalid' }],
+      recordset: [{ host: 'ORNGXP01', conf_file: 'a.conf', server_name: 'kart.ornek.invalid' }]
     };
+  }
   // Upstream envanteri
-  if (s.includes("COL_LENGTH('dbo.Nginx_Audit_Upstreams', 'servers')"))
+  if (s.includes("COL_LENGTH('dbo.Nginx_Audit_Upstreams', 'servers')")) {
     return { recordset: [{ s: D.upsServers ? 1 : null, h: null, k: null }] };
-  if (s.includes('FROM dbo.nginx_inventory')) throw new Error('izin yok');
-  if (s.includes('conf_file, name, server,') && s.includes('AND host = @host'))
+  }
+  if (s.includes('FROM dbo.nginx_inventory')) {
+    throw new Error('izin yok');
+  }
+  if (s.includes('conf_file, name, server,') && s.includes('AND host = @host')) {
     return { recordset: hostSuz(AUDIT.upstreams) };
-  if (s.includes('conf_file, srv_seq, location, proxy_target, target_kind'))
+  }
+  if (s.includes('conf_file, srv_seq, location, proxy_target, target_kind')) {
     return { recordset: hostSuz(AUDIT.locations) };
-  if (s.includes('SELECT seq, server_name, conf_file FROM dbo.Nginx_Audit_Servers'))
+  }
+  if (s.includes('SELECT seq, server_name, conf_file FROM dbo.Nginx_Audit_Servers')) {
     return { recordset: [{ seq: 1, server_name: 'kart.ornek.invalid', conf_file: 'a.conf' }] };
-  if (s.includes('SELECT DISTINCT l.host, s.server_name'))
+  }
+  if (s.includes('SELECT DISTINCT l.host, s.server_name')) {
     return {
       recordset: [
         {
@@ -186,11 +218,12 @@ const disDb = async (q, params = []) => {
           servers: '10.0.0.1:8443,10.0.0.2:8443',
           http2: null,
           http2_source: null,
-          listen: '443 ssl',
-        },
-      ],
+          listen: '443 ssl'
+        }
+      ]
     };
-  if (s.includes('SELECT TOP (2000) host, name, server,'))
+  }
+  if (s.includes('SELECT TOP (2000) host, name, server,')) {
     return {
       recordset: [
         {
@@ -198,20 +231,25 @@ const disDb = async (q, params = []) => {
           name: 'ups_a',
           server: '10.0.0.1:8443',
           servers: '10.0.0.1:8443',
-          used: 1,
-        },
-      ],
+          used: 1
+        }
+      ]
     };
-  if (s.includes('SELECT host, status FROM dbo.Nginx_Audit_Hosts'))
+  }
+  if (s.includes('SELECT host, status FROM dbo.Nginx_Audit_Hosts')) {
     return { recordset: AUDIT.hosts };
-  if (s.includes('SUM(CASE WHEN used = 1 THEN 1 ELSE 0 END) AS kullanilan'))
+  }
+  if (s.includes('SUM(CASE WHEN used = 1 THEN 1 ELSE 0 END) AS kullanilan')) {
     return {
-      recordset: [{ host: 'ORNGXP01', n: 2, kullanilan: 1, resolve_yok: 0, keepalive_yok: 1 }],
+      recordset: [{ host: 'ORNGXP01', n: 2, kullanilan: 1, resolve_yok: 0, keepalive_yok: 1 }]
     };
-  if (s.includes('SELECT host, target_kind, COUNT(*) AS n'))
+  }
+  if (s.includes('SELECT host, target_kind, COUNT(*) AS n')) {
     return { recordset: [{ host: 'ORNGXP01', target_kind: 'upstream', n: 3 }] };
-  if (s.includes('SELECT DISTINCT host, listen FROM dbo.Nginx_Audit_Servers'))
+  }
+  if (s.includes('SELECT DISTINCT host, listen FROM dbo.Nginx_Audit_Servers')) {
     return { recordset: [{ host: 'ORNGXP01', listen: '10.1.1.5:443 ssl' }] };
+  }
   return { recordset: [] };
 };
 
@@ -219,27 +257,37 @@ const P = { istisna: [], kabul: [], yazim: [], hata: null };
 const portalDb = {
   query: async (q, params = []) => {
     const s = String(q);
-    if (P.hata && P.hata.test(s)) throw new Error('portal db hatasi');
-    if (/^SELECT id, directive, value/.test(s)) return { rows: P.kabul };
-    if (/^SELECT host, note, created_by/.test(s)) return { rows: P.istisna };
-    if (/^SELECT 1 FROM nginx_audit_allowed_values/.test(s))
+    if (P.hata && P.hata.test(s)) {
+      throw new Error('portal db hatasi');
+    }
+    if (/^SELECT id, directive, value/.test(s)) {
+      return { rows: P.kabul };
+    }
+    if (/^SELECT host, note, created_by/.test(s)) {
+      return { rows: P.istisna };
+    }
+    if (/^SELECT 1 FROM nginx_audit_allowed_values/.test(s)) {
       return { rows: P.kabul.filter((k) => k.directive === params[0] && k.value === params[1]) };
-    if (/^SELECT 1 FROM nginx_audit_exceptions/.test(s))
+    }
+    if (/^SELECT 1 FROM nginx_audit_exceptions/.test(s)) {
       return { rows: P.istisna.filter((k) => k.host === params[0]) };
+    }
     P.yazim.push({ s, params });
     return { rows: [], rowCount: 1 };
-  },
+  }
 };
 const denetimKaydi = [];
 
 let _srv = null;
 async function sunucu() {
-  if (_srv) return _srv;
+  if (_srv) {
+    return _srv;
+  }
   sahte('auth/index.cjs', {
     requireAuth: (req, res, next) => {
       req.user = {
         username: req.headers['x-kim'] || 'ornek',
-        role: req.headers['x-rol'] || 'User',
+        role: req.headers['x-rol'] || 'User'
       };
       req.session = { user: req.user };
       next();
@@ -248,13 +296,20 @@ async function sunucu() {
       req.user?.role === 'Admin'
         ? next()
         : res.status(403).json({ ok: false, message: 'Yetki yok.' }),
-    getRequestUser: (req) => req.user,
+    getRequestUser: (req) => req.user
   });
-  sahte('auth/visibility.cjs', {});
+  // Gorunurluk bu testin konusu degil: kapilar gecirir. Bos nesne eskiden motoru "yok" sayip kapiyi sessizce
+  // kaldiriyordu; artik (O1) motor kurulamazsa uclar 503 doner.
+  const gecir = () => (_req, _res, next) => next();
+  sahte('auth/visibility.cjs', {
+    requireVisiblePrefix: gecir,
+    requireVisible: gecir,
+    canSee: async () => true
+  });
   sahte('inventory/mssql.cjs', {
     query: disDb,
     queryLong: disDb,
-    sql: new Proxy({}, { get: () => () => 'tip' }),
+    sql: new Proxy({}, { get: () => () => 'tip' })
   });
   sahte('db/index.cjs', portalDb);
   sahte('audit/index.cjs', { auditPortal: (req, olay, ek) => denetimKaydi.push({ olay, ek }) });
@@ -264,8 +319,8 @@ async function sunucu() {
       damga: '',
       eskiMi: () => false,
       ayir: (rows) => rows,
-      bilgi: () => ({ sayi: 0, hostlar: [] }),
-    }),
+      bilgi: () => ({ sayi: 0, hostlar: [] })
+    })
   });
   const { initDenetim } = require('../denetim.cjs');
   const app = express();
@@ -285,9 +340,9 @@ async function istek(yol, { rol = 'User', method = 'GET', body } = {}) {
     headers: {
       'x-rol': rol,
       'x-kim': 'adm1',
-      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(body ? { 'content-type': 'application/json' } : {})
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? JSON.stringify(body) : undefined
   });
   return { status: r.status, body: await r.json() };
 }
@@ -337,7 +392,7 @@ test('NA3 kabul edilen degerler: liste, yetki, dogrulama, tekrar yazmama, sil', 
   for (const [b, re] of [
     [{ directive: '1kotu', value: 'x' }, /Direktif adı geçersiz/],
     [{ directive: 'gzip', value: '' }, /Değer zorunlu/],
-    [{ directive: 'gzip', value: 'x'.repeat(257) }, /Değer zorunlu/],
+    [{ directive: 'gzip', value: 'x'.repeat(257) }, /Değer zorunlu/]
   ]) {
     r = await istek('/nginx-audit/allowed', { rol: 'Admin', method: 'PUT', body: b });
     assert.equal(r.status, 400);
@@ -351,12 +406,12 @@ test('NA3 kabul edilen degerler: liste, yetki, dogrulama, tekrar yazmama, sil', 
   await istek('/nginx-audit/allowed', {
     rol: 'Admin',
     method: 'PUT',
-    body: { directive: 'client_max_body_size', value: '50m' },
+    body: { directive: 'client_max_body_size', value: '50m' }
   });
   assert.equal(P.yazim.length, 0, 'ayni deger ikinci kez yazildi');
   assert.equal(
     (await istek('/nginx-audit/allowed/0', { rol: 'Admin', method: 'DELETE' })).status,
-    400,
+    400
   );
   r = await istek('/nginx-audit/allowed/1', { rol: 'Admin', method: 'DELETE' });
   assert.equal(r.status, 200);
@@ -370,18 +425,18 @@ test('NA4 sunucu istisnasi: yetki, dogrulama, ekle / guncelle / sil, denetim kay
   assert.equal(
     (await istek('/nginx-audit/exceptions/ORNGXP01', { method: 'PUT', body: { note: 'n' } }))
       .status,
-    403,
+    403
   );
   let r = await istek('/nginx-audit/exceptions/kotu%20ad', {
     rol: 'Admin',
     method: 'PUT',
-    body: { note: 'n' },
+    body: { note: 'n' }
   });
   assert.equal(r.status, 400);
   r = await istek('/nginx-audit/exceptions/ORNGXP01', {
     rol: 'Admin',
     method: 'PUT',
-    body: { note: ' ' },
+    body: { note: ' ' }
   });
   assert.match(r.body.message, /İstisna notu zorunlu/);
   P.yazim = [];
@@ -389,7 +444,7 @@ test('NA4 sunucu istisnasi: yetki, dogrulama, ekle / guncelle / sil, denetim kay
   r = await istek('/nginx-audit/exceptions/orngxp01', {
     rol: 'Admin',
     method: 'PUT',
-    body: { note: 'gecis suruyor' },
+    body: { note: 'gecis suruyor' }
   });
   assert.deepEqual(r.body, { ok: true, host: 'ORNGXP01', note: 'gecis suruyor', by: 'adm1' });
   assert.match(P.yazim[0].s, /^INSERT INTO nginx_audit_exceptions/);
@@ -399,7 +454,7 @@ test('NA4 sunucu istisnasi: yetki, dogrulama, ekle / guncelle / sil, denetim kay
   await istek('/nginx-audit/exceptions/ORNGXP01', {
     rol: 'Admin',
     method: 'PUT',
-    body: { note: 'yeni' },
+    body: { note: 'yeni' }
   });
   assert.match(P.yazim[0].s, /^UPDATE nginx_audit_exceptions/);
   r = await istek('/nginx-audit/exceptions/ORNGXP01', { rol: 'Admin', method: 'DELETE' });
@@ -407,7 +462,7 @@ test('NA4 sunucu istisnasi: yetki, dogrulama, ekle / guncelle / sil, denetim kay
   assert.equal(denetimKaydi.at(-1).olay, 'nginx_audit_exception_clear');
   assert.equal(
     (await istek('/nginx-audit/exceptions/kotu%20ad', { rol: 'Admin', method: 'DELETE' })).status,
-    400,
+    400
   );
   P.hata = /nginx_audit_exceptions/;
   assert.equal(
@@ -415,14 +470,14 @@ test('NA4 sunucu istisnasi: yetki, dogrulama, ekle / guncelle / sil, denetim kay
       await istek('/nginx-audit/exceptions/ORNGXP01', {
         rol: 'Admin',
         method: 'PUT',
-        body: { note: 'n' },
+        body: { note: 'n' }
       })
     ).status,
-    503,
+    503
   );
   assert.equal(
     (await istek('/nginx-audit/exceptions/ORNGXP01', { rol: 'Admin', method: 'DELETE' })).status,
-    503,
+    503
   );
   P.hata = null;
   P.istisna = [];
@@ -456,7 +511,7 @@ test('NA5 /nginx-proxy: sema hazir degil, tarama yok, tekillestirilmis dolu yani
     vhosts: 1,
     hosts: 2,
     nonProdTarget: 1,
-    undefinedUpstream: 1,
+    undefinedUpstream: 1
   });
   assert.deepEqual(r.body.envs, ['PROD']);
   assert.deepEqual(r.body.services, ['GLOMO']);

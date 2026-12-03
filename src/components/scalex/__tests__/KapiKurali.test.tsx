@@ -38,8 +38,8 @@ type OzetAdi =
 const ORNEK = JSON.parse(
   readFileSync(
     resolve(process.cwd(), 'src/components/scalex/__tests__/fixtures/kapi-yanitlari.json'),
-    'utf8',
-  ),
+    'utf8'
+  )
 ) as {
   ozet: Record<OzetAdi, ScaleXGateSummary>;
   kart: Record<'tanimsiz' | 'hazir' | 'kapali', ScaleXGateStatus>;
@@ -59,11 +59,15 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (url: string) => {
       const u = String(url);
-      if (u.includes('/api/scalex/clusters'))
+      if (u.includes('/api/scalex/clusters')) {
         return json(200, { ok: true, tree: { prod: { t1: ['c1'] }, test: { t1: ['c1'] } } });
-      if (u.includes('/api/scalex/admin/gate-status')) return kartYaniti();
-      if (u.includes('/api/scalex/history'))
+      }
+      if (u.includes('/api/scalex/admin/gate-status')) {
+        return kartYaniti();
+      }
+      if (u.includes('/api/scalex/history')) {
         return json(200, { ok: true, items: [], unknownAfterHours: 6 });
+      }
       if (u.includes('/api/scalex/gate-summary')) {
         ozetIstekleri.push(u);
         return ozetYaniti();
@@ -82,7 +86,7 @@ beforeEach(() => {
           stoppedBy: 'ayse',
           stoppedAt: new Date().toISOString(),
           lastSeenAt: new Date().toISOString(),
-          driftStatus: 'in_sync',
+          driftStatus: 'in_sync'
         } as ScaleXStoppedItem;
         return json(200, {
           ok: true,
@@ -90,11 +94,11 @@ beforeEach(() => {
           hiddenCount: 0,
           hiddenByOwnership: 0,
           truncated: false,
-          limit: 500,
+          limit: 500
         });
       }
       throw new Error(`beklenmeyen istek: ${u}`);
-    }),
+    })
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -119,12 +123,12 @@ describe('Kapı metni: sunucunun kararından üretilir', () => {
     expect(
       metin(
         degisiklikKurali(OZET.istisna_namespace.change, {
-          secimeBagli: OZET.istisna_namespace.secimeBagliKural,
-        }),
-      ),
+          secimeBagli: OZET.istisna_namespace.secimeBagliKural
+        })
+      )
     ).toMatch(/Kesin karar/);
     expect(metin(degisiklikKurali(OZET.oco_kapali_yalniz_oco.change))).toMatch(
-      /OCO kapısı yönetici tarafından kapatıldı/,
+      /OCO kapısı yönetici tarafından kapatıldı/
     );
 
     const listede = metin(degisiklikKurali(OZET.prod_disi_oco_listesinde.change));
@@ -140,7 +144,7 @@ describe('Kapı metni: sunucunun kararından üretilir', () => {
 
   it('KK2 geri alma cümlesi: yalnız OCO iken SMART kaydı vaat edilmez', () => {
     expect(geriAlmaKurali(OZET.yalniz_oco.restore).satirlar[0]).toMatch(
-      /SMART kaydı açılmaz \(yönetici ayarı: yalnız OCO\)/,
+      /SMART kaydı açılmaz \(yönetici ayarı: yalnız OCO\)/
     );
     expect(geriAlmaKurali(OZET.gerekli_hazir.restore).satirlar[0]).toMatch(/SMART talebi açılır/);
     expect(geriAlmaKurali(OZET.gerekli_tanimsiz.restore).ton).toBe('engel');
@@ -167,7 +171,7 @@ describe('Kapsam adımı: prod uyarısı admin ayarını izler', () => {
     expect(kutu.textContent).not.toMatch(/ikinci kişi/i);
     // Sunucuya seçilen kapsam gider (istisna kuralı tenant / cluster sayısına bakabilir).
     await waitFor(() =>
-      expect(ozetIstekleri.some((u) => /env=prod&tenant=t1&clusters=c1/.test(u))).toBe(true),
+      expect(ozetIstekleri.some((u) => /env=prod&tenant=t1&clusters=c1/.test(u))).toBe(true)
     );
   });
 
@@ -211,7 +215,7 @@ describe('Kapsam adımı: prod uyarısı admin ayarını izler', () => {
     const kutu = await screen.findByTestId('scalex-kapsam-kurali');
     expect(kutu.textContent).toMatch(/okunamadı/);
     expect(kutu.textContent).not.toMatch(
-      /SMART kaydı açılacak|OCO numarası istenecek|ikinci kişi/i,
+      /SMART kaydı açılacak|OCO numarası istenecek|ikinci kişi/i
     );
   });
 });
@@ -226,10 +230,10 @@ describe('Toplu geri alma kutusu: kural admin ayarından', () => {
     ozetYaniti = () => json(200, OZET.yalniz_oco);
     await kutuyuAc();
     await waitFor(() =>
-      expect(screen.getByTestId('scalex-geri-alma-kurali').textContent).toMatch(/yalnız OCO/),
+      expect(screen.getByTestId('scalex-geri-alma-kurali').textContent).toMatch(/yalnız OCO/)
     );
     expect(screen.getByTestId('scalex-geri-alma-kurali').textContent).not.toMatch(
-      /SMART kaydına da yazılır/,
+      /SMART kaydına da yazılır/
     );
   });
 
@@ -237,7 +241,7 @@ describe('Toplu geri alma kutusu: kural admin ayarından', () => {
     ozetYaniti = () => json(200, OZET.gerekli_tanimsiz);
     await kutuyuAc();
     fireEvent.change(screen.getByLabelText('Toplu geri alma gerekçesi'), {
-      target: { value: 'INC-1' },
+      target: { value: 'INC-1' }
     });
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/SMART onayı/));
     const dugmeler = screen.getAllByRole('button', { name: /Tümünü geri al/ });
@@ -249,7 +253,7 @@ describe('Admin kartı: OCO kapsamı ayardan', () => {
   it('KK11 OCO istenen ortamlar gerçek ayarı söyler (liste yok / liste / kapalı)', async () => {
     const { unmount } = render(<ScaleXKapiDurumu />);
     expect((await screen.findByTestId('scalex-oco-kapsami')).textContent).toMatch(
-      /yalnız production/,
+      /yalnız production/
     );
     unmount();
 
@@ -263,7 +267,7 @@ describe('Admin kartı: OCO kapsamı ayardan', () => {
       json(200, { ...ORNEK.kart.kapali, oco: { enabled: false, environments: null } });
     render(<ScaleXKapiDurumu />);
     expect((await screen.findByTestId('scalex-oco-kapsami')).textContent).toMatch(
-      /OCO kapısı kapalı/,
+      /OCO kapısı kapalı/
     );
     kartYaniti = () => json(200, ORNEK.kart.kapali);
   });

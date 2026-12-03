@@ -33,11 +33,18 @@ class SahteIstek extends EventEmitter {
     const tablo = /^SELECT \* FROM \[[^\]]+\]\.\[([^\]]+)\]$/.exec(q)[1];
     const v = sahte.veriler[tablo];
     setImmediate(() => {
-      if (v.hemenHata) return this.emit('error', v.hemenHata);
+      if (v.hemenHata) {
+        return this.emit('error', v.hemenHata);
+      }
       this.emit('recordset', Object.fromEntries(v.kolonlar.map((k) => [k, {}])));
-      for (const r of v.satirlar) this.emit('row', r);
-      if (v.hata) this.emit('error', v.hata);
-      else this.emit('done');
+      for (const r of v.satirlar) {
+        this.emit('row', r);
+      }
+      if (v.hata) {
+        this.emit('error', v.hata);
+      } else {
+        this.emit('done');
+      }
     });
   }
 }
@@ -46,10 +53,12 @@ const havuz = {
   request: () => ({
     query: async (q) => {
       sorgular.push({ q });
-      if (sahte.kesifHata) throw sahte.kesifHata;
+      if (sahte.kesifHata) {
+        throw sahte.kesifHata;
+      }
       return { recordset: sahte.tablolar };
-    },
-  }),
+    }
+  })
 };
 const havuzAl = mock.method(mssql, 'getPool', async () => havuz);
 const asilRequest = mssql.sql.Request;
@@ -67,8 +76,11 @@ function hazirla(t, { tablolar = [], veriler = {}, dbSatir = [], rowCount = 1 } 
   const eskiDizin = process.env.DB_FULL_BACKUP_DIR;
   process.env.DB_FULL_BACKUP_DIR = dizin;
   t.after(() => {
-    if (eskiDizin === undefined) delete process.env.DB_FULL_BACKUP_DIR;
-    else process.env.DB_FULL_BACKUP_DIR = eskiDizin;
+    if (eskiDizin === undefined) {
+      delete process.env.DB_FULL_BACKUP_DIR;
+    } else {
+      process.env.DB_FULL_BACKUP_DIR = eskiDizin;
+    }
     fs.rmSync(dizin, { recursive: true, force: true });
   });
   sorgular.length = 0;
@@ -78,7 +90,7 @@ function hazirla(t, { tablolar = [], veriler = {}, dbSatir = [], rowCount = 1 } 
   havuzAl.mock.resetCalls();
   havuzAl.mock.mockImplementation(async () => havuz);
   const dbq = t.mock.method(db, 'query', async (q) =>
-    q.startsWith('SELECT') ? { rows: dbSatir } : { rowCount },
+    q.startsWith('SELECT') ? { rows: dbSatir } : { rowCount }
   );
   t.mock.method(console, 'log', () => {});
   t.mock.method(console, 'error', () => {});
@@ -98,12 +110,12 @@ test('DY1 her tablo ayri CSV: ~ ayirici, kacis, tarih ISO, sir kolonu maskeli (N
         satirlar: [
           { id: 1, ad: 'a~b', api_token: 'gizli', olusma: new Date(Date.UTC(2026, 0, 2, 3, 4, 5)) },
           { id: 2, ad: 'tirnak "x"\nyeni', api_token: null, olusma: null },
-          { id: 3, ad: 'duz', api_token: undefined, olusma: 'r\rs' },
-        ],
+          { id: 3, ad: 'duz', api_token: undefined, olusma: 'r\rs' }
+        ]
       },
-      bos: { kolonlar: ['k'], satirlar: [] },
+      bos: { kolonlar: ['k'], satirlar: [] }
     },
-    rowCount: 0,
+    rowCount: 0
   });
   const fb = yukle();
   const s = await fb.runBackup();
@@ -115,15 +127,15 @@ test('DY1 her tablo ayri CSV: ~ ayirici, kacis, tarih ISO, sir kolonu maskeli (N
     'id~ad~api_token~olusma\n' +
       '1~"a~b"~***maskelendi***~2026-01-02T03:04:05.000Z\n' +
       '2~"tirnak ""x""\nyeni"~~\n' +
-      '3~duz~~"r\rs"\n',
+      '3~duz~~"r\rs"\n'
   );
   assert.equal(fs.readFileSync(path.join(dizin, `bos.${ts}.csv`), 'utf8'), 'k\n');
   assert.deepEqual(
     sorgular.filter((x) => x.stream !== undefined),
     [
       { q: 'SELECT * FROM [dbo].[kullanicilar]', stream: true },
-      { q: 'SELECT * FROM [dbo].[bos]', stream: true },
-    ],
+      { q: 'SELECT * FROM [dbo].[bos]', stream: true }
+    ]
   );
   assert.match(sorgular[0].q, /INFORMATION_SCHEMA\.TABLES WHERE TABLE_TYPE = 'BASE TABLE'/);
   assert.equal(s.status, 'done');
@@ -151,8 +163,8 @@ test('DY2 yedeklenemeyen tablo: digerleri surer, durum error ve tablolar adiyla'
     veriler: {
       a: { kolonlar: ['x'], satirlar: [{ x: 1 }] },
       b: { kolonlar: ['x'], satirlar: [{ x: 1 }], hata: new Error('baglanti koptu') },
-      c: { hemenHata: new Error('izin yok') },
-    },
+      c: { hemenHata: new Error('izin yok') }
+    }
   });
   const s = await yukle().runBackup();
   assert.equal(s.status, 'error');
@@ -209,8 +221,11 @@ test('DY5 saklama suresi: suresi gecen DOSYALAR silinir, tazeler ve dizinler kal
   const eski = process.env.DB_FULL_BACKUP_RETENTION_DAYS;
   process.env.DB_FULL_BACKUP_RETENTION_DAYS = '2';
   t.after(() => {
-    if (eski === undefined) delete process.env.DB_FULL_BACKUP_RETENTION_DAYS;
-    else process.env.DB_FULL_BACKUP_RETENTION_DAYS = eski;
+    if (eski === undefined) {
+      delete process.env.DB_FULL_BACKUP_RETENTION_DAYS;
+    } else {
+      process.env.DB_FULL_BACKUP_RETENTION_DAYS = eski;
+    }
   });
   const gun = 86_400_000;
   const kur = (ad, yasGun) => {
@@ -235,45 +250,50 @@ test('DY6 ayarlar: dizin varsayilani, sinirlar kelepcelenir, bos ve gecersiz deg
     'DB_FULL_BACKUP_DIR',
     'DB_FULL_BACKUP_RETENTION_DAYS',
     'DB_FULL_BACKUP_HOUR',
-    'DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES',
+    'DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES'
   ];
   const eski = Object.fromEntries(anahtarlar.map((k) => [k, process.env[k]]));
   t.after(() => {
     for (const [k, v] of Object.entries(eski)) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
     }
   });
   const { getConfig } = yukle();
-  for (const k of anahtarlar) delete process.env[k];
+  for (const k of anahtarlar) {
+    delete process.env[k];
+  }
   assert.deepEqual(getConfig(), {
     dir: '/sw/WAS_IMAGES/Ansible/Middleware_Inventory/backup/daily_full',
     retentionDays: 14,
     hour: 2,
-    checkIntervalMinutes: 15,
+    checkIntervalMinutes: 15
   });
   Object.assign(process.env, {
     DB_FULL_BACKUP_DIR: '/tmp/y',
     DB_FULL_BACKUP_RETENTION_DAYS: '99999',
     DB_FULL_BACKUP_HOUR: '-4',
-    DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES: '7.9',
+    DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES: '7.9'
   });
   assert.deepEqual(getConfig(), {
     dir: '/tmp/y',
     retentionDays: 3650,
     hour: 0,
-    checkIntervalMinutes: 7,
+    checkIntervalMinutes: 7
   });
   Object.assign(process.env, {
     DB_FULL_BACKUP_RETENTION_DAYS: ' ',
     DB_FULL_BACKUP_HOUR: '99',
-    DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES: 'abc',
+    DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES: 'abc'
   });
   assert.deepEqual(getConfig(), {
     dir: '/tmp/y',
     retentionDays: 14,
     hour: 23,
-    checkIntervalMinutes: 15,
+    checkIntervalMinutes: 15
   });
   // Tik araligi en cok 60 dk: daha uzun aralik saatlik pencereyi kacirir, yedek hic alinmaz.
   process.env.DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES = '90';
@@ -285,7 +305,7 @@ function sahteApp() {
   const uclar = {};
   const app = {
     get: (p, h) => (uclar[`GET ${p}`] = h),
-    post: (p, h) => (uclar[`POST ${p}`] = h),
+    post: (p, h) => (uclar[`POST ${p}`] = h)
   };
   const cagir = (ad, rol) => {
     const r = { kod: 200, govde: null };
@@ -297,7 +317,7 @@ function sahteApp() {
       json(g) {
         r.govde = g;
         return res;
-      },
+      }
     };
     uclar[ad]({ session: rol ? { user: { role: rol } } : {} }, res);
     return r;
@@ -334,8 +354,9 @@ test('DY7 Admin uclari: durum ve elle calistirma yalniz Admin; calisirken 409; d
   r = cagir('POST /api/admin/db-full-backup/run', 'Admin');
   assert.equal(r.kod, 409);
   assert.deepEqual(r.govde, { ok: false, message: 'Zaten çalışıyor.' });
-  while (cagir('GET /api/admin/db-full-backup/status', 'Admin').govde.state.status === 'running')
+  while (cagir('GET /api/admin/db-full-backup/status', 'Admin').govde.state.status === 'running') {
     await bekle();
+  }
   assert.equal(havuzAl.mock.callCount(), 1);
 
   // Denetim kaydi yazilamasa da calistirma baslar.
@@ -344,8 +365,9 @@ test('DY7 Admin uclari: durum ve elle calistirma yalniz Admin; calisirken 409; d
   });
   r = cagir('POST /api/admin/db-full-backup/run', 'Admin');
   assert.deepEqual(r.govde, { ok: true, started: true });
-  while (cagir('GET /api/admin/db-full-backup/status', 'Admin').govde.state.status === 'running')
+  while (cagir('GET /api/admin/db-full-backup/status', 'Admin').govde.state.status === 'running') {
     await bekle();
+  }
 });
 
 test('DY8 zamanlayici: ayarli saatte gunde bir kez; baska saatte yok; yeniden baslatmada bugunku calisma sayilir', async (t) => {
@@ -354,8 +376,11 @@ test('DY8 zamanlayici: ayarli saatte gunde bir kez; baska saatte yok; yeniden ba
   const eski = process.env.DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES;
   process.env.DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES = '10';
   t.after(() => {
-    if (eski === undefined) delete process.env.DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES;
-    else process.env.DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES = eski;
+    if (eski === undefined) {
+      delete process.env.DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES;
+    } else {
+      process.env.DB_FULL_BACKUP_CHECK_INTERVAL_MINUTES = eski;
+    }
   });
   hazirla(t, { tablolar: [] });
   let { app, cagir } = sahteApp();
@@ -365,8 +390,9 @@ test('DY8 zamanlayici: ayarli saatte gunde bir kez; baska saatte yok; yeniden ba
   const bitene = async () => {
     for (let i = 0; i < 1000; i++) {
       await bekle();
-      if (cagir('GET /api/admin/db-full-backup/status', 'Admin').govde.state.status !== 'running')
+      if (cagir('GET /api/admin/db-full-backup/status', 'Admin').govde.state.status !== 'running') {
         return;
+      }
     }
     throw new Error('yedek bitmedi');
   };
@@ -399,7 +425,7 @@ test('DY8 zamanlayici: ayarli saatte gunde bir kez; baska saatte yok; yeniden ba
   await bekle();
   assert.equal(
     cagir('GET /api/admin/db-full-backup/status', 'Admin').govde.state.finishedAt,
-    bugun,
+    bugun
   );
   await ilerle(30);
   assert.equal(havuzAl.mock.callCount(), 0);

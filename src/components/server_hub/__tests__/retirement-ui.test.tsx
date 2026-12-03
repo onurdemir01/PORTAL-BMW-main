@@ -16,7 +16,7 @@ import {
   Hap,
   SonucMetni,
   TabloIskelet,
-  UyariKutusu,
+  UyariKutusu
 } from '@/components/server_hub/RetirementUi';
 import { TON, smBtn } from '@/components/server_hub/retirementStil';
 import { sonucAyir } from '@/components/server_hub/retirementSatir';
@@ -31,14 +31,16 @@ describe('Retirement ortak ogeleri', () => {
     rerender(<Hap label="GERİ AKTİF" ton="basari" ikon={ArrowUturnLeftIcon} />);
     expect((container.firstElementChild as HTMLElement).querySelector('svg')).toBeTruthy();
     expect((container.firstElementChild as HTMLElement).querySelector('.rounded-full')).toBeNull();
-    for (const t of ['uyari', 'hata'] as const) expect(TON[t].metin).toMatch(/-text\)$/);
+    for (const t of ['uyari', 'hata'] as const) {
+      expect(TON[t].metin).toMatch(/-text\)$/);
+    }
   });
 
   it('RUI2 Cip kirilmaz ve title tasir', () => {
     render(
       <Cip ton="uyari" title="aciklama">
         in-place
-      </Cip>,
+      </Cip>
     );
     const c = screen.getByText('in-place');
     expect(c.className).toMatch(/\bwhitespace-nowrap\b/);
@@ -55,7 +57,7 @@ describe('Retirement ortak ogeleri', () => {
         eylem={<button type="button">Eylem</button>}
       >
         Govde
-      </UyariKutusu>,
+      </UyariKutusu>
     );
     expect(screen.getByRole('status')).toHaveTextContent('BaslikGovdeEylem');
     expect(screen.getByText('Baslik').style.color).toBe('var(--status-warning-text)');
@@ -72,10 +74,10 @@ describe('Retirement ortak ogeleri', () => {
           kolonlar={[
             { anahtar: 'sec', baslik: '', genislik: '2.25rem' },
             { anahtar: 'hedef', baslik: 'Hedef', genislik: '16rem', ipucu: 'ipucu' },
-            { anahtar: 'web', baslik: 'Web', sag: 'Trafik' },
+            { anahtar: 'web', baslik: 'Web', sag: 'Trafik' }
           ]}
         />
-      </table>,
+      </table>
     );
     const cols = [...container.querySelectorAll('col')];
     expect(cols.map((c) => c.style.width)).toEqual(['2.25rem', '16rem', '']);
@@ -112,7 +114,7 @@ describe('Retirement ortak ogeleri', () => {
     expect(sonucAyir('')).toEqual({ etiket: null, govde: '' });
     expect(sonucAyir('PLAN — PLAN (HENUZ HICBIR SEY YAPILMADI): 2 paket')).toEqual({
       etiket: 'PLAN',
-      govde: '(HENUZ HICBIR SEY YAPILMADI): 2 paket',
+      govde: '(HENUZ HICBIR SEY YAPILMADI): 2 paket'
     });
     expect(sonucAyir('OK — OK - 3 hedef')).toEqual({ etiket: 'OK', govde: '3 hedef' });
     expect(sonucAyir('SKIP — SKIP: y')).toEqual({ etiket: 'SKIP', govde: 'y' });
@@ -122,10 +124,10 @@ describe('Retirement ortak ogeleri', () => {
     expect(sonucAyir('FAIL — PLAN (x)')).toEqual({ etiket: 'FAIL', govde: 'PLAN (x)' });
     expect(sonucAyir('OK — OK')).toEqual({ etiket: 'OK', govde: 'OK' });
     const { container } = render(
-      <SonucMetni metin="PLAN — PLAN (HENUZ HICBIR SEY YAPILMADI): 2 paket" hata={false} />,
+      <SonucMetni metin="PLAN — PLAN (HENUZ HICBIR SEY YAPILMADI): 2 paket" hata={false} />
     );
     expect((container.querySelector('p') as HTMLElement).textContent).toBe(
-      'PLAN (HENUZ HICBIR SEY YAPILMADI): 2 paket',
+      'PLAN (HENUZ HICBIR SEY YAPILMADI): 2 paket'
     );
   });
 });

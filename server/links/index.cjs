@@ -26,7 +26,7 @@ const SEED_LINKS = [
     order: 0,
     openInNewTab: true,
     visibleTo: ['Admin', 'User'],
-    isFavorite: true,
+    isFavorite: true
   },
   {
     id: '2',
@@ -38,7 +38,7 @@ const SEED_LINKS = [
     order: 1,
     openInNewTab: true,
     visibleTo: ['Admin', 'User'],
-    isFavorite: true,
+    isFavorite: true
   },
   {
     id: '3',
@@ -50,7 +50,7 @@ const SEED_LINKS = [
     order: 2,
     openInNewTab: true,
     visibleTo: ['Admin', 'User'],
-    isFavorite: false,
+    isFavorite: false
   },
   {
     id: '4',
@@ -62,7 +62,7 @@ const SEED_LINKS = [
     order: 3,
     openInNewTab: true,
     visibleTo: ['Admin', 'User'],
-    isFavorite: false,
+    isFavorite: false
   },
   {
     id: '5',
@@ -74,7 +74,7 @@ const SEED_LINKS = [
     order: 4,
     openInNewTab: true,
     visibleTo: ['Admin', 'User'],
-    isFavorite: false,
+    isFavorite: false
   },
   {
     id: '6',
@@ -86,7 +86,7 @@ const SEED_LINKS = [
     order: 5,
     openInNewTab: true,
     visibleTo: ['Admin'],
-    isFavorite: false,
+    isFavorite: false
   },
   {
     id: '7',
@@ -98,8 +98,8 @@ const SEED_LINKS = [
     order: 6,
     openInNewTab: false,
     visibleTo: ['Admin', 'User'],
-    isFavorite: false,
-  },
+    isFavorite: false
+  }
 ];
 
 // Eski kayitlarda eksik olabilecek alanlari geriye-uyumlu varsayilanlarla tamamlar.
@@ -110,7 +110,7 @@ function normalizeLink(link) {
       Array.isArray(link.visibleTo) && link.visibleTo.length > 0
         ? link.visibleTo
         : ['Admin', 'User'],
-    isFavorite: !!link.isFavorite,
+    isFavorite: !!link.isFavorite
   };
 }
 
@@ -132,7 +132,7 @@ function rowToLink(r) {
       .filter(Boolean),
     isFavorite: !!r.is_favorite,
     purpose: r.purpose || '',
-    howToUse: r.how_to_use || '',
+    howToUse: r.how_to_use || ''
   });
 }
 
@@ -153,8 +153,8 @@ async function insertLinkRow(l) {
       (l.visibleTo || ['Admin', 'User']).join(','),
       l.isFavorite ? 1 : 0,
       l.purpose || '',
-      l.howToUse || '',
-    ],
+      l.howToUse || ''
+    ]
   );
 }
 
@@ -165,7 +165,9 @@ function readLinksFallback() {
   try {
     if (fs.existsSync(LEGACY_LINKS_FILE)) {
       const raw = JSON.parse(fs.readFileSync(LEGACY_LINKS_FILE, 'utf-8'));
-      if (Array.isArray(raw)) return raw.map(normalizeLink);
+      if (Array.isArray(raw)) {
+        return raw.map(normalizeLink);
+      }
     }
   } catch {
     /* dosya bozuksa seed'e dus */
@@ -187,13 +189,17 @@ async function reloadCache() {
 // anda category="Nobet" ile tasinir (bkz. proje plani WS12).
 async function importLegacyIfEmpty() {
   const { rows } = await db.query(`SELECT COUNT(*) AS n FROM portal_links`);
-  if (Number(rows[0]?.n || 0) > 0) return;
+  if (Number(rows[0]?.n || 0) > 0) {
+    return;
+  }
 
   let source = null;
   try {
     if (fs.existsSync(LEGACY_LINKS_FILE)) {
       const raw = JSON.parse(fs.readFileSync(LEGACY_LINKS_FILE, 'utf-8'));
-      if (Array.isArray(raw) && raw.length) source = raw;
+      if (Array.isArray(raw) && raw.length) {
+        source = raw;
+      }
     }
   } catch {
     /* dosya bozuk → blob dene */
@@ -201,11 +207,13 @@ async function importLegacyIfEmpty() {
   if (!source) {
     try {
       const blob = await db.query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-        'links',
+        'links'
       ]);
       if (blob.rows.length) {
         const parsed = JSON.parse(blob.rows[0].data);
-        if (Array.isArray(parsed) && parsed.length) source = parsed;
+        if (Array.isArray(parsed) && parsed.length) {
+          source = parsed;
+        }
       }
     } catch {
       /* blob yok */
@@ -221,9 +229,13 @@ async function importLegacyIfEmpty() {
         const existingKeys = new Set(links.map((l) => `${l.label}|${l.url}`));
         let order = links.length;
         for (const l of legacy) {
-          if (!l.label || !l.url) continue;
+          if (!l.label || !l.url) {
+            continue;
+          }
           const key = `${l.label}|${l.url}`;
-          if (existingKeys.has(key)) continue;
+          if (existingKeys.has(key)) {
+            continue;
+          }
           links.push(
             normalizeLink({
               id: randomUUID(),
@@ -234,8 +246,8 @@ async function importLegacyIfEmpty() {
               isActive: true,
               order: order++,
               openInNewTab: true,
-              icon: l.icon || '',
-            }),
+              icon: l.icon || ''
+            })
           );
           existingKeys.add(key);
         }
@@ -296,12 +308,16 @@ const ALLOWED_URL_SCHEMES = new Set(['http:', 'https:']);
 
 function urlError(raw) {
   const url = String(raw || '').trim();
-  if (!url) return 'url gerekli';
+  if (!url) {
+    return 'url gerekli';
+  }
 
   // Portal ici goreli yol. `//host` PROTOKOL-GORELIDIR ve dis bir origin'e gider —
   // tek `/` ile baslayan gercek goreli yoldan ayrilmali.
   if (url.startsWith('/')) {
-    if (url.startsWith('//')) return 'url: protokol-göreli adres (//) kabul edilmiyor';
+    if (url.startsWith('//')) {
+      return 'url: protokol-göreli adres (//) kabul edilmiyor';
+    }
     return null;
   }
 
@@ -319,10 +335,16 @@ function urlError(raw) {
 
 function validate(body) {
   const errors = [];
-  if (!body.label || !String(body.label).trim()) errors.push('label gerekli');
+  if (!body.label || !String(body.label).trim()) {
+    errors.push('label gerekli');
+  }
   const urlErr = urlError(body.url);
-  if (urlErr) errors.push(urlErr);
-  if (!body.category || !String(body.category).trim()) errors.push('category gerekli');
+  if (urlErr) {
+    errors.push(urlErr);
+  }
+  if (!body.category || !String(body.category).trim()) {
+    errors.push('category gerekli');
+  }
   return errors;
 }
 
@@ -367,9 +389,13 @@ function initLinks(app) {
 
   // POST create (admin)
   router.post('/', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const errors = validate(req.body);
-    if (errors.length) return res.status(400).json({ ok: false, error: errors.join(', ') });
+    if (errors.length) {
+      return res.status(400).json({ ok: false, error: errors.join(', ') });
+    }
 
     const newLink = normalizeLink({
       id: randomUUID(),
@@ -386,7 +412,7 @@ function initLinks(app) {
       openInNewTab: req.body.openInNewTab !== false,
       icon: req.body.icon ? String(req.body.icon).trim() : '',
       visibleTo: resolveVisibleTo(req.body),
-      isFavorite: !!req.body.isFavorite,
+      isFavorite: !!req.body.isFavorite
     });
     try {
       await insertLinkRow(newLink);
@@ -399,12 +425,18 @@ function initLinks(app) {
 
   // PUT update (admin)
   router.put('/:id', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const existing = readLinks().find((l) => l.id === req.params.id);
-    if (!existing) return res.status(404).json({ ok: false, error: 'Link bulunamadı.' });
+    if (!existing) {
+      return res.status(404).json({ ok: false, error: 'Link bulunamadı.' });
+    }
 
     const errors = validate(req.body);
-    if (errors.length) return res.status(400).json({ ok: false, error: errors.join(', ') });
+    if (errors.length) {
+      return res.status(400).json({ ok: false, error: errors.join(', ') });
+    }
 
     const updated = normalizeLink({
       ...existing,
@@ -418,7 +450,7 @@ function initLinks(app) {
       openInNewTab: req.body.openInNewTab !== false,
       icon: req.body.icon !== undefined ? String(req.body.icon).trim() : existing.icon || '',
       visibleTo: resolveVisibleTo(req.body),
-      isFavorite: !!req.body.isFavorite,
+      isFavorite: !!req.body.isFavorite
     });
     try {
       await db.query(
@@ -438,8 +470,8 @@ function initLinks(app) {
           updated.isFavorite ? 1 : 0,
           updated.purpose || '',
           updated.howToUse || '',
-          req.params.id,
-        ],
+          req.params.id
+        ]
       );
       await reloadCache();
     } catch (e) {
@@ -450,7 +482,9 @@ function initLinks(app) {
 
   // DELETE (admin)
   router.delete('/:id', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     try {
       await db.query(`DELETE FROM portal_links WHERE id = $1`, [req.params.id]);
       await reloadCache();
@@ -462,15 +496,18 @@ function initLinks(app) {
 
   // POST reorder (admin) — body: { orderedIds: string[] }
   router.post('/reorder', async (req, res) => {
-    if (!isAdmin(req)) return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    if (!isAdmin(req)) {
+      return res.status(403).json({ ok: false, error: 'Admin yetkisi gerekli.' });
+    }
     const { orderedIds } = req.body || {};
-    if (!Array.isArray(orderedIds))
+    if (!Array.isArray(orderedIds)) {
       return res.status(400).json({ ok: false, error: 'orderedIds array gerekli.' });
+    }
     try {
       for (const [i, id] of orderedIds.entries()) {
         await db.query(
           `UPDATE portal_links SET sort_order=$1, updated_at=GETUTCDATE() WHERE id=$2`,
-          [i, id],
+          [i, id]
         );
       }
       await reloadCache();

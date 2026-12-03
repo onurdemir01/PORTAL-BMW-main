@@ -44,7 +44,7 @@ function getConfig() {
     batchSize: Math.min(Number(process.env.SCALEX_RECONCILE_BATCH || 20), HARD_TOP),
     // Bu yasi gecen ve AWX'te bulunamayan isler ARTIK BEKLENMEZ. Sonsuza dek RUNNING
     // kalan satirlar listeyi kirletir ve "hala calisiyor" yanilgisi yaratir.
-    staleHours: Number(process.env.SCALEX_RECONCILE_STALE_HOURS || 24),
+    staleHours: Number(process.env.SCALEX_RECONCILE_STALE_HOURS || 24)
   };
 }
 
@@ -57,7 +57,7 @@ async function pendingJobs(limit) {
        FROM scalex_operations
       WHERE status = 'RUNNING' AND awx_server_id IS NOT NULL AND awx_job_id IS NOT NULL
       GROUP BY awx_server_id, awx_job_id
-      ORDER BY MIN(created_at) ASC`,
+      ORDER BY MIN(created_at) ASC`
   );
   return rows.slice(0, Math.min(limit, HARD_TOP));
 }
@@ -69,13 +69,13 @@ async function markStale(serverId, jobId, reason) {
   auditPortal(null, 'scalex_reconcile_stale', {
     username: 'system:scalex-reconciler',
     result: 'fail',
-    detail: JSON.stringify({ serverId, jobId, reason: String(reason).slice(0, 400) }),
+    detail: JSON.stringify({ serverId, jobId, reason: String(reason).slice(0, 400) })
   });
   await db.query(
     `UPDATE scalex_operations
         SET status = 'UNKNOWN', error_message = $3, updated_at = GETUTCDATE()
       WHERE awx_server_id = $1 AND awx_job_id = $2 AND status = 'RUNNING'`,
-    [serverId, jobId, String(reason).slice(0, 500)],
+    [serverId, jobId, String(reason).slice(0, 500)]
   );
 }
 
@@ -101,7 +101,7 @@ async function pendingApprovalTickets(limit) {
        FROM scalex_operations
       WHERE status = 'PENDING_APPROVAL' AND smart_ticket_id IS NOT NULL
       GROUP BY smart_ticket_id
-      ORDER BY MIN(created_at) ASC`,
+      ORDER BY MIN(created_at) ASC`
   );
   return rows.slice(0, Math.min(limit, HARD_TOP));
 }
@@ -111,7 +111,9 @@ async function pendingApprovalTickets(limit) {
 // poller'in isi, burada tekrar karar verilmez.
 async function adoptApprovedTickets(cfg) {
   const tickets = await pendingApprovalTickets(cfg.batchSize);
-  if (!tickets.length) return { adopted: 0, cancelled: 0 };
+  if (!tickets.length) {
+    return { adopted: 0, cancelled: 0 };
+  }
 
   const smartStore = require('../smart/store.cjs');
   let adopted = 0,
@@ -137,7 +139,7 @@ async function adoptApprovedTickets(cfg) {
           ticketId,
           'CANCELLED',
           'ORPHANED',
-          'Smart bileti bulunamadi; onay durumu ogrenilemedi.',
+          'Smart bileti bulunamadi; onay durumu ogrenilemedi.'
         );
         cancelled++;
       }
@@ -151,7 +153,7 @@ async function adoptApprovedTickets(cfg) {
                 request_key = CONCAT(CAST(COALESCE(awx_server_id, $3) AS NVARCHAR(20)), ':', CAST($2 AS NVARCHAR(20))),
                 approval_state = 'APPROVED', approved_at = GETUTCDATE(), updated_at = GETUTCDATE()
           WHERE smart_ticket_id = $1 AND status = 'PENDING_APPROVAL'`,
-        [ticketId, Number(ticket.awxJobId), Number(ticket.awxServerId)],
+        [ticketId, Number(ticket.awxJobId), Number(ticket.awxServerId)]
       );
       // IZ: onaylanmis bir prod islemi TAM BURADA baslamis sayilir — kullanicinin
       // "Calistir"a bastigi andan saatler sonra olabilir. Denetim kaydinda bu gecis
@@ -161,8 +163,8 @@ async function adoptApprovedTickets(cfg) {
         detail: JSON.stringify({
           ticketId,
           awxServerId: ticket.awxServerId,
-          awxJobId: ticket.awxJobId,
-        }),
+          awxJobId: ticket.awxJobId
+        })
       });
       adopted++;
       continue;
@@ -173,12 +175,12 @@ async function adoptApprovedTickets(cfg) {
         ticketId,
         'CANCELLED',
         ticket.status,
-        ticket.errorMessage || `Smart bileti ${ticket.status} — is tetiklenmedi.`,
+        ticket.errorMessage || `Smart bileti ${ticket.status} — is tetiklenmedi.`
       );
       auditPortal(null, 'scalex_approval_resolved', {
         username: ticket.username || 'system:scalex-reconciler',
         result: 'fail',
-        detail: JSON.stringify({ ticketId, smartStatus: ticket.status }),
+        detail: JSON.stringify({ ticketId, smartStatus: ticket.status })
       });
       cancelled++;
     }
@@ -192,7 +194,7 @@ async function resolveApproval(ticketId, status, approvalState, message) {
     `UPDATE scalex_operations
         SET status = $2, approval_state = $3, error_message = $4, updated_at = GETUTCDATE()
       WHERE smart_ticket_id = $1 AND status = 'PENDING_APPROVAL'`,
-    [ticketId, status, approvalState, String(message).slice(0, 500)],
+    [ticketId, status, approvalState, String(message).slice(0, 500)]
   );
 }
 
@@ -222,7 +224,7 @@ async function scheduledOperations(limit) {
        FROM scalex_operations
       WHERE status = 'SCHEDULED' AND request_key LIKE 'oco:%'
       GROUP BY request_key
-      ORDER BY MIN(created_at) ASC`,
+      ORDER BY MIN(created_at) ASC`
   );
   return rows.slice(0, Math.min(limit, HARD_TOP));
 }
@@ -232,13 +234,15 @@ async function closeScheduled(requestKey, status, message) {
     `UPDATE scalex_operations
         SET status = $2, error_message = $3, updated_at = GETUTCDATE()
       WHERE request_key = $1 AND status = 'SCHEDULED'`,
-    [requestKey, status, String(message).slice(0, 500)],
+    [requestKey, status, String(message).slice(0, 500)]
   );
 }
 
 async function adoptScheduledLaunches(cfg) {
   const bekleyen = await scheduledOperations(cfg.batchSize);
-  if (!bekleyen.length) return { scheduledAdopted: 0, scheduledClosed: 0 };
+  if (!bekleyen.length) {
+    return { scheduledAdopted: 0, scheduledClosed: 0 };
+  }
 
   const ocoStore = require('../oco/store.cjs');
   let scheduledAdopted = 0,
@@ -247,7 +251,9 @@ async function adoptScheduledLaunches(cfg) {
   for (const b of bekleyen) {
     const requestKey = String(b.request_key || '');
     const m = OCO_ANAHTARI.exec(requestKey);
-    if (!m) continue;
+    if (!m) {
+      continue;
+    }
     const kayitId = Number(m[1]);
     let rec = null;
     try {
@@ -263,7 +269,7 @@ async function adoptScheduledLaunches(cfg) {
         await closeScheduled(
           requestKey,
           'CANCELLED',
-          'Zamanlama kaydi bulunamadi; is tetiklenmedi sayildi.',
+          'Zamanlama kaydi bulunamadi; is tetiklenmedi sayildi.'
         );
         scheduledClosed++;
       }
@@ -277,7 +283,7 @@ async function adoptScheduledLaunches(cfg) {
                 request_key = CONCAT(CAST(COALESCE(awx_server_id, $3) AS NVARCHAR(20)), ':', CAST($2 AS NVARCHAR(20))),
                 updated_at = GETUTCDATE()
           WHERE request_key = $1 AND status = 'SCHEDULED'`,
-        [requestKey, Number(rec.awxJobId), Number(rec.awxServerId)],
+        [requestKey, Number(rec.awxJobId), Number(rec.awxServerId)]
       );
       // IZ: zamanlanmis bir prod islemi TAM BURADA baslamis sayilir — kullanicinin
       // "zamanla"ya bastigi andan saatler sonra.
@@ -287,8 +293,8 @@ async function adoptScheduledLaunches(cfg) {
           scheduleId: kayitId,
           awxServerId: rec.awxServerId,
           awxJobId: rec.awxJobId,
-          oco: rec.ocoNumber,
-        }),
+          oco: rec.ocoNumber
+        })
       });
       scheduledAdopted++;
       continue;
@@ -298,7 +304,7 @@ async function adoptScheduledLaunches(cfg) {
       await closeScheduled(
         requestKey,
         'CANCELLED',
-        `Zamanlama iptal edildi${rec.cancelledBy ? ' (' + rec.cancelledBy + ')' : ''}.`,
+        `Zamanlama iptal edildi${rec.cancelledBy ? ' (' + rec.cancelledBy + ')' : ''}.`
       );
       scheduledClosed++;
     } else if (rec.status === 'EXPIRED' || rec.status === 'FAILED') {
@@ -308,12 +314,12 @@ async function adoptScheduledLaunches(cfg) {
         rec.errorMessage ||
           (rec.status === 'EXPIRED'
             ? 'OCO penceresi kapandi; is tetiklenmedi.'
-            : 'Zamanlanan is tetiklenemedi.'),
+            : 'Zamanlanan is tetiklenemedi.')
       );
       auditPortal(null, 'scalex_schedule_closed', {
         username: rec.username || 'system:scalex-reconciler',
         result: 'fail',
-        detail: JSON.stringify({ scheduleId: kayitId, status: rec.status }),
+        detail: JSON.stringify({ scheduleId: kayitId, status: rec.status })
       });
       scheduledClosed++;
     }
@@ -341,12 +347,14 @@ async function adoptScheduledLaunches(cfg) {
 async function releaseOrphanRestoreLocks() {
   const state = require('./state.cjs');
   const locked = await state.listLockedRestores();
-  if (!locked.length) return { releasedLocks: 0 };
+  if (!locked.length) {
+    return { releasedLocks: 0 };
+  }
 
   const { rows } = await db.query(
     `SELECT env, tenant, cluster_name, namespace, app_names_json
        FROM scalex_operations
-      WHERE action = 'restore' AND status IN ('RUNNING', 'PENDING_APPROVAL')`,
+      WHERE action = 'restore' AND status IN ('RUNNING', 'PENDING_APPROVAL')`
   );
   const active = new Set();
   for (const r of rows) {
@@ -366,14 +374,18 @@ async function releaseOrphanRestoreLocks() {
   let releasedLocks = 0;
   for (const l of locked) {
     const key = [l.env, l.tenant, l.clusterName, l.namespace, l.appName].join('\u001f');
-    if (active.has(key)) continue;
-    if (await state.unlockRestore(l)) releasedLocks++;
+    if (active.has(key)) {
+      continue;
+    }
+    if (await state.unlockRestore(l)) {
+      releasedLocks++;
+    }
   }
   if (releasedLocks) {
     console.log(`[ScaleX] uzlastirici: ${releasedLocks} yetim geri alma kilidi birakildi.`);
     auditPortal(null, 'scalex_lock_released', {
       username: 'system:scalex-reconciler',
-      detail: JSON.stringify({ released: releasedLocks }),
+      detail: JSON.stringify({ released: releasedLocks })
     });
   }
   return { releasedLocks };
@@ -393,7 +405,7 @@ async function tick() {
   }
   if (approval.adopted || approval.cancelled) {
     console.log(
-      `[ScaleX] uzlastirici: ${approval.adopted} onayli is devralindi, ${approval.cancelled} onay kaydi kapatildi.`,
+      `[ScaleX] uzlastirici: ${approval.adopted} onayli is devralindi, ${approval.cancelled} onay kaydi kapatildi.`
     );
   }
 
@@ -407,7 +419,7 @@ async function tick() {
   }
   if (scheduled.scheduledAdopted || scheduled.scheduledClosed) {
     console.log(
-      `[ScaleX] uzlastirici: ${scheduled.scheduledAdopted} zamanlanmis is devralindi, ${scheduled.scheduledClosed} zamanlama kaydi kapatildi.`,
+      `[ScaleX] uzlastirici: ${scheduled.scheduledAdopted} zamanlanmis is devralindi, ${scheduled.scheduledClosed} zamanlama kaydi kapatildi.`
     );
   }
 
@@ -420,8 +432,9 @@ async function tick() {
   }
 
   const jobs = await pendingJobs(cfg.batchSize);
-  if (!jobs.length)
+  if (!jobs.length) {
     return { checked: 0, finalized: 0, stale: 0, ...approval, ...scheduled, ...locks };
+  }
 
   // Gec require: modul yuklenme sirasi dongusune girmemek icin (index.cjs bu dosyayi
   // cagiriyor, bu dosya da index.cjs'in `finalizeOperation`ini kullaniyor).
@@ -436,7 +449,9 @@ async function tick() {
     const jobId = Number(j.awx_job_id);
     try {
       const status = await runner.getJobStatusOnServer(serverId, jobId);
-      if (!status?.finished) continue;
+      if (!status?.finished) {
+        continue;
+      }
       const parsed = result.extractScaleXResult(status.artifacts);
       await finalizeOperation({ serverId, jobId, status, parsed });
       finalized++;
@@ -453,14 +468,14 @@ async function tick() {
         await markStale(
           serverId,
           jobId,
-          `AWX yaniti portalin okuyabilecegi boyutu asiyor; isin sonucu AWX arayuzunden incelenmeli: ${e.message}`,
+          `AWX yaniti portalin okuyabilecegi boyutu asiyor; isin sonucu AWX arayuzunden incelenmeli: ${e.message}`
         );
         stale++;
       } else if (ageHours >= cfg.staleHours) {
         await markStale(
           serverId,
           jobId,
-          `AWX durumu okunamadi (${ageHours.toFixed(0)} saattir bekliyor): ${e.message}`,
+          `AWX durumu okunamadi (${ageHours.toFixed(0)} saattir bekliyor): ${e.message}`
         );
         stale++;
       }
@@ -468,7 +483,7 @@ async function tick() {
   }
   if (finalized || stale) {
     console.log(
-      `[ScaleX] uzlastirici: ${finalized} is sonuclandirildi, ${stale} is "bilinmiyor" isaretlendi.`,
+      `[ScaleX] uzlastirici: ${finalized} is sonuclandirildi, ${stale} is "bilinmiyor" isaretlendi.`
     );
   }
   return { checked: jobs.length, finalized, stale, ...approval, ...scheduled, ...locks };
@@ -477,7 +492,9 @@ async function tick() {
 let _timer = null;
 
 function startReconciler() {
-  if (_timer) return; // zaten calisiyor (hot-reload/test ortami)
+  if (_timer) {
+    return;
+  } // zaten calisiyor (hot-reload/test ortami)
   const cfg = getConfig();
   const run = () =>
     tick().catch((e) => console.warn('[ScaleX] uzlastirici tick hatasi:', e.message));
@@ -501,5 +518,5 @@ module.exports = {
   adoptApprovedTickets,
   adoptScheduledLaunches,
   releaseOrphanRestoreLocks,
-  HARD_TOP,
+  HARD_TOP
 };

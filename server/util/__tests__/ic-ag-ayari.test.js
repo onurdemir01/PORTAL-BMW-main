@@ -13,7 +13,7 @@ test('IA1 alt aglar: gecerli CIDR alinir, bozuk girdi atilir ve sebep soylenir',
   assert.deepEqual(rvpAltAglari({}), { altAglar: {}, hata: 'NGINX_RVP_ALT_AGLARI tanimli degil' });
   assert.deepEqual(rvpAltAglari({ NGINX_RVP_ALT_AGLARI: '{bozuk' }), {
     altAglar: {},
-    hata: 'NGINX_RVP_ALT_AGLARI gecerli bir JSON nesnesi degil',
+    hata: 'NGINX_RVP_ALT_AGLARI gecerli bir JSON nesnesi degil'
   });
   assert.deepEqual(rvpAltAglari({ NGINX_RVP_ALT_AGLARI: '[]' }).altAglar, {});
   const r = rvpAltAglari({
@@ -23,8 +23,8 @@ test('IA1 alt aglar: gecerli CIDR alinir, bozuk girdi atilir ve sebep soylenir',
       KOTU1: '300.1.1.0/24',
       KOTU2: '192.0.2.0/33',
       KOTU3: '192.0.2.0',
-      'ad bosluklu': '192.0.2.0/24',
-    }),
+      'ad bosluklu': '192.0.2.0/24'
+    })
   });
   assert.deepEqual(r.altAglar, { ORNGXD02: '192.0.2.0/24', ORNGXT34: '198.51.100.0/23' });
   assert.equal(r.hata, 'NGINX_RVP_ALT_AGLARI: 4 gecersiz girdi atildi');
@@ -33,14 +33,14 @@ test('IA1 alt aglar: gecerli CIDR alinir, bozuk girdi atilir ve sebep soylenir',
 test('IA2 DNS sunuculari: bolge > site > IPv4 listesi; bozuk site / IP atilir', () => {
   assert.deepEqual(webAppDnsSunuculari({}), {
     bolgeler: {},
-    hata: 'WEB_APP_DNS_SUNUCULARI tanimli degil',
+    hata: 'WEB_APP_DNS_SUNUCULARI tanimli degil'
   });
   const r = webAppDnsSunuculari({
     WEB_APP_DNS_SUNUCULARI: JSON.stringify({
       dmz: { Pendik: ['192.0.2.22', 'x'], Ankara: ['198.51.100.22'] },
       fw: { Pendik: [], Ankara: '198.51.100.1' },
-      bos: [],
-    }),
+      bos: []
+    })
   });
   assert.deepEqual(r.bolgeler, { dmz: { Pendik: ['192.0.2.22'], Ankara: ['198.51.100.22'] } });
   assert.equal(r.hata, 'WEB_APP_DNS_SUNUCULARI: 3 gecersiz girdi atildi');
@@ -65,7 +65,10 @@ test('IA4 ayar her cagrida okunur (Admin degisikligi yeniden baslatma istemez)',
     process.env.NGINX_RVP_ALT_AGLARI = JSON.stringify({ A1: '198.51.100.0/24' });
     assert.deepEqual(rvpAltAglari().altAglar, { A1: '198.51.100.0/24' });
   } finally {
-    if (eski === undefined) delete process.env.NGINX_RVP_ALT_AGLARI;
-    else process.env.NGINX_RVP_ALT_AGLARI = eski;
+    if (eski === undefined) {
+      delete process.env.NGINX_RVP_ALT_AGLARI;
+    } else {
+      process.env.NGINX_RVP_ALT_AGLARI = eski;
+    }
   }
 });

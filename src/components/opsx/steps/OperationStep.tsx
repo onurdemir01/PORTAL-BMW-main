@@ -20,7 +20,7 @@ import {
   PlayCircleIcon,
   DocumentMagnifyingGlassIcon,
   CircleStackIcon,
-  ExclamationTriangleIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { opsxApi, type OpsxOperation, type OpsxOperationDef } from '@/api/opsxApi';
@@ -31,7 +31,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   stop: StopCircleIcon,
   start: PlayCircleIcon,
   threaddump: DocumentMagnifyingGlassIcon,
-  heapdump: CircleStackIcon,
+  heapdump: CircleStackIcon
 };
 
 // Bu işlemler, ilgili sunucu(lar) o durumdayken anlamsız/uygulanamaz.
@@ -46,7 +46,7 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
   // bu durumu "partial" olarak yazıyor (bkz. java_app_ops/operations/tasks/main.yml).
   // "partial" BİLİNMEYEN bir durum DEĞİL, aksine GERÇEK ve GÖZLEMLENMİŞ bir durum — bu yüzden
   // anyUnknown'a düşmemeli (asağıda), aksi halde tüm işlemler gereksiz yere kilitlenir.
-  partial: { label: 'KARIŞIK', className: 'bg-amber-50 text-amber-700 border-amber-100' },
+  partial: { label: 'KARIŞIK', className: 'bg-amber-50 text-amber-700 border-amber-100' }
 };
 
 const OperationStep: React.FC<{
@@ -68,11 +68,17 @@ const OperationStep: React.FC<{
   useAsyncEffect(async (alive) => {
     try {
       const r = await opsxApi.getOperations();
-      if (alive()) setOps(r.operations);
+      if (alive()) {
+        setOps(r.operations);
+      }
     } catch (err) {
-      if (alive()) setError(err instanceof Error ? err.message : String(err));
+      if (alive()) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      if (alive()) setLoading(false);
+      if (alive()) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -82,21 +88,29 @@ const OperationStep: React.FC<{
       setStatusError(null);
       try {
         const r = await opsxApi.getHosts(application);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (!r.ok) {
           setStatusError('Sunucu durumu alınamadı.');
           return;
         }
         const map: Record<string, string> = {};
-        for (const h of r.hosts) map[h.host] = h.status;
+        for (const h of r.hosts) {
+          map[h.host] = h.status;
+        }
         setStatuses(map);
       } catch (err) {
-        if (alive()) setStatusError(err instanceof Error ? err.message : String(err));
+        if (alive()) {
+          setStatusError(err instanceof Error ? err.message : String(err));
+        }
       } finally {
-        if (alive()) setStatusLoading(false);
+        if (alive()) {
+          setStatusLoading(false);
+        }
       }
     },
-    [application, checkNonce],
+    [application, checkNonce]
   );
 
   const anyRunning = useMemo(() => hosts.some((h) => statuses[h] === 'running'), [hosts, statuses]);
@@ -111,30 +125,41 @@ const OperationStep: React.FC<{
   const anyUnknown = useMemo(
     () =>
       hosts.some(
-        (h) => statuses[h] !== 'running' && statuses[h] !== 'stopped' && statuses[h] !== 'partial',
+        (h) => statuses[h] !== 'running' && statuses[h] !== 'stopped' && statuses[h] !== 'partial'
       ),
-    [hosts, statuses],
+    [hosts, statuses]
   );
   const anyPartial = useMemo(() => hosts.some((h) => statuses[h] === 'partial'), [hosts, statuses]);
 
   function disabledReason(op: OpsxOperation): string | null {
-    if (statusLoading) return 'Sunucu durumu kontrol ediliyor…';
-    if (statusError) return 'Durum kontrolü başarısız — işlem seçilemez.';
-    if (anyUnknown) return 'Seçili sunucu(lar)dan en az birinin durumu belirlenemedi.';
-    if (DISABLED_WHEN_STOPPED.has(op) && anyStopped)
+    if (statusLoading) {
+      return 'Sunucu durumu kontrol ediliyor…';
+    }
+    if (statusError) {
+      return 'Durum kontrolü başarısız — işlem seçilemez.';
+    }
+    if (anyUnknown) {
+      return 'Seçili sunucu(lar)dan en az birinin durumu belirlenemedi.';
+    }
+    if (DISABLED_WHEN_STOPPED.has(op) && anyStopped) {
       return 'Seçili sunucu(lar)dan en az biri durmuş durumda.';
-    if (DISABLED_WHEN_RUNNING.has(op) && anyRunning)
+    }
+    if (DISABLED_WHEN_RUNNING.has(op) && anyRunning) {
       return 'Seçili sunucu(lar)dan en az biri zaten çalışıyor.';
+    }
     return null;
   }
 
-  if (loading) return <LoadingLogo compact />;
-  if (error)
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
+  if (error) {
     return (
       <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700">
         {error}
       </div>
     );
+  }
 
   return (
     <div className="space-y-4">

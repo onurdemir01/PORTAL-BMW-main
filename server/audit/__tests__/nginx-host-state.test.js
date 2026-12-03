@@ -57,7 +57,9 @@ test('HS3 eski sema: run_state kolonu yoksa is DUSMEZ', async () => {
   const query = async (text) => {
     denenen += 1;
     // Ilk deneme yeni kolonlarla; eski semada SQL hatasi verir.
-    if (text.includes('run_state')) throw new Error("Invalid column name 'run_state'.");
+    if (text.includes('run_state')) {
+      throw new Error("Invalid column name 'run_state'.");
+    }
     return { recordset: [{ host: 'orngxp40', status: 'ok', status_msg: null }] };
   };
   const m = await hs.loadHostStates({ query, sql, scanDate: '2026-09-26' });
@@ -73,7 +75,7 @@ test('HS3 eski sema: run_state kolonu yoksa is DUSMEZ', async () => {
     query: async () => {
       throw new Error('yok');
     },
-    sql,
+    sql
   });
   assert.equal(bos.size, 0);
 });

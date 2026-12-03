@@ -20,7 +20,7 @@ function normalizeRequest(row) {
     errorMessage: row.error_message,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    expiresAt: row.expires_at,
+    expiresAt: row.expires_at
   };
 }
 
@@ -38,15 +38,15 @@ async function createRequest(user, platform) {
       user.role || 'User',
       user.sessionToken,
       platform,
-      REQUEST_TTL_HOURS,
-    ],
+      REQUEST_TTL_HOURS
+    ]
   );
   return normalizeRequest(rows[0]);
 }
 
 async function getRequestRow(requestId) {
   const { rows } = await db.query(`SELECT * FROM logx_v2_requests WHERE request_id = $1`, [
-    requestId,
+    requestId
   ]);
   return rows[0] || null;
 }
@@ -58,7 +58,9 @@ async function getRequest(requestId) {
 
 // Sahiplik kontrolu: yalnizca istegi olusturan kullanici VEYA Admin gorebilir/ilerletebilir.
 function assertOwnership(row, user) {
-  if (!row) throw Object.assign(new Error('İstek bulunamadı.'), { status: 404 });
+  if (!row) {
+    throw Object.assign(new Error('İstek bulunamadı.'), { status: 404 });
+  }
   if (row.username !== user.username && user.role !== 'Admin') {
     throw Object.assign(new Error('Bu isteğe erişim yetkiniz yok.'), { status: 403 });
   }
@@ -73,7 +75,7 @@ async function updateRequest(requestId, fields) {
     input: 'input_json',
     discoveryResult: 'discovery_result_json',
     selectedFiles: 'selected_files_json',
-    errorMessage: 'error_message',
+    errorMessage: 'error_message'
   };
   for (const [key, col] of Object.entries(map)) {
     if (fields[key] !== undefined) {
@@ -83,12 +85,14 @@ async function updateRequest(requestId, fields) {
       i++;
     }
   }
-  if (sets.length === 0) return getRequest(requestId);
+  if (sets.length === 0) {
+    return getRequest(requestId);
+  }
   sets.push(`updated_at = GETUTCDATE()`);
   params.push(requestId);
   const { rows } = await db.query(
     `UPDATE logx_v2_requests SET ${sets.join(', ')} OUTPUT INSERTED.* WHERE request_id = $${i}`,
-    params,
+    params
   );
   return rows[0] ? normalizeRequest(rows[0]) : null;
 }
@@ -107,7 +111,7 @@ async function expireOldRequests(deleteStagedFileFn) {
      FROM logx_v2_requests r
      LEFT JOIN logx_v2_downloads d ON d.request_id = r.request_id
      WHERE r.expires_at < GETUTCDATE() AND r.state <> 'expired'
-     ORDER BY r.expires_at`,
+     ORDER BY r.expires_at`
   );
   const seen = new Set();
   for (const row of rows) {
@@ -135,7 +139,7 @@ async function expireOldRequests(deleteStagedFileFn) {
     await db.query(
       `UPDATE logx_v2_requests SET state = 'expired'
         WHERE request_id IN (${parca.map((_, i) => '$' + (i + 1)).join(',')})`,
-      parca,
+      parca
     );
   }
   return seen.size;
@@ -160,7 +164,7 @@ async function listRequestsForAdmin({ state, platform, limit = 100 } = {}) {
   params.push(Number(limit) || 100);
   const { rows } = await db.query(
     `SELECT * FROM logx_v2_requests ${where} ORDER BY id DESC LIMIT $${i}`,
-    params,
+    params
   );
   return rows.map(normalizeRequest);
 }
@@ -173,5 +177,5 @@ module.exports = {
   updateRequest,
   expireOldRequests,
   normalizeRequest,
-  listRequestsForAdmin,
+  listRequestsForAdmin
 };

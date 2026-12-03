@@ -22,8 +22,12 @@ function testDosyalari(dizin, acc = []) {
   for (const ad of fs.readdirSync(dizin, { withFileTypes: true })) {
     const p = path.join(dizin, ad.name);
     if (ad.isDirectory()) {
-      if (ad.name !== 'node_modules') testDosyalari(p, acc);
-    } else if (ad.name.endsWith('.test.js')) acc.push(p);
+      if (ad.name !== 'node_modules') {
+        testDosyalari(p, acc);
+      }
+    } else if (ad.name.endsWith('.test.js')) {
+      acc.push(p);
+    }
   }
   return acc;
 }
@@ -32,7 +36,9 @@ test('MT1 her mock.module cagrisi secenegini modulTaklitSecenegi ile alir', () =
   const ihlal = [];
   let toplam = 0;
   for (const f of testDosyalari(path.join(ROOT, 'server'))) {
-    if (f === __filename) continue;
+    if (f === __filename) {
+      continue;
+    }
     const kod = fs
       .readFileSync(f, 'utf8')
       .split('\n')
@@ -41,13 +47,16 @@ test('MT1 her mock.module cagrisi secenegini modulTaklitSecenegi ile alir', () =
     const cagrilar = kod.match(/mock\.module\(\s*[^,]+,\s*[^\s]/g) || [];
     for (const c of cagrilar) {
       toplam++;
-      if (!/,\s*m$/.test(c)) ihlal.push(`${path.relative(ROOT, f)}: ${c.replace(/\s+/g, ' ')}`);
+      if (!/,\s*m$/.test(c)) {
+        ihlal.push(`${path.relative(ROOT, f)}: ${c.replace(/\s+/g, ' ')}`);
+      }
     }
     const yardimli = kod.match(/mock\.module\(\s*[^,]+,\s*modulTaklitSecenegi\(/g) || [];
-    if (yardimli.length !== cagrilar.length)
+    if (yardimli.length !== cagrilar.length) {
       ihlal.push(
-        `${path.relative(ROOT, f)}: ${cagrilar.length} cagri, ${yardimli.length} tanesi yardimciyla`,
+        `${path.relative(ROOT, f)}: ${cagrilar.length} cagri, ${yardimli.length} tanesi yardimciyla`
       );
+    }
   }
   assert.ok(toplam > 0, 'hic mock.module cagrisi bulunamadi: bekci kor');
   assert.deepEqual(ihlal, [], `Node 22'de sessizce bos modul verir:\n${ihlal.join('\n')}`);
@@ -55,10 +64,12 @@ test('MT1 her mock.module cagrisi secenegini modulTaklitSecenegi ile alir', () =
 
 test('MT2 yardimci 22de namedExports, 24+da exports secer', () => {
   const d = { a: 1 };
-  for (const v of ['22.22.2', 'v22.23.4', '23.11.0'])
+  for (const v of ['22.22.2', 'v22.23.4', '23.11.0']) {
     assert.deepEqual(modulTaklitSecenegi(d, v), { namedExports: d }, v);
-  for (const v of ['24.0.0', 'v24.22.1', '26.12.1', '27.0.0'])
+  }
+  for (const v of ['24.0.0', 'v24.22.1', '26.12.1', '27.0.0']) {
     assert.deepEqual(modulTaklitSecenegi(d, v), { exports: d }, v);
+  }
 });
 
 test('MT3 bu Node surumunde gercekten taklit eder', () => {
@@ -67,13 +78,13 @@ test('MT3 bu Node surumunde gercekten taklit eder', () => {
   try {
     const m = mock.module(
       './fixtures/modul-taklit-hedef.cjs',
-      modulTaklitSecenegi({ kim: () => 'sahte' }),
+      modulTaklitSecenegi({ kim: () => 'sahte' })
     );
     try {
       assert.equal(
         require(hedef).kim(),
         'sahte',
-        `Node ${process.versions.node} taklidi uygulamadi`,
+        `Node ${process.versions.node} taklidi uygulamadi`
       );
     } finally {
       m.restore();

@@ -16,7 +16,7 @@ import {
   type ShRestartAdaylar,
   type ShRestartIs,
   type ShRestartOge,
-  type ShRestartOgeDurum,
+  type ShRestartOgeDurum
 } from '@/api/serverHubApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
@@ -31,7 +31,7 @@ import {
   TopluAdayTablosu,
   TopluIsBasligi,
   planKalanMs,
-  useTopluYoklama,
+  useTopluYoklama
 } from './topluOrtak';
 import { belirsizHataMi, belirsizMesaji, belirsizSonrasiIs } from './topluBelirsiz';
 import { RESTART_BASARISIZ, kategoriyeGore, type TopluKategori } from './topluSiniflama';
@@ -56,7 +56,7 @@ const IS_ETIKET: Record<string, string> = {
   IPTAL: 'İptal edildi',
   YARIM_KALDI: 'Yarım kaldı (Portal yeniden başladı)',
   PLAN_HATA: 'Önizleme okunamadı',
-  PLAN_ESKIDI: 'Önizleme eskidi (bitişinden 15 dk sonra)',
+  PLAN_ESKIDI: 'Önizleme eskidi (bitişinden 15 dk sonra)'
 };
 export const OGE_ETIKET: Record<ShRestartOgeDurum, string> = {
   SECIM: 'seçim doğrulanıyor (taze tarama)',
@@ -73,7 +73,7 @@ export const OGE_ETIKET: Record<ShRestartOgeDurum, string> = {
   FAIL: 'BAŞARISIZ',
   ATLANDI: 'atlandı',
   IPTAL: 'iptal',
-  YARIM_KALDI: 'yarım kaldı',
+  YARIM_KALDI: 'yarım kaldı'
 };
 const kirmiziMi = (d: string) => d === 'BITTI_HATALI' || d === 'PLAN_HATA' || d === 'YARIM_KALDI';
 const ogeRengi = (d: ShRestartOgeDurum) =>
@@ -118,7 +118,9 @@ function Rozet({ durum }: { durum: string }) {
 }
 
 function Fark({ metin }: { metin: string | null | undefined }) {
-  if (!metin) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (!metin) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
   return (
     <ul className="space-y-0.5 font-mono text-[11px] break-all">
       {metin.split('; ').map((x, i) => (
@@ -132,7 +134,7 @@ function AdayTablosu({
   satirlar,
   secili,
   setSecili,
-  kilitli,
+  kilitli
 }: {
   satirlar: ShRestartAday[];
   secili: Set<string>;
@@ -153,7 +155,7 @@ function AdayTablosu({
         'Ortam',
         'JVM',
         'Farklı parametreler (çalışan → yapılandırılan, maskeli)',
-        'Tarama',
+        'Tarama'
       ]}
       satirSinifi="border-t align-top"
       hucreler={(x) => (
@@ -234,7 +236,7 @@ function OgeTablosu({ ogeler }: { ogeler: ShRestartOge[] }) {
                 {[
                   o.planJobId ? `önizleme #${o.planJobId}` : null,
                   o.restartJobId ? `restart #${o.restartJobId}` : null,
-                  o.taramaJobId ? `tarama #${o.taramaJobId}` : null,
+                  o.taramaJobId ? `tarama #${o.taramaJobId}` : null
                 ]
                   .filter(Boolean)
                   .join(' · ') || '—'}
@@ -270,9 +272,11 @@ export default function TopluRestartTab() {
     try {
       const [a, l] = await Promise.all([
         serverHubApi.topluRestartAdaylar(fresh),
-        serverHubApi.topluRestartListe(),
+        serverHubApi.topluRestartListe()
       ]);
-      if (!a.ok) throw new Error(a.message || 'Aday listesi okunamadı.');
+      if (!a.ok) {
+        throw new Error(a.message || 'Aday listesi okunamadı.');
+      }
       setVeri(a);
       setSecili(new Set(a.adaylar.map(anahtar)));
       const hedef = a.aktif || (l.ok ? l.aktif || l.son[0] || null : null);
@@ -285,20 +289,26 @@ export default function TopluRestartTab() {
   }, []);
 
   useAsyncEffect(async () => {
-    if (gorunur && !veri && !yukleniyor && !hata) await adaylariYukle(false);
+    if (gorunur && !veri && !yukleniyor && !hata) {
+      await adaylariYukle(false);
+    }
   }, [gorunur]);
 
   const [simdi, setSimdi] = useState(() => Date.now());
   const durumOku = useCallback(async (id: number) => {
     const r = await serverHubApi.topluRestartDurum(id);
     setSimdi(Date.now());
-    if (!r.ok || !r.is) return;
+    if (!r.ok || !r.is) {
+      return;
+    }
     setIs(r.is);
     setOgeler(r.ogeler || []);
   }, []);
 
   useAsyncEffect(async () => {
-    if (izlenen != null) await durumOku(izlenen).catch(() => {});
+    if (izlenen != null) {
+      await durumOku(izlenen).catch(() => {});
+    }
   }, [izlenen, durumOku]);
 
   const is = okunanIs && okunanIs.id === izlenen ? okunanIs : null;
@@ -313,7 +323,7 @@ export default function TopluRestartTab() {
     onayBekliyor,
     durumOku,
     yoklamaMs: YOKLAMA_MS,
-    planYoklamaMs: PLAN_YOKLAMA_MS,
+    planYoklamaMs: PLAN_YOKLAMA_MS
   });
   const kalanMs = planKalanMs(onayBekliyor, is?.planBitisAt, PLAN_GECERLILIK_MS, simdi);
   const planDoldu = kalanMs != null && kalanMs <= 0;
@@ -324,24 +334,26 @@ export default function TopluRestartTab() {
   const limitAsti = limit != null && secim.length > limit;
   const aktifVar = !!is && (YURUYEN.has(is.durum) || is.durum === 'PLAN_HAZIR');
   const prodDislanan = (veri?.dislananlar || []).filter((x) =>
-    /OpsX'ten tek tek/.test(x.neden || ''),
+    /OpsX'ten tek tek/.test(x.neden || '')
   );
 
   const onizle = async () => {
-    if (!secim.length || limitAsti || aktifVar) return;
+    if (!secim.length || limitAsti || aktifVar) {
+      return;
+    }
     setGonderiliyor(true);
     const baslangic = Date.now();
     const oncekiSonId = izlenen;
     try {
       const r = await serverHubApi.topluRestartOlustur(
-        secim.map((x) => ({ host: x.host, gen: x.gen, jvm: x.jvm })),
+        secim.map((x) => ({ host: x.host, gen: x.gen, jvm: x.jvm }))
       );
       if (!r.ok || r.id == null) {
         toast.error(r.message || 'Toplu restart işi açılamadı.');
         return;
       }
       toast.success(
-        `Toplu restart #${r.id} açıldı: ${r.adet} JVM, ${r.hostSayisi} sunucu. Seçim taze taramayla doğrulanıyor; ardından salt okunur önizleme taraması açılır.`,
+        `Toplu restart #${r.id} açıldı: ${r.adet} JVM, ${r.hostSayisi} sunucu. Seçim taze taramayla doğrulanıyor; ardından salt okunur önizleme taraması açılır.`
       );
       setIzlenen(r.id);
     } catch (e) {
@@ -358,7 +370,9 @@ export default function TopluRestartTab() {
       } catch {
         okunamadi = true;
       }
-      if (okunan) setIzlenen(okunan.id);
+      if (okunan) {
+        setIzlenen(okunan.id);
+      }
       toast.error(belirsizMesaji('Toplu restart', mesaj, { is: okunan, okunamadi }));
     } finally {
       setGonderiliyor(false);
@@ -366,21 +380,27 @@ export default function TopluRestartTab() {
   };
 
   const onayVer = async () => {
-    if (!is || is.durum !== 'PLAN_HAZIR') return;
+    if (!is || is.durum !== 'PLAN_HAZIR') {
+      return;
+    }
     if (
       !(await onayla({
         baslik: 'Toplu restart',
         metin: onayMetni(ogeler),
         onayMetni: 'Onayla ve restart et',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     setGonderiliyor(true);
     try {
       const r = await serverHubApi.topluRestartOnayla(is.id);
-      if (!r.ok) toast.error(r.message || 'Onay verilemedi.');
-      else toast.success(`Toplu restart #${is.id}: ${r.adet} JVM tek tek restart edilecek.`);
+      if (!r.ok) {
+        toast.error(r.message || 'Onay verilemedi.');
+      } else {
+        toast.success(`Toplu restart #${is.id}: ${r.adet} JVM tek tek restart edilecek.`);
+      }
       await durumOku(is.id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -390,7 +410,9 @@ export default function TopluRestartTab() {
   };
 
   const iptalEt = async () => {
-    if (!is) return;
+    if (!is) {
+      return;
+    }
     if (
       !(await onayla({
         baslik: 'Toplu restart’ı iptal et',
@@ -402,13 +424,16 @@ export default function TopluRestartTab() {
               : 'Önizleme iptal edilir; hiçbir JVM’e dokunulmaz.',
         onayMetni: 'İptal et',
         iptalMetni: 'Devam etsin',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
     try {
       const r = await serverHubApi.topluRestartIptal(is.id);
-      if (!r.ok) toast.error(r.message || 'İptal edilemedi.');
+      if (!r.ok) {
+        toast.error(r.message || 'İptal edilemedi.');
+      }
       await durumOku(is.id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -418,7 +443,7 @@ export default function TopluRestartTab() {
   const say = (d: ShRestartOgeDurum) => ogeler.filter((o) => o.durum === d).length;
   const bitti = !!is && !YURUYEN.has(is.durum) && is.durum !== 'PLAN_HAZIR';
   const suren = ogeler.find(
-    (o) => o.durum === 'CALISIYOR' || o.durum === 'TARANIYOR' || o.durum === 'BASLATILIYOR',
+    (o) => o.durum === 'CALISIYOR' || o.durum === 'TARANIYOR' || o.durum === 'BASLATILIYOR'
   );
   // Hiç restart denenmediyse (hepsi düştü / atlandı / iptal) özet yeşil "Tamamlandı" değil, nötr.
   const uygulanan = say('KAPANDI') + say('KAPANMADI') + say('FAIL') + say('YARIM_KALDI');
@@ -500,7 +525,7 @@ export default function TopluRestartTab() {
           className="rounded-xl border p-4 space-y-3"
           style={{
             borderColor: kirmiziMi(is.durum) ? 'var(--status-danger)' : 'var(--border-subtle)',
-            background: 'var(--bg-surface)',
+            background: 'var(--bg-surface)'
           }}
           aria-label={`Toplu restart #${is.id}`}
         >
@@ -579,7 +604,7 @@ export default function TopluRestartTab() {
                     ? 'var(--status-danger)'
                     : say('KAPANMADI')
                       ? 'var(--status-warning)'
-                      : 'var(--status-success)',
+                      : 'var(--status-success)'
               }}
             >
               {hicUygulanmadi

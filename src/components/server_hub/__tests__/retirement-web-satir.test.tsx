@@ -21,7 +21,7 @@ import {
   WebVhostListesi,
   trafikBirlestir,
   webGrupla,
-  webKey,
+  webKey
 } from '@/components/server_hub/RetirementWebSatir';
 import type { RtVhostTrafik, RtWeb } from '@/api/retirementApi';
 
@@ -31,7 +31,7 @@ const w = (ek: Partial<RtWeb> = {}): RtWeb => ({
   product: 'IHS',
   port: '80',
   confFile: '/usr/IBMIHS/conf/mod-jk.conf',
-  ...ek,
+  ...ek
 });
 
 describe('Retirement web satiri', () => {
@@ -61,7 +61,7 @@ describe('Retirement web satiri', () => {
   it('RWS5 buyuk/kucuk harf farki ve :80/:443 -> 1 grup, 1 satir, 1 bag', () => {
     const g = webGrupla([
       w({ host: 'ORJBOWP13' }),
-      w({ host: 'orjbowp13', serverName: 'ORCEPPOSDASHBOARD.fw.ornekbanka.invalid', port: '443' }),
+      w({ host: 'orjbowp13', serverName: 'ORCEPPOSDASHBOARD.fw.ornekbanka.invalid', port: '443' })
     ]);
     expect(g).toHaveLength(1);
     expect(g[0].host).toBe('ORJBOWP13');
@@ -83,7 +83,7 @@ describe('Retirement web satiri', () => {
     const g = webGrupla([
       w({ host: 'ZZWEB01', serverName: 'b.ornek' }),
       w({ host: 'AAWEB01', serverName: 'a.ornek' }),
-      w({ host: 'ZZWEB01', serverName: 'a.ornek' }),
+      w({ host: 'ZZWEB01', serverName: 'a.ornek' })
     ]);
     expect(g.map((x) => x.host)).toEqual(['ZZWEB01', 'AAWEB01']);
     expect(g[0].satirlar.map((s) => s.serverName)).toEqual(['b.ornek', 'a.ornek']);
@@ -108,13 +108,13 @@ describe('Retirement web satiri', () => {
     // Kucuk sayi alt sinirsa birlesik deger de alt sinir.
     const c = trafikBirlestir([
       { durum: 'var', req7: 12 },
-      { durum: 'var', req7: 3, sampled: true },
+      { durum: 'var', req7: 3, sampled: true }
     ]);
     expect(c?.req7).toBe(12);
     expect(c?.sampled).toBe(true);
     // Satirin trafigi birlestirilmis deger.
     expect(
-      webGrupla([w({ trafik: yok }), w({ port: '443', trafik: v5 })])[0].satirlar[0].trafik,
+      webGrupla([w({ trafik: yok }), w({ port: '443', trafik: v5 })])[0].satirlar[0].trafik
     ).toBe(v5);
   });
 
@@ -123,10 +123,10 @@ describe('Retirement web satiri', () => {
       w({ host: 'ORJBOWP13', serverName: 'a.ornek' }),
       w({ host: 'ORJBOWP13', serverName: 'a.ornek', port: '443' }),
       w({ host: 'ORJBOWP13', serverName: 'b.ornek' }),
-      w({ host: 'ORJBOWP14', serverName: 'a.ornek' }),
+      w({ host: 'ORJBOWP14', serverName: 'a.ornek' })
     ];
     const { container } = render(
-      <WebVhostListesi web={web} sag={(s) => <span>sag:{s.serverName}</span>} />,
+      <WebVhostListesi web={web} sag={(s) => <span>sag:{s.serverName}</span>} />
     );
     const sag = [...container.querySelectorAll('[data-rt-vhost-sag]')];
     expect(sag).toHaveLength(3);
@@ -140,14 +140,14 @@ describe('Retirement web satiri', () => {
     expect(screen.getAllByTestId('rt-web-ayrinti').map((x) => x.textContent)).toEqual([
       ':80 :443 · mod-jk.conf · IHS',
       ':80 · mod-jk.conf · IHS',
-      ':80 · mod-jk.conf · IHS',
+      ':80 · mod-jk.conf · IHS'
     ]);
   });
 
   it('RWS10 kaynak belirtecleri birlesir; elle ilk dolu olandan; cipler kirilmaz', () => {
     const s = webGrupla([
       w({ kaynak: 'ad' }),
-      w({ port: '443', kaynak: 'ajp', ajpHedef: 'orjexp05:8009', elle: 'in-place: elle kontrol' }),
+      w({ port: '443', kaynak: 'ajp', ajpHedef: 'orjexp05:8009', elle: 'in-place: elle kontrol' })
     ])[0].satirlar[0];
     expect(s.kaynak.kaynak).toBe('ad+ajp');
     expect(s.kaynak.ajpHedef).toBe('orjexp05:8009');
@@ -166,7 +166,7 @@ describe('Retirement web satiri', () => {
       <WebAyrinti
         w={w({ confFile: '/usr/IBMIHS/conf/ORCORPORATEBANKINGSERVICE-T.conf' })}
         portlar={['8543']}
-      />,
+      />
     );
     const el = screen.getByTestId('rt-web-ayrinti');
     expect(el.className).toMatch(/\bmax-w-full\b/);
@@ -176,11 +176,11 @@ describe('Retirement web satiri', () => {
 
   it('RWS12 sag deger 20px kutuda dikey ortali (taban cizgisine oturan 16px cip 1px asagida kaliyordu)', () => {
     const { container } = render(
-      <WebVhostListesi web={[w()]} sag={() => <span data-cip>istek yok (7g)</span>} />,
+      <WebVhostListesi web={[w()]} sag={() => <span data-cip>istek yok (7g)</span>} />
     );
     const ic = container.querySelector('[data-rt-vhost-sag] > div') as HTMLElement;
     expect(ic.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(['flex', 'h-5', 'items-center']),
+      expect.arrayContaining(['flex', 'h-5', 'items-center'])
     );
     expect(ic).toContainElement(container.querySelector('[data-cip]') as HTMLElement);
   });

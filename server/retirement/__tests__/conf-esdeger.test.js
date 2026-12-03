@@ -56,8 +56,8 @@ const inv = [
     domain: 'fw.ornekbanka.invalid',
     jboss_version: '7.4.8',
     app_path: '/vhosting/ORCEPPOSDASHBOARD.ear',
-    status: 'running',
-  },
+    status: 'running'
+  }
 ];
 const cert = (conf, product = 'IHS', portlar = ['80', '443']) =>
   portlar.map((port) => ({
@@ -67,7 +67,7 @@ const cert = (conf, product = 'IHS', portlar = ['80', '443']) =>
     server_name: SN,
     conf_file: conf,
     product,
-    env: '',
+    env: ''
   }));
 const jvm = [{ host: 'ORJBOAP13', jvm: APP, gen: 7, ports: '', cfg_ports: '8109,8180' }];
 const hub = (conf, { product = 'IHS', px = 'localhost:8109', portlar = ['80', '443'] } = {}) =>
@@ -78,7 +78,7 @@ const hub = (conf, { product = 'IHS', px = 'localhost:8109', portlar = ['80', '4
     listen: `*:${p}`,
     conf_file: conf,
     product,
-    proxy_targets: px,
+    proxy_targets: px
   }));
 const web = (vhosts, certs = cert('mod-jk.conf')) =>
   buildTargets(APP, inv, certs, jvm, vhosts).targets[0].web;
@@ -88,7 +88,7 @@ test('CE1 sertifika goreli + Server Hub mutlak ayni dosya: 2 satir, ad+ajp, mutl
   const w = web(hub(MUTLAK));
   assert.deepEqual(
     w.map((x) => `${x.port}|${x.kaynak}|${x.confFile}`),
-    [`80|ad+ajp|${MUTLAK}`, `443|ad+ajp|${MUTLAK}`],
+    [`80|ad+ajp|${MUTLAK}`, `443|ad+ajp|${MUTLAK}`]
   );
   assert.ok(w.every((x) => x.ajpHedef === 'localhost:8109'));
 });
@@ -101,27 +101,27 @@ test('CE2 ikinci IHS kokunun dosyasi birlesmez; /usr/IBMIHS/conf/X birlesir', ()
       `ad+ajp|${MUTLAK}`,
       `ad+ajp|${MUTLAK}`,
       'ajp|/opt/IHS2/conf/mod-jk.conf',
-      'ajp|/opt/IHS2/conf/mod-jk.conf',
-    ],
+      'ajp|/opt/IHS2/conf/mod-jk.conf'
+    ]
   );
 });
 
 test('CE3 /usr/IBMIHS/conf.d/X birlesmez', () => {
   assert.deepEqual(
     web(hub('/usr/IBMIHS/conf.d/mod-jk.conf')).map((x) => x.kaynak),
-    ['ad', 'ad', 'ajp', 'ajp'],
+    ['ad', 'ad', 'ajp', 'ajp']
   );
 });
 
 test('CE4 web adimi: kosmamis goreli + mutlak -> TEK is, mutlak yol', () => {
   const t = webTekille([
     g({ confFile: 'mod-jk.conf', status: 'pending' }),
-    g({ host: 'orjboap13', serverName: SN.toUpperCase(), confFile: MUTLAK, status: 'pending' }),
+    g({ host: 'orjboap13', serverName: SN.toUpperCase(), confFile: MUTLAK, status: 'pending' })
   ]);
   assert.equal(t.atilan, 1);
   assert.deepEqual(
     t.liste.map((x) => x.confFile),
-    [MUTLAK],
+    [MUTLAK]
   );
 });
 
@@ -145,26 +145,26 @@ test('CE6 asil dosya AJP siz (~DYNAMIC), baska kokun dosyasi AJP li: goreli gird
   const w = web(
     [
       ...hub(MUTLAK, { px: '~DYNAMIC', portlar: ['443'] }),
-      ...hub('/usr/IBMIHS/inst2/conf/mod-jk.conf', { portlar: ['443'] }),
+      ...hub('/usr/IBMIHS/inst2/conf/mod-jk.conf', { portlar: ['443'] })
     ],
-    cert('mod-jk.conf', 'IHS', ['443']),
+    cert('mod-jk.conf', 'IHS', ['443'])
   );
   assert.deepEqual(
     w.map((x) => `${x.kaynak}|${x.confFile}`),
-    ['ad|mod-jk.conf', 'ajp|/usr/IBMIHS/inst2/conf/mod-jk.conf'],
+    ['ad|mod-jk.conf', 'ajp|/usr/IBMIHS/inst2/conf/mod-jk.conf']
   );
   const tek = webTekille(w).liste;
   assert.deepEqual(
     tek.map((x) => x.confFile),
     [MUTLAK, '/usr/IBMIHS/inst2/conf/mod-jk.conf'],
-    'asil blok kapatilmadan kalir',
+    'asil blok kapatilmadan kalir'
   );
 });
 
 test('CE7 farkli ServerName ayni dosyada ayri kalir', () => {
   const t = webTekille([
     g({ confFile: 'mod-jk.conf', status: 'pending' }),
-    g({ serverName: 'baska.fw.ornekbanka.invalid', confFile: MUTLAK, status: 'pending' }),
+    g({ serverName: 'baska.fw.ornekbanka.invalid', confFile: MUTLAK, status: 'pending' })
   ]);
   assert.equal(t.atilan, 0);
 });
@@ -172,23 +172,23 @@ test('CE7 farkli ServerName ayni dosyada ayri kalir', () => {
 test('CE8 kanonik anahtar: IHS goreli = IHS mutlak; RHA, urunsuz ve RHA etiketli /usr/IBMIHS yolu ayri', () => {
   assert.equal(
     webKanonikAnahtar(g({ confFile: 'mod-jk.conf' })),
-    webKanonikAnahtar(g({ confFile: MUTLAK })),
+    webKanonikAnahtar(g({ confFile: MUTLAK }))
   );
   assert.equal(
     webKanonikAnahtar(g({ product: 'IBMIHS', confFile: 'mod-jk.conf' })),
-    webKanonikAnahtar(g({ confFile: MUTLAK })),
+    webKanonikAnahtar(g({ confFile: MUTLAK }))
   );
   assert.notEqual(
     webKanonikAnahtar(g({ product: 'RHA', confFile: 'mod-jk.conf' })),
-    webKanonikAnahtar(g({ confFile: MUTLAK })),
+    webKanonikAnahtar(g({ confFile: MUTLAK }))
   );
   assert.notEqual(
     webKanonikAnahtar(g({ product: '', confFile: 'mod-jk.conf' })),
-    webKanonikAnahtar(g({ confFile: MUTLAK })),
+    webKanonikAnahtar(g({ confFile: MUTLAK }))
   );
   assert.notEqual(
     webKanonikAnahtar(g({ confFile: 'httpd.conf' })),
-    webKanonikAnahtar(g({ product: 'RHA', confFile: '/usr/IBMIHS/conf/httpd.conf' })),
+    webKanonikAnahtar(g({ product: 'RHA', confFile: '/usr/IBMIHS/conf/httpd.conf' }))
   );
 });
 
@@ -196,12 +196,12 @@ test('CE9 web kesfini yenile ucu kanonik anahtarla karsilastirir', () => {
   const k = uc("router.post('/:id/web-kesif'");
   assert.match(
     k,
-    /const eskiK = new Set\(\(t\.web \|\| \[\]\)\.map\(\(w\) => webKanonikAnahtar\(w\)\)\)/,
+    /const eskiK = new Set\(\(t\.web \|\| \[\]\)\.map\(\(w\) => webKanonikAnahtar\(w\)\)\)/
   );
   assert.match(
     k,
     /const eklenen = yeniWeb\.filter\(\(w\) => !eskiK\.has\(webKanonikAnahtar\(w\)\)\)/,
-    'eklenen ham anahtarla bulunuyor',
+    'eklenen ham anahtarla bulunuyor'
   );
 });
 
@@ -212,11 +212,11 @@ test('CE10 [goreli failed, mutlak ok]: ikisi de kalir; yeniden deneme kosar ve z
   const h = webYenidenDeneHazirla([fail, ok]);
   assert.deepEqual(
     h.secilen.map((x) => `${x.status}|${x.confFile}|${x.oncekiJobId}`),
-    [`pending|${MUTLAK}|4001`],
+    [`pending|${MUTLAK}|4001`]
   );
   assert.ok(
     webTekille(h.liste).liste.includes(h.secilen[0]),
-    'zamanlayici yeniden denemeyi dosya kapali diye atiyor',
+    'zamanlayici yeniden denemeyi dosya kapali diye atiyor'
   );
   assert.ok(h.liste.includes(ok));
 });
@@ -224,7 +224,7 @@ test('CE10 [goreli failed, mutlak ok]: ikisi de kalir; yeniden deneme kosar ve z
 test('CE10b [goreli failed, mutlak pending]: bekleyen is kosar', () => {
   const t = webTekille([
     g({ confFile: 'mod-jk.conf', status: 'failed', jobId: 4001 }),
-    g({ confFile: MUTLAK, status: 'pending' }),
+    g({ confFile: MUTLAK, status: 'pending' })
   ]);
   assert.ok(t.liste.some((x) => x.status === 'pending' && x.confFile === MUTLAK));
 });
@@ -232,14 +232,14 @@ test('CE10b [goreli failed, mutlak pending]: bekleyen is kosar', () => {
 test('CE11 [goreli pending, mutlak running]: kosmamis kopya duser, calisan is korunur', () => {
   const kosan = g({ confFile: MUTLAK, status: 'running', jobId: 4002 });
   assert.deepEqual(webTekille([g({ confFile: 'mod-jk.conf', status: 'pending' }), kosan]).liste, [
-    kosan,
+    kosan
   ]);
 });
 
 test('CE12 in-place: elle goreli + AJP kanitli mutlak (kosmamis) -> AJP kanitli olan kalir', () => {
   const t = webTekille([
     g({ confFile: 'mod-jk.conf', port: '443', kaynak: 'ad', elle: 'in-place: yalniz ad' }),
-    g({ confFile: MUTLAK, port: '80', kaynak: 'ajp' }),
+    g({ confFile: MUTLAK, port: '80', kaynak: 'ajp' })
   ]);
   assert.equal(t.liste.length, 1);
   assert.equal(t.liste[0].kaynak, 'ajp');
@@ -249,34 +249,33 @@ test('CE12 in-place: elle goreli + AJP kanitli mutlak (kosmamis) -> AJP kanitli 
 test('CE13 IHS goreli + RHA mutlak ayni ad birlesmez (liste ve kesif)', () => {
   const t = webTekille([
     g({ confFile: 'httpd.conf', status: 'pending' }),
-    g({ product: 'RHA', confFile: '/usr/apache/conf/httpd.conf', status: 'pending' }),
+    g({ product: 'RHA', confFile: '/usr/apache/conf/httpd.conf', status: 'pending' })
   ]);
   assert.equal(t.atilan, 0);
   const t2 = webTekille([
     g({ confFile: 'httpd.conf', status: 'pending' }),
-    g({ product: 'RHA', confFile: '/usr/IBMIHS/conf/httpd.conf', status: 'pending' }),
+    g({ product: 'RHA', confFile: '/usr/IBMIHS/conf/httpd.conf', status: 'pending' })
   ]);
   assert.equal(t2.atilan, 0, 'IHS girdisi RHA etiketli girdiyle birlesti');
   const w = web(hub('/usr/IBMIHS/conf/httpd.conf', { product: 'RHA' }), cert('httpd.conf'));
   assert.ok(
     w.every(
-      (x) =>
-        !(x.product === 'IHS' && x.confFile.startsWith('/usr/IBMIHS') && x.kaynak === 'ad+ajp'),
+      (x) => !(x.product === 'IHS' && x.confFile.startsWith('/usr/IBMIHS') && x.kaynak === 'ad+ajp')
     ),
-    'IHS girdisi RHA satiriyla birlesti',
+    'IHS girdisi RHA satiriyla birlesti'
   );
 });
 
 test('CE14 [goreli failed, mutlak failed]: yeniden denemede TEK is, mutlak yolla; ikinci yazim duser', () => {
   const ham = [
     g({ confFile: 'mod-jk.conf', status: 'failed', jobId: 1 }),
-    g({ confFile: MUTLAK, status: 'failed', jobId: 2 }),
+    g({ confFile: MUTLAK, status: 'failed', jobId: 2 })
   ];
   assert.equal(webTekille(ham).liste.length, 2, 'is acilmis girdiler listede kalmali');
   const h = webYenidenDeneHazirla(ham);
   assert.deepEqual(
     h.secilen.map((x) => `${x.status}|${x.confFile}`),
-    [`pending|${MUTLAK}`],
+    [`pending|${MUTLAK}`]
   );
   assert.equal(h.liste.length, 1);
 });
@@ -284,7 +283,7 @@ test('CE14 [goreli failed, mutlak failed]: yeniden denemede TEK is, mutlak yolla
 test('CE15 [goreli ok, mutlak failed]: yeniden deneme secimi bos degil (onay acik, dugme takilmaz)', () => {
   const h = webYenidenDeneHazirla([
     g({ confFile: 'mod-jk.conf', status: 'ok', jobId: 1 }),
-    g({ confFile: MUTLAK, status: 'failed', jobId: 2 }),
+    g({ confFile: MUTLAK, status: 'failed', jobId: 2 })
   ]);
   assert.equal(h.secilen.length, 1);
   assert.equal(h.secilen[0].oncekiJobId, 2);
@@ -296,7 +295,7 @@ test('CE16 eski kayit [ok j1, running j2] + baska bekleyen: zamanlayici ikisini 
   const baska = g({
     serverName: 'baska.fw.ornekbanka.invalid',
     confFile: MUTLAK,
-    status: 'pending',
+    status: 'pending'
   });
   const t = webTekille([ok, kosan, baska]);
   assert.deepEqual(t.liste, [ok, kosan, baska]);
@@ -305,7 +304,7 @@ test('CE16 eski kayit [ok j1, running j2] + baska bekleyen: zamanlayici ikisini 
 test('CE17 ayni dosyada is suruyorsa yeniden deneme o girdiyi denemez', () => {
   const h = webYenidenDeneHazirla([
     g({ confFile: 'mod-jk.conf', status: 'failed', jobId: 1 }),
-    g({ confFile: MUTLAK, status: 'running', jobId: 2 }),
+    g({ confFile: MUTLAK, status: 'running', jobId: 2 })
   ]);
   assert.equal(h.secilen.length, 0);
   assert.equal(h.surenYuzunden, 1);
@@ -322,10 +321,10 @@ test('CE19 RHA ve urunsuz goreli girdinin yolu HIC yukseltilmez (is yanlis koke 
   const urunsuz = g({ product: '', serverName: 'b.fw.ornekbanka.invalid', confFile: 'x.conf' });
   assert.deepEqual(
     webTekille([rha, urunsuz]).liste.map((x) => x.confFile),
-    ['httpd.conf', 'x.conf'],
+    ['httpd.conf', 'x.conf']
   );
   const h = webYenidenDeneHazirla([
-    g({ product: 'RHA', confFile: 'httpd.conf', status: 'failed', jobId: 7 }),
+    g({ product: 'RHA', confFile: 'httpd.conf', status: 'failed', jobId: 7 })
   ]);
   assert.equal(h.secilen[0].confFile, 'httpd.conf');
 });

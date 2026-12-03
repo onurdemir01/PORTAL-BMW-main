@@ -19,7 +19,7 @@ import {
   PlusCircleIcon,
   MinusCircleIcon,
   PencilSquareIcon,
-  ArrowDownTrayIcon,
+  ArrowDownTrayIcon
 } from '@heroicons/react/24/outline';
 import { Modal } from '@/components/common/Modal';
 import { TextInput } from '@/components/ui/Form';
@@ -43,7 +43,7 @@ function SectionHead({
   icon: Icon,
   title,
   count,
-  tone,
+  tone
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
@@ -53,7 +53,7 @@ function SectionHead({
   const tones = {
     add: 'text-emerald-700 bg-emerald-50 border-emerald-200',
     remove: 'text-red-700 bg-red-50 border-red-200',
-    change: 'text-amber-700 bg-amber-50 border-amber-200',
+    change: 'text-amber-700 bg-amber-50 border-amber-200'
   } as const;
   return (
     <div
@@ -70,7 +70,7 @@ export default function HistoryPanel({
   open,
   onClose,
   table,
-  label,
+  label
 }: {
   open: boolean;
   onClose: () => void;
@@ -92,8 +92,9 @@ export default function HistoryPanel({
     setErr('');
     try {
       const r = await inventoryApi.historyAt(table, atDate);
-      if (r.ok) setRows(r.rows);
-      else {
+      if (r.ok) {
+        setRows(r.rows);
+      } else {
         setRows([]);
         setErr(r.message || 'Veri alınamadı.');
       }
@@ -109,8 +110,9 @@ export default function HistoryPanel({
     setErr('');
     try {
       const r = await inventoryApi.historyDiff(table, fromDate, toDate);
-      if (r.ok) setDiff(r);
-      else {
+      if (r.ok) {
+        setDiff(r);
+      } else {
         setDiff(null);
         setErr(r.message || 'Veri alınamadı.');
       }
@@ -123,24 +125,33 @@ export default function HistoryPanel({
 
   useAsyncEffect(
     async (alive) => {
-      if (!open || !alive()) return;
-      if (mode === 'at') await loadAt();
-      else await loadDiff();
+      if (!open || !alive()) {
+        return;
+      }
+      if (mode === 'at') {
+        await loadAt();
+      } else {
+        await loadDiff();
+      }
     },
-    [open, mode, loadAt, loadDiff],
+    [open, mode, loadAt, loadDiff]
   );
 
   // Sunucuda arama YOK: geçmiş satırları JSON olarak zaten bellekte, istemcide filtrelemek
   // hem anında hem de ek uç gerektirmiyor.
   const shownRows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    if (!needle) return rows;
+    if (!needle) {
+      return rows;
+    }
     return rows.filter((r) => JSON.stringify(r.data).toLowerCase().includes(needle));
   }, [rows, q]);
 
   const cols = useMemo(() => {
     const set = new Set<string>();
-    for (const r of shownRows.slice(0, 50)) Object.keys(r.data).forEach((k) => set.add(k));
+    for (const r of shownRows.slice(0, 50)) {
+      Object.keys(r.data).forEach((k) => set.add(k));
+    }
     return [...set].slice(0, 8);
   }, [shownRows]);
 
@@ -171,7 +182,7 @@ export default function HistoryPanel({
         >
           {[
             { id: 'at' as Mode, label: 'Tarihteki Hâli', icon: ClockIcon },
-            { id: 'diff' as Mode, label: 'İki Tarih Farkı', icon: ArrowsRightLeftIcon },
+            { id: 'diff' as Mode, label: 'İki Tarih Farkı', icon: ArrowsRightLeftIcon }
           ].map((m) => {
             const Icon = m.icon;
             const active = mode === m.id;
@@ -250,7 +261,7 @@ export default function HistoryPanel({
                 csvDownload(
                   `${table}_${atDate}`,
                   cols,
-                  shownRows.map((r) => cols.map((c) => String(r.data[c] ?? ''))),
+                  shownRows.map((r) => cols.map((c) => String(r.data[c] ?? '')))
                 )
               }
               className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"

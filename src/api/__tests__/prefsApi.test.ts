@@ -5,7 +5,7 @@ import { visibilityApi } from '../adminApi';
 function jsonRes(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json' }
   });
 }
 
@@ -39,7 +39,7 @@ describe('prefsApi coalescing debounce and no-op deduplication', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({
-      prefs: { theme: 'dark', cols: 'b', pageSize: '50' },
+      prefs: { theme: 'dark', cols: 'b', pageSize: '50' }
     });
   });
 

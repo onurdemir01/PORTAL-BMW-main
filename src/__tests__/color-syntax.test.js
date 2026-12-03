@@ -51,10 +51,10 @@ test('--accent-rgb BOSLUKLU (virgullu olsa uretilen deger GECERSIZ olurdu)', () 
 
 test('terminal durum ucluleri BOSLUKLU', () => {
   const src = strip(
-    fs.readFileSync(path.join(ROOT, 'components/common/AnsibleLogTerminal.tsx'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'components/common/AnsibleLogTerminal.tsx'), 'utf8')
   );
   const triples = [...src.matchAll(/of\(\s*['"]--term-[a-z]+['"],\s*['"]([^'"]+)['"]/g)].map(
-    (m) => m[1],
+    (m) => m[1]
   );
   assert.ok(triples.length >= 5, `beklenenden az uclu bulundu: ${triples.length}`);
   for (const t of triples) {
@@ -68,8 +68,11 @@ test('slash sozdizimi YALNIZCA bosluklu uclulerle kullaniliyor', () => {
   function walk(dir, out = []) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p, out);
-      else if (/\.(tsx?|css)$/.test(e.name)) out.push(p);
+      if (e.isDirectory()) {
+        walk(p, out);
+      } else if (/\.(tsx?|css)$/.test(e.name)) {
+        out.push(p);
+      }
     }
     return out;
   }

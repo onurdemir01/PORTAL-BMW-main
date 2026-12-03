@@ -72,7 +72,7 @@ const OPS = {
   // Bu liste playbook'taki ch_islemler ve betikteki case listesiyle AYNI olmali (B1).
   resources_get: { writes: false },
   resources_plan: { writes: false },
-  resources_apply: { writes: true },
+  resources_apply: { writes: true }
 };
 
 // SIR MASKELEME. values.yaml icinde veritabani parolasi, token, keystore sifresi bulunur.
@@ -95,11 +95,16 @@ function maskValues(lines) {
   return (lines || []).map((raw) => {
     const l = String(raw == null ? '' : raw);
     const m = l.match(KV_DEGERLI) || l.match(KV_BOS);
-    if (!m) return l;
-    const [, girinti, anahtar, deger] = m;
-    if (!SIR_ANAHTARI.test(anahtar)) return l;
-    if (deger === '|' || deger === '>' || deger === '{}' || deger === '[]' || deger === 'null')
+    if (!m) {
       return l;
+    }
+    const [, girinti, anahtar, deger] = m;
+    if (!SIR_ANAHTARI.test(anahtar)) {
+      return l;
+    }
+    if (deger === '|' || deger === '>' || deger === '{}' || deger === '[]' || deger === 'null') {
+      return l;
+    }
     return `${girinti}${anahtar}: ****`;
   });
 }
@@ -124,18 +129,27 @@ function chartRefOf(tenant) {
 
 function normalizeOps(body) {
   const action = String(body?.action || '').trim();
-  if (!OPS[action]) throw new Error(`Bilinmeyen işlem: ${action}`);
+  if (!OPS[action]) {
+    throw new Error(`Bilinmeyen işlem: ${action}`);
+  }
   const writes = OPS[action].writes;
 
   const targets = [];
   for (const raw of Array.isArray(body?.targets) ? body.targets : []) {
     const t = String(raw || '').trim();
-    if (!t) continue;
-    if (!TARGET_RE.test(t)) throw new Error(`Geçersiz hedef adı: ${t}`);
-    if (!targets.includes(t)) targets.push(t);
+    if (!t) {
+      continue;
+    }
+    if (!TARGET_RE.test(t)) {
+      throw new Error(`Geçersiz hedef adı: ${t}`);
+    }
+    if (!targets.includes(t)) {
+      targets.push(t);
+    }
   }
-  if (targets.length > MAX_TARGETS)
+  if (targets.length > MAX_TARGETS) {
     throw new Error(`En fazla ${MAX_TARGETS} hedef seçilebilir (seçilen: ${targets.length}).`);
+  }
   // BOS HEDEFLE YAZAN ISLEM KOSMAZ: "hepsi" anlamina gelen bir bosluk, bu ekranda en
   // tehlikeli hatadir (tum namespace'i sondurmek).
   // values_put ve helm_upgrade'de "hedef" bir k8s nesnesi DEGIL: biri DOSYA YOLU, oteki
@@ -146,15 +160,17 @@ function normalizeOps(body) {
     'values_restore',
     'configmap_put',
     // Hedef plan jetonundan gelir (bilesen + kap), k8s hedef listesinden degil.
-    'resources_apply',
+    'resources_apply'
   ];
-  if (writes && !hedefsiz.includes(action) && targets.length === 0)
+  if (writes && !hedefsiz.includes(action) && targets.length === 0) {
     throw new Error('Hedef seçilmedi.');
-  if (action === 'logs' && targets.length === 0)
+  }
+  if (action === 'logs' && targets.length === 0) {
     throw new Error('Log için en az bir pod seçilmeli.');
+  }
   if (action === 'pod_delete' && targets.some((t) => t.includes('/') && !t.startsWith('pod/'))) {
     throw new Error(
-      'Pod silme yalnız pod hedefi alır; deployment/statefulset için rollout kullanın.',
+      'Pod silme yalnız pod hedefi alır; deployment/statefulset için rollout kullanın.'
     );
   }
   if (
@@ -178,20 +194,28 @@ function normalizeOps(body) {
     out.release = String(body?.release || '')
       .trim()
       .slice(0, 128);
-    if (!out.release) throw new Error('Helm release adı gerekli.');
+    if (!out.release) {
+      throw new Error('Helm release adı gerekli.');
+    }
     out.valuesAll = body?.valuesAll === true;
     // Ham (maskesiz) icerik yalnizca ACIKCA istenirse doner ve denetime yazilir.
     out.reveal = body?.reveal === true;
   }
   if (action === 'values_files') {
     const ham = Array.isArray(body?.valuesPaths) ? body.valuesPaths : [];
-    if (!ham.length) throw new Error('Karşılaştırılacak dosya seçilmedi.');
-    if (ham.length > 8) throw new Error('Tek seferde en fazla 8 dosya karşılaştırılabilir.');
+    if (!ham.length) {
+      throw new Error('Karşılaştırılacak dosya seçilmedi.');
+    }
+    if (ham.length > 8) {
+      throw new Error('Tek seferde en fazla 8 dosya karşılaştırılabilir.');
+    }
     const yollar = [];
     for (const x of ham) {
       const y = String(x || '').trim();
       // Satir sonu listeyi IKIYE bolerdi: betige satir basina bir yol gidiyor.
-      if (!y || /[\r\n\0]/.test(y)) throw new Error('Geçersiz karakter içeren yol.');
+      if (!y || /[\r\n\0]/.test(y)) {
+        throw new Error('Geçersiz karakter içeren yol.');
+      }
       if (!/^\/vhosting\/[^\0]*$/.test(y) || y.includes('..')) {
         throw new Error(`values dosyası /vhosting altında olmalı ve yolunda .. bulunmamalı: ${y}`);
       }
@@ -213,16 +237,23 @@ function normalizeOps(body) {
         throw new Error('Config map verisi gerekli.');
       }
       const anahtarlar = Object.keys(veri);
-      if (!anahtarlar.length) throw new Error('Değiştirilecek anahtar seçilmedi.');
-      if (anahtarlar.length > 100) throw new Error('Tek seferde en fazla 100 anahtar yazılabilir.');
+      if (!anahtarlar.length) {
+        throw new Error('Değiştirilecek anahtar seçilmedi.');
+      }
+      if (anahtarlar.length > 100) {
+        throw new Error('Tek seferde en fazla 100 anahtar yazılabilir.');
+      }
       for (const k of anahtarlar) {
         // k8s config map anahtar deseni. Gecersiz anahtar patch'i tumden reddettirir;
         // once burada durdurmak, yarim uygulanmis bir degisiklikten iyidir.
-        if (!/^[-._a-zA-Z0-9]+$/.test(k)) throw new Error(`Geçersiz anahtar adı: ${k}`);
+        if (!/^[-._a-zA-Z0-9]+$/.test(k)) {
+          throw new Error(`Geçersiz anahtar adı: ${k}`);
+        }
         const d = veri[k];
         // null = anahtari SIL (merge patch kurali). Baska tur kabul edilmez.
-        if (d !== null && typeof d !== 'string')
+        if (d !== null && typeof d !== 'string') {
           throw new Error(`Anahtar değeri metin olmalı: ${k}`);
+        }
         if (typeof d === 'string' && d.length > 512 * 1024) {
           throw new Error(`Anahtar 512 KB sınırını aşıyor: ${k}`);
         }
@@ -262,7 +293,9 @@ function normalizeOps(body) {
 
   if (action === 'helm_upgrade' || action === 'helm_template' || action === 'values_diff') {
     out.release = String(body?.release || '').trim();
-    if (!out.release) throw new Error('Helm release adı gerekli.');
+    if (!out.release) {
+      throw new Error('Helm release adı gerekli.');
+    }
     out.valuesPath = String(body?.valuesPath || '').trim();
     if (!/^\/vhosting\/[^\0]*$/.test(out.valuesPath) || out.valuesPath.includes('..')) {
       throw new Error('values dosyası /vhosting altında olmalı ve yolunda .. bulunmamalı.');
@@ -280,12 +313,16 @@ function normalizeOps(body) {
       throw new Error('values dosyası /vhosting altında olmalı ve yolunda .. bulunmamalı.');
     }
     const icerik = String(body?.content || '');
-    if (!icerik.trim()) throw new Error('values içeriği boş olamaz.');
-    if (icerik.length > 512 * 1024) throw new Error('values içeriği 512 KB sınırını aşıyor.');
+    if (!icerik.trim()) {
+      throw new Error('values içeriği boş olamaz.');
+    }
+    if (icerik.length > 512 * 1024) {
+      throw new Error('values içeriği 512 KB sınırını aşıyor.');
+    }
     // MASKELENMIS METIN KAYDEDILEMEZ: "****" yazan bir dosya, gercek parolayi silerdi.
     if (/:\s*\*{4}\s*$/m.test(icerik)) {
       throw new Error(
-        'İçerikte maskelenmiş (****) değer var — maskeli metin kaydedilemez. Önce "Gerçek değerleri göster" ile açın.',
+        'İçerikte maskelenmiş (****) değer var — maskeli metin kaydedilemez. Önce "Gerçek değerleri göster" ile açın.'
       );
     }
     out.content = icerik;
@@ -294,9 +331,13 @@ function normalizeOps(body) {
   // {bilesen yolu, kap, is yuku, alan, eski, yeni}. Yol ve release katalogdan cozulur.
   if (action === 'resources_plan') {
     out.component = String(body?.component || '').trim();
-    if (!KR.BILESEN_RE.test(out.component)) throw new Error('Geçersiz bileşen yolu.');
+    if (!KR.BILESEN_RE.test(out.component)) {
+      throw new Error('Geçersiz bileşen yolu.');
+    }
     out.container = String(body?.container || '').trim();
-    if (!KR.KAP_RE.test(out.container)) throw new Error('Geçersiz kap adı.');
+    if (!KR.KAP_RE.test(out.container)) {
+      throw new Error('Geçersiz kap adı.');
+    }
     out.workloadKind = String(body?.kind || '').trim();
     if (!/^(Deployment|StatefulSet)$/.test(out.workloadKind)) {
       throw new Error('İş yükü türü Deployment ya da StatefulSet olmalı.');
@@ -324,16 +365,22 @@ function normalizeOps(body) {
       let bozuk = false;
       for (const a of KR.ALANLAR) {
         const v = canli[a];
-        if (v == null) l[a] = null;
-        else if (KR.miktarYaDaNull(v, KR.turOf(a))) l[a] = String(v).slice(0, 32);
-        else bozuk = true;
+        if (v == null) {
+          l[a] = null;
+        } else if (KR.miktarYaDaNull(v, KR.turOf(a))) {
+          l[a] = String(v).slice(0, 32);
+        } else {
+          bozuk = true;
+        }
       }
       out.live = bozuk ? null : l;
     }
   }
   if (action === 'resources_apply') {
     out.planToken = String(body?.planToken || '').trim();
-    if (!/^[0-9a-f]{64}$/.test(out.planToken)) throw new Error('Plan jetonu yok ya da geçersiz.');
+    if (!/^[0-9a-f]{64}$/.test(out.planToken)) {
+      throw new Error('Plan jetonu yok ya da geçersiz.');
+    }
     out.riskyAck = body?.riskyAck === true;
     out.acceptPending = body?.acceptPending === true;
   }
@@ -363,18 +410,24 @@ function kaynakExtraVars(action, g) {
     crypto_hub_res_component: g.bilesen,
     crypto_hub_res_container: g.kap,
     crypto_hub_res_changes_b64: KR.degisiklikB64(g.degisiklikler),
-    crypto_hub_expect_version: g.kosan,
+    crypto_hub_expect_version: g.kosan
   };
   // Asim plan VE uygulamada AYNI verilmeli (betik iki yerde de denetler). Gerekce AWX'e
   // GITMEZ: Portal denetim kaydinda kalir.
-  if (g.asim) ev.crypto_hub_res_policy_override = true;
+  if (g.asim) {
+    ev.crypto_hub_res_policy_override = true;
+  }
   if (action === 'resources_plan') {
     ev.crypto_hub_timeout = 900;
   } else if (action === 'resources_apply') {
     ev.crypto_hub_res_plan_sha = g.awxSha;
     ev.crypto_hub_res_plan_token = g.awxJeton;
-    if (g.acceptPending) ev.crypto_hub_res_accept_pending = true;
-    if (g.riskyAck) ev.crypto_hub_res_risky_ack = true;
+    if (g.acceptPending) {
+      ev.crypto_hub_res_accept_pending = true;
+    }
+    if (g.riskyAck) {
+      ev.crypto_hub_res_risky_ack = true;
+    }
     ev.crypto_hub_res_observe_sec = 180;
     ev.crypto_hub_helm_timeout = '10m';
     // Playbook'un async alt siniri 2400 sn; Portal'in yoklama penceresi bundan genis.
@@ -395,7 +448,9 @@ async function gecmisIcin(serverId, templateId, extraVars) {
   const ozet = RES.gecmisParametreleri(extraVars);
   try {
     const runner = require('../ansible/runner.cjs');
-    if (typeof runner.redactExtraVarsForHistory !== 'function') return ozet;
+    if (typeof runner.redactExtraVarsForHistory !== 'function') {
+      return ozet;
+    }
     const ov = await require('../ansible/ss-customizations.cjs')
       .readCustom(serverId, templateId)
       .catch(() => ({}));
@@ -407,7 +462,9 @@ async function gecmisIcin(serverId, templateId, extraVars) {
 
 /** Betigin TAB ayrilmis satirlarini ekranin anlayacagi bicime cevirir. */
 function parseOpsLines(lines) {
-  if (!Array.isArray(lines)) return null;
+  if (!Array.isArray(lines)) {
+    return null;
+  }
   const pods = [];
   const logs = [];
   const results = [];
@@ -431,7 +488,9 @@ function parseOpsLines(lines) {
   let tenantKey = '';
   for (const raw of lines) {
     const f = String(raw == null ? '' : raw).split('\t');
-    if (!tenantKey && f.length > 1 && f[1]) tenantKey = String(f[1]).trim();
+    if (!tenantKey && f.length > 1 && f[1]) {
+      tenantKey = String(f[1]).trim();
+    }
     switch (f[0]) {
       case 'VFBEG':
         if (f.length >= 3) {
@@ -440,7 +499,9 @@ function parseOpsLines(lines) {
         break;
       case 'VF':
         if (f.length >= 3) {
-          if (!files.has(f[2])) files.set(f[2], { path: f[2], size: 0, lines: [], error: null });
+          if (!files.has(f[2])) {
+            files.set(f[2], { path: f[2], size: 0, lines: [], error: null });
+          }
           // f[3] bos olabilir (bos satir); slice(3).join korur cunku icerikte sekme olabilir.
           files.get(f[2]).lines.push(f.slice(3).join('\t'));
         }
@@ -450,7 +511,9 @@ function parseOpsLines(lines) {
       case 'ROUTE': {
         const faz = (f[2] || '').trim();
         const ad = (f[3] || '').trim();
-        if (ad && (faz === 'once' || faz === 'sonra')) routes[faz].push(ad);
+        if (ad && (faz === 'once' || faz === 'sonra')) {
+          routes[faz].push(ad);
+        }
         break;
       }
       case 'CM':
@@ -459,7 +522,7 @@ function parseOpsLines(lines) {
             name: f[2],
             keys: Number(f[3] || 0),
             createdAt: (f[4] || '').trim(),
-            managedBy: (f[5] || '').trim(),
+            managedBy: (f[5] || '').trim()
           });
         }
         break;
@@ -508,23 +571,31 @@ function parseOpsLines(lines) {
               .filter(Boolean)
               .reduce((a, v) => a + (Number(v) || 0), 0),
             startedAt: f[6] || '',
-            node: f[7] || '',
+            node: f[7] || ''
           });
         }
         break;
       case 'LOG':
-        if (f.length >= 4) logs.push({ target: f[2], line: f.slice(3).join('\t') });
+        if (f.length >= 4) {
+          logs.push({ target: f[2], line: f.slice(3).join('\t') });
+        }
         break;
       case 'VAL':
         // Satirda TAB olabilir (YAML girintisi degil ama olabilir): bastaki 3 alandan
         // sonrasi OLDUGU GIBI korunur.
-        if (f.length >= 4) values.push(f.slice(3).join('\t'));
+        if (f.length >= 4) {
+          values.push(f.slice(3).join('\t'));
+        }
         break;
       case 'RES':
-        if (f.length >= 5) results.push({ target: f[2], ok: f[3] === 'ok', message: f[4] });
+        if (f.length >= 5) {
+          results.push({ target: f[2], ok: f[3] === 'ok', message: f[4] });
+        }
         break;
       case 'ERR':
-        if (f.length >= 4) errors.push({ stage: f[2], message: f[3] });
+        if (f.length >= 4) {
+          errors.push({ stage: f[2], message: f[3] });
+        }
         break;
       default:
         break;
@@ -542,7 +613,7 @@ function parseOpsLines(lines) {
     backups: backups.toSorted((a, b) => String(b.mtime).localeCompare(String(a.mtime))),
     tenantKey,
     configMaps,
-    configMapData: [...configMapData.entries()].map(([key, value]) => ({ key, value })),
+    configMapData: [...configMapData.entries()].map(([key, value]) => ({ key, value }))
   };
 }
 
@@ -561,11 +632,15 @@ function cmpVersion(a, b) {
     const x = Number(pa[i]);
     const y = Number(pb[i]);
     if (Number.isFinite(x) && Number.isFinite(y)) {
-      if (x !== y) return x - y;
+      if (x !== y) {
+        return x - y;
+      }
     } else {
       const sx = pa[i] || '';
       const sy = pb[i] || '';
-      if (sx !== sy) return sx < sy ? -1 : 1;
+      if (sx !== sy) {
+        return sx < sy ? -1 : 1;
+      }
     }
   }
   return 0;
@@ -582,7 +657,7 @@ async function loadTenant(tenant) {
              FROM dbo.Crypto_Hub_Components
             WHERE tenant_key = @t AND scan_date = ${son('dbo.Crypto_Hub_Components')}
             ORDER BY kind, name`,
-      p,
+      p
     )
       .then((r) => r.recordset || [])
       .catch(() => null),
@@ -590,7 +665,7 @@ async function loadTenant(tenant) {
       `SELECT release_name, chart, chart_version, app_version, status, updated_at, scanned_at
              FROM dbo.Crypto_Hub_Releases
             WHERE tenant_key = @t AND scan_date = ${son('dbo.Crypto_Hub_Releases')}`,
-      p,
+      p
     )
       .then((r) => r.recordset || [])
       .catch(() => []),
@@ -598,7 +673,7 @@ async function loadTenant(tenant) {
       `SELECT chart_ref, tag
              FROM dbo.Crypto_Hub_ChartTags
             WHERE tenant_key = @t AND scan_date = ${son('dbo.Crypto_Hub_ChartTags')}`,
-      p,
+      p
     )
       .then((r) => r.recordset || [])
       .catch(() => []),
@@ -606,7 +681,7 @@ async function loadTenant(tenant) {
       `SELECT level, stage, message, scanned_at
              FROM dbo.Crypto_Hub_Notes
             WHERE tenant_key = @t AND scan_date = ${son('dbo.Crypto_Hub_Notes')}`,
-      p,
+      p
     )
       .then((r) => r.recordset || [])
       .catch(() => []),
@@ -617,10 +692,10 @@ async function loadTenant(tenant) {
              FROM dbo.Crypto_Hub_Archives
             WHERE tenant_key = @t AND scan_date = ${son('dbo.Crypto_Hub_Archives')}
             ORDER BY version, kind DESC, file_name`,
-      p,
+      p
     )
       .then((r) => r.recordset || [])
-      .catch(() => []),
+      .catch(() => [])
   ]);
 
   // comp null = tablo yok (DDL calistirilmamis). "Bilesen yok" ile ayni sey DEGIL.
@@ -633,7 +708,7 @@ async function loadTenant(tenant) {
       notes: [],
       archives: [],
       scannedAt: null,
-      versions: null,
+      versions: null
     };
   }
 
@@ -652,10 +727,14 @@ async function loadTenant(tenant) {
     image: r.image || '',
     version: r.version || '',
     state: (() => {
-      if (r.want === 0) return 'stopped';
-      if (Number(r.ready) >= Number(r.want)) return 'running';
+      if (r.want === 0) {
+        return 'stopped';
+      }
+      if (Number(r.ready) >= Number(r.want)) {
+        return 'running';
+      }
       return 'degraded';
-    })(),
+    })()
   }));
 
   const releases = rel.map((r) => ({
@@ -664,7 +743,7 @@ async function loadTenant(tenant) {
     chartVersion: r.chart_version || '',
     appVersion: r.app_version || '',
     status: r.status || '',
-    updatedAt: r.updated_at || '',
+    updatedAt: r.updated_at || ''
   }));
 
   const tagList = [...new Set(tag.map((r) => String(r.tag)))].sort(cmpVersion);
@@ -688,15 +767,17 @@ async function loadTenant(tenant) {
       arch.reduce((acc, r) => {
         const k = String(r.version);
         acc[k] = acc[k] || { version: k, dir: r.dir, chart: '', values: [] };
-        if (r.kind === 'chart') acc[k].chart = r.file_name || '';
-        else
+        if (r.kind === 'chart') {
+          acc[k].chart = r.file_name || '';
+        } else {
           acc[k].values.push({
             file: r.file_name || '',
             size: Number(r.size_bytes || 0),
-            mtime: r.mtime || '',
+            mtime: r.mtime || ''
           });
+        }
         return acc;
-      }, {}),
+      }, {})
     ).sort((a, b) => cmpVersion(b.version, a.version)),
     versions: {
       running,
@@ -710,14 +791,14 @@ async function loadTenant(tenant) {
       listing: tenant.chartListing !== false,
       available: tagList,
       newer,
-      latest: tagList.length ? tagList[tagList.length - 1] : '',
+      latest: tagList.length ? tagList[tagList.length - 1] : ''
     },
     summary: {
       total: components.length,
       running: components.filter((c) => c.state === 'running').length,
       stopped: components.filter((c) => c.state === 'stopped').length,
-      degraded: components.filter((c) => c.state === 'degraded').length,
-    },
+      degraded: components.filter((c) => c.state === 'degraded').length
+    }
   };
 }
 
@@ -741,7 +822,9 @@ const TERMINAL = ['successful', 'failed', 'error', 'canceled'];
 async function uygulamaSonucunuKapat(req, serverId, jobId, statusInfo, yol) {
   const db = require('../db/index.cjs');
   const birakti = await RES.kilitBirakIs(db, serverId, jobId, statusInfo?.status);
-  if (!birakti) return false;
+  if (!birakti) {
+    return false;
+  }
   let r = null;
   try {
     const { extractStatsKey } = require('../opsx/index.cjs');
@@ -774,8 +857,8 @@ async function uygulamaSonucunuKapat(req, serverId, jobId, statusInfo, yol) {
         gozlem: r ? r.obs.filter((o) => o.durum !== 'gecti').map((o) => o.kontrol) : [],
         isSahibi: sahip || 'bilinmiyor',
         yoklayan: yoklayan || 'sistem',
-        yol,
-      }),
+        yol
+      })
     });
   } catch {
     /* denetim yazilamadi - kilit yine de birakildi */
@@ -802,10 +885,11 @@ async function uygulamaSonuclariniTara() {
             Number(k.awx_server_id),
             Number(k.awx_job_id),
             st,
-            'tarama',
+            'tarama'
           )
-        )
+        ) {
           n += 1;
+        }
       }
     } catch {
       /* bu is icin AWX okunamadi - bir sonraki turda yeniden denenir */
@@ -831,14 +915,16 @@ function initCryptoHub(app) {
   if (Number.isFinite(taramaSn) && taramaSn > 0) {
     const zam = setInterval(() => {
       uygulamaSonuclariniTara().catch((e) =>
-        console.warn('[CryptoHub] uygulama sonuc taramasi yapilamadi:', e.message),
+        console.warn('[CryptoHub] uygulama sonuc taramasi yapilamadi:', e.message)
       );
       // Indexer / Node talepleri (sozlesme 7.6): Smart durumu + AWX sonucu, tek kez kapatma.
       require('./node.cjs')
         .nodeSonuclariniTara()
         .catch((e) => console.warn('[CryptoHub] node talep taramasi yapilamadi:', e.message));
     }, taramaSn * 1000);
-    if (typeof zam.unref === 'function') zam.unref();
+    if (typeof zam.unref === 'function') {
+      zam.unref();
+    }
   }
   router.use(express.json({ limit: '256kb' }));
   router.use(requireAuth);
@@ -866,7 +952,9 @@ function initCryptoHub(app) {
       const user = getRequestUser(req) || {};
       const out = new Set();
       for (const app of ['metaco', 'wyden']) {
-        if (await canSee(user, 'cryptohub:app:' + app)) out.add(app);
+        if (await canSee(user, 'cryptohub:app:' + app)) {
+          out.add(app);
+        }
       }
       return out;
     } catch {
@@ -891,12 +979,14 @@ function initCryptoHub(app) {
   /** Tenant'in uygulamasi bu kullaniciya acik mi? Degilse 403 yazar ve false doner. */
   async function uygulamaKapisi(req, res, tenant) {
     const acik = await gorunenUygulamalar(req);
-    if (acik.has(tenant.app)) return true;
+    if (acik.has(tenant.app)) {
+      return true;
+    }
     res.status(403).json({
       ok: false,
       message:
         `Bu alana erişiminiz yok (${tenant.appLabel || tenant.app}). ` +
-        'Erişim için yöneticinize başvurun (Admin > Crypto Hub Erişimi).',
+        'Erişim için yöneticinize başvurun (Admin > Crypto Hub Erişimi).'
     });
     return false;
   }
@@ -930,13 +1020,15 @@ function initCryptoHub(app) {
       // Node isleri (node_env_get / node_change) node yetkisiyle de izlenir; kiraci kapisi
       // isOpen degil nodeAcikMi (sozlesme 7.1).
       nodeGorunen: await nodeYetkisi(req),
-      nodeAcik: require('../../shared/cryptoHubNodes.cjs').nodeAcikMi,
+      nodeAcik: require('../../shared/cryptoHubNodes.cjs').nodeAcikMi
     });
-    if (karar.izin) return karar;
+    if (karar.izin) {
+      return karar;
+    }
     try {
       require('../audit/index.cjs').auditPortal(req, 'cryptohub_is_erisim_reddi', {
         result: 'fail',
-        detail: JSON.stringify({ serverId, jobId, neden: karar.mesaj }),
+        detail: JSON.stringify({ serverId, jobId, neden: karar.mesaj })
       });
     } catch {
       /* denetim yazilamadi - kapi yine de kapali */
@@ -946,7 +1038,7 @@ function initCryptoHub(app) {
       .json(
         karar.closed
           ? { ok: false, closed: true, message: CLOSED_MSG }
-          : { ok: false, message: karar.mesaj },
+          : { ok: false, message: karar.mesaj }
       );
     return null;
   }
@@ -963,7 +1055,7 @@ function initCryptoHub(app) {
     const nodeGorunen = await nodeYetkisi(req);
     const { nodeAcikMi } = require('../../shared/cryptoHubNodes.cjs');
     const suzulmus = selectionTree().filter(
-      (a) => acik.has(a.app) || (a.app === 'metaco' && nodeGorunen),
+      (a) => acik.has(a.app) || (a.app === 'metaco' && nodeGorunen)
     );
     const apps = suzulmus.map((a) =>
       a.app !== 'metaco'
@@ -975,32 +1067,35 @@ function initCryptoHub(app) {
               envs: d.envs.map((e) => ({
                 ...e,
                 nodeOnly: !acik.has('metaco'),
-                nodeOpen: nodeAcikMi(CRYPTO_TENANTS.find((t) => t.key === e.key)),
-              })),
-            })),
-          },
+                nodeOpen: nodeAcikMi(CRYPTO_TENANTS.find((t) => t.key === e.key))
+              }))
+            }))
+          }
     );
     res.json({ ok: true, apps });
   });
 
   router.get('/overview', async (req, res) => {
     const tenant = tenantOf(req.query.tenant);
-    if (tenant && !(await uygulamaKapisi(req, res, tenant))) return;
+    if (tenant && !(await uygulamaKapisi(req, res, tenant))) {
+      return;
+    }
     if (!tenant) {
       return res.status(400).json({
         ok: false,
         message:
-          'Bilinmeyen kiracı. Geçerli anahtarlar: ' + CRYPTO_TENANTS.map((t) => t.key).join(', '),
+          'Bilinmeyen kiracı. Geçerli anahtarlar: ' + CRYPTO_TENANTS.map((t) => t.key).join(', ')
       });
     }
-    if (!isOpen(tenant))
+    if (!isOpen(tenant)) {
       return res.status(403).json({ ok: false, closed: true, message: CLOSED_MSG });
+    }
     if (!tenant.namespace) {
       return res.json({
         ok: true,
         tenant,
         notConfigured: true,
-        message: `${tenant.appLabel} ${tenant.envLabel} için namespace/helm tanımı henüz girilmedi — tarama bu ortamı atlıyor.`,
+        message: `${tenant.appLabel} ${tenant.envLabel} için namespace/helm tanımı henüz girilmedi — tarama bu ortamı atlıyor.`
       });
     }
     const fresh = String(req.query.fresh || '') === '1';
@@ -1027,19 +1122,25 @@ function initCryptoHub(app) {
         label,
         hint,
         writes,
-        params,
-      })),
+        params
+      }))
     });
   });
 
   router.get('/plan', async (req, res) => {
     const tenant = tenantOf(req.query.tenant);
-    if (tenant && !(await uygulamaKapisi(req, res, tenant))) return;
-    if (!tenant) return res.status(400).json({ ok: false, message: 'Bilinmeyen kiracı.' });
-    if (!isOpen(tenant))
+    if (tenant && !(await uygulamaKapisi(req, res, tenant))) {
+      return;
+    }
+    if (!tenant) {
+      return res.status(400).json({ ok: false, message: 'Bilinmeyen kiracı.' });
+    }
+    if (!isOpen(tenant)) {
       return res.status(403).json({ ok: false, closed: true, message: CLOSED_MSG });
-    if (!actionOf(req.query.action))
+    }
+    if (!actionOf(req.query.action)) {
       return res.status(400).json({ ok: false, message: 'Bilinmeyen işlem.' });
+    }
     try {
       const veri = await loadTenant(tenant);
       // ACMA ADIMI ICIN: "hepsini 1 yap" YANLIS olurdu - runbook'ta ornegin api-management 4
@@ -1055,7 +1156,7 @@ function initCryptoHub(app) {
                FROM dbo.Crypto_Hub_Components
               WHERE tenant_key = @t AND want > 0
            ) x WHERE rn = 1`,
-          [{ name: 't', type: sql.NVarChar(64), value: tenant.key }],
+          [{ name: 't', type: sql.NVarChar(64), value: tenant.key }]
         )
           .then((r) => r.recordset || [])
           .catch(() => []);
@@ -1072,8 +1173,8 @@ function initCryptoHub(app) {
           // Tarama asamasi dustuyse (ornegin statefulset listesi Forbidden) bilesen listesi
           // EKSIKTIR; plan bunu uyari olarak yazsin diye notlar da gecirilir.
           notes: veri.notes || [],
-          scannedAt: veri.scannedAt,
-        },
+          scannedAt: veri.scannedAt
+        }
       );
       res.json({ ok: true, tenant, plan });
     } catch (err) {
@@ -1090,12 +1191,18 @@ function initCryptoHub(app) {
   // sunucu tarafi bir kapidir - ekranin onay penceresini atlamasi yetmez.
   router.post('/ops', async (req, res) => {
     const tenant = tenantOf(req.body?.tenant);
-    if (tenant && !(await uygulamaKapisi(req, res, tenant))) return;
-    if (!tenant) return res.status(400).json({ ok: false, message: 'Bilinmeyen kiracı.' });
-    if (!isOpen(tenant))
+    if (tenant && !(await uygulamaKapisi(req, res, tenant))) {
+      return;
+    }
+    if (!tenant) {
+      return res.status(400).json({ ok: false, message: 'Bilinmeyen kiracı.' });
+    }
+    if (!isOpen(tenant)) {
       return res.status(403).json({ ok: false, closed: true, message: CLOSED_MSG });
-    if (!tenant.namespace)
+    }
+    if (!tenant.namespace) {
       return res.status(409).json({ ok: false, message: 'Bu ortam henüz yapılandırılmadı.' });
+    }
 
     let params;
     try {
@@ -1107,7 +1214,7 @@ function initCryptoHub(app) {
       return res.status(428).json({
         ok: false,
         needsConfirm: true,
-        message: 'Bu işlem önce onay penceresinden geçmeli.',
+        message: 'Bu işlem önce onay penceresinden geçmeli.'
       });
     }
 
@@ -1127,7 +1234,7 @@ function initCryptoHub(app) {
           ok: false,
           code: kapi.kod,
           closed: kapi.kod === 'PROD_KAPALI' || undefined,
-          message: kapi.mesaj,
+          message: kapi.mesaj
         });
       }
     }
@@ -1141,7 +1248,7 @@ function initCryptoHub(app) {
           code: 'KAYITSIZ_YOL',
           message: kayit
             ? `Bu values yolu yazmaya kapalı (${kayit.durum}): ${kayit.not || kayit.kanit}`
-            : `Bu bileşen yolu kayıtlı değil: ${params.component}. Yalnız kayıtlı yollara yazılır (shared/cryptoHubResources.cjs).`,
+            : `Bu bileşen yolu kayıtlı değil: ${params.component}. Yalnız kayıtlı yollara yazılır (shared/cryptoHubResources.cjs).`
         });
       }
       if (
@@ -1152,14 +1259,14 @@ function initCryptoHub(app) {
         return res.status(409).json({
           ok: false,
           code: 'KAYIT_UYUSMUYOR',
-          message: `Kayıtta ${params.component} → ${kayit.kind}/${tenant.helmRelease}-${kayit.is} kap "${kayit.kap}"; istek başka bir iş yükü/kap gösteriyor.`,
+          message: `Kayıtta ${params.component} → ${kayit.kind}/${tenant.helmRelease}-${kayit.is} kap "${kayit.kap}"; istek başka bir iş yükü/kap gösteriyor.`
         });
       }
       if (params.policyOverride && !admin) {
         return res.status(403).json({
           ok: false,
           code: 'YETKI',
-          message: 'Sınır aşımı yalnız Admin tarafından, gerekçe yazılarak yapılabilir.',
+          message: 'Sınır aşımı yalnız Admin tarafından, gerekçe yazılarak yapılabilir.'
         });
       }
       // GIRILMEYEN ALAN CANLIDAN: once sunucunun kendi olcumu (resources_get ciktisi),
@@ -1172,14 +1279,14 @@ function initCryptoHub(app) {
         limitRange: snap ? snap.limitRange : { durum: 'olculemedi' },
         asim: params.policyOverride,
         admin,
-        gerekce: params.reason,
+        gerekce: params.reason
       });
       if (!d.ok) {
         return res.status(422).json({
           ok: false,
           code: d.hatalar[0].kod,
           dogrulama: d,
-          message: d.hatalar.map((h) => h.mesaj).join(' '),
+          message: d.hatalar.map((h) => h.mesaj).join(' ')
         });
       }
       kaynak = {
@@ -1187,21 +1294,27 @@ function initCryptoHub(app) {
         asim: d.asimKullanildi,
         dogrulama: d,
         canliKaynagi: (() => {
-          if (canliSunucu) return 'sunucu';
-          if (params.live) return 'istemci';
+          if (canliSunucu) {
+            return 'sunucu';
+          }
+          if (params.live) {
+            return 'istemci';
+          }
           return 'olculemedi';
-        })(),
+        })()
       };
     }
     if (params.action === 'resources_apply') {
       const r = RES.planAl(params.planToken, ben.username, tenant.key);
-      if (r.hata) return res.status(409).json({ ok: false, code: r.hata, message: r.mesaj });
+      if (r.hata) {
+        return res.status(409).json({ ok: false, code: r.hata, message: r.mesaj });
+      }
       const plan = r.plan;
       if (plan.asim && !admin) {
         return res.status(403).json({
           ok: false,
           code: 'YETKI',
-          message: 'Bu plan Admin sınır aşımıyla üretildi; yalnız Admin uygulayabilir.',
+          message: 'Bu plan Admin sınır aşımıyla üretildi; yalnız Admin uygulayabilir.'
         });
       }
       // RISKLI BILESEN: ayri onay kutusu SUNUCUDA da zorunlu (kullanici karari 1).
@@ -1211,7 +1324,7 @@ function initCryptoHub(app) {
           needsRiskyAck: true,
           code: 'RISKLI_ONAYSIZ',
           message:
-            'Riskli (durumlu) bileşen: ayrı "riskli bileşen" onay kutusu işaretlenmeden uygulanmaz.',
+            'Riskli (durumlu) bileşen: ayrı "riskli bileşen" onay kutusu işaretlenmeden uygulanmaz.'
         });
       }
       if (plan.bekleyen && !params.acceptPending) {
@@ -1220,7 +1333,7 @@ function initCryptoHub(app) {
           needsPendingAck: true,
           code: 'BEKLEYEN_ONAYSIZ',
           message:
-            'Dosyada canlıya henüz uygulanmamış kaynak farkları var; bunlar da uygulanacak — açık onay gerekli.',
+            'Dosyada canlıya henüz uygulanmamış kaynak farkları var; bunlar da uygulanacak — açık onay gerekli.'
         });
       }
       kaynak = { plan };
@@ -1236,29 +1349,37 @@ function initCryptoHub(app) {
       if (!templateId) {
         return res.status(501).json({
           ok: false,
-          message: `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${OPS_KEY}" satırına Template ID girilmeli.`,
+          message: `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${OPS_KEY}" satırına Template ID girilmeli.`
         });
       }
       const extraVars = {
         crypto_hub_tenant: tenant.key,
         crypto_hub_action: params.action,
-        crypto_hub_targets: params.targets.join(','),
+        crypto_hub_targets: params.targets.join(',')
       };
       if (params.action === 'logs') {
         extraVars.crypto_hub_tail = params.tail;
-        if (params.container) extraVars.crypto_hub_container = params.container;
-        if (params.previous) extraVars.crypto_hub_previous = true;
+        if (params.container) {
+          extraVars.crypto_hub_container = params.container;
+        }
+        if (params.previous) {
+          extraVars.crypto_hub_previous = true;
+        }
       }
-      if (params.action === 'scale') extraVars.crypto_hub_replicas = params.replicas;
+      if (params.action === 'scale') {
+        extraVars.crypto_hub_replicas = params.replicas;
+      }
       if (params.action === 'values_get') {
         extraVars.crypto_hub_release = params.release;
-        if (params.valuesAll) extraVars.crypto_hub_values_all = true;
+        if (params.valuesAll) {
+          extraVars.crypto_hub_values_all = true;
+        }
       }
       if (params.action === 'values_files') {
         // Satir basina bir yol; base64 cunku yollarda bosluk/ozel karakter olabilir.
         extraVars.crypto_hub_values_paths_b64 = Buffer.from(
           params.valuesPaths.join(String.fromCodePoint(10)) + String.fromCodePoint(10),
-          'utf8',
+          'utf8'
         ).toString('base64');
       }
       if (params.action === 'configmap_get') {
@@ -1270,7 +1391,7 @@ function initCryptoHub(app) {
         // etiketlerine DOKUNULMAZ. Silinen anahtar null olarak gider (merge patch kurali).
         extraVars.crypto_hub_cm_patch_b64 = Buffer.from(
           JSON.stringify({ data: params.cmData }),
-          'utf8',
+          'utf8'
         ).toString('base64');
       }
       if (params.action === 'values_backups') {
@@ -1295,14 +1416,14 @@ function initCryptoHub(app) {
           return res.status(501).json({
             ok: false,
             message:
-              'Bu uygulamada chart bastion diskindeki bir dizinden kuruluyor; doğru dizin koşan sürüme bağlı olduğu için Portal bunu kendisi çalıştırmıyor. Plan penceresindeki komutu kullanın.',
+              'Bu uygulamada chart bastion diskindeki bir dizinden kuruluyor; doğru dizin koşan sürüme bağlı olduğu için Portal bunu kendisi çalıştırmıyor. Plan penceresindeki komutu kullanın.'
           });
         }
         if (!kosan) {
           return res.status(409).json({
             ok: false,
             message:
-              'Koşan sürüm ÖLÇÜLEMEDİ (tarama sürümü okuyamamış). "Aynı sürüm" güvencesi verilemeyeceği için işlem başlatılmadı.',
+              'Koşan sürüm ÖLÇÜLEMEDİ (tarama sürümü okuyamamış). "Aynı sürüm" güvencesi verilemeyeceği için işlem başlatılmadı.'
           });
         }
         extraVars.crypto_hub_release = params.release;
@@ -1328,7 +1449,7 @@ function initCryptoHub(app) {
             ok: false,
             code: 'SURUM_OLCULEMEDI',
             message:
-              'Koşan sürüm ÖLÇÜLEMEDİ (tarama sürümü okuyamamış). "Aynı sürüm" güvencesi verilemeyeceği için işlem başlatılmadı.',
+              'Koşan sürüm ÖLÇÜLEMEDİ (tarama sürümü okuyamamış). "Aynı sürüm" güvencesi verilemeyeceği için işlem başlatılmadı.'
           });
         }
         if (params.action === 'resources_plan') {
@@ -1339,8 +1460,8 @@ function initCryptoHub(app) {
               kap: params.container,
               degisiklikler: params.changes,
               kosan,
-              asim: kaynak.asim,
-            }),
+              asim: kaynak.asim
+            })
           );
         } else {
           const plan = kaynak.plan;
@@ -1349,7 +1470,7 @@ function initCryptoHub(app) {
             return res.status(409).json({
               ok: false,
               code: 'SURUM_BAYAT',
-              message: `Koşan sürüm önizlemeden sonra değişti (${plan.expectVersion} → ${kosan}). Önizlemeyi yeniden çalıştırın.`,
+              message: `Koşan sürüm önizlemeden sonra değişti (${plan.expectVersion} → ${kosan}). Önizlemeyi yeniden çalıştırın.`
             });
           }
           Object.assign(
@@ -1363,8 +1484,8 @@ function initCryptoHub(app) {
               awxSha: plan.awxSha,
               awxJeton: plan.awxJeton,
               riskyAck: params.riskyAck,
-              acceptPending: params.acceptPending,
-            }),
+              acceptPending: params.acceptPending
+            })
           );
         }
       }
@@ -1373,7 +1494,7 @@ function initCryptoHub(app) {
         serverId,
         templateId,
         extraVars,
-        { label: OPS_KEY },
+        { label: OPS_KEY }
       );
       const db = require('../db/index.cjs');
       const user = ben;
@@ -1382,7 +1503,9 @@ function initCryptoHub(app) {
       // yoksa CAS UPDATE onu sessizce devralip onceki isin sonucunu kaybederdi.
       const oncekiniKapat = async () => {
         const row = await RES.kilitOku(db, tenant.key, tenant.helmRelease);
-        if (!row?.held || !row.awx_job_id) return row;
+        if (!row?.held || !row.awx_job_id) {
+          return row;
+        }
         const st = await require('../ansible/runner.cjs')
           .getJobStatusOnServer(row.awx_server_id, row.awx_job_id)
           .catch(() => null);
@@ -1392,7 +1515,7 @@ function initCryptoHub(app) {
             Number(row.awx_server_id),
             Number(row.awx_job_id),
             st,
-            'devralma',
+            'devralma'
           );
           return RES.kilitOku(db, tenant.key, tenant.helmRelease);
         }
@@ -1410,14 +1533,14 @@ function initCryptoHub(app) {
           return res.status(503).json({
             ok: false,
             code: 'KILIT',
-            message: 'Uygulama kilidi okunamadı — işlem başlatılmadı, lütfen tekrar deneyin.',
+            message: 'Uygulama kilidi okunamadı — işlem başlatılmadı, lütfen tekrar deneyin.'
           });
         }
         if (RES.kilitAktifMi(row)) {
           return res.status(409).json({
             ok: false,
             code: 'KILIT',
-            message: `Bu ortamda bir CPU/bellek uygulaması sürüyor (${row.holder || 'bilinmiyor'}); values dosyasına yazan işlem o bitince yapılabilir.`,
+            message: `Bu ortamda bir CPU/bellek uygulaması sürüyor (${row.holder || 'bilinmiyor'}); values dosyasına yazan işlem o bitince yapılabilir.`
           });
         }
       }
@@ -1430,7 +1553,7 @@ function initCryptoHub(app) {
             tenantKey: tenant.key,
             release: tenant.helmRelease,
             username: user.username || 'unknown',
-            lockId,
+            lockId
           });
         let k;
         try {
@@ -1442,14 +1565,14 @@ function initCryptoHub(app) {
           return res.status(503).json({
             ok: false,
             code: 'KILIT',
-            message: 'Uygulama kilidi alınamadı — işlem başlatılmadı, lütfen tekrar deneyin.',
+            message: 'Uygulama kilidi alınamadı — işlem başlatılmadı, lütfen tekrar deneyin.'
           });
         }
         if (k.durum !== 'alindi') {
           return res.status(409).json({
             ok: false,
             code: 'KILIT',
-            message: `Bu ortamda başka bir CPU/bellek uygulaması sürüyor (${k.sahip?.holder || 'bilinmiyor'}). Bitince yeniden önizleyin.`,
+            message: `Bu ortamda başka bir CPU/bellek uygulaması sürüyor (${k.sahip?.holder || 'bilinmiyor'}). Bitince yeniden önizleyin.`
           });
         }
         kilit = { key: k.key, lockId };
@@ -1459,20 +1582,22 @@ function initCryptoHub(app) {
         templateId,
         extraVars,
         '',
-        user,
+        user
       );
       // Jeton TEK KULLANIMLIK: is BASLADIYSA ayni plan ikinci kez uygulanamaz. (Baslatma
       // duserse jeton kalir ve kilit birakilir; ayni anda iki istek kilitte ayrisir.)
-      if (params.action === 'resources_apply') RES.planTuket(params.planToken);
+      if (params.action === 'resources_apply') {
+        RES.planTuket(params.planToken);
+      }
       // IS SAHIPLIGI: /ops-result ve /job-status yalniz bu kayitla acilir (K-4).
       RES.isKaydet(serverId, result?.jobId, {
         username: user.username || 'unknown',
         tenantKey: tenant.key,
-        action: params.action,
+        action: params.action
       });
       if (kilit && result?.jobId != null) {
         await RES.kilitIseBagla(db, kilit.key, kilit.lockId, serverId, result.jobId).catch((e) =>
-          console.warn('[CryptoHub] kilit ise baglanamadi:', e.message),
+          console.warn('[CryptoHub] kilit ise baglanamadi:', e.message)
         );
       }
       if (params.action === 'resources_plan' && result?.jobId != null) {
@@ -1487,7 +1612,7 @@ function initCryptoHub(app) {
           degisiklikler: params.changes,
           expectVersion: extraVars.crypto_hub_expect_version,
           asim: kaynak.asim,
-          gerekce: kaynak.asim ? params.reason : '',
+          gerekce: kaynak.asim ? params.reason : ''
         });
       }
       // DENETIM KAYDI: "kim yapti" servis hesabinin ardinda kaybolmasin (isler svcac ile kosar).
@@ -1503,8 +1628,8 @@ function initCryptoHub(app) {
             `Crypto Hub: ${params.action} @ ${tenant.key}`,
             result?.jobId,
             result?.status || 'pending',
-            JSON.stringify(await gecmisIcin(serverId, templateId, extraVars)),
-          ],
+            JSON.stringify(await gecmisIcin(serverId, templateId, extraVars))
+          ]
         );
       } catch (e) {
         console.warn('[CryptoHub] islem gecmisi yazilamadi:', e.message);
@@ -1527,20 +1652,24 @@ function initCryptoHub(app) {
               asim: params.action === 'resources_plan' ? kaynak.asim : kaynak.plan.asim,
               gerekce: (() => {
                 if (params.action === 'resources_plan') {
-                  if (kaynak.asim) return params.reason;
+                  if (kaynak.asim) {
+                    return params.reason;
+                  }
                   return undefined;
                 }
                 return kaynak.plan.gerekce || undefined;
               })(),
               riskliOnay: params.riskyAck || undefined,
-              bekleyenOnay: params.acceptPending || undefined,
-            }),
+              bekleyenOnay: params.acceptPending || undefined
+            })
           });
         } catch {
           /* denetim yazilamadi - is yine de basladi */
         }
       }
-      if (params.writes) _cache = { at: 0, key: '', value: null };
+      if (params.writes) {
+        _cache = { at: 0, key: '', value: null };
+      }
       res.json({
         ok: true,
         jobId: result?.jobId ?? null,
@@ -1548,7 +1677,7 @@ function initCryptoHub(app) {
         awxServerId: serverId,
         action: params.action,
         dogrulama: kaynak?.dogrulama ? kaynak.dogrulama : undefined,
-        canliKaynagi: kaynak?.canliKaynagi ? kaynak.canliKaynagi : undefined,
+        canliKaynagi: kaynak?.canliKaynagi ? kaynak.canliKaynagi : undefined
       });
     } catch (err) {
       if (kilit) {
@@ -1556,7 +1685,7 @@ function initCryptoHub(app) {
           require('../db/index.cjs'),
           kilit.key,
           kilit.lockId,
-          'baslatilamadi',
+          'baslatilamadi'
         ).catch((e) => console.warn('[CryptoHub] kilit birakilamadi:', e.message));
       }
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1572,7 +1701,9 @@ function initCryptoHub(app) {
     }
     // K-4: uygulama kapisi + is sahipligi, AWX'e sorulmadan ONCE (fail-closed).
     const erisim = await isKapisi(req, res, serverId, jobId);
-    if (!erisim) return;
+    if (!erisim) {
+      return;
+    }
     try {
       const runner = require('../ansible/runner.cjs');
       const statusInfo = await runner.getJobStatusOnServer(serverId, jobId);
@@ -1581,7 +1712,7 @@ function initCryptoHub(app) {
       // (UPDATE, DELETE yok) ve kilidi birakan cagri sonucu denetime TEK kez yazar.
       if (terminal && erisim.kayit.action === 'resources_apply') {
         await uygulamaSonucunuKapat(req, serverId, jobId, statusInfo, 'ops-result').catch((e) =>
-          console.warn('[CryptoHub] uygulama sonucu kapatilamadi:', e.message),
+          console.warn('[CryptoHub] uygulama sonucu kapatilamadi:', e.message)
         );
       }
       let parsed = null;
@@ -1595,8 +1726,9 @@ function initCryptoHub(app) {
           // de olmali - aksi halde "production kapali" yalnizca baslatma tarafinda gecerli
           // bir kural olurdu. (CH7 bekcisi bu eksigi yakaladi.)
           const tenant = tenantOf(parsed.tenantKey);
-          if (tenant && !isOpen(tenant))
+          if (tenant && !isOpen(tenant)) {
             return res.status(403).json({ ok: false, closed: true, message: CLOSED_MSG });
+          }
           parsed.action = stats?.action || null;
           // Cikti, kayittaki kiraciyla/islemle CELISIYORSA sonuc verilmez (kayit esastir).
           if (
@@ -1623,7 +1755,9 @@ function initCryptoHub(app) {
           // CPU / BELLEK: RES* satirlari (icerik yok; yalniz resources degerleri, yollar, sha).
           if (KR.KAYNAK_ISLEMLERI.includes(parsed.action)) {
             const r = RES.parseResourceLines(stats.lines);
-            if (r && parsed.action === 'resources_get') RES.canliKaydet(erisim.tenant.key, r);
+            if (r && parsed.action === 'resources_get') {
+              RES.canliKaydet(erisim.tenant.key, r);
+            }
             if (r && parsed.action === 'resources_plan') {
               // Jeton YALNIZ plani baslatan kullaniciya ve YALNIZ temiz plana verilir; 15 dk
               // plan URETILDIGINDE baslar (AWX'in bildirdigi bitis), ilk yoklamada degil.
@@ -1634,7 +1768,7 @@ function initCryptoHub(app) {
                 r,
                 kullanici(req).username,
                 Date.now(),
-                Number.isFinite(bitti) ? bitti : null,
+                Number.isFinite(bitti) ? bitti : null
               );
               r.planJetonu = ps.durum === 'ok' ? ps.token : null;
               r.planBitis = ps.bitis || null;
@@ -1645,12 +1779,13 @@ function initCryptoHub(app) {
           // VARSAYILAN MASKELI. Ham icerik icin ayri ve denetlenen bir uc var (?reveal=1).
           if (parsed.values?.length) {
             parsed.masked = String(req.query.reveal || '') !== '1';
-            if (parsed.masked) parsed.values = maskValues(parsed.values);
-            else {
+            if (parsed.masked) {
+              parsed.values = maskValues(parsed.values);
+            } else {
               try {
                 require('../audit/index.cjs').auditPortal(req, 'crypto_hub_values_reveal', {
                   jobId,
-                  detail: 'values ham icerik goruntulendi',
+                  detail: 'values ham icerik goruntulendi'
                 });
               } catch {
                 /* denetim yoksa yoksay */
@@ -1671,14 +1806,14 @@ function initCryptoHub(app) {
             const { rolloutHedefleri } = require('../../shared/cryptoHubConfigMaps.cjs');
             parsed.configMaps = parsed.configMaps.map((c) => ({
               ...c,
-              rollout: rolloutHedefleri(tenant?.app, c.name),
+              rollout: rolloutHedefleri(tenant?.app, c.name)
             }));
           }
           if (parsed.files?.length) {
             parsed.masked = String(req.query.reveal || '') !== '1';
             parsed.compare = require('./values-compare.cjs').karsilastir(
               parsed.files,
-              parsed.masked ? SIR_ANAHTARI : null,
+              parsed.masked ? SIR_ANAHTARI : null
             );
             if (parsed.masked) {
               parsed.files = parsed.files.map((f) => ({ ...f, lines: maskValues(f.lines) }));
@@ -1686,7 +1821,7 @@ function initCryptoHub(app) {
               try {
                 require('../audit/index.cjs').auditPortal(req, 'crypto_hub_values_reveal', {
                   jobId,
-                  detail: 'cluster values dosyalari ham icerik goruntulendi',
+                  detail: 'cluster values dosyalari ham icerik goruntulendi'
                 });
               } catch {
                 /* denetim yoksa yoksay */
@@ -1714,25 +1849,34 @@ function initCryptoHub(app) {
   // ayristiriciyi kullanir, yoksa "farkli" diyen ile "yazan" bir gun ayrisirdi.
   router.post('/values-apply', async (req, res) => {
     const tenant = tenantOf(req.body?.tenant);
-    if (tenant && !(await uygulamaKapisi(req, res, tenant))) return;
-    if (!tenant) return res.status(400).json({ ok: false, message: 'Bilinmeyen kiracı.' });
-    if (!isOpen(tenant))
+    if (tenant && !(await uygulamaKapisi(req, res, tenant))) {
+      return;
+    }
+    if (!tenant) {
+      return res.status(400).json({ ok: false, message: 'Bilinmeyen kiracı.' });
+    }
+    if (!isOpen(tenant)) {
       return res.status(403).json({ ok: false, closed: true, message: CLOSED_MSG });
+    }
 
     const lines = Array.isArray(req.body?.lines)
       ? req.body.lines.map((x) => String(x == null ? '' : x))
       : [];
     const secimler = Array.isArray(req.body?.secimler) ? req.body.secimler : [];
-    if (!lines.length)
+    if (!lines.length) {
       return res.status(400).json({ ok: false, message: 'Hedef dosya içeriği boş.' });
-    if (lines.length > 20000)
+    }
+    if (lines.length > 20000) {
       return res.status(413).json({ ok: false, message: 'Hedef dosya çok büyük.' });
-    if (!secimler.length)
+    }
+    if (!secimler.length) {
       return res.status(400).json({ ok: false, message: 'Yazılacak ayar seçilmedi.' });
-    if (secimler.length > 50)
+    }
+    if (secimler.length > 50) {
       return res
         .status(400)
         .json({ ok: false, message: 'Tek seferde en fazla 50 ayar yazılabilir.' });
+    }
 
     const r = require('./values-compare.cjs').uygula(lines, secimler);
     if (r.maskeli) {
@@ -1740,26 +1884,32 @@ function initCryptoHub(app) {
       return res.status(409).json({
         ok: false,
         message:
-          'Hedef dosya maskeli okunmuş — bu içerikle yazmak gerçek değerleri yok ederdi. Önce "Gerçek değerleri göster" deyin.',
+          'Hedef dosya maskeli okunmuş — bu içerikle yazmak gerçek değerleri yok ederdi. Önce "Gerçek değerleri göster" deyin.'
       });
     }
     res.json({
       ok: true,
       content: r.lines.join(String.fromCodePoint(10)) + String.fromCodePoint(10),
       degisen: r.degisen,
-      atlanan: r.atlanan,
+      atlanan: r.atlanan
     });
   });
 
   // Taramayi SIMDI kostur (yalniz secili kiraci). Yazan bir is DEGIL - tarama salt okunur.
   router.post('/rescan', async (req, res) => {
     const tenant = tenantOf(req.body?.tenant);
-    if (tenant && !(await uygulamaKapisi(req, res, tenant))) return;
-    if (!tenant) return res.status(400).json({ ok: false, message: 'Bilinmeyen kiracı.' });
-    if (!isOpen(tenant))
+    if (tenant && !(await uygulamaKapisi(req, res, tenant))) {
+      return;
+    }
+    if (!tenant) {
+      return res.status(400).json({ ok: false, message: 'Bilinmeyen kiracı.' });
+    }
+    if (!isOpen(tenant)) {
       return res.status(403).json({ ok: false, closed: true, message: CLOSED_MSG });
-    if (!tenant.namespace)
+    }
+    if (!tenant.namespace) {
       return res.status(409).json({ ok: false, message: 'Bu ortam henüz yapılandırılmadı.' });
+    }
     try {
       const reg = require('../ansible/playbook-registry.cjs');
       const row = await reg.getByKey(REGISTRY_KEY).catch(() => null);
@@ -1768,7 +1918,7 @@ function initCryptoHub(app) {
       if (!templateId) {
         return res.status(501).json({
           ok: false,
-          message: `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${REGISTRY_KEY}" satırına Template ID girilmeli.`,
+          message: `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${REGISTRY_KEY}" satırına Template ID girilmeli.`
         });
       }
       const extraVars = { crypto_hub_keys: tenant.key };
@@ -1776,7 +1926,7 @@ function initCryptoHub(app) {
         serverId,
         templateId,
         extraVars,
-        { label: REGISTRY_KEY },
+        { label: REGISTRY_KEY }
       );
       const user = kullanici(req);
       const result = await require('../ansible/runner.cjs').launchJobOnServer(
@@ -1784,13 +1934,13 @@ function initCryptoHub(app) {
         templateId,
         extraVars,
         '',
-        user,
+        user
       );
       // IS SAHIPLIGI: /job-status bu kayitla acilir (K-4).
       RES.isKaydet(serverId, result?.jobId, {
         username: user.username || 'unknown',
         tenantKey: tenant.key,
-        action: 'rescan',
+        action: 'rescan'
       });
       try {
         await require('../db/index.cjs').query(
@@ -1802,8 +1952,8 @@ function initCryptoHub(app) {
             `Crypto Hub: ${tenant.key}`,
             result?.jobId,
             result?.status || 'pending',
-            JSON.stringify(await gecmisIcin(serverId, templateId, extraVars)),
-          ],
+            JSON.stringify(await gecmisIcin(serverId, templateId, extraVars))
+          ]
         );
       } catch (e) {
         console.warn('[CryptoHub] job gecmisi yazilamadi:', e.message);
@@ -1813,7 +1963,7 @@ function initCryptoHub(app) {
         ok: true,
         jobId: result?.jobId ?? null,
         status: result?.status ?? null,
-        awxServerId: serverId,
+        awxServerId: serverId
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1832,19 +1982,21 @@ function initCryptoHub(app) {
       return res.status(400).json({ ok: false, message: 'Geçersiz iş numarası.' });
     }
     const erisim = await isKapisi(req, res, serverId, jobId);
-    if (!erisim) return;
+    if (!erisim) {
+      return;
+    }
     try {
       const runner = require('../ansible/runner.cjs');
       const [statusInfo, outputInfo] = await Promise.all([
         runner.getJobStatusOnServer(serverId, jobId),
-        runner.getJobOutputOnServer(serverId, jobId),
+        runner.getJobOutputOnServer(serverId, jobId)
       ]);
       if (TERMINAL.includes(statusInfo.status)) {
         _cache = { at: 0, key: '', value: null };
         if (erisim.kayit.action === 'resources_apply') {
           // Ekran kapali, is-takipcisi yokluyor: sonuc kaydi BURADA da yazilir (tek kez).
           await uygulamaSonucunuKapat(req, serverId, jobId, statusInfo, 'job-status').catch((e) =>
-            console.warn('[CryptoHub] uygulama sonucu kapatilamadi:', e.message),
+            console.warn('[CryptoHub] uygulama sonucu kapatilamadi:', e.message)
           );
         }
       }
@@ -1860,7 +2012,7 @@ function initCryptoHub(app) {
     nodeYetkisi,
     kullanici,
     loadTenant,
-    gecmisIcin,
+    gecmisIcin
   });
 
   // Smart ayari (D7): GET/PUT /smart-config, POST /smart-config/onizle. Yalniz Admin.
@@ -1884,5 +2036,5 @@ module.exports = {
   SIR_ANAHTARI,
   OPS,
   // Node islemleri OPS'ta DEGIL (/ops reddeder); playbook/betik listesiyle karsilastirma icin.
-  NODE_OPS: require('./node.cjs').NODE_OPS,
+  NODE_OPS: require('./node.cjs').NODE_OPS
 };

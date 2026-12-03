@@ -49,9 +49,9 @@ db.query = async (sqlText) => {
           namespace: 'ark-server-push-test',
           cluster_name: 'orocptest1',
           action: 'restore',
-          execution_mode: 'apply',
-        },
-      ],
+          execution_mode: 'apply'
+        }
+      ]
     };
   }
   return { rows: [], rowCount: 0 };
@@ -72,7 +72,7 @@ function target(over = {}) {
     status: 'OK',
     detail: '',
     verified: true,
-    ...over,
+    ...over
   };
 }
 
@@ -86,8 +86,8 @@ async function run(targets, action = 'restore') {
       action,
       overallStatus: 'WARN',
       counts: {},
-      targets,
-    },
+      targets
+    }
   });
 }
 
@@ -105,8 +105,8 @@ test('FZ1 WARN ama `verified` olan geri alma BASARILI sayilir', async () => {
       status: 'WARN',
       verified: true,
       detail:
-        'Replica değişikliği uygulandı, pod hazır olmayı sürdürüyor. applied=yes aciliyor, 0/1',
-    }),
+        'Replica değişikliği uygulandı, pod hazır olmayı sürdürüyor. applied=yes aciliyor, 0/1'
+    })
   ]);
   assert.equal(calls.failed.length, 0, 'ayakta olan uygulama "geri alinamadi" yazildi');
   assert.equal(calls.cleared.length, 1, 'ayna satiri temizlenmedi — liste asili kalir');

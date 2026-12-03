@@ -12,7 +12,7 @@ import {
   ChevronDownIcon,
   MagnifyingGlassIcon,
   CircleStackIcon,
-  ExclamationTriangleIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -22,7 +22,7 @@ import {
   denetimApi,
   type KatalogTablo,
   type KatalogVeritabani,
-  type VeriKataloguResult,
+  type VeriKataloguResult
 } from '@/api/denetimApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
@@ -34,23 +34,23 @@ export const YAZAN_ETIKET: Record<string, { label: string; tone: Tone; aciklama:
   portal: {
     label: 'Portal',
     tone: 'accent',
-    aciklama: 'Portal sunucusunun kendi kodu yazıyor (ekran, zamanlanmış iş, API).',
+    aciklama: 'Portal sunucusunun kendi kodu yazıyor (ekran, zamanlanmış iş, API).'
   },
   playbook: {
     label: 'Playbook',
     tone: 'info',
-    aciklama: 'Ansible/AWX job’ı (playbook ya da onun yükleyici betiği) yazıyor.',
+    aciklama: 'Ansible/AWX job’ı (playbook ya da onun yükleyici betiği) yazıyor.'
   },
   betik: {
     label: 'Betik',
     tone: 'warning',
-    aciklama: 'Elle ya da cron ile koşan ayrı bir betik yazıyor.',
+    aciklama: 'Elle ya da cron ile koşan ayrı bir betik yazıyor.'
   },
   bilinmiyor: {
     label: 'Bilinmiyor',
     tone: 'danger',
-    aciklama: 'Yazan kod iki depoda da bulunamadı.',
-  },
+    aciklama: 'Yazan kod iki depoda da bulunamadı.'
+  }
 };
 
 type Sira = 'alan' | 'tablo' | 'db' | 'satir' | 'mb';
@@ -59,9 +59,15 @@ type Kullanim = 'tumu' | 'kullanilan' | 'kullanilmayan';
 const anahtarOf = (t: { db: string; tablo: string }) => `${t.db}:${t.tablo}`;
 
 export function fmtMb(mb: number | null | undefined): string {
-  if (mb == null || !Number.isFinite(mb)) return '—';
-  if (mb < 1) return `${fmtNumber(Math.round(mb * 100) / 100)} MB`;
-  if (mb >= 1024) return `${fmtNumber(Math.round(mb / 102.4) / 10)} GB`;
+  if (mb == null || !Number.isFinite(mb)) {
+    return '—';
+  }
+  if (mb < 1) {
+    return `${fmtNumber(Math.round(mb * 100) / 100)} MB`;
+  }
+  if (mb >= 1024) {
+    return `${fmtNumber(Math.round(mb / 102.4) / 10)} GB`;
+  }
   return `${fmtNumber(Math.round(mb * 10) / 10)} MB`;
 }
 
@@ -86,8 +92,8 @@ export function aramaMetni(t: KatalogTablo): string {
       t.notlar,
       t.saklama,
       ...t.yazanlar.flatMap((y) => [y.ad, y.dosya, y.nasil, y.ne_zaman, y.uzerinden ?? '']),
-      ...t.okuyanlar.flatMap((o) => [o.ad, o.dosya, o.uzerinden ?? '']),
-    ].join(' \u0001 '),
+      ...t.okuyanlar.flatMap((o) => [o.ad, o.dosya, o.uzerinden ?? ''])
+    ].join(' \u0001 ')
   );
 }
 
@@ -111,7 +117,9 @@ export default function VeriKatalogu() {
       if (r && r.ok) {
         setData(r);
         setErr('');
-      } else setErr((r && r.message) || 'Veri kataloğu alınamadı.');
+      } else {
+        setErr((r && r.message) || 'Veri kataloğu alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -125,7 +133,7 @@ export default function VeriKatalogu() {
 
   const metinler = useMemo(
     () => new Map((data?.tablolar ?? []).map((t) => [anahtarOf(t), aramaMetni(t)])),
-    [data],
+    [data]
   );
   const alanlar = useMemo(() => {
     const s = new Set((data?.tablolar ?? []).map((t) => t.alan));
@@ -135,32 +143,50 @@ export default function VeriKatalogu() {
   const gorunen = useMemo(() => {
     const nq = norm(q.trim());
     const liste = (data?.tablolar ?? []).filter((t) => {
-      if (fDb && t.db !== fDb) return false;
-      if (fAlan && t.alan !== fAlan) return false;
-      if (fYazan && !t.yazanlar.some((y) => y.tur === fYazan)) return false;
-      if (fKullanim === 'kullanilan' && t.kullanilmiyor) return false;
-      if (fKullanim === 'kullanilmayan' && !t.kullanilmiyor) return false;
-      if (nq && !(metinler.get(anahtarOf(t)) || '').includes(nq)) return false;
+      if (fDb && t.db !== fDb) {
+        return false;
+      }
+      if (fAlan && t.alan !== fAlan) {
+        return false;
+      }
+      if (fYazan && !t.yazanlar.some((y) => y.tur === fYazan)) {
+        return false;
+      }
+      if (fKullanim === 'kullanilan' && t.kullanilmiyor) {
+        return false;
+      }
+      if (fKullanim === 'kullanilmayan' && !t.kullanilmiyor) {
+        return false;
+      }
+      if (nq && !(metinler.get(anahtarOf(t)) || '').includes(nq)) {
+        return false;
+      }
       return true;
     });
     const yon = artan ? 1 : -1;
     const sayi = (v: number | null) => (v == null ? -1 : v);
     liste.sort((a, b) => {
       let d = 0;
-      if (sira === 'alan')
+      if (sira === 'alan') {
         d = a.alan.localeCompare(b.alan, 'tr') || a.tablo.localeCompare(b.tablo, 'tr');
-      else if (sira === 'tablo') d = a.tablo.localeCompare(b.tablo, 'tr');
-      else if (sira === 'db') d = a.db.localeCompare(b.db) || a.tablo.localeCompare(b.tablo, 'tr');
-      else if (sira === 'satir') d = sayi(a.satir) - sayi(b.satir);
-      else d = sayi(a.mb) - sayi(b.mb);
+      } else if (sira === 'tablo') {
+        d = a.tablo.localeCompare(b.tablo, 'tr');
+      } else if (sira === 'db') {
+        d = a.db.localeCompare(b.db) || a.tablo.localeCompare(b.tablo, 'tr');
+      } else if (sira === 'satir') {
+        d = sayi(a.satir) - sayi(b.satir);
+      } else {
+        d = sayi(a.mb) - sayi(b.mb);
+      }
       return d * yon;
     });
     return liste;
   }, [data, metinler, q, fDb, fAlan, fYazan, fKullanim, sira, artan]);
 
   const siralaBy = (s: Sira) => {
-    if (sira === s) setArtan((v) => !v);
-    else {
+    if (sira === s) {
+      setArtan((v) => !v);
+    } else {
       setSira(s);
       // Sayilar buyukten kucuge daha anlamli; metinler A-Z.
       setArtan(!(s === 'satir' || s === 'mb'));
@@ -169,26 +195,34 @@ export default function VeriKatalogu() {
   const ac = (k: string) =>
     setAcik((prev) => {
       const n = new Set(prev);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
+      if (n.has(k)) {
+        n.delete(k);
+      } else {
+        n.add(k);
+      }
       return n;
     });
 
-  if (loading && !data) return <LoadingLogo />;
-  if (err && !data)
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
+  if (err && !data) {
     return (
       <div
         className="text-sm rounded-xl px-3 py-2 border"
         style={{
           color: 'var(--status-danger)',
           background: 'var(--status-danger-bg)',
-          borderColor: 'var(--status-danger)',
+          borderColor: 'var(--status-danger)'
         }}
       >
         {err}
       </div>
     );
-  if (!data) return null;
+  }
+  if (!data) {
+    return null;
+  }
 
   const toplam = data.tablolar.length;
   const kullanilmayan = data.tablolar.filter((t) => t.kullanilmiyor).length;
@@ -216,13 +250,16 @@ export default function VeriKatalogu() {
   );
 
   const alanSayisi = new Map<string, number>();
-  for (const t of gorunen) alanSayisi.set(t.alan, (alanSayisi.get(t.alan) ?? 0) + 1);
+  for (const t of gorunen) {
+    alanSayisi.set(t.alan, (alanSayisi.get(t.alan) ?? 0) + 1);
+  }
   // Grup basligi: alan siralamasinda bir alanin ILK satiri (render disinda hesaplanir).
   const grupBasi = new Set<string>();
-  if (sira === 'alan')
+  if (sira === 'alan') {
     gorunen.forEach(
-      (t, i) => (i === 0 || gorunen[i - 1].alan !== t.alan) && grupBasi.add(anahtarOf(t)),
+      (t, i) => (i === 0 || gorunen[i - 1].alan !== t.alan) && grupBasi.add(anahtarOf(t))
     );
+  }
   return (
     <div className="space-y-4">
       <Note title="Bu sekme ne gösterir?">
@@ -398,7 +435,7 @@ export default function VeriKatalogu() {
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           />
         </div>
@@ -560,7 +597,7 @@ export default function VeriKatalogu() {
                         style={{
                           background: 'var(--bg-inset, var(--bg-elevated))',
                           color: 'var(--text-secondary)',
-                          borderTop: '1px solid var(--border-subtle)',
+                          borderTop: '1px solid var(--border-subtle)'
                         }}
                       >
                         {t.alan}{' '}
@@ -574,7 +611,7 @@ export default function VeriKatalogu() {
                     data-testid="katalog-satir"
                     style={{
                       borderTop: '1px solid var(--border-subtle)',
-                      opacity: t.kullanilmiyor ? 0.8 : 1,
+                      opacity: t.kullanilmiyor ? 0.8 : 1
                     }}
                   >
                     <td className="px-2 py-1.5 align-top">
@@ -692,7 +729,9 @@ function Baslik({ children }: { children: React.ReactNode }) {
 
 /** Dosya tabloyu kendisi sorgulamıyorsa tabloya giden yardımcı modül. */
 function Uzerinden({ yol }: { yol?: string }) {
-  if (!yol) return null;
+  if (!yol) {
+    return null;
+  }
   return (
     <div
       className="mt-0.5 flex items-center gap-1.5 min-w-0"

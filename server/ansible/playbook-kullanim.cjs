@@ -60,7 +60,7 @@ const KULLANIM = Object.freeze({
   telnet_openshift_operation: 'Telnet (OpenShift)',
   scalex_run: 'ScaleX',
   scalex_discovery: 'ScaleX (keşif)',
-  filex_list_files: 'FileX (dosya listeleme)',
+  filex_list_files: 'FileX (dosya listeleme)'
 });
 
 // Anahtari kullanan ozelligin adi; Portal kodu kullanmiyorsa null.

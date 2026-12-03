@@ -8,7 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 const m = vi.hoisted(() => ({ mine: vi.fn(), all: vi.fn() }));
 vi.mock('@/api/ansibleApi', () => ({
-  ansibleApi: { smartTicketsMine: m.mine, smartTicketsAll: m.all },
+  ansibleApi: { smartTicketsMine: m.mine, smartTicketsAll: m.all }
 }));
 
 import RequestsSidePanel from '@/components/self_service/RequestsSidePanel';
@@ -26,7 +26,7 @@ const bilet = (id: number, ek: Record<string, unknown> = {}) => ({
   approvedAt: null,
   deadline: null,
   deadlineKaynak: null,
-  ...ek,
+  ...ek
 });
 const son = () => new Date(Date.now() + 3600000).toISOString();
 const onayli = (id: number) =>
@@ -37,7 +37,7 @@ async function panel(tickets: unknown[]) {
   render(
     <MemoryRouter>
       <RequestsSidePanel />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
   await screen.findByText('Is 1');
 }
@@ -54,7 +54,7 @@ describe('Taleplerim', () => {
     await panel([onayli(1)]);
     expect(screen.getByText(/1 talebiniz onaylandı, pencere bekleniyor\./)).toBeTruthy();
     expect(
-      screen.getByText(/Onaylandı, pencere bekleniyor/, { selector: 'div.text-\\[11px\\]' }),
+      screen.getByText(/Onaylandı, pencere bekleniyor/, { selector: 'div.text-\\[11px\\]' })
     ).toBeTruthy();
     expect(screen.queryByText(/Smart’ta bekliyor/)).toBeNull();
     expect(screen.queryByText(/onay bekliyor/)).toBeNull();
@@ -94,8 +94,8 @@ describe('Admin Smart Talepleri', () => {
         ...t,
         username: 'ali',
         flowKey: 'F',
-        extraVars: {},
-      })),
+        extraVars: {}
+      }))
     });
     render(<SmartTicketsTab />);
     const metinler = await screen.findAllByText('Onaylandı, pencere bekleniyor');

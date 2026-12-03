@@ -3,7 +3,7 @@ import {
   CheckCircleIcon,
   ExclamationCircleIcon,
   InformationCircleIcon,
-  ExclamationTriangleIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/solid';
 import { XMarkIcon as XMarkOutline } from '@heroicons/react/24/outline';
 import { useToast, setGlobalToast, type ToastItem } from '@/hooks/useToast';
@@ -14,21 +14,21 @@ const ICONS = {
   success: CheckCircleIcon,
   error: ExclamationCircleIcon,
   info: InformationCircleIcon,
-  warning: ExclamationTriangleIcon,
+  warning: ExclamationTriangleIcon
 };
 
 const VARIANT_CLASS = {
   success: 'pf-alert--success',
   error: 'pf-alert--danger',
   info: 'pf-alert--info',
-  warning: 'pf-alert--warning',
+  warning: 'pf-alert--warning'
 };
 
 const ICON_COLOR = {
   success: 'var(--status-success)',
   error: 'var(--status-danger)',
   info: 'var(--accent)',
-  warning: 'var(--status-warning)',
+  warning: 'var(--status-warning)'
 };
 
 function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: string) => void }) {

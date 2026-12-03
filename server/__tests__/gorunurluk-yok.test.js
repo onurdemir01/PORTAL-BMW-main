@@ -19,28 +19,37 @@ const GORUNURLUK = require.resolve('../auth/visibility.cjs');
 
 /** require.cache'e yer tutucu: require edilince hata firlatir (motor yuklenemedi). */
 function motoruBoz(yedek) {
-  if (!yedek.has(GORUNURLUK)) yedek.set(GORUNURLUK, require.cache[GORUNURLUK] || null);
+  if (!yedek.has(GORUNURLUK)) {
+    yedek.set(GORUNURLUK, require.cache[GORUNURLUK] || null);
+  }
   require.cache[GORUNURLUK] = {
     id: GORUNURLUK,
     filename: GORUNURLUK,
     loaded: true,
     get exports() {
       throw new Error('deneme: gorunurluk motoru yuklenemedi');
-    },
+    }
   };
 }
 
 function sahte(rel, exportsObj, yedek) {
   const abs = require.resolve(rel);
-  if (!yedek.has(abs)) yedek.set(abs, require.cache[abs] || null);
+  if (!yedek.has(abs)) {
+    yedek.set(abs, require.cache[abs] || null);
+  }
   require.cache[abs] = { id: abs, filename: abs, loaded: true, exports: exportsObj };
 }
 
 function geriYukle(yedek, moduller) {
-  for (const rel of moduller) delete require.cache[require.resolve(rel)];
+  for (const rel of moduller) {
+    delete require.cache[require.resolve(rel)];
+  }
   for (const [abs, onceki] of yedek.entries()) {
-    if (onceki) require.cache[abs] = onceki;
-    else delete require.cache[abs];
+    if (onceki) {
+      require.cache[abs] = onceki;
+    } else {
+      delete require.cache[abs];
+    }
   }
 }
 
@@ -50,7 +59,7 @@ const AUTH = {
     next();
   },
   requireAdmin: (_req, res) => res.status(403).json({ ok: false }),
-  getRequestUser: (req) => req.session?.user || null,
+  getRequestUser: (req) => req.session?.user || null
 };
 
 async function sunucu(t, kur) {
@@ -108,9 +117,10 @@ test('GY2 Telnet: gorunurluk motoru yuklenemezse uclar 503', async (t) => {
   for (const yol of [
     '/api/telnet/apps?search=x',
     '/api/telnet/hosts?app=x',
-    '/api/telnet/clusters',
-  ])
+    '/api/telnet/clusters'
+  ]) {
     assert.equal((await fetch(base + yol)).status, 503, yol);
+  }
 });
 
 test('GY3 SPA Raporu: rapor ve Intranet uclari 503', async (t) => {
@@ -132,28 +142,28 @@ const KAPALI_TASARIM = [
   {
     dosya: 'server/nginx-console/index.cjs',
     satir: /requireVisiblePrefix, requireVisible/,
-    neden: 'adminOkumaKapisi hazir(): motor kurulmadiysa Admin olmayan gecemez',
+    neden: 'adminOkumaKapisi hazir(): motor kurulmadiysa Admin olmayan gecemez'
   },
   {
     dosya: 'server/nginx-cis/index.cjs',
     satir: /requireVisiblePrefix, requireVisible/,
-    neden: 'hazir() false kalir; Admin olmayan hicbir uca gecemez',
+    neden: 'hazir() false kalir; Admin olmayan hicbir uca gecemez'
   },
   {
     dosya: 'server/nginx-loadtest/index.cjs',
     satir: /const gor = /,
-    neden: 'hazir() false kalir; Admin olmayan hicbir uca gecemez',
+    neden: 'hazir() false kalir; Admin olmayan hicbir uca gecemez'
   },
   {
     dosya: 'server/logx/v2/index.cjs',
     satir: /explainVisibility/,
-    neden: 'yalniz tani metni uretir (izin vermez); hata adim olarak yazilir',
+    neden: 'yalniz tani metni uretir (izin vermez); hata adim olarak yazilir'
   },
   {
     dosya: 'server/opsx/index.cjs',
     satir: /requireVisiblePrefix/,
-    neden: "OpsX baska ekibin alani (yalniz incelenir); ayni duzeltme PR'da oneri olarak yazili",
-  },
+    neden: "OpsX baska ekibin alani (yalniz incelenir); ayni duzeltme PR'da oneri olarak yazili"
+  }
 ];
 
 test('GY4 bekci: visibility.cjs yukleyen catch fail-open degil', () => {
@@ -164,24 +174,40 @@ test('GY4 bekci: visibility.cjs yukleyen catch fail-open degil', () => {
   for (const f of dosyalar) {
     const satir = fs.readFileSync(path.join(KOK, f), 'utf8').split('\n');
     satir.forEach((s, i) => {
-      if (!/require\('(?:\.\.\/)+auth\/visibility\.cjs'\)/.test(s)) return;
+      if (!/require\('(?:\.\.\/)+auth\/visibility\.cjs'\)/.test(s)) {
+        return;
+      }
       // Bu require bir try icinde mi? Yukari dogru en yakin `try {` ile ayni girintide catch'i bul.
       let t = i;
-      while (t >= 0 && !/^\s*try \{\s*$/.test(satir[t])) t -= 1;
-      if (t < 0 || i - t > 12) return; // try disinda: yukleme hatasi baslatmayi dusurur (kapali)
+      while (t >= 0 && !/^\s*try \{\s*$/.test(satir[t])) {
+        t -= 1;
+      }
+      if (t < 0 || i - t > 12) {
+        return;
+      } // try disinda: yukleme hatasi baslatmayi dusurur (kapali)
       const girinti = satir[t].match(/^\s*/)[0];
       let c = i;
-      while (c < satir.length && !new RegExp(`^${girinti}\\} catch`).test(satir[c])) c += 1;
+      while (c < satir.length && !new RegExp(`^${girinti}\\} catch`).test(satir[c])) {
+        c += 1;
+      }
       // catch govdesinin TAMAMI (bicimleyici cagriyi satirlara bolebilir).
       let son = c + 1;
-      while (son < satir.length && satir[son] !== `${girinti}}`) son += 1;
+      while (son < satir.length && satir[son] !== `${girinti}}`) {
+        son += 1;
+      }
       const govde = satir.slice(c, son + 1).join('\n');
-      if (/gorunurlukYok\(/.test(govde) || /return (false|new Set\(\))/.test(govde)) return;
-      if (KAPALI_TASARIM.some((k) => k.dosya === f && k.satir.test(s))) return;
+      if (/gorunurlukYok\(/.test(govde) || /return (false|new Set\(\))/.test(govde)) {
+        return;
+      }
+      if (KAPALI_TASARIM.some((k) => k.dosya === f && k.satir.test(s))) {
+        return;
+      }
       acik.push(`${f}:${i + 1}`);
     });
   }
   assert.deepEqual(acik, [], 'gorunurluk motoru yuklenemezse acik kalan uclar');
   assert.ok(KAPALI_TASARIM.length <= 5, 'kapali-tasarim listesi buyudu');
-  for (const k of KAPALI_TASARIM) assert.ok(k.neden.length > 20, `${k.dosya}: gerekce yok`);
+  for (const k of KAPALI_TASARIM) {
+    assert.ok(k.neden.length > 20, `${k.dosya}: gerekce yok`);
+  }
 });

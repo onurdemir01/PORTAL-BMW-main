@@ -8,7 +8,7 @@ import {
   ExclamationTriangleIcon,
   CheckCircleIcon,
   ChevronLeftIcon,
-  ChevronRightIcon,
+  ChevronRightIcon
 } from '@heroicons/react/24/outline';
 import { fmtDateTimeSeconds as formatDate } from '@/utils/datetime';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -19,16 +19,23 @@ const PAGE_SIZE = 50;
 // K-03: Show Turkey local time (UTC+3)
 
 function resultBadge(result?: string) {
-  if (!result) return 'bg-gray-100 text-gray-500';
-  if (result === 'success') return 'bg-green-50 text-green-700';
-  if (result.includes('error') || result === 'unauthorized' || result === 'unreachable')
+  if (!result) {
+    return 'bg-gray-100 text-gray-500';
+  }
+  if (result === 'success') {
+    return 'bg-green-50 text-green-700';
+  }
+  if (result.includes('error') || result === 'unauthorized' || result === 'unreachable') {
     return 'bg-red-50 text-red-700';
+  }
   return 'bg-amber-50 text-amber-700';
 }
 
 // K-02: Row highlight for db_error
 function rowHighlight(result?: string): string {
-  if (result === 'db_error' || result === 'error') return 'bg-red-50/40';
+  if (result === 'db_error' || result === 'error') {
+    return 'bg-red-50/40';
+  }
   return '';
 }
 
@@ -52,7 +59,7 @@ const MODULE_PREFIXES = [
   { prefix: 'telnet_', label: 'Telnet' },
   { prefix: 'filex_', label: 'FileX' },
   { prefix: 'selfservice_', label: 'Self Service' },
-  { prefix: 'auth_', label: 'Oturum' },
+  { prefix: 'auth_', label: 'Oturum' }
 ];
 
 // Iki denetim kaynagi: LogX akis kayitlari (logx_audit_logs) ve portal geneli
@@ -74,7 +81,7 @@ const AuditLogTab: React.FC = () => {
     action: '',
     module: '',
     dateFrom: '',
-    dateTo: '',
+    dateTo: ''
   });
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
@@ -89,7 +96,7 @@ const AuditLogTab: React.FC = () => {
     count: logs.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => ROW_HEIGHT,
-    overscan: 10,
+    overscan: 10
   });
 
   async function load(p = page) {
@@ -101,21 +108,33 @@ const AuditLogTab: React.FC = () => {
         targetHost: filters.targetHost || undefined,
         action: filters.action || undefined,
         limit: PAGE_SIZE + 1, // fetch one extra to detect hasMore
-        offset: (p - 1) * PAGE_SIZE,
+        offset: (p - 1) * PAGE_SIZE
       };
       let data: AuditLog[];
       if (source === 'portal') {
         const qs = new URLSearchParams();
-        if (params.username) qs.set('username', params.username);
-        if (params.action) qs.set('action', params.action);
+        if (params.username) {
+          qs.set('username', params.username);
+        }
+        if (params.action) {
+          qs.set('action', params.action);
+        }
         // `targetHost` UZUN SURE GONDERILMIYORDU: kutu ekranda vardi, yazilan deger
         // sorguya hic girmiyordu — olu bir filtre.
-        if (params.targetHost) qs.set('targetHost', params.targetHost);
-        if (filters.module) qs.set('actionPrefix', filters.module);
-        if (filters.dateFrom) qs.set('dateFrom', filters.dateFrom);
+        if (params.targetHost) {
+          qs.set('targetHost', params.targetHost);
+        }
+        if (filters.module) {
+          qs.set('actionPrefix', filters.module);
+        }
+        if (filters.dateFrom) {
+          qs.set('dateFrom', filters.dateFrom);
+        }
         // Bitis GUNUN SONUNU kapsamali: kullanici "2 Eylul" dediginde 2 Eylul'un
         // kayitlarini gormek ister, gun basina kadar olanlari degil.
-        if (filters.dateTo) qs.set('dateTo', `${filters.dateTo}T23:59:59.999`);
+        if (filters.dateTo) {
+          qs.set('dateTo', `${filters.dateTo}T23:59:59.999`);
+        }
         qs.set('limit', String(params.limit));
         qs.set('offset', String(params.offset));
         const r = await fetch(`/api/portal-audit?${qs.toString()}`);
@@ -144,7 +163,7 @@ const AuditLogTab: React.FC = () => {
     setChainResult(null);
     try {
       const r = await fetch(
-        source === 'portal' ? '/api/portal-audit/verify' : '/api/logx/admin/audit/verify',
+        source === 'portal' ? '/api/portal-audit/verify' : '/api/logx/admin/audit/verify'
       );
       const data = await r.json();
       setChainResult(data);
@@ -186,8 +205,8 @@ const AuditLogTab: React.FC = () => {
         l.result,
         l.target_host,
         l.client_ip,
-        l.detail,
-      ]),
+        l.detail
+      ])
     );
   }
   function goPage(p: number) {
@@ -207,7 +226,7 @@ const AuditLogTab: React.FC = () => {
             {(
               [
                 ['portal', 'Portal'],
-                ['logx', 'LogX'],
+                ['logx', 'LogX']
               ] as const
             ).map(([id, label]) => (
               <button
@@ -422,7 +441,7 @@ const AuditLogTab: React.FC = () => {
                         style={{
                           gridTemplateColumns: '160px 120px 160px 130px 100px 1fr',
                           height: ROW_HEIGHT,
-                          transform: `translateY(${virtualRow.start}px)`,
+                          transform: `translateY(${virtualRow.start}px)`
                         }}
                       >
                         <div className="px-4 flex items-center text-xs text-gray-500 whitespace-nowrap">

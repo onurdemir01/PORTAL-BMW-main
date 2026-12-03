@@ -42,7 +42,7 @@ export const SCALEX_FALLBACK_LIMITS: ScaleXLimits = {
   maxAuditGroups: 12,
   maxAuditNamespaces: 60,
   stale: false,
-  problems: [],
+  problems: []
 };
 
 export function useScaleXLimits(): ScaleXLimits {
@@ -51,7 +51,9 @@ export function useScaleXLimits(): ScaleXLimits {
   useAsyncEffect(async (alive) => {
     try {
       const r = await scalexApi.config();
-      if (!alive()) return;
+      if (!alive()) {
+        return;
+      }
       if (!r.ok) {
         setLimits((p) => ({ ...p, stale: true }));
         return;
@@ -67,10 +69,12 @@ export function useScaleXLimits(): ScaleXLimits {
         // Eski sunucu gondermez: fabrika degeri (sunucu o surumde tavan uygulamiyordu).
         maxAuditNamespaces: r.maxAuditNamespaces ?? SCALEX_FALLBACK_LIMITS.maxAuditNamespaces,
         stale: false,
-        problems: r.problems || [],
+        problems: r.problems || []
       });
     } catch {
-      if (alive()) setLimits((p) => ({ ...p, stale: true }));
+      if (alive()) {
+        setLimits((p) => ({ ...p, stale: true }));
+      }
     }
   }, []);
 

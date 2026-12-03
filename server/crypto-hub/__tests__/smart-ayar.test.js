@@ -47,7 +47,7 @@ test('SA1 uclar yalniz Admin; requireAdmin yoksa DENY', async () => {
     for (const [m, u, b] of [
       ['GET', '/smart-config'],
       ['PUT', '/smart-config', { smart: { enabled: false } }],
-      ['POST', '/smart-config/onizle', { metadataFields: SABLON }],
+      ['POST', '/smart-config/onizle', { metadataFields: SABLON }]
     ]) {
       assert.equal((await h.istek(m, u, K.nodecu, b)).status, 403, `${m} ${u} Admin olmayana acik`);
       assert.equal((await h.istek(m, u, null, b)).status, 401, `${m} ${u} oturumsuz acik`);
@@ -60,7 +60,7 @@ test('SA1 uclar yalniz Admin; requireAdmin yoksa DENY', async () => {
       const r = await h.istek('GET', '/smart-config', K.admin);
       assert.equal(r.status, 403, 'auth modulu admin kapisi vermezken uc acik kaldi');
     },
-    { adminYok: true },
+    { adminYok: true }
   );
 });
 
@@ -72,19 +72,19 @@ test('SA2 token sifreli saklanir, API ve denetime donmez; bos token korunur', ()
     assert.ok(!JSON.stringify(r.body).includes(TOKEN), 'PUT yaniti token dondurdu');
     assert.ok(
       String(h.d.cryptoSmart.integrationKey).startsWith('enc:v1:'),
-      'token sifresiz saklandi',
+      'token sifresiz saklandi'
     );
     r = await h.istek('GET', '/smart-config', K.admin);
     assert.equal(r.body.smart.integrationKeySet, true);
     assert.ok(!('integrationKey' in r.body.smart));
     assert.ok(
       !JSON.stringify(r.body).includes(h.d.cryptoSmart.integrationKey),
-      'GET sifreli degeri dondurdu',
+      'GET sifreli degeri dondurdu'
     );
     assert.ok(!JSON.stringify(h.d.audits).includes(TOKEN), 'token denetime yazildi');
     assert.ok(
       !JSON.stringify(h.d.audits).includes(h.d.cryptoSmart.integrationKey),
-      'sifreli token denetime yazildi',
+      'sifreli token denetime yazildi'
     );
     assert.ok(!h.d.logs.join('\n').includes(TOKEN), 'token loga yazildi');
     const saklanan = h.d.cryptoSmart.integrationKey;
@@ -111,7 +111,7 @@ test('SA2b token bekleyen pakete inmez: createTicket alir, pending_launch_json t
     const t = h.d.smartTickets[0];
     assert.ok(
       !t.pending_launch_json.includes(TOKEN),
-      'cozulmus token pending_launch_json a yazildi',
+      'cozulmus token pending_launch_json a yazildi'
     );
     const paket = JSON.parse(t.pending_launch_json);
     assert.deepEqual(paket.overrides, {}, 'bekleyen pakette smartApproval kaldi');
@@ -145,18 +145,18 @@ test('SA2d Flow Key degisince eski token silinir; ayni flow ve kismi govde korur
     assert.equal(
       denetimDetay(h, 'crypto_hub_smart_config_save').integrationKeySet,
       true,
-      'ilk kayit',
+      'ilk kayit'
     );
     assert.equal(
       JSON.parse(
-        h.d.audits.filter((a) => a.action === 'crypto_hub_smart_config_save').at(-1).opts.detail,
+        h.d.audits.filter((a) => a.action === 'crypto_hub_smart_config_save').at(-1).opts.detail
       ).integrationKeyDegisti,
-      true,
+      true
     );
     await put(h, { flowKey: 'FLOW_IKI', integrationKey: TOKEN });
     assert.ok(
       h.d.cryptoSmart.integrationKey.startsWith('enc:v1:'),
-      'flow ile birlikte gelen token yazilmadi',
+      'flow ile birlikte gelen token yazilmadi'
     );
   }));
 
@@ -184,7 +184,7 @@ test('SA4 gecersiz desen bildirilir ve hicbir sey yazilmaz', () =>
     for (const [govde, alan] of [
       [{ flowKey: 'bosluk var' }, 'flowKey'],
       [{ integrationKey: 'sat\nir' }, 'integrationKey'],
-      [{ metadataFields: `A: ${'x'.repeat(20001)}` }, 'metadataFields'],
+      [{ metadataFields: `A: ${'x'.repeat(20001)}` }, 'metadataFields']
     ]) {
       const r = await put(h, { ...govde, enabled: false });
       assert.equal(r.status, 400, alan);
@@ -193,7 +193,7 @@ test('SA4 gecersiz desen bildirilir ve hicbir sey yazilmaz', () =>
     }
     assert.ok(
       !aksiyonlar(h).includes('crypto_hub_smart_kapatildi'),
-      'reddedilen kayit denetime kapatma yazdi',
+      'reddedilen kayit denetime kapatma yazdi'
     );
   }));
 
@@ -221,7 +221,7 @@ test('SA6 okuma hatasi "satir yok" degildir: 503, OpsX flow una DUSMEZ, yazmaz',
     for (const bozuk of [
       (d) => (d.cryptoSmartBozuk = true),
       (d) => (d.cryptoSmart = '{bozuk json'),
-      (d) => (d.cryptoSmart = '[1,2]'),
+      (d) => (d.cryptoSmart = '[1,2]')
     ]) {
       bozuk(h.d);
       await assert.rejects(h.SA.cryptoSmartCoz(tenantOf(T)));
@@ -255,7 +255,7 @@ test('SA7 dort hucreli blok tablosu + yalniz yorum sablon', () =>
       [{ flowKey: 'F', metadataFields: '' }, 'yarim'],
       [{ flowKey: '', metadataFields: SABLON }, 'yarim'],
       [{ flowKey: 'F', metadataFields: YORUM }, 'yarim'],
-      [{ flowKey: '', metadataFields: YORUM }, 'bos'],
+      [{ flowKey: '', metadataFields: YORUM }, 'bos']
     ];
     h.okumaVer();
     for (const [blok, beklenen] of hucre) {
@@ -279,11 +279,11 @@ test('SA7 dort hucreli blok tablosu + yalniz yorum sablon', () =>
     // Kendi flow'un yalniz yorum sablonu cryptoNodeMetadata'dan da gecmez.
     assert.throws(
       () => h.NODE.cryptoNodeMetadata(YORUM, {}, {}, {}, { kaynak: 'crypto' }),
-      /Crypto Hub Smart şablonu boş/,
+      /Crypto Hub Smart şablonu boş/
     );
     assert.throws(
       () => h.NODE.cryptoNodeMetadata(YORUM, {}, {}, {}, {}),
-      /OpsX OpenShift Smart şablonu boş/,
+      /OpsX OpenShift Smart şablonu boş/
     );
   }));
 
@@ -293,9 +293,11 @@ test('SA8 production kiracida enabled:false Smart yolunda kalir (resolver birimi
     const sayac = { kapali: 0, onay: 0 };
     for (const t of CRYPTO_TENANTS) {
       const k = await h.SA.cryptoSmartCoz(t);
-      if (t.production !== false)
+      if (t.production !== false) {
         assert.equal(k.mod, 'onay', `${t.key}: production kiracida Smart kapandi`);
-      else assert.equal(k.mod, 'kapali', `${t.key}: test kiracisinda ayar etkisiz`);
+      } else {
+        assert.equal(k.mod, 'kapali', `${t.key}: test kiracisinda ayar etkisiz`);
+      }
       sayac[k.mod] += 1;
     }
     assert.ok(sayac.onay > 0 && sayac.kapali > 0);
@@ -310,28 +312,28 @@ test('SA8 production kiracida enabled:false Smart yolunda kalir (resolver birimi
     assert.equal(
       K0({ production: undefined, key: 'x' }, kapali),
       false,
-      'production tanimsiz kiraci kapali sayildi',
+      'production tanimsiz kiraci kapali sayildi'
     );
     assert.equal(
       K0({ production: 0, key: 'x' }, kapali),
       false,
-      'production falsy kiraci kapali sayildi',
+      'production falsy kiraci kapali sayildi'
     );
     // Listede `production` yanlis yazilsa bile etiket kapiyi tutar.
     assert.equal(
       K0({ production: false, key: 'metaco_das_prod' }, kapali),
       false,
-      'prod anahtari gecti',
+      'prod anahtari gecti'
     );
     assert.equal(
       K0({ production: false, key: 'x', cluster: 'oiocpank3rdwyprod1' }, kapali),
       false,
-      'prod cluster gecti',
+      'prod cluster gecti'
     );
     assert.equal(
       K0({ production: false, key: 'x', env: 'prod' }, kapali),
       false,
-      'prod ortam gecti',
+      'prod ortam gecti'
     );
   }));
 
@@ -348,7 +350,7 @@ test('SA8b production kiraci acik benzetiminde enabled:false yine bilet acar, is
         'POST',
         '/node-change',
         K.nodecu,
-        GOVDE({ tenant: 'metaco_das_prod', onayMetni: G_EVM, ocoNumber: '22502813' }),
+        GOVDE({ tenant: 'metaco_das_prod', onayMetni: G_EVM, ocoNumber: '22502813' })
       );
       assert.equal(r.status, 200, JSON.stringify(r.body));
       assert.equal(r.body.pendingApproval, true);
@@ -375,11 +377,11 @@ test("SA9 OpsX'in enabled:false'u Crypto Hub'i acmaz; Crypto ayari yokken eski d
     assert.equal(
       h.d.smartCreated[0].integrationKey,
       'RFF',
-      'OpsX blogunda OpsX token i kullanilmadi',
+      'OpsX blogunda OpsX token i kullanilmadi'
     );
     assert.match(
       h.d.smartCreated[0].metadata.ACIKLAMA,
-      /OpsX OpenShift onay akışı ortak kullanılır/,
+      /OpsX OpenShift onay akışı ortak kullanılır/
     );
     assert.ok(h.d.sira.includes('sablon:55'), 'OpsX bloğunda OpsX template i okunmadi');
   }));
@@ -392,7 +394,7 @@ test('SA10 kendi blok: token Crypto nun, yoksa sistem token i (OpsX in degil); b
     h.d.sablonVarsayilan = { kaynak_isareti: 'ops' };
     await put(h, {
       flowKey: 'FLOW_CRYPTO',
-      metadataFields: `${SABLON}\nVAR: {{ extraVars.kaynak_isareti }}\nCL: {{ extraVars.oc_cluster }}`,
+      metadataFields: `${SABLON}\nVAR: {{ extraVars.kaynak_isareti }}\nCL: {{ extraVars.oc_cluster }}`
     });
     let r = await h.istek('POST', '/node-change', K.nodecu, GOVDE());
     assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -406,7 +408,7 @@ test('SA10 kendi blok: token Crypto nun, yoksa sistem token i (OpsX in degil); b
     assert.match(s.metadata.ACIKLAMA, /NODE DEĞİŞİKLİĞİ \(rollout\/restart değil\)/);
     assert.ok(
       h.d.sira.includes('sablon:77') && !h.d.sira.includes('sablon:55'),
-      'kendi blokta OpsX template i okundu',
+      'kendi blokta OpsX template i okundu'
     );
     // Kendi token: bilete cozulmus gider.
     await put(h, { integrationKey: TOKEN });
@@ -443,7 +445,7 @@ test('SA11 denetim: kaydet + kapatma/acma deltasi davranissal', () =>
     await put(h, { enabled: false });
     assert.deepEqual(denetimDetay(h, 'crypto_hub_smart_config_save').enabled, {
       onceki: true,
-      yeni: false,
+      yeni: false
     });
     assert.deepEqual(denetimDetay(h, 'crypto_hub_smart_kapatildi'), { onceki: true, yeni: false });
     assert.ok(!aksiyonlar(h).includes('crypto_hub_smart_acildi'));
@@ -452,7 +454,7 @@ test('SA11 denetim: kaydet + kapatma/acma deltasi davranissal', () =>
     assert.deepEqual(
       aksiyonlar(h),
       ['crypto_hub_smart_config_save'],
-      'enabled degismeden delta yazildi',
+      'enabled degismeden delta yazildi'
     );
     h.d.audits.length = 0;
     await put(h, { enabled: true });
@@ -509,7 +511,9 @@ test('SA13 /nodes smartMod + smartKaynak; ekran ozeti dort durum', () =>
     const envOnce = process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT;
     delete process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT;
     o = await ozet();
-    if (envOnce !== undefined) process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT = envOnce;
+    if (envOnce !== undefined) {
+      process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT = envOnce;
+    }
     h.d.opsxCfg.smart.openshift.flowKey = flow;
     assert.deepEqual([o.durum, o.kaynak], ['eksik', null]);
     h.d.cryptoSmart = { flowKey: 'F', metadataFields: '' };
@@ -553,7 +557,7 @@ test('SA14 kapi kaynagi: govdeden alan okunmaz, NODE_ENV kullanilmaz, admin atla
       production: false,
       smartMod: 'kapali',
       enabled: false,
-      onaysiz: true,
+      onaysiz: true
     });
     assert.equal(r.body.pendingApproval, true);
     assert.equal(h.d.ssLaunches.length, 0);
@@ -565,8 +569,11 @@ test('SA14 kapi kaynagi: govdeden alan okunmaz, NODE_ENV kullanilmaz, admin atla
       assert.equal((await h.SA.cryptoSmartCoz(tenantOf(T))).mod, 'kapali');
       assert.equal((await h.SA.cryptoSmartCoz(tenantOf('metaco_das_prod'))).mod, 'onay');
     } finally {
-      if (once === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = once;
+      if (once === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = once;
+      }
     }
   }));
 
@@ -575,7 +582,7 @@ const ps = (h, id) => h.d.rows.find((x) => x.id === id).plan_sha;
 const isBitir = (h, jobId, lines, status = 'successful') =>
   h.d.jobs.set(jobId, {
     status,
-    artifacts: { crypto_hub_ops_result: { tenant: T, action: 'node_change', lines } },
+    artifacts: { crypto_hub_ops_result: { tenant: T, action: 'node_change', lines } }
   });
 
 test('DY1 Smart kapali test kiracisi: is baslar, bilet yok, deger korunur, kilit tarama ile kapanir', () =>
@@ -601,7 +608,7 @@ test('DY1 Smart kapali test kiracisi: is baslar, bilet yok, deger korunur, kilit
     assert.deepEqual(l.detail, { ask_limit_on_launch: false });
     assert.ok(l.gizliler.includes(H.YENI.evm), 'hata metni temizligi icin deger gizlilere girmedi');
     const zarf = JSON.parse(
-      Buffer.from(l.extraVars.crypto_hub_node_yeni_b64, 'base64').toString('utf8'),
+      Buffer.from(l.extraVars.crypto_hub_node_yeni_b64, 'base64').toString('utf8')
     );
     assert.equal(zarf.degerler.rpc, H.YENI.evm, 'isin extra_vars i gercek degeri tasimiyor');
     assert.equal(l.extraVars.crypto_hub_node_talep, b.talepId);
@@ -661,7 +668,7 @@ test('DY1b denetim AWX baslatmadan once yazilir; satir once sahiplenilir', () =>
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.ok(
       launchAnindaDenetim.includes('crypto_hub_node_onaysiz_calisti'),
-      'denetim AWX ten sonra',
+      'denetim AWX ten sonra'
     );
     assert.ok(!launchAnindaDenetim.includes('crypto_hub_node_change_talep'));
     assert.equal(launchAnindaDurum, 'CALISIYOR');
@@ -685,7 +692,7 @@ test('DY2 job yok: 90 dk TAKILDI; sinir icinde acik; AWX okunamazsa sinirda kapa
         kapandi_at: null,
         username: 'u',
         plan_sha: 'a',
-        ...o,
+        ...o
       };
       h.d.rows.push(r);
       return r;
@@ -718,7 +725,7 @@ test('DY3 CAS kaybi baslatmaz; tarama satiri kapattiysa is baslamaz', () =>
     assert.equal(h.d.ssLaunches.length, 0, 'CAS kaybinda is baslatildi');
     assert.ok(
       !aksiyonlar(h).includes('crypto_hub_node_onaysiz_calisti'),
-      'baslamayan is onaysiz calisti yazildi',
+      'baslamayan is onaysiz calisti yazildi'
     );
     h.d.casKayip = false;
     // Gercek yaris: preflight sirasinda tarama satiri kapatir, CAS durum kosuluna takilir.
@@ -738,7 +745,7 @@ test('DY3b CAS yarisi: kanca ile sahiplenme arasinda satir degisirse is baslamaz
     dogrudanAc(h);
     for (const [ad, degisim] of [
       ['durum', { durum: 'BEKLIYOR' }],
-      ['kapandi_at', { kapandi_at: new Date() }],
+      ['kapandi_at', { kapandi_at: new Date() }]
     ]) {
       h.d.rows.length = 0;
       h.d.casOncesi = () => Object.assign(h.d.rows[0], degisim);
@@ -775,7 +782,9 @@ test('DY1d Smart akisi hic tanimli degilken: kapali modda is baslar, onizleme 50
       assert.equal(r.body.onaysiz, true);
       assert.equal(h.d.ssLaunches.length, 1);
     } finally {
-      if (envOnce !== undefined) process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT = envOnce;
+      if (envOnce !== undefined) {
+        process.env.OPSX_SMART_FLOW_KEY_OPENSHIFT = envOnce;
+      }
     }
   }));
 
@@ -790,11 +799,11 @@ test('DY4 belirsiz launch hatasi satiri acik birakir; kesin hata kapatir', () =>
       Object.assign(new Error('yutuldu'), {
         status: 409,
         code: 'awx_prompt_on_launch_disabled',
-        iptalEdildi: false,
+        iptalEdildi: false
       }),
       Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
       Object.assign(new Error('connect ETIMEDOUT'), { code: 'ETIMEDOUT' }),
-      Object.assign(new Error('AWX yanıtı JSON değil (502): <html>'), { httpStatus: 502 }),
+      Object.assign(new Error('AWX yanıtı JSON değil (502): <html>'), { httpStatus: 502 })
     ];
     for (const e of belirsizler) {
       h.d.rows.length = 0;
@@ -812,21 +821,21 @@ test('DY4 belirsiz launch hatasi satiri acik birakir; kesin hata kapatir', () =>
       Object.assign(new Error(`AWX HTTP 400: gecersiz ${H.YENI.evm}`), { status: 400 }),
       Object.assign(new Error('AWX sunucusu bulunamadı.'), {
         status: 404,
-        code: 'awx_server_missing',
+        code: 'awx_server_missing'
       }),
       Object.assign(new Error('yutuldu'), {
         status: 409,
         code: 'awx_prompt_on_launch_disabled',
-        iptalEdildi: true,
+        iptalEdildi: true
       }),
       Object.assign(new Error('AWX başlatıcısı hazır değil.'), {
         status: 503,
-        code: 'ss_launch_hazir_degil',
+        code: 'ss_launch_hazir_degil'
       }),
       Object.assign(new Error('connect ECONNREFUSED 10.0.0.1:443'), { code: 'ECONNREFUSED' }),
       Object.assign(new Error('getaddrinfo ENOTFOUND awx'), { code: 'ENOTFOUND' }),
       Object.assign(new Error('AWX yanıtı JSON değil (403): <html>'), { httpStatus: 403 }),
-      Object.assign(new Error('OAuth2 yaniti: {"sir":"x"}'), { postOncesi: true }),
+      Object.assign(new Error('OAuth2 yaniti: {"sir":"x"}'), { postOncesi: true })
     ];
     for (const e of kesinler) {
       h.d.rows.length = 0;
@@ -835,14 +844,16 @@ test('DY4 belirsiz launch hatasi satiri acik birakir; kesin hata kapatir', () =>
       assert.equal(r.status, 409, `${e.message}: ${JSON.stringify(r.body)}`);
       assert.equal(r.body.blocked, 'crypto_node_dogrudan_hata');
       assert.ok(!r.body.message.includes(SIR), 'hata metni degeri tasidi');
-      if (e.postOncesi)
+      if (e.postOncesi) {
         assert.ok(!/OAuth2|sir/.test(r.body.message), 'token ucu yaniti kullaniciya gitti');
+      }
       const row = h.d.rows[0];
-      if (e.postOncesi)
+      if (e.postOncesi) {
         assert.ok(
           !String(row.sonuc_json).includes('OAuth2'),
-          'token ucu yaniti sonuc_json a yazildi',
+          'token ucu yaniti sonuc_json a yazildi'
         );
+      }
       assert.equal(row.durum, 'HATA');
       assert.equal(row.sonuc_kod, 'DOGRUDAN_HATA');
       assert.ok(row.kapandi_at);
@@ -896,7 +907,7 @@ test('DY6 /kapat ticket siz CALISIYOR icin dogru metin; kilit acilmaz', () =>
     assert.equal(r.status, 424);
     const row = h.d.rows[0];
     const k = await h.istek('POST', `/node-change/${row.id}/kapat`, K.admin, {
-      gerekce: 'Takili gorunuyor, kilit acilsin lutfen',
+      gerekce: 'Takili gorunuyor, kilit acilsin lutfen'
     });
     assert.equal(k.status, 409);
     assert.match(k.body.message, /Smart onayı olmadan başlatıldı/);
@@ -933,7 +944,7 @@ test('DY8 ACILIYOR 10 dk: onaysiz satir bilet aramaz, Smart metni yazmaz', () =>
         kapandi_at: null,
         username: 'u',
         created_at: eski,
-        ...o,
+        ...o
       };
       h.d.rows.push(r);
       return r;
@@ -947,7 +958,7 @@ test('DY8 ACILIYOR 10 dk: onaysiz satir bilet aramaz, Smart metni yazmaz', () =>
     assert.equal(
       h.d.logs.filter((s) => /smart_tickets WHERE pending_launch_json/.test(s)).length,
       1,
-      'onaysiz satir icin bilet arandi',
+      'onaysiz satir icin bilet arandi'
     );
   }));
 
@@ -965,8 +976,11 @@ test('DY9 /ops node_change i Smart kapali iken de tanimaz; sifreleme kapisi dogr
       assert.equal(t.status, 503);
       assert.equal(t.body.blocked, 'node_sifreleme_yok');
     } finally {
-      if (once.env === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = once.env;
+      if (once.env === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = once.env;
+      }
       process.env.ENV_OVERRIDES_ENCRYPTION_KEY = once.key;
     }
     assert.equal(h.d.ssLaunches.length, 0);
@@ -983,30 +997,35 @@ test('DY10 Ankara/Istanbul onerisi test kiracisinda yok; dogrudan yanit dis alan
       'ok',
       'onaysiz',
       'pendingApproval',
-      'talepId',
+      'talepId'
     ]);
   }));
 
 test('DY11 kesinRet tablosu', () =>
   ile(async (h) => {
     const k = h.NODE.kesinRet;
-    for (const st of [400, 401, 403, 404, 409, 429])
+    for (const st of [400, 401, 403, 404, 409, 429]) {
       assert.equal(k({ status: st }), true, String(st));
-    for (const st of [408, 500, 502, 503, 504, undefined, 200])
+    }
+    for (const st of [408, 500, 502, 503, 504, undefined, 200]) {
       assert.equal(k({ status: st }), false, String(st));
+    }
     assert.equal(k(null), false);
     assert.equal(k({ code: 'ss_launch_hazir_degil', status: 503 }), true);
     assert.equal(
       k({ code: 'awx_prompt_on_launch_disabled', status: 409, iptalEdildi: false }),
-      false,
+      false
     );
     assert.equal(
       k({ code: 'awx_prompt_on_launch_disabled', status: 409, iptalEdildi: true }),
-      true,
+      true
     );
-    for (const c of ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH'])
+    for (const c of ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']) {
       assert.equal(k({ code: c }), true, c);
-    for (const c of ['ECONNRESET', 'ETIMEDOUT', 'EPIPE']) assert.equal(k({ code: c }), false, c);
+    }
+    for (const c of ['ECONNRESET', 'ETIMEDOUT', 'EPIPE']) {
+      assert.equal(k({ code: c }), false, c);
+    }
     assert.equal(k({ httpStatus: 403 }), true);
     assert.equal(k({ httpStatus: 408 }), false);
     assert.equal(k({ httpStatus: 502 }), false);
@@ -1019,13 +1038,13 @@ test('DY11b runner is baslamadi bilgisini kaybetmez: token hatasi postOncesi, JS
   assert.match(
     launch.slice(0, launch.indexOf('KIM TETIKLEDI')),
     /getTokenForServer\(server\)\.catch\(\(e\) => \{\s*throw Object\.assign\(e, \{ postOncesi: true \}\);/,
-    'launch oncesi token hatasi isaretlenmiyor',
+    'launch oncesi token hatasi isaretlenmiyor'
   );
   const istek = r.slice(r.indexOf('function awxRequestToServer('), r.indexOf('// Kirpma sonrasi'));
   assert.match(
     istek,
     /AWX yanıtı JSON değil[^\n]*\n\s*\),\n\s*\{ httpStatus: res\.statusCode \}/,
-    'JSON olmayan yanit kodu kayboldu',
+    'JSON olmayan yanit kodu kayboldu'
   );
 });
 
@@ -1067,7 +1086,7 @@ test('DY14 yutma korumasi isi iptal edemedi: job baglanir, metin dogru, sonuc ok
       status: 409,
       code: 'awx_prompt_on_launch_disabled',
       jobId: 4242,
-      iptalEdildi: false,
+      iptalEdildi: false
     });
     const r = await h.istek('POST', '/node-change', K.nodecu, DG());
     assert.equal(r.status, 424, JSON.stringify(r.body));
@@ -1092,6 +1111,6 @@ test('DY12 kopru runner baslatilmadan fail-closed (gercek runner)', async () => 
   const { performSsLaunchOnServer } = require('../../ansible/runner.cjs');
   await assert.rejects(
     performSsLaunchOnServer(1, 77, {}),
-    (e) => e.code === 'ss_launch_hazir_degil' && e.status === 503,
+    (e) => e.code === 'ss_launch_hazir_degil' && e.status === 503
   );
 });

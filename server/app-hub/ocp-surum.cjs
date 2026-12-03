@@ -64,28 +64,46 @@ function anaImajEtiketi(nesneler, ns, app) {
     etiket,
     imaj,
     imajlar,
-    etiketler,
+    etiketler
   });
-  if (etiketler.length > 1) return sonuc('surum-farkli', null);
+  if (etiketler.length > 1) {
+    return sonuc('surum-farkli', null);
+  }
   const eslesen = eslesenler[0];
-  if (!eslesen) return sonuc('imaj-yolu-farkli', imajlar.length ? null : 'imaj-yok');
+  if (!eslesen) {
+    return sonuc('imaj-yolu-farkli', imajlar.length ? null : 'imaj-yok');
+  }
   const p = imajCoz(eslesen);
-  if (p.digest) return sonuc('etiketsiz', 'digest', eslesen);
-  if (!p.etiket) return sonuc('etiketsiz', 'etiket-yok', eslesen);
-  if (!ETIKET_RE.test(p.etiket)) return sonuc('etiketsiz', 'bicim', eslesen);
+  if (p.digest) {
+    return sonuc('etiketsiz', 'digest', eslesen);
+  }
+  if (!p.etiket) {
+    return sonuc('etiketsiz', 'etiket-yok', eslesen);
+  }
+  if (!ETIKET_RE.test(p.etiket)) {
+    return sonuc('etiketsiz', 'bicim', eslesen);
+  }
   return sonuc(null, null, eslesen, p.etiket);
 }
 
 /** Cluster okumasinin durumu (Ozet hukmu; 'ok' disindaki her kod olculemedi sebebidir). */
 function okumaDurumu(e) {
-  if (!e.kod) return 'ok';
-  if (e.kod === 'surum-farkli') return 'cok-etiket';
-  if (e.kod === 'imaj-yolu-farkli') return e.alt === 'imaj-yok' ? 'imaj-yok' : 'imaj-yolu-farkli';
+  if (!e.kod) {
+    return 'ok';
+  }
+  if (e.kod === 'surum-farkli') {
+    return 'cok-etiket';
+  }
+  if (e.kod === 'imaj-yolu-farkli') {
+    return e.alt === 'imaj-yok' ? 'imaj-yok' : 'imaj-yolu-farkli';
+  }
   return e.alt === 'digest' ? 'digest' : 'etiketsiz';
 }
 
 function isoMu(d) {
-  if (!d) return null;
+  if (!d) {
+    return null;
+  }
   const t = d instanceof Date ? d.getTime() : Date.parse(String(d));
   return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
@@ -107,12 +125,19 @@ function ozetle(satirlar, s = {}) {
   const gruplar = new Map();
   for (const r of satirlar || []) {
     const k = grupAnahtari(r);
-    if (!gruplar.has(k)) gruplar.set(k, { r, nesneler: new Map() });
-    if (r.n_sira == null) continue;
+    if (!gruplar.has(k)) {
+      gruplar.set(k, { r, nesneler: new Map() });
+    }
+    if (r.n_sira == null) {
+      continue;
+    }
     const g = gruplar.get(k);
-    if (!g.nesneler.has(r.n_sira))
+    if (!g.nesneler.has(r.n_sira)) {
       g.nesneler.set(r.n_sira, { istenen: r.n_istenen ?? null, c: [] });
-    if (r.c_sira != null) g.nesneler.get(r.n_sira).c.push([r.c_sira, r.imaj ?? null]);
+    }
+    if (r.c_sira != null) {
+      g.nesneler.get(r.n_sira).c.push([r.c_sira, r.imaj ?? null]);
+    }
   }
   const uygulamalar = new Map();
   for (const { r, nesneler } of gruplar.values()) {
@@ -120,35 +145,36 @@ function ozetle(satirlar, s = {}) {
       .sort((a, b) => a[0] - b[0])
       .map(([, n]) => ({
         istenen: n.istenen,
-        containerlar: [...n.c].sort((a, b) => a[0] - b[0]).map(([, imaj]) => ({ imaj })),
+        containerlar: [...n.c].sort((a, b) => a[0] - b[0]).map(([, imaj]) => ({ imaj }))
       }));
     const alinma = isoMu(r.alinma);
     const temel = {
       cluster: r.cluster,
       alinma,
-      bayat: alinma ? simdi - Date.parse(alinma) > bayatMs : true,
+      bayat: alinma ? simdi - Date.parse(alinma) > bayatMs : true
     };
     let okuma;
-    if (Number(r.gecerli) !== 1)
+    if (Number(r.gecerli) !== 1) {
       okuma = { ...temel, etiket: null, imaj: null, durum: 'json-bozuk' };
-    else {
+    } else {
       const e = anaImajEtiketi(liste, r.namespace, r.uygulama);
       okuma = { ...temel, etiket: e.etiket, imaj: e.imaj, durum: okumaDurumu(e) };
     }
     const k = `${L(r.namespace)}|${L(r.uygulama)}`;
-    if (!uygulamalar.has(k))
+    if (!uygulamalar.has(k)) {
       uygulamalar.set(k, { namespace: r.namespace, uygulama: r.uygulama, clusterlar: [] });
+    }
     uygulamalar.get(k).clusterlar.push(okuma);
   }
   return [...uygulamalar.values()]
     .map((u) => ({
       ...u,
-      clusterlar: u.clusterlar.sort((a, b) => varsayilanSira(L(a.cluster), L(b.cluster))),
+      clusterlar: u.clusterlar.sort((a, b) => varsayilanSira(L(a.cluster), L(b.cluster)))
     }))
     .sort(
       (a, b) =>
         varsayilanSira(L(a.namespace), L(b.namespace)) ||
-        varsayilanSira(L(a.uygulama), L(b.uygulama)),
+        varsayilanSira(L(a.uygulama), L(b.uygulama))
     );
 }
 
@@ -158,11 +184,15 @@ function ozetle(satirlar, s = {}) {
  */
 function kirp(satirlar) {
   const liste = satirlar || [];
-  if (liste.length <= SATIR_TAVANI) return { satirlar: liste, kesildi: false };
+  if (liste.length <= SATIR_TAVANI) {
+    return { satirlar: liste, kesildi: false };
+  }
   const kalan = liste.slice(0, SATIR_TAVANI);
   const son = grupAnahtari(kalan.at(-1));
   let i = kalan.length;
-  while (i > 0 && grupAnahtari(kalan[i - 1]) === son) i -= 1;
+  while (i > 0 && grupAnahtari(kalan[i - 1]) === son) {
+    i -= 1;
+  }
   return { satirlar: kalan.slice(0, i), kesildi: true };
 }
 
@@ -171,10 +201,13 @@ function kirp(satirlar) {
  * cluster listesi yoksa "etiket yok" diye sessizce okunmaz (cagiran okunamadi yazar).
  */
 function clusterSuzgeci(v) {
-  if (!Array.isArray(v)) throw new TypeError('OCP sürüm cluster süzgeci liste olmalı');
+  if (!Array.isArray(v)) {
+    throw new TypeError('OCP sürüm cluster süzgeci liste olmalı');
+  }
   const liste = [...new Set(v.map(L).filter((c) => CLUSTER_RE.test(c)))].sort(varsayilanSira);
-  if (!liste.length)
+  if (!liste.length) {
     throw new Error('OCP PROD cluster listesi boş (kurum ayarı ocp.ortamKumeleri.ark.prod)');
+  }
   return liste;
 }
 
@@ -196,7 +229,7 @@ async function oku(filtre, bag = {}) {
     db.query(sql, clusters),
     require('./filo.cjs')
       .sonKosuDurumu()
-      .catch(() => null),
+      .catch(() => null)
   ]);
   const aralikDk = bag.aralikDk ?? require('./filo-poller.cjs').ayar().aralikDk;
   const { satirlar, kesildi } = kirp(rows);
@@ -207,7 +240,7 @@ async function oku(filtre, bag = {}) {
       : null,
     clusterSuzgeci: clusters,
     aralikDk,
-    uygulamalar: ozetle(satirlar, { simdi: filtre.simdi, aralikDk }),
+    uygulamalar: ozetle(satirlar, { simdi: filtre.simdi, aralikDk })
   };
 }
 
@@ -215,5 +248,5 @@ module.exports = {
   oku,
   ozetle,
   anaImajEtiketi,
-  _ic: { SQL, SATIR_TAVANI, kirp, clusterSuzgeci },
+  _ic: { SQL, SATIR_TAVANI, kirp, clusterSuzgeci }
 };

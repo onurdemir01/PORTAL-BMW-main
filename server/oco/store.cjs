@@ -13,13 +13,17 @@ const db = require('../db/index.cjs');
 
 /** Grup dizisini JSON'a cevirir; bilgi yoksa `null` (bos dizi DEGIL). */
 function gruplariYaz(groups) {
-  if (!Array.isArray(groups)) return null;
+  if (!Array.isArray(groups)) {
+    return null;
+  }
   return JSON.stringify(groups.map((g) => String(g)).filter(Boolean));
 }
 
 /** Iki grup kumesi kesisiyor mu — harf duyarsiz. */
 function gruplarKesisiyor(a, b) {
-  if (!Array.isArray(a) || !Array.isArray(b) || !a.length || !b.length) return false;
+  if (!Array.isArray(a) || !Array.isArray(b) || !a.length || !b.length) {
+    return false;
+  }
   const kume = new Set(b.map((g) => String(g).trim().toLowerCase()).filter(Boolean));
   return a.some((g) => kume.has(String(g).trim().toLowerCase()));
 }
@@ -43,7 +47,9 @@ function rowToRec(r) {
     // KARISTIRILMAZ: "grubu yok" ile "bilmiyoruz" ayri sorulardir ve
     // gorunurlukte farkli ele alinir (bkz. listForUser).
     ownerGroups: (() => {
-      if (r.owner_groups === null || r.owner_groups === undefined) return null;
+      if (r.owner_groups === null || r.owner_groups === undefined) {
+        return null;
+      }
       try {
         const v = JSON.parse(r.owner_groups);
         return Array.isArray(v) ? v : null;
@@ -56,7 +62,7 @@ function rowToRec(r) {
     errorMessage: r.error_message,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
-    resolvedAt: r.resolved_at,
+    resolvedAt: r.resolved_at
   };
 }
 
@@ -69,7 +75,7 @@ async function create({
   runAt,
   windowEnd,
   pendingLaunch,
-  ownerGroups,
+  ownerGroups
 }) {
   const { rows } = await db.query(
     `INSERT INTO oco_scheduled_launches
@@ -85,8 +91,8 @@ async function create({
       runAt,
       windowEnd,
       JSON.stringify(pendingLaunch),
-      gruplariYaz(ownerGroups),
-    ],
+      gruplariYaz(ownerGroups)
+    ]
   );
   return rowToRec(rows[0]);
 }
@@ -104,7 +110,7 @@ async function createAwxScheduled({
   windowEnd,
   awxScheduleId,
   pendingLaunch,
-  ownerGroups,
+  ownerGroups
 }) {
   const { rows } = await db.query(
     `INSERT INTO oco_scheduled_launches
@@ -121,8 +127,8 @@ async function createAwxScheduled({
       windowEnd,
       awxScheduleId,
       JSON.stringify(pendingLaunch),
-      gruplariYaz(ownerGroups),
-    ],
+      gruplariYaz(ownerGroups)
+    ]
   );
   return rowToRec(rows[0]);
 }
@@ -143,7 +149,7 @@ async function listAll({ limit = 100, offset = 0, status = '', username = '', q 
   if (q) {
     params.push(`%${q}%`);
     where.push(
-      `(oco_number LIKE $${params.length} OR oco_subject LIKE $${params.length} OR pending_launch_json LIKE $${params.length})`,
+      `(oco_number LIKE $${params.length} OR oco_subject LIKE $${params.length} OR pending_launch_json LIKE $${params.length})`
     );
   }
   const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
@@ -151,7 +157,7 @@ async function listAll({ limit = 100, offset = 0, status = '', username = '', q 
     `SELECT * FROM oco_scheduled_launches ${w}
       ORDER BY id DESC
       OFFSET ${Number(offset) || 0} ROWS FETCH NEXT ${Number(limit) || 100} ROWS ONLY`,
-    params,
+    params
   );
   const cnt = await db.query(`SELECT COUNT(*) AS n FROM oco_scheduled_launches ${w}`, params);
   return { items: rows.map(rowToRec), total: Number(cnt.rows[0]?.n || 0) };
@@ -167,7 +173,7 @@ async function get(id) {
 // saat kaynagina (uygulama) bagli kalmak, tetiklemeyi ONGORULEBILIR kilar.
 async function listScheduled() {
   const { rows } = await db.query(
-    `SELECT * FROM oco_scheduled_launches WHERE status = 'SCHEDULED'`,
+    `SELECT * FROM oco_scheduled_launches WHERE status = 'SCHEDULED'`
   );
   return rows.map(rowToRec);
 }
@@ -176,7 +182,7 @@ async function listByUsername(username, limit = 50) {
   const { rows } = await db.query(
     `SELECT TOP (${Number(limit) || 50}) * FROM oco_scheduled_launches
       WHERE username = $1 ORDER BY id DESC`,
-    [username],
+    [username]
   );
   return rows.map(rowToRec);
 }
@@ -195,7 +201,7 @@ async function listByUsername(username, limit = 50) {
 async function listForUser({ username, groups, limit = 100 } = {}) {
   const tavan = Math.min(Number(limit) || 100, 500);
   const { rows } = await db.query(
-    `SELECT TOP (${tavan + 1}) * FROM oco_scheduled_launches ORDER BY id DESC`,
+    `SELECT TOP (${tavan + 1}) * FROM oco_scheduled_launches ORDER BY id DESC`
   );
   const me = String(username || '')
     .trim()
@@ -206,8 +212,9 @@ async function listForUser({ username, groups, limit = 100 } = {}) {
       String(rec.username || '')
         .trim()
         .toLowerCase() === me
-    )
+    ) {
       return true;
+    }
     // `ownerGroups === null` (eski kayit): grup bilgisi YOK, bu yuzden grup
     // uzerinden gorunur SAYILMAZ. "Bilmiyoruz"u "senin grubun" saymak,
     // baskasinin kesinti kaydini gostermek olurdu.
@@ -222,8 +229,12 @@ async function listForUser({ username, groups, limit = 100 } = {}) {
  * Admin her seyi; digerleri KENDI ya da GRUBUNUN kaydini.
  */
 function canManage(rec, { username, groups, role }) {
-  if (!rec) return false;
-  if (role === 'Admin') return true;
+  if (!rec) {
+    return false;
+  }
+  if (role === 'Admin') {
+    return true;
+  }
   const me = String(username || '')
     .trim()
     .toLowerCase();
@@ -231,8 +242,9 @@ function canManage(rec, { username, groups, role }) {
     String(rec.username || '')
       .trim()
       .toLowerCase() === me
-  )
+  ) {
     return true;
+  }
   return gruplarKesisiyor(rec.ownerGroups, Array.isArray(groups) ? groups : []);
 }
 
@@ -254,7 +266,7 @@ async function update(id, { ocoNumber, ocoSubject, runAt, windowEnd }) {
             updated_at = GETUTCDATE()
       OUTPUT INSERTED.*
       WHERE id = $1 AND status = 'SCHEDULED'`,
-    [id, ocoNumber ?? null, ocoSubject ?? null, runAt ?? null, windowEnd ?? null],
+    [id, ocoNumber ?? null, ocoSubject ?? null, runAt ?? null, windowEnd ?? null]
   );
   return rows[0] ? rowToRec(rows[0]) : null;
 }
@@ -271,7 +283,7 @@ async function cancelBy(id, { cancelledBy, note }) {
             updated_at = GETUTCDATE(), resolved_at = GETUTCDATE()
       OUTPUT INSERTED.*
       WHERE id = $1 AND status IN ('SCHEDULED', 'AWX_SCHEDULED', 'PENDING_APPROVAL')`,
-    [id, cancelledBy || null, String(note || '').slice(0, 1000) || null],
+    [id, cancelledBy || null, String(note || '').slice(0, 1000) || null]
   );
   return rows[0] ? rowToRec(rows[0]) : null;
 }
@@ -292,7 +304,7 @@ async function claimForLaunch(id) {
         SET status = 'LAUNCHING', updated_at = GETUTCDATE()
       OUTPUT INSERTED.*
       WHERE id = $1 AND status = 'SCHEDULED'`,
-    [id],
+    [id]
   );
   return rows[0] ? rowToRec(rows[0]) : null;
 }
@@ -305,7 +317,7 @@ async function markLaunched(id, awxJobId) {
         SET status = 'LAUNCHED', awx_job_id = $2, updated_at = GETUTCDATE(), resolved_at = GETUTCDATE()
       OUTPUT INSERTED.id
       WHERE id = $1 AND status = 'LAUNCHING'`,
-    [id, awxJobId],
+    [id, awxJobId]
   );
   return rows.length > 0;
 }
@@ -325,8 +337,8 @@ async function markPendingApproval(id, { smartTicketId, externalTicketId }) {
     [
       id,
       smartTicketId ?? null,
-      `Kesinti saati geldi; Smart onay talebi acildi (#${externalTicketId || '?'}). Is, onay gelince tetiklenecek.`,
-    ],
+      `Kesinti saati geldi; Smart onay talebi acildi (#${externalTicketId || '?'}). Is, onay gelince tetiklenecek.`
+    ]
   );
   return rows.length > 0;
 }
@@ -353,7 +365,7 @@ async function markAwxScheduledAfterApproval(id, { awxScheduleId, runAt }) {
         SET status = 'AWX_SCHEDULED', awx_schedule_id = $2, run_at = $3, updated_at = GETUTCDATE()
       OUTPUT INSERTED.id
       WHERE id = $1 AND status = 'PENDING_APPROVAL'`,
-    [id, awxScheduleId || null, runAt instanceof Date ? runAt : new Date(runAt)],
+    [id, awxScheduleId || null, runAt instanceof Date ? runAt : new Date(runAt)]
   );
   return rows.length > 0;
 }
@@ -365,7 +377,7 @@ async function markApprovedLaunched(id, awxJobId) {
             updated_at = GETUTCDATE(), resolved_at = GETUTCDATE()
       OUTPUT INSERTED.id
       WHERE id = $1 AND status = 'PENDING_APPROVAL'`,
-    [id, awxJobId ?? null],
+    [id, awxJobId ?? null]
   );
   return rows.length > 0;
 }
@@ -379,7 +391,7 @@ async function markApprovalResolved(id, { status, message }) {
             updated_at = GETUTCDATE(), resolved_at = GETUTCDATE()
       OUTPUT INSERTED.id
       WHERE id = $1 AND status = 'PENDING_APPROVAL'`,
-    [id, status, String(message || '').slice(0, 4000) || null],
+    [id, status, String(message || '').slice(0, 4000) || null]
   );
   return rows.length > 0;
 }
@@ -390,13 +402,18 @@ async function markApprovalResolved(id, { status, message }) {
 // status 'LAUNCHED' (awxJobId) ya da 'AWX_SCHEDULED' (awxScheduleId + yeni OCO numarasi / pencere).
 async function markRetriggered(
   id,
-  { status, awxJobId, awxScheduleId, ocoNumber, runAt, windowEnd, message },
+  { status, awxJobId, awxScheduleId, ocoNumber, runAt, windowEnd, message }
 ) {
-  if (status !== 'LAUNCHED' && status !== 'AWX_SCHEDULED')
+  if (status !== 'LAUNCHED' && status !== 'AWX_SCHEDULED') {
     throw new Error(`markRetriggered: gecersiz durum ${status}`);
+  }
   const t = (d) => {
-    if (d == null) return null;
-    if (d instanceof Date) return d;
+    if (d == null) {
+      return null;
+    }
+    if (d instanceof Date) {
+      return d;
+    }
     return new Date(d);
   };
   const { rows } = await db.query(
@@ -415,8 +432,8 @@ async function markRetriggered(
       ocoNumber || null,
       t(runAt),
       t(windowEnd),
-      String(message || '').slice(0, 4000) || null,
-    ],
+      String(message || '').slice(0, 4000) || null
+    ]
   );
   return rows.length > 0;
 }
@@ -429,7 +446,7 @@ async function markFailed(id, message) {
         SET status = 'FAILED', error_message = $2, updated_at = GETUTCDATE(), resolved_at = GETUTCDATE()
       OUTPUT INSERTED.id
       WHERE id = $1 AND status IN ('SCHEDULED', 'LAUNCHING', 'PENDING_APPROVAL')`,
-    [id, String(message || '').slice(0, 4000)],
+    [id, String(message || '').slice(0, 4000)]
   );
   return rows.length > 0;
 }
@@ -442,7 +459,7 @@ async function markExpired(id) {
         SET status = 'EXPIRED', updated_at = GETUTCDATE(), resolved_at = GETUTCDATE(),
             error_message = N'OCO kesinti penceresi tetikleme yapılmadan kapandı.'
       WHERE id = $1 AND status = 'SCHEDULED'`,
-    [id],
+    [id]
   );
 }
 
@@ -452,7 +469,7 @@ async function cancel(id, username) {
         SET status = 'CANCELLED', updated_at = GETUTCDATE(), resolved_at = GETUTCDATE()
       OUTPUT INSERTED.*
       WHERE id = $1 AND status IN ('SCHEDULED', 'PENDING_APPROVAL') AND username = $2`,
-    [id, username],
+    [id, username]
   );
   return rows[0] ? rowToRec(rows[0]) : null;
 }
@@ -468,7 +485,7 @@ async function adminCancel(id, { cancelledBy, note }) {
             updated_at = GETUTCDATE(), resolved_at = GETUTCDATE()
       OUTPUT INSERTED.*
       WHERE id = $1 AND status IN ('SCHEDULED', 'AWX_SCHEDULED', 'LAUNCHING', 'PENDING_APPROVAL', 'LAUNCHED')`,
-    [id, cancelledBy || null, String(note || '').slice(0, 1000) || null],
+    [id, cancelledBy || null, String(note || '').slice(0, 1000) || null]
   );
   return rows[0] ? rowToRec(rows[0]) : null;
 }
@@ -492,8 +509,8 @@ async function markPendingApprovalAtRequest(id, { smartTicketId, externalTicketI
     [
       id,
       smartTicketId ?? null,
-      `Smart onay talebi talep aninda acildi (#${externalTicketId || '?'}). Onay gelince is kesinti penceresine zamanlanir.`,
-    ],
+      `Smart onay talebi talep aninda acildi (#${externalTicketId || '?'}). Onay gelince is kesinti penceresine zamanlanir.`
+    ]
   );
   return rows.length > 0;
 }
@@ -515,7 +532,7 @@ const BILET_KAYIT = Object.freeze({
   CANCELLED: 'CANCELLED',
   TIMEOUT: 'FAILED',
   FAILED: 'FAILED',
-  ERROR: 'FAILED',
+  ERROR: 'FAILED'
 });
 async function adoptTicket(id, ticket) {
   const st = BILET_KAYIT[String(ticket?.status || '').toUpperCase()] || 'PENDING_APPROVAL';
@@ -532,8 +549,8 @@ async function adoptTicket(id, ticket) {
       ticket?.awxScheduleId ?? null,
       ticket?.awxJobId ?? null,
       `Bu kaydin Smart bileti talep aninda acilmisti (#${ticket?.externalTicketId || '?'}, ${ticket?.status || '?'}); ` +
-        'Portal zamanlayicisi ikinci bilet ACMADI, kayit bilete esitlendi.',
-    ],
+        'Portal zamanlayicisi ikinci bilet ACMADI, kayit bilete esitlendi.'
+    ]
   );
   return rows.length > 0 ? st : null;
 }
@@ -563,5 +580,5 @@ module.exports = {
   markFailed,
   markExpired,
   cancel,
-  adminCancel,
+  adminCancel
 };

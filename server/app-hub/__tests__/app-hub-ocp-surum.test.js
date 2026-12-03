@@ -28,9 +28,11 @@ const dbDurum = { sorgular: [], satirlar: [] };
 sahte(require.resolve('../../db/index.cjs'), {
   query: async (sql, p = []) => {
     dbDurum.sorgular.push({ sql: String(sql), p });
-    if (String(sql).includes('FROM app_hub_ocp_filo f')) return { rows: dbDurum.satirlar };
+    if (String(sql).includes('FROM app_hub_ocp_filo f')) {
+      return { rows: dbDurum.satirlar };
+    }
     return { rows: [] };
-  },
+  }
 });
 
 const V = require('../ocp-surum.cjs');
@@ -50,7 +52,7 @@ const satir = (o = {}) => ({
   n_istenen: 2,
   c_sira: 0,
   imaj: `${REG}/kart-prod/kart-ui:1.0.0-1-prod`,
-  ...o,
+  ...o
 });
 const tekOkuma = (satirlar, s = {}) =>
   V.ozetle(satirlar, { simdi: SIMDI, aralikDk: 60, ...s })[0].clusterlar[0];
@@ -69,7 +71,7 @@ test('OS1 SQL: TOP N+1 + ORDER BY, OUTER APPLY, tam JSON secilmez, ISJSON, param
   dbDurum.satirlar = [];
   await V.oku(
     { clusters: ['Ark-Prod-B', 'ark-prod-a', 'ark-prod-a'], simdi: SIMDI },
-    { aralikDk: 60 },
+    { aralikDk: 60 }
   );
   const q = dbDurum.sorgular.find((x) => x.sql.includes('FROM app_hub_ocp_filo f'));
   assert.match(q.sql, /WHERE f\.cluster IN \(\$1, \$2\) AND f\.namespace LIKE '%-prod'/);
@@ -81,7 +83,7 @@ test('OS2 ozetle: ana nesne, imaj yolu, digest, etiketsiz, json-bozuk, cok-etike
   // 0'a olcekli Deployment (once) + Rollout (istenen 2): Rollout'un etiketi.
   const ana = tekOkuma([
     satir({ n_sira: 0, n_istenen: 0, imaj: `${REG}/kart-prod/kart-ui:0.9.0-1-prod` }),
-    satir({ n_sira: 1, n_istenen: 2, imaj: `${REG}/kart-prod/kart-ui:1.0.0-1-prod` }),
+    satir({ n_sira: 1, n_istenen: 2, imaj: `${REG}/kart-prod/kart-ui:1.0.0-1-prod` })
   ]);
   assert.deepEqual([ana.durum, ana.etiket], ['ok', '1.0.0-1-prod']);
   assert.equal(ana.imaj, `${REG}/kart-prod/kart-ui:1.0.0-1-prod`);
@@ -89,21 +91,21 @@ test('OS2 ozetle: ana nesne, imaj yolu, digest, etiketsiz, json-bozuk, cok-etike
   // Sira satir sirasindan degil n_sira'dan: ters gelen satirlar ayni sonucu verir.
   const ters = tekOkuma([
     satir({ n_sira: 1, n_istenen: 2, imaj: `${REG}/kart-prod/kart-ui:1.0.0-1-prod` }),
-    satir({ n_sira: 0, n_istenen: 2, imaj: `${REG}/kart-prod/kart-ui:0.9.0-1-prod` }),
+    satir({ n_sira: 0, n_istenen: 2, imaj: `${REG}/kart-prod/kart-ui:0.9.0-1-prod` })
   ]);
   assert.equal(ters.etiket, '0.9.0-1-prod', 'esit istenende ilk nesne (n_sira 0) secilmedi');
 
   assert.equal(
     tekOkuma([satir({ imaj: `${REG}/build-ns/kart-ui:1.0.0` })]).durum,
-    'imaj-yolu-farkli',
+    'imaj-yolu-farkli'
   );
   assert.equal(
     tekOkuma([satir({ n_sira: null, n_istenen: null, c_sira: null, imaj: null })]).durum,
-    'imaj-yok',
+    'imaj-yok'
   );
   assert.equal(
     tekOkuma([satir({ imaj: `${REG}/kart-prod/kart-ui@sha256:${'a'.repeat(64)}` })]).durum,
-    'digest',
+    'digest'
   );
   assert.equal(tekOkuma([satir({ imaj: `${REG}/kart-prod/kart-ui` })]).durum, 'etiketsiz');
   assert.equal(tekOkuma([satir({ imaj: `${REG}/kart-prod/kart-ui:-kotu` })]).durum, 'etiketsiz');
@@ -111,13 +113,13 @@ test('OS2 ozetle: ana nesne, imaj yolu, digest, etiketsiz, json-bozuk, cok-etike
   assert.deepEqual([bozuk.durum, bozuk.etiket], ['json-bozuk', null]);
   const cok = tekOkuma([
     satir({ c_sira: 0 }),
-    satir({ c_sira: 1, imaj: `${REG}/kart-prod/kart-ui:1.0.1-1-prod` }),
+    satir({ c_sira: 1, imaj: `${REG}/kart-prod/kart-ui:1.0.1-1-prod` })
   ]);
   assert.deepEqual([cok.durum, cok.etiket], ['cok-etiket', null]);
   // Yan container (baska imaj) karari bozmaz.
   const yan = tekOkuma([
     satir({ c_sira: 0 }),
-    satir({ c_sira: 1, imaj: `${REG}/araclar/sidecar:3` }),
+    satir({ c_sira: 1, imaj: `${REG}/araclar/sidecar:3` })
   ]);
   assert.equal(yan.durum, 'ok');
 
@@ -129,24 +131,24 @@ test('OS2 ozetle: ana nesne, imaj yolu, digest, etiketsiz, json-bozuk, cok-etike
   assert.equal(
     tekOkuma([satir({ alinma: new Date(yas(10)) })]).bayat,
     false,
-    'Date nesnesi okunmadi',
+    'Date nesnesi okunmadi'
   );
 
   // Uygulama basina cluster'lar; namespace / uygulama buyuk-kucuk harf ayni grup.
   const iki = V.ozetle(
     [
       satir({ cluster: 'ark-prod-b' }),
-      satir({ cluster: 'ark-prod-a', uygulama: 'KART-UI', imaj: `${REG}/kart-prod/kart-ui:2.0.0` }),
+      satir({ cluster: 'ark-prod-a', uygulama: 'KART-UI', imaj: `${REG}/kart-prod/kart-ui:2.0.0` })
     ],
-    { simdi: SIMDI, aralikDk: 60 },
+    { simdi: SIMDI, aralikDk: 60 }
   );
   assert.equal(iki.length, 1);
   assert.deepEqual(
     iki[0].clusterlar.map((c) => [c.cluster, c.etiket]),
     [
       ['ark-prod-a', '2.0.0'],
-      ['ark-prod-b', '1.0.0-1-prod'],
-    ],
+      ['ark-prod-b', '1.0.0-1-prod']
+    ]
   );
 });
 
@@ -161,7 +163,7 @@ test('OS3 oku: bos cluster listesi hata; N+1 satirda kesildi ve son grup atilir'
   const fazla = [
     ...tam,
     satir({ uygulama: 'b-ui', c_sira: 0 }),
-    satir({ uygulama: 'b-ui', c_sira: 1 }),
+    satir({ uygulama: 'b-ui', c_sira: 1 })
   ];
   const k = V._ic.kirp(fazla);
   assert.equal(k.kesildi, true);
@@ -181,7 +183,7 @@ test('OS3 oku: bos cluster listesi hata; N+1 satirda kesildi ve son grup atilir'
   assert.equal(dk.kesildi, true);
   assert.deepEqual(
     dk.uygulamalar.map((u) => u.uygulama),
-    ['kart-ui'],
+    ['kart-ui']
   );
   dbDurum.satirlar = [];
 });
@@ -194,21 +196,23 @@ test('OS4 ortak kural: anaImajEtiketi kodlari paket kurulumu uyarilariyla birebi
     [
       nes(`${REG}/kart-prod/kart-ui:1.0.0`, `${REG}/kart-prod/kart-ui:1.0.1`),
       'surum-farkli',
-      'surum-farkli',
+      'surum-farkli'
     ],
     [nes(`${REG}/baska/kart-ui:1.0.0`), 'imaj-yolu-farkli', 'imaj-yolu-farkli'],
     [nes(`${REG}/kart-prod/kart-ui@sha256:${'b'.repeat(64)}`), 'etiketsiz', 'etiketsiz'],
-    [nes(`${REG}/kart-prod/kart-ui:-x`), 'etiketsiz', 'etiketsiz'],
+    [nes(`${REG}/kart-prod/kart-ui:-x`), 'etiketsiz', 'etiketsiz']
   ];
   for (const [nesneler, kod, uyari] of vakalar) {
     const e = V.anaImajEtiketi(nesneler, 'kart-prod', 'kart-ui');
     const o = P._ic.okumaSurumu(
       { cluster: 'ark-prod-a', alinma: TAZE, nesneler },
       'kart-prod',
-      'kart-ui',
+      'kart-ui'
     );
     assert.equal(e.kod, kod);
     assert.equal(o.hata ? o.hata.kod : null, uyari);
-    if (!kod) assert.equal(o.etiket, e.etiket);
+    if (!kod) {
+      assert.equal(o.etiket, e.etiket);
+    }
   }
 });

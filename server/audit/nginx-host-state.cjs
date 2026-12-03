@@ -24,28 +24,28 @@ const DURUM = {
   kurulumyok: {
     label: 'nginx kurulu değil',
     tone: 'danger',
-    hint: 'Sunucuda nginx dizini ve/veya çalıştırılabilir dosya yok — bu envanterde ölçülecek bir şey yok.',
+    hint: 'Sunucuda nginx dizini ve/veya çalıştırılabilir dosya yok — bu envanterde ölçülecek bir şey yok.'
   },
   calismiyor: {
     label: 'nginx çalışmıyor',
     tone: 'warning',
-    hint: 'Konfigürasyon okunabildi ama nginx ayakta değil: burada görünen değerler DOSYADA yazan değerler, şu an uygulanmıyor.',
+    hint: 'Konfigürasyon okunabildi ama nginx ayakta değil: burada görünen değerler DOSYADA yazan değerler, şu an uygulanmıyor.'
   },
   configbozuk: {
     label: 'konfigürasyon geçersiz',
     tone: 'danger',
-    hint: '`nginx -T` düştü: konfigürasyon reload edilemez, ölçüm eksik olabilir.',
+    hint: '`nginx -T` düştü: konfigürasyon reload edilemez, ölçüm eksik olabilir.'
   },
   olculdu: {
     label: 'ölçüldü',
     tone: 'success',
-    hint: 'nginx kurulu, çalışıyor ve konfigürasyonu geçerli.',
+    hint: 'nginx kurulu, çalışıyor ve konfigürasyonu geçerli.'
   },
   bilinmiyor: {
     label: 'ölçülmedi',
     tone: 'neutral',
-    hint: 'Bu sunucu için tarama kaydı yok ya da tarama çalışma durumunu hiç ölçmemiş (eski nginx_audit sürümü).',
-  },
+    hint: 'Bu sunucu için tarama kaydı yok ya da tarama çalışma durumunu hiç ölçmemiş (eski nginx_audit sürümü).'
+  }
 };
 
 /**
@@ -53,16 +53,26 @@ const DURUM = {
  * @param {{status?: string, runState?: string}|null} row
  */
 function classify(row) {
-  if (!row) return 'bilinmiyor';
+  if (!row) {
+    return 'bilinmiyor';
+  }
   const st = String(row.status || '?').toLowerCase();
   const run = String(row.runState || '?').toLowerCase();
 
-  if (st === 'noinst') return 'kurulumyok';
+  if (st === 'noinst') {
+    return 'kurulumyok';
+  }
   // 'stopped' ile 'unknown' ayri: olcemedigimiz icin "durdu" demek, olmayan bir bulgu
   // uretmek olurdu.
-  if (run === 'stopped') return 'calismiyor';
-  if (st === 'fail') return 'configbozuk';
-  if (st === 'ok' && run === 'running') return 'olculdu';
+  if (run === 'stopped') {
+    return 'calismiyor';
+  }
+  if (st === 'fail') {
+    return 'configbozuk';
+  }
+  if (st === 'ok' && run === 'running') {
+    return 'olculdu';
+  }
   return 'bilinmiyor';
 }
 
@@ -81,7 +91,9 @@ function describe(durum) {
  * status okunur ve calisma durumu 'bilinmiyor' kalir - ekran "calismiyor" DEMEZ.
  */
 async function loadHostStates({ query, sql, scanDate = null } = {}) {
-  if (typeof query !== 'function') return new Map();
+  if (typeof query !== 'function') {
+    return new Map();
+  }
 
   const tarih = scanDate ? `CAST(@d AS DATE)` : `(SELECT MAX(scan_date) FROM ${HOSTS_TABLE})`;
   const params = scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : [];
@@ -89,7 +101,7 @@ async function loadHostStates({ query, sql, scanDate = null } = {}) {
   const calis = async (kolonlar) => {
     const r = await query(
       `SELECT host, status, status_msg${kolonlar} FROM ${HOSTS_TABLE} WHERE scan_date = ${tarih}`,
-      params,
+      params
     );
     return r.recordset || [];
   };
@@ -110,13 +122,15 @@ async function loadHostStates({ query, sql, scanDate = null } = {}) {
     const host = String(r.host || '')
       .trim()
       .toUpperCase();
-    if (!host) continue;
+    if (!host) {
+      continue;
+    }
     const kayit = {
       host,
       status: String(r.status || '?'),
       statusMsg: r.status_msg || null,
       runState: r.run_state ? String(r.run_state) : '?',
-      runMsg: r.run_msg || null,
+      runMsg: r.run_msg || null
     };
     kayit.durum = classify(kayit);
     kayit.olculebilir = olculebilir(kayit.durum);

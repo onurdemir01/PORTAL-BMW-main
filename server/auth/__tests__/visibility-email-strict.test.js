@@ -25,8 +25,8 @@ test('VE1: e-posta kurali kullanici kuralindan SONRA, grup kuralindan ONCE', () 
   assert.match(
     SRC,
     esnek(
-      /mailLower = \((?:\((?:user && user\.mail|user\?\.mail)\)|user\?\.mail) \|\| ''\)\.trim\(\)\.toLowerCase\(\)/,
-    ),
+      /mailLower = \((?:\((?:user && user\.mail|user\?\.mail)\)|user\?\.mail) \|\| ''\)\.trim\(\)\.toLowerCase\(\)/
+    )
   );
   // Memo anahtari e-postayi da icermeli; yoksa iki kullanici ayni onbellegi paylasir.
   assert.match(SRC, /memoKey = `\$\{role\}\|\$\{usernameLower\}\|\$\{mailLower\}\|/);
@@ -43,7 +43,7 @@ test('VE2: SIKI oge NON-ADMIN icin kapali; ADMIN MUAF (2026-10-01 karari)', () =
   assert.match(SRC, /role === 'Admin'\)[\s\S]{0,120}return true/);
   assert.ok(
     !/role === 'Admin' && !strict/.test(SRC),
-    'admin muafiyeti yine sikilige baglanmis - yoneticiler kapida kalir',
+    'admin muafiyeti yine sikilige baglanmis - yoneticiler kapida kalir'
   );
   // Acik kural yoksa strict oge KAPALIDIR (default_visible'a bakilmaz).
   const iStrictFalse = SRC.search(/if \(strict\)[\s\S]{0,120}return false/);
@@ -67,7 +67,7 @@ test('VE3: Crypto Hub SIKI DEGIL ama normal kullaniciya KAPALI', () => {
   const blok = setup.slice(i, i + 900);
   assert.ok(
     !/metadata: \{ strict: true \}/.test(blok),
-    'CryptoHub yeniden SIKI yapilmis - yoneticiler kapida kalir',
+    'CryptoHub yeniden SIKI yapilmis - yoneticiler kapida kalir'
   );
   assert.match(blok, /roles: \['Admin'\]/, 'sayfa normal kullaniciya acilmis');
   assert.match(setup, /restricted\s*\?\s*0/, 'roles verilen oge default_visible=0 olmali');
@@ -109,9 +109,9 @@ test('VE5: sikilik Admin ekranindan yonetilebilir', () => {
       'components',
       'admin',
       'tabs',
-      'PageVisibilityTab.tsx',
+      'PageVisibilityTab.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   assert.match(tab, /elementsApi\.setStrict/);
   assert.match(tab, /admin muafiyeti YOKTUR/, 'siki ogede ipucu duzeltilmis olmali');
@@ -161,7 +161,7 @@ test('VE6b: simulasyon GERCEK kimlikle yapilir (gruplar bos varsayilmaz)', () =>
   assert.match(
     duz,
     /catch \(err\) \{ hedef\.kimlikUyarisi/,
-    'LDAP okunamadiginda uyari yok - eksik cevap kesin sanilir',
+    'LDAP okunamadiginda uyari yok - eksik cevap kesin sanilir'
   );
   assert.match(blok, /kimlikKaynagi/, 'cevabin neye dayandigi bildirilmiyor');
 
@@ -182,20 +182,20 @@ test('VE7: kullanici adi BUYUK/KUCUK harf ayrimi yapmaz', () => {
   assert.match(
     rs,
     esnek(/const uname = String\(username \|\| ''\)\.trim\(\)\.toLowerCase\(\);/),
-    'setRoleOverride kullanici adini kucuk harfe cevirmeli',
+    'setRoleOverride kullanici adini kucuk harfe cevirmeli'
   );
   // Okuma ve silme de collation'dan BAGIMSIZ olmali.
   for (const sorgu of [
     /SELECT role FROM user_role_overrides WHERE LOWER\(username\)/,
     /DELETE FROM user_role_overrides WHERE LOWER\(username\)/,
-    /UPDATE user_role_overrides SET role = \$1[\s\S]{0,140}WHERE LOWER\(username\)/,
+    /UPDATE user_role_overrides SET role = \$1[\s\S]{0,140}WHERE LOWER\(username\)/
   ]) {
     assert.match(rs, sorgu, 'sorgu LOWER(username) ile eslestirmeli');
   }
   // Ham (normalize edilmemis) kullanici adiyla yazma KALMAMALI.
   assert.ok(
     !/VALUES \(\$1, \$2, 'manual'[\s\S]{0,80}\[username,/.test(rs),
-    'INSERT ham kullanici adini yazmamali',
+    'INSERT ham kullanici adini yazmamali'
   );
 
   // Gorunurluk kural indeksi de okuma tarafinda normalize etmeli (elle atilmis satirlar).

@@ -11,7 +11,7 @@ const path = require('node:path');
 const {
   normalizeSfPath,
   mergeLcovTexts,
-  mergeLcovFiles,
+  mergeLcovFiles
 } = require('../../scripts/lcov-birlestir.cjs');
 
 test('LC1 normalizeSfPath depo kokune gore goreli POSIX yola cevirir', () => {
@@ -34,7 +34,7 @@ test('LC2 mergeLcovTexts ayni dosyaya ait iki LCOV raporunu toplar ve ozetleri y
     'DA:2,0',
     'LF:2',
     'LH:1',
-    'end_of_record',
+    'end_of_record'
   ].join('\n');
 
   const b = [
@@ -48,7 +48,7 @@ test('LC2 mergeLcovTexts ayni dosyaya ait iki LCOV raporunu toplar ve ozetleri y
     'DA:2,5',
     'LF:2',
     'LH:2',
-    'end_of_record',
+    'end_of_record'
   ].join('\n');
 
   const out = mergeLcovTexts([a, b], root);

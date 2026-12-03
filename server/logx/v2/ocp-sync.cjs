@@ -33,7 +33,7 @@ async function listSyncableClusters(limit) {
      WHERE is_active = 1
        AND api_url IS NOT NULL AND LEN(api_url) > 0
        AND vault_credential_key IS NOT NULL AND LEN(vault_credential_key) > 0
-     ORDER BY CASE WHEN last_synced_at IS NULL THEN 0 ELSE 1 END, last_synced_at ASC`,
+     ORDER BY CASE WHEN last_synced_at IS NULL THEN 0 ELSE 1 END, last_synced_at ASC`
   );
   return rows;
 }
@@ -49,8 +49,8 @@ async function markSync(cluster, status, error) {
         error ? String(error).slice(0, 1000) : null,
         cluster.env,
         cluster.tenant,
-        cluster.cluster_name,
-      ],
+        cluster.cluster_name
+      ]
     );
   } catch (e) {
     console.warn('[OcpSync] durum yazilamadi:', e.message);
@@ -61,7 +61,9 @@ async function markSync(cluster, status, error) {
 // namespace listesini tazeler. Uygulama taramasi BILEREK YOK — namespace basina ayri
 // AWX job'i demek olurdu; uygulamalar kullanici "Burada kesfet" dedikce dolar.
 async function runOnce() {
-  if (_running) return { skipped: true, reason: 'already_running' };
+  if (_running) {
+    return { skipped: true, reason: 'already_running' };
+  }
   _running = true;
   const report = { scanned: 0, ok: 0, failed: 0 };
   try {
@@ -71,14 +73,18 @@ async function runOnce() {
     }
 
     const clusters = await listSyncableClusters(cfg.periodicSyncMaxClusters);
-    if (!clusters.length) return { skipped: true, reason: 'no_clusters' };
+    if (!clusters.length) {
+      return { skipped: true, reason: 'no_clusters' };
+    }
 
     // Bastion basina grupla: ayni bastiondaki cluster'lar TEK job'da taranir
     // (playbook zaten cok-cluster destekliyor).
     const byHost = new Map();
     for (const c of clusters) {
       const key = `${c.tenant}|${c.env}|${c.terminal_host || ''}`;
-      if (!byHost.has(key)) byHost.set(key, []);
+      if (!byHost.has(key)) {
+        byHost.set(key, []);
+      }
       byHost.get(key).push(c);
     }
 
@@ -92,15 +98,20 @@ async function runOnce() {
         for (const c of group) {
           const err = perCluster.get(c.cluster_name);
           await markSync(c, err ? 'error' : 'ok', err || null);
-          if (err) report.failed++;
-          else report.ok++;
+          if (err) {
+            report.failed++;
+          } else {
+            report.ok++;
+          }
         }
       } catch (e) {
-        for (const c of group) await markSync(c, 'error', e.message);
+        for (const c of group) {
+          await markSync(c, 'error', e.message);
+        }
         report.failed += group.length;
         console.warn(
           `[OcpSync] grup taramasi basarisiz (${group[0].tenant}/${group[0].env}):`,
-          e.message,
+          e.message
         );
       }
     }
@@ -130,7 +141,7 @@ async function syncGroup(group) {
   // bu degeri kabul etmez, yalniz kolonu doldurur).
   const request = await requests.createRequest(
     { username: SYNC_USERNAME, sessionToken: 'ocp-sync', role: 'System' },
-    'openshift',
+    'openshift'
   );
 
   // Cluster adi → hata metni (bos = basarili). Cagiran her cluster'in durumunu ayri yazar.
@@ -141,7 +152,7 @@ async function syncGroup(group) {
   try {
     await requests.updateRequest(request.id, {
       state: 'draft',
-      input: { env: first.env, tenant: first.tenant, clusters: clusterNames },
+      input: { env: first.env, tenant: first.tenant, clusters: clusterNames }
     });
     const row = await requests.getRequestRow(request.id);
     const job = await ocp.discoverNamespaces(row);
@@ -151,11 +162,15 @@ async function syncGroup(group) {
     const TIMEOUT_MS = 10 * 60 * 1000;
     let last = job;
     while (!jobs.TERMINAL_STATUSES.has(last.status)) {
-      if (Date.now() - started > TIMEOUT_MS) throw new Error('Tarama zaman asimina ugradi.');
+      if (Date.now() - started > TIMEOUT_MS) {
+        throw new Error('Tarama zaman asimina ugradi.');
+      }
       await new Promise((r) => setTimeout(r, 5000));
       last = await jobs.pollJob(last);
     }
-    if (!last.artifacts) throw new Error(last.errorMessage || 'Tarama sonuc uretmedi.');
+    if (!last.artifacts) {
+      throw new Error(last.errorMessage || 'Tarama sonuc uretmedi.');
+    }
 
     const reported = new Set();
     for (const c of last.artifacts.clusters || []) {
@@ -169,12 +184,14 @@ async function syncGroup(group) {
         tenant: first.tenant,
         clusterName: c.cluster_name,
         namespaces: (c.namespaces || []).map((n) => String(n).replace(/^.*\//, '').trim()),
-        source: 'periodic',
+        source: 'periodic'
       });
     }
     // Sonuc uretmeyen cluster da basarili sayilmamali.
     for (const name of clusterNames) {
-      if (!reported.has(name)) errors.set(name, 'Playbook bu cluster icin sonuc dondurmedi.');
+      if (!reported.has(name)) {
+        errors.set(name, 'Playbook bu cluster icin sonuc dondurmedi.');
+      }
     }
 
     // ── Uygulama kesfi ────────────────────────────────────────────────────────
@@ -194,7 +211,7 @@ async function syncGroup(group) {
     await db
       .query('DELETE FROM logx_v2_requests WHERE request_id = $1 AND username = $2', [
         request.id,
-        SYNC_USERNAME,
+        SYNC_USERNAME
       ])
       .catch((e) => {
         console.warn('[OcpSync] teknik istek satiri silinemedi:', e.message);
@@ -209,7 +226,9 @@ async function syncGroup(group) {
 async function syncApps({ request, first, artifacts }) {
   const cfg = await require('./ocp-runtime-config.cjs').getConfig();
   const maxNs = Number(cfg.periodicSyncMaxNamespaces || 0);
-  if (maxNs <= 0) return;
+  if (maxNs <= 0) {
+    return;
+  }
 
   const jobs = require('./jobs.cjs');
   const requests = require('./requests.cjs');
@@ -219,18 +238,24 @@ async function syncApps({ request, first, artifacts }) {
   // Yalnizca BASARILI cluster'larin namespace'leri; tekillestirilip tavana kirpilir.
   const nsSet = new Set();
   for (const c of artifacts.clusters || []) {
-    if (c.status !== 'ok') continue;
+    if (c.status !== 'ok') {
+      continue;
+    }
     for (const n of c.namespaces || []) {
       const clean = String(n).replace(/^.*\//, '').trim();
-      if (clean) nsSet.add(clean);
+      if (clean) {
+        nsSet.add(clean);
+      }
     }
   }
   const namespaces = [...nsSet].sort(varsayilanSira).slice(0, maxNs);
-  if (!namespaces.length) return;
+  if (!namespaces.length) {
+    return;
+  }
   if (nsSet.size > namespaces.length) {
     // Sessiz kirpma YOK: hangi kismin taranmadigi loga yazilir.
     console.warn(
-      `[OcpSync] ${first.tenant}/${first.env}: ${nsSet.size} namespace'ten ilk ${namespaces.length} tanesi tarandi (periodicSyncMaxNamespaces).`,
+      `[OcpSync] ${first.tenant}/${first.env}: ${nsSet.size} namespace'ten ilk ${namespaces.length} tanesi tarandi (periodicSyncMaxNamespaces).`
     );
   }
 
@@ -241,27 +266,33 @@ async function syncApps({ request, first, artifacts }) {
   const TIMEOUT_MS = 15 * 60 * 1000;
   let last = job;
   while (!jobs.TERMINAL_STATUSES.has(last.status)) {
-    if (Date.now() - started > TIMEOUT_MS) throw new Error('Uygulama kesfi zaman asimina ugradi.');
+    if (Date.now() - started > TIMEOUT_MS) {
+      throw new Error('Uygulama kesfi zaman asimina ugradi.');
+    }
     await new Promise((r) => setTimeout(r, 5000));
     last = await jobs.pollJob(last);
   }
-  if (!last.artifacts) throw new Error(last.errorMessage || 'Uygulama kesfi sonuc uretmedi.');
+  if (!last.artifacts) {
+    throw new Error(last.errorMessage || 'Uygulama kesfi sonuc uretmedi.');
+  }
 
   const parsed = require('./ocp-app-parse.cjs').parseAppDiscoveryResult(last.artifacts);
   const { written } = await cache.putApps({
     env: first.env,
     tenant: first.tenant,
     entries: parsed.entries,
-    source: 'periodic',
+    source: 'periodic'
   });
   console.log(
-    `[OcpSync] ${first.tenant}/${first.env}: ${namespaces.length} namespace, ${written} uygulama onbellege yazildi.`,
+    `[OcpSync] ${first.tenant}/${first.env}: ${namespaces.length} namespace, ${written} uygulama onbellege yazildi.`
   );
 }
 
 // Boot'ta cagrilir. Ilk tur 5 dk gecikmeli (acilis yukunu artirmasin).
 function startOcpSync() {
-  if (_timer) return;
+  if (_timer) {
+    return;
+  }
   const boot = async () => {
     let intervalMin = 360;
     try {
@@ -278,16 +309,18 @@ function startOcpSync() {
       () => {
         runOnce().catch(() => {});
       },
-      intervalMin * 60 * 1000,
+      intervalMin * 60 * 1000
     );
-    if (_timer.unref) _timer.unref();
+    if (_timer.unref) {
+      _timer.unref();
+    }
     runOnce().catch(() => {});
   };
   setTimeout(
     () => {
       boot().catch(() => {});
     },
-    5 * 60 * 1000,
+    5 * 60 * 1000
   ).unref?.();
 }
 

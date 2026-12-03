@@ -90,7 +90,7 @@ const KOSU_LISTE = {
   createdAt: '2026-10-27T08:00:00Z',
   startedAt: '2026-10-27T08:00:05Z',
   finishedAt: null,
-  awxJobId: 4242,
+  awxJobId: 4242
 };
 const PARAM = {
   hizlar: [100, 250, 400],
@@ -101,7 +101,7 @@ const PARAM = {
   bosta: 60,
   maxvu: 150,
   kip: 'yeni',
-  ae: 'br',
+  ae: 'br'
 };
 const ON_KONTROL_UYARILI = {
   ip_yerel: true,
@@ -117,7 +117,7 @@ const ON_KONTROL_UYARILI = {
   yollar_toplam: 264,
   yollar_200: 260,
   ilk_hatalar: [{ yol: '/app-v1/assets/eski.js', status: '404' }],
-  sikistirma: { statik: 0, dinamik: 200, sikistirmasiz: 64 },
+  sikistirma: { statik: 0, dinamik: 200, sikistirmasiz: 64 }
 };
 const SENARYO = {
   id: 3,
@@ -129,7 +129,7 @@ const SENARYO = {
   sha256: 'b'.repeat(64),
   kaynak: 'har',
   createdBy: 'onur',
-  createdAt: '2026-10-26T10:00:00Z',
+  createdAt: '2026-10-26T10:00:00Z'
 };
 const HEDEFLER = {
   ok: true,
@@ -141,7 +141,7 @@ const HEDEFLER = {
       vhostlar: ['glomo-test.fw.ornekbanka.invalid'],
       vhostVerisi: true,
       uygun: true,
-      neden: null,
+      neden: null
     },
     {
       host: 'ORNGXP40',
@@ -150,7 +150,7 @@ const HEDEFLER = {
       vhostlar: [],
       vhostVerisi: false,
       uygun: false,
-      neden: 'hedef_uretim',
+      neden: 'hedef_uretim'
     },
     // Taranmis, ama yalniz `server_name _;` / joker / regex: adlandirilmis vhost yok.
     {
@@ -160,7 +160,7 @@ const HEDEFLER = {
       vhostlar: [],
       vhostVerisi: true,
       uygun: true,
-      neden: null,
+      neden: null
     },
     // Hic dokum yok (tarama verisi yok): vhost elle yazilir.
     {
@@ -170,8 +170,8 @@ const HEDEFLER = {
       vhostlar: [],
       vhostVerisi: false,
       uygun: true,
-      neden: null,
-    },
+      neden: null
+    }
   ],
   yukHostlari: [{ host: 'ORNGXT34', env: 'TEST', uygun: true, neden: null }],
   sinirlar: {
@@ -188,14 +188,14 @@ const HEDEFLER = {
     isParcacigiMin: 1,
     maxIsParcacigi: 16,
     serbestTavanRps: 200,
-    serbestMaxBaglanti: 50,
+    serbestMaxBaglanti: 50
   },
   varsayilan: {
     motor: 'k6',
     ...PARAM,
     baglantilar: [2, 4, 8],
     is_parcacigi: 2,
-    serbest: { hizlar: [50, 100, 200], maxvu: 50 },
+    serbest: { hizlar: [50, 100, 200], maxvu: 50 }
   },
   serbest: { acik: true, aglar: ['10.20.30.0/24'] },
   motorlar: ['k6', 'wrk'],
@@ -205,8 +205,8 @@ const HEDEFLER = {
     k6Surum: 'v0.49.0',
     wrkSurum: '4.2.0',
     kod: null,
-    mesaj: null,
-  },
+    mesaj: null
+  }
 };
 /** /ip-sinifi yanitlari (istemcinin normallestirdigi sekil). */
 const SUNUCU_SINIFI = (host: string, ip: string, o: Record<string, unknown> = {}) => ({
@@ -223,7 +223,7 @@ const SUNUCU_SINIFI = (host: string, ip: string, o: Record<string, unknown> = {}
   neden: null,
   kod: null,
   kaynaklar: ['dbo.nginx_inventory'],
-  ...o,
+  ...o
 });
 const SERBEST_SINIFI = (ip: string, ag = '10.20.30.0/24') => ({
   ok: true,
@@ -231,25 +231,28 @@ const SERBEST_SINIFI = (ip: string, ag = '10.20.30.0/24') => ({
   ip,
   host: null,
   ag,
-  digerSahipler: [],
+  digerSahipler: []
 });
 /** Varsayilan siniflandirici: /hedefler adaylari sunucu, 10.20.30.0/24 serbest, digeri izinli ag disi (409). */
 function varsayilanSinif(ip: string) {
   const h = HEDEFLER.hedefler.find((x) => x.ipler.includes(ip));
-  if (h)
+  if (h) {
     return SUNUCU_SINIFI(h.host, ip, {
       env: h.env,
       vhostlar: h.vhostlar,
       vhostVerisi: h.vhostVerisi,
       uygun: h.uygun,
-      neden: h.neden,
+      neden: h.neden
     });
-  if (ip.startsWith('10.20.30.')) return SERBEST_SINIFI(ip);
+  }
+  if (ip.startsWith('10.20.30.')) {
+    return SERBEST_SINIFI(ip);
+  }
   return {
     ok: false,
     code: 'ip_izinli_agda_degil',
     message: `${ip} envanterdeki bir nginx sunucusuna ait değil ve izinli ağların (10.20.30.0/24) dışında.`,
-    _httpStatus: 409,
+    _httpStatus: 409
   };
 }
 /** /ip-sinifi istegi 400 ms gecikmeli: bekleme siniri ondan genis. */
@@ -273,17 +276,17 @@ const api = vi.hoisted(() => ({
   ipSinifi: vi.fn(),
   araclar: vi.fn(),
   araclariHazirla: vi.fn(),
-  aracGeriCek: vi.fn(),
+  aracGeriCek: vi.fn()
 }));
 vi.mock('@/api/nginxLoadtestApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/nginxLoadtestApi')>()),
-  nginxLoadtestApi: api,
+  nginxLoadtestApi: api
 }));
 const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
-  warning: vi.fn(),
+  warning: vi.fn()
 }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 
@@ -307,13 +310,13 @@ import {
   hostCpuIpucu,
   onKontrolDegerlendir,
   turCumlesi,
-  turEtiketi,
+  turEtiketi
 } from '../yukTesti/yukTestiOrtak';
 import {
   adimNormalle,
   kosuNormalle,
   onKontrolNormalle,
-  sonucOzetiNormalle,
+  sonucOzetiNormalle
 } from '@/api/nginxLoadtestApi';
 import {
   BAGLANTI_IPUCU,
@@ -322,7 +325,7 @@ import {
   TEST_TRAFIGI_IPUCU,
   bantMetni,
   bellekSizintiMetni,
-  nicSecimMetni,
+  nicSecimMetni
 } from '../yukTesti/yukTestiOrtak';
 import { uyariAcikla } from '../yukTesti/nedenler';
 import { ALAN_ACIKLAMASI } from '../yukTesti/hazirAyarlar';
@@ -349,7 +352,7 @@ function ayrinti(o: Partial<NlKosuAyrinti> = {}): NlKosuAyrinti {
     aracId: null,
     aracSeti: null,
     sonucOzeti: null,
-    ...o,
+    ...o
   };
 }
 const kosuYukle = (o: Partial<NlKosuAyrinti> = {}, adimlar: unknown[] = []) =>
@@ -369,8 +372,12 @@ const ayrintiAc = async () =>
 const gelismisAc = () => fireEvent.click(screen.getByRole('button', { name: /^Gelişmiş ayarlar/ }));
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
-  for (const f of Object.values(toast)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
+  for (const f of Object.values(toast)) {
+    f.mockReset();
+  }
   api.kosular.mockResolvedValue({ ok: true, kosular: [KOSU_LISTE], dahaVar: false });
   api.kosu.mockResolvedValue({ ok: true, kosu: ayrinti(), adimlar: [] });
   api.senaryolar.mockResolvedValue({ ok: true, senaryolar: [SENARYO] });
@@ -381,7 +388,7 @@ beforeEach(() => {
     finished: false,
     output: 'PLAY [x]\n',
     result: null,
-    kosuDurum: 'RUNNING',
+    kosuDurum: 'RUNNING'
   });
   api.ipSinifi.mockImplementation(async (ip: string) => varsayilanSinif(ip));
 });
@@ -411,7 +418,7 @@ describe('Yük Testi sekmesi — erişim', () => {
     expect(await screen.findByRole('button', { name: /Durdur/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: /İş çıktısı/ })).toHaveAttribute(
       'aria-selected',
-      'true',
+      'true'
     );
     await waitFor(() => expect(api.durum).toHaveBeenCalledWith(17, 0, expect.anything()));
     fireEvent.click(screen.getByRole('tab', { name: /Senaryolar/ }));
@@ -437,7 +444,7 @@ describe('Yük Testi — başlatma onayı', () => {
         hata={null}
         onOnay={onOnay}
         onKapat={onKapat}
-      />,
+      />
     );
     const dugme = screen.getByRole('button', { name: /Yük testini başlat/ });
     const girdi = screen.getByLabelText(/hedef sunucunun adını yazın/);
@@ -456,8 +463,9 @@ describe('Yük Testi — başlatma onayı', () => {
     fireEvent.change(girdi, { target: { value: 'ORNGXT10' } });
     expect(dugme).toBeEnabled();
     // Dogru yazimda uyusmazlik metni cizilmez: aria-describedby gorunmeyen id gostermez.
-    for (const id of (girdi.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean))
+    for (const id of (girdi.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)) {
       expect(document.getElementById(id)).not.toBeNull();
+    }
     expect(girdi).toHaveAccessibleDescription(/^Yapıştırma kapalı/);
     fireEvent.click(dugme);
     expect(onOnay).toHaveBeenCalledWith({ confirmText: 'ORNGXT10', uyariOnay: false });
@@ -477,10 +485,10 @@ describe('Yük Testi — başlatma onayı', () => {
         hata={null}
         onOnay={onOnay}
         onKapat={vi.fn()}
-      />,
+      />
     );
     fireEvent.change(screen.getByLabelText(/hedef sunucunun adını yazın/), {
-      target: { value: 'ORNGXT10' },
+      target: { value: 'ORNGXT10' }
     });
     const dugme = screen.getByRole('button', { name: /Yük testini başlat/ });
     expect(dugme).toBeDisabled();
@@ -498,13 +506,13 @@ describe('Yük Testi — yeni koşu akışı', () => {
       islem: 'on_kontrol',
       durum: 'DONE',
       finishedAt: new Date().toISOString(),
-      onKontrol: onKontrolNormalle(ON_KONTROL_UYARILI),
+      onKontrol: onKontrolNormalle(ON_KONTROL_UYARILI)
     });
     api.onKontrol.mockResolvedValue({ ok: true, kosuId: 16, jobId: 900, awxServerId: 1 });
     api.kosu.mockImplementation(async (id: number) => ({
       ok: true,
       kosu: id === 16 ? okKayit : ayrinti({ id: 18 }),
-      adimlar: [],
+      adimlar: []
     }));
     api.durum.mockResolvedValue({
       ok: true,
@@ -512,7 +520,7 @@ describe('Yük Testi — yeni koşu akışı', () => {
       finished: true,
       output: 'PLAY RECAP\n',
       result: null,
-      kosuDurum: 'DONE',
+      kosuDurum: 'DONE'
     });
     api.baslat
       .mockResolvedValueOnce({
@@ -520,7 +528,7 @@ describe('Yük Testi — yeni koşu akışı', () => {
         code: 'uyari_onayi',
         message: 'Uyarılar onaylanmalı.',
         uyarilar: ['Sunucu: /web_log %70'],
-        _httpStatus: 409,
+        _httpStatus: 409
       })
       .mockResolvedValueOnce({ ok: true, kosuId: 18, jobId: 901, awxServerId: 1 });
 
@@ -534,7 +542,7 @@ describe('Yük Testi — yeni koşu akışı', () => {
     // Siniflandirma (host secici yolu: hedefHost ile) bitince on kontrol acilir.
     await waitFor(
       () => expect(screen.getByRole('button', { name: /Ön kontrolü başlat/ })).toBeEnabled(),
-      SINIF_BEKLE,
+      SINIF_BEKLE
     );
     fireEvent.click(screen.getByRole('button', { name: /Ön kontrolü başlat/ }));
     await waitFor(() => expect(api.onKontrol).toHaveBeenCalledTimes(1));
@@ -545,17 +553,17 @@ describe('Yük Testi — yeni koşu akışı', () => {
       vhost: 'glomo-test.fw.ornekbanka.invalid',
       yukHost: 'ORNGXT34',
       sni: false,
-      parametreler: { motor: 'k6', ...PARAM, protokol: 'h1' },
+      parametreler: { motor: 'k6', ...PARAM, protokol: 'h1' }
     });
     expect(await screen.findByText(/uyarı — başlatırken açıkça onaylamanız gerekir/)).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled()
     );
     fireEvent.click(screen.getByRole('button', { name: /Koşuyu başlat/ }));
 
     const pencere = await screen.findByRole('dialog');
     fireEvent.change(within(pencere).getByLabelText(/hedef sunucunun adını yazın/), {
-      target: { value: 'ORNGXT10' },
+      target: { value: 'ORNGXT10' }
     });
     fireEvent.click(within(pencere).getByRole('checkbox', { name: /Uyarıları okudum/ }));
     fireEvent.click(within(pencere).getByRole('button', { name: /Yük testini başlat/ }));
@@ -563,7 +571,7 @@ describe('Yük Testi — yeni koşu akışı', () => {
     expect(api.baslat.mock.calls[0][0]).toEqual({
       onKontrolKosuId: 16,
       confirmText: 'ORNGXT10',
-      uyariOnay: true,
+      uyariOnay: true
     });
     // Sunucu kendi uyarisini ekledi: pencere acik kalir, liste buyur, kutu yeniden isaretlenir.
     expect(await within(pencere).findByText('Sunucu: /web_log %70')).toBeTruthy();
@@ -578,7 +586,7 @@ describe('Yük Testi — yeni koşu akışı', () => {
       islem: 'on_kontrol',
       durum: 'DONE',
       finishedAt: new Date().toISOString(),
-      onKontrol: onKontrolNormalle({ ...ON_KONTROL_UYARILI, yollar_200: 264 }),
+      onKontrol: onKontrolNormalle({ ...ON_KONTROL_UYARILI, yollar_200: 264 })
     });
     api.onKontrol.mockResolvedValue({ ok: true, kosuId: 16, jobId: 900, awxServerId: 1 });
     api.kosu.mockResolvedValue({ ok: true, kosu: okKayit, adimlar: [] });
@@ -588,18 +596,18 @@ describe('Yük Testi — yeni koşu akışı', () => {
       finished: true,
       output: '',
       result: null,
-      kosuDurum: 'DONE',
+      kosuDurum: 'DONE'
     });
     await yeniKosuAc();
     fireEvent.change(hostSecici(), { target: { value: 'ORNGXT10' } });
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.1.2.3' } });
     await waitFor(
       () => expect(screen.getByRole('button', { name: /Ön kontrolü başlat/ })).toBeEnabled(),
-      SINIF_BEKLE,
+      SINIF_BEKLE
     );
     fireEvent.click(screen.getByRole('button', { name: /Ön kontrolü başlat/ }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled()
     );
     fireEvent.change(screen.getByLabelText('Tekrar'), { target: { value: '3' } });
     expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeDisabled();
@@ -644,7 +652,7 @@ describe('Yük Testi — durdur (2026-10-27)', () => {
       iptal: { canceled: true },
       iptalHatasi: null,
       durdurHatasi: 'AWX HTTP 503',
-      _httpStatus: 424,
+      _httpStatus: 424
     });
     render(<KosuAyrinti kosuId={17} isAdmin onGeri={vi.fn()} />);
     await durdurOnayla();
@@ -665,13 +673,13 @@ describe('Yük Testi — durdur (2026-10-27)', () => {
       iptal: { canceled: true },
       iptalHatasi: null,
       durdurIsi: null,
-      durdurHatasi: 'AWX işi başlatılamadı: AWX HTTP 500',
+      durdurHatasi: 'AWX işi başlatılamadı: AWX HTTP 500'
     });
     await durdurOnayla();
     expect(
       await screen.findByText(
-        /^AWX işi iptal edildi, ancak durdurma işi başlatılamadı: AWX işi başlatılamadı: AWX HTTP 500\./,
-      ),
+        /^AWX işi iptal edildi, ancak durdurma işi başlatılamadı: AWX işi başlatılamadı: AWX HTTP 500\./
+      )
     ).toBeTruthy();
     expect(toast.success).not.toHaveBeenCalled();
     // Yeniden deneme basarili: kalici kutu kalkar, basari bildirimi gelir.
@@ -680,13 +688,13 @@ describe('Yük Testi — durdur (2026-10-27)', () => {
       iptal: { alreadyTerminal: true },
       iptalHatasi: null,
       durdurIsi: { jobId: 915, awxServerId: 1 },
-      durdurHatasi: null,
+      durdurHatasi: null
     });
     await durdurOnayla();
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        'Durdurma işi AWX #915 başlatıldı; k6 ve kaydedici durdurulduğunda kilitler bırakılır.',
-      ),
+        'Durdurma işi AWX #915 başlatıldı; k6 ve kaydedici durdurulduğunda kilitler bırakılır.'
+      )
     );
     expect(screen.queryByText(/durdurma işi başlatılamadı/)).toBeNull();
     // AWX iptali olmadi ama durdur isi basladi: sunucu kilidi kosu isinde birakir; basari denmez, uyari verilir.
@@ -696,13 +704,13 @@ describe('Yük Testi — durdur (2026-10-27)', () => {
       iptal: null,
       iptalHatasi: 'AWX HTTP 403',
       durdurIsi: { jobId: 916, awxServerId: 1 },
-      durdurHatasi: null,
+      durdurHatasi: null
     });
     await durdurOnayla();
     await waitFor(() =>
       expect(toast.warning).toHaveBeenCalledWith(
-        'Durdurma işi AWX #916 başlatıldı, ancak koşunun AWX işi iptal edilemedi: AWX HTTP 403. Kilitler koşu işi bitince bırakılır.',
-      ),
+        'Durdurma işi AWX #916 başlatıldı, ancak koşunun AWX işi iptal edilemedi: AWX HTTP 403. Kilitler koşu işi bitince bırakılır.'
+      )
     );
     expect(toast.success).not.toHaveBeenCalled();
   });
@@ -713,22 +721,22 @@ describe('Yük Testi — durdur (2026-10-27)', () => {
         ok: false,
         code: 'baslatiliyor',
         message: 'Koşu başlatılıyor; birkaç saniye sonra yeniden deneyin.',
-        _httpStatus: 409,
+        _httpStatus: 409
       })
       .mockResolvedValueOnce({
         ok: true,
         iptal: { canceled: true },
         iptalHatasi: null,
         durdurIsi: { jobId: 913, awxServerId: 1 },
-        durdurHatasi: null,
+        durdurHatasi: null
       });
     render(<KosuAyrinti kosuId={17} isAdmin onGeri={vi.fn()} />);
     const pencere = await durdurOnayla();
     expect(within(pencere).getByText(/k6 ve CPU kaydedicisini sonlandırır/)).toBeTruthy();
     await waitFor(() =>
       expect(toast.info).toHaveBeenCalledWith(
-        'Koşu başlatılıyor; birkaç saniye sonra yeniden deneyin.',
-      ),
+        'Koşu başlatılıyor; birkaç saniye sonra yeniden deneyin.'
+      )
     );
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
@@ -736,8 +744,8 @@ describe('Yük Testi — durdur (2026-10-27)', () => {
     await durdurOnayla();
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        'Durdurma işi AWX #913 başlatıldı; k6 ve kaydedici durdurulduğunda kilitler bırakılır.',
-      ),
+        'Durdurma işi AWX #913 başlatıldı; k6 ve kaydedici durdurulduğunda kilitler bırakılır.'
+      )
     );
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -749,13 +757,13 @@ describe('Yük Testi — durdur (2026-10-27)', () => {
       iptal: { canceled: true },
       iptalHatasi: null,
       durdurIsi: null,
-      durdurHatasi: null,
+      durdurHatasi: null
     });
     render(<KosuAyrinti kosuId={16} isAdmin onGeri={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Durdur' }));
     const pencere = await screen.findByRole('dialog');
     expect(
-      within(pencere).getByRole('heading', { name: 'Ön kontrol #16 durdurulsun mu?' }),
+      within(pencere).getByRole('heading', { name: 'Ön kontrol #16 durdurulsun mu?' })
     ).toBeTruthy();
     expect(pencere.textContent).not.toMatch(/k6|kaydedici/i);
     expect(pencere.textContent).toMatch(/AWX işi iptal edilir/);
@@ -768,28 +776,28 @@ describe('Yük Testi — durdur (2026-10-27)', () => {
     kosuYukle({
       durum: 'CANCELED',
       finishedAt: '2026-10-27T08:20:00Z',
-      durdurIsi: { awxServerId: 1, awxJobId: 912 },
+      durdurIsi: { awxServerId: 1, awxJobId: 912 }
     });
     api.durdur.mockResolvedValue({
       ok: true,
       iptal: { canceled: false, alreadyTerminal: true },
       iptalHatasi: null,
       durdurIsi: { jobId: 914, awxServerId: 1 },
-      durdurHatasi: null,
+      durdurHatasi: null
     });
     const { unmount } = render(<KosuAyrinti kosuId={17} isAdmin onGeri={vi.fn()} />);
     expect(await screen.findByText('Durdurma işi AWX #912')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Kalan süreçleri durdur' }));
     const pencere = await screen.findByRole('dialog');
     expect(
-      within(pencere).getByRole('heading', { name: 'Koşu #17: kalan süreçler durdurulsun mu?' }),
+      within(pencere).getByRole('heading', { name: 'Koşu #17: kalan süreçler durdurulsun mu?' })
     ).toBeTruthy();
     fireEvent.click(within(pencere).getByRole('button', { name: 'Kalan süreçleri durdur' }));
     await waitFor(() => expect(api.durdur).toHaveBeenCalledWith(17));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        'Durdurma işi AWX #914 başlatıldı; k6 ve kaydedici durdurulduğunda kilitler bırakılır.',
-      ),
+        'Durdurma işi AWX #914 başlatıldı; k6 ve kaydedici durdurulduğunda kilitler bırakılır.'
+      )
     );
     unmount();
     // Admin olmayan: bilgi var, dugme yok. FAILED kosu ve iptal edilmis on kontrol: dugme yok.
@@ -799,7 +807,7 @@ describe('Yük Testi — durdur (2026-10-27)', () => {
     r1.unmount();
     for (const o of [
       { durum: 'FAILED' as const },
-      { islem: 'on_kontrol' as const, durum: 'CANCELED' as const },
+      { islem: 'on_kontrol' as const, durum: 'CANCELED' as const }
     ]) {
       kosuYukle({ ...o, finishedAt: '2026-10-27T08:20:00Z' });
       const r = render(<KosuAyrinti kosuId={17} isAdmin onGeri={vi.fn()} />);
@@ -819,7 +827,7 @@ describe('Yük Testi — koşu ayrıntısı (2026-10-27)', () => {
       isHatasi: 'kos.sh rc 1',
       onKontrolKosuId: 16,
       onKontrol: onKontrolNormalle(ON_KONTROL_UYARILI),
-      sunucuDegerlendirmesi: { engeller: [], uyarilar: ['4 / 264 yol 200 dönmedi'] },
+      sunucuDegerlendirmesi: { engeller: [], uyarilar: ['4 / 264 yol 200 dönmedi'] }
     });
     const { unmount } = render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Ön kontrol' }));
@@ -827,7 +835,7 @@ describe('Yük Testi — koşu ayrıntısı (2026-10-27)', () => {
     expect(screen.getByText('4 / 264 yol 200 dönmedi')).toBeTruthy();
     const panel = screen.getByRole('tabpanel');
     expect(panel.textContent).not.toMatch(
-      /Koşu başlatılamaz|başlatılabilir|Ön kontrol başarısız|açıkça onaylamanız/,
+      /Koşu başlatılamaz|başlatılabilir|Ön kontrol başarısız|açıkça onaylamanız/
     );
     unmount();
     // Bugunku kurallarla engel sayilan bulgu (kosu o gun baslamisti): baslik "Ön kontrol engelleri", "başlatılamaz" degil.
@@ -835,21 +843,21 @@ describe('Yük Testi — koşu ayrıntısı (2026-10-27)', () => {
       durum: 'DONE',
       finishedAt: '2026-10-27T08:30:00Z',
       onKontrol: onKontrolNormalle(ON_KONTROL_UYARILI),
-      sunucuDegerlendirmesi: { engeller: ['log dizini /web_log okunamıyor'], uyarilar: [] },
+      sunucuDegerlendirmesi: { engeller: ['log dizini /web_log okunamıyor'], uyarilar: [] }
     });
     const r2 = render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Ön kontrol' }));
     expect(
       within(
-        screen.getByText('Ön kontrol engelleri').parentElement?.parentElement as HTMLElement,
-      ).getByText('Log dizini /web_log okunamıyor'),
+        screen.getByText('Ön kontrol engelleri').parentElement?.parentElement as HTMLElement
+      ).getByText('Log dizini /web_log okunamıyor')
     ).toBeTruthy();
     expect(screen.getByRole('tabpanel').textContent).not.toMatch(/Koşu başlatılamaz/);
     r2.unmount();
     // Suren kosu, temiz on kontrol: "temiz" der ama "başlatılabilir" demez.
     kosuYukle({
       onKontrol: onKontrolNormalle({ ...ON_KONTROL_UYARILI, yollar_200: 264 }),
-      sunucuDegerlendirmesi: { engeller: [], uyarilar: [] },
+      sunucuDegerlendirmesi: { engeller: [], uyarilar: [] }
     });
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'Ön kontrol' }));
@@ -865,13 +873,13 @@ describe('Yük Testi — koşu ayrıntısı (2026-10-27)', () => {
           onKontrol: onKontrolNormalle({ ...ON_KONTROL_UYARILI, log_dizini_okunur: false }),
           isDurumu: 'FAIL',
           isHatasi: 'log dizini /web_log okunamiyor',
-          sunucuDegerlendirmesi: null,
+          sunucuDegerlendirmesi: null
         }}
-      />,
+      />
     );
     const engel = screen.getByText('Koşu başlatılamaz').closest('[role="alert"]') as HTMLElement;
     expect(
-      within(engel).getByText('Ön kontrol başarısız: log dizini /web_log okunamiyor'),
+      within(engel).getByText('Ön kontrol başarısız: log dizini /web_log okunamiyor')
     ).toBeTruthy();
     const satir = screen.getByText('Log dizini okunur').closest('li') as HTMLElement;
     expect(satir.textContent).toMatch(/kaldı$/);
@@ -887,7 +895,7 @@ describe('Yük Testi — koşu ayrıntısı (2026-10-27)', () => {
         gercek_rps: 100,
         rps_sunucu: 98,
         p95: 10,
-        ...o,
+        ...o
       });
     kosuYukle({ durum: 'DONE', gecerlilik: 'GECERLI', finishedAt: '2026-10-27T08:40:00Z' }, [
       adim({
@@ -895,14 +903,14 @@ describe('Yük Testi — koşu ayrıntısı (2026-10-27)', () => {
         hiz: 100,
         deneme: 1,
         rps_sunucu: 100,
-        ham: { uyarilar: ['diger_trafik_%50'], pencere_kaynak: 'istemci_saati' },
+        ham: { uyarilar: ['diger_trafik_%50'], pencere_kaynak: 'istemci_saati' }
       }),
       adim({
         tur: 'R17_K_yeni_br_100_r1',
         hiz: 100,
         deneme: 2,
-        ham: { pencere_kaynak: 'log', uyarilar: [] },
-      }),
+        ham: { pencere_kaynak: 'log', uyarilar: [] }
+      })
     ]);
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     await ayrintiAc();
@@ -914,22 +922,22 @@ describe('Yük Testi — koşu ayrıntısı (2026-10-27)', () => {
     expect(within(s1).queryByTitle(/pencere istemci saatinden/)).toBeNull();
     expect(
       within(s2).getByTitle('sunucu logunda bu adımın satırı yok; pencere istemci saatinden')
-        .textContent,
+        .textContent
     ).toBe('—');
     // Sunucu hedefinde CPU kademesi etikette (serbestte yok: YT24).
     expect(screen.getByText('CPU-ms/istek @ 100/sn')).toBeTruthy();
     // Sadelestirme: cip ipucu duz cumle (ham kod ayrintida, parantez icinde).
     expect(
       within(s2).getByTitle(
-        /^Ölçüm sırasında hedefe başka trafik de geldi \(test isteklerinin %50’i kadar\)/,
-      ).textContent,
+        /^Ölçüm sırasında hedefe başka trafik de geldi \(test isteklerinin %50’i kadar\)/
+      ).textContent
     ).toBe('1 uyarı');
     expect(within(s1).queryByText(/uyarı$/)).toBeNull();
     fireEvent.click(within(s2).getByRole('button', { name: 'R17_K_yeni_br_100_r2 ayrıntısı' }));
     expect(
       within(screen.getByRole('list', { name: 'R17_K_yeni_br_100_r2 uyarıları' })).getByText(
-        '(diger_trafik_%50)',
-      ),
+        '(diger_trafik_%50)'
+      )
     ).toBeTruthy();
     // Grafik ipuclari tekrar'la (deneme 1 yazilmaz).
     const ipuclari = [...document.querySelectorAll('svg title')].map((t) => t.textContent || '');
@@ -944,21 +952,21 @@ describe('Yük Testi — koşu ayrıntısı (2026-10-27)', () => {
       gecerlilik: 'OKUNAMADI',
       finishedAt: '2026-10-27T08:40:00Z',
       gecersizNedenleri: [
-        'sonuç 3 denemede okunamadı (Portal süreci okuma sırasında yeniden başlamış olabilir)',
+        'sonuç 3 denemede okunamadı (Portal süreci okuma sırasında yeniden başlamış olabilir)'
       ],
       analiz: {
         nproc: null,
         cpuTlsliPay: null,
         uyarilar: [],
-        okumaHatasi: 'kosu dizini okunamadi: /sw/BMW_PORTAL/nginx_loadtest/17 (ENOENT)',
-      },
+        okumaHatasi: 'kosu dizini okunamadi: /sw/BMW_PORTAL/nginx_loadtest/17 (ENOENT)'
+      }
     });
     api.yenidenOku
       .mockResolvedValueOnce({
         ok: false,
         code: 'yeniden_okunamaz',
         message: 'Yalnız sonucu okunamamış koşular yeniden okunabilir.',
-        _httpStatus: 409,
+        _httpStatus: 409
       })
       .mockResolvedValueOnce({ ok: true });
     const { unmount } = render(<KosuAyrinti kosuId={17} isAdmin onGeri={vi.fn()} />);
@@ -970,8 +978,8 @@ describe('Yük Testi — koşu ayrıntısı (2026-10-27)', () => {
     fireEvent.click(dugme);
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Yalnız sonucu okunamamış koşular yeniden okunabilir.',
-      ),
+        'Yalnız sonucu okunamamış koşular yeniden okunabilir.'
+      )
     );
     const once = api.kosu.mock.calls.length;
     fireEvent.click(dugme);
@@ -998,25 +1006,25 @@ describe('Yük Testi — senaryo (2026-10-27)', () => {
     const g = (url: string, mime = 'application/javascript') => ({
       startedDateTime: '2026-10-26T10:00:00Z',
       request: { method: 'GET', url },
-      response: { status: 200, content: { size: 100, mimeType: mime } },
+      response: { status: 200, content: { size: 100, mimeType: mime } }
     });
     const HAR = JSON.stringify({
       log: {
         entries: [
           g(`${H}/glomo/a;jsessionid=8F3A2B9C/b.js`),
           g(`${H}/glomo/a/b.js`),
-          g(`${H}/glomo/login.jsf;jsessionid=8F3A2B9C`, 'text/html'),
-        ],
-      },
+          g(`${H}/glomo/login.jsf;jsessionid=8F3A2B9C`, 'text/html')
+        ]
+      }
     });
     api.senaryoKaydet.mockResolvedValue({ ok: true, id: 9 });
     render(<Senaryolar isAdmin />);
     fireEvent.click(await screen.findByRole('button', { name: /Yeni senaryo/ }));
     fireEvent.change(screen.getByLabelText('Vhost (HAR’daki host)'), {
-      target: { value: 'glomo-test.fw.ornekbanka.invalid' },
+      target: { value: 'glomo-test.fw.ornekbanka.invalid' }
     });
     fireEvent.change(screen.getByLabelText('HAR dosyası seç'), {
-      target: { files: [new File([HAR], 'oturum.har', { type: 'application/json' })] },
+      target: { files: [new File([HAR], 'oturum.har', { type: 'application/json' })] }
     });
     const sayac = await screen.findByText('“;” parametresi atılan yol');
     expect(sayac.textContent).toBe('“;” parametresi atılan yol 2');
@@ -1028,8 +1036,8 @@ describe('Yük Testi — senaryo (2026-10-27)', () => {
     expect(govde.satirlar.map((s: { yol: string; agirlik: number }) => [s.agirlik, s.yol])).toEqual(
       [
         [2, '/glomo/a/b.js'],
-        [1, '/glomo/login.jsf'],
-      ],
+        [1, '/glomo/login.jsf']
+      ]
     );
     expect(JSON.stringify(govde).toLowerCase()).not.toContain('jsessionid');
     expect(govde.ozet.harlar[0].parametresiAtilan).toBe(2);
@@ -1043,17 +1051,17 @@ describe('Yük Testi — liste ve karşılaştırma (2026-10-27)', () => {
     durum: 'DONE',
     gecerlilik: 'GECERLI',
     etiket: `koşu ${id}`,
-    finishedAt: '2026-10-27T09:00:00Z',
+    finishedAt: '2026-10-27T09:00:00Z'
   });
 
   it('YT17 Karşılaştır seçicisi sunucudan islem=kosu, durum=DONE, limit=200 ister', async () => {
     api.kosular.mockResolvedValue({ ok: true, kosular: [K(30), K(29)], dahaVar: false });
     render(<Karsilastir />);
     await waitFor(() =>
-      expect(api.kosular).toHaveBeenCalledWith({ islem: 'kosu', durum: 'DONE', limit: 200 }),
+      expect(api.kosular).toHaveBeenCalledWith({ islem: 'kosu', durum: 'DONE', limit: 200 })
     );
     expect(
-      await within(screen.getByLabelText('Referans koşu')).findByRole('option', { name: /#29/ }),
+      await within(screen.getByLabelText('Referans koşu')).findByRole('option', { name: /#29/ })
     ).toBeTruthy();
   });
 
@@ -1077,7 +1085,7 @@ describe('Yük Testi — liste ve karşılaştırma (2026-10-27)', () => {
     expect(
       screen
         .getAllByRole('button', { name: /^Koşu \d+ ayrıntısı$/ })
-        .map((b) => b.getAttribute('aria-label')),
+        .map((b) => b.getAttribute('aria-label'))
     ).toEqual(['Koşu 31 ayrıntısı', 'Koşu 30 ayrıntısı', 'Koşu 29 ayrıntısı', 'Koşu 28 ayrıntısı']);
     // En eski sayfa "daha yok" dedi: tazeleme dugmeyi geri getirmez.
     expect(screen.queryByRole('button', { name: /Daha eski koşular/ })).toBeNull();
@@ -1101,7 +1109,7 @@ const SERBEST_ON_KONTROL = {
   yollar_toplam: 264,
   yollar_200: 264,
   ilk_hatalar: [],
-  sikistirma: { statik: 0, dinamik: 200, sikistirmasiz: 64 },
+  sikistirma: { statik: 0, dinamik: 200, sikistirmasiz: 64 }
 };
 /** Sunucunun kanonik wrk parametresi (tavan_rps sunucuda hesaplanir; hizlar / maxvu YOK). */
 const WRK_P = {
@@ -1117,7 +1125,7 @@ const WRK_P = {
   kip: 'yeni',
   ae: 'br',
   sni: false,
-  butceSn: 1380,
+  butceSn: 1380
 };
 const tamamOnKontrol = (o: Partial<NlKosuAyrinti> = {}) =>
   ayrinti({
@@ -1126,7 +1134,7 @@ const tamamOnKontrol = (o: Partial<NlKosuAyrinti> = {}) =>
     durum: 'DONE',
     finishedAt: new Date().toISOString(),
     isDurumu: 'OK',
-    ...o,
+    ...o
   });
 
 describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
@@ -1147,16 +1155,16 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
         bosta: 60,
         kip: 'yeni',
         ae: 'br',
-        sni: false,
+        sni: false
       },
       onKontrol: onKontrolNormalle(SERBEST_ON_KONTROL),
-      sunucuDegerlendirmesi: { engeller: [], uyarilar: [SERBEST_UYARISI] },
+      sunucuDegerlendirmesi: { engeller: [], uyarilar: [SERBEST_UYARISI] }
     });
     api.onKontrol.mockResolvedValue({ ok: true, kosuId: 16, jobId: 900, awxServerId: 1 });
     api.kosu.mockImplementation(async (id: number) => ({
       ok: true,
       kosu: id === 16 ? okKayit : ayrinti({ id: 18 }),
-      adimlar: [],
+      adimlar: []
     }));
     api.durum.mockResolvedValue({
       ok: true,
@@ -1164,7 +1172,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       finished: true,
       output: '',
       result: null,
-      kosuDurum: 'DONE',
+      kosuDurum: 'DONE'
     });
     api.baslat.mockResolvedValue({ ok: true, kosuId: 18, jobId: 901, awxServerId: 1 });
     await yeniKosuAc();
@@ -1173,18 +1181,18 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     fireEvent.change(hostSecici(), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.20.30.40' } });
     expect(
-      await screen.findByText('Serbest hedef (10.20.30.0/24 izinli ağında)', {}, SINIF_BEKLE),
+      await screen.findByText('Serbest hedef (10.20.30.0/24 izinli ağında)', {}, SINIF_BEKLE)
     ).toBeTruthy();
     expect(api.ipSinifi).toHaveBeenLastCalledWith('10.20.30.40', {
       yukHost: 'ORNGXT34',
-      hedefHost: null,
+      hedefHost: null
     });
     expect(
-      screen.getByText(/^Hiçbir envanterde kayıtlı değil\. Hedefe bağlanılmaz \(SSH yok\)/),
+      screen.getByText(/^Hiçbir envanterde kayıtlı değil\. Hedefe bağlanılmaz \(SSH yok\)/)
     ).toBeTruthy();
     expect(screen.getByText(SERBEST_VHOST_YARDIMI)).toBeTruthy();
     expect(screen.getByLabelText('Host başlığı (vhost)')).toHaveValue(
-      'glomo-test.fw.ornekbanka.invalid',
+      'glomo-test.fw.ornekbanka.invalid'
     );
     // Serbest varsayilanlari (kullanici alani degistirmedi) ve sinirlari.
     expect(screen.getByLabelText('Hızlar (istek/sn)')).toHaveValue('50 100 200');
@@ -1192,8 +1200,8 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(screen.getByText(/Sınırlar: hız ≤ 200\/sn, VU ≤ 50/)).toBeTruthy();
     expect(
       screen.getByText(
-        'Serbest hedefte CPU kaydedici yok; bu süre beklenmez, yalnız süre bütçesine eklenir.',
-      ),
+        'Serbest hedefte CPU kaydedici yok; bu süre beklenmez, yalnız süre bütçesine eklenir.'
+      )
     ).toBeTruthy();
     await waitFor(() => expect(okDugmesi()).toBeEnabled());
     fireEvent.click(okDugmesi());
@@ -1216,8 +1224,8 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
         bosta: 60,
         kip: 'yeni',
         ae: 'br',
-        protokol: 'h1',
-      },
+        protokol: 'h1'
+      }
     });
     // Serbest on kontrol paneli: yuk sunucusu satirlari ve bilgi.
     expect(await screen.findByText('IP yük sunucusunda yerel değil')).toBeTruthy();
@@ -1225,11 +1233,11 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(screen.queryByText('IP hedefte yerel')).toBeNull();
     expect(
       screen.getByText(
-        /Serbest hedef: hedef sunucu denetlenmedi \(SSH yok\); yalnız yük sunucusu ve yollar denetlendi\./,
-      ),
+        /Serbest hedef: hedef sunucu denetlenmedi \(SSH yok\); yalnız yük sunucusu ve yollar denetlendi\./
+      )
     ).toBeTruthy();
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled()
     );
     expect(screen.getByText('Onay (hedef IP)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Koşuyu başlat/ }));
@@ -1239,12 +1247,12 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(within(pencere).getByText('Onay için hedef IP’yi yazın.')).toBeTruthy();
     expect(within(pencere).getByText('İzinli ağ')).toBeTruthy();
     expect(
-      within(pencere).getByText('10.20.30.0/24 (Portal) · 10.20.30.0/24 (yük sunucusu)'),
+      within(pencere).getByText('10.20.30.0/24 (Portal) · 10.20.30.0/24 (yük sunucusu)')
     ).toBeTruthy();
     expect(
       within(pencere).getByText(
-        /^Bu iş 10\.20\.30\.40 adresine gerçek trafik gönderir\. Hedef sunucuya bağlanılmaz/,
-      ),
+        /^Bu iş 10\.20\.30\.40 adresine gerçek trafik gönderir\. Hedef sunucuya bağlanılmaz/
+      )
     ).toBeTruthy();
     expect(within(pencere).getByText('Yapıştırma kapalı; IP birebir aynı olmalı.')).toBeTruthy();
     fireEvent.click(within(pencere).getByRole('checkbox', { name: /Uyarıları okudum/ }));
@@ -1262,8 +1270,8 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       expect(api.baslat).toHaveBeenCalledWith({
         onKontrolKosuId: 16,
         confirmText: '10.20.30.40',
-        uyariOnay: true,
-      }),
+        uyariOnay: true
+      })
     );
     expect(within(pencere).getByRole('button', { name: 'İptal' })).toBeTruthy();
   });
@@ -1276,25 +1284,29 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     const KAPALI_NEDENI = 'Hedef bu koşu için kapalı (örnek sunucu nedeni).';
     api.ipSinifi.mockImplementation(async (ip: string, o: { hedefHost?: string | null } = {}) => {
       // 10.1.2.4 paylasilan VIP: host secici yolunda (hedefHost) sunucu, elle yazilinca belirsiz.
-      if (ip === '10.1.2.4')
+      if (ip === '10.1.2.4') {
         return o.hedefHost === 'ORNGXT10'
           ? SUNUCU_SINIFI('ORNGXT10', ip)
           : { ok: false, code: 'ip_belirsiz', message: BELIRSIZ, _httpStatus: 409 };
-      if (ip === '10.3.3.3')
+      }
+      if (ip === '10.3.3.3') {
         return SUNUCU_SINIFI('ORNGXT30', ip, {
           uygun: false,
           neden: KAPALI_NEDENI,
-          kod: 'hedef_kapali',
+          kod: 'hedef_kapali'
         });
+      }
       // Sunucunun diger uygun:false nedenleri (200): IP hostun aday listesinde degil; hedef kapisi (neden metni yoksa kod metni).
-      if (ip === '10.3.3.4')
+      if (ip === '10.3.3.4') {
         return SUNUCU_SINIFI('ORNGXT30', ip, {
           uygun: false,
           neden: "10.3.3.4, ORNGXT30 için bilinen IP'lerden değil (10.3.3.9).",
-          kod: 'ip_hedefte_yok',
+          kod: 'ip_hedefte_yok'
         });
-      if (ip === '10.3.3.5')
+      }
+      if (ip === '10.3.3.5') {
         return SUNUCU_SINIFI('ORNGXT31', ip, { uygun: false, neden: null, kod: 'hedef_uretim' });
+      }
       return varsayilanSinif(ip);
     });
     api.onKontrol.mockResolvedValue({ ok: true, kosuId: 16, jobId: 900, awxServerId: 1 });
@@ -1302,9 +1314,9 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       ok: true,
       kosu: tamamOnKontrol({
         onKontrol: onKontrolNormalle({ ...ON_KONTROL_UYARILI, yollar_200: 264 }),
-        sunucuDegerlendirmesi: { engeller: [], uyarilar: [] },
+        sunucuDegerlendirmesi: { engeller: [], uyarilar: [] }
       }),
-      adimlar: [],
+      adimlar: []
     });
     api.durum.mockResolvedValue({
       ok: true,
@@ -1312,7 +1324,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       finished: true,
       output: '',
       result: null,
-      kosuDurum: 'DONE',
+      kosuDurum: 'DONE'
     });
     await yeniKosuAc();
     fireEvent.change(hostSecici(), { target: { value: 'ORNGXT10' } });
@@ -1324,22 +1336,22 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       await screen.findByText(
         /^Sunucu hedefi: ORNGXT10 \(TEST\) — CPU kaydedici ve nginx logu ölçülür/,
         {},
-        SINIF_BEKLE,
-      ),
+        SINIF_BEKLE
+      )
     ).toBeTruthy();
     expect(api.ipSinifi).toHaveBeenLastCalledWith('10.1.2.4', {
       yukHost: 'ORNGXT34',
-      hedefHost: 'ORNGXT10',
+      hedefHost: 'ORNGXT10'
     });
     await waitFor(() => expect(okDugmesi()).toBeEnabled());
     fireEvent.click(okDugmesi());
     await waitFor(() => expect(api.onKontrol).toHaveBeenCalledTimes(1));
     expect(api.onKontrol.mock.calls[0][0]).toMatchObject({
       hedefHost: 'ORNGXT10',
-      hedefIp: '10.1.2.4',
+      hedefIp: '10.1.2.4'
     });
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled()
     );
     // Ayni IP elle: hedefHost'suz siniflandirma -> 409 ip_belirsiz -> mesaj, on kontrol kapali.
     fireEvent.change(hostSecici(), { target: { value: '' } });
@@ -1347,7 +1359,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(await screen.findByText(BELIRSIZ, {}, SINIF_BEKLE)).toBeTruthy();
     expect(api.ipSinifi).toHaveBeenLastCalledWith('10.1.2.4', {
       yukHost: 'ORNGXT34',
-      hedefHost: null,
+      hedefHost: null
     });
     expect(okDugmesi()).toBeDisabled();
     expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeDisabled();
@@ -1356,11 +1368,11 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(await screen.findByText(KAPALI_NEDENI, {}, SINIF_BEKLE)).toBeTruthy();
     expect(okDugmesi()).toBeDisabled();
     expect(
-      screen.getByText('Hedef IP kullanılamaz — ayrıntı “Hedef ve yük sunucusu” bölümünde.'),
+      screen.getByText('Hedef IP kullanılamaz — ayrıntı “Hedef ve yük sunucusu” bölümünde.')
     ).toBeTruthy();
     for (const [ip2, metin] of [
       ['10.3.3.4', "10.3.3.4, ORNGXT30 için bilinen IP'lerden değil (10.3.3.9)."],
-      ['10.3.3.5', 'üretim (PROD) sinyali var — yük testi yapılamaz'],
+      ['10.3.3.5', 'üretim (PROD) sinyali var — yük testi yapılamaz']
     ]) {
       fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: ip2 } });
       expect(await screen.findByText(metin, {}, SINIF_BEKLE)).toBeTruthy();
@@ -1373,7 +1385,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       code: 'envanter_bayat',
       message:
         'Serbest hedef için envanter bayat: dbo.IPInventory son yükleme 2026-10-25 08:00:00 (72 saat önce, en çok 48); yükleyici / tarama işlerini kontrol edin.',
-      _httpStatus: 424,
+      _httpStatus: 424
     }));
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.20.30.40' } });
     expect(await screen.findByText(/envanter bayat/, {}, SINIF_BEKLE)).toBeTruthy();
@@ -1396,9 +1408,9 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
         wrk_var: true,
         wrk_calisiyor: true,
         wrk_surum: 'wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer',
-        wrk_sha256: 'e'.repeat(64),
+        wrk_sha256: 'e'.repeat(64)
       }),
-      sunucuDegerlendirmesi: { engeller: [], uyarilar: [WRK_UYARISI] },
+      sunucuDegerlendirmesi: { engeller: [], uyarilar: [WRK_UYARISI] }
     });
     api.onKontrol.mockResolvedValue({ ok: true, kosuId: 16, jobId: 900, awxServerId: 1 });
     api.kosu.mockResolvedValue({ ok: true, kosu: okKayit, adimlar: [] });
@@ -1408,7 +1420,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       finished: true,
       output: '',
       result: null,
-      kosuDurum: 'DONE',
+      kosuDurum: 'DONE'
     });
     await yeniKosuAc();
     fireEvent.change(hostSecici(), { target: { value: 'ORNGXT10' } });
@@ -1419,16 +1431,16 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(sni).toBeChecked();
     expect(screen.getByRole('radio', { name: 'k6 — açık döngü (sabit istek/sn)' })).toBeChecked();
     fireEvent.click(
-      screen.getByRole('radio', { name: 'wrk — kapalı döngü (sabit bağlantı, hız tavanlı)' }),
+      screen.getByRole('radio', { name: 'wrk — kapalı döngü (sabit bağlantı, hız tavanlı)' })
     );
     expect(
-      screen.getByRole('radio', { name: 'wrk — kapalı döngü (sabit bağlantı, hız tavanlı)' }),
+      screen.getByRole('radio', { name: 'wrk — kapalı döngü (sabit bağlantı, hız tavanlı)' })
     ).toBeChecked();
     // wrk SNI'yi Host basligina gore secemez: kutu kapali ve isaretsiz, govdede false.
     expect(sni).toBeDisabled();
     expect(sni).not.toBeChecked();
     expect(
-      screen.getByText('— wrk SNI’yi Host başlığına göre seçemez (IP adresi SNI olarak gider).'),
+      screen.getByText('— wrk SNI’yi Host başlığına göre seçemez (IP adresi SNI olarak gider).')
     ).toBeTruthy();
     // UV4: not tam opak (opacity 0.7 acik temada AA altinda kaliyordu).
     expect(
@@ -1436,7 +1448,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
         screen
           .getByText('— wrk SNI’yi Host başlığına göre seçemez (IP adresi SNI olarak gider).')
           .closest('label') as HTMLElement
-      ).style.opacity,
+      ).style.opacity
     ).toBe('');
     expect(screen.queryByLabelText('Hızlar (istek/sn)')).toBeNull();
     expect(screen.queryByLabelText('En çok VU')).toBeNull();
@@ -1445,29 +1457,29 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     // WR2: tavan ORTALAMA hizi sinirlar (kapali dongu istekleri kumeler; Portal burst'u okumaz): "aşamaz" denmez.
     expect(
       screen.getByText(
-        'Ortalama toplam hız tavanı: 450 istek/sn (bağlantı başına bekleme ≈ 5 ms; genel üst sınır)',
-      ),
+        'Ortalama toplam hız tavanı: 450 istek/sn (bağlantı başına bekleme ≈ 5 ms; genel üst sınır)'
+      )
     ).toBeTruthy();
     expect(
       screen.getByText(
-        'wrk kapalı döngüdür; Portal toplam hızı ORTALAMADA 450 istek/sn ile sınırlar. İlk 429 ya da 5xx yanıtta koşu durur (DUR).',
-      ),
+        'wrk kapalı döngüdür; Portal toplam hızı ORTALAMADA 450 istek/sn ile sınırlar. İlk 429 ya da 5xx yanıtta koşu durur (DUR).'
+      )
     ).toBeTruthy();
     expect(
       screen.getByText(
-        'Bağlantılar birlikte başlar, ilk istekler rastgele yayılır ama istekler kümelenebilir: limit_req burst’ü bağlantı sayısından küçük ya da burst’süz yollarda 429 alınır ve koşu durur. Böyle yollarda k6 kullanın ya da küçük bağlantı sayılarıyla başlayın.',
-      ),
+        'Bağlantılar birlikte başlar, ilk istekler rastgele yayılır ama istekler kümelenebilir: limit_req burst’ü bağlantı sayısından küçük ya da burst’süz yollarda 429 alınır ve koşu durur. Böyle yollarda k6 kullanın ya da küçük bağlantı sayılarıyla başlayın.'
+      )
     ).toBeTruthy();
     expect(
       screen.getByText(
-        /^Kapalı döngü: her adımda sabit bağlantı sayısı.*\(ortalama toplam ≤ 450 istek\/sn\)\./,
-      ),
+        /^Kapalı döngü: her adımda sabit bağlantı sayısı.*\(ortalama toplam ≤ 450 istek\/sn\)\./
+      )
     ).toBeTruthy();
     expect(screen.getByText('6 (3 bağlantı kademesi × 2)')).toBeTruthy();
     // Is parcacigi baglantiyi bolmuyorsa alan hatasi ve on kontrol kapali.
     fireEvent.change(screen.getByLabelText('Bağlantılar'), { target: { value: '3 6 9' } });
     expect(
-      screen.getByText('Her bağlantı sayısı iş parçacığı sayısına tam bölünmeli.'),
+      screen.getByText('Her bağlantı sayısı iş parçacığı sayısına tam bölünmeli.')
     ).toBeTruthy();
     expect(okDugmesi()).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Bağlantılar'), { target: { value: '2 4 8' } });
@@ -1487,7 +1499,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       bosta: 60,
       kip: 'yeni',
       ae: 'br',
-      protokol: 'h1',
+      protokol: 'h1'
     });
     expect(govde.parametreler).not.toHaveProperty('hizlar');
     expect(govde.parametreler).not.toHaveProperty('tavan_rps');
@@ -1496,21 +1508,21 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(
       screen.getByText(
         `wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer · sha256 ${'e'.repeat(12)}…`,
-        { exact: false },
-      ),
+        { exact: false }
+      )
     ).toBeTruthy();
     // Onay isteyen wrk uyarisi (WR2): "ORTALAMADA ... aşmaz", tavanı "aşamaz" iddiasi yok.
     expect(screen.getByText(WRK_UYARISI)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/tavanını \([^)]*\) aşamaz/);
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: /Koşuyu başlat/ })).toBeEnabled()
     );
     fireEvent.click(screen.getByRole('button', { name: /Koşuyu başlat/ }));
     const pencere = await screen.findByRole('dialog');
     expect(
       within(pencere).getByText(
-        'wrk · 2 · 4 · 8 bağlantı × 2 tekrar = 6 adım · 2 iş parçacığı · ortalama ≤ 450 istek/sn · yeni bağlantı · brotli (br)',
-      ),
+        'wrk · 2 · 4 · 8 bağlantı × 2 tekrar = 6 adım · 2 iş parçacığı · ortalama ≤ 450 istek/sn · yeni bağlantı · brotli (br)'
+      )
     ).toBeTruthy();
     // Tahmini sure: 60 + 3 x 2 x (30 + 120 + 30 + 20) + 120 = 1380 sn.
     expect(within(pencere).getByText(/^≈ 23 dk 00 sn \(üst sınır/)).toBeTruthy();
@@ -1524,7 +1536,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       host,
       env,
       nginx: true,
-      kaynaklar: ['tarama'],
+      kaynaklar: ['tarama']
     });
     const RETLER: Record<
       string,
@@ -1534,27 +1546,27 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
         code: 'ip_belirsiz',
         message:
           '10.4.4.1 birden çok nginx sunucusunda tanımlı (ORNGXT10, ORNGXT11); hedef sunucuyu listeden seçin.',
-        sahipler: [SAHIP('ORNGXT10', 'TEST'), SAHIP('ORNGXT11', 'TEST')],
+        sahipler: [SAHIP('ORNGXT10', 'TEST'), SAHIP('ORNGXT11', 'TEST')]
       },
       '10.4.4.2': {
         code: 'ip_sahibi_cozulemedi',
         message:
-          "10.4.4.2 adı çözülemeyen bir envanter kaydına ait (dbo.IPInventory); IP'nin sahibi bilinmediği için yük testi yapılmaz.",
+          "10.4.4.2 adı çözülemeyen bir envanter kaydına ait (dbo.IPInventory); IP'nin sahibi bilinmediği için yük testi yapılmaz."
       },
       '10.4.4.3': {
         code: 'serbest_kapali',
         message:
           '10.4.4.3 envanterdeki bir nginx sunucusuna ait değil ve serbest hedef kapalı (NGINX_LOADTEST_SERBEST_AGLAR tanımlı değil).',
-        sahipler: [],
+        sahipler: []
       },
       '10.4.4.4': {
         code: 'hedef_uretim',
         message: '10.4.4.4, ORNGXP40 sunucusuna ait (ortamı PROD); yük testi yapılmaz.',
-        sahipler: [SAHIP('ORNGXP40', 'PROD')],
-      },
+        sahipler: [SAHIP('ORNGXP40', 'PROD')]
+      }
     };
     api.ipSinifi.mockImplementation(async (ip: string) =>
-      RETLER[ip] ? { ok: false, ...RETLER[ip], _httpStatus: 409 } : varsayilanSinif(ip),
+      RETLER[ip] ? { ok: false, ...RETLER[ip], _httpStatus: 409 } : varsayilanSinif(ip)
     );
     await yeniKosuAc();
     // Formda baska bir eksik de var (tekrar 9): IP reddi yine ONCE soylenir (parametre duzeltmek bu hedefi acmaz).
@@ -1569,7 +1581,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       expect(screen.getByText(r.message).closest('[role="alert"]')).toBeTruthy();
       expect(okDugmesi()).toBeDisabled();
       expect(
-        screen.getByText('Hedef IP kullanılamaz — ayrıntı “Hedef ve yük sunucusu” bölümünde.'),
+        screen.getByText('Hedef IP kullanılamaz — ayrıntı “Hedef ve yük sunucusu” bölümünde.')
       ).toBeTruthy();
       expect(screen.queryByText('Önce formdaki eksikleri giderin.')).toBeNull();
       expect(document.body.textContent).not.toContain('[object Object]');
@@ -1583,7 +1595,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
       code: 'host_uretim',
       message: HOST_URETIM,
       sahipler: [SAHIP('ORNGXP40', 'PROD')],
-      _httpStatus: 409,
+      _httpStatus: 409
     });
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.20.30.40' } });
     await waitFor(() => expect(okDugmesi()).toBeEnabled(), SINIF_BEKLE);
@@ -1593,7 +1605,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(okDugmesi()).toBeDisabled();
     expect(screen.getByText(/^Bu girdiyle ön kontrol reddedildi/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Host başlığı (vhost)'), {
-      target: { value: 'glomo-test2.fw.ornekbanka.invalid' },
+      target: { value: 'glomo-test2.fw.ornekbanka.invalid' }
     });
     expect(okDugmesi()).toBeEnabled();
   });
@@ -1610,8 +1622,8 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(vhost).toHaveAttribute('list', 'yuk-vhost-oneriler');
     expect(
       [...document.querySelectorAll('#yuk-vhost-oneriler option')].map((o) =>
-        o.getAttribute('value'),
-      ),
+        o.getAttribute('value')
+      )
     ).toEqual(['glomo-test.fw.ornekbanka.invalid']);
     expect(vhost).toHaveValue('glomo-test.fw.ornekbanka.invalid');
     expect(screen.queryByText(VHOST_LISTEDE_YOK_NOTU)).toBeNull();
@@ -1631,7 +1643,7 @@ describe('Yük Testi — hedef IP ve sınıflandırma (2026-10-28)', () => {
     expect(api.onKontrol.mock.calls[0][0]).toMatchObject({
       hedefHost: 'ORNGXT10',
       hedefIp: '10.1.2.3',
-      vhost: 'joker-alt.fw.ornekbanka.invalid',
+      vhost: 'joker-alt.fw.ornekbanka.invalid'
     });
   });
 });
@@ -1647,7 +1659,7 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
       p95: 12,
       p50: 5,
       p99: 20,
-      ...o,
+      ...o
     });
   const SERBEST_WRK = {
     hedefTuru: 'serbest' as const,
@@ -1655,7 +1667,7 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
     hedefIp: '10.20.30.40',
     serbestAg: '10.20.30.0/24',
     motor: 'wrk' as const,
-    parametreler: WRK_P as NlKosuAyrinti['parametreler'],
+    parametreler: WRK_P as NlKosuAyrinti['parametreler']
   };
 
   it('YT24 koşu ayrıntısı wrk + serbest: çipler, bağlantı birimi, CPU “—”, p95 alt metni; durdur yalnız yük sunucusunu söyler', async () => {
@@ -1664,7 +1676,7 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
     const YENI_UYARILAR = [
       'serbest_kosuda_sunucu_dosyalari_yok_sayildi(4)',
       'sunucu_olcumu_yok(serbest_hedef)',
-      'wrk_tls_payi_hesaplanmaz(oturum_devami_ya_da_tls13_olabilir)',
+      'wrk_tls_payi_hesaplanmaz(oturum_devami_ya_da_tls13_olabilir)'
     ];
     kosuYukle(
       {
@@ -1673,7 +1685,7 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
         gecerlilik: 'KISMI',
         finishedAt: '2026-10-28T09:00:00Z',
         ...SERBEST_WRK,
-        analiz: { nproc: null, cpuTlsliPay: null, uyarilar: YENI_UYARILAR, okumaHatasi: null },
+        analiz: { nproc: null, cpuTlsliPay: null, uyarilar: YENI_UYARILAR, okumaHatasi: null }
       },
       [
         adim({ tur: 'R40_K_yeni_br_2_r1', hiz: 2, ham: { pencere_kaynak: '-', uyarilar: [] } }),
@@ -1682,7 +1694,7 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
           tur: 'R40_K_yeni_br_8_r1',
           hiz: 8,
           p95: 20,
-          ham: { pencere_kaynak: '-', uyarilar: [] },
+          ham: { pencere_kaynak: '-', uyarilar: [] }
         }),
         adim({
           tur: 'R40_K_yeni_br_8_r2',
@@ -1690,9 +1702,9 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
           gecerlilik: 'GECERSIZ',
           nedenler: ['429(istemci=3)', 'wrk_rc=1'],
           n_429: 3,
-          ham: { pencere_kaynak: '-', uyarilar: [] },
-        }),
-      ],
+          ham: { pencere_kaynak: '-', uyarilar: [] }
+        })
+      ]
     );
     const { unmount } = render(<KosuAyrinti kosuId={40} isAdmin={false} onGeri={vi.fn()} />);
     expect(await screen.findByRole('heading', { name: /Koşu #40/ })).toBeTruthy();
@@ -1704,12 +1716,12 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
     expect(screen.getByText('2 · 4 · 8 bağlantı × 2')).toBeTruthy();
     // UV4 (WR2): ipucu tavanin ORTALAMA oldugunu soyler ("toplam ≤" asilmaz gibi okutur).
     expect(screen.getByText('2 · 4 · 8 bağlantı × 2').getAttribute('title')).toMatch(
-      / · ortalama toplam ≤ \d+ istek\/sn$/,
+      / · ortalama toplam ≤ \d+ istek\/sn$/
     );
     expect(screen.queryByText('Hızlar · tekrar')).toBeNull();
     expect(screen.getByText('p95 @ 8 bağlantı')).toBeTruthy();
     expect(
-      screen.getByText('istemci (wrk, CO düzeltmeli), geçerli adımların ortalaması'),
+      screen.getByText('istemci (wrk, CO düzeltmeli), geçerli adımların ortalaması')
     ).toBeTruthy();
     // Serbestte CPU kademesi yok: etiket kademesiz, deger "—" (sunucu kipinde "CPU-ms/istek @ <kademe>", YT14).
     expect(screen.getByText('CPU-ms/istek')).toBeTruthy();
@@ -1718,17 +1730,18 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
     expect(screen.getAllByText('serbest hedef: sunucu ölçümü yok')).toHaveLength(2);
     // Yeni analiz uyarilari genel listede (adim uyarisi katlamasinda degil): duz cumle + altinda ham kod.
     const kutu = screen.getByText('3 analiz uyarısı').closest('div.grid') as HTMLElement;
-    for (const u of YENI_UYARILAR)
+    for (const u of YENI_UYARILAR) {
       expect(within(kutu).getByText(`kod: ${u}`).closest('details')).toBeNull();
+    }
     expect(
       within(kutu).getByText(
-        'Serbest hedefte sunucu ölçümü yok; dizindeki 4 sunucu dosyası yok sayıldı.',
-      ),
+        'Serbest hedefte sunucu ölçümü yok; dizindeki 4 sunucu dosyası yok sayıldı.'
+      )
     ).toBeTruthy();
     const tablo = screen.getByRole('table', { name: 'Adım sonuçları' });
     expect(within(tablo).getByRole('columnheader', { name: 'Bağlantı' })).toBeTruthy();
     expect(
-      within(tablo).getByRole('columnheader', { name: 'Bağlantı' }).getAttribute('title'),
+      within(tablo).getByRole('columnheader', { name: 'Bağlantı' }).getAttribute('title')
     ).toContain('(kapalı döngü; ortalama toplam hız tavanlı)');
     expect(within(tablo).queryByRole('columnheader', { name: 'Hız' })).toBeNull();
     const satirlar = within(tablo).getAllByRole('row').slice(1);
@@ -1737,17 +1750,18 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
     expect(within(s1).getAllByTitle('serbest hedef: sunucu ölçümü yok')).toHaveLength(4);
     // Serbest adimda (pencere_kaynak '-') ipucu sunucu logundan SOZ ETMEZ: sunucu tarafi olcum hic yok.
     expect(within(tablo).queryAllByTitle(/sunucu logunda/)).toHaveLength(0);
-    for (const s of satirlar)
+    for (const s of satirlar) {
       expect(
-        within(s).getAllByTitle('serbest hedef: sunucu ölçümü yok').length,
+        within(s).getAllByTitle('serbest hedef: sunucu ölçümü yok').length
       ).toBeGreaterThanOrEqual(4);
+    }
     // Serbest neden bicimi (429(istemci=N), wrk_rc=) duz cumleyle; sunucu sayisi yok (serbestte olculmez).
     const gecersiz = satirlar.find((s) => s.textContent?.includes('geçersiz')) as HTMLElement;
     const ilk =
       'Hedef 3 isteği 429 ile reddetti (hız sınırı: limit_req / limit_conn); ölçüm sınıra takıldı, hızı düşürün.';
     const hucre = within(gecersiz).getByText(`${ilk} +1`);
     expect(hucre.getAttribute('title')).toBe(
-      `${ilk}\nwrk hata koduyla (1) bitti; bu adımın ölçümü tamamlanmadı.`,
+      `${ilk}\nwrk hata koduyla (1) bitti; bu adımın ölçümü tamamlanmadı.`
     );
     expect(screen.getAllByText('ms · yatay: bağlantı')).toHaveLength(2);
     unmount();
@@ -1758,20 +1772,20 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
       iptal: { canceled: true },
       iptalHatasi: null,
       durdurIsi: { jobId: 920, awxServerId: 1 },
-      durdurHatasi: null,
+      durdurHatasi: null
     });
     render(<KosuAyrinti kosuId={40} isAdmin onGeri={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Durdur' }));
     const pencere = await screen.findByRole('dialog');
     expect(pencere.textContent).toMatch(
-      /ORNGXT34 üzerindeki wrk’yi sonlandırır \(serbest hedefe bağlanılmaz; kaydedici yoktur\)/,
+      /ORNGXT34 üzerindeki wrk’yi sonlandırır \(serbest hedefe bağlanılmaz; kaydedici yoktur\)/
     );
     expect(pencere.textContent).not.toMatch(/CPU kaydedicisini/);
     fireEvent.click(within(pencere).getByRole('button', { name: 'Durdur' }));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        'Durdurma işi AWX #920 başlatıldı; wrk durdurulduğunda kilitler bırakılır.',
-      ),
+        'Durdurma işi AWX #920 başlatıldı; wrk durdurulduğunda kilitler bırakılır.'
+      )
     );
   });
 
@@ -1784,7 +1798,7 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
       etiket: `koşu ${id}`,
       hedefTuru: 'sunucu',
       motor: 'k6',
-      ...o,
+      ...o
     });
     api.kosular.mockResolvedValue({
       ok: true,
@@ -1797,8 +1811,8 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
         K(34, { motor: 'wrk' }),
         K(35, { gecerlilik: 'KISMI' }),
         K(36, { gecerlilik: 'GECERSIZ' }),
-        K(37, { gecerlilik: 'OKUNAMADI' }),
-      ],
+        K(37, { gecerlilik: 'OKUNAMADI' })
+      ]
     });
     api.kosu.mockImplementation(async (id: number) => ({
       ok: true,
@@ -1807,10 +1821,10 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
         motor: 'wrk',
         parametreler: {
           ...WRK_P,
-          is_parcacigi: id === 33 ? 4 : 2,
-        } as NlKosuAyrinti['parametreler'],
+          is_parcacigi: id === 33 ? 4 : 2
+        } as NlKosuAyrinti['parametreler']
       }),
-      adimlar: [],
+      adimlar: []
     }));
     api.karsilastir.mockResolvedValue({
       ok: true,
@@ -1819,14 +1833,14 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
       kademe: { cpu: 4, p95: 8 },
       tablo: [{ hiz: 4, ref: { p95: 10 }, aday: { p95: 10.2 }, farkYuzde: { p95: 2 } }],
       ref: { id: 32, etiket: null, createdAt: null, motor: 'wrk', hedefTuru: 'serbest' },
-      aday: { id: 33, etiket: null, createdAt: null, motor: 'wrk', hedefTuru: 'serbest' },
+      aday: { id: 33, etiket: null, createdAt: null, motor: 'wrk', hedefTuru: 'serbest' }
     });
     render(<Karsilastir />);
     const ref = await screen.findByLabelText('Referans koşu');
     expect(
       await within(ref).findByRole('option', {
-        name: /^#33 · koşu 33 · 10\.20\.30\.41 \(serbest\) · wrk · /,
-      }),
+        name: /^#33 · koşu 33 · 10\.20\.30\.41 \(serbest\) · wrk · /
+      })
     ).toBeTruthy();
     // UI3: gecerlilik ekranin geri kalaniyla ayni Turkce etiketle (GECERLILIK tablosu), ham kod ("kismi") degil; GECERLI yazilmaz.
     const secenek = (id: number) =>
@@ -1840,13 +1854,13 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
       within(ref)
         .getAllByRole('option')
         .map((o) => o.textContent)
-        .join('\n'),
+        .join('\n')
     ).not.toMatch(/kismi|gecersiz|okunamadi/);
     expect(secenek(30)).not.toMatch(/geçerli$/);
     fireEvent.change(ref, { target: { value: '30' } });
     fireEvent.change(screen.getByLabelText('Aday koşu'), { target: { value: '31' } });
     expect(
-      screen.getByText('Koşular farklı yük araçlarıyla alınmış (k6 / wrk): karar VERİ YOK döner.'),
+      screen.getByText('Koşular farklı yük araçlarıyla alınmış (k6 / wrk): karar VERİ YOK döner.')
     ).toBeTruthy();
     expect(screen.queryByText(/farklı hedef, vhost ya da senaryoyla/)).toBeNull();
     expect(api.kosu).not.toHaveBeenCalled();
@@ -1856,19 +1870,19 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
     expect(screen.queryByText(/farklı yük araçlarıyla/)).toBeNull();
     expect(
       screen.getByText(
-        'İki koşu farklı hedef, vhost ya da senaryoyla yapılmış — karşılaştırma yalnız aynı ölçüm düzeninde anlamlıdır.',
-      ),
+        'İki koşu farklı hedef, vhost ya da senaryoyla yapılmış — karşılaştırma yalnız aynı ölçüm düzeninde anlamlıdır.'
+      )
     ).toBeTruthy();
     expect(
       screen.getByText(
-        'Bir koşu serbest hedefte (CPU ölçülmedi): KALICI verilmez; karar p95 ve hata oranına göre.',
-      ),
+        'Bir koşu serbest hedefte (CPU ölçülmedi): KALICI verilmez; karar p95 ve hata oranına göre.'
+      )
     ).toBeTruthy();
     // Iki wrk kosusu: is parcacigi ayrintidan okunur (2 / 4).
     expect(
       await screen.findByText(
-        'Koşular farklı iş parçacığı sayısıyla alınmış: karar VERİ YOK döner.',
-      ),
+        'Koşular farklı iş parçacığı sayısıyla alınmış: karar VERİ YOK döner.'
+      )
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Karşılaştır/ }));
     // Serbest tarafta CPU olculmez: karar basliginda "CPU kademesi" YAZILMAZ, p95 kademesi yazilir.
@@ -1888,32 +1902,32 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
         etiket: null,
         createdAt: null,
         motor: 'wrk' as const,
-        hedefTuru: 'sunucu' as const,
+        hedefTuru: 'sunucu' as const
       },
       aday: {
         id: 34,
         etiket: null,
         createdAt: null,
         motor: 'wrk' as const,
-        hedefTuru: 'sunucu' as const,
-      },
+        hedefTuru: 'sunucu' as const
+      }
     };
     api.karsilastir.mockResolvedValueOnce({
       ...SUNUCU,
-      nedenler: ['referans=R31 aday=R34 senaryo=K kip=yeni ae=br'],
+      nedenler: ['referans=R31 aday=R34 senaryo=K kip=yeni ae=br']
     });
     fireEvent.change(ref, { target: { value: '31' } });
     fireEvent.change(screen.getByLabelText('Aday koşu'), { target: { value: '34' } });
     fireEvent.click(screen.getByRole('button', { name: /Karşılaştır/ }));
     expect(
-      await screen.findByText(/^#31 → #34 · CPU kademesi 4 bağlantı · p95 kademesi 8 bağlantı$/),
+      await screen.findByText(/^#31 → #34 · CPU kademesi 4 bağlantı · p95 kademesi 8 bağlantı$/)
     ).toBeTruthy();
     api.karsilastir.mockResolvedValueOnce({
       ...SUNUCU,
       nedenler: [
         'referans=R31 aday=R34 senaryo=K kip=yeni ae=br',
-        'CPU olculmedi (wrk, sunucu kaydi eksik): KALICI verilmez; karar p95 ve hata oranina gore',
-      ],
+        'CPU olculmedi (wrk, sunucu kaydi eksik): KALICI verilmez; karar p95 ve hata oranina gore'
+      ]
     });
     fireEvent.click(screen.getByRole('button', { name: /Karşılaştır/ }));
     expect(await screen.findByText(/^#31 → #34 · p95 kademesi 8 bağlantı$/)).toBeTruthy();
@@ -1930,9 +1944,9 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
             durum: 'DONE',
             onKontrol: onKontrolNormalle(ok),
             sunucuDegerlendirmesi: { engeller: [], uyarilar: [] },
-            ...ek,
+            ...ek
           }}
-        />,
+        />
       );
     const r1 = panel({ ...ON_KONTROL_UYARILI, server_name_var: false });
     expect(satir('server_name nginx -T’de')).toMatch(/uyarı$/);
@@ -1944,26 +1958,26 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
       k6_surum: null,
       wrk_var: true,
       wrk_calisiyor: true,
-      wrk_surum: 'wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer',
+      wrk_surum: 'wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer'
     };
     const r2 = panel(wrk, { motor: 'wrk' });
     expect(satir('Yük sunucusunda wrk')).toMatch(/^Yük sunucusunda wrk4\.2\.0 · geçti$/);
     r2.unmount();
     const r3 = panel(
       { ...wrk, wrk_var: false, wrk_surum: 'wrk  [epoll] Copyright (C) 2012 Will Glozer' },
-      { motor: 'wrk' },
+      { motor: 'wrk' }
     );
     expect(satir('Yük sunucusunda wrk')).toMatch(/wrk çalışıyor, sürüm okunamadı · kaldı$/);
     r3.unmount();
     const r4 = panel(
       { ...wrk, wrk_var: false, wrk_calisiyor: false, wrk_surum: null },
-      { motor: 'wrk' },
+      { motor: 'wrk' }
     );
     expect(satir('Yük sunucusunda wrk')).toMatch(/^Yük sunucusunda wrkkaldı$/);
     r4.unmount();
     const r5 = panel(
       { ...wrk, wrk_var: null, wrk_calisiyor: null, wrk_surum: null },
-      { motor: 'wrk' },
+      { motor: 'wrk' }
     );
     expect(satir('Yük sunucusunda wrk')).toMatch(/ölçülemedi$/);
     r5.unmount();
@@ -1974,9 +1988,9 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
         serbest_ag: '10.20.30.0/24',
         k6_var: true,
         yollar_toplam: 2,
-        yollar_200: 2,
+        yollar_200: 2
       },
-      { hedefTuru: 'serbest' },
+      { hedefTuru: 'serbest' }
     );
     expect(satir('IP yük sunucusunda yerel değil')).toMatch(/geçti$/);
     expect(satir('Yük sunucusu izin dosyası')).toMatch(/10\.20\.30\.0\/24 · geçti$/);
@@ -1984,9 +1998,10 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
       'IP hedefte yerel',
       'server_name nginx -T’de',
       'Tek nginx master',
-      'Log dizini okunur',
-    ])
+      'Log dizini okunur'
+    ]) {
       expect(screen.queryByText(ad)).toBeNull();
+    }
   });
 
   it('YT27 Koşular: serbest satır IP etiketiyle ve çiplerle; hedef süzgecinde null / boş seçenek yok', async () => {
@@ -2002,14 +2017,14 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
           hedefTuru: 'serbest',
           hedefHost: null,
           hedefIp: '10.20.30.40',
-          motor: 'wrk',
+          motor: 'wrk'
         },
-        { ...KOSU_LISTE, id: 40, durum: 'DONE', gecerlilik: 'GECERLI' },
-      ],
+        { ...KOSU_LISTE, id: 40, durum: 'DONE', gecerlilik: 'GECERLI' }
+      ]
     });
     render(<KosuListesi onAc={vi.fn()} />);
     const satir = (await screen.findByRole('button', { name: 'Koşu 41 ayrıntısı' })).closest(
-      'tr',
+      'tr'
     ) as HTMLElement;
     expect(within(satir).getByTitle('10.20.30.40').textContent).toBe('10.20.30.40');
     expect(within(satir).getByTitle(SERBEST_CIP_IPUCU).textContent).toBe('serbest');
@@ -2023,11 +2038,11 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
     expect(
       within(suzgec)
         .getAllByRole('option')
-        .map((o) => [o.getAttribute('value'), o.textContent]),
+        .map((o) => [o.getAttribute('value'), o.textContent])
     ).toEqual([
       ['', 'Tüm hedefler'],
       ['10.20.30.40', '10.20.30.40'],
-      ['ORNGXT10', 'ORNGXT10'],
+      ['ORNGXT10', 'ORNGXT10']
     ]);
     fireEvent.change(suzgec, { target: { value: '10.20.30.40' } });
     expect(screen.getByRole('button', { name: 'Koşu 41 ayrıntısı' })).toBeTruthy();
@@ -2060,16 +2075,18 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
         k6_var: true,
         k6_surum: 'k6 v0.49.0',
         yollar_toplam: 2,
-        yollar_200: 2,
+        yollar_200: 2
       },
       onKontrolEngelleri: [],
-      onKontrolUyarilari: [P1, P2, SERBEST_UYARISI],
+      onKontrolUyarilari: [P1, P2, SERBEST_UYARISI]
     });
     expect(k.planUyarilari).toEqual([P1, P2]);
     const d = onKontrolDegerlendir(k);
     expect(d.uyarilar).toEqual([P1, P2, SERBEST_UYARISI]);
     const { unmount } = render(<OnKontrolPaneli kosu={k} />);
-    for (const u of [P1, P2, SERBEST_UYARISI]) expect(screen.getAllByText(u)).toHaveLength(1);
+    for (const u of [P1, P2, SERBEST_UYARISI]) {
+      expect(screen.getAllByText(u)).toHaveLength(1);
+    }
     expect(screen.getByText('3 uyarı — başlatırken açıkça onaylamanız gerekir')).toBeTruthy();
     unmount();
     // Onay: ekranin listesi + sunucunun 409 uyari_onayi listesi (ayni metinler) birlesince de her uyari bir kez.
@@ -2083,9 +2100,11 @@ describe('Yük Testi — wrk ve serbest kayıtlar (2026-10-28)', () => {
         hata={null}
         onOnay={vi.fn()}
         onKapat={vi.fn()}
-      />,
+      />
     );
-    for (const u of [P1, P2, SERBEST_UYARISI]) expect(screen.getAllByText(u)).toHaveLength(1);
+    for (const u of [P1, P2, SERBEST_UYARISI]) {
+      expect(screen.getAllByText(u)).toHaveLength(1);
+    }
     expect(screen.getByText('3 ön kontrol uyarısı')).toBeTruthy();
   });
 });
@@ -2116,15 +2135,15 @@ const HIC_YOL_YOK = {
   yollar_toplam: 0,
   yollar_200: 0,
   ilk_hatalar: [],
-  sikistirma: { statik: 0, dinamik: 0, sikistirmasiz: 0 },
+  sikistirma: { statik: 0, dinamik: 0, sikistirmasiz: 0 }
 };
 const hicYolDenenmemis = (
   onKontrol: Record<string, unknown>,
   hata: string,
   engeller = [
     'hedef IP yük makinesinde yerel ya da ölçülemedi',
-    'ön kontrolde hiçbir yol denenmedi',
-  ],
+    'ön kontrolde hiçbir yol denenmedi'
+  ]
 ) =>
   kosuNormalle({
     id: 16,
@@ -2151,8 +2170,8 @@ const hicYolDenenmemis = (
       hedef_turu: 'serbest',
       motor: 'wrk',
       durum: 'FAIL',
-      hata,
-    },
+      hata
+    }
   });
 /**
  * Izin bloguna HIC gelinmemis serbest on kontrol (UV1). Gercek erisilemezlik yolu (ansible-core 2.16.19 ile denendi):
@@ -2166,22 +2185,22 @@ const IZIN_OLCULMEDI = {
   wrk_var: false,
   wrk_calisiyor: false,
   wrk_surum: null,
-  wrk_sha256: null,
+  wrk_sha256: null
 };
 const IZIN_OLCULMEDI_ENGELLERI = [
   'hedef IP yük makinesinde yerel ya da ölçülemedi',
   'wrk yük makinesinde bulunamadı ya da çalıştırılamıyor',
-  'ön kontrolde hiçbir yol denenmedi',
+  'ön kontrolde hiçbir yol denenmedi'
 ];
 const IZIN_BLOGU_KOSMADI = [
   "yuk makinesi ORNGXT34: The task includes an option with an undefined variable. The error was: 'dict object' has no attribute 'getent_passwd'. 'dict object' has no attribute 'getent_passwd'\n\nThe error appears to be in '/runner/project/bmw_portal/nginx_loadtest/nginx_loadtest.yml': line 437,...",
   'yuk makinesi ORNGXT34: Timeout (12s) waiting for privilege escalation prompt: ; yuk makinesi: olculmedi; wrk yok ya da calistirilamiyor: /home/www/bin/wrk; hicbir yol denenmedi',
   'yuk makinesi ORNGXT34: betik/senaryo kopyasi dogrulanamadi (kopya ok, reddedilen on_kontrol.sh, senaryo sha256 esit, dizin sahibi/izni 1001/0700); hicbir sey calistirilmadi; yuk makinesi: olculmedi; wrk yok ya da calistirilamiyor: /home/www/bin/wrk; hicbir yol denenmedi',
-  'yuk makinesi ORNGXT34: play tamamlanmadi (erisilemedi ya da dustu); yuk makinesi: olculmedi; wrk yok ya da calistirilamiyor: /home/www/bin/wrk; hicbir yol denenmedi',
+  'yuk makinesi ORNGXT34: play tamamlanmadi (erisilemedi ya da dustu); yuk makinesi: olculmedi; wrk yok ya da calistirilamiyor: /home/www/bin/wrk; hicbir yol denenmedi'
 ];
 const okSatirlari = () =>
   [...document.querySelectorAll('ul[aria-label="Ön kontrol maddeleri"] li')].map(
-    (li) => li.textContent || '',
+    (li) => li.textContent || ''
   );
 const okSatiri = (ad: string) => okSatirlari().find((t) => t.startsWith(ad)) ?? '(yok)';
 
@@ -2191,9 +2210,9 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
       <OnKontrolPaneli
         kosu={hicYolDenenmemis(
           HIC_YOL_YOK,
-          'yuk makinesi: serbest izin listesi: dizin /etc/portal_yuktesti yok, www sahibi ya da grup/diger yazabilir; istek gonderilmedi; hicbir yol denenmedi',
+          'yuk makinesi: serbest izin listesi: dizin /etc/portal_yuktesti yok, www sahibi ya da grup/diger yazabilir; istek gonderilmedi; hicbir yol denenmedi'
         )}
-      />,
+      />
     );
     expect(okSatiri('Senaryo yolları 200')).toBe('Senaryo yolları 200hiçbir yol denenmedi · kaldı');
     expect(okSatiri('Yük sunucusu izin dosyası')).toBe('Yük sunucusu izin dosyasıkaldı');
@@ -2201,8 +2220,8 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
     // Panel kendi engel kutusuyla celismez: engel "hiçbir yol denenmedi" der, satir "geçti" demez.
     expect(
       within(
-        screen.getByText('Koşu başlatılamaz').closest('[role="alert"]') as HTMLElement,
-      ).getByText('Ön kontrolde hiçbir yol denenmedi'),
+        screen.getByText('Koşu başlatılamaz').closest('[role="alert"]') as HTMLElement
+      ).getByText('Ön kontrolde hiçbir yol denenmedi')
     ).toBeTruthy();
     expect(document.body.textContent).not.toContain('Sıkıştırma:');
     expect(screen.getByText(/^wrk 4\.2\.0 \[epoll\]/)).toBeTruthy();
@@ -2214,9 +2233,9 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
           durum: 'DONE',
           hedefTuru: 'serbest',
           onKontrol: onKontrolNormalle(SERBEST_ON_KONTROL),
-          sunucuDegerlendirmesi: { engeller: [], uyarilar: [SERBEST_UYARISI] },
+          sunucuDegerlendirmesi: { engeller: [], uyarilar: [SERBEST_UYARISI] }
         }}
-      />,
+      />
     );
     expect(okSatiri('Senaryo yolları 200')).toBe('Senaryo yolları 200264 / 264 · geçti');
     expect(screen.getByText(/Sıkıştırma: statik 0, dinamik 200, sıkıştırmasız 64/)).toBeTruthy();
@@ -2227,9 +2246,9 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
       <OnKontrolPaneli
         kosu={hicYolDenenmemis(
           { ...HIC_YOL_YOK, ip_yuk_makinesinde: true, serbest_ag: '10.20.30.0/24' },
-          'yuk makinesi: hedef IP yuk makinesinde yerel ya da olculemedi (1); istek gonderilmedi; hicbir yol denenmedi',
+          'yuk makinesi: hedef IP yuk makinesinde yerel ya da olculemedi (1); istek gonderilmedi; hicbir yol denenmedi'
         )}
-      />,
+      />
     );
     expect(okSatiri('Senaryo yolları 200')).toBe('Senaryo yolları 200hiçbir yol denenmedi · kaldı');
     expect(okSatiri('IP yük sunucusunda yerel değil')).toMatch(/kaldı$/);
@@ -2244,7 +2263,7 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
       yollar_toplam: 0,
       yollar_200: 0,
       ilk_hatalar: [],
-      sikistirma: { statik: 0, dinamik: 0, sikistirmasiz: 0 },
+      sikistirma: { statik: 0, dinamik: 0, sikistirmasiz: 0 }
     };
     render(
       <OnKontrolPaneli
@@ -2259,15 +2278,15 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
           onKontrol: ok,
           onKontrolEngelleri: [
             'seçilen IP hedef sunucuda yerel değil (ya da ölçülemedi)',
-            'ön kontrolde hiçbir yol denenmedi',
+            'ön kontrolde hiçbir yol denenmedi'
           ],
           onKontrolUyarilari: [],
           sonucOzet: {
             durum: 'FAIL',
-            hata: 'hedef IP 10.1.2.3 hedef sunucuda yerel degil; istek gonderilmedi; hicbir yol denenmedi',
-          },
+            hata: 'hedef IP 10.1.2.3 hedef sunucuda yerel degil; istek gonderilmedi; hicbir yol denenmedi'
+          }
         })}
-      />,
+      />
     );
     expect(okSatiri('IP hedefte yerel')).toMatch(/kaldı$/);
     expect(okSatiri('Senaryo yolları 200')).toBe('Senaryo yolları 200hiçbir yol denenmedi · kaldı');
@@ -2277,14 +2296,14 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
   it('YT30d (UV1) izin bloğuna hiç gelinmedi (erişilemedi / dzdo / kopya kapısı): izin satırı “ölçülemedi”, “kaldı” değil', () => {
     for (const hata of IZIN_BLOGU_KOSMADI) {
       const { unmount } = render(
-        <OnKontrolPaneli kosu={hicYolDenenmemis(IZIN_OLCULMEDI, hata, IZIN_OLCULMEDI_ENGELLERI)} />,
+        <OnKontrolPaneli kosu={hicYolDenenmemis(IZIN_OLCULMEDI, hata, IZIN_OLCULMEDI_ENGELLERI)} />
       );
       expect(okSatiri('Yük sunucusu izin dosyası')).toMatch(/ölçülemedi$/);
       // Asil neden engel kutusunda (Play 3 hatasi); satir operatoru izin dosyasina yoneltmez.
       expect(
         within(
-          screen.getByText('Koşu başlatılamaz').closest('[role="alert"]') as HTMLElement,
-        ).getByText(/^Ön kontrol başarısız: yuk makinesi ORNGXT34: /),
+          screen.getByText('Koşu başlatılamaz').closest('[role="alert"]') as HTMLElement
+        ).getByText(/^Ön kontrol başarısız: yuk makinesi ORNGXT34: /)
       ).toBeTruthy();
       unmount();
     }
@@ -2294,12 +2313,12 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
     await yeniKosuAc();
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.20.30.40' } });
     expect(
-      await screen.findByText('Serbest hedef (10.20.30.0/24 izinli ağında)', {}, SINIF_BEKLE),
+      await screen.findByText('Serbest hedef (10.20.30.0/24 izinli ağında)', {}, SINIF_BEKLE)
     ).toBeTruthy();
     await waitFor(() => expect(okDugmesi()).toBeEnabled());
     // Ikinci IP'nin siniflandirmasi yavas: sinif bilinmeden form sinirlari ve varsayilanlar bilinmez (fail-closed).
     api.ipSinifi.mockImplementation(
-      (ip: string) => new Promise((r) => setTimeout(() => r(SERBEST_SINIFI(ip)), 1500)),
+      (ip: string) => new Promise((r) => setTimeout(() => r(SERBEST_SINIFI(ip)), 1500))
     );
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.20.30.41' } });
     expect(okDugmesi()).toBeDisabled();
@@ -2309,7 +2328,7 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
     await waitFor(() => expect(okDugmesi()).toBeEnabled(), { timeout: 4000 });
     expect(api.ipSinifi).toHaveBeenLastCalledWith('10.20.30.41', {
       yukHost: 'ORNGXT34',
-      hedefHost: null,
+      hedefHost: null
     });
     expect(screen.getByText('Serbest hedef (10.20.30.0/24 izinli ağında)')).toBeTruthy();
     expect(screen.queryAllByText('IP sınıflandırılıyor…')).toHaveLength(0);
@@ -2331,11 +2350,11 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
     // Bekci korlugu olmasin: A istegi (400 ms gecikmeli) gercekten ucusta, yaniti 1500 ms surer.
     expect(api.ipSinifi).toHaveBeenLastCalledWith('10.1.2.9', {
       yukHost: 'ORNGXT34',
-      hedefHost: null,
+      hedefHost: null
     });
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.20.30.40' } });
     expect(
-      await screen.findByText('Serbest hedef (10.20.30.0/24 izinli ağında)', {}, SINIF_BEKLE),
+      await screen.findByText('Serbest hedef (10.20.30.0/24 izinli ağında)', {}, SINIF_BEKLE)
     ).toBeTruthy();
     await bekle(1600); // A'nin bayat yaniti geldi
     expect(screen.queryByText(BELIRSIZ)).toBeNull();
@@ -2352,23 +2371,23 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
       gecerlilik: 'GECERLI',
       etiket: `koşu ${id}`,
       hedefTuru: 'sunucu',
-      motor: 'wrk',
+      motor: 'wrk'
     });
     api.kosular.mockResolvedValue({ ok: true, dahaVar: false, kosular: [K(50), K(51), K(52)] });
     // 51: hedefe sonradan IP anahtarli bir zone eklendi (tavan 450 -> 90); 52: ayni tavan, farkli is parcacigi.
     const P_: Record<number, { tavan_rps: number; is_parcacigi: number }> = {
       50: { tavan_rps: 450, is_parcacigi: 2 },
       51: { tavan_rps: 90, is_parcacigi: 2 },
-      52: { tavan_rps: 450, is_parcacigi: 4 },
+      52: { tavan_rps: 450, is_parcacigi: 4 }
     };
     api.kosu.mockImplementation(async (id: number) => ({
       ok: true,
       kosu: ayrinti({
         id,
         motor: 'wrk',
-        parametreler: { ...WRK_P, ...P_[id] } as NlKosuAyrinti['parametreler'],
+        parametreler: { ...WRK_P, ...P_[id] } as NlKosuAyrinti['parametreler']
       }),
-      adimlar: [],
+      adimlar: []
     }));
     render(<Karsilastir />);
     const ref = await screen.findByLabelText('Referans koşu');
@@ -2379,16 +2398,16 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
     fireEvent.change(aday, { target: { value: '52' } });
     expect(
       await screen.findByText(
-        'Koşular farklı iş parçacığı sayısıyla alınmış: karar VERİ YOK döner.',
-      ),
+        'Koşular farklı iş parçacığı sayısıyla alınmış: karar VERİ YOK döner.'
+      )
     ).toBeTruthy();
     expect(screen.queryByText(/^Farklı hız tavanı/)).toBeNull();
     // Farkli tavan (450 / 90): ayni baglanti kademesi farkli yuk.
     fireEvent.change(aday, { target: { value: '51' } });
     expect(
       await screen.findByText(
-        'Farklı hız tavanı: referans 450 istek/sn, aday 90 istek/sn — wrk’de aynı bağlantı kademesi farklı yük demektir; aynı tavanla yeniden koşun.',
-      ),
+        'Farklı hız tavanı: referans 450 istek/sn, aday 90 istek/sn — wrk’de aynı bağlantı kademesi farklı yük demektir; aynı tavanla yeniden koşun.'
+      )
     ).toBeTruthy();
     expect(screen.queryByText(/farklı iş parçacığı/)).toBeNull();
     // Sira referans / aday secimine gore.
@@ -2396,7 +2415,7 @@ describe('Yük Testi — tur 3 incelemesi (2026-10-28)', () => {
     fireEvent.change(ref, { target: { value: '51' } });
     fireEvent.change(aday, { target: { value: '50' } });
     expect(
-      await screen.findByText(/^Farklı hız tavanı: referans 90 istek\/sn, aday 450 istek\/sn — /),
+      await screen.findByText(/^Farklı hız tavanı: referans 90 istek\/sn, aday 450 istek\/sn — /)
     ).toBeTruthy();
     // Ayrintilar bir kez okunur (kosu basina).
     expect(api.kosu.mock.calls.map((c) => c[0]).sort()).toEqual([50, 51, 52]);
@@ -2415,7 +2434,7 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
     k6ArsivSha256: null,
     wrkKaynakSha256: null,
     ozetEksikleri: [],
-    isSuresiSn: 2400,
+    isSuresiSn: 2400
   };
 
   it('YT44 YeniKosu: araçlar hazır değil -> hata kutusu + “Araçlar” düğmesi, ön kontrol kapalı', async () => {
@@ -2425,7 +2444,7 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
       calisan: null,
       gecmis: [],
       ayar: AYAR,
-      kapi: { kod: 'araclar_hazir_degil', mesaj: null },
+      kapi: { kod: 'araclar_hazir_degil', mesaj: null }
     });
     const mesaj =
       'Yük araçları henüz hazırlanmadı: Yük Testi › Araçlar bölümünden “Araçları hazırla” ile k6 ve wrk’yi /sw’ye hazırlayın (yalnız Admin).';
@@ -2437,8 +2456,8 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
         k6Surum: null,
         wrkSurum: null,
         kod: 'araclar_hazir_degil',
-        mesaj,
-      },
+        mesaj
+      }
     });
     await yeniKosuAc();
     fireEvent.change(hostSecici(), { target: { value: 'ORNGXT10' } });
@@ -2450,7 +2469,7 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
     // Siniflandirma bitse de (form gecerli) dugme kapali kalir; neden arac kutusunu soyler.
     await waitFor(
       () => expect(screen.getByText(/Sunucu hedefi: ORNGXT10/)).toBeTruthy(),
-      SINIF_BEKLE,
+      SINIF_BEKLE
     );
     expect(okDugmesi()).toBeDisabled();
     expect(screen.getByText('Yük araçları hazır değil.')).toBeTruthy();
@@ -2488,14 +2507,14 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
             durum: 'DONE',
             onKontrol: onKontrolNormalle(ok),
             sunucuDegerlendirmesi: { engeller: [], uyarilar: [] },
-            ...ek,
+            ...ek
           }}
-        />,
+        />
       );
     const sha = 'c'.repeat(64);
     const r1 = panel(
       { ...ON_KONTROL_UYARILI, arac_dogrulandi: true, arac_sha256: sha, arac_glibc: '2.28' },
-      { aracId: 5 },
+      { aracId: 5 }
     );
     expect(satir(AD)).toBe(`${AD}${'c'.repeat(12)}… · geçti`);
     // Satir motor satirindan hemen ONCE.
@@ -2503,7 +2522,7 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
       .getAllByRole('listitem')
       .map((li) => li.textContent || '');
     expect(adlar.findIndex((t) => t.startsWith(AD))).toBe(
-      adlar.findIndex((t) => t.startsWith('Yük sunucusunda k6')) - 1,
+      adlar.findIndex((t) => t.startsWith('Yük sunucusunda k6')) - 1
     );
     expect(screen.getByText(/yük sunucusu glibc 2\.28/)).toBeTruthy();
     r1.unmount();
@@ -2511,9 +2530,9 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
       {
         ...ON_KONTROL_UYARILI,
         arac_dogrulandi: false,
-        arac_hata: 'sha256 farkli (beklenen cccc..., bulunan dddd...)',
+        arac_hata: 'sha256 farkli (beklenen cccc..., bulunan dddd...)'
       },
-      { aracId: 5 },
+      { aracId: 5 }
     );
     expect(satir(AD)).toBe(`${AD}sha256 farkli (beklenen cccc..., bulunan dddd...) · kaldı`);
     r2.unmount();
@@ -2522,12 +2541,12 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
         ...ON_KONTROL_UYARILI,
         arac_dogrulandi: true,
         arac_sha256: sha,
-        arac_hata: 'glibc uyumsuz: makinede glibc 2.28, arac GLIBC_2.34 istiyor',
+        arac_hata: 'glibc uyumsuz: makinede glibc 2.28, arac GLIBC_2.34 istiyor'
       },
-      { aracId: 5, motor: 'k6' },
+      { aracId: 5, motor: 'k6' }
     );
     expect(satir(AD)).toBe(
-      `${AD}glibc uyumsuz: makinede glibc 2.28, arac GLIBC_2.34 istiyor · kaldı`,
+      `${AD}glibc uyumsuz: makinede glibc 2.28, arac GLIBC_2.34 istiyor · kaldı`
     );
     r3.unmount();
     const r4 = panel(ON_KONTROL_UYARILI, { aracId: 5 });
@@ -2542,9 +2561,9 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
         yollar_toplam: 2,
         yollar_200: 2,
         arac_dogrulandi: true,
-        arac_sha256: sha,
+        arac_sha256: sha
       },
-      { hedefTuru: 'serbest', aracId: 5 },
+      { hedefTuru: 'serbest', aracId: 5 }
     );
     expect(satir(AD)).toMatch(/geçti$/);
     r5.unmount();
@@ -2563,13 +2582,13 @@ describe('Yük Testi — araçlar (tur 4, 2026-11-02)', () => {
         wrkSurum: '4.2.0',
         k6Sha256: 'c'.repeat(64),
         wrkSha256: 'e'.repeat(64),
-        derlemeHost: 'ORLABT02',
+        derlemeHost: 'ORLABT02'
       },
       onKontrol: onKontrolNormalle({
         ...ON_KONTROL_UYARILI,
         arac_dogrulandi: true,
-        arac_sha256: 'c'.repeat(64),
-      }),
+        arac_sha256: 'c'.repeat(64)
+      })
     });
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     expect(await screen.findByText('Araç seti #5 (k6 v0.49.0 · wrk 4.2.0)')).toBeTruthy();
@@ -2592,8 +2611,8 @@ describe('Yük Testi — 5000/sn, limit uyarısı, yük makinesi CPU (YT50–YT5
     const kutu = await screen.findByTestId('yuk-limit-uyarisi', undefined, SINIF_BEKLE);
     expect(
       within(kutu).getByText(
-        'Seçilen hız (400/sn) hedefin ölçülmüş limit_req değerini (300 r/s) aşıyor; 429 alınırsa koşu durur.',
-      ),
+        'Seçilen hız (400/sn) hedefin ölçülmüş limit_req değerini (300 r/s) aşıyor; 429 alınırsa koşu durur.'
+      )
     ).toBeTruthy();
     // Daraltma YOK: alan hatasi yok, on kontrol dugmesi acik.
     expect(screen.queryByText(/Her hız 1–/)).toBeNull();
@@ -2602,7 +2621,7 @@ describe('Yük Testi — 5000/sn, limit uyarısı, yük makinesi CPU (YT50–YT5
     expect(screen.queryByTestId('yuk-limit-uyarisi')).toBeNull();
     // 5000'e kadar hiz kabul (4 hane); 5001 alan hatasi.
     fireEvent.change(screen.getByLabelText('Hızlar (istek/sn)'), {
-      target: { value: '1000 5000' },
+      target: { value: '1000 5000' }
     });
     expect(screen.queryByText('Yalnız sayı yazın, boşlukla ayırın (ör. 100 250 400).')).toBeNull();
   });
@@ -2617,7 +2636,7 @@ describe('Yük Testi — 5000/sn, limit uyarısı, yük makinesi CPU (YT50–YT5
         gercek_rps: 1000,
         rps_sunucu: 990,
         p95: 10,
-        ...o,
+        ...o
       });
     kosuYukle({ durum: 'DONE', gecerlilik: 'GECERLI', finishedAt: '2026-11-03T08:40:00Z' }, [
       adim({ tur: 'R17_K_yeni_br_1000_r1', hiz: 1000, ham: { yuk_cpu_bosta: 64.2, uyarilar: [] } }),
@@ -2626,14 +2645,14 @@ describe('Yük Testi — 5000/sn, limit uyarısı, yük makinesi CPU (YT50–YT5
         hiz: 5000,
         gecerlilik: 'DOYMA',
         nedenler: ['doyma:yuk_cpu_bosta_%12.5(<%20)'],
-        ham: { yuk_cpu_bosta: 12.5, uyarilar: [] },
+        ham: { yuk_cpu_bosta: 12.5, uyarilar: [] }
       }),
       adim({ tur: 'R17_K_yeni_br_2000_r1', hiz: 2000, ham: { uyarilar: [] } }),
       adim({
         tur: 'R17_K_yeni_br_3000_r1',
         hiz: 3000,
-        ham: { uyarilar: ['yuk_cpu_olculemedi'], yuk_cpu_olculemedi: true },
-      }),
+        ham: { uyarilar: ['yuk_cpu_olculemedi'], yuk_cpu_olculemedi: true }
+      })
     ]);
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     const ozet = await screen.findByRole('table', { name: 'Adım sonuçları özeti' });
@@ -2645,13 +2664,13 @@ describe('Yük Testi — 5000/sn, limit uyarısı, yük makinesi CPU (YT50–YT5
     expect(
       within(tablo)
         .getAllByTestId('yuk-cpu-bosta')
-        .map((h) => h.textContent),
+        .map((h) => h.textContent)
     ).toEqual(['%64,2', '—', 'ölçülemedi', '%12,5']);
     expect(within(tablo).getByText('YÜK DOYDU')).toBeTruthy();
     expect(
       within(tablo).getByText(
-        'Yük makinesi doydu (boşta CPU %12,5): sonuç hedefin değil yük makinesinin sınırını gösterebilir.',
-      ),
+        'Yük makinesi doydu (boşta CPU %12,5): sonuç hedefin değil yük makinesinin sınırını gösterebilir.'
+      )
     ).toBeTruthy();
   });
 
@@ -2665,19 +2684,19 @@ describe('Yük Testi — 5000/sn, limit uyarısı, yük makinesi CPU (YT50–YT5
         gercek_rps: 100,
         rps_sunucu: 98,
         p95: 10,
-        ...o,
+        ...o
       });
     kosuYukle({ durum: 'DONE', gecerlilik: 'GECERLI', finishedAt: '2026-11-03T08:40:00Z' }, [
       adim({
         tur: 'R17_K_yeni_br_100_r1',
         hiz: 100,
-        ham: { uyarilar: [], yuk_cpu_olculemedi: true },
+        ham: { uyarilar: [], yuk_cpu_olculemedi: true }
       }),
       adim({
         tur: 'R17_K_yeni_br_200_r1',
         hiz: 200,
-        ham: { uyarilar: [], yuk_cpu_olculemedi: true },
-      }),
+        ham: { uyarilar: [], yuk_cpu_olculemedi: true }
+      })
     ]);
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     const ozet = await screen.findByRole('table', { name: 'Adım sonuçları özeti' });
@@ -2688,7 +2707,7 @@ describe('Yük Testi — 5000/sn, limit uyarısı, yük makinesi CPU (YT50–YT5
     expect(
       within(tablo)
         .getAllByTestId('yuk-cpu-bosta')
-        .map((h) => h.textContent),
+        .map((h) => h.textContent)
     ).toEqual(['ölçülemedi', 'ölçülemedi']);
   });
 
@@ -2702,10 +2721,10 @@ describe('Yük Testi — 5000/sn, limit uyarısı, yük makinesi CPU (YT50–YT5
         gercek_rps: 100,
         rps_sunucu: 98,
         p95: 10,
-        ...o,
+        ...o
       });
     kosuYukle({ durum: 'DONE', gecerlilik: 'GECERLI', finishedAt: '2026-10-27T08:40:00Z' }, [
-      adim({ tur: 'R17_K_yeni_br_100_r1', hiz: 100, ham: { uyarilar: [] } }),
+      adim({ tur: 'R17_K_yeni_br_100_r1', hiz: 100, ham: { uyarilar: [] } })
     ]);
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     const ozet = await screen.findByRole('table', { name: 'Adım sonuçları özeti' });
@@ -2731,7 +2750,7 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
       gercek_rps: 90,
       rps_sunucu: 90,
       p95: 10,
-      ...o,
+      ...o
     });
   const kip = (o: Record<string, unknown> = {}) => ({
     protokol: { istenen: 'h1', olculen: 'h1', uyumsuz: 0, durum: 'tamam' },
@@ -2743,11 +2762,11 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
       yok1kbAlti: 80,
       kucukYuzde: 8,
       istenenYuzde: 97.8,
-      durum: 'tamam',
+      durum: 'tamam'
     },
     uyarilar: [],
     durum: 'tamam',
-    ...o,
+    ...o
   });
 
   it('YT60 tekrar "1. tekrar", adım uyarısı "90/sn adımının 2. tekrarında: …", sütun ipucu tekrarın anlamı', async () => {
@@ -2760,13 +2779,13 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
           nproc: 8,
           cpuTlsliPay: null,
           uyarilar: ['R17_K_ka_br_90_r2: diger_trafik_%7'],
-          okumaHatasi: null,
-        },
+          okumaHatasi: null
+        }
       },
       [
         adim({ tur: 'R17_K_ka_br_90_r1', hiz: 90, ham: { uyarilar: [] } }),
-        adim({ tur: 'R17_K_ka_br_90_r2', hiz: 90, ham: { uyarilar: ['diger_trafik_%7'] } }),
-      ],
+        adim({ tur: 'R17_K_ka_br_90_r2', hiz: 90, ham: { uyarilar: ['diger_trafik_%7'] } })
+      ]
     );
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     const ozet = await screen.findByRole('table', { name: 'Adım sonuçları özeti' });
@@ -2774,20 +2793,20 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
       within(ozet)
         .getAllByRole('row')
         .slice(1)
-        .map((r) => within(r).getAllByRole('cell')[0].textContent),
+        .map((r) => within(r).getAllByRole('cell')[0].textContent)
     ).toEqual(['90/sn1. tekrar', '90/sn2. tekrar']);
     expect(within(ozet).getByText('Adım').closest('th')?.getAttribute('title')).toContain(
-      'Her hız, Tekrar sayısı kadar koşulur; tekrarlar arasındaki fark ölçümün tutarlılığını gösterir.',
+      'Her hız, Tekrar sayısı kadar koşulur; tekrarlar arasındaki fark ölçümün tutarlılığını gösterir.'
     );
     fireEvent.click(screen.getByText(/Adım uyarıları — teknik adım tablosunda/));
     expect(
       screen.getByText(
-        /^90\/sn adımının 2\. tekrarında: Ölçüm sırasında hedefe başka trafik de geldi/,
-      ),
+        /^90\/sn adımının 2\. tekrarında: Ölçüm sırasında hedefe başka trafik de geldi/
+      )
     ).toBeTruthy();
     // Adim listesinde olmayan TUR'un ham kodu da cozulur.
     expect(turCumlesi('R17_K_yeni_br_250_r3', [], 'istek/sn')).toBe(
-      '250/sn adımının 3. tekrarında',
+      '250/sn adımının 3. tekrarında'
     );
     expect(turEtiketi('R17_K_yeni_br_8_r1', [], 'bağlantı')).toBe('8 bağlantı · 1. tekrar');
     expect(turCumlesi('baska', [], 'istek/sn')).toBe('baska');
@@ -2798,20 +2817,20 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
       '3,92 ms',
       '0,50 ms',
       '1.234,50 ms',
-      '—',
+      '—'
     ]);
     expect(hostCpuIpucu(8)).toBe(
-      '8 çekirdeğin toplamı (%100 = tüm çekirdekler dolu); Nginx + işletim sistemi + diğer süreçler.',
+      '8 çekirdeğin toplamı (%100 = tüm çekirdekler dolu); Nginx + işletim sistemi + diğer süreçler.'
     );
     expect(hostCpuIpucu(null)).toBe(
-      'Tüm çekirdeklerin toplamı (%100 = tüm çekirdekler dolu); Nginx + işletim sistemi + diğer süreçler.',
+      'Tüm çekirdeklerin toplamı (%100 = tüm çekirdekler dolu); Nginx + işletim sistemi + diğer süreçler.'
     );
     kosuYukle(
       {
         durum: 'DONE',
         gecerlilik: 'GECERLI',
         finishedAt: '2026-11-03T08:40:00Z',
-        analiz: { nproc: 8, cpuTlsliPay: null, uyarilar: [], okumaHatasi: null },
+        analiz: { nproc: 8, cpuTlsliPay: null, uyarilar: [], okumaHatasi: null }
       },
       [
         adim({
@@ -2820,9 +2839,9 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
           cpu_ms_istek: 3.919,
           kapasite_rps: 1633,
           host_cpu_ort: 40,
-          ham: { uyarilar: [] },
-        }),
-      ],
+          ham: { uyarilar: [] }
+        })
+      ]
     );
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     await ayrintiAc();
@@ -2849,9 +2868,9 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
             hedef_bos_min_yuzde: 39,
             yuk_bellek_yuzde: 92.5,
             yuk_bos_min_yuzde: 7.5,
-            arac_rss_max_mb: 310,
-          },
-        },
+            arac_rss_max_mb: 310
+          }
+        }
       }),
       adim({
         tur: 'R17_K_ka_br_180_r1',
@@ -2865,16 +2884,17 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
             hedef_bos_min_yuzde: 38,
             yuk_bellek_yuzde: 50,
             yuk_bos_min_yuzde: 50,
-            arac_rss_max_mb: 320,
-          },
-        },
-      }),
+            arac_rss_max_mb: 320
+          }
+        }
+      })
     ]);
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     await ayrintiAc();
     const tablo = await screen.findByRole('table', { name: 'Adım sonuçları' });
-    for (const b of ['Nginx RSS', 'Hedef bellek', 'Yük mak. bellek'])
+    for (const b of ['Nginx RSS', 'Hedef bellek', 'Yük mak. bellek']) {
       expect(within(tablo).getByText(b)).toBeTruthy();
+    }
     expect(within(tablo).getByText('131 MB')).toBeTruthy();
     const yuk = within(tablo).getByText('%93');
     expect(yuk.getAttribute('style')).toContain('status-warning-text');
@@ -2882,18 +2902,18 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
     expect(kutu?.parentElement?.textContent).toContain('150 MB');
     expect(kutu?.parentElement?.textContent).toContain('180/sn · 1. tekrar');
     expect(
-      screen.getByRole('img', { name: /Nginx bellek \(en yüksek\): 90 istek\/sn/ }),
+      screen.getByRole('img', { name: /Nginx bellek \(en yüksek\): 90 istek\/sn/ })
     ).toBeTruthy();
     // Ayrinti satiri: ortalama / en yuksek, bos bellek, arac RSS.
     fireEvent.click(within(tablo).getByRole('button', { name: 'R17_K_ka_br_90_r1 ayrıntısı' }));
     expect(screen.getByText('Yük aracı RSS (en yüksek)').parentElement?.textContent).toContain(
-      '310 MB',
+      '310 MB'
     );
   });
 
   it('YT62b eski koşu (bellek yok): bellek sütunu, kutusu ve grafiği YOK', async () => {
     kosuYukle({ durum: 'DONE', gecerlilik: 'GECERLI', finishedAt: '2026-10-27T08:40:00Z' }, [
-      adim({ tur: 'R17_K_ka_br_90_r1', hiz: 90, ham: { uyarilar: [] } }),
+      adim({ tur: 'R17_K_ka_br_90_r1', hiz: 90, ham: { uyarilar: [] } })
     ]);
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     await ayrintiAc();
@@ -2918,11 +2938,11 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
             yok1kbAlti: null,
             kucukYuzde: null,
             istenenYuzde: null,
-            durum: 'olculmedi',
+            durum: 'olculmedi'
           },
           uyarilar: ['kip_ka_yeni_baglanti_%35'],
-          durum: 'uyari',
-        }),
+          durum: 'uyari'
+        })
       }),
       adim({ tur: 'R17_K_ka_br_270_r1', hiz: 270, ham: { uyarilar: [] } }),
       adim({
@@ -2937,32 +2957,32 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
             yok1kbAlti: null,
             kucukYuzde: null,
             istenenYuzde: null,
-            durum: 'olculmedi',
-          },
-        }),
-      }),
+            durum: 'olculmedi'
+          }
+        })
+      })
     ]);
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     await ayrintiAc();
     const tablo = await screen.findByRole('table', { name: 'Adım sonuçları' });
     expect(within(tablo).getByText('kip ✔')).toBeTruthy();
     expect(within(tablo).getByText('kip uyarısı').getAttribute('title')).toContain(
-      'Keep-alive istendi ama isteklerin %35’i yeni bağlantıda gitti',
+      'Keep-alive istendi ama isteklerin %35’i yeni bağlantıda gitti'
     );
     // Eski sunucu (kipDogrulama yok): cip yok.
     // Eski koşu gibi sıkıştırma ölçülmemişse çip "kısmi" der, ölçülmeyeni ipucunda söyler.
     expect(within(tablo).getByText('kip ✔ (kısmi)').getAttribute('title')).toBe(
-      'Kip doğrulaması: ölçülenler istendiği gibi; ölçülmeyen: sıkıştırma.',
+      'Kip doğrulaması: ölçülenler istendiği gibi; ölçülmeyen: sıkıştırma.'
     );
     expect(within(tablo).getAllByText(/^kip /)).toHaveLength(3);
     fireEvent.click(within(tablo).getByRole('button', { name: 'R17_K_ka_br_90_r1 ayrıntısı' }));
     const blok = screen.getByRole('group', { name: 'R17_K_ka_br_90_r1 kip doğrulaması' });
     expect(blok.textContent).toContain('HTTP/1.1');
     expect(blok.textContent).toContain(
-      'isteklerin %2’i yeni bağlantıda · bağlantı başına 50 istek',
+      'isteklerin %2’i yeni bağlantıda · bağlantı başına 50 istek'
     );
     expect(blok.textContent).toContain(
-      'br %90 · sıkıştırmasız %10 — 1 KB üstü yanıtların %97,8’i br',
+      'br %90 · sıkıştırmasız %10 — 1 KB üstü yanıtların %97,8’i br'
     );
     expect(blok.textContent).toContain('1 KB altı yanıtlar (%8) sıkıştırılmadan gelebilir');
     fireEvent.click(within(tablo).getByRole('button', { name: 'R17_K_ka_br_180_r1 ayrıntısı' }));
@@ -2970,7 +2990,7 @@ describe('Yük Testi — gösterim: tekrar, CPU-ms, bellek, kip doğrulaması (Y
     expect(within(blok2).getAllByText('ölçülmedi')).toHaveLength(2);
     expect(within(blok2).getAllByText('uyarı').length).toBe(1);
     expect(
-      within(blok2).getByRole('list', { name: 'R17_K_ka_br_180_r1 kip uyarıları' }).textContent,
+      within(blok2).getByRole('list', { name: 'R17_K_ka_br_180_r1 kip uyarıları' }).textContent
     ).toContain('(kip_ka_yeni_baglanti_%35)');
     fireEvent.click(within(tablo).getByRole('button', { name: 'R17_K_ka_br_270_r1 ayrıntısı' }));
     expect(screen.queryByRole('group', { name: 'R17_K_ka_br_270_r1 kip doğrulaması' })).toBeNull();
@@ -2993,7 +3013,7 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
       gercek_rps: 90,
       rps_sunucu: 90,
       p95: 10,
-      ...o,
+      ...o
     });
   const nic = (o: Record<string, unknown> = {}) => ({
     rxOrtBps: 8e6,
@@ -3004,7 +3024,7 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
     kullanimMaxYuzde: 13,
     arayuz: 'bond0',
     secim: 'hedef_ip',
-    ...o,
+    ...o
   });
   const nokta = (anonMb: number, shmemMb: number, baglanti: number) => ({
     t: 1,
@@ -3012,7 +3032,7 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
     shmemMb,
     fileMb: 20,
     pssMb: anonMb + shmemMb / 8,
-    baglanti,
+    baglanti
   });
   const bd = (o: Record<string, unknown> = {}) => ({
     t0: 1,
@@ -3027,7 +3047,7 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
     dinlenme: nokta(48, 74, 6),
     dinlenmeSn: 19,
     nedenler: ['tampon', 'paylasilan'],
-    ...o,
+    ...o
   });
 
   it('YT64 bantMetni: 1,23 Gbps / 12,4 Mbps / 850 kbps / <1 kbps / —; NIC secim metni', () => {
@@ -3040,7 +3060,7 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
       bantMetni(120),
       bantMetni(0),
       bantMetni(null),
-      bantMetni(-1),
+      bantMetni(-1)
     ]).toEqual([
       '1,23 Gbps',
       '12,4 Mbps',
@@ -3050,11 +3070,11 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
       '<1 kbps',
       '0 kbps',
       '—',
-      '—',
+      '—'
     ]);
     expect(nicSecimMetni('hedef_ip')).toBe('hedef IP’nin arayüzü');
     expect(nicSecimMetni('lo_disi_toplam(hedef_ip_lo_uzerinde)')).toBe(
-      'lo dışı tüm arayüzlerin toplamı (hedef IP lo üzerinde (DSR)); test dışı trafik de içerir',
+      'lo dışı tüm arayüzlerin toplamı (hedef IP lo üzerinde (DSR)); test dışı trafik de içerir'
     );
     expect(nicSecimMetni(null)).toBe('arayüz bilinmiyor');
   });
@@ -3072,11 +3092,11 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
           sn: 58,
           hizMbps: 1000,
           arayuz: 'bond0',
-          secim: 'hedef_ip',
+          secim: 'hedef_ip'
         },
-        yuk: null,
+        yuk: null
       },
-      bellekSizinti: { durum: 'olasi_sizinti', kaynak: 'anon', rssUyarisi: null },
+      bellekSizinti: { durum: 'olasi_sizinti', kaynak: 'anon', rssUyarisi: null }
     });
     kosuYukle(
       { durum: 'DONE', gecerlilik: 'GECERLI', finishedAt: '2026-11-03T08:40:00Z', sonucOzeti },
@@ -3089,18 +3109,18 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
             testAlinanBps: 12.44e6,
             testGonderilenBps: 850e3,
             hedef: nic(),
-            yuk: nic({ kullanimMaxYuzde: 82.4, hizMbps: 100, secim: 'ip_route', arayuz: 'eth0' }),
+            yuk: nic({ kullanimMaxYuzde: 82.4, hizMbps: 100, secim: 'ip_route', arayuz: 'eth0' })
           },
-          bellekDetay: bd(),
+          bellekDetay: bd()
         }),
         adim({
           tur: 'R17_K_ka_br_180_r1',
           hiz: 180,
           ham: { uyarilar: [] },
           ag: { testAlinanBps: 1.234e9, testGonderilenBps: null, hedef: null, yuk: null },
-          bellekDetay: null,
-        }),
-      ],
+          bellekDetay: null
+        })
+      ]
     );
     render(<KosuAyrinti kosuId={17} isAdmin={false} onGeri={vi.fn()} />);
     await ayrintiAc();
@@ -3110,15 +3130,15 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
     expect(
       within(tablo)
         .getAllByTestId('ag-alinan')
-        .map((e) => e.textContent),
+        .map((e) => e.textContent)
     ).toEqual(['12,4 Mbps', '1,23 Gbps']);
     expect(
       within(tablo)
         .getAllByTestId('ag-gonderilen')
-        .map((e) => e.textContent),
+        .map((e) => e.textContent)
     ).toEqual(['850 kbps', '—']);
     expect(within(tablo).getAllByTestId('ag-gonderilen')[1].getAttribute('title')).toBe(
-      'ölçülmedi (wrk gönderilen baytı saymaz)',
+      'ölçülmedi (wrk gönderilen baytı saymaz)'
     );
     const kutu = screen.getAllByText('Test trafiği (en yüksek)').find((e) => e.tagName === 'DT');
     expect(kutu?.parentElement?.textContent).toContain('1,23 Gbps');
@@ -3127,37 +3147,37 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
     expect(bos?.parentElement?.textContent).toContain('850 kbps / 2,5 Mbps');
     expect(screen.getByText('850 kbps / 2,5 Mbps').getAttribute('title')).toBe(NIC_IPUCU);
     expect(
-      screen.getByRole('img', { name: /Test trafiği \(alınan\): 90 istek\/sn 12,4 Mbps/ }),
+      screen.getByRole('img', { name: /Test trafiği \(alınan\): 90 istek\/sn 12,4 Mbps/ })
     ).toBeTruthy();
     expect(
-      screen.getByText(/^Olası sızıntı: worker Anon belleği adımlar boyunca sürekli arttı/),
+      screen.getByText(/^Olası sızıntı: worker Anon belleği adımlar boyunca sürekli arttı/)
     ).toBeTruthy();
     fireEvent.click(within(tablo).getByRole('button', { name: 'R17_K_ka_br_90_r1 ayrıntısı' }));
     const ag = screen.getByRole('group', { name: 'R17_K_ka_br_90_r1 bant genişliği' });
     expect(
-      within(ag).getByText('Hedef NIC gelen / giden (ort.)').parentElement?.textContent,
+      within(ag).getByText('Hedef NIC gelen / giden (ort.)').parentElement?.textContent
     ).toContain('8,0 Mbps / 123,4 Mbps');
     const yukEnCok = within(ag).getByText('Yük makinesi NIC en yüksek · kullanım')
       .parentElement as HTMLElement;
     expect(yukEnCok.textContent).toContain('9,0 Mbps / 130,0 Mbps · %82,4 (100,0 Mbps arayüz)');
     expect(within(yukEnCok).getByText(/%82,4/).getAttribute('style')).toContain(
-      'status-warning-text',
+      'status-warning-text'
     );
     const bel = screen.getByRole('group', { name: 'R17_K_ka_br_90_r1 bellek ayrışımı' });
     const satir = within(bel).getByText('Anon').closest('tr') as HTMLElement;
     expect(
       within(satir)
         .getAllByRole('cell')
-        .map((c) => c.textContent),
+        .map((c) => c.textContent)
     ).toEqual(['40 MB', '95 MB', '48 MB']);
     expect(
       within(within(bel).getByText('Bağlantı').closest('tr') as HTMLElement)
         .getAllByRole('cell')
-        .map((c) => c.textContent),
+        .map((c) => c.textContent)
     ).toEqual(['4', '900', '6']);
     expect(within(bel).getByText(/dinlenme \(\+19 sn\)/)).toBeTruthy();
     const nedenler = within(bel).getByRole('list', {
-      name: 'R17_K_ka_br_90_r1 olası bellek nedenleri',
+      name: 'R17_K_ka_br_90_r1 olası bellek nedenleri'
     });
     expect(nedenler.textContent).toContain(BELLEK_NEDEN_METNI.tampon);
     expect(nedenler.textContent).toContain(BELLEK_NEDEN_METNI.paylasilan);
@@ -3166,8 +3186,8 @@ describe('Yük Testi — bant genişliği ve bellek ayrışımı (YT64–YT66)',
     expect(screen.queryByRole('group', { name: 'R17_K_ka_br_180_r1 bellek ayrışımı' })).toBeNull();
     expect(
       within(screen.getByRole('group', { name: 'R17_K_ka_br_180_r1 bant genişliği' })).getByText(
-        'Hedef NIC gelen / giden (ort.)',
-      ).parentElement?.textContent,
+        'Hedef NIC gelen / giden (ort.)'
+      ).parentElement?.textContent
     ).toContain('ölçülmedi');
   });
 
@@ -3204,7 +3224,7 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
       gercek_rps: 90,
       rps_sunucu: 90,
       p95: 10,
-      ...o,
+      ...o
     });
   const nic = (o: Record<string, unknown> = {}) => ({
     rxOrtBps: 8e6,
@@ -3215,7 +3235,7 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
     kullanimMaxYuzde: 13,
     arayuz: 'bond0',
     secim: 'hedef_ip',
-    ...o,
+    ...o
   });
   const nokta = (anonMb: number, shmemMb: number, baglanti: number) => ({
     t: 1,
@@ -3223,7 +3243,7 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
     shmemMb,
     fileMb: 20,
     pssMb: anonMb + shmemMb / 8,
-    baglanti,
+    baglanti
   });
 
   it('YT67 bantMetni sınırları, sızıntı metinleri, neden cümleleri, normalleyiciler', () => {
@@ -3233,23 +3253,23 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
       bantMetni(999.6e3),
       bantMetni(999.4e3),
       bantMetni(999.94e6),
-      bantMetni(500),
+      bantMetni(500)
     ]).toEqual(['1,00 Gbps', '1,00 Gbps', '1,0 Mbps', '999 kbps', '999,9 Mbps', '1 kbps']);
     expect(bellekSizintiMetni({ durum: 'rss_artisi_anon_degil', kaynak: 'anon' })).toEqual({
       ton: 'bilgi',
-      metin: expect.stringMatching(/^RSS artışı Anon kaynaklı değil/),
+      metin: expect.stringMatching(/^RSS artışı Anon kaynaklı değil/)
     });
     const b = bellekSizintiMetni({ durum: 'belirsiz', kaynak: 'anon', neden: 'baglanti_degisti' });
     expect(b?.ton).toBe('uyari');
     expect(b?.metin).toContain(
-      'kaynağı belirsiz (bağlantı sayısı adımlar arasında değişti (rampa))',
+      'kaynağı belirsiz (bağlantı sayısı adımlar arasında değişti (rampa))'
     );
     expect(b?.metin).not.toContain('sızıntı olasılığı düşük');
     expect(
-      bellekSizintiMetni({ durum: 'belirsiz', kaynak: 'anon', neden: 'dinlenme_yok' })?.metin,
+      bellekSizintiMetni({ durum: 'belirsiz', kaynak: 'anon', neden: 'dinlenme_yok' })?.metin
     ).toContain('bir adımda dinlenme ölçülmedi');
     expect(
-      bellekSizintiMetni({ durum: 'belirsiz', kaynak: 'anon', neden: 'yeni_kod' })?.metin,
+      bellekSizintiMetni({ durum: 'belirsiz', kaynak: 'anon', neden: 'yeni_kod' })?.metin
     ).toContain('Anon kuralı değerlendirilemedi');
     expect(bellekSizintiMetni({ durum: 'x', kaynak: null })).toBeNull();
     expect(BELLEK_NEDEN_METNI.anon_artti_dinlenme_yok).toMatch(/dinlenme ölçülmedi/);
@@ -3260,27 +3280,27 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
       adim({
         tur: 'R1_K_ka_br_90_r1',
         ham: { uyarilar: [] },
-        ag: { testAlinanBps: null, testGonderilenBps: null, hedef: null, yuk: null },
-      }).ag,
+        ag: { testAlinanBps: null, testGonderilenBps: null, hedef: null, yuk: null }
+      }).ag
     ).toBeNull();
     expect(
       adim({
         tur: 'R1_K_ka_br_90_r1',
         ham: { uyarilar: [] },
-        bellekDetay: { t0: 1, taban: nokta(1, 1, 1) },
-      }).bellekDetay,
+        bellekDetay: { t0: 1, taban: nokta(1, 1, 1) }
+      }).bellekDetay
     ).toBeNull();
     expect(
       sonucOzetiNormalle({
         adimSayisi: 1,
-        bellekSizinti: { durum: 'olasi_sizinti', kaynak: 'x', rssUyarisi: null },
-      })?.bellekSizinti,
+        bellekSizinti: { durum: 'olasi_sizinti', kaynak: 'x', rssUyarisi: null }
+      })?.bellekSizinti
     ).toEqual({ durum: 'olasi_sizinti', kaynak: null, rssUyarisi: null });
     expect(
       sonucOzetiNormalle({
         adimSayisi: 1,
-        bellekSizinti: { durum: 'belirsiz', kaynak: 'anon', rssUyarisi: 'r', neden: 'taban_yok' },
-      })?.bellekSizinti,
+        bellekSizinti: { durum: 'belirsiz', kaynak: 'anon', rssUyarisi: 'r', neden: 'taban_yok' }
+      })?.bellekSizinti
     ).toEqual({ durum: 'belirsiz', kaynak: 'anon', rssUyarisi: 'r', neden: 'taban_yok' });
     expect(
       sonucOzetiNormalle({
@@ -3289,19 +3309,19 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
           durum: 'rss_artisi_anon_degil',
           kaynak: 'anon',
           rssUyarisi: null,
-          neden: 'x',
-        },
-      })?.bellekSizinti,
+          neden: 'x'
+        }
+      })?.bellekSizinti
     ).not.toHaveProperty('neden');
     expect(
       sonucOzetiNormalle({ adimSayisi: 1, bellekSizinti: { durum: 'bilinmeyen', kaynak: 'anon' } })
-        ?.bellekSizinti,
+        ?.bellekSizinti
     ).toBeNull();
     expect(uyariAcikla('ag_kullanim_yuksek(yuk,%82.4)').cumle).toMatch(
-      /^Yük makinesinin ağ arayüzü en yüksek %82,4/,
+      /^Yük makinesinin ağ arayüzü en yüksek %82,4/
     );
     expect(uyariAcikla('ag_kullanim_yuksek(hedef,%71.0)').cumle).toMatch(
-      /^Hedef sunucunun ağ arayüzü en yüksek %71/,
+      /^Hedef sunucunun ağ arayüzü en yüksek %71/
     );
   });
 
@@ -3311,7 +3331,7 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
       gecerliAdimSayisi: 1,
       toplamIstek: 100,
       reloadlar: [],
-      bellekSizinti: { durum: 'rss_artisi_anon_degil', kaynak: 'anon', rssUyarisi: null },
+      bellekSizinti: { durum: 'rss_artisi_anon_degil', kaynak: 'anon', rssUyarisi: null }
     });
     const bd = {
       t0: 1,
@@ -3325,7 +3345,7 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
       son: nokta(95, 74, 900),
       dinlenme: nokta(48, 74, 6),
       dinlenmeSn: 19,
-      nedenler: ['reload'],
+      nedenler: ['reload']
     };
     kosuYukle(
       { durum: 'DONE', gecerlilik: 'GECERLI', finishedAt: '2026-11-04T08:40:00Z', sonucOzeti },
@@ -3338,18 +3358,18 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
             testAlinanBps: 12.44e6,
             testGonderilenBps: 850e3,
             hedef: nic({ kullanimMaxYuzde: 70 }),
-            yuk: null,
+            yuk: null
           },
-          bellekDetay: bd,
-        }),
-      ],
+          bellekDetay: bd
+        })
+      ]
     );
     render(<KosuAyrinti kosuId={18} isAdmin={false} onGeri={vi.fn()} />);
     await ayrintiAc();
     expect(screen.getByText(/^RSS artışı Anon kaynaklı değil/)).toBeTruthy();
     const grafik = screen.getByRole('img', { name: /Test trafiği \(alınan\)/ });
     expect([...grafik.querySelectorAll('title')].map((e) => e.textContent).join('|')).toContain(
-      '12,4 Mbps',
+      '12,4 Mbps'
     );
     const tablo = await screen.findByRole('table', { name: 'Adım sonuçları' });
     fireEvent.click(within(tablo).getByRole('button', { name: 'R18_K_ka_br_90_r1 ayrıntısı' }));
@@ -3359,7 +3379,7 @@ describe('Yük Testi — inceleme düzeltmeleri: bant / bellek (YT67–YT68)', (
     expect(
       within(hedefEnCok)
         .getByText(/%70 \(1,00 Gbps arayüz\)/)
-        .getAttribute('style') ?? '',
+        .getAttribute('style') ?? ''
     ).not.toContain('status-warning-text');
     const bel = screen.getByRole('group', { name: 'R18_K_ka_br_90_r1 bellek ayrışımı' });
     expect(within(bel).getByText('Pencerede en çok 2 “shutting down” worker.')).toBeTruthy();

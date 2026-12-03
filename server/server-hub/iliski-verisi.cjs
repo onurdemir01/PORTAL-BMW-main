@@ -28,11 +28,15 @@ const kisaAd = (h) => {
 const dizi = (v) => (Array.isArray(v) ? v : []);
 const sayi = (v) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 const iso = (t) => {
-  if (t == null) return null;
+  if (t == null) {
+    return null;
+  }
   const d = (() => {
-    if (t instanceof Date) return t;
+    if (t instanceof Date) {
+      return t;
+    }
     return new Date(
-      String(t).replace(' ', 'T') + (/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(String(t)) ? '' : 'Z'),
+      String(t).replace(' ', 'T') + (/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(String(t)) ? '' : 'Z')
     );
   })();
   return Number.isFinite(d.getTime()) ? d.toISOString() : null;
@@ -49,14 +53,14 @@ function xmlProjeksiyon(ham) {
       ad: String(s.ad || ''),
       grup: String(s.grup || ''),
       soket_grubu: s.soket_grubu || '',
-      port_ofseti: sayi(s.port_ofseti),
+      port_ofseti: sayi(s.port_ofseti)
     })),
     gruplar: dizi(k.gruplar).map((g) => ({
       ad: String(g.ad || ''),
       profil: g.profil || '',
       soket_grubu: g.soket_grubu || '',
       port_ofseti: sayi(g.port_ofseti),
-      deployment: dizi(g.deploymentlar).length,
+      deployment: dizi(g.deploymentlar).length
     })),
     soket_gruplari: dizi(k.soket_gruplari).map((sg) => ({
       ad: String(sg.ad || ''),
@@ -64,19 +68,21 @@ function xmlProjeksiyon(ham) {
       outbound: dizi(sg.outbound).map((o) => ({
         ad: String(o.ad || ''),
         host: String(o.host || ''),
-        port: sayi(o.port),
-      })),
+        port: sayi(o.port)
+      }))
     })),
     profiller: dizi(k.profiller).map((p) => ({
       ad: String(p.ad || ''),
-      modcluster: p.modcluster || null,
-    })),
+      modcluster: p.modcluster || null
+    }))
   }));
 }
 
 /** web_ozeti -> kurulum basina vhost'lar (hedefler + log sayilari), jk workers, balancerlar, WAS rotalari. */
 function webProjeksiyon(w) {
-  if (!w || typeof w !== 'object') return null;
+  if (!w || typeof w !== 'object') {
+    return null;
+  }
   return {
     durum: w.durum || null,
     ps_gorunur: w.ps_gorunur === true,
@@ -98,7 +104,7 @@ function webProjeksiyon(w) {
             sema: h.sema,
             host: String(h.host || ''),
             port: sayi(h.port),
-            yol: h.yol || '',
+            yol: h.yol || ''
           })),
           jk: dizi(v.jk_mount).map((m) => String(m.worker || '')),
           log: l
@@ -110,9 +116,9 @@ function webProjeksiyon(w) {
                 son_gercek: sayi(l.son_gercek),
                 hc_istemcileri: dizi(l.hc_istemcileri).map((x) => String(x.ip || '')),
                 tekrar_7g: l.tekrar_7g == null ? null : sayi(l.tekrar_7g),
-                tekrar_uriler: dizi(l.tekrar_uriler).map((x) => String(x.yol || '')),
+                tekrar_uriler: dizi(l.tekrar_uriler).map((x) => String(x.yol || ''))
               }
-            : null,
+            : null
         };
       }),
       ana_hedefler: dizi(k.ana?.hedefler).map((h) => ({
@@ -120,7 +126,7 @@ function webProjeksiyon(w) {
         sema: h.sema,
         host: String(h.host || ''),
         port: sayi(h.port),
-        yol: h.yol || '',
+        yol: h.yol || ''
       })),
       jk_global: dizi(k.jk?.mount_global).map((m) => String(m.worker || '')),
       workers: dizi(k.jk?.workers?.workerlar).map((x) => ({
@@ -128,11 +134,11 @@ function webProjeksiyon(w) {
         tur: String(x.tur || ''),
         host: String(x.host || ''),
         port: sayi(x.port),
-        uyeler: dizi(x.uyeler).map(String),
+        uyeler: dizi(x.uyeler).map(String)
       })),
       balancerlar: dizi(k.balancerlar).map((b) => ({
         ad: String(b.ad || ''),
-        uyeler: dizi(b.uyeler).map((u) => ({ host: String(u.host || ''), port: sayi(u.port) })),
+        uyeler: dizi(b.uyeler).map((u) => ({ host: String(u.host || ''), port: sayi(u.port) }))
       })),
       was:
         k.was?.durum === 'OKUNDU'
@@ -142,19 +148,21 @@ function webProjeksiyon(w) {
                 sunucular: dizi(c.sunucular).map((s) => ({
                   ad: String(s.ad || ''),
                   host: String(s.host || ''),
-                  port: sayi(s.port),
-                })),
+                  port: sayi(s.port)
+                }))
               })),
               vhostgruplari: k.was.vhostgruplari || {},
-              rotalar: dizi(k.was.rotalar),
+              rotalar: dizi(k.was.rotalar)
             }
-          : null,
-    })),
+          : null
+    }))
   };
 }
 
 function baglantiProjeksiyon(b) {
-  if (!b || typeof b !== 'object') return null;
+  if (!b || typeof b !== 'object') {
+    return null;
+  }
   return {
     durum: b.durum || null,
     portlar: dizi(b.portlar).map((p) => ({
@@ -162,23 +170,25 @@ function baglantiProjeksiyon(b) {
       sahipler: dizi(p.sahipler).map((s) => ({
         jvm: String(s.jvm || ''),
         kurulum: String(s.kurulum || ''),
-        tur: String(s.tur || ''),
+        tur: String(s.tur || '')
       })),
       dinleniyor: p.dinleniyor === true,
-      uzaklar: dizi(p.uzaklar).map((u) => ({ ip: String(u.ip || ''), gozlem: sayi(u.gozlem) })),
-    })),
+      uzaklar: dizi(p.uzaklar).map((u) => ({ ip: String(u.ip || ''), gozlem: sayi(u.gozlem) }))
+    }))
   };
 }
 
 function wasProjeksiyon(w) {
-  if (!w || typeof w !== 'object') return null;
+  if (!w || typeof w !== 'object') {
+    return null;
+  }
   return {
     sunucular: dizi(w.sunucular).map((s) => ({
       ad: String(s.ad || ''),
       tur: String(s.tur || ''),
       uclar: dizi(s.uclar).map((u) => ({ ad: String(u.ad || ''), port: sayi(u.port) })),
-      uygulamalar: dizi(s.uygulamalar).map(String),
-    })),
+      uygulamalar: dizi(s.uygulamalar).map(String)
+    }))
   };
 }
 
@@ -202,7 +212,9 @@ function partile(liste, butce = PARTI_BAYT, enCok = PARTI_SATIR) {
     p.push(r);
     b += n;
   }
-  if (p.length) out.push(p);
+  if (p.length) {
+    out.push(p);
+  }
   return out;
 }
 
@@ -213,15 +225,19 @@ async function iliskiVerisi() {
   const out = {
     okunamadi: false,
     hostlar: new Map(),
-    ipEnvanteri: { okunamadi: false, satirlar: [] },
+    ipEnvanteri: { okunamadi: false, satirlar: [] }
   };
   const ekle = (r) => {
     const host = kisaAd(r.host);
-    if (!host) return;
+    if (!host) {
+      return;
+    }
     // Ayni sunucu iki adla (FQDN / kisa) taranmissa en yeni tarama kalir.
     const taranma = iso(r.taranma_utc);
     const onceki = out.hostlar.get(host);
-    if (onceki && String(onceki.taranma || '') >= String(taranma || '')) return;
+    if (onceki && String(onceki.taranma || '') >= String(taranma || '')) {
+      return;
+    }
     out.hostlar.set(host, {
       host,
       taranma,
@@ -229,7 +245,7 @@ async function iliskiVerisi() {
       jboss: r.xml_ozeti == null ? null : xmlProjeksiyon(jsonOku(r.xml_ozeti)),
       web: webProjeksiyon(jsonOku(r.web_ozeti)),
       baglanti: baglantiProjeksiyon(jsonOku(r.baglanti_ozeti)),
-      was: wasProjeksiyon(jsonOku(r.was_ozeti)),
+      was: wasProjeksiyon(jsonOku(r.was_ozeti))
     });
   };
   try {
@@ -239,7 +255,7 @@ async function iliskiVerisi() {
               ISNULL(DATALENGTH(h.xml_ozeti), 0) + ISNULL(DATALENGTH(h.web_ozeti), 0)
                 + ISNULL(DATALENGTH(h.baglanti_ozeti), 0) + ISNULL(DATALENGTH(h.was_ozeti), 0) AS bayt
          FROM ear_envanter_hostlari h JOIN son ON son.host = h.host AND son.kosu_id = h.kosu_id
-        ORDER BY h.host`,
+        ORDER BY h.host`
     );
     for (const parti of partile(liste || [])) {
       const { rows } = await db().query(
@@ -247,9 +263,11 @@ async function iliskiVerisi() {
            FROM ear_envanter_hostlari h
            JOIN OPENJSON($1) WITH (host NVARCHAR(64) '$.h', kosu_id INT '$.k') j
              ON j.host = h.host AND j.kosu_id = h.kosu_id`,
-        [JSON.stringify(parti.map((r) => ({ h: String(r.host), k: Number(r.kosu_id) })))],
+        [JSON.stringify(parti.map((r) => ({ h: String(r.host), k: Number(r.kosu_id) })))]
       );
-      for (const r of rows || []) ekle(r);
+      for (const r of rows || []) {
+        ekle(r);
+      }
     }
   } catch (e) {
     out.okunamadi = true;
@@ -275,5 +293,5 @@ module.exports = {
   xmlProjeksiyon,
   webProjeksiyon,
   baglantiProjeksiyon,
-  wasProjeksiyon,
+  wasProjeksiyon
 };

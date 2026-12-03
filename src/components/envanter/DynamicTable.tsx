@@ -3,7 +3,7 @@ import {
   ChevronUpDownIcon,
   ChevronUpIcon,
   ChevronDownIcon,
-  FunnelIcon,
+  FunnelIcon
 } from '@heroicons/react/24/outline';
 import { ColumnFilterDropdown } from './ColumnFilterDropdown';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -25,8 +25,12 @@ interface Props {
 type SortDir = 'asc' | 'desc' | null;
 
 function cellValue(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  if (v instanceof Date) return fmtDate(v);
+  if (v === null || v === undefined) {
+    return '';
+  }
+  if (v instanceof Date) {
+    return fmtDate(v);
+  }
   return String(v);
 }
 
@@ -37,10 +41,12 @@ function envBadge(val: string) {
     Test: 'bg-amber-100 text-amber-700',
     QA: 'bg-blue-100 text-blue-700',
     Alpha: 'bg-purple-100 text-purple-700',
-    Dev: 'bg-green-100 text-green-700',
+    Dev: 'bg-green-100 text-green-700'
   };
   const cls = map[val];
-  if (!cls) return <span>{val}</span>;
+  if (!cls) {
+    return <span>{val}</span>;
+  }
   return <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${cls}`}>{val}</span>;
 }
 
@@ -54,7 +60,7 @@ const DynamicTable: React.FC<Props> = ({
   loading,
   sortBy: serverSortBy,
   sortDir: serverSortDir,
-  onSort,
+  onSort
 }) => {
   const [localSortCol, setLocalSortCol] = useState<string | null>(null);
   const [localSortDir, setLocalSortDir] = useState<SortDir>(null);
@@ -70,16 +76,22 @@ const DynamicTable: React.FC<Props> = ({
   function handleSort(col: string) {
     if (serverMode) {
       if (serverSortBy === col) {
-        if (serverSortDir === 'ASC') onSort(col, 'DESC');
-        else if (serverSortDir === 'DESC') onSort(col, null);
-        else onSort(col, 'ASC');
+        if (serverSortDir === 'ASC') {
+          onSort(col, 'DESC');
+        } else if (serverSortDir === 'DESC') {
+          onSort(col, null);
+        } else {
+          onSort(col, 'ASC');
+        }
       } else {
         onSort(col, 'ASC');
       }
     } else {
       if (localSortCol === col) {
         setLocalSortDir((d) => (d === 'asc' ? 'desc' : d === 'desc' ? null : 'asc'));
-        if (localSortDir === 'desc') setLocalSortCol(null);
+        if (localSortDir === 'desc') {
+          setLocalSortCol(null);
+        }
       } else {
         setLocalSortCol(col);
         setLocalSortDir('asc');
@@ -90,7 +102,9 @@ const DynamicTable: React.FC<Props> = ({
   const sorted = serverMode
     ? rows
     : [...rows].sort((a, b) => {
-        if (!localSortCol || !localSortDir) return 0;
+        if (!localSortCol || !localSortDir) {
+          return 0;
+        }
         const av = cellValue(a[localSortCol]);
         const bv = cellValue(b[localSortCol]);
         return localSortDir === 'asc' ? av.localeCompare(bv, 'tr') : bv.localeCompare(av, 'tr');
@@ -98,16 +112,23 @@ const DynamicTable: React.FC<Props> = ({
 
   function SortIcon({ col }: { col: string }) {
     if (serverMode) {
-      if (serverSortBy !== col) return <ChevronUpDownIcon className="w-3 h-3 opacity-40" />;
-      if (serverSortDir === 'ASC')
+      if (serverSortBy !== col) {
+        return <ChevronUpDownIcon className="w-3 h-3 opacity-40" />;
+      }
+      if (serverSortDir === 'ASC') {
         return <ChevronUpIcon className="w-3 h-3" style={{ color: 'var(--accent)' }} />;
-      if (serverSortDir === 'DESC')
+      }
+      if (serverSortDir === 'DESC') {
         return <ChevronDownIcon className="w-3 h-3" style={{ color: 'var(--accent)' }} />;
+      }
       return <ChevronUpDownIcon className="w-3 h-3 opacity-40" />;
     }
-    if (localSortCol !== col) return <ChevronUpDownIcon className="w-3 h-3 opacity-40" />;
-    if (localSortDir === 'asc')
+    if (localSortCol !== col) {
+      return <ChevronUpDownIcon className="w-3 h-3 opacity-40" />;
+    }
+    if (localSortDir === 'asc') {
       return <ChevronUpIcon className="w-3 h-3" style={{ color: 'var(--accent)' }} />;
+    }
     return <ChevronDownIcon className="w-3 h-3" style={{ color: 'var(--accent)' }} />;
   }
 
@@ -167,7 +188,7 @@ const DynamicTable: React.FC<Props> = ({
                     letterSpacing: '0.08em',
                     textTransform: 'uppercase',
                     color: 'var(--text-muted)',
-                    borderBottom: '1px solid var(--border)',
+                    borderBottom: '1px solid var(--border)'
                   }}
                 >
                   <div className="flex items-center gap-1">

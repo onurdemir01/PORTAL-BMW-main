@@ -25,9 +25,13 @@ const adminMi = (req) => req?.session?.user?.role === 'Admin';
 
 /** Bu istek, Smart onayini atlamis bir Admin'den mi geliyor? (okunamazsa false) */
 async function adminSmartAtliyor(req) {
-  if (!adminMi(req)) return false;
+  if (!adminMi(req)) {
+    return false;
+  }
   const kim = req.session.user.username;
-  if (!kim) return false;
+  if (!kim) {
+    return false;
+  }
   try {
     const prefs = await require('../auth/users.cjs').getPrefs(kim);
     return prefs?.[ANAHTAR] === '1';
@@ -41,7 +45,7 @@ async function adminSmartAtliyor(req) {
 function atlamayiDenetle(req, yer, ayrinti = {}) {
   try {
     require('../audit/index.cjs').auditPortal(req, 'smart_onayi_admin_atladi', {
-      detail: JSON.stringify({ yer, kim: req?.session?.user?.username || null, ...ayrinti }),
+      detail: JSON.stringify({ yer, kim: req?.session?.user?.username || null, ...ayrinti })
     });
   } catch (e) {
     console.warn('[Smart] admin atlama denetimi yazilamadi:', e.message);

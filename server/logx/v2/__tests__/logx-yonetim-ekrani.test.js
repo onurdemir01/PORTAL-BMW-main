@@ -30,8 +30,9 @@ before(async () => {
   db.query = async (sql, p = []) => {
     const s = String(sql);
     if (/FROM logx_v2_restrictions r/.test(s) && /r.resource_key = \$2/.test(s)) {
-      if (p[0] === 'env' && p[1] === 'PROD')
+      if (p[0] === 'env' && p[1] === 'PROD') {
         return { rows: [{ id: 1, username: null, group_dn: PROD_GRUP }] };
+      }
       return { rows: [] };
     }
     return { rows: [] };
@@ -47,15 +48,17 @@ before(async () => {
         detail: JSON.stringify({
           type: 'env',
           key: 'PROD',
-          route: 'POST /api/logx/v2/ocp/r1/select',
-        }),
+          route: 'POST /api/logx/v2/ocp/r1/select'
+        })
       },
-      { id: 8, created_at: '2026-10-01T10:01:00Z', username: 'ali', detail: 'bozuk{' },
+      { id: 8, created_at: '2026-10-01T10:01:00Z', username: 'ali', detail: 'bozuk{' }
     ];
   };
   y.find = ldap.findLdapUserByUsername;
   ldap.findLdapUserByUsername = async (u) => {
-    if (ldapHata) throw new Error(ldapHata);
+    if (ldapHata) {
+      throw new Error(ldapHata);
+    }
     return ldapKullanici ? { username: u, mail: '', groups: ldapKullanici } : null;
   };
   y.explainVis = visibility.explainVisibility;
@@ -69,7 +72,7 @@ before(async () => {
       is_active: 1,
       api_url: 'https://a',
       vault_credential_key: 'k',
-      terminal_host: null,
+      terminal_host: null
     },
     {
       env: 'prd',
@@ -78,7 +81,7 @@ before(async () => {
       is_active: 1,
       api_url: '',
       vault_credential_key: null,
-      terminal_host: 'b',
+      terminal_host: 'b'
     },
     {
       env: 'test',
@@ -87,19 +90,21 @@ before(async () => {
       is_active: 0,
       api_url: '',
       vault_credential_key: null,
-      terminal_host: 'b',
-    },
+      terminal_host: 'b'
+    }
   ];
   y.suffix = adminData.listEnvSuffixMap;
   adminData.listEnvSuffixMap = async () => [
     { suffix: '', env_label: 'PROD' },
-    { suffix: '-T', env_label: 'TEST' },
+    { suffix: '-T', env_label: 'TEST' }
   ];
 
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
-    if (y.oturum) req.session = { user: y.oturum };
+    if (y.oturum) {
+      req.session = { user: y.oturum };
+    }
     next();
   });
   require('../index.cjs').initLogXv2(app);
@@ -139,7 +144,7 @@ test('Y1a aciklayici: ortam kurali REDDEDER, adimlar ve sebep doner (gruplar LDA
   ldapHata = null;
   const r = await al(
     '/manage/explain?username=veli&resourceType=ocp_namespace&resourceKey=ark/prod/c1/odeme',
-    admin,
+    admin
   );
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.kimlikKaynagi, 'ldap');
@@ -175,7 +180,7 @@ test('Y1d aciklayici, red gunlugu, etiketler ve altyapi YALNIZCA Admin', async (
     '/manage/explain?username=veli',
     '/manage/denials',
     '/manage/env-labels',
-    '/manage/infra',
+    '/manage/infra'
   ]) {
     const r = await al(yol, kullanici);
     reddedildi(r, 403, `${yol} admin-disina acik`);
@@ -193,7 +198,7 @@ test('Y2 red gunlugu: v2_denied ayristirilir; bozuk detay dusurmez; kullanici su
     username: 'veli',
     resourceType: 'env',
     resourceKey: 'PROD',
-    route: 'POST /api/logx/v2/ocp/r1/select',
+    route: 'POST /api/logx/v2/ocp/r1/select'
   });
   assert.equal(r.body.denials[1].resourceKey, null);
 });
@@ -203,7 +208,7 @@ test('Y3 ortam etiketleri: iki kaynak yan yana, BUYUK harf, kaynaklariyla', asyn
   assert.deepEqual(r.body.labels, [
     { label: 'PRD', sources: ['ocp'] },
     { label: 'PROD', sources: ['legacy', 'ocp'] },
-    { label: 'TEST', sources: ['legacy', 'ocp'] },
+    { label: 'TEST', sources: ['legacy', 'ocp'] }
   ]);
 });
 

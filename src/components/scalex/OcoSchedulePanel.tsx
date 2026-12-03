@@ -28,7 +28,9 @@ const ACIK = new Set(['SCHEDULED', 'AWX_SCHEDULED', 'PENDING_APPROVAL']);
  */
 function kapsamCoz(it: ScaleXOcoSchedule) {
   const k = it.kapsam;
-  if (!k || typeof k !== 'object') return null;
+  if (!k || typeof k !== 'object') {
+    return null;
+  }
   const dizi = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
   return { ...k, clusters: dizi(k.clusters), apps: dizi(k.apps) };
 }
@@ -43,7 +45,7 @@ const DURUM_ETIKET: Record<string, string> = {
   LAUNCHED: 'Başlatıldı',
   CANCELLED: 'İptal edildi',
   EXPIRED: 'Penceresi kapandı',
-  FAILED: 'Başarısız',
+  FAILED: 'Başarısız'
 };
 
 interface Props {
@@ -108,9 +110,11 @@ const OcoSchedulePanel: React.FC<Props> = ({ reloadKey = 0, gomulu = false, onSa
   // bilesene yazmaz.
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await load();
+      if (alive()) {
+        await load();
+      }
     },
-    [load, reloadKey],
+    [load, reloadKey]
   );
 
   async function iptal(id: number) {
@@ -120,7 +124,9 @@ const OcoSchedulePanel: React.FC<Props> = ({ reloadKey = 0, gomulu = false, onSa
       const r = await scalexApi.ocoScheduleCancel(id);
       // SUNUCU "İPTAL EDİLEMEDİ" DİYEBİLİR (409): kayıt bu arada tetiklenmiş
       // olabilir. Bunu başarı gibi göstermek, kullanıcıya YALAN söylemek olurdu.
-      if (!r.ok) setError(r.message || 'İptal edilemedi.');
+      if (!r.ok) {
+        setError(r.message || 'İptal edilemedi.');
+      }
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -130,13 +136,16 @@ const OcoSchedulePanel: React.FC<Props> = ({ reloadKey = 0, gomulu = false, onSa
   }
 
   async function guncelle(id: number) {
-    if (!yeniNumara.trim()) return;
+    if (!yeniNumara.trim()) {
+      return;
+    }
     setBusyId(id);
     setError(null);
     try {
       const r = await scalexApi.ocoScheduleUpdate(id, { ocoNumber: yeniNumara.trim() });
-      if (!r.ok) setError(r.message || 'Güncellenemedi.');
-      else {
+      if (!r.ok) {
+        setError(r.message || 'Güncellenemedi.');
+      } else {
         setDuzenlenen(null);
         setYeniNumara('');
       }
@@ -235,7 +244,9 @@ const OcoSchedulePanel: React.FC<Props> = ({ reloadKey = 0, gomulu = false, onSa
                   gormeli. Veri sunucuda ZATEN vardi, panel okumuyordu. */}
               {(() => {
                 const k = kapsamCoz(it);
-                if (!k) return null;
+                if (!k) {
+                  return null;
+                }
                 const cl = (k.clusters || []).join(', ');
                 const uy = k.apps || [];
                 return (

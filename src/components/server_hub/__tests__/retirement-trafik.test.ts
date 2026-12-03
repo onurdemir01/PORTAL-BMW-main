@@ -9,12 +9,12 @@ const W = (host: string, serverName: string, port = '443'): RtWeb => ({
   serverName,
   product: 'IHS',
   port,
-  confFile: '/c',
+  confFile: '/c'
 });
 const hedef = {
   host: 'ORJBOT07',
   appName: 'ORSVCVOICEORDER-D',
-  web: [W('ORJBOT07', 'orsvcvoiceorder-d.fw', '443'), W('ORJBOT07', 'orsvcvoiceorder-d.fw', '80')],
+  web: [W('ORJBOT07', 'orsvcvoiceorder-d.fw', '443'), W('ORJBOT07', 'orsvcvoiceorder-d.fw', '80')]
 };
 const kesif = (trafik: RtWeb['trafik']): RtDiscovery => ({
   ok: true,
@@ -32,10 +32,10 @@ const kesif = (trafik: RtWeb['trafik']): RtDiscovery => ({
       tier: '',
       webHow: '',
       hub: null,
-      web: [{ ...W('ORJBOT07', 'ORSVCVOICEORDER-D.fw'), trafik }],
-    },
+      web: [{ ...W('ORJBOT07', 'ORSVCVOICEORDER-D.fw'), trafik }]
+    }
   ],
-  summary: { total: 1, bySite: { Pendik: 1, Ankara: 0 }, byEnv: {}, webMatched: 1, prod: false },
+  summary: { total: 1, bySite: { Pendik: 1, Ankara: 0 }, byEnv: {}, webMatched: 1, prod: false }
 });
 
 describe('STOP onayinda vhost trafigi', () => {

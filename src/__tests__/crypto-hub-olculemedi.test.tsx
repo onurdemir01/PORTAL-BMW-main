@@ -18,7 +18,7 @@ import { parseResourceLines } from '../../server/crypto-hub/resources.cjs';
 const m = vi.hoisted(() => ({ run: vi.fn(), result: vi.fn() }));
 vi.mock('@/api/cryptoHubApi', () => ({ cryptoOpsApi: { run: m.run, result: m.result } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'ali', role: 'User' } }),
+  useAuth: () => ({ user: { username: 'ali', role: 'User' } })
 }));
 
 const T = 'wyden_qa_h2';
@@ -42,7 +42,7 @@ const WYDEN: CryptoTenant = {
   chartName: 'wyden/wyden',
   resValuesPath: '/vhosting/setup-wyden/4-wyden/qa/1.5.19/clqa1/ornek_values.yaml',
   resValuesVerified: false,
-  resPeerTenants: ['wyden_qa_h3'],
+  resPeerTenants: ['wyden_qa_h3']
 };
 const satir = (...f: string[]) => f.join(TAB);
 const BAS = [
@@ -59,8 +59,8 @@ const BAS = [
     H('a'),
     '1234',
     'evet',
-    'yalniz resources satirlari doner',
-  ),
+    'yalniz resources satirlari doner'
+  )
 ];
 const CANLI = [
   satir('RESWL', T, 'Deployment', 'wydenapp-access-gateway', '2', '2', 'RollingUpdate', 'wydenapp'),
@@ -74,46 +74,46 @@ const CANLI = [
     '500m',
     'YOK',
     '2',
-    '2Gi',
-  ),
+    '2Gi'
+  )
 ];
 const SON = (sonuc: string, kod: string) => satir('RESEND', T, 'resources_get', sonuc, kod);
 // Yardımcının gerçek çıktısı (bkz. dosya başı).
 const LATIN1 = [
   satir('RESCHK', T, 'dosya-oku', 'dur', 'dosya UTF-8 degil'),
-  satir('RESERR', T, 'dosya', 'dosya okunamadi (degerler OLCULEMEDI): dosya UTF-8 degil'),
+  satir('RESERR', T, 'dosya', 'dosya okunamadi (degerler OLCULEMEDI): dosya UTF-8 degil')
 ];
 const TABLI = [
   ...['requests.cpu', 'requests.memory', 'limits.cpu', 'limits.memory'].map((a) =>
-    satir('RESFILE', T, 'access-gateway', a, 'OKUNAMADI', '-'),
+    satir('RESFILE', T, 'access-gateway', a, 'OKUNAMADI', '-')
   ),
   satir(
     'RESERR',
     T,
     'dosya',
-    '1 satirda girintide TAB var (YAML gecersiz, helm de okuyamaz) - su ust anahtarlardaki degerler OKUNAMADI: access-gateway',
-  ),
+    '1 satirda girintide TAB var (YAML gecersiz, helm de okuyamaz) - su ust anahtarlardaki degerler OKUNAMADI: access-gateway'
+  )
 ];
 const CANLI_COKTU = [
   satir(
     'RESERR',
     T,
     'canli-oku',
-    'yardimci hatasi: JSONDecodeError: Expecting value: line 1 column 12 (char 11)',
-  ),
+    'yardimci hatasi: JSONDecodeError: Expecting value: line 1 column 12 (char 11)'
+  )
 ];
 const DOSYA_OK = [
   satir('RESFILE', T, 'access-gateway', 'requests.cpu', '500m', '44'),
   satir('RESFILE', T, 'access-gateway', 'requests.memory', 'YOK', '-'),
   satir('RESFILE', T, 'access-gateway', 'limits.cpu', '2', '47'),
-  satir('RESFILE', T, 'access-gateway', 'limits.memory', '2Gi', '48'),
+  satir('RESFILE', T, 'access-gateway', 'limits.memory', '2Gi', '48')
 ];
 const ALANLAR = ['requests.cpu', 'requests.memory', 'limits.cpu', 'limits.memory'];
 
 const sonuc = (lines: string[]) => ({
   ok: true,
   status: 'successful',
-  result: { pods: [], logs: [], results: [], errors: [], resources: parseResourceLines(lines) },
+  result: { pods: [], logs: [], results: [], errors: [], resources: parseResourceLines(lines) }
 });
 
 function ac(lines: string[]) {
@@ -125,7 +125,7 @@ function ac(lines: string[]) {
       kind="Deployment"
       name="wydenapp-access-gateway"
       onClose={() => {}}
-    />,
+    />
   );
 }
 
@@ -150,8 +150,9 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
   it('O2 girintide TAB: OKUNAMADI satırları "ölçülemedi"', async () => {
     ac([...BAS, ...CANLI, ...TABLI, SON('kismi', 'OLCULEMEDI')]);
     await screen.findByTestId('dosya-limits.cpu');
-    for (const a of ALANLAR)
+    for (const a of ALANLAR) {
       expect(screen.getByTestId(`dosya-${a}`)).toHaveTextContent('ölçülemedi');
+    }
   });
 
   it('O3 TAB başka bileşende ve bu bileşenin satırı yok: yine "ölçülemedi" (dosyada yok DEĞİL)', async () => {
@@ -174,8 +175,9 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
   it('O4 canlı yardımcısı düştü: canlı "ölçülemedi", "canlıda bu kap yok" DEĞİL', async () => {
     ac([...BAS, ...CANLI_COKTU, ...DOSYA_OK, SON('kismi', 'OLCULEMEDI')]);
     await screen.findByTestId('canli-limits.memory');
-    for (const a of ALANLAR)
+    for (const a of ALANLAR) {
       expect(screen.getByTestId(`canli-${a}`)).toHaveTextContent('ölçülemedi');
+    }
     expect(screen.queryByText(/canlıda bu kap yok/)).toBeNull();
     expect(screen.getByText(/canlıda bu kap ölçülemedi/)).toBeInTheDocument();
   });
@@ -194,10 +196,10 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
         'RollingUpdate',
         '3',
         'evet',
-        'bekleyen',
+        'bekleyen'
       ),
       satir('RESPLAN', T, 'ok', '-', H('a'), H('d'), H('e'), 'abcdef0123456789', 'evet', H('f')),
-      satir('RESEND', T, 'resources_plan', 'ok', '-'),
+      satir('RESEND', T, 'resources_plan', 'ok', '-')
     ];
     const uyg = [
       satir('RESSTEP', T, 'upgrade', 'ok', 'gecti'),
@@ -207,9 +209,9 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
         T,
         'es_yazim',
         'atlandi',
-        'wyden_qa_h3: es dosya onizlemeden sonra degisti - YAZILMADI',
+        'wyden_qa_h3: es dosya onizlemeden sonra degisti - YAZILMADI'
       ),
-      satir('RESEND', T, 'resources_apply', 'uygulandi_sorunlu', 'GOZLEM,ES_YAZILAMADI'),
+      satir('RESEND', T, 'resources_apply', 'uygulandi_sorunlu', 'GOZLEM,ES_YAZILAMADI')
     ];
     m.result
       .mockResolvedValueOnce(sonuc([...BAS, ...CANLI, ...DOSYA_OK, SON('ok', '-')]))
@@ -221,9 +223,9 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
             ...parseResourceLines(plan),
             planJetonu: jeton,
             planBitis: Date.now() + 60000,
-            planJetonDurumu: 'ok',
-          },
-        },
+            planJetonDurumu: 'ok'
+          }
+        }
       })
       .mockResolvedValueOnce(sonuc(uyg));
     render(
@@ -233,7 +235,7 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
         kind="Deployment"
         name="wydenapp-access-gateway"
         onClose={() => {}}
-      />,
+      />
     );
     await screen.findByTestId('dosya-limits.memory');
     fireEvent.change(screen.getByLabelText('yeni limits.memory'), { target: { value: '3Gi' } });
@@ -247,7 +249,7 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
     expect(await screen.findByTestId('sonuc-kod-ES_YAZILAMADI')).toHaveTextContent(/ayrıştı/);
     expect(screen.getByTestId('sonuc-kod-GOZLEM')).toBeInTheDocument();
     expect(
-      screen.getByText(/kume_geri_alma: helm history okunamadi/).closest('li'),
+      screen.getByText(/kume_geri_alma: helm history okunamadi/).closest('li')
     ).toHaveTextContent('ölçülemedi');
   });
 
@@ -257,7 +259,7 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
       ...CANLI,
       ...DOSYA_OK,
       satir('RESPLAN', T, 'ok', '-', H('a'), H('d'), H('e'), '-', 'hayir', H('f')),
-      satir('RESEND', T, 'resources_plan', 'ok', '-'),
+      satir('RESEND', T, 'resources_plan', 'ok', '-')
     ];
     m.result
       .mockResolvedValueOnce(sonuc([...BAS, ...CANLI, ...DOSYA_OK, SON('ok', '-')]))
@@ -269,9 +271,9 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
             ...parseResourceLines(plan),
             planJetonu: null,
             planBitis: null,
-            planJetonDurumu: 'suresi_doldu',
-          },
-        },
+            planJetonDurumu: 'suresi_doldu'
+          }
+        }
       });
     render(
       <ResourcesModal
@@ -280,7 +282,7 @@ describe('Crypto Hub CPU/bellek: ölçülemedi ≠ chart varsayılanı / yok', (
         kind="Deployment"
         name="wydenapp-access-gateway"
         onClose={() => {}}
-      />,
+      />
     );
     await screen.findByTestId('dosya-limits.memory');
     fireEvent.change(screen.getByLabelText('yeni limits.memory'), { target: { value: '3Gi' } });

@@ -17,7 +17,7 @@ import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
   ServerStackIcon,
-  QuestionMarkCircleIcon,
+  QuestionMarkCircleIcon
 } from '@heroicons/react/24/outline';
 import { logxV2Api, type InventoryGapRow, type InventoryGapStatus } from '@/api/logxV2Api';
 import EmptyState from '@/components/common/EmptyState';
@@ -31,24 +31,28 @@ const STATUS_META: Record<InventoryGapStatus, { label: string; cls: string; hint
   hala_yok: {
     label: 'hâlâ yok',
     cls: 'border-[var(--status-danger)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
-    hint: 'Envanter okundu, bu ad orada yok — gerçek boşluk.',
+    hint: 'Envanter okundu, bu ad orada yok — gerçek boşluk.'
   },
   envantere_girdi: {
     label: 'envantere girdi',
     cls: 'border-[var(--status-success)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
-    hint: 'Tarama bu adı eklemiş; döngü kapandı.',
+    hint: 'Tarama bu adı eklemiş; döngü kapandı.'
   },
   kontrol_edilemedi: {
     label: 'kontrol edilemedi',
     cls: 'border-[var(--border-strong)] bg-[var(--status-neutral-bg)] text-[var(--text-secondary)]',
-    hint: 'Envanter şu an okunamadı. Bu ad eksik OLMAYABİLİR — bilinmiyor.',
-  },
+    hint: 'Envanter şu an okunamadı. Bu ad eksik OLMAYABİLİR — bilinmiyor.'
+  }
 };
 
 function gunFarki(iso: string | null): number | null {
-  if (!iso) return null;
+  if (!iso) {
+    return null;
+  }
   const t = Date.parse(iso);
-  if (Number.isNaN(t)) return null;
+  if (Number.isNaN(t)) {
+    return null;
+  }
   return Math.floor((Date.now() - t) / 86400000);
 }
 
@@ -85,14 +89,18 @@ export default function InventoryGapsTab() {
     void (async () => {
       try {
         const r = await logxV2Api.admin.inventoryGaps();
-        if (alive) setRows(r.rows || []);
+        if (alive) {
+          setRows(r.rows || []);
+        }
       } catch {
         if (alive) {
           setRows(null);
           toast.error('Envanter boşlukları okunamadı.');
         }
       } finally {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+        }
       }
     })();
     return () => {
@@ -104,15 +112,21 @@ export default function InventoryGapsTab() {
   // gizlediklerini yok saymak olurdu.
   const sayac = useMemo(() => {
     const c = { hala_yok: 0, envantere_girdi: 0, kontrol_edilemedi: 0 };
-    for (const r of rows || []) c[r.status]++;
+    for (const r of rows || []) {
+      c[r.status]++;
+    }
     return c;
   }, [rows]);
 
   const gorunen = useMemo(() => {
     const term = q.trim().toUpperCase();
     return (rows || []).filter((r) => {
-      if (onlyMissing && r.status !== 'hala_yok') return false;
-      if (!term) return true;
+      if (onlyMissing && r.status !== 'hala_yok') {
+        return false;
+      }
+      if (!term) {
+        return true;
+      }
       return r.name.includes(term) || r.app.includes(term);
     });
   }, [rows, q, onlyMissing]);

@@ -26,14 +26,14 @@ const ENGELLER = [
     ipucu:
       'Admin > Smart Talepleri > OCO Zamanlamaları ekranından iptal edin (sunucu henüz etkinken). AWX_SCHEDULED kayıt sunucunun kendi zamanlamasıdır; Portal kesilse de orada koşar, iptal onu da siler.',
     sql: `SELECT COUNT(*) AS n FROM oco_scheduled_launches
-           WHERE awx_server_id = $1 AND status IN ('SCHEDULED','LAUNCHING','PENDING_APPROVAL','AWX_SCHEDULED')`,
+           WHERE awx_server_id = $1 AND status IN ('SCHEDULED','LAUNCHING','PENDING_APPROVAL','AWX_SCHEDULED')`
   },
   {
     anahtar: 'smart',
     baslik: 'Onay bekleyen Smart bileti',
     ipucu:
       'Onaylanırsa iş bu sunucuda başlatılmak istenir ve hata verir; Admin > Smart Talepleri ekranında sonuçlanmasını bekleyin ya da iptal edin.',
-    sql: `SELECT COUNT(*) AS n FROM smart_tickets WHERE awx_server_id = $1 AND status IN ('PENDING','LAUNCHING')`,
+    sql: `SELECT COUNT(*) AS n FROM smart_tickets WHERE awx_server_id = $1 AND status IN ('PENDING','LAUNCHING')`
   },
   {
     // Nginx Yuk Testi (2026-10-27) da burada: kosu ve on kontrol isleri kilit tutar; kilidi ve
@@ -51,27 +51,27 @@ const ENGELLER = [
                     UNION
                     SELECT awx_job_id FROM nginx_loadtest_kosular
                      WHERE awx_server_id = $1 AND awx_job_id IS NOT NULL AND durum IN ('QUEUED','RUNNING','FINALIZING')
-                  ) yt) AS n`,
+                  ) yt) AS n`
   },
   {
     anahtar: 'scalex',
     baslik: 'Süren ScaleX işlemi',
     ipucu: 'İşlem bitene kadar bekleyin.',
     sql: `SELECT COUNT(*) AS n FROM scalex_operations
-           WHERE awx_server_id = $1 AND status IN ('RUNNING','PENDING_APPROVAL','SCHEDULED')`,
+           WHERE awx_server_id = $1 AND status IN ('RUNNING','PENDING_APPROVAL','SCHEDULED')`
   },
   {
     anahtar: 'logx',
     baslik: 'Süren LogX işi',
     ipucu: 'İş bitene kadar bekleyin.',
     sql: `SELECT COUNT(*) AS n FROM logx_v2_jobs
-           WHERE awx_server_id = $1 AND status NOT IN ('successful','failed','error','canceled')`,
+           WHERE awx_server_id = $1 AND status NOT IN ('successful','failed','error','canceled')`
   },
   {
     anahtar: 'opsx',
     baslik: 'Sonucu denetlenmemiş OpsX WAS işlemi',
     ipucu: 'Uzlaştırıcı sonucu bu sunucudan okur; birkaç dakika içinde kendiliğinden kapanır.',
-    sql: `SELECT COUNT(*) AS n FROM opsx_was_ops WHERE awx_server_id = $1 AND audited_at IS NULL`,
+    sql: `SELECT COUNT(*) AS n FROM opsx_was_ops WHERE awx_server_id = $1 AND audited_at IS NULL`
   },
   {
     // Ucustaki isin sahibi GUNCEL Playbook Kaydi degildir: kayit yeni AWX'e tasinmis olsa da
@@ -142,8 +142,8 @@ const ENGELLER = [
                        OR (w.status = 'restoring' AND (w.sunucuIsi IS NULL OR w.sunucuIsi <> w.jobId))
                      )
                )
-             )`,
-  },
+             )`
+  }
 ];
 
 function urlHost(u) {
@@ -167,7 +167,9 @@ async function bagimlilikOzeti(no, { db, env = process.env, sunucuUrl = '' } = {
     try {
       const { rows } = await db.query(e.sql, [no]);
       const n = Number(rows?.[0]?.n) || 0;
-      if (n > 0) engeller.push({ anahtar: e.anahtar, baslik: e.baslik, adet: n, ipucu: e.ipucu });
+      if (n > 0) {
+        engeller.push({ anahtar: e.anahtar, baslik: e.baslik, adet: n, ipucu: e.ipucu });
+      }
     } catch (err) {
       okunamayan.push({ anahtar: e.anahtar, baslik: e.baslik, hata: String(err?.message || err) });
     }
@@ -177,8 +179,9 @@ async function bagimlilikOzeti(no, { db, env = process.env, sunucuUrl = '' } = {
     try {
       const { rows } = await db.query(sql, [no]);
       const adlar = (rows || []).map((r) => String(r[alan] == null ? '' : r[alan])).filter(Boolean);
-      if (adlar.length)
+      if (adlar.length) {
         uyarilar.push({ anahtar, baslik, adet: adlar.length, ornekler: adlar.slice(0, 20), ipucu });
+      }
     } catch (err) {
       okunamayan.push({ anahtar, baslik, hata: String(err?.message || err) });
     }
@@ -188,14 +191,14 @@ async function bagimlilikOzeti(no, { db, env = process.env, sunucuUrl = '' } = {
     'Bu sunucuya bağlı Self Servis servisi',
     `SELECT title FROM ansible_ss_items WHERE awx_server_id = $1 ORDER BY title`,
     'title',
-    'Kapatınca "Başlat" hata verir. Admin > Self Servis Taşıma ekranından hedef sunucuya taşıyın (kart, erişim ve ayarlar korunur; template numarası sunucuya özgüdür).',
+    'Kapatınca "Başlat" hata verir. Admin > Self Servis Taşıma ekranından hedef sunucuya taşıyın (kart, erişim ve ayarlar korunur; template numarası sunucuya özgüdür).'
   );
   await liste(
     'kayit',
     'Bu sunucuyu gösteren Playbook Kayıtları satırı',
     `SELECT key_name FROM ansible_playbook_registry WHERE enabled = 1 AND awx_server_id = $1 ORDER BY key_name`,
     'key_name',
-    "Admin > Playbook Kayıtları'nda sunucuyu ve template ID'sini güncelleyin.",
+    "Admin > Playbook Kayıtları'nda sunucuyu ve template ID'sini güncelleyin."
   );
   if (Number(no) === 1) {
     await liste(
@@ -203,7 +206,7 @@ async function bagimlilikOzeti(no, { db, env = process.env, sunucuUrl = '' } = {
       'Sunucusu seçilmemiş Playbook Kayıtları satırı',
       `SELECT key_name FROM ansible_playbook_registry WHERE enabled = 1 AND awx_server_id IS NULL ORDER BY key_name`,
       'key_name',
-      "LogX ve ScaleX sunucusu seçilmemiş kaydı #1'e yönlendirir; kapatınca bunlar çalışmaz. Sunucuyu açıkça seçin.",
+      "LogX ve ScaleX sunucusu seçilmemiş kaydı #1'e yönlendirir; kapatınca bunlar çalışmaz. Sunucuyu açıkça seçin."
     );
   }
 
@@ -217,7 +220,7 @@ async function bagimlilikOzeti(no, { db, env = process.env, sunucuUrl = '' } = {
       baslik: 'Bu sunucuyu gösteren ortam değişkeni',
       adet: envAnahtarlari.length,
       ornekler: envAnahtarlari,
-      ipucu: '.env ya da Admin > Sistem değerlerini diğer sunucunun numarasına çevirin.',
+      ipucu: '.env ya da Admin > Sistem değerlerini diğer sunucunun numarasına çevirin.'
     });
   }
   const host = urlHost(sunucuUrl);
@@ -228,7 +231,7 @@ async function bagimlilikOzeti(no, { db, env = process.env, sunucuUrl = '' } = {
       adet: 1,
       ornekler: ['AWX_URL'],
       ipucu:
-        'AI araçları, LogX v1 ve OCP sağlık kontrolü bu yoldan gider; devre dışı bırakmak onları KESMEZ. AWX_URL ve AWX_LOG_FETCH_TEMPLATE_ID değerlerini diğer sunucuya çevirin.',
+        'AI araçları, LogX v1 ve OCP sağlık kontrolü bu yoldan gider; devre dışı bırakmak onları KESMEZ. AWX_URL ve AWX_LOG_FETCH_TEMPLATE_ID değerlerini diğer sunucuya çevirin.'
     });
   }
 
@@ -237,7 +240,7 @@ async function bagimlilikOzeti(no, { db, env = process.env, sunucuUrl = '' } = {
     engeller,
     uyarilar,
     okunamayan,
-    kapatilabilir: engeller.length === 0 && okunamayan.length === 0,
+    kapatilabilir: engeller.length === 0 && okunamayan.length === 0
   };
 }
 

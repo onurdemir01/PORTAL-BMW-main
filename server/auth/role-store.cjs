@@ -13,10 +13,12 @@ async function readRoles() {
     // is_active=0 satirlar admin listesinde ARTIK gorunmez (login'de de uygulanmaz) —
     // pasife alma, silmeden "gecici olarak devre disi birak" imkani verir (actions.md #14).
     const { rows } = await db.query(
-      `SELECT username, role FROM user_role_overrides WHERE is_active = 1`,
+      `SELECT username, role FROM user_role_overrides WHERE is_active = 1`
     );
     const map = {};
-    for (const r of rows) map[r.username] = r.role;
+    for (const r of rows) {
+      map[r.username] = r.role;
+    }
     return map;
   } catch {
     return {};
@@ -36,7 +38,7 @@ async function readRolesDetailed() {
       createdBy: r.created_by || null,
       createdAt: r.created_at || null,
       description: r.description || '',
-      lastAppliedAt: r.last_applied_at || null,
+      lastAppliedAt: r.last_applied_at || null
     }));
   } catch {
     return [];
@@ -56,19 +58,19 @@ async function readRolesDetailed() {
 async function setRoleOverride(
   username,
   role,
-  { createdBy = null, description = null, ldapRole = null } = {},
+  { createdBy = null, description = null, ldapRole = null } = {}
 ) {
   const uname = String(username || '')
     .trim()
     .toLowerCase();
   const upd = await db.query(
     `UPDATE user_role_overrides SET role = $1, is_active = 1, description = COALESCE($2, description), updated_at = GETUTCDATE() WHERE LOWER(username) = $3`,
-    [role, description, uname],
+    [role, description, uname]
   );
   if (!upd.rowCount) {
     await db.query(
       `INSERT INTO user_role_overrides (username, role, source_type, ldap_role, created_by, description) VALUES ($1, $2, 'manual', $3, $4, $5)`,
-      [uname, role, ldapRole, createdBy, description],
+      [uname, role, ldapRole, createdBy, description]
     );
   }
 }
@@ -78,7 +80,7 @@ async function removeRoleOverride(username) {
   await db.query(`DELETE FROM user_role_overrides WHERE LOWER(username) = $1`, [
     String(username || '')
       .trim()
-      .toLowerCase(),
+      .toLowerCase()
   ]);
 }
 
@@ -89,18 +91,20 @@ async function getRoleOverride(username) {
       [
         String(username || '')
           .trim()
-          .toLowerCase(),
-      ],
+          .toLowerCase()
+      ]
     );
-    if (!rows[0]) return null;
+    if (!rows[0]) {
+      return null;
+    }
     // Best-effort — son uygulanma zamanini kaydeder, login akisini bloklamaz.
     db.query(
       `UPDATE user_role_overrides SET last_applied_at = GETUTCDATE() WHERE LOWER(username) = $1`,
       [
         String(username || '')
           .trim()
-          .toLowerCase(),
-      ],
+          .toLowerCase()
+      ]
     ).catch(() => {});
     return rows[0].role;
   } catch {
@@ -113,5 +117,5 @@ module.exports = {
   readRolesDetailed,
   setRoleOverride,
   removeRoleOverride,
-  getRoleOverride,
+  getRoleOverride
 };

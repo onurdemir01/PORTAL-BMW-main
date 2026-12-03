@@ -15,7 +15,7 @@ import type { ArkRapor, ArkSatir, ArkYuk } from '@/api/arkSpaApi';
 
 const mockReport = vi.hoisted(() => vi.fn());
 vi.mock('@/api/arkSpaApi', () => ({
-  arkSpaApi: { report: mockReport, declare: vi.fn() },
+  arkSpaApi: { report: mockReport, declare: vi.fn() }
 }));
 
 const yuk = (o: Partial<ArkYuk>): ArkYuk => ({
@@ -30,7 +30,7 @@ const yuk = (o: Partial<ArkYuk>): ArkYuk => ({
   hosts: 2,
   unknownHosts: 0,
   missingHosts: 0,
-  ...o,
+  ...o
 });
 const satir = (application: string, traffic: ArkYuk | null): ArkSatir => ({
   service: 'GLOMO',
@@ -46,7 +46,7 @@ const satir = (application: string, traffic: ArkYuk | null): ArkSatir => ({
   inUseBy: null,
   inUseAt: null,
   note: '',
-  inUseScope: null,
+  inUseScope: null
 });
 
 const RAPOR: ArkRapor = {
@@ -57,10 +57,10 @@ const RAPOR: ArkRapor = {
   rows: [
     satir(
       'kisa-app-v1',
-      yuk({ state: 'unknown', pencereSaat: 68, firstSeen: '20260929031500', kismi: ['pencere'] }),
+      yuk({ state: 'unknown', pencereSaat: 68, firstSeen: '20260929031500', kismi: ['pencere'] })
     ),
-    satir('atil-app-v1', yuk({})),
-  ],
+    satir('atil-app-v1', yuk({}))
+  ]
 };
 
 describe('ArkSpaRaporuPage yük hücresi', () => {
@@ -97,8 +97,8 @@ describe('ArkSpaRaporuPage yük hücresi', () => {
         { ...satir('kisa-app-v1', null), team: ['APP-G'], teamKaynak: ['SI51_YAZILIM'] },
         { ...satir('atil-app-v1', null), team: ['NS-G'], teamKaynak: ['NAMESPACE'] },
         { ...satir('veri-app-v1', null), team: [], teamKaynak: [], teamVeriYok: true },
-        { ...satir('bos-app-v1', null), team: [], teamKaynak: [] },
-      ],
+        { ...satir('bos-app-v1', null), team: [], teamKaynak: [] }
+      ]
     });
     render(<ArkSpaRaporuPage />);
     await screen.findByText('kisa-app-v1');

@@ -34,7 +34,7 @@ function key(serverId, templateId) {
 
 async function load() {
   const { rows } = await db.query(
-    `SELECT awx_server_id, template_id, data FROM ansible_ss_customizations`,
+    `SELECT awx_server_id, template_id, data FROM ansible_ss_customizations`
   );
   const map = new Map();
   for (const r of rows) {

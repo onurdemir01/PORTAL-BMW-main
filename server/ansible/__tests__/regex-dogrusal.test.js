@@ -45,7 +45,7 @@ test('AR1 sondaki egik cizgi kirpma: 8 nokta eskisiyle ayni, kotu girdide hizli'
     [RUNNER, 'return ham.replace(', /\/+$/],
     [RUNNER, "String(server.url || '').replace(", /\/+$/],
     [RUNNER, 'return withSlash.replace(', /[/]+$/],
-    [LONGJOB, 'return withSlash.replace(', /[/]+$/],
+    [LONGJOB, 'return withSlash.replace(', /[/]+$/]
   ];
   for (const [metin, capa, eski] of noktalar) {
     const yeni = H.literalAl(metin, capa);
@@ -83,7 +83,7 @@ test('AR2 degisken-gizle sir satiri: test() sonucu ayni, kotu girdide hizli', ()
       '{',
       ',',
       'ş',
-      '\n',
+      '\n'
     ],
     el: [
       'db_password: x',
@@ -91,10 +91,10 @@ test('AR2 degisken-gizle sir satiri: test() sonucu ayni, kotu girdide hizli', ()
       '{a: 1, sifre: 2}',
       'passwd',
       'my-secret-x  :',
-      "'Parola'\t:",
+      "'Parola'\t:"
     ],
     uzun: 60,
-    enAzEslesen: 300,
+    enAzEslesen: 300
   });
   H.hizli(yeni, `${'pass'.repeat(12500)} x`, { kip: 'test' });
   H.hizli(yeni, `${'a.'.repeat(25000)}token`, { kip: 'test' });
@@ -109,7 +109,7 @@ test('AR3 ss-erisim grup anahtari: virgul cevresi bosluk silme ciktisi ayni, kot
     yerine: ',',
     tokenlar: [',', ',', ' ', ' ', '\t', 'cn=a', 'ou=b', 'dc=x', '\n', '\u00a0', '\u3000', 'ş'],
     el: ['cn=a , , ou=b', 'cn=a ,\t, ,ou=b ', ' , ', ',,', 'a ,b, c ,d'],
-    enAzEslesen: 1000,
+    enAzEslesen: 1000
   });
   H.hizli(yeni, `${' '.repeat(50000)}a`, { kip: 'replace', yerine: ',' });
   H.hizli(yeni, `a${' \t'.repeat(25000)}b,`, { kip: 'replace', yerine: ',' });
@@ -141,11 +141,11 @@ test('AR4 runner Bearer maskesi: replace ciktisi ayni, kotu girdide hizli', () =
       '-',
       ':',
       '"',
-      ...HARF_UC,
+      ...HARF_UC
     ],
     onek: ['Authorization: Bearer ', 'x Bearer '],
     adet: 8000,
-    enAzEslesen: 2000,
+    enAzEslesen: 2000
   });
   H.hizli(yeni, `Bearer ${'a'.repeat(100000)}`, { kip: 'replace', yerine: '$1***' });
 });
@@ -179,11 +179,11 @@ test('AR5 sir anahtari: iki desen eski tek desenle ayni sonuc', () => {
       'db',
       'x',
       'monkey',
-      ...HARF_UC,
+      ...HARF_UC
     ],
     adet: 20000,
     maks: 6,
-    enAzEslesen: 8000,
+    enAzEslesen: 8000
   });
   for (const [ad, beklenen] of [
     ['DB_PASSWORD', true],
@@ -192,9 +192,10 @@ test('AR5 sir anahtari: iki desen eski tek desenle ayni sonuc', () => {
     ['db_pwd_eski', true],
     ['pwdx', false],
     ['monkey', false],
-    [undefined, false],
-  ])
+    [undefined, false]
+  ]) {
     assert.equal(sirAnahtariMi(ad), beklenen, String(ad));
+  }
 });
 
 test('AR6 sir degerleri: liste eskisiyle ayni sonuc, kotu girdide hizli', () => {
@@ -206,7 +207,7 @@ test('AR6 sir degerleri: liste eskisiyle ayni sonuc, kotu girdide hizli', () => 
     /\bBasic\s+[A-Za-z0-9+/]{8,}={0,2}\b/i,
     /[?&](sig|signature|token|access_token|api[_-]?key|code)=[^&\s"']{8,}/i,
     /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-    /--(password|passwd|pwd|token|secret|api-key)[= ]\S+/i,
+    /--(password|passwd|pwd|token|secret|api-key)[= ]\S+/i
   ];
   assert.equal(SIR_DEGERI.length, eskiListe.length);
   const herhangi = (liste) => (s) => liste.some((d) => d.test(s));
@@ -239,12 +240,12 @@ test('AR6 sir degerleri: liste eskisiyle ayni sonuc, kotu girdide hizli', () => 
       `://u:${sahteSir()}@h`,
       '?sig=',
       '--token ',
-      ...HARF_UC,
+      ...HARF_UC
     ],
     onek: ['export ', 'x ', 'cmd;'],
     adet: 20000,
     maks: 10,
-    enAzEslesen: 6000,
+    enAzEslesen: 6000
   });
   H.hizli(herhangi(SIR_DEGERI), `${'export '.repeat(20000)}x`, { kip: 'fn' });
   H.hizli(herhangi(SIR_DEGERI), ` ${'a'.repeat(100000)}=`, { kip: 'fn' });

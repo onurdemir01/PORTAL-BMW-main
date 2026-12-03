@@ -80,7 +80,7 @@ const SATIR_TAVANI = Object.freeze({
   // 2026-11-03: ag = SATIR (arayuz x ornek; satirlar tutulmaz, yalniz ornek basina toplam), ag_ornek = farkli ornek anlari.
   ag: 1000000,
   ag_ornek: 20000,
-  bdetay: 20000,
+  bdetay: 20000
 });
 // istemci_<TUR>.json (yalniz `kodlama` okunur, bilgi) en cok bu kadar karakter; fazlasi atlanir (kosu OKUNAMADI olmaz).
 const ISTEMCI_JSON_MAX_KAR = 64 * 1024;
@@ -102,7 +102,7 @@ const ORNEK_KOLON = Object.freeze([
   'cpu_iowait',
   'cpu_irq',
   'cpu_softirq',
-  'cpu_steal',
+  'cpu_steal'
 ]);
 
 // 2026-11-03: yuk makinesi CPU kaydedicisi (yuk_cpu_kaydedici.sh) yukcpu_*.csv kolonlari. Eski Portal bu adi
@@ -116,13 +116,13 @@ const YUK_ORNEK_KOLON = Object.freeze([
   'cpu_iowait',
   'cpu_irq',
   'cpu_softirq',
-  'cpu_steal',
+  'cpu_steal'
 ]);
 // 2026-11-03 (bellek): yukcpu_*.csv'nin ISTEGE BAGLI kolonlari (kB; bos -> null). Baslikta yoksa ornekte alan yok.
 const YUK_BELLEK_KOLON = Object.freeze([
   ['mem_total_kb', 'mt'],
   ['mem_available_kb', 'ma'],
-  ['arac_rss_kb', 'ar'],
+  ['arac_rss_kb', 'ar']
 ]);
 // Hedef bellek kaydi (cpu_kaydedici.sh bellek_*.csv). Eski Portal / karsilastir.py bu adi tanimaz ve ATLAR; sunucu_*.csv
 // semasina kolon eklenmedi (eski okuyucu ORNEK_KOLON'u adla okur ama karsilastir.py ve kit ayni kalsin).
@@ -131,7 +131,7 @@ const BELLEK_KOLON = Object.freeze([
   'nginx_rss_kb',
   'isci_sayi',
   'mem_total_kb',
-  'mem_available_kb',
+  'mem_available_kb'
 ]);
 // 2026-11-03 (bant genisligi / bellek ayrisimi, YALNIZ BILGI). Eski Portal / karsilastir.py ag_ / bdetay_ oneklerini tanimaz.
 const AG_KOLON = Object.freeze(['epoch', 'arayuz', 'rx_bayt', 'tx_bayt']);
@@ -145,7 +145,7 @@ const BDETAY_KOLON = Object.freeze([
   'pss_kb',
   'master_rss_kb',
   'master_pss_kb',
-  'baglanti',
+  'baglanti'
 ]);
 const AG_ARAYUZ_RE = /^[A-Za-z0-9._-]{1,32}$/;
 const IKI32 = 2 ** 32;
@@ -180,7 +180,7 @@ const DESENLER = Object.freeze([
   [/^ag_.*\.txt$/, 'ag_bilgi'],
   [/^bdetay_.*\.csv$/, 'bdetay'],
   [/^hazirlik_.*\.txt$/, 'hazirlik'],
-  [/^SHA256SUMS$/, 'sha'],
+  [/^SHA256SUMS$/, 'sha']
 ]);
 
 const AYLAR = Object.freeze({
@@ -195,7 +195,7 @@ const AYLAR = Object.freeze({
   Sep: 9,
   Oct: 10,
   Nov: 11,
-  Dec: 12,
+  Dec: 12
 });
 const ZAMAN_RE =
   /^([0-9]{2})\/([A-Za-z]{3})\/([0-9]{4}):([0-9]{2}):([0-9]{2}):([0-9]{2}) ([+-])([0-9]{2})([0-9]{2})$/;
@@ -203,7 +203,9 @@ const ZAMAN_RE =
 function okunamadi(mesaj, neden) {
   const e = new Error(mesaj);
   e.code = 'OKUNAMADI';
-  if (neden) e.cause = neden;
+  if (neden) {
+    e.cause = neden;
+  }
   return e;
 }
 
@@ -213,12 +215,20 @@ function okunamadi(mesaj, neden) {
 
 /** karsilastir.py `sayi`: bos, nan, -, none, null -> null; sonlu olmayan -> null. Sayi da kabul eder. */
 function sayi(x) {
-  if (x === null || x === undefined) return null;
-  if (typeof x === 'number') return Number.isFinite(x) ? x : null;
+  if (x === null || x === undefined) {
+    return null;
+  }
+  if (typeof x === 'number') {
+    return Number.isFinite(x) ? x : null;
+  }
   const s = String(x).trim();
   const k = s.toLowerCase();
-  if (s === '' || k === 'nan' || k === '-' || k === 'none' || k === 'null') return null;
-  if (!pyOndalikBicimi(s)) return null;
+  if (s === '' || k === 'nan' || k === '-' || k === 'none' || k === 'null') {
+    return null;
+  }
+  if (!pyOndalikBicimi(s)) {
+    return null;
+  }
   const v = Number(s.replaceAll('_', ''));
   return Number.isFinite(v) ? v : null;
 }
@@ -226,7 +236,9 @@ function sayi(x) {
 /** Python int(str): ValueError yerine null. */
 function tamSayi(s) {
   const t = String(s).trim();
-  if (!pyTamsayiBicimi(t)) return null;
+  if (!pyTamsayiBicimi(t)) {
+    return null;
+  }
   const v = Number(t.replaceAll('_', ''));
   return Number.isFinite(v) ? v : null;
 }
@@ -234,7 +246,9 @@ function tamSayi(s) {
 /** Python float(str) (sonlu olmayan reddedilir: siralama anahtari olarak NaN kullanilamaz). */
 function ondalik(s) {
   const t = String(s).trim();
-  if (!pyOndalikBicimi(t)) return null;
+  if (!pyOndalikBicimi(t)) {
+    return null;
+  }
   const v = Number(t.replaceAll('_', ''));
   return Number.isFinite(v) ? v : null;
 }
@@ -253,11 +267,15 @@ function gunSayisi(y, m, d) {
 /** nginx $time_local ("27/Oct/2026:10:00:00 +0300") -> UTC epoch saniye; taninmazsa null. */
 function zamanEpoch(s) {
   const m = ZAMAN_RE.exec(String(s === null || s === undefined ? '' : s).trim());
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const ay = AYLAR[m[2]];
   const yil = Number(m[3]);
   // Python date(0, ...) ValueError atar ve karsilastir.py butun kosuyu durdurur; burada satir atlanir.
-  if (!ay || yil < 1) return null;
+  if (!ay || yil < 1) {
+    return null;
+  }
   const t =
     (gunSayisi(yil, ay, 1) + Number(m[1]) - 1) * 86400 +
     Number(m[4]) * 3600 +
@@ -272,7 +290,9 @@ function zamanEpoch(s) {
  * Cok satirli tirnakli alan desteklenmez: kit dosyalari tirnak icermez (k6 `hucre` virgulu bosluga cevirir).
  */
 function csvAyir(satir) {
-  if (satir === '') return [];
+  if (satir === '') {
+    return [];
+  }
   const alanlar = [];
   let alan = '';
   let tirnakta = false;
@@ -284,8 +304,12 @@ function csvAyir(satir) {
         if (satir[i + 1] === '"') {
           alan += '"';
           i++;
-        } else tirnakta = false;
-      } else alan += c;
+        } else {
+          tirnakta = false;
+        }
+      } else {
+        alan += c;
+      }
       continue;
     }
     if (c === ',') {
@@ -321,18 +345,24 @@ function csvSozlukOkuyucu(ad = 'csv', maxSatir = Infinity) {
         baslik = alanlar;
         return;
       }
-      if (!alanlar.length) return;
-      if (satirlar.length >= maxSatir)
+      if (!alanlar.length) {
+        return;
+      }
+      if (satirlar.length >= maxSatir) {
         throw okunamadi(`${ad}: satir tavani asildi (en cok ${maxSatir} satir)`);
+      }
       // dict(zip(...)): yinelenen ham anahtar ilk konumunu korur, son degeri alir; eksik alan None.
       const ham = new Map();
-      for (let i = 0; i < baslik.length; i++)
+      for (let i = 0; i < baslik.length; i++) {
         ham.set(baslik[i], i < alanlar.length ? alanlar[i] : null);
+      }
       const d = Object.create(null);
-      for (const [k, v] of ham) d[k.trim()] = (v === null ? '' : v).trim();
+      for (const [k, v] of ham) {
+        d[k.trim()] = (v === null ? '' : v).trim();
+      }
       satirlar.push(d);
     },
-    bitir: () => satirlar,
+    bitir: () => satirlar
   };
 }
 
@@ -390,7 +420,7 @@ class LogDeposu {
     if (!x) {
       if (this.turlar.size >= MAX_TUR) {
         throw okunamadi(
-          `log dosyasinda ${MAX_TUR}'ten fazla farkli TUR (Portal kosusu gibi gorunmuyor)`,
+          `log dosyasinda ${MAX_TUR}'ten fazla farkli TUR (Portal kosusu gibi gorunmuyor)`
         );
       }
       x = {
@@ -400,7 +430,7 @@ class LogDeposu {
         rt: new Kolon(Float64Array),
         cr: new Kolon(Float64Array),
         bl: new Kolon(Float64Array),
-        d: new Kolon(Float64Array),
+        d: new Kolon(Float64Array)
       };
       this.turlar.set(tur, x);
     }
@@ -408,7 +438,7 @@ class LogDeposu {
     x.t.ekle(t);
     // Yalniz 429 ve 5xx sayilir; Int32 disindaki anlamsiz durum kodu ikisi de degildir -> 0.
     x.durum.ekle(
-      Number.isInteger(durum) && durum >= -2147483648 && durum <= 2147483647 ? durum : 0,
+      Number.isInteger(durum) && durum >= -2147483648 && durum <= 2147483647 ? durum : 0
     );
     x.rt.ekle(rt === null ? Number.NaN : rt);
     x.cr.ekle(cr === null ? Number.NaN : cr);
@@ -427,7 +457,7 @@ class LogDeposu {
         rt: x.rt.dizi(),
         cr: x.cr.dizi(),
         bl: x.bl.dizi(),
-        d: x.d.dizi(),
+        d: x.d.dizi()
       });
     }
     return { fazlar: this.fazlar.slice(), turlar };
@@ -450,7 +480,9 @@ function logOkuyucu(ad, depo, suzgec = null) {
   let atlanan = 0;
   return {
     satir(s) {
-      if (!s) return;
+      if (!s) {
+        return;
+      }
       const p = s.split('\t');
       if (bas === null) {
         bas = new Map();
@@ -486,11 +518,11 @@ function logOkuyucu(ad, depo, suzgec = null) {
         bas.has('connection_request') ? sayi(p[bas.get('connection_request')]) : null,
         // response_lenght = $body_bytes_sent (bmw log_format): sikistirilmis govde, TLS/baslik haric
         bas.has('response_lenght') ? sayi(p[bas.get('response_lenght')]) : null,
-        deneme === null ? null : Math.trunc(deneme),
+        deneme === null ? null : Math.trunc(deneme)
       );
       satir++;
     },
-    bitir: () => ({ dosya: ad, satir, atlanan, baslik: bas !== null }),
+    bitir: () => ({ dosya: ad, satir, atlanan, baslik: bas !== null })
   };
 }
 
@@ -505,7 +537,9 @@ function ornekOkuyucu(ad, maxSatir = Infinity) {
   const ornekler = [];
   return {
     satir(s) {
-      if (bitti) return;
+      if (bitti) {
+        return;
+      }
       const r = csvAyir(s);
       if (bas === null) {
         bas = r;
@@ -517,12 +551,18 @@ function ornekOkuyucu(ad, maxSatir = Infinity) {
         idx = new Map();
         bas.forEach((k, i) => idx.set(k.trim(), i));
         const eksik = ORNEK_KOLON.filter((k) => !idx.has(k));
-        if (eksik.length) throw okunamadi(`${ad}: eksik kolon ${eksik.join(',')}`);
+        if (eksik.length) {
+          throw okunamadi(`${ad}: eksik kolon ${eksik.join(',')}`);
+        }
         return;
       }
-      if (r.length < bas.length) return;
+      if (r.length < bas.length) {
+        return;
+      }
       const v = {};
-      for (const k of ORNEK_KOLON) v[k] = r[idx.get(k)].trim();
+      for (const k of ORNEK_KOLON) {
+        v[k] = r[idx.get(k)].trim();
+      }
       const sayilar = [];
       for (const k of [
         'cpu_user',
@@ -532,10 +572,12 @@ function ornekOkuyucu(ad, maxSatir = Infinity) {
         'cpu_iowait',
         'cpu_irq',
         'cpu_softirq',
-        'cpu_steal',
+        'cpu_steal'
       ]) {
         const x = tamSayi(v[k]);
-        if (x === null) return;
+        if (x === null) {
+          return;
+        }
         sayilar.push(x);
       }
       const [user, nice, system, idle, iowait, irq, softirq, steal] = sayilar;
@@ -544,14 +586,17 @@ function ornekOkuyucu(ad, maxSatir = Infinity) {
       const st = tamSayi(v.isci_stime);
       const n = tamSayi(v.isci_sayi);
       const k = tamSayi(v.kapanan_sayi);
-      if (t === null || u === null || st === null || n === null || k === null) return;
+      if (t === null || u === null || st === null || n === null || k === null) {
+        return;
+      }
       const busy = user + nice + system + irq + softirq + steal;
-      if (ornekler.length >= maxSatir)
+      if (ornekler.length >= maxSatir) {
         throw okunamadi(`${ad}: satir tavani asildi (en cok ${maxSatir} satir)`);
+      }
       ornekler.push({ t, u, s: st, n, k, p: v.pidler, busy, tot: busy + idle + iowait });
     },
     // Array.prototype.sort kararlidir (Python sort gibi): ayni t'li ornekler yerini korur.
-    bitir: () => ornekler.toSorted((a, b) => a.t - b.t),
+    bitir: () => ornekler.toSorted((a, b) => a.t - b.t)
   };
 }
 
@@ -577,7 +622,9 @@ function yukOrnekOkuyucu(ad, maxSatir = Infinity) {
   };
   return Object.assign(o, {
     satir(s) {
-      if (bitti) return;
+      if (bitti) {
+        return;
+      }
       const r = csvAyir(s);
       if (bas === null) {
         bas = r;
@@ -588,18 +635,26 @@ function yukOrnekOkuyucu(ad, maxSatir = Infinity) {
         idx = new Map();
         bas.forEach((k, i) => idx.set(k.trim(), i));
         const eksik = YUK_ORNEK_KOLON.filter((k) => !idx.has(k));
-        if (eksik.length) boz(`eksik kolon ${eksik.join(',')}`);
+        if (eksik.length) {
+          boz(`eksik kolon ${eksik.join(',')}`);
+        }
         return;
       }
-      if (r.length < bas.length) return;
+      if (r.length < bas.length) {
+        return;
+      }
       const sayilar = [];
       for (const k of YUK_ORNEK_KOLON.slice(1)) {
         const x = tamSayi(r[idx.get(k)].trim());
-        if (x === null) return;
+        if (x === null) {
+          return;
+        }
         sayilar.push(x);
       }
       const t = ondalik(r[idx.get('epoch')].trim());
-      if (t === null) return;
+      if (t === null) {
+        return;
+      }
       const [user, nice, system, idle, iowait, irq, softirq, steal] = sayilar;
       const busy = user + nice + system + irq + softirq + steal;
       if (ornekler.length >= maxSatir) {
@@ -608,11 +663,14 @@ function yukOrnekOkuyucu(ad, maxSatir = Infinity) {
       }
       const ornek = { t, busy, tot: busy + idle + iowait };
       // Bellek kolonlari istege bagli: baslikta varsa alan (bos / bozuk -> null), yoksa alan hic yok (ornek eskisi gibi).
-      for (const [k, a] of YUK_BELLEK_KOLON)
-        if (idx.has(k)) ornek[a] = tamSayi((r[idx.get(k)] || '').trim());
+      for (const [k, a] of YUK_BELLEK_KOLON) {
+        if (idx.has(k)) {
+          ornek[a] = tamSayi((r[idx.get(k)] || '').trim());
+        }
+      }
       ornekler.push(ornek);
     },
-    bitir: () => ornekler.toSorted((a, b) => a.t - b.t),
+    bitir: () => ornekler.toSorted((a, b) => a.t - b.t)
   });
 }
 
@@ -630,7 +688,9 @@ function bellekOkuyucu(ad, maxSatir = Infinity) {
   };
   return Object.assign(o, {
     satir(s) {
-      if (bitti) return;
+      if (bitti) {
+        return;
+      }
       const r = csvAyir(s);
       if (idx === null) {
         if (!r.length) {
@@ -640,12 +700,18 @@ function bellekOkuyucu(ad, maxSatir = Infinity) {
         idx = new Map();
         r.forEach((k, i) => idx.set(k.trim(), i));
         const eksik = BELLEK_KOLON.filter((k) => !idx.has(k));
-        if (eksik.length) boz(`eksik kolon ${eksik.join(',')}`);
+        if (eksik.length) {
+          boz(`eksik kolon ${eksik.join(',')}`);
+        }
         return;
       }
-      if (r.length < idx.size) return;
+      if (r.length < idx.size) {
+        return;
+      }
       const t = ondalik(r[idx.get('epoch')].trim());
-      if (t === null) return;
+      if (t === null) {
+        return;
+      }
       if (ornekler.length >= maxSatir) {
         boz(`satir tavani asildi (en cok ${maxSatir} satir)`);
         return;
@@ -656,10 +722,10 @@ function bellekOkuyucu(ad, maxSatir = Infinity) {
         rss: al('nginx_rss_kb'),
         n: al('isci_sayi'),
         mt: al('mem_total_kb'),
-        ma: al('mem_available_kb'),
+        ma: al('mem_available_kb')
       });
     },
-    bitir: () => ornekler.toSorted((a, b) => a.t - b.t),
+    bitir: () => ornekler.toSorted((a, b) => a.t - b.t)
   });
 }
 
@@ -670,7 +736,9 @@ function bellekOkuyucu(ad, maxSatir = Infinity) {
  */
 function sayacFarki(once, simdi, o) {
   const d = simdi - once;
-  if (d >= 0) return d;
+  if (d >= 0) {
+    return d;
+  }
   if (once < IKI32 && d + IKI32 >= 0 && d + IKI32 < IKI32 / 2) {
     o.sarma++;
     return d + IKI32;
@@ -704,7 +772,9 @@ function agOkuyucu(ad, maxSatir = Infinity, maxOrnek = Infinity) {
   };
   return Object.assign(o, {
     satir(s) {
-      if (bitti) return;
+      if (bitti) {
+        return;
+      }
       const r = csvAyir(s);
       if (idx === null) {
         if (!r.length) {
@@ -714,28 +784,37 @@ function agOkuyucu(ad, maxSatir = Infinity, maxOrnek = Infinity) {
         idx = new Map();
         r.forEach((k, i) => idx.set(k.trim(), i));
         const eksik = AG_KOLON.filter((k) => !idx.has(k));
-        if (eksik.length) boz(`eksik kolon ${eksik.join(',')}`);
+        if (eksik.length) {
+          boz(`eksik kolon ${eksik.join(',')}`);
+        }
         return;
       }
       if (++satirSay > maxSatir) {
         boz(`satir tavani asildi (en cok ${maxSatir} satir)`);
         return;
       }
-      if (r.length < idx.size) return;
+      if (r.length < idx.size) {
+        return;
+      }
       const t = ondalik(r[idx.get('epoch')].trim());
       const ar = r[idx.get('arayuz')].trim();
       const yr = tamSayi(r[idx.get('rx_bayt')].trim());
       const yt = tamSayi(r[idx.get('tx_bayt')].trim());
-      if (t === null || !AG_ARAYUZ_RE.test(ar) || yr === null || yt === null || yr < 0 || yt < 0)
+      if (t === null || !AG_ARAYUZ_RE.test(ar) || yr === null || yt === null || yr < 0 || yt < 0) {
         return;
+      }
       const sonOrnek = ornekler.length ? ornekler[ornekler.length - 1] : null;
-      if (sonOrnek && t < sonOrnek.t) return;
+      if (sonOrnek && t < sonOrnek.t) {
+        return;
+      }
       const once = son.get(ar);
       if (once) {
         rx += sayacFarki(once.rx, yr, o);
         tx += sayacFarki(once.tx, yt, o);
       } else if (!o.arayuzler.has(ar)) {
-        if (o.arayuzler.size >= 64) return;
+        if (o.arayuzler.size >= 64) {
+          return;
+        }
         o.arayuzler.add(ar);
       }
       son.set(ar, { rx: yr, tx: yt });
@@ -750,7 +829,7 @@ function agOkuyucu(ad, maxSatir = Infinity, maxOrnek = Infinity) {
       }
       ornekler.push({ t, rx, tx });
     },
-    bitir: () => ornekler,
+    bitir: () => ornekler
   });
 }
 
@@ -768,7 +847,9 @@ function bdetayOkuyucu(ad, maxSatir = Infinity) {
   };
   return Object.assign(o, {
     satir(s) {
-      if (bitti) return;
+      if (bitti) {
+        return;
+      }
       const r = csvAyir(s);
       if (idx === null) {
         if (!r.length) {
@@ -778,12 +859,18 @@ function bdetayOkuyucu(ad, maxSatir = Infinity) {
         idx = new Map();
         r.forEach((k, i) => idx.set(k.trim(), i));
         const eksik = BDETAY_KOLON.filter((k) => !idx.has(k));
-        if (eksik.length) boz(`eksik kolon ${eksik.join(',')}`);
+        if (eksik.length) {
+          boz(`eksik kolon ${eksik.join(',')}`);
+        }
         return;
       }
-      if (r.length < idx.size) return;
+      if (r.length < idx.size) {
+        return;
+      }
       const t = ondalik(r[idx.get('epoch')].trim());
-      if (t === null) return;
+      if (t === null) {
+        return;
+      }
       if (ornekler.length >= maxSatir) {
         boz(`satir tavani asildi (en cok ${maxSatir} satir)`);
         return;
@@ -802,10 +889,10 @@ function bdetayOkuyucu(ad, maxSatir = Infinity) {
         pss: al('pss_kb'),
         mr: al('master_rss_kb'),
         mp: al('master_pss_kb'),
-        bg: al('baglanti'),
+        bg: al('baglanti')
       });
     },
-    bitir: () => ornekler.toSorted((a, b) => a.t - b.t),
+    bitir: () => ornekler.toSorted((a, b) => a.t - b.t)
   });
 }
 
@@ -820,7 +907,9 @@ function istemciOzetOkuyucu() {
   let tasti = false;
   return {
     satir(s) {
-      if (tasti) return;
+      if (tasti) {
+        return;
+      }
       kar += s.length + 1;
       if (kar > ISTEMCI_JSON_MAX_KAR) {
         tasti = true;
@@ -829,15 +918,18 @@ function istemciOzetOkuyucu() {
       parcalar.push(s);
     },
     bitir() {
-      if (tasti) return null;
+      if (tasti) {
+        return null;
+      }
       let j;
       try {
         j = JSON.parse(parcalar.join('\n'));
       } catch {
         return null;
       }
-      if (!j || typeof j !== 'object' || Array.isArray(j) || typeof j.tur !== 'string' || !j.tur)
+      if (!j || typeof j !== 'object' || Array.isArray(j) || typeof j.tur !== 'string' || !j.tur) {
         return null;
+      }
       // 2026-11-03 (bant genisligi, bilgi): ag_* anahtarlari yalniz yeni yuk_k6.js / wrk_kos.sh'te; yoksa ag YOK.
       let ag = null;
       if (['ag_alinan_bayt', 'ag_gonderilen_bayt', 'ag_sure_sn'].some((a) => a in j)) {
@@ -845,19 +937,20 @@ function istemciOzetOkuyucu() {
         ag = {
           alinan: nn(j.ag_alinan_bayt),
           gonderilen: nn(j.ag_gonderilen_bayt),
-          sure: nn(j.ag_sure_sn),
+          sure: nn(j.ag_sure_sn)
         };
       }
       const k = j.kodlama;
-      if (!k || typeof k !== 'object' || Array.isArray(k))
+      if (!k || typeof k !== 'object' || Array.isArray(k)) {
         return { tur: j.tur, kodlama: null, ...(ag ? { ag } : {}) };
+      }
       const kodlama = {};
       for (const a of ['br', 'gzip', 'deflate', 'zstd', 'yok', 'diger', 'yok_1kb_alti']) {
         const v = k[a];
         kodlama[a] = typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null;
       }
       return { tur: j.tur, kodlama, ...(ag ? { ag } : {}) };
-    },
+    }
   };
 }
 
@@ -872,17 +965,22 @@ function bilgiOkuyucu(ad, maxListe = Infinity) {
   const tekrar = { uyari: 0, gecersiz: 0 };
   return {
     satir(s) {
-      if (!s.includes('=') || s.startsWith('#')) return;
+      if (!s.includes('=') || s.startsWith('#')) {
+        return;
+      }
       const i = s.indexOf('=');
       const k = s.slice(0, i).trim();
       const v = s.slice(i + 1).trim();
       if ((k === 'uyari' || k === 'gecersiz') && ++tekrar[k] > maxListe) {
         throw okunamadi(`${ad}: ${k}= satir tavani asildi (en cok ${maxListe} satir)`);
       }
-      if (k === 'uyari' || k === 'gecersiz') b[k].push(v);
-      else b[k] = v;
+      if (k === 'uyari' || k === 'gecersiz') {
+        b[k].push(v);
+      } else {
+        b[k] = v;
+      }
     },
-    bitir: () => b,
+    bitir: () => b
   };
 }
 
@@ -895,17 +993,23 @@ function yukBilgiOkuyucu() {
   let n = 0;
   return {
     satir(s) {
-      if (!s.includes('=') || s.startsWith('#')) return;
+      if (!s.includes('=') || s.startsWith('#')) {
+        return;
+      }
       const i = s.indexOf('=');
       const k = s.slice(0, i).trim();
-      if (!/^[a-z_]{1,32}$/.test(k)) return;
-      if (!(k in b) && ++n > 64) return;
+      if (!/^[a-z_]{1,32}$/.test(k)) {
+        return;
+      }
+      if (!(k in b) && ++n > 64) {
+        return;
+      }
       b[k] = s
         .slice(i + 1)
         .trim()
         .slice(0, 200);
     },
-    bitir: () => b,
+    bitir: () => b
   };
 }
 
@@ -920,19 +1024,25 @@ function hazirlikOkuyucu() {
   return {
     satir(s) {
       const m = /^([a-z0-9_]{1,32})[\t=](.*)$/.exec(s);
-      if (!m) return;
-      const v = m[2].trim().slice(0, 500);
-      if (m[1] === 'uyari' || m[1] === 'uyarilar') {
-        if (v && uyarilar.length < 20) uyarilar.push(v);
+      if (!m) {
         return;
       }
-      if (!(m[1] in b) && ++n > 64) return;
+      const v = m[2].trim().slice(0, 500);
+      if (m[1] === 'uyari' || m[1] === 'uyarilar') {
+        if (v && uyarilar.length < 20) {
+          uyarilar.push(v);
+        }
+        return;
+      }
+      if (!(m[1] in b) && ++n > 64) {
+        return;
+      }
       b[m[1]] = v;
     },
     bitir: () => {
       b.uyarilar = uyarilar;
       return b;
-    },
+    }
   };
 }
 
@@ -944,7 +1054,9 @@ function digerOkuyucu(ad, hedef, maxAnahtar = Infinity) {
   return {
     satir(s) {
       const p = s.split('\t');
-      if (p.length < 2) return;
+      if (p.length < 2) {
+        return;
+      }
       const t = zamanEpoch(p[0]);
       const n = sayi(p[1]);
       if (t !== null && n !== null) {
@@ -954,7 +1066,7 @@ function digerOkuyucu(ad, hedef, maxAnahtar = Infinity) {
         hedef.set(t, (hedef.get(t) || 0) + Math.trunc(n));
       }
     },
-    bitir: () => null,
+    bitir: () => null
   };
 }
 
@@ -963,9 +1075,11 @@ function notOkuyucu() {
   let not = null;
   return {
     satir(s) {
-      if (not === null && s.trim()) not = s.trim();
+      if (not === null && s.trim()) {
+        not = s.trim();
+      }
     },
-    bitir: () => not || '',
+    bitir: () => not || ''
   };
 }
 
@@ -980,7 +1094,7 @@ function konfOkuyucu(ad) {
         o.ozet = m[2];
       }
     },
-    bitir: () => o,
+    bitir: () => o
   };
 }
 
@@ -989,19 +1103,25 @@ function shaOkuyucu() {
   const ozetler = new Map();
   return {
     satir(s) {
-      if (!s.trim()) return;
+      if (!s.trim()) {
+        return;
+      }
       const m = /^([0-9a-fA-F]{64}) [ *](.+)$/.exec(s);
-      if (!m) throw okunamadi('SHA256SUMS: satir bicimi taninmadi');
+      if (!m) {
+        throw okunamadi('SHA256SUMS: satir bicimi taninmadi');
+      }
       const ad = m[2].replace(/^\.\//, '');
       // Duz dizin: alt yol ya da ust dizin adi kopya bozuk demektir; disari okuma da boylece kapanir.
       if (ad.includes('/') || ad.includes('\\') || ad === '.' || ad === '..') {
         throw okunamadi(`SHA256SUMS: duz dizin disi ad: ${ad}`);
       }
       // `sha256sum * > SHA256SUMS` dosyanin kendisini (o an bos/yarim) da listeler: dogrulanamaz, atlanir.
-      if (ad === 'SHA256SUMS') return;
+      if (ad === 'SHA256SUMS') {
+        return;
+      }
       ozetler.set(ad, m[1].toLowerCase());
     },
-    bitir: () => ozetler,
+    bitir: () => ozetler
   };
 }
 
@@ -1021,7 +1141,7 @@ function ozetleyici(sonuc) {
     flush(cb) {
       sonuc.sha256 = h.digest('hex');
       cb();
-    },
+    }
   });
 }
 
@@ -1035,7 +1155,7 @@ function tavan(sayac, ad) {
         return;
       }
       cb(null, parca);
-    },
+    }
   });
 }
 
@@ -1079,7 +1199,9 @@ class SatirYazici extends Writable {
     }
     if (this.ilk) {
       this.ilk = false;
-      if (s.codePointAt(0) === 0xfeff) s = s.slice(1);
+      if (s.codePointAt(0) === 0xfeff) {
+        s = s.slice(1);
+      }
     }
     this.isle(s);
   }
@@ -1091,14 +1213,18 @@ class SatirYazici extends Writable {
     let x;
     while ((x = re.exec(m)) !== null) {
       // Parcanin sonundaki tek \r bir sonraki parcadaki \n ile \r\n olabilir: bekle.
-      if (!son && x[0] === '\r' && x.index === m.length - 1) break;
+      if (!son && x[0] === '\r' && x.index === m.length - 1) {
+        break;
+      }
       this._satir(m.slice(bas, x.index));
       bas = x.index + x[0].length;
     }
     this.kalan = m.slice(bas);
     if (this.kalan.length > MAX_SATIR_KAR) {
       this.kalan = '';
-      if (!this.atla) this.uzun++;
+      if (!this.atla) {
+        this.uzun++;
+      }
       this.atla = true;
     }
     if (son && this.kalan !== '') {
@@ -1118,7 +1244,9 @@ async function dosyaAkit(yol, ad, { gz, isleyici, sayac }) {
   const asamalar = [fs.createReadStream(yol, { flags: bayrak }), ozetleyici(sonuc)];
   let yazici;
   if (isleyici) {
-    if (gz) asamalar.push(zlib.createGunzip());
+    if (gz) {
+      asamalar.push(zlib.createGunzip());
+    }
     asamalar.push(tavan(sayac, ad));
     yazici = new SatirYazici((s) => isleyici.satir(s));
   } else {
@@ -1129,7 +1257,9 @@ async function dosyaAkit(yol, ad, { gz, isleyici, sayac }) {
   try {
     await pipeline(asamalar);
   } catch (e) {
-    if (e?.code === 'OKUNAMADI') throw e;
+    if (e?.code === 'OKUNAMADI') {
+      throw e;
+    }
     const tur =
       gz &&
       e &&
@@ -1138,7 +1268,9 @@ async function dosyaAkit(yol, ad, { gz, isleyici, sayac }) {
         : 'okunamadi';
     throw okunamadi(`${ad}: ${tur} (${e?.message ? e.message : e})`, e);
   }
-  if (yazici instanceof SatirYazici) sonuc.uzun = yazici.uzun;
+  if (yazici instanceof SatirYazici) {
+    sonuc.uzun = yazici.uzun;
+  }
   return sonuc;
 }
 
@@ -1180,11 +1312,15 @@ async function dosyaAkit(yol, ad, { gz, isleyici, sayac }) {
  * @param {{maxBayt?: number, adim?: string|null}} [secenek]
  */
 async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null } = {}) {
-  if (typeof dizin !== 'string' || !dizin) throw okunamadi('kosu dizini verilmedi');
-  if (!(Number.isFinite(maxBayt) && maxBayt > 0))
+  if (typeof dizin !== 'string' || !dizin) {
+    throw okunamadi('kosu dizini verilmedi');
+  }
+  if (!(Number.isFinite(maxBayt) && maxBayt > 0)) {
     throw new TypeError('maxBayt pozitif sayi olmali');
-  if (adim !== null && !(typeof adim === 'string' && ADIM_RE.test(adim)))
+  }
+  if (adim !== null && !(typeof adim === 'string' && ADIM_RE.test(adim))) {
     throw new TypeError('adim gecersiz (ornek R17)');
+  }
   const suzgec = adim === null ? null : { onek: `${adim}_`, sayi: 0 };
   let st;
   try {
@@ -1192,7 +1328,9 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
   } catch (e) {
     throw okunamadi(`kosu dizini okunamadi: ${dizin} (${e.code || e.message})`, e);
   }
-  if (!st.isDirectory()) throw okunamadi(`kosu dizini dizin degil: ${dizin}`);
+  if (!st.isDirectory()) {
+    throw okunamadi(`kosu dizini dizin degil: ${dizin}`);
+  }
   let girdiler;
   try {
     girdiler = await fs.promises.readdir(dizin, { withFileTypes: true });
@@ -1213,12 +1351,16 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
     if (!g.isFile()) {
       // B7: yuk makinesi CPU dosyasi YALNIZ BILGI: normal dosya degilse kosu OKUNAMADI olmaz, kesit 'sorun'la bos gecer.
       if (desen && (desen[1] === 'yuk_cpu' || desen[1] === 'yuk_cpu_bilgi')) {
-        if (desen[1] === 'yuk_cpu') yukNormalDegil.push(ad);
+        if (desen[1] === 'yuk_cpu') {
+          yukNormalDegil.push(ad);
+        }
         continue;
       }
       // Nginx'siz hedefin genel CPU kaydi da YALNIZ BILGI (ayni kural).
       if (desen && (desen[1] === 'hedef_cpu' || desen[1] === 'hedef_cpu_bilgi')) {
-        if (desen[1] === 'hedef_cpu') hedefCpuNormalDegil.push(ad);
+        if (desen[1] === 'hedef_cpu') {
+          hedefCpuNormalDegil.push(ad);
+        }
         continue;
       }
       // 2026-11-03: hedef bellek kaydi da YALNIZ BILGI (ayni kural).
@@ -1228,21 +1370,28 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
       }
       // 2026-11-03: ag / bdetay da YALNIZ BILGI (ayni kural).
       if (desen && (desen[1] === 'ag' || desen[1] === 'ag_bilgi' || desen[1] === 'bdetay')) {
-        if (desen[1] !== 'ag_bilgi') bilgiNormalDegil.push([desen[1], ad]);
+        if (desen[1] !== 'ag_bilgi') {
+          bilgiNormalDegil.push([desen[1], ad]);
+        }
         continue;
       }
       // Bilinen adli girdi normal dosya degilse (symlink, dizin) veri eksik/supheli: okunmaz.
-      if (desen) throw okunamadi(`${ad}: normal dosya degil`);
+      if (desen) {
+        throw okunamadi(`${ad}: normal dosya degil`);
+      }
       continue;
     }
-    if (desen) tur.set(ad, desen[1]);
+    if (desen) {
+      tur.set(ad, desen[1]);
+    }
   }
 
   const sayac = { toplam: 0, max: maxBayt };
   const boyut = async (ad) => (await fs.promises.lstat(path.join(dizin, ad))).size;
   const okunacak = [...tur.keys()].sort(varsayilanSira);
-  if (okunacak.length > MAX_DOSYA)
+  if (okunacak.length > MAX_DOSYA) {
     throw okunamadi(`kosu dizininde cok fazla dosya: ${okunacak.length} (> ${MAX_DOSYA})`);
+  }
   let toplamBoyut = 0;
   for (const ad of okunacak) {
     let b;
@@ -1254,8 +1403,9 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
     dosyalar.push({ ad, bayt: b });
     toplamBoyut += b;
   }
-  if (toplamBoyut > maxBayt)
+  if (toplamBoyut > maxBayt) {
     throw okunamadi(`kosu dizini bayt tavanini asti (${toplamBoyut} > ${maxBayt})`);
+  }
 
   // Duz .tsv ile .tsv.gz birlikteyse (gzip yarida kaldi) duz olan TAM kopyadir; .gz yalniz ozetlenir.
   const atlanacakGz = new Set();
@@ -1290,7 +1440,7 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
     konf: [],
     dosyalar,
     sha256: null,
-    uyarilar,
+    uyarilar
   };
   const depo = new LogDeposu();
   const bilgiler = new Map();
@@ -1356,12 +1506,16 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
         break;
       case 'log':
       case 'log_gz':
-        if (!atlanacakGz.has(ad)) isleyici = logOkuyucu(ad, depo, suzgec);
+        if (!atlanacakGz.has(ad)) {
+          isleyici = logOkuyucu(ad, depo, suzgec);
+        }
         gz = t === 'log_gz';
         break;
       case 'diger':
       case 'diger_gz':
-        if (!atlanacakGz.has(ad)) isleyici = digerOkuyucu(ad, veri.diger, SATIR_TAVANI.diger);
+        if (!atlanacakGz.has(ad)) {
+          isleyici = digerOkuyucu(ad, veri.diger, SATIR_TAVANI.diger);
+        }
         gz = t === 'diger_gz';
         break;
       case 'konf':
@@ -1391,29 +1545,47 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
           'bellek',
           'ag',
           'ag_bilgi',
-          'bdetay',
+          'bdetay'
         ].includes(t) ||
         sayac.toplam > sayac.max
-      )
+      ) {
         throw e;
+      }
       const sorun = String(e?.message ? e.message : e).slice(0, 200);
-      if (t === 'yuk_cpu') yukler.push({ ad, ornekler: [], sorun });
-      if (t === 'hedef_cpu') hedefCpular.push({ ad, ornekler: [], sorun });
-      if (t === 'bellek') bellekler.push({ ad, ornekler: [], sorun });
-      if (t === 'ag')
+      if (t === 'yuk_cpu') {
+        yukler.push({ ad, ornekler: [], sorun });
+      }
+      if (t === 'hedef_cpu') {
+        hedefCpular.push({ ad, ornekler: [], sorun });
+      }
+      if (t === 'bellek') {
+        bellekler.push({ ad, ornekler: [], sorun });
+      }
+      if (t === 'ag') {
         aglar.push({ ad, ornekler: [], arayuzSayisi: 0, sarma: 0, sifirlama: 0, sorun });
-      if (t === 'bdetay') bdetaylar.push({ ad, ornekler: [], sorun });
+      }
+      if (t === 'bdetay') {
+        bdetaylar.push({ ad, ornekler: [], sorun });
+      }
       continue;
     }
     ozetler.set(ad, s.sha256);
-    if (s.uzun) uyarilar.push(`uzun_satir_atlandi:${ad}(${s.uzun})`);
-    if (!isleyici) continue;
+    if (s.uzun) {
+      uyarilar.push(`uzun_satir_atlandi:${ad}(${s.uzun})`);
+    }
+    if (!isleyici) {
+      continue;
+    }
     const sonuc = isleyici.bitir();
     switch (t) {
       case 'istemci':
       case 'hatali_istemci': {
         const hedef = t === 'istemci' ? veri.istemci : veri.hataliIstemci;
-        for (const satir of sonuc) if (satir.tur) hedef.push({ dosya: ad, satir });
+        for (const satir of sonuc) {
+          if (satir.tur) {
+            hedef.push({ dosya: ad, satir });
+          }
+        }
         break;
       }
       case 'zaman':
@@ -1450,7 +1622,7 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
           arayuzSayisi: isleyici.arayuzler.size,
           sarma: isleyici.sarma,
           sifirlama: isleyici.sifirlama,
-          sorun: isleyici.sorun || null,
+          sorun: isleyici.sorun || null
         });
         break;
       case 'ag_bilgi':
@@ -1463,12 +1635,16 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
         veri.hazirliklar.push({
           anahtar: ad.slice('hazirlik_'.length, -'.txt'.length),
           dosya: ad,
-          bilgi: sonuc,
+          bilgi: sonuc
         });
         break;
       case 'istemci_ozet':
-        if (sonuc?.kodlama) veri.istemciKodlama.set(sonuc.tur, sonuc.kodlama);
-        if (sonuc?.ag) veri.istemciAg.set(sonuc.tur, sonuc.ag);
+        if (sonuc?.kodlama) {
+          veri.istemciKodlama.set(sonuc.tur, sonuc.kodlama);
+        }
+        if (sonuc?.ag) {
+          veri.istemciAg.set(sonuc.tur, sonuc.ag);
+        }
         break;
       case 'log':
       case 'log_gz':
@@ -1487,7 +1663,9 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
         break;
     }
   }
-  if (suzgec !== null && suzgec.sayi > 0) uyarilar.push(`log_baska_adim_satiri:${suzgec.sayi}`);
+  if (suzgec !== null && suzgec.sayi > 0) {
+    uyarilar.push(`log_baska_adim_satiri:${suzgec.sayi}`);
+  }
 
   // SHA256SUMS: listelenen her dosya dizinde olmali ve ozeti tutmali (kopya yarim/bozuk degil).
   if (shaListe) {
@@ -1499,12 +1677,16 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
         } catch {
           var_ = false;
         }
-        if (!var_) throw okunamadi(`SHA256SUMS'teki dosya kosu dizininde yok: ${ad}`);
+        if (!var_) {
+          throw okunamadi(`SHA256SUMS'teki dosya kosu dizininde yok: ${ad}`);
+        }
         // Bilinmeyen adli ama listelenmis dosya: yalniz ozetlenir.
         const s = await dosyaAkit(path.join(dizin, ad), ad, { gz: false, isleyici: null, sayac });
         ozetler.set(ad, s.sha256);
       }
-      if (ozetler.get(ad) !== beklenen) throw okunamadi(`SHA256SUMS tutmuyor: ${ad}`);
+      if (ozetler.get(ad) !== beklenen) {
+        throw okunamadi(`SHA256SUMS tutmuyor: ${ad}`);
+      }
     }
     veri.sha256 = { durum: 'dogrulandi', dosya_sayisi: shaListe.size };
   } else {
@@ -1521,8 +1703,9 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
     yedek.gecersiz = [];
     veri.kesitler.push({ anahtar, dosya: ad, ornekler, bilgi: bilgi || yedek, bilgiVar: !!bilgi });
   }
-  for (const ad of yukNormalDegil)
+  for (const ad of yukNormalDegil) {
     yukler.push({ ad, ornekler: [], sorun: `${ad}: normal dosya degil` });
+  }
   for (const { ad, ornekler, sorun } of yukler) {
     const anahtar = ad.slice('yukcpu_'.length, -'.csv'.length);
     const bilgi = yukBilgiler.get(`yukcpu_${anahtar}.txt`);
@@ -1532,11 +1715,12 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
       ornekler,
       bilgi: bilgi || null,
       bilgiVar: !!bilgi,
-      ...(sorun ? { sorun } : {}),
+      ...(sorun ? { sorun } : {})
     });
   }
-  for (const ad of hedefCpuNormalDegil)
+  for (const ad of hedefCpuNormalDegil) {
     hedefCpular.push({ ad, ornekler: [], sorun: `${ad}: normal dosya degil` });
+  }
   for (const { ad, ornekler, sorun } of hedefCpular) {
     const anahtar = ad.slice('hedefcpu_'.length, -'.csv'.length);
     const bilgi = hedefCpuBilgiler.get(`hedefcpu_${anahtar}.txt`);
@@ -1546,35 +1730,38 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
       ornekler,
       bilgi: bilgi || null,
       bilgiVar: !!bilgi,
-      ...(sorun ? { sorun } : {}),
+      ...(sorun ? { sorun } : {})
     });
   }
-  for (const ad of bellekNormalDegil)
+  for (const ad of bellekNormalDegil) {
     bellekler.push({ ad, ornekler: [], sorun: `${ad}: normal dosya degil` });
+  }
   for (const { ad, ornekler, sorun } of bellekler) {
     veri.bellekKesitler.push({
       anahtar: ad.slice('bellek_'.length, -'.csv'.length),
       dosya: ad,
       ornekler,
-      ...(sorun ? { sorun } : {}),
+      ...(sorun ? { sorun } : {})
     });
   }
   // 2026-11-03 (bilgi): ag kesitleri (csv ya da txt'den biri yeterli; txt'siz csv'de rol bilinmez) ve bdetay kesitleri.
   for (const [tur_, ad] of bilgiNormalDegil) {
-    if (tur_ === 'ag')
+    if (tur_ === 'ag') {
       aglar.push({
         ad,
         ornekler: [],
         arayuzSayisi: 0,
         sarma: 0,
         sifirlama: 0,
-        sorun: `${ad}: normal dosya degil`,
+        sorun: `${ad}: normal dosya degil`
       });
-    else bdetaylar.push({ ad, ornekler: [], sorun: `${ad}: normal dosya degil` });
+    } else {
+      bdetaylar.push({ ad, ornekler: [], sorun: `${ad}: normal dosya degil` });
+    }
   }
   const agAnahtarlar = new Set([
     ...aglar.map((x) => x.ad.slice('ag_'.length, -'.csv'.length)),
-    ...[...agBilgiler.keys()].map((ad) => ad.slice('ag_'.length, -'.txt'.length)),
+    ...[...agBilgiler.keys()].map((ad) => ad.slice('ag_'.length, -'.txt'.length))
   ]);
   for (const anahtar of [...agAnahtarlar].sort(varsayilanSira)) {
     const c = aglar.find((x) => x.ad === `ag_${anahtar}.csv`);
@@ -1589,7 +1776,7 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
       arayuzSayisi: c ? c.arayuzSayisi : 0,
       sarma: c ? c.sarma : 0,
       sifirlama: c ? c.sifirlama : 0,
-      ...(sorun ? { sorun } : {}),
+      ...(sorun ? { sorun } : {})
     });
   }
   for (const { ad, ornekler, sorun } of bdetaylar) {
@@ -1597,7 +1784,7 @@ async function kosuDiziniOku(dizin, { maxBayt = VARSAYILAN_MAX_BAYT, adim = null
       anahtar: ad.slice('bdetay_'.length, -'.csv'.length),
       dosya: ad,
       ornekler,
-      ...(sorun ? { sorun } : {}),
+      ...(sorun ? { sorun } : {})
     });
   }
   veri.log = depo.bitir();
@@ -1620,5 +1807,5 @@ module.exports = {
   _csvAyirForTest: csvAyir,
   _csvSozlukOkuyucuForTest: csvSozlukOkuyucu,
   _SatirYaziciForTest: SatirYazici,
-  _MAX_SATIR_KAR: MAX_SATIR_KAR,
+  _MAX_SATIR_KAR: MAX_SATIR_KAR
 };

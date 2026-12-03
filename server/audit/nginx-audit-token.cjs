@@ -27,8 +27,8 @@ async function nginxAuditToken(query) {
     query(CEKIRDEK_SQL),
     query(FILES_SQL).then(
       (r) => parca(r?.recordset?.[0]?.f_id),
-      () => 'yok',
-    ),
+      () => 'yok'
+    )
   ]);
   const r = c?.recordset?.[0] || {};
   return [r.d, r.h_id, r.sv_id, r.l_id, r.u_id, r.st_id].map(parca).join(',') + ',' + f;
@@ -39,5 +39,5 @@ async function nginxAuditToken(query) {
 module.exports = {
   nginxAuditToken,
   CEKIRDEK_SQL,
-  FILES_SQL,
+  FILES_SQL
 };

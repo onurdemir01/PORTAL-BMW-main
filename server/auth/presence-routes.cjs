@@ -16,18 +16,24 @@ const _onlineUsers = new Map(); // username → { displayName, role, lastSeen }
 
 // server/auth/index.cjs login handler'i her basarili giriste bunu cagirir.
 function trackLogin(user) {
-  if (!user?.username) return;
+  if (!user?.username) {
+    return;
+  }
   _onlineUsers.set(user.username, {
     displayName: user.displayName || user.username,
     role: user.role || 'User',
-    lastSeen: Date.now(),
+    lastSeen: Date.now()
   });
-  if (user.photoUrl) avatarCache.cacheAvatar(user.username, user.photoUrl);
+  if (user.photoUrl) {
+    avatarCache.cacheAvatar(user.username, user.photoUrl);
+  }
 }
 
 // server/auth/index.cjs logout handler'i cagirir.
 function removePresence(username) {
-  if (username) _onlineUsers.delete(username);
+  if (username) {
+    _onlineUsers.delete(username);
+  }
 }
 
 function initPresenceRoutes(app) {
@@ -35,7 +41,9 @@ function initPresenceRoutes(app) {
   // kullanicilari doner (istek yapan + Admin'ler haric).
   app.use((req, _res, next) => {
     const u = req.session?.user;
-    if (u?.username) trackLogin(u);
+    if (u?.username) {
+      trackLogin(u);
+    }
     next();
   });
 
@@ -44,7 +52,9 @@ function initPresenceRoutes(app) {
   setInterval(() => {
     const cutoff = Date.now() - ONLINE_WINDOW_MS;
     for (const [u, info] of _onlineUsers) {
-      if (info.lastSeen < cutoff) _onlineUsers.delete(u);
+      if (info.lastSeen < cutoff) {
+        _onlineUsers.delete(u);
+      }
     }
   }, 60_000).unref();
 
@@ -53,7 +63,9 @@ function initPresenceRoutes(app) {
   // ── Online kullanicilar (dashboard baloncuklari) ────────────────────────────
   router.get('/online', (req, res) => {
     const me = req.session?.user;
-    if (!me) return oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı.' });
+    if (!me) {
+      return oturumYok(res).status(401).json({ ok: false, error: 'Oturum bulunamadı.' });
+    }
     const now = Date.now();
     const users = [];
     for (const [username, info] of _onlineUsers) {
@@ -61,12 +73,16 @@ function initPresenceRoutes(app) {
         _onlineUsers.delete(username);
         continue;
       }
-      if (username === me.username) continue; // kendisi haric
-      if (info.role === 'Admin') continue; // admin'ler haric
+      if (username === me.username) {
+        continue;
+      } // kendisi haric
+      if (info.role === 'Admin') {
+        continue;
+      } // admin'ler haric
       users.push({
         username,
         displayName: info.displayName,
-        hasAvatar: !!avatarCache.getAvatar(username),
+        hasAvatar: !!avatarCache.getAvatar(username)
       });
     }
     users.sort((a, b) => a.displayName.localeCompare(b.displayName, 'tr'));
@@ -75,11 +91,17 @@ function initPresenceRoutes(app) {
 
   // ── Kullanici avatari (ayri avatar-cache.cjs'ten binary serve) ──────────────
   router.get('/avatar/:username', (req, res) => {
-    if (!req.session?.user) return oturumYok(res).status(401).end();
+    if (!req.session?.user) {
+      return oturumYok(res).status(401).end();
+    }
     const dataUrl = avatarCache.getAvatar(req.params.username);
-    if (!dataUrl) return res.status(404).end();
+    if (!dataUrl) {
+      return res.status(404).end();
+    }
     const match = String(dataUrl).match(/^data:([^;]+);base64,(.+)$/);
-    if (!match) return res.status(404).end();
+    if (!match) {
+      return res.status(404).end();
+    }
     const [, mime, data] = match;
     res.setHeader('Content-Type', mime);
     res.setHeader('Cache-Control', 'private, max-age=300');

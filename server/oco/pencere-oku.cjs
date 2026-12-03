@@ -27,11 +27,13 @@ async function ocoPenceresiOku(rawNumber, { now = new Date() } = {}) {
     return {
       ok: false,
       status: 400,
-      message: `OCO ${ocoNumber} kaydında planlanan kesinti tarihi yok (PlannedStartDate/PlannedEndDate ya da PlannedInterruption) — işlem yapılmadı.`,
+      message: `OCO ${ocoNumber} kaydında planlanan kesinti tarihi yok (PlannedStartDate/PlannedEndDate ya da PlannedInterruption) — işlem yapılmadı.`
     };
   }
   const pencere = ocoWindow.evaluateWindow({ startDate: pi.startDate, endDate: pi.endDate, now });
-  if (!pencere.ok) return { ok: false, status: 400, message: pencere.message };
+  if (!pencere.ok) {
+    return { ok: false, status: 400, message: pencere.message };
+  }
   return { ok: true, ocoNumber, order, pencere };
 }
 

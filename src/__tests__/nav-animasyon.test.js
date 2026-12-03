@@ -21,7 +21,7 @@ test('NA1 menu hep yerinde, kapaliyken inert', () => {
   assert.doesNotMatch(
     L,
     esnek(/\{navOpen && \(/),
-    'menu kosullu kaldiriliyor: kapanis animasyonu olamaz',
+    'menu kosullu kaldiriliyor: kapanis animasyonu olamaz'
   );
   assert.match(L, /inert=\{!navOpen\}/, 'kapali menu klavye odagina aciK kalir');
   assert.match(L, esnek(/<PageNav onNavigate=/));
@@ -32,7 +32,7 @@ test('NA2 gecis hafif ve kisa; masaustu genislik+saydamlik, mobil kayma', () => 
   assert.ok(sureler.length >= 3, 'gecis sureleri bulunamadi');
   assert.ok(
     sureler.every((s) => s > 0 && s < 300),
-    `gecis cok hafif olmali (<300 ms): ${sureler}`,
+    `gecis cok hafif olmali (<300 ms): ${sureler}`
   );
   assert.match(L, esnek(/width: navOpen \? "var\(--nav-w\)" : 0/));
   assert.match(L, /opacity: navOpen \? 1 : 0/);
@@ -40,7 +40,7 @@ test('NA2 gecis hafif ve kisa; masaustu genislik+saydamlik, mobil kayma', () => 
   assert.match(
     L,
     esnek(/pointerEvents: navOpen \? "auto" : "none"/),
-    'kapali karartma tiklamalari yutar',
+    'kapali karartma tiklamalari yutar'
   );
 });
 
@@ -48,7 +48,7 @@ test('NA3 hareket azaltma tercihi gecisi kapatir', () => {
   const css = oku('index.css');
   assert.match(
     css,
-    /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{[\s\S]*?transition-duration: 0\.001ms !important;/,
+    /@media \(prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{[\s\S]*?transition-duration: 0\.001ms !important;/
   );
 });
 
@@ -59,7 +59,7 @@ test('NA4 modal acilis hareketi hafif ve hareket azaltmaya bagli', () => {
   assert.match(
     M,
     /className="fixed inset-0 z-\[1000\][^"]*\banimate-fade-in\b/,
-    'ortu animasyonsuz',
+    'ortu animasyonsuz'
   );
   assert.match(M, /\$\{SIZE_MAP\[size\]\}[^`]*\banimate-scale-in\b/, 'panel animasyonsuz');
   const A = oku('styles/animations.css');
@@ -70,6 +70,6 @@ test('NA4 modal acilis hareketi hafif ve hareket azaltmaya bagli', () => {
   }
   assert.match(
     oku('index.css'),
-    /prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{\s*animation-duration: 0\.001ms !important;/,
+    /prefers-reduced-motion: reduce\) \{\s*\*, \*::before, \*::after \{\s*animation-duration: 0\.001ms !important;/
   );
 });

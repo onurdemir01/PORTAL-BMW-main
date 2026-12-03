@@ -24,7 +24,7 @@ const api = vi.hoisted(() => ({
   customizationHistory: vi.fn(),
   smartMetadataPreview: vi.fn(),
   smartFlowMetadata: vi.fn(),
-  restoreCustomization: vi.fn(),
+  restoreCustomization: vi.fn()
 }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 import FieldOverridesModal from '../FieldOverridesModal';
@@ -34,7 +34,7 @@ const ITEM = { awxServerId: 1, awxTemplateId: 42, title: 'ScaleX — Replica İ�
 function kayit(ek: Record<string, unknown>) {
   api.getCustomization.mockResolvedValue({
     ok: true,
-    customization: { fieldOverrides: [], rawExtraVars: '', launchOptionOverrides: {}, ...ek },
+    customization: { fieldOverrides: [], rawExtraVars: '', launchOptionOverrides: {}, ...ek }
   });
 }
 
@@ -53,7 +53,7 @@ describe('FieldOverridesModal OCO varsayılanı', () => {
       fields: [],
       surveyEnabled: true,
       launchOptions: null,
-      askVariables: false,
+      askVariables: false
     });
     api.saveCustomization.mockResolvedValue({ ok: true });
   });
@@ -82,7 +82,7 @@ describe('FieldOverridesModal OCO varsayılanı', () => {
   it('OV4 ScaleX yönetim sekmesi pencereyi "ayar yoksa açık" kipinde açıyor', () => {
     const s = readFileSync(
       join(__dirname, '..', '..', 'admin', 'tabs', 'ScaleXAdminTab.tsx'),
-      'utf8',
+      'utf8'
     );
     expect(s).toMatch(/<FieldOverridesModal[\s\S]{0,600}ocoAyarYoksaAcik[\s\S]{0,200}\/>/);
   });

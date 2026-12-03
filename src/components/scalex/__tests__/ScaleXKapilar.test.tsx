@@ -30,8 +30,8 @@ type Kurgu = {
 const ORNEK = JSON.parse(
   readFileSync(
     resolve(process.cwd(), 'src/components/scalex/__tests__/fixtures/kapi-yanitlari.json'),
-    'utf8',
-  ),
+    'utf8'
+  )
 ) as {
   kurgular: Record<string, Kurgu>;
   bitenIs: { yoklama: Record<string, unknown>; tamCikti: Record<string, unknown> };
@@ -53,7 +53,7 @@ const api = vi.hoisted(() => ({
   discoverStatus: vi.fn(),
   cancel: vi.fn(),
   gateStatus: vi.fn(),
-  setSmartMode: vi.fn(),
+  setSmartMode: vi.fn()
 }));
 vi.mock('@/api/scalexApi', () => ({ scalexApi: api }));
 
@@ -61,7 +61,7 @@ vi.mock('@/api/scalexApi', () => ({ scalexApi: api }));
 // sonuç geldi" anını testin elle kurmasına izin verir.
 const izleyici = vi.hoisted(() => ({
   jobs: [] as Record<string, unknown>[],
-  addJob: vi.fn((_g: { title: string; fetchStatus: () => Promise<unknown> }) => 'is-1'),
+  addJob: vi.fn((_g: { title: string; fetchStatus: () => Promise<unknown> }) => 'is-1')
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => izleyici }));
 
@@ -86,7 +86,7 @@ const DURDURULMUS: ScaleXStoppedItem = {
   stoppedBy: 'ayse',
   stoppedAt: '2026-10-13T18:00:00Z',
   lastSeenAt: '2026-10-13T18:00:00Z',
-  driftStatus: 'in_sync',
+  driftStatus: 'in_sync'
 };
 
 beforeEach(() => {
@@ -116,7 +116,7 @@ const SATIR = {
   previousReplicas: 3,
   restorable: true,
   gitops: null,
-  source: 'discovery' as const,
+  source: 'discovery' as const
 };
 
 function onizlemeCiz(kurgu: string, ek: Partial<React.ComponentProps<typeof PreviewStep>> = {}) {
@@ -136,7 +136,7 @@ function onizlemeCiz(kurgu: string, ek: Partial<React.ComponentProps<typeof Prev
       busy={false}
       onConfirm={onConfirm}
       {...ek}
-    />,
+    />
   );
   return { ...sonuc, onConfirm };
 }
@@ -169,7 +169,7 @@ describe('önizleme kapı durumunu sunucunun kararıyla gösterir', () => {
     expect([
       kurgu.gatePolicy.oco,
       kurgu.gatePolicy.smart,
-      kurgu.blastRadius.requiresWrittenConfirm,
+      kurgu.blastRadius.requiresWrittenConfirm
     ]).toEqual(['skip', 'skip', false]);
     onizlemeCiz('sablon_tanimsiz_on_kontrol', { executionMode: 'dry_run' });
     expect(await screen.findByTestId('scalex-engel')).toHaveTextContent(kurgu.configError!.message);
@@ -183,14 +183,14 @@ describe('önizleme kapı durumunu sunucunun kararıyla gösterir', () => {
       'basladi_smart_kapali',
       'SMART onayı bu ortamda KAPALI (yönetici ayarı)',
       'SMART: kapalı',
-      true,
+      true
     ],
     [
       'basladi_admin_atladi',
       'Yönetici tercihiniz gereği SMART onayı atlanacak',
       'SMART: atlanıyor',
-      true,
-    ],
+      true
+    ]
   ])('%s: SMART satırı ve rozeti durumu söyler', async (kurgu, cumle, rozet, denetimNotu) => {
     onizlemeCiz(kurgu);
     expect(await screen.findByText(new RegExp(cumle.replace(/[()]/g, '\\$&')))).toBeInTheDocument();
@@ -254,7 +254,7 @@ describe('önizleme kapı durumunu sunucunun kararıyla gösterir', () => {
       mailCc: '',
       fetchedAt: null,
       busy: false,
-      onConfirm: vi.fn(),
+      onConfirm: vi.fn()
     };
     const { rerender } = render(<PreviewStep {...props} executionMode="dry_run" />);
     expect(await screen.findByRole('button', { name: 'Kontrolü başlat' })).toBeEnabled();
@@ -286,7 +286,7 @@ describe('önizleme kapı durumunu sunucunun kararıyla gösterir', () => {
       mailCc: '',
       fetchedAt: null,
       busy: false,
-      onConfirm: vi.fn(),
+      onConfirm: vi.fn()
     };
     const { rerender } = render(<PreviewStep {...props} executionMode="dry_run" />);
     expect(await screen.findByRole('alert')).toHaveTextContent('ağ hatası');
@@ -301,7 +301,7 @@ describe('önizleme kapı durumunu sunucunun kararıyla gösterir', () => {
   // bir süre söylüyordu. Hedef tavanı ve yazılı onay eşiği ise ekrana hiç gelmiyordu.
   const ayarli = (
     kurgu: string,
-    ek: { b?: Partial<ScaleXPreview['blastRadius']>; v?: ScaleXPreview['verification'] },
+    ek: { b?: Partial<ScaleXPreview['blastRadius']>; v?: ScaleXPreview['verification'] }
   ) => {
     const o = K[kurgu].onizleme;
     K.__ayarli = {
@@ -309,8 +309,8 @@ describe('önizleme kapı durumunu sunucunun kararıyla gösterir', () => {
       onizleme: {
         ...o,
         blastRadius: { ...o.blastRadius, ...ek.b },
-        ...(ek.v ? { verification: ek.v } : {}),
-      },
+        ...(ek.v ? { verification: ek.v } : {})
+      }
     };
     return '__ayarli';
   };
@@ -319,7 +319,7 @@ describe('önizleme kapı durumunu sunucunun kararıyla gösterir', () => {
     // Gerçek yanıt (fabrika çarpanı 2): 300 sn → 10 dk.
     const { unmount } = onizlemeCiz('basladi_smart_kapali');
     expect(await screen.findByTestId('scalex-fail-esigi')).toHaveTextContent(
-      '10 dk içinde 0 olmazsa başarısız sayılır',
+      '10 dk içinde 0 olmazsa başarısız sayılır'
     );
     unmount();
     // Admin çarpanı 3: sunucu 900 sn diyor; ekran 10 dk DEMEZ.
@@ -351,12 +351,12 @@ describe('önizleme kapı durumunu sunucunun kararıyla gösterir', () => {
   it('hedef tavanı aşılınca sınırın kendisi yazılır (Admin > Sistem değeri)', async () => {
     onizlemeCiz(
       ayarli('basladi_smart_kapali', {
-        b: { targets: 60, exceedsMaxTargets: true, maxTargets: 40 },
-      }),
+        b: { targets: 60, exceedsMaxTargets: true, maxTargets: 40 }
+      })
     );
     const uyari = await screen.findByText(/tek işlemde izin verilen sınırın/);
     expect(uyari).toHaveTextContent(
-      'Bu seçim 60 hedef üretiyor ve tek işlemde izin verilen sınırın (40 hedef) üzerinde.',
+      'Bu seçim 60 hedef üretiyor ve tek işlemde izin verilen sınırın (40 hedef) üzerinde.'
     );
     expect(screen.getByRole('button', { name: 'Çalıştır' })).toBeDisabled();
   });
@@ -364,13 +364,13 @@ describe('önizleme kapı durumunu sunucunun kararıyla gösterir', () => {
   it('yazılı onay istenirken eşik yazılır (Admin > Sistem değeri)', async () => {
     onizlemeCiz(
       ayarli('basladi_smart_kapali', {
-        b: { targets: 8, requiresWrittenConfirm: true, writtenConfirmThreshold: 7 },
-      }),
+        b: { targets: 8, requiresWrittenConfirm: true, writtenConfirmThreshold: 7 }
+      })
     );
     await screen.findByLabelText(/Onaylamak için namespace adını yaz:/);
     const etiket = document.querySelector('label[for="scalex-written"]');
     expect(etiket).toHaveTextContent(
-      "Bu işlem 8 hedefi etkiliyor ve ortam prod (prod'da 7 hedefin üstü yazılı onay ister).",
+      "Bu işlem 8 hedefi etkiliyor ve ortam prod (prod'da 7 hedefin üstü yazılı onay ister)."
     );
   });
 });
@@ -386,7 +386,7 @@ async function onayAdiminaGel(kurgu: string) {
   // Panel varsayılan KAPALI ve sayaçlı.
   const baslik = await screen.findByRole('button', { name: /Şu an durdurulmuş/ });
   await waitFor(() =>
-    expect(screen.getByTestId('scalex-panel-sayac-durdurulmus')).toHaveTextContent('1'),
+    expect(screen.getByTestId('scalex-panel-sayac-durdurulmus')).toHaveTextContent('1')
   );
   expect(baslik).toHaveAttribute('aria-expanded', 'false');
   fireEvent.click(baslik);
@@ -398,9 +398,13 @@ async function onayAdiminaGel(kurgu: string) {
 
 async function calistir() {
   const oco = screen.queryByLabelText('OCO numarası');
-  if (oco) fireEvent.change(oco, { target: { value: '1234567' } });
+  if (oco) {
+    fireEvent.change(oco, { target: { value: '1234567' } });
+  }
   const gerekce = screen.queryByLabelText('Gerekçe (zorunlu)');
-  if (gerekce) fireEvent.change(gerekce, { target: { value: 'INC-42' } });
+  if (gerekce) {
+    fireEvent.change(gerekce, { target: { value: 'INC-42' } });
+  }
   const dugme = await screen.findByRole('button', { name: 'Çalıştır' });
   await waitFor(() => expect(dugme).toBeEnabled());
   await act(async () => {
@@ -441,7 +445,7 @@ describe('sayfa sunucunun her yanıt biçimini doğru ekrana çevirir', () => {
     // Yeni kayıt görünsün diye panel açılır ve liste yeniden okunur.
     expect(screen.getByRole('button', { name: /Zamanlanmış işlemler/ })).toHaveAttribute(
       'aria-expanded',
-      'true',
+      'true'
     );
     await waitFor(() => expect(api.ocoSchedules).toHaveBeenCalledTimes(2));
     // Otomatik açılma kullanıcının TERCİHİ değildir: saklanmaz.
@@ -455,7 +459,7 @@ describe('sayfa sunucunun her yanıt biçimini doğru ekrana çevirir', () => {
     expect(await screen.findByText(/OCO penceresi henüz açılmadı/)).toBeInTheDocument();
     expect(screen.getByTestId('scalex-zamanlanamaz')).toHaveTextContent('önceden zamanlanamıyor');
     expect(
-      screen.queryByRole('button', { name: 'Pencere açılınca otomatik başlat' }),
+      screen.queryByRole('button', { name: 'Pencere açılınca otomatik başlat' })
     ).not.toBeInTheDocument();
     // Eski metin var olmayan bir davranışı vaat ediyordu.
     expect(screen.queryByText(/SMART gerekiyorsa kayıt o saatte açılır/)).not.toBeInTheDocument();
@@ -467,7 +471,7 @@ describe('sayfa sunucunun her yanıt biçimini doğru ekrana çevirir', () => {
     ['oco_penceresi_gecti', /Yeni bir OCO kaydı girin/],
     ['gerekce_gerekli', /gerekçe zorunlu/i],
     ['awx_yanit_vermiyor', /./],
-    ['smart_talebi_acilamadi', /Smart talebi açılamadı/],
+    ['smart_talebi_acilamadi', /Smart talebi açılamadı/]
   ])('%s: ret mesajı ekranda, kullanıcı işlem adımında kalır', async (kurgu, desen) => {
     await onayAdiminaGel('basladi_smart_kapali');
     await screen.findByLabelText('OCO numarası');
@@ -520,8 +524,8 @@ describe('sayfa sunucunun her yanıt biçimini doğru ekrana çevirir', () => {
         result: y.result,
         done: true,
         pollErr: '',
-        startedAt: Date.now() - 4000,
-      },
+        startedAt: Date.now() - 4000
+      }
     ];
     rerender(<ScaleXPage />);
     expect(await screen.findByText(/1 başarılı · 0 uyarı · 0 başarısız/)).toBeInTheDocument();
@@ -545,7 +549,7 @@ describe('alt paneller katlanır ve sayaçlıdır', () => {
       prodConfirmThreshold: 5,
       maxAuditGroups: 12,
       maxAuditNamespaces: 2,
-      problems: [],
+      problems: []
     });
     api.stopped.mockResolvedValue({
       ok: true,
@@ -554,8 +558,8 @@ describe('alt paneller katlanır ve sayaçlıdır', () => {
         ...DURDURULMUS,
         id: 100 + i,
         namespace: ns,
-        appName: `app-${i}`,
-      })),
+        appName: `app-${i}`
+      }))
     });
     render(<ScaleXPage />);
     await waitFor(() => expect(api.config).toHaveBeenCalled());
@@ -575,24 +579,24 @@ describe('alt paneller katlanır ve sayaçlıdır', () => {
           status: 'SCHEDULED',
           ocoNumber: '111',
           username: 'ayse',
-          runAt: '2026-10-14T20:00:00Z',
+          runAt: '2026-10-14T20:00:00Z'
         },
         {
           id: 2,
           status: 'CANCELLED',
           ocoNumber: '222',
           username: 'ayse',
-          runAt: '2026-10-12T20:00:00Z',
-        },
-      ],
+          runAt: '2026-10-12T20:00:00Z'
+        }
+      ]
     });
     const { unmount } = render(<ScaleXPage />);
     // Sayaç BEKLEYEN kayıtları sayar (iptal edilmiş kayıt "bekleyen" değildir).
     await waitFor(() =>
-      expect(screen.getByTestId('scalex-panel-sayac-zamanlanan')).toHaveTextContent('1 bekliyor'),
+      expect(screen.getByTestId('scalex-panel-sayac-zamanlanan')).toHaveTextContent('1 bekliyor')
     );
     await waitFor(() =>
-      expect(screen.getByTestId('scalex-panel-sayac-durdurulmus')).toHaveTextContent('1'),
+      expect(screen.getByTestId('scalex-panel-sayac-durdurulmus')).toHaveTextContent('1')
     );
     const zam = screen.getByRole('button', { name: /Zamanlanmış işlemler/ });
     expect(zam).toHaveAttribute('aria-expanded', 'false');
@@ -608,11 +612,11 @@ describe('alt paneller katlanır ve sayaçlıdır', () => {
     render(<ScaleXPage />);
     expect(await screen.findByRole('button', { name: /Zamanlanmış işlemler/ })).toHaveAttribute(
       'aria-expanded',
-      'true',
+      'true'
     );
     expect(screen.getByRole('button', { name: /Şu an durdurulmuş/ })).toHaveAttribute(
       'aria-expanded',
-      'false',
+      'false'
     );
   });
 
@@ -641,21 +645,21 @@ describe('alt paneller katlanır ve sayaçlıdır', () => {
             status: 'SCHEDULED',
             ocoNumber: '111',
             username: 'ayse',
-            runAt: '2026-10-14T20:00:00Z',
-          },
+            runAt: '2026-10-14T20:00:00Z'
+          }
         ],
-        total: 1,
-      },
+        total: 1
+      }
     });
     render(<ScaleXPage />);
     await waitFor(() => expect(api.ocoSchedules).toHaveBeenCalled());
     await waitFor(() =>
-      expect(screen.getByTestId('scalex-panel-sayac-zamanlanan')).toHaveTextContent('…'),
+      expect(screen.getByTestId('scalex-panel-sayac-zamanlanan')).toHaveTextContent('…')
     );
     expect(screen.getByTestId('scalex-panel-sayac-zamanlanan')).not.toHaveTextContent('0');
     fireEvent.click(screen.getByRole('button', { name: /Zamanlanmış işlemler/ }));
     expect(
-      await screen.findByText(/Zamanlanmış işlemler okunamadı: sunucu beklenmeyen biçimde/),
+      await screen.findByText(/Zamanlanmış işlemler okunamadı: sunucu beklenmeyen biçimde/)
     ).toBeInTheDocument();
     // Sihirbaz ayakta: ilk adım hâlâ çizili.
     expect(screen.getByRole('button', { name: /Zamanlanmış işlemler/ })).toBeInTheDocument();
@@ -681,10 +685,10 @@ describe('alt paneller katlanır ve sayaçlıdır', () => {
             apps: ['api', 'worker'],
             action: 'scale',
             executionMode: 'apply',
-            targetReplicas: 3,
-          },
-        },
-      ],
+            targetReplicas: 3
+          }
+        }
+      ]
     });
     render(<ScaleXPage />);
     fireEvent.click(await screen.findByRole('button', { name: /Zamanlanmış işlemler/ }));
@@ -732,8 +736,8 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
         verificationTimeout: '300',
         allowPartial: true,
         mailCc: '',
-        hpaPin: false,
-      }),
+        hpaPin: false
+      })
     );
     fireEvent.change(screen.getByLabelText('Hedef replica sayısı'), { target: { value: '0' } });
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(null));
@@ -750,39 +754,39 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Uygula/ }));
     await waitFor(() =>
       expect(onChange).toHaveBeenLastCalledWith(
-        expect.objectContaining({ verificationTimeout: '300' }),
-      ),
+        expect.objectContaining({ verificationTimeout: '300' })
+      )
     );
     rerender(<OperationStep {...ortak} limits={admin} onChange={onChange} />);
     await waitFor(() =>
       expect(onChange).toHaveBeenLastCalledWith(
-        expect.objectContaining({ verificationTimeout: '600' }),
-      ),
+        expect.objectContaining({ verificationTimeout: '600' })
+      )
     );
   });
 
   it('kullanıcının yazdığı bekleme süresi admin varsayılanı değişse de KORUNUR', async () => {
     const onChange = vi.fn();
     const { rerender } = render(
-      <OperationStep {...ortak} limits={SCALEX_FALLBACK_LIMITS} onChange={onChange} />,
+      <OperationStep {...ortak} limits={SCALEX_FALLBACK_LIMITS} onChange={onChange} />
     );
     fireEvent.click(screen.getByRole('button', { name: /^Durdur/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Uygula/ }));
     fireEvent.click(screen.getByRole('button', { name: /Gelişmiş/ }));
     fireEvent.change(screen.getByLabelText(/Sonucu ne kadar bekleyelim/), {
-      target: { value: '120' },
+      target: { value: '120' }
     });
     rerender(
       <OperationStep
         {...ortak}
         limits={{ ...SCALEX_FALLBACK_LIMITS, timeoutDefault: '600' }}
         onChange={onChange}
-      />,
+      />
     );
     await waitFor(() =>
       expect(onChange).toHaveBeenLastCalledWith(
-        expect.objectContaining({ verificationTimeout: '120' }),
-      ),
+        expect.objectContaining({ verificationTimeout: '120' })
+      )
     );
   });
 
@@ -790,7 +794,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
   const yardim = () => document.getElementById('scalex-timeout-help')?.textContent ?? '';
   it('kapatmada başarısız sayılma süresi admin çarpanıyla hesaplanır', () => {
     const { rerender } = render(
-      <OperationStep {...ortak} limits={SCALEX_FALLBACK_LIMITS} onChange={vi.fn()} />,
+      <OperationStep {...ortak} limits={SCALEX_FALLBACK_LIMITS} onChange={vi.fn()} />
     );
     expect(yardim()).toContain('10 dk geçilirse başarısız sayılır');
     rerender(
@@ -798,7 +802,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
         {...ortak}
         limits={{ ...SCALEX_FALLBACK_LIMITS, failMultiplier: 3 }}
         onChange={vi.fn()}
-      />,
+      />
     );
     expect(yardim()).toContain('15 dk geçilirse başarısız sayılır');
     expect(yardim()).not.toContain('10 dk');
@@ -810,7 +814,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
         {...ortak}
         limits={{ ...SCALEX_FALLBACK_LIMITS, failMultiplier: 1 }}
         onChange={vi.fn()}
-      />,
+      />
     );
     expect(yardim()).toContain('Kapatırken bu süre içinde 0 olmazsa başarısız sayılır.');
     expect(yardim()).not.toContain('0 olana kadar beklenir');
@@ -819,7 +823,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
         {...ortak}
         limits={{ ...SCALEX_FALLBACK_LIMITS, stale: true }}
         onChange={vi.fn()}
-      />,
+      />
     );
     expect(yardim()).toContain('şu an okunamadı');
     expect(yardim()).not.toMatch(/dk geçilirse/);
@@ -834,7 +838,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
     fireEvent.click(gelismis);
     expect(document.getElementById('scalex-gelismis')).not.toHaveAttribute('inert');
     fireEvent.change(screen.getByLabelText(/Sonucu ne kadar bekleyelim/), {
-      target: { value: '600' },
+      target: { value: '600' }
     });
     fireEvent.click(screen.getByLabelText(/Bir hedef başarısız olursa diğerlerine devam et/));
     fireEvent.click(gelismis);
@@ -845,7 +849,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
     // Geçersiz değer gizli KALAMAZ: bölüm kendiliğinden açık çizilir.
     fireEvent.click(gelismis);
     fireEvent.change(screen.getByLabelText(/Sonucu ne kadar bekleyelim/), {
-      target: { value: '5' },
+      target: { value: '5' }
     });
     fireEvent.click(gelismis);
     expect(gelismis).toHaveAttribute('aria-expanded', 'true');
@@ -861,7 +865,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Önce kontrol et/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Önizle' }));
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'stop', executionMode: 'dry_run' }),
+      expect.objectContaining({ action: 'stop', executionMode: 'dry_run' })
     );
   });
 
@@ -878,7 +882,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
         fetchedAt={null}
         onSecim={onSecim}
         onConfirm={onConfirm}
-      />,
+      />
     );
     // Nötr başlangıç: hiçbir şey seçili değil, önizleme istenmedi.
     expect(screen.getByTestId('scalex-onizleme-bekliyor')).toBeInTheDocument();
@@ -889,10 +893,10 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Önce kontrol et/ }));
     const dugme = await screen.findByRole('button', { name: 'Kontrolü başlat' });
     expect(api.preview).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'stop', executionMode: 'dry_run' }),
+      expect.objectContaining({ action: 'stop', executionMode: 'dry_run' })
     );
     expect(onSecim).toHaveBeenLastCalledWith(
-      expect.objectContaining({ action: 'stop', executionMode: 'dry_run' }),
+      expect.objectContaining({ action: 'stop', executionMode: 'dry_run' })
     );
 
     // Kipi değiştir: yeni önizleme istenir; gelene kadar onay kapalıdır.
@@ -901,7 +905,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
     expect(dugme).toBeDisabled();
     const oco = await screen.findByLabelText('OCO numarası');
     expect(api.preview).toHaveBeenLastCalledWith(
-      expect.objectContaining({ action: 'stop', executionMode: 'apply' }),
+      expect.objectContaining({ action: 'stop', executionMode: 'apply' })
     );
     fireEvent.change(oco, { target: { value: '7654321' } });
     const calistirDugmesi = screen.getByRole('button', { name: 'Çalıştır' });
@@ -909,7 +913,7 @@ describe('işlem seçimi ile önizleme tek adımda', () => {
     fireEvent.click(calistirDugmesi);
     expect(onConfirm).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'stop', executionMode: 'apply' }),
-      { ocoNumber: '7654321' },
+      { ocoNumber: '7654321' }
     );
   });
 });
@@ -942,12 +946,12 @@ describe('admin durum kartı', () => {
     // Kart yeni durumu SUNUCUDAN okur (iyimser güncelleme yok).
     await waitFor(() =>
       expect(screen.getByTestId('scalex-kullanici-karari')).toHaveTextContent(
-        'SMART onayı OLMADAN başlar',
-      ),
+        'SMART onayı OLMADAN başlar'
+      )
     );
     expect(screen.getByRole('button', { name: /Gerekli değil — yalnız OCO/ })).toHaveAttribute(
       'aria-pressed',
-      'true',
+      'true'
     );
     // Seçili kipe tekrar tıklamak istek ATMAZ.
     fireEvent.click(screen.getByRole('button', { name: /Gerekli değil — yalnız OCO/ }));
@@ -958,7 +962,7 @@ describe('admin durum kartı', () => {
     api.gateStatus.mockResolvedValue(ORNEK.kart.hazir);
     render(<ScaleXKapiDurumu />);
     expect(await screen.findByTestId('scalex-kullanici-karari')).toHaveTextContent(
-      'SMART kaydı açılır ve onay beklenir',
+      'SMART kaydı açılır ve onay beklenir'
     );
     for (const [k, v] of Object.entries(ORNEK.kart.hazir.smart.onizleme!)) {
       expect(screen.getByText(k)).toBeInTheDocument();
@@ -973,7 +977,7 @@ describe('admin durum kartı', () => {
     api.gateStatus.mockResolvedValue(ORNEK.kart.tanimsiz);
     api.setSmartMode.mockResolvedValue({
       ok: false,
-      message: 'Bu ayar yalnizca yoneticilere acik.',
+      message: 'Bu ayar yalnizca yoneticilere acik.'
     });
     const { unmount } = render(<ScaleXKapiDurumu />);
     await screen.findByTestId('scalex-kullanici-karari');
@@ -1006,7 +1010,7 @@ describe('admin kartının kural kutusu sunucunun kararından (sabit metin yok)'
       "SMART yalnızca production'da sorulur; prod dışı ortamda (örnek: test) istenmez.",
       'Ortam bilinmiyorsa prod sayılır: onay kapıları prod’daki gibi uygulanır.',
       'Ön kontrol (dry_run) hiçbir kapıdan geçmez.',
-      'Geri Al (prod): OCO uyarı olarak geçer (pencere dışında da çalışır); gerekçe zorunlu; SMART gerekli ama tanımlı değil (değişiklik başlamaz).',
+      'Geri Al (prod): OCO uyarı olarak geçer (pencere dışında da çalışır); gerekçe zorunlu; SMART gerekli ama tanımlı değil (değişiklik başlamaz).'
     ]);
     unmount();
 
@@ -1014,7 +1018,7 @@ describe('admin kartının kural kutusu sunucunun kararından (sabit metin yok)'
     api.gateStatus.mockResolvedValue(ORNEK.kart.hazir);
     const ikinci = render(<ScaleXKapiDurumu />);
     expect((await kurallariOku())[3]).toBe(
-      'Geri Al (prod): OCO uyarı olarak geçer (pencere dışında da çalışır); gerekçe zorunlu; SMART istenmez (istisna kuralı).',
+      'Geri Al (prod): OCO uyarı olarak geçer (pencere dışında da çalışır); gerekçe zorunlu; SMART istenmez (istisna kuralı).'
     );
     ikinci.unmount();
 
@@ -1034,7 +1038,7 @@ describe('admin kartının kural kutusu sunucunun kararından (sabit metin yok)'
       'SMART prod dışı ortamda da (örnek: test) sorulur.',
       'Ortam bilinmiyorsa SMART için prod sayılır; OCO: OCO istenmez (OCO ortam listesinde yer almıyor).',
       'Ön kontrol (dry_run): OCO numarası istenir; SMART istenmez.',
-      'Geri Al (prod): OCO istenmez; gerekçe istenmez; SMART istenmez (istisna kuralı).',
+      'Geri Al (prod): OCO istenmez; gerekçe istenmez; SMART istenmez (istisna kuralı).'
     ]);
     k.bilinmeyenOrtam.prodSayilir = false;
     expect(kuralCumleleri(k, ORNEK.kart.hazir.policy)[1]).toBe('Ortam bilinmiyorsa prod sayılmaz.');
@@ -1053,13 +1057,13 @@ describe('admin kartının kural kutusu sunucunun kararından (sabit metin yok)'
   it('admin sekmesinde kapı kuralı SABİT yazılmaz', () => {
     const kaynak = readFileSync(
       resolve(process.cwd(), 'src/components/admin/tabs/ScaleXAdminTab.tsx'),
-      'utf8',
+      'utf8'
     );
     for (const sabit of [
       /SMART yalnızca production/,
       /Ortam bilinmiyorsa prod/,
       /hiçbir kapıdan geçmez/,
-      /OCO'yu uyarı olarak geçer/,
+      /OCO'yu uyarı olarak geçer/
     ]) {
       expect(kaynak).not.toMatch(sabit);
     }
@@ -1090,7 +1094,7 @@ describe('geliştirme kipinde (StrictMode) adımlar yanıtı işler', () => {
       stale: false,
       source: 'inventory',
       hiddenCount: 0,
-      unreadable: [],
+      unreadable: []
     });
     yalinCiz(
       <React.StrictMode>
@@ -1102,7 +1106,7 @@ describe('geliştirme kipinde (StrictMode) adımlar yanıtı işler', () => {
           initial=""
           onSubmit={vi.fn()}
         />
-      </React.StrictMode>,
+      </React.StrictMode>
     );
     expect(await screen.findByText('odeme')).toBeInTheDocument();
     expect(screen.queryByText(/Namespace listesi yükleniyor/)).not.toBeInTheDocument();
@@ -1119,7 +1123,7 @@ describe('geliştirme kipinde (StrictMode) adımlar yanıtı işler', () => {
       cached: true,
       fetchedAt: '2026-10-14T08:00:00Z',
       stale: false,
-      scannedAt: '2026-10-14T08:00:00Z',
+      scannedAt: '2026-10-14T08:00:00Z'
     });
     yalinCiz(
       <React.StrictMode>
@@ -1133,7 +1137,7 @@ describe('geliştirme kipinde (StrictMode) adımlar yanıtı işler', () => {
           onBack={vi.fn()}
           onSubmit={vi.fn()}
         />
-      </React.StrictMode>,
+      </React.StrictMode>
     );
     expect(await screen.findByText('api')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Kontrol et' })).toBeInTheDocument();

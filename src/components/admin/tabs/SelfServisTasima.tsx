@@ -13,14 +13,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowPathIcon,
   InformationCircleIcon,
-  ExclamationTriangleIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { ansibleApi, type AwxServer } from '@/api/ansibleApi';
 import {
   ssTasimaApi,
   type SsTasimaPlani,
   type SsTasimaSatiri,
-  type SsTasimaDurumu,
+  type SsTasimaDurumu
 } from '@/api/ssTasimaApi';
 import { Modal } from '@/components/common/Modal';
 import { useOnay } from '@/components/common/OnayPenceresi';
@@ -31,7 +31,7 @@ import {
   DenemePenceresi,
   GeriAlPenceresi,
   SurveyYazPenceresi,
-  TasiPenceresi,
+  TasiPenceresi
 } from './SelfServisTasimaPencereleri';
 
 const PLAN_SURE_MS = 120_000;
@@ -49,7 +49,7 @@ export const CIP_RENK: Record<SsTasimaDurumu, string> = {
   SURVEY_BOS: 'bg-orange-50 text-orange-700 border-orange-100',
   SURVEY_FARKLI: 'bg-orange-50 text-orange-700 border-orange-100',
   OZELLESTIRME_UYUMSUZ: 'bg-orange-50 text-orange-700 border-orange-100',
-  HAZIR: 'bg-green-50 text-green-700 border-green-100',
+  HAZIR: 'bg-green-50 text-green-700 border-green-100'
 };
 
 /** Varsayılan sunucu çifti: adı maestro2 ile başlayan kaynak, maestro3 ile başlayan hedef. */
@@ -63,7 +63,7 @@ const TOPLU_ETIKET: Record<TopluTur, string> = {
   survey: 'Seçilenlere survey yaz',
   dogrula: 'Seçilenlerin durumunu yenile',
   tasi: 'Seçilenleri taşı',
-  gerial: 'Seçilenleri geri al',
+  gerial: 'Seçilenleri geri al'
 };
 
 /**
@@ -75,32 +75,47 @@ export const HEDEF_BAG_ENGELLERI = [
   'hedef_baska_serviste',
   'hedef_playbook_kaydinda',
   'hedef_cakisiyor',
-  'izin_listesi',
+  'izin_listesi'
 ];
 
 export function hedefBagEngeli(s: SsTasimaSatiri): string | null {
   const e = [...(s.engeller || []), ...(s.okunamayan || [])].find((x) =>
-    HEDEF_BAG_ENGELLERI.includes(x.anahtar),
+    HEDEF_BAG_ENGELLERI.includes(x.anahtar)
   );
   return e ? e.baslik : null;
 }
 
 /** Toplu işlemde servis uygun değilse neden; uygunsa null. */
 export function topluUygunluk(tur: TopluTur, s: SsTasimaSatiri, gerekce: string): string | null {
-  if (tur === 'gerial') return s.durum === 'TASINDI' ? null : 'taşınmış değil';
-  if (s.durum === 'TASINDI') return 'zaten taşınmış';
-  if (!s.hedefTemplate) return 'hedef seçilmemiş';
+  if (tur === 'gerial') {
+    return s.durum === 'TASINDI' ? null : 'taşınmış değil';
+  }
+  if (s.durum === 'TASINDI') {
+    return 'zaten taşınmış';
+  }
+  if (!s.hedefTemplate) {
+    return 'hedef seçilmemiş';
+  }
   if (tur === 'survey') {
-    if (!s.surveyEylemi) return 'survey farkı yok';
+    if (!s.surveyEylemi) {
+      return 'survey farkı yok';
+    }
     const bag = hedefBagEngeli(s);
-    if (bag) return `hedef bağlı: ${bag}`;
-    if (!s.hedefSurveyHash) return 'hedef survey okunamadı';
+    if (bag) {
+      return `hedef bağlı: ${bag}`;
+    }
+    if (!s.hedefSurveyHash) {
+      return 'hedef survey okunamadı';
+    }
     return null;
   }
   if (tur === 'tasi') {
-    if (s.durum !== 'HAZIR') return `durum ${s.durum}`;
-    if (!s.deneme?.gecerli && gerekce.trim().length < 10)
+    if (s.durum !== 'HAZIR') {
+      return `durum ${s.durum}`;
+    }
+    if (!s.deneme?.gecerli && gerekce.trim().length < 10) {
       return 'geçerli deneme yok (gerekçe yazın)';
+    }
   }
   return null;
 }
@@ -119,7 +134,7 @@ export async function topluCalistir(
   to: number,
   gerekce: string,
   onIlerleme?: (s: TopluSonuc[]) => void,
-  durduruldu?: () => boolean,
+  durduruldu?: () => boolean
 ): Promise<TopluSonuc[]> {
   const sonuclar: TopluSonuc[] = [];
   for (const s of satirlar) {
@@ -129,7 +144,7 @@ export async function topluCalistir(
         itemId: s.itemId,
         title: s.title,
         sonuc: 'atlandı: durduruldu',
-        tur: 'atlandi',
+        tur: 'atlandi'
       });
       onIlerleme?.([...sonuclar]);
       continue;
@@ -140,7 +155,7 @@ export async function topluCalistir(
         itemId: s.itemId,
         title: s.title,
         sonuc: `atlandı: ${neden}`,
-        tur: 'atlandi',
+        tur: 'atlandi'
       });
       onIlerleme?.([...sonuclar]);
       continue;
@@ -148,47 +163,49 @@ export async function topluCalistir(
     try {
       let r: { ok: boolean; message?: string; [k: string]: unknown };
       const toT = s.hedefTemplate?.id ?? 0;
-      if (tur === 'survey')
+      if (tur === 'survey') {
         r = await ssTasimaApi.surveyYaz(s.itemId, to, toT, s.hedefSurveyHash || '');
-      else if (tur === 'tasi')
+      } else if (tur === 'tasi') {
         r = await ssTasimaApi.tasi(s.itemId, {
           to,
           toT,
           planHash: s.planHash || '',
-          ...(s.deneme?.gecerli ? {} : { denemesizGerekce: gerekce.trim() }),
+          ...(s.deneme?.gecerli ? {} : { denemesizGerekce: gerekce.trim() })
         });
-      else if (tur === 'gerial') r = await ssTasimaApi.geriAl(s.itemId, s.kayit?.id ?? 0, false);
-      else {
+      } else if (tur === 'gerial') {
+        r = await ssTasimaApi.geriAl(s.itemId, s.kayit?.id ?? 0, false);
+      } else {
         const d = await ssTasimaApi.detay(s.itemId, to, toT);
         r = { ok: true, message: d.satir ? `durum ${d.satir.durum}` : 'taşınmış' };
       }
-      if (r.ok)
+      if (r.ok) {
         sonuclar.push({
           itemId: s.itemId,
           title: s.title,
           sonuc: r.message ? `başarılı (${r.message})` : 'başarılı',
-          tur: 'ok',
+          tur: 'ok'
         });
-      else if (r.onayGerekli)
+      } else if (r.onayGerekli) {
         sonuclar.push({
           itemId: s.itemId,
           title: s.title,
           sonuc: 'atlandı: değişiklik onayı gerekli (tek tek geri alın)',
-          tur: 'atlandi',
+          tur: 'atlandi'
         });
-      else
+      } else {
         sonuclar.push({
           itemId: s.itemId,
           title: s.title,
           sonuc: `hata: ${r.message || 'bilinmeyen'}`,
-          tur: 'hata',
+          tur: 'hata'
         });
+      }
     } catch (e: unknown) {
       sonuclar.push({
         itemId: s.itemId,
         title: s.title,
         sonuc: `hata: ${e instanceof Error ? e.message : String(e)}`,
-        tur: 'hata',
+        tur: 'hata'
       });
     }
     onIlerleme?.([...sonuclar]);
@@ -207,7 +224,7 @@ function Cip({ c }: { c: SsTasimaDurumu }) {
 function HedefSecici({
   satir,
   secenekler,
-  onSec,
+  onSec
 }: {
   satir: SsTasimaSatiri;
   secenekler: { id: number; name: string }[];
@@ -219,14 +236,13 @@ function HedefSecici({
     const adayIdleri = new Set(satir.adaylar.map((a) => a.id));
     const adaylar = satir.adaylar;
     const diger = secenekler.filter(
-      (t) =>
-        !adayIdleri.has(t.id) && (!q || t.name.toLowerCase().includes(q) || String(t.id) === q),
+      (t) => !adayIdleri.has(t.id) && (!q || t.name.toLowerCase().includes(q) || String(t.id) === q)
     );
     const tum = [...adaylar, ...diger];
     return {
       gorunen: tum.slice(0, LISTE_SINIRI),
       kesildi: tum.length > LISTE_SINIRI,
-      toplam: tum.length,
+      toplam: tum.length
     };
   }, [ara, satir.adaylar, secenekler]);
   return (
@@ -297,7 +313,9 @@ export default function SelfServisTasima() {
   const ayni = from !== null && to !== null && from === to;
 
   const yukle = useCallback(async () => {
-    if (from === null || to === null || from === to) return;
+    if (from === null || to === null || from === to) {
+      return;
+    }
     iptal.current?.abort();
     const ac = new AbortController();
     iptal.current = ac;
@@ -309,18 +327,22 @@ export default function SelfServisTasima() {
       setPlan(p);
       setSecili(new Set());
     } catch (e: unknown) {
-      if (ac.signal.aborted && iptal.current !== ac) return;
+      if (ac.signal.aborted && iptal.current !== ac) {
+        return;
+      }
       setPlan(null);
       setHata(
         ac.signal.aborted
           ? 'Rapor süre sınırını aştı; tekrar deneyin.'
           : e instanceof Error
             ? e.message
-            : String(e),
+            : String(e)
       );
     } finally {
       clearTimeout(zaman);
-      if (iptal.current === ac) setYukleniyor(false);
+      if (iptal.current === ac) {
+        setYukleniyor(false);
+      }
     }
   }, [from, to]);
 
@@ -335,10 +357,14 @@ export default function SelfServisTasima() {
   const seciliSatirlar = satirlar.filter((s) => secili.has(s.itemId));
 
   async function hedefSec(s: SsTasimaSatiri, toT: number) {
-    if (to === null) return;
+    if (to === null) {
+      return;
+    }
     try {
       const r = await ssTasimaApi.hedefSec(s.itemId, to, toT);
-      if (!r.ok) toast.error(r.message || 'Hedef kaydedilemedi.');
+      if (!r.ok) {
+        toast.error(r.message || 'Hedef kaydedilemedi.');
+      }
       await yukle();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -351,13 +377,16 @@ export default function SelfServisTasima() {
         baslik: 'Hazırlığı iptal et',
         metin: `${s.title}: hazırlık kaydı kapatılsın mı? Hedefe kopyalanan ayar satırı bırakılır.`,
         onayMetni: 'Hazırlığı kapat',
-        iptalMetni: 'Hazırlığı koru',
+        iptalMetni: 'Hazırlığı koru'
       }))
-    )
+    ) {
       return;
+    }
     try {
       const r = await ssTasimaApi.hazirlikIptal(s.itemId);
-      if (!r.ok) toast.error(r.message || 'Kapatılamadı.');
+      if (!r.ok) {
+        toast.error(r.message || 'Kapatılamadı.');
+      }
       await yukle();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -365,7 +394,9 @@ export default function SelfServisTasima() {
   }
 
   async function topluBaslat() {
-    if (!toplu || to === null) return;
+    if (!toplu || to === null) {
+      return;
+    }
     setTopluCalisiyor(true);
     setTopluSonuc([]);
     topluDur.current = false;
@@ -376,7 +407,7 @@ export default function SelfServisTasima() {
         to,
         topluGerekce,
         setTopluSonuc,
-        () => topluDur.current,
+        () => topluDur.current
       );
     } finally {
       setTopluCalisiyor(false);
@@ -538,7 +569,7 @@ export default function SelfServisTasima() {
                     checked={secili.size > 0 && secili.size === satirlar.length}
                     onChange={(e) =>
                       setSecili(
-                        e.target.checked ? new Set(satirlar.map((s) => s.itemId)) : new Set(),
+                        e.target.checked ? new Set(satirlar.map((s) => s.itemId)) : new Set()
                       )
                     }
                   />
@@ -565,8 +596,11 @@ export default function SelfServisTasima() {
                       onChange={(e) =>
                         setSecili((p) => {
                           const n = new Set(p);
-                          if (e.target.checked) n.add(s.itemId);
-                          else n.delete(s.itemId);
+                          if (e.target.checked) {
+                            n.add(s.itemId);
+                          } else {
+                            n.delete(s.itemId);
+                          }
                           return n;
                         })
                       }

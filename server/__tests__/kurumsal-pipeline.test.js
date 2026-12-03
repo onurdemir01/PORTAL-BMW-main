@@ -20,7 +20,7 @@ const GROOVY = 'deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORTAL.groovy';
 const ORTAMLAR = {
   DVL: { dosya: GROOVY, deployment: 'BMWPORTAL-D' },
   TST: { dosya: 'deploy/jenkins/TST_JAVASCRIPT_GAR_BMW_PORTAL.groovy', deployment: 'BMWPORTAL-T' },
-  PRD: { dosya: 'deploy/jenkins/PRD_JAVASCRIPT_GAR_BMW_PORTAL.groovy', deployment: null },
+  PRD: { dosya: 'deploy/jenkins/PRD_JAVASCRIPT_GAR_BMW_PORTAL.groovy', deployment: null }
 };
 /** Derleme + paket + war + staging bolumu: ortamlar arasinda BIREBIR ayni olmali. */
 const derlemeBolumu = (metin) => {
@@ -50,53 +50,74 @@ function denetle(metin, { dockerNode, nvmrc, betikler, paketKaynak }, deployment
   const g = PROVA.ayristir(metin);
   const araclar = g.araclar || '';
   const node = g.node;
-  if (!NODE_IZINLI.includes(node)) h.push(`Node ${node} kurumsal izin listesinde degil`);
-  if (node !== dockerNode) h.push(`Node ${node} != Dockerfile ${dockerNode}`);
-  if (!node || node.split('.')[0] !== nvmrc)
+  if (!NODE_IZINLI.includes(node)) {
+    h.push(`Node ${node} kurumsal izin listesinde degil`);
+  }
+  if (node !== dockerNode) {
+    h.push(`Node ${node} != Dockerfile ${dockerNode}`);
+  }
+  if (!node || node.split('.')[0] !== nvmrc) {
     h.push(`Node ${node} ana surumu .nvmrc (${nvmrc}) ile ayni degil`);
+  }
   // Kutuphane (generateSuitableLabel) Linux ajanini yalniz npm + YALNIZ nodejs aracinda secer.
-  if ((araclar.match(/\w+:/g) || []).length !== 1)
+  if ((araclar.match(/\w+:/g) || []).length !== 1) {
     h.push(`tools yalniz nodejs olmali (Linux ajani): ${araclar}`);
-  if (/^\s*agent:/m.test(metin))
+  }
+  if (/^\s*agent:/m.test(metin)) {
     h.push('agent elle verilmez: npm isinde kutuphane etiketi kendisi secer');
+  }
 
   const komutlar = g.komutlar || [];
-  if (JSON.stringify(komutlar) !== JSON.stringify(BEKLENEN_KOMUTLAR))
+  if (JSON.stringify(komutlar) !== JSON.stringify(BEKLENEN_KOMUTLAR)) {
     h.push(`komutlar beklenen sirada degil: ${JSON.stringify(komutlar)}`);
+  }
   for (const k of komutlar) {
     const ad = (k.match(/^run ([\w:-]+)/) || [])[1];
-    if (ad && !betikler[ad]) h.push(`package.json'da "${ad}" betigi yok`);
+    if (ad && !betikler[ad]) {
+      h.push(`package.json'da "${ad}" betigi yok`);
+    }
   }
   for (const bayrak of ['--cikti', '--derleme-yok']) {
-    if (!paketKaynak.includes(`'${bayrak}'`))
+    if (!paketKaynak.includes(`'${bayrak}'`)) {
       h.push(`scripts/paket.cjs ${bayrak} bayragini tanimiyor`);
+    }
   }
 
   const sikistir = g.sikistir && [null, g.sikistir.from, g.sikistir.to];
   const staging = (metin.match(/artifactsToCopy:\s*'([^']+)'/) || [])[1] || '';
-  if (!sikistir || sikistir[1] !== PAKET_KOKU)
+  if (!sikistir || sikistir[1] !== PAKET_KOKU) {
     h.push(`compress paket kokunden (${PAKET_KOKU}) yapilmiyor`);
-  if (!sikistir || path.posix.basename(sikistir[2]) !== SI.war)
+  }
+  if (!sikistir || path.posix.basename(sikistir[2]) !== SI.war) {
     h.push(`war adi SI kaydindaki ${SI.war} degil`);
+  }
   if (
     !sikistir ||
     path.posix.dirname(sikistir[2]) !== path.posix.dirname(staging) ||
     !staging.endsWith('.war')
-  )
+  ) {
     h.push(`staging (${staging}) compress ciktisini almiyor`);
+  }
   if (deployment === null) {
-    if (/^\s*deploy:/m.test(metin))
+    if (/^\s*deploy:/m.test(metin)) {
       h.push('PRD isinde deploy olmaz (uretim kurulumu ayri surecle)');
+    }
   } else {
-    if (!new RegExp(`deploymentPlatform:\\s*'${SI.platform}'`).test(metin))
+    if (!new RegExp(`deploymentPlatform:\\s*'${SI.platform}'`).test(metin)) {
       h.push(`deploymentPlatform ${SI.platform} degil`);
-    if (!new RegExp(`configurationName:\\s*'${deployment}'`).test(metin))
+    }
+    if (!new RegExp(`configurationName:\\s*'${deployment}'`).test(metin)) {
       h.push(`configurationName ${deployment} degil`);
+    }
   }
 
   const epostalar = metin.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) || [];
-  if (epostalar.length) h.push(`gercek e-posta adresi public repoda: ${epostalar.join(', ')}`);
-  if (!/to:\s*'EKIP_EPOSTA_ADRESI'/.test(metin)) h.push('e-posta yer tutucusu yok');
+  if (epostalar.length) {
+    h.push(`gercek e-posta adresi public repoda: ${epostalar.join(', ')}`);
+  }
+  if (!/to:\s*'EKIP_EPOSTA_ADRESI'/.test(metin)) {
+    h.push('e-posta yer tutucusu yok');
+  }
   return h;
 }
 
@@ -104,7 +125,7 @@ const BAGLAM = () => ({
   dockerNode: (oku('Dockerfile').match(/^FROM node:([\d.]+)-/m) || [])[1],
   nvmrc: oku('.nvmrc').trim(),
   betikler: JSON.parse(oku('package.json')).scripts,
-  paketKaynak: oku('scripts/paket.cjs'),
+  paketKaynak: oku('scripts/paket.cjs')
 });
 
 test('KJ1 kurumsal is tanimlari repo ve SI kaydi ile uyumlu (Node/ajan, komutlar, war, deployment, e-posta)', () => {
@@ -117,18 +138,18 @@ test('KJ4 TST ve PRD derlemesi DVL ile birebir ayni (yalniz deploy farkli)', () 
   const dvl = derlemeBolumu(oku(GROOVY));
   assert.ok(
     dvl.includes('commands:') && dvl.includes('artifactsToCopy'),
-    'DVL derleme bolumu okunamadi',
+    'DVL derleme bolumu okunamadi'
   );
   assert.ok(dvl.startsWith('    checkout: ['), 'DVL derleme bolumu checkout ile baslamiyor');
   assert.ok(
     dvl.includes(`"${BEKLENEN_KOMUTLAR[1]}"`) && dvl.includes('compress:') && dvl.endsWith(']'),
-    'DVL derleme bolumu eksik okundu',
+    'DVL derleme bolumu eksik okundu'
   );
   // Bekci kor degil: KJ1'in gormedigi bir ayrisma (TST'ye dal eklemek) de farkli bolum uretir.
   const tst = oku(ORTAMLAR.TST.dosya);
   const ayrik = tst.replace(
     "repository: 'GAR_BMW_PORTAL'",
-    "repository: 'GAR_BMW_PORTAL',\n        branch: 'develop'",
+    "repository: 'GAR_BMW_PORTAL',\n        branch: 'develop'"
   );
   assert.notEqual(ayrik, tst, 'ayrisma uygulanamadi');
   assert.notEqual(derlemeBolumu(ayrik), dvl, 'TST ayrismasi yakalanmadi');
@@ -136,7 +157,7 @@ test('KJ4 TST ve PRD derlemesi DVL ile birebir ayni (yalniz deploy farkli)', () 
     assert.equal(
       derlemeBolumu(oku(ORTAMLAR[ortam].dosya)),
       dvl,
-      `${ortam} derlemesi DVL'den ayrismis`,
+      `${ortam} derlemesi DVL'den ayrismis`
     );
   }
 });
@@ -148,12 +169,12 @@ test("KJ2 paket build/ altinda uretilebilir ve kurumsal Sonar onu taramaz; kapsa
   // Kutuphanenin Sonar adimi `**/coverage/lcov.info` arar; kapsam:kurumsal onu oraya koyar.
   assert.match(
     JSON.parse(oku('package.json')).scripts['kapsam:kurumsal'],
-    /kapsam-yayinla\.cjs --kurumsal/,
+    /kapsam-yayinla\.cjs --kurumsal/
   );
   assert.match(oku('scripts/kapsam-yayinla.cjs'), /path\.join\(KOK, 'coverage', 'lcov\.info'\)/);
   assert.match(
     oku('sonar-project.properties'),
-    /^sonar\.javascript\.lcov\.reportPaths=(?:[^,\n]+,)*coverage\/lcov\.info(?:,|$)/m,
+    /^sonar\.javascript\.lcov\.reportPaths=(?:[^,\n]+,)*coverage\/lcov\.info(?:,|$)/m
   );
 });
 
@@ -165,103 +186,103 @@ test('KJ3 bekcinin kendisi kor degil: her bozulma ayri yakalanir', () => {
     [
       'ek arac (Linux ajani kaybolur)',
       asil.replace('tools: [nodejs: "22.23.5"]', 'tools: [nodejs: "22.23.5", jdk: \'OPEN8\']'),
-      /yalniz nodejs/,
+      /yalniz nodejs/
     ],
     [
       'elle ajan',
       asil.replace('    global: [\n', "    global: [\n        agent: 'NODEJS',\n"),
-      /agent elle/,
+      /agent elle/
     ],
     [
       'giris noktasi yok',
       asil.replace(',\n            "run kurumsal:derle"', ''),
-      /beklenen sirada/,
+      /beklenen sirada/
     ],
     [
       'groovy yeni betik cagiriyor (surum kaymasi)',
       // Yalniz komut satiri (12 bosluk girinti); baslik yorumunda da ayni metin geciyor.
       asil.replace(
         '            "run kurumsal:derle"\n',
-        '            "run kurumsal:derle",\n            "run kapsam:kurumsal"\n',
+        '            "run kurumsal:derle",\n            "run kapsam:kurumsal"\n'
       ),
-      /beklenen sirada/,
+      /beklenen sirada/
     ],
     [
       'eski build dizini',
       asil.replace('compress: [from: "build/BMWPORTAL"', 'compress: [from: "build"'),
-      /paket kokunden/,
+      /paket kokunden/
     ],
     [
       'yanlis war adi',
       asil.replace('"BMWPORTAL/BMWPORTAL.war"', '"GAR_BMW_PORTAL/GAR_BMW_PORTAL.war"'),
-      /war adi/,
+      /war adi/
     ],
     [
       'yanlis deployment',
       asil.replace("configurationName: 'BMWPORTAL-D'", "configurationName: 'GAR_BMW_PORTAL'"),
-      /configurationName/,
+      /configurationName/
     ],
     [
       'staging farkli',
       asil.replace("artifactsToCopy: 'BMWPORTAL/*.war'", "artifactsToCopy: 'outdir/*.war'"),
-      /staging/,
+      /staging/
     ],
     [
       'gercek e-posta',
       asil.replace("'EKIP_EPOSTA_ADRESI'", "'ekip@ornek.invalid'"),
-      /gercek e-posta/,
+      /gercek e-posta/
     ],
     [
       'PRD isinde deploy',
       oku(ORTAMLAR.PRD.dosya).replace(
         "        artifactsToCopy: 'BMWPORTAL/*.war'\n    ]\n",
-        "        artifactsToCopy: 'BMWPORTAL/*.war'\n    ],\n    deploy: [\n        deploymentPlatform: 'JAVA',\n        configurationName: 'BMWPORTAL'\n    ]\n",
+        "        artifactsToCopy: 'BMWPORTAL/*.war'\n    ],\n    deploy: [\n        deploymentPlatform: 'JAVA',\n        configurationName: 'BMWPORTAL'\n    ]\n"
       ),
       /PRD isinde deploy/,
-      null,
+      null
     ],
     [
       'TST DVL adiyla',
       oku(ORTAMLAR.TST.dosya).replace(
         "configurationName: 'BMWPORTAL-T'",
-        "configurationName: 'BMWPORTAL-D'",
+        "configurationName: 'BMWPORTAL-D'"
       ),
       /configurationName BMWPORTAL-T/,
-      'BMWPORTAL-T',
-    ],
+      'BMWPORTAL-T'
+    ]
   ];
   for (const [ad, metin, beklenen, deployment = 'BMWPORTAL-D'] of bozuk) {
     assert.ok(
       !Object.values(ORTAMLAR).some((o) => oku(o.dosya) === metin),
-      `${ad}: bozulma uygulanamadi (groovy degismis)`,
+      `${ad}: bozulma uygulanamadi (groovy degismis)`
     );
     const h = denetle(metin, b, deployment);
     assert.ok(
       h.some((x) => beklenen.test(x)),
-      `${ad} yakalanmadi: ${JSON.stringify(h)}`,
+      `${ad} yakalanmadi: ${JSON.stringify(h)}`
     );
   }
   assert.ok(
     denetle(asil, { ...b, betikler: { ...b.betikler, 'kurumsal:derle': undefined } }).some((x) =>
-      /kurumsal:derle/.test(x),
+      /kurumsal:derle/.test(x)
     ),
-    'eksik npm betigi yakalanmadi',
+    'eksik npm betigi yakalanmadi'
   );
   assert.ok(
     denetle(asil, { ...b, dockerNode: '22.99.0' }).some((x) => /Dockerfile/.test(x)),
-    'Dockerfile farki yakalanmadi',
+    'Dockerfile farki yakalanmadi'
   );
 });
 
 test("KJ5 tek giris noktasi: adimlar kodla birlikte, cikti groovy'nin sikistirdigi yerde", () => {
   assert.equal(
     JSON.parse(oku('package.json')).scripts['kurumsal:derle'],
-    'node scripts/kurumsal-derle.cjs',
+    'node scripts/kurumsal-derle.cjs'
   );
   assert.equal(
     GIRIS.CIKTI,
     `${PAKET_KOKU}/PORTAL-BMW-main`,
-    'cikti groovy compress kokunun altinda degil',
+    'cikti groovy compress kokunun altinda degil'
   );
   const ozet = GIRIS.ADIMLAR.map((a) => [path.basename(a.komut), ...a.argumanlar].join(' '));
   assert.deepEqual(ozet, [
@@ -269,7 +290,7 @@ test("KJ5 tek giris noktasi: adimlar kodla birlikte, cikti groovy'nin sikistirdi
     `${path.basename(process.execPath)} scripts/kur.cjs`,
     `${path.basename(process.execPath)} scripts/kapsam-yayinla.cjs --kurumsal`,
     'npm run -s build',
-    `${path.basename(process.execPath)} scripts/paket.cjs --cikti ${GIRIS.CIKTI} --derleme-yok`,
+    `${path.basename(process.execPath)} scripts/paket.cjs --cikti ${GIRIS.CIKTI} --derleme-yok`
   ]);
   for (const a of GIRIS.ADIMLAR.filter((x) => x.komut === process.execPath)) {
     assert.ok(fs.existsSync(path.join(KOK, a.argumanlar[0])), `${a.argumanlar[0]} yok`);
@@ -281,7 +302,7 @@ test('KJ6 calistir(): ilk dusen adimda durur, adimi ve cikis kodunu soyler; heps
   const adimlar = [
     { ad: 'bir', komut: 'a', argumanlar: [] },
     { ad: 'iki', komut: 'b', argumanlar: ['x'] },
-    { ad: 'uc', komut: 'c', argumanlar: [] },
+    { ad: 'uc', komut: 'c', argumanlar: [] }
   ];
   const kos = (sonuclar) => {
     const kosulan = [];
@@ -293,7 +314,7 @@ test('KJ6 calistir(): ilk dusen adimda durur, adimi ve cikis kodunu soyler; heps
         return sonuclar[k];
       },
       yaz: () => {},
-      hata: (m) => mesaj.push(m),
+      hata: (m) => mesaj.push(m)
     });
     return { kod, kosulan, mesaj };
   };
@@ -319,19 +340,19 @@ test('KJ7 prova groovy ayristiricisi: Node, komutlar, sikistirma; eksik ya da ya
   // Yorum satirindaki komut sayilmaz.
   assert.deepEqual(
     PROVA.ayristir('commands: [\n  "install",\n  // "run eski"\n  "run x"\n]').komutlar,
-    ['install', 'run x'],
+    ['install', 'run x']
   );
   assert.deepEqual(PROVA.ayristir('bos'), {
     araclar: undefined,
     node: undefined,
     komutlar: undefined,
-    sikistir: undefined,
+    sikistir: undefined
   });
   const bozuk = [
     [asil.replace('tools: [nodejs: "22.23.5"]', 'tools: []'), /tools nodejs yok/],
     [asil.replace(/commands: \[[\s\S]*?\]/, 'commands: []'), /commands yok/],
     [asil.replace(/compress: \[[^\]]*\]/, ''), /compress yok/],
-    [asil.replace('"install",\n', ''), /ilk komutu install degil: run kurumsal:derle/],
+    [asil.replace('"install",\n', ''), /ilk komutu install degil: run kurumsal:derle/]
   ];
   for (const [metin, beklenen] of bozuk) {
     assert.notEqual(metin, asil, `bozulma uygulanamadi: ${beklenen}`);
@@ -348,7 +369,7 @@ test('KJ7 prova groovy ayristiricisi: Node, komutlar, sikistirma; eksik ya da ya
     assert.equal(
       PROVA.main(['--node-surumu'], { kok: bos, ...g2 }),
       1,
-      'groovy yokken surum yazildi',
+      'groovy yokken surum yazildi'
     );
     assert.match(t.hata.at(-1), /\[prova\] ENOENT/);
   } finally {
@@ -365,18 +386,24 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
     const kos = (komut, args, sec) => {
       kayit.push({ komut: path.basename(komut), args, cwd: sec.cwd, env: sec.env });
       const ad = [path.basename(komut), ...args].join(' ');
-      if (dus && ad.includes(dus)) return { status: 3 };
-      if (args[0] === 'worktree' && args[1] === 'add') fs.mkdirSync(args[3], { recursive: true });
+      if (dus && ad.includes(dus)) {
+        return { status: 3 };
+      }
+      if (args[0] === 'worktree' && args[1] === 'add') {
+        fs.mkdirSync(args[3], { recursive: true });
+      }
       if (ad === 'npm run kurumsal:derle' && !paketYok) {
         const k = path.join(sec.cwd, CIKTI);
         for (const p of PROVA.PAKET_ICERIGI) {
           fs.mkdirSync(path.dirname(path.join(k, p)), { recursive: true });
-          if (p === 'server') fs.mkdirSync(path.join(k, p), { recursive: true });
-          else
+          if (p === 'server') {
+            fs.mkdirSync(path.join(k, p), { recursive: true });
+          } else {
             fs.writeFileSync(
               path.join(k, p),
-              p === 'package.json' && devDep ? '{"devDependencies":{}}' : '{}',
+              p === 'package.json' && devDep ? '{"devDependencies":{}}' : '{}'
             );
+          }
         }
       }
       return { status: 0 };
@@ -392,7 +419,7 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
       yaz: (m) => t.yaz.push(m),
       hata: (m) => t.hata.push(m),
       simdi: () => (n++ === 0 ? 0 : dk * 60000),
-      surum: 'v22.23.5',
+      surum: 'v22.23.5'
     });
     return { kod, ...t };
   };
@@ -412,7 +439,7 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
       'npm install',
       'npm run kurumsal:derle',
       `${nodeAd} -e ${PROVA.MODUL_YUKLE}`,
-      `git worktree remove --force ${agac}`,
+      `git worktree remove --force ${agac}`
     ]);
     assert.equal(s.kayit[0].cwd, KOK);
     assert.equal(s.kayit[4].cwd, path.join(agac, CIKTI), 'moduller paketin icinde yuklenmeli');
@@ -423,12 +450,15 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
     assert.ok(!fs.existsSync(path.dirname(agac)), 'gecici dizin silinmedi');
     assert.match(
       r.yaz.at(-1),
-      /tamam: 3\.0 dk, paket build\/BMWPORTAL\/PORTAL-BMW-main -> BMWPORTAL\/BMWPORTAL\.war/,
+      /tamam: 3\.0 dk, paket build\/BMWPORTAL\/PORTAL-BMW-main -> BMWPORTAL\/BMWPORTAL\.war/
     );
     assert.ok(!r.yaz.some((m) => /UYARI/.test(m)), 'ayni surumde uyari verildi');
   } finally {
-    if (eskiNot === undefined) delete process.env.BUILD_NOTE;
-    else process.env.BUILD_NOTE = eskiNot;
+    if (eskiNot === undefined) {
+      delete process.env.BUILD_NOTE;
+    } else {
+      process.env.BUILD_NOTE = eskiNot;
+    }
   }
 
   // Dusen adimda durur (sonraki adim kosmaz), adimi soyler, agaci yine siler.
@@ -437,7 +467,7 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
     ['--ignore-unmatch', 'kurum agaci (kuruma gitmeyenler silinir)'],
     ['npm install', 'groovy "install"'],
     ['kurumsal:derle', 'groovy "run kurumsal:derle"'],
-    ['server/index.cjs', 'calisma zamani modulleri'],
+    ['server/index.cjs', 'calisma zamani modulleri']
   ];
   for (const [i, [dus, adim]] of dusmeler.entries()) {
     const s = sahte({ dus });
@@ -448,12 +478,12 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
     assert.deepEqual(
       s.kayit.at(-1).args.slice(0, 2),
       ['worktree', 'remove'],
-      `${dus}: agac silinmedi`,
+      `${dus}: agac silinmedi`
     );
   }
   const baslamadi = calis({
     kayit: [],
-    kos: (k, a) => (a[1] === 'add' ? { status: null, error: new Error('ENOENT') } : { status: 0 }),
+    kos: (k, a) => (a[1] === 'add' ? { status: null, error: new Error('ENOENT') } : { status: 0 })
   });
   assert.match(baslamadi.hata[0], /DUSTU: temiz agac \(cikis 1, ENOENT\)/);
 
@@ -471,7 +501,7 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
   // Paket sikistirilan dizinin disindaysa groovy onu war'a koymaz.
   assert.match(
     PROVA.paketDenetle(os.tmpdir(), 'build/BASKA')[0],
-    /sikistirilan dizinin \(build\/BASKA\) altinda degil/,
+    /sikistirilan dizinin \(build\/BASKA\) altinda degil/
   );
   // Surum farki uyarilir ama prova kosar.
   const t = { yaz: [] };
@@ -481,7 +511,7 @@ test('KJ8 prova: komutlar groovy sirasiyla temiz agacta; paket, sure ve dusen ad
     yaz: (m) => t.yaz.push(m),
     hata: () => {},
     simdi: () => 0,
-    surum: 'v20.0.0',
+    surum: 'v20.0.0'
   });
   assert.match(t.yaz[0], /UYARI: Node v20\.0\.0; kurumsal is Node 22\.23\.5/);
   assert.deepEqual(PROVA.ortam({ A: '1', BUILD_NOTE: 'x' }), { A: '1' });

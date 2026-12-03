@@ -55,7 +55,7 @@ const IslemOnayStep: React.FC<Props> = ({
   fetchedAt,
   previewReloadKey = 0,
   onSecim,
-  onConfirm,
+  onConfirm
 }) => {
   // `secim`: formun ŞU ANKİ hâli (eksikse null). `gosterilen`: önizlemesi istenen seçim.
   const [secim, setSecim] = useState<ScaleXIslemSecimi | null>(previous ?? null);
@@ -63,10 +63,12 @@ const IslemOnayStep: React.FC<Props> = ({
 
   const secimMetni = JSON.stringify(secim);
   useEffect(() => {
-    if (secimMetni === 'null') return;
+    if (secimMetni === 'null') {
+      return;
+    }
     const t = setTimeout(
       () => setGosterilen(JSON.parse(secimMetni) as ScaleXIslemSecimi),
-      ONIZLEME_GECIKMESI_MS,
+      ONIZLEME_GECIKMESI_MS
     );
     return () => clearTimeout(t);
   }, [secimMetni]);
@@ -85,7 +87,9 @@ const IslemOnayStep: React.FC<Props> = ({
         previous={previous}
         onChange={(v) => {
           setSecim(v);
-          if (v) onSecim?.(v);
+          if (v) {
+            onSecim?.(v);
+          }
         }}
       />
 

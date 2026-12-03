@@ -14,11 +14,11 @@ const { normalize } = require('../../util/guard-text.cjs');
 const IDX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const EKRAN = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'components', 'server_hub', 'RetirementTab.tsx'),
-  'utf8',
+  'utf8'
 );
 const UC = IDX.slice(
   IDX.indexOf("router.post('/:id/targets/:tid/cikar'"),
-  IDX.indexOf("router.post('/:id/targets/:tid/refresh-status'"),
+  IDX.indexOf("router.post('/:id/targets/:tid/refresh-status'")
 );
 
 test('HC1 yalniz dokunulmamis hedef cikarilir; durdurulmus / is suren / silinen REDDEDILIR', () => {
@@ -32,9 +32,10 @@ test('HC1 yalniz dokunulmamis hedef cikarilir; durdurulmus / is suren / silinen 
     'deleting',
     'deleted',
     'rolling_back',
-    'rollback_failed',
-  ])
+    'rollback_failed'
+  ]) {
     assert.ok(!izinli.includes(yasak), `${yasak} hedef kayittan cikarilabiliyor`);
+  }
   assert.ok(izinli.includes('stop_scheduled'), 'zamanlanmis STOP iptal edilemiyor');
   assert.match(UC, /if \(!CIKARILABILIR\.has\(t\.status\)\)/);
 });
@@ -43,14 +44,14 @@ test("HC2 yazim kosullu (durum degismediyse) ve zamanlama + dondurulmus web list
   assert.match(
     UC,
     /WHERE id = \$2 AND record_id = \$3 AND status = \$4/,
-    'yazim durum kosulsuz - yaris',
+    'yazim durum kosulsuz - yaris'
   );
   assert.match(UC, /scheduled_at = NULL/, 'zamanlanmis STOP iptal edilmiyor');
   assert.match(UC, /web_result_json = NULL/, 'dondurulmus web listesi kaliyor');
   assert.match(
     UC,
     /t\.status === 'failed' && \(t\.webSonuc \|\| \[\]\)\.some\(\(w\) => w\.status === 'ok'\)/,
-    "vhost'u kalkmis yarim STOP hedefi cikarilabiliyor",
+    "vhost'u kalkmis yarim STOP hedefi cikarilabiliyor"
   );
   assert.match(UC, /addEvent\(/, 'olay yazilmiyor');
 });
@@ -60,6 +61,6 @@ test('HC3 yeni kayitta JBoss surumu karisiksa hicbir hedef on secili degil', () 
   assert.match(
     ekran,
     /setSel\(surumler\.size > 1 \? new Set\(\) : new Set\(d\.targets\.map/,
-    'karisik surumde tum hedefler on seciliyor',
+    'karisik surumde tum hedefler on seciliyor'
   );
 });

@@ -29,7 +29,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   MagnifyingGlassIcon,
-  XMarkIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
@@ -47,7 +47,7 @@ import {
   type SpaOzetOrtam,
   type SpaOzetSatir,
   type SpaOzetSinif,
-  type SpaOzetYanit,
+  type SpaOzetYanit
 } from '@/api/nginxConsoleApi';
 import { FiloUyarilari } from './FiloUyarilari';
 import SpaEnvanterOzetSatir from './SpaEnvanterOzetSatir';
@@ -60,7 +60,7 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
   const hamDurum = useMemo(() => Z.durumOku(searchParams), [searchParams]);
   const yaz = useCallback(
     (d: Z.OzetDurum) => setSearchParams((p) => Z.durumYaz(p, d), { replace: true }),
-    [setSearchParams],
+    [setSearchParams]
   );
   const [data, setData] = useState<SpaOzetYanit | null>(null);
   const [hata, setHata] = useState<string | null>(null);
@@ -73,7 +73,9 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
       if (r.ok) {
         setData(r);
         setHata(null);
-      } else setHata(r.message || 'SPA envanter özeti alınamadı.');
+      } else {
+        setHata(r.message || 'SPA envanter özeti alınamadı.');
+      }
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
     } finally {
@@ -87,10 +89,10 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
   const durum = hamDurum;
   const gorunen = useMemo(
     () => (data ? Z.sirala(data.satirlar.filter((s) => Z.satirSuz(s, durum))) : []),
-    [data, durum],
+    [data, durum]
   );
 
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         compact
@@ -101,7 +103,10 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
         testId="ozet-hata"
       />
     );
-  if (!data) return <LoadingLogo compact />;
+  }
+  if (!data) {
+    return <LoadingLogo compact />;
+  }
 
   const basliklar = [
     'Uygulama',
@@ -111,7 +116,7 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
     'Sürüm',
     'OCP ↔ Nginx',
     'Sorunlar',
-    'Trafik',
+    'Trafik'
   ];
   const soruSec = (s: Z.SoruAnahtari) => yaz(Z.soruSec(durum, s));
   const csvGorunen = () => downloadCsv('spa-envanter-ozeti', Z.CSV_BASLIK, Z.csvSatirlari(gorunen));
@@ -120,7 +125,7 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
     const r = await nginxConsoleApi.spaEnvanterOzetSunucular().catch((e: unknown) => ({
       ok: false as const,
       message: e instanceof Error ? e.message : String(e),
-      sunucular: [],
+      sunucular: []
     }));
     if (!r.ok) {
       toast.error(r.message || 'Uygulama × sunucu listesi alınamadı.');
@@ -129,7 +134,7 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
     downloadCsv(
       'spa-envanter-sunucu',
       Z.SUNUCU_CSV_BASLIK,
-      Z.sunucuCsvSatirlari(r.sunucular, new Set(gorunen.map((s) => s.anahtar))),
+      Z.sunucuCsvSatirlari(r.sunucular, new Set(gorunen.map((s) => s.anahtar)))
     );
   };
 
@@ -253,26 +258,40 @@ const KAYNAK_DURUM: Record<string, { metin: string; ton: Z.Ton }> = {
   bayat: { metin: 'bayat', ton: 'warning' },
   kismi: { metin: 'kısmi', ton: 'warning' },
   olculmedi: { metin: 'ölçülmedi', ton: 'neutral' },
-  okunamadi: { metin: 'okunamadı', ton: 'danger' },
+  okunamadi: { metin: 'okunamadı', ton: 'danger' }
 };
 
 function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
   const x = k as Record<string, unknown>;
-  if (k.sebep) return String(k.sebep);
-  if (id === 'kesif') return `${x.taze}/${x.toplam} cluster güncel; son koşu ${x.sonKosu || '—'}`;
-  if (id === 'nd')
+  if (k.sebep) {
+    return String(k.sebep);
+  }
+  if (id === 'kesif') {
+    return `${x.taze}/${x.toplam} cluster güncel; son koşu ${x.sonKosu || '—'}`;
+  }
+  if (id === 'nd') {
     return `${x.olculen ?? '—'}/${x.toplam ?? '—'} uygulama ölçüldü${x.bayat ? `; ${x.bayat} bayat` : ''}${x.kesildi ? '; satır tavanı aşıldı' : ''}`;
-  if (id === 'dokum')
+  }
+  if (id === 'dokum') {
     return `${x.taze}/${x.n} sunucu son ${x.tazeSaat} saatte görüldü${x.duzPaket ? `; düz paket satırı ${x.duzPaket} (sayıma girmez)` : ''}`;
-  if (id === 'dynatrace') return x.scanDate ? `son tarama ${x.scanDate}` : '';
-  if (id === 'rp')
+  }
+  if (id === 'dynatrace') {
+    return x.scanDate ? `son tarama ${x.scanDate}` : '';
+  }
+  if (id === 'rp') {
     return x.configTarih ? `config ${x.configTarih}, trafik ${x.trafikTarih || '—'}` : '';
-  if (id === 'ocp')
+  }
+  if (id === 'ocp') {
     return x.toplam
       ? `${x.olculen ?? '—'}/${x.toplam} PROD uygulamasında etiket okundu${x.bayat ? `; ${x.bayat} bayat` : ''}${x.kesildi ? '; satır tavanı aşıldı' : ''}`
       : 'App Hub filo taramasında PROD satırı yok';
-  if (id === 'routeTrafik') return routeTrafikAyrinti(x);
-  if (id === 'npDizin') return npDizinAyrinti(x);
+  }
+  if (id === 'routeTrafik') {
+    return routeTrafikAyrinti(x);
+  }
+  if (id === 'npDizin') {
+    return npDizinAyrinti(x);
+  }
   if (id === 'routesuz') {
     const k = x.kirilim as {
       cluster: number;
@@ -285,7 +304,7 @@ function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
       k
         ? `cluster tam ${k.cluster}, yalnız route’lu ns ${k.routeNs}, kesildi ${k.kesildi}, ölçülmedi ${k.olculmedi}`
         : '',
-      x.enEski ? `en eski tarama ${x.enEski}` : '',
+      x.enEski ? `en eski tarama ${x.enEski}` : ''
     ]
       .filter(Boolean)
       .join('; ');
@@ -306,7 +325,7 @@ function npDizinAyrinti(x: Record<string, unknown>): string {
       ? `iki listede sunucu: ${(x.celiski as string[]).join(', ')}`
       : '',
     esl.length ? `keşifte karşılığı olmayan kurulum: ${esl.join(', ')}` : '',
-    'yalnız kurum ayarındaki non-PROD sunucular',
+    'yalnız kurum ayarındaki non-PROD sunucular'
   ]
     .filter(Boolean)
     .join('; ');
@@ -321,7 +340,7 @@ function routeTrafikAyrinti(x: Record<string, unknown>): string {
     k ? `PROD cluster ${k.taze}/${k.beklenen} taze, bağlantı ölçülen ${k.baglantiOlculen}` : '',
     k?.eksikGunlu ? `${k.eksikGunlu} cluster’ın 7 günlük penceresinde taranmayan gün var` : '',
     x.kolonYok ? 'conn_total kolonu yok (passthrough ölçülemez)' : '',
-    x.kesildi ? 'satır tavanı aşıldı' : '',
+    x.kesildi ? 'satır tavanı aşıldı' : ''
   ]
     .filter(Boolean)
     .join('; ');
@@ -378,7 +397,7 @@ function VeriSagligi({ data }: { data: SpaOzetYanit }) {
               Non-PROD ölçülemeyen sunucu (bu ortamların yerleşim hükmü “uygun” demez):{' '}
               {vs
                 .npDizin!.taranmayan!.map(
-                  (t) => `${t.host} (${t.ortam.toUpperCase()}, ${Z.npTaramaMetni(t.durum)})`,
+                  (t) => `${t.host} (${t.ortam.toUpperCase()}, ${Z.npTaramaMetni(t.durum)})`
                 )
                 .join(', ')}
               {(vs.npDizin!.taranmayanToplam ?? 0) > vs.npDizin!.taranmayan!.length &&
@@ -391,7 +410,7 @@ function VeriSagligi({ data }: { data: SpaOzetYanit }) {
                 {Z.FILO_ADI[id as keyof typeof Z.FILO_ADI] || id}: ölçülemeyen sunucu{' '}
                 {f.olculemeyen.map((s) => `${s.host} (${s.neden || s.durum})`).join(', ')}
               </li>
-            ) : null,
+            ) : null
           )}
         </ul>
       )}
@@ -406,7 +425,7 @@ function Uyari({ children, tehlike = false }: { children: React.ReactNode; tehli
       style={{
         borderColor: tehlike ? 'var(--status-danger)' : 'var(--status-warning)',
         background: tehlike ? 'var(--status-danger-bg)' : 'var(--status-warning-bg)',
-        color: tehlike ? 'var(--status-danger)' : 'var(--status-warning-text)',
+        color: tehlike ? 'var(--status-danger)' : 'var(--status-warning-text)'
       }}
       role="alert"
     >
@@ -458,7 +477,7 @@ function BantA({
   data,
   durum,
   yaz,
-  sec,
+  sec
 }: {
   data: SpaOzetYanit;
   durum: Z.OzetDurum;
@@ -470,7 +489,9 @@ function BantA({
   const kapsam = data.veriSagligi.kesif.ortamKapsami || {};
   const prod = m?.prod;
   const cumle = (() => {
-    if (!m || !prod) return 'SPA keşfi okunamadı; sınıflama ölçülemedi.';
+    if (!m || !prod) {
+      return 'SPA keşfi okunamadı; sınıflama ölçülemedi.';
+    }
     const spa = prod.internet + prod.intranet + prod.belirsiz;
     return `PROD’da ${fmtNumber(spa)} SPA: ${fmtNumber(prod.internet)} internet, ${fmtNumber(prod.intranet)} intranet, ${fmtNumber(prod.belirsiz)} belirsiz.`;
   })();
@@ -491,7 +512,7 @@ function BantA({
             className="ml-2 px-2 py-0.5 text-xs rounded-full border"
             style={{
               borderColor: durum.soru === 's1' ? 'var(--accent)' : 'var(--border-subtle)',
-              background: durum.soru === 's1' ? 'var(--accent-bg)' : 'transparent',
+              background: durum.soru === 's1' ? 'var(--accent-bg)' : 'transparent'
             }}
             title="Tüm ortamlarda networkDomain ile uzun route'u çelişen ya da sınıfı belirlenemeyen SPA'lar"
           >
@@ -525,7 +546,9 @@ function BantA({
             <tbody>
               {Z.ORTAMLAR.map((o) => {
                 const h = m[o];
-                if (!h) return null;
+                if (!h) {
+                  return null;
+                }
                 const k = kapsam[o];
                 const kapsamDisi = k && k.beklenen === 0;
                 const kismi = k && k.beklenen > 0 && k.taranan < k.beklenen;
@@ -569,7 +592,7 @@ function BantA({
                               onClick={() => hucreSec(o, c)}
                               className={`px-1.5 py-0.5 rounded tabular-nums ${aktif ? 'font-bold' : ''}`}
                               style={{
-                                background: aktif ? 'var(--accent-bg)' : 'transparent',
+                                background: aktif ? 'var(--accent-bg)' : 'transparent'
                               }}
                               data-testid={`ozet-matris-${o}-${c}`}
                             >
@@ -609,7 +632,7 @@ function BantA({
 function RoutesuzKarti({
   data,
   durum,
-  sec,
+  sec
 }: {
   data: SpaOzetYanit;
   durum: Z.OzetDurum;
@@ -630,12 +653,12 @@ function RoutesuzKarti({
       className="ml-2 px-2 py-0.5 text-xs rounded-full border disabled:cursor-default"
       style={{
         borderColor: aktif ? 'var(--accent)' : 'var(--border-subtle)',
-        background: aktif ? 'var(--accent-bg)' : 'transparent',
+        background: aktif ? 'var(--accent-bg)' : 'transparent'
       }}
       title={[
         'Route objesi olmayan, nginx sinyalli iş yükleri (bilgi; sorun sayılmaz)',
         m.title,
-        dog ? `${dog} doğrulanmalı` : '',
+        dog ? `${dog} doğrulanmalı` : ''
       ]
         .filter(Boolean)
         .join(' · ')}
@@ -648,7 +671,7 @@ function RoutesuzKarti({
           color:
             m.ton === 'warning' && data.routesuz?.altSinir
               ? 'var(--status-warning-text)'
-              : undefined,
+              : undefined
         }}
       >
         {m.metin}
@@ -666,7 +689,7 @@ function Kart({
   alt,
   aktif,
   sec,
-  okunamadi,
+  okunamadi
 }: {
   anahtar: Z.SoruAnahtari;
   baslik: string;
@@ -677,9 +700,13 @@ function Kart({
   okunamadi: boolean;
 }) {
   const sayi = (() => {
-    if (okunamadi || !kart) return 'ölçülemedi';
+    if (okunamadi || !kart) {
+      return 'ölçülemedi';
+    }
     // Sorun 0 ama ölçülemeyen var: "0" yazılmaz (ölçülemeyenler sorunsuz kanıtlanmadı).
-    if (!kart.sayi && (kart.olculemedi ?? 0) > 0) return 'ölçülemedi';
+    if (!kart.sayi && (kart.olculemedi ?? 0) > 0) {
+      return 'ölçülemedi';
+    }
     return fmtNumber(kart.sayi ?? 0);
   })();
   const tiklanir = !okunamadi && !!kart;
@@ -689,7 +716,7 @@ function Kart({
       className="rounded-lg border p-3 min-w-0"
       style={{
         borderColor: aktif ? 'var(--accent)' : 'var(--border-subtle)',
-        background: aktif ? 'var(--accent-bg)' : 'var(--bg-surface)',
+        background: aktif ? 'var(--accent-bg)' : 'var(--bg-surface)'
       }}
     >
       <button
@@ -730,7 +757,7 @@ const kir = (o: SpaOzetKartBilgi | undefined, ad: string): number => {
 function BantB({
   data,
   durum,
-  sec,
+  sec
 }: {
   data: SpaOzetYanit;
   durum: Z.OzetDurum;
@@ -747,10 +774,13 @@ function BantB({
         .reduce((t, [, v]) => t + (v || 0), 0)
     : 0;
   const cumle = (() => {
-    if (!ok) return 'Ölçülemedi.';
+    if (!ok) {
+      return 'Ölçülemedi.';
+    }
     const olc = s2?.olculemedi ?? 0;
-    if (prodSpa > 0 && olc >= prodSpa)
+    if (prodSpa > 0 && olc >= prodSpa) {
       return `PROD’da ${fmtNumber(prodSpa)} SPA; deploy durumu ölçülemedi (${fmtNumber(olc)} uygulama).`;
+    }
     return `PROD’da ${fmtNumber(prodSpa)} SPA: beklenen Nginx filosunda tam kurulu ${fmtNumber(kir(s2, 'tam'))}, deploy sorunu olan ${fmtNumber(s2?.sayi ?? 0)}${olc ? `, ölçülemedi ${fmtNumber(olc)}` : ''}.`;
   })();
   const s6olc = (kt?.s6?.olculemedi ?? 0) > 0;
@@ -874,7 +904,7 @@ function BantB({
 function BantC({
   data,
   durum,
-  sec,
+  sec
 }: {
   data: SpaOzetYanit;
   durum: Z.OzetDurum;
@@ -890,13 +920,18 @@ function BantC({
   const olcEk = (k: SpaOzetKartBilgi | undefined) =>
     (k?.olculemedi ?? 0) > 0 ? ` (ölçülemedi ${fmtNumber(k!.olculemedi!)})` : '';
   const npCumle = () => {
-    if (!np45) return '';
-    if (!np45.sayi && (np45.olculemedi ?? 0) > 0)
+    if (!np45) {
+      return '';
+    }
+    if (!np45.sayi && (np45.olculemedi ?? 0) > 0) {
       return ` Non-PROD yanlış Nginx ölçülemedi (${fmtNumber(np45.olculemedi!)} uygulama).`;
+    }
     return ` Non-PROD’da ${fmtNumber(np45.sayi ?? 0)} uygulama yanlış Nginx’te${olcEk(np45)}.`;
   };
   const cumle = (() => {
-    if (!ok) return `Ölçülemedi.${npOk ? npCumle() : ''}`;
+    if (!ok) {
+      return `Ölçülemedi.${npOk ? npCumle() : ''}`;
+    }
     return `PROD’da ${fmtNumber(s45?.sayi ?? 0)} uygulama yanlış filoda${olcEk(s45)}, ${fmtNumber(s8?.sayi ?? 0)} uygulama trafik Nginx’e alınınca 404 riski taşıyor${olcEk(s8)}.${npCumle()}`;
   })();
   // Ortam süzgeci PROD'daysa non-PROD kartı, PROD dışındaysa PROD yerleşim kartı soluk (bilgi olarak kalır).
@@ -913,7 +948,9 @@ function BantC({
   const npOrtamMetni = (o: 'dev' | 'test' | 'qa' | 'edu') => {
     const v = npOrtam[o] ?? 0;
     const olc = npOlcOrtam[o] ?? 0;
-    if (!olc) return `${Z.ORTAM_ADI[o]} ${fmtNumber(v)}`;
+    if (!olc) {
+      return `${Z.ORTAM_ADI[o]} ${fmtNumber(v)}`;
+    }
     const ek = `ölçülemedi ${fmtNumber(olc)}`;
     return v ? `${Z.ORTAM_ADI[o]} ${fmtNumber(v)} (+${ek})` : `${Z.ORTAM_ADI[o]} ? (${ek})`;
   };
@@ -1102,7 +1139,7 @@ function Suzgecler({
   sayi,
   toplam,
   csvGorunen,
-  csvSunucu,
+  csvSunucu
 }: {
   durum: Z.OzetDurum;
   yaz: (d: Z.OzetDurum) => void;
@@ -1115,7 +1152,7 @@ function Suzgecler({
   const sorunDegis = (x: (typeof Z.SORUN_TURLERI)[number]) =>
     yaz({
       ...durum,
-      sorun: durum.sorun.includes(x) ? durum.sorun.filter((y) => y !== x) : [...durum.sorun, x],
+      sorun: durum.sorun.includes(x) ? durum.sorun.filter((y) => y !== x) : [...durum.sorun, x]
     });
   const secimStil = { borderColor: 'var(--border)', background: 'var(--bg-surface)' };
   return (
@@ -1224,7 +1261,7 @@ function Suzgecler({
             className="px-2 py-0.5 rounded-full border"
             style={{
               borderColor: durum.sorun.includes(x) ? 'var(--accent)' : 'var(--border-subtle)',
-              background: durum.sorun.includes(x) ? 'var(--accent-bg)' : 'transparent',
+              background: durum.sorun.includes(x) ? 'var(--accent-bg)' : 'transparent'
             }}
           >
             {Z.SORU_ADI[x]}
@@ -1287,7 +1324,7 @@ function Satir({
   sutun,
   acik,
   onToggle,
-  onOpen,
+  onOpen
 }: {
   s: SpaOzetSatir;
   sutun: number;
@@ -1522,7 +1559,7 @@ function Routesuz({ data }: { data: SpaOzetYanit }) {
 
 function RoutesuzAday({
   r,
-  kesin,
+  kesin
 }: {
   r: NonNullable<SpaOzetYanit['routesuzAday']>;
   kesin: boolean;

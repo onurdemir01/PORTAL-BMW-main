@@ -34,18 +34,24 @@ const ORTAM = {
   SMART_PROXY_URL: undefined,
   SMART_CREATE_TICKET_PATH: undefined,
   SMART_GET_METADATA_PATH: undefined,
-  SMART_CHECK_TICKET_PATH: undefined,
+  SMART_CHECK_TICKET_PATH: undefined
 };
 
 function ortam(t, degerler) {
   for (const [k, v] of Object.entries(degerler)) {
     const eski = process.env[k];
     t.after(() => {
-      if (eski === undefined) delete process.env[k];
-      else process.env[k] = eski;
+      if (eski === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = eski;
+      }
     });
-    if (v === undefined) delete process.env[k];
-    else process.env[k] = v;
+    if (v === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = v;
+    }
   }
 }
 
@@ -59,16 +65,18 @@ function kur(t, yanitlar, env = {}) {
     async request(o) {
       d.istekler.push({ ...o, govde: JSON.parse(o.body) });
       const y = sira.shift();
-      if (y.hata) throw y.hata;
+      if (y.hata) {
+        throw y.hata;
+      }
       const parcalar = Array.isArray(y.govde) ? y.govde : [y.govde ?? ''];
       return {
         statusCode: y.statusCode ?? 200,
-        body: Readable.from(parcalar.map((p) => Buffer.from(p))),
+        body: Readable.from(parcalar.map((p) => Buffer.from(p)))
       };
     },
     async close() {
       d.kapanan++;
-    },
+    }
   };
   const agent = t.mock.method(undici, 'Agent', function SahteAgent() {
     return d;
@@ -88,11 +96,11 @@ test('SI1 createTicket govdesi, kimlik ve donus', async (t) => {
   const r = await createTicket({
     flowKey: 'AKIS-1',
     username: 'ali',
-    metadata: { uygulama: 'odeme', adet: 3, bos: '' },
+    metadata: { uygulama: 'odeme', adet: 3, bos: '' }
   });
   assert.deepEqual(
     { ticketId: r.ticketId, stateInstanceId: r.stateInstanceId },
-    { ticketId: '4711', stateInstanceId: 9 },
+    { ticketId: '4711', stateInstanceId: 9 }
   );
   assert.equal(r.raw.result.wfInstanceId, 4711);
 
@@ -106,7 +114,7 @@ test('SI1 createTicket govdesi, kimlik ve donus', async (t) => {
   assert.deepEqual(istek.headers, {
     authorization: `Basic ${Buffer.from(`portal:${API_PAROLA}`).toString('base64')}`,
     'content-type': 'application/json;charset=UTF-8',
-    'rff-request-token': 'genel-belirtec',
+    'rff-request-token': 'genel-belirtec'
   });
   assert.deepEqual(istek.govde, {
     logonName: 'ali',
@@ -117,15 +125,15 @@ test('SI1 createTicket govdesi, kimlik ve donus', async (t) => {
       metadatas: [
         { key: 'uygulama', value: 'odeme' },
         { key: 'adet', value: '3' },
-        { key: 'bos', value: '' },
-      ],
-    },
+        { key: 'bos', value: '' }
+      ]
+    }
   });
   assert.equal(s.d.kapanan, 1, 'dispatcher kapanmadi');
 
   // Cagri basina domain ve ozel yol; metadata yoksa bos liste; stateInstanceId yoksa null.
   const s2 = kur(t, [tamam({ resultCode: '1000', wfInstanceId: 'X1' })], {
-    SMART_CREATE_TICKET_PATH: '/ozel/ac',
+    SMART_CREATE_TICKET_PATH: '/ozel/ac'
   });
   const r2 = await createTicket({ flowKey: 'A', username: 'veli', domain: 'DIGER' });
   assert.equal(r2.ticketId, 'X1');
@@ -150,26 +158,26 @@ test('SI3 talep reddi ve eksik wfInstanceId 502', async (t) => {
     tamam({ resultCode: 9000, resultMessage: 'Akis bulunamadi' }),
     tamam({ resultCode: 9000 }),
     { govde: '{}' },
-    tamam({ resultCode: 1000 }),
+    tamam({ resultCode: 1000 })
   ]);
   const istek = () => createTicket({ flowKey: 'A', username: 'ali' });
   await assert.rejects(istek(), {
     status: 502,
-    message: 'Smart talebi reddedildi: Akis bulunamadi',
+    message: 'Smart talebi reddedildi: Akis bulunamadi'
   });
   await assert.rejects(istek(), {
     status: 502,
-    message: 'Smart talebi reddedildi: resultCode=9000',
+    message: 'Smart talebi reddedildi: resultCode=9000'
   });
   await assert.rejects(istek(), {
     status: 502,
-    message: 'Smart talebi reddedildi: resultCode=yok',
+    message: 'Smart talebi reddedildi: resultCode=yok'
   });
   await assert.rejects(istek(), (e) => {
     assert.equal(e.status, 502);
     assert.match(
       e.message,
-      /^Smart yanıtında wfInstanceId bulunamadı: \{"result":\{"resultCode":1000\}\}$/,
+      /^Smart yanıtında wfInstanceId bulunamadı: \{"result":\{"resultCode":1000\}\}$/
     );
     return true;
   });
@@ -199,7 +207,7 @@ test('SI5 log metadata degerlerini yazmaz', async (t) => {
   await createTicket({
     flowKey: 'A',
     username: 'ali',
-    metadata: { parola: METADATA_PAROLA, bos: '', sayi: 0 },
+    metadata: { parola: METADATA_PAROLA, bos: '', sayi: 0 }
   });
   const satirlar = s.log.mock.calls.map((c) => c.arguments.join(' '));
   assert.ok(!satirlar.some((l) => l.includes(METADATA_PAROLA)), 'metadata degeri loga dustu');
@@ -207,7 +215,7 @@ test('SI5 log metadata degerlerini yazmaz', async (t) => {
   assert.equal(
     govde,
     '[Smart] createTicket govdesi (flowKey=A, logonName=ali): ' +
-      `[{"key":"parola","value":"<dolu:${METADATA_PAROLA.length}>"},{"key":"bos","value":"<bos>"},{"key":"sayi","value":"<dolu:1>"}]`,
+      `[{"key":"parola","value":"<dolu:${METADATA_PAROLA.length}>"},{"key":"bos","value":"<bos>"},{"key":"sayi","value":"<dolu:1>"}]`
   );
   assert.ok(satirlar.some((l) => l.startsWith('[Smart] createTicket yaniti (flowKey=A):')));
 });
@@ -218,7 +226,7 @@ test('SI6 HTTP 2xx disi 502; bos ve JSON olmayan govde', async (t) => {
     { statusCode: 500, govde: uzun },
     { statusCode: 199, govde: '' },
     { statusCode: 200, govde: '' },
-    { statusCode: 200, govde: 'duz metin' },
+    { statusCode: 200, govde: 'duz metin' }
   ]);
   await assert.rejects(checkTicketStatus(1), (e) => {
     assert.equal(e.status, 502);
@@ -227,14 +235,14 @@ test('SI6 HTTP 2xx disi 502; bos ve JSON olmayan govde', async (t) => {
   });
   await assert.rejects(checkTicketStatus(1), {
     status: 502,
-    message: 'Smart API hata verdi (HTTP 199): ',
+    message: 'Smart API hata verdi (HTTP 199): '
   });
   // Bos govde {} sayilir, JSON olmayan { raw } olur: ikisinde de resultCode yok.
   await assert.rejects(checkTicketStatus(1), {
-    message: 'Smart durum sorgusu başarısız: resultCode=yok',
+    message: 'Smart durum sorgusu başarısız: resultCode=yok'
   });
   await assert.rejects(checkTicketStatus(1), {
-    message: 'Smart durum sorgusu başarısız: resultCode=yok',
+    message: 'Smart durum sorgusu başarısız: resultCode=yok'
   });
   assert.equal(s.d.kapanan, 4);
 });
@@ -249,7 +257,7 @@ test('SI7 baglanti hatasi: tani logu, hata aynen firlatilir, dispatcher kapanir'
   assert.equal(baslik, '[Smart] Baglanti hatasi:');
   assert.equal(
     tani.url,
-    'https://smart.ornek.invalid:8443/smart/internal/requestfulfilment/loadwfinstancestatus/v1',
+    'https://smart.ornek.invalid:8443/smart/internal/requestfulfilment/loadwfinstancestatus/v1'
   );
   assert.equal(tani.nodeVersion, process.version);
   assert.equal(tani.undiciVersion, require('undici/package.json').version);
@@ -290,7 +298,7 @@ test('SI8 proxy ayarliysa ProxyAgent, yoksa Agent; TLS dogrulamasi acik', async 
   assert.ok(connect.ca && connect.ca.length > 0, 'guven deposu verilmedi');
 
   s = kur(t, [tamam({ resultCode: 1000, statusCode: 50 })], {
-    SMART_PROXY_URL: '  http://vekil.ornek.invalid:3128  ',
+    SMART_PROXY_URL: '  http://vekil.ornek.invalid:3128  '
   });
   await checkTicketStatus(1);
   assert.equal(s.agent.mock.callCount(), 0);
@@ -303,8 +311,8 @@ test('SI8 proxy ayarliysa ProxyAgent, yoksa Agent; TLS dogrulamasi acik', async 
     s.log.mock.calls.some(
       (c) =>
         c.arguments[0] ===
-        '[Smart] Proxy uzerinden baglanilacak: http://vekil.ornek.invalid:3128 -> smart.ornek.invalid',
-    ),
+        '[Smart] Proxy uzerinden baglanilacak: http://vekil.ornek.invalid:3128 -> smart.ornek.invalid'
+    )
   );
 });
 
@@ -313,7 +321,7 @@ test('SI9 checkTicketStatus durum eslemesi', async (t) => {
     tamam({ resultCode: 1000, statusCode: 1000, statusName: 'Tamamlandı' }),
     tamam({ resultCode: 1000, statusCode: '2000', statusName: 'İptal Edildi' }),
     tamam({ resultCode: 1000, statusCode: 50 }),
-    tamam({ resultCode: 9000 }),
+    tamam({ resultCode: 9000 })
   ]);
   let r = await checkTicketStatus('4711');
   assert.deepEqual(
@@ -323,8 +331,8 @@ test('SI9 checkTicketStatus durum eslemesi', async (t) => {
       rejected: false,
       stateName: 'Tamamlandı',
       statusCode: '1000',
-      raw: undefined,
-    },
+      raw: undefined
+    }
   );
   assert.deepEqual(s.d.istekler[0].govde, { wfInstanceId: 4711 });
   r = await checkTicketStatus(1);
@@ -334,7 +342,7 @@ test('SI9 checkTicketStatus durum eslemesi', async (t) => {
   assert.deepEqual([r.completed, r.rejected, r.stateName, r.statusCode], [false, false, '', '50']);
   await assert.rejects(checkTicketStatus(1), {
     status: 502,
-    message: 'Smart durum sorgusu başarısız: resultCode=9000',
+    message: 'Smart durum sorgusu başarısız: resultCode=9000'
   });
 
   const s2 = kur(t, [], { SMART_API_PASSWORD: undefined });
@@ -349,7 +357,7 @@ test('SI10 getFlowMetadata', async (t) => {
     tamam({ resultCode: 1000 }),
     tamam({ resultCode: 9000, resultMessage: 'yetki yok' }),
     tamam({ resultCode: 9000 }),
-    { govde: '{}' },
+    { govde: '{}' }
   ]);
   assert.deepEqual(await getFlowMetadata('AKIS'), alanlar);
   assert.deepEqual(s.d.istekler[0].govde, { flowName: 'AKIS' });
@@ -357,19 +365,19 @@ test('SI10 getFlowMetadata', async (t) => {
   assert.deepEqual(await getFlowMetadata('AKIS'), []);
   await assert.rejects(getFlowMetadata('AKIS'), {
     status: 502,
-    message: 'Smart metadata sorgusu başarısız: yetki yok',
+    message: 'Smart metadata sorgusu başarısız: yetki yok'
   });
   await assert.rejects(getFlowMetadata('AKIS'), {
-    message: 'Smart metadata sorgusu başarısız: resultCode=9000',
+    message: 'Smart metadata sorgusu başarısız: resultCode=9000'
   });
   await assert.rejects(getFlowMetadata('AKIS'), {
-    message: 'Smart metadata sorgusu başarısız: resultCode=yok',
+    message: 'Smart metadata sorgusu başarısız: resultCode=yok'
   });
 
   kur(t, [], { SMART_API_URL: undefined });
   await assert.rejects(getFlowMetadata('AKIS'), {
     status: 503,
-    message: 'Smart entegrasyonu yapılandırılmamış.',
+    message: 'Smart entegrasyonu yapılandırılmamış.'
   });
 });
 

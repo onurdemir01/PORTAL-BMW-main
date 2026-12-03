@@ -57,12 +57,16 @@ const JSON_HDR = { 'Content-Type': 'application/json' };
 export const bmwHubApi = {
   async liste(): Promise<{ isler: BmwIs[]; ozet: BmwOzet; bugun: string; tavan: number | null }> {
     const j = await okJson(await fetch(`${BASE}/isler`));
-    if (j.ok === false) throw new Error(j.error || 'İşler okunamadı.');
+    if (j.ok === false) {
+      throw new Error(j.error || 'İşler okunamadı.');
+    }
     return j;
   },
   async detay(id: string): Promise<{ is: BmwIs; notlar: BmwNot[] }> {
     const j = await okJson(await fetch(`${BASE}/isler/${encodeURIComponent(id)}`));
-    if (j.ok === false) throw new Error(j.error || 'İş okunamadı.');
+    if (j.ok === false) {
+      throw new Error(j.error || 'İş okunamadı.');
+    }
     return j;
   },
   async ekle(girdi: BmwIsGirdi): Promise<BmwIs> {
@@ -70,26 +74,30 @@ export const bmwHubApi = {
       await fetch(`${BASE}/isler`, {
         method: 'POST',
         headers: JSON_HDR,
-        body: JSON.stringify(girdi),
-      }),
+        body: JSON.stringify(girdi)
+      })
     );
-    if (j.ok === false) throw new Error(j.error || 'İş kaydedilemedi.');
+    if (j.ok === false) {
+      throw new Error(j.error || 'İş kaydedilemedi.');
+    }
     return j.is;
   },
   async guncelle(
     id: string,
     girdi: BmwIsGirdi,
-    beklenenGuncelleme?: string | null,
+    beklenenGuncelleme?: string | null
   ): Promise<BmwIs> {
     const body = beklenenGuncelleme ? { ...girdi, beklenenGuncelleme } : girdi;
     const j = await okJson(
       await fetch(`${BASE}/isler/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: JSON_HDR,
-        body: JSON.stringify(body),
-      }),
+        body: JSON.stringify(body)
+      })
     );
-    if (j.ok === false) throw new Error(j.error || 'İş güncellenemedi.');
+    if (j.ok === false) {
+      throw new Error(j.error || 'İş güncellenemedi.');
+    }
     return j.is;
   },
   async notEkle(id: string, metin: string): Promise<void> {
@@ -97,26 +105,32 @@ export const bmwHubApi = {
       await fetch(`${BASE}/isler/${encodeURIComponent(id)}/notlar`, {
         method: 'POST',
         headers: JSON_HDR,
-        body: JSON.stringify({ metin }),
-      }),
+        body: JSON.stringify({ metin })
+      })
     );
-    if (j.ok === false) throw new Error(j.error || 'Not kaydedilemedi.');
+    if (j.ok === false) {
+      throw new Error(j.error || 'Not kaydedilemedi.');
+    }
   },
   async sil(id: string): Promise<void> {
     const j = await okJson(
-      await fetch(`${BASE}/isler/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      await fetch(`${BASE}/isler/${encodeURIComponent(id)}`, { method: 'DELETE' })
     );
-    if (j.ok === false) throw new Error(j.error || 'İş silinemedi.');
+    if (j.ok === false) {
+      throw new Error(j.error || 'İş silinemedi.');
+    }
   },
   async toplu(metin: string): Promise<number> {
     const j = await okJson(
       await fetch(`${BASE}/toplu`, {
         method: 'POST',
         headers: JSON_HDR,
-        body: JSON.stringify({ metin }),
-      }),
+        body: JSON.stringify({ metin })
+      })
     );
-    if (j.ok === false) throw new Error(j.error || 'Toplu ekleme yapılamadı.');
+    if (j.ok === false) {
+      throw new Error(j.error || 'Toplu ekleme yapılamadı.');
+    }
     return j.eklenen;
-  },
+  }
 };

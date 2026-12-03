@@ -25,13 +25,17 @@ stub('../../inventory/mssql.cjs', {
   sql: { NVarChar: () => 'nvarchar' },
   query: async (s, p) => {
     sorgular.push({ s: String(s), p });
-    if (dbDustu) throw new Error('DB yok');
-    if (/FROM sys\.columns c WHERE c\.object_id IN/.test(s))
+    if (dbDustu) {
+      throw new Error('DB yok');
+    }
+    if (/FROM sys\.columns c WHERE c\.object_id IN/.test(s)) {
       return { recordset: SH.JVM_AGIR_KOLONLAR.map((name) => ({ tbl: 'Server_Hub_Jvms', name })) };
-    if (/FROM dbo\.Server_Hub_Jvms t/.test(s))
+    }
+    if (/FROM dbo\.Server_Hub_Jvms t/.test(s)) {
       return { recordset: [{ gen: 8, jvm: ' Musteri ', jvm_args: '-Xmx1g' }] };
+    }
     return { recordset: [] };
-  },
+  }
 });
 
 const SH = require('../index.cjs');
@@ -59,7 +63,7 @@ test('JA2 paylasilan sema: sys.columns tekrar okunmaz, sonuc ayni', async () => 
   const jvmSorgulari = sorgular.filter((x) => /FROM dbo\.Server_Hub_Jvms t/.test(x.s));
   assert.deepEqual(
     jvmSorgulari.map((x) => x.p[0].value),
-    ['APPSRV01', 'APPSRV02'],
+    ['APPSRV01', 'APPSRV02']
   );
 });
 

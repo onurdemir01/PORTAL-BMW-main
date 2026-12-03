@@ -26,15 +26,21 @@ const awx = http.createServer((req, res) => {
       res.end(JSON.stringify(g));
     };
     if (req.method === 'POST' && /^\/api\/v2\/job_templates\/\d+\/launch\/$/.test(u.pathname)) {
-      if (AWX.launchHata) return json(400, { detail: 'Envanter yok' });
+      if (AWX.launchHata) {
+        return json(400, { detail: 'Envanter yok' });
+      }
       return json(201, { id: 901, status: 'pending', ignored_fields: {} });
     }
     if (req.method === 'POST' && u.pathname === '/api/v2/schedules/') {
       const extra = { ...(govde.extra_data || {}) };
-      for (const k of AWX.dusur) delete extra[k];
+      for (const k of AWX.dusur) {
+        delete extra[k];
+      }
       return json(201, { id: 55, name: govde.name, extra_data: extra });
     }
-    if (req.method === 'DELETE') return json(204, {});
+    if (req.method === 'DELETE') {
+      return json(204, {});
+    }
     json(404, {});
   });
 });
@@ -47,28 +53,31 @@ function sahte(rel, exports) {
 sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
-    if (s.startsWith('SELECT TOP 1 id FROM scalex_operations'))
+    if (s.startsWith('SELECT TOP 1 id FROM scalex_operations')) {
       return { rows: DB.scalexBagli ? [{ id: 3 }] : [] };
+    }
     if (s.startsWith('INSERT INTO ansible_job_history')) {
       DB.gecmis.push(params);
       return { rows: [], rowCount: 1 };
     }
-    if (/COUNT\(\*\) AS n/.test(s)) return { rows: [{ n: 1 }] };
+    if (/COUNT\(\*\) AS n/.test(s)) {
+      return { rows: [{ n: 1 }] };
+    }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 const denetim = [];
 sahte('audit/index.cjs', {
   auditPortal: (req, olay, ek) =>
     denetim.push({ olay, detay: ek?.detail ? JSON.parse(ek.detail) : ek }),
-  auditLogin: () => {},
+  auditLogin: () => {}
 });
 sahte('auth/users.cjs', {
   getUserIdentity: async (u) => ({
     username: u,
     displayName: 'Ornek Kisi',
-    mail: 'ornek@ornek.invalid',
-  }),
+    mail: 'ornek@ornek.invalid'
+  })
 });
 
 const uclar = {};
@@ -79,9 +88,11 @@ const app = new Proxy(
       k === 'use'
         ? () => {}
         : (yol, ...fn) => {
-            if (typeof yol === 'string') uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
-          },
-  },
+            if (typeof yol === 'string') {
+              uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
+            }
+          }
+  }
 );
 function cagir(uc, id, body) {
   return new Promise((resolve, reject) => {
@@ -93,17 +104,17 @@ function cagir(uc, id, body) {
       },
       json(g) {
         resolve({ status: this.kod, body: g });
-      },
+      }
     };
     Promise.resolve(
       uclar[uc](
         {
           params: { id: String(id) },
           body,
-          session: { user: { username: 'adm1', role: 'Admin' } },
+          session: { user: { username: 'adm1', role: 'Admin' } }
         },
-        res,
-      ),
+        res
+      )
     ).catch(reject);
   });
 }
@@ -128,9 +139,9 @@ const bilet = (ek = {}) => ({
     extraVars: { hedef: 'ORNAPP01' },
     resolvedLaunchOptions: { limit: 'WEB01' },
     username: 'ornekkisi',
-    templateName: 'ScaleX Stop',
+    templateName: 'ScaleX Stop'
   },
-  ...ek,
+  ...ek
 });
 const ocoBilet = (ek = {}) =>
   bilet({
@@ -139,27 +150,29 @@ const ocoBilet = (ek = {}) =>
       extraVars: { hedef: 'ORNAPP01', oco_number: '22500001' },
       ocoRecordId: 12,
       ocoWindowStartIso: '2026-11-01T22:00:00.000Z',
-      ocoWindowEndIso: '2026-11-02T02:00:00.000Z',
+      ocoWindowEndIso: '2026-11-02T02:00:00.000Z'
     },
-    ...ek,
+    ...ek
   });
 const ocoYaniti = (basMs, sonMs) => ({
   payload: {
     GetChangeOrderByWfInstanceIdResult: {
       Result: {
         PlannedStartDate: `/Date(${basMs}+0300)/`,
-        PlannedEndDate: `/Date(${sonMs}+0300)/`,
-      },
-    },
+        PlannedEndDate: `/Date(${sonMs}+0300)/`
+      }
+    }
   },
-  result: { Subject: 'Yeni kesinti' },
+  result: { Subject: 'Yeni kesinti' }
 });
 
 const ENV = ['AWX_1_URL', 'AWX_1_TOKEN'];
 const eskiEnv = {};
 before(async () => {
   await new Promise((r) => awx.listen(0, '127.0.0.1', r));
-  for (const k of ENV) eskiEnv[k] = process.env[k];
+  for (const k of ENV) {
+    eskiEnv[k] = process.env[k];
+  }
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
   process.env.AWX_1_TOKEN = 'test-token';
   require('../runner.cjs').initAnsibleRunner(app);
@@ -175,8 +188,11 @@ after(() => {
   require('../../oco/poller.cjs').stopPoller();
   awx.close();
   for (const k of ENV) {
-    if (eskiEnv[k] === undefined) delete process.env[k];
-    else process.env[k] = eskiEnv[k];
+    if (eskiEnv[k] === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = eskiEnv[k];
+    }
   }
 });
 
@@ -195,7 +211,7 @@ beforeEach((t) => {
   t.mock.method(smartStore, 'claimTimeoutForRetrigger', async (id) => ({
     ...bilet(),
     id,
-    status: 'LAUNCHING',
+    status: 'LAUNCHING'
   }));
   t.mock.method(smartStore, 'markState', async (id, alanlar) => {
     durumlar.push({ id, ...alanlar });
@@ -203,7 +219,7 @@ beforeEach((t) => {
   });
   t.mock.method(smartClient, 'checkTicketStatus', async () => ({
     statusCode: '50',
-    stateName: 'Onay bekliyor',
+    stateName: 'Onay bekliyor'
   }));
   t.mock.method(ocoStore, 'markRetriggered', async () => true);
   t.mock.method(ocoStore, 'createAwxScheduled', async () => ({ id: 31 }));
@@ -227,7 +243,7 @@ test('RT1 retrigger-check: uygunluk, ScaleX baglantisi, Smart durumu, OCO kapsam
     kapsamli: false,
     ocoNumber: null,
     windowStartIso: null,
-    windowEndIso: null,
+    windowEndIso: null
   });
   assert.equal(r.body.notEnAz, 10);
   smartStore.getTicket.mock.mockImplementation(async () => ocoBilet());
@@ -241,7 +257,7 @@ test('RT1 retrigger-check: uygunluk, ScaleX baglantisi, Smart durumu, OCO kapsam
     kapsamli: true,
     ocoNumber: '22500001',
     windowStartIso: '2026-11-01T22:00:00.000Z',
-    windowEndIso: '2026-11-02T02:00:00.000Z',
+    windowEndIso: '2026-11-02T02:00:00.000Z'
   });
   smartStore.getTicket.mock.mockImplementation(async () => {
     throw new Error('DB yok');
@@ -264,7 +280,7 @@ test('RT2 retrigger reddleri denetime RED olarak yazilir, AWX cagrilmaz', async 
   DB.scalexBagli = false;
   t.mock.method(smartClient, 'checkTicketStatus', async () => ({
     statusCode: '2000',
-    stateName: 'Reddedildi',
+    stateName: 'Reddedildi'
   }));
   await red({ note: NOT }, 409, /REDDEDİLMİŞ/);
   t.mock.method(smartClient, 'checkTicketStatus', async () => ({ statusCode: '1000' }));
@@ -279,7 +295,7 @@ test('RT2 retrigger reddleri denetime RED olarak yazilir, AWX cagrilmaz', async 
   await red(
     { note: NOT, mode: 'oco', ocoNumber: '22509999' },
     400,
-    /kapanmış; başka bir OCO girin/,
+    /kapanmış; başka bir OCO girin/
   );
   t.mock.method(ocoClient, 'getChangeOrder', async () => {
     throw Object.assign(new Error('OCO servisi yok'), { status: 503 });
@@ -300,7 +316,7 @@ test('RT3 dogrudan tetik: AWX launch, onay atlama denetimi, OCO kaydi ve bilet L
   const r = await cagir(RETRIGGER, 7, {
     note: NOT,
     mode: 'pencereDisi',
-    outsideWindowConfirm: true,
+    outsideWindowConfirm: true
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.status, 'LAUNCHED');
@@ -367,7 +383,7 @@ test('RT5 AWX hatasi bileti ERROR yapar; bilet yazilamazsa uyariyla basari', asy
   assert.equal(durumlar.at(-1).status, 'ERROR');
   assert.match(
     durumlar.at(-1).errorMessage,
-    /Admin adm1 yeniden tetikledi ama AWX çağrısı başarısız/,
+    /Admin adm1 yeniden tetikledi ama AWX çağrısı başarısız/
   );
   assert.equal(denetim.at(-1).detay.sonuc, 'ERROR');
 

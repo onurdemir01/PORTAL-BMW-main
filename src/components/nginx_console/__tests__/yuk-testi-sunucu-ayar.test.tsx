@@ -20,7 +20,7 @@ import {
   type NlParametreler,
   type NlSinirlar,
   type NlSunucuAyari,
-  type NlVarsayilanlar,
+  type NlVarsayilanlar
 } from '@/api/nginxLoadtestApi';
 import { nedenAcikla } from '../yukTesti/nedenler';
 import {
@@ -33,7 +33,7 @@ import {
   srvDizinGecerli,
   sunucuAyarHatalari,
   sunucuAyarMetni,
-  sunucuAyariSatiri,
+  sunucuAyariSatiri
 } from '../yukTesti/yukTestiOrtak';
 import { yukMetni } from '../yukTesti/BaslatOnayi';
 
@@ -54,17 +54,17 @@ const api = vi.hoisted(() => ({
   ipSinifi: vi.fn(),
   araclar: vi.fn(),
   araclariHazirla: vi.fn(),
-  aracGeriCek: vi.fn(),
+  aracGeriCek: vi.fn()
 }));
 vi.mock('@/api/nginxLoadtestApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/nginxLoadtestApi')>()),
-  nginxLoadtestApi: api,
+  nginxLoadtestApi: api
 }));
 const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
-  warning: vi.fn(),
+  warning: vi.fn()
 }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 
@@ -87,7 +87,7 @@ const SINIR: NlSinirlar = {
   isParcacigiMin: 1,
   maxIsParcacigi: 16,
   serbestTavanRps: 200,
-  serbestMaxBaglanti: 50,
+  serbestMaxBaglanti: 50
 };
 const VARSAYILAN: NlVarsayilanlar = {
   motor: 'k6',
@@ -103,7 +103,7 @@ const VARSAYILAN: NlVarsayilanlar = {
   kip: 'yeni',
   ae: 'br',
   serbest: { hizlar: [50, 100, 200], maxvu: 50 },
-  protokol: 'h1',
+  protokol: 'h1'
 };
 const HEDEFLER = {
   ok: true,
@@ -115,8 +115,8 @@ const HEDEFLER = {
       vhostlar: ['glomo-test.ornekbanka.invalid'],
       vhostVerisi: true,
       uygun: true,
-      neden: null,
-    },
+      neden: null
+    }
   ],
   yukHostlari: [{ host: 'ORNGXT34', env: 'TEST', uygun: true, neden: null }],
   sinirlar: SINIR,
@@ -130,8 +130,8 @@ const HEDEFLER = {
     k6Surum: 'v0.49.0',
     wrkSurum: '4.2.0',
     kod: null,
-    mesaj: null,
-  },
+    mesaj: null
+  }
 };
 const SENARYO = {
   id: 3,
@@ -143,7 +143,7 @@ const SENARYO = {
   sha256: 'b'.repeat(64),
   kaynak: 'har',
   createdBy: 'onur',
-  createdAt: '2026-10-26T10:00:00Z',
+  createdAt: '2026-10-26T10:00:00Z'
 };
 const DIZIN = '/usr/nginx/applications/glomo';
 const SERBEST_SINIF = {
@@ -152,12 +152,16 @@ const SERBEST_SINIF = {
   ip: '10.20.30.40',
   host: null,
   ag: '10.20.30.0/24',
-  digerSahipler: [],
+  digerSahipler: []
 };
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
-  for (const f of Object.values(toast)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
+  for (const f of Object.values(toast)) {
+    f.mockReset();
+  }
   window.localStorage.clear();
   api.kosular.mockResolvedValue({ ok: true, kosular: [], dahaVar: false });
   api.senaryolar.mockResolvedValue({ ok: true, senaryolar: [SENARYO] });
@@ -168,13 +172,13 @@ beforeEach(() => {
     finished: false,
     output: '',
     result: null,
-    kosuDurum: 'RUNNING',
+    kosuDurum: 'RUNNING'
   });
   api.onKontrol.mockResolvedValue({
     ok: false,
     code: 'kilit_dolu',
     message: 'Başka bir yük testi sürüyor.',
-    _httpStatus: 409,
+    _httpStatus: 409
   });
   api.ipSinifi.mockImplementation(async (ip: string) => ({
     ok: true,
@@ -189,7 +193,7 @@ beforeEach(() => {
     uygun: true,
     neden: null,
     kod: null,
-    kaynaklar: [],
+    kaynaklar: []
   }));
 });
 
@@ -198,7 +202,7 @@ async function formAc() {
   fireEvent.click(await screen.findByRole('tab', { name: /Yeni koşu/ }));
   fireEvent.change(await screen.findByLabelText('Senaryo'), { target: { value: '3' } });
   fireEvent.change(screen.getByLabelText('Hedef sunucu (isteğe bağlı)'), {
-    target: { value: 'ORNGXT33' },
+    target: { value: 'ORNGXT33' }
   });
   fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '192.168.251.27' } });
   await screen.findByLabelText(/Sunucuyu koşu öncesi ayarla/);
@@ -224,12 +228,12 @@ describe('Yük Testi sunucu ayarı — form (SRV-1..5)', () => {
     expect('sunucuAyar' in g.parametreler).toBe(false);
 
     fireEvent.change(screen.getByLabelText('Hedef sunucu (isteğe bağlı)'), {
-      target: { value: '' },
+      target: { value: '' }
     });
     api.ipSinifi.mockResolvedValue(SERBEST_SINIF);
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.20.30.40' } });
     await waitFor(() => expect(screen.queryByLabelText(/Sunucuyu koşu öncesi ayarla/)).toBeNull(), {
-      timeout: 3000,
+      timeout: 3000
     });
   });
 
@@ -237,15 +241,15 @@ describe('Yük Testi sunucu ayarı — form (SRV-1..5)', () => {
     await formAc();
     fireEvent.click(kutu());
     fireEvent.change(screen.getByLabelText('Hedef sunucu (isteğe bağlı)'), {
-      target: { value: '' },
+      target: { value: '' }
     });
     api.ipSinifi.mockResolvedValue(SERBEST_SINIF);
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '10.20.30.40' } });
     fireEvent.change(screen.getByLabelText('Host başlığı (vhost)'), {
-      target: { value: 'glomo-test.ornekbanka.invalid' },
+      target: { value: 'glomo-test.ornekbanka.invalid' }
     });
     await waitFor(() => expect(screen.queryByLabelText(/Sunucuyu koşu öncesi ayarla/)).toBeNull(), {
-      timeout: 3000,
+      timeout: 3000
     });
     const g = await onKontrolGovdesi();
     expect('sunucuAyar' in g.parametreler).toBe(false);
@@ -267,12 +271,12 @@ describe('Yük Testi sunucu ayarı — form (SRV-1..5)', () => {
     const g = await onKontrolGovdesi();
     expect(g.parametreler.sunucuAyar).toEqual({ seviye: 11, static: true, dizin: DIZIN });
     expect(screen.getByRole('button', { name: /^Gelişmiş ayarlar/ }).textContent).toContain(
-      'sunucu ayarı: HTTP/2 kapalı · brotli 11 · static',
+      'sunucu ayarı: HTTP/2 kapalı · brotli 11 · static'
     );
 
     // gzip en çok 9 (kullanıcının örneğindeki 10 geçersiz).
     fireEvent.change(screen.getByLabelText('Sıkıştırma (Accept-Encoding)'), {
-      target: { value: 'gzip' },
+      target: { value: 'gzip' }
     });
     expect(screen.getByLabelText('Gzip seviyesi (1–9)')).toBeInTheDocument();
     expect(screen.getByText('Gzip seviyesi 1–9 olmalı.')).toBeInTheDocument();
@@ -282,18 +286,18 @@ describe('Yük Testi sunucu ayarı — form (SRV-1..5)', () => {
     expect((await onKontrolGovdesi(2)).parametreler.sunucuAyar).toEqual({
       seviye: 9,
       static: true,
-      dizin: DIZIN,
+      dizin: DIZIN
     });
 
     // identity: seviye alanı yok, gövdede null.
     fireEvent.change(screen.getByLabelText('Sıkıştırma (Accept-Encoding)'), {
-      target: { value: 'identity' },
+      target: { value: 'identity' }
     });
     expect(screen.queryByLabelText(/seviyesi \(1–/)).toBeNull();
     expect((await onKontrolGovdesi(3)).parametreler.sunucuAyar).toEqual({
       seviye: null,
       static: true,
-      dizin: DIZIN,
+      dizin: DIZIN
     });
   });
 
@@ -327,9 +331,9 @@ describe('Yük Testi sunucu ayarı — form (SRV-1..5)', () => {
         islem: 'on_kontrol',
         durum: 'RUNNING',
         hedefTuru: 'sunucu',
-        parametreler: {},
+        parametreler: {}
       }),
-      adimlar: [],
+      adimlar: []
     });
     await formAc();
     fireEvent.click(kutu());
@@ -356,14 +360,14 @@ describe('Yük Testi sunucu ayarı — form (SRV-1..5)', () => {
     render(<YeniKosu onBasladi={vi.fn()} onSenaryolar={vi.fn()} onKuyrugaEkle={ekle} />);
     fireEvent.change(await screen.findByLabelText('Senaryo'), { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText('Hedef sunucu (isteğe bağlı)'), {
-      target: { value: 'ORNGXT33' },
+      target: { value: 'ORNGXT33' }
     });
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: '192.168.251.27' } });
     fireEvent.click(await screen.findByLabelText(/Sunucuyu koşu öncesi ayarla/));
     fireEvent.change(seviye(), { target: { value: '6' } });
     fireEvent.change(dizin(), { target: { value: DIZIN } });
     fireEvent.change(screen.getByLabelText('Kuyruk etiketi (zorunlu)'), {
-      target: { value: 'A1' },
+      target: { value: 'A1' }
     });
     const ekleDugmesi = () => screen.getByRole('button', { name: /Kuyruğa ekle/ });
     await waitFor(() => expect(ekleDugmesi()).toBeEnabled(), { timeout: 3000 });
@@ -372,7 +376,7 @@ describe('Yük Testi sunucu ayarı — form (SRV-1..5)', () => {
     expect(kapali.ozet).toContain('sunucu ayarı: HTTP/2 kapalı · brotli 6');
     fireEvent.click(screen.getByLabelText(/static \(önceden sıkıştırılmış dosya\)/));
     fireEvent.change(screen.getByLabelText('Kuyruk etiketi (zorunlu)'), {
-      target: { value: 'A2' },
+      target: { value: 'A2' }
     });
     await waitFor(() => expect(ekleDugmesi()).toBeEnabled());
     fireEvent.click(ekleDugmesi());
@@ -394,7 +398,7 @@ const P: NlParametreler = {
   kip: 'ka',
   ae: 'br',
   protokol: 'h2',
-  sunucuAyar: { seviye: 6, static: true, dizin: DIZIN },
+  sunucuAyar: { seviye: 6, static: true, dizin: DIZIN }
 };
 function ayrinti(sunucuAyari?: NlSunucuAyari | null) {
   return {
@@ -419,7 +423,7 @@ function ayrinti(sunucuAyari?: NlSunucuAyari | null) {
     motor: 'k6',
     protokol: 'h2',
     parametreler: P,
-    sunucuAyari,
+    sunucuAyari
   } as unknown as NlKosuAyrinti;
 }
 const AYAR: NlSunucuAyari = {
@@ -434,9 +438,9 @@ const AYAR: NlSunucuAyari = {
     gzUretilen: 0,
     brUretilen: 100,
     atlanan: 20,
-    uyarilar: [],
+    uyarilar: []
   },
-  geriAlma: { durum: 'ok', metin: null },
+  geriAlma: { durum: 'ok', metin: null }
 };
 
 describe('Yük Testi sunucu ayarı — ayrıntı (SRV-6)', () => {
@@ -447,7 +451,7 @@ describe('Yük Testi sunucu ayarı — ayrıntı (SRV-6)', () => {
   it('SRV-6 satır metni, ok iken uyarı yok', async () => {
     await ac(AYAR);
     expect((await screen.findByText('Sunucu ayarı')).nextElementSibling?.textContent).toBe(
-      'HTTP/2 açık · brotli 6 · static · 120 .br',
+      'HTTP/2 açık · brotli 6 · static · 120 .br'
     );
     expect(screen.queryByText(/Sunucu ayarı geri alın/)).toBeNull();
     const { container } = render(<SunucuAyarUyarilari ayar={AYAR} />);
@@ -463,7 +467,7 @@ describe('Yük Testi sunucu ayarı — ayrıntı (SRV-6)', () => {
     await ac({
       ...AYAR,
       geriAlma: { durum: 'uyari', metin: null },
-      kanit: { ...AYAR.kanit!, uyarilar: ['baska dosyada gzip_comp_level var'] },
+      kanit: { ...AYAR.kanit!, uyarilar: ['baska dosyada gzip_comp_level var'] }
     });
     expect(await screen.findByText('Sunucu ayarı geri alınırken uyarı')).toBeInTheDocument();
     expect(screen.getByText(/başkası tarafından değiştirilmiş/)).toBeInTheDocument();
@@ -481,14 +485,14 @@ describe('Yük Testi sunucu ayarı — geri alma düğmesi (SRV-8)', () => {
     api.kosu.mockResolvedValue({
       ok: true,
       kosu: kosuNormalle({ ...ayrinti(a), ...ek }),
-      adimlar: [],
+      adimlar: []
     });
     return render(<KosuAyrinti kosuId={7} isAdmin onGeri={vi.fn()} />);
   };
   const HATA: NlSunucuAyari = {
     ...AYAR,
     kanit: null,
-    geriAlma: { durum: 'hata', metin: 'Geri alma sonucu yok' },
+    geriAlma: { durum: 'hata', metin: 'Geri alma sonucu yok' }
   };
   const dugme = () => screen.queryByRole('button', { name: 'Sunucu ayarını geri al' });
   it('SRV-8 DONE koşuda hata: düğme, onay penceresi, durdurma işi', async () => {
@@ -497,13 +501,13 @@ describe('Yük Testi sunucu ayarı — geri alma düğmesi (SRV-8)', () => {
       iptal: { alreadyTerminal: true },
       iptalHatasi: null,
       durdurIsi: { jobId: 901, awxServerId: 3 },
-      durdurHatasi: null,
+      durdurHatasi: null
     });
     await ac(HATA);
     await screen.findByText('Geri alma sonucu yok');
     fireEvent.click(dugme() as HTMLElement);
     expect(
-      await screen.findByText(/başka bir koşunun yedeği varsa ona dokunulmaz/),
+      await screen.findByText(/başka bir koşunun yedeği varsa ona dokunulmaz/)
     ).toBeInTheDocument();
     const dugmeler = screen.getAllByRole('button', { name: 'Sunucu ayarını geri al' });
     fireEvent.click(dugmeler[dugmeler.length - 1]);
@@ -517,7 +521,7 @@ describe('Yük Testi sunucu ayarı — geri alma düğmesi (SRV-8)', () => {
       iptal: { alreadyTerminal: true },
       iptalHatasi: null,
       durdurIsi: null,
-      durdurHatasi: 'AWX yok',
+      durdurHatasi: 'AWX yok'
     });
     await ac(HATA, { islem: 'on_kontrol', durum: 'FAILED', gecerlilik: null, adim: null });
     await screen.findByText('Geri alma sonucu yok');
@@ -542,7 +546,7 @@ describe('Yük Testi sunucu ayarı — geri alma düğmesi (SRV-8)', () => {
     expect(dugme()).toBeNull();
     await ac(null, { durum: 'CANCELED' });
     expect(
-      await screen.findByRole('button', { name: 'Kalan süreçleri durdur' }),
+      await screen.findByRole('button', { name: 'Kalan süreçleri durdur' })
     ).toBeInTheDocument();
   });
   it('SRV-8d yönetici değilse düğme yok, uyarı görünür', async () => {
@@ -565,12 +569,12 @@ describe('Yük Testi sunucu ayarı — ön kontrol ekranı (SRV-10)', () => {
         ...AYAR,
         kanit: null,
         geriAlma: { durum: 'hata', metin: 'nginx -t düştü' },
-        uyarilar: ['vhost.conf icinde gzip_comp_level var; seviye ayari etkisiz olabilir'],
+        uyarilar: ['vhost.conf icinde gzip_comp_level var; seviye ayari etkisiz olabilir']
       }),
       id: 9,
       islem: 'on_kontrol',
       adim: null,
-      gecerlilik: null,
+      gecerlilik: null
     };
     api.kosu.mockResolvedValue({ ok: true, kosu: kosuNormalle(satir), adimlar: [] });
     await onKontrolGovdesi();
@@ -583,23 +587,24 @@ describe('Yük Testi sunucu ayarı — saf kurallar (SRV-7)', () => {
   it('SRV-9 Durdur açık mı, bütçe tavanı', () => {
     const g = (durum: 'ok' | 'uyari' | 'hata' | 'bekliyor') => ({
       ...AYAR,
-      geriAlma: { durum, metin: null },
+      geriAlma: { durum, metin: null }
     });
     expect(kalanSurecDurdurulabilir({ islem: 'kosu', durum: 'CANCELED' })).toBe(true);
     expect(kalanSurecDurdurulabilir({ islem: 'kosu', durum: 'FAILED' })).toBe(false);
     expect(kalanSurecDurdurulabilir({ islem: 'on_kontrol', durum: 'CANCELED' })).toBe(false);
     expect(kalanSurecDurdurulabilir({ islem: 'kosu', durum: 'DONE', sunucuAyari: g('hata') })).toBe(
-      true,
+      true
     );
     expect(
-      kalanSurecDurdurulabilir({ islem: 'on_kontrol', durum: 'CANCELED', sunucuAyari: g('hata') }),
+      kalanSurecDurdurulabilir({ islem: 'on_kontrol', durum: 'CANCELED', sunucuAyari: g('hata') })
     ).toBe(true);
-    for (const d of ['ok', 'uyari', 'bekliyor'] as const)
+    for (const d of ['ok', 'uyari', 'bekliyor'] as const) {
       expect(kalanSurecDurdurulabilir({ islem: 'kosu', durum: 'DONE', sunucuAyari: g(d) })).toBe(
-        false,
+        false
       );
+    }
     expect(kalanSurecDurdurulabilir({ islem: 'kosu', durum: 'DONE', sunucuAyari: null })).toBe(
-      false,
+      false
     );
     expect(butceTavani({ maxButceSn: 2700 }, false)).toBe(2700);
     expect(butceTavani({ maxButceSn: 2700 }, true)).toBe(1800);
@@ -612,29 +617,29 @@ describe('Yük Testi sunucu ayarı — saf kurallar (SRV-7)', () => {
       sure: 300,
       bosluk: 30,
       bosta: 60,
-      maxvu: 150,
+      maxvu: 150
     };
     expect(parametreHatalari(uzun, { ...SINIR, maxHiz: 5000 }).butce).toMatch(
-      /üst sınır 30 dk \(sunucu ayarlı koşu\)/,
+      /üst sınır 30 dk \(sunucu ayarlı koşu\)/
     );
     expect(
-      parametreHatalari({ ...uzun, sunucuAyar: null }, { ...SINIR, maxHiz: 5000 }).butce,
+      parametreHatalari({ ...uzun, sunucuAyar: null }, { ...SINIR, maxHiz: 5000 }).butce
     ).toBeUndefined();
   });
   it('SRV-7 metinler, neden cümlesi, onay satırı', () => {
     expect(sunucuAyarMetni({ http2: false, ae: 'gzip', seviye: 9, static: false })).toBe(
-      'HTTP/2 kapalı · gzip 9',
+      'HTTP/2 kapalı · gzip 9'
     );
     expect(sunucuAyarMetni({ http2: true, ae: 'identity', seviye: null, static: true }, 7)).toBe(
-      'HTTP/2 açık · sıkıştırmasız · static · 7 .gz',
+      'HTTP/2 açık · sıkıştırmasız · static · 7 .gz'
     );
     expect(sunucuAyariSatiri({ ...AYAR, kanit: null })).toBe('HTTP/2 açık · brotli 6 · static');
     expect(
       sunucuAyariSatiri({
         ...AYAR,
         ae: 'gzip',
-        kanit: { ...AYAR.kanit!, gzUretilen: 5, atlanan: 1 },
-      }),
+        kanit: { ...AYAR.kanit!, gzUretilen: 5, atlanan: 1 }
+      })
     ).toBe('HTTP/2 açık · gzip 6 · static · 6 .gz');
     expect(sunucuAyariSatiri({ ...AYAR, static: false })).toBe('HTTP/2 açık · brotli 6');
     expect(parametreSunucuAyari({ ...P, sunucuAyar: null })).toBe('');
@@ -645,7 +650,7 @@ describe('Yük Testi sunucu ayarı — saf kurallar (SRV-7)', () => {
     expect(yukMetni({ ...P, sunucuAyar: null })).not.toContain('sunucu ayarı');
     expect(nedenAcikla('sunucu_ayari_kanitsiz(yok)')).toMatchObject({
       ton: 'hata',
-      kod: 'sunucu_ayari_kanitsiz(yok)',
+      kod: 'sunucu_ayari_kanitsiz(yok)'
     });
     expect(nedenAcikla('sunucu_ayari_kanitsiz(yok)').cumle).toMatch(/hazırlık kanıtı yok/);
     expect(nedenAcikla('sunucu_ayari_kanitsiz(http2,seviye)').cumle).toContain('(http2, seviye)');
@@ -668,9 +673,10 @@ describe('Yük Testi sunucu ayarı — saf kurallar (SRV-7)', () => {
           '/usr/nginx/applications/a/../b',
           '/usr/nginx/applications/a..b',
           '/etc/nginx',
-          '/usr/nginx/applications/a b',
-        ])
+          '/usr/nginx/applications/a b'
+        ]) {
           durumlar.push([ae, sv, d]);
+        }
       }
     }
     for (const [ae, sv, d] of durumlar) {
@@ -678,7 +684,7 @@ describe('Yük Testi sunucu ayarı — saf kurallar (SRV-7)', () => {
       // identity'de form seviyeyi gondermez (alan gizli).
       const sunucu = dg.parametreler(
         { ae, sunucuAyar: { seviye: ae === 'identity' ? null : sv, dizin: d } },
-        { sni: false },
+        { sni: false }
       ).ok;
       expect([ae, sv, d, form]).toEqual([ae, sv, d, sunucu]);
     }

@@ -10,7 +10,7 @@ import { render } from '@/test/test-utils';
 const m = vi.hoisted(() => ({ uygulamalar: vi.fn(), warlar: vi.fn(), degerler: vi.fn() }));
 vi.mock('@/api/earEnvanterApi', async (orig) => ({
   ...(await orig<typeof import('@/api/earEnvanterApi')>()),
-  earApi: m,
+  earApi: m
 }));
 
 import { UygulamalarGorunum, WarlarGorunum } from '@/components/server_hub/EarEnvanterGorunumler';
@@ -53,7 +53,7 @@ const UYGULAMA = {
   struts: null,
   eslenik_ortam_ici: 'AYNI',
   eslenik_ortamlar_arasi: 'FARKLI_KUTUPHANE',
-  eslenik_nesil: 'EKSIK_TARAMA',
+  eslenik_nesil: 'EKSIK_TARAMA'
 };
 const WAR = {
   kosu_id: 7,
@@ -86,7 +86,7 @@ const WAR = {
   thymeleaf: null,
   struts: '2.5.33',
   servlet: '4.0',
-  kutuphane_sayisi: 30,
+  kutuphane_sayisi: 30
 };
 
 beforeEach(() => {
@@ -100,7 +100,11 @@ function hepsiniAc(): number {
   fireEvent.click(screen.getByRole('button', { name: /Kolonlar \(/ }));
   const secici = screen.getByLabelText('Kolon seçimi');
   const kutular = within(secici).getAllByRole('checkbox') as HTMLInputElement[];
-  for (const k of kutular) if (!k.checked) fireEvent.click(k);
+  for (const k of kutular) {
+    if (!k.checked) {
+      fireEvent.click(k);
+    }
+  }
   expect(kutular.every((k) => k.checked)).toBe(true);
   fireEvent.keyDown(document, { key: 'Escape' });
   return kutular.length;
@@ -154,7 +158,7 @@ describe('Uygulama Envanteri: bütün kolonlar', () => {
       'odeme-web.war + odeme-api.war',
       'aynı',
       'kütüphane farklı',
-      'karşılaştırılamadı',
+      'karşılaştırılamadı'
     ]);
   });
 
@@ -164,7 +168,7 @@ describe('Uygulama Envanteri: bütün kolonlar', () => {
     expect(await screen.findByText('odeme-web.war')).toBeTruthy();
     const n = hepsiniAc();
     expect(
-      within(screen.getByRole('table')).getAllByRole('columnheader').length,
+      within(screen.getByRole('table')).getAllByRole('columnheader').length
     ).toBeGreaterThanOrEqual(n);
     expect(hucreler('odeme-web.war').slice(1)).toEqual([
       'APPSRV01',
@@ -193,7 +197,7 @@ describe('Uygulama Envanteri: bütün kolonlar', () => {
       'evet', // web.xml var
       'web.xml + web-prod.xml',
       '—', // jboss-web.xml olculmedi
-      'evet', // jboss-deployment-structure var
+      'evet' // jboss-deployment-structure var
     ]);
   });
 });

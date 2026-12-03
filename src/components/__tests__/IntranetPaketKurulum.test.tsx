@@ -19,13 +19,13 @@ import { zamanlayiciKuruluncaIlerlet } from '@/test/zamanlayici';
 import { AuthContext } from '@/contexts/AuthContext';
 import IntranetPaketKurulum, {
   PAKET_EN_COK,
-  PAKET_YOKLAMA_MS,
+  PAKET_YOKLAMA_MS
 } from '@/components/IntranetPaketKurulum';
 import type { PaketAday, PaketIsYanit, PaketSonuc } from '@/api/arkSpaApi';
 
 const api = vi.hoisted(() => ({ adaylar: vi.fn(), kur: vi.fn(), is: vi.fn() }));
 vi.mock('@/api/arkSpaApi', () => ({
-  arkSpaApi: { paketAdaylari: api.adaylar, paketKur: api.kur, paketIs: api.is },
+  arkSpaApi: { paketAdaylari: api.adaylar, paketKur: api.kur, paketIs: api.is }
 }));
 
 const A = (application: string, o: Partial<PaketAday> = {}): PaketAday => ({
@@ -42,7 +42,7 @@ const A = (application: string, o: Partial<PaketAday> = {}): PaketAday => ({
   uyarilar: [],
   kurulabilir: true,
   sonDeneme: null,
-  ...o,
+  ...o
 });
 
 const yanit = (adaylar: PaketAday[]) => ({
@@ -50,7 +50,7 @@ const yanit = (adaylar: PaketAday[]) => ({
   hesaplandi: new Date().toISOString(),
   dizinTarihi: '2026-11-22',
   ozet: { toplam: adaylar.length, kurulabilir: adaylar.filter((a) => a.kurulabilir).length },
-  adaylar,
+  adaylar
 });
 
 const SONUC_PLAN: PaketSonuc = {
@@ -64,10 +64,10 @@ const SONUC_PLAN: PaketSonuc = {
       version: '0.0.32-391-prod',
       hosts: [
         { host: 'NGINXP01', status: 'PLAN_OK', step: 'check', message: 'hazir' },
-        { host: 'NGINXP02', status: 'FAIL', step: 'check', message: 'paket bulunamadi (404)' },
-      ],
-    },
-  ],
+        { host: 'NGINXP02', status: 'FAIL', step: 'check', message: 'paket bulunamadi (404)' }
+      ]
+    }
+  ]
 };
 
 const KALEM = {
@@ -76,7 +76,7 @@ const KALEM = {
   application: 'kart-app-v0',
   version: '0.0.32-391-prod',
   cluster: 'orocpp1',
-  hosts: ['NGINXP01', 'NGINXP02'],
+  hosts: ['NGINXP01', 'NGINXP02']
 };
 
 function cizAdmin(ui: ReactElement, role = 'Admin') {
@@ -96,7 +96,9 @@ const kutu = (app: string) => {
 async function planlaVeBitir(isYanitlari: PaketIsYanit[]) {
   api.adaylar.mockResolvedValue(yanit([A('kart-app-v0')]));
   api.kur.mockResolvedValue({ ok: true, serverId: 1, jobId: 777, mod: 'plan', items: [KALEM] });
-  for (const r of isYanitlari) api.is.mockResolvedValueOnce(r);
+  for (const r of isYanitlari) {
+    api.is.mockResolvedValueOnce(r);
+  }
   cizAdmin(<IntranetPaketKurulum />);
   fireEvent.click(await screen.findByRole('checkbox', { name: /^kart-app-v0 / }));
   fireEvent.click(screen.getByRole('button', { name: 'Seçilenleri planla' }));
@@ -133,10 +135,10 @@ describe('IntranetPaketKurulum', () => {
           surum: null,
           uyarilar: [
             { kod: 'surum-farkli', metin: 'PROD cluster’larında farklı sürümler', engel: true },
-            { kod: 'bayat', metin: 'okuma 7 saat önce', engel: false },
-          ],
-        }),
-      ]),
+            { kod: 'bayat', metin: 'okuma 7 saat önce', engel: false }
+          ]
+        })
+      ])
     );
     cizAdmin(<IntranetPaketKurulum />);
     await screen.findByText('kart-ui-v0');
@@ -168,13 +170,13 @@ describe('IntranetPaketKurulum', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await planlaVeBitir([
       { ok: true, status: 'running', finished: false },
-      { ok: true, status: 'successful', finished: true, sonuc: SONUC_PLAN },
+      { ok: true, status: 'successful', finished: true, sonuc: SONUC_PLAN }
     ]);
     await waitFor(() =>
       expect(api.kur).toHaveBeenCalledWith({
         secim: [{ namespace: 'kart-prod', application: 'kart-app-v0' }],
-        apply: false,
-      }),
+        apply: false
+      })
     );
     expect(await screen.findByText(/İş #777 \(plan\): running/)).toBeInTheDocument();
     expect(api.is).toHaveBeenCalledWith(1, 777);
@@ -208,7 +210,7 @@ describe('IntranetPaketKurulum', () => {
       serverId: 1,
       jobId: 778,
       mod: 'apply',
-      items: [KALEM],
+      items: [KALEM]
     });
     api.is.mockResolvedValueOnce({
       ok: true,
@@ -220,10 +222,10 @@ describe('IntranetPaketKurulum', () => {
         items: [
           {
             ...SONUC_PLAN.items[0],
-            hosts: [{ host: 'NGINXP01', status: 'OK', step: 'cleanup', message: 'kuruldu' }],
-          },
-        ],
-      },
+            hosts: [{ host: 'NGINXP01', status: 'OK', step: 'cleanup', message: 'kuruldu' }]
+          }
+        ]
+      }
     });
     fireEvent.click(onay);
     await waitFor(() => expect(api.kur).toHaveBeenCalledTimes(2));
@@ -231,7 +233,7 @@ describe('IntranetPaketKurulum', () => {
       secim: [{ namespace: 'kart-prod', application: 'kart-app-v0' }],
       apply: true,
       onayMetni: 'PROD',
-      plan: { serverId: 1, jobId: 777 },
+      plan: { serverId: 1, jobId: 777 }
     });
     expect(await screen.findByText(/sonraki dizin taramasında/)).toBeInTheDocument();
     expect(api.is).toHaveBeenLastCalledWith(1, 778);
@@ -245,7 +247,7 @@ describe('IntranetPaketKurulum', () => {
       serverId: 1,
       jobId: 777,
       mod: 'plan',
-      items: [KALEM, ikinci],
+      items: [KALEM, ikinci]
     });
     api.is.mockResolvedValueOnce({
       ok: true,
@@ -259,10 +261,10 @@ describe('IntranetPaketKurulum', () => {
             ...SONUC_PLAN.items[0],
             id: ikinci.id,
             application: ikinci.application,
-            hosts: [{ host: 'NGINXP01', status: 'SKIP', step: 'check', message: 'zaten kurulu' }],
-          },
-        ],
-      },
+            hosts: [{ host: 'NGINXP01', status: 'SKIP', step: 'check', message: 'zaten kurulu' }]
+          }
+        ]
+      }
     });
     cizAdmin(<IntranetPaketKurulum />);
     fireEvent.click(await screen.findByRole('checkbox', { name: /^kart-app-v0 / }));
@@ -284,7 +286,7 @@ describe('IntranetPaketKurulum', () => {
       secim: [{ namespace: 'kart-prod', application: 'kart-app-v0' }],
       apply: true,
       onayMetni: 'PROD',
-      plan: { serverId: 1, jobId: 777 },
+      plan: { serverId: 1, jobId: 777 }
     });
   });
 
@@ -296,10 +298,10 @@ describe('IntranetPaketKurulum', () => {
           kurulabilir: false,
           uyarilar: [
             { kod: 'etiketsiz', metin: 'c1: digest', engel: true },
-            { kod: 'etiketsiz', metin: 'c2: digest', engel: true },
-          ],
-        }),
-      ]),
+            { kod: 'etiketsiz', metin: 'c2: digest', engel: true }
+          ]
+        })
+      ])
     );
     cizAdmin(<IntranetPaketKurulum />);
     expect(await screen.findByText('c1: digest')).toBeInTheDocument();
@@ -324,11 +326,11 @@ describe('IntranetPaketKurulum', () => {
               host: 'NGINXP03',
               status: 'FAIL',
               step: 'config',
-              message: "application.json /config'ten alinamadi (1. adres: HTML dondu (JSON degil))",
-            },
-          ],
-        },
-      ],
+              message: "application.json /config'ten alinamadi (1. adres: HTML dondu (JSON degil))"
+            }
+          ]
+        }
+      ]
     };
     await planlaVeBitir([{ ok: true, status: 'successful', finished: true, sonuc }]);
     const tablo = await screen.findByRole('table', { name: 'Kurulum sonucu' });
@@ -348,13 +350,13 @@ describe('IntranetPaketKurulum', () => {
       yanit([
         A('kart-bayat-v0', {
           kurulabilir: false,
-          uyarilar: [{ kod: 'bayat', metin: 'Son PROD okuması 3 saatten eski', engel: true }],
+          uyarilar: [{ kod: 'bayat', metin: 'Son PROD okuması 3 saatten eski', engel: true }]
         }),
         A('kart-rotasiz-v0', {
           kurulabilir: false,
-          uyarilar: [{ kod: 'config-adresi-yok', metin: 'route adresi yok', engel: true }],
-        }),
-      ]),
+          uyarilar: [{ kod: 'config-adresi-yok', metin: 'route adresi yok', engel: true }]
+        })
+      ])
     );
     cizAdmin(<IntranetPaketKurulum />);
     await screen.findByText('kart-bayat-v0');
@@ -371,7 +373,7 @@ describe('IntranetPaketKurulum', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /^kart-app-v0 / }));
     fireEvent.click(screen.getByRole('button', { name: 'Seçilenleri planla' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Secim artik kurulabilir degil: kart-app-v0',
+      'Secim artik kurulabilir degil: kart-app-v0'
     );
   });
 });

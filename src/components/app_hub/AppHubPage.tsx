@@ -15,7 +15,7 @@ import {
   WrenchScrewdriverIcon,
   DocumentTextIcon,
   TrashIcon,
-  ScaleIcon,
+  ScaleIcon
 } from '@heroicons/react/24/outline';
 import {
   appHubApi,
@@ -23,7 +23,7 @@ import {
   type AppDetay,
   type AppSureler,
   type AppTip,
-  type OcpDetay,
+  type OcpDetay
 } from '@/api/appHubApi';
 import LoadError from '@/components/common/LoadError';
 import Button from '@/components/common/Button';
@@ -47,24 +47,29 @@ function derinLinkler(d: AppDetay, ocpHedef: number) {
       .filter(([, v]) => v)
       .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
       .join('&');
-  if (d.tip === 'jboss')
+  if (d.tip === 'jboss') {
     return {
       opsx: `/opsx?${q({ platform: 'jboss', app: d.varyantlar.length === 1 ? d.varyantlar[0] : d.ad })}`,
-      logx: `/logx?${q({ platform: 'legacy', app: d.varyantlar.length === 1 ? d.varyantlar[0] : d.ad })}`,
+      logx: `/logx?${q({ platform: 'legacy', app: d.varyantlar.length === 1 ? d.varyantlar[0] : d.ad })}`
     };
-  if (d.tip === 'was') return { opsx: `/opsx?${q({ platform: 'was', app: d.ad })}`, logx: null };
+  }
+  if (d.tip === 'was') {
+    return { opsx: `/opsx?${q({ platform: 'was', app: d.ad })}`, logx: null };
+  }
   const y = (d as OcpDetay).yerler.filter((x) => x.katalogda)[ocpHedef];
-  if (!y) return { opsx: null, logx: null };
+  if (!y) {
+    return { opsx: null, logx: null };
+  }
   const ortak = {
     app: d.ad,
     env: y.ortam,
     tenant: y.tenant,
     namespace: y.namespace,
-    cluster: y.cluster,
+    cluster: y.cluster
   };
   return {
     opsx: `/opsx?${q({ platform: 'ocp', ...ortak })}`,
-    logx: `/logx?${q({ platform: 'openshift', ...ortak })}`,
+    logx: `/logx?${q({ platform: 'openshift', ...ortak })}`
   };
 }
 
@@ -116,20 +121,26 @@ export default function AppHubPage() {
       tazeIste.current = false;
       try {
         const r = await appHubApi.detay(tip, ad, fresh);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setDetay(r.uygulama);
         setOkundu(r.okundu);
         setSureler(r.sureler || null);
         setOcpHedef(0);
       } catch (e) {
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setDetay(null);
         setHata((e as Error).message);
       } finally {
-        if (alive()) setYukleniyor(false);
+        if (alive()) {
+          setYukleniyor(false);
+        }
       }
     },
-    [tip, ad, yenileNo],
+    [tip, ad, yenileNo]
   );
 
   const sec = (s: AppAramaSonucu) => setParams({ tip: s.tip, ad: s.ad });
@@ -155,7 +166,7 @@ export default function AppHubPage() {
             className="max-w-xl text-[14px]"
             style={{
               color: 'var(--text-muted)',
-              textWrap: 'balance' as React.CSSProperties['textWrap'],
+              textWrap: 'balance' as React.CSSProperties['textWrap']
             }}
           >
             Uygulamanız ne ve nerede olursa olsun tüm bilgilerine ulaşın
@@ -191,7 +202,7 @@ export default function AppHubPage() {
                 navigate(
                   tip === 'jboss'
                     ? `/application-hub/jvm-karsilastir?uygulamalar=${encodeURIComponent(detay?.ad || ad)}`
-                    : '/application-hub/jvm-karsilastir',
+                    : '/application-hub/jvm-karsilastir'
                 )
               }
             >
@@ -217,7 +228,7 @@ export default function AppHubPage() {
                 fontFamily: 'var(--font-mono)',
                 fontSize: '1.5rem',
                 fontWeight: 600,
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             >
               {detay?.ad || ad}
@@ -255,7 +266,7 @@ export default function AppHubPage() {
                 style={{
                   background: 'var(--bg-surface)',
                   borderColor: 'var(--border)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
               >
                 {ocpYerleri.map((y, i) => (

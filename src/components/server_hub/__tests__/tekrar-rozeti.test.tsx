@@ -20,7 +20,7 @@ describe('Server Hub — tekrar eden istek rozeti', () => {
 
   it('TR2 ekran: URI ve başlık', () => {
     const { unmount } = render(
-      <TekrarRozeti v={{ req7d: 2016, repeat7d: 2016, repeatUris: [uri] }} />,
+      <TekrarRozeti v={{ req7d: 2016, repeat7d: 2016, repeatUris: [uri] }} />
     );
     const r = screen.getByTestId('vhost-tekrar');
     expect(r).toHaveTextContent('yalnız tekrar: GET /app/status');

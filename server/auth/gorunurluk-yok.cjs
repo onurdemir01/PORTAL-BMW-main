@@ -15,15 +15,15 @@
 function gorunurlukYok(ad, hata) {
   const ileti = String(
     (hata && typeof hata === 'object' && 'message' in hata ? hata.message : hata) ||
-      'bilinmeyen hata',
+      'bilinmeyen hata'
   ).slice(0, 300);
   console.error(
-    `[gorunurluk] ${ad}: sayfa gorunurluk denetimi kurulamadi, uclar KAPALI (503): ${ileti}`,
+    `[gorunurluk] ${ad}: sayfa gorunurluk denetimi kurulamadi, uclar KAPALI (503): ${ileti}`
   );
   return (_req, res) =>
     res.status(503).json({
       ok: false,
-      message: `${ad} geçici olarak kapalı: sayfa görünürlük denetimi kurulamadı (yöneticiye bildirin).`,
+      message: `${ad} geçici olarak kapalı: sayfa görünürlük denetimi kurulamadı (yöneticiye bildirin).`
     });
 }
 

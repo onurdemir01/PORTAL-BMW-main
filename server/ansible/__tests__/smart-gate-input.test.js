@@ -18,6 +18,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const RUNNER = fs.readFileSync(path.join(__dirname, '..', 'runner.cjs'), 'utf8');
 // 2026-08-29: kapi mantigi change-gates.cjs'e tasindi (ScaleX de ayni kapidan
@@ -36,7 +37,7 @@ test('fallback dalindaki client anahtarlari GUVENILMEZ olarak isaretlenir', () =
   assert.match(
     SRC,
     /if \(val !== ""\) \{ extraVars\[k\] = val; untrustedKeys\.add\(k\); \}/,
-    'fallback dali client anahtarlarini isaretlemiyor — kapi yine ham girdiyi okur',
+    'fallback dali client anahtarlarini isaretlemiyor — kapi yine ham girdiyi okur'
   );
 });
 
@@ -49,28 +50,37 @@ test('smart-gate yalnizca change-gates uzerinden cagriliyor (tek kapi)', () => {
   const offenders = [];
   (function walk(d) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '__tests__') continue;
+      if (e.name === 'node_modules' || e.name === '__tests__') {
+        continue;
+      }
       const full = path.join(d, e.name);
       if (e.isDirectory()) {
         walk(full);
         continue;
       }
-      if (!/\.cjs$/.test(e.name)) continue;
-      if (full.endsWith(path.join('ansible', 'change-gates.cjs'))) continue;
-      if (full.endsWith(path.join('ansible', 'smart-gate.cjs'))) continue;
+      if (!/\.cjs$/.test(e.name)) {
+        continue;
+      }
+      if (full.endsWith(path.join('ansible', 'change-gates.cjs'))) {
+        continue;
+      }
+      if (full.endsWith(path.join('ansible', 'smart-gate.cjs'))) {
+        continue;
+      }
       const code = fs
         .readFileSync(full, 'utf8')
         .split('\n')
         .filter((l) => !/^\s*(\/\/|\*)/.test(l))
         .join('\n');
-      if (/require\([^)]*smart-gate\.cjs[^)]*\)/.test(code))
+      if (/require\([^)]*smart-gate\.cjs[^)]*\)/.test(code)) {
         offenders.push(path.relative(dir, full));
+      }
     }
   })(dir);
   assert.deepStrictEqual(
     offenders,
     [],
-    `smart-gate.cjs dogrudan require ediliyor — kapi change-gates.cjs uzerinden gecmeli:\n${offenders.join('\n')}`,
+    `smart-gate.cjs dogrudan require ediliyor — kapi change-gates.cjs uzerinden gecmeli:\n${offenders.join('\n')}`
   );
 });
 
@@ -103,11 +113,11 @@ test('kapi extraVars DEGIL gateVars okur (her cagri yerinde, her dosyada)', () =
   // Iki dosya AYRI AYRI denetlenir; birinin fazlaligi digerinin eksigini ORTEMEZ.
   assert.ok(
     runnerCalls.length >= 2,
-    `runner.cjs'te beklenen 2+ kapi cagrisi (launchOrRequestApproval + ss/test/run), bulunan ${runnerCalls.length}`,
+    `runner.cjs'te beklenen 2+ kapi cagrisi (launchOrRequestApproval + ss/test/run), bulunan ${runnerCalls.length}`
   );
   assert.ok(
     gatesCalls.length >= 2,
-    `change-gates.cjs'te beklenen 2+ kapi cagrisi (evaluateOcoGate + runChangeGates), bulunan ${gatesCalls.length}`,
+    `change-gates.cjs'te beklenen 2+ kapi cagrisi (evaluateOcoGate + runChangeGates), bulunan ${gatesCalls.length}`
   );
   for (const c of [...runnerCalls, ...gatesCalls]) {
     assert.ok(/gateVars/.test(c), `kapi ham extraVars ile cagriliyor — bypass geri gelmis: ${c}`);
@@ -115,7 +125,7 @@ test('kapi extraVars DEGIL gateVars okur (her cagri yerinde, her dosyada)', () =
   // Ham nesneye geri dusen bir yedek OLMAMALI.
   assert.ok(
     !/isSmartRequired\([^)]*gateVars \|\| extraVars/.test(SRC),
-    "gateVars yoksa extraVars'a dusmek, kapatilan acigi eski kayitlar icin geri acar",
+    "gateVars yoksa extraVars'a dusmek, kapatilan acigi eski kayitlar icin geri acar"
   );
 });
 
@@ -124,7 +134,7 @@ test('bekci KOR DEGIL: gercek bir kapi cagrisi silinirse kirmizi olur', () => {
   // testi "zaten sifirdi" diye anlamsiz gecerdi.
   assert.ok(
     realCallSites(RUNNER).length >= 2,
-    'baslangic durumu yanlis: runner.cjs 2 cagri tasimali',
+    'baslangic durumu yanlis: runner.cjs 2 cagri tasimali'
   );
 
   // ss/test/run'daki guard'i sil (her admin "Gercekten Calistir" Smart onayini
@@ -133,12 +143,12 @@ test('bekci KOR DEGIL: gercek bir kapi cagrisi silinirse kirmizi olur', () => {
   // (admin kendi tetiklemesinde Smart onayini atlayabiliyor - admin-smart-atla.cjs).
   const sabotaged = RUNNER.replace(
     /const smartGerekli = gates\.isSmartRequired\(overrides\.smartApproval, gateVars\);/,
-    'const smartGerekli = false;',
+    'const smartGerekli = false;'
   );
   assert.notEqual(sabotaged, RUNNER, 'sabotaj deseni tutmadi — bekci guncellenmeli');
   assert.ok(
     realCallSites(sabotaged).length < 2,
-    'gercek bir kapi cagrisi silindigi halde sayac esigin ustunde kaldi — bekci KOR',
+    'gercek bir kapi cagrisi silindigi halde sayac esigin ustunde kaldi — bekci KOR'
   );
 
   // change-gates.cjs tarafi: bildirim ve delegasyon SAYILMAMALI, yoksa o dosya tek
@@ -149,7 +159,7 @@ test('bekci KOR DEGIL: gercek bir kapi cagrisi silinirse kirmizi olur', () => {
   assert.equal(
     realCallSites(declOnly).length,
     0,
-    'bildirim + delegasyon cagri yeri olarak sayiliyor — bekci yine korlesir',
+    'bildirim + delegasyon cagri yeri olarak sayiliyor — bekci yine korlesir'
   );
 });
 
@@ -157,18 +167,18 @@ test('gateVars YOKSA guvenli tarafa dusulur (bos nesne -> onay gerekli)', () => 
   assert.match(
     SRC,
     /isSmartRequired\(overrides\?\.smartApproval, gateVars \|\| \{\}\)/,
-    'eski pendingLaunch kayitlari icin guvenli varsayilan yok',
+    'eski pendingLaunch kayitlari icin guvenli varsayilan yok'
   );
 });
 
 test('gateVars yalnizca guvenilir anahtarlardan kurulur', () => {
   assert.match(
     SRC,
-    /const gateVars = \{\};[\s\S]{0,200}if \(!untrustedKeys\.has\(k\)\) gateVars\[k\] = v;/,
+    esnek(/const gateVars = \{\};[\s\S]{0,200}if \(!untrustedKeys\.has\(k\)\) gateVars\[k\] = v;/)
   );
   assert.match(
     SRC,
-    /return \{ detail, overrides, extraVars, gateVars, specFields, resolvedLaunchOptions \};/,
+    /return \{ detail, overrides, extraVars, gateVars, specFields, resolvedLaunchOptions \};/
   );
 });
 
@@ -178,6 +188,6 @@ test("admin'in rawExtraVars'i dogrulanmamis client degerini EZER", () => {
   assert.match(
     SRC,
     /if \(untrustedKeys\.has\(k\)\) \{ extraVars\[k\] = raw\[k\]; untrustedKeys\.delete\(k\); \}/,
-    "admin'in acik tanimi dogrulanmamis client degeri tarafindan eziliyor",
+    "admin'in acik tanimi dogrulanmamis client degeri tarafindan eziliyor"
   );
 });

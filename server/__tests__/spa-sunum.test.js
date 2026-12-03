@@ -36,7 +36,9 @@ function distKur(t, { prev = false, index = true } = {}) {
   t.after(() => fs.rmSync(kok, { recursive: true, force: true }));
   const dist = path.join(kok, 'dist');
   fs.mkdirSync(path.join(dist, 'assets'), { recursive: true });
-  if (index) fs.writeFileSync(path.join(dist, 'index.html'), HAM_INDEX);
+  if (index) {
+    fs.writeFileSync(path.join(dist, 'index.html'), HAM_INDEX);
+  }
   fs.writeFileSync(path.join(dist, 'assets', 'app-abc.js'), 'YENI');
   if (prev) {
     fs.mkdirSync(path.join(kok, 'dist_prev', 'assets'), { recursive: true });
@@ -58,7 +60,9 @@ async function sunucuKur(t, distDir, { uretim = true } = {}) {
   });
   app.get('/api/canli', (_req, res) => res.json({ ok: true }));
   app.use('/api', (_req, res) => res.status(404).json({ ok: false, error: 'Not Found' }));
-  if (uretim) spaSunumunuKur(app, { distDir, prodDist });
+  if (uretim) {
+    spaSunumunuKur(app, { distDir, prodDist });
+  }
   const sunucu = app.listen(0, '127.0.0.1');
   await once(sunucu, 'listening');
   t.after(() => new Promise((r) => sunucu.close(r)));
@@ -75,7 +79,7 @@ function iste(port, yol, { method = 'GET', kullanici } = {}) {
         res.setEncoding('utf8');
         res.on('data', (c) => (govde += c));
         res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, govde }));
-      },
+      }
     );
     req.on('error', reject);
     req.end();
@@ -87,7 +91,7 @@ function sahteler(t, { prefs = async () => ({}) } = {}) {
     favicon: t.mock.method(branding, 'faviconVersion', () => 'f v1'),
     logo: t.mock.method(branding, 'logoState', () => ({ hasLogo: false, version: '' })),
     kurum: t.mock.method(kurumAyariModulu, 'kurumAyari', () => ({ veri: {} })),
-    getPrefs: t.mock.method(users, 'getPrefs', prefs),
+    getPrefs: t.mock.method(users, 'getPrefs', prefs)
   };
 }
 
@@ -158,7 +162,7 @@ test('SS3 index.html surumlu adreslerle ve acilis durumuyla; paylasimli onbelleg
     assert.ok(r.govde.includes('href="/api/branding/favicon?v=f%20v1"'), 'favicon surumsuz');
     assert.deepEqual(bootOku(r.govde), {
       logoUrl: '/api/branding/logo?v=l%2F2',
-      kurumAyarHatasi: 'KURUM_AYAR_DOSYASI tanimli degil',
+      kurumAyarHatasi: 'KURUM_AYAR_DOSYASI tanimli degil'
     });
     assert.equal(s.sayac.oturum, once + 1, `${yol} oturumdan gecmedi`);
   }
@@ -187,7 +191,7 @@ test('SS5 tema ve renk tercihi oturum sahibinin kaydindan; gecersiz deger gomulm
   const kayit = {
     ali: { 'bmw-theme': 'dark', 'bmw-renk': 'cvd' },
     veli: { 'bmw-theme': 'light' },
-    ayse: { 'bmw-theme': 'mavi', 'bmw-renk': 'gri' },
+    ayse: { 'bmw-theme': 'mavi', 'bmw-renk': 'gri' }
   };
   const m = sahteler(t, { prefs: async (u) => kayit[u] });
   const s = await sunucuKur(t, distKur(t));
@@ -203,7 +207,7 @@ test('SS5 tema ve renk tercihi oturum sahibinin kaydindan; gecersiz deger gomulm
   assert.equal('renk' in boot, false, 'gecersiz renk gomuldu');
   assert.deepEqual(
     m.getPrefs.mock.calls.map((c) => c.arguments[0]),
-    ['ali', 'veli', 'ayse'],
+    ['ali', 'veli', 'ayse']
   );
 
   boot = bootOku((await iste(s.port, '/')).govde);
@@ -244,9 +248,11 @@ test('SS7 okunamayan tercih onbelleklenmez; onbellek 500 kullaniciyi asinca bosa
   sahteler(t, {
     prefs: async (u) => {
       okunan.push(u);
-      if (bozuk) throw new Error('DB yok');
+      if (bozuk) {
+        throw new Error('DB yok');
+      }
       return { 'bmw-theme': 'dark' };
-    },
+    }
   });
   const s = await sunucuKur(t, distKur(t));
   let r = await iste(s.port, '/', { kullanici: 'ali' });
@@ -258,7 +264,9 @@ test('SS7 okunamayan tercih onbelleklenmez; onbellek 500 kullaniciyi asinca bosa
   assert.deepEqual(okunan, ['ali', 'ali']);
 
   okunan.length = 0;
-  for (let i = 0; i < 500; i++) await iste(s.port, '/', { kullanici: `k${i}` }); // ali + 500 = 501
+  for (let i = 0; i < 500; i++) {
+    await iste(s.port, '/', { kullanici: `k${i}` });
+  } // ali + 500 = 501
   await iste(s.port, '/', { kullanici: 'ali' });
   assert.equal(okunan.includes('ali'), false, '501 kullanicida onbellek bosaltildi');
   await iste(s.port, '/', { kullanici: 'k500' }); // 502. kullanici: once bosaltilir
@@ -289,7 +297,7 @@ test('SS8 surumleme duserse ham index.html gider; dosya surec basina bir kez oku
   assert.equal(uyari.mock.callCount(), 1);
   assert.deepEqual(uyari.mock.calls[0].arguments, [
     '[Server] index.html surumlenemedi, ham dosya gonderiliyor:',
-    'marka okunamadi',
+    'marka okunamadi'
   ]);
 });
 
@@ -315,7 +323,7 @@ test('SS9 bulunamayan varlik duz 404; uzantisiz derin baglanti SPA, /api ayri', 
     '/f.ttf',
     '/f.eot',
     '/robots.txt',
-    '/site.webmanifest',
+    '/site.webmanifest'
   ];
   for (const yol of varliklar) {
     const r = await iste(s.port, yol);

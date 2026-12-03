@@ -9,7 +9,7 @@ import {
   ArrowPathIcon,
   CheckCircleIcon,
   XCircleIcon,
-  ClockIcon,
+  ClockIcon
 } from '@heroicons/react/24/outline';
 import { toast } from '@/hooks/useToast';
 import { fmtDateTime as fmt, fmtNumber } from '@/utils/datetime';
@@ -43,19 +43,19 @@ const STATUS_META: Record<
   idle: {
     label: 'Beklemede',
     className: 'bg-gray-100 text-gray-600 border-gray-200',
-    icon: ClockIcon,
+    icon: ClockIcon
   },
   running: {
     label: 'Çalışıyor',
     className: 'bg-blue-50 text-blue-700 border-blue-200',
-    icon: ArrowPathIcon,
+    icon: ArrowPathIcon
   },
   done: {
     label: 'Tamamlandı',
     className: 'bg-green-50 text-green-700 border-green-200',
-    icon: CheckCircleIcon,
+    icon: CheckCircleIcon
   },
-  error: { label: 'Hata', className: 'bg-red-50 text-red-700 border-red-200', icon: XCircleIcon },
+  error: { label: 'Hata', className: 'bg-red-50 text-red-700 border-red-200', icon: XCircleIcon }
 };
 
 const DbBackupTab: React.FC = () => {
@@ -85,7 +85,9 @@ const DbBackupTab: React.FC = () => {
   // Calisirken 3sn'de bir otomatik yenilenir, bitince durur.
   useEffect(() => {
     if (state?.status === 'running') {
-      if (!pollRef.current) pollRef.current = setInterval(load, 3000);
+      if (!pollRef.current) {
+        pollRef.current = setInterval(load, 3000);
+      }
     } else if (pollRef.current) {
       clearInterval(pollRef.current);
       pollRef.current = null;
@@ -116,7 +118,9 @@ const DbBackupTab: React.FC = () => {
     }
   };
 
-  if (loading) return <LoadingLogo compact />;
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
 
   const meta = state ? STATUS_META[state.status] : STATUS_META.idle;
   const Icon = meta.icon;

@@ -27,9 +27,13 @@ interface Props {
 // Eşleşen parçayı vurgular. Arama boşsa metin olduğu gibi döner.
 function highlight(text: string, query: string): React.ReactNode {
   const q = query.trim();
-  if (!q) return text;
+  if (!q) {
+    return text;
+  }
   const i = text.toLowerCase().indexOf(q.toLowerCase());
-  if (i < 0) return text;
+  if (i < 0) {
+    return text;
+  }
   return (
     <>
       {text.slice(0, i)}
@@ -47,13 +51,15 @@ const FilterableList: React.FC<Props> = ({
   onChange,
   placeholder = 'Ara…',
   maxHeightClass = 'max-h-64',
-  emptyText,
+  emptyText
 }) => {
   const [search, setSearch] = useState('');
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return options;
+    if (!q) {
+      return options;
+    }
     return options.filter((o) => o.toLowerCase().includes(q));
   }, [options, search]);
 

@@ -185,7 +185,7 @@ const DECISION_LABEL: Record<string, string> = {
   cancel_requested: 'iptal istendi',
   already_terminal: 'zaten bitmiş',
   cancel_failed: 'İPTAL EDİLEMEDİ',
-  still_running: 'iptal sonrası hâlâ çalışıyor',
+  still_running: 'iptal sonrası hâlâ çalışıyor'
 };
 const OUTCOME_LABEL: Record<string, string> = {
   requested: 'iptal istendi',
@@ -197,7 +197,7 @@ const OUTCOME_LABEL: Record<string, string> = {
   still_running: 'iptal istendi ama durmadı',
   scan_failed: 'TARANAMIYOR — otomatik iptal çalışmıyor',
   scan_recovered: 'yeniden taranabiliyor',
-  watcher_stuck: 'TARAMA BİTMİYOR — otomatik iptal çalışmıyor',
+  watcher_stuck: 'TARAMA BİTMİYOR — otomatik iptal çalışmıyor'
 };
 const KIND_TEXT: Record<Kind, string> = { job: 'job', workflow: 'workflow job' };
 // Kuru çalıştırma ve durum tablosunda varsayılan olarak gizlenen "ilgisiz" kararlar.
@@ -211,12 +211,14 @@ const normCfg = (c: Partial<Cfg> | null | undefined): Cfg => ({
   cancelQueued: c?.cancelQueued === true,
   templates: (c?.templates || []).map((t) => ({
     ...t,
-    kind: t.kind === 'workflow' ? 'workflow' : 'job',
-  })),
+    kind: t.kind === 'workflow' ? 'workflow' : 'job'
+  }))
 });
 
 function TokenOwnerChip({ perm }: { perm: Perm }) {
-  if (perm.via !== 'cancel_token') return null;
+  if (perm.via !== 'cancel_token') {
+    return null;
+  }
   return (
     <span
       className="ml-1 text-[10px] px-1.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-700"
@@ -228,8 +230,10 @@ function TokenOwnerChip({ perm }: { perm: Perm }) {
 }
 
 function PermBadge({ perm }: { perm: Perm | undefined }) {
-  if (!perm) return <span className="ml-1 text-[10px] text-gray-400">yetki kontrol ediliyor…</span>;
-  if (perm.state === 'admin')
+  if (!perm) {
+    return <span className="ml-1 text-[10px] text-gray-400">yetki kontrol ediliyor…</span>;
+  }
+  if (perm.state === 'admin') {
     return (
       <>
         <span
@@ -249,7 +253,8 @@ function PermBadge({ perm }: { perm: Perm | undefined }) {
         )}
       </>
     );
-  if (perm.state === 'no_admin')
+  }
+  if (perm.state === 'no_admin') {
     return (
       <>
         <span
@@ -262,6 +267,7 @@ function PermBadge({ perm }: { perm: Perm | undefined }) {
         <TokenOwnerChip perm={perm} />
       </>
     );
+  }
   return (
     <span
       className="ml-1 text-[10px] px-1.5 rounded border border-amber-300 bg-amber-50 text-amber-800"
@@ -400,10 +406,11 @@ function TickView({ title, tick }: { title: string; tick: TickSummary }) {
 }
 
 function AttemptsView({ attempts }: { attempts: Attempt[] }) {
-  if (!attempts.length)
+  if (!attempts.length) {
     return (
       <div className="text-[11px] text-gray-500">Bu Portal örneğinde henüz iptal denemesi yok.</div>
     );
+  }
   return (
     <div className="overflow-x-auto" data-testid="ljc-attempts">
       <table className="w-full text-[11px]">
@@ -473,11 +480,14 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
   const [dryBusy, setDryBusy] = useState(false);
 
   const mergePerms = useCallback((list: Perm[] | undefined) => {
-    if (!list || !list.length) return;
+    if (!list || !list.length) {
+      return;
+    }
     setPerms((p) => {
       const n = { ...p };
-      for (const x of list)
+      for (const x of list) {
         n[tplKey(x.serverId, x.kind === 'workflow' ? 'workflow' : 'job', x.templateId)] = x;
+      }
       return n;
     });
   }, []);
@@ -489,9 +499,11 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
       if (r.ok && r.open) {
         setStatus(r);
         setStatusErr(null);
-      } else if (r.ok)
+      } else if (r.ok) {
         setStatusErr('sunucu yanıtında beklenen alanlar yok (eski sürüm ya da yarım yanıt).');
-      else setStatusErr(r.message || 'Durum alınamadı.');
+      } else {
+        setStatusErr(r.message || 'Durum alınamadı.');
+      }
     } catch (e: unknown) {
       setStatusErr(e instanceof Error ? e.message : String(e));
     }
@@ -508,49 +520,65 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
     async (alive) => {
       try {
         const r = await fetch(API).then(safeJson);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (r.ok) {
           setCfg(normCfg(r.config));
           setCfgError(r.configError || null);
           setUsingLastGood(r.usingLastGoodConfig === true);
           setTeamsConfigured(r.teamsConfigured !== false);
           setLoaded(true);
-        } else setLoadError(r.message || 'Yapılandırma alınamadı.');
+        } else {
+          setLoadError(r.message || 'Yapılandırma alınamadı.');
+        }
       } catch (e: unknown) {
-        if (alive()) setLoadError(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setLoadError(e instanceof Error ? e.message : String(e));
+        }
       }
       try {
         const t = await fetch(`${API}/templates`).then(safeJson);
-        if (alive() && t.ok && Array.isArray(t.servers)) setTplServers(t.servers);
+        if (alive() && t.ok && Array.isArray(t.servers)) {
+          setTplServers(t.servers);
+        }
       } catch {
         /* yedek: üst bileşenin job template özeti kullanılır */
       }
-      if (alive()) await loadStatus();
+      if (alive()) {
+        await loadStatus();
+      }
     },
-    [loadStatus],
+    [loadStatus]
   );
 
   // Yetki rozetleri: seçili ama henüz ölçülmemiş template'ler için (seçim değişince, kısa gecikmeyle).
   const missing = useMemo(
     () => cfg.templates.filter((t) => !perms[tplKey(t.serverId, t.kind, t.templateId)]),
-    [cfg.templates, perms],
+    [cfg.templates, perms]
   );
   const missingQuery = missing.map((t) => `${t.serverId}:${t.templateId}:${t.kind}`).join(',');
   useAsyncEffect(
     async (alive) => {
-      if (!loaded || !missingQuery) return;
+      if (!loaded || !missingQuery) {
+        return;
+      }
       await new Promise((r) => setTimeout(r, 400));
-      if (!alive()) return;
+      if (!alive()) {
+        return;
+      }
       try {
         const r = await fetch(`${API}/permissions?t=${encodeURIComponent(missingQuery)}`).then(
-          safeJson,
+          safeJson
         );
-        if (alive() && r.ok) mergePerms(r.permissions);
+        if (alive() && r.ok) {
+          mergePerms(r.permissions);
+        }
       } catch {
         /* rozet "kontrol ediliyor" kalır; kaydetme yanıtı yine ölçer */
       }
     },
-    [loaded, missingQuery, mergePerms],
+    [loaded, missingQuery, mergePerms]
   );
 
   const servers: ServerTpls[] = useMemo(
@@ -561,16 +589,16 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
         serverName: s.serverName,
         ok: s.ok,
         error: s.error,
-        templates: s.templates.map((t) => ({ id: t.id, name: t.name, kind: 'job' as Kind })),
+        templates: s.templates.map((t) => ({ id: t.id, name: t.name, kind: 'job' as Kind }))
       })),
-    [tplServers, summary],
+    [tplServers, summary]
   );
   const serverName = (id: number) =>
     servers.find((s) => s.serverId === id)?.serverName || `sunucu ${id}`;
 
   const selected = useMemo(
     () => new Set(cfg.templates.map((t) => tplKey(t.serverId, t.kind, t.templateId))),
-    [cfg.templates],
+    [cfg.templates]
   );
   const selectedWorkflows = cfg.templates.filter((t) => t.kind === 'workflow');
 
@@ -580,7 +608,7 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
       ...c,
       templates: selected.has(k)
         ? c.templates.filter((t) => tplKey(t.serverId, t.kind, t.templateId) !== k)
-        : [...c.templates, { serverId, templateId: tpl.id, kind: tpl.kind, name: tpl.name }],
+        : [...c.templates, { serverId, templateId: tpl.id, kind: tpl.kind, name: tpl.name }]
     }));
   };
 
@@ -591,7 +619,7 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
       const r = await fetch(API, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cfg),
+        body: JSON.stringify(cfg)
       }).then(safeJson);
       if (r.ok) {
         const c = normCfg(r.config);
@@ -604,14 +632,18 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
             ? `Kaydedildi. ${c.templates.length} template için ${c.thresholdMinutes} dk eşiği aktif (en geç 5 dk içinde devreye girer).`
             : 'Kaydedildi. Otomatik iptal KAPALI (açık değil ya da liste boş).';
         const warnings: string[] = Array.isArray(r.warnings) ? r.warnings : [];
-        if (r.permissionsError) warnings.push(`İptal yetkisi ölçülemedi: ${r.permissionsError}`);
+        if (r.permissionsError) {
+          warnings.push(`İptal yetkisi ölçülemedi: ${r.permissionsError}`);
+        }
         setMsg(
           warnings.length
             ? { tone: 'warn', text: `${base} UYARI:`, details: warnings }
-            : { tone: 'ok', text: base },
+            : { tone: 'ok', text: base }
         );
         void loadStatus();
-      } else setMsg({ tone: 'bad', text: r.message || 'Kaydedilemedi.' });
+      } else {
+        setMsg({ tone: 'bad', text: r.message || 'Kaydedilemedi.' });
+      }
     } catch (e: unknown) {
       setMsg({ tone: 'bad', text: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -624,8 +656,11 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
     setDryErr(null);
     try {
       const r = await fetch(`${API}/dry-run`, { method: 'POST' }).then(safeJson);
-      if (r.ok) setDry(r.result);
-      else setDryErr(r.message || 'Kuru çalıştırma başarısız.');
+      if (r.ok) {
+        setDry(r.result);
+      } else {
+        setDryErr(r.message || 'Kuru çalıştırma başarısız.');
+      }
     } catch (e: unknown) {
       setDryErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -779,8 +814,8 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
                     setCfg((c) => ({
                       ...c,
                       templates: c.templates.filter(
-                        (x) => tplKey(x.serverId, x.kind, x.templateId) !== k,
-                      ),
+                        (x) => tplKey(x.serverId, x.kind, x.templateId) !== k
+                      )
                     }))
                   }
                 >
@@ -811,7 +846,7 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
                   (t) =>
                     !needle ||
                     t.name.toLowerCase().includes(needle) ||
-                    String(t.id).includes(needle),
+                    String(t.id).includes(needle)
                 )
                 .map((t) => (
                   <label
@@ -884,7 +919,7 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
             {scanFailing
               .map(
                 (h) =>
-                  `${h.serverName} ${KIND_TEXT[h.kind]} listesi ${h.fails} taramadır okunamıyor${h.lastError ? ` (${h.lastError})` : ''}`,
+                  `${h.serverName} ${KIND_TEXT[h.kind]} listesi ${h.fails} taramadır okunamıyor${h.lastError ? ` (${h.lastError})` : ''}`
               )
               .join('; ')}
             . Bu sürede izin listesindeki işler eşiği aşsa da kesilmez.
@@ -899,7 +934,7 @@ export default function LongJobCancelPanel({ summary }: { summary: Summary }) {
             {tokenInvalid
               .map(
                 (t) =>
-                  `${t.serverName} (${t.owner || '?'})${t.invalidInfo?.message ? `: ${t.invalidInfo.message}` : ''}`,
+                  `${t.serverName} (${t.owner || '?'})${t.invalidInfo?.message ? `: ${t.invalidInfo.message}` : ''}`
               )
               .join('; ')}
             . Bu sunucularda otomatik iptal işleri KESEMİYOR; yukarıdaki İptal token'ı bölümünden

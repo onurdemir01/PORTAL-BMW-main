@@ -36,7 +36,9 @@ const HAS_ANSIBLE = spawnSync('ansible-playbook', ['--version'], { stdio: 'ignor
 
 // CI'DA ATLAMA SESSIZ OLMASIN (VT0/CK0 ile ayni gerekce).
 test('PF0 CI`da ansible KURULU (PF ailesi sessizce atlanmasin)', () => {
-  if (process.env.CI !== 'true') return;
+  if (process.env.CI !== 'true') {
+    return;
+  }
   assert.ok(HAS_ANSIBLE, 'CI=true ama `ansible-playbook` yok — PF ailesi kosmuyor.');
 });
 
@@ -57,7 +59,7 @@ function paralelKostur({
   clusters = ['c1', 'c2'],
   sleepSaniye = 2,
   asyncSaniye = 60,
-  exitKodu = 0,
+  exitKodu = 0
 } = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scalex-pf-'));
   try {
@@ -77,9 +79,9 @@ function paralelKostur({
         // Sifir disi cikista teshis metni: hata satirina TASINMALI (PF9).
         `[ ${exitKodu} -ne 0 ] && echo 'sahte runner patladi; sebep=deneme' >&2`,
         'printf \'%s;%s;odeme-api;Deployment;WORKLOAD;OK;namespace=ns1 resource=deployments.apps scalable=yes spec=3 status=3 ready=3\\n\' "$CLUSTER" "$JUMP_SERVER"',
-        `exit ${exitKodu}`,
+        `exit ${exitKodu}`
       ].join('\n'),
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
 
     let gorevDosyasi = path.join(DISC, '10_discover_parallel.yml');
@@ -89,12 +91,12 @@ function paralelKostur({
       const src = fs.readFileSync(gorevDosyasi, 'utf8');
       const bozuk = src.replace(
         '  delegate_to: "{{ item.item.runtime_host }}"\n',
-        '  # DELEGASYON BILEREK KALDIRILDI (bekci)\n',
+        '  # DELEGASYON BILEREK KALDIRILDI (bekci)\n'
       );
       assert.notEqual(
         bozuk,
         src,
-        '`async_status` delegasyonu bulunamadi — bekci kendi hedefini kaybetti',
+        '`async_status` delegasyonu bulunamadi — bekci kendi hedefini kaybetti'
       );
       gorevDosyasi = path.join(tmp, 'bozuk.yml');
       fs.writeFileSync(gorevDosyasi, bozuk);
@@ -108,7 +110,7 @@ function paralelKostur({
       api_url: 'https://a:6443',
       credential: 'pf_sifre',
       tls_verify: false,
-      oc_paths: ['/bin/oc'],
+      oc_paths: ['/bin/oc']
     }));
 
     const vars = {
@@ -125,7 +127,7 @@ function paralelKostur({
       scalex_cluster_kinds_effective: {},
       scalex_extra_kinds_fallback: '',
       _discovery_rows: [],
-      _failed_clusters: [],
+      _failed_clusters: []
     };
 
     const play = path.join(tmp, 'p.yml');
@@ -151,8 +153,8 @@ function paralelKostur({
         '        - ansible.builtin.debug:',
         '            msg: "FAILED={{ _failed_clusters | join(\',\') }}"',
         '      rescue:',
-        '        - ansible.builtin.debug: { msg: "PLAY_FAILED" }',
-      ].join('\n'),
+        '        - ansible.builtin.debug: { msg: "PLAY_FAILED" }'
+      ].join('\n')
     );
 
     const r = spawnSync('ansible-playbook', [play], {
@@ -161,8 +163,8 @@ function paralelKostur({
       env: {
         ...process.env,
         ANSIBLE_LOCALHOST_WARNING: 'False',
-        ANSIBLE_DEPRECATION_WARNINGS: 'False',
-      },
+        ANSIBLE_DEPRECATION_WARNINGS: 'False'
+      }
     });
     const out = `${r.stdout || ''}${r.stderr || ''}`;
     // `|| [, '']` SEYREK DIZI uretiyordu (lint hatasi). Eslesme yoksa BOS dizi
@@ -198,18 +200,18 @@ test('PF1 cluster`lar AYNI ANDA kosuyor (ic ice gecme)', { skip: !HAS_ANSIBLE },
   assert.equal(
     r.trace.filter((x) => x.startsWith('BASLA')).length,
     2,
-    `iz: ${JSON.stringify(r.trace)}`,
+    `iz: ${JSON.stringify(r.trace)}`
   );
   assert.equal(
     r.trace.filter((x) => x.startsWith('BITTI')).length,
     2,
-    `iz: ${JSON.stringify(r.trace)}`,
+    `iz: ${JSON.stringify(r.trace)}`
   );
   const ikinciBasla = r.trace.lastIndexOf(r.trace.filter((x) => x.startsWith('BASLA')).pop());
   const ilkBitti = r.trace.findIndex((x) => x.startsWith('BITTI'));
   assert.ok(
     ikinciBasla < ilkBitti,
-    `cluster'lar SERI kosuyor (biri bitmeden oteki baslamamis): ${JSON.stringify(r.trace)}`,
+    `cluster'lar SERI kosuyor (biri bitmeden oteki baslamamis): ${JSON.stringify(r.trace)}`
   );
 });
 
@@ -221,7 +223,7 @@ test('PF2 her cluster`in satirlari toplaniyor', { skip: !HAS_ANSIBLE }, () => {
   for (const c of ['c1', 'c2']) {
     assert.ok(
       r.rows.some((x) => x.startsWith(`${c};jump-${c};odeme-api;`)),
-      `${c} satiri yok: ${JSON.stringify(r.rows)}`,
+      `${c} satiri yok: ${JSON.stringify(r.rows)}`
     );
   }
   assert.deepEqual(r.failed, [], `basarisiz cluster yok beklenirdi: ${JSON.stringify(r.failed)}`);
@@ -246,14 +248,14 @@ test(
     assert.deepEqual(
       [...r.failed].sort(),
       ['c1', 'c2'],
-      `delegasyon bozukken cluster'lar sessizce kayboldu — failed=${JSON.stringify(r.failed)} rows=${JSON.stringify(r.rows)}`,
+      `delegasyon bozukken cluster'lar sessizce kayboldu — failed=${JSON.stringify(r.failed)} rows=${JSON.stringify(r.rows)}`
     );
     // Ve sebep SATIR OLARAK yaziliyor: portal `problems[]` ile gosterir.
     assert.ok(
       r.rows.filter((x) => /;RUNNER;FAIL;/.test(x)).length === 2,
-      `FAIL satirlari yok: ${JSON.stringify(r.rows)}`,
+      `FAIL satirlari yok: ${JSON.stringify(r.rows)}`
     );
-  },
+  }
 );
 
 // ── PF4: ZAMAN ASIMI DA GURULTULU ───────────────────────────────────────────
@@ -274,14 +276,14 @@ test(
     assert.deepEqual(
       r.failed,
       ['c1'],
-      `bitmemis is basarili sayildi — failed=${JSON.stringify(r.failed)} rows=${JSON.stringify(r.rows)}`,
+      `bitmemis is basarili sayildi — failed=${JSON.stringify(r.failed)} rows=${JSON.stringify(r.rows)}`
     );
     assert.equal(
       r.rows.filter((x) => /;RUNNER;FAIL;/.test(x)).length,
       1,
-      `FAIL satiri yok: ${JSON.stringify(r.rows)}`,
+      `FAIL satiri yok: ${JSON.stringify(r.rows)}`
     );
-  },
+  }
 );
 
 // ── PF5: KOPYALANAN BETIK SILINIYOR ─────────────────────────────────────────
@@ -309,7 +311,7 @@ test('PF6 paralel ve seri yol AYNI ANDA kosamaz', () => {
   const play = fs.readFileSync(path.join(APP, 'discovery.yml'), 'utf8');
   const par = /10_discover_parallel\.yml[\s\S]{0,400}?when: (.+)/.exec(play);
   const ser = /include_tasks: tasks\/discovery\/10_discover\.yml[\s\S]{0,400}?when: (.+)/.exec(
-    play,
+    play
   );
   assert.ok(par, 'paralel yolun `when` kosulu yok — her zaman kosar');
   assert.ok(ser, 'seri yolun `when` kosulu yok — her zaman kosar');
@@ -335,17 +337,17 @@ test('PF7 betik sifir disi cikarsa cluster FAIL (satir gelse bile)', { skip: !HA
   assert.deepEqual(
     r.failed,
     ['c1'],
-    `sifir disi cikan is basarili sayildi — failed=${JSON.stringify(r.failed)} rows=${JSON.stringify(r.rows)}`,
+    `sifir disi cikan is basarili sayildi — failed=${JSON.stringify(r.failed)} rows=${JSON.stringify(r.rows)}`
   );
   assert.ok(
     r.rows.some((x) => /;RUNNER;FAIL;/.test(x)),
-    `FAIL satiri yok: ${JSON.stringify(r.rows)}`,
+    `FAIL satiri yok: ${JSON.stringify(r.rows)}`
   );
   // Ve betigin GERCEKTEN kostugunun kaniti: kendi satiri da toplanmis olmali.
   // Aksi halde bu test, betigi hic kosturmadan da gecerdi.
   assert.ok(
     r.rows.some((x) => x.startsWith('c1;jump-c1;odeme-api;')),
-    `betik kosmamis: ${JSON.stringify(r.rows)}`,
+    `betik kosmamis: ${JSON.stringify(r.rows)}`
   );
 });
 
@@ -365,12 +367,12 @@ test('PF8 kopya calistirilamaz (0600) ve betik `/bin/bash` ile okutuluyor', () =
   assert.match(
     src,
     /dest: "\{\{ _disc_runner_path \}\}"\n\s+mode: "0600"/,
-    'kopya izni 0600 degil',
+    'kopya izni 0600 degil'
   );
   assert.match(
     src,
     /cmd: "\/bin\/bash \{\{ _disc_runner_path \| quote \}\}"/,
-    'betik yorumlayiciya okutulmuyor — noexec `/tmp`de rc=126',
+    'betik yorumlayiciya okutulmuyor — noexec `/tmp`de rc=126'
   );
 });
 
@@ -379,11 +381,11 @@ test('PF8b 0600 kopya ile paralel kesif GERCEKTEN satir topluyor', { skip: !HAS_
   assert.deepEqual(
     r.failed,
     [],
-    `calistirilamadi: ${JSON.stringify(r.rows)}\n${r.out.slice(-1500)}`,
+    `calistirilamadi: ${JSON.stringify(r.rows)}\n${r.out.slice(-1500)}`
   );
   assert.ok(
     r.rows.some((x) => x.startsWith('c1;jump-c1;odeme-api;')),
-    `satir yok: ${JSON.stringify(r.rows)}`,
+    `satir yok: ${JSON.stringify(r.rows)}`
   );
 });
 

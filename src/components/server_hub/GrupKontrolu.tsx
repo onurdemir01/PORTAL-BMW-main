@@ -14,21 +14,21 @@ const KONTROL: Record<ShGrupKontrolDurum, { metin: string; ton: DurumTon }> = {
   DOGRULANDI: { metin: 'doğrulandı', ton: 'iyi' },
   YANLIS_ALARM: { metin: 'yanlış alarm', ton: 'notr' },
   VERI_DEGISTI: { metin: 'veri değişti — yeniden bakın', ton: 'uyari' },
-  BILINMIYOR: { metin: 'kontrol okunamadı', ton: 'kotu' },
+  BILINMIYOR: { metin: 'kontrol okunamadı', ton: 'kotu' }
 };
 const KARAR: Record<string, { metin: string; ton: DurumTon }> = {
   KULLANIMDA: { metin: 'Kullanımda', ton: 'iyi' },
   RETIRE_ADAYI: { metin: 'Retire adayı', ton: 'kotu' },
   SUPHELI: { metin: 'Şüpheli', ton: 'uyari' },
   KARAR_VERILEMEZ: { metin: 'Karar verilemez', ton: 'uyari' },
-  SORUN_YOK: { metin: 'Sorun yok', ton: 'notr' },
+  SORUN_YOK: { metin: 'Sorun yok', ton: 'notr' }
 };
 const MUTED: React.CSSProperties = { color: 'var(--text-muted)' };
 
 function GrupSatiri({
   g,
   onDegisti,
-  onRetirementAc,
+  onRetirementAc
 }: {
   g: ShGrupKarar;
   onDegisti: (g: ShGrupKarar) => void;
@@ -46,7 +46,7 @@ function GrupSatiri({
         anahtar: g.anahtar,
         sonuc,
         aciklama: not.trim(),
-        imza: g.imza,
+        imza: g.imza
       });
       onDegisti(r.grup);
       setForm(null);
@@ -56,7 +56,7 @@ function GrupSatiri({
           ? 'Kontrol geri alındı.'
           : sonuc === 'DOGRULANDI'
             ? 'Grup doğrulandı.'
-            : 'Yanlış alarm olarak işaretlendi.',
+            : 'Yanlış alarm olarak işaretlendi.'
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -91,7 +91,7 @@ function GrupSatiri({
               onRetirementAc(
                 g.ad,
                 `Retirement Analizi: ${g.ad} · ${g.ortam} · ${g.nesil === 'WAS' ? 'WebSphere' : `JBoss ${g.nesil}`} retire adayı; ` +
-                  `${g.kontrol?.isaretleyen || '?'} doğruladı: ${g.kontrol?.aciklama || ''}`,
+                  `${g.kontrol?.isaretleyen || '?'} doğruladı: ${g.kontrol?.aciklama || ''}`
               )
             }
           >
@@ -120,7 +120,7 @@ function GrupSatiri({
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           />
           <div className="flex gap-2 justify-end">
@@ -188,14 +188,16 @@ function GrupSatiri({
 export default function GrupKontrolu({
   gruplar,
   okunamadi,
-  onRetirementAc,
+  onRetirementAc
 }: {
   gruplar: ShGrupKarar[];
   okunamadi?: boolean;
   onRetirementAc?: (uygulama: string, not: string) => void;
 }) {
   const [liste, setListe] = useState(gruplar);
-  if (!liste.length) return null;
+  if (!liste.length) {
+    return null;
+  }
   return (
     <div className="space-y-1.5" data-testid="grup-kontrolu">
       <div className="text-[11px] font-semibold" style={MUTED}>

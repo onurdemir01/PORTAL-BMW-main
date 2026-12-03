@@ -58,12 +58,12 @@ const SAYFALAR = [
   '/opsx',
   '/ansible',
   '/admin',
-  '/403',
+  '/403'
 ];
 // Sayfa acildiktan sonra tiklanacak ilk adimlar (her biri ayri bir taramadir).
 const ADIMLAR = {
   '/telnet': ['text=Legacy', 'text=Openshift'],
-  '/logx': ['text=Legacy', 'text=OpenShift'],
+  '/logx': ['text=Legacy', 'text=OpenShift']
 };
 // `?tab=` ile adreslenen sekmeler (2026-11-07): varsayilan sekme disindakiler hic taranmiyordu. Her
 // sekme acik + koyu temada, genis ekranda ayri bir olcumdur. Sayfa taranirken (TEK ya da tam) gezilir.
@@ -87,8 +87,8 @@ const SEKMELER = {
       'api',
       'envanter',
       'upstream',
-      'audit',
-    ],
+      'audit'
+    ]
   },
   '/denetim': {
     modlar: ['hata'],
@@ -101,9 +101,9 @@ const SEKMELER = {
       'degisim',
       'appenvs',
       'webapp',
-      'katalog',
-    ],
-  },
+      'katalog'
+    ]
+  }
 };
 // "bos" durumunda genel sahte govde ({ok:true, items:[] ...}) bazi uclarin GERCEK bos yanitina
 // benzemiyor; ekran olmayan bir alan yuzunden cokuyor ve tarama sahte cokme raporluyordu (2026-11-07,
@@ -112,7 +112,7 @@ const SEKMELER = {
 const sunucuRequire = createRequire(import.meta.url);
 function bosSekiller() {
   const { summarizeNginxInventory } = sunucuRequire(
-    '../../server/audit/nginx-inventory-summary.cjs',
+    '../../server/audit/nginx-inventory-summary.cjs'
   );
   const { summarize } = sunucuRequire('../../server/audit/nginx-api-summary.cjs');
   const { upstreamOzeti } = sunucuRequire('../../server/audit/nginx-upstream-envanter.cjs');
@@ -122,7 +122,7 @@ function bosSekiller() {
       hazir: true,
       scanDate: null,
       serversOlculdu: true,
-      ...upstreamOzeti([], [], [], () => 'BILINMIYOR'),
+      ...upstreamOzeti([], [], [], () => 'BILINMIYOR')
     },
     '=/api/denetim/nginx-inventory': { ok: true, lastUpdate: null, ...summarizeNginxInventory([]) },
     '=/api/denetim/nginx-api': { ok: true, scanDate: null, availableDates: [], ...summarize([]) },
@@ -132,8 +132,8 @@ function bosSekiller() {
       filesReady: false,
       scanDate: null,
       hosts: [],
-      totals: null,
-    },
+      totals: null
+    }
   };
 }
 const BOS_OZEL = bosSekiller();
@@ -141,7 +141,7 @@ const ozelOf = (mod) => (mod === 'bos' ? BOS_OZEL : {});
 const GORUNUMLER = [
   ['light', 1440, 900],
   ['dark', 1440, 900],
-  ['light', 1024, 768],
+  ['light', 1024, 768]
 ];
 
 function chromeYolu() {
@@ -151,10 +151,12 @@ function chromeYolu() {
     '/usr/bin/google-chrome',
     '/usr/bin/google-chrome-stable',
     '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
+    '/usr/bin/chromium-browser'
   ];
   const bulunan = adaylar.find((p) => p && fs.existsSync(p));
-  if (!bulunan) throw new Error('Chrome bulunamadi. CHROME_BIN ile yolunu verin.');
+  if (!bulunan) {
+    throw new Error('Chrome bulunamadi. CHROME_BIN ile yolunu verin.');
+  }
   return bulunan;
 }
 async function hazirOlana(url, sn = 60) {
@@ -190,8 +192,8 @@ console.log(`[ui-tarama] Vite ${TABAN} ve headless Chrome baslatiliyor...`);
 surecler.push(
   spawn(araclar.aracYolu('npx'), ['vite', '--port', String(VITE_PORT), '--strictPort'], {
     cwd: KOK,
-    stdio: 'ignore',
-  }),
+    stdio: 'ignore'
+  })
 );
 surecler.push(
   spawn(
@@ -202,10 +204,10 @@ surecler.push(
       `--user-data-dir=${profil}`,
       '--no-first-run',
       '--disable-gpu',
-      'about:blank',
+      'about:blank'
     ],
-    { stdio: 'ignore' },
-  ),
+    { stdio: 'ignore' }
+  )
 );
 await hazirOlana(TABAN + '/');
 await hazirOlana(`http://127.0.0.1:${CDP_PORT}/json/version`);
@@ -243,7 +245,7 @@ for (const mod of ['bos', 'hata']) {
           await olc(
             t,
             { mod, yol, adim: `?tab=${sk}`, tema, w: 1440 },
-            `${mod}-${ad(yol)}-${sk}-${tema}`,
+            `${mod}-${ad(yol)}-${sk}-${tema}`
           );
         } catch (e) {
           sonuclar.push({ mod, yol, adim: `?tab=${sk}`, tema, w: 1440, aracHatasi: e.message });
@@ -256,8 +258,9 @@ for (const mod of ['bos', 'hata']) {
       const t = await sekme(CDP_PORT, TABAN);
       try {
         await t.ac(yol, { mod, ozel: ozelOf(mod) });
-        if (await t.tikla(adim))
+        if (await t.tikla(adim)) {
           await olc(t, { mod, yol, adim, tema: 'light', w: 1440 }, `${mod}-${ad(yol)}-${ad(adim)}`);
+        }
       } catch (e) {
         sonuclar.push({ mod, yol, adim, tema: 'light', w: 1440, aracHatasi: e.message });
       }
@@ -269,14 +272,16 @@ for (const mod of ['bos', 'hata']) {
       try {
         await t.ac(yol, { mod, tema: mod === 'bos' ? 'dark' : 'light', ozel: ozelOf(mod) });
         const sekmeler = await t.eval(
-          `[...document.querySelectorAll('nav[aria-label="Admin bölümleri"] button')].map((b) => b.textContent.trim())`,
+          `[...document.querySelectorAll('nav[aria-label="Admin bölümleri"] button')].map((b) => b.textContent.trim())`
         );
         for (const s of sekmeler) {
-          if (!(await t.tikla('text=' + s))) continue;
+          if (!(await t.tikla('text=' + s))) {
+            continue;
+          }
           await olc(
             t,
             { mod, yol, adim: s, tema: mod === 'bos' ? 'dark' : 'light', w: 1440 },
-            `${mod}-admin-${ad(s)}`,
+            `${mod}-admin-${ad(s)}`
           );
         }
       } catch (e) {
@@ -298,7 +303,7 @@ const say = {
   adsiz: 0,
   hamJson: 0,
   konsol: 0,
-  arac: 0,
+  arac: 0
 };
 const satirlar = [];
 for (const r of sonuclar) {
@@ -337,18 +342,20 @@ for (const r of sonuclar) {
     say.konsol += r.konsol.length;
     bulgu.push(`konsol ${r.konsol.length}`);
   }
-  if (bulgu.length) satirlar.push(`${yer}  ${bulgu.join(' | ')}`);
+  if (bulgu.length) {
+    satirlar.push(`${yer}  ${bulgu.join(' | ')}`);
+  }
 }
 console.log(
   `\n[ui-tarama] ${sonuclar.length} olcum. Bulgu olan satirlar:\n` +
-    (satirlar.join('\n') || '  (bulgu yok)'),
+    (satirlar.join('\n') || '  (bulgu yok)')
 );
 console.log(
   `\n[ui-tarama] OZET  cokme=${say.cokme}  tasma=${say.tasma}  kontrast<3=${say.kontrast}  etiketsiz girdi=${say.etiketsiz}  ` +
-    `adsiz dugme=${say.adsiz}  ham JSON=${say.hamJson}  konsol hatasi=${say.konsol}  arac hatasi=${say.arac}`,
+    `adsiz dugme=${say.adsiz}  ham JSON=${say.hamJson}  konsol hatasi=${say.konsol}  arac hatasi=${say.arac}`
 );
 console.log(
-  `[ui-tarama] Ayrinti: ${path.join(CIKTI, 'rapor.json')}  (ekran goruntuleri ayni dizinde)`,
+  `[ui-tarama] Ayrinti: ${path.join(CIKTI, 'rapor.json')}  (ekran goruntuleri ayni dizinde)`
 );
 
 kapat();

@@ -25,7 +25,9 @@ const LOCALE = 'tr-TR';
 export const EMPTY_MARK = '—';
 
 function toDate(value: string | number | Date | null | undefined): Date | null {
-  if (value === null || value === undefined || value === '') return null;
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
   const d = value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;
 }
@@ -33,12 +35,14 @@ function toDate(value: string | number | Date | null | undefined): Date | null {
 /** Yalnizca tarih: 27.08.2026 */
 export function fmtDate(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
-  if (!d) return EMPTY_MARK;
+  if (!d) {
+    return EMPTY_MARK;
+  }
   return d.toLocaleDateString(LOCALE, {
     timeZone: PORTAL_TZ,
     day: '2-digit',
     month: '2-digit',
-    year: 'numeric',
+    year: 'numeric'
   });
 }
 
@@ -46,21 +50,25 @@ export function fmtDate(value: string | number | Date | null | undefined): strin
  *  liste ekranlarinda gurultu yapiyor ve kolon genisligini sisiriyordu. */
 export function fmtDateTime(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
-  if (!d) return EMPTY_MARK;
+  if (!d) {
+    return EMPTY_MARK;
+  }
   return d.toLocaleString(LOCALE, {
     timeZone: PORTAL_TZ,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
-    minute: '2-digit',
+    minute: '2-digit'
   });
 }
 
 /** Saniyeli surum — denetim/teshis icin: iki olayin sirasi saniyeye bagli olabilir. */
 export function fmtDateTimeSeconds(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
-  if (!d) return EMPTY_MARK;
+  if (!d) {
+    return EMPTY_MARK;
+  }
   return d.toLocaleString(LOCALE, {
     timeZone: PORTAL_TZ,
     day: '2-digit',
@@ -68,7 +76,7 @@ export function fmtDateTimeSeconds(value: string | number | Date | null | undefi
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
+    second: '2-digit'
   });
 }
 
@@ -76,26 +84,30 @@ export function fmtDateTimeSeconds(value: string | number | Date | null | undefi
  *  yer kaplar. */
 export function fmtDateLong(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
-  if (!d) return EMPTY_MARK;
+  if (!d) {
+    return EMPTY_MARK;
+  }
   return d.toLocaleDateString(LOCALE, {
     timeZone: PORTAL_TZ,
     weekday: 'long',
     year: 'numeric',
     month: 'long',
-    day: 'numeric',
+    day: 'numeric'
   });
 }
 
 /** Kisa bicim: "10 Ağu 12:34". Rozet/etiket gibi dar yerlerde. */
 export function fmtDateShort(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
-  if (!d) return '';
+  if (!d) {
+    return '';
+  }
   return d.toLocaleString(LOCALE, {
     timeZone: PORTAL_TZ,
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
-    minute: '2-digit',
+    minute: '2-digit'
   });
 }
 
@@ -103,7 +115,9 @@ export function fmtDateShort(value: string | number | Date | null | undefined): 
  *  sona erecek") tarihi tekrarlamak gurultu olur. */
 export function fmtTime(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
-  if (!d) return EMPTY_MARK;
+  if (!d) {
+    return EMPTY_MARK;
+  }
   return d.toLocaleTimeString(LOCALE, { timeZone: PORTAL_TZ, hour: '2-digit', minute: '2-digit' });
 }
 
@@ -111,12 +125,14 @@ export function fmtTime(value: string | number | Date | null | undefined): strin
  *  farkiyla ayrisir; tarih ayni gunun tekrari olur. */
 export function fmtTimeSeconds(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
-  if (!d) return EMPTY_MARK;
+  if (!d) {
+    return EMPTY_MARK;
+  }
   return d.toLocaleTimeString(LOCALE, {
     timeZone: PORTAL_TZ,
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
+    second: '2-digit'
   });
 }
 
@@ -124,18 +140,32 @@ export function fmtTimeSeconds(value: string | number | Date | null | undefined)
  *  tek bakista cevaplar. Mutlak deger `title` olarak verilmeli. */
 export function fmtRelative(value: string | number | Date | null | undefined): string {
   const d = toDate(value);
-  if (!d) return '';
+  if (!d) {
+    return '';
+  }
   const diff = Date.now() - d.getTime();
-  if (diff < 0) return 'az sonra';
+  if (diff < 0) {
+    return 'az sonra';
+  }
   const min = Math.floor(diff / 60000);
-  if (min < 1) return 'az önce';
-  if (min < 60) return `${min} dk önce`;
+  if (min < 1) {
+    return 'az önce';
+  }
+  if (min < 60) {
+    return `${min} dk önce`;
+  }
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr} saat önce`;
+  if (hr < 24) {
+    return `${hr} saat önce`;
+  }
   const day = Math.floor(hr / 24);
-  if (day < 30) return `${day} gün önce`;
+  if (day < 30) {
+    return `${day} gün önce`;
+  }
   const mo = Math.floor(day / 30);
-  if (mo < 12) return `${mo} ay önce`;
+  if (mo < 12) {
+    return `${mo} ay önce`;
+  }
   return `${Math.floor(mo / 12)} yıl önce`;
 }
 
@@ -145,17 +175,21 @@ export function fmtRelative(value: string | number | Date | null | undefined): s
 // bir gun degismesi gerekirse 21 yer aranacak. Ayrica `null`/`undefined` gecen bir
 // cagri "Invalid Date" degil ama "0" ya da cokme uretebiliyordu.
 export function fmtNumber(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return EMPTY_MARK;
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+    return EMPTY_MARK;
+  }
   return Number(value).toLocaleString(LOCALE);
 }
 
 /** Yüzde (değer zaten yüzde: 1.917 -> "%1,9"), sabit `ondalik` hane, Türkçe virgül. Boş / sonsuz
  *  değerde EMPTY_MARK. */
 export function fmtYuzde(value: number | null | undefined, ondalik = 1): string {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return EMPTY_MARK;
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+    return EMPTY_MARK;
+  }
   const metin = Number(value).toLocaleString(LOCALE, {
     minimumFractionDigits: ondalik,
-    maximumFractionDigits: ondalik,
+    maximumFractionDigits: ondalik
   });
   return `%${metin}`;
 }
@@ -163,10 +197,12 @@ export function fmtYuzde(value: number | null | undefined, ondalik = 1): string 
 /** Oran (0..1: 0.0192 -> "0,019"), sabit `ondalik` hane, Türkçe virgül; kullanıcının takvim
  *  tablosundaki "Setin payı" biçimi. Boş / sonsuz değerde EMPTY_MARK. */
 export function fmtOran(value: number | null | undefined, ondalik = 3): string {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return EMPTY_MARK;
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+    return EMPTY_MARK;
+  }
   return Number(value).toLocaleString(LOCALE, {
     minimumFractionDigits: ondalik,
-    maximumFractionDigits: ondalik,
+    maximumFractionDigits: ondalik
   });
 }
 
@@ -174,7 +210,7 @@ const GUN_PARCA = new Intl.DateTimeFormat('en-CA', {
   timeZone: PORTAL_TZ,
   year: 'numeric',
   month: '2-digit',
-  day: '2-digit',
+  day: '2-digit'
 });
 
 /** `an`in PORTAL_TZ takvim günü, ISO (yyyy-mm-dd): "bugün geçti mi" karşılaştırmaları için. */

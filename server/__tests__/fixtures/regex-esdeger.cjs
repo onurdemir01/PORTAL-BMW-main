@@ -26,9 +26,19 @@ function kaynak(goreli) {
  * KENDISI ayni kalir; yalniz yazim farki yok sayilir (2026-11-20, tum repo bir kez bicimlendi).
  */
 function capaDeseni(onek) {
-  const parcalar = [...onek.replace(/\s+/g, '')].map((c) =>
-    c === "'" || c === '"' ? `['"]` : c.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'),
-  );
+  // Tek deyimli govde suslu parantezli olabilir (2026-12-04, curly: all): `)` sonrasi `{`, `;` sonrasi `}`.
+  const parcalar = [...onek.replace(/\s+/g, '')].map((c) => {
+    if (c === "'" || c === '"') {
+      return `['"]`;
+    }
+    if (c === ')') {
+      return '\\)(?:\\s*\\{)?';
+    }
+    if (c === ';') {
+      return ';(?:\\s*\\})?';
+    }
+    return c.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  });
   return new RegExp(parcalar.join('\\s*'), 'g');
 }
 
@@ -40,8 +50,9 @@ function capaDeseni(onek) {
 function capaBul(metin, onek) {
   // Once birebir (girinti / satir sonu capayi ayirt ediyorsa korunur), yoksa bicimden bagimsiz.
   const birebir = [];
-  for (let i = metin.indexOf(onek); i >= 0; i = metin.indexOf(onek, i + 1))
+  for (let i = metin.indexOf(onek); i >= 0; i = metin.indexOf(onek, i + 1)) {
     birebir.push({ index: i, uzunluk: onek.length });
+  }
   const bulunan = birebir.length
     ? birebir
     : [...metin.matchAll(capaDeseni(onek))].map((m) => ({ index: m.index, uzunluk: m[0].length }));
@@ -52,17 +63,24 @@ function capaBul(metin, onek) {
 
 function literalAl(metin, onek) {
   let bas = capaBul(metin, onek);
-  while (/\s/.test(metin[bas] || '')) bas += 1;
+  while (/\s/.test(metin[bas] || '')) {
+    bas += 1;
+  }
   assert.equal(metin[bas], '/', `capadan sonra regex literali yok: ${JSON.stringify(onek)}`);
   let sinif = false;
   let k = bas + 1;
   for (; k < metin.length; k += 1) {
     const c = metin[k];
     assert.notEqual(c, '\n', `literal satir sonuna kadar kapanmadi: ${JSON.stringify(onek)}`);
-    if (c === '\\') k += 1;
-    else if (sinif) sinif = c !== ']';
-    else if (c === '[') sinif = true;
-    else if (c === '/') break;
+    if (c === '\\') {
+      k += 1;
+    } else if (sinif) {
+      sinif = c !== ']';
+    } else if (c === '[') {
+      sinif = true;
+    } else if (c === '/') {
+      break;
+    }
   }
   const bayrak = /^[a-z]*/.exec(metin.slice(k + 1))[0];
   return new RegExp(metin.slice(bas + 1, k), bayrak);
@@ -92,7 +110,7 @@ const ORTAK_UCLAR = Object.freeze([
   ' \t\r\n',
   '\u00a0\u2028\u2029\u3000\ufeff',
   'çğıİöşüÇĞÖŞÜ',
-  'İstanbul şube: ğ / ş',
+  'İstanbul şube: ğ / ş'
 ]);
 
 /**
@@ -107,7 +125,7 @@ function girdiler({
   el = [],
   onek = '',
   tohum = 1,
-  uzun = 1000,
+  uzun = 1000
 }) {
   const r = rastgele(tohum);
   const out = [...ORTAK_UCLAR, ...el];
@@ -115,11 +133,15 @@ function girdiler({
     const o = Array.isArray(onek) ? onek[r(onek.length)] : onek;
     let s = o && r(2) ? o : '';
     const uz = r(maks + 1);
-    for (let k = 0; k < uz; k += 1) s += tokenlar[r(tokenlar.length)];
+    for (let k = 0; k < uz; k += 1) {
+      s += tokenlar[r(tokenlar.length)];
+    }
     out.push(s);
   }
   const ilk = Array.isArray(onek) ? onek[0] : onek;
-  for (const t of tokenlar.slice(0, 4)) out.push(ilk + t.repeat(uzun));
+  for (const t of tokenlar.slice(0, 4)) {
+    out.push(ilk + t.repeat(uzun));
+  }
   return out;
 }
 
@@ -131,7 +153,7 @@ const KIPLER = Object.freeze({
   test: (re, s) => new RegExp(re.source, re.flags).test(s),
   replace: (re, s, yerine) => s.replace(new RegExp(re.source, re.flags), yerine),
   // islev karsilastirmasi: eski / yeni birer islev (girdi -> sonuc)
-  fn: (f, s) => JSON.stringify(f(s)) ?? 'undefined',
+  fn: (f, s) => JSON.stringify(f(s)) ?? 'undefined'
 });
 
 /**
@@ -148,15 +170,16 @@ function esdeger({ eski, yeni, kip = 'exec', yerine = '', enAzEslesen = 1, ...se
     const y = f(yeni, s);
     if (y !== o) {
       assert.fail(
-        `fark: girdi=${JSON.stringify(s)} eski=${JSON.stringify(o)} yeni=${JSON.stringify(y)}`,
+        `fark: girdi=${JSON.stringify(s)} eski=${JSON.stringify(o)} yeni=${JSON.stringify(y)}`
       );
     }
-    if (o !== null && o !== false && o !== s && o !== JSON.stringify(s) && o !== 'null')
+    if (o !== null && o !== false && o !== s && o !== JSON.stringify(s) && o !== 'null') {
       eslesen += 1;
+    }
   }
   assert.ok(
     eslesen >= enAzEslesen,
-    `yalniz ${eslesen}/${liste.length} girdi eslesti (beklenen >= ${enAzEslesen})`,
+    `yalniz ${eslesen}/${liste.length} girdi eslesti (beklenen >= ${enAzEslesen})`
   );
   return { adet: liste.length, eslesen };
 }
@@ -168,7 +191,7 @@ function hizli(yeni, girdi, { kip = 'exec', yerine = '', sinirMs = 200 } = {}) {
   const ms = performance.now() - t0;
   assert.ok(
     ms < sinirMs,
-    `kotu girdi (${girdi.length} karakter): ${ms.toFixed(1)} ms >= ${sinirMs} ms`,
+    `kotu girdi (${girdi.length} karakter): ${ms.toFixed(1)} ms >= ${sinirMs} ms`
   );
   return ms;
 }

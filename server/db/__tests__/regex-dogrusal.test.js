@@ -35,12 +35,12 @@ const SQL = [
   '*',
   '\t',
   '\n',
-  'ş',
+  'ş'
 ];
 const SQL_ONEK = [
   'INSERT INTO t (a) VALUES ($1) ',
   'UPDATE t SET a = 1 ',
-  'DELETE FROM t WHERE id = 2 ',
+  'DELETE FROM t WHERE id = 2 '
 ];
 const SQL_UC = [
   'INSERT INTO t (a) VALUES (1) RETURNING id',
@@ -51,7 +51,7 @@ const SQL_UC = [
   'UPDATE t SET a=1 RETURNING ;',
   'RETURNING a; RETURNING b',
   'RETURNING a RETURNING b;',
-  'x RETURNING\n\tid\n',
+  'x RETURNING\n\tid\n'
 ];
 
 test('DR1 RETURNING kolon yakalama: eslesme ve kolonlar ayni, kotu girdide hizli', () => {
@@ -70,7 +70,7 @@ test('DR1 RETURNING kolon yakalama: eslesme ve kolonlar ayni, kotu girdide hizli
     el: SQL_UC,
     onek: SQL_ONEK,
     adet: 6000,
-    enAzEslesen: 500,
+    enAzEslesen: 500
   });
   H.hizli(yeni, `RETURNING a${' '.repeat(50000)}b;x`);
   H.hizli(yeni, `RETURNING ${'a '.repeat(25000)};;`);
@@ -86,7 +86,7 @@ test('DR2 RETURNING cumlesini silme: replace ciktisi ayni, kotu girdide hizli', 
     el: SQL_UC,
     onek: SQL_ONEK,
     adet: 6000,
-    enAzEslesen: 500,
+    enAzEslesen: 500
   });
   H.hizli(yeni, `RETURNING a${' '.repeat(50000)}b;x`, { kip: 'replace' });
   H.hizli(yeni, `${' '.repeat(50000)}x`, { kip: 'replace' });

@@ -23,10 +23,15 @@ const ISTISNA_RE = /ascii-ok\s*$/;
 
 function gez(dizin, out) {
   for (const ad of fs.readdirSync(dizin)) {
-    if (ad === 'node_modules' || ad === '.git') continue;
+    if (ad === 'node_modules' || ad === '.git') {
+      continue;
+    }
     const p = path.join(dizin, ad);
-    if (fs.statSync(p).isDirectory()) gez(p, out);
-    else if (DOSYA_RE.test(ad)) out.push(p);
+    if (fs.statSync(p).isDirectory()) {
+      gez(p, out);
+    } else if (DOSYA_RE.test(ad)) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -34,7 +39,11 @@ function gez(dizin, out) {
 /** Kuralin kapsadigi dosyalar; yollar calisma dizinine gore (`server/a.cjs`). */
 function kaynakDosyalari() {
   const out = [];
-  for (const kok of KOKLER) if (fs.existsSync(kok)) gez(kok, out);
+  for (const kok of KOKLER) {
+    if (fs.existsSync(kok)) {
+      gez(kok, out);
+    }
+  }
   return out;
 }
 
@@ -50,7 +59,9 @@ function findCommentStart(line) {
         i++;
         continue;
       }
-      if (ch === quote) quote = null;
+      if (ch === quote) {
+        quote = null;
+      }
     } else if (ch === '"' || ch === "'" || ch === '`') {
       quote = ch;
     } else if (ch === '/' && line[i + 1] === '/') {
@@ -92,10 +103,14 @@ function denetlenenBolumler(satirlar) {
       if (ci >= 0) {
         bas = ci;
         const yorum = line.slice(ci);
-        if (yorum.startsWith('/*') && !yorum.includes('*/')) blokta = true;
+        if (yorum.startsWith('/*') && !yorum.includes('*/')) {
+          blokta = true;
+        }
       }
     }
-    if (bas >= 0 && !ISTISNA_RE.test(line)) out.push({ satir, bas, son });
+    if (bas >= 0 && !ISTISNA_RE.test(line)) {
+      out.push({ satir, bas, son });
+    }
   });
   return out;
 }

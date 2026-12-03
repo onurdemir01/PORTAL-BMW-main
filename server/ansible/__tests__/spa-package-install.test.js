@@ -41,29 +41,36 @@ const PB = fs.readFileSync(PLAYBOOK, 'utf8');
 
 const TIMEOUT_VAR =
   spawnSync(BASH, ['-c', 'timeout 1 true && mktemp --version >/dev/null && echo ok'], {
-    encoding: 'utf8',
+    encoding: 'utf8'
   }).stdout === 'ok\n';
 
 /** Betigin JSON denetimi icin gercek python (Git Bash'ten gorunen); yoksa davranis testleri KOSMAZ. */
 function pythonuBul() {
   for (const [komut, on] of adaylar()) {
-    if (on.length) continue;
+    if (on.length) {
+      continue;
+    }
     const r = spawnSync(
       BASH,
       ['-c', '"$1" -E -s -c "import json" && command -v -- "$1"', '_', komut],
       {
-        encoding: 'utf8',
-      },
+        encoding: 'utf8'
+      }
     );
-    if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
+    if (r.status === 0 && r.stdout.trim()) {
+      return r.stdout.trim();
+    }
   }
   return null;
 }
 const PY = TIMEOUT_VAR && BASH_SURUM >= 4 ? pythonuBul() : null;
 const SKIP = (() => {
-  if (!(TIMEOUT_VAR && BASH_SURUM >= 4))
+  if (!(TIMEOUT_VAR && BASH_SURUM >= 4)) {
     return 'bash 4+ / timeout / mktemp bulunamadi (Git Bash gerekir) - SPA paket betik davranis bekcileri KOSMADI';
-  if (!PY) return 'python bulunamadi - SPA paket betik davranis bekcileri KOSMADI';
+  }
+  if (!PY) {
+    return 'python bulunamadi - SPA paket betik davranis bekcileri KOSMADI';
+  }
   return false;
 })();
 
@@ -145,9 +152,10 @@ test('SPI5 playbook: bastionsuz - yalniz localhost ve spi_nginx; OCP / kimlik do
     /spa_package_merge/,
     /'ocp':/,
     /step: ocp/,
-    /appjson/i,
-  ])
+    /appjson/i
+  ]) {
     assert.ok(!yasak.test(PB), `playbookta OCP / bastion izi: ${yasak}`);
+  }
   assert.match(gorev('Run the host script per item'), /\n\s+no_log: true/);
   const sonuc = gorev('Result per item');
   assert.match(sonuc, /'version': item\.version,\n\s+'hosts':/, 'sonuc kalemi bicimi');
@@ -179,9 +187,11 @@ test('SPI6 playbook: girdi kapisi assert kurallari', () => {
     'item.config_urls | length >= 1',
     'item.config_urls | length <= 3',
     "(item.config_urls | select('string') | select('match', spi_config_url_re) | list | length) == (item.config_urls | length)",
-    '(item.config_urls | unique | length) == (item.config_urls | length)',
+    '(item.config_urls | unique | length) == (item.config_urls | length)'
   ];
-  for (const b of beklenen) assert.ok(kapi.includes(b), `girdi kapisinda yok: ${b}`);
+  for (const b of beklenen) {
+    assert.ok(kapi.includes(b), `girdi kapisinda yok: ${b}`);
+  }
   assert.match(kapi, /ansible\.builtin\.assert[\s\S]*add_host/, 'add_host kapidan once');
 });
 
@@ -191,8 +201,13 @@ test('SPI41 config_urls deseni: Portal adresi gecer, port / yol / http / kullani
   const desen = /spi_config_url_re: '([^']+)'/.exec(PB)?.[1];
   assert.ok(desen, 'spi_config_url_re yok');
   const re = new RegExp(desen);
-  for (const iyi of [CFG(1), 'https://a-b.c.invalid/config', 'https://x1.apps.c-2.invalid/config'])
+  for (const iyi of [
+    CFG(1),
+    'https://a-b.c.invalid/config',
+    'https://x1.apps.c-2.invalid/config'
+  ]) {
     assert.ok(re.test(iyi), `reddedildi: ${iyi}`);
+  }
   for (const kotu of [
     'http://cfg1.invalid/config',
     'https://cfg1.invalid/config/',
@@ -206,19 +221,20 @@ test('SPI41 config_urls deseni: Portal adresi gecer, port / yol / http / kullani
     'https://localhost/config',
     'https://intranetapp/config',
     'https://a.b.123/config',
-    'https://cfg1.invalid./config',
-  ])
+    'https://cfg1.invalid./config'
+  ]) {
     assert.ok(!re.test(kotu), `kabul edildi: ${kotu}`);
+  }
   // Ayni desen Portal'da (host) ve betikte (url): biri gevserse digerleri onu yakalamaz.
   const portal = fs.readFileSync(
     path.join(__dirname, '..', '..', 'spa-report', 'paket-kurulum.cjs'),
-    'utf8',
+    'utf8'
   );
   const portalHost = /const ROUTE_HOST_RE = \/\^(.+)\$\/;/.exec(portal)?.[1];
   assert.equal(
     `^https://${portalHost}/config$`,
     desen,
-    'Portal ROUTE_HOST_RE playbook deseninden farkli',
+    'Portal ROUTE_HOST_RE playbook deseninden farkli'
   );
   const betikDesen = /^CFG_URL_RE='([^']+)'$/m.exec(fs.readFileSync(HOST_SH, 'utf8'))?.[1];
   assert.equal(`^${betikDesen}$`, desen, 'betik CFG_URL_RE playbook deseninden farkli');
@@ -226,16 +242,18 @@ test('SPI41 config_urls deseni: Portal adresi gecer, port / yol / http / kullani
   assert.match(kos, /SPI_CONFIG_URLS: "\{\{ item\.config_urls \| join\(' '\) \}\}"/);
   assert.match(
     kos,
-    /SPI_PYTHON: "\{\{ ansible_facts\['discovered_interpreter_python'\] \| default\('', true\) \}\}"/,
+    /SPI_PYTHON: "\{\{ ansible_facts\['discovered_interpreter_python'\] \| default\('', true\) \}\}"/
   );
   assert.match(gorev('Jobs per nginx host'), /'config_urls': item\.0\.config_urls/);
 });
 
 test('SPI7 playbook: kurum degerinin varsayilani yok, sabit adres / sunucu yok', () => {
-  for (const m of PB.matchAll(/spi_package_base_url \| default\(([^)]*)\)/g))
+  for (const m of PB.matchAll(/spi_package_base_url \| default\(([^)]*)\)/g)) {
     assert.equal(m[1], "'', true", `spi_package_base_url varsayilani: ${m[1]}`);
-  for (const m of PB.matchAll(/spi_allowed_hosts[^|\n]*\| default\(([^)]*)\)/g))
+  }
+  for (const m of PB.matchAll(/spi_allowed_hosts[^|\n]*\| default\(([^)]*)\)/g)) {
     assert.equal(m[1], '[], true', `spi_allowed_hosts varsayilani: ${m[1]}`);
+  }
   assert.ok(!/https:\/\/[a-z0-9]/i.test(PB), 'playbookta sabit https adresi');
   assert.ok(!/\b\d{1,3}(\.\d{1,3}){3}\b/.test(PB), 'playbookta IP');
 });
@@ -248,15 +266,15 @@ test('SPI8 playbook: gecici betik, sha1 dogrulama, timeout -k, temizlik', () => 
   assert.match(PB, /timeout -k \{\{ spi_kill_grace \}\} \{\{ spi_run_timeout \}\} bash/);
   assert.match(
     PB,
-    /\{\{ 60 \+ 90 \+ \(spi_dl_timeout \| int\) \+ 7 \* \(\(spi_step_timeout \| int\) \+ 10\) \+ 40 \+ 120 \+ 2 \* 60 \}\}/,
+    /\{\{ 60 \+ 90 \+ \(spi_dl_timeout \| int\) \+ 7 \* \(\(spi_step_timeout \| int\) \+ 10\) \+ 40 \+ 120 \+ 2 \* 60 \}\}/
   );
   assert.match(
     PB,
-    /spi_kill_grace: "\{\{ \(spi_dl_timeout \| int\) \+ \(spi_step_timeout \| int\) \+ 60 \}\}"/,
+    /spi_kill_grace: "\{\{ \(spi_dl_timeout \| int\) \+ \(spi_step_timeout \| int\) \+ 60 \}\}"/
   );
   assert.match(
     gorev('Run the host script per item'),
-    /SPI_STEP_TIMEOUT: "\{\{ spi_step_timeout \| string \}\}"/,
+    /SPI_STEP_TIMEOUT: "\{\{ spi_step_timeout \| string \}\}"/
   );
   assert.match(gorev('Remove the script'), /state: absent/);
   // Temizlikte assert YOK: tek sunucuda dusen assert yayin play'ini hic kosturmazdi (set_stats kaybolurdu).
@@ -268,7 +286,7 @@ test('SPI8 playbook: gecici betik, sha1 dogrulama, timeout -k, temizlik', () => 
   assert.match(PB, /cleanup_errors: "\{\{ spi_cleanup_errors \| default\(\[\]\) \}\}"/);
   assert.match(
     gorev('Run the host script per item'),
-    /== \(hostvars\['localhost'\]\.spi_host_src_sha1 \| default\('x'\)\)/,
+    /== \(hostvars\['localhost'\]\.spi_host_src_sha1 \| default\('x'\)\)/
   );
 });
 
@@ -278,7 +296,7 @@ test('SPI9 playbook: betige stdin gitmez; job numarasi ve TLS bayragi', () => {
   assert.match(kos, /SPI_JOB_NO: "\{\{ hostvars\['localhost'\]\.spi_job_no \}\}"/);
   assert.match(
     kos,
-    /SPI_INSECURE: "\{\{ '0' if \(hostvars\['localhost'\]\.spi_validate_certs \| default\(true\) \| bool\) else '1' \}\}"/,
+    /SPI_INSECURE: "\{\{ '0' if \(hostvars\['localhost'\]\.spi_validate_certs \| default\(true\) \| bool\) else '1' \}\}"/
   );
 });
 
@@ -316,7 +334,7 @@ const SAHTE_NGINX = [
   '[ -n "${FAKE_LOCK_PROBE:-}" ] && { sed -n "s/^step=//p" "$FAKE_LOCK_PROBE/owner" 2>/dev/null | grep . || echo yok; } >> "$CALLS.lock"',
   '[ -n "${!svar:-}" ] && { echo "$n" >> "$CALLS.sleeping"; sleep "${!svar}"; }',
   'exit "$rc"',
-  '',
+  ''
 ].join('\n');
 
 // /config adresleri https://cfg<n>.invalid/config: cevap FAKE_CFG<n>_RC (curl cikis kodu),
@@ -404,7 +422,7 @@ const SAHTE_CURL = [
   '[ -n "${FAKE_DL_ALSO:-}" ] && printf foreign > "$FAKE_DL_ALSO_DIR/$FAKE_DL_ALSO"',
   '[ -n "${FAKE_DL_MKDIR:-}" ] && mkdir -p "$FAKE_DL_MKDIR"',
   'exit 0',
-  '',
+  ''
 ].join('\n');
 
 const SAHTE_UNZIP = [
@@ -415,14 +433,14 @@ const SAHTE_UNZIP = [
   '  -Z1) for f in ${FAKE_ZIP_LIST:-index.html main.js assets/a.css}; do echo "$f"; done ;;',
   'esac',
   'exit 0',
-  '',
+  ''
 ].join('\n');
 
 // hostname: ad (kilit sahibi) ve -I (env kipi: listen IP == ilk IP denetimi). FAKE_HOST_IPS ile degisir.
 const SAHTE_HOSTNAME = [
   '#!/bin/bash',
   'if [ "${1:-}" = -I ]; then echo "${FAKE_HOST_IPS-192.0.2.10 198.51.100.7}"; else echo sahte-nginx; fi',
-  '',
+  ''
 ].join('\n');
 
 const BETIKLER = [
@@ -432,7 +450,7 @@ const BETIKLER = [
   'syntax_check',
   'reload',
   'cleanup_backup',
-  'delete',
+  'delete'
 ];
 
 function yaz(dosya, icerik) {
@@ -454,11 +472,16 @@ function sahteSunucu(eksik = []) {
     unzip: path.join(kok, 'bin', 'unzip'),
     hostname: path.join(kok, 'bin', 'hostname'),
     tmp: path.join(kok, 'tmp'),
-    govde: path.join(kok, 'govde'),
+    govde: path.join(kok, 'govde')
   };
-  for (const b of BETIKLER)
-    if (!eksik.includes(b)) yaz(path.join(d.scripts, `nginx_${b}.sh`), SAHTE_NGINX);
-  for (const x of [d.hys, d.apps, d.conf, d.tmp, d.govde]) fs.mkdirSync(x, { recursive: true });
+  for (const b of BETIKLER) {
+    if (!eksik.includes(b)) {
+      yaz(path.join(d.scripts, `nginx_${b}.sh`), SAHTE_NGINX);
+    }
+  }
+  for (const x of [d.hys, d.apps, d.conf, d.tmp, d.govde]) {
+    fs.mkdirSync(x, { recursive: true });
+  }
   yaz(d.curl, SAHTE_CURL);
   yaz(d.unzip, SAHTE_UNZIP);
   yaz(d.hostname, SAHTE_HOSTNAME);
@@ -497,7 +520,7 @@ function temelOrtam(d) {
     SPI_HOSTNAME: posixYol(d.hostname),
     CALLS: posixYol(d.calls),
     // Reload yarisi bekleme suresi: mevcut testler eski aninda davranisi olcer; SPI59 ayrica bekler.
-    SPI_VERIFY_WAIT: '0',
+    SPI_VERIFY_WAIT: '0'
   };
 }
 
@@ -511,7 +534,7 @@ function sonucOku(d, r) {
   assert.deepEqual(
     fs.readdirSync(d.tmp).filter((f) => f.startsWith('.spa_package_cfg')),
     [],
-    'kosuya ozel /config gecici dizini silinmedi',
+    'kosuya ozel /config gecici dizini silinmedi'
   );
   assert.ok(!r.stdout.includes('api.invalid'), `/config icerigi ciktiya yazildi:\n${r.stdout}`);
   assert.ok(!/cfg\d\.invalid/.test(r.stdout), `/config adresi ciktiya yazildi:\n${r.stdout}`);
@@ -524,7 +547,7 @@ function hostKos(d, env = {}) {
   const r = spawnSync(BASH, [posixYol(HOST_SH)], {
     encoding: 'utf8',
     input: '',
-    env: { ...temelOrtam(d), ...env },
+    env: { ...temelOrtam(d), ...env }
   });
   return sonucOku(d, r);
 }
@@ -564,7 +587,7 @@ test(
       assert.match(s.message, /application\.json 1\. config adresinden alindi/);
       assert.ok(!curl[0].includes(' -k '), 'varsayilan TLS dogrulamasi kapali');
       assert.ok(!s.message.includes('repo.invalid'), 'mesajda paket adresi');
-    }),
+    })
 );
 
 test('SPI11 host: hedeflerden biri varsa SKIP, uzerine yazilmaz', { skip: SKIP }, () => {
@@ -574,7 +597,7 @@ test('SPI11 host: hedeflerden biri varsa SKIP, uzerine yazilmaz', { skip: SKIP }
     (d) => {
       fs.mkdirSync(path.join(d.conf, 'application-confs'), { recursive: true });
       fs.writeFileSync(path.join(d.conf, 'application-confs', `${APP}-${NS}.conf`), 'x');
-    },
+    }
   ];
   for (const kur of hedefler) {
     sahteIle([], (d) => {
@@ -600,7 +623,7 @@ test('SPI12 host: indirme hatasi FAIL download, dosya / dizin kalmaz', { skip: S
     assert.equal(fs.existsSync(hysDir(d)), false, 'betigin actigi dizin kaldi');
     assert.equal(fs.existsSync(nsDir(d)), false, 'betigin actigi namespace dizini kaldi');
     assert.deepEqual(nginxCagrilari(s.calls), []);
-  }),
+  })
 );
 
 test(
@@ -616,7 +639,7 @@ test(
         assert.equal(s.step, 'check');
         assert.match(
           s.message,
-          /paket dizini zaten var \(pipeline yuklemis olabilir\); elle bakin/,
+          /paket dizini zaten var \(pipeline yuklemis olabilir\); elle bakin/
         );
         assert.equal(s.r.status, 0);
         assert.deepEqual(curlCagrilari(s.calls), [], 'SKIP iken paket adresine gidildi');
@@ -624,7 +647,7 @@ test(
         assert.deepEqual(fs.readdirSync(hysDir(d)), ['.env']);
       });
     }
-  },
+  }
 );
 
 test(
@@ -635,8 +658,9 @@ test(
       const s = hostKos(d);
       assert.equal(s.status, 'OK', s.r.stdout);
       assert.ok(fs.statSync(nsDir(d)).isDirectory());
-      if (process.platform !== 'win32')
+      if (process.platform !== 'win32') {
         assert.equal(fs.statSync(nsDir(d)).mode & 0o777, 0o777, 'namespace dizini 777 degil');
+      }
     });
     sahteIle([], (d) => {
       const s = hostKos(d, { FAKE_UNZIP_T_RC: '2' });
@@ -650,12 +674,12 @@ test(
       assert.deepEqual(
         fs.readdirSync(nsDir(d)),
         ['baska-app'],
-        'onceden var olan ns dizini bozuldu',
+        'onceden var olan ns dizini bozuldu'
       );
     });
     const kaynak = fs.readFileSync(HOST_SH, 'utf8');
     assert.match(kaynak, /NS_CREATED=1\n\s+chmod 0777 -- "\$NS_DIR"/);
-  },
+  }
 );
 
 test(
@@ -671,12 +695,12 @@ test(
       assert.deepEqual(
         nginxCagrilari(s.calls),
         [],
-        'deployment betigi ya da nginx_delete cagrildi',
+        'deployment betigi ya da nginx_delete cagrildi'
       );
       assert.equal(fs.existsSync(hysDir(d)), false, 'indirilen dosyalar kaldi');
       assert.equal(fs.existsSync(nsDir(d)), false);
       assert.ok(fs.existsSync(hedef), 'baskasinin hedefi silindi');
-    }),
+    })
 );
 
 test(
@@ -688,7 +712,7 @@ test(
       assert.equal(s.step, 'configuration');
       assert.match(
         s.message,
-        /geri alma yapilmadi: hedef baska bir surec tarafindan degistirilmis \(\.version 9\.9\.9-baska\)/,
+        /geri alma yapilmadi: hedef baska bir surec tarafindan degistirilmis \(\.version 9\.9\.9-baska\)/
       );
       assert.ok(!nginxCagrilari(s.calls).some((c) => c.startsWith('nginx_delete')));
       assert.ok(fs.existsSync(path.join(d.apps, NS, APP)));
@@ -719,12 +743,12 @@ test(
       const s = hostKos(d, {
         FAKE_UNZIP_NODIR: '1',
         FAKE_RC_syntax_check: '5',
-        FAKE_CONF_ROOT: '/baska/yer/',
+        FAKE_CONF_ROOT: '/baska/yer/'
       });
       assert.match(s.message, /geri alma yapilmadi: .*conf baska yeri gosteriyor/);
       assert.ok(!nginxCagrilari(s.calls).some((c) => c.startsWith('nginx_delete')));
     });
-  },
+  }
 );
 
 test(
@@ -740,7 +764,7 @@ test(
       assert.deepEqual(fs.readdirSync(hysDir(d)), [`${VER}.zip`]);
       assert.equal(fs.readFileSync(path.join(hysDir(d), `${VER}.zip`), 'utf8'), 'foreign');
       assert.deepEqual(nginxCagrilari(s.calls), []);
-    }),
+    })
 );
 
 test('SPI33 host plan: Content-Type ZIP degilse FAIL check', { skip: SKIP }, () => {
@@ -750,7 +774,7 @@ test('SPI33 host plan: Content-Type ZIP degilse FAIL check', { skip: SKIP }, () 
     ['application/octet-stream; charset=binary', 'PLAN_OK'],
     ['text/html; charset=utf-8', 'FAIL'],
     ['application/json', 'FAIL'],
-    ['-', 'FAIL'],
+    ['-', 'FAIL']
   ];
   for (const [ct, beklenen] of durumlar) {
     sahteIle([], (d) => {
@@ -772,7 +796,9 @@ test('SPI34 host plan: /hysdeploy yazilabilir degilse FAIL check', { skip: SKIP 
     assert.deepEqual(curlCagrilari(s.calls), []);
   });
   const root = typeof process.getuid === 'function' && process.getuid() === 0;
-  if (process.platform === 'win32' || root) return;
+  if (process.platform === 'win32' || root) {
+    return;
+  }
   sahteIle([], (d) => {
     fs.mkdirSync(nsDir(d), { recursive: true });
     fs.chmodSync(nsDir(d), 0o555);
@@ -793,7 +819,7 @@ test('SPI14 host: bozuk zip FAIL zip_check, dosya kalmaz', { skip: SKIP }, () =>
     assert.equal(s.step, 'zip_check');
     assert.match(s.message, /bozuk/);
     assert.equal(fs.existsSync(hysDir(d)), false);
-  }),
+  })
 );
 
 test('SPI15 host: arsiv kokunde index.html yoksa FAIL zip_check', { skip: SKIP }, () =>
@@ -803,7 +829,7 @@ test('SPI15 host: arsiv kokunde index.html yoksa FAIL zip_check', { skip: SKIP }
     assert.equal(s.step, 'zip_check');
     assert.match(s.message, /index\.html yok/);
     assert.equal(fs.existsSync(hysDir(d)), false);
-  }),
+  })
 );
 
 test(
@@ -820,7 +846,7 @@ test(
       assert.equal(n.at(-1), `nginx_delete.sh 2 ${NS} ${APP}`);
       assert.ok(!n.some((c) => c.startsWith('nginx_syntax_check')), 'hatadan sonra devam edildi');
       assert.equal(fs.existsSync(path.join(d.apps, NS, APP)), false);
-    }),
+    })
 );
 
 test('SPI17 host: geri alma da duserse mesaj elle inceleme ister', { skip: SKIP }, () =>
@@ -828,7 +854,7 @@ test('SPI17 host: geri alma da duserse mesaj elle inceleme ister', { skip: SKIP 
     const s = hostKos(d, { FAKE_RC_reload: '57', FAKE_RC_delete: '64' });
     assert.equal(s.step, 'reload');
     assert.match(s.message, /geri alma BASARISIZ: nginx_delete\.sh rc=64/);
-  }),
+  })
 );
 
 test(
@@ -847,11 +873,11 @@ test(
         'configuration',
         'syntax_check',
         'reload',
-        'cleanup_backup',
+        'cleanup_backup'
       ];
       assert.deepEqual(
         n,
-        sira.map((b) => `nginx_${b}.sh 7 prod ${NS} ${APP} ${VER} portal / ${JOB}`),
+        sira.map((b) => `nginx_${b}.sh 7 prod ${NS} ${APP} ${VER} portal / ${JOB}`)
       );
       assert.equal(fs.readFileSync(path.join(hysDir(d), 'application.json'), 'utf8'), APPJSON);
       assert.equal(fs.readFileSync(path.join(hysDir(d), `${VER}.zip`), 'utf8'), 'PKfake');
@@ -864,14 +890,14 @@ test(
           dogrulama.some(
             (c) =>
               c.includes(`${APP}-${NS}.apps.invalid:443:192.0.2.10`) &&
-              c.endsWith(`${APP}-${NS}.apps.invalid${yol}`),
+              c.endsWith(`${APP}-${NS}.apps.invalid${yol}`)
           ),
-          `${yol} dogrulanmadi`,
+          `${yol} dogrulanmadi`
         );
       }
       assert.ok(!dogrulama.some((c) => c.endsWith('/ready')), '/ready dogrulanmamali');
       assert.ok(!s.message.includes('apps.invalid'), 'mesajda server_name');
-    }),
+    })
 );
 
 test('SPI19 host: kok adres 200 degilse FAIL verify ve geri alma', { skip: SKIP }, () =>
@@ -880,7 +906,7 @@ test('SPI19 host: kok adres 200 degilse FAIL verify ve geri alma', { skip: SKIP 
     assert.equal(s.step, 'verify');
     assert.match(s.message, /^\/ HTTP 404 \(beklenen 200, 0 sn denendi\)/);
     assert.equal(nginxCagrilari(s.calls).at(-1), `nginx_delete.sh 2 ${NS} ${APP}`);
-  }),
+  })
 );
 
 test(
@@ -892,12 +918,12 @@ test(
       const s = hostKos(d, {
         SPI_VERIFY_WAIT: '6',
         SPI_VERIFY_INTERVAL: '1',
-        FAKE_VERIFY_SEQ: '404 000 503 200',
+        FAKE_VERIFY_SEQ: '404 000 503 200'
       });
       assert.equal(s.status, 'OK', s.message);
       assert.ok(
         !nginxCagrilari(s.calls).some((c) => c.startsWith('nginx_delete.sh')),
-        'geri alinmamali',
+        'geri alinmamali'
       );
     });
     sahteIle([], (d) => {
@@ -905,7 +931,7 @@ test(
       const s = hostKos(d, {
         SPI_VERIFY_WAIT: '3',
         SPI_VERIFY_INTERVAL: '1',
-        FAKE_VERIFY_SEQ: '404',
+        FAKE_VERIFY_SEQ: '404'
       });
       assert.equal(s.step, 'verify');
       assert.match(s.message, /^\/ HTTP 404 \(beklenen 200, 3 sn denendi\)/);
@@ -918,7 +944,7 @@ test(
       const s = hostKos(d, {
         SPI_VERIFY_WAIT: '30',
         SPI_VERIFY_INTERVAL: '1',
-        FAKE_VERIFY_SEQ: '500 200',
+        FAKE_VERIFY_SEQ: '500 200'
       });
       assert.equal(s.step, 'verify');
       assert.match(s.message, /^\/ HTTP 500/);
@@ -930,7 +956,7 @@ test(
       assert.equal(s.step, 'check');
       assert.match(s.message, /gecersiz dogrulama bekleme suresi/);
     });
-  },
+  }
 );
 
 test(
@@ -962,8 +988,8 @@ test(
       { SPI_CONFIG_URLS: 'https://127.0.0.1/config' },
       { SPI_CONFIG_URLS: 'https://localhost/config' },
       {
-        SPI_CONFIG_URLS: `https://${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.invalid/config`,
-      },
+        SPI_CONFIG_URLS: `https://${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.invalid/config`
+      }
     ];
     for (const env of durumlar) {
       sahteIle([], (d) => {
@@ -974,7 +1000,7 @@ test(
         assert.deepEqual(s.calls, [], `cagri yapildi: ${JSON.stringify(env)}`);
       });
     }
-  },
+  }
 );
 
 test('SPI21 host: eksik betik, HEAD 404 ve boyut siniri FAIL check', { skip: SKIP }, () => {
@@ -1015,18 +1041,18 @@ test(
         assert.equal(s.r.status, 1);
         assert.match(
           s.message,
-          /^application\.json \/config'ten alinamadi \(1\. adres: bos yanit\)$/,
+          /^application\.json \/config'ten alinamadi \(1\. adres: bos yanit\)$/
         );
         assert.equal(fs.existsSync(hysDir(d)), false, `${mod}: /hysdeploy dizini acildi`);
         assert.equal(fs.existsSync(nsDir(d)), false);
         assert.deepEqual(nginxCagrilari(s.calls), []);
         assert.ok(
           !curlCagrilari(s.calls).some((c) => c.includes(' -o ') && c.endsWith(URL)),
-          'config gecmeden paket indirildi',
+          'config gecmeden paket indirildi'
         );
       });
     }
-  },
+  }
 );
 
 test(
@@ -1044,15 +1070,21 @@ test(
       [{ code: '302' }, 'HTTP 302'],
       [{ rc: '6' }, 'erisilemedi \\(curl rc=6\\)'],
       [{ rc: '63' }, '1 MB ustu'],
-      [{ body: JSON.stringify({ a: 'x'.repeat(ONE_MB) }) }, '1 MB ustu'],
+      [{ body: JSON.stringify({ a: 'x'.repeat(ONE_MB) }) }, '1 MB ustu']
     ];
     for (const [cevap, beklenen] of durumlar) {
       for (const mod of ['plan', 'apply']) {
         sahteIle([], (d) => {
           const env = { SPI_MODE: mod };
-          if (cevap.body !== undefined) env.FAKE_CFG1_BODY = govde(d, 'c.json', cevap.body);
-          if (cevap.code) env.FAKE_CFG1_CODE = cevap.code;
-          if (cevap.rc) env.FAKE_CFG1_RC = cevap.rc;
+          if (cevap.body !== undefined) {
+            env.FAKE_CFG1_BODY = govde(d, 'c.json', cevap.body);
+          }
+          if (cevap.code) {
+            env.FAKE_CFG1_CODE = cevap.code;
+          }
+          if (cevap.rc) {
+            env.FAKE_CFG1_RC = cevap.rc;
+          }
           const s = hostKos(d, env);
           const ad = `${mod} ${JSON.stringify(cevap).slice(0, 60)}`;
           assert.equal(s.status, 'FAIL', `${ad}: ${s.r.stdout}`);
@@ -1063,7 +1095,7 @@ test(
         });
       }
     }
-  },
+  }
 );
 
 test(
@@ -1074,16 +1106,16 @@ test(
       const s = hostKos(d, {
         SPI_MODE: 'plan',
         SPI_CONFIG_URLS: `${CFG(1)} ${CFG(2)}`,
-        FAKE_CFG1_CODE: '404',
+        FAKE_CFG1_CODE: '404'
       });
       assert.equal(s.status, 'PLAN_OK', s.r.stdout);
       assert.match(s.message, /application\.json 2\. config adresinden alindi/);
       const cfg = curlCagrilari(s.calls).filter(
-        (c) => c.endsWith('/config') && !c.includes('--resolve'),
+        (c) => c.endsWith('/config') && !c.includes('--resolve')
       );
       assert.deepEqual(
         cfg.map((c) => c.split(' ').at(-1)),
-        [CFG(1), CFG(2)],
+        [CFG(1), CFG(2)]
       );
     });
     // Ilk gecerli alinir; sonraki adrese gidilmez.
@@ -1100,16 +1132,16 @@ test(
         SPI_CONFIG_URLS: `${CFG(1)} ${CFG(2)} ${CFG(3)}`,
         FAKE_CFG1_CODE: '404',
         FAKE_CFG2_BODY: govde(d, 'html', '<html></html>'),
-        FAKE_CFG3_BODY: govde(d, 'dizi', '[]'),
+        FAKE_CFG3_BODY: govde(d, 'dizi', '[]')
       });
       assert.equal(s.step, 'config');
       assert.equal(
         s.message,
-        "application.json /config'ten alinamadi (1. adres: HTTP 404; 2. adres: HTML dondu (JSON degil); 3. adres: JSON nesnesi degil (dizi ya da tek deger))",
+        "application.json /config'ten alinamadi (1. adres: HTTP 404; 2. adres: HTML dondu (JSON degil); 3. adres: JSON nesnesi degil (dizi ya da tek deger))"
       );
       assert.equal(fs.existsSync(hysDir(d)), false);
     });
-  },
+  }
 );
 
 test(
@@ -1119,32 +1151,33 @@ test(
     sahteIle([], (d) => {
       const icerik = Buffer.from(
         '﻿{\r\n  "baslik": "Gelir özeti",\r\n  "liste": [1, 2],\r\n  "ic": {"x": null}\r\n}',
-        'utf8',
+        'utf8'
       );
       const ikinci = path.join(d.govde, 'ikinci.json');
       fs.writeFileSync(ikinci, icerik);
       const s = hostKos(d, {
         SPI_CONFIG_URLS: `${CFG(1)} ${CFG(2)}`,
         FAKE_CFG1_BODY: govde(d, 'html', '<html>oturum</html>'),
-        FAKE_CFG2_BODY: posixYol(ikinci),
+        FAKE_CFG2_BODY: posixYol(ikinci)
       });
       assert.equal(s.status, 'OK', s.r.stdout);
       assert.match(s.message, /application\.json 2\. config adresinden/);
       const yazilan = fs.readFileSync(path.join(hysDir(d), 'application.json'));
       assert.ok(yazilan.equals(icerik), 'application.json /config icerigiyle ayni degil');
-      if (process.platform !== 'win32')
+      if (process.platform !== 'win32') {
         assert.equal(fs.statSync(path.join(hysDir(d), 'application.json')).mode & 0o777, 0o644);
+      }
       assert.ok(
         !fs.readdirSync(hysDir(d)).some((f) => f.startsWith('.application.json')),
-        'gecici application.json kaldi',
+        'gecici application.json kaldi'
       );
-    }),
+    })
 );
 
 test('SPI45 host: SPI_INSECURE=1 /config isteginde de -k; varsayilanda yok', { skip: SKIP }, () => {
   for (const [insecure, beklenen] of [
     ['0', false],
-    ['1', true],
+    ['1', true]
   ]) {
     sahteIle([], (d) => {
       const s = hostKos(d, { SPI_MODE: 'plan', SPI_INSECURE: insecure });
@@ -1160,16 +1193,18 @@ test(
   { skip: SKIP },
   () => {
     const pathte = spawnSync(BASH, ['-c', 'command -v python3 || command -v python'], {
-      encoding: 'utf8',
+      encoding: 'utf8'
     });
-    if (pathte.status !== 0) return;
+    if (pathte.status !== 0) {
+      return;
+    }
     for (const py of ['', '/yok/python3']) {
       sahteIle([], (d) => {
         const s = hostKos(d, { SPI_MODE: 'plan', SPI_PYTHON: py });
         assert.equal(s.status, 'PLAN_OK', `${py}: ${s.r.stdout}`);
       });
     }
-  },
+  }
 );
 
 test('SPI28 betik ASCII ve set -u; files/ altinda yalniz host betigi (OCP / birlestirme betigi yok)', () => {
@@ -1200,7 +1235,7 @@ test(
         assert.equal(fs.existsSync(hysDir(d)), false);
       });
     }
-  },
+  }
 );
 
 // -- Girdi kapisi gercek Python re + Jinja ile ---------------------------------------------------
@@ -1230,14 +1265,14 @@ const KAPI_HARNESS = [
   '            sonuc.append("hata: " + type(e).__name__)',
   '    out[ad] = sonuc',
   'print(json.dumps({"that": that, "out": out}))',
-  '',
+  ''
 ].join('\n');
 
 test('SPI48 girdi kapisi Python re + Jinja: sondaki satir sonu, IP / localhost adresi, izinsiz sunucu gecmez', () => {
   const py = pythonBul();
   assert.ok(
     py,
-    'SPI48 KOR: python3 + jinja2 + PyYAML bulunamadi (PORTAL_TEST_PYTHON ile gosterin)',
+    'SPI48 KOR: python3 + jinja2 + PyYAML bulunamadi (PORTAL_TEST_PYTHON ile gosterin)'
   );
   const iyi = {
     id: `${NS}/${APP}`,
@@ -1246,7 +1281,7 @@ test('SPI48 girdi kapisi Python re + Jinja: sondaki satir sonu, IP / localhost a
     version: VER,
     cluster: 'arkprod1',
     hosts: ['NGINXP01', 'NGINXP02'],
-    config_urls: [CFG(1), CFG(2)],
+    config_urls: [CFG(1), CFG(2)]
   };
   const durumlar = {
     iyi,
@@ -1260,24 +1295,24 @@ test('SPI48 girdi kapisi Python re + Jinja: sondaki satir sonu, IP / localhost a
     uzun: {
       ...iyi,
       config_urls: [
-        `https://${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.invalid/config`,
-      ],
+        `https://${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.invalid/config`
+      ]
     },
     tekrar: { ...iyi, config_urls: [CFG(1), CFG(1)] },
     dort: { ...iyi, config_urls: [1, 2, 3, 4].map(CFG) },
     sayi: { ...iyi, config_urls: [5] },
-    izinsiz: { ...iyi, hosts: ['NGINXP09'] },
+    izinsiz: { ...iyi, hosts: ['NGINXP09'] }
   };
   const r = spawnSync(py.komut, [...py.on, '-c', KAPI_HARNESS, PLAYBOOK], {
     input: JSON.stringify(durumlar),
     encoding: 'utf8',
-    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' },
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' }
   });
   assert.equal(r.status, 0, r.stderr);
   const { that, out } = JSON.parse(r.stdout);
   // Kosullar yalniz harness'in esdegerini sagladigi Ansible test / filtrelerini kullanir.
   const ansibleOzel = new Set(
-    that.flatMap((k) => [...k.matchAll(/(?:is|\|)\s*(?:not\s+)?([a-z_]+)/g)].map((m) => m[1])),
+    that.flatMap((k) => [...k.matchAll(/(?:is|\|)\s*(?:not\s+)?([a-z_]+)/g)].map((m) => m[1]))
   );
   const bilinen = new Set([
     'mapping',
@@ -1292,23 +1327,25 @@ test('SPI48 girdi kapisi Python re + Jinja: sondaki satir sonu, IP / localhost a
     'difference',
     'map',
     'trim',
-    'max',
+    'max'
   ]);
   assert.deepEqual(
     [...ansibleOzel].filter((x) => !bilinen.has(x)),
     [],
-    'harness kapsamadigi test / filtre',
+    'harness kapsamadigi test / filtre'
   );
   assert.deepEqual(
     out.iyi,
     that.map(() => '1'),
-    `gecerli kalem reddedildi: ${JSON.stringify(out.iyi)}`,
+    `gecerli kalem reddedildi: ${JSON.stringify(out.iyi)}`
   );
   for (const [ad, sonuc] of Object.entries(out)) {
-    if (ad === 'iyi') continue;
+    if (ad === 'iyi') {
+      continue;
+    }
     assert.ok(
       sonuc.some((x) => x !== '1'),
-      `kapidan gecti: ${ad}`,
+      `kapidan gecti: ${ad}`
     );
   }
   // Kanit: Python re '$' sondaki satir sonunu kabul eder; bu durumu yalniz trim kosulu yakalar.
@@ -1347,9 +1384,9 @@ function hostKosAsync(d, env, adim, sonra) {
         SPI_CURL: posixYol(d.curl),
         SPI_UNZIP: posixYol(d.unzip),
         CALLS: posixYol(d.calls),
-        ...env,
+        ...env
       },
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe']
     });
     let stdout = '';
     c.stdout.on('data', (b) => (stdout += b));
@@ -1381,7 +1418,7 @@ test(
     const d = sahteSunucu();
     try {
       const r = await hostKosAsync(d, { FAKE_SLEEP_configuration: '60' }, 'configuration', (c) =>
-        c.kill('SIGTERM'),
+        c.kill('SIGTERM')
       );
       assert.equal(r.kod, 1, r.stdout);
       assert.ok(r.sure < 20000, `TERM adim bitmeden islenmedi (${r.sure} ms)`);
@@ -1392,18 +1429,18 @@ test(
       assert.equal(sonuc.length, 1, r.stdout);
       assert.match(
         sonuc[0],
-        /^RESULT\tFAIL\tconfiguration\tkesildi \(TERM\/INT: sure siniri ya da is iptali\); geri alma: nginx_delete\.sh rc=0/,
+        /^RESULT\tFAIL\tconfiguration\tkesildi \(TERM\/INT: sure siniri ya da is iptali\); geri alma: nginx_delete\.sh rc=0/
       );
       assert.ok(
         r.calls.some((c) => c.startsWith('nginx_delete.sh 2')),
-        'geri alma cagrilmadi',
+        'geri alma cagrilmadi'
       );
       assert.ok(!fs.existsSync(path.join(d.apps, NS, APP)), 'yarim kurulum kaldi');
       assert.ok(!fs.existsSync(hysDir(d)), 'indirilen paket kaldi');
     } finally {
       fs.rmSync(d.kok, { recursive: true, force: true });
     }
-  },
+  }
 );
 
 test(
@@ -1413,7 +1450,7 @@ test(
     const d = sahteSunucu();
     try {
       const r = await hostKosAsync(d, { FAKE_SLEEP_unzip: '1' }, 'unzip', (c) =>
-        c.stdout.destroy(),
+        c.stdout.destroy()
       );
       const adimlar = r.calls.filter((c) => c.startsWith('nginx_')).map((c) => c.split(' ')[0]);
       assert.deepEqual(
@@ -1424,16 +1461,16 @@ test(
           'nginx_configuration.sh',
           'nginx_syntax_check.sh',
           'nginx_reload.sh',
-          'nginx_cleanup_backup.sh',
+          'nginx_cleanup_backup.sh'
         ],
-        'okuyan gidince betik log satirinda oldu (yarim kurulum)',
+        'okuyan gidince betik log satirinda oldu (yarim kurulum)'
       );
       assert.equal(r.kod, 0);
       assert.ok(fs.existsSync(path.join(hysDir(d), `${VER}.zip`)));
     } finally {
       fs.rmSync(d.kok, { recursive: true, force: true });
     }
-  },
+  }
 );
 
 test(
@@ -1449,7 +1486,7 @@ test(
       const parca = Number(fs.readFileSync(`${d.calls}.dlstream`, 'utf8').trim());
       assert.ok(parca < 40, `indirme siniri asinca durmadi (${parca} / 40 parca)`);
       assert.deepEqual(nginxCagrilari(s.calls), []);
-    }),
+    })
 );
 
 // -- Paket vekili (2026-11-28, saha AWX job 3613959) ------------------------------------------------
@@ -1462,7 +1499,7 @@ const PROXY_IYI = [
   PROXY,
   'http://proxy.example.invalid:80/',
   'http://10-0-0-1.proxy.invalid:65535',
-  'http://proxy.example.invalid:1',
+  'http://proxy.example.invalid:1'
 ];
 const PROXY_KOTU = [
   `http://kul:${sahteSir('tok')}@proxy.example.invalid:3128`,
@@ -1480,15 +1517,19 @@ const PROXY_KOTU = [
   'http://proxy.example.invalid',
   'http://proxy.example.invalid/',
   'http://proxy.example.invalid:',
-  `http://${'a'.repeat(254)}:80`,
+  `http://${'a'.repeat(254)}:80`
 ];
 
 test('SPI52 vekil: desen iyi / kotu degerler; kapi ve betikte ayni; SPI_HTTPS_PROXY ortamdan gider', () => {
   const desen = /spi_proxy_re: '([^']+)'/.exec(PB)?.[1];
   assert.ok(desen, 'spi_proxy_re yok');
   const re = new RegExp(desen);
-  for (const iyi of PROXY_IYI) assert.ok(re.test(iyi), `reddedildi: ${iyi}`);
-  for (const kotu of PROXY_KOTU) assert.ok(!re.test(kotu), `kabul edildi: ${kotu}`);
+  for (const iyi of PROXY_IYI) {
+    assert.ok(re.test(iyi), `reddedildi: ${iyi}`);
+  }
+  for (const kotu of PROXY_KOTU) {
+    assert.ok(!re.test(kotu), `kabul edildi: ${kotu}`);
+  }
   const betik = fs.readFileSync(HOST_SH, 'utf8');
   assert.equal(/^PROXY_RE='([^']+)'$/m.exec(betik)?.[1], desen, 'betik PROXY_RE kapidan farkli');
   const kapi = gorev('Optional package proxy');
@@ -1497,12 +1538,12 @@ test('SPI52 vekil: desen iyi / kotu degerler; kapi ve betikte ayni; SPI_HTTPS_PR
   assert.match(
     plays()[0],
     /"Optional package proxy"[\s\S]*add_host/,
-    'vekil kapisi add_host sonrasinda',
+    'vekil kapisi add_host sonrasinda'
   );
   const kos = gorev('Run the host script per item');
   assert.match(
     kos,
-    /SPI_HTTPS_PROXY: "\{\{ hostvars\['localhost'\]\.spi_https_proxy \| default\('', true\) \| string \}\}"/,
+    /SPI_HTTPS_PROXY: "\{\{ hostvars\['localhost'\]\.spi_https_proxy \| default\('', true\) \| string \}\}"/
   );
   assert.ok(!/proxy/i.test(kos.split('environment:')[0]), 'vekil komut satirinda');
 });
@@ -1531,14 +1572,14 @@ const VEKIL_HARNESS = [
   '            sonuc.append("hata: " + type(e).__name__)',
   '    out[ad] = sonuc',
   'print(json.dumps({"that": that, "out": out}))',
-  '',
+  ''
 ].join('\n');
 
 test('SPI53 vekil girdi kapisi Python re + Jinja: bos / yok gecer; kimlik bilgili, https, bosluk, port 99999, satir sonu gecmez', () => {
   const py = pythonBul();
   assert.ok(
     py,
-    'SPI53 KOR: python3 + jinja2 + PyYAML bulunamadi (PORTAL_TEST_PYTHON ile gosterin)',
+    'SPI53 KOR: python3 + jinja2 + PyYAML bulunamadi (PORTAL_TEST_PYTHON ile gosterin)'
   );
   const gecer = { yok: '__YOK__', bos: '', nul: null };
   PROXY_IYI.forEach((v, i) => (gecer[`iyi${i}`] = v));
@@ -1551,37 +1592,39 @@ test('SPI53 vekil girdi kapisi Python re + Jinja: bos / yok gecer; kimlik bilgil
     sifir: 0,
     yanlis: false,
     bosListe: [],
-    bosSozluk: {},
+    bosSozluk: {}
   };
   PROXY_KOTU.forEach((v, i) => (gecmez[`kotu${i}`] = v));
   const r = spawnSync(py.komut, [...py.on, '-c', VEKIL_HARNESS, PLAYBOOK], {
     input: JSON.stringify({ ...gecer, ...gecmez }),
     encoding: 'utf8',
-    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' },
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' }
   });
   assert.equal(r.status, 0, r.stderr);
   const { that, out } = JSON.parse(r.stdout);
   const kullanilan = new Set(
-    that.flatMap((k) => [...k.matchAll(/(?:is|\|)\s*(?:not\s+)?([a-z_]+)/g)].map((m) => m[1])),
+    that.flatMap((k) => [...k.matchAll(/(?:is|\|)\s*(?:not\s+)?([a-z_]+)/g)].map((m) => m[1]))
   );
   assert.deepEqual(
     [...kullanilan].filter(
-      (x) => !['default', 'string', 'trim', 'length', 'match', 'defined', 'none'].includes(x),
+      (x) => !['default', 'string', 'trim', 'length', 'match', 'defined', 'none'].includes(x)
     ),
     [],
-    'harness kapsamadigi test / filtre',
+    'harness kapsamadigi test / filtre'
   );
-  for (const ad of Object.keys(gecer))
+  for (const ad of Object.keys(gecer)) {
     assert.deepEqual(
       out[ad],
       that.map(() => '1'),
-      `gecerli vekil reddedildi: ${ad} ${JSON.stringify(out[ad])}`,
+      `gecerli vekil reddedildi: ${ad} ${JSON.stringify(out[ad])}`
     );
-  for (const ad of Object.keys(gecmez))
+  }
+  for (const ad of Object.keys(gecmez)) {
     assert.ok(
       out[ad].some((x) => x !== '1'),
-      `kapidan gecti: ${ad}`,
+      `kapidan gecti: ${ad}`
     );
+  }
   // Kanit: '$' sondaki satir sonunu kabul eder; bu durumu yalniz trim kosulu yakalar.
   const desenKosulu = that.findIndex((k) => k.includes('match(spi_proxy_re)'));
   const trimKosulu = that.findIndex((k) => k.includes('| trim)'));
@@ -1600,7 +1643,7 @@ const ORTAM_VEKILI = {
   http_proxy: 'http://ortam.example.invalid:8080',
   ALL_PROXY: 'http://ortam.example.invalid:8080',
   no_proxy: '*',
-  NO_PROXY: '*',
+  NO_PROXY: '*'
 };
 
 test(
@@ -1613,12 +1656,14 @@ test(
           ...ortam,
           SPI_HTTPS_PROXY: PROXY,
           FAKE_PROXY_ONLY: '1',
-          FAKE_PROXY_EXPECT: PROXY,
+          FAKE_PROXY_EXPECT: PROXY
         });
         assert.equal(s.status, 'OK', `${s.r.stdout}\n${s.calls.join('\n')}`);
         const paket = [...headCagrisi(s.calls), ...indirmeCagrisi(s.calls)];
         assert.equal(paket.length, 2, s.calls.join('\n'));
-        for (const c of paket) assert.ok(c.includes(` -x ${PROXY} --noproxy  `), `vekilsiz: ${c}`);
+        for (const c of paket) {
+          assert.ok(c.includes(` -x ${PROXY} --noproxy  `), `vekilsiz: ${c}`);
+        }
         const dogrudan = [...cfgCagrisi(s.calls), ...dogrulamaCagrisi(s.calls)];
         assert.equal(dogrudan.length, 3, s.calls.join('\n'));
         for (const c of dogrudan) {
@@ -1635,7 +1680,7 @@ test(
       assert.equal(s.message, 'paket adresine erisilemedi (curl rc=28)');
       assert.deepEqual(cfgCagrisi(s.calls), []);
     });
-  },
+  }
 );
 
 test(
@@ -1646,7 +1691,9 @@ test(
       sahteIle([], (d) => {
         /** @type {Record<string, string>} */
         const env = { ...ORTAM_VEKILI };
-        if (vekil !== undefined) env.SPI_HTTPS_PROXY = vekil;
+        if (vekil !== undefined) {
+          env.SPI_HTTPS_PROXY = vekil;
+        }
         const s = hostKos(d, env);
         assert.equal(s.status, 'OK', `${s.r.stdout}\n${s.calls.join('\n')}`);
         const hepsi = curlCagrilari(s.calls);
@@ -1657,7 +1704,7 @@ test(
         }
       });
     }
-  },
+  }
 );
 
 test(
@@ -1674,7 +1721,7 @@ test(
         assert.deepEqual(curlCagrilari(s.calls), [], kotu);
       });
     }
-  },
+  }
 );
 
 // GERCEK curl ile bayraklarin anlami: ortam no_proxy -x'i atlatir (--noproxy '' engeller), ortam vekili
@@ -1687,7 +1734,7 @@ test(
     const url = `https://127.0.0.1:9/artifactory/ark/${NS}/${APP}/${VER}.zip`;
     for (const [env, rc] of [
       [{ ...ORTAM_VEKILI, no_proxy: '', NO_PROXY: '' }, '7'],
-      [{ ...ORTAM_VEKILI, SPI_HTTPS_PROXY: PROXY }, '5, vekil ile'],
+      [{ ...ORTAM_VEKILI, SPI_HTTPS_PROXY: PROXY }, '5, vekil ile']
     ]) {
       sahteIle([], (d) => {
         const s = hostKos(d, { SPI_MODE: 'plan', SPI_ZIP_URL: url, SPI_CURL: GERCEK_CURL, ...env });
@@ -1695,7 +1742,7 @@ test(
         assert.equal(s.message, `paket adresine erisilemedi (curl rc=${rc})`, JSON.stringify(env));
       });
     }
-  },
+  }
 );
 
 // Vekilden HEAD: curl cikisinda once CONNECT blogu (200 Connection established, Content-Type yok), sonra
@@ -1709,7 +1756,7 @@ test(
     for (const [env, mesaj] of [
       [{ FAKE_HEAD_CODE: '404' }, 'paket bulunamadi ya da erisilemiyor (HTTP 404)'],
       [{ FAKE_CT: 'text/html' }, 'paket ZIP degil (Content-Type: text/html)'],
-      [{ FAKE_HEAD_RC: '56' }, 'paket adresine erisilemedi (curl rc=56, vekil ile)'],
+      [{ FAKE_HEAD_RC: '56' }, 'paket adresine erisilemedi (curl rc=56, vekil ile)']
     ]) {
       sahteIle([], (d) => {
         const s = hostKos(d, { SPI_MODE: 'plan', ...vekil, ...env });
@@ -1729,7 +1776,7 @@ test(
       assert.equal(s.status, 'FAIL');
       assert.equal(s.message, 'paket indirilemedi (curl rc=56, vekil ile)');
     });
-  },
+  }
 );
 
 // -- Uygulama .env'i (2026-11-29) ---------------------------------------------------------------------
@@ -1744,7 +1791,7 @@ const ENV_ANAHTARLAR = [
   'ACCESS_CONTROL_ALLOW_METHODS',
   'ACCESS_CONTROL_ALLOW_HEADERS',
   'ACCESS_CONTROL_ALLOW_NULL_ORIGIN',
-  'NO_CACHE_JS_FILES',
+  'NO_CACHE_JS_FILES'
 ];
 const [O, M, H, N, NC] = ENV_ANAHTARLAR;
 const ORIGIN = String.raw`portal\.example\.invalid|ops\.example\.invalid:8443`;
@@ -1756,7 +1803,7 @@ const DESEN_ESLERI = [
   ['spi_env_methods_re', 'ENV_METHODS_RE'],
   ['spi_env_headers_re', 'ENV_HEADERS_RE'],
   ['spi_env_null_re', 'ENV_NULL_RE'],
-  ['spi_env_nocache_re', 'ENV_NOCACHE_RE'],
+  ['spi_env_nocache_re', 'ENV_NOCACHE_RE']
 ];
 
 // [ad, anahtar, deger, betik mesaji] - hem girdi kapisi (SPI62) hem betik (SPI63) reddeder.
@@ -1766,14 +1813,14 @@ const ENV_KOTU = [
     'semaIkinci',
     O,
     String.raw`portal\.example\.invalid|http://ops\.example\.invalid`,
-    /sema yazilmaz/,
+    /sema yazilmaz/
   ],
   ['port443', O, String.raw`portal\.example\.invalid:443`, /varsayilan port/],
   [
     'port80Arada',
     O,
     String.raw`portal\.example\.invalid:80|ops\.example\.invalid`,
-    /varsayilan port/,
+    /varsayilan port/
   ],
   ['bosSecenek', O, String.raw`portal\.example\.invalid||ops\.example\.invalid`, /bos secenek/],
   ['basBoru', O, String.raw`|portal\.example\.invalid`, /bos secenek/],
@@ -1792,7 +1839,7 @@ const ENV_KOTU = [
     'bosluk',
     O,
     String.raw`portal\.example\.invalid ops\.example\.invalid`,
-    /izinli olmayan karakter/,
+    /izinli olmayan karakter/
   ],
   ['yol', O, String.raw`portal\.example\.invalid/app`, /izinli olmayan karakter/],
   ['ciftTers', O, String.raw`portal\\.example\.invalid`, /izinli olmayan karakter/],
@@ -1817,7 +1864,7 @@ const ENV_KOTU = [
   ['nullEvet', N, 'yes', /true ya da false/],
   ['nullSatir', N, 'true\n', /satir sonu/],
   ['nocacheBosluk', NC, 'remoteEntry main', /harf, rakam/],
-  ['nocacheEgik', NC, 'remote/Entry', /harf, rakam/],
+  ['nocacheEgik', NC, 'remote/Entry', /harf, rakam/]
 ];
 const ENV_IYI = {
   origin: { [O]: ORIGIN },
@@ -1830,18 +1877,20 @@ const ENV_IYI = {
     [M]: 'GET, POST, OPTIONS',
     [H]: 'Content-Type,Authorization',
     [N]: 'true',
-    [NC]: 'remoteEntry|main',
+    [NC]: 'remoteEntry|main'
   },
-  silme: { [O]: '', [M]: '' },
+  silme: { [O]: '', [M]: '' }
 };
 
 /** Sunucu conf'u: nginx_configuration.sh'in map satirlari (gercek bicim; sahte configuration ile ayni). */
 function sunucuConf(
   { origin = '', methods = '', headers = '', nul = '', listen = '192.0.2.10:443' },
-  aconf,
+  aconf
 ) {
   const l = [`map '${methods}' $allowed_methods_x {`, `map '${headers}' $allowed_headers_x {`];
-  if (nul.trim().toLowerCase() === 'true') l.push("  null 'null';");
+  if (nul.trim().toLowerCase() === 'true') {
+    l.push("  null 'null';");
+  }
   l.push(origin === '*' ? "  default '*';" : sunucuConfSatiri(origin));
   return `${l.join('\n')}\nserver {\nlisten ${listen} ssl;\nserver_name ${APP}-${NS}.apps.invalid;\ninclude ${posixYol(aconf)};\n}\n`;
 }
@@ -1858,8 +1907,8 @@ function kurulu(
     listen,
     surum = VER,
     zip = true,
-    eksik = [],
-  } = {},
+    eksik = []
+  } = {}
 ) {
   const app = path.join(d.apps, NS, APP);
   const sconf = path.join(d.conf, `${APP}-${NS}.conf`);
@@ -1867,19 +1916,28 @@ function kurulu(
   const envDosya = path.join(hysDir(d), '.env');
   if (!eksik.includes('app')) {
     fs.mkdirSync(app, { recursive: true });
-    if (surum !== null) fs.writeFileSync(path.join(app, '.version'), `${surum}\n`);
+    if (surum !== null) {
+      fs.writeFileSync(path.join(app, '.version'), `${surum}\n`);
+    }
     fs.writeFileSync(path.join(app, 'index.html'), 'x');
   }
   fs.mkdirSync(path.join(d.conf, 'application-confs'), { recursive: true });
-  if (!eksik.includes('sconf'))
+  if (!eksik.includes('sconf')) {
     fs.writeFileSync(sconf, sunucuConf({ origin, methods, headers, nul, listen }, aconf));
-  if (!eksik.includes('aconf')) fs.writeFileSync(aconf, `location / { root ${posixYol(app)}/; }\n`);
+  }
+  if (!eksik.includes('aconf')) {
+    fs.writeFileSync(aconf, `location / { root ${posixYol(app)}/; }\n`);
+  }
   fs.writeFileSync(path.join(d.conf, `.fake-origin-${APP}-${NS}.apps.invalid`), origin);
   if (!eksik.includes('hys')) {
     fs.mkdirSync(hysDir(d), { recursive: true });
-    if (zip) fs.writeFileSync(path.join(hysDir(d), `${VER}.zip`), 'PKfake');
+    if (zip) {
+      fs.writeFileSync(path.join(hysDir(d), `${VER}.zip`), 'PKfake');
+    }
     fs.writeFileSync(path.join(hysDir(d), 'application.json'), APPJSON);
-    if (env !== undefined) fs.writeFileSync(envDosya, env);
+    if (env !== undefined) {
+      fs.writeFileSync(envDosya, env);
+    }
   }
   return { app, sconf, aconf, envDosya };
 }
@@ -1888,7 +1946,9 @@ function kurulu(
 function envKos(d, deger, ek = {}) {
   /** @type {Record<string, string>} */
   const env = { SPI_OP: 'env', SPI_ENV_KEYS: Object.keys(deger).join(' '), SPI_ENV_LOCK_WAIT: '0' };
-  for (const [k, v] of Object.entries(deger)) env[`SPI_ENV_${k}`] = v;
+  for (const [k, v] of Object.entries(deger)) {
+    env[`SPI_ENV_${k}`] = v;
+  }
   return hostKos(d, { ...env, ...ek });
 }
 
@@ -1898,7 +1958,7 @@ const ENV_ESKI = [
   `ACCESS_CONTROL_ALLOW_ORIGIN='${ORIGIN_ESKI}'`,
   'OTHER_SETTING="a b"',
   `export ACCESS_CONTROL_ALLOW_ORIGIN="${ORIGIN_ESKI}"`,
-  '',
+  ''
 ].join('\n');
 const sunucuConfSatiri = (o) => `  ~*^https?:\\/\\/(${o})$ '$http_origin';`;
 const okunur = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null);
@@ -1907,7 +1967,9 @@ const uygKilit = (d) => path.join(d.scripts, '.app.lock', NS, APP);
 const kilitYok = (d) => {
   assert.ok(!fs.existsSync(uygKilit(d)), 'uygulama kilidi kaldi');
   const ns = path.join(d.scripts, '.app.lock', NS);
-  if (fs.existsSync(ns)) assert.deepEqual(fs.readdirSync(ns), [], 'kilit artigi kaldi');
+  if (fs.existsSync(ns)) {
+    assert.deepEqual(fs.readdirSync(ns), [], 'kilit artigi kaldi');
+  }
 };
 
 test('SPI60 env: izinli anahtarlar ve deger desenleri kapi ile betikte ayni; playbook env alanini betige tasir', () => {
@@ -1924,7 +1986,7 @@ test('SPI60 env: izinli anahtarlar ve deger desenleri kapi ile betikte ayni; pla
       .trim()
       .split('\n')
       .map((l) => l.trim().slice(2)),
-    ENV_ANAHTARLAR,
+    ENV_ANAHTARLAR
   );
   const shAnahtar = /^ENV_ALLOWED=\(([^)]+)\)/m.exec(betik)?.[1];
   assert.deepEqual(shAnahtar.split(/\s+/).filter(Boolean), ENV_ANAHTARLAR);
@@ -1932,22 +1994,23 @@ test('SPI60 env: izinli anahtarlar ve deger desenleri kapi ile betikte ayni; pla
   assert.ok(!/ACCESS_CONTROL_ALLOW_CREDENTIALS/.test(PB));
   assert.match(
     gorev('Required inputs'),
-    /spi_op \| default\('install'\) is string and \(spi_op \| default\('install'\)\) in \['install', 'env'\]/,
+    /spi_op \| default\('install'\) is string and \(spi_op \| default\('install'\)\) in \['install', 'env'\]/
   );
   assert.match(
     plays()[0],
     /"Item format"[\s\S]*"Item env format"[\s\S]*add_host/,
-    'env kapisi yerinde degil',
+    'env kapisi yerinde degil'
   );
   assert.match(gorev('Jobs per nginx host'), /'env': item\.0\.env \| default\(\{\}\)/);
   const kos = gorev('Run the host script per item');
   assert.match(kos, /SPI_OP: "\{\{ hostvars\['localhost'\]\.spi_op \| default\('install'\) \}\}"/);
   assert.match(kos, /SPI_ENV_KEYS: "\{\{ item\.env \| list \| join\(' '\) \}\}"/);
-  for (const k of ENV_ANAHTARLAR)
+  for (const k of ENV_ANAHTARLAR) {
     assert.ok(
       kos.includes(`SPI_ENV_${k}: "{{ item.env.${k} | default('') }}"`),
-      `SPI_ENV_${k} betige gitmiyor`,
+      `SPI_ENV_${k} betige gitmiyor`
     );
+  }
   assert.ok(!/proxy|SPI_ENV/i.test(kos.split('environment:')[0]), 'env komut satirinda');
   // GERI_ALINDI sonuc satiri taninir ve basarisiz sayilir; yayin op'u tasir.
   assert.match(gorev('Host results'), /'SKIP', 'FAIL', 'GERI_ALINDI'\]/);
@@ -1957,7 +2020,7 @@ test('SPI60 env: izinli anahtarlar ve deger desenleri kapi ile betikte ayni; pla
   assert.equal((son.match(/selectattr\('status', 'in', spi_bad_status\)/g) || []).length, 5);
   assert.match(
     gorev('spa_package_install_result is published'),
-    /op: "\{\{ spi_op \| default\('install'\) \}\}"/,
+    /op: "\{\{ spi_op \| default\('install'\) \}\}"/
   );
   assert.match(gorev('Host results'), /\.env \/ conf yarim kalmis olabilir: \.env\.bak-/);
 });
@@ -1965,24 +2028,25 @@ test('SPI60 env: izinli anahtarlar ve deger desenleri kapi ile betikte ayni; pla
 test('SPI61 env: Portal kalemi env / spi_op gondermez (paket kurulumu davranisi degismez)', () => {
   const portal = fs.readFileSync(
     path.join(__dirname, '..', '..', 'spa-report', 'paket-kurulum.cjs'),
-    'utf8',
+    'utf8'
   );
   const govde = /const kalem = \(a\) => \(\{([\s\S]*?)\}\);/.exec(portal)?.[1];
   assert.ok(govde, 'kalem kurucusu bulunamadi');
   assert.deepEqual(
     [...govde.matchAll(/^\s+([a-z_]+):/gm)].map((m) => m[1]),
-    ['id', 'namespace', 'application', 'version', 'cluster', 'hosts', 'config_urls'],
+    ['id', 'namespace', 'application', 'version', 'cluster', 'hosts', 'config_urls']
   );
   assert.match(portal, /extraVars = \{ spi_mode: uygula \? 'apply' : 'plan', spi_items: items \};/);
   for (const f of [
     path.join('spa-report', 'paket-kurulum.cjs'),
     path.join('audit', 'nginx-migration.cjs'),
-    path.join('audit', 'denetim.cjs'),
-  ])
+    path.join('audit', 'denetim.cjs')
+  ]) {
     assert.ok(
       !/spi_op|SPI_ENV/.test(fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8')),
-      `${f} env kipi gonderiyor`,
+      `${f} env kipi gonderiyor`
     );
+  }
 });
 
 // 'Item env format' kosullari duz jinja2 ile (SPI48 kalibi); Ansible'in zincirlenebilir undefined'i
@@ -2017,17 +2081,19 @@ const ENV_HARNESS = [
   '        mesaj = "hata: " + type(e).__name__',
   '    out[ad] = {"that": sonuc, "msg": mesaj}',
   'print(json.dumps({"that": that, "out": out}))',
-  '',
+  ''
 ].join('\n');
 
 test('SPI62 env girdi kapisi Python re + Jinja: gecerli env gecer; https://, :443, ||, kacissiz nokta, tirnaklar, satir sonu, izinsiz anahtar gecmez', () => {
   const py = pythonBul();
   assert.ok(
     py,
-    'SPI62 KOR: python3 + jinja2 + PyYAML bulunamadi (PORTAL_TEST_PYTHON ile gosterin)',
+    'SPI62 KOR: python3 + jinja2 + PyYAML bulunamadi (PORTAL_TEST_PYTHON ile gosterin)'
   );
   const gecer = { envYok: {}, installBos: { env: {} } };
-  for (const [ad, env] of Object.entries(ENV_IYI)) gecer[ad] = { env, op: 'env' };
+  for (const [ad, env] of Object.entries(ENV_IYI)) {
+    gecer[ad] = { env, op: 'env' };
+  }
   // Joker onerisinin kendisi kapidan gecer (eskiden *\. onerilirdi: kapidan gecip nginx -t'yi dusururdu).
   const JOKER_ONERI = String.raw`[a-z0-9-]+\.example\.invalid|a[a-z0-9\.-]*`;
   gecer.jokerOnerisi = { env: { [O]: JOKER_ONERI }, op: 'env' };
@@ -2039,20 +2105,22 @@ test('SPI62 env girdi kapisi Python re + Jinja: gecerli env gecer; https://, :44
     izinsizAd: { env: { FOO: 'x' } },
     sayi: { env: { [N]: true } },
     liste: { env: { [O]: [ORIGIN] } },
-    basBosluk: { env: { [M]: ' GET' } },
+    basBosluk: { env: { [M]: ' GET' } }
   };
-  for (const [ad, k, v] of ENV_KOTU) gecmez[ad] = { env: { [k]: v }, op: 'env' };
+  for (const [ad, k, v] of ENV_KOTU) {
+    gecmez[ad] = { env: { [k]: v }, op: 'env' };
+  }
   gecmez.oneri = { env: { [O]: 'https://portal.example.invalid:443|ops.example.invalid' } };
   gecmez.oneriJoker = { env: { [O]: '*.example.invalid|a.*' } };
   const r = spawnSync(py.komut, [...py.on, '-c', ENV_HARNESS, PLAYBOOK], {
     input: JSON.stringify({ ...gecer, ...gecmez }),
     encoding: 'utf8',
-    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' },
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' }
   });
   assert.equal(r.status, 0, r.stderr);
   const { that, out } = JSON.parse(r.stdout);
   const kullanilan = new Set(
-    that.flatMap((k) => [...k.matchAll(/(?:is|\|)\s*(?:not\s+)?([a-z_0-9]+)/g)].map((m) => m[1])),
+    that.flatMap((k) => [...k.matchAll(/(?:is|\|)\s*(?:not\s+)?([a-z_0-9]+)/g)].map((m) => m[1]))
   );
   const bilinen = [
     'defined',
@@ -2065,24 +2133,26 @@ test('SPI62 env girdi kapisi Python re + Jinja: gecerli env gecer; https://, :44
     'map',
     'select',
     'match',
-    'search',
+    'search'
   ];
   assert.deepEqual(
     [...kullanilan].filter((x) => !bilinen.includes(x)),
     [],
-    'harness kapsamadigi test / filtre',
+    'harness kapsamadigi test / filtre'
   );
-  for (const ad of Object.keys(gecer))
+  for (const ad of Object.keys(gecer)) {
     assert.deepEqual(
       out[ad].that,
       that.map(() => '1'),
-      `gecerli env reddedildi: ${ad} ${JSON.stringify(out[ad].that)}`,
+      `gecerli env reddedildi: ${ad} ${JSON.stringify(out[ad].that)}`
     );
-  for (const ad of Object.keys(gecmez))
+  }
+  for (const ad of Object.keys(gecmez)) {
     assert.ok(
       out[ad].that.some((x) => x !== '1'),
-      `kapidan gecti: ${ad}`,
+      `kapidan gecti: ${ad}`
     );
+  }
   // Kanit: Python re '$' sondaki satir sonunu kabul eder; bunu yalniz trim kosulu yakalar.
   const desen = that.findIndex((k) => k.includes('is match(spi_env_origin_re)'));
   const trim = that.findIndex((k) => k.includes("map('trim')"));
@@ -2095,15 +2165,15 @@ test('SPI62 env girdi kapisi Python re + Jinja: gecerli env gecer; https://, :44
   // Onerilen origin: sema ve varsayilan port atilir, noktalar kacislanir (kullanici kendisi yazar).
   assert.ok(
     out.oneri.msg.includes(
-      String.raw`Onerilen origin (kendiniz yazin, otomatik donusturulmez): portal\.example\.invalid|ops\.example\.invalid.`,
+      String.raw`Onerilen origin (kendiniz yazin, otomatik donusturulmez): portal\.example\.invalid|ops\.example\.invalid.`
     ),
-    out.oneri.msg,
+    out.oneri.msg
   );
   assert.ok(
     out.oneriJoker.msg.includes(
-      `Onerilen origin (kendiniz yazin, otomatik donusturulmez): ${JOKER_ONERI}.`,
+      `Onerilen origin (kendiniz yazin, otomatik donusturulmez): ${JOKER_ONERI}.`
     ),
-    out.oneriJoker.msg,
+    out.oneriJoker.msg
   );
 });
 
@@ -2129,18 +2199,18 @@ test(
         {
           SPI_OP: 'env',
           SPI_ENV_KEYS: 'ACCESS_CONTROL_ALLOW_CREDENTIALS',
-          SPI_ENV_ACCESS_CONTROL_ALLOW_CREDENTIALS: 'true',
+          SPI_ENV_ACCESS_CONTROL_ALLOW_CREDENTIALS: 'true'
         },
-        /izin verilmeyen env anahtari: ACCESS_CONTROL_ALLOW_CREDENTIALS/,
+        /izin verilmeyen env anahtari: ACCESS_CONTROL_ALLOW_CREDENTIALS/
       ],
       [{ SPI_OP: 'env', SPI_ENV_KEYS: 'FOO_BAR' }, /izin verilmeyen env anahtari: FOO_BAR/],
       [
         { SPI_OP: 'env', SPI_ENV_KEYS: `${O} ${O}`, [`SPI_ENV_${O}`]: '*' },
-        /env anahtari tekrarli/,
+        /env anahtari tekrarli/
       ],
       [{ SPI_OP: 'env', SPI_ENV_KEYS: `${O}\n${M}` }, /gecersiz env anahtar listesi/],
       [{ SPI_OP: 'env', SPI_ENV_KEYS: '' }, /env kipinde en az bir env anahtari gerekir/],
-      [{ SPI_OP: 'sil' }, /gecersiz islem/],
+      [{ SPI_OP: 'sil' }, /gecersiz islem/]
     ];
     for (const [env, mesaj] of durumlar) {
       sahteIle([], (d) => {
@@ -2158,7 +2228,7 @@ test(
         assert.notEqual(s.status, 'FAIL', `${ad}: ${s.r.stdout}`);
       });
     }
-  },
+  }
 );
 
 test(
@@ -2176,19 +2246,20 @@ test(
       // ENV_ESKI'de origin iki kez tanimli (tek tirnak + export cift tirnak): kanonik degil, isaretlenir.
       assert.ok(
         out.includes(
-          `ENV ${O}: '${ORIGIN_ESKI}' [kanonik degil: tirnaksiz / export / tekrarli / CRLF / yorum] -> '${ORIGIN}'`,
+          `ENV ${O}: '${ORIGIN_ESKI}' [kanonik degil: tirnaksiz / export / tekrarli / CRLF / yorum] -> '${ORIGIN}'`
         ),
-        out,
+        out
       );
       assert.ok(out.includes(`ENV ${M}: (yok) -> 'GET, POST'`), out);
       assert.ok(out.includes(`ENV ${NC}: (yok) (ayni)`), out);
-      for (const gizli of ['gizli-deger-123', 'SECRET_TOKEN', 'OTHER_SETTING', '# genel'])
+      for (const gizli of ['gizli-deger-123', 'SECRET_TOKEN', 'OTHER_SETTING', '# genel']) {
         assert.ok(!out.includes(gizli), `yonetilmeyen .env satiri ciktida: ${gizli}`);
+      }
       assert.equal(okunur(envDosya), ENV_ESKI, 'plan .env yazdi');
       assert.equal(okunur(sconf), confOnce, 'plan conf yazdi');
       assert.deepEqual(
         fs.readdirSync(hysDir(d)).sort(),
-        ['.env', `${VER}.zip`, 'application.json'].sort(),
+        ['.env', `${VER}.zip`, 'application.json'].sort()
       );
       assert.deepEqual(s.calls, [], 'plan deployment betigi ya da curl cagirdi');
     });
@@ -2200,7 +2271,7 @@ test(
       assert.ok(s.r.stdout.includes(`ENV ${O}: (yok) -> '${ORIGIN}'`));
       assert.ok(!fs.existsSync(path.join(hysDir(d), '.env')));
     });
-  },
+  }
 );
 
 test(
@@ -2209,14 +2280,16 @@ test(
   () => {
     sahteIle([], (d) => {
       const { envDosya, sconf } = kurulu(d, { env: ENV_ESKI, origin: ORIGIN_ESKI });
-      if (process.platform !== 'win32') fs.chmodSync(envDosya, 0o600);
+      if (process.platform !== 'win32') {
+        fs.chmodSync(envDosya, 0o600);
+      }
       const s = envKos(d, { [O]: ORIGIN, [M]: 'GET, POST', [H]: '' });
       assert.equal(s.status, 'OK', `${s.r.stdout}\n${s.calls.join('\n')}`);
       assert.equal(s.step, 'cleanup');
       assert.equal(s.r.status, 0);
       assert.equal(
         s.message,
-        `CORS guncellendi (${O} ${M}): / 200, Access-Control-Allow-Origin yankisi dogrulandi, eski .env: .env.bak-${JOB}`,
+        `CORS guncellendi (${O} ${M}): / 200, Access-Control-Allow-Origin yankisi dogrulandi, eski .env: .env.bak-${JOB}`
       );
       assert.equal(
         okunur(envDosya),
@@ -2226,21 +2299,22 @@ test(
           `${O}='${ORIGIN}'`,
           'OTHER_SETTING="a b"',
           `${M}='GET, POST'`,
-          '',
-        ].join('\n'),
+          ''
+        ].join('\n')
       );
       assert.equal(
         okunur(path.join(hysDir(d), `.env.bak-${JOB}`)),
         ENV_ESKI,
-        'yedek eski .env degil',
+        'yedek eski .env degil'
       );
-      if (process.platform !== 'win32')
+      if (process.platform !== 'win32') {
         assert.equal(fs.statSync(envDosya).mode & 0o777, 0o600, 'izin korunmadi');
+      }
       assert.deepEqual(
         nginxCagrilari(s.calls),
         ['configuration', 'syntax_check', 'reload', 'cleanup_backup'].map(
-          (b) => `nginx_${b}.sh 7 prod ${NS} ${APP} ${VER} portal / ${JOB}`,
-        ),
+          (b) => `nginx_${b}.sh 7 prod ${NS} ${APP} ${VER} portal / ${JOB}`
+        )
       );
       // nginx_configuration.sh yeni .env'i gordu; conf yeni origin'i tasiyor.
       assert.equal(okunur(`${d.calls}.envseen`), `${ORIGIN}\n`);
@@ -2252,7 +2326,7 @@ test(
       assert.ok(dog[1].includes(`--resolve ${APP}-${NS}.apps.invalid:443:192.0.2.10`));
       assert.ok(
         !fs.readdirSync(hysDir(d)).some((f) => f.startsWith('.env.spi')),
-        'gecici .env kaldi',
+        'gecici .env kaldi'
       );
       kilitYok(d);
     });
@@ -2263,7 +2337,9 @@ test(
       assert.equal(s.status, 'OK', s.r.stdout);
       assert.equal(okunur(envDosya), `${O}='*'\n${N}='false'\n`);
       assert.ok(!fs.existsSync(`${envDosya}.bak-${JOB}`));
-      if (process.platform !== 'win32') assert.equal(fs.statSync(envDosya).mode & 0o777, 0o644);
+      if (process.platform !== 'win32') {
+        assert.equal(fs.statSync(envDosya).mode & 0o777, 0o644);
+      }
       const dog = dogrulamaCagrisi(s.calls);
       assert.ok(!dog[1].includes(' -H '), dog[1]);
       assert.ok(!s.message.includes('eski .env'));
@@ -2276,7 +2352,7 @@ test(
       assert.match(s.message, /Access-Control-Allow-Origin denetlenmedi \(somut origin yok\)/);
       assert.equal(dogrulamaCagrisi(s.calls).length, 1);
     });
-  },
+  }
 );
 
 test(
@@ -2299,7 +2375,7 @@ test(
         assert.equal(okunur(sconf), conf);
         assert.deepEqual(
           fs.readdirSync(hysDir(d)).filter((f) => f.startsWith('.')),
-          ['.env'],
+          ['.env']
         );
       });
     }
@@ -2326,7 +2402,7 @@ test(
     for (const [ad, ayar] of [
       ['methods', { methods: '' }],
       ['headers', { headers: 'X-Eski' }],
-      ['null', { nul: 'true' }],
+      ['null', { nul: 'true' }]
     ]) {
       sahteIle([], (d) => {
         kurulu(d, { env: ayni, origin: ORIGIN, methods: 'GET, POST', ...ayar });
@@ -2335,7 +2411,7 @@ test(
         assert.match(p.message, /^CORS DEGISECEK: conf yeniden uretilecek; /, ad);
       });
     }
-  },
+  }
 );
 
 test(
@@ -2351,7 +2427,7 @@ test(
       assert.equal(s.r.status, 1);
       assert.match(
         s.message,
-        /^Access-Control-Allow-Origin yankisi gelmedi \(gelen: yok, 0 sn denendi\); geri alindi: \.env yedegi geri kondu, /,
+        /^Access-Control-Allow-Origin yankisi gelmedi \(gelen: yok, 0 sn denendi\); geri alindi: \.env yedegi geri kondu, /
       );
       assert.equal(okunur(envDosya), ENV_ESKI, '.env geri konmadi');
       assert.equal(okunur(sconf), c1, 'sunucu conf geri konmadi');
@@ -2363,8 +2439,8 @@ test(
           'nginx_syntax_check.sh',
           'nginx_reload.sh',
           'nginx_syntax_check.sh',
-          'nginx_reload.sh',
-        ],
+          'nginx_reload.sh'
+        ]
       );
       kilitYok(d);
     });
@@ -2387,7 +2463,7 @@ test(
       assert.equal(okunur(sconf), c1);
       assert.deepEqual(
         nginxCagrilari(s.calls).map((c) => c.split(' ')[0]),
-        ['nginx_configuration.sh'],
+        ['nginx_configuration.sh']
       );
     });
     // .env yoktu: dogrulama duserse yeni .env silinir.
@@ -2406,10 +2482,10 @@ test(
       assert.equal(s.step, 'reload');
       assert.match(
         s.message,
-        /geri alma BASARISIZ: .*reload rc=57 - elle inceleyin \(\.env\.bak-424242/,
+        /geri alma BASARISIZ: .*reload rc=57 - elle inceleyin \(\.env\.bak-424242/
       );
     });
-  },
+  }
 );
 
 test('SPI68 host env: kurulu degilse SKIP, hicbir sey olusturulmaz', { skip: SKIP }, () => {
@@ -2422,8 +2498,11 @@ test('SPI68 host env: kurulu degilse SKIP, hicbir sey olusturulmaz', { skip: SKI
         assert.match(s.message, /^kurulu degil \(eksik: /);
         assert.deepEqual(s.calls, []);
         assert.ok(!fs.existsSync(path.join(hysDir(d), '.env')), '.env olusturuldu');
-        if (eksik.includes('hys')) assert.ok(!fs.existsSync(hysDir(d)), 'paket dizini acildi');
-        else kilitYok(d);
+        if (eksik.includes('hys')) {
+          assert.ok(!fs.existsSync(hysDir(d)), 'paket dizini acildi');
+        } else {
+          kilitYok(d);
+        }
       });
     }
   }
@@ -2436,11 +2515,11 @@ test(
     const durumlar = [
       [
         { surum: '0.7.0' },
-        /^surum uyusmazligi: kurulu 0\.7\.0, kalem 0\.8\.0-68-prod; hicbir sey degistirilmedi/,
+        /^surum uyusmazligi: kurulu 0\.7\.0, kalem 0\.8\.0-68-prod; hicbir sey degistirilmedi/
       ],
       [{ surum: 'a b;c' }, /^surum uyusmazligi: kurulu \(gecersiz\), kalem /],
       [{ surum: null }, /^kurulu surum okunamadi/],
-      [{ zip: false }, /^kurulu surumun paketi yok/],
+      [{ zip: false }, /^kurulu surumun paketi yok/]
     ];
     for (const [ayar, mesaj] of durumlar) {
       for (const mod of ['plan', 'apply']) {
@@ -2456,7 +2535,7 @@ test(
         });
       }
     }
-  },
+  }
 );
 
 test(
@@ -2468,7 +2547,7 @@ test(
         SPI_MODE: 'plan',
         SPI_ENV_KEYS: `${O} ${N}`,
         [`SPI_ENV_${O}`]: ORIGIN,
-        [`SPI_ENV_${N}`]: 'true',
+        [`SPI_ENV_${N}`]: 'true'
       });
       assert.equal(p.status, 'PLAN_OK', p.r.stdout);
       assert.match(p.message, new RegExp(`, \\.env yazilacak \\(${O} ${N}\\)$`));
@@ -2477,7 +2556,7 @@ test(
       const s = hostKos(d, {
         SPI_ENV_KEYS: `${N} ${O}`,
         [`SPI_ENV_${O}`]: ORIGIN,
-        [`SPI_ENV_${N}`]: 'true',
+        [`SPI_ENV_${N}`]: 'true'
       });
       assert.equal(s.status, 'OK', s.r.stdout);
       assert.match(s.message, new RegExp(`, \\.env yazildi \\(${O} ${N}\\)$`));
@@ -2487,7 +2566,7 @@ test(
       assert.deepEqual(n.slice(0, 3), [
         'nginx_pre_deployment.sh',
         'nginx_unzip.sh',
-        'nginx_configuration.sh',
+        'nginx_configuration.sh'
       ]);
     });
     // Kurulum duserse indirilenlerle birlikte .env de silinir.
@@ -2495,7 +2574,7 @@ test(
       const s = hostKos(d, {
         FAKE_RC_pre_deployment: '59',
         SPI_ENV_KEYS: O,
-        [`SPI_ENV_${O}`]: ORIGIN,
+        [`SPI_ENV_${O}`]: ORIGIN
       });
       assert.equal(s.step, 'pre_deployment');
       assert.ok(!fs.existsSync(hysDir(d)), 'paket dizini / .env kaldi');
@@ -2522,7 +2601,7 @@ test(
       assert.match(s.message, /sema yazilmaz/);
       assert.deepEqual(s.calls, []);
     });
-  },
+  }
 );
 
 test(
@@ -2531,7 +2610,7 @@ test(
   async () => {
     const uyut = async (sn) => {
       const c = spawn(BASH, ['-c', `echo $$; exec sleep ${sn}`], {
-        stdio: ['ignore', 'pipe', 'ignore'],
+        stdio: ['ignore', 'pipe', 'ignore']
       });
       const pid = await new Promise((coz) => c.stdout.once('data', (b) => coz(String(b).trim())));
       return { c, pid };
@@ -2541,7 +2620,9 @@ test(
       const kilitle = (d, sahip, eski = false) => {
         const k = uygKilit(d);
         fs.mkdirSync(k, { recursive: true });
-        if (sahip !== null) fs.writeFileSync(path.join(k, 'owner'), sahip);
+        if (sahip !== null) {
+          fs.writeFileSync(path.join(k, 'owner'), sahip);
+        }
         if (eski) {
           const t = new Date(Date.now() - 5 * 60 * 1000);
           fs.utimesSync(k, t, t);
@@ -2553,10 +2634,10 @@ test(
       for (const [sahip, mesaj] of [
         [
           sahipMetni('sahte-nginx', uzun.pid),
-          /ayni uygulamada baska bir is suruyor \(uygulama kilidi: job 777, adim unzip\)/,
+          /ayni uygulamada baska bir is suruyor \(uygulama kilidi: job 777, adim unzip\)/
         ],
         [sahipMetni('baska-sunucu', '1'), /ayni uygulamada baska bir is suruyor/],
-        [null, /ayni uygulamada baska bir is suruyor/],
+        [null, /ayni uygulamada baska bir is suruyor/]
       ]) {
         sahteIle([], (d) => {
           const { envDosya } = kurulu(d, { env: ENV_ESKI });
@@ -2567,12 +2648,14 @@ test(
           assert.deepEqual(s.calls, []);
           assert.equal(okunur(envDosya), ENV_ESKI);
           assert.ok(fs.existsSync(k), 'baskasinin kilidi silindi');
-          if (sahip !== null) assert.equal(okunur(path.join(k, 'owner')), sahip);
+          if (sahip !== null) {
+            assert.equal(okunur(path.join(k, 'owner')), sahip);
+          }
         });
       }
       for (const [sahip, eski] of [
         [sahipMetni('sahte-nginx', '999999'), false],
-        [null, true],
+        [null, true]
       ]) {
         sahteIle([], (d) => {
           kurulu(d, { env: ENV_ESKI });
@@ -2598,8 +2681,8 @@ test(
     // Sahip is bitirince bekleyen env isi kilidi alir. Sahip Node'un cocugu degil (zombi kill -0'a canli gorunurdu).
     const kisa = {
       pid: spawnSync(BASH, ['-c', 'sleep 3 </dev/null >/dev/null 2>&1 & echo $!'], {
-        encoding: 'utf8',
-      }).stdout.trim(),
+        encoding: 'utf8'
+      }).stdout.trim()
     };
     {
       const d = sahteSunucu();
@@ -2608,20 +2691,20 @@ test(
         fs.mkdirSync(uygKilit(d), { recursive: true });
         fs.writeFileSync(
           path.join(uygKilit(d), 'owner'),
-          `job=778\nstep=rollback\nhost=sahte-nginx\npid=${kisa.pid}\n`,
+          `job=778\nstep=rollback\nhost=sahte-nginx\npid=${kisa.pid}\n`
         );
         const s = envKos(d, { [O]: ORIGIN }, { SPI_ENV_LOCK_WAIT: '30' });
         assert.equal(s.status, 'OK', s.r.stdout);
         assert.match(
           s.r.stdout,
-          /ayni uygulamada baska bir is suruyor \(job 778, adim rollback\); en fazla 30 sn beklenir/,
+          /ayni uygulamada baska bir is suruyor \(job 778, adim rollback\); en fazla 30 sn beklenir/
         );
         kilitYok(d);
       } finally {
         fs.rmSync(d.kok, { recursive: true, force: true });
       }
     }
-  },
+  }
 );
 
 // -- Mevcut .env'in okunusu source ile ayni (2026-11-29 dusmanca inceleme) ------------------------------
@@ -2637,7 +2720,7 @@ test(
       ['tirnaksizNokta', `${O}=${ORIGIN_ESKI}`, ORIGIN_ESKI],
       ['yorum', `${O}='${ORIGIN_ESKI}' # not`, ORIGIN_ESKI],
       ['crlf', `${O}='${ORIGIN_ESKI}'\r`, ORIGIN_ESKI],
-      ['export', `export ${O}='${ORIGIN_ESKI}'`, ORIGIN_ESKI],
+      ['export', `export ${O}='${ORIGIN_ESKI}'`, ORIGIN_ESKI]
     ]) {
       sahteIle([], (d) => {
         const env = `SECRET_TOKEN=${ENV_SIR}\r\n${satir}\nOTHER=1\n`;
@@ -2652,7 +2735,7 @@ test(
         assert.equal(
           okunur(envDosya),
           `SECRET_TOKEN=${ENV_SIR}\r\n${O}='${deger}'\nOTHER=1\n`,
-          `${ad}: yeniden yazilmadi`,
+          `${ad}: yeniden yazilmadi`
         );
         // configuration degeri source sonrasi BIREBIR gordu (boru / kacis kaybi yok).
         assert.equal(okunur(`${d.calls}.envseen`), `${deger}\n`, ad);
@@ -2673,7 +2756,7 @@ test(
           assert.equal(s.status, 'FAIL', s.r.stdout);
           assert.match(
             s.message,
-            /kanonik degil \(source edilince deger degisebilir\); kalemin env'inde /,
+            /kanonik degil \(source edilince deger degisebilir\); kalemin env'inde /
           );
           assert.deepEqual(s.calls, []);
           assert.equal(okunur(envDosya), env);
@@ -2687,7 +2770,7 @@ test(
       assert.equal(s.status, 'FAIL');
       assert.match(s.message, /tirnagi ayni satirda kapanmiyor/);
     });
-  },
+  }
 );
 
 test(
@@ -2712,7 +2795,7 @@ test(
       assert.match(t.message, /^DEGISIKLIK YOK: /);
       assert.deepEqual(t.calls, []);
     });
-  },
+  }
 );
 
 /** env kipinde betik arka planda; `adim` uyurken bash'ten TERM (Windows'ta Node sinyali bash'e ulasmaz). */
@@ -2723,15 +2806,17 @@ function envKosTerm(d, deger, adim) {
     `until grep -q '${adim}' "$CALLS.sleeping" 2>/dev/null; do sleep 0.1; i=$((i + 1)); [ $i -gt 300 ] && break; done`,
     'kill -TERM "$p"',
     'wait "$p"',
-    'echo "KOD=$?" >&2',
+    'echo "KOD=$?" >&2'
   ].join('\n');
   /** @type {Record<string, string>} */
   const env = { SPI_OP: 'env', SPI_ENV_KEYS: Object.keys(deger).join(' '), SPI_ENV_LOCK_WAIT: '0' };
-  for (const [k, v] of Object.entries(deger)) env[`SPI_ENV_${k}`] = v;
+  for (const [k, v] of Object.entries(deger)) {
+    env[`SPI_ENV_${k}`] = v;
+  }
   const r = spawnSync(BASH, ['-c', sarmal, '_', posixYol(HOST_SH)], {
     encoding: 'utf8',
     input: '',
-    env: { ...temelOrtam(d), ...env, [`FAKE_SLEEP_${adim}`]: '8' },
+    env: { ...temelOrtam(d), ...env, [`FAKE_SLEEP_${adim}`]: '8' }
   });
   return { ...sonucOku(d, r), kod: /KOD=(\d+)/.exec(r.stderr)?.[1] };
 }
@@ -2749,7 +2834,7 @@ test(
       assert.equal(s.step, 'configuration');
       assert.match(
         s.message,
-        /^kesildi \(TERM\/INT: sure siniri ya da is iptali\); geri alindi: \.env yedegi geri kondu, /,
+        /^kesildi \(TERM\/INT: sure siniri ya da is iptali\); geri alindi: \.env yedegi geri kondu, /
       );
       assert.equal(okunur(envDosya), ENV_ESKI, '.env geri konmadi');
       assert.equal(okunur(sconf), c1, 'sunucu conf geri konmadi');
@@ -2757,7 +2842,7 @@ test(
       assert.ok(!fs.readdirSync(hysDir(d)).some((f) => f.includes('.spi-')), 'gecici dosya kaldi');
       kilitYok(d);
     });
-  },
+  }
 );
 
 test(
@@ -2773,7 +2858,7 @@ test(
           assert.equal(s.status, 'FAIL', s.r.stdout);
           assert.match(
             s.message,
-            /^paket dizini bu kullaniciyla yazilabilir degil \(sahip \/ izin: /,
+            /^paket dizini bu kullaniciyla yazilabilir degil \(sahip \/ izin: /
           );
           assert.deepEqual(s.calls, []);
         } finally {
@@ -2781,7 +2866,7 @@ test(
         }
       });
     }
-  },
+  }
 );
 
 test(
@@ -2790,7 +2875,7 @@ test(
   () => {
     for (const [ad, ayar, ek, mesaj] of [
       ['ipsizListen', { listen: '443' }, {}, /listen <IP>:443 okunamadi/],
-      ['baskaIp', {}, { FAKE_HOST_IPS: '198.51.100.7 192.0.2.10' }, /hostname -I ilk IP'si degil/],
+      ['baskaIp', {}, { FAKE_HOST_IPS: '198.51.100.7 192.0.2.10' }, /hostname -I ilk IP'si degil/]
     ]) {
       for (const mod of ['plan', 'apply']) {
         sahteIle([], (d) => {
@@ -2814,7 +2899,7 @@ test(
       const s = envKos(d, { [O]: ORIGIN }, { SPI_MODE: 'plan', FAKE_HOST_IPS: '' });
       assert.equal(s.status, 'PLAN_OK', s.r.stdout);
     });
-  },
+  }
 );
 
 test(
@@ -2823,7 +2908,7 @@ test(
   () => {
     for (const [origin, gonderilen] of [
       [String.raw`([a-z]+\.)?x\.invalid|portal\.example\.invalid`, SOMUT],
-      [String.raw`(a|b)\.invalid|ops\.example\.invalid:8443`, 'https://ops.example.invalid:8443'],
+      [String.raw`(a|b)\.invalid|ops\.example\.invalid:8443`, 'https://ops.example.invalid:8443']
     ]) {
       sahteIle([], (d) => {
         kurulu(d, { env: ENV_ESKI });
@@ -2841,7 +2926,7 @@ test(
       assert.equal(s.status, 'OK', s.r.stdout);
       assert.match(s.message, /denetlenmedi \(somut origin yok\)/);
     });
-  },
+  }
 );
 
 test(
@@ -2865,9 +2950,9 @@ test(
           .readdirSync(hysDir(d))
           .filter((f) => f.startsWith('.env.bak-'))
           .sort(),
-        [`.env.bak-${JOB}`, '.env.bak-12', '.env.bak-13', '.env.bak-elle'].sort(),
+        [`.env.bak-${JOB}`, '.env.bak-12', '.env.bak-13', '.env.bak-elle'].sort()
       );
       assert.ok(fs.existsSync(envDosya));
     });
-  },
+  }
 );

@@ -56,7 +56,7 @@ const ALANLAR = [
   'Sertifika',
   'Server Hub',
   'Smart',
-  'Yük Testi',
+  'Yük Testi'
 ];
 const YAZAN_TURLERI = ['portal', 'playbook', 'betik', 'bilinmiyor'];
 const GUVENLER = ['KESIN', 'MAKUL'];
@@ -95,7 +95,7 @@ function zamanla(p, ms, ad) {
     // Node 22 olay dongusu zamanlayici dolmadan cikis yapar (finally zaten temizler).
     t = setTimeout(
       () => rej(new Error(`${ad}: ${Math.round(ms / 1000)} sn içinde yanıt gelmedi`)),
-      ms,
+      ms
     );
   });
   return Promise.race([Promise.resolve().then(p), zaman]).finally(() => clearTimeout(t));
@@ -103,14 +103,18 @@ function zamanla(p, ms, ad) {
 
 /** Tek DB'nin canli tablo istatistigi. Hata firlatmaz: { ok:false, hata } doner. */
 async function canliOku(ad, sorgu, zamanAsimiMs) {
-  if (typeof sorgu !== 'function') return { ok: false, hata: 'bağlantı tanımlı değil' };
+  if (typeof sorgu !== 'function') {
+    return { ok: false, hata: 'bağlantı tanımlı değil' };
+  }
   try {
     let boyutVar = true;
     let r;
     try {
       r = await zamanla(() => sorgu(SQL_BOYUTLU), zamanAsimiMs, ad);
     } catch (e) {
-      if (!IZIN_HATASI.test(String(e?.message || e))) throw e;
+      if (!IZIN_HATASI.test(String(e?.message || e))) {
+        throw e;
+      }
       boyutVar = false;
       r = await zamanla(() => sorgu(SQL_SATIRLI), zamanAsimiMs, ad);
     }
@@ -129,9 +133,9 @@ async function canliOku(ad, sorgu, zamanAsimiMs) {
           mb:
             boyutVar && x.sayfa != null
               ? Math.round(((Number(x.sayfa) * 8) / 1024) * 100) / 100
-              : null,
+              : null
         }))
-        .filter((x) => x.tablo),
+        .filter((x) => x.tablo)
     };
   } catch (e) {
     return { ok: false, hata: String(e?.message || e || 'bilinmeyen hata') };
@@ -156,7 +160,9 @@ function katalogDurumu(katalog, canli, simdi = new Date()) {
   const haritalar = {};
   for (const db of VERITABANLARI) {
     const c = canli[db];
-    if (!c?.ok) continue;
+    if (!c?.ok) {
+      continue;
+    }
     haritalar[db] = new Map(c.tablolar.map((t) => [anahtar(t.sema, t.tablo), t]));
   }
 
@@ -164,12 +170,14 @@ function katalogDurumu(katalog, canli, simdi = new Date()) {
     const h = haritalar[g.db];
     const t = h ? h.get(anahtar('dbo', String(g.tablo).replace(/^dbo\./i, ''))) : null;
     let durum = 'bilinmiyor';
-    if (h) durum = t ? 'var' : 'yok';
+    if (h) {
+      durum = t ? 'var' : 'yok';
+    }
     return {
       ...g,
       durum,
       satir: t ? t.satir : null,
-      mb: t ? t.mb : null,
+      mb: t ? t.mb : null
     };
   });
 
@@ -178,7 +186,7 @@ function katalogDurumu(katalog, canli, simdi = new Date()) {
     new Set(
       katalog
         .filter((g) => dbler.includes(g.db))
-        .map((g) => anahtar('dbo', String(g.tablo).replace(/^dbo\./i, ''))),
+        .map((g) => anahtar('dbo', String(g.tablo).replace(/^dbo\./i, '')))
     );
   const katalogdaYok = [];
   // Biri okunamadiysa fiziksellik bilinmiyor: okunan DB'yi iki katalogun birlesimiyle suz.
@@ -188,19 +196,23 @@ function katalogDurumu(katalog, canli, simdi = new Date()) {
     : VERITABANLARI.map((db) => ({
         etiket: db,
         kaynak: db,
-        dbler: sapmaKismi ? VERITABANLARI : [db],
+        dbler: sapmaKismi ? VERITABANLARI : [db]
       }));
   for (const gr of gruplar) {
     const c = canli[gr.kaynak];
-    if (!c?.ok) continue;
+    if (!c?.ok) {
+      continue;
+    }
     const adlar = katalogAdlari(gr.dbler);
     for (const t of c.tablolar) {
-      if (adlar.has(anahtar(t.sema, t.tablo))) continue;
+      if (adlar.has(anahtar(t.sema, t.tablo))) {
+        continue;
+      }
       katalogdaYok.push({
         db: gr.etiket,
         tablo: String(t.sema).toLowerCase() === 'dbo' ? t.tablo : `${t.sema}.${t.tablo}`,
         satir: t.satir,
-        mb: t.mb,
+        mb: t.mb
       });
     }
   }
@@ -213,7 +225,9 @@ function katalogDurumu(katalog, canli, simdi = new Date()) {
   const veritabanlari = VERITABANLARI.map((db) => {
     const c = canli[db] || { ok: false, hata: 'okunmadı' };
     const katalogSayisi = katalog.filter((g) => g.db === db).length;
-    if (!c.ok) return { db, ok: false, hata: c.hata, katalogSayisi };
+    if (!c.ok) {
+      return { db, ok: false, hata: c.hata, katalogSayisi };
+    }
     const toplamMb = c.boyutVar
       ? Math.round(c.tablolar.reduce((a, t) => a + (t.mb || 0), 0) * 100) / 100
       : null;
@@ -225,7 +239,7 @@ function katalogDurumu(katalog, canli, simdi = new Date()) {
       tabloSayisi: c.tablolar.length,
       toplamMb,
       katalogSayisi,
-      ayniFiziksel,
+      ayniFiziksel
     };
   });
 
@@ -241,14 +255,16 @@ function katalogDurumu(katalog, canli, simdi = new Date()) {
       veritabanlari: VERITABANLARI,
       alanlar: ALANLAR,
       yazanTurleri: YAZAN_TURLERI,
-      guvenler: GUVENLER,
-    },
+      guvenler: GUVENLER
+    }
   };
 }
 
 function katalogOku(yol = KATALOG_YOLU) {
   const j = JSON.parse(fs.readFileSync(yol, 'utf8'));
-  if (!Array.isArray(j)) throw new Error('katalog bir dizi değil');
+  if (!Array.isArray(j)) {
+    throw new Error('katalog bir dizi değil');
+  }
   return j;
 }
 
@@ -263,7 +279,7 @@ function createVeriKatalogu({
   simdi = () => Date.now(),
   onbellekMs = ONBELLEK_MS,
   hataliOnbellekMs = HATALI_ONBELLEK_MS,
-  zamanAsimiMs = ZAMAN_ASIMI_MS,
+  zamanAsimiMs = ZAMAN_ASIMI_MS
 } = {}) {
   let son = null; // { at, ttl, govde }
   let ucus = null;
@@ -272,7 +288,7 @@ function createVeriKatalogu({
     const katalog = katalogYukle();
     const [p, t] = await Promise.all([
       canliOku('Portal DB', portalSorgu, zamanAsimiMs),
-      canliOku('TBMWANS', tbmwansSorgu, zamanAsimiMs),
+      canliOku('TBMWANS', tbmwansSorgu, zamanAsimiMs)
     ]);
     const govde = katalogDurumu(katalog, { Portal: p, TBMWANS: t }, new Date(simdi()));
     const hatali = !p.ok || !t.ok;
@@ -281,8 +297,12 @@ function createVeriKatalogu({
   }
 
   async function sonuc(taze = false) {
-    if (ucus) return ucus;
-    if (!taze && son && simdi() - son.at < son.ttl) return son.govde;
+    if (ucus) {
+      return ucus;
+    }
+    if (!taze && son && simdi() - son.at < son.ttl) {
+      return son.govde;
+    }
     ucus = hesapla().finally(() => {
       ucus = null;
     });
@@ -293,7 +313,7 @@ function createVeriKatalogu({
     sonuc,
     _sifirla: () => {
       son = null;
-    },
+    }
   };
 }
 
@@ -301,10 +321,12 @@ function varsayilanBagimliliklar() {
   return {
     portalSorgu: async (sqlText) => {
       const pool = await require('../db/portal-mssql.cjs').getPool();
-      if (!pool) throw new Error('Portal DB bağlantısı yok');
+      if (!pool) {
+        throw new Error('Portal DB bağlantısı yok');
+      }
       return pool.request().query(sqlText);
     },
-    tbmwansSorgu: (sqlText) => require('../inventory/mssql.cjs').query(sqlText),
+    tbmwansSorgu: (sqlText) => require('../inventory/mssql.cjs').query(sqlText)
   };
 }
 
@@ -331,5 +353,5 @@ module.exports = {
   VERITABANLARI,
   ALANLAR,
   YAZAN_TURLERI,
-  GUVENLER,
+  GUVENLER
 };

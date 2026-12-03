@@ -32,7 +32,7 @@ const {
   girdiyiAyikla,
   dijitalKanalOku,
   veriDurumu,
-  VERI_BAYAT_SAAT,
+  VERI_BAYAT_SAAT
 } = require('../lb-ip-kurallari.cjs');
 
 const K = (...satirlar) =>
@@ -52,19 +52,19 @@ test('LB1 dogrudan kayit ve U eslenikleri', () => {
       'ORJBOP01-10.0.0.2',
       'ORJBOPU01-10.0.0.3',
       'ORJBOUP01-10.0.0.4',
-      'ORJBOP02-10.0.0.9',
-    ),
+      'ORJBOP02-10.0.0.9'
+    )
   );
   assert.equal(r.sonuclar[0].bulundu, true);
   assert.deepEqual(r.ipler, ['10.0.0.1', '10.0.0.2', '10.0.0.3', '10.0.0.4']);
   assert.deepEqual(
     r.sonuclar[0].kayitlar.map((k) => k.neden),
-    ['sunucu', 'sunucu', 'u_eslenigi', 'u_eslenigi'],
+    ['sunucu', 'sunucu', 'u_eslenigi', 'u_eslenigi']
   );
   assert.equal(
     coz(['ORJBOPU1'], K('orjbopu1-10.0.0.5')).sonuclar[0].bulundu,
     true,
-    'buyuk / kucuk harf duyarsiz degil',
+    'buyuk / kucuk harf duyarsiz degil'
   );
   for (const yalnizU of ['ORJBOPU01-10.0.0.3', 'ORJBOUP01-10.0.0.4']) {
     const u = coz(['ORJBOP01'], K(yalnizU));
@@ -77,7 +77,7 @@ test('LB2 web eslenigi yalniz 5. harf A ya da S ise', () => {
   const r = coz(['ORAPAP01', 'ORSBSP01'], K('ORAPWP01-10.0.0.1', 'ORSBWP01-10.0.0.2'));
   assert.deepEqual(
     r.sonuclar.map((s) => s.bulundu),
-    [true, true],
+    [true, true]
   );
   assert.deepEqual(r.sonuclar.map(hostlar), [['ORAPWP01'], ['ORSBWP01']]);
   assert.equal(r.sonuclar[0].kayitlar[0].neden, 'web_eslenigi');
@@ -106,7 +106,7 @@ test('LB4 ORSUB ve Ankara eslenikleri', () => {
   assert.deepEqual(
     coz(['ORAPXP09'], K('ORWEB09-10.0.0.1')).ipler,
     [],
-    'ORSUB disinda ORWEB eklendi',
+    'ORSUB disinda ORWEB eklendi'
   );
   const a = coz(['OPJBANP03'], K('OPJBWNP03-10.0.0.2'));
   assert.equal(a.sonuclar[0].bulundu, false, 'Ankara eslenigi bulundu saymaz');
@@ -119,7 +119,7 @@ test('LB5 dijital kanal web sunuculari', () => {
   const r = coz(
     ['ORCTGP01'],
     K('ORDKWP01-10.0.0.1', 'ORDKWP02-10.0.0.2', 'ORDKWP03-10.0.0.3'),
-    metin,
+    metin
   );
   assert.deepEqual(r.sonuclar[0].eslenikler, ['ORDKWP01', 'ORDKWP02']);
   assert.deepEqual(r.ipler, ['10.0.0.1', '10.0.0.2']);
@@ -130,12 +130,12 @@ test('LB6 uyarilar, gecersiz girdi, IP tekillestirme', () => {
   const r = coz(['ORJBOP07', 'ORAPAP01'], K('ORJBOP07-10.0.0.1'));
   assert.deepEqual(
     r.uyarilar.map((u) => u.sunucu),
-    ['ORJBOP07'],
+    ['ORJBOP07']
   );
   assert.match(r.uyarilar[0].aciklama, /ORJBOP08/);
   assert.deepEqual(girdiyiAyikla([' orapap01 ', 'ORAPAP01', 'a;b', 'GB', '', null]), {
     sunucular: ['ORAPAP01'],
-    gecersiz: ['A;B', 'GB'],
+    gecersiz: ['A;B', 'GB']
   });
   const t = coz(['ORAPAP01', 'ORAPAP02'], K('ORAPAP01-10.0.0.1', 'ORAPAP02-10.0.0.1'));
   assert.deepEqual(t.ipler, ['10.0.0.1']);
@@ -145,25 +145,28 @@ test('LB7 veri tarihi ve dijital kanal dosyasi', async (t) => {
   const simdi = Date.parse('2026-11-05T12:00:00Z');
   const taze = veriDurumu(
     [{ last_seen_at: new Date(simdi - 3600e3) }, { last_seen_at: null }],
-    simdi,
+    simdi
   );
   assert.deepEqual(taze, { veriTarihi: '2026-11-05T11:00:00.000Z', veriBayat: false });
   assert.equal(
     veriDurumu([{ last_seen_at: new Date(simdi - (VERI_BAYAT_SAAT + 1) * 3600e3) }], simdi)
       .veriBayat,
-    true,
+    true
   );
   assert.deepEqual(veriDurumu([{ last_seen_at: null }], simdi), {
     veriTarihi: null,
-    veriBayat: true,
+    veriBayat: true
   });
 
   const dizin = fs.mkdtempSync(path.join(os.tmpdir(), 'lbk-'));
   const onceki = process.env.LB_SUSPEND_RAPOR_DIZIN;
   process.env.LB_SUSPEND_RAPOR_DIZIN = dizin;
   t.after(() => {
-    if (onceki === undefined) delete process.env.LB_SUSPEND_RAPOR_DIZIN;
-    else process.env.LB_SUSPEND_RAPOR_DIZIN = onceki;
+    if (onceki === undefined) {
+      delete process.env.LB_SUSPEND_RAPOR_DIZIN;
+    } else {
+      process.env.LB_SUSPEND_RAPOR_DIZIN = onceki;
+    }
     fs.rmSync(dizin, { recursive: true, force: true });
   });
   assert.deepEqual(await dijitalKanalOku(), { ok: false, metin: '' });
@@ -177,17 +180,23 @@ test('LB8 GERCEK selfservice ucu', async (t) => {
     requireAuth: (req, res, next) =>
       req.headers['x-oturum'] ? next() : res.status(401).json({ ok: false }),
     requireAdmin: (_q, res) => res.status(403).json({ ok: false }),
+    getRequestUser: (req) => (req.headers['x-oturum'] ? { username: 'deneme', role: 'user' } : null)
   });
-  stub('auth/visibility.cjs', { requireVisiblePrefix: () => (_q, _s, n) => n() });
+  // Gorunurluk bu testin konusu degil; Self Service uc kapiyi da kurar (O1: eksik taklit artik 503 verir).
+  stub('auth/visibility.cjs', {
+    requireVisiblePrefix: () => (_q, _s, n) => n(),
+    requireVisible: () => (_q, _s, n) => n(),
+    canSee: async () => true
+  });
   stub('audit/index.cjs', { auditMutations: () => (_q, _s, n) => n() });
   stub('selfservice/store.cjs', {
     loadSelfServiceStore: async () => {},
     readGroups: () => [],
-    updateGroup: async () => null,
+    updateGroup: async () => null
   });
   stub('inventory/mssql.cjs', {
     sql: { NVarChar: () => 'nv' },
-    query: async () => ({ recordset: satirlar }),
+    query: async () => ({ recordset: satirlar })
   });
   const express = require('express');
   const app = express();
@@ -207,7 +216,7 @@ test('LB8 GERCEK selfservice ucu', async (t) => {
     fetch(uc, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(oturum ? { 'x-oturum': '1' } : {}) },
-      body: JSON.stringify(govde),
+      body: JSON.stringify(govde)
     });
 
   let r = await gonder({ servers: ['orapap01', 'ORYOKP01', 'a;b'] });
@@ -216,7 +225,7 @@ test('LB8 GERCEK selfservice ucu', async (t) => {
   assert.deepEqual(j.ipler, ['10.0.0.1']);
   assert.deepEqual(
     j.sonuclar.map((s) => s.bulundu),
-    [true, false],
+    [true, false]
   );
   assert.deepEqual(j.gecersiz, ['A;B']);
   assert.equal(j.veriBayat, false);

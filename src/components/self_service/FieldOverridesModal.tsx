@@ -22,7 +22,7 @@ import {
   TrashIcon,
   SparklesIcon,
   ArrowUpIcon,
-  ArrowDownIcon,
+  ArrowDownIcon
 } from '@heroicons/react/24/outline';
 import { Modal } from '@/components/common/Modal';
 import { TextInput, Textarea, Select } from '@/components/ui/Form';
@@ -38,7 +38,7 @@ import {
   type SurveyFieldConditionGroup,
   type ChoicesSource,
   type ChoiceSourceInfo,
-  type CustomizationHistoryItem,
+  type CustomizationHistoryItem
 } from '@/api/ansibleApi';
 
 import { fmtDateTime } from '@/utils/datetime';
@@ -93,7 +93,7 @@ function ChoicesSourceEditor({
   sources,
   fieldNames,
   selfName,
-  onChange,
+  onChange
 }: {
   value?: ChoicesSource;
   sources: ChoiceSourceInfo[];
@@ -117,19 +117,25 @@ function ChoicesSourceEditor({
         value={value?.source || ''}
         onChange={(e) => {
           const name = e.target.value;
-          if (!name) return onChange(undefined);
+          if (!name) {
+            return onChange(undefined);
+          }
           const src = sources.find((x) => x.name === name);
           // Parametre adı formda aynı adla varsa otomatik bağla (env -> env).
           const params: Record<string, string> = {};
-          for (const p of src?.params || []) params[p.name] = others.includes(p.name) ? p.name : '';
+          for (const p of src?.params || []) {
+            params[p.name] = others.includes(p.name) ? p.name : '';
+          }
           const optional = (src?.params || []).filter((p) => !p.required).map((p) => p.name);
           const options: Record<string, string> = {};
-          for (const o of src?.options || []) options[o.name] = o.default ?? '';
+          for (const o of src?.options || []) {
+            options[o.name] = o.default ?? '';
+          }
           onChange({
             source: name,
             params,
             ...(optional.length ? { optional } : {}),
-            ...(Object.keys(options).length ? { options } : {}),
+            ...(Object.keys(options).length ? { options } : {})
           });
         }}
       >
@@ -155,7 +161,7 @@ function ChoicesSourceEditor({
                 onChange={(e) =>
                   onChange({
                     ...value!,
-                    params: { ...(value?.params || {}), [p.name]: e.target.value },
+                    params: { ...(value?.params || {}), [p.name]: e.target.value }
                   })
                 }
               >
@@ -181,7 +187,7 @@ function ChoicesSourceEditor({
               onChange={(e) =>
                 onChange({
                   ...value!,
-                  options: { ...(value?.options || {}), [o.name]: e.target.value },
+                  options: { ...(value?.options || {}), [o.name]: e.target.value }
                 })
               }
             />
@@ -207,7 +213,7 @@ const CUSTOM_FIELD_TYPES: { value: string; label: string }[] = [
   { value: 'float', label: 'Ondalıklı Sayı' },
   { value: 'password', label: 'Şifre/Gizli' },
   { value: 'multiplechoice', label: 'Tekli Seçim (liste)' },
-  { value: 'multiselect', label: 'Çoklu Seçim (onay kutuları)' },
+  { value: 'multiselect', label: 'Çoklu Seçim (onay kutuları)' }
 ];
 
 const EMPTY_CUSTOM_FIELD: SurveyField = {
@@ -218,7 +224,7 @@ const EMPTY_CUSTOM_FIELD: SurveyField = {
   defaultValue: '',
   choices: [],
   hidden: false,
-  description: '',
+  description: ''
 };
 
 // Kaydedilmis customSurveyFields'i GUVENLI bir sekle sokar — eski (tek {field,equals})
@@ -226,13 +232,15 @@ const EMPTY_CUSTOM_FIELD: SurveyField = {
 // TypeError firlatmak (ve tum React agacini cokertip beyaz ekrana dusurmek) yerine
 // sessizce ya yeni sekle tasir ya da kosulu tamamen kaldirir.
 function normalizeConditions(raw: unknown): SurveyFieldCondition[] {
-  if (!Array.isArray(raw)) return [];
+  if (!Array.isArray(raw)) {
+    return [];
+  }
   return raw
     .filter((c): c is Record<string, unknown> => !!c && typeof c === 'object')
     .map((c) => ({
       field: String(c.field ?? ''),
       equals: String(c.equals ?? ''),
-      operator: c.operator === 'notEmpty' ? ('notEmpty' as const) : ('equals' as const),
+      operator: c.operator === 'notEmpty' ? ('notEmpty' as const) : ('equals' as const)
     }));
 }
 
@@ -242,7 +250,9 @@ function normalizeConditions(raw: unknown): SurveyFieldCondition[] {
 // Tek gruplu bir yapinin sonucu dis baglactan BAGIMSIZDIR, yani anlam birebir korunur.
 function normalizeCustomField(f: SurveyField): SurveyField {
   const raw = f.dependsOn as unknown;
-  if (!raw || typeof raw !== 'object') return { ...f, dependsOn: undefined };
+  if (!raw || typeof raw !== 'object') {
+    return { ...f, dependsOn: undefined };
+  }
   const dep = raw as {
     mode?: string;
     conditions?: unknown;
@@ -256,11 +266,11 @@ function normalizeCustomField(f: SurveyField): SurveyField {
       .filter((g): g is Record<string, unknown> => !!g && typeof g === 'object')
       .map((g) => ({
         mode: g.mode === 'all' ? ('all' as const) : ('any' as const),
-        conditions: normalizeConditions(g.conditions),
+        conditions: normalizeConditions(g.conditions)
       }));
     return {
       ...f,
-      dependsOn: { mode: dep.mode === 'any' ? 'any' : 'all', groups },
+      dependsOn: { mode: dep.mode === 'any' ? 'any' : 'all', groups }
     };
   }
 
@@ -270,8 +280,8 @@ function normalizeCustomField(f: SurveyField): SurveyField {
       ...f,
       dependsOn: {
         mode: 'all',
-        groups: [{ mode: dep.mode === 'all' ? 'all' : 'any', conditions }],
-      },
+        groups: [{ mode: dep.mode === 'all' ? 'all' : 'any', conditions }]
+      }
     };
   }
 
@@ -285,11 +295,11 @@ function normalizeCustomField(f: SurveyField): SurveyField {
           {
             mode: 'any',
             conditions: [
-              { field: dep.field, equals: String(dep.equals ?? ''), operator: 'equals' as const },
-            ],
-          },
-        ],
-      },
+              { field: dep.field, equals: String(dep.equals ?? ''), operator: 'equals' as const }
+            ]
+          }
+        ]
+      }
     };
   }
   return { ...f, dependsOn: undefined };
@@ -306,7 +316,9 @@ function groupsOf(dep: SurveyField['dependsOn']): SurveyFieldConditionGroup[] {
 function describeDependsOn(dep: SurveyField['dependsOn'], allFields: SurveyField[]): string {
   const labelOf = (name: string) => {
     const trimmed = (name || '').trim();
-    if (!trimmed) return '(alan seçilmedi)';
+    if (!trimmed) {
+      return '(alan seçilmedi)';
+    }
     const other = allFields.find((o) => o.name.trim() === trimmed);
     return other?.label?.trim() || trimmed;
   };
@@ -316,7 +328,9 @@ function describeDependsOn(dep: SurveyField['dependsOn'], allFields: SurveyField
       : `${labelOf(c.field)} = "${c.equals}"`;
 
   const groups = groupsOf(dep).filter((g) => g.conditions.length > 0);
-  if (groups.length === 0) return 'Henüz koşul yok — alan her zaman gösterilir.';
+  if (groups.length === 0) {
+    return 'Henüz koşul yok — alan her zaman gösterilir.';
+  }
 
   const parts = groups.map((g) => {
     const inner = g.conditions.map(describeCond).join(g.mode === 'any' ? ' VEYA ' : ' VE ');
@@ -332,7 +346,7 @@ const LAUNCH_OPTION_KEYS = [
   'jobTags',
   'skipTags',
   'verbosity',
-  'jobType',
+  'jobType'
 ] as const;
 type LaunchOptionKey = (typeof LAUNCH_OPTION_KEYS)[number];
 const LAUNCH_OPTION_LABELS: Record<LaunchOptionKey, string> = {
@@ -341,7 +355,7 @@ const LAUNCH_OPTION_LABELS: Record<LaunchOptionKey, string> = {
   jobTags: 'Job Tags',
   skipTags: 'Skip Tags',
   verbosity: 'Verbosity',
-  jobType: 'Job Type',
+  jobType: 'Job Type'
 };
 
 export default function FieldOverridesModal({
@@ -350,7 +364,7 @@ export default function FieldOverridesModal({
   smartBaglami,
   ocoAyarYoksaAcik = false,
   ssErisimItem,
-  onErisimKaydedildi,
+  onErisimKaydedildi
 }: {
   item: FieldOverridesModalItem;
   onClose: () => void;
@@ -398,7 +412,7 @@ export default function FieldOverridesModal({
   const [injectUserInfo, setInjectUserInfo] = useState({
     enabled: false,
     emailKey: 'email',
-    usernameKey: 'username',
+    usernameKey: 'username'
   });
   // Etkinse: bu servis çalıştırıldığında AWX job'ı HEMEN tetiklenmez — önce Smart'ta bir
   // talep açılır, onaylanana kadar kullanıcı "onay bekleniyor" ekranını görür (bkz.
@@ -408,7 +422,7 @@ export default function FieldOverridesModal({
     flowKey: '',
     metadataFields: '',
     integrationKey: '',
-    skipWhen: '',
+    skipWhen: ''
   });
   // OCO Kontrolu: TEK anahtar. Production tespiti (env|ortam = prod|production) ve
   // 2 saatlik pencere kurali BILEREK kodda sabit - bir guvenlik kapisi admin ekranindan
@@ -421,7 +435,7 @@ export default function FieldOverridesModal({
   // davranisi vermek olurdu.
   const [ocoCheck, setOcoCheck] = useState<{ enabled: boolean; environments: string[] | null }>({
     enabled: false,
-    environments: null,
+    environments: null
   });
   // REDDEDILEN ONERILER. Ayni oneriyi her acilista tekrar gostermek, yoneticinin
   // bilincli kararini gormezden gelmek olurdu. Sema degisikligi GEREKMEDI:
@@ -429,12 +443,12 @@ export default function FieldOverridesModal({
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [smartMetaLoading, setSmartMetaLoading] = useState(false);
   const [smartMetaFields, setSmartMetaFields] = useState<Array<Record<string, unknown>> | null>(
-    null,
+    null
   );
   const [smartMetaErr, setSmartMetaErr] = useState('');
   // Onizleme (2026-09-18): ornek survey degerleri (satir basina alan: deger) -> render sonucu
   const [previewVars, setPreviewVars] = useState(
-    'action: create\nenv: test\nservice: GLOMO\napplication: odeme-app-v1\nnamespace: digital-ch-test\ninput_path: /odeme/',
+    'action: create\nenv: test\nservice: GLOMO\napplication: odeme-app-v1\nnamespace: digital-ch-test\ninput_path: /odeme/'
   );
   const [previewOut, setPreviewOut] = useState<Record<string, string> | null>(null);
   const [previewErr, setPreviewErr] = useState('');
@@ -447,20 +461,26 @@ export default function FieldOverridesModal({
       const extraVars: Record<string, unknown> = {};
       for (const line of previewVars.split('\n')) {
         const i = line.indexOf(':');
-        if (i < 0) continue;
+        if (i < 0) {
+          continue;
+        }
         const k = line.slice(0, i).trim();
         const v = line.slice(i + 1).trim();
-        if (k)
+        if (k) {
           extraVars[k] = v.includes(',') && /path/i.test(k) ? v.split(',').map((x) => x.trim()) : v;
+        }
       }
       const r = await ansibleApi.smartMetadataPreview({
         metadataFields: smartApproval.metadataFields,
         extraVars,
         templateName: item.title,
-        ...(smartBaglami ? { [smartBaglami.ad]: smartBaglami.degerler } : {}),
+        ...(smartBaglami ? { [smartBaglami.ad]: smartBaglami.degerler } : {})
       });
-      if (r.ok && r.metadata) setPreviewOut(r.metadata);
-      else setPreviewErr(r.message || 'Önizleme alınamadı.');
+      if (r.ok && r.metadata) {
+        setPreviewOut(r.metadata);
+      } else {
+        setPreviewErr(r.message || 'Önizleme alınamadı.');
+      }
     } catch (e: unknown) {
       setPreviewErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -483,7 +503,7 @@ export default function FieldOverridesModal({
       ssErisimItem
         ? { mode: ssErisimModu(ssErisimItem), groups: ssErisimItem.accessGroups || [] }
         : null,
-    [ssErisimItem],
+    [ssErisimItem]
   );
   const [erisim, setErisim] = useState<{ mode: SsErisimModu; groups: string[] } | null>(erisimIlk);
   const erisimDegisti =
@@ -507,9 +527,9 @@ export default function FieldOverridesModal({
         customization: {
           fieldOverrides: [],
           rawExtraVars: '',
-          launchOptionOverrides: {},
-        } as FieldCustomization,
-      })),
+          launchOptionOverrides: {}
+        } as FieldCustomization
+      }))
     ])
       .then(([specRes, customRes]) => {
         if (!specRes.ok) {
@@ -522,14 +542,14 @@ export default function FieldOverridesModal({
           setErr(
             'Mevcut ayarlar okunamadı (' +
               (customRes.message || 'sunucu hatası') +
-              '). Kaydetme kilitlendi — sayfayı yenileyip tekrar deneyin; mevcut ayarlar silinmedi.',
+              '). Kaydetme kilitlendi — sayfayı yenileyip tekrar deneyin; mevcut ayarlar silinmedi.'
           );
         } else {
           setLoadFailed(false);
         }
         setSurveyEnabled(specRes.surveyEnabled);
         setKodlaBagliAdlar(
-          new Set((specRes.fields || []).filter((f) => f.kodlaBagli).map((f) => f.name)),
+          new Set((specRes.fields || []).filter((f) => f.kodlaBagli).map((f) => f.name))
         );
         setLaunchOptions(specRes.launchOptions);
         setAskVariables(specRes.askVariables);
@@ -556,24 +576,24 @@ export default function FieldOverridesModal({
               defaultValue: f.defaultValue || '',
               hidden: f.kodlaBagli ? false : suggestHidden ? true : f.hidden,
               choicesSource: existing?.choicesSource?.source ? existing.choicesSource : undefined,
-              kodlaBagli: !!f.kodlaBagli,
+              kodlaBagli: !!f.kodlaBagli
             };
-          }),
+          })
         );
         if (customRes.ok) {
           setRawExtraVars(customRes.customization?.rawExtraVars || '');
           setLaunchOptionOverrides(customRes.customization?.launchOptionOverrides || {});
           setOutputFilter(
-            customRes.customization?.outputFilter || { enabled: false, contains: '' },
+            customRes.customization?.outputFilter || { enabled: false, contains: '' }
           );
           setCustomFields(
-            (customRes.customization?.customSurveyFields || []).map(normalizeCustomField),
+            (customRes.customization?.customSurveyFields || []).map(normalizeCustomField)
           );
           const inj = customRes.customization?.injectUserInfo;
           setInjectUserInfo({
             enabled: !!inj?.enabled,
             emailKey: inj?.emailKey || 'email',
-            usernameKey: inj?.usernameKey || 'username',
+            usernameKey: inj?.usernameKey || 'username'
           });
           setOcoCheck({
             enabled: ocoAyarYoksaAcik
@@ -581,12 +601,12 @@ export default function FieldOverridesModal({
               : !!customRes.customization?.ocoCheck?.enabled,
             environments: Array.isArray(customRes.customization?.ocoCheck?.environments)
               ? customRes.customization.ocoCheck.environments
-              : null,
+              : null
           });
           setDismissed(
             Array.isArray(customRes.customization?.dismissedSuggestions)
               ? (customRes.customization.dismissedSuggestions as string[])
-              : [],
+              : []
           );
           const smartOv = customRes.customization?.smartApproval;
           setSmartApproval({
@@ -594,7 +614,7 @@ export default function FieldOverridesModal({
             flowKey: smartOv?.flowKey || '',
             metadataFields: smartOv?.metadataFields || '',
             integrationKey: smartOv?.integrationKey || '',
-            skipWhen: smartOv?.skipWhen || '',
+            skipWhen: smartOv?.skipWhen || ''
           });
         }
       })
@@ -615,10 +635,11 @@ export default function FieldOverridesModal({
       !(await onayla({
         baslik: 'Sürümü geri yükle',
         metin: `${fmtWhen(h.savedAt)} tarihli sürümü geri yüklemek istiyor musunuz? Mevcut hâl de geçmişe yazılır.`,
-        onayMetni: 'Geri yükle',
+        onayMetni: 'Geri yükle'
       }))
-    )
+    ) {
       return;
+    }
     setRestoring(h.id);
     setErr('');
     try {
@@ -657,14 +678,14 @@ export default function FieldOverridesModal({
         fieldNames: [...fields.map((f) => f.name), ...customFields.map((f) => f.name)],
         visiblePasswordFields: [
           ...fields.filter((f) => f.type === 'password' && !f.hidden).map((f) => f.name),
-          ...customFields.filter((f) => f.type === 'password' && !f.hidden).map((f) => f.name),
+          ...customFields.filter((f) => f.type === 'password' && !f.hidden).map((f) => f.name)
         ],
         ocoEnabled: ocoCheck.enabled,
         smartEnabled: smartApproval.enabled,
         injectUserInfoEnabled: injectUserInfo.enabled,
-        dismissed,
+        dismissed
       }),
-    [item.title, fields, customFields, ocoCheck, smartApproval, injectUserInfo, dismissed],
+    [item.title, fields, customFields, ocoCheck, smartApproval, injectUserInfo, dismissed]
   );
 
   function applySuggestion(s: SurveySuggestion) {
@@ -708,20 +729,28 @@ export default function FieldOverridesModal({
     setCustomFields((prev) => [...prev, { ...EMPTY_CUSTOM_FIELD }]);
   }
   useEffect(() => {
-    if (!scrollToNewField.current) return;
+    if (!scrollToNewField.current) {
+      return;
+    }
     scrollToNewField.current = false;
     const el = lastFieldRef.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const input = el.querySelector<HTMLInputElement>('input[type="text"], input:not([type])');
-    if (input) setTimeout(() => input.focus(), 250);
+    if (input) {
+      setTimeout(() => input.focus(), 250);
+    }
   }, [customFields.length]);
 
   // HATALAR TOAST OLARAK (kullanici, 2026-09-16): pencerenin en ustundeki kirmizi kutu
   // asagida calisirken gorunmuyordu. Hata pencerenin ustunde ayri bir bildirim olarak
   // cikar ve kendiliginden kaybolur. Yalniz "kaydetme kilitli" uyarisi kalici kalir.
   useEffect(() => {
-    if (err && !loadFailed) toast.error(err, 8000);
+    if (err && !loadFailed) {
+      toast.error(err, 8000);
+    }
   }, [err, loadFailed]);
   function updateCustomField(index: number, patch: Partial<SurveyField>) {
     setCustomFields((prev) => prev.map((f, i) => (i === index ? { ...f, ...patch } : f)));
@@ -734,7 +763,9 @@ export default function FieldOverridesModal({
   function moveCustomField(index: number, direction: -1 | 1) {
     setCustomFields((prev) => {
       const target = index + direction;
-      if (target < 0 || target >= prev.length) return prev;
+      if (target < 0 || target >= prev.length) {
+        return prev;
+      }
       const next = [...prev];
       [next[index], next[target]] = [next[target], next[index]];
       return next;
@@ -743,7 +774,7 @@ export default function FieldOverridesModal({
 
   function addChoice(fieldIndex: number) {
     setCustomFields((prev) =>
-      prev.map((f, i) => (i === fieldIndex ? { ...f, choices: [...f.choices, ''] } : f)),
+      prev.map((f, i) => (i === fieldIndex ? { ...f, choices: [...f.choices, ''] } : f))
     );
   }
   // Secenegin DEGERI degisirse, o degere bagli gorunen-ad kaydı da (choiceLabels'ta)
@@ -752,7 +783,9 @@ export default function FieldOverridesModal({
   function updateChoiceValue(fieldIndex: number, choiceIndex: number, newValue: string) {
     setCustomFields((prev) =>
       prev.map((f, i) => {
-        if (i !== fieldIndex) return f;
+        if (i !== fieldIndex) {
+          return f;
+        }
         const oldValue = f.choices[choiceIndex];
         const choices = f.choices.map((c, ci) => (ci === choiceIndex ? newValue : c));
         const choiceLabels = { ...(f.choiceLabels || {}) };
@@ -761,27 +794,31 @@ export default function FieldOverridesModal({
           delete choiceLabels[oldValue];
         }
         return { ...f, choices, choiceLabels };
-      }),
+      })
     );
   }
   function updateChoiceLabel(fieldIndex: number, choiceIndex: number, newLabel: string) {
     setCustomFields((prev) =>
       prev.map((f, i) => {
-        if (i !== fieldIndex) return f;
+        if (i !== fieldIndex) {
+          return f;
+        }
         const value = f.choices[choiceIndex];
         return { ...f, choiceLabels: { ...(f.choiceLabels || {}), [value]: newLabel } };
-      }),
+      })
     );
   }
   function removeChoice(fieldIndex: number, choiceIndex: number) {
     setCustomFields((prev) =>
       prev.map((f, i) => {
-        if (i !== fieldIndex) return f;
+        if (i !== fieldIndex) {
+          return f;
+        }
         const value = f.choices[choiceIndex];
         const choiceLabels = { ...(f.choiceLabels || {}) };
         delete choiceLabels[value];
         return { ...f, choices: f.choices.filter((_, ci) => ci !== choiceIndex), choiceLabels };
-      }),
+      })
     );
   }
 
@@ -789,35 +826,45 @@ export default function FieldOverridesModal({
   const customFieldNames = customFields.map((f) => f.name.trim());
   const invalidCustomField = customFields.find((f) => !f.name.trim() || !f.label.trim());
   const invalidCustomName = customFields.find(
-    (f) => f.name.trim() && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(f.name.trim()),
+    (f) => f.name.trim() && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(f.name.trim())
   );
   const duplicateCustomName = customFieldNames.find(
-    (n, i) => n && customFieldNames.indexOf(n) !== i,
+    (n, i) => n && customFieldNames.indexOf(n) !== i
   );
   const invalidCustomHidden = customFields.find((f) => f.hidden && !f.defaultValue.trim());
   const invalidCustomChoices = customFields.find(
     (f) =>
       (f.type === 'multiplechoice' || f.type === 'multiselect') &&
       !f.choicesSource?.source &&
-      f.choices.filter((c) => c.trim()).length === 0,
+      f.choices.filter((c) => c.trim()).length === 0
   );
   // Kaynağa bağlı alanların zorunlu parametreleri bir form alanına bağlanmış olmalı.
   const unboundSourceParam = [...fields, ...customFields].find((f) => {
     const cs = f.choicesSource;
-    if (!cs?.source) return false;
+    if (!cs?.source) {
+      return false;
+    }
     const info = choiceSources.find((x) => x.name === cs.source);
     return (info?.params || []).some((p) => p.required && !(cs.params || {})[p.name]);
   });
   const invalidDependsOn = customFields.find((f) => {
-    if (f.dependsOn === undefined) return false;
+    if (f.dependsOn === undefined) {
+      return false;
+    }
     const groups = groupsOf(f.dependsOn);
     // Bos bir grup tek basina "kosul var" saymaz — sunucu tarafi da ayni sekilde reddeder.
     const conditions = groups.flatMap((g) => g.conditions);
-    if (conditions.length === 0) return true;
-    if (groups.some((g) => g.conditions.length === 0)) return true;
+    if (conditions.length === 0) {
+      return true;
+    }
+    if (groups.some((g) => g.conditions.length === 0)) {
+      return true;
+    }
     return conditions.some((c) => {
       const parentName = (c.field || '').trim();
-      if (!parentName || parentName === f.name.trim()) return true;
+      if (!parentName || parentName === f.name.trim()) {
+        return true;
+      }
       return !customFields.some((o) => o !== f && o.name.trim() === parentName);
     });
   });
@@ -827,38 +874,40 @@ export default function FieldOverridesModal({
   /** Bir alanin gruplarini tek yerden gunceller — tum kosul islemleri buradan gecer. */
   function patchGroups(
     fieldIndex: number,
-    fn: (groups: SurveyFieldConditionGroup[]) => SurveyFieldConditionGroup[],
+    fn: (groups: SurveyFieldConditionGroup[]) => SurveyFieldConditionGroup[]
   ) {
     setCustomFields((prev) =>
       prev.map((f, i) => {
-        if (i !== fieldIndex || !f.dependsOn) return f;
+        if (i !== fieldIndex || !f.dependsOn) {
+          return f;
+        }
         return { ...f, dependsOn: { ...f.dependsOn, groups: fn(groupsOf(f.dependsOn)) } };
-      }),
+      })
     );
   }
 
   function addCondition(fieldIndex: number, groupIndex: number) {
     patchGroups(fieldIndex, (gs) =>
       gs.map((g, gi) =>
-        gi === groupIndex ? { ...g, conditions: [...g.conditions, { ...EMPTY_CONDITION }] } : g,
-      ),
+        gi === groupIndex ? { ...g, conditions: [...g.conditions, { ...EMPTY_CONDITION }] } : g
+      )
     );
   }
   function updateCondition(
     fieldIndex: number,
     groupIndex: number,
     condIndex: number,
-    patch: Partial<SurveyFieldCondition>,
+    patch: Partial<SurveyFieldCondition>
   ) {
     patchGroups(fieldIndex, (gs) =>
       gs.map((g, gi) =>
         gi === groupIndex
           ? {
               ...g,
-              conditions: g.conditions.map((c, ci) => (ci === condIndex ? { ...c, ...patch } : c)),
+              conditions: g.conditions.map((c, ci) => (ci === condIndex ? { ...c, ...patch } : c))
             }
-          : g,
-      ),
+          : g
+      )
     );
   }
   function removeCondition(fieldIndex: number, groupIndex: number, condIndex: number) {
@@ -867,11 +916,11 @@ export default function FieldOverridesModal({
         .map((g, gi) =>
           gi === groupIndex
             ? { ...g, conditions: g.conditions.filter((_, ci) => ci !== condIndex) }
-            : g,
+            : g
         )
         // Son kosulu silinen grup kendiliginden kalkar; tek grup kaldiysa korunur ki
         // "Koşullu göster" isaretliyken hic grup kalmasin.
-        .filter((g, gi) => g.conditions.length > 0 || gs.length === 1 || gi !== groupIndex),
+        .filter((g, gi) => g.conditions.length > 0 || gs.length === 1 || gi !== groupIndex)
     );
   }
   function addGroup(fieldIndex: number) {
@@ -879,7 +928,7 @@ export default function FieldOverridesModal({
   }
   function removeGroup(fieldIndex: number, groupIndex: number) {
     patchGroups(fieldIndex, (gs) =>
-      gs.length <= 1 ? gs : gs.filter((_, gi) => gi !== groupIndex),
+      gs.length <= 1 ? gs : gs.filter((_, gi) => gi !== groupIndex)
     );
   }
   function setGroupMode(fieldIndex: number, groupIndex: number, mode: 'all' | 'any') {
@@ -887,20 +936,27 @@ export default function FieldOverridesModal({
   }
 
   function applyMetadataTemplate() {
-    if (!smartMetaFields || smartMetaFields.length === 0) return;
+    if (!smartMetaFields || smartMetaFields.length === 0) {
+      return;
+    }
     setSmartApproval((s) => ({ ...s, metadataFields: buildMetadataTemplate(smartMetaFields) }));
   }
 
   async function fetchSmartMetadata() {
     const flowKey = smartApproval.flowKey.trim();
-    if (!flowKey) return;
+    if (!flowKey) {
+      return;
+    }
     setSmartMetaLoading(true);
     setSmartMetaErr('');
     setSmartMetaFields(null);
     try {
       const res = await ansibleApi.smartFlowMetadata(flowKey);
-      if (res.ok) setSmartMetaFields(res.fields || []);
-      else setSmartMetaErr(res.message || 'Metadata alınamadı.');
+      if (res.ok) {
+        setSmartMetaFields(res.fields || []);
+      } else {
+        setSmartMetaErr(res.message || 'Metadata alınamadı.');
+      }
     } catch (e) {
       setSmartMetaErr(e instanceof Error ? e.message : 'Metadata alınamadı.');
     } finally {
@@ -922,25 +978,25 @@ export default function FieldOverridesModal({
   async function save() {
     if (erisim && erisim.mode === 'ekipler' && erisim.groups.length === 0) {
       setErr(
-        '"Seçili ekipler" seçili ama hiç ekip eklenmedi — en az bir LDAP grubu ekleyin ya da başka bir seçenek seçin.',
+        '"Seçili ekipler" seçili ama hiç ekip eklenmedi — en az bir LDAP grubu ekleyin ya da başka bir seçenek seçin.'
       );
       return;
     }
     if (invalidHidden) {
       setErr(
-        `"${invalidHidden.label}" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.`,
+        `"${invalidHidden.label}" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.`
       );
       return;
     }
     if (invalidLaunchOption) {
       setErr(
-        `"${LAUNCH_OPTION_LABELS[invalidLaunchOption]}" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.`,
+        `"${LAUNCH_OPTION_LABELS[invalidLaunchOption]}" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.`
       );
       return;
     }
     if (invalidOutputFilter) {
       setErr(
-        'Çıktı filtresi etkin ama aranacak metin boş — bir metin girin veya filtreyi kapatın.',
+        'Çıktı filtresi etkin ama aranacak metin boş — bir metin girin veya filtreyi kapatın.'
       );
       return;
     }
@@ -954,7 +1010,7 @@ export default function FieldOverridesModal({
     }
     if (invalidCustomName) {
       setErr(
-        `Geçersiz değişken adı: "${invalidCustomName.name}" — yalnızca harf, rakam, alt çizgi içerebilir ve rakamla başlayamaz.`,
+        `Geçersiz değişken adı: "${invalidCustomName.name}" — yalnızca harf, rakam, alt çizgi içerebilir ve rakamla başlayamaz.`
       );
       return;
     }
@@ -964,7 +1020,7 @@ export default function FieldOverridesModal({
     }
     if (invalidCustomHidden) {
       setErr(
-        `"${invalidCustomHidden.label}" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.`,
+        `"${invalidCustomHidden.label}" gizli ama varsayılan değeri yok — önce bir varsayılan değer girin.`
       );
       return;
     }
@@ -974,13 +1030,13 @@ export default function FieldOverridesModal({
     }
     if (unboundSourceParam) {
       setErr(
-        `"${unboundSourceParam.label || unboundSourceParam.name}" seçenek kaynağının zorunlu parametresi bir form alanına bağlanmamış.`,
+        `"${unboundSourceParam.label || unboundSourceParam.name}" seçenek kaynağının zorunlu parametresi bir form alanına bağlanmamış.`
       );
       return;
     }
     if (invalidDependsOn) {
       setErr(
-        `"${invalidDependsOn.label || invalidDependsOn.name}" için geçerli bir koşul alanı seçin.`,
+        `"${invalidDependsOn.label || invalidDependsOn.name}" için geçerli bir koşul alanı seçin.`
       );
       return;
     }
@@ -992,7 +1048,7 @@ export default function FieldOverridesModal({
         label: f.label,
         defaultValue: f.defaultValue,
         hidden: f.hidden,
-        ...(f.choicesSource?.source ? { choicesSource: f.choicesSource } : {}),
+        ...(f.choicesSource?.source ? { choicesSource: f.choicesSource } : {})
       }));
       const r = await ansibleApi.saveCustomization(item.awxServerId, item.awxTemplateId, {
         fieldOverrides,
@@ -1002,18 +1058,18 @@ export default function FieldOverridesModal({
         customSurveyFields: customFields.map((f) => ({
           ...f,
           name: f.name.trim(),
-          label: f.label.trim(),
+          label: f.label.trim()
         })),
         injectUserInfo: {
           enabled: injectUserInfo.enabled,
           emailKey: injectUserInfo.emailKey.trim() || 'email',
-          usernameKey: injectUserInfo.usernameKey.trim() || 'username',
+          usernameKey: injectUserInfo.usernameKey.trim() || 'username'
         },
         ocoCheck: {
           enabled: ocoCheck.enabled,
           // Liste YOKSA alani hic gondermiyoruz: `undefined` ile `[]` ayni sey
           // degil ve sunucu bu ikisini farkli yorumluyor.
-          ...(ocoCheck.environments ? { environments: ocoCheck.environments } : {}),
+          ...(ocoCheck.environments ? { environments: ocoCheck.environments } : {})
         },
         // Reddedilen oneriler de saklanir; aksi halde yoneticinin karari her
         // acilista sifirlanir ve panel gurultuye donusur.
@@ -1023,8 +1079,8 @@ export default function FieldOverridesModal({
           flowKey: smartApproval.flowKey.trim(),
           metadataFields: smartApproval.metadataFields.trim() || undefined,
           integrationKey: smartApproval.integrationKey.trim() || undefined,
-          skipWhen: smartApproval.skipWhen.trim() || undefined,
-        },
+          skipWhen: smartApproval.skipWhen.trim() || undefined
+        }
       });
       if (!r.ok) {
         setErr(r.message || 'Kaydedilemedi.');
@@ -1036,11 +1092,11 @@ export default function FieldOverridesModal({
         const a = await ansibleApi.saveSsAccess(ssErisimItem.id, erisim).catch((e: unknown) => ({
           ok: false,
           message: e instanceof Error ? e.message : String(e),
-          item: null,
+          item: null
         }));
         if (!a.ok) {
           setErr(
-            `Alan ayarları kaydedildi, erişim kaydedilemedi: ${a.message || 'bilinmeyen hata'}`,
+            `Alan ayarları kaydedildi, erişim kaydedilemedi: ${a.message || 'bilinmeyen hata'}`
           );
           return;
         }
@@ -1103,7 +1159,9 @@ export default function FieldOverridesModal({
             onToggle={(e) => {
               const o = (e.currentTarget as HTMLDetailsElement).open;
               setHistoryOpen(o);
-              if (o && history === null) void loadHistory();
+              if (o && history === null) {
+                void loadHistory();
+              }
             }}
             className="rounded-xl border border-[var(--border)] px-3 py-2"
           >
@@ -1458,12 +1516,12 @@ export default function FieldOverridesModal({
                                         {
                                           mode: 'any',
                                           conditions: [
-                                            { field: '', equals: '', operator: 'equals' as const },
-                                          ],
-                                        },
-                                      ],
+                                            { field: '', equals: '', operator: 'equals' as const }
+                                          ]
+                                        }
+                                      ]
                                     }
-                                  : undefined,
+                                  : undefined
                               })
                             }
                           />
@@ -1483,7 +1541,7 @@ export default function FieldOverridesModal({
                                     checked={f.dependsOn.mode === 'all'}
                                     onChange={() =>
                                       updateCustomField(i, {
-                                        dependsOn: { ...f.dependsOn!, mode: 'all' },
+                                        dependsOn: { ...f.dependsOn!, mode: 'all' }
                                       })
                                     }
                                   />
@@ -1496,7 +1554,7 @@ export default function FieldOverridesModal({
                                     checked={f.dependsOn.mode === 'any'}
                                     onChange={() =>
                                       updateCustomField(i, {
-                                        dependsOn: { ...f.dependsOn!, mode: 'any' },
+                                        dependsOn: { ...f.dependsOn!, mode: 'any' }
                                       })
                                     }
                                   />
@@ -1573,7 +1631,7 @@ export default function FieldOverridesModal({
                                         onChange={(e) =>
                                           updateCondition(i, gi, ci, {
                                             operator:
-                                              e.target.value === 'notEmpty' ? 'notEmpty' : 'equals',
+                                              e.target.value === 'notEmpty' ? 'notEmpty' : 'equals'
                                           })
                                         }
                                       >
@@ -1917,7 +1975,7 @@ export default function FieldOverridesModal({
                     onClick={() =>
                       setOcoCheck((s) => ({
                         ...s,
-                        environments: s.environments ? null : [...OCO_ENV_CHOICES],
+                        environments: s.environments ? null : [...OCO_ENV_CHOICES]
                       }))
                     }
                     className="text-[11px] underline decoration-dotted text-[var(--accent)]"
@@ -1938,7 +1996,7 @@ export default function FieldOverridesModal({
                             }`}
                             style={{
                               borderColor: secili ? 'var(--accent)' : 'var(--border-subtle)',
-                              background: secili ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                              background: secili ? 'var(--bg-elevated)' : 'var(--bg-surface)'
                             }}
                           >
                             <input
@@ -1949,7 +2007,7 @@ export default function FieldOverridesModal({
                                   ...s,
                                   environments: (s.environments || []).includes(envName)
                                     ? s.environments!.filter((x) => x !== envName)
-                                    : [...(s.environments || []), envName],
+                                    : [...(s.environments || []), envName]
                                 }))
                               }
                             />
@@ -1966,7 +2024,7 @@ export default function FieldOverridesModal({
                     )}
                     {ocoCheck.environments.length > 0 &&
                       !ocoCheck.environments.some((e) =>
-                        ['prod', 'production'].includes(e.toLowerCase()),
+                        ['prod', 'production'].includes(e.toLowerCase())
                       ) && (
                         <p role="alert" className="mt-1.5 text-[11px] text-red-600">
                           Listede <strong>production yok</strong> — prod değişikliklerinde OCO

@@ -9,7 +9,7 @@ export default function Donut({
   parts,
   size = 112,
   label,
-  sub,
+  sub
 }: {
   parts: { value: number; color: string; title: string }[];
   size?: number;

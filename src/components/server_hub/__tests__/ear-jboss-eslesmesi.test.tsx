@@ -19,7 +19,7 @@ import {
   xmlEslesmeOku,
   jbossDurumu,
   xmlNedenMetni,
-  kullanimDurumu,
+  kullanimDurumu
 } from '@/components/server_hub/earEnvanter';
 import type { EarKullanim } from '@/api/earEnvanterApi';
 
@@ -34,8 +34,8 @@ const VAR = {
       tur: 'ACIK',
       yol: '/vhosting/ODEME.ear',
       yontem: 'YOL',
-      gruplar: [{ ad: 'odeme-grp', acik: true }],
-    },
+      gruplar: [{ ad: 'odeme-grp', acik: true }]
+    }
   ],
   jvmler: [
     {
@@ -43,16 +43,16 @@ const VAR = {
       grup: 'odeme-grp',
       auto_start: false,
       deployment_acik: true,
-      kurulum: '/usr/jboss/AppServer',
+      kurulum: '/usr/jboss/AppServer'
     },
     {
       ad: 'ODEME_JVM2',
       grup: 'odeme-grp',
       auto_start: true,
       deployment_acik: false,
-      kurulum: '/usr/jboss/AppServer',
-    },
-  ],
+      kurulum: '/usr/jboss/AppServer'
+    }
+  ]
 };
 
 describe('EJ1 durum dili', () => {
@@ -62,9 +62,10 @@ describe('EJ1 durum dili', () => {
       { durum: 'JVM_YOK', neden: 'TANIM_YOK' },
       { durum: 'JVM_YOK', neden: 'GRUPTA_YOK' },
       { durum: 'JVM_YOK', neden: 'SUNUCU_YOK' },
-      { durum: 'OLCULEMEDI', neden: 'x domain.xml IZIN' },
-    ])
+      { durum: 'OLCULEMEDI', neden: 'x domain.xml IZIN' }
+    ]) {
       expect(jbossDurumu(xmlEslesmeOku(ham(x))).ton).not.toBe('iyi');
+    }
     expect(jbossDurumu(null).etiket).toBe('ölçülmedi');
   });
   it('JVM_YOK alt nedenleri ayrı etiket', () => {
@@ -85,7 +86,7 @@ describe('EJ2 xmlEslesmeOku', () => {
   it('eksik listeler boş dizi olur', () => {
     expect(xmlEslesmeOku(ham({ durum: 'JVM_YOK', neden: 'TANIM_YOK' }))).toMatchObject({
       deploymentlar: [],
-      jvmler: [],
+      jvmler: []
     });
   });
 });
@@ -94,10 +95,10 @@ describe('EJ3 xmlNedenMetni', () => {
   it('dosya durumlarını okunur dile çevirir', () => {
     expect(
       xmlNedenMetni(
-        '/usr/jboss8/AppServer domain.xml REDDEDILDI; /usr/jboss/AppServer domain.xml IZIN',
-      ),
+        '/usr/jboss8/AppServer domain.xml REDDEDILDI; /usr/jboss/AppServer domain.xml IZIN'
+      )
     ).toBe(
-      '/usr/jboss8/AppServer domain.xml: DOCTYPE/ENTITY içerdiği için okunmadı; /usr/jboss/AppServer domain.xml: okuma izni yok',
+      '/usr/jboss8/AppServer domain.xml: DOCTYPE/ENTITY içerdiği için okunmadı; /usr/jboss/AppServer domain.xml: okuma izni yok'
     );
     expect(xmlNedenMetni('/k host.xml BOZUK')).toBe('/k host.xml: XML bozuk');
     expect(xmlNedenMetni(null)).toBe('');
@@ -117,7 +118,7 @@ describe('EJ4 JBoss eşlemesi bölümü', () => {
     expect(within(satirlar[2]).getByText('açık')).toBeInTheDocument();
     expect(within(satirlar[2]).getByText('devre dışı')).toBeInTheDocument();
     expect(
-      within(b).getByText(/ODEME\.ear · \/vhosting\/ODEME\.ear · yol eşleşti · odeme-grp/),
+      within(b).getByText(/ODEME\.ear · \/vhosting\/ODEME\.ear · yol eşleşti · odeme-grp/)
     ).toBeInTheDocument();
   });
   it('server-group yoksa yazar; JVM tablosu çizilmez', () => {
@@ -127,29 +128,29 @@ describe('EJ4 JBoss eşlemesi bölümü', () => {
           durum: 'JVM_YOK',
           neden: 'GRUPTA_YOK',
           deploymentlar: [
-            { kurulum: '/k', ad: 'A.ear', tur: 'YONETILEN', yol: '', yontem: 'AD', gruplar: [] },
+            { kurulum: '/k', ad: 'A.ear', tur: 'YONETILEN', yol: '', yontem: 'AD', gruplar: [] }
           ],
-          jvmler: [],
+          jvmler: []
         })}
-      />,
+      />
     );
     const b = screen.getByTestId('jboss-eslesmesi');
     expect(within(b).getByText('grupta yok')).toBeInTheDocument();
     expect(within(b).queryByRole('table')).toBeNull();
     expect(
-      within(b).getByText(/A\.ear · yönetilen içerik · ad eşleşti · server-group yok/),
+      within(b).getByText(/A\.ear · yönetilen içerik · ad eşleşti · server-group yok/)
     ).toBeInTheDocument();
   });
   it('okunamadıysa nedeni okunur dilde', () => {
     render(
       <JbossEslesmesi
         ham={ham({ durum: 'OLCULEMEDI', neden: '/usr/jboss/AppServer domain.xml IZIN' })}
-      />,
+      />
     );
     const b = screen.getByTestId('jboss-eslesmesi');
     expect(within(b).getByText('okunamadı')).toBeInTheDocument();
     expect(
-      within(b).getByText('/usr/jboss/AppServer domain.xml: okuma izni yok'),
+      within(b).getByText('/usr/jboss/AppServer domain.xml: okuma izni yok')
     ).toBeInTheDocument();
   });
   it('eski tarama: ölçülmedi', () => {
@@ -175,9 +176,9 @@ describe('EJ5 dizin kullanımı', () => {
           durum: 'VAR',
           surecler: [{ pid: 76867, comm: 'node', kullanici: 'was', nasil: 'cwd' }],
           son_yazma: sn(Date.parse('2026-11-16T21:56:00Z')),
-          not: null,
+          not: null
         })}
-      />,
+      />
     );
     const b = screen.getByTestId('dizin-kullanimi');
     expect(within(b).getByText('dizin kullanımda')).toBeInTheDocument();
@@ -190,20 +191,20 @@ describe('EJ5 dizin kullanımı', () => {
       <JbossEslesmesi
         taranma={SIMDI}
         ham={jvmsiz({ durum: 'YOK', surecler: [], son_yazma: sn(SIMDI - 6 * 86400000), not: null })}
-      />,
+      />
     );
     expect(
-      within(screen.getByTestId('dizin-kullanimi')).getByText('yakında yazılmış'),
+      within(screen.getByTestId('dizin-kullanimi')).getByText('yakında yazılmış')
     ).toBeInTheDocument();
     unmount();
     render(
       <JbossEslesmesi
         taranma={SIMDI}
         ham={jvmsiz({ durum: 'YOK', surecler: [], son_yazma: sn(SIMDI - 8 * 86400000), not: null })}
-      />,
+      />
     );
     expect(
-      within(screen.getByTestId('dizin-kullanimi')).getByText('kullanım görülmedi'),
+      within(screen.getByTestId('dizin-kullanimi')).getByText('kullanım görülmedi')
     ).toBeInTheDocument();
   });
   it('kısmi / ölçülemedi / eski tarayıcı "kullanılmıyor" demez; hiçbir kullanım durumu yeşil değil', () => {
@@ -212,21 +213,22 @@ describe('EJ5 dizin kullanımı', () => {
         durum: 'VAR',
         surecler: [{ pid: 1, comm: 'x', kullanici: '', nasil: 'fd' }],
         son_yazma: null,
-        not: null,
+        not: null
       },
       { durum: 'YOK', surecler: [], son_yazma: null, not: null },
       { durum: 'KISMI', surecler: [], son_yazma: null, not: 'surec siniri' },
-      { durum: 'OLCULEMEDI', surecler: [], son_yazma: null, not: null },
-    ])
+      { durum: 'OLCULEMEDI', surecler: [], son_yazma: null, not: null }
+    ]) {
       expect(kullanimDurumu(k as EarKullanim, SIMDI)?.ton).not.toBe('iyi');
+    }
     expect(
-      kullanimDurumu({ durum: 'KISMI', surecler: [], son_yazma: null, not: null }, SIMDI)?.etiket,
+      kullanimDurumu({ durum: 'KISMI', surecler: [], son_yazma: null, not: null }, SIMDI)?.etiket
     ).toBe('kullanım kısmen ölçüldü');
     render(<JbossEslesmesi taranma={SIMDI} ham={jvmsiz(undefined)} />);
     expect(
       within(screen.getByTestId('dizin-kullanimi')).getByText(
-        /ölçülmedi .*“kullanılmıyor” sayılmaz/,
-      ),
+        /ölçülmedi .*“kullanılmıyor” sayılmaz/
+      )
     ).toBeInTheDocument();
   });
   it('JVM’e bağlı EAR’da dizin kullanımı bölümü yok', () => {
@@ -246,21 +248,21 @@ describe('EJ6 inceleme: tarama referansı, ileri tarih, kısmi görünürlük, s
       <JbossEslesmesi
         taranma="2026-10-01T10:00:00"
         ham={jvmsiz({ ...yok, son_yazma: sn(TARAMA - 3600000) })}
-      />,
+      />
     );
     expect(
-      within(screen.getByTestId('dizin-kullanimi')).getByText('yakında yazılmış'),
+      within(screen.getByTestId('dizin-kullanimi')).getByText('yakında yazılmış')
     ).toBeInTheDocument();
     expect(kullanimDurumu({ ...yok, son_yazma: sn(TARAMA - 8 * 86400000) }, TARAMA)?.etiket).toBe(
-      'kullanım görülmedi',
+      'kullanım görülmedi'
     );
   });
   it('tarama anından 1 günden fazla ileri tarihli yazma kanıt değil (uyarı), 1 gün içi yakın sayılır', () => {
     expect(kullanimDurumu({ ...yok, son_yazma: sn(TARAMA + 3 * 86400000) }, TARAMA)?.etiket).toBe(
-      'son yazma ileri tarihli',
+      'son yazma ileri tarihli'
     );
     expect(kullanimDurumu({ ...yok, son_yazma: sn(TARAMA + 3600000) }, TARAMA)?.etiket).toBe(
-      'yakında yazılmış',
+      'yakında yazılmış'
     );
   });
   it('okunamayan süreç / hidepid varken "görülmedi" nötr değil, sarı', () => {
@@ -270,12 +272,12 @@ describe('EJ6 inceleme: tarama referansı, ileri tarih, kısmi görünürlük, s
     }
     expect(kullanimDurumu({ ...yok, son_yazma: null, okunamayan: 0 }, TARAMA)?.ton).toBe('notr');
     render(
-      <JbossEslesmesi taranma={TARAMA} ham={jvmsiz({ ...yok, son_yazma: null, okunamayan: 42 })} />,
+      <JbossEslesmesi taranma={TARAMA} ham={jvmsiz({ ...yok, son_yazma: null, okunamayan: 42 })} />
     );
     expect(
       within(screen.getByTestId('dizin-kullanimi')).getByText(
-        /42 süreç izin yüzünden yalnız komut satırından denetlendi/,
-      ),
+        /42 süreç izin yüzünden yalnız komut satırından denetlendi/
+      )
     ).toBeInTheDocument();
   });
   it('sunucu paneli: JVM’e bağlanmayan EAR satırında kullanım rozeti ve süreç; ölçülmediyse söyler', () => {
@@ -286,9 +288,9 @@ describe('EJ6 inceleme: tarama referansı, ileri tarih, kısmi görünürlük, s
           durum: 'VAR',
           surecler: [{ pid: 76867, comm: 'node', kullanici: 'was', nasil: 'maps' }],
           son_yazma: null,
-          not: null,
+          not: null
         }}
-      />,
+      />
     );
     const b = screen.getByTestId('bagsiz-kullanim');
     expect(within(b).getByText('dizin kullanımda')).toBeInTheDocument();
@@ -296,7 +298,7 @@ describe('EJ6 inceleme: tarama referansı, ileri tarih, kısmi görünürlük, s
     unmount();
     render(<BagsizKullanim taramaMs={null} k={null} />);
     expect(
-      within(screen.getByTestId('bagsiz-kullanim')).getByText('kullanım ölçülmedi'),
+      within(screen.getByTestId('bagsiz-kullanim')).getByText('kullanım ölçülmedi')
     ).toBeInTheDocument();
   });
 });
@@ -306,7 +308,7 @@ describe('DizinKullanimi okunamayan surec sahibi', () => {
   const temel = { durum: 'YOK' as const, surecler: [], son_yazma: null, not: null, hidepid: null };
   const metin = (ek: object) => {
     const { unmount } = render(
-      <DizinKullanimi k={{ ...temel, okunamayan: 7, ...ek }} taramaMs={Date.now()} />,
+      <DizinKullanimi k={{ ...temel, okunamayan: 7, ...ek }} taramaMs={Date.now()} />
     );
     const t = screen.getByTestId('dizin-kullanimi').textContent || '';
     unmount();
@@ -314,10 +316,10 @@ describe('DizinKullanimi okunamayan surec sahibi', () => {
   };
   it('hepsi root / root disi / eski tarayici ayri yazilir', () => {
     expect(metin({ okunamayan_diger: 0 })).toContain(
-      '7 süreç izin yüzünden yalnız komut satırından denetlendi (hepsi root / sistem hesabı)',
+      '7 süreç izin yüzünden yalnız komut satırından denetlendi (hepsi root / sistem hesabı)'
     );
     expect(metin({ okunamayan_diger: 2 })).toContain(
-      '(2 uygulama hesabı: dizini kullanıyor olabilir)',
+      '(2 uygulama hesabı: dizini kullanıyor olabilir)'
     );
     expect(metin({})).toContain('(sahipleri ayrılmadı: eski tarayıcı)');
   });

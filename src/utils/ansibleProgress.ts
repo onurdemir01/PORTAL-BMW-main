@@ -16,10 +16,14 @@
 /** Çıktıdaki SON `TASK [...]` / `PLAY [...]` başlığı. Yoksa null. */
 export function currentTaskName(stdout: unknown): string | null {
   const text = String(stdout ?? '');
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
   // Ansible başlıkları satır başındadır ve `TASK [ad] ****` biçimindedir.
   const matches = [...text.matchAll(/^(TASK|PLAY) \[([^\]]+)\]/gm)];
-  if (!matches.length) return null;
+  if (!matches.length) {
+    return null;
+  }
   const name = matches[matches.length - 1][2].trim();
   return name || null;
 }
@@ -27,7 +31,9 @@ export function currentTaskName(stdout: unknown): string | null {
 /** Çıktıda şu ana kadar KAÇ görev başlığı geçti. "Adım N" için — tahmin değil, sayım. */
 export function taskCount(stdout: unknown): number {
   const text = String(stdout ?? '');
-  if (!text) return 0;
+  if (!text) {
+    return 0;
+  }
   return (text.match(/^TASK \[[^\]]+\]/gm) || []).length;
 }
 
@@ -50,13 +56,19 @@ const TASK_TEXT: { test: RegExp; text: string }[] = [
   { test: /collect|fetch|log/i, text: 'Log dosyaları toplanıyor' },
   { test: /archive|zip|staging/i, text: 'Arşiv hazırlanıyor' },
   { test: /clean|cleanup|remove/i, text: 'Geçici dosyalar temizleniyor' },
-  { test: /publish|set_stats|result/i, text: 'Sonuç yayınlanıyor' },
+  { test: /publish|set_stats|result/i, text: 'Sonuç yayınlanıyor' }
 ];
 
 export function humanizeTask(name: unknown): string {
   const raw = String(name ?? '').trim();
-  if (!raw) return '';
-  for (const r of TASK_TEXT) if (r.test.test(raw)) return r.text;
+  if (!raw) {
+    return '';
+  }
+  for (const r of TASK_TEXT) {
+    if (r.test.test(raw)) {
+      return r.text;
+    }
+  }
   return raw;
 }
 
@@ -72,7 +84,11 @@ export function progressText(status: string, stdout?: unknown): string {
     const n = taskCount(stdout);
     return n > 0 ? `Adım ${n}: ${humanizeTask(task)}` : humanizeTask(task);
   }
-  if (status === 'pending' || status === 'waiting') return 'AWX kuyruğunda bekleniyor…';
-  if (status === 'running') return 'Çalışıyor — ayrıntı için Ansible çıktısını açın.';
+  if (status === 'pending' || status === 'waiting') {
+    return 'AWX kuyruğunda bekleniyor…';
+  }
+  if (status === 'running') {
+    return 'Çalışıyor — ayrıntı için Ansible çıktısını açın.';
+  }
   return 'İşleniyor…';
 }

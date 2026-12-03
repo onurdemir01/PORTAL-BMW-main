@@ -34,7 +34,7 @@ const ALLOWED_OPERATIONS = Object.freeze({
   stop: 'Uygulamamı durdur',
   start: 'Uygulamamı başlat',
   threaddump: 'Thread dump al',
-  heapdump: 'Heap dump al',
+  heapdump: 'Heap dump al'
 });
 
 // Openshift bacagindaki islem secenekleri — restart, extra_vars'ta `operation` olarak
@@ -50,7 +50,7 @@ const OCP_OPERATIONS = Object.freeze([
   { key: 'tcpdump', label: 'Tcpdump al', enabled: false },
   // 2026-09-18: pod kesfi (dump ile ayni) -> secilen pod'lar oc delete pod ile silinir,
   // OpenShift yeniden ayaga kaldirir. AYRI template: opsx_openshift_pod_delete.
-  { key: 'poddelete', label: 'Çalışan podlarımı silmek (restart etmek) istiyorum', enabled: true },
+  { key: 'poddelete', label: 'Çalışan podlarımı silmek (restart etmek) istiyorum', enabled: true }
 ]);
 
 // java_app_ops.yml'in sonundaki "DB Ops" play'inin sabit hedefi — Legacy restart/stop/
@@ -60,7 +60,9 @@ const OCP_OPERATIONS = Object.freeze([
 function dbIslemSunucusu() {
   const { sunucuAdi } = require('../util/kurum-ayari.cjs');
   const { ad, hata } = sunucuAdi('opsx.dbIslemSunucusu');
-  if (!ad) throw hataVer(503, `DB islem sunucusu tanimli degil: ${hata}`, 'kurum_ayari_eksik');
+  if (!ad) {
+    throw hataVer(503, `DB islem sunucusu tanimli degil: ${hata}`, 'kurum_ayari_eksik');
+  }
   return ad;
 }
 
@@ -76,7 +78,7 @@ const REGISTRY_KEYS = Object.freeze({
   // WAS (WebSphere, 2026-10-02) - uclari server/opsx/was.cjs icinde; o dosya ayni
   // anahtarlari WAS_KEYS olarak tasir (bekci ikisinin ayni oldugunu kilitler).
   wasDiscover: 'opsx_was_discover',
-  wasOperation: 'opsx_was_operation',
+  wasOperation: 'opsx_was_operation'
 });
 
 // Template ID + AWX sunucusu Playbook Kayitlari'ndan cozulur. getEffectiveTemplateId()
@@ -92,8 +94,12 @@ async function resolveByKey(keyName) {
   // Satirda awx_server_id yoksa OPSX_AWX_SERVER_ID, o da yoksa 0 (ilk/varsayilan sunucu).
   const envServer = Number(String(process.env.OPSX_AWX_SERVER_ID || '').trim());
   const serverId = (() => {
-    if (row.awxServerId != null) return Number(row.awxServerId);
-    if (Number.isInteger(envServer) && envServer >= 0) return envServer;
+    if (row.awxServerId != null) {
+      return Number(row.awxServerId);
+    }
+    if (Number.isInteger(envServer) && envServer >= 0) {
+      return envServer;
+    }
     return 0;
   })();
   return { templateId: templateId || null, serverId, keyName };
@@ -127,8 +133,12 @@ function kurulumKolu(appPath, jbossVersion) {
   const p = String(appPath || '')
     .trim()
     .toLowerCase();
-  if (p.startsWith('/vhosting8/')) return '8';
-  if (p.startsWith('/vhosting/')) return '7';
+  if (p.startsWith('/vhosting8/')) {
+    return '8';
+  }
+  if (p.startsWith('/vhosting/')) {
+    return '7';
+  }
   const m = String(jbossVersion || '').match(/^(\d+)/)?.[1];
   return m === '7' || m === '8' ? m : '';
 }
@@ -145,7 +155,7 @@ async function hostsForApp(app) {
   const req = pool.request();
   req.input('app', appName);
   const result = await req.query(
-    `SELECT DISTINCT UPPER(host) AS host, env, jboss_version, status, app_path FROM ${getAppsTable()} WHERE app = @app ORDER BY host`,
+    `SELECT DISTINCT UPPER(host) AS host, env, jboss_version, status, app_path FROM ${getAppsTable()} WHERE app = @app ORDER BY host`
   );
   return result.recordset
     .filter((r) => r.host)
@@ -157,7 +167,7 @@ async function hostsForApp(app) {
         .trim()
         .toLowerCase(),
       appPath: String(r.app_path || '').trim(),
-      kurulum: kurulumKolu(r.app_path, r.jboss_version),
+      kurulum: kurulumKolu(r.app_path, r.jboss_version)
     }));
 }
 
@@ -180,15 +190,21 @@ function deriveJbossVersion(appHosts, requestedHosts, claimedMajors) {
     // KOL = kurulum dizini (bkz. kurulumKolu). Satir hostsForApp'ten gelmediyse (testler, eski
     // cagiranlar) app_path yoktur ve urun surumune dusulur - eski davranis.
     const major = h.kurulum !== undefined ? h.kurulum : kurulumKolu(h.appPath, h.jbossVersion);
-    if (major !== '7' && major !== '8') continue;
+    if (major !== '7' && major !== '8') {
+      continue;
+    }
     const key = String(h.host || '').toUpperCase();
-    if (!majorsByHost.has(key)) majorsByHost.set(key, new Set());
+    if (!majorsByHost.has(key)) {
+      majorsByHost.set(key, new Set());
+    }
     majorsByHost.get(key).add(major);
   }
 
   const availableInSelection = new Set();
   for (const h of requestedHosts) {
-    for (const m of majorsByHost.get(h) || []) availableInSelection.add(m);
+    for (const m of majorsByHost.get(h) || []) {
+      availableInSelection.add(m);
+    }
   }
 
   const claimed = Array.isArray(claimedMajors)
@@ -204,9 +220,9 @@ function deriveJbossVersion(appHosts, requestedHosts, claimedMajors) {
     if (bogus.length) {
       throw Object.assign(
         new Error(
-          `Seçilen sunucularda bulunmayan JBoss sürümü: ${bogus.map((m) => 'JBoss ' + m).join(', ')}`,
+          `Seçilen sunucularda bulunmayan JBoss sürümü: ${bogus.map((m) => 'JBoss ' + m).join(', ')}`
         ),
-        { status: 400 },
+        { status: 400 }
       );
     }
     jbossMajors = new Set(claimed);
@@ -221,8 +237,12 @@ function deriveJbossVersion(appHosts, requestedHosts, claimedMajors) {
   // Karisik 7.X/8.X secimi REDDEDILMEZ (kullanici karari) — "all" gonderilir,
   // playbook'un kendisi hangi majorlerin gercekten var oldugunu
   // (jboss_existence/jboss8_existence) zaten ayrica kontrol ediyor.
-  if (jbossMajors.size > 1) return 'all';
-  if (jbossMajors.size === 1) return `jboss${[...jbossMajors][0]}`;
+  if (jbossMajors.size > 1) {
+    return 'all';
+  }
+  if (jbossMajors.size === 1) {
+    return `jboss${[...jbossMajors][0]}`;
+  }
   return null;
 }
 
@@ -255,14 +275,14 @@ async function resolveLegacyTargets(application, hosts, hostMajors) {
     .map((h) =>
       String(h || '')
         .trim()
-        .toUpperCase(),
+        .toUpperCase()
     )
     .filter(Boolean);
   const notMine = requested.filter((h) => !allowed.has(h));
   if (notMine.length) {
     throw Object.assign(
       new Error(`Bu sunucular seçilen uygulamaya ait değil: ${notMine.join(', ')}`),
-      { status: 400 },
+      { status: 400 }
     );
   }
 
@@ -276,7 +296,7 @@ async function resolveLegacyTargets(application, hosts, hostMajors) {
   return {
     requested,
     seciliEnvler,
-    jbossVersion: deriveJbossVersion(appHosts, requested, hostMajors),
+    jbossVersion: deriveJbossVersion(appHosts, requested, hostMajors)
   };
 }
 
@@ -309,14 +329,16 @@ async function resolveOpenshiftTargets(env, tenant, pairs, user, { tumPodlarIzin
   } catch (err) {
     throw Object.assign(new Error(`Cluster kataloğu okunamadı: ${err.message}`), { status: 503 });
   }
-  if (!tree[envKey])
+  if (!tree[envKey]) {
     throw Object.assign(new Error(`Ortam tanımlı değil: ${envKey}`), { status: 400 });
+  }
   const clusterNames = tree[envKey][tenantKey];
-  if (!clusterNames)
+  if (!clusterNames) {
     throw Object.assign(new Error(`Cluster tanımlı değil: ${tenantKey}`), { status: 400 });
+  }
   if (!Array.isArray(pairs) || pairs.length === 0) {
     throw Object.assign(new Error('En az bir namespace/uygulama çifti eklenmeli.'), {
-      status: 400,
+      status: 400
     });
   }
   const cleanPairs = [];
@@ -326,21 +348,21 @@ async function resolveOpenshiftTargets(env, tenant, pairs, user, { tumPodlarIzin
     const appN = String(p?.application || '').trim();
     if (!ns || !appN) {
       throw Object.assign(new Error('Her satırda namespace ve uygulama adı dolu olmalı.'), {
-        status: 400,
+        status: 400
       });
     }
     if (appN === TUM_PODLAR && !tumPodlarIzinli) {
       throw Object.assign(
         new Error(
           `"${ns}" için "tüm pod'lar" seçimi yalnız pod işlemlerinde (pod silme, thread/heap dump) ` +
-            `kullanılabilir; restart için listeden bir uygulama seçin.`,
+            `kullanılabilir; restart için listeden bir uygulama seçin.`
         ),
-        { status: 400 },
+        { status: 400 }
       );
     }
     if (ns.includes(',') || ns.includes(';') || appN.includes(',') || appN.includes(';')) {
       throw Object.assign(new Error('Namespace/uygulama adı "," veya ";" içeremez.'), {
-        status: 400,
+        status: 400
       });
     }
     // YETKI KONTROLU: bu tenant/env grubundaki HERHANGI bir gercek cluster icin bu
@@ -355,9 +377,9 @@ async function resolveOpenshiftTargets(env, tenant, pairs, user, { tumPodlarIzin
       if (!allowed) {
         throw Object.assign(
           new Error(
-            `"${ns}" namespace'i için erişim yetkiniz yok — ekibiniz bu kaynağı kısıtlamış olabilir.`,
+            `"${ns}" namespace'i için erişim yetkiniz yok — ekibiniz bu kaynağı kısıtlamış olabilir.`
           ),
-          { status: 403 },
+          { status: 403 }
         );
       }
     }
@@ -381,9 +403,9 @@ async function resolveOcpClusterFanout(envKey, tenantKey, clusterNames) {
     throw Object.assign(
       new Error(
         `Şu cluster'lar için Jump Server (bastion) tanımlı değil: ${missing.join(', ')} — ` +
-          `Admin > LogX Yapılandırma ekranından cluster satırına Jump Server girin.`,
+          `Admin > LogX Yapılandırma ekranından cluster satırına Jump Server girin.`
       ),
-      { status: 400 },
+      { status: 400 }
     );
   }
   const meta = await adminData
@@ -400,9 +422,11 @@ function extractStatsKey(rawArtifacts, key) {
   for (const candidate of [
     artifacts[key],
     artifacts.data?.[key],
-    artifacts.ansible_stats?.data?.[key],
+    artifacts.ansible_stats?.data?.[key]
   ]) {
-    if (candidate && typeof candidate === 'object') return candidate;
+    if (candidate && typeof candidate === 'object') {
+      return candidate;
+    }
   }
   return null;
 }
@@ -454,7 +478,9 @@ async function resolveClusterNames(env, tenant) {
 // kontrolu atlamak LogX'ten (salt log indirme) bile daha riskli olurdu.
 async function namespacesForCluster(env, tenant, user) {
   const clusterNames = await resolveClusterNames(env, tenant);
-  if (!clusterNames.length) return [];
+  if (!clusterNames.length) {
+    return [];
+  }
   const ocpInventory = require('../logx/v2/ocp-inventory.cjs');
   const restrictions = require('../logx/v2/restrictions.cjs');
   const out = await ocpInventory.getNamespaces({ clusterNames }).catch(() => ({ items: [] }));
@@ -466,16 +492,22 @@ async function namespacesForCluster(env, tenant, user) {
   for (const ns of all) {
     const keys = clusterNames.map((c) => `${tenant}/${env}/${c}/${ns}`);
     const ok = await restrictions.filterAllowed('ocp_namespace', keys, user);
-    if (ok.length === keys.length) finalAllowed.push(ns);
+    if (ok.length === keys.length) {
+      finalAllowed.push(ns);
+    }
   }
   return finalAllowed;
 }
 
 async function appsForNamespace(env, tenant, namespace, user) {
   const ns = String(namespace || '').trim();
-  if (!ns) return [];
+  if (!ns) {
+    return [];
+  }
   const clusterNames = await resolveClusterNames(env, tenant);
-  if (!clusterNames.length) return [];
+  if (!clusterNames.length) {
+    return [];
+  }
   const ocpInventory = require('../logx/v2/ocp-inventory.cjs');
   const restrictions = require('../logx/v2/restrictions.cjs');
   // Bu namespace HERHANGI bir cluster'da kisitlanmissa TUM uygulama listesi gizlenir
@@ -485,13 +517,15 @@ async function appsForNamespace(env, tenant, namespace, user) {
     const allowed = await restrictions
       .isAllowed('ocp_namespace', resourceKey, user)
       .catch(() => false);
-    if (!allowed) return [];
+    if (!allowed) {
+      return [];
+    }
   }
   const out = await ocpInventory
     .getApps({ clusterNames, namespace: ns })
     .catch(() => ({ items: [] }));
   return [...new Set((out.items || []).map((i) => i.name))].sort(
-    (a, b) => Number(a > b) - Number(a < b),
+    (a, b) => Number(a > b) - Number(a < b)
   );
 }
 
@@ -519,10 +553,12 @@ async function ocpPodHedefleri(user, { env, tenant, pairs, pods }, enCok) {
     tenant,
     pairs,
     user,
-    { tumPodlarIzinli: true },
+    { tumPodlarIzinli: true }
   );
   const allowedNamespaces = new Set(cleanPairs.map((p) => p.namespace));
-  if (!Array.isArray(pods) || pods.length === 0) throw hataVer(400, 'En az bir pod seçilmeli.');
+  if (!Array.isArray(pods) || pods.length === 0) {
+    throw hataVer(400, 'En az bir pod seçilmeli.');
+  }
   const allowedClusters = new Set(clusterNames);
   const podNameRe = /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/i;
   const seen = new Set();
@@ -531,19 +567,28 @@ async function ocpPodHedefleri(user, { env, tenant, pairs, pods }, enCok) {
     const cluster = String(p?.cluster || '').trim();
     const namespace = String(p?.namespace || '').trim();
     const pod = String(p?.pod || '').trim();
-    if (!allowedClusters.has(cluster))
+    if (!allowedClusters.has(cluster)) {
       throw hataVer(400, `Bu cluster seçilen tenant altında değil: ${p?.cluster}`);
-    if (!allowedNamespaces.has(namespace))
+    }
+    if (!allowedNamespaces.has(namespace)) {
       throw hataVer(400, `Bu namespace seçilenler arasında değil: ${p?.namespace}`);
-    if (!podNameRe.test(pod) || pod.length > 253) throw hataVer(400, `Geçersiz pod adı: ${p?.pod}`);
+    }
+    if (!podNameRe.test(pod) || pod.length > 253) {
+      throw hataVer(400, `Geçersiz pod adı: ${p?.pod}`);
+    }
     const key = `${cluster}::${namespace}::${pod}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) {
+      continue;
+    }
     seen.add(key);
     cleanPodTargets.push({ cluster, namespace, pod });
   }
-  if (cleanPodTargets.length === 0) throw hataVer(400, 'En az bir pod seçilmeli.');
-  if (enCok != null && cleanPodTargets.length > enCok)
+  if (cleanPodTargets.length === 0) {
+    throw hataVer(400, 'En az bir pod seçilmeli.');
+  }
+  if (enCok != null && cleanPodTargets.length > enCok) {
     throw hataVer(400, `Tek seferde en fazla ${enCok} pod silinebilir.`);
+  }
   const neededClusters = [...new Set(cleanPodTargets.map((t) => t.cluster))];
   const fanout = await resolveOcpClusterFanout(envKey, tenantKey, neededClusters);
   return { envKey, tenantKey, cleanPodTargets, neededClusters, fanout };
@@ -556,7 +601,7 @@ function sablonTanimsiz(res, ad, keyName) {
     message:
       `OpsX ${ad} için AWX job template'i henüz tanımlanmadı. ` +
       `Yönetici, Admin > Playbook Kayıtları ekranında "${keyName}" satırının ` +
-      `Template ID alanını doldurmalı.`,
+      `Template ID alanını doldurmalı.`
   });
 }
 
@@ -572,14 +617,14 @@ async function kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, lim
     serverId,
     templateId,
     extraVars,
-    { label: keyName },
+    { label: keyName }
   );
   const result = await runner.launchJobOnServer(
     serverId,
     templateId,
     extraVars,
     limit,
-    req.session?.user,
+    req.session?.user
   );
   try {
     const db = require('../db/index.cjs');
@@ -592,8 +637,8 @@ async function kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, lim
         gecmis.ad,
         result?.jobId,
         result?.status || 'pending',
-        JSON.stringify(gecmis.params),
-      ],
+        JSON.stringify(gecmis.params)
+      ]
     );
   } catch (e) {
     console.warn(`[OpsX] ${gecmis.uyari} gecmisi kaydedilemedi:`, e.message);
@@ -604,15 +649,17 @@ async function kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, lim
 async function legacyIstegiHazirla(
   { application, hosts, hostMajors, operation, serverConfigMap },
   cfg,
-  staticVars,
+  staticVars
 ) {
-  if (!ALLOWED_OPERATIONS[operation]) throw hataVer(400, 'Geçersiz işlem.');
+  if (!ALLOWED_OPERATIONS[operation]) {
+    throw hataVer(400, 'Geçersiz işlem.');
+  }
   // ANTI-TOCTOU + jboss_version turetme: resolveLegacyTargets() (bkz. dosya basi) —
   // dump endpoint'iyle PAYLASILAN, tek yerde tanimli dogrulama.
   const { requested, seciliEnvler, jbossVersion } = await resolveLegacyTargets(
     application,
     hosts,
-    hostMajors,
+    hostMajors
   );
 
   // AWX'in --limit alani PLAYBOOK GENELINDE gecerlidir — sadece ana islem play'ini
@@ -651,7 +698,9 @@ async function legacyIstegiHazirla(
       if (!allowedHosts.has(h)) {
         throw hataVer(400, `Bu host seçilen sunucular arasında değil: ${host}`);
       }
-      if (!Array.isArray(items) || items.length === 0) continue;
+      if (!Array.isArray(items) || items.length === 0) {
+        continue;
+      }
       const seen = new Set();
       const cleanItems = [];
       for (const it of items) {
@@ -668,11 +717,15 @@ async function legacyIstegiHazirla(
           throw hataVer(400, `Geçersiz JBoss sürümü: ${it?.jbossMajor}`);
         }
         const dedupeKey = `${name}:${jbossMajor}`;
-        if (seen.has(dedupeKey)) continue;
+        if (seen.has(dedupeKey)) {
+          continue;
+        }
         seen.add(dedupeKey);
         cleanItems.push({ name, jbossMajor });
       }
-      if (cleanItems.length) cleanServerConfigMap[h] = cleanItems;
+      if (cleanItems.length) {
+        cleanServerConfigMap[h] = cleanItems;
+      }
     }
     if (Object.keys(cleanServerConfigMap).length === 0) {
       throw hataVer(400, 'En az bir JVM (host + server-config) seçilmeli.');
@@ -685,7 +738,7 @@ async function legacyIstegiHazirla(
     [cfg.applicationKey]: String(application).trim(),
     [cfg.operationKey]: operation,
     ...(jbossVersion ? { jboss_version: jbossVersion } : {}),
-    ...(cleanServerConfigMap ? { server_config_map: cleanServerConfigMap } : {}),
+    ...(cleanServerConfigMap ? { server_config_map: cleanServerConfigMap } : {})
   };
 
   const logSummary = `app=${String(application).trim()} limit=${limitValue} op=${operation}${jbossVersion ? ' jboss_version=' + jbossVersion : ''}`;
@@ -707,7 +760,7 @@ async function opsxIsiBaslat({
   extraVars,
   limitValue,
   logSummary,
-  denetimEk = null,
+  denetimEk = null
 }) {
   const runner = require('../ansible/runner.cjs');
   // AWX'te "Prompt on launch" kapaliysa gonderilen extra_vars SESSIZCE yutulur ve
@@ -716,7 +769,7 @@ async function opsxIsiBaslat({
     serverId,
     templateId,
     extraVars,
-    { label: keyName },
+    { label: keyName }
   );
   // launchJobOnServer(serverId, templateId, extraVars, limit) — limit bos string
   // ise payload'a HIC eklenmez (bkz. runner.cjs: `if (limit) payload.limit = limit`),
@@ -731,11 +784,13 @@ async function opsxIsiBaslat({
       templateId,
       extraVars,
       limitValue,
-      req.session?.user,
+      req.session?.user
     );
   } catch (e) {
     const st = Number(e?.status);
-    if (e && typeof e === 'object' && !(st >= 400 && st < 500)) e.launchBelirsiz = true;
+    if (e && typeof e === 'object' && !(st >= 400 && st < 500)) {
+      e.launchBelirsiz = true;
+    }
     throw e;
   }
 
@@ -759,9 +814,9 @@ async function opsxIsiBaslat({
         JSON.stringify({
           platform: plat,
           ...(limitValue ? { limit: limitValue } : {}),
-          ...extraVars,
-        }),
-      ],
+          ...extraVars
+        })
+      ]
     );
   } catch (e) {
     console.warn('[OpsX] Gecmis kaydedilemedi:', e.message);
@@ -774,15 +829,15 @@ async function opsxIsiBaslat({
         limit: limitValue || undefined,
         extraVars,
         jobId: result?.jobId ?? null,
-        ...denetimEk,
-      }),
+        ...denetimEk
+      })
     });
   } catch {
     /* denetim kaydi best-effort */
   }
 
   console.log(
-    `[OpsX] ${req.session?.user?.username} -> ${plat} ${logSummary} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`,
+    `[OpsX] ${req.session?.user?.username} -> ${plat} ${logSummary} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`
   );
   return { result };
 }
@@ -818,7 +873,7 @@ const adKuraliProdMu = (h) => {
     String(h || '')
       .trim()
       .toUpperCase()
-      .split('.')[0],
+      .split('.')[0]
   );
   return !!m && m[2] === 'P';
 };
@@ -829,31 +884,33 @@ const adKuraliProdMu = (h) => {
  */
 async function legacyLimitKontrol() {
   const { templateId, serverId, keyName } = await resolveTarget('legacy');
-  if (!templateId)
+  if (!templateId) {
     throw hataVer(
       501,
       `OpsX legacy işlemleri için AWX job template'i tanımlı değil (Admin › Playbook Kayıtları › "${keyName}").`,
-      'sablon_yok',
+      'sablon_yok'
     );
+  }
   let st;
   try {
     st = await require('../ansible/runner.cjs').getTemplateLaunchSettingsOnServer(
       serverId,
-      templateId,
+      templateId
     );
   } catch (e) {
     throw hataVer(
       503,
       `AWX şablonunun "Limit" ayarı okunamadı (${e?.message}) — limit yutulursa restart tüm envanterde çalışırdı; başlatılmadı.`,
-      'limit_olculemedi',
+      'limit_olculemedi'
     );
   }
-  if (st?.askLimitOnLaunch !== true)
+  if (st?.askLimitOnLaunch !== true) {
     throw hataVer(
       409,
       `"${keyName}" AWX şablonunda Limit "Prompt on launch" kapalı — AWX limit'i yutar ve restart tüm envanterde çalışırdı; toplu restart başlatılmaz. Yönetici şablonda Limit'i "Prompt on launch" yapmalı.`,
-      'limit_kabul_edilmiyor',
+      'limit_kabul_edilmiyor'
     );
+  }
   return { templateId, serverId, keyName };
 }
 
@@ -871,7 +928,7 @@ async function topluRestartBaslat({ req, application, host, gen, jvm }) {
     gen,
     jvm,
     operation: 'restart',
-    kaynak: 'server-hub-toplu-restart',
+    kaynak: 'server-hub-toplu-restart'
   });
 }
 
@@ -894,7 +951,7 @@ async function kopyaDurdurBaslat({ req, application, host, gen, jvm, prodOnay = 
     operation: 'stop',
     kaynak: 'server-hub-kopya-kapat',
     prodOnayli: prodOnay === true,
-    prodIzinli: true,
+    prodIzinli: true
   });
 }
 
@@ -912,7 +969,7 @@ async function tekJvmLegacyBaslat({
   operation,
   kaynak,
   prodOnayli = false,
-  prodIzinli = false,
+  prodIzinli = false
 }) {
   const H = String(host || '')
     .trim()
@@ -923,17 +980,19 @@ async function tekJvmLegacyBaslat({
       ? hataVer(
           409,
           `${H} prod (${neden}) — durdurma yalnız açık prod onayıyla (prodOnay + uygulama adı) başlar; başlatılmadı.`,
-          'prod_onay',
+          'prod_onay'
         )
       : hataVer(409, `${neden} — OpsX'ten tek tek (Smart onayı).`, 'uretim');
-  if (metadatahubHostMu(H))
+  if (metadatahubHostMu(H)) {
     throw hataVer(
       409,
       `${H} standalone (metadatahub) — OpsX ${operation} burada server-config yerine tam script işlemini çalıştırır; OpsX'ten tek tek.`,
-      'standalone',
+      'standalone'
     );
-  if (adKuraliProdMu(H) && !prodOnayli)
+  }
+  if (adKuraliProdMu(H) && !prodOnayli) {
     throw uretimRet(`${H} sunucu adı kuralına göre prod (ortam harfi P)`);
+  }
   const { templateId, serverId, keyName } = await legacyLimitKontrol();
   const opsxConfig = require('./config.cjs');
   const cfg = (await opsxConfig.getConfig()).legacy;
@@ -944,26 +1003,28 @@ async function tekJvmLegacyBaslat({
       hosts: [H],
       hostMajors: [g],
       operation,
-      serverConfigMap: { [H]: [{ name: String(jvm || ''), jbossMajor: g }] },
+      serverConfigMap: { [H]: [{ name: String(jvm || ''), jbossMajor: g }] }
     },
     cfg,
-    staticVars,
+    staticVars
   );
   const envler = hz.seciliEnvler || [];
-  if ((!envler.length || envler.some((e) => !String(e || '').trim())) && !prodOnayli)
+  if ((!envler.length || envler.some((e) => !String(e || '').trim())) && !prodOnayli) {
     throw prodIzinli
       ? uretimRet(`${H} envanterde ortamı bilinmiyor`)
       : hataVer(
           409,
           `${H} envanterde ortamı bilinmiyor — prod olabilir; OpsX'ten tek tek.`,
-          'uretim',
+          'uretim'
         );
+  }
   const u = require('./prod-approval.cjs').uretimIstegi([
     { alan: 'ortam', deger: envler },
-    { alan: 'sunucu', deger: hz.requested },
+    { alan: 'sunucu', deger: hz.requested }
   ]);
-  if (u.uretim && !prodOnayli)
+  if (u.uretim && !prodOnayli) {
     throw prodIzinli ? uretimRet(u.sebep) : uretimRet(`prod (${u.sebep})`);
+  }
   const { result } = await opsxIsiBaslat({
     req,
     plat: 'legacy',
@@ -973,14 +1034,14 @@ async function tekJvmLegacyBaslat({
     extraVars: hz.extraVars,
     limitValue: hz.limitValue,
     logSummary: `${hz.logSummary} kaynak=${kaynak}${prodIzinli ? ' prodOnay=' + prodOnayli : ''}`,
-    denetimEk: prodIzinli ? { kaynak, prodOnay: prodOnayli } : null,
+    denetimEk: prodIzinli ? { kaynak, prodOnay: prodOnayli } : null
   });
   return {
     jobId: result?.jobId ?? null,
     status: result?.status ?? null,
     awxServerId: serverId,
     templateId,
-    limit: hz.limitValue,
+    limit: hz.limitValue
   };
 }
 
@@ -998,8 +1059,12 @@ function initOpsX(app) {
     res.status(403).json({ ok: false, message: 'Auth modülü yok.' });
   try {
     const authMod = require('../auth/index.cjs');
-    if (typeof authMod.requireAuth === 'function') requireAuth = authMod.requireAuth;
-    if (typeof authMod.requireAdmin === 'function') requireAdmin = authMod.requireAdmin;
+    if (typeof authMod.requireAuth === 'function') {
+      requireAuth = authMod.requireAuth;
+    }
+    if (typeof authMod.requireAdmin === 'function') {
+      requireAdmin = authMod.requireAdmin;
+    }
   } catch {
     /* auth modulu yoksa deny kalir */
   }
@@ -1042,7 +1107,7 @@ function initOpsX(app) {
       for (const p of cfg.SMART_PLATFORMS) {
         envFallback[p] = {
           envName: FLOW_KEY_ENV[p] || '',
-          flowKeySet: Boolean(String(process.env[FLOW_KEY_ENV[p]] || '').trim()),
+          flowKeySet: Boolean(String(process.env[FLOW_KEY_ENV[p]] || '').trim())
         };
       }
       res.json({
@@ -1050,7 +1115,7 @@ function initOpsX(app) {
         smart: cfg.smartPublic(smart),
         envFallback,
         metadataEnvSet: Boolean(String(process.env.OPSX_SMART_METADATA_FIELDS || '').trim()),
-        integrationEnvSet: Boolean(String(process.env.OPSX_SMART_INTEGRATION_KEY || '').trim()),
+        integrationEnvSet: Boolean(String(process.env.OPSX_SMART_INTEGRATION_KEY || '').trim())
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1076,17 +1141,17 @@ function initOpsX(app) {
                 {
                   flowKeySet: Boolean(config[p]?.flowKey),
                   metadataSet: Boolean(config[p]?.metadataFields),
-                  integrationKeySet: Boolean(config[p]?.integrationKey),
-                },
-              ]),
-            ),
-          ),
+                  integrationKeySet: Boolean(config[p]?.integrationKey)
+                }
+              ])
+            )
+          )
         });
         res.json({ ok: true, smart: cfg.smartPublic(config), reddedilen });
       } catch (err) {
         res.status(err.status || 500).json({ ok: false, message: err.message });
       }
-    },
+    }
   );
 
   // GET /api/opsx/apps?search= — LogX ile AYNI kaynak (uygulama envanteri + snapshot
@@ -1129,7 +1194,7 @@ function initOpsX(app) {
   app.get('/api/opsx/operations', requireAuth, (req, res) => {
     res.json({
       ok: true,
-      operations: Object.entries(ALLOWED_OPERATIONS).map(([key, label]) => ({ key, label })),
+      operations: Object.entries(ALLOWED_OPERATIONS).map(([key, label]) => ({ key, label }))
     });
   });
 
@@ -1151,7 +1216,7 @@ function initOpsX(app) {
       env || tenant
         ? uretimIstegi([
             { alan: 'ortam', deger: env },
-            { alan: 'cluster grubu', deger: tenant },
+            { alan: 'cluster grubu', deger: tenant }
           ])
         : { uretim: false, sebep: null };
     res.json({
@@ -1164,10 +1229,10 @@ function initOpsX(app) {
               approvalReason: sebep,
               approvalMessage:
                 `Production işlemi: Smart talebi açılır; onay ${ONAY_ZAMAN_ASIMI_DK} dakika içinde ` +
-                'gelirse Ansible işi otomatik başlatılır, gelmezse talep zaman aşımına düşer.',
+                'gelirse Ansible işi otomatik başlatılır, gelmezse talep zaman aşımına düşer.'
             }
-          : o,
-      ),
+          : o
+      )
     });
   });
 
@@ -1198,7 +1263,7 @@ function initOpsX(app) {
         ok: false,
         code: 'was_ucu',
         message:
-          'Bu bir OpsX WAS işi; durumu ve çıktısı yalnız WAS ekranından (/api/opsx/was/...) okunur.',
+          'Bu bir OpsX WAS işi; durumu ve çıktısı yalnız WAS ekranından (/api/opsx/was/...) okunur.'
       });
     const was = require('./was.cjs');
     try {
@@ -1206,9 +1271,11 @@ function initOpsX(app) {
       const reqUser = req.session?.user || {};
       const { rows } = await db.query(
         `SELECT TOP 1 username, params FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-        [jobId, serverId],
+        [jobId, serverId]
       );
-      if (rows.length && was.isWasPlatform(rows[0].params)) return wasUcu();
+      if (rows.length && was.isWasPlatform(rows[0].params)) {
+        return wasUcu();
+      }
       if (
         reqUser.role !== 'Admin' &&
         rows.length &&
@@ -1225,15 +1292,17 @@ function initOpsX(app) {
       const runner = require('../ansible/runner.cjs');
       const [statusInfo, outputInfo] = await Promise.all([
         runner.getJobStatusOnServer(serverId, jobId),
-        runner.getJobOutputOnServer(serverId, jobId),
+        runner.getJobOutputOnServer(serverId, jobId)
       ]);
-      if (was.isWasPlaybook(statusInfo.playbook)) return wasUcu();
+      if (was.isWasPlaybook(statusInfo.playbook)) {
+        return wasUcu();
+      }
       res.json({
         ok: true,
         status: statusInfo.status,
         output: outputInfo.output || '',
         finished: statusInfo.finished,
-        failed: statusInfo.failed,
+        failed: statusInfo.failed
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1283,20 +1352,22 @@ function initOpsX(app) {
       pairs,
       ocOperation,
       cluster,
-      serverConfigMap,
+      serverConfigMap
     } = req.body || {};
 
     const plat = platform === 'openshift' ? 'openshift' : 'legacy';
 
     const { templateId, serverId, keyName } = await resolveTarget(plat);
-    if (!templateId) return sablonTanimsiz(res, `${plat} işlemleri`, keyName);
+    if (!templateId) {
+      return sablonTanimsiz(res, `${plat} işlemleri`, keyName);
+    }
 
     const opsxConfig = require('./config.cjs');
     const cfg = (await opsxConfig.getConfig())[plat];
     const { vars: staticVars, rejected: badLines } = opsxConfig.parseExtraVarLines(cfg.extraVars);
     if (badLines.length) {
       console.warn(
-        `[OpsX] yapilandirilmis ek degiskenlerde gecersiz satir(lar) atlandi: ${badLines.join(' | ')}`,
+        `[OpsX] yapilandirilmis ek degiskenlerde gecersiz satir(lar) atlandi: ${badLines.join(' | ')}`
       );
     }
 
@@ -1324,7 +1395,7 @@ function initOpsX(app) {
         ({ requested, seciliEnvler, limitValue, extraVars, logSummary } = await legacyIstegiHazirla(
           { application, hosts, hostMajors, operation, serverConfigMap },
           cfg,
-          staticVars,
+          staticVars
         ));
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1352,7 +1423,7 @@ function initOpsX(app) {
           env,
           tenant,
           pairs,
-          user,
+          user
         ));
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1379,7 +1450,7 @@ function initOpsX(app) {
       if (targetCluster && !clusterNames.includes(targetCluster)) {
         return res.status(400).json({
           ok: false,
-          message: `Geçersiz cluster seçimi (${clusterNames.join(', ') || 'tanımlı cluster yok'}).`,
+          message: `Geçersiz cluster seçimi (${clusterNames.join(', ') || 'tanımlı cluster yok'}).`
         });
       }
 
@@ -1399,7 +1470,7 @@ function initOpsX(app) {
             'E-posta adresiniz profilinizde bulunamadı. Playbook işlem sonunda bu ' +
             'adrese bilgilendirme maili atıyor; adres olmadan iş başlatılamaz. ' +
             'Yönetici, OpsX yapılandırmasındaki ek değişkenler alanına varsayılan ' +
-            'bir `email` tanımlayabilir.',
+            'bir `email` tanımlayabilir.'
         });
       }
 
@@ -1425,7 +1496,7 @@ function initOpsX(app) {
         // Su an SADECE restart/rollout aktif (bkz. OCP_OPERATIONS) — bmw_openshift_jobs
         // AWX job template'inin hangi operasyonu calistiracagini secen sabit deger.
         openshift_operations: 'openshift_application_rollout',
-        choise: true,
+        choise: true
       };
       logSummary = `env=${envKey} oc_cluster=${tenantKey} target_cluster=${targetCluster || '(tümü)'} oc_input=${ocInput}`;
     }
@@ -1449,12 +1520,12 @@ function initOpsX(app) {
           plat === 'legacy'
             ? [
                 { alan: 'ortam', deger: seciliEnvler },
-                { alan: 'sunucu', deger: requested },
+                { alan: 'sunucu', deger: requested }
               ]
             : [
                 { alan: 'ortam', deger: ocEnvForGate },
                 { alan: 'cluster grubu', deger: ocTenantForGate },
-                { alan: 'cluster', deger: ocKapiHedefleri },
+                { alan: 'cluster', deger: ocKapiHedefleri }
               ],
         req,
         islemAdi: plat === 'legacy' ? `Legacy ${operation}` : 'Openshift rollout (restart)',
@@ -1463,9 +1534,9 @@ function initOpsX(app) {
             ? {
                 uygulama: String(application || '').trim(),
                 sunucular: requested.join(', '),
-                islem: operation,
+                islem: operation
               }
-            : { ortam: ocEnvForGate, cluster: ocTenantForGate, hedefler: ocInputForGate },
+            : { ortam: ocEnvForGate, cluster: ocTenantForGate, hedefler: ocInputForGate }
       });
       if (!kapi.proceed) {
         return kapi.status ? res.status(kapi.status).json(kapi.body) : res.json(kapi.body);
@@ -1483,7 +1554,7 @@ function initOpsX(app) {
         keyName,
         extraVars,
         limitValue,
-        logSummary,
+        logSummary
       });
       res.json({
         ok: true,
@@ -1492,7 +1563,7 @@ function initOpsX(app) {
         awxServerId: serverId,
         templateId,
         // Onyuz son ekranda job'a NE gittigini aynen gosterir.
-        sentBody: { ...(limitValue ? { limit: limitValue } : {}), extra_vars: extraVars },
+        sentBody: { ...(limitValue ? { limit: limitValue } : {}), extra_vars: extraVars }
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1515,8 +1586,12 @@ function initOpsX(app) {
   // aksi halde Jboss8 secilse bile ayni uygulamanin Jboss7 JVM'i listeye sizardi
   // (bildirilen hata: "Jboss8 secmeme ragmen Jboss7 JVM'inin PID'sini de getirdi").
   function jbossMajorsFor(jbossVersion) {
-    if (jbossVersion === 'jboss7') return ['7'];
-    if (jbossVersion === 'jboss8') return ['8'];
+    if (jbossVersion === 'jboss7') {
+      return ['7'];
+    }
+    if (jbossVersion === 'jboss8') {
+      return ['8'];
+    }
     return ['7', '8'];
   }
 
@@ -1548,7 +1623,7 @@ function initOpsX(app) {
         if (reqUser.role !== 'Admin') {
           const { rows } = await db.query(
             `SELECT TOP 1 username FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-            [jobId, serverId],
+            [jobId, serverId]
           );
           if (
             rows.length &&
@@ -1574,13 +1649,13 @@ function initOpsX(app) {
           return res.json({
             ok: true,
             status: statusInfo.status,
-            message: statusInfo.status === 'successful' ? bosBasarili : bosBasarisiz,
+            message: statusInfo.status === 'successful' ? bosBasarili : bosBasarisiz
           });
         }
         res.json({
           ok: true,
           status: statusInfo.status,
-          ...(await govde(raw, { reqUser, serverId, jobId })),
+          ...(await govde(raw, { reqUser, serverId, jobId }))
         });
       } catch (err) {
         res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1597,7 +1672,9 @@ function initOpsX(app) {
     app.post(yol, requireAuth, express.json({ limit: '16kb' }), async (req, res) => {
       const { application, hosts, hostMajors } = req.body || {};
       const { templateId, serverId, keyName } = await resolveTarget(anahtar);
-      if (!templateId) return sablonTanimsiz(res, ad, keyName);
+      if (!templateId) {
+        return sablonTanimsiz(res, ad, keyName);
+      }
 
       let requested, jbossVersion;
       try {
@@ -1615,16 +1692,16 @@ function initOpsX(app) {
           { serverId, templateId, keyName },
           extraVars,
           limitValue,
-          { ad: `OpsX: ${ad}`, params: { platform, limit: limitValue, ...extraVars }, uyari },
+          { ad: `OpsX: ${ad}`, params: { platform, limit: limitValue, ...extraVars }, uyari }
         );
         console.log(
-          `[OpsX] ${req.session?.user?.username} -> ${log} app=${application} limit=${limitValue} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`,
+          `[OpsX] ${req.session?.user?.username} -> ${log} app=${application} limit=${limitValue} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`
         );
         res.json({
           ok: true,
           jobId: result?.jobId ?? null,
           status: result?.status ?? null,
-          awxServerId: serverId,
+          awxServerId: serverId
         });
       } catch (err) {
         res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1648,7 +1725,7 @@ function initOpsX(app) {
     ekVars: (jbossVersion) => ({ jboss_majors: jbossMajorsFor(jbossVersion) }),
     platform: 'legacy-jvm-discover',
     uyari: 'JVM kesfi',
-    log: 'jvm kesfi',
+    log: 'jvm kesfi'
   });
 
   // GET /api/opsx/legacy/jvm/:serverId/:jobId/status — is bitince JVM listesini doner.
@@ -1657,7 +1734,7 @@ function initOpsX(app) {
     bosBasarili:
       "İş tamamlandı ancak JVM listesi alınamadı — playbook'un set_stats adımını kontrol edin.",
     bosBasarisiz: 'JVM listesi alınamadı (iş başarısız oldu).',
-    govde: (raw) => ({ jvms: raw.results || [] }),
+    govde: (raw) => ({ jvms: raw.results || [] })
   });
 
   // ── Legacy SERVER-CONFIG KESFI ────────────────────────────────────────────────
@@ -1675,7 +1752,7 @@ function initOpsX(app) {
     ekVars: (jbossVersion) => (jbossVersion ? { jboss_version: jbossVersion } : {}),
     platform: 'legacy-serverconfig-discover',
     uyari: 'Server-Config kesfi',
-    log: 'serverconfig kesfi',
+    log: 'serverconfig kesfi'
   });
 
   // GET /api/opsx/legacy/serverconfig/:serverId/:jobId/status — is bitince server-config listesini doner.
@@ -1684,7 +1761,7 @@ function initOpsX(app) {
     bosBasarili:
       "İş tamamlandı ancak Server-Config listesi alınamadı — playbook'un set_stats adımını kontrol edin.",
     bosBasarisiz: 'Server-Config listesi alınamadı (iş başarısız oldu).',
-    govde: (raw) => ({ serverConfigs: raw.results || [] }),
+    govde: (raw) => ({ serverConfigs: raw.results || [] })
   });
 
   // POST /api/opsx/dump/legacy — { application, hosts, dumpType, pidMap }
@@ -1698,7 +1775,9 @@ function initOpsX(app) {
         return res.status(400).json({ ok: false, message: 'Geçersiz dump tipi.' });
       }
       const { templateId, serverId, keyName } = await resolveTarget('legacyDump');
-      if (!templateId) return sablonTanimsiz(res, `Legacy dump işlemi`, keyName);
+      if (!templateId) {
+        return sablonTanimsiz(res, `Legacy dump işlemi`, keyName);
+      }
 
       let requested, jbossVersion;
       try {
@@ -1734,7 +1813,9 @@ function initOpsX(app) {
             .status(400)
             .json({ ok: false, message: `Bu host seçilen sunucular arasında değil: ${host}` });
         }
-        if (!Array.isArray(items) || items.length === 0) continue;
+        if (!Array.isArray(items) || items.length === 0) {
+          continue;
+        }
         const seen = new Set();
         const cleanItems = [];
         for (const it of items) {
@@ -1749,11 +1830,15 @@ function initOpsX(app) {
               .json({ ok: false, message: `Geçersiz JBoss sürümü: ${it?.jbossMajor}` });
           }
           const dedupeKey = `${pid}:${jbossMajor}`;
-          if (seen.has(dedupeKey)) continue;
+          if (seen.has(dedupeKey)) {
+            continue;
+          }
           seen.add(dedupeKey);
           cleanItems.push({ pid, jbossMajor });
         }
-        if (cleanItems.length) cleanPidMap[h] = cleanItems;
+        if (cleanItems.length) {
+          cleanPidMap[h] = cleanItems;
+        }
       }
       if (Object.keys(cleanPidMap).length === 0) {
         return res
@@ -1768,7 +1853,7 @@ function initOpsX(app) {
         dump_type: dumpType,
         staging_dir: opsxDownloads.stagingRoot(),
         pid_map: cleanPidMap,
-        ...(jbossVersion ? { jboss_version: jbossVersion } : {}),
+        ...(jbossVersion ? { jboss_version: jbossVersion } : {})
       };
 
       try {
@@ -1780,8 +1865,8 @@ function initOpsX(app) {
           {
             ad: `OpsX: Legacy ${dumpType}`,
             params: { platform: 'legacy-dump', limit: limitValue, ...extraVars },
-            uyari: 'Dump',
-          },
+            uyari: 'Dump'
+          }
         );
 
         try {
@@ -1790,27 +1875,27 @@ function initOpsX(app) {
               platform: 'legacy',
               dumpType,
               limit: limitValue,
-              jobId: result?.jobId ?? null,
-            }),
+              jobId: result?.jobId ?? null
+            })
           });
         } catch {
           /* best-effort */
         }
 
         console.log(
-          `[OpsX] ${req.session?.user?.username} -> legacy dump app=${application} type=${dumpType} limit=${limitValue} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`,
+          `[OpsX] ${req.session?.user?.username} -> legacy dump app=${application} type=${dumpType} limit=${limitValue} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`
         );
         res.json({
           ok: true,
           jobId: result?.jobId ?? null,
           status: result?.status ?? null,
           awxServerId: serverId,
-          sentBody: { limit: limitValue, extra_vars: extraVars },
+          sentBody: { limit: limitValue, extra_vars: extraVars }
         });
       } catch (err) {
         res.status(err.status || 500).json({ ok: false, message: err.message });
       }
-    },
+    }
   );
 
   // ── Openshift POD KESFI ────────────────────────────────────────────────────────
@@ -1834,7 +1919,9 @@ function initOpsX(app) {
     async (req, res) => {
       const { env, tenant, pairs } = req.body || {};
       const { templateId, serverId, keyName } = await resolveTarget('openshiftPods');
-      if (!templateId) return sablonTanimsiz(res, `Openshift pod keşfi`, keyName);
+      if (!templateId) {
+        return sablonTanimsiz(res, `Openshift pod keşfi`, keyName);
+      }
 
       // Namespace/tenant dogrulamasi restart/dump ile AYNI kapidan gecer (katalog +
       // erisim kisitlamasi) — kullanici goremedigi bir namespace'in pod'larini listeleyemez.
@@ -1846,7 +1933,7 @@ function initOpsX(app) {
           tenant,
           pairs,
           user,
-          { tumPodlarIzinli: true },
+          { tumPodlarIzinli: true }
         ));
         // Bir tenant'a BIRDEN FAZLA gercek cluster bagli olabilir — hepsine paralel
         // baglanip pod'un HANGI cluster'da oldugunu gostermek icin (bkz. resolveOcpClusterFanout
@@ -1864,22 +1951,22 @@ function initOpsX(app) {
         const result = await kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, '', {
           ad: `OpsX: Openshift pod keşfi`,
           params: { platform: 'openshift-pods', ...extraVars },
-          uyari: 'Pod kesfi',
+          uyari: 'Pod kesfi'
         });
 
         console.log(
-          `[OpsX] ${req.session?.user?.username} -> pod kesfi env=${envKey} tenant=${tenantKey} clusters=${clusterNames.join(',')} namespaces=${namespaces.join(',')} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`,
+          `[OpsX] ${req.session?.user?.username} -> pod kesfi env=${envKey} tenant=${tenantKey} clusters=${clusterNames.join(',')} namespaces=${namespaces.join(',')} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`
         );
         res.json({
           ok: true,
           jobId: result?.jobId ?? null,
           status: result?.status ?? null,
-          awxServerId: serverId,
+          awxServerId: serverId
         });
       } catch (err) {
         res.status(err.status || 500).json({ ok: false, message: err.message });
       }
-    },
+    }
   );
 
   // GET /api/opsx/ocp/pods/:serverId/:jobId/status — job bitince pod listesini doner.
@@ -1893,13 +1980,15 @@ function initOpsX(app) {
     // `message` da doner, kullanici hangi cluster'in atlandigini gorur ama bulunan pod'lari yine secebilir.
     govde: (raw) => {
       const parsed = require('./pod-parse.cjs').parsePodDiscoveryResult(raw);
-      if (parsed.pods.length === 0 && parsed.error) return { message: parsed.error };
+      if (parsed.pods.length === 0 && parsed.error) {
+        return { message: parsed.error };
+      }
       return {
         namespaces: parsed.namespaces,
         pods: parsed.pods,
-        ...(parsed.error ? { message: parsed.error } : {}),
+        ...(parsed.error ? { message: parsed.error } : {})
       };
-    },
+    }
   });
 
   // POST /api/opsx/dump/openshift — { env, tenant, namespace, pods: [{cluster,pod}],
@@ -1931,14 +2020,16 @@ function initOpsX(app) {
         return res.status(400).json({ ok: false, message: 'Geçersiz dump tipi.' });
       }
       const { templateId, serverId, keyName } = await resolveTarget('openshiftDump');
-      if (!templateId) return sablonTanimsiz(res, `Openshift dump işlemi`, keyName);
+      if (!templateId) {
+        return sablonTanimsiz(res, `Openshift dump işlemi`, keyName);
+      }
 
       let envKey, tenantKey, cleanPodTargets, neededClusters, fanout;
       try {
         ({ envKey, tenantKey, cleanPodTargets, neededClusters, fanout } = await ocpPodHedefleri(
           req.session?.user || {},
           { env, tenant, pairs, pods },
-          null,
+          null
         ));
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -1950,10 +2041,10 @@ function initOpsX(app) {
         ocp_pod_targets: cleanPodTargets.map((t) => ({
           cluster_name: t.cluster,
           namespace: t.namespace,
-          pod: t.pod,
+          pod: t.pod
         })),
         choose: dumpType === 'heapdump' ? 'memory' : 'cpu',
-        staging_dir: opsxDownloads.stagingRoot(),
+        staging_dir: opsxDownloads.stagingRoot()
       };
 
       // Coklu thread dump — playbook'taki AYNI sinirlar (1-100 adet, 0-3600 sn).
@@ -1978,7 +2069,7 @@ function initOpsX(app) {
         const result = await kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, '', {
           ad: `OpsX: Openshift ${dumpType}`,
           params: { platform: 'openshift-dump', ...extraVars },
-          uyari: 'Dump',
+          uyari: 'Dump'
         });
 
         try {
@@ -1987,27 +2078,27 @@ function initOpsX(app) {
               platform: 'openshift',
               dumpType,
               extraVars,
-              jobId: result?.jobId ?? null,
-            }),
+              jobId: result?.jobId ?? null
+            })
           });
         } catch {
           /* best-effort */
         }
 
         console.log(
-          `[OpsX] ${req.session?.user?.username} -> openshift dump env=${envKey} tenant=${tenantKey} clusters=${neededClusters.join(',')} type=${dumpType} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`,
+          `[OpsX] ${req.session?.user?.username} -> openshift dump env=${envKey} tenant=${tenantKey} clusters=${neededClusters.join(',')} type=${dumpType} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`
         );
         res.json({
           ok: true,
           jobId: result?.jobId ?? null,
           status: result?.status ?? null,
           awxServerId: serverId,
-          sentBody: { extra_vars: extraVars },
+          sentBody: { extra_vars: extraVars }
         });
       } catch (err) {
         res.status(err.status || 500).json({ ok: false, message: err.message });
       }
-    },
+    }
   );
 
   // POST /api/opsx/poddelete/openshift — { env, tenant, pairs, pods: [{cluster,namespace,pod}], consent }
@@ -2025,18 +2116,20 @@ function initOpsX(app) {
       if (consent !== true) {
         return res.status(400).json({
           ok: false,
-          message: '"Yaptığım işlemin sonuçlarını kabul ediyorum." onayı olmadan pod silinemez.',
+          message: '"Yaptığım işlemin sonuçlarını kabul ediyorum." onayı olmadan pod silinemez.'
         });
       }
       const { templateId, serverId, keyName } = await resolveTarget('openshiftPodDelete');
-      if (!templateId) return sablonTanimsiz(res, `Openshift pod silme işlemi`, keyName);
+      if (!templateId) {
+        return sablonTanimsiz(res, `Openshift pod silme işlemi`, keyName);
+      }
 
       let envKey, tenantKey, cleanPodTargets, neededClusters, fanout;
       try {
         ({ envKey, tenantKey, cleanPodTargets, neededClusters, fanout } = await ocpPodHedefleri(
           req.session?.user || {},
           { env, tenant, pairs, pods },
-          50,
+          50
         ));
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -2047,11 +2140,11 @@ function initOpsX(app) {
         ocp_pod_targets: cleanPodTargets.map((t) => ({
           cluster_name: t.cluster,
           namespace: t.namespace,
-          pod: t.pod,
+          pod: t.pod
         })),
         pod_delete_consent: true,
         email: String(req.session?.user?.mail || '').trim(),
-        requester: String(req.session?.user?.username || '').trim(),
+        requester: String(req.session?.user?.username || '').trim()
       };
 
       // ── PRODUCTION ONAY KAPISI (kullanici 2026-10-06) ──────────────────────────
@@ -2073,7 +2166,7 @@ function initOpsX(app) {
           etiketler: [
             { alan: 'ortam', deger: envKey },
             { alan: 'cluster grubu', deger: tenantKey },
-            { alan: 'cluster', deger: neededClusters },
+            { alan: 'cluster', deger: neededClusters }
           ],
           req,
           islemAdi: 'Openshift pod silme (restart)',
@@ -2081,8 +2174,8 @@ function initOpsX(app) {
             ortam: envKey,
             cluster: tenantKey,
             podSayisi: cleanPodTargets.length,
-            podlar: cleanPodTargets.map((t) => `${t.cluster}/${t.namespace}/${t.pod}`).join(', '),
-          },
+            podlar: cleanPodTargets.map((t) => `${t.cluster}/${t.namespace}/${t.pod}`).join(', ')
+          }
         });
         if (!kapi.proceed) {
           if (kapi.body?.pendingApproval) {
@@ -2099,7 +2192,7 @@ function initOpsX(app) {
         const result = await kesifIsiAc(req, { serverId, templateId, keyName }, extraVars, '', {
           ad: 'OpsX: Openshift poddelete',
           params: { platform: 'openshift-poddelete', ...extraVars },
-          uyari: 'Pod silme',
+          uyari: 'Pod silme'
         });
         try {
           require('../audit/index.cjs').auditPortal(req, 'opsx_operation', {
@@ -2107,26 +2200,26 @@ function initOpsX(app) {
               platform: 'openshift',
               ocOperation: 'poddelete',
               extraVars,
-              jobId: result?.jobId ?? null,
-            }),
+              jobId: result?.jobId ?? null
+            })
           });
         } catch {
           /* best-effort */
         }
         console.log(
-          `[OpsX] ${req.session?.user?.username} -> openshift poddelete env=${envKey} tenant=${tenantKey} clusters=${neededClusters.join(',')} pods=${cleanPodTargets.length} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`,
+          `[OpsX] ${req.session?.user?.username} -> openshift poddelete env=${envKey} tenant=${tenantKey} clusters=${neededClusters.join(',')} pods=${cleanPodTargets.length} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`
         );
         res.json({
           ok: true,
           jobId: result?.jobId ?? null,
           status: result?.status ?? null,
           awxServerId: serverId,
-          sentBody: { extra_vars: extraVars },
+          sentBody: { extra_vars: extraVars }
         });
       } catch (err) {
         res.status(err.status || 500).json({ ok: false, message: err.message });
       }
-    },
+    }
   );
 
   // GET /api/opsx/poddelete/:serverId/:jobId/status — terminal olunca opsx_pod_delete_result
@@ -2137,7 +2230,7 @@ function initOpsX(app) {
     bosBasarili:
       "İşlem tamamlandı ancak sonuç alınamadı — playbook'un set_stats adımını kontrol edin.",
     bosBasarisiz: 'İşlem başarısız oldu.',
-    govde: (out) => ({ overallStatus: out.overall_status || null, results: out.results || [] }),
+    govde: (out) => ({ overallStatus: out.overall_status || null, results: out.results || [] })
   });
 
   // GET /api/opsx/dump/:serverId/:jobId/status — job terminal + basariliysa
@@ -2161,7 +2254,7 @@ function initOpsX(app) {
             awxJobId: jobId,
             stagedPath: r.staged_path,
             filename: r.filename,
-            sizeBytes: r.size_bytes,
+            sizeBytes: r.size_bytes
           });
           results.push({ ...r, downloadToken: token });
         } else {
@@ -2169,7 +2262,7 @@ function initOpsX(app) {
         }
       }
       return { results };
-    },
+    }
   });
 
   // GET /api/opsx/dump/download/:token — server/opsx/downloads.cjs'e delege eder.
@@ -2206,5 +2299,5 @@ module.exports = {
   kopyaDurdurBaslat,
   metadatahubHostMu,
   adKuraliProdMu,
-  metadataHubTamRestart,
+  metadataHubTamRestart
 };

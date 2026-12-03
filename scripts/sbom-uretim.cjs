@@ -18,7 +18,7 @@ const RUNTIME_ALLOWED_LICENSES = new Set([
   'CC0-1.0',
   'ISC',
   'MIT',
-  'Unlicense',
+  'Unlicense'
 ]);
 
 const DEV_ALLOWED_LICENSES = new Set([
@@ -33,12 +33,16 @@ const DEV_ALLOWED_LICENSES = new Set([
   'MPL-2.0',
   'Python-2.0',
   'WTFPL',
-  'Zlib',
+  'Zlib'
 ]);
 
 function normalizeLicenseText(raw) {
-  if (!raw) return '';
-  if (typeof raw === 'string') return raw.trim();
+  if (!raw) {
+    return '';
+  }
+  if (typeof raw === 'string') {
+    return raw.trim();
+  }
   if (typeof raw === 'object' && !Array.isArray(raw) && raw.type) {
     return String(raw.type).trim();
   }
@@ -53,9 +57,13 @@ function normalizeLicenseText(raw) {
 
 function isLicenseAllowed(licenseExpr, isDevOnly) {
   const expr = normalizeLicenseText(licenseExpr);
-  if (!expr) return false;
+  if (!expr) {
+    return false;
+  }
   const allowSet = isDevOnly ? DEV_ALLOWED_LICENSES : RUNTIME_ALLOWED_LICENSES;
-  if (allowSet.has(expr)) return true;
+  if (allowSet.has(expr)) {
+    return true;
+  }
 
   // Compound SPDX OR expressions: allowed if at least one branch is allowlisted.
   const stripped = expr.replace(/^\((.*)\)$/, '$1').trim();
@@ -88,15 +96,21 @@ function spdxBol(ifade, op) {
       continue;
     }
     let j = i;
-    while (j < ifade.length && BOSLUK.test(ifade[j])) j += 1;
+    while (j < ifade.length && BOSLUK.test(ifade[j])) {
+      j += 1;
+    }
     const sonra = j + op.length;
     if (ifade.startsWith(op, j) && sonra < ifade.length && BOSLUK.test(ifade[sonra])) {
       let k = sonra;
-      while (k < ifade.length && BOSLUK.test(ifade[k])) k += 1;
+      while (k < ifade.length && BOSLUK.test(ifade[k])) {
+        k += 1;
+      }
       out.push(ifade.slice(bas, i));
       bas = k;
       i = k;
-    } else i = j;
+    } else {
+      i = j;
+    }
   }
   out.push(ifade.slice(bas));
   return out.map((p) => p.trim());
@@ -114,7 +128,9 @@ function buildCycloneDxSbom(lockData, options = {}) {
   const licenseCounts = {};
 
   for (const [lockKey, meta] of Object.entries(pkgMap)) {
-    if (!lockKey || !meta || typeof meta !== 'object') continue;
+    if (!lockKey || !meta || typeof meta !== 'object') {
+      continue;
+    }
     const name = packageNameFromLockKey(lockKey);
     const version = String(meta.version || '0.0.0');
     const isDevOnly = Boolean(meta.dev || meta.devOptional);
@@ -127,7 +143,7 @@ function buildCycloneDxSbom(lockData, options = {}) {
         name,
         version,
         scope: isDevOnly ? 'dev' : 'runtime',
-        license: licKey,
+        license: licKey
       });
     }
 
@@ -138,7 +154,7 @@ function buildCycloneDxSbom(lockData, options = {}) {
       version,
       scope: isDevOnly ? 'optional' : 'required',
       purl,
-      'bom-ref': purl,
+      'bom-ref': purl
     };
     if (license) {
       component.licenses = [{ license: { id: license } }];
@@ -165,10 +181,10 @@ function buildCycloneDxSbom(lockData, options = {}) {
       component: {
         type: 'application',
         name: options.appName || rootPkg.name || lockData.name || 'bmw-portal',
-        version: options.appVersion || rootPkg.version || lockData.version || '1.0.0',
-      },
+        version: options.appVersion || rootPkg.version || lockData.version || '1.0.0'
+      }
     },
-    components,
+    components
   };
 
   return { sbom, componentsCount: components.length, licenseCounts, licenseViolations };
@@ -180,8 +196,8 @@ function auditAndWriteSbom(rootDir = ROOT, outDir = path.join(ROOT, 'coverage'))
     { lockPath: path.join(rootDir, 'package-lock.json'), outFile: 'sbom-runtime.cdx.json' },
     {
       lockPath: path.join(rootDir, 'gelistirme', 'package-lock.json'),
-      outFile: 'sbom-full.cdx.json',
-    },
+      outFile: 'sbom-full.cdx.json'
+    }
   ];
 
   const reports = [];
@@ -200,7 +216,7 @@ function main() {
   const allViolations = [];
   for (const r of reports) {
     console.log(
-      `[sbom] ${r.target}: ${r.componentsCount} bilesen yazildi (${Object.keys(r.licenseCounts).length} benzersiz lisans) -> ${path.relative(ROOT, r.dest)}`,
+      `[sbom] ${r.target}: ${r.componentsCount} bilesen yazildi (${Object.keys(r.licenseCounts).length} benzersiz lisans) -> ${path.relative(ROOT, r.dest)}`
     );
     for (const v of r.licenseViolations) {
       allViolations.push(`${r.target}: ${v.name}@${v.version} (${v.scope}) -> ${v.license}`);
@@ -208,7 +224,7 @@ function main() {
   }
   if (allViolations.length > 0) {
     console.error(
-      `[sbom] LISANS KAPISI BASARISIZ (${allViolations.length} ihlal):\n  ${allViolations.join('\n  ')}`,
+      `[sbom] LISANS KAPISI BASARISIZ (${allViolations.length} ihlal):\n  ${allViolations.join('\n  ')}`
     );
     process.exit(1);
   }
@@ -222,7 +238,7 @@ module.exports = {
   isLicenseAllowed,
   spdxBol,
   buildCycloneDxSbom,
-  auditAndWriteSbom,
+  auditAndWriteSbom
 };
 
 if (require.main === module) {

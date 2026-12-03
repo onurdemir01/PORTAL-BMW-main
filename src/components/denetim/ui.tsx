@@ -18,7 +18,7 @@ export function Panel({
   actions,
   children,
   className = '',
-  dense = false,
+  dense = false
 }: {
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -66,7 +66,7 @@ export function StatTile({
   label,
   value,
   tone = 'neutral',
-  hint,
+  hint
 }: {
   icon?: React.ComponentType<{ className?: string }>;
   label: string;
@@ -107,20 +107,20 @@ const TONES: Record<Tone, { fg: string; bg: string; border: string }> = {
   success: {
     fg: 'var(--status-success)',
     bg: 'var(--status-success-bg)',
-    border: 'var(--status-success)',
+    border: 'var(--status-success)'
   },
   danger: {
     fg: 'var(--status-danger)',
     bg: 'var(--status-danger-bg)',
-    border: 'var(--status-danger)',
+    border: 'var(--status-danger)'
   },
   warning: {
     fg: 'var(--status-warning)',
     bg: 'var(--status-warning-bg)',
-    border: 'var(--status-warning)',
+    border: 'var(--status-warning)'
   },
   info: { fg: 'var(--status-info)', bg: 'var(--bg-elevated)', border: 'var(--border-subtle)' },
-  accent: { fg: 'var(--accent)', bg: 'var(--accent-bg)', border: 'var(--accent-light)' },
+  accent: { fg: 'var(--accent)', bg: 'var(--accent-bg)', border: 'var(--accent-light)' }
 };
 
 /** Küçük durum rozeti. */
@@ -128,7 +128,7 @@ export function Pill({
   tone = 'neutral',
   icon: Icon,
   children,
-  title,
+  title
 }: {
   tone?: Tone;
   icon?: React.ComponentType<{ className?: string }>;
@@ -154,7 +154,7 @@ export function Pill({
  */
 export function TableShell({
   children,
-  maxHeight = '28rem',
+  maxHeight = '28rem'
 }: {
   children: React.ReactNode;
   maxHeight?: string;
@@ -177,7 +177,7 @@ const ALIGN = { left: 'text-left', right: 'text-right', center: 'text-center' } 
 export function Th({
   children,
   align = 'left',
-  className = '',
+  className = ''
 }: {
   children?: React.ReactNode;
   align?: 'left' | 'right' | 'center';
@@ -197,7 +197,7 @@ export function Td({
   children,
   align = 'left',
   className = '',
-  title,
+  title
 }: {
   children?: React.ReactNode;
   align?: 'left' | 'right' | 'center';
@@ -231,7 +231,7 @@ export function Code({ children }: { children: React.ReactNode }) {
 export function Note({
   tone = 'info',
   title,
-  children,
+  children
 }: {
   tone?: Tone;
   title?: React.ReactNode;

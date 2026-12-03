@@ -14,20 +14,20 @@ const izin = { anahtarlar: new Set<string>() };
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { username: 'u', role: 'User' },
-    canSee: (k: string) => k === 'NginxConsole' || izin.anahtarlar.has(k),
-  }),
+    canSee: (k: string) => k === 'NginxConsole' || izin.anahtarlar.has(k)
+  })
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
 // Bölümlerin kendi testleri ayrı (spa-ozet-genel / spa-envanter-ozet / NginxSpaDiscovery / servis-envanter);
 // burada yalnız kapı.
 vi.mock('@/components/nginx_console/SpaOzetGenel', () => ({
-  default: () => <div data-testid="ozet-taklit">ozet</div>,
+  default: () => <div data-testid="ozet-taklit">ozet</div>
 }));
 vi.mock('@/components/nginx_console/SpaEnvanterOzet', () => ({
-  default: () => <div data-testid="bulgular-taklit">bulgular</div>,
+  default: () => <div data-testid="bulgular-taklit">bulgular</div>
 }));
 vi.mock('@/components/nginx_console/NginxSpaDiscovery', () => ({
-  default: () => <div data-testid="kesif-taklit">kesif</div>,
+  default: () => <div data-testid="kesif-taklit">kesif</div>
 }));
 
 import NginxConsolePage from '@/components/nginx_console/NginxConsolePage';
@@ -36,22 +36,22 @@ const yanit = (govde: unknown) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 describe('SPA Uygulamaları: eski tab:nginx:spa yetkisi', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => yanit({ ok: true, hosts: [], consoleDir: '/x', inventoryError: null })),
+      vi.fn(() => yanit({ ok: true, hosts: [], consoleDir: '/x', inventoryError: null }))
     );
   });
   afterEach(() => vi.unstubAllGlobals());
 
   for (const [ad, anahtar] of [
     ['SE1 yalnız tab:nginx:spa', 'tab:nginx:spa'],
-    ['SE2 yalnız tab:nginx:spadiscovery', 'tab:nginx:spadiscovery'],
+    ['SE2 yalnız tab:nginx:spadiscovery', 'tab:nginx:spadiscovery']
   ] as const) {
     it(`${ad}: SPA Uygulamaları görünür, Özet açılır`, async () => {
       izin.anahtarlar = new Set([anahtar]);

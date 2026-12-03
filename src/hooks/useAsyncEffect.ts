@@ -59,7 +59,7 @@ import { useEffect, type DependencyList } from 'react';
  */
 export function useAsyncEffect(
   run: (alive: () => boolean) => Promise<void> | void,
-  deps: DependencyList,
+  deps: DependencyList
 ): void {
   useEffect(() => {
     let live = true;
@@ -69,7 +69,9 @@ export function useAsyncEffect(
       // Silinirse callback'in ilk setState'i yine effect govdesinde senkron olur
       // ve sikayet edilen cascading render geri gelir.
       await Promise.resolve();
-      if (!live) return;
+      if (!live) {
+        return;
+      }
       await run(() => live);
     })();
     return () => {

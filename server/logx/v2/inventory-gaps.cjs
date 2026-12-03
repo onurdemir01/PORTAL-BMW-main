@@ -41,7 +41,9 @@ const MANUAL_ACTIONS = ['v2_legacy_manual_app', 'v2_legacy_manual_host'];
 function parseManualDetail(action, detail) {
   const text = String(detail || '');
   const app = (text.match(/\bapp=([^\s]+)/) || [])[1] || '';
-  if (!app) return null;
+  if (!app) {
+    return null;
+  }
 
   if (action === 'v2_legacy_manual_host') {
     const raw = (text.match(/\bhosts=([^\s]+)/) || [])[1] || '';
@@ -49,7 +51,9 @@ function parseManualDetail(action, detail) {
       .split(',')
       .map((h) => h.trim())
       .filter(Boolean);
-    if (!hosts.length) return null;
+    if (!hosts.length) {
+      return null;
+    }
     return { app, hosts };
   }
   return { app, hosts: [] };
@@ -61,7 +65,9 @@ function aggregate(rows) {
 
   for (const r of rows || []) {
     const parsed = parseManualDetail(r.action, r.detail);
-    if (!parsed) continue;
+    if (!parsed) {
+      continue;
+    }
 
     // Bir denetim satiri BIR uygulama ya da N sunucu tasir.
     const items =
@@ -81,14 +87,20 @@ function aggregate(rows) {
           count: 1,
           users: new Set(r.username ? [r.username] : []),
           firstSeen: at,
-          lastSeen: at,
+          lastSeen: at
         });
         continue;
       }
       cur.count++;
-      if (r.username) cur.users.add(r.username);
-      if (at && (!cur.firstSeen || at < cur.firstSeen)) cur.firstSeen = at;
-      if (at && (!cur.lastSeen || at > cur.lastSeen)) cur.lastSeen = at;
+      if (r.username) {
+        cur.users.add(r.username);
+      }
+      if (at && (!cur.firstSeen || at < cur.firstSeen)) {
+        cur.firstSeen = at;
+      }
+      if (at && (!cur.lastSeen || at > cur.lastSeen)) {
+        cur.lastSeen = at;
+      }
     }
   }
 
@@ -100,7 +112,7 @@ function aggregate(rows) {
     userCount: g.users.size,
     users: [...g.users].sort(varsayilanSira),
     firstSeen: g.firstSeen ? g.firstSeen.toISOString() : null,
-    lastSeen: g.lastSeen ? g.lastSeen.toISOString() : null,
+    lastSeen: g.lastSeen ? g.lastSeen.toISOString() : null
   }));
 }
 
@@ -117,9 +129,11 @@ async function resolveStatus(group, legacy) {
       const found = await legacy.searchApps(group.name);
       // FALLBACK MODU BIR CEVAP DEGIL: snapshot, envanterin SON BILINEN halidir.
       // Ondan "hala yok" sonucu cikarmak, bayat veriyi kanit saymaktir.
-      if (found?.fallbackMode) return 'kontrol_edilemedi';
+      if (found?.fallbackMode) {
+        return 'kontrol_edilemedi';
+      }
       const var_mi = (found.apps || []).some(
-        (a) => String(a).toUpperCase() === group.name.toUpperCase(),
+        (a) => String(a).toUpperCase() === group.name.toUpperCase()
       );
       return var_mi ? 'envantere_girdi' : 'hala_yok';
     }
@@ -141,7 +155,7 @@ async function listGaps({ limit = 2000 } = {}) {
     `SELECT TOP (${Number(limit) || 2000}) username, action, detail, created_at
        FROM logx_audit_logs
       WHERE action IN ('${MANUAL_ACTIONS.join("','")}')
-      ORDER BY created_at DESC`,
+      ORDER BY created_at DESC`
   );
 
   const groups = aggregate(rows);
@@ -157,7 +171,7 @@ async function listGaps({ limit = 2000 } = {}) {
   out.sort(
     (a, b) =>
       rank[a.status] - rank[b.status] ||
-      String(a.firstSeen || '').localeCompare(String(b.firstSeen || '')),
+      String(a.firstSeen || '').localeCompare(String(b.firstSeen || ''))
   );
   return out;
 }

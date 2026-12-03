@@ -13,7 +13,7 @@ import {
   type ShRetireEtiket,
   type ShRetireEtiketHer,
   type ShRetireEtiketOzet,
-  type ShRetireSonuc,
+  type ShRetireSonuc
 } from '@/api/serverHubApi';
 import { toast } from '@/hooks/useToast';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
@@ -34,7 +34,7 @@ import {
   zincirDurumu,
   type EtiketBilgi,
   type EtiketTon,
-  type HizliSuzgec,
+  type HizliSuzgec
 } from './retireEtiket';
 import { useKodGorunur } from './kodGorunurlugu';
 
@@ -42,29 +42,29 @@ const TON: Record<EtiketTon, { zemin: string; metin: string; renk: string }> = {
   kesin: {
     zemin: 'var(--status-danger-bg)',
     metin: 'var(--status-danger-text)',
-    renk: 'var(--status-danger)',
+    renk: 'var(--status-danger)'
   },
   supheli: {
     zemin: 'var(--status-warning-bg)',
     metin: 'var(--status-warning-text)',
-    renk: 'var(--status-warning)',
+    renk: 'var(--status-warning)'
   },
   uyari: {
     zemin: 'var(--status-warning-bg)',
     metin: 'var(--status-warning-text)',
-    renk: 'var(--status-warning)',
+    renk: 'var(--status-warning)'
   },
   iyi: {
     zemin: 'var(--status-success-bg)',
     metin: 'color-mix(in srgb, var(--status-success) 55%, var(--text-primary))',
-    renk: 'var(--status-success)',
+    renk: 'var(--status-success)'
   },
   bilgi: {
     zemin: 'var(--status-info-bg)',
     metin: 'var(--status-info)',
-    renk: 'var(--status-info)',
+    renk: 'var(--status-info)'
   },
-  notr: { zemin: 'var(--bg-elevated)', metin: 'var(--text-secondary)', renk: 'var(--text-muted)' },
+  notr: { zemin: 'var(--bg-elevated)', metin: 'var(--text-secondary)', renk: 'var(--text-muted)' }
 };
 export const BTN =
   'inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium leading-none rounded-lg border whitespace-nowrap disabled:opacity-40';
@@ -73,18 +73,18 @@ export const btnStil = (birincil = false): React.CSSProperties =>
     ? {
         background: 'var(--accent)',
         borderColor: 'var(--accent)',
-        color: 'var(--text-on-accent, #fff)',
+        color: 'var(--text-on-accent, #fff)'
       }
     : {
         background: 'var(--bg-surface)',
         borderColor: 'var(--border)',
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       };
 const GIRDI = 'h-8 px-2 text-xs border rounded-lg';
 const girdiStil: React.CSSProperties = {
   borderColor: 'var(--border)',
   background: 'var(--bg-surface)',
-  color: 'var(--text-primary)',
+  color: 'var(--text-primary)'
 };
 
 export function EtiketRozeti({ b, kucuk = false }: { b: EtiketBilgi; kucuk?: boolean }) {
@@ -121,7 +121,7 @@ export function KomutSatiri({ komut }: { komut: string }) {
         onClick={() => {
           navigator.clipboard?.writeText(komut).then(
             () => toast.success('Kopyalandı.'),
-            () => toast.error('Kopyalanamadı.'),
+            () => toast.error('Kopyalanamadı.')
           );
         }}
       >
@@ -147,17 +147,17 @@ export function KontrolFormu({ e, onDegisti }: { e: ShRetireEtiketHer; onDegisti
         anahtar: e.anahtar,
         sonuc: s,
         aciklama: s === 'GERI_AL' ? '' : not,
-        imza: e.imza,
+        imza: e.imza
       });
       if (!r.ok) {
         toast.error(r.message || 'Kaydedilemedi.');
-        if (r._httpStatus === 409) onDegisti();
+        if (r._httpStatus === 409) {
+          onDegisti();
+        }
         return;
       }
       toast.success(
-        s === 'GERI_AL'
-          ? 'Kontrol geri alındı.'
-          : `“${KONTROL_DURUM[s].etiket}” olarak kaydedildi.`,
+        s === 'GERI_AL' ? 'Kontrol geri alındı.' : `“${KONTROL_DURUM[s].etiket}” olarak kaydedildi.`
       );
       setNot('');
       onDegisti();
@@ -347,7 +347,7 @@ function KopyaTablosu({ e, kAd }: { e: ShRetireEtiket; kAd: Map<string, string> 
                           : (c.jvmler || [])
                               .map(
                                 (j) =>
-                                  `${j.ad}: ${j.calisiyor == null ? 'Server Hub’da yok' : j.calisiyor ? 'çalışıyor' : 'kapalı'}`,
+                                  `${j.ad}: ${j.calisiyor == null ? 'Server Hub’da yok' : j.calisiyor ? 'çalışıyor' : 'kapalı'}`
                               )
                               .join(', ')}
                   </td>
@@ -389,7 +389,7 @@ export function EtiketAyrinti({
   e,
   kurallar,
   onDegisti,
-  onRetirementAc,
+  onRetirementAc
 }: {
   e: ShRetireEtiketHer;
   kurallar: ShEtiketKurali[];
@@ -404,22 +404,30 @@ export function EtiketAyrinti({
   const [tazele, setTazele] = useState(0);
   useAsyncEffect(
     async (alive) => {
-      if (e.kopyalar) return;
+      if (e.kopyalar) {
+        return;
+      }
       try {
         const r = await serverHubApi.retireEtiketAyrinti(e.anahtar);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (r.ok && r.etiket) {
           setTam(r.etiket);
           setAyrintiHata('');
         } else {
           setAyrintiHata(r.message || 'Etiket ayrıntısı alınamadı.');
-          if (r._httpStatus === 409) onDegisti();
+          if (r._httpStatus === 409) {
+            onDegisti();
+          }
         }
       } catch (err) {
-        if (alive()) setAyrintiHata(err instanceof Error ? err.message : String(err));
+        if (alive()) {
+          setAyrintiHata(err instanceof Error ? err.message : String(err));
+        }
       }
     },
-    [e.anahtar, e.imza, tazele],
+    [e.anahtar, e.imza, tazele]
   );
   const kAd = new Map(kurallar.map((k) => [k.kural, k]));
   const uyg = retirementUygulamasi(e);
@@ -428,7 +436,7 @@ export function EtiketAyrinti({
     JVM: e.tur === 'JVM' ? e.ad : null,
     EAR: e.tur === 'EAR' ? e.ad : null,
     GIRDI: e.tur === 'GIRDI' ? e.ad : null,
-    ACCESS_LOG: log,
+    ACCESS_LOG: log
   };
   return (
     <div className="space-y-3 text-xs" data-testid="etiket-ayrinti">
@@ -476,7 +484,9 @@ export function EtiketAyrinti({
       )}
       {e.kurallar.map((r) => {
         const k = kAd.get(r);
-        if (!k || !k.dogrulama) return null;
+        if (!k || !k.dogrulama) {
+          return null;
+        }
         return (
           <details
             key={r}
@@ -512,7 +522,7 @@ export function EtiketAyrinti({
               onClick={() =>
                 onRetirementAc(
                   uyg,
-                  `Server Hub retirement etiketi (${e.kurallar.join(', ')}; ${e.ortam}): ${e.kontrol?.isaretleyen || '?'} doğruladı — ${e.kontrol?.aciklama || ''}`,
+                  `Server Hub retirement etiketi (${e.kurallar.join(', ')}; ${e.ortam}): ${e.kontrol?.isaretleyen || '?'} doğruladı — ${e.kontrol?.aciklama || ''}`
                 )
               }
             >
@@ -582,7 +592,7 @@ type E = ShRetireEtiketOzet;
 const ZINCIR: Record<'TAM' | 'DUSTU' | 'NEDENLI', string> = {
   TAM: 'kanıt tam',
   DUSTU: 'kesinden şüpheliye indi',
-  NEDENLI: 'şüpheli (nedenli)',
+  NEDENLI: 'şüpheli (nedenli)'
 };
 
 function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
@@ -596,11 +606,11 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       suzgec: 'secim',
       secenekler: [
         { deger: 'KESIN', etiket: 'kesin' },
-        { deger: 'SUPHELI', etiket: 'şüpheli' },
+        { deger: 'SUPHELI', etiket: 'şüpheli' }
       ],
       sirala: true,
       deger: (e) => e.seviye,
-      hucre: (e) => <EtiketRozeti b={ETIKET_SEVIYE[e.seviye]} />,
+      hucre: (e) => <EtiketRozeti b={ETIKET_SEVIYE[e.seviye]} />
     },
     {
       anahtar: 'konu',
@@ -617,7 +627,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
             {e.tier.length ? ` · tier ${e.tier.join('/')}` : ''}
           </div>
         </div>
-      ),
+      )
     },
     {
       anahtar: 'tur',
@@ -626,12 +636,12 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       suzgec: 'secim',
       secenekler: (Object.keys(TUR_ETIKET) as (keyof typeof TUR_ETIKET)[]).map((t) => ({
         deger: t,
-        etiket: TUR_ETIKET[t],
+        etiket: TUR_ETIKET[t]
       })),
       sirala: true,
       varsayilan: false,
       deger: (e) => e.tur,
-      hucre: (e) => TUR_ETIKET[e.tur],
+      hucre: (e) => TUR_ETIKET[e.tur]
     },
     {
       anahtar: 'ortam',
@@ -641,7 +651,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       suzgec: 'secim',
       sirala: true,
       deger: (e) => e.ortam,
-      hucre: (e) => e.ortam,
+      hucre: (e) => e.ortam
     },
     {
       anahtar: 'kural',
@@ -659,7 +669,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
             </div>
           ))}
         </div>
-      ),
+      )
     },
     {
       anahtar: 'sunucular',
@@ -672,7 +682,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
           {e.hostlar.slice(0, 3).join(', ')}
           {e.hostlar.length > 3 ? ` +${e.hostlar.length - 3}` : ''}
         </span>
-      ),
+      )
     },
     {
       anahtar: 'sunucuSayisi',
@@ -682,7 +692,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       sirala: true,
       varsayilan: false,
       deger: (e) => e.hostlar.length,
-      hucre: (e) => fmtNumber(e.hostlar.length),
+      hucre: (e) => fmtNumber(e.hostlar.length)
     },
     {
       anahtar: 'zincir',
@@ -692,7 +702,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       suzgec: 'secim',
       secenekler: (Object.keys(ZINCIR) as (keyof typeof ZINCIR)[]).map((z) => ({
         deger: z,
-        etiket: ZINCIR[z],
+        etiket: ZINCIR[z]
       })),
       deger: (e) => zincirDurumu(e),
       hucre: (e) =>
@@ -705,7 +715,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
           <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
             kanıt tam
           </span>
-        ),
+        )
     },
     {
       anahtar: 'retirement',
@@ -729,7 +739,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
           </div>
         ) : (
           <span style={{ color: 'var(--text-muted)' }}>—</span>
-        ),
+        )
     },
     {
       anahtar: 'nedenler',
@@ -738,7 +748,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       suzgec: 'metin',
       varsayilan: false,
       deger: (e) => e.nedenler.join(' | ') || null,
-      hucre: (e) => <span className="text-[11px]">{e.nedenler.join(' · ') || '—'}</span>,
+      hucre: (e) => <span className="text-[11px]">{e.nedenler.join(' · ') || '—'}</span>
     },
     {
       anahtar: 'tier',
@@ -747,7 +757,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       suzgec: 'secim',
       varsayilan: false,
       deger: (e) => e.tier.join('/') || null,
-      hucre: (e) => e.tier.join('/') || '—',
+      hucre: (e) => e.tier.join('/') || '—'
     },
     {
       anahtar: 'nesil',
@@ -757,7 +767,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       varsayilan: false,
       deger: (e) => (e.gen ? String(e.gen) : e.nesil && e.nesil !== '?' ? e.nesil : null),
       hucre: (e) =>
-        e.gen ? `JBoss ${e.gen}` : e.nesil && e.nesil !== '?' ? `JBoss ${e.nesil}` : '—',
+        e.gen ? `JBoss ${e.gen}` : e.nesil && e.nesil !== '?' ? `JBoss ${e.nesil}` : '—'
     },
     {
       anahtar: 'durum',
@@ -766,11 +776,11 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       suzgec: 'secim',
       secenekler: (Object.keys(KONTROL_DURUM) as (keyof typeof KONTROL_DURUM)[]).map((d) => ({
         deger: d,
-        etiket: KONTROL_DURUM[d].etiket,
+        etiket: KONTROL_DURUM[d].etiket
       })),
       sirala: true,
       deger: (e) => e.durum,
-      hucre: (e) => <EtiketRozeti b={KONTROL_DURUM[e.durum]} kucuk />,
+      hucre: (e) => <EtiketRozeti b={KONTROL_DURUM[e.durum]} kucuk />
     },
     {
       anahtar: 'isaretleyen',
@@ -779,7 +789,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       suzgec: 'metin',
       varsayilan: false,
       deger: (e) => e.kontrol?.isaretleyen || null,
-      hucre: (e) => e.kontrol?.isaretleyen || '—',
+      hucre: (e) => e.kontrol?.isaretleyen || '—'
     },
     {
       anahtar: 'kontrolZamani',
@@ -789,7 +799,7 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       sirala: true,
       varsayilan: false,
       deger: (e) => e.kontrol?.zaman || null,
-      hucre: (e) => (e.kontrol?.zaman ? fmtDateTime(e.kontrol.zaman) : '—'),
+      hucre: (e) => (e.kontrol?.zaman ? fmtDateTime(e.kontrol.zaman) : '—')
     },
     {
       anahtar: 'hazir',
@@ -798,8 +808,8 @@ function kolonlarOf(kAd: Map<string, string>): EarKolon<E>[] {
       suzgec: 'bit',
       varsayilan: false,
       deger: (e) => e.retirementHazir,
-      hucre: (e) => (e.retirementHazir ? 'evet' : 'hayır'),
-    },
+      hucre: (e) => (e.retirementHazir ? 'evet' : 'hayır')
+    }
   ];
 }
 
@@ -808,7 +818,7 @@ export default function RetireEtiketleriGorunum({
   veri,
   yukleniyor,
   onYenile,
-  onRetirementAc,
+  onRetirementAc
 }: {
   veri: ShRetireSonuc | null;
   yukleniyor: boolean;
@@ -822,7 +832,7 @@ export default function RetireEtiketleriGorunum({
   const kurallar = useMemo(() => veri?.kurallar || [], [veri]);
   const kolonlar = useMemo(
     () => kolonlarOf(new Map(kurallar.map((k) => [k.kural, k.ad]))),
-    [kurallar],
+    [kurallar]
   );
   const oz = veri?.ozet;
   const sayilar: Partial<Record<HizliSuzgec, number>> = oz
@@ -835,7 +845,7 @@ export default function RetireEtiketleriGorunum({
         autostart: hizliSuz(etiketler, 'autostart').length,
         capraz: hizliSuz(etiketler, 'capraz').length,
         retirementte: hizliSuz(etiketler, 'retirementte').length,
-        yanlis: oz.yanlisAlarm,
+        yanlis: oz.yanlisAlarm
       }
     : {};
   // Okunamayan capraz kaynak: ona dayanan etiketler YOK ("temiz" demek degil).
@@ -843,7 +853,7 @@ export default function RetireEtiketleriGorunum({
     ? [
         veri.capraz.ocp.okunamadi && 'OpenShift envanteri (R11, R10’daki OpenShift notu)',
         veri.capraz.kullanim.okunamadi && 'Dynatrace kullanımı (R11’de istek)',
-        veri.capraz.retirement.okunamadi && 'Retirement kayıtları (R12, Retirement kolonu)',
+        veri.capraz.retirement.okunamadi && 'Retirement kayıtları (R12, Retirement kolonu)'
       ].filter(Boolean)
     : [];
   const bant = (metin: React.ReactNode) => (
@@ -852,7 +862,7 @@ export default function RetireEtiketleriGorunum({
       style={{
         borderColor: 'var(--status-warning)',
         background: 'var(--status-warning-bg)',
-        color: 'var(--status-warning-text)',
+        color: 'var(--status-warning-text)'
       }}
     >
       {metin}
@@ -865,14 +875,14 @@ export default function RetireEtiketleriGorunum({
           <>
             Uygulama Envanteri okunamadı: EAR ve kök girdisi etiketleri listede YOK (“temiz” demek
             değil). {veri.ear.hata || ''}
-          </>,
+          </>
         )}
       {caprazOkunamayan.length > 0 &&
         bant(
           <>
             Çapraz kontrol kaynağı okunamadı: {caprazOkunamayan.join(', ')}. Bu kaynağa dayanan
             etiketler listede YOK (“temiz” demek değil).
-          </>,
+          </>
         )}
       {veri?.kontrolOkunamadi && bant(KONTROL_DURUM.BILINMIYOR.aciklama)}
       <div
@@ -889,7 +899,7 @@ export default function RetireEtiketleriGorunum({
             className="px-2.5 py-1 rounded-lg border"
             style={{
               borderColor: hizli === h.id ? 'var(--accent)' : 'var(--border-subtle)',
-              background: hizli === h.id ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+              background: hizli === h.id ? 'var(--bg-elevated)' : 'var(--bg-surface)'
             }}
           >
             {h.etiket}

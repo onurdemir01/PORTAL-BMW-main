@@ -13,6 +13,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -27,7 +28,7 @@ const norm = (s) => s.replace(/\s+/g, ' ').replace(/'/g, '"');
 const WIZARDS = [
   ['ScaleX', 'components/scalex/ScaleXPage.tsx'],
   ['LogX', 'components/logx_v2/LogXWizardPage.tsx'],
-  ['Telnet', 'components/telnet/TelnetWizardPage.tsx'],
+  ['Telnet', 'components/telnet/TelnetWizardPage.tsx']
 ];
 
 test('CC1 her sihirbaz ortak kunye bilesenini GERCEKTEN render ediyor', () => {
@@ -50,13 +51,13 @@ test('CC2 PROD tespiti TEK tanimdan gelir (ekranda ikinci kopya yok)', () => {
     'components/scalex/ScaleXPage.tsx',
     'components/scalex/steps/ScopeStep.tsx',
     'components/logx_v2/LogXWizardPage.tsx',
-    'components/telnet/TelnetWizardPage.tsx',
+    'components/telnet/TelnetWizardPage.tsx'
   ];
   for (const f of suspects) {
     const code = norm(codeOnly(read(f)));
     assert.ok(
       !/\["prod", "production"\]/.test(code),
-      `${f}: prod listesinin IKINCI bir kopyasi var — biri degisince digeri eskir`,
+      `${f}: prod listesinin IKINCI bir kopyasi var — biri degisince digeri eskir`
     );
   }
 });
@@ -68,7 +69,7 @@ test('CC3 ScaleX kunyesinde PROD ayri agirlik tasiyor', () => {
   assert.match(
     code,
     /tone: isProdEnv\(env\) \? "danger" : "neutral"/,
-    'prod ortami kunyede vurgulanmiyor',
+    'prod ortami kunyede vurgulanmiyor'
   );
 });
 
@@ -79,9 +80,13 @@ test('CC4 bos deger kunyede SATIR URETMEZ', () => {
   assert.match(
     code,
     /items\.filter\(\(c\) => String\(c\.value \?\? ""\)\.trim\(\) !== ""\)/,
-    'bos degerler suzulmuyor',
+    'bos degerler suzulmuyor'
   );
-  assert.match(code, /if \(visible\.length === 0\) return null;/, 'bos kunye bos kutu birakiyor');
+  assert.match(
+    code,
+    esnek(/if \(visible\.length === 0\) return null;/),
+    'bos kunye bos kutu birakiyor'
+  );
 });
 
 test('CC5 kunye ERISILEBILIR (adim degistikce degisen bir bolge)', () => {

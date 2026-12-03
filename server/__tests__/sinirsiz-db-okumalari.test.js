@@ -53,8 +53,10 @@ test('DB1 secenek onbellegi GIRIS SAYISINI sinirliyor', () => {
   assert.match(CS, /const CACHE_MAX_ENTRIES = \d+;/, 'giris tavani yok');
   assert.match(
     CS,
-    /while \(cache\.size >= CACHE_MAX_ENTRIES\) cache\.delete\(cache\.keys\(\)\.next\(\)\.value\)/,
-    'dolunca en eski atilmiyor',
+    esnek(
+      /while \(cache\.size >= CACHE_MAX_ENTRIES\) cache\.delete\(cache\.keys\(\)\.next\(\)\.value\)/
+    ),
+    'dolunca en eski atilmiyor'
   );
 });
 
@@ -65,21 +67,21 @@ test('DB2 SURESI DOLAN giris SILINIYOR (TTL bellegi de koruyor)', () => {
   assert.match(
     govde,
     /cache\.delete\(key\)/,
-    'suresi dolan giris silinmiyor — TTL yalnizca tazeligi koruyor',
+    'suresi dolan giris silinmiyor — TTL yalnizca tazeligi koruyor'
   );
   // Silme, "taze mi" kontrolunden SONRA olmali; once olsaydi taze giris de silinirdi.
   const tazeIdx = govde.indexOf('< CACHE_TTL_MS');
   const silIdx = govde.indexOf('cache.delete(key)');
   assert.ok(
     tazeIdx > 0 && silIdx > tazeIdx,
-    'silme tazelik kontrolunden ONCE — taze giris de silinir',
+    'silme tazelik kontrolunden ONCE — taze giris de silinir'
   );
   // OLU DAL YASAK. Mutasyon turunda silmenin onune `if (false)` koymak hicbir
   // seyi ates almadi: kod metinde duruyordu ama HIC KOSMUYORDU. Bu depoda
   // tekrar eden kor bekci bicimi #4 — "varligi arar, ULASILABILIRLIGI degil".
   assert.ok(
     !/if \((?:false|0|null|undefined)\)/.test(govde),
-    'silme OLU DALA alinmis — metinde duruyor ama hic kosmuyor',
+    'silme OLU DALA alinmis — metinde duruyor ama hic kosmuyor'
   );
 });
 
@@ -101,22 +103,22 @@ test('DB1b ayrinti onbellegi GIRIS SAYISINI sinirliyor, suresi dolan siliniyor, 
   assert.match(
     govde,
     esnek(
-      /while \(detailCache\.size >= DETAIL_MAX_ENTRIES\) detailCache\.delete\(detailCache\.keys\(\)\.next\(\)\.value\)/,
+      /while \(detailCache\.size >= DETAIL_MAX_ENTRIES\) detailCache\.delete\(detailCache\.keys\(\)\.next\(\)\.value\)/
     ),
-    'dolunca en eski atilmiyor',
+    'dolunca en eski atilmiyor'
   );
   // OKUMA DALI ile SINIRLI dilim: yazimdan onceki FIFO silmesi de `detailCache.delete(key)` -
   // dilim oraya uzanirsa TTL silmesi kaldirilsa bile bekci yesil kalir (mutasyon turu P10).
   const oku2 = dilim(
     govde,
     'const varolan = detailCache.get(key);',
-    'const detay = await src.details(p, secilen);',
+    'const detay = await src.details(p, secilen);'
   );
   const tazeIdx = oku2.indexOf('< DETAIL_TTL_MS');
   const silIdx = oku2.indexOf('detailCache.delete(key)');
   assert.ok(
     tazeIdx > 0 && silIdx > tazeIdx,
-    'suresi dolan giris silinmiyor (ya da taze giris de siliniyor)',
+    'suresi dolan giris silinmiyor (ya da taze giris de siliniyor)'
   );
   assert.ok(!/if \((?:false|0|null|undefined)\)/.test(govde), 'silme OLU DALA alinmis');
   const yaz = govde.slice(govde.indexOf('const detay = await src.details(p, secilen);'));
@@ -144,11 +146,11 @@ test('DB4 yedek dosyasi HEM YAZMADA HEM OKUMADA sinirli', () => {
   assert.match(okuF, /if \(st\.size > SNAPSHOT_MAX_BYTES\)/, 'OKUMADA sinir KOSULU yok');
   for (const [ad, g] of [
     ['yazma', yaz],
-    ['okuma', okuF],
+    ['okuma', okuF]
   ]) {
     assert.ok(
       !/if \((?:false|0|null|undefined)\)/.test(g),
-      `${ad} kapisi OLU DALA alinmis — metinde duruyor ama hic kosmuyor`,
+      `${ad} kapisi OLU DALA alinmis — metinde duruyor ama hic kosmuyor`
     );
   }
 });
@@ -179,7 +181,7 @@ test('DB7 uygulama listesi sinirli ve kirpma SESSIZ DEGIL', () => {
   assert.match(
     LG,
     /return \{ apps, fallbackMode: false, truncated/,
-    'kirpma cagiranla PAYLASILMIYOR',
+    'kirpma cagiranla PAYLASILMIYOR'
   );
 });
 
@@ -192,7 +194,7 @@ test('DB8 denetim envanter sorgulari BU TURDA kapsam disi ve bu YAZILI', () => {
   assert.match(
     bu,
     /denetim\.cjs.*kapsam disi|BILEREK DOKUNULMAYANLAR/s,
-    'kapsam disi kalemler belgelenmemis',
+    'kapsam disi kalemler belgelenmemis'
   );
   const denetim = oku('audit/denetim.cjs');
   // Hala sinirsiz olduklarini KAYIT ALTINA al — ileride biri "kapatilmis"
@@ -201,7 +203,7 @@ test('DB8 denetim envanter sorgulari BU TURDA kapsam disi ve bu YAZILI', () => {
   assert.match(
     denetim,
     /SELECT DISTINCT cluster, namespace, application\s+FROM dbo\.Openshift_Inventory/,
-    'denetim sorgusu degismis — bu bekcinin varsayimi guncellenmeli',
+    'denetim sorgusu degismis — bu bekcinin varsayimi guncellenmeli'
   );
 });
 
@@ -240,7 +242,7 @@ test('DB10 route trafigi okumasi sinirli, pencere cagiranin gunuyle, kirpma SESS
   // (ust sinir @bugun: kurum gunu ile tam PENCERE_GUN gun, inceleme 2026-12-02).
   assert.match(
     RTK,
-    /const PENCERE = `scan_date BETWEEN DATEADD\(day, -\$\{PENCERE_GUN - 1\}, CAST\(@bugun AS DATE\)\) AND CAST\(@bugun AS DATE\)`/,
+    /const PENCERE = `scan_date BETWEEN DATEADD\(day, -\$\{PENCERE_GUN - 1\}, CAST\(@bugun AS DATE\)\) AND CAST\(@bugun AS DATE\)`/
   );
   assert.match(RTK, /const gunOf = \(nowMs\) => kurumGunMetni\(nowMs\)/, 'gun kurum gunu degil');
   assert.ok(!/GETDATE/i.test(RTK), 'DB saati kullaniliyor');
@@ -264,7 +266,7 @@ test('DB11 route suz okumasi sinirli, capa son basarili kosu, kirpma SESSIZ DEGI
   assert.match(
     satir,
     /ORDER BY n\.cluster, n\.namespace, n\.workload, n\.id/,
-    'kirpma belirli degil',
+    'kirpma belirli degil'
   );
   const kume = dilim(RZ, 'function kumeSql', '\n}\n');
   assert.match(kume, /TOP \(\$\{KUME_TAVANI \+ 1\}\)/, 'capa satir tavani yok');
@@ -281,8 +283,10 @@ test('DB11 route suz okumasi sinirli, capa son basarili kosu, kirpma SESSIZ DEGI
   assert.match(RZ, /kesildi: !!okuma\.kesildi/, 'kirpma cagiranla PAYLASILMIYOR');
   assert.match(
     RZ,
-    /\n {2}for \(const k of kumeHarita\.values\(\)\)\n {4}if \(olculduMu\(k\) && \(k\.capaFarki > 0 \|\| k\.donen < k\.sayi\)\) k\.kesildi = true;/,
-    'cluster eksikligi kosulsuz isaretlenmiyor',
+    esnek(
+      /\n {2}for \(const k of kumeHarita\.values\(\)\)\n {4}if \(olculduMu\(k\) && \(k\.capaFarki > 0 \|\| k\.donen < k\.sayi\)\) k\.kesildi = true;/
+    ),
+    'cluster eksikligi kosulsuz isaretlenmiyor'
   );
 });
 
@@ -298,7 +302,7 @@ test('DB12 non-PROD dizin okumasi sinirli, sunucu basina son tarama, kirpma SESS
   assert.match(
     satir,
     /JOIN s ON s\.host = d\.host AND s\.sd = d\.scan_date/,
-    'sunucu basina son gun degil',
+    'sunucu basina son gun degil'
   );
   assert.ok(!/SELECT MAX\(scan_date\) FROM/.test(satir), 'genel MAX ile suzuldu');
   assert.match(NP, /satirHam\.length > NP_DIZIN_TAVAN/, 'kirpma tespit edilmiyor');
@@ -309,13 +313,13 @@ test('DB12 non-PROD dizin okumasi sinirli, sunucu basina son tarama, kirpma SESS
   // Skaler genel gun tek satir doner (dizin yukleyicisinin son gunu).
   assert.match(
     NP,
-    /SELECT CONVERT\(varchar\(10\), MAX\(scan_date\), 23\) AS d FROM dbo\.Nginx_Intranet_Audit/,
+    /SELECT CONVERT\(varchar\(10\), MAX\(scan_date\), 23\) AS d FROM dbo\.Nginx_Intranet_Audit/
   );
   // Kirpma hukme ulasir: kesilen okumada satirsiz sunucu olculmus sayilmaz.
   const OZ = kodOnly(oku('nginx-console/spa-envanter-ozet.cjs'));
   assert.match(
     OZ,
-    /else if \(NP_OLCULDU\.has\(d\) && !kesildi\) t\.taranan \+= 1;/,
-    'kesildi hukme ulasmiyor',
+    esnek(/else if \(NP_OLCULDU\.has\(d\) && !kesildi\) t\.taranan \+= 1;/),
+    'kesildi hukme ulasmiyor'
   );
 });

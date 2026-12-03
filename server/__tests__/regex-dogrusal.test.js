@@ -27,7 +27,7 @@ test('SV1 sondaki dizi kirpma: 5 nokta eskisiyle ayni, kotu girdide hizli', () =
     [ORIGIN, "'http://localhost:3000').toLowerCase().replace(", /\/+$/, '/'],
     [BELIRTEC, ".digest('base64').replace(", /=+$/, '='],
     [MCP, 'const base = url.replace(', /\/+$/, '/'],
-    [NGINX, 'return dizin.replace(', /\/+$/, '/'],
+    [NGINX, 'return dizin.replace(', /\/+$/, '/']
   ];
   for (const [metin, capa, eski, x] of noktalar) {
     const yeni = H.literalAl(metin, capa);
@@ -36,7 +36,7 @@ test('SV1 sondaki dizi kirpma: 5 nokta eskisiyle ayni, kotu girdide hizli', () =
       yeni,
       kip: 'replace',
       tokenlar: [x, x, x, 'a', 'https:', 'host:3000', 'Zm9v', '+', ' ', '\n', 'ş'],
-      enAzEslesen: 500,
+      enAzEslesen: 500
     });
     H.hizli(yeni, `${x.repeat(50000)}a`, { kip: 'replace' });
   }
@@ -52,7 +52,7 @@ test('SV2 duty-roster e-posta: test() sonucu ayni, kotu girdide hizli', () => {
     el: ['a@b.c', 'a@.b.c', 'a@b.', 'a@.b', 'a@b..c', 'a@b@c.d', 'nobet.ci@sirket.invalid'],
     onek: ['ali@', 'a.b@', 'ş@'],
     maks: 6,
-    enAzEslesen: 150,
+    enAzEslesen: 150
   });
   H.hizli(yeni, `a@${'.a'.repeat(25000)} `, { kip: 'test' });
 });
@@ -77,11 +77,11 @@ test('SV3 dynatrace anahtar: deger gruplari ayni, kotu girdide hizli', () => {
       '\r',
       '\u00a0',
       '\u2028',
-      'ş',
+      'ş'
     ],
     onek: ['  displayId:', 'Severity Level: ', 'status:\t'],
     adet: 6000,
-    enAzEslesen: 1000,
+    enAzEslesen: 1000
   });
   H.hizli(yeni, `k:${' '.repeat(50000)}x\ry`);
 });
@@ -110,11 +110,11 @@ test('SV4 audit hostOf: eski replace zinciriyle ayni sonuc, kotu girdide hizli',
       '\r',
       '\u2028',
       '\u2029',
-      'ş',
+      'ş'
     ],
     el: ['a/b\nc/d', 'x\n/y', '/a', 'https://h/p\n'],
     adet: 6000,
-    enAzEslesen: 2000,
+    enAzEslesen: 2000
   });
   H.hizli(hostOf, `${'/'.repeat(50000)}\n`, { kip: 'fn' });
   H.hizli(hostOf, `${'a/'.repeat(25000)}\nx`, { kip: 'fn' });

@@ -74,7 +74,9 @@ function dosyaBoyutu(file) {
  */
 function satiraCevir(entry) {
   const ham = JSON.stringify({ ts: new Date().toISOString(), entry });
-  if (Buffer.byteLength(ham, 'utf8') <= SPOOL_MAX_LINE_BYTES) return ham;
+  if (Buffer.byteLength(ham, 'utf8') <= SPOOL_MAX_LINE_BYTES) {
+    return ham;
+  }
 
   const kirpik = { ...entry };
   // `detail`i kademeli kucult: once tamamen at, sonra bir aciklama koy. Once
@@ -87,7 +89,7 @@ function satiraCevir(entry) {
     // cunku kaybetmek daha kotu; ama bu durum gorunur olmali.
     console.error(
       '[audit:spool] girdi `detail` disinda da tavani asiyor, oldugu gibi yaziliyor:',
-      tabanBayt,
+      tabanBayt
     );
     return taban;
   }
@@ -98,7 +100,9 @@ function satiraCevir(entry) {
     const dilim = Buffer.from(ozgun, 'utf8').subarray(0, bosluk).toString('utf8');
     kirpik.detail = `${dilim}… [PORTAL] KIRPILDI`;
     const aday = JSON.stringify({ ts: new Date().toISOString(), entry: kirpik });
-    if (Buffer.byteLength(aday, 'utf8') <= SPOOL_MAX_LINE_BYTES) return aday;
+    if (Buffer.byteLength(aday, 'utf8') <= SPOOL_MAX_LINE_BYTES) {
+      return aday;
+    }
   }
   return taban;
 }
@@ -119,7 +123,7 @@ function append(tableName, entry) {
       console.error(
         `[audit:${tableName}] KAYIT KAYBI — spool tavana ulasti ` +
           `(${Math.round(SPOOL_MAX_BYTES / (1024 * 1024))} MB, ${file}). ` +
-          'DB yazimi cok uzun suredir dusuk; once DB duzeltilmeli.',
+          'DB yazimi cok uzun suredir dusuk; once DB duzeltilmeli.'
       );
       return false;
     }
@@ -133,7 +137,7 @@ function append(tableName, entry) {
     // bu satir "denetim kaydi gercekten kayboldu" demektir ve oyle okunmali.
     console.error(
       `[audit:${tableName}] KAYIT KAYBI — spool'a da yazilamadi (${file}):`,
-      err.message,
+      err.message
     );
     return false;
   }
@@ -160,7 +164,11 @@ function depth(tableName) {
     let sayi = 0;
     let okunan;
     while ((okunan = fs.readSync(fd, tampon, 0, tampon.length, null)) > 0) {
-      for (let i = 0; i < okunan; i++) if (tampon[i] === 0x0a) sayi++;
+      for (let i = 0; i < okunan; i++) {
+        if (tampon[i] === 0x0a) {
+          sayi++;
+        }
+      }
     }
     return sayi;
   } catch {
@@ -180,7 +188,9 @@ async function* satirlariOku(file) {
   try {
     const rl = readline.createInterface({ input: akis, crlfDelay: Infinity });
     for await (const satir of rl) {
-      if (satir.trim()) yield satir;
+      if (satir.trim()) {
+        yield satir;
+      }
     }
   } finally {
     akis.destroy();
@@ -244,7 +254,7 @@ async function drain(tableName, writeOne) {
   if (aktarilan) {
     console.log(
       `[audit:${tableName}] ${aktarilan} bekleyen denetim kaydi DB'ye aktarildi` +
-        (kalan ? `, ${kalan} kayit hala bekliyor.` : '.'),
+        (kalan ? `, ${kalan} kayit hala bekliyor.` : '.')
     );
   } else if (durdu) {
     console.warn(`[audit:${tableName}] spool aktarilamadi, ${kalan} kayit bekliyor.`);
@@ -264,8 +274,12 @@ async function dosyayiKirp(tableName, file, atlanacak) {
   try {
     let i = 0;
     for await (const satir of satirlariOku(file)) {
-      if (i++ < atlanacak) continue;
-      if (!cikis) cikis = fs.createWriteStream(tmp, { encoding: 'utf8' });
+      if (i++ < atlanacak) {
+        continue;
+      }
+      if (!cikis) {
+        cikis = fs.createWriteStream(tmp, { encoding: 'utf8' });
+      }
       if (!cikis.write(satir + '\n')) {
         await new Promise((r) => cikis.once('drain', r));
       }
@@ -287,7 +301,9 @@ async function dosyayiKirp(tableName, file, atlanacak) {
   } catch (err) {
     console.error(`[audit:${tableName}] spool guncellenemedi:`, err.message);
     try {
-      if (cikis) cikis.destroy();
+      if (cikis) {
+        cikis.destroy();
+      }
       fs.unlinkSync(tmp);
     } catch {
       /* yoksay */
@@ -306,5 +322,5 @@ module.exports = {
   spoolPath,
   SPOOL_MAX_LINE_BYTES,
   SPOOL_MAX_BYTES,
-  DRAIN_BATCH_LINES,
+  DRAIN_BATCH_LINES
 };

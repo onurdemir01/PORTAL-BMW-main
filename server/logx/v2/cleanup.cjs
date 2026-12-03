@@ -15,18 +15,20 @@ function startCleanupJob() {
         const expiredIngest = await ingest.cleanupExpiredIngest();
         if (expiredRequests > 0 || expiredDownloads > 0 || expiredIngest > 0) {
           console.log(
-            `[LogXv2] Temizlik: ${expiredRequests} istek, ${expiredDownloads} indirme, ${expiredIngest} ingest suresi doldu.`,
+            `[LogXv2] Temizlik: ${expiredRequests} istek, ${expiredDownloads} indirme, ${expiredIngest} ingest suresi doldu.`
           );
         }
       } catch (err) {
         console.error('[LogXv2] Temizlik job hatasi:', err.message);
       }
     },
-    5 * 60 * 1000,
+    5 * 60 * 1000
   );
   // `unref()`: temizlik turu dagitimda/kapanista sureci CANLI TUTMASIN.
   // `ocp-sync.cjs`teki ayni desen — orada vardi, burada atlanmisti.
-  if (typeof t.unref === 'function') t.unref();
+  if (typeof t.unref === 'function') {
+    t.unref();
+  }
 }
 
 module.exports = { startCleanupJob };

@@ -37,11 +37,11 @@ test(`${OCP_FETCH}: dzdo / staging kullanicisi / mod ayari GECMEZ (legacy modeli
     'dzdo',
     'staging_runas_user',
     'staging_directory_mode',
-    'staged_archive_mode',
+    'staged_archive_mode'
   ]) {
     assert.ok(
       !new RegExp(banned).test(src),
-      `${banned} geri gelmis — uretimde 'dzdo: unknown user: was' ile indirmeyi kirmisti`,
+      `${banned} geri gelmis — uretimde 'dzdo: unknown user: was' ile indirmeyi kirmisti`
     );
   }
 });
@@ -51,7 +51,7 @@ test(`${OCP_FETCH}: arsiv DOGRUDAN staging yoluna yazilir, ara kopyalama yok`, (
   assert.match(
     src,
     /dest: "\{\{ item\.staging_archive_path \}\}"/,
-    'staging arsivi dogrudan hedefe yazilmali',
+    'staging arsivi dogrudan hedefe yazilmali'
   );
   assert.match(src, /dest: "\{\{ item\.fallback_archive_path \}\}"/, 'fallback yolu korunmali');
 });
@@ -82,7 +82,7 @@ test('HICBIR playbook `ingest_url` kullanmiyor — portal da artik gondermemeli'
     .join('\n');
   assert.ok(
     !/ingest_url|issueIngestToken/.test(ocp),
-    'ocp.cjs bosuna token + DB satiri uretmemeli',
+    'ocp.cjs bosuna token + DB satiri uretmemeli'
   );
   // Teslim yolu staging: bu iki degisken gitmeye devam etmeli.
   assert.match(ocp, /staging_dir:/);
@@ -110,35 +110,45 @@ function parseTasks(text) {
   lines.forEach((line, i) => {
     const m = /^(\s*)- name:\s*(.*)$/.exec(line);
     if (m) {
-      if (cur) tasks.push(cur);
+      if (cur) {
+        tasks.push(cur);
+      }
       cur = {
         indent: m[1].length,
         name: m[2].trim().replace(/^["']|["']$/g, ''),
         from: i,
         to: i,
         keys: [],
-        hasWhen: false,
+        hasWhen: false
       };
     } else if (cur) {
       cur.to = i;
     }
   });
-  if (cur) tasks.push(cur);
+  if (cur) {
+    tasks.push(cur);
+  }
 
   for (const t of tasks) {
     const taskKeyIndent = t.indent + 2;
     let sfIndent = null;
     for (let i = t.from; i <= t.to; i++) {
       const m = /^(\s*)([\w.]+):/.exec(lines[i]);
-      if (!m) continue;
+      if (!m) {
+        continue;
+      }
       const indent = m[1].length;
       const key = m[2];
       if (indent === taskKeyIndent) {
         sfIndent = key === 'set_fact' || key === 'ansible.builtin.set_fact' ? indent + 2 : null;
-        if (key === 'when') t.hasWhen = true;
+        if (key === 'when') {
+          t.hasWhen = true;
+        }
         continue;
       }
-      if (sfIndent !== null && indent === sfIndent) t.keys.push(key);
+      if (sfIndent !== null && indent === sfIndent) {
+        t.keys.push(key);
+      }
     }
   }
   return { lines, tasks };
@@ -154,13 +164,19 @@ test(`${OCP_FETCH}: when: ile korunan her set_fact play basinda ILKLENIR`, () =>
 
   const violations = [];
   for (const t of tasks) {
-    if (!t.hasWhen) continue;
+    if (!t.hasWhen) {
+      continue;
+    }
     for (const key of t.keys) {
-      if (initialized.has(key)) continue;
+      if (initialized.has(key)) {
+        continue;
+      }
       // ISTISNA: playbook degiskenin TANIMSIZLIGINI bilerek olcuyorsa (ornegin rescue
       // yolundaki `when: logx_bastion_summary is not defined`) ilklemek o mantigi bozar.
       // Bu durumda tanimsizlik bir HATA degil, SINYALDIR.
-      if (new RegExp(`\\b${key}\\s+is\\s+(not\\s+)?defined`).test(text)) continue;
+      if (new RegExp(`\\b${key}\\s+is\\s+(not\\s+)?defined`).test(text)) {
+        continue;
+      }
       violations.push(`'${key}' — "${t.name}" gorevinde kosullu set ediliyor ama ilklenmiyor`);
     }
   }
@@ -169,6 +185,6 @@ test(`${OCP_FETCH}: when: ile korunan her set_fact play basinda ILKLENIR`, () =>
     [],
     'Kosul saglanmadiginda bu degiskenler tanimsiz kalir; onlari okuyan gorev ' +
       "'undefined' ile duser ve BASARILI bir calistirma 'failed' raporlanir:\n" +
-      violations.join('\n'),
+      violations.join('\n')
   );
 });

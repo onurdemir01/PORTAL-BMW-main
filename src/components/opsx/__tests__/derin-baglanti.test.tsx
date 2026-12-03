@@ -20,7 +20,7 @@ const m = vi.hoisted(() => ({
   getOcpNamespaces: vi.fn(),
   getOcpApps: vi.fn(),
   wasSearchApps: vi.fn(),
-  wasGetHosts: vi.fn(),
+  wasGetHosts: vi.fn()
 }));
 
 vi.mock('@/api/opsxApi', async (orijinal) => ({
@@ -30,13 +30,13 @@ vi.mock('@/api/opsxApi', async (orijinal) => ({
     getHosts: m.getHosts,
     getClusters: m.getClusters,
     getOcpNamespaces: m.getOcpNamespaces,
-    getOcpApps: m.getOcpApps,
+    getOcpApps: m.getOcpApps
   },
-  opsxWasApi: { searchApps: m.wasSearchApps, getHosts: m.wasGetHosts },
+  opsxWasApi: { searchApps: m.wasSearchApps, getHosts: m.wasGetHosts }
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { role: 'User' } }) }));
 vi.mock('@/contexts/JobTrackerContext', () => ({
-  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] }),
+  useJobTracker: () => ({ addJob: vi.fn(), jobs: [] })
 }));
 
 import OpsXWizardPage from '../OpsXWizardPage';
@@ -50,12 +50,12 @@ beforeEach(() => {
   Object.values(m).forEach((f) => f.mockReset());
   m.getHosts.mockResolvedValue({
     ok: true,
-    hosts: [{ host: 'ORCJAP01', jbossVersion: '7.4', env: 'TEST' }],
+    hosts: [{ host: 'ORCJAP01', jbossVersion: '7.4', env: 'TEST' }]
   });
   m.wasSearchApps.mockResolvedValue({ ok: true, apps: [] });
   m.getClusters.mockResolvedValue({
     ok: true,
-    tree: { PROD: { ark: ['orocpprod1', 'orocpprod2'] } },
+    tree: { PROD: { ark: ['orocpprod1', 'orocpprod2'] } }
   });
   m.getOcpNamespaces.mockResolvedValue({ ok: true, namespaces: ['ns-a', 'ns-b'] });
   m.getOcpApps.mockResolvedValue({ ok: true, apps: ['app-1', 'app-2'] });
@@ -80,7 +80,7 @@ describe('OpsX derin bağlantı (Application Hub ön-seçimi)', () => {
     expect(await screen.findByTestId('opsx-app-ondolum-notu')).toBeTruthy();
     expect(screen.getByText('Uygulama Seçimi')).toBeTruthy();
     expect((screen.getByPlaceholderText('Uygulama adı ara...') as HTMLInputElement).value).toBe(
-      'FOO',
+      'FOO'
     );
     expect(m.getHosts).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('FOO-T'));
@@ -107,7 +107,7 @@ describe('OpsX derin bağlantı (Application Hub ön-seçimi)', () => {
     m.wasGetHosts.mockResolvedValue({
       ok: true,
       hosts: [{ host: 'ORWAS01', env: 'TEST', os: 'Linux', selectable: true }],
-      maxDiscoverHosts: 10,
+      maxDiscoverHosts: 10
     });
     ac('/opsx?platform=was&app=WASAPP01');
     expect(await screen.findByText('WAS Uygulama Seçimi')).toBeTruthy();
@@ -135,7 +135,7 @@ describe('OpsX derin bağlantı (Application Hub ön-seçimi)', () => {
     expect(uyari.textContent).toMatch(/uygulama listesinde yok/);
     expect(screen.queryByText(/Eklenen İşlemler/)).toBeNull();
     expect((screen.getByRole('button', { name: 'Devam Et' }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
   });
 

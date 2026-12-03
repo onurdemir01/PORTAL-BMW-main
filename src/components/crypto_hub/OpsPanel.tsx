@@ -26,7 +26,7 @@ import {
   XCircleIcon,
   ClipboardDocumentIcon,
   CheckIcon,
-  CpuChipIcon,
+  CpuChipIcon
 } from '@heroicons/react/24/outline';
 import { Modal } from '@/components/common/Modal';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -35,7 +35,7 @@ import {
   type CryptoOpsAction,
   type CryptoOpsResult,
   type CryptoPod,
-  type CryptoTenant,
+  type CryptoTenant
 } from '@/api/cryptoHubApi';
 import { toast } from '@/hooks/useToast';
 import { ResourcesModal } from './ResourcesModal';
@@ -43,22 +43,24 @@ import { ResourcesModal } from './ResourcesModal';
 const SM_BTN =
   'inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium leading-none rounded-lg border whitespace-nowrap disabled:opacity-40';
 const btn = (tone?: 'primary' | 'danger'): React.CSSProperties => {
-  if (tone === 'primary')
+  if (tone === 'primary') {
     return {
       background: 'var(--accent)',
       borderColor: 'var(--accent)',
-      color: 'var(--accent-fg, #fff)',
+      color: 'var(--accent-fg, #fff)'
     };
-  if (tone === 'danger')
+  }
+  if (tone === 'danger') {
     return {
       borderColor: 'var(--status-danger)',
       background: 'var(--status-danger-bg)',
-      color: 'var(--status-danger)',
+      color: 'var(--status-danger)'
     };
+  }
   return {
     borderColor: 'var(--border)',
     background: 'var(--bg-surface)',
-    color: 'var(--text-primary)',
+    color: 'var(--text-primary)'
   };
 };
 
@@ -101,7 +103,7 @@ export function opsCommand(req: OpsRequest, namespace: string): string {
       return [
         `oc get configmap ${req.cmName} ${ns} -o yaml > <yedek>`,
         `oc patch configmap ${req.cmName} ${ns} --type=merge -p '{"data":{…}}'`,
-        "# NOT: pod'lar yeniden BAŞLATILMAZ — rollout ayrı bir işlemdir",
+        "# NOT: pod'lar yeniden BAŞLATILMAZ — rollout ayrı bir işlemdir"
       ].join('\n');
     case 'values_backups':
       return `ls -l ${req.valuesPath}.*.bak`;
@@ -124,7 +126,7 @@ cat ${req.valuesPath}                    # uygulanacak dosya`;
       return req.targets
         .map(
           (t) =>
-            `oc logs ${t} ${ns} --tail=${req.tail || 200}${req.container ? ` -c ${req.container}` : ''}${req.previous ? ' --previous' : ''}`,
+            `oc logs ${t} ${ns} --tail=${req.tail || 200}${req.container ? ` -c ${req.container}` : ''}${req.previous ? ' --previous' : ''}`
         )
         .join('\n');
     case 'pod_delete':
@@ -167,7 +169,7 @@ const WRITES: Record<CryptoOpsAction, boolean> = {
   // Sunucudaki OPS haritasiyla AYNI (B1): plan salt okunur, apply yazar.
   resources_get: false,
   resources_plan: false,
-  resources_apply: true,
+  resources_apply: true
 };
 
 /** AWX işini başlatır ve bitene kadar yoklar. Sonuç ile hata AYRI döner. */
@@ -176,9 +178,11 @@ export function useOps(tenantKey: string) {
   const timer = useRef<number | null>(null);
   useEffect(
     () => () => {
-      if (timer.current) window.clearTimeout(timer.current);
+      if (timer.current) {
+        window.clearTimeout(timer.current);
+      }
     },
-    [],
+    []
   );
 
   const run = useCallback(
@@ -189,7 +193,7 @@ export function useOps(tenantKey: string) {
           tenant: tenantKey,
           ...req,
           // Yazan islem SUNUCUDA da onay ister; ekran buraya geldiyse onay verilmistir.
-          confirmed: WRITES[req.action] ? true : undefined,
+          confirmed: WRITES[req.action] ? true : undefined
         });
         if (!started.ok || started.jobId == null || started.awxServerId == null) {
           toast.error(started.message || 'İş başlatılamadı.');
@@ -215,7 +219,9 @@ export function useOps(tenantKey: string) {
             toast.error(r.message || 'Sonuç okunamadı.');
             return null;
           }
-          if (r.result) return r.result;
+          if (r.result) {
+            return r.result;
+          }
           if (['failed', 'error', 'canceled'].includes(r.status)) {
             toast.error(`İş ${r.status} durumunda bitti (#${jobId}).`);
             return null;
@@ -235,7 +241,7 @@ export function useOps(tenantKey: string) {
         setBusy(null);
       }
     },
-    [tenantKey],
+    [tenantKey]
   );
 
   return { run, busy };
@@ -274,7 +280,7 @@ export function OpsConfirm({
   namespace,
   tenantLabel,
   onCancel,
-  onConfirm,
+  onConfirm
 }: {
   req: OpsRequest;
   namespace: string;
@@ -313,7 +319,7 @@ export function OpsConfirm({
             style={{
               borderColor: 'var(--status-danger)',
               background: 'var(--status-danger)',
-              color: '#fff',
+              color: '#fff'
             }}
             onClick={onConfirm}
           >
@@ -338,7 +344,7 @@ export function OpsConfirm({
           style={{
             color: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)',
+            borderColor: 'var(--status-danger)'
           }}
         >
           <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -362,7 +368,7 @@ export function OpsConfirm({
             style={{
               background: 'var(--bg-elevated)',
               color: 'var(--text-primary)',
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace'
             }}
           >
             {komut}
@@ -383,7 +389,7 @@ export function OpsConfirm({
                 style={{
                   borderColor: 'var(--border-subtle)',
                   background: 'var(--bg-elevated)',
-                  color: 'var(--text-secondary)',
+                  color: 'var(--text-secondary)'
                 }}
               >
                 {t}
@@ -401,7 +407,7 @@ export function LogModal({
   tenantKey,
   tenantLabel,
   targets,
-  onClose,
+  onClose
 }: {
   tenantKey: string;
   tenantLabel: string;
@@ -420,13 +426,17 @@ export function LogModal({
       targets,
       tail,
       previous,
-      container: container || undefined,
+      container: container || undefined
     });
-    if (r) setRes(r);
+    if (r) {
+      setRes(r);
+    }
   }, [run, targets, tail, previous, container]);
 
   useAsyncEffect(async (alive) => {
-    if (alive()) await getir(); /* ilk acilista otomatik getir */
+    if (alive()) {
+      await getir();
+    } /* ilk acilista otomatik getir */
   }, []);
 
   const metin = (res?.logs || [])
@@ -454,7 +464,7 @@ export function LogModal({
               style={{
                 borderColor: 'var(--border)',
                 background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             >
               {[100, 200, 500, 2000, 5000].map((n) => (
@@ -483,7 +493,7 @@ export function LogModal({
             style={{
               borderColor: 'var(--border)',
               background: 'var(--bg-surface)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           />
           <button
@@ -517,7 +527,7 @@ export function LogModal({
             style={{
               color: 'var(--status-danger)',
               background: 'var(--status-danger-bg)',
-              borderColor: 'var(--status-danger)',
+              borderColor: 'var(--status-danger)'
             }}
           >
             <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -543,7 +553,7 @@ export function LogModal({
               background: 'var(--bg-elevated)',
               color: 'var(--text-primary)',
               maxHeight: '58vh',
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace'
             }}
           >
             {metin}
@@ -558,7 +568,7 @@ export function LogModal({
 export function PodsTab({
   tenantKey,
   tenantLabel,
-  namespace,
+  namespace
 }: {
   tenantKey: string;
   tenantLabel: string;
@@ -583,16 +593,20 @@ export function PodsTab({
 
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await listele();
+      if (alive()) {
+        await listele();
+      }
     },
-    [tenantKey],
+    [tenantKey]
   );
 
   const toggle = (name: string) =>
     setSec((s) => (s.includes(name) ? s.filter((x) => x !== name) : [...s, name]));
 
   const sil = async () => {
-    if (!onay) return;
+    if (!onay) {
+      return;
+    }
     const r = await run(onay);
     setOnay(null);
     if (r) {
@@ -642,7 +656,7 @@ export function PodsTab({
           style={{
             color: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            borderColor: 'var(--status-danger)',
+            borderColor: 'var(--status-danger)'
           }}
         >
           <ExclamationTriangleIcon className="h-4 w-4 mt-0.5 shrink-0" />
@@ -739,7 +753,7 @@ export function PodsTab({
                             ? 'var(--status-success)'
                             : p.phase === 'Succeeded'
                               ? 'var(--text-muted)'
-                              : 'var(--status-warning)',
+                              : 'var(--status-warning)'
                       }}
                     >
                       {p.phase}
@@ -755,7 +769,7 @@ export function PodsTab({
                   <td
                     className="px-3 py-2 text-right tabular-nums"
                     style={{
-                      color: p.restarts > 0 ? 'var(--status-warning)' : 'var(--text-secondary)',
+                      color: p.restarts > 0 ? 'var(--status-warning)' : 'var(--text-secondary)'
                     }}
                   >
                     {p.restarts}
@@ -814,7 +828,7 @@ export function ComponentOps({
   name,
   want,
   onDone,
-  tenant,
+  tenant
 }: {
   tenantKey: string;
   tenantLabel: string;
@@ -834,17 +848,21 @@ export function ComponentOps({
   const hedef = `${String(kind).toLowerCase().startsWith('stateful') ? 'statefulset' : 'deployment'}/${name}`;
 
   const calistir = async () => {
-    if (!onay) return;
+    if (!onay) {
+      return;
+    }
     const r = await run(onay);
     setOnay(null);
     setReplika(false);
     if (r) {
       const bas = r.results.filter((x) => x.ok).length;
-      if (bas === r.results.length && r.results.length > 0) toast.success(`${hedef}: tamam.`);
-      else
+      if (bas === r.results.length && r.results.length > 0) {
+        toast.success(`${hedef}: tamam.`);
+      } else {
         toast.error(
-          r.results.map((x) => `${x.target}: ${x.message}`).join(' · ') || 'Sonuç boş döndü.',
+          r.results.map((x) => `${x.target}: ${x.message}`).join(' · ') || 'Sonuç boş döndü.'
         );
+      }
       onDone();
     }
   };
@@ -943,7 +961,7 @@ export function ComponentOps({
               style={{
                 borderColor: 'var(--border)',
                 background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             />
             <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>

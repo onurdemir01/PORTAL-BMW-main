@@ -15,12 +15,17 @@ const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 function withEnv(vars, fn) {
   const saved = {};
-  for (const k of Object.keys(vars)) saved[k] = process.env[k];
+  for (const k of Object.keys(vars)) {
+    saved[k] = process.env[k];
+  }
   Object.assign(process.env, vars);
   const restore = () => {
     for (const k of Object.keys(vars)) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
+      if (saved[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = saved[k];
+      }
     }
   };
   let result;
@@ -30,7 +35,9 @@ function withEnv(vars, fn) {
     restore();
     throw err;
   }
-  if (result && typeof result.then === 'function') return result.finally(restore);
+  if (result && typeof result.then === 'function') {
+    return result.finally(restore);
+  }
   restore();
   return result;
 }
@@ -61,7 +68,7 @@ function loadPollerWith({ tickets, statusFor, claimResult }) {
     markState: async (id, patch) => {
       marks.push({ id, ...patch });
       return true;
-    },
+    }
   };
   const fakeClient = { checkTicketStatus: async (extId) => statusFor(extId) };
 
@@ -76,12 +83,21 @@ function loadPollerWith({ tickets, statusFor, claimResult }) {
 
   const poller = require('../poller.cjs');
   const restore = () => {
-    if (savedStore) require.cache[storePath] = savedStore;
-    else delete require.cache[storePath];
-    if (savedClient) require.cache[clientPath] = savedClient;
-    else delete require.cache[clientPath];
-    if (savedPoller) require.cache[pollerPath] = savedPoller;
-    else delete require.cache[pollerPath];
+    if (savedStore) {
+      require.cache[storePath] = savedStore;
+    } else {
+      delete require.cache[storePath];
+    }
+    if (savedClient) {
+      require.cache[clientPath] = savedClient;
+    } else {
+      delete require.cache[clientPath];
+    }
+    if (savedPoller) {
+      require.cache[pollerPath] = savedPoller;
+    } else {
+      delete require.cache[pollerPath];
+    }
     delete require.cache[configPath];
   };
   return { poller, marks, claims, restore };
@@ -90,7 +106,7 @@ function loadPollerWith({ tickets, statusFor, claimResult }) {
 const SMART_ENV = {
   SMART_API_URL: 'https://smart.example', // isConfigured() true olsun
   SMART_API_USERNAME: 'u',
-  SMART_API_PASSWORD: sahteSir(),
+  SMART_API_PASSWORD: sahteSir()
 };
 
 function ticketAgedMinutes(min) {
@@ -98,7 +114,7 @@ function ticketAgedMinutes(min) {
     id: 1,
     externalTicketId: '999',
     createdAt: new Date(Date.now() - min * 60000).toISOString(),
-    smartStateName: 'Onay Bekliyor',
+    smartStateName: 'Onay Bekliyor'
   };
 }
 
@@ -117,11 +133,11 @@ test('varsayilan SINIRSIZ (null) - sure siniri yok', () => {
 test('bayat DB degeri kod varsayilanini EZEMEZ: anahtar env-overrides allowlistinde DEGIL', () => {
   const src = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', '..', 'db', 'env-overrides.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     !src.includes('SMART_TICKET_TIMEOUT_MINUTES'),
-    'anahtar allowlistte kalirsa Admin > Sistem uzerinden yazilmis eski bir 15 degeri sinirsizligi sessizce geri alir',
+    'anahtar allowlistte kalirsa Admin > Sistem uzerinden yazilmis eski bir 15 degeri sinirsizligi sessizce geri alir'
   );
 });
 
@@ -132,7 +148,7 @@ test('bayat SMART_TICKET_TIMEOUT_HOURS degeri ARTIK OKUNMUYOR (sinirsiz korunur)
       delete require.cache[require.resolve('../config.cjs')];
       const { getConfig } = require('../config.cjs');
       assert.strictEqual(getConfig().ticketTimeoutMinutes, null);
-    },
+    }
   );
 });
 
@@ -146,8 +162,8 @@ test('16 dakikalik talep TIMEOUT olur ve otomasyon TETIKLENMEZ (Smart "Tamamland
         completed: true,
         rejected: false,
         stateName: 'Tamamlandı',
-        statusCode: '1000',
-      }),
+        statusCode: '1000'
+      })
     });
     try {
       poller.startPoller(async () => {
@@ -176,8 +192,8 @@ test('14 dakikalik ONAYLI talep normal sekilde tetiklenir (timeout erken calisma
         completed: true,
         rejected: false,
         stateName: 'Tamamlandı',
-        statusCode: '1000',
-      }),
+        statusCode: '1000'
+      })
     });
     try {
       poller.startPoller(async () => {
@@ -203,7 +219,7 @@ test('gecersiz/sifir SMART_TICKET_TIMEOUT_MINUTES sinirsiza duser (yarim yamalak
       assert.strictEqual(
         getConfig().ticketTimeoutMinutes,
         null,
-        `deger "${bad}" icin sinirsiz beklendi`,
+        `deger "${bad}" icin sinirsiz beklendi`
       );
     });
   }
@@ -222,8 +238,8 @@ test('OCO talebi: pencere KAPANMADAN timeout olmaz, KAPANINCA tetiklenmez', asyn
         completed: true,
         rejected: false,
         stateName: 'Tamamlandı',
-        statusCode: '1000',
-      }),
+        statusCode: '1000'
+      })
     });
     try {
       r.poller.startPoller(async () => {
@@ -234,7 +250,7 @@ test('OCO talebi: pencere KAPANMADAN timeout olmaz, KAPANINCA tetiklenmez', asyn
       assert.strictEqual(launched, 1, 'pencere acikken 10 saatlik talep hala tetiklenebilmeli');
       assert.ok(
         !r.marks.some((m) => m.status === 'TIMEOUT'),
-        'pencere acikken TIMEOUT yazilmamali',
+        'pencere acikken TIMEOUT yazilmamali'
       );
     } finally {
       r.poller.stopPoller();
@@ -250,8 +266,8 @@ test('OCO talebi: pencere KAPANMADAN timeout olmaz, KAPANINCA tetiklenmez', asyn
         completed: true,
         rejected: false,
         stateName: 'Tamamlandı',
-        statusCode: '1000',
-      }),
+        statusCode: '1000'
+      })
     });
     try {
       r.poller.startPoller(async () => {
@@ -278,8 +294,8 @@ test('sinirsizda bekleyen talep (30 gun) TIMEOUT OLMAZ', async () => {
         completed: false,
         rejected: false,
         stateName: 'Onay Bekliyor',
-        statusCode: null,
-      }),
+        statusCode: null
+      })
     });
     try {
       poller.startPoller(async () => {

@@ -35,12 +35,12 @@ const k = (host: string, sn: string) =>
  *  yoksa satirin trafigi null -> 'olculemedi' sayilir. */
 export function stopTrafikOzeti(
   t: Pick<RtTarget, 'host' | 'appName' | 'web'>,
-  disc: RtDiscovery | null,
+  disc: RtDiscovery | null
 ): TrafikOzeti {
   const dt = disc?.targets?.find(
     (x) =>
       x.host.toUpperCase() === t.host.toUpperCase() &&
-      x.appName.toUpperCase() === t.appName.toUpperCase(),
+      x.appName.toUpperCase() === t.appName.toUpperCase()
   );
   const idx = new Map((dt?.web || []).map((w) => [k(w.host, w.serverName), w.trafik || null]));
   // Ayni host+server_name (ornegin :80 ve :443) TEK satir: trafik vhost adina gore sayiliyor.
@@ -48,7 +48,9 @@ export function stopTrafikOzeti(
   const satirlar: TrafikSatiri[] = [];
   for (const w of t.web || []) {
     const kk = k(w.host, w.serverName);
-    if (goruldu.has(kk)) continue;
+    if (goruldu.has(kk)) {
+      continue;
+    }
     goruldu.add(kk);
     satirlar.push({ host: w.host, serverName: w.serverName, trafik: idx.get(kk) ?? null });
   }
@@ -62,9 +64,13 @@ export function stopOnayAcikMi(
   o: TrafikOzeti,
   is: TrafikIsDurumu | undefined,
   trafikOnay: boolean,
-  beklemeyiAtla: boolean,
+  beklemeyiAtla: boolean
 ): boolean {
-  if (is === 'suruyor' && !beklemeyiAtla) return false;
-  if (o.var > 0 && !trafikOnay) return false;
+  if (is === 'suruyor' && !beklemeyiAtla) {
+    return false;
+  }
+  if (o.var > 0 && !trafikOnay) {
+    return false;
+  }
   return true;
 }

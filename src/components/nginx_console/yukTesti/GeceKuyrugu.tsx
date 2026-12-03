@@ -23,14 +23,14 @@ import {
   ArrowPathIcon,
   ArrowUpIcon,
   MoonIcon,
-  XMarkIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import {
   nginxLoadtestApi,
   type NlKuyruk,
   type NlKuyrukEylem,
   type NlKuyrukOge,
-  type NlUyariTuru,
+  type NlUyariTuru
 } from '@/api/nginxLoadtestApi';
 import { toast } from '@/hooks/useToast';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -59,7 +59,7 @@ import {
   taslakToplamSn,
   tasi,
   type DuzenlenenOge,
-  type TaslakOge,
+  type TaslakOge
 } from './kuyrukTaslak';
 
 const YOKLAMA_MS = 10000;
@@ -89,7 +89,7 @@ export default function GeceKuyrugu({
   onKarsilastir,
   onTopluRapor,
   onDuzenle,
-  baslangicKuyruk = null,
+  baslangicKuyruk = null
 }: GeceKuyruguProps) {
   const [liste, setListe] = useState<NlKuyruk[] | null>(null);
   const [hata, setHata] = useState('');
@@ -104,9 +104,11 @@ export default function GeceKuyrugu({
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
 
   if (secili != null) {
@@ -222,7 +224,7 @@ function YeniKuyruk({
   setTaslak,
   onYeniKosu,
   onDuzenle,
-  onOlustu,
+  onOlustu
 }: {
   taslak: TaslakOge[];
   setTaslak: (t: TaslakOge[]) => void;
@@ -270,7 +272,9 @@ function YeniKuyruk({
     !mesgul;
 
   async function olustur() {
-    if (!hazir) return;
+    if (!hazir) {
+      return;
+    }
     setMesgul(true);
     setHataMsg('');
     try {
@@ -283,8 +287,8 @@ function YeniKuyruk({
         ogeler: taslak.map((o) => ({
           etiket: o.etiket,
           govde: o.govde,
-          onKontrolKosuId: o.onKontrolKosuId,
-        })),
+          onKontrolKosuId: o.onKontrolKosuId
+        }))
       });
       if (r.ok && r.id != null) {
         toast.success(`Gece kuyruğu #${r.id} oluşturuldu (${taslak.length} öğe).`);
@@ -295,7 +299,7 @@ function YeniKuyruk({
       if (r.code === 'uyari_onayi') {
         setTurler(Array.isArray(r.uyariTurleri) ? r.uyariTurleri : []);
         setHataMsg(
-          'Sunucu uyarı türlerinin onaylanmasını istiyor — her birini okuyup işaretleyin.',
+          'Sunucu uyarı türlerinin onaylanmasını istiyor — her birini okuyup işaretleyin.'
         );
         return;
       }
@@ -367,7 +371,7 @@ function YeniKuyruk({
                           tur: 'taslak',
                           yerelId: o.yerelId,
                           etiket: o.etiket,
-                          govde: o.govde,
+                          govde: o.govde
                         })
                       }
                       aria-label={`${o.etiket} düzenle`}
@@ -592,7 +596,7 @@ function KuyrukAyrinti({
   onKarsilastir,
   onTopluRapor,
   onDuzenle,
-  onGeri,
+  onGeri
 }: {
   id: number;
   isAdmin: boolean;
@@ -615,7 +619,7 @@ function KuyrukAyrinti({
   const [surenDurdur, setSurenDurdur] = useState(false);
   // Durdurma basarisiz: kuyruk yine duraklatildi; suren is elle durdurulur.
   const [durdurHata, setDurdurHata] = useState<{ metin: string; kosuId: number | null } | null>(
-    null,
+    null
   );
   const oku = useCallback(async () => {
     try {
@@ -628,9 +632,11 @@ function KuyrukAyrinti({
   }, [id]);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await oku();
+      if (alive()) {
+        await oku();
+      }
     },
-    [oku],
+    [oku]
   );
   useEffect(() => {
     const z = window.setInterval(() => {
@@ -644,12 +650,17 @@ function KuyrukAyrinti({
   }, [oku]);
 
   async function eylem(fn: () => Promise<NlKuyrukEylem>, basari: string) {
-    if (mesgul) return null;
+    if (mesgul) {
+      return null;
+    }
     setMesgul(true);
     try {
       const r = await fn();
-      if (!r.ok) toast.error(hataMetni(r, 'İşlem yapılamadı.'));
-      else toast.success(basari);
+      if (!r.ok) {
+        toast.error(hataMetni(r, 'İşlem yapılamadı.'));
+      } else {
+        toast.success(basari);
+      }
       await oku();
       return r;
     } catch (e) {
@@ -660,7 +671,7 @@ function KuyrukAyrinti({
     }
   }
 
-  if (hata && !veri)
+  if (hata && !veri) {
     return (
       <UyariKutusu
         ton="hata"
@@ -675,12 +686,14 @@ function KuyrukAyrinti({
         {hata}
       </UyariKutusu>
     );
-  if (!veri)
+  }
+  if (!veri) {
     return (
       <div className="skeleton h-40 rounded-xl" aria-busy="true">
         <span className="sr-only">Yükleniyor…</span>
       </div>
     );
+  }
   const { kuyruk: k, ogeler } = veri;
   const aktif = KUYRUK_AKTIF.has(k.durum);
   const duraklatma = duraklatmaDurumu(k, ogeler);
@@ -695,29 +708,32 @@ function KuyrukAyrinti({
     const durdur = !!calisan && surenDurdur;
     const r = await eylem(
       () => nginxLoadtestApi.kuyrukDuraklat(k.id, durdur),
-      `Kuyruk #${k.id} duraklatma isteği kaydedildi.`,
+      `Kuyruk #${k.id} duraklatma isteği kaydedildi.`
     );
     setDuraklatAcik(false);
     setSurenDurdur(false);
-    if (r?.ok && r.durdurHatasi)
+    if (r?.ok && r.durdurHatasi) {
       setDurdurHata({
         metin: r.durdurHatasi,
-        kosuId: r.suren?.kosuId ?? r.suren?.onKontrolKosuId ?? null,
+        kosuId: r.suren?.kosuId ?? r.suren?.onKontrolKosuId ?? null
       });
+    }
   }
   async function devam() {
     const r = await eylem(
       () => nginxLoadtestApi.kuyrukDevam(k.id),
-      `Kuyruk #${k.id} devam ediyor.`,
+      `Kuyruk #${k.id} devam ediyor.`
     );
-    if (r?.ok) setDurdurHata(null);
+    if (r?.ok) {
+      setDurdurHata(null);
+    }
   }
   const siraDegistir = (oId: number, yon: -1 | 1) => {
     const i = bekleyenler.findIndex((o) => o.id === oId);
     const yeni = tasi(
       bekleyenler.map((o) => o.id),
       i,
-      yon,
+      yon
     );
     void eylem(() => nginxLoadtestApi.kuyrukSira(k.id, yeni), 'Sıra değişti.');
   };
@@ -805,13 +821,14 @@ function KuyrukAyrinti({
                   void (async () => {
                     const r = await eylem(
                       () => nginxLoadtestApi.kuyrukIptal(k.id),
-                      `Kuyruk #${k.id} iptal edildi; sonraki öğeler başlamayacak.`,
+                      `Kuyruk #${k.id} iptal edildi; sonraki öğeler başlamayacak.`
                     );
                     const s = r?.suren;
-                    if (s)
+                    if (s) {
                       setIptalNotu(
-                        `“${s.etiket}” sürüyor ve durdurulmadı${s.kosuId != null ? ` (koşu #${s.kosuId})` : ''}. Durdurmak için koşu ayrıntısındaki Durdur’u kullanın.`,
+                        `“${s.etiket}” sürüyor ve durdurulmadı${s.kosuId != null ? ` (koşu #${s.kosuId})` : ''}. Durdurmak için koşu ayrıntısındaki Durdur’u kullanın.`
                       );
+                    }
                   })()
                 }
               >
@@ -997,7 +1014,7 @@ function KuyrukAyrinti({
                       style={{
                         color: o.sureYetmeyebilir
                           ? 'var(--status-warning-text)'
-                          : 'var(--text-secondary)',
+                          : 'var(--text-secondary)'
                       }}
                     >
                       {o.tahminiBaslangic
@@ -1012,7 +1029,7 @@ function KuyrukAyrinti({
                         color:
                           o.durum === 'ATLANDI' || o.durum === 'HATALI'
                             ? 'var(--status-warning-text)'
-                            : 'var(--text-secondary)',
+                            : 'var(--text-secondary)'
                       }}
                     >
                       {o.neden || ''}
@@ -1032,9 +1049,7 @@ function KuyrukAyrinti({
                                   kuyrukId: k.id,
                                   ogeId: o.id,
                                   etiket: o.etiket,
-                                  govde: ogeGovdesi(o) as NonNullable<
-                                    ReturnType<typeof ogeGovdesi>
-                                  >,
+                                  govde: ogeGovdesi(o) as NonNullable<ReturnType<typeof ogeGovdesi>>
                                 })
                               }
                               aria-label={`${o.etiket} düzenle`}
@@ -1070,7 +1085,7 @@ function KuyrukAyrinti({
                             onClick={() =>
                               void eylem(
                                 () => nginxLoadtestApi.kuyrukOgeCikar(k.id, o.id),
-                                `“${o.etiket}” kuyruktan çıkarıldı.`,
+                                `“${o.etiket}” kuyruktan çıkarıldı.`
                               )
                             }
                           >
@@ -1089,7 +1104,9 @@ function KuyrukAyrinti({
       <Modal
         open={duraklatAcik}
         onClose={() => {
-          if (!mesgul) setDuraklatAcik(false);
+          if (!mesgul) {
+            setDuraklatAcik(false);
+          }
         }}
         title="Kuyruk duraklatılsın mı?"
         size="sm"

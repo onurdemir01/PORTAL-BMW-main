@@ -30,8 +30,8 @@ test('SEEN2 host bazli kayit: seen > dokum ise seen; baska host etkilenmez; kucu
     seenPath,
     JSON.stringify({
       at: '2026-09-22T02:00:00Z',
-      hosts: { ORNGXP40: '2026-09-22T02:00:00Z', orngxp41: '2026-09-21T02:00:00Z' },
-    }),
+      hosts: { ORNGXP40: '2026-09-22T02:00:00Z', orngxp41: '2026-09-21T02:00:00Z' }
+    })
   );
   assert.equal(seenAtOf('ORNGXP40', '2026-09-20T01:00:00.000Z'), '2026-09-22T02:00:00.000Z');
   assert.equal(seenAtOf('orngxp41', null), '2026-09-21T02:00:00.000Z');
@@ -68,19 +68,19 @@ test("SEEN5 playbook _seen.json yazar (birlestirerek) ve dump betigi nginx -t'yi
       'playbooks',
       'bmw_portal',
       'nginx_console',
-      'nginx_console_fetch.yml',
+      'nginx_console_fetch.yml'
     ),
-    'utf8',
+    'utf8'
   );
   assert.ok(pb.includes('/raw/_seen.json'), 'playbook _seen.json yazmali');
   assert.ok(
     /ansible\.builtin\.slurp:[\s\S]*_seen\.json/.test(pb),
-    'once mevcut dosya okunmali (secili yenileme digerlerini silmesin)',
+    'once mevcut dosya okunmali (secili yenileme digerlerini silmesin)'
   );
   assert.ok(/combine\(seen_new\)/.test(pb), 'onceki kayitlarla birlestirilmeli');
   assert.ok(
     /selectattr\('ok'\)/.test(pb.slice(pb.indexOf('seen_hosts:'))),
-    'yalniz ulasilan (ok) hostlar yazilmali',
+    'yalniz ulasilan (ok) hostlar yazilmali'
   );
   const sh = fs.readFileSync(
     path.join(
@@ -92,40 +92,40 @@ test("SEEN5 playbook _seen.json yazar (birlestirerek) ve dump betigi nginx -t'yi
       'bmw_portal',
       'nginx_console',
       'files',
-      'nginx_console_dump.sh',
+      'nginx_console_dump.sh'
     ),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     /dzdo -n "\$\{NGINX_T_CMD\[@\]\}"/.test(sh),
-    'nginx -t dzdo ile kosmali (estate standardi)',
+    'nginx -t dzdo ile kosmali (estate standardi)'
   );
   assert.ok(
     /-e "\$\{NGINX_ERRLOG:-\/web_log\/error\.log\}" -t/.test(sh),
-    'nginx -t -e /web_log/error.log ile kosmali',
+    'nginx -t -e /web_log/error.log ile kosmali'
   );
   assert.ok(
     /elif out="\$\("\$\{NGINX_T_CMD\[@\]\}" 2>&1\)"/.test(sh),
-    'dzdo olmazsa eski yol denenmeli',
+    'dzdo olmazsa eski yol denenmeli'
   );
 });
 
 test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri Hub'da, seed temiz", () => {
   const nim = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'nginx_console', 'NimTabs.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     /export function lastSeen\(h: NcHost\)/.test(nim) && /const s = lastSeen\(h\);/.test(nim),
-    'isOnline lastSeen uzerinden olmali',
+    'isOnline lastSeen uzerinden olmali'
   );
   assert.ok(
     nim.includes('Production: Pendik / Ankara') && nim.includes('title="Kaynaklar"'),
-    'Dashboard kaynak + lokasyon kartlari',
+    'Dashboard kaynak + lokasyon kartlari'
   );
   assert.ok(
     /<Th>Son görülme<\/Th>\s*<Th>Son dokum<\/Th>/.test(nim),
-    'Instances: son gorulme ve son dokum ayri sutun',
+    'Instances: son gorulme ve son dokum ayri sutun'
   );
   const hub = fs.readFileSync(
     path.join(
@@ -136,9 +136,9 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
       'src',
       'components',
       'nginx_console',
-      'NginxConsolePage.tsx',
+      'NginxConsolePage.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   // Kapi (canSee) arada olabilir: sekmenin BIR BILESEN actigini dogrula, yazimini degil.
   // 'spa' ARTIK AYRI SEKME DEGIL: 2026-10-08'de 'spadiscovery' ile birlesti (NginxSpaBirlesik);
@@ -158,36 +158,36 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
       'src',
       'components',
       'nginx_console',
-      'NginxSpaBirlesik.tsx',
+      'NginxSpaBirlesik.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     /etkin === 'ozet' && <SpaOzetGenel onBulgular=\{\(\) => setBolum\('bulgular'\)\} \/>/.test(
-      bir,
+      bir
     ) &&
       /etkin === 'kesif' && <NginxSpaDiscovery \/>/.test(bir) &&
       /etkin === 'bulgular' && <SpaEnvanterOzet onOpen=\{onOpen\} \/>/.test(bir),
-    'birlesik sayfa Ozet, Uygulamalar ve Bulgular bolumlerini acmali',
+    'birlesik sayfa Ozet, Uygulamalar ve Bulgular bolumlerini acmali'
   );
   assert.ok(
     !/<NginxSpaAudit\b/.test(bir) && !/from '@\/components\/DenetimPage'/.test(bir),
-    'kaldirilan Ortamlar bolumu geri gelmis',
+    'kaldirilan Ortamlar bolumu geri gelmis'
   );
   // Envanter (2026-11-30, Tutarlilik'tan tasindi) de acilmali; bolumler tek gorunurluk kapisina
   // (`gorunur` = tab:nginx:spadiscovery VEYA tab:nginx:spa; uclar ayni VEYA'yi uygular) bagli.
   assert.ok(
     /etkin === 'envanter' && <SpaEnvanter onOpen=\{onOpen\} \/>/.test(bir),
-    'birlesik sayfa Envanter bolumunu acmiyor',
+    'birlesik sayfa Envanter bolumunu acmiyor'
   );
   assert.ok(
     /export default function NginxSpaBirlesik\(\{ gorunur, onOpen \}/.test(bir) &&
       /if \(!gorunur\) \{/.test(bir),
-    'SPA Uygulamalari bolumleri gorunurluk kapisina bagli degil',
+    'SPA Uygulamalari bolumleri gorunurluk kapisina bagli degil'
   );
   const den = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'DenetimPage.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.ok(!/id: 'nginx(api|env|audit)?'/.test(den), 'Denetim sekme cubugunda nginx kalmamali');
   assert.ok(/export const NGINX_DENETIM_HELP/.test(den), 'yardim export');
@@ -202,14 +202,14 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
   assert.match(
     gate.slice(i, i + 400),
     /requireVisible\('NginxConsole'\)/,
-    'nginx denetim uclari NginxConsole sayfa kapisiyla',
+    'nginx denetim uclari NginxConsole sayfa kapisiyla'
   );
   const vis = fs.readFileSync(
     path.join(__dirname, '..', '..', 'auth', 'visibility-routes.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     !/DENETIM_TAB_KEYS = \[[^\]]*'nginx'/.test(vis),
-    'Denetim Erisimi listesinde nginx kalmamali',
+    'Denetim Erisimi listesinde nginx kalmamali'
   );
 });

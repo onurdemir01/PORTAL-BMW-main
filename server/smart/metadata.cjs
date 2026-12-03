@@ -20,9 +20,13 @@ function parseSimpleYaml(src) {
   const lines = String(src || '').split('\n');
   for (let li = 0; li < lines.length; li++) {
     const t = lines[li].trim();
-    if (!t || t.startsWith('#')) continue;
+    if (!t || t.startsWith('#')) {
+      continue;
+    }
     const i = t.indexOf(':');
-    if (i === -1) continue;
+    if (i === -1) {
+      continue;
+    }
     const key = t.slice(0, i).trim();
     let val = t.slice(i + 1).trim();
     if (key && (val === '|' || val === '|-')) {
@@ -34,7 +38,9 @@ function parseSimpleYaml(src) {
         block.push(lines[li + 1]);
         li++;
       }
-      while (block.length && block[block.length - 1].trim() === '') block.pop();
+      while (block.length && block[block.length - 1].trim() === '') {
+        block.pop();
+      }
       const indents = block.filter((b) => b.trim()).map((b) => b.match(/^[ \t]*/)[0].length);
       const indent = indents.length ? Math.min(...indents) : 0;
       out[key] = block.map((b) => b.slice(indent).replace(/(?<![ \t])[ \t]+$/, '')).join('\n');
@@ -43,7 +49,9 @@ function parseSimpleYaml(src) {
     if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
       val = val.slice(1, -1);
     }
-    if (key) out[key] = val;
+    if (key) {
+      out[key] = val;
+    }
   }
   return out;
 }
@@ -73,13 +81,13 @@ const smartMetaEnv = sablonKalkaniKur(
   nunjucks,
   new nunjucks.Environment(null, {
     autoescape: false,
-    throwOnUndefined: true,
-  }),
+    throwOnUndefined: true
+  })
 );
 
 function buildSmartMetadata(
   metadataFieldsRaw,
-  { username, email, templateName, templateId, extraVars, opsx, scalex },
+  { username, email, templateName, templateId, extraVars, opsx, scalex }
 ) {
   if (!metadataFieldsRaw) {
     return { application: templateName || String(templateId), requestedBy: username };
@@ -95,7 +103,7 @@ function buildSmartMetadata(
     // ScaleX (2026-10-13): ayni ariza burada da vardi - ScaleX admin'in sablonunu hic
     // kullanmiyor, sabit adlar gonderiyordu. {{scalex.ortam}}, {{scalex.namespace}},
     // {{scalex.uygulamalar}}, {{scalex.islem}} ... yalniz ScaleX verir.
-    ...(scalex && typeof scalex === 'object' ? { scalex } : {}),
+    ...(scalex && typeof scalex === 'object' ? { scalex } : {})
   };
   const parsed = parseSimpleYaml(metadataFieldsRaw);
   const metadata = {};
@@ -111,15 +119,15 @@ function buildSmartMetadata(
     } catch (renderErr) {
       console.warn(
         `[SmartMetadata] "${key}" render hatasi - mevcut extraVars anahtarlari:`,
-        JSON.stringify(Object.keys(ctx.extraVars)),
+        JSON.stringify(Object.keys(ctx.extraVars))
       );
       throw Object.assign(
         new Error(
           `Smart metadata alanı "${key}" oluşturulamadı: ${renderErr.message} ` +
             `(kullanılan bir {{...}}/{% %} ifadesi geçersiz ya da o dalda kullanılan bir ` +
-            `değişken bu launch'ta boş — alanın değerini kontrol edin: "${rawValue}")`,
+            `değişken bu launch'ta boş — alanın değerini kontrol edin: "${rawValue}")`
         ),
-        { status: 400 },
+        { status: 400 }
       );
     }
   }
@@ -134,14 +142,14 @@ function buildSmartMetadata(
   const metadataShape = Object.fromEntries(
     Object.entries(metadata).map(([k, v]) => [
       k,
-      String(v ?? '').length > 0 ? `<dolu:${String(v).length}>` : '<bos>',
-    ]),
+      String(v ?? '').length > 0 ? `<dolu:${String(v).length}>` : '<bos>'
+    ])
   );
   console.log(
     `[SmartMetadata] extraVars anahtarlari:`,
     JSON.stringify(Object.keys(ctx.extraVars)),
     `-> render edilen metadata (degerler maskeli):`,
-    JSON.stringify(metadataShape),
+    JSON.stringify(metadataShape)
   );
   return metadata;
 }

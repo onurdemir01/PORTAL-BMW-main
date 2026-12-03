@@ -10,18 +10,18 @@ export const btnStil = (birincil = false): React.CSSProperties =>
     ? {
         background: 'var(--accent)',
         borderColor: 'var(--accent)',
-        color: 'var(--text-on-accent, #fff)',
+        color: 'var(--text-on-accent, #fff)'
       }
     : {
         background: 'var(--bg-surface)',
         borderColor: 'var(--border)',
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       };
 export const GIRDI = 'h-7 px-2 text-xs rounded-lg border';
 export const girdiStil: React.CSSProperties = {
   background: 'var(--bg-surface)',
   borderColor: 'var(--border)',
-  color: 'var(--text-primary)',
+  color: 'var(--text-primary)'
 };
 
 /** Durum rozeti: renk + metin + açıklama (title). Renk tek başına anlam taşımaz. */
@@ -44,7 +44,7 @@ export function Rozet({ d, kucuk = false }: { d: DurumBilgisi; kucuk?: boolean }
 export function Kirp({
   v,
   en = 'max-w-[16rem]',
-  mono = false,
+  mono = false
 }: {
   v: string | null | undefined;
   en?: string;
@@ -61,7 +61,7 @@ export function Kirp({
 export function IndirBag({
   href,
   children,
-  title,
+  title
 }: {
   href: string;
   children: React.ReactNode;
@@ -79,7 +79,7 @@ export function Kart({
   baslik,
   deger,
   alt,
-  ton,
+  ton
 }: {
   baslik: string;
   deger: React.ReactNode;
@@ -114,5 +114,5 @@ export const TH = 'px-2 py-1.5 text-left font-medium whitespace-nowrap';
 export const TD = 'px-2 py-1.5 align-top';
 export const thStil: React.CSSProperties = {
   color: 'var(--text-muted)',
-  background: 'var(--bg-elevated)',
+  background: 'var(--bg-elevated)'
 };

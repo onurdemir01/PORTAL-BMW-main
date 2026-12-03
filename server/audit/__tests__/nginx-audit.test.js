@@ -25,7 +25,7 @@ const host = (h, over = {}) => ({
   proxy_fqdn: 0,
   proxy_undefined: 0,
   settings_mismatch: 0,
-  ...over,
+  ...over
 });
 
 test('bes tablo host bazinda birlesir; dosya adi kisaltilir, tam yol korunur', () => {
@@ -40,12 +40,12 @@ test('bes tablo host bazinda birlesir; dosya adi kisaltilir, tam yol korunur', (
         server_name: 'glomo.x',
         ssl: 1,
         cert_file: '/usr/nginx/ssl/wildcard.x.crt',
-        locations: 9,
-      },
+        locations: 9
+      }
     ],
     locations: [],
     upstreams: [],
-    settings: [],
+    settings: []
   });
   const s = out.hosts[0].servers[0];
   assert.equal(s.file, 'GLOMO-PROD.conf');
@@ -63,7 +63,7 @@ test('location ozeti DOSYA bazinda; bulgu olanlar ADIYLA listelenir', () => {
     location,
     behaviour: kind === 'none' ? 'deny' : 'proxy',
     proxy_target: target,
-    target_kind: kind,
+    target_kind: kind
   });
   const out = summarizeAudit({
     hosts: [host('ORRVPP07')],
@@ -73,10 +73,10 @@ test('location ozeti DOSYA bazinda; bulgu olanlar ADIYLA listelenir', () => {
       L('/c/A.conf', '/b/', 'fqdn', 'b.apps.fw'),
       L('/c/A.conf', '/c/', 'undefined', 'yok'),
       L('/c/A.conf', '~ /\\.', 'none', ''),
-      L('/c/B.conf', '/d/', 'upstream', 'ups-d'),
+      L('/c/B.conf', '/d/', 'upstream', 'ups-d')
     ],
     upstreams: [],
-    settings: [],
+    settings: []
   });
   const files = out.hosts[0].locationsByFile;
   assert.equal(files.length, 2);
@@ -98,7 +98,7 @@ test('ayarlar: GLOBAL uyumsuzluk bulgu, server/location farki OVERRIDE (sayilir)
     directive,
     value,
     reference_value: ref,
-    matches,
+    matches
   });
   const out = summarizeAudit({
     hosts: [host('ORRVPP07')],
@@ -112,24 +112,24 @@ test('ayarlar: GLOBAL uyumsuzluk bulgu, server/location farki OVERRIDE (sayilir)
       S('location', 'proxy_read_timeout', '60s', '20s', 0),
       S('location', 'proxy_read_timeout', '60s', '20s', 0),
       S('location', 'proxy_read_timeout', '60s', '20s', 0),
-      S('server', 'ssl_protocols', 'TLSv1.2', 'TLSv1.2 TLSv1.3', 0),
-    ],
+      S('server', 'ssl_protocols', 'TLSv1.2', 'TLSv1.2 TLSv1.3', 0)
+    ]
   });
   const h = out.hosts[0];
   assert.deepEqual(
     h.settingsMismatched.map((m) => [m.directive, m.missing]),
     [
       ['charset', true],
-      ['server_tokens', false],
-    ],
+      ['server_tokens', false]
+    ]
   );
   // 3 ayni override -> TEK satir, count=3. Once en cok tekrar eden.
   assert.deepEqual(
     h.settingsOverrides.map((o) => [o.directive, o.value, o.count]),
     [
       ['proxy_read_timeout', '60s', 3],
-      ['ssl_protocols', 'TLSv1.2', 1],
-    ],
+      ['ssl_protocols', 'TLSv1.2', 1]
+    ]
   );
   // STANDART DEGERLER (2026-09-16): TUM global referans direktifleri, uyumlu olanlar dahil,
   // alfabetik; sunucuda hic olmayan null deger + matches=false. Location/server satirlari
@@ -139,8 +139,8 @@ test('ayarlar: GLOBAL uyumsuzluk bulgu, server/location farki OVERRIDE (sayilir)
     [
       ['autoindex', 'off', 'off', true],
       ['charset', 'utf-8', null, false],
-      ['server_tokens', 'off', 'on', false],
-    ],
+      ['server_tokens', 'off', 'on', false]
+    ]
   );
   // Referans listesi sonuc duzeyinde (tum sunucular icin ayni kurulum dosyalari)
   assert.deepEqual(
@@ -148,8 +148,8 @@ test('ayarlar: GLOBAL uyumsuzluk bulgu, server/location farki OVERRIDE (sayilir)
     [
       ['autoindex', 'off'],
       ['charset', 'utf-8'],
-      ['server_tokens', 'off'],
-    ],
+      ['server_tokens', 'off']
+    ]
   );
 });
 
@@ -159,16 +159,16 @@ test('siralama: -T dusen en ustte, sonra tanimsiz hedef, sonra global sapma', ()
       host('ORTEMIZ'),
       host('ORSAPMA', { settings_mismatch: 2 }),
       host('ORTANIMSIZ', { proxy_undefined: 1 }),
-      host('ORBOZUK', { status: 'fail' }),
+      host('ORBOZUK', { status: 'fail' })
     ],
     servers: [],
     locations: [],
     upstreams: [],
-    settings: [],
+    settings: []
   });
   assert.deepEqual(
     out.hosts.map((h) => h.host),
-    ['ORBOZUK', 'ORTANIMSIZ', 'ORSAPMA', 'ORTEMIZ'],
+    ['ORBOZUK', 'ORTANIMSIZ', 'ORSAPMA', 'ORTEMIZ']
   );
   assert.equal(out.totals.configInvalid, 1);
   assert.equal(out.totals.hostsWithMismatch, 1);
@@ -180,7 +180,7 @@ test('ortam ve lokasyon sunucu adindan turer', () => {
     servers: [],
     locations: [],
     upstreams: [],
-    settings: [],
+    settings: []
   });
   const ap = out.hosts.find((h) => h.host === 'ORRVPAP03');
   assert.equal(ap.env, 'PROD');
@@ -195,7 +195,7 @@ test('bos girdi cokmez', () => {
     servers: [],
     locations: [],
     upstreams: [],
-    settings: [],
+    settings: []
   });
   assert.equal(out.hosts.length, 0);
   assert.equal(out.totals.hosts, 0);
@@ -217,8 +217,8 @@ test('ortam: kalip tutmayan host envanterden alir, tutan host kalibi korur', () 
       { host: 'ORWEBT05', env: 'Test' },
       // ORNGXT51: envanter "Test" der ama kalip istisnasi EDU - kalip kazanmali
       { host: 'ORNGXT51', env: 'Test' },
-      { host: 'ORBILINMEZ', env: 'Saçma' },
-    ],
+      { host: 'ORBILINMEZ', env: 'Saçma' }
+    ]
   });
   const by = Object.fromEntries(out.hosts.map((h) => [h.host, h]));
   assert.equal(by.ORWEBP01.env, 'PROD');
@@ -244,7 +244,7 @@ test('dosya uyumu: birebir / farkli / eksik ayrisir, ayrinti JSON cozulur, puana
     n_changed: 0,
     n_extra: 0,
     details: '[]',
-    ...over,
+    ...over
   });
   const out = summarizeAudit({
     hosts: [host('ORRVPP07'), host('ORRVPP08')],
@@ -260,14 +260,14 @@ test('dosya uyumu: birebir / farkli / eksik ayrisir, ayrinti JSON cozulur, puana
         n_changed: 1,
         details: JSON.stringify([
           { kind: 'missing', key: 'main/autoindex', ref: 'off', server: null },
-          { kind: 'changed', key: 'main/client_max_body_size', ref: '1m', server: '50m' },
-        ]),
+          { kind: 'changed', key: 'main/client_max_body_size', ref: '1m', server: '50m' }
+        ])
       }),
       F('ORRVPP07', 'log_format.conf', { file_exists: 0, identical: 0 }),
       // referans bulunamadi: hukum yok
       F('ORRVPP07', 'mime.types', { identical: null, details: '{"error":"x"}' }),
-      F('ORRVPP08', 'bmw_defaults.conf'),
-    ],
+      F('ORRVPP08', 'bmw_defaults.conf')
+    ]
   });
   const p7 = out.hosts.find((h) => h.host === 'ORRVPP07');
   assert.equal(p7.refFiles.length, 4);
@@ -294,7 +294,7 @@ test('istisnali sunucu: atlayan/tanimsiz 0 (ham korunur), ayar sapmasi + dosya f
   const out = summarizeAudit({
     hosts: [
       host('ORISTISNA', { proxy_undefined: 3, proxy_fqdn: 7, settings_mismatch: 5 }),
-      host('ORNORMAL', { settings_mismatch: 1 }),
+      host('ORNORMAL', { settings_mismatch: 1 })
     ],
     servers: [],
     locations: [],
@@ -305,9 +305,9 @@ test('istisnali sunucu: atlayan/tanimsiz 0 (ham korunur), ayar sapmasi + dosya f
         host: 'oristisna',
         note: 'Eski reverse proxy, referans uygulanmaz',
         created_by: 'odemir',
-        created_at: '2026-09-15T08:00:00Z',
-      },
-    ],
+        created_at: '2026-09-15T08:00:00Z'
+      }
+    ]
   });
   const ex = out.hosts.find((h) => h.host === 'ORISTISNA');
   assert.equal(ex.exception.note, 'Eski reverse proxy, referans uygulanmaz');
@@ -330,10 +330,10 @@ test('istisnali sunucu: atlayan/tanimsiz 0 (ham korunur), ayar sapmasi + dosya f
 
 test('SQL Server 208: audit tablosu yoksa schema fallback korunur', async () => {
   const direct = Object.assign(new Error("Invalid object name 'dbo.Nginx_Audit_Hosts'."), {
-    number: 208,
+    number: 208
   });
   const nested = Object.assign(new Error('request failed'), {
-    originalError: { info: { number: 208 } },
+    originalError: { info: { number: 208 } }
   });
 
   for (const err of [direct, nested]) {
@@ -348,7 +348,7 @@ test('DB timeout/login/baglanti hatasi schema eksigi gibi GIZLENMEZ', async () =
   const errors = [
     Object.assign(new Error('Failed to connect within 30000ms'), { code: 'ETIMEOUT' }),
     Object.assign(new Error('Login failed for user'), { code: 'ELOGIN' }),
-    Object.assign(new Error('socket closed'), { code: 'ESOCKET' }),
+    Object.assign(new Error('socket closed'), { code: 'ESOCKET' })
   ];
 
   for (const err of errors) {
@@ -356,7 +356,7 @@ test('DB timeout/login/baglanti hatasi schema eksigi gibi GIZLENMEZ', async () =
       readLatestAuditDate(async () => {
         throw err;
       }),
-      (actual) => actual === err,
+      (actual) => actual === err
     );
   }
 });
@@ -371,12 +371,12 @@ test('Nginx Audit yukleyicisi genis catch yerine siniflandirici helper kullanir'
   assert.match(
     loader,
     /readLatestAuditDate\(query\)/,
-    'yukleyici hata siniflandirici helpera bagli degil',
+    'yukleyici hata siniflandirici helpera bagli degil'
   );
   assert.doesNotMatch(
     loader,
     esnek(/\.catch\(\(\)\s*=>\s*\(\{\s*recordset:\s*\[\],\s*_missing:\s*true\s*\}\)\)/),
-    'yukleyici butun DB hatalarini yeniden schema eksigi gibi gizliyor',
+    'yukleyici butun DB hatalarini yeniden schema eksigi gibi gizliyor'
   );
 });
 
@@ -390,18 +390,18 @@ test('Nginx Audit butun tarihli tablolari ayni parameterized snapshot ile okur',
   assert.match(
     loader,
     /name:\s*'scanDate',\s*type:\s*sql\.Date,\s*value:\s*scanDate/,
-    'Hosts snapshot tarihi typed query parametresi degil',
+    'Hosts snapshot tarihi typed query parametresi degil'
   );
   assert.match(loader, /WHERE scan_date = @scanDate/, 'ortak snapshot filtresi bulunamadi');
   assert.doesNotMatch(
     loader,
     esnek(/SELECT MAX\(scan_date\) FROM dbo\.Nginx_Audit_/),
-    'tablo basina MAX eski detaylari yeni snapshot yanitina sizdirabilir',
+    'tablo basina MAX eski detaylari yeni snapshot yanitina sizdirabilir'
   );
   assert.equal(
     (loader.match(/\$\{latest\(\)\}/g) || []).length,
     6,
-    'Hosts, Servers, Locations, Upstreams, Settings ve Files ayni filtreyi kullanmali',
+    'Hosts, Servers, Locations, Upstreams, Settings ve Files ayni filtreyi kullanmali'
   );
 });
 
@@ -414,7 +414,7 @@ test("kabul edilen degerler: referansla eslesmeyen ama listedeki GLOBAL deger bu
     directive,
     value,
     reference_value: ref,
-    matches,
+    matches
   });
   const base = () => ({
     hosts: [{ ...host('ORRVPP07'), settings_mismatch: 3 }],
@@ -425,20 +425,20 @@ test("kabul edilen degerler: referansla eslesmeyen ama listedeki GLOBAL deger bu
       S('http', 'client_max_body_size', '10M;', '1m', 0), // listede (10m) -> kabul
       S('main', 'server_tokens', 'on', 'off', 0), // listede yok -> sapma
       S('global', 'charset', '', 'utf-8', 0, ''), // sunucuda yok -> sapma (kabul listesi eksigi kurtarmaz)
-      S('location', 'client_max_body_size', '10m', '1m', 0), // override; kabul edilince sayilmaz
-    ],
+      S('location', 'client_max_body_size', '10m', '1m', 0) // override; kabul edilince sayilmaz
+    ]
   });
   const out = summarizeAudit({
     ...base(),
     allowed: [
       { directive: 'client_max_body_size', value: '10m' },
-      { directive: 'CLIENT_MAX_BODY_SIZE', value: '1M' },
-    ],
+      { directive: 'CLIENT_MAX_BODY_SIZE', value: '1M' }
+    ]
   });
   const h = out.hosts[0];
   assert.deepEqual(h.settingsMismatched.map((m) => m.directive).sort(), [
     'charset',
-    'server_tokens',
+    'server_tokens'
   ]);
   assert.equal(h.settingsMismatch, 2, 'hosts.settings_mismatch (3) kabul edilen 1 kadar dusmeli');
   assert.equal(h.settingsAccepted, 1);
@@ -461,7 +461,7 @@ test('uyum orani: gecen kontrol / toplam kontrol; -T dusen sunucu %0; veri yoksa
     resolve,
     keepalive,
     zone,
-    used,
+    used
   });
   const L = (kind) => ({
     host: 'H1',
@@ -470,7 +470,7 @@ test('uyum orani: gecen kontrol / toplam kontrol; -T dusen sunucu %0; veri yoksa
     location: '/a',
     behaviour: 'proxy',
     proxy_target: 'up',
-    target_kind: kind,
+    target_kind: kind
   });
   const S = (directive, value, ref, matches) => ({
     host: 'H1',
@@ -479,7 +479,7 @@ test('uyum orani: gecen kontrol / toplam kontrol; -T dusen sunucu %0; veri yoksa
     directive,
     value,
     reference_value: ref,
-    matches,
+    matches
   });
   const base = () => ({
     hosts: [
@@ -493,13 +493,13 @@ test('uyum orani: gecen kontrol / toplam kontrol; -T dusen sunucu %0; veri yoksa
         locations_proxy: 2,
         proxy_undefined: 1,
         proxy_fqdn: 0,
-        settings_mismatch: 1,
-      },
+        settings_mismatch: 1
+      }
     ],
     servers: [],
     locations: [L('upstream'), L('undefined')],
     upstreams: [U('a', 1, 1, 0, 1), U('b', 0, 1, 0, 0)],
-    settings: [S('client_max_body_size', '10m', '1m', 0), S('autoindex', 'off', 'off', 1)],
+    settings: [S('client_max_body_size', '10m', '1m', 0), S('autoindex', 'off', 'off', 1)]
   });
   const h = summarizeAudit(base()).hosts[0];
   // upstream 4 kontrol x 2 = 8 -> gecen: resolve 1, keepalive 2, zone 0, kullanim 1 = 4
@@ -508,12 +508,12 @@ test('uyum orani: gecen kontrol / toplam kontrol; -T dusen sunucu %0; veri yoksa
   assert.equal(h.compliance, Math.round(((4 + 1 + 1) / 12) * 100));
   assert.deepEqual(
     h.complianceParts.find((p) => p.label === 'upstream zone'),
-    { label: 'upstream zone', ok: 0, total: 2, pct: 0 },
+    { label: 'upstream zone', ok: 0, total: 2, pct: 0 }
   );
   // kabul edilen deger: ayar uyumlu sayilir -> oran yukselir
   const h2 = summarizeAudit({
     ...base(),
-    allowed: [{ directive: 'client_max_body_size', value: '10m' }],
+    allowed: [{ directive: 'client_max_body_size', value: '10m' }]
   }).hosts[0];
   assert.equal(h2.compliance, Math.round(((4 + 1 + 2) / 12) * 100));
   assert.ok(h2.compliance > h.compliance);
@@ -528,9 +528,9 @@ test('uyum orani: gecen kontrol / toplam kontrol; -T dusen sunucu %0; veri yoksa
         ups_no_resolve: 0,
         ups_no_keepalive: 0,
         ups_no_zone: 0,
-        unused_upstreams: 0,
-      },
-    ],
+        unused_upstreams: 0
+      }
+    ]
   }).hosts[0];
   assert.equal(fail.compliance, 0);
   const empty = summarizeAudit({
@@ -538,7 +538,7 @@ test('uyum orani: gecen kontrol / toplam kontrol; -T dusen sunucu %0; veri yoksa
     servers: [],
     locations: [],
     upstreams: [],
-    settings: [],
+    settings: []
   }).hosts[0];
   assert.equal(empty.compliance, null, 'hicbir kontrol yoksa hukum yok');
   assert.equal(empty.complianceChecks, 0);

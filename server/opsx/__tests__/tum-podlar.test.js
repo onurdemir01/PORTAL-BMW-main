@@ -22,7 +22,7 @@ let izinli;
 beforeEach(() => {
   izinli = true;
   sahte('logx/v2/admin.cjs', {
-    getClusterTree: async () => ({ PROD: { ark: ['orocpprod1', 'orocpprod2'] } }),
+    getClusterTree: async () => ({ PROD: { ark: ['orocpprod1', 'orocpprod2'] } })
   });
   sahte('logx/v2/restrictions.cjs', { isAllowed: async () => izinli });
 });
@@ -32,11 +32,11 @@ test("TP1 tum pod'lar varsayilan olarak reddedilir", async () => {
   assert.equal(TUM_PODLAR, '*');
   await assert.rejects(
     coz('PROD', 'ark', [{ namespace: 'kart-batch-prod', application: '*' }], { username: 'u' }),
-    (e) => e.status === 400 && /yalnız pod işlemlerinde/.test(e.message),
+    (e) => e.status === 400 && /yalnız pod işlemlerinde/.test(e.message)
   );
   // normal uygulama etkilenmez
   const r = await coz('PROD', 'ark', [{ namespace: 'kart-prod', application: 'kart-ui' }], {
-    username: 'u',
+    username: 'u'
   });
   assert.equal(r.cleanPairs[0].application, 'kart-ui');
 });
@@ -47,11 +47,11 @@ test('TP2 izinle gecer; erisim kisitlamasi yine uygulanir', async () => {
     'ark',
     [{ namespace: 'kart-batch-prod', application: '*' }],
     { username: 'u' },
-    { tumPodlarIzinli: true },
+    { tumPodlarIzinli: true }
   );
   assert.deepEqual(
     r.cleanPairs.map((p) => p.namespace),
-    ['kart-batch-prod'],
+    ['kart-batch-prod']
   );
   assert.deepEqual(r.clusterNames, ['orocpprod1', 'orocpprod2']);
   izinli = false;
@@ -61,9 +61,9 @@ test('TP2 izinle gecer; erisim kisitlamasi yine uygulanir', async () => {
       'ark',
       [{ namespace: 'kart-batch-prod', application: '*' }],
       { username: 'u' },
-      { tumPodlarIzinli: true },
+      { tumPodlarIzinli: true }
     ),
-    (e) => e.status === 403,
+    (e) => e.status === 403
   );
 });
 
@@ -80,11 +80,12 @@ test('TP3 izin yalniz pod uclarinda; restart (run) ucu vermez', () => {
   // Dump ve pod silme pod hedeflerini ortak dogrulamadan alir (ocpPodHedefleri, 2026-11-24): izin orada.
   const ortak = /async function ocpPodHedefleri\([\s\S]*?\n\}/.exec(s)?.[0] || '';
   assert.match(ortak, IZIN, 'ocpPodHedefleri tum pod iznini vermiyor');
-  for (const yol of ['/api/opsx/dump/openshift', '/api/opsx/poddelete/openshift'])
+  for (const yol of ['/api/opsx/dump/openshift', '/api/opsx/poddelete/openshift']) {
     assert.match(
       ucBlok(yol),
       /await ocpPodHedefleri\(/,
-      `${yol} ortak pod dogrulamasindan gecmiyor`,
+      `${yol} ortak pod dogrulamasindan gecmiyor`
     );
+  }
   assert.doesNotMatch(ucBlok('/api/opsx/run'), /tumPodlarIzinli/);
 });

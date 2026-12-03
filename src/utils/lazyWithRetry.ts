@@ -39,7 +39,9 @@ function reloadedRecently(): boolean {
 
 /** Yeni surum geldi: sayfayi bir kez yenile. Yenilenemiyorsa false doner. */
 export function reloadForNewVersion(): boolean {
-  if (reloadedRecently()) return false;
+  if (reloadedRecently()) {
+    return false;
+  }
   try {
     sessionStorage.setItem(KEY, String(Date.now()));
   } catch {
@@ -60,13 +62,15 @@ type ReactLazyComponent = Parameters<typeof React.lazy>[0] extends () => Promise
  * o da olmazsa sayfayi yeniler (yeni surum). Yenileme yapildiysa bilesen hic cizilmez.
  */
 export function lazyWithRetry<T extends ReactLazyComponent>(
-  factory: () => Promise<{ default: T }>,
+  factory: () => Promise<{ default: T }>
 ) {
   return React.lazy<T>(async () => {
     try {
       return await factory();
     } catch (err) {
-      if (!isChunkLoadError(err)) throw err;
+      if (!isChunkLoadError(err)) {
+        throw err;
+      }
       // 1) anlik ag hatasi olabilir: kisa bekleyip bir kez daha dene
       await new Promise((r) => setTimeout(r, 400));
       try {

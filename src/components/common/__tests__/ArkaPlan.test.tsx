@@ -13,7 +13,7 @@ function Kur({
   onKapat,
   ust = vi.fn(),
   tus = vi.fn(),
-  kapatabilir,
+  kapatabilir
 }: {
   onKapat: () => void;
   ust?: () => void;

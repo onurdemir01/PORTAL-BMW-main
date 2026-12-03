@@ -23,8 +23,10 @@ const awx = http.createServer((req, res) => {
     res.writeHead(kod, { 'content-type': 'application/json' });
     res.end(JSON.stringify(g));
   };
-  if (u.pathname === '/api/v2/ping/') return json(200, { version: '24.6.1' });
-  if (u.pathname === '/api/v2/jobs/')
+  if (u.pathname === '/api/v2/ping/') {
+    return json(200, { version: '24.6.1' });
+  }
+  if (u.pathname === '/api/v2/jobs/') {
     return json(200, {
       results: [
         {
@@ -35,11 +37,12 @@ const awx = http.createServer((req, res) => {
           started: '2026-11-24T09:00:05Z',
           summary_fields: {
             created_by: { username: 'svc' },
-            job_template: { id: 41, name: 'Saglik' },
-          },
-        },
-      ],
+            job_template: { id: 41, name: 'Saglik' }
+          }
+        }
+      ]
     });
+  }
   json(401, { detail: 'Kimlik dogrulanamadi' });
 });
 
@@ -53,17 +56,25 @@ sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
     if (s.includes('FROM ansible_awx_servers')) {
-      if (DB.okumaHata) throw new Error('tablo kilitli');
-      if (DB.yenidenYuklemeHata && s.startsWith('SELECT * FROM ansible_awx_servers'))
+      if (DB.okumaHata) {
+        throw new Error('tablo kilitli');
+      }
+      if (DB.yenidenYuklemeHata && s.startsWith('SELECT * FROM ansible_awx_servers')) {
         throw new Error('yeniden yukleme okunamadi');
-      if (s.includes('WHERE server_no = $1'))
+      }
+      if (s.includes('WHERE server_no = $1')) {
         return { rows: satirlar.filter((r) => r.server_no === params[0]) };
-      if (s.includes('WHERE enabled = 1')) return { rows: satirlar.filter((r) => r.enabled) };
+      }
+      if (s.includes('WHERE enabled = 1')) {
+        return { rows: satirlar.filter((r) => r.enabled) };
+      }
       return { rows: satirlar.map((r) => ({ ...r })) };
     }
     if (s.startsWith('UPDATE ansible_awx_servers SET enabled')) {
       const r = satirlar.find((x) => x.server_no === params[1]);
-      if (r) r.enabled = params[0];
+      if (r) {
+        r.enabled = params[0];
+      }
       DB.yazim.push({ s, params });
       return { rows: [], rowCount: 1 };
     }
@@ -71,14 +82,16 @@ sahte('db/index.cjs', {
       DB.yazim.push({ s, params });
       return { rows: [], rowCount: 1 };
     }
-    if (/COUNT\(\*\) AS n/.test(s)) return { rows: [{ n: 1 }] };
+    if (/COUNT\(\*\) AS n/.test(s)) {
+      return { rows: [{ n: 1 }] };
+    }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 const denetim = [];
 sahte('audit/index.cjs', {
   auditPortal: (req, olay, ek) => denetim.push({ olay, detay: JSON.parse(ek.detail) }),
-  auditLogin: () => {},
+  auditLogin: () => {}
 });
 
 const uclar = {};
@@ -89,9 +102,11 @@ const app = new Proxy(
       k === 'use'
         ? () => {}
         : (yol, ...fn) => {
-            if (typeof yol === 'string') uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
-          },
-  },
+            if (typeof yol === 'string') {
+              uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
+            }
+          }
+  }
 );
 function cagir(uc, { params = {}, body = {} } = {}) {
   return new Promise((resolve, reject) => {
@@ -103,13 +118,13 @@ function cagir(uc, { params = {}, body = {} } = {}) {
       },
       json(g) {
         resolve({ status: this.kod, body: g });
-      },
+      }
     };
     Promise.resolve(
       uclar[uc](
         { params, body, query: {}, session: { user: { username: 'adm1', role: 'Admin' } } },
-        res,
-      ),
+        res
+      )
     ).catch(reject);
   });
 }
@@ -125,7 +140,7 @@ const tabanSatirlar = () => [
     token: 'tok-1',
     enabled: 1,
     last_status: 'ok',
-    last_checked_at: null,
+    last_checked_at: null
   },
   {
     server_no: 2,
@@ -133,10 +148,10 @@ const tabanSatirlar = () => [
     url,
     username: 'svc',
     password: sahteSir('yanlis'),
-    enabled: 1,
+    enabled: 1
   },
   { server_no: 3, name: 'AWX Eksik', url, enabled: 1 },
-  { server_no: 4, name: 'AWX Eski', url, token: 'tok-4', enabled: 0 },
+  { server_no: 4, name: 'AWX Eski', url, token: 'tok-4', enabled: 0 }
 ];
 before(async () => {
   await new Promise((r) => awx.listen(0, '127.0.0.1', r));
@@ -148,7 +163,9 @@ before(async () => {
   runner.initAnsibleRunner(app);
   require('../../smart/poller.cjs').stopPoller();
   require('../../oco/poller.cjs').stopPoller();
-  for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 50; i++) {
+    await new Promise((r) => setImmediate(r));
+  }
   console.log = log;
   bagimlilik = require('../awx-sunucu-bagimlilik.cjs');
 });
@@ -175,11 +192,11 @@ test('AS1 saglik: erisilebilir, kimlik dogrulanamayan, kimlik bilgisi eksik', as
   const [ana, maestro, eksik] = r.body.servers;
   assert.deepEqual(
     [ana.reachable, ana.authOk, ana.awxVersion, ana.connectionType],
-    [true, true, '24.6.1', 'token'],
+    [true, true, '24.6.1', 'token']
   );
   assert.deepEqual(
     [maestro.reachable, maestro.authOk, maestro.connectionType],
-    [false, false, 'user_pass'],
+    [false, false, 'user_pass']
   );
   assert.ok(maestro.error);
   assert.deepEqual([eksik.configured, eksik.error], [false, 'Kimlik bilgisi eksik.']);
@@ -189,7 +206,7 @@ test('AS1 saglik: erisilebilir, kimlik dogrulanamayan, kimlik bilgisi eksik', as
     .map((y) => [y.params[2], y.params[0]]);
   assert.deepEqual(durumlar.sort(), [
     [1, 'ok'],
-    [2, 'auth_failed'],
+    [2, 'auth_failed']
   ]);
   assert.ok(!JSON.stringify(r.body).includes('tok-1'), 'token istemciye gitti');
 });
@@ -199,7 +216,7 @@ test('AS2 sunucu listesi ve yonetim listesi', async () => {
   assert.deepEqual(s.body.servers, [
     { id: 1, name: 'AWX Ana', configured: true },
     { id: 2, name: 'Maestro AWX', configured: true },
-    { id: 3, name: 'AWX Eksik', configured: false },
+    { id: 3, name: 'AWX Eksik', configured: false }
   ]);
   const y = await cagir('get /api/ansible/awx-servers/yonetim');
   assert.deepEqual(
@@ -208,8 +225,8 @@ test('AS2 sunucu listesi ve yonetim listesi', async () => {
       [1, true, true],
       [2, true, true],
       [3, true, true],
-      [4, false, false],
-    ],
+      [4, false, false]
+    ]
   );
   assert.ok(!JSON.stringify(y.body).includes('tok-'), 'sir yonetim listesine sizdi');
   DB.okumaHata = true;
@@ -225,7 +242,7 @@ test('AS3 bagimlilik ozeti', async (t) => {
   assert.equal((await cagir(uc, { params: { no: '7' } })).status, 404);
   const ozet = t.mock.method(bagimlilik, 'bagimlilikOzeti', async () => ({
     kapatilabilir: true,
-    okunamayan: [],
+    okunamayan: []
   }));
   const r = await cagir(uc, { params: { no: '2' } });
   assert.deepEqual(r.body, { ok: true, ozet: { kapatilabilir: true, okunamayan: [] } });
@@ -248,7 +265,7 @@ test('AS4 durum degisikligi: korumalar, kapatma, etkinlestirme', async (t) => {
   const ozet = t.mock.method(bagimlilik, 'bagimlilikOzeti', async () => ({
     kapatilabilir: false,
     okunamayan: [],
-    bekleyen: [{ tur: 'oco', id: 3 }],
+    bekleyen: [{ tur: 'oco', id: 3 }]
   }));
   r = await cagir(uc, { params: { no: '2' }, body: { enabled: false } });
   assert.equal(r.status, 409);
@@ -265,11 +282,11 @@ test('AS4 durum degisikligi: korumalar, kapatma, etkinlestirme', async (t) => {
   assert.deepEqual(
     runner.getServers().map((x) => x.id),
     [1, 3],
-    'kapatilan sunucu bellekte kaldi',
+    'kapatilan sunucu bellekte kaldi'
   );
   assert.deepEqual(denetim.at(-1), {
     olay: 'awx_server_durum',
-    detay: { no: 2, name: 'Maestro AWX', enabled: false },
+    detay: { no: 2, name: 'Maestro AWX', enabled: false }
   });
 
   // Liste yeniden yuklenemese de kapatilan sunucu bellekten duser (yanit bunu soyler).
@@ -283,7 +300,7 @@ test('AS4 durum degisikligi: korumalar, kapatma, etkinlestirme', async (t) => {
   assert.match(r.body.message, /sunucu listesinin tamamı yenilenemedi/);
   assert.ok(
     !runner.getServers().some((x) => x.id === 2),
-    'yeniden yukleme olmadan kapatilan sunucu bellekte kaldi',
+    'yeniden yukleme olmadan kapatilan sunucu bellekte kaldi'
   );
   // Etkinlestirme yuklenemezse guvenli tarafta kalir: 503.
   r = await cagir(uc, { params: { no: '2' }, body: { enabled: true } });
@@ -292,7 +309,11 @@ test('AS4 durum degisikligi: korumalar, kapatma, etkinlestirme', async (t) => {
   DB.yenidenYuklemeHata = false;
 
   // Son etkin sunucu korunur.
-  for (const x of satirlar) if (x.server_no !== 1) x.enabled = 0;
+  for (const x of satirlar) {
+    if (x.server_no !== 1) {
+      x.enabled = 0;
+    }
+  }
   r = await cagir(uc, { params: { no: '1' }, body: { enabled: false } });
   assert.equal(r.status, 409);
   assert.match(r.body.message, /Son etkin AWX sunucusu devre dışı bırakılamaz/);
@@ -308,7 +329,7 @@ test('AS5 son isler: maestro sunucusu tercih edilir', async () => {
   satirlar = tabanSatirlar();
   await cagir('post /api/ansible/awx-servers/:no/durum', {
     params: { no: '2' },
-    body: { enabled: true },
+    body: { enabled: true }
   });
   const r = await cagir('get /api/ansible/awx/recent-jobs');
   assert.equal(r.status, 200, JSON.stringify(r.body));

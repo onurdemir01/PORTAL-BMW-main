@@ -23,19 +23,23 @@ const NOT_EN_COK = 1000;
 /** Talep bir OCO kesinti penceresine bagli mi? (pencere alanlari ya da gonderilen oco_number) */
 function ocoKapsamli(ticket) {
   const pl = ticket?.pendingLaunch || {};
-  if (pl.ocoWindowStartIso || pl.ocoWindowEndIso || pl.ocoRecordId) return true;
+  if (pl.ocoWindowStartIso || pl.ocoWindowEndIso || pl.ocoRecordId) {
+    return true;
+  }
   const ev = pl.extraVars || {};
   return String(ev.oco_number ?? '').trim() !== '';
 }
 
 /** Bu talep yeniden tetiklenebilir mi? { ok, message } */
 function uygunluk(ticket) {
-  if (!ticket) return { ok: false, status: 404, message: 'Talep bulunamadı.' };
+  if (!ticket) {
+    return { ok: false, status: 404, message: 'Talep bulunamadı.' };
+  }
   if (ticket.status !== 'TIMEOUT') {
     return {
       ok: false,
       status: 409,
-      message: `Yalnız zaman aşımına uğramış talep yeniden tetiklenebilir (durum: ${ticket.status}).`,
+      message: `Yalnız zaman aşımına uğramış talep yeniden tetiklenebilir (durum: ${ticket.status}).`
     };
   }
   const pl = ticket.pendingLaunch;
@@ -44,7 +48,7 @@ function uygunluk(ticket) {
       ok: false,
       status: 409,
       message:
-        'Talebin başlatma bilgisi kayıtlı değil; yeniden tetiklenemez. Kullanıcı yeni talep açmalı.',
+        'Talebin başlatma bilgisi kayıtlı değil; yeniden tetiklenemez. Kullanıcı yeni talep açmalı.'
     };
   }
   if (pl.launchOncesi) {
@@ -52,7 +56,7 @@ function uygunluk(ticket) {
       ok: false,
       status: 409,
       message:
-        'Bu talep türü (Crypto Hub node) yeniden tetiklenemez; kendi ekranından yeni talep açılmalı.',
+        'Bu talep türü (Crypto Hub node) yeniden tetiklenemez; kendi ekranından yeni talep açılmalı.'
     };
   }
   return { ok: true };
@@ -77,7 +81,7 @@ function smartKarari({ status, hata } = {}) {
       engel: true,
       stateName: null,
       statusCode: null,
-      message: `Smart kaydının durumu okunamadı (${hata}); reddedilmiş olabileceği için tetiklenmedi. Biraz sonra tekrar deneyin.`,
+      message: `Smart kaydının durumu okunamadı (${hata}); reddedilmiş olabileceği için tetiklenmedi. Biraz sonra tekrar deneyin.`
     };
   }
   const stateName = status?.stateName || null;
@@ -88,7 +92,7 @@ function smartKarari({ status, hata } = {}) {
       engel: true,
       stateName,
       statusCode,
-      message: 'Smart kaydı REDDEDİLMİŞ ya da İPTAL EDİLMİŞ; iş tetiklenmez.',
+      message: 'Smart kaydı REDDEDİLMİŞ ya da İPTAL EDİLMİŞ; iş tetiklenmez.'
     };
   }
   if (status?.completed || statusCode === '1000') {
@@ -97,7 +101,7 @@ function smartKarari({ status, hata } = {}) {
       engel: false,
       stateName,
       statusCode,
-      message: 'Smart kaydı sonradan onaylanmış.',
+      message: 'Smart kaydı sonradan onaylanmış.'
     };
   }
   if (!statusCode) {
@@ -106,7 +110,7 @@ function smartKarari({ status, hata } = {}) {
       engel: true,
       stateName,
       statusCode,
-      message: 'Smart durum kodu boş döndü; reddedilmiş olabileceği için tetiklenmedi.',
+      message: 'Smart durum kodu boş döndü; reddedilmiş olabileceği için tetiklenmedi.'
     };
   }
   if (statusCode === '50') {
@@ -115,7 +119,7 @@ function smartKarari({ status, hata } = {}) {
       engel: false,
       stateName,
       statusCode,
-      message: 'Smart onayı hâlâ yok; tetiklerseniz onay sizin gerekçenizle atlanır.',
+      message: 'Smart onayı hâlâ yok; tetiklerseniz onay sizin gerekçenizle atlanır.'
     };
   }
   return {
@@ -123,7 +127,7 @@ function smartKarari({ status, hata } = {}) {
     engel: false,
     stateName,
     statusCode,
-    message: `Smart belgelenmemiş bir durumda (kod ${statusCode}${stateName ? ', "' + stateName + '"' : ''}); onaylı değil. Tetiklerseniz onay sizin gerekçenizle atlanır.`,
+    message: `Smart belgelenmemiş bir durumda (kod ${statusCode}${stateName ? ', "' + stateName + '"' : ''}); onaylı değil. Tetiklerseniz onay sizin gerekçenizle atlanır.`
   };
 }
 
@@ -137,22 +141,26 @@ function istekDogrula(body, ticket) {
   if (not.length < NOT_EN_AZ) {
     return {
       ok: false,
-      message: `Gerekçe zorunlu (en az ${NOT_EN_AZ} karakter): neden onaysız / pencere dışı tetiklendiği denetimde kalır.`,
+      message: `Gerekçe zorunlu (en az ${NOT_EN_AZ} karakter): neden onaysız / pencere dışı tetiklendiği denetimde kalır.`
     };
   }
-  if (not.length > NOT_EN_COK)
+  if (not.length > NOT_EN_COK) {
     return { ok: false, message: `Gerekçe en fazla ${NOT_EN_COK} karakter olabilir.` };
-  if (!ocoKapsamli(ticket)) return { ok: true, mod: 'dogrudan', not, ocoNumber: '' };
+  }
+  if (!ocoKapsamli(ticket)) {
+    return { ok: true, mod: 'dogrudan', not, ocoNumber: '' };
+  }
   const mod = String(b.mode ?? '').trim();
   if (mod === 'oco') {
     const ocoNumber = String(b.ocoNumber ?? '').trim();
-    if (!/^\d{4,12}$/.test(ocoNumber))
+    if (!/^\d{4,12}$/.test(ocoNumber)) {
       return { ok: false, message: 'Geçerli bir OCO numarası girin (yalnız rakam).' };
+    }
     const eski = String(ticket?.pendingLaunch?.extraVars?.oco_number ?? '').trim();
     if (eski && eski === ocoNumber) {
       return {
         ok: false,
-        message: `OCO ${ocoNumber} talebin penceresi kapanmış kaydı; yeni bir OCO numarası girin ya da "pencere dışında çalıştır" seçin.`,
+        message: `OCO ${ocoNumber} talebin penceresi kapanmış kaydı; yeni bir OCO numarası girin ya da "pencere dışında çalıştır" seçin.`
       };
     }
     return { ok: true, mod, not, ocoNumber };
@@ -161,7 +169,7 @@ function istekDogrula(body, ticket) {
     if (b.outsideWindowConfirm !== true) {
       return {
         ok: false,
-        message: 'Pencere dışında çalıştırmak için ayrıca onay kutusunu işaretleyin.',
+        message: 'Pencere dışında çalıştırmak için ayrıca onay kutusunu işaretleyin.'
       };
     }
     return { ok: true, mod, not, ocoNumber: '' };
@@ -169,7 +177,7 @@ function istekDogrula(body, ticket) {
   return {
     ok: false,
     message:
-      'Bu talep bir OCO penceresine bağlı: yeni OCO numarası girin ya da "pencere dışında çalıştır" seçin.',
+      'Bu talep bir OCO penceresine bağlı: yeni OCO numarası girin ya da "pencere dışında çalıştır" seçin.'
   };
 }
 
@@ -179,28 +187,29 @@ function yeniOcoDegiskenleri(extraVars, ocoNumber, w) {
     ...(extraVars || {}),
     oco_number: ocoNumber,
     oco_window_start: w?.windowStartText || '',
-    oco_window_end: w?.windowEndText || '',
+    oco_window_end: w?.windowEndText || ''
   };
 }
 
 const MOD_METNI = {
   dogrudan: 'hemen çalıştırıldı',
   oco: 'yeni OCO ile',
-  pencereDisi: 'OCO penceresi DIŞINDA hemen çalıştırıldı',
+  pencereDisi: 'OCO penceresi DIŞINDA hemen çalıştırıldı'
 };
 
 /** Bilete yazilacak aciklama: kim, nasil, neden. */
 function sonucMetni({ admin, mod, ocoNumber, smartDurum, not, zamanlandi }) {
   const nasil = (() => {
-    if (mod === 'oco')
+    if (mod === 'oco') {
       return `yeni OCO ${ocoNumber} ile ${zamanlandi ? String(zamanlandi) + ' tarihine zamanlandı' : 'hemen çalıştırıldı'}`;
+    }
     return MOD_METNI[mod] || mod;
   })();
   const smart =
     smartDurum === 'onayli' ? 'Smart sonradan onaylamıştı' : 'Smart onayı admin tarafından atlandı';
   return `Zaman aşımından sonra admin ${admin} yeniden tetikledi: ${nasil}; ${smart}. Gerekçe: ${not}`.slice(
     0,
-    2000,
+    2000
   );
 }
 
@@ -211,5 +220,5 @@ module.exports = {
   istekDogrula,
   yeniOcoDegiskenleri,
   sonucMetni,
-  NOT_EN_AZ,
+  NOT_EN_AZ
 };

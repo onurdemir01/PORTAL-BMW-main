@@ -41,17 +41,17 @@ test('T1 tek-ucus: 3 esanli get -> fetch 1 kez', async () => {
       await bekle(10);
       return { ok: true, n, eksik: [] };
     },
-    log: quiet,
+    log: quiet
   });
   const r = await Promise.all([
     c.get({ group: '6203' }),
     c.get({ group: '6203' }),
-    c.get({ group: '6203' }),
+    c.get({ group: '6203' })
   ]);
   assert.equal(n, 1, 'esanli istekler ayri cekim yapti');
   assert.deepEqual(
     r.map((x) => x.value.n),
-    [1, 1, 1],
+    [1, 1, 1]
   );
   assert.equal((await c.get({ group: '6203' })).cache, 'hit');
   assert.equal(n, 1);
@@ -68,9 +68,11 @@ test('T2 SWR: bayat deger aninda doner, arka planda tek yenileme', async () => {
     log: quiet,
     fetch: async () => {
       n += 1;
-      if (n > 1) await new Promise((r) => (birak = r));
+      if (n > 1) {
+        await new Promise((r) => (birak = r));
+      }
       return { ok: true, n, eksik: [] };
-    },
+    }
   });
   await c.get({ group: 'g' });
   now.ileri(1001);
@@ -97,9 +99,11 @@ test('T3 arka plan hatasi onceki iyi degeri silmez', async () => {
     log: { warn: (m) => uyarilar.push(m) },
     fetch: async () => {
       n += 1;
-      if (n > 1) throw new Error('servis kapali');
+      if (n > 1) {
+        throw new Error('servis kapali');
+      }
       return { ok: true, n, eksik: [] };
-    },
+    }
   });
   await c.get({ group: 'g' });
   now.ileri(2000);
@@ -110,7 +114,7 @@ test('T3 arka plan hatasi onceki iyi degeri silmez', async () => {
   assert.equal(r.cache, 'stale');
   assert.ok(
     uyarilar.some((u) => /servis kapali/.test(u)),
-    'arka plan hatasi loglanmadi',
+    'arka plan hatasi loglanmadi'
   );
   // Bekleyen istek (refresh) hatayi gorur; deger yine korunur.
   await assert.rejects(c.get({ group: 'g', refresh: true }), /servis kapali/);
@@ -125,7 +129,7 @@ test('T4 refresh taze cekimi bekler; ucustaki cekim varsa onu paylasir', async (
       n += 1;
       await bekle(5);
       return { ok: true, n, eksik: [] };
-    },
+    }
   });
   await c.get({ group: 'g' });
   const r = await c.get({ group: 'g', refresh: true });
@@ -133,7 +137,7 @@ test('T4 refresh taze cekimi bekler; ucustaki cekim varsa onu paylasir', async (
   assert.equal(r.cache, 'miss');
   const [x, y] = await Promise.all([
     c.get({ group: 'g', refresh: true }),
-    c.get({ group: 'g', refresh: true }),
+    c.get({ group: 'g', refresh: true })
   ]);
   assert.equal(n, 3);
   assert.equal(x.value.n, y.value.n);
@@ -147,7 +151,7 @@ test('T5 enEskiMs asilinca bayat deger donmez, cekim beklenir', async () => {
     tazeMs: 1000,
     enEskiMs: 5000,
     log: quiet,
-    fetch: async () => ({ ok: true, n: ++n, eksik: [] }),
+    fetch: async () => ({ ok: true, n: ++n, eksik: [] })
   });
   await c.get({ group: 'g' });
   now.ileri(5001);
@@ -167,8 +171,8 @@ test('T5b eksik (bir rol dustu) sonuc tazeMs yerine kisa sure taze sayilir', asy
     fetch: async () => ({
       ok: true,
       n: ++n,
-      eksik: n === 1 ? [{ rol: 'acan', message: 'x' }] : [],
-    }),
+      eksik: n === 1 ? [{ rol: 'acan', message: 'x' }] : []
+    })
   });
   await c.get({ group: 'g' });
   now.ileri(30_000);
@@ -186,7 +190,7 @@ test('T5c isitma turu: istek yoksa ya da yapilandirilmamissa cekmez', async () =
   const c = createTakvimOnbellek({
     now,
     log: quiet,
-    fetch: async () => ({ ok: true, n: ++n, eksik: [] }),
+    fetch: async () => ({ ok: true, n: ++n, eksik: [] })
   });
   assert.equal(await c.isitTuru({ group: 'g' }), false, 'hic istek yokken isitti');
   await c.get({ group: 'g' });
@@ -203,7 +207,7 @@ test('T5c isitma turu: istek yoksa ya da yapilandirilmamissa cekmez', async () =
 const ORNEK = (id) => ({
   OcoWfInstanceId: id,
   Subject: 's' + id,
-  PlannedStartDate: `/Date(${1791309600000 + id * 1000}+0300)/`,
+  PlannedStartDate: `/Date(${1791309600000 + id * 1000}+0300)/`
 });
 function sayfaliServis(total, { bosIndeks = null, gecikme = 3, hataSkip = null } = {}) {
   const cagrilar = [];
@@ -215,16 +219,19 @@ function sayfaliServis(total, { bosIndeks = null, gecikme = 3, hataSkip = null }
     enCok = Math.max(enCok, aktif);
     await bekle(gecikme);
     aktif -= 1;
-    if (hataSkip === skip) throw new Error('sayfa hatasi');
+    if (hataSkip === skip) {
+      throw new Error('sayfa hatasi');
+    }
     const i = skip / search.PAGE_SIZE;
-    if (bosIndeks != null && i >= bosIndeks)
+    if (bosIndeks != null && i >= bosIndeks) {
       return { SearchChangeOrderWithOffsetResult: { TotalCount: total, Result: [] } };
+    }
     const adet = Math.max(0, Math.min(search.PAGE_SIZE, total - skip));
     return {
       SearchChangeOrderWithOffsetResult: {
         TotalCount: total,
-        Result: Array.from({ length: adet }, (_, k) => ORNEK(skip + k + 1)),
-      },
+        Result: Array.from({ length: adet }, (_, k) => ORNEK(skip + k + 1))
+      }
     };
   };
   fn.cagrilar = cagrilar;
@@ -237,14 +244,14 @@ test('T6 paralel sayfa: skip seti, esanlilik <= 3, sira korunur, bos sayfada dur
   const r = await search.tekSorgu(s1, { eszaman: 3 });
   assert.deepEqual(
     [...s1.cagrilar].sort((a, b) => a - b),
-    [0, 100, 200, 300, 400, 500],
+    [0, 100, 200, 300, 400, 500]
   );
   assert.ok(s1.enCok() <= 3, `esanlilik siniri asildi: ${s1.enCok()}`);
   assert.equal(r.fetched, 550);
   assert.equal(r.truncated, false);
   assert.deepEqual(
     r.rows.map((x) => x.oco),
-    Array.from({ length: 550 }, (_, i) => i + 1),
+    Array.from({ length: 550 }, (_, i) => i + 1)
   );
 
   // Ortada bos sayfa: sonrasi alinmaz (alinmissa yok sayilir), kirpma sayilmaz.
@@ -264,7 +271,7 @@ test('T6 paralel sayfa: skip seti, esanlilik <= 3, sira korunur, bos sayfada dur
   // Herhangi bir sayfa hatasi rolun hatasidir.
   await assert.rejects(
     search.tekSorgu(sayfaliServis(550, { hataSkip: 300 }), { eszaman: 3 }),
-    /sayfa hatasi/,
+    /sayfa hatasi/
   );
 
   // eszaman=1 eski sirali yol (ofset = ham kayit): ayni sonuc.
@@ -274,7 +281,7 @@ test('T6 paralel sayfa: skip seti, esanlilik <= 3, sira korunur, bos sayfada dur
   assert.equal(s4.enCok(), 1);
   assert.deepEqual(
     r4.rows.map((x) => x.oco),
-    r.rows.map((x) => x.oco),
+    r.rows.map((x) => x.oco)
   );
 });
 
@@ -283,8 +290,8 @@ test('T6b paralel cekimde kayan kayit rol icinde bir kez', async () => {
     SearchChangeOrderWithOffsetResult: {
       TotalCount: 200,
       // Ikinci sayfanin ilk kaydi birinci sayfanin sonuncusuyla ayni (kayma).
-      Result: Array.from({ length: 100 }, (_, k) => ORNEK(skip === 0 ? k + 1 : k + 100)),
-    },
+      Result: Array.from({ length: 100 }, (_, k) => ORNEK(skip === 0 ? k + 1 : k + 100))
+    }
   });
   const r = await search.tekSorgu(cek, { eszaman: 3 });
   assert.equal(r.fetched, 199);
@@ -301,7 +308,7 @@ test('T7 kalici dispatcher: ayni anahtar ayni nesne; proxy ya da CA degisince es
       close() {
         this.kapandi = true;
         return Promise.resolve();
-      },
+      }
     };
     kurulan.push(d);
     return d;
@@ -328,8 +335,11 @@ test('T7 kalici dispatcher: ayni anahtar ayni nesne; proxy ya da CA degisince es
     assert.equal(c.kapandi, true);
     assert.equal(kurulan.length, 3);
   } finally {
-    if (eskiProxy == null) delete process.env.OCO_PROXY_URL;
-    else process.env.OCO_PROXY_URL = eskiProxy;
+    if (eskiProxy == null) {
+      delete process.env.OCO_PROXY_URL;
+    } else {
+      process.env.OCO_PROXY_URL = eskiProxy;
+    }
     search._resetDispatcher();
   }
 });
@@ -337,7 +347,7 @@ test('T7 kalici dispatcher: ayni anahtar ayni nesne; proxy ya da CA degisince es
 test('T7b sayfa sonunda dispatcher KAPATILMAZ (kaynak bekcisi)', () => {
   const src = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'search.cjs'),
-    'utf8',
+    'utf8'
   );
   const govde = src.slice(src.indexOf('async function httpPage('));
   assert.ok(govde.includes('getDispatcher(url)'), 'httpPage kalici dispatcher kullanmiyor');
@@ -355,7 +365,7 @@ test('T8 uc: Server-Timing + stale bayragi; ikinci istek onbellekten', async () 
     a: require.cache[authYol],
     v: require.cache[visYol],
     i: require.cache[idxYol],
-    s: require.cache[srcYol],
+    s: require.cache[srcYol]
   };
   const sahte = (yol, exports) => ({ id: yol, filename: yol, loaded: true, exports });
   let n = 0;
@@ -365,7 +375,7 @@ test('T8 uc: Server-Timing + stale bayragi; ikinci istek onbellekten', async () 
     searchChangeOrders: async () => {
       n += 1;
       return { rows: [{ oco: 1 }], total: 1, fetched: 1, truncated: false, kaynak: {}, eksik: [] };
-    },
+    }
   });
   delete require.cache[idxYol];
   const express = require('express');
@@ -402,10 +412,13 @@ test('T8 uc: Server-Timing + stale bayragi; ikinci istek onbellekten', async () 
       [authYol, eski.a],
       [visYol, eski.v],
       [idxYol, eski.i],
-      [srcYol, eski.s],
+      [srcYol, eski.s]
     ]) {
-      if (v) require.cache[k] = v;
-      else delete require.cache[k];
+      if (v) {
+        require.cache[k] = v;
+      } else {
+        delete require.cache[k];
+      }
     }
   }
 });

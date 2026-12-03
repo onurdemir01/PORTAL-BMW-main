@@ -39,20 +39,26 @@ function createClient() {
     url,
     tlsOptions: isLdaps ? buildTlsOpts() : undefined,
     connectTimeout: 8000,
-    timeout: 8000,
+    timeout: 8000
   });
 }
 
 // Thumbnail fotografini data URL'e cevir (ldapts binary'yi Buffer dondurur)
 function normalizePhotoToDataUrl(photo) {
-  if (!photo) return null;
+  if (!photo) {
+    return null;
+  }
   try {
     let buf;
-    if (Buffer.isBuffer(photo)) buf = photo;
-    else if (typeof photo === 'string') buf = Buffer.from(photo, 'base64');
-    else if (Array.isArray(photo))
+    if (Buffer.isBuffer(photo)) {
+      buf = photo;
+    } else if (typeof photo === 'string') {
+      buf = Buffer.from(photo, 'base64');
+    } else if (Array.isArray(photo)) {
       buf = Buffer.isBuffer(photo[0]) ? photo[0] : Buffer.from(photo[0], 'base64');
-    else buf = Buffer.from(photo);
+    } else {
+      buf = Buffer.from(photo);
+    }
     if (buf && buf.length > 0) {
       return `data:image/jpeg;base64,${buf.toString('base64')}`;
     }
@@ -68,8 +74,12 @@ function determineRole(memberOf) {
     .trim();
   const userGroup = (process.env.LDAP_USER_GROUP || '').toLowerCase().trim();
   const groups = (() => {
-    if (Array.isArray(memberOf)) return memberOf;
-    if (memberOf) return [memberOf];
+    if (Array.isArray(memberOf)) {
+      return memberOf;
+    }
+    if (memberOf) {
+      return [memberOf];
+    }
     return [];
   })().map((g) => String(g).toLowerCase());
 
@@ -77,8 +87,9 @@ function determineRole(memberOf) {
   // (or. "cn=admin") baska bir grubun DN'inin ALT DIZISI oldugunda yanlislikla Admin veriyordu
   // (ayricalik yukseltme riski). g.endsWith(',' + adminGroup) DN hiyerarsisinde "ayni RDN zinciri"
   // anlamina gelir, rastgele substring eslesmesi degil.
-  if (adminGroup && groups.some((g) => g === adminGroup || g.endsWith(',' + adminGroup)))
+  if (adminGroup && groups.some((g) => g === adminGroup || g.endsWith(',' + adminGroup))) {
     return 'Admin';
+  }
   // LDAP_USER_GROUP TANIMLIYSA bu bir beyaz liste gibi davranir: yalniz o gruba
   // uye olanlar 'User' alir, digerleri reddedilir (kurumun ozellikle kisitlamak
   // istedigi durum icin). TANIMLI DEGILSE (varsayilan/mevcut uretim durumu),
@@ -113,7 +124,7 @@ const USER_ATTRS = [
   // ortaminda ayni gercek e-posta ile ayni format (sAMAccountName@sirket-domaini).
   // Bos oldugunda Teams @mention lookup'i (runner.cjs withRequesterVars) sabit bir
   // varsayilan kullaniciya duser - bu SESSIZCE yanlis kisiyi etiketletir.
-  'userPrincipalName',
+  'userPrincipalName'
 ];
 
 // ── Giris hatalari (Faz C, 2026-10-02) ─────────────────────────────────────────
@@ -139,23 +150,23 @@ const AD_KODLARI = {
   '52e': ['kimlik', KIMLIK_MESAJI],
   775: [
     'kilitli',
-    'Hesabınız kilitli (çok fazla hatalı deneme). Kilidin açılmasını bekleyin ya da BT destekle iletişime geçin.',
+    'Hesabınız kilitli (çok fazla hatalı deneme). Kilidin açılmasını bekleyin ya da BT destekle iletişime geçin.'
   ],
   533: ['devre_disi', 'Hesabınız devre dışı. BT destekle iletişime geçin.'],
   701: ['hesap_suresi', 'Hesabınızın süresi dolmuş. BT destekle iletişime geçin.'],
   532: [
     'sifre_suresi',
-    'Şifrenizin süresi dolmuş. Kurumsal şifre ekranından yenileyip tekrar deneyin.',
+    'Şifrenizin süresi dolmuş. Kurumsal şifre ekranından yenileyip tekrar deneyin.'
   ],
   773: [
     'sifre_degismeli',
-    'Şifrenizi değiştirmeniz gerekiyor. Kurumsal şifre ekranından değiştirip tekrar deneyin.',
+    'Şifrenizi değiştirmeniz gerekiyor. Kurumsal şifre ekranından değiştirip tekrar deneyin.'
   ],
   530: ['saat_kisiti', 'Hesabınızın şu saatte oturum açma izni yok.'],
   531: [
     'istasyon_kisiti',
-    'Hesabınızın bu sunucudan oturum açma izni yok. BT destekle iletişime geçin.',
-  ],
+    'Hesabınızın bu sunucudan oturum açma izni yok. BT destekle iletişime geçin.'
+  ]
 };
 
 function adHatasi(err) {
@@ -171,7 +182,7 @@ const AG_KODLARI = new Set([
   'ENOTFOUND',
   'ECONNRESET',
   'EHOSTUNREACH',
-  'ENETUNREACH',
+  'ENETUNREACH'
 ]);
 function agHatasiMi(err) {
   const msg = String(err?.message || '').toLowerCase();
@@ -184,7 +195,9 @@ function agHatasiMi(err) {
 }
 
 async function authenticateLdap(username, password, lookup) {
-  if (!isConfigured()) throw new Error('LDAP yapılandırılmamış');
+  if (!isConfigured()) {
+    throw new Error('LDAP yapılandırılmamış');
+  }
 
   const baseDn = process.env.LDAP_BASE_DN;
   const bindDn = process.env.LDAP_BIND_DN;
@@ -207,7 +220,7 @@ async function authenticateLdap(username, password, lookup) {
       // `lookup`: login-input.cjs'nin karari (or. UPN girildiyse userPrincipalName).
       filter: `(${lookup?.attr || searchAttr}=${escapeFilter(lookup?.value || username)})`,
       scope: 'sub',
-      attributes: USER_ATTRS,
+      attributes: USER_ATTRS
     });
     userEntry = searchEntries[0];
   } catch (err) {
@@ -216,7 +229,9 @@ async function authenticateLdap(username, password, lookup) {
   }
   await svcClient.unbind().catch(() => {});
 
-  if (!userEntry?.dn) throw new Error('ldap_user_not_found');
+  if (!userEntry?.dn) {
+    throw new Error('ldap_user_not_found');
+  }
 
   // ── Adim 3: Kullanici bind (sifre dogrulama) ────────────────────────────────
   const userClient = createClient();
@@ -225,7 +240,9 @@ async function authenticateLdap(username, password, lookup) {
   } catch (err) {
     await userClient.unbind().catch(() => {});
     // Baglanti koptuysa bu bir KIMLIK hatasi degildir (sayaca yazilmamali).
-    if (agHatasiMi(err)) throw err;
+    if (agHatasiMi(err)) {
+      throw err;
+    }
     throw adHatasi(err);
   }
   await userClient.unbind().catch(() => {});
@@ -236,7 +253,7 @@ async function authenticateLdap(username, password, lookup) {
     throw new GirisHatasi(
       'grup',
       'Hesabınız doğrulandı ama portal erişim grubunda değilsiniz. Erişim için yöneticinize başvurun.',
-      403,
+      403
     );
   }
 
@@ -245,12 +262,12 @@ async function authenticateLdap(username, password, lookup) {
 
   if (!rawPhoto) {
     console.log(
-      `[LDAP] ${username} icin fotograf alani bulunamadi. Mevcut alanlar: ${Object.keys(userEntry).join(', ')}`,
+      `[LDAP] ${username} icin fotograf alani bulunamadi. Mevcut alanlar: ${Object.keys(userEntry).join(', ')}`
     );
   } else {
     const len = Buffer.isBuffer(rawPhoto) ? rawPhoto.length : String(rawPhoto).length;
     console.log(
-      `[LDAP] ${username} fotograf: boyut=${len}b, avatarUrl=${avatarUrl ? 'ok' : 'null'}`,
+      `[LDAP] ${username} fotograf: boyut=${len}b, avatarUrl=${avatarUrl ? 'ok' : 'null'}`
     );
   }
 
@@ -261,7 +278,7 @@ async function authenticateLdap(username, password, lookup) {
     // ki gercekten fetch edilip edilmedigi (fallback tetiklenmis mi) DOGRULANABILSIN.
     console.warn(
       `[LDAP] ${username} icin ne "mail" ne "userPrincipalName" dolu - ` +
-        `requester_email varsayilana (DEFAULT_REQUESTER) dusecek.`,
+        `requester_email varsayilana (DEFAULT_REQUESTER) dusecek.`
     );
   }
 
@@ -277,15 +294,19 @@ async function authenticateLdap(username, password, lookup) {
   // sorusuna yol acmasin.
   const MAX_GROUPS = 200;
   const rawGroups = (() => {
-    if (Array.isArray(userEntry.memberOf)) return userEntry.memberOf;
-    if (userEntry.memberOf) return [userEntry.memberOf];
+    if (Array.isArray(userEntry.memberOf)) {
+      return userEntry.memberOf;
+    }
+    if (userEntry.memberOf) {
+      return [userEntry.memberOf];
+    }
     return [];
   })();
   const allGroups = [...new Set(rawGroups.map((g) => String(g || '').trim()).filter(Boolean))];
   if (allGroups.length > MAX_GROUPS) {
     console.warn(
       `[LDAP] ${username} icin ${allGroups.length} grup bulundu, ilk ${MAX_GROUPS} tanesi oturuma yazildi — ` +
-        `grup bazli yetkilendirme eksik calisabilir.`,
+        `grup bazli yetkilendirme eksik calisabilir.`
     );
   }
   const groups = allGroups.slice(0, MAX_GROUPS);
@@ -303,19 +324,21 @@ async function authenticateLdap(username, password, lookup) {
     mail,
     // G-05: fallback to physicalDeliveryOfficeName or ou if department is a raw code
     department: String(
-      userEntry.department || userEntry.physicalDeliveryOfficeName || userEntry.ou || '',
+      userEntry.department || userEntry.physicalDeliveryOfficeName || userEntry.ou || ''
     ),
     title: String(userEntry.title || ''),
     role,
     authSource: 'ldap',
     avatarUrl,
-    photoUrl: avatarUrl, // backward compat
+    photoUrl: avatarUrl // backward compat
   };
 }
 
 // Email adresinden LDAP kullanici profili cek (nobet enrichment icin)
 async function findLdapUserByEmail(email) {
-  if (!email || !isConfigured()) return null;
+  if (!email || !isConfigured()) {
+    return null;
+  }
 
   const baseDn = process.env.LDAP_BASE_DN;
   const bindDn = process.env.LDAP_BIND_DN;
@@ -327,10 +350,12 @@ async function findLdapUserByEmail(email) {
     const { searchEntries } = await client.search(baseDn, {
       filter: `(mail=${escapeFilter(email)})`,
       scope: 'sub',
-      attributes: USER_ATTRS,
+      attributes: USER_ATTRS
     });
     const user = searchEntries[0];
-    if (!user) return null;
+    if (!user) {
+      return null;
+    }
 
     const rawPhoto = user.thumbnailPhoto || user.jpegPhoto || null;
     const avatarUrl = normalizePhotoToDataUrl(rawPhoto);
@@ -345,7 +370,7 @@ async function findLdapUserByEmail(email) {
         String(user.department || user.physicalDeliveryOfficeName || user.ou || '') || null,
       title: String(user.title || '') || null,
       phone: String(user.telephoneNumber || user.mobile || '') || null,
-      avatarUrl,
+      avatarUrl
     };
   } catch (err) {
     console.warn('[LDAP] findLdapUserByEmail hatasi:', err.message);
@@ -386,7 +411,9 @@ const _aramaOnbellek = new Map();
 
 async function searchLdapUsers(query, limit = 25) {
   const q = String(query || '').trim();
-  if (q.length < 3 || !isConfigured()) return [];
+  if (q.length < 3 || !isConfigured()) {
+    return [];
+  }
 
   const baseDn = process.env.LDAP_BASE_DN;
   const bindDn = process.env.LDAP_BIND_DN;
@@ -395,7 +422,9 @@ async function searchLdapUsers(query, limit = 25) {
   const e = escapeFilter(q);
   const anahtar = `${q.toLowerCase()}|${tavan}`;
   const onbellekte = _aramaOnbellek.get(anahtar);
-  if (onbellekte && Date.now() - onbellekte.at < ARAMA_ONBELLEK_MS) return onbellekte.users;
+  if (onbellekte && Date.now() - onbellekte.at < ARAMA_ONBELLEK_MS) {
+    return onbellekte.users;
+  }
 
   // HIZ (kullanici, 2026-10-14: "sorgu biraz gec calisiyor"): eski filtre `displayName=*q*`
   // (ICEREN) idi - AD bu aramada dizini kullanamaz, base DN altindaki TUM hesaplari tarar.
@@ -429,9 +458,9 @@ async function searchLdapUsers(query, limit = 25) {
             'mail',
             'userPrincipalName',
             'department',
-            'title',
+            'title'
           ],
-          sizeLimit: tavan,
+          sizeLimit: tavan
         })
       ).searchEntries || [];
     let searchEntries = [];
@@ -440,20 +469,23 @@ async function searchLdapUsers(query, limit = 25) {
     } catch (err) {
       console.warn('[LDAP] ANR aramasi dustu, genis aramaya geciliyor:', err.message);
     }
-    if (!searchEntries.length) searchEntries = await ara(genis);
+    if (!searchEntries.length) {
+      searchEntries = await ara(genis);
+    }
     const users = (searchEntries || [])
       .map((u) => ({
         username: normalizeUsername(u.sAMAccountName),
         displayName: String(u.displayName || u.cn || ''),
         mail: String(u.mail || u.userPrincipalName || ''),
         department: String(u.department || '') || null,
-        title: String(u.title || '') || null,
+        title: String(u.title || '') || null
       }))
       .filter((u) => u.username)
       .slice(0, tavan);
     // Yalniz BASARILI arama onbellege girer (hata onbelleklenmez; bir sonraki tus yeniden dener).
-    if (_aramaOnbellek.size >= ARAMA_ONBELLEK_TAVAN)
+    if (_aramaOnbellek.size >= ARAMA_ONBELLEK_TAVAN) {
       _aramaOnbellek.delete(_aramaOnbellek.keys().next().value);
+    }
     _aramaOnbellek.set(anahtar, { at: Date.now(), users });
     return users;
   } catch (err) {
@@ -480,7 +512,9 @@ const _grupOnbellek = new Map();
 
 async function searchLdapGroups(query, limit = 25) {
   const q = String(query || '').trim();
-  if (q.length < 3 || !isConfigured()) return [];
+  if (q.length < 3 || !isConfigured()) {
+    return [];
+  }
 
   const baseDn = process.env.LDAP_BASE_DN;
   const bindDn = process.env.LDAP_BIND_DN;
@@ -489,7 +523,9 @@ async function searchLdapGroups(query, limit = 25) {
   const e = escapeFilter(q);
   const anahtar = `${q.toLowerCase()}|${tavan}`;
   const onbellekte = _grupOnbellek.get(anahtar);
-  if (onbellekte && Date.now() - onbellekte.at < ARAMA_ONBELLEK_MS) return onbellekte.groups;
+  if (onbellekte && Date.now() - onbellekte.at < ARAMA_ONBELLEK_MS) {
+    return onbellekte.groups;
+  }
 
   const hizli = `(&(objectClass=group)(|(cn=${e}*)(sAMAccountName=${e}*)))`;
   const genis = `(&(objectClass=group)(|(cn=*${e}*)(description=*${e}*)))`;
@@ -503,27 +539,34 @@ async function searchLdapGroups(query, limit = 25) {
           filter,
           scope: 'sub',
           attributes: ['cn', 'description', 'sAMAccountName'],
-          sizeLimit: tavan,
+          sizeLimit: tavan
         })
       ).searchEntries || [];
     let girdiler = await ara(hizli);
-    if (!girdiler.length) girdiler = await ara(genis);
+    if (!girdiler.length) {
+      girdiler = await ara(genis);
+    }
     const tekil = new Set();
     const groups = [];
     for (const g of girdiler) {
       const dn = String(g.dn || '').trim();
-      if (!dn || tekil.has(dn.toLowerCase())) continue;
+      if (!dn || tekil.has(dn.toLowerCase())) {
+        continue;
+      }
       tekil.add(dn.toLowerCase());
       const desc = Array.isArray(g.description) ? g.description[0] : g.description;
       groups.push({
         dn,
         cn: String(g.cn || g.sAMAccountName || '') || dn,
-        description: String(desc || '') || null,
+        description: String(desc || '') || null
       });
-      if (groups.length >= tavan) break;
+      if (groups.length >= tavan) {
+        break;
+      }
     }
-    if (_grupOnbellek.size >= ARAMA_ONBELLEK_TAVAN)
+    if (_grupOnbellek.size >= ARAMA_ONBELLEK_TAVAN) {
       _grupOnbellek.delete(_grupOnbellek.keys().next().value);
+    }
     _grupOnbellek.set(anahtar, { at: Date.now(), groups });
     return groups;
   } catch (err) {
@@ -536,7 +579,9 @@ async function searchLdapGroups(query, limit = 25) {
 
 async function findLdapUserByUsername(username) {
   const uname = String(username || '').trim();
-  if (!uname || !isConfigured()) return null;
+  if (!uname || !isConfigured()) {
+    return null;
+  }
 
   const baseDn = process.env.LDAP_BASE_DN;
   const bindDn = process.env.LDAP_BIND_DN;
@@ -548,10 +593,12 @@ async function findLdapUserByUsername(username) {
     const { searchEntries } = await client.search(baseDn, {
       filter: `(sAMAccountName=${escapeFilter(uname)})`,
       scope: 'sub',
-      attributes: USER_ATTRS,
+      attributes: USER_ATTRS
     });
     const user = searchEntries[0];
-    if (!user) return null;
+    if (!user) {
+      return null;
+    }
 
     return {
       // LOGIN YOLUYLA AYNI BICIM: authenticateLdap `normalizeUsername` donuyordu, burasi
@@ -568,12 +615,16 @@ async function findLdapUserByUsername(username) {
       // "goremez" diyordu — yani yetki sorununu tesbit etmek icin kullanilan arac, tam
       // da o durumda YANLIS cevap veriyordu. authenticateLdap ile ayni bicim.
       groups: (() => {
-        if (Array.isArray(user.memberOf)) return user.memberOf;
-        if (user.memberOf) return [user.memberOf];
+        if (Array.isArray(user.memberOf)) {
+          return user.memberOf;
+        }
+        if (user.memberOf) {
+          return [user.memberOf];
+        }
         return [];
       })()
         .map((g) => String(g || '').trim())
-        .filter(Boolean),
+        .filter(Boolean)
     };
   } catch (err) {
     console.warn('[LDAP] findLdapUserByUsername hatasi:', err.message);
@@ -606,7 +657,9 @@ async function authenticate(username, password, lookup) {
     } catch (ldapErr) {
       const msg = ldapErr.message || '';
       console.warn('[LDAP] Auth hatasi:', ldapErr.code || '', msg);
-      if (ldapErr instanceof GirisHatasi) throw ldapErr;
+      if (ldapErr instanceof GirisHatasi) {
+        throw ldapErr;
+      }
 
       const isNetworkErr = agHatasiMi(ldapErr);
       const isNotFound = msg === 'ldap_user_not_found';
@@ -620,14 +673,16 @@ async function authenticate(username, password, lookup) {
       // deneme yolu acabiliyordu (kurumsal AI kod incelemesi, review.md #14). Artik SADECE
       // gercek ag erisilemezligi (isNetworkErr) yerel hesaba dusuyor; kullanici-yok sinyali
       // KESIN kabul edilip dogrudan reddedilir.
-      if (isNotFound) throw new GirisHatasi('kimlik', KIMLIK_MESAJI);
+      if (isNotFound) {
+        throw new GirisHatasi('kimlik', KIMLIK_MESAJI);
+      }
       if (!isNetworkErr) {
         // Ne kimlik ne ag: dizin tarafinda beklenmeyen hata (arama limiti, sema...).
         // Kullaniciya "sifren yanlis" DEMEK yanlis olurdu; deneme sayacina da yazilmaz.
         throw new GirisHatasi(
           'dizin_hatasi',
           'Giriş şu an doğrulanamadı (dizin hatası). Birkaç dakika sonra tekrar deneyin.',
-          503,
+          503
         );
       }
 
@@ -639,7 +694,7 @@ async function authenticate(username, password, lookup) {
         throw new GirisHatasi(
           'ldap_erisilemez',
           'Kimlik doğrulama sunucusuna şu an ulaşılamıyor. Birkaç dakika sonra tekrar deneyin.',
-          503,
+          503
         );
       }
     }
@@ -682,7 +737,7 @@ function authenticateLocal(username, password) {
       console.warn(
         `[Auth] "${username}" yerel hesabinin sifresi kullanici adiyla ayni ` +
           `(${username}:${username}) - giris ENGELLENDI. LOCAL_${adminMi ? 'ADMIN' : 'USER'}_PASS ` +
-          `degerini guclu bir sifreyle degistirin (ya da bilerek acmak icin ALLOW_WEAK_LOCAL_PASS=true).`,
+          `degerini guclu bir sifreyle degistirin (ya da bilerek acmak icin ALLOW_WEAK_LOCAL_PASS=true).`
       );
       throw new Error('Kullanıcı adı veya şifre hatalı');
     }
@@ -697,7 +752,7 @@ function authenticateLocal(username, password) {
       role: 'Admin',
       authSource: 'local',
       avatarUrl: null,
-      photoUrl: null,
+      photoUrl: null
     };
   }
   if (userMi && localUserPass && password === localUserPass) {
@@ -709,7 +764,7 @@ function authenticateLocal(username, password) {
       role: 'User',
       authSource: 'local',
       avatarUrl: null,
-      photoUrl: null,
+      photoUrl: null
     };
   }
   throw new Error('Kullanıcı adı veya şifre hatalı');
@@ -727,5 +782,5 @@ module.exports = {
   // gercek LDAP baglantisi kurmadan authenticate()'in fallback mantigini dogrulamak icin.
   authenticateLdap,
   GirisHatasi,
-  adHatasi,
+  adHatasi
 };

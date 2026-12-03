@@ -13,15 +13,21 @@ function ortam(env, fn) {
   const eski = {};
   for (const k of Object.keys(env)) {
     eski[k] = process.env[k];
-    if (env[k] === undefined) delete process.env[k];
-    else process.env[k] = env[k];
+    if (env[k] === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = env[k];
+    }
   }
   try {
     return fn();
   } finally {
     for (const k of Object.keys(env)) {
-      if (eski[k] === undefined) delete process.env[k];
-      else process.env[k] = eski[k];
+      if (eski[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = eski[k];
+      }
     }
   }
 }
@@ -38,28 +44,28 @@ const IYI = [
     'noktali buyuk I (Turkce klavye)',
     '\u0130sci',
     'isci',
-    { attr: 'sAMAccountName', value: 'isci' },
+    { attr: 'sAMAccountName', value: 'isci' }
   ],
   [
     'noktasiz kucuk i',
     'gokce.\u0131scen',
     'gokce.iscen',
-    { attr: 'sAMAccountName', value: 'gokce.iscen' },
+    { attr: 'sAMAccountName', value: 'gokce.iscen' }
   ],
   [
     'eski toLowerCase ciktisi (i + U+0307)',
     'i\u0307sci',
     'isci',
-    { attr: 'sAMAccountName', value: 'isci' },
+    { attr: 'sAMAccountName', value: 'isci' }
   ],
   ['NFD bicimi', 'jose\u0301', 'jos\u00e9', { attr: 'sAMAccountName', value: 'jos\u00e9' }],
   [
     'bastaki BOM (yapistirma) kirpilir',
     '\ufeffayse',
     'ayse',
-    { attr: 'sAMAccountName', value: 'ayse' },
+    { attr: 'sAMAccountName', value: 'ayse' }
   ],
-  ['tire ve alt cizgi', 'a_b-c.d', 'a_b-c.d', { attr: 'sAMAccountName', value: 'a_b-c.d' }],
+  ['tire ve alt cizgi', 'a_b-c.d', 'a_b-c.d', { attr: 'sAMAccountName', value: 'a_b-c.d' }]
 ];
 
 for (const [ad, girdi, username, lookup] of IYI) {
@@ -90,7 +96,7 @@ const KOTU = [
   ['LDAP filtre karakteri *', 'ay*se', 'gecersiz'],
   ['virgul', 'ayse,ou=x', 'gecersiz'],
   ['esittir', 'cn=ayse', 'gecersiz'],
-  ['cok uzun', 'a'.repeat(257), 'uzun'],
+  ['cok uzun', 'a'.repeat(257), 'uzun']
 ];
 
 for (const [ad, girdi, code] of KOTU) {
@@ -110,7 +116,7 @@ test('GG izinli alan adlari: liste verilmisse disindaki NetBIOS reddedilir, icin
     assert.equal(r.code, 'alan_adi');
   });
   ortam({ AUTH_ALLOWED_DOMAINS: undefined }, () =>
-    assert.equal(normalizeLoginInput('BASKA\\a').ok, true),
+    assert.equal(normalizeLoginInput('BASKA\\a').ok, true)
   );
 });
 

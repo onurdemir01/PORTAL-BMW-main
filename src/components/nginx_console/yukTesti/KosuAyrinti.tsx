@@ -44,7 +44,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   StopCircleIcon,
-  TrashIcon,
+  TrashIcon
 } from '@heroicons/react/24/outline';
 import {
   nginxLoadtestApi,
@@ -58,7 +58,7 @@ import {
   type NlKosuAyrinti,
   type NlMotor,
   type NlNic,
-  type NlProtokol,
+  type NlProtokol
 } from '@/api/nginxLoadtestApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
@@ -73,7 +73,7 @@ import {
   TBL_BTN,
   TH_STIL,
   TON,
-  smBtn,
+  smBtn
 } from '@/components/server_hub/retirementStil';
 import { Cip, Hap, OzetHucre, UyariKutusu } from '@/components/server_hub/RetirementUi';
 import { sureMetni } from '@/components/server_hub/retirementCikti';
@@ -85,7 +85,7 @@ import {
   OzetTablosu,
   nedenGruplari,
   ozetSec,
-  reloadOzetMetni,
+  reloadOzetMetni
 } from './SonucOzeti';
 import KosuCiktisi from './KosuCiktisi';
 import EtiketDuzenle from './EtiketDuzenle';
@@ -98,7 +98,7 @@ import {
   SunucuAyarUyarilari,
   Tanim,
   TurMotorCipleri,
-  islemEtiketi,
+  islemEtiketi
 } from './YukUi';
 import {
   AE_ETIKETI,
@@ -156,14 +156,14 @@ import {
   enYuksekTestTrafigi,
   nicSecimMetni,
   kosuSahibiMi,
-  sunucuAyariSatiri,
+  sunucuAyariSatiri
 } from './yukTestiOrtak';
 
 type Sekme = 'sonuc' | 'onkontrol' | 'cikti';
 const SEKME_ADI: Record<Sekme, string> = {
   sonuc: 'Sonuçlar',
   onkontrol: 'Ön kontrol',
-  cikti: 'İş çıktısı',
+  cikti: 'İş çıktısı'
 };
 /** Pencere kaynagi 'log' degilse sunucu rps'i olculmedi (analiz istemci rps'ini kopyalar): hucre "—". */
 const PENCERE_ISTEMCI = 'sunucu logunda bu adımın satırı yok; pencere istemci saatinden';
@@ -178,7 +178,7 @@ export default function KosuAyrinti({
   isAdmin,
   onGeri,
   kullaniciAdi = null,
-  onSilindi,
+  onSilindi
 }: {
   kosuId: number;
   isAdmin: boolean;
@@ -213,13 +213,17 @@ export default function KosuAyrinti({
   }, [kosuId]);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
   const aktif = !!veri && AKTIF_DURUMLAR.has(veri.kosu.durum);
   useEffect(() => {
-    if (!aktif) return;
+    if (!aktif) {
+      return;
+    }
     const z = window.setInterval(() => {
       void yukle();
     }, 15000);
@@ -227,12 +231,14 @@ export default function KosuAyrinti({
   }, [aktif, yukle]);
 
   async function durdur() {
-    if (busyRef.current || !veri) return;
+    if (busyRef.current || !veri) {
+      return;
+    }
     const islem = veri.kosu.islem;
     // Serbest hedefte kaydedici yok (hedefe baglanilmaz); arac adi motorla. k6 + sunucu metinleri BIREBIR eskisi.
     const tur = {
       hedefTuru: veri.kosu.hedefTuru === 'serbest' ? ('serbest' as const) : ('sunucu' as const),
-      motor: kosuMotoru(veri.kosu),
+      motor: kosuMotoru(veri.kosu)
     };
     const srvOnKontrol = islem === 'on_kontrol' && !!veri.kosu.sunucuAyari;
     const durdurulan = srvOnKontrol
@@ -271,11 +277,11 @@ export default function KosuAyrinti({
         if (r.iptalHatasi) {
           // AWX iptali olmadi: sunucu kilitleri koşu işinde bırakır (iş bitince kurala göre çözülür).
           toast.warning(
-            `Durdurma işi AWX #${r.durdurIsi.jobId} başlatıldı, ancak koşunun AWX işi iptal edilemedi: ${r.iptalHatasi}. Kilitler koşu işi bitince bırakılır.`,
+            `Durdurma işi AWX #${r.durdurIsi.jobId} başlatıldı, ancak koşunun AWX işi iptal edilemedi: ${r.iptalHatasi}. Kilitler koşu işi bitince bırakılır.`
           );
         } else {
           toast.success(
-            `Durdurma işi AWX #${r.durdurIsi.jobId} başlatıldı; ${durdurulan} durdurulduğunda kilitler bırakılır.`,
+            `Durdurma işi AWX #${r.durdurIsi.jobId} başlatıldı; ${durdurulan} durdurulduğunda kilitler bırakılır.`
           );
         }
       } else {
@@ -291,7 +297,9 @@ export default function KosuAyrinti({
   }
 
   async function yenidenOkut() {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      return;
+    }
     busyRef.current = true;
     setOkutuluyor(true);
     try {
@@ -355,12 +363,14 @@ export default function KosuAyrinti({
   const sekmeler: Sekme[] = [
     ...(kosu.islem === 'kosu' ? ['sonuc' as const] : []),
     ...(kosu.onKontrol || kosu.islem === 'on_kontrol' ? ['onkontrol' as const] : []),
-    ...(isAdmin ? ['cikti' as const] : []),
+    ...(isAdmin ? ['cikti' as const] : [])
   ];
   const varsayilan: Sekme = isAdmin && aktif ? 'cikti' : sekmeler[0];
   const etkin: Sekme = sekme && sekmeler.includes(sekme) ? sekme : varsayilan;
   const tus = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') {
+      return;
+    }
     e.preventDefault();
     const i = sekmeler.indexOf(etkin);
     const yeni =
@@ -721,7 +731,7 @@ export default function KosuAyrinti({
                   motor,
                   aracId: kosu.aracId,
                   parametreler: kosu.parametreler,
-                  protokol,
+                  protokol
                 }}
                 baglam="kayit"
               />
@@ -755,7 +765,7 @@ export default function KosuAyrinti({
           onSilindi={(silinen) => {
             setSilSor(false);
             toast.success(
-              `${islemEtiketi(kosu.islem)} #${kosu.id} silindi. Sunucudaki ham ölçüm dosyaları durur.`,
+              `${islemEtiketi(kosu.islem)} #${kosu.id} silindi. Sunucudaki ham ölçüm dosyaları durur.`
             );
             (onSilindi || (() => onGeri()))(silinen);
           }}
@@ -765,7 +775,9 @@ export default function KosuAyrinti({
       <Modal
         open={durdurSor}
         onClose={() => {
-          if (!durduruluyor) setDurdurSor(false);
+          if (!durduruluyor) {
+            setDurdurSor(false);
+          }
         }}
         title={
           aktif
@@ -844,7 +856,7 @@ function Sonuclar({
   adimlar,
   aktif,
   birim,
-  protokol,
+  protokol
 }: {
   kosu: NlKosuAyrinti;
   adimlar: NlAdim[];
@@ -872,7 +884,7 @@ function Sonuclar({
   const gk = gruplar.find((x) => x.hiz === kademeCpu);
   const gp = gruplar.find((x) => x.hiz === kademeP95);
   const nGecerli = adimlar.filter(
-    (a) => a.gecerlilik === 'GECERLI' || a.gecerlilik === 'DOYMA',
+    (a) => a.gecerlilik === 'GECERLI' || a.gecerlilik === 'DOYMA'
   ).length;
   const tlsPay = kosu.analiz.cpuTlsliPay;
   // OKUNAMADI kosu: aciklama ve nedenler TEK kutuda (gecerlilik de OKUNAMADI ise ayni metin iki kez yazilmaz).
@@ -884,7 +896,7 @@ function Sonuclar({
       x: a.hiz as number,
       y: f(a),
       durum: a.gecerlilik,
-      etiket: `${kademeMetni(a.hiz, birim)} · ${adimEtiketi(a)}`,
+      etiket: `${kademeMetni(a.hiz, birim)} · ${adimEtiketi(a)}`
     }));
   const tekSeri = new Set(gruplar.map((x) => x.seri)).size <= 1;
   const cizgi = (f: (x: (typeof gruplar)[number]) => number | null) =>
@@ -913,7 +925,7 @@ function Sonuclar({
     ozet,
     adimlar,
     birim,
-    new Set(nedenler.flatMap((x) => x.reloadlar.map((r) => r.t))),
+    new Set(nedenler.flatMap((x) => x.reloadlar.map((r) => r.t)))
   );
   const ayrintiId = `yuk-ayrinti-${kosu.id}`;
 
@@ -986,7 +998,7 @@ function Sonuclar({
           className="rounded-lg px-3 py-2.5"
           style={{
             background: TON[g.ton].zemin,
-            boxShadow: `inset 4px 0 0 ${TON[g.ton].renk}, inset 0 0 0 1px ${TON[g.ton].kenar}`,
+            boxShadow: `inset 4px 0 0 ${TON[g.ton].renk}, inset 0 0 0 1px ${TON[g.ton].kenar}`
           }}
           role="status"
         >
@@ -1196,7 +1208,7 @@ function Sonuclar({
                   basamak={1}
                   bicim={(x) => bantMetni(x == null ? null : x * 1e6)}
                   noktalar={nokta((a) =>
-                    a.ag?.testAlinanBps != null ? a.ag.testAlinanBps / 1e6 : null,
+                    a.ag?.testAlinanBps != null ? a.ag.testAlinanBps / 1e6 : null
                   )}
                   cizgi={agCizgi}
                   xBirimi={birim}
@@ -1251,7 +1263,7 @@ const KOLONLAR: AdimKolonu[] = [
     anahtar: 'hiz',
     baslik: 'Hız',
     genislik: '6rem',
-    ipucu: `istek/sn · tekrar. ${tekrarIpucu('istek/sn')}`,
+    ipucu: `istek/sn · tekrar. ${tekrarIpucu('istek/sn')}`
   },
   { anahtar: 'durum', baslik: 'Durum', genislik: '9rem' },
   {
@@ -1259,35 +1271,35 @@ const KOLONLAR: AdimKolonu[] = [
     baslik: 'p95 ms',
     genislik: '5.5rem',
     sag: true,
-    ipucu: 'istemci (k6) p95; ayrıntıda p50 / p99',
+    ipucu: 'istemci (k6) p95; ayrıntıda p50 / p99'
   },
   {
     anahtar: 'hata',
     baslik: 'Hata',
     genislik: '5.5rem',
     sag: true,
-    ipucu: 'http_req_failed oranı',
+    ipucu: 'http_req_failed oranı'
   },
   {
     anahtar: 'kodlar',
     baslik: '429 · 5xx · drop',
     genislik: '7.5rem',
     sag: true,
-    ipucu: '429 ve 5xx yanıt sayısı, düşen iterasyon (dropped)',
+    ipucu: '429 ve 5xx yanıt sayısı, düşen iterasyon (dropped)'
   },
   {
     anahtar: 'rps',
     baslik: 'rps ist. / sun.',
     genislik: '7.5rem',
     sag: true,
-    ipucu: 'istemcinin gerçekleşen hızı / sunucu logundaki ölçüm satırları',
+    ipucu: 'istemcinin gerçekleşen hızı / sunucu logundaki ölçüm satırları'
   },
   {
     anahtar: 'cpu',
     baslik: 'CPU-ms',
     genislik: '6rem',
     sag: true,
-    ipucu: 'istek başına nginx worker CPU (user+sys), arka plan çıkarılmış; milisaniye',
+    ipucu: 'istek başına nginx worker CPU (user+sys), arka plan çıkarılmış; milisaniye'
   },
   { anahtar: 'host', baslik: 'Host CPU', genislik: '5.5rem', sag: true, ipucu: hostCpuIpucu(null) },
   { anahtar: 'kap', baslik: 'Kapasite', genislik: '6.5rem', sag: true, ipucu: KAPASITE_IPUCU },
@@ -1298,7 +1310,7 @@ const KOLONLAR: AdimKolonu[] = [
     genislik: '6.5rem',
     sag: true,
     ipucu:
-      'ölçüm penceresinde yük makinesinin boşta CPU ortalaması; %20 altında “yük doydu”: sonuç hedefin değil yük makinesinin sınırını gösterebilir; kayıt beklenip ölçülemeyen adımda “ölçülemedi”',
+      'ölçüm penceresinde yük makinesinin boşta CPU ortalaması; %20 altında “yük doydu”: sonuç hedefin değil yük makinesinin sınırını gösterebilir; kayıt beklenip ölçülemeyen adımda “ölçülemedi”'
   },
   // 2026-11-03 (E5): bellek; yalniz olculmus kosuda (bellekKolonuVar).
   {
@@ -1306,14 +1318,14 @@ const KOLONLAR: AdimKolonu[] = [
     baslik: 'Nginx RSS',
     genislik: '6rem',
     sag: true,
-    ipucu: 'ölçüm penceresinde nginx worker’larının bellek (RSS) toplamının en yükseği; MB',
+    ipucu: 'ölçüm penceresinde nginx worker’larının bellek (RSS) toplamının en yükseği; MB'
   },
   {
     anahtar: 'hbel',
     baslik: 'Hedef bellek',
     genislik: '5.5rem',
     sag: true,
-    ipucu: 'ölçüm penceresinde hedefin bellek kullanımı (en yüksek): 1 − MemAvailable / MemTotal',
+    ipucu: 'ölçüm penceresinde hedefin bellek kullanımı (en yüksek): 1 − MemAvailable / MemTotal'
   },
   {
     anahtar: 'ybel',
@@ -1321,7 +1333,7 @@ const KOLONLAR: AdimKolonu[] = [
     genislik: '5.5rem',
     sag: true,
     ipucu:
-      'ölçüm penceresinde yük makinesinin bellek kullanımı (en yüksek): 1 − MemAvailable / MemTotal',
+      'ölçüm penceresinde yük makinesinin bellek kullanımı (en yüksek): 1 − MemAvailable / MemTotal'
   },
   // 2026-11-03: bant genisligi (test trafigi); yalniz olculmus kosuda (agKolonuVar).
   {
@@ -1329,26 +1341,26 @@ const KOLONLAR: AdimKolonu[] = [
     baslik: 'Test alınan',
     genislik: '6rem',
     sag: true,
-    ipucu: TEST_TRAFIGI_IPUCU,
+    ipucu: TEST_TRAFIGI_IPUCU
   },
   {
     anahtar: 'aggo',
     baslik: 'Test gönderilen',
     genislik: '6rem',
     sag: true,
-    ipucu: TEST_TRAFIGI_IPUCU,
+    ipucu: TEST_TRAFIGI_IPUCU
   },
-  { anahtar: 'ac', baslik: '', genislik: '2.5rem' },
+  { anahtar: 'ac', baslik: '', genislik: '2.5rem' }
 ];
 /** wrk: ilk kolon baglanti sayisi (istek/sn DEGIL), yuzdelikler CO duzeltmeli, dropped olculmez; serbest: sunucu kolonlari bos. */
 const WRK_KOLON: Record<string, Partial<AdimKolonu>> = {
   hiz: {
     baslik: 'Bağlantı',
-    ipucu: `eşzamanlı bağlantı sayısı · tekrar (kapalı döngü; ortalama toplam hız tavanlı). ${tekrarIpucu('bağlantı')}`,
+    ipucu: `eşzamanlı bağlantı sayısı · tekrar (kapalı döngü; ortalama toplam hız tavanlı). ${tekrarIpucu('bağlantı')}`
   },
   p95: { ipucu: 'istemci (wrk, CO düzeltmeli) p95; ayrıntıda p50 / p99' },
   hata: { ipucu: '2xx / 3xx dışı yanıt ve soket hatası oranı' },
-  kodlar: { ipucu: '429 ve 5xx yanıt sayısı; wrk düşen istek (dropped) ölçmez' },
+  kodlar: { ipucu: '429 ve 5xx yanıt sayısı; wrk düşen istek (dropped) ölçmez' }
 };
 const SUNUCU_KOLONLARI = new Set(['cpu', 'host', 'kap', 'rss', 'hbel']);
 const BELLEK_KOLONLARI = new Set(['rss', 'hbel', 'ybel']);
@@ -1362,13 +1374,13 @@ const kolonlar = (
   bellek = false,
   nproc: number | null = null,
   ag = false,
-  nginxsiz = false,
+  nginxsiz = false
 ): AdimKolonu[] =>
   KOLONLAR.filter(
     (k) =>
       (yukCpu || k.anahtar !== 'yuk') &&
       (bellek || !BELLEK_KOLONLARI.has(k.anahtar)) &&
-      (ag || !AG_KOLONLARI.has(k.anahtar)),
+      (ag || !AG_KOLONLARI.has(k.anahtar))
   ).map((k) => ({
     ...k,
     ...(k.anahtar === 'host' ? { ipucu: hostCpuIpucu(nproc) } : null),
@@ -1378,7 +1390,7 @@ const kolonlar = (
     ...(!serbest && nginxsiz && NGINXSIZ_BOS_KOLONLAR.has(k.anahtar)
       ? { ipucu: NGINX_YOK_CPU_IPUCU }
       : null),
-    ...(!serbest && nginxsiz && k.anahtar === 'host' ? { ipucu: NGINXSIZ_HOST_IPUCU } : null),
+    ...(!serbest && nginxsiz && k.anahtar === 'host' ? { ipucu: NGINXSIZ_HOST_IPUCU } : null)
   }));
 /** Nginx'siz hedefte bos kalan kolonlar (istek basina CPU, kapasite) ve genel host CPU ipucu. */
 const NGINXSIZ_BOS_KOLONLAR = new Set(['cpu', 'kap']);
@@ -1397,7 +1409,7 @@ function AdimTablosu({
   birim,
   serbest,
   nginxsiz = false,
-  nproc = null,
+  nproc = null
 }: {
   adimlar: NlAdim[];
   aktif: boolean;
@@ -1462,7 +1474,7 @@ function AdimTablosu({
                           left: 0,
                           zIndex: 3,
                           boxShadow:
-                            'inset 0 -1px 0 var(--border), inset -1px 0 0 var(--border-subtle)',
+                            'inset 0 -1px 0 var(--border), inset -1px 0 0 var(--border-subtle)'
                         }
                       : TH_STIL
                   }
@@ -1502,7 +1514,7 @@ function AdimTablosu({
                         className="sticky left-0 z-[1] px-2.5 py-1.5"
                         style={{
                           background: 'var(--bg-surface)',
-                          boxShadow: 'inset -1px 0 0 var(--border-subtle)',
+                          boxShadow: 'inset -1px 0 0 var(--border-subtle)'
                         }}
                       >
                         <div
@@ -1541,7 +1553,7 @@ function AdimTablosu({
                               color:
                                 d.ton === 'hata'
                                   ? 'var(--status-danger-text)'
-                                  : 'var(--status-warning-text)',
+                                  : 'var(--status-warning-text)'
                             }}
                             title={a.nedenler.map((n) => nedenAcikla(n).cumle).join('\n')}
                           >
@@ -1847,9 +1859,11 @@ function AdimTablosu({
 
 // ── Bant genisligi ve bellek ayrisimi (2026-11-03, bilgi) ───────────────────────────
 function nicMetni(
-  n: NlNic | null,
+  n: NlNic | null
 ): { ort: string; enCok: string; kullanim: string | null; uyari: boolean } | null {
-  if (!n) return null;
+  if (!n) {
+    return null;
+  }
   const k = n.kullanimMaxYuzde;
   return {
     ort: `${bantMetni(n.rxOrtBps)} / ${bantMetni(n.txOrtBps)}`,
@@ -1858,14 +1872,14 @@ function nicMetni(
       k != null && n.hizMbps != null
         ? `%${ondalik(k, 1)} (${bantMetni(n.hizMbps * 1e6)} arayüz)`
         : null,
-    uyari: k != null && k > AG_KULLANIM_ESIK,
+    uyari: k != null && k > AG_KULLANIM_ESIK
   };
 }
 /** Adim ayrintisi: test trafigi + iki makinenin NIC'i (gelen / giden; ort. ve en yuksek). */
 function AgAyrintisi({ ag, tur }: { ag: NlAg; tur: string }) {
   const satirlar: [string, NlNic | null][] = [
     ['Hedef', ag.hedef],
-    ['Yük makinesi', ag.yuk],
+    ['Yük makinesi', ag.yuk]
   ];
   return (
     <div className="mt-2.5" role="group" aria-label={`${tur} bant genişliği`}>
@@ -1906,7 +1920,7 @@ function AgAyrintisi({ ag, tur }: { ag: NlAg; tur: string }) {
 const noktaHucre = (
   n: NlBellekNoktasi | null,
   f: (n: NlBellekNoktasi) => number | null,
-  mb = true,
+  mb = true
 ) => {
   const v = n ? f(n) : null;
   return v == null ? '—' : mb ? mbMetni(v) : fmtNumber(Math.round(v));
@@ -1919,16 +1933,16 @@ function BellekAyrisimi({ d, tur }: { d: NlBellekDetay; tur: string }) {
       'Anon',
       'süreçlere özel yığın: istek / bağlantı tamponları, sıkıştırma çalışma alanı',
       (n) => n.anonMb,
-      true,
+      true
     ],
     [
       'Shmem',
       'paylaşılan bölgeler: ssl_session_cache, limit_req / limit_conn, cache keys_zone',
       (n) => n.shmemMb,
-      true,
+      true
     ],
     ['File', 'eşlenen dosyalar: ikili, modüller, açık dosya önbelleği', (n) => n.fileMb, true],
-    ['Bağlantı', BAGLANTI_IPUCU, (n) => n.baglanti, false],
+    ['Bağlantı', BAGLANTI_IPUCU, (n) => n.baglanti, false]
   ];
   return (
     <div className="mt-2.5" role="group" aria-label={`${tur} bellek ayrışımı`}>
@@ -2000,34 +2014,37 @@ function BellekAyrisimi({ d, tur }: { d: NlBellekDetay; tur: string }) {
 const KIP_DURUM_METNI: Record<NlKipDurumu, string> = {
   tamam: '✔',
   uyari: 'uyarı',
-  olculmedi: 'ölçülmedi',
+  olculmedi: 'ölçülmedi'
 };
 const KIP_DURUM_TONU: Record<NlKipDurumu, 'basari' | 'uyari' | 'notr'> = {
   tamam: 'basari',
   uyari: 'uyari',
-  olculmedi: 'notr',
+  olculmedi: 'notr'
 };
 const KODLAMA_ADI: Record<string, string> = { br: 'br', gzip: 'gzip', yok: 'sıkıştırmasız' };
 const AE_KODLAMA_UI: Record<string, string> = { br: 'br', gzip: 'gzip', identity: 'yok' };
 /** Tablo cipi: uyari varsa "kip uyarısı", hepsi tamamsa "kip ✔", tamam / olculmedi karisimiysa "kip ✔ (kısmi)" (or. eski koşu, sıkıştırma ölçülmedi); hicbiri olculmediyse cip yok. */
 function KipCipi({ kip }: { kip: NlKipDogrulama | null }) {
-  if (!kip || kip.durum === 'olculmedi') return null;
-  if (kip.durum === 'uyari')
+  if (!kip || kip.durum === 'olculmedi') {
+    return null;
+  }
+  if (kip.durum === 'uyari') {
     return (
       <Cip ton="uyari" cerceve title={kip.uyarilar.map((u) => uyariAcikla(u).cumle).join('\n')}>
         kip uyarısı
       </Cip>
     );
+  }
   const olculmeyen = (
     [
       ['protokol', kip.protokol],
       ['bağlantı', kip.baglanti],
-      ['sıkıştırma', kip.sikistirma],
+      ['sıkıştırma', kip.sikistirma]
     ] as const
   )
     .filter(([, k]) => k.durum === 'olculmedi')
     .map(([ad]) => ad);
-  if (!olculmeyen.length)
+  if (!olculmeyen.length) {
     return (
       <Cip
         ton="basari"
@@ -2037,6 +2054,7 @@ function KipCipi({ kip }: { kip: NlKipDogrulama | null }) {
         kip ✔
       </Cip>
     );
+  }
   return (
     <Cip
       ton="basari"
@@ -2051,7 +2069,7 @@ function KipSatiri({
   ad,
   istenen,
   gerceklesen,
-  durum,
+  durum
 }: {
   ad: string;
   istenen: string;

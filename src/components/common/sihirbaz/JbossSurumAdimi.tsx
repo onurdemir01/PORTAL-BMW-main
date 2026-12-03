@@ -37,14 +37,20 @@ const JbossSurumAdimi: React.FC<{
       setError(null);
       try {
         const r = await sunuculariGetir(app);
-        if (alive()) setHosts(r.hosts ?? []);
+        if (alive()) {
+          setHosts(r.hosts ?? []);
+        }
       } catch (err) {
-        if (alive()) setError(err instanceof Error ? err.message : String(err));
+        if (alive()) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [app],
+    [app]
   );
 
   // Bu uygulamanin host'larinda fiilen gorulen MAJOR surumler (sabit liste degil, envanterden). Bos / "NF" /
@@ -58,18 +64,24 @@ const JbossSurumAdimi: React.FC<{
       const major = majorOfHost(h);
       const b = buckets.get(major) || { count: 0, actual: new Set<string>() };
       b.count += 1;
-      if (raw) b.actual.add(raw);
+      if (raw) {
+        b.actual.add(raw);
+      }
       buckets.set(major, b);
     }
     return [...buckets.entries()]
       .map(([major, b]) => ({
         major,
         count: b.count,
-        actual: [...b.actual].sort((a, c) => a.localeCompare(c, undefined, { numeric: true })),
+        actual: [...b.actual].sort((a, c) => a.localeCompare(c, undefined, { numeric: true }))
       }))
       .sort((a, b) => {
-        if (!a.major) return 1;
-        if (!b.major) return -1;
+        if (!a.major) {
+          return 1;
+        }
+        if (!b.major) {
+          return -1;
+        }
         return a.major.localeCompare(b.major, undefined, { numeric: true });
       });
   }, [hosts]);
@@ -77,24 +89,29 @@ const JbossSurumAdimi: React.FC<{
   function toggle(version: string) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(version)) next.delete(version);
-      else next.add(version);
+      if (next.has(version)) {
+        next.delete(version);
+      } else {
+        next.add(version);
+      }
       return next;
     });
   }
 
-  if (loading)
+  if (loading) {
     return (
       <div className="py-8 text-center text-sm text-[var(--text-muted)]">
         Sunucular yükleniyor...
       </div>
     );
-  if (error)
+  }
+  if (error) {
     return (
       <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700">
         {error}
       </div>
     );
+  }
 
   if (hosts.length === 0) {
     return (

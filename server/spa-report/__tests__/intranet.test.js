@@ -43,16 +43,18 @@ require.cache[Module._resolveFilename(DB_YOL, module)] = {
     query: async (sql, p = []) => {
       const t = String(sql).replace(/\s+/g, ' ').trim();
       dbSorgular.push({ t, p });
-      if (t.startsWith('SELECT TOP 1 group_id FROM nginx_migration_tracking'))
+      if (t.startsWith('SELECT TOP 1 group_id FROM nginx_migration_tracking')) {
         return { rows: takipVar ? [{ group_id: 'glomo' }] : [] };
+      }
       if (
         t.startsWith('UPDATE nginx_migration_tracking') ||
         t.startsWith('INSERT INTO nginx_migration_tracking')
-      )
+      ) {
         return { rows: [], rowCount: 1 };
+      }
       throw new Error(`sahte DB bilinmeyen SQL: ${t.slice(0, 120)}`);
-    },
-  },
+    }
+  }
 };
 
 const { buildIntranetRapor, loadIntranet, mountIntranet, onbellekSil } = require('../intranet.cjs');
@@ -76,7 +78,7 @@ const A = (application, o = {}) => ({
   kapsamToplam: 2,
   weakEvidence: false,
   pattern: 'uyuyor',
-  ...o,
+  ...o
 });
 const kur = (apps, o = {}) =>
   buildIntranetRapor({ apps, ownersByNs: new Map(), beyanlar: new Map(), ...o });
@@ -91,7 +93,7 @@ const DZ = (host, ns, app, o = {}) => ({
   conf_exists: 1,
   status: 'OK',
   scan_date: '2026-10-18',
-  ...o,
+  ...o
 });
 const PROD_INTRA = ['ORNGXAP50', 'ORNGXP50', 'ORNGXP51', 'ORNGXT50'];
 const satir = (out, app) => out.rows.find((r) => r.application === app);
@@ -104,7 +106,7 @@ test('IS1 yalniz SPA ve intranet / karisik ag', () => {
     A('d1', { ag: 'diger' }),
     A('b1', { ag: 'bilinmiyor' }),
     A('h1', { spa: 'hayir' }),
-    A('u1', { spa: 'bilinmiyor' }),
+    A('u1', { spa: 'bilinmiyor' })
   ]);
   assert.deepEqual(out.rows.map((r) => r.application).sort(), ['i1', 'k1']);
   assert.ok(satir(out, 'k1').degerlendirme.includes('internet-route-da-var'));
@@ -118,7 +120,7 @@ test('IS2 Dynatrace bes durum aynen; sayi yalniz olculduyse', () => {
     A('sy1', {
       istek: 'servis-yok',
       reqShown: 0,
-      usage: { scanDate: '2026-10-18', windowDays: 35, services: 0 },
+      usage: { scanDate: '2026-10-18', windowDays: 35, services: 0 }
     }),
     A('olc1', {
       istek: 'olculemedi',
@@ -128,24 +130,24 @@ test('IS2 Dynatrace bes durum aynen; sayi yalniz olculduyse', () => {
         windowDays: 35,
         services: 3,
         note: 'servis okunamadi',
-        olcum: '1/2',
-      },
+        olcum: '1/2'
+      }
     }),
-    A('none1', { istek: 'olcum-yok', reqShown: null, usage: null }),
+    A('none1', { istek: 'olcum-yok', reqShown: null, usage: null })
   ]);
   assert.deepEqual(out.rows.map((r) => [r.application, r.istek, r.req]).sort(), [
     ['none1', 'olcum-yok', null],
     ['olc1', 'olculemedi', null],
     ['sy1', 'servis-yok', 0],
     ['var1', 'var', 120],
-    ['yok1', 'yok', 0],
+    ['yok1', 'yok', 0]
   ]);
   assert.deepEqual(satir(out, 'olc1').dynatrace, {
     scanDate: '2026-10-18',
     windowDays: 35,
     services: 3,
     note: 'servis okunamadi',
-    olcum: '1/2',
+    olcum: '1/2'
   });
   assert.equal(satir(out, 'none1').dynatrace, null);
   assert.equal(out.dynatraceTarihi, '2026-10-18');
@@ -154,7 +156,7 @@ test('IS2 Dynatrace bes durum aynen; sayi yalniz olculduyse', () => {
   // Paket kurulumunun /config secimi icin route ayrintisi kopyalanir (yoksa bos dizi).
   assert.deepEqual(satir(out, 'var1').routeDetay, []);
   const detay = [
-    { host: 'd.invalid', clusters: ['c1'], terms: ['reencrypt'], spa: true, paylasilan: false },
+    { host: 'd.invalid', clusters: ['c1'], terms: ['reencrypt'], spa: true, paylasilan: false }
   ];
   const r2 = kur([A('det1', { routeDetay: detay })]);
   assert.deepEqual(satir(r2, 'det1').routeDetay, detay);
@@ -176,7 +178,7 @@ const D = (cluster, ns, workload, termination, o = {}) => ({
   note: '',
   match_by: 'selector',
   scan_date: '2026-10-18',
-  ...o,
+  ...o
 });
 const Uu = (cluster, ns, app, req, o = {}) => ({
   cluster,
@@ -188,11 +190,11 @@ const Uu = (cluster, ns, app, req, o = {}) => ({
   services_total: 1,
   measured: 1,
   note: '',
-  ...o,
+  ...o
 });
 const RUNS = [
   { cluster: 'orocpprod1', durum: 'ok', routes: 5, scan_date: '2026-10-18' },
-  { cluster: 'orocpprod2', durum: 'ok', routes: 5, scan_date: '2026-10-18' },
+  { cluster: 'orocpprod2', durum: 'ok', routes: 5, scan_date: '2026-10-18' }
 ];
 
 test('IS3 gercek kesif hesabi uzerinden: cluster toplami, servis-yok, olculemeyen cluster, tablo dustu', () => {
@@ -205,7 +207,7 @@ test('IS3 gercek kesif hesabi uzerinden: cluster toplami, servis-yok, olculemeye
     D('orocpprod2', 'kart-prod', 'yarim-ui', 'reencrypt'),
     D('orocpprod1', 'kart-prod', 'servissiz-ui', 'reencrypt'),
     D('orocpprod1', 'kart-prod', 'dis-ui', 'passthrough'),
-    D('orocpprod1', 'kart-prod', 'api', 'reencrypt', { is_spa: 0, signal: '' }),
+    D('orocpprod1', 'kart-prod', 'api', 'reencrypt', { is_spa: 0, signal: '' })
   ];
   const usage = [
     Uu('orocpprod1', 'kart-prod', 'aktif-ui', 7),
@@ -214,25 +216,25 @@ test('IS3 gercek kesif hesabi uzerinden: cluster toplami, servis-yok, olculemeye
     Uu('orocpprod2', 'kart-prod', 'sessiz-ui', 0),
     Uu('orocpprod1', 'kart-prod', 'yarim-ui', 0),
     Uu('orocpprod2', 'kart-prod', 'yarim-ui', 0, { measured: 0, note: 'servis okunamadi: 403' }),
-    Uu('orocpprod1', 'kart-prod', 'servissiz-ui', 0, { services_total: 0 }),
+    Uu('orocpprod1', 'kart-prod', 'servissiz-ui', 0, { services_total: 0 })
   ];
   const kes = buildSpaDiscovery(disc, [], usage, RUNS, { tablolar: {} }, null);
   const out = kur(kes.apps, { coverage: kes.coverage });
   assert.deepEqual(
     out.rows.map((r) => r.application).sort(),
     ['aktif-ui', 'servissiz-ui', 'sessiz-ui', 'yarim-ui'],
-    'internet (passthrough) ve SPA olmayan girmemeli',
+    'internet (passthrough) ve SPA olmayan girmemeli'
   );
   assert.deepEqual(
     [satir(out, 'aktif-ui').istek, satir(out, 'aktif-ui').req],
     ['var', 12],
-    'cluster istekleri toplanmali',
+    'cluster istekleri toplanmali'
   );
   assert.equal(satir(out, 'sessiz-ui').istek, 'yok');
   assert.equal(
     satir(out, 'yarim-ui').istek,
     'olculemedi',
-    'bir cluster olculemezken 0 "yok" sayildi',
+    'bir cluster olculemezken 0 "yok" sayildi'
   );
   assert.equal(satir(out, 'yarim-ui').req, null);
   assert.equal(satir(out, 'servissiz-ui').istek, 'servis-yok');
@@ -245,16 +247,16 @@ test('IS4 beyan uygulama seviyesinden, harf duyarsiz; location beyani karismaz',
   const beyanlar = new Map([
     [
       'Kart-Prod/E-UI',
-      { inUse: 'no', inUseBy: 'ayse', inUseAt: '2026-10-18T09:00:00Z', note: 'kapatilabilir' },
+      { inUse: 'no', inUseBy: 'ayse', inUseAt: '2026-10-18T09:00:00Z', note: 'kapatilabilir' }
     ],
     ['kart-prod/f-ui\u0000/f/', { inUse: 'yes', inUseBy: 'x', note: '' }],
-    ['kart-prod/g-ui', { inUse: 'belki', inUseBy: 'y', note: '' }],
+    ['kart-prod/g-ui', { inUse: 'belki', inUseBy: 'y', note: '' }]
   ]);
   const out = kur([A('e-ui'), A('f-ui'), A('g-ui')], { beyanlar });
   const e = satir(out, 'e-ui');
   assert.deepEqual(
     [e.inUse, e.inUseBy, e.note, e.inUseAt],
-    ['no', 'ayse', 'kapatilabilir', '2026-10-18T09:00:00.000Z'],
+    ['no', 'ayse', 'kapatilabilir', '2026-10-18T09:00:00.000Z']
   );
   assert.equal(satir(out, 'f-ui').inUse, null, 'location beyani uygulama satirina yazildi');
   assert.equal(satir(out, 'g-ui').inUse, null, 'gecersiz beyan gosterildi');
@@ -268,16 +270,16 @@ test('IS5 degerlendirme olcumu ve beyani yan yana okur', () => {
       A('cel'),
       A('sy', { istek: 'servis-yok', reqShown: 0 }),
       A('zayif', { weakEvidence: true, staleClusters: ['orocpprod2'] }),
-      A('kullaniyor', { istek: 'yok', reqShown: 0 }),
+      A('kullaniyor', { istek: 'yok', reqShown: 0 })
     ],
     {
       beyanlar: new Map([
         ['kart-prod/kapat', { inUse: 'no' }],
         ['kart-prod/cel', { inUse: 'no' }],
         ['kart-prod/sy', { inUse: 'no' }],
-        ['kart-prod/kullaniyor', { inUse: 'yes' }],
-      ]),
-    },
+        ['kart-prod/kullaniyor', { inUse: 'yes' }]
+      ])
+    }
   );
   assert.deepEqual(satir(out, 'kapat').degerlendirme, ['kapatma-adayi']);
   assert.deepEqual(satir(out, 'teyit').degerlendirme, ['teyit-bekliyor']);
@@ -285,7 +287,7 @@ test('IS5 degerlendirme olcumu ve beyani yan yana okur', () => {
   assert.deepEqual(
     satir(out, 'sy').degerlendirme,
     [],
-    '"servis yok" kapatma adayi YAPILMAMALI (sayilamadi)',
+    '"servis yok" kapatma adayi YAPILMAMALI (sayilamadi)'
   );
   assert.deepEqual(satir(out, 'zayif').degerlendirme, ['zayif-kanit', 'eski-veri']);
   // istek yok ama ekip "kullaniyor" dedi (ayda bir kullanilan ekran): teyit BEKLENMEZ, aday da degil
@@ -300,7 +302,7 @@ test('IS6 ortam ozeti, siralama, sorunlu cluster', () => {
       A('p3', { istek: 'servis-yok', reqShown: 0 }),
       A('p4', { istek: 'yok', reqShown: 0 }),
       A('t1', { namespace: 'kart-test', env: 'test' }),
-      A('x1', { namespace: 'kart', env: null }),
+      A('x1', { namespace: 'kart', env: null })
     ],
     {
       beyanlar: new Map([['kart-prod/p2', { inUse: 'no' }]]),
@@ -312,16 +314,16 @@ test('IS6 ortam ozeti, siralama, sorunlu cluster', () => {
             status: 'login',
             bucket: 'taranamadi',
             stale: true,
-            reason: 'login basarisiz',
+            reason: 'login basarisiz'
           },
-          { cluster: 'orocptest1', status: 'ok', bucket: 'onceki', stale: true, reason: '' },
-        ],
-      },
-    },
+          { cluster: 'orocptest1', status: 'ok', bucket: 'onceki', stale: true, reason: '' }
+        ]
+      }
+    }
   );
   assert.deepEqual(
     out.rows.map((r) => r.env),
-    ['TEST', 'PROD', 'PROD', 'PROD', 'PROD', 'BILINMIYOR'],
+    ['TEST', 'PROD', 'PROD', 'PROD', 'PROD', 'BILINMIYOR']
   );
   const p = out.envs.find((e) => e.env === 'PROD');
   assert.deepEqual(
@@ -334,13 +336,13 @@ test('IS6 ortam ozeti, siralama, sorunlu cluster', () => {
       p.olcumYok,
       p.beyanli,
       p.kapatmaAdayi,
-      p.celiski,
+      p.celiski
     ],
-    [4, 1, 2, 1, 0, 0, 1, 1, 0],
+    [4, 1, 2, 1, 0, 0, 1, 1, 0]
   );
   assert.deepEqual(
     out.sorunluCluster.map((c) => c.cluster),
-    ['orocpprod2', 'orocptest1'],
+    ['orocpprod2', 'orocptest1']
   );
 });
 
@@ -350,20 +352,23 @@ test('IS7 yukleyici: tablo yok, sahipler, onbellek, Dynatrace okunamadi', async 
   const mssql = {
     sql: SQL,
     query: async (q) => {
-      if (String(q).includes('Openshift_Namespace_Owners'))
+      if (String(q).includes('Openshift_Namespace_Owners')) {
         return {
           recordset: [
             {
               namespace: 'kart-prod',
               owner_group_name: 'GT-Kart',
               owner_email: 'kart@banka.com',
-              lookup_status: 'OK',
-            },
-          ],
+              lookup_status: 'OK'
+            }
+          ]
         };
-      if (String(q).includes('FROM dbo.Nginx_Intranet_Audit')) return { recordset: [] };
+      }
+      if (String(q).includes('FROM dbo.Nginx_Intranet_Audit')) {
+        return { recordset: [] };
+      }
       throw new Error('beklenmeyen sorgu');
-    },
+    }
   };
   let cagri = 0;
   const yok = await loadIntranet(true, {
@@ -371,8 +376,8 @@ test('IS7 yukleyici: tablo yok, sahipler, onbellek, Dynatrace okunamadi', async 
     loadBeyanlar: async () => new Map(),
     spaKesfi: async () => ({
       tableMissing: true,
-      message: 'dbo.BMW_Spa_Discovery tablosu henüz yok',
-    }),
+      message: 'dbo.BMW_Spa_Discovery tablosu henüz yok'
+    })
   });
   assert.deepEqual([yok.ok, yok.notScanned, yok.rows.length], [true, true, 0]);
   assert.match(yok.message, /BMW_Spa_Discovery/);
@@ -385,14 +390,14 @@ test('IS7 yukleyici: tablo yok, sahipler, onbellek, Dynatrace okunamadi', async 
         scanDate: '2026-10-18',
         apps: [A('z-ui')],
         coverage: { clusters: [] },
-        rpKapsam: { dynatraceOkunamadi: true },
+        rpKapsam: { dynatraceOkunamadi: true }
       };
-    },
+    }
   };
   const r = await loadIntranet(false, deps);
   assert.deepEqual(
     [r.kesifTarihi, r.dynatraceOkunamadi, r.rows[0].ekip, r.rows[0].ekipEposta],
-    ['2026-10-18', true, ['GT-Kart'], ['kart@banka.com']],
+    ['2026-10-18', true, ['GT-Kart'], ['kart@banka.com']]
   );
   await loadIntranet(false, deps);
   assert.equal(cagri, 1, 'onbellek kullanilmadi');
@@ -427,15 +432,15 @@ test('IS8 uclar: rapor, beyan yazimi (kim oturumdan), 400, onbellek silinir', as
       scanDate: '2026-10-18',
       apps: [A('z-ui', { istek: 'yok', reqShown: 0 })],
       coverage: { clusters: [] },
-      rpKapsam: {},
+      rpKapsam: {}
     }),
     loadBeyanlar: async () => beyan,
     uygulamaBeyaniYaz: async (b) => {
       yazilan.push(b);
       beyan = new Map([
-        [`${b.namespace}/${b.application}`, { inUse: b.inUse, inUseBy: b.by, note: b.note }],
+        [`${b.namespace}/${b.application}`, { inUse: b.inUse, inUseBy: b.by, note: b.note }]
       ]);
-    },
+    }
   };
   const { s, base } = await sunucu(deps);
   t.after(() => s.close());
@@ -443,18 +448,18 @@ test('IS8 uclar: rapor, beyan yazimi (kim oturumdan), 400, onbellek silinir', as
   assert.equal(r.ok, true);
   assert.deepEqual(
     r.rows.map((x) => [x.application, x.istek, x.inUse]),
-    [['z-ui', 'yok', null]],
+    [['z-ui', 'yok', null]]
   );
   const put = (body) =>
     fetch(`${base}/intranet/declare`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     });
   assert.equal((await put({ namespace: 'kart-prod' })).status, 400);
   assert.equal(
     (await put({ namespace: 'kart-prod', application: 'z-ui', inUse: 'belki' })).status,
-    400,
+    400
   );
   // BEYAN EDEN OTURUMDAN: govdeye yazilan ad kullanilmaz.
   const w = await put({
@@ -463,7 +468,7 @@ test('IS8 uclar: rapor, beyan yazimi (kim oturumdan), 400, onbellek silinir', as
     inUse: 'no',
     note: 'kimse kullanmiyor',
     by: 'sahte',
-    inUseBy: 'sahte',
+    inUseBy: 'sahte'
   }).then((x) => x.json());
   assert.equal(w.ok, true);
   assert.equal(w.inUseBy, 'ayse');
@@ -473,8 +478,8 @@ test('IS8 uclar: rapor, beyan yazimi (kim oturumdan), 400, onbellek silinir', as
       application: 'z-ui',
       inUse: 'no',
       note: 'kimse kullanmiyor',
-      by: 'ayse',
-    },
+      by: 'ayse'
+    }
   ]);
   r = await fetch(`${base}/intranet`).then((x) => x.json());
   assert.equal(r.cached, false, 'beyan sonrasi onbellek silinmedi');
@@ -490,16 +495,18 @@ test('IS8b rapor ucu: onbellek, ?fresh=1 onbellegi atlar, hata 502 (ham mesaj si
     mssql: { sql: SQL, query: async () => ({ recordset: [] }) },
     spaKesfi: async () => {
       kesifSayisi += 1;
-      if (patla) throw new Error('ic ayrinti: baglanti koptu');
+      if (patla) {
+        throw new Error('ic ayrinti: baglanti koptu');
+      }
       return {
         scanDate: '2026-10-18',
         apps: [A('z-ui', { istek: 'yok', reqShown: 0 })],
         coverage: { clusters: [] },
-        rpKapsam: {},
+        rpKapsam: {}
       };
     },
     loadBeyanlar: async () => new Map(),
-    uygulamaBeyaniYaz: async () => {},
+    uygulamaBeyaniYaz: async () => {}
   };
   const { s, base } = await sunucu(deps);
   t.after(() => s.close());
@@ -529,15 +536,13 @@ test('IS9 uygulama beyani SPA Raporu ile ayni fonksiyon: varsa UPDATE, yoksa INS
     application: 'z',
     inUse: 'yes',
     note: 'n',
-    by: 'ayse',
+    by: 'ayse'
   });
   assert.ok(
     dbSorgular.some(
       (q) =>
-        q.t.startsWith('UPDATE nginx_migration_tracking') &&
-        q.p[0] === 'glomo' &&
-        q.p[3] === 'ayse',
-    ),
+        q.t.startsWith('UPDATE nginx_migration_tracking') && q.p[0] === 'glomo' && q.p[3] === 'ayse'
+    )
   );
   dbSorgular.length = 0;
   takipVar = false;
@@ -546,23 +551,22 @@ test('IS9 uygulama beyani SPA Raporu ile ayni fonksiyon: varsa UPDATE, yoksa INS
     application: 'z',
     inUse: 'no',
     note: '',
-    by: 'ayse',
+    by: 'ayse'
   });
   assert.ok(
     dbSorgular.some(
-      (q) =>
-        q.t.startsWith('INSERT INTO nginx_migration_tracking') && q.t.includes("VALUES ('ark'"),
-    ),
+      (q) => q.t.startsWith('INSERT INTO nginx_migration_tracking') && q.t.includes("VALUES ('ark'")
+    )
   );
   const src = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   assert.equal(
     (src.match(/INSERT INTO nginx_migration_tracking/g) || []).length,
     1,
-    'ikinci bir uygulama beyani yazim yolu var',
+    'ikinci bir uygulama beyani yazim yolu var'
   );
   assert.match(
     src,
-    /await uygulamaBeyaniYaz\(\{ namespace: ns, application: app2, inUse, note, by \}\);\s*intranetOnbellekSil\(\);/,
+    /await uygulamaBeyaniYaz\(\{ namespace: ns, application: app2, inUse, note, by \}\);\s*intranetOnbellekSil\(\);/
   );
 });
 
@@ -571,16 +575,16 @@ test('IS10 sayfa kaydi + kesif hesabi paylasilir', () => {
   const oku = (p) => fs.readFileSync(path.join(KOK, p), 'utf8').replace(/"/g, "'");
   assert.match(
     oku('server/db/mssql-setup.cjs'),
-    /element_key: 'ArkIntranetSpa',\s*element_type: 'page',\s*parent_key: 'navgroup:arkspa',\s*label: 'Intranet SPA',\s*route: '\/ark-spa\/intranet-spa'/,
+    /element_key: 'ArkIntranetSpa',\s*element_type: 'page',\s*parent_key: 'navgroup:arkspa',\s*label: 'Intranet SPA',\s*route: '\/ark-spa\/intranet-spa'/
   );
   assert.match(
     oku('src/config/elements.ts'),
-    /id: 'ArkIntranetSpa', label: 'Intranet SPA', route: '\/ark-spa\/intranet-spa'/,
+    /id: 'ArkIntranetSpa', label: 'Intranet SPA', route: '\/ark-spa\/intranet-spa'/
   );
   assert.match(oku('src/config/elements.ts'), /itemIds: \['ArkSpaRaporu', 'ArkIntranetSpa'\]/);
   assert.match(
     oku('src/App.tsx'),
-    /pageId='ArkIntranetSpa' \/>\}>\s*<Route path='\/ark-spa\/intranet-spa' element=\{<IntranetSpaPage \/>\}/,
+    /pageId='ArkIntranetSpa' \/>\}>\s*<Route path='\/ark-spa\/intranet-spa' element=\{<IntranetSpaPage \/>\}/
   );
   const idx = oku('server/spa-report/index.cjs');
   assert.match(idx, /intranetRouter\.use\('\/intranet', requireVisible\('ArkIntranetSpa'\)\)/);
@@ -588,13 +592,13 @@ test('IS10 sayfa kaydi + kesif hesabi paylasilir', () => {
   assert.ok(
     idx.indexOf("app.use('/api/spa-report', intranetRouter)") <
       idx.indexOf("app.use('/api/spa-report', router)"),
-    'intranet router rapor kapisindan SONRA baglandi (ArkSpaRaporu gormeyen kullanici giremez)',
+    'intranet router rapor kapisindan SONRA baglandi (ArkSpaRaporu gormeyen kullanici giremez)'
   );
   // Gercek SPA Kesfi ile AYNI hesap: nginx-console paylasilan hesabi disa acar, intranet onu cagirir.
   assert.equal(require('../../nginx-console/index.cjs').spaKesfiPaylas.name, 'spaHesapPaylas');
   assert.match(
     oku('server/spa-report/intranet.cjs'),
-    /require\('\.\.\/nginx-console\/index\.cjs'\)\.spaKesfiPaylas/,
+    /require\('\.\.\/nginx-console\/index\.cjs'\)\.spaKesfiPaylas/
   );
 });
 
@@ -606,7 +610,7 @@ test('IS11 kurulum: kendi ortaminin taranan sunucularina gore tamam / kismi / yo
       A('tek-ui'),
       A('yok-ui'),
       A('ek-ui'),
-      A('test-ui', { namespace: 'kart-test', env: 'test' }),
+      A('test-ui', { namespace: 'kart-test', env: 'test' })
     ],
     {
       hosts: PROD_INTRA,
@@ -621,19 +625,19 @@ test('IS11 kurulum: kendi ortaminin taranan sunucularina gore tamam / kismi / yo
         // '-prod' eksiz dizin ns'i
         DZ('ORNGXP50', 'kart', 'ek-ui'),
         DZ('ORNGXP51', 'kart', 'ek-ui'),
-        DZ('ORNGXT50', 'kart-test', 'test-ui'),
-      ],
-    },
+        DZ('ORNGXT50', 'kart-test', 'test-ui')
+      ]
+    }
   );
   const k = (app) => satir(out, app).kurulum;
   // ORNGXAP50 o gun taranmadi: eksik SAYILMAZ, ayrica listelenir
   assert.deepEqual(
     [k('tam-ui').durum, k('tam-ui').tam, k('tam-ui').beklenen, k('tam-ui').taranmayan],
-    ['tamam', 2, 2, ['ORNGXAP50']],
+    ['tamam', 2, 2, ['ORNGXAP50']]
   );
   assert.deepEqual(
     [k('yarim-ui').durum, k('yarim-ui').tam, k('yarim-ui').eksik],
-    ['kismi', 1, ['ORNGXP51']],
+    ['kismi', 1, ['ORNGXP51']]
   );
   assert.equal(k('yarim-ui').sunucular.find((x) => x.host === 'ORNGXP51').status, 'MISSING_APP');
   assert.deepEqual([k('tek-ui').durum, k('tek-ui').eksik], ['kismi', ['ORNGXP50']]);
@@ -652,20 +656,20 @@ test('IS11b namespace fallback her sunucuda ayri uygulanir; kesin eslesme onceli
     dirRows: [
       DZ('ORNGXP50', 'kart-prod', 'gecis-ui'),
       DZ('ORNGXP50', 'kart', 'gecis-ui', { app_deployed: 0, status: 'MISSING_APP' }),
-      DZ('ORNGXP51', 'kart', 'gecis-ui'),
-    ],
+      DZ('ORNGXP51', 'kart', 'gecis-ui')
+    ]
   });
   const k = satir(out, 'gecis-ui').kurulum;
   assert.deepEqual([k.durum, k.tam, k.beklenen, k.eslesme], ['tamam', 2, 2, 'ek-prod']);
   assert.equal(
     k.sunucular.find((s) => s.host === 'ORNGXP50').status,
     'OK',
-    'ayni sunucuda fallback kesin kaydi ezdi',
+    'ayni sunucuda fallback kesin kaydi ezdi'
   );
   assert.equal(
     k.sunucular.find((s) => s.host === 'ORNGXP51').status,
     'OK',
-    'baska sunucudaki kesin kayit fallback eslesmesini bastirdi',
+    'baska sunucudaki kesin kayit fallback eslesmesini bastirdi'
   );
 });
 
@@ -675,7 +679,7 @@ test('IS12 kurulum olculemedi / sunucu-yok; ortam ozeti', () => {
   assert.equal(
     satir(dus, 'a-ui').kurulum.durum,
     'olculemedi',
-    'dizin okunamadi ama kurulum karari verildi',
+    'dizin okunamadi ama kurulum karari verildi'
   );
   assert.deepEqual(dus.taranmayanSunucu, PROD_INTRA);
   // ortamin hicbir intranet sunucusu taranmadi (yalniz TEST taranmis)
@@ -689,15 +693,15 @@ test('IS12 kurulum olculemedi / sunucu-yok; ortam ozeti', () => {
       DZ('ORNGXP51', 'kart-prod', 't1'),
       DZ('ORNGXP50', 'kart-prod', 't2'),
       DZ('ORNGXP51', 'kart-prod', 't2'),
-      DZ('ORNGXP50', 'kart-prod', 'k1'),
-    ],
+      DZ('ORNGXP50', 'kart-prod', 'k1')
+    ]
   });
   const p = out.envs.find((e) => e.env === 'PROD');
   assert.deepEqual([p.kurulumTamam, p.kurulumKismi, p.kurulumYok], [2, 1, 2]);
   // dizin okunamadi: beklenen sunucularin HEPSI taranmayan (olculemedi), "eksik" degil
   assert.deepEqual(
     [satir(dus, 'a-ui').kurulum.taranmayan, satir(dus, 'a-ui').kurulum.eksik],
-    [['ORNGXAP50', 'ORNGXP50', 'ORNGXP51'], []],
+    [['ORNGXAP50', 'ORNGXP50', 'ORNGXP51'], []]
   );
 });
 
@@ -710,13 +714,15 @@ test('IS13 yukleyici dizin tablosunu intranet sunuculariyla okur; sorgu duserse 
     query: async (q, params) => {
       sorgular.push({ q: String(q), params });
       if (String(q).includes('FROM dbo.Nginx_Intranet_Audit')) {
-        if (dizinDussun) throw new Error('Invalid object name');
+        if (dizinDussun) {
+          throw new Error('Invalid object name');
+        }
         return {
-          recordset: [DZ('ORNGXP50', 'kart-prod', 'z-ui'), DZ('ORNGXP51', 'kart-prod', 'z-ui')],
+          recordset: [DZ('ORNGXP50', 'kart-prod', 'z-ui'), DZ('ORNGXP51', 'kart-prod', 'z-ui')]
         };
       }
       return { recordset: [] };
-    },
+    }
   };
   const deps = {
     mssql,
@@ -725,19 +731,19 @@ test('IS13 yukleyici dizin tablosunu intranet sunuculariyla okur; sorgu duserse 
       scanDate: '2026-10-18',
       apps: [A('z-ui')],
       coverage: { clusters: [] },
-      rpKapsam: {},
-    }),
+      rpKapsam: {}
+    })
   };
   onbellekSil();
   const r = await loadIntranet(true, deps);
   const q = sorguBul(sorgular);
   assert.ok(
     q.params.some((p) => p.value === 'ORNGXAP51') && q.params.some((p) => p.value === 'ORNGXD50'),
-    'intranet sunuculari sorguda yok',
+    'intranet sunuculari sorguda yok'
   );
   assert.ok(
     !q.params.some((p) => p.value === 'ORNGXP40'),
-    'internet sunucusu intranet kurulumuna girdi',
+    'internet sunucusu intranet kurulumuna girdi'
   );
   assert.equal(r.dizinDurum, 'var');
   assert.equal(r.rows[0].kurulum.tam, 2);

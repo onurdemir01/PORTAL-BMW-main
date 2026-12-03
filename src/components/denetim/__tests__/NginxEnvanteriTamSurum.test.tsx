@@ -19,14 +19,14 @@ import {
   NginxEnvanteri,
   surumCoz,
   surumEtiketi,
-  surumKarsilastir,
+  surumKarsilastir
 } from '@/components/denetim/NginxEnvanteri';
 import type { NginxInventoryResult, NginxInvHost } from '@/api/denetimApi';
 
 const api = vi.hoisted(() => ({ inv: vi.fn() }));
 vi.mock('@/api/denetimApi', () => ({ denetimApi: { nginxInventory: api.inv } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'u', role: 'User' } }),
+  useAuth: () => ({ user: { username: 'u', role: 'User' } })
 }));
 
 const host = (o: Partial<NginxInvHost>): NginxInvHost => ({
@@ -54,7 +54,7 @@ const host = (o: Partial<NginxInvHost>): NginxInvHost => ({
   source_last_update: null,
   metadata_version: 1,
   envByName: 'PROD',
-  ...o,
+  ...o
 });
 const size = { totalGiB: 0, parsed: 0, unparsed: 0 };
 const HOSTS = [
@@ -66,34 +66,36 @@ const HOSTS = [
     hostname: 'ORNGXQ01',
     envByName: 'QA',
     env: 'non-production',
-    nginx_version: 'nginx/1.26.3',
+    nginx_version: 'nginx/1.26.3'
   }),
   host({ hostname: 'ORNGXQ02', envByName: 'QA', env: 'non-production', nginx_version: '1.26.3' }),
   host({
     hostname: 'ORNGXQ03',
     envByName: 'QA',
     env: 'non-production',
-    nginx_version: '1.25.1 (nginx-plus-r30)',
+    nginx_version: '1.25.1 (nginx-plus-r30)'
   }),
   host({
     hostname: 'ORNGXQ04',
     envByName: 'QA',
     env: 'non-production',
-    nginx_version: 'nginx/1.29.3 (nginx-plus-r35)',
+    nginx_version: 'nginx/1.29.3 (nginx-plus-r35)'
   }),
   host({
     hostname: 'ORNGXQ05',
     envByName: 'QA',
     env: 'non-production',
-    nginx_version: 'nginx-plus-r35-p1',
+    nginx_version: 'nginx-plus-r35-p1'
   }),
   host({ hostname: 'ORNGXQ06', envByName: 'QA', env: 'non-production', nginx_version: '1.20.1' }),
   host({ hostname: 'ORNGXQ07', envByName: 'QA', env: 'non-production', nginx_version: '1.22.1' }),
-  host({ hostname: 'ORNGXQ08', envByName: 'QA', env: 'non-production', nginx_version: 'unknown' }),
+  host({ hostname: 'ORNGXQ08', envByName: 'QA', env: 'non-production', nginx_version: 'unknown' })
 ];
 const dagilim = (vs: (string | null)[]) => {
   const m = new Map<string, number>();
-  for (const v of vs) m.set(String(v), (m.get(String(v)) || 0) + 1);
+  for (const v of vs) {
+    m.set(String(v), (m.get(String(v)) || 0) + 1);
+  }
   return [...m].map(([value, count]) => ({ value, count }));
 };
 const veri = (): NginxInventoryResult => ({
@@ -109,18 +111,18 @@ const veri = (): NginxInventoryResult => ({
     cpuTotal: 48,
     memory: size,
     diskNginx: size,
-    diskWebLog: size,
+    diskWebLog: size
   },
   byEnv: [],
   byService: [
-    { service: 'glomo', hosts: 2, envs: ['production'], hostnames: ['ORNGXP01', 'ORNGXP03'] },
+    { service: 'glomo', hosts: 2, envs: ['production'], hostnames: ['ORNGXP01', 'ORNGXP03'] }
   ],
   versions: {
     nginx: dagilim(HOSTS.map((h) => h.nginx_version)),
     os: dagilim(HOSTS.map((h) => h.os)),
     kernel: [],
     architecture: [],
-    metadata: [],
+    metadata: []
   },
   resources: {
     cpu: [],
@@ -128,10 +130,10 @@ const veri = (): NginxInventoryResult => ({
     diskNginx: [],
     diskWebLog: [],
     configCount: [],
-    serviceCount: [],
+    serviceCount: []
   },
   other: { domain: [], subnet: [], nginxUser: [] },
-  hosts: HOSTS,
+  hosts: HOSTS
 });
 
 const satirAdlari = () =>
@@ -161,22 +163,24 @@ describe('surumEtiketi / surumCoz', () => {
       ['1.25.3 (nginx-plus-r31-p1) build-7', '1.25.3 Plus R31 p1 build-7'],
       ['openresty', 'openresty'],
       ['unknown', 'bilinmiyor'],
-      ['', 'bilinmiyor'],
+      ['', 'bilinmiyor']
     ];
     for (const [ham, tam] of beklenen) {
       expect(surumEtiketi(ham), ham).toBe(tam);
       // anahtar kararlı: tam metin yeniden çözülünce aynı
-      if (tam !== 'bilinmiyor') expect(surumEtiketi(tam), tam).toBe(tam);
+      if (tam !== 'bilinmiyor') {
+        expect(surumEtiketi(tam), tam).toBe(tam);
+      }
     }
     expect(surumCoz('nginx/1.25.3 (nginx-plus-r31-p1)')).toMatchObject({
       sayi: '1.25.3',
       plus: { r: 31, p: 1 },
-      diger: '',
+      diger: ''
     });
     expect(surumCoz('nginx-plus-r36-p4')).toMatchObject({
       sayi: '',
       plus: { r: 36, p: 4 },
-      diger: '',
+      diger: ''
     });
     expect(surumCoz('1.25.1 (nginx-plus-r30)').plus).toEqual({ r: 30, p: null });
     expect(surumCoz('surplus-r3').plus).toBeNull();
@@ -193,8 +197,8 @@ describe('surumEtiketi / surumCoz', () => {
         '1.25.1',
         '1.25.1 (nginx-plus-r30)',
         'openresty',
-        'nginx-plus-r35',
-      ].sort(surumKarsilastir),
+        'nginx-plus-r35'
+      ].sort(surumKarsilastir)
     ).toEqual([
       '1.25.1 (nginx-plus-r30)',
       '1.25.1',
@@ -203,7 +207,7 @@ describe('surumEtiketi / surumCoz', () => {
       'nginx-plus-r35-p1',
       'nginx-plus-r35',
       'openresty',
-      'unknown',
+      'unknown'
     ]);
   });
 });
@@ -223,7 +227,7 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
     expect(satirlar.map((s) => s.getAttribute('data-anahtar'))).toEqual([
       '1.25.3 Plus R31 p1',
       '1.24.0',
-      'Plus R36 p4',
+      'Plus R36 p4'
     ]);
     // Plus adı görünür metin (title değil)
     expect(within(satirlar[0]).getByTestId('plus-etiketi').textContent).toBe('Plus R31 p1');
@@ -233,13 +237,13 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
     // ham yazımlar title'da
     const dugme = within(satirlar[0]).getByRole('button');
     expect(dugme.getAttribute('title')).toContain(
-      'ham: nginx/1.25.3 (nginx-plus-r31-p1), 1.25.3 (nginx-plus-r31-p1)',
+      'ham: nginx/1.25.3 (nginx-plus-r31-p1), 1.25.3 (nginx-plus-r31-p1)'
     );
     // lokasyon ve OS aynı satır görünümünde
     expect(
       within(prod)
         .getAllByTestId('dagilim-satiri')
-        .map((s) => s.getAttribute('data-anahtar')),
+        .map((s) => s.getAttribute('data-anahtar'))
     ).toEqual([
       'pendik',
       'ankara',
@@ -247,12 +251,12 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
       '1.24.0',
       'Plus R36 p4',
       'RHEL 8.10',
-      'RHEL 9.4',
+      'RHEL 9.4'
     ]);
     fireEvent.click(dugme);
     expect(satirAdlari()).toEqual(['ORNGXP01', 'ORNGXP02']);
     expect(
-      within(screen.getByTestId('surum-suzgeci')).getByTestId('plus-etiketi').textContent,
+      within(screen.getByTestId('surum-suzgeci')).getByTestId('plus-etiketi').textContent
     ).toBe('Plus R31 p1');
     // geri dönünce etkin süzgeç satırda vurgulu
     fireEvent.click(screen.getByRole('tab', { name: /Ortamlar/ }));
@@ -276,7 +280,7 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
       '1.22.1',
       '1.20.1',
       'Plus R35 p1',
-      '(bilinmiyor)',
+      '(bilinmiyor)'
     ]);
     fireEvent.click(within(qa).getByRole('button', { name: 'daha az' }));
     expect(bolumSatirlari(nginx)).toHaveLength(6);
@@ -303,7 +307,7 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
       '1.20.1',
       'Plus R36 p4',
       'Plus R35 p1',
-      '(bilinmiyor)',
+      '(bilinmiyor)'
     ]);
     const aileler = within(kart)
       .getAllByTestId('surum-ailesi')
@@ -316,7 +320,7 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
       '1.22',
       '1.20',
       'NGINX',
-      'bilinmiyor:',
+      'bilinmiyor:'
     ]);
     expect(within(kart).getByText(/7 aile · 10 sürüm/)).toBeTruthy();
     const plusSatir = within(kart)
@@ -350,14 +354,14 @@ describe('NginxEnvanteri — tam sürüm gösterimi', () => {
     const rozetler = screen.getAllByTestId('surum-rozeti');
     expect(rozetler.map((x) => x.textContent)).toEqual([
       '1.25.3 Plus R31 p1, 1 sunucu',
-      'Plus R36 p4, 1 sunucu',
+      'Plus R36 p4, 1 sunucu'
     ]);
     fireEvent.click(screen.getByRole('button', { name: 'glomo sunucularını göster' }));
     const ozet = screen.getByTestId('service-surumleri');
     expect(
       within(ozet)
         .getAllByTestId('plus-etiketi')
-        .map((x) => x.textContent),
+        .map((x) => x.textContent)
     ).toEqual(['Plus R31 p1', 'Plus R36 p4']);
   });
 

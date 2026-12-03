@@ -12,7 +12,7 @@ const {
   activeModel,
   getApiHeaders,
   httpsPost,
-  checkRateLimit,
+  checkRateLimit
 } = require('../ai/provider.cjs');
 
 const MAX_INPUT_LINES = 500;
@@ -31,7 +31,7 @@ async function callAnthropic(userMessage) {
     model,
     max_tokens: MAX_TOKENS,
     system: SYSTEM_PROMPT,
-    messages: [{ role: 'user', content: userMessage }],
+    messages: [{ role: 'user', content: userMessage }]
   });
   return { text: response.content?.[0]?.text || '', model };
 }
@@ -45,9 +45,9 @@ async function callOpenAI(userMessage) {
     max_tokens: MAX_TOKENS,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: userMessage },
+      { role: 'user', content: userMessage }
     ],
-    response_format: { type: 'json_object' },
+    response_format: { type: 'json_object' }
   });
   return { text: response.choices?.[0]?.message?.content || '', model };
 }
@@ -84,16 +84,16 @@ async function analyze(lines, context = '', username = 'anonymous') {
     const p = getProvider();
     const keyName = p === 'openai' ? 'OPENAI_API_KEY' : 'ANTHROPIC_API_KEY';
     throw Object.assign(new Error(`${keyName} ortam değişkeni tanımlı değil (AI_PROVIDER=${p}).`), {
-      status: 503,
+      status: 503
     });
   }
 
   if (isRateLimited(username)) {
     throw Object.assign(
       new Error(
-        'Saatlik AI kullanım limitine ulaşıldı (10 istek/saat). Lütfen daha sonra tekrar deneyin.',
+        'Saatlik AI kullanım limitine ulaşıldı (10 istek/saat). Lütfen daha sonra tekrar deneyin.'
       ),
-      { status: 429 },
+      { status: 429 }
     );
   }
 
@@ -127,7 +127,7 @@ async function analyze(lines, context = '', username = 'anonymous') {
       severity: 'info',
       possibleCauses: [],
       recommendations: [],
-      patterns: [],
+      patterns: []
     };
   }
 
@@ -137,7 +137,7 @@ async function analyze(lines, context = '', username = 'anonymous') {
     maskingDetail: countsByRule,
     inputLines: truncatedLines.length,
     provider,
-    model,
+    model
   };
 }
 

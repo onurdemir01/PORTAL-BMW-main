@@ -30,10 +30,10 @@ const BETIK = path.join(
   'bmw_portal',
   'nginx_console',
   'files',
-  'nginx_console_dump.sh',
+  'nginx_console_dump.sh'
 );
 const bashSurum = Number(
-  spawnSync('bash', ['-c', 'echo ${BASH_VERSINFO[0]}'], { encoding: 'utf8' }).stdout?.trim() || 0,
+  spawnSync('bash', ['-c', 'echo ${BASH_VERSINFO[0]}'], { encoding: 'utf8' }).stdout?.trim() || 0
 );
 const gnuFind =
   spawnSync('find', ['.', '-maxdepth', '0', '-printf', 'x'], { encoding: 'utf8' }).stdout === 'x';
@@ -43,7 +43,7 @@ const ATLA = {
     (process.platform === 'win32' && 'POSIX kabuk gerekir') ||
     (bashSurum < 4 && `bash ${bashSurum || 'yok'}: betik bash 4+ ister (uretim RHEL 8/9)`) ||
     (!gnuFind && 'GNU find (-printf) yok') ||
-    (!sha && 'sha256sum yok'),
+    (!sha && 'sha256sum yok')
 };
 
 /** Gecici nginx agaci: conf.d/app.conf her uygulamayi gosterir. */
@@ -60,8 +60,11 @@ function agac(kok, uygulamalar) {
     for (const [rel, icerik] of Object.entries(dosyalar)) {
       const p = path.join(d, rel);
       fs.mkdirSync(path.dirname(p), { recursive: true });
-      if (icerik && typeof icerik === 'object' && icerik.bag) fs.symlinkSync(icerik.bag, p);
-      else fs.writeFileSync(p, icerik);
+      if (icerik && typeof icerik === 'object' && icerik.bag) {
+        fs.symlinkSync(icerik.bag, p);
+      } else {
+        fs.writeFileSync(p, icerik);
+      }
     }
     conf.push(`location /${ad}/ { root ${apps}/ns1/${ad}; }`);
   }
@@ -80,9 +83,9 @@ function paketler(a, ek = {}, pathOnEk = null) {
       NGINX_APPS: a.apps,
       NGINX_PKG_CACHE: a.onbellek || path.join(path.dirname(a.prefix), 'onbellek'),
       ...(pathOnEk ? { PATH: `${pathOnEk}:${process.env.PATH}` } : {}),
-      ...ek,
+      ...ek
     },
-    timeout: 60000,
+    timeout: 60000
   });
   const satirlar = r.stdout.split('\n');
   const i = satirlar.indexOf('@@SPAPKG');
@@ -93,7 +96,7 @@ function paketler(a, ek = {}, pathOnEk = null) {
     bolum.map((l) => {
       const p = l.split('\t');
       return [p[1], { durum: p[2], icerik: p[4], config: p[5], dosya: p[6] }];
-    }),
+    })
   );
 }
 
@@ -109,10 +112,10 @@ test('NP1 bag hedefi farkli iki sunucu: icerik ozeti farkli', ATLA, () => {
       return lib;
     };
     const h1 = agac(path.join(kok, 'h1'), {
-      ui: { ...PAKET, assets: { bag: ortak('h1', 'lib-v1') } },
+      ui: { ...PAKET, assets: { bag: ortak('h1', 'lib-v1') } }
     });
     const h2 = agac(path.join(kok, 'h2'), {
-      ui: { ...PAKET, assets: { bag: ortak('h2', 'lib-v2-FARKLI') } },
+      ui: { ...PAKET, assets: { bag: ortak('h2', 'lib-v2-FARKLI') } }
     });
     const a = paketler(h1).ui;
     const b = paketler(h2).ui;
@@ -121,7 +124,7 @@ test('NP1 bag hedefi farkli iki sunucu: icerik ozeti farkli', ATLA, () => {
     assert.equal(
       a.dosya,
       '3',
-      'bagin icindeki dosya sayilmadi (index.html, main.js, assets/lib.js)',
+      'bagin icindeki dosya sayilmadi (index.html, main.js, assets/lib.js)'
     );
     assert.notEqual(a.icerik, b.icerik, 'farkli kutuphaneye giden bag esit gorundu');
     assert.equal(a.config, b.config);
@@ -154,7 +157,7 @@ test('NP3 kirik bag ve dongu okunamadi', ATLA, () => {
     const h = agac(path.join(kok, 'h'), {
       kirik: { ...PAKET, assets: { bag: path.join(kok, 'yok') } },
       dongu: { ...PAKET, 'alt/geri': { bag: '..' } },
-      temiz: PAKET,
+      temiz: PAKET
     });
     const p = paketler(h);
     assert.equal(p.kirik.durum, 'okunamadi', 'kirik bag esit sayilabilir');
@@ -170,7 +173,7 @@ test('NP4 dosya siniri asilinca okunamadi', ATLA, () => {
   try {
     const h = agac(path.join(kok, 'h'), {
       buyuk: { ...PAKET, 'a.js': '1', 'b.js': '2', 'c.js': '3' },
-      kucuk: { 'index.html': 'x' },
+      kucuk: { 'index.html': 'x' }
     });
     const p = paketler(h, { NGINX_PKG_DOSYA_SINIRI: '4' });
     assert.equal(p.buyuk.durum, 'okunamadi');
@@ -194,15 +197,15 @@ test('NP5 bagsiz uygulamada parmak izi eski algoritmayla ayni (onbellek isabeti)
         '-c',
         'cd "$1" && LC_ALL=C find . -type f -printf \'%P\\t%s\\t%T@\\t%C@\\n\' | LC_ALL=C sort | sha256sum | cut -c1-16',
         '_',
-        path.join(h.apps, 'ns1', 'ui'),
+        path.join(h.apps, 'ns1', 'ui')
       ],
-      { encoding: 'utf8' },
+      { encoding: 'utf8' }
     ).stdout.trim();
     assert.equal(kayit[0], 'ns1/ui');
     assert.equal(
       kayit[1],
       eski,
-      'bagsiz pakette iz degisti: dagitim sonrasi tum onbellek bosa gider',
+      'bagsiz pakette iz degisti: dagitim sonrasi tum onbellek bosa gider'
     );
   } finally {
     fs.rmSync(kok, { recursive: true, force: true });
@@ -213,7 +216,9 @@ test('NP6 sinir girdi sayar: dizin dolu agaca giden bag durdurulur', ATLA, () =>
   const kok = fs.mkdtempSync(path.join(os.tmpdir(), 'np6-'));
   try {
     const dev = path.join(kok, 'dev-agac');
-    for (let i = 0; i < 40; i++) fs.mkdirSync(path.join(dev, `d${i}`, 'alt'), { recursive: true });
+    for (let i = 0; i < 40; i++) {
+      fs.mkdirSync(path.join(dev, `d${i}`, 'alt'), { recursive: true });
+    }
     fs.writeFileSync(path.join(dev, 'tek.js'), 'x');
     const h = agac(path.join(kok, 'h'), { ui: { ...PAKET, dis: { bag: dev } } });
     assert.equal(paketler(h, { NGINX_PKG_DOSYA_SINIRI: '30' }).ui.durum, 'okunamadi');

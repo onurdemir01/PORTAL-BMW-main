@@ -49,7 +49,7 @@ const ROUTE_SAYAC_BOS = Object.freeze({
   bos: 0,
   kisaDns: 0,
   ozel: 0,
-  hostOkunmadi: 0,
+  hostOkunmadi: 0
 });
 const FARK_ALANLARI = Object.freeze(['version', 'icerik', 'config']);
 
@@ -92,9 +92,9 @@ function sunucuBaglami(filolar, veriler, nowMs, tazeSaat = TAZE_SAAT) {
           confOlculdu: !!v.harita?.ok,
           // Uygulama basina normalize conf imzasi (conf-imza.cjs); null = conf icerigi okunamadi (sebep confHata).
           confImza: v.confImza || null,
-          confHata: v.confHata || v.haritaHata || null,
+          confHata: v.confHata || v.haritaHata || null
         };
-      }),
+      })
     );
   }
   return m;
@@ -102,9 +102,13 @@ function sunucuBaglami(filolar, veriler, nowMs, tazeSaat = TAZE_SAAT) {
 
 /** Intranet server blogu: once dizinin (ns, app) yazimi; bulunmazsa OCP yazimi (-prod eki farki). */
 function blokOf(sb, pkg, ns, app) {
-  if (sb.filo !== 'intranet') return null;
+  if (sb.filo !== 'intranet') {
+    return null;
+  }
   const ilk = OZ.serverBlogu(sb.yolSet, sb.prefix, pkg ? pkg.ns : ns, pkg ? pkg.app : app);
-  if (ilk !== 'yok' || !pkg || (L(pkg.ns) === L(ns) && L(pkg.app) === L(app))) return ilk;
+  if (ilk !== 'yok' || !pkg || (L(pkg.ns) === L(ns) && L(pkg.app) === L(app))) {
+    return ilk;
+  }
   return OZ.serverBlogu(sb.yolSet, sb.prefix, ns, app);
 }
 
@@ -119,27 +123,36 @@ const confOlculemedi = (sebep) => ({ durum: 'olculemedi', imza: null, sebep, kok
  *            kokler: {yol: string, imza: string}[]}}
  */
 function confOf(sb, pkg, ns, app) {
-  if (sb.olcum !== 'olculdu') return confOlculemedi(sb.olcum);
+  if (sb.olcum !== 'olculdu') {
+    return confOlculemedi(sb.olcum);
+  }
   const ci = sb.confImza;
-  if (!ci) return confOlculemedi(sb.confHata || 'conf imzası hesaplanmadı');
-  if (ci.eksik?.length) return confOlculemedi(`icerik-eksik: ${ci.eksik[0]}`);
+  if (!ci) {
+    return confOlculemedi(sb.confHata || 'conf imzası hesaplanmadı');
+  }
+  if (ci.eksik?.length) {
+    return confOlculemedi(`icerik-eksik: ${ci.eksik[0]}`);
+  }
   const nsEksiz = L(ns).endsWith('-prod') ? L(ns).slice(0, -5) : null;
   const adaylar = [
     pkg ? `${pkg.ns}/${pkg.app}` : null,
     `${ns}/${app}`,
-    nsEksiz ? `${nsEksiz}/${app}` : null,
+    nsEksiz ? `${nsEksiz}/${app}` : null
   ];
   for (const k of adaylar) {
     const u = k ? ci.uygulamalar?.[L(k)] : null;
-    if (u)
+    if (u) {
       return {
         durum: u.durum,
         imza: u.imza || null,
         sebep: u.sebep || null,
-        kokler: u.kokler || [],
+        kokler: u.kokler || []
       };
+    }
   }
-  if (pkg?.tanimli) return confOlculemedi('tanımlı ama conf dökümde bulunamadı');
+  if (pkg?.tanimli) {
+    return confOlculemedi('tanımlı ama conf dökümde bulunamadı');
+  }
   return { durum: 'yok', imza: null, sebep: null, kokler: [] };
 }
 
@@ -159,7 +172,7 @@ function sunucuGirdisi(sb, ns, app) {
     kirikInclude: kirikMi(sb, pkg),
     conf: confOf(sb, pkg, ns, app),
     pkg,
-    eslesme,
+    eslesme
   };
 }
 
@@ -169,23 +182,30 @@ function sunucuGirdisi(sb, ns, app) {
  */
 function kirikMi(sb, pkg) {
   const h = sb.harita;
-  if (!h || !pkg) return false;
+  if (!h || !pkg) {
+    return false;
+  }
   const kayit = h.kayitlar?.[`${pkg.ns}/${pkg.app}`] || [];
-  if (kayit.some((k) => (h.kirikServis?.[k.servis] || []).length)) return true;
+  if (kayit.some((k) => (h.kirikServis?.[k.servis] || []).length)) {
+    return true;
+  }
   return !kayit.length && !pkg.tanimli && (h.kirikInclude || []).length > 0;
 }
 
 /** servis-envanter sonucu -> 'filoId|ns/app' (kucuk harf) -> en kotu tanim durumu. */
 function tanimIndeksi(servisSonuc) {
   const m = new Map();
-  for (const f of servisSonuc?.filolar || [])
-    for (const sv of f.servisler || [])
+  for (const f of servisSonuc?.filolar || []) {
+    for (const sv of f.servisler || []) {
       for (const r of sv.uygulamalar || []) {
         const k = `${f.id}|${L(r.key)}`;
         const onceki = m.get(k);
-        if (!onceki || TANIM_SIRA.indexOf(r.tanimDurumu) < TANIM_SIRA.indexOf(onceki))
+        if (!onceki || TANIM_SIRA.indexOf(r.tanimDurumu) < TANIM_SIRA.indexOf(onceki)) {
           m.set(k, r.tanimDurumu);
+        }
       }
+    }
+  }
   return m;
 }
 
@@ -195,16 +215,22 @@ function filoConfHukmu(id, girdiler) {
     girdiler.map((g) => {
       const k = OZ.sunucuKurulumu(g, id);
       return { host: g.host, kurulum: k.durum, kurulumSebep: k.sebep, conf: g.conf };
-    }),
+    })
   );
 }
 
 /** Filonun paketi okunan sunuculari uzerinde uygulamaSatiri (Paketler / Servisler ile ayni hesap). */
 function filoSurumSatiri(liste, girdiler) {
   const okunan = liste.filter((sb) => sb.pkgs).map((sb) => ({ host: sb.host }));
-  if (!okunan.length) return null;
+  if (!okunan.length) {
+    return null;
+  }
   const m = new Map();
-  for (const g of girdiler) if (g.pkg) m.set(g.host, g.pkg);
+  for (const g of girdiler) {
+    if (g.pkg) {
+      m.set(g.host, g.pkg);
+    }
+  }
   const ilk = girdiler.find((g) => g.pkg)?.pkg;
   return uygulamaSatiri(ilk ? `${ilk.ns}/${ilk.app}` : 'yok/yok', m, okunan);
 }
@@ -218,8 +244,12 @@ function filoSurumSatiri(liste, girdiler) {
  * kararlari yalniz internet SPA icin verir (digerleri rp 'uygulanamaz'); tanim YOKLUGU burada da olculemez.
  */
 function rpKapsamBilinmez(k, ORTAM, ns, app) {
-  if ((k.hedefCozulemeyen?.[ORTAM] || 0) > 0) return true;
-  if (ORTAM === 'PROD' && k.proxyKolonu === false) return true;
+  if ((k.hedefCozulemeyen?.[ORTAM] || 0) > 0) {
+    return true;
+  }
+  if (ORTAM === 'PROD' && k.proxyKolonu === false) {
+    return true;
+  }
   return (k.belirsizAday || []).includes(`${L(ns)}|${L(app)}`);
 }
 
@@ -229,14 +259,19 @@ function rpKapsamBilinmez(k, ORTAM, ns, app) {
  * uygulamanin RP tanimi belirsiz (birden cok adayli). Tanim BULUNDUYSA bu sorulmaz (tanimli = olculdu).
  */
 function eskiRpOlculemedi(ctx, a, ns, app) {
-  if (!ctx.rpDetay) return true;
+  if (!ctx.rpDetay) {
+    return true;
+  }
   const k = ctx.rpKapsam || {};
-  if (k.tablolar?.cfg !== 'var') return true;
+  if (k.tablolar?.cfg !== 'var') {
+    return true;
+  }
   const taranmayan = (k.taranmayan?.PROD || []).map(U);
   if (
     ctx.eskiRpHostlari.size ? taranmayan.some((h) => ctx.eskiRpHostlari.has(h)) : taranmayan.length
-  )
+  ) {
     return true;
+  }
   // spa-rp karari HERHANGI bir sebeple olculemedi (belirsiz, hedef cozulemedi, upstream / dizin tablosu,
   // proxy kolonu ...): tanim bulunmamasi 'yok' DEGIL. Karar yalniz internet SPA icin verilir; ortam duzeyi
   // bilinmez (rpKapsamBilinmez) RP'si 'uygulanamaz' sayilan uygulamada da gecerli.
@@ -254,13 +289,15 @@ function rpBilgisi(ctx, a, ns, app) {
     eskiRpHostlari: [...new Set(eski.map((d) => d.host))],
     eskiRpTanimli: olculemedi ? null : eski.length > 0,
     eskiRpProxy: olculemedi ? null : eski.some((d) => d.yol === 'proxy'),
-    olculemedi,
+    olculemedi
   };
 }
 
 /** Liste / ayrinti trafik ozeti: route duzeyi (route listesi haric). Toplamlar yalniz olculen route'lardan. */
 function routeIstekKisa(ri) {
-  if (!ri) return null;
+  if (!ri) {
+    return null;
+  }
   const { routelar, ...k } = ri;
   return k;
 }
@@ -286,7 +323,7 @@ function trafikOf(a, rp, routeIstek) {
     rpOlcum: a.rpOlcum ?? null,
     rpIstekNeden: a.rpIstekNeden || [],
     eskiRpTanimli: rp ? rp.eskiRpTanimli : null,
-    eskiRpProxy: rp ? rp.eskiRpProxy : null,
+    eskiRpProxy: rp ? rp.eskiRpProxy : null
   };
 }
 
@@ -339,7 +376,7 @@ function dnsKapsamiOf(a, ctx, ns, route) {
   return OZ.dnsGecisKapsami(routeHostlari(a), ns, {
     kalip: ctx.dnsKalip,
     uzunRoute: OZ.uzunRouteSayisi(route),
-    hostOkunmadi: route.sayac.hostOkunmadi,
+    hostOkunmadi: route.sayac.hostOkunmadi
   });
 }
 
@@ -354,7 +391,7 @@ function routeIstegiOf(a, ctx, ns, dns) {
     okunamadi: rt.okunamadi,
     tabloYok: rt.tabloYok,
     kolonYok: rt.kolonYok,
-    kesildi: rt.kesildi,
+    kesildi: rt.kesildi
   });
 }
 
@@ -375,31 +412,35 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
       beklenenFilo: beklenen?.filo,
       zayif,
       eskiRpProxy: rp.eskiRpProxy,
-      filolar: pn.filolar,
+      filolar: pn.filolar
     }),
-    beklenenSebep: beklenen?.sebep || null,
+    beklenenSebep: beklenen?.sebep || null
   };
   /** @type {Record<string, ReturnType<typeof OZ.surumHukmu>>} */
   const surumFilolari = {};
-  for (const id of deploy.bulunduguFilolar)
+  for (const id of deploy.bulunduguFilolar) {
     surumFilolari[id] = OZ.surumHukmu(
       filoSurumSatiri(ctx.sunucular.get(id), pn.girdi[id]),
-      ctx.sunucular.get(id),
+      ctx.sunucular.get(id)
     );
+  }
   /** @type {Record<string, ReturnType<typeof OZ.confHukmu>>} */
   const confFilolari = {};
-  for (const id of deploy.bulunduguFilolar) confFilolari[id] = filoConfHukmu(id, pn.girdi[id]);
+  for (const id of deploy.bulunduguFilolar) {
+    confFilolari[id] = filoConfHukmu(id, pn.girdi[id]);
+  }
   const tanimDurumu = tanimDurumlari(ctx, pn, ns, app);
   /** @type {Record<string, {nginxT?: string, kirikInclude?: boolean, confOlculdu?: boolean}>} */
   const sunucuBilgi = {};
-  for (const [id, liste] of ctx.sunucular)
+  for (const [id, liste] of ctx.sunucular) {
     liste.forEach((sb, i) => {
       sunucuBilgi[sb.host] = {
         nginxT: sb.nginxT,
         kirikInclude: pn.girdi[id][i].kirikInclude,
-        confOlculdu: sb.confOlculdu,
+        confOlculdu: sb.confOlculdu
       };
     });
+  }
   // Hicbir filoda bulunmadi ama olculemeyen sunucu var: surum 'uygulanamaz' (Nginx'te yok) DENMEZ.
   const olcEksik = Object.values(deploy.filolar).some((f) => f.olculemedi > 0 || f.n === 0);
   const surum =
@@ -413,14 +454,14 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
       deploy,
       sunucuBilgi,
       tanimDurumu,
-      conf: confFilolari,
+      conf: confFilolari
     }),
     yerlesim: OZ.yerlesim({
       isSinifi,
       deploy,
       zayif,
       agCelisme: rp.eskiRpTanimli,
-      rpOlculemedi: rp.olculemedi,
+      rpOlculemedi: rp.olculemedi
     }),
     esleniklik: OZ.esleniklik({
       deploy,
@@ -428,7 +469,7 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
       tanimDurumu,
       conf: confFilolari,
       // networkDomain parcasi: olculemediyse S7 'esit' DENMEZ.
-      ndDurum: OZ.ndEslenikDurumu(ctx.nd.harita.get(temel.anahtar) || null, nd),
+      ndDurum: OZ.ndEslenikDurumu(ctx.nd.harita.get(temel.anahtar) || null, nd)
     }),
     s8: OZ.s8Hukmu({
       ortam: 'prod',
@@ -439,8 +480,8 @@ function prodHukumleri(a, ctx, temel, dns, routeIstek) {
       zayif,
       eskiRpProxy: rp.eskiRpProxy,
       dns,
-      routeIstek,
-    }),
+      routeIstek
+    })
   };
 }
 
@@ -454,7 +495,7 @@ function npKurulumOf(a, ctx, ortam, ns, app) {
   const ORTAM = U(ortam);
   const k = ctx.rpKapsam || {};
   const tanimlar = rpTanimlari(ctx.rpDetay, ns, app).filter(
-    (d) => d.rol === 'nonprod' && U(d.env) === ORTAM,
+    (d) => d.rol === 'nonprod' && U(d.env) === ORTAM
   );
   const rpOlculemedi =
     !ctx.rpDetay ||
@@ -475,8 +516,8 @@ function npKurulumOf(a, ctx, ortam, ns, app) {
     rpTanim: {
       hostlar: tanimlar.map((d) => d.host),
       olculemedi: rpOlculemedi,
-      sunucuYok: rpSunucuYok,
-    },
+      sunucuYok: rpSunucuYok
+    }
   });
 }
 
@@ -492,7 +533,7 @@ function siniflama(a, ndCtx, kip) {
   const nd = OZ.ndEtkin(ndCtx.harita.get(anahtarOf(a.namespace, a.application)) || null, {
     okunamadi: !!ndCtx.okunamadi,
     olcumYok: ndCtx.olcumYok,
-    eslesme: 'eslesmedi',
+    eslesme: 'eslesmedi'
   });
   const sinif = OZ.sinifKarari({ nd, route, kip });
   return { route, nd, sinif, agSinifi: OZ.agSinifi(nd, sinif) };
@@ -511,8 +552,9 @@ function listeAgSiniflari(apps, nd, kip) {
   const ndCtx = ndBaglami(nd);
   const k = OZ.KURAL_KIPLERI.includes(kip) ? kip : OZ.VARSAYILAN_KIP;
   const m = new Map();
-  for (const a of apps || [])
+  for (const a of apps || []) {
     m.set(anahtarOf(a.namespace, a.application), siniflama(a, ndCtx, k).agSinifi);
+  }
   return m;
 }
 
@@ -533,8 +575,11 @@ function satirKur(a, ctx) {
   const routesuz = a.routesuz || ctx.routesuzEk.get(anahtar) || null;
   let zayifSebep = null;
   if (nginxKaniti === 'zayif') {
-    if (a.routeDurumu === 'yok' && routesuz?.dogrulanmali) zayifSebep = 'routesuz';
-    else zayifSebep = a.weakEvidence ? 'ad' : 'imaj';
+    if (a.routeDurumu === 'yok' && routesuz?.dogrulanmali) {
+      zayifSebep = 'routesuz';
+    } else {
+      zayifSebep = a.weakEvidence ? 'ad' : 'imaj';
+    }
   }
   const temel = {
     anahtar,
@@ -550,7 +595,7 @@ function satirKur(a, ctx) {
     routesuz,
     nd,
     sinif,
-    rp,
+    rp
   };
   const dns = prod ? dnsKapsamiOf(a, ctx, ns, route) : null;
   const routeIstek = prod ? routeIstegiOf(a, ctx, ns, dns) : null;
@@ -566,11 +611,11 @@ function satirKur(a, ctx) {
           ? OZ.npYerlesim({
               isSinifi: sinif.isSinifi,
               zayif: nginxKaniti === 'zayif',
-              kurulum: npKurulum,
+              kurulum: npKurulum
             })
           : null,
         esleniklik: null,
-        s8: null,
+        s8: null
       };
   // V (herkese, 2026-12-02): Nginx .version <-> OCP PROD imaj etiketi.
   const ocpSurum = prod
@@ -578,10 +623,10 @@ function satirKur(a, ctx) {
         ocp: {
           okunamadi: ctx.ocp.okunamadi,
           kesildi: ctx.ocp.kesildi,
-          uygulama: ctx.ocp.harita.get(temel.anahtar) || null,
+          uygulama: ctx.ocp.harita.get(temel.anahtar) || null
         },
         beklenenCluster: (a.clusters || []).filter((c) => ctx.prodKumeler.has(L(c))),
-        surum: hukum.surum,
+        surum: hukum.surum
       })
     : null;
   const satir = {
@@ -590,7 +635,7 @@ function satirKur(a, ctx) {
     ...hukum,
     npKurulum,
     ocpSurum,
-    trafik: trafikOf(a, rp, routeIstek),
+    trafik: trafikOf(a, rp, routeIstek)
   };
   delete satir.rp;
   return { ...satir, onem: OZ.onemPuani(satir), routeListesi: routeIstek?.routelar || null };
@@ -608,7 +653,7 @@ function ndKisa(e, u) {
     bayat: e.bayat,
     sebep: e.sebep,
     okumaZamani: u?.okumaZamani || null,
-    eksikCluster: u?.eksikCluster || 0,
+    eksikCluster: u?.eksikCluster || 0
   };
 }
 
@@ -626,13 +671,13 @@ function deployKisa(d) {
     bulunduguFilolar: d.bulunduguFilolar,
     uyarilar: d.uyarilar,
     eskiRpProxy: d.eskiRpProxy,
-    filolar,
+    filolar
   };
 }
 
 function surumKisa(s) {
   const filolar = {};
-  for (const [id, h] of Object.entries(s.filolar || {}))
+  for (const [id, h] of Object.entries(s.filolar || {})) {
     filolar[id] = {
       durum: h.durum,
       fark: h.fark,
@@ -641,8 +686,9 @@ function surumKisa(s) {
       cogunluk: h.cogunluk,
       eksikTaze: h.eksikTaze.length,
       eksikBayat: h.eksikBayat.length,
-      varyantlar: h.varyantlar.map((v) => ({ version: v.version, sayi: v.hosts.length })),
+      varyantlar: h.varyantlar.map((v) => ({ version: v.version, sayi: v.hosts.length }))
     };
+  }
   return { durum: s.durum, fark: s.fark, filolar };
 }
 
@@ -672,20 +718,20 @@ function listeSatiri(r, ndSatir = null) {
           kodlar: r.config.kodlar,
           sorunluSunucu: r.config.sorunluSunucu.length,
           nginxTDusen: r.config.nginxTDusen.length,
-          filolar: r.config.beklenenFilolar,
+          filolar: r.config.beklenenFilolar
         }
       : null,
     esleniklik: r.esleniklik
       ? {
           durum: r.esleniklik.durum,
           filolar: r.esleniklik.filolar,
-          nd: r.esleniklik.nd,
+          nd: r.esleniklik.nd
         }
       : null,
     s8: r.s8,
     ocpSurum: r.ocpSurum ? ocpKisa(r.ocpSurum) : null,
     trafik: r.trafik,
-    onem: r.onem,
+    onem: r.onem
   };
   return o;
 }
@@ -698,7 +744,7 @@ function npKisa(k) {
     var: t.var.length,
     iz: t.iz.length,
     olculemeyen: t.olculemeyen.length,
-    durum: t.durum,
+    durum: t.durum
   });
   return {
     kapsam: k.kapsam,
@@ -706,7 +752,7 @@ function npKisa(k) {
     internet: taraf(k.internet),
     intranet: taraf(k.intranet),
     ortamDisi: k.ortamDisi.length,
-    rpTanim: k.rpTanim.var,
+    rpTanim: k.rpTanim.var
   };
 }
 
@@ -717,7 +763,7 @@ function routesuzKisa(x) {
     kinds: x.kinds,
     kapsam: x.kapsam,
     dogrulanmali: x.dogrulanmali,
-    kesildi: x.kesildi,
+    kesildi: x.kesildi
   };
 }
 
@@ -737,8 +783,8 @@ function ocpKisa(h) {
       etiket: c.etiket,
       durum: c.durum,
       alinma: c.alinma,
-      bayat: c.bayat,
-    })),
+      bayat: c.bayat
+    }))
   };
 }
 
@@ -752,13 +798,24 @@ const satirSirasi = (a, b) =>
 function filodaSayaci(satirlar) {
   const o = { glomo: 0, nonglomo: 0, intranet: 0, hicbiri: 0, belirsiz: 0 };
   for (const r of satirlar) {
-    if (!(OZ.spaMi(r) && r.ortam === 'prod' && r.deploy)) continue;
+    if (!(OZ.spaMi(r) && r.ortam === 'prod' && r.deploy)) {
+      continue;
+    }
     const b = r.deploy.bulunduguFilolar;
-    for (const id of b) if (id in o) o[id] += 1;
-    if (b.length) continue;
+    for (const id of b) {
+      if (id in o) {
+        o[id] += 1;
+      }
+    }
+    if (b.length) {
+      continue;
+    }
     const f = Object.values(r.deploy.filolar);
-    if (!f.length || f.some((x) => x.olculemedi > 0 || x.n === 0)) o.belirsiz += 1;
-    else o.hicbiri += 1;
+    if (!f.length || f.some((x) => x.olculemedi > 0 || x.n === 0)) {
+      o.belirsiz += 1;
+    } else {
+      o.hicbiri += 1;
+    }
   }
   return o;
 }
@@ -774,7 +831,7 @@ function gunYasi(gun, nowMs) {
 function tarananKumeler(spa) {
   const kumeler = spa?.coverage?.clusters || [];
   return new Set(
-    kumeler.filter((k) => k.bucket !== 'taranamadi' && !k.noData).map((k) => L(k.cluster)),
+    kumeler.filter((k) => k.bucket !== 'taranamadi' && !k.noData).map((k) => L(k.cluster))
   );
 }
 
@@ -783,7 +840,9 @@ const KESIF_YOK = 'SPA keşfi hiçbir cluster taramamış (keşif koşmamış)';
 const kesifYokMu = (spa) => !spa.okunamadi && !(spa.coverage?.clusters || []).length;
 
 function kesifSagligi(spa, ortamKumeleri) {
-  if (spa.okunamadi) return { durum: 'okunamadi', sebep: spa.okunamadi };
+  if (spa.okunamadi) {
+    return { durum: 'okunamadi', sebep: spa.okunamadi };
+  }
   const c = spa.coverage || {};
   const kumeler = c.clusters || [];
   const sorunlu = kumeler.filter((k) => k.bucket !== 'guncel');
@@ -795,15 +854,19 @@ function kesifSagligi(spa, ortamKumeleri) {
     const liste = Array.isArray(ortamKumeleri?.[env]) ? ortamKumeleri[env] : [];
     ortamKapsami[env] = {
       beklenen: liste.length,
-      taranan: liste.filter((x) => taranan.has(L(x))).length,
+      taranan: liste.filter((x) => taranan.has(L(x))).length
     };
   }
   // Kurum ayarindaki bir cluster hic taranmadiysa kesif 'taze' DEGIL: kapsam kismi.
   const eksikKapsam = Object.values(ortamKapsami).some((k) => k.taranan < k.beklenen);
   let durum = 'taze';
-  if (!kumeler.length) durum = 'olculmedi';
-  else if (sorunlu.length) durum = 'bayat';
-  else if (eksikKapsam) durum = 'kismi';
+  if (!kumeler.length) {
+    durum = 'olculmedi';
+  } else if (sorunlu.length) {
+    durum = 'bayat';
+  } else if (eksikKapsam) {
+    durum = 'kismi';
+  }
   return {
     durum,
     taze: kumeler.length - sorunlu.length,
@@ -811,31 +874,42 @@ function kesifSagligi(spa, ortamKumeleri) {
     sonKosu: c.lastRun || null,
     scanDate: spa.scanDate || null,
     sorunlu: sorunlu.slice(0, 20).map((k) => ({ cluster: k.cluster, kova: k.bucket })),
-    ortamKapsami,
+    ortamKapsami
   };
 }
 
 function ndSagligi(nd) {
-  if (nd.okunamadi) return { durum: 'okunamadi', sebep: nd.okunamadi };
+  if (nd.okunamadi) {
+    return { durum: 'okunamadi', sebep: nd.okunamadi };
+  }
   const liste = nd.uygulamalar || [];
-  if (!liste.length) return { durum: 'olculmedi', toplam: 0, sonKosu: nd.sonKosu || null };
+  if (!liste.length) {
+    return { durum: 'olculmedi', toplam: 0, sonKosu: nd.sonKosu || null };
+  }
   let olculen = 0;
   let bayat = 0;
   for (const u of liste) {
     const e = OZ.ndEtkin(u);
-    if (e.olculdu) olculen += 1;
-    if (e.bayat) bayat += 1;
+    if (e.olculdu) {
+      olculen += 1;
+    }
+    if (e.bayat) {
+      bayat += 1;
+    }
   }
   let durum = 'taze';
-  if (bayat) durum = 'bayat';
-  else if (nd.kesildi) durum = 'kismi';
+  if (bayat) {
+    durum = 'bayat';
+  } else if (nd.kesildi) {
+    durum = 'kismi';
+  }
   return {
     durum,
     toplam: liste.length,
     olculen,
     bayat,
     kesildi: !!nd.kesildi,
-    sonKosu: nd.sonKosu || null,
+    sonKosu: nd.sonKosu || null
   };
 }
 
@@ -860,7 +934,7 @@ function dokumSagligi(sunucular) {
       enEski: zaman[0] || null,
       olculemeyen: liste
         .filter((s) => s.olcum !== 'olculdu')
-        .map((s) => ({ host: s.host, durum: s.olcum, neden: s.neden })),
+        .map((s) => ({ host: s.host, durum: s.olcum, neden: s.neden }))
     };
     n += liste.length;
     taze += t;
@@ -870,36 +944,50 @@ function dokumSagligi(sunucular) {
     .flat()
     .every((s) => !s.seenAt || s.olcum === 'dokum-yok' || s.olcum === 'eski-betik');
   let durum = 'taze';
-  if (!n || hicOlcum) durum = 'olculmedi';
-  else if (taze < n) durum = 'bayat';
+  if (!n || hicOlcum) {
+    durum = 'olculmedi';
+  } else if (taze < n) {
+    durum = 'bayat';
+  }
   return { durum, n, taze, duzPaket, tazeSaat: TAZE_SAAT, filolar };
 }
 
 function dynatraceSagligi(spa, nowMs) {
-  if (spa.okunamadi) return { durum: 'okunamadi', sebep: spa.okunamadi };
-  if (spa.rpKapsam?.dynatraceOkunamadi)
+  if (spa.okunamadi) {
+    return { durum: 'okunamadi', sebep: spa.okunamadi };
+  }
+  if (spa.rpKapsam?.dynatraceOkunamadi) {
     return { durum: 'okunamadi', sebep: 'Dynatrace kullanım tablosu okunamadı' };
+  }
   const tarihler = (spa.apps || [])
     .map((a) => a.usage?.scanDate)
     .filter(Boolean)
     .sort(varsayilanSira);
-  if (!tarihler.length) return { durum: 'olculmedi' };
+  if (!tarihler.length) {
+    return { durum: 'olculmedi' };
+  }
   const son = tarihler.at(-1);
   return { durum: gunYasi(son, nowMs) > GUNLUK_TAZE_GUN ? 'bayat' : 'taze', scanDate: son };
 }
 
 function rpSagligi(spa, nowMs) {
-  if (spa.okunamadi) return { durum: 'okunamadi', sebep: spa.okunamadi };
+  if (spa.okunamadi) {
+    return { durum: 'okunamadi', sebep: spa.okunamadi };
+  }
   const k = spa.rpKapsam || {};
   const t = k.tablolar || {};
   const okunamayan = Object.keys(t).filter((x) => t[x] === 'okunamadi');
-  if (okunamayan.length) return { durum: 'okunamadi', sebep: `tablo: ${okunamayan.join(', ')}` };
-  if (t.cfg !== 'var' || !k.configTarih) return { durum: 'olculmedi' };
+  if (okunamayan.length) {
+    return { durum: 'okunamadi', sebep: `tablo: ${okunamayan.join(', ')}` };
+  }
+  if (t.cfg !== 'var' || !k.configTarih) {
+    return { durum: 'olculmedi' };
+  }
   return {
     durum: gunYasi(k.configTarih, nowMs) > GUNLUK_TAZE_GUN ? 'bayat' : 'taze',
     configTarih: k.configTarih,
     trafikTarih: k.trafikTarih || null,
-    dizinTarih: k.dizinTarih || null,
+    dizinTarih: k.dizinTarih || null
   };
 }
 
@@ -908,26 +996,37 @@ function rpSagligi(spa, nowMs) {
  * okuma 2 x tarama araligindan eski) / kismi (satir tavani kesti) / taze.
  */
 function ocpSagligi(ocp) {
-  if (ocp.okunamadi) return { durum: 'okunamadi', sebep: ocp.okunamadi };
+  if (ocp.okunamadi) {
+    return { durum: 'okunamadi', sebep: ocp.okunamadi };
+  }
   const liste = ocp.uygulamalar || [];
-  if (!liste.length) return { durum: 'olculmedi', toplam: 0, sonKosu: ocp.sonKosu || null };
+  if (!liste.length) {
+    return { durum: 'olculmedi', toplam: 0, sonKosu: ocp.sonKosu || null };
+  }
   let olculen = 0;
   let bayat = 0;
   for (const u of liste) {
     const c = u.clusterlar || [];
-    if (c.some((x) => x.durum === 'ok')) olculen += 1;
-    if (c.some((x) => x.bayat)) bayat += 1;
+    if (c.some((x) => x.durum === 'ok')) {
+      olculen += 1;
+    }
+    if (c.some((x) => x.bayat)) {
+      bayat += 1;
+    }
   }
   let durum = 'taze';
-  if (bayat) durum = 'bayat';
-  else if (ocp.kesildi) durum = 'kismi';
+  if (bayat) {
+    durum = 'bayat';
+  } else if (ocp.kesildi) {
+    durum = 'kismi';
+  }
   return {
     durum,
     toplam: liste.length,
     olculen,
     bayat,
     kesildi: !!ocp.kesildi,
-    sonKosu: ocp.sonKosu || null,
+    sonKosu: ocp.sonKosu || null
   };
 }
 
@@ -937,10 +1036,14 @@ function ocpSagligi(ocp) {
  * sayilir (taze denmez).
  */
 function eksikGunVar(k, pencereBas) {
-  if (!k?.sonGun) return false;
+  if (!k?.sonGun) {
+    return false;
+  }
   const bas = Date.parse(`${pencereBas}T00:00:00Z`);
   const son = Date.parse(`${k.sonGun}T00:00:00Z`);
-  if (!Number.isFinite(bas) || !Number.isFinite(son) || !Number.isFinite(k.gunSayisi)) return true;
+  if (!Number.isFinite(bas) || !Number.isFinite(son) || !Number.isFinite(k.gunSayisi)) {
+    return true;
+  }
   return k.gunSayisi < Math.floor((son - bas) / 86400000) + 1;
 }
 
@@ -955,16 +1058,20 @@ const enYeniGun = (gunler) => gunler.filter(Boolean).reduce((a, b) => (!a || b >
  * @param {string[]|undefined} prodKumeler  kurum ayari ocp.ortamKumeleri.ark.prod
  */
 function routeTrafikSagligi(rt, prodKumeler, nowMs) {
-  if (rt.okunamadi) return { durum: 'okunamadi', sebep: rt.okunamadi };
-  if (rt.tabloYok)
+  if (rt.okunamadi) {
+    return { durum: 'okunamadi', sebep: rt.okunamadi };
+  }
+  if (rt.tabloYok) {
     return { durum: 'olculmedi', sebep: 'tablo yok (route trafiği işi kurulmamış)', tablo: 'yok' };
+  }
   const kumeler = rt.kumeler || new Map();
-  if (!kumeler.size)
+  if (!kumeler.size) {
     return {
       durum: 'olculmedi',
       sebep: `son 7 günde satır yok (son koşu ${rt.tabloSonGun || 'hiç'})`,
-      tabloSonGun: rt.tabloSonGun || null,
+      tabloSonGun: rt.tabloSonGun || null
     };
+  }
   const sonGun = enYeniGun([...kumeler.values()].map((k) => k.sonGun));
   const beklenen = [...new Set((prodKumeler || []).map(L))];
   const tazeMi = (k) => !!k && gunYasi(k.sonGun, nowMs) <= GUNLUK_TAZE_GUN;
@@ -975,16 +1082,18 @@ function routeTrafikSagligi(rt, prodKumeler, nowMs) {
   }).length;
   const eksikGunlu = beklenen.filter((c) => eksikGunVar(kumeler.get(c), rt.pencereBas)).length;
   let durum = 'taze';
-  if (gunYasi(sonGun, nowMs) > GUNLUK_TAZE_GUN) durum = 'bayat';
-  else if (
+  if (gunYasi(sonGun, nowMs) > GUNLUK_TAZE_GUN) {
+    durum = 'bayat';
+  } else if (
     !beklenen.length ||
     taze < beklenen.length ||
     baglantiOlculen < beklenen.length ||
     eksikGunlu ||
     rt.kolonYok ||
     rt.kesildi
-  )
+  ) {
     durum = 'kismi';
+  }
   return {
     durum,
     ...(beklenen.length
@@ -994,7 +1103,7 @@ function routeTrafikSagligi(rt, prodKumeler, nowMs) {
     kumeler: { beklenen: beklenen.length, taze, baglantiOlculen, eksikGunlu },
     kesildi: !!rt.kesildi,
     kolonYok: !!rt.kolonYok,
-    tabloSonGun: rt.tabloSonGun || sonGun,
+    tabloSonGun: rt.tabloSonGun || sonGun
   };
 }
 
@@ -1004,22 +1113,33 @@ function routeTrafikSagligi(rt, prodKumeler, nowMs) {
  * cluster) / bayat (en eski capa 2 gunden eski) / taze.
  */
 function routesuzSagligi(rs, nowMs) {
-  if (!rs) return { durum: 'olculmedi', sebep: KESIF_YOK };
-  if (rs.durum === 'okunamadi') return { durum: 'okunamadi', sebep: rs.sebep };
-  if (rs.durum === 'tablo-yok') return { durum: 'olculmedi', sebep: rs.sebep, tablo: 'yok' };
-  if (rs.durum === 'olculmedi') return { durum: 'olculmedi', sebep: rs.sebep };
+  if (!rs) {
+    return { durum: 'olculmedi', sebep: KESIF_YOK };
+  }
+  if (rs.durum === 'okunamadi') {
+    return { durum: 'okunamadi', sebep: rs.sebep };
+  }
+  if (rs.durum === 'tablo-yok') {
+    return { durum: 'olculmedi', sebep: rs.sebep, tablo: 'yok' };
+  }
+  if (rs.durum === 'olculmedi') {
+    return { durum: 'olculmedi', sebep: rs.sebep };
+  }
   const gunler = rs.kumeler.map((k) => k.scanDate).filter(Boolean);
   const enEski = gunler.reduce((a, b) => (!a || b < a ? b : a), null);
   let durum = 'taze';
-  if (rs.durum === 'kismi') durum = 'kismi';
-  else if (!enEski || gunYasi(enEski, nowMs) > GUNLUK_TAZE_GUN) durum = 'bayat';
+  if (rs.durum === 'kismi') {
+    durum = 'kismi';
+  } else if (!enEski || gunYasi(enEski, nowMs) > GUNLUK_TAZE_GUN) {
+    durum = 'bayat';
+  }
   return {
     durum,
     sayi: rs.sayi,
     altSinir: rs.altSinir,
     kesildi: rs.kesildi,
     kirilim: rs.kirilim,
-    enEski,
+    enEski
   };
 }
 
@@ -1035,16 +1155,21 @@ function routesuzSagligi(rs, nowMs) {
 const TARANMAYAN_TAVANI = 50;
 
 function npDizinSagligi(np) {
-  if (!np) return { durum: 'olculmedi', sebep: 'non-PROD dizin taraması hesaplanmadı' };
+  if (!np) {
+    return { durum: 'olculmedi', sebep: 'non-PROD dizin taraması hesaplanmadı' };
+  }
   const s = np.sunucular;
   const d = np.dizin;
-  if (d.okunamadi) return { durum: 'okunamadi', sebep: d.okunamadi };
-  if (d.tabloYok)
+  if (d.okunamadi) {
+    return { durum: 'okunamadi', sebep: d.okunamadi };
+  }
+  if (d.tabloYok) {
     return {
       durum: 'olculmedi',
       sebep: 'dbo.Nginx_Intranet_Audit tablosu yok (nginx_config_audit kurulmamış)',
-      tablo: 'yok',
+      tablo: 'yok'
     };
+  }
   /** @type {Record<string, {internet: {n: number, taranan: number}, intranet: {n: number, taranan: number}, celiski: number}>} */
   const ortamlar = {};
   const taranmayan = [];
@@ -1055,8 +1180,11 @@ function npDizinSagligi(np) {
       const t = { n: hosts.length, taranan: 0 };
       for (const h of hosts) {
         const st = np.durumlar.get(h) || 'taranmadi';
-        if (OZ.NP_OLCULDU.has(st)) t.taranan += 1;
-        else taranmayan.push({ host: h, ortam: e, durum: st });
+        if (OZ.NP_OLCULDU.has(st)) {
+          t.taranan += 1;
+        } else {
+          taranmayan.push({ host: h, ortam: e, durum: st });
+        }
       }
       n += t.n;
       olculen += t.taranan;
@@ -1065,7 +1193,7 @@ function npDizinSagligi(np) {
     ortamlar[e] = {
       internet: taraf(o.internet),
       intranet: taraf(o.intranet),
-      celiski: (o.celiski || []).length,
+      celiski: (o.celiski || []).length
     };
   }
   const ortak = {
@@ -1076,35 +1204,39 @@ function npDizinSagligi(np) {
     taranmayanToplam: taranmayan.length,
     celiski: (s.celiski || []).map((c) => c.host),
     eslesmeyen: np.eslesmeyen || {},
-    ayarHata: s.hata || null,
+    ayarHata: s.hata || null
   };
-  if (!n)
+  if (!n) {
     return {
       durum: 'olculmedi',
       sebep: s.hata
         ? `kurum ayarı okunamadı: ${s.hata}`
         : 'kurum ayarında non-PROD Nginx sunucusu yok (nginx.intranetSunuculari / nginx.internetRpNonprod)',
-      ...ortak,
+      ...ortak
     };
+  }
   let durum = 'taze';
   let sebep = null;
   if (!olculen) {
     // Hicbir sunucu olculmedi: 'bayat' yalniz en az bir sunucunun son taramasi eskiyse. Tablonun genel MAX tarihi
     // (PROD dahil) taze olsa da listedeki sunucular hic taranmadiysa sebep 'taranmadi'dir, bayat DEGIL.
-    if (taranmayan.some((t) => t.durum === 'bayat')) durum = 'bayat';
-    else {
+    if (taranmayan.some((t) => t.durum === 'bayat')) {
+      durum = 'bayat';
+    } else {
       durum = 'olculmedi';
       sebep = d.maxTarih
         ? `kurum ayarındaki ${n} non-PROD sunucunun hiçbiri dizin taramasında yok (taranmadı)`
         : 'dizin tablosu boş';
     }
-  } else if (taranmayan.length || d.kesildi || s.hata || (s.celiski || []).length) durum = 'kismi';
+  } else if (taranmayan.length || d.kesildi || s.hata || (s.celiski || []).length) {
+    durum = 'kismi';
+  }
   return {
     durum,
     ...(sebep ? { sebep } : {}),
     olculen,
     toplam: n,
-    ...ortak,
+    ...ortak
   };
 }
 
@@ -1123,21 +1255,23 @@ const VERI_KAYNAKLARI = Object.freeze([
   Object.freeze(['ocp', (g) => ocpSagligi(g.ocp)]),
   Object.freeze([
     'routeTrafik',
-    (g) => routeTrafikSagligi(g.routeTrafik, g.ortamKumeleri?.prod, g.nowMs),
+    (g) => routeTrafikSagligi(g.routeTrafik, g.ortamKumeleri?.prod, g.nowMs)
   ]),
   Object.freeze(['routesuz', (g) => routesuzSagligi(g.routesuzYanit, g.nowMs)]),
-  Object.freeze(['npDizin', (g) => npDizinSagligi(g.npBaglam)]),
+  Object.freeze(['npDizin', (g) => npDizinSagligi(g.npBaglam)])
 ]);
 const VERI_KAYNAK_ADLARI = Object.freeze(VERI_KAYNAKLARI.map(([ad]) => ad));
 
 function veriSagligiKur(g) {
   /** @type {Record<string, {durum: string}>} */
   const kaynaklar = {};
-  for (const [ad, hesap] of VERI_KAYNAKLARI) kaynaklar[ad] = hesap(g);
+  for (const [ad, hesap] of VERI_KAYNAKLARI) {
+    kaynaklar[ad] = hesap(g);
+  }
   const liste = Object.values(kaynaklar);
   return {
     ...kaynaklar,
-    ozet: { taze: liste.filter((k) => k.durum === 'taze').length, toplam: liste.length },
+    ozet: { taze: liste.filter((k) => k.durum === 'taze').length, toplam: liste.length }
   };
 }
 
@@ -1154,11 +1288,14 @@ function veriSagligiKur(g) {
  * @param {{anahtarlar: Set<string>, tamKumeler: Set<string>}|null} [kesin]
  */
 function routesuzAdaylar(nd, kesifAnahtarlari, taranan, kesin = null) {
-  if (nd.okunamadi) return { olculemedi: true, sebep: nd.okunamadi, sayi: null, satirlar: [] };
-  if (!taranan?.size)
+  if (nd.okunamadi) {
+    return { olculemedi: true, sebep: nd.okunamadi, sayi: null, satirlar: [] };
+  }
+  if (!taranan?.size) {
     return { olculemedi: true, sebep: KESIF_YOK, sayi: null, satirlar: [], kapsamDisi: null };
+  }
   const eksik = new Set([...taranan].filter((c) => !kesin?.tamKumeler.has(c)));
-  if (!eksik.size)
+  if (!eksik.size) {
     return {
       olculemedi: false,
       sebep: null,
@@ -1167,8 +1304,9 @@ function routesuzAdaylar(nd, kesifAnahtarlari, taranan, kesin = null) {
       kesinKapsamda: null,
       kesildi: false,
       gereksiz: true,
-      satirlar: [],
+      satirlar: []
     };
+  }
   const satirlar = [];
   let kapsamDisi = 0;
   let kesinKapsamda = 0;
@@ -1182,26 +1320,29 @@ function routesuzAdaylar(nd, kesifAnahtarlari, taranan, kesin = null) {
       kesinKapsamda += 1;
       continue;
     }
-    if (kesin?.anahtarlar.has(anahtarOf(u.namespace, u.uygulama))) continue;
+    if (kesin?.anahtarlar.has(anahtarOf(u.namespace, u.uygulama))) {
+      continue;
+    }
     const r = OZ.routesuzAday({
       ark: true,
       appHubVar: true,
       kesifteVar: kesifAnahtarlari.has(anahtarOf(u.namespace, u.uygulama)),
-      ndDurum: u.durum,
+      ndDurum: u.durum
     });
-    if (r.aday)
+    if (r.aday) {
       satirlar.push({
         ortam: envOfNamespace(u.namespace) || 'ortam-yok',
         namespace: u.namespace,
         uygulama: u.uygulama,
-        sebepler: r.sebepler,
+        sebepler: r.sebepler
       });
+    }
   }
   satirlar.sort(
     (a, b) =>
       ORTAM_SIRA.indexOf(a.ortam) - ORTAM_SIRA.indexOf(b.ortam) ||
       varsayilanSira(L(a.namespace), L(b.namespace)) ||
-      varsayilanSira(L(a.uygulama), L(b.uygulama)),
+      varsayilanSira(L(a.uygulama), L(b.uygulama))
   );
   return {
     olculemedi: false,
@@ -1211,7 +1352,7 @@ function routesuzAdaylar(nd, kesifAnahtarlari, taranan, kesin = null) {
     kesinKapsamda: kesin ? kesinKapsamda : null,
     gereksiz: false,
     kesildi: satirlar.length > ROUTESUZ_TAVAN,
-    satirlar: satirlar.slice(0, ROUTESUZ_TAVAN),
+    satirlar: satirlar.slice(0, ROUTESUZ_TAVAN)
   };
 }
 
@@ -1219,11 +1360,13 @@ function routesuzAdaylar(nd, kesifAnahtarlari, taranan, kesin = null) {
 
 function ndBaglami(nd) {
   const harita = new Map();
-  for (const u of nd?.uygulamalar || []) harita.set(anahtarOf(u.namespace, u.uygulama), u);
+  for (const u of nd?.uygulamalar || []) {
+    harita.set(anahtarOf(u.namespace, u.uygulama), u);
+  }
   return {
     harita,
     okunamadi: nd?.okunamadi || null,
-    olcumYok: !nd?.okunamadi && !(nd?.uygulamalar || []).length,
+    olcumYok: !nd?.okunamadi && !(nd?.uygulamalar || []).length
   };
 }
 
@@ -1235,7 +1378,7 @@ function routeTrafikBaglami(rt) {
     kolonYok: !!rt?.kolonYok,
     kesildi: !!rt?.kesildi,
     kumeler: rt?.kumeler instanceof Map ? rt.kumeler : new Map(),
-    routelar: rt?.routelar instanceof Map ? rt.routelar : new Map(),
+    routelar: rt?.routelar instanceof Map ? rt.routelar : new Map()
   };
 }
 
@@ -1243,7 +1386,7 @@ const NP_SUNUCU_YOK = Object.freeze({
   ortamlar: {},
   celiski: [],
   uyarilar: [],
-  hata: 'non-PROD sunucu listesi verilmedi',
+  hata: 'non-PROD sunucu listesi verilmedi'
 });
 
 /**
@@ -1260,15 +1403,18 @@ function npBaglami(sunucular, dizin, rpKapsam, nowMs) {
     hostTarih: indeks.hostTarih,
     maxTarih: d.maxTarih || null,
     cfgTaranan: new Set(
-      cfgVar ? (rpKapsam.hostlar || []).filter((h) => h.taranan).map((h) => U(h.host)) : [],
+      cfgVar ? (rpKapsam.hostlar || []).filter((h) => h.taranan).map((h) => U(h.host)) : []
     ),
     cfgTarih: cfgVar ? rpKapsam.configTarih || null : null,
     nowMs,
-    tazeGun: GUNLUK_TAZE_GUN,
+    tazeGun: GUNLUK_TAZE_GUN
   };
   const durumlar = new Map();
-  for (const o of Object.values(s.ortamlar || {}))
-    for (const h of [...o.internet, ...o.intranet]) durumlar.set(h, OZ.npHostTaramasi(h, t));
+  for (const o of Object.values(s.ortamlar || {})) {
+    for (const h of [...o.internet, ...o.intranet]) {
+      durumlar.set(h, OZ.npHostTaramasi(h, t));
+    }
+  }
   return {
     sunucular: s,
     dizin: d,
@@ -1278,26 +1424,33 @@ function npBaglami(sunucular, dizin, rpKapsam, nowMs) {
       durumOf: (h) => durumlar.get(U(h)) || 'taranmadi',
       okunamadi: d.okunamadi || null,
       tabloYok: !!d.tabloYok,
-      kesildi: !!d.kesildi,
+      kesildi: !!d.kesildi
     },
-    eslesmeyen: {},
+    eslesmeyen: {}
   };
 }
 
 /** Ortamin sunucularinda kurulu (A ya da C) olup SPA kesfinde (ns|uygulama) karsiligi olmayan uygulama sayisi. */
 function npEslesmeyen(np, anahtarlar) {
   const ortamOf = new Map();
-  for (const [e, o] of Object.entries(np.sunucular.ortamlar || {}))
-    for (const h of [...o.internet, ...o.intranet]) ortamOf.set(h, e);
+  for (const [e, o] of Object.entries(np.sunucular.ortamlar || {})) {
+    for (const h of [...o.internet, ...o.intranet]) {
+      ortamOf.set(h, e);
+    }
+  }
   const out = {};
   for (const [k, satirlar] of np.indeks.kesin) {
-    if (anahtarlar.has(k)) continue;
+    if (anahtarlar.has(k)) {
+      continue;
+    }
     const ortamlar = new Set(
       satirlar
         .filter((r) => (r.app || r.conf) && ortamOf.has(r.host))
-        .map((r) => ortamOf.get(r.host)),
+        .map((r) => ortamOf.get(r.host))
     );
-    for (const e of ortamlar) out[e] = (out[e] || 0) + 1;
+    for (const e of ortamlar) {
+      out[e] = (out[e] || 0) + 1;
+    }
   }
   return out;
 }
@@ -1305,7 +1458,9 @@ function npEslesmeyen(np, anahtarlar) {
 /** OCP surum okumasi -> (ns|app) haritasi; okunamadiysa sebep (her satir olculemedi). */
 function ocpBaglami(ocp) {
   const harita = new Map();
-  for (const u of ocp?.uygulamalar || []) harita.set(anahtarOf(u.namespace, u.uygulama), u);
+  for (const u of ocp?.uygulamalar || []) {
+    harita.set(anahtarOf(u.namespace, u.uygulama), u);
+  }
   return { harita, okunamadi: ocp?.okunamadi || null, kesildi: !!ocp?.kesildi };
 }
 
@@ -1325,10 +1480,18 @@ const ROUTESUZ_OLCULMEDI =
  */
 function routesuzYaniti(rs, taranan) {
   const bos = { sayi: null, altSinir: false, kesildi: false, kirilim: null, kumeler: [] };
-  if (rs.durum === 'okunamadi') return { ...bos, durum: 'okunamadi', sebep: rs.sebep };
-  if (rs.durum === 'tablo-yok') return { ...bos, durum: 'tablo-yok', sebep: ROUTESUZ_TABLO_YOK };
-  if (rs.durum === 'kolon-yok') return { ...bos, durum: 'olculmedi', sebep: ROUTESUZ_KOLON_YOK };
-  if (!taranan.size) return { ...bos, durum: 'olculmedi', sebep: KESIF_YOK };
+  if (rs.durum === 'okunamadi') {
+    return { ...bos, durum: 'okunamadi', sebep: rs.sebep };
+  }
+  if (rs.durum === 'tablo-yok') {
+    return { ...bos, durum: 'tablo-yok', sebep: ROUTESUZ_TABLO_YOK };
+  }
+  if (rs.durum === 'kolon-yok') {
+    return { ...bos, durum: 'olculmedi', sebep: ROUTESUZ_KOLON_YOK };
+  }
+  if (!taranan.size) {
+    return { ...bos, durum: 'olculmedi', sebep: KESIF_YOK };
+  }
   const k = OZ.routesuzKapsami(rs.kumeler, taranan);
   return {
     durum: k.durum,
@@ -1337,17 +1500,19 @@ function routesuzYaniti(rs, taranan) {
     altSinir: k.altSinir,
     kesildi: rs.kesildi || rs.kumeKesildi,
     kirilim: k.kirilim,
-    kumeler: k.kumeler,
+    kumeler: k.kumeler
   };
 }
 
 /** Sezginin kullanilmadigi cluster'lar: route'suz kapsami 'cluster' ve listesi kesilmemis. */
 function routesuzKesin(rs, anahtarlar) {
-  if (rs.durum !== 'var') return null;
+  if (rs.durum !== 'var') {
+    return null;
+  }
   const tamKumeler = new Set(
     rs.kumeler
       .filter((k) => Number.isFinite(k.sayi) && k.kapsam === 'cluster' && !k.kesildi)
-      .map((k) => L(k.cluster)),
+      .map((k) => L(k.cluster))
   );
   return { anahtarlar, tamKumeler };
 }
@@ -1355,12 +1520,13 @@ function routesuzKesin(rs, anahtarlar) {
 /** Yanit basligi: non-PROD sunucu listesi ozeti (kurum ayari; ND'den turemez). */
 function npFiloOf(s) {
   const ortamlar = {};
-  for (const [e, o] of Object.entries(s.ortamlar || {}))
+  for (const [e, o] of Object.entries(s.ortamlar || {})) {
     ortamlar[e] = {
       internet: o.internet.length,
       intranet: o.intranet.length,
-      celiski: o.celiski.length,
+      celiski: o.celiski.length
     };
+  }
   return { ortamlar, uyarilar: s.uyarilar || [], celiski: s.celiski || [], hata: s.hata || null };
 }
 
@@ -1378,21 +1544,21 @@ function listeYaniti(g, satirlar, ctx) {
       dnsGecis: {
         kalip: ctx.dnsKalip,
         kaynak: g.dnsGecis?.kaynak || 'varsayilan',
-        hata: g.dnsGecis?.hata || null,
-      },
+        hata: g.dnsGecis?.hata || null
+      }
     },
     okunamadi: {
       spa: g.spa.okunamadi || (kesifYokMu(g.spa) ? KESIF_YOK : null),
       nd: g.nd.okunamadi || null,
       filo: g.filoBilgisi?.hata || null,
-      npDizin: ctx.np.dizin.okunamadi || null,
+      npDizin: ctx.np.dizin.okunamadi || null
     },
     filo: g.filoBilgisi || null,
     npFilo: npFiloOf(ctx.np.sunucular),
     veriSagligi: veriSagligiKur(g),
-    routesuz: g.routesuzYanit,
+    routesuz: g.routesuzYanit
   };
-  if (g.spa.okunamadi || kesifYokMu(g.spa))
+  if (g.spa.okunamadi || kesifYokMu(g.spa)) {
     return {
       ...temel,
       toplam: null,
@@ -1400,8 +1566,9 @@ function listeYaniti(g, satirlar, ctx) {
       kartlar: null,
       dagilim: null,
       routesuzAday: null,
-      satirlar: [],
+      satirlar: []
     };
+  }
   const ozet = OZ.ozetle(satirlar, { kip: ctx.kip });
   ozet.kartlar.s2 = { ...ozet.kartlar.s2, filoda: filodaSayaci(satirlar) };
   return {
@@ -1410,17 +1577,17 @@ function listeYaniti(g, satirlar, ctx) {
     matris: ozet.matris,
     kartlar: ozet.kartlar,
     dagilim: OZ.ortamDagilimi(satirlar, {
-      ortamKapsami: kesifSagligi(g.spa, g.ortamKumeleri).ortamKapsami,
+      ortamKapsami: kesifSagligi(g.spa, g.ortamKumeleri).ortamKapsami
     }),
     routesuzAday: routesuzAdaylar(
       g.nd,
       ctx.kesifAnahtarlari,
       tarananKumeler(g.spa),
-      routesuzKesin(ctx.routesuz, ctx.routesuzAnahtarlari),
+      routesuzKesin(ctx.routesuz, ctx.routesuzAnahtarlari)
     ),
     satirlar: spaSatirlari
       .sort(satirSirasi)
-      .map((r) => listeSatiri(r, ctx.nd.harita.get(r.anahtar) || null)),
+      .map((r) => listeSatiri(r, ctx.nd.harita.get(r.anahtar) || null))
   };
 }
 
@@ -1452,7 +1619,7 @@ function ozetKur(girdi) {
     routeTrafik: girdi.routeTrafik || { okunamadi: 'route trafiği okuması yapılmadı' },
     // Route'suz okuyucusu baglanmadiysa okunamadi ('0 route'suz SPA' sanilmasin).
     routesuz: girdi.routesuz || { okunamadi: "route'suz SPA okuması yapılmadı" },
-    sunucular: sunucuBaglami(girdi.filolar, girdi.veriler, nowMs),
+    sunucular: sunucuBaglami(girdi.filolar, girdi.veriler, nowMs)
   };
   const routeApps = g.spa.okunamadi ? [] : g.spa.apps || [];
   const kesifAnahtarlari = new Set(routeApps.map((a) => anahtarOf(a.namespace, a.application)));
@@ -1465,7 +1632,7 @@ function ozetKur(girdi) {
     eslesmeyenNs: g.spa.eslesmeyenNs,
     olcum: g.spa.olcum,
     dynatraceOkunamadi: !!g.spa.rpKapsam?.dynatraceOkunamadi,
-    taranan,
+    taranan
   });
   // Yalniz SPA (guclu / zayif) route'lu satira bilgi olarak yazilir. Ayni anahtardaki route'lu satir SPA DEGILSE
   // (spa 'bilinmiyor': servis / is yuku okunamadi; 'hayir') route'suz SPA kaybolmasin: sentetik satir onun yerini
@@ -1473,12 +1640,12 @@ function ozetKur(girdi) {
   const spaRouteAnahtarlari = new Set(
     routeApps
       .filter((a) => OZ.spaMi({ nginxKaniti: OZ.nginxKaniti(a) }))
-      .map((a) => anahtarOf(a.namespace, a.application)),
+      .map((a) => anahtarOf(a.namespace, a.application))
   );
   const spaDisiRoute = new Map(
     routeApps
       .filter((a) => !spaRouteAnahtarlari.has(anahtarOf(a.namespace, a.application)))
-      .map((a) => [anahtarOf(a.namespace, a.application), a]),
+      .map((a) => [anahtarOf(a.namespace, a.application), a])
   );
   const routesuzEk = new Map();
   const sentetik = [];
@@ -1490,18 +1657,20 @@ function ozetKur(girdi) {
       continue;
     }
     const d = spaDisiRoute.get(k);
-    if (d) yerineGecen.add(k);
+    if (d) {
+      yerineGecen.add(k);
+    }
     sentetik.push(
       d && OZ.nginxKaniti(d) === 'olculemedi'
         ? { ...a, weakEvidence: true, routesuz: { ...a.routesuz, dogrulanmali: true } }
-        : a,
+        : a
     );
   }
   const apps = g.spa.okunamadi
     ? []
     : [
         ...routeApps.filter((a) => !yerineGecen.has(anahtarOf(a.namespace, a.application))),
-        ...sentetik,
+        ...sentetik
       ];
   g.routesuzYanit = routesuzYaniti(rs, taranan);
   // nowMs / ortamKumeleri: hukumlerin ortak zamani (enjekte edilir, DB saati degil) ve kurum ayarindaki ARK
@@ -1521,40 +1690,54 @@ function ozetKur(girdi) {
     rpKapsam: g.spa.rpKapsam || null,
     eskiGruplar: g.eskiGruplar || {},
     eskiRpHostlari: new Set(
-      [...(g.eskiGruplar?.glomo || []), ...(g.eskiGruplar?.other || [])].map(U),
+      [...(g.eskiGruplar?.glomo || []), ...(g.eskiGruplar?.other || [])].map(U)
     ),
     kesifAnahtarlari,
     routesuz: rs,
     routesuzEk,
     routesuzAnahtarlari: new Set(rs.apps.map((a) => anahtarOf(a.namespace, a.application))),
-    np: npBaglami(g.npSunucular, g.npDizin, g.spa.rpKapsam, nowMs),
+    np: npBaglami(g.npSunucular, g.npDizin, g.spa.rpKapsam, nowMs)
   };
   ctx.np.eslesmeyen = npEslesmeyen(
     ctx.np,
-    new Set(apps.map((a) => anahtarOf(a.namespace, a.application))),
+    new Set(apps.map((a) => anahtarOf(a.namespace, a.application)))
   );
   g.npBaglam = ctx.np;
   const icSatirlar = apps.map((a) => satirKur(a, ctx));
   const yanit = listeYaniti(g, icSatirlar, ctx);
   const uygulamalar = new Map();
-  for (const a of apps)
-    if (OZ.nginxKaniti(a) === 'guclu' || OZ.nginxKaniti(a) === 'zayif')
+  for (const a of apps) {
+    if (OZ.nginxKaniti(a) === 'guclu' || OZ.nginxKaniti(a) === 'zayif') {
       uygulamalar.set(anahtarOf(a.namespace, a.application), {
         routeDetay: a.routeDetay || [],
         usage: a.usage || null,
         rpNeden: a.rpNeden || null,
         rpReq24: a.rpReq24 ?? null,
-        rpSon: a.rpSon || null,
+        rpSon: a.rpSon || null
       });
+    }
+  }
   // V satir ayrintisi: cluster basina tam imaj yolu.
   const ocpClusterlar = new Map();
-  for (const r of icSatirlar) if (r.ocpSurum) ocpClusterlar.set(r.anahtar, r.ocpSurum.clusterlar);
+  for (const r of icSatirlar) {
+    if (r.ocpSurum) {
+      ocpClusterlar.set(r.anahtar, r.ocpSurum.clusterlar);
+    }
+  }
   // Route duzeyi trafik ayrintisi: uzun route basina hukum.
   const routeTrafikleri = new Map();
-  for (const r of icSatirlar) if (r.routeListesi) routeTrafikleri.set(r.anahtar, r.routeListesi);
+  for (const r of icSatirlar) {
+    if (r.routeListesi) {
+      routeTrafikleri.set(r.anahtar, r.routeListesi);
+    }
+  }
   // N4 non-PROD kurulum ayrintisi.
   const npKurulumlar = new Map();
-  for (const r of icSatirlar) if (r.npKurulum) npKurulumlar.set(r.anahtar, r.npKurulum);
+  for (const r of icSatirlar) {
+    if (r.npKurulum) {
+      npKurulumlar.set(r.anahtar, r.npKurulum);
+    }
+  }
   return {
     yanit,
     detay: {
@@ -1566,8 +1749,8 @@ function ozetKur(girdi) {
       npKurulumlar,
       dnsKalip: ctx.dnsKalip,
       uygulamalar,
-      satirlar: new Map(yanit.satirlar.map((s) => [s.anahtar, s])),
-    },
+      satirlar: new Map(yanit.satirlar.map((s) => [s.anahtar, s]))
+    }
   };
 }
 
@@ -1585,7 +1768,7 @@ const hataMetni = (e) => String(e?.message || e);
 async function kaynaklariOku(okuyucular) {
   const adlar = Object.keys(okuyucular);
   const sonuclar = await Promise.allSettled(
-    adlar.map((ad) => Promise.resolve().then(() => okuyucular[ad]())),
+    adlar.map((ad) => Promise.resolve().then(() => okuyucular[ad]()))
   );
   /** @type {Record<string, {deger?: any, okunamadi?: string}>} */
   const out = {};
@@ -1600,31 +1783,37 @@ const okunamadiMi = (o) => Object.hasOwn(o || {}, 'okunamadi');
 
 /** networkDomain okumasi -> ozetKur girdisi. */
 function ndGirdisi(o) {
-  if (okunamadiMi(o)) return { okunamadi: o.okunamadi, uygulamalar: [] };
+  if (okunamadiMi(o)) {
+    return { okunamadi: o.okunamadi, uygulamalar: [] };
+  }
   const v = o?.deger;
   return {
     okunamadi: null,
     uygulamalar: v?.uygulamalar || [],
     sonKosu: v?.sonKosu || null,
-    kesildi: !!v?.kesildi,
+    kesildi: !!v?.kesildi
   };
 }
 
 /** OCP PROD imaj etiketi okumasi (app-hub/ocp-surum.cjs oku) -> ozetKur girdisi. */
 function ocpGirdisi(o) {
-  if (okunamadiMi(o)) return { okunamadi: o.okunamadi, uygulamalar: [] };
+  if (okunamadiMi(o)) {
+    return { okunamadi: o.okunamadi, uygulamalar: [] };
+  }
   const v = o?.deger;
   return {
     okunamadi: null,
     uygulamalar: v?.uygulamalar || [],
     sonKosu: v?.sonKosu || null,
-    kesildi: !!v?.kesildi,
+    kesildi: !!v?.kesildi
   };
 }
 
 /** Route trafigi okumasi (route-trafik.cjs oku) -> ozetKur girdisi; hata okunamadi (route 'yok' DEGIL). */
 function routeTrafikGirdisi(o) {
-  if (okunamadiMi(o)) return { okunamadi: o.okunamadi };
+  if (okunamadiMi(o)) {
+    return { okunamadi: o.okunamadi };
+  }
   const v = o?.deger || {};
   return {
     okunamadi: v.okunamadi || null,
@@ -1634,13 +1823,15 @@ function routeTrafikGirdisi(o) {
     tabloSonGun: v.tabloSonGun || null,
     pencereBas: v.pencereBas || null,
     kumeler: v.kumeler instanceof Map ? v.kumeler : new Map(),
-    routelar: v.routelar instanceof Map ? v.routelar : new Map(),
+    routelar: v.routelar instanceof Map ? v.routelar : new Map()
   };
 }
 
 /** Route'suz SPA okumasi (routesuz.cjs oku) -> ozetKur girdisi; hata okunamadi ('0 route'suz' DEGIL). */
 function routesuzGirdisi(o) {
-  if (okunamadiMi(o)) return { okunamadi: o.okunamadi };
+  if (okunamadiMi(o)) {
+    return { okunamadi: o.okunamadi };
+  }
   const v = o?.deger || {};
   return {
     okunamadi: v.okunamadi || null,
@@ -1649,36 +1840,45 @@ function routesuzGirdisi(o) {
     kesildi: !!v.kesildi,
     kumeKesildi: !!v.kumeKesildi,
     kumeler: Array.isArray(v.kumeler) ? v.kumeler : [],
-    satirlar: Array.isArray(v.satirlar) ? v.satirlar : [],
+    satirlar: Array.isArray(v.satirlar) ? v.satirlar : []
   };
 }
 
 /** Non-PROD dizin okumasi (spa-np-dizin.cjs oku) -> ozetKur girdisi; hata okunamadi (bos liste DEGIL). */
 function npDizinGirdisi(o) {
-  if (okunamadiMi(o)) return { okunamadi: o.okunamadi, satirlar: [] };
+  if (okunamadiMi(o)) {
+    return { okunamadi: o.okunamadi, satirlar: [] };
+  }
   const v = o?.deger || {};
   return {
     okunamadi: v.okunamadi || null,
     tabloYok: !!v.tabloYok,
     kesildi: !!v.kesildi,
     maxTarih: v.maxTarih || null,
-    satirlar: Array.isArray(v.satirlar) ? v.satirlar : [],
+    satirlar: Array.isArray(v.satirlar) ? v.satirlar : []
   };
 }
 
 /** Is yukune baglanamayan (note'lu) route satiri olan 'cluster|namespace' (route'suz satirin dogrulanmali kaniti). */
 function eslesmeyenNsOf(rows) {
   const out = new Set();
-  for (const r of rows || [])
-    if (String(r.note || '').trim()) out.add(`${L(r.cluster)}|${L(r.namespace)}`);
+  for (const r of rows || []) {
+    if (String(r.note || '').trim()) {
+      out.add(`${L(r.cluster)}|${L(r.namespace)}`);
+    }
+  }
   return out;
 }
 
 /** SPA kesfi hesabi -> ozetKur girdisi; tablo yoksa okunamadi (bos liste DEGIL). */
 function spaGirdisi(o) {
-  if (okunamadiMi(o)) return { okunamadi: o.okunamadi };
+  if (okunamadiMi(o)) {
+    return { okunamadi: o.okunamadi };
+  }
   const v = o?.deger;
-  if (v?.tableMissing) return { okunamadi: v.message || 'SPA keşif tablosu yok.' };
+  if (v?.tableMissing) {
+    return { okunamadi: v.message || 'SPA keşif tablosu yok.' };
+  }
   return {
     okunamadi: null,
     apps: v?.apps || [],
@@ -1688,20 +1888,24 @@ function spaGirdisi(o) {
     rpKapsam: v?.rpKapsam || null,
     rpDetay: v?.rpDetay || null,
     eslesmeyenNs: eslesmeyenNsOf(v?.rows),
-    olcum: v?.olcum instanceof Map ? v.olcum : null,
+    olcum: v?.olcum instanceof Map ? v.olcum : null
   };
 }
 
 // ── Satir ayrintisi ───────────────────────────────────────────────────────────────────────────
 
 function farklar(p, cog) {
-  if (!cog || p?.durum !== 'var') return [];
+  if (!cog || p?.durum !== 'var') {
+    return [];
+  }
   return FARK_ALANLARI.filter((a) => (p[a] || '-') !== (cog[a] || '-'));
 }
 
 function beklenenFiloKumesi(deploy) {
   const b = deploy?.beklenenFilo;
-  if (b === 'bilinmiyor') return new Set(deploy.bulunduguFilolar.filter((x) => x !== 'intranet'));
+  if (b === 'bilinmiyor') {
+    return new Set(deploy.bulunduguFilolar.filter((x) => x !== 'intranet'));
+  }
   return new Set(b ? [b] : []);
 }
 
@@ -1711,8 +1915,12 @@ function beklenenFiloKumesi(deploy) {
  * (okuma yok / gecersiz) satir hukmu gibi: kanitli fark kalir, 'esit' DENMEZ.
  */
 function ocpHucresi(version, o) {
-  if (version == null || String(version).trim() === '') return null;
-  if (!o?.ocpEtiket || o.bayat) return 'olculemedi';
+  if (version == null || String(version).trim() === '') {
+    return null;
+  }
+  if (!o?.ocpEtiket || o.bayat) {
+    return 'olculemedi';
+  }
   const k = OZ.surumKarsilastir(version, o.ocpEtiket);
   return k === 'esit' && (o.eksikCluster || 0) > 0 ? 'olculemedi' : k;
 }
@@ -1761,7 +1969,7 @@ function sunucuMatrisi(satir, sunucular) {
           .map((x) => ({ yol: x.yol, imza: kisaSha(x.imza) })),
         cogunluktanFark: [...farklar(p, cog), ...(confAzinlik.has(U(sb.host)) ? ['conf'] : [])],
         beklenen: beklenen.has(id),
-        ocpKarsilastirma: ocpHucresi(p?.version, satir.ocpSurum),
+        ocpKarsilastirma: ocpHucresi(p?.version, satir.ocpSurum)
       };
       out.push(hucre);
     });
@@ -1770,7 +1978,9 @@ function sunucuMatrisi(satir, sunucular) {
 }
 
 function ndAyrinti(u) {
-  if (!u) return null;
+  if (!u) {
+    return null;
+  }
   return {
     durum: u.durum,
     networkDomain: u.networkDomain ?? null,
@@ -1782,15 +1992,17 @@ function ndAyrinti(u) {
       durum: c.durum,
       bayat: !!c.bayat,
       okumaZamani: c.okumaZamani || null,
-      kaynak: c.kaynak || null,
-    })),
+      kaynak: c.kaynak || null
+    }))
   };
 }
 
 /** Host bazinda DNS gecisi: kisa DNS / host'suz route icin null; uzun host 'gecer' | 'gecmez'. */
 function dnsGecisOf(host, ns, kalip) {
   const k = OZ.dnsGecisKapsami([host], ns, { kalip });
-  if (k.kapsamda) return 'gecer';
+  if (k.kapsamda) {
+    return 'gecer';
+  }
   return k.gecmeyenHostlar.length ? 'gecmez' : null;
 }
 
@@ -1801,8 +2013,12 @@ function dnsGecisOf(host, ns, kalip) {
 function hostIstegi(liste, host) {
   const h = L(host);
   const r = liste.filter((x) => x.host === h);
-  if (!r.length) return null;
-  if (r.some((x) => x.durum === 'var')) return 'var';
+  if (!r.length) {
+    return null;
+  }
+  if (r.some((x) => x.durum === 'var')) {
+    return 'var';
+  }
   return r.every((x) => x.durum === 'yok') ? 'yok' : 'olculemedi';
 }
 
@@ -1814,33 +2030,45 @@ function npSunucuSatirlari(d, anahtar) {
   const k = d.npKurulumlar.get(anahtar);
   const satir = d.satirlar.get(anahtar);
   const o = satir && k ? d.np.sunucular.ortamlar?.[satir.ortam] : null;
-  if (!o) return [];
+  if (!o) {
+    return [];
+  }
   const satirlar = d.np.indeks.kesin.get(anahtar) || [];
   const celiski = new Set(o.celiski || []);
   const dz = d.np.tarama;
   const durumOf = (h) => {
-    if (celiski.has(h)) return 'celiski';
-    if (dz.okunamadi) return 'dizin-okunamadi';
-    if (dz.tabloYok) return 'tablo-yok';
+    if (celiski.has(h)) {
+      return 'celiski';
+    }
+    if (dz.okunamadi) {
+      return 'dizin-okunamadi';
+    }
+    if (dz.tabloYok) {
+      return 'tablo-yok';
+    }
     return dz.durumOf(h);
   };
   const rp = new Set(k.rpTanim.hostlar);
   // Internet tarafinda RP tanimi: bulunduysa true; bulunmadi ve RP olculemediyse null ('yok' DEGIL).
   const rpHucresi = (h) => {
-    if (rp.has(h)) return true;
+    if (rp.has(h)) {
+      return true;
+    }
     return k.rpTanim.var === null ? null : false;
   };
   const out = [];
   for (const [taraf, liste] of [
     ['internet', [...o.internet, ...celiski]],
-    ['intranet', [...o.intranet, ...celiski]],
-  ])
+    ['intranet', [...o.intranet, ...celiski]]
+  ]) {
     for (const h of liste) {
       const st = durumOf(h);
       const r = st === 'taze' ? satirlar.find((x) => x.host === h) : null;
       const olculdu = !!r || (OZ.NP_OLCULDU.has(st) && !dz.kesildi);
       const bayrak = (b) => {
-        if (r) return !!r[b];
+        if (r) {
+          return !!r[b];
+        }
         return olculdu ? false : null;
       };
       out.push({
@@ -1852,9 +2080,10 @@ function npSunucuSatirlari(d, anahtar) {
         app: bayrak('app'),
         conf: bayrak('conf'),
         status: r?.status || null,
-        rpTanim: taraf === 'internet' ? rpHucresi(h) : null,
+        rpTanim: taraf === 'internet' ? rpHucresi(h) : null
       });
     }
+  }
   return out;
 }
 
@@ -1866,7 +2095,9 @@ function ayrintiYaniti(hesap, ns, app) {
   const anahtar = anahtarOf(ns, app);
   const d = hesap.detay;
   const satir = d.satirlar.get(anahtar);
-  if (!satir) return null;
+  if (!satir) {
+    return null;
+  }
   const u = d.uygulamalar.get(anahtar) || {};
   const rtListe = d.routeTrafikleri.get(anahtar) || null;
   return {
@@ -1883,14 +2114,14 @@ function ayrintiYaniti(hesap, ns, app) {
       clusters: r.clusters || [],
       terms: r.terms || [],
       paylasilan: !!r.paylasilan,
-      spa: !!r.spa,
+      spa: !!r.spa
     })),
     trafik: {
       ...satir.trafik,
       not: u.usage?.note || null,
       rpNeden: u.rpNeden || null,
       rpReq24: u.rpReq24 ?? null,
-      rpSon: u.rpSon || null,
+      rpSon: u.rpSon || null
     },
     // Route duzeyi (OCP router, son 7 gun): uzun route basina hukum; PROD disinda null.
     routeTrafik: rtListe,
@@ -1898,7 +2129,7 @@ function ayrintiYaniti(hesap, ns, app) {
     npSunucular: npSunucuSatirlari(d, anahtar),
     npOrtamDisi: d.npKurulumlar.get(anahtar)?.ortamDisi || [],
     nd: ndAyrinti(d.ndHarita.get(anahtar)),
-    ocp: d.ocpClusterlar.has(anahtar) ? { clusterlar: d.ocpClusterlar.get(anahtar) } : null,
+    ocp: d.ocpClusterlar.has(anahtar) ? { clusterlar: d.ocpClusterlar.get(anahtar) } : null
   };
 }
 
@@ -1907,9 +2138,12 @@ function sunucuSatirlari(hesap) {
   const d = hesap.detay;
   const out = [];
   for (const s of d.satirlar.values()) {
-    if (!s.deploy) continue;
-    for (const h of sunucuMatrisi(s, d.sunucular))
+    if (!s.deploy) {
+      continue;
+    }
+    for (const h of sunucuMatrisi(s, d.sunucular)) {
       out.push({ anahtar: s.anahtar, namespace: s.namespace, uygulama: s.uygulama, ...h });
+    }
   }
   return out;
 }
@@ -1933,5 +2167,5 @@ module.exports = {
   spaGirdisi,
   routesuzAdaylar,
   listeAgSiniflari,
-  GUNLUK_TAZE_GUN,
+  GUNLUK_TAZE_GUN
 };

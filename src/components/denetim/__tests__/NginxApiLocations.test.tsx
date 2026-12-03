@@ -24,7 +24,7 @@ const kume = (ek: Partial<NonNullable<NginxApiLocationRow['clusters']>[number]>)
   notScanned: [],
   groups: [{ ip: '50r/s', srv: '100r/s', hosts: ['NGP01', 'NGP02', 'NGP03', 'NGP04'] }],
   limitDrift: false,
-  ...ek,
+  ...ek
 });
 
 const satir = (ek: Partial<NginxApiLocationRow> = {}): NginxApiLocationRow => ({
@@ -32,7 +32,7 @@ const satir = (ek: Partial<NginxApiLocationRow> = {}): NginxApiLocationRow => ({
   location: '/api/odeme',
   envs: {
     PROD: { hosts: ['NGP01', 'NGP02'], ipRateLimits: ['50r/s'], serverRateLimits: ['100r/s'] },
-    TEST: { hosts: ['NGT01'], ipRateLimits: [], serverRateLimits: [] },
+    TEST: { hosts: ['NGT01'], ipRateLimits: [], serverRateLimits: [] }
   },
   presentEnvs: ['PROD', 'TEST'],
   missingEnvs: [],
@@ -40,7 +40,7 @@ const satir = (ek: Partial<NginxApiLocationRow> = {}): NginxApiLocationRow => ({
   limitDrift: false,
   envLimitDrift: false,
   clusters: [kume({})],
-  ...ek,
+  ...ek
 });
 
 const veri = (rows: NginxApiLocationRow[], ek: Partial<NginxApiLocationsResult> = {}) => ({
@@ -49,7 +49,7 @@ const veri = (rows: NginxApiLocationRow[], ek: Partial<NginxApiLocationsResult> 
   scannedAt: '2026-11-20T03:00:00Z',
   envs: ['PROD', 'TEST'],
   rows,
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
@@ -86,21 +86,21 @@ describe('NginxApiLocations', () => {
               limitDrift: true,
               groups: [
                 { ip: '50r/s', srv: '', hosts: ['NGP01'] },
-                { ip: '10r/s', srv: '', hosts: ['NGP02'] },
-              ],
+                { ip: '10r/s', srv: '', hosts: ['NGP02'] }
+              ]
             }),
             kume({ key: 'mcustomers', label: 'mcustomers', present: 0, groups: [] }),
             kume({
               key: 'mblcustomers',
               label: 'mblcustomers',
               present: 2,
-              groups: [{ ip: '', srv: '', hosts: ['X'] }],
-            }),
-          ],
+              groups: [{ ip: '', srv: '', hosts: ['X'] }]
+            })
+          ]
         }),
         satir({ location: '/api/b', envLimitDrift: true }),
-        satir({ location: '/api/c', clusters: undefined }),
-      ]),
+        satir({ location: '/api/c', clusters: undefined })
+      ])
     );
     render(<NginxApiLocations />);
     expect(await screen.findByText('/api/a')).toBeTruthy();
@@ -111,7 +111,7 @@ describe('NginxApiLocations', () => {
     expect(within(a).getByText('mblcustomers 2/4 · limit yok')).toBeTruthy();
     // QA yanitin ortam listesinde yok: ekranda kategori adi + oran, ham liste yalniz ipucunda.
     expect(within(a).getByText('eksik: Non-Production (1/2)').getAttribute('title')).toBe(
-      'eksik ortam: QA',
+      'eksik ortam: QA'
     );
     expect(within(a).queryByText(/eksik:.*QA/)).toBeNull();
     expect(within(a).getByText('sunucu farkı')).toBeTruthy();
@@ -126,13 +126,13 @@ describe('NginxApiLocations', () => {
       veri([
         satir({ location: '/api/odeme', limitDrift: true }),
         satir({ location: '/api/kart', config: 'kart.conf', presentEnvs: ['TEST'] }),
-        satir({ location: '/api/temiz' }),
-      ]),
+        satir({ location: '/api/temiz' })
+      ])
     );
     render(<NginxApiLocations />);
     await screen.findByText('/api/odeme');
     fireEvent.change(screen.getByPlaceholderText('yol ya da dosya ara'), {
-      target: { value: 'KART.CONF' },
+      target: { value: 'KART.CONF' }
     });
     await waitFor(() => expect(screen.queryByText('/api/odeme')).toBeNull());
     expect(screen.getByText('/api/kart')).toBeTruthy();
@@ -141,7 +141,7 @@ describe('NginxApiLocations', () => {
     expect([...secim.options].map((o) => [o.value, o.textContent])).toEqual([
       ['', 'tüm ortamlar'],
       ['PROD', 'Production'],
-      ['NONPROD', 'Non-Production'],
+      ['NONPROD', 'Non-Production']
     ]);
     fireEvent.change(secim, { target: { value: 'PROD' } });
     await waitFor(() => expect(screen.queryByText('/api/kart')).toBeNull());
@@ -160,23 +160,23 @@ describe('NginxApiLocations', () => {
               limitDrift: true,
               groups: [
                 { ip: '50r/s', srv: '', hosts: cok('NGA') },
-                { ip: '', srv: '20r/s', hosts: ['NGB1'] },
+                { ip: '', srv: '20r/s', hosts: ['NGB1'] }
               ],
               missing: cok('NGM'),
-              notScanned: cok('NGX'),
+              notScanned: cok('NGX')
             }),
-            kume({ key: 'mcustomers', label: 'mcustomers', present: 0, groups: [] }),
+            kume({ key: 'mcustomers', label: 'mcustomers', present: 0, groups: [] })
           ],
           envs: {
             PROD: {
               hosts: ['NGP01'],
               ipRateLimits: ['50r/s', '10r/s'],
-              serverRateLimits: ['1r/s', '2r/s'],
+              serverRateLimits: ['1r/s', '2r/s']
             },
-            TEST: { hosts: ['NGT01'], ipRateLimits: [], serverRateLimits: [] },
-          },
-        }),
-      ]),
+            TEST: { hosts: ['NGT01'], ipRateLimits: [], serverRateLimits: [] }
+          }
+        })
+      ])
     );
     render(<NginxApiLocations />);
     fireEvent.click(await screen.findByText('/api/odeme'));
@@ -207,7 +207,7 @@ describe('NginxApiLocations', () => {
       limitDrift: true,
       envLimitDrift: true,
       missingEnvs: ['QA'],
-      clusters: [kume({ missing: ['NGM1'], notScanned: ['NGX1'] })],
+      clusters: [kume({ missing: ['NGM1'], notScanned: ['NGX1'] })]
     });
     api.nginxApiLocations.mockResolvedValue(veri(rows));
     render(<NginxApiLocations />);
@@ -225,7 +225,7 @@ describe('NginxApiLocations', () => {
       'eksik_ortam',
       'eksik_ortam_ayrinti',
       'sunucu_farki',
-      'ortam_farki',
+      'ortam_farki'
     ]);
     expect(govde).toHaveLength(305);
     expect(govde[0]).toEqual([
@@ -240,7 +240,7 @@ describe('NginxApiLocations', () => {
       'Non-Production (1/2)',
       'QA',
       'EVET',
-      'EVET',
+      'EVET'
     ]);
   });
 
@@ -253,20 +253,20 @@ describe('NginxApiLocations', () => {
             envs: {
               DEV: { hosts: ['NGD01', 'NGD02'], ipRateLimits: ['5r/s'], serverRateLimits: [] },
               QA: { hosts: ['NGQ01'], ipRateLimits: ['9r/s'], serverRateLimits: [] },
-              PROD: { hosts: ['NGP01'], ipRateLimits: ['50r/s'], serverRateLimits: [] },
+              PROD: { hosts: ['NGP01'], ipRateLimits: ['50r/s'], serverRateLimits: [] }
             },
             presentEnvs: ['DEV', 'QA', 'PROD'],
-            envLimitDrift: true,
+            envLimitDrift: true
           }),
           satir({
             location: '/api/prod',
             envs: { PROD: { hosts: ['NGP01'], ipRateLimits: [], serverRateLimits: [] } },
             presentEnvs: ['PROD'],
-            missingEnvs: ['DEV', 'QA'],
-          }),
+            missingEnvs: ['DEV', 'QA']
+          })
         ],
-        { envs: ['DEV', 'QA', 'PROD'] },
-      ),
+        { envs: ['DEV', 'QA', 'PROD'] }
+      )
     );
     render(<NginxApiLocations />);
     const cok = (await screen.findByText('/api/cok')).closest('tr') as HTMLElement;
@@ -279,7 +279,7 @@ describe('NginxApiLocations', () => {
     const prod = screen.getByText('/api/prod').closest('tr') as HTMLElement;
     expect(within(prod).getByTitle('bu kategoride yok (DEV, QA)').textContent).toBe('—');
     expect(within(prod).getByText('eksik: Non-Production').getAttribute('title')).toBe(
-      'eksik ortam: DEV, QA',
+      'eksik ortam: DEV, QA'
     );
     fireEvent.change(screen.getByDisplayValue('tüm ortamlar'), { target: { value: 'NONPROD' } });
     await waitFor(() => expect(screen.queryByText('/api/prod')).toBeNull());

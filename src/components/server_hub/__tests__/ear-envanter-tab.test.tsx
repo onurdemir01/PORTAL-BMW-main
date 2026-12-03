@@ -31,11 +31,11 @@ const m = vi.hoisted(() => ({
   ortamlar: vi.fn(),
   kapsamOnizleme: vi.fn(),
   kosular: vi.fn(),
-  hostlar: vi.fn(),
+  hostlar: vi.fn()
 }));
 vi.mock('@/api/earEnvanterApi', async (orig) => ({
   ...(await orig<typeof import('@/api/earEnvanterApi')>()),
-  earApi: m,
+  earApi: m
 }));
 
 function ozet(o: Partial<EarOzet> = {}): EarOzet {
@@ -52,7 +52,7 @@ function ozet(o: Partial<EarOzet> = {}): EarOzet {
         p1_kip: 'OZET',
         p1_kapsam: 'FILO',
         p1_baslangic: '2026-01-01',
-        parti_tam: '50',
+        parti_tam: '50'
       },
       kayitlar: {},
       okunamadi: false,
@@ -60,8 +60,8 @@ function ozet(o: Partial<EarOzet> = {}): EarOzet {
       tanimlar: [
         { anahtar: 'p1_acik', ad: 'Plan 1: açık', varsayilan: 'KAPALI' },
         { anahtar: 'p1_aralik', ad: 'Plan 1: her N birimde bir', varsayilan: '4' },
-        { anahtar: 'parti_tam', ad: 'TAM parti boyutu', varsayilan: '50' },
-      ],
+        { anahtar: 'parti_tam', ad: 'TAM parti boyutu', varsayilan: '50' }
+      ]
     },
     zamanlayici: { acik: false, metin: 'planlar kapalı', sonraki: null },
     planlar: [
@@ -71,7 +71,7 @@ function ozet(o: Partial<EarOzet> = {}): EarOzet {
         kip: 'OZET',
         kapsam: 'FILO',
         metin: 'Her 4 haftada bir · Pazar 02:00 (TR) · ÖZET · tüm filo',
-        sonraki: [],
+        sonraki: []
       },
       {
         ad: 'P2',
@@ -79,15 +79,15 @@ function ozet(o: Partial<EarOzet> = {}): EarOzet {
         kip: 'TAM',
         kapsam: 'FILO',
         metin: 'Her 2 ayda bir · ayın ilk Pazarı 03:00 (TR) · TAM · tüm filo',
-        sonraki: [],
-      },
+        sonraki: []
+      }
     ],
     template: { anahtar: 'server_hub_ear_envanter', tanimli: true },
     dizin: '/sw/ORNEK/ear',
     aktif: null,
     son: null,
     sayilar: { host: 2, uygulama: 3, eksikUygulama: 1, war: 4 },
-    ...o,
+    ...o
   };
 }
 const uyg = (o: Partial<EarUygulama> = {}): EarUygulama =>
@@ -110,7 +110,7 @@ const uyg = (o: Partial<EarUygulama> = {}): EarUygulama =>
     jsp: 12,
     tld: 3,
     taranma_utc: '2026-11-04T10:00:00.000Z',
-    ...o,
+    ...o
   }) as EarUygulama;
 
 beforeEach(() => {
@@ -118,14 +118,14 @@ beforeEach(() => {
   m.uygulamalar.mockResolvedValue({
     ok: true,
     satirlar: [uyg(), uyg({ host: 'APPSRV02', durum: 'KISMI_SINIR', uyg_no: 1 })],
-    toplam: 2,
+    toplam: 2
   });
 });
 
 describe('Uygulama Envanteri sekmesi', () => {
   it('EU1 template yoksa uyarı ve tarama kapalı', async () => {
     m.ozet.mockResolvedValue(
-      ozet({ template: { anahtar: 'server_hub_ear_envanter', tanimli: false } }),
+      ozet({ template: { anahtar: 'server_hub_ear_envanter', tanimli: false } })
     );
     render(<EarEnvanterTab />);
     expect(await screen.findByText(/AWX template'i tanımlı değil/)).toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('Uygulama Envanteri sekmesi', () => {
               alim_denemesi: 1,
               hata: null,
               started_at: null,
-              finished_at: null,
+              finished_at: null
             },
             {
               parti_no: 2,
@@ -189,7 +189,7 @@ describe('Uygulama Envanteri sekmesi', () => {
               alim_denemesi: 0,
               hata: null,
               started_at: null,
-              finished_at: null,
+              finished_at: null
             },
             {
               parti_no: 3,
@@ -202,11 +202,11 @@ describe('Uygulama Envanteri sekmesi', () => {
               alim_denemesi: 0,
               hata: null,
               started_at: null,
-              finished_at: null,
-            },
-          ],
-        },
-      }),
+              finished_at: null
+            }
+          ]
+        }
+      })
     );
     m.iptal.mockResolvedValue({ ok: true, durum: 'IPTAL' });
     render(<EarEnvanterTab />);
@@ -230,7 +230,7 @@ describe('Uygulama Envanteri sekmesi', () => {
         uyarilar: '["giris siniri: X.war"]',
         host_durum: 'TAM',
         giris: 180,
-        application_xml: true,
+        application_xml: true
       },
       warlar: [
         {
@@ -242,8 +242,8 @@ describe('Uygulama Envanteri sekmesi', () => {
           tld: 3,
           kutuphane_sayisi: 1,
           spring_boot: '4.0.8',
-          kutuphaneler: [{ ad: 'spring-boot', surum: '4.0.8', boyut: 1000 }],
-        },
+          kutuphaneler: [{ ad: 'spring-boot', surum: '4.0.8', boyut: 1000 }]
+        }
       ],
       earKutuphaneleri: [],
       kopyalar: [
@@ -258,9 +258,9 @@ describe('Uygulama Envanteri sekmesi', () => {
           kutuphane_izi: 'bbbb2222',
           kosu_id: 7,
           uyg_no: 0,
-          taranma_utc: null,
-        },
-      ],
+          taranma_utc: null
+        }
+      ]
     });
     render(<EarEnvanterTab />);
     await screen.findAllByText('APPSRV02');
@@ -269,7 +269,7 @@ describe('Uygulama Envanteri sekmesi', () => {
     expect(kismi.closest('[data-ton]')).toHaveAttribute('data-ton', 'uyari');
     expect(within(tablo).getAllByText('tam')[0].closest('[data-ton]')).toHaveAttribute(
       'data-ton',
-      'iyi',
+      'iyi'
     );
     fireEvent.click(within(tablo).getAllByText('ORNEKPANEL.ear')[0]);
     await waitFor(() => expect(m.uygulama).toHaveBeenCalledWith(7, 'APPSRV01', 0));
@@ -280,7 +280,7 @@ describe('Uygulama Envanteri sekmesi', () => {
     expect(within(pencere).getByText('spring-boot')).toBeInTheDocument();
     expect(within(pencere).getByRole('link', { name: /tree\.txt/ })).toHaveAttribute(
       'href',
-      '/api/server-hub/ear/agac/7/APPSRV01/0?bicim=txt',
+      '/api/server-hub/ear/agac/7/APPSRV01/0?bicim=txt'
     );
   });
 
@@ -302,7 +302,7 @@ describe('Uygulama Envanteri sekmesi', () => {
       created_at: '2026-11-04T10:00:00Z',
       finished_at: null,
       alinan: 0,
-      partiler: [],
+      partiler: []
     };
     m.ozet.mockResolvedValue(ozet({ aktif } as Partial<EarOzet>));
     render(<EarEnvanterTab />);
@@ -329,7 +329,7 @@ describe('Uygulama Envanteri sekmesi', () => {
     const pencere = await screen.findByRole('dialog');
     fireEvent.click(within(pencere).getByRole('button', { name: 'Aç' }));
     await waitFor(() =>
-      expect(m.planYaz).toHaveBeenCalledWith('p1', { acik: 'ACIK', aralik: '2' }),
+      expect(m.planYaz).toHaveBeenCalledWith('p1', { acik: 'ACIK', aralik: '2' })
     );
     // Plan alanları genel tabloda tekrar görünmez.
     expect(screen.queryByText('Plan 1: açık')).toBeNull();
@@ -342,8 +342,8 @@ describe('Uygulama Envanteri sekmesi', () => {
       ok: true,
       ortamlar: [
         { ortam: 'PROD', sunucu: 40 },
-        { ortam: 'TEST', sunucu: 12 },
-      ],
+        { ortam: 'TEST', sunucu: 12 }
+      ]
     });
     m.planYaz.mockResolvedValue({ ok: true, plan: 'p1', degisen: [], planlar: [] });
     render(<EarEnvanterTab />);
@@ -359,7 +359,7 @@ describe('Uygulama Envanteri sekmesi', () => {
     expect(kaydet).not.toBeDisabled();
     fireEvent.click(kaydet);
     await waitFor(() =>
-      expect(m.planYaz).toHaveBeenCalledWith('p1', { birim: 'AY', kapsam: 'ORTAM:TEST' }),
+      expect(m.planYaz).toHaveBeenCalledWith('p1', { birim: 'AY', kapsam: 'ORTAM:TEST' })
     );
   });
 });
@@ -373,12 +373,12 @@ describe('EU4 Şimdi tara', () => {
     const baslat = screen.getByRole('button', { name: /Başlat/ });
     expect(baslat).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Sunucu listesi'), {
-      target: { value: 'appsrv01 kotu/ad' },
+      target: { value: 'appsrv01 kotu/ad' }
     });
     expect(screen.getByText(/geçersiz ad: KOTU\/AD/)).toBeInTheDocument();
     expect(baslat).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Sunucu listesi'), {
-      target: { value: 'appsrv01, appsrv02' },
+      target: { value: 'appsrv01, appsrv02' }
     });
     // Iki tik TEK act icinde: arada yeniden cizim yok, dugme hala acik. Korumayi yalniz ref saglar.
     act(() => {
@@ -389,7 +389,7 @@ describe('EU4 Şimdi tara', () => {
     expect(m.tara).toHaveBeenCalledWith({
       kip: 'TAM',
       kapsam: 'SECILI',
-      hostlar: 'APPSRV01 APPSRV02',
+      hostlar: 'APPSRV01 APPSRV02'
     });
     coz({ ok: true, id: 3, beklenen: 2, partiSayisi: 1 });
     await waitFor(() => expect(kapat).toHaveBeenCalled());
@@ -401,7 +401,7 @@ describe('EU4 Şimdi tara', () => {
       kapsam: 'FILO',
       sunucu: 900,
       parti: 18,
-      ornek: [],
+      ornek: []
     });
     render(<TaraPenceresi onClose={vi.fn()} onBasladi={vi.fn()} />);
     const pencereler = screen.getAllByRole('dialog');
@@ -424,13 +424,13 @@ describe('EU4 Şimdi tara', () => {
       ok: true,
       ortamlar: [
         { ortam: 'PROD', sunucu: 40 },
-        { ortam: 'TEST', sunucu: 12 },
-      ],
+        { ortam: 'TEST', sunucu: 12 }
+      ]
     });
     m.kapsamOnizleme.mockImplementation(async (k: string, o: string[]) =>
       k === 'SORUNLU'
         ? { ok: true, kapsam: k, sunucu: 0, parti: 0, ornek: [] }
-        : { ok: true, kapsam: `ORTAM:${o.join(',')}`, sunucu: 12, parti: 1, ornek: [] },
+        : { ok: true, kapsam: `ORTAM:${o.join(',')}`, sunucu: 12, parti: 1, ornek: [] }
     );
     render(<TaraPenceresi onClose={vi.fn()} onBasladi={vi.fn()} />);
     fireEvent.click(screen.getByLabelText(/Yalnız sorunlular/));
@@ -439,14 +439,14 @@ describe('EU4 Şimdi tara', () => {
     expect(screen.getByRole('button', { name: /Başlat/ })).toBeDisabled();
     fireEvent.click(screen.getByLabelText(/Ortam seç/));
     expect(
-      await screen.findByText('En az bir ortam seçin.', { selector: 'div[aria-live]' }),
+      await screen.findByText('En az bir ortam seçin.', { selector: 'div[aria-live]' })
     ).toBeInTheDocument();
     fireEvent.click(await screen.findByLabelText('Şimdi tara ortam TEST'));
     expect(await screen.findByText('12 sunucu · 1 parti')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: /Onaylıyorum/ }));
     fireEvent.click(screen.getByRole('button', { name: /Başlat/ }));
     await waitFor(() =>
-      expect(m.tara).toHaveBeenCalledWith({ kip: 'TAM', kapsam: 'ORTAM', ortamlar: ['TEST'] }),
+      expect(m.tara).toHaveBeenCalledWith({ kip: 'TAM', kapsam: 'ORTAM', ortamlar: ['TEST'] })
     );
   });
 
@@ -458,7 +458,7 @@ describe('EU4 Şimdi tara', () => {
       kapsam: k,
       sunucu: k === 'WEB' ? 8 : 60,
       parti: 1,
-      ornek: [],
+      ornek: []
     }));
     render(<TaraPenceresi onClose={vi.fn()} onBasladi={vi.fn()} />);
     fireEvent.click(screen.getByLabelText(/Web sunucuları/));
@@ -479,7 +479,7 @@ describe('EU4 Şimdi tara', () => {
         onClose={vi.fn()}
         onBasladi={vi.fn()}
         baslangicListesi={['APPSRV01', 'APPSRV02']}
-      />,
+      />
     );
     expect(screen.getByLabelText('Sunucu listesi')).toHaveValue('APPSRV01\nAPPSRV02');
     expect(screen.getByText('2 sunucu')).toBeInTheDocument();
@@ -497,7 +497,7 @@ describe('EU8 ağaç penceresi', () => {
       100,
       1761000000,
       i,
-      '',
+      ''
     ]);
     satirlar.push([
       'A.war/WEB-INF/lib/ozel-1.0.jar',
@@ -508,19 +508,19 @@ describe('EU8 ağaç penceresi', () => {
       100,
       1761000000,
       99999,
-      '',
+      ''
     ]);
     render(
       <AgacGoruntuleyici
         agac={{ ok: true, host: 'H', kosu: 1, taranmaUtc: null, uygulama: {}, satirlar }}
-      />,
+      />
     );
     const kutu = screen.getByTestId('ear-agac');
     const cizilen = kutu.querySelectorAll('[title]').length;
     expect(cizilen).toBeGreaterThan(10);
     expect(cizilen).toBeLessThan(100);
     expect(
-      screen.getByText(/20\.001 \/ 20\.001 giriş|20,001 \/ 20,001 giriş|20001 \/ 20001 giriş/),
+      screen.getByText(/20\.001 \/ 20\.001 giriş|20,001 \/ 20,001 giriş|20001 \/ 20001 giriş/)
     ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Ağaçta ara'), { target: { value: 'ozel' } });
     expect(kutu.querySelectorAll('[title]').length).toBe(1);
@@ -537,7 +537,7 @@ describe('EU7 sekme kaydı', () => {
     expect(src).toMatch(/\{ id: 'envanter', label: 'Uygulama Envanteri' \}/);
     // Sekme ziyaret edilince kurulur ve acik kalir (SekmeKabi; 2026-11-05 hiz).
     expect(src).toMatch(
-      /acilan\.has\('envanter'\) && \(\s*<SekmeKabi id="envanter" etkin=\{tab\}>\s*<EarEnvanterTab \/>/,
+      /acilan\.has\('envanter'\) && \(\s*<SekmeKabi id="envanter" etkin=\{tab\}>\s*<EarEnvanterTab \/>/
     );
   });
 });

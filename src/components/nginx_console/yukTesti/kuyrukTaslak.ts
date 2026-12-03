@@ -9,7 +9,7 @@ import type {
   NlKuyrukDurum,
   NlKuyrukGovde,
   NlKuyrukOge,
-  NlKuyrukOgeDurum,
+  NlKuyrukOgeDurum
 } from '@/api/nginxLoadtestApi';
 import type { Ton } from '@/components/server_hub/retirementStil';
 import { fmtTime, PORTAL_TZ } from '@/utils/datetime';
@@ -53,7 +53,7 @@ export function taslakOku(): TaslakOge[] {
     const v = JSON.parse(window.localStorage.getItem(TASLAK_ANAHTARI) || '[]');
     return Array.isArray(v)
       ? v.filter(
-          (o) => o && typeof o.etiket === 'string' && o.govde && typeof o.yerelId === 'string',
+          (o) => o && typeof o.etiket === 'string' && o.govde && typeof o.yerelId === 'string'
         )
       : [];
   } catch {
@@ -63,8 +63,11 @@ export function taslakOku(): TaslakOge[] {
 
 export function taslakYaz(t: TaslakOge[]) {
   try {
-    if (t.length) window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify(t));
-    else window.localStorage.removeItem(TASLAK_ANAHTARI);
+    if (t.length) {
+      window.localStorage.setItem(TASLAK_ANAHTARI, JSON.stringify(t));
+    } else {
+      window.localStorage.removeItem(TASLAK_ANAHTARI);
+    }
   } catch {
     /* kolaylik: yazilamazsa bellekte kalir */
   }
@@ -74,7 +77,7 @@ export function taslakYaz(t: TaslakOge[]) {
 export function taslakGuncelle(
   t: TaslakOge[],
   yerelId: string,
-  d: Pick<TaslakOge, 'etiket' | 'govde' | 'hedef' | 'ozet' | 'butceSn'>,
+  d: Pick<TaslakOge, 'etiket' | 'govde' | 'hedef' | 'ozet' | 'butceSn'>
 ): TaslakOge[] {
   return t.map((o) => (o.yerelId === yerelId ? { ...o, ...d, onKontrolKosuId: null } : o));
 }
@@ -90,7 +93,9 @@ export function taslakToplamSn(ogeler: Pick<TaslakOge, 'butceSn'>[], beklemeDk: 
 /** Bekleyen kuyruk ogesinin govdesi (`ayar`dan); eksik alan varsa null (duzenleme acilmaz). */
 export function ogeGovdesi(o: Pick<NlKuyrukOge, 'ayar'>): NlKuyrukGovde | null {
   const a = o.ayar;
-  if (a?.senaryoId == null || !a.hedefIp || !a.vhost || !a.yukHost || !a.parametreler) return null;
+  if (a?.senaryoId == null || !a.hedefIp || !a.vhost || !a.yukHost || !a.parametreler) {
+    return null;
+  }
   return {
     senaryoId: a.senaryoId,
     hedefHost: a.hedefHost ?? null,
@@ -98,7 +103,7 @@ export function ogeGovdesi(o: Pick<NlKuyrukOge, 'ayar'>): NlKuyrukGovde | null {
     vhost: a.vhost,
     yukHost: a.yukHost,
     sni: a.sni === true,
-    parametreler: a.parametreler,
+    parametreler: a.parametreler
   };
 }
 
@@ -117,16 +122,19 @@ export function duraklatmaDurumu(
     NlKuyruk,
     'durum' | 'duraklatAt' | 'dinlenmeBitis' | 'calisanVar' | 'hedefMesgul' | 'geriAlmaSorunu'
   >,
-  ogeler: Pick<NlKuyrukOge, 'durum'>[],
+  ogeler: Pick<NlKuyrukOge, 'durum'>[]
 ): DuraklatmaDurumu {
-  if (!k.duraklatAt || !KUYRUK_AKTIF.has(k.durum)) return null;
+  if (!k.duraklatAt || !KUYRUK_AKTIF.has(k.durum)) {
+    return null;
+  }
   if (
     k.calisanVar ||
     k.hedefMesgul ||
     ogeler.some((o) => o.durum === 'CALISIYOR') ||
     (k.durum === 'DINLENME' && k.dinlenmeBitis == null)
-  )
+  ) {
     return 'bekliyor';
+  }
   return k.geriAlmaSorunu ? 'geri_alma' : 'duraklatildi';
 }
 export const DURAKLATMA_METNI: Record<NonNullable<DuraklatmaDurumu>, string> = {
@@ -135,7 +143,7 @@ export const DURAKLATMA_METNI: Record<NonNullable<DuraklatmaDurumu>, string> = {
   geri_alma:
     'Sunucu ayarı geri alınamadı: hedefteki nginx ayarı değişmiş kalmış olabilir. Koşuyu açıp “Sunucu ayarını geri al”ı çalıştırın.',
   duraklatildi:
-    'Duraklatıldı: sunucuda işlem yapabilirsiniz. Devam edince sıradaki öğe ön kontrolden başlar.',
+    'Duraklatıldı: sunucuda işlem yapabilirsiniz. Devam edince sıradaki öğe ön kontrolden başlar.'
 };
 export const DURAKLATMA_HAPI: Record<
   NonNullable<DuraklatmaDurumu>,
@@ -143,13 +151,15 @@ export const DURAKLATMA_HAPI: Record<
 > = {
   bekliyor: { etiket: 'Duraklatılıyor', ton: 'uyari' },
   geri_alma: { etiket: 'Geri alma gerekli', ton: 'hata' },
-  duraklatildi: { etiket: 'Duraklatıldı', ton: 'uyari' },
+  duraklatildi: { etiket: 'Duraklatıldı', ton: 'uyari' }
 };
 
 /** Dizide bir ogeyi yukari / asagi tasir (sinirda degismez). */
 export function tasi<T>(dizi: T[], i: number, yon: -1 | 1): T[] {
   const j = i + yon;
-  if (i < 0 || i >= dizi.length || j < 0 || j >= dizi.length) return dizi;
+  if (i < 0 || i >= dizi.length || j < 0 || j >= dizi.length) {
+    return dizi;
+  }
   const d = dizi.slice();
   [d[i], d[j]] = [d[j], d[i]];
   return d;
@@ -163,7 +173,7 @@ const PORTAL_PARCA = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
-  hourCycle: 'h23',
+  hourCycle: 'h23'
 });
 
 /** Tarihin `PORTAL_TZ` takvim/saat bilesenleri (`ay` 1..12). */
@@ -183,7 +193,7 @@ export function portalParcalari(d: Date): {
     gun: al('day'),
     sa: al('hour'),
     dk: al('minute'),
-    sn: al('second'),
+    sn: al('second')
   };
 }
 
@@ -199,10 +209,14 @@ function portalAn(yil: number, ay: number, gun: number, sa: number, dk: number):
 /** "HH:MM" -> `PORTAL_TZ` diliminde `referans`tan sonraki (ya da esit) ilk an. Gecersizse null. */
 export function sonrakiSaat(hhmm: string, referans: Date): Date | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const sa = Number(m[1]);
   const dk = Number(m[2]);
-  if (sa > 23 || dk > 59) return null;
+  if (sa > 23 || dk > 59) {
+    return null;
+  }
   const rp = portalParcalari(referans);
   const bugun = portalAn(rp.yil, rp.ay, rp.gun, sa, dk);
   return bugun.getTime() < referans.getTime() ? portalAn(rp.yil, rp.ay, rp.gun + 1, sa, dk) : bugun;
@@ -219,7 +233,9 @@ export type BaslangicSecimi = { tur: 'saat'; an: Date } | { tur: 'gecti'; dkOnce
  */
 export function baslangicSecimi(hhmm: string, referans: Date): BaslangicSecimi {
   const an = sonrakiSaat(hhmm, referans);
-  if (!an) return null;
+  if (!an) {
+    return null;
+  }
   const bugun = new Date(an);
   bugun.setDate(bugun.getDate() - 1);
   const gecenMs = referans.getTime() - bugun.getTime();
@@ -245,12 +261,20 @@ export function gunFarki(an: Date, referans: Date): number {
 /** "00:00" / "yarın 00:00" / "05.11 00:00" (`PORTAL_TZ` takvim gunune gore). */
 export function gunSaatMetni(iso: string | null | undefined, referans: Date = new Date()): string {
   const s = saatMetni(iso);
-  if (!iso || s === '—') return s;
+  if (!iso || s === '—') {
+    return s;
+  }
   const t = new Date(iso);
   const f = gunFarki(t, referans);
-  if (f === 0) return s;
-  if (f === 1) return `yarın ${s}`;
-  if (f === -1) return `dün ${s}`;
+  if (f === 0) {
+    return s;
+  }
+  if (f === 1) {
+    return `yarın ${s}`;
+  }
+  if (f === -1) {
+    return `dün ${s}`;
+  }
   const tp = portalParcalari(t);
   return `${String(tp.gun).padStart(2, '0')}.${String(tp.ay).padStart(2, '0')} ${s}`;
 }
@@ -261,7 +285,7 @@ export const KUYRUK_DURUMU: Record<NlKuyrukDurum, { etiket: string; ton: Ton; ca
   DINLENME: { etiket: 'Dinlenme', ton: 'bilgi', canli: true },
   BITTI: { etiket: 'Bitti', ton: 'basari' },
   IPTAL: { etiket: 'İptal edildi', ton: 'uyari' },
-  HATALI: { etiket: 'Hatalı', ton: 'hata' },
+  HATALI: { etiket: 'Hatalı', ton: 'hata' }
 };
 export const OGE_DURUMU: Record<NlKuyrukOgeDurum, { etiket: string; ton: Ton; canli?: boolean }> = {
   BEKLIYOR: { etiket: 'Bekliyor', ton: 'notr' },
@@ -269,14 +293,18 @@ export const OGE_DURUMU: Record<NlKuyrukOgeDurum, { etiket: string; ton: Ton; ca
   BITTI: { etiket: 'Bitti', ton: 'basari' },
   ATLANDI: { etiket: 'Atlandı', ton: 'uyari' },
   HATALI: { etiket: 'Hatalı', ton: 'hata' },
-  IPTAL: { etiket: 'İptal', ton: 'notr' },
+  IPTAL: { etiket: 'İptal', ton: 'notr' }
 };
 
 /** Saniye -> "4 dk 12 sn" / "1 sa 5 dk" / "35 sn". */
 export function kalanMetni(sn: number): string {
   const s = Math.max(0, Math.round(sn));
-  if (s >= 3600) return `${Math.floor(s / 3600)} sa ${Math.floor((s % 3600) / 60)} dk`;
-  if (s >= 60) return `${Math.floor(s / 60)} dk ${s % 60} sn`;
+  if (s >= 3600) {
+    return `${Math.floor(s / 3600)} sa ${Math.floor((s % 3600) / 60)} dk`;
+  }
+  if (s >= 60) {
+    return `${Math.floor(s / 60)} dk ${s % 60} sn`;
+  }
   return `${s} sn`;
 }
 

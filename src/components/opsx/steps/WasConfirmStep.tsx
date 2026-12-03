@@ -152,7 +152,7 @@ const WasConfirmStep: React.FC<{
             onConfirm({
               confirmed: consent,
               confirmText: typed,
-              ackWarnings: warnings.length > 0 && ack,
+              ackWarnings: warnings.length > 0 && ack
             })
           }
           disabled={!canSubmit}

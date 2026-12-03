@@ -23,7 +23,7 @@ import {
   FunnelIcon,
   InformationCircleIcon,
   ViewColumnsIcon,
-  XMarkIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { fmtNumber } from '@/utils/datetime';
@@ -152,16 +152,36 @@ export function suzgecMetni(s: Suzgec, etiket?: (d: string) => string): string {
       ? `${l.slice(0, 3).map(e).join(', ')} +${l.length - 3}`
       : l.map(e).join(', ');
   }
-  if (s.op === 'icerir') return `içerir "${s.v}"`;
-  if (s.op === 'esit') return `= ${e(s.v)}`;
-  if (s.op === 'bos') return 'boş';
-  if (s.op === 'dolu') return 'dolu';
-  if (s.op === 'min') return `≥ ${s.v}`;
-  if (s.op === 'max') return `≤ ${s.v}`;
-  if (s.op === 'gun') return `son ${s.v} gün`;
-  if (s.op === 'evet') return 'evet';
-  if (s.op === 'hayir') return 'hayır';
-  if (s.op === 'eksik') return 'tam olmayan';
+  if (s.op === 'icerir') {
+    return `içerir "${s.v}"`;
+  }
+  if (s.op === 'esit') {
+    return `= ${e(s.v)}`;
+  }
+  if (s.op === 'bos') {
+    return 'boş';
+  }
+  if (s.op === 'dolu') {
+    return 'dolu';
+  }
+  if (s.op === 'min') {
+    return `≥ ${s.v}`;
+  }
+  if (s.op === 'max') {
+    return `≤ ${s.v}`;
+  }
+  if (s.op === 'gun') {
+    return `son ${s.v} gün`;
+  }
+  if (s.op === 'evet') {
+    return 'evet';
+  }
+  if (s.op === 'hayir') {
+    return 'hayır';
+  }
+  if (s.op === 'eksik') {
+    return 'tam olmayan';
+  }
   return s.op;
 }
 
@@ -173,8 +193,12 @@ export const duzDeger = (v: unknown): unknown =>
 export function yerelUyar(deger: unknown, s: Suzgec, simdi = Date.now()): boolean {
   if (Array.isArray(deger)) {
     // Çok değerli kolon: boş dizi boş değerdir; aksi halde öğelerden biri uyarsa satır uyar.
-    if (!deger.length) return yerelUyar(null, s, simdi);
-    if (s.op === 'bos') return false;
+    if (!deger.length) {
+      return yerelUyar(null, s, simdi);
+    }
+    if (s.op === 'bos') {
+      return false;
+    }
     return deger.some((x) => yerelUyar(x, s, simdi));
   }
   const bos = deger == null || deger === '';
@@ -216,15 +240,18 @@ export function yerelUyar(deger: unknown, s: Suzgec, simdi = Date.now()): boolea
 function karsilastir(a: unknown, b: unknown): number {
   const ab = a == null || a === '';
   const bb = b == null || b === '';
-  if (ab || bb) return ab === bb ? 0 : ab ? 1 : -1;
+  if (ab || bb) {
+    return ab === bb ? 0 : ab ? 1 : -1;
+  }
   const na = Number(a);
   const nb = Number(b);
   if (
     typeof a === 'number' ||
     typeof b === 'number' ||
     (!Number.isNaN(na) && !Number.isNaN(nb) && String(a).trim() !== '' && String(b).trim() !== '')
-  )
+  ) {
     return na - nb;
+  }
   return String(a).localeCompare(String(b), 'tr');
 }
 
@@ -236,7 +263,7 @@ function SuzgecPenceresi<T>({
   konum,
   degerGetir,
   onUygula,
-  onKapat,
+  onKapat
 }: {
   kolon: EarKolon<T>;
   mevcut: Suzgec[];
@@ -252,7 +279,7 @@ function SuzgecPenceresi<T>({
   const [hata, setHata] = useState('');
   const ilk = mevcut[0] || null;
   const [secili, setSecili] = useState<(string | null)[]>(
-    ilk && ilk.op === 'in' ? (ilk.v as (string | null)[]) || [] : [],
+    ilk && ilk.op === 'in' ? (ilk.v as (string | null)[]) || [] : []
   );
   const [op, setOp] = useState(ilk && ilk.op !== 'in' ? ilk.op : tur === 'metin' ? 'icerir' : 'in');
   const [metin, setMetin] = useState(ilk && typeof ilk.v !== 'object' ? String(ilk.v ?? '') : '');
@@ -261,36 +288,50 @@ function SuzgecPenceresi<T>({
   const [enCok, setEnCok] = useState(bul('max') ? String(bul('max')!.v) : '');
   useAsyncEffect(
     async (alive) => {
-      if (tur !== 'secim') return;
+      if (tur !== 'secim') {
+        return;
+      }
       try {
         const d = kolon.secenekler
           ? {
               degerler: kolon.secenekler.map((x) => ({ deger: x.deger, sayi: Number.NaN })),
-              farkli: kolon.secenekler.length,
+              farkli: kolon.secenekler.length
             }
           : await degerGetir(ara);
-        if (alive()) setListe({ ara, d });
+        if (alive()) {
+          setListe({ ara, d });
+        }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [tur, ara],
+    [tur, ara]
   );
   const etiket = (d: string | null) =>
     d == null ? BOS : kolon.secenekler?.find((x) => x.deger === d)?.etiket || d;
   const k = kolon.anahtar;
   const sayi = (v: string) => v.trim() !== '' && Number.isFinite(Number(v)) && Number(v) >= 0;
   const uygula = () => {
-    if (tur === 'secim') return onUygula(secili.length ? [{ k, op: 'in', v: secili }] : []);
-    if (tur === 'bit') return onUygula(op === 'evet' || op === 'hayir' ? [{ k, op }] : []);
-    if (tur === 'sayi')
+    if (tur === 'secim') {
+      return onUygula(secili.length ? [{ k, op: 'in', v: secili }] : []);
+    }
+    if (tur === 'bit') {
+      return onUygula(op === 'evet' || op === 'hayir' ? [{ k, op }] : []);
+    }
+    if (tur === 'sayi') {
       return onUygula([
         ...(sayi(enAz) ? [{ k, op: 'min', v: Number(enAz) }] : []),
-        ...(sayi(enCok) ? [{ k, op: 'max', v: Number(enCok) }] : []),
+        ...(sayi(enCok) ? [{ k, op: 'max', v: Number(enCok) }] : [])
       ]);
-    if (tur === 'tarih')
+    }
+    if (tur === 'tarih') {
       return onUygula(sayi(metin) && Number(metin) > 0 ? [{ k, op: 'gun', v: Number(metin) }] : []);
-    if (op === 'bos' || op === 'dolu') return onUygula([{ k, op }]);
+    }
+    if (op === 'bos' || op === 'dolu') {
+      return onUygula([{ k, op }]);
+    }
     return onUygula(metin.trim() ? [{ k, op, v: metin.trim() }] : []);
   };
   return createPortal(
@@ -298,7 +339,9 @@ function SuzgecPenceresi<T>({
     <div
       role="presentation"
       onKeyDown={(e) => {
-        if (e.key === 'Escape') onKapat();
+        if (e.key === 'Escape') {
+          onKapat();
+        }
       }}
     >
       <div className="fixed inset-0 z-40" onClick={onKapat} aria-hidden />
@@ -311,7 +354,7 @@ function SuzgecPenceresi<T>({
           top: konum.ust,
           background: 'var(--bg-surface)',
           borderColor: 'var(--border)',
-          color: 'var(--text-primary)',
+          color: 'var(--text-primary)'
         }}
       >
         <div className="font-semibold">{kolon.baslik}</div>
@@ -349,7 +392,7 @@ function SuzgecPenceresi<T>({
                           setSecili(
                             e.target.checked
                               ? [...secili, x.deger]
-                              : secili.filter((y) => y !== x.deger),
+                              : secili.filter((y) => y !== x.deger)
                           )
                         }
                       />
@@ -442,7 +485,7 @@ function SuzgecPenceresi<T>({
           <div className="flex gap-3">
             {[
               ['evet', 'evet'],
-              ['hayir', 'hayır'],
+              ['hayir', 'hayır']
             ].map(([v, e]) => (
               <label key={v} className="flex items-center gap-1">
                 <input
@@ -466,7 +509,7 @@ function SuzgecPenceresi<T>({
         </div>
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }
 
@@ -492,7 +535,7 @@ export function EarTablo<T>({
   yerelCsv,
   satirEtiketi,
   onSuzuldu,
-  ortak,
+  ortak
 }: {
   kimlik: string;
   kolonlar: EarKolon<T>[];
@@ -527,14 +570,14 @@ export function EarTablo<T>({
   const [kalici] = useState(() => kaliciOku(kimlik));
   const varsayilanGorunur = kolonlar.filter((k) => k.varsayilan !== false).map((k) => k.anahtar);
   const [gorunur, setGorunur] = useState<string[]>(() =>
-    (kalici.gorunur || varsayilanGorunur).filter((a) => kolonlar.some((k) => k.anahtar === a)),
+    (kalici.gorunur || varsayilanGorunur).filter((a) => kolonlar.some((k) => k.anahtar === a))
   );
   const gecerli = (f: Suzgec[]) =>
     f.filter((x) => kolonlar.some((k) => k.anahtar === x.k && k.suzgec));
   const [f, setF] = useState<Suzgec[]>(() => gecerli(Array.isArray(kalici.f) ? kalici.f : []));
   const [s, setS] = useState<string>(() => (typeof kalici.s === 'string' ? kalici.s : ''));
   const [sayfaBoyu, setSayfaBoyu] = useState<number>(() =>
-    SAYFA_BOYLARI.includes(Number(kalici.sayfaBoyu)) ? Number(kalici.sayfaBoyu) : 100,
+    SAYFA_BOYLARI.includes(Number(kalici.sayfaBoyu)) ? Number(kalici.sayfaBoyu) : 100
   );
   const [offset, setOffset] = useState(0);
   const [qTaslak, setQTaslak] = useState('');
@@ -549,7 +592,7 @@ export function EarTablo<T>({
   const [gorunumPencere, setGorunumPencere] = useState<{ sol: number; ust: number } | null>(null);
   const menuVar = !!(gorunumler || ortak);
   const [kisisel, setKisisel] = useState<EarGorunum[]>(() =>
-    gorunumler || ortak ? kisiselOku(kimlik) : [],
+    gorunumler || ortak ? kisiselOku(kimlik) : []
   );
   const [yeniAd, setYeniAd] = useState('');
   const [ortakHata, setOrtakHata] = useState('');
@@ -571,7 +614,9 @@ export function EarTablo<T>({
   const istekAnahtari = JSON.stringify({ f, s, q, sayfaBoyu, offset, tazele, yeniden });
   useAsyncEffect(
     async (alive) => {
-      if (!getir) return;
+      if (!getir) {
+        return;
+      }
       try {
         const sayfa = await getir({ f, s, q, limit: sayfaBoyu, offset });
         if (alive()) {
@@ -579,10 +624,12 @@ export function EarTablo<T>({
           setHata('');
         }
       } catch (e) {
-        if (alive()) setHata(e instanceof Error ? e.message : String(e));
+        if (alive()) {
+          setHata(e instanceof Error ? e.message : String(e));
+        }
       }
     },
-    [istekAnahtari],
+    [istekAnahtari]
   );
 
   // YEREL KİP: aynı süzgeç / sıralama anlamı tarayıcıda.
@@ -592,7 +639,9 @@ export function EarTablo<T>({
   // Bulgular on binlerce satır olabilir (2026-11-07): süzme yalnız girdiler değişince (useMemo); açılan
   // satır, seçim ya da pencere çizimleri yeniden süzmez.
   const yerel = useMemo(() => {
-    if (!yerelSatirlar) return null;
+    if (!yerelSatirlar) {
+      return null;
+    }
     const kOf = (a: string) => kolonlar.find((k) => k.anahtar === a);
     const ham = (k: EarKolon<T> | undefined, r: T) => (k && k.deger ? k.deger(r) : undefined);
     const qn = q.trim().toLowerCase();
@@ -603,20 +652,22 @@ export function EarTablo<T>({
           kolonlar.some((k) =>
             String(duzDeger(ham(k, r)) ?? '')
               .toLowerCase()
-              .includes(qn),
-          )),
+              .includes(qn)
+          ))
     );
     if (s) {
       const [a, yon] = s.split(':');
       const k = kOf(a);
       l = [...l].sort(
-        (x, y) => karsilastir(duzDeger(ham(k, x)), duzDeger(ham(k, y))) * (yon === 'desc' ? -1 : 1),
+        (x, y) => karsilastir(duzDeger(ham(k, x)), duzDeger(ham(k, y))) * (yon === 'desc' ? -1 : 1)
       );
     }
     return l;
   }, [yerelSatirlar, kolonlar, f, s, q]);
   useEffect(() => {
-    if (onSuzuldu && yerel) onSuzuldu(yerel);
+    if (onSuzuldu && yerel) {
+      onSuzuldu(yerel);
+    }
   }, [onSuzuldu, yerel]);
 
   // Yerel satirlar disaridan daralinca (ust seciciler) sayfa konumu son gecerli sayfaya kirpilir: bos sayfa yok.
@@ -639,13 +690,17 @@ export function EarTablo<T>({
         const k = kolonOf(kolon);
         const say = new Map<string | null, number>();
         for (const r of yerelSatirlar) {
-          if (!digerleri.every((x) => yerelUyar(hamDeger(kolonOf(x.k), r), x))) continue;
+          if (!digerleri.every((x) => yerelUyar(hamDeger(kolonOf(x.k), r), x))) {
+            continue;
+          }
           const v = hamDeger(k, r);
           // Çok değerli kolonda her öğe ayrı değerdir; satır aynı öğeyi bir kez sayar.
           const ogeler = Array.isArray(v) ? (v.length ? [...new Set(v)] : [null]) : [v];
           for (const o of ogeler) {
             const d = o == null || o === '' ? null : String(o);
-            if (ara && !(d ?? '').toLowerCase().includes(ara.toLowerCase())) continue;
+            if (ara && !(d ?? '').toLowerCase().includes(ara.toLowerCase())) {
+              continue;
+            }
             say.set(d, (say.get(d) || 0) + 1);
           }
         }
@@ -654,7 +709,9 @@ export function EarTablo<T>({
           .sort((a, b) => b.sayi - a.sayi);
         return { degerler: l.slice(0, 200), farkli: l.length };
       }
-      if (!degerler) return { degerler: [], farkli: 0 };
+      if (!degerler) {
+        return { degerler: [], farkli: 0 };
+      }
       return degerler(kolon, ara, digerleri, q);
     };
 
@@ -667,7 +724,9 @@ export function EarTablo<T>({
   const [kapsayici, setKapsayici] = useState<HTMLDivElement | null>(null);
   const [gorunurGenislik, setGorunurGenislik] = useState<number | null>(null);
   useEffect(() => {
-    if (!kapsayici || !acilir || typeof ResizeObserver === 'undefined') return undefined;
+    if (!kapsayici || !acilir || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
     const ro = new ResizeObserver(() => setGorunurGenislik(kapsayici.clientWidth));
     ro.observe(kapsayici);
     return () => ro.disconnect();
@@ -686,16 +745,18 @@ export function EarTablo<T>({
     downloadCsv(
       csvAdi || kimlik,
       gorunenKolonlar.map((k) => k.baslik),
-      l.map((r) => gorunenKolonlar.map((k) => formulGuvenli(duz(k, r)))),
+      l.map((r) => gorunenKolonlar.map((k) => formulGuvenli(duz(k, r))))
     );
   };
 
   const tumCsv = () => {
-    if (!yerel) return;
+    if (!yerel) {
+      return;
+    }
     downloadCsv(
       yerelCsv || kimlik,
       gorunenKolonlar.map((k) => k.baslik),
-      yerel.map((r) => gorunenKolonlar.map((k) => formulGuvenli(duz(k, r)))),
+      yerel.map((r) => gorunenKolonlar.map((k) => formulGuvenli(duz(k, r))))
     );
   };
 
@@ -710,16 +771,20 @@ export function EarTablo<T>({
     const yg = (g.kolonlar || []).filter((a) => kolonlar.some((k) => k.anahtar === a));
     setF(yf);
     setS(ys);
-    if (yg.length) setGorunur(yg);
+    if (yg.length) {
+      setGorunur(yg);
+    }
     setOffset(0);
     kaydet({ f: yf, s: ys, gorunur: yg.length ? yg : gorunur });
     setGorunumPencere(null);
   };
   const kisiselKaydet = () => {
     const ad = yeniAd.trim().slice(0, 60);
-    if (!ad) return;
+    if (!ad) {
+      return;
+    }
     const yeni = [...kisisel.filter((g) => g.ad !== ad), { ad, f, s, kolonlar: gorunur }].slice(
-      -KISISEL_EN_COK,
+      -KISISEL_EN_COK
     );
     setKisisel(yeni);
     kisiselYaz(kimlik, yeni);
@@ -738,7 +803,9 @@ export function EarTablo<T>({
   };
   const ortakKaydet = () => {
     const ad = yeniAd.trim().slice(0, 60);
-    if (!ad || !ortak || !ortak.kaydet) return;
+    if (!ad || !ortak || !ortak.kaydet) {
+      return;
+    }
     const kaydet = ortak.kaydet;
     void ortakIs(async () => {
       await kaydet({ ad, f, s, kolonlar: gorunur });
@@ -893,9 +960,13 @@ export function EarTablo<T>({
                       checked={hepsiSecili}
                       onChange={(e) => {
                         const m = new Map(secili);
-                        for (const r of sayfadakiler)
-                          if (e.target.checked) m.set(satirAnahtari(r), r);
-                          else m.delete(satirAnahtari(r));
+                        for (const r of sayfadakiler) {
+                          if (e.target.checked) {
+                            m.set(satirAnahtari(r), r);
+                          } else {
+                            m.delete(satirAnahtari(r));
+                          }
+                        }
                         setSecili(m);
                       }}
                     />
@@ -925,7 +996,7 @@ export function EarTablo<T>({
                                   ? `${k.anahtar}:asc`
                                   : yon === 'asc'
                                     ? `${k.anahtar}:desc`
-                                    : '',
+                                    : ''
                               )
                             }
                           >
@@ -1011,8 +1082,11 @@ export function EarTablo<T>({
                               checked={secili.has(a)}
                               onChange={(e) => {
                                 const m = new Map(secili);
-                                if (e.target.checked) m.set(a, r);
-                                else m.delete(a);
+                                if (e.target.checked) {
+                                  m.set(a, r);
+                                } else {
+                                  m.delete(a);
+                                }
                                 setSecili(m);
                               }}
                             />
@@ -1034,7 +1108,7 @@ export function EarTablo<T>({
                             // 4.42:1 (AA altı); yüzeyle karışık zemin 4.70 / koyu 5.23 (Nginx tablosu deseni).
                             style={{
                               background:
-                                'color-mix(in srgb, var(--bg-elevated) 45%, var(--bg-surface))',
+                                'color-mix(in srgb, var(--bg-elevated) 45%, var(--bg-surface))'
                             }}
                           >
                             <div
@@ -1160,7 +1234,7 @@ export function EarTablo<T>({
                 top: gorunumPencere.ust,
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             >
               {gorunumler && gorunumler.length > 0 && (
@@ -1211,7 +1285,7 @@ export function EarTablo<T>({
                         onClick={() => gorunumUygula(g)}
                         className="flex-1 text-left rounded px-1.5 py-1"
                         style={{
-                          background: aktifGorunum === g ? 'var(--bg-elevated)' : undefined,
+                          background: aktifGorunum === g ? 'var(--bg-elevated)' : undefined
                         }}
                         title={g.aciklama}
                       >
@@ -1321,7 +1395,7 @@ export function EarTablo<T>({
               </button>
             </div>
           </div>,
-          document.body,
+          document.body
         )}
       {kolonPencere &&
         createPortal(
@@ -1336,7 +1410,7 @@ export function EarTablo<T>({
                 top: kolonPencere.ust,
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             >
               {kolonlar.map((k) => (
@@ -1376,7 +1450,7 @@ export function EarTablo<T>({
               </button>
             </div>
           </>,
-          document.body,
+          document.body
         )}
     </div>
   );

@@ -15,11 +15,11 @@ const api = vi.hoisted(() => ({
   setException: vi.fn(),
   setOverride: vi.fn(),
   clearException: vi.fn(),
-  clearOverride: vi.fn(),
+  clearOverride: vi.fn()
 }));
 vi.mock('@/api/nginxCisApi', async (asil) => ({
   ...(await asil<typeof import('@/api/nginxCisApi')>()),
-  nginxCisApi: api,
+  nginxCisApi: api
 }));
 const is = vi.hoisted(() => ({ addJob: vi.fn() }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => is }));
@@ -39,7 +39,7 @@ const hostRow = (ek: Partial<NcCisHostRow>): NcCisHostRow => ({
   failed: 1,
   excepted: 0,
   skipped: 0,
-  ...ek,
+  ...ek
 });
 const madde = (ek: Partial<NcCisItemRow>): NcCisItemRow => ({
   id: '2.4.1',
@@ -57,7 +57,7 @@ const madde = (ek: Partial<NcCisItemRow>): NcCisItemRow => ({
   exception: null,
   observedValues: [],
   hosts: [],
-  ...ek,
+  ...ek
 });
 
 const OZET: NcCisOverview = {
@@ -74,12 +74,12 @@ const OZET: NcCisOverview = {
     exceptedCells: 2,
     exceptedHosts: 1,
     items: 3,
-    tFail: 1,
+    tFail: 1
   },
   hosts: [
     hostRow({ host: 'NGXA', score: 100, failed: 0, passed: 20 }),
     hostRow({ host: 'NGXB', score: 60, failed: 8, tState: 'fail', nginxVersion: null }),
-    hostRow({ host: 'NGXC', score: null, failed: 0, tState: null, scanDate: null }),
+    hostRow({ host: 'NGXC', score: null, failed: 0, tState: null, scanDate: null })
   ],
   perItem: [
     madde({
@@ -96,19 +96,19 @@ const OZET: NcCisOverview = {
       hosts: [
         { host: 'NGXA', status: 'PASS', observed: '1m', detail: '', exceptionNote: null },
         { host: 'NGXB', status: 'FAIL', observed: '10m', detail: 'buyuk', exceptionNote: null },
-        { host: 'NGXC', status: 'EXCEPTED', observed: '', detail: '', exceptionNote: 'eski' },
-      ],
+        { host: 'NGXC', status: 'EXCEPTED', observed: '', detail: '', exceptionNote: 'eski' }
+      ]
     }),
     madde({ id: '2.4.1', section: 'B', exception: { scope: 'all', note: 'kurum karari' } }),
-    madde({ id: '2.9', title: 'manuel madde', section: 'C', scored: false, pass: 0, fail: 0 }),
+    madde({ id: '2.9', title: 'manuel madde', section: 'C', scored: false, pass: 0, fail: 0 })
   ],
   catalog: [],
   exceptions: [
     { id: 11, item_id: '2.4.1', host: null, note: 'kurum karari', created_by: 'ali' },
     { id: 12, item_id: '*', host: 'NGXC', note: 'emekli', created_by: 'ali' },
-    { id: 13, item_id: '2.9', host: 'NGXB', note: 'gecici' },
+    { id: 13, item_id: '2.9', host: 'NGXB', note: 'gecici' }
   ],
-  overrides: [{ id: 21, item_id: '2.10.1', expected: '1m', note: 'kurum', created_by: 'veli' }],
+  overrides: [{ id: 21, item_id: '2.10.1', expected: '1m', note: 'kurum', created_by: 'veli' }]
 };
 
 const DETAY: NcCisHostDetail = {
@@ -128,7 +128,7 @@ const DETAY: NcCisHostDetail = {
       expectedSource: 'kurum',
       exceptionNote: null,
       counts: true,
-      fix: 'f',
+      fix: 'f'
     },
     {
       id: '2.4.1',
@@ -144,7 +144,7 @@ const DETAY: NcCisHostDetail = {
       expectedSource: 'CIS',
       exceptionNote: 'kurum karari',
       counts: false,
-      fix: 'f',
+      fix: 'f'
     },
     {
       id: '2.9',
@@ -160,7 +160,7 @@ const DETAY: NcCisHostDetail = {
       expectedSource: null,
       exceptionNote: null,
       counts: false,
-      fix: 'f',
+      fix: 'f'
     },
     {
       id: '3.1',
@@ -176,7 +176,7 @@ const DETAY: NcCisHostDetail = {
       expectedSource: 'CIS',
       exceptionNote: null,
       counts: true,
-      fix: 'f',
+      fix: 'f'
     },
     {
       id: '3.2',
@@ -192,9 +192,9 @@ const DETAY: NcCisHostDetail = {
       expectedSource: null,
       exceptionNote: null,
       counts: false,
-      fix: 'f',
-    },
-  ],
+      fix: 'f'
+    }
+  ]
 };
 
 const sunucular = () =>
@@ -365,7 +365,7 @@ describe('CisTab', () => {
     fireEvent.click(within(a).getByRole('button', { name: 'komple istisnaya al' }));
     expect(await screen.findByText('İstisna · *')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Kaydet' }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
     fireEvent.change(screen.getByPlaceholderText('neden?'), { target: { value: 'emekli' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
@@ -398,22 +398,22 @@ describe('CisTab', () => {
     expect(screen.getByText(/Bu maddede kabul edilen değer\(ler\) zaten var/)).toBeTruthy();
     api.overview.mockResolvedValueOnce({
       ...OZET,
-      perItem: OZET.perItem.map((p) => (p.id === '2.10.1' ? { ...p, pass: 3, fail: 1 } : p)),
+      perItem: OZET.perItem.map((p) => (p.id === '2.10.1' ? { ...p, pass: 3, fail: 1 } : p))
     });
     fireEvent.change(screen.getByPlaceholderText('neden?'), { target: { value: 'gelistirme' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
     await waitFor(() =>
-      expect(api.setOverride).toHaveBeenCalledWith('2.10.1', '10m', 'gelistirme'),
+      expect(api.setOverride).toHaveBeenCalledWith('2.10.1', '10m', 'gelistirme')
     );
     await waitFor(() =>
       expect(tost.toast.success).toHaveBeenCalledWith(
-        'Kurum referansı kaydedildi — 2.10.1: 3 sunucu geçiyor, 1 sunucu kalıyor.',
-      ),
+        'Kurum referansı kaydedildi — 2.10.1: 3 sunucu geçiyor, 1 sunucu kalıyor.'
+      )
     );
     // Madde penceresinden sunucuya gecis.
     fireEvent.click(screen.getByText('client_max_body_size'));
     fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'ngxb' }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'ngxb' })
     );
     expect(await screen.findByText('NGXB · CIS skoru %60')).toBeTruthy();
     expect(onOpenHost).not.toHaveBeenCalled();
@@ -426,7 +426,7 @@ describe('CisTab', () => {
     fireEvent.click(screen.getByText('server_tokens off'));
     expect(await screen.findByText('tüm filo için istisna — kurum karari')).toBeTruthy();
     fireEvent.click(
-      screen.getByRole('button', { name: 'İstisnadan çıkar (madde yeniden sayılsın)' }),
+      screen.getByRole('button', { name: 'İstisnadan çıkar (madde yeniden sayılsın)' })
     );
     await waitFor(() => expect(api.clearException).toHaveBeenCalledWith(11));
     fireEvent.click(screen.getByText('client_max_body_size'));

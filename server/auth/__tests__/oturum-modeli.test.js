@@ -69,10 +69,12 @@ const ENV = [
   'SESSION_IDLE_MINUTES',
   'SESSION_ABSOLUTE_HOURS',
   'SESSION_REMEMBER_DAYS',
-  'SESSION_WARN_SECONDS',
+  'SESSION_WARN_SECONDS'
 ];
 beforeEach(() => {
-  for (const k of ENV) delete process.env[k];
+  for (const k of ENV) {
+    delete process.env[k];
+  }
   simdi = TABAN;
 });
 
@@ -80,7 +82,7 @@ async function giris(body = {}) {
   const r = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE, ...body }),
+    body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE, ...body })
   });
   assert.equal(r.status, 200, `giris basarisiz: ${await r.clone().text()}`);
   const setCookie = r.headers.get('set-cookie') || '';
@@ -99,7 +101,7 @@ test('OM0 sahte saat GERCEK saatin gerisinde baslamaz (sabit tarih = saat bombas
   const geride = Date.now() - TABAN;
   assert.ok(
     geride >= 0 && geride < 5 * DK,
-    `sahte saatin tabani gercek saatten ${geride} ms uzakta`,
+    `sahte saatin tabani gercek saatten ${geride} ms uzakta`
   );
   assert.equal(TABAN % 1000, 0, 'taban tam saniye degil - Expires karsilastirmalari kayar');
 });
@@ -116,7 +118,7 @@ test('OM1 bosta kalma: sinirdan 1 sn once gecer, sinirda imzali 401 + sebep idle
   assert.equal(
     r2.headers.get('x-portal-session'),
     'expired',
-    '401 imzasiz — istemci kapisi ateslenmez',
+    '401 imzasiz — istemci kapisi ateslenmez'
   );
   assert.equal(r2.headers.get('x-portal-session-reason'), 'idle');
   // Oturum gercekten SILINDI: sonraki istek de 401 (sebep artik bilinmez).
@@ -150,14 +152,14 @@ test('OM3 arka plan yoklamasi UZATMAZ, kullanici istegi uzatir, yazma kisitli', 
     assert.equal(
       (await iste(cerez, '/api/test/ping', { headers: { 'x-portal-activity': 'background' } }))
         .status,
-      200,
+      200
     );
   }
   const r0 = await iste(cerez, '/api/users/online');
   assert.equal(
     Number(r0.headers.get('x-portal-session-expires')),
     t0 + 60 * DK,
-    'yoklama sureyi uzatti',
+    'yoklama sureyi uzatti'
   );
   simdi = t0 + 60 * DK;
   const r = await iste(cerez, '/api/users/online');
@@ -172,14 +174,14 @@ test('OM3 arka plan yoklamasi UZATMAZ, kullanici istegi uzatir, yazma kisitli', 
   assert.equal(
     Number(a.headers.get('x-portal-session-expires')),
     t1 + 60 * DK,
-    '60 sn icinde yeniden yazildi',
+    '60 sn icinde yeniden yazildi'
   );
   simdi = t1 + 61 * 1000;
   const b = await iste(c2);
   assert.equal(
     Number(b.headers.get('x-portal-session-expires')),
     simdi + 60 * DK,
-    'kullanici istegi uzatmadi',
+    'kullanici istegi uzatmadi'
   );
 });
 
@@ -193,7 +195,7 @@ test('OM4 ayarlar dinamik: env degisince bir sonraki istek yeni sureyi kullanir'
   assert.equal(
     Number(r1.headers.get('x-portal-session-expires')),
     t0 + 5 * DK,
-    'yeni sure okunmadi (boot`ta donmus)',
+    'yeni sure okunmadi (boot`ta donmus)'
   );
   simdi = t0 + 5 * DK;
   assert.equal((await iste(cerez, '/api/users/online')).status, 401, '5 dk ayari uygulanmadi');
@@ -226,7 +228,7 @@ test('OM5 cerez: beni-hatirla KALICI (Expires = mutlak sinir), degilse oturum ce
   assert.equal(
     Date.parse(m[1]),
     Math.floor((t0 + 7 * 24 * SA) / 1000) * 1000,
-    'kalici cerez 7 gun degil',
+    'kalici cerez 7 gun degil'
   );
   assert.equal(hatirla.body.session.remember, true);
   assert.equal(hatirla.body.session.absoluteExpiresAt, t0 + 7 * 24 * SA);
@@ -239,7 +241,7 @@ test('OM5 cerez: beni-hatirla KALICI (Expires = mutlak sinir), degilse oturum ce
   assert.equal(
     Date.parse(m2[1]),
     Math.floor((t0 + 7 * 24 * SA) / 1000) * 1000,
-    'kalici cerezin siniri kaydi',
+    'kalici cerezin siniri kaydi'
   );
 
   // Beni-hatirla da BOSTA KALMA kuralina tabidir.
@@ -265,7 +267,7 @@ test('OM6 Admin beni-hatirla`yi kapatinca istek yok sayilir', async () => {
   assert.equal(
     Number(r.headers.get('x-portal-session-absolute')),
     t0 + 12 * SA,
-    'kapaliyken istenen beni-hatirla sonradan devreye girdi',
+    'kapaliyken istenen beni-hatirla sonradan devreye girdi'
   );
 });
 
@@ -275,7 +277,7 @@ test('OM7 suresi dolan cerezle /login calisir', async () => {
   const r = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', cookie: cerez },
-    body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE }),
+    body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE })
   });
   assert.equal(r.status, 200, 'suresi dolan oturum yeniden girisi engelledi');
   const yeni = (r.headers.get('set-cookie') || '').split(';')[0];
@@ -308,7 +310,7 @@ test('OM9 kunyesiz (eski) oturum ATILMAZ, kunye tamamlanir', () => {
   assert.equal(
     sess.meta.lastSeenAt,
     now,
-    'bosta kalma simdiden baslamali — eski oturum hemen atilir',
+    'bosta kalma simdiden baslamali — eski oturum hemen atilir'
   );
   const { idleExpiresAt, absoluteExpiresAt } = policy.bitisler(sess.meta, policy.policy());
   assert.ok(idleExpiresAt > now && absoluteExpiresAt > now);
@@ -346,25 +348,25 @@ test('OM11 Taleplerim yoklamasi ve arka plan isaretli istek uzatmaz; isaretsiz i
   assert.equal(
     await bitis('/api/ansible/ss/smart-tickets/mine'),
     t0 + 60 * DK,
-    'Taleplerim yoklamasi oturumu uzatti',
+    'Taleplerim yoklamasi oturumu uzatti'
   );
   // Yeni istemci: girdi bayatken HER istegi isaretler — yol ve yontem fark etmez.
   assert.equal(
     await bitis('/api/bilinmeyen/yoklama', { headers: { 'x-portal-activity': 'background' } }),
-    t0 + 60 * DK,
+    t0 + 60 * DK
   );
   assert.equal(
     await bitis('/api/bilinmeyen/islem', {
       method: 'POST',
-      headers: { 'X-Portal-Activity': 'Background' },
+      headers: { 'X-Portal-Activity': 'Background' }
     }),
     t0 + 60 * DK,
-    'isaretli POST uzatti',
+    'isaretli POST uzatti'
   );
   // Isaretsiz, listede olmayan istek: etkinlik.
   assert.equal(
     await bitis('/api/bilinmeyen/yoklama'),
     simdi + 60 * DK,
-    'varsayilan (her istek etkinlik) bozuldu',
+    'varsayilan (her istek etkinlik) bozuldu'
   );
 });

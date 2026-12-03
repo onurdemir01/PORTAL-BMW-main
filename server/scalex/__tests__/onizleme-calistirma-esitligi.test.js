@@ -29,7 +29,7 @@ const KAPSAM = {
   apps: ['a', 'b', 'c'],
   environment: 'prod',
   action: 'stop',
-  executionMode: 'apply',
+  executionMode: 'apply'
 };
 
 test('PV1 GERCEK hesap: haric tutulan hedefler sayiya girmez', () => {
@@ -38,8 +38,11 @@ test('PV1 GERCEK hesap: haric tutulan hedefler sayiya girmez', () => {
 
   // 12 hedeften 5'i haric tutuldu → 7 kalmali.
   const secili = [];
-  for (const c of KAPSAM.clusters)
-    for (const a of KAPSAM.apps) secili.push({ cluster: c, name: a });
+  for (const c of KAPSAM.clusters) {
+    for (const a of KAPSAM.apps) {
+      secili.push({ cluster: c, name: a });
+    }
+  }
   const kalan = secili.slice(0, 7);
 
   const daraltilmis = launch.computeBlastRadius({ ...KAPSAM, selectedTargets: kalan });
@@ -50,7 +53,7 @@ test('PV1 GERCEK hesap: haric tutulan hedefler sayiya girmez', () => {
 test('PV2 ONIZLEME ve CALISTIRMA ayni girdide AYNI sonucu verir', () => {
   const secili = [
     { cluster: 'c1', name: 'a' },
-    { cluster: 'c2', name: 'b' },
+    { cluster: 'c2', name: 'b' }
   ];
   const onizleme = launch.computeBlastRadius({ ...KAPSAM, selectedTargets: secili });
   const calistirma = launch.computeBlastRadius({ ...KAPSAM, selectedTargets: secili });
@@ -63,13 +66,13 @@ test('PV3 yazili onay esigi SISMIS sayidan hesaplanmaz', () => {
   const hepsi = launch.computeBlastRadius(KAPSAM);
   const tek = launch.computeBlastRadius({
     ...KAPSAM,
-    selectedTargets: [{ cluster: 'c1', name: 'a' }],
+    selectedTargets: [{ cluster: 'c1', name: 'a' }]
   });
   if (hepsi.requiresWrittenConfirm) {
     assert.equal(
       tek.requiresWrittenConfirm,
       false,
-      'tek hedef icin bile yazili onay isteniyor — sismis sayi kullaniliyor',
+      'tek hedef icin bile yazili onay isteniyor — sismis sayi kullaniliyor'
     );
   }
   assert.ok(tek.targets < hepsi.targets);
@@ -91,7 +94,7 @@ test('PV5 `targets` istemci TIPINDE var (sessiz eksik tekrar etmesin)', () => {
   assert.match(
     d,
     /targets\?:\s*\{\s*cluster:\s*string;\s*name:\s*string\s*\}\[\]/,
-    'preview tipinde targets yok',
+    'preview tipinde targets yok'
   );
 
   function dilimArasi(src, bas, son) {
@@ -109,7 +112,7 @@ test('PV6 hedefler ONIZLEME bilesenine PROP olarak geciriliyor', () => {
   // kullanir ve ikisi ayrisir. Davranis: ScaleXKapilar.test.tsx (IslemOnayStep).
   for (const [dosya, etiket] of [
     ['src/components/scalex/ScaleXPage.tsx', '<IslemOnayStep'],
-    ['src/components/scalex/steps/IslemOnayStep.tsx', '<PreviewStep'],
+    ['src/components/scalex/steps/IslemOnayStep.tsx', '<PreviewStep']
   ]) {
     const kod = kodOnly(oku(dosya));
     const i = kod.indexOf(etiket);
@@ -118,7 +121,7 @@ test('PV6 hedefler ONIZLEME bilesenine PROP olarak geciriliyor', () => {
     assert.match(
       d,
       /selectedTargets=\{selectedTargets\}/,
-      `${dosya}: hedefler onizlemeye gecirilmiyor`,
+      `${dosya}: hedefler onizlemeye gecirilmiyor`
     );
   }
 });
@@ -131,6 +134,6 @@ test('PV7 onizleme LISTESI de haric tutulani gostermiyor', () => {
   assert.match(
     d,
     /haricKumesi/,
-    'liste yalnizca uygulama ADINA bakiyor — cikarilan satir listede kaliyor',
+    'liste yalnizca uygulama ADINA bakiyor — cikarilan satir listede kaliyor'
   );
 });

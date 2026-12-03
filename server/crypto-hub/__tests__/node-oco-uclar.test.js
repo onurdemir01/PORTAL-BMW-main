@@ -17,7 +17,9 @@ const uclar = {};
 const kaydet =
   (metot) =>
   (yol, ...fn) => {
-    if (typeof yol === 'string') uclar[`${metot} ${yol}`] = fn[fn.length - 1];
+    if (typeof yol === 'string') {
+      uclar[`${metot} ${yol}`] = fn[fn.length - 1];
+    }
   };
 const app = new Proxy({}, { get: (_, k) => (k === 'use' ? () => {} : kaydet(k)) });
 
@@ -31,7 +33,7 @@ function cagir(uc, req) {
       },
       json(govde) {
         resolve({ status: this.durum, body: govde });
-      },
+      }
     };
     Promise.resolve(uclar[uc](req, res)).catch(reject);
   });
@@ -44,7 +46,7 @@ const bilet = (ek = {}) => ({
   approvedAt: '2026-11-06T10:00:00.000Z',
   pendingLaunch: { templateName: 'crypto_hub_ops', extraVars: {} },
   createdAt: new Date(),
-  ...ek,
+  ...ek
 });
 
 before(() => {
@@ -67,11 +69,11 @@ test('OU1 /ss/oco/validate: sihirbazin hesapladigi ISO alanlari doner, ocoPencer
       GetChangeOrderByWfInstanceIdResult: {
         Result: {
           PlannedStartDate: `/Date(${basMs}+0300)/`,
-          PlannedEndDate: `/Date(${sonMs}+0300)/`,
-        },
-      },
+          PlannedEndDate: `/Date(${sonMs}+0300)/`
+        }
+      }
     },
-    result: { Subject: 'Node gecisi' },
+    result: { Subject: 'Node gecisi' }
   }));
   const r = await cagir(uc, { body: { ocoNumber: ' 22502813 ' } });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -83,7 +85,7 @@ test('OU1 /ss/oco/validate: sihirbazin hesapladigi ISO alanlari doner, ocoPencer
     basMs: Date.parse(o.windowStartIso),
     sonMs: Date.parse(o.windowEndIso),
     simdiMs: Date.now(),
-    smartKapali: false,
+    smartKapali: false
   });
   assert.equal(karar.kod, 'bekle');
 });
@@ -97,10 +99,10 @@ test('OU2 /ss/smart-tickets/mine: approvedAt ve son tarih ekrana gider', async (
         ...bilet().pendingLaunch,
         sonBaslamaIso: son,
         ocoWindowEndIso: son,
-        pencereBekle: true,
-      },
+        pencereBekle: true
+      }
     }),
-    bilet({ id: 2, approvedAt: null }),
+    bilet({ id: 2, approvedAt: null })
   ]);
   const r = await cagir(uc, { session: { user: { username: 'ali' } } });
   assert.equal(r.status, 200, JSON.stringify(r.body));

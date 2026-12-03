@@ -32,7 +32,7 @@ const { nextRunAt } = require('../../oco/window.cjs');
 
 const RUNNER_SRC = fs.readFileSync(
   path.join(__dirname, '..', '..', 'ansible', 'runner.cjs'),
-  'utf8',
+  'utf8'
 );
 
 const DK = 60000;
@@ -53,11 +53,13 @@ async function yedekYolla(plan, opts, fn) {
   const yollar = {
     smartClient: require.resolve('../client.cjs'),
     smartStore: require.resolve('../store.cjs'),
-    audit: require.resolve('../../audit/index.cjs'),
+    audit: require.resolve('../../audit/index.cjs')
   };
   const gatesPath = require.resolve('../../ansible/change-gates.cjs');
   const kayitli = {};
-  for (const [k, p] of Object.entries(yollar)) kayitli[k] = require.cache[p];
+  for (const [k, p] of Object.entries(yollar)) {
+    kayitli[k] = require.cache[p];
+  }
   const acilan = [];
   const mocklar = {
     smartClient: { createTicket: async () => ({ ticketId: 'WF-9' }) },
@@ -65,9 +67,9 @@ async function yedekYolla(plan, opts, fn) {
       createTicket: async (a) => {
         acilan.push(a);
         return { id: 91 };
-      },
+      }
     },
-    audit: { auditPortal: () => {} },
+    audit: { auditPortal: () => {} }
   };
   for (const [k, p] of Object.entries(yollar)) {
     const m = new Module(p, null);
@@ -83,24 +85,29 @@ async function yedekYolla(plan, opts, fn) {
       'require',
       'performSsLaunch',
       'buildSmartMetadata',
-      `${kod}\nreturn launchOrRequestApproval;`,
+      `${kod}\nreturn launchOrRequestApproval;`
     )(
       (m) => {
-        if (m === './change-gates.cjs') return gates;
+        if (m === './change-gates.cjs') {
+          return gates;
+        }
         throw new Error(`beklenmeyen require: ${m}`);
       },
       async (...a) => {
         baslatilan.push(a);
         return { jobId: 1 };
       },
-      () => ({}),
+      () => ({})
     );
     const sonuc = await launchOrRequestApproval({ id: 1 }, 55, plan, opts);
     return await fn({ sonuc, acilan, baslatilan });
   } finally {
     for (const [k, p] of Object.entries(yollar)) {
-      if (kayitli[k]) require.cache[p] = kayitli[k];
-      else delete require.cache[p];
+      if (kayitli[k]) {
+        require.cache[p] = kayitli[k];
+      } else {
+        delete require.cache[p];
+      }
     }
     delete require.cache[gatesPath];
   }
@@ -119,7 +126,7 @@ function ocoPlani(over = {}) {
     ocoWindowStartIso: PENCERE_BAS,
     ocoWindowEndIso: PENCERE_SON,
     ocoNumber: 'OCO-123',
-    ...over,
+    ...over
   };
 }
 
@@ -137,12 +144,12 @@ test('OY1 yedek yolla acilan bilet: son tarih pencere SONU, onay kapisi pencered
     assert.equal(
       r.deadlineKaynak,
       'oco',
-      'bilet sinirsiz bekliyor - pencere kapaninca TIMEOUT olmaz',
+      'bilet sinirsiz bekliyor - pencere kapaninca TIMEOUT olmaz'
     );
     assert.equal(r.deadline.toISOString(), PENCERE_SON);
     assert.deepEqual(talepSonTarihiAlanlari(bilet, { ticketTimeoutMinutes: null }), {
       deadline: PENCERE_SON,
-      deadlineKaynak: 'oco',
+      deadlineKaynak: 'oco'
     });
 
     // Onay anindaki ikinci kapi (runner.cjs smart poller geri cagrisi) yalniz iki alan da
@@ -151,7 +158,7 @@ test('OY1 yedek yolla acilan bilet: son tarih pencere SONU, onay kapisi pencered
     const gec = nextRunAt({
       windowStart: new Date(pl.ocoWindowStartIso),
       windowEnd: new Date(pl.ocoWindowEndIso),
-      now: new Date(Date.parse(PENCERE_SON) + 24 * 60 * DK),
+      now: new Date(Date.parse(PENCERE_SON) + 24 * 60 * DK)
     });
     assert.equal(gec.mode, 'none');
     assert.equal(pl.ocoNumber, 'OCO-123', 'zamanlama adi icin OCO numarasi tasinmali');
@@ -171,7 +178,7 @@ test("OY2 OCO'suz plan: bilet sinirsiz kalir, pencere alani uydurulmaz", async (
     assert.equal('ocoRecordId' in pl, false);
     const r = talepSonTarihi(
       { status: 'PENDING', createdAt: '2026-10-15T20:05:00.000Z', pendingLaunch: pl },
-      {},
+      {}
     );
     assert.equal(r.deadline, null);
   });
@@ -190,14 +197,14 @@ test('OY3 guncellenmis kayit: bilet KAYDIN guncel penceresini ve numarasini tasi
     ocoNumber: 'OCO-456',
     runAt: new Date(YENI_BAS),
     windowEnd: new Date(YENI_SON),
-    pendingLaunch: paket,
+    pendingLaunch: paket
   };
   const plan = ocoKaydiPlani(rec);
   assert.equal(paket.ocoWindowEndIso, PENCERE_SON, 'kaydin paketi yerinde degistirildi');
   assert.equal(
     paket.extraVars.oco_number,
     'OCO-123',
-    'kaydin extraVars nesnesi yerinde degistirildi',
+    'kaydin extraVars nesnesi yerinde degistirildi'
   );
   await yedekYolla(plan, { ocoRecordId: 7 }, async ({ acilan }) => {
     const pl = acilan[0].pendingLaunch;
@@ -206,13 +213,13 @@ test('OY3 guncellenmis kayit: bilet KAYDIN guncel penceresini ve numarasini tasi
     assert.equal(pl.ocoNumber, 'OCO-456');
     const r = talepSonTarihi(
       { status: 'PENDING', createdAt: '2026-10-16T20:01:00.000Z', pendingLaunch: pl },
-      {},
+      {}
     );
     assert.equal(r.deadline.toISOString(), YENI_SON);
     const icinde = nextRunAt({
       windowStart: new Date(pl.ocoWindowStartIso),
       windowEnd: new Date(pl.ocoWindowEndIso),
-      now: new Date('2026-10-16T20:10:00.000Z'),
+      now: new Date('2026-10-16T20:10:00.000Z')
     });
     assert.equal(icinde.mode, 'now', 'yeni pencere icindeki onay isi hemen calistirmali');
   });
@@ -230,8 +237,8 @@ test('OY3 guncellenmis kayit: bilet KAYDIN guncel penceresini ve numarasini tasi
   assert.match(
     geriCagri,
     esnek(
-      /launchOrRequestApproval\(server, rec\.awxTemplateId, require\('\.\.\/oco\/kayit-plani\.cjs'\)\.ocoKaydiPlani\(rec\),/,
-    ),
+      /launchOrRequestApproval\(server, rec\.awxTemplateId, require\('\.\.\/oco\/kayit-plani\.cjs'\)\.ocoKaydiPlani\(rec\),/
+    )
   );
   assert.doesNotMatch(geriCagri, /rec\.pendingLaunch/);
 });

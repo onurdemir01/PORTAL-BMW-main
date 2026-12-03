@@ -17,7 +17,9 @@ export function WebAyrinti({ w, portlar }: { w: RtWeb; portlar?: string[] }) {
     .map((x) => `:${x}`)
     .join(' ');
   const parca = [p, conf.split('/').pop() || '', w.product || ''].filter(Boolean);
-  if (!parca.length) return null;
+  if (!parca.length) {
+    return null;
+  }
   // max-w-full truncate: uzun conf adi kolondan TASMAZ (denetim B5: 1280'de Durum kolonuna biniyordu); tam yol ipucunda.
   return (
     <span
@@ -41,7 +43,9 @@ export function WebKaynak({ w }: { w: RtWeb }) {
   const k = String(w.kaynak || '');
   const ajp = k.includes('ajp');
   const mc = k.includes('mc');
-  if (!ajp && !mc && !w.elle) return null;
+  if (!ajp && !mc && !w.elle) {
+    return null;
+  }
   return (
     <>
       {w.elle && (
@@ -122,8 +126,9 @@ export function webGrupla(web: RtWeb[]): WebGrubu[] {
       gruplar.push(g);
     }
     const urun = String(w.product || '').trim();
-    if (urun && !g.urunler.some((u) => u.toUpperCase() === urun.toUpperCase()))
+    if (urun && !g.urunler.some((u) => u.toUpperCase() === urun.toUpperCase())) {
       g.urunler.push(urun);
+    }
     const sa = `${ga}|${String(w.serverName || '')
       .trim()
       .toLowerCase()}`;
@@ -136,10 +141,10 @@ export function webGrupla(web: RtWeb[]): WebGrubu[] {
           serverName: w.serverName,
           baglar: [],
           kaynak: { ...w },
-          indeksler: [],
+          indeksler: []
         },
         trafikler: [],
-        kaynaklar: [],
+        kaynaklar: []
       };
       satirBul.set(sa, kayit);
       g.satirlar.push(kayit.s);
@@ -150,12 +155,21 @@ export function webGrupla(web: RtWeb[]): WebGrubu[] {
     for (const k of String(w.kaynak || '')
       .split('+')
       .map((x) => x.trim())
-      .filter(Boolean))
-      if (!kayit.kaynaklar.includes(k)) kayit.kaynaklar.push(k);
+      .filter(Boolean)) {
+      if (!kayit.kaynaklar.includes(k)) {
+        kayit.kaynaklar.push(k);
+      }
+    }
     // ajpHedef / mcBalancer / elle: ilk dolu olan.
-    if (!s.kaynak.ajpHedef && w.ajpHedef) s.kaynak.ajpHedef = w.ajpHedef;
-    if (!s.kaynak.mcBalancer && w.mcBalancer) s.kaynak.mcBalancer = w.mcBalancer;
-    if (!s.kaynak.elle && w.elle) s.kaynak.elle = w.elle;
+    if (!s.kaynak.ajpHedef && w.ajpHedef) {
+      s.kaynak.ajpHedef = w.ajpHedef;
+    }
+    if (!s.kaynak.mcBalancer && w.mcBalancer) {
+      s.kaynak.mcBalancer = w.mcBalancer;
+    }
+    if (!s.kaynak.elle && w.elle) {
+      s.kaynak.elle = w.elle;
+    }
     const ba = `${String(w.confFile || '')}|${String(w.product || '').toUpperCase()}`;
     let b = s.baglar.find((x) => x.anahtar === ba);
     if (!b) {
@@ -163,7 +177,9 @@ export function webGrupla(web: RtWeb[]): WebGrubu[] {
       s.baglar.push(b);
     }
     const port = String(w.port || '').trim();
-    if (port && !b.portlar.includes(port)) b.portlar.push(port);
+    if (port && !b.portlar.includes(port)) {
+      b.portlar.push(port);
+    }
   });
   for (const { s, trafikler, kaynaklar } of satirBul.values()) {
     s.kaynak.kaynak = kaynaklar.length
@@ -182,7 +198,9 @@ export function trafikBirlestir(l: (RtVhostTrafik | undefined)[]): RtVhostTrafik
     const enBuyuk = vars.reduce((a, b) => ((b.req7 ?? 0) > (a.req7 ?? 0) ? b : a), vars[0]);
     return vars.some((x) => x.sampled) ? { ...enBuyuk, sampled: true } : enBuyuk;
   }
-  if (!l.length || l.some((x) => x === undefined)) return undefined;
+  if (!l.length || l.some((x) => x === undefined)) {
+    return undefined;
+  }
   return l.find((x) => x?.durum === 'olculemedi') ?? l[0];
 }
 
@@ -190,7 +208,7 @@ export function trafikBirlestir(l: (RtVhostTrafik | undefined)[]): RtVhostTrafik
 export function WebVhostListesi({
   web,
   sag,
-  ipucu,
+  ipucu
 }: {
   web: RtWeb[];
   sag?: (s: WebSatiri) => React.ReactNode;
@@ -240,7 +258,7 @@ export function WebVhostListesi({
               </div>
             </React.Fragment>
           );
-        }),
+        })
       )}
     </div>
   );

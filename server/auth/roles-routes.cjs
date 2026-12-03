@@ -9,10 +9,12 @@ const sessionPolicy = require('./session-policy.cjs');
 
 // Faz D: rol nedeniyle kapanan oturumlar denetime sebebiyle yazilir.
 function oturumIptaliDenetimi(req, target, count, sebep) {
-  if (!count) return;
+  if (!count) {
+    return;
+  }
   try {
     require('../audit/index.cjs').auditPortal(req, 'session_revoked', {
-      detail: `by=role reason=${sebep} target=${target} count=${count}`,
+      detail: `by=role reason=${sebep} target=${target} count=${count}`
     });
   } catch {
     /* denetim yoksa yoksay */
@@ -48,7 +50,7 @@ function initRolesRoutes(app, { requireAdmin }) {
     try {
       await roleStore.setRoleOverride(target, role, {
         createdBy: req.session?.user?.username || null,
-        description: description !== undefined ? String(description) : null,
+        description: description !== undefined ? String(description) : null
       });
     } catch (err) {
       return res.status(500).json({ ok: false, error: 'Rol kaydedilemedi: ' + err.message });
@@ -66,7 +68,7 @@ function initRolesRoutes(app, { requireAdmin }) {
         username: target,
         role,
         sessionsRevoked: 0,
-        sessionsRefreshed: refreshed,
+        sessionsRefreshed: refreshed
       });
     }
     // DUSURME: guvenlik — kullanici ESKI (yuksek) rolle tek istek bile yapamamali.

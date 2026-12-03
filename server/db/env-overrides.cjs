@@ -23,7 +23,9 @@ const GCM_ETIKET = 16;
 
 function getEncryptionKey() {
   const raw = process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   try {
     const buf = /^[0-9a-fA-F]{64}$/.test(raw)
       ? Buffer.from(raw, 'hex')
@@ -44,7 +46,7 @@ function encryptSecretValue(plain) {
   if (!key) {
     if (process.env.NODE_ENV === 'production') {
       throw new Error(
-        'ENV_OVERRIDES_ENCRYPTION_KEY tanimli degil: production ortaminda gizli degerler duz metin saklanamaz.',
+        'ENV_OVERRIDES_ENCRYPTION_KEY tanimli degil: production ortaminda gizli degerler duz metin saklanamaz.'
       );
     }
     return plain;
@@ -55,31 +57,36 @@ function encryptSecretValue(plain) {
   const payload = {
     iv: iv.toString('base64'),
     enc: enc.toString('base64'),
-    tag: cipher.getAuthTag().toString('base64'),
+    tag: cipher.getAuthTag().toString('base64')
   };
   return ENC_PREFIX + Buffer.from(JSON.stringify(payload)).toString('base64');
 }
 
 function decryptSecretValue(stored) {
-  if (!stored.startsWith(ENC_PREFIX)) return stored; // eski/anahtarsiz-yazilmis duz metin satir
+  if (!stored.startsWith(ENC_PREFIX)) {
+    return stored;
+  } // eski/anahtarsiz-yazilmis duz metin satir
   const key = getEncryptionKey();
-  if (!key) throw new Error('ENV_OVERRIDES_ENCRYPTION_KEY tanimli degil');
+  if (!key) {
+    throw new Error('ENV_OVERRIDES_ENCRYPTION_KEY tanimli degil');
+  }
   const payload = JSON.parse(
-    Buffer.from(stored.slice(ENC_PREFIX.length), 'base64').toString('utf8'),
+    Buffer.from(stored.slice(ENC_PREFIX.length), 'base64').toString('utf8')
   );
   // ETIKET UZUNLUGU SABIT (2026-11-12, SAST bulgusu): authTagLength verilmezse GCM kisaltilmis bir
   // etiketi (4 bayta kadar) kabul eder; sahte bir degerin dogrulamayi tahminle gecme olasiligi buyur.
   // Sifreleme her zaman 16 baytlik etiket yazar; baska uzunluk bozuk / kurcalanmis kayittir.
   const etiket = Buffer.from(payload.tag, 'base64');
-  if (etiket.length !== GCM_ETIKET)
+  if (etiket.length !== GCM_ETIKET) {
     throw new Error('Sifreli deger bozuk: dogrulama etiketi uzunlugu gecersiz');
+  }
   const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(payload.iv, 'base64'), {
-    authTagLength: GCM_ETIKET,
+    authTagLength: GCM_ETIKET
   });
   decipher.setAuthTag(etiket);
   return Buffer.concat([
     decipher.update(Buffer.from(payload.enc, 'base64')),
-    decipher.final(),
+    decipher.final()
   ]).toString('utf8');
 }
 
@@ -223,7 +230,7 @@ const SYSTEM_CONFIG_KEYS = [
   'OCP_TLS_CA',
   'OCP_TLS_DOGRULAMA',
   'NOBETCI_TLS_CA',
-  'NOBETCI_TLS_DOGRULAMA',
+  'NOBETCI_TLS_DOGRULAMA'
 ];
 
 // RESTART GEREKTIRMEYEN anahtarlar. Portalin cogu modulu env'i boot'ta okuyup
@@ -261,7 +268,7 @@ const HOT_RELOADABLE_KEYS = [
   'OCP_TLS_CA',
   'OCP_TLS_DOGRULAMA',
   'NOBETCI_TLS_CA',
-  'NOBETCI_TLS_DOGRULAMA',
+  'NOBETCI_TLS_DOGRULAMA'
 ];
 
 const LOAD_TIMEOUT_MS = 8000; // olu DB boot'u sonsuza dek bloklamasin
@@ -273,12 +280,14 @@ async function loadEnvOverrides() {
   try {
     const rows = await Promise.race([
       db.query(`SELECT env_key, env_value FROM portal_env_overrides`).then((r) => r.rows),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), LOAD_TIMEOUT_MS)),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), LOAD_TIMEOUT_MS))
     ]);
     let applied = 0;
     let warnedNoKey = false;
     for (const r of rows) {
-      if (!SYSTEM_CONFIG_KEYS.includes(r.env_key)) continue;
+      if (!SYSTEM_CONFIG_KEYS.includes(r.env_key)) {
+        continue;
+      }
       let value = String(r.env_value ?? '');
       if (SECRET_PATTERN.test(r.env_key) && value.startsWith(ENC_PREFIX)) {
         try {
@@ -287,7 +296,7 @@ async function loadEnvOverrides() {
           if (!warnedNoKey) {
             console.warn(
               `[EnvOverrides] '${r.env_key}' sifresi cozulemedi (ENV_OVERRIDES_ENCRYPTION_KEY eksik/yanlis olabilir), atlaniyor:`,
-              e.message,
+              e.message
             );
             warnedNoKey = true;
           }
@@ -298,25 +307,29 @@ async function loadEnvOverrides() {
       _appliedFromDb.add(r.env_key);
       applied++;
     }
-    if (applied) console.log(`[EnvOverrides] ${applied} env override DB'den uygulandi.`);
+    if (applied) {
+      console.log(`[EnvOverrides] ${applied} env override DB'den uygulandi.`);
+    }
   } catch (e) {
     console.warn('[EnvOverrides] DB override yuklenemedi (env dosyalari gecerli):', e.message);
   }
 }
 
 async function setEnvOverride(key, value, updatedBy) {
-  if (!SYSTEM_CONFIG_KEYS.includes(key)) throw new Error('Bu anahtar duzenlenemez.');
+  if (!SYSTEM_CONFIG_KEYS.includes(key)) {
+    throw new Error('Bu anahtar duzenlenemez.');
+  }
   const v = String(value ?? '');
   const stored = SECRET_PATTERN.test(key) ? encryptSecretValue(v) : v;
   const upd = await db.query(
     `UPDATE portal_env_overrides SET env_value = $1, updated_by = $2, updated_at = GETUTCDATE()
      WHERE env_key = $3`,
-    [stored, updatedBy || null, key],
+    [stored, updatedBy || null, key]
   );
   if (!upd.rowCount) {
     await db.query(
       `INSERT INTO portal_env_overrides (env_key, env_value, updated_by) VALUES ($1, $2, $3)`,
-      [key, stored, updatedBy || null],
+      [key, stored, updatedBy || null]
     );
   }
   process.env[key] = v; // process.env'e her zaman duz deger yazilir, sifreli metin degil
@@ -346,5 +359,5 @@ module.exports = {
   ENC_PREFIX,
   getEncryptionKey,
   encryptSecretValue,
-  decryptSecretValue,
+  decryptSecretValue
 };

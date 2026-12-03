@@ -22,7 +22,7 @@ import {
   type SpaOzetDagilim,
   type SpaOzetDagilimOrtam,
   type SpaOzetDagilimSayac,
-  type SpaOzetYanit,
+  type SpaOzetYanit
 } from '@/api/nginxConsoleApi';
 import * as G from './spaOzetGenelSaf';
 
@@ -42,7 +42,9 @@ export default function SpaOzetGenel({ onBulgular }: Props = {}) {
       if (r.ok) {
         setData(r);
         setHata(null);
-      } else setHata(r.message || 'SPA özeti alınamadı.');
+      } else {
+        setHata(r.message || 'SPA özeti alınamadı.');
+      }
     } catch (e) {
       setHata(e instanceof Error ? e.message : String(e));
     } finally {
@@ -53,7 +55,7 @@ export default function SpaOzetGenel({ onBulgular }: Props = {}) {
     await load();
   }, [load]);
 
-  if (hata)
+  if (hata) {
     return (
       <LoadError
         compact
@@ -64,7 +66,10 @@ export default function SpaOzetGenel({ onBulgular }: Props = {}) {
         testId="genel-hata"
       />
     );
-  if (!data) return <LoadingLogo compact />;
+  }
+  if (!data) {
+    return <LoadingLogo compact />;
+  }
 
   return (
     <div className="space-y-4 min-w-0" data-testid="spa-genel">
@@ -98,7 +103,9 @@ export default function SpaOzetGenel({ onBulgular }: Props = {}) {
 }
 
 function KesifNotu({ metin, onBulgular }: { metin: string | null; onBulgular?: () => void }) {
-  if (!metin) return null;
+  if (!metin) {
+    return null;
+  }
   return (
     <div
       className="text-[11px]"
@@ -127,7 +134,7 @@ function Kart({
   etiket,
   deger,
   alt,
-  testId,
+  testId
 }: {
   etiket: string;
   deger: number;

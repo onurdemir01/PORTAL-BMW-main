@@ -10,7 +10,9 @@ const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'
 /** ISO (yyyy-mm-dd) → "gg.aa.yyyy GünAdı" (yüklenen listeyle aynı biçim). Geçersizse olduğu gibi. */
 export function tarihGoster(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-  if (!m) return iso || '';
+  if (!m) {
+    return iso || '';
+  }
   const gun = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
   return `${m[3]}.${m[2]}.${m[1]} ${GUNLER[gun]}`;
 }
@@ -22,7 +24,7 @@ export function takvimSirala(rows: readonly TakvimSatir[]): TakvimSatir[] {
       a.setSira - b.setSira ||
       a.sira - b.sira ||
       a.namespace.localeCompare(b.namespace) ||
-      a.uygulama.localeCompare(b.uygulama),
+      a.uygulama.localeCompare(b.uygulama)
   );
 }
 
@@ -35,9 +37,15 @@ export interface TakvimSuzgec {
 export function suzTakvim(rows: readonly TakvimSatir[], f: TakvimSuzgec): TakvimSatir[] {
   const ara = f.q.trim().toLocaleLowerCase('tr');
   return rows.filter((r) => {
-    if (f.set !== 'all' && r.set !== f.set) return false;
-    if (f.ekip !== 'all' && r.ekip !== f.ekip) return false;
-    if (!ara) return true;
+    if (f.set !== 'all' && r.set !== f.set) {
+      return false;
+    }
+    if (f.ekip !== 'all' && r.ekip !== f.ekip) {
+      return false;
+    }
+    if (!ara) {
+      return true;
+    }
     return [
       r.namespace,
       r.uygulama,
@@ -46,7 +54,7 @@ export function suzTakvim(rows: readonly TakvimSatir[], f: TakvimSuzgec): Takvim
       r.routeAdresleri,
       r.aciklama,
       r.set,
-      tarihGoster(r.gecisTarihi),
+      tarihGoster(r.gecisTarihi)
     ]
       .join(' ')
       .toLocaleLowerCase('tr')
@@ -66,7 +74,7 @@ export const TAKVIM_CSV_BASLIK = [
   'route_adresleri',
   'dynatrace_durumu',
   'dynatrace_istek',
-  'aciklama',
+  'aciklama'
 ] as const;
 
 /** CSV formül enjeksiyonu (OWASP): =, +, -, @, TAB, CR ile başlayan hücre Excel'de formül olarak
@@ -91,7 +99,7 @@ function takvimCsvHam(r: TakvimSatir): string[] {
     r.routeAdresleri,
     r.dynatraceDurumu,
     r.dynatraceIstek,
-    r.aciklama,
+    r.aciklama
   ];
 }
 
@@ -108,7 +116,7 @@ export type SetDurum = 'gecti' | 'bugun' | 'planli';
 export const SET_DURUM_METIN: Record<SetDurum, string> = {
   gecti: 'Geçti',
   bugun: 'Bugün',
-  planli: 'Planlı',
+  planli: 'Planlı'
 };
 
 export interface SetIlerleme {
@@ -140,16 +148,25 @@ export interface DcGrubu {
 
 function enSikTarih(tarihler: readonly string[]): string | null {
   const say = new Map<string, number>();
-  for (const t of tarihler) say.set(t, (say.get(t) || 0) + 1);
+  for (const t of tarihler) {
+    say.set(t, (say.get(t) || 0) + 1);
+  }
   let en: string | null = null;
-  for (const [t, n] of [...say.entries()].sort((a, b) => a[0].localeCompare(b[0])))
-    if (en === null || n > (say.get(en) || 0)) en = t;
+  for (const [t, n] of [...say.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (en === null || n > (say.get(en) || 0)) {
+      en = t;
+    }
+  }
   return en;
 }
 
 function durumOf(tarih: string | null, bugun: string): SetDurum | null {
-  if (!tarih) return null;
-  if (tarih < bugun) return 'gecti';
+  if (!tarih) {
+    return null;
+  }
+  if (tarih < bugun) {
+    return 'gecti';
+  }
   return tarih === bugun ? 'bugun' : 'planli';
 }
 
@@ -163,18 +180,27 @@ function durumOf(tarih: string | null, bugun: string): SetDurum | null {
 export function setIlerlemesi(
   rows: readonly TakvimSatir[],
   plan: readonly TakvimPlanSatir[],
-  bugun: string,
+  bugun: string
 ): DcGrubu[] {
   const satirlar = new Map<string, TakvimSatir[]>();
   for (const r of rows) {
     const s = satirlar.get(r.set);
-    if (s) s.push(r);
-    else satirlar.set(r.set, [r]);
+    if (s) {
+      s.push(r);
+    } else {
+      satirlar.set(r.set, [r]);
+    }
   }
   const planM = new Map(plan.map((p) => [p.set, p]));
   const adlar = new Map<string, number>();
-  for (const p of plan) adlar.set(p.set, p.setSira);
-  for (const r of rows) if (!adlar.has(r.set)) adlar.set(r.set, r.setSira);
+  for (const p of plan) {
+    adlar.set(p.set, p.setSira);
+  }
+  for (const r of rows) {
+    if (!adlar.has(r.set)) {
+      adlar.set(r.set, r.setSira);
+    }
+  }
   const gruplar = new Map<string, DcGrubu & { ilk: number }>();
   for (const [set, setSira] of [...adlar.entries()].sort((a, b) => a[1] - b[1])) {
     const p = planM.get(set) || null;
@@ -198,7 +224,7 @@ export function setIlerlemesi(
       kumulatif: 0,
       yuzde: null,
       durum: durumOf(tarih, bugun),
-      farkliTarih: s.filter((r) => r.gecisTarihi !== tarih).length,
+      farkliTarih: s.filter((r) => r.gecisTarihi !== tarih).length
     });
   }
   return [...gruplar.values()]
@@ -211,7 +237,7 @@ export function setIlerlemesi(
           ...s,
           kumulatif,
           pay: g.toplam ? s.uygulama / g.toplam : null,
-          yuzde: g.toplam ? (kumulatif / g.toplam) * 100 : null,
+          yuzde: g.toplam ? (kumulatif / g.toplam) * 100 : null
         };
       });
       return { dc: g.dc, toplam: g.toplam, setler };
@@ -230,14 +256,18 @@ export const ILERLEME_CSV_BASLIK = [
   'Setin payı',
   'Toplam geçmiş olacak',
   'Toplamın yüzdesi',
-  'Durum',
+  'Durum'
 ] as const;
 
 /** Set ilerlemesi durum metni: "Geçti", "Planlı · 2 uygulama farklı tarihte", plansız set için ek. */
 export function durumMetni(s: SetIlerleme): string {
   const parca = [s.durum ? SET_DURUM_METIN[s.durum] : ''];
-  if (s.farkliTarih) parca.push(`${s.farkliTarih} uygulama farklı tarihte`);
-  if (!s.plan) parca.push('plan yok');
+  if (s.farkliTarih) {
+    parca.push(`${s.farkliTarih} uygulama farklı tarihte`);
+  }
+  if (!s.plan) {
+    parca.push('plan yok');
+  }
   return parca.filter(Boolean).join(' · ');
 }
 
@@ -254,8 +284,8 @@ export function ilerlemeCsvSatirlari(gruplar: readonly DcGrubu[]): string[][] {
         fmtOran(s.pay),
         String(s.kumulatif),
         fmtYuzde(s.yuzde),
-        durumMetni(s),
-      ].map(formulsuz),
-    ),
+        durumMetni(s)
+      ].map(formulsuz)
+    )
   );
 }

@@ -31,7 +31,9 @@ function filterByFreeText(data, q) {
   const needle = String(q || '')
     .trim()
     .toLowerCase();
-  if (!needle || !data || typeof data !== 'object') return data;
+  if (!needle || !data || typeof data !== 'object') {
+    return data;
+  }
   const out = { ...data };
   for (const [key, value] of Object.entries(out)) {
     if (Array.isArray(value)) {
@@ -53,25 +55,35 @@ const NAME_KEY_CANDIDATES = [
   'label',
   'name',
   'serviceName',
-  'title',
+  'title'
 ];
 
 function pickNameField(item) {
-  if (!item || typeof item !== 'object') return null;
+  if (!item || typeof item !== 'object') {
+    return null;
+  }
   for (const k of NAME_KEY_CANDIDATES) {
     const v = item[k];
-    if (typeof v === 'string' && v.trim()) return v.trim();
+    if (typeof v === 'string' && v.trim()) {
+      return v.trim();
+    }
   }
   return null;
 }
 
 async function enrichWithTeamOwnership(data) {
-  if (!data || typeof data !== 'object') return data;
+  if (!data || typeof data !== 'object') {
+    return data;
+  }
   const out = { ...data };
   for (const [key, value] of Object.entries(out)) {
-    if (!Array.isArray(value)) continue;
+    if (!Array.isArray(value)) {
+      continue;
+    }
     const names = value.map(pickNameField).filter(Boolean);
-    if (names.length === 0) continue;
+    if (names.length === 0) {
+      continue;
+    }
     const teamMap = await _getTeamOwnership(names).catch(() => new Map());
     out[key] = value.map((item) => {
       const name = pickNameField(item);
@@ -91,7 +103,9 @@ function initInstana(app) {
   let requireAuth = (req, res, next) => next();
   try {
     const { requireAuth: ra } = require('../auth/index.cjs');
-    if (typeof ra === 'function') requireAuth = ra;
+    if (typeof ra === 'function') {
+      requireAuth = ra;
+    }
   } catch {
     /* auth modulu yoksa passthrough */
   }
@@ -112,15 +126,16 @@ function initInstana(app) {
       ok: true,
       configured: isConfigured(env),
       env,
-      mcpUrl: String(process.env.INSTANA_MCP_URL || '').trim(),
+      mcpUrl: String(process.env.INSTANA_MCP_URL || '').trim()
     });
   });
 
   // ── Tools listesi (admin debug) ───────────────────────────────────────────
   app.get('/api/instana/tools', requireAuth, async (req, res) => {
     const env = req.query.env || 'nonprod';
-    if (!isConfigured(env))
+    if (!isConfigured(env)) {
       return res.json({ ok: false, message: 'Instana yapılandırılmamış.', tools: [] });
+    }
     try {
       const tools = await listTools(env);
       res.json({ ok: true, env, tools });
@@ -132,19 +147,21 @@ function initInstana(app) {
   // ── Problemler / Acik Issue'lar ──────────────────────────────────────────
   app.get('/api/instana/problems', requireAuth, async (req, res) => {
     const env = req.query.env || 'nonprod';
-    if (!isConfigured(env))
+    if (!isConfigured(env)) {
       return res.json({ ok: false, message: 'Instana yapılandırılmamış.', problems: [] });
+    }
 
     const cacheKey = `problems-${env}`;
     if (req.query.refresh !== '1') {
       const hit = cached(cacheKey, CACHE_TTL);
-      if (hit)
+      if (hit) {
         return res.json({
           ok: true,
           source: 'cache',
           env,
-          ...(await enrichWithTeamOwnership(filterByFreeText(hit, searchTerm(req)))),
+          ...(await enrichWithTeamOwnership(filterByFreeText(hit, searchTerm(req))))
         });
+      }
     }
 
     try {
@@ -154,7 +171,7 @@ function initInstana(app) {
         ok: true,
         source: 'mcp',
         env,
-        ...(await enrichWithTeamOwnership(filterByFreeText(data, searchTerm(req)))),
+        ...(await enrichWithTeamOwnership(filterByFreeText(data, searchTerm(req))))
       });
     } catch (err) {
       console.error('[Instana-MCP] get_open_issues hatasi:', err.message);
@@ -165,8 +182,9 @@ function initInstana(app) {
   // ── Event'ler ─────────────────────────────────────────────────────────────
   app.get('/api/instana/events', requireAuth, async (req, res) => {
     const env = req.query.env || 'nonprod';
-    if (!isConfigured(env))
+    if (!isConfigured(env)) {
       return res.json({ ok: false, message: 'Instana yapılandırılmamış.', events: [] });
+    }
 
     try {
       const data = await callTool('get_events', {}, env);
@@ -174,7 +192,7 @@ function initInstana(app) {
         ok: true,
         source: 'mcp',
         env,
-        ...(await enrichWithTeamOwnership(filterByFreeText(data, searchTerm(req)))),
+        ...(await enrichWithTeamOwnership(filterByFreeText(data, searchTerm(req))))
       });
     } catch (err) {
       console.error('[Instana-MCP] get_events hatasi:', err.message);
@@ -185,19 +203,21 @@ function initInstana(app) {
   // ── Servisler ─────────────────────────────────────────────────────────────
   app.get('/api/instana/services', requireAuth, async (req, res) => {
     const env = req.query.env || 'nonprod';
-    if (!isConfigured(env))
+    if (!isConfigured(env)) {
       return res.json({ ok: false, message: 'Instana yapılandırılmamış.', services: [] });
+    }
 
     const cacheKey = `services-${env}`;
     if (req.query.refresh !== '1') {
       const hit = cached(cacheKey, CACHE_TTL);
-      if (hit)
+      if (hit) {
         return res.json({
           ok: true,
           source: 'cache',
           env,
-          ...(await enrichWithTeamOwnership(filterByFreeText(hit, searchTerm(req)))),
+          ...(await enrichWithTeamOwnership(filterByFreeText(hit, searchTerm(req))))
         });
+      }
     }
 
     try {
@@ -207,7 +227,7 @@ function initInstana(app) {
         ok: true,
         source: 'mcp',
         env,
-        ...(await enrichWithTeamOwnership(filterByFreeText(data, searchTerm(req)))),
+        ...(await enrichWithTeamOwnership(filterByFreeText(data, searchTerm(req))))
       });
     } catch (err) {
       console.error('[Instana-MCP] get_services hatasi:', err.message);

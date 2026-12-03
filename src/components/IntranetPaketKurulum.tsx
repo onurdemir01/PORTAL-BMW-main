@@ -27,7 +27,7 @@ import {
   type PaketSonDeneme,
   type PaketSonuc,
   type PaketSonucKalem,
-  type PaketUyari,
+  type PaketUyari
 } from '@/api/arkSpaApi';
 import { AuthContext } from '@/contexts/AuthContext';
 import { Pill, type Tone } from '@/components/denetim/ui';
@@ -50,7 +50,7 @@ const DURUM_TON: Record<string, Tone> = {
   PLAN_OK: 'success',
   OK: 'success',
   SKIP: 'neutral',
-  FAIL: 'danger',
+  FAIL: 'danger'
 };
 const durumTonu = (s: string): Tone => DURUM_TON[s] ?? 'warning';
 const MOD_METNI: Record<string, string> = { plan: 'plan', apply: 'uygulama' };
@@ -64,12 +64,16 @@ interface Takip {
 }
 
 function Zaman({ v }: { v: string | null | undefined }) {
-  if (!v) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (!v) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
   return <span title={fmtDateTime(v)}>{fmtRelative(v)}</span>;
 }
 
 function UyariHaplari({ uyarilar }: { uyarilar: PaketUyari[] }) {
-  if (uyarilar.length === 0) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (uyarilar.length === 0) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
   return (
     <div className="flex flex-wrap gap-1">
       {uyarilar.map((u, i) => (
@@ -82,7 +86,9 @@ function UyariHaplari({ uyarilar }: { uyarilar: PaketUyari[] }) {
 }
 
 function SonDenemeHucre({ d }: { d: PaketSonDeneme | null }) {
-  if (!d) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (!d) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
   return (
     <div className="space-y-0.5">
       <div>
@@ -122,7 +128,7 @@ const AdaySatiri = memo(function AdaySatiri({
   a,
   secili,
   secilebilir,
-  degistir,
+  degistir
 }: {
   a: PaketAday;
   secili: boolean;
@@ -172,7 +178,7 @@ function AdayTablosu({
   adaylar,
   secim,
   kilitli,
-  degistir,
+  degistir
 }: {
   adaylar: PaketAday[];
   secim: Set<string>;
@@ -272,7 +278,7 @@ function planOkSunuculari(sonuc: PaketSonuc | undefined, id: string): string[] {
 /** Planin uygulanacak kalemleri: PLAN_OK sunucusu olanlar (sunucu da yalniz bunlari kurar). */
 function uygulanacaklar(
   kalemler: PaketKalem[],
-  plan: PaketSonuc | undefined,
+  plan: PaketSonuc | undefined
 ): { kalem: PaketKalem; sunucular: string[] }[] {
   return kalemler
     .map((kalem) => ({ kalem, sunucular: planOkSunuculari(plan, kalem.id) }))
@@ -284,7 +290,7 @@ function OnayPenceresi({
   kalemler,
   plan,
   kapat,
-  onayla,
+  onayla
 }: {
   acik: boolean;
   kalemler: PaketKalem[];
@@ -360,14 +366,18 @@ function useIsTakibi(takip: Takip | null, bitince: (r: PaketIsYanit, t: Takip) =
   // Yanit hangi isin oldugunu tasir: yeni is baslayinca eski yanit gosterilmez (effect'te sifirlama yok).
   const [kayit, setKayit] = useState<{ takip: Takip; r: PaketIsYanit } | null>(null);
   useEffect(() => {
-    if (!takip) return undefined;
+    if (!takip) {
+      return undefined;
+    }
     let iptal = false;
     let zaman: ReturnType<typeof setTimeout> | undefined;
     const sor = async () => {
       const r: PaketIsYanit = await arkSpaApi
         .paketIs(takip.serverId, takip.jobId)
         .catch(() => ({ ok: false, message: 'İş durumu alınamadı.' }));
-      if (iptal) return;
+      if (iptal) {
+        return;
+      }
       setKayit({ takip, r });
       if (r.ok && !r.finished) {
         zaman = setTimeout(sor, PAKET_YOKLAMA_MS);
@@ -387,7 +397,9 @@ function useIsTakibi(takip: Takip | null, bitince: (r: PaketIsYanit, t: Takip) =
 function IsDurumu({ takip, durum }: { takip: Takip; durum: PaketIsYanit | null }) {
   const bitti = !!durum?.finished;
   let metin = 'durum soruluyor…';
-  if (durum?.ok) metin = bitti ? `bitti (${durum.status ?? '—'})` : (durum.status ?? 'sürüyor');
+  if (durum?.ok) {
+    metin = bitti ? `bitti (${durum.status ?? '—'})` : (durum.status ?? 'sürüyor');
+  }
   return (
     <div className="space-y-2">
       <div className="text-[12px]" role="status">
@@ -416,7 +428,7 @@ const planUygulanabilir = (takip: Takip | null, durum: PaketIsYanit | null) =>
 function UstBilgi({
   data,
   yukleniyor,
-  yenile,
+  yenile
 }: {
   data: PaketAdaylarYanit | null;
   yukleniyor: boolean;
@@ -479,11 +491,15 @@ function PaketKurulumIcerik() {
 
   const bitince = useCallback(
     (r: PaketIsYanit, t: Takip) => {
-      if (t.mod !== 'apply') return;
-      if (r.sonuc?.items.some((k) => k.hosts.some((h) => h.status === 'OK'))) setKuruldu(true);
+      if (t.mod !== 'apply') {
+        return;
+      }
+      if (r.sonuc?.items.some((k) => k.hosts.some((h) => h.status === 'OK'))) {
+        setKuruldu(true);
+      }
       void yukle(false);
     },
-    [yukle],
+    [yukle]
   );
   const durum = useIsTakibi(takip, bitince);
   const calisiyor = !!takip && !durum?.finished && durum?.ok !== false;
@@ -493,8 +509,11 @@ function PaketKurulumIcerik() {
     setSecim((eski) => {
       const yeni = new Set(eski);
       const k = anahtar(a);
-      if (yeni.has(k)) yeni.delete(k);
-      else if (yeni.size < PAKET_EN_COK) yeni.add(k);
+      if (yeni.has(k)) {
+        yeni.delete(k);
+      } else if (yeni.size < PAKET_EN_COK) {
+        yeni.add(k);
+      }
       return yeni;
     });
     setTakip(null);
@@ -512,9 +531,9 @@ function PaketKurulumIcerik() {
               secim: s,
               apply,
               onayMetni: PAKET_ONAY_METNI,
-              plan: { serverId: plan.serverId, jobId: plan.jobId },
+              plan: { serverId: plan.serverId, jobId: plan.jobId }
             }
-          : { secim: s, apply },
+          : { secim: s, apply }
       );
       if (r.ok && r.serverId != null && r.jobId != null) {
         setTakip({
@@ -522,9 +541,11 @@ function PaketKurulumIcerik() {
           jobId: r.jobId,
           mod: r.mod ?? (apply ? 'apply' : 'plan'),
           secim: s,
-          items: r.items ?? [],
+          items: r.items ?? []
         });
-        if (r.uyari) setHata(r.uyari);
+        if (r.uyari) {
+          setHata(r.uyari);
+        }
       } else {
         setHata(hataMetni(r, 'İş başlatılamadı.'));
       }
@@ -545,13 +566,17 @@ function PaketKurulumIcerik() {
   // Uygula plana baglidir: sunucu plan {serverId, jobId}'yi dogrular ve yalniz PLAN_OK sunuculara kurar;
   // PLAN_OK sunucusu olmayan kalem gonderilmez (sunucu da cikarir).
   const uygula = () => {
-    if (takip?.mod !== 'plan') return;
+    if (takip?.mod !== 'plan') {
+      return;
+    }
     const s = uygulanacaklar(takip.items, durum?.sonuc).map(({ kalem }) => ({
       namespace: kalem.namespace,
-      application: kalem.application,
+      application: kalem.application
     }));
     setOnayAcik(false);
-    if (s.length > 0) void gonder(s, takip);
+    if (s.length > 0) {
+      void gonder(s, takip);
+    }
   };
 
   return (
@@ -629,6 +654,8 @@ function PaketKurulumIcerik() {
 export default function IntranetPaketKurulum() {
   // useAuth DEGIL: saglayicisiz render'da (sayfanin kendi testleri) bolum sessizce cizilmez.
   const { user } = useContext(AuthContext);
-  if (user?.role !== 'Admin') return null;
+  if (user?.role !== 'Admin') {
+    return null;
+  }
   return <PaketKurulumIcerik />;
 }

@@ -35,7 +35,7 @@ export default function EmptyState({ icon, title, description, action }: EmptySt
           fontFamily: 'var(--font-display)',
           fontSize: '1rem',
           fontWeight: 500,
-          color: 'var(--text-primary)',
+          color: 'var(--text-primary)'
         }}
       >
         {title}
@@ -55,7 +55,7 @@ export default function EmptyState({ icon, title, description, action }: EmptySt
 export function TableEmptyRow({
   colSpan,
   title = 'Kayıt bulunamadı.',
-  description,
+  description
 }: {
   colSpan: number;
   title?: string;

@@ -31,11 +31,17 @@ const YEDEK = '/var/lib/logx-yedek';
 /** Testin suresince LOGX_STAGING_FALLBACK_DIR'i ayarlar (undefined: siler); test bitince eski degeri geri koyar. */
 function yedekDizinAyarla(t, deger) {
   const eski = process.env.LOGX_STAGING_FALLBACK_DIR;
-  if (deger === undefined) delete process.env.LOGX_STAGING_FALLBACK_DIR;
-  else process.env.LOGX_STAGING_FALLBACK_DIR = deger;
+  if (deger === undefined) {
+    delete process.env.LOGX_STAGING_FALLBACK_DIR;
+  } else {
+    process.env.LOGX_STAGING_FALLBACK_DIR = deger;
+  }
   t.after(() => {
-    if (eski === undefined) delete process.env.LOGX_STAGING_FALLBACK_DIR;
-    else process.env.LOGX_STAGING_FALLBACK_DIR = eski;
+    if (eski === undefined) {
+      delete process.env.LOGX_STAGING_FALLBACK_DIR;
+    } else {
+      process.env.LOGX_STAGING_FALLBACK_DIR = eski;
+    }
   });
 }
 
@@ -45,9 +51,9 @@ test('legacy.transfer(): uzak yedek dizini ayarli degilse ya da goreliyse HICBIR
     discovery_result_json: JSON.stringify({
       overall_status: 'success',
       hosts: [
-        { host: 'ORJBOT22', status: 'ok', files: [{ path: '/vhosting8/APP-T.ear/logs/a.log' }] },
-      ],
-    }),
+        { host: 'ORJBOT22', status: 'ok', files: [{ path: '/vhosting8/APP-T.ear/logs/a.log' }] }
+      ]
+    })
   };
   let launched = 0;
   t.mock.method(jobs, 'launchJob', async () => {
@@ -60,7 +66,7 @@ test('legacy.transfer(): uzak yedek dizini ayarli degilse ya da goreliyse HICBIR
     [undefined, /ayarli degil \(LOGX_STAGING_FALLBACK_DIR\)/],
     ['   ', /ayarli degil/],
     ['logx-yedek', /mutlak bir yol olmali/],
-    ['/', /mutlak bir yol olmali/],
+    ['/', /mutlak bir yol olmali/]
   ]) {
     yedekDizinAyarla(t, deger);
     await assert.rejects(legacy.transfer(requestRow, secim), (e) => {
@@ -74,7 +80,7 @@ test('legacy.transfer(): uzak yedek dizini ayarli degilse ya da goreliyse HICBIR
   // Kodda sabit /tmp varsayilani YOK (Sonar S5443; kurumsal is #52).
   assert.doesNotMatch(
     fs.readFileSync(path.join(__dirname, '..', 'downloads.cjs'), 'utf8'),
-    /'\/tmp/,
+    /'\/tmp/
   );
   // Ayarli ve mutlaksa playbook'a aynen gider.
   yedekDizinAyarla(t, ' /var/lib/logx-yedek ');
@@ -108,13 +114,13 @@ test('legacy.transfer(): keşif sonucuyla eşleşmeyen bir path reddedilir, Hİ�
       {
         host: 'ORJBOT22',
         status: 'ok',
-        files: [{ path: '/vhosting8/APP-T.ear/logs/SystemOut.log' }],
-      },
-    ],
+        files: [{ path: '/vhosting8/APP-T.ear/logs/SystemOut.log' }]
+      }
+    ]
   };
   const requestRow = {
     request_id: 'req-1',
-    discovery_result_json: JSON.stringify(discoveryResult),
+    discovery_result_json: JSON.stringify(discoveryResult)
   };
 
   await assert.rejects(
@@ -124,7 +130,7 @@ test('legacy.transfer(): keşif sonucuyla eşleşmeyen bir path reddedilir, Hİ�
       assert.equal(err.code, 'toctou_mismatch');
       assert.deepEqual(err.invalid, [{ host: 'ORJBOT22', path: '/etc/passwd' }]);
       return true;
-    },
+    }
   );
   assert.equal(launchMock.mock.callCount(), 0, 'geçersiz seçimde launchJob asla çağrılmamalı');
 });
@@ -133,14 +139,14 @@ test('legacy.transfer(): boş seçim reddedilir', async () => {
   const discoveryResult = { overall_status: 'success', hosts: [] };
   const requestRow = {
     request_id: 'req-2',
-    discovery_result_json: JSON.stringify(discoveryResult),
+    discovery_result_json: JSON.stringify(discoveryResult)
   };
   await assert.rejects(
     () => legacy.transfer(requestRow, []),
     (err) => {
       assert.equal(err.status, 400);
       return true;
-    },
+    }
   );
 });
 
@@ -152,13 +158,13 @@ test('legacy.transfer(): keşif sonucuyla BİREBİR eşleşen path kabul edilir 
       {
         host: 'ORJBOT22',
         status: 'ok',
-        files: [{ path: '/vhosting8/APP-T.ear/logs/SystemOut.log' }],
-      },
-    ],
+        files: [{ path: '/vhosting8/APP-T.ear/logs/SystemOut.log' }]
+      }
+    ]
   };
   const requestRow = {
     request_id: 'req-3',
-    discovery_result_json: JSON.stringify(discoveryResult),
+    discovery_result_json: JSON.stringify(discoveryResult)
   };
 
   let capturedArgs = null;
@@ -169,19 +175,19 @@ test('legacy.transfer(): keşif sonucuyla BİREBİR eşleşen path kabul edilir 
   t.mock.method(require('../requests.cjs'), 'updateRequest', async () => null);
 
   const job = await legacy.transfer(requestRow, [
-    { host: 'ORJBOT22', path: '/vhosting8/APP-T.ear/logs/SystemOut.log' },
+    { host: 'ORJBOT22', path: '/vhosting8/APP-T.ear/logs/SystemOut.log' }
   ]);
 
   assert.equal(job.id, 42);
   assert.equal(capturedArgs.requestId, 'req-3');
   assert.equal(capturedArgs.jobType, 'legacy_transfer');
   assert.deepEqual(capturedArgs.extraVars.selected_files, [
-    { host: 'ORJBOT22', path: '/vhosting8/APP-T.ear/logs/SystemOut.log' },
+    { host: 'ORJBOT22', path: '/vhosting8/APP-T.ear/logs/SystemOut.log' }
   ]);
   assert.match(
     capturedArgs.extraVars.archive_name,
     /^[a-f0-9]{32}\.zip$/,
-    'archive adı benzersiz/rastgele olmalı',
+    'archive adı benzersiz/rastgele olmalı'
   );
 });
 
@@ -193,7 +199,7 @@ test("restrictions.isAllowed(): Admin her zaman izinli, DB'ye hiç sorulmaz", as
   });
   const allowed = await restrictions.isAllowed('legacy_app', 'HERHANGI_BIR_APP', {
     username: 'admin1',
-    role: 'Admin',
+    role: 'Admin'
   });
   assert.equal(allowed, true);
   assert.equal(queryMock.mock.callCount(), 0);
@@ -203,7 +209,7 @@ test('restrictions.isAllowed(): kısıtlama satırı YOKSA varsayılan olarak he
   t.mock.method(db, 'query', async () => ({ rows: [] }));
   const allowed = await restrictions.isAllowed('legacy_app', 'ORCEPPOSDASHBOARD', {
     username: 'user1',
-    role: 'User',
+    role: 'User'
   });
   assert.equal(allowed, true);
 });
@@ -216,7 +222,7 @@ test('restrictions.isAllowed(): kısıtlama VARSA ve kullanıcı grant listesind
   const queryMock = t.mock.method(db, 'query', async () => ({ rows: [{ id: 7, username: null }] }));
   const allowed = await restrictions.isAllowed('legacy_app', 'GIZLI_APP', {
     username: 'user1',
-    role: 'User',
+    role: 'User'
   });
   assert.equal(allowed, false);
   assert.equal(queryMock.mock.callCount(), 1, 'tek JOIN sorgusu yeterli olmali (N+1 degil)');
@@ -224,11 +230,11 @@ test('restrictions.isAllowed(): kısıtlama VARSA ve kullanıcı grant listesind
 
 test('restrictions.isAllowed(): kısıtlama VARSA ve kullanıcı grant listesindeyse izinlidir', async (t) => {
   const queryMock = t.mock.method(db, 'query', async () => ({
-    rows: [{ id: 7, username: 'user1' }],
+    rows: [{ id: 7, username: 'user1' }]
   }));
   const allowed = await restrictions.isAllowed('legacy_app', 'GIZLI_APP', {
     username: 'user1',
-    role: 'User',
+    role: 'User'
   });
   assert.equal(allowed, true);
   assert.equal(queryMock.mock.callCount(), 1, 'tek JOIN sorgusu yeterli olmali (N+1 degil)');
@@ -241,7 +247,7 @@ test('restrictions.assertAllowed(): reddedilince 403 fırlatır', async (t) => {
     (err) => {
       assert.equal(err.status, 403);
       return true;
-    },
+    }
   );
 });
 
@@ -251,7 +257,7 @@ test('admin.resolveEnvLabel(): -T sonekli klasör TEST olarak etiketlenir (Envan
   const suffixRows = [
     { suffix: '-T', env_label: 'TEST' },
     { suffix: '-D', env_label: 'DEV' },
-    { suffix: '', env_label: 'PROD' },
+    { suffix: '', env_label: 'PROD' }
   ];
   assert.equal(await admin.resolveEnvLabel('ORCEPPOSDASHBOARD-T.ear', suffixRows), 'TEST');
   assert.equal(await admin.resolveEnvLabel('ORCEPPOSDASHBOARD-D.ear', suffixRows), 'DEV');
@@ -278,7 +284,7 @@ test("jobs.pollJob(): zaten terminal durumdaki job AWX'e tekrar sorulmaz (cache)
 test("jobs.pollJob(): terminal duruma ulaşınca artifacts.logx_result DB'ye yazılır, ham stdout hiç okunmaz", async (t) => {
   t.mock.method(runner, 'getJobStatusOnServer', async () => ({
     status: 'successful',
-    artifacts: { logx_result: { overall_status: 'success', hosts: [] } },
+    artifacts: { logx_result: { overall_status: 'success', hosts: [] } }
   }));
   t.mock.method(db, 'query', async () => ({
     rows: [
@@ -291,9 +297,9 @@ test("jobs.pollJob(): terminal duruma ulaşınca artifacts.logx_result DB'ye yaz
         status: 'successful',
         artifacts_json: JSON.stringify({ overall_status: 'success', hosts: [] }),
         finished_at: new Date().toISOString(),
-        error_message: null,
-      },
-    ],
+        error_message: null
+      }
+    ]
   }));
   const job = { id: 1, status: 'running', awxServerId: 1, awxJobId: 999 };
   const result = await jobs.pollJob(job);
@@ -304,7 +310,7 @@ test("jobs.pollJob(): terminal duruma ulaşınca artifacts.logx_result DB'ye yaz
 test('jobs.pollJob(): job terminal ama artifacts.logx_result YOKSA hata mesajıyla işaretlenir (sessizce başarılı sayılmaz)', async (t) => {
   t.mock.method(runner, 'getJobStatusOnServer', async () => ({
     status: 'successful',
-    artifacts: {},
+    artifacts: {}
   }));
   let capturedParams = null;
   // NOT: pollJob ayrica audit.log() cagirir (teknik ayrinti kaydi) ve o da db.query
@@ -313,7 +319,7 @@ test('jobs.pollJob(): job terminal ama artifacts.logx_result YOKSA hata mesajıy
     if (/UPDATE logx_v2_jobs/i.test(sql)) {
       capturedParams = params;
       return {
-        rows: [{ id: 1, status: 'successful', artifacts_json: null, error_message: params[2] }],
+        rows: [{ id: 1, status: 'successful', artifacts_json: null, error_message: params[2] }]
       };
     }
     return { rows: [] };
@@ -326,7 +332,7 @@ test('jobs.pollJob(): job terminal ama artifacts.logx_result YOKSA hata mesajıy
   assert.match(
     out.technicalDetail,
     /set_stats/,
-    'teknik ayrıntı playbook yapılandırma sorununa işaret etmeli',
+    'teknik ayrıntı playbook yapılandırma sorununa işaret etmeli'
   );
 });
 
@@ -353,7 +359,7 @@ test('buildTechnicalJobDetail(): yönetici metni teşhis için gereken tüm alan
   const detail = jobs.buildTechnicalJobDetail(
     { awxJobId: 999, awxServerId: 2 },
     { status: 'failed', playbook: 'p.yml', inventory: 'inv' },
-    { top: [], data: [], ansibleStatsData: [] },
+    { top: [], data: [], ansibleStatsData: [] }
   );
   assert.match(detail, /jobId=999/);
   assert.match(detail, /serverId=2/);
@@ -376,7 +382,7 @@ test('downloads.issueDownloadToken(): token crypto-random 256-bit hex (64 karakt
     stagedPath: '/sw/BMW_PORTAL/logs/legacy/x.zip',
     filename: 'x.zip',
     sizeBytes: 100,
-    isFallback: false,
+    isFallback: false
   });
   assert.match(token, /^[a-f0-9]{64}$/);
   assert.equal(insertedToken, token);
@@ -390,14 +396,14 @@ test("downloads.issueDownloadToken(): iki ardışık çağrı ASLA aynı token'�
     username: 'u',
     sessionToken: 's',
     stagedPath: '/x',
-    filename: 'x.zip',
+    filename: 'x.zip'
   });
   const b = await downloads.issueDownloadToken({
     requestId: 'r1',
     username: 'u',
     sessionToken: 's',
     stagedPath: '/x',
-    filename: 'x.zip',
+    filename: 'x.zip'
   });
   assert.notEqual(a.token, b.token);
 });
@@ -415,8 +421,8 @@ test("legacy.searchApps(): Envanter DB erişilemezse son bilinen snapshot'a otom
     JSON.stringify({
       apps: ['ORCEPPOSDASHBOARD', 'ORSVCCOMPASS'],
       appHosts: { ORCEPPOSDASHBOARD: ['ORJBOT22'] },
-      generatedAt: new Date().toISOString(),
-    }),
+      generatedAt: new Date().toISOString()
+    })
   );
 
   t.mock.method(inventoryDb, 'getPool', async () => {
@@ -428,8 +434,11 @@ test("legacy.searchApps(): Envanter DB erişilemezse son bilinen snapshot'a otom
     assert.equal(result.fallbackMode, true);
     assert.deepEqual(result.apps, ['ORSVCCOMPASS']);
   } finally {
-    if (hadExisting) fs.writeFileSync(snapshotPath, backup);
-    else fs.rmSync(snapshotPath, { force: true });
+    if (hadExisting) {
+      fs.writeFileSync(snapshotPath, backup);
+    } else {
+      fs.rmSync(snapshotPath, { force: true });
+    }
   }
 });
 
@@ -443,7 +452,7 @@ test('ocp.selectClusters(): admin tarafından tanımlanmamış bir cluster redde
     (err) => {
       assert.equal(err.status, 400);
       return true;
-    },
+    }
   );
 });
 
@@ -453,7 +462,7 @@ test('ocp.selectClusters(): hicbir jump server cozulemezse job hic launch edilme
   t.mock.method(admin, 'clusterExists', async () => true);
   t.mock.method(admin, 'resolveTerminalHosts', async (env, tenant, names) => ({
     hosts: {},
-    missing: [...names],
+    missing: [...names]
   }));
   const requestRow = { request_id: 'r1' };
   await assert.rejects(
@@ -463,10 +472,10 @@ test('ocp.selectClusters(): hicbir jump server cozulemezse job hic launch edilme
       assert.match(
         err.message,
         /orocptest1/,
-        "hangi cluster(lar)in bastion'siz oldugu mesajda gecmeli",
+        "hangi cluster(lar)in bastion'siz oldugu mesajda gecmeli"
       );
       return true;
-    },
+    }
   );
 });
 
@@ -480,8 +489,8 @@ test('requests.expireOldRequests(): 3 suresi dolmus istek icin dosya silme per-r
         rows: [
           { request_id: 'r1', staged_path: '/staging/a.zip' },
           { request_id: 'r2', staged_path: '/staging/b.zip' },
-          { request_id: 'r3', staged_path: null },
-        ],
+          { request_id: 'r3', staged_path: null }
+        ]
       };
     }
     return { rows: [] };
@@ -495,7 +504,7 @@ test('requests.expireOldRequests(): 3 suresi dolmus istek icin dosya silme per-r
   assert.deepEqual(
     deleteCalls,
     ['/staging/a.zip', '/staging/b.zip'],
-    'yalniz staged_path OLAN satirlar icin silme cagrilir',
+    'yalniz staged_path OLAN satirlar icin silme cagrilir'
   );
   const updateCalls = queryMock.mock.calls.filter((c) => /^UPDATE/.test(c.arguments[0]));
   assert.equal(updateCalls.length, 1, 'state UPDATE TEK sorguda olmali (N+1 degil)');
@@ -513,12 +522,12 @@ test('requests.expireOldRequests(): 3 suresi dolmus istek icin dosya silme per-r
   assert.match(
     updateCalls[0].arguments[0],
     /WHERE request_id IN \(/,
-    'UPDATE gorulen satirlari hedeflemiyor — okunmayan isteklerin dosyalari yetim kalir',
+    'UPDATE gorulen satirlari hedeflemiyor — okunmayan isteklerin dosyalari yetim kalir'
   );
   assert.deepEqual(
     updateCalls[0].arguments[1],
     ['r1', 'r2', 'r3'],
-    'UPDATE parametreleri SELECT`te gorulen istek kimlikleri olmali',
+    'UPDATE parametreleri SELECT`te gorulen istek kimlikleri olmali'
   );
 });
 
@@ -538,8 +547,8 @@ test("downloads.cleanupExpiredDownloads(): SELECT ile gorulen token'lar DELETE..
       return {
         rows: [
           { token: 'tok1', staged_path: '/staging/x.zip' },
-          { token: 'tok2', staged_path: null },
-        ],
+          { token: 'tok2', staged_path: null }
+        ]
       };
     }
     return { rowCount: 2 };
@@ -582,26 +591,26 @@ test('legacy.transfer(): 0 byte dosya reddedilir, HICBIR job launch edilmez', as
         status: 'ok',
         files: [
           { path: '/vhosting8/APP-T.ear/logs/bos.log', size: 0 },
-          { path: '/vhosting8/APP-T.ear/logs/dolu.log', size: 1234 },
-        ],
-      },
-    ],
+          { path: '/vhosting8/APP-T.ear/logs/dolu.log', size: 1234 }
+        ]
+      }
+    ]
   };
   const requestRow = {
     request_id: 'req-empty',
-    discovery_result_json: JSON.stringify(discoveryResult),
+    discovery_result_json: JSON.stringify(discoveryResult)
   };
 
   await assert.rejects(
     () =>
       legacy.transfer(requestRow, [
-        { host: 'ORJBOT22', path: '/vhosting8/APP-T.ear/logs/bos.log' },
+        { host: 'ORJBOT22', path: '/vhosting8/APP-T.ear/logs/bos.log' }
       ]),
     (err) => {
       assert.equal(err.status, 400);
       assert.equal(err.code, 'empty_file');
       return true;
-    },
+    }
   );
   assert.equal(launchMock.mock.callCount(), 0, 'bos dosyada launchJob asla cagrilmamali');
 });
@@ -620,16 +629,16 @@ test('legacy.transfer(): boyutu BILINMEYEN dosya engellenmez (eski kesif ciktisi
   const discoveryResult = {
     overall_status: 'success',
     hosts: [
-      { host: 'ORJBOT22', status: 'ok', files: [{ path: '/vhosting/APP.ear/logs/eski.log' }] },
-    ],
+      { host: 'ORJBOT22', status: 'ok', files: [{ path: '/vhosting/APP.ear/logs/eski.log' }] }
+    ]
   };
   const requestRow = {
     request_id: 'req-nosize',
-    discovery_result_json: JSON.stringify(discoveryResult),
+    discovery_result_json: JSON.stringify(discoveryResult)
   };
 
   await legacy.transfer(requestRow, [
-    { host: 'ORJBOT22', path: '/vhosting/APP.ear/logs/eski.log' },
+    { host: 'ORJBOT22', path: '/vhosting/APP.ear/logs/eski.log' }
   ]);
   assert.equal(launched, 1, 'boyutu bilinmeyen dosya haksiz yere engellendi');
 });

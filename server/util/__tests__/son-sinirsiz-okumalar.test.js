@@ -34,14 +34,16 @@ function devSunucu(bayt, kod = 500) {
     const yaz = () => {
       while (durum.yazilan < bayt) {
         durum.yazilan += parca.length;
-        if (!res.write(parca)) return res.once('drain', yaz);
+        if (!res.write(parca)) {
+          return res.once('drain', yaz);
+        }
       }
       res.end();
     };
     yaz();
   });
   return new Promise((r) =>
-    srv.listen(0, '127.0.0.1', () => r({ srv, durum, port: srv.address().port })),
+    srv.listen(0, '127.0.0.1', () => r({ srv, durum, port: srv.address().port }))
   );
 }
 
@@ -49,8 +51,8 @@ function sureSinirli(p, ms, etiket) {
   return Promise.race([
     p,
     new Promise((_, rej) =>
-      setTimeout(() => rej(new Error(`${etiket}: ${ms} ms icinde cozulmedi`)), ms),
-    ),
+      setTimeout(() => rej(new Error(`${etiket}: ${ms} ms icinde cozulmedi`)), ms)
+    )
   ]);
 }
 
@@ -74,7 +76,7 @@ test('SS1 `readBodyPreview` 64 MB govdeyi TAMAMEN OKUMAZ', async () => {
     // okuma erken kesildiyse 64 MB'in tamami YAZILAMAZ.
     assert.ok(
       durum.yazilan < 32 * 1024 * 1024,
-      `sunucu ${Math.round(durum.yazilan / 1024 / 1024)} MB yazabildi — okuma kesilmedi, govde tamponlaniyor`,
+      `sunucu ${Math.round(durum.yazilan / 1024 / 1024)} MB yazabildi — okuma kesilmedi, govde tamponlaniyor`
     );
   } finally {
     srv.close();
@@ -119,7 +121,7 @@ test('SS5 UC Teams yolunun HICBIRINDE `res.text()` KALMADI', () => {
   const dosyalar = [
     'server/ansible/long-job-watcher.cjs',
     'server/ansible/long-job-cancel.cjs',
-    'server/db/housekeeping.cjs',
+    'server/db/housekeeping.cjs'
   ];
   for (const f of dosyalar) {
     const kod = fs
@@ -155,7 +157,7 @@ function gercekTokenFn() {
     'URL',
     'tlsSecenekleri',
     'tlsHatasiAcikla',
-    `${RUNNER_SRC.slice(y, ySon)}\n${RUNNER_SRC.slice(c, i)}\n${RUNNER_SRC.slice(i, j)}\nreturn { fetchTokenOAuth2AtPath, AWX_TOKEN_MAX_BYTES };`,
+    `${RUNNER_SRC.slice(y, ySon)}\n${RUNNER_SRC.slice(c, i)}\n${RUNNER_SRC.slice(i, j)}\nreturn { fetchTokenOAuth2AtPath, AWX_TOKEN_MAX_BYTES };`
   )(http, require('node:https'), URL, tlsSecenekleri, tlsHatasiAcikla);
 }
 
@@ -166,17 +168,17 @@ test('SS6 token ucu DEV yaniti tamponlamaz ve ACIKCA reddeder', async () => {
     const hata = await sureSinirli(
       fn.fetchTokenOAuth2AtPath(`http://127.0.0.1:${port}`, '/api/o/token/', 'u', 'p').then(
         () => null,
-        (e) => e,
+        (e) => e
       ),
       20000,
-      'SS6',
+      'SS6'
     );
     assert.ok(hata, 'dev yanit KABUL edildi — sinir yok');
     assert.match(hata.message, /çok büyük/, `beklenmeyen hata: ${hata.message}`);
     assert.equal(
       hata.tooLarge,
       true,
-      'tooLarge isareti yok — cagiran kalici/gecici ayrimini yapamaz',
+      'tooLarge isareti yok — cagiran kalici/gecici ayrimini yapamaz'
     );
     // Sunucu 64 MB yazmayi BITIREMEDEN baglanti kesilmis olmali.
     assert.ok(durum.yazilan < 64 * 1024 * 1024, 'baglanti kesilmedi, tum govde cekildi');
@@ -192,9 +194,9 @@ test('SS7 token ucu kirpmada ASILMAZ (`destroy` sonrasi `end` GELMEZ)', async ()
     const sonuc = await Promise.race([
       fn.fetchTokenOAuth2AtPath(`http://127.0.0.1:${port}`, '/api/o/token/', 'u', 'p').then(
         () => 'cozuldu',
-        () => 'cozuldu',
+        () => 'cozuldu'
       ),
-      new Promise((r) => setTimeout(() => r('ASILDI'), 20000)),
+      new Promise((r) => setTimeout(() => r('ASILDI'), 20000))
     ]);
     assert.equal(sonuc, 'cozuldu', 'promise asili kaldi — sinirsiz tamponlamadan DAHA KOTU');
   } finally {
@@ -215,10 +217,10 @@ test('SS8 NORMAL token yaniti bozulmadan gecer', async () => {
         `http://127.0.0.1:${srv.address().port}`,
         '/api/o/token/',
         'u',
-        'p',
+        'p'
       ),
       10000,
-      'SS8',
+      'SS8'
     );
     assert.equal(t.token, 'abc123', 'mesru token yolu bozuldu');
     assert.ok(t.expires, 'son kullanma damgasi kayboldu');
@@ -234,7 +236,7 @@ test('SS9 token tavani AWX_RESPONSE_MAX_BYTES`ten AYRI ve cok daha kucuk', () =>
   const buyuk = m[1].split('*').reduce((a, b) => a * Number(b.trim()), 1);
   assert.ok(
     fn.AWX_TOKEN_MAX_BYTES < buyuk / 4,
-    'token tavani govde tavaniyla ayni mertebede — 8 MB`lik hata sayfasi "normal" sayilir',
+    'token tavani govde tavaniyla ayni mertebede — 8 MB`lik hata sayfasi "normal" sayilir'
   );
 });
 
@@ -243,7 +245,9 @@ test('SS10 `data += c` yazan HER AWX okuyucusunda bayt kapisi var', () => {
   const satirlar = kod.split('\n');
   const kapisiz = [];
   satirlar.forEach((s, i) => {
-    if (!/^\s*data \+= (c|chunk);\s*$/.test(s)) return;
+    if (!/^\s*data \+= (c|chunk);\s*$/.test(s)) {
+      return;
+    }
     // Ayni `res.on('data')` geri cagrisinda, birikimden ONCE bir tavan
     // karsilastirmasi olmali.
     const once = satirlar.slice(Math.max(0, i - 25), i).join('\n');
@@ -253,8 +257,9 @@ test('SS10 `data += c` yazan HER AWX okuyucusunda bayt kapisi var', () => {
     // `tavan`: ortak bayt kapisinin (sinirliGovde) parametresi; yalniz o fonksiyonda kabul edilir ve asagida
     // her cagrisinin tavani bir MAX_BYTES sabiti ya da jsonTavan olmak zorunda.
     const ortakta = /function sinirliGovde\(/.test(once);
-    if (!/>\s*([A-Z_]*MAX_BYTES|jsonTavan)\b/.test(once) && !(ortakta && /> tavan\b/.test(once)))
+    if (!/>\s*([A-Z_]*MAX_BYTES|jsonTavan)\b/.test(once) && !(ortakta && /> tavan\b/.test(once))) {
       kapisiz.push(i + 1);
+    }
   });
   assert.deepEqual(kapisiz, [], `bayt kapisi OLMAYAN tamponlama satirlari: ${kapisiz.join(', ')}`);
   const cagrilar = [...kod.matchAll(/sinirliGovde\(([\s\S]*?)\(data\) =>/g)].map((m) => m[1]);
@@ -264,14 +269,15 @@ test('SS10 `data += c` yazan HER AWX okuyucusunda bayt kapisi var', () => {
   assert.match(
     ortak,
     /reject\(hata\(\)\);\s*req\.destroy\(\);/,
-    'ortak kapi tavanda istegi kesmiyor',
+    'ortak kapi tavanda istegi kesmiyor'
   );
-  for (const c of cagrilar)
+  for (const c of cagrilar) {
     assert.match(
       c.replace(/\s+/g, ' '),
       /tavan: ([A-Z_]*MAX_BYTES|jsonTavan)\b/,
-      `ortak kapi cagrisinin tavani sabit degil: ${c.trim()}`,
+      `ortak kapi cagrisinin tavani sabit degil: ${c.trim()}`
     );
+  }
 });
 
 test('SS11 cagiran basina JSON tavani VARSAYILANDA genel kapiya duser', () => {
@@ -283,7 +289,7 @@ test('SS11 cagiran basina JSON tavani VARSAYILANDA genel kapiya duser', () => {
   assert.match(
     tanim[1].replace(/\s+/g, ' '),
     /: AWX_JSON_MAX_BYTES$/,
-    `varsayilan genel kapi degil: ${tanim[1].trim()}`,
+    `varsayilan genel kapi degil: ${tanim[1].trim()}`
   );
   assert.match(tanim[1], /opts\.maxBytes > 0/, 'gecersiz/sifir tavan reddedilmiyor');
 });

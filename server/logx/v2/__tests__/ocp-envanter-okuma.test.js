@@ -30,13 +30,15 @@ function havuz(t, { satirlar = [], enSon = '2026-11-27T03:00:00Z', enSonHata } =
         async query(metin) {
           r.sorgu = metin.replace(/\s+/g, ' ').trim();
           if (r.sorgu.startsWith('SELECT MAX(loaded_at)')) {
-            if (enSonHata) throw enSonHata;
+            if (enSonHata) {
+              throw enSonHata;
+            }
             return { recordset: [{ latest: enSon }] };
           }
           return { recordset: satirlar };
-        },
+        }
       };
-    },
+    }
   };
   const getPool = t.mock.method(envanter, 'getPool', async () => p);
   return { istekler, getPool };
@@ -70,8 +72,8 @@ test('OI2 namespace katalogu: sira, en yuksek sayi, cluster kirilimi, son yuklem
       { cluster: ' c1 ', namespace: 'cari', app_count: null },
       { cluster: '', namespace: 'kasa', app_count: 1 },
       { cluster: 'c1', namespace: '  ', app_count: 9 },
-      { cluster: 'c1', namespace: null, app_count: 9 },
-    ],
+      { cluster: 'c1', namespace: null, app_count: 9 }
+    ]
   });
   const r = await getNamespaces({ clusterNames: ['c1', 'c2'] });
   assert.deepEqual(r, {
@@ -81,16 +83,16 @@ test('OI2 namespace katalogu: sira, en yuksek sayi, cluster kirilimi, son yuklem
     cached: true,
     fetchedAt: '2026-11-27T03:00:00Z',
     stale: false,
-    source: 'openshift_inventory',
+    source: 'openshift_inventory'
   });
   assert.equal(
     h.istekler[0].sorgu,
     'SELECT cluster, namespace, COUNT(DISTINCT application) AS app_count FROM dbo.Openshift_Inventory ' +
-      'WHERE cluster IN (@c0, @c1) GROUP BY cluster, namespace ORDER BY namespace',
+      'WHERE cluster IN (@c0, @c1) GROUP BY cluster, namespace ORDER BY namespace'
   );
   assert.equal(
     h.istekler[1].sorgu,
-    'SELECT MAX(loaded_at) AS latest FROM dbo.Openshift_Inventory WHERE cluster IN (@c0, @c1)',
+    'SELECT MAX(loaded_at) AS latest FROM dbo.Openshift_Inventory WHERE cluster IN (@c0, @c1)'
   );
   assert.deepEqual(h.istekler[1].girdiler, { c0: 'c1', c1: 'c2' });
 });
@@ -102,8 +104,8 @@ test('OI3 uygulama katalogu: namespace parametreli, cluster kirilimi, tur bilinm
       { cluster: 'c2', application: ' odeme-api ' },
       { cluster: 'c2', application: 'odeme-api' },
       { cluster: null, application: 'odeme-web' },
-      { cluster: 'c1', application: '' },
-    ],
+      { cluster: 'c1', application: '' }
+    ]
   });
   const r = await getApps({ clusterNames: ['c1', 'c2'], namespace: ' odeme ' });
   const tur = (name) => ({ kind: 'Unknown', name, replicas: null, image: null, labelApp: null });
@@ -113,13 +115,13 @@ test('OI3 uygulama katalogu: namespace parametreli, cluster kirilimi, tur bilinm
     cached: true,
     fetchedAt: '2026-11-27T03:00:00Z',
     stale: false,
-    source: 'openshift_inventory',
+    source: 'openshift_inventory'
   });
   assert.deepEqual(h.istekler[0].girdiler, { ns: 'odeme', c0: 'c1', c1: 'c2' });
   assert.equal(
     h.istekler[0].sorgu,
     'SELECT DISTINCT cluster, application FROM dbo.Openshift_Inventory ' +
-      'WHERE namespace = @ns AND cluster IN (@c0, @c1) ORDER BY application',
+      'WHERE namespace = @ns AND cluster IN (@c0, @c1) ORDER BY application'
   );
 });
 
@@ -132,7 +134,7 @@ test('OI4 sonuc yoksa cached=false; son yukleme okunamazsa null', async (t) => {
 
   havuz(t, {
     satirlar: [{ cluster: 'c1', namespace: 'ns', application: 'a', app_count: 1 }],
-    enSonHata: new Error('zaman asimi'),
+    enSonHata: new Error('zaman asimi')
   });
   r = await getNamespaces({ clusterNames: ['c1'] });
   assert.deepEqual([r.items, r.fetchedAt], [['ns'], null]);

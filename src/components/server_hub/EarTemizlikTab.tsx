@@ -22,7 +22,7 @@ import {
   type EtKayitYanit,
   type EtListe,
   type EtTopluOnKontrolYanit,
-  type EtTopluSilYanit,
+  type EtTopluSilYanit
 } from '@/api/serverHubApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { toast } from '@/hooks/useToast';
@@ -39,7 +39,7 @@ import {
   TOPLU_UST_SINIR,
   TopluIptalPenceresi,
   TopluTeyitPenceresi,
-  type TopluOge,
+  type TopluOge
 } from './EarTemizlikToplu';
 
 export { kbMetin, sureMetni };
@@ -70,7 +70,7 @@ export const DURUM_ETIKET: Record<string, string> = {
   SILINIYOR: 'Yedekleniyor ve siliniyor',
   SILINDI: 'Silindi (yedekli)',
   HATA: 'Silme başarısız',
-  BELIRSIZ: 'Sonucu belirsiz — sunucuda elle kontrol edin',
+  BELIRSIZ: 'Sonucu belirsiz — sunucuda elle kontrol edin'
 };
 
 export const durumRengi = (d: string) =>
@@ -91,17 +91,26 @@ export const siradaMi = (k: EtKayit) => k.durum === 'PLAN_HAZIR' && !!k.sirada;
 /** Teyit bekleyen (sırada olmayan) plan. */
 const teyitBekliyor = (k: EtKayit) => k.durum === 'PLAN_HAZIR' && !k.sirada;
 export function durumEtiketi(k: EtKayit) {
-  if (siradaMi(k)) return 'Sırada — aynı sunucudaki silme bitince başlar';
-  if (k.durum === 'SILINDI' && !k.yedek) return 'Silindi olarak kaydedildi, yedek doğrulanamadı';
+  if (siradaMi(k)) {
+    return 'Sırada — aynı sunucudaki silme bitince başlar';
+  }
+  if (k.durum === 'SILINDI' && !k.yedek) {
+    return 'Silindi olarak kaydedildi, yedek doğrulanamadı';
+  }
   return DURUM_ETIKET[k.durum] || k.durum;
 }
 
 /** Tekli "Ön kontrol" kapalıysa nedeni (null = açık): engel, süren/bekleyen kayıt ya da silinmiş. */
 export function onKontrolEngeli(a: EtAday, k: EtKayit | undefined): string | null {
-  if (a.engel) return a.engel;
-  if (k && AKTIF.has(k.durum)) return 'Bu EAR için süren bir kayıt var';
-  if (k && k.durum === 'SILINDI')
+  if (a.engel) {
+    return a.engel;
+  }
+  if (k && AKTIF.has(k.durum)) {
+    return 'Bu EAR için süren bir kayıt var';
+  }
+  if (k && k.durum === 'SILINDI') {
     return 'Silindi; uyarı Uygulama Envanteri taraması bitince kalkar';
+  }
   return null;
 }
 
@@ -112,16 +121,21 @@ export function onKontrolEngeli(a: EtAday, k: EtKayit | undefined): string | nul
  */
 export function secilemezNedeni(a: EtAday, k: EtKayit | undefined): string | null {
   const engel = onKontrolEngeli(a, k);
-  if (engel) return engel;
-  if (k && k.durum === 'BELIRSIZ')
+  if (engel) {
+    return engel;
+  }
+  if (k && k.durum === 'BELIRSIZ') {
     return 'Önceki silmenin sonucu belirsiz; sunucuda elle kontrol edip tekli ön kontrol kullanın';
+  }
   return null;
 }
 
 /** Sunucu, yol ya da EAR adı süzgeci (büyük/küçük harf duyarsız). */
 export function adaySuz(adaylar: EtAday[], suzgec: string): EtAday[] {
   const q = suzgec.trim().toLowerCase();
-  if (!q) return adaylar;
+  if (!q) {
+    return adaylar;
+  }
   return adaylar.filter((a) => `${a.host} ${a.kok}/${a.ad}`.toLowerCase().includes(q));
 }
 
@@ -133,7 +147,7 @@ const BILGI_ETIKET: Record<string, string> = {
   boyut_kb: 'Boyut',
   dosya_sayisi: 'Dosya sayısı',
   sahip: 'Sahip',
-  degistirilme: 'Değiştirilme',
+  degistirilme: 'Değiştirilme'
 };
 const BILGI_SIRA = [
   'bicim',
@@ -143,31 +157,39 @@ const BILGI_SIRA = [
   'boyut_kb',
   'dosya_sayisi',
   'sahip',
-  'degistirilme',
+  'degistirilme'
 ];
 
 /** Plan info satırları ekran sırasına: bilinen anahtarlar önce, yedek yeri ve parmak izi en sonda. */
 export function bilgiSatirlari(
-  plan: NonNullable<EtKayit['plan']>,
+  plan: NonNullable<EtKayit['plan']>
 ): { etiket: string; deger: string }[] {
   const m = new Map(plan.info.map((x) => [x.anahtar, x.deger]));
   const satir: { etiket: string; deger: string }[] = [];
   for (const k of BILGI_SIRA) {
-    if (!m.has(k)) continue;
+    if (!m.has(k)) {
+      continue;
+    }
     let d = m.get(k) ?? '';
-    if (k === 'boyut_kb') d = kbMetin(d);
-    else if (k === 'bicim') d = d === 'ACIK' ? 'açık dizin' : d === 'ARSIV' ? 'arşiv dosyası' : d;
-    else if (k === 'war') d = d === '0' ? '0 (WAR yok)' : d;
+    if (k === 'boyut_kb') {
+      d = kbMetin(d);
+    } else if (k === 'bicim') {
+      d = d === 'ACIK' ? 'açık dizin' : d === 'ARSIV' ? 'arşiv dosyası' : d;
+    } else if (k === 'war') {
+      d = d === '0' ? '0 (WAR yok)' : d;
+    }
     satir.push({ etiket: BILGI_ETIKET[k], deger: d });
   }
   for (const [k, d] of m) {
-    if (BILGI_SIRA.includes(k) || k === 'yedek_dizin' || k === 'yedek_bos_kb') continue;
+    if (BILGI_SIRA.includes(k) || k === 'yedek_dizin' || k === 'yedek_bos_kb') {
+      continue;
+    }
     satir.push({ etiket: k, deger: d });
   }
   if (m.has('yedek_dizin') || m.has('yedek_bos_kb')) {
     satir.push({
       etiket: 'Yedek yeri',
-      deger: `${m.get('yedek_dizin') || '—'} (boş alan ${kbMetin(m.get('yedek_bos_kb'))})`,
+      deger: `${m.get('yedek_dizin') || '—'} (boş alan ${kbMetin(m.get('yedek_bos_kb'))})`
     });
   }
   satir.push({ etiket: 'Parmak izi', deger: plan.fp ? `${plan.fp.slice(0, 12)}…` : '—' });
@@ -178,7 +200,9 @@ export type KayitIzi = { k: EtKayit; t: number };
 
 /** Plan geçerliliğinin bu andaki kalan saniyesi (yanıt anındaki kalanSn'den yerel saatle düşülür). */
 export function kalanSaniye(iz: KayitIzi | undefined, simdi: number): number | null {
-  if (!iz || iz.k.durum !== 'PLAN_HAZIR' || iz.k.kalanSn == null) return null;
+  if (!iz || iz.k.durum !== 'PLAN_HAZIR' || iz.k.kalanSn == null) {
+    return null;
+  }
   return iz.k.kalanSn - (simdi - iz.t) / 1000;
 }
 
@@ -192,11 +216,13 @@ type YoklamaSonucu = { id: number; kayit: EtKayit } | { id: number; hata: string
 async function yoklaKayit(id: number): Promise<YoklamaSonucu> {
   try {
     const r = await serverHubApi.earTemizlikKayit(id);
-    if (r && r.ok && r.kayit) return { id, kayit: r.kayit };
+    if (r && r.ok && r.kayit) {
+      return { id, kayit: r.kayit };
+    }
     return {
       id,
       hata: (r && r.message) || 'Kayıt okunamadı.',
-      kalici: !!r && r._httpStatus === 404,
+      kalici: !!r && r._httpStatus === 404
     };
   } catch (e) {
     const status = (e as { status?: unknown } | null)?.status;
@@ -207,18 +233,23 @@ async function yoklaKayit(id: number): Promise<YoklamaSonucu> {
 /** Yoklama sonuçlarını hata haritasına işler: başarı sayacı sıfırlar, hata bir artırır. */
 export function yoklamaHatalariniIsle(
   eski: Map<number, YoklamaHatasi>,
-  sonuclar: YoklamaSonucu[],
+  sonuclar: YoklamaSonucu[]
 ): Map<number, YoklamaHatasi> {
   const m = new Map(eski);
   for (const s of sonuclar) {
-    if ('kayit' in s) m.delete(s.id);
-    else m.set(s.id, { sayi: (m.get(s.id)?.sayi ?? 0) + 1, mesaj: s.hata, kalici: s.kalici });
+    if ('kayit' in s) {
+      m.delete(s.id);
+    } else {
+      m.set(s.id, { sayi: (m.get(s.id)?.sayi ?? 0) + 1, mesaj: s.hata, kalici: s.kalici });
+    }
   }
   return m;
 }
 
 function YoklamaUyarisi({ h }: { h: YoklamaHatasi | undefined }) {
-  if (!h || (!h.kalici && h.sayi < YOKLAMA_HATA_ESIGI)) return null;
+  if (!h || (!h.kalici && h.sayi < YOKLAMA_HATA_ESIGI)) {
+    return null;
+  }
   return (
     <div
       className="text-[11px] flex items-start gap-1"
@@ -238,13 +269,17 @@ function YoklamaUyarisi({ h }: { h: YoklamaHatasi | undefined }) {
 }
 /** safeJson ok:false gövdesini döndürür (fırlatmaz): ikisini tek yola indirir. */
 function kayitAl(r: EtKayitYanit, varsayilan: string): EtKayit {
-  if (!r || !r.ok || !r.kayit) throw new Error((r && r.message) || varsayilan);
+  if (!r || !r.ok || !r.kayit) {
+    throw new Error((r && r.message) || varsayilan);
+  }
   return r.kayit;
 }
 
 function KayitSonucu({ k }: { k: EtKayit }) {
   if (k.durum === 'SILINDI') {
-    if (!k.yedek) return null;
+    if (!k.yedek) {
+      return null;
+    }
     return (
       <div className="space-y-0.5">
         <div className="font-mono text-[11px] break-all" style={{ color: 'var(--text-secondary)' }}>
@@ -277,7 +312,7 @@ function TeyitPenceresi({
   simdi,
   engel,
   onKapat,
-  onSilindi,
+  onSilindi
 }: {
   iz: KayitIzi;
   simdi: number;
@@ -330,21 +365,25 @@ function TeyitPenceresi({
                   : undefined;
 
   const sil = async () => {
-    if (!etkin || k.planJobId == null) return;
+    if (!etkin || k.planJobId == null) {
+      return;
+    }
     setGonderiliyor(true);
     setHata(null);
     try {
       const r = await serverHubApi.earTemizlikSil(k.id, {
         onayMetni: yazilan,
         planJobId: k.planJobId,
-        ...(k.prod ? { ocoNo: ocoNo.trim() } : {}),
+        ...(k.prod ? { ocoNo: ocoNo.trim() } : {})
       });
       const yeni = kayitAl(r, 'Silme başlatılamadı.');
-      if (r.sirada || siradaMi(yeni))
+      if (r.sirada || siradaMi(yeni)) {
         toast.info(
-          `${k.host}: ${k.kok}/${k.ad} sırada; aynı sunucudaki silme bitince yedekle ve sil başlar.`,
+          `${k.host}: ${k.kok}/${k.ad} sırada; aynı sunucudaki silme bitince yedekle ve sil başlar.`
         );
-      else toast.success(`${k.host}: ${k.kok}/${k.ad} için yedekle ve sil işi başlatıldı.`);
+      } else {
+        toast.success(`${k.host}: ${k.kok}/${k.ad} için yedekle ve sil işi başlatıldı.`);
+      }
       onSilindi(yeni);
     } catch (e) {
       setHata(hataMetni(e));
@@ -524,11 +563,17 @@ export default function EarTemizlikTab() {
   // Seçilemez hale gelen satır (kaydı süren/silinmiş/belirsiz ya da taze taramada engelli) seçimden o anda düşer:
   // sonradan yeniden seçilebilir olunca sessizce "seçili" geri gelmez.
   const secimdenDusur = useCallback((anahtarlar: string[]) => {
-    if (!anahtarlar.length) return;
+    if (!anahtarlar.length) {
+      return;
+    }
     setSecili((s) => {
-      if (!anahtarlar.some((a) => s.has(a))) return s;
+      if (!anahtarlar.some((a) => s.has(a))) {
+        return s;
+      }
       const m = new Set(s);
-      for (const a of anahtarlar) m.delete(a);
+      for (const a of anahtarlar) {
+        m.delete(a);
+      }
       return m;
     });
   }, []);
@@ -539,19 +584,21 @@ export default function EarTemizlikTab() {
       setSimdi(t);
       setIzler((eski) => {
         const m = sifirla ? new Map<number, KayitIzi>() : new Map(eski);
-        for (const k of liste) m.set(k.id, { k, t });
+        for (const k of liste) {
+          m.set(k.id, { k, t });
+        }
         return m;
       });
       secimdenDusur(liste.filter((k) => SECIM_DISI.has(k.durum)).map(adayAnahtari));
     },
-    [secimdenDusur],
+    [secimdenDusur]
   );
   const veriYaz = useCallback(
     (r: EtListe) => {
       setVeri(r);
       secimdenDusur((r.adaylar || []).filter((a) => a.engel).map(adayAnahtari));
     },
-    [secimdenDusur],
+    [secimdenDusur]
   );
 
   const listeYukle = useCallback(async () => {
@@ -559,10 +606,16 @@ export default function EarTemizlikTab() {
     setHata(null);
     try {
       const r = await serverHubApi.earTemizlikListe();
-      if (!r || !r.ok) throw new Error((r && r.message) || 'EAR temizliği listesi okunamadı.');
+      if (!r || !r.ok) {
+        throw new Error((r && r.message) || 'EAR temizliği listesi okunamadı.');
+      }
       veriYaz(r);
       const hepsi = [...(r.kayitlar || [])];
-      for (const a of r.adaylar || []) if (a.kayit) hepsi.push(a.kayit);
+      for (const a of r.adaylar || []) {
+        if (a.kayit) {
+          hepsi.push(a.kayit);
+        }
+      }
       kayitlariYaz(hepsi, true);
       setYoklamaHatalari(new Map());
     } catch (e) {
@@ -573,7 +626,9 @@ export default function EarTemizlikTab() {
   }, [kayitlariYaz, veriYaz]);
 
   useAsyncEffect(async () => {
-    if (gorunur && !veri && !yukleniyor && !hata) await listeYukle();
+    if (gorunur && !veri && !yukleniyor && !hata) {
+      await listeYukle();
+    }
   }, [gorunur]);
 
   // Aday başına son kayıt: listedeki kayıt ya da sonradan okunan daha yeni kayıt (en büyük id).
@@ -582,7 +637,9 @@ export default function EarTemizlikTab() {
     for (const iz of izler.values()) {
       const a = adayAnahtari(iz.k);
       const o = m.get(a);
-      if (!o || o.k.id < iz.k.id) m.set(a, iz);
+      if (!o || o.k.id < iz.k.id) {
+        m.set(a, iz);
+      }
     }
     return m;
   }, [izler]);
@@ -594,14 +651,14 @@ export default function EarTemizlikTab() {
       [...izler.values()]
         .filter((iz) => (SUREN.has(iz.k.durum) || siradaMi(iz.k)) && yoklanir(iz.k.id))
         .map((iz) => iz.k.id),
-    [izler, yoklanir],
+    [izler, yoklanir]
   );
   const bekleyenIdler = useMemo(
     () =>
       [...izler.values()]
         .filter((iz) => teyitBekliyor(iz.k) && yoklanir(iz.k.id))
         .map((iz) => iz.k.id),
-    [izler, yoklanir],
+    [izler, yoklanir]
   );
 
   // Hata yutulmaz: her kaydın ardışık hata sayısı tutulur, eşikte satırda uyarı çıkar.
@@ -609,11 +666,13 @@ export default function EarTemizlikTab() {
     async (ids: number[]): Promise<EtKayit[]> => {
       const sonuc = await Promise.all(ids.map((id) => yoklaKayit(id)));
       const okunan = sonuc.flatMap((s) => ('kayit' in s ? [s.kayit] : []));
-      if (okunan.length) kayitlariYaz(okunan, false);
+      if (okunan.length) {
+        kayitlariYaz(okunan, false);
+      }
       setYoklamaHatalari((eski) => yoklamaHatalariniIsle(eski, sonuc));
       return okunan;
     },
-    [kayitlariYaz],
+    [kayitlariYaz]
   );
 
   // Çok kayıt yoklanacaksa tek liste okuması: kayıtlar birleştirilir (sıfırlanmaz), adaylar tazelenir; liste
@@ -623,10 +682,16 @@ export default function EarTemizlikTab() {
       let sonuc: YoklamaSonucu[];
       try {
         const r = await serverHubApi.earTemizlikListe();
-        if (!r || !r.ok) throw new Error((r && r.message) || 'EAR temizliği listesi okunamadı.');
+        if (!r || !r.ok) {
+          throw new Error((r && r.message) || 'EAR temizliği listesi okunamadı.');
+        }
         veriYaz(r);
         const hepsi = [...(r.kayitlar || [])];
-        for (const a of r.adaylar || []) if (a.kayit) hepsi.push(a.kayit);
+        for (const a of r.adaylar || []) {
+          if (a.kayit) {
+            hepsi.push(a.kayit);
+          }
+        }
         kayitlariYaz(hepsi, false);
         const m = new Map(hepsi.map((k) => [k.id, k]));
         sonuc = ids.map((id) => {
@@ -639,26 +704,33 @@ export default function EarTemizlikTab() {
       }
       setYoklamaHatalari((eski) => yoklamaHatalariniIsle(eski, sonuc));
     },
-    [kayitlariYaz, veriYaz],
+    [kayitlariYaz, veriYaz]
   );
 
   // YOKLAMA: yalnız sekme görünürken; süren kayıt varken sık, yalnız teyit bekleyen varken seyrek.
   useEffect(() => {
     const ids = surenIdler.length ? [...surenIdler, ...bekleyenIdler] : bekleyenIdler;
-    if (!gorunur || !ids.length) return undefined;
+    if (!gorunur || !ids.length) {
+      return undefined;
+    }
     const t = setInterval(
       () => {
-        if (ids.length > TEK_TEK_YOKLAMA_SINIRI) void listeYokla(ids);
-        else void kayitOku(ids);
+        if (ids.length > TEK_TEK_YOKLAMA_SINIRI) {
+          void listeYokla(ids);
+        } else {
+          void kayitOku(ids);
+        }
       },
-      surenIdler.length ? YOKLAMA_MS : PLAN_YOKLAMA_MS,
+      surenIdler.length ? YOKLAMA_MS : PLAN_YOKLAMA_MS
     );
     return () => clearInterval(t);
   }, [gorunur, surenIdler, bekleyenIdler, kayitOku, listeYokla]);
 
   // Geri sayım: teyit bekleyen plan varken saniyede bir (gizliyken durur).
   useEffect(() => {
-    if (!gorunur || !bekleyenIdler.length) return undefined;
+    if (!gorunur || !bekleyenIdler.length) {
+      return undefined;
+    }
     const t = setInterval(() => setSimdi(Date.now()), 1000);
     return () => clearInterval(t);
   }, [gorunur, bekleyenIdler]);
@@ -670,7 +742,7 @@ export default function EarTemizlikTab() {
     try {
       const k = kayitAl(
         await serverHubApi.earTemizlikOnKontrol({ host: a.host, kok: a.kok, ad: a.ad }),
-        'Ön kontrol başlatılamadı.',
+        'Ön kontrol başlatılamadı.'
       );
       kayitlariYaz([k], false);
       toast.info(`${a.host}: ${a.kok}/${a.ad} için ön kontrol başlatıldı (salt okunur).`);
@@ -689,9 +761,11 @@ export default function EarTemizlikTab() {
     try {
       kayitlariYaz(
         [kayitAl(await serverHubApi.earTemizlikIptal(k.id), 'Plan iptal edilemedi.')],
-        false,
+        false
       );
-      if (teyitId === k.id) setTeyitId(null);
+      if (teyitId === k.id) {
+        setTeyitId(null);
+      }
     } catch (e) {
       const m = hataMetni(e);
       setEylemHata(`${k.host} ${k.kok}/${k.ad}: ${m}`);
@@ -705,47 +779,55 @@ export default function EarTemizlikTab() {
   const suzulmus = useMemo(() => adaySuz(adaylar, suzgec), [adaylar, suzgec]);
   const secilemez = useCallback(
     (a: EtAday) => secilemezNedeni(a, sonKayit.get(adayAnahtari(a))?.k),
-    [sonKayit],
+    [sonKayit]
   );
   const suzSecilebilir = useMemo(
     () => suzulmus.filter((a) => !secilemez(a)),
-    [suzulmus, secilemez],
+    [suzulmus, secilemez]
   );
   // Seçim yalnız ekranda görünen (süzülmüş) ve hâlâ seçilebilir satırlardan oluşur.
   const secim = useMemo(
     () => suzSecilebilir.filter((a) => secili.has(adayAnahtari(a))),
-    [suzSecilebilir, secili],
+    [suzSecilebilir, secili]
   );
   const hepsiSecili = suzSecilebilir.length > 0 && secim.length === suzSecilebilir.length;
   const secimYaz = (liste: { host: string; kok: string; ad: string }[], v: boolean) =>
     setSecili((s) => {
       const m = new Set(s);
       for (const a of liste) {
-        if (v) m.add(adayAnahtari(a));
-        else m.delete(adayAnahtari(a));
+        if (v) {
+          m.add(adayAnahtari(a));
+        } else {
+          m.delete(adayAnahtari(a));
+        }
       }
       return m;
     });
 
   const topluOnKontrol = async () => {
-    if (!secim.length || secim.length > TOPLU_UST_SINIR) return;
+    if (!secim.length || secim.length > TOPLU_UST_SINIR) {
+      return;
+    }
     setTopluMesgul(true);
     setEylemHata(null);
     setTopluSonuc(null);
     try {
       const r = await serverHubApi.earTemizlikTopluOnKontrol(secim);
-      if (!r || !Array.isArray(r.sonuclar))
+      if (!r || !Array.isArray(r.sonuclar)) {
         throw new Error((r && r.message) || 'Toplu ön kontrol başlatılamadı.');
+      }
       setTopluSonuc(r);
       const baslayan = r.sonuclar.flatMap((x) => (x.ok && x.id != null ? [x.id] : []));
       secimYaz(
         r.sonuclar.filter((x) => x.ok),
-        false,
+        false
       );
       if (baslayan.length) {
         toast.info(`${fmtNumber(baslayan.length)} EAR için ön kontrol başlatıldı (salt okunur).`);
         await kayitOku(baslayan);
-      } else toast.error(r.message || 'Hiçbir ön kontrol başlatılamadı.');
+      } else {
+        toast.error(r.message || 'Hiçbir ön kontrol başlatılamadı.');
+      }
     } catch (e) {
       const m = hataMetni(e);
       setEylemHata(`Toplu ön kontrol: ${m}`);
@@ -763,17 +845,25 @@ export default function EarTemizlikTab() {
     const okunan = await kayitOku(ids);
     const sonra = new Map(okunan.map((k) => [k.id, k]));
     const kaybeden = new Set(y.kaybedenler || []);
-    for (const k of okunan) if (y.topluId && k.topluId !== y.topluId) kaybeden.add(k.id);
+    for (const k of okunan) {
+      if (y.topluId && k.topluId !== y.topluId) {
+        kaybeden.add(k.id);
+      }
+    }
     const isaretli = okunan.filter((k) => !kaybeden.has(k.id));
     const sirada = isaretli.filter(siradaMi).length;
     const hatali = isaretli.filter((k) => HATALI.has(k.durum)).length;
     const basladi = isaretli.length - sirada - hatali;
     const okunamayan = ids.filter((id) => !sonra.has(id) && !kaybeden.has(id)).length;
     const parcalar = [`${fmtNumber(basladi)} başladı`, `${fmtNumber(sirada)} sırada`];
-    if (hatali) parcalar.push(`${fmtNumber(hatali)} başlatılamadı`);
-    if (okunamayan) parcalar.push(`${fmtNumber(okunamayan)} kaydın durumu okunamadı`);
+    if (hatali) {
+      parcalar.push(`${fmtNumber(hatali)} başlatılamadı`);
+    }
+    if (okunamayan) {
+      parcalar.push(`${fmtNumber(okunamayan)} kaydın durumu okunamadı`);
+    }
     toast.success(
-      `${fmtNumber(ids.length - kaybeden.size)} EAR için silme istendi: ${parcalar.join(', ')}.`,
+      `${fmtNumber(ids.length - kaybeden.size)} EAR için silme istendi: ${parcalar.join(', ')}.`
     );
     if (kaybeden.size) {
       const ad = (id: number) => {
@@ -782,7 +872,7 @@ export default function EarTemizlikTab() {
       };
       setEylemHata(
         `Toplu silme: ${fmtNumber(kaybeden.size)} kayıt işaretlenemedi (bu arada durumu değişti): ` +
-          `${[...kaybeden].map(ad).join(', ')}. Bu kayıtlar silinmeyecek; listeyi kontrol edin.`,
+          `${[...kaybeden].map(ad).join(', ')}. Bu kayıtlar silinmeyecek; listeyi kontrol edin.`
       );
     }
   };
@@ -792,10 +882,12 @@ export default function EarTemizlikTab() {
     setTopluIptal(null);
     toast.info(
       `${fmtNumber(iptal)} sıradaki silme iptal edildi` +
-        (suren ? `; ${fmtNumber(suren)} silme sürüyor (dokunulmadı).` : '.'),
+        (suren ? `; ${fmtNumber(suren)} silme sürüyor (dokunulmadı).` : '.')
     );
     const ids = [...izler.values()].filter((iz) => iz.k.topluId === grup).map((iz) => iz.k.id);
-    if (ids.length) void kayitOku(ids);
+    if (ids.length) {
+      void kayitOku(ids);
+    }
   };
   const kayitListesi = useMemo(
     () =>
@@ -803,11 +895,11 @@ export default function EarTemizlikTab() {
         .map((iz) => iz.k)
         .sort((x, y) => y.id - x.id)
         .slice(0, 50),
-    [izler],
+    [izler]
   );
   const engelOf = useCallback(
     (k: EtKayit) => adaylar.find((a) => adayAnahtari(a) === adayAnahtari(k))?.engel ?? null,
-    [adaylar],
+    [adaylar]
   );
   const teyitIzi = teyitId != null ? izler.get(teyitId) : undefined;
   const siradanCikarIzi = siradanCikarId != null ? izler.get(siradanCikarId) : undefined;
@@ -820,7 +912,7 @@ export default function EarTemizlikTab() {
         .filter((iz) => teyitBekliyor(iz.k))
         .map((iz) => iz.k.id)
         .sort((x, y) => x - y),
-    [izler],
+    [izler]
   );
   // Toplu teyitte taze taramada artık aday olmayan kayıt da hariç: sunucu hepsi-ya-hiç doğruladığı için tek
   // kayıt bütün partiyi reddettirir.
@@ -837,10 +929,15 @@ export default function EarTemizlikTab() {
     const m = new Map<string, { sirada: number; suren: number }>();
     for (const iz of izler.values()) {
       const t = iz.k.topluId;
-      if (!t) continue;
+      if (!t) {
+        continue;
+      }
       const g = m.get(t) || { sirada: 0, suren: 0 };
-      if (siradaMi(iz.k)) g.sirada += 1;
-      else if (iz.k.durum === 'SILINIYOR') g.suren += 1;
+      if (siradaMi(iz.k)) {
+        g.sirada += 1;
+      } else if (iz.k.durum === 'SILINIYOR') {
+        g.suren += 1;
+      }
       m.set(t, g);
     }
     return [...m.entries()]

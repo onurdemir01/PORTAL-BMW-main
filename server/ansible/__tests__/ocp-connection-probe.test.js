@@ -14,7 +14,9 @@ function fakeHttp({ statusCode = 200, body = '', destroyError = null } = {}) {
   req.end = () => {};
   req.destroy = () => {
     destroyed = true;
-    if (destroyError) req.emit('error', destroyError);
+    if (destroyError) {
+      req.emit('error', destroyError);
+    }
   };
   return {
     lib: {
@@ -26,9 +28,9 @@ function fakeHttp({ statusCode = 200, body = '', destroyError = null } = {}) {
           res.end(body);
         });
         return req;
-      },
+      }
     },
-    wasDestroyed: () => destroyed,
+    wasDestroyed: () => destroyed
   };
 }
 
@@ -38,19 +40,19 @@ test('OCP probe kucuk 2xx/401/403/500 sozlesmesini korur', async () => {
     [
       401,
       'unauthorized',
-      { ok: false, message: 'Erişilebilir ama kimlik doğrulama başarısız (HTTP 401).' },
+      { ok: false, message: 'Erişilebilir ama kimlik doğrulama başarısız (HTTP 401).' }
     ],
     [
       403,
       'forbidden',
-      { ok: false, message: 'Erişilebilir ama kimlik doğrulama başarısız (HTTP 403).' },
+      { ok: false, message: 'Erişilebilir ama kimlik doğrulama başarısız (HTTP 403).' }
     ],
-    [500, 'boom', { ok: false, message: 'HTTP 500: boom' }],
+    [500, 'boom', { ok: false, message: 'HTTP 500: boom' }]
   ]) {
     const fake = fakeHttp({ statusCode, body });
     const actual = await probe(
       { apiUrl: 'http://cluster.test', token: 't' },
-      { httpLib: fake.lib },
+      { httpLib: fake.lib }
     );
     assert.deepEqual(actual, expected);
   }
@@ -60,11 +62,11 @@ test('OCP probe buyuk govdeyi kapatir ve destroy error limit nedenini ezmez', as
   const fake = fakeHttp({
     statusCode: 500,
     body: Buffer.alloc(320 * 1024, 0x78),
-    destroyError: new Error('sentetik destroy error'),
+    destroyError: new Error('sentetik destroy error')
   });
   const result = await Promise.race([
     probe({ apiUrl: 'http://cluster.test' }, { httpLib: fake.lib }),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('probe askida kaldi')), 1000)),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('probe askida kaldi')), 1000))
   ]);
 
   assert.equal(result.ok, false);

@@ -35,13 +35,13 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
+  type ReactNode
 } from 'react';
 import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
   ArrowUpTrayIcon,
-  PencilSquareIcon,
+  PencilSquareIcon
 } from '@heroicons/react/24/outline';
 import {
   arkSpaApi,
@@ -51,7 +51,7 @@ import {
   type TakvimOnizleme,
   type TakvimPlanSatir,
   type TakvimSatir,
-  type TakvimYanit,
+  type TakvimYanit
 } from '@/api/arkSpaApi';
 import { AuthContext } from '@/contexts/AuthContext';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
@@ -73,7 +73,7 @@ import {
   takvimSirala,
   tarihGoster,
   type DcGrubu,
-  type SetIlerleme,
+  type SetIlerleme
 } from '@/components/intranetSpa';
 
 const SELECT = 'px-2 py-1.5 text-xs border rounded-lg max-w-full';
@@ -98,7 +98,7 @@ function hamIsle(rows: readonly TakvimSatir[], ham: readonly TakvimHamSatir[]): 
           gecisTarihi: h.gecisTarihi,
           surum: h.surum,
           guncelleyen: h.guncelleyen,
-          guncelleme: h.guncelleme,
+          guncelleme: h.guncelleme
         }
       : r;
   });
@@ -113,7 +113,7 @@ function TarihDuzenle({
   ilk,
   etiket,
   kaydet,
-  iptal,
+  iptal
 }: {
   ilk: string;
   etiket: string;
@@ -167,7 +167,7 @@ function SetDuzenle({
   dc,
   satirlar,
   kaydet,
-  iptal,
+  iptal
 }: {
   s: SetIlerleme;
   dc: string;
@@ -180,7 +180,7 @@ function SetDuzenle({
     dc: s.plan ? s.plan.dc : dc,
     eskiIp: s.plan?.eskiIp || '',
     yeniIp: s.plan?.yeniIp || '',
-    topla: false,
+    topla: false
   });
   const [onay, setOnay] = useState(false);
   const alan = (k: 'dc' | 'eskiIp' | 'yeniIp', etiket: string, yer: string) => (
@@ -201,8 +201,11 @@ function SetDuzenle({
   const tasinir = !s.plan || s.plan.gecisTarihi !== f.gecisTarihi || f.topla;
   const tasinacak = tasinir ? satirlar.filter((r) => r.gecisTarihi !== f.gecisTarihi).length : 0;
   const kaydetTikla = () => {
-    if (tasinacak && !onay) setOnay(true);
-    else kaydet(f);
+    if (tasinacak && !onay) {
+      setOnay(true);
+    } else {
+      kaydet(f);
+    }
   };
   return (
     <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -264,7 +267,7 @@ function SetIlerlemesi({
   duzenlenen,
   duzenle,
   rows,
-  kaydet,
+  kaydet
 }: {
   gruplar: DcGrubu[];
   secili: string;
@@ -323,7 +326,7 @@ function SetIlerlemesi({
                       className="border-t cursor-pointer"
                       style={{
                         borderColor: 'var(--border-subtle)',
-                        background: sec1 ? 'var(--accent-bg)' : undefined,
+                        background: sec1 ? 'var(--accent-bg)' : undefined
                       }}
                       onClick={() => sec(s.set)}
                     >
@@ -446,7 +449,7 @@ function CsvYukle<O extends OnizlemeTemel>({
   yukle,
   basari,
   ozet,
-  yuklendi,
+  yuklendi
 }: {
   etiket: string;
   girdiEtiketi: string;
@@ -455,7 +458,7 @@ function CsvYukle<O extends OnizlemeTemel>({
   kilitOf: (o: O) => string | null;
   yukle: (
     metin: string,
-    kilit: string | null,
+    kilit: string | null
   ) => Promise<{ ok: boolean; message?: string; code?: string; satir?: number }>;
   basari: (satir: number) => string;
   ozet: (o: O, dosya: string) => ReactNode;
@@ -471,7 +474,9 @@ function CsvYukle<O extends OnizlemeTemel>({
     setMesgul(true);
     try {
       const o = await onizle(m);
-      if (!o.ok) toast.error(o.message || 'Önizleme yapılamadı.');
+      if (!o.ok) {
+        toast.error(o.message || 'Önizleme yapılamadı.');
+      }
       setOniz(o.ok ? o : null);
     } catch {
       toast.error('Önizleme yapılamadı (ağ hatası).');
@@ -480,7 +485,9 @@ function CsvYukle<O extends OnizlemeTemel>({
     }
   };
   const sec = async (f: File | undefined) => {
-    if (!f) return;
+    if (!f) {
+      return;
+    }
     const buyuk = 'Dosya çok büyük (en çok 600.000 karakter).';
     if (f.size > DOSYA_SINIR) {
       toast.error(buyuk);
@@ -499,10 +506,14 @@ function CsvYukle<O extends OnizlemeTemel>({
     setMetin(null);
     setOniz(null);
     setDosya('');
-    if (girdi.current) girdi.current.value = '';
+    if (girdi.current) {
+      girdi.current.value = '';
+    }
   };
   const onayla = async () => {
-    if (metin == null || !oniz?.gecerli) return;
+    if (metin == null || !oniz?.gecerli) {
+      return;
+    }
     setMesgul(true);
     try {
       const r = await yukle(metin, kilitOf(oniz));
@@ -514,7 +525,9 @@ function CsvYukle<O extends OnizlemeTemel>({
       }
       toast.error(r.message || 'Yüklenemedi.');
       // ÇAKIŞMA: başka biri değiştirdi; önizleme tazelenir, kullanıcı yeniden onaylar.
-      if (r.code === 'takvim_cakisma') await onizleCalistir(metin);
+      if (r.code === 'takvim_cakisma') {
+        await onizleCalistir(metin);
+      }
     } catch {
       toast.error('Yüklenemedi (ağ hatası).');
     } finally {
@@ -667,11 +680,11 @@ export default function IntranetSpaGecisler() {
   const gruplar = useMemo(() => setIlerlemesi(rows, plan, bugun), [rows, plan, bugun]);
   const setAdlari = useMemo(
     () => gruplar.flatMap((g) => g.setler).sort((a, b) => a.setSira - b.setSira),
-    [gruplar],
+    [gruplar]
   );
   const ekipler = useMemo(
     () => [...new Set(rows.map((r) => r.ekip).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-    [rows],
+    [rows]
   );
   const satirlar = useMemo(() => suzTakvim(rows, { set, ekip, q }), [rows, set, ekip, q]);
 
@@ -686,7 +699,7 @@ export default function IntranetSpaGecisler() {
         namespace: r.namespace,
         uygulama: r.uygulama,
         tarih,
-        beklenenSurum: r.surum,
+        beklenenSurum: r.surum
       });
       if (c.ok) {
         satirlariIsle(c.rows || []);
@@ -695,7 +708,9 @@ export default function IntranetSpaGecisler() {
       }
       toast.error(c.message || 'Geçiş tarihi güncellenemedi.');
       // ÇAKIŞMA: ekrandaki sürüm eskidi; liste tazelenir ki yeniden denenen değer güncel olsun.
-      if (c.code === 'takvim_cakisma') await yukle(false);
+      if (c.code === 'takvim_cakisma') {
+        await yukle(false);
+      }
     } catch {
       toast.error('Geçiş tarihi güncellenemedi (ağ hatası).');
     }
@@ -703,7 +718,11 @@ export default function IntranetSpaGecisler() {
 
   const setKaydet = async (s: SetIlerleme, f: SetForm) => {
     const beklenen: Record<string, number> = {};
-    for (const r of rows) if (r.set === s.set) beklenen[setIciAnahtar(r)] = r.surum;
+    for (const r of rows) {
+      if (r.set === s.set) {
+        beklenen[setIciAnahtar(r)] = r.surum;
+      }
+    }
     try {
       const c = await arkSpaApi.takvimSet({
         set: s.set,
@@ -713,7 +732,7 @@ export default function IntranetSpaGecisler() {
         yeniIp: f.yeniIp.trim(),
         beklenenSurum: s.plan?.surum ?? 0,
         beklenen,
-        topla: f.topla,
+        topla: f.topla
       });
       if (c.ok) {
         const p = c.plan;
@@ -722,16 +741,18 @@ export default function IntranetSpaGecisler() {
             ? {
                 ...d,
                 plan: p ? planIsle(d.plan || [], p) : d.plan,
-                rows: hamIsle(d.rows || [], c.rows || []),
+                rows: hamIsle(d.rows || [], c.rows || [])
               }
-            : d,
+            : d
         );
         setDuzenlenenSet(null);
         toast.success(
-          `${s.set} planı güncellendi${c.tasinan ? ` (${c.tasinan} uygulamanın tarihi değişti)` : ''}.`,
+          `${s.set} planı güncellendi${c.tasinan ? ` (${c.tasinan} uygulamanın tarihi değişti)` : ''}.`
         );
         // Aynı uygulama aynı DC'de başka sette de: yazım gitti, uyarı söylenir (engellemez).
-        for (const u of c.uyarilar || []) toast.warning(u);
+        for (const u of c.uyarilar || []) {
+          toast.warning(u);
+        }
         return;
       }
       toast.error(c.message || 'Set planı güncellenemedi.');
@@ -745,7 +766,9 @@ export default function IntranetSpaGecisler() {
   };
 
   const aciklamaYaz = async (r: TakvimSatir, note: string) => {
-    if (note === (r.canliNot ?? '')) return;
+    if (note === (r.canliNot ?? '')) {
+      return;
+    }
     try {
       // Uygulama beyanı (inUse) DEĞİŞMEDEN, canlı raporun ns / app yazımıyla gider: açıklama SPA
       // Raporu ile aynı uygulama notudur (uygulamanın her DC satırında aynı not).
@@ -753,7 +776,7 @@ export default function IntranetSpaGecisler() {
         namespace: r.canliNamespace ?? r.namespace,
         application: r.canliUygulama ?? r.uygulama,
         inUse: r.inUse,
-        note,
+        note
       });
       if (!c.ok) {
         toast.error(c.message || 'Açıklama kaydedilemedi.');
@@ -771,12 +794,12 @@ export default function IntranetSpaGecisler() {
                       canliNot: note,
                       // Not boşsa sunucu da listedeki açıklamayı gösterir.
                       aciklama: note || x.listeAciklama,
-                      kaynak: { ...x.kaynak, aciklama: note ? 'canli' : 'liste' },
+                      kaynak: { ...x.kaynak, aciklama: note ? 'canli' : 'liste' }
                     }
-                  : x,
-              ),
+                  : x
+              )
             }
-          : d,
+          : d
       );
     } catch {
       toast.error('Açıklama kaydedilemedi (ağ hatası).');

@@ -31,7 +31,7 @@ const HOST = {
   fileCount: 10,
   certCount: 1,
   certMinDays: 90,
-  dumpTooLarge: null,
+  dumpTooLarge: null
 } as unknown as NcHost;
 
 describe('Nginx Hub salt okunur erisim', () => {
@@ -51,7 +51,7 @@ describe('Nginx Hub salt okunur erisim', () => {
         onRefreshHosts={vi.fn()}
         onOpen={vi.fn()}
         onReload={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText(/Seçilileri yenile/)).toBeTruthy();
   });
@@ -61,8 +61,8 @@ describe('Nginx Hub salt okunur erisim', () => {
     expect(s).toContain('onRefreshHosts={isAdmin ? refreshHosts : undefined}');
     expect(s).toMatch(
       esnek(
-        /\{isAdmin && \(?\s*<div className="flex items-center gap-1\.5 flex-wrap">\s*<button disabled=\{busy \|\| checked\.size === 0\} onClick=\{\(\) => refresh\(/,
-      ),
+        /\{isAdmin && \(?\s*<div className="flex items-center gap-1\.5 flex-wrap">\s*<button disabled=\{busy \|\| checked\.size === 0\} onClick=\{\(\) => refresh\(/
+      )
     );
   });
 });

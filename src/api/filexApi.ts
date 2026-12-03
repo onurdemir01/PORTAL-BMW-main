@@ -73,9 +73,9 @@ export const filexApi = {
     fetch(`${BASE}/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ application, hosts }),
+      body: JSON.stringify({ application, hosts })
     }).then(safeJson),
 
   jobStatus: (serverId: number, jobId: number): Promise<FilexJobStatus> =>
-    fetch(`${BASE}/job-status/${serverId}/${jobId}`).then(safeJson),
+    fetch(`${BASE}/job-status/${serverId}/${jobId}`).then(safeJson)
 };

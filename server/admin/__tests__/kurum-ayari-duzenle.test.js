@@ -52,10 +52,10 @@ function sahte(yol, exp) {
 const denetim = [];
 sahte(require.resolve('../../auth/index.cjs'), {
   requireAdmin: (req, res, next) =>
-    req.session?.user?.role === 'Admin' ? next() : res.status(403).json({ ok: false }),
+    req.session?.user?.role === 'Admin' ? next() : res.status(403).json({ ok: false })
 });
 sahte(require.resolve('../../audit/index.cjs'), {
-  auditPortal: (_req, action, opts) => denetim.push({ action, ...opts }),
+  auditPortal: (_req, action, opts) => denetim.push({ action, ...opts })
 });
 
 const D = require('../kurum-ayari-duzenle.cjs');
@@ -67,7 +67,7 @@ const ORNEK = {
   surum: 1,
   nginx: { intranetSunuculari: ['ORNGXD50', 'ORNGXT50'], exposeHedefi: 'ORNGXT07' },
   ocp: { platformKumeleri: { ark: ['orocptest1'] } },
-  smart: { domain: 'KURUM' },
+  smart: { domain: 'KURUM' }
 };
 const metin = (v) => JSON.stringify(v, null, 2) + '\n';
 
@@ -89,8 +89,11 @@ beforeEach(() => {
 afterEach(() => {
   mock.restoreAll();
   fs.rmSync(dizin, { recursive: true, force: true });
-  if (eskiEnv === undefined) delete process.env.KURUM_AYAR_DOSYASI;
-  else process.env.KURUM_AYAR_DOSYASI = eskiEnv;
+  if (eskiEnv === undefined) {
+    delete process.env.KURUM_AYAR_DOSYASI;
+  } else {
+    process.env.KURUM_AYAR_DOSYASI = eskiEnv;
+  }
 });
 
 async function istek(method, yol, govde, rol = 'Admin', username = 'admin1') {
@@ -107,7 +110,7 @@ async function istek(method, yol, govde, rol = 'Admin', username = 'admin1') {
     const r = await fetch(`http://127.0.0.1:${srv.address().port}/api/admin/kurum-ayari${yol}`, {
       method,
       headers: { 'content-type': 'application/json' },
-      body: govde ? JSON.stringify(govde) : undefined,
+      body: govde ? JSON.stringify(govde) : undefined
     });
     return { status: r.status, body: await r.json() };
   } finally {
@@ -166,7 +169,9 @@ test('KA2 GET: sha, boyut, bolumler; yanit dizini tasimaz', async () => {
 
 test('KA3 PUT: atomik yazma sonrasi okuyucu yeniyi gorur, eski hal yedekte, denetimde yollar', async () => {
   const eski = fs.readFileSync(dosya, 'utf8');
-  if (process.platform !== 'win32') fs.chmodSync(dosya, 0o640);
+  if (process.platform !== 'win32') {
+    fs.chmodSync(dosya, 0o640);
+  }
   const yeni = structuredClone(ORNEK);
   yeni.nginx.intranetSunuculari.push('ORNGXP50');
   yeni.smart.domain = 'GIZLI-DEGER';
@@ -185,14 +190,16 @@ test('KA3 PUT: atomik yazma sonrasi okuyucu yeniyi gorur, eski hal yedekte, dene
   assert.deepEqual(
     fs.readdirSync(dizin).filter((a) => a.endsWith('.tmp')),
     [],
-    'gecici dosya kaldi',
+    'gecici dosya kaldi'
   );
-  if (process.platform !== 'win32') assert.equal(fs.statSync(dosya).mode & 0o777, 0o640);
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(dosya).mode & 0o777, 0o640);
+  }
 
   assert.deepEqual(r.body.yollar, {
     eklenen: ['opsx'],
     silinen: [],
-    degisen: ['nginx.intranetSunuculari', 'smart.domain'],
+    degisen: ['nginx.intranetSunuculari', 'smart.domain']
   });
   assert.equal(denetim.length, 1);
   assert.equal(denetim[0].action, 'kurum_ayari_update');
@@ -270,7 +277,7 @@ test('KA8 sunucu adi: yeni ihlal 400 (deger yok); onceden olan ihlal kilitlemez'
   assert.deepEqual(r.body.ihlaller, [
     { yol: 'nginx.intranetSunuculari[2]', neden: 'gecersiz-ad' },
     { yol: 'nginx.gocGruplari.glomo.eski', neden: 'liste-degil' },
-    { yol: 'nginx.exposeHedefi', neden: 'gecersiz-ad' },
+    { yol: 'nginx.exposeHedefi', neden: 'gecersiz-ad' }
   ]);
   assert.ok(!JSON.stringify(r.body).includes('KOTU'), 'deger yanita yazildi');
 
@@ -322,7 +329,7 @@ test('KA10 yol gecisi: kaliba uymayan yedek adi reddedilir', async () => {
     '..%2F..%2Fkurum-ayari.json',
     'disarida.json',
     '20261127T101112345Z.json%00',
-    '20261127T101112345Z.json%2F..%2F..%2Fdisarida.json',
+    '20261127T101112345Z.json%2F..%2F..%2Fdisarida.json'
   ]) {
     const r = await istek('GET', `/yedekler/${ad}`);
     assert.ok([400, 404].includes(r.status), `${ad} -> ${r.status}`);
@@ -338,7 +345,7 @@ test('KA11 admin degil 403', async () => {
     ['GET', ''],
     ['GET', '/yedekler'],
     ['GET', '/yedekler/20261127T101112345Z.json'],
-    ['PUT', '', { icerik: '{}', oncekiSha: sha(fs.readFileSync(dosya)) }],
+    ['PUT', '', { icerik: '{}', oncekiSha: sha(fs.readFileSync(dosya)) }]
   ]) {
     const r = await istek(m, y, g, 'User');
     assert.equal(r.status, 403, `${m} ${y}`);
@@ -349,8 +356,9 @@ test('KA11 admin degil 403', async () => {
 test('KA12 yazma izni yok: 424 (asil 500) yazma-izni, dosya ve dizin izni, dosya degismez', async () => {
   const gercek = fs.openSync;
   mock.method(fs, 'openSync', (p, ...r) => {
-    if (String(p).startsWith(dizin) && r[0] === 'wx')
+    if (String(p).startsWith(dizin) && r[0] === 'wx') {
       throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+    }
     return gercek(p, ...r);
   });
   const r = await kaydet(metin({ ...ORNEK, surum: 3 }));
@@ -378,7 +386,7 @@ test('KA12b atomik yazma rename asamasinda duserse ozgun dosya ve gecici dosya t
   assert.equal(fs.readFileSync(dosya, 'utf8'), metin(ORNEK));
   assert.deepEqual(
     fs.readdirSync(dizin).filter((a) => a.endsWith('.tmp')),
-    [],
+    []
   );
   // Yazma dustu: alinan yedek ayni icerigin kopyasiydi, silindi (kotayi yemez).
   assert.deepEqual(yedekJsonlari(), []);
@@ -401,7 +409,9 @@ test('KA13 geri yukleme ayni kayit yolundan gecer', async () => {
 
 test('KA14 yazma siniri 429', async () => {
   let son;
-  for (let i = 0; i < 11; i++) son = await kaydet(metin({ ...ORNEK, surum: 100 + i }));
+  for (let i = 0; i < 11; i++) {
+    son = await kaydet(metin({ ...ORNEK, surum: 100 + i }));
+  }
   assert.equal(son.status, 429);
 });
 
@@ -420,16 +430,25 @@ test('KA16 SUNUCU_ALANLARI kodun sunucu adi olarak okudugu her anahtari kapsar',
   const kendiKurali = [];
   (function gez(d) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '__tests__') continue;
+      if (e.name === 'node_modules' || e.name === '__tests__') {
+        continue;
+      }
       const p = path.join(d, e.name);
-      if (e.isDirectory()) gez(p);
-      else if (e.name.endsWith('.cjs')) {
+      if (e.isDirectory()) {
+        gez(p);
+      } else if (e.name.endsWith('.cjs')) {
         const s = fs.readFileSync(p, 'utf8');
-        for (const m of s.matchAll(/sunucu(?:Listesi|Haritasi|Adi)\(\s*(['`])([^'`]+)\1/g))
+        for (const m of s.matchAll(/sunucu(?:Listesi|Haritasi|Adi)\(\s*(['`])([^'`]+)\1/g)) {
           anahtarlar.add(m[2].replaceAll(/\$\{[^}]+\}/g, '*'));
-        if (/\bSUNUCU\.test\(/.test(s))
-          for (const m of s.matchAll(/\bbolum\(\s*'([^']+)'/g)) suzenBolumler.add(m[1]);
-        if (/\bconst SUNUCU\s*=\s*\//.test(s)) kendiKurali.push(path.relative(SERVER, p));
+        }
+        if (/\bSUNUCU\.test\(/.test(s)) {
+          for (const m of s.matchAll(/\bbolum\(\s*'([^']+)'/g)) {
+            suzenBolumler.add(m[1]);
+          }
+        }
+        if (/\bconst SUNUCU\s*=\s*\//.test(s)) {
+          kendiKurali.push(path.relative(SERVER, p));
+        }
       }
     }
   })(SERVER);
@@ -439,7 +458,7 @@ test('KA16 SUNUCU_ALANLARI kodun sunucu adi olarak okudugu her anahtari kapsar',
   assert.deepEqual(
     [...anahtarlar].filter((k) => !bilinen.has(k)).sort(),
     [],
-    'Bu anahtarlar sunucu adi olarak okunuyor ama kayit denetiminde yok (shared/kurumAyari.cjs)',
+    'Bu anahtarlar sunucu adi olarak okunuyor ama kayit denetiminde yok (shared/kurumAyari.cjs)'
   );
   // bolum('x') ile okuyup SUNUCU kuraliyla suzen modul (rvp-ayari.cjs): x altinda bir alan listede olmali.
   assert.ok(suzenBolumler.size >= 1, 'SUNUCU ile suzen bolum okuyucusu bulunamadi (desen bozuldu)');
@@ -448,7 +467,7 @@ test('KA16 SUNUCU_ALANLARI kodun sunucu adi olarak okudugu her anahtari kapsar',
       .filter((b) => ![...bilinen].some((y) => y === b || y.startsWith(`${b}.`)))
       .sort(),
     [],
-    'Bu bolumler SUNUCU kuraliyla suzuluyor ama kayit denetiminde alanlari yok',
+    'Bu bolumler SUNUCU kuraliyla suzuluyor ama kayit denetiminde alanlari yok'
   );
   // Sunucu adi kurali tek yerde: modul kendi SUNUCU regex'ini tanimlarsa kayit denetimiyle ayrisir.
   assert.deepEqual(kendiKurali.sort(), [], 'SUNUCU regex shared/kurumAyari.cjs disinda tanimli');
@@ -456,7 +475,9 @@ test('KA16 SUNUCU_ALANLARI kodun sunucu adi olarak okudugu her anahtari kapsar',
 
 test('KA17 derinlik siniri 400; yazmadan sonra dusen hata 424 + denetim fail (yollarla)', async () => {
   let derin = '1';
-  for (let i = 0; i < 100; i++) derin = `{"a":${derin}}`;
+  for (let i = 0; i < 100; i++) {
+    derin = `{"a":${derin}}`;
+  }
   const d = await kaydet(`{"x":${derin}}`);
   assert.equal(d.status, 400);
   assert.equal(d.body.code, 'derinlik');
@@ -472,8 +493,9 @@ test('KA17 derinlik siniri 400; yazmadan sonra dusen hata 424 + denetim fail (yo
     yazildi = true;
   });
   mock.method(fs, 'readFileSync', (p, ...r) => {
-    if (yazildi && !r.length && path.resolve(String(p)) === dosya)
+    if (yazildi && !r.length && path.resolve(String(p)) === dosya) {
       throw Object.assign(new Error('io'), { code: 'EIO' });
+    }
     return gercekOku(p, ...r);
   });
   const yeni = { ...ORNEK, surum: 9 };
@@ -503,8 +525,9 @@ test('KA18 geri yukleme etiketi icerige bagli', async () => {
 test('KA19 salt okunur dosya yazilmaz; yedek kalmaz', async () => {
   const gercek = fs.accessSync;
   mock.method(fs, 'accessSync', (p, mod) => {
-    if (path.resolve(String(p)) === dosya && mod === fs.constants.W_OK)
+    if (path.resolve(String(p)) === dosya && mod === fs.constants.W_OK) {
       throw Object.assign(new Error('ro'), { code: 'EACCES' });
+    }
     return gercek(p, mod);
   });
   const g = await istek('GET', '');
@@ -544,11 +567,12 @@ test('KA20 yedek dizini dosya ise reddedilir; gevsek izin daraltilir', async () 
 
 test('KA21 budama az once alinan yedegi silmez; ayni ms eki sayisal siralanir', async () => {
   fs.mkdirSync(yedekDizini());
-  for (let i = 0; i < D.MAKS_YEDEK; i++)
+  for (let i = 0; i < D.MAKS_YEDEK; i++) {
     fs.writeFileSync(
       path.join(yedekDizini(), `2099${String(i + 1).padStart(4, '0')}T000000000Z.json`),
-      '{}',
+      '{}'
     );
+  }
   const r = await kaydet(metin({ ...ORNEK, surum: 10 }));
   assert.equal(r.status, 200);
   assert.ok(yedekler().includes(r.body.yedek), 'az once alinan yedek budandi');
@@ -558,12 +582,13 @@ test('KA21 budama az once alinan yedegi silmez; ayni ms eki sayisal siralanir', 
   fs.rmSync(yedekDizini(), { recursive: true });
   fs.mkdirSync(yedekDizini());
   const kok = '20261127T101112345Z';
-  for (const ek of ['', '-1', '-2', '-10'])
+  for (const ek of ['', '-1', '-2', '-10']) {
     fs.writeFileSync(path.join(yedekDizini(), `${kok}${ek}.json`), '{}');
+  }
   const l = await istek('GET', '/yedekler');
   assert.deepEqual(
     l.body.yedekler.map((y) => y.ad),
-    [`${kok}-10.json`, `${kok}-2.json`, `${kok}-1.json`, `${kok}.json`],
+    [`${kok}-10.json`, `${kok}-2.json`, `${kok}-1.json`, `${kok}.json`]
   );
 });
 
@@ -571,8 +596,9 @@ test('KA22 okuyucu onbellegi ayni boyut + zaman damgasi + inode ile de yenilenir
   const gercekStat = fs.statSync;
   mock.method(fs, 'statSync', (p, ...r) => {
     const st = gercekStat(p, ...r);
-    if (st && path.resolve(String(p)) === dosya)
+    if (st && path.resolve(String(p)) === dosya) {
       Object.assign(st, { mtimeMs: 1, ctimeMs: 1, ino: 1 });
+    }
     return st;
   });
   assert.equal(kurumAyari().veri.surum, 1);
@@ -599,7 +625,9 @@ test('KA23 repo calisma agacindaki dosya yazilmaz', async () => {
   }
   // Gercek repo: izlenen ornek dosya. Yalniz okunur; PUT kilitten ONCE reddedilir (yanlis sha ile).
   const ornek = path.join(__dirname, '..', '..', '..', 'deploy', 'kurum-ayari.ornek.json');
-  if (!fs.existsSync(path.join(__dirname, '..', '..', '..', '.git'))) return;
+  if (!fs.existsSync(path.join(__dirname, '..', '..', '..', '.git'))) {
+    return;
+  }
   const once = sha(fs.readFileSync(ornek));
   process.env.KURUM_AYAR_DOSYASI = ornek;
   const g = await istek('GET', '');
@@ -613,7 +641,9 @@ test('KA23 repo calisma agacindaki dosya yazilmaz', async () => {
 test('KA24 denetimde kirpilan yol kategorisi (+N) ile', async () => {
   const yeni = structuredClone(ORNEK);
   yeni.cok = {};
-  for (let i = 0; i < 45; i++) yeni[`k${String(i).padStart(2, '0')}`] = i;
+  for (let i = 0; i < 45; i++) {
+    yeni[`k${String(i).padStart(2, '0')}`] = i;
+  }
   const r = await kaydet(metin(yeni));
   assert.equal(r.status, 200);
   assert.equal(r.body.yollar.eklenen.length, 46);
@@ -639,7 +669,9 @@ test('KA25 bolum bosaltma / null / sunucu alani silme 428; onay yalniz true', as
 });
 
 test('KA26 POSIX: 0666 dosyada umask a ragmen mod korunur', async () => {
-  if (process.platform === 'win32') return;
+  if (process.platform === 'win32') {
+    return;
+  }
   fs.chmodSync(dosya, 0o666);
   const eskiMask = process.umask(0o022);
   try {
@@ -653,7 +685,9 @@ test('KA26 POSIX: 0666 dosyada umask a ragmen mod korunur', async () => {
 test('KA27 disk dolu adlandirilir, denetime fail, yetim yedek kalmaz', async () => {
   const gercek = fs.writeFileSync;
   mock.method(fs, 'writeFileSync', (hedef, ...r) => {
-    if (typeof hedef === 'number') throw Object.assign(new Error('dolu'), { code: 'ENOSPC' });
+    if (typeof hedef === 'number') {
+      throw Object.assign(new Error('dolu'), { code: 'ENOSPC' });
+    }
     return gercek(hedef, ...r);
   });
   const r = await kaydet(metin({ ...ORNEK, surum: 12 }));
@@ -667,12 +701,13 @@ test('KA27 disk dolu adlandirilir, denetime fail, yetim yedek kalmaz', async () 
 });
 
 test('KA28 yazma siniri kullanici basina', async () => {
-  for (let i = 0; i < 10; i++)
+  for (let i = 0; i < 10; i++) {
     assert.equal(
       (await istek('PUT', '', { icerik: '{}', oncekiSha: 'f'.repeat(64) }, 'Admin', 'admin1'))
         .status,
-      409,
+      409
     );
+  }
   const a = await istek('PUT', '', { icerik: '{}', oncekiSha: 'f'.repeat(64) }, 'Admin', 'admin1');
   assert.equal(a.status, 429);
   const b = await istek('PUT', '', { icerik: '{}', oncekiSha: 'f'.repeat(64) }, 'Admin', 'admin2');

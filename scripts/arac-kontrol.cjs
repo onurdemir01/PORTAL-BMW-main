@@ -21,7 +21,7 @@ if (require.main === module) {
     console.error(
       `[arac-kontrol] gelistirme araclari kurulu degil (${eksik.join(', ')}).\n` +
         '  Kurulum: npm run kur\n' +
-        '  Neden: kok manifest yalniz calisma zamani paketlerini tasir; tam agac gelistirme/ altindadir.',
+        '  Neden: kok manifest yalniz calisma zamani paketlerini tasir; tam agac gelistirme/ altindadir.'
     );
     process.exit(1);
   }

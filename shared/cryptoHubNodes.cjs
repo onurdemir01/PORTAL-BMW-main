@@ -23,7 +23,7 @@ const kacis = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  */
 function uisDeseni(release) {
   return new RegExp(
-    `^${kacis(release)}-harmonize-uis-(${UIS_BILESENLER.join('|')})-([a-z0-9][a-z0-9-]*[a-z0-9])$`,
+    `^${kacis(release)}-harmonize-uis-(${UIS_BILESENLER.join('|')})-([a-z0-9][a-z0-9-]*[a-z0-9])$`
   );
 }
 
@@ -78,7 +78,7 @@ const NODE_KAYNAKLARI = Object.freeze([
   'alanRef',
   'envFrom',
   'belirsiz',
-  'yok',
+  'yok'
 ]);
 const REFERANS_KAYNAKLARI = Object.freeze(['secretRef', 'configMapRef', 'alanRef', 'envFrom']);
 // ASLA degismeyen komsu degiskenler (kullanici 2026-11-02: "hep sabit kalacak"). Betikteki
@@ -112,7 +112,7 @@ const OCO_ACIK_BEKLEME_DK = ONAY_DK;
 function ocoSonBaslamaMs({ basMs, sonMs, talepMs }) {
   return Math.min(
     sonMs - OCO_SON_PAY_DK * 60000,
-    Math.max(basMs, talepMs) + OCO_ACIK_BEKLEME_DK * 60000,
+    Math.max(basMs, talepMs) + OCO_ACIK_BEKLEME_DK * 60000
   );
 }
 
@@ -128,12 +128,22 @@ function ocoPencereKarari({ basMs, sonMs, simdiMs, smartKapali }) {
     return { kod: 'gecersiz', sonBaslamaMs };
   }
   const kod = (() => {
-    if (simdiMs > sonMs) return 'gecti';
-    if (sonMs - OCO_SON_PAY_DK * 60000 <= basMs) return 'kisa';
-    if (simdiMs > sonBaslamaMs) return 'son_pay';
-    if (basMs - simdiMs > OCO_UFUK_GUN * 86400000) return 'ufuk';
+    if (simdiMs > sonMs) {
+      return 'gecti';
+    }
+    if (sonMs - OCO_SON_PAY_DK * 60000 <= basMs) {
+      return 'kisa';
+    }
+    if (simdiMs > sonBaslamaMs) {
+      return 'son_pay';
+    }
+    if (basMs - simdiMs > OCO_UFUK_GUN * 86400000) {
+      return 'ufuk';
+    }
     if (simdiMs < basMs) {
-      if (smartKapali) return 'bekle_kapali';
+      if (smartKapali) {
+        return 'bekle_kapali';
+      }
       return 'bekle';
     }
     return 'acik';
@@ -154,7 +164,7 @@ const DESEN = Object.freeze({
   yasak: String.raw`[;\x60]|\$\(`,
   url: String.raw`^(https?|wss?)://[^\x20\x22\x24\x27\x3b\x3c\x3e\x5c\x60]+$`,
   hostport: String.raw`^[A-Za-z0-9.-]+:[0-9]{1,5}$`,
-  sir: String.raw`^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$`,
+  sir: String.raw`^[\x21-\x7e](?:[\x20-\x7e]*[\x21-\x7e])?$`
 });
 const BICIMLER = Object.freeze(['url', 'hostport', 'sir']);
 // Bayraksiz: `$` yalniz metnin sonunda eslesir (Python'da bu yuzden fullmatch).
@@ -163,7 +173,7 @@ const DESEN_RE = Object.freeze({
   yasak: new RegExp(DESEN.yasak),
   url: new RegExp(DESEN.url),
   hostport: new RegExp(DESEN.hostport),
-  sir: new RegExp(DESEN.sir),
+  sir: new RegExp(DESEN.sir)
 });
 
 /**
@@ -175,15 +185,31 @@ const DESEN_RE = Object.freeze({
  * @returns {string|null}
  */
 function degerDogrula(deger, bicim) {
-  if (!BICIMLER.includes(bicim)) return 'bicim';
-  if (typeof deger !== 'string') return 'tip';
-  if (deger === '') return null;
-  if (!DESEN_RE.ascii.test(deger)) return 'karakter';
-  if (deger.length > DEGER_EN_COK) return 'uzun';
-  if (DESEN_RE.yasak.test(deger)) return 'yasak';
-  if (bicim === 'url') return DESEN_RE.url.test(deger) ? null : 'url';
+  if (!BICIMLER.includes(bicim)) {
+    return 'bicim';
+  }
+  if (typeof deger !== 'string') {
+    return 'tip';
+  }
+  if (deger === '') {
+    return null;
+  }
+  if (!DESEN_RE.ascii.test(deger)) {
+    return 'karakter';
+  }
+  if (deger.length > DEGER_EN_COK) {
+    return 'uzun';
+  }
+  if (DESEN_RE.yasak.test(deger)) {
+    return 'yasak';
+  }
+  if (bicim === 'url') {
+    return DESEN_RE.url.test(deger) ? null : 'url';
+  }
   if (bicim === 'hostport') {
-    if (!DESEN_RE.hostport.test(deger)) return 'hostport';
+    if (!DESEN_RE.hostport.test(deger)) {
+      return 'hostport';
+    }
     const port = Number(deger.slice(deger.lastIndexOf(':') + 1));
     return port >= 1 && port <= 65535 ? null : 'hostport';
   }
@@ -202,12 +228,22 @@ const YETKI6_RE = /^\[[0-9A-Fa-f:.]+\](:[0-9]{1,5})?$/;
  * @returns {string}
  */
 function maskele(deger, bicim) {
-  if (deger == null) return '-';
-  if (deger === '') return BOS_MASKE;
-  if (bicim === 'sir') return '****';
-  if (bicim === 'hostport') return DESEN_RE.hostport.test(deger) ? deger.slice(0, 200) : '****';
+  if (deger == null) {
+    return '-';
+  }
+  if (deger === '') {
+    return BOS_MASKE;
+  }
+  if (bicim === 'sir') {
+    return '****';
+  }
+  if (bicim === 'hostport') {
+    return DESEN_RE.hostport.test(deger) ? deger.slice(0, 200) : '****';
+  }
   const m = URL_PARCA_RE.exec(deger);
-  if (!m) return '****';
+  if (!m) {
+    return '****';
+  }
   const sema = m[1];
   let yetki = m[2];
   const kalan = m[3];
@@ -216,15 +252,21 @@ function maskele(deger, bicim) {
     yetki = yetki.slice(yetki.lastIndexOf('@') + 1);
     gizli = true;
   }
-  if (!YETKI_RE.test(yetki) && !YETKI6_RE.test(yetki)) return '****';
-  if (kalan !== '' && kalan !== '/') gizli = true;
+  if (!YETKI_RE.test(yetki) && !YETKI6_RE.test(yetki)) {
+    return '****';
+  }
+  if (kalan !== '' && kalan !== '/') {
+    gizli = true;
+  }
   return `${sema.toLowerCase()}://${yetki}${gizli ? '/****' : ''}`.slice(0, 200);
 }
 
 /** Talep numarasi metni (sunucu ve ekran AYNI): Smart numarasi varsa o, yoksa Portal kaydi. */
 function talepNoMetni(externalTicketId, talepId) {
   const dis = String(externalTicketId == null ? '' : externalTicketId).trim();
-  if (dis) return `Smart #${dis}`;
+  if (dis) {
+    return `Smart #${dis}`;
+  }
   return talepId != null && talepId !== '' ? `Portal #${talepId}` : 'Portal #?';
 }
 
@@ -261,5 +303,5 @@ module.exports = {
   DESEN,
   BICIMLER,
   degerDogrula,
-  maskele,
+  maskele
 };

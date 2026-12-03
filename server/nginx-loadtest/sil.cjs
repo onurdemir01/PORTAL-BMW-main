@@ -91,48 +91,51 @@ function engeller(ids, rows) {
       continue;
     }
     const ad = `${islemAdi(r.islem)} #${id}`;
-    if (!ISLEMLER.includes(r.islem))
+    if (!ISLEMLER.includes(r.islem)) {
       out.push({ id, kod: 'islem_desteklenmiyor', metin: `${ad}: bu kayıt türü silinemez.` });
-    else if (AKTIF.includes(r.durum))
+    } else if (AKTIF.includes(r.durum)) {
       out.push({
         id,
         kod: 'kosu_suruyor',
-        metin: `${ad} sürüyor (${r.durum}); bitmeden silinemez. Gerekirse önce Durdur’u kullanın.`,
+        metin: `${ad} sürüyor (${r.durum}); bitmeden silinemez. Gerekirse önce Durdur’u kullanın.`
       });
-    else if (Number(r.kilitli) === 1 || r.kilitli === true)
+    } else if (Number(r.kilitli) === 1 || r.kilitli === true) {
       out.push({
         id,
         kod: 'kosu_kilitli',
-        metin: `${ad}: kilitleri henüz bırakılmadı (uzaktaki yük sürüyor olabilir); kilit bırakılınca silinebilir.`,
+        metin: `${ad}: kilitleri henüz bırakılmadı (uzaktaki yük sürüyor olabilir); kilit bırakılınca silinebilir.`
       });
-    else if (r.kuyruk_oge != null)
+    } else if (r.kuyruk_oge != null) {
       out.push({
         id,
         kod: 'kuyruga_bagli',
         kuyrukId: sayiOf(r.kuyruk_oge),
-        metin: `${ad} gece kuyruğu K${r.kuyruk_oge} içinde bekleyen / çalışan bir öğeye bağlı; önce kuyruktan çıkarın (ya da kuyruğu İptal edin).`,
+        metin: `${ad} gece kuyruğu K${r.kuyruk_oge} içinde bekleyen / çalışan bir öğeye bağlı; önce kuyruktan çıkarın (ya da kuyruğu İptal edin).`
       });
-    else if (r.kuyruk_dinlenme != null)
+    } else if (r.kuyruk_dinlenme != null) {
       out.push({
         id,
         kod: 'kuyruga_bagli',
         kuyrukId: sayiOf(r.kuyruk_dinlenme),
-        metin: `${ad}: gece kuyruğu K${r.kuyruk_dinlenme} bu koşudan sonra dinleniyor; dinlenme bitince (ya da kuyruk İptal edilince) silinebilir.`,
+        metin: `${ad}: gece kuyruğu K${r.kuyruk_dinlenme} bu koşudan sonra dinleniyor; dinlenme bitince (ya da kuyruk İptal edilince) silinebilir.`
       });
-    else if (r.bagli_kosu != null)
+    } else if (r.bagli_kosu != null) {
       out.push({
         id,
         kod: 'on_kontrol_bagli',
         bagliKosuId: sayiOf(r.bagli_kosu),
-        metin: `${ad}: bu ön kontrole dayanan koşu #${r.bagli_kosu} var; önce koşuyu silin ya da ikisini birlikte seçin.`,
+        metin: `${ad}: bu ön kontrole dayanan koşu #${r.bagli_kosu} var; önce koşuyu silin ya da ikisini birlikte seçin.`
       });
+    }
   }
   return out;
 }
 
 /** Onay metni: tekli silmede kosu numarasi ("12" ya da "#12"), toplu silmede secilen SAYI. Bas / son bosluk yok sayilir. */
 function onayDogru(confirmText, beklenen) {
-  if (typeof confirmText !== 'string') return false;
+  if (typeof confirmText !== 'string') {
+    return false;
+  }
   const t = confirmText.trim();
   return t === String(beklenen) || t === `#${beklenen}`;
 }
@@ -150,7 +153,7 @@ function silinenApi(r) {
     etiket: r.etiket ?? null,
     hedefHost: r.hedef_host || null,
     hedefIp: r.hedef_ip ?? null,
-    hedefTuru: r.hedef_turu || 'sunucu',
+    hedefTuru: r.hedef_turu || 'sunucu'
   };
 }
 
@@ -162,5 +165,5 @@ module.exports = {
   onayDogru,
   denetimMetni,
   silinenApi,
-  _yerlerForTest: yerler,
+  _yerlerForTest: yerler
 };

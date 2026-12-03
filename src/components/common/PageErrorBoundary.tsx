@@ -33,7 +33,9 @@ class PageErrorBoundary extends React.Component<Props, State> {
     // "Failed to fetch dynamically imported module" alir. Bu bir ariza degil; sayfa bir kez
     // kendiliginden yenilenir (bkz. utils/lazyWithRetry). Yenileme baslatildiysa hata ekrani
     // yerine kisa bir bilgi gosterilir.
-    if (isChunkLoadError(error)) return { error, reloading: reloadForNewVersion() };
+    if (isChunkLoadError(error)) {
+      return { error, reloading: reloadForNewVersion() };
+    }
     return { error, reloading: false };
   }
 
@@ -45,7 +47,9 @@ class PageErrorBoundary extends React.Component<Props, State> {
 
   render() {
     const { error, reloading } = this.state;
-    if (!error) return this.props.children;
+    if (!error) {
+      return this.props.children;
+    }
 
     if (reloading) {
       return (

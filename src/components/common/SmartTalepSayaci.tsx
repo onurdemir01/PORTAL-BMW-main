@@ -26,9 +26,11 @@ export default function SmartTalepSayaci({
   serverNow,
   alindiMs,
   kompakt,
-  className,
+  className
 }: SmartTalepSayaciProps) {
-  if (talep?.status !== 'PENDING') return null;
+  if (talep?.status !== 'PENDING') {
+    return null;
+  }
   return (
     <SmartBeklemeSayaci
       createdAt={talep.createdAt}

@@ -32,10 +32,14 @@ const MAX_PARAMS_PER_QUERY = 500;
  */
 function chunk(list, size = MAX_PARAMS_PER_QUERY) {
   const src = Array.isArray(list) ? list : [];
-  if (!src.length) return [];
+  if (!src.length) {
+    return [];
+  }
   const n = Math.max(1, Math.floor(size) || MAX_PARAMS_PER_QUERY);
   const out = [];
-  for (let i = 0; i < src.length; i += n) out.push(src.slice(i, i + n));
+  for (let i = 0; i < src.length; i += n) {
+    out.push(src.slice(i, i + n));
+  }
   return out;
 }
 

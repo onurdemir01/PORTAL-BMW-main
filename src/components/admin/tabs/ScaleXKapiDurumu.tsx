@@ -15,13 +15,13 @@ import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon,
-  XCircleIcon,
+  XCircleIcon
 } from '@heroicons/react/24/outline';
 import {
   scalexApi,
   type ScaleXGatePolicy,
   type ScaleXGateStatus,
-  type ScaleXKapiKurallari,
+  type ScaleXKapiKurallari
 } from '@/api/scalexApi';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import LoadError from '@/components/common/LoadError';
@@ -37,17 +37,19 @@ interface Props {
 const KIP_METNI: Record<ScaleXGateStatus['smartMode'], { baslik: string; aciklama: string }> = {
   required: {
     baslik: 'Gerekli',
-    aciklama: 'Prod değişiklikleri SMART onayı bekler. SMART tanımlı değilse değişiklik başlamaz.',
+    aciklama: 'Prod değişiklikleri SMART onayı bekler. SMART tanımlı değilse değişiklik başlamaz.'
   },
   oco_only: {
     baslik: 'Gerekli değil — yalnız OCO',
-    aciklama: 'SMART kaydı açılmaz; yalnızca OCO penceresi denetlenir. Her işlem denetime yazılır.',
-  },
+    aciklama: 'SMART kaydı açılmaz; yalnızca OCO penceresi denetlenir. Her işlem denetime yazılır.'
+  }
 };
 
 /** Sıradan bir kullanıcının bugün prod'da alacağı karar — tek cümle. */
 function kullaniciKarari(d: ScaleXGateStatus): { ton: 'ok' | 'uyari' | 'engel'; metin: string } {
-  if (d.configError) return { ton: 'engel', metin: `ScaleX şablonu çözülemiyor: ${d.configError}` };
+  if (d.configError) {
+    return { ton: 'engel', metin: `ScaleX şablonu çözülemiyor: ${d.configError}` };
+  }
   const s = d.policy.smartStatus;
   const oco =
     d.policy.oco === 'require'
@@ -59,7 +61,7 @@ function kullaniciKarari(d: ScaleXGateStatus): { ton: 'ok' | 'uyari' | 'engel'; 
     return {
       ton: 'engel',
       metin:
-        'Prod değişiklikleri BAŞLAMIYOR: SMART gerekli ama ScaleX için tanımlı değil. Ön kontrol (değişiklik yapmayan çalışma) kullanılabilir.',
+        'Prod değişiklikleri BAŞLAMIYOR: SMART gerekli ama ScaleX için tanımlı değil. Ön kontrol (değişiklik yapmayan çalışma) kullanılabilir.'
     };
   }
   if (s === 'disabled_by_admin') {
@@ -67,24 +69,29 @@ function kullaniciKarari(d: ScaleXGateStatus): { ton: 'ok' | 'uyari' | 'engel'; 
   }
   return {
     ton: 'ok',
-    metin: `Prod değişikliklerinde ${oco}, ardından SMART kaydı açılır ve onay beklenir.`,
+    metin: `Prod değişikliklerinde ${oco}, ardından SMART kaydı açılır ve onay beklenir.`
   };
 }
 
 const OCO_KARARI: Record<ScaleXKapiKurallari['geriAl']['oco'], string> = {
   require: 'OCO numarası istenir',
   warn: 'OCO uyarı olarak geçer (pencere dışında da çalışır)',
-  skip: 'OCO istenmez',
+  skip: 'OCO istenmez'
 };
 
 /** SMART kararı ve NEDENİ (istisna kuralı / yalnız OCO kipi / tanımsız) tek ifadede. */
 function smartMetni(d: ScaleXKapiKurallari['geriAl'] | ScaleXKapiKurallari['dryRun']): string {
-  if (d.smart === 'require')
+  if (d.smart === 'require') {
     return d.smartStatus === 'not_configured'
       ? 'SMART gerekli ama tanımlı değil (değişiklik başlamaz)'
       : 'SMART onayı istenir';
-  if (d.smartStatus === 'skipped_by_rule') return 'SMART istenmez (istisna kuralı)';
-  if (d.smartStatus === 'disabled_by_admin') return 'SMART istenmez (yalnız OCO kipi)';
+  }
+  if (d.smartStatus === 'skipped_by_rule') {
+    return 'SMART istenmez (istisna kuralı)';
+  }
+  if (d.smartStatus === 'disabled_by_admin') {
+    return 'SMART istenmez (yalnız OCO kipi)';
+  }
   return 'SMART istenmez';
 }
 
@@ -113,14 +120,14 @@ export function kuralCumleleri(k: ScaleXKapiKurallari, prod: ScaleXGatePolicy): 
     dryRunSerbest
       ? 'Ön kontrol (dry_run) hiçbir kapıdan geçmez.'
       : `Ön kontrol (dry_run): ${OCO_KARARI[k.dryRun.oco]}; ${smartMetni(k.dryRun)}.`,
-    `Geri Al (prod): ${OCO_KARARI[k.geriAl.oco]}; gerekçe ${k.geriAl.gerekceZorunlu ? 'zorunlu' : 'istenmez'}; ${smartMetni(k.geriAl)}.`,
+    `Geri Al (prod): ${OCO_KARARI[k.geriAl.oco]}; gerekçe ${k.geriAl.gerekceZorunlu ? 'zorunlu' : 'istenmez'}; ${smartMetni(k.geriAl)}.`
   ];
 }
 
 const TON: Record<'ok' | 'uyari' | 'engel', string> = {
   ok: 'border-emerald-200 bg-emerald-50 text-emerald-900',
   uyari: 'border-amber-200 bg-amber-50 text-amber-900',
-  engel: 'border-red-200 bg-red-50 text-red-800',
+  engel: 'border-red-200 bg-red-50 text-red-800'
 };
 
 const ScaleXKapiDurumu: React.FC<Props> = ({ reloadKey = 0, onOrnekBaglam }) => {
@@ -155,13 +162,17 @@ const ScaleXKapiDurumu: React.FC<Props> = ({ reloadKey = 0, onOrnekBaglam }) => 
   }
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [reloadKey],
+    [reloadKey]
   );
 
   async function kipSec(kip: ScaleXGateStatus['smartMode']) {
-    if (!durum || kaydediliyor || kip === durum.smartMode) return;
+    if (!durum || kaydediliyor || kip === durum.smartMode) {
+      return;
+    }
     setKaydediliyor(true);
     setKayitHatasi(null);
     try {
@@ -178,7 +189,9 @@ const ScaleXKapiDurumu: React.FC<Props> = ({ reloadKey = 0, onOrnekBaglam }) => 
     }
   }
 
-  if (yukleniyor && !durum) return <LoadingLogo compact />;
+  if (yukleniyor && !durum) {
+    return <LoadingLogo compact />;
+  }
   // "Okunamadı" ile "tanımlı değil" AYRI: okunamayan durumu "eksik" diye göstermek, admin'i
   // olmayan bir sorunu düzeltmeye gönderirdi.
   if (hata && !durum) {
@@ -186,7 +199,9 @@ const ScaleXKapiDurumu: React.FC<Props> = ({ reloadKey = 0, onOrnekBaglam }) => 
       <LoadError compact title="Onay kapılarının durumu okunamadı" message={hata} onRetry={yukle} />
     );
   }
-  if (!durum) return null;
+  if (!durum) {
+    return null;
+  }
 
   const karar = kullaniciKarari(durum);
   const smartGerekli = durum.smartMode === 'required';
@@ -196,8 +211,8 @@ const ScaleXKapiDurumu: React.FC<Props> = ({ reloadKey = 0, onOrnekBaglam }) => 
     { ad: 'Alan eşlemesi (metadata)', tamam: durum.smart.hasMetadata },
     {
       ad: 'SMART bağlantı ayarları (Admin > Sistem)',
-      tamam: !durum.smart.missing.some((m) => m.startsWith('SMART bağlantı')),
-    },
+      tamam: !durum.smart.missing.some((m) => m.startsWith('SMART bağlantı'))
+    }
   ];
 
   return (

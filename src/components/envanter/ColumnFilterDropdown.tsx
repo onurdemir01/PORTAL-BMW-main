@@ -24,7 +24,7 @@ export function ColumnFilterDropdown({
   anchorRef,
   anchorEl,
   onApply,
-  onClose,
+  onClose
 }: Props) {
   const [search, setSearch] = useState('');
   const [values, setValues] = useState<{ value: string; count: number }[]>([]);
@@ -69,16 +69,22 @@ export function ColumnFilterDropdown({
     let alive = true;
     const filters = filterKey ? (JSON.parse(filterKey) as Record<string, string[]>) : undefined;
     void Promise.resolve().then(() => {
-      if (alive) setLoading(true);
+      if (alive) {
+        setLoading(true);
+      }
     });
     inventoryApi
       .distinct(table, col, search || undefined, filters)
       .then((r) => {
-        if (alive && r.ok) setValues(r.values);
+        if (alive && r.ok) {
+          setValues(r.values);
+        }
       })
       .catch(() => {})
       .finally(() => {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+        }
       });
     return () => {
       alive = false;
@@ -88,8 +94,11 @@ export function ColumnFilterDropdown({
   function toggle(val: string) {
     setPending((prev) => {
       const next = new Set(prev);
-      if (next.has(val)) next.delete(val);
-      else next.add(val);
+      if (next.has(val)) {
+        next.delete(val);
+      } else {
+        next.add(val);
+      }
       return next;
     });
   }

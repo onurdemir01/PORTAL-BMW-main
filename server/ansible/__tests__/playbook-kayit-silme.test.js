@@ -25,7 +25,7 @@ const SEED_ANAHTAR = new Set(PLAYBOOK_REGISTRY_SEED.map((r) => r.key_name));
 const DB_YOL = require.resolve('../../db/index.cjs');
 const db = {
   cagrilar: [],
-  yanit: /** @type {(sql?: string, params?: any[]) => any} */ (() => ({ rows: [], rowCount: 0 })),
+  yanit: /** @type {(sql?: string, params?: any[]) => any} */ (() => ({ rows: [], rowCount: 0 }))
 };
 require.cache[DB_YOL] = {
   id: DB_YOL,
@@ -35,8 +35,8 @@ require.cache[DB_YOL] = {
     query: async (sql, params = []) => {
       db.cagrilar.push({ sql, params });
       return db.yanit(sql, params);
-    },
-  },
+    }
+  }
 };
 const registry = require('../playbook-registry.cjs');
 function dbSifirla(yanit) {
@@ -46,10 +46,15 @@ function dbSifirla(yanit) {
 
 function kodDosyalari(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'node_modules' || e.name === '__tests__') continue;
+    if (e.name === 'node_modules' || e.name === '__tests__') {
+      continue;
+    }
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) kodDosyalari(p, out);
-    else if (e.name.endsWith('.cjs')) out.push(p);
+    if (e.isDirectory()) {
+      kodDosyalari(p, out);
+    } else if (e.name.endsWith('.cjs')) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -58,11 +63,15 @@ test('PK1 kod icinde adiyla anilan HER seed anahtari kullanim haritasinda; harit
   const haric = new Set([SETUP_YOL, require.resolve('../playbook-kullanim.cjs')]);
   const anilan = new Map();
   for (const f of kodDosyalari(SERVER)) {
-    if (haric.has(f)) continue;
+    if (haric.has(f)) {
+      continue;
+    }
     const src = fs.readFileSync(f, 'utf8');
     for (const k of SEED_ANAHTAR) {
       if (new RegExp(`['"\`]${k}['"\`]`).test(src)) {
-        if (!anilan.has(k)) anilan.set(k, []);
+        if (!anilan.has(k)) {
+          anilan.set(k, []);
+        }
         anilan.get(k).push(path.relative(SERVER, f));
       }
     }
@@ -71,17 +80,22 @@ test('PK1 kod icinde adiyla anilan HER seed anahtari kullanim haritasinda; harit
     'nginx_loadtest_run',
     'filex_list_files',
     'logx_legacy_discovery',
-    'opsx_was_operation',
-  ])
+    'opsx_was_operation'
+  ]) {
     assert.ok(anilan.has(k), `tarama ${k} anahtarini bulamadi (bekci kendini dogrulayamiyor)`);
-  for (const [k, yerler] of anilan)
+  }
+  for (const [k, yerler] of anilan) {
     assert.ok(
       kullananOzellik(k),
-      `${k} kodda kullaniliyor (${yerler.join(', ')}) ama kullanim haritasinda yok`,
+      `${k} kodda kullaniliyor (${yerler.join(', ')}) ama kullanim haritasinda yok`
     );
-  for (const k of Object.keys(KULLANIM))
+  }
+  for (const k of Object.keys(KULLANIM)) {
     assert.ok(SEED_ANAHTAR.has(k), `haritada seed'de olmayan anahtar: ${k}`);
-  for (const k of SEED_ANAHTAR) assert.ok(KULLANIM[k], `seed anahtari haritada yok: ${k}`);
+  }
+  for (const k of SEED_ANAHTAR) {
+    assert.ok(KULLANIM[k], `seed anahtari haritada yok: ${k}`);
+  }
   assert.equal(kullananOzellik('nginx_loadtest_run'), 'Nginx Hub > Yük Testi');
   assert.equal(kullananOzellik('admin_elle_acti'), null);
   assert.equal(kullananOzellik('constructor'), null, 'prototip anahtari ozellik sanilmamali');
@@ -100,17 +114,21 @@ function sahtePool({ mevcut = [], silinen = [], silinenHata = null }) {
         },
         async query(sql) {
           if (/FROM ansible_playbook_registry_silinen/.test(sql)) {
-            if (silinenHata)
+            if (silinenHata) {
               throw typeof silinenHata === 'string' ? new Error(silinenHata) : silinenHata;
+            }
             return { recordset: silinen.map((key_name) => ({ key_name })) };
           }
-          if (/SELECT 1 FROM ansible_playbook_registry WHERE key_name/.test(sql))
+          if (/SELECT 1 FROM ansible_playbook_registry WHERE key_name/.test(sql)) {
             return { recordset: mevcut.includes(girdi.key_name) ? [{ x: 1 }] : [] };
-          if (/INSERT INTO ansible_playbook_registry\b/.test(sql)) eklenen.push(girdi.key_name);
+          }
+          if (/INSERT INTO ansible_playbook_registry\b/.test(sql)) {
+            eklenen.push(girdi.key_name);
+          }
           return { recordset: [] };
-        },
+        }
       };
-    },
+    }
   };
 }
 
@@ -127,12 +145,12 @@ function sessiz(fn) {
 test('PK2 seed izli (silinmis) varsayilani GERI EKLEMEZ, digerlerini ekler', async () => {
   const pool = sahtePool({
     mevcut: ['ocp_pod_status'],
-    silinen: ['nginx_loadtest_run', 'jvm_heap_status'],
+    silinen: ['nginx_loadtest_run', 'jvm_heap_status']
   });
   await sessiz(() => seedPlaybookRegistry(pool));
   assert.ok(
     !pool.eklenen.includes('nginx_loadtest_run'),
-    "silinen varsayilan restart'ta geri geldi",
+    "silinen varsayilan restart'ta geri geldi"
   );
   assert.ok(!pool.eklenen.includes('jvm_heap_status'), "silinen varsayilan restart'ta geri geldi");
   assert.ok(!pool.eklenen.includes('ocp_pod_status'), 'mevcut satir yeniden eklendi');
@@ -142,28 +160,28 @@ test('PK2 seed izli (silinmis) varsayilani GERI EKLEMEZ, digerlerini ekler', asy
 
 test('PK3 iz tablosu YOKSA seed bugunku gibi; baska okuma hatasinda HIC ekleme yapmaz', async () => {
   const yok = sahtePool({
-    silinenHata: "Invalid object name 'ansible_playbook_registry_silinen'.",
+    silinenHata: "Invalid object name 'ansible_playbook_registry_silinen'."
   });
   await sessiz(() => seedPlaybookRegistry(yok));
   assert.equal(yok.eklenen.length, PLAYBOOK_REGISTRY_SEED.length);
   const tr = sahtePool({
     silinenHata: Object.assign(
       new Error("Gecersiz nesne adi 'ansible_playbook_registry_silinen'."),
-      { number: 208 },
-    ),
+      { number: 208 }
+    )
   });
   await sessiz(() => seedPlaybookRegistry(tr));
   assert.equal(
     tr.eklenen.length,
     PLAYBOOK_REGISTRY_SEED.length,
-    'tablo-yok (208) oturum dili Ingilizce degilken taninmadi',
+    'tablo-yok (208) oturum dili Ingilizce degilken taninmadi'
   );
   const dusen = sahtePool({ silinenHata: 'Connection lost' });
   await sessiz(() => seedPlaybookRegistry(dusen));
   assert.deepEqual(
     dusen.eklenen,
     [],
-    'iz okunamadan seed calisti: silinmis satirlar geri gelebilir',
+    'iz okunamadan seed calisti: silinmis satirlar geri gelebilir'
   );
 });
 
@@ -171,7 +189,7 @@ test('PK4 varsayilan satir silinirken iz AYNI islemde yazilir; elle acilan satir
   dbSifirla((sql) =>
     /^SELECT \* FROM ansible_playbook_registry WHERE id/.test(sql)
       ? { rows: [{ id: 7, key_name: 'nginx_loadtest_run', display_name: 'Yuk' }], rowCount: 1 }
-      : { rows: [{ key_name: 'nginx_loadtest_run' }], rowCount: 1 },
+      : { rows: [{ key_name: 'nginx_loadtest_run' }], rowCount: 1 }
   );
   const s = await registry.remove('7', { username: 'ali' });
   assert.deepEqual(s, { keyName: 'nginx_loadtest_run', displayName: 'Yuk', varsayilan: true });
@@ -180,20 +198,20 @@ test('PK4 varsayilan satir silinirken iz AYNI islemde yazilir; elle acilan satir
   assert.match(sil.sql, /SET XACT_ABORT ON/);
   assert.match(
     sil.sql,
-    /BEGIN TRANSACTION[\s\S]*INSERT INTO ansible_playbook_registry_silinen[\s\S]*DELETE FROM ansible_playbook_registry[\s\S]*COMMIT/,
+    /BEGIN TRANSACTION[\s\S]*INSERT INTO ansible_playbook_registry_silinen[\s\S]*DELETE FROM ansible_playbook_registry[\s\S]*COMMIT/
   );
   assert.deepEqual(sil.params, ['7', 'nginx_loadtest_run', 'ali']);
 
   dbSifirla((sql) =>
     /^SELECT \*/.test(sql)
       ? { rows: [{ id: 9, key_name: 'admin_elle_acti', display_name: 'X' }], rowCount: 1 }
-      : { rows: [], rowCount: 1 },
+      : { rows: [], rowCount: 1 }
   );
   const e = await registry.remove('9', { username: 'ali' });
   assert.equal(e.varsayilan, false);
   assert.ok(
     !db.cagrilar.some((c) => /_silinen/.test(c.sql)),
-    'varsayilan olmayan satir icin iz yazildi',
+    'varsayilan olmayan satir icin iz yazildi'
   );
 
   dbSifirla(() => ({ rows: [], rowCount: 0 }));
@@ -205,7 +223,7 @@ test('PK5 geri yukleme izi siler ve SEED DEGERLERIYLE ekler; seed disi anahtar r
   dbSifirla(() => ({ rows: [], rowCount: 0 }));
   await assert.rejects(
     () => registry.geriYukle('admin_elle_acti'),
-    (e) => e.status === 400,
+    (e) => e.status === 400
   );
   assert.equal(db.cagrilar.length, 0);
 
@@ -213,14 +231,14 @@ test('PK5 geri yukleme izi siler ve SEED DEGERLERIYLE ekler; seed disi anahtar r
   dbSifirla((sql) =>
     /^SELECT \*/.test(sql)
       ? { rows: [{ id: 3, key_name: seed.key_name }], rowCount: 1 }
-      : { rows: [], rowCount: 1 },
+      : { rows: [], rowCount: 1 }
   );
   const row = await registry.geriYukle('filex_list_files');
   assert.equal(row.keyName, 'filex_list_files');
   const q = db.cagrilar[0];
   assert.match(
     q.sql,
-    /SET XACT_ABORT ON[\s\S]*BEGIN TRANSACTION[\s\S]*DELETE FROM ansible_playbook_registry_silinen[\s\S]*IF NOT EXISTS[\s\S]*INSERT INTO ansible_playbook_registry[\s\S]*COMMIT/,
+    /SET XACT_ABORT ON[\s\S]*BEGIN TRANSACTION[\s\S]*DELETE FROM ansible_playbook_registry_silinen[\s\S]*IF NOT EXISTS[\s\S]*INSERT INTO ansible_playbook_registry[\s\S]*COMMIT/
   );
   assert.deepEqual(q.params, [
     seed.key_name,
@@ -229,7 +247,7 @@ test('PK5 geri yukleme izi siler ve SEED DEGERLERIYLE ekler; seed disi anahtar r
     seed.category,
     seed.handler,
     seed.playbook_path,
-    seed.env_var_name,
+    seed.env_var_name
   ]);
   // Kolon listesi seedPlaybookRegistry'deki INSERT ile ayni olmali (ayrisirsa geri yuklenen satir farkli olur).
   const kolon = (src) =>
@@ -242,18 +260,18 @@ test("PK6 silinen listesi seed'den cikmis anahtari gostermez (geri yuklenemez)",
   dbSifirla(() => ({
     rows: [
       { key_name: 'nginx_loadtest_run', deleted_by: 'ali', deleted_at: '2026-11-02T10:00:00Z' },
-      { key_name: 'eski_kaldirilmis', deleted_by: 'veli', deleted_at: null },
-    ],
+      { key_name: 'eski_kaldirilmis', deleted_by: 'veli', deleted_at: null }
+    ]
   }));
   const l = await registry.listSilinenVarsayilanlar();
   assert.deepEqual(
     l.map((x) => x.keyName),
-    ['nginx_loadtest_run'],
+    ['nginx_loadtest_run']
   );
   assert.equal(l[0].deletedBy, 'ali');
   assert.match(
     db.cagrilar[0].sql,
-    /NOT EXISTS \(SELECT 1 FROM ansible_playbook_registry r WHERE r.key_name = s.key_name\)/,
+    /NOT EXISTS \(SELECT 1 FROM ansible_playbook_registry r WHERE r.key_name = s.key_name\)/
   );
 });
 
@@ -279,11 +297,11 @@ async function cagir(handlers, req) {
     json(b) {
       this.govde = b;
       return this;
-    },
+    }
   };
   await handlers[handlers.length - 1](
     { session: { user: { username: 'ali' } }, params: {}, ...req },
-    res,
+    res
   );
   return res;
 }
@@ -297,13 +315,13 @@ test('PK7 uclar: liste kullanan + varsayilan + silinenleri dondurur; silme / ger
     varsayilanSatir: (k) => (SEED_ANAHTAR.has(k) ? {} : null),
     listSilinenVarsayilanlar: async () => [{ keyName: 'jvm_heap_status' }],
     remove: async (id) => (id === '7' ? { keyName: 'nginx_loadtest_run', varsayilan: true } : null),
-    geriYukle: async (k) => ({ keyName: k }),
+    geriYukle: async (k) => ({ keyName: k })
   };
   require('../playbook-kayit-rotalari.cjs').kaydet(app, {
     requireAuth: AUTH,
     requireAdmin: ADMIN,
     registry: reg,
-    audit: (req, action, o) => denetim.push({ action, ...o }),
+    audit: (req, action, o) => denetim.push({ action, ...o })
   });
   for (const [ad, h] of Object.entries(app.rotalar)) {
     assert.equal(h[0], AUTH, `${ad} requireAuth yok`);
@@ -325,7 +343,7 @@ test('PK7 uclar: liste kullanan + varsayilan + silinenleri dondurur; silme / ger
   assert.equal(
     l2.govde.silinenVarsayilanlar,
     null,
-    'okunamayan liste bos dizi gibi gosterilmemeli',
+    'okunamayan liste bos dizi gibi gosterilmemeli'
   );
   assert.equal(l2.govde.silinenHata, 'tablo yok');
 
@@ -336,10 +354,10 @@ test('PK7 uclar: liste kullanan + varsayilan + silinenleri dondurur; silme / ger
   assert.deepEqual(JSON.parse(denetim[0].detail), {
     keyName: 'nginx_loadtest_run',
     varsayilan: true,
-    kullanan: 'Nginx Hub > Yük Testi',
+    kullanan: 'Nginx Hub > Yük Testi'
   });
   const d404 = await cagir(app.rotalar['DELETE /api/ansible/playbooks/:id'], {
-    params: { id: '8' },
+    params: { id: '8' }
   });
   assert.equal(d404.kod, 404);
   assert.equal(denetim.length, 1, 'bulunamayan silme denetime yazildi');
@@ -363,7 +381,7 @@ test('PK8 runner.cjs uclari modulden baglar; eski liste / silme ucu ikinci kez t
   const src = fs.readFileSync(path.join(__dirname, '..', 'runner.cjs'), 'utf8');
   assert.match(
     src,
-    /require\('\.\/playbook-kayit-rotalari\.cjs'\)\.kaydet\(app, \{ requireAuth, requireAdmin \}\)/,
+    /require\('\.\/playbook-kayit-rotalari\.cjs'\)\.kaydet\(app, \{ requireAuth, requireAdmin \}\)/
   );
   assert.doesNotMatch(src, esnek(/app\.delete\('\/api\/ansible\/playbooks\/:id'/));
   assert.doesNotMatch(src, esnek(/app\.get\('\/api\/ansible\/playbooks',/));
@@ -372,10 +390,10 @@ test('PK8 runner.cjs uclari modulden baglar; eski liste / silme ucu ikinci kez t
 test("PK9 iz tablosu TABLES icinde (seed'den once kurulur), anahtar birincil anahtar", () => {
   const tablolar = SETUP_SRC.slice(
     SETUP_SRC.indexOf('const TABLES'),
-    SETUP_SRC.indexOf('const PLAYBOOK_REGISTRY_SEED'),
+    SETUP_SRC.indexOf('const PLAYBOOK_REGISTRY_SEED')
   );
   assert.match(
     tablolar,
-    /CREATE TABLE ansible_playbook_registry_silinen \(\s*key_name\s+NVARCHAR\(100\) NOT NULL PRIMARY KEY/,
+    /CREATE TABLE ansible_playbook_registry_silinen \(\s*key_name\s+NVARCHAR\(100\) NOT NULL PRIMARY KEY/
   );
 });

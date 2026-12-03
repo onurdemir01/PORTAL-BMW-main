@@ -31,8 +31,11 @@ const BAYAT_GRAFIK_MS = 15 * 60 * 1000;
 function taramaImzasi(a) {
   let enYeni = 0;
   const hosts = a?.hosts || [];
-  for (const h of hosts)
-    if (typeof h.loadedAt === 'number' && h.loadedAt > enYeni) enYeni = h.loadedAt;
+  for (const h of hosts) {
+    if (typeof h.loadedAt === 'number' && h.loadedAt > enYeni) {
+      enYeni = h.loadedAt;
+    }
+  }
   return `${a?.latestScan || ''}|${hosts.length}|${enYeni}`;
 }
 const ANAHTAR_RE = /^(sunucu|jvm|was|web|vhost|ip|dns|app):[^\s]{1,390}$/;
@@ -40,7 +43,7 @@ const ANAHTAR_RE = /^(sunucu|jvm|was|web|vhost|ip|dns|app):[^\s]{1,390}$/;
 function iliskiHesabiKur({
   getAssessment,
   iliskiVerisi = () => require('./iliski-verisi.cjs').iliskiVerisi(),
-  simdi = Date.now,
+  simdi = Date.now
 }) {
   let durum = {
     a: null,
@@ -50,12 +53,14 @@ function iliskiHesabiKur({
     dogrulamalar: null,
     sureMs: null,
     kurulduAt: 0,
-    imza: null,
+    imza: null
   };
   let ucus = null;
   /** Tek ucus kurulum; bitince (basari ya da hata) ucus kendini temizler. */
   function kur(a, veriBayat) {
-    if (ucus) return ucus;
+    if (ucus) {
+      return ucus;
+    }
     const p = (async () => {
       const t0 = simdi();
       const veri = veriBayat ? await iliskiVerisi() : durum.veri;
@@ -71,13 +76,15 @@ function iliskiHesabiKur({
         kararlar,
         sureMs: simdi() - t0,
         kurulduAt: simdi(),
-        imza: taramaImzasi(a),
+        imza: taramaImzasi(a)
       };
       return { a, ...durum };
     })();
     ucus = p;
     const temizle = () => {
-      if (ucus === p) ucus = null;
+      if (ucus === p) {
+        ucus = null;
+      }
     };
     p.then(temizle, temizle);
     return p;
@@ -90,9 +97,13 @@ function iliskiHesabiKur({
    */
   return async function hesap(fresh, opts) {
     const a = await getAssessment(fresh === true);
-    if (a.tableMissing) return { a, grafik: null };
+    if (a.tableMissing) {
+      return { a, grafik: null };
+    }
     const veriBayat = fresh === true || !durum.veri || simdi() - durum.veriAt > VERI_MS;
-    if (durum.grafik && durum.a === a && !veriBayat) return { a, ...durum };
+    if (durum.grafik && durum.a === a && !veriBayat) {
+      return { a, ...durum };
+    }
     if (
       opts?.bayatOlur === true &&
       fresh !== true &&
@@ -101,7 +112,7 @@ function iliskiHesabiKur({
       durum.imza === taramaImzasi(a)
     ) {
       kur(a, veriBayat).catch((e) =>
-        console.warn('[ServerHub] iliski arka plan tazelemesi dustu:', e?.message),
+        console.warn('[ServerHub] iliski arka plan tazelemesi dustu:', e?.message)
       );
       return { ...durum, bayat: true };
     }
@@ -117,9 +128,15 @@ function iliskiHesabiKur({
 function grupDurumu(g, kontroller) {
   const k = kontroller ? kontroller.get(g.anahtar) || null : null;
   const durum = (() => {
-    if (!kontroller) return 'BILINMIYOR';
-    if (!k) return 'BEKLIYOR';
-    if (k.imza !== g.imza) return 'VERI_DEGISTI';
+    if (!kontroller) {
+      return 'BILINMIYOR';
+    }
+    if (!k) {
+      return 'BEKLIYOR';
+    }
+    if (k.imza !== g.imza) {
+      return 'VERI_DEGISTI';
+    }
     return k.sonuc;
   })();
   return {
@@ -128,7 +145,7 @@ function grupDurumu(g, kontroller) {
     kontrol: k
       ? { sonuc: k.sonuc, aciklama: k.aciklama, isaretleyen: k.isaretleyen, zaman: k.zaman }
       : null,
-    kayitHazir: g.karar === 'RETIRE_ADAYI' && durum === 'DOGRULANDI',
+    kayitHazir: g.karar === 'RETIRE_ADAYI' && durum === 'DOGRULANDI'
   };
 }
 
@@ -140,13 +157,13 @@ function mount(
     simdi,
     notDurumu = () => require('./notlar.cjs').notDurumu(),
     kontrol = require('./retire-kontrol.cjs'),
-    audit = (_req, _info) => {},
-  },
+    audit = (_req, _info) => {}
+  }
 ) {
   const hesap = iliskiHesabiKur({
     getAssessment,
     ...(iliskiVerisi ? { iliskiVerisi } : {}),
-    ...(simdi ? { simdi } : {}),
+    ...(simdi ? { simdi } : {})
   });
   // Kalici notlar (notlar.cjs): kararlari zenginlestirir; okunamazsa notsuz devam (notOkunamadi: true).
   const notBaglami = async (h) => {
@@ -157,14 +174,16 @@ function mount(
       indeks: notlariIndeksle(nd.notlar, h.grafik),
       siniflar: nd.siniflar,
       g: h.grafik,
-      kararlar: h.kararlar,
+      kararlar: h.kararlar
     };
   };
   const notOzeti = (n) =>
     n ? { id: n.id, sinif: n.sinif, metin: n.metin, konu: n.konu, dogrudan: n.dogrudan } : null;
   /** Kopya / uygulama + notlari; BILINEN notun bastirdigi maddeler isaretlenir (karar DEGISMEZ). */
   const notlu = (x, ctx) => {
-    if (!x) return x;
+    if (!x) {
+      return x;
+    }
     const { kararNotlari } = require('./notlar.cjs');
     const kn = kararNotlari(x.anahtar, ctx);
     return {
@@ -175,27 +194,32 @@ function mount(
         ? {
             maddeler: x.maddeler.map((m) => ({
               ...m,
-              bilinen: notOzeti(kn.bilinenKodlar.get(m.kod) || kn.tumuBilinen),
-            })),
+              bilinen: notOzeti(kn.bilinenKodlar.get(m.kod) || kn.tumuBilinen)
+            }))
           }
-        : {}),
+        : {})
     };
   };
   const okunamadi = (res) =>
     res.status(424).json({
       ok: false,
-      message: 'Server Hub tabloları henüz yok ya da okunamadı; ilişki grafiği kurulamadı.',
+      message: 'Server Hub tabloları henüz yok ya da okunamadı; ilişki grafiği kurulamadı.'
     });
 
   router.get('/iliski/durum', async (req, res) => {
     try {
       const h = await hesap(req.query.fresh === '1');
-      if (!h.grafik) return okunamadi(res);
+      if (!h.grafik) {
+        return okunamadi(res);
+      }
       const turler = {};
-      for (const d of h.grafik.dugumler.values()) turler[d.tur] = (turler[d.tur] || 0) + 1;
+      for (const d of h.grafik.dugumler.values()) {
+        turler[d.tur] = (turler[d.tur] || 0) + 1;
+      }
       const kenarDurum = {};
-      for (const e of h.grafik.kenarlar)
+      for (const e of h.grafik.kenarlar) {
         kenarDurum[e.durum || '-'] = (kenarDurum[e.durum || '-'] || 0) + 1;
+      }
       const vh = h.veri && h.veri.hostlar instanceof Map ? [...h.veri.hostlar.values()] : [];
       res.json({
         ok: true,
@@ -215,9 +239,9 @@ function mount(
             ? { okunamadi: true }
             : {
                 okunamadi: false,
-                satir: (h.veri?.ipEnvanteri?.satirlar || []).length,
-              },
-        },
+                satir: (h.veri?.ipEnvanteri?.satirlar || []).length
+              }
+        }
       });
     } catch (e) {
       res.status(424).json({ ok: false, message: e.message || 'İlişki grafiği kurulamadı.' });
@@ -226,11 +250,14 @@ function mount(
 
   router.get('/iliski/ara', async (req, res) => {
     const q = String(req.query.q || '').trim();
-    if (!q || q.length > 128)
+    if (!q || q.length > 128) {
       return res.status(400).json({ ok: false, message: 'Arama metni 1-128 karakter olmalı.' });
+    }
     try {
       const h = await hesap(false);
-      if (!h.grafik) return okunamadi(res);
+      if (!h.grafik) {
+        return okunamadi(res);
+      }
       res.json({ ok: true, sonuclar: ara(h.grafik, q) });
     } catch (e) {
       res.status(424).json({ ok: false, message: e.message || 'Arama yapılamadı.' });
@@ -239,20 +266,26 @@ function mount(
 
   router.get('/iliski/varlik', async (req, res) => {
     const anahtar = String(req.query.anahtar || '');
-    if (!ANAHTAR_RE.test(anahtar))
+    if (!ANAHTAR_RE.test(anahtar)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz varlık anahtarı.' });
+    }
     try {
       const h = await hesap(false);
-      if (!h.grafik) return okunamadi(res);
+      if (!h.grafik) {
+        return okunamadi(res);
+      }
       const v = varlik(h.grafik, anahtar);
-      if (!v)
+      if (!v) {
         return res
           .status(409)
           .json({ ok: false, message: 'Varlık artık grafikte yok (son taramada görülmedi).' });
+      }
       const dogrulamalar = {};
       for (const k of [anahtar, ...v.kenarlar.map((e) => e.karsi?.anahtar).filter(Boolean)]) {
         const l = h.dogrulamalar.get(k);
-        if (l) dogrulamalar[k] = l;
+        if (l) {
+          dogrulamalar[k] = l;
+        }
       }
       res.json({ ok: true, ...v, dogrulamalar });
     } catch (e) {
@@ -263,7 +296,9 @@ function mount(
   router.get('/iliski/kararlar', async (req, res) => {
     try {
       const h = await hesap(req.query.fresh === '1');
-      if (!h.grafik) return okunamadi(res);
+      if (!h.grafik) {
+        return okunamadi(res);
+      }
       const ctx = await notBaglami(h);
       const { kararNotlari } = require('./notlar.cjs');
       const liste = [...h.kararlar.uygulamalar.values()].map((u) => {
@@ -279,13 +314,13 @@ function mount(
           siniflar: [...new Set(kn.notlar.map((n) => n.sinif))],
           veriDegisti: kn.notlar.some((n) => n.veriDegisti),
           // BILINEN etkili not uygulamanin tamamina yaziliysa uygulama ana sayimdan dusup "Bilinen" bolumune gecer.
-          bilinen: notOzeti(kn.tumuBilinen),
+          bilinen: notOzeti(kn.tumuBilinen)
         };
       });
       liste.sort((a, b) => a.ad.localeCompare(b.ad));
       const ana = liste.filter((u) => !u.bilinen);
       const sayilar = Object.fromEntries(
-        KARARLAR.map((k) => [k, ana.filter((u) => u.karar === k).length]),
+        KARARLAR.map((k) => [k, ana.filter((u) => u.karar === k).length])
       );
       res.json({
         ok: true,
@@ -294,7 +329,7 @@ function mount(
         notOkunamadi: ctx.nd.okunamadi === true,
         siniflar: ctx.siniflar,
         yetimNotSayisi: ctx.indeks.yetimler.length,
-        uygulamalar: liste,
+        uygulamalar: liste
       });
     } catch (e) {
       res.status(424).json({ ok: false, message: e.message || 'Kararlar hesaplanamadı.' });
@@ -303,23 +338,27 @@ function mount(
 
   router.get('/iliski/karar', async (req, res) => {
     const anahtar = String(req.query.anahtar || '');
-    if (!/^(app|sunucu|jvm|was):[^\s]{1,390}$/.test(anahtar))
+    if (!/^(app|sunucu|jvm|was):[^\s]{1,390}$/.test(anahtar)) {
       return res
         .status(400)
         .json({ ok: false, message: 'Anahtar app: / sunucu: / jvm: / was: ile başlamalı.' });
+    }
     try {
       // Analiz rozeti (salt okuma): var olan grafik hemen; eskiyse arkada tazelenir (B2).
       const h = await hesap(false, { bayatOlur: true });
-      if (!h.grafik) return okunamadi(res);
+      if (!h.grafik) {
+        return okunamadi(res);
+      }
       const { uygulamalar, kopyalar } = h.kararlar;
       const ctx = await notBaglami(h);
       const ek = { siniflar: ctx.siniflar, notOkunamadi: ctx.nd.okunamadi === true };
       if (anahtar.startsWith('app:')) {
         const u = uygulamalar.get(anahtar);
-        if (!u)
+        if (!u) {
           return res
             .status(409)
             .json({ ok: false, message: 'Uygulama artık grafikte yok ya da kopyası yok.' });
+        }
         const kontroller = await kontrol.kontrolleriOku();
         return res.json({
           ok: true,
@@ -331,12 +370,13 @@ function mount(
             .map((gk) => h.kararlar.gruplar.get(gk))
             .filter(Boolean)
             .map((g) => grupDurumu(g, kontroller)),
-          kontrolOkunamadi: kontroller === null,
+          kontrolOkunamadi: kontroller === null
         });
       }
       if (anahtar.startsWith('sunucu:')) {
-        if (!h.grafik.dugumler.has(anahtar))
+        if (!h.grafik.dugumler.has(anahtar)) {
           return res.status(409).json({ ok: false, message: 'Sunucu artık grafikte yok.' });
+        }
         const kk = h.grafik
           .komsuKenarlar(anahtar)
           .filter((e) => e.kaynak === anahtar && e.tur === 'barindirir')
@@ -345,14 +385,14 @@ function mount(
         const web = h.grafik
           .komsuKenarlar(anahtar)
           .filter(
-            (e) => e.kaynak === anahtar && e.tur === 'barindirir' && e.hedef.startsWith('web:'),
+            (e) => e.kaynak === anahtar && e.tur === 'barindirir' && e.hedef.startsWith('web:')
           )
           .map((e) => h.grafik.dugumler.get(e.hedef))
           .filter(Boolean)
           .map((w) => ({
             anahtar: w.anahtar,
             ad: w.ad,
-            vhost: h.grafik.komsuKenarlar(w.anahtar).filter((e) => e.tur === 'sunar').length,
+            vhost: h.grafik.komsuKenarlar(w.anahtar).filter((e) => e.tur === 'sunar').length
           }));
         return res.json({
           ok: true,
@@ -361,11 +401,13 @@ function mount(
           notlar: require('./notlar.cjs').kararNotlari(anahtar, ctx).notlar,
           sunucu: h.grafik.dugumler.get(anahtar),
           kopyalar: kk,
-          web,
+          web
         });
       }
       const k = kopyalar.get(anahtar);
-      if (!k) return res.status(409).json({ ok: false, message: 'Kopya artık grafikte yok.' });
+      if (!k) {
+        return res.status(409).json({ ok: false, message: 'Kopya artık grafikte yok.' });
+      }
       // Kopyanin ait oldugu uygulama(lar): ekran karttan uygulamaya gecer.
       const sahipler = h.grafik
         .komsuKenarlar(anahtar)
@@ -375,7 +417,7 @@ function mount(
         ok: true,
         tur: 'kopya',
         ...ek,
-        kopya: { ...notlu(k, ctx), uygulamalar: sahipler },
+        kopya: { ...notlu(k, ctx), uygulamalar: sahipler }
       });
     } catch (e) {
       res.status(424).json({ ok: false, message: e.message || 'Karar okunamadı.' });
@@ -386,28 +428,32 @@ function mount(
   router.put('/iliski/kontrol', async (req, res) => {
     const b = req.body || {};
     const anahtar = String(b.anahtar || '');
-    if (!/^grup:[^\s]{3,390}$/.test(anahtar))
+    if (!/^grup:[^\s]{3,390}$/.test(anahtar)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz grup anahtarı.' });
+    }
     try {
       const h = await hesap(false);
-      if (!h.grafik) return okunamadi(res);
+      if (!h.grafik) {
+        return okunamadi(res);
+      }
       const g = h.kararlar.gruplar?.get(anahtar);
-      if (!g)
+      if (!g) {
         return res.status(409).json({
           ok: false,
-          message: 'Grup artık yok (son taramada görülmedi); sayfayı yenileyin.',
+          message: 'Grup artık yok (son taramada görülmedi); sayfayı yenileyin.'
         });
+      }
       if (String(b.imza || '') !== g.imza) {
         return res.status(409).json({
           ok: false,
           message: 'Kanıt siz bakarken değişti; kararı yeniden inceleyip tekrar işaretleyin.',
-          imza: g.imza,
+          imza: g.imza
         });
       }
       if (b.sonuc === 'DOGRULANDI' && g.karar !== 'RETIRE_ADAYI') {
         return res.status(409).json({
           ok: false,
-          message: `Yalnız "Retire adayı" grup doğrulanabilir (bu grup: ${g.kararMetni}).`,
+          message: `Yalnız "Retire adayı" grup doğrulanabilir (bu grup: ${g.kararMetni}).`
         });
       }
       const kim = req.session?.user?.username || 'bilinmiyor';
@@ -417,7 +463,7 @@ function mount(
         aciklama: b.aciklama,
         imza: g.imza,
         seviye: g.karar === 'RETIRE_ADAYI' ? 'ADAY' : 'DIGER',
-        kim,
+        kim
       });
       audit(req, { op: 'analiz_grup_kontrol', anahtar, sonuc: b.sonuc, karar: g.karar });
       const kontroller = await kontrol.kontrolleriOku();

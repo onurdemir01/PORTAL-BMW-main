@@ -40,7 +40,9 @@ function portalRunKeys() {
   const block = LAUNCH.slice(i, LAUNCH.indexOf('\n}', i));
   const keys = new Set([...block.matchAll(/^\s{4}([a-z_]+):/gm)].map((m) => m[1]));
   // Kosullu gonderilenler yayilma (`...`) icinde oldugu icin girintileri farkli.
-  for (const m of block.matchAll(/\{\s*([a-z_]+):/g)) keys.add(m[1]);
+  for (const m of block.matchAll(/\{\s*([a-z_]+):/g)) {
+    keys.add(m[1]);
+  }
   return keys;
 }
 
@@ -55,7 +57,7 @@ test("S1 HICBIR survey sorusu zorunlu DEGIL (zorunlu soru portalin launch'ini 40
       assert.equal(
         q.required,
         false,
-        `${f}: "${q.variable}" zorunlu — portalin API launch'i 400 alir`,
+        `${f}: "${q.variable}" zorunlu — portalin API launch'i 400 alir`
       );
     }
   }
@@ -69,7 +71,7 @@ test('S2 survey degisken adlari portalin GONDERDIGI adlarla birebir', () => {
   // portal ise `target_app_names` gonderiyor.
   assert.ok(
     !vars.includes('oc_app'),
-    'survey hala `oc_app` kullaniyor — portal `target_app_names` gonderiyor',
+    'survey hala `oc_app` kullaniyor — portal `target_app_names` gonderiyor'
   );
   assert.ok(vars.includes('target_app_names'), 'survey `target_app_names` sorusunu tasimali');
 
@@ -79,7 +81,7 @@ test('S2 survey degisken adlari portalin GONDERDIGI adlarla birebir', () => {
   assert.deepEqual(
     bilinmeyen,
     [],
-    `survey'de portalin gondermedigi degisken(ler) var: ${bilinmeyen.join(', ')}`,
+    `survey'de portalin gondermedigi degisken(ler) var: ${bilinmeyen.join(', ')}`
   );
 });
 
@@ -96,7 +98,7 @@ test("S3 portalin SKALER anahtarlarinin hepsi survey'de (elle calistirma bozulma
     // Cluster basina UYGULAMA listesi (dict) — hedef bazli secim. Ayni gerekce:
     // dict, survey'e konulamaz. Elle calistirmada gonderilmez ve playbook
     // `target_app_names`e (tam carpim) duser — yani elle calistirma BOZULMAZ.
-    'scalex_cluster_apps',
+    'scalex_cluster_apps'
   ]);
   const vars = new Set(survey('scalex_run.survey.json').spec.map((q) => q.variable));
   const eksik = [...portalRunKeys()].filter((k) => !YAPISAL.has(k) && !vars.has(k));
@@ -109,7 +111,7 @@ test('S4 kosullu alanlarin VARSAYILANI YOK (AWX gonderilmeyen alana varsayilan e
   // calistirmalara da enjekte eder: or. `hpa_pin: true` varsayilani, kullanici
   // hic istemedigi halde HER islemde HPA'ya dokunulmasi demek olurdu.
   const spec = Object.fromEntries(
-    survey('scalex_run.survey.json').spec.map((q) => [q.variable, q]),
+    survey('scalex_run.survey.json').spec.map((q) => [q.variable, q])
   );
   for (const v of ['target_replicas', 'hpa_pin', 'mail_cc']) {
     assert.ok(spec[v], `${v} survey'de yok`);
@@ -132,7 +134,7 @@ test('S5 katalogdan beslenen alanlar SERBEST METIN (coktan secmeli liste bayatla
       assert.equal(
         q.type,
         'text',
-        `${f}: ${v} coktan secmeli — katalogda yeni bir deger tanimlandiginda portal 400 alir`,
+        `${f}: ${v} coktan secmeli — katalogda yeni bir deger tanimlandiginda portal 400 alir`
       );
     }
   }
@@ -146,12 +148,12 @@ test('S5b playbook da sabit platform/ortam beyaz listesi TASIMAMALI', () => {
     assert.doesNotMatch(
       src,
       esnek(/oc_platform in \[/),
-      `${f}: sabit platform beyaz listesi geri gelmis`,
+      `${f}: sabit platform beyaz listesi geri gelmis`
     );
     assert.doesNotMatch(
       src,
       esnek(/oc_environment in \[/),
-      `${f}: sabit ortam beyaz listesi geri gelmis`,
+      `${f}: sabit ortam beyaz listesi geri gelmis`
     );
     // Bicim kontrolu KALMALI — deger `oc` komut satirina gidiyor.
     assert.match(src, /oc_platform is match/, `${f}: platform bicim kontrolu kaybolmus`);
@@ -163,7 +165,7 @@ test('S5b playbook da sabit platform/ortam beyaz listesi TASIMAMALI', () => {
   assert.match(
     sel,
     /oc_environment in \(scalex_clusters\[item\]\.environments/,
-    'katalog ortam kontrolu yok',
+    'katalog ortam kontrolu yok'
   );
 });
 
@@ -176,7 +178,7 @@ test('S7 `integer` survey sorusuna portal STRING gondermemeli', () => {
     .map((q) => q.variable);
   assert.ok(
     intVars.includes('target_replicas'),
-    'target_replicas artik integer degil — test kendi olctugu seyi kaybetti',
+    'target_replicas artik integer degil — test kendi olctugu seyi kaybetti'
   );
 
   const i = LAUNCH.indexOf('return {', LAUNCH.indexOf('async function buildRunExtraVars'));
@@ -185,7 +187,7 @@ test('S7 `integer` survey sorusuna portal STRING gondermemeli', () => {
     assert.doesNotMatch(
       block,
       new RegExp(`${v}:\\s*String\\(`),
-      `${v} String() ile gonderiliyor ama survey tipi integer — AWX launch'i 400 ile duserir`,
+      `${v} String() ile gonderiliyor ama survey tipi integer — AWX launch'i 400 ile duserir`
     );
     assert.match(block, new RegExp(`${v}:\\s*Number\\(`), `${v} sayi olarak gonderilmiyor`);
   }
@@ -215,7 +217,7 @@ test("S6 kesif survey'i portalin `/discover` anahtarlariyla uyumlu", () => {
     // Ek namespace'ler (LIST). Ayni gerekce: AWX survey tipleri SKALER.
     // Elle calistirmada gonderilmez ve playbook `target_namespace`e duser —
     // yani elle calistirma tek namespace tarar, BOZULMAZ.
-    'scalex_target_namespaces',
+    'scalex_target_namespaces'
   ]);
   // YALNIZ PORTALIN DOLDURDUGU SKALERLER. Ankete konmaz: deger kullanicidan degil portalin
   // kendi kaydindan gelir ve "Prompt on launch > Variables" ile gider (portal bu ayar
@@ -229,7 +231,7 @@ test("S6 kesif survey'i portalin `/discover` anahtarlariyla uyumlu", () => {
   const kesifGorevleri = [
     '10_discover.yml',
     '10_discover_batch.yml',
-    '10_discover_parallel.yml',
+    '10_discover_parallel.yml'
   ].map((f) => read(path.join(APP, 'tasks', 'discovery', f)));
   for (const k of YALNIZ_PORTAL) {
     assert.ok(block.includes(`${k}:`), `${k} artik gonderilmiyor — muafiyet listesinde olu satir`);
@@ -237,7 +239,7 @@ test("S6 kesif survey'i portalin `/discover` anahtarlariyla uyumlu", () => {
       assert.match(
         metin,
         new RegExp(`\\{\\{ ${k} \\| default\\(''\\) \\}\\}`),
-        `${k}: kesif gorevi #${n} degiskeni varsayilansiz okuyor — elle calistirma duser`,
+        `${k}: kesif gorevi #${n} degiskeni varsayilansiz okuyor — elle calistirma duser`
       );
     }
   }
@@ -250,8 +252,9 @@ test("S6 kesif survey'i portalin `/discover` anahtarlariyla uyumlu", () => {
       k === 'env' ||
       k === 'tenant' ||
       k === 'clusters'
-    )
+    ) {
       continue;
+    }
     assert.ok(vars.has(k), `kesif survey'inde eksik: ${k}`);
   }
 });
@@ -295,7 +298,7 @@ test('P2 portalin OKUDUGU her ust seviye alan yayinlaniyor', () => {
     'rows_total',
     'validation_error',
     'failed_task',
-    'job_id',
+    'job_id'
   ]) {
     assert.match(run, new RegExp(`^\\s+${f}:`, 'm'), `scalex_result.${f} yayinlanmiyor`);
   }
@@ -308,7 +311,7 @@ test('P2 portalin OKUDUGU her ust seviye alan yayinlaniyor', () => {
     'verify_ok',
     'verify_fail',
     'blocked',
-    'hpa_seen',
+    'hpa_seen'
   ]) {
     assert.match(run, new RegExp(`^\\s+${c}:`, 'm'), `scalex_result.counts.${c} yayinlanmiyor`);
   }
@@ -324,7 +327,7 @@ test('P2 portalin OKUDUGU her ust seviye alan yayinlaniyor', () => {
     'clusters',
     'failed_clusters',
     'counts',
-    'items',
+    'items'
   ]) {
     assert.match(disc, new RegExp(`^\\s+${f}:`, 'm'), `scalex_discovery_result.${f} yayinlanmiyor`);
   }
@@ -336,7 +339,7 @@ test('P3 girdi dogrulamasi dustugunde de sonuc yayinlaniyor (rescue yolu)', () =
   // oldugunu yalnizca AWX arayuzunden ogrenebiliyordu.
   for (const [pb, tasks] of [
     ['main.yml', '26_publish_validation.yml'],
-    ['discovery.yml', 'discovery/26_publish_validation.yml'],
+    ['discovery.yml', 'discovery/26_publish_validation.yml']
   ]) {
     const src = read(path.join(APP, pb));
     assert.match(src, /rescue:/, `${pb}: rescue dali yok`);
@@ -351,18 +354,18 @@ test('P3 girdi dogrulamasi dustugunde de sonuc yayinlaniyor (rescue yolu)', () =
 test('P4 katalogda PORTAL kazaniyor, dosya yedek — ve hangisi oldugu raporlaniyor', () => {
   for (const p of [
     path.join(APP, 'tasks', '01_prepare.yml'),
-    path.join(APP, 'tasks', 'discovery', '01_prepare.yml'),
+    path.join(APP, 'tasks', 'discovery', '01_prepare.yml')
   ]) {
     const src = read(p);
     assert.match(
       src,
       /scalex_clusters_override/,
-      `${p}: portalin gonderdigi katalog HIC okunmuyor — is her zaman dosyaya duser`,
+      `${p}: portalin gonderdigi katalog HIC okunmuyor — is her zaman dosyaya duser`
     );
     assert.match(
       src,
       /catalog_source:/,
-      `${p}: hangi katalogun kullanildigi raporlanmiyor (portal bunu uyari icin okuyor)`,
+      `${p}: hangi katalogun kullanildigi raporlanmiyor (portal bunu uyari icin okuyor)`
     );
   }
 });
@@ -380,12 +383,12 @@ test('P4c cluster tip haritasindaki KASITLI bos deger duz haritaya DUSMEZ', () =
   assert.match(
     line,
     /cluster_workload_kinds_effective\[scalex_target\.cluster\]/,
-    'cluster basina harita okunmuyor',
+    'cluster basina harita okunmuyor'
   );
   assert.ok(
     !/default\(\s*workload_kinds_effective\s*,\s*true\s*\)/.test(line),
     'BOOLEAN default kullanilmis — kasitli bos deger duz haritaya duser, ' +
-      'belirsiz cluster yanlis tiple islenir',
+      'belirsiz cluster yanlis tiple islenir'
   );
 });
 
@@ -396,13 +399,13 @@ test('P4b HPA sabitleme TEK kaynaktan okunur ve varsayilani KAPALI', () => {
   assert.match(
     phase,
     /HPA_PIN: "\{\{ hpa_pin_effective/,
-    "runner ham `hpa_pin` okuyor — 01_prepare.yml'in normalize ettigi deger kullanilmali",
+    "runner ham `hpa_pin` okuyor — 01_prepare.yml'in normalize ettigi deger kullanilmali"
   );
   const prep = read(path.join(APP, 'tasks', '01_prepare.yml'));
   assert.match(
     prep,
     /hpa_pin_effective: "\{\{ hpa_pin \| default\(false\)/,
-    "hpa_pin varsayilani KAPALI olmali — HPA'ya dokunmak bu otomasyonun ilkesinin tersi",
+    "hpa_pin varsayilani KAPALI olmali — HPA'ya dokunmak bu otomasyonun ilkesinin tersi"
   );
 
   // Betik tarafi da AYRICA uygular (AWX\'ten elle calistirmada portal yok).
@@ -411,7 +414,7 @@ test('P4b HPA sabitleme TEK kaynaktan okunur ve varsayilani KAPALI', () => {
   assert.match(
     runner,
     /\[ "\$ACTION" != "stop" \] \|\| return 1/,
-    '`stop` isleminde HPA sabitleme engellenmiyor',
+    '`stop` isleminde HPA sabitleme engellenmiyor'
   );
 });
 
@@ -421,7 +424,7 @@ test('P5 durum kaydi yeni onekle yazilir ama ESKI onek OKUNMAYA devam eder', () 
   assert.match(
     src,
     /STATE_CM_PREFIX_LEGACY="chaos-scale-state-"/,
-    'eski onek okunmuyor — bugun durdurulmus uygulamalar GERI ALINAMAZ hale gelir',
+    'eski onek okunmuyor — bugun durdurulmus uygulamalar GERI ALINAMAZ hale gelir'
   );
 });
 
@@ -449,7 +452,7 @@ const ALAN = [
   'image',
   'cronImage',
   'argo',
-  'managedBy',
+  'managedBy'
 ];
 function ustkumeSatiri(o) {
   return ALAN.map((a) => String(o[a] ?? '')).join('|');
@@ -467,7 +470,7 @@ const NESNELER = {
       statusReplicas: 3,
       readyReplicas: 3,
       image: 'registry.gar/odeme:1.4.2',
-      argo: 'odeme-prod-app',
+      argo: 'odeme-prod-app'
     },
     {
       kind: 'Deployment',
@@ -476,8 +479,8 @@ const NESNELER = {
       statusReplicas: 0,
       readyReplicas: 0,
       image: 'registry.gar/batch:2.0',
-      managedBy: 'argo cd',
-    },
+      managedBy: 'argo cd'
+    }
   ],
   // BU UC TIP UZUN SURE "exit 1" DONUYORDU: sahte oc yalnizca deploy cevapladigi
   // icin StatefulSet/DeploymentConfig/Rollout kesfi TAMAMEN silinse bile hicbir
@@ -489,8 +492,8 @@ const NESNELER = {
       specReplicas: 3,
       statusReplicas: 3,
       readyReplicas: 3,
-      image: 'registry.gar/kafka:3.6',
-    },
+      image: 'registry.gar/kafka:3.6'
+    }
   ],
   // ENVANTERDE YOK ama OKUNABILIR. Bu celiski BILEREK: `oc api-resources` KISMI
   // donebiliyor ve o an envantere bakip tipi dusurmek, GERCEKTEN VAR OLAN is
@@ -503,8 +506,8 @@ const NESNELER = {
       specReplicas: 2,
       statusReplicas: 2,
       readyReplicas: 2,
-      image: 'registry.gar/eski:1.0',
-    },
+      image: 'registry.gar/eski:1.0'
+    }
   ],
   'daemonsets.apps': [
     {
@@ -513,8 +516,8 @@ const NESNELER = {
       desired: 12,
       current: 12,
       numberReady: 11,
-      image: 'registry.gar/agent:2.1',
-    },
+      image: 'registry.gar/agent:2.1'
+    }
   ],
   'cronjobs.batch': [
     {
@@ -522,9 +525,9 @@ const NESNELER = {
       name: 'gece-batch',
       suspend: 'true',
       schedule: '0 2 * * *',
-      cronImage: 'registry.gar/batch:9',
-    },
-  ],
+      cronImage: 'registry.gar/batch:9'
+    }
+  ]
 };
 
 // `oc api-resources` VARSAYILAN CIKTISI — KIND sutunu burada. Betik cok tipli
@@ -537,7 +540,7 @@ const API_RESOURCES_TABLO = [
   'daemonsets     ds           apps/v1                true         DaemonSet',
   'cronjobs       cj           batch/v1               true         CronJob',
   'rollouts                    argoproj.io/v1alpha1   true         Rollout',
-  'replicasets    rs           apps/v1                true         ReplicaSet',
+  'replicasets    rs           apps/v1                true         ReplicaSet'
 ];
 
 /** Her satir icin AYRI bir `printf` — kabuk kacisi tek yerde ve gozle okunur. */
@@ -550,11 +553,11 @@ function stubGetDali() {
     .map(([res, objeler]) => {
       const coklu = printfSatirlari(
         objeler.map((o) => ustkumeSatiri(o)),
-        '              ',
+        '              '
       );
       const tekil = printfSatirlari(
         objeler.map((o) => ustkumeSatiri({ ...o, kind: '' })),
-        '              ',
+        '              '
       );
       return [
         `            ${res})`,
@@ -562,7 +565,7 @@ function stubGetDali() {
         coklu,
         '              else',
         tekil,
-        '              fi ;;',
+        '              fi ;;'
       ].join('\n');
     })
     .join('\n');
@@ -662,7 +665,9 @@ const CURL_STUB = '#!/bin/bash\nexit 0\n';
 
 let _stubDir = null;
 function stubDir() {
-  if (_stubDir) return _stubDir;
+  if (_stubDir) {
+    return _stubDir;
+  }
   _stubDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scalex-ocstub-'));
   fs.writeFileSync(path.join(_stubDir, 'oc'), OC_STUB, { mode: 0o755 });
   fs.writeFileSync(path.join(_stubDir, 'curl'), CURL_STUB, { mode: 0o755 });
@@ -690,8 +695,8 @@ function runDiscovery(mode, apps = '') {
       APP_RAW: apps,
       ACTION: '',
       TLS_VERIFY: 'false',
-      JOB_ID: '999',
-    },
+      JOB_ID: '999'
+    }
   });
   const items = out
     .split('\n')
@@ -704,7 +709,7 @@ function runDiscovery(mode, apps = '') {
         kind: p[3],
         step: p[4],
         status: p[5],
-        detail: p.slice(6).join(';'),
+        detail: p.slice(6).join(';')
       };
     });
   return items;
@@ -743,7 +748,7 @@ function runDiscoveryCounting(appCount) {
     '      *) exit 1 ;;',
     '    esac ;;',
     'esac',
-    'exit 0',
+    'exit 0'
   ].join('\n');
   fs.writeFileSync(path.join(dir, 'oc'), stub, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'curl'), CURL_STUB, { mode: 0o755 });
@@ -764,14 +769,14 @@ function runDiscoveryCounting(appCount) {
       APP_RAW: '',
       ACTION: '',
       TLS_VERIFY: 'false',
-      JOB_ID: '1',
-    },
+      JOB_ID: '1'
+    }
   });
   const lines = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean);
   return {
     total: lines.length,
     cm: lines.filter((l) => /^get cm\b/.test(l)).length,
-    apps: appCount,
+    apps: appCount
   };
 }
 
@@ -784,7 +789,7 @@ test('D11 ConfigMap okumasi uygulama sayisiyla OLCEKLENMEZ (namespace basina sab
     small.cm,
     large.cm,
     `ConfigMap cagrisi uygulama sayisiyla artiyor: 2 uygulama -> ${small.cm}, ` +
-      `20 uygulama -> ${large.cm}. Durum kayitlari namespace basina TEK cagriyla okunmali.`,
+      `20 uygulama -> ${large.cm}. Durum kayitlari namespace basina TEK cagriyla okunmali.`
   );
   // Ve gercekten KUCUK olmali — "0" da gecerdi ama o zaman durum hic okunmuyor demektir.
   assert.ok(large.cm >= 1, 'durum kayitlari hic okunmuyor');
@@ -793,7 +798,7 @@ test('D11 ConfigMap okumasi uygulama sayisiyla OLCEKLENMEZ (namespace basina sab
   // Toplam cagri sayisi da uygulama sayisiyla dogru orantili BUYUMEMELI.
   assert.ok(
     large.total < small.total + large.apps,
-    `toplam cagri uygulama basina buyuyor: ${small.total} -> ${large.total}`,
+    `toplam cagri uygulama basina buyuyor: ${small.total} -> ${large.total}`
   );
 });
 
@@ -824,7 +829,7 @@ function runRawCounting(groupCount, mode = 'capabilities') {
         (g) =>
           `{"name":"${g}","versions":[{"groupVersion":"${g}/v1","version":"v1"},` +
           `{"groupVersion":"${g}/v1alpha1","version":"v1alpha1"}],` +
-          `"preferredVersion":{"groupVersion":"${g}/v1","version":"v1"}}`,
+          `"preferredVersion":{"groupVersion":"${g}/v1","version":"v1"}}`
       )
       .join(',') +
     ']}';
@@ -862,7 +867,7 @@ function runRawCounting(groupCount, mode = 'capabilities') {
     '      *) exit 1 ;;',
     '    esac ;;',
     'esac',
-    'exit 0',
+    'exit 0'
   ].join('\n');
   fs.writeFileSync(path.join(dir, 'oc'), stub, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'curl'), CURL_STUB, { mode: 0o755 });
@@ -883,8 +888,8 @@ function runRawCounting(groupCount, mode = 'capabilities') {
       APP_RAW: '',
       ACTION: '',
       TLS_VERIFY: 'false',
-      JOB_ID: '1',
-    },
+      JOB_ID: '1'
+    }
   });
   const lines = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean);
   return {
@@ -894,7 +899,7 @@ function runRawCounting(groupCount, mode = 'capabilities') {
     raw: lines.filter((l) => /^get --raw\b/.test(l)).length,
     // Ekstra tiplerin GERCEKTEN kesfedildiginin kaniti. Bu olmadan bekci,
     // ozelligi tamamen SILEREK de yesile donerdi.
-    discovered: new Set(out.match(/widget\d+s\.grp\d+\.example\.io/g) || []).size,
+    discovered: new Set(out.match(/widget\d+s\.grp\d+\.example\.io/g) || []).size
   };
 }
 
@@ -914,14 +919,14 @@ test('D12 API grubu basina IKI degil BIR `--raw` (tercih edilen surumler toplu o
   assert.ok(
     perGroup <= 1.34,
     `grup basina ${perGroup.toFixed(2)} adet "oc get --raw" — tercih edilen surumler ` +
-      `toplu okunmuyor (30 grup -> ${large.raw} cagri). /apis TEK cagrida hepsini doner.`,
+      `toplu okunmuyor (30 grup -> ${large.raw} cagri). /apis TEK cagrida hepsini doner.`
   );
 
   // Ve gruplar 5 KATINA ciktiginda cagri 5 katindan az artmali (sabit bir toplu
   // cagri + grup basina bir tane). 2N olsaydi bu da tutardi; asil olcut yukaridaki.
   assert.ok(
     large.raw < small.raw * 5,
-    `cagri sayisi grup sayisiyla tam orantili buyuyor: ${small.raw} -> ${large.raw}`,
+    `cagri sayisi grup sayisiyla tam orantili buyuyor: ${small.raw} -> ${large.raw}`
   );
 });
 
@@ -938,8 +943,8 @@ test('D1 kesif `workloads` ciktisi portalin ayristiricisindan GECIYOR', () => {
       clusters: ['orocplab2'],
       failed_clusters: [],
       counts: { ok: items.length, warn: 0, fail: 0 },
-      items,
-    },
+      items
+    }
   });
 
   const odeme = parsed.workloads.find((w) => w.name === 'odeme-api');
@@ -991,8 +996,8 @@ test('D2 kesif `state` ciktisi ESKI ONEKLI kaydi da tasiyor', () => {
       clusters: ['orocplab2'],
       failed_clusters: [],
       counts: {},
-      items,
-    },
+      items
+    }
   });
 
   const yeni = parsed.states.find((s) => s.appName === 'odeme-api');
@@ -1002,7 +1007,7 @@ test('D2 kesif `state` ciktisi ESKI ONEKLI kaydi da tasiyor', () => {
   assert.equal(
     yeni.createdBy,
     'Gokce_Iscen',
-    'bosluklu `created_by` temizlenmemis — detail ayristirmasi bozulur',
+    'bosluklu `created_by` temizlenmemis — detail ayristirmasi bozulur'
   );
   assert.equal(yeni.jobId, '31337');
 
@@ -1015,18 +1020,20 @@ test('D2 kesif `state` ciktisi ESKI ONEKLI kaydi da tasiyor', () => {
   // Onekle ilgisi olmayan ConfigMap'ler listeye SIZMAMALI.
   assert.ok(
     !parsed.states.some((s) => s.appName === 'alakasiz-cm'),
-    "namespace'teki alakasiz ConfigMap durum kaydi sanildi",
+    "namespace'teki alakasiz ConfigMap durum kaydi sanildi"
   );
 });
 
 test('D3 `detail` degerlerinde BOSLUK yok (ayristirici bosluga gore boluyor)', () => {
   for (const mode of ['workloads', 'state']) {
     for (const it of runDiscovery(mode)) {
-      if (!['WORKLOAD', 'STATE'].includes(it.step)) continue;
+      if (!['WORKLOAD', 'STATE'].includes(it.step)) {
+        continue;
+      }
       for (const part of it.detail.split(' ')) {
         assert.ok(
           part.includes('='),
-          `${mode}/${it.step}: "${part}" bir anahtar=deger cifti degil`,
+          `${mode}/${it.step}: "${part}" bir anahtar=deger cifti degil`
         );
         const [, ...rest] = part.split('=');
         assert.ok(rest.join('=').length > 0, `${mode}/${it.step}: bos deger — "-" yazilmali`);
@@ -1050,9 +1057,9 @@ test('D4 keşif HICBIR MUTASYON komutu calistirmiyor', () => {
     path.join(dir, 'oc'),
     OC_STUB.replace(
       'case "$1" in\n  login|project)',
-      `printf '%s\\n' "$*" >> "${logForShell}"\ncase "$1" in\n  login|project)`,
+      `printf '%s\\n' "$*" >> "${logForShell}"\ncase "$1" in\n  login|project)`
     ),
-    { mode: 0o755 },
+    { mode: 0o755 }
   );
   fs.writeFileSync(path.join(dir, 'curl'), CURL_STUB, { mode: 0o755 });
 
@@ -1073,8 +1080,8 @@ test('D4 keşif HICBIR MUTASYON komutu calistirmiyor', () => {
       APP_RAW: '',
       ACTION: '',
       TLS_VERIFY: 'false',
-      JOB_ID: '1',
-    },
+      JOB_ID: '1'
+    }
   });
 
   const calls = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8').split('\n') : [];
@@ -1082,7 +1089,7 @@ test('D4 keşif HICBIR MUTASYON komutu calistirmiyor', () => {
   for (const c of calls) {
     assert.ok(
       !/^(patch|delete|create|apply|scale|replace|edit)\b/.test(c.trim()),
-      `kesif MUTASYON komutu calistirdi: ${c}`,
+      `kesif MUTASYON komutu calistirdi: ${c}`
     );
   }
 });
@@ -1095,7 +1102,7 @@ test('P6 HPA sayaci yalnizca GERCEKTEN HPA bulunan hedefleri sayar', () => {
   assert.match(
     rep,
     /hpa_info_count:[^\n]*HPA_PRESENT/,
-    'HPA sayaci ayirt edici belirteci kullanmiyor — "No HPA found" satiri da sayiliyor',
+    'HPA sayaci ayirt edici belirteci kullanmiyor — "No HPA found" satiri da sayiliyor'
   );
 
   // Betik gercekten o belirteci basiyor mu? (Sozlesmenin iki ucu.)
@@ -1113,7 +1120,7 @@ test('P7 bos CC bir ALICI olarak gonderilmez', () => {
   assert.match(
     mail,
     /cc:[^\n]*else omit/,
-    'bos CC `omit` ile kaldirilmiyor — rapor maili hic gitmez',
+    'bos CC `omit` ile kaldirilmiyor — rapor maili hic gitmez'
   );
 });
 
@@ -1198,12 +1205,12 @@ test('C3 VERSION, PACKAGE_VERSION ve EXPECTED_PACKAGE_VERSION ayni surumde', () 
   assert.equal(
     packageVersion,
     version,
-    `PACKAGE_VERSION (${packageVersion}) != VERSION (${version})`,
+    `PACKAGE_VERSION (${packageVersion}) != VERSION (${version})`
   );
   assert.equal(
     expectedVersion,
     version,
-    `EXPECTED_PACKAGE_VERSION (${expectedVersion}) != VERSION (${version})`,
+    `EXPECTED_PACKAGE_VERSION (${expectedVersion}) != VERSION (${version})`
   );
 });
 
@@ -1227,8 +1234,8 @@ function discoveryWorkloads() {
       clusters: ['orocplab2'],
       failed_clusters: [],
       counts: { ok: items.length, warn: 0, fail: 0 },
-      items,
-    },
+      items
+    }
   });
 }
 
@@ -1242,7 +1249,7 @@ test('D5 dort OLCEKLENEBILIR tipin hepsi kesif listesine giriyor', () => {
   assert.equal(
     byName.get('eski-app')?.kind,
     'DeploymentConfig',
-    'DeploymentConfig kesifte cikmadi',
+    'DeploymentConfig kesifte cikmadi'
   );
   assert.equal(byName.get('eski-app')?.specReplicas, 2);
 
@@ -1259,7 +1266,7 @@ test('D6 OLCEKLENEMEYEN tipler listede ama `scalable=no` ile', () => {
   const ds = byName.get('log-agent');
   assert.ok(
     ds,
-    'DaemonSet listeye hic girmedi — kullanici "namespace\'imde var ama ScaleX gormuyor" der',
+    'DaemonSet listeye hic girmedi — kullanici "namespace\'imde var ama ScaleX gormuyor" der'
   );
   assert.equal(ds.kind, 'DaemonSet');
   assert.equal(ds.scalable, false, 'DaemonSet olceklenebilir sayildi — replica ile olceklenemez');
@@ -1282,14 +1289,14 @@ test('D7a BAKILAMAYAN tip sessizce atlanmaz — YETKI eksikligi', () => {
 
   assert.ok(
     rollout,
-    'okunamayan tip icin HIC satir yok — ekran "yok" ile "bakamadim"i ayirt edemez',
+    'okunamayan tip icin HIC satir yok — ekran "yok" ile "bakamadim"i ayirt edemez'
   );
   assert.equal(rollout.readable, false);
   // Rollout cluster'in kaynak envanterinde VAR ama `oc get` dusuyor -> YETKI.
   assert.equal(
     rollout.reason,
     'no_permission',
-    'envanterde var ama okunamiyor: yetki eksikligi olmali',
+    'envanterde var ama okunamiyor: yetki eksikligi olmali'
   );
   assert.equal(rollout.verb, 'list');
 });
@@ -1318,8 +1325,8 @@ function runDiscoveryWithStub(mutate) {
       APP_RAW: '',
       ACTION: '',
       TLS_VERIFY: 'false',
-      JOB_ID: '1',
-    },
+      JOB_ID: '1'
+    }
   });
   return out
     .split('\n')
@@ -1332,7 +1339,7 @@ function runDiscoveryWithStub(mutate) {
         kind: q[3],
         step: q[4],
         status: q[5],
-        detail: q.slice(6).join(';'),
+        detail: q.slice(6).join(';')
       };
     });
 }
@@ -1354,7 +1361,7 @@ test('D7b API YOKLUGU yetki eksikligiyle KARISTIRILMAZ', () => {
   const items = runDiscoveryWithStub((stub) =>
     stub
       .replace(/^ {12}deploymentconfigs\.apps\.openshift\.io\)[\s\S]*?\n {14}fi ;;\n/m, '')
-      .replace('  auth)', '  auth) echo yes; exit 0 ;;\n  _unused_auth)'),
+      .replace('  auth)', '  auth) echo yes; exit 0 ;;\n  _unused_auth)')
   );
 
   const dcRow = items.find((i) => i.step === 'WORKLOAD_KIND' && /kind=dc\b/.test(i.detail));
@@ -1363,7 +1370,7 @@ test('D7b API YOKLUGU yetki eksikligiyle KARISTIRILMAZ', () => {
   assert.match(
     dcRow.detail,
     /reason=api_absent/,
-    'API kaldirilmis tip "yetki yok" diye raporlaniyor — kullanici asla cozulmeyecek bir talep acar',
+    'API kaldirilmis tip "yetki yok" diye raporlaniyor — kullanici asla cozulmeyecek bir talep acar'
   );
   // YOK TIP DIGERLERINI GOTURMEZ: cok tipli cagri o tip yuzunden bos dondu;
   // betik tipi cikarip kalanla yeniden denemeli.
@@ -1379,20 +1386,20 @@ test('D7c istenecek RBAC TAM KAYNAK ADIYLA yazilir', () => {
   const items = runDiscoveryWithStub((stub) =>
     stub.replace(
       /^ {12}statefulsets\.apps\)[\s\S]*?\n {14}fi ;;$/m,
-      '            statefulsets.apps)\n              printf \'Error from server (Forbidden): %s is forbidden\\n\' "$r" >&2; _RC=1 ;;',
-    ),
+      '            statefulsets.apps)\n              printf \'Error from server (Forbidden): %s is forbidden\\n\' "$r" >&2; _RC=1 ;;'
+    )
   );
   const row = items.find((i) => i.step === 'WORKLOAD_KIND' && /kind=sts\b/.test(i.detail));
   assert.ok(row, 'sts icin rapor satiri yok');
   assert.match(
     row.detail,
     /resource=statefulsets\.apps/,
-    'RBAC cumlesi kisa ad tasiyor — tam kaynak adi olmali',
+    'RBAC cumlesi kisa ad tasiyor — tam kaynak adi olmali'
   );
   assert.match(
     row.detail,
     /reason=no_permission/,
-    'envanterde VAR ama okunamiyor: yetki eksikligi olmali',
+    'envanterde VAR ama okunamiyor: yetki eksikligi olmali'
   );
 });
 
@@ -1413,15 +1420,15 @@ test('D10 cluster`da olup LISTEMIZDE OLMAYAN olceklenebilir tip de gorunur', () 
           '            kafkas.kafka.strimzi.io)',
           `              if [ "$COKLU" = "yes" ]; then printf '%s\\n' ${JSON.stringify(ustkumeSatiri({ kind: 'Kafka', name: 'ana-kafka', specReplicas: 3, statusReplicas: 3, readyReplicas: 3, image: 'reg/kafka:3.6' }))}`,
           `              else printf '%s\\n' ${JSON.stringify(ustkumeSatiri({ name: 'ana-kafka', specReplicas: 3, statusReplicas: 3, readyReplicas: 3, image: 'reg/kafka:3.6' }))}; fi ;;`,
-          '            # Rollout BILEREK okunamaz birakildi (RBAC reddi).',
-        ].join('\n'),
-      ),
+          '            # Rollout BILEREK okunamaz birakildi (RBAC reddi).'
+        ].join('\n')
+      )
   });
 
   const row = items.find((i) => i.step === 'WORKLOAD' && i.app === 'ana-kafka');
   assert.ok(
     row,
-    'onbellekten gelen olceklenebilir CRD listede HIC gorunmedi — sabit tip listesi geri gelmis',
+    'onbellekten gelen olceklenebilir CRD listede HIC gorunmedi — sabit tip listesi geri gelmis'
   );
 
   // GORUNUR AMA SECILEMEZ: islem yolu bu tip icin uctan uca denenmedi. `scalable=yes`
@@ -1436,7 +1443,7 @@ test('D10 cluster`da olup LISTEMIZDE OLMAYAN olceklenebilir tip de gorunur', () 
   assert.equal(
     items.filter((i) => i.step === 'SCAN').length,
     0,
-    'onbellekten gelen CRD icin her kesifte geri dusus uyarisi basiliyor — ekran anlamsiz kirlenir',
+    'onbellekten gelen CRD icin her kesifte geri dusus uyarisi basiliyor — ekran anlamsiz kirlenir'
   );
 });
 
@@ -1462,7 +1469,7 @@ test("D9 kesif surumu yayinliyor — portal AWX'teki paketi TAHMIN etmiyor", () 
   assert.match(
     runner.detail,
     /package_version=\d+/,
-    "surum damgasi yok; paket AWX'e ELLE kopyalaniyor ve tek kanit bu",
+    "surum damgasi yok; paket AWX'e ELLE kopyalaniyor ve tek kanit bu"
   );
 });
 
@@ -1475,7 +1482,7 @@ test("S8 `workload_kinds` survey'de SERBEST METIN ve opsiyonel", () => {
   // calistirmayi `400 ... expected to be an integer` ile reddediyordu (PR #40).
   assert.ok(
     ['text', 'textarea'].includes(q.type),
-    `workload_kinds tipi "${q.type}" — serbest metin olmali, aksi halde AWX tip dogrulamasi 400 doner`,
+    `workload_kinds tipi "${q.type}" — serbest metin olmali, aksi halde AWX tip dogrulamasi 400 doner`
   );
   assert.equal(q.required, false, 'zorunlu olursa portalin GONDERMEDIGI her launch 400 alir');
   assert.equal(q.default, '', 'varsayilani olursa AWX gonderilmeyen alana deger enjekte eder');
@@ -1496,7 +1503,7 @@ test('S9 runner degistiyse VERSION artmis ve manifest tazelenmis olmali', () => 
   const manifestPath = path.join(APP, 'PACKAGE_MANIFEST');
   assert.ok(
     fs.existsSync(manifestPath),
-    'PACKAGE_MANIFEST yok — surum ayrismasi yine sessiz kalir',
+    'PACKAGE_MANIFEST yok — surum ayrismasi yine sessiz kalir'
   );
 
   const manifest = read(manifestPath);
@@ -1508,7 +1515,7 @@ test('S9 runner degistiyse VERSION artmis ve manifest tazelenmis olmali', () => 
   assert.equal(
     declaredVersion,
     read(path.join(APP, 'VERSION')).trim(),
-    'manifest surumu VERSION dosyasiyla ayrismis',
+    'manifest surumu VERSION dosyasiyla ayrismis'
   );
 
   const actualSha = crypto.createHash('sha256').update(fs.readFileSync(RUNNER)).digest('hex');
@@ -1518,7 +1525,7 @@ test('S9 runner degistiyse VERSION artmis ve manifest tazelenmis olmali', () => 
     'scalex_runner.sh DEGISTI ama paket kimligi tazelenmedi. Yapilacak: ' +
       'VERSION / PACKAGE_VERSION / EXPECTED_PACKAGE_VERSION uclusunu ARTIR, ' +
       'sonra PACKAGE_MANIFEST icindeki runner_sha256`i yeni ozetle guncelle. ' +
-      'Aksi halde AWX`teki bayat kopya ayni surumu bildirir ve uyusmazlik gorunmez.',
+      'Aksi halde AWX`teki bayat kopya ayni surumu bildirir ve uyusmazlik gorunmez.'
   );
 });
 
@@ -1551,16 +1558,16 @@ test('S10 survey min/max, config.cjs`in izin verdigi HER (butce x carpan) degeri
     ['verification_timeout', enKucukButce, enBuyukButce],
     ['verify_warn_seconds', enKucukButce, enBuyukButce],
     // TURETILMIS DEGER: portal bunu carpanla uretiyor (launch.cjs).
-    ['verify_fail_seconds', enKucukButce, enBuyukButce * enBuyukCarpan],
+    ['verify_fail_seconds', enKucukButce, enBuyukButce * enBuyukCarpan]
   ]) {
     const s = q(name);
     assert.ok(
       s.min <= altSinir,
-      `${name}: survey min=${s.min}, portal ${altSinir} uretebiliyor — AWX 400 doner`,
+      `${name}: survey min=${s.min}, portal ${altSinir} uretebiliyor — AWX 400 doner`
     );
     assert.ok(
       s.max >= Math.min(ustSinir, T.SCALEX_VERIFY_TIMEOUT_DEFAULT.hardMax),
-      `${name}: survey max=${s.max}, portal ${ustSinir}'e kadar uretebiliyor — AWX 400 doner`,
+      `${name}: survey max=${s.max}, portal ${ustSinir}'e kadar uretebiliyor — AWX 400 doner`
     );
   }
 
@@ -1569,7 +1576,7 @@ test('S10 survey min/max, config.cjs`in izin verdigi HER (butce x carpan) degeri
   const fail = butce * T.SCALEX_VERIFY_FAIL_MULTIPLIER.fallback;
   assert.ok(
     q('verify_fail_seconds').max >= fail,
-    `butce ${butce} sn -> verify_fail_seconds ${fail} sn, survey tavani ${q('verify_fail_seconds').max}`,
+    `butce ${butce} sn -> verify_fail_seconds ${fail} sn, survey tavani ${q('verify_fail_seconds').max}`
   );
 });
 
@@ -1604,8 +1611,8 @@ function runDiscoveryRaw(overrides) {
       ACTION: '',
       TLS_VERIFY: 'false',
       JOB_ID: '999',
-      ...overrides,
-    },
+      ...overrides
+    }
   });
 }
 
@@ -1620,7 +1627,7 @@ test('T1 kesif her modda kendi suresini bildiriyor (TIMING satiri)', () => {
   for (const mode of ['workloads', 'state', 'health']) {
     const items = runDiscovery(mode, mode === 'health' ? 'odeme-api' : '');
     const parsed = result.extractDiscoveryResult({
-      scalex_discovery_result: { mode, items, clusters: ['orocplab2'] },
+      scalex_discovery_result: { mode, items, clusters: ['orocplab2'] }
     });
     assert.ok(parsed, `${mode}: sonuc ayristirilamadi`);
     assert.equal(parsed.timing.length, 1, `${mode}: TIMING satiri sayisi`);
@@ -1633,7 +1640,7 @@ test('T1 kesif her modda kendi suresini bildiriyor (TIMING satiri)', () => {
     assert.equal(typeof t.discoverMs, 'number', `${mode}: discover_ms sayi degil`);
     assert.ok(
       t.setupMs + t.discoverMs <= t.elapsedMs + 1,
-      `${mode}: setup(${t.setupMs}) + discover(${t.discoverMs}) > elapsed(${t.elapsedMs})`,
+      `${mode}: setup(${t.setupMs}) + discover(${t.discoverMs}) > elapsed(${t.elapsedMs})`
     );
   }
 });
@@ -1648,12 +1655,12 @@ test('T1b TIMING satiri INFO — sayaclara ve problems[]e karismaz', () => {
   assert.equal(t[0].status, 'INFO', 'TIMING statusu INFO olmali');
 
   const parsed = result.extractDiscoveryResult({
-    scalex_discovery_result: { mode: 'workloads', items, clusters: ['orocplab2'] },
+    scalex_discovery_result: { mode: 'workloads', items, clusters: ['orocplab2'] }
   });
   assert.equal(
     parsed.problems.filter((p) => p.step === 'TIMING').length,
     0,
-    'olcum satiri problems[] icine dusmemeli',
+    'olcum satiri problems[] icine dusmemeli'
   );
 });
 
@@ -1677,7 +1684,7 @@ test('T1c onbellek isabeti bildirilir (sicak/soguk AYIRT EDILEBILIR)', () => {
   const sayi = (l) => Number(/\bkinds=(\d+)\b/.exec(l)[1]);
   assert.ok(
     sayi(sicakSatir) > sayi(soguklar[0].detail),
-    `onbellekten gelen tip sayisi listeye eklenmeli (sicak=${sayi(sicakSatir)} soguk=${sayi(soguklar[0].detail)})`,
+    `onbellekten gelen tip sayisi listeye eklenmeli (sicak=${sayi(sicakSatir)} soguk=${sayi(soguklar[0].detail)})`
   );
 });
 
@@ -1692,7 +1699,7 @@ test('T2 `capabilities` modu bos namespace ile INPUT hatasi vermez', () => {
   const out = runDiscoveryRaw({ DISCOVERY_MODE: 'capabilities', NS: '' });
   assert.ok(
     !/;INPUT;FAIL;/.test(out),
-    `bos namespace ile capabilities INPUT hatasi verdi:\n${out}`,
+    `bos namespace ile capabilities INPUT hatasi verdi:\n${out}`
   );
   // Modun GERCEKTEN kostugunun kaniti: ozet satiri. Yalnizca "FAIL yok" demek,
   // betik hic bir sey yapmasa da gecerdi.
@@ -1709,7 +1716,7 @@ test('T2b namespace dogrulamasi duruyor — gecersiz ad hala reddedilir', () => 
   assert.match(
     kotuCap,
     /;INPUT;FAIL;.*Namespace failed/,
-    'capabilities modunda gecersiz namespace de reddedilmeli',
+    'capabilities modunda gecersiz namespace de reddedilmeli'
   );
 });
 
@@ -1744,7 +1751,7 @@ test('T1d setup ve kesif sureleri GERCEK gecen sureyi olcuyor', () => {
     '      *) exit 0 ;;',
     '    esac ;;',
     'esac',
-    'exit 0',
+    'exit 0'
   ].join('\n');
   fs.writeFileSync(path.join(dir, 'oc'), stub, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'curl'), CURL_STUB, { mode: 0o755 });
@@ -1765,8 +1772,8 @@ test('T1d setup ve kesif sureleri GERCEK gecen sureyi olcuyor', () => {
       APP_RAW: '',
       ACTION: '',
       TLS_VERIFY: 'false',
-      JOB_ID: '1',
-    },
+      JOB_ID: '1'
+    }
   });
   const satir = out.split('\n').find((l) => l.includes(';TIMING;'));
   assert.ok(satir, 'TIMING satiri yok');
@@ -1790,7 +1797,7 @@ function kesifCagrilari({ extraKinds = '', scanned = 'no', nsList = '', mutate =
   const log = path.join(dir, 'calls.log');
   const stub = mutate(OC_STUB).replace(
     '#!/bin/bash\n',
-    `#!/bin/bash\necho "$@" >> ${JSON.stringify(log)}\n`,
+    `#!/bin/bash\necho "$@" >> ${JSON.stringify(log)}\n`
   );
   fs.writeFileSync(path.join(dir, 'oc'), stub, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'curl'), CURL_STUB, { mode: 0o755 });
@@ -1814,8 +1821,8 @@ function kesifCagrilari({ extraKinds = '', scanned = 'no', nsList = '', mutate =
       JOB_ID: '1',
       SCALEX_EXTRA_KINDS: extraKinds,
       SCALEX_EXTRA_KINDS_SCANNED: scanned,
-      NS_LIST: nsList,
-    },
+      NS_LIST: nsList
+    }
   });
   const cagrilar = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean);
   const izDosyasi = path.join(dir, 'iz.log');
@@ -1853,7 +1860,7 @@ test('B1 kesif cagri butcesi (probe kalkti, tek cok-tipli `oc get`)', () => {
   const kinds = new Set(
     soguk.items
       .filter((i) => i.step === 'WORKLOAD_KIND')
-      .map((i) => /kind=([^\s]+)/.exec(i.detail)?.[1]),
+      .map((i) => /kind=([^\s]+)/.exec(i.detail)?.[1])
   );
   for (const k of ['deploy', 'sts', 'dc', 'rollout', 'ds', 'cronjob']) {
     assert.ok(kinds.has(k), `${k} icin rapor satiri yok — butce ozelligi silerek dusurulmus`);
@@ -1878,7 +1885,9 @@ test('B2 ayni tip icin birden fazla `oc get` YAPILMIYOR (probe yok)', () => {
     .filter((t) => !['hpa', 'pdb', 'cm'].includes(t));
   const sayac = new Map();
   for (const h of hedefler) {
-    for (const tek of h.split(',')) sayac.set(tek, (sayac.get(tek) || 0) + 1);
+    for (const tek of h.split(',')) {
+      sayac.set(tek, (sayac.get(tek) || 0) + 1);
+    }
   }
   for (const [tip, n] of sayac) {
     assert.equal(n, 1, `${tip} icin ${n} kez \`oc get\` yapildi — probe dongusu geri gelmis`);
@@ -1900,7 +1909,7 @@ test('B3 taranan her tip icin TAM OLARAK BIR `WORKLOAD_KIND` satiri', () => {
       sayac.set(k, (sayac.get(k) || 0) + 1);
     }
     const beklenen = ['deploy', 'sts', 'dc', 'rollout', 'ds', 'cronjob'].concat(
-      extraKinds ? extraKinds.split(',') : [],
+      extraKinds ? extraKinds.split(',') : []
     );
     for (const k of beklenen) {
       assert.equal(sayac.get(k), 1, `kind=${k} icin ${sayac.get(k) ?? 0} rapor satiri (1 olmali)`);
@@ -1909,7 +1918,7 @@ test('B3 taranan her tip icin TAM OLARAK BIR `WORKLOAD_KIND` satiri', () => {
     assert.deepEqual(
       [...sayac.keys()].filter((k) => !beklenen.includes(k)),
       [],
-      'beklenmeyen tip icin rapor satiri var',
+      'beklenmeyen tip icin rapor satiri var'
     );
   }
 });
@@ -1938,12 +1947,12 @@ test('B4 bir tipte RBAC reddi DIGER tiplerin sonucunu OLDURMUYOR', () => {
 // cagrilara DUSTUGU, hem de bunu SOYLEDIGI dogrulanir.
 test('B5 `{.kind}` bos gelirse tekil cagrilara DUSULUR ve SOYLENIR', () => {
   const { items, cagrilar } = kesifCagrilari({
-    mutate: (stub) => stub.replace(/if \[ "\$COKLU" = "yes" \]; then/g, 'if false; then'),
+    mutate: (stub) => stub.replace(/if \[ "\$COKLU" = "yes" \]; then/g, 'if false; then')
   });
   const uyari = items.find((i) => i.step === 'SCAN' && /reason=unattributed_rows/.test(i.detail));
   assert.ok(
     uyari,
-    `atif kayinca geri dusus SESSIZ — portal \`problems[]\` ile gosteremez. SCAN satirlari: ${JSON.stringify(items.filter((i) => i.step === 'SCAN').map((i) => i.detail))}`,
+    `atif kayinca geri dusus SESSIZ — portal \`problems[]\` ile gosteremez. SCAN satirlari: ${JSON.stringify(items.filter((i) => i.step === 'SCAN').map((i) => i.detail))}`
   );
   assert.equal(uyari.status, 'WARN', 'geri dusus WARN degil — problems[] listesine girmez');
   assert.match(uyari.detail, /combined_fallback=yes/, 'geri dususun kendisi yazilmamis');
@@ -1956,7 +1965,7 @@ test('B5 `{.kind}` bos gelirse tekil cagrilara DUSULUR ve SOYLENIR', () => {
   // Ve geri dusus GERCEKTEN tekil cagri yapti (yalnizca metin basmadi).
   assert.ok(
     cagrilar.some((c) => /^get statefulsets\.apps -n/.test(c)),
-    'geri dusus duyuruldu ama tekil cagri YAPILMADI',
+    'geri dusus duyuruldu ama tekil cagri YAPILMADI'
   );
 });
 
@@ -1984,7 +1993,7 @@ function crdliStub(stub) {
   return stub
     .replace(
       /^ {6}printf 'deployments\.apps.*$/m,
-      "      printf 'deployments.apps\\nstatefulsets.apps\\ndaemonsets.apps\\ncronjobs.batch\\nrollouts.argoproj.io\\nreplicasets.apps\\nkafkas.kafka.strimzi.io\\n'",
+      "      printf 'deployments.apps\\nstatefulsets.apps\\ndaemonsets.apps\\ncronjobs.batch\\nrollouts.argoproj.io\\nreplicasets.apps\\nkafkas.kafka.strimzi.io\\n'"
     )
     .replace(
       '      --raw) exit 1 ;;',
@@ -1994,8 +2003,8 @@ function crdliStub(stub) {
         '          /apis/kafka.strimzi.io) echo \'{"groupVersion":"kafka.strimzi.io/v1beta2"}\'; exit 0 ;;',
         '          /apis/kafka.strimzi.io/v1beta2) echo \'{"resources":[{"name":"kafkas"},{"name":"kafkas/scale"}]}\'; exit 0 ;;',
         '          *) exit 1 ;;',
-        '        esac ;;',
-      ].join('\n'),
+        '        esac ;;'
+      ].join('\n')
     );
 }
 
@@ -2011,12 +2020,12 @@ test('SD1 `workloads` kesfi yetenek satiri BASMAZ (bos liste onbellegi ezmesin)'
   assert.equal(
     items.filter((i) => i.step === 'CAP_KIND' || i.step === 'CAP_SUMMARY').length,
     0,
-    'kesif yetenek satiri basiyor — enumerasyon yapmadigi icin liste BOS olur ve onbellegi ezer',
+    'kesif yetenek satiri basiyor — enumerasyon yapmadigi icin liste BOS olur ve onbellegi ezer'
   );
   // IKINCI ASSERT SART: satir basmamanin en kolay yolu taramayi silmek.
   assert.ok(
     items.some((i) => i.step === 'WORKLOAD' && i.app === 'odeme-api'),
-    'tarama kosmamis',
+    'tarama kosmamis'
   );
 });
 
@@ -2024,18 +2033,18 @@ test('SD1 `workloads` kesfi yetenek satiri BASMAZ (bos liste onbellegi ezmesin)'
 test('SD2 onbellek DOLUYKEN yetenek satiri yayinlanmaz (bayat liste kendini dogrulamasin)', () => {
   const { items } = kesifCagrilari({
     mutate: crdliStub,
-    extraKinds: 'kafkas.kafka.strimzi.io',
+    extraKinds: 'kafkas.kafka.strimzi.io'
   });
   assert.equal(
     items.filter((i) => i.step === 'CAP_KIND' || i.step === 'CAP_SUMMARY').length,
     0,
-    'sicak yolda yetenek yeniden yayinlaniyor — bayat liste kendini dogrular',
+    'sicak yolda yetenek yeniden yayinlaniyor — bayat liste kendini dogrular'
   );
   // IKINCI ASSERT SART: yalnizca "CAP_KIND yok" demek, ozelligi tamamen
   // silerek de gecerdi. Tarama GERCEKTEN kosmus olmali.
   assert.ok(
     items.some((i) => i.step === 'WORKLOAD_KIND' && /kind=kafkas\./.test(i.detail)),
-    'onbellekten gelen tip hic taranmamis',
+    'onbellekten gelen tip hic taranmamis'
   );
 });
 
@@ -2054,7 +2063,7 @@ test('SD3 "tarandi ama BOS" olcumde onbellekli sayilir', () => {
   const kinds = new Set(
     taranmisBos.items
       .filter((i) => i.step === 'WORKLOAD_KIND')
-      .map((i) => /kind=([^\s]+)/.exec(i.detail)?.[1]),
+      .map((i) => /kind=([^\s]+)/.exec(i.detail)?.[1])
   );
   for (const k of ['deploy', 'sts', 'ds', 'cronjob']) {
     assert.ok(kinds.has(k), `${k} kaybolmus`);
@@ -2070,7 +2079,7 @@ test('SD4 "tarandi ama bos" isareti ORTAK degere konmamis', () => {
   assert.ok(m, 'SCALEX_EXTRA_KINDS satiri yok');
   assert.ok(
     !/['"]-['"]/.test(m[1]),
-    'isaret degeri ORTAK degiskene konmus — eski paket onu tip adi sanar',
+    'isaret degeri ORTAK degiskene konmus — eski paket onu tip adi sanar'
   );
   assert.match(src, /SCALEX_EXTRA_KINDS_SCANNED:/, 'ayri isaret degiskeni yok');
 });
@@ -2095,7 +2104,7 @@ test('H1 kesif `--raw` ve `api-resources` CAGIRMIYOR; soguk yol sicak kadar ucuz
   // butceye sayilmaz.
   const agda = (r) => ({
     ...r,
-    cagrilar: r.cagrilar.filter((c) => !/^version --client\b/.test(c)),
+    cagrilar: r.cagrilar.filter((c) => !/^version --client\b/.test(c))
   });
   const soguk = agda(kesifCagrilari({ mutate: crdliStub }));
   const sicak = agda(kesifCagrilari({ mutate: crdliStub, extraKinds: 'kafkas.kafka.strimzi.io' }));
@@ -2103,17 +2112,17 @@ test('H1 kesif `--raw` ve `api-resources` CAGIRMIYOR; soguk yol sicak kadar ucuz
 
   for (const [ad, r] of [
     ['soguk', soguk],
-    ['sicak', sicak],
+    ['sicak', sicak]
   ]) {
     assert.equal(
       r.cagrilar.filter((c) => /^get --raw\b/.test(c)).length,
       0,
-      `${ad} kesifte \`oc get --raw\` var — enumerasyon kritik yola geri donmus. ${bicim(r)}`,
+      `${ad} kesifte \`oc get --raw\` var — enumerasyon kritik yola geri donmus. ${bicim(r)}`
     );
     assert.equal(
       r.cagrilar.filter((c) => /^api-resources\b/.test(c)).length,
       0,
-      `${ad} kesifte \`oc api-resources\` var (istemci tarafi 1-3 sn). ${bicim(r)}`,
+      `${ad} kesifte \`oc api-resources\` var (istemci tarafi 1-3 sn). ${bicim(r)}`
     );
   }
   // login + project + (hpa, pdb, cm, birlesik get) = 6. Precheck'e ozgu
@@ -2124,7 +2133,7 @@ test('H1 kesif `--raw` ve `api-resources` CAGIRMIYOR; soguk yol sicak kadar ucuz
   assert.equal(
     soguk.cagrilar.filter((c) => /^auth can-i\b/.test(c)).length,
     0,
-    `kesifte \`oc auth can-i\` on kontrolu geri gelmis — \`get\`in kendisi ayni cevabi veriyor. ${bicim(soguk)}`,
+    `kesifte \`oc auth can-i\` on kontrolu geri gelmis — \`get\`in kendisi ayni cevabi veriyor. ${bicim(soguk)}`
   );
 });
 
@@ -2136,13 +2145,13 @@ test('H1 kesif `--raw` ve `api-resources` CAGIRMIYOR; soguk yol sicak kadar ucuz
 test('H2 API`si olmayan tip birlesik cagriyi tekil cagrilara DUSURMEZ', () => {
   const { cagrilar, items } = kesifCagrilari({
     mutate: (stub) =>
-      stub.replace(/^ {12}rollout\|rollouts\|rollouts\.argoproj\.io\)\n[\s\S]*?_RC=1 ;;\n/m, ''),
+      stub.replace(/^ {12}rollout\|rollouts\|rollouts\.argoproj\.io\)\n[\s\S]*?_RC=1 ;;\n/m, '')
   });
   const getler = cagrilar.filter((c) => /^get /.test(c) && !/^get (hpa|pdb|cm)\b/.test(c));
   assert.equal(
     getler.length,
     2,
-    `yok tip icin ${getler.length} is yuku cagrisi (2 olmali):\n  ${getler.join('\n  ')}`,
+    `yok tip icin ${getler.length} is yuku cagrisi (2 olmali):\n  ${getler.join('\n  ')}`
   );
   assert.ok(!getler[1].includes('rollouts'), `ikinci deneme yok tipi hala istiyor: ${getler[1]}`);
   const r = items.find((i) => i.step === 'WORKLOAD_KIND' && /kind=rollout\b/.test(i.detail));
@@ -2152,7 +2161,7 @@ test('H2 API`si olmayan tip birlesik cagriyi tekil cagrilara DUSURMEZ', () => {
   assert.equal(
     items.filter((i) => i.step === 'SCAN').length,
     0,
-    'API yoklugu geri dusus diye raporlanmis',
+    'API yoklugu geri dusus diye raporlanmis'
   );
 });
 
@@ -2169,7 +2178,7 @@ test('H3 onbellekteki tekrar/altyapi tipleri taranmaz, gercek operator tipi koru
   const { items } = kesifCagrilari({
     extraKinds:
       'statefulsets.apps,replicasets.apps,alertmanagers.monitoring.coreos.com,' +
-      'controlplanemachinesets.machine.openshift.io,kafkas.kafka.strimzi.io',
+      'controlplanemachinesets.machine.openshift.io,kafkas.kafka.strimzi.io'
   });
   const raporlar = items
     .filter((i) => i.step === 'WORKLOAD_KIND')
@@ -2178,7 +2187,7 @@ test('H3 onbellekteki tekrar/altyapi tipleri taranmaz, gercek operator tipi koru
     'statefulsets.apps',
     'replicasets.apps',
     'alertmanagers.monitoring.coreos.com',
-    'controlplanemachinesets.machine.openshift.io',
+    'controlplanemachinesets.machine.openshift.io'
   ]) {
     assert.ok(!raporlar.includes(yasak), `${yasak} hala ekstra tip diye taraniyor`);
   }
@@ -2211,7 +2220,7 @@ test('H3b `capabilities` `apps` grubunun tiplerini ekstra diye YAYINLAMAZ', () =
     '    esac',
     '    exit 1 ;;',
     'esac',
-    'exit 0',
+    'exit 0'
   ].join('\n');
   fs.writeFileSync(path.join(dir, 'oc'), stub, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'curl'), CURL_STUB, { mode: 0o755 });
@@ -2232,8 +2241,8 @@ test('H3b `capabilities` `apps` grubunun tiplerini ekstra diye YAYINLAMAZ', () =
       APP_RAW: '',
       ACTION: '',
       TLS_VERIFY: 'false',
-      JOB_ID: '1',
-    },
+      JOB_ID: '1'
+    }
   });
   const kinds = out
     .split('\n')
@@ -2242,7 +2251,7 @@ test('H3b `capabilities` `apps` grubunun tiplerini ekstra diye YAYINLAMAZ', () =
   assert.deepEqual(
     kinds,
     ['kafkas.kafka.strimzi.io'],
-    `yayinlanan ekstra tipler: ${JSON.stringify(kinds)}`,
+    `yayinlanan ekstra tipler: ${JSON.stringify(kinds)}`
   );
 });
 
@@ -2258,11 +2267,11 @@ test('H4 hpa/pdb/cm okumalari ve birlesik tarama CAKISTIRILIYOR', () => {
     stub
       .replace(
         "      hpa) printf 'odeme-api\\n'; exit 0 ;;",
-        `      hpa) ${izSatiri('HPA_START')}; sleep 1; ${izSatiri('HPA_END')}; printf 'odeme-api\\n'; exit 0 ;;`,
+        `      hpa) ${izSatiri('HPA_START')}; sleep 1; ${izSatiri('HPA_END')}; printf 'odeme-api\\n'; exit 0 ;;`
       )
       .replace(
         '        COKLU=no\n',
-        `        case "$2" in *,*) ${izSatiri('WL')} ;; esac\n        COKLU=no\n`,
+        `        case "$2" in *,*) ${izSatiri('WL')} ;; esac\n        COKLU=no\n`
       );
   const { iz, items } = kesifCagrilari({ mutate: yavas });
   const bas = iz.indexOf('HPA_START');
@@ -2271,7 +2280,7 @@ test('H4 hpa/pdb/cm okumalari ve birlesik tarama CAKISTIRILIYOR', () => {
   assert.ok(bas >= 0 && son > bas && wl >= 0, `iz eksik: ${JSON.stringify(iz)}`);
   assert.ok(
     wl < son,
-    `birlesik tarama HPA okumasi bittikten SONRA kosmus (seri): ${JSON.stringify(iz)}`,
+    `birlesik tarama HPA okumasi bittikten SONRA kosmus (seri): ${JSON.stringify(iz)}`
   );
   // KORLUK PANZEHIRI: paralellik sonucu BOZMAMALI — HPA bilgisi satira islenmis.
   const odeme = items.find((i) => i.step === 'WORKLOAD' && i.app === 'odeme-api');
@@ -2290,21 +2299,21 @@ test('H5 ikinci namespace ilkinin durum kayitlarini KULLANMAZ', () => {
     mutate: (stub) =>
       stub.replace(
         "        printf 'scalex-state-odeme-api|odeme-api|deploy|3|scaled_down|2026-09-01T08:00:00Z|Gokce Iscen|31337\\n'",
-        '        [ "$4" = ns-a ] && printf \'scalex-state-odeme-api|odeme-api|deploy|3|scaled_down|2026-09-01T08:00:00Z|Gokce Iscen|31337\\n\'',
-      ),
+        '        [ "$4" = ns-a ] && printf \'scalex-state-odeme-api|odeme-api|deploy|3|scaled_down|2026-09-01T08:00:00Z|Gokce Iscen|31337\\n\''
+      )
   });
   const odeme = (ns) =>
     items.find(
       (i) =>
         i.step === 'WORKLOAD' &&
         i.app === 'odeme-api' &&
-        new RegExp(`namespace=${ns}\\b`).test(i.detail),
+        new RegExp(`namespace=${ns}\\b`).test(i.detail)
     );
   assert.match(odeme('ns-a').detail, /state_phase=scaled_down/, 'ns-a kendi kaydini okuyamamis');
   assert.match(
     odeme('ns-b').detail,
     /state_phase=-/,
-    `ns-b, ns-a'nin durum kaydini tasiyor: ${odeme('ns-b').detail}`,
+    `ns-b, ns-a'nin durum kaydini tasiyor: ${odeme('ns-b').detail}`
   );
 });
 
@@ -2326,14 +2335,14 @@ test('H7 kesifte curl yalnizca login dusunce kosar (teshis korunur)', () => {
       path.join(dir, 'oc'),
       OC_STUB.replace(
         '  login|project) exit 0 ;;',
-        `  login) exit ${loginRc} ;;\n  project) exit 0 ;;`,
+        `  login) exit ${loginRc} ;;\n  project) exit 0 ;;`
       ),
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
     fs.writeFileSync(
       path.join(dir, 'curl'),
       `#!/bin/bash\necho x >> ${JSON.stringify(izCurl)}\nexit ${curlRc}\n`,
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
     fs.rmSync(izCurl, { force: true });
     const out = execFileSync('bash', [RUNNER], {
@@ -2353,21 +2362,21 @@ test('H7 kesifte curl yalnizca login dusunce kosar (teshis korunur)', () => {
         APP_RAW: '',
         ACTION: '',
         TLS_VERIFY: 'false',
-        JOB_ID: '1',
-      },
+        JOB_ID: '1'
+      }
     });
     return {
       out,
       curl: fs.existsSync(izCurl)
         ? fs.readFileSync(izCurl, 'utf8').split('\n').filter(Boolean).length
-        : 0,
+        : 0
     };
   };
   const basarili = calistir(0, 0);
   assert.equal(
     basarili.curl,
     0,
-    'basarili kesifte curl kosuyor — login zaten erisilebilirligi kanitliyor',
+    'basarili kesifte curl kosuyor — login zaten erisilebilirligi kanitliyor'
   );
   const ulasilamaz = calistir(1, 7);
   assert.match(ulasilamaz.out, /;API;FAIL;/, 'login dustugunde API teshisi yapilmiyor');
@@ -2375,7 +2384,7 @@ test('H7 kesifte curl yalnizca login dusunce kosar (teshis korunur)', () => {
   assert.match(
     kimlik.out,
     /;LOGIN;FAIL;/,
-    'API erisilebilirken login hatasi LOGIN diye raporlanmiyor',
+    'API erisilebilirken login hatasi LOGIN diye raporlanmiyor'
   );
   assert.doesNotMatch(kimlik.out, /;API;FAIL;/);
 });
@@ -2401,23 +2410,23 @@ test('E1 uc namespace TEK oturumda taranir (login bir kez)', () => {
   assert.equal(
     cagrilar.filter((c) => /^login /.test(c)).length,
     1,
-    'namespace basina yeniden login yapiliyor — cok namespace`in tum kazanci buydu',
+    'namespace basina yeniden login yapiliyor — cok namespace`in tum kazanci buydu'
   );
   // Envanter kesifte HIC okunmaz (bkz. H1) — namespace sayisiyla da carpilamaz.
   assert.equal(
     cagrilar.filter((c) => /^api-resources/.test(c)).length,
     0,
-    'kesifte envanter okunuyor — en pahali adim kritik yola geri donmus',
+    'kesifte envanter okunuyor — en pahali adim kritik yola geri donmus'
   );
   // Her namespace GERCEKTEN taranmis olmali.
   for (const ns of ['ns-a', 'ns-b', 'ns-c']) {
     assert.ok(
       cagrilar.some((c) => new RegExp(`^project ${ns}$`).test(c)),
-      `${ns} icin \`oc project\` yapilmamis — namespace atlanmis`,
+      `${ns} icin \`oc project\` yapilmamis — namespace atlanmis`
     );
     assert.ok(
       items.some((i) => i.step === 'TIMING' && new RegExp(`namespace=${ns}\\b`).test(i.detail)),
-      `${ns} icin olcum satiri yok`,
+      `${ns} icin olcum satiri yok`
     );
   }
 });
@@ -2444,7 +2453,7 @@ test('E2 her is yuku satiri KENDI namespace`ini tasiyor', () => {
     assert.match(
       k.detail,
       /\bnamespace=(ns-a|ns-b)\b/,
-      `tip raporu namespace tasimiyor: ${k.detail}`,
+      `tip raporu namespace tasimiyor: ${k.detail}`
     );
   }
 });
@@ -2461,8 +2470,8 @@ test('E3 iki namespace`teki AYNI ad tek satira COKMEZ', () => {
       namespace: 'ns-a',
       namespaces: ['ns-a', 'ns-b'],
       items,
-      clusters: ['c'],
-    },
+      clusters: ['c']
+    }
   });
   const odeme = (parsed.workloads || []).filter((w) => w.name === 'odeme-api');
   assert.equal(odeme.length, 2, `ayni ad ${odeme.length} satira dusmus (2 olmali)`);
@@ -2481,21 +2490,21 @@ test('E4 erisilemez bir namespace DIGERLERINI dusurmez', () => {
     mutate: (stub) =>
       stub.replace(
         '  login|project) exit 0 ;;',
-        '  login) exit 0 ;;\n  project) case "$2" in yok-ns) exit 1 ;; *) exit 0 ;; esac ;;',
-      ),
+        '  login) exit 0 ;;\n  project) case "$2" in yok-ns) exit 1 ;; *) exit 0 ;; esac ;;'
+      )
   });
   const fail = items.find((i) => i.step === 'NAMESPACE' && i.status === 'FAIL');
   assert.ok(fail, 'erisilemez namespace icin FAIL satiri yok — sessizce atlanmis');
   assert.match(
     fail.detail,
     /namespace=yok-ns\b/,
-    'FAIL satiri hangi namespace oldugunu soylemiyor',
+    'FAIL satiri hangi namespace oldugunu soylemiyor'
   );
 
   const nsler = new Set(
     items
       .filter((i) => i.step === 'WORKLOAD' && i.status === 'OK')
-      .map((w) => /\bnamespace=([^\s]+)/.exec(w.detail)[1]),
+      .map((w) => /\bnamespace=([^\s]+)/.exec(w.detail)[1])
   );
   assert.deepEqual([...nsler].sort(), ['ns-a', 'ns-b'], 'saglam namespace`ler de dusmus');
 });
@@ -2513,6 +2522,6 @@ test('E5 `NS_LIST` bos gelirse davranis BIREBIR eskisi gibi', () => {
   assert.equal(
     tek.items.filter((i) => i.step === 'TIMING').length,
     1,
-    'tek namespace`te birden fazla olcum satiri var',
+    'tek namespace`te birden fazla olcum satiri var'
   );
 });

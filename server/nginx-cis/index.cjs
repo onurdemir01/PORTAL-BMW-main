@@ -30,18 +30,20 @@ try {
 async function loadRaw() {
   const { query } = require('../inventory/mssql.cjs');
   const ex = await query(`SELECT OBJECT_ID('dbo.Nginx_Cis_Results') AS oid`);
-  if (!ex.recordset?.[0]?.oid) return { tableMissing: true, results: [], hosts: [] };
+  if (!ex.recordset?.[0]?.oid) {
+    return { tableMissing: true, results: [], hosts: [] };
+  }
   const latest = `JOIN (SELECT host, MAX(scan_date) AS d FROM dbo.Nginx_Cis_Hosts GROUP BY host) m ON m.host = t.host AND m.d = t.scan_date`;
   const [results, hosts] = await Promise.all([
     query(
-      `SELECT t.host, t.item_id, t.status, t.observed, t.detail FROM dbo.Nginx_Cis_Results t ${latest}`,
+      `SELECT t.host, t.item_id, t.status, t.observed, t.detail FROM dbo.Nginx_Cis_Results t ${latest}`
     ).then((r) => r.recordset || []),
     // scanned_at: taramanin GERCEK ani (UTC). scan_date yalniz gun tutuyor; kullanici
     // "tarama tarihlerine saat dakika da ekleyelim" dedi (2026-09-23). Sutun loader'in
     // DDL'inde zaten vardi, yalniz okunmuyordu.
     query(
-      `SELECT t.host, t.nginx_version, t.t_state, t.msg, t.scan_date, t.scanned_at FROM dbo.Nginx_Cis_Hosts t ${latest}`,
-    ).then((r) => r.recordset || []),
+      `SELECT t.host, t.nginx_version, t.t_state, t.msg, t.scan_date, t.scanned_at FROM dbo.Nginx_Cis_Hosts t ${latest}`
+    ).then((r) => r.recordset || [])
   ]);
   return { tableMissing: false, results, hosts };
 }
@@ -56,7 +58,7 @@ async function loadPortalRules() {
     db
       .query(`SELECT id, item_id, expected, note, created_by, created_at FROM nginx_cis_overrides`)
       .then((r) => r.rows || [])
-      .catch(() => []),
+      .catch(() => [])
   ]);
   return { exceptions, overrides };
 }
@@ -85,16 +87,24 @@ async function rulesStamp() {
  */
 async function getAssessment(fresh, es) {
   const stamp = (await rulesStamp()) + (es ? '|' + es.damga : '');
-  if (!fresh && !es && _cache.value && _cache.stamp === stamp && Date.now() - _cache.at < CACHE_MS)
+  if (
+    !fresh &&
+    !es &&
+    _cache.value &&
+    _cache.stamp === stamp &&
+    Date.now() - _cache.at < CACHE_MS
+  ) {
     return _cache.value;
+  }
   if (
     !fresh &&
     es &&
     _cacheSuz.value &&
     _cacheSuz.stamp === stamp &&
     Date.now() - _cacheSuz.at < CACHE_MS
-  )
+  ) {
     return _cacheSuz.value;
+  }
   const ham = await loadRaw();
   const raw =
     es && !ham.tableMissing
@@ -105,20 +115,27 @@ async function getAssessment(fresh, es) {
     ? { tableMissing: true, hosts: [], perItem: [], summary: null, ...rules }
     : { tableMissing: false, ...scoreAll({ ...raw, ...rules }), ...rules };
   // Gizlenen sunucu listesi suzgecin bu cagridaki birikimi; onbellekten donerken de ayni kalsin.
-  if (es) Object.defineProperty(value, 'eskiGizli', { value: es.bilgi(), enumerable: false });
+  if (es) {
+    Object.defineProperty(value, 'eskiGizli', { value: es.bilgi(), enumerable: false });
+  }
   const yeni = { at: Date.now(), stamp, value };
-  if (es) _cacheSuz = yeni;
-  else _cache = yeni;
+  if (es) {
+    _cacheSuz = yeni;
+  } else {
+    _cache = yeni;
+  }
   return value;
 }
 
 async function resolveByKey(keyName) {
   const reg = require('../ansible/playbook-registry.cjs');
   const row = await reg.getByKey(keyName).catch(() => null);
-  if (!row || row.enabled === false) return { templateId: null, serverId: null };
+  if (!row || row.enabled === false) {
+    return { templateId: null, serverId: null };
+  }
   return {
     templateId: reg.getEffectiveTemplateId(row) || null,
-    serverId: row.awxServerId != null ? Number(row.awxServerId) : 0,
+    serverId: row.awxServerId != null ? Number(row.awxServerId) : 0
   };
 }
 
@@ -139,8 +156,8 @@ function initNginxCis(app) {
     adminOkumaKapisi({
       okuma: CIS_ADMIN_DISI_OKUMA,
       mesaj: 'CIS denetimi yalnız Admin.',
-      hazir: () => gorunurlukKapisi,
-    }),
+      hazir: () => gorunurlukKapisi
+    })
   );
   try {
     const { requireVisiblePrefix, requireVisible } = require('../auth/visibility.cjs');
@@ -165,7 +182,7 @@ function initNginxCis(app) {
           summary: null,
           catalog: ITEMS,
           exceptions: [],
-          overrides: [],
+          overrides: []
         });
       }
       res.json({
@@ -186,9 +203,9 @@ function initNginxCis(app) {
           passed: h.passed,
           failed: h.failed,
           excepted: h.excepted,
-          skipped: h.skipped,
+          skipped: h.skipped
         })),
-        eskiGizli: a.eskiGizli || es.bilgi(),
+        eskiGizli: a.eskiGizli || es.bilgi()
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'CIS verisi alınamadı.' });
@@ -197,12 +214,15 @@ function initNginxCis(app) {
 
   router.get('/host/:host', async (req, res) => {
     const host = String(req.params.host || '').toUpperCase();
-    if (!HOST_RE.test(host))
+    if (!HOST_RE.test(host)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
+    }
     try {
       const a = await getAssessment(req.query.fresh === '1');
       const h = (a.hosts || []).find((x) => x.host === host);
-      if (!h) return res.status(404).json({ ok: false, message: `${host} için CIS taraması yok.` });
+      if (!h) {
+        return res.status(404).json({ ok: false, message: `${host} için CIS taraması yok.` });
+      }
       res.json({ ok: true, host: h });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -220,38 +240,43 @@ function initNginxCis(app) {
       // '*' = sunucuyu KOMPLE istisnaya al (2026-09-24). Yalniz sunucu ile birlikte anlamli:
       // '*' + host yok, "tum filoyu istisnaya al" demek olurdu - skor tablosu tamamen bosalirdi.
       const hostAll = itemId === '*';
-      if (!hostAll && !BY_ID.has(itemId))
+      if (!hostAll && !BY_ID.has(itemId)) {
         return res.status(400).json({ ok: false, message: 'Bilinmeyen CIS maddesi.' });
-      if (hostAll && !host)
+      }
+      if (hostAll && !host) {
         return res
           .status(400)
           .json({ ok: false, message: 'Sunucu komple istisna için sunucu adı zorunlu.' });
-      if (host && !HOST_RE.test(host))
+      }
+      if (host && !HOST_RE.test(host)) {
         return res.status(400).json({ ok: false, message: 'Geçersiz sunucu adı.' });
-      if (!note)
+      }
+      if (!note) {
         return res
           .status(400)
           .json({ ok: false, message: 'Not zorunlu — istisnanın gerekçesi kaybolmasın.' });
+      }
       const db = require('../db/index.cjs');
       const by = req.session?.user?.username || null;
       const ex = await db.query(
         `SELECT id FROM nginx_cis_exceptions WHERE item_id = $1 AND ISNULL(host, '') = $2`,
-        [itemId, host || ''],
+        [itemId, host || '']
       );
-      if ((ex.rows || []).length)
+      if ((ex.rows || []).length) {
         await db.query(
           `UPDATE nginx_cis_exceptions SET note = $2, created_by = $3, created_at = GETUTCDATE() WHERE id = $1`,
-          [ex.rows[0].id, note, by],
+          [ex.rows[0].id, note, by]
         );
-      else
+      } else {
         await db.query(
           `INSERT INTO nginx_cis_exceptions (item_id, host, note, created_by) VALUES ($1, $2, $3, $4)`,
-          [itemId, host, note, by],
+          [itemId, host, note, by]
         );
+      }
       cacheSifirla();
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_cis_exception_set', {
-          detail: JSON.stringify({ itemId, host, note }),
+          detail: JSON.stringify({ itemId, host, note })
         });
       } catch {
         /* best-effort */
@@ -265,10 +290,11 @@ function initNginxCis(app) {
   router.delete('/exceptions/:id', async (req, res) => {
     try {
       const id = Number(req.params.id);
-      if (!Number.isInteger(id) || id <= 0)
+      if (!Number.isInteger(id) || id <= 0) {
         return res.status(400).json({ ok: false, message: 'id geçersiz' });
+      }
       await require('../db/index.cjs').query(`DELETE FROM nginx_cis_exceptions WHERE id = $1`, [
-        id,
+        id
       ]);
       cacheSifirla();
       res.json({ ok: true });
@@ -287,31 +313,35 @@ function initNginxCis(app) {
       const note = String(req.body?.note || '')
         .trim()
         .slice(0, 500);
-      if (!BY_ID.has(itemId))
+      if (!BY_ID.has(itemId)) {
         return res.status(400).json({ ok: false, message: 'Bilinmeyen CIS maddesi.' });
-      if (!expected) return res.status(400).json({ ok: false, message: 'Beklenen değer zorunlu.' });
+      }
+      if (!expected) {
+        return res.status(400).json({ ok: false, message: 'Beklenen değer zorunlu.' });
+      }
       const db = require('../db/index.cjs');
       const by = req.session?.user?.username || null;
       // Coklu deger (2026-09-22, kullanici): bir madde icin birden fazla kabul edilen deger
       // girilebilir (ornek 5.2.2 -> 1m ve 10m); ayni deger ikinci kez eklenirse notu guncellenir.
       const ex = await db.query(
         `SELECT id FROM nginx_cis_overrides WHERE item_id = $1 AND expected = $2`,
-        [itemId, expected],
+        [itemId, expected]
       );
-      if ((ex.rows || []).length)
+      if ((ex.rows || []).length) {
         await db.query(
           `UPDATE nginx_cis_overrides SET note = $2, created_by = $3, created_at = GETUTCDATE() WHERE id = $1`,
-          [ex.rows[0].id, note, by],
+          [ex.rows[0].id, note, by]
         );
-      else
+      } else {
         await db.query(
           `INSERT INTO nginx_cis_overrides (item_id, expected, note, created_by) VALUES ($1, $2, $3, $4)`,
-          [itemId, expected, note, by],
+          [itemId, expected, note, by]
         );
+      }
       cacheSifirla();
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_cis_override_set', {
-          detail: JSON.stringify({ itemId, expected, note }),
+          detail: JSON.stringify({ itemId, expected, note })
         });
       } catch {
         /* best-effort */
@@ -325,8 +355,9 @@ function initNginxCis(app) {
   router.delete('/overrides/:id', async (req, res) => {
     try {
       const id = Number(req.params.id);
-      if (!Number.isInteger(id) || id <= 0)
+      if (!Number.isInteger(id) || id <= 0) {
         return res.status(400).json({ ok: false, message: 'id geçersiz' });
+      }
       await require('../db/index.cjs').query(`DELETE FROM nginx_cis_overrides WHERE id = $1`, [id]);
       cacheSifirla();
       res.json({ ok: true });
@@ -342,17 +373,18 @@ function initNginxCis(app) {
         ? req.body.hosts.map((h) => String(h).trim().toUpperCase()).filter((h) => HOST_RE.test(h))
         : [];
       const { templateId, serverId } = await resolveByKey(REGISTRY_KEY);
-      if (!templateId)
+      if (!templateId) {
         return res.status(501).json({
           ok: false,
-          message: `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${REGISTRY_KEY}" satırına Template ID girilmeli.`,
+          message: `AWX job template'i tanımlı değil: Admin › Playbook Kayıtları › "${REGISTRY_KEY}" satırına Template ID girilmeli.`
         });
+      }
       const extraVars = hosts.length ? { target_hosts: hosts.join(',') } : {};
       await require('../ansible/template-preflight.cjs').assertTemplateAcceptsExtraVars(
         serverId,
         templateId,
         extraVars,
-        { label: REGISTRY_KEY },
+        { label: REGISTRY_KEY }
       );
       const user = req.session?.user || {};
       const result = await require('../ansible/runner.cjs').launchJobOnServer(
@@ -360,7 +392,7 @@ function initNginxCis(app) {
         templateId,
         extraVars,
         '',
-        user,
+        user
       );
       try {
         await require('../db/index.cjs').query(
@@ -372,8 +404,8 @@ function initNginxCis(app) {
             `Nginx CIS: ${hosts.length ? hosts.join(',') : 'tüm filo'}`,
             result?.jobId,
             result?.status || 'pending',
-            JSON.stringify(extraVars),
-          ],
+            JSON.stringify(extraVars)
+          ]
         );
       } catch (e) {
         console.warn('[NginxCIS] job gecmisi yazilamadi:', e.message);
@@ -383,7 +415,7 @@ function initNginxCis(app) {
         jobId: result?.jobId ?? null,
         status: result?.status ?? null,
         awxServerId: serverId,
-        hosts,
+        hosts
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -393,15 +425,18 @@ function initNginxCis(app) {
   router.get('/job-status/:serverId/:jobId', async (req, res) => {
     const serverId = Number(req.params.serverId);
     const jobId = Number(req.params.jobId);
-    if (!Number.isInteger(serverId) || !Number.isInteger(jobId) || jobId <= 0)
+    if (!Number.isInteger(serverId) || !Number.isInteger(jobId) || jobId <= 0) {
       return res.status(400).json({ ok: false, message: 'Geçersiz iş numarası.' });
+    }
     try {
       const runner = require('../ansible/runner.cjs');
       const [statusInfo, outputInfo] = await Promise.all([
         runner.getJobStatusOnServer(serverId, jobId),
-        runner.getJobOutputOnServer(serverId, jobId),
+        runner.getJobOutputOnServer(serverId, jobId)
       ]);
-      if (['successful', 'failed', 'error', 'canceled'].includes(statusInfo.status)) cacheSifirla();
+      if (['successful', 'failed', 'error', 'canceled'].includes(statusInfo.status)) {
+        cacheSifirla();
+      }
       res.json({ ok: true, status: statusInfo.status, output: outputInfo?.output || '' });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message });
@@ -415,5 +450,5 @@ module.exports = {
   initNginxCis,
   REGISTRY_KEY,
   getAssessment,
-  _CIS_ADMIN_DISI_OKUMA: CIS_ADMIN_DISI_OKUMA,
+  _CIS_ADMIN_DISI_OKUMA: CIS_ADMIN_DISI_OKUMA
 };

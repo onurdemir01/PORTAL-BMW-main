@@ -36,22 +36,27 @@ const imza = (p) => [p.version || '-', p.icerik || '-', p.config || '-'].join('|
  * @param {number} tazeSaat
  */
 function sunucuDurumu(ozet, seenAt, nowMs, tazeSaat) {
-  if (!ozet) return { durum: 'dokum-yok', neden: 'Nginx Hub dökümü yok' };
+  if (!ozet) {
+    return { durum: 'dokum-yok', neden: 'Nginx Hub dökümü yok' };
+  }
   if (!Array.isArray(ozet.pkgs)) {
-    if (ozet.tooLarge)
+    if (ozet.tooLarge) {
       return { durum: 'olculemedi', neden: 'döküm çok büyük, paket özeti okunamadı' };
+    }
     return {
       durum: 'eski-betik',
-      neden: 'dökümde paket bölümü yok (sunucudaki döküm betiği eski)',
+      neden: 'dökümde paket bölümü yok (sunucudaki döküm betiği eski)'
     };
   }
   const t = seenAt ? new Date(seenAt).getTime() : Number.NaN;
-  if (!Number.isFinite(t)) return { durum: 'bayat', neden: 'son görülme zamanı bilinmiyor' };
+  if (!Number.isFinite(t)) {
+    return { durum: 'bayat', neden: 'son görülme zamanı bilinmiyor' };
+  }
   const yasSaat = (nowMs - t) / 3600000;
   if (yasSaat > tazeSaat) {
     return {
       durum: 'bayat',
-      neden: `son ölçüm ${Math.floor(yasSaat)} saat önce (en çok ${tazeSaat} saat)`,
+      neden: `son ölçüm ${Math.floor(yasSaat)} saat önce (en çok ${tazeSaat} saat)`
     };
   }
   return { durum: 'olculdu', neden: null };
@@ -67,7 +72,7 @@ function computePaketTutarlilik(gruplar, veriler, opts = {}) {
   const tazeSaat = Number.isFinite(opts.tazeSaat) && opts.tazeSaat > 0 ? opts.tazeSaat : TAZE_SAAT;
   return {
     tazeSaat,
-    groups: gruplar.map((g) => grupHesapla(g, veriler, nowMs, tazeSaat)),
+    groups: gruplar.map((g) => grupHesapla(g, veriler, nowMs, tazeSaat))
   };
 }
 
@@ -84,7 +89,7 @@ function grupHesapla(g, veriler, nowMs, tazeSaat) {
       seenAt: v.seenAt || null,
       dumpedAt: v.ozet?.dumpedAt || null,
       paketSayisi: pkgs ? pkgs.filter((p) => p.durum === 'var').length : null,
-      pkgs,
+      pkgs
     };
   });
   // Paketleri okunabilen (bayat olsa da) sunucular karsilastirmaya girer: bayat veri farki
@@ -95,9 +100,13 @@ function grupHesapla(g, veriler, nowMs, tazeSaat) {
   for (const s of okunan) {
     for (const p of s.pkgs) {
       const key = `${p.ns}/${p.app}`;
-      if (!harita.has(key)) harita.set(key, new Map());
+      if (!harita.has(key)) {
+        harita.set(key, new Map());
+      }
       harita.get(key).set(s.host, p);
-      if (p.tanimli || p.durum === 'yok') tanimliKey.add(key);
+      if (p.tanimli || p.durum === 'yok') {
+        tanimliKey.add(key);
+      }
     }
   }
   const apps = [];
@@ -109,9 +118,11 @@ function grupHesapla(g, veriler, nowMs, tazeSaat) {
       continue;
     }
     const satir = uygulamaSatiri(key, m, okunan);
-    if (satir.durum === 'ayni')
+    if (satir.durum === 'ayni') {
       ayni.push({ key, version: satir.cogunluk ? satir.cogunluk.version : null });
-    else apps.push(satir);
+    } else {
+      apps.push(satir);
+    }
   }
   const SIRA = { eksik: 0, farkli: 1, olculemedi: 2 };
   apps.sort((a, b) => SIRA[a.durum] - SIRA[b.durum] || a.key.localeCompare(b.key));
@@ -123,8 +134,11 @@ function grupHesapla(g, veriler, nowMs, tazeSaat) {
   // Karsilastirilan uygulama yoksa (her sunucuda bos bolum: dizin yok/okunamadi/baglanti dusmus)
   // "esit" denmez: esitlik iddiasi en az bir uygulamanin her sunucuda ayni gorulmesini ister.
   let hukum = 'esit';
-  if (kesinFark) hukum = 'farkli';
-  else if (olculmeyen.length > 0 || apps.length > 0 || uygulamaSayisi === 0) hukum = 'olculemedi';
+  if (kesinFark) {
+    hukum = 'farkli';
+  } else if (olculmeyen.length > 0 || apps.length > 0 || uygulamaSayisi === 0) {
+    hukum = 'olculemedi';
+  }
   return {
     id: g.id,
     label: g.label,
@@ -140,11 +154,11 @@ function grupHesapla(g, veriler, nowMs, tazeSaat) {
       olculemedi: apps.filter((a) => a.durum === 'olculemedi').length,
       tanimsiz: tanimsiz.length,
       olculen: sunucular.length - olculmeyen.length,
-      sunucu: sunucular.length,
+      sunucu: sunucular.length
     },
     apps,
     ayni,
-    tanimsiz,
+    tanimsiz
   };
 }
 
@@ -175,7 +189,7 @@ function filoOzeti(sunucular, olculmeyen, apps, ayni, tanimsiz, nowMs, tazeSaat)
     tanimsizDizin: tanimsiz.length,
     sonOlcum: enEski === null ? null : new Date(enEski).toISOString(),
     sonOlcumEksik: zamanlar.length < sunucular.length,
-    sonOlcumBayat: enEski === null || (nowMs - enEski) / 3600000 > tazeSaat,
+    sonOlcumBayat: enEski === null || (nowMs - enEski) / 3600000 > tazeSaat
   };
 }
 
@@ -192,33 +206,42 @@ function uygulamaSatiri(key, m, okunan) {
   for (const h of varOlan) {
     const p = m.get(h);
     const k = imza(p);
-    if (!varyant.has(k))
+    if (!varyant.has(k)) {
       varyant.set(k, {
         version: p.version,
         icerik: p.icerik,
         config: p.config,
         dosya: p.dosya,
-        hosts: [],
+        hosts: []
       });
+    }
     varyant.get(k).hosts.push(h);
   }
   const varyantlar = [...varyant.values()].sort(
-    (a, b) => b.hosts.length - a.hosts.length || String(a.version).localeCompare(String(b.version)),
+    (a, b) => b.hosts.length - a.hosts.length || String(a.version).localeCompare(String(b.version))
   );
   const cogunluk = varyantlar[0] || null;
   const fark = [];
   if (varyantlar.length > 1) {
     for (const alan of ['version', 'icerik', 'config']) {
-      if (new Set(varyantlar.map((v) => v[alan] || '-')).size > 1) fark.push(alan);
+      if (new Set(varyantlar.map((v) => v[alan] || '-')).size > 1) {
+        fark.push(alan);
+      }
     }
   }
-  if (bayatSikistirma.length > 0) fark.push('sikistirma');
+  if (bayatSikistirma.length > 0) {
+    fark.push('sikistirma');
+  }
   // Sira: eksik (kesin) > farkli (okunabilenler arasinda kesin fark) > olculemedi (okunamayan
   // sunucu varken okunabilenler ayni: esit DENEMEZ) > ayni.
   let durum = 'ayni';
-  if (yok.length > 0) durum = 'eksik';
-  else if (varyantlar.length > 1 || bayatSikistirma.length > 0) durum = 'farkli';
-  else if (okunamayan.length > 0) durum = 'olculemedi';
+  if (yok.length > 0) {
+    durum = 'eksik';
+  } else if (varyantlar.length > 1 || bayatSikistirma.length > 0) {
+    durum = 'farkli';
+  } else if (okunamayan.length > 0) {
+    durum = 'olculemedi';
+  }
   return {
     key,
     ns,
@@ -241,12 +264,14 @@ function uygulamaSatiri(key, m, okunan) {
           config: p.config,
           dosya: p.dosya,
           versionZamani: p.versionZamani,
-          bayatSikistirma: p.bayatSikistirma || 0,
+          bayatSikistirma: p.bayatSikistirma || 0
         };
       }
-      if (p?.durum === 'okunamadi') return { host: h, okunamadi: true, version: p.version };
+      if (p?.durum === 'okunamadi') {
+        return { host: h, okunamadi: true, version: p.version };
+      }
       return { host: h, yok: true };
-    }),
+    })
   };
 }
 

@@ -23,7 +23,7 @@ const m = vi.hoisted(() => ({
   inventoryNamespaces: vi.fn(),
   inventoryApps: vi.fn(),
   playbookReadiness: vi.fn(),
-  resources: vi.fn(),
+  resources: vi.fn()
 }));
 vi.mock('@/api/logxV2Api', () => ({
   logxV2Api: {
@@ -36,8 +36,8 @@ vi.mock('@/api/logxV2Api', () => ({
     inventoryNamespaces: m.inventoryNamespaces,
     inventoryApps: m.inventoryApps,
     playbookReadiness: m.playbookReadiness,
-    manage: { resources: m.resources },
-  },
+    manage: { resources: m.resources }
+  }
 }));
 
 import LogXWizardPage from '@/components/logx_v2/LogXWizardPage';
@@ -47,7 +47,7 @@ const istek = (platform: string, input: unknown = null) => ({
   request: { id: 'r1', platform, state: 'draft', input, discoveryResult: null, errorMessage: null },
   jobs: [],
   download: null,
-  downloads: [],
+  downloads: []
 });
 
 function ac(url: string, strict = false) {
@@ -64,14 +64,14 @@ beforeEach(() => {
   m.legacyHosts.mockResolvedValue({ ok: true, hosts: [] });
   m.getClusterTree.mockResolvedValue({
     ok: true,
-    tree: { PROD: { ark: ['orocpprod1', 'orocpprod2'] } },
+    tree: { PROD: { ark: ['orocpprod1', 'orocpprod2'] } }
   });
   m.selectClusters.mockResolvedValue({ ok: true, terminalHost: 't' });
   m.inventoryApps.mockResolvedValue({
     cached: true,
     items: [{ name: 'app-1', kind: 'Deployment', replicas: 2 }],
     fetchedAt: null,
-    stale: false,
+    stale: false
   });
 });
 
@@ -111,24 +111,24 @@ describe('LogX derin bağlantı (Application Hub ön-seçimi)', () => {
   it('LD3 openshift: cluster seçili, namespace seçili, arama uygulama adıyla dolu', async () => {
     const secili = { env: 'PROD', tenant: 'ark', clusters: ['orocpprod2'] };
     m.getRequest.mockImplementation(async () =>
-      istek('openshift', m.selectClusters.mock.calls.length ? secili : null),
+      istek('openshift', m.selectClusters.mock.calls.length ? secili : null)
     );
     m.inventoryNamespaces.mockResolvedValue({
       cached: true,
       items: ['ns-a', 'ns-b'],
       fetchedAt: null,
-      stale: false,
+      stale: false
     });
     ac('/logx?platform=openshift&app=app-1&env=prod&tenant=ARK&namespace=ns-b&cluster=orocpprod2');
     const arama = (await screen.findByPlaceholderText(
-      /Ara veya listede olmayan/,
+      /Ara veya listede olmayan/
     )) as HTMLInputElement;
     expect(screen.getAllByTitle('ns-b').length).toBeGreaterThan(0);
     expect(m.selectClusters).toHaveBeenCalledWith('r1', 'PROD', 'ark', ['orocpprod2']);
     expect(m.createRequest).toHaveBeenCalledTimes(1);
     expect(arama.value).toBe('app-1');
     await waitFor(() =>
-      expect(m.inventoryApps).toHaveBeenCalledWith('PROD', 'ark', ['orocpprod2'], 'ns-b'),
+      expect(m.inventoryApps).toHaveBeenCalledWith('PROD', 'ark', ['orocpprod2'], 'ns-b')
     );
     expect(screen.queryByTestId('logx-ondolum-uyari')).toBeNull();
   });
@@ -136,13 +136,13 @@ describe('LogX derin bağlantı (Application Hub ön-seçimi)', () => {
   it('LD4 openshift: namespace listede yoksa seçici açılır, uyarı görünür', async () => {
     const secili = { env: 'PROD', tenant: 'ark', clusters: ['orocpprod1', 'orocpprod2'] };
     m.getRequest.mockImplementation(async () =>
-      istek('openshift', m.selectClusters.mock.calls.length ? secili : null),
+      istek('openshift', m.selectClusters.mock.calls.length ? secili : null)
     );
     m.inventoryNamespaces.mockResolvedValue({
       cached: true,
       items: ['ns-a'],
       fetchedAt: null,
-      stale: false,
+      stale: false
     });
     ac('/logx?platform=openshift&app=app-1&env=PROD&tenant=ark&namespace=gizli-ns');
     const uyari = await screen.findByTestId('logx-ondolum-uyari');
@@ -150,7 +150,7 @@ describe('LogX derin bağlantı (Application Hub ön-seçimi)', () => {
     // Cluster verilmedi: tenant'ın bütün cluster'ları seçilir.
     expect(m.selectClusters).toHaveBeenCalledWith('r1', 'PROD', 'ark', [
       'orocpprod1',
-      'orocpprod2',
+      'orocpprod2'
     ]);
     expect(await screen.findByText('Namespace Seçimi')).toBeTruthy();
   });

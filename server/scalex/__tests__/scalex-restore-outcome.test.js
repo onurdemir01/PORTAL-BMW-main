@@ -35,7 +35,9 @@ const flat = (s) => s.replace(/\s+/g, ' ');
 // gercekte 1 var). Sabit pencere, olctugunu sandigin seyi olcmez.
 function fnBody(src, header) {
   const at = src.indexOf(header);
-  if (at < 0) return '';
+  if (at < 0) {
+    return '';
+  }
   // PARAMETRE LISTESINI ATLA. Bu fonksiyon parametrelerini YIKIYOR
   // (`recordRestoreFailure({ env, tenant, ... })`), yani basliktan sonraki ILK `{`
   // govde degil YIKIM parantezidir — ilk denemede onu alip parametre listesini
@@ -44,14 +46,20 @@ function fnBody(src, header) {
   let i = src.indexOf('(', at);
   let paren = 0;
   for (; i < src.length; i++) {
-    if (src[i] === '(') paren++;
-    else if (src[i] === ')' && --paren === 0) break;
+    if (src[i] === '(') {
+      paren++;
+    } else if (src[i] === ')' && --paren === 0) {
+      break;
+    }
   }
   const open = src.indexOf('{', i);
   let depth = 0;
   for (let i = open; i < src.length; i++) {
-    if (src[i] === '{') depth++;
-    else if (src[i] === '}' && --depth === 0) return src.slice(open, i);
+    if (src[i] === '{') {
+      depth++;
+    } else if (src[i] === '}' && --depth === 0) {
+      return src.slice(open, i);
+    }
   }
   return '';
 }
@@ -63,7 +71,7 @@ test('RS1 basarisiz geri alma KAYDEDILIYOR (deneme + zaman + sebep)', () => {
   assert.match(
     body,
     /restore_attempts\s*=\s*ISNULL\(restore_attempts, 0\) \+ 1/,
-    'deneme sayaci artmiyor',
+    'deneme sayaci artmiyor'
   );
   assert.match(body, /last_restore_at\s*=\s*GETUTCDATE\(\)/, 'deneme zamani yazilmiyor');
   assert.match(body, /last_restore_error\s*=/, 'sebep yazilmiyor');
@@ -77,7 +85,7 @@ test('RS2 kilit birakma ile sonuc yazma TEK UPDATE (yarim durum olusmasin)', () 
   assert.match(
     body,
     /phase = CASE WHEN phase = 'restoring' THEN 'scaled_down'/,
-    'kilit birakilmiyor',
+    'kilit birakilmiyor'
   );
 });
 
@@ -90,7 +98,7 @@ test('RS3 basarisiz hedefte GERCEKTEN cagriliyor (olu kod degil)', () => {
   assert.match(
     INDEX.slice(i, i + 900),
     /recordRestoreFailure\(/,
-    'sonuc, basarisiz restore dalinda yazilmiyor',
+    'sonuc, basarisiz restore dalinda yazilmiyor'
   );
 });
 
@@ -98,7 +106,7 @@ test('RS4 sebep KIRPILIYOR (DB sessizce kesmesin)', () => {
   assert.match(
     fnBody(STATE, 'async function recordRestoreFailure('),
     /slice\(0, 1000\)/,
-    'uzun hata metni kirpilmiyor',
+    'uzun hata metni kirpilmiyor'
   );
 });
 
@@ -107,7 +115,7 @@ test('RS5 kolonlar MEVCUT kurulumlara da gidiyor (ALTER var)', () => {
     assert.match(
       SETUP,
       new RegExp(`ALTER TABLE scalex_state_mirror ADD ${col}`),
-      `${col} icin ALTER yok — mevcut kurulumda kolon olusmaz, her yazim patlar`,
+      `${col} icin ALTER yok — mevcut kurulumda kolon olusmaz, her yazim patlar`
     );
   }
 });
@@ -123,7 +131,7 @@ test('RS6 ekran UC DURUMU ayirt ediyor (gri / kirmizi / suren)', () => {
   assert.match(
     f,
     /attempts > 0 \? 'pf-label--red' : 'pf-label--grey'/,
-    'renk secimi deneme sayisina bagli degil — "denendi olmadi" ile "hic denenmedi" ayni gorunur',
+    'renk secimi deneme sayisina bagli degil — "denendi olmadi" ile "hic denenmedi" ayni gorunur'
   );
   assert.match(f, /r\.phase === 'restoring'/, 'suren islem ayirt edilmiyor');
   // SAHTE YESIL OLMAMALI: basarili geri alma satiri SILER, yani "yesil" kalici bir

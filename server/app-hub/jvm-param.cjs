@@ -36,7 +36,7 @@ const JVMOPT_PARCALAR = [
   '-D[A-Za-z0-9_.-]{1,128}(=[A-Za-z0-9_./:@%+=-]{0,512})?',
   '-X(ms|mx|ss)[0-9]{1,6}[kKmMgG]',
   '-XX:[+-][A-Za-z0-9]{1,64}',
-  '-XX:[A-Za-z0-9]{1,64}=[A-Za-z0-9_./:%-]{1,256}',
+  '-XX:[A-Za-z0-9]{1,64}=[A-Za-z0-9_./:%-]{1,256}'
 ];
 const JVMOPT_RE = new RegExp(`^(${JVMOPT_PARCALAR.join('|')})$`);
 const JVMOPT_YASAK_XX = [
@@ -45,7 +45,7 @@ const JVMOPT_YASAK_XX = [
   'VMOptionsFile',
   'Flags',
   'CompileCommandFile',
-  'CompilerDirectivesFile',
+  'CompilerDirectivesFile'
 ];
 const JVMOPT_YASAK_D = [
   'java\\.security\\.',
@@ -59,26 +59,36 @@ const JVMOPT_YASAK_D = [
   'jdk\\.attach\\.',
   'java\\.rmi\\.server\\.',
   'jboss\\.modules\\.system\\.pkgs',
-  'javax\\.net\\.ssl\\.',
+  'javax\\.net\\.ssl\\.'
 ];
 const JVMOPT_YASAK_RE = new RegExp(
-  `^-XX:[+-]?(${JVMOPT_YASAK_XX.join('|')})|^-D(${JVMOPT_YASAK_D.join('|')})`,
+  `^-XX:[+-]?(${JVMOPT_YASAK_XX.join('|')})|^-D(${JVMOPT_YASAK_D.join('|')})`
 );
 
 /** Belirtecin "ayni parametre" anahtari (betikteki jvmopt_anahtar ile ayni). */
 function anahtar(opt) {
   const s = String(opt || '');
-  if (s.startsWith('-D')) return s.includes('=') ? s.slice(0, s.indexOf('=')) : s;
-  if (/^-X(ms|mx|ss)/.test(s)) return s.slice(0, 4);
-  if (/^-XX:[+-]/.test(s)) return `-XX:${s.slice(5)}`;
-  if (s.startsWith('-XX:') && s.includes('=')) return `${s.slice(0, s.indexOf('='))}=`;
+  if (s.startsWith('-D')) {
+    return s.includes('=') ? s.slice(0, s.indexOf('=')) : s;
+  }
+  if (/^-X(ms|mx|ss)/.test(s)) {
+    return s.slice(0, 4);
+  }
+  if (/^-XX:[+-]/.test(s)) {
+    return `-XX:${s.slice(5)}`;
+  }
+  if (s.startsWith('-XX:') && s.includes('=')) {
+    return `${s.slice(0, s.indexOf('='))}=`;
+  }
   return s;
 }
 
 /** Ekran / denetim icin: yalniz sir desenli -D anahtarinin degeri gizli (kapi 2 bunlari zaten reddeder). */
 function goster(opt) {
   const s = String(opt || '');
-  if (!(s.startsWith('-D') && s.includes('='))) return s;
+  if (!(s.startsWith('-D') && s.includes('='))) {
+    return s;
+  }
   const { KEY_ERE } = require('../server-hub/mask.cjs');
   const k = s.slice(0, s.indexOf('='));
   return new RegExp(KEY_ERE, 'i').test(k.slice(2)) ? `${k}=<gizli>` : s;
@@ -87,31 +97,35 @@ function goster(opt) {
 /** Parametre dogrulama. Donus: { ok, message?, anahtar? } */
 function parametreDogrula(opt) {
   const s = String(opt ?? '').trim();
-  if (!s) return { ok: false, message: 'Parametre boş.' };
-  if (s.includes('***'))
+  if (!s) {
+    return { ok: false, message: 'Parametre boş.' };
+  }
+  if (s.includes('***')) {
     return {
       ok: false,
-      message: 'Maskeli değer (***) yazılamaz: ekranda gizlenen değeri tekrar girmeniz gerekir.',
+      message: 'Maskeli değer (***) yazılamaz: ekranda gizlenen değeri tekrar girmeniz gerekir.'
     };
+  }
   if (!JVMOPT_RE.test(s)) {
     return {
       ok: false,
       message:
         'Parametre izin verilen biçimde değil. Örnekler: -Dozellik=deger, -Xmx2g, -Xms1g, -XX:+UseG1GC, -XX:MaxMetaspaceSize=512m. ' +
-        'Tek parametre girin; boşluk, tırnak, virgül, $ ; ( ) gibi karakterler kullanılamaz.',
+        'Tek parametre girin; boşluk, tırnak, virgül, $ ; ( ) gibi karakterler kullanılamaz.'
     };
   }
-  if (JVMOPT_YASAK_RE.test(s))
+  if (JVMOPT_YASAK_RE.test(s)) {
     return {
       ok: false,
-      message: `${anahtar(s)} Portal'dan değiştirilemez (komut çalıştırır ya da güvenliği kapatır).`,
+      message: `${anahtar(s)} Portal'dan değiştirilemez (komut çalıştırır ya da güvenliği kapatır).`
     };
+  }
   if (s.startsWith('-D')) {
     const { KEY_ERE } = require('../server-hub/mask.cjs');
     if (new RegExp(KEY_ERE, 'i').test(anahtar(s).slice(2))) {
       return {
         ok: false,
-        message: `${anahtar(s)} parola / anahtar içeren bir parametreye benziyor: değeri AWX iş kaydında açık görüneceği için Portal'dan yazılmaz.`,
+        message: `${anahtar(s)} parola / anahtar içeren bir parametreye benziyor: değeri AWX iş kaydında açık görüneceği için Portal'dan yazılmaz.`
       };
     }
   }
@@ -122,39 +136,47 @@ function parametreDogrula(opt) {
 async function hedefDogrula({ host, gen, jvm }) {
   const sh = require('../server-hub/index.cjs');
   const H = String(host || '').toUpperCase();
-  if (!sh.HOST_RE.test(H)) return { ok: false, status: 400, message: 'Geçersiz sunucu adı.' };
-  if (!JVM_RE.test(String(jvm || '')))
+  if (!sh.HOST_RE.test(H)) {
+    return { ok: false, status: 400, message: 'Geçersiz sunucu adı.' };
+  }
+  if (!JVM_RE.test(String(jvm || ''))) {
     return { ok: false, status: 400, message: 'Geçersiz JVM adı.' };
-  if (!Number.isInteger(gen)) return { ok: false, status: 400, message: 'Geçersiz JBoss sürümü.' };
+  }
+  if (!Number.isInteger(gen)) {
+    return { ok: false, status: 400, message: 'Geçersiz JBoss sürümü.' };
+  }
   const a = await sh.getAssessment(true);
   const h = (a.hosts || []).find((x) => x.host === H);
-  if (!h) return { ok: false, status: 400, message: `${H} için Server Hub tarama verisi yok.` };
+  if (!h) {
+    return { ok: false, status: 400, message: `${H} için Server Hub tarama verisi yok.` };
+  }
   if (a.schemaUnknown === true || h.schemaUnknown === true) {
     return {
       ok: false,
       status: 400,
-      message: 'Server Hub şeması okunamadı; JVM parametresi değiştirilemez. Sayfayı yenileyin.',
+      message: 'Server Hub şeması okunamadı; JVM parametresi değiştirilemez. Sayfayı yenileyin.'
     };
   }
   if (h.fresh !== true) {
     return {
       ok: false,
       status: 400,
-      message: `${H} taraması bayat (${h.scanDate || '?'}); önce Server Hub'da sunucuyu yeniden tarayın.`,
+      message: `${H} taraması bayat (${h.scanDate || '?'}); önce Server Hub'da sunucuyu yeniden tarayın.`
     };
   }
   const j = (h.jvms || []).find((x) => x.name === jvm && Number(x.gen) === gen);
-  if (!j)
+  if (!j) {
     return {
       ok: false,
       status: 400,
-      message: `${H} üzerinde ${jvm} (JBoss ${gen}) taramada yok; sayfayı yenileyin.`,
+      message: `${H} üzerinde ${jvm} (JBoss ${gen}) taramada yok; sayfayı yenileyin.`
     };
+  }
   if (j.source === 'cli' && j.cfgSrc === 'UNAVAILABLE') {
     return {
       ok: false,
       status: 400,
-      message: `${jvm} tanım kaynağında yok (ps'te tanımsız süreç); parametresi değiştirilemez.`,
+      message: `${jvm} tanım kaynağında yok (ps'te tanımsız süreç); parametresi değiştirilemez.`
     };
   }
   return { ok: true, h, j, host: H };
@@ -172,12 +194,16 @@ function uretimEtiketleri(h) {
     {
       alan: 'ortam',
       deger: (() => {
-        if (prodDisi) return env;
-        if (env === 'PROD') return 'PROD';
+        if (prodDisi) {
+          return env;
+        }
+        if (env === 'PROD') {
+          return 'PROD';
+        }
         return `prod (ortam ${env || 'bos'}; production sayıldı)`;
-      })(),
+      })()
     },
-    { alan: 'sunucu', deger: h.host },
+    { alan: 'sunucu', deger: h.host }
   ];
 }
 
@@ -186,30 +212,34 @@ function mount(router, { resolveByKey }) {
     const b = req.body || {};
     const uygula = b.apply === true;
     const pd = parametreDogrula(b.parametre);
-    if (!pd.ok) return res.status(400).json({ ok: false, error: pd.message });
+    if (!pd.ok) {
+      return res.status(400).json({ ok: false, error: pd.message });
+    }
     let hd;
     try {
       hd = await hedefDogrula({
         host: b.host,
         gen: Number(b.gen),
-        jvm: String(b.jvm || '').trim(),
+        jvm: String(b.jvm || '').trim()
       });
     } catch (e) {
       return res.status(424).json({ ok: false, error: `Server Hub okunamadı: ${e?.message || e}` });
     }
-    if (!hd.ok) return res.status(hd.status).json({ ok: false, error: hd.message });
+    if (!hd.ok) {
+      return res.status(hd.status).json({ ok: false, error: hd.message });
+    }
     const { h, j, host } = hd;
     if (uygula && String(b.onayMetni || '').trim() !== j.name) {
       return res.status(428).json({
         ok: false,
-        error: `Uygulamak için JVM adını (${j.name}) onay kutusuna aynen yazın.`,
+        error: `Uygulamak için JVM adını (${j.name}) onay kutusuna aynen yazın.`
       });
     }
     const { templateId, serverId, keyName } = await resolveByKey(REGISTRY_KEY);
     if (!templateId) {
       return res.status(501).json({
         ok: false,
-        error: `Düzeltme playbook'u tanımlı değil: Admin › Playbook Kayıtları › "${keyName}" satırına Template ID girilmeli.`,
+        error: `Düzeltme playbook'u tanımlı değil: Admin › Playbook Kayıtları › "${keyName}" satırına Template ID girilmeli.`
       });
     }
     const extraVars = {
@@ -219,7 +249,7 @@ function mount(router, { resolveByKey }) {
       reload: false,
       gen: Number(j.gen),
       jvm: j.name,
-      jvm_option: pd.parametre,
+      jvm_option: pd.parametre
     };
     const maskeli = { ...extraVars, jvm_option: goster(pd.parametre) };
     const islem = `Application Hub JVM parametresi ${uygula ? 'uygula' : 'plan'}: ${goster(pd.parametre)} @ ${host}/${j.name}`;
@@ -227,7 +257,7 @@ function mount(router, { resolveByKey }) {
       const tp = require('../ansible/template-preflight.cjs');
       await tp.assertRegistryPlaybook(serverId, templateId, REGISTRY_KEY);
       await tp.assertTemplateAcceptsExtraVars(serverId, templateId, extraVars, {
-        label: REGISTRY_KEY,
+        label: REGISTRY_KEY
       });
       if (uygula) {
         const kapi = await require('../opsx/prod-approval.cjs').opsxProductionKapisi({
@@ -244,17 +274,17 @@ function mount(router, { resolveByKey }) {
             sunucular: host,
             jvm: j.name,
             parametre: goster(pd.parametre),
-            uygulama: require('../server-hub/capraz.cjs').tabanAd(j.name),
-          },
+            uygulama: require('../server-hub/capraz.cjs').tabanAd(j.name)
+          }
         });
         if (!kapi.proceed) {
           denetle(req, 'app_hub_jvm_param_onay', {
             ...maskeli,
-            sonuc: kapi.body?.pendingApproval ? 'smart_talebi' : 'reddedildi',
+            sonuc: kapi.body?.pendingApproval ? 'smart_talebi' : 'reddedildi'
           });
           return res.status(kapi.status || 200).json({
             ...(kapi.body || {}),
-            error: kapi.body && !kapi.body.ok ? kapi.body.message : undefined,
+            error: kapi.body && !kapi.body.ok ? kapi.body.message : undefined
           });
         }
       }
@@ -264,7 +294,7 @@ function mount(router, { resolveByKey }) {
         templateId,
         extraVars,
         '',
-        u,
+        u
       );
       try {
         await require('../db/index.cjs').query(
@@ -276,15 +306,15 @@ function mount(router, { resolveByKey }) {
             islem.slice(0, 250),
             job?.jobId,
             job?.status || 'pending',
-            JSON.stringify(maskeli),
-          ],
+            JSON.stringify(maskeli)
+          ]
         );
       } catch (e) {
         console.warn('[AppHub] jvm-param is gecmisi yazilamadi:', e.message);
       }
       denetle(req, uygula ? 'app_hub_jvm_param_uygula' : 'app_hub_jvm_param_plan', {
         ...maskeli,
-        jobId: job?.jobId || null,
+        jobId: job?.jobId || null
       });
       res.json({
         ok: true,
@@ -294,7 +324,7 @@ function mount(router, { resolveByKey }) {
         host,
         jvm: j.name,
         gen: Number(j.gen),
-        parametre: goster(pd.parametre),
+        parametre: goster(pd.parametre)
       });
     } catch (e) {
       res.status(e.status || 502).json({ ok: false, error: e.message });
@@ -311,23 +341,27 @@ function mount(router, { resolveByKey }) {
     try {
       const k = await require('../db/index.cjs').query(
         `SELECT TOP 1 id FROM ansible_job_history WHERE awx_server_id = $1 AND job_id = $2 AND template_name LIKE 'Application Hub JVM parametresi%'`,
-        [serverId, jobId],
+        [serverId, jobId]
       );
-      if (!k.rows?.length)
+      if (!k.rows?.length) {
         return res
           .status(404)
           .json({ ok: false, error: 'Bu iş bir Application Hub JVM parametresi işi değil.' });
+      }
     } catch (e) {
       return res.status(424).json({ ok: false, error: `İş kaydı okunamadı: ${e?.message || e}` });
     }
     try {
       const st = await require('../ansible/runner.cjs').getJobStatusOnServer(serverId, jobId);
       const BITTI = new Set(['successful', 'failed', 'error', 'canceled']);
-      if (!BITTI.has(st.status)) return res.json({ ok: true, status: st.status, finished: false });
+      if (!BITTI.has(st.status)) {
+        return res.json({ ok: true, status: st.status, finished: false });
+      }
       const { extractStatsKey } = require('../opsx/index.cjs');
       const r = extractStatsKey(st.artifacts, 'server_hub_fix_result');
-      if (r && String(r.action || '') !== ACTION)
+      if (r && String(r.action || '') !== ACTION) {
         return res.status(400).json({ ok: false, error: 'Bu iş bir JVM parametresi işi değil.' });
+      }
       const parca = String(r?.line || '').split('\t');
       const sonuc = parca[2] || (st.status === 'successful' ? 'BILINMIYOR' : 'FAIL');
       const mesaj =
@@ -345,7 +379,7 @@ function mount(router, { resolveByKey }) {
         finished: true,
         sonuc,
         mesaj,
-        plan: r ? r.plan_only === true || r.plan_only === 'True' || r.plan_only === 'true' : null,
+        plan: r ? r.plan_only === true || r.plan_only === 'True' || r.plan_only === 'true' : null
       });
     } catch (e) {
       res.status(502).json({ ok: false, error: `İş durumu okunamadı: ${e?.message || e}` });
@@ -371,5 +405,5 @@ module.exports = {
   JVMOPT_RE,
   JVMOPT_YASAK_RE,
   ACTION,
-  REGISTRY_KEY,
+  REGISTRY_KEY
 };

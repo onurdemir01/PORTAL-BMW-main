@@ -52,8 +52,11 @@ const zamanlayicilar = new Set<ReturnType<typeof setTimeout>>();
 const bildir = () => dinleyiciler.forEach((f) => f());
 function yaz(k: string, d: AutoStartIsDurumu | null) {
   const m = new Map(isler);
-  if (d) m.set(k, d);
-  else m.delete(k);
+  if (d) {
+    m.set(k, d);
+  } else {
+    m.delete(k);
+  }
   isler = m;
   bildir();
 }
@@ -102,7 +105,7 @@ export function autoStartSonucYay(
   host: string,
   gen: number,
   jvm: string,
-  sonuc: AutoStartSonucu,
+  sonuc: AutoStartSonucu
 ): void {
   const k = autoStartAnahtari(host, gen, jvm);
   sonucYaz(k, sonuc);
@@ -150,7 +153,7 @@ const ETIKET: Record<string, string> = {
   new: 'kuyrukta',
   pending: 'kuyrukta',
   waiting: 'bekliyor',
-  running: 'koşuyor',
+  running: 'koşuyor'
 };
 /** Düğme / hücre metni: "#123 · koşuyor" (iş no henüz yoksa "başlatılıyor…"). */
 export function isMetni(d: AutoStartIsDurumu): string {
@@ -161,9 +164,13 @@ export function isMetni(d: AutoStartIsDurumu): string {
 /** RESULT\t<eylem>\t<OK|SKIP|FAIL|PLAN>\t<mesaj> satırı (server_hub_fix set_stats `line`). */
 export function sonucSatiri(result: unknown): { durum: string; mesaj: string } | null {
   const line = (result as { line?: unknown } | null)?.line;
-  if (typeof line !== 'string') return null;
+  if (typeof line !== 'string') {
+    return null;
+  }
   const p = line.split('\t');
-  if (p[0] !== 'RESULT' || p.length < 3) return null;
+  if (p[0] !== 'RESULT' || p.length < 3) {
+    return null;
+  }
   return { durum: String(p[2] || '').toUpperCase(), mesaj: p.slice(3).join(' ').trim() };
 }
 
@@ -172,12 +179,13 @@ export function autoStartSonucu(
   status: string,
   result: unknown,
   ac: boolean,
-  jobId: number | null,
+  jobId: number | null
 ): AutoStartSonucu {
   const s = sonucSatiri(result);
   const hedef = ac ? 'true' : 'false';
-  if (status === 'successful' && s && (s.durum === 'OK' || s.durum === 'SKIP'))
+  if (status === 'successful' && s && (s.durum === 'OK' || s.durum === 'SKIP')) {
     return { tur: s.durum === 'OK' ? 'ok' : 'skip', mesaj: s.mesaj, deger: hedef, jobId };
+  }
   const neden =
     s?.mesaj ||
     (status === 'successful'
@@ -220,7 +228,9 @@ export async function autoStartBaslat(p: {
   onBitti?: (s: AutoStartSonucu) => void;
 }): Promise<boolean> {
   const k = autoStartAnahtari(p.host, p.gen, p.jvm);
-  if (isler.has(k)) return false;
+  if (isler.has(k)) {
+    return false;
+  }
   const yon = p.ac ? 'AÇ' : 'KAPAT';
   yaz(k, { jobId: null, durum: 'baslatiliyor', baslangic: Date.now() });
   let r: Awaited<ReturnType<typeof serverHubApi.jvmAutoStart>>;
@@ -241,7 +251,7 @@ export async function autoStartBaslat(p: {
   const baslangic = Date.now();
   yaz(k, { jobId, durum: 'pending', baslangic });
   toast.success(
-    `${p.jvm}: auto-start ${yon} işi başladı (#${jobId}). Bitince sonuç bildirilir ve satıra yazılır.`,
+    `${p.jvm}: auto-start ${yon} işi başladı (#${jobId}). Bitince sonuç bildirilir ve satıra yazılır.`
   );
   let bitti = false;
   let hata = 0;
@@ -266,22 +276,28 @@ export async function autoStartBaslat(p: {
   };
   const isle = (s: Durum) => {
     hata = 0;
-    if (bitti) return;
+    if (bitti) {
+      return;
+    }
     if (TERMINAL.has(s.status)) {
       const son = autoStartSonucu(s.status, s.result, p.ac, jobId);
-      if (son.tur === 'ok')
+      if (son.tur === 'ok') {
         toast.success(
           `${p.jvm}: auto-start ${p.ac ? 'AÇILDI' : 'KAPATILDI'} (CLI ile doğrulandı, iş #${jobId}). ${son.mesaj}`,
-          8000,
+          8000
         );
-      else if (son.tur === 'skip')
+      } else if (son.tur === 'skip') {
         toast.info(
           `${p.jvm}: auto-start zaten ${p.ac ? 'açık' : 'kapalı'} — değişiklik yapılmadı (iş #${jobId}). ${son.mesaj}`,
-          8000,
+          8000
         );
-      else toast.error(`${p.jvm}: auto-start ${yon} BAŞARISIZ (iş #${jobId}): ${son.mesaj}`, 12000);
+      } else {
+        toast.error(`${p.jvm}: auto-start ${yon} BAŞARISIZ (iş #${jobId}): ${son.mesaj}`, 12000);
+      }
       birak(son);
-    } else yaz(k, { jobId, durum: s.status || 'pending', baslangic });
+    } else {
+      yaz(k, { jobId, durum: s.status || 'pending', baslangic });
+    }
   };
   const hataIsle = () => {
     // Art arda YOKLAMA_HATA_MAX hatada vazgeçilir: düğme sonsuza dek meşgul kalmasın.
@@ -290,18 +306,22 @@ export async function autoStartBaslat(p: {
       birak(null);
       toast.warning(
         `${p.jvm}: iş #${jobId} durumu okunamıyor — sonucu AWX'ten kontrol edin, sonra sunucuyu yeniden tarayın.`,
-        12000,
+        12000
       );
     }
   };
   /** Tek uçuş: izleyici ve yedek döngü aynı anda isterse AWX'e tek istek; sonuç bir kez işlenir. */
   const yokla = (): Promise<Durum> => {
-    if (ucus) return ucus;
+    if (ucus) {
+      return ucus;
+    }
     sonYoklama = Date.now();
     const u = serverHubApi
       .jobStatus(awx, jobId)
       .then((s) => {
-        if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+        if (!s.ok) {
+          throw new Error(s.message || 'Durum okunamadı.');
+        }
         isle(s);
         return s;
       })
@@ -310,22 +330,28 @@ export async function autoStartBaslat(p: {
         throw e;
       })
       .finally(() => {
-        if (ucus === u) ucus = null;
+        if (ucus === u) {
+          ucus = null;
+        }
       });
     ucus = u;
     return u;
   };
   const yedek = () => {
-    if (bitti) return;
+    if (bitti) {
+      return;
+    }
     if (Date.now() - baslangic > KILIT_EN_COK_MS) {
       birak(null);
       toast.warning(
         `${p.jvm}: iş #${jobId} ${Math.round(KILIT_EN_COK_MS / 60_000)} dakikadır bitmedi — kilit bırakıldı; sonucu AWX'ten kontrol edin.`,
-        12000,
+        12000
       );
       return;
     }
-    if (Date.now() - sonYoklama >= YEDEK_MS) yokla().catch(() => {});
+    if (Date.now() - sonYoklama >= YEDEK_MS) {
+      yokla().catch(() => {});
+    }
     zamanla(yedek, YEDEK_MS);
   };
   zamanla(yedek, YEDEK_MS);
@@ -334,7 +360,7 @@ export async function autoStartBaslat(p: {
     fetchStatus: async () => {
       const s = await yokla();
       return { status: s.status, output: s.output || '', result: s.result };
-    },
+    }
   });
   return true;
 }

@@ -39,7 +39,7 @@ function tabIds() {
   if (ids.length < 6) {
     throw new Error(
       `sekme toplayici bozuk: yalnizca ${ids.length} sekme okundu. ` +
-        'DenetimPage.tsx bicimlendirilmis olabilir; tabIds() desenini gozden gecirin.',
+        'DenetimPage.tsx bicimlendirilmis olabilir; tabIds() desenini gozden gecirin.'
     );
   }
   return ids;
@@ -69,7 +69,7 @@ test('HER sekmenin bir render satiri var', () => {
       // id icin bir `<ad> === 'id' &&` render satiri BULUNMALI; o adin ne oldugu
       // testin konusu DEGIL.
       TAB_RENDER(id).test(SRC),
-      `"${id}" sekmesi cubukta var ama render edilmiyor — tiklayinca bos ekran gelir`,
+      `"${id}" sekmesi cubukta var ama render edilmiyor — tiklayinca bos ekran gelir`
     );
   }
 });
@@ -91,7 +91,7 @@ test('HER sekmenin render ettigi bilesen IMPORT EDILMIS', () => {
       new RegExp(`const ${comp}\\b`).test(SRC);
     assert.ok(
       imported,
-      `<${comp}/> render ediliyor ama ne import edilmis ne de bu dosyada tanimli`,
+      `<${comp}/> render ediliyor ama ne import edilmis ne de bu dosyada tanimli`
     );
   }
 });
@@ -103,7 +103,7 @@ test('sekme tipi (union) cubuktaki TUM id-leri iceriyor', () => {
   // ?tab= dogrulamasi icin); useState<DenetimTab>(initialTab) o listeden beslenir.
   assert.ok(
     /useState<DenetimTab>\(initialTab\)/.test(SRC),
-    'sekme durumu useState<DenetimTab>(initialTab) olmali',
+    'sekme durumu useState<DenetimTab>(initialTab) olmali'
   );
   // Windows checkout'ta (autocrlf) satir sonu \r\n olabilir; kural bicime bagli degil.
   const t = SRC.match(/type DenetimTab =\r?\n([\s\S]*?);\r?\n/);
@@ -122,6 +122,6 @@ test('yardim bolumleri sekme sayisiyla uyumlu', () => {
   const helpCount = (SRC.match(/^\s{4,}title: ["']/gm) || []).length;
   assert.ok(
     helpCount >= tabIds().length,
-    `${tabIds().length} sekme var ama yalnizca ${helpCount} yardim bolumu — yeni sekme anlatilmamis olabilir`,
+    `${tabIds().length} sekme var ama yalnizca ${helpCount} yardim bolumu — yeni sekme anlatilmamis olabilir`
   );
 });

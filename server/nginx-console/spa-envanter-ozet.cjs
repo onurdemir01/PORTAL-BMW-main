@@ -61,7 +61,7 @@ const DUZ_ALT_DIZINLER = new Set([
   'img',
   'css',
   'js',
-  'media',
+  'media'
 ]);
 const K8S_NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 const ORTAM_EKI_RE = /-(dev|test|qa|edu|prod)$/;
@@ -84,12 +84,16 @@ const artir = (o, k, n = 1) => {
 function kuralKipiOku(env = process.env) {
   const { bolum } = require('../util/kurum-ayari.cjs');
   const { deger } = bolum(KIP_ANAHTARI, env);
-  if (deger === undefined) return { kip: VARSAYILAN_KIP, kaynak: 'varsayilan', hata: null };
-  if (KURAL_KIPLERI.includes(deger)) return { kip: deger, kaynak: 'ayar', hata: null };
+  if (deger === undefined) {
+    return { kip: VARSAYILAN_KIP, kaynak: 'varsayilan', hata: null };
+  }
+  if (KURAL_KIPLERI.includes(deger)) {
+    return { kip: deger, kaynak: 'ayar', hata: null };
+  }
   return {
     kip: VARSAYILAN_KIP,
     kaynak: 'varsayilan',
-    hata: `kurum ayari ${KIP_ANAHTARI} gecersiz (${KURAL_KIPLERI.join(' | ')})`,
+    hata: `kurum ayari ${KIP_ANAHTARI} gecersiz (${KURAL_KIPLERI.join(' | ')})`
   };
 }
 
@@ -101,14 +105,17 @@ function kuralKipiOku(env = process.env) {
 function dnsGecisKalibiOku(env = process.env) {
   const { bolum } = require('../util/kurum-ayari.cjs');
   const { deger } = bolum(DNS_GECIS_ANAHTARI, env);
-  if (deger === undefined)
+  if (deger === undefined) {
     return { kalip: VARSAYILAN_DNS_GECIS_KALIBI, kaynak: 'varsayilan', hata: null };
+  }
   const k = typeof deger === 'string' ? L(deger).trim() : '';
-  if (DNS_GECIS_KALIBI_RE.test(k)) return { kalip: k, kaynak: 'ayar', hata: null };
+  if (DNS_GECIS_KALIBI_RE.test(k)) {
+    return { kalip: k, kaynak: 'ayar', hata: null };
+  }
   return {
     kalip: VARSAYILAN_DNS_GECIS_KALIBI,
     kaynak: 'varsayilan',
-    hata: `kurum ayari ${DNS_GECIS_ANAHTARI} gecersiz (harf, rakam ve tire; nokta yok)`,
+    hata: `kurum ayari ${DNS_GECIS_ANAHTARI} gecersiz (harf, rakam ve tire; nokta yok)`
   };
 }
 
@@ -122,9 +129,12 @@ function dnsGecisKalibiOku(env = process.env) {
  *   olculemedi hicbir route is yukune baglanamadi ("SPA degil" DEMEK DEGIL)
  */
 function nginxKaniti(a) {
-  if (a?.spa === 'evet')
+  if (a?.spa === 'evet') {
     return (a.signals || []).includes(GUCLU_SINYAL) && !a.weakEvidence ? 'guclu' : 'zayif';
-  if (a?.spa === 'hayir') return 'yok';
+  }
+  if (a?.spa === 'hayir') {
+    return 'yok';
+  }
   return 'olculemedi';
 }
 
@@ -141,8 +151,12 @@ const spaMi = (r) => r?.nginxKaniti === 'guclu' || r?.nginxKaniti === 'zayif';
 function routesuzAday(g) {
   /** @type {('imaj-nginx'|'spa-config')[]} */
   const sebepler = [];
-  if (g?.imajNginx) sebepler.push('imaj-nginx');
-  if (g?.ndDurum === 'var' || g?.ndDurum === 'yok') sebepler.push('spa-config');
+  if (g?.imajNginx) {
+    sebepler.push('imaj-nginx');
+  }
+  if (g?.ndDurum === 'var' || g?.ndDurum === 'yok') {
+    sebepler.push('spa-config');
+  }
   const aday = !!(g?.ark && g.appHubVar && !g.kesifteVar && sebepler.length);
   return { aday, sebepler: aday ? sebepler : [] };
 }
@@ -165,21 +179,37 @@ function kisaDnsMi(host) {
  */
 function hostTuru(host, namespace) {
   const h = L(host).trim();
-  if (!h) return 'bos';
-  if (kisaDnsMi(h)) return 'kisa';
+  if (!h) {
+    return 'bos';
+  }
+  if (kisaDnsMi(h)) {
+    return 'kisa';
+  }
   const ns = L(namespace).trim();
-  if (!ns) return 'uzun';
+  if (!ns) {
+    return 'uzun';
+  }
   const ilk = h.split('.')[0];
   const eslesir = (x) => !!x && ilk.length > x.length + 1 && ilk.endsWith(`-${x}`);
   return eslesir(ns) || eslesir(ns.replace(ORTAM_EKI_RE, '')) ? 'uzun' : 'ozel';
 }
 
 function sinifOfSayac(s) {
-  if (s.passthrough && s.reencrypt) return 'karisik';
-  if (s.passthrough) return 'internet';
-  if (s.reencrypt) return 'intranet';
-  if (s.edge || s.tlsYok) return 'diger';
-  if (s.bos) return 'bilinmiyor';
+  if (s.passthrough && s.reencrypt) {
+    return 'karisik';
+  }
+  if (s.passthrough) {
+    return 'internet';
+  }
+  if (s.reencrypt) {
+    return 'intranet';
+  }
+  if (s.edge || s.tlsYok) {
+    return 'diger';
+  }
+  if (s.bos) {
+    return 'bilinmiyor';
+  }
   return 'yok';
 }
 
@@ -205,7 +235,7 @@ function routeSinifi(routes, opt = {}) {
     bos: 0,
     kisaDns: 0,
     ozel: 0,
-    hostOkunmadi: 0,
+    hostOkunmadi: 0
   };
   for (const r of routes || []) {
     const tur = hostTuru(r?.host, opt.namespace);
@@ -213,13 +243,21 @@ function routeSinifi(routes, opt = {}) {
       s.kisaDns += 1;
       continue;
     }
-    if (tur === 'ozel') s.ozel += 1;
-    else if (tur === 'bos') s.hostOkunmadi += 1;
+    if (tur === 'ozel') {
+      s.ozel += 1;
+    } else if (tur === 'bos') {
+      s.hostOkunmadi += 1;
+    }
     const t = r?.term;
-    if (t == null) s.bos += 1;
-    else if (t === '') s.tlsYok += 1;
-    else if (t === 'passthrough' || t === 'reencrypt') s[t] += 1;
-    else s.edge += 1;
+    if (t == null) {
+      s.bos += 1;
+    } else if (t === '') {
+      s.tlsYok += 1;
+    } else if (t === 'passthrough' || t === 'reencrypt') {
+      s[t] += 1;
+    } else {
+      s.edge += 1;
+    }
   }
   return { sinif: sinifOfSayac(s), sayac: s };
 }
@@ -231,14 +269,20 @@ function routeSinifi(routes, opt = {}) {
  * @returns {'uygulama'|'namespace'|'ikisi'|null}
  */
 function dnsKalipKaynagi(ilk, ns, kalip) {
-  if (!ilk.includes(kalip)) return null;
+  if (!ilk.includes(kalip)) {
+    return null;
+  }
   const sonek = [ns, ns.replace(ORTAM_EKI_RE, '')].find(
-    (x) => !!x && ilk.length > x.length + 1 && ilk.endsWith(`-${x}`),
+    (x) => !!x && ilk.length > x.length + 1 && ilk.endsWith(`-${x}`)
   );
-  if (!sonek) return 'uygulama';
+  if (!sonek) {
+    return 'uygulama';
+  }
   const uyg = `${ilk.slice(0, ilk.length - sonek.length - 1)}-`.includes(kalip);
   const nsK = `-${sonek}`.includes(kalip);
-  if (uyg && nsK) return 'ikisi';
+  if (uyg && nsK) {
+    return 'ikisi';
+  }
   return nsK ? 'namespace' : 'uygulama';
 }
 
@@ -269,22 +313,28 @@ function dnsGecisKapsami(hosts, namespace, opt = {}) {
   let bos = 0;
   for (const ham of hosts || []) {
     const tur = hostTuru(ham, ns);
-    if (tur === 'kisa') kisaDns += 1;
-    else if (tur === 'bos') bos += 1;
-    else {
+    if (tur === 'kisa') {
+      kisaDns += 1;
+    } else if (tur === 'bos') {
+      bos += 1;
+    } else {
       const h = L(ham).trim();
       const k = dnsKalipKaynagi(h.split('.')[0], ns, kalip);
       if (k) {
         eslesenHostlar.push(h);
         kaynaklar.add(k);
-      } else gecmeyenHostlar.push(h);
+      } else {
+        gecmeyenHostlar.push(h);
+      }
     }
   }
   const kapsamda = eslesenHostlar.length > 0;
   let kaynak = null;
-  if (kaynaklar.has('ikisi') || (kaynaklar.has('uygulama') && kaynaklar.has('namespace')))
+  if (kaynaklar.has('ikisi') || (kaynaklar.has('uygulama') && kaynaklar.has('namespace'))) {
     kaynak = 'ikisi';
-  else if (kapsamda) kaynak = kaynaklar.has('namespace') ? 'namespace' : 'uygulama';
+  } else if (kapsamda) {
+    kaynak = kaynaklar.has('namespace') ? 'namespace' : 'uygulama';
+  }
   const hostsuzUzun = (opt.uzunRoute || 0) > 0 && !eslesenHostlar.length && !gecmeyenHostlar.length;
   return {
     kapsamda,
@@ -292,7 +342,7 @@ function dnsGecisKapsami(hosts, namespace, opt = {}) {
     olculemedi: !kapsamda && (bos > 0 || hostsuzUzun || (opt.hostOkunmadi || 0) > 0),
     eslesenHostlar,
     gecmeyenHostlar,
-    kisaDns,
+    kisaDns
   };
 }
 
@@ -324,7 +374,7 @@ function ndOlculemedi(durum, sebep, ham = null) {
     olculdu: false,
     bayat: false,
     kullanilir: false,
-    sebep,
+    sebep
   };
 }
 
@@ -339,15 +389,24 @@ function ndOlculemedi(durum, sebep, ham = null) {
  * @param {{okunamadi?: boolean, olcumYok?: boolean, eslesme?: string}} [o]
  */
 function ndEtkin(u, o = {}) {
-  if (o.okunamadi) return ndOlculemedi('okunamadi', 'nd-okunamadi');
-  if (o.olcumYok) return ndOlculemedi('olcum-yok', 'nd-olcum-yok');
-  if (!u) return ndOlculemedi('eslesmedi', o.eslesme || 'eslesmedi');
+  if (o.okunamadi) {
+    return ndOlculemedi('okunamadi', 'nd-okunamadi');
+  }
+  if (o.olcumYok) {
+    return ndOlculemedi('olcum-yok', 'nd-olcum-yok');
+  }
+  if (!u) {
+    return ndOlculemedi('eslesmedi', o.eslesme || 'eslesmedi');
+  }
   // Ham deger (buyuk/kucuk harf korunur): network-domain uygulamaKarari networkDomainHam'da tasir;
   // networkDomain alani karsilastirma icin kucuk harfli etkin degerdir.
   const ham = (u.networkDomainHam === undefined ? u.networkDomain : u.networkDomainHam) ?? null;
   let deger = null;
-  if (u.durum === 'yok') deger = ND_VARSAYILAN;
-  else if (u.durum === 'var' || u.durum === 'bilinmeyen') deger = ndBilinen(ham);
+  if (u.durum === 'yok') {
+    deger = ND_VARSAYILAN;
+  } else if (u.durum === 'var' || u.durum === 'bilinmeyen') {
+    deger = ndBilinen(ham);
+  }
   if (!deger) {
     const d = u.durum || 'olculmedi';
     return ndOlculemedi(d, `nd-${d}`, ham);
@@ -361,7 +420,7 @@ function ndEtkin(u, o = {}) {
     olculdu: true,
     bayat,
     kullanilir: !bayat,
-    sebep: bayat ? 'nd-bayat' : null,
+    sebep: bayat ? 'nd-bayat' : null
   };
 }
 
@@ -374,40 +433,47 @@ function belirsiz(uyarilar, uyumsuzluk = null) {
     sinifKaynak: 'yok',
     uyumsuzluk,
     altEtiket: null,
-    uyarilar,
+    uyarilar
   };
 }
 
 // networkDomain kullanilabiliyorsa sinif ONDAN (kullanici karari 2026-12-02: "class = networkDomain her yerde";
 // iki kipte ayni). Uzun route celisirse sinif DEGISMEZ: celiski yalniz uyumsuzluk + 'route-uyumsuz' uyarisi.
 function ndKarari(ndDeger, routeKarar, celiski, uyarilar) {
-  if (celiski) uyarilar.push('route-uyumsuz');
+  if (celiski) {
+    uyarilar.push('route-uyumsuz');
+  }
   return {
     sinif: ndDeger,
     isSinifi: ndDeger,
     sinifKaynak: routeKarar === ndDeger ? 'nd+route' : 'nd',
     uyumsuzluk: celiski,
     altEtiket: celiski?.beyanEksik ? 'beyan-eksik' : null,
-    uyarilar,
+    uyarilar
   };
 }
 
 function gecisKarari(ndDeger, routeKarar, celiski, uyarilar) {
-  if (ndDeger) return ndKarari(ndDeger, routeKarar, celiski, uyarilar);
-  if (routeKarar)
+  if (ndDeger) {
+    return ndKarari(ndDeger, routeKarar, celiski, uyarilar);
+  }
+  if (routeKarar) {
     return {
       sinif: routeKarar,
       isSinifi: routeKarar,
       sinifKaynak: 'route',
       uyumsuzluk: null,
       altEtiket: null,
-      uyarilar,
+      uyarilar
     };
+  }
   return belirsiz(uyarilar);
 }
 
 function kaliciKarari(ndDeger, routeKarar, celiski, uyarilar) {
-  if (!ndDeger) return belirsiz(uyarilar);
+  if (!ndDeger) {
+    return belirsiz(uyarilar);
+  }
   return ndKarari(ndDeger, routeKarar, celiski, uyarilar);
 }
 
@@ -434,9 +500,14 @@ function sinifKarari(g) {
   const routeKarar = ROUTE_KARAR.has(r) ? r : null;
   const nd = g?.nd || ndOlculemedi('eslesmedi', 'eslesmedi');
   const uyarilar = [];
-  if (r === 'karisik') uyarilar.push('karisik-route');
-  if (nd.bayat) uyarilar.push('nd-bayat');
-  else if (!nd.olculdu) uyarilar.push('nd-olculemedi');
+  if (r === 'karisik') {
+    uyarilar.push('karisik-route');
+  }
+  if (nd.bayat) {
+    uyarilar.push('nd-bayat');
+  } else if (!nd.olculdu) {
+    uyarilar.push('nd-olculemedi');
+  }
   const ndDeger = nd.kullanilir ? nd.deger : null;
   const celiski =
     ndDeger && routeKarar && ndDeger !== routeKarar
@@ -454,7 +525,9 @@ function sinifKarari(g) {
 /** Sunucunun paket satirlari (dokumun SPAPKG bolumu) -> L('ns/app') -> paket. */
 function paketIndeksi(pkgs) {
   const m = new Map();
-  for (const p of pkgs || []) m.set(L(`${p.ns}/${p.app}`), p);
+  for (const p of pkgs || []) {
+    m.set(L(`${p.ns}/${p.app}`), p);
+  }
   return m;
 }
 
@@ -465,11 +538,15 @@ function paketIndeksi(pkgs) {
  */
 function paketEsle(indeks, ns, app) {
   const d = indeks?.get(L(`${ns}/${app}`));
-  if (d) return { pkg: d, eslesme: 'dogrudan' };
+  if (d) {
+    return { pkg: d, eslesme: 'dogrudan' };
+  }
   const n = L(ns);
   if (n.endsWith('-prod')) {
     const e = indeks?.get(`${n.slice(0, -5)}/${L(app)}`);
-    if (e) return { pkg: e, eslesme: 'prod-eksiz' };
+    if (e) {
+      return { pkg: e, eslesme: 'prod-eksiz' };
+    }
   }
   return { pkg: null, eslesme: null };
 }
@@ -488,15 +565,25 @@ function paketEsle(indeks, ns, app) {
 function nginxOneki(prefix) {
   const s = String(prefix || '/usr/nginx');
   let i = s.length;
-  while (i > 0 && s[i - 1] === '/') i -= 1;
+  while (i > 0 && s[i - 1] === '/') {
+    i -= 1;
+  }
   return s.slice(0, i);
 }
 
 function serverBlogu(yollar, prefix, ns, app) {
-  if (!yollar) return null;
+  if (!yollar) {
+    return null;
+  }
   const hedef = L(`${nginxOneki(prefix)}/conf.d/${app}-${ns}.conf`);
-  if (yollar instanceof Set) return yollar.has(hedef) ? 'var' : 'yok';
-  for (const y of yollar) if (L(y) === hedef) return 'var';
+  if (yollar instanceof Set) {
+    return yollar.has(hedef) ? 'var' : 'yok';
+  }
+  for (const y of yollar) {
+    if (L(y) === hedef) {
+      return 'var';
+    }
+  }
   return 'yok';
 }
 
@@ -509,8 +596,12 @@ function serverBlogu(yollar, prefix, ns, app) {
  */
 function duzPaketTuru(p) {
   const ns = String(p?.ns || '');
-  if (!K8S_NS_RE.test(ns)) return /_\d+$/.test(ns) ? 'duz-yedek' : 'duz';
-  if (envOfNamespace(ns)) return null;
+  if (!K8S_NS_RE.test(ns)) {
+    return /_\d+$/.test(ns) ? 'duz-yedek' : 'duz';
+  }
+  if (envOfNamespace(ns)) {
+    return null;
+  }
   return DUZ_ALT_DIZINLER.has(L(p?.app)) ? 'duz' : null;
 }
 
@@ -520,9 +611,13 @@ function duzPaketIndeksi(pkgs) {
   let sayi = 0;
   for (const p of pkgs || []) {
     const tur = duzPaketTuru(p);
-    if (!tur) continue;
+    if (!tur) {
+      continue;
+    }
     sayi += 1;
-    if (tur === 'duz') adlar.add(L(p.ns));
+    if (tur === 'duz') {
+      adlar.add(L(p.ns));
+    }
   }
   return { adlar, sayi };
 }
@@ -539,25 +634,50 @@ function duzPaketIndeksi(pkgs) {
  * @returns {{durum: 'servis-edilebilir'|'kismi-kurulum'|'yok'|'duz-paket'|'olculemedi', sebep: string|null}}
  */
 function sunucuKurulumu(s, filoId) {
-  if (s?.olcum !== 'olculdu') return { durum: 'olculemedi', sebep: s?.olcum || 'dokum-yok' };
+  if (s?.olcum !== 'olculdu') {
+    return { durum: 'olculemedi', sebep: s?.olcum || 'dokum-yok' };
+  }
   const p = s.paket || null;
-  if (!p?.durum) return { durum: s.duzPaket ? 'duz-paket' : 'yok', sebep: null };
-  if (p.durum === 'okunamadi') return { durum: 'olculemedi', sebep: 'paket-okunamadi' };
-  if (p.durum === 'yok') return { durum: 'kismi-kurulum', sebep: 'dizin-yok' };
-  if (!p.tanimli && s.kirikInclude) return { durum: 'olculemedi', sebep: 'kirik-include' };
-  if (!p.tanimli) return { durum: 'kismi-kurulum', sebep: 'conf-yok' };
-  if (filoId !== 'intranet' || s.serverBlogu === 'var')
+  if (!p?.durum) {
+    return { durum: s.duzPaket ? 'duz-paket' : 'yok', sebep: null };
+  }
+  if (p.durum === 'okunamadi') {
+    return { durum: 'olculemedi', sebep: 'paket-okunamadi' };
+  }
+  if (p.durum === 'yok') {
+    return { durum: 'kismi-kurulum', sebep: 'dizin-yok' };
+  }
+  if (!p.tanimli && s.kirikInclude) {
+    return { durum: 'olculemedi', sebep: 'kirik-include' };
+  }
+  if (!p.tanimli) {
+    return { durum: 'kismi-kurulum', sebep: 'conf-yok' };
+  }
+  if (filoId !== 'intranet' || s.serverBlogu === 'var') {
     return { durum: 'servis-edilebilir', sebep: null };
-  if (s.serverBlogu === 'yok') return { durum: 'kismi-kurulum', sebep: 'server-blogu-yok' };
+  }
+  if (s.serverBlogu === 'yok') {
+    return { durum: 'kismi-kurulum', sebep: 'server-blogu-yok' };
+  }
   return { durum: 'olculemedi', sebep: 'server-blogu-olculemedi' };
 }
 
 function filoDurumu(c) {
-  if (c.n === 0 || c.olculemedi === c.n) return 'olculemedi';
-  if (c.servisEdilebilir === c.n) return 'tam';
-  if (c.servisEdilebilir + c.kismi + c.duzPaket === 0) return c.olculemedi ? 'olculemedi' : 'yok';
-  if (c.servisEdilebilir + c.kismi === 0) return 'duz-paket';
-  if (c.servisEdilebilir === 0) return 'kismi-kurulum';
+  if (c.n === 0 || c.olculemedi === c.n) {
+    return 'olculemedi';
+  }
+  if (c.servisEdilebilir === c.n) {
+    return 'tam';
+  }
+  if (c.servisEdilebilir + c.kismi + c.duzPaket === 0) {
+    return c.olculemedi ? 'olculemedi' : 'yok';
+  }
+  if (c.servisEdilebilir + c.kismi === 0) {
+    return 'duz-paket';
+  }
+  if (c.servisEdilebilir === 0) {
+    return 'kismi-kurulum';
+  }
   return c.yok + c.kismi + c.duzPaket > 0 ? 'kismi' : 'olculemedi';
 }
 
@@ -565,7 +685,7 @@ function filoDurumu(c) {
 function filoKurulumu(filo) {
   const sunucular = (filo?.sunucular || []).map((s) => ({
     host: U(s.host),
-    ...sunucuKurulumu(s, filo.id),
+    ...sunucuKurulumu(s, filo.id)
   }));
   const say = (d) => sunucular.filter((x) => x.durum === d).length;
   const c = {
@@ -574,10 +694,14 @@ function filoKurulumu(filo) {
     kismi: say('kismi-kurulum'),
     yok: say('yok'),
     duzPaket: say('duz-paket'),
-    olculemedi: say('olculemedi'),
+    olculemedi: say('olculemedi')
   };
   const sebepler = {};
-  for (const x of sunucular) if (x.sebep && x.durum === 'kismi-kurulum') artir(sebepler, x.sebep);
+  for (const x of sunucular) {
+    if (x.sebep && x.durum === 'kismi-kurulum') {
+      artir(sebepler, x.sebep);
+    }
+  }
   return {
     id: filo?.id,
     ...c,
@@ -585,7 +709,7 @@ function filoKurulumu(filo) {
     var: c.servisEdilebilir + c.kismi > 0,
     durum: filoDurumu(c),
     sebepler,
-    sunucular,
+    sunucular
   };
 }
 
@@ -598,7 +722,7 @@ const DEPLOY_SEVIYE = Object.freeze({
   // Duz (flat) paket sezgisel (MAKUL): yalniz isaretlenir, SAYIMA GIRMEZ (veri sagligi satirinda sayilir).
   'duz-paket': 'bilgi',
   olculemedi: 'olculemedi',
-  uygulanamaz: 'bilgi',
+  uygulanamaz: 'bilgi'
 });
 /** S2 sorun sayilan deploy durumlari (kart ve tablo suzgeci ayni kume; 'duz-paket' bilerek YOK). */
 const DEPLOY_SORUNLU = new Set(['kismi', 'kismi-kurulum', 'yanlis-internet-filosu', 'yok']);
@@ -622,9 +746,15 @@ function beklenenFiloOf(rpHostlari, eskiGruplar, o = {}) {
   const hostlar = (rpHostlari || []).map(U);
   const glomo = hostlar.some((h) => g.has(h));
   const other = hostlar.some((h) => ot.has(h));
-  if (glomo && other) return { filo: 'bilinmiyor', sebep: 'eski-rp-iki-grup' };
-  if (glomo) return { filo: 'glomo', sebep: 'eski-rp-glomo' };
-  if (other) return { filo: 'nonglomo', sebep: 'eski-rp-other' };
+  if (glomo && other) {
+    return { filo: 'bilinmiyor', sebep: 'eski-rp-iki-grup' };
+  }
+  if (glomo) {
+    return { filo: 'glomo', sebep: 'eski-rp-glomo' };
+  }
+  if (other) {
+    return { filo: 'nonglomo', sebep: 'eski-rp-other' };
+  }
   return { filo: 'bilinmiyor', sebep: o.olculemedi ? 'eski-rp-olculemedi' : 'eski-rp-yok' };
 }
 
@@ -633,11 +763,15 @@ const ucDegerli = (v) => (v === null ? null : !!v);
 
 function internetDeploy(filolar, beklenen, uyarilar) {
   const bulunan = INTERNET_FILOLARI.filter((id) => filolar[id]?.var);
-  if (bulunan.length > 1) uyarilar.push('iki-internet-filosunda');
+  if (bulunan.length > 1) {
+    uyarilar.push('iki-internet-filosunda');
+  }
   if (beklenen === 'glomo' || beklenen === 'nonglomo') {
     const d = filolar[beklenen]?.durum || 'olculemedi';
     const diger = INTERNET_FILOLARI.find((id) => id !== beklenen);
-    if (d === 'yok' && filolar[diger]?.var) return 'yanlis-internet-filosu';
+    if (d === 'yok' && filolar[diger]?.var) {
+      return 'yanlis-internet-filosu';
+    }
     return d;
   }
   // Beklenen bilinmiyor: bulundugu filo esas (bilgi). Hicbirinde yoksa olculemeyen varsa olculemedi.
@@ -656,7 +790,9 @@ function internetDeploy(filolar, beklenen, uyarilar) {
 function prodDeploy(g) {
   /** @type {Record<string, ReturnType<typeof filoKurulumu>>} */
   const filolar = {};
-  for (const f of g?.filolar || []) filolar[f.id] = filoKurulumu(f);
+  for (const f of g?.filolar || []) {
+    filolar[f.id] = filoKurulumu(f);
+  }
   const bulunduguFilolar = Object.keys(filolar).filter((id) => filolar[id].var);
   const uyarilar = [];
   let durum = 'uygulanamaz';
@@ -675,18 +811,21 @@ function prodDeploy(g) {
     bulunduguFilolar,
     filolar,
     uyarilar,
-    eskiRpProxy: ucDegerli(g?.eskiRpProxy),
+    eskiRpProxy: ucDegerli(g?.eskiRpProxy)
   };
 }
 
 /** Uygulamanin BEKLENEN filolari (S6 / S7 yalniz bunlarda bakar; yanlis filodaki artik dizin S4/S5'tir). */
 function beklenenFilolar(deploy) {
   const b = deploy?.beklenenFilo;
-  if (b === 'intranet' || INTERNET_FILOLARI.includes(b)) return [b];
-  if (b === 'bilinmiyor')
+  if (b === 'intranet' || INTERNET_FILOLARI.includes(b)) {
+    return [b];
+  }
+  if (b === 'bilinmiyor') {
     return INTERNET_FILOLARI.filter(
-      (id) => deploy.filolar?.[id]?.var || deploy.filolar?.[id]?.duzPaket,
+      (id) => deploy.filolar?.[id]?.var || deploy.filolar?.[id]?.duzPaket
     );
+  }
   return [];
 }
 
@@ -706,9 +845,12 @@ function degerlendirmeFilolari(deploy) {
 function kapsamOlculemedi(deploy, degerlendirilen) {
   const f = deploy?.filolar || {};
   let ilgili = degerlendirilen;
-  if (!ilgili.length)
+  if (!ilgili.length) {
     ilgili = deploy?.beklenenFilo === 'bilinmiyor' ? INTERNET_FILOLARI : Object.keys(f);
-  if (!ilgili.length) return true;
+  }
+  if (!ilgili.length) {
+    return true;
+  }
   return ilgili.some((id) => !f[id] || f[id].n === 0 || f[id].olculemedi > 0);
 }
 
@@ -720,7 +862,7 @@ const SURUM_SIRA = Object.freeze([
   'bayat-sikistirma',
   'olculemedi',
   'ayni',
-  'uygulanamaz',
+  'uygulanamaz'
 ]);
 
 /**
@@ -742,13 +884,19 @@ function surumHukmu(satir, sunucular) {
   const fark = satir?.fark || [];
   const varSayisi = (satir?.sunucular || []).filter((x) => !x.yok && !x.okunamadi).length;
   let durum = 'ayni';
-  if (!satir) durum = 'olculemedi';
-  else if (fark.includes('version')) durum = 'surum-farkli';
-  else if (fark.includes('icerik') || fark.includes('config')) durum = 'icerik-farkli';
-  else if (fark.includes('sikistirma')) durum = 'bayat-sikistirma';
-  else if (taze.size < tum.length || satir.okunamayan?.length || eksikBayat.length)
+  if (!satir) {
     durum = 'olculemedi';
-  else if (!varSayisi) durum = 'uygulanamaz';
+  } else if (fark.includes('version')) {
+    durum = 'surum-farkli';
+  } else if (fark.includes('icerik') || fark.includes('config')) {
+    durum = 'icerik-farkli';
+  } else if (fark.includes('sikistirma')) {
+    durum = 'bayat-sikistirma';
+  } else if (taze.size < tum.length || satir.okunamayan?.length || eksikBayat.length) {
+    durum = 'olculemedi';
+  } else if (!varSayisi) {
+    durum = 'uygulanamaz';
+  }
   return {
     durum,
     fark,
@@ -758,7 +906,7 @@ function surumHukmu(satir, sunucular) {
     eksikBayat,
     okunamayan: (satir?.okunamayan || []).map(U),
     cogunluk: satir?.cogunluk?.version ?? null,
-    varyantlar: (satir?.varyantlar || []).map((v) => ({ version: v.version, hosts: v.hosts })),
+    varyantlar: (satir?.varyantlar || []).map((v) => ({ version: v.version, hosts: v.hosts }))
   };
 }
 
@@ -770,10 +918,13 @@ function surumHukmu(satir, sunucular) {
 function surumOzeti(filolar) {
   const liste = Object.entries(filolar || {});
   let durum = 'uygulanamaz';
-  for (const [, h] of liste)
-    if (SURUM_SIRA.indexOf(h.durum) < SURUM_SIRA.indexOf(durum)) durum = h.durum;
+  for (const [, h] of liste) {
+    if (SURUM_SIRA.indexOf(h.durum) < SURUM_SIRA.indexOf(durum)) {
+      durum = h.durum;
+    }
+  }
   const surumler = new Set(
-    liste.filter(([, h]) => h.durum !== 'uygulanamaz' && h.cogunluk).map(([, h]) => h.cogunluk),
+    liste.filter(([, h]) => h.durum !== 'uygulanamaz' && h.cogunluk).map(([, h]) => h.cogunluk)
   );
   const fark = [...new Set(liste.flatMap(([, h]) => h.fark))];
   if (surumler.size > 1) {
@@ -794,10 +945,12 @@ const SURUM_RE = /^(\d+)\.(\d+)\.(\d+)(?:-(\d+))?(?:-([A-Za-z][A-Za-z0-9]*))?$/;
 /** '1.2.3-10-prod' -> {sayilar: [1, 2, 3, 10], ek: 'prod'}; build yoksa -1; bicim disi null. */
 function surumAyristir(v) {
   const m = SURUM_RE.exec(String(v == null ? '' : v).trim());
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   return {
     sayilar: [m[1], m[2], m[3], m[4] ?? '-1'].map(Number),
-    ek: L(m[5] || ''),
+    ek: L(m[5] || '')
   };
 }
 
@@ -809,21 +962,30 @@ function surumAyristir(v) {
 function surumKarsilastir(nginx, ocp) {
   const a = String(nginx == null ? '' : nginx).trim();
   const b = String(ocp == null ? '' : ocp).trim();
-  if (a && a === b) return 'esit';
+  if (a && a === b) {
+    return 'esit';
+  }
   const x = surumAyristir(a);
   const y = surumAyristir(b);
   // Biri ayristirilamazsa (bicim disi etiket) ya da ekleri farkliysa siralanamaz (S6582: tek tek denetim).
-  if (!x || !y) return 'farkli';
-  if (x.ek !== y.ek) return 'farkli';
-  for (let i = 0; i < x.sayilar.length; i += 1)
-    if (x.sayilar[i] !== y.sayilar[i]) return x.sayilar[i] < y.sayilar[i] ? 'geride' : 'ileride';
+  if (!x || !y) {
+    return 'farkli';
+  }
+  if (x.ek !== y.ek) {
+    return 'farkli';
+  }
+  for (let i = 0; i < x.sayilar.length; i += 1) {
+    if (x.sayilar[i] !== y.sayilar[i]) {
+      return x.sayilar[i] < y.sayilar[i] ? 'geride' : 'ileride';
+    }
+  }
   return 'farkli';
 }
 
 const OCP_KARSILASTIRMA = Object.freeze({
   esit: 'esit',
   geride: 'nginx-geride',
-  ileride: 'nginx-ileride',
+  ileride: 'nginx-ileride'
 });
 
 const bosSurum = (v) => v == null || String(v).trim() === '';
@@ -834,25 +996,30 @@ const bosSurum = (v) => v == null || String(v).trim() === '';
  * bos / okunmayan sunucu (varyant surumu null) varsa eksik: o sunucunun surumu bilinmez, 'esit' DENMEZ.
  */
 function nginxKismi(surum) {
-  if (surum?.durum === 'olculemedi') return true;
+  if (surum?.durum === 'olculemedi') {
+    return true;
+  }
   return Object.values(surum?.filolar || {}).some(
     (h) =>
       h?.durum === 'olculemedi' ||
       (h?.olculen ?? 0) < (h?.toplam ?? 0) ||
       (h?.okunamayan?.length ?? 0) > 0 ||
-      (h?.varyantlar || []).some((v) => bosSurum(v?.version)),
+      (h?.varyantlar || []).some((v) => bosSurum(v?.version))
   );
 }
 
 /** Nginx surum varyantlari (uygulamanin bulundugu filolar; surum okunmayan sunucu atlanir) -> surum -> sunucu. */
 function nginxSurumleri(surum) {
   const m = new Map();
-  for (const f of Object.values(surum?.filolar || {}))
+  for (const f of Object.values(surum?.filolar || {})) {
     for (const v of f?.varyantlar || []) {
-      if (bosSurum(v.version)) continue;
+      if (bosSurum(v.version)) {
+        continue;
+      }
       const k = String(v.version).trim();
       m.set(k, (m.get(k) || 0) + (v.hosts?.length ?? v.sayi ?? 0));
     }
+  }
   return [...m.entries()].sort((a, b) => varsayilanSira(a[0], b[0]));
 }
 
@@ -874,34 +1041,38 @@ function ocpSurumHukmu(g) {
     eksikCluster: 0,
     nginx: [],
     kismi: false,
-    bayat: false,
+    bayat: false
   };
   const ocp = g?.ocp || {};
-  if (ocp.okunamadi)
+  if (ocp.okunamadi) {
     return { ...bos, durum: 'olculemedi', sebep: `ocp-okunamadi: ${ocp.okunamadi}` };
+  }
   const beklenen = [...new Set((g.beklenenCluster || []).map(L).filter(Boolean))].sort(
-    varsayilanSira,
+    varsayilanSira
   );
-  if (!beklenen.length) return { ...bos, durum: 'olculemedi', sebep: 'prod-cluster-yok' };
+  if (!beklenen.length) {
+    return { ...bos, durum: 'olculemedi', sebep: 'prod-cluster-yok' };
+  }
   const okumalar = new Map((ocp.uygulama?.clusterlar || []).map((c) => [L(c.cluster), c]));
   const clusterlar = beklenen.map((cl) => {
     const c = okumalar.get(cl);
-    if (!c)
+    if (!c) {
       return {
         cluster: cl,
         etiket: null,
         imaj: null,
         durum: ocp.kesildi ? 'kesildi' : 'okuma-yok',
         alinma: null,
-        bayat: false,
+        bayat: false
       };
+    }
     return {
       cluster: c.cluster,
       etiket: c.etiket ?? null,
       imaj: c.imaj ?? null,
       durum: c.durum,
       alinma: c.alinma ?? null,
-      bayat: !!c.bayat,
+      bayat: !!c.bayat
     };
   });
   const tamam = clusterlar.filter((c) => c.durum === 'ok');
@@ -914,29 +1085,36 @@ function ocpSurumHukmu(g) {
     const kodlar = [...new Set(clusterlar.map((c) => c.durum))].join(', ');
     return { ...temel, durum: 'olculemedi', sebep: `ocp: ${kodlar}` };
   }
-  if (bayat) return { ...temel, durum: 'olculemedi', sebep: 'ocp-bayat' };
-  if (g.surum?.durum === 'uygulanamaz') return { ...temel, durum: 'uygulanamaz', sebep: null };
+  if (bayat) {
+    return { ...temel, durum: 'olculemedi', sebep: 'ocp-bayat' };
+  }
+  if (g.surum?.durum === 'uygulanamaz') {
+    return { ...temel, durum: 'uygulanamaz', sebep: null };
+  }
   const surumler = nginxSurumleri(g.surum);
-  if (!surumler.length) return { ...temel, durum: 'olculemedi', sebep: 'nginx-olculemedi' };
+  if (!surumler.length) {
+    return { ...temel, durum: 'olculemedi', sebep: 'nginx-olculemedi' };
+  }
   const nginx = surumler.map(([version, sayi]) => ({
     version,
     sayi,
-    karsilastirma: ocpEtiket ? surumKarsilastir(version, ocpEtiket) : 'farkli',
+    karsilastirma: ocpEtiket ? surumKarsilastir(version, ocpEtiket) : 'farkli'
   }));
   const sonuclar = new Set(
-    surumler.flatMap(([v]) => ocpEtiketleri.map((t) => surumKarsilastir(v, t))),
+    surumler.flatMap(([v]) => ocpEtiketleri.map((t) => surumKarsilastir(v, t)))
   );
   const durum = sonuclar.size === 1 ? OCP_KARSILASTIRMA[[...sonuclar][0]] || 'farkli' : 'farkli';
   const sebep = ocpEtiketleri.length > 1 ? 'ocp-cluster-farkli' : null;
   const kismi = nginxKismi(g.surum) || eksikCluster > 0;
-  if (durum === 'esit' && kismi)
+  if (durum === 'esit' && kismi) {
     return {
       ...temel,
       nginx,
       durum: 'olculemedi',
       sebep: eksikCluster > 0 ? 'ocp-cluster-eksik' : 'nginx-kismi',
-      kismi: true,
+      kismi: true
     };
+  }
   return { ...temel, nginx, durum, sebep, kismi };
 }
 
@@ -954,7 +1132,9 @@ function ocpSurumHukmu(g) {
  */
 function yerlesim(g) {
   const bos = { yon: null, kodlar: [], filolar: [] };
-  if (!g?.isSinifi) return { durum: 'uygulanamaz', seviye: 'bilgi', ...bos };
+  if (!g?.isSinifi) {
+    return { durum: 'uygulanamaz', seviye: 'bilgi', ...bos };
+  }
   const intranet = g.isSinifi === 'intranet';
   const yanlis = intranet ? INTERNET_FILOLARI : ['intranet'];
   const kod = intranet ? 'intranet-internet-sunucuda' : 'internet-intranet-sunucuda';
@@ -963,18 +1143,27 @@ function yerlesim(g) {
   const duzde = yanlis.filter((id) => !f[id]?.var && f[id]?.duzPaket > 0);
   const yon = intranet ? 'S4' : 'S5';
   const kodlar = [];
-  if (bulunan.length) kodlar.push(kod);
-  if (intranet && g.agCelisme) kodlar.push('internet-rp-yayinda');
+  if (bulunan.length) {
+    kodlar.push(kod);
+  }
+  if (intranet && g.agCelisme) {
+    kodlar.push('internet-rp-yayinda');
+  }
   if (kodlar.length) {
-    if (!bulunan.length && duzde.length) kodlar.push('duz-paket');
+    if (!bulunan.length && duzde.length) {
+      kodlar.push('duz-paket');
+    }
     return { durum: 'ihlal', seviye: seviyeOf('ihlal', g.zayif), yon, kodlar, filolar: bulunan };
   }
   const olcEksik =
     yanlis.some((id) => !f[id] || f[id].n === 0 || f[id].olculemedi > 0) ||
     (intranet && !!g.rpOlculemedi);
-  if (olcEksik) return { durum: 'olculemedi', seviye: 'olculemedi', yon, kodlar: [], filolar: [] };
-  if (duzde.length)
+  if (olcEksik) {
+    return { durum: 'olculemedi', seviye: 'olculemedi', yon, kodlar: [], filolar: [] };
+  }
+  if (duzde.length) {
     return { durum: 'duz-paket', seviye: 'bilgi', yon, kodlar: ['duz-paket'], filolar: duzde };
+  }
   return { durum: 'uygun', seviye: 'ok', yon, kodlar: [], filolar: [] };
 }
 
@@ -1003,9 +1192,13 @@ function npDizinIndeksi(satirlar) {
   for (const r of satirlar || []) {
     const host = U(r.host);
     const gun = r.scanDate ? String(r.scanDate).slice(0, 10) : null;
-    if (gun && (!hostTarih.has(host) || gun > hostTarih.get(host))) hostTarih.set(host, gun);
+    if (gun && (!hostTarih.has(host) || gun > hostTarih.get(host))) {
+      hostTarih.set(host, gun);
+    }
     const k = `${L(r.namespace)}|${L(r.application)}`;
-    if (!kesin.has(k)) kesin.set(k, []);
+    if (!kesin.has(k)) {
+      kesin.set(k, []);
+    }
     kesin.get(k).push({ ...r, host });
   }
   return { kesin, hostTarih };
@@ -1028,8 +1221,12 @@ function npHostTaramasi(host, t) {
   const son = t.hostTarih?.get(h) || null;
   const cfgGordu =
     !!t.cfgTaranan?.has(h) && !!t.cfgTarih && t.cfgTarih === t.maxTarih && taze(t.cfgTarih);
-  if (son && cfgGordu && son < t.cfgTarih) return 'tarandi-bos';
-  if (son) return taze(son) ? 'taze' : 'bayat';
+  if (son && cfgGordu && son < t.cfgTarih) {
+    return 'tarandi-bos';
+  }
+  if (son) {
+    return taze(son) ? 'taze' : 'bayat';
+  }
   return cfgGordu ? 'tarandi-bos' : 'taranmadi';
 }
 
@@ -1041,14 +1238,24 @@ function npTaraf(hosts, satirlar, durumOf, kesildi, ayarHata) {
     const r = d === 'taze' ? satirlar.find((x) => x.host === h) : null;
     if (r) {
       t.taranan += 1;
-      if (r.app || r.conf) t.var.push(h);
-      else if (r.hys) t.iz.push(h);
-    } else if (NP_OLCULDU.has(d) && !kesildi) t.taranan += 1;
-    else t.olculemeyen.push(h);
+      if (r.app || r.conf) {
+        t.var.push(h);
+      } else if (r.hys) {
+        t.iz.push(h);
+      }
+    } else if (NP_OLCULDU.has(d) && !kesildi) {
+      t.taranan += 1;
+    } else {
+      t.olculemeyen.push(h);
+    }
   }
-  if (t.var.length) t.durum = 'var';
-  else if (t.olculemeyen.length || (ayarHata && !t.n)) t.durum = 'olculemedi';
-  else if (t.n) t.durum = 'yok';
+  if (t.var.length) {
+    t.durum = 'var';
+  } else if (t.olculemeyen.length || (ayarHata && !t.n)) {
+    t.durum = 'olculemedi';
+  } else if (t.n) {
+    t.durum = 'yok';
+  }
   return t;
 }
 
@@ -1060,7 +1267,7 @@ const NP_SEBEP_SIRA = Object.freeze([
   'kesildi',
   'celiski',
   'taranmadi',
-  'bayat',
+  'bayat'
 ]);
 
 /**
@@ -1083,15 +1290,16 @@ function npKurulumu(g) {
     iz: [],
     olculemeyen: [],
     durum: 'sunucu-yok',
-    sebep: null,
+    sebep: null
   };
   if (!o) {
     // Ortam eki yoksa kapsam disi; ortam listesi kurum ayari okunamadigi icin yoksa olculemedi (sessiz DEGIL).
     let kapsam = 'kapsam-disi';
     let sebep = 'ortam-listede-yok';
     let taraf = bosTaraf;
-    if (g.ortam === 'ortam-yok') sebep = 'ortam-yok';
-    else if (g.sunucular?.hata) {
+    if (g.ortam === 'ortam-yok') {
+      sebep = 'ortam-yok';
+    } else if (g.sunucular?.hata) {
       kapsam = 'olculemedi';
       sebep = 'kurum-ayari';
       taraf = { ...bosTaraf, durum: 'olculemedi', sebep };
@@ -1102,16 +1310,23 @@ function npKurulumu(g) {
       internet: taraf,
       intranet: { ...taraf },
       ortamDisi: [],
-      rpTanim: { var: null, hostlar: [], sunucuYok: false },
+      rpTanim: { var: null, hostlar: [], sunucuYok: false }
     };
   }
   const celiski = new Set(o.celiski || []);
   let dizinSebep = null;
-  if (g.tarama?.okunamadi) dizinSebep = 'dizin-okunamadi';
-  else if (g.tarama?.tabloYok) dizinSebep = 'tablo-yok';
+  if (g.tarama?.okunamadi) {
+    dizinSebep = 'dizin-okunamadi';
+  } else if (g.tarama?.tabloYok) {
+    dizinSebep = 'tablo-yok';
+  }
   const durumOf = (h) => {
-    if (celiski.has(h)) return 'celiski';
-    if (dizinSebep) return dizinSebep;
+    if (celiski.has(h)) {
+      return 'celiski';
+    }
+    if (dizinSebep) {
+      return dizinSebep;
+    }
     return g.tarama?.durumOf ? g.tarama.durumOf(h) : 'taranmadi';
   };
   const satirlar = g.indeks?.kesin?.get(`${L(g.ns)}|${L(g.app)}`) || [];
@@ -1120,15 +1335,20 @@ function npKurulumu(g) {
   const internet = npTaraf([...o.internet, ...celiski], satirlar, durumOf, kesildi, ayarHata);
   const intranet = npTaraf([...o.intranet, ...celiski], satirlar, durumOf, kesildi, ayarHata);
   const ortamOf = new Map();
-  for (const [e, x] of Object.entries(g.sunucular.ortamlar))
-    for (const h of [...x.internet, ...x.intranet]) ortamOf.set(h, e);
+  for (const [e, x] of Object.entries(g.sunucular.ortamlar)) {
+    for (const h of [...x.internet, ...x.intranet]) {
+      ortamOf.set(h, e);
+    }
+  }
   const ortamDisi = satirlar
     .filter((r) => (r.app || r.conf) && ortamOf.has(r.host) && ortamOf.get(r.host) !== g.ortam)
     .map((r) => ({ host: r.host, ortam: ortamOf.get(r.host) }));
   // Sebep taraf basina (hukum yanlis tarafinkini yazar) ve kurulum geneli (en agir).
   const sebepOf = (t) => {
     const sebepler = new Set();
-    if (ayarHata) sebepler.add('kurum-ayari');
+    if (ayarHata) {
+      sebepler.add('kurum-ayari');
+    }
     for (const h of t.olculemeyen) {
       const d = durumOf(h);
       // Kesilen okumada satirsiz sunucu tavanin otesinde kalmis olabilir: sebep 'kesildi' ('taranmadi' DEGIL).
@@ -1142,19 +1362,22 @@ function npKurulumu(g) {
     t.sebep = t.durum === 'olculemedi' || t.olculemeyen.length ? enAgir(sb) : null;
   }
   const olcEksik = [internet, intranet].some(
-    (t) => t.durum === 'olculemedi' || t.olculemeyen.length,
+    (t) => t.durum === 'olculemedi' || t.olculemeyen.length
   );
   const rpHostlar = [...new Set((g.rpTanim?.hostlar || []).map(U))].sort(varsayilanSira);
   let rpVar = false;
-  if (rpHostlar.length) rpVar = true;
-  else if (g.rpTanim?.olculemedi) rpVar = null;
+  if (rpHostlar.length) {
+    rpVar = true;
+  } else if (g.rpTanim?.olculemedi) {
+    rpVar = null;
+  }
   return {
     kapsam: olcEksik ? 'olculemedi' : 'olculdu',
     sebep: olcEksik ? enAgir(new Set([internet.sebep, intranet.sebep].filter(Boolean))) : null,
     internet,
     intranet,
     ortamDisi,
-    rpTanim: { var: rpVar, hostlar: rpHostlar, sunucuYok: g.rpTanim?.sunucuYok === true },
+    rpTanim: { var: rpVar, hostlar: rpHostlar, sunucuYok: g.rpTanim?.sunucuYok === true }
   };
 }
 
@@ -1169,25 +1392,30 @@ function npKurulumu(g) {
  */
 function npYerlesim(g) {
   const temel = { kodlar: [], filolar: [], sunucular: [], kaynak: 'dizin-taramasi' };
-  if (!g?.isSinifi)
+  if (!g?.isSinifi) {
     return { ...temel, durum: 'uygulanamaz', seviye: 'bilgi', yon: null, sebep: 'sinif-yok' };
+  }
   const intranet = g.isSinifi === 'intranet';
   const yon = intranet ? 'S4' : 'S5';
   const k = g.kurulum;
-  if (!k || k.kapsam === 'kapsam-disi')
+  if (!k || k.kapsam === 'kapsam-disi') {
     return {
       ...temel,
       durum: 'uygulanamaz',
       seviye: 'bilgi',
       yon,
-      sebep: k?.sebep || 'kapsam-disi',
+      sebep: k?.sebep || 'kapsam-disi'
     };
+  }
   const taraf = intranet ? k.internet : k.intranet;
   const kodlar = [];
-  if (taraf.var.length)
+  if (taraf.var.length) {
     kodlar.push(intranet ? 'intranet-internet-sunucuda' : 'internet-intranet-sunucuda');
-  if (intranet && k.rpTanim?.var === true) kodlar.push('internet-rp-yayinda');
-  if (kodlar.length)
+  }
+  if (intranet && k.rpTanim?.var === true) {
+    kodlar.push('internet-rp-yayinda');
+  }
+  if (kodlar.length) {
     return {
       ...temel,
       durum: 'ihlal',
@@ -1196,26 +1424,29 @@ function npYerlesim(g) {
       sebep: null,
       kodlar,
       filolar: taraf.var.length ? [intranet ? 'np-internet' : 'np-intranet'] : [],
-      sunucular: [...new Set([...taraf.var, ...(intranet ? k.rpTanim?.hostlar || [] : [])])],
+      sunucular: [...new Set([...taraf.var, ...(intranet ? k.rpTanim?.hostlar || [] : [])])]
     };
-  if (taraf.durum === 'sunucu-yok')
+  }
+  if (taraf.durum === 'sunucu-yok') {
     return {
       ...temel,
       durum: 'uygulanamaz',
       seviye: 'bilgi',
       yon,
-      sebep: intranet ? 'internet-rp-listesi-yok' : 'intranet-listesi-yok',
+      sebep: intranet ? 'internet-rp-listesi-yok' : 'intranet-listesi-yok'
     };
-  if (taraf.durum === 'olculemedi' || (intranet && k.rpTanim?.var == null))
+  }
+  if (taraf.durum === 'olculemedi' || (intranet && k.rpTanim?.var == null)) {
     return {
       ...temel,
       durum: 'olculemedi',
       seviye: 'olculemedi',
       yon,
       sebep: taraf.durum === 'olculemedi' ? taraf.sebep || 'olculemedi' : 'rp-olculemedi',
-      sunucular: taraf.olculemeyen,
+      sunucular: taraf.olculemeyen
     };
-  if (taraf.iz.length)
+  }
+  if (taraf.iz.length) {
     return {
       ...temel,
       durum: 'iz',
@@ -1223,8 +1454,9 @@ function npYerlesim(g) {
       yon,
       sebep: 'yalniz-hysdeploy',
       kodlar: ['yalniz-hysdeploy'],
-      sunucular: taraf.iz,
+      sunucular: taraf.iz
     };
+  }
   return { ...temel, durum: 'paketli-uygun', seviye: 'ok', yon, sebep: 'duz-paket-olculmedi' };
 }
 
@@ -1253,14 +1485,20 @@ function confHukmu(girdiler) {
       olculemeyen.push({ host, sebep: g.kurulumSebep || 'kurulum-olculemedi' });
       continue;
     }
-    if (!CONF_ILGILI.has(g.kurulum)) continue;
+    if (!CONF_ILGILI.has(g.kurulum)) {
+      continue;
+    }
     const c = g.conf || { durum: 'olculemedi', sebep: 'conf-imzasi-yok' };
-    if (c.durum === 'yok') continue;
+    if (c.durum === 'yok') {
+      continue;
+    }
     if (c.durum !== 'olculdu' || !c.imza) {
       olculemeyen.push({ host, sebep: c.sebep || 'conf-imzasi-yok' });
       continue;
     }
-    if (!gruplar.has(c.imza)) gruplar.set(c.imza, []);
+    if (!gruplar.has(c.imza)) {
+      gruplar.set(c.imza, []);
+    }
     gruplar.get(c.imza).push(host);
   }
   const varyantlar = [...gruplar]
@@ -1272,9 +1510,13 @@ function confHukmu(girdiler) {
     varyantlar.length > 1 && varyantlar[0].hosts.length === varyantlar[1].hosts.length;
   const cogunluk = berabere ? null : (varyantlar[0]?.imza ?? null);
   let durum = 'ayni';
-  if (varyantlar.length > 1) durum = 'farkli';
-  else if (olculemeyen.length) durum = 'olculemedi';
-  else if (!varyantlar.length) durum = 'uygulanamaz';
+  if (varyantlar.length > 1) {
+    durum = 'farkli';
+  } else if (olculemeyen.length) {
+    durum = 'olculemedi';
+  } else if (!varyantlar.length) {
+    durum = 'uygulanamaz';
+  }
   return {
     durum,
     varyantlar,
@@ -1283,14 +1525,14 @@ function confHukmu(girdiler) {
       .slice(berabere ? 0 : 1)
       .flatMap((v) => v.hosts)
       .sort((a, b) => a.localeCompare(b)),
-    olculemeyen,
+    olculemeyen
   };
 }
 
 const KURULUM_KODU = Object.freeze({
   'dizin-yok': 'DIZIN_YOK',
   'conf-yok': 'CONF_YOK',
-  'server-blogu-yok': 'SERVER_BLOGU_YOK',
+  'server-blogu-yok': 'SERVER_BLOGU_YOK'
 });
 
 /**
@@ -1326,42 +1568,64 @@ function configHukmu(g) {
     for (const s of g.deploy.filolar?.[id]?.sunucular || []) {
       if (s.durum === 'olculemedi') {
         olculemedi += 1;
-        if (s.sebep === 'kirik-include') ekle(s.host, 'KIRIK_INCLUDE');
+        if (s.sebep === 'kirik-include') {
+          ekle(s.host, 'KIRIK_INCLUDE');
+        }
         continue;
       }
-      if (!(s.durum === 'servis-edilebilir' || s.durum === 'kismi-kurulum')) continue;
+      if (!(s.durum === 'servis-edilebilir' || s.durum === 'kismi-kurulum')) {
+        continue;
+      }
       bulunan += 1;
       const b = bilgi[s.host] || {};
-      if (b.confOlculdu === false) olculemedi += 1;
-      if (b.nginxT === 'fail') nginxTDusen.add(s.host);
+      if (b.confOlculdu === false) {
+        olculemedi += 1;
+      }
+      if (b.nginxT === 'fail') {
+        nginxTDusen.add(s.host);
+      }
       ekle(
         s.host,
         KURULUM_KODU[s.sebep],
         b.nginxT === 'fail' && 'NGINX_T_FAIL',
-        b.kirikInclude && 'KIRIK_INCLUDE',
+        b.kirikInclude && 'KIRIK_INCLUDE'
       );
     }
     const t = g?.tanimDurumu?.[id];
-    if (t === 'farkli') kodlar.add('TANIM_FARKLI');
-    if (t === 'eksik') kodlar.add('TANIM_EKSIK');
-    if (t === 'olculemedi') olculemedi += 1;
+    if (t === 'farkli') {
+      kodlar.add('TANIM_FARKLI');
+    }
+    if (t === 'eksik') {
+      kodlar.add('TANIM_EKSIK');
+    }
+    if (t === 'olculemedi') {
+      olculemedi += 1;
+    }
     const cf = g?.conf?.[id];
     if (cf?.durum === 'farkli') {
       kodlar.add('CONF_FARKLI');
-      for (const h of cf.azinlik) sorunlu.add(h);
+      for (const h of cf.azinlik) {
+        sorunlu.add(h);
+      }
     }
-    if (cf?.durum === 'olculemedi') olculemedi += 1;
+    if (cf?.durum === 'olculemedi') {
+      olculemedi += 1;
+    }
   }
   let durum = 'ok';
-  if (kodlar.size) durum = 'sorunlu';
-  else if (olculemedi) durum = 'olculemedi';
-  else if (!bulunan) durum = kapsamOlculemedi(g?.deploy, bek) ? 'olculemedi' : 'uygulanamaz';
+  if (kodlar.size) {
+    durum = 'sorunlu';
+  } else if (olculemedi) {
+    durum = 'olculemedi';
+  } else if (!bulunan) {
+    durum = kapsamOlculemedi(g?.deploy, bek) ? 'olculemedi' : 'uygulanamaz';
+  }
   return {
     durum,
     kodlar: [...kodlar].sort((a, b) => a.localeCompare(b)),
     sorunluSunucu: [...sorunlu].sort((a, b) => a.localeCompare(b)),
     nginxTDusen: [...nginxTDusen].sort((a, b) => a.localeCompare(b)),
-    beklenenFilolar: bek,
+    beklenenFilolar: bek
   };
 }
 
@@ -1375,17 +1639,31 @@ const ESLENIK_ALANLARI = Object.freeze([
   'icerik',
   'config',
   'tanim',
-  'conf',
+  'conf'
 ]);
 
 function filoEsleniklik(fk, sh, tanim, conf) {
   const alanlar = [];
-  if (fk.servisEdilebilir + fk.kismi > 0 && fk.yok > 0) alanlar.push('paket');
-  if (fk.servisEdilebilir > 0 && fk.kismi > 0) alanlar.push('kurulum');
-  for (const a of ['version', 'icerik', 'config']) if (sh?.fark?.includes(a)) alanlar.push(a);
-  if (tanim === 'farkli' || tanim === 'eksik') alanlar.push('tanim');
-  if (conf?.durum === 'farkli') alanlar.push('conf');
-  if (alanlar.length) return { durum: 'farkli', alanlar };
+  if (fk.servisEdilebilir + fk.kismi > 0 && fk.yok > 0) {
+    alanlar.push('paket');
+  }
+  if (fk.servisEdilebilir > 0 && fk.kismi > 0) {
+    alanlar.push('kurulum');
+  }
+  for (const a of ['version', 'icerik', 'config']) {
+    if (sh?.fark?.includes(a)) {
+      alanlar.push(a);
+    }
+  }
+  if (tanim === 'farkli' || tanim === 'eksik') {
+    alanlar.push('tanim');
+  }
+  if (conf?.durum === 'farkli') {
+    alanlar.push('conf');
+  }
+  if (alanlar.length) {
+    return { durum: 'farkli', alanlar };
+  }
   const olc =
     fk.olculemedi > 0 ||
     sh?.durum === 'olculemedi' ||
@@ -1407,14 +1685,24 @@ const ND_KARARLI = new Set(['var', 'yok', 'bilinmeyen']);
  * @param {ReturnType<typeof ndEtkin>|null} e  ndEtkin(u, ...) ciktisi
  */
 function ndEslenikDurumu(u, e) {
-  if (!e) return null;
-  if (e.durum === 'farkli') return 'farkli';
-  if (!u || e.bayat) return 'olculemedi';
+  if (!e) {
+    return null;
+  }
+  if (e.durum === 'farkli') {
+    return 'farkli';
+  }
+  if (!u || e.bayat) {
+    return 'olculemedi';
+  }
   const cl = u.clusterlar || [];
   const prodlar = cl.filter((c) => c.prod);
   const havuz = prodlar.length ? prodlar : cl;
-  if (havuz.length && havuz.every((c) => c.durum === 'configmap_yok')) return 'esit';
-  if ((u.eksikCluster || 0) > 0) return 'olculemedi';
+  if (havuz.length && havuz.every((c) => c.durum === 'configmap_yok')) {
+    return 'esit';
+  }
+  if ((u.eksikCluster || 0) > 0) {
+    return 'olculemedi';
+  }
   return ND_KARARLI.has(u.durum) ? 'esit' : 'olculemedi';
 }
 
@@ -1435,16 +1723,24 @@ function esleniklik(g) {
   const filolar = {};
   for (const id of bek) {
     const fk = g?.deploy?.filolar?.[id];
-    if (!fk?.var) continue;
+    if (!fk?.var) {
+      continue;
+    }
     filolar[id] = filoEsleniklik(fk, g?.surum?.[id], g?.tanimDurumu?.[id], g?.conf?.[id]);
   }
   let ndDurum = g?.ndDurum;
-  if (ndDurum === undefined) ndDurum = g?.nd?.durum === 'farkli' ? 'farkli' : null;
+  if (ndDurum === undefined) {
+    ndDurum = g?.nd?.durum === 'farkli' ? 'farkli' : null;
+  }
   const d = Object.values(filolar).map((x) => x.durum);
   let durum = 'esit';
-  if (ndDurum === 'farkli' || d.includes('farkli')) durum = 'farkli';
-  else if (ndDurum === 'olculemedi' || d.includes('olculemedi')) durum = 'olculemedi';
-  else if (!d.length) durum = kapsamOlculemedi(g?.deploy, bek) ? 'olculemedi' : 'uygulanamaz';
+  if (ndDurum === 'farkli' || d.includes('farkli')) {
+    durum = 'farkli';
+  } else if (ndDurum === 'olculemedi' || d.includes('olculemedi')) {
+    durum = 'olculemedi';
+  } else if (!d.length) {
+    durum = kapsamOlculemedi(g?.deploy, bek) ? 'olculemedi' : 'uygulanamaz';
+  }
   const nd = ndDurum === 'farkli' || ndDurum === 'olculemedi' ? ndDurum : null;
   return { durum, filolar, nd };
 }
@@ -1461,7 +1757,7 @@ const S8_SEVIYE = Object.freeze({
   'istek-olculemedi': 'olculemedi',
   'intranet-filo-olculemedi': 'olculemedi',
   'dns-gecis-disi': 'bilgi',
-  'dns-kapsami-olculemedi': 'olculemedi',
+  'dns-kapsami-olculemedi': 'olculemedi'
 });
 // DNS gecisinden etkilenmeyen hukumler: S5 yerlesim bilgisi (intranet-filoda-var) DNS'ten bagimsizdir.
 const DNS_BAGIMSIZ = new Set(['intranet-filoda-var']);
@@ -1485,7 +1781,7 @@ const ROUTE_ISTEK_BOS = Object.freeze({
   olculenGun: null,
   connOlculenGun: null,
   bayat: false,
-  genisPencere: false,
+  genisPencere: false
 });
 
 /**
@@ -1512,17 +1808,26 @@ function routeTrafikHukmu(kayit, kume, o) {
     ...ek,
     durum: 'olculemedi',
     sebep,
-    kaynak: null,
+    kaynak: null
   });
-  if (o.okunamadi) return olc('okunamadi');
-  if (o.tabloYok) return olc('tablo-yok');
-  if (!kume) return olc('kume-olculmedi');
+  if (o.okunamadi) {
+    return olc('okunamadi');
+  }
+  if (o.tabloYok) {
+    return olc('tablo-yok');
+  }
+  if (!kume) {
+    return olc('kume-olculmedi');
+  }
   const bayat = gunFarki(kume.sonGun, o.nowMs) > o.tazeGun;
   const passthrough = o.term === 'passthrough';
   if (!kayit) {
-    if (o.kesildi) return olc('kesildi', { bayat });
-    if (passthrough && (o.kolonYok || kume.connSonGun !== kume.sonGun))
+    if (o.kesildi) {
+      return olc('kesildi', { bayat });
+    }
+    if (passthrough && (o.kolonYok || kume.connSonGun !== kume.sonGun)) {
       return olc('baglanti-olculmedi', { bayat });
+    }
     return olc('seri-yok', { bayat });
   }
   const sayilar = {
@@ -1535,21 +1840,31 @@ function routeTrafikHukmu(kayit, kume, o) {
     // conn7 yalniz conn_total'i NULL olmayan gunlerin toplami: etiketi bu gun sayisiyla (NULL gun 0 DEGIL).
     connOlculenGun: kayit.conn7 != null && Number.isFinite(kayit.connGun) ? kayit.connGun : null,
     bayat,
-    genisPencere: (kayit.maxPencere || 0) > 24,
+    genisPencere: (kayit.maxPencere || 0) > 24
   };
   const sonuc = (durum, sebep, kaynak) => ({ ...sayilar, durum, sebep, kaynak });
-  if ((kayit.req7 || 0) > 0) return sonuc('var', null, 'http');
-  if ((kayit.conn7 || 0) > 0) return sonuc('var', null, 'baglanti');
-  if (bayat) return sonuc('olculemedi', 'bayat', null);
+  if ((kayit.req7 || 0) > 0) {
+    return sonuc('var', null, 'http');
+  }
+  if ((kayit.conn7 || 0) > 0) {
+    return sonuc('var', null, 'baglanti');
+  }
+  if (bayat) {
+    return sonuc('olculemedi', 'bayat', null);
+  }
   // Route cluster'in son gununde seri uretmedi: o gun bilinmiyor ('yok' DENMEZ).
-  if (kayit.sonGun !== kume.sonGun) return sonuc('olculemedi', 'seri-yok', null);
+  if (kayit.sonGun !== kume.sonGun) {
+    return sonuc('olculemedi', 'seri-yok', null);
+  }
   // Cluster'in tarandigi bir gunde route satiri yok: o gun bilinmiyor (kapsam bilinmiyorsa da 'yok' DENMEZ).
-  if (!(Number.isFinite(kume.gunSayisi) && kume.gunSayisi > 0 && kayit.gun >= kume.gunSayisi))
+  if (!(Number.isFinite(kume.gunSayisi) && kume.gunSayisi > 0 && kayit.gun >= kume.gunSayisi)) {
     return sonuc('olculemedi', 'eksik-gun', null);
+  }
   // Passthrough'ta HTTP 0 bir sey soylemez: bir satir gununde baglanti olculmediyse (NULL; kolon yok dahil;
   // conn_total eklenmeden onceki satirlar) olculemedi.
-  if (passthrough && (o.kolonYok || kayit.connSon == null || !(kayit.connGun >= kayit.gun)))
+  if (passthrough && (o.kolonYok || kayit.connSon == null || !(kayit.connGun >= kayit.gun))) {
     return sonuc('olculemedi', 'baglanti-olculmedi', null);
+  }
   return sonuc('yok', null, null);
 }
 
@@ -1582,7 +1897,9 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
     const cluster = L(r.cluster).trim();
     const route = L(r.route).trim();
     const k = `${cluster}|${route}`;
-    if (gorulen.has(k) || hostTuru(r.host, ns) === 'kisa') continue;
+    if (gorulen.has(k) || hostTuru(r.host, ns) === 'kisa') {
+      continue;
+    }
     gorulen.add(k);
     const host = L(r.host).trim();
     const term = r.term ?? null;
@@ -1596,8 +1913,8 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
         okunamadi: o.okunamadi,
         tabloYok: o.tabloYok,
         kolonYok: o.kolonYok,
-        kesildi: o.kesildi,
-      },
+        kesildi: o.kesildi
+      }
     );
     const ilgili = term === 'passthrough' || dnsli.has(host);
     routelar.push({
@@ -1608,24 +1925,34 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
       ilgili,
       // Host okunmadi: DNS gecisine girip girmedigi bilinmez (dnsGecisKapsami ayni host'u olculemedi sayar).
       ilgiliBilinmiyor: !ilgili && hostTuru(r.host, ns) === 'bos',
-      ...h,
+      ...h
     });
   }
   routelar.sort(
-    (a, b) => varsayilanSira(L(a.cluster), L(b.cluster)) || varsayilanSira(L(a.route), L(b.route)),
+    (a, b) => varsayilanSira(L(a.cluster), L(b.cluster)) || varsayilanSira(L(a.route), L(b.route))
   );
   const ilgili = routelar.filter((r) => r.ilgili);
   const say = (d) => ilgili.filter((r) => r.durum === d).length;
   /** @type {Record<string, number>} */
   const sebepler = {};
-  for (const r of ilgili) if (r.sebep) artir(sebepler, r.sebep);
+  for (const r of ilgili) {
+    if (r.sebep) {
+      artir(sebepler, r.sebep);
+    }
+  }
   const bilinmiyor = routelar.filter((r) => r.ilgiliBilinmiyor).length;
-  if (bilinmiyor) artir(sebepler, 'ilgi-bilinmiyor', bilinmiyor);
+  if (bilinmiyor) {
+    artir(sebepler, 'ilgi-bilinmiyor', bilinmiyor);
+  }
   let durum = null;
   if (ilgili.length || bilinmiyor) {
-    if (say('var')) durum = 'var';
-    else if (!bilinmiyor && say('yok') === ilgili.length) durum = 'yok';
-    else durum = 'olculemedi';
+    if (say('var')) {
+      durum = 'var';
+    } else if (!bilinmiyor && say('yok') === ilgili.length) {
+      durum = 'yok';
+    } else {
+      durum = 'olculemedi';
+    }
   }
   const olculen = ilgili.filter((r) => r.durum !== 'olculemedi');
   const gunler = olculen.map((r) => r.sonGun).filter(Boolean);
@@ -1653,7 +1980,7 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
     // Baglanti toplaminin en az kac gunden geldigi (conn_total NULL gunler haric); baglanti olculen yoksa null.
     connOlculenGun: connGunler.length ? Math.min(...connGunler) : null,
     genisPencere: olculen.some((r) => r.genisPencere),
-    routelar,
+    routelar
   };
 }
 
@@ -1670,18 +1997,27 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
  */
 function ocpIstegi(ri) {
   const routelar = ri?.routelar || [];
-  if (!routelar.length) return null;
+  if (!routelar.length) {
+    return null;
+  }
   const say = (d) => routelar.filter((r) => r.durum === d).length;
   const olculen = routelar.filter((r) => r.durum !== 'olculemedi');
   let durum = 'olculemedi';
-  if (say('var')) durum = 'var';
-  else if (say('yok') === routelar.length) durum = 'yok';
+  if (say('var')) {
+    durum = 'var';
+  } else if (say('yok') === routelar.length) {
+    durum = 'yok';
+  }
   const gunler = olculen.map((r) => r.olculenGun).filter((n) => Number.isFinite(n));
   const olculenGun = gunler.length ? Math.min(...gunler) : null;
   const baglanti = routelar.filter((r) => r.durum === 'var' && r.kaynak === 'baglanti').length;
   /** @type {Record<string, number>} */
   const sebepler = {};
-  for (const r of routelar) if (r.durum === 'olculemedi' && r.sebep) artir(sebepler, r.sebep);
+  for (const r of routelar) {
+    if (r.durum === 'olculemedi' && r.sebep) {
+      artir(sebepler, r.sebep);
+    }
+  }
   return {
     durum,
     route: routelar.length,
@@ -1692,7 +2028,7 @@ function ocpIstegi(ri) {
     req7: toplaOlculen(olculen, 'req7'),
     olculenGun,
     baglanti,
-    altSinir: say('olculemedi') > 0 || baglanti > 0 || (olculenGun != null && olculenGun < 7),
+    altSinir: say('olculemedi') > 0 || baglanti > 0 || (olculenGun != null && olculenGun < 7)
   };
 }
 
@@ -1703,14 +2039,17 @@ function ocpIstegi(ri) {
  */
 function etkinIstek(routeIstek, dynatraceIstek) {
   const d = routeIstek?.durum;
-  if (d === 'var' || d === 'yok')
+  if (d === 'var' || d === 'yok') {
     return { istek: d, kaynak: 'route', celiski: d === 'yok' && dynatraceIstek === 'var' };
+  }
   return { istek: dynatraceIstek || 'olcum-yok', kaynak: 'dynatrace', celiski: false };
 }
 
 /** Istek varsa `riskli` hukum; istek yoksa 'istek-yok'; olculemediyse (servis-yok dahil) 'istek-olculemedi'. */
 function istegeGore(istek, riskli) {
-  if (istek === 'var') return riskli;
+  if (istek === 'var') {
+    return riskli;
+  }
   return istek === 'yok' ? 'istek-yok' : 'istek-olculemedi';
 }
 
@@ -1720,9 +2059,15 @@ function istegeGore(istek, riskli) {
  * edilebilir (kismi) -> istek varsa intranet-filoda-kismi. Istek yoksa ikisi de risk DEGIL (istek-yok).
  */
 function internetAdayHukmu(intraDurum, istek) {
-  if (intraDurum === 'tam') return 'intranet-filoda-var';
-  if (intraDurum === 'yok' || intraDurum === 'kismi-kurulum') return istegeGore(istek, '404-riski');
-  if (intraDurum === 'kismi') return istegeGore(istek, 'intranet-filoda-kismi');
+  if (intraDurum === 'tam') {
+    return 'intranet-filoda-var';
+  }
+  if (intraDurum === 'yok' || intraDurum === 'kismi-kurulum') {
+    return istegeGore(istek, '404-riski');
+  }
+  if (intraDurum === 'kismi') {
+    return istegeGore(istek, 'intranet-filoda-kismi');
+  }
   return 'intranet-filo-olculemedi';
 }
 
@@ -1738,7 +2083,9 @@ function sinifBelirsizHukmu(intraDurum, istek) {
 
 /** Intranet sinifli, uzun route'lu uygulama: intranet filosunda eksik mi; olculemediyse hukum olculemedi. */
 function intranetUygulamaHukmu(intraDurum) {
-  if (INTRANET_EKSIK.has(intraDurum)) return 'intranet-uygulama-eksik';
+  if (INTRANET_EKSIK.has(intraDurum)) {
+    return 'intranet-uygulama-eksik';
+  }
   return intraDurum === 'tam' ? null : 'intranet-filo-olculemedi';
 }
 
@@ -1799,7 +2146,7 @@ function s8Hukmu(g) {
           yok: ri.yok,
           olculemedi: ri.olculemedi,
           sebepler: ri.sebepler,
-          passthroughVar: ri.passthroughVar,
+          passthroughVar: ri.passthroughVar
         }
       : null,
     dns: g?.dns
@@ -1808,11 +2155,13 @@ function s8Hukmu(g) {
           kaynak: g.dns.kaynak || null,
           olculemedi: !!g.dns.olculemedi,
           eslesenHostlar: g.dns.eslesenHostlar || [],
-          gecmeyenHostlar: g.dns.gecmeyenHostlar || [],
+          gecmeyenHostlar: g.dns.gecmeyenHostlar || []
         }
-      : null,
+      : null
   };
-  if (g?.ortam !== 'prod') return temel;
+  if (g?.ortam !== 'prod') {
+    return temel;
+  }
   const dnsKapsamda = !!temel.dns?.kapsamda;
   const uzun = uzunRouteSayisi(g.route);
   // DNS kapsami olculemediyse uygulama kapsamda OLABILIR: aday sayilir, hukum asagida
@@ -1829,15 +2178,18 @@ function s8Hukmu(g) {
     temel.aday = true;
     temel.sinifBelirsiz = true;
   }
-  if (hukum && temel.dns && !dnsKapsamda && !DNS_BAGIMSIZ.has(hukum))
+  if (hukum && temel.dns && !dnsKapsamda && !DNS_BAGIMSIZ.has(hukum)) {
     hukum = temel.dns.olculemedi ? 'dns-kapsami-olculemedi' : 'dns-gecis-disi';
+  }
   temel.intranetRisk = hukum === 'intranet-uygulama-eksik';
-  if (!hukum) return temel;
+  if (!hukum) {
+    return temel;
+  }
   return {
     ...temel,
     hukum,
     seviye: seviyeOf(S8_SEVIYE[hukum], g.zayif),
-    risk404: RISK404.has(hukum),
+    risk404: RISK404.has(hukum)
   };
 }
 
@@ -1869,7 +2221,7 @@ const SORU_SUZGECI = Object.freeze({
   // V (bilgi karti, puansiz): Nginx .version OCP PROD imaj etiketinden farkli.
   ocp: (r) => prodSpa(r) && OCP_FARK.has(r.ocpSurum?.durum),
   // N1 (bilgi karti, puansiz, tum ortamlar): route objesi olmayan SPA (dbo.BMW_Spa_Discovery_NoRoute).
-  rs: (r) => spaMi(r) && r.routeDurumu === 'yok',
+  rs: (r) => spaMi(r) && r.routeDurumu === 'yok'
 });
 
 // Onem katmanlari: 404 riski > yerlesim > konfig > deploy > surum > eslenik > uyumsuz > dogrulanmali >
@@ -1889,7 +2241,7 @@ const KATMAN = Object.freeze([
   ['s2', 32, (r) => r.deploy?.seviye],
   ['s3', 16, zayifsa],
   ['s7', 8, zayifsa],
-  ['s1', 4, (r) => (r.sinif?.uyumsuzluk ? zayifsa(r) : 'olculemedi')],
+  ['s1', 4, (r) => (r.sinif?.uyumsuzluk ? zayifsa(r) : 'olculemedi')]
 ]);
 /** Ayni agirlikli, birbirini dislayan katman ciftleri (ortam ayrik). */
 const AYRIK_KATMANLAR = Object.freeze([Object.freeze(['s45', 'np45'])]);
@@ -1922,14 +2274,23 @@ function onemPuani(r) {
   let puan = 0;
   let dogrulanmali = false;
   for (const [kart, agirlik, seviye] of KATMAN) {
-    if (!SORU_SUZGECI[kart](r)) continue;
+    if (!SORU_SUZGECI[kart](r)) {
+      continue;
+    }
     sorunlar.push(kart);
     const s = seviye(r);
-    if (s === 'dogrulanmali') dogrulanmali = true;
-    else if (s !== 'olculemedi') puan += agirlik;
+    if (s === 'dogrulanmali') {
+      dogrulanmali = true;
+    } else if (s !== 'olculemedi') {
+      puan += agirlik;
+    }
   }
-  if (dogrulanmali) puan += PUAN_DOGRULANMALI;
-  if (olculemediVar(r)) puan += PUAN_OLCULEMEDI;
+  if (dogrulanmali) {
+    puan += PUAN_DOGRULANMALI;
+  }
+  if (olculemediVar(r)) {
+    puan += PUAN_OLCULEMEDI;
+  }
   const bilgiler = BILGI_KARTLARI.filter((k) => SORU_SUZGECI[k](r));
   return { puan, sorunlar, bilgiler };
 }
@@ -1939,14 +2300,16 @@ const bosMatrisSatiri = () => ({
   intranet: 0,
   belirsiz: 0,
   spaDegil: 0,
-  spaOlculemedi: 0,
+  spaOlculemedi: 0
 });
 
 function kirilimOf(satirlar, alan) {
   const m = {};
   for (const r of satirlar) {
     const v = alan(r);
-    if (v != null) artir(m, v);
+    if (v != null) {
+      artir(m, v);
+    }
   }
   return m;
 }
@@ -1969,7 +2332,7 @@ function s8Karti(satirlar) {
       // Sinifi belirsiz DNS kapsamindaki satir ayri sayilir (internet404 / kismi yalniz internet sinifli).
       internet404: risk.filter((r) => r.s8.hukum === '404-riski' && !r.s8.sinifBelirsiz).length,
       intranetFilodaKismi: risk.filter(
-        (r) => r.s8.hukum === 'intranet-filoda-kismi' && !r.s8.sinifBelirsiz,
+        (r) => r.s8.hukum === 'intranet-filoda-kismi' && !r.s8.sinifBelirsiz
       ).length,
       sinifBelirsiz: risk.filter((r) => r.s8.sinifBelirsiz).length,
       intranetUygulamaEksik: risk.filter((r) => r.s8.intranetRisk).length,
@@ -1984,7 +2347,7 @@ function s8Karti(satirlar) {
       dnsKapsamda: dnsli.filter((r) => r.s8.dns.kapsamda).length,
       dnsNamespace: dnsli.filter((r) => DNS_NS_KAYNAK.has(r.s8.dns.kaynak)).length,
       dnsGecmeyecek: dnsli.filter(
-        (r) => !r.s8.dns.kapsamda && !r.s8.dns.olculemedi && r.s8.dns.gecmeyenHostlar.length > 0,
+        (r) => !r.s8.dns.kapsamda && !r.s8.dns.olculemedi && r.s8.dns.gecmeyenHostlar.length > 0
       ).length,
       dnsGecisDisi: dnsli.filter((r) => r.s8.hukum === 'dns-gecis-disi').length,
       dnsOlculemedi: dnsli.filter((r) => r.s8.dns.olculemedi).length,
@@ -1997,11 +2360,10 @@ function s8Karti(satirlar) {
       dynatraceKaynakli: aday.filter((r) => r.s8.istekKaynak === 'dynatrace').length,
       istekCeliski: aday.filter((r) => r.s8.istekCeliski).length,
       passthroughIstekli: aday.reduce((t, r) => t + (r.s8.routeIstek?.passthroughVar || 0), 0),
-      routeSeriYok: aday.reduce((t, r) => t + (r.s8.routeIstek?.sebepler?.['seri-yok'] || 0), 0),
+      routeSeriYok: aday.reduce((t, r) => t + (r.s8.routeIstek?.sebepler?.['seri-yok'] || 0), 0)
     },
     // Iki kol da: internet adayi ve intranet sinifli uygulamanin intranet filosu olculemedi.
-    olculemedi: satirlar.filter((r) => prodSpa(r) && S8_SEVIYE[r.s8?.hukum] === 'olculemedi')
-      .length,
+    olculemedi: satirlar.filter((r) => prodSpa(r) && S8_SEVIYE[r.s8?.hukum] === 'olculemedi').length
   };
 }
 
@@ -2039,22 +2401,22 @@ function ozetle(satirlar, opt = {}) {
       kart(liste, 's1', {
         kirilim: kirilimOf(liste.filter(spaMi), (r) => r.sinif?.sinif || 'belirsiz'),
         uyumsuzlukUyarisi: liste.filter((r) => spaMi(r) && r.sinif?.uyumsuzluk).length,
-        olculemedi: liste.filter((r) => spaMi(r) && r.sinif?.sinif === 'belirsiz').length,
-      }),
+        olculemedi: liste.filter((r) => spaMi(r) && r.sinif?.sinif === 'belirsiz').length
+      })
     ),
     s2: sade(
       kart(liste, 's2', {
         kirilim: kirilimOf(prod, (r) => r.deploy?.durum),
         dogrulanmali: prod.filter((r) => SORU_SUZGECI.s2(r) && r.deploy.seviye === 'dogrulanmali')
           .length,
-        olculemedi: prod.filter((r) => r.deploy?.durum === 'olculemedi').length,
-      }),
+        olculemedi: prod.filter((r) => r.deploy?.durum === 'olculemedi').length
+      })
     ),
     s3: sade(
       kart(liste, 's3', {
         kirilim: kirilimOf(prod, (r) => r.surum?.durum),
-        olculemedi: prod.filter((r) => r.surum?.durum === 'olculemedi').length,
-      }),
+        olculemedi: prod.filter((r) => r.surum?.durum === 'olculemedi').length
+      })
     ),
     s4: sade(kart(liste, 's4')),
     s5: sade(kart(liste, 's5')),
@@ -2066,11 +2428,11 @@ function ozetle(satirlar, opt = {}) {
           internetRpYayinda: prod.filter((r) => r.yerlesim?.kodlar?.includes('internet-rp-yayinda'))
             .length,
           dogrulanmali: prod.filter(
-            (r) => SORU_SUZGECI.s45(r) && r.yerlesim.seviye === 'dogrulanmali',
-          ).length,
+            (r) => SORU_SUZGECI.s45(r) && r.yerlesim.seviye === 'dogrulanmali'
+          ).length
         },
-        olculemedi: prod.filter((r) => r.yerlesim?.durum === 'olculemedi').length,
-      }),
+        olculemedi: prod.filter((r) => r.yerlesim?.durum === 'olculemedi').length
+      })
     ),
     np4: sade(kart(liste, 'np4')),
     np5: sade(kart(liste, 'np5')),
@@ -2084,26 +2446,26 @@ function ozetle(satirlar, opt = {}) {
           internetRpYayinda: np.filter((r) => r.yerlesim?.kodlar?.includes('internet-rp-yayinda'))
             .length,
           dogrulanmali: np.filter(
-            (r) => SORU_SUZGECI.np45(r) && r.yerlesim.seviye === 'dogrulanmali',
-          ).length,
+            (r) => SORU_SUZGECI.np45(r) && r.yerlesim.seviye === 'dogrulanmali'
+          ).length
         },
         olculemedi: np.filter((r) => r.yerlesim?.durum === 'olculemedi').length,
         olculemediOrtam: kirilimOf(
           np.filter((r) => r.yerlesim?.durum === 'olculemedi'),
-          (r) => r.ortam,
+          (r) => r.ortam
         ),
         uygulanamaz: np.filter((r) => r.yerlesim?.durum === 'uygulanamaz' && r.yerlesim.yon).length,
-        iz: np.filter((r) => r.yerlesim?.durum === 'iz').length,
-      }),
+        iz: np.filter((r) => r.yerlesim?.durum === 'iz').length
+      })
     ),
     s6: {
       sayi: s6.sayi,
       kirilim: kirilimOf(
         s6.eslesen.flatMap((r) => r.config.kodlar),
-        (x) => x,
+        (x) => x
       ),
       nginxTDusenSunucu: new Set(prod.flatMap((r) => r.config?.nginxTDusen || [])).size,
-      olculemedi: prod.filter((r) => r.config?.durum === 'olculemedi').length,
+      olculemedi: prod.filter((r) => r.config?.durum === 'olculemedi').length
     },
     s7: sade(
       kart(liste, 's7', {
@@ -2112,12 +2474,12 @@ function ozetle(satirlar, opt = {}) {
             Object.entries(r.esleniklik.filolar || {})
               .filter(([, f]) => f.durum === 'farkli')
               .map(([id]) => id)
-              .concat(r.esleniklik.nd === 'farkli' ? ['nd'] : []),
+              .concat(r.esleniklik.nd === 'farkli' ? ['nd'] : [])
           ),
-          (x) => x,
+          (x) => x
         ),
-        olculemedi: prod.filter((r) => r.esleniklik?.durum === 'olculemedi').length,
-      }),
+        olculemedi: prod.filter((r) => r.esleniklik?.durum === 'olculemedi').length
+      })
     ),
     s8: s8Karti(liste),
     // V bilgi karti: olculemedi / bayat ayri sayilir (sorun sayisina katilmaz, 0 'esit' DEMEK DEGIL).
@@ -2125,23 +2487,23 @@ function ozetle(satirlar, opt = {}) {
       kart(liste, 'ocp', {
         kirilim: kirilimOf(prod, (r) => r.ocpSurum?.durum),
         olculemedi: prod.filter((r) => r.ocpSurum?.durum === 'olculemedi').length,
-        bayat: prod.filter((r) => r.ocpSurum?.bayat).length,
-      }),
+        bayat: prod.filter((r) => r.ocpSurum?.bayat).length
+      })
     ),
     // N1 bilgi karti: route'suz SPA ortam kirilimi; zayif kanitli (ayni namespace'te eslesmeyen route var)
     // ayri sayilir. Kapsam (alt sinir / olculmedi) yanitin routesuz alaninda (routesuzKapsami).
     rs: sade(
       kart(liste, 'rs', {
         kirilim: kirilimOf(liste.filter(SORU_SUZGECI.rs), (r) => r.ortam),
-        dogrulanmali: liste.filter((r) => SORU_SUZGECI.rs(r) && r.routesuz?.dogrulanmali).length,
-      }),
-    ),
+        dogrulanmali: liste.filter((r) => SORU_SUZGECI.rs(r) && r.routesuz?.dogrulanmali).length
+      })
+    )
   };
   return {
     kural: { tarih: KURAL_TARIHI, kip: KURAL_KIPLERI.includes(opt.kip) ? opt.kip : VARSAYILAN_KIP },
     toplam,
     matris,
-    kartlar,
+    kartlar
   };
 }
 
@@ -2161,9 +2523,12 @@ function ozetle(satirlar, opt = {}) {
 function agSinifi(nd, sinif) {
   const deger = sinif?.isSinifi;
   const sebep = nd?.sebep || 'nd-olculemedi';
-  if (deger !== 'internet' && deger !== 'intranet')
+  if (deger !== 'internet' && deger !== 'intranet') {
     return { deger: 'olculemedi', kaynak: null, sebep };
-  if (sinif.sinifKaynak === 'route') return { deger, kaynak: 'route', sebep };
+  }
+  if (sinif.sinifKaynak === 'route') {
+    return { deger, kaynak: 'route', sebep };
+  }
   return { deger, kaynak: nd?.varsayilan ? 'nd-varsayilan' : 'nd', sebep: null };
 }
 
@@ -2177,10 +2542,15 @@ const DAGILIM_ORTAMLARI = Object.freeze(['prod', 'qa', 'test', 'dev', 'edu']);
  */
 function prodNginxKurulumu(deploy) {
   const f = Object.values(deploy?.filolar || {});
-  if ((deploy?.bulunduguFilolar || []).length) return { durum: 'var', duzPaket: false };
-  if (f.some((x) => x.duzPaket > 0)) return { durum: 'var', duzPaket: true };
-  if (!f.length || f.some((x) => x.n === 0 || x.olculemedi > 0))
+  if ((deploy?.bulunduguFilolar || []).length) {
+    return { durum: 'var', duzPaket: false };
+  }
+  if (f.some((x) => x.duzPaket > 0)) {
+    return { durum: 'var', duzPaket: true };
+  }
+  if (!f.length || f.some((x) => x.n === 0 || x.olculemedi > 0)) {
     return { durum: 'olculemedi', duzPaket: false };
+  }
   return { durum: 'yok', duzPaket: false };
 }
 
@@ -2197,26 +2567,40 @@ function prodNginxKurulumu(deploy) {
  */
 function npNginxKurulumu(k, sinif) {
   const sonuc = (durum, sebep = null) => ({ durum, duzPaket: false, sebep });
-  if (!k) return sonuc('olculemedi', 'kurulum-yok');
-  if (k.internet.var.length || k.intranet.var.length || k.rpTanim?.var === true)
+  if (!k) {
+    return sonuc('olculemedi', 'kurulum-yok');
+  }
+  if (k.internet.var.length || k.intranet.var.length || k.rpTanim?.var === true) {
     return sonuc('var');
-  if (k.kapsam === 'kapsam-disi') return sonuc('kapsam-disi', k.sebep || 'kapsam-disi');
-  if (k.kapsam === 'olculemedi') return sonuc('olculemedi', 'tarama-eksik');
+  }
+  if (k.kapsam === 'kapsam-disi') {
+    return sonuc('kapsam-disi', k.sebep || 'kapsam-disi');
+  }
+  if (k.kapsam === 'olculemedi') {
+    return sonuc('olculemedi', 'tarama-eksik');
+  }
   const intranetBos = k.intranet.durum === 'sunucu-yok';
   const internetBos = k.internet.durum === 'sunucu-yok' && k.rpTanim?.sunucuYok === true;
-  if (sinif === 'intranet' && intranetBos)
+  if (sinif === 'intranet' && intranetBos) {
     return sonuc('kapsam-disi', 'ortamda-intranet-nginx-yok');
-  if (sinif === 'internet' && internetBos)
+  }
+  if (sinif === 'internet' && internetBos) {
     return sonuc('kapsam-disi', 'ortamda-internet-nginx-yok');
-  if (sinif !== 'internet' && sinif !== 'intranet' && (intranetBos || internetBos))
+  }
+  if (sinif !== 'internet' && sinif !== 'intranet' && (intranetBos || internetBos)) {
     return sonuc('olculemedi', 'sinif-yok');
-  if (sinif === 'internet' && k.rpTanim?.var === null) return sonuc('olculemedi', 'rp-olculemedi');
+  }
+  if (sinif === 'internet' && k.rpTanim?.var === null) {
+    return sonuc('olculemedi', 'rp-olculemedi');
+  }
   return sonuc('yok');
 }
 
 /** Ozet satirinin Nginx kurulumu (PROD: deploy; PROD disi: npKurulum). */
 function nginxKurulumuOf(r) {
-  if (r.ortam === 'prod') return prodNginxKurulumu(r.deploy);
+  if (r.ortam === 'prod') {
+    return prodNginxKurulumu(r.deploy);
+  }
   return npNginxKurulumu(r.npKurulum, r.agSinifi?.deger);
 }
 
@@ -2228,14 +2612,14 @@ const bosSinifSayaci = () => ({
   kapsamDisi: 0,
   // kapsamDisi'nin sebepleri (sebep -> sayi; or. 'ortamda-intranet-nginx-yok'). 0 yazilmaz.
   kapsamDisiSebep: {},
-  duzPaket: 0,
+  duzPaket: 0
 });
 
 const KURULUM_ALANI = Object.freeze({
   var: 'nginxte',
   yok: 'nginxteDegil',
   olculemedi: 'olculemedi',
-  'kapsam-disi': 'kapsamDisi',
+  'kapsam-disi': 'kapsamDisi'
 });
 
 /**
@@ -2244,9 +2628,15 @@ const KURULUM_ALANI = Object.freeze({
  * 'olculemedi'.
  */
 function ortamKapsamDurumu(k) {
-  if (!k || !Number.isFinite(k.beklenen)) return 'olculemedi';
-  if (k.beklenen === 0) return 'kapsam-disi';
-  if (k.taranan < k.beklenen) return 'kismi';
+  if (!k || !Number.isFinite(k.beklenen)) {
+    return 'olculemedi';
+  }
+  if (k.beklenen === 0) {
+    return 'kapsam-disi';
+  }
+  if (k.taranan < k.beklenen) {
+    return 'kismi';
+  }
   return 'tam';
 }
 
@@ -2272,11 +2662,12 @@ function ortamDagilimi(satirlar, opt = {}) {
       kapsam,
       kapsamSebep: kapsam === 'kapsam-disi' ? 'kesif-kapsami-disi' : null,
       beklenenCluster: ks ? ks.beklenen : null,
-      tarananCluster: ks ? ks.taranan : null,
+      tarananCluster: ks ? ks.taranan : null
     };
     // Kapsam disi ve satirsiz ortam: sayi yok (0 yazilmaz). Kapsam disinda satir varsa (baska cluster) sayilir.
-    if (kapsam === 'kapsam-disi' && !bu.length)
+    if (kapsam === 'kapsam-disi' && !bu.length) {
       return { ...temel, spa: null, internet: null, intranet: null, sinifOlculemedi: null };
+    }
     const sayac = { internet: bosSinifSayaci(), intranet: bosSinifSayaci() };
     let sinifOlculemedi = 0;
     for (const r of bu) {
@@ -2289,8 +2680,12 @@ function ortamDagilimi(satirlar, opt = {}) {
       const k = nginxKurulumuOf(r);
       c.toplam += 1;
       c[KURULUM_ALANI[k.durum]] += 1;
-      if (k.durum === 'kapsam-disi') artir(c.kapsamDisiSebep, k.sebep || 'kapsam-disi');
-      if (k.duzPaket) c.duzPaket += 1;
+      if (k.durum === 'kapsam-disi') {
+        artir(c.kapsamDisiSebep, k.sebep || 'kapsam-disi');
+      }
+      if (k.duzPaket) {
+        c.duzPaket += 1;
+      }
     }
     return { ...temel, spa: bu.length, ...sayac, sinifOlculemedi };
   });
@@ -2302,15 +2697,15 @@ function ortamDagilimi(satirlar, opt = {}) {
       internet: say((r) => r.agSinifi?.deger === 'internet'),
       intranet: say((r) => r.agSinifi?.deger === 'intranet'),
       sinifOlculemedi: say(
-        (r) => r.agSinifi?.deger !== 'internet' && r.agSinifi?.deger !== 'intranet',
+        (r) => r.agSinifi?.deger !== 'internet' && r.agSinifi?.deger !== 'intranet'
       ),
       adKalibinaUyan: say((r) => isSpaApp(r.uygulama)),
       adKalibinaUymayan: say((r) => !isSpaApp(r.uygulama)),
       // Route'larinin ardindaki is yuku okunamadi: SPA olup olmadigi bilinmiyor ("SPA degil" DEGIL).
       spaOlculemedi: liste.filter((r) => r.nginxKaniti === 'olculemedi').length,
       // Ortam eki olmayan namespace'teki SPA (ortam satirlarina girmez; ayri yazilir).
-      ortamYok: say((r) => !DAGILIM_ORTAMLARI.includes(r.ortam)),
-    },
+      ortamYok: say((r) => !DAGILIM_ORTAMLARI.includes(r.ortam))
+    }
   };
 }
 
@@ -2338,8 +2733,11 @@ function routesuzKapsami(kumeler, taranan) {
     const k = m.get(c);
     let d = 'olculmedi';
     if (k && Number.isFinite(k.sayi) && ROUTESUZ_KAPSAMLARI.has(k.kapsam)) {
-      if (k.kesildi) d = 'kesildi';
-      else d = k.kapsam === 'cluster' ? 'cluster' : 'route_ns';
+      if (k.kesildi) {
+        d = 'kesildi';
+      } else {
+        d = k.kapsam === 'cluster' ? 'cluster' : 'route_ns';
+      }
       olculen += 1;
       sayi += k.sayi;
     }
@@ -2349,18 +2747,21 @@ function routesuzKapsami(kumeler, taranan) {
       scanDate: k?.scanDate || null,
       sayi: d === 'olculmedi' ? null : k.sayi,
       kapsam: d === 'olculmedi' ? null : k.kapsam,
-      durum: d,
+      durum: d
     });
   }
   let durum = 'kismi';
-  if (!olculen) durum = 'olculmedi';
-  else if (kirilim.cluster === liste.length) durum = 'olculdu';
+  if (!olculen) {
+    durum = 'olculmedi';
+  } else if (kirilim.cluster === liste.length) {
+    durum = 'olculdu';
+  }
   return {
     durum,
     altSinir: durum === 'kismi',
     sayi: olculen ? sayi : null,
     kirilim,
-    kumeler: liste,
+    kumeler: liste
   };
 }
 
@@ -2429,5 +2830,5 @@ module.exports = {
   ocpIstegi,
   etkinIstek,
   onemPuani,
-  ozetle,
+  ozetle
 };

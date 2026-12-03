@@ -12,7 +12,7 @@ import {
   isoYerel,
   manuelKaydet,
   yerelIso,
-  type ManuelOlay,
+  type ManuelOlay
 } from '@/components/oco/manuelOlay';
 
 export interface ManuelOlayFormuProps {
@@ -27,14 +27,14 @@ export interface ManuelOlayFormuProps {
 const alanStili = {
   borderColor: 'var(--border)',
   background: 'var(--bg-surface)',
-  color: 'var(--text-primary)',
+  color: 'var(--text-primary)'
 } as const;
 
 export default function ManuelOlayFormu({
   olay,
   servisOcolari,
   onClose,
-  onKaydedildi,
+  onKaydedildi
 }: ManuelOlayFormuProps) {
   // Pencere yalniz acikken bagli (sayfa kosullu cizer, key ile): durum ilk degerle kurulur,
   // her acilista sifirdan baslar; efektle doldurmaya gerek yok.
@@ -54,7 +54,9 @@ export default function ManuelOlayFormu({
   const ucusta = useRef(false);
 
   const kaydet = async () => {
-    if (ucusta.current) return;
+    if (ucusta.current) {
+      return;
+    }
     const yerelHata = formHatasi({ baslik, ocoNo, baslangic, bitis });
     if (yerelHata) {
       setHata(yerelHata);
@@ -69,7 +71,7 @@ export default function ManuelOlayFormu({
         ocoNo: ocoNo.trim(),
         aciklama: aciklama.trim(),
         baslangic: yerelIso(baslangic),
-        bitis: yerelIso(bitis),
+        bitis: yerelIso(bitis)
       });
       if (!r.ok) {
         setHata(r.message || 'Olay kaydedilemedi.');
@@ -179,7 +181,7 @@ export default function ManuelOlayFormu({
             style={{
               color: 'var(--status-warning-text)',
               background: 'var(--status-warning-bg)',
-              borderColor: 'var(--status-warning)',
+              borderColor: 'var(--status-warning)'
             }}
             data-testid="oco-manuel-cakisma"
           >
@@ -205,7 +207,7 @@ export default function ManuelOlayFormu({
             style={{
               color: 'var(--status-danger)',
               background: 'var(--status-danger-bg)',
-              borderColor: 'var(--status-danger)',
+              borderColor: 'var(--status-danger)'
             }}
           >
             {hata}

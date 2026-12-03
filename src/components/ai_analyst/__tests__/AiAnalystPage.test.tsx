@@ -13,7 +13,7 @@ const api = vi.hoisted(() => ({
   getConversation: vi.fn(),
   deleteConversation: vi.fn(),
   chat: vi.fn(),
-  analyzeLogs: vi.fn(),
+  analyzeLogs: vi.fn()
 }));
 vi.mock('@/api/aiAnalystApi', () => ({ aiAnalystApi: api }));
 vi.mock('../LogAnalysisPanel', () => ({
@@ -33,7 +33,7 @@ vi.mock('../LogAnalysisPanel', () => ({
         Derinlemesine
       </button>
     </div>
-  ),
+  )
 }));
 
 import AiAnalystPage from '../AiAnalystPage';
@@ -56,7 +56,7 @@ const goster = (yol = '/ai') =>
           }
         />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 
 beforeEach(() => {
@@ -81,9 +81,9 @@ describe('AiAnalystPage', () => {
     expect(
       (
         screen.getByRole('button', {
-          name: 'Açık problemleri özetle ve önceliklendir',
+          name: 'Açık problemleri özetle ve önceliklendir'
         }) as HTMLButtonElement
-      ).disabled,
+      ).disabled
     ).toBe(true);
   });
 
@@ -91,7 +91,7 @@ describe('AiAnalystPage', () => {
     api.health.mockRejectedValue(new Error('ag'));
     goster();
     expect(
-      await screen.findByText('AI sağlayıcı anahtarı tanımlı değil — AI Analist devre dışı.'),
+      await screen.findByText('AI sağlayıcı anahtarı tanımlı değil — AI Analist devre dışı.')
     ).toBeTruthy();
   });
 
@@ -104,7 +104,7 @@ describe('AiAnalystPage', () => {
         type: 'tool_result',
         name: 'dt_problems',
         preview: '3 problem',
-        ok: true,
+        ok: true
       } as AnalystEvent);
       olay({ type: 'tool_call', name: 'dt_logs', args: {} } as AnalystEvent);
       olay({ type: 'tool_result', name: 'dt_logs', preview: 'hata', ok: false } as AnalystEvent);
@@ -115,14 +115,14 @@ describe('AiAnalystPage', () => {
     goster();
     await waitFor(() => expect(api.health).toHaveBeenCalled());
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Açık problemleri özetle ve önceliklendir' }),
+      await screen.findByRole('button', { name: 'Açık problemleri özetle ve önceliklendir' })
     );
     expect(await screen.findByText('Kota doldu')).toBeTruthy();
     expect(api.chat.mock.calls[0][0]).toMatchObject({
       messages: [{ role: 'user', content: 'Açık problemleri özetle ve önceliklendir' }],
       sources: { dynatrace: true, instana: false },
       instanaEnv: 'nonprod',
-      conversationId: null,
+      conversationId: null
     });
     expect(screen.getByText('Araclar seciliyor')).toBeTruthy();
     // Iki metin olayi tek asistan balonunda birlesir.
@@ -138,15 +138,15 @@ describe('AiAnalystPage', () => {
   it('kayitli sohbet yuklenir, sonraki mesaj gecmisi ve sohbet kimligini tasir; silme onayla', async () => {
     api.listConversations.mockResolvedValue([
       { id: 7, title: 'Dunku olay' },
-      { id: 8, title: '' },
+      { id: 8, title: '' }
     ]);
     api.getConversation.mockResolvedValue({
       conversation: { id: 7 },
       messages: [
         { role: 'user', content: 'ne oldu' },
         { role: 'tool', tool_name: 'dt_events', content: '{"x":1}' },
-        { role: 'assistant', content: 'restart firtinasi' },
-      ],
+        { role: 'assistant', content: 'restart firtinasi' }
+      ]
     });
     goster();
     const secim = (await screen.findByTitle('Kayitli sohbetler')) as HTMLSelectElement;
@@ -163,8 +163,8 @@ describe('AiAnalystPage', () => {
       messages: [
         { role: 'user', content: 'ne oldu' },
         { role: 'assistant', content: 'restart firtinasi' },
-        { role: 'user', content: 'devam et' },
-      ],
+        { role: 'user', content: 'devam et' }
+      ]
     });
 
     // Silme onay ister; iptal edilirse silinmez, onaylanirsa silinir ve sohbet temizlenir.
@@ -205,7 +205,7 @@ describe('AiAnalystPage', () => {
     await waitFor(() => expect(api.chat).toHaveBeenCalled());
     expect(api.chat.mock.calls[0][0]).toMatchObject({
       sources: { dynatrace: false, instana: true },
-      instanaEnv: 'prod',
+      instanaEnv: 'prod'
     });
   });
 
@@ -218,15 +218,15 @@ describe('AiAnalystPage', () => {
           sinyal = s;
           bitir = resolve;
           s.addEventListener('abort', () =>
-            reject(Object.assign(new Error('durduruldu'), { name: 'AbortError' })),
+            reject(Object.assign(new Error('durduruldu'), { name: 'AbortError' }))
           );
-        }),
+        })
     );
     api.chat.mockRejectedValueOnce(new Error('HTTP 502'));
     goster();
     await waitFor(() => expect(api.health).toHaveBeenCalled());
     fireEvent.change(screen.getByLabelText('AI Analist sorusu'), {
-      target: { value: 'uzun soru' },
+      target: { value: 'uzun soru' }
     });
     fireEvent.click(screen.getByRole('button', { name: /Gönder/ }));
     expect(await screen.findByText('Analiz ediliyor…')).toBeTruthy();
@@ -281,7 +281,7 @@ describe('AiAnalystPage', () => {
     });
     await waitFor(() => expect(api.chat).toHaveBeenCalled());
     expect(api.chat.mock.calls[0][0].messages).toEqual([
-      { role: 'user', content: 'log bulgulari' },
+      { role: 'user', content: 'log bulgulari' }
     ]);
   });
 
@@ -294,7 +294,7 @@ describe('AiAnalystPage', () => {
     });
     await waitFor(() => expect(api.chat).toHaveBeenCalled());
     expect(api.chat.mock.calls[0][0].messages).toEqual([
-      { role: 'user', content: 'payment servisi yavas' },
+      { role: 'user', content: 'payment servisi yavas' }
     ]);
     expect(sessionStorage.getItem('aiAnalystChatPrefill')).toBeNull();
   });

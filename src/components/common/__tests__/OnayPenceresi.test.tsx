@@ -15,7 +15,7 @@ import { Modal } from '../Modal';
 
 function Deneme({
   onSonuc,
-  secenek = { metin: 'Silinsin mi?' },
+  secenek = { metin: 'Silinsin mi?' }
 }: {
   onSonuc: (v: boolean) => void;
   secenek?: OnaySecenekleri | string;
@@ -49,7 +49,7 @@ describe('useOnay / OnayPenceresi', () => {
 
     sor();
     fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'İptal' }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'İptal' })
     );
     await waitFor(() => expect(onSonuc).toHaveBeenLastCalledWith(false));
 
@@ -89,9 +89,9 @@ describe('useOnay / OnayPenceresi', () => {
           metin: 'Satır 1\nSatır 2',
           onayMetni: 'Sil',
           iptalMetni: 'Koru',
-          tehlikeli: true,
+          tehlikeli: true
         }}
-      />,
+      />
     );
     sor();
     const p = await screen.findByRole('dialog');

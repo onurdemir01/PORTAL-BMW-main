@@ -32,7 +32,7 @@ const EL = [
   '1.2.3',
   '1e2e3',
   ' 1',
-  '1 ',
+  '1 '
 ];
 
 function* tumDizgiler(alfabe, maks) {
@@ -40,7 +40,11 @@ function* tumDizgiler(alfabe, maks) {
   let kume = [''];
   for (let n = 1; n <= maks; n += 1) {
     const yeni = [];
-    for (const on of kume) for (const c of alfabe) yeni.push(on + c);
+    for (const on of kume) {
+      for (const c of alfabe) {
+        yeni.push(on + c);
+      }
+    }
     yield* yeni;
     kume = yeni;
   }
@@ -51,9 +55,13 @@ function karsilastir(yeniFn, eskiRe) {
   let kabul = 0;
   for (const s of [...tumDizgiler(ALFABE, 6), ...EL]) {
     const e = eskiRe.test(s);
-    if (yeniFn(s) !== e) assert.fail(`fark: ${JSON.stringify(s)} eski=${e}`);
+    if (yeniFn(s) !== e) {
+      assert.fail(`fark: ${JSON.stringify(s)} eski=${e}`);
+    }
     adet += 1;
-    if (e) kabul += 1;
+    if (e) {
+      kabul += 1;
+    }
   }
   return { adet, kabul };
 }
@@ -70,10 +78,12 @@ test('PB2 pyTamsayiBicimi eski PY_INT_RE ile birebir ayni', () => {
 });
 
 test('PB3 bilinen degerler, kotu girdide hizli', () => {
-  for (const s of ['1', '-4e2', '.5', '5.', '1_000', '+3', '2.5', '1E5', '0.0_1'])
+  for (const s of ['1', '-4e2', '.5', '5.', '1_000', '+3', '2.5', '1E5', '0.0_1']) {
     assert.equal(pyOndalikBicimi(s), true, s);
-  for (const s of ['', '1__0', '_1', '1_', '0x10', 'inf', 'nan', '12abc', '.', 'e', ' 1'])
+  }
+  for (const s of ['', '1__0', '_1', '1_', '0x10', 'inf', 'nan', '12abc', '.', 'e', ' 1']) {
     assert.equal(pyOndalikBicimi(s), false, s);
+  }
   assert.equal(pyTamsayiBicimi('-1_0'), true);
   assert.equal(pyTamsayiBicimi('1.0'), false);
   const t0 = performance.now();

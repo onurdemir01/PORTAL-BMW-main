@@ -42,7 +42,9 @@ function sahteAwx(no) {
       return gonder(200, { count: s.liste.length, next: null, results: s.liste });
     }
     m = /^\/api\/v2\/job_templates\/(\d+)\/survey_spec\/$/.exec(q.url);
-    if (q.method === 'GET' && m) return gonder(200, {});
+    if (q.method === 'GET' && m) {
+      return gonder(200, {});
+    }
     m = /^\/api\/v2\/job_templates\/(\d+)\/launch\/$/.exec(q.url);
     if (q.method === 'POST' && m) {
       q.resume();
@@ -83,7 +85,9 @@ const yer = (p, exports) => {
 };
 yer('../../../db/index.cjs', {
   query: async (sql, params) => {
-    if (/^\s*SELECT \* FROM logx_v2_jobs WHERE request_id/.test(sql)) return { rows: [] };
+    if (/^\s*SELECT \* FROM logx_v2_jobs WHERE request_id/.test(sql)) {
+      return { rows: [] };
+    }
     if (/^\s*INSERT INTO logx_v2_jobs/.test(sql)) {
       return {
         rows: [
@@ -93,13 +97,13 @@ yer('../../../db/index.cjs', {
             job_type: 'legacy_discovery',
             awx_server_id: params[2],
             awx_job_id: params[3],
-            status: 'pending',
-          },
-        ],
+            status: 'pending'
+          }
+        ]
       };
     }
     throw new Error(`taklit DB tanimiyor: ${sql.slice(0, 80)}`);
-  },
+  }
 });
 yer('../../../ansible/playbook-registry.cjs', {
   getByKey: async (k) =>
@@ -108,15 +112,15 @@ yer('../../../ansible/playbook-registry.cjs', {
   updateServerId: async (k, no) => {
     guncellenen.push([k, no]);
     return true;
-  },
+  }
 });
 yer('../requests.cjs', { getRequestRow: async () => ({ username: 'kullanici1' }) });
 yer('../../../auth/users.cjs', {
   getUserIdentity: async () => ({
     username: 'kullanici1',
     displayName: 'Kullanici Bir',
-    mail: 'k1@ornek.test',
-  }),
+    mail: 'k1@ornek.test'
+  })
 });
 yer('../../audit.cjs', {});
 
@@ -131,8 +135,8 @@ function sablon(no, id, playbook, durum = 200) {
       name: `Sablon ${id}`,
       playbook,
       ask_variables_on_launch: true,
-      survey_enabled: false,
-    },
+      survey_enabled: false
+    }
   });
 }
 const baslatma = (no) =>
@@ -157,7 +161,7 @@ test('AS2 alternatifte baska playbook: 409, baslatilmaz, kayit degismez', async 
       assert.match(e.message, /başka bir playbook/);
       assert.match(e.message, /İş başlatılmadı/);
       return true;
-    },
+    }
   );
   assert.equal(baslatma(2).length, 0, 'baska is LogX degiskenleriyle baslatildi');
   assert.deepEqual(guncellenen, []);
@@ -167,7 +171,7 @@ test('AS3 alternatif template okunamiyor: 409, baslatilmaz', async () => {
   sablon(2, 501, 'logx/logx_legacy_discovery.yml', 500);
   await assert.rejects(
     () => jobs.launchJob('R1', 'legacy_discovery', { logx_app: 'UYG' }),
-    (e) => e.status === 409 && /okunamadı/.test(e.message),
+    (e) => e.status === 409 && /okunamadı/.test(e.message)
   );
   assert.equal(baslatma(2).length, 0);
 });
@@ -177,7 +181,7 @@ test('AS4 kayitta playbook yolu bos: 409, baslatilmaz', async () => {
   sablon(2, 501, 'herhangi/bir_is.yml');
   await assert.rejects(
     () => jobs.launchJob('R1', 'legacy_discovery', { logx_app: 'UYG' }),
-    (e) => e.status === 409 && /playbook yolu boş/.test(e.message),
+    (e) => e.status === 409 && /playbook yolu boş/.test(e.message)
   );
   assert.equal(baslatma(2).length, 0);
 });
@@ -191,7 +195,7 @@ test('AS5 template hicbir yerde yok: "sunucu yok" denir, "template bulunamadi" d
       assert.match(e.message, /logx_legacy_discovery/);
       assert.doesNotMatch(e.message, esnek(/job template bulunamadı/));
       return true;
-    },
+    }
   );
   assert.equal(baslatma(1).length + baslatma(2).length, 0);
 });

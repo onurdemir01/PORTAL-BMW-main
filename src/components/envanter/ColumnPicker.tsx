@@ -10,7 +10,9 @@ interface Props {
 const ColumnPicker: React.FC<Props> = ({ allColumns, visible, onChange, onClose }) => {
   function toggle(col: string) {
     if (visible.includes(col)) {
-      if (visible.length === 1) return;
+      if (visible.length === 1) {
+        return;
+      }
       onChange(visible.filter((c) => c !== col));
     } else {
       onChange([...visible, col].sort((a, b) => allColumns.indexOf(a) - allColumns.indexOf(b)));

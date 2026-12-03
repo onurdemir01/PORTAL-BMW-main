@@ -39,16 +39,24 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
   }, [onKapat]);
   // Odak yalniz ACILISTA kapat dugmesine gider; kapaninca acan dugmeye doner. Tab panel icinde doner.
   useEffect(() => {
-    if (!acik) return;
+    if (!acik) {
+      return;
+    }
     const onceki = document.activeElement as HTMLElement | null;
     kapatRef.current?.focus();
     const tus = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') kapatFn.current();
-      if (e.key !== 'Tab' || !panelRef.current) return;
+      if (e.key === 'Escape') {
+        kapatFn.current();
+      }
+      if (e.key !== 'Tab' || !panelRef.current) {
+        return;
+      }
       const odak = panelRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input, summary, [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), input, summary, [tabindex]:not([tabindex="-1"])'
       );
-      if (!odak.length) return;
+      if (!odak.length) {
+        return;
+      }
       const ilk = odak[0];
       const son = odak[odak.length - 1];
       if (e.shiftKey && document.activeElement === ilk) {
@@ -67,16 +75,22 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
   }, [acik]);
 
   useEffect(() => {
-    if (!acik || veri) return;
+    if (!acik || veri) {
+      return;
+    }
     let canli = true;
     serverHubApi
       .kurallar(false)
       .then((r) => {
-        if (!canli) return;
+        if (!canli) {
+          return;
+        }
         if (r.ok) {
           setVeri(r);
           setHata('');
-        } else setHata(r.message || 'Kurallar okunamadı.');
+        } else {
+          setHata(r.message || 'Kurallar okunamadı.');
+        }
       })
       .catch((e: unknown) => canli && setHata(e instanceof Error ? e.message : String(e)));
     return () => {
@@ -85,7 +99,9 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
   }, [acik, veri]);
 
   const gruplar = useMemo(() => {
-    if (!veri) return [];
+    if (!veri) {
+      return [];
+    }
     const n = ara.trim().toLocaleLowerCase('tr');
     const m = new Map<
       string,
@@ -102,17 +118,23 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
     >();
     for (const md of veri.maddeler) {
       for (const c of md.ciktilar) {
-        if (!c.kod) continue;
-        if (yalnizListede && !listede.has(c.kod)) continue;
+        if (!c.kod) {
+          continue;
+        }
+        if (yalnizListede && !listede.has(c.kod)) {
+          continue;
+        }
         const metin = `${c.kod} ${ad(c.kod)} ${c.kosul} ${md.ad}`.toLocaleLowerCase('tr');
-        if (n && !metin.includes(n)) continue;
+        if (n && !metin.includes(n)) {
+          continue;
+        }
         const g = m.get(md.alan) || { alanAd: md.alanAd || md.alan, kodlar: [] };
         g.kodlar.push({
           kod: c.kod,
           kosul: c.kosul,
           gecerli: c.gecerli,
           varsayilan: c.varsayilan,
-          madde: md.ad,
+          madde: md.ad
         });
         m.set(md.alan, g);
       }
@@ -120,7 +142,7 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
     const sonuc = [...m.values()].map((g) => {
       const kodlar = [...g.kodlar];
       kodlar.sort(
-        (a, b) => SIRA[a.gecerli] - SIRA[b.gecerli] || ad(a.kod).localeCompare(ad(b.kod), 'tr'),
+        (a, b) => SIRA[a.gecerli] - SIRA[b.gecerli] || ad(a.kod).localeCompare(ad(b.kod), 'tr')
       );
       return { ...g, kodlar };
     });
@@ -129,7 +151,9 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
   }, [veri, ara, yalnizListede, listede, ad]);
   const kodSayisi = gruplar.reduce((t, g) => t + g.kodlar.length, 0);
 
-  if (!acik) return null;
+  if (!acik) {
+    return null;
+  }
   return (
     // Arka plan bir kontrol degil (role="presentation"): tiklama fare kisayolu, klavyede ESC (yukaridaki dinleyici).
     <div
@@ -147,7 +171,7 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
         style={{
           background: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
-          color: 'var(--text-primary)',
+          color: 'var(--text-primary)'
         }}
       >
         <header
@@ -190,7 +214,7 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
               style={{
                 borderColor: 'var(--border)',
                 background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             />
           </div>
@@ -202,7 +226,7 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
             {(
               [
                 [true, 'Bu listedekiler'],
-                [false, 'Tüm kodlar'],
+                [false, 'Tüm kodlar']
               ] as const
             ).map(([v, etiket]) => (
               <button
@@ -215,7 +239,7 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
                 style={{
                   borderColor: yalnizListede === v ? 'var(--accent)' : 'var(--border-subtle)',
                   color: yalnizListede === v ? 'var(--text-primary)' : 'var(--text-muted)',
-                  background: yalnizListede === v ? 'var(--bg-elevated)' : 'transparent',
+                  background: yalnizListede === v ? 'var(--bg-elevated)' : 'transparent'
                 }}
               >
                 {etiket}
@@ -270,7 +294,7 @@ export default function KodRehberi({ acik, onKapat, ad, listede, seciliKod, onSe
                           borderColor: sec ? 'var(--accent)' : 'var(--border-subtle)',
                           background: sec ? 'var(--bg-elevated)' : 'transparent',
                           opacity: !n && !sec ? 0.6 : 1,
-                          cursor: !n && !sec ? 'default' : 'pointer',
+                          cursor: !n && !sec ? 'default' : 'pointer'
                         }}
                       >
                         <div className="flex items-start gap-2">

@@ -30,7 +30,7 @@ export function xmlSecimi(gruplar: ShTopluXmlGrup[], secili: Set<string>): ShTop
   return gruplar
     .filter((g) => secili.has(domainAnahtari(g)))
     .flatMap((g) =>
-      g.jvms.map((j) => ({ host: g.host, gen: g.gen, jvm: j.jvm, eylem: 'xml_kapat' as const })),
+      g.jvms.map((j) => ({ host: g.host, gen: g.gen, jvm: j.jvm, eylem: 'xml_kapat' as const }))
     );
 }
 
@@ -41,10 +41,12 @@ export const prodDisiAnahtarlar = (gruplar: ShTopluXmlGrup[]) =>
 /** Öğenin sunucusu prod mu: aday grubundaki bayrak; yoksa ortam adına göre (bilinmeyen = prod, güvenli taraf). */
 export function prodOgesiMi(
   o: { host: string; env: string | null },
-  gruplar: ShTopluXmlGrup[] | undefined,
+  gruplar: ShTopluXmlGrup[] | undefined
 ): boolean {
   const g = (gruplar || []).find((x) => x.host === o.host);
-  if (g) return g.prod;
+  if (g) {
+    return g.prod;
+  }
   return !['DEV', 'TEST', 'QA', 'ODM'].includes(String(o.env || '').toUpperCase());
 }
 
@@ -78,7 +80,7 @@ export function TopluXmlKapatBolumu({
   kilitli,
   gonderiliyor,
   limit,
-  onPlanla,
+  onPlanla
 }: {
   gruplar: ShTopluXmlGrup[];
   secili: Set<string>;
@@ -151,8 +153,11 @@ export function TopluXmlKapatBolumu({
                     onChange={() =>
                       setSecili((s) => {
                         const n = new Set(s);
-                        if (n.has(k)) n.delete(k);
-                        else n.add(k);
+                        if (n.has(k)) {
+                          n.delete(k);
+                        } else {
+                          n.add(k);
+                        }
                         return n;
                       })
                     }
@@ -226,7 +231,7 @@ export interface XmlOnayKapsami {
 
 /** Öğe ya da seçim listesinden sunucu + JBoss sürümü başına kapsam (onay penceresi). */
 export function xmlKapsami(
-  liste: { host: string; gen: number; jvm: string; prod: boolean }[],
+  liste: { host: string; gen: number; jvm: string; prod: boolean }[]
 ): XmlOnayKapsami[] {
   const m = new Map<string, XmlOnayKapsami>();
   for (const x of liste) {
@@ -254,7 +259,7 @@ export function XmlOnayPenceresi({
   onayMetni,
   uyari,
   onIptal,
-  onOnayla,
+  onOnayla
 }: {
   acik: boolean;
   baslik: string;

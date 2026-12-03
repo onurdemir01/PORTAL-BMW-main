@@ -19,14 +19,14 @@ import {
   PencilSquareIcon,
   HeartIcon,
   MoonIcon,
-  ExclamationTriangleIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { Select } from '@/components/ui/Form';
 import {
   inventoryApi,
   type HistoryTableInfo,
   type HistoryDiff,
-  type HistoryRun,
+  type HistoryRun
 } from '@/api/inventoryApi';
 import { fmtNumber } from '@/utils/datetime';
 
@@ -40,12 +40,20 @@ function daysAgo(n: number) {
 }
 /** "3 gün önce" gibi kısa bir bağıl süre — ham ISO damgası tabloda okunmuyor. */
 function since(ts: string | null): string {
-  if (!ts) return '—';
+  if (!ts) {
+    return '—';
+  }
   const ms = Date.now() - new Date(ts).getTime();
-  if (!Number.isFinite(ms)) return '—';
+  if (!Number.isFinite(ms)) {
+    return '—';
+  }
   const h = Math.floor(ms / 3_600_000);
-  if (h < 1) return 'az önce';
-  if (h < 24) return `${h} saat önce`;
+  if (h < 1) {
+    return 'az önce';
+  }
+  if (h < 24) {
+    return `${h} saat önce`;
+  }
   return `${Math.floor(h / 24)} gün önce`;
 }
 
@@ -55,7 +63,7 @@ function Stat({
   label,
   value,
   tone = 'neutral',
-  hint,
+  hint
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -68,7 +76,7 @@ function Stat({
     add: 'text-emerald-700 border-emerald-200 bg-emerald-50/60',
     remove: 'text-red-700 border-red-200 bg-red-50/60',
     change: 'text-amber-700 border-amber-200 bg-amber-50/60',
-    warn: 'text-red-700 border-red-300 bg-red-50',
+    warn: 'text-red-700 border-red-300 bg-red-50'
   } as const;
   return (
     <div className={`rounded-xl border px-4 py-3 ${tones[tone]}`} title={hint}>
@@ -105,10 +113,14 @@ export default function EnvanterDegisim() {
           return;
         }
         setTables(r.tables);
-        if (r.tables.length) setTable(r.tables[0].table);
+        if (r.tables.length) {
+          setTable(r.tables[0].table);
+        }
         // Gecmis tablosu tanimli degilse load() hic kosmaz; yukleme burada biter (2026-11-26):
         // eskiden ekran sonsuza dek "yukleniyor" kaliyor, "gecmis birikmedi" hic gorunmuyordu.
-        else setLoading(false);
+        else {
+          setLoading(false);
+        }
       })
       .catch((e: unknown) => {
         setErr(e instanceof Error ? e.message : String(e));
@@ -117,14 +129,16 @@ export default function EnvanterDegisim() {
   }, []);
 
   const load = useCallback(async () => {
-    if (!table) return;
+    if (!table) {
+      return;
+    }
     setLoading(true);
     setErr('');
     try {
       const [s, d, r] = await Promise.all([
         inventoryApi.historySeries(table, days),
         inventoryApi.historyDiff(table, from, to),
-        inventoryApi.historyRuns(200),
+        inventoryApi.historyRuns(200)
       ]);
       setSeries(s.ok ? s.series : []);
       setDiff(d.ok ? d : null);
@@ -144,10 +158,14 @@ export default function EnvanterDegisim() {
   // Gürültü kaynağını gösterir: her gece değişen bir kolon (ör. bir sayaç) farkı
   // kirletiyorsa burada en üstte çıkar ve hash dışına alınmasına karar verilebilir.
   const topColumns = useMemo(() => {
-    if (!diff) return [];
+    if (!diff) {
+      return [];
+    }
     const counts = new Map<string, number>();
     for (const c of diff.changed) {
-      for (const col of Object.keys(c.fields)) counts.set(col, (counts.get(col) || 0) + 1);
+      for (const col of Object.keys(c.fields)) {
+        counts.set(col, (counts.get(col) || 0) + 1);
+      }
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   }, [diff]);
@@ -155,7 +173,11 @@ export default function EnvanterDegisim() {
   // ── Metrik 5: tarama sağlığı (tablo başına son çalıştırma) ───────────────────
   const health = useMemo(() => {
     const last = new Map<string, HistoryRun>();
-    for (const r of runs) if (!last.has(r.table_name)) last.set(r.table_name, r); // runs zaten yeniden eskiye
+    for (const r of runs) {
+      if (!last.has(r.table_name)) {
+        last.set(r.table_name, r);
+      }
+    } // runs zaten yeniden eskiye
     return tables
       .filter((t) => t.mode === 'snapshot')
       .map((t) => ({ table: t.table, label: t.label, run: last.get(t.table) || null }));
@@ -168,13 +190,19 @@ export default function EnvanterDegisim() {
     const lastChange = new Map<string, string>();
     for (const r of runs) {
       const moved = (r.added || 0) + (r.changed || 0) + (r.removed || 0) > 0;
-      if (moved && !lastChange.has(r.table_name)) lastChange.set(r.table_name, r.started_at);
+      if (moved && !lastChange.has(r.table_name)) {
+        lastChange.set(r.table_name, r.started_at);
+      }
     }
     return health
       .map((h) => ({ ...h, lastChange: lastChange.get(h.table) || null }))
       .filter((h) => {
-        if (!h.run) return false;
-        if (!h.lastChange) return true; // hiç değişiklik görülmemiş
+        if (!h.run) {
+          return false;
+        }
+        if (!h.lastChange) {
+          return true;
+        } // hiç değişiklik görülmemiş
         return nowMs - new Date(h.lastChange).getTime() > 7 * 86_400_000;
       });
   }, [health, runs, nowMs]);
@@ -296,7 +324,7 @@ export default function EnvanterDegisim() {
                 style={{
                   height: `${Math.max(2, (s.count / maxCount) * 100)}%`,
                   background: 'var(--accent)',
-                  opacity: s.count === 0 ? 0.15 : 0.75,
+                  opacity: s.count === 0 ? 0.15 : 0.75
                 }}
                 title={`${s.date}: ${nf(s.count)} satır`}
               />
@@ -379,7 +407,7 @@ export default function EnvanterDegisim() {
                       style={{
                         width: `${(n / topColumns[0][1]) * 100}%`,
                         background: 'var(--accent)',
-                        opacity: 0.7,
+                        opacity: 0.7
                       }}
                     />
                   </div>

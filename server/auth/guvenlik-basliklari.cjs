@@ -28,11 +28,19 @@ const OGE = /^('self'|'none'|\*|https?:\/\/[A-Za-z0-9.*-]+(:\d{1,5})?)$/;
 /** Gecerli `frame-ancestors` degeri; bozuksa guvenli varsayilan. `*` → null (baslik yok). */
 function cerceveAtalari() {
   const ham = String(process.env.PORTAL_FRAME_ANCESTORS || '').trim();
-  if (!ham) return "'self'";
+  if (!ham) {
+    return "'self'";
+  }
   const ogeler = ham.split(/[\s,]+/).filter(Boolean);
-  if (!ogeler.length || !ogeler.every((o) => OGE.test(o))) return "'self'";
-  if (ogeler.includes('*')) return null;
-  if (ogeler.includes("'none'")) return "'none'";
+  if (!ogeler.length || !ogeler.every((o) => OGE.test(o))) {
+    return "'self'";
+  }
+  if (ogeler.includes('*')) {
+    return null;
+  }
+  if (ogeler.includes("'none'")) {
+    return "'none'";
+  }
   return ogeler.join(' ');
 }
 
@@ -46,12 +54,14 @@ const CSP_BASE_DIRECTIVES = [
   "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self'"
 ];
 
 function buildCsp(atalar) {
   const parts = [...CSP_BASE_DIRECTIVES];
-  if (atalar) parts.push(`frame-ancestors ${atalar}`);
+  if (atalar) {
+    parts.push(`frame-ancestors ${atalar}`);
+  }
   return parts.join('; ');
 }
 
@@ -75,8 +85,11 @@ function guvenlikBasliklari() {
     if (atalar) {
       // X-Frame-Options yalnizca iki degeri ifade edebilir; koken listesi varsa CSP yeter
       // (XFO eklemek listedeki mesru cerceveyi eski kuralla ENGELLERDI).
-      if (atalar === "'self'") res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-      else if (atalar === "'none'") res.setHeader('X-Frame-Options', 'DENY');
+      if (atalar === "'self'") {
+        res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+      } else if (atalar === "'none'") {
+        res.setHeader('X-Frame-Options', 'DENY');
+      }
     }
     const hsts = hstsSuresi();
     if (hsts && req.secure) {

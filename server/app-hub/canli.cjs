@@ -34,7 +34,9 @@ const tam = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Nu
 function statsOku(artifacts, key = STATS_KEY) {
   const a = artifacts || {};
   for (const c of [a[key], a.data?.[key], a.ansible_stats?.data?.[key]]) {
-    if (c && typeof c === 'object') return c;
+    if (c && typeof c === 'object') {
+      return c;
+    }
   }
   return null;
 }
@@ -43,7 +45,7 @@ const TUR_AD = {
   deployment: 'Deployment',
   deploymentconfig: 'DeploymentConfig',
   statefulset: 'StatefulSet',
-  rollout: 'Argo Rollout',
+  rollout: 'Argo Rollout'
 };
 
 /**
@@ -68,7 +70,7 @@ function satirlariCoz(lines) {
         strateji: null,
         gitops: null,
         olusturma: null,
-        containerlar: [],
+        containerlar: []
       };
       nesneIx.set(k, n);
       out.nesneler.push(n);
@@ -83,7 +85,7 @@ function satirlariCoz(lines) {
         imaj: null,
         istek: { cpu: null, bellek: null },
         limit: { cpu: null, bellek: null },
-        jvmEnv: [],
+        jvmEnv: []
       };
       n.containerlar.push(c);
     }
@@ -128,7 +130,7 @@ function satirlariCoz(lines) {
           node: f[3] === '-' ? null : bos(f[3]),
           hazir: bos(f[4]),
           restart: tam(f[5]),
-          baslama: f[6] === '-' ? null : bos(f[6]),
+          baslama: f[6] === '-' ? null : bos(f[6])
         });
         break;
       case 'HPA':
@@ -137,7 +139,7 @@ function satirlariCoz(lines) {
           hedef: bos(f[2]),
           min: tam(f[3]),
           max: tam(f[4]),
-          guncel: tam(f[5]),
+          guncel: tam(f[5])
         });
         break;
       case 'NOTE':
@@ -155,7 +157,11 @@ function satirlariCoz(lines) {
     }
   }
   const nodeIx = new Map();
-  for (const p of out.podlar) if (p.node) nodeIx.set(p.node, (nodeIx.get(p.node) || 0) + 1);
+  for (const p of out.podlar) {
+    if (p.node) {
+      nodeIx.set(p.node, (nodeIx.get(p.node) || 0) + 1);
+    }
+  }
   out.nodelar = [...nodeIx.entries()]
     .map(([ad, pod]) => ({ ad, pod }))
     .sort((a, b) => a.ad.localeCompare(b.ad));
@@ -185,7 +191,7 @@ function canliPodOzeti(c) {
     hazir: okunamadi ? null : hazir,
     bitmis,
     listelenen: c.podlar.length,
-    okunamadi,
+    okunamadi
   };
 }
 
@@ -202,27 +208,34 @@ function sonucuCoz(raw) {
       ok: r.ok !== false && c.bitti && c.hatalar.length === 0,
       hata: hata || null,
       ...c,
-      podOzet: canliPodOzeti(c),
+      podOzet: canliPodOzeti(c)
     };
   });
   const basarili = sonuc.filter((h) => h.ok).length;
   let genel = raw?.overall_status || null;
   if (sonuc.length > 0) {
     genel = 'failed';
-    if (basarili === sonuc.length) genel = 'ok';
-    else if (basarili > 0) genel = 'partial';
+    if (basarili === sonuc.length) {
+      genel = 'ok';
+    } else if (basarili > 0) {
+      genel = 'partial';
+    }
   }
   return { genel, hedefler: sonuc };
 }
 
 function hedefAnahtarlari(hedefler) {
-  if (!Array.isArray(hedefler) || !hedefler.length) return null;
+  if (!Array.isArray(hedefler) || !hedefler.length) {
+    return null;
+  }
   const anahtarlar = hedefler.map((h) => {
     const cluster = h && typeof h.cluster === 'string' ? h.cluster.trim() : '';
     const namespace = h && typeof h.namespace === 'string' ? h.namespace.trim() : '';
     return cluster && namespace ? `${cluster}\u0000${namespace}` : '';
   });
-  if (anahtarlar.some((x) => !x) || new Set(anahtarlar).size !== anahtarlar.length) return null;
+  if (anahtarlar.some((x) => !x) || new Set(anahtarlar).size !== anahtarlar.length) {
+    return null;
+  }
   return anahtarlar.sort(varsayilanSira);
 }
 
@@ -233,9 +246,11 @@ async function canliIsSahipligi(serverId, jobId) {
        FROM ansible_job_history
       WHERE awx_server_id = $1 AND job_id = $2
       ORDER BY id DESC`,
-    [serverId, jobId],
+    [serverId, jobId]
   );
-  if (rows.length !== 1) return null;
+  if (rows.length !== 1) {
+    return null;
+  }
   const row = rows[0];
   let params = null;
   try {
@@ -248,10 +263,13 @@ async function canliIsSahipligi(serverId, jobId) {
     Number(row.template_id) <= 0 ||
     row.template_name !== TEMPLATE_NAME ||
     params?.platform !== 'app-hub-ocp'
-  )
+  ) {
     return null;
+  }
   const hedefler = hedefAnahtarlari(params.app_hub_targets);
-  if (!hedefler || typeof params.app_hub_app !== 'string' || !params.app_hub_app) return null;
+  if (!hedefler || typeof params.app_hub_app !== 'string' || !params.app_hub_app) {
+    return null;
+  }
   return { app: params.app_hub_app, hedefler, templateId: Number(row.template_id) };
 }
 
@@ -263,8 +281,9 @@ function canliArtifactDogrula(raw, sahiplik, ad) {
     raw.app !== ad ||
     !sahiplik ||
     sahiplik.app !== ad
-  )
+  ) {
     return false;
+  }
   const hedefler = hedefAnahtarlari(raw.results);
   return (
     !!hedefler &&
@@ -285,9 +304,9 @@ async function hedefleriKur(ad, yerler, secim) {
   if (!hedefler.length) {
     throw Object.assign(
       new Error(
-        "Okunacak (cluster, namespace) yok: uygulamanın cluster'ları Portal cluster kataloğunda tanımlı değil.",
+        "Okunacak (cluster, namespace) yok: uygulamanın cluster'ları Portal cluster kataloğunda tanımlı değil."
       ),
-      { status: 400 },
+      { status: 400 }
     );
   }
   const admin = require('../logx/v2/admin.cjs');
@@ -295,7 +314,9 @@ async function hedefleriKur(ad, yerler, secim) {
   const gruplar = new Map();
   for (const h of hedefler) {
     const k = `${h.ortam}|${h.tenant}`;
-    if (!gruplar.has(k)) gruplar.set(k, { env: h.ortam, tenant: h.tenant, clusters: new Set() });
+    if (!gruplar.has(k)) {
+      gruplar.set(k, { env: h.ortam, tenant: h.tenant, clusters: new Set() });
+    }
     gruplar.get(k).clusters.add(h.cluster);
   }
   const ocpClusters = [];
@@ -304,31 +325,39 @@ async function hedefleriKur(ad, yerler, secim) {
   for (const g of gruplar.values()) {
     const clusters = [...g.clusters];
     const { hosts, missing } = await admin.resolveTerminalHosts(g.env, g.tenant, clusters);
-    if (missing.length) eksik.push(...missing);
+    if (missing.length) {
+      eksik.push(...missing);
+    }
     const meta = await admin.resolveClusterMeta(g.env, g.tenant, clusters).catch(() => ({}));
     const ev = ocp.buildOcpExtraVars({
       env: g.env,
       tenant: g.tenant,
       clusters: clusters.filter((c) => !missing.includes(c)),
       hosts,
-      meta,
+      meta
     });
-    for (const c of ev.ocp_clusters) ocpClusters.push(c);
-    for (const t of ev.terminal_hosts) if (t) terminal.add(t);
+    for (const c of ev.ocp_clusters) {
+      ocpClusters.push(c);
+    }
+    for (const t of ev.terminal_hosts) {
+      if (t) {
+        terminal.add(t);
+      }
+    }
   }
   if (eksik.length && !ocpClusters.length) {
     throw Object.assign(
       new Error(
-        `Şu cluster'lar için Jump Server (bastion) tanımlı değil: ${eksik.join(', ')}. Admin > OCP Yapılandırma ekranından cluster satırına Jump Server girin.`,
+        `Şu cluster'lar için Jump Server (bastion) tanımlı değil: ${eksik.join(', ')}. Admin > OCP Yapılandırma ekranından cluster satırına Jump Server girin.`
       ),
-      { status: 400 },
+      { status: 400 }
     );
   }
   const varOlan = new Set(ocpClusters.map((c) => L(c.cluster_name)));
   const runtime = ocp.buildOcpRuntimeVars(
     await require('../logx/v2/ocp-runtime-config.cjs')
       .getConfig()
-      .catch(() => ({})),
+      .catch(() => ({}))
   );
   return {
     extraVars: {
@@ -338,9 +367,9 @@ async function hedefleriKur(ad, yerler, secim) {
       app_hub_app: ad,
       app_hub_targets: hedefler
         .filter((h) => varOlan.has(L(h.cluster)))
-        .map((h) => ({ cluster: h.cluster, namespace: h.namespace })),
+        .map((h) => ({ cluster: h.cluster, namespace: h.namespace }))
     },
-    atlanan: eksik,
+    atlanan: eksik
   };
 }
 
@@ -349,13 +378,15 @@ async function sonOkumalar(ad) {
   const { rows } = await db.query(
     `SELECT TOP 40 id, cluster, namespace, sonuc_json, ok, hata, alan_ad, alinma, awx_job_id
        FROM app_hub_ocp_canli WHERE uygulama = $1 ORDER BY alinma DESC, id DESC`,
-    [ad],
+    [ad]
   );
   const gorulen = new Set();
   const out = [];
   for (const r of rows) {
     const k = `${L(r.cluster)}|${L(r.namespace)}`;
-    if (gorulen.has(k)) continue;
+    if (gorulen.has(k)) {
+      continue;
+    }
     gorulen.add(k);
     let sonuc = null;
     try {
@@ -371,7 +402,7 @@ async function sonOkumalar(ad) {
       alanAd: r.alan_ad || null,
       alinma: r.alinma ? new Date(r.alinma).toISOString() : null,
       isNo: r.awx_job_id,
-      ...(sonuc || {}),
+      ...(sonuc || {})
     });
   }
   return out;
@@ -386,7 +417,7 @@ async function sonucuKaydet(ad, cozum, { serverId, jobId, kullanici, adSoyad }) 
       namespace,
       sonuc_json: require('./filo.cjs').govdeJson({ notlar: [], podlar: [], ...govde }),
       ok: ok ? 1 : 0,
-      hata: hata ? String(hata).slice(0, 2000) : null,
+      hata: hata ? String(hata).slice(0, 2000) : null
     };
   });
   const beklenen = hedefAnahtarlari(hedefler);
@@ -394,7 +425,7 @@ async function sonucuKaydet(ad, cozum, { serverId, jobId, kullanici, adSoyad }) 
     const { rows: mevcut } = await tx.query(
       `SELECT uygulama, cluster, namespace FROM app_hub_ocp_canli WITH (UPDLOCK, HOLDLOCK)
         WHERE awx_server_id = $1 AND awx_job_id = $2`,
-      [serverId, jobId],
+      [serverId, jobId]
     );
     if (mevcut.length) {
       const eski = hedefAnahtarlari(mevcut);
@@ -415,10 +446,11 @@ async function sonucuKaydet(ad, cozum, { serverId, jobId, kullanici, adSoyad }) 
            cluster NVARCHAR(128) '$.cluster', namespace NVARCHAR(256) '$.namespace',
            sonuc_json NVARCHAR(MAX) '$.sonuc_json', ok BIT '$.ok', hata NVARCHAR(2000) '$.hata'
          ) j`,
-      [serverId, jobId, JSON.stringify(hedefler), ad, kullanici, adSoyad],
+      [serverId, jobId, JSON.stringify(hedefler), ad, kullanici, adSoyad]
     );
-    if (rowCount !== hedefler.length)
+    if (rowCount !== hedefler.length) {
       throw new Error('Application Hub canli sonucu eksik yazildi.');
+    }
     return true;
   });
 }
@@ -435,5 +467,5 @@ module.exports = {
   canliIsSahipligi,
   canliArtifactDogrula,
   sonOkumalar,
-  sonucuKaydet,
+  sonucuKaydet
 };

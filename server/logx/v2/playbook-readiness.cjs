@@ -20,7 +20,7 @@ const LOGX_KEYS = [
   'logx_legacy_transfer',
   'logx_ocp_namespace_discovery',
   'logx_ocp_app_discovery',
-  'logx_ocp_discover_fetch',
+  'logx_ocp_discover_fetch'
 ];
 
 // Ayrintili satirlar (admin gorunumu). AWX okunamazsa alanlar `null` kalir —
@@ -60,9 +60,9 @@ async function getRows(keys = LOGX_KEYS) {
         templateName: tpl?.name || null,
         // Bayrak ACIKCA false ise "kapali"; alan yok/okunamadi -> null (bilinmiyor).
         promptOnLaunch:
-          tpl && typeof tpl.askVariablesOnLaunch === 'boolean' ? tpl.askVariablesOnLaunch : null,
+          tpl && typeof tpl.askVariablesOnLaunch === 'boolean' ? tpl.askVariablesOnLaunch : null
       };
-    }),
+    })
   );
 }
 

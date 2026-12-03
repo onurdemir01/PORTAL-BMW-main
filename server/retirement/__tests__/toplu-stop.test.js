@@ -23,9 +23,9 @@ test('TS1 coklu iste hedef KENDI sunucusunun sonucunu alir (buyuk/kucuk harf duy
   const art = {
     app_retirement_stop_results: {
       ORJBOP10: { line: sat('OK'), plan_only: false },
-      orjbop11: { line: sat('FAIL', 'hata'), plan_only: false },
+      orjbop11: { line: sat('FAIL', 'hata'), plan_only: false }
     },
-    app_retirement_stop_result: { host: 'orjbop11', line: sat('FAIL', 'hata') },
+    app_retirement_stop_result: { host: 'orjbop11', line: sat('FAIL', 'hata') }
   };
   const a = stopSonucu(art, 'orjbop10', ex);
   const b = stopSonucu(art, 'ORJBOP11', ex);
@@ -33,13 +33,13 @@ test('TS1 coklu iste hedef KENDI sunucusunun sonucunu alir (buyuk/kucuk harf duy
   assert.equal(
     stopKarari('failed', a).ok,
     true,
-    'diger sunucu dustu diye basarili hedef failed sayildi',
+    'diger sunucu dustu diye basarili hedef failed sayildi'
   );
   assert.equal(stopKarari('failed', b).ok, false);
   assert.equal(
     stopSonucu(art, 'ORJBOP99', ex).sonuc,
     null,
-    'listede olmayan hedefe baskasinin sonucu yazildi',
+    'listede olmayan hedefe baskasinin sonucu yazildi'
   );
 });
 
@@ -52,7 +52,7 @@ test('TS2 tek hedefte eski kural: is successful DEGILSE OK sayilmaz; eski playbo
   assert.equal(
     stopSonucu({ app_retirement_stop_result: { host: 'B', line: sat('OK') } }, 'A', ex).sonuc,
     null,
-    'baska sunucunun tek sonucu bu hedefe yazildi',
+    'baska sunucunun tek sonucu bu hedefe yazildi'
   );
 });
 
@@ -60,8 +60,8 @@ test('TS3 coklu on kontrol: PLAN satiri planned, FAIL satiri failed (is durumu d
   const art = {
     app_retirement_stop_results: {
       A: { line: sat('PLAN'), plan_only: true },
-      B: { line: sat('FAIL'), plan_only: true },
-    },
+      B: { line: sat('FAIL'), plan_only: true }
+    }
   };
   assert.equal(stopKarari('failed', stopSonucu(art, 'A', ex)).plan, true);
   assert.equal(stopKarari('successful', stopSonucu(art, 'B', ex)).plan, false);
@@ -69,7 +69,7 @@ test('TS3 coklu on kontrol: PLAN satiri planned, FAIL satiri failed (is durumu d
 
 const uc = IDX.slice(
   IDX.indexOf('async function stopBaslat('),
-  IDX.indexOf("router.post('/:id/targets/:tid/rollback'"),
+  IDX.indexOf("router.post('/:id/targets/:tid/rollback'")
 );
 
 test("TS4 toplu uc: kapilar HER hedefte ve HEPSI launch'tan ONCE; tek launch, tum hedefler ayni is no", () => {
@@ -80,7 +80,7 @@ test("TS4 toplu uc: kapilar HER hedefte ve HEPSI launch'tan ONCE; tek launch, tu
   for (const k of [
     "if (confirmed && t.status !== 'planned')",
     "if (!confirmed && t.status === 'stop_scheduled')",
-    "['planning', 'stopping', 'deleting', 'rolling_back'].includes(t.status)",
+    "['planning', 'stopping', 'deleting', 'rolling_back'].includes(t.status)"
   ]) {
     const i = uc.indexOf(k);
     assert.ok(i > dongu && i < launch, `kapi hedef dongusunde degil: ${k}`);
@@ -88,17 +88,19 @@ test("TS4 toplu uc: kapilar HER hedefte ve HEPSI launch'tan ONCE; tek launch, tu
   assert.equal(
     [
       ...uc.matchAll(
-        new RegExp(parcaDeseni('await launch(req, `Retirement: ${confirmed').source, 'g'),
-      ),
+        new RegExp(parcaDeseni('await launch(req, `Retirement: ${confirmed').source, 'g')
+      )
     ].length,
     1,
-    'STOP isi birden fazla kez baslatiliyor',
+    'STOP isi birden fazla kez baslatiliyor'
   );
   // On kontrolde ayrica eski izin listesi silinir (2026-10-22); iki bicimde de ayni is no yazilir.
   assert.match(
     uc,
-    /for \(const h of hedefler\)\s*await db\(\)\.query\(\s*confirmed\s*\? `UPDATE retirement_targets SET status = \$1, last_job_id = \$2[^`]*`\s*: `UPDATE retirement_targets SET status = \$1, last_job_id = \$2, stop_izin_json = NULL/,
-    'hedeflere ayni is no yazilmiyor',
+    esnek(
+      /for \(const h of hedefler\)\s*await db\(\)\.query\(\s*confirmed\s*\? `UPDATE retirement_targets SET status = \$1, last_job_id = \$2[^`]*`\s*: `UPDATE retirement_targets SET status = \$1, last_job_id = \$2, stop_izin_json = NULL/
+    ),
+    'hedeflere ayni is no yazilmiyor'
   );
 });
 
@@ -106,7 +108,7 @@ test('TS5 toplu uc: farkli ortam ve ayni sunucu reddedilir; cokluda rt_hedefler,
   assert.match(uc, /new Set\(hedefler\.map\(\(h\) => h\.env\)\)\.size > 1/);
   assert.match(
     uc,
-    /new Set\(hedefler\.map\(\(h\) => String\(h\.host\)\.toUpperCase\(\)\)\)\.size !== hedefler\.length/,
+    /new Set\(hedefler\.map\(\(h\) => String\(h\.host\)\.toUpperCase\(\)\)\)\.size !== hedefler\.length/
   );
   assert.match(uc, esnek(/coklu\s*\? \{ rt_hedefler: hedefler\.map/));
   assert.match(uc, esnek(/: \{ target_host: t\.host, application: t\.appName/));
@@ -118,16 +120,16 @@ test('TS6 sonuclandirma uclari hedefin KENDI sonucunu okur (job-status, tazele, 
   const js = IDX.slice(IDX.indexOf("router.get('/:id/targets/:tid/job-status"));
   assert.match(
     js,
-    /stopSonucu\(statusInfo\.artifacts, hedefSatir\.rows\?\.\[0\]\?\.host, extractStatsKey\)/,
+    /stopSonucu\(statusInfo\.artifacts, hedefSatir\.rows\?\.\[0\]\?\.host, extractStatsKey\)/
   );
   assert.ok(
     !/extractStatsKey\(statusInfo\.artifacts, 'app_retirement_stop_result'\)/.test(IDX),
-    'tek anahtar dogrudan okunuyor - toplu iste baska hedefin sonucu yazilir',
+    'tek anahtar dogrudan okunuyor - toplu iste baska hedefin sonucu yazilir'
   );
   assert.match(IDX, /stopSonucu\(info\.artifacts, t\.host, extractStatsKey\)/);
   assert.equal(
     IDX.split('stopSonucu(info.artifacts, t.host, extractStatsKey)').length - 1,
     2,
-    'tazele ve poller sonlandiricisinin ikisi de hedef sonucunu okumali',
+    'tazele ve poller sonlandiricisinin ikisi de hedef sonucunu okumali'
   );
 });

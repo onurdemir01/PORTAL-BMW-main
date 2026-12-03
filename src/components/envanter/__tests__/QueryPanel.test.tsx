@@ -21,7 +21,7 @@ const api = vi.hoisted(() => ({
   runQuery: vi.fn(),
   deleteSavedQuery: vi.fn(),
   publishQuery: vi.fn(),
-  setDefaultQuery: vi.fn(),
+  setDefaultQuery: vi.fn()
 }));
 const mockCsv = vi.hoisted(() => vi.fn());
 vi.mock('@/api/inventoryApi', () => ({ inventoryApi: api }));
@@ -31,12 +31,12 @@ vi.mock('@/components/envanter/DynamicTable', () => ({
     <div data-testid="tablo">
       {columns.join('|')}#{rows.length}
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/envanter/QueryHelpPanel', () => ({
   default: ({ onInsertExample }: { onInsertExample: (s: string) => void }) => (
     <button onClick={() => onInsertExample('SELECT 1 AS ornek')}>örneği koy</button>
-  ),
+  )
 }));
 
 const Q = (o: Partial<SavedQuery> & Pick<SavedQuery, 'name'>): SavedQuery => ({
@@ -46,7 +46,7 @@ const Q = (o: Partial<SavedQuery> & Pick<SavedQuery, 'name'>): SavedQuery => ({
   isDefault: false,
   publishedBy: '',
   description: '',
-  ...o,
+  ...o
 });
 const LISTE = [
   Q({
@@ -54,13 +54,15 @@ const LISTE = [
     description: 'canlı sunucular',
     isPublished: true,
     isDefault: true,
-    publishedBy: 'ali',
+    publishedBy: 'ali'
   }),
-  Q({ name: 'Test' }),
+  Q({ name: 'Test' })
 ];
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
   mockCsv.mockReset();
   api.savedQueries.mockResolvedValue({ ok: true, queries: LISTE });
 });
@@ -75,7 +77,7 @@ async function ac(props: Partial<React.ComponentProps<typeof QueryPanel>> = {}) 
 
 const sqlKutusu = () =>
   screen.getByPlaceholderText(
-    "SELECT * FROM Inventory WHERE env = 'Production'",
+    "SELECT * FROM Inventory WHERE env = 'Production'"
   ) as HTMLTextAreaElement;
 const satir = (ad: string) =>
   screen.getByRole('button', { name: new RegExp(`^${ad}`) }).parentElement!;
@@ -118,11 +120,11 @@ describe('QueryPanel', () => {
       columns: ['host', 'env'],
       rows: [
         { host: 'a', env: 'P' },
-        { host: 'b', env: 'T' },
+        { host: 'b', env: 'T' }
       ],
       rowCount: 2,
       limit: 2,
-      truncated: true,
+      truncated: true
     });
     fireEvent.change(sqlKutusu(), { target: { value: 'SELECT host, env FROM Inventory' } });
     fireEvent.click(screen.getByRole('button', { name: 'Çalıştır' }));
@@ -132,7 +134,7 @@ describe('QueryPanel', () => {
     expect(screen.getByText(/Üst sınıra \(2\) ulaşıldı/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText('Sorgu adı...'), {
-      target: { value: 'Prod / Ağ 1' },
+      target: { value: 'Prod / Ağ 1' }
     });
     fireEvent.click(screen.getByRole('button', { name: /CSV \(2\)/ }));
     expect(mockCsv).toHaveBeenCalledWith(
@@ -140,8 +142,8 @@ describe('QueryPanel', () => {
       ['host', 'env'],
       [
         ['a', 'P'],
-        ['b', 'T'],
-      ],
+        ['b', 'T']
+      ]
     );
 
     api.runQuery.mockResolvedValue({ ok: false, error: 'Yalnız SELECT çalıştırılabilir.' });
@@ -176,10 +178,10 @@ describe('QueryPanel', () => {
     const kaydet = screen.getByTitle('Kaydet');
     expect(kaydet).toBeDisabled();
     fireEvent.change(screen.getByPlaceholderText('Sorgu adı...'), {
-      target: { value: '  Yeni  ' },
+      target: { value: '  Yeni  ' }
     });
     fireEvent.change(screen.getByPlaceholderText('Açıklama (opsiyonel)'), {
-      target: { value: ' a ' },
+      target: { value: ' a ' }
     });
     api.runQuery.mockResolvedValue({ ok: true, columns: [], rows: [], rowCount: 0 });
     api.savedQueries.mockResolvedValue({ ok: true, queries: [...LISTE, Q({ name: 'Yeni' })] });
@@ -188,7 +190,7 @@ describe('QueryPanel', () => {
     expect(api.runQuery).toHaveBeenCalledWith('SELECT TOP 100 * FROM Inventory', {
       save: true,
       queryName: 'Yeni',
-      description: 'a',
+      description: 'a'
     });
     expect(screen.getByRole('button', { name: /^Yeni/ })).toBeInTheDocument();
     expect((screen.getByPlaceholderText('Sorgu adı...') as HTMLInputElement).value).toBe('');

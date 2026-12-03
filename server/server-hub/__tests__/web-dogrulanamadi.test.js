@@ -34,7 +34,7 @@ const H = (ek = {}) => ({
   proc_visibility: 'FULL',
   sock_visibility: 'PID',
   loaded_at: `${BUGUN}T06:00:00Z`,
-  ...ek,
+  ...ek
 });
 const W = (product, detail, ek = {}) => ({
   host: WEB,
@@ -48,7 +48,7 @@ const W = (product, detail, ek = {}) => ({
   check_rc: 1,
   vhost_trust: 'NONE',
   running_src: 'PS',
-  ...ek,
+  ...ek
 });
 const bulgu = (web, host = H()) => {
   const r = assess({ hosts: [host], web: [web] }, { now: NOW });
@@ -68,7 +68,7 @@ test('WD1 RHA: calisiyor + kutuphane yolu (config hatasi degil) + error log yetk
   assert.match(f.text, /^RHA sözdizimi DOĞRULANAMADI — ürün ÇALIŞIYOR \(süreç görüldü\); /);
   assert.match(
     f.text,
-    /kütüphane yolunu göremedi \(ör\. libssl\) — config hatası değil, kontrol ortamı eksik/,
+    /kütüphane yolunu göremedi \(ör\. libssl\) — config hatası değil, kontrol ortamı eksik/
   );
   assert.match(f.text, / \+ www bir dosyaya erişemedi \(yetki\)/);
   assert.ok(f.text.endsWith(RHA_URETIM), 'tarayicinin ham detayi sonda kalmali');
@@ -80,7 +80,7 @@ test('WD2 IHS: varsayilan config bulunamadi -> baska config ile calisiyor', () =
   assert.match(f.text, /^IHS sözdizimi DOĞRULANAMADI — ürün ÇALIŞIYOR/);
   assert.match(
     f.text,
-    /varsayılan config dosyasını bulamadı — ürün başka bir config \/ kurulum yoluyla çalışıyor/,
+    /varsayılan config dosyasını bulamadı — ürün başka bir config \/ kurulum yoluyla çalışıyor/
   );
   assert.doesNotMatch(f.text, /kütüphane/);
 });
@@ -90,13 +90,13 @@ test('WD3 calisma durumu: calismiyor (olculdu) ve olculemedi (hidepid) ayri', ()
   assert.match(durmus.text, /— ürün çalışmıyor \(süreç yok\); /);
   const kor = bulgu(
     W('IHS', IHS_URETIM, { running: 0, running_src: 'UNMEASURED' }),
-    H({ proc_visibility: 'BLIND' }),
+    H({ proc_visibility: 'BLIND' })
   );
   assert.match(kor.text, /— ürünün çalışıp çalışmadığı ölçülemedi \(süreç listesi görünmüyor\); /);
   assert.doesNotMatch(
     kor.text,
     esnek(/çalışmıyor \(süreç yok\)/),
-    'gorulmeyen surec "calismiyor" sayildi',
+    'gorulmeyen surec "calismiyor" sayildi'
   );
 });
 
@@ -104,15 +104,15 @@ test('WD4 tanimlanmamis cikti genel metni korur; sertifika nedeni', () => {
   const f = bulgu(
     W(
       'IHS',
-      "sozdizimi OLCULEMEDI (kosan: www): AH00023: Can't create directory corresponding to MemManagerFile",
-    ),
+      "sozdizimi OLCULEMEDI (kosan: www): AH00023: Can't create directory corresponding to MemManagerFile"
+    )
   );
   assert.match(f.text, /hata bir dosyaya erişimden kaynaklanıyor \(yetki ya da eksik dosya\)/);
   const s = bulgu(
     W(
       'IHS',
-      'sozdizimi OLCULEMEDI (kosan: www): SSL0227E: SSL Handshake Failed, key database password is wrong',
-    ),
+      'sozdizimi OLCULEMEDI (kosan: www): SSL0227E: SSL Handshake Failed, key database password is wrong'
+    )
   );
   assert.match(s.text, /www sertifika \/ anahtar deposunu okuyamadı/);
 });
@@ -127,12 +127,12 @@ test('WD5 bosta IP bilgi: sunucuyu warning e cekmez, sayi yerinde; ekran tonu bi
           check_class: 'OK',
           syntax_verification: 'VERIFIED',
           check_rc: 0,
-          vhost_trust: 'FULL',
-        }),
+          vhost_trust: 'FULL'
+        })
       ],
-      ips: [{ host: WEB, ip: '10.1.1.99', iface: 'eth0:1', primary: 0, used_by: 'none' }],
+      ips: [{ host: WEB, ip: '10.1.1.99', iface: 'eth0:1', primary: 0, used_by: 'none' }]
     },
-    { now: NOW },
+    { now: NOW }
   );
   const h = r.hosts.find((x) => x.host === WEB);
   const ip = h.findings.find((f) => f.code === 'IP_UNUSED');
@@ -142,7 +142,7 @@ test('WD5 bosta IP bilgi: sunucuyu warning e cekmez, sayi yerinde; ekran tonu bi
   assert.equal(r.summary.ips.unused, 1, 'bosta IP sayisi yerinde kalmali');
   const ui = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'server_hub', 'ServerHubPage.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.match(ui, /title="Boşta IP"[\s\S]{0,200}tone=\{s\.ips\.unused \? 'info' : 'ok'\}/);
   assert.doesNotMatch(ui, esnek(/value: s\.ips\.unused, color: SEV\.warning\.color/));

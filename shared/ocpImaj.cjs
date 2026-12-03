@@ -18,7 +18,7 @@ const BOS = Object.freeze({
   namespace: null,
   uygulama: null,
   etiket: null,
-  digest: null,
+  digest: null
 });
 
 function registryMi(parca) {
@@ -28,14 +28,18 @@ function registryMi(parca) {
 /** '@' ile digest'i ayirir. */
 function digestAyir(s) {
   const at = s.indexOf('@');
-  if (at < 0) return { govde: s, digest: null };
+  if (at < 0) {
+    return { govde: s, digest: null };
+  }
   return { govde: s.slice(0, at), digest: s.slice(at + 1) || null };
 }
 
 /** Son parcadan etiketi ayirir. */
 function etiketAyir(son) {
   const ik = son.lastIndexOf(':');
-  if (ik < 0) return { ad: son, etiket: null };
+  if (ik < 0) {
+    return { ad: son, etiket: null };
+  }
   return { ad: son.slice(0, ik), etiket: son.slice(ik + 1) || null };
 }
 
@@ -46,13 +50,19 @@ function etiketAyir(son) {
  */
 function imajCoz(imaj) {
   const s = String(imaj == null ? '' : imaj).trim();
-  if (!s || /\s/.test(s)) return { ...BOS };
+  if (!s || /\s/.test(s)) {
+    return { ...BOS };
+  }
   const { govde, digest } = digestAyir(s);
   const parcalar = govde.split('/');
   const registry = parcalar.length > 1 && registryMi(parcalar[0]) ? parcalar.shift() : null;
-  if (parcalar.some((p) => !p)) return { ...BOS, digest };
+  if (parcalar.some((p) => !p)) {
+    return { ...BOS, digest };
+  }
   const { ad, etiket } = etiketAyir(parcalar.pop());
-  if (!ad) return { ...BOS, digest };
+  if (!ad) {
+    return { ...BOS, digest };
+  }
   parcalar.push(ad);
   const namespace = parcalar.length > 1 ? parcalar[parcalar.length - 2] : null;
   return {
@@ -61,7 +71,7 @@ function imajCoz(imaj) {
     namespace,
     uygulama: ad,
     etiket,
-    digest,
+    digest
   };
 }
 

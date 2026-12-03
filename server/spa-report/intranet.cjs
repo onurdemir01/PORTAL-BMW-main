@@ -67,7 +67,9 @@ const BEYAN = new Set(['yes', 'no', 'unknown']);
 const INTRANET_AG = new Set(['intranet', 'karisik']);
 const ENV_SIRA = ['DEV', 'TEST', 'EDU', 'QA', 'UAT', 'PREPROD', 'PROD'];
 const iso = (v) => {
-  if (!v) return null;
+  if (!v) {
+    return null;
+  }
   const d = v instanceof Date ? v : new Date(v);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 };
@@ -75,12 +77,23 @@ const iso = (v) => {
 /** Degerlendirme kodlari (ekran etikete cevirir): olcum ve beyan YAN YANA okunur, biri digerini ezmez. */
 function degerlendir(r) {
   const d = [];
-  if (r.istek === 'yok' && r.inUse === 'no') d.push('kapatma-adayi');
-  else if (r.istek === 'yok' && !r.inUse) d.push('teyit-bekliyor');
-  if (r.istek === 'var' && r.inUse === 'no') d.push('celiski');
-  if (r.ag === 'karisik') d.push('internet-route-da-var');
-  if (r.zayifKanit) d.push('zayif-kanit');
-  if (r.eskiCluster.length) d.push('eski-veri');
+  if (r.istek === 'yok' && r.inUse === 'no') {
+    d.push('kapatma-adayi');
+  } else if (r.istek === 'yok' && !r.inUse) {
+    d.push('teyit-bekliyor');
+  }
+  if (r.istek === 'var' && r.inUse === 'no') {
+    d.push('celiski');
+  }
+  if (r.ag === 'karisik') {
+    d.push('internet-route-da-var');
+  }
+  if (r.zayifKanit) {
+    d.push('zayif-kanit');
+  }
+  if (r.eskiCluster.length) {
+    d.push('eski-veri');
+  }
   return d;
 }
 
@@ -94,19 +107,27 @@ function dizinIndeksi(dirRows) {
   const taranan = new Set();
   let tarih = '';
   const ekle = (m, k, r) => {
-    if (!m.has(k)) m.set(k, []);
+    if (!m.has(k)) {
+      m.set(k, []);
+    }
     m.get(k).push(r);
   };
   for (const r of dirRows || []) {
     const host = U(r.host);
     taranan.add(host);
     const g = T(r.scan_date).slice(0, 10);
-    if (g > tarih) tarih = g;
+    if (g > tarih) {
+      tarih = g;
+    }
     const ns = L(r.namespace);
     const app = L(r.application);
-    if (!ns || !app) continue;
+    if (!ns || !app) {
+      continue;
+    }
     ekle(kesin, `${ns}|${app}`, r);
-    if (!ns.endsWith('-prod')) ekle(ekProd, `${ns}-prod|${app}`, r);
+    if (!ns.endsWith('-prod')) {
+      ekle(ekProd, `${ns}-prod|${app}`, r);
+    }
   }
   return { kesin, ekProd, taranan, tarih };
 }
@@ -120,17 +141,19 @@ function dizinIndeksi(dirRows) {
 function kurulumHesapla(env, ns, app, idx, hosts) {
   const beklenenHost = hosts.filter((h) => envOfHost(h) === env);
   const bos = { tam: 0, beklenen: 0, sunucular: [], eksik: [], taranmayan: [], eslesme: '' };
-  if (!beklenenHost.length) return { ...bos, durum: 'sunucu-yok' };
+  if (!beklenenHost.length) {
+    return { ...bos, durum: 'sunucu-yok' };
+  }
   const k = `${L(ns)}|${L(app)}`;
   const kesinByHost = new Map(
     (idx.kesin.get(k) || [])
       .filter((r) => beklenenHost.includes(U(r.host)))
-      .map((r) => [U(r.host), r]),
+      .map((r) => [U(r.host), r])
   );
   const ekProdByHost = new Map(
     (idx.ekProd.get(k) || [])
       .filter((r) => beklenenHost.includes(U(r.host)))
-      .map((r) => [U(r.host), r]),
+      .map((r) => [U(r.host), r])
   );
   // Namespace yazimi sunucular arasinda gecis sirasinda karisik olabilir. Her sunucuda kesin
   // eslesmeyi tercih et; yalniz o sunucuda yoksa '-prod' eksiz yazima dus. Bir sunucudaki kesin
@@ -139,8 +162,12 @@ function kurulumHesapla(env, ns, app, idx, hosts) {
     .map((h) => kesinByHost.get(h) || ekProdByHost.get(h))
     .filter(Boolean);
   const eslesme = (() => {
-    if (satirlar.some((r) => !kesinByHost.has(U(r.host)))) return 'ek-prod';
-    if (satirlar.length) return 'kesin';
+    if (satirlar.some((r) => !kesinByHost.has(U(r.host)))) {
+      return 'ek-prod';
+    }
+    if (satirlar.length) {
+      return 'kesin';
+    }
     return '';
   })();
   const taranan = beklenenHost.filter((h) => idx.taranan.has(h));
@@ -155,15 +182,21 @@ function kurulumHesapla(env, ns, app, idx, hosts) {
           hys: bit(r.hys_deployed),
           app: bit(r.app_deployed),
           conf: bit(r.conf_exists),
-          status: T(r.status),
+          status: T(r.status)
         }
       : { host: h, site: siteOfHost(h) || '', hys: false, app: false, conf: false, status: 'YOK' };
   });
   const tam = sunucular.filter((s) => s.status === 'OK').length;
   const durum = (() => {
-    if (!taranan.length) return 'olculemedi';
-    if (tam === taranan.length) return 'tamam';
-    if (satirlar.length) return 'kismi';
+    if (!taranan.length) {
+      return 'olculemedi';
+    }
+    if (tam === taranan.length) {
+      return 'tamam';
+    }
+    if (satirlar.length) {
+      return 'kismi';
+    }
     return 'yok';
   })();
   return {
@@ -173,7 +206,7 @@ function kurulumHesapla(env, ns, app, idx, hosts) {
     sunucular,
     eksik: sunucular.filter((s) => s.status !== 'OK').map((s) => s.host),
     taranmayan,
-    eslesme,
+    eslesme
   };
 }
 
@@ -200,7 +233,7 @@ function buildIntranetRapor({
   dirRows,
   dizinDurum = 'var',
   hosts,
-  platform = 'ark',
+  platform = 'ark'
 }) {
   const sunucuListesi = (hosts || intranetHosts()).map(U);
   const dIdx = dizinIndeksi(dizinDurum === 'var' ? dirRows : []);
@@ -208,27 +241,37 @@ function buildIntranetRapor({
   const sahip = owners || { byNs: ownersByNs || new Map() };
   // UYGULAMA BEYANI (location'siz anahtar); harf duyarsiz, en yeni kazanir (Map sirasi).
   const beyan = new Map();
-  for (const [k, v] of beyanlar || []) if (!String(k).includes('\u0000')) beyan.set(L(k), v);
+  for (const [k, v] of beyanlar || []) {
+    if (!String(k).includes('\u0000')) {
+      beyan.set(L(k), v);
+    }
+  }
 
   const adaylar = (apps || []).filter((a) => a.spa === 'evet' && INTRANET_AG.has(a.ag));
   const disi = new Map();
   const icinde = adaylar.filter((a) => {
     const cl = (a.clusters || []).map(L);
-    if (cl.some((c) => platformOfCluster(c) === platform)) return true;
+    if (cl.some((c) => platformOfCluster(c) === platform)) {
+      return true;
+    }
     const p =
       [...new Set(cl.map((c) => platformOfCluster(c) || 'bilinmiyor'))]
         .sort(varsayilanSira)
         .join('+') || 'cluster-yok';
-    if (!disi.has(p)) disi.set(p, { platform: p, uygulama: 0, clusters: new Set() });
+    if (!disi.has(p)) {
+      disi.set(p, { platform: p, uygulama: 0, clusters: new Set() });
+    }
     disi.get(p).uygulama += 1;
-    for (const c of cl) disi.get(p).clusters.add(c);
+    for (const c of cl) {
+      disi.get(p).clusters.add(c);
+    }
     return false;
   });
   const platformDisi = [...disi.values()]
     .map((d) => ({
       platform: d.platform,
       uygulama: d.uygulama,
-      clusters: [...d.clusters].sort(varsayilanSira),
+      clusters: [...d.clusters].sort(varsayilanSira)
     }))
     .sort((a, b) => b.uygulama - a.uygulama || a.platform.localeCompare(b.platform));
 
@@ -252,7 +295,7 @@ function buildIntranetRapor({
       kapsam: {
         durum: a.kapsamDurum || 'olculemedi',
         var: a.kapsamVar || 0,
-        toplam: a.kapsamToplam || 0,
+        toplam: a.kapsamToplam || 0
       },
       zayifKanit: !!a.weakEvidence,
       adKalibi: a.pattern === 'uyuyor',
@@ -260,14 +303,15 @@ function buildIntranetRapor({
       // SAYI YALNIZ OLCULDUYSE (reqShown null = olculemedi / olcum yok).
       req: a.reqShown == null ? null : Number(a.reqShown),
       dynatrace: (() => {
-        if (u)
+        if (u) {
           return {
             scanDate: u.scanDate || null,
             windowDays: u.windowDays || null,
             services: u.services == null ? null : Number(u.services),
             note: u.note || '',
-            olcum: u.olcum || '',
+            olcum: u.olcum || ''
           };
+        }
         return null;
       })(),
       ekip: o.groups,
@@ -279,7 +323,7 @@ function buildIntranetRapor({
       inUse: b?.inUse && BEYAN.has(b.inUse) ? b.inUse : null,
       inUseBy: b?.inUseBy || null,
       inUseAt: b ? iso(b.inUseAt) : null,
-      note: b?.note || '',
+      note: b?.note || ''
     };
     r.kurulum = kurulumHesapla(r.env, ns, app, dIdx, sunucuListesi);
     r.degerlendirme = degerlendir(r);
@@ -291,7 +335,7 @@ function buildIntranetRapor({
     (a, b) =>
       sira(a.env) - sira(b.env) ||
       a.application.localeCompare(b.application) ||
-      a.namespace.localeCompare(b.namespace),
+      a.namespace.localeCompare(b.namespace)
   );
   // SUNUCUDA VAR, LISTEDE YOK (bilgi): ortamin intranet sunucusundaki dizin cifti ayni ortamin
   // hicbir satiriyla ((ns, app) aynen ya da '-prod' eksiz ns) eslesmiyor - retire, route tipi
@@ -302,26 +346,32 @@ function buildIntranetRapor({
     const host = U(d.host);
     const ns = L(d.namespace);
     const app = L(d.application);
-    if (!ns || !app || !sunucuListesi.includes(host)) continue;
+    if (!ns || !app || !sunucuListesi.includes(host)) {
+      continue;
+    }
     const env = envOfHost(host);
     if (
       satirKey.has(`${env}|${ns}|${app}`) ||
       (!ns.endsWith('-prod') && satirKey.has(`${env}|${ns}-prod|${app}`))
-    )
+    ) {
       continue;
+    }
     const k = `${env}|${ns}|${app}`;
-    if (!fazla.has(k))
+    if (!fazla.has(k)) {
       fazla.set(k, { env, namespace: T(d.namespace), application: T(d.application), hosts: [] });
-    if (!fazla.get(k).hosts.includes(host)) fazla.get(k).hosts.push(host);
+    }
+    if (!fazla.get(k).hosts.includes(host)) {
+      fazla.get(k).hosts.push(host);
+    }
   }
   const sunucudaFazla = [...fazla.values()].sort(
     (a, b) =>
       sira(a.env) - sira(b.env) ||
       a.application.localeCompare(b.application) ||
-      a.namespace.localeCompare(b.namespace),
+      a.namespace.localeCompare(b.namespace)
   );
   const envler = [...new Set(rows.map((r) => r.env))].sort(
-    (a, b) => sira(a) - sira(b) || a.localeCompare(b),
+    (a, b) => sira(a) - sira(b) || a.localeCompare(b)
   );
   const envs = envler.map((env) => {
     const rs = rows.filter((r) => r.env === env);
@@ -339,14 +389,16 @@ function buildIntranetRapor({
       celiski: say((r) => r.degerlendirme.includes('celiski')),
       kurulumTamam: say((r) => r.kurulum.durum === 'tamam'),
       kurulumKismi: say((r) => r.kurulum.durum === 'kismi'),
-      kurulumYok: say((r) => r.kurulum.durum === 'yok'),
+      kurulumYok: say((r) => r.kurulum.durum === 'yok')
     };
   });
   // Dynatrace verisinin gunu: satirlardaki en yeni olcum.
   let dynatraceTarihi = '';
   for (const r of rows) {
     const g = r.dynatrace?.scanDate || '';
-    if (g > dynatraceTarihi) dynatraceTarihi = g;
+    if (g > dynatraceTarihi) {
+      dynatraceTarihi = g;
+    }
   }
   // Taranamayan / eski verili cluster'lar: o cluster'daki intranet SPA'lar listede eksik ya da eski.
   const sorunluCluster = (coverage?.clusters || [])
@@ -365,14 +417,15 @@ function buildIntranetRapor({
     // Son dizin taramasinda satiri olmayan intranet sunuculari: oradaki kurulum OLCULEMEDI.
     taranmayanSunucu:
       dizinDurum === 'var' ? sunucuListesi.filter((h) => !dIdx.taranan.has(h)) : sunucuListesi,
-    sunucudaFazla,
+    sunucudaFazla
   };
 }
 
 /** Gercek SPA Kesfi hesabi + ekip sahipleri (TBMWANS) + beyanlar (Portal DB). */
 async function loadIntranet(fresh, deps) {
-  if (!fresh && _cache.value && Date.now() - _cache.at < TTL_MS)
+  if (!fresh && _cache.value && Date.now() - _cache.at < TTL_MS) {
     return { ..._cache.value, cached: true };
+  }
   const kesif = deps.spaKesfi || require('../nginx-console/index.cjs').spaKesfiPaylas;
   const sonuc = await kesif();
   if (!sonuc || sonuc.tableMissing) {
@@ -383,7 +436,7 @@ async function loadIntranet(fresh, deps) {
       message: sonuc?.message || '',
       rows: [],
       envs: [],
-      sorunluCluster: [],
+      sorunluCluster: []
     };
   }
   const { query } = deps.mssql || require('../inventory/mssql.cjs');
@@ -400,7 +453,7 @@ async function loadIntranet(fresh, deps) {
        FROM dbo.Nginx_Intranet_Audit
       WHERE scan_date = (SELECT MAX(scan_date) FROM dbo.Nginx_Intranet_Audit)
         AND host IN (${hosts.map((_, i) => '@h' + i).join(', ')})`,
-    hosts.map((h, i) => ({ name: `h${i}`, type: sql.NVarChar(64), value: h })),
+    hosts.map((h, i) => ({ name: `h${i}`, type: sql.NVarChar(64), value: h }))
   )
     .then((r) => r.recordset || [])
     .catch(() => null);
@@ -420,8 +473,8 @@ async function loadIntranet(fresh, deps) {
       coverage: sonuc.coverage,
       dirRows,
       dizinDurum: dirRows == null ? 'okunamadi' : 'var',
-      hosts,
-    }),
+      hosts
+    })
   };
   _cache = { at: Date.now(), value };
   return { ...value, cached: false };
@@ -445,10 +498,12 @@ function mountIntranet(router, deps) {
     const app = T(req.body?.application);
     const inUse = req.body?.inUse == null || req.body.inUse === '' ? null : T(req.body.inUse);
     const note = String(req.body?.note || '').slice(0, 500);
-    if (!ns || !app)
+    if (!ns || !app) {
       return res.status(400).json({ ok: false, message: 'namespace ve application zorunlu.' });
-    if (inUse !== null && !BEYAN.has(inUse))
+    }
+    if (inUse !== null && !BEYAN.has(inUse)) {
       return res.status(400).json({ ok: false, message: 'Geçersiz beyan.' });
+    }
     const user = require('../auth/utils.cjs').getRequestUser(req) || {};
     const by = user.username || null;
     try {
@@ -465,13 +520,13 @@ function mountIntranet(router, deps) {
   // CSV yukleme ve gecis tarihi duzeltme yalniz Admin.
   require('./intranet-takvim.cjs').mountTakvim(router, {
     db: deps.db,
-    loadIntranet: (fresh) => loadIntranet(fresh, deps),
+    loadIntranet: (fresh) => loadIntranet(fresh, deps)
   });
 
   // PAKET KURULUMU (2026-11-23, paket-kurulum.cjs): Artifactory -> PROD intranet Nginx; uclar yalniz Admin.
   require('./paket-kurulum.cjs').mount(router, {
     loadIntranet: (fresh) => loadIntranet(fresh, deps),
-    intranetOnbellekSil: onbellekSil,
+    intranetOnbellekSil: onbellekSil
   });
 }
 

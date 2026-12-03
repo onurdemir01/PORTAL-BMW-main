@@ -17,7 +17,7 @@ const vh = (host: string, ip: string, site: string) => ({
   serverName: 'crm.odmz.invalid',
   confFile: '/c',
   product: 'IHS',
-  site,
+  site
 });
 const DATA: WebAppResult = {
   ok: true,
@@ -44,12 +44,12 @@ const DATA: WebAppResult = {
       web: [
         vh('ORCRWP01', '10.0.0.1', 'Pendik'),
         vh('ORCRWP02', '10.0.0.2', 'Pendik'),
-        vh('ORCRWAP01', '20.0.0.1', 'Ankara'),
+        vh('ORCRWAP01', '20.0.0.1', 'Ankara')
       ],
       webHostCandidate: 'ORCRWP01',
-      vhostCountOnHost: 3,
-    },
-  ],
+      vhostCountOnHost: 3
+    }
+  ]
 };
 
 describe('Web-App DNS -> LB VIP', () => {
@@ -65,9 +65,9 @@ describe('Web-App DNS -> LB VIP', () => {
       sonuc: {
         'dmz|crm.odmz.invalid': {
           Pendik: { ips: ['10.9.9.9'], dnsSunucusu: '192.0.2.22' },
-          Ankara: { ips: ['20.9.9.9'], dnsSunucusu: '198.51.100.22' },
-        },
-      },
+          Ankara: { ips: ['20.9.9.9'], dnsSunucusu: '198.51.100.22' }
+        }
+      }
     });
     render(<WebApp />);
     expect(await screen.findAllByText('10.9.9.9')).toHaveLength(2);
@@ -80,11 +80,11 @@ describe('Web-App DNS -> LB VIP', () => {
   it('bolgesi bilinmeyen domain: Portal cozucusu + Ankara uyarisi; DNS sunucunun kendi IPsine cozuluyorsa LB yok', async () => {
     mockWebApp.mockResolvedValue({
       ...DATA,
-      rows: DATA.rows.map((r) => ({ ...r, domain: 'ornekbanka.invalid', dnsBolge: null })),
+      rows: DATA.rows.map((r) => ({ ...r, domain: 'ornekbanka.invalid', dnsBolge: null }))
     });
     mockDns.mockResolvedValue({
       ok: true,
-      sonuc: { '-|crm.odmz.invalid': { varsayilan: { ips: ['10.0.0.1'] } } },
+      sonuc: { '-|crm.odmz.invalid': { varsayilan: { ips: ['10.0.0.1'] } } }
     });
     render(<WebApp />);
     expect(await screen.findByText(/Ankara VIP'i farklı olabilir/)).toBeInTheDocument();

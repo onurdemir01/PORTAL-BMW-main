@@ -13,7 +13,9 @@ export function sonucAyir(metin: string): {
 } {
   const s = String(metin ?? '');
   const m = /^(OK|FAIL|PLAN|SKIP)\s*[—-]\s*/.exec(s);
-  if (!m) return { etiket: null, govde: s };
+  if (!m) {
+    return { etiket: null, govde: s };
+  }
   const etiket = m[1] as 'OK' | 'FAIL' | 'PLAN' | 'SKIP';
   const govde = s.slice(m[0].length);
   const tekrar = /^(OK|FAIL|PLAN|SKIP)(?=[\s(:—-])\s*(?:[—:-]\s*)?/.exec(govde);
@@ -22,7 +24,7 @@ export function sonucAyir(metin: string): {
     govde:
       tekrar && tekrar[1] === etiket && govde.length > tekrar[0].length
         ? govde.slice(tekrar[0].length)
-        : govde,
+        : govde
   };
 }
 
@@ -47,13 +49,14 @@ export function sonrakiAdim(t: RtTarget, k: SatirBaglami): { metin: string; ton:
     (t.status === 'pending' ||
       t.status === 'planned' ||
       (t.status === 'failed' && !web.some((w) => w.status === 'ok')))
-  )
+  ) {
     return { metin: 'Kayıt kapalı · bu hedefte işlem yapılmaz', ton: 'notr' };
+  }
   switch (t.status) {
     case 'pending':
       return {
         metin: 'Sıradaki: Retirement’ı başlat — ön kontrol, hiçbir şey değişmez',
-        ton: 'aksan',
+        ton: 'aksan'
       };
     case 'planning':
       return { metin: 'Ön kontrol AWX’te çalışıyor; bitince onay penceresi açılır', ton: 'notr' };
@@ -62,7 +65,7 @@ export function sonrakiAdim(t: RtTarget, k: SatirBaglami): { metin: string; ton:
     case 'stop_scheduled':
       return {
         metin: `STOP ${fmtDateTime(t.scheduledAt)}${t.windowEnd ? ` – ${fmtDateTime(t.windowEnd)}` : ''} OCO penceresinde başlar`,
-        ton: 'notr',
+        ton: 'notr'
       };
     case 'stopping':
       return { metin: 'JBoss durduruluyor', ton: 'notr' };
@@ -71,23 +74,31 @@ export function sonrakiAdim(t: RtTarget, k: SatirBaglami): { metin: string; ton:
     case 'rolling_back':
       return { metin: 'Geri alma çalışıyor', ton: 'notr' };
     case 'stopped': {
-      if (k.kayitIptal)
+      if (k.kayitIptal) {
         return {
           metin: 'Kayıt iptal edildi · uygulama DURDURULMUŞ kaldı — gerekirse “Geri aktif et”',
-          ton: 'uyari',
+          ton: 'uyari'
         };
-      if (web.some((w) => w.status === 'failed' || w.status === 'skip'))
+      }
+      if (web.some((w) => w.status === 'failed' || w.status === 'skip')) {
         return { metin: 'Sıradaki: web adımını yeniden deneyin', ton: 'aksan' };
-      if (t.deleteNowAt || k.kayitAtladi)
+      }
+      if (t.deleteNowAt || k.kayitAtladi) {
         return { metin: 'Silme sırada — zamanlayıcının ilk turunda', ton: 'uyari' };
+      }
       const kg = kalanGun(k.effectiveDeleteAt, k.bugun);
-      if (kg === null) return { metin: 'Silme tarihi yok', ton: 'notr' };
-      if (kg > 0)
+      if (kg === null) {
+        return { metin: 'Silme tarihi yok', ton: 'notr' };
+      }
+      if (kg > 0) {
         return {
           metin: `Silme ${fmtDate(k.effectiveDeleteAt)} ${k.saat} · ${kg} gün kaldı`,
-          ton: 'notr',
+          ton: 'notr'
         };
-      if (kg === 0) return { metin: `Silme BUGÜN ${k.saat}`, ton: 'uyari' };
+      }
+      if (kg === 0) {
+        return { metin: `Silme BUGÜN ${k.saat}`, ton: 'uyari' };
+      }
       return { metin: `Silme günü geçti — sıradaki ${k.saat} turunda`, ton: 'notr' };
     }
     case 'deleted':
@@ -95,22 +106,23 @@ export function sonrakiAdim(t: RtTarget, k: SatirBaglami): { metin: string; ton:
     case 'active':
       return {
         metin: `Geri aktif · ${fmtDateTime(t.rolledBackAt)} — gerekirse yeniden başlatılabilir`,
-        ton: 'notr',
+        ton: 'notr'
       };
     case 'rollback_failed':
       return {
         metin: 'Sıradaki: nedeni İş çıktısında inceleyin, “Geri aktif et”i yeniden deneyin',
-        ton: 'aksan',
+        ton: 'aksan'
       };
     case 'failed':
-      if (web.some((w) => w.status === 'ok'))
+      if (web.some((w) => w.status === 'ok')) {
         return {
           metin: 'Dikkat: vhost kaldırıldı ama JBoss durmadı — geri açın ya da yeniden başlatın',
-          ton: 'uyari',
+          ton: 'uyari'
         };
+      }
       return {
         metin: 'Sıradaki: nedeni İş çıktısında inceleyin, sonra yeniden başlatın',
-        ton: 'aksan',
+        ton: 'aksan'
       };
     // Atlanan hedef yeniden alinabilir ('Retirement’ı başlat' BASLATILABILIR'da; sunucu da reddetmez).
     case 'skipped':
@@ -118,7 +130,7 @@ export function sonrakiAdim(t: RtTarget, k: SatirBaglami): { metin: string; ton:
         metin: k.kayitKapali
           ? 'Kayıttan çıkarıldı · işlem yapılmaz'
           : 'Kayıttan çıkarıldı — işlem yapılmaz; yeniden almak için “Retirement’ı başlat”',
-        ton: 'notr',
+        ton: 'notr'
       };
     default:
       return { metin: `Durum: ${String(t.status)}`, ton: 'notr' };
@@ -130,7 +142,7 @@ export function sonrakiAdim(t: RtTarget, k: SatirBaglami): { metin: string; ton:
 export function webSonuclari(
   webSonuc: RtWeb2[] | null | undefined,
   host: string,
-  serverName: string,
+  serverName: string
 ): { w: RtWeb2; i: number }[] {
   const h = String(host || '')
     .trim()
@@ -147,8 +159,9 @@ export function webSonuclari(
       String(w.serverName || '')
         .trim()
         .toLowerCase() === s
-    )
+    ) {
       out.push({ w, i });
+    }
   });
   return out;
 }
@@ -157,7 +170,7 @@ const GECIS_ADIMI: Record<string, RtIsAdim> = {
   planning: 'onkontrol',
   stopping: 'stop',
   deleting: 'delete',
-  rolling_back: 'rollback',
+  rolling_back: 'rollback'
 };
 /** Gecis durumunun AWX adimi ("Canlı çıktıyı izle" o adimin isini secer); gecis degilse undefined. */
 export const gecisAdimi = (status: string): RtIsAdim | undefined => GECIS_ADIMI[status];

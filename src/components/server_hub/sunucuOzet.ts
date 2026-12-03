@@ -23,8 +23,12 @@ export interface OzetKarti {
 /** JVM'in web trafiği: biri ACTIVE ise var; hepsi ölçülüp boşsa yok; aksi halde (eşlenmeyen dahil) ölçülemedi. */
 export function jvmTrafik(j: Pick<ShJvm, 'vhosts'>): 'ACTIVE' | 'NO_RECENT_TRAFFIC' | 'OLCULEMEDI' {
   const t = (j.vhosts || []).map((v) => v.trafficState || null);
-  if (t.includes('ACTIVE')) return 'ACTIVE';
-  if (t.length && t.every((x) => x === 'NO_RECENT_TRAFFIC')) return 'NO_RECENT_TRAFFIC';
+  if (t.includes('ACTIVE')) {
+    return 'ACTIVE';
+  }
+  if (t.length && t.every((x) => x === 'NO_RECENT_TRAFFIC')) {
+    return 'NO_RECENT_TRAFFIC';
+  }
   return 'OLCULEMEDI';
 }
 
@@ -40,7 +44,7 @@ export const autostartUyumsuz = (
     source?: string | null;
     yalnizEnvanter?: boolean | null;
     domainKapali?: boolean | null;
-  },
+  }
 ) =>
   !yalnizEnvanterMi(j) &&
   j.runningKnown !== false &&
@@ -74,7 +78,7 @@ export function ozetKartlari(d: ShHostDetail, etiketler: ShRetireEtiketHer[] | n
           ? { deger: `eski (${ear.yasGun ?? '?'} gün)`, ton: 'uyari' }
           : {
               deger: ear.yasGun === 0 ? 'bugün tarandı' : `${ear.yasGun ?? '?'} gün önce`,
-              ton: (ear.yasGun ?? 0) > 7 ? 'uyari' : 'iyi',
+              ton: (ear.yasGun ?? 0) > 7 ? 'uyari' : 'iyi'
             };
   return [
     {
@@ -82,7 +86,7 @@ export function ozetKartlari(d: ShHostDetail, etiketler: ShRetireEtiketHer[] | n
       baslik: 'Bulgular',
       deger: `${kritik} kritik · ${uyari} uyarı`,
       ton: kritik ? 'kotu' : uyari ? 'uyari' : 'iyi',
-      bolum: 'bulgular',
+      bolum: 'bulgular'
     },
     {
       id: 'etiketler',
@@ -94,7 +98,7 @@ export function ozetKartlari(d: ShHostDetail, etiketler: ShRetireEtiketHer[] | n
             ? 'yok'
             : `${seviye === 'KESIN' ? 'kesin' : 'şüpheli'} · ${etiketler!.length}`,
       ton: seviye === 'KESIN' ? 'kotu' : seviye === 'SUPHELI' ? 'uyari' : 'notr',
-      bolum: 'etiketler',
+      bolum: 'etiketler'
     },
     {
       id: 'trafik',
@@ -105,7 +109,7 @@ export function ozetKartlari(d: ShHostDetail, etiketler: ShRetireEtiketHer[] | n
       ton: 'notr',
       bolum: 'uygulamalar',
       title:
-        'JVM başına web katmanı trafiği (hc.jsp / hc.html hariç); eşlenmeyen JVM ölçülemedi sayılır',
+        'JVM başına web katmanı trafiği (hc.jsp / hc.html hariç); eşlenmeyen JVM ölçülemedi sayılır'
     },
     { id: 'envanter', baslik: 'Uygulama Envanteri', ...envanter, bolum: 'uygulamalar' },
     {
@@ -114,8 +118,8 @@ export function ozetKartlari(d: ShHostDetail, etiketler: ShRetireEtiketHer[] | n
       deger: uyumsuz ? `${uyumsuz} JVM` : 'yok',
       ton: uyumsuz ? 'kotu' : 'iyi',
       bolum: 'uygulamalar',
-      title: 'Çalışıyor + auto-start kapalı ya da kapalı + auto-start açık',
-    },
+      title: 'Çalışıyor + auto-start kapalı ya da kapalı + auto-start açık'
+    }
   ];
 }
 
@@ -124,7 +128,7 @@ export function zincirRozetleri(
   d: ShHostDetail,
   j: ShJvm & { runningKnown?: boolean | null },
   earSayisi: number,
-  katman: string,
+  katman: string
 ): { metin: string; ton: OzetTon; title?: string }[] {
   const r: { metin: string; ton: OzetTon; title?: string }[] = [];
   // "Yalnız envanterde": taramada JVM'i yok; çalışma / auto-start rozeti basılmaz (envanter değeri ölçüm değil).
@@ -133,7 +137,7 @@ export function zincirRozetleri(
       metin: YALNIZ_ENVANTER_ETIKETI,
       ton: 'notr',
       title:
-        "Uygulama yalnız MWAppsInventory'de: bu sunucunun taramasında JVM'i bulunamadı — eylem önerilmez",
+        "Uygulama yalnız MWAppsInventory'de: bu sunucunun taramasında JVM'i bulunamadı — eylem önerilmez"
     });
     return r;
   }
@@ -142,18 +146,18 @@ export function zincirRozetleri(
       ? { metin: 'ölçülemedi', ton: 'notr', title: 'Süreç görünmüyor: kapalı sayılmaz' }
       : j.running
         ? { metin: 'çalışıyor', ton: 'iyi' }
-        : { metin: 'kapalı', ton: 'uyari' },
+        : { metin: 'kapalı', ton: 'uyari' }
   );
   r.push({
     metin: `auto-start ${j.autoStart === 'true' ? 'açık' : j.autoStart === 'false' ? 'kapalı' : '?'}`,
-    ton: autostartUyumsuz(j) ? 'kotu' : 'notr',
+    ton: autostartUyumsuz(j) ? 'kotu' : 'notr'
   });
   r.push(
     earSayisi
       ? { metin: `EAR ${earSayisi}`, ton: 'notr' }
       : d.ear?.durum === 'VAR'
         ? { metin: 'EAR yok', ton: 'uyari', title: 'domain.xml / host.xml bu JVM’e EAR bağlamıyor' }
-        : { metin: 'EAR ?', ton: 'notr', title: 'Uygulama Envanteri verisi yok' },
+        : { metin: 'EAR ?', ton: 'notr', title: 'Uygulama Envanteri verisi yok' }
   );
   r.push({
     metin:
@@ -162,7 +166,7 @@ export function zincirRozetleri(
         : katman === 'ayri-web'
           ? 'web: ayrı sunucu'
           : 'web eşlenemedi',
-    ton: 'notr',
+    ton: 'notr'
   });
   const t = jvmTrafik(j);
   r.push(
@@ -170,12 +174,17 @@ export function zincirRozetleri(
       ? { metin: 'trafik var', ton: 'iyi' }
       : t === 'NO_RECENT_TRAFFIC'
         ? { metin: 'trafik yok (7 gün)', ton: 'uyari' }
-        : { metin: 'trafik ölçülemedi', ton: 'notr' },
+        : { metin: 'trafik ölçülemedi', ton: 'notr' }
   );
-  if (j.argFark === 1) r.push({ metin: 'parametre farkı var', ton: 'kotu' });
-  if (j.argFark === 2) r.push({ metin: 'parametre farkı ölçülemedi', ton: 'notr' });
+  if (j.argFark === 1) {
+    r.push({ metin: 'parametre farkı var', ton: 'kotu' });
+  }
+  if (j.argFark === 2) {
+    r.push({ metin: 'parametre farkı ölçülemedi', ton: 'notr' });
+  }
   const dm = deploymentMetni(d, j);
-  if (dm.ton === 'kotu' || dm.ton === 'uyari')
+  if (dm.ton === 'kotu' || dm.ton === 'uyari') {
     r.push({ metin: `deployment: ${dm.metin}`, ton: dm.ton });
+  }
   return r;
 }

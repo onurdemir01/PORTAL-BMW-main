@@ -33,9 +33,11 @@ const ClusterSelectStep: React.FC<{
   }, []);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
 
   const envs = Object.keys(tree).sort((a, b) => a.localeCompare(b));
@@ -45,13 +47,18 @@ const ClusterSelectStep: React.FC<{
   function toggleCluster(c: string) {
     setClusters((prev) => {
       const next = new Set(prev);
-      if (next.has(c)) next.delete(c);
-      else next.add(c);
+      if (next.has(c)) {
+        next.delete(c);
+      } else {
+        next.add(c);
+      }
       return next;
     });
   }
 
-  if (loading) return <LoadingLogo compact />;
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
   if (error) {
     return (
       <div

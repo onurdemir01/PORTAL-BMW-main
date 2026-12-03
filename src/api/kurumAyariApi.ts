@@ -75,6 +75,6 @@ export const kurumAyariApi = {
     fetch(BASE, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(govde),
-    }).then(safeJson),
+      body: JSON.stringify(govde)
+    }).then(safeJson)
 };

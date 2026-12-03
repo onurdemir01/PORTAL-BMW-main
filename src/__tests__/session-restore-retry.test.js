@@ -25,13 +25,13 @@ function loadFn(timers = { setTimeout, clearTimeout }) {
   // Gercek TS modulunu derle: timeout govdesi ve yardimcilari regex ile kaybolmasin.
   const ts = require('typescript');
   const js = ts.transpileModule(fs.readFileSync(SRC, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
   }).outputText;
   const exports = {};
   new Function('exports', 'setTimeout', 'clearTimeout', js)(
     exports,
     timers.setTimeout,
-    timers.clearTimeout,
+    timers.clearTimeout
   );
   return exports.fetchSessionWithRetry;
 }
@@ -48,7 +48,7 @@ test('200 -> oturum doner, TEK istek yeter', async () => {
       calls++;
       return res(200, { ok: true, user: { username: 'x', role: 'User' } });
     },
-    sleep: noSleep,
+    sleep: noSleep
   });
   assert.strictEqual(calls, 1);
   assert.strictEqual(out.user.username, 'x');
@@ -61,7 +61,7 @@ test('401 KESINDIR: yeniden DENENMEZ (gercekten cikmis kullanici bekletilmez)', 
       calls++;
       return res(401, { ok: false });
     },
-    sleep: noSleep,
+    sleep: noSleep
   });
   assert.strictEqual(out, null);
   assert.strictEqual(calls, 1, '401 icin tek istek atilmali');
@@ -75,7 +75,7 @@ test('403/400 gibi diger 4xx de kesin sayilir', async () => {
         calls++;
         return res(st, {});
       },
-      sleep: noSleep,
+      sleep: noSleep
     });
     assert.strictEqual(out, null, String(st));
     assert.strictEqual(calls, 1, String(st));
@@ -88,10 +88,12 @@ test('AG HATASI gecicidir: yeniden denenir ve sunucu gelince oturum KURTARILIR',
   const out = await fetchSessionWithRetry({
     fetchFn: async () => {
       calls++;
-      if (calls <= 3) throw new Error('ECONNREFUSED');
+      if (calls <= 3) {
+        throw new Error('ECONNREFUSED');
+      }
       return res(200, { ok: true, user: { username: 'onur', role: 'Admin' } });
     },
-    sleep: noSleep,
+    sleep: noSleep
   });
   assert.strictEqual(calls, 4);
   assert.strictEqual(out.user.username, 'onur', 'oturum login ekranina dusmeden kurtarilmali');
@@ -106,7 +108,7 @@ test('502/503 de gecicidir (nginx ayakta, backend restart ediyor)', async () => 
         ? res(502, {})
         : res(200, { ok: true, user: { username: 'y', role: 'User' } });
     },
-    sleep: noSleep,
+    sleep: noSleep
   });
   assert.strictEqual(calls, 3);
   assert.strictEqual(out.user.username, 'y');
@@ -124,7 +126,7 @@ test('sunucu hic gelmezse SINIRLI sayida denenir ve pes edilir', async () => {
     delays: [1, 1, 1],
     onGiveUp: () => {
       gaveUp++;
-    },
+    }
   });
   assert.strictEqual(out, null);
   assert.strictEqual(calls, 4, 'ilk deneme + 3 tekrar');
@@ -142,7 +144,7 @@ test('iptal edilirse (unmount) denemeye devam edilmez', async () => {
     },
     sleep: noSleep,
     cancelled: () => cancelled,
-    delays: [1, 1, 1, 1, 1],
+    delays: [1, 1, 1, 1, 1]
   });
   assert.strictEqual(out, null);
   assert.strictEqual(calls, 1, 'iptalden sonra yeni istek atilmamali');
@@ -165,7 +167,7 @@ function clock() {
       const [key, entry] = pending.entries().next().value;
       pending.delete(key);
       entry.fn();
-    },
+    }
   };
 }
 
@@ -188,7 +190,7 @@ for (const phase of ['headers', 'body']) {
         timeoutMs: 10,
         onGiveUp: (attempts) => {
           gaveUp = attempts;
-        },
+        }
       });
       await Promise.resolve();
       assert.strictEqual(timers.pending.size, 1);
@@ -197,7 +199,7 @@ for (const phase of ['headers', 'body']) {
       assert.strictEqual(signal.aborted, true);
       assert.strictEqual(gaveUp, 1);
       assert.strictEqual(timers.pending.size, 0);
-    },
+    }
   );
 }
 
@@ -210,7 +212,7 @@ test('timeout sonrasi yeni signal ile retry oturumu kurtarir', { timeout: 1000 }
       return signals.length === 1 ? new Promise(() => {}) : res(200, { ok: true });
     },
     sleep: noSleep,
-    delays: [0],
+    delays: [0]
   });
   timers.fire();
   assert.strictEqual((await task).ok, true);
@@ -228,8 +230,8 @@ test('basari, kesin HTTP hata ve JSON hatasi timer birakmaz', async () => {
       status: 200,
       json: async () => {
         throw new Error('bad json');
-      },
-    },
+      }
+    }
   ]) {
     const timers = clock();
     await loadFn(timers)({ fetchFn: async () => response, delays: [] });

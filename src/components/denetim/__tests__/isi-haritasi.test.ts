@@ -13,14 +13,16 @@ function blok(bas: string): Record<string, string> {
   const i = CSS.indexOf(bas);
   const b = CSS.slice(i, CSS.indexOf('\n}', i));
   return Object.fromEntries(
-    [...b.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
+    [...b.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])
   );
 }
 const ACIK = blok(':root {');
 const KOYU = { ...ACIK, ...blok(':root[data-theme="dark"] {') };
 const hex = (h: string) => {
   const m = /^#([0-9a-f]{6})$/i.exec(h.trim());
-  if (!m) throw new Error(`hex değil: ${h}`);
+  if (!m) {
+    throw new Error(`hex değil: ${h}`);
+  }
   return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
 };
 const lum = ([r, g, b]: number[]) => {
@@ -42,12 +44,14 @@ describe('ısı haritası kontrastı', () => {
     const zayif: string[] = [];
     for (const [ad, t] of [
       ['açık', ACIK],
-      ['koyu', KOYU],
+      ['koyu', KOYU]
     ] as const) {
       ISI_SEVIYELERI.forEach((p, i) => {
         const metin = i >= KOYU_METIN_SEVIYESI ? t['--isi-metin-koyu'] : t['--text-primary'];
         const o = oran(hex(metin), karisim(t, p));
-        if (o < 4.5) zayif.push(`${ad} %${p}: ${o.toFixed(2)}`);
+        if (o < 4.5) {
+          zayif.push(`${ad} %${p}: ${o.toFixed(2)}`);
+        }
       });
     }
     expect(zayif).toEqual([]);
@@ -67,7 +71,7 @@ describe('ısı haritası kontrastı', () => {
     expect(isiStili(10, 10).color).toBe('var(--isi-metin-koyu)');
     expect(isiStili(1, 100).color).toBe('var(--text-primary)');
     expect(isiStili(1, 100).backgroundColor).toBe(
-      'color-mix(in srgb, var(--accent) 12%, transparent)',
+      'color-mix(in srgb, var(--accent) 12%, transparent)'
     );
   });
 });

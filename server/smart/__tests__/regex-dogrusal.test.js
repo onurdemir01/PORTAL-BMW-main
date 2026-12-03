@@ -16,7 +16,7 @@ const META = H.kaynak('server/smart/metadata.cjs');
 test('SM1 sondaki dizi kirpma: cikti ayni, kotu girdide hizli', () => {
   const noktalar = [
     [CONFIG, "baseUrl: (process.env.SMART_API_URL || '').replace(", /\/+$/, ['/']],
-    [META, 'b.slice(indent).replace(', /[ \t]+$/, [' ', '\t']],
+    [META, 'b.slice(indent).replace(', /[ \t]+$/, [' ', '\t']]
   ];
   for (const [metin, capa, eski, x] of noktalar) {
     const yeni = H.literalAl(metin, capa);
@@ -25,7 +25,7 @@ test('SM1 sondaki dizi kirpma: cikti ayni, kotu girdide hizli', () => {
       yeni,
       kip: 'replace',
       tokenlar: [...x, ...x, ...x, 'a', 'https://smart', ':', '\n', '\r', '\u00a0', 'ş'],
-      enAzEslesen: 500,
+      enAzEslesen: 500
     });
     H.hizli(yeni, `${x.join('').repeat(25000)}a`, { kip: 'replace' });
   }
@@ -39,7 +39,7 @@ test('SM2 metadata satir sonu oncesi bosluk silme (g): cikti ayni, kotu girdide 
     kip: 'replace',
     yerine: '\n',
     tokenlar: [' ', ' ', '\t', '\n', '\n', 'a', 'NS: x', '\r', '\u00a0', 'ş'],
-    enAzEslesen: 1000,
+    enAzEslesen: 1000
   });
   H.hizli(yeni, `${' '.repeat(50000)}a`, { kip: 'replace', yerine: '\n' });
   H.hizli(yeni, `${' \t'.repeat(25000)}a\n`, { kip: 'replace', yerine: '\n' });

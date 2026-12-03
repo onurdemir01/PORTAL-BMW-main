@@ -11,8 +11,11 @@ const ROOT = path.join(__dirname, '..');
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
-    else if (/\.tsx?$/.test(e.name)) out.push(p);
+    if (e.isDirectory()) {
+      walk(p, out);
+    } else if (/\.tsx?$/.test(e.name)) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -30,7 +33,7 @@ const stripComments = (s) =>
 test('ON1 kaynakta tarayici confirm() kalmadi', () => {
   const bad = SRC_FILES.filter((f) => !f.split(path.sep).includes('__tests__'))
     .filter((f) =>
-      /(^|[^\w.])(window\.)?confirm\(/m.test(stripComments(fs.readFileSync(f, 'utf8'))),
+      /(^|[^\w.])(window\.)?confirm\(/m.test(stripComments(fs.readFileSync(f, 'utf8')))
     )
     .map((f) => path.relative(ROOT, f));
   assert.deepEqual(bad, []);
@@ -63,7 +66,7 @@ test('YD1 HelpModal acan sayfa yardim dugmesini YardimDugmesi`nden alir', () => 
     .map(([f, s]) => [f.split(path.sep).join('/'), s])
     .filter(
       ([f, s]) =>
-        /<HelpModal\b/.test(s) && !YARDIM_KAPSAM_DISI.test(f) && !/common\/HelpModal\.tsx$/.test(f),
+        /<HelpModal\b/.test(s) && !YARDIM_KAPSAM_DISI.test(f) && !/common\/HelpModal\.tsx$/.test(f)
     );
   assert.ok(sayfalar.length >= 6, `HelpModal kullanan sayfa az: ${sayfalar.length}`);
   for (const [f, s] of sayfalar) {
@@ -71,7 +74,7 @@ test('YD1 HelpModal acan sayfa yardim dugmesini YardimDugmesi`nden alir', () => 
     assert.doesNotMatch(
       s,
       esnek(/\bYardım\s*<\/button>|Bu sayfa nasıl kullanılır\?/),
-      `${f}: eski yardim tetikleyicisi duruyor`,
+      `${f}: eski yardim tetikleyicisi duruyor`
     );
   }
 });
@@ -88,8 +91,11 @@ test('IN1 .pf-input @layer components icinde; katmansiz tanim yok', () => {
   let derin = 0;
   let j = css.indexOf('{', i);
   for (; j < css.length; j++) {
-    if (css[j] === '{') derin++;
-    else if (css[j] === '}' && --derin === 0) break;
+    if (css[j] === '{') {
+      derin++;
+    } else if (css[j] === '}' && --derin === 0) {
+      break;
+    }
   }
   const ic = css.slice(i, j);
   const dis = css.slice(0, i) + css.slice(j);
@@ -98,7 +104,7 @@ test('IN1 .pf-input @layer components icinde; katmansiz tanim yok', () => {
   assert.doesNotMatch(
     dis,
     /\.(pf-input|input-modern)\b[^{]*\{/,
-    'katman disinda .pf-input kurali var',
+    'katman disinda .pf-input kurali var'
   );
   assert.match(ic, /border-radius: var\(--radius-md\)/, 'PF6 kosesi yok');
 });

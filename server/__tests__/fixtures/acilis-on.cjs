@@ -44,7 +44,9 @@ if (sahte.setupTablesBoz) {
 }
 if ('envOverrides' in sahte) {
   require(path.join(SERVER, 'db', 'env-overrides.cjs')).loadEnvOverrides = async () => {
-    if (sahte.envOverrides === 'boz') throw new Error('sahte override hatasi');
+    if (sahte.envOverrides === 'boz') {
+      throw new Error('sahte override hatasi');
+    }
     Object.assign(process.env, sahte.envOverrides);
   };
 }

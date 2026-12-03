@@ -51,23 +51,27 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (girdi: RequestInfo | URL) => {
       const u = typeof girdi === 'string' ? girdi : girdi instanceof URL ? girdi.href : girdi.url;
-      for (const [parca, y] of kurallar) if (u.includes(parca)) return y();
+      for (const [parca, y] of kurallar) {
+        if (u.includes(parca)) {
+          return y();
+        }
+      }
       return json(200, { ok: true })();
-    }),
+    })
   );
 });
 afterEach(() => vi.unstubAllGlobals());
 
 const cagriSayisi = (parca: string) =>
   (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.filter((c) =>
-    String(c[0]).includes(parca),
+    String(c[0]).includes(parca)
   ).length;
 
 describe('LoadError bileseni', () => {
   it('HY1 ne okunamadigini, sebebini soyler; "Tekrar dene" cagirir; deneme surerken kapali', () => {
     const tekrar = vi.fn();
     const { rerender } = render(
-      <LoadError title="Roller okunamadı" message="DB yok" onRetry={tekrar} testId="h" />,
+      <LoadError title="Roller okunamadı" message="DB yok" onRetry={tekrar} testId="h" />
     );
     const kutu = screen.getByTestId('h');
     expect(kutu.getAttribute('role')).toBe('alert');
@@ -77,7 +81,7 @@ describe('LoadError bileseni', () => {
     expect(tekrar).toHaveBeenCalledTimes(1);
     rerender(<LoadError title="x" onRetry={tekrar} retrying />);
     expect(
-      (screen.getByRole('button', { name: 'Tekrar dene' }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: 'Tekrar dene' }) as HTMLButtonElement).disabled
     ).toBe(true);
     rerender(<LoadError title="x" />);
     expect(screen.queryByRole('button', { name: 'Tekrar dene' })).toBeNull();
@@ -104,7 +108,7 @@ const SENARYOLAR: Senaryo[] = [
     kutu: 'roller-yukleme-hatasi',
     yokMetni: /Henüz manuel rol ataması yok/,
     bosYanit: { ok: true, roles: {} },
-    bosMetni: /Henüz manuel rol ataması yok/,
+    bosMetni: /Henüz manuel rol ataması yok/
   },
   {
     ad: 'Admin > Playbook Kayıtları',
@@ -113,7 +117,7 @@ const SENARYOLAR: Senaryo[] = [
     kutu: 'playbook-yukleme-hatasi',
     yokMetni: /Henüz playbook kaydı yok/,
     bosYanit: { ok: true, playbooks: [] },
-    bosMetni: /Henüz playbook kaydı yok/,
+    bosMetni: /Henüz playbook kaydı yok/
   },
   {
     ad: 'Admin > Sayfa Erişimi',
@@ -126,7 +130,7 @@ const SENARYOLAR: Senaryo[] = [
     kutu: 'gorunurluk-yukleme-hatasi',
     yokMetni: /Kaydet/,
     bosYanit: { ok: true, elements: [], rules: [] },
-    bosMetni: /Kaydet/,
+    bosMetni: /Kaydet/
   },
   {
     ad: 'Admin > Envanter Görünürlüğü',
@@ -135,7 +139,7 @@ const SENARYOLAR: Senaryo[] = [
     kutu: 'envanter-gorunurluk-hatasi',
     yokMetni: /Tüm tabloları göster/,
     bosYanit: { ok: true, tables: [], allTablesVisible: { User: false, Admin: true } },
-    bosMetni: /Tüm tabloları göster/,
+    bosMetni: /Tüm tabloları göster/
   },
   {
     ad: 'Admin > Envanter Görünürlüğü > Geçmiş Kapsamı',
@@ -144,7 +148,7 @@ const SENARYOLAR: Senaryo[] = [
     kutu: 'gecmis-kapsami-hatasi',
     yokMetni: /Kapsamda tablo yok/,
     bosYanit: { ok: true, configured: [], candidates: [] },
-    bosMetni: /Kapsamda tablo yok/,
+    bosMetni: /Kapsamda tablo yok/
   },
   {
     ad: 'Admin > Logo',
@@ -153,7 +157,7 @@ const SENARYOLAR: Senaryo[] = [
     kutu: 'logo-yukleme-hatasi',
     yokMetni: /Henüz yüklenmedi/,
     bosYanit: { ok: true, favicon: null, logo: null, limits: null },
-    bosMetni: /Henüz yüklenmedi/,
+    bosMetni: /Henüz yüklenmedi/
   },
   {
     ad: 'Ansible sayfası',
@@ -162,7 +166,7 @@ const SENARYOLAR: Senaryo[] = [
     kutu: 'ansible-sunucu-hatasi',
     yokMetni: /\.env dosyasına/,
     bosYanit: { ok: true, servers: [] },
-    bosMetni: /Yapılandırılmış AWX sunucusu bulunamadı/,
+    bosMetni: /Yapılandırılmış AWX sunucusu bulunamadı/
   },
   {
     ad: 'ScaleX kapsam adımı',
@@ -171,8 +175,8 @@ const SENARYOLAR: Senaryo[] = [
     kutu: 'scalex-cluster-hatasi',
     yokMetni: /cluster seçildi/,
     bosYanit: { ok: true, tree: { PROD: { ARK: ['c1'] } } },
-    bosMetni: /PROD/,
-  },
+    bosMetni: /PROD/
+  }
 ];
 
 describe('Liste okunamadiginda ekran "yok" demez', () => {
@@ -211,9 +215,9 @@ describe('Liste okunamadiginda ekran "yok" demez', () => {
         '/api/admin/system-config',
         json(200, {
           ok: true,
-          values: [{ key: 'PORT', value: '3000', defined: true, masked: false }],
-        }),
-      ],
+          values: [{ key: 'PORT', value: '3000', defined: true, masked: false }]
+        })
+      ]
     ]);
     fireEvent.click(kutu.querySelector('button') as HTMLButtonElement);
     expect(await screen.findByText('3000')).toBeTruthy();
@@ -230,7 +234,7 @@ describe('Uygulama verisi (AppContext)', () => {
         {JSON.stringify({
           selfSrvCount,
           selfSrvLoading,
-          nobetci: nobetci && [nobetci.ok, nobetci.message],
+          nobetci: nobetci && [nobetci.ok, nobetci.message]
         })}
       </p>
     );
@@ -242,7 +246,7 @@ describe('Uygulama verisi (AppContext)', () => {
     render(
       <AppDataProvider>
         <Sonda />
-      </AppDataProvider>,
+      </AppDataProvider>
     );
     await waitFor(() => expect(oku().selfSrvLoading).toBe(false));
     expect(oku().selfSrvCount).toBeNull();
@@ -253,7 +257,7 @@ describe('Uygulama verisi (AppContext)', () => {
     render(
       <AppDataProvider>
         <Sonda />
-      </AppDataProvider>,
+      </AppDataProvider>
     );
     await waitFor(() => expect(oku().selfSrvLoading).toBe(false));
     expect(oku().selfSrvCount).toBe(0);
@@ -265,13 +269,13 @@ describe('Uygulama verisi (AppContext)', () => {
         '/api/nobetci/today',
         () => {
           throw new TypeError('Failed to fetch');
-        },
-      ],
+        }
+      ]
     ]);
     render(
       <AppDataProvider>
         <Sonda />
-      </AppDataProvider>,
+      </AppDataProvider>
     );
     await waitFor(() => expect(oku().nobetci).not.toBeNull());
     expect(oku().nobetci[0]).toBe(false);
@@ -283,7 +287,7 @@ describe('Dashboard', () => {
   const oturum = {
     user: { username: 'u', role: 'Admin', displayName: 'Deneme' },
     canViewPage: () => true,
-    visibilityReady: true,
+    visibilityReady: true
   } as never;
   const ac = () =>
     render(
@@ -291,14 +295,14 @@ describe('Dashboard', () => {
         <AppDataProvider>
           <DashboardPage />
         </AppDataProvider>
-      </AuthContext.Provider>,
+      </AuthContext.Provider>
     );
 
   it('HY8 kuyruk ve katalog okunamazsa "is yok" / "servis yok" DENMEZ', async () => {
     fetchKur([
       ['/api/ansible/awx/recent-jobs', HATA('AWX kuyruğu okunamadı.')],
       ['/api/ansible/ss/items', HATA('x')],
-      ['/api/nobetci/today', json(200, { ok: true, name: 'Ayşe Yılmaz' })],
+      ['/api/nobetci/today', json(200, { ok: true, name: 'Ayşe Yılmaz' })]
     ]);
     ac();
     expect(await screen.findByText(/Liste alınamadı: AWX kuyruğu okunamadı\./)).toBeTruthy();
@@ -311,7 +315,7 @@ describe('Dashboard', () => {
     fetchKur([
       ['/api/ansible/awx/recent-jobs', json(200, { ok: true, servers: [] })],
       ['/api/ansible/ss/items', json(200, { ok: true, items: [] })],
-      ['/api/nobetci/today', json(200, { ok: true, name: 'Ayşe Yılmaz' })],
+      ['/api/nobetci/today', json(200, { ok: true, name: 'Ayşe Yılmaz' })]
     ]);
     ac();
     expect(await screen.findByText('Kuyrukta iş yok.')).toBeTruthy();

@@ -25,18 +25,18 @@ test('VC1: anahtar bazli karsilastirma - sira degisikligi fark degildir', () => 
     path: '/vhosting/wyden/1.8.2/cldev1/ornek_values.yaml',
     lines: satirlar(
       ['global:', '  env: dev', '  replicas: 2', 'image:', '  tag: 1.8.2'].join(
-        String.fromCharCode(10),
-      ),
-    ),
+        String.fromCharCode(10)
+      )
+    )
   };
   // AYNI icerik, BASKA sira. Satir bazli bir diff burada "her sey farkli" derdi.
   const b = {
     path: '/vhosting/wyden/1.8.2/cldev2/ornek_values.yaml',
     lines: satirlar(
       ['image:', '  tag: 1.8.2', 'global:', '  replicas: 2', '  env: dev'].join(
-        String.fromCharCode(10),
-      ),
-    ),
+        String.fromCharCode(10)
+      )
+    )
   };
 
   const h = anahtarla(a.lines);
@@ -49,7 +49,7 @@ test('VC1: anahtar bazli karsilastirma - sira degisikligi fark degildir', () => 
   assert.deepEqual(r.satirlar, [], 'sira degisikligi FARK olarak raporlandi');
   assert.deepEqual(
     r.okunan.map((f) => f.cluster),
-    ['cldev1', 'cldev2'],
+    ['cldev1', 'cldev2']
   );
 
   // Gercek bir fark YAKALANMALI.
@@ -64,8 +64,8 @@ test('VC1: anahtar bazli karsilastirma - sira degisikligi fark degildir', () => 
         String.fromCharCode(10) +
         'image:' +
         String.fromCharCode(10) +
-        '  tag: 1.8.2',
-    ),
+        '  tag: 1.8.2'
+    )
   };
   const r2 = karsilastir([a, c], null);
   assert.equal(r2.farkliSayi, 1, 'gercek fark yakalanmadi');
@@ -98,7 +98,7 @@ test('VC2: eksik anahtar fark sayilir, okunamayan dosya karsilastirmaya girmez',
   assert.equal(
     karsilastir([a, bozuk], null).karsilastirilabilir,
     false,
-    'tek dosyayla karsilastirilabilir denildi',
+    'tek dosyayla karsilastirilabilir denildi'
   );
   assert.equal(karsilastir([], null).karsilastirilabilir, false);
 
@@ -110,11 +110,11 @@ test('VC3: MASKE TUZAGI - iki farkli parola maskelenince "ayni" gorunmemeli', ()
   const LF = String.fromCharCode(10);
   const a = {
     path: '/vhosting/wyden/1.8.2/cldev1/v.yaml',
-    lines: satirlar('db:' + LF + '  password: birinci' + LF + '  host: h1'),
+    lines: satirlar('db:' + LF + '  password: birinci' + LF + '  host: h1')
   };
   const b = {
     path: '/vhosting/wyden/1.8.2/cldev2/v.yaml',
-    lines: satirlar('db:' + LF + '  password: IKINCI' + LF + '  host: h1'),
+    lines: satirlar('db:' + LF + '  password: IKINCI' + LF + '  host: h1')
   };
 
   const r = karsilastir([a, b], SIR);
@@ -129,7 +129,7 @@ test('VC3: MASKE TUZAGI - iki farkli parola maskelenince "ayni" gorunmemeli', ()
   // AYNI parola: fark YOK (maske yanlis alarm uretmemeli).
   const c = {
     path: '/vhosting/wyden/1.8.2/cldev2/v.yaml',
-    lines: satirlar('db:' + LF + '  password: birinci' + LF + '  host: h1'),
+    lines: satirlar('db:' + LF + '  password: birinci' + LF + '  host: h1')
   };
   assert.equal(karsilastir([a, c], SIR).farkliSayi, 0, 'ayni parola fark olarak raporlandi');
 
@@ -158,22 +158,22 @@ test('VC4: sunucu sozlesmesi - yol kapilari, salt okunurluk, maskeleme sirasi', 
   assert.throws(
     () => tmz({ valuesPaths: new Array(9).fill(P) }),
     /en fazla 8/,
-    'dosya sayisi sinirlanmamis',
+    'dosya sayisi sinirlanmamis'
   );
   assert.throws(
     () => tmz({ valuesPaths: ['/etc/passwd'] }),
     /vhosting/,
-    '/vhosting disindaki yol gecti',
+    '/vhosting disindaki yol gecti'
   );
   assert.throws(
     () => tmz({ valuesPaths: ['/vhosting/../etc/passwd'] }),
     /\.\./,
-    "'..' iceren yol gecti",
+    "'..' iceren yol gecti"
   );
   assert.throws(
     () => tmz({ valuesPaths: [P + String.fromCharCode(10) + '/etc/passwd'] }),
     /Geçersiz karakter/,
-    'satir sonu listeyi ikiye bolebiliyor',
+    'satir sonu listeyi ikiye bolebiliyor'
   );
   // Ayni yol iki kez: bastion'da iki kez okunmasin.
   assert.deepEqual(tmz({ valuesPaths: [P, P] }).valuesPaths, [P], 'tekrarli yol ayiklanmadi');
@@ -201,7 +201,7 @@ test('VC4: sunucu sozlesmesi - yol kapilari, salt okunurluk, maskeleme sirasi', 
   assert.ok(iKarsilastir > 0, 'sunucu karsilastirmayi hic cagirmiyor');
   assert.ok(
     iKarsilastir < iMaske,
-    'karsilastirma maskelemeden SONRA yapiliyor - farkli parolalar "ayni" gorunur',
+    'karsilastirma maskelemeden SONRA yapiliyor - farkli parolalar "ayni" gorunur'
   );
 });
 
@@ -217,7 +217,7 @@ test('VC5: uygula() VAR OLAN anahtari gunceller, yolu dogru ayirt eder', () => {
     '  enabled: true',
     'db:',
     '  enabled: false',
-    '  host: h1',
+    '  host: h1'
   ];
   const r = uygula(dosya, [{ anahtar: 'db.enabled', deger: 'true' }]);
   assert.equal(r.maskeli, false);
@@ -229,7 +229,7 @@ test('VC5: uygula() VAR OLAN anahtari gunceller, yolu dogru ayirt eder', () => {
   assert.deepEqual(
     [r.lines[0], r.lines[1], r.lines[3], r.lines[5]],
     ['global:', '  env: dev', 'db:', '  host: h1'],
-    'ilgisiz satirlar bozuldu',
+    'ilgisiz satirlar bozuldu'
   );
   // Girinti korunmali: bozulan girinti YAML'i sessizce baska bir sey yapar.
   assert.ok(r.lines[4].startsWith('  '), 'girinti kayboldu');
@@ -270,17 +270,17 @@ test('VC7: helm islemleri - yazan/okuyan ayrimi ve kapilar', () => {
     assert.throws(
       () => normalizeOps({ action, valuesPath: P }),
       /release/i,
-      `${action}: release kapisi yok`,
+      `${action}: release kapisi yok`
     );
     assert.throws(
       () => normalizeOps({ action, release: 'r', valuesPath: '/etc/passwd' }),
       /vhosting/,
-      `${action}: /vhosting kapisi yok`,
+      `${action}: /vhosting kapisi yok`
     );
     assert.throws(
       () => normalizeOps({ action, release: 'r', valuesPath: '/vhosting/../etc/x' }),
       /\.\./,
-      `${action}: '..' kapisi yok`,
+      `${action}: '..' kapisi yok`
     );
 
     // CHART VE SURUM ISTEMCIDEN ALINMAZ: aksi halde "yalniz values degisecek" diyen bir
@@ -290,7 +290,7 @@ test('VC7: helm islemleri - yazan/okuyan ayrimi ve kapilar', () => {
       release: 'wydenapp',
       valuesPath: P,
       chartRef: 'kotu/chart',
-      expectVersion: '9.9.9',
+      expectVersion: '9.9.9'
     });
     assert.equal(kotu.chartRef, '', `${action}: istemcinin chart'i gecti`);
     assert.equal(kotu.expectVersion, '', `${action}: istemcinin surumu gecti`);
@@ -319,7 +319,7 @@ test('VC8: sunucu sozlesmesi - chart/surum sunucuda cozulur, olculemezse UYGULAN
   assert.ok(uc.length > 0, 'values-apply ucu yok');
   assert.ok(
     !uc.slice(0, uc.indexOf('});')).includes('launchJobOnServer'),
-    'esitleme onizlemesi AWX isi baslatiyor - yazma ikinci bir yol acmis',
+    'esitleme onizlemesi AWX isi baslatiyor - yazma ikinci bir yol acmis'
   );
 });
 
@@ -385,15 +385,15 @@ test('CM3: "kaydedildi" ile "yururluge girdi" AYRI - betik ve ekran ayni seyi so
       'src',
       'components',
       'crypto_hub',
-      'ConfigMapsPanel.tsx',
+      'ConfigMapsPanel.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   const duz = panel.replace(/\s+/g, ' ');
   assert.match(
     duz,
     /pod’lara yansımadı|pod'lara yansımadı/i,
-    'ekran "pod-lara yansimadi" uyarisini vermiyor',
+    'ekran "pod-lara yansimadi" uyarisini vermiyor'
   );
   assert.match(duz, /rollout/i, 'ekran rollout gerektigini soylemiyor');
   // Rollout dugmesi ayni panelden kosmali: uyariyi okuyup baska ekrana gitmek zorunda
@@ -414,13 +414,13 @@ test('CM4: sunucu sozlesmesi - yalniz data, merge patch, eslesme sunucuda', () =
   // YALNIZ `data`: tum nesneyi apply etmek helm sahipligini bozabilirdi.
   assert.ok(
     kod.includes('JSON.stringify({ data: params.cmData })'),
-    'patch govdesi yalnizca data alanini tasimiyor',
+    'patch govdesi yalnizca data alanini tasimiyor'
   );
   assert.ok(kod.includes('crypto_hub_cm_patch_b64'), 'patch base64 ile tasinmiyor');
   // ESLESME SUNUCUDA: istemci shared/ altindan import edemiyor; iki kopya eskirdi.
   assert.ok(
     kod.includes('rolloutHedefleri(tenant && tenant.app, c.name)') ||
       kod.includes('rolloutHedefleri(tenant?.app, c.name)'),
-    'rollout eslesmesi sunucuda cozulmuyor',
+    'rollout eslesmesi sunucuda cozulmuyor'
   );
 });

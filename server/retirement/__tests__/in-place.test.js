@@ -33,7 +33,7 @@ const r7 = {
   domain: 'x',
   jboss_version: '7.4.8',
   app_path: '/vhosting/ORPOSWEBAPI.ear',
-  status: 'running',
+  status: 'running'
 };
 const r8 = {
   app: 'ORPOSWEBAPI',
@@ -42,30 +42,30 @@ const r8 = {
   domain: 'x',
   jboss_version: '8.0.0',
   app_path: '/vhosting8/ORPOSWEBAPI.ear',
-  status: 'running',
+  status: 'running'
 };
 
 test('IN1 in-place: iki kurulum IKI hedef, satir sirasindan bagimsiz; ikisi de in-place isaretli', () => {
   for (const sira of [
     [r7, r8],
-    [r8, r7],
+    [r8, r7]
   ]) {
     const t = buildTargets('ORPOSWEBAPI', sira, [], [], [], []).targets;
     assert.deepEqual(
       t.map((x) => [x.host, x.gen, x.appPath]),
       [
         ['ORJEXP05', 7, '/vhosting/ORPOSWEBAPI.ear'],
-        ['ORJEXP05', 8, '/vhosting8/ORPOSWEBAPI.ear'],
+        ['ORJEXP05', 8, '/vhosting8/ORPOSWEBAPI.ear']
       ],
-      'in-place sunucuda bir kurulum DUSTU ya da sira degisince farkli hedef cikti',
+      'in-place sunucuda bir kurulum DUSTU ya da sira degisince farkli hedef cikti'
     );
     assert.ok(
       t.every((x) => x.inPlace === true),
-      'in-place isareti yok',
+      'in-place isareti yok'
     );
     assert.deepEqual(
       t.map((x) => x.digerSurumler),
-      [[8], [7]],
+      [[8], [7]]
     );
   }
   const tek = buildTargets('ORPOSWEBAPI', [r7], [], [], [], []).targets;
@@ -78,7 +78,7 @@ test("IN2 kurulum kolu = paket dizini (betiklerin GEN'i); urun surumu yalniz yol
   assert.equal(
     kolOf('/vhosting/A.ear', '8.0.1'),
     7,
-    'ORJBOP18: /usr/jboss altindaki JBoss 8 urunu 7 kolunda',
+    'ORJBOP18: /usr/jboss altindaki JBoss 8 urunu 7 kolunda'
   );
   assert.equal(kolOf('NF', '7.4.8'), 7);
   assert.equal(kolOf('', '8.1'), 8);
@@ -86,9 +86,12 @@ test("IN2 kurulum kolu = paket dizini (betiklerin GEN'i); urun surumu yalniz yol
 });
 
 test('IN3 genOf urun majoru: EAP 7.4.8 / 7.3.8 / 7.0.8 JBoss 8 DEGIL', () => {
-  for (const v of ['7.4.8', '7.3.8', '7.0.8', 'EAP 7.4.0', '7.4.12', 'jboss7'])
+  for (const v of ['7.4.8', '7.3.8', '7.0.8', 'EAP 7.4.0', '7.4.12', 'jboss7']) {
     assert.equal(genOf(v), 7, v);
-  for (const v of ['8.0.1', '8.1', 'EAP 8.0', 'jboss8']) assert.equal(genOf(v), 8, v);
+  }
+  for (const v of ['8.0.1', '8.1', 'EAP 8.0', 'jboss8']) {
+    assert.equal(genOf(v), 8, v);
+  }
   assert.equal(genOf(''), null);
   assert.equal(genOf('6.4'), null);
 });
@@ -110,8 +113,8 @@ test('IN5 in-place hedefte yalniz AD ile eslesen vhost otomatik kapatilmaz (elle
       server_name: 'orposwebapi.sirket.invalid',
       conf_file: '/ihs/ORPOSWEBAPI.conf',
       product: 'IHS',
-      env: 'PROD',
-    },
+      env: 'PROD'
+    }
   ];
   const ips = [{ host: 'OPJBAP05', ip: '10.0.0.5' }];
   const jvm = [
@@ -123,7 +126,7 @@ test('IN5 in-place hedefte yalniz AD ile eslesen vhost otomatik kapatilmaz (elle
       auto_start: 'true',
       scan_date: '2026-10-21',
       ports: '',
-      cfg_ports: '8009',
+      cfg_ports: '8009'
     },
     {
       host: 'OPJBAP05',
@@ -133,8 +136,8 @@ test('IN5 in-place hedefte yalniz AD ile eslesen vhost otomatik kapatilmaz (elle
       auto_start: 'true',
       scan_date: '2026-10-21',
       ports: '',
-      cfg_ports: '8108',
-    },
+      cfg_ports: '8108'
+    }
   ];
   const vh = [
     {
@@ -144,7 +147,7 @@ test('IN5 in-place hedefte yalniz AD ile eslesen vhost otomatik kapatilmaz (elle
       listen: '*:443',
       conf_file: '/ihs/pos7.conf',
       product: 'IHS',
-      proxy_targets: '10.0.0.5:8009',
+      proxy_targets: '10.0.0.5:8009'
     },
     {
       host: 'OPJBWP05',
@@ -153,8 +156,8 @@ test('IN5 in-place hedefte yalniz AD ile eslesen vhost otomatik kapatilmaz (elle
       listen: '*:443',
       conf_file: '/rha/ORPOSWEBAPI.conf',
       product: 'RHA',
-      proxy_targets: '~DYNAMIC,orposwebapi',
-    },
+      proxy_targets: '~DYNAMIC,orposwebapi'
+    }
   ];
   const a7 = { ...r7, host: 'OPJBAP05', domain: 'sirket.invalid' };
   const a8 = { ...r8, host: 'OPJBAP05', domain: 'sirket.invalid' };
@@ -173,34 +176,34 @@ test('IN5 in-place hedefte yalniz AD ile eslesen vhost otomatik kapatilmaz (elle
       .sort();
   assert.ok(
     !otomatik(yedi).includes('pos8.sirket.invalid'),
-    'JBoss 7 retire JBoss 8 (mod_cluster) vhostunu otomatik kapatacak',
+    'JBoss 7 retire JBoss 8 (mod_cluster) vhostunu otomatik kapatacak'
   );
   assert.ok(
     otomatik(yedi).includes('pos7.sirket.invalid'),
-    'JBoss 7 AJP vhostu (kendi JVM portu) otomatik kalmali',
+    'JBoss 7 AJP vhostu (kendi JVM portu) otomatik kalmali'
   );
   assert.ok(
     otomatik(sekiz).includes('pos8.sirket.invalid'),
-    'JBoss 8 mod_cluster vhostu otomatik kalmali',
+    'JBoss 8 mod_cluster vhostu otomatik kalmali'
   );
   assert.ok(
     !otomatik(sekiz).includes('pos7.sirket.invalid'),
-    'JBoss 8 retire JBoss 7 AJP vhostunu otomatik kapatacak',
+    'JBoss 8 retire JBoss 7 AJP vhostunu otomatik kapatacak'
   );
   assert.ok(
     elle(yedi).includes('orposwebapi.sirket.invalid'),
-    'JBoss 7: yalniz adla eslesen vhost elle isaretlenmedi',
+    'JBoss 7: yalniz adla eslesen vhost elle isaretlenmedi'
   );
   assert.match(yedi.web.find((w) => w.elle).elle, /in-place: .*elle kontrol edilmeli/);
   assert.ok(
     !sekiz.web.some((w) => w.serverName === 'orposwebapi.sirket.invalid'),
-    'JBoss 8 hedefi IHS vhostunu listeliyor (IN10)',
+    'JBoss 8 hedefi IHS vhostunu listeliyor (IN10)'
   );
   // in-place DEGILSE ad eslesmesi eskisi gibi otomatik
   const tek = buildTargets('ORPOSWEBAPI', [a7], certs, jvm, vh, ips).targets[0];
   assert.ok(
     tek.web.every((w) => !w.elle),
-    'tek kurulumlu hedefte vhost elle isaretlendi (davranis degismemeli)',
+    'tek kurulumlu hedefte vhost elle isaretlendi (davranis degismemeli)'
   );
 });
 
@@ -209,13 +212,13 @@ test('IN6 elle isaretli vhost web adiminda manual donar, on kontrol plani baslat
   assert.match(
     wd,
     /status: w\.elle \? 'manual' : 'pending'/,
-    'elle girdi pending donuyor - web adimi otomatik kapatir',
+    'elle girdi pending donuyor - web adimi otomatik kapatir'
   );
   const vp = dilim('async function vhostPlanBaslat(', '\n}\n');
   const i = vp.indexOf('if (w.elle)');
   assert.ok(
     i > 0 && i < vp.indexOf('await launch('),
-    'elle vhost icin on kontrolde kapatma plani isi baslatiliyor',
+    'elle vhost icin on kontrolde kapatma plani isi baslatiliyor'
   );
 });
 
@@ -224,24 +227,24 @@ test('IN7 kayit acarken secim KURULUMU da icerir; in-place hedefte kurulumsuz se
   assert.match(
     ep,
     /kolAnahtar\(t\.host, t\.appName, t\.gen\)/,
-    'secim host|app ile eslesiyor - in-place iki kurulumdan biri ya da ikisi birden alinir',
+    'secim host|app ile eslesiyor - in-place iki kurulumdan biri ya da ikisi birden alinir'
   );
   assert.match(
     ep,
     esnek(
-      /if \(belirsiz\.length\)\s*return res\.status\(400\)\.json\(\{ ok: false, message: [\s\S]{0,200}hangi kurulumun retire edileceğini seçin/,
+      /if \(belirsiz\.length\)\s*return res\.status\(400\)\.json\(\{ ok: false, message: [\s\S]{0,200}hangi kurulumun retire edileceğini seçin/
     ),
-    'in-place hedefte kurulum belirtilmeden kayit acilabiliyor',
+    'in-place hedefte kurulum belirtilmeden kayit acilabiliyor'
   );
   assert.ok(
     ep.indexOf('if (belirsiz.length)') < ep.indexOf('INSERT INTO retirement_records'),
-    'belirsiz secim kontrolu kayit yazildiktan sonra',
+    'belirsiz secim kontrolu kayit yazildiktan sonra'
   );
   const wk = dilim("router.post('/:id/web-kesif'", "router.post('/:id");
   assert.match(
     wk,
     /\(x\.gen \?\? null\) === \(t\.gen == null \? null : Number\(t\.gen\)\)/,
-    'web kesfi diger kurulumun web listesini bu hedefe ekleyebilir',
+    'web kesfi diger kurulumun web listesini bu hedefe ekleyebilir'
   );
 });
 
@@ -250,7 +253,7 @@ test('IN8 GERI AL betige app_path gonderir (in-place dogrulamasi)', () => {
   assert.match(
     ep,
     /app_path: t\.appPath \|\| ''/,
-    "GERI AL app_path gondermiyor - in-place'te betik durur ya da yanlis kurulumu isler",
+    "GERI AL app_path gondermiyor - in-place'te betik durur ya da yanlis kurulumu isler"
   );
 });
 
@@ -264,14 +267,14 @@ test('IN9 diger kurulumun kesin (ajp/mc) vhost u bu hedefin listesinden cikar; s
     serverName: 'orcorporatebankingservice-d.fw.sirket.invalid',
     product: 'RHA',
     port: '8543',
-    confFile: '/usr/apache/conf.d/ORCORPORATEBANKINGSERVICE-D.conf',
+    confFile: '/usr/apache/conf.d/ORCORPORATEBANKINGSERVICE-D.conf'
   };
   const ihs = {
     host: 'ORJBWT03',
     serverName: 'orcorporatebankingservice-d.fw.sirket.invalid',
     product: 'IHS',
     port: '80',
-    confFile: 'mod-jk.conf',
+    confFile: 'mod-jk.conf'
   };
   const t7 = {
     host: 'ORJBAT03',
@@ -279,26 +282,26 @@ test('IN9 diger kurulumun kesin (ajp/mc) vhost u bu hedefin listesinden cikar; s
     gen: 7,
     web: [
       { ...ihs, kaynak: 'ad' },
-      { ...rha, kaynak: 'ad' },
-    ],
+      { ...rha, kaynak: 'ad' }
+    ]
   };
   const t8 = {
     host: 'ORJBAT03',
     appName: 'ORCORPORATEBANKINGSERVICE-D',
     gen: 8,
-    web: [{ ...rha, kaynak: 'ad+mc', mcBalancer: 'x' }],
+    web: [{ ...rha, kaynak: 'ad+mc', mcBalancer: 'x' }]
   };
   inPlaceIsaretle([t7, t8]);
   assert.deepEqual(
     t7.web.map((w) => w.product),
     ['IHS'],
-    'JBoss 7 hedefi JBoss 8 in mod_cluster vhost unu hala listeliyor',
+    'JBoss 7 hedefi JBoss 8 in mod_cluster vhost unu hala listeliyor'
   );
   assert.ok(t7.web[0].elle, 'sahipsiz ad eslesmesi elle isaretlenmedi');
   assert.deepEqual(
     t8.web.map((w) => [w.product, !!w.elle]),
     [['RHA', false]],
-    'JBoss 8 in kesin vhost u bozuldu',
+    'JBoss 8 in kesin vhost u bozuldu'
   );
   // Kimse kesin sahiplenmiyorsa iki hedefte de elle kalir (eski davranis)
   const a7 = { ...t7, web: [{ ...rha, kaynak: 'ad' }] };
@@ -306,7 +309,7 @@ test('IN9 diger kurulumun kesin (ajp/mc) vhost u bu hedefin listesinden cikar; s
   inPlaceIsaretle([a7, a8]);
   assert.ok(
     a7.web.length === 1 && a7.web[0].elle && a8.web.length === 1 && a8.web[0].elle,
-    'sahipsiz vhost dusuruldu',
+    'sahipsiz vhost dusuruldu'
   );
 });
 
@@ -322,7 +325,7 @@ test('IN10 JBoss 7 yalniz IHS, JBoss 8 yalniz Red Hat Apache vhost listeler (ad/
       server_name: 'orposwebapi.sirket.invalid',
       conf_file: '/ihs/ORPOSWEBAPI.conf',
       product: 'IHS',
-      env: 'PROD',
+      env: 'PROD'
     },
     {
       host: 'OPJBWP05',
@@ -331,7 +334,7 @@ test('IN10 JBoss 7 yalniz IHS, JBoss 8 yalniz Red Hat Apache vhost listeler (ad/
       server_name: 'orposwebapi.sirket.invalid',
       conf_file: '/usr/apache/conf.d/ORPOSWEBAPI.conf',
       product: 'RHA',
-      env: 'PROD',
+      env: 'PROD'
     },
     {
       host: 'OPJBWP05',
@@ -340,8 +343,8 @@ test('IN10 JBoss 7 yalniz IHS, JBoss 8 yalniz Red Hat Apache vhost listeler (ad/
       server_name: 'orposwebapi.sirket.invalid',
       conf_file: '/x/ORPOSWEBAPI.conf',
       product: '',
-      env: 'PROD',
-    },
+      env: 'PROD'
+    }
   ];
   const ips = [{ host: 'OPJBAP05', ip: '10.0.0.5' }];
   const jvm = [
@@ -352,8 +355,8 @@ test('IN10 JBoss 7 yalniz IHS, JBoss 8 yalniz Red Hat Apache vhost listeler (ad/
       auto_start: 'true',
       scan_date: '2026-10-27',
       ports: '',
-      cfg_ports: '8009',
-    },
+      cfg_ports: '8009'
+    }
   ];
   const vh = [
     {
@@ -363,26 +366,26 @@ test('IN10 JBoss 7 yalniz IHS, JBoss 8 yalniz Red Hat Apache vhost listeler (ad/
       listen: '*:443',
       conf_file: '/rha/ajp.conf',
       product: 'RHA',
-      proxy_targets: '10.0.0.5:8009',
-    },
+      proxy_targets: '10.0.0.5:8009'
+    }
   ];
   const a7 = { ...r7, host: 'OPJBAP05', domain: 'sirket.invalid' };
   const yedi = buildTargets('ORPOSWEBAPI', [a7], certs, jvm, vh, ips).targets[0];
   assert.deepEqual(
     yedi.web.map((w) => w.product).sort(),
     ['', 'IHS'],
-    'JBoss 7 hedefi Red Hat Apache vhostu listeliyor (ad ya da ajp)',
+    'JBoss 7 hedefi Red Hat Apache vhostu listeliyor (ad ya da ajp)'
   );
   assert.match(
     yedi.webHow,
-    /JBoss 7 için 2 Red Hat Apache vhost'u sayılmadı \(JBoss 7 yalnız IBM HTTP Server arkasında çalışır\)/,
+    /JBoss 7 için 2 Red Hat Apache vhost'u sayılmadı \(JBoss 7 yalnız IBM HTTP Server arkasında çalışır\)/
   );
   const a8 = { ...r8, host: 'OPJBAP05', domain: 'sirket.invalid' };
   const sekiz = buildTargets('ORPOSWEBAPI', [a8], certs, [], [], []).targets[0];
   assert.deepEqual(
     sekiz.web.map((w) => w.product).sort(),
     ['', 'RHA'],
-    'JBoss 8 hedefi IBM HTTP Server vhostu listeliyor',
+    'JBoss 8 hedefi IBM HTTP Server vhostu listeliyor'
   );
   assert.match(sekiz.webHow, /JBoss 8 için 1 IBM HTTP Server vhost'u sayılmadı/);
   const bilinmeyen = buildTargets(
@@ -391,7 +394,7 @@ test('IN10 JBoss 7 yalniz IHS, JBoss 8 yalniz Red Hat Apache vhost listeler (ad/
     certs,
     [],
     [],
-    [],
+    []
   ).targets[0];
   assert.equal(bilinmeyen.web.length, 3, 'surumu bilinmeyen hedefte eleme yapilmamali');
 });

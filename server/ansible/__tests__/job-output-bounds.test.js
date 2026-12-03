@@ -38,7 +38,9 @@ function sahteAwx(bayt) {
       const yaz = () => {
         while (yazilan < bayt) {
           yazilan += parca.length;
-          if (!res.write(parca)) return res.once('drain', yaz);
+          if (!res.write(parca)) {
+            return res.once('drain', yaz);
+          }
         }
         res.end();
       };
@@ -58,8 +60,8 @@ function sureSinirli(p, ms, etiket) {
   return Promise.race([
     p,
     new Promise((_, rej) =>
-      setTimeout(() => rej(new Error(`${etiket}: promise ${ms} ms icinde cozulmedi`)), ms),
-    ),
+      setTimeout(() => rej(new Error(`${etiket}: promise ${ms} ms icinde cozulmedi`)), ms)
+    )
   ]);
 }
 
@@ -82,7 +84,7 @@ function gercekFetch() {
     'tlsSecenekleri',
     'tlsHatasiAcikla',
     `${RUNNER_SRC.slice(k, i)}\n${RUNNER_SRC.slice(i, j)}\n` +
-      'return { fetchAwxPlainText, AWX_RESPONSE_MAX_BYTES, AWX_TRUNCATION_NOTICE };',
+      'return { fetchAwxPlainText, AWX_RESPONSE_MAX_BYTES, AWX_TRUNCATION_NOTICE };'
   )(http, require('node:https'), URL, tlsSecenekleri, tlsHatasiAcikla);
 }
 
@@ -94,11 +96,11 @@ test('JO1 `fetchAwxPlainText` buyuk yaniti KIRPIYOR ve sessiz kalmiyor', async (
     const out = await sureSinirli(
       fn.fetchAwxPlainText(`http://127.0.0.1:${port}`, 't', '/stdout'),
       15000,
-      'JO1',
+      'JO1'
     );
     assert.ok(
       out.length <= fn.AWX_RESPONSE_MAX_BYTES + fn.AWX_TRUNCATION_NOTICE.length + 65536,
-      `yanit kirpilmadi: ${Math.round(out.length / 1024 / 1024)} MB alindi`,
+      `yanit kirpilmadi: ${Math.round(out.length / 1024 / 1024)} MB alindi`
     );
     assert.ok(out.includes('KIRPILDI'), 'kirpma SESSIZCE yapildi — kullanici yarim logu tam sanar');
   } finally {
@@ -115,7 +117,7 @@ test('JO1b kirpma promise`i ASILI BIRAKMIYOR', async () => {
   try {
     const yaris = await Promise.race([
       fn.fetchAwxPlainText(`http://127.0.0.1:${port}`, 't', '/stdout').then(() => 'cozuldu'),
-      new Promise((r) => setTimeout(() => r('ASILDI'), 15000)),
+      new Promise((r) => setTimeout(() => r('ASILDI'), 15000))
     ]);
     assert.equal(yaris, 'cozuldu', 'promise cozulmedi — cagiran taraf sonsuza dek bekler');
   } finally {
@@ -131,7 +133,7 @@ test('JO2 kucuk yanit kirpilmiyor ve uyari metni EKLENMIYOR', async () => {
     const out = await sureSinirli(
       fn.fetchAwxPlainText(`http://127.0.0.1:${port}`, 't', '/stdout'),
       15000,
-      'JO2',
+      'JO2'
     );
     assert.equal(out.length, 128 * 1024, 'kucuk yanit degistirildi');
     assert.ok(!out.includes('KIRPILDI'), 'kirpilmayan yanita uyari eklendi');
@@ -149,7 +151,7 @@ test('JO3 `changed=` kontrolu tum ciktiyi diziye AYIRMIYOR', () => {
   assert.doesNotMatch(
     kod,
     esnek(/const lines = output\.split\('\\n'\)/),
-    'cikti yine diziye ayriliyor — OOM #2 bu satirda oldu',
+    'cikti yine diziye ayriliyor — OOM #2 bu satirda oldu'
   );
   assert.match(kod, /changed=\\s\*\[1-9\]\/m\.test\(output\)/, 'regex dogrudan metne uygulanmiyor');
 });
@@ -160,7 +162,7 @@ test('JO3 `changed=` kontrolu tum ciktiyi diziye AYIRMIYOR', () => {
 test('JO4 `collectJobEventsStdout` BAYT butcesi tasiyor (event sayisi degil)', () => {
   const govde = RUNNER_SRC.slice(
     RUNNER_SRC.indexOf('async function collectJobEventsStdout'),
-    RUNNER_SRC.indexOf('function applyOutputFilter'),
+    RUNNER_SRC.indexOf('function applyOutputFilter')
   );
   assert.match(govde, /JOB_OUTPUT_MAX_BYTES/, 'bayt butcesi yok');
   assert.match(govde, /kirpildi/, 'kirpma bayragi yok');
@@ -185,7 +187,9 @@ function gercekJsonIstek(fnAdi, ekStok = {}) {
   assert.ok(i > 0, `${fnAdi} bulunamadi`);
   // `async` oneki KESILMEMELI: kesilirse govdedeki `await` sozdizimi hatasi verir
   // ve bekci gercek kodu hic kosturmadan "kirmizi" gorunur.
-  if (RUNNER_SRC.slice(i - 6, i) === 'async ') i -= 6;
+  if (RUNNER_SRC.slice(i - 6, i) === 'async ') {
+    i -= 6;
+  }
   // Govde: bir sonraki ust duzey `function` bildirimine kadar. `awxRequestToServer` 401
   // yenileme sarmalayicisidir (2026-12-02); istek ve bayt kapisi hemen ardindaki
   // `awxRequestToServerTek` govdesinde: dilim onu da KAPSAR (sarmalayici + gercek istek).
@@ -219,12 +223,14 @@ function gercekJsonIstek(fnAdi, ekStok = {}) {
     // GERCEK TLS yardimcisi (stok degil): http: hedefte bos secenek, https'te dogrulama.
     tlsSecenekleri: require('../../util/tls-guven.cjs').tlsSecenekleri,
     tlsHatasiAcikla: require('../../util/tls-guven.cjs').tlsHatasiAcikla,
-    ...ekStok,
+    ...ekStok
   };
   const adlar = [];
   const degerler = [];
   for (const [ad, deger] of Object.entries(stoklar)) {
-    if (new RegExp(`^(const|let|var|function|async function) ${ad}\\b`, 'm').test(kaynak)) continue;
+    if (new RegExp(`^(const|let|var|function|async function) ${ad}\\b`, 'm').test(kaynak)) {
+      continue;
+    }
     adlar.push(ad);
     degerler.push(deger);
   }
@@ -234,7 +240,7 @@ function gercekJsonIstek(fnAdi, ekStok = {}) {
     'https',
     'URL',
     ...adlar,
-    `${kaynak}\nreturn { fn: ${fnAdi}, AWX_JSON_MAX_BYTES };`,
+    `${kaynak}\nreturn { fn: ${fnAdi}, AWX_JSON_MAX_BYTES };`
   )(http, require('node:https'), URL, ...degerler);
 }
 
@@ -258,7 +264,7 @@ for (const fnAdi of ['awxRequestToServer', 'awxRequest']) {
           assert.match(e.message, /çok büyük/, 'kullaniciya sebep soylenmiyor');
           return true;
         },
-        'dev JSON yaniti KABUL EDILDI — OOM yolu hala acik',
+        'dev JSON yaniti KABUL EDILDI — OOM yolu hala acik'
       );
     } finally {
       srv.close();
@@ -279,7 +285,7 @@ test('JO6 normal JSON yaniti REDDEDILMIYOR', async () => {
     const out = await sureSinirli(
       mod.fn({ url: `http://127.0.0.1:${srv.address().port}` }, 't', 'GET', '/api/v2/jobs/1/'),
       15000,
-      'JO6',
+      'JO6'
     );
     assert.equal(out.status, 'successful', 'normal yanit bozuldu');
   } finally {
@@ -301,12 +307,12 @@ test('JO7 `tooLarge` reddi YASI BEKLEMEDEN "bilinmiyor" isaretleniyor', () => {
   assert.match(
     dal,
     /e\s*&&\s*e\.tooLarge|e\?\.tooLarge/,
-    '`tooLarge` dali yok — dev yanit her turda yeniden indirilir',
+    '`tooLarge` dali yok — dev yanit her turda yeniden indirilir'
   );
   // Kapi yas kontrolunden ONCE gelmeli; sonra gelseydi hic ates almazdi.
   assert.ok(
     dal.indexOf('tooLarge') < dal.indexOf('ageHours >= cfg.staleHours'),
-    '`tooLarge` dali yas kontrolunden SONRA — yas dolana kadar ates almaz',
+    '`tooLarge` dali yas kontrolunden SONRA — yas dolana kadar ates almaz'
   );
 });
 
@@ -330,7 +336,7 @@ function gercekFiltre() {
   return new Function(
     'AWX_TRUNCATION_NOTICE',
     'FILTERED_OUTPUT_MAX_BYTES',
-    `${RUNNER_SRC.slice(i, j)}\nreturn applyOutputFilter;`,
+    `${RUNNER_SRC.slice(i, j)}\nreturn applyOutputFilter;`
   )('\n... [PORTAL] KIRPILDI', 4 * 1024 * 1024);
 }
 
@@ -343,7 +349,9 @@ test('JO8 filtre 16 MB ciktiyi DIZIYE AYIRMIYOR (heap olculur)', () => {
   const metin = new Array(200000).fill(satir).join('\n');
   const boyut = Buffer.byteLength(metin, 'utf8');
 
-  if (global.gc) global.gc();
+  if (global.gc) {
+    global.gc();
+  }
   const once = process.memoryUsage().heapUsed;
   const r = filtre(metin, { outputFilter: { enabled: true, contains: 'ZZZ-HICBIR-SEY' } });
   const artis = process.memoryUsage().heapUsed - once;
@@ -355,7 +363,7 @@ test('JO8 filtre 16 MB ciktiyi DIZIYE AYIRMIYOR (heap olculur)', () => {
   // KATLARI olurdu. Kaynagin YARISI bile asilmamali.
   assert.ok(
     artis < boyut / 2,
-    `filtre girdiyi diziye acti: girdi ${boyut} B, heap artisi ${artis} B`,
+    `filtre girdiyi diziye acti: girdi ${boyut} B, heap artisi ${artis} B`
   );
 });
 
@@ -363,7 +371,7 @@ test('JO9 filtre sonucu BAYT TAVANI tasiyor (genis needle kaynak kadar buyumesin
   const filtre = gercekFiltre();
   const src = RUNNER_SRC.slice(
     RUNNER_SRC.indexOf('function applyOutputFilter'),
-    RUNNER_SRC.indexOf('async function getJobOutput'),
+    RUNNER_SRC.indexOf('async function getJobOutput')
   );
   assert.match(src, /FILTERED_OUTPUT_MAX_BYTES/, 'suzulmus cikti tavani yok');
 
@@ -373,7 +381,7 @@ test('JO9 filtre sonucu BAYT TAVANI tasiyor (genis needle kaynak kadar buyumesin
   const r = filtre(metin, { outputFilter: { enabled: true, contains: 'ok:' } });
   assert.ok(
     Buffer.byteLength(r.output, 'utf8') <= 4 * 1024 * 1024 + 200,
-    `suzulmus cikti tavani asildi: ${Buffer.byteLength(r.output, 'utf8')}`,
+    `suzulmus cikti tavani asildi: ${Buffer.byteLength(r.output, 'utf8')}`
   );
   assert.match(r.output, /KIRPILDI/, 'kirpma SESSIZ — kullaniciya soylenmiyor');
 });
@@ -385,8 +393,9 @@ test('JO10 filtre SOZLESMESI degismedi (eski uygulamayla birebir ayni)', () => {
     const text = typeof stdoutText === 'string' ? stdoutText : '';
     const filt = overrides?.outputFilter;
     const needle = String(filt?.contains ?? '').trim();
-    if (!filt?.enabled || !needle)
+    if (!filt?.enabled || !needle) {
       return { output: text, filtered: false, totalLines: 0, matchedLines: 0 };
+    }
     const lines = text ? text.split('\n') : [];
     const kept = lines.filter((l) => l.includes(needle)).map((l) => l.trim());
     return {
@@ -394,7 +403,7 @@ test('JO10 filtre SOZLESMESI degismedi (eski uygulamayla birebir ayni)', () => {
       filtered: true,
       totalLines: lines.length,
       matchedLines: kept.filter(Boolean).length,
-      needle,
+      needle
     };
   };
 
@@ -406,20 +415,20 @@ test('JO10 filtre SOZLESMESI degismedi (eski uygulamayla birebir ayni)', () => {
     '   ',
     'fatal: FAILED',
     'ok',
-    '\r',
+    '\r'
   ];
   let denendi = 0;
   for (let t = 0; t < 1500; t++) {
     const n = t % 11;
     const metin = Array.from({ length: n }, () => parcalar[(t * 7 + n) % parcalar.length]).join(
-      '\n',
+      '\n'
     );
     for (const needle of ['ok', 'changed', 'TASK', 'zzz', '  ', 'a']) {
       const ov = { outputFilter: { enabled: true, contains: needle } };
       assert.deepEqual(
         filtre(metin, ov),
         eski(metin, ov),
-        `sozlesme kaydi: ${JSON.stringify(metin)} / ${needle}`,
+        `sozlesme kaydi: ${JSON.stringify(metin)} / ${needle}`
       );
       denendi++;
     }
@@ -434,13 +443,13 @@ test('JO10 filtre SOZLESMESI degismedi (eski uygulamayla birebir ayni)', () => {
     ['\n\n', 'x'],
     ['abc', 'abcd'],
     ['a\nb', 'a\nb'],
-    ['a\nb\nc', 'b\nc'],
+    ['a\nb\nc', 'b\nc']
   ]) {
     const ov = { outputFilter: { enabled: true, contains: needle } };
     assert.deepEqual(
       filtre(metin, ov),
       eski(metin, ov),
-      `kenar: ${JSON.stringify(metin)} / ${JSON.stringify(needle)}`,
+      `kenar: ${JSON.stringify(metin)} / ${JSON.stringify(needle)}`
     );
     denendi++;
   }
@@ -482,7 +491,7 @@ test("JO12 opts.gizliler: 4xx govdesindeki deger log/hata/body'ye dusmuyor", asy
   const GIZLI = `eyJkZWdlcmxlciI6/SIRSIR${rastgele(8)}`;
   const mod = gercekJsonIstek('awxRequestToServer', {
     maskRequestSecrets: (s) => String(s),
-    summarizeAwxErrorBody: (j) => (j && j.detail) || null,
+    summarizeAwxErrorBody: (j) => (j && j.detail) || null
   });
   // Ham govdede ikinci kopya JSON kacisli ('/' -> '\/'): log satiri HAM metni yazar.
   const yansit = `{"detail": "value ${GIZLI} too long", "kacisli": "${GIZLI.split('/').join('\\/')}"}`;
@@ -501,7 +510,7 @@ test("JO12 opts.gizliler: 4xx govdesindeki deger log/hata/body'ye dusmuyor", asy
       await sureSinirli(
         mod.fn(sunucu, 't', 'POST', '/api/v2/x/', {}, { gizliler: [GIZLI] }),
         15000,
-        'JO12',
+        'JO12'
       );
     } catch (e) {
       hata = e;
@@ -511,7 +520,7 @@ test("JO12 opts.gizliler: 4xx govdesindeki deger log/hata/body'ye dusmuyor", asy
     assert.ok(!hepsi.includes('SIRSIR'), `gizli sizdi: ${hepsi}`);
     assert.ok(
       loglar.some((l) => l.includes('HTTP 400') && l.includes('****')),
-      'log satiri yok ya da maskesiz - test kor',
+      'log satiri yok ya da maskesiz - test kor'
     );
     loglar.length = 0;
     hata = null;
@@ -522,7 +531,7 @@ test("JO12 opts.gizliler: 4xx govdesindeki deger log/hata/body'ye dusmuyor", asy
     }
     assert.ok(
       hata && hata.body && hata.body.detail.includes('SIRSIR'),
-      'gizlisiz cagrida body degismemeli',
+      'gizlisiz cagrida body degismemeli'
     );
   } finally {
     console.error = eski;

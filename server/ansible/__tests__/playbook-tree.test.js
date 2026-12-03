@@ -27,7 +27,7 @@ const {
   PLAYBOOKS,
   SCALEX_APP,
   abs,
-  allPlaybookFiles,
+  allPlaybookFiles
 } = require('../paths.cjs');
 
 const REPO_ROOT = path.join(__dirname, '..', '..', '..');
@@ -45,9 +45,13 @@ test('AT2 AWX agacinda kayit DISI playbook yok (kopyalanan sey tam olarak biline
   const walk = (dir, prefix = '') => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const rel = prefix ? `${prefix}/${e.name}` : e.name;
-      if (e.isDirectory()) walk(path.join(dir, e.name), rel);
+      if (e.isDirectory()) {
+        walk(path.join(dir, e.name), rel);
+      }
       // ScaleX bir PAKET (klasor olarak kopyalanir), tek tek playbook degil.
-      else if (/\.(yml|yaml)$/.test(e.name) && !rel.startsWith('scalex/')) found.push(rel);
+      else if (/\.(yml|yaml)$/.test(e.name) && !rel.startsWith('scalex/')) {
+        found.push(rel);
+      }
     }
   };
   walk(AWX_TREE);
@@ -58,7 +62,7 @@ test('AT2 AWX agacinda kayit DISI playbook yok (kopyalanan sey tam olarak biline
     "paths.cjs'e kaydedilmemis playbook(lar) AWX agacinda:\n" +
       unknown.join('\n') +
       "\nAWX'teki yerini ogrenip PLAYBOOKS'a ekleyin — kayitsiz dosya, kopyalandiginda\n" +
-      'yanlis derinlige dusebilir ve kimlik dosyasini bulamaz.',
+      'yanlis derinlige dusebilir ve kimlik dosyasini bulamaz.'
   );
 });
 
@@ -69,7 +73,9 @@ test('AT3 goreli `../` yollari, dosyanin KENDI derinligiyle tutarli', () => {
   const problems = [];
   for (const [key, rel] of Object.entries(PLAYBOOKS)) {
     const src = fs.readFileSync(abs(rel), 'utf8');
-    if (!/bmw_openshift_jobs/.test(src)) continue;
+    if (!/bmw_openshift_jobs/.test(src)) {
+      continue;
+    }
     // `bmw_portal/` icindeki klasor derinligi: logx/ocp/x.yml -> 2
     const depth = rel.split('/').length - 1;
     // Repo kokune cikmak icin gereken `../` sayisi: derinlik + 1 (bmw_portal'in kendisi)
@@ -84,7 +90,7 @@ test('AT3 goreli `../` yollari, dosyanin KENDI derinligiyle tutarli', () => {
     if (!hasNeeded) {
       problems.push(
         `${key} (${rel}, derinlik ${depth}): '${needed}bmw_openshift_jobs' adayi YOK — ` +
-          'kimlik dosyasi bu konumdan bulunamaz',
+          'kimlik dosyasi bu konumdan bulunamaz'
       );
     }
   }
@@ -125,17 +131,17 @@ test('AT6 ScaleX kurulum komutu CANONICAL kaynak ve hedef derinligini kullaniyor
   assert.equal(
     match[1],
     canonicalSource,
-    `ScaleX kurulum rehberi canonical kaynak yerine '${match[1]}' kullaniyor`,
+    `ScaleX kurulum rehberi canonical kaynak yerine '${match[1]}' kullaniyor`
   );
   assert.equal(
     match[2],
     '<AWX_PROJECT_DIR>/bmw_portal/scalex/',
-    `ScaleX hedef derinligi vars_files yoluyla uyumsuz: ${match[2]}`,
+    `ScaleX hedef derinligi vars_files yoluyla uyumsuz: ${match[2]}`
   );
   for (const rel of ['main.yml', 'discovery.yml', 'files/scalex_runner.sh']) {
     assert.ok(
       fs.existsSync(path.join(SCALEX_APP, rel)),
-      `ScaleX paketinde zorunlu dosya yok: ${rel}`,
+      `ScaleX paketinde zorunlu dosya yok: ${rel}`
     );
   }
 });

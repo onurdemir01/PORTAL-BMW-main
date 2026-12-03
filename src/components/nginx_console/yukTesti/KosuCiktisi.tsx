@@ -20,7 +20,7 @@ import {
   CiktiDugmeleri,
   HataOzeti,
   OkumaHatasiBandi,
-  useCiktiGorunumu,
+  useCiktiGorunumu
 } from '@/components/common/IsCiktisiParcalari';
 import {
   EN_COK_DENEME,
@@ -29,7 +29,7 @@ import {
   hataOzeti,
   redBilgisi,
   sureMetni,
-  yoklamaGecikmesi,
+  yoklamaGecikmesi
 } from '@/components/server_hub/retirementCikti';
 import { ciktiBirlestir, nedenMetni } from './yukTestiOrtak';
 
@@ -58,12 +58,14 @@ const BOS: KosuCiktisiDurumu = {
   durdu: false,
   gizli: false,
   sonOkuma: null,
-  duyuru: '',
+  duyuru: ''
 };
 
 /** Kalici retin ekran metni (sunucu mesaji once). */
 export function kaliciCiktiMesaji(code: string, message?: string): string {
-  if (message) return message;
+  if (message) {
+    return message;
+  }
   switch (code) {
     case 'http_401':
       return 'Oturum sona erdi — sayfayı yenileyin.';
@@ -97,7 +99,9 @@ export function useKosuCiktisi(kosuId: number, o: { onBitti?: () => void; etiket
       zaman = window.setTimeout(oku, ms);
     };
     async function oku() {
-      if (!canli) return;
+      if (!canli) {
+        return;
+      }
       if (typeof document !== 'undefined' && document.hidden) {
         gizliBekliyor = true;
         setD((x) => ({ ...x, gizli: true }));
@@ -112,16 +116,22 @@ export function useKosuCiktisi(kosuId: number, o: { onBitti?: () => void; etiket
       } catch (e) {
         r = e;
       }
-      if (!canli) return;
+      if (!canli) {
+        return;
+      }
       const sinif = ciktiSonucu(r);
-      if (sinif === 'iptal') return;
+      if (sinif === 'iptal') {
+        return;
+      }
       if (sinif === 'veri') {
         const v = r as NlDurumYaniti;
         deneme = 0;
         const onceki = metin.current;
         metin.current = ciktiBirlestir(onceki, v.output, since, v.outputOffset);
         const uzadi = metin.current.length > onceki.length;
-        if (!v.finished) canliGoruldu.current = true;
+        if (!v.finished) {
+          canliGoruldu.current = true;
+        }
         const sonuc =
           v.status === 'successful'
             ? 'başarılı'
@@ -146,7 +156,7 @@ export function useKosuCiktisi(kosuId: number, o: { onBitti?: () => void; etiket
           durdu: false,
           gizli: false,
           sonOkuma: Date.now(),
-          duyuru: duyuru || x.duyuru,
+          duyuru: duyuru || x.duyuru
         }));
         if (v.finished) {
           if (canliGoruldu.current && !bildirildi.current) {
@@ -169,7 +179,7 @@ export function useKosuCiktisi(kosuId: number, o: { onBitti?: () => void; etiket
           ...x,
           hata: { deneme, sonraSn: null, mesaj: b.message },
           durdu: true,
-          gizli: false,
+          gizli: false
         }));
         return;
       }
@@ -178,12 +188,14 @@ export function useKosuCiktisi(kosuId: number, o: { onBitti?: () => void; etiket
         ...x,
         hata: { deneme, sonraSn: Math.round(ms / 1000), mesaj: b.message },
         durdu: false,
-        gizli: false,
+        gizli: false
       }));
       planla(ms);
     }
     const gorunurluk = () => {
-      if (!canli || document.hidden || !gizliBekliyor) return;
+      if (!canli || document.hidden || !gizliBekliyor) {
+        return;
+      }
       window.clearTimeout(zaman);
       planla(0);
     };
@@ -213,7 +225,7 @@ export default function KosuCiktisi({
   awxJobId,
   basladi,
   onBitti,
-  yukseklik = 'min(28rem, calc(100dvh - 22rem))',
+  yukseklik = 'min(28rem, calc(100dvh - 22rem))'
 }: {
   kosuId: number;
   etiket: string;

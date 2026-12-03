@@ -21,22 +21,22 @@ const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 const HOSTS = ['ORNGXAP34', 'ORNGXP40', 'ORNGXP41'];
 const sunucu = (
   host: string,
   durum: 'olculdu' | 'bayat' = 'olculdu',
-  neden: string | null = null,
+  neden: string | null = null
 ) => ({
   host,
   durum,
   neden,
   seenAt: '2026-11-16T14:30:00Z',
   dumpedAt: '2026-11-16T14:30:00Z',
-  paketSayisi: 2,
+  paketSayisi: 2
 });
 const hucre = (host: string, icerik = 'aaaaaaaaaaaa') => ({
   host,
@@ -44,7 +44,7 @@ const hucre = (host: string, icerik = 'aaaaaaaaaaaa') => ({
   icerik,
   config: 'b7d870101bd9',
   dosya: icerik === 'aaaaaaaaaaaa' ? 973 : 953,
-  versionZamani: '2026-11-16 16:44',
+  versionZamani: '2026-11-16 16:44'
 });
 
 const farkliGrup: NcPaketGrup = {
@@ -61,7 +61,7 @@ const farkliGrup: NcPaketGrup = {
     olculemedi: 0,
     tanimsiz: 0,
     olculen: 3,
-    sunucu: 3,
+    sunucu: 3
   },
   apps: [
     {
@@ -80,28 +80,28 @@ const farkliGrup: NcPaketGrup = {
           icerik: 'aaaaaaaaaaaa',
           config: 'b7d870101bd9',
           dosya: 973,
-          hosts: ['ORNGXP40', 'ORNGXP41'],
+          hosts: ['ORNGXP40', 'ORNGXP41']
         },
         {
           version: '0.0.11-1-prod',
           icerik: 'cccccccccccc',
           config: 'b7d870101bd9',
           dosya: 953,
-          hosts: ['ORNGXAP34'],
-        },
+          hosts: ['ORNGXAP34']
+        }
       ],
       cogunluk: {
         version: '0.0.11-1-prod',
         icerik: 'aaaaaaaaaaaa',
         config: 'b7d870101bd9',
         dosya: 973,
-        hosts: ['ORNGXP40', 'ORNGXP41'],
+        hosts: ['ORNGXP40', 'ORNGXP41']
       },
-      sunucular: [hucre('ORNGXAP34', 'cccccccccccc'), hucre('ORNGXP40'), hucre('ORNGXP41')],
-    },
+      sunucular: [hucre('ORNGXAP34', 'cccccccccccc'), hucre('ORNGXP40'), hucre('ORNGXP41')]
+    }
   ],
   ayni: [{ key: 'ns/app-a', version: '1.0.0-1-prod' }],
-  tanimsiz: [],
+  tanimsiz: []
 };
 
 describe('SPA Uygulamaları › Envanter › Paketler', () => {
@@ -110,20 +110,21 @@ describe('SPA Uygulamaları › Envanter › Paketler', () => {
   beforeEach(() => {
     paket = {
       govde: { ok: true, groups: [farkliGrup], tazeSaat: 3, generatedAt: '2026-11-16T15:00:00Z' },
-      durum: 200,
+      durum: 200
     };
     driftCagrildi = false;
     vi.stubGlobal(
       'fetch',
       vi.fn((u: string) => {
-        if (String(u).includes('/spa-discovery/envanter/paket'))
+        if (String(u).includes('/spa-discovery/envanter/paket')) {
           return yanit(paket.govde, paket.durum);
+        }
         if (String(u).includes('/drift')) {
           driftCagrildi = true;
           return yanit({ ok: true, groups: [], services: [], generatedAt: 'x' });
         }
         return yanit({ ok: true });
-      }),
+      })
     );
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -158,7 +159,7 @@ describe('SPA Uygulamaları › Envanter › Paketler', () => {
           sunucular: [
             sunucu('ORNGXAP34', 'bayat', 'son ölçüm 5 saat önce (en çok 3 saat)'),
             sunucu('ORNGXP40'),
-            sunucu('ORNGXP41'),
+            sunucu('ORNGXP41')
           ],
           sayac: {
             uygulama: 1,
@@ -168,10 +169,10 @@ describe('SPA Uygulamaları › Envanter › Paketler', () => {
             olculemedi: 0,
             tanimsiz: 0,
             olculen: 2,
-            sunucu: 3,
-          },
-        },
-      ],
+            sunucu: 3
+          }
+        }
+      ]
     };
     await ac();
     expect(await screen.findByTestId('paket-hukum-glomo')).toHaveTextContent('ÖLÇÜLEMEDİ');
@@ -221,7 +222,7 @@ describe('SPA Uygulamaları › Envanter › Paketler', () => {
             olculemedi: 1,
             tanimsiz: 0,
             olculen: 3,
-            sunucu: 3,
+            sunucu: 3
           },
           apps: [
             {
@@ -232,18 +233,18 @@ describe('SPA Uygulamaları › Envanter › Paketler', () => {
               sunucular: [
                 { host: 'ORNGXAP34', okunamadi: true, version: null },
                 { ...hucre('ORNGXP40'), bayatSikistirma: 0 },
-                { ...hucre('ORNGXP41'), bayatSikistirma: 2 },
-              ],
-            },
-          ],
-        },
-      ],
+                { ...hucre('ORNGXP41'), bayatSikistirma: 2 }
+              ]
+            }
+          ]
+        }
+      ]
     };
     await ac();
     expect((await screen.findByTestId('paket-hukum-glomo')).textContent).toBe('ÖLÇÜLEMEDİ');
     expect(screen.getByTestId(`paket-hucre-${key}-ORNGXAP34`).textContent).toBe('OKUNAMADI');
     expect(screen.getByTestId(`paket-hucre-${key}-ORNGXP41`).textContent).toContain(
-      '2 bayat .gz/.br',
+      '2 bayat .gz/.br'
     );
     expect(screen.getByText('1 okunamadı')).toBeTruthy();
     expect(screen.queryByText(/birebir aynı/)).toBeNull();
@@ -271,10 +272,10 @@ describe('SPA Uygulamaları › Envanter › Paketler', () => {
             tanimsizDizin: 2,
             sonOlcum: '2026-11-16T14:30:00Z',
             sonOlcumEksik: false,
-            sonOlcumBayat: true,
-          },
-        },
-      ],
+            sonOlcumBayat: true
+          }
+        }
+      ]
     };
     await ac();
     const o = await screen.findByTestId('paket-ozet-glomo');

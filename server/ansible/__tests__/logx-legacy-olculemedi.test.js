@@ -46,7 +46,7 @@ const {
   pythonBul,
   shebangYorumlayici,
   betikYorumlayici,
-  adaylar,
+  adaylar
 } = require('./fixtures/python-bul.cjs');
 const { normalize } = require('../../util/guard-text.cjs');
 
@@ -1108,9 +1108,11 @@ sys.stdout.write(json.dumps(cikti, default=str))
 let onbellek = null;
 /** Tum senaryolari TEK python surecinde render eder (sonuc onbellekte). */
 function render() {
-  if (onbellek) return onbellek;
+  if (onbellek) {
+    return onbellek;
+  }
   const py = pythonBul();
-  if (!py)
+  if (!py) {
     throw new Error(
       'X09 KOR: python3 + jinja2 + PyYAML bulunamadi - LogX karar mantigi render edilemedi. ' +
         'Bu bekci YESIL DONMEZ. Denenen yorumlayicilar: ' +
@@ -1118,16 +1120,18 @@ function render() {
           .map(([k]) => k)
           .join(', ') +
         '. Cozum: Ansible kurun (paketler onunla gelir) ya da PORTAL_TEST_PYTHON ile jinja2 + ' +
-        'PyYAML tasiyan bir python gosterin.',
+        'PyYAML tasiyan bir python gosterin.'
     );
+  }
   const r = spawnSync(py.komut, [...py.on, '-', KESIF, AKTARIM], {
     input: HARNESS,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
-    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' },
+    env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONIOENCODING: 'utf-8' }
   });
-  if (r.status !== 0)
+  if (r.status !== 0) {
     throw new Error(`render betigi dustu (rc=${r.status}):\n${r.stderr}\n${r.stdout}`);
+  }
   onbellek = JSON.parse(r.stdout);
   return onbellek;
 }
@@ -1145,7 +1149,7 @@ const tekYayin = (s, ad) => {
     s.yayinlar.length,
     1,
     `${ad}: logx_result ${s.yayinlar.length} kez yayinlandi (tam 1 bekleniyor; ikinci yayin ` +
-      `aggregate ile ilkini EZER): ${JSON.stringify(s.yayinlar.map((y) => y.oyun))}`,
+      `aggregate ile ilkini EZER): ${JSON.stringify(s.yayinlar.map((y) => y.oyun))}`
   );
   return s.son;
 };
@@ -1161,7 +1165,7 @@ test('X02 kesif: var olmayan KOK (/vhosting8 yok) hata SAYILMAZ; dosyalar listel
   assert.equal(r.error, '');
   assert.deepEqual(
     r.files.map((f) => f.path),
-    ['/vhosting8/APPX-T.ear/logs/SystemOut.log'],
+    ['/vhosting8/APPX-T.ear/logs/SystemOut.log']
   );
 });
 
@@ -1198,7 +1202,7 @@ test('X02 kesif: okunamayan dizin (skipped_paths) -> error; kok-yok kaydi mesajd
   assert.ok(r.error.includes('Permission denied'), r.error);
   assert.ok(
     !r.error.includes("'/vhosting8' is not a directory"),
-    `kok-yok hata sanildi: ${r.error}`,
+    `kok-yok hata sanildi: ${r.error}`
   );
 });
 
@@ -1233,11 +1237,12 @@ test('X02 yapi: sorun etiketleri find gorev adlariyla AYNI (ad degisirse bekci d
   assert.ok(!y.hata, y.hata);
   assert.equal(y.kesif_find_adlari.length, 3, `find gorevleri: ${y.kesif_find_adlari}`);
   const t = metin(KESIF);
-  for (const ad of y.kesif_find_adlari)
+  for (const ad of y.kesif_find_adlari) {
     assert.ok(
       t.split(`gorev: "${ad}"`).length > 1,
-      `find gorevi "${ad}" icin sorun etiketi yok - hata mesaji gorevi adlandiramaz`,
+      `find gorevi "${ad}" icin sorun etiketi yok - hata mesaji gorevi adlandiramaz`
     );
+  }
 });
 
 // ── X09b PYTHON BULUCU: Ansible kuruluysa bekciler KOR kalmaz ───────────────────────────────
@@ -1249,14 +1254,15 @@ test('X02 yapi: sorun etiketleri find gorev adlariyla AYNI (ad degisirse bekci d
 test('X09b shebang -> yorumlayici: dogrudan yol, env bicimi, bayraklar, bozuk satir', () => {
   assert.equal(
     shebangYorumlayici('#!/opt/homebrew/Cellar/ansible/14.0.0_1/libexec/bin/python'),
-    '/opt/homebrew/Cellar/ansible/14.0.0_1/libexec/bin/python',
+    '/opt/homebrew/Cellar/ansible/14.0.0_1/libexec/bin/python'
   );
   assert.equal(shebangYorumlayici('#!/usr/bin/python3 -I'), '/usr/bin/python3');
   assert.equal(shebangYorumlayici('#!/usr/bin/env python3'), 'python3');
   assert.equal(shebangYorumlayici('#!/usr/bin/env -S python3 -u'), 'python3');
   assert.equal(shebangYorumlayici('#! /usr/bin/python3.12  '), '/usr/bin/python3.12');
-  for (const kotu of ['', 'import sys', '#!', '#!   ', '# !/usr/bin/python3', null, undefined])
+  for (const kotu of ['', 'import sys', '#!', '#!   ', '# !/usr/bin/python3', null, undefined]) {
     assert.equal(shebangYorumlayici(kotu), null, JSON.stringify(kotu));
+  }
 });
 
 test('X09b uzun yol sarmalayicisi (pip / uv): yorumlayici /bin/sh DEGIL, exec satirindaki python', () => {
@@ -1295,11 +1301,11 @@ test('X09b adaylar: acik secim once; PATH python`lari; sonra Ansible`in yorumlay
     assert.ok(
       a.indexOf('python3') > 0 &&
         a.indexOf('python3') < a.indexOf('/ozel/ansible/libexec/bin/python'),
-      `PATH python3, Ansible yorumlayicisindan once denenmeli: ${a}`,
+      `PATH python3, Ansible yorumlayicisindan once denenmeli: ${a}`
     );
     assert.ok(
       a.includes('/ozel/ansible/libexec/bin/python'),
-      `Ansible yorumlayicisi aday degil: ${a}`,
+      `Ansible yorumlayicisi aday degil: ${a}`
     );
     // Ansible yoksa aday eklenmez (uydurma yol denenmez).
     const b = adaylar({ PATH: path.join(tmp, 'yok') }).map(([k]) => k);
@@ -1330,7 +1336,7 @@ function logDizinAdiEslesir(ad) {
   assert.equal(
     f.use_regex,
     true,
-    'find regex kipinde degil - desen glob sanilir, hicbir dizin eslesmez',
+    'find regex kipinde degil - desen glob sanilir, hicbir dizin eslesmez'
   );
   return [].concat(f.patterns).some((p) => {
     const desen = String(p).replace(/\{\{\s*legacy_log_dir_regex\s*\}\}/g, y.kesif_log_dir_regex);
@@ -1341,8 +1347,9 @@ function logDizinAdiEslesir(ad) {
 }
 
 test('X10 log dizini adlari: log, logs ve NUMARALI olanlar taranir; benzer adlar TARANMAZ', () => {
-  for (const ad of ['log', 'logs', 'log1', 'log2', 'log10', 'logs1', 'logs2', 'logs25', 'log007'])
+  for (const ad of ['log', 'logs', 'log1', 'log2', 'log10', 'logs1', 'logs2', 'logs25', 'log007']) {
     assert.equal(logDizinAdiEslesir(ad), true, `"${ad}" dizini taranmiyor`);
+  }
   // Yapilandirma / yedek / baska dizinler LOG DIZINI SAYILMAZ: icerikleri log diye
   // listelenir ve indirilebilir olurdu (or. log4j yapilandirmasi).
   for (const ad of [
@@ -1362,9 +1369,10 @@ test('X10 log dizini adlari: log, logs ve NUMARALI olanlar taranir; benzer adlar
     '1log',
     'logs1 ',
     'lo',
-    'config',
-  ])
+    'config'
+  ]) {
     assert.equal(logDizinAdiEslesir(ad), false, `"${ad}" log dizini sayildi`);
+  }
   // Yalnizca EAR'in HEMEN altinda ve yalnizca DIZIN.
   const f = render()._yapi.kesif_log_dizin_find;
   assert.equal(f.recurse, false);
@@ -1381,8 +1389,8 @@ test('X10 suzgec: numarali dizinlerdeki dosyalar listelenir; log4j / logs_old / 
       '/vhosting8/APPX-T.ear/logs/SystemOut.log',
       '/vhosting8/APPX-T.ear/log1/a.log',
       '/vhosting8/APPX-T.ear/logs2/alt/b.log',
-      '/vhosting8/APPX-T.ear/log10/c.log',
-    ],
+      '/vhosting8/APPX-T.ear/log10/c.log'
+    ]
   );
 });
 
@@ -1395,7 +1403,7 @@ test('X10 artifact taranan dizin desenini YAYINLAR (portal eski AWX kopyasini bu
   // Bir host hata verse de desen, bildiren hostlardan okunur.
   assert.equal(
     tekYayin(senaryo('A8_dizin_deseni_yayinlanir'), 'A8').log_dir_regex,
-    y.kesif_log_dir_regex,
+    y.kesif_log_dir_regex
   );
   // Deseni tasimayan (eski bicimli) host sonucu toplayiciyi DUSURMEZ; alan bos kalir.
   const a9 = senaryo('A9_eski_host_sonucu_desen_yok');
@@ -1409,7 +1417,7 @@ test('X03 kesif rescue: host_result error yazar ve gruba girer (artifact tan dus
   const s = senaryo('K9_rescue');
   assert.ok(
     s.kayit.some((k) => k[0] === 'RESCUE'),
-    `rescue calismadi: ${JSON.stringify(s.kayit)}`,
+    `rescue calismadi: ${JSON.stringify(s.kayit)}`
   );
   assert.ok(s.host_result, 'rescue host_result yazmiyor - toplayici hostu sessizce dusurur');
   assert.equal(s.host_result.status, 'error');
@@ -1443,7 +1451,7 @@ test('X03 kesif toplayici: hicbir host ok degilse failed + is KIRMIZI (set_stats
   const r7 = senaryo('A7_hic_sonuc_yok').son;
   assert.deepEqual(
     r7.hosts.map((h) => [h.host, h.status]),
-    [['ORJBOT21', 'unreachable']],
+    [['ORJBOT21', 'unreachable']]
   );
 });
 
@@ -1454,8 +1462,8 @@ test('X03 kesif toplayici: hepsi ok -> success; hedef yoksa envanterin tamami he
     r4.hosts.map((h) => [h.host, h.status]),
     [
       ['ORJBOT21', 'ok'],
-      ['ORJBOT22', 'unreachable'],
-    ],
+      ['ORJBOT22', 'unreachable']
+    ]
   );
   assert.equal(r4.overall_status, 'partial');
 });
@@ -1483,7 +1491,7 @@ test('X03b transfer: iki host ok + arsiv var -> success, TEK yayin', () => {
   assert.equal(r.is_fallback, false);
   assert.deepEqual(r.hosts.map((h) => [h.host, h.status]).sort(), [
     ['ORJBOT21', 'ok'],
-    ['ORJBOT22', 'ok'],
+    ['ORJBOT22', 'ok']
   ]);
   assert.equal(s.kirmizi, null);
 });
@@ -1495,8 +1503,9 @@ test('X03b transfer: rescue edilen host error + rescue sebebiyle gorunur, overal
   assert.ok(h, `rescue edilen host artifact'tan dustu: ${JSON.stringify(r.hosts)}`);
   assert.equal(h.status, 'error', `rescue host_logx_result yazmiyor (${h.status}: ${h.error})`);
   assert.match(h.error, /SIMULE HATA/, 'rescue sebebi tasinmiyor');
-  for (const k of ['part_filename', 'size_bytes', 'per_file_status'])
+  for (const k of ['part_filename', 'size_bytes', 'per_file_status']) {
     assert.ok(k in h, `rescue sonucunda '${k}' alani yok`);
+  }
   assert.equal(r.overall_status, 'partial');
 });
 
@@ -1566,7 +1575,7 @@ test('X09 tek-host: staging / staging yazilamaz / staging yok / okunamaz / erisi
   assert.equal(s4.overall_status, 'failed');
   assert.match(
     s4.error,
-    /^Loglar was kullanicisiyla ziplenemedi\. 1\. deneme \(\S+\): Permission denied: \S+ \| 2\. deneme \(\S+\): Permission denied/,
+    /^Loglar was kullanicisiyla ziplenemedi\. 1\. deneme \(\S+\): Permission denied: \S+ \| 2\. deneme \(\S+\): Permission denied/
   );
   const s5 = senaryo('S5_was_gecisi_erisilemez');
   const r5 = tekYayin(s5, 'S5');
@@ -1597,7 +1606,7 @@ const TEMIZLE_BAGLANAN = 'Baglanan kullanicinin actigi ise ozel gecici dizini te
 /** Host olgularindaki aday tablosu: {dir: 'uygun/<olusturan>' | '<sebep>'}. */
 const adayTablosu = (s, host = 'OFJBOT02') =>
   Object.fromEntries(
-    s.hostlar[host].tmp_adaylar.map((a) => [a.dir, a.uygun ? `uygun/${a.olusturan}` : a.sebep]),
+    s.hostlar[host].tmp_adaylar.map((a) => [a.dir, a.uygun ? `uygun/${a.olusturan}` : a.sebep])
   );
 /** O adla GERCEKTEN kosmus gorevlerin argumanlari (atlanan gorev kayda girmez). */
 const kosan = (s, gorev, host = 'OFJBOT02') =>
@@ -1605,7 +1614,7 @@ const kosan = (s, gorev, host = 'OFJBOT02') =>
 /** Dosya sistemine DOKUNAN gorevler (dizin acma, arsiv, kopya, silme). */
 const dokunan = (s, host = 'OFJBOT02') =>
   s.hostlar[host].arguman.filter((a) =>
-    ['ansible.builtin.file', 'ansible.builtin.copy', 'community.general.archive'].includes(a.modul),
+    ['ansible.builtin.file', 'ansible.builtin.copy', 'community.general.archive'].includes(a.modul)
   );
 
 test('X11 yapi: varsayilan aday listesi ve SIRASI kullanicinin kararidir', () => {
@@ -1617,7 +1626,7 @@ test('X11 yapi: varsayilan aday listesi ve SIRASI kullanicinin kararidir', () =>
     { dir: '/vhosting/dumpdir' },
     { dir: '/vhosting8/dumpdir' },
     { dir: '/vhosting/logx-tmp', olustur: true },
-    { dir: '/vhosting8/logx-tmp', olustur: true },
+    { dir: '/vhosting8/logx-tmp', olustur: true }
   ]);
   // Ise ozel dizin secilen adaydan turer ve arsiv adi + sunucu adi tasir.
   assert.match(String(y.was_tmp_dir_var), /was_tmp_aday/);
@@ -1633,7 +1642,7 @@ test('X11 varsayilan: teslim dizini ILK adaydir; her aday olculur ve tablo yayin
     '/vhosting/dumpdir': 'yok',
     '/vhosting8/dumpdir': 'uygun/was',
     '/vhosting/logx-tmp': 'yok; ust dizin de yok',
-    '/vhosting8/logx-tmp': 'uygun/was',
+    '/vhosting8/logx-tmp': 'uygun/was'
   });
   const r = tekYayin(s, 'S1');
   assert.equal(r.tmp_dir, TESLIM);
@@ -1643,7 +1652,7 @@ test('X11 varsayilan: teslim dizini ILK adaydir; her aday olculur ve tablo yayin
   const dizinler = dokunan(s).filter((a) => a.arg.state === 'directory');
   assert.deepEqual(
     dizinler.map((a) => [a.gorev, a.arg.path, a.arg.mode, a.become]),
-    [[HAZIRLA_WAS, `${TESLIM}/${IS_DIZINI}`, '0711', true]],
+    [[HAZIRLA_WAS, `${TESLIM}/${IS_DIZINI}`, '0711', true]]
   );
   // Olcum YAN ETKISIZ ve dar: bos alan yalniz butceli adayda (/tmp), ust dizin yalniz
   // olusturulabilir VE eksik adaylarda, baglanan kullanicinin stat'i yalniz okuma kullanicisi
@@ -1652,7 +1661,7 @@ test('X11 varsayilan: teslim dizini ILK adaydir; her aday olculur ve tablo yayin
   assert.deepEqual(yollar('Butceli gecici alan adaylarinin bos alanini olc'), ['df -Pk /tmp']);
   assert.deepEqual(yollar('Olusturulabilir gecici alan adaylarinin ust dizinini denetle'), [
     '/vhosting',
-    '/vhosting8',
+    '/vhosting8'
   ]);
   assert.deepEqual(yollar('Teslim adayini baglanan kullaniciyla denetle'), []);
   assert.equal(kosan(s, 'Gecici alan adaylarini okuma kullanicisiyla denetle').length, 6);
@@ -1665,12 +1674,12 @@ test('X11 okuma kullanicisi teslime yazamiyorsa dizini BAGLANAN kullanici acar (
   // 0733: okuma kullanicisi icine yazar ama listeleyemez; baglanan kullanici sahibidir.
   assert.deepEqual(
     kosan(s, HAZIRLA_BAGLANAN).map((a) => [a.arg.path, a.arg.mode, a.become]),
-    [[yol, '0733', false]],
+    [[yol, '0733', false]]
   );
   assert.deepEqual(
     kosan(s, HAZIRLA_WAS),
     [],
-    'okuma kullanicisi yazamadigi yerde dizin acmaya calisti',
+    'okuma kullanicisi yazamadigi yerde dizin acmaya calisti'
   );
   const arsiv = kosan(s, ARSIV_GOREVI);
   assert.equal(arsiv.length, 1);
@@ -1679,12 +1688,12 @@ test('X11 okuma kullanicisi teslime yazamiyorsa dizini BAGLANAN kullanici acar (
   // Temizlik sahibiyle: baglanan kullanici. Okuma kullanicisinin temizligi kosmaz.
   assert.deepEqual(
     kosan(s, TEMIZLE_BAGLANAN).map((a) => [a.arg.path, a.arg.state, a.become]),
-    [[yol, 'absent', false]],
+    [[yol, 'absent', false]]
   );
   assert.deepEqual(kosan(s, TEMIZLE_WAS), []);
   assert.deepEqual(
     kosan(s, 'Teslim adayini baglanan kullaniciyla denetle').map((a) => a.arg.path),
-    [TESLIM],
+    [TESLIM]
   );
   const r = tekYayin(s, 'G2');
   assert.equal(r.overall_status, 'success');
@@ -1711,7 +1720,7 @@ test('X11 /tmp butcesi: secilen dosyalar bos alanin %80`ini asarsa /tmp KULLANIL
   const fazla = senaryo('G4b_butce_bir_bayt_fazla');
   assert.match(
     adayTablosu(fazla)['/tmp'],
-    /^yer yetersiz: gerekli 1\.0 MB, izinli 1\.0 MB \(bos alan 1\.[23] MB, sinir %80\)$/,
+    /^yer yetersiz: gerekli 1\.0 MB, izinli 1\.0 MB \(bos alan 1\.[23] MB, sinir %80\)$/
   );
   const r = tekYayin(fazla, 'G4b');
   assert.equal(r.tmp_dir, '/vhosting8/dumpdir', 'butceyi asan is yine /tmp`ye yazildi');
@@ -1723,7 +1732,7 @@ test('X11 bos alan OLCULEMEDIYSE aday uygun SAYILMAZ (olculemedi != uygun)', () 
   for (const ad of [
     'G4c_bos_alan_olculemedi',
     'G4d_df_ciktisi_bozuk',
-    'G4e_df_hata_koduyla_bitti',
+    'G4e_df_hata_koduyla_bitti'
   ]) {
     const s = senaryo(ad);
     assert.equal(adayTablosu(s)['/tmp'], 'bos alan olculemedi', ad);
@@ -1739,7 +1748,7 @@ test('X11 SAHADAKI OLAY: dumpdir dosya olmus -> is DUSMEZ, siradaki aday; sebep 
     '/vhosting/dumpdir': 'yok',
     '/vhosting8/dumpdir': 'dizin degil (dosya)',
     '/vhosting/logx-tmp': 'yok; ust dizin de yok',
-    '/vhosting8/logx-tmp': 'uygun/was',
+    '/vhosting8/logx-tmp': 'uygun/was'
   });
   const r = tekYayin(s, 'G5');
   assert.equal(r.overall_status, 'success', JSON.stringify(r).slice(0, 600));
@@ -1748,7 +1757,7 @@ test('X11 SAHADAKI OLAY: dumpdir dosya olmus -> is DUSMEZ, siradaki aday; sebep 
   // logx-tmp yoktu: ise ozel dizinle birlikte acilir (ust dizin de ayni kipte, 0711).
   assert.deepEqual(
     kosan(s, HAZIRLA_WAS).map((a) => [a.arg.path, a.arg.mode]),
-    [[`/vhosting8/logx-tmp/${IS_DIZINI}`, '0711']],
+    [[`/vhosting8/logx-tmp/${IS_DIZINI}`, '0711']]
   );
   // 0733 yolu YALNIZ teslim adayinda: okuma kullanicisinin yazamadigi /tmp icin baglanan
   // kullaniciya bakilmaz (herkese acik bir dizinde 0733 dizin acilmaz).
@@ -1769,7 +1778,7 @@ test('X11 logx-tmp zaten VARSA oldugu gibi kullanilir; ust dizini olculmez', () 
   // Ust dizin yalniz EKSIK olan olusturulabilir aday icin olculur (/vhosting/logx-tmp).
   assert.deepEqual(
     kosan(s, 'Olusturulabilir gecici alan adaylarinin ust dizinini denetle').map((a) => a.arg.path),
-    ['/vhosting'],
+    ['/vhosting']
   );
 });
 
@@ -1786,8 +1795,8 @@ test('X11 hicbir aday uygun degilse: failed + HER adayin sebebi; "ZIP olusturula
         '/vhosting/dumpdir: yok',
         '/vhosting8/dumpdir: dizin degil (dosya)',
         '/vhosting/logx-tmp: yok; ust dizin de yok',
-        '/vhosting8/logx-tmp: yok; ust dizine was yazamiyor',
-      ].join(' | '),
+        '/vhosting8/logx-tmp: yok; ust dizine was yazamiyor'
+      ].join(' | ')
   );
   assert.equal(r.tmp_dir, '');
   assert.equal(r.staged_path, '');
@@ -1808,9 +1817,9 @@ test('X11 yazarken dusen adaydan sonra siradaki BIR KEZ denenir; ilkinin dizini 
       s.hostlar.OFJBOT02.tmp_denemeler.map((d) => [d.dir, d.ok]),
       [
         [TESLIM, false],
-        ['/tmp', true],
+        ['/tmp', true]
       ],
-      ad,
+      ad
     );
     assert.match(s.hostlar.OFJBOT02.tmp_denemeler[0].hata, /No space left on device/, ad);
     // Basarisiz denemenin dizini HEMEN temizlenir (yarim ZIP teslim dizininde kalmasin).
@@ -1818,10 +1827,10 @@ test('X11 yazarken dusen adaydan sonra siradaki BIR KEZ denenir; ilkinin dizini 
       kosan(s, 'Basarisiz ilk denemenin gecici dizinini okuma kullanicisiyla temizle').map((a) => [
         a.arg.path,
         a.arg.state,
-        a.become,
+        a.become
       ]),
       [[`${TESLIM}/${IS_DIZINI}`, 'absent', true]],
-      ad,
+      ad
     );
     // Ikinci deneme siradaki adayda; kopya ve son temizlik ONUN yolunu gorur.
     const ikinci = kosan(s, `${ARSIV_GOREVI} (2. deneme)`);
@@ -1829,11 +1838,13 @@ test('X11 yazarken dusen adaydan sonra siradaki BIR KEZ denenir; ilkinin dizini 
     assert.ok(ikinci[0].arg.dest.startsWith(`/tmp/${IS_DIZINI}/`), ikinci[0].arg.dest);
     const kopyalar = dokunan(s).filter((a) => a.modul === 'ansible.builtin.copy');
     assert.ok(kopyalar.length > 0, `${ad}: kopya gorevi kosmadi`);
-    for (const k of kopyalar) assert.equal(k.arg.src, ikinci[0].arg.dest, `${ad}: ${k.gorev}`);
+    for (const k of kopyalar) {
+      assert.equal(k.arg.src, ikinci[0].arg.dest, `${ad}: ${k.gorev}`);
+    }
     assert.deepEqual(
       kosan(s, TEMIZLE_WAS).map((a) => a.arg.path),
       [`/tmp/${IS_DIZINI}`],
-      ad,
+      ad
     );
   }
   // Dizin acilamadiysa o denemede arsiv gorevi KOSMAZ (olmayan dizine yazmaya calismaz).
@@ -1847,7 +1858,7 @@ test('X11 iki deneme de duserse: failed + IKI sebep; ucuncu aday DENENMEZ', () =
   assert.equal(
     r.error,
     `Loglar was kullanicisiyla ziplenemedi. 1. deneme (${TESLIM}): [Errno 30] Read-only file system` +
-      ' | 2. deneme (/tmp): [Errno 28] No space left on device',
+      ' | 2. deneme (/tmp): [Errno 28] No space left on device'
   );
   assert.equal(r.tmp_dir, '');
   // Ucuncu uygun aday (/vhosting8/dumpdir) vardi; karar "bir kez" oldugu icin dokunulmaz.
@@ -1857,24 +1868,24 @@ test('X11 iki deneme de duserse: failed + IKI sebep; ucuncu aday DENENMEZ', () =
     String(a.modul === 'community.general.archive' ? a.arg.dest : a.arg.path || a.arg.dest);
   assert.ok(
     dokunan(s).some((a) => yazilan(a).startsWith('/tmp/')),
-    'ikinci aday denenmedi',
+    'ikinci aday denenmedi'
   );
   assert.deepEqual(
     dokunan(s)
       .map(yazilan)
       .filter((y) => y.startsWith('/vhosting8/dumpdir')),
     [],
-    'ucuncu aday denendi',
+    'ucuncu aday denendi'
   );
   assert.deepEqual(
     dokunan(s).filter((a) => a.modul === 'ansible.builtin.copy'),
     [],
-    'arsiv yokken kopya denendi',
+    'arsiv yokken kopya denendi'
   );
   // Son denemenin dizini de geride kalmaz.
   assert.deepEqual(
     kosan(s, TEMIZLE_WAS).map((a) => a.arg.path),
-    [`/tmp/${IS_DIZINI}`],
+    [`/tmp/${IS_DIZINI}`]
   );
 });
 
@@ -1885,7 +1896,7 @@ test('X11 ikinci denemede dizin acilamazsa arsiv gorevi KOSMAZ; sebep dizin hata
   assert.equal(
     r.error,
     `Loglar was kullanicisiyla ziplenemedi. 1. deneme (${TESLIM}): [Errno 28] No space left on device` +
-      ' | 2. deneme (/tmp): [Errno 13] Permission denied',
+      ' | 2. deneme (/tmp): [Errno 13] Permission denied'
   );
   assert.deepEqual(kosan(s, `${ARSIV_GOREVI} (2. deneme)`), [], 'olmayan dizine arsiv yazildi');
 });
@@ -1896,7 +1907,7 @@ test('X11 tek uygun aday duserse: tek deneme yazilir, uydurma ikinci deneme YOK'
   assert.equal(r.overall_status, 'failed');
   assert.equal(
     r.error,
-    'Loglar was kullanicisiyla ziplenemedi. 1. deneme (/tmp): [Errno 28] No space left on device',
+    'Loglar was kullanicisiyla ziplenemedi. 1. deneme (/tmp): [Errno 28] No space left on device'
   );
   assert.deepEqual(kosan(s, `${ARSIV_GOREVI} (2. deneme)`), []);
 });
@@ -1921,7 +1932,7 @@ test('X11 aday listesi DISARIDAN verilebilir (Admin ekrani yok; AWX extra_vars y
   assert.equal(tekYayin(s, 'G12').tmp_dir, '/ozel/b');
   assert.deepEqual(
     kosan(s, 'Butceli gecici alan adaylarinin bos alanini olc').map((a) => a.arg.argv),
-    [['df', '-Pk', '/ozel/b']],
+    [['df', '-Pk', '/ozel/b']]
   );
 });
 
@@ -1934,12 +1945,12 @@ test('X11 ikinci deneme baglanan kullanicinin actigi dizinde de calisir', () => 
   assert.equal(r.tmp_dir, TESLIM);
   assert.deepEqual(
     kosan(s, `${HAZIRLA_BAGLANAN} (2. deneme)`).map((a) => [a.arg.path, a.arg.mode, a.become]),
-    [[`${TESLIM}/${IS_DIZINI}`, '0733', false]],
+    [[`${TESLIM}/${IS_DIZINI}`, '0733', false]]
   );
   assert.deepEqual(kosan(s, `${HAZIRLA_WAS} (2. deneme)`), []);
   assert.deepEqual(
     kosan(s, TEMIZLE_BAGLANAN).map((a) => a.arg.path),
-    [`${TESLIM}/${IS_DIZINI}`],
+    [`${TESLIM}/${IS_DIZINI}`]
   );
   assert.deepEqual(kosan(s, TEMIZLE_WAS), []);
 });
@@ -1955,24 +1966,24 @@ test('X11 baglanan kullanicinin actigi dizinde arsiv duserse: ONUNLA temizlenir,
     kosan(s, 'Basarisiz ilk denemenin gecici dizinini baglanan kullaniciyla temizle').map((a) => [
       a.arg.path,
       a.arg.state,
-      a.become,
+      a.become
     ]),
-    [[`${TESLIM}/${IS_DIZINI}`, 'absent', false]],
+    [[`${TESLIM}/${IS_DIZINI}`, 'absent', false]]
   );
   assert.deepEqual(
     kosan(s, 'Basarisiz ilk denemenin gecici dizinini okuma kullanicisiyla temizle'),
     [],
-    'sahibi olmadigi dizini okuma kullanicisi silmeye calisti',
+    'sahibi olmadigi dizini okuma kullanicisi silmeye calisti'
   );
   // Ikinci deneme /tmp'de: orada dizini okuma kullanicisi acar ve siler.
   assert.deepEqual(
     kosan(s, `${HAZIRLA_WAS} (2. deneme)`).map((a) => [a.arg.path, a.arg.mode]),
-    [[`/tmp/${IS_DIZINI}`, '0711']],
+    [[`/tmp/${IS_DIZINI}`, '0711']]
   );
   assert.deepEqual(kosan(s, `${HAZIRLA_BAGLANAN} (2. deneme)`), []);
   assert.deepEqual(
     kosan(s, TEMIZLE_WAS).map((a) => a.arg.path),
-    [`/tmp/${IS_DIZINI}`],
+    [`/tmp/${IS_DIZINI}`]
   );
   assert.deepEqual(kosan(s, TEMIZLE_BAGLANAN), []);
 });
@@ -1984,11 +1995,11 @@ test('X11 cok-host: her sunucu KENDI dizinini kullanir; alanlar hosts[] altinda 
   const hedefler = ['ORJBOT21', 'ORJBOT22'].map((h) => kosan(s, ARSIV_GOREVI, h)[0].arg.dest);
   assert.ok(
     hedefler[0].startsWith(`${TESLIM}/logx-fa52e9adfd9fc71572ea8c7b15b65ed4-ORJBOT21/`),
-    hedefler[0],
+    hedefler[0]
   );
   assert.ok(
     hedefler[1].startsWith(`${TESLIM}/logx-fa52e9adfd9fc71572ea8c7b15b65ed4-ORJBOT22/`),
-    hedefler[1],
+    hedefler[1]
   );
   for (const h of r.hosts) {
     assert.equal(h.tmp_dir, TESLIM, h.host);
@@ -2017,7 +2028,7 @@ test('X11 cok-host: dosyasi olmayan sunucuda aday OLCULMEZ; sebep gecici alan DE
   assert.deepEqual(
     s.hostlar.ORJBOT22.arguman.filter((a) => /aday|gecici|Butceli/i.test(a.gorev)),
     [],
-    'arsivlenecek dosya yokken adaylar olculdu ya da dizin acildi',
+    'arsivlenecek dosya yokken adaylar olculdu ya da dizin acildi'
   );
 });
 
@@ -2029,7 +2040,7 @@ test('X08 yapi: ZIP adi block un ilk set_fact inde, play vars altinda lookup YOK
   assert.deepEqual(
     y.vars_lookup,
     [],
-    'vars: altinda lookup TEMBEL degerlendirilir - archive, copy ve always FARKLI adlar gorur',
+    'vars: altinda lookup TEMBEL degerlendirilir - archive, copy ve always FARKLI adlar gorur'
   );
   assert.ok(y.ilk_gorev_set_fact, 'arsiv blogunun ilk gorevi set_fact degil');
   assert.ok(y.ilk_gorev_zip, 'was_tmp_zip ilk set_fact te uretilmiyor');
@@ -2049,16 +2060,20 @@ test('X08 render: ad 24 karakter [a-z0-9]; archive, copy ve always AYNI yolu gor
   assert.equal(
     hedef,
     `/sw/BMW_PORTAL/logs/legacy/logx-fa52e9adfd9fc71572ea8c7b15b65ed4-OFJBOT02/${h.was_tmp_zip}`,
-    'ZIP yolu dizinden turetilebiliyor ya da gecici alan yanlis adayda',
+    'ZIP yolu dizinden turetilebiliyor ya da gecici alan yanlis adayda'
   );
   const kopyalar = h.arguman.filter((a) => a.modul === 'ansible.builtin.copy');
   assert.ok(kopyalar.length > 0, 'kopya gorevi kosmadi');
-  for (const k of kopyalar) assert.equal(k.arg.src, hedef, `${k.gorev} farkli yol okuyor`);
+  for (const k of kopyalar) {
+    assert.equal(k.arg.src, hedef, `${k.gorev} farkli yol okuyor`);
+  }
   const temizlik = h.arguman.filter(
-    (a) => a.modul === 'ansible.builtin.file' && a.arg.state === 'absent',
+    (a) => a.modul === 'ansible.builtin.file' && a.arg.state === 'absent'
   );
   assert.ok(temizlik.length > 0, 'always temizligi kosmadi');
-  for (const t of temizlik) assert.equal(`${t.arg.path}/${h.was_tmp_zip}`, hedef);
+  for (const t of temizlik) {
+    assert.equal(`${t.arg.path}/${h.was_tmp_zip}`, hedef);
+  }
   const ikinci = senaryo('S1b_staging_ikinci_kosu').hostlar.OFJBOT02.was_tmp_zip;
   assert.notEqual(ikinci, h.was_tmp_zip, 'iki kosu ayni ZIP adini uretti - rastgele degil');
 });
@@ -2075,7 +2090,7 @@ const README_ANAHTARLARI = [
   'sonuc bildirmedi',
   'was_tmp_zip',
   'ignore_unreachable',
-  'pipelining',
+  'pipelining'
 ];
 
 /** README metninde ANLATILMAYAN anahtarlar (bos dizi = hepsi var). */
@@ -2093,7 +2108,7 @@ test("X06 iki playbook'ta '#' karakteri YOK (kural 4); README var", () => {
     assert.deepEqual(
       satirlar.map(([n, s]) => `${path.basename(f)}:${n}: ${s.trim()}`),
       [],
-      "playbook icinde '#' yasak - aciklama bmw_portal/logx/legacy/README.md'ye",
+      "playbook icinde '#' yasak - aciklama bmw_portal/logx/legacy/README.md'ye"
     );
   }
   assert.ok(fs.existsSync(README), 'README.md yok - aciklamalar kayboldu');
@@ -2110,7 +2125,7 @@ test('X06 bekci oz-sinamasi: README anahtar kontrolu satir sarmasina dayanikli, 
   assert.deepEqual(
     readmeEksikleri(gercek.replace(/"/g, "'")),
     [],
-    'tirnak stili sonucu degistirdi',
+    'tirnak stili sonucu degistirdi'
   );
   // Korluk sinamasi: her anahtar (sarili hali dahil) silinince TAM O anahtar eksik cikar.
   for (const a of README_ANAHTARLARI) {
@@ -2133,7 +2148,7 @@ test(
   {
     skip: ANSIBLE_DEPO
       ? false
-      : 'LOGX_ANSIBLE_DEPO tanimli degil - yayinda iki depo icin diff -q elle (sozlesme X05)',
+      : 'LOGX_ANSIBLE_DEPO tanimli degil - yayinda iki depo icin diff -q elle (sozlesme X05)'
   },
   () => {
     for (const ad of ['logx_legacy_discovery.yml', 'logx_legacy_transfer.yml', 'README.md']) {
@@ -2141,5 +2156,5 @@ test(
       const b = fs.readFileSync(path.join(ANSIBLE_DEPO, 'bmw_portal', 'logx', 'legacy', ad));
       assert.ok(a.equals(b), `${ad} iki depoda farkli`);
     }
-  },
+  }
 );

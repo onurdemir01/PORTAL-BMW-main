@@ -194,7 +194,7 @@ const post = (url: string, body: unknown): Promise<IslemYaniti> =>
   fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
+    body: JSON.stringify(body ?? {})
   }).then(safeJson);
 
 const yol = (itemId: string) => `${BASE}/${encodeURIComponent(itemId)}`;
@@ -220,12 +220,12 @@ export const ssTasimaApi = {
       sadeceDogrula: boolean;
       confirm?: boolean;
       hedefAyarUzerineYaz?: boolean;
-    },
+    }
   ) => post(`${yol(itemId)}/deneme`, body),
 
   tasi: (
     itemId: string,
-    body: { to: number; toT: number; planHash: string; denemesizGerekce?: string },
+    body: { to: number; toT: number; planHash: string; denemesizGerekce?: string }
   ) => post(`${yol(itemId)}/tasi`, body),
 
   geriAlOnizleme: (itemId: string): Promise<GeriAlOnizleme> =>
@@ -235,13 +235,13 @@ export const ssTasimaApi = {
     itemId: string,
     migrationId: number,
     degisiklikleriOnayla: boolean,
-    kaydiKapat = false,
+    kaydiKapat = false
   ) =>
     post(`${yol(itemId)}/geri-al`, {
       migrationId,
       degisiklikleriOnayla,
-      ...(kaydiKapat ? { kaydiKapat: true } : {}),
+      ...(kaydiKapat ? { kaydiKapat: true } : {})
     }),
 
-  hazirlikIptal: (itemId: string) => post(`${yol(itemId)}/hazirlik-iptal`, {}),
+  hazirlikIptal: (itemId: string) => post(`${yol(itemId)}/hazirlik-iptal`, {})
 };

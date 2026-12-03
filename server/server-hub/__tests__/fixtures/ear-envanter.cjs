@@ -28,7 +28,7 @@ function sahteDb(kurallar = []) {
       }
       eslesmeyen.push(sql);
       return { rows: [], rowCount: 0 };
-    },
+    }
   };
   return { mod, cagrilar, eslesmeyen };
 }
@@ -42,11 +42,15 @@ function dbKaldir() {
 
 function paketYap(yuk, { bozukBase64 = false } = {}) {
   let b64 = zlib.deflateSync(Buffer.from(JSON.stringify(yuk)), { level: 6 }).toString('base64');
-  if (bozukBase64) b64 = b64.slice(0, Math.floor(b64.length / 2));
+  if (bozukBase64) {
+    b64 = b64.slice(0, Math.floor(b64.length / 2));
+  }
   const satirlar = [];
-  for (let i = 0; i < b64.length; i += 4000) satirlar.push(b64.slice(i, i + 4000));
+  for (let i = 0; i < b64.length; i += 4000) {
+    satirlar.push(b64.slice(i, i + 4000));
+  }
   return Buffer.from(
-    `onceki satir\r\n@@EAR_ENVANTER_BASLA@@\r\n${satirlar.join('\r\n')}\r\n@@EAR_ENVANTER_BITTI@@\r\n`,
+    `onceki satir\r\n@@EAR_ENVANTER_BASLA@@\r\n${satirlar.join('\r\n')}\r\n@@EAR_ENVANTER_BITTI@@\r\n`
   );
 }
 
@@ -69,9 +73,9 @@ function ornekWar(ek = {}) {
       ['spring-boot', '4.0.8', 1372569],
       ['spring-core', '7.0.9', 2035755],
       ['thymeleaf', '3.1.5.RELEASE', 945388],
-      ['log4j-core', '2.24.3', 1900000],
+      ['log4j-core', '2.24.3', 1900000]
     ],
-    ...ek,
+    ...ek
   };
 }
 
@@ -96,9 +100,9 @@ function ornekUygulama(ek = {}) {
     uyarilar: [],
     satirlar: [
       ['ORNEKPANEL.war', 'D', 'drwxr-xr-x', 1001, 1001, 4096, 1761000000, 11, ''],
-      ['ORNEKPANEL.war/index.jsp', 'F', '-rw-r--r--', 1001, 1001, 512, 1761000100, 12, ''],
+      ['ORNEKPANEL.war/index.jsp', 'F', '-rw-r--r--', 1001, 1001, 512, 1761000100, 12, '']
     ],
-    ...ek,
+    ...ek
   };
 }
 
@@ -115,14 +119,14 @@ function ornekYuk(ek = {}) {
     sinirlar: {},
     kokler: [
       { yol: '/vhosting', durum: 'YOK' },
-      { yol: '/vhosting8', durum: 'VAR' },
+      { yol: '/vhosting8', durum: 'VAR' }
     ],
     uygulamalar: [ornekUygulama()],
     durum: 'TAM',
     uyarilar: [],
     sure_sn: 1.25,
     giris: 180,
-    ...ek,
+    ...ek
   };
 }
 

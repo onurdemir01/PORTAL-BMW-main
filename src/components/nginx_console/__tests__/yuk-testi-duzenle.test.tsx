@@ -14,7 +14,7 @@ import type {
   NlKuyrukGovde,
   NlKuyrukOge,
   NlSinirlar,
-  NlVarsayilanlar,
+  NlVarsayilanlar
 } from '@/api/nginxLoadtestApi';
 import {
   DURAKLATMA_METNI,
@@ -24,7 +24,7 @@ import {
   ogeDuzenlenir,
   ogeGovdesi,
   taslakGuncelle,
-  type TaslakOge,
+  type TaslakOge
 } from '../yukTesti/kuyrukTaslak';
 import { etiketsizGovde, formBaslangic, formGovdeden } from '../yukTesti/formGovde';
 import MatrisEkle from '../yukTesti/MatrisEkle';
@@ -33,7 +33,7 @@ import {
   matrisKapaliNedeni,
   matrisUret,
   ogeOzeti,
-  seviyeleriAyristir,
+  seviyeleriAyristir
 } from '../yukTesti/matris';
 import { sablonAdiHatasi } from '../yukTesti/KayitliTest';
 
@@ -52,7 +52,7 @@ const SINIR: NlSinirlar = {
   maxIsParcacigi: 16,
   serbestTavanRps: 200,
   serbestMaxBaglanti: 50,
-  maxTavanRps: 5000,
+  maxTavanRps: 5000
 };
 const VARSAYILAN: NlVarsayilanlar = {
   motor: 'k6',
@@ -67,7 +67,7 @@ const VARSAYILAN: NlVarsayilanlar = {
   bosta: 60,
   kip: 'yeni',
   ae: 'br',
-  serbest: { hizlar: [50, 100, 200], maxvu: 50 },
+  serbest: { hizlar: [50, 100, 200], maxvu: 50 }
 };
 const api = vi.hoisted(() => ({
   hedefler: vi.fn(),
@@ -90,17 +90,17 @@ const api = vi.hoisted(() => ({
   sablonlar: vi.fn(),
   sablonEkle: vi.fn(),
   sablonGuncelle: vi.fn(),
-  sablonSil: vi.fn(),
+  sablonSil: vi.fn()
 }));
 vi.mock('@/api/nginxLoadtestApi', async (orijinal) => ({
   ...(await orijinal<typeof import('@/api/nginxLoadtestApi')>()),
-  nginxLoadtestApi: api,
+  nginxLoadtestApi: api
 }));
 const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
-  warning: vi.fn(),
+  warning: vi.fn()
 }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 
@@ -120,8 +120,8 @@ const HEDEFLER = {
       vhostlar: [VHOST],
       vhostVerisi: true,
       uygun: true,
-      neden: null,
-    },
+      neden: null
+    }
   ],
   yukHostlari: [{ host: 'ORNGXT34', env: 'TEST', uygun: true, neden: null }],
   sinirlar: SINIR,
@@ -134,8 +134,8 @@ const HEDEFLER = {
     k6Surum: 'v0.49.0',
     wrkSurum: '4.2.0',
     kod: null,
-    mesaj: null,
-  },
+    mesaj: null
+  }
 };
 const SENARYO = {
   id: 3,
@@ -147,7 +147,7 @@ const SENARYO = {
   sha256: 'b'.repeat(64),
   kaynak: 'har',
   createdBy: 'onur',
-  createdAt: '2026-10-26T10:00:00Z',
+  createdAt: '2026-10-26T10:00:00Z'
 };
 const GOVDE: NlKuyrukGovde = {
   senaryoId: 3,
@@ -168,8 +168,8 @@ const GOVDE: NlKuyrukGovde = {
     kip: 'ka',
     ae: 'br',
     protokol: 'h2',
-    sunucuAyar: { seviye: 6, static: true, dizin: DIZIN },
-  },
+    sunucuAyar: { seviye: 6, static: true, dizin: DIZIN }
+  }
 };
 const taslakOge = (yerelId: string, etiket: string): TaslakOge => ({
   yerelId,
@@ -178,7 +178,7 @@ const taslakOge = (yerelId: string, etiket: string): TaslakOge => ({
   onKontrolKosuId: 77,
   hedef: 'ORNGXT33',
   ozet: 'o',
-  butceSn: 300,
+  butceSn: 300
 });
 
 function kuyruk(o: Partial<NlKuyruk> = {}): NlKuyruk {
@@ -206,7 +206,7 @@ function kuyruk(o: Partial<NlKuyruk> = {}): NlKuyruk {
     siradakiKalanSn: null,
     duraklatAt: null,
     duraklatan: null,
-    ...o,
+    ...o
   };
 }
 function oge(o: Partial<NlKuyrukOge>): NlKuyrukOge {
@@ -230,9 +230,9 @@ function oge(o: Partial<NlKuyrukOge>): NlKuyrukOge {
       vhost: VHOST,
       yukHost: GOVDE.yukHost,
       sni: true,
-      parametreler: GOVDE.parametreler,
+      parametreler: GOVDE.parametreler
     },
-    ...o,
+    ...o
   };
 }
 const CALISAN = oge({
@@ -241,13 +241,17 @@ const CALISAN = oge({
   durum: 'CALISIYOR',
   asama: 'kosu',
   onKontrolKosuId: 109,
-  kosuId: 110,
+  kosuId: 110
 });
 const BEKLEYEN = oge({ id: 2, sira: 2, etiket: 'A2 bekleyen' });
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
-  for (const f of Object.values(toast)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
+  for (const f of Object.values(toast)) {
+    f.mockReset();
+  }
   window.localStorage.removeItem(TASLAK_ANAHTARI);
   api.kosular.mockResolvedValue({ ok: true, kosular: [], dahaVar: false });
   api.senaryolar.mockResolvedValue({ ok: true, senaryolar: [SENARYO] });
@@ -267,14 +271,14 @@ beforeEach(() => {
     uygun: true,
     neden: null,
     kod: null,
-    kaynaklar: [],
+    kaynaklar: []
   }));
 });
 
 async function ayrintiAc(
   k: NlKuyruk,
   ogeler: NlKuyrukOge[],
-  props: Partial<React.ComponentProps<typeof GeceKuyrugu>> = {},
+  props: Partial<React.ComponentProps<typeof GeceKuyrugu>> = {}
 ) {
   api.kuyruk.mockResolvedValue({ ok: true, kuyruk: k, ogeler });
   api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [k] });
@@ -289,41 +293,38 @@ describe('Yük Testi — duraklat', () => {
     const bos = [{ durum: 'BEKLIYOR' as const }];
     const calisan = [{ durum: 'CALISIYOR' as const }];
     expect(
-      duraklatmaDurumu({ durum: 'CALISIYOR', duraklatAt: null, dinlenmeBitis: null }, calisan),
+      duraklatmaDurumu({ durum: 'CALISIYOR', duraklatAt: null, dinlenmeBitis: null }, calisan)
     ).toBeNull();
     expect(
-      duraklatmaDurumu({ durum: 'BITTI', duraklatAt: at, dinlenmeBitis: null }, bos),
+      duraklatmaDurumu({ durum: 'BITTI', duraklatAt: at, dinlenmeBitis: null }, bos)
     ).toBeNull();
     expect(
-      duraklatmaDurumu({ durum: 'CALISIYOR', duraklatAt: at, dinlenmeBitis: null }, calisan),
+      duraklatmaDurumu({ durum: 'CALISIYOR', duraklatAt: at, dinlenmeBitis: null }, calisan)
     ).toBe('bekliyor');
     expect(duraklatmaDurumu({ durum: 'DINLENME', duraklatAt: at, dinlenmeBitis: null }, bos)).toBe(
-      'bekliyor',
+      'bekliyor'
     );
     expect(duraklatmaDurumu({ durum: 'DINLENME', duraklatAt: at, dinlenmeBitis: at }, bos)).toBe(
-      'duraklatildi',
+      'duraklatildi'
     );
     expect(duraklatmaDurumu({ durum: 'CALISIYOR', duraklatAt: at, dinlenmeBitis: null }, bos)).toBe(
-      'duraklatildi',
+      'duraklatildi'
     );
     expect(duraklatmaDurumu({ durum: 'BEKLIYOR', duraklatAt: at, dinlenmeBitis: null }, bos)).toBe(
-      'duraklatildi',
+      'duraklatildi'
     );
     // Sunucu bilgisi: hedef mesgul ya da (listede) calisan oge varsa bekliyor; geri alma sorunu "dokunabilirsiniz" dedirtmez.
     const k = { durum: 'CALISIYOR' as const, duraklatAt: at, dinlenmeBitis: null };
     expect(duraklatmaDurumu({ ...k, hedefMesgul: true }, bos)).toBe('bekliyor');
     expect(duraklatmaDurumu({ ...k, calisanVar: true }, [])).toBe('bekliyor');
     expect(duraklatmaDurumu({ ...k, geriAlmaSorunu: { kosuId: 5, metin: null } }, bos)).toBe(
-      'geri_alma',
+      'geri_alma'
     );
     expect(
-      duraklatmaDurumu(
-        { ...k, hedefMesgul: true, geriAlmaSorunu: { kosuId: 5, metin: null } },
-        bos,
-      ),
+      duraklatmaDurumu({ ...k, hedefMesgul: true, geriAlmaSorunu: { kosuId: 5, metin: null } }, bos)
     ).toBe('bekliyor');
     expect(duraklatmaDurumu({ ...k, geriAlmaSorunu: { kosuId: 5, metin: null } }, calisan)).toBe(
-      'bekliyor',
+      'bekliyor'
     );
   });
 
@@ -333,14 +334,14 @@ describe('Yük Testi — duraklat', () => {
     const p = await screen.findByRole('dialog');
     expect(within(p).getByRole('radio', { name: /Süren koşu bitsin, sonra dur/ })).toBeChecked();
     expect(
-      within(p).getByText(/Durdurulan koşu devamda baştan koşulur; sonucu kullanılmaz\./),
+      within(p).getByText(/Durdurulan koşu devamda baştan koşulur; sonucu kullanılmaz\./)
     ).toBeTruthy();
     expect(within(p).queryByRole('button', { name: /Vazgeç/ })).toBeNull();
     api.kuyrukDuraklat.mockResolvedValue({
       ok: true,
       suren: { ogeId: 1, etiket: 'A1 süren', kosuId: 110, onKontrolKosuId: 109 },
       durduruldu: false,
-      durdurHatasi: null,
+      durdurHatasi: null
     });
     fireEvent.click(within(p).getByRole('button', { name: 'Duraklat' }));
     await waitFor(() => expect(api.kuyrukDuraklat).toHaveBeenCalledWith(7, false));
@@ -357,17 +358,17 @@ describe('Yük Testi — duraklat', () => {
       ok: true,
       suren: { ogeId: 1, etiket: 'A1 süren', kosuId: 110, onKontrolKosuId: 109 },
       durduruldu: false,
-      durdurHatasi: 'AWX yok',
+      durdurHatasi: 'AWX yok'
     });
     api.kuyruk.mockResolvedValue({
       ok: true,
       kuyruk: kuyruk({ duraklatAt: '2026-11-04T01:00:00Z', duraklatan: 'onur' }),
-      ogeler: [CALISAN, BEKLEYEN],
+      ogeler: [CALISAN, BEKLEYEN]
     });
     fireEvent.click(within(p).getByRole('button', { name: 'Duraklat' }));
     await waitFor(() => expect(api.kuyrukDuraklat).toHaveBeenCalledWith(7, true));
     expect(
-      await screen.findByText('Süren iş durdurulamadı; kuyruk yine duraklatıldı.'),
+      await screen.findByText('Süren iş durdurulamadı; kuyruk yine duraklatıldı.')
     ).toBeTruthy();
     expect(screen.getByText('AWX yok')).toBeTruthy();
     expect(await screen.findByText(DURAKLATMA_METNI.bekliyor)).toBeTruthy();
@@ -384,7 +385,7 @@ describe('Yük Testi — duraklat', () => {
       durum: 'DINLENME',
       dinlenmeBitis: '2026-11-04T01:10:00Z',
       dinlenmeKosuId: 110,
-      siradakiKalanSn: 200,
+      siradakiKalanSn: 200
     });
     await ayrintiAc(k, [BEKLEYEN]);
     fireEvent.click(screen.getByRole('button', { name: 'Duraklat' }));
@@ -394,7 +395,7 @@ describe('Yük Testi — duraklat', () => {
       ok: true,
       suren: null,
       durduruldu: false,
-      durdurHatasi: null,
+      durdurHatasi: null
     });
     const dur = { ...k, duraklatAt: '2026-11-04T01:00:00Z', duraklatan: 'onur' };
     api.kuyruk.mockResolvedValue({ ok: true, kuyruk: dur, ogeler: [BEKLEYEN] });
@@ -408,11 +409,11 @@ describe('Yük Testi — duraklat', () => {
       ok: false,
       code: 'duraklatma_suruyor',
       message: 'Koşu durduruluyor; durunca yeniden deneyin',
-      _httpStatus: 409,
+      _httpStatus: 409
     });
     fireEvent.click(devam);
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('Koşu durduruluyor; durunca yeniden deneyin'),
+      expect(toast.error).toHaveBeenCalledWith('Koşu durduruluyor; durunca yeniden deneyin')
     );
     api.kuyrukDevam.mockResolvedValueOnce({ ok: true });
     api.kuyruk.mockResolvedValue({ ok: true, kuyruk: k, ogeler: [BEKLEYEN] });
@@ -427,7 +428,7 @@ describe('Yük Testi — duraklat', () => {
     api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [dur] });
     api.kuyruk.mockResolvedValue({ ok: true, kuyruk: dur, ogeler: [BEKLEYEN] });
     const { unmount } = render(
-      <GeceKuyrugu isAdmin taslak={[]} setTaslak={() => {}} onKosuAc={() => {}} />,
+      <GeceKuyrugu isAdmin taslak={[]} setTaslak={() => {}} onKosuAc={() => {}} />
     );
     expect(await screen.findByText('Duraklatıldı')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Kuyruk #7' }));
@@ -448,7 +449,7 @@ describe('Yük Testi — duraklat', () => {
       duraklatAt: '2026-11-04T01:00:00Z',
       calisanVar: false,
       hedefMesgul: false,
-      geriAlmaSorunu: { kosuId: 110, metin: 'nginx -t kaldı' },
+      geriAlmaSorunu: { kosuId: 110, metin: 'nginx -t kaldı' }
     });
     api.kuyruklar.mockResolvedValue({ ok: true, kuyruklar: [k] });
     api.kuyruk.mockResolvedValue({ ok: true, kuyruk: k, ogeler: [BEKLEYEN] });
@@ -471,9 +472,9 @@ describe('Yük Testi — duraklat', () => {
           duraklatAt: '2026-11-04T01:00:00Z',
           calisanVar: true,
           hedefMesgul: false,
-          geriAlmaSorunu: null,
-        }),
-      ],
+          geriAlmaSorunu: null
+        })
+      ]
     });
     render(<GeceKuyrugu isAdmin taslak={[]} setTaslak={() => {}} onKosuAc={() => {}} />);
     expect(await screen.findByText('Duraklatılıyor')).toBeTruthy();
@@ -491,7 +492,7 @@ describe('Yük Testi — düzenle', () => {
       govde: GOVDE,
       hedef: 'H',
       ozet: 'z',
-      butceSn: 1,
+      butceSn: 1
     });
     expect(y.map((o) => o.etiket)).toEqual(['A2', 'B']);
     expect(y[0]).toMatchObject({ yerelId: 'a', onKontrolKosuId: null, hedef: 'H' });
@@ -506,7 +507,7 @@ describe('Yük Testi — düzenle', () => {
   it('DZ1 taslak ogesi: form dolar, gövde bozulmaz, yerinde değişir, Gece kuyruğuna döner', async () => {
     window.localStorage.setItem(
       TASLAK_ANAHTARI,
-      JSON.stringify([taslakOge('a', 'A1'), taslakOge('b', 'A2')]),
+      JSON.stringify([taslakOge('a', 'A1'), taslakOge('b', 'A2')])
     );
     render(<YukTestiTab isAdmin />);
     fireEvent.click(await screen.findByRole('tab', { name: /Gece kuyruğu/ }));
@@ -517,7 +518,7 @@ describe('Yük Testi — düzenle', () => {
     expect(await screen.findByLabelText('Kuyruk etiketi (zorunlu)')).toHaveValue('A1');
     await waitFor(() => expect(kaydet()).toBeEnabled(), { timeout: 3000 });
     fireEvent.change(screen.getByLabelText('Kuyruk etiketi (zorunlu)'), {
-      target: { value: 'A1 yeni' },
+      target: { value: 'A1 yeni' }
     });
     fireEvent.click(kaydet());
     const liste = await screen.findByRole('list', { name: 'Taslak öğeleri' });
@@ -535,7 +536,7 @@ describe('Yük Testi — düzenle', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Gece kuyruğu/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'A1 düzenle' }));
     fireEvent.change(await screen.findByLabelText('Kuyruk etiketi (zorunlu)'), {
-      target: { value: 'değişti' },
+      target: { value: 'değişti' }
     });
     fireEvent.click(screen.getByRole('button', { name: 'İptal' }));
     const liste = await screen.findByRole('list', { name: 'Taslak öğeleri' });
@@ -555,7 +556,7 @@ describe('Yük Testi — düzenle', () => {
     api.kuyruk.mockResolvedValue({
       ok: true,
       kuyruk: k,
-      ogeler: [oge({ id: 1, durum: 'BITTI', kosuId: 102, onKontrolKosuId: 101 }), BEKLEYEN],
+      ogeler: [oge({ id: 1, durum: 'BITTI', kosuId: 102, onKontrolKosuId: 101 }), BEKLEYEN]
     });
     render(<YukTestiTab isAdmin />);
     fireEvent.click(await screen.findByRole('tab', { name: /Gece kuyruğu/ }));
@@ -570,14 +571,14 @@ describe('Yük Testi — düzenle', () => {
       code: 'uyari_onayi',
       message: 'onay',
       _httpStatus: 409,
-      uyariTurleri: [{ kod: 'U1', ornek: 'limit aşımı' }],
+      uyariTurleri: [{ kod: 'U1', ornek: 'limit aşımı' }]
     });
     fireEvent.click(kaydet());
     await waitFor(() => expect(api.kuyrukOgeGuncelle).toHaveBeenCalledTimes(1));
     expect(api.kuyrukOgeGuncelle.mock.calls[0]).toEqual([
       7,
       2,
-      { etiket: 'A2 bekleyen', govde: GOVDE },
+      { etiket: 'A2 bekleyen', govde: GOVDE }
     ]);
     const tur = await screen.findByLabelText(/U1 limit aşımı/);
     expect(kaydet()).toBeDisabled();
@@ -587,7 +588,7 @@ describe('Yük Testi — düzenle', () => {
       ok: false,
       code: 'hedef_farkli',
       message: 'hedef farklı',
-      _httpStatus: 409,
+      _httpStatus: 409
     });
     fireEvent.click(kaydet());
     await waitFor(() => expect(api.kuyrukOgeGuncelle).toHaveBeenCalledTimes(2));
@@ -615,10 +616,10 @@ describe('Yük Testi — düzenle', () => {
     expect(within(p).getByRole('button', { name: 'Kaydet' })).toBeDisabled();
     fireEvent.change(ad, { target: { value: ' GLOMO 2 ' } });
     fireEvent.change(within(p).getByLabelText('Açıklama (isteğe bağlı)'), {
-      target: { value: '' },
+      target: { value: '' }
     });
     fireEvent.change(within(p).getByLabelText('Vhost (isteğe bağlı)'), {
-      target: { value: 'Yanlis:443' },
+      target: { value: 'Yanlis:443' }
     });
     expect(within(p).getByRole('button', { name: 'Kaydet' })).toBeDisabled();
     fireEvent.change(within(p).getByLabelText('Vhost (isteğe bağlı)'), { target: { value: '' } });
@@ -642,7 +643,7 @@ describe('Yük Testi — kayıtlı test', () => {
     createdBy: 'onur',
     createdAt: null,
     updatedBy: null,
-    updatedAt: null,
+    updatedAt: null
   };
   async function acSec(sablon = SABLON) {
     api.sablonlar.mockResolvedValue({ ok: true, sablonlar: [sablon] });
@@ -659,7 +660,7 @@ describe('Yük Testi — kayıtlı test', () => {
       ...formBaslangic(VARSAYILAN, 'X'),
       etiket: 'eski',
       srvDizin: '/son',
-      srvAyar: true,
+      srvAyar: true
     };
     const f = formGovdeden(bos, GOVDE);
     expect(f).toMatchObject({
@@ -685,7 +686,7 @@ describe('Yük Testi — kayıtlı test', () => {
       srvStatic: true,
       srvDizin: DIZIN,
       etiket: '',
-      baglantilar: '2 4 8',
+      baglantilar: '2 4 8'
     });
     const w = formGovdeden(bos, {
       ...GOVDE,
@@ -701,8 +702,8 @@ describe('Yük Testi — kayıtlı test', () => {
         bosluk: 0,
         bosta: 30,
         kip: 'yeni',
-        ae: 'identity',
-      },
+        ae: 'identity'
+      }
     });
     expect(w).toMatchObject({
       hedefHost: '',
@@ -715,7 +716,7 @@ describe('Yük Testi — kayıtlı test', () => {
       srvAyar: false,
       srvSeviye: '',
       srvStatic: false,
-      srvDizin: '/son',
+      srvDizin: '/son'
     });
     expect(etiketsizGovde({ ...GOVDE, etiket: 'x' })).toEqual(GOVDE);
     expect(sablonAdiHatasi('a'.repeat(121))).toMatch(/120/);
@@ -739,7 +740,7 @@ describe('Yük Testi — kayıtlı test', () => {
     api.sablonEkle.mockResolvedValueOnce({ ok: true, id: 10 });
     api.sablonlar.mockResolvedValue({
       ok: true,
-      sablonlar: [SABLON, { ...SABLON, id: 10, ad: 'Yeni ad' }],
+      sablonlar: [SABLON, { ...SABLON, id: 10, ad: 'Yeni ad' }]
     });
     await waitFor(() => expect(fk).toBeEnabled());
     fireEvent.click(fk);
@@ -754,7 +755,7 @@ describe('Yük Testi — kayıtlı test', () => {
       ok: false,
       code: 'envanter_bayat',
       message: 'envanter bayat',
-      _httpStatus: 424,
+      _httpStatus: 424
     }));
     render(<YukTestiTab isAdmin />);
     fireEvent.click(await screen.findByRole('tab', { name: /Yeni koşu/ }));
@@ -767,8 +768,8 @@ describe('Yük Testi — kayıtlı test', () => {
     await waitFor(() => expect(api.ipSinifi).toHaveBeenCalled(), { timeout: 3000 });
     expect(
       await screen.findByText(/Hedef türü belirlenmeden kaydedilemez/, undefined, {
-        timeout: 3000,
-      }),
+        timeout: 3000
+      })
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Yeni kayıt adı'), { target: { value: 'kopya' } });
@@ -786,7 +787,7 @@ describe('Yük Testi — kayıtlı test', () => {
     api.sablonGuncelle.mockResolvedValue({ ok: true });
     fireEvent.click(within(p).getByRole('button', { name: 'Güncelle' }));
     await waitFor(() =>
-      expect(api.sablonGuncelle).toHaveBeenCalledWith(9, { ad: 'GLOMO h2', govde: GOVDE }),
+      expect(api.sablonGuncelle).toHaveBeenCalledWith(9, { ad: 'GLOMO h2', govde: GOVDE })
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Sil' }));
@@ -817,11 +818,11 @@ describe('Yük Testi — kayıtlı test', () => {
 
 describe('Yük Testi — toplu ekleme', () => {
   const dogrula = createRequire(import.meta.url)(
-    '../../../../server/nginx-loadtest/dogrula.cjs',
+    '../../../../server/nginx-loadtest/dogrula.cjs'
   ) as {
     parametreler: (
       p: unknown,
-      o: { sni: boolean; hedefTuru: string },
+      o: { sni: boolean; hedefTuru: string }
     ) => { ok: boolean; message?: string };
   };
 
@@ -832,13 +833,13 @@ describe('Yük Testi — toplu ekleme', () => {
     expect(ogeler.slice(0, 3).map((o) => o.etiket)).toEqual([
       'HTTP/2 · Brotli 6 · static açık',
       'HTTP/2 · Brotli 6 · static kapalı',
-      'HTTP/2 · Brotli 4 · static açık',
+      'HTTP/2 · Brotli 4 · static açık'
     ]);
     expect(ogeler.map((o) => o.etiket)).toContain(
-      'HTTP/1.1 yeni bağlantı · Gzip 4 · static kapalı',
+      'HTTP/1.1 yeni bağlantı · Gzip 4 · static kapalı'
     );
     expect(ogeler.map((o) => o.etiket)).toContain(
-      'HTTP/1.1 keep-alive · Sıkıştırmasız · static açık',
+      'HTTP/1.1 keep-alive · Sıkıştırmasız · static açık'
     );
     expect(new Set(ogeler.map((o) => o.etiket)).size).toBe(30);
     expect(ogeler.every((o) => o.etiket.length <= 100)).toBe(true);
@@ -851,14 +852,14 @@ describe('Yük Testi — toplu ekleme', () => {
         protokol: 'h1',
         kip: 'yeni',
         ae: 'identity',
-        sunucuAyar: { seviye: null, static: false, dizin: DIZIN },
-      },
+        sunucuAyar: { seviye: null, static: false, dizin: DIZIN }
+      }
     });
     expect(ogeler[0].govde.parametreler).toMatchObject({
       protokol: 'h2',
       kip: 'ka',
       ae: 'br',
-      sunucuAyar: { seviye: 6, static: true, dizin: DIZIN },
+      sunucuAyar: { seviye: 6, static: true, dizin: DIZIN }
     });
   });
 
@@ -866,13 +867,13 @@ describe('Yük Testi — toplu ekleme', () => {
     const { ogeler } = matrisUret(GOVDE, {
       ...MATRIS_VARSAYILAN,
       brSeviyeler: '1 11',
-      gzipSeviyeler: '1 9',
+      gzipSeviyeler: '1 9'
     });
     expect(ogeler).toHaveLength(30);
     for (const o of ogeler) {
       const r = dogrula.parametreler(o.govde.parametreler, {
         sni: o.govde.sni,
-        hedefTuru: 'sunucu',
+        hedefTuru: 'sunucu'
       });
       expect([o.etiket, r.ok, r.message]).toEqual([o.etiket, true, undefined]);
     }
@@ -887,14 +888,14 @@ describe('Yük Testi — toplu ekleme', () => {
     expect(seviyeleriAyristir('a', 'br').hata).toBeTruthy();
     expect(matrisUret(GOVDE, { ...MATRIS_VARSAYILAN, gzipSeviyeler: '10' })).toMatchObject({
       ogeler: [],
-      hatalar: { gzip: expect.stringMatching(/1–9/) },
+      hatalar: { gzip: expect.stringMatching(/1–9/) }
     });
     expect(matrisUret(null, MATRIS_VARSAYILAN).ogeler).toEqual([]);
     expect(
       matrisUret(
         { ...GOVDE, parametreler: { ...GOVDE.parametreler, sunucuAyar: null } },
-        MATRIS_VARSAYILAN,
-      ).ogeler,
+        MATRIS_VARSAYILAN
+      ).ogeler
     ).toEqual([]);
     expect(
       matrisUret(GOVDE, {
@@ -902,14 +903,14 @@ describe('Yük Testi — toplu ekleme', () => {
         brSeviyeler: '',
         gzipSeviyeler: '',
         sikistirmasiz: true,
-        staticler: [false],
-      }).ogeler.map((o) => o.etiket),
+        staticler: [false]
+      }).ogeler.map((o) => o.etiket)
     ).toEqual(['HTTP/2 · Sıkıştırmasız · static kapalı']);
     // Bütce: 30 + 2*1*(10+40+10+20) + 120 = 310; static acikta 180 sn hazirlik payi.
     expect(ogeOzeti(GOVDE.parametreler).butceSn).toBe(490);
     expect(
       ogeOzeti({ ...GOVDE.parametreler, sunucuAyar: { seviye: 6, static: false, dizin: DIZIN } })
-        .butceSn,
+        .butceSn
     ).toBe(310);
     const k = {
       motor: 'k6' as const,
@@ -917,7 +918,7 @@ describe('Yük Testi — toplu ekleme', () => {
       srvAyarli: true,
       formHazir: true,
       taslakSayisi: 0,
-      ogeSayisi: 30,
+      ogeSayisi: 30
     };
     expect(matrisKapaliNedeni(k)).toBeNull();
     expect(matrisKapaliNedeni({ ...k, motor: 'wrk' })).toMatch(/k6/);
@@ -925,10 +926,10 @@ describe('Yük Testi — toplu ekleme', () => {
     // Serbest / bilinmeyen hedefte kutu cizilmez: olmayan secenek aratilmaz.
     for (const hedefTuru of ['serbest', null] as const) {
       expect(matrisKapaliNedeni({ ...k, hedefTuru, srvAyarli: false })).toMatch(
-        /yalnız sunucu hedefinde/,
+        /yalnız sunucu hedefinde/
       );
       expect(matrisKapaliNedeni({ ...k, hedefTuru, srvAyarli: false })).not.toMatch(
-        /koşu öncesi ayarla/,
+        /koşu öncesi ayarla/
       );
     }
     expect(matrisKapaliNedeni({ ...k, formHazir: false })).toMatch(/eksikleri/);
@@ -940,13 +941,13 @@ describe('Yük Testi — toplu ekleme', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Yeni koşu/ }));
     fireEvent.change(await screen.findByLabelText('Senaryo'), { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText('Hedef sunucu (isteğe bağlı)'), {
-      target: { value: 'ORNGXT33' },
+      target: { value: 'ORNGXT33' }
     });
     fireEvent.change(screen.getByLabelText('Hedef IP'), { target: { value: GOVDE.hedefIp } });
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Hazır ayar' })).getByRole('button', {
-        name: /^Hızlı deneme/,
-      }),
+        name: /^Hızlı deneme/
+      })
     );
     const ekle = screen.getByRole('button', { name: 'Taslağa toplu ekle' });
     expect(ekle).toBeDisabled();
@@ -966,7 +967,7 @@ describe('Yük Testi — toplu ekleme', () => {
     expect(kayit[0]).toMatchObject({
       etiket: 'HTTP/2 · Brotli 6 · static açık',
       hedef: 'ORNGXT33',
-      onKontrolKosuId: null,
+      onKontrolKosuId: null
     });
     expect(kayit[0].ozet).toMatch(/sunucu ayarı: HTTP\/2 açık · brotli 6 · static/);
     expect(new Set(kayit.map((o: TaslakOge) => o.yerelId)).size).toBe(30);
@@ -984,7 +985,7 @@ describe('Yük Testi — toplu ekleme', () => {
       srvAyarli: true,
       hedef: 'ORNGXT33',
       taslakSayisi: 0,
-      onEkle: ekle,
+      onEkle: ekle
     };
     const { unmount } = render(<MatrisEkle {...ortak} onKontrolKosuId={55} />);
     expect(screen.queryByText('Bu ayarlarla bitmiş ön kontrol yok.')).toBeNull();

@@ -39,7 +39,7 @@ export default function SpaEnvanter({ onOpen }: { onOpen: (host: string) => void
             ['internet', 'Internet'],
             ['intranet', 'Intranet'],
             ['servis', 'Servisler'],
-            ['paket', 'Paketler'],
+            ['paket', 'Paketler']
           ] as const
         ).map(([id, ad]) => (
           <button
@@ -51,7 +51,7 @@ export default function SpaEnvanter({ onOpen }: { onOpen: (host: string) => void
             className={`px-3 py-1 text-xs font-medium rounded-md ${gorunum === id ? 'shadow-sm' : ''}`}
             style={{
               background: gorunum === id ? 'var(--bg-surface)' : 'transparent',
-              color: gorunum === id ? 'var(--text-primary)' : 'var(--text-secondary)',
+              color: gorunum === id ? 'var(--text-primary)' : 'var(--text-secondary)'
             }}
           >
             {ad}

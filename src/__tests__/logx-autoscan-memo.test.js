@@ -15,6 +15,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 // Bicim degil KURAL: prettier bu depoda tek seferde 14 bekci kirdi.
@@ -35,7 +36,7 @@ test('AM1 tarama hafizasi SAYFA seviyesinde tanimli (remount sinirinin USTUNDE)'
   assert.match(
     norm(PAGE),
     /const \[autoScanMemo\] = useState<Map<string, number>>\(\(\) => new Map\(\)\)/,
-    'sayfa seviyesinde tarama hafizasi yok — bilesen ici ref remount ile sifirlanir',
+    'sayfa seviyesinde tarama hafizasi yok — bilesen ici ref remount ile sifirlanir'
   );
 });
 
@@ -45,7 +46,7 @@ test('AM2 hafiza AppNameStep`e GERCEKTEN geciriliyor (tanim degil KULLANIM)', ()
   assert.match(
     norm(PAGE),
     /autoScanMemo=\{autoScanMemo\}/,
-    'hafiza AppNameStep`e geciriliyor gorunmuyor — bilesen kendi ref`ine duser',
+    'hafiza AppNameStep`e geciriliyor gorunmuyor — bilesen kendi ref`ine duser'
   );
 });
 
@@ -54,18 +55,18 @@ test('AM3 AppNameStep otomatik taramayi PAYLASILAN hafizaya gore yapiyor', () =>
   assert.match(
     n,
     /const scanMemo = autoScanMemo \?\? localScanRef\.current;/,
-    'paylasilan hafiza kullanilmiyor',
+    'paylasilan hafiza kullanilmiyor'
   );
   // KARAR SATIRI: tarama yalnizca hafizada YOKSA tetiklenmeli.
   assert.match(
     n,
     /if \(onDiscover && !scanMemo\.has\(key\)\)/,
-    'otomatik tarama karari paylasilan hafizaya bakmiyor',
+    'otomatik tarama karari paylasilan hafizaya bakmiyor'
   );
   assert.match(
     n,
     /scanMemo\.set\(key, Date\.now\(\)\)/,
-    'tarama sonrasi hafizaya yazilmiyor — koruma tek seferlik bile degil',
+    'tarama sonrasi hafizaya yazilmiyor — koruma tek seferlik bile degil'
   );
 });
 
@@ -73,7 +74,7 @@ test('AM4 eski bilesen-ici `autoScanRef` KALMADI', () => {
   // Kalirsa iki hafiza olur; biri remount ile sifirlanir ve dongu geri gelir.
   assert.ok(
     !/autoScanRef/.test(STEP),
-    'bilesen ici autoScanRef hala duruyor — remount ile sifirlanan eski koruma',
+    'bilesen ici autoScanRef hala duruyor — remount ile sifirlanan eski koruma'
   );
 });
 
@@ -82,8 +83,8 @@ test('AM5 tarama kaydi OKUNAMADIGINDA otomatik tarama YAPILMAZ', () => {
   // taradiktan sonra da okunamayacak, yani otomatik tarama sonsuza kadar tekrarlanir.
   assert.match(
     norm(STEP),
-    /if \(r\?\.scanUnknown\) return;/,
-    'scanUnknown durumunda otomatik tarama durdurulmuyor — okunamayan kayit dongu uretir',
+    esnek(/if \(r\?\.scanUnknown\) return;/),
+    'scanUnknown durumunda otomatik tarama durdurulmuyor — okunamayan kayit dongu uretir'
   );
 });
 
@@ -108,7 +109,7 @@ test('AM7 is kaydi bulunamayan adimlar BOS KART birakmiyor', () => {
     recoveries,
     jobGuards,
     `${jobGuards} adet "is bulunamadi" dali var ama ${recoveries} kurtarma karti — ` +
-      'en az bir dal kullaniciyi BOS kartla birakiyor',
+      'en az bir dal kullaniciyi BOS kartla birakiyor'
   );
   // Kurtarma gercekten cikis yolu vermeli.
   assert.match(n, /onRetry=\{\(\) => refresh\(requestId\)\}/, 'yenileme yolu yok');

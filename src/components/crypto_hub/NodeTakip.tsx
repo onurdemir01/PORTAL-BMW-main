@@ -13,7 +13,7 @@ import {
   cryptoNodeApi,
   type NodeChangeDetail,
   type NodeChangeResult,
-  type NodeEsTalepOnerisi,
+  type NodeEsTalepOnerisi
 } from '@/api/cryptoHubApi';
 import { useOnaySonrasiTakip } from '@/components/opsx/useOnaySonrasiTakip';
 import { fmtDateTime } from '@/utils/datetime';
@@ -29,7 +29,7 @@ import {
   smartNo,
   sonucMetni,
   sonucSatirlari,
-  type Ton,
+  type Ton
 } from './nodeOrtak';
 
 const TON_RENK: Record<Ton, [string, string]> = {
@@ -37,13 +37,13 @@ const TON_RENK: Record<Ton, [string, string]> = {
   warn: ['var(--status-warning)', 'var(--status-warning-bg)'],
   danger: ['var(--status-danger)', 'var(--status-danger-bg)'],
   muted: ['var(--text-muted)', 'var(--bg-elevated)'],
-  accent: ['var(--accent)', 'var(--accent-bg)'],
+  accent: ['var(--accent)', 'var(--accent-bg)']
 };
 
 export function NodeRozet({
   ton,
   children,
-  title,
+  title
 }: {
   ton: Ton;
   children: React.ReactNode;
@@ -66,7 +66,7 @@ export const NODE_BTN =
 export const nodeBtnStil = (): React.CSSProperties => ({
   borderColor: 'var(--border)',
   background: 'var(--bg-surface)',
-  color: 'var(--text-primary)',
+  color: 'var(--text-primary)'
 });
 
 export function NodeTakip({
@@ -77,7 +77,7 @@ export function NodeTakip({
   onKapat,
   onDegisti,
   aralikMs = 5000,
-  admin = false,
+  admin = false
 }: {
   tenantKey: string;
   talepId: number;
@@ -112,13 +112,17 @@ export function NodeTakip({
 
   // Portal talep satırı: kapanana dek aralıkla sorulur. Geçici ağ hatası takibi DURDURMAZ.
   useEffect(() => {
-    if (kapali) return;
+    if (kapali) {
+      return;
+    }
     let iptal = false;
     let zamanlayici: number | undefined;
     async function tur() {
       try {
         const r = await cryptoNodeApi.changeDetail(talepId);
-        if (iptal) return;
+        if (iptal) {
+          return;
+        }
         if (r.ok && r.talep) {
           setDetay(r);
           setHata('');
@@ -130,15 +134,21 @@ export function NodeTakip({
           setHata(r.message || 'Talep durumu okunamadı.');
         }
       } catch (e: unknown) {
-        if (iptal) return;
+        if (iptal) {
+          return;
+        }
         setHata(e instanceof Error ? e.message : String(e));
       }
-      if (!iptal) zamanlayici = window.setTimeout(tur, aralikMs);
+      if (!iptal) {
+        zamanlayici = window.setTimeout(tur, aralikMs);
+      }
     }
     zamanlayici = window.setTimeout(tur, 0);
     return () => {
       iptal = true;
-      if (zamanlayici) window.clearTimeout(zamanlayici);
+      if (zamanlayici) {
+        window.clearTimeout(zamanlayici);
+      }
     };
   }, [talepId, kapali, aralikMs]);
 
@@ -149,14 +159,16 @@ export function NodeTakip({
 
   // Son tarih sayacı dakikada bir tazelenir.
   useEffect(() => {
-    if (kapali) return;
+    if (kapali) {
+      return;
+    }
     const t = window.setInterval(() => setSimdi(Date.now()), 30000);
     return () => window.clearInterval(t);
   }, [kapali]);
 
   const no = smartNo(
     talep?.externalTicketId ?? yeniAcildi?.externalTicketId ?? null,
-    talep?.talepId ?? yeniAcildi?.talepId,
+    talep?.talepId ?? yeniAcildi?.talepId
   );
   // Smart durumu önce ortak kancadan (canlı), yoksa Portal'ın talep yanıtındaki kayıttan.
   const smart = detay?.smart || null;
@@ -176,7 +188,9 @@ export function NodeTakip({
     talep && kapali ? sonucMetni(talep.durum, talep.sonucKod, sonucVeri, !!talep.ocoNo) : null;
 
   async function adminKapat() {
-    if (kapatiliyor || !gerekceGecerli(kapatGerekce)) return;
+    if (kapatiliyor || !gerekceGecerli(kapatGerekce)) {
+      return;
+    }
     setKapatiliyor(true);
     setHata('');
     try {
@@ -240,7 +254,7 @@ export function NodeTakip({
             : yeniAcildi.oco
               ? METIN.talepAcildiOco(
                   yeniAcildi.externalTicketId || no,
-                  fmtDateTime(yeniAcildi.oco.sonBaslamaIso),
+                  fmtDateTime(yeniAcildi.oco.sonBaslamaIso)
                 )
               : METIN.talepAcildi(yeniAcildi.externalTicketId || no)}
         </p>
@@ -267,7 +281,7 @@ export function NodeTakip({
               className="rounded-lg border px-3 py-2 space-y-1.5"
               style={{
                 borderColor: 'var(--status-warning)',
-                background: 'var(--status-warning-bg)',
+                background: 'var(--status-warning-bg)'
               }}
             >
               <p className="text-[11px]" style={{ color: 'var(--text-primary)' }}>
@@ -288,7 +302,7 @@ export function NodeTakip({
                 style={{
                   borderColor: 'var(--border)',
                   background: 'var(--bg-surface)',
-                  color: 'var(--text-primary)',
+                  color: 'var(--text-primary)'
                 }}
                 value={kapatGerekce}
                 onChange={(e) => setKapatGerekce(e.target.value)}

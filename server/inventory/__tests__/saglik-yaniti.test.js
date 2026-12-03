@@ -24,8 +24,11 @@ function ortamla(fn) {
     return fn();
   } finally {
     for (const k of Object.keys(ORTAM)) {
-      if (onceki[k] === undefined) delete process.env[k];
-      else process.env[k] = onceki[k];
+      if (onceki[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = onceki[k];
+      }
     }
   }
 }
@@ -40,7 +43,9 @@ test('SY1 oturumsuz cagri veritabani ayrintisi almaz', () => {
       assert.equal(y.ok, true);
       assert.equal(typeof y.mssqlAvailable, 'boolean');
       const govde = JSON.stringify(y);
-      for (const deger of Object.values(ORTAM)) assert.ok(!govde.includes(deger), deger);
+      for (const deger of Object.values(ORTAM)) {
+        assert.ok(!govde.includes(deger), deger);
+      }
     }
   });
 });
@@ -69,7 +74,7 @@ test('SY4 rota saglikYaniti kullanir', () => {
   const kaynak = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
   assert.match(
     kaynak,
-    /router\.get\('\/health', \(req, res\) => res\.json\(saglikYaniti\(req\)\)\);/,
+    /router\.get\('\/health', \(req, res\) => res\.json\(saglikYaniti\(req\)\)\);/
   );
   assert.equal((kaynak.match(/process\.env\.MSSQL_SERVER/g) || []).length >= 1, true);
   // Sunucu adini yanita koyan tek yer saglikYaniti'dir.

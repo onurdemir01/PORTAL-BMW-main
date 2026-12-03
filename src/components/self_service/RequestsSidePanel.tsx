@@ -12,7 +12,7 @@ import {
   XCircleIcon,
   ChevronDownIcon,
   CommandLineIcon,
-  XMarkIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { ansibleApi, type SmartTicketSummary } from '@/api/ansibleApi';
 import AnsibleLogTerminal from '@/components/common/AnsibleLogTerminal';
@@ -43,16 +43,16 @@ const STATUS_LABELS: Record<string, { label: string; className: string }> = {
   PENDING: { label: 'Onay Bekliyor', className: 'bg-amber-50 text-amber-700 border-amber-200' },
   LAUNCHING: {
     label: 'Onaylandı — başlatılıyor',
-    className: 'bg-blue-50 text-blue-700 border-blue-200',
+    className: 'bg-blue-50 text-blue-700 border-blue-200'
   },
   LAUNCHED: {
     label: 'Onaylandı — Çalıştırıldı',
-    className: 'bg-green-50 text-green-700 border-green-200',
+    className: 'bg-green-50 text-green-700 border-green-200'
   },
   REJECTED: { label: 'Reddedildi', className: 'bg-red-50 text-red-700 border-red-200' },
   TIMEOUT: { label: 'Zaman Aşımı', className: 'bg-gray-100 text-gray-600 border-gray-200' },
   ERROR: { label: 'Hata', className: 'bg-red-50 text-red-700 border-red-200' },
-  CANCELLED: { label: 'İptal Edildi', className: 'bg-gray-100 text-gray-600 border-gray-200' },
+  CANCELLED: { label: 'İptal Edildi', className: 'bg-gray-100 text-gray-600 border-gray-200' }
 };
 
 const COLLAPSE_KEY = 'portal.selfService.myRequestsPanel.collapsed';
@@ -115,7 +115,9 @@ export default function RequestsSidePanel() {
       return;
     }
     setExpandedId(id);
-    if (detailCache[id]) return;
+    if (detailCache[id]) {
+      return;
+    }
     setDetailLoadingId(id);
     try {
       const r = await ansibleApi.smartTicketDetail(id);
@@ -127,8 +129,8 @@ export default function RequestsSidePanel() {
             flowKey: r.flowKey,
             templateName: r.templateName,
             extraVars: r.extraVars,
-            awxServerId: r.awxServerId,
-          },
+            awxServerId: r.awxServerId
+          }
         }));
       }
     } catch {
@@ -150,7 +152,7 @@ export default function RequestsSidePanel() {
       if (r.ok) {
         setJobOutputCache((prev) => ({
           ...prev,
-          [ticketId]: { status: r.status, output: r.output || '' },
+          [ticketId]: { status: r.status, output: r.output || '' }
         }));
       }
     } catch {
@@ -165,21 +167,29 @@ export default function RequestsSidePanel() {
   // akmadi", job arkada bitti). Pencere acikken ve durum terminal degilken 3 sn'de bir
   // yeniden cekilir; pencere kapaninca ya da job bitince durur.
   useEffect(() => {
-    if (jobOutputOpenId == null) return;
+    if (jobOutputOpenId == null) {
+      return;
+    }
     const t = tickets.find((x) => x.id === jobOutputOpenId);
     const det = detailCache[jobOutputOpenId];
-    if (!t?.jobId || !det?.awxServerId) return;
+    if (!t?.jobId || !det?.awxServerId) {
+      return;
+    }
     const cur = jobOutputCache[jobOutputOpenId];
     const TERMINAL = ['successful', 'failed', 'error', 'canceled'];
-    if (cur && TERMINAL.includes(String(cur.status || '').toLowerCase())) return;
+    if (cur && TERMINAL.includes(String(cur.status || '').toLowerCase())) {
+      return;
+    }
     let alive = true;
     const timer = setInterval(async () => {
       try {
         const r = await ansibleApi.ssJobStatus(det.awxServerId!, t.jobId!);
-        if (!alive || !r.ok) return;
+        if (!alive || !r.ok) {
+          return;
+        }
         setJobOutputCache((prev) => ({
           ...prev,
-          [jobOutputOpenId]: { status: r.status, output: r.output || '' },
+          [jobOutputOpenId]: { status: r.status, output: r.output || '' }
         }));
       } catch {
         /* gecici hata: bir sonraki tik tekrar dener */
@@ -198,7 +208,9 @@ export default function RequestsSidePanel() {
         setTickets(r.tickets || []);
         setSunucuSaati({ serverNow: r.serverNow ?? null, alindiMs: Date.now() });
         setErr('');
-      } else setErr(r.message || 'Talepler alınamadı.');
+      } else {
+        setErr(r.message || 'Talepler alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -242,16 +254,20 @@ export default function RequestsSidePanel() {
     const hasPending = tickets.some((t) => t.status === 'PENDING');
     const timer = setInterval(
       () => {
-        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+          return;
+        }
         void load();
       },
-      hasPending ? 15_000 : 60_000,
+      hasPending ? 15_000 : 60_000
     );
     return () => clearInterval(timer);
   }, [tickets, load]);
   useEffect(() => {
     const gorundu = () => {
-      if (document.visibilityState === 'visible') void load();
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
     };
     document.addEventListener('visibilitychange', gorundu);
     window.addEventListener('focus', gorundu);
@@ -279,12 +295,16 @@ export default function RequestsSidePanel() {
     } catch {
       /* yoksay */
     }
-    if (!next) void load();
+    if (!next) {
+      void load();
+    }
   };
 
   const cancel = (id: number) => setIptalSor({ id, note: '' });
   const iptalEt = async () => {
-    if (!iptalSor) return;
+    if (!iptalSor) {
+      return;
+    }
     const { id, note } = iptalSor;
     setCancellingId(id);
     try {
@@ -293,7 +313,9 @@ export default function RequestsSidePanel() {
         setIptalSor(null);
         toast.success('Talep iptal edildi.');
         await load();
-      } else toast.error(r.message || 'İptal edilemedi.');
+      } else {
+        toast.error(r.message || 'İptal edilemedi.');
+      }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -312,7 +334,7 @@ export default function RequestsSidePanel() {
     (t) =>
       t.status === 'PENDING' &&
       !t.approvedAt &&
-      (t.deadlineKaynak === 'genel' || t.deadlineKaynak === 'islem' || t.deadlineKaynak === 'oco'),
+      (t.deadlineKaynak === 'genel' || t.deadlineKaynak === 'islem' || t.deadlineKaynak === 'oco')
   );
 
   if (collapsed) {
@@ -447,7 +469,7 @@ export default function RequestsSidePanel() {
                 {tickets.map((t) => {
                   const meta = STATUS_LABELS[t.status] || {
                     label: t.status,
-                    className: 'bg-gray-100 text-gray-600 border-gray-200',
+                    className: 'bg-gray-100 text-gray-600 border-gray-200'
                   };
                   const isExpanded = expandedId === t.id;
                   const detail = detailCache[t.id];
@@ -593,7 +615,9 @@ export default function RequestsSidePanel() {
                   // Arka plan bir kontrol degil (role="presentation"): tiklama fare kisayolu, klavyede ESC.
                   role="presentation"
                   onClick={(e) => {
-                    if (e.target === e.currentTarget) setJobOutputOpenId(null);
+                    if (e.target === e.currentTarget) {
+                      setJobOutputOpenId(null);
+                    }
                   }}
                 >
                   <div
@@ -616,7 +640,7 @@ export default function RequestsSidePanel() {
                           {t?.externalTicketId ? ` · Smart #${t.externalTicketId}` : ''}
                           {out &&
                             !['successful', 'failed', 'error', 'canceled'].includes(
-                              String(out.status || '').toLowerCase(),
+                              String(out.status || '').toLowerCase()
                             ) && (
                               <span className="ml-2 inline-flex items-center gap-1 text-emerald-600">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -652,7 +676,7 @@ export default function RequestsSidePanel() {
                 </div>
               );
             })(),
-            document.body,
+            document.body
           )}
       </div>
       <Modal

@@ -27,7 +27,9 @@ let _envCacheAt = 0;
 const ENV_TTL = 10 * 60 * 1000;
 
 async function getEnvironments(refresh = false) {
-  if (!refresh && _envCache && Date.now() - _envCacheAt < ENV_TTL) return _envCache;
+  if (!refresh && _envCache && Date.now() - _envCacheAt < ENV_TTL) {
+    return _envCache;
+  }
   const result = await mcp.callTool('dynatrace_managed_get_environments_info', {});
   const raw = typeof result === 'string' ? result : result.text || JSON.stringify(result);
   // Formatli metinden alias'lari cek: "- Environment Alias: <alias>" satirlari
@@ -39,10 +41,14 @@ async function getEnvironments(refresh = false) {
 
 async function getDefaultAlias() {
   const fromEnv = (process.env.DT_DEFAULT_ENV_ALIAS || '').trim();
-  if (fromEnv) return fromEnv;
+  if (fromEnv) {
+    return fromEnv;
+  }
   try {
     const { aliases } = await getEnvironments();
-    if (aliases.length > 0) return aliases[0];
+    if (aliases.length > 0) {
+      return aliases[0];
+    }
   } catch {
     /* kesif basarisizsa jokere dus */
   }
@@ -95,5 +101,5 @@ module.exports = {
   listToolsFull: mcp.listToolsFull,
   getServerInstructions: mcp.getServerInstructions,
   getStatus: mcp.getStatus,
-  checkConnect: mcp.checkConnect,
+  checkConnect: mcp.checkConnect
 };

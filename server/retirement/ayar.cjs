@@ -33,23 +33,27 @@ function adresleriAyristir(girdi) {
     .filter(Boolean);
   const liste = [...new Set(ham.map((s) => s.toLowerCase()))];
   const bozuk = liste.filter((a) => !ADRES_RE.test(a));
-  if (bozuk.length)
+  if (bozuk.length) {
     return {
       ok: false,
       liste: [],
-      hata: `Geçersiz e-posta adresi: ${bozuk.slice(0, 3).join(', ')}`,
+      hata: `Geçersiz e-posta adresi: ${bozuk.slice(0, 3).join(', ')}`
     };
-  if (liste.length > ADRES_MAX)
+  }
+  if (liste.length > ADRES_MAX) {
     return { ok: false, liste: [], hata: `En çok ${ADRES_MAX} adres girilebilir.` };
+  }
   return { ok: true, liste, hata: null };
 }
 
 async function blobOku() {
   const { rows } = await db().query(
     `SELECT data, updated_at FROM portal_config_blobs WHERE name = $1`,
-    [BLOB_NAME],
+    [BLOB_NAME]
   );
-  if (!rows.length) return null;
+  if (!rows.length) {
+    return null;
+  }
   const o = JSON.parse(rows[0].data);
   return { ...o, updatedAt: rows[0].updated_at ?? o.updatedAt ?? null };
 }
@@ -73,7 +77,7 @@ async function sccAyar() {
       kaynak: 'ekran',
       dbHatasi: null,
       guncelleyen: blob.updatedBy || null,
-      guncellendi: blob.updatedAt || null,
+      guncellendi: blob.updatedAt || null
     };
   }
   return {
@@ -82,18 +86,23 @@ async function sccAyar() {
     kaynak: envTo ? 'env' : 'yok',
     dbHatasi,
     guncelleyen: null,
-    guncellendi: null,
+    guncellendi: null
   };
 }
 
 /** Ekrandan kaydet. Kime BOS ise ekran degeri KALKAR (ortam degiskenine dusulur). */
 async function sccKaydet({ to, cc }, username) {
   const t = adresleriAyristir(to);
-  if (!t.ok) return { ok: false, message: `Kime: ${t.hata}` };
+  if (!t.ok) {
+    return { ok: false, message: `Kime: ${t.hata}` };
+  }
   const c = adresleriAyristir(cc);
-  if (!c.ok) return { ok: false, message: `Bilgi (CC): ${c.hata}` };
-  if (!t.liste.length && c.liste.length)
+  if (!c.ok) {
+    return { ok: false, message: `Bilgi (CC): ${c.hata}` };
+  }
+  if (!t.liste.length && c.liste.length) {
     return { ok: false, message: '“Kime” boşken CC tek başına kaydedilemez.' };
+  }
   if (!t.liste.length) {
     await db().query(`DELETE FROM portal_config_blobs WHERE name = $1`, [BLOB_NAME]);
     return { ok: true, ayar: await sccAyar() };
@@ -102,17 +111,18 @@ async function sccKaydet({ to, cc }, username) {
     to: t.liste,
     cc: c.liste,
     updatedBy: username || null,
-    updatedAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   });
   const upd = await db().query(
     `UPDATE portal_config_blobs SET data = $1, updated_at = GETUTCDATE() WHERE name = $2`,
-    [json, BLOB_NAME],
+    [json, BLOB_NAME]
   );
-  if (!upd.rowCount)
+  if (!upd.rowCount) {
     await db().query(`INSERT INTO portal_config_blobs (name, data) VALUES ($1, $2)`, [
       BLOB_NAME,
-      json,
+      json
     ]);
+  }
   return { ok: true, ayar: await sccAyar() };
 }
 

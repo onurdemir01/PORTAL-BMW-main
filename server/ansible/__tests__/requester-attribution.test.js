@@ -37,7 +37,7 @@ test('RA1 LogX v2 isi tetikleyen kullaniciyi GECIRIYOR', () => {
   assert.match(
     src,
     /getRequestRow\(requestId\)/,
-    'launchJob istegin sahibini hic okumuyor — atif varsayilana duser',
+    'launchJob istegin sahibini hic okumuyor — atif varsayilana duser'
   );
 
   // VE her launch cagrisina GECIRILIYOR mu. "Dosyada requester geciyor mu" demek
@@ -45,14 +45,14 @@ test('RA1 LogX v2 isi tetikleyen kullaniciyi GECIRIYOR', () => {
   const calls = [...src.matchAll(/launchJobOnServer\(([\s\S]*?)\)\s*;/g)];
   assert.ok(
     calls.length >= 2,
-    `launchJobOnServer ${calls.length} yerde cagriliyor (>=2 bekleniyor)`,
+    `launchJobOnServer ${calls.length} yerde cagriliyor (>=2 bekleniyor)`
   );
   for (const c of calls) {
     assert.match(
       c[1],
       /requester/,
       'launchJobOnServer cagrisi requester GECIRMIYOR — is sabit kisiye atfedilir:\n' +
-        c[0].slice(0, 160),
+        c[0].slice(0, 160)
     );
   }
 });
@@ -64,13 +64,13 @@ test('RA2 atif varsayilana dustugunde bu VERIDE gorunur', () => {
   assert.match(
     src,
     /requester_username:/,
-    'gercek tetikleyicinin kullanici adi gonderilmiyor — yanlis atif izlenemez',
+    'gercek tetikleyicinin kullanici adi gonderilmiyor — yanlis atif izlenemez'
   );
   // Varsayilana dusuldugu ACIKCA isaretlenir.
   assert.match(
     src,
     /requester_is_fallback:/,
-    'varsayilana dusuldugu isaretlenmiyor — bildirimin gorunusunden ayirt edilemez',
+    'varsayilana dusuldugu isaretlenmiyor — bildirimin gorunusunden ayirt edilemez'
   );
   // Bayrak SABIT olamaz; gercekten hesaplanmali.
   const flag = (src.match(/requester_is_fallback:\s*([^,\n]+)/) || [])[1] || '';
@@ -84,7 +84,7 @@ test('RA3 varsayilan kimlik `.env` ile degistirilebilir', () => {
   assert.match(
     src,
     /process\.env\.PORTAL_DEFAULT_REQUESTER_EMAIL/,
-    'varsayilan e-posta kod deposuna sabitlenmis — baska bir kurulumda yanlis kisiyi etiketler',
+    'varsayilan e-posta kod deposuna sabitlenmis — baska bir kurulumda yanlis kisiyi etiketler'
   );
   assert.match(src, /process\.env\.PORTAL_DEFAULT_REQUESTER_NAME/, 'varsayilan ad sabitlenmis');
 });
@@ -96,12 +96,12 @@ test('RA4 kullanici adi BILINIYORSA ad varsayilana DUSMEZ', () => {
   assert.match(
     fn.slice(0, 900),
     /rawUsername\s*=\s*String\(user\?\.username/,
-    'kullanici adi hic okunmuyor',
+    'kullanici adi hic okunmuyor'
   );
   assert.match(
     fn.slice(0, 900),
     /rawName\s*=\s*String\(user\?\.displayName\s*\|\|\s*rawUsername/,
-    'ad cozumu kullanici adina dusmuyor — bilinen kisi bile "varsayilan" gorunur',
+    'ad cozumu kullanici adina dusmuyor — bilinen kisi bile "varsayilan" gorunur'
   );
 });
 
@@ -131,8 +131,11 @@ function bodyOf(src, signature) {
   const open = src.indexOf('{', i);
   let depth = 0;
   for (let k = open; k < src.length; k++) {
-    if (src[k] === '{') depth++;
-    else if (src[k] === '}' && --depth === 0) return src.slice(i, k + 1);
+    if (src[k] === '{') {
+      depth++;
+    } else if (src[k] === '}' && --depth === 0) {
+      return src.slice(i, k + 1);
+    }
   }
   throw new Error(`govde kapanmadi: ${signature}`);
 }
@@ -145,7 +148,7 @@ test('RA5 LogX atfi KULLANICI ADINDAN FAZLASINI cozuyor (e-posta dahil)', () => 
     fn,
     /getUserIdentity\(/,
     "launchJob kimligi cozmuyor — `requester_email` yine DEFAULT_REQUESTER'a duser\n" +
-      've Teams bildirimi kod deposundaki sabit kisiye gider.',
+      've Teams bildirimi kod deposundaki sabit kisiye gider.'
   );
 
   // `requester`a atanan ifade kimlik cozumunu ICERMELI. "Dosyada getUserIdentity
@@ -160,7 +163,7 @@ test('RA5 LogX atfi KULLANICI ADINDAN FAZLASINI cozuyor (e-posta dahil)', () => 
     assert.match(
       v,
       /getUserIdentity/,
-      'requester yalnizca istek satirindan kuruluyor — o satirda e-posta YOKTUR:\n' + v,
+      'requester yalnizca istek satirindan kuruluyor — o satirda e-posta YOKTUR:\n' + v
     );
   }
 });
@@ -175,7 +178,7 @@ test("RA6 kimlik cozumu LDAP'a dayaniyor ve E-POSTAYI hedefliyor", () => {
     fn,
     /findLdapUserByUsername\(/,
     "onbellekte e-posta yoksa LDAP'a gidilmiyor — yeni kullanicinin ilk isi yine " +
-      'yanlis kisiye atfedilir',
+      'yanlis kisiye atfedilir'
   );
 
   // LDAP yedegi GERCEKTEN var ve dogru alanla ariyor.
@@ -186,7 +189,7 @@ test("RA6 kimlik cozumu LDAP'a dayaniyor ve E-POSTAYI hedefliyor", () => {
     lfn,
     /userPrincipalName/,
     "'mail' bos olan AD hesaplari icin userPrincipalName yedegi yok — " +
-      'authenticateLdap ile ayni oncelik korunmali',
+      'authenticateLdap ile ayni oncelik korunmali'
   );
   assert.match(ldap, /findLdapUserByUsername,/, 'fonksiyon disa aciLMAMIS — olu kod');
 });
@@ -196,10 +199,15 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
   const files = [];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (e.name === 'node_modules' || e.name === '__tests__') continue;
+      if (e.name === 'node_modules' || e.name === '__tests__') {
+        continue;
+      }
       const full = path2.join(dir, e.name);
-      if (e.isDirectory()) walk(full);
-      else if (e.name.endsWith('.cjs')) files.push(full);
+      if (e.isDirectory()) {
+        walk(full);
+      } else if (e.name.endsWith('.cjs')) {
+        files.push(full);
+      }
     }
   };
   walk(SERVER);
@@ -207,7 +215,9 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
   const sites = [];
   for (const f of files) {
     // runner.cjs fonksiyonun KENDISINI tanimlar; cagri degildir.
-    if (f.endsWith(path2.join('ansible', 'runner.cjs'))) continue;
+    if (f.endsWith(path2.join('ansible', 'runner.cjs'))) {
+      continue;
+    }
     const src = codeOnly(fs.readFileSync(f, 'utf8'));
     for (const m of src.matchAll(/launchJobOnServer\(/g)) {
       // Parantez esleyerek argumanlari cikar. `[^)]*` ile okumak ilk ic parantezde
@@ -216,8 +226,11 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
       let k = m.index + m[0].length - 1;
       let start = k + 1;
       for (; k < src.length; k++) {
-        if (src[k] === '(') depth++;
-        else if (src[k] === ')' && --depth === 0) break;
+        if (src[k] === '(') {
+          depth++;
+        } else if (src[k] === ')' && --depth === 0) {
+          break;
+        }
       }
       const args = src.slice(start, k);
       // Ust duzey virgullerle bol (parcalar da tutulur: 5. argumanin KENDISI olculur).
@@ -225,18 +238,23 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
       let count = 1;
       const parts = [''];
       for (const ch of args) {
-        if ('([{'.includes(ch)) d++;
-        else if (')]}'.includes(ch)) d--;
+        if ('([{'.includes(ch)) {
+          d++;
+        } else if (')]}'.includes(ch)) {
+          d--;
+        }
         if (ch === ',' && d === 0) {
           count++;
           parts.push('');
-        } else parts[parts.length - 1] += ch;
+        } else {
+          parts[parts.length - 1] += ch;
+        }
       }
       sites.push({
         file: path2.relative(SERVER, f),
         count,
         requester: (parts[4] || '').replace(/\s+/g, ' ').trim(),
-        args: args.replace(/\s+/g, ' ').slice(0, 90),
+        args: args.replace(/\s+/g, ' ').slice(0, 90)
       });
     }
   }
@@ -244,7 +262,7 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
   // Toplayici yanlis dizine bakarsa bekci BOS kumeyle sessizce yesil kalmasin.
   assert.ok(
     sites.length >= 12,
-    `yalnizca ${sites.length} launchJobOnServer cagrisi goruldu (>=12 bekleniyor)`,
+    `yalnizca ${sites.length} launchJobOnServer cagrisi goruldu (>=12 bekleniyor)`
   );
 
   const eksik = sites.filter((s) => s.count < 5);
@@ -252,7 +270,7 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
     eksik.map((s) => `${s.file}: ${s.count} arguman — ${s.args}`),
     [],
     'requester (5. arguman) gecirilmeyen cagri(lar) var. Varsayilani `null` oldugu icin\n' +
-      'bu isler kod deposundaki SABIT kisiye atfedilir ve yanlis kisiye bildirim gider.',
+      'bu isler kod deposundaki SABIT kisiye atfedilir ve yanlis kisiye bildirim gider.'
   );
 
   // ARGUMAN SAYISI YETMEZ (2026-10-04, nginx-migration /create + /delete, nginx-expose):
@@ -265,13 +283,13 @@ test('RA7 HER launchJobOnServer cagrisi tetikleyeni geciriyor', () => {
       s.count >= 5 &&
       (/^['"`]/.test(s.requester) ||
         /\.username\b/.test(s.requester) ||
-        /^(null|undefined)$/.test(s.requester)),
+        /^(null|undefined)$/.test(s.requester))
   );
   assert.deepEqual(
     dizgi.map((s) => `${s.file}: 5. arguman '${s.requester}'`),
     [],
     'requester kullanici NESNESI degil (dizgi / .username / null): withRequesterVars mail ve ad\n' +
-      'bulamaz, is DEFAULT_REQUESTER a atfedilir. getRequestUser(req) nesnesini gecirin.',
+      'bulamaz, is DEFAULT_REQUESTER a atfedilir. getRequestUser(req) nesnesini gecirin.'
   );
 });
 
@@ -298,8 +316,9 @@ test('RA8 performSsLaunch: req yoksa tetikleyen USERNAME uzerinden cozulur', () 
   let depth = 0,
     close = -1;
   for (let k = i + sig.length - 1; k < src.length; k++) {
-    if (src[k] === '(') depth++;
-    else if (src[k] === ')' && --depth === 0) {
+    if (src[k] === '(') {
+      depth++;
+    } else if (src[k] === ')' && --depth === 0) {
       close = k;
       break;
     }
@@ -311,7 +330,7 @@ test('RA8 performSsLaunch: req yoksa tetikleyen USERNAME uzerinden cozulur', () 
   assert.doesNotMatch(
     fn,
     esnek(/withRequesterVars\(\s*extraVars\s*,\s*req\?\.session\?\.user\s*\)/),
-    'withRequesterVars dogrudan req.session.user aliyor — poller yolunda req null, atif sabit kisiye duser',
+    'withRequesterVars dogrudan req.session.user aliyor — poller yolunda req null, atif sabit kisiye duser'
   );
   // Kimlik username uzerinden cozuluyor mu (e-posta dahil; bkz. RA5 mantigi).
   assert.match(fn, /getUserIdentity\(\s*username\s*\)/, 'kimlik username ile cozulmuyor');
@@ -321,12 +340,12 @@ test('RA8 performSsLaunch: req yoksa tetikleyen USERNAME uzerinden cozulur', () 
   assert.match(
     fn,
     new RegExp(arg + '\\s*=\\s*\\{[^}]*mail:\\s*ident\\.mail'),
-    'cozulen e-posta gecirilmiyor',
+    'cozulen e-posta gecirilmiyor'
   );
   // Cozulemezse en azindan username gitmeli (requester_username = bilinmiyor OLMAMALI).
   assert.match(
     fn,
     new RegExp(arg + '\\s*=\\s*\\{\\s*username\\s*\\}'),
-    'cozulemeyen durumda username bile gecirilmiyor',
+    'cozulemeyen durumda username bile gecirilmiyor'
   );
 });

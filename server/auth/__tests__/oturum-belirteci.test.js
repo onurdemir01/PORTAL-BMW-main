@@ -27,6 +27,7 @@ const session = require('express-session');
 const bel = require('../oturum-belirteci.cjs');
 const cerez = require('../oturum-cerezi.cjs');
 const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
 
 const sunucular = [];
@@ -50,8 +51,8 @@ function uygulama(store, secret, ad = 'connect.sid') {
       genid: bel.kimlikUret,
       resave: false,
       saveUninitialized: false,
-      rolling: true,
-    }),
+      rolling: true
+    })
   );
   app.post('/giris', (req, res) => {
     req.session.regenerate(() => {
@@ -90,7 +91,7 @@ test('BT1 cerez rastgele belirtec; sunucudaki kimlik ozet ve cerezde yok', async
   assert.equal(sid, bagimsiz, 'kimlik belirtecin SHA-256 ozeti degil');
   assert.ok(
     !belirtec.includes(sid.slice(1, 12)) && !sid.includes(belirtec.slice(0, 12)),
-    'kimlik belirtecten kopyalanmis',
+    'kimlik belirtecten kopyalanmis'
   );
   assert.ok(!c.includes(sid.slice(1)), 'sunucudaki kimlik cereze sizmis');
   assert.ok(!c.includes('s%3A') && !c.includes('s:'), 'cerez hala imzali express bicimde');
@@ -135,16 +136,16 @@ test('BT3 DB`deki ozet cereze konamaz — gecerli anahtar bilinse bile', async (
   // Kontrol: imzalama gercekten express-session'in kabul ettigi bicimde (eski tur kimlikle calisir).
   const eskiSid = 'A'.repeat(32);
   await new Promise((res) =>
-    store.set(eskiSid, { cookie: { path: '/' }, user: { username: 'eski' } }, res),
+    store.set(eskiSid, { cookie: { path: '/' }, user: { username: 'eski' } }, res)
   );
   const { body: b3 } = await ben(
     url,
-    `connect.sid=${encodeURIComponent('s:' + bel.imzala(eskiSid, secret))}`,
+    `connect.sid=${encodeURIComponent('s:' + bel.imzala(eskiSid, secret))}`
   );
   assert.deepEqual(
     b3.user,
     { username: 'eski' },
-    'imzalama yardimcisi express-session ile uyumsuz — BT3 hicbir sey olcmuyor',
+    'imzalama yardimcisi express-session ile uyumsuz — BT3 hicbir sey olcmuyor'
   );
 });
 
@@ -152,7 +153,7 @@ test('BT4 eski bicimli oturumlar ayni anahtarla surer; anahtar degisirse (eskisi
   const store = new session.MemoryStore();
   const eskiSid = 'Zx9'.padEnd(32, 'q');
   await new Promise((res) =>
-    store.set(eskiSid, { cookie: { path: '/' }, user: { username: 'onceki' } }, res),
+    store.set(eskiSid, { cookie: { path: '/' }, user: { username: 'onceki' } }, res)
   );
   const c = `connect.sid=${encodeURIComponent('s:' + bel.imzala(eskiSid, 'degismeyen'))}`;
   const ayni = await uygulama(store, 'degismeyen');
@@ -176,7 +177,7 @@ test('BT5 bozuk / uydurma cerez: cokme yok, istemcinin sectigi kimlik benimsenme
     's%3Aabc',
     'duz-metin',
     `v2.${'!'.repeat(43)}`,
-    '%',
+    '%'
   ]) {
     const r = await fetch(`${url}/ben`, { headers: { cookie: `connect.sid=${v}` } });
     assert.equal(r.status, 200, `"${v}" sunucuyu dusurdu`);
@@ -187,7 +188,7 @@ test('BT5 bozuk / uydurma cerez: cokme yok, istemcinin sectigi kimlik benimsenme
   const uydurma = `v2.${'B'.repeat(43)}`;
   const g = await fetch(`${url}/giris`, {
     method: 'POST',
-    headers: { cookie: `connect.sid=${uydurma}` },
+    headers: { cookie: `connect.sid=${uydurma}` }
   });
   const yeni = cerezDegeri(g);
   assert.notEqual(yeni, `connect.sid=${uydurma}`, 'sunucu istemcinin sectigi belirteci benimsedi');
@@ -222,12 +223,12 @@ test('BT7 hiz siniri anahtari kullanici basina ayri; ham belirteci tasimaz', () 
   // `v2.<...>` cerezinde bu HERKES icin "v2" olur, tum kullanicilar tek butceyi paylasirdi).
   const servis = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', '..', 'service.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.match(
     servis,
-    /const oturum = oturumHizAnahtari\(req\);\s*if \(oturum\) return oturum;/,
-    'hiz siniri ortak yardimciyi kullanmiyor',
+    esnek(/const oturum = oturumHizAnahtari\(req\);\s*if \(oturum\) return oturum;/),
+    'hiz siniri ortak yardimciyi kullanmiyor'
   );
 });
 
@@ -242,12 +243,15 @@ test('BT8 gercek initAuth: belirtec cerezi, /me, oturum listesi, cikis', async (
     LOCAL_USER_PASS: SAHTE_GUCLU_SIFRE,
     LDAP_URL: undefined,
     SESSION_SECRET: undefined,
-    SESSION_COOKIE_NAME: undefined,
+    SESSION_COOKIE_NAME: undefined
   };
   for (const k of Object.keys(env)) {
     eski[k] = process.env[k];
-    if (env[k] === undefined) delete process.env[k];
-    else process.env[k] = env[k];
+    if (env[k] === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = env[k];
+    }
   }
   try {
     const app = express();
@@ -257,14 +261,14 @@ test('BT8 gercek initAuth: belirtec cerezi, /me, oturum listesi, cikis', async (
     const g = await fetch(`${url}/api/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE }),
+      body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE })
     });
     assert.equal(g.status, 200);
     const c = cerezDegeri(g);
     assert.match(
       c,
       /^connect\.sid=v2\.[A-Za-z0-9_-]{43}$/,
-      `initAuth belirtec cerezi vermiyor: ${c}`,
+      `initAuth belirtec cerezi vermiyor: ${c}`
     );
     const belirtec = c.split('=')[1].slice(3);
     const h = { cookie: c };
@@ -275,7 +279,7 @@ test('BT8 gercek initAuth: belirtec cerezi, /me, oturum listesi, cikis', async (
     assert.equal(JSON.parse(liste).sessions.filter((s) => s.current).length, 1);
     assert.ok(
       !liste.includes(belirtec) && !liste.includes(sid),
-      'belirtec ya da kimlik oturum listesine sizdi',
+      'belirtec ya da kimlik oturum listesine sizdi'
     );
     // Sonraki yanitlarda cerez AYNI belirtecle yenilenir.
     const r2 = await fetch(`${url}/api/auth/session`, { headers: h });
@@ -284,13 +288,16 @@ test('BT8 gercek initAuth: belirtec cerezi, /me, oturum listesi, cikis', async (
     assert.equal(
       (await fetch(`${url}/api/auth/me`, { headers: h })).status,
       401,
-      'cikistan sonra belirtec hala gecerli',
+      'cikistan sonra belirtec hala gecerli'
     );
   } finally {
     db.query = asil;
     for (const k of Object.keys(env)) {
-      if (eski[k] === undefined) delete process.env[k];
-      else process.env[k] = eski[k];
+      if (eski[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = eski[k];
+      }
     }
   }
 });
@@ -311,7 +318,7 @@ test('BT9 uretimde oturumlar bellekte tutuluyorsa acilista YUKSEK SESLE soylenir
     require('../index.cjs').initAuth(express());
     assert.ok(
       yazilan.some((m) => /oturumlar BELLEKTE/.test(m) && /yeniden baslatmada/.test(m)),
-      `uyari yok: ${yazilan.join(' | ')}`,
+      `uyari yok: ${yazilan.join(' | ')}`
     );
     yazilan.length = 0;
     process.env.NODE_ENV = 'development';
@@ -321,8 +328,11 @@ test('BT9 uretimde oturumlar bellekte tutuluyorsa acilista YUKSEK SESLE soylenir
     console.error = eskiHata;
     db.query = asil;
     for (const k of Object.keys(eski)) {
-      if (eski[k] === undefined) delete process.env[k];
-      else process.env[k] = eski[k];
+      if (eski[k] === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = eski[k];
+      }
     }
   }
 });
@@ -339,7 +349,7 @@ test('BT10 dagitim betigi ve ornek ayar SESSION_SECRET`i SART KOSMAZ', () => {
   assert.doesNotMatch(
     kod,
     /SESSION_SECRET/,
-    'run.sh hala SESSION_SECRET`e bakiyor — bos ise baslatmayi reddeder',
+    'run.sh hala SESSION_SECRET`e bakiyor — bos ise baslatmayi reddeder'
   );
   const ornek = fs.readFileSync(path.join(kok, '.env.example'), 'utf8');
   assert.match(ornek, /^SESSION_SECRET=$/m, '.env.example bos birakilabildigini gostermiyor');

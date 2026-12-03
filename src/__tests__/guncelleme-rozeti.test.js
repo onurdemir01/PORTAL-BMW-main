@@ -31,23 +31,23 @@ test('GR2 Nginx Hub tarih yerleri rozeti kullaniyor', () => {
     'src/components/denetim/NginxAudit.tsx',
     'src/components/nginx_console/CisTab.tsx',
     'src/components/nginx_console/RateLimitTab.tsx',
-    'src/components/nginx_console/NginxSpaDiscovery.tsx',
+    'src/components/nginx_console/NginxSpaDiscovery.tsx'
   ];
   for (const f of yerler) {
     const s = oku(f);
     assert.ok(
       s.includes("import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';"),
-      `${f}: rozet import edilmemis`,
+      `${f}: rozet import edilmemis`
     );
     assert.match(s, /<GuncellemeRozeti\b[^>]*tarih=/, `${f}: rozet render edilmiyor`);
   }
   // Eski soluk bicim geri gelmesin
   assert.doesNotMatch(
     oku('src/components/nginx_console/SourceNote.tsx'),
-    esnek(/<b[^>]*>son tarama \{scanDate\}<\/b>/),
+    esnek(/<b[^>]*>son tarama \{scanDate\}<\/b>/)
   );
   assert.doesNotMatch(
     oku('src/components/denetim/NginxEnvanteri.tsx'),
-    esnek(/son güncelleme\{' '\}/),
+    esnek(/son güncelleme\{' '\}/)
   );
 });

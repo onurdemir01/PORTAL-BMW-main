@@ -6,7 +6,7 @@ import {
   selfServiceApi,
   type IpCheckResult,
   type LbIpKayit,
-  type ServerIpCheckResult,
+  type ServerIpCheckResult
 } from '@/api/selfServiceApi';
 import { Field, Textarea } from '@/components/ui/Form';
 import {
@@ -14,7 +14,7 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   ExclamationTriangleIcon,
-  ClipboardDocumentIcon,
+  ClipboardDocumentIcon
 } from '@heroicons/react/24/outline';
 import { fmtNumber, fmtDateTime } from '@/utils/datetime';
 
@@ -28,7 +28,7 @@ const NEDEN_ETIKET: Record<LbIpKayit['neden'], string> = {
   sunucu: 'Sunucu',
   u_eslenigi: 'U eşleniği',
   web_eslenigi: 'Web eşleniği',
-  dijital_kanal_web: 'Dijital kanal web',
+  dijital_kanal_web: 'Dijital kanal web'
 };
 
 // Gozden kacmis YEDINCI kopya bicimlendirici (onceki turda alti tanesi bulunmustu).
@@ -66,7 +66,7 @@ export default function IpCheckSection() {
     try {
       const [ipSonuc, lbSonuc] = await Promise.all([
         ips.length > 0 ? selfServiceApi.ipCheck(ips) : null,
-        servers.length > 0 ? selfServiceApi.serverIpCheck(servers) : null,
+        servers.length > 0 ? selfServiceApi.serverIpCheck(servers) : null
       ]);
       if (ipSonuc) {
         setResults(ipSonuc.results);
@@ -74,7 +74,7 @@ export default function IpCheckSection() {
           totalChecked: ipSonuc.totalChecked,
           totalFound: ipSonuc.totalFound,
           truncated: ipSonuc.truncated,
-          maxItems: ipSonuc.maxItems,
+          maxItems: ipSonuc.maxItems
         });
       }
       setLb(lbSonuc);
@@ -86,7 +86,9 @@ export default function IpCheckSection() {
   }
 
   async function ipleriKopyala() {
-    if (!lb) return;
+    if (!lb) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(lb.ipler.join('\n'));
       setKopyalandi(true);

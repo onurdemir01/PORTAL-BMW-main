@@ -40,7 +40,7 @@ test('kaynak: express.static yalniz statikOnceKatman icinde; statik katman initA
   assert.doesNotMatch(
     NORM,
     /express\.static\(/,
-    'giris noktasinda statikOnceKatman disi statik var',
+    'giris noktasinda statikOnceKatman disi statik var'
   );
   const statikler = [...SPA.matchAll(/express\.static\(/g)].map((m) => m.index);
   assert.ok(statikler.length >= 2, 'dist ve dist_prev statik katmanlari yok');
@@ -70,13 +70,13 @@ test("kaynak: index.html, 404 bekcisi ve SPA fallback modul dongusunden (oturum)
   const index = konum(
     /app\.get\(\["\/", "\/index\.html"\], sendIndexHtml\)/,
     'index.html rotasi',
-    SPA,
+    SPA
   );
   const bekci = konum(/\.status\(404\) \.type\("text\/plain"\)/, '404 bekcisi', SPA);
   const fallback = konum(
     /app\.get\(\/\^\\\/\(\?!api\\\/\)\.\*\/, sendIndexHtml\)/,
     'SPA fallback',
-    SPA,
+    SPA
   );
   assert.ok(index > spaFn, 'index.html rotasi spaSunumunuKur disinda');
   assert.ok(bekci > index, '404 bekcisi index.html rotasindan once');
@@ -87,7 +87,7 @@ test('kaynak: cache basliklari korunur', () => {
   assert.match(SPA, /express\.static\(distDir, \{ maxAge: "1y", immutable: true, index: false,/);
   assert.match(
     SPA,
-    /express\.static\(prevDir, \{ maxAge: "1y", immutable: true, index: false \}\)/,
+    /express\.static\(prevDir, \{ maxAge: "1y", immutable: true, index: false \}\)/
   );
 });
 

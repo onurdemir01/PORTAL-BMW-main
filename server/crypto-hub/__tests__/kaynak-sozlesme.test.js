@@ -45,7 +45,7 @@ test('SB1 Portal OPS == ekran WRITES == API tip birligi (okur/yazar ayni)', () =
   const m = /const WRITES: Record<CryptoOpsAction, boolean> = \{([\s\S]*?)\n\};/.exec(panel);
   assert.ok(m, 'OpsPanel WRITES haritasi bulunamadi');
   const ekran = Object.fromEntries(
-    [...m[1].matchAll(/^\s+([a-z_]+): (true|false),/gm)].map((x) => [x[1], x[2] === 'true']),
+    [...m[1].matchAll(/^\s+([a-z_]+): (true|false),?$/gm)].map((x) => [x[1], x[2] === 'true'])
   );
   const sunucu = Object.fromEntries(Object.entries(OPS).map(([k, v]) => [k, v.writes]));
   assert.deepEqual(ekran, sunucu, 'ekranin okur/yazar haritasi sunucudan ayristi');
@@ -54,7 +54,9 @@ test('SB1 Portal OPS == ekran WRITES == API tip birligi (okur/yazar ayni)', () =
   assert.ok(t);
   const tip = [...t[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]).sort();
   assert.deepEqual(tip, Object.keys(OPS).sort(), 'API tip birligi OPS ile ayni degil');
-  for (const a of ['resources_get', 'resources_plan', 'resources_apply']) assert.ok(OPS[a], a);
+  for (const a of ['resources_get', 'resources_plan', 'resources_apply']) {
+    assert.ok(OPS[a], a);
+  }
   assert.equal(OPS.resources_get.writes, false);
   assert.equal(OPS.resources_plan.writes, false, 'plan dosyaya/kumeye yazmaz');
   assert.equal(OPS.resources_apply.writes, true);
@@ -63,9 +65,12 @@ test('SB1 Portal OPS == ekran WRITES == API tip birligi (okur/yazar ayni)', () =
 test('SB2 Portal OPS + NODE_OPS == playbook ch_islemler == betik case listesi (Ansible deposu varsa)', (t) => {
   // Indexer / Node (2026-11-02): node_env_get / node_change OPS'ta DEGIL (/ops onlari reddeder,
   // node_change yalniz /node-change kapilarindan gecer) ama playbook ve betik listesinde VAR. Karsilastirma birlesimle yapilir; iki kume ayrik olmali.
-  for (const a of Object.keys(NODE_OPS))
+  for (const a of Object.keys(NODE_OPS)) {
     assert.ok(!OPS[a], `${a} OPS'a eklenmis - /ops Smart'siz kostururdu`);
-  if (!ansibleVar()) return t.skip('Ansible deposu bu makinede yok (CRYPTO_HUB_ANSIBLE_ROOT)');
+  }
+  if (!ansibleVar()) {
+    return t.skip('Ansible deposu bu makinede yok (CRYPTO_HUB_ANSIBLE_ROOT)');
+  }
   const yml = kodsuz(oku(CH, 'crypto_hub_ops.yml'));
   const blok = /ch_islemler:\n((?:\s+- [a-z_]+\n)+)/.exec(yml);
   assert.ok(blok, 'playbook ch_islemler listesi bulunamadi');
@@ -86,7 +91,7 @@ test('SB2 Portal OPS + NODE_OPS == playbook ch_islemler == betik case listesi (A
 const PLAY_DUZEYI = new Set([
   'crypto_hub_tenant', // play 1'de kiraci cozumu
   'crypto_hub_timeout', // async
-  'crypto_hub_keys', // tarama playbook'u (rescan)
+  'crypto_hub_keys' // tarama playbook'u (rescan)
 ]);
 const DEGISKEN_DEGIL =
   /^crypto_hub_(ops|ops_result|inventory|values_reveal|resources_plan|resources_apply|locks)$/;
@@ -102,7 +107,7 @@ test('SB3 Portal crypto_hub_* degiskenleri playbook ortamina gecer, betik okur',
     awxSha: 'a'.repeat(64),
     awxJeton: 'b'.repeat(64),
     riskyAck: true,
-    acceptPending: true,
+    acceptPending: true
   };
   const plan = kaynakExtraVars('resources_plan', tam);
   const uyg = kaynakExtraVars('resources_apply', tam);
@@ -116,7 +121,7 @@ test('SB3 Portal crypto_hub_* degiskenleri playbook ortamina gecer, betik okur',
     'crypto_hub_res_risky_ack',
     'crypto_hub_res_accept_pending',
     'crypto_hub_res_policy_override',
-    'crypto_hub_res_observe_sec',
+    'crypto_hub_res_observe_sec'
   ]) {
     assert.ok(k in uyg, `uygulama ${k} gondermiyor`);
   }
@@ -135,18 +140,20 @@ test('SB3 Portal crypto_hub_* degiskenleri playbook ortamina gecer, betik okur',
         d: 'hmz-harmonize-uis-indexer-evm-ethereum-mainnet',
         c: 'app',
         e: 'ETH_INDEXER_NODE_URI',
-        r: 'rpc',
-      },
+        r: 'rpc'
+      }
     ],
     expect: {
-      'hmz-harmonize-uis-indexer-evm-ethereum-mainnet/app/ETH_INDEXER_NODE_URI': 'a'.repeat(64),
+      'hmz-harmonize-uis-indexer-evm-ethereum-mainnet/app/ETH_INDEXER_NODE_URI': 'a'.repeat(64)
     },
     newSha: { rpc: 'b'.repeat(64) },
     hedefler: ['hmz-harmonize-uis-indexer-evm-ethereum-mainnet'],
-    email: 'x@y.z',
+    email: 'x@y.z'
   });
 
-  if (!ansibleVar()) return t.skip('Ansible deposu bu makinede yok');
+  if (!ansibleVar()) {
+    return t.skip('Ansible deposu bu makinede yok');
+  }
   const yml = oku(CH, 'crypto_hub_ops.yml');
   const sh = kodsuz(oku(CH, 'files', 'crypto_hub_ops.sh'));
   const pyYol = path.join(CH, 'files', 'crypto_hub_node.py');
@@ -158,7 +165,9 @@ test('SB3 Portal crypto_hub_* degiskenleri playbook ortamina gecer, betik okur',
   const esle = new Map();
   for (const m of env[1].matchAll(/^\s+([A-Z][A-Z0-9_]*): "(.*)"$/gm)) {
     for (const v of m[2].matchAll(/\b(crypto_hub_[a-z0-9_]+)\b/g)) {
-      if (!esle.has(v[1])) esle.set(v[1], new Set());
+      if (!esle.has(v[1])) {
+        esle.set(v[1], new Set());
+      }
       esle.get(v[1]).add(m[1]);
     }
   }
@@ -168,7 +177,7 @@ test('SB3 Portal crypto_hub_* degiskenleri playbook ortamina gecer, betik okur',
     ...[...IDX.matchAll(/\b(crypto_hub_[a-z0-9_]+)\b/g)].map((m) => m[1]),
     ...Object.keys(plan),
     ...Object.keys(uyg),
-    ...Object.keys(nodeEv),
+    ...Object.keys(nodeEv)
   ]);
   // DEGER tasiyan degisken ortama HIC girmez (ortam uzak komut satirina onek olur: -vvv / ps):
   // playbook no_log'lu, async'siz bir command goreviyle stdin'den 0600 dosyaya yazar; ortamda
@@ -180,13 +189,13 @@ test('SB3 Portal crypto_hub_* degiskenleri playbook ortamina gecer, betik okur',
     assert.match(
       env[1],
       new RegExp(`^\\s+${yolEnv}: "`, 'm'),
-      `playbook ortaminda ${yolEnv} (dosya yolu) yok`,
+      `playbook ortaminda ${yolEnv} (dosya yolu) yok`
     );
     assert.ok(pyOkur(yolEnv), `crypto_hub_node.py ${yolEnv} okumuyor`);
     assert.match(
       yml,
       new RegExp(`stdin: "\\{\\{ ${v} \\}\\}"`),
-      `${v} stdin'le dosyaya yazilmiyor`,
+      `${v} stdin'le dosyaya yazilmiyor`
     );
   }
   for (const v of [...portal].sort()) {
@@ -195,17 +204,18 @@ test('SB3 Portal crypto_hub_* degiskenleri playbook ortamina gecer, betik okur',
       DEGISKEN_DEGIL.test(v) ||
       PLAY_DUZEYI.has(v) ||
       DOSYADAN.has(v)
-    )
+    ) {
       continue;
+    }
     const e = [...(esle.get(v) || [])];
     assert.ok(
       e.length,
-      `Portal '${v}' gonderiyor ama playbook bunu betige GECIRMIYOR (CM_NAME tuzagi)`,
+      `Portal '${v}' gonderiyor ama playbook bunu betige GECIRMIYOR (CM_NAME tuzagi)`
     );
     if (v.startsWith('crypto_hub_node_')) {
       assert.ok(
         e.some(pyOkur),
-        `playbook ${v} -> ${e.join('/')} geciriyor ama crypto_hub_node.py OKUMUYOR`,
+        `playbook ${v} -> ${e.join('/')} geciriyor ama crypto_hub_node.py OKUMUYOR`
       );
     } else {
       assert.ok(e.some(shOkur), `playbook ${v} -> ${e.join('/')} geciriyor ama betik OKUMUYOR`);
@@ -220,14 +230,14 @@ test("SB4 resources_* islerinde yol / release / chart / values icerigi Portal'da
     degisiklikler: [{ alan: 'limits.memory', eski: '2Gi', yeni: '3Gi' }],
     kosan: '1.5.19',
     awxSha: 'a'.repeat(64),
-    awxJeton: 'b'.repeat(64),
+    awxJeton: 'b'.repeat(64)
   };
   for (const a of ['resources_plan', 'resources_apply']) {
     const ev = kaynakExtraVars(a, tam);
     for (const k of Object.keys(ev)) {
       assert.ok(
         !/values_path|values_b64|values_paths|chart_ref|release$|backup_path|content/.test(k),
-        `${a}: ${k} istemci/Portal tarafindan gonderilmemeli (katalogdan)`,
+        `${a}: ${k} istemci/Portal tarafindan gonderilmemeli (katalogdan)`
       );
       assert.ok(String(ev[k]).length <= 2048, `${a}: ${k} 2048'i asiyor`);
     }
@@ -236,9 +246,9 @@ test("SB4 resources_* islerinde yol / release / chart / values icerigi Portal'da
   const f = flatten(IDX);
   const dal = f.slice(
     f.indexOf(
-      "if (params.action === 'resources_plan' || params.action === 'resources_apply') { // KOSAN",
+      "if (params.action === 'resources_plan' || params.action === 'resources_apply') { // KOSAN"
     ),
-    f.indexOf("await require('../ansible/template-preflight.cjs')"),
+    f.indexOf("await require('../ansible/template-preflight.cjs')")
   );
   assert.ok(dal.length > 100, 'kaynak dali bulunamadi');
   assert.ok(!/crypto_hub_values_path|crypto_hub_release|crypto_hub_chart_ref/.test(dal));
@@ -246,7 +256,9 @@ test("SB4 resources_* islerinde yol / release / chart / values icerigi Portal'da
 
 test('SB5 katalog: Portal res_* alanlari tenants.yml ile AYNI', (t) => {
   const p = path.join(CH, 'vars', 'tenants.yml');
-  if (!fs.existsSync(p)) return t.skip('Ansible deposu bu makinede yok');
+  if (!fs.existsSync(p)) {
+    return t.skip('Ansible deposu bu makinede yok');
+  }
   const text = oku(p);
   for (const tn of CRYPTO_TENANTS) {
     const block = text
@@ -270,7 +282,7 @@ test('SB5 katalog: Portal res_* alanlari tenants.yml ile AYNI', (t) => {
     assert.equal(
       (ch && ch[1].trim()) || '',
       tn.chartName,
-      `${tn.key}: chart_name ayristi (Metaco kapisi)`,
+      `${tn.key}: chart_name ayristi (Metaco kapisi)`
     );
   }
 });
@@ -304,11 +316,11 @@ test('SB6 /api/ansible/history cevabi Crypto Hub satirlarini temizler; gecmis ru
   assert.ok(blok.includes("require('../crypto-hub/resources.cjs')"), 'temizleyici yuklenmiyor');
   assert.ok(
     blok.includes('history: (r.rows || []).map(gecmisSatiriniTemizle)'),
-    'history cevabi Crypto Hub satirlarini temizlemiyor',
+    'history cevabi Crypto Hub satirlarini temizlemiyor'
   );
   assert.equal(typeof require('../../ansible/runner.cjs').redactExtraVarsForHistory, 'function');
   assert.ok(
     flatten(IDX).includes('runner.redactExtraVarsForHistory(ozet, [], ov || {})'),
-    'Crypto Hub gecmisi runner redaksiyonundan gecmiyor',
+    'Crypto Hub gecmisi runner redaksiyonundan gecmiyor'
   );
 });

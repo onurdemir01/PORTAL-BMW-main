@@ -23,7 +23,9 @@ async function findTemplate(serverId, templateId) {
     const runner = require('./runner.cjs');
     const target = Number(serverId);
     const server = (runner.getServers?.() || []).find((s) => Number(s.id) === target);
-    if (!server) return null;
+    if (!server) {
+      return null;
+    }
     const templates = await runner.listTemplatesForServer(server);
     return templates.find((t) => Number(t.id) === Number(templateId)) || null;
   } catch {
@@ -46,19 +48,25 @@ async function assertTemplateAcceptsExtraVars(
   serverId,
   templateId,
   extraVars,
-  { label = '' } = {},
+  { label = '' } = {}
 ) {
-  if (!extraVars || typeof extraVars !== 'object' || Object.keys(extraVars).length === 0) return;
+  if (!extraVars || typeof extraVars !== 'object' || Object.keys(extraVars).length === 0) {
+    return;
+  }
 
   const tpl = await findTemplate(serverId, templateId);
-  if (!tpl) return; // metadata yok → fail-open
-  if (tpl.ask_variables !== false) return; // acik ya da bilinmiyor → sorun yok
+  if (!tpl) {
+    return;
+  } // metadata yok → fail-open
+  if (tpl.ask_variables !== false) {
+    return;
+  } // acik ya da bilinmiyor → sorun yok
 
   throw promptKapaliHatasi({
     templateId,
     templateName: tpl.name,
     label,
-    degiskenSayisi: Object.keys(extraVars).length,
+    degiskenSayisi: Object.keys(extraVars).length
   });
 }
 
@@ -73,9 +81,9 @@ function promptKapaliHatasi({ templateId, templateName = '', label = '', degiske
         `Bu durumda AWX, portalın gönderdiği ${degiskenSayisi} değişkeni ` +
         `sessizce yok sayar ve playbook boş girdiyle çalışıp hata verir. ` +
         `AWX > Job Templates > ${templateName || templateId} > Variables bölümündeki ` +
-        `"Prompt on launch" kutusunu işaretleyip kaydedin.`,
+        `"Prompt on launch" kutusunu işaretleyip kaydedin.`
     ),
-    { status: 409, code: 'awx_prompt_on_launch_disabled' },
+    { status: 409, code: 'awx_prompt_on_launch_disabled' }
   );
 }
 
@@ -92,18 +100,24 @@ async function assertTemplatePlaybook(serverId, templateId, expectedPlaybook, { 
   const beklenen = String(expectedPlaybook || '')
     .trim()
     .toLowerCase();
-  if (!beklenen) return;
+  if (!beklenen) {
+    return;
+  }
   const tpl = await findTemplate(serverId, templateId);
-  if (!tpl?.playbook) return;
+  if (!tpl?.playbook) {
+    return;
+  }
   const gercek = String(tpl.playbook).split('/').pop().toLowerCase();
-  if (gercek === beklenen) return;
+  if (gercek === beklenen) {
+    return;
+  }
   throw Object.assign(
     new Error(
       `Playbook Kayıtları › "${label || '?'}" satırındaki Template ID ${templateId} (${tpl.name || '?'}) ` +
         `"${tpl.playbook}" koşturuyor; beklenen "${expectedPlaybook}". Yanlış şablon eşlenmiş — iş BAŞLATILMADI. ` +
-        `Doğru Template ID'yi girin.`,
+        `Doğru Template ID'yi girin.`
     ),
-    { status: 409, code: 'awx_template_playbook_mismatch' },
+    { status: 409, code: 'awx_template_playbook_mismatch' }
   );
 }
 
@@ -122,7 +136,7 @@ const BEKLENEN_PLAYBOOK = Object.freeze({
   // Application Hub saatlik tarama: her saat kendiliginden baslar; yanlis sablon baska isi kosturmasin.
   app_hub_ocp_filo: 'app_hub_fleet.yml',
   // Intranet SPA paket kurulumu: PROD Nginx'e yazar; yanlis sablon baska isi spi_items ile kosturmasin.
-  spa_package_install: 'spa_package_install.yml',
+  spa_package_install: 'spa_package_install.yml'
 });
 /** Playbook Kayitlari anahtarina gore sablonun playbook'unu dogrular. */
 function assertRegistryPlaybook(serverId, templateId, key) {
@@ -152,14 +166,14 @@ async function sablonOku(serverId, templateId) {
   if (runner && typeof runner.getTemplateSummaryOnServer === 'function') {
     try {
       const t = await runner.getTemplateSummaryOnServer(serverId, templateId);
-      if (t && typeof t === 'object')
+      if (t && typeof t === 'object') {
         return {
           id: Number(t.id) || Number(templateId),
           name: t.name || '',
           playbook: t.playbook || '',
-          ask_variables:
-            typeof t.askVariablesOnLaunch === 'boolean' ? t.askVariablesOnLaunch : null,
+          ask_variables: typeof t.askVariablesOnLaunch === 'boolean' ? t.askVariablesOnLaunch : null
         };
+      }
     } catch {
       // tek okuma dustu: liste yoluna dus (asagida)
     }
@@ -172,38 +186,44 @@ async function sablonOku(serverId, templateId) {
  * extra_vars. tpl null -> hicbir sey yapmaz (fail-open). Senkron; hata FIRLATIR (409).
  */
 function sablonKontrol(tpl, { templateId, key, extraVars }) {
-  if (!tpl) return;
+  if (!tpl) {
+    return;
+  }
   const beklenen = String(BEKLENEN_PLAYBOOK[key] || '')
     .trim()
     .toLowerCase();
   if (beklenen && tpl.playbook) {
     const gercek = String(tpl.playbook).split('/').pop().toLowerCase();
-    if (gercek !== beklenen)
+    if (gercek !== beklenen) {
       throw Object.assign(
         new Error(
           `Playbook Kayıtları › "${key || '?'}" satırındaki Template ID ${templateId} (${tpl.name || '?'}) ` +
             `"${tpl.playbook}" koşturuyor; beklenen "${BEKLENEN_PLAYBOOK[key]}". Yanlış şablon eşlenmiş — iş BAŞLATILMADI. ` +
-            `Doğru Template ID'yi girin.`,
+            `Doğru Template ID'yi girin.`
         ),
-        { status: 409, code: 'awx_template_playbook_mismatch' },
+        { status: 409, code: 'awx_template_playbook_mismatch' }
       );
+    }
   }
   const degiskenVar =
     !!extraVars && typeof extraVars === 'object' && Object.keys(extraVars).length > 0;
-  if (degiskenVar && tpl.ask_variables === false)
+  if (degiskenVar && tpl.ask_variables === false) {
     throw promptKapaliHatasi({
       templateId,
       templateName: tpl.name,
       label: key,
-      degiskenSayisi: Object.keys(extraVars).length,
+      degiskenSayisi: Object.keys(extraVars).length
     });
+  }
 }
 
 /** Kayit anahtarina gore TEK okumayla iki kontrol (assertRegistryPlaybook + assertTemplateAcceptsExtraVars). */
 async function assertRegistryTemplate(serverId, templateId, key, extraVars) {
   const degiskenVar =
     !!extraVars && typeof extraVars === 'object' && Object.keys(extraVars).length > 0;
-  if (!BEKLENEN_PLAYBOOK[key] && !degiskenVar) return;
+  if (!BEKLENEN_PLAYBOOK[key] && !degiskenVar) {
+    return;
+  }
   sablonKontrol(await sablonOku(serverId, templateId), { templateId, key, extraVars });
 }
 
@@ -216,5 +236,5 @@ module.exports = {
   sablonKontrol,
   BEKLENEN_PLAYBOOK,
   findTemplate,
-  promptKapaliHatasi,
+  promptKapaliHatasi
 };

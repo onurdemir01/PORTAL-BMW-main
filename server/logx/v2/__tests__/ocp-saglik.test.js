@@ -57,7 +57,7 @@ test('OH1 yoklama sonuclari', async (t) => {
     a = await api(t, yanitla(kod));
     assert.deepEqual(await _probeApiUrl(a.url), {
       ok: true,
-      message: `Erişilebilir (HTTP ${kod} — kimlik doğrulama beklenen davranış, token portalda tutulmaz).`,
+      message: `Erişilebilir (HTTP ${kod} — kimlik doğrulama beklenen davranış, token portalda tutulmaz).`
     });
   }
 
@@ -65,12 +65,12 @@ test('OH1 yoklama sonuclari', async (t) => {
   a = await api(t, yanitla(503, uzun));
   assert.deepEqual(await _probeApiUrl(a.url), {
     ok: false,
-    message: `HTTP 503: ${'x'.repeat(150)}`,
+    message: `HTTP 503: ${'x'.repeat(150)}`
   });
 
   assert.deepEqual(await _probeApiUrl('gecersiz adres'), {
     ok: false,
-    message: 'Geçersiz API URL.',
+    message: 'Geçersiz API URL.'
   });
 
   // TLS ayari kurulamazsa (zorunlu CA dosyasi okunamiyor) istek hic gitmez, sebep doner.
@@ -79,12 +79,14 @@ test('OH1 yoklama sonuclari', async (t) => {
   try {
     assert.deepEqual(await _probeApiUrl('https://127.0.0.1:1/'), {
       ok: false,
-      message:
-        'OCP_TLS_CA okunamadi: /yok/ocp-ca.pem (dosya yok ya da izin yok; docs/TLS-SETUP.md)',
+      message: 'OCP_TLS_CA okunamadi: /yok/ocp-ca.pem (dosya yok ya da izin yok; docs/TLS-SETUP.md)'
     });
   } finally {
-    if (eskiCa === undefined) delete process.env.OCP_TLS_CA;
-    else process.env.OCP_TLS_CA = eskiCa;
+    if (eskiCa === undefined) {
+      delete process.env.OCP_TLS_CA;
+    } else {
+      process.env.OCP_TLS_CA = eskiCa;
+    }
   }
 
   // Kapali port (acilip hemen kapatilan): ag hatasi iletisiyle.
@@ -114,7 +116,7 @@ test('OH1b yanit vermeyen sunucu 5 sn sonra zaman asimi', async (t) => {
   const bas = Date.now();
   assert.deepEqual(await _probeApiUrl(a.url), {
     ok: false,
-    message: 'Bağlantı zaman aşımına uğradı.',
+    message: 'Bağlantı zaman aşımına uğradı.'
   });
   const gecen = Date.now() - bas;
   assert.ok(gecen >= 4900 && gecen < 8000, `zaman asimi 5 sn degil (${gecen} ms)`);
@@ -127,9 +129,13 @@ function sahteDb(t, satir, { yazimHatasi } = {}) {
   t.mock.method(db, 'query', async (sql, p) => {
     const q = sql.replace(/\s+/g, ' ').trim();
     sorgular.push({ q, p });
-    if (q.startsWith('SELECT TOP 1')) return { rows: satir ? [satir] : [] };
+    if (q.startsWith('SELECT TOP 1')) {
+      return { rows: satir ? [satir] : [] };
+    }
     if (q.startsWith('UPDATE ocp_cluster_index')) {
-      if (yazimHatasi) throw yazimHatasi;
+      if (yazimHatasi) {
+        throw yazimHatasi;
+      }
       yazilan.push(p);
       return { rows: [] };
     }
@@ -146,7 +152,7 @@ const SATIR = {
   api_url: null,
   token: 'b1',
   terminal_host: null,
-  default_namespace: 'varsayilan-ns',
+  default_namespace: 'varsayilan-ns'
 };
 
 test('OH2 baglanti denemesi ve durum yazimi', async (t) => {
@@ -182,22 +188,22 @@ test('OH2 baglanti denemesi ve durum yazimi', async (t) => {
 /** Pod durumu bagimliliklari; is durumlari sirayla doner. */
 function podKur(
   t,
-  { satir = SATIR, eksik = [], kayitSatiri, sablon = 77, durumlar = ['successful'] } = {},
+  { satir = SATIR, eksik = [], kayitSatiri, sablon = 77, durumlar = ['successful'] } = {}
 ) {
   sahteDb(t, satir);
   const cozum = t.mock.method(admin, 'resolveTerminalHosts', async (env, tenant, adlar) => ({
     hosts: eksik.length ? {} : { [adlar[0]]: 'atlama-1' },
-    missing: eksik,
+    missing: eksik
   }));
   t.mock.method(kayit, 'getByKey', async () =>
-    kayitSatiri === undefined ? { awxServerId: 3 } : kayitSatiri,
+    kayitSatiri === undefined ? { awxServerId: 3 } : kayitSatiri
   );
   t.mock.method(kayit, 'getEffectiveTemplateId', () => sablon);
   const on = t.mock.method(onDenetim, 'assertTemplateAcceptsExtraVars', async () => {});
   const baslat = t.mock.method(runner, 'launchJob', async () => ({ jobId: 901 }));
   const sira = [...durumlar];
   const durum = t.mock.method(runner, 'getJobStatus', async () => ({
-    status: sira.length > 1 ? sira.shift() : sira[0],
+    status: sira.length > 1 ? sira.shift() : sira[0]
   }));
   t.mock.method(runner, 'getJobOutput', async () => ({ output: 'POD-LISTESI' }));
   return { cozum, on, baslat, durum };
@@ -209,10 +215,12 @@ async function ilerlet(t, soz, adim = 2000, en = 40) {
   // Bitis yan dalda izlenir; asil promise dondurulur (ret, beklenene kadar yakalanmamis sayilmasin).
   soz.then(
     () => (bitti = true),
-    () => (bitti = true),
+    () => (bitti = true)
   );
   for (let i = 0; i < en && !bitti; i++) {
-    for (let k = 0; k < 5; k++) await new Promise((r) => setImmediate(r));
+    for (let k = 0; k < 5; k++) {
+      await new Promise((r) => setImmediate(r));
+    }
     t.mock.timers.tick(adim);
   }
   return soz;
@@ -244,12 +252,18 @@ test('OH3b pod durumu: on denetim, yoklama, cikti', async (t) => {
   const s = podKur(t, { durumlar: ['pending', 'running', 'successful'] });
   const soz = podStatus(4, { labelSelector: 'app=odeme' });
   // Ilk yoklama 2 sn SONRA: 1999 ms'de henuz sorulmaz.
-  for (let k = 0; k < 10; k++) await new Promise((r) => setImmediate(r));
+  for (let k = 0; k < 10; k++) {
+    await new Promise((r) => setImmediate(r));
+  }
   t.mock.timers.tick(1999);
-  for (let k = 0; k < 10; k++) await new Promise((r) => setImmediate(r));
+  for (let k = 0; k < 10; k++) {
+    await new Promise((r) => setImmediate(r));
+  }
   assert.equal(s.durum.mock.callCount(), 0, 'is 2 sn dolmadan yoklandi');
   t.mock.timers.tick(1);
-  for (let k = 0; k < 10; k++) await new Promise((r) => setImmediate(r));
+  for (let k = 0; k < 10; k++) {
+    await new Promise((r) => setImmediate(r));
+  }
   assert.equal(s.durum.mock.callCount(), 1);
   const r = await ilerlet(t, soz);
   assert.deepEqual(r, { ok: true, output: 'POD-LISTESI', jobId: 901, jumpHost: 'atlama-1' });
@@ -257,7 +271,7 @@ test('OH3b pod durumu: on denetim, yoklama, cikti', async (t) => {
   const beklenen = {
     jump_host: 'atlama-1',
     namespace: 'varsayilan-ns',
-    label_selector: 'app=odeme',
+    label_selector: 'app=odeme'
   };
   assert.deepEqual(s.on.mock.calls[0].arguments, [3, 77, beklenen, { label: 'ocp_pod_status' }]);
   assert.deepEqual(s.baslat.mock.calls[0].arguments, [77, beklenen, 'atlama-1']);
@@ -269,7 +283,7 @@ test('OH3b pod durumu: on denetim, yoklama, cikti', async (t) => {
   assert.deepEqual(s2.baslat.mock.calls[0].arguments[1], {
     jump_host: 'atlama-1',
     namespace: 'ozel',
-    label_selector: '',
+    label_selector: ''
   });
 });
 
@@ -287,14 +301,14 @@ test('OH3c pod durumu: basarisiz is ve zaman asimi 502', async (t) => {
   const b = podKur(t, { durumlar: ['running', 'failed'] });
   await assert.rejects(ilerlet(t, podStatus(4)), {
     status: 502,
-    message: 'AWX job failed (job 901).',
+    message: 'AWX job failed (job 901).'
   });
   assert.equal(b.durum.mock.callCount(), 2, 'basarisiz biten is yoklanmaya devam etti');
 
   const s = podKur(t, { durumlar: ['running'] });
   await assert.rejects(ilerlet(t, podStatus(4)), {
     status: 502,
-    message: 'AWX job running (job 901).',
+    message: 'AWX job running (job 901).'
   });
   assert.equal(s.durum.mock.callCount(), 30, 'yoklama 30 denemede durmadi');
 });

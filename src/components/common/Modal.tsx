@@ -24,7 +24,7 @@ const SIZE_MAP = {
   xl: 'max-w-2xl',
   // Liste/tablo pencereleri (kullanici, 2026-09-17: "cok kucuk aciliyor, iyice buyuk acilsin"):
   // ekranin ~%95'i, ust siniri 90rem.
-  wide: 'max-w-[min(90rem,95vw)]',
+  wide: 'max-w-[min(90rem,95vw)]'
 };
 
 // UST USTE PENCERE YIGINI (2026-11-08). Her acik Modal `window`a kendi keydown dinleyicisini
@@ -46,7 +46,7 @@ export function Modal({
   footer,
   size = 'md',
   dismissOnBackdrop = true,
-  children,
+  children
 }: Props) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const backdrop = useBackdropDismiss(onClose, dismissOnBackdrop);
@@ -81,7 +81,9 @@ export function Modal({
   // cizmeden once girer. Pasif efektte (useEffect) bir pencerenin icinden acilan ikincisi ilk
   // karelerde yiginda yoktu; arada basilan ESC alttaki pencereyi kapatiyordu.
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     returnFocusRef.current = document.activeElement as HTMLElement | null;
 
     // Acilista odagi panele tasi. Odaklanabilir bir oge varsa ONA, yoksa panelin
@@ -89,8 +91,8 @@ export function Modal({
     const focusables = () =>
       Array.from(
         panelRef.current?.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ) ?? [],
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
       ).filter((el) => el.offsetParent !== null || el === document.activeElement);
 
     const first = focusables()[0];
@@ -100,12 +102,16 @@ export function Modal({
     acikPencereler.push(kimlik);
 
     function onKey(e: KeyboardEvent) {
-      if (acikPencereler[acikPencereler.length - 1] !== kimlik) return;
+      if (acikPencereler[acikPencereler.length - 1] !== kimlik) {
+        return;
+      }
       if (e.key === 'Escape') {
         onCloseRef.current();
         return;
       }
-      if (e.key !== 'Tab') return;
+      if (e.key !== 'Tab') {
+        return;
+      }
       const list = focusables();
       if (list.length === 0) {
         e.preventDefault();
@@ -133,25 +139,35 @@ export function Modal({
     return () => {
       window.removeEventListener('keydown', onKey);
       const i = acikPencereler.indexOf(kimlik);
-      if (i >= 0) acikPencereler.splice(i, 1);
+      if (i >= 0) {
+        acikPencereler.splice(i, 1);
+      }
       // Odagi TETIKLEYEN ogeye geri ver. Oge bu arada DOM'dan kalktiysa (or. silme
       // onayindan sonra satir gitti) sessizce gec — hataya donusturme.
       const target = returnFocusRef.current;
-      if (target && document.contains(target)) target.focus();
+      if (target && document.contains(target)) {
+        target.focus();
+      }
     };
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     kaydirmaKilidi += 1;
     document.body.style.overflow = 'hidden';
     return () => {
       kaydirmaKilidi -= 1;
-      if (kaydirmaKilidi === 0) document.body.style.overflow = '';
+      if (kaydirmaKilidi === 0) {
+        document.body.style.overflow = '';
+      }
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
 
   return createPortal(
     <div
@@ -172,7 +188,7 @@ export function Modal({
           style={{
             background: 'var(--bg-surface)',
             boxShadow: 'var(--shadow-lg)',
-            borderRadius: 'var(--radius-md)',
+            borderRadius: 'var(--radius-md)'
           }}
         >
           <div className="flex items-start gap-3 px-6 pt-6 pb-4 flex-shrink-0">
@@ -190,7 +206,7 @@ export function Modal({
                     fontFamily: 'var(--font-display)',
                     fontSize: '1.25rem',
                     fontWeight: 500,
-                    color: 'var(--text-primary)',
+                    color: 'var(--text-primary)'
                   }}
                 >
                   {title}
@@ -224,6 +240,6 @@ export function Modal({
         </div>
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }

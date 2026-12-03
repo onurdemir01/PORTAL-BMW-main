@@ -23,9 +23,15 @@ export const TOPLU_UST_SINIR = 50;
 /** KB değerini okunur boyuta çevirir ("812 KB", "3,4 MB", "1,2 GB"). */
 export function kbMetin(v: string | number | null | undefined): string {
   const n = Number(v);
-  if (v === null || v === undefined || v === '' || !Number.isFinite(n)) return '—';
-  if (n >= 1024 * 1024) return `${fmtNumber(Math.round(n / 1024 / 102.4) / 10)} GB`;
-  if (n >= 1024) return `${fmtNumber(Math.round(n / 102.4) / 10)} MB`;
+  if (v === null || v === undefined || v === '' || !Number.isFinite(n)) {
+    return '—';
+  }
+  if (n >= 1024 * 1024) {
+    return `${fmtNumber(Math.round(n / 1024 / 102.4) / 10)} GB`;
+  }
+  if (n >= 1024) {
+    return `${fmtNumber(Math.round(n / 102.4) / 10)} MB`;
+  }
   return `${fmtNumber(n)} KB`;
 }
 
@@ -70,13 +76,22 @@ export type TopluOge = { k: EtKayit; kalan: number | null; engel: string | null 
 
 /** Öğe toplu silmeye dahil edilebilir mi; edilemiyorsa nedeni (null = edilebilir). */
 export function haricNedeni(o: TopluOge): string | null {
-  if (o.k.durum !== 'PLAN_HAZIR' || o.k.sirada || !o.k.plan || o.k.planJobId == null)
+  if (o.k.durum !== 'PLAN_HAZIR' || o.k.sirada || !o.k.plan || o.k.planJobId == null) {
     return 'Plan artık teyit beklemiyor';
+  }
   // Kullanıcı şartı: her EAR'ın ls -ltr çıktısı görülmeden silinmez; boş çıktı teyit edilemez.
-  if (!o.k.plan.ls.length) return 'ls -ltr çıktısı yok; yeniden ön kontrol yapın';
-  if (o.engel) return o.engel;
-  if (o.kalan == null) return 'Plan geçerlilik süresi bilinmiyor; yeniden ön kontrol yapın';
-  if (o.kalan <= 0) return 'Plan süresi doldu; yeniden ön kontrol yapın';
+  if (!o.k.plan.ls.length) {
+    return 'ls -ltr çıktısı yok; yeniden ön kontrol yapın';
+  }
+  if (o.engel) {
+    return o.engel;
+  }
+  if (o.kalan == null) {
+    return 'Plan geçerlilik süresi bilinmiyor; yeniden ön kontrol yapın';
+  }
+  if (o.kalan <= 0) {
+    return 'Plan süresi doldu; yeniden ön kontrol yapın';
+  }
   return null;
 }
 
@@ -85,13 +100,15 @@ export function haricNedeni(o: TopluOge): string | null {
  * baştaki dizin/"total" satırları ve SON satırlar görünür, aradakiler "… N satır gizli" ile belirtilir.
  */
 export function lsKisalt(ls: string[], acik: boolean): string[] {
-  if (acik || ls.length <= LS_KISA_SATIR) return ls;
+  if (acik || ls.length <= LS_KISA_SATIR) {
+    return ls;
+  }
   const son = LS_KISA_SATIR - LS_BAS_SATIR;
   const gizli = ls.length - LS_KISA_SATIR;
   return [
     ...ls.slice(0, LS_BAS_SATIR),
     `… ${fmtNumber(gizli)} satır gizli (eski dosyalar) …`,
-    ...ls.slice(ls.length - son),
+    ...ls.slice(ls.length - son)
   ];
 }
 
@@ -103,7 +120,7 @@ function TopluOgeSatiri({
   dahil,
   acik,
   onDahil,
-  onAc,
+  onAc
 }: {
   o: TopluOge;
   dahil: boolean;
@@ -125,15 +142,15 @@ function TopluOgeSatiri({
     { etiket: 'Süreç', deger: bilgiDegeri(k, 'surec') ?? '—' },
     {
       etiket: 'Kalan süre',
-      deger: o.kalan == null ? 'bilinmiyor' : o.kalan <= 0 ? 'süre doldu' : sureMetni(o.kalan),
-    },
+      deger: o.kalan == null ? 'bilinmiyor' : o.kalan <= 0 ? 'süre doldu' : sureMetni(o.kalan)
+    }
   ];
   return (
     <li
       className="rounded-lg border p-3 space-y-2"
       style={{
         borderColor: neden ? 'var(--border-subtle)' : 'var(--status-danger)',
-        opacity: neden ? 0.7 : 1,
+        opacity: neden ? 0.7 : 1
       }}
       data-testid="et-toplu-oge"
     >
@@ -206,7 +223,7 @@ function TopluOgeSatiri({
 export function TopluTeyitPenceresi({
   ogeler,
   onKapat,
-  onGonderildi,
+  onGonderildi
 }: {
   ogeler: TopluOge[];
   onKapat: () => void;
@@ -223,7 +240,7 @@ export function TopluTeyitPenceresi({
 
   const dahil = useMemo(
     () => ogeler.filter((o) => !haricNedeni(o) && !haric.has(o.k.id)),
-    [ogeler, haric],
+    [ogeler, haric]
   );
   const n = dahil.length;
   const beklenen = topluOnayMetni(n);
@@ -245,24 +262,29 @@ export function TopluTeyitPenceresi({
 
   const kume = (s: Set<number>, id: number, ekle: boolean) => {
     const m = new Set(s);
-    if (ekle) m.add(id);
-    else m.delete(id);
+    if (ekle) {
+      m.add(id);
+    } else {
+      m.delete(id);
+    }
     return m;
   };
 
   const sil = async () => {
-    if (!etkin) return;
+    if (!etkin) {
+      return;
+    }
     setGonderiliyor(true);
     setHata(null);
     setReddedilenler([]);
     const kayitlar = dahil.flatMap((o) =>
-      o.k.planJobId == null ? [] : [{ id: o.k.id, planJobId: o.k.planJobId }],
+      o.k.planJobId == null ? [] : [{ id: o.k.id, planJobId: o.k.planJobId }]
     );
     try {
       const r = await serverHubApi.earTemizlikTopluSil({
         onayMetni: yazilan,
         kayitlar,
-        ...(prodSayisi > 0 ? { ocoNo: ocoNo.trim() } : {}),
+        ...(prodSayisi > 0 ? { ocoNo: ocoNo.trim() } : {})
       });
       if (!r || !r.ok) {
         setReddedilenler((r && r.reddedilenler) || []);
@@ -270,7 +292,7 @@ export function TopluTeyitPenceresi({
       }
       onGonderildi(
         kayitlar.map((x) => x.id),
-        r,
+        r
       );
     } catch (e) {
       setHata(hataMetni(e));
@@ -399,7 +421,7 @@ export function TopluTeyitPenceresi({
 export function SiradanCikarPenceresi({
   k,
   onKapat,
-  onOnay,
+  onOnay
 }: {
   k: EtKayit;
   onKapat: () => void;
@@ -434,7 +456,7 @@ export function TopluIptalPenceresi({
   topluId,
   sirada,
   onKapat,
-  onBitti,
+  onBitti
 }: {
   topluId: string;
   sirada: number;
@@ -448,7 +470,9 @@ export function TopluIptalPenceresi({
     setHata(null);
     try {
       const r = await serverHubApi.earTemizlikTopluIptal(topluId);
-      if (!r || !r.ok) throw new Error((r && r.message) || 'Sıradakiler iptal edilemedi.');
+      if (!r || !r.ok) {
+        throw new Error((r && r.message) || 'Sıradakiler iptal edilemedi.');
+      }
       onBitti(r.iptal ?? 0, r.suren ?? 0);
     } catch (e) {
       setHata(hataMetni(e));

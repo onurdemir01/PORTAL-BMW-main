@@ -307,7 +307,7 @@ export type EarAgacSatiri = [
   number,
   number,
   number | string,
-  string,
+  string
 ];
 
 export interface EarAgac {
@@ -478,21 +478,24 @@ export interface EarEslenikIstegi {
 const post = (body: unknown): RequestInit => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify(body)
 });
 const put = (body: unknown): RequestInit => ({
   method: 'PUT',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify(body)
 });
 
 /** Boş olmayan alanlardan sorgu dizgisi. */
 export function sorguDizgisi(
-  p: Record<string, string | number | boolean | undefined | null>,
+  p: Record<string, string | number | boolean | undefined | null>
 ): string {
   const s = new URLSearchParams();
-  for (const [k, v] of Object.entries(p))
-    if (v !== undefined && v !== null && v !== '' && v !== false) s.set(k, String(v));
+  for (const [k, v] of Object.entries(p)) {
+    if (v !== undefined && v !== null && v !== '' && v !== false) {
+      s.set(k, String(v));
+    }
+  }
   const t = s.toString();
   return t ? `?${t}` : '';
 }
@@ -514,13 +517,13 @@ export const earApi = {
   tara: (p: { kip: EarKip; kapsam: EarKapsam; hostlar?: string; ortamlar?: string[] }) =>
     al<{ ok: boolean; id: number; beklenen: number; partiSayisi: number; ilkParti: unknown }>(
       `${BASE}/kosu`,
-      post(p),
+      post(p)
     ),
   iptal: (id: number) =>
     al<{ ok: boolean; durum: string }>(`${BASE}/kosu/${yol(id)}/iptal`, post({})),
   uygulamalar: (s: EarUygulamaSuzgec) =>
     al<{ ok: boolean; satirlar: EarUygulama[]; toplam: number }>(
-      `${BASE}/uygulamalar${sorguDizgisi({ ...s })}`,
+      `${BASE}/uygulamalar${sorguDizgisi({ ...s })}`
     ),
   uygulama: (kosu: number, host: string, uyg: number) =>
     al<EarUygulamaDetay>(`${BASE}/uygulama/${yol(kosu)}/${yol(host)}/${yol(uyg)}`),
@@ -528,38 +531,38 @@ export const earApi = {
     al<EarAgac>(`${BASE}/agac/${yol(kosu)}/${yol(host)}/${yol(uyg)}`),
   eslenikler: (ortam = '', tumu = false) =>
     al<{ ok: boolean; gruplar: EarEslenik[]; ikiNesil: EarIkiNesil[]; ortamYok: EarOrtamYok[] }>(
-      `${BASE}/eslenikler${sorguDizgisi({ ortam, tumu: tumu ? 1 : '' })}`,
+      `${BASE}/eslenikler${sorguDizgisi({ ortam, tumu: tumu ? 1 : '' })}`
     ),
   eslenik: (
     ad: string,
     ortam: string,
     jboss: string,
-    ek: { tur?: EarEslenikTuru; host?: string; limit?: number; offset?: number } = {},
+    ek: { tur?: EarEslenikTuru; host?: string; limit?: number; offset?: number } = {}
   ) => al<EarEslenikFarki>(`${BASE}/eslenik${sorguDizgisi({ ad, ortam, jboss, ...ek })}`),
   kutuphaneler: (p: EarTabloIstegi = {}) =>
     al<{ ok: boolean; kutuphaneler: EarKutuphaneSatiri[]; toplam: number }>(
-      `${BASE}/kutuphaneler${sorguDizgisi({ ...p })}`,
+      `${BASE}/kutuphaneler${sorguDizgisi({ ...p })}`
     ),
   kutuphane: (ad: string, surum: string, sayfa: { limit?: number; offset?: number } = {}) =>
     al<{ ok: boolean; kullananlar: EarKullanan[]; toplam: number }>(
-      `${BASE}/kutuphane${sorguDizgisi({ ad, surum, ...sayfa })}`,
+      `${BASE}/kutuphane${sorguDizgisi({ ad, surum, ...sayfa })}`
     ),
   warlar: (p: EarTabloIstegi) =>
     al<{ ok: boolean; satirlar: EarWarSatiri[]; toplam: number }>(
-      `${BASE}/warlar${sorguDizgisi({ ...p })}`,
+      `${BASE}/warlar${sorguDizgisi({ ...p })}`
     ),
   /** Açılır liste: ilk 200 değer + sayı; öteki süzgeçlere göre daralır. */
   degerler: (
     gorunum: 'uygulamalar' | 'warlar' | 'kutuphaneler',
     kolon: string,
-    p: { ara?: string; f?: string; q?: string },
+    p: { ara?: string; f?: string; q?: string }
   ) =>
     al<{ ok: boolean; degerler: { deger: string | null; sayi: number }[]; farkli: number }>(
-      `${BASE}/degerler/${yol(gorunum)}/${yol(kolon)}${sorguDizgisi({ ...p })}`,
+      `${BASE}/degerler/${yol(gorunum)}/${yol(kolon)}${sorguDizgisi({ ...p })}`
     ),
   eslenikListesi: <T = EarEslenik>(p: EarEslenikIstegi) =>
     al<{ ok: boolean; satirlar: T[]; toplam: number; sayilar: Record<string, number> }>(
-      `${BASE}/eslenikler${sorguDizgisi({ ...p })}`,
+      `${BASE}/eslenikler${sorguDizgisi({ ...p })}`
     ),
   /** a, b: "koşu:sunucu:uygulama". */
   yapiFarki: (a: string, b: string) =>
@@ -568,7 +571,7 @@ export const earApi = {
   ayarYaz: (anahtar: string, deger: string) =>
     al<{ ok: boolean; anahtar: string; eski: string; yeni: string }>(
       `${BASE}/ayar/${yol(anahtar)}`,
-      put({ deger }),
+      put({ deger })
     ),
   /** Bir planın alanları tek seferde (biri geçersizse hiçbiri yazılmaz). */
   planYaz: (plan: 'p1' | 'p2', alanlar: Partial<Record<EarPlanAlani, string>>) =>
@@ -582,8 +585,8 @@ export const earApi = {
   /** Başlatmadan önce kaç sunucu / parti (koşu açmaz). */
   kapsamOnizleme: (kapsam: Exclude<EarKapsam, 'SECILI'>, ortamlar: string[], kip: EarKip) =>
     al<{ ok: boolean; kapsam: string; sunucu: number; parti: number; ornek: string[] }>(
-      `${BASE}/kapsam-onizleme${sorguDizgisi({ kapsam, ortamlar: ortamlar.join(','), kip })}`,
-    ),
+      `${BASE}/kapsam-onizleme${sorguDizgisi({ kapsam, ortamlar: ortamlar.join(','), kip })}`
+    )
 };
 
 export type EarGorunum = 'uygulamalar' | 'warlar' | 'kutuphaneler' | 'sunucular' | 'eslenikler';
@@ -596,5 +599,5 @@ export const earIndir = {
   agacTxt: (kosu: number, host: string, uyg: number) =>
     `${BASE}/agac/${yol(kosu)}/${yol(host)}/${yol(uyg)}?bicim=txt`,
   inventory: (kosu: number, host: string, uyg: number) =>
-    `${BASE}/agac/${yol(kosu)}/${yol(host)}/${yol(uyg)}?bicim=inventory`,
+    `${BASE}/agac/${yol(kosu)}/${yol(host)}/${yol(uyg)}?bicim=inventory`
 };

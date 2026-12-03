@@ -31,8 +31,10 @@ function havuz() {
         async query(sql) {
           const metin = String(sql).replace(/\s+/g, ' ').trim();
           H.sorgular.push({ metin, girdi: { ...girdi } });
-          if (H.hata && H.hata.test(metin)) throw new Error('ham surucu hatasi: baglanti koptu');
-          if (metin.includes('FROM sys.database_files'))
+          if (H.hata && H.hata.test(metin)) {
+            throw new Error('ham surucu hatasi: baglanti koptu');
+          }
+          if (metin.includes('FROM sys.database_files')) {
             return {
               recordset: [
                 {
@@ -43,7 +45,7 @@ function havuz() {
                   used_mb: '9500.0',
                   max_size: 1280000,
                   growth: 65536,
-                  is_percent_growth: false,
+                  is_percent_growth: false
                 },
                 {
                   name: 'ORN_LOG',
@@ -53,33 +55,39 @@ function havuz() {
                   used_mb: '100.0',
                   max_size: 268435456,
                   growth: 10,
-                  is_percent_growth: true,
-                },
-              ],
+                  is_percent_growth: true
+                }
+              ]
             };
+          }
           if (metin.includes('sys.dm_os_volume_stats')) {
-            if (H.izinYok) throw new Error('VIEW SERVER STATE izni yok');
+            if (H.izinYok) {
+              throw new Error('VIEW SERVER STATE izni yok');
+            }
             return {
               recordset: [
                 {
                   name: 'ORN_LOG',
                   volume_mount_point: 'L:\\',
                   total_mb: '50000.0',
-                  free_mb: '0.0',
-                },
-              ],
+                  free_mb: '0.0'
+                }
+              ]
             };
           }
           if (metin.includes('FROM sys.databases')) {
-            if (H.dbInfoHata) throw new Error('izin yok');
+            if (H.dbInfoHata) {
+              throw new Error('izin yok');
+            }
             return {
-              recordset: [{ log_reuse_wait_desc: 'LOG_BACKUP', recovery_model_desc: 'FULL' }],
+              recordset: [{ log_reuse_wait_desc: 'LOG_BACKUP', recovery_model_desc: 'FULL' }]
             };
           }
-          if (metin.includes('FROM sys.tables'))
+          if (metin.includes('FROM sys.tables')) {
             return {
-              recordset: [{ name: 'logx_v2_jobs', rows_count: '8000', reserved_mb: '1100.5' }],
+              recordset: [{ name: 'logx_v2_jobs', rows_count: '8000', reserved_mb: '1100.5' }]
             };
+          }
           // Temizlik adimlari: tablo basina sirali parti sonuclari.
           const anahtar = /(?:UPDATE|DELETE) TOP \(@n\) (?:FROM )?(\w+)/.exec(metin)?.[1];
           if (anahtar) {
@@ -87,27 +95,31 @@ function havuz() {
             return { rowsAffected: [kuyruk.length ? kuyruk.shift() : 0] };
           }
           throw new Error(`beklenmeyen sorgu: ${metin.slice(0, 80)}`);
-        },
+        }
       };
       return r;
-    },
+    }
   };
 }
 sahte('portal-mssql.cjs', {
   getPool: async () => H.pool,
-  sql: { Int: 'Int' },
+  sql: { Int: 'Int' }
 });
 const B = { satir: null, yazim: [], updSayisi: 0, okumaHata: false };
 sahte('index.cjs', {
   query: async (sql, params) => {
     if (/^SELECT data FROM portal_config_blobs/.test(sql)) {
-      if (B.okumaHata) throw new Error('tablo yok');
+      if (B.okumaHata) {
+        throw new Error('tablo yok');
+      }
       return { rows: B.satir ? [{ data: B.satir }] : [] };
     }
     B.yazim.push({ sql, params });
-    if (/^UPDATE portal_config_blobs/.test(sql)) return { rowCount: B.updSayisi };
+    if (/^UPDATE portal_config_blobs/.test(sql)) {
+      return { rowCount: B.updSayisi };
+    }
     return { rowCount: 1 };
-  },
+  }
 });
 sahte('../mcp/client.cjs', { buildDispatcher: () => undefined });
 const denetim = [];
@@ -117,18 +129,21 @@ const hk = require('../housekeeping.cjs');
 
 const sessiz = (t) => {
   const kayit = { log: [], warn: [], error: [] };
-  for (const k of Object.keys(kayit))
+  for (const k of Object.keys(kayit)) {
     t.mock.method(console, k, (...a) => kayit[k].push(a.join(' ')));
+  }
   return kayit;
 };
 const bosalt = async (n = 20) => {
-  for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < n; i++) {
+    await new Promise((r) => setImmediate(r));
+  }
 };
 
 const uclar = {};
 const app = {
   get: (yol, fn) => (uclar[`GET ${yol}`] = fn),
-  post: (yol, fn) => (uclar[`POST ${yol}`] = fn),
+  post: (yol, fn) => (uclar[`POST ${yol}`] = fn)
 };
 function cagir(uc, rol) {
   return new Promise((resolve) => {
@@ -140,7 +155,7 @@ function cagir(uc, rol) {
       },
       json(govde) {
         resolve({ status: this.kod, body: govde });
-      },
+      }
     };
     uclar[uc]({ session: { user: { username: 'adm', role: rol } } }, res);
   });
@@ -179,8 +194,11 @@ test('HR1 readUsage: havuz yoksa hata; dosya, disk ve tablo eslemesi', async (t)
   } finally {
     H.izinYok = false;
     H.dbInfoHata = false;
-    if (eskiDb === undefined) delete process.env.PORTAL_DB_DATABASE;
-    else process.env.PORTAL_DB_DATABASE = eskiDb;
+    if (eskiDb === undefined) {
+      delete process.env.PORTAL_DB_DATABASE;
+    } else {
+      process.env.PORTAL_DB_DATABASE = eskiDb;
+    }
   }
 });
 
@@ -195,7 +213,7 @@ test('HR2 runHousekeeping: partiler, sayaclar, durum kaydi', async (t) => {
     logx_v2_jobs: [2000, 2000, 5],
     logx_v2_requests: [7, 500, 500, 3],
     nginx_loadtest_adimlar: [500, 20],
-    nginx_loadtest_kosular: [4],
+    nginx_loadtest_kosular: [4]
   };
   const s = await hk.runHousekeeping();
   assert.equal(s.status, 'done');
@@ -210,14 +228,14 @@ test('HR2 runHousekeeping: partiler, sayaclar, durum kaydi', async (t) => {
   assert.deepEqual(temizlik[0].girdi, { n: 2000, d: 30 });
   assert.deepEqual(
     temizlik.find((q) => q.metin.startsWith('DELETE TOP (@n) FROM logx_v2_requests')).girdi,
-    { n: 500, d: 180 },
+    { n: 500, d: 180 }
   );
   assert.deepEqual(temizlik.at(-1).girdi, { n: 500, d: 365 });
   // Suren yuk testi kosusu asla silinmez.
   assert.ok(
     temizlik
       .filter((q) => /nginx_loadtest/.test(q.metin))
-      .every((q) => q.metin.includes("durum NOT IN ('QUEUED', 'RUNNING', 'FINALIZING')")),
+      .every((q) => q.metin.includes("durum NOT IN ('QUEUED', 'RUNNING', 'FINALIZING')"))
   );
   // Durum: UPDATE 0 satir -> INSERT; lastUsage DB'ye yazilmaz.
   assert.match(B.yazim[0].sql, /^UPDATE portal_config_blobs/);
@@ -243,7 +261,7 @@ test('HR3 runHousekeeping hatasi genel mesajla kaydedilir; kosarken ikinci cagri
   assert.ok(!JSON.stringify(s).includes('ham surucu'), 'ham hata durumda tutulmamali');
   assert.ok(
     k.error.some((x) => /ham surucu hatasi/.test(x)),
-    'ham hata sunucu loguna yazilmali',
+    'ham hata sunucu loguna yazilmali'
   );
   assert.equal(JSON.parse(B.yazim.at(-1).params[0]).status, 'error');
 
@@ -261,8 +279,8 @@ test('HR3 runHousekeeping hatasi genel mesajla kaydedilir; kosarken ikinci cagri
       query: () =>
         new Promise((r) => {
           birak = () => r({ rowsAffected: [0] });
-        }),
-    }),
+        })
+    })
   };
   const ilk = hk.runHousekeeping();
   await bosalt(3);
@@ -286,7 +304,7 @@ test('HR4 zamanlayici ve uclar: kayitli durum, gunde bir uyari, saatinde temizli
   const env = {
     DB_USAGE_ALERT_WEBHOOK_URL: 'https://teams.ornek.invalid/hook?sig=GIZLI',
     DB_USAGE_ALERT_PERCENT: '90',
-    DB_HOUSEKEEPING_HOUR: String(saat),
+    DB_HOUSEKEEPING_HOUR: String(saat)
   };
   Object.assign(process.env, env);
   const teams = [];
@@ -299,7 +317,7 @@ test('HR4 zamanlayici ve uclar: kayitli durum, gunde bir uyari, saatinde temizli
     status: 'running',
     alertsSent: 'bozuk',
     finishedAt: '2026-11-23T03:10:00.000Z',
-    logxBlobsCleared: 9,
+    logxBlobsCleared: 9
   });
   H.pool = havuz();
   H.partiler = {};
@@ -373,8 +391,8 @@ test('HR4 zamanlayici ve uclar: kayitli durum, gunde bir uyari, saatinde temizli
         query: () =>
           new Promise((res) => {
             birak = () => res({ rowsAffected: [0] });
-          }),
-      }),
+          })
+      })
     };
     const bas = await cagir('POST /api/admin/db-housekeeping/run', 'Admin');
     assert.deepEqual(bas.body, { ok: true, started: true });
@@ -386,6 +404,8 @@ test('HR4 zamanlayici ve uclar: kayitli durum, gunde bir uyari, saatinde temizli
       await bosalt(3);
     }
   } finally {
-    for (const ad of Object.keys(env)) delete process.env[ad];
+    for (const ad of Object.keys(env)) {
+      delete process.env[ad];
+    }
   }
 });

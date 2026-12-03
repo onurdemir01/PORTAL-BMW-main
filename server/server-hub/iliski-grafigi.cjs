@@ -48,7 +48,7 @@ const AILE = {
   mod_jk: 'config',
   mod_cluster: 'config',
   was_plugin: 'config',
-  baglanti: 'baglanti',
+  baglanti: 'baglanti'
 };
 const SOKET_ADLARI = ['ajp', 'http', 'https'];
 
@@ -61,7 +61,7 @@ const A = {
   vhost: (h, urun, sn, port) => `vhost:${kisa(h)}|${U(urun)}|${L(sn)}|${port == null ? '' : port}`,
   ip: (ip) => `ip:${String(ip || '').trim()}`,
   dns: (ad) => `dns:${L(ad)}`,
-  app: (ad) => `app:${U(ad)}`,
+  app: (ad) => `app:${U(ad)}`
 };
 
 /** '10.0.0.5:443' / '*:80' / '443' / '[::1]:8443' -> { ip, port } (ip '*' ya da bos: belirli IP yok). */
@@ -70,8 +70,12 @@ function adresCoz(s) {
     .trim()
     .split(/[\s,]+/)[0];
   const m = /^\[([^\]]+)\]:(\d+)$/.exec(t) || /^([^:]+):(\d+)$/.exec(t);
-  if (m) return { ip: m[1], port: Number(m[2]) };
-  if (/^\d+$/.test(t)) return { ip: '*', port: Number(t) };
+  if (m) {
+    return { ip: m[1], port: Number(m[2]) };
+  }
+  if (/^\d+$/.test(t)) {
+    return { ip: '*', port: Number(t) };
+  }
   return { ip: t || '*', port: null };
 }
 const belirliIp = (ip) =>
@@ -97,7 +101,9 @@ class Grafik {
       this.dugumler.set(anahtar, d);
     }
     Object.assign(d.veri, veri);
-    if (kaynak && !d.kaynaklar.includes(kaynak)) d.kaynaklar.push(kaynak);
+    if (kaynak && !d.kaynaklar.includes(kaynak)) {
+      d.kaynaklar.push(kaynak);
+    }
     return d;
   }
 
@@ -113,17 +119,20 @@ class Grafik {
         yontemler: [],
         guven: null,
         durum: null,
-        celiski: null,
+        celiski: null
       });
       this._kenarNo.set(k, no);
       for (const u of [kaynak, hedef]) {
-        if (!this._komsu.has(u)) this._komsu.set(u, []);
+        if (!this._komsu.has(u)) {
+          this._komsu.set(u, []);
+        }
         this._komsu.get(u).push(no);
       }
     }
     const e = this.kenarlar[no];
-    if (yontem && !e.yontemler.some((y) => y.ad === yontem.ad && y.kanit === yontem.kanit))
+    if (yontem && !e.yontemler.some((y) => y.ad === yontem.ad && y.kanit === yontem.kanit)) {
       e.yontemler.push(yontem);
+    }
     return e;
   }
 
@@ -136,13 +145,19 @@ class Grafik {
     for (const e of this.kenarlar) {
       e.guven = e.yontemler.reduce(
         (g, y) => (GUVEN[y.guven] > (GUVEN[g] || 0) ? y.guven : g),
-        null,
+        null
       );
       const aileler = new Set(e.yontemler.map((y) => y.aile));
       e.durum = (() => {
-        if (e.celiski) return 'CELISKI';
-        if (aileler.size >= 2) return 'DOGRULANDI';
-        if (e.yontemler.length) return 'TEK_KAYNAK';
+        if (e.celiski) {
+          return 'CELISKI';
+        }
+        if (aileler.size >= 2) {
+          return 'DOGRULANDI';
+        }
+        if (e.yontemler.length) {
+          return 'TEK_KAYNAK';
+        }
         return null;
       })();
     }
@@ -154,7 +169,7 @@ const y = (ad, guven, kanit) => ({
   ad,
   aile: AILE[ad] || ad,
   guven,
-  kanit: String(kanit || '').slice(0, 300),
+  kanit: String(kanit || '').slice(0, 300)
 });
 
 /**
@@ -168,12 +183,15 @@ function fazAPortlari(kurulum) {
   for (const s of kurulum.sunucular) {
     const g = gruplar.get(s.grup) || {};
     const sg = soketler.get(s.soket_grubu || g.soket_grubu || '');
-    if (!sg) continue;
+    if (!sg) {
+      continue;
+    }
     const ofset = s.port_ofseti != null ? s.port_ofseti : g.port_ofseti || 0;
     for (const ad of SOKET_ADLARI) {
       const taban = Number(sg.soketler[ad]);
-      if (Number.isFinite(taban) && taban > 0)
+      if (Number.isFinite(taban) && taban > 0) {
         out.push({ sunucu: s.ad, grup: s.grup, tur: ad, port: taban + ofset, taban, ofset });
+      }
     }
   }
   return out;
@@ -182,27 +200,35 @@ function fazAPortlari(kurulum) {
 /** mod_cluster: JBoss sunucusunun profili hangi web hostlarina kaydoluyor (outbound hedefleri / proxy-list). */
 function mcHedefHostlari(kurulum, sunucuAd, ipMap) {
   const s = kurulum.sunucular.find((x) => x.ad === sunucuAd);
-  if (!s) return null;
+  if (!s) {
+    return null;
+  }
   const g = kurulum.gruplar.find((x) => x.ad === s.grup) || {};
   const p = kurulum.profiller.find((x) => x.ad === g.profil);
-  if (!p?.modcluster) return null;
+  if (!p?.modcluster) {
+    return null;
+  }
   const sg = kurulum.soket_gruplari.find((x) => x.ad === (s.soket_grubu || g.soket_grubu));
   const hostlar = new Set();
   for (const ad of p.modcluster.proxies || []) {
     const o = sg?.outbound.find((x) => x.ad === ad);
     if (o) {
       const h = hedefSunucusu(o.host, '', ipMap);
-      if (h) hostlar.add(h);
+      if (h) {
+        hostlar.add(h);
+      }
     }
   }
   for (const hp of p.modcluster.proxy_list || []) {
     const h = hedefSunucusu(String(hp).split(':')[0], '', ipMap);
-    if (h) hostlar.add(h);
+    if (h) {
+      hostlar.add(h);
+    }
   }
   return {
     hostlar,
     balancer: L(p.modcluster.balancer),
-    advertise: p.modcluster.advertise !== false,
+    advertise: p.modcluster.advertise !== false
   };
 }
 
@@ -217,28 +243,42 @@ function grafikKur({ hosts = [], veri = null } = {}) {
   // ── IP sahipligi: Server Hub IP'leri + Faz W `ip addr` (IPInventory LB listesidir, sahiplik DEGIL) ──
   const ipSatir = [];
   // Sahip adi kisa ad: ayni sunucu iki kaynakta (FQDN / kisa) iki sahip sayilip IP "kayan" gorunmesin.
-  for (const h of hosts)
-    for (const ip of h.ips || []) ipSatir.push({ host: kisa(h.host), ip: ip.ip });
-  for (const [host, v] of vh)
-    for (const ip of v.web?.ipler || []) ipSatir.push({ host: kisa(host), ip });
+  for (const h of hosts) {
+    for (const ip of h.ips || []) {
+      ipSatir.push({ host: kisa(h.host), ip: ip.ip });
+    }
+  }
+  for (const [host, v] of vh) {
+    for (const ip of v.web?.ipler || []) {
+      ipSatir.push({ host: kisa(host), ip });
+    }
+  }
   const ipMap = ipSahipleri(ipSatir);
   for (const [ip, sahipler] of ipMap) {
     g.dugum(A.ip(ip), 'ip', ip, { sahipSayisi: sahipler.size, kayan: sahipler.size > 1 });
-    for (const s of sahipler)
+    for (const s of sahipler) {
       g.kenar(A.sunucu(s), A.ip(ip), 'ip_sahibi', y('ip', 'KESIN', 'sunucunun arayuzunde'));
+    }
   }
 
   // ── Port indeksi: host -> port -> [{ hedef dugum, kaynak, aciklama }] ────────────────────────────
   const portIdx = new Map();
   const portEkle = (host, port, hedef, kaynak, aciklama) => {
-    if (!Number.isFinite(Number(port)) || Number(port) <= 0) return;
+    if (!Number.isFinite(Number(port)) || Number(port) <= 0) {
+      return;
+    }
     const h = kisa(host);
-    if (!portIdx.has(h)) portIdx.set(h, new Map());
+    if (!portIdx.has(h)) {
+      portIdx.set(h, new Map());
+    }
     const m = portIdx.get(h);
-    if (!m.has(Number(port))) m.set(Number(port), []);
+    if (!m.has(Number(port))) {
+      m.set(Number(port), []);
+    }
     const l = m.get(Number(port));
-    if (!l.some((x) => x.hedef === hedef && x.kaynak === kaynak))
+    if (!l.some((x) => x.hedef === hedef && x.kaynak === kaynak)) {
       l.push({ hedef, kaynak, aciklama });
+    }
   };
   const portHedefleri = (host, port) =>
     (portIdx.get(kisa(host)) || new Map()).get(Number(port)) || [];
@@ -252,16 +292,18 @@ function grafikKur({ hosts = [], veri = null } = {}) {
       'jvm',
       ad,
       { host: kisa(host), nesil: nesil == null ? null : String(nesil), ...veri },
-      kaynak,
+      kaynak
     );
     g.kenar(
       A.sunucu(host),
       k,
       'barindirir',
-      y(kaynak === 'server_hub' ? 'server_hub_proxy' : 'config_port', 'KESIN', kaynak),
+      y(kaynak === 'server_hub' ? 'server_hub_proxy' : 'config_port', 'KESIN', kaynak)
     );
     const ka = `${kisa(host)}|${U(ad)}`;
-    if (!jvmAnahtari.has(ka)) jvmAnahtari.set(ka, new Set());
+    if (!jvmAnahtari.has(ka)) {
+      jvmAnahtari.set(ka, new Set());
+    }
     jvmAnahtari.get(ka).add(k);
     const taban = tabanAd(ad);
     if (taban) {
@@ -276,11 +318,13 @@ function grafikKur({ hosts = [], veri = null } = {}) {
       'sunucu',
       kisa(h.host),
       { env: h.env || null, tarama: h.scanDate || null, taze: h.fresh !== false },
-      'server_hub',
+      'server_hub'
     );
     for (const j of h.jvms || []) {
       // "Yalniz envanterde" satiri (2026-11-14) Server Hub kaniti degil: dugum / kenar uretmez.
-      if (yalnizEnvanter(j)) continue;
+      if (yalnizEnvanter(j)) {
+        continue;
+      }
       const k = jvmEkle(
         h.host,
         Number.isFinite(j.gen) ? j.gen : null,
@@ -290,16 +334,19 @@ function grafikKur({ hosts = [], veri = null } = {}) {
           autoStart: j.autoStart || 'unknown',
           trafik: j.trafficState || null,
           shPortlari: [
-            ...new Set([...(j.ports || []), ...(j.cfgPortsAuth ? j.cfgPorts || [] : [])]),
-          ],
+            ...new Set([...(j.ports || []), ...(j.cfgPortsAuth ? j.cfgPorts || [] : [])])
+          ]
         },
-        'server_hub',
+        'server_hub'
       );
-      for (const p of j.ports || [])
+      for (const p of j.ports || []) {
         portEkle(h.host, p, k, 'server_hub', `Server Hub: JVM ${j.name} dinliyor`);
-      if (j.cfgPortsAuth)
-        for (const p of j.cfgPorts || [])
+      }
+      if (j.cfgPortsAuth) {
+        for (const p of j.cfgPorts || []) {
           portEkle(h.host, p, k, 'server_hub', `Server Hub: JVM ${j.name} yapilandirilmis portu`);
+        }
+      }
     }
     for (const w of h.web || []) {
       g.dugum(
@@ -307,16 +354,16 @@ function grafikKur({ hosts = [], veri = null } = {}) {
         'web',
         `${kisa(h.host)} ${w.product}`,
         { calisiyor: w.runningKnown === false ? null : w.running === true },
-        'server_hub',
+        'server_hub'
       );
       g.kenar(
         A.sunucu(h.host),
         A.web(h.host, w.product),
         'barindirir',
-        y('server_hub_proxy', 'KESIN', 'Server Hub web urunu'),
+        y('server_hub_proxy', 'KESIN', 'Server Hub web urunu')
       );
     }
-    for (const v of h.vhosts || [])
+    for (const v of h.vhosts || []) {
       vhostEkle(
         h.host,
         v.product,
@@ -332,10 +379,11 @@ function grafikKur({ hosts = [], veri = null } = {}) {
           // TEKRAR EDEN ISTEK (scan_ver 2.6): null = olculemedi (eski satir / -1)
           shTekrar7g: Number.isFinite(v.repeat7d) && v.repeat7d >= 0 ? v.repeat7d : null,
           shTekrarUri: (v.repeatUris || []).map((u) => `${u.metot} ${u.yol}`),
-          conf: v.confFile || '',
+          conf: v.confFile || ''
         },
-        'server_hub',
+        'server_hub'
       );
+    }
   }
 
   function vhostEkle(host, urun, sn, adres, aliases, veri, kaynak) {
@@ -346,14 +394,14 @@ function grafikKur({ hosts = [], veri = null } = {}) {
       'vhost',
       `${sn || '(adsiz)'}${a.port ? ':' + a.port : ''}`,
       { host: kisa(host), urun: U(urun), serverName: L(sn), port: a.port, ip: a.ip, ...veri },
-      kaynak,
+      kaynak
     );
     g.dugum(A.web(host, urun), 'web', `${kisa(host)} ${U(urun)}`, {}, kaynak);
     g.kenar(
       A.web(host, urun),
       k,
       'sunar',
-      y(kaynak === 'server_hub' ? 'server_hub_proxy' : 'config_port', 'KESIN', kaynak),
+      y(kaynak === 'server_hub' ? 'server_hub_proxy' : 'config_port', 'KESIN', kaynak)
     );
     for (const ad of [sn, ...(aliases || [])]
       .map(L)
@@ -367,7 +415,7 @@ function grafikKur({ hosts = [], veri = null } = {}) {
         k,
         A.ip(a.ip),
         'dinler',
-        y('config_port', 'KESIN', `Listen / VirtualHost ${a.ip}:${a.port || ''}`),
+        y('config_port', 'KESIN', `Listen / VirtualHost ${a.ip}:${a.port || ''}`)
       );
     }
     return k;
@@ -375,14 +423,15 @@ function grafikKur({ hosts = [], veri = null } = {}) {
 
   // ── Uygulama Envanteri sunuculari: tarama ani (senaryo motoru Faz A / W / baglanti kanitinin tazeligini
   // buradan okur). Server Hub'da olmayan sunucu da dugum olur; yoksa kenarlari sahipsiz kalirdi.
-  for (const [host, v] of vh)
+  for (const [host, v] of vh) {
     g.dugum(
       A.sunucu(host),
       'sunucu',
       kisa(host),
       { ueTaranma: v.taranma || null },
-      'uygulama_envanteri',
+      'uygulama_envanteri'
     );
+  }
 
   // ── Faz A: JBoss yapilandirilmis portlari, WAS uc noktalari ──────────────────────────────────────
   const fazA = new Map(); // host -> kurulumlar
@@ -399,18 +448,21 @@ function grafikKur({ hosts = [], veri = null } = {}) {
             p.port,
             jk,
             'faz_a',
-            `domain/host.xml: ${p.sunucu} ${p.tur} ${p.taban}${p.ofset ? ' + ' + p.ofset : ''} = ${p.port}`,
+            `domain/host.xml: ${p.sunucu} ${p.tur} ${p.taban}${p.ofset ? ' + ' + p.ofset : ''} = ${p.port}`
           );
         }
       }
     }
     for (const s of v.was?.sunucular || []) {
-      if (s.tur && s.tur !== 'APPLICATION_SERVER') continue;
+      if (s.tur && s.tur !== 'APPLICATION_SERVER') {
+        continue;
+      }
       const wk = A.was(host, s.ad);
       g.dugum(wk, 'was', s.ad, { host: kisa(host), uygulamalar: s.uygulamalar }, 'was');
       g.kenar(A.sunucu(host), wk, 'barindirir', y('config_port', 'KESIN', 'serverindex.xml'));
-      for (const u of s.uclar)
+      for (const u of s.uclar) {
         portEkle(host, u.port, wk, 'was', `serverindex.xml: ${s.ad} ${u.ad} ${u.port}`);
+      }
       for (const app of s.uygulamalar || []) {
         const taban = tabanAd(app);
         g.dugum(A.app(taban), 'app', taban);
@@ -424,19 +476,23 @@ function grafikKur({ hosts = [], veri = null } = {}) {
     EXACT_JVM: ['server_hub_proxy', 'KESIN'],
     PROXY_HOST_ONLY: ['server_hub_proxy', 'ZAYIF'],
     WEB_APP: ['web_app', 'ZAYIF'],
-    ALIAS: ['alias', 'ZAYIF'],
+    ALIAS: ['alias', 'ZAYIF']
   };
   const shHedef = new Map(); // vhost anahtari -> Set(jvm)
   for (const h of hosts) {
     for (const j of h.jvms || []) {
-      if (yalnizEnvanter(j)) continue;
+      if (yalnizEnvanter(j)) {
+        continue;
+      }
       const jk = A.jvm(h.host, Number.isFinite(j.gen) ? j.gen : null, j.name);
       for (const m of j.vhosts || []) {
         const vk = A.vhost(m.host, m.v.product, m.v.serverName, adresCoz(m.v.listen).port);
         const [ad, guven] = KIND[m.kind] || ['server_hub_proxy', 'ZAYIF'];
         g.kenar(vk, jk, 'yonlendirir', y(ad, guven, `Server Hub esleme (${m.kind})`));
         if (guven === 'KESIN') {
-          if (!shHedef.has(vk)) shHedef.set(vk, new Set());
+          if (!shHedef.has(vk)) {
+            shHedef.set(vk, new Set());
+          }
           shHedef.get(vk).add(jk);
         }
       }
@@ -447,7 +503,9 @@ function grafikKur({ hosts = [], veri = null } = {}) {
   const configHedef = new Map(); // vhost anahtari -> Set(jvm / was)
   const hedefBagla = (vk, webHost, th, port, ad, kanitOn) => {
     const sunucu = hedefSunucusu(th, webHost, ipMap);
-    if (!sunucu) return false;
+    if (!sunucu) {
+      return false;
+    }
     const hs = portHedefleri(sunucu, port);
     if (hs.length) {
       for (const x of hs) {
@@ -455,38 +513,43 @@ function grafikKur({ hosts = [], veri = null } = {}) {
           vk,
           x.hedef,
           'yonlendirir',
-          y(ad, 'KESIN', `${kanitOn} -> ${sunucu}:${port} (${x.aciklama})`),
+          y(ad, 'KESIN', `${kanitOn} -> ${sunucu}:${port} (${x.aciklama})`)
         );
-        if (!configHedef.has(vk)) configHedef.set(vk, new Set());
+        if (!configHedef.has(vk)) {
+          configHedef.set(vk, new Set());
+        }
         configHedef.get(vk).add(x.hedef);
       }
       return true;
     }
     // Cok adim (RP -> WEB): hedef portu dinleyen vhost (indeks: ilk geciste butun vhost'lar kuruldu)
     const vs = (vhostPortIdx.get(`${sunucu}|${Number(port)}`) || []).filter((x) => x !== vk);
-    for (const x of vs)
+    for (const x of vs) {
       g.kenar(vk, x, 'yonlendirir', y(ad, 'KESIN', `${kanitOn} -> ${sunucu}:${port} (vhost)`));
+    }
     return vs.length > 0;
   };
   // Ilk gecis: butun Faz W vhost dugumleri (cok adimli hedef sonradan eklenecek vhost'u kacirmasin).
   const fazWVhost = [];
   for (const [host, v] of vh) {
-    if (!v.web) continue;
+    if (!v.web) {
+      continue;
+    }
     for (const k of v.web.kurulumlar) {
       g.dugum(
         A.web(host, k.urun),
         'web',
         `${kisa(host)} ${k.urun}`,
         { fazWCalisiyor: k.calisiyor, configHatasi: k.hata_sayisi },
-        'faz_w',
+        'faz_w'
       );
       g.kenar(
         A.sunucu(host),
         A.web(host, k.urun),
         'barindirir',
-        y('config_port', 'KESIN', 'Faz W kurulum'),
+        y('config_port', 'KESIN', 'Faz W kurulum')
       );
-      for (const vv of k.vhostlar)
+      for (const vv of k.vhostlar) {
         fazWVhost.push({
           host,
           k,
@@ -498,18 +561,22 @@ function grafikKur({ hosts = [], veri = null } = {}) {
             vv.adres[0] || '',
             vv.aliases,
             { fazWLog: vv.log, belirsiz: vv.belirsiz },
-            'faz_w',
-          ),
+            'faz_w'
+          )
         });
+      }
     }
   }
   const vhostPortIdx = new Map();
-  for (const d of g.dugumler.values())
+  for (const d of g.dugumler.values()) {
     if (d.tur === 'vhost' && d.veri.port != null) {
       const k = `${d.veri.host}|${d.veri.port}`;
-      if (!vhostPortIdx.has(k)) vhostPortIdx.set(k, []);
+      if (!vhostPortIdx.has(k)) {
+        vhostPortIdx.set(k, []);
+      }
       vhostPortIdx.get(k).push(d.anahtar);
     }
+  }
   // Ikinci gecis: hedefler.
   const sonraMc = [];
   for (const { host, k, vv, vk } of fazWVhost) {
@@ -520,44 +587,52 @@ function grafikKur({ hosts = [], veri = null } = {}) {
         for (const t of vv.hedefler) {
           if (t.sema === 'balancer' || t.tur === 'mc') {
             const b = balancerlar.get(L(t.host));
-            if (b && t.tur !== 'mc')
-              for (const u of b.uyeler)
+            if (b && t.tur !== 'mc') {
+              for (const u of b.uyeler) {
                 hedefBagla(
                   vk,
                   host,
                   u.host,
                   u.port,
                   'config_port',
-                  `BalancerMember ${u.host}:${u.port}`,
+                  `BalancerMember ${u.host}:${u.port}`
                 );
-            else sonraMc.push({ vk, host, balancer: L(t.host) });
-          } else if (t.host && t.port)
+              }
+            } else {
+              sonraMc.push({ vk, host, balancer: L(t.host) });
+            }
+          } else if (t.host && t.port) {
             hedefBagla(
               vk,
               host,
               t.host,
               t.port,
               'config_port',
-              `${t.tur} ${t.sema}://${t.host}:${t.port}`,
+              `${t.tur} ${t.sema}://${t.host}:${t.port}`
             );
+          }
         }
         const jkWorkerlar = new Set(vv.jk.length ? vv.jk : []);
         for (const ad of jkWorkerlar) {
           const w = workers.get(ad);
-          if (!w) continue;
+          if (!w) {
+            continue;
+          }
           const uyeler = w.uyeler.length
             ? w.uyeler.map((u) => workers.get(u)).filter(Boolean)
             : [w];
-          for (const u of uyeler)
-            if (u.host && u.port)
+          for (const u of uyeler) {
+            if (u.host && u.port) {
               hedefBagla(
                 vk,
                 host,
                 u.host,
                 u.port,
                 'mod_jk',
-                `JkMount ${ad} -> worker ${u.ad} ${u.host}:${u.port}`,
+                `JkMount ${ad} -> worker ${u.ad} ${u.host}:${u.port}`
               );
+            }
+          }
         }
         if (k.was) {
           const port = adresCoz(vv.adres[0] || '').port;
@@ -572,17 +647,20 @@ function grafikKur({ hosts = [], veri = null } = {}) {
                   vv.aliases.map(L).includes(L(a.ip)))
               );
             });
-            if (!tutar) continue;
+            if (!tutar) {
+              continue;
+            }
             const c = k.was.clusterlar.find((x) => x.ad === r.cluster);
-            for (const s of c?.sunucular || [])
+            for (const s of c?.sunucular || []) {
               hedefBagla(
                 vk,
                 host,
                 s.host,
                 s.port,
                 'was_plugin',
-                `WAS eklentisi ${r.cluster}/${s.ad} ${s.host}:${s.port}`,
+                `WAS eklentisi ${r.cluster}/${s.ad} ${s.host}:${s.port}`
               );
+            }
           }
         }
       }
@@ -595,11 +673,15 @@ function grafikKur({ hosts = [], veri = null } = {}) {
       for (const k of kurulumlar.filter((x) => x.faz)) {
         for (const s of k.sunucular) {
           const mc = mcHedefHostlari(k, s.ad, ipMap);
-          if (!mc?.hostlar.has(kisa(m.host))) continue;
+          if (!mc?.hostlar.has(kisa(m.host))) {
+            continue;
+          }
           const adTutar = mc.balancer
             ? mc.balancer === m.balancer
             : L(tabanAd(s.ad)) === m.balancer;
-          if (mc.balancer && !adTutar) continue;
+          if (mc.balancer && !adTutar) {
+            continue;
+          }
           const jk = A.jvm(jh, k.nesil === '?' ? null : Number(k.nesil), s.ad);
           g.kenar(
             m.vk,
@@ -608,8 +690,8 @@ function grafikKur({ hosts = [], veri = null } = {}) {
             y(
               'mod_cluster',
               adTutar ? 'GUCLU' : 'ZAYIF',
-              `mod_cluster: ${s.ad} profili ${m.host}'a kaydoluyor${adTutar ? ', balancer ' + m.balancer : ''}`,
-            ),
+              `mod_cluster: ${s.ad} profili ${m.host}'a kaydoluyor${adTutar ? ', balancer ' + m.balancer : ''}`
+            )
           );
         }
       }
@@ -619,41 +701,56 @@ function grafikKur({ hosts = [], veri = null } = {}) {
   // ── Celiski: ayni vhost icin Server Hub (KESIN) ve config FARKLI hedef kumeleri ──────────────────
   for (const [vk, sh] of shHedef) {
     const cf = configHedef.get(vk);
-    if (!cf?.size) continue;
+    if (!cf?.size) {
+      continue;
+    }
     const ortak = [...sh].some((x) => cf.has(x));
-    if (ortak) continue;
-    for (const e of g.komsuKenarlar(vk))
-      if (e.kaynak === vk && e.tur === 'yonlendirir' && (sh.has(e.hedef) || cf.has(e.hedef)))
+    if (ortak) {
+      continue;
+    }
+    for (const e of g.komsuKenarlar(vk)) {
+      if (e.kaynak === vk && e.tur === 'yonlendirir' && (sh.has(e.hedef) || cf.has(e.hedef))) {
         e.celiski = `Server Hub ${[...sh].join(', ')} diyor, config ${[...cf].join(', ')} diyor`;
+      }
+    }
   }
 
   // ── Baglanti goruntusu: uzak IP -> cagiran sunucu ───────────────────────────────────────────────
   for (const [host, v] of vh) {
-    if (v.baglanti?.durum !== 'OLCULDU') continue;
+    if (v.baglanti?.durum !== 'OLCULDU') {
+      continue;
+    }
     for (const p of v.baglanti.portlar) {
       const hedefler = portHedefleri(host, p.port).map((x) => x.hedef);
       // Yapilandirilmis portlardan BIRI dinleniyorsa dugum "dinleniyor"; hicbiri dinlenmiyorsa false.
       for (const x of portHedefleri(host, p.port).filter(
-        (z) => z.kaynak === 'faz_a' || z.kaynak === 'was',
+        (z) => z.kaynak === 'faz_a' || z.kaynak === 'was'
       )) {
         const dd = g.dugumler.get(x.hedef);
         dd.veri.dinleniyor = dd.veri.dinleniyor === true || p.dinleniyor === true;
       }
       for (const u of p.uzaklar) {
         const sahip = (() => {
-          if (/^127\.|^::1$/.test(u.ip)) return host;
-          if (ipMap.get(u.ip)?.size === 1) return [...ipMap.get(u.ip)][0];
+          if (/^127\.|^::1$/.test(u.ip)) {
+            return host;
+          }
+          if (ipMap.get(u.ip)?.size === 1) {
+            return [...ipMap.get(u.ip)][0];
+          }
           return null;
         })();
         const kaynak = sahip ? A.sunucu(sahip) : A.ip(u.ip);
-        if (!sahip) g.dugum(A.ip(u.ip), 'ip', u.ip, {});
-        for (const hd of hedefler)
+        if (!sahip) {
+          g.dugum(A.ip(u.ip), 'ip', u.ip, {});
+        }
+        for (const hd of hedefler) {
           g.kenar(
             kaynak,
             hd,
             'cagirir',
-            y('baglanti', 'KESIN', `ESTABLISHED ${u.ip} -> ${host}:${p.port} (${u.gozlem} gozlem)`),
+            y('baglanti', 'KESIN', `ESTABLISHED ${u.ip} -> ${host}:${p.port} (${u.gozlem} gozlem)`)
           );
+        }
       }
     }
   }
@@ -667,25 +764,33 @@ const TUR_ONCELIK = { app: 0, sunucu: 1, vhost: 2, dns: 3, jvm: 4, was: 5, web: 
 /** Uygulama / sunucu / vhost / DNS / IP adinda gecen dugumler (en cok `sinir`). */
 function ara(g, metinHam, sinir = 50) {
   const q = L(metinHam);
-  if (!q) return [];
+  if (!q) {
+    return [];
+  }
   const out = [];
   for (const d of g.dugumler.values()) {
     const ad = L(d.ad);
-    if (!ad.includes(q) && !d.anahtar.toLowerCase().includes(q)) continue;
+    if (!ad.includes(q) && !d.anahtar.toLowerCase().includes(q)) {
+      continue;
+    }
     out.push({
       d,
       tam: (() => {
-        if (ad === q) return 0;
-        if (ad.startsWith(q)) return 1;
+        if (ad === q) {
+          return 0;
+        }
+        if (ad.startsWith(q)) {
+          return 1;
+        }
         return 2;
-      })(),
+      })()
     });
   }
   out.sort(
     (a, b) =>
       a.tam - b.tam ||
       (TUR_ONCELIK[a.d.tur] ?? 9) - (TUR_ONCELIK[b.d.tur] ?? 9) ||
-      a.d.ad.localeCompare(b.d.ad),
+      a.d.ad.localeCompare(b.d.ad)
   );
   return out
     .slice(0, sinir)
@@ -695,7 +800,9 @@ function ara(g, metinHam, sinir = 50) {
 /** Bir dugumun ayrintisi: kendisi, kenarlari (karsi dugumun ozeti ile) ve bagli bilesenin boyutu. */
 function varlik(g, anahtar, { bilesenSiniri = 500 } = {}) {
   const d = g.dugumler.get(anahtar);
-  if (!d) return null;
+  if (!d) {
+    return null;
+  }
   const kenarlar = g.komsuKenarlar(anahtar).map((e) => {
     const karsi = g.dugumler.get(e.kaynak === anahtar ? e.hedef : e.kaynak);
     return {
@@ -705,7 +812,7 @@ function varlik(g, anahtar, { bilesenSiniri = 500 } = {}) {
       durum: e.durum,
       celiski: e.celiski,
       yontemler: e.yontemler,
-      karsi: karsi ? { anahtar: karsi.anahtar, tur: karsi.tur, ad: karsi.ad } : null,
+      karsi: karsi ? { anahtar: karsi.anahtar, tur: karsi.tur, ad: karsi.ad } : null
     };
   });
   // Bagli bilesen (BFS, sinirli): "zincir" yayilimi ve ekran icin
@@ -733,5 +840,5 @@ module.exports = {
   mcHedefHostlari,
   A,
   GUVEN,
-  Grafik,
+  Grafik
 };

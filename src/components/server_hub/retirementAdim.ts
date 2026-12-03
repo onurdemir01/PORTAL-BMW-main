@@ -35,27 +35,33 @@ const BASLATILABILIR: ReadonlySet<RtTargetStatus> = new Set([
   'pending',
   'failed',
   'skipped',
-  'active',
+  'active'
 ]);
 
 export function retirementAdimi(status: RtTargetStatus, kayitKapali: boolean): RtAdim {
   const yok: RtAdim = { tur: 'yok', etiket: '', ipucu: '', yenile: false };
-  if (kayitKapali) return yok;
-  if (status === 'planning') return { ...yok, tur: 'suruyor' };
-  if (status === 'planned')
+  if (kayitKapali) {
+    return yok;
+  }
+  if (status === 'planning') {
+    return { ...yok, tur: 'suruyor' };
+  }
+  if (status === 'planned') {
     return {
       tur: 'onayla',
       etiket: 'Sonucu gör ve onayla',
       ipucu: 'Ön kontrol tamamlandı: dokunulacak dosyaları gör, onaylarsan uygulama durdurulur',
-      yenile: true,
+      yenile: true
     };
-  if (BASLATILABILIR.has(status))
+  }
+  if (BASLATILABILIR.has(status)) {
     return {
       tur: 'baslat',
       etiket: status === 'failed' ? "Retirement'ı yeniden başlat" : "Retirement'ı başlat",
       ipucu:
         '1. adım: sunucuda ön kontrol — ne yapılacağını okur, HİÇBİR ŞEY DEĞİŞMEZ. Bitince onay penceresi açılır.',
-      yenile: false,
+      yenile: false
     };
+  }
   return yok;
 }

@@ -36,31 +36,51 @@ function kullaniciGrupAnahtarlari(user) {
   const out = new Set();
   for (const g of Array.isArray(user?.groups) ? user.groups : []) {
     const dn = grupAnahtari(g);
-    if (!dn) continue;
+    if (!dn) {
+      continue;
+    }
     out.add(dn);
     const m = /^cn=([^,]+)/.exec(dn);
-    if (m) out.add(m[1].trim());
+    if (m) {
+      out.add(m[1].trim());
+    }
   }
   return out;
 }
 
 function ssErisimModu(item) {
-  if (!item?.enabled) return 'kapali';
+  if (!item?.enabled) {
+    return 'kapali';
+  }
   const m = item.accessMode;
-  if (m === undefined || m === null || m === '') return 'herkes';
-  if (m === 'herkes' || m === 'ekipler') return m;
+  if (m === undefined || m === null || m === '') {
+    return 'herkes';
+  }
+  if (m === 'herkes' || m === 'ekipler') {
+    return m;
+  }
   return 'kapali';
 }
 
 function ssErisimVar(item, user) {
-  if (user?.role === 'Admin') return true;
+  if (user?.role === 'Admin') {
+    return true;
+  }
   const mod = ssErisimModu(item);
-  if (mod === 'herkes') return true;
-  if (mod !== 'ekipler') return false;
+  if (mod === 'herkes') {
+    return true;
+  }
+  if (mod !== 'ekipler') {
+    return false;
+  }
   const izinli = Array.isArray(item.accessGroups) ? item.accessGroups : [];
-  if (!izinli.length) return false;
+  if (!izinli.length) {
+    return false;
+  }
   const anahtarlar = kullaniciGrupAnahtarlari(user);
-  if (!anahtarlar.size) return false;
+  if (!anahtarlar.size) {
+    return false;
+  }
   return izinli.some((g) => {
     const k = grupAnahtari(g);
     return !!k && anahtarlar.has(k);
@@ -69,7 +89,9 @@ function ssErisimVar(item, user) {
 
 // DB satirindaki access_groups -> dizi. Okunamazsa null: ssErisimVar bunu "kimse" sayar.
 function grupListesiOku(raw) {
-  if (raw === undefined || raw === null || raw === '') return [];
+  if (raw === undefined || raw === null || raw === '') {
+    return [];
+  }
   try {
     const v = JSON.parse(raw);
     return Array.isArray(v)
@@ -83,26 +105,42 @@ function grupListesiOku(raw) {
 // Admin'in gonderdigi { mode, groups } -> kaydedilecek alanlar ya da { hata }.
 function ssErisimDogrula(govde) {
   const mode = String(govde?.mode || '').trim();
-  if (!MODLAR.includes(mode)) return { hata: 'Geçersiz erişim türü (kapali | ekipler | herkes).' };
+  if (!MODLAR.includes(mode)) {
+    return { hata: 'Geçersiz erişim türü (kapali | ekipler | herkes).' };
+  }
   const ham = govde?.groups;
-  if (ham !== undefined && !Array.isArray(ham)) return { hata: 'Ekip listesi bir dizi olmalı.' };
+  if (ham !== undefined && !Array.isArray(ham)) {
+    return { hata: 'Ekip listesi bir dizi olmalı.' };
+  }
   const groups = [];
   const gorulen = new Set();
   for (const g of ham || []) {
-    if (typeof g !== 'string') return { hata: 'Ekip adı metin olmalı.' };
+    if (typeof g !== 'string') {
+      return { hata: 'Ekip adı metin olmalı.' };
+    }
     const t = g.trim();
-    if (!t) continue;
-    if (t.length > GRUP_UZUNLUK)
+    if (!t) {
+      continue;
+    }
+    if (t.length > GRUP_UZUNLUK) {
       return { hata: `Ekip adı en fazla ${GRUP_UZUNLUK} karakter olabilir.` };
-    if (require('../util/control-chars.cjs').hasControlChars(t))
+    }
+    if (require('../util/control-chars.cjs').hasControlChars(t)) {
       return { hata: 'Ekip adında kontrol karakteri olamaz.' };
+    }
     const k = grupAnahtari(t);
-    if (gorulen.has(k)) continue;
+    if (gorulen.has(k)) {
+      continue;
+    }
     gorulen.add(k);
     groups.push(t);
   }
-  if (groups.length > GRUP_TAVAN) return { hata: `En fazla ${GRUP_TAVAN} ekip seçilebilir.` };
-  if (mode === 'ekipler' && !groups.length) return { hata: 'En az bir ekip (LDAP grubu) seçin.' };
+  if (groups.length > GRUP_TAVAN) {
+    return { hata: `En fazla ${GRUP_TAVAN} ekip seçilebilir.` };
+  }
+  if (mode === 'ekipler' && !groups.length) {
+    return { hata: 'En az bir ekip (LDAP grubu) seçin.' };
+  }
   return { enabled: mode !== 'kapali', accessMode: mode, accessGroups: groups };
 }
 
@@ -110,7 +148,9 @@ function ssErisimDogrula(govde) {
 // servisleri, grup listesi olmadan (hangi ekiplerin acik oldugu kullanicinin isi degil).
 function ssKullaniciListesi(items, user) {
   const liste = Array.isArray(items) ? items : [];
-  if (user?.role === 'Admin') return liste;
+  if (user?.role === 'Admin') {
+    return liste;
+  }
   return liste
     .filter((i) => ssErisimVar(i, user))
     .map((i) => {
@@ -131,5 +171,5 @@ module.exports = {
   ssKullaniciListesi,
   grupListesiOku,
   _grupAnahtari: grupAnahtari,
-  _kullaniciGrupAnahtarlari: kullaniciGrupAnahtarlari,
+  _kullaniciGrupAnahtarlari: kullaniciGrupAnahtarlari
 };

@@ -12,7 +12,9 @@
 'use strict';
 
 function isoYap(d) {
-  if (!d) return null;
+  if (!d) {
+    return null;
+  }
   const t = d instanceof Date ? d : new Date(d);
   return Number.isNaN(t.getTime()) ? null : t.toISOString();
 }

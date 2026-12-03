@@ -40,7 +40,7 @@ async function uygulama(fn) {
     kapat: () => {
       s.closeAllConnections();
       s.close();
-    },
+    }
   };
 }
 
@@ -50,14 +50,14 @@ test('NR1 403 / 404 JSON reddi 409 olur; mesaj, ayrinti ve cagiranin kodu korunu
       res.status(403).json({
         ok: false,
         message: 'Bu namespace icin yetkiniz yok',
-        restriction: { kaynak: 'ns' },
-      }),
+        restriction: { kaynak: 'ns' }
+      })
     );
     app.get('/yok', (req, res) =>
-      res.status(404).json({ ok: false, message: 'Kayit bulunamadi.' }),
+      res.status(404).json({ ok: false, message: 'Kayit bulunamadi.' })
     );
     app.get('/kodlu', (req, res) =>
-      res.status(403).json({ ok: false, message: 'x', code: 'ozel_kod' }),
+      res.status(403).json({ ok: false, message: 'x', code: 'ozel_kod' })
     );
   });
   try {
@@ -69,7 +69,7 @@ test('NR1 403 / 404 JSON reddi 409 olur; mesaj, ayrinti ve cagiranin kodu korunu
       restriction: { kaynak: 'ns' },
       code: 'scalex_forbidden',
       upstreamStatus: 403,
-      nginxRed: true,
+      nginxRed: true
     });
     r = await u.al('/yok');
     assert.equal(r.status, 409);
@@ -100,7 +100,7 @@ test('NR2 401, 5xx, basari, ok:false olmayan ve JSON olmayan yanitlar DEGISMEZ',
       ['/hata', 500],
       ['/tamam', 200],
       ['/okyok', 403],
-      ['/duz', 404],
+      ['/duz', 404]
     ]) {
       const r = await u.al(yol);
       assert.equal(r.status, kod, `${yol}: ${r.status}`);
@@ -119,6 +119,6 @@ test('NR3 ara katman ScaleX yonlendiricisinin ILK katmani', () => {
   assert.equal(
     kaynak.slice(ilk, ilk + 'router.use(nginxRedCevirici)'.length),
     'router.use(nginxRedCevirici)',
-    'ilk ara katman cevirici degil: oturum / gorunurluk redleri HTML olarak dusebilir',
+    'ilk ara katman cevirici degil: oturum / gorunurluk redleri HTML olarak dusebilir'
   );
 });

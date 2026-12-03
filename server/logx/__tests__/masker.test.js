@@ -120,7 +120,7 @@ test('maskLines: satir dizisi maskeleme sayimlarini toplayarak doner', () => {
   const lines = [
     'Kullanici ali@test.com giris yapti',
     'TCKN: 12345678901 ile islem yapildi',
-    'Normal log satiri',
+    'Normal log satiri'
   ];
   const { maskedLines, totalMasked, countsByRule } = maskLines(lines);
   assert.equal(maskedLines.length, 3);
@@ -146,7 +146,7 @@ test('maskLines: dizi olmayan girdi bos sonuc doner (patlamaz)', () => {
 
 test('maskLines: coklu PII ayni satirda hepsi maskelenir', () => {
   const { maskedLines, totalMasked } = maskLines([
-    'TCKN: 12345678901, e-posta: ali@test.com, tel: +90 532 123 45 67',
+    'TCKN: 12345678901, e-posta: ali@test.com, tel: +90 532 123 45 67'
   ]);
   assert.ok(totalMasked >= 3, 'ayni satirdaki tum PII maskelenmeli');
   assert.ok(!maskedLines[0].includes('12345678901'));
@@ -156,7 +156,7 @@ test('maskLines: coklu PII ayni satirda hepsi maskelenir', () => {
 test('maskLines: countsByRule kurallar arasi TOPLAM dogrular', () => {
   const lines = [
     'Kullanici 1: ali@a.com, TCKN 12345678901',
-    'Kullanici 2: veli@b.com, TCKN 98765432109',
+    'Kullanici 2: veli@b.com, TCKN 98765432109'
   ];
   const { countsByRule, totalMasked } = maskLines(lines);
   const sum = Object.values(countsByRule).reduce((a, b) => a + b, 0);
@@ -168,13 +168,13 @@ test('maskLines: countsByRule kurallar arasi TOPLAM dogrular', () => {
 // AI'ya gidiyordu. Deger kosuda uretilir (repoda sabit parola yok).
 test('maskString: Authorization Basic / ApiKey / yalin degerde kimlik bilgisi acik kalmaz', () => {
   const basic = Buffer.from(
-    `user:${require('node:crypto').randomBytes(9).toString('base64url')}`,
+    `user:${require('node:crypto').randomBytes(9).toString('base64url')}`
   ).toString('base64');
   for (const satir of [
     `Authorization: Basic ${basic}`,
     `x authorization:Basic ${basic} y=1`,
     `Authorization: ApiKey ${basic}`,
-    `Authorization: ${basic}`,
+    `Authorization: ${basic}`
   ]) {
     const { masked } = maskString(satir);
     assert.ok(!masked.includes(basic), `${satir} -> ${masked}`);
@@ -183,7 +183,7 @@ test('maskString: Authorization Basic / ApiKey / yalin degerde kimlik bilgisi ac
   // Sonrasi korunur; Bearer da tek parca maskelenir (sema + [TOKEN] kalintisi yok).
   assert.equal(
     maskString(`Authorization: Basic ${basic}, devam`).masked,
-    'Authorization: [REDACTED], devam',
+    'Authorization: [REDACTED], devam'
   );
   assert.equal(maskString('Authorization: Bearer abc.def-123').masked, 'Authorization: [REDACTED]');
 });

@@ -19,7 +19,7 @@ import {
   ArrowPathIcon,
   CheckCircleIcon,
   ExclamationTriangleIcon,
-  QuestionMarkCircleIcon,
+  QuestionMarkCircleIcon
 } from '@heroicons/react/24/outline';
 import { arkSpaApi, type ArkRapor, type ArkSatir, type ArkYuk } from '@/api/arkSpaApi';
 import { kismiEtiket, kismiAciklama } from '@/components/denetim/yukPencere';
@@ -38,12 +38,12 @@ function fmtTarih(v: string): string {
 const BEYAN: Record<string, { label: string; color: string }> = {
   yes: { label: 'kullanıyor', color: 'var(--status-success)' },
   no: { label: 'kullanmıyor', color: 'var(--status-danger)' },
-  unknown: { label: 'bilmiyor', color: 'var(--status-warning)' },
+  unknown: { label: 'bilmiyor', color: 'var(--status-warning)' }
 };
 
 /** Yük hücresi. ÜÇ DURUM: ölçülemedi ile "yük yok" AYNI ŞEY DEĞİL. */
 function YukHucre({ t }: { t: ArkYuk | null }) {
-  if (!t)
+  if (!t) {
     return (
       <span
         style={{ color: 'var(--text-muted)' }}
@@ -52,7 +52,8 @@ function YukHucre({ t }: { t: ArkYuk | null }) {
         ölçüm yok
       </span>
     );
-  if (t.state === 'active')
+  }
+  if (t.state === 'active') {
     return (
       <span
         style={{ color: 'var(--status-success)', fontWeight: 600 }}
@@ -61,7 +62,8 @@ function YukHucre({ t }: { t: ArkYuk | null }) {
         yük alıyor · {t.req7}
       </span>
     );
-  if (t.state === 'idle')
+  }
+  if (t.state === 'idle') {
     return (
       <span
         style={{ color: 'var(--text-secondary)' }}
@@ -70,6 +72,7 @@ function YukHucre({ t }: { t: ArkYuk | null }) {
         yük almıyor
       </span>
     );
+  }
   // "ÖLÇÜLEMEDİ" AYRI SEBEPLERDEN OLUR ve hiçbiri "yük yok" DEĞİLDİR. Metin, teknik
   // terimle değil OLAN BİTENLE anlatılır (kullanıcı, 2026-09-29: "bu ne demek anlamadım?
   // bozuk bir Türkçe'yle yazılmış" — eski metin "log kuyruğu 7 günü kapsamıyor: sayı ALT
@@ -133,23 +136,37 @@ export default function ArkSpaRaporuPage() {
     const hepsi = data?.rows || [];
     const ara = q.trim().toLowerCase();
     return hepsi.filter((r) => {
-      if (servis !== 'all' && r.service !== servis) return false;
-      if (beyanSuzgec === 'var' && !r.inUse) return false;
-      if (beyanSuzgec === 'yok' && r.inUse) return false;
+      if (servis !== 'all' && r.service !== servis) {
+        return false;
+      }
+      if (beyanSuzgec === 'var' && !r.inUse) {
+        return false;
+      }
+      if (beyanSuzgec === 'yok' && r.inUse) {
+        return false;
+      }
       if (ekip !== 'all') {
         // "bilinmiyor" AYRI BIR SECENEK: ekibi cozulemeyen satirlar kaybolmasin, cunku
         // sahibini bulmak gereken satirlar tam olarak onlar.
         if (ekip === '-') {
-          if (r.team.length) return false;
-        } else if (!r.team.includes(ekip)) return false;
+          if (r.team.length) {
+            return false;
+          }
+        } else if (!r.team.includes(ekip)) {
+          return false;
+        }
       }
       // YUK: "olcum yok" ile "yuk almiyor" AYRI. Ucunu tek secenege indirmek, olculemeyen
       // bir uygulamayi emekli aday listesine sokardi.
       if (yuk !== 'all') {
         const durum = r.traffic ? r.traffic.state : 'none';
-        if (durum !== yuk) return false;
+        if (durum !== yuk) {
+          return false;
+        }
       }
-      if (!ara) return true;
+      if (!ara) {
+        return true;
+      }
       return (
         r.application.toLowerCase().includes(ara) ||
         r.namespace.toLowerCase().includes(ara) ||
@@ -201,7 +218,7 @@ export default function ArkSpaRaporuPage() {
         'sunucular',
         // OLCULEN SURE (2026-10-02): "istek yok" satirinin kac saate dayandigi. 7 gunden
         // (168 saat) kisa ise satir "yuk almiyor" DEGILDIR.
-        'olculen_saat',
+        'olculen_saat'
       ],
       satirlar.map((r) => [
         r.service,
@@ -234,8 +251,8 @@ export default function ArkSpaRaporuPage() {
         r.traffic ? r.traffic.hosts : '',
         r.traffic ? r.traffic.unknownHosts : '',
         r.hosts.join(' '),
-        r.traffic && r.traffic.pencereSaat != null ? r.traffic.pencereSaat : '',
-      ]),
+        r.traffic && r.traffic.pencereSaat != null ? r.traffic.pencereSaat : ''
+      ])
     );
   }, [satirlar]);
 
@@ -248,7 +265,7 @@ export default function ArkSpaRaporuPage() {
         application: r.application,
         location: r.location,
         inUse,
-        note,
+        note
       });
       if (cevap.ok) {
         setData((d) =>
@@ -263,12 +280,12 @@ export default function ArkSpaRaporuPage() {
                         note,
                         inUseBy: cevap.inUseBy ?? x.inUseBy,
                         // Artık bu satırın KENDİ beyanı; devralınmış değil.
-                        inUseScope: inUse ? 'location' : null,
+                        inUseScope: inUse ? 'location' : null
                       }
-                    : x,
-                ),
+                    : x
+                )
               }
-            : d,
+            : d
         );
       }
     } finally {
@@ -281,7 +298,11 @@ export default function ArkSpaRaporuPage() {
   // sectikten sonra otekilere geri donulemez.
   const ekipler = useMemo(() => {
     const t = new Set<string>();
-    for (const r of data?.rows || []) for (const e of r.team) t.add(e);
+    for (const r of data?.rows || []) {
+      for (const e of r.team) {
+        t.add(e);
+      }
+    }
     return [...t].sort((a, b) => a.localeCompare(b));
   }, [data]);
 
@@ -438,7 +459,7 @@ export default function ArkSpaRaporuPage() {
                       style={{
                         borderColor: 'var(--border)',
                         color: b?.color,
-                        background: 'var(--bg-surface)',
+                        background: 'var(--bg-surface)'
                       }}
                       title={
                         r.inUse
@@ -503,7 +524,9 @@ export default function ArkSpaRaporuPage() {
                       defaultValue={r.note}
                       disabled={kayit === k}
                       onBlur={(e) => {
-                        if (e.target.value !== r.note) void beyanYaz(r, r.inUse, e.target.value);
+                        if (e.target.value !== r.note) {
+                          void beyanYaz(r, r.inUse, e.target.value);
+                        }
                       }}
                       placeholder="not ekle"
                       className="px-1.5 py-1 text-[11px] border rounded-lg w-full"

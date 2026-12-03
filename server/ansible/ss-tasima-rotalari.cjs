@@ -48,7 +48,9 @@ async function sinirliParalel(liste, n, fn) {
 
 function kartOzeti(i) {
   const o = {};
-  for (const k of KART_ALANLARI) o[k] = i[k] === undefined ? null : i[k];
+  for (const k of KART_ALANLARI) {
+    o[k] = i[k] === undefined ? null : i[k];
+  }
   o.id = i.id;
   o.awxServerId = Number(i.awxServerId);
   o.awxTemplateId = Number(i.awxTemplateId);
@@ -79,7 +81,7 @@ function kaydet(app, deps) {
     sonTarihli,
     sonTarihMs = 8000,
     friendlyAwxError = (e) => ({ status: e.status || 502, message: e.message }),
-    redactSecrets = (s) => String(s == null ? '' : s),
+    redactSecrets = (s) => String(s == null ? '' : s)
   } = deps;
   const env = deps.env || process.env;
   const invalidate =
@@ -104,7 +106,7 @@ function kaydet(app, deps) {
     try {
       (deps.audit || require('../audit/index.cjs').auditPortal)(req, action, {
         username: req.session?.user?.username || null,
-        detail: JSON.stringify(detail),
+        detail: JSON.stringify(detail)
       });
     } catch {
       /* audit yoksa yoksay */
@@ -128,15 +130,16 @@ function kaydet(app, deps) {
     sonTarihli
       ? sonTarihli(is, sonTarihMs, () =>
           Promise.reject(
-            Object.assign(new Error('AWX yanıtı süre sınırını aştı.'), { sureAsimi: true }),
-          ),
+            Object.assign(new Error('AWX yanıtı süre sınırını aştı.'), { sureAsimi: true })
+          )
         )
       : is;
 
   // sunucuAdi: hangi sunucu okunurken hata alindi (403 mesaji "hedef" diye sabit kalmasin).
   function mesajOf(err, sunucuAdi) {
-    if (err?.status === 403)
+    if (err?.status === 403) {
       return `Portal'ın ${sunucuAdi ? String(sunucuAdi) + ' sunucusundaki' : 'AWX'} hesabı bu template'te yetkili değil (AWX 403).`;
+    }
     const { message } = friendlyAwxError(err || {});
     const m = redactSecrets(message || err?.message || 'AWX isteği başarısız.');
     return sunucuAdi ? `${sunucuAdi}: ${m}` : m;
@@ -149,8 +152,9 @@ function kaydet(app, deps) {
 
   // Kaynak ve hedef ayni AWX olamaz: ayni id YA DA ayni URL host'u (ayni sunucunun iki kaydi).
   function ciftKontrol(fromId, toS) {
-    if (Number(fromId) === Number(toS.id) || T.ayniSunucu(getServerById(Number(fromId)), toS))
+    if (Number(fromId) === Number(toS.id) || T.ayniSunucu(getServerById(Number(fromId)), toS)) {
       throw hata(400, 'Kaynak ve hedef aynı sunucu olamaz.', {});
+    }
   }
 
   function yanitHata(res, err) {
@@ -171,20 +175,24 @@ function kaydet(app, deps) {
   function sunucuGerekli(id, ad) {
     const n = Number(id);
     const s = Number.isInteger(n) ? getServerById(n) : null;
-    if (!s) throw hata(400, `${ad} sunucu bulunamadı ya da devre dışı.`, {});
+    if (!s) {
+      throw hata(400, `${ad} sunucu bulunamadı ya da devre dışı.`, {});
+    }
     return s;
   }
 
   function kartGetir(itemId) {
     const item = readSsItems().find((i) => String(i.id) === String(itemId));
-    if (!item) throw hata(404, 'Servis bulunamadı.', {});
+    if (!item) {
+      throw hata(404, 'Servis bulunamadı.', {});
+    }
     return item;
   }
 
   async function acikKayit(itemId) {
     const { rows } = await dbx.query(
       `SELECT TOP 1 * FROM ansible_ss_migrations WHERE item_id = $1 AND status IN ('HAZIRLIK','TASINDI') ORDER BY id DESC`,
-      [String(itemId)],
+      [String(itemId)]
     );
     return rows?.[0] ? T.kayitSatiri(rows[0]) : null;
   }
@@ -192,7 +200,7 @@ function kaydet(app, deps) {
   async function kayitGecmisi(itemId) {
     const { rows } = await dbx.query(
       `SELECT TOP 20 * FROM ansible_ss_migrations WHERE item_id = $1 ORDER BY id DESC`,
-      [String(itemId)],
+      [String(itemId)]
     );
     return (rows || []).map(T.kayitSatiri);
   }
@@ -200,7 +208,9 @@ function kaydet(app, deps) {
   // HAZIRLIK kaydini getirir / acar / hedef degistiyse gunceller (deneme ve survey izi sifirlanir).
   async function hazirlikGetir(item, to, toT, toAd, kaynakAd, eslesme, by) {
     const acik = await acikKayit(item.id);
-    if (acik?.status === 'TASINDI') throw hata(409, 'Servis zaten taşınmış; önce geri alın.', {});
+    if (acik?.status === 'TASINDI') {
+      throw hata(409, 'Servis zaten taşınmış; önce geri alın.', {});
+    }
     const from = Number(item.awxServerId);
     const fromT = Number(item.awxTemplateId);
     if (acik) {
@@ -213,7 +223,7 @@ function kaydet(app, deps) {
         if (eslesme === 'elle' && acik.eslesme !== 'elle') {
           await dbx.query(
             `UPDATE ansible_ss_migrations SET eslesme = 'elle' WHERE id = $1 AND status = 'HAZIRLIK'`,
-            [acik.id],
+            [acik.id]
           );
           acik.eslesme = 'elle';
         }
@@ -226,7 +236,7 @@ function kaydet(app, deps) {
                 hedef_survey_onceki_json = NULL, deneme_job_id = NULL, deneme_at = NULL,
                 deneme_kaynak_hash = NULL, deneme_hedef_survey_hash = NULL
           WHERE id = $8 AND status = 'HAZIRLIK'`,
-        [from, fromT, kaynakAd || null, Number(to), Number(toT), toAd || null, eslesme, acik.id],
+        [from, fromT, kaynakAd || null, Number(to), Number(toT), toAd || null, eslesme, acik.id]
       );
       return acikKayit(item.id);
     }
@@ -244,13 +254,15 @@ function kaydet(app, deps) {
           Number(toT),
           toAd || null,
           eslesme,
-          by,
-        ],
+          by
+        ]
       );
     } catch (err) {
       // Eszamanli hazirlik: UX_ss_migrations_acik ihlali ham SQL mesajiyla 500 donmesin.
       const m = T.tasimaHatasi(err);
-      if (m) throw hata(m.status, m.message, {});
+      if (m) {
+        throw hata(m.status, m.message, {});
+      }
       throw err;
     }
     return acikKayit(item.id);
@@ -261,7 +273,9 @@ function kaydet(app, deps) {
     try {
       return { ok: true, deger: await sinirli(fn()) };
     } catch (err) {
-      if (bos404 !== undefined && err?.status === 404) return { ok: true, deger: bos404 };
+      if (bos404 !== undefined && err?.status === 404) {
+        return { ok: true, deger: bos404 };
+      }
       return { ok: false, deger: null, hata: mesajOf(err, ad) };
     }
   }
@@ -269,7 +283,9 @@ function kaydet(app, deps) {
   function onbellekliOkuyucu() {
     const m = new Map();
     const oku = (anahtar, fn, bos404, ad) => {
-      if (!m.has(anahtar)) m.set(anahtar, guvenliOku(fn, bos404, ad));
+      if (!m.has(anahtar)) {
+        m.set(anahtar, guvenliOku(fn, bos404, ad));
+      }
       return m.get(anahtar);
     };
     return {
@@ -283,10 +299,10 @@ function kaydet(app, deps) {
             getSurveySpecOnServer(s, t).then((r) => ({
               spec: r.spec,
               name: r.name,
-              description: r.description,
+              description: r.description
             })),
           { spec: [], name: '', description: '' },
-          sunucuAdi(s),
+          sunucuAdi(s)
         ),
       spec: async (s, t) => {
         const r = await oku(
@@ -295,13 +311,13 @@ function kaydet(app, deps) {
             getSurveySpecOnServer(s, t).then((x) => ({
               spec: x.spec,
               name: x.name,
-              description: x.description,
+              description: x.description
             })),
           { spec: [], name: '', description: '' },
-          sunucuAdi(s),
+          sunucuAdi(s)
         );
         return r.ok ? { ok: true, deger: r.deger.spec } : r;
-      },
+      }
     };
   }
 
@@ -314,50 +330,54 @@ function kaydet(app, deps) {
   async function hedefBagEngelleri(item, to, toT, { cakisma = false } = {}) {
     const engeller = [];
     const okunamayan = [];
-    if (cakisma)
+    if (cakisma) {
       engeller.push({
         anahtar: 'hedef_cakisiyor',
         baslik: 'Başka bir servis de aynı hedef template ile eşleşti',
         adet: 1,
-        ipucu: 'Birini elle başka bir hedefe bağlayın.',
+        ipucu: 'Birini elle başka bir hedefe bağlayın.'
       });
+    }
     const baskasi = readSsItems().find(
       (i) =>
         String(i.id) !== String(item.id) &&
         Number(i.awxServerId) === Number(to) &&
-        Number(i.awxTemplateId) === Number(toT),
+        Number(i.awxTemplateId) === Number(toT)
     );
-    if (baskasi)
+    if (baskasi) {
       engeller.push({
         anahtar: 'hedef_baska_serviste',
         baslik: `Hedef template zaten '${baskasi.title}' servisine bağlı`,
         adet: 1,
-        ipucu: 'Diğer servisi önce taşıyın ya da başka bir hedef seçin.',
+        ipucu: 'Diğer servisi önce taşıyın ya da başka bir hedef seçin.'
       });
+    }
     try {
       const { rows } = await dbx.query(T.PLAYBOOK_KAYDI_SQL, [Number(to), Number(toT)]);
-      if (rows?.[0])
+      if (rows?.[0]) {
         engeller.push({
           anahtar: 'hedef_playbook_kaydinda',
           baslik: `Hedef template Playbook Kayıtları'nda '${rows[0].key_name}' anahtarına bağlı`,
           adet: 1,
-          ipucu: 'Bir Portal modülü aynı ayar satırını kullanır; başka bir hedef seçin.',
+          ipucu: 'Bir Portal modülü aynı ayar satırını kullanır; başka bir hedef seçin.'
         });
+      }
     } catch (err) {
       okunamayan.push({
         anahtar: 'hedef_playbook_kaydinda',
         baslik: 'Playbook Kayıtları',
-        hata: String(err.message || err),
+        hata: String(err.message || err)
       });
     }
     const izin = izinListesi();
-    if (izin.length && !izin.includes(Number(toT)))
+    if (izin.length && !izin.includes(Number(toT))) {
       engeller.push({
         anahtar: 'izin_listesi',
         baslik: `Hedef template #${toT} AWX_READ_ONLY_TEMPLATE_IDS listesinde yok`,
         adet: 1,
-        ipucu: 'Hedef template numarasını izin listesine ekleyin.',
+        ipucu: 'Hedef template numarasını izin listesine ekleyin.'
       });
+    }
     return { engeller, okunamayan };
   }
 
@@ -370,21 +390,23 @@ function kaydet(app, deps) {
       cakisma = null;
     }
     const b = await hedefBagEngelleri(item, to, toT, { cakisma: cakisma === true });
-    if (cakisma === null)
+    if (cakisma === null) {
       b.okunamayan.push({
         anahtar: 'hedef_cakisiyor',
         baslik: 'Eşleşme çakışması kontrol edilemedi',
-        hata: 'kaynak template listesi okunamadı',
+        hata: 'kaynak template listesi okunamadı'
       });
-    if (b.engeller.length || b.okunamayan.length)
+    }
+    if (b.engeller.length || b.okunamayan.length) {
       throw hata(
         409,
         `Hedef template'e yazılamaz: ${[...b.engeller.map((e) => e.baslik), ...b.okunamayan.map((e) => String(e.baslik) + ' (kontrol edilemedi)')].join('; ')}.`,
         {
           engeller: b.engeller,
-          okunamayan: b.okunamayan,
-        },
+          okunamayan: b.okunamayan
+        }
       );
+    }
   }
 
   /**
@@ -396,27 +418,39 @@ function kaydet(app, deps) {
   async function tekCakisma(item, to, toT) {
     const { rows } = await dbx.query(
       `SELECT item_id, to_server, to_template, eslesme FROM ansible_ss_migrations WHERE status = 'HAZIRLIK' AND item_id <> $1`,
-      [String(item.id)],
+      [String(item.id)]
     );
     const elleBaska = new Set();
     for (const r of rows || []) {
-      if (Number(r.to_server) === Number(to) && Number(r.to_template) === Number(toT)) return true;
-      if (r.eslesme === 'elle') elleBaska.add(String(r.item_id));
+      if (Number(r.to_server) === Number(to) && Number(r.to_template) === Number(toT)) {
+        return true;
+      }
+      if (r.eslesme === 'elle') {
+        elleBaska.add(String(r.item_id));
+      }
     }
     const digerleri = readSsItems().filter(
       (i) =>
         String(i.id) !== String(item.id) &&
         Number(i.awxServerId) === Number(item.awxServerId) &&
-        !elleBaska.has(String(i.id)),
+        !elleBaska.has(String(i.id))
     );
-    if (!digerleri.length) return false;
+    if (!digerleri.length) {
+      return false;
+    }
     const hD = await guvenliOku(() => getTemplateDetailOnServer(to, toT), undefined, sunucuAdi(to));
     const toAd = hD.ok && hD.deger ? String(hD.deger.name || '').trim() : '';
-    if (!toAd) return hD.ok ? false : null;
+    if (!toAd) {
+      return hD.ok ? false : null;
+    }
     const fromS = getServerById(Number(item.awxServerId));
-    if (!fromS) return null;
+    if (!fromS) {
+      return null;
+    }
     const kL = await guvenliOku(() => listTemplatesForServer(fromS), undefined, fromS.name);
-    if (!kL.ok) return null;
+    if (!kL.ok) {
+      return null;
+    }
     const adlar = new Map(kL.deger.map((t) => [Number(t.id), String(t.name || '').trim()]));
     return digerleri.some((i) => adlar.get(Number(i.awxTemplateId)) === toAd);
   }
@@ -451,20 +485,23 @@ function kaydet(app, deps) {
       planHash: null,
       deneme: null,
       kayit: ctx.kayitlar ? ctx.kayitlar.get(String(item.id)) || null : null,
-      sonKayitDurumu: ctx.sonDurumlar ? ctx.sonDurumlar.get(String(item.id)) || null : null,
+      sonKayitDurumu: ctx.sonDurumlar ? ctx.sonDurumlar.get(String(item.id)) || null : null
     };
     const ic = {};
-    if (ctx.sunucuHatasi)
+    if (ctx.sunucuHatasi) {
       r.okunamayan.push({
         anahtar: 'kontrol_edilemedi',
         baslik: 'Sunucu template listesi',
-        hata: ctx.sunucuHatasi,
+        hata: ctx.sunucuHatasi
       });
+    }
     if (!hedef.toT) {
       const d = T.durumBelirle({ eslesmeYok: !ctx.sunucuHatasi, engelVar: !!ctx.sunucuHatasi });
       r.durum = d.durum;
       r.cipler = d.cipler;
-      if (r.eslesmeNedeni) r.nedenler.push(r.eslesmeNedeni);
+      if (r.eslesmeNedeni) {
+        r.nedenler.push(r.eslesmeNedeni);
+      }
       return { satir: r, ic };
     }
     const toT = Number(hedef.toT);
@@ -473,24 +510,26 @@ function kaydet(app, deps) {
     const say = await T.engelleriSay(dbx, from, fromT);
     r.engeller.push(...say.engeller);
     r.okunamayan.push(...say.okunamayan);
-    if (hedef.cakisma === null)
+    if (hedef.cakisma === null) {
       r.okunamayan.push({
         anahtar: 'hedef_cakisiyor',
         baslik: 'Eşleşme çakışması kontrol edilemedi',
-        hata: 'kaynak template listesi okunamadı',
+        hata: 'kaynak template listesi okunamadı'
       });
+    }
     const bag = await hedefBagEngelleri(item, to, toT, { cakisma: hedef.cakisma === true });
     r.engeller.push(...bag.engeller);
     r.okunamayan.push(...bag.okunamayan);
     // TASINDI kaydi var ama kart hedefte degil (elle /ss/items duzenlemesi ya da bayat liste
     // yazimi karti geri cevirmis): kayit tutarsiz, servis kilitli kalmasin diye gorunur ENGEL.
-    if (r.kayit?.status === 'TASINDI')
+    if (r.kayit?.status === 'TASINDI') {
       r.engeller.push({
         anahtar: 'tutarsiz_kayit',
         baslik: 'Taşıma kaydı TAŞINDI diyor ama kart kaynağa bağlı',
         adet: 1,
-        ipucu: 'Geri al penceresinden kaydı kapatın (kart değişmez), sonra yeniden taşıyın.',
+        ipucu: 'Geri al penceresinden kaydı kapatın (kart değişmez), sonra yeniden taşıyın.'
       });
+    }
 
     // -- AWX okumalari (kaynaga yalniz GET) --
     const ok = ctx.okuyucu || onbellekliOkuyucu();
@@ -498,39 +537,45 @@ function kaydet(app, deps) {
       ok.detay(from, fromT),
       ok.spec(from, fromT),
       ok.detay(to, toT),
-      ok.spec(to, toT),
+      ok.spec(to, toT)
     ]);
     for (const [x, ad] of [
       [kD, 'Kaynak template'],
       [kS, 'Kaynak survey'],
       [hD, 'Hedef template'],
-      [hS, 'Hedef survey'],
+      [hS, 'Hedef survey']
     ]) {
-      if (!x.ok)
+      if (!x.ok) {
         r.okunamayan.push({
           anahtar: 'kontrol_edilemedi',
           baslik: `${ad} okunamadı`,
-          hata: x.hata,
+          hata: x.hata
         });
+      }
     }
     const kDetail = kD.ok ? kD.deger : null;
     const hDetail = hD.ok ? hD.deger : null;
     const kSpec = kS.ok ? kS.deger : null;
     const hSpec = hS.ok ? hS.deger : null;
-    if (kDetail?.name) r.kaynakTemplate.name = String(kDetail.name);
-    if (hDetail?.name && r.hedefTemplate) r.hedefTemplate.name = String(hDetail.name);
+    if (kDetail?.name) {
+      r.kaynakTemplate.name = String(kDetail.name);
+    }
+    if (hDetail?.name && r.hedefTemplate) {
+      r.hedefTemplate.name = String(hDetail.name);
+    }
     const kaynakModu = T.surveyModu(kDetail, kSpec);
     const hedefModu = T.surveyModu(hDetail, hSpec);
     r.kaynakSurveyModu = kaynakModu;
     r.hedefSurveyModu = hedefModu;
     const fark = T.surveyFarki(kSpec || [], hSpec || []);
     const karar = T.surveyKarari(kaynakModu, hedefModu, hDetail, hSpec || [], fark);
-    if (karar.olculemedi && !r.okunamayan.some((o) => o.anahtar === 'kontrol_edilemedi'))
+    if (karar.olculemedi && !r.okunamayan.some((o) => o.anahtar === 'kontrol_edilemedi')) {
       r.okunamayan.push({
         anahtar: 'kontrol_edilemedi',
         baslik: 'Survey türü ölçülemedi',
-        hata: 'survey_enabled okunamadı',
+        hata: 'survey_enabled okunamadı'
       });
+    }
     r.uyarilar.push(...karar.uyarilar);
     r.surveyEylemi = karar.eylem;
     r.hedefteSilinecekSoru =
@@ -540,26 +585,28 @@ function kaydet(app, deps) {
     const kaynakData = readCustom(from, fromT) || {};
     const hedefData = readCustom(to, toT) || {};
     const hedefDataVarMi = Object.keys(hedefData).length > 0;
-    if (hedefDataVarMi && T.veriHash(hedefData) !== T.veriHash(kaynakData))
+    if (hedefDataVarMi && T.veriHash(hedefData) !== T.veriHash(kaynakData)) {
       r.uyarilar.push(
         Object.keys(kaynakData).length > 0
           ? 'Hedef template için farklı bir ayar satırı var; taşımada kaynağın ayarıyla değiştirilir (eskisi geçmişe arşivlenir).'
-          : 'Hedef template için ayar satırı var ama kaynakta yok; taşımada silinir (geçmişe arşivlenir).',
+          : 'Hedef template için ayar satırı var ama kaynakta yok; taşımada silinir (geçmişe arşivlenir).'
       );
+    }
     const uyum = T.ozellestirmeUyumu(kaynakData, {
       hedefSpec: hSpec || [],
       hedefDetail: hDetail,
       kaynakDetail: kDetail,
-      kaynakModu,
+      kaynakModu
     });
     r.uyarilar.push(...uyum.uyarilar);
-    if (uyum.gomulu.length)
+    if (uyum.gomulu.length) {
       r.engeller.push({
         anahtar: 'gomulu_kimlik',
         baslik: `Ayar JSON'unda tanınmayan kimlik alanı: ${uyum.gomulu.slice(0, 5).join(', ')}`,
         adet: uyum.gomulu.length,
-        ipucu: 'Geliştiriciye bildirin; bu alan eski kimlikle taşınabilir.',
+        ipucu: 'Geliştiriciye bildirin; bu alan eski kimlikle taşınabilir.'
       });
+    }
     let uyumTahmin = null;
     if (karar.eylem && hDetail) {
       const tahminDetay = { ...hDetail, survey_enabled: karar.eylem === 'yaz' };
@@ -568,7 +615,7 @@ function kaydet(app, deps) {
         hedefSpec: tahminSpec,
         hedefDetail: tahminDetay,
         kaynakDetail: kDetail,
-        kaynakModu,
+        kaynakModu
       });
       r.tahminSurveyYazilirsa = uyumTahmin.hatalar.length ? 'OZELLESTIRME_UYUMSUZ' : 'HAZIR';
     }
@@ -577,23 +624,25 @@ function kaydet(app, deps) {
     try {
       const { rows } = await dbx.query(T.SUREN_IS_SQL, [from, fromT]);
       const n = Number(rows?.[0]?.n) || 0;
-      if (n > 0)
+      if (n > 0) {
         r.uyarilar.push(`Kaynakta süren ${n} iş var: kaynakta bitecek, çıktısı kaynaktan okunur.`);
+      }
     } catch (err) {
       r.uyarilar.push(`Kaynakta süren işler okunamadı: ${String(err.message || err)}`);
     }
     if (Array.isArray(ctx.longjob?.templates)) {
       const l = ctx.longjob.templates;
       const kaynakta = l.some(
-        (t) => t.serverId === from && t.templateId === fromT && t.kind !== 'workflow',
+        (t) => t.serverId === from && t.templateId === fromT && t.kind !== 'workflow'
       );
       const hedefte = l.some(
-        (t) => t.serverId === to && t.templateId === toT && t.kind !== 'workflow',
+        (t) => t.serverId === to && t.templateId === toT && t.kind !== 'workflow'
       );
-      if (kaynakta && !hedefte)
+      if (kaynakta && !hedefte) {
         r.uyarilar.push(
-          "Uzun iş otomatik iptal listesinde kaynak template var, hedef yok: hedefte bu işler otomatik iptal edilmez (Uzun İş panelinden ekleyin; hedef için ayrı iptal token'ı gerekir).",
+          "Uzun iş otomatik iptal listesinde kaynak template var, hedef yok: hedefte bu işler otomatik iptal edilmez (Uzun İş panelinden ekleyin; hedef için ayrı iptal token'ı gerekir)."
         );
+      }
     }
 
     // -- Deneme kosusu gecerliligi --
@@ -610,19 +659,22 @@ function kaydet(app, deps) {
         at: r.kayit.denemeAt,
         status: null,
         gecerli: false,
-        neden: null,
+        neden: null
       };
       try {
         const j = await sinirli(getJobOnServer(to, r.kayit.denemeJobId));
         deneme.status = j.status;
-        if (j.status !== 'successful') deneme.neden = `Deneme işi başarılı değil (${j.status}).`;
-        else if (Number(j.jobTemplate) !== toT)
+        if (j.status !== 'successful') {
+          deneme.neden = `Deneme işi başarılı değil (${j.status}).`;
+        } else if (Number(j.jobTemplate) !== toT) {
           deneme.neden = "Deneme işi başka bir template'e ait.";
-        else if (r.kayit.denemeKaynakHash !== kaynakHash)
+        } else if (r.kayit.denemeKaynakHash !== kaynakHash) {
           deneme.neden = 'Denemeden sonra kaynak ayarları değişti.';
-        else if (r.kayit.denemeHedefSurveyHash !== hedefSurveyHash)
+        } else if (r.kayit.denemeHedefSurveyHash !== hedefSurveyHash) {
           deneme.neden = "Denemeden sonra hedef survey'i değişti.";
-        else deneme.gecerli = true;
+        } else {
+          deneme.gecerli = true;
+        }
       } catch (err) {
         deneme.neden = `Deneme işi okunamadı: ${mesajOf(err, sunucuAdi(to))}`;
       }
@@ -633,19 +685,22 @@ function kaydet(app, deps) {
       eslesmeYok: false,
       engelVar: r.engeller.length > 0 || r.okunamayan.length > 0,
       surveyCip: karar.cip,
-      uyumsuz: uyum.hatalar.length > 0,
+      uyumsuz: uyum.hatalar.length > 0
     });
     r.durum = d.durum;
     r.cipler = d.cipler;
     r.nedenler.push(...uyum.hatalar);
-    if (karar.cip === 'SURVEY_BOS')
+    if (karar.cip === 'SURVEY_BOS') {
       r.nedenler.push("Kaynak AWX survey'i kullanıyor, hedefte survey boş.");
-    if (karar.cip === 'SURVEY_FARKLI' && karar.eylem === 'yaz')
+    }
+    if (karar.cip === 'SURVEY_FARKLI' && karar.eylem === 'yaz') {
       r.nedenler.push('Survey kritik düzeyde farklı (ya da hedefte kapalı).');
-    if (karar.cip === 'SURVEY_FARKLI' && karar.eylem === 'kapat')
+    }
+    if (karar.cip === 'SURVEY_FARKLI' && karar.eylem === 'kapat') {
       r.nedenler.push(
-        'Kaynak Portal Survey Tasarımcısı kullanıyor (survey kapalı); hedefte survey açık.',
+        'Kaynak Portal Survey Tasarımcısı kullanıyor (survey kapalı); hedefte survey açık.'
       );
+    }
     r.hedefSurveyHash = hedefSurveyHash;
     r.planHash = T.planHash({
       itemId: item.id,
@@ -655,7 +710,7 @@ function kaydet(app, deps) {
       toT,
       kaynakData,
       hedefSurveyHash,
-      hedefData,
+      hedefData
     });
     Object.assign(ic, {
       kDetail,
@@ -672,7 +727,7 @@ function kaydet(app, deps) {
       hedefSurveyHash,
       kaynakHash,
       kaynakModu,
-      hedefModu,
+      hedefModu
     });
     return { satir: r, ic };
   }
@@ -691,7 +746,7 @@ function kaydet(app, deps) {
   async function tekHedef(ctx, item, toT) {
     const [kD, hD] = await Promise.all([
       ctx.okuyucu.detay(item.awxServerId, item.awxTemplateId),
-      ctx.okuyucu.detay(ctx.to, toT),
+      ctx.okuyucu.detay(ctx.to, toT)
     ]);
     const kaynakAd = kD.ok && kD.deger ? String(kD.deger.name || '') : '';
     const toAd = hD.ok && hD.deger ? String(hD.deger.name || '') : '';
@@ -710,13 +765,15 @@ function kaydet(app, deps) {
       eslesme: adla ? 'ad' : 'elle',
       neden: null,
       adaylar: [],
-      cakisma,
+      cakisma
     };
   }
 
   function toTGerekli(v) {
     const n = Number(v);
-    if (!Number.isInteger(n) || n <= 0) throw hata(400, 'Geçersiz hedef template.', {});
+    if (!Number.isInteger(n) || n <= 0) {
+      throw hata(400, 'Geçersiz hedef template.', {});
+    }
     return n;
   }
 
@@ -727,8 +784,9 @@ function kaydet(app, deps) {
     try {
       const toS = sunucuGerekli(req.query.to, 'Hedef');
       const fromNo = Number(req.query.from);
-      if (!Number.isInteger(fromNo) || fromNo <= 0)
+      if (!Number.isInteger(fromNo) || fromNo <= 0) {
         throw hata(400, 'Kaynak sunucu bulunamadı ya da devre dışı.', {});
+      }
       // Kaynak sunucu Portal'da kapatildiysa (emekli) rapor SALT-OKUNUR calisir: yalniz TASINDI
       // satirlari ve kayitlari gosterilir, geri alma disinda islem yok.
       const fromS = getServerById(fromNo);
@@ -752,13 +810,16 @@ function kaydet(app, deps) {
                   to_template_name, eslesme, survey_yazildi, hedef_survey_hash, deneme_job_id, deneme_at,
                   deneme_kaynak_hash, deneme_hedef_survey_hash, denemesiz_gerekce, created_by, created_at,
                   tasiyan, tasindi_at, geri_alan, geri_alindi_at
-             FROM ansible_ss_migrations ORDER BY id DESC`,
+             FROM ansible_ss_migrations ORDER BY id DESC`
         );
         for (const row of rows || []) {
           const k = T.kayitSatiri(row);
-          if (!sonDurumlar.has(k.itemId)) sonDurumlar.set(k.itemId, k.status);
-          if ((k.status === 'HAZIRLIK' || k.status === 'TASINDI') && !kayitlar.has(k.itemId))
+          if (!sonDurumlar.has(k.itemId)) {
+            sonDurumlar.set(k.itemId, k.status);
+          }
+          if ((k.status === 'HAZIRLIK' || k.status === 'TASINDI') && !kayitlar.has(k.itemId)) {
             kayitlar.set(k.itemId, k);
+          }
         }
       } catch (err) {
         kayitHatasi = String(err.message || err);
@@ -774,23 +835,28 @@ function kaydet(app, deps) {
           Number(i.awxServerId) === to
         );
       });
-      if (saltOkunur && !tasinmis.length)
+      if (saltOkunur && !tasinmis.length) {
         throw hata(400, 'Kaynak sunucu bulunamadı ya da devre dışı.', {});
+      }
 
       const sunucuHatalari = [];
       const [kL, hL] = saltOkunur
         ? [
             { ok: true, deger: [] },
-            { ok: true, deger: [] },
+            { ok: true, deger: [] }
           ]
         : await Promise.all([
             guvenliOku(() => listTemplatesForServer(fromS), undefined, fromS.name),
-            guvenliOku(() => listTemplatesForServer(toS), undefined, toS.name),
+            guvenliOku(() => listTemplatesForServer(toS), undefined, toS.name)
           ]);
-      if (!kL.ok) sunucuHatalari.push({ sunucu: fromS.name, hata: kL.hata });
-      if (!hL.ok) sunucuHatalari.push({ sunucu: toS.name, hata: hL.hata });
+      if (!kL.ok) {
+        sunucuHatalari.push({ sunucu: fromS.name, hata: kL.hata });
+      }
+      if (!hL.ok) {
+        sunucuHatalari.push({ sunucu: toS.name, hata: hL.hata });
+      }
       const kaynakAdlari = new Map(
-        (kL.ok ? kL.deger : []).map((t) => [Number(t.id), String(t.name)]),
+        (kL.ok ? kL.deger : []).map((t) => [Number(t.id), String(t.name)])
       );
       const hedefListe = hL.ok
         ? hL.deger.map((t) => ({ id: Number(t.id), name: String(t.name) }))
@@ -801,34 +867,43 @@ function kaydet(app, deps) {
       const elle = {};
       for (const i of adaylar) {
         const k = kayitlar.get(String(i.id));
-        if (k?.status === 'HAZIRLIK' && k.eslesme === 'elle' && k.toServer === to)
+        if (k?.status === 'HAZIRLIK' && k.eslesme === 'elle' && k.toServer === to) {
           elle[i.id] = k.toTemplate;
+        }
       }
       const eslesmeler = T.eslestir(
         adaylar.map((i) => ({
           id: i.id,
-          kaynakAd: kaynakAdlari.get(Number(i.awxTemplateId)) || '',
+          kaynakAd: kaynakAdlari.get(Number(i.awxTemplateId)) || ''
         })),
         hedefListe,
-        elle,
+        elle
       );
       // Liste okunamadiysa neden "template silinmis olabilir" degil, gercek neden olsun.
       for (const v of eslesmeler.values()) {
-        if (v.toT) continue;
-        if (!kL.ok && v.neden === 'kaynak_adi_yok') v.neden = 'kaynak_okunamadi';
-        else if (!hL.ok && v.neden !== 'elle_secim_yok') v.neden = 'hedef_okunamadi';
+        if (v.toT) {
+          continue;
+        }
+        if (!kL.ok && v.neden === 'kaynak_adi_yok') {
+          v.neden = 'kaynak_okunamadi';
+        } else if (!hL.ok && v.neden !== 'elle_secim_yok') {
+          v.neden = 'hedef_okunamadi';
+        }
       }
       // Baska bir servisin acik HAZIRLIK kaydi ayni hedefi gosteriyorsa da cakisma (tekCakisma ile ayni kural).
       for (const [id, v] of eslesmeler) {
-        if (!v.toT || v.cakisma) continue;
+        if (!v.toT || v.cakisma) {
+          continue;
+        }
         for (const [kid, k] of kayitlar) {
           if (
             kid !== String(id) &&
             k.status === 'HAZIRLIK' &&
             k.toServer === to &&
             k.toTemplate === Number(v.toT)
-          )
+          ) {
             v.cakisma = true;
+          }
         }
       }
 
@@ -848,28 +923,29 @@ function kaydet(app, deps) {
         sonDurumlar,
         sunucuHatasi: sunucuHatalari.length
           ? sunucuHatalari.map((h) => `${h.sunucu}: ${h.hata}`).join('; ')
-          : null,
+          : null
       };
 
       const satirlar = await sinirliParalel(adaylar, ESZAMANLI, async (item) => {
         const e = eslesmeler.get(item.id) || { toT: null, neden: 'ad_yok', adaylar: [] };
         const { satir } = await analiz(ctx, item, {
           ...e,
-          kaynakAd: kaynakAdlari.get(Number(item.awxTemplateId)) || '',
+          kaynakAd: kaynakAdlari.get(Number(item.awxTemplateId)) || ''
         });
         if (kayitHatasi) {
           satir.okunamayan.push({
             anahtar: 'kontrol_edilemedi',
             baslik: 'Taşıma kayıtları',
-            hata: kayitHatasi,
+            hata: kayitHatasi
           });
           if (satir.durum !== 'ESLESME_YOK') {
             satir.durum = 'ENGEL';
             satir.cipler = ['ENGEL', ...satir.cipler.filter((c) => c !== 'ENGEL' && c !== 'HAZIR')];
           }
         }
-        if (satir.sonKayitDurumu === 'GERI_ALINDI' && !satir.kayit)
+        if (satir.sonKayitDurumu === 'GERI_ALINDI' && !satir.kayit) {
           satir.cipler = [...satir.cipler, 'GERI_ALINDI'];
+        }
         satir.kayit = T.istemciKaydi(satir.kayit);
         return satir;
       });
@@ -899,7 +975,7 @@ function kaydet(app, deps) {
           kayit: T.istemciKaydi(k),
           sonKayitDurumu: 'TASINDI',
           durum: 'TASINDI',
-          cipler: ['TASINDI'],
+          cipler: ['TASINDI']
         });
       }
 
@@ -912,7 +988,7 @@ function kaydet(app, deps) {
         sunucuHatalari,
         kayitHatasi,
         hedefTemplateleri: hedefListe.sort((a, b) => a.name.localeCompare(b.name, 'tr')),
-        satirlar,
+        satirlar
       });
     } catch (err) {
       yanitHata(res, err);
@@ -945,7 +1021,7 @@ function kaydet(app, deps) {
           tutarsiz,
           kayit: T.istemciKaydi(acik),
           kayitlar: istemciKayitlari,
-          kayitHatasi,
+          kayitHatasi
         });
       }
 
@@ -961,7 +1037,7 @@ function kaydet(app, deps) {
         satir.okunamayan.push({
           anahtar: 'kontrol_edilemedi',
           baslik: 'Taşıma kayıtları',
-          hata: kayitHatasi,
+          hata: kayitHatasi
         });
         if (satir.durum !== 'ESLESME_YOK') {
           satir.durum = 'ENGEL';
@@ -972,19 +1048,20 @@ function kaydet(app, deps) {
       // Portal disi AWX zamanlamalari (kaynak emekli olunca durur) - MAKUL: ad kalibi PORTAL_OCO_.
       try {
         const z = await sinirli(
-          listTemplateSchedulesOnServer(item.awxServerId, item.awxTemplateId),
+          listTemplateSchedulesOnServer(item.awxServerId, item.awxTemplateId)
         );
         const disari = z.filter((x) => !/^PORTAL_OCO_/.test(x.name));
-        if (disari.length)
+        if (disari.length) {
           satir.uyarilar.push(
             `Kaynak template'te Portal dışında kurulmuş ${disari.length} etkin AWX zamanlaması var (${disari
               .slice(0, 5)
               .map((x) => x.name)
-              .join(', ')}): kaynak emekli olunca durur.`,
+              .join(', ')}): kaynak emekli olunca durur.`
           );
+        }
       } catch (err) {
         satir.uyarilar.push(
-          `Kaynak AWX zamanlamaları okunamadı: ${mesajOf(err, sunucuAdi(item.awxServerId))}`,
+          `Kaynak AWX zamanlamaları okunamadı: ${mesajOf(err, sunucuAdi(item.awxServerId))}`
         );
       }
       satir.kayit = T.istemciKaydi(satir.kayit);
@@ -1000,7 +1077,7 @@ function kaydet(app, deps) {
               kaynakSoru: ic.fark.kaynakSoru,
               hedefSoru: ic.fark.hedefSoru,
               parolaSoru: ic.fark.parolaSoru,
-              kritikVar: ic.fark.kritikVar,
+              kritikVar: ic.fark.kritikVar
             }
           : null,
         hedefSurveyHash: ic.hedefSurveyHash || null,
@@ -1012,7 +1089,7 @@ function kaydet(app, deps) {
         hedefAyarFarkli: !!ic.hedefDataVarMi && T.veriHash(ic.hedefData) !== ic.kaynakHash,
         kayit: T.istemciKaydi(acik),
         kayitlar: istemciKayitlari,
-        kayitHatasi,
+        kayitHatasi
       });
     } catch (err) {
       yanitHata(res, err);
@@ -1029,11 +1106,14 @@ function kaydet(app, deps) {
       ciftKontrol(item.awxServerId, toS);
       const toT = toTGerekli(req.body?.toT);
       const izin = izinListesi();
-      if (izin.length && !izin.includes(toT))
+      if (izin.length && !izin.includes(toT)) {
         throw hata(400, `Hedef template #${toT} AWX_READ_ONLY_TEMPLATE_IDS listesinde yok.`, {});
+      }
       const ctx = await tekBaglam(toS.id);
       const hD = await ctx.okuyucu.detay(toS.id, toT);
-      if (!hD.ok) throw hata(400, `Hedef template okunamadı: ${hD.hata}`, {});
+      if (!hD.ok) {
+        throw hata(400, `Hedef template okunamadı: ${hD.hata}`, {});
+      }
       const kD = await ctx.okuyucu.detay(item.awxServerId, item.awxTemplateId);
       const kayit = await hazirlikGetir(
         item,
@@ -1042,11 +1122,11 @@ function kaydet(app, deps) {
         String(hD.deger.name || ''),
         kD.ok ? String(kD.deger.name || '') : '',
         'elle',
-        kim(req),
+        kim(req)
       );
       denetle(req, 'ss_migration_match', {
         itemId: item.id,
-        to: { server: toS.id, template: toT },
+        to: { server: toS.id, template: toT }
       });
       res.json({ ok: true, kayit: T.istemciKaydi(kayit) });
     } catch (err) {
@@ -1059,14 +1139,16 @@ function kaydet(app, deps) {
   // =========================================================================
   app.post(`${BASE}/:itemId/survey-yaz`, requireAuth, requireAdmin, async (req, res) => {
     try {
-      if (req.body?.onay !== true)
+      if (req.body?.onay !== true) {
         throw hata(400, "Hedef survey'inin üzerine yazılacağı onaylanmadı.", {});
+      }
       // Beklenen hedef hash'i ZORUNLU: admin'in gordugu hedef survey'i ile yazim anindaki ayni
       // olmali (toplu yol da plan satirindaki hash'i gonderir).
       const beklenen =
         typeof req.body?.beklenenHedefHash === 'string' ? req.body.beklenenHedefHash : '';
-      if (!beklenen)
+      if (!beklenen) {
         throw hata(400, "Beklenen hedef survey hash'i gönderilmedi; raporu yenileyin.", {});
+      }
       const item = kartGetir(req.params.itemId);
       const from = Number(item.awxServerId);
       const fromT = Number(item.awxTemplateId);
@@ -1082,20 +1164,23 @@ function kaydet(app, deps) {
         ctx.okuyucu.detay(to, toT),
         ctx.okuyucu.spec(to, toT),
         ctx.okuyucu.detay(from, fromT),
-        ctx.okuyucu.specTam(from, fromT),
+        ctx.okuyucu.specTam(from, fromT)
       ]);
       for (const [x, ad] of [
         [hD, 'Hedef template'],
         [hS, 'Hedef survey'],
         [kD, 'Kaynak template'],
-        [kSt, 'Kaynak survey'],
+        [kSt, 'Kaynak survey']
       ]) {
-        if (!x.ok) throw hata(503, `${ad} okunamadı: ${x.hata}`, {});
+        if (!x.ok) {
+          throw hata(503, `${ad} okunamadı: ${x.hata}`, {});
+        }
       }
       const kS = { ok: true, deger: kSt.deger.spec };
       const simdikiHash = T.surveyHash(hD.deger.survey_enabled, hS.deger);
-      if (beklenen !== simdikiHash)
+      if (beklenen !== simdikiHash) {
         throw hata(409, "Hedef survey'i siz bakarken değişti, raporu yenileyin.", {});
+      }
       const kaynakModu = T.surveyModu(kD.deger, kS.deger);
       const hedefModu = T.surveyModu(hD.deger, hS.deger);
       const karar = T.surveyKarari(
@@ -1103,10 +1188,14 @@ function kaydet(app, deps) {
         hedefModu,
         hD.deger,
         hS.deger,
-        T.surveyFarki(kS.deger, hS.deger),
+        T.surveyFarki(kS.deger, hS.deger)
       );
-      if (karar.olculemedi) throw hata(503, 'Survey türü ölçülemedi.', {});
-      if (!karar.eylem) throw hata(400, 'Survey farkı yok; yazılacak bir şey yok.', {});
+      if (karar.olculemedi) {
+        throw hata(503, 'Survey türü ölçülemedi.', {});
+      }
+      if (!karar.eylem) {
+        throw hata(400, 'Survey farkı yok; yazılacak bir şey yok.', {});
+      }
 
       const kaynakAd = String(kD.deger.name || '');
       const toAd = String(hD.deger.name || '');
@@ -1117,7 +1206,7 @@ function kaydet(app, deps) {
       await dbx.query(
         `UPDATE ansible_ss_migrations SET hedef_survey_onceki_json = COALESCE(hedef_survey_onceki_json, $1)
           WHERE id = $2 AND status = 'HAZIRLIK'`,
-        [JSON.stringify({ survey_enabled: hD.deger.survey_enabled, spec: hS.deger }), kayit.id],
+        [JSON.stringify({ survey_enabled: hD.deger.survey_enabled, spec: hS.deger }), kayit.id]
       );
 
       // AWX yazimi yarida kalsa da (spec POST gitti, PATCH dustu) denetim kaydi YAZILIR.
@@ -1129,7 +1218,7 @@ function kaydet(app, deps) {
           sonuc = await writeSurveySpecOnServer(to, toT, kS.deger, {
             enable: true,
             name: kSt.deger.name || kaynakAd,
-            description: kSt.deger.description || '',
+            description: kSt.deger.description || ''
           });
         } else {
           sonuc = await setSurveyEnabledOnServer(to, toT, false);
@@ -1148,11 +1237,15 @@ function kaydet(app, deps) {
           parolaKorunan: sonuc?.parolaKorunan || [],
           parolaElle: sonuc?.parolaElle || [],
           sonuc: (() => {
-            if (yazimHatasi) return 'hata';
-            if (sonuc?.ok) return 'ok';
+            if (yazimHatasi) {
+              return 'hata';
+            }
+            if (sonuc?.ok) {
+              return 'ok';
+            }
             return 'fark';
           })(),
-          ...(yazimHatasi ? { hata: mesajOf(yazimHatasi, toS.name), belirsiz: true } : {}),
+          ...(yazimHatasi ? { hata: mesajOf(yazimHatasi, toS.name), belirsiz: true } : {})
         });
       }
       if (yazimHatasi) {
@@ -1160,24 +1253,24 @@ function kaydet(app, deps) {
         try {
           await dbx.query(
             `UPDATE ansible_ss_migrations SET survey_yazildi = 0, hedef_survey_hash = NULL WHERE id = $1 AND status = 'HAZIRLIK'`,
-            [kayit.id],
+            [kayit.id]
           );
         } catch {
           /* kayit guncellenemedi: denetim kaydi zaten yazildi */
         }
         throw Object.assign(
           new Error(
-            `${mesajOf(yazimHatasi, toS.name)} Hedef survey yarım yazılmış olabilir; raporu yenileyip AWX'te kontrol edin.`,
+            `${mesajOf(yazimHatasi, toS.name)} Hedef survey yarım yazılmış olabilir; raporu yenileyip AWX'te kontrol edin.`
           ),
           {
             status: yazimHatasi.status && yazimHatasi.status < 600 ? yazimHatasi.status : 502,
-            ek: {},
-          },
+            ek: {}
+          }
         );
       }
       await dbx.query(
         `UPDATE ansible_ss_migrations SET survey_yazildi = $1, hedef_survey_hash = $2 WHERE id = $3 AND status = 'HAZIRLIK'`,
-        [sonuc.ok ? 1 : 0, sonuc.hash || null, kayit.id],
+        [sonuc.ok ? 1 : 0, sonuc.hash || null, kayit.id]
       );
       const parolaSoru = T.surveyNormalize(kS.deger).filter((f) => f.parola).length;
       res.json({
@@ -1188,7 +1281,7 @@ function kaydet(app, deps) {
         parolaSoru,
         parolaKorunan: sonuc.parolaKorunan || [],
         parolaElle: sonuc.parolaElle || [],
-        message: sonuc.ok ? undefined : 'Yazıldı ama geri okunan survey beklenenle aynı değil.',
+        message: sonuc.ok ? undefined : 'Yazıldı ama geri okunan survey beklenenle aynı değil.'
       });
     } catch (err) {
       yanitHata(res, err);
@@ -1208,8 +1301,9 @@ function kaydet(app, deps) {
       const to = toS.id;
       const toT = toTGerekli(req.body?.toT);
       const sadeceDogrula = req.body?.sadeceDogrula !== false;
-      if (!sadeceDogrula && req.body?.confirm !== true)
+      if (!sadeceDogrula && req.body?.confirm !== true) {
         throw hata(400, 'confirm:true gönderilmeden gerçek tetikleme yapılmaz.', {});
+      }
       const extraVars =
         req.body?.extraVars &&
         typeof req.body.extraVars === 'object' &&
@@ -1229,26 +1323,31 @@ function kaydet(app, deps) {
       if (hedefVar && farkli && req.body?.hedefAyarUzerineYaz !== true) {
         throw hata(409, 'Hedefte mevcut ayar var, üzerine yazılacak (geçmişe arşivlenir).', {
           onayGerekli: true,
-          degisiklikler: T.alanFarki(hedefData, kaynakData),
+          degisiklikler: T.alanFarki(hedefData, kaynakData)
         });
       }
       const ctx = await tekBaglam(to);
       const [kD, hD, hS] = await Promise.all([
         ctx.okuyucu.detay(from, fromT),
         ctx.okuyucu.detay(to, toT),
-        ctx.okuyucu.spec(to, toT),
+        ctx.okuyucu.spec(to, toT)
       ]);
-      if (!hD.ok) throw hata(503, `Hedef template okunamadı: ${hD.hata}`, {});
-      if (!hS.ok) throw hata(503, `Hedef survey okunamadı: ${hS.hata}`, {});
+      if (!hD.ok) {
+        throw hata(503, `Hedef template okunamadı: ${hD.hata}`, {});
+      }
+      if (!hS.ok) {
+        throw hata(503, `Hedef survey okunamadı: ${hS.hata}`, {});
+      }
       const kaynakAd = kD.ok ? String(kD.deger.name || '') : '';
       const toAd = String(hD.deger.name || '');
       const eslesme = kaynakAd.trim() && kaynakAd.trim() === toAd.trim() ? 'ad' : 'elle';
       const kayit = await hazirlikGetir(item, to, toT, toAd, kaynakAd, eslesme, kim(req));
-      if (farkli)
+      if (farkli) {
         await writeCustom(to, toT, kaynakData, {
           by: kim(req),
-          reason: `migrate:stage:${from}_${fromT}`,
+          reason: `migrate:stage:${from}_${fromT}`
         });
+      }
 
       const server = getServerById(to);
       if (sadeceDogrula) {
@@ -1257,27 +1356,27 @@ function kaydet(app, deps) {
           const plan = await resolveSsLaunchPlan(server, toT, {
             submittedExtraVars: extraVars,
             templateName: item.title,
-            req,
+            req
           });
           yanit = {
             ok: true,
             valid: true,
             resolvedExtraVars: plan.extraVars,
-            resolvedLaunchOptions: plan.resolvedLaunchOptions,
+            resolvedLaunchOptions: plan.resolvedLaunchOptions
           };
         } catch (err) {
           yanit = {
             ok: true,
             valid: false,
             message: err.field ? err.message : mesajOf(err, toS.name),
-            field: err.field,
+            field: err.field
           };
         }
         denetle(req, 'ss_migration_test', {
           itemId: item.id,
           to: { server: to, template: toT },
           sadeceDogrula: true,
-          valid: !!yanit.valid,
+          valid: !!yanit.valid
         });
         return res.json({ ...yanit, kayitId: kayit.id, sahnelendi: farkli });
       }
@@ -1291,24 +1390,25 @@ function kaydet(app, deps) {
         smartPlan = await resolveSsLaunchPlan(server, toT, {
           submittedExtraVars: extraVars,
           templateName: item.title,
-          req,
+          req
         });
       } catch {
         smartPlan = null;
       }
       if (smartPlan && smartGerekliMi(smartPlan.overrides?.smartApproval, smartPlan.gateVars)) {
-        if (!(await adminSmartAtliyor(req)))
+        if (!(await adminSmartAtliyor(req))) {
           throw hata(
             409,
             "Bu servis Smart onayı istiyor. Deneme gerçek bir Smart talebi açardı ve onaydan sonraki iş deneme sayılmazdı. Admin 'Smart onayını atla' tercihini açıp tekrar deneyin ya da gerekçe yazarak denemesiz taşıyın.",
-            { smartGerekli: true },
+            { smartGerekli: true }
           );
+        }
       }
 
       const { status, body } = await ssTestKosusuBaslat(req, server, toT, {
         extraVars,
         templateName: item.title,
-        scenarioName: `tasima-deneme:${item.id}`,
+        scenarioName: `tasima-deneme:${item.id}`
       });
       if (body?.jobId) {
         await dbx.query(
@@ -1319,8 +1419,8 @@ function kaydet(app, deps) {
             Number(body.jobId),
             T.veriHash(kaynakData),
             T.surveyHash(hD.deger.survey_enabled, hS.deger),
-            kayit.id,
-          ],
+            kayit.id
+          ]
         );
       }
       denetle(req, 'ss_migration_test', {
@@ -1328,7 +1428,7 @@ function kaydet(app, deps) {
         to: { server: to, template: toT },
         sadeceDogrula: false,
         jobId: body?.jobId ? Number(body.jobId) : null,
-        smartTicketId: body?.ticketId ? body.ticketId : null,
+        smartTicketId: body?.ticketId ? body.ticketId : null
       });
       res.status(status).json({ ...body, kayitId: kayit.id });
     } catch (err) {
@@ -1351,50 +1451,60 @@ function kaydet(app, deps) {
       const gerekceHam = req.body?.denemesizGerekce;
       const gerekce =
         gerekceHam === undefined || gerekceHam === null ? '' : String(gerekceHam).trim();
-      if (gerekceHam !== undefined && gerekceHam !== null && gerekce.length < GEREKCE_EN_AZ)
+      if (gerekceHam !== undefined && gerekceHam !== null && gerekce.length < GEREKCE_EN_AZ) {
         throw hata(
           400,
           `Deneme koşusu olmadan taşımak için en az ${GEREKCE_EN_AZ} karakter gerekçe yazın.`,
-          {},
+          {}
         );
-      if (gerekce.length > 500) throw hata(400, 'Gerekçe en fazla 500 karakter olabilir.', {});
+      }
+      if (gerekce.length > 500) {
+        throw hata(400, 'Gerekçe en fazla 500 karakter olabilir.', {});
+      }
 
       const acik = await acikKayit(item.id);
-      if (acik?.status === 'TASINDI') throw hata(409, 'Servis zaten taşınmış.', {});
+      if (acik?.status === 'TASINDI') {
+        throw hata(409, 'Servis zaten taşınmış.', {});
+      }
       await reloadSsCustomCache();
       const ctx = await tekBaglam(to);
       ctx.kayitlar = new Map(acik ? [[String(item.id), acik]] : []);
       const hedef = await tekHedef(ctx, item, toT);
       const { satir, ic } = await analiz(ctx, item, hedef);
-      if (!req.body?.planHash || req.body.planHash !== satir.planHash)
+      if (!req.body?.planHash || req.body.planHash !== satir.planHash) {
         throw hata(409, 'Durum siz bakarken değişti, raporu yenileyin.', {});
-      if (satir.durum !== 'HAZIR')
+      }
+      if (satir.durum !== 'HAZIR') {
         throw hata(409, `Servis taşımaya hazır değil (${satir.durum}).`, {
           durum: satir.durum,
           nedenler: satir.nedenler,
           engeller: satir.engeller,
-          okunamayan: satir.okunamayan,
+          okunamayan: satir.okunamayan
         });
+      }
       const denemeGecerli = !!satir.deneme?.gecerli;
-      if (!denemeGecerli && !gerekce)
+      if (!denemeGecerli && !gerekce) {
         throw hata(
           409,
           'Geçerli bir deneme koşusu yok. Önce hedefte deneme koşturun ya da gerekçe yazarak denemesiz taşıyın.',
           {
-            deneme: satir.deneme,
-          },
+            deneme: satir.deneme
+          }
         );
+      }
 
       const kaynakData = ic.kaynakData || {};
       // Kaynak ayar satiri onbellekten DEGIL, DB'deki ham metniyle kopyalanir; analizdeki
       // (onbellek) veriyle ayni degilse 409. Transaction ayni metni kilitleyip yeniden karsilastirir.
       const { rows: hamSatir } = await dbx.query(
         `SELECT data FROM ansible_ss_customizations WHERE awx_server_id = $1 AND template_id = $2`,
-        [from, fromT],
+        [from, fromT]
       );
       const kaynakVar = !!hamSatir?.[0];
       const kaynakHam = (() => {
-        if (kaynakVar) return String(hamSatir[0].data == null ? '' : hamSatir[0].data);
+        if (kaynakVar) {
+          return String(hamSatir[0].data == null ? '' : hamSatir[0].data);
+        }
         return null;
       })();
       let kaynakDb = {};
@@ -1405,8 +1515,9 @@ function kaydet(app, deps) {
           throw hata(409, 'Kaynak ayar satırı okunamadı (bozuk JSON); taşınmadı.', {});
         }
       }
-      if (T.veriHash(kaynakDb) !== T.veriHash(kaynakData))
+      if (T.veriHash(kaynakDb) !== T.veriHash(kaynakData)) {
         throw hata(409, 'Kaynak ayarları siz bakarken değişti; raporu yenileyin.', {});
+      }
       const temizKart = kartOzeti(item);
       const onceki = { item: temizKart, hedefCustom: ic.hedefDataVarMi ? ic.hedefData : null };
       const uygulanan = {
@@ -1415,7 +1526,7 @@ function kaydet(app, deps) {
         kaynakCustomHash: T.veriHash(kaynakData),
         // Hedef ayar HER ZAMAN kaynagin kopyasi (kaynakta yoksa hedef satir silinir).
         hedefCustomHash: T.veriHash(kaynakData),
-        denemeJobId: satir.deneme?.jobId ?? null,
+        denemeJobId: satir.deneme?.jobId ?? null
       };
       const by = kim(req);
       let kayitId = null;
@@ -1437,14 +1548,16 @@ function kaydet(app, deps) {
             denemeGecerli ? null : gerekce,
             satir.kaynakTemplate.name || null,
             satir.hedefTemplate?.name || null,
-            hedef.eslesme === 'ad' ? 'ad' : 'elle',
+            hedef.eslesme === 'ad' ? 'ad' : 'elle'
           ],
-          { tekrar: false },
+          { tekrar: false }
         );
         kayitId = r?.rows?.[0] ? Number(r.rows[0].id) : null;
       } catch (err) {
         const m = T.tasimaHatasi(err);
-        if (m) throw hata(m.status, m.message, {});
+        if (m) {
+          throw hata(m.status, m.message, {});
+        }
         throw err;
       }
 
@@ -1458,14 +1571,15 @@ function kaydet(app, deps) {
       } catch (err) {
         ssItemsKirliIsaretle();
         sonrasi.push(
-          `Kart önbelleği tazelenemedi (${err.message}); servis listesi yazımı tazelenene kadar kilitlendi. Portal'ı yeniden başlatın.`,
+          `Kart önbelleği tazelenemedi (${err.message}); servis listesi yazımı tazelenene kadar kilitlendi. Portal'ı yeniden başlatın.`
         );
       }
       // Yaris: commit ile onbellek tazelenmesi arasinda kaynaga yeni bilet acilmis olabilir.
       let yarisUyarisi = null;
       const yaris = await T.engelleriSay(dbx, from, fromT);
-      if (yaris.engeller.length)
+      if (yaris.engeller.length) {
         yarisUyarisi = `Taşındı, ancak taşıma anında kaynakta ${yaris.engeller.map((e) => String(e.adet) + ' × ' + e.baslik).join(', ')} açıldı; bunlar kaynakta sonuçlanır.`;
+      }
       denetle(req, 'ss_migration_apply', {
         itemId: item.id,
         title: item.title,
@@ -1475,7 +1589,7 @@ function kaydet(app, deps) {
         denemeJobId: uygulanan.denemeJobId,
         denemesiz: !denemeGecerli,
         surveyYazildi: !!acik?.surveyYazildi,
-        yarisUyarisi: !!yarisUyarisi,
+        yarisUyarisi: !!yarisUyarisi
       });
       res.json({ ok: true, kayitId, yarisUyarisi, uyarilar: sonrasi });
     } catch (err) {
@@ -1489,31 +1603,35 @@ function kaydet(app, deps) {
   async function geriAlOnizleme(itemId) {
     const item = kartGetir(itemId);
     const kayit = await acikKayit(item.id);
-    if (kayit?.status !== 'TASINDI') throw hata(409, 'Bu servis için açık bir taşıma yok.', {});
+    if (kayit?.status !== 'TASINDI') {
+      throw hata(409, 'Bu servis için açık bir taşıma yok.', {});
+    }
     const bagUygun =
       Number(item.awxServerId) === kayit.toServer &&
       Number(item.awxTemplateId) === kayit.toTemplate;
     const uyg = kayit.uygulanan || {};
     const bilgiDegisiklikleri = T.alanFarki(
       Object.fromEntries(KART_ALANLARI.map((k) => [k, uyg.item?.[k]])),
-      Object.fromEntries(KART_ALANLARI.map((k) => [k, item[k]])),
+      Object.fromEntries(KART_ALANLARI.map((k) => [k, item[k]]))
     );
     await reloadSsCustomCache();
     const hedefSimdi = readCustom(kayit.toServer, kayit.toTemplate) || {};
     const kaynakSimdi = readCustom(kayit.fromServer, kayit.fromTemplate) || {};
     const onayGerekenDegisiklikler = [];
-    if (!uyg.hedefCustomHash || T.veriHash(hedefSimdi) !== uyg.hedefCustomHash)
+    if (!uyg.hedefCustomHash || T.veriHash(hedefSimdi) !== uyg.hedefCustomHash) {
       onayGerekenDegisiklikler.push({
         tur: 'hedef_ayar',
         baslik: 'Hedef ayarlar taşımadan sonra değişti',
-        farklar: T.alanFarki(uyg.kaynakCustom || {}, hedefSimdi),
+        farklar: T.alanFarki(uyg.kaynakCustom || {}, hedefSimdi)
       });
-    if (!uyg.kaynakCustomHash || T.veriHash(kaynakSimdi) !== uyg.kaynakCustomHash)
+    }
+    if (!uyg.kaynakCustomHash || T.veriHash(kaynakSimdi) !== uyg.kaynakCustomHash) {
       onayGerekenDegisiklikler.push({
         tur: 'kaynak_ayar',
         baslik: 'Kaynak ayarlar taşımadan sonra değişti',
-        farklar: T.alanFarki(uyg.kaynakCustom || {}, kaynakSimdi),
+        farklar: T.alanFarki(uyg.kaynakCustom || {}, kaynakSimdi)
       });
+    }
     const say = await T.engelleriSay(dbx, kayit.toServer, kayit.toTemplate);
     // Kaynak sunucu Portal'da yoksa / kapaliysa ya da template orada okunamiyorsa geri alma karti
     // olu bir baga cevirir (maestro2 emekli olduktan sonra servis sessizce kullanilamaz olur).
@@ -1523,34 +1641,37 @@ function kaydet(app, deps) {
         anahtar: 'kaynak_sunucu_yok',
         baslik: `Kaynak sunucu #${kayit.fromServer} Portal'da yok ya da devre dışı`,
         adet: 1,
-        ipucu: 'Kart çalışmayan bir sunucuya bağlanırdı; geri alma yapılamaz.',
+        ipucu: 'Kart çalışmayan bir sunucuya bağlanırdı; geri alma yapılamaz.'
       });
     } else {
       const kD = await guvenliOku(
         () => getTemplateDetailOnServer(kayit.fromServer, kayit.fromTemplate),
         undefined,
-        kaynakS.name,
+        kaynakS.name
       );
-      if (!kD.ok)
+      if (!kD.ok) {
         say.okunamayan.push({
           anahtar: 'kaynak_template',
           baslik: `Kaynak template #${kayit.fromTemplate} okunamadı`,
-          hata: kD.hata,
+          hata: kD.hata
         });
+      }
     }
     const uyarilar = [];
     try {
       const { rows } = await dbx.query(T.SUREN_IS_SQL, [kayit.toServer, kayit.toTemplate]);
       const n = Number(rows?.[0]?.n) || 0;
-      if (n > 0)
+      if (n > 0) {
         uyarilar.push(`Hedefte süren ${n} iş var: hedefte bitecek, çıktısı hedeften okunur.`);
+      }
     } catch (err) {
       uyarilar.push(`Hedefte süren işler okunamadı: ${String(err.message || err)}`);
     }
-    if (kayit.surveyYazildi)
+    if (kayit.surveyYazildi) {
       uyarilar.push(
-        "Hedef survey'i yazılmıştı; geri alma onu değiştirmez (önceki hâli taşıma kaydında saklı).",
+        "Hedef survey'i yazılmıştı; geri alma onu değiştirmez (önceki hâli taşıma kaydında saklı)."
       );
+    }
     return {
       item,
       kayit,
@@ -1559,7 +1680,7 @@ function kaydet(app, deps) {
       onayGerekenDegisiklikler,
       engeller: say.engeller,
       okunamayan: say.okunamayan,
-      uyarilar,
+      uyarilar
     };
   }
 
@@ -1573,7 +1694,7 @@ function kaydet(app, deps) {
       onayGerekenDegisiklikler: o.onayGerekenDegisiklikler,
       engeller: o.engeller,
       okunamayan: o.okunamayan,
-      uyarilar: o.uyarilar,
+      uyarilar: o.uyarilar
     };
   }
 
@@ -1588,19 +1709,21 @@ function kaydet(app, deps) {
   app.post(`${BASE}/:itemId/geri-al`, requireAuth, requireAdmin, async (req, res) => {
     try {
       const o = await geriAlOnizleme(req.params.itemId);
-      if (Number(req.body?.migrationId) !== o.kayit.id)
+      if (Number(req.body?.migrationId) !== o.kayit.id) {
         throw hata(409, 'Taşıma kaydı siz bakarken değişti; raporu yenileyin.', {});
+      }
       if (!o.bagUygun) {
         // Kart elle / bayat liste yazimiyla baska bir baga donmus: kart DEGISTIRILMEZ, yalniz
         // tutarsiz TASINDI kaydi KAPANDI yapilir (servis yeniden hazirlanip tasinabilsin).
-        if (req.body?.kaydiKapat !== true)
+        if (req.body?.kaydiKapat !== true) {
           throw hata(
             409,
             "Kart taşıma sonrası başka bir template'e bağlanmış; otomatik geri alma güvenli değil. Kartı değiştirmeden yalnız kaydı kapatabilirsiniz.",
             {
-              bagUygun: false,
-            },
+              bagUygun: false
+            }
           );
+        }
         const r = await dbx.query(
           `UPDATE ansible_ss_migrations
               SET status = 'KAPANDI', geri_alan = $1, geri_alindi_at = SYSUTCDATETIME(), geri_alma_notu = $2
@@ -1609,38 +1732,41 @@ function kaydet(app, deps) {
             kim(req),
             JSON.stringify({
               kaydiKapat: true,
-              kart: { server: Number(o.item.awxServerId), template: Number(o.item.awxTemplateId) },
+              kart: { server: Number(o.item.awxServerId), template: Number(o.item.awxTemplateId) }
             }),
             o.kayit.id,
-            String(o.item.id),
-          ],
+            String(o.item.id)
+          ]
         );
-        if (r?.rowCount !== 1)
+        if (r?.rowCount !== 1) {
           throw hata(409, 'Taşıma kaydı siz bakarken değişti; raporu yenileyin.', {});
+        }
         denetle(req, 'ss_migration_record_close', {
           itemId: o.item.id,
           migrationId: o.kayit.id,
           kart: { server: Number(o.item.awxServerId), template: Number(o.item.awxTemplateId) },
-          kayitHedef: { server: o.kayit.toServer, template: o.kayit.toTemplate },
+          kayitHedef: { server: o.kayit.toServer, template: o.kayit.toTemplate }
         });
         return res.json({ ok: true, kaydiKapatti: true, uyarilar: [] });
       }
-      if (o.engeller.length || o.okunamayan.length)
+      if (o.engeller.length || o.okunamayan.length) {
         throw hata(409, 'Geri almadan önce çözülmesi gerekenler var (ya da kontrol edilemedi).', {
           engeller: o.engeller,
-          okunamayan: o.okunamayan,
+          okunamayan: o.okunamayan
         });
-      if (o.onayGerekenDegisiklikler.length && req.body?.degisiklikleriOnayla !== true)
+      }
+      if (o.onayGerekenDegisiklikler.length && req.body?.degisiklikleriOnayla !== true) {
         throw hata(409, 'Taşımadan sonra ayarlar değişti; değişiklikleri görüp onaylayın.', {
           onayGerekli: true,
-          degisiklikler: o.onayGerekenDegisiklikler,
+          degisiklikler: o.onayGerekenDegisiklikler
         });
+      }
       const not = JSON.stringify({
         bilgi: o.bilgiDegisiklikleri.map((d) => d.alan),
         onaylanan: o.onayGerekenDegisiklikler.map((d) => ({
           tur: d.tur,
-          alanlar: d.farklar.map((f) => f.alan),
-        })),
+          alanlar: d.farklar.map((f) => f.alan)
+        }))
       });
       try {
         await dbx.query(
@@ -1653,13 +1779,15 @@ function kaydet(app, deps) {
             String(o.item.id),
             o.kayit.id,
             kim(req),
-            not,
+            not
           ],
-          { tekrar: false },
+          { tekrar: false }
         );
       } catch (err) {
         const m = T.tasimaHatasi(err);
-        if (m) throw hata(m.status, m.message, {});
+        if (m) {
+          throw hata(m.status, m.message, {});
+        }
         throw err;
       }
       invalidate();
@@ -1669,7 +1797,7 @@ function kaydet(app, deps) {
       } catch (err) {
         ssItemsKirliIsaretle();
         uyarilar.push(
-          `Kart önbelleği tazelenemedi (${err.message}); servis listesi yazımı tazelenene kadar kilitlendi. Portal'ı yeniden başlatın.`,
+          `Kart önbelleği tazelenemedi (${err.message}); servis listesi yazımı tazelenene kadar kilitlendi. Portal'ı yeniden başlatın.`
         );
       }
       denetle(req, 'ss_migration_rollback', {
@@ -1677,7 +1805,7 @@ function kaydet(app, deps) {
         migrationId: o.kayit.id,
         from: { server: o.kayit.fromServer, template: o.kayit.fromTemplate },
         to: { server: o.kayit.toServer, template: o.kayit.toTemplate },
-        onayliDegisiklikSayisi: o.onayGerekenDegisiklikler.length,
+        onayliDegisiklikSayisi: o.onayGerekenDegisiklikler.length
       });
       res.json({ ok: true, uyarilar });
     } catch (err) {
@@ -1693,7 +1821,7 @@ function kaydet(app, deps) {
       const item = kartGetir(req.params.itemId);
       const r = await dbx.query(
         `UPDATE ansible_ss_migrations SET status = 'IPTAL' WHERE item_id = $1 AND status = 'HAZIRLIK'`,
-        [String(item.id)],
+        [String(item.id)]
       );
       denetle(req, 'ss_migration_prep_cancel', { itemId: item.id, adet: r?.rowCount });
       res.json({ ok: true, adet: r?.rowCount || 0 });

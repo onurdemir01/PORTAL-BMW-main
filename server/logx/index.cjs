@@ -61,8 +61,9 @@ function initLogX(app) {
 
   // ── Admin: Inventory CRUD ─────────────────────────────────────────────────────
   router.get('/admin/inventory', async (req, res) => {
-    if (getUser(req).role !== 'Admin')
+    if (getUser(req).role !== 'Admin') {
       return res.status(403).json({ ok: false, error: 'Admin only' });
+    }
     try {
       const hosts = await inventory.getAllHosts();
       res.json({ ok: true, hosts });
@@ -72,11 +73,13 @@ function initLogX(app) {
   });
 
   router.post('/admin/inventory', async (req, res) => {
-    if (getUser(req).role !== 'Admin')
+    if (getUser(req).role !== 'Admin') {
       return res.status(403).json({ ok: false, error: 'Admin only' });
+    }
     const { hostname, ip } = req.body || {};
-    if (!hostname || !ip)
+    if (!hostname || !ip) {
       return res.status(400).json({ ok: false, error: 'hostname and ip required' });
+    }
     try {
       const host = await inventory.createHost(req.body);
       res.status(201).json({ ok: true, host });
@@ -86,13 +89,18 @@ function initLogX(app) {
   });
 
   router.put('/admin/inventory/:id', async (req, res) => {
-    if (getUser(req).role !== 'Admin')
+    if (getUser(req).role !== 'Admin') {
       return res.status(403).json({ ok: false, error: 'Admin only' });
+    }
     const id = Number.parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ ok: false, error: 'Invalid id' });
+    if (!id) {
+      return res.status(400).json({ ok: false, error: 'Invalid id' });
+    }
     try {
       const host = await inventory.updateHost(id, req.body);
-      if (!host) return res.status(404).json({ ok: false, error: 'Not found' });
+      if (!host) {
+        return res.status(404).json({ ok: false, error: 'Not found' });
+      }
       res.json({ ok: true, host });
     } catch (err) {
       res.status(500).json({ ok: false, error: err.message });
@@ -100,10 +108,13 @@ function initLogX(app) {
   });
 
   router.delete('/admin/inventory/:id', async (req, res) => {
-    if (getUser(req).role !== 'Admin')
+    if (getUser(req).role !== 'Admin') {
       return res.status(403).json({ ok: false, error: 'Admin only' });
+    }
     const id = Number.parseInt(req.params.id, 10);
-    if (!id) return res.status(400).json({ ok: false, error: 'Invalid id' });
+    if (!id) {
+      return res.status(400).json({ ok: false, error: 'Invalid id' });
+    }
     try {
       const deleted = await inventory.deleteHost(id);
       res.json({ ok: deleted });
@@ -114,8 +125,9 @@ function initLogX(app) {
 
   // ── Admin: Audit log (logx_audit_logs — hem eski hem LogX v2 aksiyonlarini icerir) ──
   router.get('/admin/audit', async (req, res) => {
-    if (getUser(req).role !== 'Admin')
+    if (getUser(req).role !== 'Admin') {
       return res.status(403).json({ ok: false, error: 'Admin only' });
+    }
     const { username, targetHost, action, limit = '50', offset = '0' } = req.query;
     const parsedLimit = Math.min(500, Math.max(1, Number.parseInt(limit, 10) || 50));
     const parsedOffset = Math.max(0, Number.parseInt(offset, 10) || 0);
@@ -125,13 +137,13 @@ function initLogX(app) {
         offset: parsedOffset,
         username,
         targetHost,
-        action,
+        action
       });
       res.json({
         ok: true,
         logs,
         page: Math.floor(parsedOffset / parsedLimit) + 1,
-        limit: parsedLimit,
+        limit: parsedLimit
       });
     } catch (err) {
       res.status(503).json({ ok: false, error: err.message });
@@ -139,8 +151,9 @@ function initLogX(app) {
   });
 
   router.get('/admin/audit/verify', async (req, res) => {
-    if (getUser(req).role !== 'Admin')
+    if (getUser(req).role !== 'Admin') {
       return res.status(403).json({ ok: false, error: 'Admin only' });
+    }
     try {
       const result = await audit.verifyChain();
       res.json({ ok: true, ...result });
@@ -155,8 +168,12 @@ function initLogX(app) {
   // playbook-registry.cjs). Log-fetching'le ilgisi yok, dokunulmadi.
   router.post('/playbook-run', requireAuth, async (req, res) => {
     const { key, hostname } = req.body || {};
-    if (!key) return res.status(400).json({ ok: false, error: 'key gerekli.' });
-    if (!hostname) return res.status(400).json({ ok: false, error: 'hostname gerekli.' });
+    if (!key) {
+      return res.status(400).json({ ok: false, error: 'key gerekli.' });
+    }
+    if (!hostname) {
+      return res.status(400).json({ ok: false, error: 'hostname gerekli.' });
+    }
 
     let runnerMod, playbookRegistry;
     try {
@@ -179,7 +196,7 @@ function initLogX(app) {
     if (!templateId) {
       return res.status(503).json({
         ok: false,
-        error: `${row.displayName} için template ID tanımlı değil (Admin > Playbook Kayıtları veya ${row.envVarName}).`,
+        error: `${row.displayName} için template ID tanımlı değil (Admin > Playbook Kayıtları veya ${row.envVarName}).`
       });
     }
 
@@ -187,7 +204,7 @@ function initLogX(app) {
       const launch = await runnerMod.launchJob(
         Number(templateId),
         { target_hosts: hostname },
-        hostname,
+        hostname
       );
 
       let attempts = 0;
@@ -195,7 +212,9 @@ function initLogX(app) {
       while (attempts < 30) {
         await new Promise((r) => setTimeout(r, 2000));
         jobStatus = await runnerMod.getJobStatus(launch.jobId);
-        if (['successful', 'failed', 'error', 'canceled'].includes(jobStatus.status)) break;
+        if (['successful', 'failed', 'error', 'canceled'].includes(jobStatus.status)) {
+          break;
+        }
         attempts++;
       }
 
@@ -203,7 +222,7 @@ function initLogX(app) {
         return res.status(502).json({
           ok: false,
           error: `AWX job ${jobStatus?.status || 'timeout'}`,
-          jobId: launch.jobId,
+          jobId: launch.jobId
         });
       }
 
@@ -212,7 +231,7 @@ function initLogX(app) {
         ok: true,
         output: output.output,
         jobId: launch.jobId,
-        displayName: row.displayName,
+        displayName: row.displayName
       });
     } catch (err) {
       res.status(502).json({ ok: false, error: err.message });

@@ -11,7 +11,7 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 async function hatasi(
-  res: Response,
+  res: Response
 ): Promise<Error & { status?: number; code?: string; gatewayUnavailable?: boolean }> {
   try {
     await durumJson(res);
@@ -28,8 +28,8 @@ describe('durumJson', () => {
         ok: false,
         message: 'Bu iş size ait değil.',
         code: 'scalex_forbidden',
-        upstreamStatus: 403,
-      }),
+        upstreamStatus: 403
+      })
     );
     expect(e.status).toBe(403);
     expect(e.code).toBe('scalex_forbidden');
@@ -40,9 +40,9 @@ describe('durumJson', () => {
     expect(
       (
         await hatasi(
-          json(409, { ok: false, message: 'yok', code: 'scalex_not_found', upstreamStatus: 404 }),
+          json(409, { ok: false, message: 'yok', code: 'scalex_not_found', upstreamStatus: 404 })
         )
-      ).status,
+      ).status
     ).toBe(404);
     expect((await hatasi(json(401, { ok: false, message: 'Oturum yok' }))).status).toBe(401);
     expect((await hatasi(json(400, { ok: false, message: 'geçersiz' }))).status).toBe(400);
@@ -51,11 +51,11 @@ describe('durumJson', () => {
   it('başarılı yanıt ve 2xx içindeki ok:false aynen döner', async () => {
     expect(await durumJson(json(200, { ok: true, finished: false }))).toEqual({
       ok: true,
-      finished: false,
+      finished: false
     });
     expect(await durumJson(json(200, { ok: false, finished: true }))).toEqual({
       ok: false,
-      finished: true,
+      finished: true
     });
   });
 
@@ -63,7 +63,7 @@ describe('durumJson', () => {
     const b = await durumJson(json(503, { ok: false, message: 'İş sahipliği doğrulanamadı' }));
     expect(b._httpStatus).toBe(503);
     const e = await hatasi(
-      new Response('<!doctype html>', { status: 503, headers: { 'content-type': 'text/html' } }),
+      new Response('<!doctype html>', { status: 503, headers: { 'content-type': 'text/html' } })
     );
     expect(e.gatewayUnavailable).toBe(true);
   });
@@ -80,18 +80,18 @@ describe('yoklama çağrıları reddi fırlatır (sonsuz döngü yok)', () => {
           ok: false,
           message: 'Bu iş size ait değil.',
           code: 'scalex_forbidden',
-          upstreamStatus: 403,
-        }),
-      ),
+          upstreamStatus: 403
+        })
+      )
     );
     for (const cagri of [
       () => scalexApi.discoverStatus(1, 2),
       () => scalexApi.discoverNamespacesStatus(1, 2, 'test', 't1'),
-      () => scalexApi.runStatus(1, 2),
+      () => scalexApi.runStatus(1, 2)
     ]) {
       await expect(cagri()).rejects.toMatchObject({
         status: 403,
-        message: 'Bu iş size ait değil.',
+        message: 'Bu iş size ait değil.'
       });
     }
   });

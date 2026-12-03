@@ -101,7 +101,7 @@ const LISTE_DURUMLARI = new Set([
   'DONE',
   'FAILED',
   'CANCELED',
-  'OKUNAMADI',
+  'OKUNAMADI'
 ]);
 
 /** Admin olmayana (sekmesi acik) salt okunur uclar. /durum ve yazan her uc Admin'de kalir. */
@@ -116,13 +116,13 @@ const ADMIN_DISI_OKUMA = Object.freeze([
   /^\/rapor\/?$/,
   /^\/araclar\/?$/,
   /^\/kuyruklar\/?$/,
-  /^\/kuyruklar\/\d+\/?$/,
+  /^\/kuyruklar\/\d+\/?$/
 ]);
 
 /** Admin olmayanin gecebildigi YAZAN uclar (kosu silme): sahiplik isleyicide (kosuyu baslatan kisi), yoksa 403. */
 const SAHIP_SILME = Object.freeze([
   { method: 'DELETE', yol: /^\/kosular\/\d+\/?$/ },
-  { method: 'POST', yol: /^\/kosular\/sil\/?$/ },
+  { method: 'POST', yol: /^\/kosular\/sil\/?$/ }
 ]);
 
 const db = () => require('../db/index.cjs');
@@ -147,12 +147,18 @@ const sayi = (v) => {
   return n !== null && n > 0 && n <= KAYIT_NO_MAX ? n : null;
 };
 const iso = (v) => {
-  if (v == null || v === '') return null;
-  if (v instanceof Date) return v.toISOString();
+  if (v == null || v === '') {
+    return null;
+  }
+  if (v instanceof Date) {
+    return v.toISOString();
+  }
   return String(v);
 };
 function jsonOku(s) {
-  if (s == null || s === '') return null;
+  if (s == null || s === '') {
+    return null;
+  }
   try {
     return typeof s === 'string' ? JSON.parse(s) : s;
   } catch {
@@ -161,12 +167,15 @@ function jsonOku(s) {
 }
 /** Anahtar sirasindan bagimsiz karsilastirma icin kararli JSON. */
 function kararliJson(v) {
-  if (Array.isArray(v)) return `[${v.map(kararliJson).join(',')}]`;
-  if (v && typeof v === 'object')
+  if (Array.isArray(v)) {
+    return `[${v.map(kararliJson).join(',')}]`;
+  }
+  if (v && typeof v === 'object') {
     return `{${Object.keys(v)
       .sort(varsayilanSira)
       .map((k) => JSON.stringify(k) + ':' + kararliJson(v[k]))
       .join(',')}}`;
+  }
   return JSON.stringify(v ?? null);
 }
 const kullanici = (req) => req.session?.user || {};
@@ -186,10 +195,13 @@ const DENETLENEN_RET = new Set([409, 424]);
 /** Tek hata yaniti. Beklenmeyen hata da 424: 500 govdesi kurumsal gecitte HTML'e doner. */
 function hataYaniti(req, res, e, eylem, hedef) {
   let status = Number.isInteger(e?.status) ? e.status : 424;
-  if (status >= 500) status = 424;
+  if (status >= 500) {
+    status = 424;
+  }
   const code = e?.code || (status === 424 ? 'beklenmeyen' : 'gecersiz_istek');
-  if (!(e && Number.isInteger(e.status)))
+  if (!(e && Number.isInteger(e.status))) {
     console.warn('[NginxYukTesti] beklenmeyen hata:', maskele(e?.message));
+  }
   const body = { ok: false, code, message: maskele(e?.message || 'Beklenmeyen hata.') };
   for (const k of [
     'uyarilar',
@@ -210,9 +222,12 @@ function hataYaniti(req, res, e, eylem, hedef) {
     'onKontrol',
     'bitmemis',
     'silinemeyenler',
-    'yetkisiz',
-  ])
-    if (e?.[k] !== undefined) body[k] = e[k];
+    'yetkisiz'
+  ]) {
+    if (e?.[k] !== undefined) {
+      body[k] = e[k];
+    }
+  }
   // Reddedilen baslatma denemesi de denetime yazilir (uretim hedefi, izinsiz yuk makinesi ...).
   if (eylem && DENETLENEN_RET.has(status)) {
     try {
@@ -224,14 +239,16 @@ function hataYaniti(req, res, e, eylem, hedef) {
         detail: baslat.denetimAyrintisi({
           code,
           message: body.message,
-          ...(hedef?.kosuId ? { kosuId: hedef.kosuId } : {}),
-        }),
+          ...(hedef?.kosuId ? { kosuId: hedef.kosuId } : {})
+        })
       });
     } catch {
       /* best-effort */
     }
   }
-  if (!res.headersSent) res.status(status).json(body);
+  if (!res.headersSent) {
+    res.status(status).json(body);
+  }
 }
 
 async function dbOku(fn) {
@@ -255,7 +272,7 @@ async function birKezTekrarla(ad, fn) {
     } catch (e2) {
       console.warn(
         `[NginxYukTesti] ${ad} yazilamadi (2 deneme):`,
-        maskele(e2?.message || e1?.message),
+        maskele(e2?.message || e1?.message)
       );
       return false;
     }
@@ -269,7 +286,7 @@ function kilitleriBirak(anahtarlar, lockId) {
   return kilit
     .releaseLocks(db(), anahtarlar, lockId)
     .catch((e) =>
-      console.warn('[NginxYukTesti] kilit birakilamadi (TTL ile dusecek):', maskele(e?.message)),
+      console.warn('[NginxYukTesti] kilit birakilamadi (TTL ile dusecek):', maskele(e?.message))
     );
 }
 
@@ -286,13 +303,15 @@ function senaryoApi(r) {
     sha256: r.sha256 == null ? null : String(r.sha256).trim(),
     kaynak: r.kaynak,
     createdBy: r.created_by ?? null,
-    createdAt: iso(r.created_at),
+    createdAt: iso(r.created_at)
   };
 }
 
 /** Satirin hedef_nginx kolonu: true | false | null (eski satir / serbest / olculmedi). */
 function nginxOf(r) {
-  if (r?.hedef_nginx == null || (r.hedef_turu || 'sunucu') !== 'sunucu') return null;
+  if (r?.hedef_nginx == null || (r.hedef_turu || 'sunucu') !== 'sunucu') {
+    return null;
+  }
   return r.hedef_nginx === true || Number(r.hedef_nginx) === 1;
 }
 
@@ -325,7 +344,7 @@ function kosuApi(r) {
     startedAt: iso(r.started_at),
     finishedAt: iso(r.finished_at),
     awxJobId: r.awx_job_id == null ? null : Number(r.awx_job_id),
-    awxServerId: r.awx_server_id == null ? null : Number(r.awx_server_id),
+    awxServerId: r.awx_server_id == null ? null : Number(r.awx_server_id)
   };
 }
 
@@ -335,8 +354,11 @@ const deve = (k) => k.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
 function adimApi(r, secenek = {}) {
   const o = {};
   for (const [k, v] of Object.entries(r)) {
-    if (k === 'nedenler' || k === 'ham') o[k] = jsonOku(v);
-    else o[deve(k)] = v;
+    if (k === 'nedenler' || k === 'ham') {
+      o[k] = jsonOku(v);
+    } else {
+      o[deve(k)] = v;
+    }
   }
   return gorunum.adimGorunumu(o, secenek);
 }
@@ -393,12 +415,12 @@ function sunucuAyariOf(
   sonucOzet = jsonOku(k.sonuc),
   analizOzeti = sonucOzet?.portal_analiz && typeof sonucOzet.portal_analiz === 'object'
     ? sonucOzet.portal_analiz.ozet
-    : null,
+    : null
 ) {
   return gorunum.sunucuAyari(jsonOku(k.parametreler), sonucOzet, analizOzeti, {
     terminal: !AKTIF.has(k.durum),
     isVar: k.awx_job_id != null,
-    durdurIs: k.durdur_awx_job_id ?? null,
+    durdurIs: k.durdur_awx_job_id ?? null
   });
 }
 
@@ -406,8 +428,8 @@ async function kosuOku(id) {
   const { rows } = await dbOku((d) =>
     d.query(
       `SELECT ${KOSU_KOLONLARI} FROM nginx_loadtest_kosular k LEFT JOIN nginx_loadtest_senaryolar s ON s.id = k.senaryo_id WHERE k.id = $1`,
-      [id],
-    ),
+      [id]
+    )
   );
   return rows[0] || null;
 }
@@ -417,8 +439,8 @@ async function senaryoOku(id) {
     d.query(
       `SELECT id, ad, aciklama, vhost, senaryo_tur, tsv, sha256, yol_sayisi, ozet, kaynak, created_by, created_at, silindi
          FROM nginx_loadtest_senaryolar WHERE id = $1`,
-      [id],
-    ),
+      [id]
+    )
   );
   return rows[0] || null;
 }
@@ -433,7 +455,7 @@ function ipHedefteYok(hedefIp, hedefHost, ay, ek) {
     ay.ipler.length
       ? `${hedefIp}, ${hedefHost} için bilinen IP'lerden değil (${ay.ipler.join(', ')}).`
       : `${hedefHost} için bilinen bir IP yok (nginx taraması / envanter).`,
-    ek,
+    ek
   );
 }
 
@@ -454,16 +476,17 @@ async function kosuPlani({
   yukHost,
   sni,
   parametrelerHam,
-  etiket,
+  etiket
 }) {
   const sen = await senaryoOku(senaryoId);
-  if (!sen || sen.silindi === true || sen.silindi === 1)
+  if (!sen || sen.silindi === true || sen.silindi === 1) {
     throw hata(409, 'senaryo_yok', 'Senaryo bulunamadı (silinmiş olabilir).');
+  }
   if (dg.sha256Hex(sen.tsv || '') !== String(sen.sha256 || '').trim()) {
     throw hata(
       409,
       'senaryo_yok',
-      'Senaryonun içeriği kayıtlı özetiyle (sha256) uyuşmuyor; senaryoyu yeniden oluşturun.',
+      'Senaryonun içeriği kayıtlı özetiyle (sha256) uyuşmuyor; senaryoyu yeniden oluşturun.'
     );
   }
   const { query, sql } = require('../inventory/mssql.cjs');
@@ -476,18 +499,21 @@ async function kosuPlani({
     sql,
     hostlar: [hedefHost, yukHost].filter(Boolean),
     ip: hedefIp,
-    vhost,
+    vhost
   });
   if (hedefHost) {
     const hk0 = dg.hedefKapisi(hedefHost, k);
-    if (!hk0.ok) throw kapidan(hk0);
+    if (!hk0.ok) {
+      throw kapidan(hk0);
+    }
   }
   const sinif = dg.ipSinifla(hedefIp, k, { aglar, yasak, hedefHost, yukHost });
   if (!sinif.ok) {
-    if (sinif.code === 'ip_hedefte_yok' && hedefHost)
+    if (sinif.code === 'ip_hedefte_yok' && hedefHost) {
       throw ipHedefteYok(hedefIp, hedefHost, dg.hedefAyrintisi(k, hedefHost), {
-        sahipler: sinif.sahipler,
+        sahipler: sinif.sahipler
       });
+    }
     throw kapidan(sinif);
   }
   const yukKapisi = (hedef) => dg.yukHostKapisi(yukHost, k, { hedef, izinli });
@@ -498,23 +524,33 @@ async function kosuPlani({
   if (sinif.tur === 'sunucu') {
     const host = sinif.host;
     const hk = dg.hedefKapisi(host, k);
-    if (!hk.ok) throw kapidan(hk);
+    if (!hk.ok) {
+      throw kapidan(hk);
+    }
     env = hk.env;
     const yk = yukKapisi(host);
-    if (!yk.ok) throw kapidan(yk);
+    if (!yk.ok) {
+      throw kapidan(yk);
+    }
     const ay = dg.hedefAyrintisi(k, host);
     // Savunma: IP sunucunun aday listesinde (tarama listen + envanter IP'si) olmak ZORUNDA.
-    if (!ay.ipler.includes(hedefIp)) throw ipHedefteYok(hedefIp, host, ay);
+    if (!ay.ipler.includes(hedefIp)) {
+      throw ipHedefteYok(hedefIp, host, ay);
+    }
     // D7: listede olmayan Host basligi ENGEL degil (joker / regex server_name); denetime yazilir.
     vhostListede = Array.isArray(ay.vhostlar) ? ay.vhostlar.includes(vhost) : null;
     p = dg.parametreler(parametrelerHam, { sni, hedefTuru: 'sunucu' });
     limitler = { limitReq: ay.limitReq ?? null, limitConn: ay.limitConn ?? null };
   } else {
     const yk = yukKapisi(null);
-    if (!yk.ok) throw kapidan(yk);
+    if (!yk.ok) {
+      throw kapidan(yk);
+    }
     p = dg.parametreler(parametrelerHam, { sni, hedefTuru: 'serbest' });
   }
-  if (!p.ok) throw kapidan(p);
+  if (!p.ok) {
+    throw kapidan(p);
+  }
   // TEK HEDEF MODELI: sunucu ayari yalniz nginx hedefte. Son tamamlanmis on kontrol nginx BULAMADIYSA istek hemen reddedilir
   // (DB okunamazsa engellenmez: kosu on kontrol satirinin tespitine, playbook kendi tespitine bakar).
   if (
@@ -525,18 +561,20 @@ async function kosuPlani({
     throw hata(
       409,
       'sunucu_ayari_nginx_yok',
-      `Son ön kontrol ${sinif.host} üzerinde nginx bulamadı; sunucu ayarı yalnız nginx hedefte uygulanır (nginx kurulduysa ön kontrolü önce sunucu ayarı olmadan yeniden çalıştırın).`,
+      `Son ön kontrol ${sinif.host} üzerinde nginx bulamadı; sunucu ayarı yalnız nginx hedefte uygulanır (nginx kurulduysa ön kontrolü önce sunucu ayarı olmadan yeniden çalıştırın).`
     );
   }
   const hb = dg.hostBasligiDegerlendir(vhost, k, { hedefTuru: sinif.tur, yukHost });
-  if (!hb.ok) throw kapidan(hb);
+  if (!hb.ok) {
+    throw kapidan(hb);
+  }
   return {
     senaryo: {
       id: Number(sen.id),
       ad: sen.ad,
       tur: sen.senaryo_tur,
       tsv: sen.tsv,
-      sha256: String(sen.sha256).trim(),
+      sha256: String(sen.sha256).trim()
     },
     hedefTuru: sinif.tur,
     hedefHost: sinif.tur === 'sunucu' ? sinif.host : null,
@@ -550,8 +588,8 @@ async function kosuPlani({
     vhostListede,
     uyarilar: [
       ...(sinif.tur === 'sunucu' ? dg.limitUyarilari(p.deger, limitler) : []),
-      ...hb.uyarilar,
-    ],
+      ...hb.uyarilar
+    ]
   };
 }
 
@@ -564,14 +602,14 @@ async function sonNginxDurumu(host) {
     const { rows } = await db().query(
       `SELECT TOP 1 hedef_nginx, finished_at FROM nginx_loadtest_kosular
         WHERE hedef_host = $1 AND islem = 'on_kontrol' AND durum = 'DONE' AND hedef_nginx IS NOT NULL ORDER BY id DESC`,
-      [host],
+      [host]
     );
     const r = rows?.[0];
     return r ? r.hedef_nginx === true || Number(r.hedef_nginx) === 1 : null;
   } catch (e) {
     console.warn(
       '[NginxYukTesti] son nginx tespiti okunamadi (engellenmedi):',
-      maskele(e?.message),
+      maskele(e?.message)
     );
     return null;
   }
@@ -604,7 +642,9 @@ async function hedefKaynaklari({ query, sql, izinli, taze = false }) {
     kayit.at = Date.now();
     return kayit.deger;
   } catch (e) {
-    if (_hedefOnbellek === kayit) _hedefOnbellek = null;
+    if (_hedefOnbellek === kayit) {
+      _hedefOnbellek = null;
+    }
     throw e;
   }
 }
@@ -619,22 +659,23 @@ async function sonNginxDurumlari() {
          SELECT hedef_host, hedef_nginx, finished_at, ROW_NUMBER() OVER (PARTITION BY hedef_host ORDER BY id DESC) AS sira
            FROM nginx_loadtest_kosular
           WHERE islem = 'on_kontrol' AND durum = 'DONE' AND hedef_nginx IS NOT NULL AND hedef_host <> '') AS t
-        WHERE t.sira = 1`,
+        WHERE t.sira = 1`
     );
     const m = new Map();
     for (const r of rows || []) {
       const h = dg.hostNormalle(r.hedef_host);
-      if (h)
+      if (h) {
         m.set(h, {
           nginx: r.hedef_nginx === true || Number(r.hedef_nginx) === 1,
-          at: iso(r.finished_at),
+          at: iso(r.finished_at)
         });
+      }
     }
     return m;
   } catch (e) {
     console.warn(
       '[NginxYukTesti] son nginx tespitleri okunamadi (ipucu yok):',
-      maskele(e?.message),
+      maskele(e?.message)
     );
     return new Map();
   }
@@ -647,8 +688,8 @@ async function kosuBasarisiz(kosuId, adim, sonuc, jobId = null, awxServerId = nu
         SET durum = 'FAILED', adim = $2, sonuc = $3, awx_server_id = $4, awx_job_id = $5,
             finished_at = GETUTCDATE(), finalized_at = GETUTCDATE()
       WHERE id = $1 AND durum = 'QUEUED'`,
-      [kosuId, adim, JSON.stringify(sonuc), awxServerId, jobId],
-    ),
+      [kosuId, adim, JSON.stringify(sonuc), awxServerId, jobId]
+    )
   );
 }
 
@@ -664,8 +705,8 @@ async function kosuyuBaslat(
     onKontrolKosuId = null,
     onaylananUyarilar = [],
     beklenenAracId = null,
-    kosuKaydedildi = null,
-  },
+    kosuKaydedildi = null
+  }
 ) {
   const user = kullanici(req);
   const kullaniciAdi = String(user.username || 'unknown').slice(0, 100);
@@ -673,8 +714,9 @@ async function kosuyuBaslat(
   // Arac kapisi: sablondan SONRA, kilitten ONCE (set yoksa ne kilit ne satir olusur).
   const aracSeti = await araclar.aracKapisi(db());
   const aracId = Number(aracSeti.id);
-  if (beklenenAracId != null && Number(beklenenAracId) !== aracId)
+  if (beklenenAracId != null && Number(beklenenAracId) !== aracId) {
     throw hata(409, 'on_kontrol_eski', araclar.MESAJ.onKontrolEski);
+  }
   const hedefTuru = plan.hedefTuru === 'serbest' ? 'serbest' : 'sunucu';
   const motor = plan.parametreler?.motor === 'wrk' ? 'wrk' : 'k6';
   const anahtarlar = kilit.kilitAnahtarlari({
@@ -682,7 +724,7 @@ async function kosuyuBaslat(
     hedefIp: plan.hedefIp,
     hedefTuru,
     yuk: plan.yukHost,
-    kosu: islem === 'kosu',
+    kosu: islem === 'kosu'
   });
   const lockId = crypto.randomUUID();
   const runner = require('../ansible/runner.cjs');
@@ -702,7 +744,7 @@ async function kosuyuBaslat(
       isJobTerminal: async (sid, jid) => {
         const s = await runner.getJobStatusOnServer(sid, jid);
         return { terminal: TERMINAL.has(s.status), finished: s.finished || null, status: s.status };
-      },
+      }
     });
   } catch (e) {
     console.warn('[NginxYukTesti] kilit alinamadi (DB) - is baslatilmadi:', maskele(e?.message));
@@ -711,10 +753,11 @@ async function kosuyuBaslat(
     await kilitleriBirak(anahtarlar, lockId);
     throw hata(424, 'db_okunamadi', 'İş kilidi alınamadı; iş başlatılmadı, lütfen tekrar deneyin.');
   }
-  if (!alinan.ok)
+  if (!alinan.ok) {
     throw hata(409, 'kilit_dolu', kilit.doluKilitMesaji(alinan.busyKey, alinan.busy), {
-      kilit: alinan.busyKey,
+      kilit: alinan.busyKey
     });
+  }
 
   let kosuId;
   try {
@@ -748,31 +791,35 @@ async function kosuyuBaslat(
         // Kosu satiri on kontrolun nginx tespitini tasir (poller kosu tespitiyle karsilastirir); on kontrol satiri NULL.
         (() => {
           if (islem === 'kosu' && typeof plan.hedefNginx === 'boolean') {
-            if (plan.hedefNginx) return 1;
+            if (plan.hedefNginx) {
+              return 1;
+            }
             return 0;
           }
           return null;
-        })(),
-      ],
+        })()
+      ]
     );
     kosuId = Number(ins.rows?.[0]?.id);
     if (!(kosuId > 0)) {
-      if (onKontrolKosuId != null && ins.rows && !ins.rows.length)
+      if (onKontrolKosuId != null && ins.rows && !ins.rows.length) {
         throw Object.assign(new Error('on kontrol silindi'), { onKontrolSilindi: true });
+      }
       throw new Error('koşu numarası dönmedi');
     }
   } catch (e) {
     await kilitleriBirak(anahtarlar, lockId);
-    if (e?.onKontrolSilindi)
+    if (e?.onKontrolSilindi) {
       throw hata(
         409,
         'on_kontrol_eski',
-        `Ön kontrol #${onKontrolKosuId} bu arada silindi; iş başlatılmadı. Ön kontrolü yeniden çalıştırın.`,
+        `Ön kontrol #${onKontrolKosuId} bu arada silindi; iş başlatılmadı. Ön kontrolü yeniden çalıştırın.`
       );
+    }
     throw hata(
       424,
       'db_okunamadi',
-      `Koşu kaydı yazılamadı; iş başlatılmadı: ${maskele(e?.message)}`,
+      `Koşu kaydı yazılamadı; iş başlatılmadı: ${maskele(e?.message)}`
     );
   }
   const adim = `R${kosuId}`;
@@ -784,15 +831,15 @@ async function kosuyuBaslat(
     } catch (e) {
       await kilitleriBirak(anahtarlar, lockId);
       await kosuBasarisiz(kosuId, adim, {
-        hata: `kuyruk öğesine yazılamadı: ${maskele(e?.message).slice(0, 500)}`,
+        hata: `kuyruk öğesine yazılamadı: ${maskele(e?.message).slice(0, 500)}`
       });
       throw Object.assign(
         hata(
           409,
           'kuyruk_yazilamadi',
-          `Kuyruk öğesine yazılamadı; iş başlatılmadı: ${maskele(e?.message)}`,
+          `Kuyruk öğesine yazılamadı; iş başlatılmadı: ${maskele(e?.message)}`
         ),
-        { kosuYazilamadi: kosuId },
+        { kosuYazilamadi: kosuId }
       );
     }
   }
@@ -810,7 +857,7 @@ async function kosuyuBaslat(
     kok,
     hedefTuru,
     arac: araclar.aracDegiskeni(aracSeti),
-    simdiSn,
+    simdiSn
   });
   const ihlal = dg.ekstraDegiskenleriDenetle(ev, { simdiSn });
   if (ihlal.length) {
@@ -819,7 +866,7 @@ async function kosuyuBaslat(
     throw hata(
       409,
       'sinir_asildi',
-      `Gönderilecek değişkenler son denetimi geçemedi: ${ihlal.join(', ')}.`,
+      `Gönderilecek değişkenler son denetimi geçemedi: ${ihlal.join(', ')}.`
     );
   }
   let is;
@@ -853,9 +900,9 @@ async function kosuyuBaslat(
           onKontrolKosuId,
           aracId,
           planUyarilari,
-          onaylananUyarilar,
-        },
-      },
+          onaylananUyarilar
+        }
+      }
     });
   } catch (e) {
     if (e?.jobId != null) {
@@ -865,7 +912,7 @@ async function kosuyuBaslat(
         .bindLocks(db(), anahtarlar, lockId, {
           awxServerId: e.awxServerId,
           awxJobId: e.jobId,
-          bagTuru,
+          bagTuru
         })
         .catch(() => {});
     } else if (!e?.belirsiz) {
@@ -877,10 +924,10 @@ async function kosuyuBaslat(
       {
         hata: maskele(e?.message).slice(0, 1000),
         code: e?.code || null,
-        belirsiz: !!e?.belirsiz,
+        belirsiz: !!e?.belirsiz
       },
       e?.jobId != null ? e.jobId : null,
-      e?.jobId != null ? e.awxServerId : null,
+      e?.jobId != null ? e.awxServerId : null
     );
     throw Object.assign(e, { kosuId });
   }
@@ -888,7 +935,7 @@ async function kosuyuBaslat(
     await kilit.bindLocks(db(), anahtarlar, lockId, {
       awxServerId: is.awxServerId,
       awxJobId: is.jobId,
-      bagTuru,
+      bagTuru
     });
   } catch (e) {
     // Kilit tam TTL ile alindi; baglanamamasi yalniz erken birakmayi geciktirir.
@@ -904,31 +951,31 @@ async function kosuyuBaslat(
         SET adim = $2, awx_server_id = $3, awx_job_id = $4, sw_dizin = $5, started_at = GETUTCDATE(),
             durum = CASE WHEN durum = 'QUEUED' THEN 'RUNNING' ELSE durum END
       WHERE id = $1 AND awx_job_id IS NULL`,
-      [kosuId, adim, is.awxServerId, is.jobId, swDizin],
-    ),
+      [kosuId, adim, is.awxServerId, is.jobId, swDizin]
+    )
   );
   let sonDurum = null;
   try {
     const { rows } = await db().query(`SELECT durum FROM nginx_loadtest_kosular WHERE id = $1`, [
-      kosuId,
+      kosuId
     ]);
     sonDurum = rows?.[0] ? rows[0].durum : null;
   } catch (e) {
     console.warn(
       `[NginxYukTesti] kosu ${kosuId} durumu baslatmadan sonra okunamadi:`,
-      maskele(e?.message),
+      maskele(e?.message)
     );
   }
   if (sonDurum === 'CANCELED' || sonDurum === 'FAILED') {
     console.warn(
-      `[NginxYukTesti] kosu ${kosuId} baslatilirken ${sonDurum} oldu; AWX is #${is.jobId} iptal ediliyor`,
+      `[NginxYukTesti] kosu ${kosuId} baslatilirken ${sonDurum} oldu; AWX is #${is.jobId} iptal ediliyor`
     );
     try {
       await runner.cancelJobOnServer(is.awxServerId, is.jobId);
     } catch (e) {
       console.warn(
         `[NginxYukTesti] AWX is #${is.jobId} iptal edilemedi (kilit TTL ile dusecek):`,
-        maskele(e?.message),
+        maskele(e?.message)
       );
     }
   }
@@ -942,36 +989,42 @@ async function kosuyuBaslat(
  */
 async function kosuyuOnKontroldenBaslat(
   req,
-  { okId, confirmText, uyariKarari, kosuKaydedildi = null, yer = null },
+  { okId, confirmText, uyariKarari, kosuKaydedildi = null, yer = null }
 ) {
-  if (!okId)
+  if (!okId) {
     throw hata(400, 'gecersiz_istek', 'onKontrolKosuId gerekli (önce ön kontrolü çalıştırın).');
+  }
   const ok = await kosuOku(okId);
-  if (yer) yer.ok = ok;
-  if (ok?.islem !== 'on_kontrol')
+  if (yer) {
+    yer.ok = ok;
+  }
+  if (ok?.islem !== 'on_kontrol') {
     throw hata(409, 'on_kontrol_eski', 'Ön kontrol bulunamadı; önce ön kontrolü çalıştırın.');
+  }
   if (!ayniKullanici(ok.created_by, kullanici(req).username)) {
     throw hata(
       409,
       'on_kontrol_eski',
-      'Bu ön kontrol size ait değil; koşudan önce kendi ön kontrolünüzü çalıştırın.',
+      'Bu ön kontrol size ait değil; koşudan önce kendi ön kontrolünüzü çalıştırın.'
     );
   }
-  if (ok.durum !== 'DONE')
+  if (ok.durum !== 'DONE') {
     throw hata(
       409,
       'on_kontrol_eski',
-      `Ön kontrol "${ok.durum}" durumunda; tamamlanmış (DONE) bir ön kontrol gerekli.`,
+      `Ön kontrol "${ok.durum}" durumunda; tamamlanmış (DONE) bir ön kontrol gerekli.`
     );
+  }
   const okSonuc = jsonOku(ok.sonuc);
-  if (!okSonuc || String(okSonuc.durum || '').toUpperCase() !== 'OK')
+  if (!okSonuc || String(okSonuc.durum || '').toUpperCase() !== 'OK') {
     throw hata(409, 'on_kontrol_eski', 'Ön kontrol sonucu OK değil; yeniden çalıştırın.');
+  }
   const yas = ok.yas_sn == null ? null : Number(ok.yas_sn);
   if (yas == null || !Number.isFinite(yas) || yas > ON_KONTROL_MAX_YAS_SN || yas < -60) {
     throw hata(
       409,
       'on_kontrol_eski',
-      `Ön kontrol ${yas == null ? 'zamanı okunamadı' : String(Math.round(yas / 60)) + ' dk önce bitti'}; en çok 15 dk önceki ön kontrol kabul edilir.`,
+      `Ön kontrol ${yas == null ? 'zamanı okunamadı' : String(Math.round(yas / 60)) + ' dk önce bitti'}; en çok 15 dk önceki ön kontrol kabul edilir.`
     );
   }
   // Tur ve motor SATIRDAN (set_stats yankisindan degil); eski satir: DB varsayilani sunucu / k6.
@@ -987,35 +1040,39 @@ async function kosuyuOnKontroldenBaslat(
       'onay_metni',
       tur === 'serbest'
         ? `Onay için hedef IP'yi (${ok.hedef_ip}) birebir yazın.`
-        : `Onay için hedef sunucu adını (${ok.hedef_host}) birebir yazın.`,
+        : `Onay için hedef sunucu adını (${ok.hedef_host}) birebir yazın.`
     );
   }
   // Tur 4: on kontrol etkin arac setiyle yapilmis olmali (degerlendirmeden ONCE). Set yoksa karar
   // kosuyuBaslat'taki arac kapisinda (sablondan sonra, kilitten once) verilir.
-  if (ok.arac_id == null) throw hata(409, 'on_kontrol_eski', araclar.MESAJ.onKontrolAracsiz);
+  if (ok.arac_id == null) {
+    throw hata(409, 'on_kontrol_eski', araclar.MESAJ.onKontrolAracsiz);
+  }
   let etkinArac;
   try {
     etkinArac = (await araclar.aracDurumu(db())).etkin;
   } catch {
     throw hata(424, 'db_okunamadi', araclar.MESAJ.okunamadi);
   }
-  if (etkinArac && Number(etkinArac.id) !== Number(ok.arac_id))
+  if (etkinArac && Number(etkinArac.id) !== Number(ok.arac_id)) {
     throw hata(409, 'on_kontrol_eski', araclar.MESAJ.onKontrolEski);
+  }
   const deg = dg.onKontrolDegerlendir(jsonOku(ok.on_kontrol_ozet), {
     hedefTuru: tur,
     motor,
     aracli: true,
     aracSha256: araclar.motorSha(etkinArac, motor),
     protokol: protokolOf(ok),
-    parametreler: jsonOku(ok.parametreler),
+    parametreler: jsonOku(ok.parametreler)
   });
-  if (deg.engeller.length)
+  if (deg.engeller.length) {
     throw hata(
       409,
       'on_kontrol_eski',
       `Ön kontrol koşuya izin vermiyor: ${deg.engeller.join('; ')}.`,
-      { engeller: deg.engeller },
+      { engeller: deg.engeller }
     );
+  }
   // Onaylanacak liste = on kontrolde saklanan plan uyarilari + on kontrol degerlendirmesi (ekranla ayni).
   const sakliPlanUyarilari = metinDizisi(ok.plan_uyarilari);
   const uyarilar = [...sakliPlanUyarilari, ...deg.uyarilar];
@@ -1031,23 +1088,24 @@ async function kosuyuOnKontroldenBaslat(
     yukHost: ok.yuk_host,
     sni: sakli.sni,
     parametrelerHam: sakli,
-    etiket: ok.etiket,
+    etiket: ok.etiket
   });
   if (plan.hedefTuru !== tur || (plan.hedefHost || '') !== (ok.hedef_host || '')) {
     throw hata(
       409,
       'on_kontrol_eski',
-      "Hedef IP'nin sınıfı ön kontrolden bu yana değişti; ön kontrolü yeniden çalıştırın.",
+      "Hedef IP'nin sınıfı ön kontrolden bu yana değişti; ön kontrolü yeniden çalıştırın."
     );
   }
   // Onaylanmamis uyari gecmez: yeniden kurulan planin saklanmayan uyarisi varsa on kontrol eskidir.
   const yeniUyari = plan.uyarilar.find((u) => !sakliPlanUyarilari.includes(u));
-  if (yeniUyari)
+  if (yeniUyari) {
     throw hata(
       409,
       'on_kontrol_eski',
-      `Ön kontrolden bu yana yeni uyarı çıktı (${yeniUyari}); ön kontrolü yeniden çalıştırın.`,
+      `Ön kontrolden bu yana yeni uyarı çıktı (${yeniUyari}); ön kontrolü yeniden çalıştırın.`
     );
+  }
   // Protokolsuz (HTTP/2 seciminden once saklanmis) on kontrol h1 sayilir: dagitim oncesi on kontrol gecerli kalir.
   // Ayni kural sunucuAyar icin: alani olmayan eski on kontrol null sayilir. Sunucu ayari degisirse on kontrol eskir.
   if (
@@ -1055,20 +1113,24 @@ async function kosuyuOnKontroldenBaslat(
     kararliJson({
       ...sakli,
       protokol: sakli.protokol ?? 'h1',
-      sunucuAyar: sakli.sunucuAyar ?? null,
+      sunucuAyar: sakli.sunucuAyar ?? null
     })
   ) {
     throw hata(
       409,
       'on_kontrol_eski',
-      'Parametreler ön kontrolden bu yana değişti; ön kontrolü yeniden çalıştırın.',
+      'Parametreler ön kontrolden bu yana değişti; ön kontrolü yeniden çalıştırın.'
     );
   }
   // On kontrolun nginx tespiti (kolon; yoksa set_stats alani; eski satir: yok -> NULL) kosu satirina kopyalanir.
   const okOzet = jsonOku(ok.on_kontrol_ozet);
   const okNginx = (() => {
-    if (ok.hedef_nginx != null) return ok.hedef_nginx === true || Number(ok.hedef_nginx) === 1;
-    if (okOzet && typeof okOzet.hedef_nginx === 'boolean') return okOzet.hedef_nginx;
+    if (ok.hedef_nginx != null) {
+      return ok.hedef_nginx === true || Number(ok.hedef_nginx) === 1;
+    }
+    if (okOzet && typeof okOzet.hedef_nginx === 'boolean') {
+      return okOzet.hedef_nginx;
+    }
     return null;
   })();
   return kosuyuBaslat(req, {
@@ -1077,7 +1139,7 @@ async function kosuyuOnKontroldenBaslat(
     onKontrolKosuId: okId,
     onaylananUyarilar: uyarilar,
     beklenenAracId: Number(ok.arac_id),
-    kosuKaydedildi,
+    kosuKaydedildi
   });
 }
 
@@ -1094,8 +1156,9 @@ async function durdurIsiBaslat(req, k, ayrinti = {}) {
   const motor = motorOf(k);
   const sen = await senaryoOku(Number(k.senaryo_id));
   const p = jsonOku(k.parametreler);
-  if (!sen || !p)
+  if (!sen || !p) {
     throw hata(409, 'senaryo_yok', 'Koşunun senaryosu ya da parametreleri okunamadı.');
+  }
   const simdiSn = Math.floor(Date.now() / 1000);
   const ev = dg.ekstraDegiskenler({
     islem: 'durdur',
@@ -1109,15 +1172,16 @@ async function durdurIsiBaslat(req, k, ayrinti = {}) {
     kok: dg.ciktiKok(),
     hedefTuru: tur,
     arac: null,
-    simdiSn,
+    simdiSn
   });
   const ihlal = dg.ekstraDegiskenleriDenetle(ev, { simdiSn });
-  if (ihlal.length)
+  if (ihlal.length) {
     throw hata(
       409,
       'sinir_asildi',
-      `Durdurma değişkenleri son denetimi geçemedi: ${ihlal.join(', ')}.`,
+      `Durdurma değişkenleri son denetimi geçemedi: ${ihlal.join(', ')}.`
     );
+  }
   const is = await baslat.isBaslat(req, {
     sablon: await baslat.sablonuCoz(),
     extraVars: ev,
@@ -1126,14 +1190,14 @@ async function durdurIsiBaslat(req, k, ayrinti = {}) {
       eylem: 'nginx_loadtest_durdur',
       targetHost: k.hedef_host || null,
       targetIp: k.hedef_ip,
-      ayrinti: { kosuId: id, hedefTuru: tur, motor, ...ayrinti },
-    },
+      ayrinti: { kosuId: id, hedefTuru: tur, motor, ...ayrinti }
+    }
   });
   await birKezTekrarla('durdur isi', () =>
     db().query(
       `UPDATE nginx_loadtest_kosular SET durdur_awx_server_id = $2, durdur_awx_job_id = $3 WHERE id = $1`,
-      [id, is.awxServerId, is.jobId],
-    ),
+      [id, is.awxServerId, is.jobId]
+    )
   );
   const s = jsonOku(k.sonuc);
   if (s && typeof s === 'object' && s.durdur_geri_alma) {
@@ -1142,8 +1206,8 @@ async function durdurIsiBaslat(req, k, ayrinti = {}) {
     await birKezTekrarla('durdur sonucu', () =>
       db().query(`UPDATE nginx_loadtest_kosular SET sonuc = $2 WHERE id = $1`, [
         id,
-        JSON.stringify(kalan),
-      ]),
+        JSON.stringify(kalan)
+      ])
     );
   }
   return { jobId: is.jobId, awxServerId: is.awxServerId };
@@ -1156,10 +1220,13 @@ async function durdurIsiBaslat(req, k, ayrinti = {}) {
 async function kosuyuDurdur(req, id, yer = {}) {
   const k = await kosuOku(id);
   yer.k = k;
-  if (!k) throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+  if (!k) {
+    throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+  }
   // Tamamlanmis kosuda yalniz geri alinamamis sunucu ayari icin (Play 7 kosmadi ya da hata verdi).
-  if (k.durum === 'DONE' && sunucuAyariOf(k)?.geriAlma?.durum !== 'hata')
+  if (k.durum === 'DONE' && sunucuAyariOf(k)?.geriAlma?.durum !== 'hata') {
     throw hata(409, 'kosu_bitti', 'Koşu tamamlanmış; durdurulacak bir şey yok.');
+  }
   const sid = k.awx_server_id == null ? null : Number(k.awx_server_id);
   const jid = k.awx_job_id == null ? null : Number(k.awx_job_id);
   // Baslatma suruyor (is numarasi henuz yazilmadi): durdur satiri CANCELED yapar, sonra donen is
@@ -1196,14 +1263,14 @@ async function kosuyuDurdur(req, id, yer = {}) {
       try {
         sonuc.durdurIsi = await durdurIsiBaslat(req, k, {
           iptal: sonuc.iptal,
-          iptalHatasi: sonuc.iptalHatasi,
+          iptalHatasi: sonuc.iptalHatasi
         });
       } catch (e) {
         sonuc.durdurHatasi = maskele(e?.message).slice(0, 500);
       }
     }
     await dbOku((d) =>
-      d.query(`UPDATE nginx_loadtest_kosular SET iptal_eden = $2 WHERE id = $1`, [id, kim]),
+      d.query(`UPDATE nginx_loadtest_kosular SET iptal_eden = $2 WHERE id = $1`, [id, kim])
     );
     // Hic AWX isi olmayan (baslatmasi yarim kalmis) satir dogrudan kapanir.
     if (sid == null || !(jid > 0)) {
@@ -1211,8 +1278,8 @@ async function kosuyuDurdur(req, id, yer = {}) {
         d.query(
           `UPDATE nginx_loadtest_kosular SET durum = 'CANCELED', finalized_at = GETUTCDATE(), finished_at = COALESCE(finished_at, GETUTCDATE())
           WHERE id = $1 AND durum = 'QUEUED' AND awx_job_id IS NULL`,
-          [id],
-        ),
+          [id]
+        )
       );
     }
     if (sonuc.durdurIsi) {
@@ -1225,12 +1292,12 @@ async function kosuyuDurdur(req, id, yer = {}) {
           await kilit.durdurIsineBagla(db(), k.kilit_id, {
             awxServerId: d.awxServerId,
             awxJobId: d.jobId,
-            uzatSn: poller.butceSnOf(k) + KILIT_EK_SN,
+            uzatSn: poller.butceSnOf(k) + KILIT_EK_SN
           });
         } catch (e) {
           console.warn(
             `[NginxYukTesti] kosu ${id} kilitleri durdur isine baglanamadi (TTL ile dusecek):`,
-            maskele(e?.message),
+            maskele(e?.message)
           );
         }
       }
@@ -1239,22 +1306,26 @@ async function kosuyuDurdur(req, id, yer = {}) {
     // motor ve ture gore (k6 + sunucu tur 2 ile birebir; serbestte hedefte kaydedici yok).
     if ((k.islem === 'kosu' || srvOnKontrol) && !sonuc.durdurIsi) {
       const uzaktaki = (() => {
-        if (srvOnKontrol) return 'konfigürasyon değişikliği';
-        if (tur === 'serbest') return motor;
+        if (srvOnKontrol) {
+          return 'konfigürasyon değişikliği';
+        }
+        if (tur === 'serbest') {
+          return motor;
+        }
         return `${motor} / kaydedici`;
       })();
       throw hata(
         424,
         'durdur_baslatilamadi',
         `AWX işi ${iptalOldu ? 'iptal edildi' : 'iptal edilemedi'}, ancak durdurma işi başlatılamadı: ${sonuc.durdurHatasi}. Uzaktaki ${uzaktaki} sürüyor olabilir; Durdur'u yeniden deneyin. Kilitler koşunun süre sınırına kadar tutulur.`,
-        { iptal: sonuc.iptal, iptalHatasi: sonuc.iptalHatasi, durdurHatasi: sonuc.durdurHatasi },
+        { iptal: sonuc.iptal, iptalHatasi: sonuc.iptalHatasi, durdurHatasi: sonuc.durdurHatasi }
       );
     }
     if (!iptalOldu && !sonuc.durdurIsi && sid != null && jid > 0) {
       throw hata(
         424,
         'awx_okunamadi',
-        `Durdurulamadı: ${[sonuc.iptalHatasi, sonuc.durdurHatasi].filter(Boolean).join(' / ') || 'AWX yanıt vermedi'}`,
+        `Durdurulamadı: ${[sonuc.iptalHatasi, sonuc.durdurHatasi].filter(Boolean).join(' / ') || 'AWX yanıt vermedi'}`
       );
     }
     // Durdur isi baslatildiysa denetimi isBaslat yazdi; yoksa (on kontrol / is numarasiz satir) burada.
@@ -1264,7 +1335,7 @@ async function kosuyuDurdur(req, id, yer = {}) {
           result: sonuc.iptal?.canceled ? 'ok' : 'fail',
           targetHost: k.hedef_host || null,
           targetIp: k.hedef_ip,
-          detail: baslat.denetimAyrintisi({ kosuId: id, ...sonuc }),
+          detail: baslat.denetimAyrintisi({ kosuId: id, ...sonuc })
         });
       } catch {
         /* best-effort */
@@ -1279,13 +1350,17 @@ async function kosuyuDurdur(req, id, yer = {}) {
 /** Poller: temizlik play'i kosmadan biten sunucu ayarli is. Satir taze okunur; durdurma isi varsa ya da Durdur suruyorsa null. */
 async function otoDurdur(satir) {
   const id = Number(satir.id);
-  if (durdurSuren.has(id)) return null;
+  if (durdurSuren.has(id)) {
+    return null;
+  }
   durdurSuren.add(id);
   try {
     const k = await kosuOku(id);
-    if (!k || k.durdur_awx_job_id != null) return null;
+    if (!k || k.durdur_awx_job_id != null) {
+      return null;
+    }
     console.warn(
-      `[NginxYukTesti] kosu ${id}: geri alma sonucu yok, otomatik durdurma isi baslatiliyor`,
+      `[NginxYukTesti] kosu ${id}: geri alma sonucu yok, otomatik durdurma isi baslatiliyor`
     );
     return await durdurIsiBaslat(kuyrukIstegi(k.created_by), k, { otomatik: true });
   } finally {
@@ -1299,11 +1374,11 @@ async function otoDurdur(satir) {
 function kuyrukIstegi(kullaniciAdi) {
   return {
     session: {
-      user: { username: String(kullaniciAdi || 'unknown'), role: 'Admin', authSource: 'kuyruk' },
+      user: { username: String(kullaniciAdi || 'unknown'), role: 'Admin', authSource: 'kuyruk' }
     },
     sessionID: null,
     ip: null,
-    body: {},
+    body: {}
   };
 }
 
@@ -1315,17 +1390,20 @@ async function kuyrukYetkisi(kullaniciAdi) {
   const ad = String(kullaniciAdi || '')
     .trim()
     .toLowerCase();
-  if (!ad) return { ok: false, neden: 'kuyruğu oluşturan kullanıcı bilinmiyor' };
+  if (!ad) {
+    return { ok: false, neden: 'kuyruğu oluşturan kullanıcı bilinmiyor' };
+  }
   const { rows } = await db().query(
     `SELECT role FROM user_role_overrides WHERE LOWER(username) = $1 AND is_active = 1`,
-    [ad],
+    [ad]
   );
   const rol = rows?.[0] ? rows[0].role : null;
-  if (rol != null && rol !== 'Admin')
+  if (rol != null && rol !== 'Admin') {
     return {
       ok: false,
-      neden: `${ad} kullanıcısının rolü artık ${String(rol).slice(0, 30)} (Admin değil)`,
+      neden: `${ad} kullanıcısının rolü artık ${String(rol).slice(0, 30)} (Admin değil)`
     };
+  }
   return { ok: true };
 }
 
@@ -1341,8 +1419,8 @@ const kuyrukIslem = {
       okId,
       confirmText,
       kosuKaydedildi,
-      uyariKarari: kuyruk.uyariKarariOf(onaylananTurler),
-    }),
+      uyariKarari: kuyruk.uyariKarariOf(onaylananTurler)
+    })
 };
 
 /**
@@ -1351,28 +1429,32 @@ const kuyrukIslem = {
  */
 async function ogeOnKontrolUyarilari(okId, kullaniciAdi, onayHedefi, no, parametreler) {
   const ok = await kosuOku(okId);
-  if (ok?.islem !== 'on_kontrol')
+  if (ok?.islem !== 'on_kontrol') {
     throw hata(409, 'on_kontrol_eski', `Öğe ${no}: ön kontrol #${okId} bulunamadı.`, { oge: no });
-  if (!ayniKullanici(ok.created_by, kullaniciAdi))
+  }
+  if (!ayniKullanici(ok.created_by, kullaniciAdi)) {
     throw hata(409, 'on_kontrol_eski', `Öğe ${no}: ön kontrol #${okId} size ait değil.`, {
-      oge: no,
+      oge: no
     });
-  if (ok.durum !== 'DONE')
+  }
+  if (ok.durum !== 'DONE') {
     throw hata(409, 'on_kontrol_eski', `Öğe ${no}: ön kontrol #${okId} "${ok.durum}" durumunda.`, {
-      oge: no,
+      oge: no
     });
+  }
   const tur = ok.hedef_turu || 'sunucu';
-  if ((tur === 'serbest' ? ok.hedef_ip : ok.hedef_host) !== onayHedefi)
+  if ((tur === 'serbest' ? ok.hedef_ip : ok.hedef_host) !== onayHedefi) {
     throw hata(409, 'hedef_farkli', `Öğe ${no}: ön kontrol #${okId} başka bir hedefin.`, {
-      oge: no,
+      oge: no
     });
+  }
   const deg = dg.onKontrolDegerlendir(jsonOku(ok.on_kontrol_ozet), {
     hedefTuru: tur,
     motor: motorOf(ok),
     aracli: ok.arac_id != null,
     aracSha256: null,
     protokol: protokolOf(ok),
-    parametreler,
+    parametreler
   });
   return [...metinDizisi(ok.plan_uyarilari), ...deg.uyarilar];
 }
@@ -1388,14 +1470,15 @@ function ogeKaydi(og, plan) {
       vhost: og.vhost,
       yukHost: og.yukHost,
       sni: og.sni,
-      parametreler: plan.parametreler,
-    },
+      parametreler: plan.parametreler
+    }
   };
 }
 
 function ogeNo(e, no) {
-  if (e && typeof e.message === 'string' && !/^Öğe \d+:/.test(e.message))
+  if (e && typeof e.message === 'string' && !/^Öğe \d+:/.test(e.message)) {
     e.message = `Öğe ${no}: ${e.message}`;
+  }
   return Object.assign(e, { oge: no });
 }
 
@@ -1406,20 +1489,22 @@ async function mevcutKosular(idler) {
       idler
         .filter((v) => v != null)
         .map(Number)
-        .filter((n) => Number.isInteger(n) && n > 0),
-    ),
+        .filter((n) => Number.isInteger(n) && n > 0)
+    )
   ];
-  if (!ids.length) return new Set();
+  if (!ids.length) {
+    return new Set();
+  }
   try {
     const { rows } = await db().query(
       `SELECT /*SIL:mevcut*/ id FROM nginx_loadtest_kosular WHERE id IN (${ids.map((_, i) => '$' + (i + 1)).join(', ')})`,
-      ids,
+      ids
     );
     return new Set((rows || []).map((r) => Number(r.id)));
   } catch (e) {
     console.warn(
       '[NginxYukTesti] kuyruk kosulari okunamadi (silindi bilgisi yok):',
-      maskele(e?.message),
+      maskele(e?.message)
     );
     return null;
   }
@@ -1432,11 +1517,13 @@ async function mevcutKosular(idler) {
  * sayilir: bilinmeyen hali "dokunabilirsiniz" diye gostermek yanlis yondedir. `calisanVar`: liste ogeleri tasimaz.
  */
 async function duraklatmaBilgisi(k) {
-  if (k.duraklat_at == null || !kuyruk.AKTIF_KUYRUK.has(k.durum)) return {};
+  if (k.duraklat_at == null || !kuyruk.AKTIF_KUYRUK.has(k.durum)) {
+    return {};
+  }
   try {
     const calisanVar = !!(await dbOku((d) => d.query(kuyruk.SQL.calisanOge, [k.id]))).rows[0];
     const { rows: kr } = await dbOku((d) =>
-      d.query(kuyruk.SQL.hedefKilitli, [kuyruk.hedefKilitAnahtari(k)]),
+      d.query(kuyruk.SQL.hedefKilitli, [kuyruk.hedefKilitAnahtari(k)])
     );
     let hedefMesgul = Number(kr[0]?.n) > 0;
     let geriAlmaSorunu = null;
@@ -1447,14 +1534,17 @@ async function duraklatmaBilgisi(k) {
     const son = sonId == null ? null : await kosuOku(Number(sonId));
     if (son) {
       const ga = sunucuAyariOf(son)?.geriAlma;
-      if (AKTIF.has(son.durum) || ga?.durum === 'bekliyor') hedefMesgul = true;
-      else if (ga?.durum === 'hata') geriAlmaSorunu = { kosuId: Number(son.id), metin: ga.metin };
+      if (AKTIF.has(son.durum) || ga?.durum === 'bekliyor') {
+        hedefMesgul = true;
+      } else if (ga?.durum === 'hata') {
+        geriAlmaSorunu = { kosuId: Number(son.id), metin: ga.metin };
+      }
     }
     return { calisanVar, hedefMesgul, geriAlmaSorunu };
   } catch (e) {
     console.warn(
       `[NginxYukTesti kuyruk] kuyruk ${k.id} hedef durumu okunamadi (mesgul sayildi):`,
-      maskele(e?.message),
+      maskele(e?.message)
     );
     return { calisanVar: false, hedefMesgul: true, geriAlmaSorunu: null };
   }
@@ -1463,7 +1553,9 @@ async function duraklatmaBilgisi(k) {
 async function kuyrukOkuApi(id) {
   const { rows } = await dbOku((d) => d.query(kuyruk.SQL.kuyrukOku, [id]));
   const k = rows[0];
-  if (!k) return null;
+  if (!k) {
+    return null;
+  }
   const { rows: ogeler } = await dbOku((d) => d.query(kuyruk.SQL.ogeListe, [id]));
   const z = kuyruk.zamanlama(k, ogeler);
   const mevcut = await mevcutKosular(ogeler.flatMap((o) => [o.kosu_id, o.on_kontrol_kosu_id]));
@@ -1473,7 +1565,7 @@ async function kuyrukOkuApi(id) {
       ...(await duraklatmaBilgisi(k)),
       tahminiBitis: z.tahminiBitis,
       siradakiKalanSn: z.siradakiKalanSn,
-      sunucuZamani: new Date().toISOString(),
+      sunucuZamani: new Date().toISOString()
     },
     ogeler: ogeler.map((o) => ({
       ...kuyruk.ogeApi(o),
@@ -1483,43 +1575,58 @@ async function kuyrukOkuApi(id) {
         ? {
             kosuSilindi: o.kosu_id != null && !mevcut.has(Number(o.kosu_id)),
             onKontrolSilindi:
-              o.on_kontrol_kosu_id != null && !mevcut.has(Number(o.on_kontrol_kosu_id)),
+              o.on_kontrol_kosu_id != null && !mevcut.has(Number(o.on_kontrol_kosu_id))
           }
-        : {}),
-    })),
+        : {})
+    }))
   };
 }
 
 // ── UCLAR ─────────────────────────────────────────────────────────────────────────────────
 
 function adminSart(req) {
-  if (!isAdmin(req)) throw hata(403, 'yetki_yok', 'Yük testi işlemleri yalnız Admin.');
+  if (!isAdmin(req)) {
+    throw hata(403, 'yetki_yok', 'Yük testi işlemleri yalnız Admin.');
+  }
 }
 
 function onKontrolGovdesi(b) {
   const g = b && typeof b === 'object' ? b : {};
   const senaryoId = sayi(g.senaryoId);
-  if (!senaryoId) throw hata(400, 'gecersiz_istek', 'senaryoId gerekli.');
+  if (!senaryoId) {
+    throw hata(400, 'gecersiz_istek', 'senaryoId gerekli.');
+  }
   // Hedef host ISTEGE BAGLI (host secici): yoksa yazilan IP siniflandirilir. Verilmis ama gecersizse 400.
   let hedefHost = null;
   if (g.hedefHost !== undefined && g.hedefHost !== null && g.hedefHost !== '') {
     hedefHost = dg.hostNormalle(g.hedefHost);
-    if (!hedefHost) throw hata(400, 'gecersiz_istek', 'Geçersiz hedef sunucu adı.');
+    if (!hedefHost) {
+      throw hata(400, 'gecersiz_istek', 'Geçersiz hedef sunucu adı.');
+    }
   }
   const yukHost = dg.hostNormalle(g.yukHost);
-  if (!yukHost) throw hata(400, 'gecersiz_istek', 'Geçersiz yük makinesi adı.');
+  if (!yukHost) {
+    throw hata(400, 'gecersiz_istek', 'Geçersiz yük makinesi adı.');
+  }
   const hedefIp = typeof g.hedefIp === 'string' ? g.hedefIp.trim() : '';
-  if (!dg.gecerliIpv4(hedefIp)) throw hata(400, 'gecersiz_istek', 'hedefIp noktalı IPv4 olmalı.');
+  if (!dg.gecerliIpv4(hedefIp)) {
+    throw hata(400, 'gecersiz_istek', 'hedefIp noktalı IPv4 olmalı.');
+  }
   const vhost = typeof g.vhost === 'string' ? g.vhost.trim().toLowerCase() : '';
-  if (!dg.gecerliVhost(vhost))
+  if (!dg.gecerliVhost(vhost)) {
     throw hata(
       400,
       'gecersiz_istek',
-      'vhost geçerli bir ad olmalı (küçük harf, port / joker / regex yok).',
+      'vhost geçerli bir ad olmalı (küçük harf, port / joker / regex yok).'
     );
-  if (typeof g.sni !== 'boolean') throw hata(400, 'gecersiz_istek', 'sni true/false olmalı.');
+  }
+  if (typeof g.sni !== 'boolean') {
+    throw hata(400, 'gecersiz_istek', 'sni true/false olmalı.');
+  }
   const e = dg.etiket(g.etiket);
-  if (!e.ok) throw kapidan(e);
+  if (!e.ok) {
+    throw kapidan(e);
+  }
   return {
     senaryoId,
     hedefHost,
@@ -1528,7 +1635,7 @@ function onKontrolGovdesi(b) {
     yukHost,
     sni: g.sni,
     parametrelerHam: g.parametreler,
-    etiket: e.deger,
+    etiket: e.deger
   };
 }
 
@@ -1543,7 +1650,7 @@ function yonlendiriciKur() {
   const okumaKapisi = adminOkumaKapisi({
     okuma: ADMIN_DISI_OKUMA,
     mesaj: 'Yük testi işlemleri yalnız Admin.',
-    hazir: () => gorunurlukKapisi,
+    hazir: () => gorunurlukKapisi
   });
   // Kosu silme: kosuyu baslatan kisi de silebilir (Admin olmasa da); yalniz bu iki uc, gorunurluk motoru kuruluysa.
   router.use((req, res, next) => {
@@ -1551,8 +1658,9 @@ function yonlendiriciKur() {
       !isAdmin(req) &&
       gorunurlukKapisi &&
       SAHIP_SILME.some((u) => u.method === req.method && u.yol.test(req.path))
-    )
+    ) {
       return next();
+    }
     return okumaKapisi(req, res, next);
   });
   try {
@@ -1565,11 +1673,16 @@ function yonlendiriciKur() {
     const canSee = gor.canSee;
     router.use(async (req, res, next) => {
       const user = require('../auth/utils.cjs').getRequestUser(req);
-      if (!user || typeof canSee !== 'function') return yukTestiKapisi(req, res, next);
+      if (!user || typeof canSee !== 'function') {
+        return yukTestiKapisi(req, res, next);
+      }
       try {
-        if (await canSee(user, 'YukTesti')) return next();
-        if ((await canSee(user, 'NginxConsole')) && (await canSee(user, 'tab:nginx:yuktesti')))
+        if (await canSee(user, 'YukTesti')) {
           return next();
+        }
+        if ((await canSee(user, 'NginxConsole')) && (await canSee(user, 'tab:nginx:yuktesti'))) {
+          return next();
+        }
         return res.status(403).json({ ok: false, error: 'Bu kaynağa erişiminiz kapalı.' });
       } catch {
         return yukTestiKapisi(req, res, next);
@@ -1602,7 +1715,7 @@ function yonlendiriciKur() {
         query,
         sql,
         izinli,
-        taze: req.query?.yenile === '1',
+        taze: req.query?.yenile === '1'
       });
       const sonNginx = await sonNginxDurumlari();
       const ipucu = (h) => {
@@ -1612,7 +1725,7 @@ function yonlendiriciKur() {
           nginxEnvanter: a ? a.nginxEnvanter : null,
           urunler: a ? a.urunler : [],
           nginxSon: n ? n.nginx : null,
-          nginxSonAt: n ? n.at : null,
+          nginxSonAt: n ? n.at : null
         };
       };
       const hostlar = [...new Set([...k.nginx.keys(), ...adaylar.keys()])].sort(varsayilanSira);
@@ -1620,7 +1733,9 @@ function yonlendiriciKur() {
       for (const h of hostlar) {
         const kp = dg.hedefKapisi(h, k);
         if (!kp.ok) {
-          if (!k.nginx.has(h)) continue;
+          if (!k.nginx.has(h)) {
+            continue;
+          }
           hedefler.push({
             host: h,
             env: kp.env || envOfHost(h),
@@ -1634,7 +1749,7 @@ function yonlendiriciKur() {
             vuSiniri: null,
             limitReq: null,
             limitConn: null,
-            ...ipucu(h),
+            ...ipucu(h)
           });
           continue;
         }
@@ -1654,7 +1769,7 @@ function yonlendiriciKur() {
           vuSiniri: ay.vuSiniri,
           limitReq: ay.limitReq ?? null,
           limitConn: ay.limitConn ?? null,
-          ...ipucu(h),
+          ...ipucu(h)
         });
       }
       hedefler.sort((a, b) => Number(b.uygun) - Number(a.uygun) || a.host.localeCompare(b.host));
@@ -1669,7 +1784,7 @@ function yonlendiriciKur() {
           neden: y.ok ? null : y.message,
           not: kx.not || null,
           ekleyen: kx.ekleyen || null,
-          eklendi: kx.eklendi || null,
+          eklendi: kx.eklendi || null
         };
       });
       // Serbest hedef izin listesi: acik mi herkese, aglarin kendisi YALNIZ Admin'e.
@@ -1689,7 +1804,7 @@ function yonlendiriciKur() {
         motorlar: [...dg.MOTORLAR],
         protokoller: [...dg.PROTOKOLLER],
         // Tur 4: arac seti durumu (DB okunamazsa hazir:false + db_okunamadi; uc 200 kalir).
-        araclar: await araclar.aracDurumuEkran(db()),
+        araclar: await araclar.aracDurumuEkran(db())
       });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -1704,17 +1819,22 @@ function yonlendiriciKur() {
       adminSart(req);
       const q = req.query || {};
       const ip = typeof q.ip === 'string' ? q.ip.trim() : '';
-      if (!dg.gecerliIpv4(ip)) throw hata(400, 'gecersiz_istek', 'ip noktalı IPv4 olmalı.');
+      if (!dg.gecerliIpv4(ip)) {
+        throw hata(400, 'gecersiz_istek', 'ip noktalı IPv4 olmalı.');
+      }
       const hostAl = (ad) => {
         const v = q[ad];
-        if (v === undefined || v === '') return null;
+        if (v === undefined || v === '') {
+          return null;
+        }
         const h = typeof v === 'string' ? dg.hostNormalle(v) : '';
-        if (!h)
+        if (!h) {
           throw hata(
             400,
             'gecersiz_istek',
-            `Geçersiz ${ad === 'yukHost' ? 'yük makinesi' : 'hedef sunucu'} adı.`,
+            `Geçersiz ${ad === 'yukHost' ? 'yük makinesi' : 'hedef sunucu'} adı.`
           );
+        }
         return h;
       };
       const yukHost = hostAl('yukHost');
@@ -1724,23 +1844,26 @@ function yonlendiriciKur() {
         query,
         sql,
         hostlar: [hedefHost, yukHost].filter(Boolean),
-        ip,
+        ip
       });
       if (hedefHost) {
         const hk0 = dg.hedefKapisi(hedefHost, k);
-        if (!hk0.ok) throw kapidan(hk0);
+        if (!hk0.ok) {
+          throw kapidan(hk0);
+        }
       }
       const sinif = dg.ipSinifla(ip, k, {
         aglar: dg.serbestAglar(),
         yasak: dg.serbestYasak(),
         hedefHost,
-        yukHost,
+        yukHost
       });
       if (!sinif.ok) {
-        if (sinif.code === 'ip_hedefte_yok' && hedefHost)
+        if (sinif.code === 'ip_hedefte_yok' && hedefHost) {
           throw ipHedefteYok(ip, hedefHost, dg.hedefAyrintisi(k, hedefHost), {
-            sahipler: sinif.sahipler,
+            sahipler: sinif.sahipler
           });
+        }
         throw kapidan(sinif);
       }
       if (sinif.tur === 'serbest') {
@@ -1750,7 +1873,7 @@ function yonlendiriciKur() {
           ip,
           host: null,
           ag: sinif.ag,
-          digerSahipler: sinif.digerSahipler,
+          digerSahipler: sinif.digerSahipler
         });
       }
       // Sunucu: /hedefler satiriyla AYNI alanlar; uygun:false da 200 (ekran on kontrol dugmesini kapatir). TEK HEDEF
@@ -1760,7 +1883,9 @@ function yonlendiriciKur() {
       let ipuclari = { nginxEnvanter: null, urunler: [] };
       try {
         const a = (await dg.hedefAdaylariOku({ query, sql, hostlar: [h] })).get(h);
-        if (a) ipuclari = { nginxEnvanter: a.nginxEnvanter, urunler: a.urunler };
+        if (a) {
+          ipuclari = { nginxEnvanter: a.nginxEnvanter, urunler: a.urunler };
+        }
       } catch {
         /* ipucu okunamazsa null: siniflandirma degismez */
       }
@@ -1786,7 +1911,7 @@ function yonlendiriciKur() {
           neden: kp.message,
           kod: kp.code,
           kaynaklar,
-          ...ek,
+          ...ek
         });
       }
       const ay = dg.hedefAyrintisi(k, h);
@@ -1808,7 +1933,7 @@ function yonlendiriciKur() {
         neden: adaySiz ? ipHedefteYok(ip, h, ay).message : null,
         kod: adaySiz ? 'ip_hedefte_yok' : null,
         kaynaklar,
-        ...ek,
+        ...ek
       });
     } catch (e) {
       // Eylem yok: salt okunur siniflandirma denetime yazilmaz.
@@ -1821,8 +1946,8 @@ function yonlendiriciKur() {
       const { rows } = await dbOku((d) =>
         d.query(
           `SELECT TOP 200 id, ad, aciklama, vhost, senaryo_tur, yol_sayisi, sha256, kaynak, created_by, created_at
-           FROM nginx_loadtest_senaryolar WHERE silindi = 0 ORDER BY id DESC`,
-        ),
+           FROM nginx_loadtest_senaryolar WHERE silindi = 0 ORDER BY id DESC`
+        )
       );
       res.json({ ok: true, senaryolar: rows.map(senaryoApi) });
     } catch (e) {
@@ -1833,10 +1958,13 @@ function yonlendiriciKur() {
   router.get('/senaryolar/:id', async (req, res) => {
     try {
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz senaryo numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz senaryo numarası.');
+      }
       const s = await senaryoOku(id);
-      if (!s || s.silindi === true || s.silindi === 1)
+      if (!s || s.silindi === true || s.silindi === 1) {
         throw hata(409, 'senaryo_yok', 'Senaryo bulunamadı (silinmiş olabilir).');
+      }
       res.json({ ok: true, senaryo: { ...senaryoApi(s), tsv: s.tsv, ozet: jsonOku(s.ozet) } });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -1847,7 +1975,9 @@ function yonlendiriciKur() {
     try {
       adminSart(req);
       const v = dg.senaryoGovdesi(req.body);
-      if (!v.ok) throw kapidan(v);
+      if (!v.ok) {
+        throw kapidan(v);
+      }
       const s = v.deger;
       const kim = String(kullanici(req).username || 'unknown').slice(0, 100);
       const { rows } = await dbOku((d) =>
@@ -1864,9 +1994,9 @@ function yonlendiriciKur() {
             s.yolSayisi,
             s.ozet,
             s.kaynak,
-            kim,
-          ],
-        ),
+            kim
+          ]
+        )
       );
       const id = Number(rows[0]?.id);
       try {
@@ -1878,8 +2008,8 @@ function yonlendiriciKur() {
             senaryoTur: s.senaryoTur,
             kaynak: s.kaynak,
             yolSayisi: s.yolSayisi,
-            sha256: s.sha256,
-          }),
+            sha256: s.sha256
+          })
         });
       } catch {
         /* best-effort */
@@ -1895,20 +2025,26 @@ function yonlendiriciKur() {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz senaryo numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz senaryo numarası.');
+      }
       const v = dg.senaryoBilgisi(req.body);
-      if (!v.ok) throw kapidan(v);
+      if (!v.ok) {
+        throw kapidan(v);
+      }
       const s = v.deger;
       const r = await dbOku((d) =>
         d.query(
           `UPDATE nginx_loadtest_senaryolar SET ad = $2, aciklama = $3, vhost = $4 WHERE id = $1 AND silindi = 0`,
-          [id, s.ad, s.aciklama, s.vhost],
-        ),
+          [id, s.ad, s.aciklama, s.vhost]
+        )
       );
-      if (!r.rowCount) throw hata(409, 'senaryo_yok', 'Senaryo bulunamadı ya da silinmiş.');
+      if (!r.rowCount) {
+        throw hata(409, 'senaryo_yok', 'Senaryo bulunamadı ya da silinmiş.');
+      }
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_senaryo_guncelle', {
-          detail: baslat.denetimAyrintisi({ id, ad: s.ad, vhost: s.vhost }),
+          detail: baslat.denetimAyrintisi({ id, ad: s.ad, vhost: s.vhost })
         });
       } catch {
         /* best-effort */
@@ -1923,17 +2059,21 @@ function yonlendiriciKur() {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz senaryo numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz senaryo numarası.');
+      }
       // Yumusak silme: gecmis kosular senaryo govdesine (durdurma dahil) erismeye devam eder.
       const r = await dbOku((d) =>
         d.query(`UPDATE nginx_loadtest_senaryolar SET silindi = 1 WHERE id = $1 AND silindi = 0`, [
-          id,
-        ]),
+          id
+        ])
       );
-      if (!r.rowCount) throw hata(409, 'senaryo_yok', 'Senaryo bulunamadı ya da zaten silinmiş.');
+      if (!r.rowCount) {
+        throw hata(409, 'senaryo_yok', 'Senaryo bulunamadı ya da zaten silinmiş.');
+      }
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_senaryo_sil', {
-          detail: baslat.denetimAyrintisi({ id }),
+          detail: baslat.denetimAyrintisi({ id })
         });
       } catch {
         /* best-effort */
@@ -1958,7 +2098,7 @@ function yonlendiriciKur() {
         res,
         e,
         'nginx_loadtest_on_kontrol',
-        g ? { host: g.hedefHost, ip: g.hedefIp, kosuId: e?.kosuId } : null,
+        g ? { host: g.hedefHost, ip: g.hedefIp, kosuId: e?.kosuId } : null
       );
     }
   });
@@ -1973,14 +2113,15 @@ function yonlendiriciKur() {
         confirmText: b.confirmText,
         yer,
         uyariKarari: (uyarilar) => {
-          if (uyarilar.length && b.uyariOnay !== true)
+          if (uyarilar.length && b.uyariOnay !== true) {
             throw hata(
               409,
               'uyari_onayi',
               'Ön kontrol uyarılarını okuyup açıkça onaylamanız gerekiyor.',
-              { uyarilar },
+              { uyarilar }
             );
-        },
+          }
+        }
       });
       res.json({ ok: true, ...r });
     } catch (e) {
@@ -1990,7 +2131,7 @@ function yonlendiriciKur() {
         res,
         e,
         'nginx_loadtest_baslat',
-        ok ? { host: ok.hedef_host, ip: ok.hedef_ip, kosuId: e?.kosuId } : null,
+        ok ? { host: ok.hedef_host, ip: ok.hedef_ip, kosuId: e?.kosuId } : null
       );
     }
   });
@@ -2006,16 +2147,21 @@ function yonlendiriciKur() {
       const q = req.query || {};
       const deger = (ad) => {
         const v = q[ad];
-        if (v === undefined || v === '') return undefined;
-        if (typeof v !== 'string') throw hata(400, 'gecersiz_istek', `${ad} tek bir değer olmalı.`);
+        if (v === undefined || v === '') {
+          return undefined;
+        }
+        if (typeof v !== 'string') {
+          throw hata(400, 'gecersiz_istek', `${ad} tek bir değer olmalı.`);
+        }
         return v;
       };
       let limit = 50;
       const hamLimit = deger('limit');
       if (hamLimit !== undefined) {
         limit = dg.tamSayi(hamLimit);
-        if (limit === null || limit < 1 || limit > 200)
+        if (limit === null || limit < 1 || limit > 200) {
           throw hata(400, 'gecersiz_istek', 'limit 1..200 arasında bir tam sayı olmalı.');
+        }
       }
       const params = [limit + 1];
       const kosullar = [];
@@ -2026,47 +2172,57 @@ function yonlendiriciKur() {
       const hamHedef = deger('hedef');
       if (hamHedef !== undefined) {
         const hedef = dg.hostNormalle(hamHedef);
-        if (!hedef) throw hata(400, 'gecersiz_istek', 'Geçersiz hedef sunucu adı.');
+        if (!hedef) {
+          throw hata(400, 'gecersiz_istek', 'Geçersiz hedef sunucu adı.');
+        }
         kosul('k.hedef_host =', hedef);
       }
       const islem = deger('islem');
       if (islem !== undefined) {
-        if (!LISTE_ISLEMLERI.has(islem))
+        if (!LISTE_ISLEMLERI.has(islem)) {
           throw hata(400, 'gecersiz_istek', "islem 'kosu' ya da 'on_kontrol' olmalı.");
+        }
         kosul('k.islem =', islem);
       }
       const durum = deger('durum');
       if (durum !== undefined) {
-        if (!LISTE_DURUMLARI.has(durum))
+        if (!LISTE_DURUMLARI.has(durum)) {
           throw hata(
             400,
             'gecersiz_istek',
-            `durum şunlardan biri olmalı: ${[...LISTE_DURUMLARI].join(', ')}.`,
+            `durum şunlardan biri olmalı: ${[...LISTE_DURUMLARI].join(', ')}.`
           );
+        }
         kosul('k.durum =', durum);
       }
       // Serbest satirin hedef sunucusu yok: IP / hedef turu / motor suzgecleri (gecersiz deger 400).
       const ipSuz = deger('ip');
       if (ipSuz !== undefined) {
-        if (!dg.gecerliIpv4(ipSuz)) throw hata(400, 'gecersiz_istek', 'ip noktalı IPv4 olmalı.');
+        if (!dg.gecerliIpv4(ipSuz)) {
+          throw hata(400, 'gecersiz_istek', 'ip noktalı IPv4 olmalı.');
+        }
         kosul('k.hedef_ip =', ipSuz);
       }
       const turSuz = deger('hedefTuru');
       if (turSuz !== undefined) {
-        if (!dg.HEDEF_TURLERI.includes(turSuz))
+        if (!dg.HEDEF_TURLERI.includes(turSuz)) {
           throw hata(400, 'gecersiz_istek', "hedefTuru 'sunucu' ya da 'serbest' olmalı.");
+        }
         kosul('k.hedef_turu =', turSuz);
       }
       const motorSuz = deger('motor');
       if (motorSuz !== undefined) {
-        if (!dg.MOTORLAR.includes(motorSuz))
+        if (!dg.MOTORLAR.includes(motorSuz)) {
           throw hata(400, 'gecersiz_istek', "motor 'k6' ya da 'wrk' olmalı.");
+        }
         kosul('k.motor =', motorSuz);
       }
       const hamOnceki = deger('onceki');
       if (hamOnceki !== undefined) {
         const onceki = sayi(hamOnceki);
-        if (!onceki) throw hata(400, 'gecersiz_istek', 'onceki pozitif bir koşu numarası olmalı.');
+        if (!onceki) {
+          throw hata(400, 'gecersiz_istek', 'onceki pozitif bir koşu numarası olmalı.');
+        }
         kosul('k.id <', onceki);
       }
       const nerede = kosullar.length ? `WHERE ${kosullar.join(' AND ')}` : '';
@@ -2074,13 +2230,13 @@ function yonlendiriciKur() {
         d.query(
           `SELECT TOP ($1) ${LISTE_KOLONLARI} FROM nginx_loadtest_kosular k LEFT JOIN nginx_loadtest_senaryolar s ON s.id = k.senaryo_id
           ${nerede} ORDER BY k.id DESC`,
-          params,
-        ),
+          params
+        )
       );
       res.json({
         ok: true,
         kosular: rows.slice(0, limit).map(kosuApi),
-        dahaVar: rows.length > limit,
+        dahaVar: rows.length > limit
       });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -2090,11 +2246,15 @@ function yonlendiriciKur() {
   router.get('/kosular/:id', async (req, res) => {
     try {
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.');
+      }
       const k = await kosuOku(id);
-      if (!k) throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+      if (!k) {
+        throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+      }
       const { rows: adimlar } = await dbOku((d) =>
-        d.query(`SELECT * FROM nginx_loadtest_adimlar WHERE kosu_id = $1 ORDER BY id ASC`, [id]),
+        d.query(`SELECT * FROM nginx_loadtest_adimlar WHERE kosu_id = $1 ORDER BY id ASC`, [id])
       );
       let okOzet = null;
       let planUyarilari = [];
@@ -2105,8 +2265,8 @@ function yonlendiriciKur() {
         const { rows } = await dbOku((d) =>
           d.query(
             `SELECT on_kontrol_ozet, plan_uyarilari FROM nginx_loadtest_kosular WHERE id = $1`,
-            [Number(k.on_kontrol_kosu_id)],
-          ),
+            [Number(k.on_kontrol_kosu_id)]
+          )
         );
         okOzet = jsonOku(rows[0]?.on_kontrol_ozet);
         planUyarilari = metinDizisi(rows[0]?.plan_uyarilari);
@@ -2122,7 +2282,7 @@ function yonlendiriciKur() {
         } catch (e) {
           console.warn(
             `[NginxYukTesti] kosu ${id} arac seti ${aracId} okunamadi:`,
-            maskele(e?.message),
+            maskele(e?.message)
           );
         }
       }
@@ -2134,7 +2294,7 @@ function yonlendiriciKur() {
             wrkSurum: aracApi.wrkSurum,
             k6Sha256: aracApi.k6Sha256,
             wrkSha256: aracApi.wrkSha256,
-            derlemeHost: aracApi.derlemeHost,
+            derlemeHost: aracApi.derlemeHost
           }
         : null;
       const deg = okOzet
@@ -2144,7 +2304,7 @@ function yonlendiriciKur() {
             aracli: aracId != null,
             aracSha256: araclar.motorSha(aracSatiri, motor),
             protokol: protokolOf(k),
-            parametreler: jsonOku(k.parametreler),
+            parametreler: jsonOku(k.parametreler)
           })
         : null;
       // Izinli ag ekran icin env'den SU AN hesaplanir (DB okumaz); playbook'un esledigi girdi onKontrol.serbest_ag.
@@ -2152,7 +2312,7 @@ function yonlendiriciKur() {
         tur === 'serbest' ? dg.serbestAgBul(k.hedef_ip, dg.serbestAglar())?.metin || null : null;
       const sonucOzet = jsonOku(k.sonuc);
       const adimSatirlari = adimlar.map((r) =>
-        adimApi(r, { motor, hedefTuru: tur, protokol: protokolOf(k) }),
+        adimApi(r, { motor, hedefTuru: tur, protokol: protokolOf(k) })
       );
       const analizOzeti =
         sonucOzet?.portal_analiz && typeof sonucOzet.portal_analiz === 'object'
@@ -2177,7 +2337,7 @@ function yonlendiriciKur() {
           sonucOzeti: gorunum.sonucOzeti(
             adimSatirlari,
             analizOzeti,
-            sonucOzet?.portal_analiz ? sonucOzet.portal_analiz.uyarilar : [],
+            sonucOzet?.portal_analiz ? sonucOzet.portal_analiz.uyarilar : []
           ),
           sunucuAyari: sunucuAyariOf(k, sonucOzet, analizOzeti),
           swDizin: k.sw_dizin ?? null,
@@ -2188,11 +2348,11 @@ function yonlendiriciKur() {
               ? null
               : {
                   awxServerId: Number(k.durdur_awx_server_id),
-                  awxJobId: Number(k.durdur_awx_job_id),
+                  awxJobId: Number(k.durdur_awx_job_id)
                 },
-          sonuclandirmaDenemesi: Number(k.sonuclandirma_denemesi) || 0,
+          sonuclandirmaDenemesi: Number(k.sonuclandirma_denemesi) || 0
         },
-        adimlar: adimSatirlari,
+        adimlar: adimSatirlari
       });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -2203,16 +2363,24 @@ function yonlendiriciKur() {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.');
+      }
       const k = await kosuOku(id);
-      if (!k) throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+      if (!k) {
+        throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+      }
       const temel = { kosuDurum: k.durum, gecerlilik: k.gecerlilik ?? null };
       const sid = k.awx_server_id == null ? null : Number(k.awx_server_id);
       const jid = k.awx_job_id == null ? null : Number(k.awx_job_id);
       if (sid == null || !(jid > 0)) {
         const status = (() => {
-          if (k.durum === 'QUEUED') return 'pending';
-          if (k.durum === 'CANCELED') return 'canceled';
+          if (k.durum === 'QUEUED') {
+            return 'pending';
+          }
+          if (k.durum === 'CANCELED') {
+            return 'canceled';
+          }
           return 'failed';
         })();
         return res.json({
@@ -2223,7 +2391,7 @@ function yonlendiriciKur() {
           outputOffset: 0,
           outputLength: 0,
           result: null,
-          ...temel,
+          ...temel
         });
       }
       const runner = require('../ansible/runner.cjs');
@@ -2241,21 +2409,26 @@ function yonlendiriciKur() {
           const { rows } = await dbOku((d) =>
             d.query(
               `SELECT TOP 1 stdout FROM ansible_job_output WHERE awx_server_id = $1 AND job_id = $2`,
-              [sid, jid],
-            ),
+              [sid, jid]
+            )
           );
-          if (!rows.length)
+          if (!rows.length) {
             throw hata(
               409,
               'awx_okunamadi',
-              `AWX iş #${jid} okunamıyor ve Portal arşivinde çıktısı yok.`,
+              `AWX iş #${jid} okunamıyor ve Portal arşivinde çıktısı yok.`
             );
+          }
           return res.json({
             ok: true,
             kaynak: 'arsiv',
             status: (() => {
-              if (k.durum === 'CANCELED') return 'canceled';
-              if (k.durum === 'DONE') return 'successful';
+              if (k.durum === 'CANCELED') {
+                return 'canceled';
+              }
+              if (k.durum === 'DONE') {
+                return 'successful';
+              }
               return 'failed';
             })(),
             finished: true,
@@ -2263,7 +2436,7 @@ function yonlendiriciKur() {
             result: null,
             jobId: jid,
             awxServerId: sid,
-            ...temel,
+            ...temel
           });
         }
         throw hata(424, 'awx_okunamadi', `AWX işi okunamadı (#${jid}): ${maskele(e?.message)}`);
@@ -2271,27 +2444,31 @@ function yonlendiriciKur() {
       // BAGLAMA: kosu satirindaki is bu modulun playbook'u olmali (ayni numarali baska is gosterilmez).
       const beklenen = String(
         require('../ansible/template-preflight.cjs').BEKLENEN_PLAYBOOK?.[baslat.KAYIT_ANAHTARI] ||
-          baslat.BEKLENEN_PLAYBOOK_ADI,
+          baslat.BEKLENEN_PLAYBOOK_ADI
       ).toLowerCase();
       const gercek = String(st.playbook || '')
         .split('/')
         .pop()
         .toLowerCase();
-      if (!gercek)
+      if (!gercek) {
         throw hata(
           424,
           'awx_okunamadi',
-          `AWX iş #${jid}: playbook bilgisi okunamadı; çıktı doğrulanmadan gösterilmez.`,
+          `AWX iş #${jid}: playbook bilgisi okunamadı; çıktı doğrulanmadan gösterilmez.`
         );
-      if (gercek !== beklenen)
+      }
+      if (gercek !== beklenen) {
         throw hata(
           409,
           'awx_template_playbook_mismatch',
-          `AWX'teki #${jid} yük testi playbook'u değil (${st.playbook}); çıktı gösterilmedi.`,
+          `AWX'teki #${jid} yük testi playbook'u değil (${st.playbook}); çıktı gösterilmedi.`
         );
+      }
       // Is bitse de olaylar islenirken stdout eksik olabilir: o surece BITMEMIS sayilir.
       const bitti = TERMINAL.has(String(st.status)) && st.eventProcessingFinished !== false;
-      if (bitti) require('../ansible/job-stdout-cache.cjs').sil(sid, jid);
+      if (bitti) {
+        require('../ansible/job-stdout-cache.cjs').sil(sid, jid);
+      }
       let ham;
       try {
         ({ output: ham } = await runner.getJobOutputOnServer(sid, jid, { artimli: !bitti }));
@@ -2299,14 +2476,16 @@ function yonlendiriciKur() {
         throw hata(
           424,
           'awx_okunamadi',
-          `AWX iş #${jid} çıktısı okunamadı: ${maskele(e?.message)}`,
+          `AWX iş #${jid} çıktısı okunamadı: ${maskele(e?.message)}`
         );
       }
       // Bitmis is: arsiv + /sw okuma + analiz poller'da (uzun surebilir; yoklamayi bekletmez).
-      if (bitti && AKTIF.has(k.durum)) poller.tetikle(id);
+      if (bitti && AKTIF.has(k.durum)) {
+        poller.tetikle(id);
+      }
       const ozet = require('../scalex/result.cjs').extractStatsKey(
         st.artifacts,
-        poller.STATS_ANAHTARI,
+        poller.STATS_ANAHTARI
       );
       res.json({
         ok: true,
@@ -2317,7 +2496,7 @@ function yonlendiriciKur() {
         result: ozet ? maskeleDerin(ozet) : null,
         jobId: jid,
         awxServerId: sid,
-        ...temel,
+        ...temel
       });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -2329,7 +2508,9 @@ function yonlendiriciKur() {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.');
+      }
       res.json({ ok: true, ...(await kosuyuDurdur(req, id, yer)) });
     } catch (e) {
       const k = yer.k;
@@ -2338,7 +2519,7 @@ function yonlendiriciKur() {
         res,
         e,
         'nginx_loadtest_durdur',
-        k ? { host: k.hedef_host, ip: k.hedef_ip, kosuId: k.id } : null,
+        k ? { host: k.hedef_host, ip: k.hedef_ip, kosuId: k.id } : null
       );
     }
   });
@@ -2351,17 +2532,20 @@ function yonlendiriciKur() {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.');
+      }
       k = await kosuOku(id);
       const r = await dbOku((d) =>
         d.query(
           `UPDATE nginx_loadtest_kosular SET durum = 'FINALIZING', sonuclandirma_denemesi = 0
           WHERE id = $1 AND islem = 'kosu' AND awx_job_id IS NOT NULL AND (durum = 'OKUNAMADI' OR gecerlilik = 'OKUNAMADI')`,
-          [id],
-        ),
+          [id]
+        )
       );
-      if (!r.rowCount)
+      if (!r.rowCount) {
         throw hata(409, 'yeniden_okunamaz', 'Yalnız sonucu okunamamış koşular yeniden okunabilir.');
+      }
       poller.tetikle(id);
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_yeniden_oku', {
@@ -2370,8 +2554,8 @@ function yonlendiriciKur() {
           detail: baslat.denetimAyrintisi({
             kosuId: id,
             oncekiDurum: k ? k.durum : null,
-            oncekiGecerlilik: k ? (k.gecerlilik ?? null) : null,
-          }),
+            oncekiGecerlilik: k ? (k.gecerlilik ?? null) : null
+          })
         });
       } catch {
         /* best-effort */
@@ -2383,7 +2567,7 @@ function yonlendiriciKur() {
         res,
         e,
         'nginx_loadtest_yeniden_oku',
-        k ? { host: k.hedef_host, ip: k.hedef_ip, kosuId: k.id } : null,
+        k ? { host: k.hedef_host, ip: k.hedef_ip, kosuId: k.id } : null
       );
     }
   });
@@ -2414,7 +2598,9 @@ function yonlendiriciKur() {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz araç seti numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz araç seti numarası.');
+      }
       const r = await araclar.aracGeriCek(req, id);
       res.json({ ok: true, ...r });
     } catch (e) {
@@ -2440,7 +2626,7 @@ function yonlendiriciKur() {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_yuk_makinesi_ekle', {
           result: 'ok',
           targetHost: host,
-          detail: baslat.denetimAyrintisi({ host, hostlar: r.hostlar }),
+          detail: baslat.denetimAyrintisi({ host, hostlar: r.hostlar })
         });
       } catch {
         /* best-effort */
@@ -2460,7 +2646,7 @@ function yonlendiriciKur() {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_yuk_makinesi_cikar', {
           result: 'ok',
           targetHost: host,
-          detail: baslat.denetimAyrintisi({ host, hostlar: r.hostlar }),
+          detail: baslat.denetimAyrintisi({ host, hostlar: r.hostlar })
         });
       } catch {
         /* best-effort */
@@ -2476,12 +2662,17 @@ function yonlendiriciKur() {
       const q = req.query || {};
       const ref = sayi(q.ref);
       const aday = sayi(q.aday);
-      if (!ref || !aday) throw hata(400, 'gecersiz_istek', 'ref ve aday koşu numaraları gerekli.');
+      if (!ref || !aday) {
+        throw hata(400, 'gecersiz_istek', 'ref ve aday koşu numaraları gerekli.');
+      }
       const esik = (v, ad) => {
-        if (v === undefined || v === '') return undefined;
+        if (v === undefined || v === '') {
+          return undefined;
+        }
         const n = Number(v);
-        if (!Number.isFinite(n) || n <= 0 || n > 100)
+        if (!Number.isFinite(n) || n <= 0 || n > 100) {
           throw hata(400, 'gecersiz_istek', `${ad} 0..100 arasında olmalı.`);
+        }
         return n;
       };
       const esikCpu = esik(q.esikCpu, 'esikCpu');
@@ -2489,17 +2680,16 @@ function yonlendiriciKur() {
       const [r, a] = [await kosuOku(ref), await kosuOku(aday)];
       for (const [x, ad] of [
         [r, 'referans'],
-        [a, 'aday'],
+        [a, 'aday']
       ]) {
-        if (x?.islem !== 'kosu')
+        if (x?.islem !== 'kosu') {
           throw hata(409, 'kosu_yok', `${ad} koşu bulunamadı (ön kontrol karşılaştırılmaz).`);
+        }
       }
       const adimlarOf = async (id) =>
         (
           await dbOku((d) =>
-            d.query(`SELECT * FROM nginx_loadtest_adimlar WHERE kosu_id = $1 ORDER BY id ASC`, [
-              id,
-            ]),
+            d.query(`SELECT * FROM nginx_loadtest_adimlar WHERE kosu_id = $1 ORDER BY id ASC`, [id])
           )
         ).rows.map(adimAnaliz);
       const ra = await adimlarOf(ref);
@@ -2526,7 +2716,7 @@ function yonlendiriciKur() {
           adayProtokol: protokolOf(a),
           // TEK HEDEF MODELI: nginx olmayan hedefte CPU-ms olculmez (CPU'suz karar). null (eski satir) = nginx.
           ...(nginxOf(r) === false ? { refNginx: false } : {}),
-          ...(nginxOf(a) === false ? { adayNginx: false } : {}),
+          ...(nginxOf(a) === false ? { adayNginx: false } : {})
         });
       } catch (e) {
         throw hata(424, 'analiz_okunamadi', `Karşılaştırma hesaplanamadı: ${maskele(e?.message)}`);
@@ -2540,7 +2730,7 @@ function yonlendiriciKur() {
         motor: motorOf(x),
         hedefTuru: x.hedef_turu || 'sunucu',
         protokol: protokolOf(x),
-        hedefNginx: nginxOf(x),
+        hedefNginx: nginxOf(x)
       });
       res.json({
         ok: true,
@@ -2550,7 +2740,7 @@ function yonlendiriciKur() {
         kademe: karar.kademe ?? null,
         kombinasyon: karar.kombinasyon ?? null,
         ref: ozet(r),
-        aday: ozet(a),
+        aday: ozet(a)
       });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -2564,41 +2754,53 @@ function yonlendiriciKur() {
   router.get('/karsilastir-coklu', async (req, res) => {
     try {
       const q = req.query || {};
-      if (typeof q.ref !== 'string' || typeof q.kosular !== 'string')
+      if (typeof q.ref !== 'string' || typeof q.kosular !== 'string') {
         throw hata(
           400,
           'gecersiz_istek',
-          'ref ve kosular (virgülle ayrılmış koşu numaraları) gerekli.',
+          'ref ve kosular (virgülle ayrılmış koşu numaraları) gerekli.'
         );
+      }
       const ref = sayi(q.ref);
-      if (!ref || !/^\d+$/.test(q.ref.trim()))
+      if (!ref || !/^\d+$/.test(q.ref.trim())) {
         throw hata(400, 'gecersiz_istek', 'ref pozitif bir koşu numarası olmalı.');
+      }
       const parcalar = q.kosular
         .split(',')
         .map((x) => x.trim())
         .filter((x) => x !== '');
-      if (parcalar.length > 64)
+      if (parcalar.length > 64) {
         throw hata(400, 'gecersiz_istek', `En çok ${coklu.MAX_KOSU} koşu karşılaştırılır.`);
+      }
       const idler = [];
       for (const x of parcalar) {
         const n = /^\d{1,10}$/.test(x) ? sayi(x) : null;
-        if (!n) throw hata(400, 'gecersiz_istek', `Geçersiz koşu numarası: ${x.slice(0, 20)}`);
-        if (!idler.includes(n)) idler.push(n);
+        if (!n) {
+          throw hata(400, 'gecersiz_istek', `Geçersiz koşu numarası: ${x.slice(0, 20)}`);
+        }
+        if (!idler.includes(n)) {
+          idler.push(n);
+        }
       }
       const hepsi = idler.includes(ref) ? idler : [ref, ...idler];
-      if (hepsi.length > coklu.MAX_KOSU)
+      if (hepsi.length > coklu.MAX_KOSU) {
         throw hata(
           400,
           'gecersiz_istek',
-          `En çok ${coklu.MAX_KOSU} koşu karşılaştırılır (referans dahil); ${hepsi.length} seçildi.`,
+          `En çok ${coklu.MAX_KOSU} koşu karşılaştırılır (referans dahil); ${hepsi.length} seçildi.`
         );
-      if (hepsi.length < 2)
+      }
+      if (hepsi.length < 2) {
         throw hata(400, 'gecersiz_istek', 'Referansın yanında en az bir koşu seçin.');
+      }
       const esik = (v, ad) => {
-        if (v === undefined || v === '') return undefined;
+        if (v === undefined || v === '') {
+          return undefined;
+        }
         const n = Number(v);
-        if (typeof v !== 'string' || !Number.isFinite(n) || n <= 0 || n > 100)
+        if (typeof v !== 'string' || !Number.isFinite(n) || n <= 0 || n > 100) {
           throw hata(400, 'gecersiz_istek', `${ad} 0..100 arasında olmalı.`);
+        }
         return n;
       };
       const esikCpu = esik(q.esikCpu, 'esikCpu');
@@ -2607,8 +2809,8 @@ function yonlendiriciKur() {
       const { rows: kosuSatirlari } = await dbOku((d) =>
         d.query(
           `SELECT ${COKLU_KOLONLARI} FROM nginx_loadtest_kosular k LEFT JOIN nginx_loadtest_senaryolar s ON s.id = k.senaryo_id WHERE k.id IN (${yer})`,
-          hepsi,
-        ),
+          hepsi
+        )
       );
       const byId = new Map(kosuSatirlari.map((r) => [Number(r.id), r]));
       // Uc ayri liste (ekran ayri metin gosterir): bulunamayan (silinmis olabilir), on kontrol kaydi, bitmemis kosu
@@ -2616,31 +2818,39 @@ function yonlendiriciKur() {
       const eksik = hepsi.filter((id) => !byId.has(id));
       const onKontrol = hepsi.filter((id) => byId.has(id) && byId.get(id).islem !== 'kosu');
       const bitmemis = hepsi.filter(
-        (id) => byId.has(id) && byId.get(id).islem === 'kosu' && AKTIF.has(byId.get(id).durum),
+        (id) => byId.has(id) && byId.get(id).islem === 'kosu' && AKTIF.has(byId.get(id).durum)
       );
       if (eksik.length || onKontrol.length || bitmemis.length) {
         const no = (l) => l.map((x) => `#${x}`).join(', ');
         const parca = [];
-        if (eksik.length) parca.push(`bulunamadı (silinmiş olabilir): ${no(eksik)}`);
-        if (onKontrol.length) parca.push(`ön kontrol kaydı (karşılaştırılmaz): ${no(onKontrol)}`);
-        if (bitmemis.length) parca.push(`henüz bitmedi: ${no(bitmemis)}`);
+        if (eksik.length) {
+          parca.push(`bulunamadı (silinmiş olabilir): ${no(eksik)}`);
+        }
+        if (onKontrol.length) {
+          parca.push(`ön kontrol kaydı (karşılaştırılmaz): ${no(onKontrol)}`);
+        }
+        if (bitmemis.length) {
+          parca.push(`henüz bitmedi: ${no(bitmemis)}`);
+        }
         throw hata(
           409,
           eksik.length ? 'kosu_yok' : 'kosu_uygun_degil',
           `Karşılaştırılamayan koşu numarası — ${parca.join('; ')}.`,
-          { eksik, onKontrol, bitmemis },
+          { eksik, onKontrol, bitmemis }
         );
       }
       const { rows: adimSatirlari } = await dbOku((d) =>
         d.query(
           `SELECT * FROM nginx_loadtest_adimlar WHERE kosu_id IN (${yer}) ORDER BY kosu_id ASC, id ASC`,
-          hepsi,
-        ),
+          hepsi
+        )
       );
       const adimlarOf = new Map(hepsi.map((id) => [id, []]));
       for (const a of adimSatirlari) {
         const l = adimlarOf.get(Number(a.kosu_id));
-        if (l) l.push(a);
+        if (l) {
+          l.push(a);
+        }
       }
       const kosuOf = (id) => {
         const r = byId.get(id);
@@ -2651,7 +2861,7 @@ function yonlendiriciKur() {
         return {
           meta: coklu.kosuMeta(r, { motor, protokol, parametreler: jsonOku(r.parametreler) }),
           analizAdimlari: ad.map(adimAnaliz),
-          gorunumAdimlari: ad.map((x) => adimApi(x, { motor, hedefTuru: tur, protokol })),
+          gorunumAdimlari: ad.map((x) => adimApi(x, { motor, hedefTuru: tur, protokol }))
         };
       };
       let sonuc;
@@ -2662,8 +2872,8 @@ function yonlendiriciKur() {
           analiz: poller.cModulu('analiz.cjs'),
           esikler: {
             ...(esikCpu !== undefined ? { esikCpu } : {}),
-            ...(esikP95 !== undefined ? { esikP95 } : {}),
-          },
+            ...(esikP95 !== undefined ? { esikP95 } : {})
+          }
         });
       } catch (e) {
         throw hata(424, 'analiz_okunamadi', `Karşılaştırma hesaplanamadı: ${maskele(e?.message)}`);
@@ -2681,8 +2891,9 @@ function yonlendiriciKur() {
     try {
       const q = req.query || {};
       const kuyrukVar = q.kuyruk !== undefined;
-      if (kuyrukVar === (q.kosular !== undefined))
+      if (kuyrukVar === (q.kosular !== undefined)) {
         throw hata(400, 'gecersiz_istek', 'kuyruk ya da kosular (yalnız biri) gerekli.');
+      }
       const atlananlar = [];
       const idler = [];
       const etiketler = new Map();
@@ -2691,89 +2902,116 @@ function yonlendiriciKur() {
           typeof q.kuyruk === 'string' && /^\d{1,10}$/.test(q.kuyruk.trim())
             ? sayi(q.kuyruk)
             : null;
-        if (!kuyrukId) throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+        if (!kuyrukId) {
+          throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+        }
         const { rows } = await dbOku((d) =>
           d.query(
             `SELECT id, etiket, durum, kosu_id FROM nginx_loadtest_kuyruk_ogeler WHERE kuyruk_id = $1 ORDER BY sira ASC, id ASC`,
-            [kuyrukId],
-          ),
+            [kuyrukId]
+          )
         );
-        if (!rows.length) throw hata(409, 'kuyruk_yok', 'Kuyruk bulunamadı.');
+        if (!rows.length) {
+          throw hata(409, 'kuyruk_yok', 'Kuyruk bulunamadı.');
+        }
         for (const o of rows) {
           const n = o.kosu_id == null ? null : Number(o.kosu_id);
-          if (n === null)
+          if (n === null) {
             atlananlar.push({
               kosuId: null,
               etiket: o.etiket ?? null,
               neden: 'kosu_baslamadi',
-              durum: o.durum ?? null,
+              durum: o.durum ?? null
             });
-          else if (!idler.includes(n)) {
+          } else if (!idler.includes(n)) {
             idler.push(n);
             etiketler.set(n, o.etiket ?? null);
           }
         }
       } else {
-        if (typeof q.kosular !== 'string')
+        if (typeof q.kosular !== 'string') {
           throw hata(400, 'gecersiz_istek', 'kosular virgülle ayrılmış koşu numaraları olmalı.');
+        }
         const parcalar = q.kosular
           .split(',')
           .map((x) => x.trim())
           .filter((x) => x !== '');
-        if (parcalar.length > rapor.MAX_KOSU * 4)
+        if (parcalar.length > rapor.MAX_KOSU * 4) {
           throw hata(400, 'gecersiz_istek', `En çok ${rapor.MAX_KOSU} koşu raporlanır.`);
+        }
         for (const x of parcalar) {
           const n = /^\d{1,10}$/.test(x) ? sayi(x) : null;
-          if (!n) throw hata(400, 'gecersiz_istek', `Geçersiz koşu numarası: ${x.slice(0, 20)}`);
-          if (!idler.includes(n)) idler.push(n);
+          if (!n) {
+            throw hata(400, 'gecersiz_istek', `Geçersiz koşu numarası: ${x.slice(0, 20)}`);
+          }
+          if (!idler.includes(n)) {
+            idler.push(n);
+          }
         }
-        if (!idler.length) throw hata(400, 'gecersiz_istek', 'En az bir koşu numarası verin.');
+        if (!idler.length) {
+          throw hata(400, 'gecersiz_istek', 'En az bir koşu numarası verin.');
+        }
       }
-      if (idler.length > rapor.MAX_KOSU)
+      if (idler.length > rapor.MAX_KOSU) {
         throw hata(
           400,
           'gecersiz_istek',
-          `En çok ${rapor.MAX_KOSU} koşu raporlanır; ${idler.length} seçildi.`,
+          `En çok ${rapor.MAX_KOSU} koşu raporlanır; ${idler.length} seçildi.`
         );
-      if (!idler.length) return res.json({ ok: true, satirlar: [], atlananlar });
+      }
+      if (!idler.length) {
+        return res.json({ ok: true, satirlar: [], atlananlar });
+      }
       const yer = idler.map((_, i) => `$${i + 1}`).join(', ');
       const { rows: kosuSatirlari } = await dbOku((d) =>
         d.query(
           `SELECT ${RAPOR_KOLONLARI} FROM nginx_loadtest_kosular k LEFT JOIN nginx_loadtest_senaryolar s ON s.id = k.senaryo_id WHERE k.id IN (${yer})`,
-          idler,
-        ),
+          idler
+        )
       );
       const byId = new Map(kosuSatirlari.map((r) => [Number(r.id), r]));
       const uygun = [];
       for (const id of idler) {
         const r = byId.get(id);
         const neden = (() => {
-          if (!r) return 'bulunamadi';
-          if (r.islem !== 'kosu') return 'on_kontrol';
-          if (AKTIF.has(r.durum)) return 'bitmemis';
+          if (!r) {
+            return 'bulunamadi';
+          }
+          if (r.islem !== 'kosu') {
+            return 'on_kontrol';
+          }
+          if (AKTIF.has(r.durum)) {
+            return 'bitmemis';
+          }
           return null;
         })();
-        if (neden)
+        if (neden) {
           atlananlar.push({
             kosuId: id,
             etiket: r ? (r.etiket ?? null) : (etiketler.get(id) ?? null),
             neden,
-            durum: r ? r.durum : null,
+            durum: r ? r.durum : null
           });
-        else uygun.push(id);
+        } else {
+          uygun.push(id);
+        }
       }
-      if (!uygun.length) return res.json({ ok: true, satirlar: [], atlananlar });
+      if (!uygun.length) {
+        return res.json({ ok: true, satirlar: [], atlananlar });
+      }
       const yer2 = uygun.map((_, i) => `$${i + 1}`).join(', ');
       const { rows: adimSatirlari } = await dbOku((d) =>
         d.query(
           `SELECT * FROM nginx_loadtest_adimlar WHERE kosu_id IN (${yer2}) ORDER BY kosu_id ASC, id ASC`,
-          uygun,
-        ),
+          uygun
+        )
       );
       const adimlarOf = new Map(uygun.map((id) => [id, []]));
       for (const a of adimSatirlari) {
         const l = adimlarOf.get(Number(a.kosu_id));
-        if (l) l.push(a);
+        if (l) {
+          l.push(a);
+        }
       }
       const kosular = uygun.map((id) => {
         const r = byId.get(id);
@@ -2787,20 +3025,20 @@ function yonlendiriciKur() {
           parametreler,
           analizAdimlari: ad.map(adimAnaliz),
           gorunumAdimlari: ad.map((x) =>
-            adimApi(x, { motor, hedefTuru: r.hedef_turu || 'sunucu', protokol }),
+            adimApi(x, { motor, hedefTuru: r.hedef_turu || 'sunucu', protokol })
           ),
           analizOzeti: pa && typeof pa === 'object' ? pa.ozet : null,
           kosuUyarilari: pa && typeof pa === 'object' ? pa.uyarilar : [],
           gecersizNedenleri: jsonOku(r.gecersiz_nedenleri) || [],
           startedAt: iso(r.started_at),
-          finishedAt: iso(r.finished_at),
+          finishedAt: iso(r.finished_at)
         };
       });
       const sonuc = rapor.raporKur({ kosular, analiz: poller.cModulu('analiz.cjs'), gorunum });
       res.json({
         ok: true,
         satirlar: sonuc.satirlar,
-        atlananlar: [...atlananlar, ...sonuc.atlananlar],
+        atlananlar: [...atlananlar, ...sonuc.atlananlar]
       });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -2815,28 +3053,36 @@ function yonlendiriciKur() {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id || !/^\d+$/.test(String(req.params.id)))
+      if (!id || !/^\d+$/.test(String(req.params.id))) {
         throw hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.');
+      }
       const b = req.body && typeof req.body === 'object' ? req.body : {};
-      if (b.etiket !== null && typeof b.etiket !== 'string')
+      if (b.etiket !== null && typeof b.etiket !== 'string') {
         throw hata(400, 'gecersiz_istek', 'etiket metin (ya da null) olmalı.');
+      }
       const yeni = b.etiket === null ? '' : b.etiket.trim();
-      if (Array.from(yeni).length > 120)
+      if (Array.from(yeni).length > 120) {
         throw hata(400, 'gecersiz_istek', 'Etiket en çok 120 karakter olabilir.');
-      if (ETIKET_YASAK.test(yeni))
+      }
+      if (ETIKET_YASAK.test(yeni)) {
         throw hata(400, 'gecersiz_istek', 'Etiket satır sonu / kontrol karakteri içeremez.');
+      }
       k = await kosuOku(id);
-      if (!k) throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+      if (!k) {
+        throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+      }
       const deger = yeni || null;
       const r = await dbOku((d) =>
-        d.query(`UPDATE nginx_loadtest_kosular SET etiket = $2 WHERE id = $1`, [id, deger]),
+        d.query(`UPDATE nginx_loadtest_kosular SET etiket = $2 WHERE id = $1`, [id, deger])
       );
-      if (!r.rowCount) throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+      if (!r.rowCount) {
+        throw hata(409, 'kosu_yok', 'Koşu bulunamadı.');
+      }
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_etiket', {
           targetHost: k.hedef_host || null,
           targetIp: k.hedef_ip || null,
-          detail: baslat.denetimAyrintisi({ kosuId: id, eski: k.etiket ?? null, yeni: deger }),
+          detail: baslat.denetimAyrintisi({ kosuId: id, eski: k.etiket ?? null, yeni: deger })
         });
       } catch {
         /* best-effort */
@@ -2848,7 +3094,7 @@ function yonlendiriciKur() {
         res,
         e,
         'nginx_loadtest_etiket',
-        k ? { host: k.hedef_host, ip: k.hedef_ip, kosuId: k.id } : null,
+        k ? { host: k.hedef_host, ip: k.hedef_ip, kosuId: k.id } : null
       );
     }
   });
@@ -2862,7 +3108,7 @@ function yonlendiriciKur() {
     'kosuIdleri',
     'yetkisiz',
     'sayi',
-    'toplu',
+    'toplu'
   ];
   async function kosulariSil(req, res, ids, toplu) {
     let satirlar = [];
@@ -2871,8 +3117,9 @@ function yonlendiriciKur() {
         (await dbOku((d) => d.query(sil.okumaSql(ids.length), ids))).rows || [];
       satirlar = await oku();
       const bulunan = new Set(satirlar.map((r) => Number(r.id)));
-      if (!toplu && !bulunan.has(ids[0]))
+      if (!toplu && !bulunan.has(ids[0])) {
         throw hata(404, 'kosu_yok', `Koşu #${ids[0]} bulunamadı (silinmiş olabilir).`);
+      }
       const yetkisiz = isAdmin(req)
         ? []
         : satirlar.filter((r) => !ayniKullanici(r.created_by, kullanici(req).username));
@@ -2888,10 +3135,10 @@ function yonlendiriciKur() {
                 code: 'yetki_yok',
                 toplu,
                 kosuIdleri: ids,
-                yetkisiz: yetkisiz.map((r) => Number(r.id)),
+                yetkisiz: yetkisiz.map((r) => Number(r.id))
               },
-              { anahtarlar: SIL_ANAHTARLARI },
-            ),
+              { anahtarlar: SIL_ANAHTARLARI }
+            )
           });
         } catch {
           /* best-effort */
@@ -2900,7 +3147,7 @@ function yonlendiriciKur() {
           403,
           'yetki_yok',
           `Yalnız koşuyu başlatan kişi ya da Admin silebilir: ${liste}. Hiçbir kayıt silinmedi.`,
-          { yetkisiz: yetkisiz.map((r) => Number(r.id)) },
+          { yetkisiz: yetkisiz.map((r) => Number(r.id)) }
         );
       }
       const engelHatasi = (e) =>
@@ -2910,10 +3157,12 @@ function yonlendiriciKur() {
           toplu
             ? `${e.length} kayıt silinemiyor; hiçbir kayıt silinmedi (hepsi ya da hiçbiri). ${e.map((x) => x.metin).join(' ')}`
             : e[0].metin,
-          { silinemeyenler: e },
+          { silinemeyenler: e }
         );
       const engel = sil.engeller(ids, satirlar);
-      if (engel.length) throw engelHatasi(engel);
+      if (engel.length) {
+        throw engelHatasi(engel);
+      }
       let silinen;
       try {
         // Yeniden deneme YOK: COMMIT'ten sonra kopan baglantida ikinci calisma 0 satir bulup silinmis kaydi "kosu_yok"
@@ -2925,18 +3174,20 @@ function yonlendiriciKur() {
         throw hata(
           424,
           'db_okunamadi',
-          `Kayıtlar silinemedi (Portal veritabanı): ${maskele(e?.message)}. Silme tek işlemdir; tamamlanmadıysa hiçbir kayıt silinmez. Bağlantı işlem sırasında koptuysa silinmiş olabilir: listeyi yenileyip kontrol edin.`,
+          `Kayıtlar silinemedi (Portal veritabanı): ${maskele(e?.message)}. Silme tek işlemdir; tamamlanmadıysa hiçbir kayıt silinmez. Bağlantı işlem sırasında koptuysa silinmiş olabilir: listeyi yenileyip kontrol edin.`
         );
       }
       if (silinen.length !== ids.length) {
         // Islem kosulu tutmadi (bu arada baslayan / kilitlenen / kuyruga baglanan): hicbir sey silinmedi.
         satirlar = await oku();
         const yeni = sil.engeller(ids, satirlar);
-        if (yeni.length) throw engelHatasi(yeni);
+        if (yeni.length) {
+          throw engelHatasi(yeni);
+        }
         throw hata(
           409,
           'eszamanli_degisti',
-          'Kayıtlar bu arada değişti; hiçbir kayıt silinmedi. Listeyi yenileyip tekrar deneyin.',
+          'Kayıtlar bu arada değişti; hiçbir kayıt silinmedi. Listeyi yenileyip tekrar deneyin.'
         );
       }
       const sirali = ids.map((id) => silinen.find((r) => Number(r.id) === id)).filter(Boolean);
@@ -2951,10 +3202,10 @@ function yonlendiriciKur() {
               toplu,
               sayi: sirali.length,
               kosuIdleri: sirali.map((r) => Number(r.id)),
-              kosular: sirali.map(sil.denetimMetni),
+              kosular: sirali.map(sil.denetimMetni)
             },
-            { anahtarlar: SIL_ANAHTARLARI },
-          ),
+            { anahtarlar: SIL_ANAHTARLARI }
+          )
         });
       } catch {
         /* best-effort */
@@ -2968,14 +3219,15 @@ function yonlendiriciKur() {
         e,
         'nginx_loadtest_kosu_sil',
         (() => {
-          if (ilk)
+          if (ilk) {
             return {
               host: ilk.hedef_host,
               ip: ilk.hedef_ip,
-              kosuId: toplu ? null : Number(ilk.id),
+              kosuId: toplu ? null : Number(ilk.id)
             };
+          }
           return null;
-        })(),
+        })()
       );
     }
   }
@@ -2983,49 +3235,56 @@ function yonlendiriciKur() {
   router.delete('/kosular/:id', async (req, res) => {
     const ham = String(req.params.id);
     const id = /^\d+$/.test(ham) ? sayi(ham) : null;
-    if (!id) return hataYaniti(req, res, hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.'));
+    if (!id) {
+      return hataYaniti(req, res, hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.'));
+    }
     const b = req.body && typeof req.body === 'object' ? req.body : {};
-    if (!sil.onayDogru(b.confirmText, id))
+    if (!sil.onayDogru(b.confirmText, id)) {
       return hataYaniti(
         req,
         res,
-        hata(400, 'onay_metni', `Onay için koşu numarasını (${id}) yazın.`),
+        hata(400, 'onay_metni', `Onay için koşu numarasını (${id}) yazın.`)
       );
+    }
     return kosulariSil(req, res, [id], false);
   });
 
   router.post('/kosular/sil', async (req, res) => {
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     const liste = b.kosular;
-    if (!Array.isArray(liste) || !liste.length)
+    if (!Array.isArray(liste) || !liste.length) {
       return hataYaniti(
         req,
         res,
-        hata(400, 'gecersiz_istek', 'kosular: silinecek koşu numaraları (dizi) gerekli.'),
+        hata(400, 'gecersiz_istek', 'kosular: silinecek koşu numaraları (dizi) gerekli.')
       );
-    if (liste.length > sil.MAX_TOPLU)
+    }
+    if (liste.length > sil.MAX_TOPLU) {
       return hataYaniti(
         req,
         res,
-        hata(400, 'gecersiz_istek', `Bir seferde en çok ${sil.MAX_TOPLU} kayıt silinebilir.`),
+        hata(400, 'gecersiz_istek', `Bir seferde en çok ${sil.MAX_TOPLU} kayıt silinebilir.`)
       );
+    }
     const ids = liste.map((v) =>
-      typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v)) ? sayi(v) : null,
+      typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v)) ? sayi(v) : null
     );
-    if (ids.some((v) => !v))
+    if (ids.some((v) => !v)) {
       return hataYaniti(req, res, hata(400, 'gecersiz_istek', 'Geçersiz koşu numarası.'));
-    if (new Set(ids).size !== ids.length)
+    }
+    if (new Set(ids).size !== ids.length) {
       return hataYaniti(
         req,
         res,
-        hata(400, 'gecersiz_istek', 'Aynı koşu numarası iki kez verilmiş.'),
+        hata(400, 'gecersiz_istek', 'Aynı koşu numarası iki kez verilmiş.')
       );
+    }
     // Toplu onay = secilen SAYI (tekli onaydaki "#12" bicimi burada kabul edilmez).
     if (typeof b.confirmText !== 'string' || b.confirmText.trim() !== String(ids.length)) {
       return hataYaniti(
         req,
         res,
-        hata(400, 'onay_metni', `Onay için seçilen kayıt sayısını (${ids.length}) yazın.`),
+        hata(400, 'onay_metni', `Onay için seçilen kayıt sayısını (${ids.length}) yazın.`)
       );
     }
     return kosulariSil(req, res, ids, true);
@@ -3036,13 +3295,14 @@ function yonlendiriciKur() {
 
 /** Calisan oge satiri -> yanittaki `suren` alani. */
 function surenOf(c) {
-  if (c)
+  if (c) {
     return {
       ogeId: Number(c.id),
       etiket: c.etiket,
       kosuId: c.kosu_id == null ? null : Number(c.kosu_id),
-      onKontrolKosuId: c.on_kontrol_kosu_id == null ? null : Number(c.on_kontrol_kosu_id),
+      onKontrolKosuId: c.on_kontrol_kosu_id == null ? null : Number(c.on_kontrol_kosu_id)
     };
+  }
   return null;
 }
 
@@ -3054,8 +3314,8 @@ function kuyrukUclari(router) {
       res.json({
         ok: true,
         kuyruklar: await Promise.all(
-          rows.map(async (k) => ({ ...kuyruk.kuyrukApi(k), ...(await duraklatmaBilgisi(k)) })),
-        ),
+          rows.map(async (k) => ({ ...kuyruk.kuyrukApi(k), ...(await duraklatmaBilgisi(k)) }))
+        )
       });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -3065,9 +3325,13 @@ function kuyrukUclari(router) {
   router.get('/kuyruklar/:id', async (req, res) => {
     try {
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      }
       const r = await kuyrukOkuApi(id);
-      if (!r) throw hata(409, 'kuyruk_yok', 'Kuyruk bulunamadı.');
+      if (!r) {
+        throw hata(409, 'kuyruk_yok', 'Kuyruk bulunamadı.');
+      }
       res.json({ ok: true, ...r });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -3107,20 +3371,21 @@ function kuyrukUclari(router) {
             409,
             'hedef_farkli',
             `Öğe ${no}: hedef (${hedef}) kuyruğun hedefinden (${onayHedefi}) farklı; bir kuyruk tek hedefe yük basar.`,
-            { oge: no },
+            { oge: no }
           );
         }
         const metinler = [...plan.uyarilar];
-        if (o.onKontrolKosuId)
+        if (o.onKontrolKosuId) {
           metinler.push(
             ...(await ogeOnKontrolUyarilari(
               o.onKontrolKosuId,
               kullaniciAdi,
               onayHedefi,
               no,
-              plan.parametreler,
-            )),
+              plan.parametreler
+            ))
           );
+        }
         const turler = kuyruk.uyariTurleri(metinler);
         for (const t of turler) {
           const x = turHaritasi.get(t.kod) || { ...t, ogeler: [] };
@@ -3135,7 +3400,7 @@ function kuyrukUclari(router) {
           'onay_metni',
           hedefTuru === 'serbest'
             ? `Onay için hedef IP'yi (${onayHedefi}) birebir yazın.`
-            : `Onay için hedef sunucu adını (${onayHedefi}) birebir yazın.`,
+            : `Onay için hedef sunucu adını (${onayHedefi}) birebir yazın.`
         );
       }
       // Ayni hedefe ikinci aktif kuyruk: dinlenme kuyruk basina sayildigindan iki kuyruk dinlenmesiz ard arda basardi.
@@ -3145,7 +3410,7 @@ function kuyrukUclari(router) {
           409,
           'kuyruk_var',
           `${onayHedefi} için kuyruk #${ayni.id} zaten aktif; bitmesini bekleyin ya da o kuyruğu İptal edin.`,
-          { kuyrukId: Number(ayni.id) },
+          { kuyrukId: Number(ayni.id) }
         );
       }
       const turler = [...turHaritasi.values()];
@@ -3154,7 +3419,7 @@ function kuyrukUclari(router) {
           409,
           'uyari_onayi',
           'Kuyruğun uyarı türlerini okuyup tek tek onaylayın: gece yalnız bu türler kabul edilir, yeni bir tür çıkan öğe atlanır.',
-          { uyariTurleri: turler },
+          { uyariTurleri: turler }
         );
       }
       const onayli = turler.map(({ kod, ornek }) => ({ kod, ornek }));
@@ -3168,10 +3433,12 @@ function kuyrukUclari(router) {
           onayHedefi,
           hedefTuru,
           JSON.stringify(onayli),
-          kullaniciAdi,
+          kullaniciAdi
         ]);
         id = Number(ins.rows?.[0]?.id);
-        if (!(id > 0)) throw new Error('kuyruk numarası dönmedi');
+        if (!(id > 0)) {
+          throw new Error('kuyruk numarası dönmedi');
+        }
       } catch (e) {
         throw hata(424, 'db_okunamadi', `Kuyruk yazılamadı: ${maskele(e?.message)}`);
       }
@@ -3183,23 +3450,25 @@ function kuyrukUclari(router) {
             o.etiket,
             JSON.stringify(o.govde),
             o.butceSn,
-            JSON.stringify(o.turler),
+            JSON.stringify(o.turler)
           ]);
         }
         const h = await db().query(kuyruk.SQL.kuyrukHazir, [id]);
-        if (!h.rowCount) throw new Error('kuyruk hazır işaretlenemedi');
+        if (!h.rowCount) {
+          throw new Error('kuyruk hazır işaretlenemedi');
+        }
       } catch (e) {
         // Yarim kuyruk (hazir = 0) yurutucuye HIC gorunmez; HATALI olarak kapatilir.
         await db()
           .query(kuyruk.SQL.kuyrukYarim, [
             id,
-            `oluşturma yarım kaldı: ${maskele(e?.message).slice(0, 400)}`,
+            `oluşturma yarım kaldı: ${maskele(e?.message).slice(0, 400)}`
           ])
           .catch(() => {});
         throw hata(
           424,
           'db_okunamadi',
-          `Kuyruk öğeleri yazılamadı; kuyruk başlatılmadı: ${maskele(e?.message)}`,
+          `Kuyruk öğeleri yazılamadı; kuyruk başlatılmadı: ${maskele(e?.message)}`
         );
       }
       try {
@@ -3213,8 +3482,8 @@ function kuyrukUclari(router) {
             baslangic: iso(g.baslangic),
             enGecBitis: iso(g.enGecBitis),
             onaylananTurler: onayli.map((t) => t.kod),
-            etiketler: ogeler.map((o) => o.etiket),
-          }),
+            etiketler: ogeler.map((o) => o.etiket)
+          })
         });
       } catch {
         /* best-effort */
@@ -3230,16 +3499,20 @@ function kuyrukUclari(router) {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      }
       const kim = String(kullanici(req).username || 'unknown').slice(0, 100);
       const r = await dbOku((d) => d.query(kuyruk.SQL.kuyrukIptal, [id, kim]));
-      if (!r.rowCount) throw hata(409, 'kuyruk_bitti', 'Kuyruk zaten bitmiş ya da iptal edilmiş.');
+      if (!r.rowCount) {
+        throw hata(409, 'kuyruk_bitti', 'Kuyruk zaten bitmiş ya da iptal edilmiş.');
+      }
       await dbOku((d) => d.query(kuyruk.SQL.ogelerIptal, [id, `kuyruk iptal edildi (${kim})`]));
       const { rows } = await dbOku((d) => d.query(kuyruk.SQL.calisanOge, [id]));
       const suren = surenOf(rows[0]);
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_kuyruk_iptal', {
-          detail: baslat.denetimAyrintisi({ id, suren }),
+          detail: baslat.denetimAyrintisi({ id, suren })
         });
       } catch {
         /* best-effort */
@@ -3256,14 +3529,18 @@ function kuyrukUclari(router) {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      }
       const b = req.body && typeof req.body === 'object' ? req.body : {};
-      if (b.surenDurdur !== undefined && typeof b.surenDurdur !== 'boolean')
+      if (b.surenDurdur !== undefined && typeof b.surenDurdur !== 'boolean') {
         throw hata(400, 'gecersiz_istek', 'surenDurdur true/false olmalı.');
+      }
       const kim = String(kullanici(req).username || 'unknown').slice(0, 100);
       const r = await dbOku((d) => d.query(kuyruk.SQL.kuyrukDuraklat, [id, kim]));
-      if (!r.rowCount)
+      if (!r.rowCount) {
         throw hata(409, 'kuyruk_duraklatilamaz', 'Kuyruk bitmiş ya da zaten duraklatılmış.');
+      }
       const { rows } = await dbOku((d) => d.query(kuyruk.SQL.calisanOge, [id]));
       const suren = surenOf(rows[0]);
       let durduruldu = false;
@@ -3276,8 +3553,9 @@ function kuyrukUclari(router) {
           durduruldu = true;
         } catch (e) {
           // Bu arada bitmis is: durdurulacak bir sey kalmadi, hata degil.
-          if (!(e?.code === 'kosu_bitti'))
+          if (!(e?.code === 'kosu_bitti')) {
             durdurHatasi = maskele(e?.message || 'Durdurulamadı.').slice(0, 500);
+          }
         }
       }
       try {
@@ -3287,8 +3565,8 @@ function kuyrukUclari(router) {
             surenDurdur: b.surenDurdur === true,
             suren,
             durduruldu,
-            durdurHatasi,
-          }),
+            durdurHatasi
+          })
         });
       } catch {
         /* best-effort */
@@ -3306,26 +3584,35 @@ function kuyrukUclari(router) {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      }
       const k = (await dbOku((d) => d.query(kuyruk.SQL.kuyrukOku, [id]))).rows[0];
-      if (!k) throw hata(409, 'kuyruk_yok', 'Kuyruk bulunamadı.');
+      if (!k) {
+        throw hata(409, 'kuyruk_yok', 'Kuyruk bulunamadı.');
+      }
       const duraklatilmamis = () =>
         hata(409, 'kuyruk_duraklatilmamis', 'Kuyruk duraklatılmış değil.');
-      if (k.duraklat_at == null || !kuyruk.AKTIF_KUYRUK.has(k.durum)) throw duraklatilmamis();
+      if (k.duraklat_at == null || !kuyruk.AKTIF_KUYRUK.has(k.durum)) {
+        throw duraklatilmamis();
+      }
       const c = (await dbOku((d) => d.query(kuyruk.SQL.calisanOge, [id]))).rows[0];
       const suren = surenOf(c);
       const izlenen = suren ? (suren.kosuId ?? suren.onKontrolKosuId) : null;
       if (izlenen != null) {
         const x = await kosuOku(izlenen);
         const okKapaniyor = !!x && suren.kosuId == null && !AKTIF.has(x.durum);
-        if (durdurSuren.has(izlenen) || okKapaniyor || (x && kuyruk.kosuDurduruldu(x)))
+        if (durdurSuren.has(izlenen) || okKapaniyor || (x && kuyruk.kosuDurduruldu(x))) {
           throw hata(409, 'duraklatma_suruyor', 'Koşu durduruluyor; durunca yeniden deneyin.');
+        }
       }
       const r = await dbOku((d) => d.query(kuyruk.SQL.kuyrukDevam, [id]));
-      if (!r.rowCount) throw duraklatilmamis();
+      if (!r.rowCount) {
+        throw duraklatilmamis();
+      }
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_kuyruk_devam', {
-          detail: baslat.denetimAyrintisi({ id, duraklatan: k.duraklatan ?? null }),
+          detail: baslat.denetimAyrintisi({ id, duraklatan: k.duraklatan ?? null })
         });
       } catch {
         /* best-effort */
@@ -3344,25 +3631,32 @@ function kuyrukUclari(router) {
       adminSart(req);
       const id = sayi(req.params.id);
       const ogeId = sayi(req.params.ogeId);
-      if (!id || !ogeId) throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk / öğe numarası.');
+      if (!id || !ogeId) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk / öğe numarası.');
+      }
       const b = req.body && typeof req.body === 'object' ? req.body : {};
       const etiket = kuyruk.ogeEtiketi(b.etiket, 'Öğe: ');
-      if (!b.govde || typeof b.govde !== 'object' || Array.isArray(b.govde))
+      if (!b.govde || typeof b.govde !== 'object' || Array.isArray(b.govde)) {
         throw hata(400, 'gecersiz_istek', 'Öğe: ayarlar (govde) eksik.');
+      }
       const og = onKontrolGovdesi({ ...b.govde, etiket: undefined });
       const k = (await dbOku((d) => d.query(kuyruk.SQL.kuyrukOku, [id]))).rows[0];
-      if (!k) throw hata(409, 'kuyruk_yok', 'Kuyruk bulunamadı.');
-      if (!kuyruk.AKTIF_KUYRUK.has(k.durum))
+      if (!k) {
+        throw hata(409, 'kuyruk_yok', 'Kuyruk bulunamadı.');
+      }
+      if (!kuyruk.AKTIF_KUYRUK.has(k.durum)) {
         throw hata(409, 'kuyruk_bitti', 'Kuyruk bitmiş ya da iptal edilmiş; öğesi düzenlenemez.');
+      }
       const plan = await kosuPlani({ ...og, etiket: null });
       hedefBilgi = { host: plan.hedefHost, ip: plan.hedefIp };
       const hedef = kuyruk.onayHedefiOf(plan);
-      if (hedef !== k.onay_hedefi)
+      if (hedef !== k.onay_hedefi) {
         throw hata(
           409,
           'hedef_farkli',
-          `Hedef (${hedef}) kuyruğun hedefinden (${k.onay_hedefi}) farklı; bir kuyruk tek hedefe yük basar.`,
+          `Hedef (${hedef}) kuyruğun hedefinden (${k.onay_hedefi}) farklı; bir kuyruk tek hedefe yük basar.`
         );
+      }
       const onayli = kuyruk.kuyrukApi(k).onaylananTurler;
       const turler = kuyruk.uyariTurleri(plan.uyarilar);
       const yeni = turler.filter((t) => !onayli.some((o) => o.kod === t.kod));
@@ -3372,7 +3666,7 @@ function kuyrukUclari(router) {
           409,
           'uyari_onayi',
           'Düzenlenen öğenin yeni uyarı türlerini okuyup tek tek onaylayın: gece yalnız onaylı türler kabul edilir.',
-          { uyariTurleri: yeni },
+          { uyariTurleri: yeni }
         );
       }
       const { govde, butceSn } = ogeKaydi(og, plan);
@@ -3383,26 +3677,28 @@ function kuyrukUclari(router) {
           etiket,
           JSON.stringify(govde),
           butceSn,
-          JSON.stringify(turler),
-        ]),
+          JSON.stringify(turler)
+        ])
       );
-      if (!r.rowCount)
+      if (!r.rowCount) {
         throw hata(409, 'oge_basladi', 'Yalnız başlamamış (bekleyen) öğe düzenlenebilir.');
+      }
       // Sira bilincli: once oge. Onay yazilamazsa oge gece "yeni uyari" ile ATLANDI olur (fail-closed); istek yeniden denenebilir.
       if (yeni.length) {
         const t = await dbOku((d) =>
           d.query(kuyruk.SQL.kuyrukTurlerEkle, [
             id,
             JSON.stringify([...onayli, ...yeni]),
-            k.onaylanan_turler ?? '',
-          ]),
+            k.onaylanan_turler ?? ''
+          ])
         );
-        if (!t.rowCount)
+        if (!t.rowCount) {
           throw hata(
             409,
             'kuyruk_degisti',
-            'Kuyruk bu arada değişti; uyarı onayı yazılmadı, yeniden kaydedin.',
+            'Kuyruk bu arada değişti; uyarı onayı yazılmadı, yeniden kaydedin.'
           );
+        }
       }
       try {
         require('../audit/index.cjs').auditPortal(req, 'nginx_loadtest_kuyruk_oge_guncelle', {
@@ -3412,8 +3708,8 @@ function kuyrukUclari(router) {
             id,
             ogeId,
             etiket,
-            onaylananTurler: yeni.map((x) => x.kod),
-          }),
+            onaylananTurler: yeni.map((x) => x.kod)
+          })
         });
       } catch {
         /* best-effort */
@@ -3430,7 +3726,9 @@ function kuyrukUclari(router) {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk numarası.');
+      }
       const b = req.body && typeof req.body === 'object' ? req.body : {};
       const liste = Array.isArray(b.sira) ? b.sira.map(sayi) : null;
       if (
@@ -3447,18 +3745,19 @@ function kuyrukUclari(router) {
         throw hata(
           409,
           'sira_eski',
-          'Bekleyen öğeler değişti (biri başlamış ya da çıkarılmış olabilir); listeyi yenileyip yeniden deneyin.',
+          'Bekleyen öğeler değişti (biri başlamış ya da çıkarılmış olabilir); listeyi yenileyip yeniden deneyin.'
         );
       }
       const taban =
         Number((await dbOku((d) => d.query(kuyruk.SIRA_TABAN_SQL, [id]))).rows[0]?.m) || 0;
       const r = await dbOku((d) => d.query(kuyruk.siraSql(liste.length), [id, ...liste, taban]));
-      if (r.rowCount !== liste.length)
+      if (r.rowCount !== liste.length) {
         throw hata(
           409,
           'sira_eski',
-          'Bir öğe bu arada başladı; listeyi yenileyip yeniden deneyin.',
+          'Bir öğe bu arada başladı; listeyi yenileyip yeniden deneyin.'
         );
+      }
       res.json({ ok: true });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -3470,13 +3769,16 @@ function kuyrukUclari(router) {
       adminSart(req);
       const id = sayi(req.params.id);
       const ogeId = sayi(req.params.ogeId);
-      if (!id || !ogeId) throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk / öğe numarası.');
+      if (!id || !ogeId) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz kuyruk / öğe numarası.');
+      }
       const kim = String(kullanici(req).username || 'unknown').slice(0, 100);
       const r = await dbOku((d) =>
-        d.query(kuyruk.SQL.ogeCikar, [id, ogeId, `kuyruktan çıkarıldı (${kim})`]),
+        d.query(kuyruk.SQL.ogeCikar, [id, ogeId, `kuyruktan çıkarıldı (${kim})`])
       );
-      if (!r.rowCount)
+      if (!r.rowCount) {
         throw hata(409, 'oge_basladi', 'Yalnız başlamamış (bekleyen) öğe çıkarılabilir.');
+      }
       res.json({ ok: true });
     } catch (e) {
       hataYaniti(req, res, e);
@@ -3489,22 +3791,25 @@ function sablonUclari(router) {
   const kim = (req) => String(kullanici(req).username || 'unknown').slice(0, 100);
   const adBos = async (ad, haricId) => {
     const { rows } = await dbOku((d) => d.query(sablon.SQL.adVar, [ad, haricId]));
-    if (rows[0]) throw hata(409, 'sablon_var', `"${ad}" adında kayıtlı test zaten var.`);
+    if (rows[0]) {
+      throw hata(409, 'sablon_var', `"${ad}" adında kayıtlı test zaten var.`);
+    }
   };
   // Yazim: dbOku tekil ihlalini 424'e cevirirdi; UX_nls_ad burada 409 olur.
   const yaz = async (ad, fn) => {
     try {
       return await fn(db());
     } catch (e) {
-      if (sablon.tekilIhlali(e))
+      if (sablon.tekilIhlali(e)) {
         throw hata(409, 'sablon_var', `"${ad}" adında kayıtlı test zaten var.`);
+      }
       throw hata(424, 'db_okunamadi', `Kayıtlı test yazılamadı: ${maskele(e?.message)}`);
     }
   };
   const denetim = (req, eylem, ayrinti) => {
     try {
       require('../audit/index.cjs').auditPortal(req, eylem, {
-        detail: baslat.denetimAyrintisi(ayrinti),
+        detail: baslat.denetimAyrintisi(ayrinti)
       });
     } catch {
       /* best-effort */
@@ -3527,7 +3832,7 @@ function sablonUclari(router) {
       const s = sablon.sablonGovdesi(req.body, onKontrolGovdesi);
       await adBos(s.ad, null);
       const { rows } = await yaz(s.ad, (d) =>
-        d.query(sablon.SQL.ekle, [s.ad, s.govdeJson, kim(req)]),
+        d.query(sablon.SQL.ekle, [s.ad, s.govdeJson, kim(req)])
       );
       const id = Number(rows[0]?.id);
       denetim(req, 'nginx_loadtest_sablon_ekle', { id, ad: s.ad, senaryoId: s.govde.senaryoId });
@@ -3541,18 +3846,21 @@ function sablonUclari(router) {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz kayıtlı test numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz kayıtlı test numarası.');
+      }
       const s = sablon.sablonGovdesi(req.body, onKontrolGovdesi);
       await adBos(s.ad, id);
       const r = await yaz(s.ad, (d) =>
-        d.query(sablon.SQL.guncelle, [id, s.ad, s.govdeJson, kim(req)]),
+        d.query(sablon.SQL.guncelle, [id, s.ad, s.govdeJson, kim(req)])
       );
-      if (!r.rowCount)
+      if (!r.rowCount) {
         throw hata(409, 'sablon_yok', 'Kayıtlı test bulunamadı (silinmiş olabilir).');
+      }
       denetim(req, 'nginx_loadtest_sablon_guncelle', {
         id,
         ad: s.ad,
-        senaryoId: s.govde.senaryoId,
+        senaryoId: s.govde.senaryoId
       });
       res.json({ ok: true });
     } catch (e) {
@@ -3564,10 +3872,13 @@ function sablonUclari(router) {
     try {
       adminSart(req);
       const id = sayi(req.params.id);
-      if (!id) throw hata(400, 'gecersiz_istek', 'Geçersiz kayıtlı test numarası.');
+      if (!id) {
+        throw hata(400, 'gecersiz_istek', 'Geçersiz kayıtlı test numarası.');
+      }
       const r = await dbOku((d) => d.query(sablon.SQL.sil, [id, kim(req)]));
-      if (!r.rowCount)
+      if (!r.rowCount) {
         throw hata(409, 'sablon_yok', 'Kayıtlı test bulunamadı ya da zaten silinmiş.');
+      }
       denetim(req, 'nginx_loadtest_sablon_sil', { id });
       res.json({ ok: true });
     } catch (e) {
@@ -3598,5 +3909,5 @@ module.exports = {
   _otoDurdurForTest: otoDurdur,
   _durdurSurenForTest: durdurSuren,
   _kuyrukYetkisiForTest: kuyrukYetkisi,
-  _hedefOnbellegiSifirlaForTest: _hedefOnbellegiSifirla,
+  _hedefOnbellegiSifirlaForTest: _hedefOnbellegiSifirla
 };

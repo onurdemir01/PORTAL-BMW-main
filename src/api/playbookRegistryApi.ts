@@ -80,7 +80,7 @@ export const playbookRegistryApi = {
     fetch(BASE, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(data)
     }).then(safeJson),
 
   update: (
@@ -99,24 +99,24 @@ export const playbookRegistryApi = {
         | 'visibility'
         | 'sortOrder'
       >
-    >,
+    >
   ): Promise<{ ok: boolean; playbook?: PlaybookRegistryEntry; message?: string }> =>
     fetch(`${BASE}/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify(data)
     }).then(safeJson),
 
   remove: (
-    id: number,
+    id: number
   ): Promise<{ ok: boolean; message?: string; varsayilan?: boolean; kullanan?: string | null }> =>
     fetch(`${BASE}/${id}`, { method: 'DELETE' }).then(safeJson),
 
   // Silinen varsayılanı geri yükler: izi siler, satırı seed değerleriyle yeniden ekler.
   geriYukle: (
-    keyName: string,
+    keyName: string
   ): Promise<{ ok: boolean; playbook?: PlaybookRegistryEntry; message?: string }> =>
     fetch(`${BASE}/silinen/${encodeURIComponent(keyName)}/geri-yukle`, { method: 'POST' }).then(
-      safeJson,
-    ),
+      safeJson
+    )
 };

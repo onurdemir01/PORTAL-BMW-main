@@ -29,13 +29,13 @@ const NginxConsolePage = lazyWithRetry(() => import('@/components/nginx_console/
 const ServerHubPage = lazyWithRetry(() => import('@/components/server_hub/ServerHubPage'));
 // BMW Hub menusundeki ayri sayfalar (2026-11-13): IP/Sunucu Sorgu, OCP Uygulama Sorgu, Yuk Testi.
 const IpSorguPage = lazyWithRetry(() =>
-  import('@/components/bmw_hub/BmwHubSayfalari').then((m) => ({ default: m.IpSorguPage })),
+  import('@/components/bmw_hub/BmwHubSayfalari').then((m) => ({ default: m.IpSorguPage }))
 );
 const OcpSorguPage = lazyWithRetry(() =>
-  import('@/components/bmw_hub/BmwHubSayfalari').then((m) => ({ default: m.OcpSorguPage })),
+  import('@/components/bmw_hub/BmwHubSayfalari').then((m) => ({ default: m.OcpSorguPage }))
 );
 const YukTestiPage = lazyWithRetry(() =>
-  import('@/components/bmw_hub/BmwHubSayfalari').then((m) => ({ default: m.YukTestiPage })),
+  import('@/components/bmw_hub/BmwHubSayfalari').then((m) => ({ default: m.YukTestiPage }))
 );
 // Reboot Kontrolu ve Retirement (2026-11-13): BMW Hub sayfasindaki sekmeden ayri menu sayfasina.
 const RebootKontroluPage = lazyWithRetry(() => import('@/components/bmw_hub/RebootKontroluPage'));
@@ -165,7 +165,7 @@ export default function App() {
                       ip: '/ip-sorgu',
                       ocp: '/ocp-sorgu',
                       reboot: '/reboot-kontrolu',
-                      retirement: '/retirement',
+                      retirement: '/retirement'
                     }}
                   >
                     <BmwHubPage />

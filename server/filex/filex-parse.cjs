@@ -14,12 +14,16 @@
 // bolunur, kalan her sey yol olarak alinir.
 function parseMetaLine(line) {
   const parts = line.split('|');
-  if (parts.length < 6) return null;
+  if (parts.length < 6) {
+    return null;
+  }
   const [mode, owner, group, sizeStr, mtimeStr] = parts;
   const path = parts.slice(5).join('|');
   const size = Number(sizeStr);
   const mtime = Number(mtimeStr);
-  if (!path || !Number.isFinite(size) || !Number.isFinite(mtime)) return null;
+  if (!path || !Number.isFinite(size) || !Number.isFinite(mtime)) {
+    return null;
+  }
   return {
     path,
     // GNU find'in %m'i onde sifir olmadan doner (or. "644") — stat modulunun "0644" tarzi
@@ -28,7 +32,7 @@ function parseMetaLine(line) {
     owner,
     group,
     size,
-    mtime,
+    mtime
   };
 }
 
@@ -38,7 +42,9 @@ const SHA_LINE = /^([0-9a-f]{128}) [ *](.+)$/;
 
 function parseShaLine(line) {
   const m = SHA_LINE.exec(line);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   return { path: m[2], sha512: m[1] };
 }
 
@@ -49,16 +55,24 @@ function parseHostFiles(metaRaw, shaRaw) {
   const shaByPath = new Map();
   for (const line of String(shaRaw || '').split('\n')) {
     const trimmed = line.trim();
-    if (!trimmed) continue;
+    if (!trimmed) {
+      continue;
+    }
     const parsed = parseShaLine(trimmed);
-    if (parsed) shaByPath.set(parsed.path, parsed.sha512);
+    if (parsed) {
+      shaByPath.set(parsed.path, parsed.sha512);
+    }
   }
 
   const files = [];
   for (const line of String(metaRaw || '').split('\n')) {
-    if (!line.trim()) continue;
+    if (!line.trim()) {
+      continue;
+    }
     const meta = parseMetaLine(line);
-    if (!meta) continue;
+    if (!meta) {
+      continue;
+    }
     files.push({ ...meta, sha512: shaByPath.get(meta.path) || '' });
   }
   files.sort((a, b) => a.path.localeCompare(b.path));
@@ -68,7 +82,9 @@ function parseHostFiles(metaRaw, shaRaw) {
 // filex_result.hosts[] icindeki her host icin meta_raw/sha_raw'i files[]'e cevirir —
 // server/filex/index.cjs bunu, artifact'i frontend'e gondermeden hemen once cagirir.
 function parseFilexResult(rawResult) {
-  if (!rawResult || !Array.isArray(rawResult.hosts)) return rawResult;
+  if (!rawResult || !Array.isArray(rawResult.hosts)) {
+    return rawResult;
+  }
   return {
     ...rawResult,
     hosts: rawResult.hosts.map((h) => ({
@@ -76,8 +92,8 @@ function parseFilexResult(rawResult) {
       status: h.status,
       error: h.error || '',
       ear_dirs: h.ear_dirs || [],
-      files: h.status === 'ok' ? parseHostFiles(h.meta_raw, h.sha_raw) : [],
-    })),
+      files: h.status === 'ok' ? parseHostFiles(h.meta_raw, h.sha_raw) : []
+    }))
   };
 }
 

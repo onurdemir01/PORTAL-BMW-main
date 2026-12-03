@@ -18,9 +18,9 @@ vi.mock('@/api/logxV2Api', () => ({
       listMaskRules: mockList,
       createMaskRule: vi.fn(),
       updateMaskRule: vi.fn(),
-      deleteMaskRule: vi.fn(),
-    },
-  },
+      deleteMaskRule: vi.fn()
+    }
+  }
 }));
 
 const SATIR = {
@@ -30,7 +30,7 @@ const SATIR = {
   flags: 'g',
   replacement: '[TCKN]',
   sort_order: 1,
-  enabled: true,
+  enabled: true
 };
 
 describe('MaskRulesSection', () => {
@@ -40,7 +40,7 @@ describe('MaskRulesSection', () => {
     mockList.mockResolvedValue({
       ok: true,
       rows: [SATIR],
-      reddedilen: [{ name: 'KOTU_DESEN', sebep: 'iç içe sınırsız niceleyici (konum 7)' }],
+      reddedilen: [{ name: 'KOTU_DESEN', sebep: 'iç içe sınırsız niceleyici (konum 7)' }]
     });
     render(<MaskRulesSection />);
     const uyari = await screen.findByText(/güvenlik denetiminden geçmediği için uygulanmıyor/);
@@ -53,7 +53,7 @@ describe('MaskRulesSection', () => {
   it('MR2 reddedilen yoksa ya da alan hiç gelmezse uyarı çıkmaz', async () => {
     for (const yanit of [
       { ok: true, rows: [SATIR], reddedilen: [] },
-      { ok: true, rows: [SATIR] },
+      { ok: true, rows: [SATIR] }
     ]) {
       mockList.mockResolvedValue(yanit);
       const { unmount } = render(<MaskRulesSection />);

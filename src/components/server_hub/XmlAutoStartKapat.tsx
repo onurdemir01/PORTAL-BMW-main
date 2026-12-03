@@ -13,7 +13,7 @@ import React, { useState } from 'react';
 import {
   ExclamationTriangleIcon,
   WrenchScrewdriverIcon,
-  XMarkIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 import { serverHubApi, type ShXmlKapatSonuc } from '@/api/serverHubApi';
 import { toast } from '@/hooks/useToast';
@@ -54,10 +54,14 @@ export function xmlKapatAdaylari(jvms: XmlKapatJvm[], gen: number | undefined): 
 
 /** Sunucu düzeyi engel (sunucu da aynı kapıyı uygular); boş = engel yok. */
 export function xmlKapatSunucuEngeli(
-  h: { schemaUnknown?: boolean; fresh?: boolean } | null | undefined,
+  h: { schemaUnknown?: boolean; fresh?: boolean } | null | undefined
 ): string {
-  if (h?.schemaUnknown === true) return 'Server Hub şeması okunamadı — eylemler kapalı';
-  if (h?.fresh === false) return 'tarama bayat ya da son yükleme dışlandı — eylemler kapalı';
+  if (h?.schemaUnknown === true) {
+    return 'Server Hub şeması okunamadı — eylemler kapalı';
+  }
+  if (h?.fresh === false) {
+    return 'tarama bayat ya da son yükleme dışlandı — eylemler kapalı';
+  }
   return '';
 }
 
@@ -74,7 +78,9 @@ export interface XmlKapatAyrisik {
 
 const satirAyir = (line: string): { durum: string; mesaj: string } | null => {
   const p = String(line || '').split('\t');
-  if (p[0] !== 'RESULT' || p.length < 3) return null;
+  if (p[0] !== 'RESULT' || p.length < 3) {
+    return null;
+  }
   return { durum: String(p[2] || '').toUpperCase(), mesaj: p.slice(3).join(' ').trim() };
 };
 
@@ -84,13 +90,16 @@ export function xmlSonucunuAyristir(result: unknown): XmlKapatAyrisik {
   const ogeler: XmlKapatOge[] = [];
   for (const x of Array.isArray(r.items) ? r.items : []) {
     const s = x && satirAyir(x.line);
-    if (s) ogeler.push({ jvm: String(x.jvm || ''), ...s });
+    if (s) {
+      ogeler.push({ jvm: String(x.jvm || ''), ...s });
+    }
   }
   const plan: XmlKapatAyrisik['plan'] = {};
   for (const l of Array.isArray(r.xmlplan) ? r.xmlplan : []) {
     const p = String(l || '').split('\t');
-    if (p[0] === 'PLAN' && (p[1] === 'dosya' || p[1] === 'host' || p[1] === 'yedek'))
+    if (p[0] === 'PLAN' && (p[1] === 'dosya' || p[1] === 'host' || p[1] === 'yedek')) {
       plan[p[1]] = p.slice(2).join(' ');
+    }
   }
   return { genel: satirAyir(r.line || ''), ogeler, plan };
 }
@@ -100,7 +109,7 @@ const DURUM_RENK: Record<string, string> = {
   OK: 'var(--status-success)',
   SKIP: 'var(--text-muted)',
   PLAN: 'var(--status-info)',
-  FAIL: 'var(--status-danger)',
+  FAIL: 'var(--status-danger)'
 };
 const BTN =
   'inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium leading-none rounded-lg border whitespace-nowrap disabled:opacity-40';
@@ -110,7 +119,7 @@ const btn = (primary = false): React.CSSProperties =>
     : {
         borderColor: 'var(--border)',
         background: 'var(--bg-surface)',
-        color: 'var(--text-primary)',
+        color: 'var(--text-primary)'
       };
 
 export function XmlAutoStartKapatPenceresi({
@@ -120,7 +129,7 @@ export function XmlAutoStartKapatPenceresi({
   envGroup,
   trackJob,
   onClose,
-  onBitti,
+  onBitti
 }: {
   host: string;
   gen: number;
@@ -129,7 +138,7 @@ export function XmlAutoStartKapatPenceresi({
   trackJob: (
     title: string,
     r: { jobId: number | null; awxServerId: number },
-    onDone?: (status: string, result: unknown) => void,
+    onDone?: (status: string, result: unknown) => void
   ) => void;
   onClose: () => void;
   onBitti: () => void;
@@ -146,7 +155,9 @@ export function XmlAutoStartKapatPenceresi({
   const kosuyor = asama === 'planning' || asama === 'applying';
   const kapatilabilir = !kosuyor || isNo != null;
   useEscIleKapat(true, () => {
-    if (kapatilabilir) onClose();
+    if (kapatilabilir) {
+      onClose();
+    }
   });
 
   const baslat = async (plan: boolean) => {
@@ -159,7 +170,7 @@ export function XmlAutoStartKapatPenceresi({
         gen,
         jvms,
         asama: plan ? 'plan' : 'uygula',
-        prodOnay,
+        prodOnay
       });
       if (!r.ok || r.jobId == null) {
         toast.error(r.message || 'İş başlatılamadı.');
@@ -179,14 +190,16 @@ export function XmlAutoStartKapatPenceresi({
           }
           setAsama('done');
           const d = s.genel?.durum;
-          if (status === 'successful' && (d === 'OK' || d === 'SKIP'))
+          if (status === 'successful' && (d === 'OK' || d === 'SKIP')) {
             toast.success(`Auto-start kapatıldı (host XML): ${s.genel?.mesaj || status}`);
-          else toast.error(`Auto-start kapatılamadı (host XML): ${s.genel?.mesaj || status}`);
+          } else {
+            toast.error(`Auto-start kapatılamadı (host XML): ${s.genel?.mesaj || status}`);
+          }
           onBitti();
-        },
+        }
       );
       toast.success(
-        `${plan ? 'Plan' : 'Uygulama'} işi başladı (#${r.jobId}). Sonuç bu pencerede görünecek.`,
+        `${plan ? 'Plan' : 'Uygulama'} işi başladı (#${r.jobId}). Sonuç bu pencerede görünecek.`
       );
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
@@ -256,7 +269,7 @@ export function XmlAutoStartKapatPenceresi({
             style={{
               borderColor: 'var(--status-danger)',
               background: 'var(--status-danger-bg)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
             role="alert"
             data-testid="xml-kapat-prod-uyari"
@@ -415,7 +428,7 @@ export function XmlAutoStartKapatPenceresi({
               style={{
                 ...btn(true),
                 background: 'var(--status-danger)',
-                borderColor: 'var(--status-danger)',
+                borderColor: 'var(--status-danger)'
               }}
             >
               Onayla ve uygula

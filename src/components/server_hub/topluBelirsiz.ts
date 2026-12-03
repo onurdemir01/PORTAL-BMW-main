@@ -32,13 +32,21 @@ const SAAT_PAYI_MS = 2 * 60 * 1000;
 export function belirsizSonrasiIs<T extends IsOzet>(
   liste: { ok: boolean; aktif: T | null; son: T[] },
   istekBaslangicMs: number,
-  oncekiSonId: number | null = null,
+  oncekiSonId: number | null = null
 ): T | null {
-  if (!liste || !liste.ok) return null;
-  if (liste.aktif) return liste.aktif;
+  if (!liste || !liste.ok) {
+    return null;
+  }
+  if (liste.aktif) {
+    return liste.aktif;
+  }
   const s = (liste.son || [])[0];
-  if (!s || (oncekiSonId != null && s.id <= oncekiSonId)) return null;
-  if (s.createdAt && new Date(s.createdAt).getTime() >= istekBaslangicMs - SAAT_PAYI_MS) return s;
+  if (!s || (oncekiSonId != null && s.id <= oncekiSonId)) {
+    return null;
+  }
+  if (s.createdAt && new Date(s.createdAt).getTime() >= istekBaslangicMs - SAAT_PAYI_MS) {
+    return s;
+  }
   return null;
 }
 
@@ -46,11 +54,13 @@ export function belirsizSonrasiIs<T extends IsOzet>(
 export function belirsizMesaji(
   ad: string,
   hataMesaji: string,
-  sonuc: { is: IsOzet | null; okunamadi: boolean },
+  sonuc: { is: IsOzet | null; okunamadi: boolean }
 ): string {
-  if (sonuc.okunamadi)
+  if (sonuc.okunamadi) {
     return `${hataMesaji} ${ad} işinin açılıp açılmadığı okunamadı — yeniden göndermeden önce sayfayı yenileyip bu sekmedeki işi kontrol edin.`;
-  if (sonuc.is)
+  }
+  if (sonuc.is) {
     return `${hataMesaji} ${ad} işi #${sonuc.is.id} kayıtlı (${sonuc.is.durum}) — aşağıda izleniyor; yeniden göndermeyin.`;
+  }
   return `${hataMesaji} İş kaydı açılmadı (doğrulandı; hiçbir JVM'e dokunulmadı) — birkaç dakika sonra yeniden deneyebilirsiniz.`;
 }

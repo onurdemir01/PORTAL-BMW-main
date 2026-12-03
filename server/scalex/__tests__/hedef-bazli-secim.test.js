@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const launch = require('../launch.cjs');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 const IX = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const RUNPHASE = fs.readFileSync(
   path.join(
@@ -30,9 +31,9 @@ const RUNPHASE = fs.readFileSync(
     'scalex',
     'scalex_app',
     'tasks',
-    '10_run_phase.yml',
+    '10_run_phase.yml'
   ),
-  'utf8',
+  'utf8'
 );
 
 test('HT1 cluster basina uygulama haritasi dogru kuruluyor', () => {
@@ -40,9 +41,9 @@ test('HT1 cluster basina uygulama haritasi dogru kuruluyor', () => {
     [
       { cluster: 'c1', name: 'a' },
       { cluster: 'c1', name: 'b' },
-      { cluster: 'c2', name: 'a' },
+      { cluster: 'c2', name: 'a' }
     ],
-    ['a', 'b'],
+    ['a', 'b']
   );
   assert.deepEqual(m, { c1: 'a,b', c2: 'a' });
 });
@@ -53,9 +54,9 @@ test('HT2 YETKI SUZGECINDEN GECMEYEN ad haritaya GIREMEZ', () => {
   const m = launch.buildClusterAppMap(
     [
       { cluster: 'c1', name: 'a' },
-      { cluster: 'c1', name: 'gizli-uygulama' },
+      { cluster: 'c1', name: 'gizli-uygulama' }
     ],
-    ['a'],
+    ['a']
   );
   assert.deepEqual(m, { c1: 'a' }, 'yetkisiz ad haritaya sizmis');
 });
@@ -78,14 +79,14 @@ test('HT4 PATLAMA YARICAPI carpim degil GERCEK hedef sayisi', () => {
     apps: ['a', 'b'],
     environment: 'prod',
     action: 'stop',
-    executionMode: 'apply',
+    executionMode: 'apply'
   };
   assert.equal(launch.computeBlastRadius(ortak).targets, 4, 'carpim yanlis');
   assert.equal(
     launch.computeBlastRadius({ ...ortak, selectedTargets: [{ cluster: 'c1', name: 'a' }] })
       .targets,
     1,
-    'hedef bazli sayim yapilmiyor',
+    'hedef bazli sayim yapilmiyor'
   );
 });
 
@@ -124,7 +125,7 @@ test('HT7 playbook APP_RAW`i CLUSTER BASINA cozuyor', () => {
   assert.match(
     RUNPHASE,
     /APP_RAW: "\{\{ scalex_cluster_apps_effective\[scalex_target\.cluster\] \| default\(target_app_list \| join\(','\)\) \}\}"/,
-    'APP_RAW hala tum listeye sabit',
+    'APP_RAW hala tum listeye sabit'
   );
   // `default(x, true)` BOOLEAN bicimi KULLANILMAMALI: bu cluster icin KASITLI
   // bos liste gonderilmis olabilir (kullanici o cluster'da hicbir hedef
@@ -133,7 +134,7 @@ test('HT7 playbook APP_RAW`i CLUSTER BASINA cozuyor', () => {
   const satir = RUNPHASE.split('\n').find((l) => l.includes('APP_RAW:'));
   assert.ok(
     !/default\([^)]*,\s*true\s*\)/.test(satir),
-    'BOOLEAN default kullanilmis — kasitli bos liste ezilir',
+    'BOOLEAN default kullanilmis — kasitli bos liste ezilir'
   );
 });
 
@@ -147,7 +148,7 @@ test('HT8 hedef verilmediginde davranis BUGUNKU ile ayni', () => {
     .join('\n');
   assert.match(
     kod,
-    /if \(!Array\.isArray\(raw\) \|\| !raw\.length\) return null;/,
-    'bos liste null donmuyor',
+    esnek(/if \(!Array\.isArray\(raw\) \|\| !raw\.length\) return null;/),
+    'bos liste null donmuyor'
   );
 });

@@ -20,12 +20,16 @@ const IS_ADI: Record<string, string> = {
   planning: 'Ön kontrol',
   stopping: 'JBoss STOP',
   deleting: 'Silme',
-  rolling_back: 'Geri alma',
+  rolling_back: 'Geri alma'
 };
 
 export function gecisJobId(t: RtTarget): number | null {
-  if (t.status === 'deleting') return t.deleteJobId;
-  if (t.status === 'rolling_back') return t.rollbackJobId;
+  if (t.status === 'deleting') {
+    return t.deleteJobId;
+  }
+  if (t.status === 'rolling_back') {
+    return t.rollbackJobId;
+  }
   return t.status === 'planning' || t.status === 'stopping' ? t.lastJobId : null;
 }
 
@@ -69,24 +73,39 @@ export function hedefTazelenmeli(t: RtTarget, kayitAtladi?: string | null): bool
 // AWX is durumu -> ekran. Okunmamis (status yok) != calismiyor.
 const AWX_KUYRUK = new Set(['new', 'pending', 'waiting']);
 function awxEtiket(st?: string): { etiket: string; calisiyor: boolean } {
-  if (!st) return { etiket: 'AWX durumu okunuyor…', calisiyor: false };
-  if (AWX_KUYRUK.has(st)) return { etiket: 'AWX kuyruğunda bekliyor', calisiyor: false };
-  if (st === 'running') return { etiket: 'AWX’te çalışıyor', calisiyor: true };
+  if (!st) {
+    return { etiket: 'AWX durumu okunuyor…', calisiyor: false };
+  }
+  if (AWX_KUYRUK.has(st)) {
+    return { etiket: 'AWX kuyruğunda bekliyor', calisiyor: false };
+  }
+  if (st === 'running') {
+    return { etiket: 'AWX’te çalışıyor', calisiyor: true };
+  }
   return { etiket: `AWX: ${st}`, calisiyor: false };
 }
 
 function geriSayim(z: RtZamanlayici | undefined, simdi: number): { metin: string; oran: number } {
-  if (!z) return { metin: 'zamanlayıcı bilgisi bekleniyor', oran: 0 };
-  if (!z.calisiyor)
+  if (!z) {
+    return { metin: 'zamanlayıcı bilgisi bekleniyor', oran: 0 };
+  }
+  if (!z.calisiyor) {
     return { metin: 'ZAMANLAYICI ÇALIŞMIYOR — Portal yeniden başlatılmalı', oran: 0 };
-  if (z.turSuruyor) return { metin: 'zamanlayıcı turu şu an çalışıyor', oran: 1 };
-  if (!z.sonrakiTurAt) return { metin: `en geç ~${Math.ceil(z.aralikSn / 60)} dk`, oran: 0 };
+  }
+  if (z.turSuruyor) {
+    return { metin: 'zamanlayıcı turu şu an çalışıyor', oran: 1 };
+  }
+  if (!z.sonrakiTurAt) {
+    return { metin: `en geç ~${Math.ceil(z.aralikSn / 60)} dk`, oran: 0 };
+  }
   const kalan = Math.round((new Date(z.sonrakiTurAt).getTime() - simdi) / 1000);
   const oran = Math.min(1, Math.max(0, 1 - kalan / z.aralikSn));
-  if (kalan <= 0) return { metin: 'tur zamanı geldi — birkaç saniye içinde', oran: 1 };
+  if (kalan <= 0) {
+    return { metin: 'tur zamanı geldi — birkaç saniye içinde', oran: 1 };
+  }
   return {
     metin: `~${kalan < 60 ? `${kalan} sn` : `${Math.floor(kalan / 60)} dk ${String(kalan % 60).padStart(2, '0')} sn`} içinde`,
-    oran,
+    oran
   };
 }
 
@@ -105,7 +124,7 @@ function Adimlar({ adimlar }: { adimlar: { ad: string; durum: AdimDurum; alt?: s
               aria-hidden
               className="w-4 h-px"
               style={{
-                background: a.durum === 'bekliyor' ? 'var(--border-subtle)' : 'var(--status-info)',
+                background: a.durum === 'bekliyor' ? 'var(--border-subtle)' : 'var(--status-info)'
               }}
             />
           )}
@@ -124,7 +143,7 @@ function Adimlar({ adimlar }: { adimlar: { ad: string; durum: AdimDurum; alt?: s
                   : a.durum === 'tamam'
                     ? 'var(--status-success)'
                     : 'var(--status-info)',
-              fontWeight: a.durum === 'simdi' ? 600 : 400,
+              fontWeight: a.durum === 'simdi' ? 600 : 400
             }}
           >
             {a.durum === 'tamam' ? (
@@ -177,7 +196,9 @@ function KumSaati() {
 }
 
 function sure(bas?: string | null, bit?: string | null, simdi = Date.now()): string {
-  if (!bas) return '';
+  if (!bas) {
+    return '';
+  }
   const ms = Math.max(0, (bit ? new Date(bit).getTime() : simdi) - new Date(bas).getTime());
   const s = Math.floor(ms / 1000);
   return s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk ${String(s % 60).padStart(2, '0')} sn`;
@@ -236,7 +257,7 @@ export default function RetirementCanli({
   kayitAtladi,
   zamanlayici,
   isler,
-  onCikti,
+  onCikti
 }: {
   targets: RtTarget[];
   kayitAtladi?: string | null;
@@ -248,16 +269,20 @@ export default function RetirementCanli({
     (t) =>
       hedefAktif(t, kayitAtladi) ||
       gecisBelirsiz(t) ||
-      (t.status === 'failed' && (t.webSonuc || []).some((w) => w.status === 'ok')),
+      (t.status === 'failed' && (t.webSonuc || []).some((w) => w.status === 'ok'))
   );
   const [simdi, setSimdi] = useState(() => Date.now());
   const aktif = izlenen.some((t) => hedefAktif(t, kayitAtladi));
   useEffect(() => {
-    if (!aktif) return;
+    if (!aktif) {
+      return;
+    }
     const z = window.setInterval(() => setSimdi(Date.now()), 1000);
     return () => window.clearInterval(z);
   }, [aktif]);
-  if (!izlenen.length) return null;
+  if (!izlenen.length) {
+    return null;
+  }
   const belirsizVar = izlenen.some(gecisBelirsiz);
   const baslik = aktif
     ? belirsizVar
@@ -314,7 +339,7 @@ export default function RetirementCanli({
                   className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold"
                   style={{
                     color: 'var(--status-warning-text)',
-                    background: 'var(--status-warning-bg)',
+                    background: 'var(--status-warning-bg)'
                   }}
                 >
                   <KumSaati /> SİLME SIRADA
@@ -347,7 +372,7 @@ export default function RetirementCanli({
                 <span
                   style={{
                     color:
-                      t.status === 'failed' ? 'var(--status-danger-text)' : 'var(--status-success)',
+                      t.status === 'failed' ? 'var(--status-danger-text)' : 'var(--status-success)'
                   }}
                 >
                   JBoss:{' '}
@@ -379,11 +404,11 @@ export default function RetirementCanli({
                       durum: 'simdi',
                       alt: t.deleteNowAt
                         ? 'bu sunucu için bekleme atlandı'
-                        : 'kayıtta bekleme atlandı',
+                        : 'kayıtta bekleme atlandı'
                     },
                     { ad: 'AWX’e gönderildi', durum: 'bekliyor' },
                     { ad: 'Çalışıyor', durum: 'bekliyor' },
-                    { ad: 'Silindi', durum: 'bekliyor' },
+                    { ad: 'Silindi', durum: 'bekliyor' }
                   ]}
                 />
                 <div
@@ -392,7 +417,7 @@ export default function RetirementCanli({
                     color:
                       zamanlayici && !zamanlayici.calisiyor
                         ? 'var(--status-danger-text)'
-                        : 'var(--text-secondary)',
+                        : 'var(--text-secondary)'
                   }}
                 >
                   Zamanlayıcının sonraki turunda başlar: <b>{gs.metin}</b>
@@ -418,7 +443,7 @@ export default function RetirementCanli({
                       className="h-full rounded-full transition-[width] duration-1000 ease-linear motion-reduce:transition-none"
                       style={{
                         width: `${Math.round(gs.oran * 100)}%`,
-                        background: 'var(--status-warning)',
+                        background: 'var(--status-warning)'
                       }}
                     />
                   </div>
@@ -433,9 +458,9 @@ export default function RetirementCanli({
                   {
                     ad: 'Çalışıyor',
                     durum: awx.calisiyor ? 'simdi' : 'bekliyor',
-                    alt: is && !awx.calisiyor ? awx.etiket : undefined,
+                    alt: is && !awx.calisiyor ? awx.etiket : undefined
                   },
-                  { ad: 'Silindi', durum: 'bekliyor' },
+                  { ad: 'Silindi', durum: 'bekliyor' }
                 ]}
               />
             )}

@@ -54,7 +54,7 @@ const ISTEK_ETIKET = {
   yok: 'istek almıyor',
   'servis-yok': 'Dynatrace servisi yok',
   olculemedi: 'ölçülemedi',
-  'olcum-yok': 'ölçüm yok',
+  'olcum-yok': 'ölçüm yok'
 };
 /** Canli olcum listeyi yalniz bu durumlarda ezer (olculemedi / olcum-yok bir olcum degil). */
 const OLCULEN = new Set(['var', 'yok', 'servis-yok']);
@@ -72,7 +72,7 @@ const SINIR = {
   route_adresleri: 4000,
   dynatrace_durumu: 100,
   dynatrace_istek: 32,
-  aciklama: 1000,
+  aciklama: 1000
 };
 
 /** Kubernetes adlari: namespace DNS-1123 etiketi, uygulama DNS-1123 alt alan adi. '/' ve formul
@@ -87,7 +87,7 @@ const SECMELI = [
   'route_adresleri',
   'dynatrace_durumu',
   'dynatrace_istek',
-  'aciklama',
+  'aciklama'
 ];
 
 /** Ilk satirdan ayrac: ';' (Excel TR) ya da ','. */
@@ -121,18 +121,28 @@ function csvKayitlari(metin, ayrac) {
         i += 2;
         continue;
       }
-      if (c === '"') tirnak = false;
-      else alan += c;
+      if (c === '"') {
+        tirnak = false;
+      } else {
+        alan += c;
+      }
       i += 1;
       continue;
     }
-    if (c === '"') tirnak = true;
-    else if (c === ayrac) alanBitir();
-    else if (c === '\n') kayitBitir();
-    else if (c !== '\r') alan += c;
+    if (c === '"') {
+      tirnak = true;
+    } else if (c === ayrac) {
+      alanBitir();
+    } else if (c === '\n') {
+      kayitBitir();
+    } else if (c !== '\r') {
+      alan += c;
+    }
     i += 1;
   }
-  if (alan !== '' || kayit.length) kayitBitir();
+  if (alan !== '' || kayit.length) {
+    kayitBitir();
+  }
   return { kayitlar, kapanmamisTirnak: tirnak };
 }
 
@@ -157,29 +167,41 @@ function tarihCoz(s) {
   let y;
   let gunAdi = '';
   let m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\S+))?$/.exec(v);
-  if (m) [, g, a, y, gunAdi = ''] = m;
-  else {
+  if (m) {
+    [, g, a, y, gunAdi = ''] = m;
+  } else {
     m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-    if (!m) return null;
+    if (!m) {
+      return null;
+    }
     [, y, a, g] = m;
   }
   const yil = Number(y);
   const ay = Number(a);
   const gun = Number(g);
-  if (yil < 2020 || yil > 2100) return null;
-  const d = new Date(Date.UTC(yil, ay - 1, gun));
-  if (d.getUTCFullYear() !== yil || d.getUTCMonth() !== ay - 1 || d.getUTCDate() !== gun)
+  if (yil < 2020 || yil > 2100) {
     return null;
-  if (gunAdi && katla(gunAdi) !== GUN_KATLI[d.getUTCDay()]) return null;
+  }
+  const d = new Date(Date.UTC(yil, ay - 1, gun));
+  if (d.getUTCFullYear() !== yil || d.getUTCMonth() !== ay - 1 || d.getUTCDate() !== gun) {
+    return null;
+  }
+  if (gunAdi && katla(gunAdi) !== GUN_KATLI[d.getUTCDay()]) {
+    return null;
+  }
   return d.toISOString().slice(0, 10);
 }
 
 /** 'Pilot' -> sira 0, 'Set N' -> sira N (1..99); gecersizse null. */
 function setCoz(s) {
   const v = T(s);
-  if (/^pilot$/i.test(v)) return { ad: 'Pilot', sira: 0 };
+  if (/^pilot$/i.test(v)) {
+    return { ad: 'Pilot', sira: 0 };
+  }
   const m = /^set\s?(\d{1,2})$/i.exec(v);
-  if (!m || Number(m[1]) < 1) return null;
+  if (!m || Number(m[1]) < 1) {
+    return null;
+  }
   return { ad: `Set ${Number(m[1])}`, sira: Number(m[1]) };
 }
 
@@ -193,42 +215,60 @@ function csvTabloOku(metinHam, { zorunlu, secmeli, satirSiniri }) {
   const metin = String(metinHam == null ? '' : metinHam).replace(/^\uFEFF/, '');
   const sonuc = { satirlar: [], hatalar: [], eksikSutun: [], yoksayilanSutun: [], toplam: 0 };
   const hata = (satir, mesaj) => {
-    if (sonuc.hatalar.length < SINIR.hata) sonuc.hatalar.push({ satir, mesaj });
+    if (sonuc.hatalar.length < SINIR.hata) {
+      sonuc.hatalar.push({ satir, mesaj });
+    }
     sonuc.hataSayisi = (sonuc.hataSayisi || 0) + 1;
   };
   const red = (satir, mesaj) => {
     hata(satir, mesaj);
     return { sonuc, hata, veri: null };
   };
-  if (!metin.trim()) return red(0, 'Dosya boş.');
-  if (metin.length > SINIR.metin)
+  if (!metin.trim()) {
+    return red(0, 'Dosya boş.');
+  }
+  if (metin.length > SINIR.metin) {
     return red(0, `Dosya çok büyük (en çok ${SINIR.metin} karakter).`);
+  }
   // KODLAMA: tarayici dosyayi UTF-8 okur; Excel'in "CSV (virgulle ayrilmis)" kaydi Windows-1254'tur
   // ve Turkce harfler U+FFFD olur. Bozuk metin DB'ye yazilmaz.
-  if (metin.includes('\uFFFD'))
+  if (metin.includes('\uFFFD')) {
     return red(
       0,
-      'Dosya UTF-8 değil (Türkçe harfler bozuk). Excel’de “CSV UTF-8” olarak kaydedin.',
+      'Dosya UTF-8 değil (Türkçe harfler bozuk). Excel’de “CSV UTF-8” olarak kaydedin.'
     );
+  }
   const { kayitlar, kapanmamisTirnak } = csvKayitlari(metin, ayracBul(metin));
-  if (kapanmamisTirnak) hata(0, 'Kapanmamış tırnak: dosya bozuk.');
+  if (kapanmamisTirnak) {
+    hata(0, 'Kapanmamış tırnak: dosya bozuk.');
+  }
   const baslik = (kayitlar[0] || []).map(L);
   const sutun = new Map(baslik.map((b, i) => [b, i]));
   const tekrarSutun = [...new Set(baslik.filter((b, i) => b && baslik.indexOf(b) !== i))];
-  if (tekrarSutun.length) return red(1, `Başlıkta tekrar eden sütun: ${tekrarSutun.join(', ')}.`);
+  if (tekrarSutun.length) {
+    return red(1, `Başlıkta tekrar eden sütun: ${tekrarSutun.join(', ')}.`);
+  }
   sonuc.eksikSutun = zorunlu.filter((s) => !sutun.has(s));
   sonuc.yoksayilanSutun = baslik.filter((b) => b && !zorunlu.includes(b) && !secmeli.includes(b));
-  if (sonuc.eksikSutun.length) return red(1, `Zorunlu sütun yok: ${sonuc.eksikSutun.join(', ')}.`);
+  if (sonuc.eksikSutun.length) {
+    return red(1, `Zorunlu sütun yok: ${sonuc.eksikSutun.join(', ')}.`);
+  }
   const dolu = (k) => k.some((h) => T(h));
   const sayi = kayitlar.slice(1).filter(dolu).length;
   sonuc.toplam = sayi;
-  if (sayi > satirSiniri) return red(0, `Çok fazla satır: ${sayi} (en çok ${satirSiniri}).`);
+  if (sayi > satirSiniri) {
+    return red(0, `Çok fazla satır: ${sayi} (en çok ${satirSiniri}).`);
+  }
   // YALNIZ BASLIK: yukleme mevcudun yerine gectigi icin bos dosya hepsini silerdi.
-  if (!sayi) return red(0, 'Veri satırı yok: dosyada yalnız başlık var.');
+  if (!sayi) {
+    return red(0, 'Veri satırı yok: dosyada yalnız başlık var.');
+  }
   const veri = [];
   kayitlar.slice(1).forEach((k, idx) => {
     const no = idx + 2;
-    if (!dolu(k)) return;
+    if (!dolu(k)) {
+      return;
+    }
     if (k.length !== baslik.length) {
       hata(no, `Sütun sayısı ${k.length}, başlıkta ${baslik.length}.`);
       return;
@@ -241,9 +281,12 @@ function csvTabloOku(metinHam, { zorunlu, secmeli, satirSiniri }) {
 /** gecis_tarihi hucresi -> { tarih } ya da { sorun } (gun adi uyusmazligi ayri soylenir). */
 function tarihHucresi(ham) {
   const tarih = tarihCoz(ham);
-  if (tarih) return { tarih };
-  if (tarihCoz(T(ham).split(/\s+/)[0]))
+  if (tarih) {
+    return { tarih };
+  }
+  if (tarihCoz(T(ham).split(/\s+/)[0])) {
     return { sorun: `gecis_tarihi gün adı tarihe uymuyor ("${ham}")` };
+  }
   return { sorun: `gecis_tarihi geçersiz ("${ham}"; gg.aa.yyyy)` };
 }
 
@@ -256,9 +299,11 @@ function takvimAyristir(metinHam) {
   const { sonuc, hata, veri } = csvTabloOku(metinHam, {
     zorunlu: ZORUNLU,
     secmeli: SECMELI,
-    satirSiniri: SINIR.satir,
+    satirSiniri: SINIR.satir
   });
-  if (!veri) return sonuc;
+  if (!veri) {
+    return sonuc;
+  }
   const gorulen = new Map();
   for (const { no, al } of veri) {
     const set = setCoz(al('set'));
@@ -273,25 +318,42 @@ function takvimAyristir(metinHam) {
       route_adresleri: al('route_adresleri'),
       dynatrace_durumu: al('dynatrace_durumu'),
       dynatrace_istek: al('dynatrace_istek'),
-      aciklama: al('aciklama'),
+      aciklama: al('aciklama')
     };
     const sorun = [];
-    if (!set) sorun.push(`set geçersiz ("${al('set')}"; Pilot ya da Set N)`);
-    if (tarih.sorun) sorun.push(tarih.sorun);
-    if (sira == null || sira < 1) sorun.push(`sira geçersiz ("${siraMetin}")`);
-    if (!s.namespace) sorun.push('namespace boş');
-    else if (!NS_RE.test(s.namespace)) sorun.push(`namespace geçersiz ad ("${s.namespace}")`);
-    if (!s.uygulama) sorun.push('uygulama boş');
-    else if (!APP_RE.test(s.uygulama)) sorun.push(`uygulama geçersiz ad ("${s.uygulama}")`);
-    for (const [ad, v] of Object.entries(s))
-      if (v.length > SINIR[ad]) sorun.push(`${ad} çok uzun (${v.length} > ${SINIR[ad]})`);
-    if (s.dynatrace_istek && !/^\d{1,15}$/.test(s.dynatrace_istek))
+    if (!set) {
+      sorun.push(`set geçersiz ("${al('set')}"; Pilot ya da Set N)`);
+    }
+    if (tarih.sorun) {
+      sorun.push(tarih.sorun);
+    }
+    if (sira == null || sira < 1) {
+      sorun.push(`sira geçersiz ("${siraMetin}")`);
+    }
+    if (!s.namespace) {
+      sorun.push('namespace boş');
+    } else if (!NS_RE.test(s.namespace)) {
+      sorun.push(`namespace geçersiz ad ("${s.namespace}")`);
+    }
+    if (!s.uygulama) {
+      sorun.push('uygulama boş');
+    } else if (!APP_RE.test(s.uygulama)) {
+      sorun.push(`uygulama geçersiz ad ("${s.uygulama}")`);
+    }
+    for (const [ad, v] of Object.entries(s)) {
+      if (v.length > SINIR[ad]) {
+        sorun.push(`${ad} çok uzun (${v.length} > ${SINIR[ad]})`);
+      }
+    }
+    if (s.dynatrace_istek && !/^\d{1,15}$/.test(s.dynatrace_istek)) {
       sorun.push(`dynatrace_istek sayı değil ("${s.dynatrace_istek}")`);
+    }
     const anahtar = set ? anahtarOf(set.ad, s.namespace, s.uygulama) : null;
-    if (anahtar && s.namespace && s.uygulama && gorulen.has(anahtar))
+    if (anahtar && s.namespace && s.uygulama && gorulen.has(anahtar)) {
       sorun.push(
-        `${set.ad} içinde ${s.namespace}/${s.uygulama} ${gorulen.get(anahtar)}. satırda da var`,
+        `${set.ad} içinde ${s.namespace}/${s.uygulama} ${gorulen.get(anahtar)}. satırda da var`
       );
+    }
     if (sorun.length) {
       hata(no, sorun.join('; ') + '.');
       continue;
@@ -331,7 +393,7 @@ function satirdan(x) {
     surum: Number(x.surum),
     guncelleyen: x.guncelleyen || null,
     guncelleme: x.guncelleme || null,
-    elleTarih: elleMi(x),
+    elleTarih: elleMi(x)
   };
 }
 
@@ -340,7 +402,9 @@ function birlestir(takvim, rapor) {
   const canli = new Map();
   for (const r of rapor?.rows || []) {
     const k = canliAnahtar(r.namespace, r.application);
-    if (!canli.has(k) || r.env === 'PROD') canli.set(k, r);
+    if (!canli.has(k) || r.env === 'PROD') {
+      canli.set(k, r);
+    }
   }
   const takvimde = new Set();
   const rows = takvim.map((t) => {
@@ -376,7 +440,7 @@ function birlestir(takvim, rapor) {
         ekipEposta: eposta.k,
         routeAdresleri: route.k,
         dynatrace: olculdu ? 'canli' : 'liste',
-        aciklama: not.k,
+        aciklama: not.k
       },
       canli: !!c,
       // ACIKLAMA DUZENLEME (yalniz Admin, ekran): kutu yalniz canli notu tasir, listedeki aciklama
@@ -389,7 +453,7 @@ function birlestir(takvim, rapor) {
       inUse: c ? c.inUse || null : null,
       surum: t.surum,
       guncelleyen: t.guncelleyen,
-      guncelleme: t.guncelleme,
+      guncelleme: t.guncelleme
     };
   });
   const takvimdeYok = (rapor?.rows || [])
@@ -397,7 +461,7 @@ function birlestir(takvim, rapor) {
     .map((r) => ({
       namespace: r.namespace,
       uygulama: r.application,
-      ekip: (r.ekip || []).join(' '),
+      ekip: (r.ekip || []).join(' ')
     }))
     .sort((a, b) => a.namespace.localeCompare(b.namespace) || a.uygulama.localeCompare(b.uygulama));
   return { rows, takvimdeYok };
@@ -413,7 +477,7 @@ async function takvimOku(db) {
   const { rows } = await db.query(`${SECIM} ${SIRA}`);
   const y = await db.query(
     `SELECT TOP 1 yukleme_id, yukleyen, CONVERT(varchar(33), yukleme_zamani, 126) AS yukleme_zamani
-       FROM intranet_spa_takvim ORDER BY yukleme_zamani DESC`,
+       FROM intranet_spa_takvim ORDER BY yukleme_zamani DESC`
   );
   const ilk = y.rows[0];
   return {
@@ -423,15 +487,17 @@ async function takvimOku(db) {
           id: ilk.yukleme_id,
           yukleyen: ilk.yukleyen || null,
           zaman: ilk.yukleme_zamani || null,
-          kilit: kilitOf(ilk.yukleme_id, rows),
+          kilit: kilitOf(ilk.yukleme_id, rows)
         }
-      : null,
+      : null
   };
 }
 
 /** Yukleme kilidi: yukleme kimligi + satir sayisi + surum toplami (her tarih yazimi toplami artirir). */
 function kilitOf(yuklemeId, rows) {
-  if (!rows.length) return null;
+  if (!rows.length) {
+    return null;
+  }
   const toplam = rows.reduce((n, r) => n + Number(r.surum || 0), 0);
   return `${yuklemeId}:${rows.length}:${toplam}`;
 }
@@ -439,7 +505,9 @@ function kilitOf(yuklemeId, rows) {
 function setOzeti(satirlar) {
   const m = new Map();
   for (const s of satirlar) {
-    if (!m.has(s.set)) m.set(s.set, { set: s.set, sira: s.setSira, satir: 0, tarihler: new Set() });
+    if (!m.has(s.set)) {
+      m.set(s.set, { set: s.set, sira: s.setSira, satir: 0, tarihler: new Set() });
+    }
     const o = m.get(s.set);
     o.satir += 1;
     o.tarihler.add(s.gecisTarihi);
@@ -449,7 +517,7 @@ function setOzeti(satirlar) {
     .map((o) => ({
       set: o.set,
       satir: o.satir,
-      tarihler: [...o.tarihler].sort((a, b) => a.localeCompare(b)),
+      tarihler: [...o.tarihler].sort((a, b) => a.localeCompare(b))
     }));
 }
 
@@ -468,7 +536,7 @@ const KOLONLAR = [
   'aciklama',
   'yukleme_id',
   'yukleyen',
-  'surum',
+  'surum'
 ];
 const PARCA = 50;
 
@@ -497,10 +565,13 @@ function ayniDcCiftleri(satirlar, plan) {
   const grup = new Map();
   for (const s of satirlar) {
     const p = planM.get(L(s.set));
-    if (!p || !T(p.dc)) continue;
+    if (!p || !T(p.dc)) {
+      continue;
+    }
     const k = `${L(p.dc)}|${canliAnahtar(s.namespace, s.uygulama)}`;
-    if (!grup.has(k))
+    if (!grup.has(k)) {
       grup.set(k, { dc: T(p.dc), namespace: s.namespace, uygulama: s.uygulama, setler: [] });
+    }
     grup.get(k).setler.push(s.set);
   }
   return [...grup.values()]
@@ -515,18 +586,24 @@ function ayniDcCiftleri(satirlar, plan) {
 function ayniDcOzeti(satirlar, plan, yalnizSet = null) {
   const dcM = new Map();
   for (const c of ayniDcCiftleri(satirlar, plan)) {
-    if (yalnizSet && !c.setler.includes(yalnizSet)) continue;
+    if (yalnizSet && !c.setler.includes(yalnizSet)) {
+      continue;
+    }
     const k = L(c.dc);
-    if (!dcM.has(k)) dcM.set(k, { dc: c.dc, n: 0, setler: new Set() });
+    if (!dcM.has(k)) {
+      dcM.set(k, { dc: c.dc, n: 0, setler: new Set() });
+    }
     const o = dcM.get(k);
     o.n += 1;
-    for (const s of c.setler) o.setler.add(s);
+    for (const s of c.setler) {
+      o.setler.add(s);
+    }
   }
   return [...dcM.values()].map(
     (o) =>
       `Aynı DC’de (${o.dc}) ${o.n} uygulama birden fazla sette: ${[...o.setler]
         .sort((a, b) => setSirasi(a) - setSirasi(b))
-        .join(', ')}.`,
+        .join(', ')}.`
   );
 }
 
@@ -548,18 +625,25 @@ function takvimUyarilari(satirlar, plan) {
   const plansiz = new Set();
   for (const s of satirlar) {
     const p = planM.get(L(s.set));
-    if (!p) plansiz.add(s.set);
-    else if (p.gecisTarihi !== s.gecisTarihi) tarihFark.set(s.set, (tarihFark.get(s.set) || 0) + 1);
+    if (!p) {
+      plansiz.add(s.set);
+    } else if (p.gecisTarihi !== s.gecisTarihi) {
+      tarihFark.set(s.set, (tarihFark.get(s.set) || 0) + 1);
+    }
   }
-  for (const c of ayniDcCiftleri(satirlar, plan))
+  for (const c of ayniDcCiftleri(satirlar, plan)) {
     uyarilar.push(
-      `${c.namespace}/${c.uygulama} aynı DC’de (${c.dc}) ${c.setler.length} sette: ${c.setler.join(', ')}.`,
+      `${c.namespace}/${c.uygulama} aynı DC’de (${c.dc}) ${c.setler.length} sette: ${c.setler.join(', ')}.`
     );
-  for (const [set, n] of tarihFark)
+  }
+  for (const [set, n] of tarihFark) {
     uyarilar.push(
-      `${set}: ${n} uygulamanın tarihi set planındaki tarihten (${planM.get(L(set)).gecisTarihi}) farklı.`,
+      `${set}: ${n} uygulamanın tarihi set planındaki tarihten (${planM.get(L(set)).gecisTarihi}) farklı.`
     );
-  if (plansiz.size) uyarilar.push(`Set planında olmayan set: ${[...plansiz].join(', ')}.`);
+  }
+  if (plansiz.size) {
+    uyarilar.push(`Set planında olmayan set: ${[...plansiz].join(', ')}.`);
+  }
   return uyarilar;
 }
 
@@ -575,28 +659,31 @@ async function setSatirlariniTasi(tx, { setAdi, tarih, by, beklenen }) {
   const { rows } = await tx.query(
     `SELECT namespace, uygulama, surum, CONVERT(varchar(10), gecis_tarihi, 23) AS gecis_tarihi
        FROM intranet_spa_takvim WITH (UPDLOCK, HOLDLOCK) WHERE set_adi = $1`,
-    [setAdi],
+    [setAdi]
   );
   if (beklenen) {
     const tutar =
       Object.keys(beklenen).length === rows.length &&
       rows.every((r) => Number(beklenen[`${r.namespace}/${r.uygulama}`]) === Number(r.surum));
-    if (!tutar) return { cakisma: true };
+    if (!tutar) {
+      return { cakisma: true };
+    }
   }
   const tasinan = rows.filter((r) => r.gecis_tarihi !== tarih);
-  if (tasinan.length)
+  if (tasinan.length) {
     await tx.query(
       `UPDATE intranet_spa_takvim
           SET gecis_tarihi = CONVERT(date, $1, 23), surum = surum + 1, guncelleyen = $2,
               elle_tarih = 0, guncelleme = SYSUTCDATETIME()
         WHERE set_adi = $3 AND gecis_tarihi <> CONVERT(date, $1, 23)`,
-      [tarih, by, setAdi],
+      [tarih, by, setAdi]
     );
+  }
   return {
     cakisma: false,
     satir: rows.length,
     tasinan: tasinan.length,
-    eski: [...new Set(tasinan.map((r) => r.gecis_tarihi))].sort((a, b) => a.localeCompare(b)),
+    eski: [...new Set(tasinan.map((r) => r.gecis_tarihi))].sort((a, b) => a.localeCompare(b))
   };
 }
 
@@ -646,14 +733,19 @@ function mountTakvim(router, deps) {
     let canliHata = '';
     try {
       rapor = await deps.loadIntranet(String(req.query.fresh || '') === '1');
-      if (rapor?.ok === false) canliHata = rapor.message || 'Canlı rapor alınamadı.';
+      if (rapor?.ok === false) {
+        canliHata = rapor.message || 'Canlı rapor alınamadı.';
+      }
     } catch (e) {
       canliHata = e.message || 'Canlı rapor alınamadı.';
     }
     const { rows, takvimdeYok } = birlestir(t.rows, canliHata ? null : rapor);
     let durum = 'var';
-    if (canliHata) durum = 'okunamadi';
-    else if (rapor?.notScanned) durum = 'taranmadi';
+    if (canliHata) {
+      durum = 'okunamadi';
+    } else if (rapor?.notScanned) {
+      durum = 'taranmadi';
+    }
     res.json({
       ok: true,
       yukleme: t.yukleme,
@@ -664,8 +756,8 @@ function mountTakvim(router, deps) {
         durum,
         message: canliHata || '',
         kesifTarihi: rapor?.kesifTarihi || null,
-        dynatraceOkunamadi: !!rapor?.dynatraceOkunamadi,
-      },
+        dynatraceOkunamadi: !!rapor?.dynatraceOkunamadi
+      }
     });
   });
 
@@ -689,13 +781,18 @@ function mountTakvim(router, deps) {
     let tarihDegisen = 0;
     for (const s of a.satirlar) {
       const m = eski.get(k(s));
-      if (!m) yeni += 1;
-      else if (m.gecisTarihi !== s.gecisTarihi) tarihDegisen += 1;
+      if (!m) {
+        yeni += 1;
+      } else if (m.gecisTarihi !== s.gecisTarihi) {
+        tarihDegisen += 1;
+      }
     }
     // ELLE DUZELTILMIS tarih (elle_tarih, yalniz tek satir duzeltmesi) yeni listede yoksa ya da
     // baska tarihteyse kaybolur.
     const elleKaybolan = mevcut.filter((m) => {
-      if (!m.elleTarih) return false;
+      if (!m.elleTarih) {
+        return false;
+      }
       const s = yeniM.get(k(m));
       return !s || s.gecisTarihi !== m.gecisTarihi;
     }).length;
@@ -716,30 +813,33 @@ function mountTakvim(router, deps) {
         yeni,
         kalkan: mevcut.filter((m) => !yeniM.has(k(m))).length,
         tarihDegisen,
-        elleKaybolan,
+        elleKaybolan
       },
-      yukleme,
+      yukleme
     });
   });
 
   router.post('/intranet/takvim/yukle', requireAdmin, async (req, res) => {
     const a = takvimAyristir(req.body?.metin);
-    if (a.hataSayisi)
+    if (a.hataSayisi) {
       return res.status(400).json({
         ok: false,
         message: `Dosyada ${a.hataSayisi} hata var; takvim değiştirilmedi.`,
-        hatalar: a.hatalar,
+        hatalar: a.hatalar
       });
+    }
     const beklenen = T(req.body?.beklenenKilit) || null;
     const by = kim(req);
     const id = crypto.randomUUID();
     try {
       const sonuc = await dbOf().transaction(async (tx) => {
         const { rows } = await tx.query(
-          'SELECT yukleme_id, surum FROM intranet_spa_takvim WITH (UPDLOCK, HOLDLOCK)',
+          'SELECT yukleme_id, surum FROM intranet_spa_takvim WITH (UPDLOCK, HOLDLOCK)'
         );
         const simdiki = rows[0]?.yukleme_id || null;
-        if (kilitOf(simdiki, rows) !== beklenen) return { cakisma: true };
+        if (kilitOf(simdiki, rows) !== beklenen) {
+          return { cakisma: true };
+        }
         // ABA: yeni satirlar eski takvimin en buyuk surumunun ustunden baslar.
         const taban = rows.reduce((n, r) => Math.max(n, Number(r.surum || 0)), 0) + 1;
         await tx.query('DELETE FROM intranet_spa_takvim');
@@ -762,7 +862,7 @@ function mountTakvim(router, deps) {
               s.aciklama,
               id,
               by,
-              taban,
+              taban
             ];
             const yer = v.map((d, j) => {
               params.push(d);
@@ -773,23 +873,24 @@ function mountTakvim(router, deps) {
           });
           await tx.query(
             `INSERT INTO intranet_spa_takvim (${KOLONLAR.join(', ')}) VALUES ${degerler.join(', ')}`,
-            params,
+            params
           );
         }
         return { cakisma: false, onceki: simdiki };
       });
-      if (sonuc.cakisma)
+      if (sonuc.cakisma) {
         return res.status(409).json({
           ok: false,
           code: CAKISMA,
           message:
-            'Takvim siz önizlerken başka biri tarafından değiştirildi. Önizlemeyi yenileyip tekrar deneyin.',
+            'Takvim siz önizlerken başka biri tarafından değiştirildi. Önizlemeyi yenileyip tekrar deneyin.'
         });
+      }
       denetle(req, 'intranet_spa_takvim_yukle', {
         yukleme: id,
         onceki: sonuc.onceki,
         satir: a.satirlar.length,
-        setler: setOzeti(a.satirlar).map((s) => `${s.set}:${s.satir}`),
+        setler: setOzeti(a.satirlar).map((s) => `${s.set}:${s.satir}`)
       });
       res.json({ ok: true, yukleme: id, satir: a.satirlar.length });
     } catch (e) {
@@ -801,19 +902,23 @@ function mountTakvim(router, deps) {
   // set planindan gider (PUT /intranet/takvim/set): iki ayri yol yok.
   router.put('/intranet/takvim/tarih', requireAdmin, async (req, res) => {
     const tarih = tarihCoz(req.body?.tarih);
-    if (!tarih) return res.status(400).json({ ok: false, message: 'Geçersiz tarih (yyyy-aa-gg).' });
+    if (!tarih) {
+      return res.status(400).json({ ok: false, message: 'Geçersiz tarih (yyyy-aa-gg).' });
+    }
     const by = kim(req);
     const setAdi = setCoz(req.body?.set)?.ad || '';
     const ns = T(req.body?.namespace);
     const app = T(req.body?.uygulama);
-    if (!setAdi || !ns || !app)
+    if (!setAdi || !ns || !app) {
       return res.status(400).json({
         ok: false,
-        message: 'set, namespace ve uygulama zorunlu (setin tarihi set planından değişir).',
+        message: 'set, namespace ve uygulama zorunlu (setin tarihi set planından değişir).'
       });
+    }
     const beklenenSurum = Number(req.body?.beklenenSurum);
-    if (!Number.isInteger(beklenenSurum))
+    if (!Number.isInteger(beklenenSurum)) {
       return res.status(400).json({ ok: false, message: 'beklenenSurum zorunlu.' });
+    }
     const kosul = 'WHERE set_adi = $1 AND namespace = $2 AND uygulama = $3';
     try {
       // Okuma, surum denetimi ve yazim TEK transaction'da, satir kilidi altinda: audit'in "eski"
@@ -822,35 +927,42 @@ function mountTakvim(router, deps) {
         const once = await tx.query(`${SECIM} WITH (UPDLOCK, HOLDLOCK) ${kosul}`, [
           setAdi,
           ns,
-          app,
+          app
         ]);
-        if (!once.rows.length) return { yok: true };
+        if (!once.rows.length) {
+          return { yok: true };
+        }
         const eski = satirdan(once.rows[0]);
-        if (eski.surum !== beklenenSurum) return { cakisma: true, satir: eski };
+        if (eski.surum !== beklenenSurum) {
+          return { cakisma: true, satir: eski };
+        }
         await tx.query(
           `UPDATE intranet_spa_takvim
               SET gecis_tarihi = CONVERT(date, $4, 23), surum = surum + 1, guncelleyen = $5,
                   elle_tarih = 1, guncelleme = SYSUTCDATETIME()
             ${kosul} AND surum = $6`,
-          [setAdi, ns, app, tarih, by, beklenenSurum],
+          [setAdi, ns, app, tarih, by, beklenenSurum]
         );
         const sonra = await tx.query(`${SECIM} ${kosul}`, [setAdi, ns, app]);
         return { eski: eski.gecisTarihi, satir: sonra.rows[0] ? satirdan(sonra.rows[0]) : null };
       });
-      if (sonuc.yok) return res.status(404).json({ ok: false, message: 'Uygulama takvimde yok.' });
-      if (sonuc.cakisma)
+      if (sonuc.yok) {
+        return res.status(404).json({ ok: false, message: 'Uygulama takvimde yok.' });
+      }
+      if (sonuc.cakisma) {
         return res.status(409).json({
           ok: false,
           code: CAKISMA,
           message: `${setAdi} ${ns}/${app} siz düzenlerken değişti. Sayfayı yenileyip tekrar deneyin.`,
-          satir: sonuc.satir,
+          satir: sonuc.satir
         });
+      }
       denetle(req, 'intranet_spa_takvim_tarih', {
         set: setAdi,
         namespace: ns,
         uygulama: app,
         eski: sonuc.eski,
-        yeni: tarih,
+        yeni: tarih
       });
       return res.json({ ok: true, rows: sonuc.satir ? [sonuc.satir] : [] });
     } catch (e) {
@@ -880,5 +992,5 @@ module.exports = {
   anahtarOf,
   CAKISMA,
   ISTEK_ETIKET,
-  SINIR,
+  SINIR
 };

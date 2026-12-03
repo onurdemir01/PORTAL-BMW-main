@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
   smartTicketsMine: vi.fn(),
   smartTicketDetail: vi.fn(),
   ssJobStatus: vi.fn(),
-  cancelSmartTicket: vi.fn(),
+  cancelSmartTicket: vi.fn()
 }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 import RequestsSidePanel from '../RequestsSidePanel';
@@ -34,13 +34,15 @@ const talep = (o: Record<string, unknown>) => ({
   externalTicketId: null,
   deadline: null,
   deadlineKaynak: null,
-  ...o,
+  ...o
 });
 
 const kart = (ad: string) => screen.getByText(ad).closest('.rounded-lg') as HTMLElement;
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
   try {
     window.localStorage.clear();
   } catch {
@@ -65,14 +67,14 @@ describe('Taleplerim zaman asimi sayaci', () => {
           status: 'PENDING',
           templateName: 'JBoss restart',
           deadline: '2026-10-15T08:30:00.000Z',
-          deadlineKaynak: 'genel',
+          deadlineKaynak: 'genel'
         }),
         talep({
           id: 2,
           status: 'LAUNCHED',
           templateName: 'Log temizle',
           jobId: 55,
-          resolvedAt: '2026-10-15T08:05:00.000Z',
+          resolvedAt: '2026-10-15T08:05:00.000Z'
         }),
         // LAUNCHING'de sunucu deadline doner (sozlesme) ama poller sureyi uygulamaz -> sayac yok.
         talep({
@@ -80,9 +82,9 @@ describe('Taleplerim zaman asimi sayaci', () => {
           status: 'LAUNCHING',
           templateName: 'Disk temizle',
           deadline: '2026-10-15T08:30:00.000Z',
-          deadlineKaynak: 'genel',
-        }),
-      ],
+          deadlineKaynak: 'genel'
+        })
+      ]
     });
     render(<RequestsSidePanel />);
     await screen.findByText('JBoss restart');
@@ -110,9 +112,9 @@ describe('Taleplerim zaman asimi sayaci', () => {
           status: 'PENDING',
           templateName: 'OpsX: restart',
           deadline: '2026-10-15T08:30:00.000Z',
-          deadlineKaynak: 'islem',
-        }),
-      ],
+          deadlineKaynak: 'islem'
+        })
+      ]
     });
     render(<RequestsSidePanel />);
     await screen.findByText('OpsX: restart');
@@ -125,7 +127,7 @@ describe('Taleplerim zaman asimi sayaci', () => {
     api.smartTicketsMine.mockResolvedValue({
       ok: true,
       serverNow: SUNUCU,
-      tickets: [talep({ id: 4, status: 'PENDING', templateName: 'WAS restart' })],
+      tickets: [talep({ id: 4, status: 'PENDING', templateName: 'WAS restart' })]
     });
     render(<RequestsSidePanel />);
     await screen.findByText('WAS restart');
@@ -141,12 +143,12 @@ describe('Taleplerim zaman asimi sayaci', () => {
       status: 'PENDING',
       templateName: 'JBoss restart',
       deadline: '2026-10-15T08:30:00.000Z',
-      deadlineKaynak: 'genel',
+      deadlineKaynak: 'genel'
     });
     api.smartTicketsMine.mockResolvedValueOnce({
       ok: true,
       serverNow: SUNUCU,
-      tickets: [bekleyen],
+      tickets: [bekleyen]
     });
     render(<RequestsSidePanel />);
     await screen.findByText('JBoss restart');

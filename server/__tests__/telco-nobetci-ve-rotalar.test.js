@@ -8,7 +8,9 @@ const express = require('express');
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
-  if (!backups.has(abs)) backups.set(abs, require.cache[abs] || null);
+  if (!backups.has(abs)) {
+    backups.set(abs, require.cache[abs] || null);
+  }
   require.cache[abs] = { id: abs, filename: abs, loaded: true, exports: exportsObj };
   return abs;
 }
@@ -22,8 +24,11 @@ function restoreModules(backups, targetRels = []) {
     }
   }
   for (const [abs, prev] of backups.entries()) {
-    if (prev) require.cache[abs] = prev;
-    else delete require.cache[abs];
+    if (prev) {
+      require.cache[abs] = prev;
+    } else {
+      delete require.cache[abs];
+    }
   }
 }
 
@@ -40,47 +45,49 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
         req.session = {
           user: {
             username: req.headers['x-user'] || 'alice',
-            role: req.headers['x-role'] || 'User',
-          },
+            role: req.headers['x-role'] || 'User'
+          }
         };
         next();
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/visibility.cjs',
     {
-      requireVisiblePrefix: () => (_req, _res, next) => next(),
+      requireVisiblePrefix: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../opsx/index.cjs',
     {
       hostsForApp: async () => [{ host: 'srv-app-01', env: 'prod' }],
-      namespacesForCluster: async () => ['ns-alpha', 'ns-beta'],
+      namespacesForCluster: async () => ['ns-alpha', 'ns-beta']
     },
-    backups,
+    backups
   );
   setMockModule(
     '../logx/v2/legacy.cjs',
     {
-      searchApps: async (q) => ({ apps: [{ name: `pay-api-${q || ''}` }] }),
+      searchApps: async (q) => ({ apps: [{ name: `pay-api-${q || ''}` }] })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../logx/v2/restrictions.cjs',
     {
       assertAllowed: async () => {
-        if (!restrictAllowed) throw Object.assign(new Error('kisitli'), { status: 403 });
+        if (!restrictAllowed) {
+          throw Object.assign(new Error('kisitli'), { status: 403 });
+        }
       },
       evaluate: async () => ({ allowed: restrictAllowed, rows: [{ rule: 'deny' }] }),
       redAyrintisi: async () => ({ reason: 'restricted' }),
-      denyMessage: () => 'Namespace kisitli.',
+      denyMessage: () => 'Namespace kisitli.'
     },
-    backups,
+    backups
   );
   setMockModule(
     '../logx/v2/admin.cjs',
@@ -88,11 +95,11 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
       getClusterTree: async () => ({ dev: { pay: ['cluster-dev-01'] } }),
       resolveTerminalHosts: async () => ({
         hosts: { 'cluster-dev-01': 'bastion-01.example.internal' },
-        missing: [],
+        missing: []
       }),
-      resolveClusterMeta: async () => ({ 'cluster-dev-01': { vault_credential_key: 'k1' } }),
+      resolveClusterMeta: async () => ({ 'cluster-dev-01': { vault_credential_key: 'k1' } })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../logx/v2/ocp.cjs',
@@ -101,26 +108,26 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
       buildOcpExtraVars: ({ env, tenant, clusters }) => ({
         env,
         cluster: tenant,
-        target_clusters: clusters,
+        target_clusters: clusters
       }),
-      buildOcpRuntimeVars: () => ({ oc_async_timeout: 30 }),
+      buildOcpRuntimeVars: () => ({ oc_async_timeout: 30 })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../logx/v2/ocp-runtime-config.cjs',
     {
-      getConfig: async () => ({ ocAsyncTimeout: 30 }),
+      getConfig: async () => ({ ocAsyncTimeout: 30 })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/playbook-registry.cjs',
     {
       getByKey: async (k) => ({ key: k, enabled: templateOk, awxServerId: 0 }),
-      getEffectiveTemplateId: () => (templateOk ? 701 : null),
+      getEffectiveTemplateId: () => (templateOk ? 701 : null)
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/runner.cjs',
@@ -143,29 +150,31 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
                 port: '443',
                 state: 'open',
                 rc: '0',
-                detail: 'ok',
-              },
-            ],
-          },
-        },
+                detail: 'ok'
+              }
+            ]
+          }
+        }
       }),
       getJobOutputOnServer: async () => ({ output: 'OPEN' }),
-      cancelJobOnServer: async () => ({ canceled: true }),
+      cancelJobOnServer: async () => ({ canceled: true })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../db/index.cjs',
     {
       query: async (sql, params) => {
-        if (sql.includes('INSERT INTO ansible_job_history')) inserts.push(params);
+        if (sql.includes('INSERT INTO ansible_job_history')) {
+          inserts.push(params);
+        }
         if (sql.includes('SELECT TOP 1 username FROM ansible_job_history')) {
           return { rows: params[0] === 9002 ? [{ username: 'alice' }] : [] };
         }
         return { rows: [] };
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule('../audit/index.cjs', { auditPortal: () => {} }, backups);
 
@@ -187,19 +196,19 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
 
   assert.equal(
     (await (await fetch(`${base}/api/telnet/apps?search=core`)).json()).apps[0].name,
-    'pay-api-core',
+    'pay-api-core'
   );
   assert.equal((await fetch(`${base}/api/telnet/hosts`)).status, 400);
   assert.equal((await (await fetch(`${base}/api/telnet/hosts?app=pay`)).json()).hosts.length, 1);
   assert.equal(
     (await (await fetch(`${base}/api/telnet/clusters`)).json()).tree.dev.pay[0],
-    'cluster-dev-01',
+    'cluster-dev-01'
   );
   assert.equal((await fetch(`${base}/api/telnet/ocp/namespaces`)).status, 400);
   assert.equal(
     (await (await fetch(`${base}/api/telnet/ocp/namespaces?env=dev&tenant=pay`)).json()).namespaces
       .length,
-    2,
+    2
   );
 
   // Run validation
@@ -208,20 +217,20 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
       await fetch(`${base}/api/telnet/run`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ip: 'bad host;', port: 80 }),
+        body: JSON.stringify({ ip: 'bad host;', port: 80 })
       })
     ).status,
-    400,
+    400
   );
   assert.equal(
     (
       await fetch(`${base}/api/telnet/run`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ip: '198.51.100.5', port: 99999 }),
+        body: JSON.stringify({ ip: '198.51.100.5', port: 99999 })
       })
     ).status,
-    400,
+    400
   );
 
   // OpenShift run
@@ -235,8 +244,8 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
       cluster: 'cluster-dev-01',
       namespaces: ['ns-alpha'],
       ip: '198.51.100.5',
-      port: '443',
-    }),
+      port: '443'
+    })
   });
   assert.equal(r.status, 200);
   assert.equal((await r.json()).jobId, 9001);
@@ -250,8 +259,8 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
       application: 'pay',
       hosts: ['unknown-host'],
       ip: '198.51.100.5',
-      port: 443,
-    }),
+      port: 443
+    })
   });
   assert.equal(r.status, 400);
 
@@ -263,8 +272,8 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
       application: 'pay',
       hosts: ['srv-app-01'],
       ip: '198.51.100.5',
-      port: 443,
-    }),
+      port: 443
+    })
   });
   assert.equal(r.status, 200);
   assert.equal(inserts.length, 2);
@@ -273,7 +282,7 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
   assert.equal((await fetch(`${base}/api/telnet/job-status/bad/0`)).status, 400);
   assert.equal(
     (await fetch(`${base}/api/telnet/job-status/0/9001`, { headers: { 'x-user': 'bob' } })).status,
-    403,
+    403
   );
   r = await fetch(`${base}/api/telnet/job-status/0/9001`);
   assert.equal((await r.json()).result.counts.open, 1);
@@ -289,10 +298,10 @@ test('server/telnet/index: apps, hosts, clusters, ocp namespaces, run (openshift
       await fetch(`${base}/api/telnet/run`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ip: '198.51.100.5', port: 80 }),
+        body: JSON.stringify({ ip: '198.51.100.5', port: 80 })
       })
     ).status,
-    501,
+    501
   );
 });
 
@@ -313,7 +322,7 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
       visible_to: 'Admin,User',
       is_favorite: 1,
       purpose: 'Help',
-      how_to_use: 'Click',
+      how_to_use: 'Click'
     },
     {
       id: '2',
@@ -328,8 +337,8 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
       visible_to: 'Admin',
       is_favorite: 0,
       purpose: '',
-      how_to_use: '',
-    },
+      how_to_use: ''
+    }
   ];
 
   // Loopback HTTP server pretending to be Nobetci API
@@ -352,16 +361,16 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
             fullName: 'Onur Test',
             intercom: '1234',
             email: 'onur@example.internal',
-            gsm: '+905550001122',
+            gsm: '+905550001122'
           },
           yedekNobetci: {
             fullName: 'Yedek Test',
             intercom: 'NULL',
             email: 'yedek@example.internal',
-            gsm: '+905550001133',
-          },
-        },
-      ]),
+            gsm: '+905550001133'
+          }
+        }
+      ])
     );
   });
   await new Promise((resolve) => nobetApiSrv.listen(0, '127.0.0.1', resolve));
@@ -373,9 +382,12 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
     '../db/index.cjs',
     {
       query: async (sql, params) => {
-        if (sql.includes('SELECT COUNT(*)'))
+        if (sql.includes('SELECT COUNT(*)')) {
           return { rows: [{ n: linkRows.length, cnt: linkRows.length }] };
-        if (sql.includes('SELECT * FROM portal_links ORDER BY')) return { rows: linkRows.slice() };
+        }
+        if (sql.includes('SELECT * FROM portal_links ORDER BY')) {
+          return { rows: linkRows.slice() };
+        }
         if (sql.startsWith('INSERT INTO portal_links')) {
           linkRows.push({
             id: params[0],
@@ -390,7 +402,7 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
             visible_to: params[9],
             is_favorite: params[10],
             purpose: params[11],
-            how_to_use: params[12],
+            how_to_use: params[12]
           });
           return { rows: [], rowCount: 1 };
         }
@@ -404,14 +416,18 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
         }
         if (sql.startsWith('DELETE FROM portal_links')) {
           const idx = linkRows.findIndex((r) => r.id === params[0]);
-          if (idx >= 0) linkRows.splice(idx, 1);
+          if (idx >= 0) {
+            linkRows.splice(idx, 1);
+          }
           return { rowCount: 1, rows: [] };
         }
-        if (sql.includes('nobetci_cache')) return { rows: [], rowCount: 0 };
+        if (sql.includes('nobetci_cache')) {
+          return { rows: [], rowCount: 0 };
+        }
         return { rows: [], rowCount: 0 };
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/index.cjs',
@@ -421,23 +437,23 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
         req.headers['x-role'] === 'Admin' ? next() : res.status(403).json({ ok: false }),
       // Nobet uclari oturum ister (2026-11-14): `x-user: none` oturumsuz istegi temsil eder.
       requireAuth: (req, res, next) =>
-        req.headers['x-user'] === 'none' ? res.status(401).json({ ok: false }) : next(),
+        req.headers['x-user'] === 'none' ? res.status(401).json({ ok: false }) : next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/visibility.cjs',
     {
-      requireVisiblePrefix: () => (_req, _res, next) => next(),
+      requireVisiblePrefix: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../audit/index.cjs',
     {
-      auditMutations: () => (_req, _res, next) => next(),
+      auditMutations: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../duty-roster/index.cjs',
@@ -447,18 +463,18 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
           date: new Date().toISOString().slice(0, 10),
           firstName: 'Fallback',
           lastName: 'User',
-          phone: '111',
-        },
-      ],
+          phone: '111'
+        }
+      ]
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/runner.cjs',
     {
-      clearTokenCache: () => {},
+      clearTokenCache: () => {}
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/ldap.cjs',
@@ -467,10 +483,10 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
         displayName: 'Onur LDAP',
         department: 'Middleware',
         title: 'Lead',
-        avatarUrl: 'data:image/png;base64,iVBORw0KGgo=',
-      }),
+        avatarUrl: 'data:image/png;base64,iVBORw0KGgo='
+      })
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../links/index.cjs')];
@@ -508,20 +524,20 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
       await fetch(`${base}/api/links`, {
         method: 'POST',
         headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ label: 'Bad', url: 'javascript:alert(1)', category: 'X' }),
+        body: JSON.stringify({ label: 'Bad', url: 'javascript:alert(1)', category: 'X' })
       })
     ).status,
-    400,
+    400
   );
   assert.equal(
     (
       await fetch(`${base}/api/links`, {
         method: 'POST',
         headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ label: 'ProtoRel', url: '//evil.example.com', category: 'X' }),
+        body: JSON.stringify({ label: 'ProtoRel', url: '//evil.example.com', category: 'X' })
       })
     ).status,
-    400,
+    400
   );
 
   r = await fetch(`${base}/api/links`, {
@@ -531,8 +547,8 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
       label: 'Portal Monitor',
       url: 'https://monitor.example.internal',
       category: 'Ops',
-      visibleTo: ['Admin', 'User'],
-    }),
+      visibleTo: ['Admin', 'User']
+    })
   });
   assert.equal(r.status, 200);
   const createdId = (await r.json()).link.id;
@@ -545,40 +561,40 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
         body: JSON.stringify({
           label: 'Portal Monitor 2',
           url: 'https://monitor2.example.internal',
-          category: 'Ops',
-        }),
+          category: 'Ops'
+        })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/links/missing-id`, {
         method: 'PUT',
         headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: '{}',
+        body: '{}'
       })
     ).status,
-    404,
+    404
   );
   assert.equal(
     (
       await fetch(`${base}/api/links/reorder`, {
         method: 'POST',
         headers: { 'x-role': 'Admin', 'content-type': 'application/json' },
-        body: JSON.stringify({ orderedIds: ['2', '1'] }),
+        body: JSON.stringify({ orderedIds: ['2', '1'] })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/links/${createdId}`, {
         method: 'DELETE',
-        headers: { 'x-role': 'Admin' },
+        headers: { 'x-role': 'Admin' }
       })
     ).status,
-    200,
+    200
   );
 
   // Nobetci live, avatar, list, admin cache clear. Oturumsuz istek uca ulasmaz.
@@ -607,19 +623,19 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
     (
       await fetch(`${base}/api/admin/cache/nobetci`, {
         method: 'POST',
-        headers: { 'x-role': 'Admin' },
+        headers: { 'x-role': 'Admin' }
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/admin/cache/awx-tokens`, {
         method: 'POST',
-        headers: { 'x-role': 'Admin' },
+        headers: { 'x-role': 'Admin' }
       })
     ).status,
-    200,
+    200
   );
 });
 
@@ -631,9 +647,9 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
   setMockModule(
     '../audit/index.cjs',
     {
-      auditMutations: () => (_req, _res, next) => next(),
+      auditMutations: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/index.cjs',
@@ -641,9 +657,9 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
       requireAuth: (req, _res, next) => {
         req.session = { user: { username: 'ali', role: 'Admin' } };
         next();
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/visibility.cjs',
@@ -655,9 +671,9 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
       },
       getVersion: () => version,
       resolveVisibilitySoft: async () => ({ version, visibility: { Denetim: true } }),
-      requireVisible: () => (_req, _res, next) => next(),
+      requireVisible: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/elements.cjs',
@@ -670,8 +686,8 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
           enabled: true,
           sortOrder: 1,
           parentKey: 'grp:ops',
-          label: 'Denetim',
-        },
+          label: 'Denetim'
+        }
       ],
       listRules: async () => [
         { elementKey: 'Denetim', principalType: 'user', principalId: 'ali', allow: true },
@@ -679,70 +695,72 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
           elementKey: 'tab:denetim:envanter',
           principalType: 'user',
           principalId: 'ali',
-          allow: true,
+          allow: true
         },
         {
           elementKey: 'CryptoHub',
           principalType: 'email',
           principalId: 'ali@example.internal',
-          allow: true,
+          allow: true
         },
-        { elementKey: 'NginxConsole', principalType: 'group', principalId: 'ops', allow: true },
+        { elementKey: 'NginxConsole', principalType: 'group', principalId: 'ops', allow: true }
       ],
       upsertElement: async () => {},
       setElementEnabled: async () => {},
       setElementStrict: async () => true,
       setElementRules: async (key, rules) => savedRules.push({ key, rules }),
-      propagateToStrictDescendants: async () => [],
+      propagateToStrictDescendants: async () => []
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/utils.cjs',
     {
-      getRequestUser: (req) => req.session?.user || { username: 'ali', role: 'Admin' },
+      getRequestUser: (req) => req.session?.user || { username: 'ali', role: 'Admin' }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../db/index.cjs',
     {
       query: async (sql) => {
-        if (sql.includes('SELECT TOP 1')) return { rows: [] };
+        if (sql.includes('SELECT TOP 1')) {
+          return { rows: [] };
+        }
         return { rows: [] };
-      },
+      }
     },
-    backups,
+    backups
   );
   setMockModule(
     '../spa-report/intranet.cjs',
     {
       mountIntranet: () => {},
-      invalidateCache: () => {},
+      invalidateCache: () => {}
     },
-    backups,
+    backups
   );
   setMockModule(
     '../inventory/mssql.cjs',
     {
       query: async () => ({ recordset: [] }),
-      sql: {},
+      sql: {}
     },
-    backups,
+    backups
   );
   setMockModule(
     '../spa-report/build.cjs',
     {
-      buildSpaReport: async () => ({ apps: [], summary: {} }),
+      buildSpaReport: async () => ({ apps: [], summary: {} })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../audit/nginx-host-labels.cjs',
     {
-      surum: () => ({}),
+      surum: () => ({})
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../auth/visibility-routes.cjs')];
@@ -776,13 +794,13 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
   assert.equal(verRes.headers.get('cache-control'), 'private, no-cache');
   assert.equal((await verRes.json()).version, 3);
   const notModRes = await fetch(`${base}/api/visibility/version`, {
-    headers: { 'if-none-match': 'W/"vis-v3"' },
+    headers: { 'if-none-match': 'W/"vis-v3"' }
   });
   assert.equal(notModRes.status, 304);
   assert.equal((await (await fetch(`${base}/api/visibility/resolved`)).json()).ok_engine, true);
   assert.equal(
     (await (await fetch(`${base}/api/visibility/nav-groups`)).json()).groups[0].pageKeys[0],
-    'Denetim',
+    'Denetim'
   );
 
   assert.equal(
@@ -790,20 +808,20 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
       await fetch(`${base}/api/visibility/pages`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ visibility: { Denetim: ['Admin'] } }),
+        body: JSON.stringify({ visibility: { Denetim: ['Admin'] } })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/visibility/denetim-access`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ principalType: 'user', principalId: 'veli', tabs: ['envanter'] }),
+        body: JSON.stringify({ principalType: 'user', principalId: 'veli', tabs: ['envanter'] })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
@@ -813,21 +831,21 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
         body: JSON.stringify({
           principalType: 'email',
           principalId: 'veli@example.internal',
-          tabs: 'all',
-        }),
+          tabs: 'all'
+        })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/visibility/nginx-access`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ principalType: 'group', principalId: 'g1', tabs: 'all' }),
+        body: JSON.stringify({ principalType: 'group', principalId: 'g1', tabs: 'all' })
       })
     ).status,
-    200,
+    200
   );
   assert.ok(savedRules.length > 0);
 
@@ -842,11 +860,11 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
           namespace: 'ns1',
           application: 'app1',
           location: '/api',
-          inUse: 'yes',
-        }),
+          inUse: 'yes'
+        })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
@@ -857,10 +875,10 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
           namespace: 'ns1',
           application: 'app1',
           inUse: 'no',
-          note: 'retired',
-        }),
+          note: 'retired'
+        })
       })
     ).status,
-    200,
+    200
   );
 });

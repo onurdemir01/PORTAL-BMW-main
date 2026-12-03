@@ -45,7 +45,7 @@ async function planUret(h, user = U.ali, secenek = {}, govde = PLAN_GOVDE) {
     r.body.jobId,
     'resources_plan',
     govde.tenant,
-    ornek.plan({ t: govde.tenant, ...secenek }),
+    ornek.plan({ t: govde.tenant, ...secenek })
   );
   const s = await h.istek('GET', `/ops-result/1/${r.body.jobId}`, user);
   assert.equal(s.status, 200, JSON.stringify(s.body));
@@ -58,7 +58,7 @@ const APPLY = (planToken, ek = {}) => ({
   targets: [],
   confirmed: true,
   planToken,
-  ...ek,
+  ...ek
 });
 
 test('B4 /ops-result: uygulama kapisi + sahiplik, kayit yoksa 403, DB okunamazsa 503', async () => {
@@ -78,7 +78,7 @@ test('B4 /ops-result: uygulama kapisi + sahiplik, kayit yoksa 403, DB okunamazsa
     assert.equal(
       (await h.istek('GET', `/ops-result/1/999999`, U.admin)).status,
       403,
-      'kayitsiz is (Admin dahil)',
+      'kayitsiz is (Admin dahil)'
     );
     // Bellek bos (baska Portal ornegi): ansible_job_history'den cozulur.
     h.RES._sifirla();
@@ -89,14 +89,14 @@ test('B4 /ops-result: uygulama kapisi + sahiplik, kayit yoksa 403, DB okunamazsa
       username: 'ali',
       awx_server_id: 1,
       job_id: 4242,
-      template_name: 'OpsX: restart',
+      template_name: 'OpsX: restart'
     });
     const yab = await h.istek('GET', `/ops-result/1/4242`, U.ali);
     assert.equal(yab.status, 403, 'yabanci is');
     assert.match(
       yab.body.message,
       /Crypto Hub işi değil/,
-      'yabanci is kendi nedeniyle reddedilmeli',
+      'yabanci is kendi nedeniyle reddedilmeli'
     );
     // DB okunamiyor ve bellekte yok: erisim VERILMEZ.
     h.durum.dbBozuk = true;
@@ -107,13 +107,13 @@ test('B4 /ops-result: uygulama kapisi + sahiplik, kayit yoksa 403, DB okunamazsa
     assert.equal(
       (await h.istek('GET', `/ops-result/1/${j}`, U.ali)).status,
       403,
-      'cikti baska kiraci',
+      'cikti baska kiraci'
     );
     h.bitir(j, 'values_get', T, [`VAL\t${T}\tdb:`]);
     assert.equal(
       (await h.istek('GET', `/ops-result/1/${j}`, U.ali)).status,
       403,
-      'cikti baska islem',
+      'cikti baska islem'
     );
     // Gecmis kaydi YAZILAMASA da sahibi kendi isini izler (bellek kaydi); baskasi izleyemez.
     h.durum.dbBozuk = true;
@@ -123,7 +123,7 @@ test('B4 /ops-result: uygulama kapisi + sahiplik, kayit yoksa 403, DB okunamazsa
     assert.equal(
       (await h.istek('GET', `/ops-result/1/${r2.body.jobId}`, U.ali)).status,
       200,
-      'bellek kaydi',
+      'bellek kaydi'
     );
     assert.equal((await h.istek('GET', `/ops-result/1/${r2.body.jobId}`, U.veli)).status, 403);
     h.durum.dbBozuk = false;
@@ -147,7 +147,7 @@ test('B4 /job-status: yalniz kendi Crypto Hub isi (onceden HER AWX isi donuyordu
     assert.equal(
       (await h.istek('GET', `/job-status/1/31337`, U.admin)).status,
       403,
-      'kayitsiz is Admin icin de',
+      'kayitsiz is Admin icin de'
     );
     // Tarama baslarken gecmis yazilamadi: sahiplik bellekten (DB okunamasa da).
     h.durum.dbBozuk = true;
@@ -156,7 +156,7 @@ test('B4 /job-status: yalniz kendi Crypto Hub isi (onceden HER AWX isi donuyordu
     assert.equal(
       (await h.istek('GET', `/job-status/1/${r2.body.jobId}`, U.ali)).status,
       200,
-      'bellek kaydi',
+      'bellek kaydi'
     );
     h.RES._sifirla();
     assert.equal((await h.istek('GET', `/job-status/1/${j}`, U.ali)).status, 503);
@@ -175,7 +175,7 @@ test('K3 gecmis kaydi: icerik YOK, sha256 + boyut; runner redaksiyonu da uygulan
       targets: [],
       confirmed: true,
       valuesPath: '/vhosting/a/ornek_values.yaml',
-      content: icerik,
+      content: icerik
     });
     assert.equal(r.status, 200);
     const awx = h.durum.launches.at(-1).extraVars;
@@ -187,7 +187,7 @@ test('K3 gecmis kaydi: icerik YOK, sha256 + boyut; runner redaksiyonu da uygulan
     const p = JSON.parse(g.params);
     assert.equal(
       p.crypto_hub_values_b64.sha256,
-      require('node:crypto').createHash('sha256').update(icerik).digest('hex'),
+      require('node:crypto').createHash('sha256').update(icerik).digest('hex')
     );
     assert.equal(p.crypto_hub_values_b64.bayt, Buffer.byteLength(icerik));
     assert.equal(p.crypto_hub_targets, '***gizli***', "runner'in redaksiyonu uygulanmadi");
@@ -198,18 +198,18 @@ test('K3 gecmis kaydi: icerik YOK, sha256 + boyut; runner redaksiyonu da uygulan
       targets: [],
       confirmed: true,
       cmName: 'ledger-accounting-config',
-      data: { 'app.properties': `db.password=${CM_PAROLA}` },
+      data: { 'app.properties': `db.password=${CM_PAROLA}` }
     });
     const g2 = h.durum.history.at(-1).params;
     assert.ok(
       !g2.includes(CM_PAROLA) &&
-        !g2.includes(Buffer.from(CM_PAROLA).toString('base64').slice(0, 12)),
+        !g2.includes(Buffer.from(CM_PAROLA).toString('base64').slice(0, 12))
     );
     assert.match(g2, /sha256/);
     // ESKI satirlar (/api/ansible/history cevabi): icerik ozetlenir.
     const eski = {
       template_name: 'Crypto Hub: values_put @ wyden_qa_h2',
-      params: JSON.stringify({ crypto_hub_values_b64: b64, crypto_hub_values_path: '/vhosting/a' }),
+      params: JSON.stringify({ crypto_hub_values_b64: b64, crypto_hub_values_path: '/vhosting/a' })
     };
     const temiz = h.RES.gecmisSatiriniTemizle(eski);
     assert.ok(!temiz.params.includes(b64));
@@ -219,7 +219,7 @@ test('K3 gecmis kaydi: icerik YOK, sha256 + boyut; runner redaksiyonu da uygulan
     const bozuk = { template_name: 'Crypto Hub: x @ y', params: 'x'.repeat(5000) };
     assert.ok(
       h.RES.gecmisSatiriniTemizle(bozuk).params.length < 500,
-      'JSON olmayan uzun params ozetlenir',
+      'JSON olmayan uzun params ozetlenir'
     );
     // Anahtar adi degisse bile uzun deger ozetlenir (B3 korlugu).
     const ad = h.RES.gecmisParametreleri({ crypto_hub_baska_ad: 'A'.repeat(3000), kisa: 'x' });
@@ -238,7 +238,7 @@ test('K3 helm_template onizlemesi: Secret data/stringData ve sir adli degerler M
       action: 'helm_template',
       targets: [],
       release: 'wydenapp',
-      valuesPath: '/vhosting/a/ornek_values.yaml',
+      valuesPath: '/vhosting/a/ornek_values.yaml'
     });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const tpl = [
@@ -275,11 +275,11 @@ test('K3 helm_template onizlemesi: Secret data/stringData ve sir adli degerler M
       '              value: info',
       '          resources:',
       '            limits:',
-      '              memory: 2Gi',
+      '              memory: 2Gi'
     ];
     h.bitir(r.body.jobId, 'helm_template', T, [
       `TPLO\t${T}\tSecret\twydenapp-db`,
-      ...tpl.map((l) => `TPL\t${T}\t${l}`),
+      ...tpl.map((l) => `TPL\t${T}\t${l}`)
     ]);
     const s = await h.istek('GET', `/ops-result/1/${r.body.jobId}`, U.ali);
     assert.equal(s.status, 200);
@@ -291,7 +291,7 @@ test('K3 helm_template onizlemesi: Secret data/stringData ve sir adli degerler M
       'BEGIN KEY',
       URL_SIRRI,
       'SECRET4',
-      'SECRET7',
+      'SECRET7'
     ]) {
       assert.ok(!metin.includes(sir), `onizlemede sir: ${sir}`);
     }
@@ -323,7 +323,7 @@ test('KP plan kapilari: prod 403, Metaco 501, dosya tanimsiz 409, kayitsiz/olu y
     const prodGet = await opsBaslat(h, U.ali, {
       tenant: 'wyden_prod_h3',
       action: 'resources_get',
-      targets: [],
+      targets: []
     });
     assert.equal(prodGet.status, 200, 'prod okuma (resources_get) serbest');
     const metaco = await opsBaslat(h, U.metacocu, { ...PLAN_GOVDE, tenant: 'metaco_das_test' });
@@ -332,7 +332,7 @@ test('KP plan kapilari: prod 403, Metaco 501, dosya tanimsiz 409, kayitsiz/olu y
     const metacoGet = await opsBaslat(h, U.metacocu, {
       tenant: 'metaco_das_test',
       action: 'resources_get',
-      targets: [],
+      targets: []
     });
     assert.equal(metacoGet.status, 200, 'Metaco gosterim acik');
     const dev = await opsBaslat(h, U.ali, { ...PLAN_GOVDE, tenant: 'wyden_dev' });
@@ -345,7 +345,7 @@ test('KP plan kapilari: prod 403, Metaco 501, dosya tanimsiz 409, kayitsiz/olu y
       component: 'aeron-cluster.memory-requester',
       container: 'memory-requester',
       kind: 'StatefulSet',
-      name: 'wydenapp-aeron-cluster',
+      name: 'wydenapp-aeron-cluster'
     });
     assert.equal(olu.status, 409, 'olu anahtara yazilmaz');
     const kap = await opsBaslat(h, U.ali, { ...PLAN_GOVDE, container: 'vault-proxy' });
@@ -362,8 +362,8 @@ test('KP plan kapilari: prod 403, Metaco 501, dosya tanimsiz 409, kayitsiz/olu y
         'requests.cpu': '500m',
         'requests.memory': null,
         'limits.cpu': '2',
-        'limits.memory': '2Gi',
-      },
+        'limits.memory': '2Gi'
+      }
     });
     assert.equal(pol.status, 422);
     assert.equal(pol.body.code, 'POLITIKA');
@@ -371,7 +371,7 @@ test('KP plan kapilari: prod 403, Metaco 501, dosya tanimsiz 409, kayitsiz/olu y
       ...PLAN_GOVDE,
       changes: [{ alan: 'limits.memory', eski: '2Gi', yeni: '8Gi' }],
       policyOverride: true,
-      reason: 'kendi kendime asiyorum',
+      reason: 'kendi kendime asiyorum'
     });
     assert.equal(asimUser.status, 403, 'Admin olmayan asamaz');
     const once = h.durum.launches.length;
@@ -382,10 +382,10 @@ test('KP plan kapilari: prod 403, Metaco 501, dosya tanimsiz 409, kayitsiz/olu y
         'requests.cpu': '500m',
         'requests.memory': null,
         'limits.cpu': '2',
-        'limits.memory': '2Gi',
+        'limits.memory': '2Gi'
       },
       policyOverride: true,
-      reason: 'kapasite testi icin gecici artis',
+      reason: 'kapasite testi icin gecici artis'
     });
     assert.equal(asim.status, 200, JSON.stringify(asim.body));
     assert.equal(h.durum.launches.length, once + 1);
@@ -393,7 +393,7 @@ test('KP plan kapilari: prod 403, Metaco 501, dosya tanimsiz 409, kayitsiz/olu y
     assert.equal(ev.crypto_hub_res_policy_override, true);
     assert.ok(!JSON.stringify(ev).includes('kapasite testi'), "gerekce AWX'e GITMEZ");
     const den = h.durum.audits.find(
-      (a) => a.action === 'crypto_hub_resources_plan' && /kapasite testi/.test(a.opts.detail),
+      (a) => a.action === 'crypto_hub_resources_plan' && /kapasite testi/.test(a.opts.detail)
     );
     assert.ok(den, 'gerekce denetim kaydina girmeli');
     // Bicimi bozuk birim / requests > limits (K8S) Admin asimiyla da gecmez.
@@ -404,16 +404,16 @@ test('KP plan kapilari: prod 403, Metaco 501, dosya tanimsiz 409, kayitsiz/olu y
         'requests.cpu': '500m',
         'requests.memory': null,
         'limits.cpu': '2',
-        'limits.memory': '2Gi',
+        'limits.memory': '2Gi'
       },
       policyOverride: true,
-      reason: 'kapasite testi icin gecici artis',
+      reason: 'kapasite testi icin gecici artis'
     });
     assert.equal(k8s.status, 422);
     assert.equal(k8s.body.code, 'K8S_KURAL');
     const birim = await opsBaslat(h, U.ali, {
       ...PLAN_GOVDE,
-      changes: [{ alan: 'limits.memory', eski: '2Gi', yeni: '3G' }],
+      changes: [{ alan: 'limits.memory', eski: '2Gi', yeni: '3G' }]
     });
     assert.equal(birim.status, 400);
   } finally {
@@ -433,8 +433,8 @@ test('KP canli deger SUNUCUNUN olcumunden (istemcinin soyledigi degil)', async (
         'requests.cpu': '500m',
         'requests.memory': null,
         'limits.cpu': '2',
-        'limits.memory': '100Gi',
-      },
+        'limits.memory': '100Gi'
+      }
     };
     // Sunucu olcumu YOKKEN istemcinin degeri yalniz on eleme: gecer, kaynak 'istemci'.
     const once = await opsBaslat(h, U.ali, govde);
@@ -450,7 +450,7 @@ test('KP canli deger SUNUCUNUN olcumunden (istemcinin soyledigi degil)', async (
     assert.equal(r.body.code, 'K8S_KURAL');
     const iyi = await opsBaslat(h, U.ali, {
       ...govde,
-      changes: [{ alan: 'requests.memory', eski: '', yeni: '2Gi' }],
+      changes: [{ alan: 'requests.memory', eski: '', yeni: '2Gi' }]
     });
     assert.equal(iyi.status, 200);
     assert.equal(iyi.body.canliKaynagi, 'sunucu');
@@ -475,23 +475,23 @@ test('KJ plan jetonu: kullaniciya + kiraciya bagli, yalniz temiz plana, tek kull
     assert.equal(
       (await opsBaslat(h, U.ali, { ...APPLY(tok), confirmed: undefined })).status,
       428,
-      'onaysiz',
+      'onaysiz'
     );
     assert.equal((await opsBaslat(h, U.veli, APPLY(tok))).body.code, 'JETON_BASKASI');
     assert.equal(
       (await opsBaslat(h, U.ali, { ...APPLY(tok), tenant: 'wyden_qa_h3' })).body.code,
-      'JETON_KIRACI',
+      'JETON_KIRACI'
     );
     assert.equal(
       (await opsBaslat(h, U.ali, APPLY(hex('uydurma')))).status,
       409,
-      'bilinmeyen jeton',
+      'bilinmeyen jeton'
     );
     const once = h.durum.launches.length;
     const ap = await opsBaslat(h, U.ali, {
       ...APPLY(tok),
       planSha: hex('sahte'),
-      component: 'storage',
+      component: 'storage'
     });
     assert.equal(ap.status, 200, JSON.stringify(ap.body));
     assert.equal(h.durum.launches.length, once + 1);
@@ -512,7 +512,7 @@ test('KJ plan jetonu: kullaniciya + kiraciya bagli, yalniz temiz plana, tek kull
     assert.equal(
       yeniden.body.result.resources.planJetonu,
       null,
-      'kullanilmis plana yeni jeton verildi',
+      'kullanilmis plana yeni jeton verildi'
     );
     assert.equal(h.durum.launches.length, sayi);
     // Kilit de 409 verir; burada nedenin JETON oldugu olculur (kilit bosaltilir).
@@ -530,7 +530,7 @@ test('KJ plan jetonu: kullaniciya + kiraciya bagli, yalniz temiz plana, tek kull
     assert.ok(h.RES.planAl(p2.res.planJetonu, 'ali', T, simdi + 14 * 60 * 1000).plan);
     assert.equal(
       h.RES.planAl(p2.res.planJetonu, 'ali', T, simdi + 16 * 60 * 1000).hata,
-      'JETON_SURESI',
+      'JETON_SURESI'
     );
   } finally {
     await h.kapat();
@@ -574,8 +574,8 @@ test('KR riskli bilesen ve bekleyen fark: ayri onay SUNUCUDA zorunlu', async () 
         container: 'aeron-node',
         kind: 'StatefulSet',
         name: 'wydenapp-aeron-cluster',
-        changes: [{ alan: 'limits.cpu', eski: '', yeni: '2' }],
-      },
+        changes: [{ alan: 'limits.cpu', eski: '', yeni: '2' }]
+      }
     );
     h.durum.locks.clear();
     const a1 = await opsBaslat(h, U.ali, APPLY(aeron.res.planJetonu));
@@ -615,13 +615,13 @@ test('KK DB kilidi: ikinci uygulama 409; is bitince UPDATE ile birakilir; DELETE
     const denetim = h.durum.audits.filter((a) => a.action === 'crypto_hub_resources_apply');
     assert.deepEqual(
       denetim.map((a) => JSON.parse(a.opts.detail).asama),
-      ['baslatildi', 'sonuc'],
+      ['baslatildi', 'sonuc']
     );
     await h.istek('GET', `/ops-result/1/${a1.body.jobId}`, U.ali);
     assert.equal(
       h.durum.audits.filter((a) => a.action === 'crypto_hub_resources_apply').length,
       2,
-      'sonuc bir kez denetlenir',
+      'sonuc bir kez denetlenir'
     );
     // Ikinci plan artik uygulanabilir (onceki jeton kullanilmadi).
     const p3 = await planUret(h);
@@ -670,37 +670,40 @@ test('B3 resources_* extra_vars ve gecmis: dosya icerigi YOK, her deger <= 2048,
       tenant: T,
       action: 'resources_get',
       targets: [],
-      content: 'x'.repeat(4000),
+      content: 'x'.repeat(4000)
     });
     const p = await planUret(h);
     await opsBaslat(
       h,
       U.ali,
-      APPLY(p.res.planJetonu, { content: 'GIZLI'.repeat(900), valuesPath: '/vhosting/z' }),
+      APPLY(p.res.planJetonu, { content: 'GIZLI'.repeat(900), valuesPath: '/vhosting/z' })
     );
     const kaynak = h.durum.launches.filter((l) =>
-      /^resources_/.test(l.extraVars.crypto_hub_action),
+      /^resources_/.test(l.extraVars.crypto_hub_action)
     );
     assert.equal(kaynak.length, 3);
     for (const l of kaynak) {
       for (const [k, v] of Object.entries(l.extraVars)) {
         assert.ok(
           !/values_b64|values_path|values_paths|content|chart_ref|backup_path/.test(k),
-          `${k} kaynak isinde olmamali`,
+          `${k} kaynak isinde olmamali`
         );
         assert.ok(String(v).length <= 2048, `${k} 2048'i asiyor`);
       }
       if (l.extraVars.crypto_hub_res_changes_b64) {
         const ch = JSON.parse(
-          Buffer.from(l.extraVars.crypto_hub_res_changes_b64, 'base64').toString('utf8'),
+          Buffer.from(l.extraVars.crypto_hub_res_changes_b64, 'base64').toString('utf8')
         );
-        for (const o of ch) assert.deepEqual(Object.keys(o).sort(), ['alan', 'eski', 'yeni']);
+        for (const o of ch) {
+          assert.deepEqual(Object.keys(o).sort(), ['alan', 'eski', 'yeni']);
+        }
       }
     }
     for (const g of h.durum.history.filter((x) => /resources_/.test(x.template_name))) {
       const p2 = JSON.parse(g.params);
-      for (const [k, v] of Object.entries(p2))
+      for (const [k, v] of Object.entries(p2)) {
         assert.ok(JSON.stringify(v).length <= 2100, `gecmis ${k}`);
+      }
       assert.ok(!g.params.includes('GIZLI'), 'gecmiste icerik');
     }
   } finally {
@@ -717,12 +720,12 @@ test('RES ayristirici: olculemedi ile yok/gecti KARISMAZ', () => {
   const b = parseResourceLines([
     `RESLR\t${T}\tlr\tContainer\tmax\tmemory\t4Gi`,
     `RESERR\t${T}\tlimitrange\tForbidden`,
-    `RESEND\t${T}\tresources_get\tkismi\tOLCULEMEDI`,
+    `RESEND\t${T}\tresources_get\tkismi\tOLCULEMEDI`
   ]);
   assert.equal(
     b.limitRange.durum,
     'olculemedi',
-    'okunamadi satiri varken kismi satir olculdu SAYILMAZ',
+    'okunamadi satiri varken kismi satir olculdu SAYILMAZ'
   );
   assert.equal(b.quota.durum, 'olculemedi', 'satir hic yoksa olculemedi (yok DEGIL)');
   // M3 (entegrasyon denetcisi): LimitRange/kota satiri HIC gelmezse (bastion'da python3 yok,
@@ -735,47 +738,47 @@ test('RES ayristirici: olculemedi ile yok/gecti KARISMAZ', () => {
   assert.equal(
     yalnizKota.limitRange.durum,
     'olculemedi',
-    'kota yok satiri LimitRange icin yok SAYILMAZ',
+    'kota yok satiri LimitRange icin yok SAYILMAZ'
   );
   // RESAFFECT 7. alan: bekleyen is yuku (eski betik basmaz -> hedef).
   const af = parseResourceLines([
     `RESAFFECT\t${T}\tStatefulSet\twydenapp-aeron-cluster\tRollingUpdate\t3\tevet\tbekleyen`,
-    `RESAFFECT\t${T}\tDeployment\twydenapp-access-gateway\tRollingUpdate\t2\thayir`,
+    `RESAFFECT\t${T}\tDeployment\twydenapp-access-gateway\tRollingUpdate\t2\thayir`
   ]);
   assert.deepEqual(
     af.affect.map((a) => [a.ad, a.riskli, a.bekleyen]),
     [
       ['wydenapp-aeron-cluster', true, true],
-      ['wydenapp-access-gateway', false, false],
-    ],
+      ['wydenapp-access-gateway', false, false]
+    ]
   );
   const c = parseResourceLines([
     `RESPLAN\t${T}\tok\t-\tkisa\t${hex(1)}\t${hex(2)}\t-\thayir\t${hex(3)}`,
-    `RESEND\t${T}\tresources_plan\tok\t-`,
+    `RESEND\t${T}\tresources_plan\tok\t-`
   ]);
   assert.equal(
     require('../resources.cjs').planTemizMi(c),
     false,
-    'sha bicimi bozuk plan temiz SAYILMAZ',
+    'sha bicimi bozuk plan temiz SAYILMAZ'
   );
   // CELISKILI cikti (RESPLAN dur ama jeton ve RESEND ok): jeton VERILMEZ - her parca ayri sart.
   const celiski = parseResourceLines([
     `RESPLAN\t${T}\tdur\tOLU_ANAHTAR\t${hex(1)}\t${hex(2)}\t${hex(3)}\t-\thayir\t${hex(4)}`,
-    `RESEND\t${T}\tresources_plan\tok\t-`,
+    `RESEND\t${T}\tresources_plan\tok\t-`
   ]);
   assert.equal(require('../resources.cjs').planTemizMi(celiski), false, 'DUR plan temiz sayildi');
   const sonsuz = parseResourceLines([
     `RESPLAN\t${T}\tok\t-\t${hex(1)}\t${hex(2)}\t${hex(3)}\t-\thayir\t${hex(4)}`,
-    `RESEND\t${T}\tresources_plan\tdur\tKOTA`,
+    `RESEND\t${T}\tresources_plan\tdur\tKOTA`
   ]);
   assert.equal(
     require('../resources.cjs').planTemizMi(sonsuz),
     false,
-    'RESEND dur iken temiz sayildi',
+    'RESEND dur iken temiz sayildi'
   );
   const tam = parseResourceLines([
     `RESPLAN\t${T}\tok\t-\t${hex(1)}\t${hex(2)}\t${hex(3)}\t-\thayir\t${hex(4)}`,
-    `RESEND\t${T}\tresources_plan\tok\t-`,
+    `RESEND\t${T}\tresources_plan\tok\t-`
   ]);
   assert.equal(require('../resources.cjs').planTemizMi(tam), true);
   const d = parseResourceLines([`RESPEND\t${T}\tkaynak_disi\tSecret\tx\tdata.parola\tSIR\tSIR2`]);
@@ -788,7 +791,7 @@ test('RES ayristirici: olculemedi ile yok/gecti KARISMAZ', () => {
 function sonucKayitlari(h) {
   return h.durum.audits
     .filter(
-      (x) => x.action === 'crypto_hub_resources_apply' && /"asama":"sonuc"/.test(x.opts.detail),
+      (x) => x.action === 'crypto_hub_resources_apply' && /"asama":"sonuc"/.test(x.opts.detail)
     )
     .map((x) => ({ ...x, detay: JSON.parse(x.opts.detail) }));
 }
@@ -814,7 +817,7 @@ test('KJ jeton suresi plan URETILDIGINDE baslar: eski plan isi taze jeton ALAMAZ
       T,
       ornek.plan(),
       'successful',
-      new Date(t0 + 60000).toISOString(),
+      new Date(t0 + 60000).toISOString()
     );
     const ra = await yokla(a.body.jobId, 20 * 60000, t0);
     assert.equal(ra.planJetonDurumu, 'suresi_doldu');
@@ -828,7 +831,7 @@ test('KJ jeton suresi plan URETILDIGINDE baslar: eski plan isi taze jeton ALAMAZ
       T,
       ornek.plan(),
       'successful',
-      new Date(t1 + 60000).toISOString(),
+      new Date(t1 + 60000).toISOString()
     );
     const rb = await yokla(b.body.jobId, 10 * 60000, t1);
     assert.match(rb.planJetonu, /^[0-9a-f]{64}$/);
@@ -859,7 +862,7 @@ test('KR bekleyen riskli is yuku: RESPLAN riskli=hayir olsa da RESAFFECT riskli 
     lines.splice(
       lines.length - 2,
       0,
-      `RESAFFECT\t${T}\tStatefulSet\twydenapp-aeron-cluster\tRollingUpdate\t3\tevet\tbekleyen`,
+      `RESAFFECT\t${T}\tStatefulSet\twydenapp-aeron-cluster\tRollingUpdate\t3\tevet\tbekleyen`
     );
     h.bitir(r.body.jobId, 'resources_plan', T, lines);
     const s = await h.istek('GET', `/ops-result/1/${r.body.jobId}`, U.ali);
@@ -890,7 +893,7 @@ test('B4 is kapisi: kapali (prod) kiracinin isi kapali; DB-only tarama kaydi sah
       username: 'ali',
       awx_server_id: 1,
       job_id: 7777,
-      template_name: 'Crypto Hub: wyden_qa_h2',
+      template_name: 'Crypto Hub: wyden_qa_h2'
     });
     const ok = await h.istek('GET', '/job-status/1/7777', U.ali);
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
@@ -899,7 +902,7 @@ test('B4 is kapisi: kapali (prod) kiracinin isi kapali; DB-only tarama kaydi sah
       username: 'veli',
       awx_server_id: 1,
       job_id: 7778,
-      template_name: 'Crypto Hub: pods @ wyden_qa_h2',
+      template_name: 'Crypto Hub: pods @ wyden_qa_h2'
     });
     assert.equal((await h.istek('GET', '/job-status/1/7778', U.veli)).status, 200);
   } finally {
@@ -914,18 +917,24 @@ test('KK kilitAl yarisi: UPDATE 0 satir + INSERT UNIQUE hatasi -> mesgul (alindi
     return {
       async query(sql) {
         const s = sql.replace(/\s+/g, ' ').trim();
-        if (/^UPDATE crypto_hub_locks SET held = 1/.test(s)) return { rows: [], rowCount: 0 };
+        if (/^UPDATE crypto_hub_locks SET held = 1/.test(s)) {
+          return { rows: [], rowCount: 0 };
+        }
         if (/^SELECT TOP 1 held/.test(s)) {
           secim += 1;
-          if (secim === 1 || !ikinciSatir) return { rows: [], rowCount: 0 };
+          if (secim === 1 || !ikinciSatir) {
+            return { rows: [], rowCount: 0 };
+          }
           return {
             rows: [{ held: 1, holder: 'veli', awx_server_id: 1, awx_job_id: 9 }],
-            rowCount: 1,
+            rowCount: 1
           };
         }
-        if (/^INSERT INTO crypto_hub_locks/.test(s)) throw new Error('UNIQUE KEY ihlali');
+        if (/^INSERT INTO crypto_hub_locks/.test(s)) {
+          throw new Error('UNIQUE KEY ihlali');
+        }
         throw new Error(`beklenmeyen sorgu: ${s.slice(0, 60)}`);
-      },
+      }
     };
   };
   const g = { tenantKey: T, release: 'wydenapp', username: 'ali', lockId: 'x' };
@@ -949,7 +958,7 @@ test('KK values_put / values_restore / helm_upgrade: CPU/bellek uygulamasi surer
         targets: [],
         confirmed: true,
         valuesPath: yol,
-        content: 'a: 1\n',
+        content: 'a: 1\n'
       },
       {
         tenant: T,
@@ -957,7 +966,7 @@ test('KK values_put / values_restore / helm_upgrade: CPU/bellek uygulamasi surer
         targets: [],
         confirmed: true,
         valuesPath: yol,
-        backupPath: `${yol}.20261002.bak`,
+        backupPath: `${yol}.20261002.bak`
       },
       {
         tenant: T,
@@ -965,8 +974,8 @@ test('KK values_put / values_restore / helm_upgrade: CPU/bellek uygulamasi surer
         targets: [],
         confirmed: true,
         release: 'wydenapp',
-        valuesPath: yol,
-      },
+        valuesPath: yol
+      }
     ];
     const once = h.durum.launches.length;
     for (const g of govdeler) {
@@ -987,7 +996,7 @@ test('KK values_put / values_restore / helm_upgrade: CPU/bellek uygulamasi surer
     assert.equal(s.length, 1);
     assert.deepEqual(
       [s[0].detay.yol, s[0].detay.isSahibi, s[0].detay.yoklayan],
-      ['devralma', 'ali', 'veli'],
+      ['devralma', 'ali', 'veli']
     );
   } finally {
     await h.kapat();
@@ -1006,14 +1015,14 @@ test('KS uygulama SONUC kaydi istemciden bagimsiz: /job-status, devralma, suresi
       'resources_apply',
       T,
       ornek.apply({ sonuc: 'geri_alinamadi' }),
-      'failed',
+      'failed'
     );
     assert.equal((await h.istek('GET', `/job-status/1/${a1.body.jobId}`, U.ali)).status, 200);
     let s = sonucKayitlari(h);
     assert.equal(s.length, 1, '/job-status yolunda sonuc kaydi yazilmadi');
     assert.deepEqual(
       [s[0].detay.sonuc, s[0].detay.yol, s[0].opts.username],
-      ['geri_alinamadi', 'job-status', 'ali'],
+      ['geri_alinamadi', 'job-status', 'ali']
     );
     assert.equal(kilit().held, 0);
     await h.istek('GET', `/ops-result/1/${a1.body.jobId}`, U.ali);
@@ -1033,9 +1042,9 @@ test('KS uygulama SONUC kaydi istemciden bagimsiz: /job-status, devralma, suresi
         s[1].detay.yol,
         s[1].detay.isSahibi,
         s[1].detay.yoklayan,
-        s[1].opts.username,
+        s[1].opts.username
       ],
-      ['uygulandi_sorunlu', 'devralma', 'ali', 'veli', 'ali'],
+      ['uygulandi_sorunlu', 'devralma', 'ali', 'veli', 'ali']
     );
     // (3) Suresi dolmus (yetim) kilit: CAS UPDATE devralmadan ONCE onceki isin sonucu kapatilir.
     h.bitir(a3.body.jobId, 'resources_apply', T, ornek.apply());
@@ -1052,7 +1061,7 @@ test('KS uygulama SONUC kaydi istemciden bagimsiz: /job-status, devralma, suresi
     s = sonucKayitlari(h);
     assert.deepEqual(
       [s[3].detay.yol, s[3].detay.yoklayan, s[3].detay.isSahibi, s[3].detay.sonuc],
-      ['tarama', 'sistem', 'ali', 'olculemedi'],
+      ['tarama', 'sistem', 'ali', 'olculemedi']
     );
     assert.equal(kilit().held, 0);
     assert.equal(await h.mod.uygulamaSonuclariniTara(), 0, 'tarama ayni sonucu ikinci kez yazdi');
@@ -1076,7 +1085,7 @@ test('KS sonucu ilk Admin acsa da kayit IS SAHIBI adina; yoklayan ayri alan', as
     assert.equal(s.length, 1);
     assert.deepEqual(
       [s[0].opts.username, s[0].detay.isSahibi, s[0].detay.yoklayan],
-      ['ali', 'ali', 'boss'],
+      ['ali', 'ali', 'boss']
     );
     await h.istek('GET', `/ops-result/1/${a.body.jobId}`, U.ali);
     assert.equal(sonucKayitlari(h).length, 1);

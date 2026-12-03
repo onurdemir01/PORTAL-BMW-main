@@ -34,25 +34,31 @@ function ocpIndeksi(satirlar) {
   for (const r of satirlar || []) {
     const ortam = envOfNamespace(r.namespace);
     const ad = normAd(r.application);
-    if (!ortam || !ad) continue;
-    if (!m.has(ad)) m.set(ad, []);
+    if (!ortam || !ad) {
+      continue;
+    }
+    if (!m.has(ad)) {
+      m.set(ad, []);
+    }
     m.get(ad).push({
       cluster: String(r.cluster || '').trim(),
       namespace: String(r.namespace || '').trim(),
       uygulama: String(r.application || '').trim(),
-      ortam,
+      ortam
     });
   }
   return m;
 }
 
 async function disKaynaklar() {
-  if (_dis.deger && Date.now() - _dis.at < ONBELLEK_MS) return _dis.deger;
+  if (_dis.deger && Date.now() - _dis.at < ONBELLEK_MS) {
+    return _dis.deger;
+  }
   const [ocp, kullanim] = await Promise.all([
     inv()
       .query(
         `SELECT DISTINCT cluster, namespace, application FROM dbo.Openshift_Inventory
-          WHERE application IS NOT NULL AND namespace IS NOT NULL`,
+          WHERE application IS NOT NULL AND namespace IS NOT NULL`
       )
       .then((r) => {
         const indeks = ocpIndeksi(r.recordset || []);
@@ -62,7 +68,7 @@ async function disKaynaklar() {
         okunamadi: true,
         hata: e?.message || 'okunamadı',
         indeks: new Map(),
-        uygulama: 0,
+        uygulama: 0
       })),
     // Nginx Hub SPA Kesfi'nin sorgusu: cluster basina EN YENI satir veritabaninda secilir, cluster'lar
     // olcumIndeksi'nde toplanir (pasif cluster'in 0'i "istek yok" sayilmaz).
@@ -75,24 +81,28 @@ async function disKaynaklar() {
                FROM dbo.BMW_Application_Usage
               WHERE scan_date >= DATEADD(day, -7, CAST(GETDATE() AS DATE))
            ) t
-          WHERE rn = 1`,
+          WHERE rn = 1`
       )
       .then((r) => ({ okunamadi: false, indeks: olcumIndeksi(r.recordset || []) }))
       .catch((e) => ({
         okunamadi: true,
         hata: e?.message || 'okunamadı',
-        indeks: new Map(),
-      })),
+        indeks: new Map()
+      }))
   ]);
   const deger = { ocp, kullanim };
   // Okunamayan kaynak onbellege alinmaz: bir sonraki degerlendirme yeniden dener.
-  if (!ocp.okunamadi && !kullanim.okunamadi) _dis = { at: Date.now(), deger };
+  if (!ocp.okunamadi && !kullanim.okunamadi) {
+    _dis = { at: Date.now(), deger };
+  }
   return deger;
 }
 
 /** DB zamani -> epoch ms (UTC; stopped_at / deleted_at GETUTCDATE ile yazilir); yoksa null. */
 const zamanMs = (x) => {
-  if (x == null || x === '') return null;
+  if (x == null || x === '') {
+    return null;
+  }
   const t = new Date(x).getTime();
   return Number.isFinite(t) ? t : null;
 };
@@ -109,7 +119,7 @@ async function retirementHedefleri() {
       `SELECT t.id, t.record_id, t.host, t.app_name, t.jboss_gen, t.app_path, t.status, t.stopped_at,
               t.deleted_at, r.status AS kayit_durum
          FROM retirement_targets t JOIN retirement_records r ON r.id = t.record_id
-        WHERE r.status <> 'cancelled'`,
+        WHERE r.status <> 'cancelled'`
     );
     return {
       okunamadi: false,
@@ -125,8 +135,8 @@ async function retirementHedefleri() {
         // Gun metni kurum gunu (Europe/Istanbul): gece STOP'unda UTC gunu ekrandaki gunden bir gun geride kalir.
         durduruldu: kurumGunMetni(zamanMs(x.stopped_at)),
         durdurulduMs: zamanMs(x.stopped_at),
-        silindiMs: zamanMs(x.deleted_at),
-      })),
+        silindiMs: zamanMs(x.deleted_at)
+      }))
     };
   } catch (e) {
     return { okunamadi: true, hata: e?.message || 'okunamadı', hedefler: [] };
@@ -141,14 +151,16 @@ async function caprazVeri() {
 
 /** /overview ve etiket uclari icin JSON ozeti (indeksler disari cikmaz). */
 function caprazDurumu(c) {
-  if (!c) return null;
+  if (!c) {
+    return null;
+  }
   const k = (x, ek) => ({ okunamadi: !!x?.okunamadi, hata: x?.hata || '', ...ek });
   return {
     ocp: k(c.ocp, { uygulama: c.ocp?.uygulama || 0 }),
     kullanim: k(c.kullanim, {
-      olcum: c.kullanim?.indeks ? c.kullanim.indeks.size : 0,
+      olcum: c.kullanim?.indeks ? c.kullanim.indeks.size : 0
     }),
-    retirement: k(c.retirement, { hedef: c.retirement ? c.retirement.hedefler.length : 0 }),
+    retirement: k(c.retirement, { hedef: c.retirement ? c.retirement.hedefler.length : 0 })
   };
 }
 

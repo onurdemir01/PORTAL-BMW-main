@@ -19,7 +19,9 @@ function buildDispatcher(targetUrl) {
   const target = new URL(targetUrl);
   const { ca } = buildCombinedCa();
   const tlsOpts = { ca, rejectUnauthorized: true, servername: target.hostname };
-  if (cfg.proxyUrl) return proxyAgent({ uri: cfg.proxyUrl, requestTls: tlsOpts });
+  if (cfg.proxyUrl) {
+    return proxyAgent({ uri: cfg.proxyUrl, requestTls: tlsOpts });
+  }
   return agent({ connect: tlsOpts });
 }
 
@@ -41,27 +43,27 @@ function describeUpstreamError(statusCode, text, num) {
     return fail(
       `OCO ${num} bulunamadı. Numarayı kontrol edin — kayıt OCO sisteminde açılmış olmalı` +
         ` ve yalnızca rakamlardan oluşmalı (ör. 22502813).${suffix}`,
-      404,
+      404
     );
   }
   if (statusCode === 401 || statusCode === 403) {
     return fail(
       `OCO servisi Portal'ın erişimini reddetti (HTTP ${statusCode}). Bu sizinle ilgili değil;` +
         ` yöneticiye bildirin.${suffix}`,
-      502,
+      502
     );
   }
   if (statusCode === 400) {
     return fail(
       `OCO servisi ${num} numarasını kabul etmedi (HTTP 400). Numarayı kontrol edin.${suffix}`,
-      400,
+      400
     );
   }
   if (statusCode >= 500) {
     return fail(
       `OCO servisi şu an yanıt veremiyor (HTTP ${statusCode}). Biraz sonra tekrar deneyin;` +
         ` sorun sürerse yöneticiye bildirin.${suffix}`,
-      502,
+      502
     );
   }
   return fail(`OCO servisi beklenmeyen bir cevap döndü (HTTP ${statusCode}).${suffix}`, 502);
@@ -76,7 +78,9 @@ function etiketleriBosluga(raw) {
   let a = raw.indexOf('<');
   while (a >= 0) {
     const b = raw.indexOf('>', a + 1);
-    if (b < 0) break;
+    if (b < 0) {
+      break;
+    }
     if (b === a + 1) {
       // `<>` etiket degil (desende `[^>]+` en az bir karakter ister): '<' metinde kalir.
       a = raw.indexOf('<', a + 1);
@@ -93,7 +97,9 @@ function etiketleriBosluga(raw) {
 // degilse ilk 120 karakter. HTML hata sayfasi ya da bos govde -> hicbir sey.
 function upstreamHint(text) {
   const raw = String(text || '').trim();
-  if (!raw) return '';
+  if (!raw) {
+    return '';
+  }
   try {
     const j = JSON.parse(raw);
     const m = j?.ResultMessage || j?.Message || j?.message || j?.error || '';
@@ -123,7 +129,9 @@ function upstreamHint(text) {
 // serbest metin kabul etmek path/sorgu enjeksiyonuna acik kapi birakirdi.
 function normalizeOcoNumber(raw) {
   const s = String(raw ?? '').trim();
-  if (!/^\d{1,20}$/.test(s)) return null;
+  if (!/^\d{1,20}$/.test(s)) {
+    return null;
+  }
   return s;
 }
 
@@ -141,10 +149,12 @@ async function okuSinirli(body, tavan) {
   for await (const parca of body) {
     bayt += parca.length;
     if (bayt > tavan) {
-      if (typeof body.destroy === 'function') body.destroy();
+      if (typeof body.destroy === 'function') {
+        body.destroy();
+      }
       throw fail(
         `OCO yaniti cok buyuk (> ${Math.round(tavan / (1024 * 1024))} MB) — beklenmeyen bir cevap.`,
-        502,
+        502
       );
     }
     parcalar.push(parca);
@@ -154,11 +164,14 @@ async function okuSinirli(body, tavan) {
 
 async function getChangeOrder(ocoNumber) {
   const num = normalizeOcoNumber(ocoNumber);
-  if (!num) throw fail('OCO numarası yalnızca rakamlardan oluşmalıdır.', 400);
+  if (!num) {
+    throw fail('OCO numarası yalnızca rakamlardan oluşmalıdır.', 400);
+  }
 
   const cfg = getConfig();
-  if (!cfg.baseUrl)
+  if (!cfg.baseUrl) {
     throw fail('OCO servisi yapılandırılmamış (Admin > Sistem > OCO_API_URL).', 503);
+  }
 
   const url = new URL(`${cfg.baseUrl}${cfg.changeOrderPath}`);
   url.searchParams.set('wfInstanceId', num);
@@ -173,7 +186,7 @@ async function getChangeOrder(ocoNumber) {
       headers: { accept: 'application/json' },
       dispatcher,
       headersTimeout: cfg.timeoutMs,
-      bodyTimeout: cfg.timeoutMs,
+      bodyTimeout: cfg.timeoutMs
     });
     statusCode = res.statusCode;
     // BAYT KAPISI. `.text()` sinirsizdir; portal 2026-09'da sinirsiz tamponlama
@@ -184,7 +197,9 @@ async function getChangeOrder(ocoNumber) {
   } catch (err) {
     throw fail(`OCO servisine ulaşılamadı: ${err.message}`, 502);
   } finally {
-    if (dispatcher && typeof dispatcher.close === 'function') dispatcher.close().catch(() => {});
+    if (dispatcher && typeof dispatcher.close === 'function') {
+      dispatcher.close().catch(() => {});
+    }
   }
 
   if (statusCode < 200 || statusCode >= 300) {
@@ -199,15 +214,16 @@ async function getChangeOrder(ocoNumber) {
   }
 
   const wrapper = payload?.GetChangeOrderByWfInstanceIdResult;
-  if (!wrapper)
+  if (!wrapper) {
     throw fail('OCO cevabı beklenen biçimde değil (GetChangeOrderByWfInstanceIdResult yok).', 502);
+  }
   // Ornek cevapta basari kodu 1000. Kod farkliysa ya da Result bos ise kayit
   // bulunamamis demektir - "bos kaydi gecerli say" YAPILMAZ, prod'a dokunuyoruz.
   if (!wrapper.Result) {
     const msg = wrapper.ResultMessage ? ` (${wrapper.ResultMessage})` : '';
     throw fail(
       `OCO ${num} bulunamadı. Numarayı kontrol edin — kayıt OCO sisteminde açılmış olmalı.${msg}`,
-      404,
+      404
     );
   }
 
@@ -233,5 +249,5 @@ module.exports = {
   upstreamHint,
   etiketleriBosluga,
   httpStatus,
-  NGINX_INTERCEPTED,
+  NGINX_INTERCEPTED
 };

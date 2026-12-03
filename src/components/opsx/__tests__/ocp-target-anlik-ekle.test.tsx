@@ -13,8 +13,8 @@ vi.mock('@/api/opsxApi', async (orijinal) => ({
   opsxApi: {
     getClusters: vi.fn(async () => ({ tree: { PROD: { ark: ['orocpprod1'] } } })),
     getOcpNamespaces: vi.fn(async () => ({ namespaces: ['ns-a'] })),
-    getOcpApps: vi.fn(async () => ({ apps: ['app-1', 'app-2'] })),
-  },
+    getOcpApps: vi.fn(async () => ({ apps: ['app-1', 'app-2'] }))
+  }
 }));
 
 import OcpTargetStep from '../steps/OcpTargetStep';
@@ -38,7 +38,7 @@ describe('OpenShift hedefi: secilen uygulama aninda listeye girer', () => {
         onSubmit={(v) => {
           gonderilen = v;
         }}
-      />,
+      />
     );
     await namespaceSec();
     const devam = screen.getByRole('button', { name: 'Devam Et' }) as HTMLButtonElement;
@@ -52,7 +52,7 @@ describe('OpenShift hedefi: secilen uygulama aninda listeye girer', () => {
     expect(gonderilen).toEqual({
       env: 'PROD',
       tenant: 'ark',
-      pairs: [{ namespace: 'ns-a', application: 'app-1' }],
+      pairs: [{ namespace: 'ns-a', application: 'app-1' }]
     });
   });
 

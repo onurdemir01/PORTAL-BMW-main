@@ -41,7 +41,7 @@ function assertHooks(ctx, names) {
   if (missing.length) {
     throw Object.assign(
       new Error(`change-gates: zorunlu fonksiyon(lar) gecilmemis: ${missing.join(', ')}`),
-      { status: 500, code: 'change_gates_missing_hook' },
+      { status: 500, code: 'change_gates_missing_hook' }
     );
   }
 }
@@ -109,7 +109,7 @@ async function openSmartTicket({
   pendingLaunchExtras = {},
   buildSmartMetadata,
   auditAction = null,
-  req = null,
+  req = null
 }) {
   const smartClient = require('../smart/client.cjs');
   const smartStore = require('../smart/store.cjs');
@@ -131,7 +131,7 @@ async function openSmartTicket({
     email,
     templateName,
     templateId,
-    extraVars,
+    extraVars
   });
   // Servis bazinda RFF token override'i; bos ise createTicket() global SMART_RFF_TOKEN'a duser.
   const integrationKey = String(overrides.smartApproval.integrationKey || '').trim();
@@ -140,7 +140,7 @@ async function openSmartTicket({
     flowKey,
     username,
     metadata,
-    integrationKey: integrationKey || undefined,
+    integrationKey: integrationKey || undefined
   });
 
   // BURADAN SONRASI KRITIK: Smart bileti DIS SISTEMDE ARTIK ACILDI. Yerel kayit
@@ -163,15 +163,15 @@ async function openSmartTicket({
         overrides,
         username,
         templateName,
-        ...pendingLaunchExtras,
-      },
+        ...pendingLaunchExtras
+      }
     });
   } catch (storeErr) {
     throw Object.assign(
       new Error(
-        `Smart talebi AÇILDI (kayıt no: ${created.ticketId}) ancak portal kaydı yazılamadı: ${storeErr.message}`,
+        `Smart talebi AÇILDI (kayıt no: ${created.ticketId}) ancak portal kaydı yazılamadı: ${storeErr.message}`
       ),
-      { status: 500, code: 'smart_ticket_store_failed', externalTicketId: created.ticketId },
+      { status: 500, code: 'smart_ticket_store_failed', externalTicketId: created.ticketId }
     );
   }
 
@@ -181,8 +181,8 @@ async function openSmartTicket({
         awxServerId: server.id,
         templateId,
         flowKey,
-        ticketId: created.ticketId,
-      }),
+        ticketId: created.ticketId
+      })
     });
   }
 
@@ -229,20 +229,24 @@ async function openSmartTicket({
 // ama hicbir ortam secmeyen bir admin'e sessizce "her prod" davranisi
 // vermek olurdu.
 function normalizeOcoEnvironments(raw) {
-  if (!Array.isArray(raw)) return null; // "liste yok" — politikaya birak
+  if (!Array.isArray(raw)) {
+    return null;
+  } // "liste yok" — politikaya birak
   return new Set(
     raw
       .map((e) =>
         String(e ?? '')
           .trim()
-          .toLowerCase(),
+          .toLowerCase()
       )
-      .filter(Boolean),
+      .filter(Boolean)
   );
 }
 
 function isOcoGateApplicable(overrides, extraVars, gateVars) {
-  if (!overrides.ocoCheck?.enabled) return false;
+  if (!overrides.ocoCheck?.enabled) {
+    return false;
+  }
   const { isProductionRequest, readEnvLabel } = require('../oco/prod-detect.cjs');
 
   const envs = normalizeOcoEnvironments(overrides.ocoCheck.environments);
@@ -280,11 +284,11 @@ async function evaluateOcoGate({
   // Admin KENDI isteginde Smart onayini atladi (runChangeGates karar verdi).
   adminAtladi = false,
   // Ertelenen baslatmada AWX degisken yutarsa is iptal edilsin (bkz. runChangeGates).
-  yutmaKorumasi = false,
+  yutmaKorumasi = false
 }) {
   assertHooks({ createOcoAwxSchedule, friendlyAwxError }, [
     'createOcoAwxSchedule',
-    'friendlyAwxError',
+    'friendlyAwxError'
   ]);
   const ocoClient = require('../oco/client.cjs');
   const ocoWindow = require('../oco/window.cjs');
@@ -299,8 +303,8 @@ async function evaluateOcoGate({
       body: {
         ok: false,
         ocoRequired: true,
-        message: 'Bu PRODUCTION talebi için OCO numarası gerekli.',
-      },
+        message: 'Bu PRODUCTION talebi için OCO numarası gerekli.'
+      }
     };
   }
 
@@ -312,7 +316,7 @@ async function evaluateOcoGate({
     return {
       outcome: 'error',
       status: ocoClient.httpStatus(ocoErr),
-      body: { ok: false, ocoRequired: true, message: ocoErr.message },
+      body: { ok: false, ocoRequired: true, message: ocoErr.message }
     };
   }
 
@@ -323,12 +327,14 @@ async function evaluateOcoGate({
       status: 400,
       body: {
         ok: false,
-        message: `OCO ${ocoNumber} kaydında planlanan kesinti tarihi yok (PlannedStartDate/PlannedEndDate ya da PlannedInterruption) — işlem yapılmadı.`,
-      },
+        message: `OCO ${ocoNumber} kaydında planlanan kesinti tarihi yok (PlannedStartDate/PlannedEndDate ya da PlannedInterruption) — işlem yapılmadı.`
+      }
     };
   }
   const w = ocoWindow.evaluateWindow({ startDate: pi.startDate, endDate: pi.endDate });
-  if (!w.ok) return { outcome: 'error', status: 400, body: { ok: false, message: w.message } };
+  if (!w.ok) {
+    return { outcome: 'error', status: 400, body: { ok: false, message: w.message } };
+  }
 
   // OCO numarasi ISE DE gider (2026-09-21): nginx_ops prod akislari `oco_number` gorunce
   // 23:00'a zamanlamak yerine HEMEN uygular (kesinti penceresinde oldugumuzu bu kapi zaten
@@ -348,17 +354,17 @@ async function evaluateOcoGate({
     windowStartText: w.windowStartText,
     windowEndText: w.windowEndText,
     equal: w.equal,
-    phase: w.phase,
+    phase: w.phase
   };
 
   if (w.phase === 'expired') {
     audit.auditPortal(req, 'selfservice_oco_expired', {
-      detail: JSON.stringify({ templateId, ocoNumber, windowEnd: w.windowEndText }),
+      detail: JSON.stringify({ templateId, ocoNumber, windowEnd: w.windowEndText })
     });
     return {
       outcome: 'error',
       status: 400,
-      body: { ok: false, ocoExpired: true, oco: ocoInfo, message: w.message },
+      body: { ok: false, ocoExpired: true, oco: ocoInfo, message: w.message }
     };
   }
 
@@ -368,7 +374,7 @@ async function evaluateOcoGate({
       return {
         outcome: 'error',
         status: 400,
-        body: { ok: false, ocoDecisionRequired: true, oco: ocoInfo, message: w.message },
+        body: { ok: false, ocoDecisionRequired: true, oco: ocoInfo, message: w.message }
       };
     }
     if (ocoAction === 'later') {
@@ -381,12 +387,16 @@ async function evaluateOcoGate({
       specFields,
       overrides,
       username,
-      templateName,
+      templateName
     };
     // Admin Smart onayini atladiysa zamanlanan plan bunu tasir: pencere saatindeki oynatma
     // (runner.launchOrRequestApproval) ikinci kez onay istemez.
-    if (adminAtladi) pendingLaunch.adminSmartAtla = true;
-    if (yutmaKorumasi) pendingLaunch.yutmaKorumasi = true;
+    if (adminAtladi) {
+      pendingLaunch.adminSmartAtla = true;
+    }
+    if (yutmaKorumasi) {
+      pendingLaunch.yutmaKorumasi = true;
+    }
     // ONAY ONCE, ZAMANLAMA SONRA (2026-09-22, kullanici): eskiden Smart bileti kesinti
     // SAATINDE aciliyordu; personel 15:00'te talebi birakip 23:00'te tekrar gelip Smart'i
     // onaylamak zorunda kaliyordu. Artik Smart bileti HEMEN acilir; onay gelince is
@@ -417,7 +427,7 @@ async function evaluateOcoGate({
           runAt: w.windowStart,
           extraVars,
           resolvedLaunchOptions,
-          requester: req?.session?.user,
+          requester: req?.session?.user
         });
       } catch (schedErr) {
         const { status, message } = schedErr.status ? schedErr : friendlyAwxError(schedErr);
@@ -426,8 +436,8 @@ async function evaluateOcoGate({
           status: status || 502,
           body: {
             ok: false,
-            message: `AWX zamanlaması oluşturulamadı: ${message || schedErr.message}`,
-          },
+            message: `AWX zamanlaması oluşturulamadı: ${message || schedErr.message}`
+          }
         };
       }
       const rec = await ocoStore.createAwxScheduled({
@@ -440,7 +450,7 @@ async function evaluateOcoGate({
         windowEnd: w.windowEnd,
         awxScheduleId: sched.scheduleId,
         pendingLaunch,
-        ownerGroups,
+        ownerGroups
       });
       audit.auditPortal(req, 'selfservice_oco_awx_scheduled', {
         detail: JSON.stringify({
@@ -449,8 +459,8 @@ async function evaluateOcoGate({
           runAt: w.windowStartText,
           scheduleId: rec.id,
           awxScheduleId: sched.scheduleId,
-          rrule: sched.rrule,
-        }),
+          rrule: sched.rrule
+        })
       });
       return {
         outcome: 'respond',
@@ -460,8 +470,8 @@ async function evaluateOcoGate({
           scheduleId: rec.id,
           awxScheduleId: sched.scheduleId,
           awxScheduleName: sched.scheduleName,
-          oco: ocoInfo,
-        },
+          oco: ocoInfo
+        }
       };
     }
 
@@ -475,7 +485,7 @@ async function evaluateOcoGate({
       windowEnd: w.windowEnd,
       pendingLaunch,
       // Gorunurluk icin: kullanici KENDI ve GRUBUNUN kayitlarini gorur.
-      ownerGroups,
+      ownerGroups
     });
 
     // SMART DE GEREKIYORSA: bileti SIMDI ac (onay 15:00'te alinir), is onay sonrasi
@@ -497,7 +507,7 @@ async function evaluateOcoGate({
           buildSmartMetadata: ctxBuildSmartMetadata,
           auditAction: 'selfservice_smart_ticket_open',
           req,
-          pendingLaunchExtras: { ocoRecordId: rec.id, ...pendingLaunch },
+          pendingLaunchExtras: { ocoRecordId: rec.id, ...pendingLaunch }
         });
         // YENI KAYIT 'SCHEDULED': `markPendingApproval` YALNIZ 'LAUNCHING' gunceller ve
         // burada HICBIR SEY yazmiyordu (2026-10-08 uretim olayi: pencere saatinde ikinci
@@ -505,20 +515,21 @@ async function evaluateOcoGate({
         // korunur: baslatmadan once bagli bileti bulup benimser (oco/poller.cjs).
         const yazildi = await ocoStore.markPendingApprovalAtRequest(rec.id, {
           smartTicketId: opened.ticketId,
-          externalTicketId: opened.externalTicketId,
+          externalTicketId: opened.externalTicketId
         });
-        if (!yazildi)
+        if (!yazildi) {
           console.warn(
-            `[OCO] #${rec.id} PENDING_APPROVAL yazilamadi (kayit SCHEDULED degil) - bilet ${opened.externalTicketId}; zamanlayici bileti benimseyecek.`,
+            `[OCO] #${rec.id} PENDING_APPROVAL yazilamadi (kayit SCHEDULED degil) - bilet ${opened.externalTicketId}; zamanlayici bileti benimseyecek.`
           );
+        }
         audit.auditPortal(req, 'selfservice_oco_smart_first', {
           detail: JSON.stringify({
             templateId,
             ocoNumber,
             scheduleId: rec.id,
             runAt: w.windowStartText,
-            externalTicketId: opened.externalTicketId,
-          }),
+            externalTicketId: opened.externalTicketId
+          })
         });
         return {
           outcome: 'respond',
@@ -532,8 +543,8 @@ async function evaluateOcoGate({
             smartTicketId: opened.ticketId,
             externalTicketId: opened.externalTicketId,
             oco: ocoInfo,
-            message: `Smart onay talebi açıldı (${opened.externalTicketId}). Onay verildiğinde iş ${w.windowStartText} kesinti penceresine zamanlanacak; pencere o an açıksa hemen çalışacak.`,
-          },
+            message: `Smart onay talebi açıldı (${opened.externalTicketId}). Onay verildiğinde iş ${w.windowStartText} kesinti penceresine zamanlanacak; pencere o an açıksa hemen çalışacak.`
+          }
         };
       } catch (smartErr) {
         audit.auditPortal(req, 'selfservice_oco_smart_first_failed', {
@@ -541,12 +552,12 @@ async function evaluateOcoGate({
             templateId,
             ocoNumber,
             scheduleId: rec.id,
-            error: smartErr.message,
-          }),
+            error: smartErr.message
+          })
         });
         console.warn(
           '[OCO] Smart bileti simdi acilamadi, kesinti saatinde denenecek:',
-          smartErr.message,
+          smartErr.message
         );
       }
     }
@@ -557,8 +568,8 @@ async function evaluateOcoGate({
         ocoNumber,
         runAt: w.windowStartText,
         scheduleId: rec.id,
-        viaPortalPoller: true,
-      }),
+        viaPortalPoller: true
+      })
     });
     return {
       outcome: 'respond',
@@ -570,8 +581,8 @@ async function evaluateOcoGate({
         // diye degil, cagiran PORTAL zamanlayicisini istedigi icin de secilebiliyor.
         viaSmart: smartAlsoRequired,
         viaPortalScheduler: true,
-        oco: ocoInfo,
-      },
+        oco: ocoInfo
+      }
     };
   }
 
@@ -580,8 +591,8 @@ async function evaluateOcoGate({
     detail: JSON.stringify({
       templateId,
       ocoNumber,
-      window: `${w.windowStartText} - ${w.windowEndText}`,
-    }),
+      window: `${w.windowStartText} - ${w.windowEndText}`
+    })
   });
   // PENCERE ACIK OLSA DA SINIRI TASI (2026-10-06). `ocoWindowStartIso/EndIso` eskiden
   // YALNIZCA 'before' dalinda pakete giriyordu. Oysa Smart biletinin sure sinirini
@@ -604,8 +615,8 @@ async function evaluateOcoGate({
     pendingLaunchExtras: {
       ocoNumber,
       ocoWindowStartIso: w.windowStart instanceof Date ? w.windowStart.toISOString() : null,
-      ocoWindowEndIso: w.windowEnd instanceof Date ? w.windowEnd.toISOString() : null,
-    },
+      ocoWindowEndIso: w.windowEnd instanceof Date ? w.windowEnd.toISOString() : null
+    }
   };
 }
 
@@ -646,7 +657,7 @@ async function runChangeGates(ctx) {
     // girdiyle calisir. Bayrak pakete yazilir; baslatma aninda AWX'in yanitindaki
     // `ignored_fields` doluysa is IPTAL edilir ve hata yukari cikar. ScaleX acar;
     // Self Service'in davranisi degismez (ankete dayali sablonlarda yutma beklenen olabilir).
-    yutmaKorumasi = false,
+    yutmaKorumasi = false
   } = ctx;
 
   // OCO kapisindan Smart biletine tasinacak alanlar (pencere acikken dolar).
@@ -658,11 +669,12 @@ async function runChangeGates(ctx) {
   const smartGerekli = isSmartRequired(overrides.smartApproval, gateVars);
   const adminAtladi =
     smartGerekli && (await require('./admin-smart-atla.cjs').adminSmartAtliyor(req));
-  if (adminAtladi)
+  if (adminAtladi) {
     require('./admin-smart-atla.cjs').atlamayiDenetle(req, smartAuditAction, {
       templateId,
-      templateName,
+      templateName
     });
+  }
 
   if (isOcoGateApplicable(overrides, extraVars, gateVars)) {
     const ocoDecision = await evaluateOcoGate({
@@ -685,16 +697,22 @@ async function runChangeGates(ctx) {
       ownerGroups,
       buildSmartMetadata,
       adminAtladi,
-      yutmaKorumasi,
+      yutmaKorumasi
     });
-    if (ocoDecision.outcome !== 'proceed') return ocoDecision;
+    if (ocoDecision.outcome !== 'proceed') {
+      return ocoDecision;
+    }
     // Kapi 'proceed' derken de bilgi tasiyabilir: pencere ACIK dalinda kesinti penceresi
     // Smart biletine gomulur, boylece onay pencere kapandiktan sonra gelirse is CALISMAZ
     // (bkz. evaluateOcoGate'in 'inside' donusu).
-    if (ocoDecision.pendingLaunchExtras) smartPendingExtras = ocoDecision.pendingLaunchExtras;
+    if (ocoDecision.pendingLaunchExtras) {
+      smartPendingExtras = ocoDecision.pendingLaunchExtras;
+    }
   }
 
-  if (!smartGerekli || adminAtladi) return { outcome: 'proceed' };
+  if (!smartGerekli || adminAtladi) {
+    return { outcome: 'proceed' };
+  }
 
   let opened;
   try {
@@ -714,7 +732,7 @@ async function runChangeGates(ctx) {
         : smartPendingExtras,
       buildSmartMetadata,
       auditAction: smartAuditAction,
-      req,
+      req
     });
   } catch (smartErr) {
     if (smartErr.code === 'smart_flow_key_missing') {
@@ -723,21 +741,21 @@ async function runChangeGates(ctx) {
         status: 400,
         body: {
           ok: false,
-          message: 'Bu servis için Smart Flow Key tanımlanmamış — yöneticiye başvurun.',
-        },
+          message: 'Bu servis için Smart Flow Key tanımlanmamış — yöneticiye başvurun.'
+        }
       };
     }
     if (smartErr.code === 'smart_ticket_store_failed') {
       return {
         outcome: 'error',
         status: smartErr.status || 500,
-        body: { ok: false, message: smartErr.message, externalTicketId: smartErr.externalTicketId },
+        body: { ok: false, message: smartErr.message, externalTicketId: smartErr.externalTicketId }
       };
     }
     return {
       outcome: 'error',
       status: smartErr.status || 502,
-      body: { ok: false, message: `Smart talebi açılamadı: ${smartErr.message}` },
+      body: { ok: false, message: `Smart talebi açılamadı: ${smartErr.message}` }
     };
   }
   return {
@@ -746,8 +764,8 @@ async function runChangeGates(ctx) {
       ok: true,
       pendingApproval: true,
       ticketId: opened.ticketId,
-      externalTicketId: opened.externalTicketId,
-    },
+      externalTicketId: opened.externalTicketId
+    }
   };
 }
 
@@ -760,5 +778,5 @@ module.exports = {
   normalizeOcoEnvironments,
   evaluateOcoGate,
   openSmartTicket,
-  runChangeGates,
+  runChangeGates
 };

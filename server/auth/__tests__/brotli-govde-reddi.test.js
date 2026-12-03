@@ -32,7 +32,7 @@ async function sunucu() {
   return {
     url: `http://127.0.0.1:${s.address().port}`,
     cagri,
-    kapat: () => new Promise((r) => s.close(r)),
+    kapat: () => new Promise((r) => s.close(r))
   };
 }
 
@@ -44,7 +44,7 @@ test('BR1 + BR2 gercek createApp: br govde reddedilir, gzip / duz govde eskisi g
       const r = await fetch(`${url}/api/deneme`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'content-encoding': kodlama },
-        body: zlib.brotliCompressSync(Buffer.from(json)),
+        body: zlib.brotliCompressSync(Buffer.from(json))
       });
       assert.equal(r.status, 415, `${kodlama}: 415 beklenir`);
       const g = await r.json();
@@ -54,14 +54,14 @@ test('BR1 + BR2 gercek createApp: br govde reddedilir, gzip / duz govde eskisi g
     const gz = await fetch(`${url}/api/deneme`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'content-encoding': 'gzip' },
-      body: zlib.gzipSync(Buffer.from(json)),
+      body: zlib.gzipSync(Buffer.from(json))
     });
     assert.equal(gz.status, 200);
     assert.deepEqual((await gz.json()).body, { a: 1 });
     const duz = await fetch(`${url}/api/deneme`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: json,
+      body: json
     });
     assert.equal(duz.status, 200);
     assert.deepEqual((await duz.json()).body, { a: 1 });
@@ -78,7 +78,7 @@ test('BR3 service.cjs: ara katman express.json ve tum route lardan ONCE', () => 
   for (const sonra of [
     'app.use(express.json(',
     'app.use(compression());',
-    'app.use("/api", (req, res, next) => {',
+    'app.use("/api", (req, res, next) => {'
   ]) {
     const j = konum(src, sonra);
     assert.ok(j > i, `${sonra} brotliGovdeReddi'den once geliyor`);
@@ -86,8 +86,10 @@ test('BR3 service.cjs: ara katman express.json ve tum route lardan ONCE', () => 
 });
 
 test('BR4 kodlama ayristirma', () => {
-  for (const v of ['br', 'BR', ' br ', 'gzip, br', 'br,gzip', 'identity, br'])
+  for (const v of ['br', 'BR', ' br ', 'gzip, br', 'br,gzip', 'identity, br']) {
     assert.equal(brotliKodlamasi(v), true, v);
-  for (const v of [undefined, '', 'gzip', 'deflate', 'identity', 'brx', 'xbr', 'gzip, deflate'])
+  }
+  for (const v of [undefined, '', 'gzip', 'deflate', 'identity', 'brx', 'xbr', 'gzip, deflate']) {
     assert.equal(brotliKodlamasi(v), false, String(v));
+  }
 });

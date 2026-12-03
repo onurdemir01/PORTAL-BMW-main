@@ -25,7 +25,7 @@ const { execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const RUNNER = path.join(
   ROOT,
-  'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh',
+  'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh'
 );
 
 /**
@@ -47,7 +47,7 @@ function verify({ state, target, warn, fail }) {
     fs.writeFileSync(
       path.join(bin, 'oc'),
       '#!/bin/sh\necho "$@" >> "$OC_CALLS"\ncase "$*" in *jsonpath*) cat "$OC_STATE";; *) echo "";; esac\nexit 0\n',
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
     const harness = path.join(tmp, 'h.sh');
     fs.writeFileSync(
@@ -65,9 +65,9 @@ function verify({ state, target, warn, fail }) {
         `eval "$(awk '/^VE_WARNED=0$/,/^}$/' "$1")"`,
         `eval "$(awk '/^verify_replicas\\(\\)/,/^}$/' "$1")"`,
         'verify_replicas app1 Deployment deploy "$2"',
-        'echo "RC=$?"',
+        'echo "RC=$?"'
       ].join('\n'),
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
     const out = execFileSync('bash', [harness, RUNNER, String(target)], {
       encoding: 'utf8',
@@ -77,8 +77,8 @@ function verify({ state, target, warn, fail }) {
         OC_CALLS: calls,
         OC_STATE: st,
         VERIFY_WARN_SECONDS: String(warn),
-        VERIFY_FAIL_SECONDS: String(fail),
-      },
+        VERIFY_FAIL_SECONDS: String(fail)
+      }
     });
     return { out, ocCalls: fs.readFileSync(calls, 'utf8').split('\n').filter(Boolean).length };
   } finally {
@@ -114,20 +114,27 @@ function timeoutLiterals(rel) {
   const duzyazi = (l) =>
     /^\s*(\/\/|#|\*|\/\*)/.test(l) || /"(question_description|question_name)"/.test(l);
   lines.forEach((line, n) => {
-    if (duzyazi(line)) return;
+    if (duzyazi(line)) {
+      return;
+    }
     // BUYUK/KUCUK HARF DUYARSIZ. Duyarli desen `setVerificationTimeout('60')`
     // yazimini kaciriyordu — tam da PR #98'in regresyonunu ureten yazim.
-    if (!/verification_?timeout|verify_(warn|fail)_seconds|timeout_(default|min|max)/i.test(line))
+    if (!/verification_?timeout|verify_(warn|fail)_seconds|timeout_(default|min|max)/i.test(line)) {
       return;
+    }
     // KAYAN PENCERE: anahtar kelime satiri + SONRAKI IKI satir. Tek satira bagli
     // tarama `?? \n '60';` gibi satira bolunmus bir varsayilani KACIRIYORDU
     // (prettier ya da elle bolme yeter).
     for (let k = n; k < Math.min(n + 3, lines.length); k++) {
       const l = lines[k];
-      if (k > n && duzyazi(l)) continue;
+      if (k > n && duzyazi(l)) {
+        continue;
+      }
       for (const m of l.matchAll(/['"`](\d{1,5})['"`]|\b(?<!\.)(\d{2,5})\b/g)) {
         const v = m[1] || m[2];
-        if (v) out.push({ rel, line: k + 1, value: v, text: l.trim().slice(0, 100) });
+        if (v) {
+          out.push({ rel, line: k + 1, value: v, text: l.trim().slice(0, 100) });
+        }
       }
     }
   });
@@ -135,7 +142,9 @@ function timeoutLiterals(rel) {
   const seen = new Set();
   return out.filter((h) => {
     const k = `${h.line}:${h.value}`;
-    if (seen.has(k)) return false;
+    if (seen.has(k)) {
+      return false;
+    }
     seen.add(k);
     return true;
   });
@@ -154,13 +163,13 @@ test('VT1 sure sabiti TUTAN HER YERDE 300 (tarama, elle regex degil)', () => {
     'server/scalex/config.cjs': { izin: new Set(['300', '30', '3600', '86400', '20']), enAz: 6 },
     'src/components/scalex/steps/OperationStep.tsx': {
       izin: new Set(['300', '30', '3600']),
-      enAz: 3,
+      enAz: 3
     },
     'src/hooks/useScaleXLimits.ts': { izin: new Set(['300', '30', '3600']), enAz: 0 },
     'server/ansible/playbooks/bmw_portal/scalex/scalex_app/tasks/01_prepare.yml': {
       izin: new Set(['300', '86400']),
-      enAz: 4,
-    },
+      enAz: 4
+    }
   };
 
   const bad = [];
@@ -170,11 +179,12 @@ test('VT1 sure sabiti TUTAN HER YERDE 300 (tarama, elle regex degil)', () => {
     // `launch.cjs` taramadan tamamen dusse toplam yine tutuyordu.
     assert.ok(
       hits.length >= kural.enAz,
-      `${rel}: toplayici ${hits.length} sabit gordu, en az ${kural.enAz} bekleniyor — desen bozulmus`,
+      `${rel}: toplayici ${hits.length} sabit gordu, en az ${kural.enAz} bekleniyor — desen bozulmus`
     );
     for (const hit of hits) {
-      if (!kural.izin.has(hit.value))
+      if (!kural.izin.has(hit.value)) {
         bad.push(`${hit.rel}:${hit.line} -> "${hit.value}"  ${hit.text}`);
+      }
     }
   }
   assert.deepEqual(bad, [], `sure satirinda beklenmeyen sabit:\n  ${bad.join('\n  ')}`);
@@ -185,7 +195,7 @@ test('VT1 sure sabiti TUTAN HER YERDE 300 (tarama, elle regex degil)', () => {
   assert.match(
     cfg,
     /SCALEX_VERIFY_TIMEOUT_DEFAULT: \{ fallback: 300/,
-    'fabrika varsayilani 300 degil',
+    'fabrika varsayilani 300 degil'
   );
   const launch = fs.readFileSync(path.join(ROOT, 'server/scalex/launch.cjs'), 'utf8');
   assert.doesNotMatch(launch, /VERIFICATION_TIMEOUTS/, 'eski onayarli liste geri gelmis');
@@ -198,8 +208,8 @@ test('VT1 sure sabiti TUTAN HER YERDE 300 (tarama, elle regex degil)', () => {
   const survey = JSON.parse(
     fs.readFileSync(
       path.join(ROOT, 'server/ansible/playbooks/bmw_portal/scalex/awx/scalex_run.survey.json'),
-      'utf8',
-    ),
+      'utf8'
+    )
   );
   const soru = (v) => survey.spec.find((q) => q.variable === v);
   assert.equal(soru('verification_timeout').default, 300, 'survey butce varsayilani 300 degil');
@@ -207,7 +217,7 @@ test('VT1 sure sabiti TUTAN HER YERDE 300 (tarama, elle regex degil)', () => {
   assert.equal(
     soru('verify_fail_seconds').default,
     300 * 2,
-    'survey fail varsayilani, butce x fabrika carpani ile ayrismis',
+    'survey fail varsayilani, butce x fabrika carpani ile ayrismis'
   );
 });
 
@@ -231,7 +241,7 @@ test('VT1b `/preview` yedegi GERCEKTEN var olan bir disa acilimi kullaniyor', ()
   assert.deepEqual(
     missing,
     [],
-    `index.cjs olmayan disa acilim(lar)i cagiriyor: ${missing.join(', ')}`,
+    `index.cjs olmayan disa acilim(lar)i cagiriyor: ${missing.join(', ')}`
   );
   assert.equal(typeof launch.verifyTimeoutDefault, 'function', 'varsayilan getter degil');
   assert.equal(launch.verifyTimeoutDefault(), 300);
@@ -242,14 +252,14 @@ test('VT1b `/preview` yedegi GERCEKTEN var olan bir disa acilimi kullaniyor', ()
   // uretmesi GERCEKTEN olculur.
   const kaynak = fs.readFileSync(path.join(ROOT, 'server/scalex/index.cjs'), 'utf8');
   const cagrilar = [...kaynak.matchAll(/verificationTimeout[^\n]*launch\.(\w+)\(\)/g)].map(
-    (m) => m[1],
+    (m) => m[1]
   );
   assert.ok(cagrilar.length >= 3, `sure yedegi yalnizca ${cagrilar.length} yerde — desen bozulmus`);
   for (const ad of new Set(cagrilar)) {
     assert.equal(
       launch[ad](),
       300,
-      `index.cjs \`launch.${ad}()\` kullaniyor ama o ${launch[ad]()} donduruyor — varsayilan 300 olmali`,
+      `index.cjs \`launch.${ad}()\` kullaniyor ama o ${launch[ad]()} donduruyor — varsayilan 300 olmali`
     );
   }
 });
@@ -263,7 +273,7 @@ test('VT2 deneme basina TEK `oc` cagrisi (uc alan tek jsonpath)', () => {
   const bekleyen = verify({ state: '0|2|2', target: 0, warn: 2, fail: 4 });
   assert.ok(
     bekleyen.ocCalls <= 4,
-    `bekleyen dogrulama ${bekleyen.ocCalls} oc cagrisi yapti — deneme basina birden fazla cagri var`,
+    `bekleyen dogrulama ${bekleyen.ocCalls} oc cagrisi yapti — deneme basina birden fazla cagri var`
   );
 });
 
@@ -293,7 +303,7 @@ test('VT5 ACMA olcutu READY (pod ayakta ama hazir degilse OK DEME)', () => {
   assert.doesNotMatch(
     hazirDegil.out,
     /VERIFY;OK/,
-    'pod HAZIR DEGILKEN "OK" dendi — acma olcutu ready yerine status.replicas kullaniyor',
+    'pod HAZIR DEGILKEN "OK" dendi — acma olcutu ready yerine status.replicas kullaniyor'
   );
   const hazir = verify({ state: '1|1|1', target: 1, warn: 2, fail: 4 });
   assert.match(hazir.out, /VERIFY;OK/, 'pod hazirken OK donmedi');
@@ -312,7 +322,7 @@ test('VT7 ACMA fail esigine ULASSA BILE fail ETMEZ (fail < warn senaryosu)', () 
   assert.doesNotMatch(
     r.out,
     /VERIFY;FAIL/,
-    'acma FAIL etti — fail esigi yalnizca KAPATMADA gecerli olmali',
+    'acma FAIL etti — fail esigi yalnizca KAPATMADA gecerli olmali'
   );
   assert.match(r.out, /RC=0/, 'acma her kosulda basarili bitmeli');
 
@@ -321,7 +331,7 @@ test('VT7 ACMA fail esigine ULASSA BILE fail ETMEZ (fail < warn senaryosu)', () 
   assert.match(
     kapat.out,
     /VERIFY;FAIL/,
-    'kapatma fail esigine ulasmadi — test kendi olctugunu kaybetti',
+    'kapatma fail esigine ulasmadi — test kendi olctugunu kaybetti'
   );
   assert.match(kapat.out, /RC=1/);
 });
@@ -361,12 +371,14 @@ const HAS_ANSIBLE = _spawn('ansible-playbook', ['--version'], { stdio: 'ignore' 
 // Gelistirici makinesinde ansible yoksa atlamak makul (herkes ansible kurmak
 // zorunda degil); CI'da atlamak DEGIL. `CI=true` iken eksiklik HATA olur.
 test('VT0 CI`da ansible KURULU (VT8 ailesi sessizce atlanmasin)', () => {
-  if (process.env.CI !== 'true') return; // yerelde bilgi amacli, kapi degil
+  if (process.env.CI !== 'true') {
+    return;
+  } // yerelde bilgi amacli, kapi degil
   assert.ok(
     HAS_ANSIBLE,
     'CI=true ama `ansible-playbook` yok — VT8/VT8b/VT8c atlanir ve uretim ' +
       'arizasinin tek davranissal testi kosmaz. Jenkinsfile Install asamasina ' +
-      'ansible kurulumu ekleyin.',
+      'ansible kurulumu ekleyin.'
   );
 });
 
@@ -402,12 +414,12 @@ function prepareWith(timeout) {
         '    - block:',
         `        - ansible.builtin.include_tasks: ${path.join(ROOT, 'server/ansible/playbooks/bmw_portal/scalex/scalex_app/tasks/01_prepare.yml')}`,
         '      rescue:',
-        '        - ansible.builtin.debug: { msg: "PREPARE_FAILED: {{ ansible_failed_result.msg | default(\'?\') }}" }',
-      ].join('\n'),
+        '        - ansible.builtin.debug: { msg: "PREPARE_FAILED: {{ ansible_failed_result.msg | default(\'?\') }}" }'
+      ].join('\n')
     );
     const r = _spawn('ansible-playbook', [play], {
       encoding: 'utf8',
-      env: { ...process.env, ANSIBLE_LOCALHOST_WARNING: 'False' },
+      env: { ...process.env, ANSIBLE_LOCALHOST_WARNING: 'False' }
     });
     const out = r.stdout || '';
     const m = out.match(/PREPARE_FAILED: (.*?)"/);
@@ -421,7 +433,7 @@ test('VT8 varsayilan 300 sn playbook dogrulamasindan GECIYOR', { skip: !HAS_ANSI
   const r = prepareWith('300');
   assert.ok(
     r.ok,
-    `300 sn REDDEDILDI — uretimdeki hata geri geldi. Mesaj: ${r.msg}\n${r.out.slice(-1200)}`,
+    `300 sn REDDEDILDI — uretimdeki hata geri geldi. Mesaj: ${r.msg}\n${r.out.slice(-1200)}`
   );
 });
 
@@ -439,7 +451,7 @@ test('VT8b gecersiz sure REDDEDILIYOR ve sebep DOGRU yazi', { skip: !HAS_ANSIBLE
     assert.match(
       r.msg,
       /Sonuç kontrol süresi geçersiz/,
-      `sure hatasi "mail ayarlari" diye raporlaniyor — uretimde teshisi imkansiz kilan buydu: ${r.msg}`,
+      `sure hatasi "mail ayarlari" diye raporlaniyor — uretimde teshisi imkansiz kilan buydu: ${r.msg}`
     );
   }
 });
@@ -449,7 +461,7 @@ test('VT8b gecersiz sure REDDEDILIYOR ve sebep DOGRU yazi', { skip: !HAS_ANSIBLE
 test('VT8d dogrulama gorevi VAR ve uc butce degiskenini de kontrol ediyor', () => {
   const src = fs.readFileSync(
     path.join(ROOT, 'server/ansible/playbooks/bmw_portal/scalex/scalex_app/tasks/01_prepare.yml'),
-    'utf8',
+    'utf8'
   );
   assert.match(src, /- name: "Validate verification budget"/, 'dogrulama gorevi YOK');
   const blok = src.slice(src.indexOf('- name: "Validate verification budget"'));
@@ -460,7 +472,7 @@ test('VT8d dogrulama gorevi VAR ve uc butce degiskenini de kontrol ediyor', () =
   for (const v of [
     'verification_timeout_effective',
     'verify_warn_seconds_effective',
-    'verify_fail_seconds_effective',
+    'verify_fail_seconds_effective'
   ]) {
     assert.ok(govde.includes(`${v} is match`), `${v} icin regex kontrolu yok`);
     assert.ok(govde.includes(`${v} | int >= 1`), `${v} icin alt sinir yok`);
@@ -497,9 +509,9 @@ function butceDogrula(warn, fail) {
         `VERIFY_FAIL_SECONDS="${fail}"`,
         // Yalnizca VERIFY_* dogrulama blogunu cikar (yorumlar dahil degil).
         `eval "$(awk '/^if ! printf .%s. "\\$VERIFY_WARN_SECONDS"/,/^fi$/' "$1")"`,
-        'echo "GECTI"',
+        'echo "GECTI"'
       ].join('\n'),
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
     const r = _spawn('bash', [h, RUNNER], { encoding: 'utf8' });
     return r.stdout || '';
@@ -519,13 +531,13 @@ test('VT9 betik, sayisal olmayan butceyi INPUT;FAIL ile REDDEDIYOR', () => {
     ['0', '600'],
     ['300', '0'],
     ['', '600'],
-    ['-5', '600'],
+    ['-5', '600']
   ]) {
     const out = butceDogrula(w, f);
     assert.match(
       out,
       /INPUT;FAIL;Invalid verification budget/,
-      `gecersiz butce KABUL EDILDI: warn=${JSON.stringify(w)} fail=${JSON.stringify(f)} -> ${out.trim()}`,
+      `gecersiz butce KABUL EDILDI: warn=${JSON.stringify(w)} fail=${JSON.stringify(f)} -> ${out.trim()}`
     );
     assert.doesNotMatch(out, /GECTI/, 'gecersiz butcede betik devam etti (exit 0 beklenir)');
   }

@@ -24,7 +24,9 @@ const fs = require('fs');
 
 const args = process.argv.slice(2);
 const MODEL_YOLU = process.env.SAHTE_OC_MODEL;
-if (process.env.SAHTE_OC_LOG) fs.appendFileSync(process.env.SAHTE_OC_LOG, args.join(' ') + '\n');
+if (process.env.SAHTE_OC_LOG) {
+  fs.appendFileSync(process.env.SAHTE_OC_LOG, args.join(' ') + '\n');
+}
 const model = JSON.parse(fs.readFileSync(MODEL_YOLU, 'utf8'));
 const kaydet = () => fs.writeFileSync(MODEL_YOLU, JSON.stringify(model));
 
@@ -37,43 +39,49 @@ const TIPLER = {
     adlar: ['dc', 'deploymentconfig', 'deploymentconfigs', 'deploymentconfigs.apps.openshift.io'],
     tam: 'deploymentconfigs.apps.openshift.io',
     kind: 'DeploymentConfig',
-    tablo: 'deploymentconfig.apps.openshift.io',
+    tablo: 'deploymentconfig.apps.openshift.io'
   },
   deploy: {
     adlar: ['deploy', 'deployment', 'deployments', 'deployments.apps'],
     tam: 'deployments.apps',
     kind: 'Deployment',
-    tablo: 'deployment.apps',
+    tablo: 'deployment.apps'
   },
   sts: {
     adlar: ['sts', 'statefulset', 'statefulsets', 'statefulsets.apps'],
     tam: 'statefulsets.apps',
     kind: 'StatefulSet',
-    tablo: 'statefulset.apps',
+    tablo: 'statefulset.apps'
   },
   rollout: {
     adlar: ['rollout', 'rollouts', 'rollouts.argoproj.io'],
     tam: 'rollouts.argoproj.io',
     kind: 'Rollout',
-    tablo: 'rollout.argoproj.io',
+    tablo: 'rollout.argoproj.io'
   },
   ds: {
     adlar: ['ds', 'daemonset', 'daemonsets', 'daemonsets.apps'],
     tam: 'daemonsets.apps',
     kind: 'DaemonSet',
-    tablo: 'daemonset.apps',
+    tablo: 'daemonset.apps'
   },
   cronjob: {
     adlar: ['cronjob', 'cronjobs', 'cronjobs.batch'],
     tam: 'cronjobs.batch',
     kind: 'CronJob',
-    tablo: 'cronjob.batch',
-  },
+    tablo: 'cronjob.batch'
+  }
 };
 function tipBul(ad) {
-  for (const [k, t] of Object.entries(TIPLER)) if (t.adlar.includes(ad)) return k;
+  for (const [k, t] of Object.entries(TIPLER)) {
+    if (t.adlar.includes(ad)) {
+      return k;
+    }
+  }
   // KESFEDILEN CRD (`model.crdler`): kodu tam kaynak adinin kendisi.
-  if (model.crdler?.[ad]) return ad;
+  if (model.crdler?.[ad]) {
+    return ad;
+  }
   return null;
 }
 function tipBilgi(k) {
@@ -91,7 +99,9 @@ function listeYasakMi(k) {
   return (model.listeYasakTipler || []).includes(k);
 }
 function nesneler(k) {
-  if (model.crdler?.[k]) return model.crdler[k].nesneler || [];
+  if (model.crdler?.[k]) {
+    return model.crdler[k].nesneler || [];
+  }
   return model.nesneler?.[k] || [];
 }
 
@@ -101,11 +111,14 @@ function yol(obj, p) {
   const parcalar = [];
   const re = /\.([A-Za-z0-9_]+)|\['((?:[^'\\]|\\.)*)'\]|\[(\d+)\]/g;
   let m;
-  while ((m = re.exec(p)))
+  while ((m = re.exec(p))) {
     parcalar.push(m[1] ?? (m[2] !== undefined ? m[2].replace(/\\\./g, '.') : Number(m[3])));
+  }
   let v = obj;
   for (const x of parcalar) {
-    if (v === undefined || v === null) return '';
+    if (v === undefined || v === null) {
+      return '';
+    }
     v = v[x];
   }
   return v === undefined || v === null ? '' : String(v);
@@ -118,20 +131,29 @@ function jsonpath(sablon, kok) {
   let m;
   let son = 0;
   while ((m = re.exec(sablon))) {
-    if (m.index > son) tokenler.push(JSON.stringify(sablon.slice(son, m.index)));
+    if (m.index > son) {
+      tokenler.push(JSON.stringify(sablon.slice(son, m.index)));
+    }
     tokenler.push(m[1]);
     son = re.lastIndex;
   }
-  if (son < sablon.length) tokenler.push(JSON.stringify(sablon.slice(son)));
+  if (son < sablon.length) {
+    tokenler.push(JSON.stringify(sablon.slice(son)));
+  }
   // Agac: { range, govde } ya da duz token.
   let i = 0;
   function ayristir() {
     const dugumler = [];
     while (i < tokenler.length) {
       const t = tokenler[i++];
-      if (t === 'end') return dugumler;
-      if (t.startsWith('range ')) dugumler.push({ range: t.slice(6).trim(), govde: ayristir() });
-      else dugumler.push(t);
+      if (t === 'end') {
+        return dugumler;
+      }
+      if (t.startsWith('range ')) {
+        dugumler.push({ range: t.slice(6).trim(), govde: ayristir() });
+      } else {
+        dugumler.push(t);
+      }
     }
     return dugumler;
   }
@@ -140,14 +162,22 @@ function jsonpath(sablon, kok) {
     for (const d of dugumler) {
       if (typeof d === 'object') {
         let liste = [];
-        if (d.range === '.items[*]') liste = o.items || [];
-        else {
+        if (d.range === '.items[*]') {
+          liste = o.items || [];
+        } else {
           const f = /^\.items\[\?\(@(\.[^=]+)=="([^"]*)"\)\]$/.exec(d.range);
-          if (f) liste = (o.items || []).filter((x) => yol(x, f[1]) === f[2]);
+          if (f) {
+            liste = (o.items || []).filter((x) => yol(x, f[1]) === f[2]);
+          }
         }
-        for (const x of liste) s += degerlendir(d.govde, x);
-      } else if (d.startsWith('"')) s += JSON.parse(d);
-      else s += yol(o, d);
+        for (const x of liste) {
+          s += degerlendir(d.govde, x);
+        }
+      } else if (d.startsWith('"')) {
+        s += JSON.parse(d);
+      } else {
+        s += yol(o, d);
+      }
     }
     return s;
   }
@@ -157,7 +187,9 @@ function jsonpath(sablon, kok) {
 // ── Tablo satirlari (`--no-headers`) — tek nesne ve liste AYNI satiri uretir ─
 function tabloSatiri(k, o) {
   const d = durumOku(o);
-  if (k === 'dc') return `${o.name}   ${o.rev || 1}   ${o.spec}   ${d.status}   config`;
+  if (k === 'dc') {
+    return `${o.name}   ${o.rev || 1}   ${o.spec}   ${d.status}   config`;
+  }
   return `${o.name}   ${d.ready}/${o.spec}   ${d.status}   ${d.ready}   5d`;
 }
 // ── YAKINSAMA: patch sonrasi pod'lar hedefe GECIKMEYLE ulasir ──────────────
@@ -167,7 +199,9 @@ function tabloSatiri(k, o) {
 let modelDegisti = false;
 function durumOku(o) {
   if (o._eski && (o.takili || o._kalan > 0)) {
-    if (!o.takili) o._kalan -= 1;
+    if (!o.takili) {
+      o._kalan -= 1;
+    }
     modelDegisti = true;
     return o._eski;
   }
@@ -182,7 +216,9 @@ function durumOku(o) {
   return { status: o.status ?? o.spec, ready: o.ready ?? o.status ?? o.spec };
 }
 process.on('exit', () => {
-  if (modelDegisti) kaydet();
+  if (modelDegisti) {
+    kaydet();
+  }
 });
 
 function kubeNesne(k, o, kindYaz) {
@@ -195,9 +231,9 @@ function kubeNesne(k, o, kindYaz) {
     spec: {
       replicas: o.spec,
       template: { spec: { containers: [{ image: o.image || 'img:1' }] } },
-      ...(o.hamSpec || {}),
+      ...(o.hamSpec || {})
     },
-    status: { replicas: d.status, readyReplicas: d.ready, ...(o.hamStatus || {}) },
+    status: { replicas: d.status, readyReplicas: d.ready, ...(o.hamStatus || {}) }
   };
 }
 function hpaSatiri(h) {
@@ -206,19 +242,23 @@ function hpaSatiri(h) {
 function hpaNesne(h) {
   return {
     metadata: { name: h.name },
-    spec: { scaleTargetRef: { name: h.target }, minReplicas: 1, maxReplicas: 3 },
+    spec: { scaleTargetRef: { name: h.target }, minReplicas: 1, maxReplicas: 3 }
   };
 }
 
 function secenek(ad) {
   const i = args.indexOf(ad);
-  if (i >= 0) return args[i + 1];
+  if (i >= 0) {
+    return args[i + 1];
+  }
   const e = args.find((a) => a.startsWith(ad + '='));
   return e ? e.slice(ad.length + 1) : undefined;
 }
 function jp() {
   const o = secenek('-o');
-  if (o?.startsWith('jsonpath=')) return o.slice('jsonpath='.length);
+  if (o?.startsWith('jsonpath=')) {
+    return o.slice('jsonpath='.length);
+  }
   const j = args.find((a) => a.startsWith('jsonpath='));
   return j ? j.slice('jsonpath='.length) : null;
 }
@@ -230,7 +270,9 @@ if (k1 === 'version') {
   out('Client Version: 4.14.0\n');
   process.exit(0);
 }
-if (k1 === 'login' || k1 === 'project') process.exit(0);
+if (k1 === 'login' || k1 === 'project') {
+  process.exit(0);
+}
 if (k1 === 'auth' && k2 === 'can-i') {
   const fiil = args[2];
   const kaynak = args[3];
@@ -261,9 +303,13 @@ function workloadGet() {
   const yavasMs = model.yavas ? model.yavas[yavasAd] : 0;
   if (yavasMs) {
     const iz = process.env.SAHTE_OC_IZ;
-    if (iz) fs.appendFileSync(iz, `BASLA ${yavasAd}\n`);
+    if (iz) {
+      fs.appendFileSync(iz, `BASLA ${yavasAd}\n`);
+    }
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, yavasMs);
-    if (iz) fs.appendFileSync(iz, `BITTI ${yavasAd}\n`);
+    if (iz) {
+      fs.appendFileSync(iz, `BITTI ${yavasAd}\n`);
+    }
   }
   let rc = 0;
   const sablon = jp();
@@ -276,7 +322,7 @@ function workloadGet() {
       err(
         `Error from server (Forbidden): ${tam} is forbidden: User "u" cannot list resource ` +
           `"${nokta < 0 ? tam : tam.slice(0, nokta)}" in API group "${nokta < 0 ? '' : tam.slice(nokta + 1)}" ` +
-          `in the namespace "${secenek('-n') || ''}"\n`,
+          `in the namespace "${secenek('-n') || ''}"\n`
       );
       rc = 1;
       continue;
@@ -288,20 +334,26 @@ function workloadGet() {
         rc = 1;
         continue;
       }
-      if (sablon !== null) buf += jsonpath(sablon, kubeNesne(k, o, false));
-      else if (noHeaders) buf += tabloSatiri(k, o) + '\n';
-      else buf += `${tipBilgi(k).tablo}/${o.name}\n`;
+      if (sablon !== null) {
+        buf += jsonpath(sablon, kubeNesne(k, o, false));
+      } else if (noHeaders) {
+        buf += tabloSatiri(k, o) + '\n';
+      } else {
+        buf += `${tipBilgi(k).tablo}/${o.name}\n`;
+      }
     } else {
       const liste = nesneler(k);
       // `kindYok`: TypeMeta yazmayan bir `oc` surumu (atif dogrulamasini sinar).
-      if (sablon !== null)
+      if (sablon !== null) {
         buf += jsonpath(sablon, {
-          items: liste.map((o) => kubeNesne(k, o, coklu && !model.kindYok)),
+          items: liste.map((o) => kubeNesne(k, o, coklu && !model.kindYok))
         });
-      else
-        for (const o of liste)
+      } else {
+        for (const o of liste) {
           buf +=
             (noHeaders && !coklu ? tabloSatiri(k, o) : `${tipBilgi(k).tablo}/${o.name}   x`) + '\n';
+        }
+      }
     }
   }
   out(buf);
@@ -317,8 +369,11 @@ function cmGet() {
       err(`Error from server (NotFound): configmaps "${ad}" not found\n`);
       process.exit(1);
     }
-    if (sablon !== null) out(jsonpath(sablon, { metadata: { name: ad }, data: cmler[ad] }));
-    else out(`${ad}   ${Object.keys(cmler[ad]).length}   1d\n`);
+    if (sablon !== null) {
+      out(jsonpath(sablon, { metadata: { name: ad }, data: cmler[ad] }));
+    } else {
+      out(`${ad}   ${Object.keys(cmler[ad]).length}   1d\n`);
+    }
     process.exit(0);
   }
   if (model.cmListeYasak) {
@@ -326,8 +381,13 @@ function cmGet() {
     process.exit(1);
   }
   const items = Object.entries(cmler).map(([n, d]) => ({ metadata: { name: n }, data: d }));
-  if (sablon !== null) out(jsonpath(sablon, { items }));
-  else for (const i of items) out(`${i.metadata.name}   1   1d\n`);
+  if (sablon !== null) {
+    out(jsonpath(sablon, { items }));
+  } else {
+    for (const i of items) {
+      out(`${i.metadata.name}   1   1d\n`);
+    }
+  }
   process.exit(0);
 }
 
@@ -341,30 +401,48 @@ function hpaGet() {
       err(`Error from server (NotFound): horizontalpodautoscalers.autoscaling "${ad}" not found\n`);
       process.exit(1);
     }
-    if (sablon !== null) out(jsonpath(sablon, hpaNesne(h)));
-    else out(hpaSatiri(h) + '\n');
+    if (sablon !== null) {
+      out(jsonpath(sablon, hpaNesne(h)));
+    } else {
+      out(hpaSatiri(h) + '\n');
+    }
     process.exit(0);
   }
   if (model.hpaListeYasak) {
     err('Error from server (Forbidden): horizontalpodautoscalers.autoscaling is forbidden\n');
     process.exit(1);
   }
-  if (sablon !== null) out(jsonpath(sablon, { items: hpalar.map(hpaNesne) }));
-  else for (const h of hpalar) out(hpaSatiri(h) + '\n');
+  if (sablon !== null) {
+    out(jsonpath(sablon, { items: hpalar.map(hpaNesne) }));
+  } else {
+    for (const h of hpalar) {
+      out(hpaSatiri(h) + '\n');
+    }
+  }
   process.exit(0);
 }
 
 function podGet() {
-  for (const p of model.pods || []) out(`${p}   1/1   Running   0   1d\n`);
+  for (const p of model.pods || []) {
+    out(`${p}   1/1   Running   0   1d\n`);
+  }
   process.exit(0);
 }
 
 if (k1 === 'get') {
-  if (k2 === 'cm' || k2 === 'configmap' || k2 === 'configmaps') cmGet();
-  if (k2 === 'hpa') hpaGet();
-  if (k2 === 'pods') podGet();
+  if (k2 === 'cm' || k2 === 'configmap' || k2 === 'configmaps') {
+    cmGet();
+  }
+  if (k2 === 'hpa') {
+    hpaGet();
+  }
+  if (k2 === 'pods') {
+    podGet();
+  }
   if (k2 === 'pdb') {
-    for (const p of model.pdb || []) out(`${p}   1   N/A   0   5d\n`);
+    for (const p of model.pdb || []) {
+      out(`${p}   1   N/A   0   5d\n`);
+    }
     process.exit(0);
   }
   workloadGet();
@@ -377,7 +455,9 @@ if (k1 === 'patch') {
   const p = JSON.parse(secenek('-p'));
   if (args[1] === 'cm') {
     const cm = model.cm?.[args[2]];
-    if (!cm) process.exit(1);
+    if (!cm) {
+      process.exit(1);
+    }
     Object.assign(cm, p.data || {});
     kaydet();
     process.exit(0);
@@ -387,7 +467,9 @@ if (k1 === 'patch') {
     kaydet();
     process.exit(0);
   }
-  if (!o || (model.patchRed || []).includes(k)) process.exit(1);
+  if (!o || (model.patchRed || []).includes(k)) {
+    process.exit(1);
+  }
   const d = durumOku(o);
   o._eski = { status: d.status, ready: d.ready };
   o._kalan = o.gecikme ?? 0;
@@ -407,13 +489,17 @@ if (k1 === 'create' || k1 === 'apply') {
     const data = {};
     for (const a of args) {
       const m = /^--from-literal=([^=]+)=(.*)$/.exec(a);
-      if (m) data[m[1]] = m[2];
+      if (m) {
+        data[m[1]] = m[2];
+      }
     }
     out(JSON.stringify({ ad, data }));
     process.exit(0);
   }
   const girdi = fs.readFileSync(0, 'utf8');
-  if (model.cmYazmaRed) process.exit(1);
+  if (model.cmYazmaRed) {
+    process.exit(1);
+  }
   try {
     const { ad, data } = JSON.parse(girdi);
     model.cm = model.cm || {};

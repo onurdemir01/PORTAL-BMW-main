@@ -56,9 +56,9 @@ function clusterCoverage(hosts) {
     rows: kumeler.map((cluster) => ({
       cluster,
       present: cluster.hosts.filter((h) => set.has(UP(h))),
-      missing: cluster.hosts.filter((h) => !set.has(UP(h))),
+      missing: cluster.hosts.filter((h) => !set.has(UP(h)))
     })),
-    outside: [...set].filter((h) => !known.has(h)).sort((a, b) => Number(a > b) - Number(a < b)),
+    outside: [...set].filter((h) => !known.has(h)).sort((a, b) => Number(a > b) - Number(a < b))
   };
 }
 
@@ -82,7 +82,9 @@ function apiCluster(channel) {
  */
 function apiGeneratorHosts(env, site, channel) {
   const e = UP(env) === 'PRODUCTION' ? 'PROD' : UP(env);
-  if (e !== 'PROD') return (apiGeneratorNonprod()[e] || []).slice();
+  if (e !== 'PROD') {
+    return (apiGeneratorNonprod()[e] || []).slice();
+  }
   const s = String(site || '')
     .trim()
     .toLowerCase();
@@ -90,10 +92,16 @@ function apiGeneratorHosts(env, site, channel) {
   // yalniz o kumenin sunucularindadir. Taninmayan / bos kanal daraltmaz.
   const kume = apiCluster(channel);
   const all = (kume ? [kume] : apiKumeleri()).flatMap((c) => c.hosts.map(UP));
-  if (['', 'all', 'hepsi', 'tumu', 'tümü'].includes(s)) return all;
+  if (['', 'all', 'hepsi', 'tumu', 'tümü'].includes(s)) {
+    return all;
+  }
   // Ad kurali: iki harfli kurum oneki + NGW (gateway) + [A (Ankara)] + P (production).
-  if (s === 'pendik') return all.filter((h) => /^[A-Z]{2}NGWP/.test(h));
-  if (s === 'ankara') return all.filter((h) => /^[A-Z]{2}NGWAP/.test(h));
+  if (s === 'pendik') {
+    return all.filter((h) => /^[A-Z]{2}NGWP/.test(h));
+  }
+  if (s === 'ankara') {
+    return all.filter((h) => /^[A-Z]{2}NGWAP/.test(h));
+  }
   return [];
 }
 
@@ -104,5 +112,5 @@ module.exports = {
   apiKumeAyarHatasi,
   apiGeneratorHosts,
   apiCluster,
-  clusterCoverage,
+  clusterCoverage
 };

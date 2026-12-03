@@ -27,8 +27,8 @@ const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 const HOSTS = ['ORNGXP40', 'ORNGXP41'];
@@ -44,15 +44,15 @@ const satir = (app: string, o: Partial<NcServisSatiri> = {}): NcServisSatiri => 
       imza: 'x',
       paket: 'var',
       version: '1.0.0-1-prod',
-      versionZamani: null,
+      versionZamani: null
     },
     ORNGXP41: {
       tanim: 'olculemedi',
       neden: 'son ölçüm 5 saat önce (en çok 3 saat)',
       paket: 'var',
       version: '1.0.0-1-prod',
-      versionZamani: null,
-    },
+      versionZamani: null
+    }
   },
   tanimDurumu: 'olculemedi',
   tanimEksik: [],
@@ -69,12 +69,12 @@ const satir = (app: string, o: Partial<NcServisSatiri> = {}): NcServisSatiri => 
     eslesme: 'dogrudan',
     namespace: 'wf-ns-prod',
     bayat: false,
-    okumaZamani: null,
+    okumaZamani: null
   },
   uygunluk: 'ihlal',
   uygunlukSebep: 'kuralB-intranet',
   kismi: false,
-  ...o,
+  ...o
 });
 
 const govde = (): NcServisEnvanter => ({
@@ -85,12 +85,12 @@ const govde = (): NcServisEnvanter => ({
     uyarilar: [{ kod: 'filo_kesisimi', host: 'ORNGXP40', filolar: ['glomo', 'intranet'] }],
     haric: [{ host: 'ORNGXP99', filo: 'intranet', neden: 'prod-degil' }],
     beklenen: null,
-    hata: null,
+    hata: null
   },
   nd: {
     sonKosu: { durum: 'BITTI', bitis: '2026-11-29T09:00:00Z' },
     kesildi: false,
-    okunamadi: null,
+    okunamadi: null
   },
   spa: { okunamadi: null, hesaplandi: null },
   filolar: [
@@ -105,7 +105,7 @@ const govde = (): NcServisEnvanter => ({
           neden: null,
           seenAt: null,
           servisler: ['WEBFORMS'],
-          kirikInclude: [],
+          kirikInclude: []
         },
         {
           host: 'ORNGXP41',
@@ -113,8 +113,8 @@ const govde = (): NcServisEnvanter => ({
           neden: 'son ölçüm 5 saat önce (en çok 3 saat)',
           seenAt: null,
           servisler: ['WEBFORMS'],
-          kirikInclude: [],
-        },
+          kirikInclude: []
+        }
       ],
       uyarilar: [],
       servisler: [
@@ -128,7 +128,7 @@ const govde = (): NcServisEnvanter => ({
             tanimFarkli: 0,
             surumFarkli: 0,
             ndIhlal: 1,
-            ndBilinmiyor: 0,
+            ndBilinmiyor: 0
           },
           uygulamalar: [
             satir('wf-a'),
@@ -136,12 +136,12 @@ const govde = (): NcServisEnvanter => ({
               tanimDurumu: 'eksik',
               tanimEksik: ['ORNGXP40'],
               uygunluk: 'uygun',
-              uygunlukSebep: null,
-            }),
-          ],
-        },
-      ],
-    },
+              uygunlukSebep: null
+            })
+          ]
+        }
+      ]
+    }
   ],
   kuralA: {
     kovalar: [
@@ -155,7 +155,7 @@ const govde = (): NcServisEnvanter => ({
       'celiski',
       'olculemedi',
       'nd-bayat',
-      'ortam-bilinmiyor',
+      'ortam-bilinmiyor'
     ],
     sayac: {
       donusturulmeli: 1,
@@ -168,7 +168,7 @@ const govde = (): NcServisEnvanter => ({
       celiski: 1,
       olculemedi: 0,
       'nd-bayat': 0,
-      'ortam-bilinmiyor': 0,
+      'ortam-bilinmiyor': 0
     },
     ortamDisi: { test: 2 },
     nginxOlculemedi: false,
@@ -191,9 +191,9 @@ const govde = (): NcServisEnvanter => ({
           eksikCluster: 0,
           bayat: false,
           okumaZamani: null,
-          clusterlar: [{ cluster: 'ornek-prod-1', etkin: 'internet' }],
+          clusterlar: [{ cluster: 'ornek-prod-1', etkin: 'internet' }]
         },
-        intranetFiloda: true,
+        intranetFiloda: true
       },
       {
         namespace: 'y-prod',
@@ -210,12 +210,12 @@ const govde = (): NcServisEnvanter => ({
           eksikCluster: 1,
           bayat: false,
           okumaZamani: null,
-          clusterlar: [],
+          clusterlar: []
         },
-        intranetFiloda: false,
-      },
-    ],
-  },
+        intranetFiloda: false
+      }
+    ]
+  }
 });
 
 describe('SPA Uygulamaları › Envanter › Servisler', () => {
@@ -226,12 +226,14 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((u: string) => {
-        if (String(u).includes('/spa-discovery/envanter/servis'))
+        if (String(u).includes('/spa-discovery/envanter/servis')) {
           return yanit(servis.govde, servis.durum);
-        if (String(u).includes('/spa-discovery/envanter/paket'))
+        }
+        if (String(u).includes('/spa-discovery/envanter/paket')) {
           return yanit({ ok: true, groups: [], filo: govde().filo, tazeSaat: 3 });
+        }
         return yanit({ ok: true, groups: [], services: [], generatedAt: 'x' });
-      }),
+      })
     );
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -248,17 +250,17 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     expect(screen.getByTestId('servis-hukum-nonglomo-WEBFORMS')).toHaveTextContent('FARKLI');
     expect(screen.getByText(/1 networkDomain ihlali/)).toBeTruthy();
     expect(screen.getByTestId('filo-uyarilari')).toHaveTextContent(
-      'ORNGXP40 birden çok filoda: Glomo, Intranet',
+      'ORNGXP40 birden çok filoda: Glomo, Intranet'
     );
     expect(screen.getByTestId('filo-uyarilari')).toHaveTextContent(
-      'ORNGXP99 (Intranet: PROD değil)',
+      'ORNGXP99 (Intranet: PROD değil)'
     );
     expect(screen.getByText('2 satır')).toBeTruthy();
     expect(screen.getByTestId('kural-a-kova-donusturulmeli')).toHaveTextContent(
-      'Dönüştürülmeli (1)',
+      'Dönüştürülmeli (1)'
     );
     expect(screen.getByTestId('kural-a-kova-donusturulmeli').getAttribute('aria-selected')).toBe(
-      'true',
+      'true'
     );
     expect(screen.getByTestId('kural-a-satir-x-prod/dogrudan-app')).toBeTruthy();
     expect(screen.queryByTestId('kural-a-satir-y-prod/celiskili-app')).toBeNull();
@@ -312,7 +314,7 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
       'WEBFORMS',
       'wf-ns-prod',
       'wf-a',
-      'ölçülemedi',
+      'ölçülemedi'
     ]);
     fireEvent.click(screen.getByRole('button', { name: /CSV \(tüm kovalar\)/ }));
     const [ad2, , satirlar2] = csv.mock.calls[1];
@@ -342,7 +344,7 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     const temiz = satir('wf-temiz', {
       tanimDurumu: 'esit',
       uygunluk: 'uygun',
-      uygunlukSebep: null,
+      uygunlukSebep: null
     });
     sv.uygulamalar = [...sv.uygulamalar, temiz];
     servis.govde = g;
@@ -365,10 +367,12 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
       sonKosu: null,
       kesildi: true,
       okunamadi: null,
-      olcumYok: true,
+      olcumYok: true
     };
     g.spa = { okunamadi: 'tablo yok', hesaplandi: null };
-    if (g.kuralA) g.kuralA.nd = { toplam: 3, olculen: 0, olculemeyenAtlanan: 3, olcumYok: true };
+    if (g.kuralA) {
+      g.kuralA.nd = { toplam: 3, olculen: 0, olculemeyenAtlanan: 3, olcumYok: true };
+    }
     const f = g.filolar[0];
     f.sunucular[1].kirikInclude = ['/usr/nginx/includes/ornek.conf'];
     f.servisler[0].uygulamalar[0] = satir('wf-a', { surumKismi: true });
@@ -376,14 +380,14 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     servis.govde = g;
     await ac();
     expect(screen.getByText(/networkDomain hiç ölçülmedi/)).toHaveTextContent(
-      'tarama hiç koşmamış',
+      'tarama hiç koşmamış'
     );
     expect(screen.getByText(/networkDomain satır tavanı aşıldı/)).toBeTruthy();
     expect(screen.getByText(/SPA keşfi okunamadı \(tablo yok\)/)).toBeTruthy();
     expect(screen.getByText(/3 uygulamanın networkDomain’i ölçülemedi/)).toBeTruthy();
     expect(screen.getByText('kısmi: bazı sunucuların paketi okunamadı')).toBeTruthy();
     expect(screen.getByTestId('servis-kirik-nonglomo')).toHaveTextContent(
-      'ORNGXP41: include edilen dosya dökümde yok (/usr/nginx/includes/ornek.conf)',
+      'ORNGXP41: include edilen dosya dökümde yok (/usr/nginx/includes/ornek.conf)'
     );
     expect(screen.getByText('Kendi vhost’u (host kipi)', { selector: 'span' })).toBeTruthy();
 
@@ -403,12 +407,12 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
       satir('wf-ters', {
         uygunluk: 'ihlal',
         uygunlukSebep: 'kuralB-intranet',
-        uyumsuzluk: { nd: 'intranet', route: 'internet', beyanEksik: false },
+        uyumsuzluk: { nd: 'intranet', route: 'internet', beyanEksik: false }
       }),
       satir('wf-beyan', {
-        uyumsuzluk: { nd: 'internet', route: 'intranet', beyanEksik: true },
+        uyumsuzluk: { nd: 'internet', route: 'intranet', beyanEksik: true }
       }),
-      satir('wf-uyumlu', { uyumsuzluk: null }),
+      satir('wf-uyumlu', { uyumsuzluk: null })
     ];
     servis.govde = g;
     await ac();
@@ -416,10 +420,10 @@ describe('SPA Uygulamaları › Envanter › Servisler', () => {
     expect(ri).toHaveTextContent("internet nginx'inde tanımlı ama networkDomain intranet");
     expect(ri).not.toHaveTextContent('uzun route sınıfı');
     expect(screen.getByTestId('servis-uyumsuz-wf-ns-prod/wf-ters')).toHaveTextContent(
-      'uyumsuz: ND intranet / route internet · hüküm networkDomain’e göre',
+      'uyumsuz: ND intranet / route internet · hüküm networkDomain’e göre'
     );
     expect(screen.getByTestId('servis-uyumsuz-wf-ns-prod/wf-beyan')).toHaveTextContent(
-      'uyumsuz: ND internet (anahtar yok) / route intranet · hüküm networkDomain’e göre',
+      'uyumsuz: ND internet (anahtar yok) / route intranet · hüküm networkDomain’e göre'
     );
     expect(screen.queryByTestId('servis-uyumsuz-wf-ns-prod/wf-uyumlu')).toBeNull();
   });

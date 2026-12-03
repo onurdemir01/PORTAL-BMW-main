@@ -21,7 +21,7 @@ function loadExtractor() {
   let body = SRC.slice(a, b);
   body = body.replace(
     "const { parseFilexResult } = require('./filex-parse.cjs');",
-    '/* parseFilexResult enjekte edildi */',
+    '/* parseFilexResult enjekte edildi */'
   );
 
   return new Function('parseFilexResult', `${body}; return extractFilexResult;`)(parseFilexResult);
@@ -36,9 +36,9 @@ const SAMPLE = {
       status: 'ok',
       ear_dirs: ['/app.ear'],
       meta_raw: '644|was|was|100|1700000000|/app.ear/a.jar',
-      sha_raw: '',
-    },
-  ],
+      sha_raw: ''
+    }
+  ]
 };
 
 // ── Sekil toleransi ───────────────────────────────────────────────────────────
@@ -90,7 +90,7 @@ test('extractFilexResult: status=error host dosya listesi UREMEZ', () => {
           status: 'ok',
           ear_dirs: ['/app.ear'],
           meta_raw: '644|was|was|100|1700000000|/app.ear/x.jar',
-          sha_raw: '',
+          sha_raw: ''
         },
         {
           host: 'B',
@@ -98,10 +98,10 @@ test('extractFilexResult: status=error host dosya listesi UREMEZ', () => {
           error: 'unreachable',
           ear_dirs: [],
           meta_raw: 'bozuk',
-          sha_raw: '',
-        },
-      ],
-    },
+          sha_raw: ''
+        }
+      ]
+    }
   });
   assert.equal(out.hosts[0].files.length, 1);
   assert.deepEqual(out.hosts[1].files, [], 'hatali host dosya uretmez');
@@ -118,7 +118,7 @@ test('extractFilexResult: job-status ucunda cagrilmali (artifacts eline alinip a
   assert.match(
     SRC,
     /extractFilexResult\(statusInfo\.artifacts\)/,
-    'artifacts yine eline alinip atiliyor — ekranda sonuc olmaz',
+    'artifacts yine eline alinip atiliyor — ekranda sonuc olmaz'
   );
 });
 

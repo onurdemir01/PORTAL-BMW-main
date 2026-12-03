@@ -23,7 +23,7 @@ function getConfig() {
     products: (process.env.SPLUNK_PRODUCTS || 'httpd,nginx,jboss,websphere,ctg,hazelcast,provenir')
       .split(',')
       .map((s) => s.trim())
-      .filter(Boolean),
+      .filter(Boolean)
   };
 }
 
@@ -64,10 +64,14 @@ function parseExportLines(raw) {
   const results = [];
   for (const line of String(raw || '').split('\n')) {
     const t = line.trim();
-    if (!t) continue;
+    if (!t) {
+      continue;
+    }
     try {
       const obj = JSON.parse(t);
-      if (obj?.result) results.push(obj.result);
+      if (obj?.result) {
+        results.push(obj.result);
+      }
     } catch {
       /* JSON olmayan satir atlanir */
     }
@@ -77,8 +81,9 @@ function parseExportLines(raw) {
 
 async function search({ product, windowMinutes = 15, limit = 50 }) {
   const { baseUrl, token, authScheme, index, productField, products } = getConfig();
-  if (!baseUrl || !token)
+  if (!baseUrl || !token) {
     throw new Error('Splunk yapılandırılmamış (SPLUNK_BASE_URL/SPLUNK_TOKEN).');
+  }
   if (!product || !products.includes(product)) {
     throw new Error(`Geçersiz ürün: ${product}. İzin verilenler: ${products.join(', ')}`);
   }
@@ -97,11 +102,11 @@ async function search({ product, windowMinutes = 15, limit = 50 }) {
       method: 'POST',
       headers: {
         Authorization: `${authScheme} ${token}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
+        'Content-Type': 'application/x-www-form-urlencoded'
       },
       body: body.toString(),
       dispatcher,
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(20_000)
     });
   } catch (err) {
     console.error('[Splunk] Baglanti hatasi:', {
@@ -109,7 +114,7 @@ async function search({ product, windowMinutes = 15, limit = 50 }) {
       message: err.message,
       code: err.code || null,
       causeMessage: err.cause?.message || null,
-      causeCode: err.cause?.code || null,
+      causeCode: err.cause?.code || null
     });
     throw err;
   }
@@ -119,7 +124,7 @@ async function search({ product, windowMinutes = 15, limit = 50 }) {
   // `split('\n')` ile aciyor — bayt kapisi onun da ust siniridir.
   const text = await readBodyLimited(res.body, {
     maxBytes: SPLUNK_RESPONSE_MAX_BYTES,
-    label: 'Splunk',
+    label: 'Splunk'
   });
   if (!res.ok) {
     throw new Error(`Splunk HTTP ${res.status}: ${text.slice(0, 300)}`);
@@ -128,7 +133,7 @@ async function search({ product, windowMinutes = 15, limit = 50 }) {
   return {
     eventCount: results.length,
     sample: results.slice(0, 10).map((r) => JSON.stringify(r)),
-    query: spl,
+    query: spl
   };
 }
 

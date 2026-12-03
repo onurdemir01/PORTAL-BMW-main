@@ -36,23 +36,24 @@ async function withMocks(overrides, fn) {
     smartClient: require.resolve('../../smart/client.cjs'),
     smartStore: require.resolve('../../smart/store.cjs'),
     audit: require.resolve('../../audit/index.cjs'),
-    smartGate: require.resolve('../smart-gate.cjs'),
+    smartGate: require.resolve('../smart-gate.cjs')
   };
   const saved = {};
-  for (const [k, p] of Object.entries(paths)) saved[k] = require.cache[p];
+  for (const [k, p] of Object.entries(paths)) {
+    saved[k] = require.cache[p];
+  }
 
   const calls = [];
   const defaults = {
     prodDetect: { isProductionRequest: () => true },
     ocoClient: {
       getChangeOrder: async () => ({ payload: {}, result: { Subject: 'Test degisikligi' } }),
-      httpStatus: (e) =>
-        [403, 404, 500, 502, 503, 504].includes(e.status) ? 400 : e.status || 400,
+      httpStatus: (e) => ([403, 404, 500, 502, 503, 504].includes(e.status) ? 400 : e.status || 400)
     },
     ocoWindow: {
       extractPlannedInterruption: () => ({
         startDate: '01.09.2026 14:00:00',
-        endDate: '01.09.2026 16:00:00',
+        endDate: '01.09.2026 16:00:00'
       }),
       evaluateWindow: () => ({
         ok: true,
@@ -64,8 +65,8 @@ async function withMocks(overrides, fn) {
         windowEndText: '01.09.2026 16:00:00',
         windowStart: new Date('2026-09-01T14:00:00'),
         windowEnd: new Date('2026-09-01T16:00:00'),
-        message: 'pencere acik',
-      }),
+        message: 'pencere acik'
+      })
     },
     ocoStore: {
       create: async (a) => {
@@ -75,24 +76,24 @@ async function withMocks(overrides, fn) {
       createAwxScheduled: async (a) => {
         calls.push(['oco.createAwxScheduled', a]);
         return { id: 88 };
-      },
+      }
     },
     smartClient: {
       createTicket: async (a) => {
         calls.push(['smart.createTicket', a]);
         return { ticketId: 'WF-1', raw: {} };
-      },
+      }
     },
     smartStore: {
       createTicket: async (a) => {
         calls.push(['smart.storeTicket', a]);
         return { id: 42 };
-      },
+      }
     },
     audit: {
       auditPortal: (req, action, o) => {
         calls.push(['audit', action, o]);
-      },
+      }
     },
     // Argumanlari KAYDEDEN mock. Onceki hali `() => false` idi ve argumanlara hic
     // bakmiyordu — yani "kapi gateVars mi extraVars mi okuyor" sorusu parity testinde
@@ -101,8 +102,8 @@ async function withMocks(overrides, fn) {
       isSmartRequired: (a, b) => {
         calls.push(['gate.isSmartRequired', a, b]);
         return false;
-      },
-    },
+      }
+    }
   };
 
   for (const [k, p] of Object.entries(paths)) {
@@ -118,8 +119,11 @@ async function withMocks(overrides, fn) {
     return await fn(gates, calls);
   } finally {
     for (const [k, p] of Object.entries(paths)) {
-      if (saved[k]) require.cache[p] = saved[k];
-      else delete require.cache[p];
+      if (saved[k]) {
+        require.cache[p] = saved[k];
+      } else {
+        delete require.cache[p];
+      }
     }
     delete require.cache[GATES_PATH];
   }
@@ -141,11 +145,11 @@ function baseCtx(extra = {}) {
     createOcoAwxSchedule: async () => ({
       scheduleId: 9,
       scheduleName: 'SCHED',
-      rrule: 'RRULE:...',
+      rrule: 'RRULE:...'
     }),
     friendlyAwxError: (e) => ({ status: 502, message: e.message }),
     buildSmartMetadata: () => [{ key: 'app', value: 'x' }],
-    ...extra,
+    ...extra
   };
 }
 
@@ -155,7 +159,7 @@ test('OCO: kapi kapali (ocoCheck.enabled=false) → hic calismaz', async () => {
   await withMocks({}, (gates) => {
     assert.equal(
       gates.isOcoGateApplicable({ ocoCheck: { enabled: false } }, { env: 'prod' }),
-      false,
+      false
     );
   });
 });
@@ -164,7 +168,7 @@ test('OCO: production DEGILSE kapi hic calismaz', async () => {
   await withMocks({ prodDetect: { isProductionRequest: () => false } }, (gates) => {
     assert.equal(
       gates.isOcoGateApplicable({ ocoCheck: { enabled: true } }, { env: 'test' }),
-      false,
+      false
     );
   });
 });
@@ -189,15 +193,15 @@ test('OCO: servis hatasi → 400 (nginx 404 HTML gostermesin) + ocoRequired + me
           throw Object.assign(new Error('OCO kaydi bulunamadi'), { status: 404 });
         },
         httpStatus: (e) =>
-          [403, 404, 500, 502, 503, 504].includes(e.status) ? 400 : e.status || 400,
-      },
+          [403, 404, 500, 502, 503, 504].includes(e.status) ? 400 : e.status || 400
+      }
     },
     async (gates) => {
       const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123' }));
       assert.equal(d.status, 400);
       assert.equal(d.body.ocoRequired, true);
       assert.match(d.body.message, /bulunamadi/);
-    },
+    }
   );
 });
 
@@ -210,10 +214,10 @@ test('OCO: PlannedInterruption yoksa → 400, ocoRequired YOK', async () => {
       assert.equal(
         d.body.ocoRequired,
         undefined,
-        'bu dalda ocoRequired GONDERILMEZ (eski davranis)',
+        'bu dalda ocoRequired GONDERILMEZ (eski davranis)'
       );
       assert.match(d.body.message, /PlannedStartDate|PlannedInterruption/);
-    },
+    }
   );
 });
 
@@ -222,14 +226,14 @@ test('OCO: pencere gecersizse (evaluateWindow.ok=false) → 400', async () => {
     {
       ocoWindow: {
         extractPlannedInterruption: () => ({ startDate: 'x', endDate: 'y' }),
-        evaluateWindow: () => ({ ok: false, message: 'Bitis baslangictan once' }),
-      },
+        evaluateWindow: () => ({ ok: false, message: 'Bitis baslangictan once' })
+      }
     },
     async (gates) => {
       const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123' }));
       assert.equal(d.status, 400);
       assert.equal(d.body.message, 'Bitis baslangictan once');
-    },
+    }
   );
 });
 
@@ -242,9 +246,9 @@ test('OCO: pencere DOLMUS → 400 { ocoExpired } + selfservice_oco_expired denet
           ok: true,
           phase: 'expired',
           windowEndText: '01.09.2026 16:00:00',
-          message: 'Pencere doldu',
-        }),
-      },
+          message: 'Pencere doldu'
+        })
+      }
     },
     async (gates, calls) => {
       const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123' }));
@@ -252,7 +256,7 @@ test('OCO: pencere DOLMUS → 400 { ocoExpired } + selfservice_oco_expired denet
       assert.equal(d.body.ocoExpired, true);
       assert.equal(d.body.oco.ocoNumber, '123');
       assert.ok(calls.some((c) => c[0] === 'audit' && c[1] === 'selfservice_oco_expired'));
-    },
+    }
   );
 });
 
@@ -261,15 +265,15 @@ test('OCO: pencere HENUZ baslamadi + karar yok → 400 { ocoDecisionRequired }',
     {
       ocoWindow: {
         extractPlannedInterruption: () => ({ startDate: 'x', endDate: 'y' }),
-        evaluateWindow: () => ({ ok: true, phase: 'before', message: "Pencere 14:00'te aciliyor" }),
-      },
+        evaluateWindow: () => ({ ok: true, phase: 'before', message: "Pencere 14:00'te aciliyor" })
+      }
     },
     async (gates) => {
       const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123' }));
       assert.equal(d.status, 400);
       assert.equal(d.body.ocoDecisionRequired, true);
       assert.equal(d.body.oco.phase, 'before');
-    },
+    }
   );
 });
 
@@ -278,8 +282,8 @@ test("OCO: ocoAction='later' → HTTP 200 { ocoDeferred }, hicbir kayit acilmaz"
     {
       ocoWindow: {
         extractPlannedInterruption: () => ({ startDate: 'x', endDate: 'y' }),
-        evaluateWindow: () => ({ ok: true, phase: 'before', message: '...' }),
-      },
+        evaluateWindow: () => ({ ok: true, phase: 'before', message: '...' })
+      }
     },
     async (gates, calls) => {
       const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123', ocoAction: 'later' }));
@@ -288,10 +292,10 @@ test("OCO: ocoAction='later' → HTTP 200 { ocoDeferred }, hicbir kayit acilmaz"
       assert.equal(
         calls.filter((c) => c[0].startsWith('oco.')).length,
         0,
-        'later hicbir kayit ACMAMALI',
+        'later hicbir kayit ACMAMALI'
       );
       assert.equal(calls.filter((c) => c[0].startsWith('smart.')).length, 0);
-    },
+    }
   );
 });
 
@@ -307,9 +311,9 @@ test("OCO: ocoAction='schedule' + Smart GEREKMIYOR → AWX-native schedule", asy
           windowStart: new Date('2026-09-01T14:00:00'),
           windowEnd: new Date('2026-09-01T16:00:00'),
           windowStartText: '01.09.2026 14:00:00',
-          message: '...',
-        }),
-      },
+          message: '...'
+        })
+      }
     },
     async (gates, calls) => {
       const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123', ocoAction: 'schedule' }));
@@ -319,7 +323,7 @@ test("OCO: ocoAction='schedule' + Smart GEREKMIYOR → AWX-native schedule", asy
       assert.ok(calls.some((c) => c[0] === 'oco.createAwxScheduled'));
       assert.ok(!calls.some((c) => c[0] === 'oco.create'), 'portal poller kaydi ACILMAMALI');
       assert.ok(calls.some((c) => c[0] === 'audit' && c[1] === 'selfservice_oco_awx_scheduled'));
-    },
+    }
   );
 });
 
@@ -336,9 +340,9 @@ test("OCO: ocoAction='schedule' + Smart GEREKIYOR → AWX'e DEVREDILMEZ (onay ka
           windowStart: new Date('2026-09-01T14:00:00'),
           windowEnd: new Date('2026-09-01T16:00:00'),
           windowStartText: '01.09.2026 14:00:00',
-          message: '...',
-        }),
-      },
+          message: '...'
+        })
+      }
     },
     async (gates, calls) => {
       const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123', ocoAction: 'schedule' }));
@@ -346,13 +350,13 @@ test("OCO: ocoAction='schedule' + Smart GEREKIYOR → AWX'e DEVREDILMEZ (onay ka
       assert.equal(d.body.viaSmart, true);
       assert.ok(
         calls.some((c) => c[0] === 'oco.create'),
-        'portal poller kaydi ACILMALI',
+        'portal poller kaydi ACILMALI'
       );
       assert.ok(
         !calls.some((c) => c[0] === 'oco.createAwxScheduled'),
-        'AWX-native schedule ACILMAMALI — onay atlanirdi',
+        'AWX-native schedule ACILMAMALI — onay atlanirdi'
       );
-    },
+    }
   );
 });
 
@@ -368,9 +372,9 @@ test('OCO: AWX schedule kurulamazsa → hata, kayit acilmaz', async () => {
           windowStart: new Date(),
           windowEnd: new Date(),
           windowStartText: 'x',
-          message: '...',
-        }),
-      },
+          message: '...'
+        })
+      }
     },
     async (gates, calls) => {
       const ctx = baseCtx({ ocoNumber: '123', ocoAction: 'schedule' });
@@ -383,9 +387,9 @@ test('OCO: AWX schedule kurulamazsa → hata, kayit acilmaz', async () => {
       assert.match(d.body.message, /AWX zamanlaması oluşturulamadı/);
       assert.ok(
         !calls.some((c) => c[0].startsWith('oco.')),
-        'schedule kurulamadiysa DB kaydi ACILMAMALI',
+        'schedule kurulamadiysa DB kaydi ACILMAMALI'
       );
-    },
+    }
   );
 });
 
@@ -436,8 +440,8 @@ test('Smart: createTicket hatasi → hatanin statusu, is TETIKLENMEZ', async () 
       smartClient: {
         createTicket: async () => {
           throw Object.assign(new Error('Smart talebi reddedildi'), { status: 502 });
-        },
-      },
+        }
+      }
     },
     async (gates, calls) => {
       const ctx = baseCtx({ ocoNumber: '123' });
@@ -448,9 +452,9 @@ test('Smart: createTicket hatasi → hatanin statusu, is TETIKLENMEZ', async () 
       assert.match(d.body.message, /Smart talebi açılamadı/);
       assert.ok(
         !calls.some((c) => c[0] === 'smart.storeTicket'),
-        'Smart reddettiyse DB kaydi ACILMAMALI',
+        'Smart reddettiyse DB kaydi ACILMAMALI'
       );
-    },
+    }
   );
 });
 
@@ -466,9 +470,9 @@ test("Smart: OCO kapisi SMART'TAN ONCE calisir", async () => {
           ok: true,
           phase: 'expired',
           windowEndText: 'x',
-          message: 'doldu',
-        }),
-      },
+          message: 'doldu'
+        })
+      }
     },
     async (gates, calls) => {
       const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123' }));
@@ -476,9 +480,9 @@ test("Smart: OCO kapisi SMART'TAN ONCE calisir", async () => {
       assert.equal(
         calls.filter((c) => c[0].startsWith('smart.')).length,
         0,
-        'OCO dustuyse Smart bileti ACILMAMALI',
+        'OCO dustuyse Smart bileti ACILMAMALI'
       );
-    },
+    }
   );
 });
 
@@ -497,13 +501,13 @@ test('openSmartTicket: pendingLaunchExtras verilmezse gateVars pakete GIRMEZ', a
       detail: {},
       resolvedLaunchOptions: {},
       specFields: [],
-      buildSmartMetadata: () => [],
+      buildSmartMetadata: () => []
     });
     const stored = calls.find((c) => c[0] === 'smart.storeTicket')[1];
     assert.equal(
       'gateVars' in stored.pendingLaunch,
       false,
-      'launch-ss / ss-test paketinde gateVars YOKTUR — o kayitlar performSsLaunch ile dogrudan oynatilir',
+      'launch-ss / ss-test paketinde gateVars YOKTUR — o kayitlar performSsLaunch ile dogrudan oynatilir'
     );
   });
 });
@@ -522,7 +526,7 @@ test('openSmartTicket: pendingLaunchExtras ile gateVars + ocoRecordId pakete gir
       resolvedLaunchOptions: {},
       specFields: [],
       buildSmartMetadata: () => [],
-      pendingLaunchExtras: { gateVars: { env: 'prod' }, ocoRecordId: 7 },
+      pendingLaunchExtras: { gateVars: { env: 'prod' }, ocoRecordId: 7 }
     });
     const stored = calls.find((c) => c[0] === 'smart.storeTicket')[1];
     // Bu paket ileride launchOrRequestApproval ile oynatilir; kapi YENIDEN calisir.
@@ -545,12 +549,12 @@ test('openSmartTicket: auditAction verilmezse denetim kaydi YAZILMAZ', async () 
       detail: {},
       resolvedLaunchOptions: {},
       specFields: [],
-      buildSmartMetadata: () => [],
+      buildSmartMetadata: () => []
     });
     assert.equal(
       calls.filter((c) => c[0] === 'audit').length,
       0,
-      'ss/test/run ve poller yolu bu denetimi yazMAZ — eski davranis',
+      'ss/test/run ve poller yolu bu denetimi yazMAZ — eski davranis'
     );
   });
 });
@@ -568,7 +572,7 @@ test('kapi gerçekten `gateVars` ile cagriliyor (mock argumani kaydeder)', async
     assert.deepStrictEqual(
       gateCall[2],
       { env: 'prod' },
-      'kapi ham extraVars ile cagrilmis — `op_selection` ile onay atlatilabilirdi',
+      'kapi ham extraVars ile cagrilmis — `op_selection` ile onay atlatilabilirdi'
     );
   });
 });
@@ -584,8 +588,8 @@ test('yanit govdeleri BIREBIR (eklenen alan da hatadir)', async () => {
       body: {
         ok: false,
         ocoRequired: true,
-        message: 'Bu PRODUCTION talebi için OCO numarası gerekli.',
-      },
+        message: 'Bu PRODUCTION talebi için OCO numarası gerekli.'
+      }
     });
   });
 });
@@ -595,7 +599,7 @@ test('Smart bileti yaniti BIREBIR', async () => {
     const d = await gates.runChangeGates(baseCtx({ ocoNumber: '123' }));
     assert.deepStrictEqual(d, {
       outcome: 'respond',
-      body: { ok: true, pendingApproval: true, ticketId: 42, externalTicketId: 'WF-1' },
+      body: { ok: true, pendingApproval: true, ticketId: 42, externalTicketId: 'WF-1' }
     });
   });
 });
@@ -610,7 +614,7 @@ test('enjekte fonksiyon EKSIKSE acik hata (catch blogunun kendisi patlamasin)', 
         assert.equal(err.code, 'change_gates_missing_hook');
         assert.match(err.message, /friendlyAwxError/);
         return true;
-      },
+      }
     );
   });
 });
@@ -646,7 +650,7 @@ test('launch-ss GERCEKTEN kapidan geciyor ve `proceed` disi her sonucu tuketiyor
   assert.match(
     RUNNER_SRC,
     /gateDecision\?\.outcome !== "proceed"[\s\S]{0,400}res\.status\(500\)/,
-    'taninmayan sonuc akisa birakiliyor — is sessizce calisir (fail-open)',
+    'taninmayan sonuc akisa birakiliyor — is sessizce calisir (fail-open)'
   );
 });
 

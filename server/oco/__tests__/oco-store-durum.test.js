@@ -31,36 +31,60 @@ function bol(s) {
   let tirnak = false;
   let cur = '';
   for (const ch of s) {
-    if (ch === "'") tirnak = !tirnak;
-    if (!tirnak && ch === '(') derin++;
-    if (!tirnak && ch === ')') derin--;
+    if (ch === "'") {
+      tirnak = !tirnak;
+    }
+    if (!tirnak && ch === '(') {
+      derin++;
+    }
+    if (!tirnak && ch === ')') {
+      derin--;
+    }
     if (!tirnak && derin === 0 && ch === ',') {
       out.push(cur.trim());
       cur = '';
-    } else cur += ch;
+    } else {
+      cur += ch;
+    }
   }
-  if (cur.trim()) out.push(cur.trim());
+  if (cur.trim()) {
+    out.push(cur.trim());
+  }
   return out;
 }
 function deger(expr, params, satir) {
   const e = expr.trim();
   let m;
-  if ((m = /^\$(\d+)$/.exec(e))) return params[Number(m[1]) - 1];
-  if ((m = /^N?'(.*)'$/s.exec(e))) return m[1];
-  if (e === 'NULL') return null;
-  if (e === 'GETUTCDATE()') return new Date();
+  if ((m = /^\$(\d+)$/.exec(e))) {
+    return params[Number(m[1]) - 1];
+  }
+  if ((m = /^N?'(.*)'$/s.exec(e))) {
+    return m[1];
+  }
+  if (e === 'NULL') {
+    return null;
+  }
+  if (e === 'GETUTCDATE()') {
+    return new Date();
+  }
   if ((m = /^COALESCE\((.+)\)$/s.exec(e))) {
     const [a, b] = bol(m[1]);
     return deger(a, params, satir) ?? deger(b, params, satir);
   }
-  if (/^\w+$/.test(e) && satir) return satir[e];
+  if (/^\w+$/.test(e) && satir) {
+    return satir[e];
+  }
   throw new Error(`sahte DB: anlasilmayan ifade ${e}`);
 }
 function durumSarti(sql, params) {
   const m1 = /status = '(\w+)'/.exec(sql.split('WHERE')[1] || '');
-  if (m1) return [m1[1]];
+  if (m1) {
+    return [m1[1]];
+  }
   const m2 = /status IN \(([^)]+)\)/.exec(sql.split('WHERE')[1] || '');
-  if (m2) return bol(m2[1]).map((x) => deger(x, params));
+  if (m2) {
+    return bol(m2[1]).map((x) => deger(x, params));
+  }
   return null;
 }
 function like(v, kalip) {
@@ -86,55 +110,74 @@ const sahteDb = {
       const izin = durumSarti(s, params);
       const sahip = / AND username = \$(\d+)/.exec(s);
       const satir = tablo.find((r) => r.id === params[0]);
-      if (!satir || (izin && !izin.includes(satir.status))) return { rows: [] };
-      if (sahip && satir.username !== params[Number(sahip[1]) - 1]) return { rows: [] };
+      if (!satir || (izin && !izin.includes(satir.status))) {
+        return { rows: [] };
+      }
+      if (sahip && satir.username !== params[Number(sahip[1]) - 1]) {
+        return { rows: [] };
+      }
       const yeni = {};
       for (const atama of bol(set)) {
         const [kol, ...ifade] = atama.split('=');
         yeni[kol.trim()] = deger(ifade.join('='), params, satir);
       }
       Object.assign(satir, yeni);
-      if (/OUTPUT INSERTED\.\*/.test(s)) return { rows: [{ ...satir }] };
-      if (/OUTPUT INSERTED\.id/.test(s)) return { rows: [{ id: satir.id }] };
+      if (/OUTPUT INSERTED\.\*/.test(s)) {
+        return { rows: [{ ...satir }] };
+      }
+      if (/OUTPUT INSERTED\.id/.test(s)) {
+        return { rows: [{ id: satir.id }] };
+      }
       return { rows: [] };
     }
-    if (/^SELECT \* FROM oco_scheduled_launches WHERE id = \$1$/.test(s))
+    if (/^SELECT \* FROM oco_scheduled_launches WHERE id = \$1$/.test(s)) {
       return { rows: tablo.filter((r) => r.id === params[0]).map((r) => ({ ...r })) };
-    if (s === "SELECT * FROM oco_scheduled_launches WHERE status = 'SCHEDULED'")
+    }
+    if (s === "SELECT * FROM oco_scheduled_launches WHERE status = 'SCHEDULED'") {
       return { rows: tablo.filter((r) => r.status === 'SCHEDULED') };
+    }
     let m;
     if (
       (m = /^SELECT TOP \((\d+)\) \* FROM oco_scheduled_launches( WHERE username = \$1)?/.exec(s))
     ) {
       let rows = [...tablo].sort((a, b) => b.id - a.id);
-      if (m[2]) rows = rows.filter((r) => r.username === params[0]);
+      if (m[2]) {
+        rows = rows.filter((r) => r.username === params[0]);
+      }
       return { rows: rows.slice(0, Number(m[1])) };
     }
     const suz = (rows) => {
       const w = /oco_scheduled_launches (WHERE .+?)(?: ORDER BY|$)/.exec(s);
-      if (!w) return rows;
+      if (!w) {
+        return rows;
+      }
       return rows.filter((r) =>
         w[1]
           .slice(6)
           .split(' AND ')
           .every((k) => {
             const n = Number(/\$(\d+)/.exec(k)[1]) - 1;
-            if (k.startsWith('status =')) return r.status === params[n];
-            if (k.startsWith('username LIKE')) return like(r.username, params[n]);
+            if (k.startsWith('status =')) {
+              return r.status === params[n];
+            }
+            if (k.startsWith('username LIKE')) {
+              return like(r.username, params[n]);
+            }
             return [r.oco_number, r.oco_subject, r.pending_launch_json].some((v) =>
-              like(v, params[n]),
+              like(v, params[n])
             );
-          }),
+          })
       );
     };
     if ((m = /OFFSET (\d+) ROWS FETCH NEXT (\d+) ROWS ONLY$/.exec(s))) {
       const rows = suz([...tablo].sort((a, b) => b.id - a.id));
       return { rows: rows.slice(Number(m[1]), Number(m[1]) + Number(m[2])) };
     }
-    if (s.startsWith('SELECT COUNT(*) AS n FROM oco_scheduled_launches'))
+    if (s.startsWith('SELECT COUNT(*) AS n FROM oco_scheduled_launches')) {
       return { rows: [{ n: suz(tablo).length }] };
+    }
     throw new Error(`sahte DB: beklenmeyen sorgu ${s}`);
-  },
+  }
 };
 const dbYolu = require.resolve(path.join(__dirname, '..', '..', 'db', 'index.cjs'));
 require.cache[dbYolu] = { id: dbYolu, filename: dbYolu, loaded: true, exports: sahteDb };
@@ -151,7 +194,7 @@ const kayit = (ek = {}) => ({
   windowEnd: new Date('2026-12-02T02:00:00Z'),
   pendingLaunch: { templateName: 'scalex_stop', extraVars: { hedef: 'ORNAPP01' } },
   ownerGroups: ['GT-Middleware'],
-  ...ek,
+  ...ek
 });
 const durumu = (id) => tablo.find((r) => r.id === id).status;
 
@@ -194,7 +237,7 @@ test('OS2 listScheduled yalniz SCHEDULED kayitlari doner', async () => {
   await store.cancel(c.id, 'ornekkisi');
   assert.deepEqual(
     (await store.listScheduled()).map((r) => r.id),
-    [a.id],
+    [a.id]
   );
 });
 
@@ -235,7 +278,7 @@ test('OS5 onay yolu: PENDING_APPROVAL gecisleri', async () => {
   await store.claimForLaunch(a.id);
   assert.equal(
     await store.markPendingApproval(a.id, { smartTicketId: 12, externalTicketId: 'T-9' }),
-    true,
+    true
   );
   let r = await store.get(a.id);
   assert.equal(r.status, 'PENDING_APPROVAL');
@@ -244,9 +287,9 @@ test('OS5 onay yolu: PENDING_APPROVAL gecisleri', async () => {
   assert.equal(
     await store.markAwxScheduledAfterApproval(a.id, {
       awxScheduleId: 88,
-      runAt: '2026-12-01T23:00:00Z',
+      runAt: '2026-12-01T23:00:00Z'
     }),
-    true,
+    true
   );
   r = await store.get(a.id);
   assert.equal(r.status, 'AWX_SCHEDULED');
@@ -287,7 +330,7 @@ test('OS6 smart-first: talep aninda bilet yalniz SCHEDULED kaydi ceker', async (
   assert.equal(durumu(a.id), 'SCHEDULED');
   assert.equal(
     await store.markPendingApprovalAtRequest(a.id, { smartTicketId: 1, externalTicketId: 'S1' }),
-    true,
+    true
   );
   assert.equal(durumu(a.id), 'PENDING_APPROVAL');
   assert.match(tablo[0].error_message, /talep aninda acildi \(#S1\)/);
@@ -308,7 +351,7 @@ test('OS7 adoptTicket: bilet durumu tablosu ve SCHEDULED disina dokunmama', asyn
     CANCELLED: 'CANCELLED',
     TIMEOUT: 'FAILED',
     FAILED: 'FAILED',
-    ERROR: 'FAILED',
+    ERROR: 'FAILED'
   };
   assert.deepEqual(Object.keys(store.BILET_KAYIT).sort(), Object.keys(BEKLENEN).sort());
   for (const [bilet, beklenen] of Object.entries(BEKLENEN)) {
@@ -318,7 +361,7 @@ test('OS7 adoptTicket: bilet durumu tablosu ve SCHEDULED disina dokunmama', asyn
       status: bilet.toLowerCase(),
       awxScheduleId: 5,
       awxJobId: 6,
-      externalTicketId: 'X1',
+      externalTicketId: 'X1'
     });
     assert.equal(st, beklenen, bilet);
     const r = await store.get(a.id);
@@ -358,9 +401,9 @@ test('OS8 markRetriggered: yalniz FAILED; LAUNCHED kapatir, AWX_SCHEDULED acik b
       ocoNumber: '22509999',
       runAt: '2026-12-05T22:00:00Z',
       windowEnd: new Date('2026-12-06T02:00:00Z'),
-      message: 'yeniden zamanlandi',
+      message: 'yeniden zamanlandi'
     }),
-    true,
+    true
   );
   r = await store.get(b.id);
   assert.equal(r.status, 'AWX_SCHEDULED');
@@ -432,7 +475,7 @@ test('OS11 gorunurluk: canManage, gruplarKesisiyor, listForUser', async () => {
   const { items, truncated } = await store.listForUser({ username: 'BEN', groups: ['gt-b'] });
   assert.deepEqual(
     items.map((r) => r.username),
-    ['komsu', 'ben'],
+    ['komsu', 'ben']
   );
   assert.equal(truncated, false);
   const kisa = await store.listForUser({ username: 'ben', groups: ['GT-B'], limit: 1 });
@@ -445,32 +488,34 @@ test('OS11 gorunurluk: canManage, gruplarKesisiyor, listForUser', async () => {
 });
 
 test('OS12 listAll ve listByUsername: suzgec, sayfalama, toplam', async () => {
-  for (let i = 0; i < 5; i++) await store.create(kayit({ username: i % 2 ? 'ali' : 'veli' }));
+  for (let i = 0; i < 5; i++) {
+    await store.create(kayit({ username: i % 2 ? 'ali' : 'veli' }));
+  }
   await store.create(kayit({ username: 'veli', ocoNumber: '22599999', ocoSubject: 'Ozel konu' }));
   await store.cancel(1, 'veli');
   let r = await store.listAll();
   assert.equal(r.total, 6);
   assert.deepEqual(
     r.items.map((x) => x.id),
-    [6, 5, 4, 3, 2, 1],
+    [6, 5, 4, 3, 2, 1]
   );
   r = await store.listAll({ limit: 2, offset: 1 });
   assert.deepEqual(
     r.items.map((x) => x.id),
-    [5, 4],
+    [5, 4]
   );
   assert.equal(r.total, 6);
   r = await store.listAll({ status: 'CANCELLED' });
   assert.deepEqual(
     r.items.map((x) => x.id),
-    [1],
+    [1]
   );
   r = await store.listAll({ username: 'al', status: 'SCHEDULED' });
   assert.equal(r.total, 2);
   r = await store.listAll({ q: 'ozel' });
   assert.deepEqual(
     r.items.map((x) => x.id),
-    [6],
+    [6]
   );
   r = await store.listAll({ q: 'ORNAPP01', limit: 'x', offset: 'y' });
   assert.equal(r.total, 6, 'q bekleyen paket icinde de arar');
@@ -479,7 +524,7 @@ test('OS12 listAll ve listByUsername: suzgec, sayfalama, toplam', async () => {
   const benim = await store.listByUsername('veli', 2);
   assert.deepEqual(
     benim.map((x) => x.id),
-    [6, 5],
+    [6, 5]
   );
   await store.listByUsername('veli', 'x');
   assert.match(sorgular.at(-1).sql, /TOP \(50\)/);

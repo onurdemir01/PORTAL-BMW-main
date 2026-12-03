@@ -36,11 +36,17 @@ const OcpTargetStep: React.FC<{
   useAsyncEffect(async (alive) => {
     try {
       const r = await telnetApi.getClusters();
-      if (alive()) setTree(r.tree ?? {});
+      if (alive()) {
+        setTree(r.tree ?? {});
+      }
     } catch (err) {
-      if (alive()) setError(err instanceof Error ? err.message : String(err));
+      if (alive()) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      if (alive()) setLoading(false);
+      if (alive()) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -53,20 +59,28 @@ const OcpTargetStep: React.FC<{
       setNamespace('');
       setNamespaceOptions([]);
       setNamespaces([]);
-      if (!env || !tenant) return;
+      if (!env || !tenant) {
+        return;
+      }
       try {
         const r = await telnetApi.getOcpNamespaces(env, tenant);
-        if (alive()) setNamespaceOptions(r.namespaces || []);
+        if (alive()) {
+          setNamespaceOptions(r.namespaces || []);
+        }
       } catch {
-        if (alive()) setNamespaceOptions([]);
+        if (alive()) {
+          setNamespaceOptions([]);
+        }
       }
     },
-    [env, tenant],
+    [env, tenant]
   );
 
   function addNamespace() {
     const ns = namespace.trim();
-    if (!ns || namespaces.includes(ns)) return;
+    if (!ns || namespaces.includes(ns)) {
+      return;
+    }
     setNamespaces((prev) => [...prev, ns]);
     setNamespace('');
   }
@@ -77,13 +91,16 @@ const OcpTargetStep: React.FC<{
 
   const ready = env && tenant && namespaces.length > 0;
 
-  if (loading) return <LoadingLogo compact />;
-  if (error)
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
+  if (error) {
     return (
       <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700">
         {error}
       </div>
     );
+  }
   if (envs.length === 0) {
     return (
       <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm text-amber-800">

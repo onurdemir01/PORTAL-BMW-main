@@ -23,15 +23,15 @@ import type {
   NcServisHucre,
   NcServisSatiri,
   SpaOzetOcpIstek,
-  SpaOzetSatir,
+  SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 
 const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 const HOSTLAR = ['ORNGXP50', 'ORNGXP51'];
@@ -42,7 +42,7 @@ const hucre = (o: Partial<NcServisHucre> = {}): NcServisHucre => ({
   paket: 'var',
   version: '2.0.0-1-prod',
   versionZamani: null,
-  ...o,
+  ...o
 });
 const satir = (o: Partial<NcServisSatiri> & { key: string }): NcServisSatiri => {
   const [ns, app] = o.key.split('/');
@@ -65,14 +65,14 @@ const satir = (o: Partial<NcServisSatiri> & { key: string }): NcServisSatiri => 
       eslesme: 'dogrudan',
       namespace: ns,
       bayat: false,
-      okumaZamani: null,
+      okumaZamani: null
     },
     uygunluk: 'uygun',
     uygunlukSebep: null,
     kismi: false,
     cors: { durum: 'yok', olculemeyen: [] },
     noCache: { durum: 'var', dosyalar: ['main'], olculemeyen: [] },
-    ...o,
+    ...o
   };
 };
 
@@ -82,7 +82,7 @@ const sunucu = (host: string, durum = 'olculdu') => ({
   neden: null,
   seenAt: null,
   servisler: [],
-  kirikInclude: [],
+  kirikInclude: []
 });
 const servis = (ad: string, uygulamalar: NcServisSatiri[]) => ({
   servis: ad,
@@ -94,27 +94,27 @@ const servis = (ad: string, uygulamalar: NcServisSatiri[]) => ({
     tanimFarkli: 0,
     surumFarkli: 0,
     ndIhlal: 0,
-    ndBilinmiyor: 0,
+    ndBilinmiyor: 0
   },
-  uygulamalar,
+  uygulamalar
 });
 
 const ROUTE = satir({ key: 'ic-prod/route-app' });
 const IKI_SERVIS_A = satir({ key: 'ic-prod/iki-app' });
 const IKI_SERVIS_B = satir({
   key: 'ic-prod/iki-app',
-  cors: { durum: 'tum', olculemeyen: [] },
+  cors: { durum: 'tum', olculemeyen: [] }
 });
 const DYNA = satir({ key: 'ic-prod/dyna-app' });
 const HIC = satir({
   key: 'ic-prod/hic-app',
   hucreler: {
     ORNGXP50: hucre(),
-    ORNGXP51: hucre({ tanim: 'olculemedi', paket: 'olculemedi', version: null }),
+    ORNGXP51: hucre({ tanim: 'olculemedi', paket: 'olculemedi', version: null })
   },
   tanimDurumu: 'olculemedi',
   surumDurumu: 'olculemedi',
-  varyantlar: [{ version: '2.0.0-1-prod', hosts: ['ORNGXP50'] }],
+  varyantlar: [{ version: '2.0.0-1-prod', hosts: ['ORNGXP50'] }]
 });
 const ALT = satir({ key: 'ic-prod/alt-app' });
 const INTERNET_SINIF = satir({ key: 'ic-prod/dis-app' });
@@ -132,7 +132,7 @@ const SERVIS_YANITI = {
       hosts: ['ORNGXP40'],
       sunucular: [sunucu('ORNGXP40')],
       uyarilar: [],
-      servisler: [servis('DISARI', [satir({ key: 'dis-prod/glomo-app' })])],
+      servisler: [servis('DISARI', [satir({ key: 'dis-prod/glomo-app' })])]
     },
     {
       id: 'intranet',
@@ -142,10 +142,10 @@ const SERVIS_YANITI = {
       uyarilar: [],
       servisler: [
         servis('ICERI', [ROUTE, IKI_SERVIS_A, DYNA, HIC, ALT, INTERNET_SINIF, OZETSIZ, BEYANSIZ]),
-        servis('IKINCI', [IKI_SERVIS_B]),
-      ],
-    },
-  ],
+        servis('IKINCI', [IKI_SERVIS_B])
+      ]
+    }
+  ]
 };
 
 const ocpIstek = (o: Partial<SpaOzetOcpIstek>): SpaOzetOcpIstek => ({
@@ -159,13 +159,13 @@ const ocpIstek = (o: Partial<SpaOzetOcpIstek>): SpaOzetOcpIstek => ({
   olculenGun: 7,
   baglanti: 0,
   altSinir: false,
-  ...o,
+  ...o
 });
 const ozetSatiri = (
   app: string,
   trafik: Partial<SpaOzetSatir['trafik']>,
   sinif: 'internet' | 'intranet' | 'olculemedi' = 'intranet',
-  kaynak: 'nd' | 'nd-varsayilan' = 'nd',
+  kaynak: 'nd' | 'nd-varsayilan' = 'nd'
 ) =>
   ({
     anahtar: `ic-prod|${app}`,
@@ -183,7 +183,7 @@ const ozetSatiri = (
       kismi: false,
       bayat: false,
       nginx: [],
-      clusterlar: [],
+      clusterlar: []
     },
     trafik: {
       istek: 'olcum-yok',
@@ -191,8 +191,8 @@ const ozetSatiri = (
       pencereGun: null,
       rpIstek: 'uygulanamaz',
       ocp: null,
-      ...trafik,
-    },
+      ...trafik
+    }
   }) as unknown as SpaOzetSatir;
 
 const OZET_YANITI = {
@@ -207,22 +207,22 @@ const OZET_YANITI = {
         var: 0,
         olculemedi: 1,
         req7: null,
-        sebepler: { 'kume-olculmedi': 1 },
+        sebepler: { 'kume-olculmedi': 1 }
       }),
       istek: 'var',
       reqShown: 777,
-      pencereGun: 7,
+      pencereGun: 7
     }),
     ozetSatiri('hic-app', {
       ocp: ocpIstek({ durum: 'olculemedi', var: 0, olculemedi: 1, req7: null }),
-      istek: 'olculemedi',
+      istek: 'olculemedi'
     }),
     ozetSatiri('alt-app', {
-      ocp: ocpIstek({ route: 2, olculemedi: 1, req7: 5, altSinir: true }),
+      ocp: ocpIstek({ route: 2, olculemedi: 1, req7: 5, altSinir: true })
     }),
     ozetSatiri('dis-app', { ocp: ocpIstek({ req7: 1 }) }, 'internet'),
-    ozetSatiri('beyansiz-app', { ocp: ocpIstek({ req7: 2 }) }, 'internet', 'nd-varsayilan'),
-  ],
+    ozetSatiri('beyansiz-app', { ocp: ocpIstek({ req7: 2 }) }, 'internet', 'nd-varsayilan')
+  ]
 };
 
 let ozetHata = false;
@@ -233,11 +233,14 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn((u: string) => {
-      if (String(u).includes('/spa-discovery/envanter/servis')) return yanit(servisYaniti);
-      if (String(u).includes('/spa-discovery/envanter/ozet'))
+      if (String(u).includes('/spa-discovery/envanter/servis')) {
+        return yanit(servisYaniti);
+      }
+      if (String(u).includes('/spa-discovery/envanter/ozet')) {
         return ozetHata ? yanit({ ok: false, message: 'taklit' }, 500) : yanit(OZET_YANITI);
+      }
       return yanit({ ok: true });
-    }),
+    })
   );
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -245,7 +248,7 @@ afterEach(() => vi.unstubAllGlobals());
 const satirlar = () => screen.getAllByTestId('intranet-satir');
 const satirOf = (app: string) =>
   satirlar().find((r) =>
-    within(r).getAllByRole('cell')[0].textContent?.includes(app),
+    within(r).getAllByRole('cell')[0].textContent?.includes(app)
   ) as HTMLElement;
 const hucreOf = (app: string, testId: string) => within(satirOf(app)).getByTestId(testId);
 
@@ -272,13 +275,13 @@ describe('Envanter › Intranet', () => {
     expect(diger.textContent).toContain('1 sınıfı internet (networkDomain beyanı yok)');
     expect(diger.textContent).toContain('1 SPA özetinde yok');
     expect(within(satirOf('dis-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
-      'sınıfı internet',
+      'sınıfı internet'
     );
     expect(within(satirOf('beyansiz-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
-      'sınıfı internet (networkDomain beyanı yok)',
+      'sınıfı internet (networkDomain beyanı yok)'
     );
     expect(within(satirOf('kayip-app')).getByTestId('intranet-sinif-disi').textContent).toBe(
-      'SPA özetinde yok',
+      'SPA özetinde yok'
     );
     expect(within(satirOf('route-app')).queryByTestId('intranet-sinif-disi')).toBeNull();
     fireEvent.click(within(diger).getByRole('button', { name: 'gizle' }));
@@ -295,10 +298,10 @@ describe('Envanter › Intranet', () => {
           ...SERVIS_YANITI.filolar[1],
           sunucular: [
             sunucu('ORNGXP50'),
-            { ...sunucu('ORNGXP51', 'bayat'), neden: 'son ölçüm 11 saat önce (en çok 3 saat)' },
-          ],
-        },
-      ],
+            { ...sunucu('ORNGXP51', 'bayat'), neden: 'son ölçüm 11 saat önce (en çok 3 saat)' }
+          ]
+        }
+      ]
     };
     await hazir();
     const o = screen.getByTestId('intranet-olculemeyen').textContent;
@@ -323,7 +326,7 @@ describe('Envanter › Intranet', () => {
     expect(hucreOf('iki-app', 'istek').textContent).toBe('0OpenShift');
     expect(hucreOf('dyna-app', 'istek').textContent).toBe('777Dynatrace');
     expect(hucreOf('dyna-app', 'istek').getAttribute('title')).toContain(
-      'cluster route trafiği ölçülmedi',
+      'cluster route trafiği ölçülmedi'
     );
     const hic = hucreOf('hic-app', 'istek');
     expect(hic.textContent).toBe('ölçülemedi');
@@ -363,13 +366,13 @@ describe('Envanter › Intranet', () => {
     vi.unstubAllGlobals();
     servisYaniti = {
       ...SERVIS_YANITI,
-      filolar: [{ ...SERVIS_YANITI.filolar[1], hosts: [], sunucular: [], servisler: [] }],
+      filolar: [{ ...SERVIS_YANITI.filolar[1], hosts: [], sunucular: [], servisler: [] }]
     };
     vi.stubGlobal(
       'fetch',
       vi.fn((u: string) =>
-        String(u).includes('/envanter/servis') ? yanit(servisYaniti) : yanit(OZET_YANITI),
-      ),
+        String(u).includes('/envanter/servis') ? yanit(servisYaniti) : yanit(OZET_YANITI)
+      )
     );
     render(<SpaIntranetEnvanter />);
     expect(await screen.findByText('Filo tanımlı değil')).toBeTruthy();
@@ -380,7 +383,7 @@ describe('Envanter › Intranet', () => {
       ({ durum: 'satir', satir: ozetSatiri('x', trafik) }) as const;
     // Kısa pencerede 0: "0" değil kısmi.
     const kisa = T.ocpIstekKarari(
-      bag({ ocp: ocpIstek({ durum: 'yok', var: 0, yok: 1, olculenGun: 2 }) }),
+      bag({ ocp: ocpIstek({ durum: 'yok', var: 0, yok: 1, olculenGun: 2 }) })
     );
     expect([kisa.metin, kisa.kaynak, kisa.olcum]).toEqual(['kısmi', 'OpenShift', true]);
     // Yalnız bağlantı sayacı: sayı bilinmez.
@@ -401,14 +404,14 @@ describe('Envanter › Intranet', () => {
     expect(
       T.servisBirlesimi([
         { servis: 'A', k: k('var') },
-        { servis: 'B', k: k('var') },
-      ]).metin,
+        { servis: 'B', k: k('var') }
+      ]).metin
     ).toBe('var');
     expect(
       T.servisBirlesimi([
         { servis: 'A', k: k('var') },
-        { servis: 'B', k: k('yok') },
-      ]).metin,
+        { servis: 'B', k: k('yok') }
+      ]).metin
     ).toBe('servislerde farklı');
     expect(T.servisBirlesimi([]).metin).toBe('ölçülemedi');
     // esitlikBirlesik: bir servis farklıysa farklı yazılır (en kötüsü).
@@ -423,10 +426,10 @@ describe('Envanter › Intranet', () => {
           r: satir({
             key: 'ic-prod/x',
             hucreler: { ORNGXP50: hucre(), ORNGXP51: hucre({ tanim: 'yok' }) },
-            tanimDurumu: 'eksik',
-          }),
-        },
-      ],
+            tanimDurumu: 'eksik'
+          })
+        }
+      ]
     };
     const e = T.esitlikBirlesik(u, HOSTLAR);
     expect(e.metin).toBe('1 sunucuda farklı');
@@ -449,13 +452,13 @@ describe('Envanter › Intranet', () => {
     expect([uzunYok.metin, uzunYok.ton]).toEqual(['0', null]);
     // 7 gün, cluster'ların yalnız biri ölçüldü: alt sınır, kapsam ipucunda.
     const kismi = T.ocpIstekKarari(
-      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '1/2' }),
+      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '1/2' })
     );
     expect([kismi.metin, kismi.ton]).toEqual(['≥ 1.234', 'uyari']);
     expect(kismi.ipucu).toContain('1/2 cluster ölçüldü');
     // 7 gün, tam kapsam: düz sayı.
     const tam = T.ocpIstekKarari(
-      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '2/2' }),
+      bag({ istek: 'var', reqShown: 1234, pencereGun: 7, olcum: '2/2' })
     );
     expect([tam.metin, tam.ton]).toEqual(['1.234', null]);
     expect(T.dynatraceKismi('1/2')).toBe(true);

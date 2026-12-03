@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ComputerDesktopIcon,
   DevicePhoneMobileIcon,
-  ArrowPathIcon,
+  ArrowPathIcon
 } from '@heroicons/react/24/outline';
 import { sessionsApi, type OturumSatiri } from '@/api/sessionsApi';
 import { fmtDateTime, fmtRelative } from '@/utils/datetime';
@@ -28,7 +28,7 @@ const OturumListesi: React.FC<Props> = ({ adminKullanici }) => {
 
   const getir = useCallback(
     () => (adminKullanici ? sessionsApi.admin.list(adminKullanici) : sessionsApi.list()),
-    [adminKullanici],
+    [adminKullanici]
   );
 
   const yukle = useCallback(async () => {
@@ -45,10 +45,14 @@ const OturumListesi: React.FC<Props> = ({ adminKullanici }) => {
     let iptal = false;
     getir()
       .then((l) => {
-        if (!iptal) setSatirlar(l);
+        if (!iptal) {
+          setSatirlar(l);
+        }
       })
       .catch((e: Error) => {
-        if (iptal) return;
+        if (iptal) {
+          return;
+        }
         setSatirlar([]);
         setHata(e.message);
       });
@@ -63,13 +67,15 @@ const OturumListesi: React.FC<Props> = ({ adminKullanici }) => {
     setBilgi('');
     try {
       let n: number;
-      if (adminKullanici)
+      if (adminKullanici) {
         n = await sessionsApi.admin.revoke(adminKullanici, hepsi ? undefined : id || undefined);
-      else n = hepsi ? await sessionsApi.revokeOthers() : await sessionsApi.revoke(id!);
+      } else {
+        n = hepsi ? await sessionsApi.revokeOthers() : await sessionsApi.revoke(id!);
+      }
       setBilgi(
         n
           ? `${n} oturum kapatıldı. O cihazlarda bir sonraki işlemde yeniden giriş istenecek.`
-          : 'Kapatılacak oturum yoktu.',
+          : 'Kapatılacak oturum yoktu.'
       );
       await yukle();
     } catch (e) {

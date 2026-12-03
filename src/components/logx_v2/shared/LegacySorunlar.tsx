@@ -17,13 +17,15 @@ const HAM_SINIRI = 400;
 
 const DURUM_ETIKETI: Record<'unreachable' | 'error', string> = {
   unreachable: 'erişilemedi',
-  error: 'hata',
+  error: 'hata'
 };
 
 const Sebep: React.FC<{ ham: string }> = ({ ham }) => {
   const s = legacySebep(ham);
   // Ham metin ozetle ayni seyi soyluyorsa ikinci satir olarak TEKRAR edilmez.
-  if (!s.cevrildi || !s.hamEkBilgi) return <span className="break-words">{s.ozet}</span>;
+  if (!s.cevrildi || !s.hamEkBilgi) {
+    return <span className="break-words">{s.ozet}</span>;
+  }
   const kisa = s.ham.length > HAM_SINIRI ? `${s.ham.slice(0, HAM_SINIRI)}…` : s.ham;
   return (
     <>
@@ -55,7 +57,7 @@ const LegacySorunlar: React.FC<Props> = ({
   sunucuBasligi,
   manualHosts = [],
   testId,
-  children,
+  children
 }) => {
   const elle = new Set(manualHosts.map((x) => x.toUpperCase()));
   const sunucular = sorunlar.sunucular.slice(0, SATIR_SINIRI);

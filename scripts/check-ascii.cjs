@@ -36,8 +36,12 @@ if (violations.length) {
   // icin `npm run fix:ascii` ile otomatik duzeltme yolu da eklendi: bir kalite
   // kapisi ancak duzeltmesi ucuzsa kalici olur.
   console.error(`[lint:ascii] ${violations.length} ihlal bulundu:`);
-  for (const v of violations.slice(0, 50)) console.error('  ' + v);
-  if (violations.length > 50) console.error(`  ... ve ${violations.length - 50} tane daha`);
+  for (const v of violations.slice(0, 50)) {
+    console.error('  ' + v);
+  }
+  if (violations.length > 50) {
+    console.error(`  ... ve ${violations.length - 50} tane daha`);
+  }
   console.error('');
   console.error('  Duzeltmek icin: npm run fix:ascii');
   console.error('  Bilerek istisna icin satir sonuna: ascii-ok');

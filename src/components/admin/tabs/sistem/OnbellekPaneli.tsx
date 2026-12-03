@@ -33,14 +33,14 @@ export const ONBELLEK_EYLEMLERI: Eylem[] = [
     aciklama: 'Bugünkü nöbetçi listesi sunucuda 5 dk tutulur.',
     kapsam: 'sunucu+tarayici',
     uc: '/api/admin/cache/nobetci',
-    istemci: () => nobetciApi.invalidate(),
+    istemci: () => nobetciApi.invalidate()
   },
   {
     id: 'awx-tokens',
     etiket: "AWX oturum token'ları",
     aciklama: "AWX sunucuları için saklanan token'lar; bir sonraki istekte yeniden alınır.",
     kapsam: 'sunucu',
-    uc: '/api/admin/cache/awx-tokens',
+    uc: '/api/admin/cache/awx-tokens'
   },
   {
     id: 'inventory',
@@ -48,7 +48,7 @@ export const ONBELLEK_EYLEMLERI: Eylem[] = [
     aciklama: 'Tablo ve sütun listesi; diğer kullanıcıları etkilemez.',
     kapsam: 'tarayici',
     uc: null,
-    istemci: () => inventoryApi.invalidateCache?.(),
+    istemci: () => inventoryApi.invalidateCache?.()
   },
   {
     id: 'dt-health',
@@ -56,14 +56,14 @@ export const ONBELLEK_EYLEMLERI: Eylem[] = [
     aciklama: 'Sağlık durumu önbelleği; diğer kullanıcıları etkilemez.',
     kapsam: 'tarayici',
     uc: null,
-    istemci: () => dynatraceApi.invalidateCache?.(),
-  },
+    istemci: () => dynatraceApi.invalidateCache?.()
+  }
 ];
 
 const KAPSAM_ETIKETI: Record<Kapsam, string> = {
   'sunucu+tarayici': 'Sunucu + bu tarayıcı',
   sunucu: 'Sunucu',
-  tarayici: 'Yalnız bu tarayıcı',
+  tarayici: 'Yalnız bu tarayıcı'
 };
 
 interface Sonuc {
@@ -78,7 +78,9 @@ export default function OnbellekPaneli() {
   const calisanRef = useRef<Set<string>>(new Set());
 
   async function temizle(e: Eylem) {
-    if (calisanRef.current.has(e.id)) return;
+    if (calisanRef.current.has(e.id)) {
+      return;
+    }
     calisanRef.current.add(e.id);
     setCalisan(new Set(calisanRef.current));
     let sonuc: Sonuc;
@@ -86,10 +88,11 @@ export default function OnbellekPaneli() {
       e.istemci?.();
       if (e.uc) {
         const r = await okJson<{ ok?: boolean; error?: string; message?: string }>(
-          await fetch(e.uc, { method: 'POST' }),
+          await fetch(e.uc, { method: 'POST' })
         );
-        if (r && r.ok === false)
+        if (r && r.ok === false) {
           throw new Error(r.message || r.error || 'Sunucu temizlemeyi reddetti.');
+        }
       }
       sonuc = { ok: true, metin: 'Temizlendi', zaman: fmtTime(new Date()) };
       toast.success(`${e.etiket} temizlendi.`);
@@ -101,7 +104,9 @@ export default function OnbellekPaneli() {
           : err instanceof Error && err.message
             ? err.message
             : `Temizlenemedi${durumKodu ? ` (HTTP ${durumKodu})` : ''}.`;
-      if (e.kapsam === 'sunucu+tarayici') metin += ' Bu tarayıcının önbelleği temizlendi.';
+      if (e.kapsam === 'sunucu+tarayici') {
+        metin += ' Bu tarayıcının önbelleği temizlendi.';
+      }
       sonuc = { ok: false, metin, zaman: fmtTime(new Date()) };
       toast.error(`${e.etiket} temizlenemedi.`);
     } finally {

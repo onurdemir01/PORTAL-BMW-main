@@ -7,7 +7,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 const m = vi.hoisted(() => ({ iliskiKarsilastirma: vi.fn() }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 
 import KarsilastirmaRaporu from '@/components/server_hub/KarsilastirmaRaporu';
@@ -23,7 +23,7 @@ describe('Karşılaştırma raporu', () => {
       etiketSeviye: 'KESIN',
       kurallar: ['R1'],
       grup: null,
-      grupKarar: 'KULLANIMDA',
+      grupKarar: 'KULLANIMDA'
     });
     m.iliskiKarsilastirma.mockResolvedValue({
       ok: true,
@@ -35,9 +35,9 @@ describe('Karşılaştırma raporu', () => {
         B_ADAY_A_ENGEL: 0,
         A_ONLY_EAR_GIRDI: 0,
         ANAHTAR_ESLENEMEDI: 0,
-        UYUM: 1,
+        UYUM: 1
       },
-      satirlar: [satir('KRITIK_A_KESIN_B_KULLANIMDA', 'TEHLIKELI'), satir('UYUM', 'UYUMLU')],
+      satirlar: [satir('KRITIK_A_KESIN_B_KULLANIMDA', 'TEHLIKELI'), satir('UYUM', 'UYUMLU')]
     });
     render(<KarsilastirmaRaporu />);
     expect(await screen.findByText('TEHLIKELI')).toBeInTheDocument();

@@ -28,12 +28,14 @@ sahte('inventory/mssql.cjs', {
   sql: new Proxy({}, { get: () => () => 'tip' }),
   query: async (q) => {
     const s = String(q);
-    if (s.includes('INFORMATION_SCHEMA.COLUMNS'))
+    if (s.includes('INFORMATION_SCHEMA.COLUMNS')) {
       return { recordset: DIS.kolonlar.map((c) => ({ COLUMN_NAME: c, DATA_TYPE: 'nvarchar' })) };
-    if (s.includes('INFORMATION_SCHEMA.TABLES'))
+    }
+    if (s.includes('INFORMATION_SCHEMA.TABLES')) {
       return { recordset: [{ TABLE_NAME: 'Inventory' }, { TABLE_NAME: 'Server_Hub_Ear' }] };
+    }
     return { recordset: [] };
-  },
+  }
 });
 const P = {
   gecmis: null,
@@ -41,21 +43,27 @@ const P = {
   yazim: [],
   guncellenen: 0,
   insertHata: false,
-  ayar: [],
+  ayar: []
 };
 sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
     if (s.startsWith('SELECT TOP 1 username FROM ansible_job_history')) {
-      if (P.gecmisHata) throw new Error('DB erisilemiyor');
+      if (P.gecmisHata) {
+        throw new Error('DB erisilemiyor');
+      }
       return { rows: P.gecmis ? [P.gecmis] : [] };
     }
     if (s.startsWith('INSERT INTO ansible_job_history')) {
-      if (P.insertHata) throw new Error('gecmis yazilamadi');
+      if (P.insertHata) {
+        throw new Error('gecmis yazilamadi');
+      }
       P.yazim.push({ s, params });
       return { rows: [], rowCount: 1 };
     }
-    if (s.startsWith('SELECT table_name, label, mode')) return { rows: P.ayar };
+    if (s.startsWith('SELECT table_name, label, mode')) {
+      return { rows: P.ayar };
+    }
     if (s.startsWith('UPDATE inventory_history_config')) {
       P.yazim.push({ s, params });
       return { rows: [], rowCount: P.guncellenen };
@@ -65,34 +73,36 @@ sahte('db/index.cjs', {
       return { rows: [], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 sahte('auth/index.cjs', {
   getRequestUser: (req) => req.session?.user || null,
-  getRequestRole: (req) => req.session?.user?.role || null,
+  getRequestRole: (req) => req.session?.user?.role || null
 });
 sahte('auth/visibility.cjs', { requireVisiblePrefix: () => (req, res, next) => next() });
 const denetim = [];
 sahte('audit/index.cjs', {
   auditMutations: () => (req, res, next) => next(),
-  auditPortal: (req, olay, ek) => denetim.push({ olay, detay: JSON.parse(ek.detail) }),
+  auditPortal: (req, olay, ek) => denetim.push({ olay, detay: JSON.parse(ek.detail) })
 });
 const R = {
   sunucular: [],
   launch: null,
   launchHata: null,
   cagri: [],
-  durum: { status: 'running' },
+  durum: { status: 'running' }
 };
 sahte('ansible/runner.cjs', {
   getServers: () => R.sunucular,
   launchJobOnServer: async (...a) => {
     R.cagri.push(a);
-    if (R.launchHata) throw R.launchHata;
+    if (R.launchHata) {
+      throw R.launchHata;
+    }
     return R.launch;
   },
   getJobStatusOnServer: async () => R.durum,
-  getJobOutputOnServer: async () => ({ output: 'PLAY RECAP' }),
+  getJobOutputOnServer: async () => ({ output: 'PLAY RECAP' })
 });
 const G = { cagri: [] };
 sahte('inventory/history.cjs', {
@@ -107,7 +117,7 @@ sahte('inventory/history.cjs', {
   rowCountSeries: async (t, gun) => {
     G.cagri.push(['series', t, gun]);
     return [];
-  },
+  }
 });
 sahte('inventory/history-scheduler.cjs', { tick: async (o) => ({ zorla: o.force, alinan: 2 }) });
 
@@ -124,7 +134,9 @@ before(async () => {
   const app = express();
   app.use((req, res, next) => {
     const rol = req.headers['x-rol'];
-    if (rol) req.session = { user: { username: req.headers['x-kim'] || 'ornekkisi', role: rol } };
+    if (rol) {
+      req.session = { user: { username: req.headers['x-kim'] || 'ornekkisi', role: rol } };
+    }
     next();
   });
   require('../index.cjs').initInventory(app);
@@ -140,7 +152,7 @@ beforeEach((t) => {
     launch: { jobId: 77, status: 'pending' },
     launchHata: null,
     cagri: [],
-    durum: { status: 'running' },
+    durum: { status: 'running' }
   });
   Object.assign(P, {
     gecmis: null,
@@ -148,7 +160,7 @@ beforeEach((t) => {
     yazim: [],
     guncellenen: 0,
     insertHata: false,
-    ayar: [],
+    ayar: []
   });
   G.cagri = [];
   denetim.length = 0;
@@ -161,9 +173,9 @@ async function istek(yol, { rol = 'Admin', kim, method = 'GET', body } = {}) {
     headers: {
       ...(rol ? { 'x-rol': rol } : {}),
       ...(kim ? { 'x-kim': kim } : {}),
-      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(body ? { 'content-type': 'application/json' } : {})
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? JSON.stringify(body) : undefined
   });
   return { status: r.status, body: await r.json() };
 }
@@ -175,7 +187,7 @@ test('EY1 /refresh/run: yetki, secim dogrulamasi, Maestro2, tetik', async () => 
     [{}, /En az bir değer/],
     [{ choices: [] }, /En az bir değer/],
     [{ choices: ['nginx', 'oracle'] }, /Geçersiz seçim: oracle/],
-    [{ choices: ['all', 'nginx'] }, /"Tümü" seçiliyken/],
+    [{ choices: ['all', 'nginx'] }, /"Tümü" seçiliyken/]
   ]) {
     const r = await run(body);
     assert.equal(r.status, 400, JSON.stringify(body));
@@ -185,7 +197,7 @@ test('EY1 /refresh/run: yetki, secim dogrulamasi, Maestro2, tetik', async () => 
   assert.equal((await run({ choices: ['nginx'] })).status, 503, 'maestro (2 olmayan) secildi');
   R.sunucular = [
     { id: 1, name: 'AWX Ana' },
-    { id: 3, name: 'maestro_2' },
+    { id: 3, name: 'maestro_2' }
   ];
   const r = await run({ choices: [' NGINX ', 'jboss', 'nginx', ''] });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -194,13 +206,13 @@ test('EY1 /refresh/run: yetki, secim dogrulamasi, Maestro2, tetik', async () => 
     jobId: 77,
     status: 'pending',
     awxServerId: 3,
-    choices: ['nginx', 'jboss'],
+    choices: ['nginx', 'jboss']
   });
   assert.deepEqual(R.cagri[0].slice(0, 3), [3, 612, { choise: 'nginx,jboss' }]);
   assert.equal(P.yazim[0].params[3], 'Envanteri Yenile');
   assert.deepEqual(denetim.at(-1), {
     olay: 'inventory_refresh',
-    detay: { choices: ['nginx', 'jboss'], jobId: 77 },
+    detay: { choices: ['nginx', 'jboss'], jobId: 77 }
   });
 
   P.insertHata = true;
@@ -224,7 +236,7 @@ test('EY2 /refresh/job-status: dogrulama, sahiplik, durum', async () => {
   assert.equal(
     (await istek('/refresh/job-status/77', { rol: 'User' })).status,
     200,
-    'DB hiccup fail-open',
+    'DB hiccup fail-open'
   );
   R.sunucular = [];
   assert.equal((await istek('/refresh/job-status/77')).status, 503);
@@ -255,17 +267,17 @@ test('EY4 /history/config: liste, dogrulama, UPDATE yoksa INSERT, zorla snapshot
       label: 'Envanter',
       mode: 'snapshot',
       key_columns: '["hostname"]',
-      enabled: 1,
+      enabled: 1
     },
-    { table_name: 'Bozuk', label: 'B', mode: 'native', key_columns: '{bozuk', enabled: 0 },
+    { table_name: 'Bozuk', label: 'B', mode: 'native', key_columns: '{bozuk', enabled: 0 }
   ];
   let r = await istek('/history/config');
   assert.deepEqual(
     r.body.configured.map((c) => [c.table, c.key, c.enabled]),
     [
       ['Inventory', ['hostname'], true],
-      ['Bozuk', [], false],
-    ],
+      ['Bozuk', [], false]
+    ]
   );
   assert.deepEqual(r.body.candidates, ['Server_Hub_Ear']);
 
@@ -276,8 +288,8 @@ test('EY4 /history/config: liste, dogrulama, UPDATE yoksa INSERT, zorla snapshot
     [{ table: 'Inventory', enabled: true, key: [' '] }, /en az bir anahtar kolon/],
     [
       { table: 'Inventory', key: ['hostname', 'yok_kolon'] },
-      /Tabloda olmayan kolon\(lar\): yok_kolon/,
-    ],
+      /Tabloda olmayan kolon\(lar\): yok_kolon/
+    ]
   ]) {
     r = await put(body);
     assert.equal(r.status, 400, JSON.stringify(body));

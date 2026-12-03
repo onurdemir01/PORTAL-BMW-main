@@ -34,7 +34,7 @@ const OLCU_ALANI = Object.freeze({
   hata: 'hata_orani',
   kapasite: 'kapasite',
   bantBps: 'bant_bps',
-  bellekMb: 'bellek_mb',
+  bellekMb: 'bellek_mb'
 });
 const OLCULER = Object.freeze(Object.keys(OLCU_ALANI));
 
@@ -48,7 +48,9 @@ const metinYoksaNull = (x) => (typeof x === 'string' && x !== '' ? x : null);
 
 /** parametreler.sunucuAyar'in ekranda gereken kismi (dizin tasinmaz); yoksa null. */
 function sunucuAyarOzeti(sa) {
-  if (!sa || typeof sa !== 'object') return null;
+  if (!sa || typeof sa !== 'object') {
+    return null;
+  }
   return { seviye: sonlu(sa.seviye), static: sa.static === true };
 }
 
@@ -59,8 +61,12 @@ function kosuMeta(r, { motor, protokol, parametreler }) {
     id: Number(r.id),
     etiket: r.etiket ?? null,
     createdAt: (() => {
-      if (r.created_at == null) return null;
-      if (r.created_at instanceof Date) return r.created_at.toISOString();
+      if (r.created_at == null) {
+        return null;
+      }
+      if (r.created_at instanceof Date) {
+        return r.created_at.toISOString();
+      }
       return String(r.created_at);
     })(),
     createdBy: r.created_by ?? null,
@@ -85,7 +91,7 @@ function kosuMeta(r, { motor, protokol, parametreler }) {
     r.hedef_nginx != null &&
     !(r.hedef_nginx === true || Number(r.hedef_nginx) === 1)
       ? { nginx: false }
-      : {}),
+      : {})
   };
 }
 
@@ -93,41 +99,47 @@ const hedefOf = (m) => m.hedefHost || m.hedefIp || '';
 
 const senaryoNedeni = (r, a) => ({
   kod: 'senaryo',
-  metin: `Senaryo farklı (referans ${r}, bu koşu ${a}): farklı HAR / istek listesi karşılaştırılmaz.`,
+  metin: `Senaryo farklı (referans ${r}, bu koşu ${a}): farklı HAR / istek listesi karşılaştırılmaz.`
 });
 
 /** Ref'e gore uyumsuzluk nedenleri (bos dizi: karsilastirilabilir). Kod sabit; metin ekranda aynen. */
 function uyumsuzluk(ref, m) {
   const n = [];
-  if (ref.hedefTuru !== m.hedefTuru)
+  if (ref.hedefTuru !== m.hedefTuru) {
     n.push({
       kod: 'hedef_turu',
-      metin: `Hedef türü farklı (referans ${TUR_ADI[ref.hedefTuru] || ref.hedefTuru}, bu koşu ${TUR_ADI[m.hedefTuru] || m.hedefTuru}).`,
+      metin: `Hedef türü farklı (referans ${TUR_ADI[ref.hedefTuru] || ref.hedefTuru}, bu koşu ${TUR_ADI[m.hedefTuru] || m.hedefTuru}).`
     });
-  if (hedefOf(ref) !== hedefOf(m))
+  }
+  if (hedefOf(ref) !== hedefOf(m)) {
     n.push({
       kod: 'hedef',
-      metin: `Hedef farklı (referans ${hedefOf(ref) || '—'}, bu koşu ${hedefOf(m) || '—'}).`,
+      metin: `Hedef farklı (referans ${hedefOf(ref) || '—'}, bu koşu ${hedefOf(m) || '—'}).`
     });
-  if (ref.motor !== m.motor)
+  }
+  if (ref.motor !== m.motor) {
     n.push({
       kod: 'motor',
-      metin: `Yük aracı farklı (referans ${ref.motor}, bu koşu ${m.motor}); k6 istek/sn, wrk bağlantı sayar.`,
+      metin: `Yük aracı farklı (referans ${ref.motor}, bu koşu ${m.motor}); k6 istek/sn, wrk bağlantı sayar.`
     });
+  }
   // Bilinmeyen (null) taraf karsilastirilmaz. Protokol / kip / ae farki uyumsuzluk DEGIL: amac zaten onlari kiyaslamak.
-  if (ref.senaryoId !== null && m.senaryoId !== null && ref.senaryoId !== m.senaryoId)
+  if (ref.senaryoId !== null && m.senaryoId !== null && ref.senaryoId !== m.senaryoId) {
     n.push(senaryoNedeni(ref.senaryoAd || `#${ref.senaryoId}`, m.senaryoAd || `#${m.senaryoId}`));
+  }
   if (ref.motor === 'wrk' && m.motor === 'wrk') {
-    if (ref.tavanRps !== null && m.tavanRps !== null && ref.tavanRps !== m.tavanRps)
+    if (ref.tavanRps !== null && m.tavanRps !== null && ref.tavanRps !== m.tavanRps) {
       n.push({
         kod: 'tavan',
-        metin: `Hız tavanı farklı (referans ${ref.tavanRps}, bu koşu ${m.tavanRps} istek/sn): aynı bağlantı kademesi farklı yük demektir.`,
+        metin: `Hız tavanı farklı (referans ${ref.tavanRps}, bu koşu ${m.tavanRps} istek/sn): aynı bağlantı kademesi farklı yük demektir.`
       });
-    if (ref.isParcacigi !== null && m.isParcacigi !== null && ref.isParcacigi !== m.isParcacigi)
+    }
+    if (ref.isParcacigi !== null && m.isParcacigi !== null && ref.isParcacigi !== m.isParcacigi) {
       n.push({
         kod: 'is_parcacigi',
-        metin: `İş parçacığı sayısı farklı (referans ${ref.isParcacigi}, bu koşu ${m.isParcacigi}).`,
+        metin: `İş parçacığı sayısı farklı (referans ${ref.isParcacigi}, bu koşu ${m.isParcacigi}).`
       });
+    }
   }
   return n;
 }
@@ -136,13 +148,17 @@ function uyumsuzluk(ref, m) {
 function kombolar(analiz, adimlar) {
   const m = new Map();
   for (const r of adimlar) {
-    if (!r) continue;
+    if (!r) {
+      continue;
+    }
     const k = {
       senaryo: String(r.senaryo || ''),
       kip: String(r.kip || ''),
-      ae: String(r.ae || ''),
+      ae: String(r.ae || '')
     };
-    if (!m.has(komboAnahtari(k))) m.set(komboAnahtari(k), k);
+    if (!m.has(komboAnahtari(k))) {
+      m.set(komboAnahtari(k), k);
+    }
   }
   return [...m.values()].filter((k) => analiz.hizOzeti(adimlar, k).gruplar.size > 0);
 }
@@ -155,7 +171,7 @@ function refEtiketli(adimlar, kendi, refKombo) {
         r &&
         String(r.senaryo || '') === kendi.senaryo &&
         String(r.kip || '') === kendi.kip &&
-        String(r.ae || '') === kendi.ae,
+        String(r.ae || '') === kendi.ae
     )
     .map((r) => ({ ...r, kip: refKombo.kip, ae: refKombo.ae }));
 }
@@ -163,17 +179,22 @@ function refEtiketli(adimlar, kendi, refKombo) {
 /** kararVer'in ilk satiri tek kombo yazar; farkli kosularda kullaniciya gercek degerler gider. */
 function ilkNeden(nedenler, refKombo, adayKombo, refProtokol, adayProtokol) {
   const n = [...(nedenler || [])];
-  if (!n.length) return n;
+  if (!n.length) {
+    return n;
+  }
   const parca = [];
   if (refKombo.kip !== adayKombo.kip || refKombo.ae !== adayKombo.ae) {
     n[0] = n[0].replace(/ kip=\S* ae=\S*$/, '');
     parca.push(
-      `referans kip=${refKombo.kip} ae=${refKombo.ae}, aday kip=${adayKombo.kip} ae=${adayKombo.ae}`,
+      `referans kip=${refKombo.kip} ae=${refKombo.ae}, aday kip=${adayKombo.kip} ae=${adayKombo.ae}`
     );
   }
-  if (refProtokol !== adayProtokol)
+  if (refProtokol !== adayProtokol) {
     parca.push(`referans ${PROTOKOL_ADI[refProtokol]}, aday ${PROTOKOL_ADI[adayProtokol]}`);
-  if (parca.length) n[0] = `${n[0]} (${parca.join('; ')})`;
+  }
+  if (parca.length) {
+    n[0] = `${n[0]} (${parca.join('; ')})`;
+  }
   return n;
 }
 
@@ -185,7 +206,7 @@ function ekOlculer(gorunum, kombo, hiz) {
       a.senaryo === kombo.senaryo &&
       a.kip === kombo.kip &&
       a.ae === kombo.ae &&
-      Math.trunc(Number(a.hiz)) === hiz,
+      Math.trunc(Number(a.hiz)) === hiz
   );
   const gecerli = satir.filter((a) => GECERLI.has(a.gecerlilik));
   // p95 ile ayni kume: yuk makinesi doymus adim olcume girmez (analiz grupHesapla olcumKume).
@@ -199,15 +220,23 @@ function ekOlculer(gorunum, kombo, hiz) {
     bantBps: ortalama(olcum.map((a) => a.ag?.testAlinanBps)),
     bellekMb: pss !== null ? pss : rss,
     bellekKaynak: (() => {
-      if (pss !== null) return 'pss';
-      if (rss !== null) return 'rss';
+      if (pss !== null) {
+        return 'pss';
+      }
+      if (rss !== null) {
+        return 'rss';
+      }
       return null;
     })(),
     kip: (() => {
-      if (kipler.includes('uyari')) return 'uyari';
-      if (kipler.includes('tamam')) return 'tamam';
+      if (kipler.includes('uyari')) {
+        return 'uyari';
+      }
+      if (kipler.includes('tamam')) {
+        return 'tamam';
+      }
       return 'olculmedi';
-    })(),
+    })()
   };
 }
 
@@ -236,8 +265,8 @@ function hizSatirlari(analiz, kosu, kombo) {
         tekrar: g.n_kosu,
         gecerliTekrar: g.n_gecerli,
         gurultuCpu: sonlu(g.gurultu_cpu),
-        gurultuP95: sonlu(g.gurultu_p95),
-      },
+        gurultuP95: sonlu(g.gurultu_p95)
+      }
     });
   }
   return out;
@@ -274,7 +303,9 @@ function farklar(analiz, rs, as, esikler) {
 function kademeFarki(satirlar, kademe) {
   const al = (hiz, o) => {
     const s = hiz == null ? null : satirlar.find((x) => x.hiz === hiz);
-    if (!s) return null;
+    if (!s) {
+      return null;
+    }
     return { hiz, ref: s.ref ? s.ref[o] : null, aday: s.deger[o], ...s.fark[o] };
   };
   const kc = kademe ? kademe.cpu : null;
@@ -284,7 +315,7 @@ function kademeFarki(satirlar, kademe) {
     p95: al(kp, 'p95'),
     bant: al(kp, 'bantBps'),
     bellek: al(kp, 'bellekMb'),
-    hata: al(kp, 'hata'),
+    hata: al(kp, 'hata')
   };
 }
 
@@ -294,13 +325,15 @@ function kademeFarki(satirlar, kademe) {
 function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
   const e = {
     ...(esikler.esikCpu !== undefined ? { esikCpu: esikler.esikCpu } : {}),
-    ...(esikler.esikP95 !== undefined ? { esikP95: esikler.esikP95 } : {}),
+    ...(esikler.esikP95 !== undefined ? { esikP95: esikler.esikP95 } : {})
   };
   const refOzet = analiz.hizOzeti(ref.analizAdimlari);
   const refKombolar = new Map();
   const refSatirlari = (kombo) => {
     const k = komboAnahtari(kombo);
-    if (!refKombolar.has(k)) refKombolar.set(k, hizSatirlari(analiz, ref, kombo));
+    if (!refKombolar.has(k)) {
+      refKombolar.set(k, hizSatirlari(analiz, ref, kombo));
+    }
     return refKombolar.get(k);
   };
   const kendi = refSatirlari(refOzet.kombo);
@@ -310,7 +343,7 @@ function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
   const refCikti = {
     ...kipAe(ref.meta, refOzet.kombo),
     kombinasyon: refOzet.kombo,
-    hizlar: [...kendi.values()].map((s) => s.deger),
+    hizlar: [...kendi.values()].map((s) => s.deger)
   };
   const kiyas = [];
   const karsilastirilamaz = [];
@@ -320,7 +353,7 @@ function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
     const adayOzet = analiz.hizOzeti(a.analizAdimlari);
     // Ortak kombo varsa kararVer eskisi gibi secer; yoksa aday kendi kombosuyla, ref'in etiketiyle kiyaslanir.
     const ortakVar = refKomboListesi.some(
-      (x) => analiz.hizOzeti(a.analizAdimlari, x).gruplar.size > 0,
+      (x) => analiz.hizOzeti(a.analizAdimlari, x).gruplar.size > 0
     );
     const etiketle = !ortakVar && adayOzet.gruplar.size > 0 && refOzet.gruplar.size > 0;
     if (
@@ -352,8 +385,8 @@ function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
           refProtokol: ref.meta.protokol,
           adayProtokol: ref.meta.protokol,
           ...(ref.meta.nginx === false ? { refNginx: false } : {}),
-          ...(m.nginx === false ? { adayNginx: false } : {}),
-        },
+          ...(m.nginx === false ? { adayNginx: false } : {})
+        }
       );
     } catch (err) {
       karsilastirilamaz.push({
@@ -361,11 +394,11 @@ function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
         nedenler: [
           {
             kod: 'hesaplanamadi',
-            metin: `Karşılaştırma hesaplanamadı: ${String(err?.message || err).slice(0, 200)}`,
-          },
+            metin: `Karşılaştırma hesaplanamadı: ${String(err?.message || err).slice(0, 200)}`
+          }
         ],
         karar: null,
-        kararNedenleri: [],
+        kararNedenleri: []
       });
       continue;
     }
@@ -375,7 +408,7 @@ function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
         ...m,
         nedenler: [{ kod: 'veri_yok', metin: `Karşılaştırılacak ortak ölçüm yok (${son}).` }],
         karar: 'VERI_YOK',
-        kararNedenleri: k.nedenler || [],
+        kararNedenleri: k.nedenler || []
       });
       continue;
     }
@@ -387,7 +420,7 @@ function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
       hiz,
       deger: s.deger,
       ref: rS.has(hiz) ? rS.get(hiz).deger : null,
-      fark: farklar(analiz, rS.get(hiz), s, e),
+      fark: farklar(analiz, rS.get(hiz), s, e)
     }));
     kiyas.push({
       ...kipAe(m, adayKombo),
@@ -397,7 +430,7 @@ function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
       kombinasyon: adayKombo,
       refKombinasyon: kombo,
       hizlar: satirlar.map((s) => ({ ...s.deger, fark: s.fark })),
-      kademeFarki: kademeFarki(satirlar, k.kademe),
+      kademeFarki: kademeFarki(satirlar, k.kademe)
     });
   }
   return {
@@ -405,7 +438,7 @@ function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
     adaylar: kiyas,
     karsilastirilamaz,
     olculer: [...OLCULER],
-    esikler: { esikCpu: e.esikCpu ?? 10, esikP95: e.esikP95 ?? 10, esikZarar: 5 },
+    esikler: { esikCpu: e.esikCpu ?? 10, esikP95: e.esikP95 ?? 10, esikZarar: 5 }
   };
 }
 
@@ -415,5 +448,5 @@ module.exports = {
   uyumsuzluk,
   MAX_KOSU,
   OLCULER,
-  _ekOlculerForTest: ekOlculer,
+  _ekOlculerForTest: ekOlculer
 };

@@ -25,7 +25,7 @@ import {
   ArrowPathIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  MagnifyingGlassIcon,
+  MagnifyingGlassIcon
 } from '@heroicons/react/24/outline';
 import {
   denetimApi,
@@ -34,7 +34,7 @@ import {
   type NginxUpsHost,
   type NginxUpsHttp2,
   type NginxUpsKullanan,
-  type NginxUpsOzetResult,
+  type NginxUpsOzetResult
 } from '@/api/denetimApi';
 import { eskiGizliKaydet } from '@/api/nginxEskiSunucuApi';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
@@ -48,7 +48,7 @@ const dosyaAdi = (p: string) => p.split('/').pop() || p;
 const NEDEN_METNI: Record<string, string> = {
   tablo:
     'nginx denetim tabloları (dbo.Nginx_Audit_*) yok; bmw_nginx/nginx_audit şeması uygulanmamış.',
-  tarama: 'nginx denetim taramasında henüz satır yok.',
+  tarama: 'nginx denetim taramasında henüz satır yok.'
 };
 
 const TAM_LISTE_YOK =
@@ -63,7 +63,7 @@ const HTTP2_CSV: Record<NginxUpsHttp2, string> = {
   kismen: 'kismen',
   kapali: 'kapali',
   http_degil: 'http_degil',
-  olculmedi: 'olculmedi',
+  olculmedi: 'olculmedi'
 };
 const AG_YOK =
   'Nginx Envanteri (nginx_metadata) okunamadı; IP / domain / subnet boş. Listen IP’leri yine taramadan gelir.';
@@ -73,13 +73,14 @@ const LISTEN_YOK = 'listen değerleri okunamadı (nginx denetim tablosu); listen
 const ipSirala = (xs: string[]) => xs.join(' ');
 
 function ListenIpleri({ ipler, disi }: { ipler: string[] | null; disi: string[] }) {
-  if (ipler == null)
+  if (ipler == null) {
     return (
       <span style={{ color: 'var(--text-muted)' }} title={LISTEN_YOK}>
         —
       </span>
     );
-  if (ipler.length === 0)
+  }
+  if (ipler.length === 0) {
     return (
       <span
         style={{ color: 'var(--text-muted)' }}
@@ -88,11 +89,12 @@ function ListenIpleri({ ipler, disi }: { ipler: string[] | null; disi: string[] 
         —
       </span>
     );
+  }
   // subnet disi adresler HER ZAMAN gorunur (sinira takilip "+N" icinde kaybolmaz)
   const SINIR = 3;
   const sirali = [
     ...ipler.filter((ip) => disi.includes(ip)),
-    ...ipler.filter((ip) => !disi.includes(ip)),
+    ...ipler.filter((ip) => !disi.includes(ip))
   ];
   const gorunen = sirali.slice(0, Math.max(SINIR, sirali.filter((ip) => disi.includes(ip)).length));
   const kalan = sirali.slice(gorunen.length);
@@ -110,7 +112,7 @@ function ListenIpleri({ ipler, disi }: { ipler: string[] | null; disi: string[] 
           >
             {ip}
           </span>
-        ),
+        )
       )}
       {kalan.length > 0 && (
         <span style={{ color: 'var(--text-muted)' }} title={kalan.join(', ')}>
@@ -130,7 +132,7 @@ const btn =
 function Rozet({
   children,
   ton = 'notr',
-  title,
+  title
 }: {
   children: React.ReactNode;
   ton?: 'iyi' | 'uyari' | 'notr';
@@ -203,7 +205,9 @@ function SunucuUpstreamleri({ host, yenile }: { host: string; yenile: number }) 
     denetimApi
       .nginxUpstreamSunucu(host, yenile > 0)
       .then((r) => {
-        if (iptal) return;
+        if (iptal) {
+          return;
+        }
         if (r.ok && r.hazir) {
           setVeri(r);
           setHata('');
@@ -213,7 +217,9 @@ function SunucuUpstreamleri({ host, yenile }: { host: string; yenile: number }) 
         }
       })
       .catch((e: Error) => {
-        if (iptal) return;
+        if (iptal) {
+          return;
+        }
         setVeri(null);
         setHata(e.message);
       });
@@ -222,18 +228,20 @@ function SunucuUpstreamleri({ host, yenile }: { host: string; yenile: number }) 
     };
   }, [host, yenile]);
 
-  if (hata)
+  if (hata) {
     return (
       <p className="px-4 py-2 text-[12px]" style={{ color: 'var(--status-danger)' }}>
         Upstream’ler okunamadı: {hata}
       </p>
     );
-  if (!veri)
+  }
+  if (!veri) {
     return (
       <p className="px-4 py-2 text-[12px]" style={{ color: 'var(--text-muted)' }}>
         Yükleniyor…
       </p>
     );
+  }
   const ups = veri.upstreams || [];
   const dog = veri.dogrudan || [];
   return (
@@ -394,9 +402,13 @@ function TersArama({ yenile }: { yenile: number }) {
     setHata('');
     try {
       const r = await denetimApi.nginxUpstreamAra(t, yenile > 0);
-      if (!r.ok) setHata(r.message || 'Arama yapılamadı.');
-      else if (!r.hazir) setHata(NEDEN_METNI[r.neden || ''] || 'veri yok');
-      else setSonuc(r);
+      if (!r.ok) {
+        setHata(r.message || 'Arama yapılamadı.');
+      } else if (!r.hazir) {
+        setHata(NEDEN_METNI[r.neden || ''] || 'veri yok');
+      } else {
+        setSonuc(r);
+      }
     } catch (err: unknown) {
       setHata(err instanceof Error ? err.message : String(err));
     } finally {
@@ -529,11 +541,15 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
       .nginxUpstreamOzet(yenile > 0)
       .then(eskiGizliKaydet('upstream'))
       .then((r) => {
-        if (iptal) return;
+        if (iptal) {
+          return;
+        }
         if (r.ok) {
           setVeri(r);
           setHata('');
-        } else setHata(r.message || 'okunamadı');
+        } else {
+          setHata(r.message || 'okunamadı');
+        }
       })
       .catch((e: Error) => !iptal && setHata(e.message))
       .finally(() => !iptal && setYukleniyor(false));
@@ -545,9 +561,9 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
   const ortamlar = useMemo(
     () =>
       [...new Set((veri?.hosts || []).map((h) => String(ortamKategorisi(h.ortam))))].sort(
-        kategoriSirala,
+        kategoriSirala
       ),
-    [veri],
+    [veri]
   );
   const satirlar = useMemo(() => {
     const s = q.trim().toUpperCase();
@@ -564,24 +580,28 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
           [h.ip, h.domain, h.subnet, ...(h.listenIp || [])].some((x) =>
             String(x || '')
               .toUpperCase()
-              .includes(s),
-          )),
+              .includes(s)
+          ))
     );
   }, [veri, q, suzgec, ortam, yalnizH2]);
 
-  if (hata && !veri)
+  if (hata && !veri) {
     return (
       <Note tone="danger" title="Upstream envanteri okunamadı">
         {hata}
       </Note>
     );
-  if (!veri) return <LoadingLogo />;
-  if (!veri.hazir || !veri.totals)
+  }
+  if (!veri) {
+    return <LoadingLogo />;
+  }
+  if (!veri.hazir || !veri.totals) {
     return (
       <Note tone="info" title="Upstream envanteri henüz yok">
         {NEDEN_METNI[veri.neden || ''] || 'Veri yok.'}
       </Note>
     );
+  }
 
   const t = veri.totals;
   const h2Var = t.http2Olculdu === true;
@@ -596,13 +616,13 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
       if (!r.ok || !r.hazir) {
         setIndirmeNotu({
           metin: `İndirilemedi: ${r.message || NEDEN_METNI[r.neden || ''] || 'veri yok'}`,
-          hata: true,
+          hata: true
         });
         return;
       }
       const gorunen = new Set(satirlar.map((h) => h.host));
       const xs = (r.satirlar || []).filter(
-        (x) => gorunen.has(x.host) && (!yalnizH2 || x.http2 === 'acik' || x.http2 === 'kismen'),
+        (x) => gorunen.has(x.host) && (!yalnizH2 || x.http2 === 'acik' || x.http2 === 'kismen')
       );
       csvDownload(
         yalnizH2 ? 'nginx_upstream_http2_acik' : 'nginx_upstream_baglantilari',
@@ -616,7 +636,7 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
           'listen_subnet_disi',
           'upstream',
           'upstream_endpoint',
-          'http2',
+          'http2'
         ],
         xs.map((x) => [
           x.host,
@@ -628,8 +648,8 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
           ipSirala(x.subnetDisi || []),
           x.upstream,
           x.endpoint,
-          x.http2 ? HTTP2_CSV[x.http2] : 'olculmedi',
-        ]),
+          x.http2 ? HTTP2_CSV[x.http2] : 'olculmedi'
+        ])
       );
       const eksik = r.eksikUpstream || 0;
       setIndirmeNotu({
@@ -640,12 +660,12 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
             : '') +
           (r.http2Olculdu === false ? ` http2 kolonu boş: ${HTTP2_YOK}` : '') +
           (r.agOlculdu === false ? ` ${AG_YOK}` : ''),
-        hata: false,
+        hata: false
       });
     } catch (e: unknown) {
       setIndirmeNotu({
         metin: `İndirilemedi: ${e instanceof Error ? e.message : String(e)}`,
-        hata: true,
+        hata: true
       });
     } finally {
       setIndiriliyor(false);
@@ -654,17 +674,18 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
   const ac = (h: string) =>
     setAcik((x) => {
       const y = new Set(x);
-      if (y.has(h)) y.delete(h);
-      else y.add(h);
+      if (y.has(h)) {
+        y.delete(h);
+      } else {
+        y.add(h);
+      }
       return y;
     });
   const SUZGEC: { id: Suzgec; ad: string; sayi: number }[] = [
     { id: 'hepsi', ad: 'Tümü', sayi: t.hosts },
     { id: 'bagli', ad: 'Upstream’e bağlı', sayi: t.bagli },
     { id: 'bagsiz', ad: 'Bağlı değil', sayi: t.bagliDegil },
-    ...(t.olculmedi > 0
-      ? [{ id: 'olculmedi' as Suzgec, ad: 'Taranamadı', sayi: t.olculmedi }]
-      : []),
+    ...(t.olculmedi > 0 ? [{ id: 'olculmedi' as Suzgec, ad: 'Taranamadı', sayi: t.olculmedi }] : [])
   ];
 
   return (
@@ -736,7 +757,7 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
                   style={{
                     borderColor: a ? 'var(--accent)' : 'var(--border-subtle)',
                     background: a ? 'var(--accent-bg)' : 'var(--bg-surface)',
-                    color: a ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    color: a ? 'var(--text-primary)' : 'var(--text-secondary)'
                   }}
                 >
                   {x.ad}
@@ -756,7 +777,7 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
                 style={{
                   borderColor: yalnizH2 ? 'var(--accent)' : 'var(--border-subtle)',
                   background: yalnizH2 ? 'var(--accent-bg)' : 'var(--bg-surface)',
-                  color: yalnizH2 ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  color: yalnizH2 ? 'var(--text-primary)' : 'var(--text-secondary)'
                 }}
               >
                 <span>HTTP/2 açık</span>
@@ -829,7 +850,7 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
                       'resolve_yok',
                       'keepalive_yok',
                       'http2_acik_blok',
-                      'server_blok',
+                      'server_blok'
                     ],
                     satirlar.map((h) => [
                       h.host,
@@ -849,8 +870,8 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
                       String(h.resolveYok),
                       String(h.keepaliveYok),
                       h.http2Acik == null ? '' : String(h.http2Acik),
-                      h.http2Blok == null ? '' : String(h.http2Blok),
-                    ]),
+                      h.http2Blok == null ? '' : String(h.http2Blok)
+                    ])
                   )
                 }
                 className={btn}
@@ -902,7 +923,7 @@ export function NginxUpstreamEnvanteri({ yenile: disYenile = 0 }: { yenile?: num
                   ['Upstream (kullanılan / tanımlı)', 'right'],
                   ['Location → upstream', 'right'],
                   ['Doğrudan adres', 'right'],
-                  ['HTTP/2 (açık / blok)', 'right'],
+                  ['HTTP/2 (açık / blok)', 'right']
                 ].map(([ad, yon]) => (
                   <th
                     key={ad}

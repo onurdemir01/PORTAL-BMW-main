@@ -13,6 +13,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const norm = (s) => s.replace(/\s+/g, ' ').replace(/'/g, '"');
@@ -34,13 +35,13 @@ test('DS1 daraltilmis kesif katalogu BESLEMEZ (49 uygulamayi silmez)', () => {
   assert.match(
     g,
     /kapsam && kapsam\.full|kapsam\?\.full/,
-    'katalog yazimi `full` kosuluna bagli DEGIL',
+    'katalog yazimi `full` kosuluna bagli DEGIL'
   );
   assert.match(g, /ocpCache\.putApps/, 'katalog hic beslenmiyor');
   // Kosul `putApps` cagrisindan ONCE olmali; sonra olsaydi hic ates almazdi.
   assert.ok(
     g.indexOf('kapsam.full') < g.indexOf('ocpCache.putApps'),
-    '`full` kontrolu `putApps` cagrisindan SONRA — kapi hic ates almaz',
+    '`full` kontrolu `putApps` cagrisindan SONRA — kapi hic ates almaz'
   );
 });
 
@@ -59,7 +60,7 @@ test('DS3 katalog yazimi CANLI alan SAKLAMAZ (bayat replica yanlis islem demek)'
     'readyReplicas',
     'hasHpa',
     'restorable',
-    'previousReplicas',
+    'previousReplicas'
   ]) {
     assert.ok(!g.includes(alan), `katalog yazimina CANLI alan sizmis: ${alan}`);
   }
@@ -88,7 +89,7 @@ test('DS6 kesif durum yaniti AWX ciktisi TASIMIYOR', () => {
     blok("'/discover/:serverId/:jobId/status'", 'router.')
       .split('\n')
       .filter((l) => !/^\s*\/\//.test(l))
-      .join('\n'),
+      .join('\n')
   );
   assert.doesNotMatch(g, /getJobOutputOnServer/, 'kesif durum ucu stdout indiriyor');
   const yanit = norm(blok('finished: !!status.finished', 'result: parsed'));
@@ -101,7 +102,7 @@ test('DS7 `scanUnknown` ScaleX katalogundan GECIYOR (ucuncu durum kaybolmuyor)',
   const cat = fs.readFileSync(path.join(__dirname, '..', 'catalog.cjs'), 'utf8');
   const listApps = cat.slice(
     cat.indexOf('async function listApps'),
-    cat.indexOf('// Calistirma kapisi'),
+    cat.indexOf('// Calistirma kapisi')
   );
   const kez = (listApps.match(/scanUnknown: cat\.scanUnknown/g) || []).length;
   // Iki donus yolu var: erken (bos liste) ve normal. IKISINDE de olmali.
@@ -120,13 +121,13 @@ test('DS8 katalog yazimi (CLUSTER, NAMESPACE) anahtariyla gruplanir', () => {
   // Tek bir kapsam degeri ARTIK yazilmamali.
   assert.ok(
     !/namespace: parsed\.namespace/.test(g),
-    'katalog hala TEK kapsam namespace`i yaziyor — B namespace`inin katalogu silinir',
+    'katalog hala TEK kapsam namespace`i yaziyor — B namespace`inin katalogu silinir'
   );
   // Gruplama anahtari cluster VE namespace olmali.
   assert.match(
     g,
     /anahtar\(w\.cluster, w\.namespace/,
-    'is yuku satirlari namespace`e gore gruplanmiyor',
+    'is yuku satirlari namespace`e gore gruplanmiyor'
   );
   // Ve girdiler TARANMIS namespace listesinden turemeli: taranmamis bir
   // namespace icin bos girdi yazmak, o namespace`in katalogunu silmek olurdu.
@@ -138,5 +139,5 @@ test('DS8 katalog yazimi (CLUSTER, NAMESPACE) anahtariyla gruplanir', () => {
 test('DS9 taranmamis namespace`in satiri katalogu BESLEMEZ', () => {
   const g = norm(blok('const kapsam = DISCOVERY_SCOPE_CACHE.get', 'finished: !!status.finished'));
   // `perScope.get(...)` yoksa `if (arr)` ile atlanmali — bu kontrol DURMALI.
-  assert.match(g, /if \(arr\) arr\.push/, 'bilinmeyen kapsamin satiri da yaziliyor');
+  assert.match(g, esnek(/if \(arr\) arr\.push/), 'bilinmeyen kapsamin satiri da yaziliyor');
 });

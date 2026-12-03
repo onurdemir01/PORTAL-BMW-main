@@ -103,13 +103,15 @@ const ALTYAPI_ALANLARI = Object.freeze([
   'cluster',
   'apiUrl',
   'resValuesPath',
-  'valuesDosyasi',
+  'valuesDosyasi'
 ]);
 /** @type {((key: string) => ({ bastion?: string, cluster?: string, apiUrl?: string, resValuesPath?: string, valuesDosyasi?: string } | null)) | null} */
 let altyapiCozucu = null;
 /** Sunucu tarafi kurum ayari okuyucusunu baglar: (key) => {bastion, cluster, apiUrl} | null. */
 function altyapiCozucuBagla(fn) {
-  if (typeof fn === 'function') altyapiCozucu = fn;
+  if (typeof fn === 'function') {
+    altyapiCozucu = fn;
+  }
 }
 function altyapi(key) {
   const k = altyapiCozucu ? altyapiCozucu(key) : null;
@@ -117,14 +119,15 @@ function altyapi(key) {
 }
 function kiraci(tanim) {
   const t = { ...tanim };
-  for (const alan of ALTYAPI_ALANLARI)
+  for (const alan of ALTYAPI_ALANLARI) {
     Object.defineProperty(t, alan, {
       enumerable: true,
       get: () => {
         const v = altyapi(tanim.key)[alan];
         return typeof v === 'string' ? v.trim() : '';
-      },
+      }
     });
+  }
   return Object.freeze(t);
 }
 
@@ -148,7 +151,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'BULUNAMADI: Metaco values dizini kosan surume gore degisiyor, katalogda yok',
-    resPeerTenants: [],
+    resPeerTenants: []
   }),
   kiraci({
     key: 'metaco_das_prod',
@@ -169,7 +172,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'BULUNAMADI: Metaco values dizini kosan surume gore degisiyor, katalogda yok',
-    resPeerTenants: [],
+    resPeerTenants: []
   }),
   kiraci({
     key: 'metaco_das_prod_ank',
@@ -190,7 +193,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'BULUNAMADI: Metaco values dizini kosan surume gore degisiyor, katalogda yok',
-    resPeerTenants: [],
+    resPeerTenants: []
   }),
   kiraci({
     key: 'metaco_gar_test',
@@ -211,7 +214,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'BULUNAMADI: Metaco values dizini kosan surume gore degisiyor, katalogda yok',
-    resPeerTenants: [],
+    resPeerTenants: []
   }),
   kiraci({
     key: 'metaco_gar_prod',
@@ -235,7 +238,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'BULUNAMADI: Metaco values dizini kosan surume gore degisiyor, katalogda yok',
-    resPeerTenants: [],
+    resPeerTenants: []
   }),
 
   // ── WYDEN ───────────────────────────────────────────────────────────────────────────
@@ -260,7 +263,7 @@ const CRYPTO_TENANTS = Object.freeze([
     chartListing: true,
     resValuesVerified: false,
     resValuesEvidence: "BULUNAMADI: dev cluster alt dizini (cldev1/cldev2) eslemesi runbook'ta yok",
-    resPeerTenants: [],
+    resPeerTenants: []
   }),
   kiraci({
     key: 'wyden_test',
@@ -281,7 +284,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'wyden runbook 1:20,27,83 (2026-09-23) oiocp3rdwytest2 / wyden-test kurulumu bu dosyayla; canli release ile eslesmesi olculmedi',
-    resPeerTenants: [],
+    resPeerTenants: []
   }),
   kiraci({
     key: 'wyden_qa_h2',
@@ -302,7 +305,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'wyden runbook 3:20,27,141 (2026-08-05) oiocp3rdwytest1 / wyden-qa 1.5.19 clqa1; canli release ile eslesmesi olculmedi',
-    resPeerTenants: ['wyden_qa_h3'],
+    resPeerTenants: ['wyden_qa_h3']
   }),
   kiraci({
     key: 'wyden_qa_h3',
@@ -323,7 +326,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'MAKUL: runbook 5:150,162,242 (2026-04-30) oiocp3rdwytest2 / wyden-qa 1.5.17/clqa2 kullandi; 1.5.19/clqa2 dizini clqa1 ile ayni surumde (runbook 3:141)',
-    resPeerTenants: ['wyden_qa_h2'],
+    resPeerTenants: ['wyden_qa_h2']
   }),
   kiraci({
     key: 'wyden_prod_h3',
@@ -344,7 +347,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'wyden runbook 2:20,27,147 (2026-08-05) oiocp3rdwyprod2 / wyden-prod 1.5.19 clprod2; canli release ile eslesmesi olculmedi',
-    resPeerTenants: ['wyden_prod_h2', 'wyden_prod_ank'],
+    resPeerTenants: ['wyden_prod_h2', 'wyden_prod_ank']
   }),
   kiraci({
     key: 'wyden_prod_h2',
@@ -365,7 +368,7 @@ const CRYPTO_TENANTS = Object.freeze([
     resValuesVerified: false,
     resValuesEvidence:
       'MAKUL: runbook 6:20,121 (2026-04-13) oiocp3rdwyprod1 prod/1.5.16/clprod1 kullandi; 1.5.19/clprod1 dizini clprod2 ile ayni surumde (runbook 2:147)',
-    resPeerTenants: ['wyden_prod_h3', 'wyden_prod_ank'],
+    resPeerTenants: ['wyden_prod_h3', 'wyden_prod_ank']
   }),
   kiraci({
     key: 'wyden_prod_ank',
@@ -385,8 +388,8 @@ const CRYPTO_TENANTS = Object.freeze([
     chartListing: true,
     resValuesVerified: false,
     resValuesEvidence: 'BULUNAMADI: clANKprod1 <-> oiocpank3rdwyprod1 icin runbook kaniti yok',
-    resPeerTenants: ['wyden_prod_h3', 'wyden_prod_h2'],
-  }),
+    resPeerTenants: ['wyden_prod_h3', 'wyden_prod_h2']
+  })
 ]);
 
 // PRODUCTION ŞİMDİLİK KAPALI (kullanıcı, 2026-09-26: "şimdilik Crypto Hub için Production'ı
@@ -431,7 +434,7 @@ function selectionTree() {
       cluster: t.cluster,
       namespace: t.namespace,
       ready: !!t.namespace,
-      open: isOpen(t),
+      open: isOpen(t)
     });
   }
   return apps;
@@ -443,5 +446,5 @@ module.exports = {
   selectionTree,
   isOpen,
   PRODUCTION_ENABLED,
-  altyapiCozucuBagla,
+  altyapiCozucuBagla
 };

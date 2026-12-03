@@ -26,7 +26,7 @@
 const SOURCES = {
   // genKolon: ayni ad + sunucuda JBoss 7 ve 8 JVM'i olabilir; AJP eslesmesi dogru surumun portuyla yapilir.
   mw: { table: 'dbo.MWAppsInventory', label: 'JBoss uygulamaları', genKolon: 'jboss_version' },
-  was: { table: 'dbo.WASAppsInventory', label: 'WAS uygulamaları' },
+  was: { table: 'dbo.WASAppsInventory', label: 'WAS uygulamaları' }
 };
 
 // Ortam son eki (bkz. app-envs.cjs): server_name'de taban ad geciyor olabilir.
@@ -42,7 +42,7 @@ function alanBolgeleri() {
     .map((x) => ({
       bolge: x.bolge.trim(),
       icerir: x.icerir.trim().toLowerCase(),
-      tier: typeof x.tier === 'string' ? x.tier : null,
+      tier: typeof x.tier === 'string' ? x.tier : null
     }));
 }
 const alanEslesmesi = (domain) => {
@@ -56,8 +56,12 @@ const alanEslesmesi = (domain) => {
  */
 function webHostOf(host) {
   const h = String(host || '').trim();
-  if (h.length < 5) return null;
-  if (h[4].toUpperCase() !== 'A') return null;
+  if (h.length < 5) {
+    return null;
+  }
+  if (h[4].toUpperCase() !== 'A') {
+    return null;
+  }
   return h.slice(0, 4) + (h[4] === 'a' ? 'w' : 'W') + h.slice(5);
 }
 
@@ -77,20 +81,26 @@ function webHostAdaylari(host) {
   const h = String(host || '').trim();
   const out = [];
   const a = webHostOf(h);
-  if (!a) return out;
+  if (!a) {
+    return out;
+  }
   out.push(a);
   const m = /^([A-Za-z]+)(\d+)$/.exec(a);
   if (m && (m[1].length === 6 || m[1].length === 7)) {
     const son = m[1].slice(-1);
     const b = m[1].slice(0, -1) + (son === son.toLowerCase() ? 'p' : 'P') + m[2];
-    if (b.toUpperCase() !== a.toUpperCase()) out.push(b);
+    if (b.toUpperCase() !== a.toUpperCase()) {
+      out.push(b);
+    }
   }
   return out;
 }
 
 function tierOf(domain, host) {
   const tier = alanEslesmesi(domain)?.tier;
-  if (tier) return tier;
+  if (tier) {
+    return tier;
+  }
   // Domain bos/tanimsizsa host adindan CIKARIM YAPILMAZ; "bilinmiyor" denir ve her iki
   // aday da denenir. Yanlis tier atamak, yanlis web sunucusu gostermek demek olurdu.
   return 'bilinmiyor';
@@ -103,15 +113,19 @@ function buildCertIndex(certRows) {
     const h = String(c.host || '')
       .trim()
       .toUpperCase();
-    if (!h) continue;
-    if (!certByHost.has(h)) certByHost.set(h, []);
+    if (!h) {
+      continue;
+    }
+    if (!certByHost.has(h)) {
+      certByHost.set(h, []);
+    }
     certByHost.get(h).push({
       host: String(c.host || '').trim(),
       ip: c.ip == null ? '' : String(c.ip).trim(),
       port: c.port == null ? '' : String(c.port).trim(),
       serverName: String(c.server_name || '').trim(),
       confFile: String(c.conf_file || '').trim(),
-      product: String(c.product || '').trim(),
+      product: String(c.product || '').trim()
     });
   }
   return certByHost;
@@ -124,7 +138,9 @@ function buildCertIndex(certRows) {
  */
 function adVaryantlari(ad) {
   const a = String(ad || '').toLowerCase();
-  if (!a.includes('_')) return [a];
+  if (!a.includes('_')) {
+    return [a];
+  }
   return [...new Set([a, a.replaceAll('_', '-'), a.replaceAll('_', '')])];
 }
 
@@ -145,15 +161,21 @@ function matchWebForApp({ app, appHost, domain }, certByHost) {
   let matched = null;
   let hostOnly = null;
   for (const cand of candidates) {
-    if (!cand.host) continue;
+    if (!cand.host) {
+      continue;
+    }
     const list = certByHost.get(cand.host.toUpperCase());
-    if (!list?.length) continue;
-    if (!hostOnly) hostOnly = { how: cand.how, host: cand.host, count: list.length };
+    if (!list?.length) {
+      continue;
+    }
+    if (!hostOnly) {
+      hostOnly = { how: cand.how, host: cand.host, count: list.length };
+    }
     const denenecek = [
       ...adVaryantlari(needleFull).map((n, i) => [i ? `tam ad, ${n}` : 'tam ad', n]),
       ...(needleBase === needleFull
         ? []
-        : adVaryantlari(needleBase).map((n, i) => [i ? `taban ad, ${n}` : 'taban ad', n])),
+        : adVaryantlari(needleBase).map((n, i) => [i ? `taban ad, ${n}` : 'taban ad', n]))
     ];
     for (const [form, needle] of denenecek) {
       const hits = list.filter((e) => e.serverName.toLowerCase().includes(needle));
@@ -167,8 +189,12 @@ function matchWebForApp({ app, appHost, domain }, certByHost) {
     }
   }
   const how = (() => {
-    if (matched) return `${matched.how} + server_name (${matched.nameForm})`;
-    if (hostOnly) return 'web sunucusu var, server_name tutmadı';
+    if (matched) {
+      return `${matched.how} + server_name (${matched.nameForm})`;
+    }
+    if (hostOnly) {
+      return 'web sunucusu var, server_name tutmadı';
+    }
     return 'eşleşmedi';
   })();
   return {
@@ -178,7 +204,7 @@ function matchWebForApp({ app, appHost, domain }, certByHost) {
     web: matched ? matched.entries : [],
     webHostCandidate: hostOnly ? hostOnly.host : webHostOf(appHost) || appHost,
     webHostAdaylari: tier === '2-tier' ? [] : webHostAdaylari(appHost),
-    vhostCountOnHost: hostOnly ? hostOnly.count : 0,
+    vhostCountOnHost: hostOnly ? hostOnly.count : 0
   };
 }
 
@@ -198,13 +224,16 @@ const U = (s) =>
  */
 function topolojiOf(domain, appHost, m) {
   const t = tierOf(domain, appHost);
-  if (t !== 'bilinmiyor') return { tier: t, kaynak: 'domain' };
+  if (t !== 'bilinmiyor') {
+    return { tier: t, kaynak: 'domain' };
+  }
   const web = m?.web || [];
-  if (web.length)
+  if (web.length) {
     return {
       tier: web.some((w) => U(w.host) !== U(appHost)) ? '3-tier' : '2-tier',
-      kaynak: 'eşleşme',
+      kaynak: 'eşleşme'
     };
+  }
   if (m && m.vhostCountOnHost > 0 && m.webHostCandidate && U(m.webHostCandidate) !== U(appHost)) {
     return { tier: '3-tier', kaynak: 'aday web sunucusu' };
   }
@@ -213,9 +242,13 @@ function topolojiOf(domain, appHost, m) {
 
 /** Web sunucusu adinin uygulama sunucusundan hangi ad kuraliyla geldigi (yoksa null). */
 function adKurali(appHost, webHost) {
-  if (U(webHost) === U(appHost)) return 'web katmanı uygulamanın kendi sunucusunda';
+  if (U(webHost) === U(appHost)) {
+    return 'web katmanı uygulamanın kendi sunucusunda';
+  }
   const ad = webHostAdaylari(appHost).map(U);
-  if (ad[0] && ad[0] === U(webHost)) return `${U(appHost)} → ${U(webHost)}: 5. harf A→W`;
+  if (ad[0] && ad[0] === U(webHost)) {
+    return `${U(appHost)} → ${U(webHost)}: 5. harf A→W`;
+  }
   if (ad[1] && ad[1] === U(webHost)) {
     const harf = ((/^([A-Z]+)\d+$/.exec(U(webHost)) || [])[1] || '').length;
     return `${U(appHost)} → ${U(webHost)}: 5. harf A→W + son harf P (${harf} harf = ${harf === 7 ? 'Ankara' : 'Pendik'})`;
@@ -235,13 +268,17 @@ function nasilAciklama({ app, appHost, domain, m, topoloji }) {
   const t = topoloji || topolojiOf(domain, appHost, m);
   satir.push(
     (() => {
-      if (t.kaynak === 'domain') return `Topoloji ${t.tier}: envanterdeki domain ${domain}`;
-      if (t.kaynak === 'eşleşme')
+      if (t.kaynak === 'domain') {
+        return `Topoloji ${t.tier}: envanterdeki domain ${domain}`;
+      }
+      if (t.kaynak === 'eşleşme') {
         return `Topoloji ${t.tier}: envanterde domain yok; ${t.tier === '3-tier' ? 'web sunucusu ayrı bir host' : 'web sunucusu uygulamanın kendi sunucusu'}`;
-      if (t.kaynak === 'aday web sunucusu')
+      }
+      if (t.kaynak === 'aday web sunucusu') {
         return `Topoloji 3-tier: envanterde domain yok; ad kuralının ürettiği web sunucusu ${U(m.webHostCandidate)} envanterde var`;
+      }
       return 'Topoloji bilinmiyor: envanterde domain yok, web sunucusu da bulunamadı';
-    })(),
+    })()
   );
   const how = String(m?.how || '');
   const hub = /^Server Hub/.test(how);
@@ -256,17 +293,17 @@ function nasilAciklama({ app, appHost, domain, m, topoloji }) {
         kaynaklar.add(
           hub
             ? `server_name ilk etiketi = "${app}" (Server Hub taraması; sertifika envanterinde yok)`
-            : `server_name'de "${app}" geçiyor (${form || 'ad'}; sertifika envanteri)`,
+            : `server_name'de "${app}" geçiyor (${form || 'ad'}; sertifika envanteri)`
         );
       }
       if (k.includes('ajp')) {
         kaynaklar.add(
-          `AJP/proxy hedefi bu uygulamanın JVM portu${w.ajpHedef ? ' (' + w.ajpHedef + ')' : ''}`,
+          `AJP/proxy hedefi bu uygulamanın JVM portu${w.ajpHedef ? ' (' + w.ajpHedef + ')' : ''}`
         );
       }
       if (k.includes('mc')) {
         kaynaklar.add(
-          `mod_cluster balancer adı = uygulama adı${w.mcBalancer ? ' (balancer://' + w.mcBalancer + ')' : ''}; aynı site ve ortamdaki web sunucusu`,
+          `mod_cluster balancer adı = uygulama adı${w.mcBalancer ? ' (balancer://' + w.mcBalancer + ')' : ''}; aynı site ve ortamdaki web sunucusu`
         );
       }
     }
@@ -278,11 +315,11 @@ function nasilAciklama({ app, appHost, domain, m, topoloji }) {
     if (m?.vhostCountOnHost > 0) {
       const kural = adKurali(appHost, m.webHostCandidate);
       satir.push(
-        `${kural || U(m.webHostCandidate)} — orada ${m.vhostCountOnHost} vhost var ama hiçbirinin server_name'i "${app}" içermiyor; AJP / mod_cluster hedefi de yok`,
+        `${kural || U(m.webHostCandidate)} — orada ${m.vhostCountOnHost} vhost var ama hiçbirinin server_name'i "${app}" içermiyor; AJP / mod_cluster hedefi de yok`
       );
     } else {
       satir.push(
-        `Web sunucusu bulunamadı: ${adaylar.length ? 'aday ' + adaylar.map(U).join(', ') + ' ve ' : ''}${U(appHost)} için sertifika envanterinde de Server Hub taramasında da vhost yok`,
+        `Web sunucusu bulunamadı: ${adaylar.length ? 'aday ' + adaylar.map(U).join(', ') + ' ve ' : ''}${U(appHost)} için sertifika envanterinde de Server Hub taramasında da vhost yok`
       );
     }
   }
@@ -321,8 +358,8 @@ async function tekCozum(ad, sunucular) {
   const zaman = new Promise((_, red) =>
     setTimeout(
       () => red(Object.assign(new Error('zaman asimi'), { code: 'ZAMAN_ASIMI' })),
-      DNS_SURE_MS,
-    ),
+      DNS_SURE_MS
+    )
   );
   try {
     let ips;
@@ -332,20 +369,24 @@ async function tekCozum(ad, sunucular) {
       ips = await Promise.race([r.resolve4(ad), zaman]);
     } else {
       ips = (await Promise.race([dns.lookup(ad, { all: true, family: 4 }), zaman])).map(
-        (x) => x.address,
+        (x) => x.address
       );
     }
     return {
-      ips: [...new Set(ips)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+      ips: [...new Set(ips)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     };
   } catch (e) {
     const c = e?.code;
     return {
       hata: (() => {
-        if (c === 'ENOTFOUND' || c === 'ENODATA') return 'DNS kaydı yok';
-        if (c === 'ZAMAN_ASIMI' || c === 'ETIMEOUT') return 'zaman aşımı';
+        if (c === 'ENOTFOUND' || c === 'ENODATA') {
+          return 'DNS kaydı yok';
+        }
+        if (c === 'ZAMAN_ASIMI' || c === 'ETIMEOUT') {
+          return 'zaman aşımı';
+        }
         return String(c || e?.message || e);
-      })(),
+      })()
     };
   }
 }
@@ -356,7 +397,7 @@ async function tekCozum(ad, sunucular) {
  */
 async function dnsCozumle(
   istekler,
-  { bolgeler = dnsBolgeleri(), cozucu = tekCozum, simdi = Date.now } = {},
+  { bolgeler = dnsBolgeleri(), cozucu = tekCozum, simdi = Date.now } = {}
 ) {
   const isler = [];
   const sonuc = {};
@@ -366,7 +407,9 @@ async function dnsCozumle(
       .toLowerCase();
     const bolge = x?.bolge && bolgeler[x.bolge] ? x.bolge : null;
     const anahtar = `${bolge || '-'}|${ad}`;
-    if (!ad || sonuc[anahtar]) continue;
+    if (!ad || sonuc[anahtar]) {
+      continue;
+    }
     sonuc[anahtar] = {};
     const kollar = bolge ? Object.keys(bolgeler[bolge]) : ['varsayilan'];
     for (const k of kollar) {
@@ -397,10 +440,10 @@ async function dnsCozumle(
         _dnsOnbellek.set(is.ok, { at: simdi(), v });
         sonuc[is.anahtar][is.k] = {
           ...v,
-          ...(is.sunucular ? { dnsSunucusu: is.sunucular.join(', ') } : {}),
+          ...(is.sunucular ? { dnsSunucusu: is.sunucular.join(', ') } : {})
         };
       }
-    }),
+    })
   );
   return { sonuc };
 }
@@ -437,10 +480,16 @@ function registerWebApp(router) {
       const rows = [];
       let uyan = 0;
       for (const r of h.rows) {
-        if (onlyUnmatched && r.matched) continue;
-        if (q && !r.app.toLowerCase().includes(q) && !r.appHost.toLowerCase().includes(q)) continue;
+        if (onlyUnmatched && r.matched) {
+          continue;
+        }
+        if (q && !r.app.toLowerCase().includes(q) && !r.appHost.toLowerCase().includes(q)) {
+          continue;
+        }
         uyan += 1;
-        if (rows.length < CAP) rows.push(r);
+        if (rows.length < CAP) {
+          rows.push(r);
+        }
       }
 
       res.json({
@@ -457,7 +506,7 @@ function registerWebApp(router) {
         hesaplandi: h.hesaplandi,
         matchSummary: h.matchSummary,
         tierSummary: h.tierSummary,
-        rows,
+        rows
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Web-App ilişkisi alınamadı.' });
@@ -503,7 +552,7 @@ function webAppSonucu(key, taze) {
         _hesaplar.delete(key);
       }
       throw e;
-    },
+    }
   );
   _hesaplar.set(key, kayit);
   return kayit.p;
@@ -518,8 +567,8 @@ async function webAppHesapla(key) {
     query(`SELECT host, ip, port, server_name, conf_file, product, env
              FROM dbo.BMW_Certificates_Inventory`).catch(() => ({
       recordset: [],
-      _missing: true,
-    })),
+      _missing: true
+    }))
   ]);
   const certMissing = !!certRes._missing;
 
@@ -532,7 +581,7 @@ async function webAppHesapla(key) {
     hubVhostsByHost: new Map(),
     ipMap: new Map(),
     jvmOf: () => null,
-    hata: [e.message],
+    hata: [e.message]
   }));
   // Ozet kovasi: AJP parantezindeki sayilar kovayi parcalamasin.
   const howKova = (h) =>
@@ -546,10 +595,14 @@ async function webAppHesapla(key) {
   let sira = 0;
 
   for (const a of appRes.recordset || []) {
-    if (++sira % DILIM === 0) await nefes();
+    if (++sira % DILIM === 0) {
+      await nefes();
+    }
     const app = String(a.app || '').trim();
     const appHost = String(a.host || '').trim();
-    if (!app) continue;
+    if (!app) {
+      continue;
+    }
 
     const domain = String(a.domain || '').trim();
     const m = webZenginlestir(app, appHost, matchWebForApp({ app, appHost, domain }, certByHost), {
@@ -559,12 +612,14 @@ async function webAppHesapla(key) {
       jvm: hub.jvmOf(appHost, app, src.genKolon ? genOf(a[src.genKolon]) : null),
       // mod_cluster yalniz JBoss (8) icin; WAS kaynaginda balancer adi eslesmesi yapilmaz.
       gen: src.genKolon ? genOf(a[src.genKolon]) : null,
-      modCluster: key === 'mw',
+      modCluster: key === 'mw'
     });
     const { how, matched } = m;
     const topoloji = topolojiOf(domain, appHost, m);
     const tier = topoloji.tier;
-    if (matched) eslesen++;
+    if (matched) {
+      eslesen++;
+    }
 
     howCount[howKova(how)] = (howCount[howKova(how)] || 0) + 1;
     tierCount[tier] = (tierCount[tier] || 0) + 1;
@@ -596,10 +651,10 @@ async function webAppHesapla(key) {
         ...w,
         kaynak: w.kaynak || 'ad',
         site: siteOf(w.host),
-        dnsBolge: dnsBolgesi(w.serverName) || dnsBolgesi(domain),
+        dnsBolge: dnsBolgesi(w.serverName) || dnsBolgesi(domain)
       })),
       webHostCandidate: m.webHostCandidate,
-      vhostCountOnHost: m.vhostCountOnHost,
+      vhostCountOnHost: m.vhostCountOnHost
     });
   }
 
@@ -617,7 +672,7 @@ async function webAppHesapla(key) {
     tierSummary: Object.entries(tierCount)
       .map(([tier, count]) => ({ tier, count }))
       .sort((a, b) => b.count - a.count),
-    rows,
+    rows
   };
 }
 
@@ -639,5 +694,5 @@ module.exports = {
   topolojiOf,
   nasilAciklama,
   buildCertIndex,
-  matchWebForApp,
+  matchWebForApp
 };

@@ -22,28 +22,35 @@ function ayristir(cikti) {
   const bulgular = [];
   for (const satir of String(cikti || '').split('\n')) {
     const m = /^(.+?):(\d+):(\d+): (warning|error): (.*) \[(SC\d+)\]$/.exec(satir.trim());
-    if (m) bulgular.push({ dosya: m[1], satir: Number(m[2]), duzey: m[4], ileti: m[5], kod: m[6] });
+    if (m) {
+      bulgular.push({ dosya: m[1], satir: Number(m[2]), duzey: m[4], ileti: m[5], kod: m[6] });
+    }
   }
   return bulgular;
 }
 
 /** Tavan kararindan donen ozet (saf). */
 function karar(bulgular, tavan) {
-  if (!Number.isInteger(tavan) || tavan < 0) return { tamam: false, neden: 'gecersiz tavan' };
-  if (bulgular.length > tavan)
+  if (!Number.isInteger(tavan) || tavan < 0) {
+    return { tamam: false, neden: 'gecersiz tavan' };
+  }
+  if (bulgular.length > tavan) {
     return {
       tamam: false,
-      neden: `${bulgular.length} bulgu, tavan ${tavan} (kalite/esikler.json kabuk.uyariTavani)`,
+      neden: `${bulgular.length} bulgu, tavan ${tavan} (kalite/esikler.json kabuk.uyariTavani)`
     };
+  }
   return { tamam: true, neden: `${bulgular.length} bulgu, tavan ${tavan}` };
 }
 
 function betikler(kok = KOK) {
   const r = spawnSync(aracYolu('git'), ['ls-files', '-z', '--', '*.sh'], {
     cwd: kok,
-    encoding: 'utf8',
+    encoding: 'utf8'
   });
-  if (r.status !== 0) throw new Error(`git ls-files basarisiz: ${r.stderr || r.status}`);
+  if (r.status !== 0) {
+    throw new Error(`git ls-files basarisiz: ${r.stderr || r.status}`);
+  }
   return r.stdout.split('\0').filter(Boolean);
 }
 
@@ -54,7 +61,7 @@ function main() {
   } catch (e) {
     console.error(
       '[kabuk] shellcheck bulunamadi (macOS: brew install shellcheck; RHEL: dnf install ShellCheck; ' +
-        `Ubuntu: apt-get install shellcheck). ${e.message}`,
+        `Ubuntu: apt-get install shellcheck). ${e.message}`
     );
     return 1;
   }
@@ -64,23 +71,27 @@ function main() {
   const r = spawnSync(sc, ['-S', 'warning', '-f', 'gcc', '--', ...liste], {
     cwd: KOK,
     encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
+    maxBuffer: 16 * 1024 * 1024
   });
   const bulgular = ayristir(r.stdout);
   if (r.status !== 0 && !bulgular.length) {
     console.error(
-      `[kabuk] shellcheck calismadi (cikis ${r.status}): ${String(r.stderr).slice(0, 400)}`,
+      `[kabuk] shellcheck calismadi (cikis ${r.status}): ${String(r.stderr).slice(0, 400)}`
     );
     return 1;
   }
-  for (const b of bulgular) console.error(`  ${b.dosya}:${b.satir} ${b.kod} ${b.ileti}`);
+  for (const b of bulgular) {
+    console.error(`  ${b.dosya}:${b.satir} ${b.kod} ${b.ileti}`);
+  }
   const k = karar(bulgular, tavan);
   (k.tamam ? console.log : console.error)(
-    `[kabuk] ${k.tamam ? 'tamam' : 'KIRMIZI'}: ${liste.length} betik, ${k.neden}.`,
+    `[kabuk] ${k.tamam ? 'tamam' : 'KIRMIZI'}: ${liste.length} betik, ${k.neden}.`
   );
   return k.tamam ? 0 : 1;
 }
 
-if (require.main === module) process.exitCode = main();
+if (require.main === module) {
+  process.exitCode = main();
+}
 
 module.exports = { ayristir, karar, betikler };

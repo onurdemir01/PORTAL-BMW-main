@@ -26,7 +26,9 @@ const USERS_PATH = require.resolve('../users.cjs');
 /** db ve ldap modullerini sahteleyip users.cjs'i tazeden yukler. */
 async function withStubs({ rows, ldapUser }, fn) {
   const saved = {};
-  for (const p of [DB_PATH, LDAP_PATH, USERS_PATH]) saved[p] = require.cache[p];
+  for (const p of [DB_PATH, LDAP_PATH, USERS_PATH]) {
+    saved[p] = require.cache[p];
+  }
 
   const db = new Module(DB_PATH, null);
   db.exports = { query: async () => ({ rows: rows || [] }) };
@@ -39,7 +41,7 @@ async function withStubs({ rows, ldapUser }, fn) {
     findLdapUserByUsername: async () => {
       ldapCalls++;
       return ldapUser || null;
-    },
+    }
   };
   ldap.loaded = true;
   require.cache[LDAP_PATH] = ldap;
@@ -49,8 +51,11 @@ async function withStubs({ rows, ldapUser }, fn) {
     return await fn(require(USERS_PATH), () => ldapCalls);
   } finally {
     for (const p of [DB_PATH, LDAP_PATH, USERS_PATH]) {
-      if (saved[p]) require.cache[p] = saved[p];
-      else delete require.cache[p];
+      if (saved[p]) {
+        require.cache[p] = saved[p];
+      } else {
+        delete require.cache[p];
+      }
     }
   }
 }
@@ -63,10 +68,10 @@ test("UI1 onbellekte e-posta VARSA LDAP'a HIC gidilmez (launch yolunda ag cagris
       assert.deepEqual(id, {
         username: 'gkiscen',
         displayName: 'Gökçe İşçen',
-        mail: 'gokce@ornek.invalid',
+        mail: 'gokce@ornek.invalid'
       });
       assert.equal(calls(), 0, 'onbellek yeterliyken LDAP cagrildi — launch yolu yavaslar');
-    },
+    }
   );
 });
 
@@ -77,13 +82,13 @@ test("UI2 onbellekte E-POSTA yoksa LDAP'a gidilir (asil duzeltilen dal)", async 
   await withStubs(
     {
       rows: [{ display_name: 'Gökçe İşçen', mail: '' }],
-      ldapUser: { username: 'gkiscen', displayName: 'Gökçe İşçen', mail: 'gokce@ornek.invalid' },
+      ldapUser: { username: 'gkiscen', displayName: 'Gökçe İşçen', mail: 'gokce@ornek.invalid' }
     },
     async (users, calls) => {
       const id = await users.getUserIdentity('gkiscen');
       assert.equal(id.mail, 'gokce@ornek.invalid', "e-posta LDAP'tan alinmadi");
       assert.equal(calls(), 1, "LDAP'a gidilmedi");
-    },
+    }
   );
 });
 
@@ -101,13 +106,13 @@ test('UI4 DB patlasa bile ATIF ISI DURDURMAZ', async () => {
   db.exports = {
     query: async () => {
       throw new Error('DB kapali');
-    },
+    }
   };
   db.loaded = true;
   require.cache[DB_PATH] = db;
   const ldap = new Module(LDAP_PATH, null);
   ldap.exports = {
-    findLdapUserByUsername: async () => ({ username: 'x', displayName: 'X', mail: 'x@y.z' }),
+    findLdapUserByUsername: async () => ({ username: 'x', displayName: 'X', mail: 'x@y.z' })
   };
   ldap.loaded = true;
   require.cache[LDAP_PATH] = ldap;
@@ -117,12 +122,20 @@ test('UI4 DB patlasa bile ATIF ISI DURDURMAZ', async () => {
     const id = await users.getUserIdentity('x');
     assert.equal(id.mail, 'x@y.z', 'DB dusunce LDAP yedegi devreye girmedi');
   } finally {
-    if (saved) require.cache[DB_PATH] = saved;
-    else delete require.cache[DB_PATH];
-    if (savedL) require.cache[LDAP_PATH] = savedL;
-    else delete require.cache[LDAP_PATH];
+    if (saved) {
+      require.cache[DB_PATH] = saved;
+    } else {
+      delete require.cache[DB_PATH];
+    }
+    if (savedL) {
+      require.cache[LDAP_PATH] = savedL;
+    } else {
+      delete require.cache[LDAP_PATH];
+    }
     delete require.cache[USERS_PATH];
-    if (savedU) require.cache[USERS_PATH] = savedU;
+    if (savedU) {
+      require.cache[USERS_PATH] = savedU;
+    }
   }
 });
 
@@ -146,6 +159,6 @@ test("UI5 SONUC: cozulen kimlik AWX extra_vars'ta GERCEK adresi uretiyor", async
   assert.equal(
     yarim.requester_is_fallback,
     true,
-    'yarim kimlikte bayrak kalkmiyor — yanlis atif GORUNMEZ olur',
+    'yarim kimlikte bayrak kalkmiyor — yanlis atif GORUNMEZ olur'
   );
 });

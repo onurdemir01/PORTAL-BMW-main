@@ -24,11 +24,11 @@ function npm(args, cwd) {
   const r = spawnSync(kabukIcin(aracYolu('npm')), args, {
     cwd,
     stdio: 'inherit',
-    shell: process.platform === 'win32',
+    shell: process.platform === 'win32'
   });
   if (r.status !== 0) {
     console.error(
-      `[kur] HATA: npm ${args.join(' ')} (${path.relative(KOK, cwd) || '.'}) basarisiz.`,
+      `[kur] HATA: npm ${args.join(' ')} (${path.relative(KOK, cwd) || '.'}) basarisiz.`
     );
     process.exit(r.status || 1);
   }
@@ -51,19 +51,27 @@ function bagla(kok = KOK) {
   const hedef = path.join(kok, 'gelistirme', 'node_modules');
   const bag = path.join(kok, 'node_modules');
   const s = durum(bag);
-  if (s?.isSymbolicLink()) fs.unlinkSync(bag);
-  else if (s) fs.rmSync(bag, { recursive: true, force: true });
+  if (s?.isSymbolicLink()) {
+    fs.unlinkSync(bag);
+  } else if (s) {
+    fs.rmSync(bag, { recursive: true, force: true });
+  }
   // Goreli hedef: depo tasinsa da bag gecerli kalir. Windows'ta yonetici izni istemeyen junction
   // (junction mutlak yol ister).
-  if (process.platform === 'win32') fs.symlinkSync(hedef, bag, 'junction');
-  else fs.symlinkSync(path.join('gelistirme', 'node_modules'), bag, 'dir');
+  if (process.platform === 'win32') {
+    fs.symlinkSync(hedef, bag, 'junction');
+  } else {
+    fs.symlinkSync(path.join('gelistirme', 'node_modules'), bag, 'dir');
+  }
 }
 
 /** Bagi (yalniz bagi; hedefin icerigine dokunmadan) ve gelistirme agacini kaldirir. */
 function coz(kok = KOK) {
   const bag = path.join(kok, 'node_modules');
   const s = durum(bag);
-  if (s?.isSymbolicLink()) fs.unlinkSync(bag);
+  if (s?.isSymbolicLink()) {
+    fs.unlinkSync(bag);
+  }
   fs.rmSync(path.join(kok, 'gelistirme', 'node_modules'), { recursive: true, force: true });
 }
 
@@ -79,12 +87,16 @@ function main(argv) {
   bagla();
   const kanca = spawnSync(process.execPath, [path.join(__dirname, 'kanca-kur.mjs')], {
     cwd: KOK,
-    stdio: 'inherit',
+    stdio: 'inherit'
   });
-  if (kanca.status !== 0) process.exit(kanca.status || 1);
+  if (kanca.status !== 0) {
+    process.exit(kanca.status || 1);
+  }
   console.log('[kur] tam agac kuruldu: node_modules -> gelistirme/node_modules');
 }
 
-if (require.main === module) main(process.argv.slice(2));
+if (require.main === module) {
+  main(process.argv.slice(2));
+}
 
 module.exports = { bagla, coz };

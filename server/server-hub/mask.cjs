@@ -47,12 +47,14 @@ const KEY_ERE =
 const KATLAMA = Object.freeze({
   i: `(?:i|${String.fromCodePoint(0x130)}|${String.fromCodePoint(0x131)})`,
   s: `(?:s|${String.fromCodePoint(0x17f)})`,
-  k: `(?:k|${String.fromCodePoint(0x212a)})`,
+  k: `(?:k|${String.fromCodePoint(0x212a)})`
 });
 /** Anahtar kelime ERE'sinde i/s/k harflerini Unicode esdegerleriyle genisletir (harfler yalniz duz metin). */
 function katla(ere) {
   let o = '';
-  for (const c of ere) o += Object.hasOwn(KATLAMA, c) ? KATLAMA[c] : c;
+  for (const c of ere) {
+    o += Object.hasOwn(KATLAMA, c) ? KATLAMA[c] : c;
+  }
   return o;
 }
 const ASCII_DISI = `${String.fromCodePoint(0x80)}-${String.fromCodePoint(0xffff)}`;
@@ -80,13 +82,13 @@ const DESENLER = Object.freeze([
     ad: 'R2',
     desen: R2_ONEK + '("[^"]*"|[^ ,;&"]+)',
     // tirnakli deger: tirnaklar kalir, ici '***'; tirnaksiz: '***'
-    yerine: (tam, onek) => onek + (tam.slice(onek.length).startsWith('"') ? '"***"' : '***'),
+    yerine: (tam, onek) => onek + (tam.slice(onek.length).startsWith('"') ? '"***"' : '***')
   },
   { ad: 'R3', desen: '(://[^/:@ ]+:)[^@/ ]+@', yerine: '$1***@' },
   {
     ad: 'R4',
     desen: '(-{1,2}(' + katla('password|pwd|pass') + ')[ =]+)[^ -][^ ]*',
-    yerine: '$1***',
+    yerine: '$1***'
   },
   { ad: 'R5', desen: '([A-Za-z0-9_$#.' + ASCII_DISI + '-]+/)[^@/ "]+@', yerine: '$1***@' },
   { ad: 'R6', desen: '("[^"]*' + KEY_KATLI + '[^"]*" *=> *")[^"]*"', yerine: '$1***"' },
@@ -94,8 +96,8 @@ const DESENLER = Object.freeze([
   {
     ad: 'R8b',
     desen: '(<' + katla('password') + '>)[^<]*(</' + katla('password') + '>)',
-    yerine: '$1***$2',
-  },
+    yerine: '$1***$2'
+  }
 ]);
 
 // 'u' bayragi YOK (bilincli): ASCII disi harf ASCII harfe katlanmaz; esdegerler yalniz katla()'dan.
@@ -117,7 +119,9 @@ function degerAcik(anahtar) {
 
 function maskAlan(alan) {
   let out = alan;
-  for (const d of DERLI) out = out.replace(d.re, d.yerine);
+  for (const d of DERLI) {
+    out = out.replace(d.re, d.yerine);
+  }
   return out;
 }
 
@@ -127,7 +131,9 @@ function maskAlan(alan) {
  * dislamaz; sekmeyi asip SONRAKI alani yutmasin diye her parca ayri maskelenir.
  */
 function maskText(s) {
-  if (s == null) return s;
+  if (s == null) {
+    return s;
+  }
   return String(s).split('\t').map(maskAlan).join('\t');
 }
 
@@ -140,15 +146,23 @@ function maskText(s) {
  * Bosluklar korunur (split/join ' ').
  */
 function maskJvmArgs(s) {
-  if (s == null) return s;
+  if (s == null) {
+    return s;
+  }
   return String(s)
     .split(' ')
     .map((tok) => {
-      if (!tok) return tok;
-      if (tok.startsWith('-X')) return tok;
+      if (!tok) {
+        return tok;
+      }
+      if (tok.startsWith('-X')) {
+        return tok;
+      }
       if (tok.startsWith('-D')) {
         const eq = tok.indexOf('=');
-        if (eq < 0) return tok;
+        if (eq < 0) {
+          return tok;
+        }
         const anahtar = tok.slice(2, eq);
         // ACIK deger de serbest metin maskesinden gecer (2026-11-12): beyaz liste kalkinca sir adli
         // olmayan anahtarin DEGERINDEKI sir ('-Ddb.url=jdbc://u:parola@h') acik kalirdi.
@@ -187,15 +201,21 @@ const dAdi = (anahtar) => (anahtar.startsWith('-D') ? anahtar.slice(2) : anahtar
  * bosluk kumeleri farkli. Ortak vakalar 26-31, 35-40.
  */
 function maskJvmArgDiff(s) {
-  if (s == null) return s;
+  if (s == null) {
+    return s;
+  }
   let govde = String(s);
-  if (!govde) return govde;
+  if (!govde) {
+    return govde;
+  }
   let onek = '';
   if (govde.startsWith('partial; ')) {
     onek = 'partial; ';
     govde = govde.slice('partial; '.length);
   }
-  if (govde.startsWith('reason=')) return onek + maskText(govde);
+  if (govde.startsWith('reason=')) {
+    return onek + maskText(govde);
+  }
   let son = '';
   const kes = DIFF_KESME.exec(govde);
   if (kes) {
@@ -208,19 +228,29 @@ function maskJvmArgDiff(s) {
     if (m) {
       const anahtar = m[1];
       devam = false;
-      if (anahtar.startsWith('-X')) return maskText(oge);
+      if (anahtar.startsWith('-X')) {
+        return maskText(oge);
+      }
       // Acik anahtarli oge: degerinde HERHANGI bir sir deseni gorulurse (maskText bir sey degistirdi)
       // oge TAMAMEN gizlenir - 'k running=password=<p1> configured=<p2>' ogesinde p2 de paroladir ve desen
       // onu tanimaz (2026-11-12, beyaz liste kalkinca).
-      if (degerAcik(dAdi(anahtar)) && maskText(oge) === oge) return oge;
+      if (degerAcik(dAdi(anahtar)) && maskText(oge) === oge) {
+        return oge;
+      }
       devam = true;
       return `${anahtar} running=*** configured=*** (farkli)`;
     }
-    if (devam) return '***';
+    if (devam) {
+      return '***';
+    }
     const bosluk = oge.indexOf(' ');
-    if (bosluk < 0) return maskText(oge);
+    if (bosluk < 0) {
+      return maskText(oge);
+    }
     const ilk = oge.slice(0, bosluk);
-    if (degerAcik(dAdi(ilk))) return maskText(oge);
+    if (degerAcik(dAdi(ilk))) {
+      return maskText(oge);
+    }
     devam = true;
     return `${maskText(ilk)} ***`;
   });
@@ -235,5 +265,5 @@ module.exports = {
   maskText,
   maskJvmArgs,
   maskJvmArgDiff,
-  degerAcik,
+  degerAcik
 };

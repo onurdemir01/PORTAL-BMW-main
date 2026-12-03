@@ -17,13 +17,13 @@ const FILO: Record<string, { etiket: string; renk: string; zemin: string }> = {
   eski: {
     etiket: 'eski filo',
     renk: 'var(--status-warning-text)',
-    zemin: 'var(--status-warning-bg)',
+    zemin: 'var(--status-warning-bg)'
   },
-  bilinmiyor: { etiket: 'filo bilinmiyor', renk: 'var(--text-muted)', zemin: 'var(--bg-elevated)' },
+  bilinmiyor: { etiket: 'filo bilinmiyor', renk: 'var(--text-muted)', zemin: 'var(--bg-elevated)' }
 };
 
 function Uygulama({ c }: { c: NginxTanimCevap }) {
-  if (!c.application)
+  if (!c.application) {
     return (
       <span
         className="text-[var(--text-muted)]"
@@ -32,6 +32,7 @@ function Uygulama({ c }: { c: NginxTanimCevap }) {
         —
       </span>
     );
+  }
   return (
     <span className="font-mono">
       {c.application}
@@ -51,7 +52,7 @@ export default function NginxTanimOkuma({
   env,
   service,
   namespace,
-  application,
+  application
 }: {
   env: string;
   service: string;
@@ -72,21 +73,30 @@ export default function NginxTanimOkuma({
       setYukleniyor(true);
       try {
         const r = await selfServiceApi.nginxTanimlari({ env, service, namespace, application });
-        if (alive()) setVeri(r);
+        if (alive()) {
+          setVeri(r);
+        }
       } catch (e) {
-        if (alive())
+        if (alive()) {
           setVeri({ ok: false, message: e instanceof Error ? e.message : String(e), satirlar: [] });
+        }
       } finally {
-        if (alive()) setYukleniyor(false);
+        if (alive()) {
+          setYukleniyor(false);
+        }
       }
     },
-    [env, service, namespace, application, hazir],
+    [env, service, namespace, application, hazir]
   );
 
   const satirlar = useMemo(() => {
     const aranan = q.trim().toLocaleLowerCase('tr').replaceAll('ı', 'i');
-    if (!veri?.satirlar) return [];
-    if (!aranan) return veri.satirlar;
+    if (!veri?.satirlar) {
+      return [];
+    }
+    if (!aranan) {
+      return veri.satirlar;
+    }
     const norm = (t: string | null) =>
       String(t || '')
         .toLocaleLowerCase('tr')
@@ -95,8 +105,8 @@ export default function NginxTanimOkuma({
       (s) =>
         norm(s.location).includes(aranan) ||
         s.cevaplar.some(
-          (c) => norm(c.application).includes(aranan) || norm(c.namespace).includes(aranan),
-        ),
+          (c) => norm(c.application).includes(aranan) || norm(c.namespace).includes(aranan)
+        )
     );
   }, [veri, q]);
 
@@ -233,7 +243,7 @@ export default function NginxTanimOkuma({
                                   ? { background: FILO[h.filo]?.zemin, color: FILO[h.filo]?.renk }
                                   : {
                                       background: 'var(--bg-elevated)',
-                                      color: 'var(--text-secondary)',
+                                      color: 'var(--text-secondary)'
                                     }
                               }
                               title={h.filo ? FILO[h.filo]?.etiket : undefined}
@@ -249,7 +259,7 @@ export default function NginxTanimOkuma({
                         </div>
                       </td>
                     </tr>
-                  )),
+                  ))
                 )}
                 {satirlar.length === 0 && (
                   <tr>

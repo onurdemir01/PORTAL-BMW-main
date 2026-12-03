@@ -10,7 +10,7 @@ import { ClockIcon } from '@heroicons/react/24/outline';
 export function GuncellemeRozeti({
   etiket = 'son güncelleme',
   tarih,
-  title,
+  title
 }: {
   etiket?: string;
   tarih: React.ReactNode;
@@ -22,7 +22,7 @@ export function GuncellemeRozeti({
       style={{
         background: 'var(--accent-bg)',
         borderColor: 'var(--accent-light)',
-        color: 'var(--text-secondary)',
+        color: 'var(--text-secondary)'
       }}
       title={title}
     >

@@ -36,8 +36,8 @@ const CFG = {
   cancelQueued: false,
   templates: [
     { serverId: 1, templateId: 42, kind: 'job', name: 'nginx_config_audit' },
-    { serverId: 1, templateId: 43, kind: 'job', name: 'olculemeyen' },
-  ],
+    { serverId: 1, templateId: 43, kind: 'job', name: 'olculemeyen' }
+  ]
 };
 const TEMPLATES = {
   ok: true,
@@ -49,10 +49,10 @@ const TEMPLATES = {
       templates: [
         { id: 42, name: 'nginx_config_audit', kind: 'job' },
         { id: 43, name: 'olculemeyen', kind: 'job' },
-        { id: 55, name: 'gece_bakim_wf', kind: 'workflow' },
-      ],
-    },
-  ],
+        { id: 55, name: 'gece_bakim_wf', kind: 'workflow' }
+      ]
+    }
+  ]
 };
 const job = (over: Record<string, unknown>) => ({
   serverId: 1,
@@ -70,7 +70,7 @@ const job = (over: Record<string, unknown>) => ({
   decision: 'cancel_failed',
   reason: 'İPTAL EDİLEMEDİ (AWX 403): yetki yok — tekrar denenmiyor',
   problem: true,
-  ...over,
+  ...over
 });
 const tick = (over: Record<string, unknown> = {}) => ({
   at: '2026-10-03T10:00:00Z',
@@ -87,8 +87,8 @@ const tick = (over: Record<string, unknown> = {}) => ({
       error: null,
       running: 3,
       queued: 0,
-      truncated: false,
-    },
+      truncated: false
+    }
   ],
   jobsTotal: 3,
   jobs: [
@@ -97,7 +97,7 @@ const tick = (over: Record<string, unknown> = {}) => ({
       jobId: 701,
       decision: 'still_running',
       reason: 'İPTAL İSTENDİ AMA DURMADI',
-      problem: true,
+      problem: true
     }),
     job({
       jobId: 702,
@@ -105,11 +105,11 @@ const tick = (over: Record<string, unknown> = {}) => ({
       jobName: 'envanter',
       decision: 'not_listed',
       reason: 'İzin listesinde değil',
-      problem: false,
-    }),
+      problem: false
+    })
   ],
   attempts: [],
-  ...over,
+  ...over
 });
 const STATUS = {
   ok: true,
@@ -128,7 +128,7 @@ const STATUS = {
       outcome: 'failed',
       ok: false,
       message: 'AWX 403',
-      teams: 'gonderildi',
+      teams: 'gonderildi'
     },
     {
       at: '2026-10-03T09:00:00Z',
@@ -139,8 +139,8 @@ const STATUS = {
       outcome: 'stopped',
       ok: true,
       message: 'doğrulandı',
-      teams: null,
-    },
+      teams: null
+    }
   ],
   open: { awaitingVerify: 0, stillRunning: 1, failed: 1 },
   watcher: {
@@ -149,9 +149,9 @@ const STATUS = {
     inFlight: false,
     lastTickStartedAt: null,
     lastTickFinishedAt: null,
-    lastTickError: null,
+    lastTickError: null
   },
-  teamsConfigured: true,
+  teamsConfigured: true
 };
 const PERMS = {
   ok: true,
@@ -162,7 +162,7 @@ const PERMS = {
       kind: 'job',
       name: 'nginx_config_audit',
       state: 'no_admin',
-      message: 'EDEMEZ',
+      message: 'EDEMEZ'
     },
     {
       serverId: 1,
@@ -170,9 +170,9 @@ const PERMS = {
       kind: 'job',
       name: 'olculemeyen',
       state: 'unknown',
-      message: 'Ölçülemedi',
-    },
-  ],
+      message: 'Ölçülemedi'
+    }
+  ]
 };
 
 const TOKENS = {
@@ -191,9 +191,9 @@ const TOKENS = {
       setAt: null,
       lastVerify: null,
       invalid: false,
-      invalidInfo: null,
-    },
-  ],
+      invalidInfo: null
+    }
+  ]
 };
 const TANIMLI = {
   serverId: 1,
@@ -210,10 +210,10 @@ const TANIMLI = {
     httpStatus: 200,
     result: 'gecerli',
     message: null,
-    by: 'admin_ayse',
+    by: 'admin_ayse'
   },
   invalid: false,
-  invalidInfo: null,
+  invalidInfo: null
 };
 // Kisisel iptal belirteci her kosuda uretilir (repoda sabit belirtec yok).
 const SIR = sahteSir('KISISEL-');
@@ -227,7 +227,7 @@ function mockFetch(over: Partial<Record<string, Route>> = {}) {
         config: CFG,
         configError: null,
         usingLastGoodConfig: false,
-        teamsConfigured: true,
+        teamsConfigured: true
       }),
     'GET /api/ansible/longjob-cancel/templates': () => json(TEMPLATES),
     'GET /api/ansible/longjob-cancel/status': () => json(STATUS),
@@ -243,19 +243,19 @@ function mockFetch(over: Partial<Record<string, Route>> = {}) {
               jobId: 900,
               decision: 'would_cancel',
               reason: 'gerçek taramada İPTAL EDİLİR',
-              problem: false,
-            }),
-          ],
-        }),
+              problem: false
+            })
+          ]
+        })
       }),
     'PUT /api/ansible/longjob-cancel': (_u, init) =>
       json({
         ok: true,
         config: JSON.parse(String(init?.body)),
         permissions: PERMS.permissions,
-        warnings: ["1 template'te Portal BAŞKALARININ başlattığı işleri iptal EDEMEZ"],
+        warnings: ["1 template'te Portal BAŞKALARININ başlattığı işleri iptal EDEMEZ"]
       }),
-    ...over,
+    ...over
   };
   calls = [];
   vi.stubGlobal(
@@ -265,9 +265,11 @@ function mockFetch(over: Partial<Record<string, Route>> = {}) {
       const method = (init?.method || 'GET').toUpperCase();
       calls.push({ url, method, body: init?.body ? String(init.body) : undefined });
       const r = routes[`${method} ${url.split('?')[0]}`];
-      if (!r) return json({ ok: false, message: `rota yok: ${method} ${url}` }, 404);
+      if (!r) {
+        return json({ ok: false, message: `rota yok: ${method} ${url}` }, 404);
+      }
       return r(url, init) as Response;
-    }),
+    })
   );
 }
 
@@ -280,7 +282,9 @@ describe('LongJobCancelPanel', () => {
     const son = await screen.findByTestId('ljc-tick');
     const kirmizi = son.querySelectorAll('tr[data-problem="1"]');
     expect(kirmizi.length).toBe(2);
-    for (const tr of Array.from(kirmizi)) expect(tr.className).toMatch(/bg-red-50/);
+    for (const tr of Array.from(kirmizi)) {
+      expect(tr.className).toMatch(/bg-red-50/);
+    }
     expect(within(son).getByText('İPTAL EDİLEMEDİ')).toBeInTheDocument();
     expect(within(son).getByText('iptal sonrası hâlâ çalışıyor')).toBeInTheDocument();
     // izin listesinde olmayan iş varsayılan gizli; açılınca kırmızı DEĞİL
@@ -293,7 +297,7 @@ describe('LongJobCancelPanel', () => {
     expect(den.querySelector('tr[data-problem="0"]')?.className).not.toMatch(/bg-red/);
     // özet bandı
     expect(
-      screen.getByText(/1 iş İPTAL EDİLEMEDİ ve AWX'te çalışmaya devam ediyor/),
+      screen.getByText(/1 iş İPTAL EDİLEMEDİ ve AWX'te çalışmaya devam ediyor/)
     ).toBeInTheDocument();
   });
 
@@ -301,15 +305,15 @@ describe('LongJobCancelPanel', () => {
     render(<LongJobCancelPanel summary={[]} />);
     const c42 = await screen.findByTestId('ljc-chip-1:job:42');
     await waitFor(() => expect(within(c42).getByText(/Admin YOK/)).toBeInTheDocument(), {
-      timeout: 3000,
+      timeout: 3000
     });
     const c43 = screen.getByTestId('ljc-chip-1:job:43');
     expect(within(c43).getByText('yetki ölçülemedi')).toBeInTheDocument();
     expect(within(c43).queryByText(/Admin YOK/)).toBeNull();
     expect(
       calls.some(
-        (c) => c.url.includes('/permissions?t=') && decodeURIComponent(c.url).includes('1:42:job'),
-      ),
+        (c) => c.url.includes('/permissions?t=') && decodeURIComponent(c.url).includes('1:42:job')
+      )
     ).toBe(true);
   });
 
@@ -321,7 +325,7 @@ describe('LongJobCancelPanel', () => {
     expect(within(kuru).getByText(/hiçbir iş iptal EDİLMEDİ/)).toBeInTheDocument();
     expect(within(kuru).getByText('iptal edilirdi (kuru)')).toBeInTheDocument();
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.url)).toEqual([
-      '/api/ansible/longjob-cancel/dry-run',
+      '/api/ansible/longjob-cancel/dry-run'
     ]);
   });
 
@@ -331,7 +335,7 @@ describe('LongJobCancelPanel', () => {
     fireEvent.click(wf);
     fireEvent.click(screen.getByLabelText(/Kuyrukta takılı işler/));
     await waitFor(() =>
-      expect((screen.getByTestId('ljc-save') as HTMLButtonElement).disabled).toBe(false),
+      expect((screen.getByTestId('ljc-save') as HTMLButtonElement).disabled).toBe(false)
     );
     fireEvent.click(screen.getByTestId('ljc-save'));
     const m = await screen.findByTestId('ljc-msg');
@@ -344,7 +348,7 @@ describe('LongJobCancelPanel', () => {
       serverId: 1,
       templateId: 55,
       kind: 'workflow',
-      name: 'gece_bakim_wf',
+      name: 'gece_bakim_wf'
     });
   });
 
@@ -355,20 +359,20 @@ describe('LongJobCancelPanel', () => {
           ok: true,
           config: CFG,
           configError: { at: 'x', message: 'Failed to connect' },
-          usingLastGoodConfig: true,
+          usingLastGoodConfig: true
         }),
       'GET /api/ansible/longjob-cancel/status': () =>
-        json({ ...STATUS, watcher: { ...STATUS.watcher, started: false } }),
+        json({ ...STATUS, watcher: { ...STATUS.watcher, started: false } })
     });
     const { unmount } = render(<LongJobCancelPanel summary={[]} />);
     expect(
-      await screen.findByText(/Yapılandırma okunamadı \(DB\): Failed to connect/),
+      await screen.findByText(/Yapılandırma okunamadı \(DB\): Failed to connect/)
     ).toBeInTheDocument();
     expect(await screen.findByText(/İzleyici BAŞLATILMAMIŞ/)).toBeInTheDocument();
     unmount();
 
     mockFetch({
-      'GET /api/ansible/longjob-cancel': () => json({ ok: false, message: 'DB yok' }, 503),
+      'GET /api/ansible/longjob-cancel': () => json({ ok: false, message: 'DB yok' }, 503)
     });
     render(<LongJobCancelPanel summary={[]} />);
     expect(await screen.findByText(/Yapılandırma alınamadı: DB yok/)).toBeInTheDocument();
@@ -399,7 +403,7 @@ describe('LongJobCancelPanel', () => {
               name: 'nginx_config_audit',
               state: 'admin',
               tokenScope: 'unknown',
-              message: 'x',
+              message: 'x'
             },
             {
               serverId: 1,
@@ -408,15 +412,15 @@ describe('LongJobCancelPanel', () => {
               name: 'olculemeyen',
               state: 'admin',
               tokenScope: 'write',
-              message: 'y',
-            },
-          ],
-        }),
+              message: 'y'
+            }
+          ]
+        })
     });
     render(<LongJobCancelPanel summary={[]} />);
     const c42 = await screen.findByTestId('ljc-chip-1:job:42');
     await waitFor(() => expect(within(c42).getByText('Admin ✓')).toBeInTheDocument(), {
-      timeout: 3000,
+      timeout: 3000
     });
     expect(within(c42).getByText('token kapsamı ölçülemedi')).toBeInTheDocument();
     const c43 = screen.getByTestId('ljc-chip-1:job:43');
@@ -439,8 +443,8 @@ describe('LongJobCancelPanel', () => {
               since: 'x',
               alerted: true,
               lastError: 'AWX HTTP 401: Invalid token.',
-              threshold: 3,
-            },
+              threshold: 3
+            }
           ],
           open: { ...STATUS.open, scanFailing: 1 },
           attempts: [
@@ -451,7 +455,7 @@ describe('LongJobCancelPanel', () => {
               outcome: 'scan_failed',
               ok: false,
               message: 'OTOMATİK İPTAL ÇALIŞMIYOR',
-              teams: 'gonderildi',
+              teams: 'gonderildi'
             },
             {
               at: '2026-10-03T10:00:00Z',
@@ -462,10 +466,10 @@ describe('LongJobCancelPanel', () => {
               outcome: 'finished',
               ok: true,
               message: 'kendiliğinden bitti',
-              teams: null,
-            },
-          ],
-        }),
+              teams: null
+            }
+          ]
+        })
     });
     render(<LongJobCancelPanel summary={[]} />);
     const band = await screen.findByTestId('ljc-scan-failing');
@@ -488,12 +492,12 @@ describe('LongJobCancelPanel', () => {
       'PUT /api/ansible/longjob-cancel/tokens/1': () => {
         tanimli = true;
         return json({ ok: true, owner: 'onurdemir3', ownerIsSuperuser: false, token: TANIMLI });
-      },
+      }
     });
     render(<LongJobCancelPanel summary={[]} />);
     const sec = await screen.findByTestId('ljc-token-section');
     expect(within(sec).getByTestId('ljc-token-warning').textContent).toBe(
-      'Kişisel token geçici çözümdür; Portal servis kullanıcısına template Admin rolü verilince silin.',
+      'Kişisel token geçici çözümdür; Portal servis kullanıcısına template Admin rolü verilince silin.'
     );
     const row = await within(sec).findByTestId('ljc-token-row-1');
     expect(within(row).getByText('tanımlı değil')).toBeInTheDocument();
@@ -504,18 +508,16 @@ describe('LongJobCancelPanel', () => {
     const m = await screen.findByTestId('ljc-token-msg-1');
     expect(m.textContent).toMatch(/token sahibi onurdemir3/);
     const put = calls.find(
-      (c) => c.method === 'PUT' && c.url === '/api/ansible/longjob-cancel/tokens/1',
+      (c) => c.method === 'PUT' && c.url === '/api/ansible/longjob-cancel/tokens/1'
     );
     expect(JSON.parse(put?.body || '{}')).toEqual({ token: SIR });
     expect(put?.url).not.toContain(SIR);
     await waitFor(() =>
-      expect(
-        within(screen.getByTestId('ljc-token-row-1')).getByText('tanımlı'),
-      ).toBeInTheDocument(),
+      expect(within(screen.getByTestId('ljc-token-row-1')).getByText('tanımlı')).toBeInTheDocument()
     );
     const row2 = screen.getByTestId('ljc-token-row-1');
     expect((within(row2).getByLabelText("maestro2 iptal token'ı") as HTMLInputElement).value).toBe(
-      '',
+      ''
     );
     expect(row2.textContent).toMatch(/Token sahibi: onurdemir3/);
     expect(row2.textContent).toMatch(/giren: admin_ayse/);
@@ -535,17 +537,17 @@ describe('LongJobCancelPanel', () => {
             measured: true,
             owner: 'onurdemir3',
             httpStatus: 401,
-            message: "İPTAL TOKEN'I GEÇERSİZ (AWX 401)",
+            message: "İPTAL TOKEN'I GEÇERSİZ (AWX 401)"
           },
-          token: TANIMLI,
-        }),
+          token: TANIMLI
+        })
     });
     render(<LongJobCancelPanel summary={[]} />);
     const row = await screen.findByTestId('ljc-token-row-1');
     fireEvent.click(within(row).getByText('Sil'));
     // Portal ici onay penceresi (2026-11-08; eskiden window.confirm): Iptal -> silme yok.
     fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'İptal' }),
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'İptal' })
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
@@ -553,40 +555,38 @@ describe('LongJobCancelPanel', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sil' }));
     await waitFor(() =>
       expect(
-        calls.some(
-          (c) => c.method === 'DELETE' && c.url === '/api/ansible/longjob-cancel/tokens/1',
-        ),
-      ).toBe(true),
+        calls.some((c) => c.method === 'DELETE' && c.url === '/api/ansible/longjob-cancel/tokens/1')
+      ).toBe(true)
     );
     await waitFor(() =>
       expect(
         (within(screen.getByTestId('ljc-token-row-1')).getByText('Doğrula') as HTMLButtonElement)
-          .disabled,
-      ).toBe(false),
+          .disabled
+      ).toBe(false)
     );
     fireEvent.click(within(screen.getByTestId('ljc-token-row-1')).getByText('Doğrula'));
     await waitFor(() =>
-      expect(screen.getByTestId('ljc-token-msg-1').textContent).toMatch(/İPTAL TOKEN'I GEÇERSİZ/),
+      expect(screen.getByTestId('ljc-token-msg-1').textContent).toMatch(/İPTAL TOKEN'I GEÇERSİZ/)
     );
     expect(
       calls.some(
-        (c) => c.method === 'POST' && c.url === '/api/ansible/longjob-cancel/tokens/1/verify',
-      ),
+        (c) => c.method === 'POST' && c.url === '/api/ansible/longjob-cancel/tokens/1/verify'
+      )
     ).toBe(true);
   });
 
   it('P11 şifreleme anahtarı yoksa kırmızı not ve Kaydet kapalı', async () => {
     mockFetch({
       'GET /api/ansible/longjob-cancel/tokens': () =>
-        json({ ...TOKENS, encryptionKeyConfigured: false }),
+        json({ ...TOKENS, encryptionKeyConfigured: false })
     });
     render(<LongJobCancelPanel summary={[]} />);
     expect((await screen.findByTestId('ljc-token-nokey')).textContent).toMatch(
-      /ENV_OVERRIDES_ENCRYPTION_KEY tanımlı değil/,
+      /ENV_OVERRIDES_ENCRYPTION_KEY tanımlı değil/
     );
     const row = screen.getByTestId('ljc-token-row-1');
     expect(
-      (within(row).getByLabelText("maestro2 iptal token'ı") as HTMLInputElement).disabled,
+      (within(row).getByLabelText("maestro2 iptal token'ı") as HTMLInputElement).disabled
     ).toBe(true);
     expect((within(row).getByText('Kaydet') as HTMLButtonElement).disabled).toBe(true);
   });
@@ -595,7 +595,7 @@ describe('LongJobCancelPanel', () => {
     const gecersiz = {
       ...TANIMLI,
       invalid: true,
-      invalidInfo: { at: 'x', httpStatus: 401, message: 'AWX 401' },
+      invalidInfo: { at: 'x', httpStatus: 401, message: 'AWX 401' }
     };
     mockFetch({
       'GET /api/ansible/longjob-cancel/tokens': () => json({ ...TOKENS, servers: [gecersiz] }),
@@ -603,8 +603,8 @@ describe('LongJobCancelPanel', () => {
         json({
           ...STATUS,
           cancelTokens: { measured: true, readError: null, tokens: [gecersiz] },
-          open: { ...STATUS.open, tokenInvalid: 1 },
-        }),
+          open: { ...STATUS.open, tokenInvalid: 1 }
+        })
     });
     render(<LongJobCancelPanel summary={[]} />);
     const band = await screen.findByTestId('ljc-token-invalid');
@@ -631,7 +631,7 @@ describe('LongJobCancelPanel', () => {
               tokenScope: 'unknown',
               via: 'cancel_token',
               tokenOwner: 'onurdemir3',
-              message: 'x',
+              message: 'x'
             },
             {
               serverId: 1,
@@ -641,25 +641,25 @@ describe('LongJobCancelPanel', () => {
               state: 'no_admin',
               via: 'cancel_token',
               tokenOwner: 'onurdemir3',
-              message: 'y',
-            },
-          ],
+              message: 'y'
+            }
+          ]
         });
       },
       'PUT /api/ansible/longjob-cancel/tokens/1': () =>
-        json({ ok: true, owner: 'onurdemir3', token: TANIMLI }),
+        json({ ok: true, owner: 'onurdemir3', token: TANIMLI })
     });
     render(<LongJobCancelPanel summary={[]} />);
     const c42 = await screen.findByTestId('ljc-chip-1:job:42');
     await waitFor(() => expect(within(c42).getByText("onurdemir3 token'ı")).toBeInTheDocument(), {
-      timeout: 3000,
+      timeout: 3000
     });
     const c43 = screen.getByTestId('ljc-chip-1:job:43');
     expect(c43.textContent).toContain('Admin YOK (onurdemir3)');
     const once = n;
     const row = await screen.findByTestId('ljc-token-row-1');
     fireEvent.change(within(row).getByLabelText("maestro2 iptal token'ı"), {
-      target: { value: SIR },
+      target: { value: SIR }
     });
     fireEvent.click(within(row).getByText('Kaydet'));
     await waitFor(() => expect(n).toBeGreaterThan(once), { timeout: 3000 });
@@ -673,15 +673,15 @@ describe('LongJobCancelPanel', () => {
       invalid: true,
       boundTo: 'https://awx-eski.example/api/v2',
       addressChanged: true,
-      addressMessage: msg,
+      addressMessage: msg
     };
     mockFetch({
-      'GET /api/ansible/longjob-cancel/tokens': () => json({ ...TOKENS, servers: [degisti] }),
+      'GET /api/ansible/longjob-cancel/tokens': () => json({ ...TOKENS, servers: [degisti] })
     });
     render(<LongJobCancelPanel summary={[]} />);
     const row = await screen.findByTestId('ljc-token-row-1');
     expect(within(row).getByTestId('ljc-token-invalid-1').textContent).toBe(
-      'ADRES DEĞİŞTİ — token gönderilmiyor',
+      'ADRES DEĞİŞTİ — token gönderilmiyor'
     );
     expect(row.textContent).toContain('bağlı AWX adresi: https://awx-eski.example/api/v2');
     expect(within(row).getByTestId('ljc-token-address-1').textContent).toBe(msg);
@@ -696,7 +696,7 @@ describe('yarım durum yanıtı', () => {
     mockFetch({ 'GET /api/ansible/longjob-cancel/status': () => json({ ok: true }) });
     render(<LongJobCancelPanel summary={[]} />);
     expect(
-      await screen.findByText(/Durum alınamadı: sunucu yanıtında beklenen alanlar yok/),
+      await screen.findByText(/Durum alınamadı: sunucu yanıtında beklenen alanlar yok/)
     ).toBeTruthy();
   });
 });

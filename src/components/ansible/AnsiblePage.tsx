@@ -9,7 +9,7 @@ import {
   XCircleIcon,
   ClockIcon,
   InformationCircleIcon,
-  PlusIcon,
+  PlusIcon
 } from '@heroicons/react/24/outline';
 import {
   ansibleApi,
@@ -17,7 +17,7 @@ import {
   type AwxTemplate,
   type AwxTemplateDetail,
   type JobStatus,
-  type AnsibleSsItem,
+  type AnsibleSsItem
 } from '@/api/ansibleApi';
 import { toast } from '@/hooks/useToast';
 import FieldOverridesModal from '@/components/self_service/FieldOverridesModal';
@@ -30,15 +30,21 @@ function parseSimpleYaml(src: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of src.split('\n')) {
     const t = line.trim();
-    if (!t || t.startsWith('#') || t === '---') continue;
+    if (!t || t.startsWith('#') || t === '---') {
+      continue;
+    }
     const i = t.indexOf(':');
-    if (i === -1) continue;
+    if (i === -1) {
+      continue;
+    }
     const key = t.slice(0, i).trim();
     let val = t.slice(i + 1).trim();
     if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
       val = val.slice(1, -1);
     }
-    if (key) out[key] = val;
+    if (key) {
+      out[key] = val;
+    }
   }
   return out;
 }
@@ -48,7 +54,7 @@ function parseSimpleYaml(src: string): Record<string, string> {
 // tip bilgisi korunur (bkz. server/ansible/runner.cjs launchJob).
 function objToYaml(obj: Record<string, unknown>): string {
   const lines = Object.entries(obj).map(
-    ([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`,
+    ([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`
   );
   return lines.join('\n');
 }
@@ -57,10 +63,12 @@ function objToYaml(obj: Record<string, unknown>): string {
 // çevirir. Hata varsa {error} döner.
 function parseVarsText(
   text: string,
-  format: 'yaml' | 'json',
+  format: 'yaml' | 'json'
 ): { obj: Record<string, unknown>; error: string | null } {
   const trimmed = text.trim();
-  if (!trimmed) return { obj: {}, error: null };
+  if (!trimmed) {
+    return { obj: {}, error: null };
+  }
   if (format === 'json') {
     try {
       const parsed = JSON.parse(trimmed);
@@ -93,7 +101,7 @@ const STATUS_COLOR: Record<string, string> = {
   canceled: '#f97316',
   running: 'var(--accent)',
   waiting: '#94a3b8',
-  pending: '#94a3b8',
+  pending: '#94a3b8'
 };
 const STATUS_LABEL: Record<string, string> = {
   successful: 'Başarılı',
@@ -102,14 +110,16 @@ const STATUS_LABEL: Record<string, string> = {
   canceled: 'İptal',
   running: 'Çalışıyor',
   waiting: 'Bekliyor',
-  pending: 'Kuyrukta',
+  pending: 'Kuyrukta'
 };
 
 function StatusIcon({ status }: { status: string }) {
-  if (status === 'successful')
+  if (status === 'successful') {
     return <CheckCircleIcon className="w-5 h-5" style={{ color: STATUS_COLOR[status] }} />;
-  if (status === 'failed' || status === 'error')
+  }
+  if (status === 'failed' || status === 'error') {
     return <XCircleIcon className="w-5 h-5" style={{ color: STATUS_COLOR[status] }} />;
+  }
   return (
     <ClockIcon
       className="w-5 h-5 animate-spin"
@@ -163,18 +173,24 @@ function JobOutputModal({ jobId, templateName, onClose }: JobOutputModalProps) {
   useEffect(() => {
     poll();
     return () => {
-      if (pollRef.current) clearTimeout(pollRef.current);
+      if (pollRef.current) {
+        clearTimeout(pollRef.current);
+      }
     };
   }, [poll]);
 
   // Auto-scroll output to bottom
   useEffect(() => {
-    if (outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight;
+    if (outputRef.current) {
+      outputRef.current.scrollTop = outputRef.current.scrollHeight;
+    }
   }, [output]);
 
   const isRunning = !['successful', 'failed', 'error', 'canceled'].includes(status?.status ?? '');
 
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') {
+    return null;
+  }
 
   return createPortal(
     <div
@@ -223,7 +239,7 @@ function JobOutputModal({ jobId, templateName, onClose }: JobOutputModalProps) {
               className="mx-6 mt-3 px-3 py-2 rounded-lg text-sm font-medium flex-shrink-0"
               style={{
                 background: 'var(--status-warning-bg)',
-                color: 'var(--status-warning-text)',
+                color: 'var(--status-warning-text)'
               }}
             >
               ⚠ Playbook'ta değişiklik (changed) tespit edildi — üretim ortamında onaylayın.
@@ -257,7 +273,7 @@ function JobOutputModal({ jobId, templateName, onClose }: JobOutputModalProps) {
         </div>
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }
 
@@ -288,7 +304,9 @@ function LaunchModal({ template, onClose, onLaunched }: LaunchModalProps) {
 
   // Format değiştir: mevcut metni bir formattan diğerine çevir (best-effort).
   function switchFormat(next: 'yaml' | 'json') {
-    if (next === format) return;
+    if (next === format) {
+      return;
+    }
     const { obj, error: perr } = parseVarsText(varsText, format);
     if (perr) {
       setFormat(next);
@@ -310,7 +328,9 @@ function LaunchModal({ template, onClose, onLaunched }: LaunchModalProps) {
       // extraVars nesnesi doğrudan geçilir — launchJob backend'de JSON.stringify eder,
       // böylece string olmayan (sayı/bool/nesne) değerler de korunur.
       const r = await ansibleApi.run(template.id, obj as Record<string, string>, limit);
-      if (!r.ok) throw new Error(r.message || 'Job başlatılamadı');
+      if (!r.ok) {
+        throw new Error(r.message || 'Job başlatılamadı');
+      }
       onLaunched(r.jobId);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
@@ -319,7 +339,9 @@ function LaunchModal({ template, onClose, onLaunched }: LaunchModalProps) {
     }
   };
 
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') {
+    return null;
+  }
 
   return createPortal(
     <div
@@ -385,7 +407,7 @@ function LaunchModal({ template, onClose, onLaunched }: LaunchModalProps) {
                   borderColor: parsed.error ? '#fca5a5' : 'var(--border)',
                   minHeight: '140px',
                   background: 'var(--term-bg)',
-                  color: 'var(--term-fg)',
+                  color: 'var(--term-fg)'
                 }}
                 value={varsText}
                 onChange={(e) => setVarsText(e.target.value)}
@@ -473,7 +495,7 @@ function LaunchModal({ template, onClose, onLaunched }: LaunchModalProps) {
         </div>
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }
 
@@ -485,7 +507,9 @@ interface TemplateInfoModalProps {
 }
 
 function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
-  if (value === '' || value === null || value === undefined) return null;
+  if (value === '' || value === null || value === undefined) {
+    return null;
+  }
   return (
     <div className="flex items-start gap-3 text-sm">
       <span
@@ -521,15 +545,20 @@ function TemplateInfoModal({ serverId, template, onClose }: TemplateInfoModalPro
     ansibleApi
       .templateDetail(serverId, template.id)
       .then((r) => {
-        if (!r.ok || !r.template) setError(r.message || 'Detay alınamadı');
-        else setDetail(r.template);
+        if (!r.ok || !r.template) {
+          setError(r.message || 'Detay alınamadı');
+        } else {
+          setDetail(r.template);
+        }
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, [serverId, template.id]);
 
   async function addToSelfService() {
-    if (!ssTitle.trim()) return;
+    if (!ssTitle.trim()) {
+      return;
+    }
     setSsSaving(true);
     try {
       const r = await ansibleApi.saveSsItem({
@@ -544,14 +573,18 @@ function TemplateInfoModal({ serverId, template, onClose }: TemplateInfoModalPro
         // Date.now() (ms) MSSQL'deki sort_order INT (32-bit, maks ~2.14 milyar) sinirini
         // asiyordu — HER kayitta "Validation failed for parameter" ile 500 donduruyordu.
         // Saniye cinsinden epoch de sirlama amaci icin yeterli ve int32'ye sigar (2038'e kadar).
-        order: Math.floor(Date.now() / 1000),
+        order: Math.floor(Date.now() / 1000)
       });
-      if (!r.ok) throw new Error(r.message || 'Self service kaydı başarısız');
+      if (!r.ok) {
+        throw new Error(r.message || 'Self service kaydı başarısız');
+      }
       toast.success(`"${ssTitle.trim()}" self service kataloğuna eklendi.`);
       setSsFormOpen(false);
       // Template otomatik çekilip kaydedildiği için, launch ekranında kullanıcının
       // göreceği TÜM alanlarla eksiksiz karşılaşılması için alan incelemesi HEMEN açılır.
-      if (r.item) setFieldsReviewItem(r.item);
+      if (r.item) {
+        setFieldsReviewItem(r.item);
+      }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
@@ -562,7 +595,9 @@ function TemplateInfoModal({ serverId, template, onClose }: TemplateInfoModalPro
   const surveyFields = detail?.surveyFields ?? [];
   const extraVarKeys = Object.keys(detail?.extraVarsParsed ?? {});
 
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') {
+    return null;
+  }
 
   // Alan incelemesi kaydın hemen ardından açılır — arkadaki template detay modalının
   // yerini alır (kayıt anının doğal, atlanamaz bir devamı olarak).
@@ -659,7 +694,7 @@ function TemplateInfoModal({ serverId, template, onClose }: TemplateInfoModalPro
                       [
                         detail.askVariables && 'Değişken sorar',
                         detail.askLimit && 'Limit sorar',
-                        detail.askInventory && 'Inventory sorar',
+                        detail.askInventory && 'Inventory sorar'
                       ]
                         .filter(Boolean)
                         .join(' · ') || 'Sormadan çalışır'
@@ -916,7 +951,7 @@ function TemplateInfoModal({ serverId, template, onClose }: TemplateInfoModalPro
         </div>
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }
 
@@ -1038,7 +1073,9 @@ function ServerPanel({ server, onLaunch, onInfo }: ServerPanelProps) {
   const fetchedRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (fetchedRef.current === server.id) return;
+    if (fetchedRef.current === server.id) {
+      return;
+    }
     fetchedRef.current = server.id;
     setLoading(true);
     setError(null);
@@ -1046,8 +1083,11 @@ function ServerPanel({ server, onLaunch, onInfo }: ServerPanelProps) {
       .templates(server.id)
       .then((r) => {
         setPage(1);
-        if (!r.ok) setError(r.message || 'Şablonlar alınamadı');
-        else setTemplates(r.templates);
+        if (!r.ok) {
+          setError(r.message || 'Şablonlar alınamadı');
+        } else {
+          setTemplates(r.templates);
+        }
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
@@ -1057,7 +1097,7 @@ function ServerPanel({ server, onLaunch, onInfo }: ServerPanelProps) {
     ? (templates ?? []).filter(
         (t) =>
           t.name.toLowerCase().includes(search.toLowerCase()) ||
-          t.description.toLowerCase().includes(search.toLowerCase()),
+          t.description.toLowerCase().includes(search.toLowerCase())
       )
     : (templates ?? []);
 
@@ -1180,14 +1220,16 @@ const AnsiblePage: React.FC = () => {
         .then((r) => {
           const list = r.servers ?? [];
           setServers(list);
-          if (list.length > 0) setActiveServerId((onceki) => onceki ?? list[0].id);
+          if (list.length > 0) {
+            setActiveServerId((onceki) => onceki ?? list[0].id);
+          }
         })
         .catch((e: unknown) => {
           setServers([]);
           setServersError(e instanceof Error && e.message ? e.message : 'İstek başarısız.');
         })
         .finally(() => setLoadingServers(false)),
-    [],
+    []
   );
   useEffect(() => {
     void sunuculariCek();
@@ -1204,7 +1246,9 @@ const AnsiblePage: React.FC = () => {
   const handleLaunch = (t: AwxTemplate) => setLaunchTemplate(t);
 
   const handleInfo = (t: AwxTemplate) => {
-    if (activeServerId !== null) setInfoTemplate({ template: t, serverId: activeServerId });
+    if (activeServerId !== null) {
+      setInfoTemplate({ template: t, serverId: activeServerId });
+    }
   };
 
   const handleLaunched = (jobId: number) => {

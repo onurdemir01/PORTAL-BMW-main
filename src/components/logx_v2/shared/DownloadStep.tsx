@@ -14,7 +14,7 @@ import React, { useState } from 'react';
 import {
   ArrowDownTrayIcon,
   CheckCircleIcon,
-  ExclamationTriangleIcon,
+  ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import { logxV2Api, type DownloadInfo } from '@/api/logxV2Api';
 import { fmtSize } from '@/components/logx_v2/shared/logFileMeta';
@@ -25,7 +25,9 @@ function useBlobDownload() {
   const [error, setError] = useState<string | null>(null);
 
   async function run(item: DownloadInfo) {
-    if (busy) return;
+    if (busy) {
+      return;
+    }
     setBusy(true);
     setError(null);
     let url: string | null = null;
@@ -35,7 +37,7 @@ function useBlobDownload() {
         // Backend JSON hata döner (401/403/404/410) — mesajı göster.
         const data = await res.json().catch(() => ({}));
         throw new Error(
-          (data as { message?: string }).message || `İndirme başarısız (HTTP ${res.status}).`,
+          (data as { message?: string }).message || `İndirme başarısız (HTTP ${res.status}).`
         );
       }
       const blob = await res.blob();
@@ -49,7 +51,9 @@ function useBlobDownload() {
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      if (url) window.URL.revokeObjectURL(url);
+      if (url) {
+        window.URL.revokeObjectURL(url);
+      }
       setBusy(false);
     }
   }

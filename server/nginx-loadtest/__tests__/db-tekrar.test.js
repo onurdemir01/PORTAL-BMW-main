@@ -25,12 +25,14 @@ require.cache[p] = {
         query: async (sql) => {
           cagri.push(sql);
           const h = hatalar.shift();
-          if (h) throw h;
+          if (h) {
+            throw h;
+          }
           return { recordset: [{ id: 1 }], rowsAffected: [1] };
-        },
-      }),
-    }),
-  },
+        }
+      })
+    })
+  }
 };
 const db = require('../../db/index.cjs');
 const kopma = () =>
@@ -51,7 +53,7 @@ test(
     hatalar = [kopma()];
     await assert.rejects(
       db.query('DELETE FROM t WHERE id = $1', [1], { tekrar: false }),
-      /ECONNRESET/,
+      /ECONNRESET/
     );
     assert.equal(cagri.length, 1);
     // Bos secenek nesnesi varsayilan gibi davranir.
@@ -64,7 +66,7 @@ test(
     hatalar = [new Error('Invalid column name')];
     await assert.rejects(db.query('SELECT x', []), /Invalid column/);
     assert.equal(cagri.length, 1);
-  },
+  }
 );
 
 test('DBT3 kosu INSERT ... OUTPUT ... SELECT ... WHERE EXISTS adaptSql ile bozulmaz', () => {

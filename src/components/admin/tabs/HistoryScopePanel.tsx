@@ -84,10 +84,14 @@ export default function HistoryScopePanel() {
     setNewTable(t);
     setNewKey([]);
     setNewCols([]);
-    if (!t) return;
+    if (!t) {
+      return;
+    }
     try {
       const r = await inventoryApi.historyColumns(t);
-      if (r.ok) setNewCols(r.columns || []);
+      if (r.ok) {
+        setNewCols(r.columns || []);
+      }
     } catch {
       /* kolonlar alinamazsa kullanici elle secemez; sessiz gecilir */
     }
@@ -152,7 +156,7 @@ export default function HistoryScopePanel() {
                           label: r.label || r.table,
                           mode: r.mode,
                           key: r.key,
-                          enabled: !r.enabled,
+                          enabled: !r.enabled
                         })
                       }
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[11px] font-semibold disabled:opacity-50 ${
@@ -215,7 +219,7 @@ export default function HistoryScopePanel() {
                 label: newTable,
                 mode: 'snapshot',
                 key: newKey,
-                enabled: true,
+                enabled: true
               });
               setNewTable('');
               setNewCols([]);

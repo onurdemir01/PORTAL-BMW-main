@@ -23,11 +23,14 @@ vi.mock('@/api/denetimApi', async (orijinal) => {
 const PROD = ['orocpprod1', 'orocpprod2', 'orocpprod4', 'orocpankprod2', 'orocpdrcprod1'];
 const satir = (application: string, prod: string[], digerleri = true): OcpCoverageRow => {
   const envs: OcpCoverageRow['envs'] = {};
-  if (digerleri)
-    for (const e of ['dev', 'test', 'qa'])
+  if (digerleri) {
+    for (const e of ['dev', 'test', 'qa']) {
       envs[e] = [{ cluster: 'orocptest1', namespace: `${application}-${e}` }];
-  if (prod.length)
+    }
+  }
+  if (prod.length) {
     envs.prod = prod.map((cluster) => ({ cluster, namespace: `${application}-prod` }));
+  }
   const present = Object.keys(envs);
   const missing = ['dev', 'test', 'qa', 'edu', 'prod'].filter((e) => !present.includes(e));
   return { application, envs, present, missing, missingCount: missing.length };
@@ -38,7 +41,7 @@ const ROWS = [
   satir('tam-app', PROD),
   satir('drc-yok', PROD.slice(0, 4)),
   satir('tek-app', ['orocpprod1']),
-  satir('yalniz-dev', [], true),
+  satir('yalniz-dev', [], true)
 ];
 const VERI: OcpCoverageResult = {
   ok: true,
@@ -57,11 +60,11 @@ const VERI: OcpCoverageResult = {
       { cluster: 'orocpprod2', apps: 2 },
       { cluster: 'orocpprod4', apps: 2 },
       { cluster: 'orocpankprod2', apps: 2 },
-      { cluster: 'orocpdrcprod1', apps: 1 },
-    ],
+      { cluster: 'orocpdrcprod1', apps: 1 }
+    ]
   },
   envClusterKaynagi: { prod: 'resmi', dev: 'veri' },
-  rows: ROWS,
+  rows: ROWS
 };
 
 const tabloUygulamalari = () =>
@@ -82,7 +85,7 @@ describe('Denetim > OpenShift — sütun süzgeci ve cluster farkı', () => {
     const eksik = screen.getByLabelText('Sadece eksiği olanlar') as HTMLInputElement;
     expect(eksik.checked).toBe(true);
     fireEvent.change(screen.getByLabelText('prod sütununa göre süz'), {
-      target: { value: 'kismi' },
+      target: { value: 'kismi' }
     });
     expect(eksik.checked).toBe(false);
     expect(tabloUygulamalari().sort()).toEqual(['drc-yok', 'tek-app']);
@@ -91,7 +94,7 @@ describe('Denetim > OpenShift — sütun süzgeci ve cluster farkı', () => {
     fireEvent.change(screen.getByLabelText('prod sütununa göre süz'), { target: { value: 'yok' } });
     expect(tabloUygulamalari()).toEqual(['yalniz-dev']);
     fireEvent.change(screen.getByLabelText('prod sütununa göre süz'), {
-      target: { value: 'yok:orocpdrcprod1' },
+      target: { value: 'yok:orocpdrcprod1' }
     });
     expect(tabloUygulamalari().sort()).toEqual(['drc-yok', 'tek-app']);
   });
@@ -107,7 +110,7 @@ describe('Denetim > OpenShift — sütun süzgeci ve cluster farkı', () => {
     fireEvent.click(drc);
     expect(drc.getAttribute('aria-pressed')).toBe('true');
     expect((screen.getByLabelText('prod sütununa göre süz') as HTMLSelectElement).value).toBe(
-      'yok:orocpdrcprod1',
+      'yok:orocpdrcprod1'
     );
     expect(tabloUygulamalari().sort()).toEqual(['drc-yok', 'tek-app']);
     fireEvent.click(screen.getByText('Sütun süzgeçlerini temizle'));
@@ -117,7 +120,7 @@ describe('Denetim > OpenShift — sütun süzgeci ve cluster farkı', () => {
   it('yüzdenin paydası yazıyor: uygulamaların yüzde kaçı bu ortamda da var', async () => {
     render(<DenetimPage />, { initialEntries: ['/denetim?tab=ocp'] });
     const panel = (await screen.findByText('Ortama göre uygulama sayısı')).closest(
-      'div.rounded-xl',
+      'div.rounded-xl'
     ) as HTMLElement;
     expect(panel.textContent).toContain('herhangi bir ortamda görülen');
     // prod: 3 / 4 = %75, ipucunda pay/payda
@@ -134,7 +137,7 @@ describe('Denetim > OpenShift — yarım yanıt', () => {
     mockOcp.mockResolvedValue({ ok: true, rows: [] });
     render(<DenetimPage />, { initialEntries: ['/denetim?tab=ocp'] });
     expect(
-      await screen.findByText('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.'),
+      await screen.findByText('Veri okunamadı: sunucu yanıtında beklenen alanlar yok.')
     ).toBeTruthy();
   });
 });

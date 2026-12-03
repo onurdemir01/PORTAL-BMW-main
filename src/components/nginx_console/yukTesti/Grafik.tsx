@@ -22,19 +22,24 @@ const DURUM_ADI: Record<string, string> = {
   GECERLI: 'geçerli',
   DOYMA: 'doyma',
   GECERSIZ: 'geçersiz',
-  HATALI: 'hatalı',
+  HATALI: 'hatalı'
 };
 
 /** 0'dan baslayan "guzel" eksen: adim 1 / 2 / 2,5 / 5 x 10^n, en cok ~5 cizgi. */
 export function eksenAdimlari(enBuyuk: number): number[] {
-  if (!Number.isFinite(enBuyuk) || enBuyuk <= 0) return [0, 1];
+  if (!Number.isFinite(enBuyuk) || enBuyuk <= 0) {
+    return [0, 1];
+  }
   const kaba = (enBuyuk * 1.12) / 4;
   const us = 10 ** Math.floor(Math.log10(kaba));
   const adim = [1, 2, 2.5, 5, 10].map((k) => k * us).find((a) => a >= kaba) as number;
   const out: number[] = [];
-  for (let v = 0; v <= enBuyuk * 1.12 + adim * 0.5 && out.length < 8; v += adim)
+  for (let v = 0; v <= enBuyuk * 1.12 + adim * 0.5 && out.length < 8; v += adim) {
     out.push(Number(v.toPrecision(12)));
-  if (out[out.length - 1] < enBuyuk) out.push(Number((out[out.length - 1] + adim).toPrecision(12)));
+  }
+  if (out[out.length - 1] < enBuyuk) {
+    out.push(Number((out[out.length - 1] + adim).toPrecision(12)));
+  }
   return out;
 }
 
@@ -43,7 +48,9 @@ export function useGenislik(varsayilan = 420) {
   const [w, setW] = useState(varsayilan);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el || typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const ro = new ResizeObserver(() => setW(Math.max(240, Math.round(el.clientWidth))));
     ro.observe(el);
     return () => ro.disconnect();
@@ -53,7 +60,7 @@ export function useGenislik(varsayilan = 420) {
 
 function Isaret({ durum, x, y }: { durum: string | null; x: number; y: number }) {
   const halka = { stroke: 'var(--bg-surface)', strokeWidth: 2 };
-  if (durum === 'GECERSIZ' || durum === 'HATALI')
+  if (durum === 'GECERSIZ' || durum === 'HATALI') {
     return (
       <circle
         cx={x}
@@ -64,7 +71,8 @@ function Isaret({ durum, x, y }: { durum: string | null; x: number; y: number })
         strokeWidth={2}
       />
     );
-  if (durum === 'DOYMA')
+  }
+  if (durum === 'DOYMA') {
     return (
       <path
         d={`M${x} ${y - 6}L${x + 6} ${y}L${x} ${y + 6}L${x - 6} ${y}Z`}
@@ -72,6 +80,7 @@ function Isaret({ durum, x, y }: { durum: string | null; x: number; y: number })
         {...halka}
       />
     );
+  }
   return <circle cx={x} cy={y} r={5} fill="var(--accent)" {...halka} />;
 }
 
@@ -83,7 +92,7 @@ export default function HizGrafigi({
   basamak = 1,
   bos = 'Ölçülmüş değer yok.',
   xBirimi = 'istek/sn',
-  bicim,
+  bicim
 }: {
   baslik: string;
   birim: string;
@@ -148,7 +157,7 @@ export default function HizGrafigi({
             style={{
               height: YUKSEKLIK,
               borderColor: 'var(--border)',
-              color: 'var(--text-secondary)',
+              color: 'var(--text-secondary)'
             }}
           >
             {bos}
@@ -212,7 +221,7 @@ export default function HizGrafigi({
             {noktalar.map((n, k) =>
               n.y == null ? null : (
                 <Isaret key={k} durum={n.durum} x={px(n.x) + kaydir(k)} y={py(n.y)} />
-              ),
+              )
             )}
             {noktalar.map((n, k) =>
               n.y == null ? null : (
@@ -226,7 +235,7 @@ export default function HizGrafigi({
                 >
                   <title>{yIpucu(n)}</title>
                 </circle>
-              ),
+              )
             )}
           </svg>
         )}
@@ -239,7 +248,7 @@ export default function HizGrafigi({
               top: Math.max(py(u.y) - 44, 0),
               background: 'var(--bg-surface)',
               borderColor: 'var(--border)',
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           >
             {yIpucu(u)}

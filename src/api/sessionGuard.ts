@@ -117,7 +117,9 @@ function arkaPlanIsaretle(input: RequestInfo | URL, init?: RequestInit): Request
     init?.headers ??
     (typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined);
   const h = new Headers(kaynak);
-  if (!h.has(BASLIK_ETKINLIK)) h.set(BASLIK_ETKINLIK, 'background');
+  if (!h.has(BASLIK_ETKINLIK)) {
+    h.set(BASLIK_ETKINLIK, 'background');
+  }
   return { ...init, headers: h };
 }
 
@@ -137,14 +139,16 @@ export function oturumBittiAbone(fn: (sebep: OturumBitisSebebi) => void): () => 
  * yoklama gerekmez). Yalnizca IKI baslik da gecerli sayi ise cagrilir.
  */
 export function oturumBasligiAbone(
-  fn: (bitis: { idleExpiresAt: number; absoluteExpiresAt: number }) => void,
+  fn: (bitis: { idleExpiresAt: number; absoluteExpiresAt: number }) => void
 ): () => void {
   _baslikAboneleri.add(fn);
   return () => _baslikAboneleri.delete(fn);
 }
 
 function basliklariYay(res: Response): void {
-  if (!_baslikAboneleri.size || !res.headers) return;
+  if (!_baslikAboneleri.size || !res.headers) {
+    return;
+  }
   const idleExpiresAt = Number(res.headers.get(BASLIK_BOSTA));
   const absoluteExpiresAt = Number(res.headers.get(BASLIK_MUTLAK));
   if (
@@ -152,8 +156,9 @@ function basliklariYay(res: Response): void {
     idleExpiresAt <= 0 ||
     !Number.isFinite(absoluteExpiresAt) ||
     absoluteExpiresAt <= 0
-  )
+  ) {
     return;
+  }
   for (const fn of _baslikAboneleri) {
     try {
       fn({ idleExpiresAt, absoluteExpiresAt });
@@ -165,9 +170,13 @@ function basliklariYay(res: Response): void {
 
 /** AuthContext her `user` degisiminde cagirir. `true` kapiyi ACAR (yeni giris). */
 export function oturumDurumunuBildir(varMi: boolean): void {
-  if (_oturumVar !== varMi || (varMi && _bitti)) _oturumNesli += 1;
+  if (_oturumVar !== varMi || (varMi && _bitti)) {
+    _oturumNesli += 1;
+  }
   _oturumVar = varMi;
-  if (varMi) _bitti = false;
+  if (varMi) {
+    _bitti = false;
+  }
 }
 
 /** Kapi su an kapali mi (teshis/test icin). */
@@ -195,7 +204,9 @@ function yolCikar(input: RequestInfo | URL): string {
       : input instanceof URL
         ? input.href
         : (input as Request).url || '';
-  if (ham.startsWith('/')) return ham;
+  if (ham.startsWith('/')) {
+    return ham;
+  }
   try {
     const u = new URL(ham, window.location.href);
     return u.origin === window.location.origin ? u.pathname + u.search : '';
@@ -213,12 +224,14 @@ function yolCikar(input: RequestInfo | URL): string {
 function sentetik401(): Response {
   return new Response(
     JSON.stringify({ ok: false, error: 'Oturum sona erdi. Lütfen yeniden giriş yapın.' }),
-    { status: 401, headers: { 'content-type': 'application/json', [SESSION_HEADER]: 'expired' } },
+    { status: 401, headers: { 'content-type': 'application/json', [SESSION_HEADER]: 'expired' } }
   );
 }
 
 function kapiyiKapat(sebep: OturumBitisSebebi): void {
-  if (_bitti) return;
+  if (_bitti) {
+    return;
+  }
   _bitti = true;
   for (const fn of _aboneler) {
     try {
@@ -235,7 +248,9 @@ function kapiyiKapat(sebep: OturumBitisSebebi): void {
  * sayardi.
  */
 export function sessionGuardKur(): void {
-  if (_kurulu) return;
+  if (_kurulu) {
+    return;
+  }
   _kurulu = true;
   _gercekFetch = window.fetch.bind(window);
 
@@ -243,12 +258,16 @@ export function sessionGuardKur(): void {
     const yol = yolCikar(input);
 
     // `/api/` disi her sey (statik varlik, Vite HMR, dis servis) DOKUNULMAZ.
-    if (!apiMi(yol)) return _gercekFetch!(input, init);
+    if (!apiMi(yol)) {
+      return _gercekFetch!(input, init);
+    }
 
     // Kapi kapali: istek AGA CIKMAZ. P1-3'un kabul olcutu ("oturumu dolmus bir
     // sekme 60 saniyede <= 2 istek") ancak burada saglanir — dongunun kendisini
     // durdurmak, o donguyu YAZAN her gelistiriciye guvenmek demekti.
-    if (_bitti && !muafMi(yol)) return sentetik401();
+    if (_bitti && !muafMi(yol)) {
+      return sentetik401();
+    }
 
     const istekOturumNesli = _oturumNesli;
     const istekteOturumVardi = _oturumVar;
@@ -257,7 +276,9 @@ export function sessionGuardKur(): void {
       ? await _gercekFetch!(input, arkaPlanIsaretle(input, init))
       : await _gercekFetch!(input, init);
     const guncelOturumNesli = istekOturumNesli === _oturumNesli;
-    if (guncelOturumNesli) basliklariYay(res);
+    if (guncelOturumNesli) {
+      basliklariYay(res);
+    }
     if (
       res.status === 401 &&
       istekteOturumVardi &&
@@ -274,7 +295,9 @@ export function sessionGuardKur(): void {
 
 /** Testler icin: sarmali soker ve durumu sifirlar. */
 export function _sessionGuardSifirla(): void {
-  if (_kurulu && _gercekFetch) window.fetch = _gercekFetch;
+  if (_kurulu && _gercekFetch) {
+    window.fetch = _gercekFetch;
+  }
   _kurulu = false;
   _gercekFetch = null;
   _oturumVar = false;

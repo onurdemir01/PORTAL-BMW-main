@@ -30,8 +30,11 @@ const HOOK_NAME = /^use[A-Z]/;
 function sourceFiles(dir, acc = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) sourceFiles(full, acc);
-    else if (/\.tsx?$/.test(entry.name)) acc.push(full);
+    if (entry.isDirectory()) {
+      sourceFiles(full, acc);
+    } else if (/\.tsx?$/.test(entry.name)) {
+      acc.push(full);
+    }
   }
   return acc;
 }
@@ -40,12 +43,16 @@ function sourceFiles(dir, acc = []) {
 function containsReturn(node) {
   let found = false;
   (function walk(n) {
-    if (found) return;
+    if (found) {
+      return;
+    }
     if (ts.isReturnStatement(n)) {
       found = true;
       return;
     }
-    if (ts.isFunctionLike(n)) return; // ic fonksiyonun return'u bizi ilgilendirmez
+    if (ts.isFunctionLike(n)) {
+      return;
+    } // ic fonksiyonun return'u bizi ilgilendirmez
     ts.forEachChild(n, walk);
   })(node);
   return found;
@@ -56,12 +63,18 @@ function containsReturn(node) {
 function findHookCall(statement) {
   let hit = null;
   (function walk(n) {
-    if (hit) return;
+    if (hit) {
+      return;
+    }
     if (ts.isCallExpression(n)) {
       const e = n.expression;
       const name = (() => {
-        if (ts.isIdentifier(e)) return e.text;
-        if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.name)) return e.name.text;
+        if (ts.isIdentifier(e)) {
+          return e.text;
+        }
+        if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.name)) {
+          return e.name.text;
+        }
         return '';
       })();
       if (HOOK_NAME.test(name)) {
@@ -69,7 +82,9 @@ function findHookCall(statement) {
         return;
       }
     }
-    if (ts.isFunctionLike(n) && n !== statement) return;
+    if (ts.isFunctionLike(n) && n !== statement) {
+      return;
+    }
     ts.forEachChild(n, walk);
   })(statement);
   return hit;
@@ -81,13 +96,15 @@ function violationsIn(file) {
     fs.readFileSync(file, 'utf8'),
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.TSX,
+    ts.ScriptKind.TSX
   );
   const found = [];
   const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart()).line + 1;
 
   function scanBody(body) {
-    if (!body || !ts.isBlock(body)) return;
+    if (!body || !ts.isBlock(body)) {
+      return;
+    }
     let earlyReturnLine = null;
     for (const st of body.statements) {
       if (earlyReturnLine === null) {
@@ -105,15 +122,16 @@ function violationsIn(file) {
       if (hook) {
         found.push(
           `${path.relative(SRC, file)}:${lineOf(hook.node)} — ${hook.name}() ` +
-            `(satir ${earlyReturnLine}'deki erken return'den SONRA)`,
+            `(satir ${earlyReturnLine}'deki erken return'den SONRA)`
         );
       }
     }
   }
 
   (function walk(n) {
-    if (ts.isFunctionDeclaration(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n))
+    if (ts.isFunctionDeclaration(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n)) {
       scanBody(n.body);
+    }
     ts.forEachChild(n, walk);
   })(sf);
   return found;
@@ -126,7 +144,7 @@ test('hicbir bilesende erken return SONRASI hook cagrisi yok (beyaz ekran koruma
     [],
     'Kosullu calisan hook React\'i "Rendered more hooks than during the previous render." ' +
       "ile dusurur ve sayfa BEYAZ kalir. Erken return TUM hook'larin ALTINA tasinmali:\n" +
-      all.join('\n'),
+      all.join('\n')
   );
 });
 
@@ -142,9 +160,9 @@ test('dedektorun kendisi calisiyor: enjekte edilmis ihlali yakalar', () => {
       '  const r = useRef(null);', // ← ihlal
       '  useEffect(() => { return () => {}; }, []);', // ← ihlal (cleanup return'u sayilmaz)
       '  return a;',
-      '};',
+      '};'
     ].join('\n'),
-    'utf8',
+    'utf8'
   );
   try {
     const hits = violationsIn(tmp);

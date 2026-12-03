@@ -29,7 +29,7 @@ const ATLA = {
   skip:
     (process.platform === 'win32' && 'POSIX kabuk gerekir') ||
     (!VAR('ansible-playbook') && 'ansible-playbook yok') ||
-    (!VAR('timeout') && 'timeout yok (coreutils)'),
+    (!VAR('timeout') && 'timeout yok (coreutils)')
 };
 const NS = 'musteri-gelir-prod';
 const APP = 'gelir-app-v0';
@@ -43,9 +43,7 @@ function ortam(sahte, { kopar = false } = {}) {
   fs.writeFileSync(baglanti, 'local');
   fs.writeFileSync(
     path.join(dizin, 'files', 'spa_package_host.sh'),
-    ['#!/bin/bash', 'cat >/dev/null', kopar ? `echo ssh > '${baglanti}'` : '', sahte, ''].join(
-      '\n',
-    ),
+    ['#!/bin/bash', 'cat >/dev/null', kopar ? `echo ssh > '${baglanti}'` : '', sahte, ''].join('\n')
   );
   const py = ansiblePythonu() || 'python3';
   const inv = path.join(kok, 'envanter.ini');
@@ -54,8 +52,8 @@ function ortam(sahte, { kopar = false } = {}) {
     [
       `localhost ansible_connection=local ansible_python_interpreter=${py}`,
       `NGXA ansible_become=false ansible_python_interpreter=${py}`,
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   fs.mkdirSync(path.join(kok, 'host_vars'));
   fs.writeFileSync(
@@ -65,8 +63,8 @@ function ortam(sahte, { kopar = false } = {}) {
       'ansible_host: 127.0.0.1',
       'ansible_port: 1',
       'ansible_ssh_common_args: "-o ConnectTimeout=2"',
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   return { kok, dizin, inv };
 }
@@ -82,13 +80,13 @@ function oynat(o, ek = {}) {
         version: '0.8.0',
         cluster: 'arkprod1',
         hosts: ['NGXA'],
-        config_urls: ['https://cfg1.invalid/config'],
-      },
+        config_urls: ['https://cfg1.invalid/config']
+      }
     ],
     spi_package_base_url: 'https://repo.invalid/artifactory/ark',
     spi_allowed_hosts: ['NGXA'],
     tower_job_id: 4242,
-    ...ek,
+    ...ek
   };
   const r = spawnSync(
     'ansible-playbook',
@@ -102,10 +100,10 @@ function oynat(o, ek = {}) {
         ANSIBLE_STDOUT_CALLBACK: 'default',
         ANSIBLE_NOCOLOR: '1',
         ANSIBLE_RETRY_FILES_ENABLED: 'False',
-        ANSIBLE_HOST_KEY_CHECKING: 'False',
+        ANSIBLE_HOST_KEY_CHECKING: 'False'
       },
-      timeout: 240000,
-    },
+      timeout: 240000
+    }
   );
   const satir = r.stdout.split('\n').find((s) => s.includes('RUN: {'));
   const stats = satir
@@ -154,7 +152,7 @@ test('SK3 temizlikte sunucu koparsa sonuc yine yayinlanir, is sonra FAILED', ATL
     assert.equal(r.stats.cleanup_errors.length, 1, JSON.stringify(r.stats.cleanup_errors));
     assert.match(
       r.stats.cleanup_errors[0],
-      /^NGXA: gecici betik silinemedi ya da dogrulanamadi \(sunucuya erisilemedi\): /,
+      /^NGXA: gecici betik silinemedi ya da dogrulanamadi \(sunucuya erisilemedi\): /
     );
   } finally {
     fs.rmSync(o.kok, { recursive: true, force: true });
@@ -170,7 +168,7 @@ test('SK4 apply: sonuc satiri gelmezse yarim kurulum uyarisi', ATLA, () => {
     assert.equal(h.status, 'FAIL');
     assert.equal(
       h.message,
-      `betik sonuc satiri vermedi (rc=137) - kurulum yarim kalmis olabilir: nginx_delete.sh ${NS} ${APP} ile inceleyin`,
+      `betik sonuc satiri vermedi (rc=137) - kurulum yarim kalmis olabilir: nginx_delete.sh ${NS} ${APP} ile inceleyin`
     );
     assert.deepEqual(r.stats.cleanup_errors, []);
   } finally {
@@ -184,7 +182,7 @@ test('SK5 gecersiz paket vekili kapida reddedilir, sunucuya gidilmez', ATLA, () 
     'https://proxy.example.invalid:3128',
     'http://proxy.example.invalid:99999',
     'http://proxy.example.invalid',
-    0,
+    0
   ]) {
     const o = ortam(OK);
     try {

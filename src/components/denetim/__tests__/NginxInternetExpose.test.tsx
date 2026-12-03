@@ -13,7 +13,7 @@ const ansible = vi.hoisted(() => ({ servers: vi.fn() }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: ansible }));
 const kim = vi.hoisted(() => ({ role: 'User' }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'u', role: kim.role } }),
+  useAuth: () => ({ user: { username: 'u', role: kim.role } })
 }));
 
 import { NginxInternetExpose } from '../NginxInternetExpose';
@@ -31,18 +31,18 @@ const veri = (ek: Record<string, unknown> = {}) => ({
       locations: [
         { path: '/odeme/v1', ipRateLimit: '10r/s', serverRateLimit: null },
         { path: '/odeme/v2', ipRateLimit: null, serverRateLimit: '100r/s' },
-        { path: '/odeme/saglik', ipRateLimit: null, serverRateLimit: null },
-      ],
+        { path: '/odeme/saglik', ipRateLimit: null, serverRateLimit: null }
+      ]
     },
     {
       configFile: 'kart.conf',
       api: 'kart',
       hosts: ['ORNTST02'],
-      locations: [{ path: '/kart/limit', ipRateLimit: null, serverRateLimit: null }],
+      locations: [{ path: '/kart/limit', ipRateLimit: null, serverRateLimit: null }]
     },
-    { configFile: 'yetim.conf', api: 'yetim', hosts: [], locations: [] },
+    { configFile: 'yetim.conf', api: 'yetim', hosts: [], locations: [] }
   ],
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
@@ -54,8 +54,8 @@ beforeEach(() => {
     ok: true,
     servers: [
       { id: 1, name: 'AWX ana', configured: true },
-      { id: 2, name: 'AWX yedek', configured: false },
-    ],
+      { id: 2, name: 'AWX yedek', configured: false }
+    ]
   });
 });
 
@@ -75,9 +75,9 @@ describe('NginxInternetExpose', () => {
     expect(
       (
         within(satir('yetim.conf')).getByRole('button', {
-          name: /internete aç/,
+          name: /internete aç/
         }) as HTMLButtonElement
-      ).disabled,
+      ).disabled
     ).toBe(true);
 
     fireEvent.click(screen.getByText('odeme.conf'));
@@ -119,7 +119,7 @@ describe('NginxInternetExpose', () => {
     ac();
     fireEvent.click(await screen.findByRole('button', { name: 'Evet, internete aç' }));
     expect(
-      await screen.findByText(/odeme için iş başlatıldı \(job 77\)\. Hedef: ORNINT01\./),
+      await screen.findByText(/odeme için iş başlatıldı \(job 77\)\. Hedef: ORNINT01\./)
     ).toBeTruthy();
     expect(expose.open).toHaveBeenCalledWith('odeme', 'ORNTST01');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -164,7 +164,7 @@ describe('NginxInternetExpose', () => {
     expect(await screen.findByText('Henüz tarama kaydı yok')).toBeTruthy();
     d.unmount();
     expose.apis.mockResolvedValueOnce(
-      veri({ config: { awxServerId: 1, templateId: 0, targetHost: 'ORNINT01' } }),
+      veri({ config: { awxServerId: 1, templateId: 0, targetHost: 'ORNINT01' } })
     );
     render(<NginxInternetExpose />);
     expect(await screen.findByText(/yapılandırma eksik/)).toBeTruthy();
@@ -174,7 +174,7 @@ describe('NginxInternetExpose', () => {
   it('yonetici: job yapilandirmasi kaydi (zorunlu alanlar, kaydedildi, reddedildi, istisna)', async () => {
     kim.role = 'Admin';
     expose.apis.mockResolvedValue(
-      veri({ config: { awxServerId: 0, templateId: 0, targetHost: '' } }),
+      veri({ config: { awxServerId: 0, templateId: 0, targetHost: '' } })
     );
     render(<NginxInternetExpose />);
     expect(await screen.findByText('Job yapılandırması (yönetici)')).toBeTruthy();
@@ -205,7 +205,7 @@ describe('NginxInternetExpose', () => {
     expect(expose.saveConfig).toHaveBeenCalledWith({
       awxServerId: 1,
       templateId: 412,
-      targetHost: 'ORNINT01',
+      targetHost: 'ORNINT01'
     });
     expose.saveConfig.mockResolvedValueOnce({ ok: false });
     kaydet();

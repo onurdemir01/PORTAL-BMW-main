@@ -10,7 +10,7 @@ const { karsilastir, grupAnahtari } = require('../karsilastirma.cjs');
 
 const g = (ad, ortam, nesil, karar) => [
   `grup:${ad}|${ortam}|${nesil}`,
-  { anahtar: `grup:${ad}|${ortam}|${nesil}`, ad, ortam, nesil, karar },
+  { anahtar: `grup:${ad}|${ortam}|${nesil}`, ad, ortam, nesil, karar }
 ];
 const e = (o) => ({
   tur: 'JVM',
@@ -20,7 +20,7 @@ const e = (o) => ({
   gen: 8,
   ortam: 'PROD',
   ...o,
-  anahtar: `JVM|${o.ad}|${o.ortam || 'PROD'}|${o.gen ?? 8}`,
+  anahtar: `JVM|${o.ad}|${o.ortam || 'PROD'}|${o.gen ?? 8}`
 });
 
 test('KR1 siniflar', () => {
@@ -29,7 +29,7 @@ test('KR1 siniflar', () => {
     g('KARARSIZ', 'PROD', '8', 'SUPHELI'),
     g('UYUMLU', 'PROD', '8', 'RETIRE_ADAYI'),
     g('ENGELLI', 'PROD', '8', 'RETIRE_ADAYI'),
-    g('YALNIZB', 'TEST', '7', 'RETIRE_ADAYI'),
+    g('YALNIZB', 'TEST', '7', 'RETIRE_ADAYI')
   ]);
   const etiketler = [
     e({ ad: 'KULLAN' }),
@@ -43,8 +43,8 @@ test('KR1 siniflar', () => {
       seviye: 'SUPHELI',
       ortam: 'PROD',
       gen: 8,
-      anahtar: 'EAR|X.ear|PROD|8',
-    },
+      anahtar: 'EAR|X.ear|PROD|8'
+    }
   ];
   const r = karsilastir({ etiketler, gruplar });
   const sinif = (konu) => r.satirlar.find((x) => x.konu === konu).sinif;
@@ -60,7 +60,7 @@ test('KR1 siniflar', () => {
   assert.equal(
     r.satirlar.filter((x) => x.konu === 'UYUMLU').length,
     1,
-    'etiketli aday grup B_ADAY_A_YOK sayildi',
+    'etiketli aday grup B_ADAY_A_YOK sayildi'
   );
 });
 

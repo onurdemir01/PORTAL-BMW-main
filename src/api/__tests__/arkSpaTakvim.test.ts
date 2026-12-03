@@ -22,8 +22,8 @@ describe('arkSpaApi takvim uçları', () => {
       vi
         .fn()
         .mockResolvedValue(
-          yanit(403, { ok: false, error: 'Bu işlem için yönetici yetkisi gerekli.' }),
-        ),
+          yanit(403, { ok: false, error: 'Bu işlem için yönetici yetkisi gerekli.' })
+        )
     );
     const r = await arkSpaApi.takvimOnizle('x');
     expect(r).toMatchObject({ ok: false, message: 'Bu işlem için yönetici yetkisi gerekli.' });
@@ -31,7 +31,7 @@ describe('arkSpaApi takvim uçları', () => {
       'fetch',
       vi
         .fn()
-        .mockResolvedValue(yanit(409, { ok: false, code: 'takvim_cakisma', message: 'değişti' })),
+        .mockResolvedValue(yanit(409, { ok: false, code: 'takvim_cakisma', message: 'değişti' }))
     );
     expect(
       await arkSpaApi.takvimSet({
@@ -41,12 +41,12 @@ describe('arkSpaApi takvim uçları', () => {
         eskiIp: '',
         yeniIp: '',
         beklenenSurum: 0,
-        beklenen: {},
-      }),
+        beklenen: {}
+      })
     ).toEqual({
       ok: false,
       code: 'takvim_cakisma',
-      message: 'değişti',
+      message: 'değişti'
     });
   });
 
@@ -62,7 +62,7 @@ describe('arkSpaApi takvim uçları', () => {
     await arkSpaApi.takvimYukle('metin', 'yk-1:3:3');
     expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({
       metin: 'metin',
-      beklenenKilit: 'yk-1:3:3',
+      beklenenKilit: 'yk-1:3:3'
     });
   });
 
@@ -77,7 +77,7 @@ describe('arkSpaApi takvim uçları', () => {
       yeniIp: '198.51.100.42',
       beklenenSurum: 2,
       beklenen: { 'ns-a/app-1': 3 },
-      topla: true,
+      topla: true
     };
     await arkSpaApi.takvimSet(istek);
     await arkSpaApi.planOnizle('plan');
@@ -87,7 +87,7 @@ describe('arkSpaApi takvim uçları', () => {
       namespace: 'ns-a',
       uygulama: 'app-1',
       tarih: '2026-12-18',
-      beklenenSurum: 3,
+      beklenenSurum: 3
     });
     expect(f.mock.calls.map((c) => [c[0], c[1].method, JSON.parse(c[1].body)])).toEqual([
       ['/api/spa-report/intranet/takvim/set', 'PUT', istek],
@@ -95,7 +95,7 @@ describe('arkSpaApi takvim uçları', () => {
       [
         '/api/spa-report/intranet/takvim/plan/yukle',
         'POST',
-        { metin: 'plan', beklenenKilit: 'plan 1:1:1 | takvim 0:0:0' },
+        { metin: 'plan', beklenenKilit: 'plan 1:1:1 | takvim 0:0:0' }
       ],
       [
         '/api/spa-report/intranet/takvim/tarih',
@@ -105,9 +105,9 @@ describe('arkSpaApi takvim uçları', () => {
           namespace: 'ns-a',
           uygulama: 'app-1',
           tarih: '2026-12-18',
-          beklenenSurum: 3,
-        },
-      ],
+          beklenenSurum: 3
+        }
+      ]
     ]);
   });
 
@@ -118,7 +118,7 @@ describe('arkSpaApi takvim uçları', () => {
     await arkSpaApi.intranet(true);
     expect(f.mock.calls.map((c) => c[0])).toEqual([
       '/api/spa-report/intranet',
-      '/api/spa-report/intranet?fresh=1',
+      '/api/spa-report/intranet?fresh=1'
     ]);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(yanit(502, '<html>')));
     expect(await arkSpaApi.intranet()).toEqual({ ok: false, message: 'Yanıt okunamadı.' });

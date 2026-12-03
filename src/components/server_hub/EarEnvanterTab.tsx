@@ -25,7 +25,7 @@ import {
   KutuphanelerGorunum,
   SunucularGorunum,
   KosularGorunum,
-  DurumSozlugu,
+  DurumSozlugu
 } from './EarEnvanterGorunumler';
 import EarEnvanterDetay from './EarEnvanterDetay';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
@@ -40,7 +40,7 @@ const GORUNUMLER: { id: Gorunum; etiket: string }[] = [
   { id: 'kutuphaneler', etiket: 'Kütüphaneler' },
   { id: 'sunucular', etiket: 'Sunucular' },
   { id: 'kosular', etiket: 'Koşular' },
-  { id: 'ayarlar', etiket: 'Ayarlar' },
+  { id: 'ayarlar', etiket: 'Ayarlar' }
 ];
 const YOKLAMA_MS = 15000;
 const hataMetni = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -51,7 +51,7 @@ const kapsamAyristirTur = (kapsam: EarKapsam, ortamlar: string[]): KapsamDegeri 
 export function TaraPenceresi({
   onClose,
   onBasladi,
-  baslangicListesi,
+  baslangicListesi
 }: {
   onClose: () => void;
   onBasladi: () => void;
@@ -80,16 +80,21 @@ export function TaraPenceresi({
   const onizlemeAnahtari = `${kapsam}|${ortamKey}|${kip}`;
   useAsyncEffect(
     async (alive) => {
-      if (kapsam === 'SECILI' || (kapsam === 'ORTAM' && !ortamKey)) return;
+      if (kapsam === 'SECILI' || (kapsam === 'ORTAM' && !ortamKey)) {
+        return;
+      }
       try {
         const r = await earApi.kapsamOnizleme(kapsam, ortamKey ? ortamKey.split(',') : [], kip);
-        if (alive()) setOnizleme({ anahtar: onizlemeAnahtari, sunucu: r.sunucu, parti: r.parti });
+        if (alive()) {
+          setOnizleme({ anahtar: onizlemeAnahtari, sunucu: r.sunucu, parti: r.parti });
+        }
       } catch (e) {
-        if (alive())
+        if (alive()) {
           setOnizleme({ anahtar: onizlemeAnahtari, sunucu: 0, parti: 0, hata: hataMetni(e) });
+        }
       }
     },
-    [kapsam, ortamKey, kip, onizlemeAnahtari],
+    [kapsam, ortamKey, kip, onizlemeAnahtari]
   );
   const gecerliOnizleme = onizleme && onizleme.anahtar === onizlemeAnahtari ? onizleme : null;
   const hazir =
@@ -97,7 +102,9 @@ export function TaraPenceresi({
       ? hostlar.length > 0 && gecersiz.length === 0
       : filoOnay && !!gecerliOnizleme && !gecerliOnizleme.hata && gecerliOnizleme.sunucu > 0;
   const baslat = async () => {
-    if (busyRef.current || !hazir) return;
+    if (busyRef.current || !hazir) {
+      return;
+    }
     busyRef.current = true;
     setMesgul(true);
     setHata('');
@@ -106,10 +113,10 @@ export function TaraPenceresi({
         kip,
         kapsam,
         ...(kapsam === 'SECILI' ? { hostlar: hostlar.join(' ') } : {}),
-        ...(kapsam === 'ORTAM' ? { ortamlar } : {}),
+        ...(kapsam === 'ORTAM' ? { ortamlar } : {})
       });
       toast.success(
-        `Tarama #${r.id} başladı: ${fmtNumber(r.beklenen)} sunucu, ${fmtNumber(r.partiSayisi)} parti.`,
+        `Tarama #${r.id} başladı: ${fmtNumber(r.beklenen)} sunucu, ${fmtNumber(r.partiSayisi)} parti.`
       );
       onBasladi();
       onClose();
@@ -244,7 +251,7 @@ export function TaraPenceresi({
               className="flex items-start gap-2 rounded-lg border px-3 py-2"
               style={{
                 borderColor: 'var(--status-warning)',
-                background: 'var(--status-warning-bg)',
+                background: 'var(--status-warning-bg)'
               }}
             >
               <input
@@ -273,7 +280,7 @@ function AyarSatiri({
   varsayilan,
   kayit,
   kilitli,
-  onKaydedildi,
+  onKaydedildi
 }: {
   anahtar: string;
   ad: string;
@@ -389,35 +396,47 @@ export default function EarEnvanterTab() {
     async (alive) => {
       try {
         const r = await earApi.ozet();
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setOzet(r);
         setHata('');
       } catch (e) {
-        if (alive()) setHata(hataMetni(e));
+        if (alive()) {
+          setHata(hataMetni(e));
+        }
       }
     },
-    [tazele],
+    [tazele]
   );
   const aktifId = ozet && ozet.aktif ? ozet.aktif.id : null;
   // Gizli Server Hub sekmesinde yoklama yok (sekme kapaliyken de yoktu).
   const gorunur = useSekmeGorunur();
   useEffect(() => {
-    if (aktifId == null || !gorunur) return undefined;
+    if (aktifId == null || !gorunur) {
+      return undefined;
+    }
     const t = setInterval(() => setTazele((n) => n + 1), YOKLAMA_MS);
     return () => clearInterval(t);
   }, [aktifId, gorunur]);
   const yenile = () => setTazele((n) => n + 1);
   // Tablo satır seçiminden "Seçili sunucuları tara": "Şimdi tara" düğmesiyle aynı kapılar.
   const taraIle = (hostlar: string[]) => {
-    if (!ozet) return;
-    if (ozet.aktif)
+    if (!ozet) {
+      return;
+    }
+    if (ozet.aktif) {
       return void toast.error('Çalışan bir tarama var; bitmesini bekleyin ya da iptal edin.');
-    if (!ozet.template.tanimli)
+    }
+    if (!ozet.template.tanimli) {
       return void toast.error("AWX template'i tanımlı değil; tarama başlatılamaz.");
+    }
     setTaraAcik(hostlar);
   };
   const iptalEt = async () => {
-    if (!ozet || !ozet.aktif) return;
+    if (!ozet || !ozet.aktif) {
+      return;
+    }
     setIptalMesgul(true);
     try {
       await earApi.iptal(ozet.aktif.id);
@@ -431,14 +450,16 @@ export default function EarEnvanterTab() {
     }
   };
 
-  if (hata && !ozet)
+  if (hata && !ozet) {
     return <LoadError title="Uygulama Envanteri okunamadı" message={hata} onRetry={yenile} />;
-  if (!ozet)
+  }
+  if (!ozet) {
     return (
       <div className="py-16 flex justify-center">
         <LoadingLogo />
       </div>
     );
+  }
   const { aktif, son, sayilar, zamanlayici, template } = ozet;
   const ilerleme = aktif ? partiIlerleme(aktif.partiler) : null;
   return (
@@ -450,7 +471,7 @@ export default function EarEnvanterTab() {
           style={{
             borderColor: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
         >
           AWX template'i tanımlı değil: Admin › Playbook Kayıtları ›{' '}
@@ -495,7 +516,7 @@ export default function EarEnvanterTab() {
                   .filter((p) => p.acik)
                   .map(
                     (p) =>
-                      `${p.ad}: ${p.metin}${p.sonraki[0] ? ` · sonraki ${fmtDateTime(p.sonraki[0])}` : ''}`,
+                      `${p.ad}: ${p.metin}${p.sonraki[0] ? ` · sonraki ${fmtDateTime(p.sonraki[0])}` : ''}`
                   )
                   .join(' | ')
               : 'Ayarlar › Planlar'
@@ -567,7 +588,7 @@ export default function EarEnvanterTab() {
               className="h-full"
               style={{
                 width: `${ilerleme.toplamHost ? Math.round((100 * ilerleme.bitenHost) / ilerleme.toplamHost) : 0}%`,
-                background: 'var(--status-info)',
+                background: 'var(--status-info)'
               }}
             />
           </div>
@@ -577,7 +598,7 @@ export default function EarEnvanterTab() {
                 <Rozet
                   d={{
                     ...partiDurumu(p.durum),
-                    etiket: `#${p.parti_no} ${partiDurumu(p.durum).etiket}`,
+                    etiket: `#${p.parti_no} ${partiDurumu(p.durum).etiket}`
                   }}
                   kucuk
                 />
@@ -599,7 +620,7 @@ export default function EarEnvanterTab() {
             style={{
               background: gorunum === g.id ? 'var(--bg-surface)' : 'transparent',
               borderColor: gorunum === g.id ? 'var(--border)' : 'transparent',
-              color: gorunum === g.id ? 'var(--text-primary)' : 'var(--text-muted)',
+              color: gorunum === g.id ? 'var(--text-primary)' : 'var(--text-muted)'
             }}
           >
             {g.etiket}

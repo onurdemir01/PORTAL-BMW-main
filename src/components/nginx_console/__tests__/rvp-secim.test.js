@@ -22,7 +22,7 @@ function tsYukle() {
     return require('typescript');
   } catch (e) {
     throw new Error(
-      'typescript paketi yok - RP Secimi bekcisi KOSAMADI (yesil sayilmaz): ' + e.message,
+      'typescript paketi yok - RP Secimi bekcisi KOSAMADI (yesil sayilmaz): ' + e.message
     );
   }
 }
@@ -30,7 +30,7 @@ function yukle(dosya) {
   const ts = tsYukle();
   const cikti = ts.transpileModule(fs.readFileSync(dosya, 'utf8'), {
     fileName: path.basename(dosya),
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const m = { exports: {} };
   new Function('module', 'exports', 'require', cikti)(m, m.exports, () => {
@@ -43,6 +43,7 @@ const M = yukle(SRC);
 // Kutularin sunuculari kurum ayarindan (nginx.rvp); testler kurgusal ornegi sunucu modulu uzerinden okur
 // (ekran ayni veriyi GET /rvp-alt-aglari ile alir).
 const { rvpAyari } = require('../../../../server/nginx-console/rvp-ayari.cjs');
+const { esnek } = require('../../../../server/__tests__/fixtures/kod-deseni.cjs');
 const AYAR = rvpAyari().rvp;
 const oner = (s) => M.rvpOner(s, AYAR);
 const sunucu = (h) => M.rvpSunucu(h, AYAR);
@@ -57,7 +58,7 @@ const T14_21 = [
   'ORNGXT18',
   'ORNGXT19',
   'ORNGXT20',
-  'ORNGXT21',
+  'ORNGXT21'
 ];
 
 // ── RVP-1 soru sirasi ─────────────────────────────────────────────────────────────────
@@ -70,17 +71,17 @@ test('RVP-1 soru sirasi: glomo yalniz ARK+internet, nprAcik yalniz internet ve G
   assert.equal(
     sor({ backend: 'hosting', kitle: 'internet' }),
     'nprAcik',
-    'Hosting dalinda Glomo ayrimi YOK, dogrudan nprAcik sorulmali',
+    'Hosting dalinda Glomo ayrimi YOK, dogrudan nprAcik sorulmali'
   );
   assert.equal(
     sor({ backend: 'ark', kitle: 'internet', glomo: 'glomo' }),
     null,
-    'Glomo her halde RVP kaydina gider - nprAcik sormak gereksiz soru',
+    'Glomo her halde RVP kaydina gider - nprAcik sormak gereksiz soru'
   );
   assert.equal(sor({ backend: 'ark', kitle: 'internet', glomo: 'nonglomo' }), 'nprAcik');
   assert.equal(
     sor({ backend: 'ark', kitle: 'internet', glomo: 'nonglomo', nprAcik: 'evet' }),
-    null,
+    null
   );
   assert.equal(sor({ backend: 'ark', kitle: 'intranet' }), null, 'intranette nprAcik sorulmamali');
   assert.equal(sor({ backend: 'hosting', kitle: 'intranet' }), null);
@@ -91,9 +92,10 @@ test('RVP-1b eksik secimde oneri YOK (yarim cevapla sunucu gosterilmez)', () => 
     {},
     { backend: 'ark' },
     { backend: 'ark', kitle: 'internet' },
-    { backend: 'hosting', kitle: 'internet' },
-  ])
+    { backend: 'hosting', kitle: 'internet' }
+  ]) {
     assert.equal(oner(s), null, JSON.stringify(s));
+  }
 });
 
 // ── RVP-2 'hicbiri' -> ekip ───────────────────────────────────────────────────────────
@@ -122,13 +124,13 @@ test('RVP-4 ARK + internet + Non-Glomo: non-prod nprAcik ile DEGISIR, prod sabit
     backend: 'ark',
     kitle: 'internet',
     glomo: 'nonglomo',
-    nprAcik: 'hayir',
+    nprAcik: 'hayir'
   });
   assert.deepEqual(adlar(kapali.nonProd), T14_21.slice().sort());
   assert.match(
     kapali.nonProd.not,
     /internete açılmayacak/i,
-    'T14-21 kutusunun sebebi yazili degil',
+    'T14-21 kutusunun sebebi yazili degil'
   );
   // production ikisinde de AYNI ve kullanicinin verdigi liste
   // ORNGXAP28/29 kapatildi, yerine ORNGXAP32/33 (kullanici, 2026-11-12)
@@ -147,7 +149,7 @@ test('RVP-5 ARK + intranet: D50/T50/Q50 ve P50-53 + AP50/51', () => {
     'ORNGXP50',
     'ORNGXP51',
     'ORNGXP52',
-    'ORNGXP53',
+    'ORNGXP53'
   ]);
 });
 
@@ -177,13 +179,15 @@ test("RVP-7 her onerilen sunucunun Excel ustverisi var; bilinmeyen ad '?' ile is
     { backend: 'ark', kitle: 'intranet' },
     { backend: 'hosting', kitle: 'internet', nprAcik: 'evet' },
     { backend: 'hosting', kitle: 'internet', nprAcik: 'hayir' },
-    { backend: 'hosting', kitle: 'intranet' },
+    { backend: 'hosting', kitle: 'intranet' }
   ];
   let n = 0;
   for (const s of hepsi) {
     const r = oner(s);
     for (const blok of [r.nonProd, r.prod]) {
-      if (!blok || blok.durum !== 'sunucu') continue;
+      if (!blok || blok.durum !== 'sunucu') {
+        continue;
+      }
       for (const srv of blok.sunucular) {
         n++;
         assert.match(srv.host, /^[A-Z]{2}[A-Z0-9]+$/, srv.host);
@@ -206,11 +210,16 @@ test('RVP-7b onayli liste disindakiler oneri olarak CIKMAZ (ORNGXT07, Edu asamas
     { backend: 'ark', kitle: 'intranet' },
     { backend: 'hosting', kitle: 'internet', nprAcik: 'evet' },
     { backend: 'hosting', kitle: 'internet', nprAcik: 'hayir' },
-    { backend: 'hosting', kitle: 'intranet' },
+    { backend: 'hosting', kitle: 'intranet' }
   ]) {
     const r = oner(s);
-    for (const blok of [r.nonProd, r.prod])
-      if (blok && blok.durum === 'sunucu') for (const srv of blok.sunucular) cikanlar.add(srv.host);
+    for (const blok of [r.nonProd, r.prod]) {
+      if (blok && blok.durum === 'sunucu') {
+        for (const srv of blok.sunucular) {
+          cikanlar.add(srv.host);
+        }
+      }
+    }
   }
   // ORNGXT07: 2026-10-01'de onayli reverse proxy listesinin disinda birakildi.
   // ORNGXT39/40/41/42, ORNGXT51: Edu asamasi - kullanici "yalniz saydiklarim" dedi.
@@ -222,9 +231,10 @@ test('RVP-7b onayli liste disindakiler oneri olarak CIKMAZ (ORNGXT07, Edu asamas
     'ORNGXT41',
     'ORNGXT42',
     'ORNGXT51',
-    'ORNGXAQ50',
-  ])
+    'ORNGXAQ50'
+  ]) {
     assert.ok(!cikanlar.has(h), `${h} oneri olarak cikiyor - onayli liste disinda`);
+  }
 });
 
 // ── RVP-8 ekran: salt okunur, sorular tek yerden, secim degisince alt cevaplar silinir ─
@@ -233,11 +243,12 @@ test('RVP-8 ekran salt okunur: is baslatan/yazan hicbir cagri yok', () => {
   const IZINLI = 'nginxConsoleApi.rvpAltAglari()';
   assert.equal(TAB_RAW.split(IZINLI).length - 1, 1, 'alt ag okumasi yok ya da birden fazla');
   const kalan = TAB_RAW.split(IZINLI).join('');
-  for (const kotu of ['fetch(', 'Api.', 'axios', 'POST', 'method:'])
+  for (const kotu of ['fetch(', 'Api.', 'axios', 'POST', 'method:']) {
     assert.ok(!kalan.includes(kotu), `RP Secimi ekraninda yazma/istek izi var: ${kotu}`);
+  }
   assert.ok(
     TAB_RAW.includes('rvpOner(secim, rvpAyar)'),
-    'ekran karar fonksiyonunu kurum ayariyla kullanmiyor',
+    'ekran karar fonksiyonunu kurum ayariyla kullanmiyor'
   );
   assert.ok(TAB_RAW.includes('rvpSiradakiSoru(secim)'), 'ekran soru sirasini kendi uyduruyor');
   // Dort soru da TEK YERDE (RVP_SORULAR); ekranda ayri bir soru metni dizisi olmamali.
@@ -247,11 +258,12 @@ test('RVP-8 ekran salt okunur: is baslatan/yazan hicbir cagri yok', () => {
   const govde = TAB_RAW.slice(b, TAB_RAW.indexOf('] as const;', b));
   const sorular = (govde.match(/^\s{4}anahtar: '(backend|kitle|glomo|nprAcik)',$/gm) || []).length;
   assert.equal(sorular, 4, `RVP_SORULAR dort soru tasimiyor: ${sorular}`);
-  for (const a of ['backend', 'kitle', 'glomo', 'nprAcik'])
+  for (const a of ['backend', 'kitle', 'glomo', 'nprAcik']) {
     assert.ok(govde.includes(`anahtar: '${a}',`), `RVP_SORULAR'da ${a} sorusu yok`);
+  }
   assert.ok(
-    /for \(const k of sira\.slice\(i\)\) delete yeni\[k\]/.test(TAB_RAW),
-    'bir soru degistirildiginde SONRAKI cevaplar silinmiyor - eski cevapla yeni dal karisir',
+    esnek(/for \(const k of sira\.slice\(i\)\) delete yeni\[k\]/).test(TAB_RAW),
+    'bir soru degistirildiginde SONRAKI cevaplar silinmiyor - eski cevapla yeni dal karisir'
   );
 });
 
@@ -259,19 +271,19 @@ test('RVP-8 ekran salt okunur: is baslatan/yazan hicbir cagri yok', () => {
 test('RVP-9 sekme uc yerde de kayitli (sayfa, gorunurluk uclari, DB seed) ve varsayilan KAPALI', () => {
   const page = fs.readFileSync(
     path.join(KOK, 'src', 'components', 'nginx_console', 'NginxConsolePage.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.ok(/'rvpsecim'/.test(page), 'Tab birlesiminde/TABS dizisinde rvpsecim yok');
   assert.ok(page.includes("{ id: 'rvpsecim', label: 'RP Seçimi'"), 'HUB_TABS kaydi yok');
   assert.ok(
     page.includes("tab === 'rvpsecim' && canSee('tab:nginx:rvpsecim') && <RvpSecimTab />"),
-    'sekme icerigi gorunurluk kapisindan gecmiyor',
+    'sekme icerigi gorunurluk kapisindan gecmiyor'
   );
   const vis = fs.readFileSync(path.join(KOK, 'server', 'auth', 'visibility-routes.cjs'), 'utf8');
   const i = vis.indexOf('const NGINX_TAB_KEYS = [');
   assert.ok(
     vis.slice(i, vis.indexOf('];', i)).includes("'rvpsecim'"),
-    "NGINX_TAB_KEYS'te yok - Admin ekranindan YETKILENDIRILEMEZ (sekme hic gorunmez)",
+    "NGINX_TAB_KEYS'te yok - Admin ekranindan YETKILENDIRILEMEZ (sekme hic gorunmez)"
   );
   const db = fs.readFileSync(path.join(KOK, 'server', 'db', 'mssql-setup.cjs'), 'utf8');
   const j = db.indexOf("element_key: 'tab:nginx:rvpsecim',");
@@ -289,15 +301,15 @@ test('RVP-9 sekme uc yerde de kayitli (sayfa, gorunurluk uclari, DB seed) ve var
 test('RVP-10 kaynak notu var olan bir AWX isini sahiplenmez; elle guncellendigini soyler', () => {
   const page = fs.readFileSync(
     path.join(KOK, 'src', 'components', 'nginx_console', 'NginxConsolePage.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     page.includes("rvpsecim: 'rvpstatic'"),
-    'SOURCE_OF kaydi yok ya da baska bir kaynaga bagli',
+    'SOURCE_OF kaydi yok ya da baska bir kaynaga bagli'
   );
   const note = fs.readFileSync(
     path.join(KOK, 'src', 'components', 'nginx_console', 'SourceNote.tsx'),
-    'utf8',
+    'utf8'
   );
   const i = note.indexOf('rvpstatic: {');
   assert.ok(i > 0, 'rvpstatic kaynagi tanimli degil');

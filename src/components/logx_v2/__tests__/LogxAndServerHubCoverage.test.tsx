@@ -5,8 +5,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('@/api/serverHubApi', () => ({
   serverHubApi: {
-    kurallar: vi.fn(),
-  },
+    kurallar: vi.fn()
+  }
 }));
 
 vi.mock('@/api/logxV2Api', () => ({
@@ -29,15 +29,15 @@ vi.mock('@/api/logxV2Api', () => ({
       testClusterConnection: vi.fn(),
       clusterPodStatus: vi.fn(),
       getOcpRuntimeConfig: vi.fn(),
-      saveOcpRuntimeConfig: vi.fn(),
-    },
-  },
+      saveOcpRuntimeConfig: vi.fn()
+    }
+  }
 }));
 
 vi.mock('@/api/nginxConsoleApi', () => ({
   nginxConsoleApi: {
-    rateLimit: vi.fn(),
-  },
+    rateLimit: vi.fn()
+  }
 }));
 
 vi.mock('@/hooks/useToast', () => {
@@ -45,11 +45,11 @@ vi.mock('@/hooks/useToast', () => {
     success: vi.fn(),
     error: vi.fn(),
     info: vi.fn(),
-    warning: vi.fn(),
+    warning: vi.fn()
   };
   return {
     toast,
-    useToast: () => ({ toasts: [], toast, dismiss: vi.fn() }),
+    useToast: () => ({ toasts: [], toast, dismiss: vi.fn() })
   };
 });
 
@@ -77,15 +77,15 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
           ad: 'Heap kontrol',
           ciktilar: [
             { kod: 'JVM_HEAP_HIGH', kosul: 'Heap > %85', gecerli: 'danger', varsayilan: 'warning' },
-            { kod: 'JVM_IDLE', kosul: 'Heap bosta', gecerli: 'info', varsayilan: 'info' },
-          ],
-        },
+            { kod: 'JVM_IDLE', kosul: 'Heap bosta', gecerli: 'info', varsayilan: 'info' }
+          ]
+        }
       ],
       etiketKurallari: [
         { kural: 'R1', ad: 'Zero traffic', gecerli: 'KESIN' },
         { kural: 'R2', ad: 'Old build', gecerli: 'SUPHELI' },
-        { kural: 'R3', ad: 'Disabled rule', gecerli: 'KAPALI' },
-      ],
+        { kural: 'R3', ad: 'Disabled rule', gecerli: 'KAPALI' }
+      ]
     } as never);
 
     const onKapat = vi.fn();
@@ -103,7 +103,7 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
         listede={listede}
         seciliKod="all"
         onSec={onSec}
-      />,
+      />
     );
     expect(screen.queryByRole('dialog')).toBeNull();
 
@@ -115,7 +115,7 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
         listede={listede}
         seciliKod="all"
         onSec={onSec}
-      />,
+      />
     );
 
     await waitFor(() => expect(screen.getByText('Yuksek Heap Kullanimi')).toBeTruthy());
@@ -148,10 +148,10 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
         listede={new Map()}
         seciliKod="all"
         onSec={vi.fn()}
-      />,
+      />
     );
     await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toContain('kurallar erisilemedi'),
+      expect(screen.getByRole('alert').textContent).toContain('kurallar erisilemedi')
     );
   });
 
@@ -168,9 +168,9 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
           api_url: 'https://api.cluster-dev-01.example.internal:6443',
           vault_credential_key: 'missing_key',
           ocp_username: '',
-          is_active: true,
-        },
-      ],
+          is_active: true
+        }
+      ]
     } as never);
     vi.mocked(logxV2Api.admin.listTerminalHostMap).mockResolvedValue({
       ok: true,
@@ -180,9 +180,9 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
           tenant: 'app',
           env: 'dev',
           terminal_host: 'bastion-dev-01.example.internal',
-          is_active: true,
-        },
-      ],
+          is_active: true
+        }
+      ]
     } as never);
     vi.mocked(logxV2Api.admin.listVaultKeys).mockResolvedValue({
       ok: true,
@@ -192,26 +192,26 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
           key_name: 'known_vault_key',
           default_username: 'svc_ocp',
           description: 'Dev key',
-          is_active: true,
-        },
-      ],
+          is_active: true
+        }
+      ]
     } as never);
     vi.mocked(logxV2Api.admin.getBootstrapSeed).mockResolvedValue({
       ok: true,
-      seeded: false,
+      seeded: false
     } as never);
     vi.mocked(logxV2Api.admin.rerunBootstrapSeed).mockResolvedValue({
       ok: true,
-      result: { inserted: 2, skipped: 10, failed: 0 },
+      result: { inserted: 2, skipped: 10, failed: 0 }
     } as never);
     vi.mocked(logxV2Api.admin.testClusterConnection).mockResolvedValue({
       ok: true,
       responseTimeMs: 42,
-      message: 'API ok',
+      message: 'API ok'
     } as never);
     vi.mocked(logxV2Api.admin.clusterPodStatus).mockResolvedValue({
       ok: true,
-      output: 'pod-1 Running',
+      output: 'pod-1 Running'
     } as never);
     vi.mocked(logxV2Api.admin.getOcpRuntimeConfig).mockResolvedValue({
       ok: true,
@@ -221,7 +221,7 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
         defaultOcpUsername: 'svc_ocp',
         ocAsyncTimeout: 45,
         ocListTimeout: 30,
-        ocLogTimeout: 90,
+        ocLogTimeout: 90
       },
       defaults: {
         ocBinary: '',
@@ -229,8 +229,8 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
         defaultOcpUsername: 'svc_ocp',
         ocAsyncTimeout: 30,
         ocListTimeout: 30,
-        ocLogTimeout: 60,
-      },
+        ocLogTimeout: 60
+      }
     } as never);
     vi.mocked(logxV2Api.admin.saveOcpRuntimeConfig).mockResolvedValue({
       ok: true,
@@ -240,14 +240,14 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
         defaultOcpUsername: 'svc_ocp',
         ocAsyncTimeout: 45,
         ocListTimeout: 30,
-        ocLogTimeout: 90,
-      },
+        ocLogTimeout: 90
+      }
     } as never);
 
     render(<LogXv2AdminTab />);
 
     await waitFor(() =>
-      expect(screen.getByText(/katalogda olmayan vault anahtarı var/i)).toBeTruthy(),
+      expect(screen.getByText(/katalogda olmayan vault anahtarı var/i)).toBeTruthy()
     );
 
     // Rerun bootstrap seed
@@ -258,8 +258,8 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
     fireEvent.click(screen.getByLabelText('cluster-dev-01 bağlantısını test et'));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        expect.stringContaining('cluster-dev-01: erişilebilir'),
-      ),
+        expect.stringContaining('cluster-dev-01: erişilebilir')
+      )
     );
 
     fireEvent.click(screen.getByLabelText('cluster-dev-01 pod durumunu getir'));
@@ -275,10 +275,10 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'OCP Çalıştırma Ayarları' }));
     await waitFor(() =>
-      expect(screen.getByPlaceholderText('boş = otomatik ara (önerilen)')).toBeTruthy(),
+      expect(screen.getByPlaceholderText('boş = otomatik ara (önerilen)')).toBeTruthy()
     );
     fireEvent.change(screen.getByPlaceholderText('boş = otomatik ara (önerilen)'), {
-      target: { value: '/opt/oc/oc' },
+      target: { value: '/opt/oc/oc' }
     });
     fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
     await waitFor(() => expect(logxV2Api.admin.saveOcpRuntimeConfig).toHaveBeenCalled());
@@ -303,16 +303,16 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
             burst: 100,
             nodelay: true,
             variable: '$binary_remote_addr',
-            size: '10m',
+            size: '10m'
           },
           {
             key: 'per_conn',
             label: 'Conn Limit',
             conn: 50,
             variable: '$binary_remote_addr',
-            size: '10m',
-          },
-        ],
+            size: '10m'
+          }
+        ]
       },
       summary: {
         hosts: 3,
@@ -326,7 +326,7 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
         configbozuk: 0,
         dosyaYuklenmemis: 1,
         byEnv: { prod: 2, dev: 1 },
-        rates: [{ combo: '500r/s / 50', hosts: 2 }],
+        rates: [{ combo: '500r/s / 50', hosts: 2 }]
       },
       hosts: [
         {
@@ -344,9 +344,9 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
             {
               context: 'http',
               directive: 'limit_req_zone',
-              value: '$binary_remote_addr zone=per_ip:10m rate=500r/s;',
-            },
-          ],
+              value: '$binary_remote_addr zone=per_ip:10m rate=500r/s;'
+            }
+          ]
         },
         {
           host: 'host-b.example.internal',
@@ -360,7 +360,7 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
           fileLoaded: false,
           eksikler: ['per_ip zone tanimsiz'],
           farklar: [],
-          detay: [],
+          detay: []
         },
         {
           host: 'host-c.example.internal',
@@ -373,9 +373,9 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
           fileLoaded: true,
           eksikler: [],
           farklar: ['rate farkli'],
-          detay: [],
-        },
-      ],
+          detay: []
+        }
+      ]
     } as never);
 
     render(<RateLimitTab />);
@@ -398,7 +398,7 @@ describe('KodRehberi, LogXv2AdminTab, and RateLimitTab Coverage', () => {
     expect(screen.getByText('host-b.example.internal')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Sunucu ya da oran ara'), {
-      target: { value: 'host-b' },
+      target: { value: 'host-b' }
     });
     expect(screen.getByText('host-b.example.internal')).toBeTruthy();
   });

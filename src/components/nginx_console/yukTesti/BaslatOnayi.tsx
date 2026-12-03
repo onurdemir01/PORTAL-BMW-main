@@ -30,7 +30,7 @@ import {
   butceSn,
   hedefNginxsiz,
   parametreSunucuAyari,
-  protokolOf,
+  protokolOf
 } from './yukTestiOrtak';
 import { GIRDI_TABAN, girdiStili } from './YukUi';
 
@@ -64,7 +64,7 @@ export default function BaslatOnayi({
   busy,
   hata,
   onOnay,
-  onKapat,
+  onKapat
 }: {
   onKontrol: NlKosuAyrinti;
   senaryo: NlSenaryo | null;
@@ -89,7 +89,9 @@ export default function BaslatOnayi({
     <Modal
       open
       onClose={() => {
-        if (!busy) onKapat();
+        if (!busy) {
+          onKapat();
+        }
       }}
       title="Yük testini başlat"
       subtitle={`Hedef ${hedef}${serbest ? ' (serbest)' : ''} — ${onKontrol.vhost || ''}`}

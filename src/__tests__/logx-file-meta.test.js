@@ -12,7 +12,7 @@ const path = require('node:path');
 
 const SRC = fs.readFileSync(
   path.join(__dirname, '..', 'components', 'logx_v2', 'shared', 'logFileMeta.ts'),
-  'utf8',
+  'utf8'
 );
 
 // TypeScript derleyicisiyle (repo bagimliligi) CommonJS'e cevrilir. Elle regex ile
@@ -20,13 +20,13 @@ const SRC = fs.readFileSync(
 function loadModule() {
   const ts = require('typescript');
   const out = ts.transpileModule(SRC, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const m = { exports: {} };
   // `Blob` tarayici API'si; Node'da ayni baytlari Buffer ile olculur.
   const shim = out.replace(
     'new Blob([JSON.stringify(selected)]).size',
-    "Buffer.byteLength(JSON.stringify(selected), 'utf8')",
+    "Buffer.byteLength(JSON.stringify(selected), 'utf8')"
   );
   new Function('module', 'exports', 'require', 'Buffer', shim)(m, m.exports, require, Buffer);
   return m.exports;
@@ -67,7 +67,7 @@ test('D1: hicbir ipucu yoksa null (uydurma tarih URETILMEZ)', () => {
   assert.equal(
     L.normalizeMtime(0, '/logs/server.log'),
     null,
-    'epoch 0 gecerli bir log tarihi degil',
+    'epoch 0 gecerli bir log tarihi degil'
   );
 });
 
@@ -99,7 +99,7 @@ test('D3: olcum GERCEK govde uzerinden yapilir, dosya SAYISI uzerinden degil', (
   const kisa = Array.from({ length: 100 }, (_, i) => ({ host: 'H1', path: `/l/${i}.log` }));
   const uzun = Array.from({ length: 100 }, (_, i) => ({
     host: 'H1',
-    path: `/vhosting/cok/derin/bir/dizin/yapisi/altinda/uygulama/logs/${i}.log`,
+    path: `/vhosting/cok/derin/bir/dizin/yapisi/altinda/uygulama/logs/${i}.log`
   }));
   assert.ok(L.selectionPayloadBytes(uzun) > L.selectionPayloadBytes(kisa) * 2);
 });
@@ -115,12 +115,12 @@ test('D3: kademeli basinc — sessizce sinira dayanilmaz', () => {
 test('D3: sunucu AYNI turetmeyi kullanir (iki taraf ayrisamaz)', () => {
   const legacy = fs.readFileSync(
     path.join(__dirname, '..', '..', 'server', 'logx', 'v2', 'legacy.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.match(legacy, /const EXPRESS_JSON_LIMIT_BYTES = 2 \* 1024 \* 1024;/);
   assert.match(
     legacy,
-    /const TRANSFER_SELECTION_MAX_BYTES = Math\.floor\(EXPRESS_JSON_LIMIT_BYTES \/ 2\);/,
+    /const TRANSFER_SELECTION_MAX_BYTES = Math\.floor\(EXPRESS_JSON_LIMIT_BYTES \/ 2\);/
   );
   assert.match(legacy, /code: 'selection_too_large'/);
 });

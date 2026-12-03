@@ -23,21 +23,31 @@ const kural = (secici) => {
   return CSS.slice(i, CSS.indexOf('}', i));
 };
 const rem = (v) => {
-  if (v.endsWith('rem')) return parseFloat(v) * 16;
-  if (v.endsWith('px')) return parseFloat(v);
+  if (v.endsWith('rem')) {
+    return parseFloat(v) * 16;
+  }
+  if (v.endsWith('px')) {
+    return parseFloat(v);
+  }
   return NaN;
 };
 /** `margin: 0 0.5rem` / `padding: a b c d` -> sol deger (px). */
 function sol(blok, ozellik) {
   const m = new RegExp(`\\n\\s*${ozellik}:\\s*([^;]+);`).exec(blok);
-  if (!m) return 0;
+  if (!m) {
+    return 0;
+  }
   const p = m[1].trim().split(/\s+/);
   return rem(
     (() => {
-      if (p.length === 1) return p[0];
-      if (p.length <= 3) return p[1];
+      if (p.length === 1) {
+        return p[0];
+      }
+      if (p.length <= 3) {
+        return p[1];
+      }
       return p[3];
-    })(),
+    })()
   );
 }
 
@@ -46,7 +56,7 @@ test('GD1 menu metni eski x konumunda', () => {
   assert.equal(
     sol(link, 'margin') + sol(link, 'padding'),
     36,
-    'alt oge metni 36 px (4 + 32) degil',
+    'alt oge metni 36 px (4 + 32) degil'
   );
   assert.doesNotMatch(link, /border-left/, 'kenar seridi geri gelmis');
   assert.match(link, /border-radius: var\(--radius-md\)/);
@@ -54,13 +64,13 @@ test('GD1 menu metni eski x konumunda', () => {
   assert.equal(
     sol(bas, 'margin') + sol(bas, 'padding'),
     20,
-    'bolum basligi metni 20 px (4 + 16) degil',
+    'bolum basligi metni 20 px (4 + 16) degil'
   );
   assert.match(bas, /width: calc\(100% - 1rem\)/, 'baslik kenar bosluguyla tasar');
   // Tek ogeli grup (Genel, Performance...) satir ici dolguyla: 8 + 12 = 20 px.
   assert.match(
     oku('components/layout/PageNav.tsx'),
-    esnek(/style=\{\{ paddingLeft: "0\.75rem" \}\}/),
+    esnek(/style=\{\{ paddingLeft: "0\.75rem" \}\}/)
   );
 });
 
@@ -69,7 +79,7 @@ test('GD2 etkin oge aksan cizgisi icerde; Hub ogesine binmez', () => {
   assert.match(
     CSS,
     /\.nginx-hub-link\.is-current \{[^}]*box-shadow: none/,
-    'Hub ogesinde aksan cizgisi',
+    'Hub ogesinde aksan cizgisi'
   );
 });
 
@@ -78,23 +88,24 @@ test('GD3 masthead arama kutusu: kisayol etiketi, dar ekranda ikon, gizleme sarm
   assert.match(
     M,
     esnek(
-      /<span className="hidden md:inline-flex">\s*<button type="button" className="pf-masthead-ara"/,
-    ),
+      /<span className="hidden md:inline-flex">\s*<button type="button" className="pf-masthead-ara"/
+    )
   );
   assert.match(
     M,
-    esnek(/<span className="inline-flex md:hidden">\s*<button className="pf-masthead-btn"/),
+    esnek(/<span className="inline-flex md:hidden">\s*<button className="pf-masthead-btn"/)
   );
   assert.match(M, /<kbd>\{kisayol\}<\/kbd>/);
   assert.equal(
     (M.match(/onClick=\{openSearch\}/g) || []).length,
     2,
-    'iki dugme de ayni paleti acmali',
+    'iki dugme de ayni paleti acmali'
   );
   // Katmansiz sinif + duyarli gizleme utility'si ayni ogede: utility kaybeder, dugme hep gorunur.
   for (const m of M.matchAll(/className="([^"]*)"/g)) {
-    if (/\bpf-masthead-(btn|ara)\b/.test(m[1]))
+    if (/\bpf-masthead-(btn|ara)\b/.test(m[1])) {
       assert.doesNotMatch(m[1], /\b(hidden|(sm|md|lg):)/, m[1]);
+    }
   }
   const ara = kural('.pf-masthead-ara');
   assert.doesNotMatch(ara, esnek(/#[0-9a-f]{3,6}\b/i), 'sabit renk');

@@ -101,7 +101,7 @@ function genericRedact(s) {
     .replace(/(Bearer\s+)[a-z0-9._~+/=-]+/gi, '$1***')
     .replace(
       /((?:access_)?token|password|passwd|secret|client_secret)(["']?\s*[:=]\s*["']?)[^"'&\s,}]+/gi,
-      '$1$2***',
+      '$1$2***'
     );
 }
 
@@ -109,7 +109,9 @@ function makeRedactor(runner) {
   return (s) => {
     let x = String(s == null ? '' : s);
     try {
-      if (typeof runner?.redactSecrets === 'function') x = runner.redactSecrets(x);
+      if (typeof runner?.redactSecrets === 'function') {
+        x = runner.redactSecrets(x);
+      }
     } catch {
       /* genel kaliplar yine uygulanir */
     }
@@ -137,15 +139,19 @@ function normalizeConfig(raw) {
         serverId: Number(t?.serverId) || 0,
         templateId: Number(t?.templateId) || 0,
         kind: normKind(t?.kind),
-        name: String(t?.name || '').slice(0, 200),
+        name: String(t?.name || '').slice(0, 200)
       }))
       .filter((t) => {
-        if (!(t.serverId > 0 && t.templateId > 0)) return false;
+        if (!(t.serverId > 0 && t.templateId > 0)) {
+          return false;
+        }
         const k = `${t.serverId}:${t.kind}:${t.templateId}`;
-        if (seen.has(k)) return false;
+        if (seen.has(k)) {
+          return false;
+        }
         seen.add(k);
         return true;
-      }),
+      })
   };
 }
 
@@ -155,10 +161,12 @@ function normalizeConfig(raw) {
  * onbellege yazilmaz; bir sonraki cagri DB'yi yeniden dener.
  */
 async function readConfig(db) {
-  if (_cache && Date.now() - _cacheAt < CACHE_TTL_MS) return _cache;
+  if (_cache && Date.now() - _cacheAt < CACHE_TTL_MS) {
+    return _cache;
+  }
   try {
     const { rows } = await db.query(`SELECT data FROM portal_config_blobs WHERE name = $1`, [
-      CONFIG_NAME,
+      CONFIG_NAME
     ]);
     const raw = rows?.[0]?.data;
     const cfg = normalizeConfig(typeof raw === 'string' ? JSON.parse(raw) : raw);
@@ -177,7 +185,7 @@ async function readConfig(db) {
           ? 'son gecerli yapilandirmayla devam ediliyor'
           : 'hic gecerli yapilandirma yok -> otomatik iptal KAPALI') +
         ':',
-      message,
+      message
     );
     return _lastGood || normalizeConfig(null);
   }
@@ -187,7 +195,7 @@ function getConfigState() {
   return {
     configError: _configError,
     usingLastGoodConfig: !!(_configError && _lastGood),
-    lastGoodAt: _lastGoodAt,
+    lastGoodAt: _lastGoodAt
   };
 }
 
@@ -195,13 +203,14 @@ async function writeConfig(db, body) {
   const cfg = normalizeConfig(body);
   const data = JSON.stringify(cfg);
   const ex = await db.query(`SELECT 1 FROM portal_config_blobs WHERE name = $1`, [CONFIG_NAME]);
-  if (ex.rows.length)
+  if (ex.rows.length) {
     await db.query(`UPDATE portal_config_blobs SET data = $2 WHERE name = $1`, [CONFIG_NAME, data]);
-  else
+  } else {
     await db.query(`INSERT INTO portal_config_blobs (name, data) VALUES ($1, $2)`, [
       CONFIG_NAME,
-      data,
+      data
     ]);
+  }
   _cache = cfg;
   _cacheAt = Date.now();
   _lastGood = cfg;
@@ -221,7 +230,7 @@ const cfgView = (cfg) =>
         enabled: cfg.enabled,
         thresholdMinutes: cfg.thresholdMinutes,
         cancelQueued: cfg.cancelQueued,
-        templateCount: cfg.templates.length,
+        templateCount: cfg.templates.length
       }
     : null;
 
@@ -232,7 +241,7 @@ function isListed(cfg, job) {
     (t) =>
       t.serverId === Number(job.serverId) &&
       t.templateId === Number(job.templateId) &&
-      normKind(t.kind) === kind,
+      normKind(t.kind) === kind
   );
 }
 
@@ -248,25 +257,35 @@ function isListed(cfg, job) {
  * @returns {KararOlcumsuz | KararEsikAltinda | KararIptal}
  */
 function shouldCancel(cfg, job, nowMs = Date.now()) {
-  if (!cfg?.enabled) return { cancel: false, reason: 'kapali', decision: 'disabled' };
-  if (!job) return { cancel: false, reason: 'started yok', decision: 'no_started' };
-  if (!isListed(cfg, job))
+  if (!cfg?.enabled) {
+    return { cancel: false, reason: 'kapali', decision: 'disabled' };
+  }
+  if (!job) {
+    return { cancel: false, reason: 'started yok', decision: 'no_started' };
+  }
+  if (!isListed(cfg, job)) {
     return { cancel: false, reason: 'izin listesinde degil', decision: 'not_listed' };
+  }
   const queued = job.status === 'pending' || job.status === 'waiting' || job.status === 'new';
   let refIso;
   let basis;
   if (queued) {
-    if (!cfg.cancelQueued)
+    if (!cfg.cancelQueued) {
       return {
         cancel: false,
         reason: 'kuyrukta (kuyruk secenegi kapali)',
-        decision: 'queued_option_off',
+        decision: 'queued_option_off'
       };
-    if (!job.created) return { cancel: false, reason: 'created yok', decision: 'no_created' };
+    }
+    if (!job.created) {
+      return { cancel: false, reason: 'created yok', decision: 'no_created' };
+    }
     refIso = job.created;
     basis = 'created';
   } else {
-    if (!job.started) return { cancel: false, reason: 'started yok', decision: 'no_started' };
+    if (!job.started) {
+      return { cancel: false, reason: 'started yok', decision: 'no_started' };
+    }
     refIso = job.started;
     basis = 'started';
   }
@@ -275,7 +294,7 @@ function shouldCancel(cfg, job, nowMs = Date.now()) {
     return {
       cancel: false,
       reason: `${basis} okunamadi`,
-      decision: basis === 'created' ? 'no_created' : 'no_started',
+      decision: basis === 'created' ? 'no_created' : 'no_started'
     };
   }
   const elapsedMinutes = (nowMs - refMs) / 60000;
@@ -285,7 +304,7 @@ function shouldCancel(cfg, job, nowMs = Date.now()) {
       reason: 'esik altinda',
       decision: 'below_threshold',
       elapsedMinutes,
-      basis,
+      basis
     };
   }
   return { cancel: true, decision: 'cancel', elapsedMinutes, basis };
@@ -297,7 +316,7 @@ const REASON_TEXT = {
   not_listed: 'İzin listesinde değil — Portal bu işi doğrudan iptal etmez',
   no_started: "AWX'te başlangıç zamanı (started) yok — süre ölçülemedi, dokunulmadı",
   no_created: "AWX'te oluşturma zamanı (created) yok — süre ölçülemedi, dokunulmadı",
-  queued_option_off: "Kuyrukta (pending/waiting) — 'Kuyrukta takılı işler' seçeneği kapalı",
+  queued_option_off: "Kuyrukta (pending/waiting) — 'Kuyrukta takılı işler' seçeneği kapalı"
 };
 
 // ── Durum (bellek-ici, bu Portal ornegi) ──────────────────────────────────────
@@ -319,9 +338,12 @@ const jobKey = (job) => `${job.serverId}:${normKind(job.kind)}:${job.jobId}`;
 function pushLog(entry, tickLog) {
   const e = { at: iso(), ...entry };
   _attemptLog.push(e);
-  if (_attemptLog.length > ATTEMPT_LOG_MAX)
+  if (_attemptLog.length > ATTEMPT_LOG_MAX) {
     _attemptLog.splice(0, _attemptLog.length - ATTEMPT_LOG_MAX);
-  if (tickLog) tickLog.push(e);
+  }
+  if (tickLog) {
+    tickLog.push(e);
+  }
   return e;
 }
 
@@ -340,7 +362,7 @@ function baseEntry(job, nowMs) {
     created: job.created || null,
     executer: job.executer || null,
     url: job.url || null,
-    ageMinutes: Number.isFinite(refMs) ? Math.floor((nowMs - refMs) / 60000) : null,
+    ageMinutes: Number.isFinite(refMs) ? Math.floor((nowMs - refMs) / 60000) : null
   };
 }
 
@@ -363,15 +385,15 @@ function cardShell(style, title, subtitle, facts, url) {
               bleed: true,
               items: [
                 { type: 'TextBlock', text: title, weight: 'Bolder', size: 'Large', wrap: true },
-                { type: 'TextBlock', text: subtitle, wrap: true },
-              ],
+                { type: 'TextBlock', text: subtitle, wrap: true }
+              ]
             },
-            { type: 'FactSet', facts },
+            { type: 'FactSet', facts }
           ],
-          actions: url ? [{ type: 'Action.OpenUrl', title: 'AWX’te aç', url }] : [],
-        },
-      },
-    ],
+          actions: url ? [{ type: 'Action.OpenUrl', title: 'AWX’te aç', url }] : []
+        }
+      }
+    ]
   };
 }
 
@@ -381,29 +403,29 @@ function jobFacts(job, elapsedMinutes, cfg) {
     { title: 'AWX', value: job.serverName || `sunucu ${job.serverId}` },
     {
       title: normKind(job.kind) === 'workflow' ? 'Workflow job' : 'Job',
-      value: `#${job.jobId} — ${job.jobName}`,
+      value: `#${job.jobId} — ${job.jobName}`
     },
     {
       title: 'Template',
-      value: `#${job.templateId ?? '?'}${normKind(job.kind) === 'workflow' ? ' (workflow)' : ''}`,
+      value: `#${job.templateId ?? '?'}${normKind(job.kind) === 'workflow' ? ' (workflow)' : ''}`
     },
     { title: 'AWX durumu', value: job.status || '—' },
     { title: 'Başlatan', value: job.executer || '—' },
     {
       title: job.started ? 'Başlangıç' : 'Kuyruğa giriş',
-      value: ref ? new Date(ref).toLocaleString('tr-TR') : '—',
+      value: ref ? new Date(ref).toLocaleString('tr-TR') : '—'
     },
     {
       title: 'Süre',
       value:
         elapsedMinutes != null
           ? `${Math.floor(elapsedMinutes)} dk (eşik ${cfg.thresholdMinutes} dk)`
-          : '—',
+          : '—'
     },
     {
       title: 'Kural',
-      value: 'Admin > Ansible Info > Uzun süren işleri iptal (izin listesindeki template)',
-    },
+      value: 'Admin > Ansible Info > Uzun süren işleri iptal (izin listesindeki template)'
+    }
   ];
 }
 
@@ -416,13 +438,15 @@ const viaPhrase = (owner) => `iptal ${owner || '?'} token'ıyla yapıldı`;
 const SERVICE_VIA_TEXT = "İptal Portal'ın AWX servis kullanıcısıyla yapıldı";
 
 function viaFacts(info) {
-  if (!info?.via) return [];
+  if (!info?.via) {
+    return [];
+  }
   if (info.via === 'cancel_token') {
     return [
       {
         title: 'İptal kimliği',
-        value: `${viaText(info.tokenOwner)} (kişisel iptal token'ı — geçici çözüm)`,
-      },
+        value: `${viaText(info.tokenOwner)} (kişisel iptal token'ı — geçici çözüm)`
+      }
     ];
   }
   return [{ title: 'İptal kimliği', value: SERVICE_VIA_TEXT }];
@@ -441,9 +465,9 @@ function teamsCard(job, elapsedMinutes, cfg, info = {}) {
     [
       ...jobFacts(job, elapsedMinutes, cfg),
       ...viaFacts(info),
-      ...(wf ? [{ title: 'Alt işler', value: WORKFLOW_CHILDREN_NOTE }] : []),
+      ...(wf ? [{ title: 'Alt işler', value: WORKFLOW_CHILDREN_NOTE }] : [])
     ],
-    job.url,
+    job.url
   );
 }
 
@@ -507,11 +531,18 @@ const TOKEN_UNDECRYPTABLE_WHAT =
 
 /** Durum satiri icin kisa neden. */
 function shortHint(info) {
-  if (info.tokenInvalid) return "İPTAL TOKEN'I GEÇERSİZ — Admin ekranından yeni token girin";
-  if (info.tokenStoreUnreadable) return 'iptal token kaydı OKUNAMADI — iptal denenmedi';
-  if (info.tokenServerMismatch)
+  if (info.tokenInvalid) {
+    return "İPTAL TOKEN'I GEÇERSİZ — Admin ekranından yeni token girin";
+  }
+  if (info.tokenStoreUnreadable) {
+    return 'iptal token kaydı OKUNAMADI — iptal denenmedi';
+  }
+  if (info.tokenServerMismatch) {
     return "iptal token'ı bu AWX adresi için kaydedilmedi — token gönderilmedi, iptal denenmedi";
-  if (info.tokenUndecryptable) return "iptal token'ı çözülemedi — Admin ekranından yeniden girin";
+  }
+  if (info.tokenUndecryptable) {
+    return "iptal token'ı çözülemedi — Admin ekranından yeniden girin";
+  }
   if (info.httpStatus === 403 && info.jobState === 'active' && info.via === 'cancel_token') {
     return info.createdByPortal === true
       ? `olası neden: token 'write' kapsamlı değil (işi token sahibi ${info.tokenOwner || '?'} başlatmış)`
@@ -522,19 +553,25 @@ function shortHint(info) {
       ? "olası neden: token'da 'write' kapsamı yok (iş Portal'ın kendi başlattığı iş; Admin rolü sebep DEĞİL)"
       : "olası neden: Portal'ın AWX kullanıcısının bu template'te Admin rolü yok ya da token 'write' kapsamlı değil";
   }
-  if (info.jobState === 'unknown')
+  if (info.jobState === 'unknown') {
     return 'işin şu anki durumu ölçülemedi; AWX arayüzünden kontrol edin';
+  }
   return null;
 }
 
 function failureCard(job, elapsedMinutes, cfg, info = {}) {
   let what;
-  if (info.tokenInvalid) what = TOKEN_INVALID_WHAT;
-  else if (info.tokenStoreUnreadable) what = TOKEN_STORE_UNREADABLE_WHAT;
-  else if (info.tokenServerMismatch) what = TOKEN_MISMATCH_WHAT;
-  else if (info.tokenUndecryptable) what = TOKEN_UNDECRYPTABLE_WHAT;
-  else if (info.httpStatus === 403 && info.jobState === 'active') what = forbiddenHint(info);
-  else if (info.jobState === 'unknown') {
+  if (info.tokenInvalid) {
+    what = TOKEN_INVALID_WHAT;
+  } else if (info.tokenStoreUnreadable) {
+    what = TOKEN_STORE_UNREADABLE_WHAT;
+  } else if (info.tokenServerMismatch) {
+    what = TOKEN_MISMATCH_WHAT;
+  } else if (info.tokenUndecryptable) {
+    what = TOKEN_UNDECRYPTABLE_WHAT;
+  } else if (info.httpStatus === 403 && info.jobState === 'active') {
+    what = forbiddenHint(info);
+  } else if (info.jobState === 'unknown') {
     what =
       'AWX arayüzünden işin durumunu kontrol edin; hâlâ çalışıyorsa elle iptal edin. ' + RETRY_HINT;
   } else if (info.httpStatus === 405 || info.httpStatus === 409) {
@@ -546,16 +583,21 @@ function failureCard(job, elapsedMinutes, cfg, info = {}) {
       'İşi AWX arayüzünden elle iptal edin. Hata sürüyorsa AWX erişimini ve Portal kimlik bilgisini kontrol edin.';
   }
   const title = (() => {
-    if (info.tokenInvalid)
+    if (info.tokenInvalid) {
       return `⛔ İPTAL EDİLEMEDİ — İPTAL TOKEN'I GEÇERSİZ (${info.tokenOwner || '?'}, AWX 401)`;
-    if (info.tokenStoreUnreadable)
+    }
+    if (info.tokenStoreUnreadable) {
       return '⛔ İPTAL EDİLEMEDİ — İPTAL TOKEN KAYDI OKUNAMADI (iptal denenmedi)';
-    if (info.tokenServerMismatch)
+    }
+    if (info.tokenServerMismatch) {
       return `⛔ İPTAL EDİLEMEDİ — İPTAL TOKEN'I BU AWX ADRESİ İÇİN KAYDEDİLMEDİ (${info.tokenOwner || '?'})`;
-    if (info.tokenUndecryptable)
+    }
+    if (info.tokenUndecryptable) {
       return `⛔ İPTAL EDİLEMEDİ — İPTAL TOKEN'I ÇÖZÜLEMEDİ (${info.tokenOwner || '?'})`;
-    if (info.jobState === 'unknown')
+    }
+    if (info.jobState === 'unknown') {
       return '⛔ İPTAL EDİLEMEDİ — işin AWX’teki şu anki durumu ÖLÇÜLEMEDİ';
+    }
     return '⛔ İPTAL EDİLEMEDİ — iş AWX’te ÇALIŞMAYA DEVAM EDİYOR';
   })();
   return cardShell(
@@ -568,30 +610,32 @@ function failureCard(job, elapsedMinutes, cfg, info = {}) {
       ...jobFacts(job, elapsedMinutes, cfg),
       ...(info.awxStatus ? [{ title: 'AWX durumu (iptal anında)', value: info.awxStatus }] : []),
       ...(() => {
-        if (info.tokenStoreUnreadable)
+        if (info.tokenStoreUnreadable) {
           return [
             {
               title: 'İptal kimliği',
               value:
-                'ÖLÇÜLEMEDİ — iptal token kaydı okunamadı; iptal denenmedi (servis kullanıcısına düşülmedi)',
-            },
+                'ÖLÇÜLEMEDİ — iptal token kaydı okunamadı; iptal denenmedi (servis kullanıcısına düşülmedi)'
+            }
           ];
-        if (info.via === 'cancel_token')
+        }
+        if (info.via === 'cancel_token') {
           return [
             {
               title: 'İptal kimliği',
               value:
                 info.tokenUndecryptable || info.tokenServerMismatch
                   ? `İptal ${info.tokenOwner || '?'} token'ıyla DENENMEDİ (token kullanılamıyor)`
-                  : `İptal ${info.tokenOwner || '?'} token'ıyla denendi (kişisel iptal token'ı)`,
-            },
+                  : `İptal ${info.tokenOwner || '?'} token'ıyla denendi (kişisel iptal token'ı)`
+            }
           ];
+        }
         return [];
       })(),
       { title: 'Sebep', value: info.reason || '—' },
-      { title: 'Ne yapılmalı', value: what },
+      { title: 'Ne yapılmalı', value: what }
     ],
-    job.url,
+    job.url
   );
 }
 
@@ -615,10 +659,10 @@ function notStoppedCard(job, elapsedMinutes, cfg, info = {}) {
           ? "AWX arayüzünden işi elle iptal edin. AWX önündeki vekil/WAF/gateway'in iptal isteğini (POST .../cancel/) " +
             "AWX'e ilettiğinden emin olun. Portal bu işi tekrar iptal etmeyi DENEMEZ."
           : 'AWX arayüzünde işi kontrol edin ve gerekirse elle iptal edin; iş iptalde takılıysa execution node / receptor ' +
-            'sağlığına bakın. Portal bu işi tekrar iptal etmeyi DENEMEZ.',
-      },
+            'sağlığına bakın. Portal bu işi tekrar iptal etmeyi DENEMEZ.'
+      }
     ],
-    job.url,
+    job.url
   );
 }
 
@@ -636,10 +680,10 @@ function scanFailCard(h, cfg) {
         title: 'Ne yapılmalı',
         value:
           "AWX erişimini, Portal'ın AWX kimlik bilgisini (token süresi / yenilenmesi, kullanıcı-şifre) ve API tabanını " +
-          '(AAP 2.5: /api/controller/v2) kontrol edin. Ayrıntı: Admin > Ansible Info > Uzun süren işleri iptal > Durum.',
-      },
+          '(AAP 2.5: /api/controller/v2) kontrol edin. Ayrıntı: Admin > Ansible Info > Uzun süren işleri iptal > Durum.'
+      }
     ],
-    null,
+    null
   );
 }
 
@@ -650,9 +694,9 @@ function scanRecoveredCard(h) {
     `${h.fails} başarısız taramadan sonra (${new Date(h.since).toLocaleString('tr-TR')} tarihinden beri) liste yeniden okundu.`,
     [
       { title: 'AWX', value: h.serverName },
-      { title: 'Tür', value: kindLabel(h.kind) },
+      { title: 'Tür', value: kindLabel(h.kind) }
     ],
-    null,
+    null
   );
 }
 
@@ -666,15 +710,17 @@ function watcherStuckCard(startedAt, skips, intervalSeconds) {
       {
         title: 'Ne yapılmalı',
         value:
-          "AWX ve Teams webhook erişimini kontrol edin (yanıt vermeyen bir uç taramayı bekletiyor olabilir); sürüyorsa Portal'ı yeniden başlatın.",
-      },
+          "AWX ve Teams webhook erişimini kontrol edin (yanıt vermeyen bir uç taramayı bekletiyor olabilir); sürüyorsa Portal'ı yeniden başlatın."
+      }
     ],
-    null,
+    null
   );
 }
 
 async function sendTeams(webhookUrl, body) {
-  if (!webhookUrl) return false;
+  if (!webhookUrl) {
+    return false;
+  }
   const { buildDispatcher } = require('../mcp/client.cjs');
   const dispatcher = buildDispatcher(webhookUrl, 'teams-longjob-cancel');
   const res = await fetch(webhookUrl, {
@@ -683,7 +729,7 @@ async function sendTeams(webhookUrl, body) {
     body: JSON.stringify(body),
     dispatcher,
     // Asili bir webhook/vekil tick'i (ve ardindaki iptalleri) bekletmesin.
-    signal: AbortSignal.timeout(TEAMS_TIMEOUT_MS),
+    signal: AbortSignal.timeout(TEAMS_TIMEOUT_MS)
   });
   if (!res.ok) {
     // SINIRLI OKUMA: `.text()` govdenin TAMAMINI bellege alir; ardindan gelen
@@ -700,7 +746,9 @@ async function sendTeams(webhookUrl, body) {
 
 /** Teams sonucu durum kaydina yazilir: 'gonderildi' | 'webhook tanimli degil' | 'hata: ...'. */
 async function notifyTeams(webhookUrl, card, red) {
-  if (!webhookUrl) return 'webhook tanimli degil';
+  if (!webhookUrl) {
+    return 'webhook tanimli degil';
+  }
   try {
     await sendTeams(webhookUrl, card);
     return 'gonderildi';
@@ -713,12 +761,18 @@ async function notifyTeams(webhookUrl, card, red) {
 
 // ── Ana dongu ────────────────────────────────────────────────────────────────
 function decisionRank(e) {
-  if (PROBLEM_DECISIONS.has(e.decision)) return 0;
-  if (['cancel_requested', 'would_cancel', 'already_terminal', 'cancel'].includes(e.decision))
+  if (PROBLEM_DECISIONS.has(e.decision)) {
+    return 0;
+  }
+  if (['cancel_requested', 'would_cancel', 'already_terminal', 'cancel'].includes(e.decision)) {
     return 1;
-  if (['below_threshold', 'queued_option_off', 'no_started', 'no_created'].includes(e.decision))
+  }
+  if (['below_threshold', 'queued_option_off', 'no_started', 'no_created'].includes(e.decision)) {
     return 2;
-  if (e.decision === 'not_listed') return 3;
+  }
+  if (e.decision === 'not_listed') {
+    return 3;
+  }
   return 4;
 }
 
@@ -729,7 +783,7 @@ function logFields(job) {
     kind: normKind(job.kind),
     jobId: job.jobId,
     jobName: job.jobName,
-    templateId: job.templateId ?? null,
+    templateId: job.templateId ?? null
   };
 }
 
@@ -743,8 +797,9 @@ function stateCheckBatch(keys) {
   let start = 0;
   if (_stateCheckCursor != null) {
     const exact = ordered.indexOf(_stateCheckCursor);
-    if (exact >= 0) start = (exact + 1) % ordered.length;
-    else {
+    if (exact >= 0) {
+      start = (exact + 1) % ordered.length;
+    } else {
       const next = ordered.findIndex((key) => key > _stateCheckCursor);
       start = next >= 0 ? next : 0;
     }
@@ -752,7 +807,7 @@ function stateCheckBatch(keys) {
   const count = Math.min(STATE_CHECK_MAX, ordered.length);
   const selected = Array.from(
     { length: count },
-    (_, index) => ordered[(start + index) % ordered.length],
+    (_, index) => ordered[(start + index) % ordered.length]
   );
   _stateCheckCursor = selected[selected.length - 1];
   return selected;
@@ -760,17 +815,21 @@ function stateCheckBatch(keys) {
 
 async function readJobStates(runner, keys, red) {
   const out = new Map();
-  if (!runner || typeof runner.getJobStateOnServer !== 'function') return { states: out, asked: 0 };
+  if (!runner || typeof runner.getJobStateOnServer !== 'function') {
+    return { states: out, asked: 0 };
+  }
   const batch = stateCheckBatch(keys);
   for (const key of batch) {
     const [sid, kind, jid] = key.split(':');
     try {
       const st = await runner.getJobStateOnServer(Number(sid), Number(jid), kind);
-      if (st?.status) out.set(key, st);
+      if (st?.status) {
+        out.set(key, st);
+      }
     } catch (e) {
       console.error(
         `[LongJobCancel] ${key} durumu okunamadi (kayit korunuyor):`,
-        red(e?.message || String(e)),
+        red(e?.message || String(e))
       );
     }
   }
@@ -789,11 +848,15 @@ async function scanHealthStep(cfg, servers, ctx) {
     for (const t of cfg.templates) {
       relevant.set(`${t.serverId}:${normKind(t.kind)}`, {
         serverId: t.serverId,
-        kind: normKind(t.kind),
+        kind: normKind(t.kind)
       });
     }
   }
-  for (const key of [..._scanHealth.keys()]) if (!relevant.has(key)) _scanHealth.delete(key);
+  for (const key of [..._scanHealth.keys()]) {
+    if (!relevant.has(key)) {
+      _scanHealth.delete(key);
+    }
+  }
   for (const [key, { serverId, kind }] of relevant) {
     const s = servers.find((x) => Number(x.serverId) === serverId);
     const k = s?.kinds?.[kind] ?? null;
@@ -805,12 +868,12 @@ async function scanHealthStep(cfg, servers, ctx) {
           `${serverName} ${kindLabel(kind)} listesi yeniden taranabiliyor (${h.fails} başarısız taramadan sonra); ` +
           'otomatik iptal yeniden çalışıyor.';
         console.warn(
-          `[LongJobCancel] ${serverName} ${kind}: tarama duzeldi (${h.fails} basarisiz taramadan sonra)`,
+          `[LongJobCancel] ${serverName} ${kind}: tarama duzeldi (${h.fails} basarisiz taramadan sonra)`
         );
         const teams = await notifyTeams(
           ctx.webhookUrl,
           scanRecoveredCard({ ...h, serverName }),
-          ctx.red,
+          ctx.red
         );
         ctx.doAudit('ok', {
           phase: 'scan',
@@ -819,11 +882,11 @@ async function scanHealthStep(cfg, servers, ctx) {
           kind,
           recovered: true,
           fails: h.fails,
-          since: h.since,
+          since: h.since
         });
         pushLog(
           { serverId, serverName, kind, outcome: 'scan_recovered', ok: true, message: msg, teams },
-          ctx.tickLog,
+          ctx.tickLog
         );
       }
       _scanHealth.delete(key);
@@ -832,7 +895,7 @@ async function scanHealthStep(cfg, servers, ctx) {
     const err = ctx.red(
       !s
         ? "Bu AWX sunucusu Portal'da tanımlı değil — izin listesindeki template'leri taranamıyor."
-        : k?.error || s.error || 'taranamadı',
+        : k?.error || s.error || 'taranamadı'
     );
     const cur = h || {
       serverId,
@@ -841,7 +904,7 @@ async function scanHealthStep(cfg, servers, ctx) {
       fails: 0,
       since: iso(),
       alerted: false,
-      lastError: null,
+      lastError: null
     };
     cur.fails += 1;
     cur.lastError = err;
@@ -855,7 +918,7 @@ async function scanHealthStep(cfg, servers, ctx) {
         `okunamıyor — izin listesindeki işler eşiği aşsa da KESİLMEZ. Sebep: ${err}`;
       console.error(
         `[LongJobCancel] ${serverName} ${kind}: ${cur.fails} taramadir taranamiyor - otomatik iptal CALISMIYOR:`,
-        err,
+        err
       );
       const teams = await notifyTeams(ctx.webhookUrl, scanFailCard(cur, cfg), ctx.red);
       ctx.doAudit('fail', {
@@ -865,11 +928,11 @@ async function scanHealthStep(cfg, servers, ctx) {
         kind,
         fails: cur.fails,
         since: cur.since,
-        error: err,
+        error: err
       });
       pushLog(
         { serverId, serverName, kind, outcome: 'scan_failed', ok: false, message: msg, teams },
-        ctx.tickLog,
+        ctx.tickLog
       );
     }
   }
@@ -885,14 +948,16 @@ function scanHealthView() {
     lastAt: h.lastAt || null,
     alerted: !!h.alerted,
     lastError: h.lastError,
-    threshold: SCAN_FAIL_TICKS,
+    threshold: SCAN_FAIL_TICKS
   }));
 }
 
 /** runner'daki sunucu satiri (url, apiBase): iptal token'inin adres baglamasi icin. */
 function serverInfo(runner, serverId) {
   try {
-    if (typeof runner?.getServerById === 'function') return runner.getServerById(serverId) || null;
+    if (typeof runner?.getServerById === 'function') {
+      return runner.getServerById(serverId) || null;
+    }
     if (typeof runner?.getServers === 'function') {
       return runner.getServers().find((x) => Number(x.id) === Number(serverId)) || null;
     }
@@ -910,8 +975,12 @@ async function _runCycle(scan, opts = {}) {
   const red = makeRedactor(runner);
   const cfg = await readConfig(db);
   const jobs = (() => {
-    if (Array.isArray(scan?.jobs)) return scan.jobs;
-    if (Array.isArray(scan)) return scan;
+    if (Array.isArray(scan?.jobs)) {
+      return scan.jobs;
+    }
+    if (Array.isArray(scan)) {
+      return scan;
+    }
     return [];
   })();
   const servers = Array.isArray(scan?.servers) ? scan.servers : null;
@@ -919,7 +988,9 @@ async function _runCycle(scan, opts = {}) {
   // alinir; o zaman bile isin durumu okunmadan "bitti" SAYILMAZ (ofset sayfa kaymasi).
   // Eski cagri bicimi (processJobs(jobs)) sunucu bilgisi tasimaz: liste tam kabul edilir.
   const isComplete = (serverId, kind) => {
-    if (!servers) return true;
+    if (!servers) {
+      return true;
+    }
     const s = servers.find((x) => Number(x.serverId) === Number(serverId));
     return !!s?.complete?.[normKind(kind)];
   };
@@ -942,16 +1013,20 @@ async function _runCycle(scan, opts = {}) {
         k,
         tokenStore.getCancelAuth(db, k, { server: serverInfo(runner, k) }).then(
           (a) => ({ a }),
-          (e) => ({ e }),
-        ),
+          (e) => ({ e })
+        )
       );
     }
     const r = await authBySrv.get(k);
-    if (r.e) throw r.e;
+    if (r.e) {
+      throw r.e;
+    }
     return r.a;
   };
   const doAudit = (result, detail) => {
-    if (!audit || dryRun) return;
+    if (!audit || dryRun) {
+      return;
+    }
     try {
       audit('awx_long_job_cancel', { result, detail: JSON.stringify(detail) });
     } catch {
@@ -962,7 +1037,9 @@ async function _runCycle(scan, opts = {}) {
   // Iptal istenmis (ya da AWX'in "zaten bitmis" dedigi) is hala AKTIF goruldu.
   const stillActive = async (rec, cur) => {
     rec.seenTicks += 1;
-    if (rec.seenTicks < VERIFY_TICKS || rec.alarmed) return;
+    if (rec.seenTicks < VERIFY_TICKS || rec.alarmed) {
+      return;
+    }
     rec.alarmed = true;
     const elapsed =
       rec.job.ageMinutes != null
@@ -974,16 +1051,16 @@ async function _runCycle(scan, opts = {}) {
       : `İptal istendi (${rec.requestedAt}) ve AWX kabul etti, ama iş ${rec.seenTicks} taramadır hâlâ ` +
         `'${cur.status || '?'}' — İPTAL İSTENDİ AMA DURMADI; iş AWX'te çalışmaya devam ediyor.`;
     console.error(
-      `[LongJobCancel] ${cur.serverName} ${kindLabel(cur.kind)} #${cur.jobId}: iptal sonrasi hala aktif - DURMADI (${rec.seenTicks} tarama)`,
+      `[LongJobCancel] ${cur.serverName} ${kindLabel(cur.kind)} #${cur.jobId}: iptal sonrasi hala aktif - DURMADI (${rec.seenTicks} tarama)`
     );
     const teams = await notifyTeams(
       webhookUrl,
       notStoppedCard(cur, elapsed, cfg, {
         requestedAt: rec.requestedAt,
         ticks: rec.seenTicks,
-        alreadyTerminal: rec.alreadyTerminal,
+        alreadyTerminal: rec.alreadyTerminal
       }),
-      red,
+      red
     );
     doAudit('fail', {
       phase: 'verify',
@@ -991,26 +1068,35 @@ async function _runCycle(scan, opts = {}) {
       status: cur.status,
       requestedAt: rec.requestedAt,
       awxSaidTerminal: !!rec.alreadyTerminal,
-      message: msg,
+      message: msg
     });
     pushLog(
       { ...logFields(cur), outcome: 'still_running', ok: false, message: msg, teams },
-      tickLog,
+      tickLog
     );
   };
 
   // 1) IPTAL SONRASI DOGRULAMA + TEMIZLIK (onceki tick'lerin kayitlari)
   if (!dryRun) {
-    for (const k of [..._missingSeen.keys()]) if (byKey.has(k)) _missingSeen.delete(k);
+    for (const k of [..._missingSeen.keys()]) {
+      if (byKey.has(k)) {
+        _missingSeen.delete(k);
+      }
+    }
     const gone = [];
     for (const [key, rec] of _done) {
       const cur = byKey.get(key);
-      if (cur) await stillActive(rec, cur);
-      else if (isComplete(rec.job.serverId, rec.job.kind)) gone.push(key);
+      if (cur) {
+        await stillActive(rec, cur);
+      } else if (isComplete(rec.job.serverId, rec.job.kind)) {
+        gone.push(key);
+      }
       // aksi: sunucu/tur bu turda tam taranamadi -> BILINMIYOR; kayit korunur
     }
     for (const key of new Set([..._failed.keys(), ..._attempts.keys()])) {
-      if (!byKey.has(key) && !_done.has(key) && completeForKey(key)) gone.push(key);
+      if (!byKey.has(key) && !_done.has(key) && completeForKey(key)) {
+        gone.push(key);
+      }
     }
     if (gone.length) {
       const check = await readJobStates(runner, gone, red);
@@ -1020,12 +1106,16 @@ async function _runCycle(scan, opts = {}) {
       verify.unmeasured = check.asked - states.size;
       for (const key of gone) {
         const st = states.get(key);
-        if (!st) continue; // olculemedi -> kayit korunur, sonraki tur yeniden bakar
+        if (!st) {
+          continue;
+        } // olculemedi -> kayit korunur, sonraki tur yeniden bakar
         const rec = _done.get(key);
         if (ACTIVE_STATUSES.has(st.status)) {
           // Listede yok ama AWX'te AKTIF: sayfa kaymasi. Bitti SAYILMAZ, dogrulama surer.
           _missingSeen.delete(key);
-          if (rec) await stillActive(rec, { ...rec.job, status: st.status });
+          if (rec) {
+            await stillActive(rec, { ...rec.job, status: st.status });
+          }
           continue;
         }
         if (st.status === 'missing') {
@@ -1033,7 +1123,9 @@ async function _runCycle(scan, opts = {}) {
           // isin silinmesine izin vermez): ikinci TAM taramada da yoksa silinmis sayilir.
           const n = (_missingSeen.get(key) || 0) + 1;
           _missingSeen.set(key, n);
-          if (n < 2) continue;
+          if (n < 2) {
+            continue;
+          }
         }
         const f = _failed.get(key);
         _missingSeen.delete(key);
@@ -1052,14 +1144,15 @@ async function _runCycle(scan, opts = {}) {
               awxStatus: st.status,
               message: (() => {
                 if (canceled) {
-                  if (rec.alarmed)
+                  if (rec.alarmed) {
                     return `İş sonunda durdu (${shown}; daha önce "durmadı" alarmı verilmişti).`;
+                  }
                   return `İptal doğrulandı: ${shown}.`;
                 }
                 return `İş iptalle değil kendiliğinden bitti (${shown}) — iptal isteğinin etkisi doğrulanamadı.`;
-              })(),
+              })()
             },
-            tickLog,
+            tickLog
           );
         } else if (f?.job) {
           pushLog(
@@ -1068,9 +1161,9 @@ async function _runCycle(scan, opts = {}) {
               outcome: 'finished',
               ok: true,
               awxStatus: st.status,
-              message: `Daha önce İPTAL EDİLEMEYEN iş artık AWX'te aktif değil (${shown}).`,
+              message: `Daha önce İPTAL EDİLEMEYEN iş artık AWX'te aktif değil (${shown}).`
             },
-            tickLog,
+            tickLog
           );
         }
       }
@@ -1095,9 +1188,11 @@ async function _runCycle(scan, opts = {}) {
     if (sigs) {
       if (_tokenSigSeen) {
         const ids = new Set([...sigs.keys(), ..._tokenSigSeen.keys()]);
-        for (const id of ids)
-          if ((sigs.get(id) || null) !== (_tokenSigSeen.get(id) || null))
+        for (const id of ids) {
+          if ((sigs.get(id) || null) !== (_tokenSigSeen.get(id) || null)) {
             resetFailuresForServer(id);
+          }
+        }
       }
       for (const key of _storeUnreadableKeys) {
         _failed.delete(key);
@@ -1112,7 +1207,7 @@ async function _runCycle(scan, opts = {}) {
   const listedWorkflows = new Set(
     jobs
       .filter((j) => normKind(j.kind) === 'workflow' && cfg.enabled && isListed(cfg, j))
-      .map((j) => `${j.serverId}:${j.jobId}`),
+      .map((j) => `${j.serverId}:${j.jobId}`)
   );
   const entries = [];
   for (const job of jobs) {
@@ -1127,19 +1222,19 @@ async function _runCycle(scan, opts = {}) {
           decision: 'still_running',
           reason: rec.alreadyTerminal
             ? `İPTAL EDİLMEDİ: AWX ${rec.requestedAt} tarihinde "zaten bitmiş" dedi ama iş ${rec.seenTicks} taramadır hâlâ '${job.status || '?'}'`
-            : `İPTAL İSTENDİ AMA DURMADI: ${rec.requestedAt} tarihinde istendi, ${rec.seenTicks} taramadır hâlâ '${job.status || '?'}'`,
+            : `İPTAL İSTENDİ AMA DURMADI: ${rec.requestedAt} tarihinde istendi, ${rec.seenTicks} taramadır hâlâ '${job.status || '?'}'`
         });
       } else if (rec.alreadyTerminal) {
         entries.push({
           ...entry,
           decision: 'already_terminal',
-          reason: `AWX işi zaten bitmiş bildirdi (${rec.requestedAt}); sonraki taramada doğrulanacak`,
+          reason: `AWX işi zaten bitmiş bildirdi (${rec.requestedAt}); sonraki taramada doğrulanacak`
         });
       } else {
         entries.push({
           ...entry,
           decision: 'cancel_requested',
-          reason: `İptal istendi (${rec.requestedAt}); sonraki taramada doğrulanacak`,
+          reason: `İptal istendi (${rec.requestedAt}); sonraki taramada doğrulanacak`
         });
       }
       continue;
@@ -1147,8 +1242,9 @@ async function _runCycle(scan, opts = {}) {
     const d = shouldCancel(cfg, job, nowMs);
     if (!d.cancel) {
       let reason = (() => {
-        if (d.decision === 'below_threshold')
+        if (d.decision === 'below_threshold') {
           return `Eşik altında (${Math.floor(d.elapsedMinutes)} dk < ${cfg.thresholdMinutes} dk${d.basis === 'created' ? ', kuyruk süresi' : ''})`;
+        }
         return REASON_TEXT[d.decision] || d.reason;
       })();
       if (
@@ -1171,7 +1267,7 @@ async function _runCycle(scan, opts = {}) {
         reason:
           `İPTAL EDİLEMEDİ${f.httpStatus ? ' (AWX ' + f.httpStatus + ')' : ''}: ${f.message}` +
           (f.hint ? ` — ${f.hint}` : '') +
-          " — tekrar denenmiyor; iş son taramada AWX'te hâlâ aktif",
+          " — tekrar denenmiyor; iş son taramada AWX'te hâlâ aktif"
       });
       continue;
     }
@@ -1182,10 +1278,11 @@ async function _runCycle(scan, opts = {}) {
       let authNote = '';
       try {
         const da = await tokenStore.describeCancelAuth(db, job.serverId, {
-          server: serverInfo(runner, job.serverId),
+          server: serverInfo(runner, job.serverId)
         });
-        if (da.state === 'token') authNote = ` — iptal ${da.owner} token'ıyla yapılır`;
-        else if (da.state === 'mismatch') {
+        if (da.state === 'token') {
+          authNote = ` — iptal ${da.owner} token'ıyla yapılır`;
+        } else if (da.state === 'mismatch') {
           authNote = ` — AMA iptal token'ı (${da.owner || '?'}) bu AWX adresi için kaydedilmedi: gerçek taramada iptal DENENMEZ`;
         } else if (da.state === 'unreadable') {
           authNote =
@@ -1200,7 +1297,7 @@ async function _runCycle(scan, opts = {}) {
         reason:
           `Eşik aşıldı (${Math.floor(d.elapsedMinutes)} dk ≥ ${cfg.thresholdMinutes} dk${d.basis === 'created' ? ', kuyruk süresi' : ''}): ` +
           `gerçek taramada İPTAL EDİLİR${wfNote} (kuru çalıştırma — hiçbir şey iptal edilmedi)` +
-          authNote,
+          authNote
       });
       continue;
     }
@@ -1216,7 +1313,7 @@ async function _runCycle(scan, opts = {}) {
         job.jobId,
         viaToken
           ? { kind: normKind(job.kind), authToken: auth.token, authOwner: auth.owner }
-          : { kind: normKind(job.kind) },
+          : { kind: normKind(job.kind) }
       );
       const via = viaToken ? { via: 'cancel_token', tokenOwner: auth.owner } : { via: 'service' };
       const viaNote = viaToken ? `; ${viaPhrase(auth.owner)}` : '';
@@ -1227,16 +1324,18 @@ async function _runCycle(scan, opts = {}) {
           requestedAt: iso(),
           seenTicks: 0,
           alarmed: false,
-          alreadyTerminal: true,
+          alreadyTerminal: true
         });
         const how = (() => {
-          if (r.stateVerified) return `AWX durumu '${r.awxStatus}'`;
+          if (r.stateVerified) {
+            return `AWX durumu '${r.awxStatus}'`;
+          }
           return `AWX 405/409; işin durumu okunamadı${r.stateError ? ' (' + red(r.stateError) + ')' : ''} — sonraki taramalarda doğrulanacak`;
         })();
         entries.push({
           ...entry,
           decision: 'already_terminal',
-          reason: `Zaten bitmiş (${how}) — iş kendisi bitmiş ya da başka bir Portal örneği iptal etmiş olabilir; alarm yok`,
+          reason: `Zaten bitmiş (${how}) — iş kendisi bitmiş ya da başka bir Portal örneği iptal etmiş olabilir; alarm yok`
         });
         results.push({ job, ok: true, skipped: 'zaten bitmis' });
         pushLog(
@@ -1244,9 +1343,9 @@ async function _runCycle(scan, opts = {}) {
             ...logFields(job),
             outcome: 'already_terminal',
             ok: true,
-            message: `AWX: iş zaten bitmiş (${how})`,
+            message: `AWX: iş zaten bitmiş (${how})`
           },
-          tickLog,
+          tickLog
         );
         continue;
       }
@@ -1255,11 +1354,11 @@ async function _runCycle(scan, opts = {}) {
         requestedAt: iso(),
         seenTicks: 0,
         alarmed: false,
-        alreadyTerminal: false,
+        alreadyTerminal: false
       });
       console.warn(
         `[LongJobCancel] ${job.serverName} ${kindLabel(job.kind)} #${job.jobId} (${job.jobName}) ${Math.floor(d.elapsedMinutes)} dk -> IPTAL ISTENDI (AWX kabul etti; sonraki taramada dogrulanacak)` +
-          (viaToken ? ` - iptal token'i sahibi ${auth.owner}` : ''),
+          (viaToken ? ` - iptal token'i sahibi ${auth.owner}` : '')
       );
       doAudit('ok', {
         phase: 'cancel',
@@ -1273,13 +1372,13 @@ async function _runCycle(scan, opts = {}) {
         credential: viaToken ? viaText(auth.owner) : SERVICE_VIA_TEXT,
         ...(normKind(job.kind) === 'workflow'
           ? { childJobsCanceledToo: true, note: WORKFLOW_CHILDREN_NOTE }
-          : {}),
+          : {})
       });
       const teams = await notifyTeams(webhookUrl, teamsCard(job, d.elapsedMinutes, cfg, via), red);
       entries.push({
         ...entry,
         decision: 'cancel_requested',
-        reason: `İptal istendi (AWX kabul etti)${wfNote}${viaNote}; sonraki taramada doğrulanacak`,
+        reason: `İptal istendi (AWX kabul etti)${wfNote}${viaNote}; sonraki taramada doğrulanacak`
       });
       results.push({ job, ok: true, elapsedMinutes: d.elapsedMinutes, ...via });
       pushLog(
@@ -1289,9 +1388,9 @@ async function _runCycle(scan, opts = {}) {
           ok: true,
           message: `İptal istendi (AWX 202)${wfNote}${viaNote}`,
           teams,
-          ...via,
+          ...via
         },
-        tickLog,
+        tickLog
       );
     } catch (e) {
       // KALICI RED TEKRAR DENENMEZ (403 + is aktif: yetki bir sonraki turda belirmez; PR #108
@@ -1307,19 +1406,29 @@ async function _runCycle(scan, opts = {}) {
       const tokenStoreUnreadable = !!e?.tokenStoreUnreadable;
       const tokenInvalid = !!e?.cancelTokenInvalid || (viaToken && e?.status === 401);
       const tokenOwner = (() => {
-        if (viaToken) return auth.owner;
-        if (tokenUndecryptable || tokenServerMismatch) return e.owner || null;
+        if (viaToken) {
+          return auth.owner;
+        }
+        if (tokenUndecryptable || tokenServerMismatch) {
+          return e.owner || null;
+        }
         return null;
       })();
       const via = (() => {
-        if (viaToken || tokenUndecryptable || tokenServerMismatch)
+        if (viaToken || tokenUndecryptable || tokenServerMismatch) {
           return { via: 'cancel_token', tokenOwner };
-        if (tokenStoreUnreadable) return { via: 'unknown', tokenOwner: null };
+        }
+        if (tokenStoreUnreadable) {
+          return { via: 'unknown', tokenOwner: null };
+        }
         return { via: 'service' };
       })();
       const permanent = !!e?.permanent || tokenInvalid || tokenUndecryptable || tokenServerMismatch;
-      if (tokenStoreUnreadable) _storeUnreadableKeys.add(key);
-      else _storeUnreadableKeys.delete(key);
+      if (tokenStoreUnreadable) {
+        _storeUnreadableKeys.add(key);
+      } else {
+        _storeUnreadableKeys.delete(key);
+      }
       const exhausted = permanent || n + 1 >= MAX_ATTEMPTS;
       const msg = red(e?.message || String(e));
       const httpStatus = e?.status || null;
@@ -1336,14 +1445,14 @@ async function _runCycle(scan, opts = {}) {
         tokenUndecryptable,
         tokenServerMismatch,
         tokenStoreUnreadable,
-        ...via,
+        ...via
       };
       const hint = shortHint(info);
       if (tokenInvalid) {
         await tokenStore.markInvalid(db, job.serverId, {
           tokenEnc: auth?.entry?.tokenEnc ?? null,
           httpStatus: 401,
-          message: msg,
+          message: msg
         });
       }
       if (exhausted) {
@@ -1355,7 +1464,7 @@ async function _runCycle(scan, opts = {}) {
           httpStatus,
           jobState: info.jobState,
           hint,
-          at: iso(),
+          at: iso()
         });
       }
       console.error(
@@ -1365,7 +1474,7 @@ async function _runCycle(scan, opts = {}) {
           `${tokenInvalid ? '; IPTAL TOKENI GECERSIZ' : ''}${tokenUndecryptable ? '; IPTAL TOKENI COZULEMEDI' : ''}` +
           `${tokenServerMismatch ? '; IPTAL TOKENI BU AWX ADRESI ICIN KAYDEDILMEDI' : ''}` +
           `${tokenStoreUnreadable ? '; IPTAL TOKEN KAYDI OKUNAMADI, iptal denenmedi' : ''}):`,
-        msg,
+        msg
       );
       doAudit('fail', {
         phase: 'cancel',
@@ -1381,19 +1490,25 @@ async function _runCycle(scan, opts = {}) {
         createdByPortal: info.createdByPortal,
         ...via,
         credential: (() => {
-          if (tokenStoreUnreadable)
+          if (tokenStoreUnreadable) {
             return 'İptal denenmedi: iptal token kaydı okunamadı (kimlik ölçülemedi)';
-          if (tokenServerMismatch)
+          }
+          if (tokenServerMismatch) {
             return `İptal denenmedi: ${tokenOwner || '?'} token'ı bu AWX adresi için kaydedilmedi`;
-          if (tokenUndecryptable) return `İptal denenmedi: ${tokenOwner || '?'} token'ı çözülemedi`;
-          if (via.via === 'cancel_token') return `İptal ${tokenOwner || '?'} token'ıyla denendi`;
+          }
+          if (tokenUndecryptable) {
+            return `İptal denenmedi: ${tokenOwner || '?'} token'ı çözülemedi`;
+          }
+          if (via.via === 'cancel_token') {
+            return `İptal ${tokenOwner || '?'} token'ıyla denendi`;
+          }
           return "İptal Portal'ın AWX servis kullanıcısıyla denendi";
         })(),
         ...(tokenInvalid ? { tokenInvalid: true } : {}),
         ...(tokenUndecryptable ? { tokenUndecryptable: true } : {}),
         ...(tokenServerMismatch ? { tokenServerMismatch: true } : {}),
         ...(tokenStoreUnreadable ? { tokenStoreUnreadable: true } : {}),
-        error: msg,
+        error: msg
       });
       let teams = null;
       if (exhausted) {
@@ -1405,7 +1520,7 @@ async function _runCycle(scan, opts = {}) {
         reason:
           `İPTAL EDİLEMEDİ${httpStatus ? ' (AWX ' + httpStatus + ')' : ''}: ${msg}` +
           (hint ? ` — ${hint}` : '') +
-          (exhausted ? ' — tekrar denenmiyor' : ` — tekrar denenecek (${n + 1}/${MAX_ATTEMPTS})`),
+          (exhausted ? ' — tekrar denenmiyor' : ` — tekrar denenecek (${n + 1}/${MAX_ATTEMPTS})`)
       });
       results.push({ job, ok: false, error: msg, permanent, ...via });
       pushLog(
@@ -1418,25 +1533,29 @@ async function _runCycle(scan, opts = {}) {
           httpStatus,
           attempt: n + 1,
           teams,
-          ...via,
+          ...via
         },
-        tickLog,
+        tickLog
       );
     }
   }
 
   // 3) TARAMA SAGLIGI (yalniz gercek tick; kuru calistirma sayaclara dokunmaz)
-  if (!dryRun && servers) await scanHealthStep(cfg, servers, { webhookUrl, red, doAudit, tickLog });
+  if (!dryRun && servers) {
+    await scanHealthStep(cfg, servers, { webhookUrl, red, doAudit, tickLog });
+  }
 
   // 4) OZET
   entries.forEach((e) => {
     e.problem = PROBLEM_DECISIONS.has(e.decision);
   });
   entries.sort(
-    (a, b) => decisionRank(a) - decisionRank(b) || (b.ageMinutes || 0) - (a.ageMinutes || 0),
+    (a, b) => decisionRank(a) - decisionRank(b) || (b.ageMinutes || 0) - (a.ageMinutes || 0)
   );
   const counts = {};
-  for (const e of entries) counts[e.decision] = (counts[e.decision] || 0) + 1;
+  for (const e of entries) {
+    counts[e.decision] = (counts[e.decision] || 0) + 1;
+  }
   const st = getConfigState();
   const summary = {
     at: iso(t0),
@@ -1462,10 +1581,10 @@ async function _runCycle(scan, opts = {}) {
                 error: v.error ? red(v.error) : null,
                 count: v.count || 0,
                 pages: v.pages || 0,
-                truncated: !!v.truncated,
-              },
-            ]),
-          ),
+                truncated: !!v.truncated
+              }
+            ])
+          )
         }))
       : null,
     verify,
@@ -1473,10 +1592,13 @@ async function _runCycle(scan, opts = {}) {
     jobsTotal: entries.length,
     jobs: entries.slice(0, STATUS_JOBS_MAX),
     counts,
-    attempts: tickLog,
+    attempts: tickLog
   };
-  if (dryRun) _lastDryRun = summary;
-  else _lastTick = summary;
+  if (dryRun) {
+    _lastDryRun = summary;
+  } else {
+    _lastTick = summary;
+  }
   return { summary, results };
 }
 
@@ -1509,7 +1631,7 @@ function recordSkippedTick(reason) {
     jobsTotal: 0,
     jobs: [],
     counts: {},
-    attempts: [],
+    attempts: []
   };
 }
 
@@ -1524,27 +1646,29 @@ async function reportWatcherStuck({
   intervalSeconds = 300,
   webhookUrl,
   audit,
-  runner,
+  runner
 } = {}) {
-  if (!startedAt || _stuckAlertFor === startedAt) return null;
+  if (!startedAt || _stuckAlertFor === startedAt) {
+    return null;
+  }
   _stuckAlertFor = startedAt;
   const red = makeRedactor(runner);
   const msg =
     `Uzun süren iş taraması ${startedAt} tarihinden beri bitmedi; ${skips} tarama atlandı — ` +
     'bu sürede hiçbir iş iptal edilmiyor (OTOMATİK İPTAL ÇALIŞMIYOR).';
   console.error(
-    `[LongJobCancel] tarama bitmiyor (baslangic ${startedAt}, ${skips} tick atlandi) - otomatik iptal CALISMIYOR`,
+    `[LongJobCancel] tarama bitmiyor (baslangic ${startedAt}, ${skips} tick atlandi) - otomatik iptal CALISMIYOR`
   );
   const teams = await notifyTeams(
     webhookUrl,
     watcherStuckCard(startedAt, skips, intervalSeconds),
-    red,
+    red
   );
   try {
     if (audit) {
       audit('awx_long_job_cancel', {
         result: 'fail',
-        detail: JSON.stringify({ phase: 'watcher', startedAt, skippedTicks: skips, message: msg }),
+        detail: JSON.stringify({ phase: 'watcher', startedAt, skippedTicks: skips, message: msg })
       });
     }
   } catch {
@@ -1567,8 +1691,11 @@ function getStatus() {
   let awaitingVerify = 0;
   let stillRunning = 0;
   for (const rec of _done.values()) {
-    if (rec.alarmed) stillRunning++;
-    else awaitingVerify++;
+    if (rec.alarmed) {
+      stillRunning++;
+    } else {
+      awaitingVerify++;
+    }
   }
   const scanHealth = scanHealthView();
   // Iptal token'lari: yalniz "tanimli / sahip / son dogrulama / GECERSIZ mi" (DEGER YOK).
@@ -1582,7 +1709,7 @@ function getStatus() {
   const cancelTokens = {
     measured: tv.measured,
     readError: tv.readError,
-    tokens: tv.tokens.map((t) => ({ ...t, serverName: nameOf(t.serverId) })),
+    tokens: tv.tokens.map((t) => ({ ...t, serverName: nameOf(t.serverId) }))
   };
   return {
     instance: `${os.hostname()}:${process.pid}`,
@@ -1600,14 +1727,14 @@ function getStatus() {
       stillRunning,
       failed: _failed.size,
       scanFailing: scanHealth.filter((h) => h.alerted).length,
-      tokenInvalid: cancelTokens.tokens.filter((t) => t.invalid).length,
+      tokenInvalid: cancelTokens.tokens.filter((t) => t.invalid).length
     },
     limits: {
       maxAttempts: MAX_ATTEMPTS,
       verifyTicks: VERIFY_TICKS,
       scanFailTicks: SCAN_FAIL_TICKS,
-      attemptLogMax: ATTEMPT_LOG_MAX,
-    },
+      attemptLogMax: ATTEMPT_LOG_MAX
+    }
   };
 }
 
@@ -1621,9 +1748,11 @@ function withDeadline(p, ms, label) {
   const limit = new Promise((_, reject) => {
     t = setTimeout(
       () => reject(new Error(`${label || 'AWX'} ${Math.round(ms / 1000)} sn içinde yanıt vermedi`)),
-      ms,
+      ms
     );
-    if (typeof t.unref === 'function') t.unref();
+    if (typeof t.unref === 'function') {
+      t.unref();
+    }
   });
   return Promise.race([Promise.resolve(p), limit]).finally(() => clearTimeout(t));
 }
@@ -1647,7 +1776,7 @@ const tokenNoAdminMessage = (owner) =>
  */
 async function checkPermissions(
   templates,
-  { runner, deadlineMs = PERMISSION_DEADLINE_MS, cancelAuth = null } = {},
+  { runner, deadlineMs = PERMISSION_DEADLINE_MS, cancelAuth = null } = {}
 ) {
   const red = makeRedactor(runner);
   const list = (Array.isArray(templates) ? templates : []).slice(0, PERMISSION_MAX_TEMPLATES);
@@ -1661,8 +1790,8 @@ async function checkPermissions(
           .then(() => (typeof cancelAuth === 'function' ? cancelAuth(k) : { via: 'service' }))
           .then(
             (a) => ({ a }),
-            (e) => ({ e }),
-          ),
+            (e) => ({ e })
+          )
       );
     }
     return authCache.get(k);
@@ -1673,7 +1802,7 @@ async function checkPermissions(
         serverId: t.serverId,
         templateId: t.templateId,
         kind: normKind(t.kind),
-        name: t.name || '',
+        name: t.name || ''
       };
       const ar = await authFor(t.serverId);
       if (ar.e?.tokenStoreUnreadable) {
@@ -1687,7 +1816,7 @@ async function checkPermissions(
           tokenOwner: null,
           message:
             'Ölçülemedi: iptal token kaydı OKUNAMADI — iptalin hangi AWX kimliğiyle yapılacağı bilinmiyor (yetki VAR ya da YOK denemez): ' +
-            red(ar.e?.message || String(ar.e)),
+            red(ar.e?.message || String(ar.e))
         };
       }
       if (ar.e) {
@@ -1699,7 +1828,7 @@ async function checkPermissions(
           tokenScope: 'unknown',
           via: 'cancel_token',
           tokenOwner: ar.e.owner || null,
-          message: `Ölçülemedi (yetki VAR ya da YOK denemez): ${red(ar.e?.message || String(ar.e))}`,
+          message: `Ölçülemedi (yetki VAR ya da YOK denemez): ${red(ar.e?.message || String(ar.e))}`
         };
       }
       const auth = ar.a || { via: 'service' };
@@ -1714,11 +1843,11 @@ async function checkPermissions(
         const cap = await withDeadline(
           viaToken
             ? runner.getTemplateCapabilitiesOnServer(t.serverId, t.templateId, base.kind, {
-                authToken: auth.token,
+                authToken: auth.token
               })
             : runner.getTemplateCapabilitiesOnServer(t.serverId, t.templateId, base.kind),
           deadlineMs,
-          'AWX',
+          'AWX'
         );
         const edit = cap?.capabilities?.edit;
         const name = base.name || cap?.name || '';
@@ -1731,21 +1860,23 @@ async function checkPermissions(
             tokenScope,
             ...viaInfo,
             message: (() => {
-              if (viaToken)
+              if (viaToken) {
                 return (
                   `Template Admin rolü var (iptal token'ının sahibi ${auth.owner || '?'}). Token kapsamı ÖLÇÜLEMEDİ ` +
                   "(kişisel token): token 'read' kapsamlıysa iptal yine 403 alır."
                 );
-              if (tokenScope === 'write')
+              }
+              if (tokenScope === 'write') {
                 return (
                   "Template Admin rolü var; Portal token'ını kullanıcı/şifreyle kendisi alıyor (AWX varsayılanı 'write' " +
                   "kapsam). Portal bu template'in işlerini iptal edebilmeli; kesin sonuç ilk iptal denemesinde görülür."
                 );
+              }
               return (
                 "Template Admin rolü var. Token kapsamı ÖLÇÜLEMEDİ (statik ya da OAuth2 token): token 'read' kapsamlıysa " +
                 'iptal yine 403 alır. Süperkullanıcı durumu da ölçülmedi.'
               );
-            })(),
+            })()
           };
         }
         if (edit === false) {
@@ -1755,7 +1886,7 @@ async function checkPermissions(
             state: 'no_admin',
             tokenScope,
             ...viaInfo,
-            message: viaToken ? tokenNoAdminMessage(auth.owner) : NO_ADMIN_MESSAGE,
+            message: viaToken ? tokenNoAdminMessage(auth.owner) : NO_ADMIN_MESSAGE
           };
         }
         return {
@@ -1765,7 +1896,7 @@ async function checkPermissions(
           tokenScope,
           ...viaInfo,
           message:
-            'Ölçülemedi: AWX yanıtında user_capabilities.edit alanı yok (yetki VAR ya da YOK denemez).',
+            'Ölçülemedi: AWX yanıtında user_capabilities.edit alanı yok (yetki VAR ya da YOK denemez).'
         };
       } catch (e) {
         const invalid = viaToken && e?.status === 401;
@@ -1776,10 +1907,10 @@ async function checkPermissions(
           ...viaInfo,
           message: invalid
             ? `Ölçülemedi: İPTAL TOKEN'I GEÇERSİZ (AWX 401; token sahibi ${auth.owner || '?'}) — Admin ekranından yeni token girin.`
-            : `Ölçülemedi (yetki VAR ya da YOK denemez): ${red(e?.message || String(e))}`,
+            : `Ölçülemedi (yetki VAR ya da YOK denemez): ${red(e?.message || String(e))}`
         };
       }
-    }),
+    })
   );
 }
 
@@ -1794,7 +1925,7 @@ function permissionWarnings(perms) {
   if (no.length) {
     out.push(
       `${no.length} template'te Portal BAŞKALARININ başlattığı işleri iptal EDEMEZ (AWX'te template Admin rolü yok): ` +
-        no.map(label).join(', '),
+        no.map(label).join(', ')
     );
   }
   if (unk.length) {
@@ -1803,7 +1934,7 @@ function permissionWarnings(perms) {
   if (scopeUnk.length) {
     out.push(
       `${scopeUnk.length} template'te Admin rolü var ama token kapsamı ölçülemedi (statik/OAuth2 ya da kişisel token): "Admin ✓" ` +
-        "iptalin kesin çalışacağını GÖSTERMEZ; token 'read' kapsamlıysa iptal 403 alır.",
+        "iptalin kesin çalışacağını GÖSTERMEZ; token 'read' kapsamlıysa iptal 403 alır."
     );
   }
   return out;
@@ -1823,11 +1954,12 @@ function parseTemplateList(q, cfg) {
       serverId > 0 &&
       Number.isInteger(templateId) &&
       templateId > 0
-    ))
+    )) {
       continue;
+    }
     const k = normKind(kind);
     const known = (cfg?.templates || []).find(
-      (t) => t.serverId === serverId && t.templateId === templateId && t.kind === k,
+      (t) => t.serverId === serverId && t.templateId === templateId && t.kind === k
     );
     out.push({ serverId, templateId, kind: k, name: known ? known.name : '' });
   }
@@ -1843,7 +1975,9 @@ function registerRoutes(app, deps = {}) {
   const teamsConfigured = () => !!(process.env.TEAMS_LONGJOB_WEBHOOK_URL || '').trim();
   const safeAudit = (req, action, opts) => {
     try {
-      if (audit) audit(req, action, opts);
+      if (audit) {
+        audit(req, action, opts);
+      }
     } catch {
       /* denetim yazilamazsa uc yine yanit verir */
     }
@@ -1894,7 +2028,7 @@ function registerRoutes(app, deps = {}) {
     try {
       permissions = await checkPermissions(cfg.templates, {
         runner: getRunner(),
-        cancelAuth: cancelAuthOf,
+        cancelAuth: cancelAuthOf
       });
     } catch (err) {
       permissionsError = genericRedact(err.message);
@@ -1904,7 +2038,7 @@ function registerRoutes(app, deps = {}) {
       config: cfg,
       permissions,
       permissionsError,
-      warnings: permissionWarnings(permissions),
+      warnings: permissionWarnings(permissions)
     });
   });
 
@@ -1913,7 +2047,7 @@ function registerRoutes(app, deps = {}) {
       ok: true,
       ...getStatus(),
       watcher: watcherInfo(),
-      teamsConfigured: teamsConfigured(),
+      teamsConfigured: teamsConfigured()
     });
   });
 
@@ -1950,13 +2084,13 @@ function registerRoutes(app, deps = {}) {
         const templates = q ? parseTemplateList(q, cfg) : cfg.templates;
         const permissions = await checkPermissions(templates, {
           runner: getRunner(),
-          cancelAuth: cancelAuthOf,
+          cancelAuth: cancelAuthOf
         });
         res.json({ ok: true, permissions, warnings: permissionWarnings(permissions) });
       } catch (err) {
         fail(res, err);
       }
-    },
+    }
   );
 
   // Ekranin template listesi: job + workflow template'leri (sunucu basina ok/error).
@@ -1971,7 +2105,7 @@ function registerRoutes(app, deps = {}) {
             const templates = await withDeadline(
               runner.listCancelableTemplatesForServer(s),
               TEMPLATE_LIST_DEADLINE_MS,
-              s.name,
+              s.name
             );
             return { serverId: s.id, serverName: s.name, ok: true, templates };
           } catch (err) {
@@ -1980,10 +2114,10 @@ function registerRoutes(app, deps = {}) {
               serverName: s.name,
               ok: false,
               error: red(err.message),
-              templates: [],
+              templates: []
             };
           }
-        }),
+        })
       );
       res.json({ ok: true, servers: out });
     } catch (err) {
@@ -2018,15 +2152,16 @@ function registerRoutes(app, deps = {}) {
     safeAudit(req, 'awx_long_job_cancel_token', { result, detail: JSON.stringify(detail) });
   const verifierFor = (sid) => (tok) => {
     const r = getRunner();
-    if (!r || typeof r.whoAmIWithTokenOnServer !== 'function')
+    if (!r || typeof r.whoAmIWithTokenOnServer !== 'function') {
       throw new Error('token doğrulayıcı yok');
+    }
     return withDeadline(r.whoAmIWithTokenOnServer(sid, tok), PERMISSION_DEADLINE_MS, 'AWX');
   };
   const errCode = (err) =>
     Number.isInteger(err?.code) && err.code >= 400 && err.code < 600 ? err.code : 503;
   const tokenView = async (srv) => {
     const v = await tokenStore.publicView(getDb(), [
-      { id: srv.id, name: srv.name, url: srv.url, apiBase: srv.apiBase },
+      { id: srv.id, name: srv.name, url: srv.url, apiBase: srv.apiBase }
     ]);
     return v.servers.find((x) => x.serverId === Number(srv.id)) || null;
   };
@@ -2053,7 +2188,9 @@ function registerRoutes(app, deps = {}) {
     async (req, res) => {
       const sid = parseSid(req);
       const srv = sid == null ? null : serverOf(sid);
-      if (!srv) return res.status(404).json({ ok: false, message: 'AWX sunucusu bulunamadı.' });
+      if (!srv) {
+        return res.status(404).json({ ok: false, message: 'AWX sunucusu bulunamadı.' });
+      }
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const candidate = typeof body.token === 'string' ? body.token : null;
       try {
@@ -2062,7 +2199,7 @@ function registerRoutes(app, deps = {}) {
           server: srv,
           token: candidate,
           by: reqUser(req),
-          verify: verifierFor(sid),
+          verify: verifierFor(sid)
         });
         resetFailuresForServer(sid);
         tokenAudit(req, 'ok', {
@@ -2071,20 +2208,20 @@ function registerRoutes(app, deps = {}) {
           serverName: srv.name,
           owner: out.owner,
           ownerIsSuperuser: out.ownerIsSuperuser,
-          ...(out.replacedOwner ? { replacedOwner: out.replacedOwner } : {}),
+          ...(out.replacedOwner ? { replacedOwner: out.replacedOwner } : {})
         });
         res.json({
           ok: true,
           owner: out.owner,
           ownerIsSuperuser: out.ownerIsSuperuser,
-          token: await tokenView(srv),
+          token: await tokenView(srv)
         });
       } catch (err) {
         const message = makeRedactor(safeRunner())(
           tokenStore.redact(
             err?.message || String(err),
-            candidate ? [candidate.trim(), candidate] : [],
-          ),
+            candidate ? [candidate.trim(), candidate] : []
+          )
         );
         tokenAudit(req, 'fail', {
           op: 'set',
@@ -2092,11 +2229,11 @@ function registerRoutes(app, deps = {}) {
           serverName: srv.name,
           reason: err?.reason || null,
           httpStatus: err?.httpStatus || null,
-          error: message,
+          error: message
         });
         res.status(errCode(err)).json({ ok: false, reason: err?.reason || null, message });
       }
-    },
+    }
   );
 
   app.delete(
@@ -2105,7 +2242,9 @@ function registerRoutes(app, deps = {}) {
     requireAdmin,
     async (req, res) => {
       const sid = parseSid(req);
-      if (sid == null) return res.status(400).json({ ok: false, message: 'Geçersiz sunucu.' });
+      if (sid == null) {
+        return res.status(400).json({ ok: false, message: 'Geçersiz sunucu.' });
+      }
       const srv = serverOf(sid);
       const serverName = srv ? srv.name : `sunucu ${sid}`;
       try {
@@ -2116,7 +2255,7 @@ function registerRoutes(app, deps = {}) {
           serverId: sid,
           serverName,
           owner: out.owner,
-          deleted: out.deleted,
+          deleted: out.deleted
         });
         res.json({ ok: true, deleted: out.deleted });
       } catch (err) {
@@ -2124,7 +2263,7 @@ function registerRoutes(app, deps = {}) {
         tokenAudit(req, 'fail', { op: 'delete', serverId: sid, serverName, error: message });
         res.status(errCode(err)).json({ ok: false, message });
       }
-    },
+    }
   );
 
   app.post(
@@ -2134,18 +2273,22 @@ function registerRoutes(app, deps = {}) {
     async (req, res) => {
       const sid = parseSid(req);
       const srv = sid == null ? null : serverOf(sid);
-      if (!srv) return res.status(404).json({ ok: false, message: 'AWX sunucusu bulunamadı.' });
+      if (!srv) {
+        return res.status(404).json({ ok: false, message: 'AWX sunucusu bulunamadı.' });
+      }
       try {
         const out = await tokenStore.verifyStored(getDb(), sid, {
           by: reqUser(req),
           verify: verifierFor(sid),
-          server: srv,
+          server: srv
         });
         const result = {
           ...out,
-          message: out.message ? makeRedactor(safeRunner())(out.message) : null,
+          message: out.message ? makeRedactor(safeRunner())(out.message) : null
         };
-        if (out.ok) resetFailuresForServer(sid);
+        if (out.ok) {
+          resetFailuresForServer(sid);
+        }
         tokenAudit(req, out.ok ? 'ok' : 'fail', {
           op: 'verify',
           serverId: sid,
@@ -2153,7 +2296,7 @@ function registerRoutes(app, deps = {}) {
           owner: out.owner,
           measured: out.measured,
           httpStatus: out.httpStatus,
-          message: result.message,
+          message: result.message
         });
         res.json({ ok: true, result, token: await tokenView(srv) });
       } catch (err) {
@@ -2162,11 +2305,11 @@ function registerRoutes(app, deps = {}) {
           op: 'verify',
           serverId: sid,
           serverName: srv.name,
-          error: message,
+          error: message
         });
         res.status(errCode(err)).json({ ok: false, message });
       }
-    },
+    }
   );
 }
 
@@ -2177,10 +2320,21 @@ function registerRoutes(app, deps = {}) {
  */
 function resetFailuresForServer(serverId) {
   const prefix = `${Number(serverId)}:`;
-  for (const k of [..._failed.keys()]) if (k.startsWith(prefix)) _failed.delete(k);
-  for (const k of [..._attempts.keys()]) if (k.startsWith(prefix)) _attempts.delete(k);
-  for (const k of [..._storeUnreadableKeys])
-    if (k.startsWith(prefix)) _storeUnreadableKeys.delete(k);
+  for (const k of [..._failed.keys()]) {
+    if (k.startsWith(prefix)) {
+      _failed.delete(k);
+    }
+  }
+  for (const k of [..._attempts.keys()]) {
+    if (k.startsWith(prefix)) {
+      _attempts.delete(k);
+    }
+  }
+  for (const k of [..._storeUnreadableKeys]) {
+    if (k.startsWith(prefix)) {
+      _storeUnreadableKeys.delete(k);
+    }
+  }
 }
 
 function _reset() {
@@ -2235,5 +2389,5 @@ module.exports = {
   VERIFY_TICKS,
   SCAN_FAIL_TICKS,
   _reset,
-  _expireCache,
+  _expireCache
 };

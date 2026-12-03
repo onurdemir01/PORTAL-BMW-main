@@ -33,7 +33,9 @@ type Durum =
 const MUTED: React.CSSProperties = { color: 'var(--text-muted)' };
 
 function NotOzeti({ notlar }: { notlar: ShNot[] }) {
-  if (!notlar.length) return null;
+  if (!notlar.length) {
+    return null;
+  }
   return (
     <>
       <span style={MUTED}>{notlar.length} not</span>
@@ -96,23 +98,27 @@ export default function AnalizRozeti({ anahtar }: { anahtar: string }) {
       setDurum({ tur: 'yukleniyor' });
       try {
         const r = await serverHubApi.iliskiKarar(anahtar);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         // okJson boş / JSON olmayan 200'de null döner: "karar yok" sanılmasın, okunamadı.
-        if (!r || typeof r !== 'object' || !r.tur)
+        if (!r || typeof r !== 'object' || !r.tur) {
           setDurum({ tur: 'hata', mesaj: 'Karar yanıtı okunamadı.' });
-        else setDurum({ tur: 'tamam', veri: r });
+        } else {
+          setDurum({ tur: 'tamam', veri: r });
+        }
       } catch (e) {
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         const mesaj = e instanceof Error ? e.message : String(e);
         // 409: kayıt grafikte yok (son taramada bu ad yok). Diğer her şey "okunamadı".
         setDurum(
-          (e as { status?: number }).status === 409
-            ? { tur: 'yok', mesaj }
-            : { tur: 'hata', mesaj },
+          (e as { status?: number }).status === 409 ? { tur: 'yok', mesaj } : { tur: 'hata', mesaj }
         );
       }
     },
-    [anahtar],
+    [anahtar]
   );
   return (
     <div

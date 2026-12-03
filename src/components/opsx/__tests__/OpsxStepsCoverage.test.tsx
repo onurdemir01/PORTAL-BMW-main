@@ -20,8 +20,8 @@ vi.mock('@/api/opsxApi', async () => {
       legacyServerConfigStatus: vi.fn(),
       getOperations: vi.fn(),
       getHosts: vi.fn(),
-      getClusters: vi.fn(),
-    },
+      getClusters: vi.fn()
+    }
   };
 });
 
@@ -38,13 +38,13 @@ describe('OpsX Steps Coverage', () => {
           jobId: null,
           status: null,
           awxServerId: 1,
-          message: 'Discovery error',
+          message: 'Discovery error'
         })
         .mockResolvedValueOnce({ ok: true, jobId: 10, status: 'pending', awxServerId: 1 });
       vi.mocked(opsxApi.legacyJvmStatus).mockResolvedValue({
         ok: true,
         status: 'successful',
-        jvms: [],
+        jvms: []
       });
 
       const onSubmit = vi.fn();
@@ -55,13 +55,13 @@ describe('OpsX Steps Coverage', () => {
           hostMajors={['7']}
           busy={false}
           onSubmit={onSubmit}
-        />,
+        />
       );
 
       await waitFor(() => expect(screen.getByText('Discovery error')).toBeTruthy());
       fireEvent.click(screen.getByText('Tekrar dene'));
       await waitFor(() =>
-        expect(screen.getByText(/adına çalışan bir JVM bulunamadı/i)).toBeTruthy(),
+        expect(screen.getByText(/adına çalışan bir JVM bulunamadı/i)).toBeTruthy()
       );
     });
 
@@ -70,7 +70,7 @@ describe('OpsX Steps Coverage', () => {
         ok: true,
         jobId: 11,
         status: 'running',
-        awxServerId: 1,
+        awxServerId: 1
       });
       vi.mocked(opsxApi.legacyJvmStatus).mockResolvedValue({
         ok: true,
@@ -78,8 +78,8 @@ describe('OpsX Steps Coverage', () => {
         jvms: [
           { host: 'HOST1', pid: '1001', cmd: '/usr/jboss/bin/java app1', jbossMajor: '7' },
           { host: 'HOST2', pid: '2001', cmd: '/usr/jboss8/bin/java app1-a', jbossMajor: '8' },
-          { host: 'HOST2', pid: '2002', cmd: '/opt/custom/java app1-b', jbossMajor: '' },
-        ],
+          { host: 'HOST2', pid: '2002', cmd: '/opt/custom/java app1-b', jbossMajor: '' }
+        ]
       });
 
       const onSubmit = vi.fn();
@@ -90,7 +90,7 @@ describe('OpsX Steps Coverage', () => {
           hostMajors={['7', '8']}
           busy={false}
           onSubmit={onSubmit}
-        />,
+        />
       );
 
       // HOST1 has 1 known JVM -> preselected; HOST3 has no matching JVM -> warning shown
@@ -108,8 +108,8 @@ describe('OpsX Steps Coverage', () => {
       expect(onSubmit).toHaveBeenCalledWith({
         pidMap: {
           HOST1: [{ pid: '1001', jbossMajor: '7' }],
-          HOST2: [{ pid: '2001', jbossMajor: '8' }],
-        },
+          HOST2: [{ pid: '2001', jbossMajor: '8' }]
+        }
       });
     });
   });
@@ -122,7 +122,7 @@ describe('OpsX Steps Coverage', () => {
       vi.mocked(opsxApi.legacyServerConfigStatus).mockResolvedValue({
         ok: true,
         status: 'successful',
-        serverConfigs: [],
+        serverConfigs: []
       });
 
       render(
@@ -132,13 +132,13 @@ describe('OpsX Steps Coverage', () => {
           operation="restart"
           busy={false}
           onSubmit={vi.fn()}
-        />,
+        />
       );
 
       await waitFor(() => expect(screen.getByText('Network fail')).toBeTruthy());
       fireEvent.click(screen.getByText('Tekrar dene'));
       await waitFor(() =>
-        expect(screen.getByText(/adına uyan bir JVM \(server-config\) bulunamadı/i)).toBeTruthy(),
+        expect(screen.getByText(/adına uyan bir JVM \(server-config\) bulunamadı/i)).toBeTruthy()
       );
     });
 
@@ -147,7 +147,7 @@ describe('OpsX Steps Coverage', () => {
         ok: true,
         jobId: 21,
         status: 'pending',
-        awxServerId: 1,
+        awxServerId: 1
       });
       vi.mocked(opsxApi.legacyServerConfigStatus).mockResolvedValue({
         ok: true,
@@ -155,8 +155,8 @@ describe('OpsX Steps Coverage', () => {
         serverConfigs: [
           { host: 'HOST1', serverConfig: 'app1-srv1', status: 'running', jbossMajor: '7' },
           { host: 'HOST2', serverConfig: 'app1-srv2', status: 'running', jbossMajor: '8' },
-          { host: 'HOST2', serverConfig: 'app1-srv3', status: 'stopped', jbossMajor: '8' },
-        ],
+          { host: 'HOST2', serverConfig: 'app1-srv3', status: 'stopped', jbossMajor: '8' }
+        ]
       });
 
       const onSubmit = vi.fn();
@@ -168,7 +168,7 @@ describe('OpsX Steps Coverage', () => {
           operation="stop"
           busy={false}
           onSubmit={onSubmit}
-        />,
+        />
       );
 
       await waitFor(() => expect(screen.getByText('app1-srv1')).toBeTruthy());
@@ -186,8 +186,8 @@ describe('OpsX Steps Coverage', () => {
       fireEvent.click(screen.getByText('Durdur'));
       expect(onSubmit).toHaveBeenCalledWith({
         serverConfigMap: {
-          HOST1: [{ name: 'app1-srv1', jbossMajor: '7' }],
-        },
+          HOST1: [{ name: 'app1-srv1', jbossMajor: '7' }]
+        }
       });
     });
   });
@@ -200,15 +200,15 @@ describe('OpsX Steps Coverage', () => {
           { key: 'restart', label: 'Restart' },
           { key: 'stop', label: 'Stop' },
           { key: 'start', label: 'Start' },
-          { key: 'threaddump', label: 'Thread Dump' },
-        ],
+          { key: 'threaddump', label: 'Thread Dump' }
+        ]
       });
       vi.mocked(opsxApi.getHosts).mockResolvedValue({
         ok: true,
         hosts: [
           { host: 'H1', env: 'Prod', jbossVersion: '7.4', status: 'running' },
-          { host: 'H2', env: 'Prod', jbossVersion: '7.4', status: 'running' },
-        ],
+          { host: 'H2', env: 'Prod', jbossVersion: '7.4', status: 'running' }
+        ]
       });
 
       const onSelect = vi.fn();
@@ -219,7 +219,7 @@ describe('OpsX Steps Coverage', () => {
           hosts={['H1', 'H2']}
           busy={false}
           onSelect={onSelect}
-        />,
+        />
       );
 
       await waitFor(() => expect(screen.getAllByText('ÇALIŞIYOR').length).toBe(2));
@@ -231,13 +231,13 @@ describe('OpsX Steps Coverage', () => {
     it('handles statusError and retry button when getHosts fails', async () => {
       vi.mocked(opsxApi.getOperations).mockResolvedValue({
         ok: true,
-        operations: [{ key: 'restart', label: 'Restart' }],
+        operations: [{ key: 'restart', label: 'Restart' }]
       });
       vi.mocked(opsxApi.getHosts)
         .mockRejectedValueOnce(new Error('Host status failed'))
         .mockResolvedValueOnce({
           ok: true,
-          hosts: [{ host: 'H1', env: 'Test', jbossVersion: '7', status: 'running' }],
+          hosts: [{ host: 'H1', env: 'Test', jbossVersion: '7', status: 'running' }]
         });
 
       render(
@@ -247,7 +247,7 @@ describe('OpsX Steps Coverage', () => {
           hosts={['H1']}
           busy={false}
           onSelect={vi.fn()}
-        />,
+        />
       );
 
       await waitFor(() => expect(screen.getByText('Host status failed')).toBeTruthy());
@@ -263,9 +263,9 @@ describe('OpsX Steps Coverage', () => {
         ok: true,
         tree: {
           prod: {
-            t1: ['ocp-prod-1', 'ocp-prod-2'],
-          },
-        },
+            t1: ['ocp-prod-1', 'ocp-prod-2']
+          }
+        }
       });
 
       const onSubmit = vi.fn();
@@ -276,7 +276,7 @@ describe('OpsX Steps Coverage', () => {
           busy={false}
           initialCluster="ocp-prod-2"
           onSubmit={onSubmit}
-        />,
+        />
       );
 
       await waitFor(() => expect(screen.getByText('ocp-prod-1')).toBeTruthy());
@@ -293,12 +293,12 @@ describe('OpsX Steps Coverage', () => {
     it('handles single cluster preselection and empty cluster warning', async () => {
       vi.mocked(opsxApi.getClusters).mockResolvedValueOnce({
         ok: true,
-        tree: { test: { t1: ['ocp-test-only'] } },
+        tree: { test: { t1: ['ocp-test-only'] } }
       });
 
       const onSubmit = vi.fn();
       const { unmount } = render(
-        <OcpClusterPickStep env="test" tenant="t1" busy={false} onSubmit={onSubmit} />,
+        <OcpClusterPickStep env="test" tenant="t1" busy={false} onSubmit={onSubmit} />
       );
 
       await waitFor(() => expect(screen.getByText('ocp-test-only')).toBeTruthy());
@@ -308,11 +308,11 @@ describe('OpsX Steps Coverage', () => {
 
       vi.mocked(opsxApi.getClusters).mockResolvedValueOnce({
         ok: true,
-        tree: {},
+        tree: {}
       });
       render(<OcpClusterPickStep env="test" tenant="missing" busy={false} onSubmit={onSubmit} />);
       await waitFor(() =>
-        expect(screen.getByText(/envanterde tanımlı gerçek cluster bulunamadı/i)).toBeTruthy(),
+        expect(screen.getByText(/envanterde tanımlı gerçek cluster bulunamadı/i)).toBeTruthy()
       );
     });
   });

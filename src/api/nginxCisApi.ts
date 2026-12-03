@@ -124,7 +124,7 @@ export interface NcCisOverview {
 const json = (body: unknown) => ({
   method: 'PUT',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(body),
+  body: JSON.stringify(body)
 });
 
 export const nginxCisApi = {
@@ -134,13 +134,13 @@ export const nginxCisApi = {
       .then(eskiGizliKaydet('cis')),
   host: (
     host: string,
-    fresh = false,
+    fresh = false
   ): Promise<{ ok: boolean; host: NcCisHostDetail; message?: string }> =>
     fetch(`${BASE}/host/${encodeURIComponent(host)}${fresh ? '?fresh=1' : ''}`).then(safeJson),
   setException: (
     itemId: string,
     host: string | null,
-    note: string,
+    note: string
   ): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/exceptions`, json({ itemId, host, note })).then(safeJson),
   clearException: (id: number): Promise<{ ok: boolean; message?: string }> =>
@@ -148,13 +148,13 @@ export const nginxCisApi = {
   setOverride: (
     itemId: string,
     expected: string,
-    note: string,
+    note: string
   ): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/overrides`, json({ itemId, expected, note })).then(safeJson),
   clearOverride: (id: number): Promise<{ ok: boolean; message?: string }> =>
     fetch(`${BASE}/overrides/${id}`, { method: 'DELETE' }).then(safeJson),
   rescan: (
-    hosts: string[],
+    hosts: string[]
   ): Promise<{
     ok: boolean;
     message?: string;
@@ -165,11 +165,11 @@ export const nginxCisApi = {
     fetch(`${BASE}/rescan`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ hosts }),
+      body: JSON.stringify({ hosts })
     }).then(safeJson),
   jobStatus: (
     awxServerId: number,
-    jobId: number,
+    jobId: number
   ): Promise<{ ok: boolean; status: string; output: string; message?: string }> =>
-    fetch(`${BASE}/job-status/${awxServerId}/${jobId}`).then(safeJson),
+    fetch(`${BASE}/job-status/${awxServerId}/${jobId}`).then(safeJson)
 };

@@ -24,11 +24,11 @@ function kur({
   rememberEnabled = true,
   login = vi.fn(async () => {}),
   from,
-  isAuthenticated = false,
+  isAuthenticated = false
 }: any = {}) {
   window.fetch = vi.fn(
     async () =>
-      new Response(JSON.stringify({ ok: true, rememberEnabled, rememberDays: 7 }), { status: 200 }),
+      new Response(JSON.stringify({ ok: true, rememberEnabled, rememberDays: 7 }), { status: 200 })
   ) as unknown as typeof fetch;
   render(
     <AuthContext.Provider value={{ login, isAuthenticated } as any}>
@@ -38,7 +38,7 @@ function kur({
           <Route path="*" element={<Konum />} />
         </Routes>
       </MemoryRouter>
-    </AuthContext.Provider>,
+    </AuthContext.Provider>
   );
   return login;
 }
@@ -101,7 +101,7 @@ describe('LoginPage oturum', () => {
       const login = kur({
         login: vi.fn(async () => {
           throw Object.assign(new Error('Çok fazla hatalı deneme.'), { retryAfter: 3 });
-        }),
+        })
       });
       doldur();
       fireEvent.click(screen.getByRole('button', { name: 'Oturum aç' }));
@@ -136,8 +136,8 @@ describe('LoginPage oturum', () => {
     window.fetch = vi.fn(
       async () =>
         new Response(JSON.stringify({ ok: true, rememberEnabled: true, rememberDays: 7 }), {
-          status: 200,
-        }),
+          status: 200
+        })
     ) as unknown as typeof fetch;
     const login = vi.fn(async () => {});
     const Sarmal = ({ girisli }: { girisli: boolean }) => (
@@ -146,8 +146,8 @@ describe('LoginPage oturum', () => {
           initialEntries={[
             {
               pathname: '/login',
-              state: { from: { pathname: '/logx', search: '?x=1', hash: '' } },
-            },
+              state: { from: { pathname: '/logx', search: '?x=1', hash: '' } }
+            }
           ]}
         >
           <Routes>

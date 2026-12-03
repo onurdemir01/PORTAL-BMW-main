@@ -44,8 +44,8 @@ const ESKI = bayrak('--eski');
 const ORNEK = JSON.parse(
   fs.readFileSync(
     path.join(BURASI, 'src/components/scalex/__tests__/fixtures/kapi-yanitlari.json'),
-    'utf8',
-  ),
+    'utf8'
+  )
 );
 
 const simdi = new Date().toISOString();
@@ -65,7 +65,7 @@ const satir = (cluster, name, ek = {}) => ({
   gitops: null,
   source: 'discovery',
   scalable: true,
-  ...ek,
+  ...ek
 });
 const ORTAK = {
   '/api/scalex/config': {
@@ -75,7 +75,7 @@ const ORTAK = {
     prodConfirmThreshold: 5,
     maxAuditGroups: 12,
     problems: [],
-    sources: {},
+    sources: {}
   },
   '/api/scalex/clusters': { ok: true, tree: { prod: { t1: ['c1', 'c2'] }, test: { t1: ['ct1'] } } },
   '/api/scalex/namespaces': {
@@ -89,21 +89,21 @@ const ORTAK = {
     stale: false,
     source: 'inventory',
     hiddenCount: 0,
-    unreadable: [],
+    unreadable: []
   },
   '/api/scalex/apps': {
     ok: true,
     items: [
       { name: 'api', kind: 'Deployment' },
       { name: 'worker', kind: 'Deployment' },
-      { name: 'batch', kind: 'Deployment' },
+      { name: 'batch', kind: 'Deployment' }
     ],
     clusters: {},
     sources: {},
     cached: true,
     fetchedAt: simdi,
     stale: false,
-    scannedAt: simdi,
+    scannedAt: simdi
   },
   // Durum ucu baslatma ucundan ONCE: `includes` ilk eslesmeyi alir.
   '/api/scalex/discover/': {
@@ -123,7 +123,7 @@ const ORTAK = {
       workloads: [
         satir('c1', 'api'),
         satir('c1', 'worker', { hasHpa: true }),
-        satir('c1', 'batch', { specReplicas: 0, statusReplicas: 0, readyReplicas: 0 }),
+        satir('c1', 'batch', { specReplicas: 0, statusReplicas: 0, readyReplicas: 0 })
       ],
       kindReports: [
         {
@@ -132,12 +132,12 @@ const ORTAK = {
           resource: 'statefulsets.apps',
           verb: 'list',
           reason: 'no_permission',
-          cluster: 'c1',
-        },
+          cluster: 'c1'
+        }
       ],
       packageVersion: '24',
-      expectedPackageVersion: '24',
-    },
+      expectedPackageVersion: '24'
+    }
   },
   '/api/scalex/discover': { ok: true, serverId: 1, jobId: 9001, status: 'pending' },
   '/api/scalex/stopped': {
@@ -157,9 +157,9 @@ const ORTAK = {
         stoppedBy: 'ayse',
         stoppedAt: simdi,
         lastSeenAt: simdi,
-        driftStatus: 'in_sync',
-      },
-    ],
+        driftStatus: 'in_sync'
+      }
+    ]
   },
   '/api/scalex/oco-schedules': {
     ok: true,
@@ -182,33 +182,33 @@ const ORTAK = {
           apps: ['api'],
           action: 'stop',
           executionMode: 'apply',
-          targetReplicas: null,
-        },
-      },
-    ],
+          targetReplicas: null
+        }
+      }
+    ]
   },
-  '/api/scalex/run/': ORNEK.bitenIs.tamCikti,
+  '/api/scalex/run/': ORNEK.bitenIs.tamCikti
 };
 // Kapsam adimindaki kural ucu (2026-10-14): kurguyla ayni ayarin GERCEK sunucu yaniti.
 const KURGU_OZETI = {
   engel_smart_tanimsiz: 'gerekli_tanimsiz',
   onay_bekliyor: 'gerekli_hazir',
-  basladi_smart_kapali: 'yalniz_oco',
+  basladi_smart_kapali: 'yalniz_oco'
 };
 const kurguYanitlari = (ad) => ({
   '/api/scalex/gate-summary': ORNEK.ozet[KURGU_OZETI[ad]],
   '/api/scalex/preview': ORNEK.kurgular[ad].onizleme,
   '/api/scalex/run': {
     __status: ORNEK.kurgular[ad].calistirma.status,
-    body: ORNEK.kurgular[ad].calistirma.govde,
-  },
+    body: ORNEK.kurgular[ad].calistirma.govde
+  }
 });
 
 // Kurgu -> calistirdiktan sonra ekranda beklenen metin.
 const KURGULAR = [
   ['engel_smart_tanimsiz', null],
   ['onay_bekliyor', 'SMART kaydı açıldı'],
-  ['basladi_smart_kapali', 'AWX Job'],
+  ['basladi_smart_kapali', 'AWX Job']
 ];
 
 function chromeYolu() {
@@ -218,10 +218,12 @@ function chromeYolu() {
     '/usr/bin/google-chrome',
     '/usr/bin/google-chrome-stable',
     '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
+    '/usr/bin/chromium-browser'
   ];
   const bulunan = adaylar.find((p) => p && fs.existsSync(p));
-  if (!bulunan) throw new Error('Chrome bulunamadi. CHROME_BIN ile yolunu verin.');
+  if (!bulunan) {
+    throw new Error('Chrome bulunamadi. CHROME_BIN ile yolunu verin.');
+  }
   return bulunan;
 }
 async function hazirOlana(url, sn = 90) {
@@ -254,8 +256,8 @@ console.log(`[scalex-akis] ${ESKI ? 'ESKI' : 'YENI'} akis; agac: ${KOK}`);
 surecler.push(
   spawn(araclar.aracYolu('npx'), ['vite', '--port', String(VITE_PORT), '--strictPort'], {
     cwd: KOK,
-    stdio: 'ignore',
-  }),
+    stdio: 'ignore'
+  })
 );
 surecler.push(
   spawn(
@@ -266,10 +268,10 @@ surecler.push(
       `--user-data-dir=${profil}`,
       '--no-first-run',
       '--disable-gpu',
-      'about:blank',
+      'about:blank'
     ],
-    { stdio: 'ignore' },
-  ),
+    { stdio: 'ignore' }
+  )
 );
 await hazirOlana(TABAN + '/');
 await hazirOlana(`http://127.0.0.1:${CDP_PORT}/json/version`);
@@ -283,8 +285,11 @@ async function akis(kurgu, beklenen, tema) {
   const etiket = `${kurgu}-${tema}`;
   const tikla = async (sel, zorunlu = true) => {
     const oldu = await t.tikla(sel);
-    if (oldu) tik++;
-    else if (zorunlu) throw new Error(`tiklanamadi: ${sel}`);
+    if (oldu) {
+      tik++;
+    } else if (zorunlu) {
+      throw new Error(`tiklanamadi: ${sel}`);
+    }
     return oldu;
   };
   const yaz = (secici, deger) =>
@@ -296,7 +301,7 @@ async function akis(kurgu, beklenen, tema) {
     const yukseklik = await t.eval('document.documentElement.scrollHeight');
     // Sihirbaz kartinin yuksekligi: alt paneller haric, adimin KENDI kalabaligi.
     const kart = await t.eval(
-      `(() => { const k = document.querySelector('.card.animate-slide-up'); return k ? Math.round(k.getBoundingClientRect().height) : 0; })()`,
+      `(() => { const k = document.querySelector('.card.animate-slide-up'); return k ? Math.round(k.getBoundingClientRect().height) : 0; })()`
     );
     await t.shot(path.join(CIKTI, `${etiket}-${adim}.png`));
     const konsol = [...new Set(t.konsol.splice(0, t.konsol.length))];
@@ -313,7 +318,7 @@ async function akis(kurgu, beklenen, tema) {
       kontrast: d.kontrast,
       etiketsizGirdi: d.etiketsizGirdi,
       adsizDugme: d.adsizDugme,
-      hamJson: d.hamJson,
+      hamJson: d.hamJson
     });
     return d;
   };
@@ -322,7 +327,7 @@ async function akis(kurgu, beklenen, tema) {
       tema,
       mod: 'bos',
       ozel: { ...kurguYanitlari(kurgu), ...ORTAK },
-      bekle: 3200,
+      bekle: 3200
     });
     await olc('1-kapsam');
     await tikla('text=prod');
@@ -332,20 +337,23 @@ async function akis(kurgu, beklenen, tema) {
     await olc('1-kapsam-kural');
     // UYARI ADMIN AYARINI SOYLER: "yalniz OCO"da SMART vaadi yok; "ikinci kisi" HIC yok.
     const kural = await t.eval(
-      `(document.querySelector('[data-testid="scalex-kapsam-kurali"]')||{}).innerText||''`,
+      `(document.querySelector('[data-testid="scalex-kapsam-kurali"]')||{}).innerText||''`
     );
     const BEKLENEN_KURAL = {
       engel_smart_tanimsiz: /SMART onayı/,
       onay_bekliyor: /SMART kaydı açılacak/,
-      basladi_smart_kapali: /yalnız OCO/,
+      basladi_smart_kapali: /yalnız OCO/
     };
     if (!ESKI) {
-      if (!BEKLENEN_KURAL[kurgu].test(kural))
+      if (!BEKLENEN_KURAL[kurgu].test(kural)) {
         hatalar.push(`${etiket}: kapsam uyarisi beklenen kurali soylemiyor: "${kural}"`);
-      if (/ikinci kişi/i.test(kural))
+      }
+      if (/ikinci kişi/i.test(kural)) {
         hatalar.push(`${etiket}: kapsam uyarisi "ikinci kisi" vaat ediyor`);
-      if (kurgu === 'basladi_smart_kapali' && /SMART kaydı açılacak/.test(kural))
+      }
+      if (kurgu === 'basladi_smart_kapali' && /SMART kaydı açılacak/.test(kural)) {
         hatalar.push(`${etiket}: yalniz OCO iken "SMART kaydi acilacak" yaziyor`);
+      }
     }
     await tikla('text=Devam');
     await olc('2-namespace');
@@ -369,21 +377,31 @@ async function akis(kurgu, beklenen, tema) {
     const d = await olc('5-onay');
     const metin = await t.eval('document.body.innerText');
     if (!ESKI && kurgu === 'engel_smart_tanimsiz') {
-      if (!/Bu işlem şu an başlatılamaz/.test(metin))
+      if (!/Bu işlem şu an başlatılamaz/.test(metin)) {
         hatalar.push(`${etiket}: engel kutusu gorunmuyor`);
-      if (await t.eval(`!!document.querySelector('#scalex-oco')`))
+      }
+      if (await t.eval(`!!document.querySelector('#scalex-oco')`)) {
         hatalar.push(`${etiket}: engelliyken OCO numarasi isteniyor`);
+      }
     }
-    if (d.cokme) hatalar.push(`${etiket}: sayfa coktu`);
+    if (d.cokme) {
+      hatalar.push(`${etiket}: sayfa coktu`);
+    }
     if (beklenen) {
-      if (!(await yaz('#scalex-oco', '1234567'))) throw new Error('OCO alani yok');
+      if (!(await yaz('#scalex-oco', '1234567'))) {
+        throw new Error('OCO alani yok');
+      }
       await sleep(300);
       await tikla('text=Çalıştır');
       await sleep(1500);
       await olc('6-sonuc');
       const son = await t.eval('document.body.innerText');
-      if (!son.includes(beklenen)) hatalar.push(`${etiket}: sonuc ekraninda "${beklenen}" yok`);
-      if (/İşlem başlatılmadı/.test(son)) hatalar.push(`${etiket}: "Islem baslatilmadi" yaziyor`);
+      if (!son.includes(beklenen)) {
+        hatalar.push(`${etiket}: sonuc ekraninda "${beklenen}" yok`);
+      }
+      if (/İşlem başlatılmadı/.test(son)) {
+        hatalar.push(`${etiket}: "Islem baslatilmadi" yaziyor`);
+      }
     }
     // ALT PANELLER (2026-10-14): Admin'de zamanlama paneli sayfanin TAMAMINI dusurmustu.
     // Ikisi de acilir; zamanlanan kaydin NE oldugu yazmali, hicbiri "cizilemedi" dememeli.
@@ -394,10 +412,15 @@ async function akis(kurgu, beklenen, tema) {
     await sleep(700);
     await olc('7-paneller');
     const panel = await t.eval('document.body.innerText');
-    if (!/Durdur · c1 \/ odeme · 1 uygulama/.test(panel))
+    if (!/Durdur · c1 \/ odeme · 1 uygulama/.test(panel)) {
       hatalar.push(`${etiket}: zamanlanan kaydin kapsami yazmiyor`);
-    if (/Bu panel çizilemedi/.test(panel)) hatalar.push(`${etiket}: bir alt panel cizilemedi`);
-    if (!/rapor/.test(panel)) hatalar.push(`${etiket}: durdurulmus uygulama listede yok`);
+    }
+    if (/Bu panel çizilemedi/.test(panel)) {
+      hatalar.push(`${etiket}: bir alt panel cizilemedi`);
+    }
+    if (!/rapor/.test(panel)) {
+      hatalar.push(`${etiket}: durdurulmus uygulama listede yok`);
+    }
     await tikla('text=Zamanlanmış işlemler');
     await tikla('text=Şu an durdurulmuş');
   } catch (e) {
@@ -408,15 +431,17 @@ async function akis(kurgu, beklenen, tema) {
 }
 
 for (const [kurgu, beklenen] of KURGULAR) {
-  for (const tema of ['light', 'dark']) await akis(kurgu, beklenen, tema);
+  for (const tema of ['light', 'dark']) {
+    await akis(kurgu, beklenen, tema);
+  }
 }
 
 fs.writeFileSync(
   path.join(CIKTI, 'rapor.json'),
-  JSON.stringify({ eski: ESKI, olcumler, hatalar }, null, 1),
+  JSON.stringify({ eski: ESKI, olcumler, hatalar }, null, 1)
 );
 console.log(
-  '\n[scalex-akis] kurgu / tema / adim                          tik  sayfa   kart  bulgu',
+  '\n[scalex-akis] kurgu / tema / adim                          tik  sayfa   kart  bulgu'
 );
 for (const o of olcumler) {
   const bulgu = [
@@ -427,16 +452,16 @@ for (const o of olcumler) {
     o.etiketsizGirdi.length ? `etiketsiz girdi ${o.etiketsizGirdi.length}` : '',
     o.adsizDugme.length ? `adsiz dugme ${o.adsizDugme.length}` : '',
     o.hamJson ? 'ham JSON' : '',
-    o.konsol.length ? `konsol: ${o.konsol.join(' | ').slice(0, 160)}` : '',
+    o.konsol.length ? `konsol: ${o.konsol.join(' | ').slice(0, 160)}` : ''
   ]
     .filter(Boolean)
     .join(' | ');
   console.log(
-    `  ${(String(o.kurgu) + ' ' + o.tema + ' ' + o.adim).padEnd(52)} ${String(o.tik).padStart(3)} ${String(o.yukseklik).padStart(6)} ${String(o.kart).padStart(6)}  ${bulgu}`,
+    `  ${(String(o.kurgu) + ' ' + o.tema + ' ' + o.adim).padEnd(52)} ${String(o.tik).padStart(3)} ${String(o.yukseklik).padStart(6)} ${String(o.kart).padStart(6)}  ${bulgu}`
   );
 }
 console.log(
-  `\n[scalex-akis] ${olcumler.length} olcum, ${hatalar.length} akis hatasi${hatalar.length ? ':\n  ' + hatalar.join('\n  ') : ''}`,
+  `\n[scalex-akis] ${olcumler.length} olcum, ${hatalar.length} akis hatasi${hatalar.length ? ':\n  ' + hatalar.join('\n  ') : ''}`
 );
 console.log(`[scalex-akis] Ayrinti ve ekran goruntuleri: ${CIKTI}`);
 

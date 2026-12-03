@@ -18,7 +18,7 @@ const { API_CLUSTERS: KUME_TANIMLARI } = require('../../shared/nginxApiClusters.
 const API_CLUSTERS = apiKumeleri();
 const UI = fs.readFileSync(
   path.join(__dirname, '..', 'components', 'denetim', 'NginxApiLocations.tsx'),
-  'utf8',
+  'utf8'
 );
 
 const BEKLENEN = {
@@ -46,7 +46,7 @@ const BEKLENEN = {
     'ORNGWAP05',
     'ORNGWAP06',
     'ORNGWAP07',
-    'ORNGWAP08',
+    'ORNGWAP08'
   ],
   customers: [
     'ORNGWP25',
@@ -60,7 +60,7 @@ const BEKLENEN = {
     'ORNGWAP22',
     'ORNGWAP23',
     'ORNGWAP24',
-    'ORNGWAP25',
+    'ORNGWAP25'
   ],
   mcustomers: [
     'ORNGWAP10',
@@ -80,15 +80,15 @@ const BEKLENEN = {
     'ORNGXP60',
     'ORNGXP61',
     'ORNGXP62',
-    'ORNGXP63',
-  ],
+    'ORNGXP63'
+  ]
 };
 
 test('AC1 küme listeleri kullanıcının verdiği listelerle BİREBİR aynı', () => {
   assert.deepEqual(
     API_CLUSTERS.map((c) => c.key),
     ['mblcustomers', 'customers', 'mcustomers'],
-    'küme adları/sırası değişmiş',
+    'küme adları/sırası değişmiş'
   );
   for (const c of API_CLUSTERS) {
     assert.deepEqual(c.hosts, BEKLENEN[c.key], `${c.key} sunucu listesi değişmiş`);
@@ -131,7 +131,7 @@ test('AC4 ekran sözleşmesi: satırda küme özeti, detayda var/yok dökümü, 
   assert.ok(/küme içi limit farkı/.test(UI), 'kume ici limit farki isaretlenmiyor');
   assert.ok(
     /IP \{g\.ip \|\| '—'\} · location \{g\.srv \|\| '—'\}/.test(UI),
-    'limit degerleri gosterilmiyor',
+    'limit degerleri gosterilmiyor'
   );
   // PERFORMANS (kullanici "ekran kasiyor"): satir bileseni React.memo, arama ertelenir,
   // liste ilk dilimle acilir.
@@ -141,31 +141,31 @@ test('AC4 ekran sözleşmesi: satırda küme özeti, detayda var/yok dökümü, 
   // Sunucu sozlesmesi: kume + limit ozeti uretiliyor mu?
   const SRV = fs.readFileSync(
     path.join(__dirname, '..', '..', 'server', 'audit', 'nginx-api-locations.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.ok(/function clusterBreakdown\(/.test(SRV), 'sunucu kume ozeti uretmiyor');
   assert.ok(/limitDrift: groups\.length > 1/.test(SRV), 'kume ici limit farki hesaplanmiyor');
   assert.ok(
     /require\('\.\/nginx-api-kumeleri\.cjs'\)/.test(SRV),
-    'sunucu ortak kume listesini (kurum ayarindan) kullanmiyor',
+    'sunucu ortak kume listesini (kurum ayarindan) kullanmiyor'
   );
   assert.ok(/hangi gateway&apos;lerde var, hangilerinde yok/.test(UI), 'detayda başlık yok');
   // "var" tarafi limit gruplariyla, "yok" tarafi ayri bir rozetle gosterilir (2026-09-23).
   assert.ok(/sunucuda YOK/.test(UI), 'eksik sunucular gösterilmiyor');
   assert.ok(
     /tüm eş sunucularda aynı/.test(UI),
-    'limitlerin eş sunucularda aynı olup olmadığı yazmıyor',
+    'limitlerin eş sunucularda aynı olup olmadığı yazmıyor'
   );
   assert.ok(/API_CLUSTERS\.map\(\(c\) => c\.label \+ '_var'\)/.test(UI), 'CSV küme sütunları yok');
   assert.ok(
     /colSpan=\{envs\.length \+ 4\}/.test(UI),
-    'yeni sütun sonrası detay satırı colSpan güncellenmemiş',
+    'yeni sütun sonrası detay satırı colSpan güncellenmemiş'
   );
   // Renkler token'dan: koyu temada okunabilirlik (bkz. src/__tests__/inline-color-leaks).
   assert.ok(!/#[0-9a-fA-F]{6}/.test(UI), 'ekranda sabit hex renk var');
   assert.ok(
     /var\(--status-success\)/.test(UI) && /var\(--status-danger\)/.test(UI),
-    'durum renkleri token değil',
+    'durum renkleri token değil'
   );
 });
 
@@ -187,15 +187,15 @@ test('AC5 "yok" ile "taranmadi" ayridir: hic satir uretmemis sunucu eksik SAYILM
       config_file: 'api.conf',
       api_location: '/v1/x',
       ip_rate_limit: '10r/s',
-      server_rate_limit: null,
+      server_rate_limit: null
     },
     {
       host: yokHost,
       config_file: 'api.conf',
       api_location: '/v1/baska',
       ip_rate_limit: null,
-      server_rate_limit: null,
-    },
+      server_rate_limit: null
+    }
   ]).rows;
 
   const r = rows.find((x) => x.location === '/v1/x');
@@ -204,12 +204,12 @@ test('AC5 "yok" ile "taranmadi" ayridir: hic satir uretmemis sunucu eksik SAYILM
   assert.ok(!c.missing.includes(taranmayanHost), 'hic taranmamis sunucu eksik SAYILMAMALI');
   assert.ok(
     c.notScanned.includes(taranmayanHost),
-    'hic taranmamis sunucu notScanned altinda olmali',
+    'hic taranmamis sunucu notScanned altinda olmali'
   );
   assert.equal(
     c.present + c.missing.length + c.notScanned.length,
     c.total,
-    'uc kume toplami kumeyi vermeli',
+    'uc kume toplami kumeyi vermeli'
   );
   assert.ok(r.clusterNotScanned > 0);
 });
@@ -217,14 +217,14 @@ test('AC5 "yok" ile "taranmadi" ayridir: hic satir uretmemis sunucu eksik SAYILM
 test('AC6 ekranla paylasilan dosya sunucu adi tasimaz; kumeler ayar yoksa bos (sessizce eski liste yok)', () => {
   assert.deepEqual(
     KUME_TANIMLARI.map((c) => Object.keys(c).sort().join(',')),
-    ['key,label', 'key,label', 'key,label'],
+    ['key,label', 'key,label', 'key,label']
   );
   const eski = process.env.KURUM_AYAR_DOSYASI;
   try {
     delete process.env.KURUM_AYAR_DOSYASI;
     assert.deepEqual(
       apiKumeleri().map((c) => c.hosts.length),
-      [0, 0, 0],
+      [0, 0, 0]
     );
   } finally {
     process.env.KURUM_AYAR_DOSYASI = eski;

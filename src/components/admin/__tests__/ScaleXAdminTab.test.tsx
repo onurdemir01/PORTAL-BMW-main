@@ -15,7 +15,7 @@ const sx = vi.hoisted(() => ({
   history: vi.fn(),
   clusterCaps: vi.fn(),
   clusters: vi.fn(),
-  discover: vi.fn(),
+  discover: vi.fn()
 }));
 vi.mock('@/api/scalexApi', () => ({ scalexApi: sx }));
 const pr = vi.hoisted(() => ({ list: vi.fn() }));
@@ -29,7 +29,7 @@ vi.mock('../tabs/ScaleXKapiDurumu', () => ({
         ornek bagla
       </button>
     </div>
-  ),
+  )
 }));
 vi.mock('@/components/self_service/FieldOverridesModal', () => ({
   default: (p: {
@@ -43,7 +43,7 @@ vi.mock('@/components/self_service/FieldOverridesModal', () => ({
         pencereyi kapat
       </button>
     </div>
-  ),
+  )
 }));
 
 import ScaleXAdminTab from '../tabs/ScaleXAdminTab';
@@ -55,11 +55,13 @@ const kayit = (ek: Record<string, unknown>) => ({
   envVarName: 'SCALEX_RUN_TEMPLATE_ID',
   awxServerId: null,
   enabled: true,
-  ...ek,
+  ...ek
 });
 
 beforeEach(() => {
-  for (const f of [...Object.values(sx), pr.list]) f.mockReset();
+  for (const f of [...Object.values(sx), pr.list]) {
+    f.mockReset();
+  }
   pr.list.mockResolvedValue({
     ok: true,
     playbooks: [
@@ -68,10 +70,10 @@ beforeEach(() => {
         keyName: 'scalex_discovery',
         effectiveTemplateId: 42,
         envVarName: 'SCALEX_DISC',
-        enabled: false,
+        enabled: false
       }),
-      kayit({ keyName: 'baska_is', awxTemplateId: 99 }),
-    ],
+      kayit({ keyName: 'baska_is', awxTemplateId: 99 })
+    ]
   });
   sx.history.mockResolvedValue({ ok: true, rows: [] });
   sx.rbacFindings.mockResolvedValue({ ok: true, findings: [] });
@@ -132,7 +134,7 @@ describe('ScaleXAdminTab', () => {
           fetchedAt: '2026-11-20T10:00:00Z',
           scannedBy: 'adm1',
           awxJobId: 700,
-          expiresAt: '2026-11-27T10:00:00Z',
+          expiresAt: '2026-11-27T10:00:00Z'
         },
         {
           env: 'prod',
@@ -141,7 +143,7 @@ describe('ScaleXAdminTab', () => {
           resourcesReadable: false,
           kinds: [],
           rbac: {},
-          fetchedAt: '2026-11-21T10:00:00Z',
+          fetchedAt: '2026-11-21T10:00:00Z'
         },
         {
           env: 'prod',
@@ -150,9 +152,9 @@ describe('ScaleXAdminTab', () => {
           resourcesReadable: true,
           kinds: null,
           rbac: {},
-          fetchedAt: '2026-11-19T10:00:00Z',
-        },
-      ],
+          fetchedAt: '2026-11-19T10:00:00Z'
+        }
+      ]
     });
     render(<ScaleXAdminTab />);
     expect(await screen.findByText('2 ölçeklenebilir CRD')).toBeTruthy();
@@ -173,7 +175,7 @@ describe('ScaleXAdminTab', () => {
     expect(within(panel).getByRole('button', { name: 'Tara (2 cluster)' })).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: 'bu kapsamı listele' }));
     await waitFor(() =>
-      expect(sx.clusterCaps).toHaveBeenLastCalledWith({ env: 'prod', tenant: 'kart' }),
+      expect(sx.clusterCaps).toHaveBeenLastCalledWith({ env: 'prod', tenant: 'kart' })
     );
 
     sx.discover.mockResolvedValueOnce({ ok: false, message: 'AWX kayit yok' });
@@ -184,7 +186,7 @@ describe('ScaleXAdminTab', () => {
     expect(await within(panel).findByText(/AWX işi #812 \(2 cluster\)/)).toBeTruthy();
     expect(sx.discover).toHaveBeenLastCalledWith(
       { env: 'prod', tenant: 'kart', namespace: '', clusters: ['ocp-a', 'ocp-b'], apps: [] },
-      'capabilities',
+      'capabilities'
     );
     // Ortam degisince tenant ve not sifirlanir.
     fireEvent.change(within(panel).getByLabelText('Ortam'), { target: { value: '' } });
@@ -208,7 +210,7 @@ describe('ScaleXAdminTab', () => {
     const sorgula = within(panel).getByRole('button', { name: 'Sorgula' }) as HTMLButtonElement;
     expect(sorgula.disabled).toBe(true);
     fireEvent.change(within(panel).getByPlaceholderText('22502813'), {
-      target: { value: ' 22502813 ' },
+      target: { value: ' 22502813 ' }
     });
 
     sx.ocoDiagnose.mockResolvedValueOnce({ ok: false, notConfigured: true });
@@ -219,7 +221,7 @@ describe('ScaleXAdminTab', () => {
     sx.ocoDiagnose.mockResolvedValueOnce({
       ok: false,
       lookupFailed: true,
-      message: 'Kayit bulunamadi',
+      message: 'Kayit bulunamadi'
     });
     fireEvent.click(sorgula);
     expect(await within(panel).findByText('Kayit bulunamadi')).toBeTruthy();
@@ -245,17 +247,17 @@ describe('ScaleXAdminTab', () => {
           path: 'GetChangeOrderByWfInstanceIdResult.Result.Subject',
           type: 'string',
           read: true,
-          value: 'Node gecisi',
+          value: 'Node gecisi'
         },
         {
           path: 'GetChangeOrderByWfInstanceIdResult.Result',
           type: 'object',
           read: false,
-          value: null,
-        },
+          value: null
+        }
       ],
       ignoredCount: 1,
-      fieldsTruncated: true,
+      fieldsTruncated: true
     });
     fireEvent.click(sorgula);
     expect(await within(panel).findByText('Kapı simülasyonu (test · stop · apply)')).toBeTruthy();
@@ -293,15 +295,15 @@ describe('ScaleXAdminTab', () => {
       createdAt: '2026-11-20T10:00:00Z',
       queueMs: 2000,
       jobMs: 9000,
-      ...ek,
+      ...ek
     });
     sx.discoveryTiming.mockResolvedValue({
       ok: true,
       timings: [
         t({}),
         t({ id: 2, clusterName: 'ocp-b', cached: false, elapsedMs: 3000, setupMs: null }),
-        t({ id: 3, elapsedMs: null, awxJobId: 901, queueMs: null }),
-      ],
+        t({ id: 3, elapsedMs: null, awxJobId: 901, queueMs: null })
+      ]
     });
     render(<ScaleXAdminTab />);
     expect(await screen.findByText('Sıcak (önbellek tuttu)')).toBeTruthy();
@@ -329,15 +331,15 @@ describe('ScaleXAdminTab', () => {
       reason: 'no_permission',
       verb: 'list',
       firstSeenAt: '2026-11-20T10:00:00Z',
-      ...ek,
+      ...ek
     });
     sx.rbacFindings.mockResolvedValue({
       ok: true,
       findings: [
         f({}),
         f({ id: 2, kind: 'Redis', resource: null, verb: null }),
-        f({ id: 3, reason: 'api_absent', kind: 'Mongo' }),
-      ],
+        f({ id: 3, reason: 'api_absent', kind: 'Mongo' })
+      ]
     });
     const yaz = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText: yaz } });
@@ -357,7 +359,7 @@ describe('ScaleXAdminTab', () => {
     sx.rbacFindings.mockResolvedValueOnce({ ok: true, findings: [] });
     fireEvent.click(screen.getAllByTitle('Çözüldü — listeden düşür')[0]);
     expect(
-      await screen.findByText(/Kayıt yok — keşiflerde okunamayan bir tip görülmedi/),
+      await screen.findByText(/Kayıt yok — keşiflerde okunamayan bir tip görülmedi/)
     ).toBeTruthy();
     expect(sx.clearRbacFinding).toHaveBeenCalledWith(1);
     sx.rbacFindings.mockResolvedValueOnce({ ok: false, message: 'Bulgu tablosu yok' });

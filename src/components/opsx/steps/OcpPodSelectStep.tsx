@@ -23,7 +23,7 @@ import {
   opsxApi,
   type OpsxPod,
   type OpsxDumpType,
-  type OpsxOcpPair,
+  type OpsxOcpPair
 } from '@/api/opsxApi';
 
 const TERMINAL = new Set(['successful', 'failed', 'error', 'canceled']);
@@ -38,7 +38,7 @@ const BATCH_DURUM = new Set([
   'Error',
   'Failed',
   'OOMKilled',
-  'DeadlineExceeded',
+  'DeadlineExceeded'
 ]);
 export function batchPodMu(p: Pick<OpsxPod, 'name' | 'status'>): boolean {
   return BATCH_AD_RE.test(p.name) || BATCH_DURUM.has(p.status);
@@ -102,7 +102,9 @@ const OcpPodSelectStep: React.FC<{
 
       try {
         const init = await opsxApi.discoverOcpPods(env, tenant, targetPairs);
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         if (init.jobId == null) {
           setError(init.message || 'Pod keşfi işi başlatılamadı.');
           return;
@@ -110,46 +112,62 @@ const OcpPodSelectStep: React.FC<{
 
         while (alive()) {
           const r = await opsxApi.ocpPodsStatus(init.awxServerId, init.jobId);
-          if (!alive()) return;
+          if (!alive()) {
+            return;
+          }
           if (!TERMINAL.has(r.status)) {
             await new Promise((resolve) => window.setTimeout(resolve, 3000));
             continue;
           }
           if (r.pods && r.pods.length > 0) {
             setPods(r.pods);
-            if (r.message) setWarning(r.message);
+            if (r.message) {
+              setWarning(r.message);
+            }
           } else {
             setError(r.message || 'Pod listesi alınamadı.');
           }
           return;
         }
       } catch (err: unknown) {
-        if (alive()) setError(err instanceof Error ? err.message : String(err));
+        if (alive()) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
       } finally {
-        if (alive()) setLoading(false);
+        if (alive()) {
+          setLoading(false);
+        }
       }
     },
-    [env, tenant, pairsJson, nonce],
+    [env, tenant, pairsJson, nonce]
   );
 
   const filteredPods = useMemo(() => {
     const q = search.trim().toLowerCase();
     return pods.filter((p) => {
-      if (q && !p.name.toLowerCase().includes(q)) return false;
-      if (suzgec === 'batch' && !batchPodMu(p)) return false;
-      if (suzgec === 'calisan' && p.status !== 'Running') return false;
+      if (q && !p.name.toLowerCase().includes(q)) {
+        return false;
+      }
+      if (suzgec === 'batch' && !batchPodMu(p)) {
+        return false;
+      }
+      if (suzgec === 'calisan' && p.status !== 'Running') {
+        return false;
+      }
       return true;
     });
   }, [pods, search, suzgec]);
   const batchSayisi = useMemo(() => pods.filter(batchPodMu).length, [pods]);
   const gizli = pods.length - filteredPods.length;
   const seciliBatch = pods.some(
-    (p) => batchPodMu(p) && selected.has(podKey(p.cluster, p.namespace, p.name)),
+    (p) => batchPodMu(p) && selected.has(podKey(p.cluster, p.namespace, p.name))
   );
 
   const grouped = useMemo(() => {
     const g: Record<string, OpsxPod[]> = {};
-    for (const p of filteredPods) (g[groupLabel(p.cluster, p.namespace)] ||= []).push(p);
+    for (const p of filteredPods) {
+      (g[groupLabel(p.cluster, p.namespace)] ||= []).push(p);
+    }
     return g;
   }, [filteredPods]);
 
@@ -157,8 +175,11 @@ const OcpPodSelectStep: React.FC<{
     setSelected((prev) => {
       const next = new Set(prev);
       const k = podKey(cluster, namespace, name);
-      if (next.has(k)) next.delete(k);
-      else next.add(k);
+      if (next.has(k)) {
+        next.delete(k);
+      } else {
+        next.add(k);
+      }
       return next;
     });
   }
@@ -262,7 +283,7 @@ const OcpPodSelectStep: React.FC<{
           [
             ['hepsi', `Tümü (${pods.length})`],
             ['batch', `Batch / job (${batchSayisi})`],
-            ['calisan', 'Çalışanlar (Running)'],
+            ['calisan', 'Çalışanlar (Running)']
           ] as const
         ).map(([id, etiket]) => (
           <button

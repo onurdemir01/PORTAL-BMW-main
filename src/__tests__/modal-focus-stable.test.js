@@ -29,12 +29,12 @@ test('MF1 odak efekti onClose kimligine BAGLI DEGIL (yalniz open)', () => {
   assert.equal(
     deps[1].trim(),
     'open',
-    `odak efekti [${deps[1]}] bagimli — inline onClose her tusta odagi X'e tasir`,
+    `odak efekti [${deps[1]}] bagimli — inline onClose her tusta odagi X'e tasir`
   );
   assert.match(code, /const onCloseRef = useRef\(onClose\)/, 'onClose ref tutulmuyor');
   assert.match(
     code,
     esnek(/if \(e\.key === "Escape"\) \{ onCloseRef\.current\(\); return; \}/),
-    'ESC ref uzerinden cagirmiyor (eski onClose kapanir)',
+    'ESC ref uzerinden cagirmiyor (eski onClose kapanir)'
   );
 });

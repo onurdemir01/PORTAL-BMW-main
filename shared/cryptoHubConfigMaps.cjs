@@ -35,8 +35,8 @@ const KURALLAR = [
     app: 'wyden',
     pattern: '^ledger-?accounting(-config)?$',
     targets: ['deployment/ledger-accounting'],
-    note: 'Ledger Accounting config map’i değişince Ledger Accounting rollout edilmeli.',
-  },
+    note: 'Ledger Accounting config map’i değişince Ledger Accounting rollout edilmeli.'
+  }
 ];
 
 /** Ada bakarak bileşen tahmini: "ledger-accounting-config" -> "ledger-accounting". */
@@ -44,10 +44,14 @@ function tahminHedef(cmName) {
   const ad = String(cmName || '')
     .trim()
     .toLowerCase();
-  if (!ad) return null;
+  if (!ad) {
+    return null;
+  }
   // Yaygın son ekler atılır; geriye anlamlı bir ad kalmazsa tahmin YAPILMAZ.
   const kok = ad.replace(/[-_](config|configmap|cm|settings|properties|env)$/i, '');
-  if (!kok || kok === ad) return null;
+  if (!kok || kok === ad) {
+    return null;
+  }
   return `deployment/${kok}`;
 }
 
@@ -62,11 +66,15 @@ function rolloutHedefleri(app, cmName) {
     .toLowerCase();
 
   for (const k of KURALLAR) {
-    if (k.app && k.app !== uygulama) continue;
+    if (k.app && k.app !== uygulama) {
+      continue;
+    }
     const tutar = k.name
       ? k.name.toLowerCase() === ad.toLowerCase()
       : k.pattern && new RegExp(k.pattern, 'i').test(ad);
-    if (tutar) return { kaynak: 'kayitli', targets: [...k.targets], note: k.note || '' };
+    if (tutar) {
+      return { kaynak: 'kayitli', targets: [...k.targets], note: k.note || '' };
+    }
   }
 
   const t = tahminHedef(ad);
@@ -76,7 +84,7 @@ function rolloutHedefleri(app, cmName) {
       targets: [t],
       // TAHMIN OLDUGU EKRANDA YAZAR: yanlis bileseni rollout etmek, duzeltmeye calisilan
       // kesintiyi buyutur.
-      note: 'Bu eşleşme config map ADINDAN çıkarıldı, kayıtlı değil — doğrulayın.',
+      note: 'Bu eşleşme config map ADINDAN çıkarıldı, kayıtlı değil — doğrulayın.'
     };
   }
 
@@ -85,7 +93,7 @@ function rolloutHedefleri(app, cmName) {
     targets: [],
     note:
       'Bu config map için rollout hedefi kayıtlı değil. Hangi bileşenin yeniden ' +
-      'başlatılması gerektiğini biliyorsanız shared/cryptoHubConfigMaps.cjs içine ekleyin.',
+      'başlatılması gerektiğini biliyorsanız shared/cryptoHubConfigMaps.cjs içine ekleyin.'
   };
 }
 

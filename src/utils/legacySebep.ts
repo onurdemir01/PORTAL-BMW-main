@@ -38,32 +38,32 @@ const BILGISIZ =
 const KURALLAR: { test: RegExp; ozet: string }[] = [
   {
     test: /AWX envanterinde eslesmedi/i,
-    ozet: 'Bu ad AWX envanterinde yok — sunucu adını kontrol edin.',
+    ozet: 'Bu ad AWX envanterinde yok — sunucu adını kontrol edin.'
   },
   {
     test: /Failed to connect to the host|Connection refused|Connection timed out|Operation timed out|No route to host|Could not resolve hostname|Name or service not known|Host is down|UNREACHABLE/i,
-    ozet: 'Sunucuya bağlanılamadı.',
+    ozet: 'Sunucuya bağlanılamadı.'
   },
   {
     test: /sonuc bildirmedi/i,
-    ozet: 'Sunucu sonuç bildirmedi (erişilemedi ya da iş yarıda kesildi).',
+    ozet: 'Sunucu sonuç bildirmedi (erişilemedi ya da iş yarıda kesildi).'
   },
   {
     // Kelime sınırı YOK: "... is not in the sudoers file" da bir yetki reddidir.
     test: /dzdo|sudo|privilege escalation|becoming an unprivileged user|Failed to set permissions on the temporary files/i,
-    ozet: 'Logları okuyan kullanıcıya geçilemedi (yetki).',
+    ozet: 'Logları okuyan kullanıcıya geçilemedi (yetki).'
   },
   {
     test: /okunamayan \d+ yol/i,
-    ozet: 'Sunucuda okunamayan bir dizin var; tarama tamamlanamadı.',
+    ozet: 'Sunucuda okunamayan bir dizin var; tarama tamamlanamadı.'
   },
   {
     test: /hicbir kaynak hosttan parca ZIP gelmedi/i,
-    ozet: 'Hiçbir sunucudan arşivlenecek dosya alınamadı.',
+    ozet: 'Hiçbir sunucudan arşivlenecek dosya alınamadı.'
   },
   {
     test: /Parca dizini aranamadi/i,
-    ozet: 'Arşiv parçaları birleştirilemedi — teslim dizinine erişilemedi.',
+    ozet: 'Arşiv parçaları birleştirilemedi — teslim dizinine erişilemedi.'
   },
   {
     // Okuma kullanıcısının ZIP'i yazacağı ara dizin: playbook sıralı bir aday listesini
@@ -71,36 +71,38 @@ const KURALLAR: { test: RegExp; ozet: string }[] = [
     // "yok", "yer yetersiz" …). "Permission denied" içerse de bu bir DOSYA sorunu değildir;
     // bu yüzden dosya kurallarından ÖNCE gelir.
     test: /Gecici alan bulunamadi/i,
-    ozet: 'Sunucuda logların arşivleneceği geçici alan bulunamadı (denenen dizinler ve sebepleri aşağıda).',
+    ozet: 'Sunucuda logların arşivleneceği geçici alan bulunamadı (denenen dizinler ve sebepleri aşağıda).'
   },
   {
     // Aday bulundu ama yazılamadı (en çok iki deneme; her birinin asıl hatası ham metinde).
     test: /ziplenemedi/i,
-    ozet: 'Loglar sunucuda arşivlenemedi (denemelerin sebebi aşağıda).',
+    ozet: 'Loglar sunucuda arşivlenemedi (denemelerin sebebi aşağıda).'
   },
   {
     // Sunucu düzeyindeki sarmalayıcı mesajlar (dosya başına sebepler ham metnin içinde).
     test: /Bu hostta arsivlenecek okunabilir dosya yok|Arsivlenecek mevcut ve okunabilir bir dosya bulunamadi/i,
-    ozet: 'Bu sunucuda seçilen dosyaların hiçbiri alınamadı.',
+    ozet: 'Bu sunucuda seçilen dosyaların hiçbiri alınamadı.'
   },
   {
     test: /Dosya bulunamadi/i,
-    ozet: 'Dosya artık yerinde değil (taramadan sonra silinmiş ya da döndürülmüş olabilir).',
+    ozet: 'Dosya artık yerinde değil (taramadan sonra silinmiş ya da döndürülmüş olabilir).'
   },
   {
     test: /Dosya okunamiyor|Permission denied/i,
-    ozet: 'Dosya okunamıyor (yetki).',
+    ozet: 'Dosya okunamıyor (yetki).'
   },
   {
     test: /Path normal dosya degil/i,
-    ozet: 'Bu yol normal bir dosya değil.',
-  },
+    ozet: 'Bu yol normal bir dosya değil.'
+  }
 ];
 
 /** Ham playbook sebebini kullanıcıya gösterilecek özete çevirir. Eşleşme yoksa ham metin döner. */
 export function legacySebep(ham: unknown): LegacySebep {
   const metin = String(ham ?? '').trim();
-  if (!metin) return { ozet: 'Sebep bildirilmedi.', ham: '', cevrildi: false, hamEkBilgi: false };
+  if (!metin) {
+    return { ozet: 'Sebep bildirilmedi.', ham: '', cevrildi: false, hamEkBilgi: false };
+  }
   for (const k of KURALLAR) {
     if (k.test.test(metin)) {
       return { ozet: k.ozet, ham: metin, cevrildi: true, hamEkBilgi: !BILGISIZ.test(metin) };

@@ -382,7 +382,7 @@ export const PAKET_UYARI_KODLARI = [
   'hedef-yok',
   'hedef-fazla',
   'taranmayan',
-  'yakin-zamanda-kuruldu',
+  'yakin-zamanda-kuruldu'
 ] as const;
 export type PaketUyariKod = (typeof PAKET_UYARI_KODLARI)[number];
 
@@ -495,7 +495,9 @@ const safeJson = (r: Response) =>
   r.json().catch(() => ({ ok: false, message: 'Yanıt okunamadı.' }));
 /** Takvim yazma uçları: yetki hatası `error` taşır (requireAdmin), gövde sınırı 413 HTML döner. */
 const takvimJson = async (r: Response) => {
-  if (r.status === 413) return { ok: false, message: 'Dosya çok büyük (sunucu gövde sınırı).' };
+  if (r.status === 413) {
+    return { ok: false, message: 'Dosya çok büyük (sunucu gövde sınırı).' };
+  }
   const j = await safeJson(r);
   return j && !j.message && j.error ? { ...j, message: j.error } : j;
 };
@@ -520,7 +522,7 @@ export const arkSpaApi = {
     fetch(`${BASE}/declare`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(p),
+      body: JSON.stringify(p)
     }).then(safeJson),
   intranet: (fresh = false): Promise<IntranetRapor> =>
     fetch(`${BASE}/intranet${fresh ? '?fresh=1' : ''}`).then(safeJson),
@@ -538,7 +540,7 @@ export const arkSpaApi = {
     fetch(`${BASE}/intranet/declare`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(p),
+      body: JSON.stringify(p)
     }).then(safeJson),
   takvim: (fresh = false): Promise<TakvimYanit> =>
     fetch(`${BASE}/intranet/takvim${fresh ? '?fresh=1' : ''}`).then(safeJson),
@@ -546,37 +548,37 @@ export const arkSpaApi = {
     fetch(`${BASE}/intranet/takvim/onizle`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ metin }),
+      body: JSON.stringify({ metin })
     }).then(takvimJson),
   takvimYukle: (metin: string, beklenenKilit: string | null): Promise<TakvimYazYanit> =>
     fetch(`${BASE}/intranet/takvim/yukle`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ metin, beklenenKilit }),
+      body: JSON.stringify({ metin, beklenenKilit })
     }).then(takvimJson),
   takvimTarih: (p: TakvimTarihIstek): Promise<TakvimYazYanit> =>
     fetch(`${BASE}/intranet/takvim/tarih`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(p),
+      body: JSON.stringify(p)
     }).then(takvimJson),
   takvimSet: (p: TakvimSetIstek): Promise<TakvimSetYanit> =>
     fetch(`${BASE}/intranet/takvim/set`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(p),
+      body: JSON.stringify(p)
     }).then(takvimJson),
   planOnizle: (metin: string): Promise<PlanOnizleme> =>
     fetch(`${BASE}/intranet/takvim/plan/onizle`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ metin }),
+      body: JSON.stringify({ metin })
     }).then(takvimJson),
   planYukle: (metin: string, beklenenKilit: string | null): Promise<PlanYazYanit> =>
     fetch(`${BASE}/intranet/takvim/plan/yukle`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ metin, beklenenKilit }),
+      body: JSON.stringify({ metin, beklenenKilit })
     }).then(takvimJson),
   paketAdaylari: (fresh = false): Promise<PaketAdaylarYanit> =>
     fetch(`${BASE}/intranet/paket/adaylar${fresh ? '?fresh=1' : ''}`).then(safeJson),
@@ -590,10 +592,10 @@ export const arkSpaApi = {
     fetch(`${BASE}/intranet/paket/kur`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(p),
+      body: JSON.stringify(p)
     }).then(safeJson),
   paketIs: (serverId: number | string, jobId: number | string): Promise<PaketIsYanit> =>
     fetch(
-      `${BASE}/intranet/paket/is/${encodeURIComponent(String(serverId))}/${encodeURIComponent(String(jobId))}`,
-    ).then(safeJson),
+      `${BASE}/intranet/paket/is/${encodeURIComponent(String(serverId))}/${encodeURIComponent(String(jobId))}`
+    ).then(safeJson)
 };

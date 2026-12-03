@@ -27,7 +27,7 @@ function normElement(row) {
       }
     })(),
     description: row.description || null,
-    createdAt: row.created_at || null,
+    createdAt: row.created_at || null
   };
 }
 
@@ -36,21 +36,21 @@ function normRule(row) {
     elementKey: row.element_key,
     principalType: row.principal_type, // 'role' | 'user' | 'group' (AD grubu) | 'email' (2026-09-26)
     principalId: row.principal_id,
-    allow: row.allow === true || row.allow === 1,
+    allow: row.allow === true || row.allow === 1
   };
 }
 
 async function listElements() {
   const { rows } = await db.query(
     `SELECT element_key, element_type, parent_key, label, route, sort_order, enabled, default_visible, metadata, description, created_at
-       FROM portal_elements ORDER BY element_type, sort_order, element_key`,
+       FROM portal_elements ORDER BY element_type, sort_order, element_key`
   );
   return rows.map(normElement);
 }
 
 async function listRules() {
   const { rows } = await db.query(
-    `SELECT element_key, principal_type, principal_id, allow FROM portal_element_visibility`,
+    `SELECT element_key, principal_type, principal_id, allow FROM portal_element_visibility`
   );
   return rows.map(normRule);
 }
@@ -58,7 +58,9 @@ async function listRules() {
 // Element olustur/guncelle (upsert by element_key). Dinamik "her seyi ekle/cikar" icin.
 async function upsertElement(el) {
   const key = String(el.key || '').trim();
-  if (!key) throw Object.assign(new Error('element_key gerekli.'), { status: 400 });
+  if (!key) {
+    throw Object.assign(new Error('element_key gerekli.'), { status: 400 });
+  }
   const type = String(el.type || 'feature');
   const parentKey = el.parentKey || null;
   const label = el.label || null;
@@ -68,7 +70,9 @@ async function upsertElement(el) {
   const defaultVisible = el.defaultVisible === false ? 0 : 1;
   const metadata = (() => {
     if (el.metadata != null) {
-      if (typeof el.metadata === 'string') return el.metadata;
+      if (typeof el.metadata === 'string') {
+        return el.metadata;
+      }
       return JSON.stringify(el.metadata);
     }
     return null;
@@ -91,8 +95,8 @@ async function upsertElement(el) {
         defaultVisible,
         metadata,
         description,
-        key,
-      ],
+        key
+      ]
     );
   } else {
     await db.query(
@@ -108,8 +112,8 @@ async function upsertElement(el) {
         enabled,
         defaultVisible,
         metadata,
-        description,
-      ],
+        description
+      ]
     );
   }
   return true;
@@ -129,13 +133,15 @@ async function setElementRules(key, rules) {
     // 'email' (2026-09-26): LDAP kullanici adini bilmeden e-postayla yetki verebilmek icin.
     const pt = ['user', 'group', 'email'].includes(r.principalType) ? r.principalType : 'role';
     const pid = String(r.principalId || '').trim();
-    if (!pid) continue;
+    if (!pid) {
+      continue;
+    }
     const allow = r.allow === false ? 0 : 1;
     await db.query(
       `INSERT INTO portal_element_visibility (element_key, principal_type, principal_id, allow)
        VALUES ($1,$2,$3,$4)`,
       // user ve group kucuk harf (motor kucuk harfle eslestirir; grup DN ya da CN olabilir)
-      [key, pt, pt === 'role' ? pid : pid.toLowerCase(), allow],
+      [key, pt, pt === 'role' ? pid : pid.toLowerCase(), allow]
     );
   }
   return true;
@@ -146,7 +152,9 @@ function isStrict(el) {
   try {
     const m = (() => {
       if (el.metadata) {
-        if (typeof el.metadata === 'string') return JSON.parse(el.metadata);
+        if (typeof el.metadata === 'string') {
+          return JSON.parse(el.metadata);
+        }
         return el.metadata;
       }
       return null;
@@ -182,17 +190,21 @@ function isStrict(el) {
  */
 async function propagateToStrictDescendants(key, rules) {
   const kisiKurallari = (rules || []).filter(
-    (r) => ['user', 'email', 'group'].includes(r.principalType) && r.allow !== false,
+    (r) => ['user', 'email', 'group'].includes(r.principalType) && r.allow !== false
   );
-  if (!kisiKurallari.length) return [];
+  if (!kisiKurallari.length) {
+    return [];
+  }
 
   const { rows: els } = await db.query(
-    `SELECT element_key, parent_key, metadata FROM portal_elements`,
+    `SELECT element_key, parent_key, metadata FROM portal_elements`
   );
   const cocuklar = new Map();
   for (const el of els) {
     const p = el.parent_key || '';
-    if (!cocuklar.has(p)) cocuklar.set(p, []);
+    if (!cocuklar.has(p)) {
+      cocuklar.set(p, []);
+    }
     cocuklar.get(p).push(el);
   }
   // TORUNLARI GEZ - DONGUYE KARSI `gorulen` (bozuk parent zinciri motorda da korunuyor).
@@ -201,37 +213,47 @@ async function propagateToStrictDescendants(key, rules) {
   const kuyruk = [key];
   while (kuyruk.length) {
     for (const el of cocuklar.get(kuyruk.shift()) || []) {
-      if (gorulen.has(el.element_key)) continue;
+      if (gorulen.has(el.element_key)) {
+        continue;
+      }
       gorulen.add(el.element_key);
       kuyruk.push(el.element_key);
-      if (isStrict(el)) siki.push(el.element_key);
+      if (isStrict(el)) {
+        siki.push(el.element_key);
+      }
     }
   }
-  if (!siki.length) return [];
+  if (!siki.length) {
+    return [];
+  }
 
   const yazilan = [];
   for (const ck of siki) {
     const { rows: mevcut } = await db.query(
       `SELECT principal_type, principal_id FROM portal_element_visibility WHERE element_key = $1`,
-      [ck],
+      [ck]
     );
     const var_ = new Set(
-      mevcut.map((r) => `${r.principal_type}|${String(r.principal_id || '').toLowerCase()}`),
+      mevcut.map((r) => `${r.principal_type}|${String(r.principal_id || '').toLowerCase()}`)
     );
     let eklendi = false;
     for (const r of kisiKurallari) {
       const pid = String(r.principalId || '')
         .trim()
         .toLowerCase();
-      if (!pid || var_.has(`${r.principalType}|${pid}`)) continue;
+      if (!pid || var_.has(`${r.principalType}|${pid}`)) {
+        continue;
+      }
       await db.query(
         `INSERT INTO portal_element_visibility (element_key, principal_type, principal_id, allow)
          VALUES ($1,$2,$3,1)`,
-        [ck, r.principalType, pid],
+        [ck, r.principalType, pid]
       );
       eklendi = true;
     }
-    if (eklendi) yazilan.push(ck);
+    if (eklendi) {
+      yazilan.push(ck);
+    }
   }
   return yazilan;
 }
@@ -240,7 +262,7 @@ async function propagateToStrictDescendants(key, rules) {
 async function setElementEnabled(key, enabled) {
   const { rowCount } = await db.query(
     `UPDATE portal_elements SET enabled=$1, updated_at=GETUTCDATE() WHERE element_key=$2`,
-    [enabled ? 1 : 0, key],
+    [enabled ? 1 : 0, key]
   );
   return rowCount > 0;
 }
@@ -248,9 +270,11 @@ async function setElementEnabled(key, enabled) {
 /** Sikilik bayragini degistirir. metadata icindeki DIGER alanlar korunur. */
 async function setElementStrict(key, strict) {
   const { rows } = await db.query(`SELECT metadata FROM portal_elements WHERE element_key = $1`, [
-    key,
+    key
   ]);
-  if (!rows.length) return false;
+  if (!rows.length) {
+    return false;
+  }
   let meta = {};
   try {
     const m = rows[0].metadata;
@@ -258,12 +282,15 @@ async function setElementStrict(key, strict) {
   } catch {
     meta = {};
   }
-  if (strict) meta.strict = true;
-  else delete meta.strict;
+  if (strict) {
+    meta.strict = true;
+  } else {
+    delete meta.strict;
+  }
   const bos = Object.keys(meta).length === 0;
   const { rowCount } = await db.query(
     `UPDATE portal_elements SET metadata=$1, updated_at=GETUTCDATE() WHERE element_key=$2`,
-    [bos ? null : JSON.stringify(meta), key],
+    [bos ? null : JSON.stringify(meta), key]
   );
   return rowCount > 0;
 }
@@ -276,5 +303,5 @@ module.exports = {
   setElementRules,
   setElementEnabled,
   propagateToStrictDescendants,
-  setElementStrict,
+  setElementStrict
 };

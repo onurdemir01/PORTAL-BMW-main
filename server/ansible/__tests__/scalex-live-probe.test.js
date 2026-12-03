@@ -21,7 +21,7 @@ const { spawnSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const RUNNER = path.join(
   ROOT,
-  'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh',
+  'server/ansible/playbooks/bmw_portal/scalex/scalex_app/files/scalex_runner.sh'
 );
 
 /**
@@ -40,20 +40,20 @@ function discoverState({ configMaps = [], workloads = {}, probeApps = [], appRaw
     // `configMaps`: her satir `ad|app|kind|prev|phase|created_at|created_by|job`
     fs.writeFileSync(
       path.join(tmp, 'cms'),
-      configMaps.join('\n') + (configMaps.length ? '\n' : ''),
+      configMaps.join('\n') + (configMaps.length ? '\n' : '')
     );
     // `probeApps`: her satir bir uygulama adi. DOSYADAN okunuyor cunku bash cift
     // tirnak icinde `\n` YORUMLAMAZ — liste tek satira yapisip yoklama hic kosmazdi.
     fs.writeFileSync(
       path.join(tmp, 'probe'),
-      probeApps.join('\n') + (probeApps.length ? '\n' : ''),
+      probeApps.join('\n') + (probeApps.length ? '\n' : '')
     );
     // `workloads`: { app: 'spec|status|ready' } — yoksa tip bulunamaz.
     fs.writeFileSync(
       path.join(tmp, 'wl'),
       Object.entries(workloads)
         .map(([a, v]) => `${a}\t${v}`)
-        .join('\n') + '\n',
+        .join('\n') + '\n'
     );
     fs.writeFileSync(
       path.join(bin, 'oc'),
@@ -73,9 +73,9 @@ function discoverState({ configMaps = [], workloads = {}, probeApps = [], appRaw
         '    ;;',
         '  *) echo "" ;;',
         'esac',
-        'exit 0',
+        'exit 0'
       ].join('\n'),
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
     const harness = path.join(tmp, 'h.sh');
     fs.writeFileSync(
@@ -96,9 +96,9 @@ function discoverState({ configMaps = [], workloads = {}, probeApps = [], appRaw
         `eval "$(awk '/^RV_DESIRED=0; RV_CURRENT=0; RV_READY=0/,/^}$/' "$1" | head -20)"`,
         `eval "$(awk '/^discover_live_probe\\(\\)/,/^}$/' "$1")"`,
         `eval "$(awk '/^discover_state\\(\\)/,/^}$/' "$1")"`,
-        'discover_state',
+        'discover_state'
       ].join('\n'),
-      { mode: 0o755 },
+      { mode: 0o755 }
     );
     const r = spawnSync('bash', [harness, RUNNER], {
       encoding: 'utf8',
@@ -108,8 +108,8 @@ function discoverState({ configMaps = [], workloads = {}, probeApps = [], appRaw
         OC_CALLS: calls,
         OC_CMS: path.join(tmp, 'cms'),
         OC_WL: path.join(tmp, 'wl'),
-        OC_PROBE: path.join(tmp, 'probe'),
-      },
+        OC_PROBE: path.join(tmp, 'probe')
+      }
     });
     const ocCalls = fs.readFileSync(calls, 'utf8').split('\n').filter(Boolean);
     return { out: r.stdout || '', err: r.stderr || '', ocCalls };
@@ -124,7 +124,7 @@ test('LP1 yoklama listesindeki her uygulama icin bir `LIVE` satiri basiliyor', (
   const r = discoverState({
     configMaps: [CM],
     workloads: { app1: '1|1|1', app2: '3|3|2' },
-    probeApps: ['app1', 'app2'],
+    probeApps: ['app1', 'app2']
   });
   // `namespace=` ALANI PR-E ILE EKLENDI: bir is artik birden fazla namespace
   // tarayabiliyor ve satirin hangi namespace'e ait oldugu ancak boyle bilinir
@@ -132,12 +132,12 @@ test('LP1 yoklama listesindeki her uygulama icin bir `LIVE` satiri basiliyor', (
   assert.match(
     r.out,
     /app1;Deployment;LIVE;OK;namespace=ns1 spec=1 status=1 ready=1/,
-    'app1 LIVE satiri yok',
+    'app1 LIVE satiri yok'
   );
   assert.match(
     r.out,
     /app2;Deployment;LIVE;OK;namespace=ns1 spec=3 status=3 ready=2/,
-    'app2 LIVE satiri yok',
+    'app2 LIVE satiri yok'
   );
 });
 
@@ -147,7 +147,7 @@ test('LP2 namespace`te OLMAYAN uygulama `workload_absent` ile raporlaniyor', () 
   assert.match(
     r.out,
     /silinmis-app;-;LIVE;INFO;namespace=ns1 workload_absent=yes/,
-    'yok olan uygulama raporlanmadi',
+    'yok olan uygulama raporlanmadi'
   );
 });
 
@@ -156,12 +156,12 @@ test('LP3 yoklama listesi ConfigMap listelemesini SUZMUYOR', () => {
   const r = discoverState({
     configMaps: [CM, 'scalex-state-yabanci|yabanci|Deployment|4|scaled_down|-|baskasi|2'],
     workloads: { app1: '0|0|0' },
-    probeApps: ['app1'], // yabanci BU LISTEDE YOK
+    probeApps: ['app1'] // yabanci BU LISTEDE YOK
   });
   assert.match(
     r.out,
     /yabanci;Deployment;STATE;OK/,
-    'portalda kaydi olmayan durdurma GORUNMEZ oldu — sapma tespitinin yarisi kayip',
+    'portalda kaydi olmayan durdurma GORUNMEZ oldu — sapma tespitinin yarisi kayip'
   );
 });
 
@@ -171,7 +171,7 @@ test('LP4 yoklama listesi BOSSA hic `LIVE` satiri basilmiyor (ek `oc` maliyeti y
   // ConfigMap listeleme + `can-i` disinda ek cagri OLMAMALI.
   assert.ok(
     r.ocCalls.filter((c) => c.startsWith('get deploy ')).length === 0,
-    `bos listede ${r.ocCalls.length} oc cagrisi yapildi`,
+    `bos listede ${r.ocCalls.length} oc cagrisi yapildi`
   );
 });
 
@@ -179,7 +179,7 @@ test('LP5 yoklama uygulamasi basina TEK `oc get` (replica uclusu tek jsonpath)',
   const r = discoverState({
     configMaps: [],
     workloads: { app1: '1|1|1', app2: '2|2|2' },
-    probeApps: ['app1', 'app2'],
+    probeApps: ['app1', 'app2']
   });
   const probe = r.ocCalls.filter((c) => c.startsWith('get deploy '));
   assert.equal(probe.length, 2, `iki uygulama icin ${probe.length} jsonpath cagrisi yapildi`);
@@ -191,20 +191,20 @@ test('LP6 `scalex_live_probe_apps` playbook`tan betige gecuriliyor', () => {
   const task = fs.readFileSync(
     path.join(
       ROOT,
-      'server/ansible/playbooks/bmw_portal/scalex/scalex_app/tasks/discovery/10_discover.yml',
+      'server/ansible/playbooks/bmw_portal/scalex/scalex_app/tasks/discovery/10_discover.yml'
     ),
-    'utf8',
+    'utf8'
   );
   assert.match(
     task,
     /SCALEX_LIVE_PROBE_APPS:\s*"\{\{ scalex_live_probe_apps \| default\(''\) \}\}"/,
-    'playbook degiskeni betige gecirmiyor — yoklama HIC kosmaz',
+    'playbook degiskeni betige gecirmiyor — yoklama HIC kosmaz'
   );
   const index = fs.readFileSync(path.join(ROOT, 'server/scalex/index.cjs'), 'utf8');
   assert.match(
     index,
     /scalex_live_probe_apps: liveProbe\.join\(','\)/,
-    'portal listeyi gondermiyor',
+    'portal listeyi gondermiyor'
   );
 });
 
@@ -225,8 +225,9 @@ test('LP7 `liveStates` GERCEKTEN `refreshDrift`e geciriliyor', () => {
   let depth = 0;
   let body = '';
   for (let i = open; i < src.length; i++) {
-    if (src[i] === '{') depth++;
-    else if (src[i] === '}' && --depth === 0) {
+    if (src[i] === '{') {
+      depth++;
+    } else if (src[i] === '}' && --depth === 0) {
       body = src.slice(open, i);
       break;
     }
@@ -236,7 +237,7 @@ test('LP7 `liveStates` GERCEKTEN `refreshDrift`e geciriliyor', () => {
   assert.match(
     body,
     /parsed\.live\b/,
-    '`liveStates` `parsed.live`den turetilmiyor — betigin bastigi satirlar kullanilmiyor',
+    '`liveStates` `parsed.live`den turetilmiyor — betigin bastigi satirlar kullanilmiyor'
   );
   assert.match(body, /readyReplicas:/, '`readyReplicas` tasinmiyor — karar olcutu kaybolur');
 });

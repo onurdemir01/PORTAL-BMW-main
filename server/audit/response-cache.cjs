@@ -42,7 +42,9 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024;
 
 function envStaleMs() {
   const raw = process.env.RESPONSE_CACHE_STALE_MS;
-  if (raw === undefined || String(raw).trim() === '') return DEFAULT_STALE_MS;
+  if (raw === undefined || String(raw).trim() === '') {
+    return DEFAULT_STALE_MS;
+  }
   const n = Number(raw);
   return Number.isFinite(n) && n >= 0 ? n : DEFAULT_STALE_MS;
 }
@@ -51,7 +53,7 @@ function createResponseCache({
   ttlMs = DEFAULT_TTL_MS,
   maxBodyBytes = MAX_BODY_BYTES,
   staleMs = envStaleMs(),
-  inflightMaxMs = DEFAULT_INFLIGHT_MAX_MS,
+  inflightMaxMs = DEFAULT_INFLIGHT_MAX_MS
 } = {}) {
   const store = new Map(); // key -> { at, body }
   const inflight = new Map(); // key -> { gen, waiters: [fn], timer, done }
@@ -71,21 +73,27 @@ function createResponseCache({
   // Yakalanan govde onbellege girer mi? Girerse { body } doner; paylasilabilir (200 + ok) ise
   // body her durumda doner, saklandi mi ayrica belirtilir.
   function captureResult(key, myGen, res, payload) {
-    if (!(res.statusCode === 200 && payload && payload.ok !== false)) return null;
+    if (!(res.statusCode === 200 && payload && payload.ok !== false)) {
+      return null;
+    }
     const body = JSON.stringify(payload);
     let stored = false;
     if (body.length <= maxBodyBytes) {
       if (myGen === gen) {
         store.delete(key);
-        if (store.size >= MAX_ENTRIES) store.delete(store.keys().next().value);
+        if (store.size >= MAX_ENTRIES) {
+          store.delete(store.keys().next().value);
+        }
         store.set(key, { at: Date.now(), body });
         stored = true;
       }
     } else if (!uyarildi.has(key)) {
-      if (uyarildi.size >= MAX_ENTRIES) uyarildi.clear();
+      if (uyarildi.size >= MAX_ENTRIES) {
+        uyarildi.clear();
+      }
       uyarildi.add(key);
       console.warn(
-        `[response-cache] ${key}: govde ${body.length} > ${maxBodyBytes} karakter - onbellege ALINMADI (her istek yeniden hesaplanir)`,
+        `[response-cache] ${key}: govde ${body.length} > ${maxBodyBytes} karakter - onbellege ALINMADI (her istek yeniden hesaplanir)`
       );
     }
     return { body, stored, tooBig: body.length > maxBodyBytes };
@@ -95,16 +103,22 @@ function createResponseCache({
   function openFlight(key) {
     const fl = { gen, waiters: [], timer: null, done: false };
     fl.timer = setTimeout(() => settle(key, fl, null), inflightMaxMs);
-    if (fl.timer && typeof fl.timer.unref === 'function') fl.timer.unref();
+    if (fl.timer && typeof fl.timer.unref === 'function') {
+      fl.timer.unref();
+    }
     inflight.set(key, fl);
     return fl;
   }
 
   function settle(key, fl, result) {
-    if (!fl || fl.done) return;
+    if (!fl || fl.done) {
+      return;
+    }
     fl.done = true;
     clearTimeout(fl.timer);
-    if (inflight.get(key) === fl) inflight.delete(key);
+    if (inflight.get(key) === fl) {
+      inflight.delete(key);
+    }
     const ws = fl.waiters.splice(0);
     for (const w of ws) {
       try {
@@ -123,11 +137,15 @@ function createResponseCache({
       let result = null;
       try {
         result = captureResult(key, myGen, res, payload);
-        if (result?.tooBig) res.setHeader('X-Portal-Cache', 'SKIP-SIZE');
+        if (result?.tooBig) {
+          res.setHeader('X-Portal-Cache', 'SKIP-SIZE');
+        }
       } catch {
         result = null; /* onbellek hatasi yaniti etkilemez */
       }
-      if (fl) settle(key, fl, result && myGen === gen ? result : null);
+      if (fl) {
+        settle(key, fl, result && myGen === gen ? result : null);
+      }
       return origJson(payload);
     };
     if (fl && typeof res.once === 'function') {
@@ -147,7 +165,7 @@ function createResponseCache({
         result = captureResult(key, myGen, res, payload);
         if (!result) {
           console.warn(
-            `[response-cache] ${key}: arka plan yenileme basarisiz (HTTP ${res.statusCode}) - bayat giris korunur`,
+            `[response-cache] ${key}: arka plan yenileme basarisiz (HTTP ${res.statusCode}) - bayat giris korunur`
           );
         }
       } catch {
@@ -166,7 +184,9 @@ function createResponseCache({
   }
 
   function middleware(req, res, next) {
-    if (req.method !== 'GET') return next();
+    if (req.method !== 'GET') {
+      return next();
+    }
     const fresh = String(req.query?.fresh || '') === '1';
     const key = req.originalUrl.replace(/([?&])fresh=1&?/, '$1').replace(/[?&]$/, '');
     const now = Date.now();
@@ -176,17 +196,23 @@ function createResponseCache({
       hit = null;
     }
     if (!fresh && hit) {
-      if (now - hit.at < ttlMs) return sendBody(res, 'HIT', hit.body);
+      if (now - hit.at < ttlMs) {
+        return sendBody(res, 'HIT', hit.body);
+      }
       // Bayat: hemen yanitla; yenileme yoksa bu istek arka planda yeniler.
       sendBody(res, 'STALE', hit.body);
-      if (!inflight.has(key)) runBackgroundRefresh(key, res, next);
+      if (!inflight.has(key)) {
+        runBackgroundRefresh(key, res, next);
+      }
       return undefined;
     }
     if (!fresh) {
       const fl = inflight.get(key);
       if (fl) {
         fl.waiters.push((result) => {
-          if (result) return sendBody(res, 'SHARED', result.body);
+          if (result) {
+            return sendBody(res, 'SHARED', result.body);
+          }
           res.setHeader('X-Portal-Cache', 'MISS');
           return runCapturing(key, req, res, next, null);
         });
@@ -203,7 +229,9 @@ function createResponseCache({
     store.clear();
     const flights = [...inflight.entries()];
     inflight.clear();
-    for (const [key, fl] of flights) settle(key, fl, null);
+    for (const [key, fl] of flights) {
+      settle(key, fl, null);
+    }
   }
 
   return { middleware, store, inflight, clear };

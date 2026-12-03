@@ -37,7 +37,7 @@ const {
   U7,
   earHost,
   ucKatman,
-  ikiKatman,
+  ikiKatman
 } = require('./fixtures/sunucu-retire.cjs');
 
 const A = (d, now = NOW) => assess(d, { now });
@@ -57,16 +57,16 @@ test('SR1 yalniz JBoss 7 (hepsi kapali) ve yalniz IHS (hepsi bos) aday; eylem yo
   assert.deepEqual([fa[0].severity, fa[0].area, fa[0].fix], ['warning', 'sunucu', null]);
   assert.match(
     fa[0].text,
-    /^JBoss 7: 2 JVM'in hepsi kapalı, 7 gündür istek yok; LB sağlık kontrolü sürüyor \(24 saatte 6\) — sunucu retire.*JBoss \/ IHS dışı süreçler taranmaz/,
+    /^JBoss 7: 2 JVM'in hepsi kapalı, 7 gündür istek yok; LB sağlık kontrolü sürüyor \(24 saatte 6\) — sunucu retire.*JBoss \/ IHS dışı süreçler taranmaz/
   );
   assert.deepEqual(
     [
       fa[0].sunucuRetire.urunler,
       fa[0].sunucuRetire.jvmSayisi,
       fa[0].sunucuRetire.vhostSayisi,
-      fa[0].sunucuRetire.hcToplam24h,
+      fa[0].sunucuRetire.hcToplam24h
     ],
-    [['JBOSS7'], 2, 0, 6],
+    [['JBOSS7'], 2, 0, 6]
   );
   // kontrol listesi urune gore: yalniz JBoss sunucusunda IHS satiri yok (ve tersi)
   assert.ok(fa[0].sunucuRetire.kontrol.some((x) => /^JVM'lerin hepsi kapalı/.test(x)));
@@ -76,7 +76,7 @@ test('SR1 yalniz JBoss 7 (hepsi kapali) ve yalniz IHS (hepsi bos) aday; eylem yo
   assert.equal(fw.length, 1, `WEB aday degil: ${sunucu(r, WEB).sunucuRetireEngeli}`);
   assert.match(
     fw[0].text,
-    /^IHS: 2 vhost'un hepsinde 7 gündür istek yok; LB sağlık kontrolü sürüyor \(24 saatte 6\) — sunucu retire/,
+    /^IHS: 2 vhost'un hepsinde 7 gündür istek yok; LB sağlık kontrolü sürüyor \(24 saatte 6\) — sunucu retire/
   );
   assert.deepEqual(fw[0].sunucuRetire.urunler, ['IHS']);
   assert.ok(fw[0].sunucuRetire.kontrol.some((x) => /^IHS vhost/.test(x)));
@@ -90,7 +90,7 @@ test('SR1 yalniz JBoss 7 (hepsi kapali) ve yalniz IHS (hepsi bos) aday; eylem yo
   assert.equal(
     flattenFindings(r.hosts).find((x) => x.code !== KOD)?.sunucuRetire,
     undefined,
-    'baska kodun satirina sunucuRetire tasindi',
+    'baska kodun satirina sunucuRetire tasindi'
   );
 
   const k = KODLAR.get(KOD);
@@ -111,11 +111,11 @@ test('SR2 IHS + JBoss 7 ayni makinede: ikisi birden aday', () => {
   assert.equal(sunucu(r, IKI).jvms[0].mapping, 'EXACT_JVM');
   assert.match(
     f[0].text,
-    /^JBoss 7: 1 JVM'in hepsi kapalı, 7 gündür istek yok; IHS: 1 vhost'un hepsinde 7 gündür istek yok; LB sağlık kontrolü sürüyor \(24 saatte 3\)/,
+    /^JBoss 7: 1 JVM'in hepsi kapalı, 7 gündür istek yok; IHS: 1 vhost'un hepsinde 7 gündür istek yok; LB sağlık kontrolü sürüyor \(24 saatte 3\)/
   );
   assert.deepEqual(
     [f[0].sunucuRetire.urunler, f[0].sunucuRetire.jvmSayisi, f[0].sunucuRetire.vhostSayisi],
-    [['IHS', 'JBOSS7'], 1, 1],
+    [['IHS', 'JBOSS7'], 1, 1]
   );
 });
 
@@ -147,7 +147,7 @@ test('SR3b trafik kosullari: dogrulanamadi, tekrar eden istek, web katmani olcul
     traffic_state: 'UNVERIFIED',
     traffic_reason: 'NO_LOG',
     req_7d: -1,
-    req_24h: -1,
+    req_24h: -1
   });
   adayDegil(d1, APP, /^engel bulgusu: TRAFFIC_UNVERIFIED$/);
   adayDegil(d1, WEB, /vhost oldapp\.test\.local: trafik UNVERIFIED/);
@@ -158,7 +158,7 @@ test('SR3b trafik kosullari: dogrulanamadi, tekrar eden istek, web katmani olcul
     req_7d: 50,
     req_24h: 7,
     repeat_7d: 50,
-    repeat_uris: '/ping',
+    repeat_uris: '/ping'
   });
   adayDegil(d2, APP, /^engel bulgusu: ONLY_REPEAT_TRAFFIC$/);
 
@@ -179,15 +179,15 @@ test('SR3c EAR kosullari: kullanimda, olculemedi, eski veri, veri yok', () => {
         neden: 'TANIM_YOK',
         deploymentlar: [],
         jvmler: [],
-        kullanim: { durum: 'VAR', surecler: [{ pid: 4242, comm: 'node', nasil: 'cwd' }] },
-      },
-    }),
+        kullanim: { durum: 'VAR', surecler: [{ pid: 4242, comm: 'node', nasil: 'cwd' }] }
+      }
+    })
   );
   adayDegil(d1, APP, /^engel bulgusu: EAR_JBOSS_DISI_KULLANIM$/);
 
   const d2 = ucKatman();
   d2.ear.hostlar[0].uygulamalar.push(
-    U7('KOR.ear', '-', { xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK', deploymentlar: [] } }),
+    U7('KOR.ear', '-', { xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK', deploymentlar: [] } })
   );
   adayDegil(d2, APP, /EAR kullanımı ölçülemedi: KOR\.ear/);
 
@@ -267,8 +267,8 @@ test('SR3f ortak kosullar: bayat, BLIND, fuse, sema bilinmiyor, birincil olmayan
       proxy_targets: 'tsjbwp01.test.local:443',
       traffic_state: 'ACTIVE',
       req_7d: 900,
-      req_24h: 100,
-    }),
+      req_24h: 100
+    })
   );
   adayDegil(d6, WEB, /üst katman TSRPWP01\/front\.test\.local bu sunucuya trafik gönderiyor/);
 });
@@ -295,8 +295,8 @@ test('SR4a IP envanteri: birincil satir yok, ikincil IP kullanimi olculmedi; kul
       product: 'NGINX',
       proxy_targets: '10.0.0.1:443',
       traffic_state: 'ACTIVE',
-      req_7d: 5000,
-    }),
+      req_7d: 5000
+    })
   );
   adayDegil(d4, WEB, /^üst katman ZZRPXT01\/x\.test\.local bu sunucuya trafik gönderiyor/);
 });
@@ -327,7 +327,7 @@ test('SR4c JBoss kurulum satiri: yok, JBoss 8, CLI FAIL / DENIED, kalinti; domai
   vaka([B(APP, { cli: 'DENIED', note: 'dzdo' })], /^JBoss 7 CLI DENIED$/);
   vaka(
     [B(APP, { cli: 'SKIP', note: 'jboss-cli yok; host XML bulunamadi' })],
-    /^JBoss 7 kurulumu kalıntı$/,
+    /^JBoss 7 kurulumu kalıntı$/
   );
 
   const d = ucKatman();
@@ -348,7 +348,7 @@ test('SR4d Uygulama Envanteri: host taramasi tam degil, taramada olmayan JVM, ro
     'PYTHON_YOK',
     'ULASILAMADI',
     'KIMLIK_GECISI_YOK',
-    'KOK_YOK',
+    'KOK_YOK'
   ]) {
     const d = ucKatman();
     d.ear.hostlar[0].durum = durum;
@@ -366,9 +366,9 @@ test('SR4d Uygulama Envanteri: host taramasi tam degil, taramada olmayan JVM, ro
         neden: 'TANIM_YOK',
         deploymentlar: [],
         jvmler: [],
-        kullanim: { durum: 'YOK', okunamayan: 2, okunamayan_diger: 0 },
-      },
-    }),
+        kullanim: { durum: 'YOK', okunamayan: 2, okunamayan_diger: 0 }
+      }
+    })
   );
   adayDegil(d2, APP, /^EAR KORK\.ear: 2 root \/ sistem hesabı süreci/);
 
@@ -417,8 +417,8 @@ test('SR4f ust katman (baska ortamdaki RP): olculemedi, sampled, kapsam, aktif',
       V('TSRPWT01', 'front.test.local', {
         product: 'NGINX',
         proxy_targets: 'tsjbwp01.test.local:443',
-        ...vek,
-      }),
+        ...vek
+      })
     );
     adayDegil(d, WEB, engel);
   };
@@ -427,12 +427,12 @@ test('SR4f ust katman (baska ortamdaki RP): olculemedi, sampled, kapsam, aktif',
   vaka(
     { cover_from_epoch: yakin },
     {},
-    /^üst katman TSRPWT01: vhost front\.test\.local: log 7 günü kapsamıyor$/,
+    /^üst katman TSRPWT01: vhost front\.test\.local: log 7 günü kapsamıyor$/
   );
   vaka(
     { traffic_state: 'ACTIVE', req_7d: 9, req_24h: 1 },
     {},
-    /^üst katman TSRPWT01\/front\.test\.local bu sunucuya trafik gönderiyor ya da ölçülemedi$/,
+    /^üst katman TSRPWT01\/front\.test\.local bu sunucuya trafik gönderiyor ya da ölçülemedi$/
   );
 });
 
@@ -453,7 +453,7 @@ test('SR4g ortak kapilar kendi metniyle: kismi, eski satir, urunsuz, envanterdek
 
   const d2 = ucKatman();
   d2.loadIssues = [
-    { host: APP, scan_date: BUGUN, issue: 'PARSE_ERROR', detail: '', run_at: `${BUGUN}T07:00:00Z` },
+    { host: APP, scan_date: BUGUN, issue: 'PARSE_ERROR', detail: '', run_at: `${BUGUN}T07:00:00Z` }
   ];
   adayDegil(d2, APP, /^tarama taze değil$/);
 });
@@ -476,9 +476,11 @@ test('SR4h engel bulgusu listesi birebir (tasarim + EAR_XML_OLCULEMEDI / DEPLOY_
     'SCAN_PARTIAL',
     'TRAFFIC_UNATTRIBUTED',
     'TRAFFIC_UNVERIFIED',
-    'WEB_PRESENCE_UNKNOWN',
+    'WEB_PRESENCE_UNKNOWN'
   ]);
-  for (const k of SUNUCU_RETIRE_ENGEL_KODLARI) assert.ok(KODLAR.has(k), `${k} katalogda yok`);
+  for (const k of SUNUCU_RETIRE_ENGEL_KODLARI) {
+    assert.ok(KODLAR.has(k), `${k} katalogda yok`);
+  }
 });
 
 test('SR4i web katmani: ayni ortam / sitedeki IHS hedefi bilinmeyen proxy trafigi alıyor; yalniz envanterde uygulama', () => {
@@ -492,8 +494,8 @@ test('SR4i web katmani: ayni ortam / sitedeki IHS hedefi bilinmeyen proxy trafig
         proxy_targets: hedef,
         traffic_state: 'ACTIVE',
         req_7d: 10,
-        req_24h: 2,
-      }),
+        req_24h: 2
+      })
     );
     adayDegil(d, WEB, /^TSJBWP02: hedefi bilinmeyen proxy trafiği$/);
   }

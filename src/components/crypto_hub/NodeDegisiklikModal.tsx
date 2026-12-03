@@ -21,7 +21,7 @@ import {
   type CryptoNodesResponse,
   type NodeChangeResult,
   type NodeGrup,
-  type NodeSmartMod,
+  type NodeSmartMod
 } from '@/api/cryptoHubApi';
 import { ansibleApi, type OcoWindowInfo } from '@/api/ansibleApi';
 import { maskele } from '../../../shared/cryptoHubNodes.cjs';
@@ -42,7 +42,7 @@ import {
   secimGoster,
   secimTutarsiz,
   yeniGecerli,
-  yeniMaskeli,
+  yeniMaskeli
 } from './nodeOrtak';
 
 type Kiraci = NonNullable<CryptoNodesResponse['tenant']>;
@@ -60,13 +60,13 @@ const OCO_ADIM_KODLARI = [
   'node_oco_kisa',
   'node_oco_son_baslama',
   'node_oco_ufuk',
-  'node_oco_pencere_bekleniyor',
+  'node_oco_pencere_bekleniyor'
 ];
 
 const GIRDI_STIL: React.CSSProperties = {
   borderColor: 'var(--border)',
   background: 'var(--bg-surface)',
-  color: 'var(--text-primary)',
+  color: 'var(--text-primary)'
 };
 
 function Bilgi({ ton, children }: { ton: 'info' | 'warn' | 'danger'; children: React.ReactNode }) {
@@ -99,7 +99,7 @@ export function NodeDegisiklikModal({
   esTalepId,
   smartMod = 'onay',
   ocoGerekli = false,
-  onSmartDegisti,
+  onSmartDegisti
 }: {
   tenant: Kiraci;
   grupId: string;
@@ -179,11 +179,15 @@ export function NodeDegisiklikModal({
   };
 
   useEffect(() => {
-    if (!grup) return;
+    if (!grup) {
+      return;
+    }
     const sira = ++ayniSira.current;
     let iptal = false;
     void ayniDegerMi(grup, secimAnahtari ? secimAnahtari.split('\n') : [], yeni).then((s) => {
-      if (!iptal && sira === ayniSira.current) setAyni(s);
+      if (!iptal && sira === ayniSira.current) {
+        setAyni(s);
+      }
     });
     return () => {
       iptal = true;
@@ -191,18 +195,32 @@ export function NodeDegisiklikModal({
   }, [grup, secimAnahtari, yeni]);
 
   useEffect(() => {
-    if (!ocoBilgi) return;
+    if (!ocoBilgi) {
+      return;
+    }
     const t = window.setInterval(() => setSimdi(Date.now()), 30000);
     return () => window.clearInterval(t);
   }, [ocoBilgi]);
 
   const ileriAcik = (() => {
-    if (bekle || !grup) return false;
-    if (adim === 0) return secim.length > 0;
-    if (adim === 1) return yeniGecerli(grup, yeni, bosOnay) && ayni !== true;
-    if (adim === 2) return !tutarsizSecim || tutarsizOnay;
-    if (adim === 3) return gerekceGecerli(gerekce) && ocoTamam;
-    if (adim === 4) return prod ? onayMetniEslesir(onayYazi, grup.id) : onayKutusu;
+    if (bekle || !grup) {
+      return false;
+    }
+    if (adim === 0) {
+      return secim.length > 0;
+    }
+    if (adim === 1) {
+      return yeniGecerli(grup, yeni, bosOnay) && ayni !== true;
+    }
+    if (adim === 2) {
+      return !tutarsizSecim || tutarsizOnay;
+    }
+    if (adim === 3) {
+      return gerekceGecerli(gerekce) && ocoTamam;
+    }
+    if (adim === 4) {
+      return prod ? onayMetniEslesir(onayYazi, grup.id) : onayKutusu;
+    }
     return true;
   })();
 
@@ -217,7 +235,9 @@ export function NodeDegisiklikModal({
 
   async function ocoDogrula() {
     const no = ocoNo.trim();
-    if (!no || ocoDogruluyor) return;
+    if (!no || ocoDogruluyor) {
+      return;
+    }
     const sira = ++ocoSira.current;
     setOcoDogruluyor(true);
     setOcoBilgi(null);
@@ -225,13 +245,19 @@ export function NodeDegisiklikModal({
     setHata('');
     try {
       const r = await ansibleApi.ocoValidate(no);
-      if (sira !== ocoSira.current) return;
+      if (sira !== ocoSira.current) {
+        return;
+      }
       if (r.ok && r.oco) {
         setSimdi(Date.now());
         setOcoBilgi(r.oco);
-      } else setOcoHata(r.message || METIN.oco.dogrulanamadi);
+      } else {
+        setOcoHata(r.message || METIN.oco.dogrulanamadi);
+      }
     } catch (e: unknown) {
-      if (sira !== ocoSira.current) return;
+      if (sira !== ocoSira.current) {
+        return;
+      }
       const i = (e && typeof e === 'object' ? e : {}) as {
         gatewayUnavailable?: boolean;
         nginxRed?: boolean;
@@ -239,15 +265,19 @@ export function NodeDegisiklikModal({
       setOcoHata(
         (i.gatewayUnavailable || i.nginxRed) && e instanceof Error
           ? e.message
-          : METIN.oco.baglantiHatasi,
+          : METIN.oco.baglantiHatasi
       );
     } finally {
-      if (sira === ocoSira.current) setOcoDogruluyor(false);
+      if (sira === ocoSira.current) {
+        setOcoDogruluyor(false);
+      }
     }
   }
 
   async function talepAc() {
-    if (!grup || gonderRef.current) return;
+    if (!grup || gonderRef.current) {
+      return;
+    }
     gonderRef.current = true;
     setGonderiyor(true);
     setHata('');
@@ -263,7 +293,7 @@ export function NodeDegisiklikModal({
         ...(prod ? { onayMetni: onayYazi.trim() } : {}),
         ...(esTalepId ? { esTalepId } : {}),
         ...(onaysiz ? { onaysizKabul: true } : {}),
-        ...(ocoZorunlu ? { ocoNumber: ocoNo.trim() } : {}),
+        ...(ocoZorunlu ? { ocoNumber: ocoNo.trim() } : {})
       });
       // Belirsiz launch: iş başlamış olabilir, satır açık. Sihirbazda kalmak ikinci denemeye iterdi.
       if (r.ok || (r.blocked === 'crypto_node_dogrudan_belirsiz' && r.talepId != null)) {
@@ -297,7 +327,7 @@ export function NodeDegisiklikModal({
       setHata(
         (i.gatewayUnavailable || i.nginxRed) && e instanceof Error
           ? e.message
-          : METIN.talepBaglantiHatasi,
+          : METIN.talepBaglantiHatasi
       );
     } finally {
       gonderRef.current = false;
@@ -372,7 +402,7 @@ export function NodeDegisiklikModal({
                       color: 'var(--accent)',
                       borderColor: 'var(--accent)',
                       background: 'var(--accent-bg)',
-                      fontWeight: 600,
+                      fontWeight: 600
                     }
                   : { color: 'var(--text-muted)', borderColor: 'var(--border-subtle)' }
               }
@@ -522,7 +552,9 @@ export function NodeDegisiklikModal({
                       setYeni((x) => ({ ...x, [r.rol]: v }));
                       // Rol boş/dolu değiştirdi: liste değişti, onay silinir (eski listeye
                       // dönülse de kendiliğinden geri gelmez).
-                      if ((deger === '') !== (v === '')) setBosOnayListe(null);
+                      if ((deger === '') !== (v === '')) {
+                        setBosOnayListe(null);
+                      }
                     }}
                   />
                   {hataMetni ? (
@@ -541,7 +573,7 @@ export function NodeDegisiklikModal({
                       style={{ color: 'var(--text-muted)' }}
                     >
                       {(onaysiz ? METIN.onaysiz.gorunum : METIN.smartGorunum)(
-                        maskele(deger, r.bicim),
+                        maskele(deger, r.bicim)
                       )}
                     </div>
                   ) : (
@@ -623,7 +655,7 @@ export function NodeDegisiklikModal({
             <div
               className="text-[12px] text-right tabular-nums"
               style={{
-                color: gerekceGecerli(gerekce) ? 'var(--text-muted)' : 'var(--status-warning)',
+                color: gerekceGecerli(gerekce) ? 'var(--text-muted)' : 'var(--status-warning)'
               }}
             >
               {METIN.sayac(gerekce.trim().length)}

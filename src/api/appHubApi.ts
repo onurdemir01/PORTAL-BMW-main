@@ -390,15 +390,15 @@ export const appHubApi = {
   async detay(
     tip: AppTip,
     ad: string,
-    fresh = false,
+    fresh = false
   ): Promise<{ uygulama: AppDetay; okundu: string; sureler?: AppSureler }> {
     return okJson(
-      await fetch(`${BASE}/uygulama/${tip}/${encodeURIComponent(ad)}${fresh ? '?fresh=1' : ''}`),
+      await fetch(`${BASE}/uygulama/${tip}/${encodeURIComponent(ad)}${fresh ? '?fresh=1' : ''}`)
     );
   },
   async ocpCanliBaslat(
     ad: string,
-    hedefler?: { cluster: string; namespace: string }[],
+    hedefler?: { cluster: string; namespace: string }[]
   ): Promise<{
     serverId: number;
     jobId: number;
@@ -409,8 +409,8 @@ export const appHubApi = {
       await fetch(`${BASE}/ocp/${encodeURIComponent(ad)}/canli`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(hedefler ? { hedefler } : {}),
-      }),
+        body: JSON.stringify(hedefler ? { hedefler } : {})
+      })
     );
   },
   /** JBoss JVM parametresi (2026-11-11): apply=false plan (hiçbir şey değişmez), apply=true uygula (prod: Smart onayı). */
@@ -427,8 +427,8 @@ export const appHubApi = {
       await fetch(`${BASE}/jboss/jvm-param`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(g),
-      }),
+        body: JSON.stringify(g)
+      })
     );
   },
   async jvmParamDurum(serverId: number, jobId: number): Promise<JvmParamDurum> {
@@ -437,7 +437,7 @@ export const appHubApi = {
   async ocpCanliDurum(
     serverId: number,
     jobId: number,
-    ad: string,
+    ad: string
   ): Promise<{
     status: string;
     finished: boolean;
@@ -446,7 +446,7 @@ export const appHubApi = {
     okumalar?: OcpCanliOkuma[];
   }> {
     return okJson(
-      await fetch(`${BASE}/ocp/canli/${serverId}/${jobId}?ad=${encodeURIComponent(ad)}`),
+      await fetch(`${BASE}/ocp/canli/${serverId}/${jobId}?ad=${encodeURIComponent(ad)}`)
     );
-  },
+  }
 };

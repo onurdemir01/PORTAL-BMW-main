@@ -34,7 +34,9 @@ export function buildMetadataTemplate(fields: SmartField[]): string {
   const lines: string[] = [];
   for (const f of fields) {
     const name = elementName(f);
-    if (!name) continue;
+    if (!name) {
+      continue;
+    }
     const type = String(f.ComponentType ?? f.componentType ?? '').toUpperCase();
     const requiredRaw = String(f.IsRequired ?? f.isRequired ?? '').toLowerCase();
     const isRequired = ['true', 'evet', '1', 'yes'].includes(requiredRaw);
@@ -43,21 +45,29 @@ export function buildMetadataTemplate(fields: SmartField[]): string {
 
     if (needsRealValue) {
       lines.push(
-        `# ${name}: <${reqTag} — Smart'ta tanımlı GERÇEK bir seçenek/kayıt adı YA DA {{extraVars.ALAN_ADI}} (survey'deki değişken adı) yazıp bu satırı yorumdan çıkarın>`,
+        `# ${name}: <${reqTag} — Smart'ta tanımlı GERÇEK bir seçenek/kayıt adı YA DA {{extraVars.ALAN_ADI}} (survey'deki değişken adı) yazıp bu satırı yorumdan çıkarın>`
       );
       continue;
     }
 
     let value = '';
-    if (/KONU|SUBJECT|TITLE|ACIKLAMA_1|SHORTDEF/i.test(name)) value = '{{templateName}} talebi';
-    else if (/^ACIKLAMA$|DESCRIPTION|EXPLAIN|DETAY/i.test(name))
+    if (/KONU|SUBJECT|TITLE|ACIKLAMA_1|SHORTDEF/i.test(name)) {
+      value = '{{templateName}} talebi';
+    } else if (/^ACIKLAMA$|DESCRIPTION|EXPLAIN|DETAY/i.test(name)) {
       value = '{{username}} tarafından Portal üzerinden açıldı';
-    else if (/URL/i.test(name)) value = '{{templateName}}';
-    else if (/SERVER|HOST/i.test(name)) value = '{{templateName}}';
-    else if (isRequired) value = '{{templateName}}';
+    } else if (/URL/i.test(name)) {
+      value = '{{templateName}}';
+    } else if (/SERVER|HOST/i.test(name)) {
+      value = '{{templateName}}';
+    } else if (isRequired) {
+      value = '{{templateName}}';
+    }
 
-    if (value) lines.push(`${name}: ${value}`);
-    else lines.push(`# ${name}: <${reqTag} — uygun bir değer girin>`);
+    if (value) {
+      lines.push(`${name}: ${value}`);
+    } else {
+      lines.push(`# ${name}: <${reqTag} — uygun bir değer girin>`);
+    }
   }
   return lines.join('\n');
 }
@@ -73,17 +83,19 @@ export function SmartFieldExtra({ f }: { f: SmartField }) {
     'IsRequired',
     'isRequired',
     'DataType',
-    'dataType',
+    'dataType'
   ]);
   const rest = Object.entries(f).filter(
-    ([k, v]) => !KNOWN.has(k) && v !== null && v !== undefined && v !== '',
+    ([k, v]) => !KNOWN.has(k) && v !== null && v !== undefined && v !== ''
   );
   const [open, setOpen] = useState(false);
-  if (rest.length === 0) return <span className="text-[var(--text-muted)]">—</span>;
+  if (rest.length === 0) {
+    return <span className="text-[var(--text-muted)]">—</span>;
+  }
   const pick = (o: Record<string, unknown>) => {
     const keys = Object.keys(o);
     const label = keys.find((k) =>
-      /^(name|label|text|value|displayvalue|displayname|parametername|itemname)$/i.test(k),
+      /^(name|label|text|value|displayvalue|displayname|parametername|itemname)$/i.test(k)
     );
     const tech = keys.find((k) => /tech|code|(?:id$)/i.test(k));
     return `${label ? String(o[label]) : JSON.stringify(o)}${tech && tech !== label ? ` [${tech}=${String(o[tech])}]` : ''}`;

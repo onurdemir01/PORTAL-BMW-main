@@ -38,7 +38,7 @@ const ornek = {
   istirakHst: `${'gi'}hstp${'51'}`,
   dijital: `${'da'}ocpprod${'1'}`,
   alan: `smtp.${'kurum'}.com${'.tr'}`,
-  eposta: `ali@${'ornek'}.com${'.tr'}`,
+  eposta: `ali@${'ornek'}.com${'.tr'}`
 };
 
 test('IA1 her desen kendi ornegini yakalar', () => {
@@ -61,9 +61,10 @@ test('IA1 her desen kendi ornegini yakalar', () => {
     [`'cn=ekip, ou=groups, dc=${'kurum'}, dc=com, dc=${'tr'}'`, [alan]], // bosluklu, kucuk harf
     [`${ornek.buyuk} -> https://${ornek.alan}`, [sunucu, alan]],
     [`ad kurali ${ONEK}NGXT.. ve ${ONEK}RVP*`, ['kurum onekli ad kalibi']], // rakamsiz kalip
-    [`https://${ONEK.toLowerCase()}ca.fw.ornek.invalid`, ['kurum onekli ad kalibi']], // kisa host etiketi
-  ])
+    [`https://${ONEK.toLowerCase()}ca.fw.ornek.invalid`, ['kurum onekli ad kalibi']] // kisa host etiketi
+  ]) {
     assert.deepEqual(ia.satirTara(s), beklenen, s.replace(ONEK, '<onek>'));
+  }
 });
 
 test('IA2 kurgusal ve zararsiz bicimler bulgu degil', () => {
@@ -84,20 +85,21 @@ test('IA2 kurgusal ve zararsiz bicimler bulgu degil', () => {
     'CN=GT-Middleware,OU=Groups,DC=ornek,DC=invalid', // kurgusal DN
     "LDAP_BASE_DN = 'dc=kurum' ve DC=corp", // tek bilesen: alan adi degil
     'DC=kurum,DC=com', // .com.tr degil
-    'DC=kurum,DC=com,DC=trakya', // son bilesen tr degil
-  ])
+    'DC=kurum,DC=com,DC=trakya' // son bilesen tr degil
+  ]) {
     assert.deepEqual(ia.satirTara(s), [], s);
+  }
 });
 
 test("IA3 metinTara satir verir; mesajda '#' atlanir; ikili dosya taranmaz", () => {
   const metin = ['temiz', `# yorum ${ornek.buyuk}`, `x ${ornek.alan}`].join('\n');
   assert.deepEqual(
     ia.metinTara(metin).map((b) => b.satir),
-    [2, 3],
+    [2, 3]
   );
   assert.deepEqual(
     ia.metinTara(metin, { yorumAtla: true }).map((b) => b.satir),
-    [3],
+    [3]
   );
   assert.equal(ia.metinMi(Buffer.from('metin\n')), true);
   assert.equal(ia.metinMi(Buffer.from([0x89, 0x50, 0x00, 0x47])), false);
@@ -116,7 +118,7 @@ test('IA4 CLI --mesaj: ihlalde 1, temizde 0; deger ciktiya yazilmaz', () => {
   assert.match(cikti, /commit mesaji:3 {2}kurum alan adi/);
   assert.ok(
     !cikti.includes(ornek.buyuk) && !cikti.includes(ornek.alan),
-    'bulunan deger yazdirildi',
+    'bulunan deger yazdirildi'
   );
   const t = spawnSync(process.execPath, [BETIK, '--mesaj', temiz], { encoding: 'utf8' });
   assert.equal(t.status, 0, t.stdout + t.stderr);
@@ -126,7 +128,7 @@ test('IA5 kancalar ve CI bekciyi cagirir', () => {
   assert.match(oku('.husky/pre-commit'), /^node scripts\/ic-ad-bekcisi\.cjs --staged$/m);
   assert.match(
     oku('.husky/commit-msg'),
-    /^node scripts\/ic-ad-bekcisi\.cjs --mesaj "\$msg_file"$/m,
+    /^node scripts\/ic-ad-bekcisi\.cjs --mesaj "\$msg_file"$/m
   );
   const ci = oku('.github/workflows/ci.yml');
   assert.match(ci, /node scripts\/ic-ad-bekcisi\.cjs --tum/);
@@ -144,7 +146,7 @@ test('IA6 kurum adi mantigi: ayirt edici sozcuk, bilesik parca ve ikili yakalani
   const oz = {
     tek: kurgu(['ornekkisaltma']),
     bilesikParca: ia.ozet('ornekmarka'),
-    ikili: kurgu(['ornekmarka teknoloji']),
+    ikili: kurgu(['ornekmarka teknoloji'])
   };
   const var_ = (s) => ia.markaVar(s, oz);
   for (const s of [
@@ -155,9 +157,10 @@ test('IA6 kurum adi mantigi: ayirt edici sozcuk, bilesik parca ve ikili yakalani
     'fw.ornekmarka icinde',
     'CN=a,OU=Groups,DC=ornekmarka,DC=local', // DN bileseni
     'dc=Ornekmarka',
-    'Ornekmarka Teknoloji DMZ', // ikili
-  ])
+    'Ornekmarka Teknoloji DMZ' // ikili
+  ]) {
     assert.equal(var_(s), true, s);
+  }
   for (const s of [
     'bu sonuc ornekmarka eder', // marka sozcugu tek basina: siradan sozcuk
     'ORNEKMARKA DEGIL',
@@ -165,16 +168,18 @@ test('IA6 kurum adi mantigi: ayirt edici sozcuk, bilesik parca ve ikili yakalani
     'Ornekmarka  Teknoloji', // iki bosluk: ikili degil
     'teknoloji ornekmarka',
     'xdc=ornekmarka', // sozcuk icindeki 'dc=' DN bileseni degil
-    'dc=ornekmarkasi', // ek almis sozcuk
-  ])
+    'dc=ornekmarkasi' // ek almis sozcuk
+  ]) {
     assert.equal(var_(s), false, s);
+  }
 });
 
 test('IA7 kurum ic agi mantigi: /16 ve /24 yakalanir; komsu, surum, bes oktet yakalanmaz', () => {
   const aglar = { s16: kurgu(['10.77']), s24: kurgu(['192.168.77']) };
   const var_ = (s) => ia.ipAgiVar(s, aglar);
-  for (const s of ['proxy_pass http://10.77.1.2:3000/', 'dns 192.168.77.5', 'ip=10.77.0.0'])
+  for (const s of ['proxy_pass http://10.77.1.2:3000/', 'dns 192.168.77.5', 'ip=10.77.0.0']) {
     assert.equal(var_(s), true, s);
+  }
   for (const s of [
     '10.7.1.2',
     '10.177.1.2',
@@ -182,20 +187,25 @@ test('IA7 kurum ic agi mantigi: /16 ve /24 yakalanir; komsu, surum, bes oktet ya
     '192.168.7.5',
     '192.168.177.5',
     '1.10.77.1.2', // bes oktet
-    'surum 10.77.1.2.3',
-  ])
+    'surum 10.77.1.2.3'
+  ]) {
     assert.equal(var_(s), false, s);
+  }
 });
 
 test('IA8 gercek ozet listeleri dolu ve bicimi dogru; ad ya da ag metni tasimaz', () => {
   const hex = /^[0-9a-f]{64}$/;
   for (const k of ['tek', 'ikili']) {
     assert.ok(ia.MARKA[k].size > 0, `MARKA.${k} bos`);
-    for (const h of ia.MARKA[k]) assert.match(h, hex);
+    for (const h of ia.MARKA[k]) {
+      assert.match(h, hex);
+    }
   }
   assert.match(ia.MARKA.bilesikParca, hex);
   for (const k of ['s16', 's24']) {
     assert.ok(ia.IP_AGLARI[k].size > 0, `IP_AGLARI.${k} bos`);
-    for (const h of ia.IP_AGLARI[k]) assert.match(h, hex);
+    for (const h of ia.IP_AGLARI[k]) {
+      assert.match(h, hex);
+    }
   }
 });

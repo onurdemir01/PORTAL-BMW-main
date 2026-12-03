@@ -8,7 +8,7 @@ import { TipHap, TIP_AD } from './ortak';
 export default function AramaKutusu({
   ilk,
   onSec,
-  buyuk,
+  buyuk
 }: {
   ilk: string;
   onSec: (s: AppAramaSonucu) => void;
@@ -25,20 +25,28 @@ export default function AramaKutusu({
 
   useEffect(() => {
     const t = q.trim();
-    if (t.length < 2) return undefined;
+    if (t.length < 2) {
+      return undefined;
+    }
     const no = ++istekNo.current;
     const zam = setTimeout(async () => {
       setAriyor(true);
       try {
         const r = await appHubApi.ara(t);
-        if (no !== istekNo.current) return;
+        if (no !== istekNo.current) {
+          return;
+        }
         setSonuclar(r.sonuclar || []);
         setOkunamayan(r.okunamayan || []);
         setVurgu(0);
       } catch {
-        if (no === istekNo.current) setSonuclar([]);
+        if (no === istekNo.current) {
+          setSonuclar([]);
+        }
       } finally {
-        if (no === istekNo.current) setAriyor(false);
+        if (no === istekNo.current) {
+          setAriyor(false);
+        }
       }
     }, 250);
     return () => clearTimeout(zam);
@@ -46,7 +54,9 @@ export default function AramaKutusu({
 
   useEffect(() => {
     const kapat = (e: MouseEvent) => {
-      if (kutu.current && !kutu.current.contains(e.target as Node)) setAcik(false);
+      if (kutu.current && !kutu.current.contains(e.target as Node)) {
+        setAcik(false);
+      }
     };
     document.addEventListener('mousedown', kapat);
     return () => document.removeEventListener('mousedown', kapat);
@@ -89,7 +99,9 @@ export default function AramaKutusu({
           } else if (e.key === 'Enter' && gorunen[vurgu]) {
             e.preventDefault();
             sec(gorunen[vurgu]);
-          } else if (e.key === 'Escape') setAcik(false);
+          } else if (e.key === 'Escape') {
+            setAcik(false);
+          }
         }}
         placeholder="Uygulama adını yazın (ör. GFYINTERNETBRANCH, musteri-api)"
         className={`w-full rounded-full border outline-none transition-shadow focus:ring-2 ${buyuk ? 'pl-14 pr-5 py-4 text-[17px]' : 'pl-11 pr-4 py-2.5 text-[14px]'}`}
@@ -97,7 +109,7 @@ export default function AramaKutusu({
           background: 'var(--bg-surface)',
           borderColor: 'var(--border)',
           color: 'var(--text-primary)',
-          boxShadow: buyuk ? 'var(--shadow-md)' : undefined,
+          boxShadow: buyuk ? 'var(--shadow-md)' : undefined
         }}
       />
       {acik && q.trim().length >= 2 && (
@@ -108,7 +120,7 @@ export default function AramaKutusu({
           style={{
             background: 'var(--bg-elevated)',
             border: '1px solid var(--border)',
-            boxShadow: 'var(--shadow-lg)',
+            boxShadow: 'var(--shadow-lg)'
           }}
         >
           {ariyor && !gorunen.length && (
@@ -164,7 +176,7 @@ export default function AramaKutusu({
               className="px-4 py-2 text-[12px] flex items-center gap-1.5"
               style={{
                 color: 'var(--status-warning-text)',
-                borderTop: '1px solid var(--border-subtle)',
+                borderTop: '1px solid var(--border-subtle)'
               }}
             >
               <ExclamationTriangleIcon className="w-4 h-4" />{' '}

@@ -15,7 +15,7 @@ import {
   type ShNotGecmis,
   type ShNotlarSonuc,
   type ShSinif,
-  type ShSinifGovde,
+  type ShSinifGovde
 } from '@/api/serverHubApi';
 import { toast } from '@/hooks/useToast';
 import { Modal } from '@/components/common/Modal';
@@ -30,7 +30,7 @@ const hataMetni = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const ALAN = 'w-full px-2 py-1 text-xs border rounded-lg';
 const ALAN_STIL: React.CSSProperties = {
   borderColor: 'var(--border)',
-  background: 'var(--bg-surface)',
+  background: 'var(--bg-surface)'
 };
 const tarih = (s: string | null) => (s ? s.slice(0, 16).replace('T', ' ') : '—');
 
@@ -42,23 +42,23 @@ export const RENK_ADI: Record<ShSinif['renk'], string> = {
   aksan: 'Aksan',
   uyari: 'Uyarı (sarı)',
   basari: 'Başarı (yeşil)',
-  hata: 'Hata (kırmızı)',
+  hata: 'Hata (kırmızı)'
 };
 export const ETKI_METNI: Record<ShSinif['etki'], string> = {
   BILINEN: 'Şüpheyi “Bilinen” bölümüne taşır (karar değişmez)',
-  BILGI: 'Yalnız bilgi',
+  BILGI: 'Yalnız bilgi'
 };
 const ISLEM_ADI: Record<string, string> = {
   EKLE: 'eklendi',
   GUNCELLE: 'güncellendi',
   ARSIV: 'arşivlendi',
   GERI_AL: 'arşivden geri alındı',
-  SIL: 'kalıcı silindi',
+  SIL: 'kalıcı silindi'
 };
 const YAYILIM_ADI: Record<ShNot['yayilim'], string> = {
   YALNIZ: 'yalnız bu',
   ASAGI: 'bu ve altındakiler',
-  ZINCIR: 'bütün zincir',
+  ZINCIR: 'bütün zincir'
 };
 // Analiz kartı bu türleri açabilir (iliski-uclar /iliski/karar).
 const KARTLI = /^(app|sunucu|jvm|was):/;
@@ -84,7 +84,7 @@ function OnayliDugme({
   soru,
   onEvet,
   disabled,
-  title,
+  title
 }: {
   etiket: string;
   soru: string;
@@ -93,7 +93,7 @@ function OnayliDugme({
   title?: string;
 }) {
   const [soruyor, setSoruyor] = useState(false);
-  if (!soruyor)
+  if (!soruyor) {
     return (
       <button
         type="button"
@@ -106,6 +106,7 @@ function OnayliDugme({
         {etiket}
       </button>
     );
+  }
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5" role="group" aria-label={soru}>
       <span className="text-[11px]" style={{ color: 'var(--status-danger-text)' }}>
@@ -136,7 +137,7 @@ const SUZGEC: { id: NotSuzgeci; ad: string; f: (n: ListeNotu) => boolean }[] = [
   { id: 'AKTIF', ad: 'Aktif', f: (n) => n.durum === 'AKTIF' },
   { id: 'YETIM', ad: 'Konusu bulunamayan', f: (n) => n.durum === 'AKTIF' && n.yetim === true },
   { id: 'DEGISTI', ad: 'Veri değişti', f: (n) => n.durum === 'AKTIF' && n.veriDegisti },
-  { id: 'ARSIV', ad: 'Arşiv', f: (n) => n.durum === 'ARSIV' },
+  { id: 'ARSIV', ad: 'Arşiv', f: (n) => n.durum === 'ARSIV' }
 ];
 const EN_COK = 200;
 
@@ -147,26 +148,34 @@ function Gecmis({ id }: { id: number }) {
     async (alive) => {
       try {
         const r = await serverHubApi.notGecmisi(id);
-        if (alive()) setG(Array.isArray(r.gecmis) ? r.gecmis : []);
+        if (alive()) {
+          setG(Array.isArray(r.gecmis) ? r.gecmis : []);
+        }
       } catch (e) {
-        if (alive()) setHata(hataMetni(e));
+        if (alive()) {
+          setHata(hataMetni(e));
+        }
       }
     },
-    [id],
+    [id]
   );
-  if (hata) return <LoadError compact title="Geçmiş okunamadı" message={hata} />;
-  if (!g)
+  if (hata) {
+    return <LoadError compact title="Geçmiş okunamadı" message={hata} />;
+  }
+  if (!g) {
     return (
       <div className="text-[11px]" style={MUTED}>
         okunuyor…
       </div>
     );
-  if (!g.length)
+  }
+  if (!g.length) {
     return (
       <div className="text-[11px]" style={MUTED}>
         Geçmiş kaydı yok.
       </div>
     );
+  }
   return (
     <ol className="text-[11px] space-y-0.5" data-testid="not-gecmisi">
       {g.map((x, i) => (
@@ -190,7 +199,7 @@ function NotSatiri({
   siniflar,
   mesgul,
   onIslem,
-  onAc,
+  onAc
 }: {
   n: ListeNotu;
   siniflar: ShSinif[];
@@ -291,7 +300,7 @@ function NotlarBolumu({
   baslangic,
   mesgul,
   onIslem,
-  onAc,
+  onAc
 }: {
   veri: ShNotlarSonuc;
   baslangic: NotSuzgeci;
@@ -304,7 +313,7 @@ function NotlarBolumu({
   const [sinif, setSinif] = useState('');
   const sayi = useMemo(
     () => Object.fromEntries(SUZGEC.map((s) => [s.id, veri.notlar.filter(s.f).length])),
-    [veri],
+    [veri]
   );
   const gorunen = useMemo(() => {
     const f = SUZGEC.find((s) => s.id === suzgec)!.f;
@@ -317,7 +326,7 @@ function NotlarBolumu({
           [n.konu, n.metin, n.sinif, n.supheli_kod || '', n.olusturan || '', ...n.etiketler]
             .join(' ')
             .toLocaleLowerCase('tr')
-            .includes(k)),
+            .includes(k))
     );
   }, [veri, suzgec, q, sinif]);
   return (
@@ -404,7 +413,7 @@ const BOS_SINIF: ShSinifGovde = {
   renk: 'notr',
   etki: 'BILGI',
   aciklama: '',
-  sira: 100,
+  sira: 100
 };
 
 function SinifFormu({
@@ -412,7 +421,7 @@ function SinifFormu({
   yeni,
   mesgul,
   onKaydet,
-  onIptal,
+  onIptal
 }: {
   ilk: ShSinifGovde;
   yeni: boolean;
@@ -551,7 +560,7 @@ function SiniflarBolumu({
   notOkunamadi,
   mesgul,
   onKaydet,
-  onSil,
+  onSil
 }: {
   siniflar: ShSinif[];
   notlar: ListeNotu[];
@@ -564,7 +573,11 @@ function SiniflarBolumu({
   const [form, setForm] = useState<{ ilk: ShSinifGovde; yeni: boolean } | null>(null);
   const aktif = useMemo(() => {
     const m = new Map<string, number>();
-    for (const n of notlar) if (n.durum === 'AKTIF') m.set(n.sinif, (m.get(n.sinif) || 0) + 1);
+    for (const n of notlar) {
+      if (n.durum === 'AKTIF') {
+        m.set(n.sinif, (m.get(n.sinif) || 0) + 1);
+      }
+    }
     return m;
   }, [notlar]);
   return (
@@ -581,7 +594,9 @@ function SiniflarBolumu({
           yeni={form.yeni}
           mesgul={mesgul}
           onKaydet={async (s) => {
-            if (await onKaydet(s)) setForm(null);
+            if (await onKaydet(s)) {
+              setForm(null);
+            }
           }}
           onIptal={() => setForm(null)}
         />
@@ -647,7 +662,7 @@ function SiniflarBolumu({
 export default function NotYonetimi({
   baslangic = 'AKTIF',
   onKapat,
-  onAc,
+  onAc
 }: {
   baslangic?: NotSuzgeci | 'SINIFLAR';
   /** `degisti`: pencerede bir şey yazıldıysa çağıran kararları tazeler. */
@@ -655,7 +670,7 @@ export default function NotYonetimi({
   onAc?: (anahtar: string) => void;
 }) {
   const [bolum, setBolum] = useState<'notlar' | 'siniflar'>(
-    baslangic === 'SINIFLAR' ? 'siniflar' : 'notlar',
+    baslangic === 'SINIFLAR' ? 'siniflar' : 'notlar'
   );
   const [veri, setVeri] = useState<ShNotlarSonuc | null>(null);
   const [hata, setHata] = useState('');
@@ -666,15 +681,21 @@ export default function NotYonetimi({
     async (alive) => {
       try {
         const r = await serverHubApi.notlarListe();
-        if (!alive()) return;
-        if (!r || !Array.isArray(r.notlar)) throw new Error('Not listesi yanıtı okunamadı.');
+        if (!alive()) {
+          return;
+        }
+        if (!r || !Array.isArray(r.notlar)) {
+          throw new Error('Not listesi yanıtı okunamadı.');
+        }
         setVeri(r);
         setHata('');
       } catch (e) {
-        if (alive()) setHata(hataMetni(e));
+        if (alive()) {
+          setHata(hataMetni(e));
+        }
       }
     },
-    [tazele],
+    [tazele]
   );
   const yaz = async (is: () => Promise<unknown>, basari: string): Promise<boolean> => {
     setMesgul(true);
@@ -703,7 +724,7 @@ export default function NotYonetimi({
         ? 'Not arşivlendi.'
         : ne === 'GERI_AL'
           ? 'Not geri alındı.'
-          : 'Not kalıcı silindi.',
+          : 'Not kalıcı silindi.'
     );
   return (
     <Modal
@@ -718,7 +739,7 @@ export default function NotYonetimi({
           {(
             [
               ['notlar', `Notlar${veri ? ` (${veri.notlar.length})` : ''}`],
-              ['siniflar', `Sınıflar${veri ? ` (${veri.siniflar.length})` : ''}`],
+              ['siniflar', `Sınıflar${veri ? ` (${veri.siniflar.length})` : ''}`]
             ] as const
           ).map(([id, ad]) => (
             <button

@@ -41,7 +41,7 @@ export default function AyarAracCubugu({
   suzmeVar,
   tumuAcik,
   onTumunuAcKapat,
-  kokRef,
+  kokRef
 }: Props) {
   return (
     <div
@@ -76,7 +76,9 @@ export default function AyarAracCubugu({
             aria-label="Gruba git"
             value=""
             onChange={(e) => {
-              if (e.target.value) onGrubaGit(e.target.value);
+              if (e.target.value) {
+                onGrubaGit(e.target.value);
+              }
             }}
           >
             <option value="">Gruba git…</option>

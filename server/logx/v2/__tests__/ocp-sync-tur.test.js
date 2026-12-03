@@ -22,7 +22,7 @@ const ACIK = {
   periodicSyncEnabled: true,
   periodicSyncMaxClusters: 5,
   periodicSyncMaxNamespaces: 0,
-  periodicSyncIntervalMin: 30,
+  periodicSyncIntervalMin: 30
 };
 const K = (ad, host = 'b1', ek = {}) => ({
   env: 'prod',
@@ -31,7 +31,7 @@ const K = (ad, host = 'b1', ek = {}) => ({
   terminal_host: host,
   api_url: `https://${ad}.ornek.invalid:6443`,
   vault_credential_key: `vk_${ad}`,
-  ...ek,
+  ...ek
 });
 
 /**
@@ -45,9 +45,13 @@ function hazirla(t, s = {}) {
   t.mock.method(cfgMod, 'getConfig', async () => s.cfg ?? ACIK);
   t.mock.method(db, 'query', async (q, p) => {
     sorgu.push(q);
-    if (q.includes('FROM ocp_cluster_index')) return { rows: s.kumeler ?? [] };
+    if (q.includes('FROM ocp_cluster_index')) {
+      return { rows: s.kumeler ?? [] };
+    }
     if (q.startsWith('UPDATE ocp_cluster_index')) {
-      if (s.updateHata) throw s.updateHata;
+      if (s.updateHata) {
+        throw s.updateHata;
+      }
       yazilan.push(p);
       return { rowCount: 1 };
     }
@@ -65,11 +69,11 @@ function hazirla(t, s = {}) {
   const nsKesif = t.mock.method(ocp, 'discoverNamespaces', async (row) => ({
     status: 'successful',
     row,
-    artifacts: sira.shift() ?? { clusters: [] },
+    artifacts: sira.shift() ?? { clusters: [] }
   }));
   const uygKesif = t.mock.method(ocp, 'discoverApps', async () => ({
     status: 'successful',
-    artifacts: { apps: 1 },
+    artifacts: { apps: 1 }
   }));
   const nsYaz = t.mock.method(cache, 'putNamespaces', async () => {});
   const uygYaz = t.mock.method(cache, 'putApps', async (x) => ({ written: x.entries.length }));
@@ -88,11 +92,11 @@ test('OS1 tur: bastion basina tek job, cluster basina durum, namespace onbellegi
       {
         clusters: [
           { cluster_name: 'c1', status: 'ok', namespaces: ['proj/ns-a', ' ns-b '] },
-          { cluster_name: 'c2', status: 'failed', error: 'erisim yok' },
-        ],
+          { cluster_name: 'c2', status: 'failed', error: 'erisim yok' }
+        ]
       },
-      { clusters: [] },
-    ],
+      { clusters: [] }
+    ]
   });
   const r = await sync.runOnce();
   assert.deepEqual(r, { scanned: 3, ok: 1, failed: 2 });
@@ -100,20 +104,20 @@ test('OS1 tur: bastion basina tek job, cluster basina durum, namespace onbellegi
   assert.deepEqual(durumlar(h.yazilan), [
     'c1=ok',
     'c2=error:erisim yok',
-    'c3=error:Playbook bu cluster icin sonuc dondurmedi.',
+    'c3=error:Playbook bu cluster icin sonuc dondurmedi.'
   ]);
   assert.deepEqual(h.yazilan[0].slice(2), ['prod', 'bmw', 'c1']);
   assert.equal(h.nsKesif.mock.callCount(), 2, 'iki bastion: iki job');
   assert.deepEqual(h.olustur.mock.calls[0].arguments, [
     { username: 'system:ocp-sync', sessionToken: 'ocp-sync', role: 'System' },
-    'openshift',
+    'openshift'
   ]);
   assert.deepEqual(
     h.guncelle.mock.calls.map((c) => c.arguments),
     [
       ['r1', { state: 'draft', input: { env: 'prod', tenant: 'bmw', clusters: ['c1', 'c2'] } }],
-      ['r2', { state: 'draft', input: { env: 'prod', tenant: 'bmw', clusters: ['c3'] } }],
-    ],
+      ['r2', { state: 'draft', input: { env: 'prod', tenant: 'bmw', clusters: ['c3'] } }]
+    ]
   );
   assert.deepEqual(h.nsKesif.mock.calls[0].arguments, [{ request_id: 'r1' }]);
   assert.deepEqual(
@@ -124,19 +128,19 @@ test('OS1 tur: bastion basina tek job, cluster basina durum, namespace onbellegi
         tenant: 'bmw',
         clusterName: 'c1',
         namespaces: ['ns-a', 'ns-b'],
-        source: 'periodic',
-      },
-    ],
+        source: 'periodic'
+      }
+    ]
   );
   assert.deepEqual(h.silinen, [
     ['r1', 'system:ocp-sync'],
-    ['r2', 'system:ocp-sync'],
+    ['r2', 'system:ocp-sync']
   ]);
   assert.equal(
     h.sorgu.filter(
-      (q) => q === 'DELETE FROM logx_v2_requests WHERE request_id = $1 AND username = $2',
+      (q) => q === 'DELETE FROM logx_v2_requests WHERE request_id = $1 AND username = $2'
     ).length,
-    2,
+    2
   );
   assert.equal(h.uygKesif.mock.callCount(), 0, 'namespace tavani 0: uygulama kesfi kapali');
 });
@@ -144,7 +148,9 @@ test('OS1 tur: bastion basina tek job, cluster basina durum, namespace onbellegi
 test('OS2 grup hatasi: gruptaki her cluster hatali yazilir, digeri surer; teknik satir yine silinir', async (t) => {
   const h = hazirla(t, { kumeler: [K('c1'), K('c2'), K('c3', 'b2')] });
   ocp.discoverNamespaces.mock.mockImplementation(async (row) => {
-    if (row.request_id === 'r1') throw new Error('AWX 503');
+    if (row.request_id === 'r1') {
+      throw new Error('AWX 503');
+    }
     return { status: 'failed', artifacts: null, errorMessage: 'job dustu' };
   });
   const r = await sync.runOnce();
@@ -152,14 +158,14 @@ test('OS2 grup hatasi: gruptaki her cluster hatali yazilir, digeri surer; teknik
   assert.deepEqual(durumlar(h.yazilan), [
     'c1=error:AWX 503',
     'c2=error:AWX 503',
-    'c3=error:job dustu',
+    'c3=error:job dustu'
   ]);
   assert.equal(h.silinen.length, 2);
   assert.match(String(h.uyari.mock.calls[0].arguments[0]), /grup taramasi basarisiz \(bmw\/prod\)/);
 
   ocp.discoverNamespaces.mock.mockImplementation(async () => ({
     status: 'failed',
-    artifacts: null,
+    artifacts: null
   }));
   h.yazilan.length = 0;
   await sync.runOnce();
@@ -180,7 +186,9 @@ test('OS3 teknik istek satiri guncellenemezse de silinir (her turda birikmez)', 
 
 /** Bekleyen mikro gorevler ve sahte zamanlayicinin tetikledigi isler bitsin. */
 const bosalt = async () => {
-  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setImmediate(r));
+  }
 };
 
 test('OS4 yoklama: is bitene kadar 5 sn arayla sorulur; 10 dk asilirsa zaman asimi', async (t) => {
@@ -191,7 +199,7 @@ test('OS4 yoklama: is bitene kadar 5 sn arayla sorulur; 10 dk asilirsa zaman asi
   const yokla = t.mock.method(jobs, 'pollJob', async () =>
     ++soruldu < 2
       ? { status: 'running' }
-      : { status: 'successful', artifacts: { clusters: [{ cluster_name: 'c1', status: 'ok' }] } },
+      : { status: 'successful', artifacts: { clusters: [{ cluster_name: 'c1', status: 'ok' }] } }
   );
   let p = sync.runOnce();
   await bosalt();
@@ -227,16 +235,16 @@ test('OS5 uygulama kesfi: yalniz basarili clusterlarin namespaceleri, tekil, sir
       {
         clusters: [
           { cluster_name: 'c1', status: 'ok', namespaces: ['b', 'x/a', 'proj/c', '', 'a'] },
-          { cluster_name: 'c2', status: 'failed', namespaces: ['0-gizli'] },
-        ],
-      },
-    ],
+          { cluster_name: 'c2', status: 'failed', namespaces: ['0-gizli'] }
+        ]
+      }
+    ]
   });
   let r = await sync.runOnce();
   assert.deepEqual(r, { scanned: 2, ok: 1, failed: 1 });
   assert.deepEqual(h.uygKesif.mock.calls[0].arguments, [{ request_id: 'r1' }, ['a', 'b']]);
   assert.deepEqual(h.uygYaz.mock.calls[0].arguments, [
-    { env: 'prod', tenant: 'bmw', entries: [{ a: 1 }, { a: 2 }], source: 'periodic' },
+    { env: 'prod', tenant: 'bmw', entries: [{ a: 1 }, { a: 2 }], source: 'periodic' }
   ]);
   assert.match(String(h.uyari.mock.calls[0].arguments[0]), /3 namespace'ten ilk 2 tanesi tarandi/);
 
@@ -245,12 +253,12 @@ test('OS5 uygulama kesfi: yalniz basarili clusterlarin namespaceleri, tekil, sir
     async () => ({ status: 'failed', artifacts: null }),
     async () => {
       throw new Error('AWX yok');
-    },
+    }
   ]) {
     h.uygKesif.mock.mockImplementation(davranis);
     ocp.discoverNamespaces.mock.mockImplementation(async () => ({
       status: 'successful',
-      artifacts: { clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: ['a'] }] },
+      artifacts: { clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: ['a'] }] }
     }));
     h.uyari.mock.resetCalls();
     r = await sync.runOnce();
@@ -262,7 +270,7 @@ test('OS5 uygulama kesfi: yalniz basarili clusterlarin namespaceleri, tekil, sir
   h.uygKesif.mock.resetCalls();
   ocp.discoverNamespaces.mock.mockImplementation(async () => ({
     status: 'successful',
-    artifacts: { clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: [] }] },
+    artifacts: { clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: [] }] }
   }));
   await sync.runOnce();
   assert.equal(h.uygKesif.mock.callCount(), 0);
@@ -273,7 +281,7 @@ test('OS6 uygulama kesfi yoklamasi ve 15 dk zaman asimi', async (t) => {
   const h = hazirla(t, {
     cfg: { ...ACIK, periodicSyncMaxNamespaces: 5 },
     kumeler: [K('c1')],
-    artefaktlar: [{ clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: ['a'] }] }],
+    artefaktlar: [{ clusters: [{ cluster_name: 'c1', status: 'ok', namespaces: ['a'] }] }]
   });
   h.uygKesif.mock.mockImplementation(async () => ({ status: 'running' }));
   const yokla = t.mock.method(jobs, 'pollJob', async () => ({ status: 'running' }));
@@ -287,7 +295,7 @@ test('OS6 uygulama kesfi yoklamasi ve 15 dk zaman asimi', async (t) => {
   assert.ok(yokla.mock.callCount() >= 179);
   assert.match(
     String(h.uyari.mock.calls.at(-1).arguments[1]),
-    /Uygulama kesfi zaman asimina ugradi\./,
+    /Uygulama kesfi zaman asimina ugradi\./
   );
   assert.equal(h.uygYaz.mock.callCount(), 0);
 });
@@ -297,7 +305,7 @@ test('OS7 ust uste tur atlanir; yapilandirma okunamazsa tur hatayla biter ve kil
   let birak;
   ocp.discoverNamespaces.mock.mockImplementation(
     () =>
-      new Promise((r) => (birak = () => r({ status: 'successful', artifacts: { clusters: [] } }))),
+      new Promise((r) => (birak = () => r({ status: 'successful', artifacts: { clusters: [] } })))
   );
   const ilk = sync.runOnce();
   await bosalt();
@@ -311,12 +319,12 @@ test('OS7 ust uste tur atlanir; yapilandirma okunamazsa tur hatayla biter ve kil
   assert.deepEqual(await sync.runOnce(), {
     skipped: true,
     reason: 'error',
-    error: 'ayar tablosu yok',
+    error: 'ayar tablosu yok'
   });
   cfgMod.getConfig.mock.mockImplementation(async () => ({ ...ACIK }));
   ocp.discoverNamespaces.mock.mockImplementation(async () => ({
     status: 'successful',
-    artifacts: { clusters: [] },
+    artifacts: { clusters: [] }
   }));
   assert.equal((await sync.runOnce()).scanned, 1, 'kilit acildi');
 });

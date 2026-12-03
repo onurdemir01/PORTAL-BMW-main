@@ -27,26 +27,26 @@ test('KD1 jbKalinti: iki kalinti bicimi tanınır; gercek CLI sorunlari kalinti 
   assert.equal(
     jbKalinti({
       cli: 'SKIP',
-      note: "JBoss dizini GORULEMEDI (/usr/jboss/AppServer) - dzdo 'test' izni yok",
+      note: "JBoss dizini GORULEMEDI (/usr/jboss/AppServer) - dzdo 'test' izni yok"
     }),
-    false,
+    false
   );
   assert.equal(
     jbKalinti({
       cli: 'SKIP',
-      note: 'host controller calismiyor, CLI acilmadi; host XML belirsiz: host.xml,host-slave.xml',
+      note: 'host controller calismiyor, CLI acilmadi; host XML belirsiz: host.xml,host-slave.xml'
     }),
-    false,
+    false
   );
   assert.equal(
     jbKalinti({ cli: 'FAIL', note: KALINTI_YOK }),
     false,
-    'yalniz SKIP kalinti olabilir',
+    'yalniz SKIP kalinti olabilir'
   );
   assert.equal(
     jbKalinti({ cli: 'SKIP', note: 'jboss-cli yok (/usr/jboss/AppServer/bin); kaynak: host XML' }),
     false,
-    'host XML okunduysa kurulum var',
+    'host XML okunduysa kurulum var'
   );
 });
 
@@ -55,7 +55,7 @@ const veri = () => ({
     { host: 'OREFJAP01', scan_date: D, products: 'JBOSS8' },
     { host: 'ORJBKAL01', scan_date: D, products: 'JBOSS7' },
     { host: 'ORJBOK01', scan_date: D, products: 'JBOSS7' },
-    { host: 'ORJTPQ01', scan_date: '2026-09-26', products: 'JBOSS7' },
+    { host: 'ORJTPQ01', scan_date: '2026-09-26', products: 'JBOSS7' }
   ],
   jboss: [
     { host: 'OREFJAP01', gen: 8, host_name: 'primary', host_state: 'running', cli: 'OK', note: '' },
@@ -65,7 +65,7 @@ const veri = () => ({
       host_name: 'master',
       host_state: 'UNKNOWN',
       cli: 'SKIP',
-      note: KALINTI_IZIN,
+      note: KALINTI_IZIN
     },
     {
       host: 'ORJBKAL01',
@@ -73,7 +73,7 @@ const veri = () => ({
       host_name: 'master',
       host_state: 'UNKNOWN',
       cli: 'SKIP',
-      note: KALINTI_YOK,
+      note: KALINTI_YOK
     },
     { host: 'ORJBOK01', gen: 7, host_name: 'master', host_state: 'running', cli: 'OK', note: '' },
     {
@@ -82,13 +82,13 @@ const veri = () => ({
       host_name: 'master',
       host_state: 'UNKNOWN',
       cli: 'FAIL',
-      note: "cli rc=1 Sorry, user www is not allowed to execute '/bin/bash -lc ...'",
-    },
+      note: "cli rc=1 Sorry, user www is not allowed to execute '/bin/bash -lc ...'"
+    }
   ],
   jvms: [],
   web: [],
   vhosts: [],
-  ips: [],
+  ips: []
 });
 
 test('KD2 kalinti satiri JBOSS_KALINTI bulgusu olur (CLI_SKIP degil); CLI kartinda payda disi', () => {
@@ -97,7 +97,7 @@ test('KD2 kalinti satiri JBOSS_KALINTI bulgusu olur (CLI_SKIP degil); CLI kartin
   assert.ok(ef.findings.some((f) => f.code === 'JBOSS_KALINTI'));
   assert.ok(
     !ef.findings.some((f) => f.code === 'CLI_SKIP'),
-    'kalinti hala CLI_SKIP diye raporlaniyor',
+    'kalinti hala CLI_SKIP diye raporlaniyor'
   );
   const jc = r.summary.jbossCli;
   // OREFJAP01 (JBoss 8 OK + JBoss 7 kalinti) ve ORJBOK01 OK; ORJBKAL01 yalniz kalinti -> sayilmaz
@@ -113,11 +113,11 @@ test('KD3 taramadan dusen sunucu: sayilara, sunucu ozetine ve bulgulara GIRMEZ; 
   assert.equal(td.sayi, 1);
   assert.deepEqual(
     td.sunucular.map((s) => [s.host, s.scanDate]),
-    [['ORJTPQ01', '2026-09-26']],
+    [['ORJTPQ01', '2026-09-26']]
   );
   assert.ok(
     !flattenFindings(r.hosts).some((f) => f.host === 'ORJTPQ01'),
-    'silinmis sunucunun bulgusu listede',
+    'silinmis sunucunun bulgusu listede'
   );
   assert.equal(r.summary.jbossCli.fail, 0, 'silinmis sunucu CLI hatasi sayiliyor');
 });

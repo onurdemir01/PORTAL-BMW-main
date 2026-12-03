@@ -11,7 +11,7 @@ import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
+  ChevronRightIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { TableEmptyRow } from '@/components/common/EmptyState';
@@ -21,7 +21,7 @@ import {
   nginxConsoleApi,
   type NcDriftResult,
   type NcDriftGroup,
-  type NcDriftFile,
+  type NcDriftFile
 } from '@/api/nginxConsoleApi';
 
 const STATUS: Record<
@@ -31,7 +31,7 @@ const STATUS: Record<
   differ: { label: 'farklı', tone: 'danger' },
   missing: { label: 'eksik', tone: 'warning' },
   local: { label: 'sunucuya özel', tone: 'neutral' },
-  same: { label: 'aynı', tone: 'neutral' },
+  same: { label: 'aynı', tone: 'neutral' }
 };
 
 /**
@@ -56,8 +56,8 @@ function KonfigTutarlilik({ onOpen }: { onOpen: (host: string) => void }) {
     try {
       setData(
         await nginxConsoleApi.drift(service || undefined, env || undefined, {
-          includeLocal: showLocal,
-        }),
+          includeLocal: showLocal
+        })
       );
     } finally {
       setLoading(false);
@@ -74,14 +74,14 @@ function KonfigTutarlilik({ onOpen }: { onOpen: (host: string) => void }) {
           g.dumped.length >= 2 &&
           (!q ||
             g.service.toLowerCase().includes(q.toLowerCase()) ||
-            g.hosts.some((h) => h.toLowerCase().includes(q.toLowerCase()))),
+            g.hosts.some((h) => h.toLowerCase().includes(q.toLowerCase())))
       ),
-    [data, q],
+    [data, q]
   );
   const skipped = useMemo(() => (data?.groups || []).filter((g) => g.dumped.length < 2), [data]);
   const envs = useMemo(
     () => [...new Set((data?.groups || []).map((g) => g.env))].sort((a, b) => a.localeCompare(b)),
-    [data],
+    [data]
   );
   const toggle = (k: string) => {
     const s = new Set(open);
@@ -99,7 +99,7 @@ function KonfigTutarlilik({ onOpen }: { onOpen: (host: string) => void }) {
             ['aynı dosya', tot('same'), undefined],
             ['farklı dosya', tot('differ'), 'danger'],
             ['eksik dosya', tot('missing'), 'warning'],
-            ['sunucuya özel', tot('local'), undefined],
+            ['sunucuya özel', tot('local'), undefined]
           ] as const
         ).map(([l, n, tone]) => (
           <div
@@ -115,7 +115,7 @@ function KonfigTutarlilik({ onOpen }: { onOpen: (host: string) => void }) {
                     ? 'var(--status-danger)'
                     : tone === 'warning' && n > 0
                       ? 'var(--status-warning)'
-                      : undefined,
+                      : undefined
               }}
             >
               {fmtNumber(n)}
@@ -274,7 +274,7 @@ function KonfigTutarlilik({ onOpen }: { onOpen: (host: string) => void }) {
                     className="border-t"
                     style={{
                       borderColor: 'var(--border-subtle)',
-                      background: 'var(--bg-elevated)',
+                      background: 'var(--bg-elevated)'
                     }}
                   >
                     <td colSpan={8} className="px-4 py-3">

@@ -11,7 +11,7 @@ const {
   getProvider,
   activeModel,
   checkRateLimit,
-  getFeatureLimits,
+  getFeatureLimits
 } = require('../ai/provider.cjs');
 const aiAnalyzer = require('../logx/ai-analyzer.cjs');
 const { orchestrate } = require('./orchestrator.cjs');
@@ -21,7 +21,9 @@ function initAiAnalyst(app) {
   let requireAuth = (req, res, next) => next();
   try {
     const { requireAuth: ra } = require('../auth/index.cjs');
-    if (typeof ra === 'function') requireAuth = ra;
+    if (typeof ra === 'function') {
+      requireAuth = ra;
+    }
   } catch {
     /* auth modulu yoksa passthrough */
   }
@@ -48,7 +50,7 @@ function initAiAnalyst(app) {
       features: getFeatureLimits(),
       message: isConfigured()
         ? undefined
-        : 'AI sağlayıcı anahtarı tanımlı değil (ANTHROPIC_API_KEY / OPENAI_API_KEY) — AI Analist devre dışı.',
+        : 'AI sağlayıcı anahtarı tanımlı değil (ANTHROPIC_API_KEY / OPENAI_API_KEY) — AI Analist devre dışı.'
     });
   });
 
@@ -60,7 +62,7 @@ function initAiAnalyst(app) {
     if (!isConfigured()) {
       return res.status(503).json({
         ok: false,
-        message: 'AI sağlayıcı anahtarı tanımlı değil (ANTHROPIC_API_KEY / OPENAI_API_KEY).',
+        message: 'AI sağlayıcı anahtarı tanımlı değil (ANTHROPIC_API_KEY / OPENAI_API_KEY).'
       });
     }
     const { lines, context } = req.body || {};
@@ -79,7 +81,7 @@ function initAiAnalyst(app) {
           model: activeModel(),
           latencyMs: Date.now() - startedAt,
           toolCalls: 0,
-          ok: true,
+          ok: true
         })
         .catch(() => {});
       res.json({ ok: true, ...result });
@@ -93,7 +95,7 @@ function initAiAnalyst(app) {
           latencyMs: Date.now() - startedAt,
           toolCalls: 0,
           ok: false,
-          error: err.message,
+          error: err.message
         })
         .catch(() => {});
       const status = err.status || 500;
@@ -110,7 +112,7 @@ function initAiAnalyst(app) {
     if (!isConfigured()) {
       return res.status(503).json({
         ok: false,
-        message: 'AI sağlayıcı anahtarı tanımlı değil (ANTHROPIC_API_KEY / OPENAI_API_KEY).',
+        message: 'AI sağlayıcı anahtarı tanımlı değil (ANTHROPIC_API_KEY / OPENAI_API_KEY).'
       });
     }
 
@@ -124,7 +126,7 @@ function initAiAnalyst(app) {
     const {
       messages,
       sources = { dynatrace: true, instana: false },
-      instanaEnv = 'nonprod',
+      instanaEnv = 'nonprod'
     } = req.body || {};
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ ok: false, message: 'messages dizisi zorunlu.' });
@@ -135,7 +137,7 @@ function initAiAnalyst(app) {
         (m) =>
           (m?.role === 'user' || m?.role === 'assistant') &&
           typeof m?.content === 'string' &&
-          m.content.trim(),
+          m.content.trim()
       )
       .slice(-20)
       .map((m) => ({ role: m.role, content: m.content.slice(0, 8000) }));
@@ -162,19 +164,23 @@ function initAiAnalyst(app) {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive',
-      'X-Accel-Buffering': 'no',
+      'X-Accel-Buffering': 'no'
     });
     let closed = false;
     // Node 20+ 'req' akisi govde okununca 'close' yayar; istemci kopusu 'res' uzerinden izlenir.
     res.on('close', () => {
-      if (!res.writableEnded) closed = true;
+      if (!res.writableEnded) {
+        closed = true;
+      }
     });
     // emit sarici: SSE'ye yazarken asistan metnini ve arac cagrilarini da toplar —
     // akis bitince sohbet gecmisine (ai_messages) ve kullanim kaydina (ai_usage_log) yazilir.
     const assistantParts = [];
     let toolCallCount = 0;
     const emit = (event) => {
-      if (event?.type === 'text' && event.text) assistantParts.push(event.text);
+      if (event?.type === 'text' && event.text) {
+        assistantParts.push(event.text);
+      }
       if (event?.type === 'tool_call') {
         toolCallCount++;
         if (conversationId) {
@@ -183,15 +189,19 @@ function initAiAnalyst(app) {
             .catch(() => {});
         }
       }
-      if (closed) return;
+      if (closed) {
+        return;
+      }
       res.write(`data: ${JSON.stringify(event)}\n\n`);
     };
-    if (conversationId) emit({ type: 'conversation', id: conversationId });
+    if (conversationId) {
+      emit({ type: 'conversation', id: conversationId });
+    }
 
     const role = req.session?.user?.role || 'User';
     const startedAt = Date.now();
     console.log(
-      `[AI-Analyst] ${username} → analiz basladi (dt:${!!sources.dynatrace}, instana:${!!sources.instana}/${instanaEnv})`,
+      `[AI-Analyst] ${username} → analiz basladi (dt:${!!sources.dynatrace}, instana:${!!sources.instana}/${instanaEnv})`
     );
     try {
       await orchestrate({
@@ -199,7 +209,7 @@ function initAiAnalyst(app) {
         sources,
         instanaEnv,
         emit,
-        user: { username, role },
+        user: { username, role }
       });
       emit({ type: 'done' });
       history
@@ -210,7 +220,7 @@ function initAiAnalyst(app) {
           model: activeModel(),
           latencyMs: Date.now() - startedAt,
           toolCalls: toolCallCount,
-          ok: true,
+          ok: true
         })
         .catch(() => {});
     } catch (err) {
@@ -220,7 +230,7 @@ function initAiAnalyst(app) {
         type: 'error',
         message: isQuota
           ? 'AI sağlayıcı kotası doldu (API anahtarı/plan limiti) — portal tarafında düzeltilecek bir şey yok.'
-          : err.message,
+          : err.message
       });
       emit({ type: 'done' });
       history
@@ -232,7 +242,7 @@ function initAiAnalyst(app) {
           latencyMs: Date.now() - startedAt,
           toolCalls: toolCallCount,
           ok: false,
-          error: err.message,
+          error: err.message
         })
         .catch(() => {});
     } finally {
@@ -241,7 +251,9 @@ function initAiAnalyst(app) {
           .appendMessage(conversationId, 'assistant', assistantParts.join('\n'))
           .catch(() => {});
       }
-      if (!closed) res.end();
+      if (!closed) {
+        res.end();
+      }
     }
   });
 
@@ -259,7 +271,9 @@ function initAiAnalyst(app) {
     const username = req.session?.user?.username || 'anonymous';
     try {
       const conv = await history.getConversation(username, req.params.id);
-      if (!conv) return res.status(404).json({ ok: false, message: 'Sohbet bulunamadı.' });
+      if (!conv) {
+        return res.status(404).json({ ok: false, message: 'Sohbet bulunamadı.' });
+      }
       res.json({ ok: true, ...conv });
     } catch (e) {
       res.status(500).json({ ok: false, message: e.message });
@@ -270,7 +284,9 @@ function initAiAnalyst(app) {
     const username = req.session?.user?.username || 'anonymous';
     try {
       const okDel = await history.deleteConversation(username, req.params.id);
-      if (!okDel) return res.status(404).json({ ok: false, message: 'Sohbet bulunamadı.' });
+      if (!okDel) {
+        return res.status(404).json({ ok: false, message: 'Sohbet bulunamadı.' });
+      }
       res.json({ ok: true });
     } catch (e) {
       res.status(500).json({ ok: false, message: e.message });
@@ -280,8 +296,9 @@ function initAiAnalyst(app) {
   // ── Kullanim ozeti (admin) — ai_usage_log gunluk toplamlari ─────────────────
   router.get('/usage', requireAuth, async (req, res) => {
     const role = req.session?.user?.role || 'User';
-    if (role !== 'Admin')
+    if (role !== 'Admin') {
       return res.status(403).json({ ok: false, message: 'Admin yetkisi gerekli.' });
+    }
     try {
       res.json({ ok: true, summary: await history.usageSummary(req.query.days) });
     } catch (e) {

@@ -17,15 +17,23 @@ type YukOlcumu = SpaYukOlcumu;
 /** 'son 3 günde istek yok' / 'son 5 saatte istek yok' / 'bugünkü kayıtta istek yok'.
  *  Aşağı yuvarlanır: pencere bir ALT SINIRDIR, "3 günde yok" en az 3 gün bakıldı demek. */
 export function pencereIstekYok(saat: number): string {
-  if (saat >= 24) return `son ${Math.floor(saat / 24)} günde istek yok`;
-  if (saat >= 1) return `son ${Math.floor(saat)} saatte istek yok`;
+  if (saat >= 24) {
+    return `son ${Math.floor(saat / 24)} günde istek yok`;
+  }
+  if (saat >= 1) {
+    return `son ${Math.floor(saat)} saatte istek yok`;
+  }
   return 'bugünkü kayıtta istek yok';
 }
 
 /** 'son 3 günü' / 'son 5 saati' / 'yalnız tarama gününü' (ipucu cümlesi için). */
 export function pencereSuresi(saat: number): string {
-  if (saat >= 24) return `son ${Math.floor(saat / 24)} günü`;
-  if (saat >= 1) return `son ${Math.floor(saat)} saati`;
+  if (saat >= 24) {
+    return `son ${Math.floor(saat / 24)} günü`;
+  }
+  if (saat >= 1) {
+    return `son ${Math.floor(saat)} saati`;
+  }
   return 'yalnız tarama gününü';
 }
 
@@ -35,14 +43,23 @@ export function pencereSuresi(saat: number): string {
  * "log okunamadı" metnini yazar).
  */
 export function kismiEtiket(t: YukOlcumu): string | null {
-  if (t.state !== 'unknown' || !t.hosts) return null;
+  if (t.state !== 'unknown' || !t.hosts) {
+    return null;
+  }
   const k = t.kismi || [];
-  if (k.includes('pencere') && t.pencereSaat != null)
+  if (k.includes('pencere') && t.pencereSaat != null) {
     return `${pencereIstekYok(t.pencereSaat)} (7 gün ölçülemedi)`;
-  if (k.includes('pencere-bilinmiyor')) return 'istek yok (ölçülen süre bilinmiyor)';
-  if (k.includes('sampled')) return 'istek yok (7 günün tamamı okunamadı)';
+  }
+  if (k.includes('pencere-bilinmiyor')) {
+    return 'istek yok (ölçülen süre bilinmiyor)';
+  }
+  if (k.includes('sampled')) {
+    return 'istek yok (7 günün tamamı okunamadı)';
+  }
   const eksik = (t.unknownHosts || 0) + (t.missingHosts || 0);
-  if (eksik) return `istek yok (${eksik} sunucu ölçülemedi)`;
+  if (eksik) {
+    return `istek yok (${eksik} sunucu ölçülemedi)`;
+  }
   return 'kısmi ölçüm';
 }
 
@@ -50,27 +67,34 @@ export function kismiEtiket(t: YukOlcumu): string | null {
 export function kismiAciklama(t: YukOlcumu): string {
   const k = t.kismi || [];
   const c: string[] = [];
-  if (k.includes('pencere') && t.pencereSaat != null)
+  if (k.includes('pencere') && t.pencereSaat != null) {
     c.push(
-      `Okunan access log ${pencereSuresi(t.pencereSaat)} kapsıyor (tarama günü 00:00'dan geriye ${t.pencereSaat} saat) ve bu sürede sağlık kontrolü dışında istek görülmedi. Sunucudaki log saklama süresi 7 günden kısa olabilir (günlük rotasyon).`,
+      `Okunan access log ${pencereSuresi(t.pencereSaat)} kapsıyor (tarama günü 00:00'dan geriye ${t.pencereSaat} saat) ve bu sürede sağlık kontrolü dışında istek görülmedi. Sunucudaki log saklama süresi 7 günden kısa olabilir (günlük rotasyon).`
     );
-  if (k.includes('pencere-bilinmiyor'))
+  }
+  if (k.includes('pencere-bilinmiyor')) {
     c.push(
-      'Ölçülen sürenin başı bu taramada yok (eski tarama sürümü): kaç gün bakıldığı bilinmiyor.',
+      'Ölçülen sürenin başı bu taramada yok (eski tarama sürümü): kaç gün bakıldığı bilinmiyor.'
     );
-  if (k.includes('sampled'))
+  }
+  if (k.includes('sampled')) {
     c.push(
-      'Log dosyasının tamamı okunamadı (okuma bütçesi bitti ya da eski bir log dosyası açılamadı); okunan bölüm 7 günü kapsamıyor.',
+      'Log dosyasının tamamı okunamadı (okuma bütçesi bitti ya da eski bir log dosyası açılamadı); okunan bölüm 7 günü kapsamıyor.'
     );
-  if (k.includes('okunamayan-sunucu'))
+  }
+  if (k.includes('okunamayan-sunucu')) {
     c.push(
-      `${t.unknownHosts || 'Bir'} sunucuda access log okunamadı; oraya gelen istek bilinmiyor.`,
+      `${t.unknownHosts || 'Bir'} sunucuda access log okunamadı; oraya gelen istek bilinmiyor.`
     );
-  if (k.includes('satirsiz-sunucu'))
+  }
+  if (k.includes('satirsiz-sunucu')) {
     c.push(
-      `${t.missingHosts || 'Bir'} sunucuda bu tanımın o günkü ölçüm satırı yok (tarama zaman aşımı ya da trafik adımı kapalı).`,
+      `${t.missingHosts || 'Bir'} sunucuda bu tanımın o günkü ölçüm satırı yok (tarama zaman aşımı ya da trafik adımı kapalı).`
     );
-  if (!c.length) c.push('Ölçüm 7 günün tamamını ve tanımın her sunucusunu kapsamıyor.');
+  }
+  if (!c.length) {
+    c.push('Ölçüm 7 günün tamamını ve tanımın her sunucusunu kapsamıyor.');
+  }
   c.push('7 günün tamamı ölçülemediği için “yük almıyor” DENMEZ.');
   return c.join(' ');
 }

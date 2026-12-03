@@ -10,7 +10,7 @@ import type { ShGrupKarar } from '@/api/serverHubApi';
 const m = vi.hoisted(() => ({ iliskiGrupKontrol: vi.fn() }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -29,7 +29,7 @@ const grup = (o: Partial<ShGrupKarar> = {}): ShGrupKarar => ({
   durum: 'BEKLIYOR',
   kontrol: null,
   kayitHazir: false,
-  ...o,
+  ...o
 });
 
 beforeEach(() => m.iliskiGrupKontrol.mockReset());
@@ -46,9 +46,9 @@ describe('Grup kontrolü', () => {
           sonuc: 'DOGRULANDI',
           aciklama: 'sahip onayladi',
           isaretleyen: 'onur',
-          zaman: null,
-        },
-      }),
+          zaman: null
+        }
+      })
     });
     render(<GrupKontrolu gruplar={[grup()]} onRetirementAc={onRA} />);
     expect(screen.queryByRole('button', { name: 'Retirement kaydı aç' })).toBeNull();
@@ -56,7 +56,7 @@ describe('Grup kontrolü', () => {
     const kaydet = screen.getByRole('button', { name: 'Kaydet' });
     expect(kaydet).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Neye bakıldı/), {
-      target: { value: 'sahip onayladi' },
+      target: { value: 'sahip onayladi' }
     });
     fireEvent.click(kaydet);
     await waitFor(() =>
@@ -64,8 +64,8 @@ describe('Grup kontrolü', () => {
         anahtar: 'grup:APP1|PROD|8',
         sonuc: 'DOGRULANDI',
         aciklama: 'sahip onayladi',
-        imza: 'a'.repeat(32),
-      }),
+        imza: 'a'.repeat(32)
+      })
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Retirement kaydı aç' }));
     expect(onRA).toHaveBeenCalledWith('APP1', expect.stringContaining('onur doğruladı'));
@@ -78,11 +78,11 @@ describe('Grup kontrolü', () => {
           grup({
             durum: 'VERI_DEGISTI',
             kayitHazir: false,
-            kontrol: { sonuc: 'DOGRULANDI', aciklama: 'x', isaretleyen: 'onur', zaman: null },
-          }),
+            kontrol: { sonuc: 'DOGRULANDI', aciklama: 'x', isaretleyen: 'onur', zaman: null }
+          })
         ]}
         onRetirementAc={vi.fn()}
-      />,
+      />
     );
     expect(screen.queryByRole('button', { name: 'Retirement kaydı aç' })).toBeNull();
     expect(screen.getByText(/veri değişti/)).toBeInTheDocument();
@@ -94,12 +94,12 @@ describe('Grup kontrolü', () => {
       <GrupKontrolu
         gruplar={[grup({ karar: 'KULLANIMDA', anahtar: 'grup:APP1|TEST|8' })]}
         onRetirementAc={vi.fn()}
-      />,
+      />
     );
     expect(screen.queryByRole('button', { name: 'Doğrulandı olarak işaretle' })).toBeNull();
     unmount();
     render(
-      <GrupKontrolu gruplar={[grup({ durum: 'BILINMIYOR' })]} okunamadi onRetirementAc={vi.fn()} />,
+      <GrupKontrolu gruplar={[grup({ durum: 'BILINMIYOR' })]} okunamadi onRetirementAc={vi.fn()} />
     );
     const k = screen.getByTestId('grup-kontrolu');
     expect(within(k).getByText(/kontrol kayıtları okunamadı/)).toBeInTheDocument();

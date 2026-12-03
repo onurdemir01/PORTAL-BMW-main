@@ -43,7 +43,7 @@ export default function StatTile({ label, value, unit, trend, icon, loading }: S
             fontFamily: 'var(--font-display)',
             fontSize: '1.75rem',
             fontWeight: 500,
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
         >
           {value}

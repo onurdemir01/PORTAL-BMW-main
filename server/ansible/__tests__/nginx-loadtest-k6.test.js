@@ -51,7 +51,7 @@ before(() => {
       },
       CookieJar: function CookieJar() {
         this.bos = true;
-      },
+      }
     },
     metrics: {
       Counter: class {
@@ -62,14 +62,14 @@ before(() => {
         add(v) {
           sahte.sayaclar[this.ad] += v;
         }
-      },
+      }
     },
     // `new SharedArray(...)`: ok fonksiyon kurucu olamaz, duz function gerekir.
     data: {
       SharedArray: function (ad, fn) {
         return fn();
-      },
-    },
+      }
+    }
   };
   globalThis.open = (p) => fs.readFileSync(p, 'utf8');
 });
@@ -83,7 +83,7 @@ async function yukle(env) {
   const kod = KAYNAK.replace(/^import .* from 'k6[^']*';\s*$/gm, '').replace(
     /^/,
     'const http = globalThis.__k6.http; const { Counter } = globalThis.__k6.metrics; ' +
-      'const { SharedArray } = globalThis.__k6.data;\n',
+      'const { SharedArray } = globalThis.__k6.data;\n'
   );
   const dosya = path.join(GECICI, `k6_${sayac++}.mjs`);
   fs.writeFileSync(dosya, kod);
@@ -98,14 +98,14 @@ const temel = () => ({
   ADIM: 'R17',
   SEN: 'K',
   HIZ: '250',
-  CIKTI: 'C:/sonuc/R17',
+  CIKTI: 'C:/sonuc/R17'
 });
 
 async function hataVerir(env, desen, mesaj) {
   await assert.rejects(
     () => yukle(env),
     (e) => desen.test(String(e.message)),
-    mesaj,
+    mesaj
   );
 }
 
@@ -124,10 +124,10 @@ test('K1 secenekler: hiz, sure, TLS 1.2, 429/http2 kesme esikleri, govde atilir,
   assert.equal(
     o.thresholds.http2_kullanildi,
     undefined,
-    'http2_kullanildi esigi YOK (h2 kosusunda her yanitta dolu)',
+    'http2_kullanildi esigi YOK (h2 kosusunda her yanitta dolu)'
   );
   assert.ok(
-    o.thresholds['dropped_iterations{scenario:olcum}'] && o.thresholds['durum_5xx{scenario:olcum}'],
+    o.thresholds['dropped_iterations{scenario:olcum}'] && o.thresholds['durum_5xx{scenario:olcum}']
   );
   assert.equal(o.hosts, undefined, 'SNI yokken hosts eslemesi yok');
   assert.equal(o.discardResponseBodies, true);
@@ -135,7 +135,7 @@ test('K1 secenekler: hiz, sure, TLS 1.2, 429/http2 kesme esikleri, govde atilir,
   assert.equal(
     o.userAgent,
     'portal-yuktesti/R17_K_yeni_br_250_r1/setup/1',
-    'setup UA varsayilan onekle',
+    'setup UA varsayilan onekle'
   );
 });
 
@@ -173,7 +173,7 @@ test('K3 Portal: UA_ONEK ortamdan, HOST_BASLIGI zorunlu, GLOMO varsayilanlari yo
   m.olcum();
   assert.equal(
     sahte.cagrilar[0].p.headers['User-Agent'],
-    'baska-onek/R17_K_yeni_br_250_r1/olcum/2',
+    'baska-onek/R17_K_yeni_br_250_r1/olcum/2'
   );
   assert.equal(m.ozet_hesapla({ metrics: {} }).deneme, 2);
   await hataVerir({ ...temel(), HOST_BASLIGI: '' }, /HOST_BASLIGI/);
@@ -184,7 +184,7 @@ test('K3 Portal: UA_ONEK ortamdan, HOST_BASLIGI zorunlu, GLOMO varsayilanlari yo
   await hataVerir({ ...temel(), UA_ONEK: 'a.b' }, /UA_ONEK/);
   assert.ok(
     !KAYNAK.includes('glomo-yuktesti') && !KAYNAK.includes('ornekbanka'),
-    'GLOMO UA/host varsayilani kalmamali',
+    'GLOMO UA/host varsayilani kalmamali'
   );
 });
 
@@ -197,7 +197,7 @@ test('K4 setup: sikistirma turu ve senaryodaki HER tekil yolun 200 on kontrolu',
   sahte.yanit = () => ({
     status: 200,
     proto: 'HTTP/1.1',
-    headers: { 'Content-Encoding': 'br', 'Content-Length': '100' },
+    headers: { 'Content-Encoding': 'br', 'Content-Length': '100' }
   });
   assert.equal(m.setup().sikistirma_turu, 'STATIK');
   sahte.yanit = () => ({ status: 200, proto: 'HTTP/1.1', headers: {} });
@@ -212,14 +212,14 @@ test('K4 setup: sikistirma turu ve senaryodaki HER tekil yolun 200 on kontrolu',
   assert.equal(sahte.cagrilar.length, 2, 'her tekil yol bir kez');
   assert.ok(
     sahte.cagrilar.every(
-      (c) => c.p.headers['User-Agent'] === 'portal-yuktesti/R17_K_yeni_br_250_r1/setup/1',
-    ),
+      (c) => c.p.headers['User-Agent'] === 'portal-yuktesti/R17_K_yeni_br_250_r1/setup/1'
+    )
   );
   sahte.yanit = (u) =>
     u.endsWith('/app-v1/') ? { status: 404, proto: 'HTTP/1.1', headers: {} } : brYanit();
   assert.throws(
     () => m.setup(),
-    (e) => /1\/2 yol 200 donmedi/.test(e.message) && e.message.includes('/app-v1/ -> HTTP 404'),
+    (e) => /1\/2 yol 200 donmedi/.test(e.message) && e.message.includes('/app-v1/ -> HTTP 404')
   );
   sahte.yanit = brYanit;
 });
@@ -230,7 +230,7 @@ test('K5 handleSummary: CSV kolonlari (Portal analizi ve karsilastir.py ile ayni
     metrics: {
       'http_reqs{scenario:olcum}': { values: { count: 30000, rate: 250 } },
       'http_req_duration{scenario:olcum}': {
-        values: { count: 30000, med: 12.3456, 'p(95)': 40, 'p(99)': 80 },
+        values: { count: 30000, med: 12.3456, 'p(95)': 40, 'p(99)': 80 }
       },
       'http_req_waiting{scenario:olcum}': { values: { count: 30000, 'p(95)': 30 } },
       'http_req_tls_handshaking{scenario:olcum}': { values: { count: 30000, 'p(95)': 5 } },
@@ -240,21 +240,21 @@ test('K5 handleSummary: CSV kolonlari (Portal analizi ve karsilastir.py ile ayni
       'http_req_duration{scenario:olcum,tur:json}': { values: { count: 0, 'p(95)': 0 } },
       'http_req_duration{scenario:olcum,tur:js}': { values: { count: 100, 'p(95)': 42 } },
       durum_429: { values: { count: 0 } },
-      sikistirma_dinamik: { values: { count: 1 } },
-    },
+      sikistirma_dinamik: { values: { count: 1 } }
+    }
   };
   const cikti = m.handleSummary(veri);
   const csvAd = 'C:/sonuc/R17/istemci_R17_K_yeni_br_250_r1.csv';
   assert.ok(
     csvAd in cikti && 'C:/sonuc/R17/istemci_R17_K_yeni_br_250_r1.json' in cikti,
-    Object.keys(cikti).join(','),
+    Object.keys(cikti).join(',')
   );
   const [bas, satir] = cikti[csvAd].trim().split('\n');
   assert.equal(
     bas,
     'tur,adim,senaryo,kip,ae,hiz,n_olcum,rps_gercek,p50,p95,p99,ttfb_p95,tls_p95,connect_p95,hata_orani,n_429,n_5xx,' +
       'dropped,http2,bayt_istek,p95_js,p95_css,p95_html,p95_json,p95_config,p95_buyuk,sikistirma_turu,isinma_sn,sure_sn,deneme,' +
-      'protokol,protokol_uyumsuz',
+      'protokol,protokol_uyumsuz'
   );
   const s = Object.fromEntries(bas.split(',').map((k, i) => [k, satir.split(',')[i]]));
   assert.equal(s.protokol, 'h1', 'PROTOKOL verilmezse h1');
@@ -274,8 +274,8 @@ test('K5 handleSummary: CSV kolonlari (Portal analizi ve karsilastir.py ile ayni
       'dropped_iterations{scenario:olcum}': { values: { count: 0 } },
       durum_5xx: { values: { count: 3 } },
       'durum_5xx{scenario:olcum}': { values: { count: 1 } },
-      durum_429: { values: { count: 2 } },
-    },
+      durum_429: { values: { count: 2 } }
+    }
   });
   assert.equal(o2.dropped, 0, 'isinmadaki dusme sayilmaz');
   assert.equal(o2.n_5xx, 1, 'yalniz olcum fazi 5xx');
@@ -291,7 +291,7 @@ test('K6 sinirlar ve girdi dogrulamasi; SNI=1 hosts eslemesi HOST_BASLIGI ile', 
     ['450', '199', 90],
     ['451', '1000', 90],
     ['5000', '1000', 250],
-    ['5000', '100', 100],
+    ['5000', '100', 100]
   ]) {
     const y = await yukle({ ...temel(), HIZ: hiz, MAXVU: maxvu });
     assert.equal(y.options.scenarios.olcum.preAllocatedVUs, bek, `onVU HIZ=${hiz} MAXVU=${maxvu}`);
@@ -322,10 +322,10 @@ test('K7 ozet_hesapla anahtar sirasi = wrk_kos.sh JSON_ANAHTARLARI (iki motorun 
     m.ozet_hesapla({
       metrics: {
         'http_reqs{scenario:olcum}': { values: { count: 10 } },
-        'data_received{scenario:olcum}': { values: { count: 100 } },
+        'data_received{scenario:olcum}': { values: { count: 100 } }
       },
-      setup_data: { sikistirma_turu: 'STATIK' },
-    }),
+      setup_data: { sikistirma_turu: 'STATIK' }
+    })
   );
   // 2026-11-03 (kip dogrulamasi): k6'ya ozgu bilgi anahtari `kodlama` (Content-Encoding sayaclari) SONDA; wrk olcmez,
   // JSON'unda yok (Portal ikisini de okur: anahtar yoksa 'olculmedi'). Geri kalan sira iki motorda AYNI.
@@ -333,7 +333,7 @@ test('K7 ozet_hesapla anahtar sirasi = wrk_kos.sh JSON_ANAHTARLARI (iki motorun 
   assert.deepEqual(
     bos.slice(0, -1),
     jsonAnahtarlari.split(' '),
-    'ozet_hesapla (bos metrik, kodlama haric) anahtar sirasi',
+    'ozet_hesapla (bos metrik, kodlama haric) anahtar sirasi'
   );
   assert.deepEqual(dolu, bos, 'anahtar sirasi metrik dolulugundan bagimsiz');
   // handleSummary'nin yazdigi JSON da ayni sirada (wrk_kos.sh JSON'u bununla karsilastirilir)
@@ -348,18 +348,18 @@ test('K7 ozet_hesapla anahtar sirasi = wrk_kos.sh JSON_ANAHTARLARI (iki motorun 
   assert.deepEqual(
     liste.slice(-2),
     ['protokol', 'protokol_uyumsuz'],
-    'son iki kolon protokol, protokol_uyumsuz',
+    'son iki kolon protokol, protokol_uyumsuz'
   );
   // 2026-11-03 (bant genisligi): protokol_uyumsuz'dan sonra ag_alinan_bayt / ag_gonderilen_bayt / ag_sure_sn (CSV'de YOK), sonra kodlama.
   assert.deepEqual(
     bos.slice(-6, -1),
     ['protokol', 'protokol_uyumsuz', 'ag_alinan_bayt', 'ag_gonderilen_bayt', 'ag_sure_sn'],
-    'ozet_hesapla kodlama oncesi son bes anahtar (wrk JSON_ANAHTARLARI sonu ile ayni)',
+    'ozet_hesapla kodlama oncesi son bes anahtar (wrk JSON_ANAHTARLARI sonu ile ayni)'
   );
   assert.ok(!liste.some((k) => k.startsWith('ag_')), 'ag_ CSV kolonu DEGIL (32 kolon aynen)');
   assert.ok(
     !liste.includes('kodlama'),
-    'kodlama CSV kolonu DEGIL (32 kolon aynen; eski Portal CSV okuyucusu)',
+    'kodlama CSV kolonu DEGIL (32 kolon aynen; eski Portal CSV okuyucusu)'
   );
 });
 
@@ -384,27 +384,27 @@ test('K-H1 istek(): beklenen surum disi yanit protokol_uyumsuz, HTTP/2.0 yanit h
   assert.deepEqual(
     await tekIstek(temel(), yanit('HTTP/2.0')),
     { uyumsuz: 1, http2: 1 },
-    'h1 + HTTP/2.0',
+    'h1 + HTTP/2.0'
   );
   assert.deepEqual(
     await tekIstek(temel(), yanit('HTTP/1.1')),
     { uyumsuz: 0, http2: 0 },
-    'h1 + HTTP/1.1',
+    'h1 + HTTP/1.1'
   );
   assert.deepEqual(
     await tekIstek(h2, yanit('HTTP/1.1')),
     { uyumsuz: 1, http2: 0 },
-    'h2 + HTTP/1.1',
+    'h2 + HTTP/1.1'
   );
   assert.deepEqual(
     await tekIstek(h2, yanit('HTTP/2.0')),
     { uyumsuz: 0, http2: 1 },
-    'h2 + HTTP/2.0',
+    'h2 + HTTP/2.0'
   );
   assert.deepEqual(
     await tekIstek(h2, yanit('')),
     { uyumsuz: 0, http2: 0 },
-    'h2 + bos proto (basarisiz istek: hata oranina girer)',
+    'h2 + bos proto (basarisiz istek: hata oranina girer)'
   );
   assert.deepEqual(await tekIstek(temel(), yanit('')), { uyumsuz: 0, http2: 0 }, 'h1 + bos proto');
 });
@@ -421,7 +421,7 @@ test('K-H2 setup(): HER kontrol yolunun surumu beklenenle karsilastirilir (200 d
     (e) =>
       /1 yol HTTP\/2\.0 disinda yanit verdi \(ilk: \/app-v1\/ -> HTTP\/1\.1\)/.test(e.message) &&
       /ALPN/.test(e.message) &&
-      !/GODEBUG/.test(e.message),
+      !/GODEBUG/.test(e.message)
   );
   const h1 = await yukle(temel());
   sahte.yanit = (u) =>
@@ -432,7 +432,7 @@ test('K-H2 setup(): HER kontrol yolunun surumu beklenenle karsilastirilir (200 d
       /1 yol HTTP\/1\.1 disinda yanit verdi \(ilk: \/app-v1\/ -> HTTP\/2\.0\)/.test(e.message) &&
       /GODEBUG=http2client=0/.test(e.message) &&
       !/ALPN/.test(e.message),
-    'h1: IKINCI yolun HTTP/2.0 yaniti da reddedilir (bugun yalniz ilk yola bakiliyordu)',
+    'h1: IKINCI yolun HTTP/2.0 yaniti da reddedilir (bugun yalniz ilk yola bakiliyordu)'
   );
   // 200 denetimi once: 404 + yanlis surum -> 200 iletisi
   sahte.yanit = () => ({ status: 404, proto: 'HTTP/1.1', headers: {} });
@@ -446,7 +446,7 @@ test('K-H3 PROTOKOL girdisi: h1 | h2, h2 yalniz KIP=ka, yoksa h1', async () => {
   await hataVerir(
     { ...temel(), PROTOKOL: 'h2' },
     /PROTOKOL=h2 yalniz KIP=ka/,
-    'KIP verilmezse yeni: h2 reddedilir',
+    'KIP verilmezse yeni: h2 reddedilir'
   );
   await hataVerir({ ...temel(), PROTOKOL: 'h2', KIP: 'yeni' }, /PROTOKOL=h2 yalniz KIP=ka/);
   const varsayilan = await yukle(temel());
@@ -456,8 +456,8 @@ test('K-H3 PROTOKOL girdisi: h1 | h2, h2 yalniz KIP=ka, yoksa h1', async () => {
   const o = h2.ozet_hesapla({
     metrics: {
       protokol_uyumsuz: { values: { count: 4 } },
-      http2_kullanildi: { values: { count: 900 } },
-    },
+      http2_kullanildi: { values: { count: 900 } }
+    }
   });
   assert.equal(o.protokol, 'h2');
   assert.equal(o.protokol_uyumsuz, 4);
@@ -486,7 +486,7 @@ test('K-KD olcum yanitlarinin Content-Encoding sayaclari; JSON kodlama, CSV 32 k
     { 'Content-Encoding': 'gzip, br' },
     {},
     { 'Content-Length': '1023' },
-    { 'Content-Length': '1024' },
+    { 'Content-Length': '1024' }
   ];
   try {
     for (const h of yanitlar) {
@@ -508,18 +508,18 @@ test('K-KD olcum yanitlarinin Content-Encoding sayaclari; JSON kodlama, CSV 32 k
       s.kodlama_zstd,
       s.kodlama_yok,
       s.kodlama_diger,
-      s.kodlama_yok_1kb_alti,
+      s.kodlama_yok_1kb_alti
     ],
     [2, 1, 1, 1, 3, 1, 1],
-    'yalniz olcum fazi; buyuk/kucuk harf ve bosluk normallesir; 1 KB alti yalniz Content-Length < 1024',
+    'yalniz olcum fazi; buyuk/kucuk harf ve bosluk normallesir; 1 KB alti yalniz Content-Length < 1024'
   );
   const metr = (ad, n) => ({ [ad]: { values: { count: n } } });
   const o = m.ozet_hesapla({
     metrics: {
       ...metr('kodlama_br', 7),
       ...metr('kodlama_yok', 3),
-      ...metr('kodlama_yok_1kb_alti', 2),
-    },
+      ...metr('kodlama_yok_1kb_alti', 2)
+    }
   });
   assert.deepEqual(o.kodlama, {
     br: 7,
@@ -528,7 +528,7 @@ test('K-KD olcum yanitlarinin Content-Encoding sayaclari; JSON kodlama, CSV 32 k
     zstd: 0,
     yok: 3,
     diger: 0,
-    yok_1kb_alti: 2,
+    yok_1kb_alti: 2
   });
   const cikti = m.handleSummary({ metrics: metr('kodlama_br', 7) });
   const json = JSON.parse(Object.entries(cikti).find(([ad]) => ad.endsWith('.json'))[1]);

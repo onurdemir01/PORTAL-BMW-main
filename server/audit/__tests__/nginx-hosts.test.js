@@ -48,9 +48,11 @@ test('KATMAN: on 10 sunucu intranet, digerleri internet', () => {
     'ORNGXP52',
     'ORNGXP53',
     'ORNGXAP50',
-    'ORNGXAP51',
+    'ORNGXAP51'
   ];
-  for (const h of intranet) assert.equal(tierOfHost(h), 'intranet', h);
+  for (const h of intranet) {
+    assert.equal(tierOfHost(h), 'intranet', h);
+  }
 });
 
 test('KATMAN KALIPLA TURETILEMEZ - ayni onek iki katmanda', () => {

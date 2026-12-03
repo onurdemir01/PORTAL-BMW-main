@@ -20,12 +20,16 @@
  */
 function envClustersFromApps(apps, envs) {
   const counters = {};
-  for (const e of envs) counters[e] = new Map();
+  for (const e of envs) {
+    counters[e] = new Map();
+  }
 
   for (const app of apps || []) {
     for (const [env, hits] of Object.entries(app?.envs || {})) {
       const m = counters[env];
-      if (!m) continue; // ilgilenilmeyen ortam
+      if (!m) {
+        continue;
+      } // ilgilenilmeyen ortam
       // Bir uygulamanin ayni cluster'da BIRDEN FAZLA namespace'i olabilir; cluster
       // basina uygulama sayilirken TEKILLESTIRILIR, aksi halde sayi sisirdi.
       for (const c of new Set((hits || []).map((h) => h?.cluster).filter(Boolean))) {
@@ -71,11 +75,11 @@ function envClustersResmi(apps, envs, resmi, gorulen) {
       ...liste.map((c) => ({
         cluster: c,
         apps: sayi.get(c.toLowerCase()) || 0,
-        ...(gorulen && !gorulen.has(c.toLowerCase()) ? { veriYok: true } : {}),
+        ...(gorulen && !gorulen.has(c.toLowerCase()) ? { veriYok: true } : {})
       })),
       ...(veri[e] || [])
         .filter((x) => !resmiSet.has(x.cluster.toLowerCase()))
-        .map((x) => ({ ...x, beklenmeyen: true })),
+        .map((x) => ({ ...x, beklenmeyen: true }))
     ];
     kaynak[e] = 'resmi';
   }

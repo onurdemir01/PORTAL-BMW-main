@@ -24,8 +24,8 @@ function getConfig() {
     pool: {
       max: Number.parseInt(process.env.PORTAL_DB_POOL_MAX || '25', 10),
       min: Number.parseInt(process.env.PORTAL_DB_POOL_MIN || '2', 10),
-      idleTimeoutMillis: 30_000,
-    },
+      idleTimeoutMillis: 30_000
+    }
   };
 }
 
@@ -44,7 +44,9 @@ function closeQuietly(pool) {
   try {
     if (pool && typeof pool.close === 'function') {
       const r = pool.close();
-      if (r && typeof r.catch === 'function') r.catch(() => {});
+      if (r && typeof r.catch === 'function') {
+        r.catch(() => {});
+      }
     }
   } catch {
     /* yoksay */
@@ -62,7 +64,9 @@ async function connectOnce(cfg) {
       }
       _lastErrorAt = Date.now();
     });
-    if (_superseded && _superseded !== pool) closeQuietly(_superseded);
+    if (_superseded && _superseded !== pool) {
+      closeQuietly(_superseded);
+    }
     _superseded = null;
     _pool = pool;
     console.log('[PortalDB] Baglanti kuruldu:', cfg.server, '/', cfg.database);
@@ -75,9 +79,15 @@ async function connectOnce(cfg) {
 }
 
 async function getPool() {
-  if (_pool) return _pool;
-  if (_connecting) return _connecting;
-  if (Date.now() - _lastErrorAt < RETRY_COOLDOWN_MS) return null;
+  if (_pool) {
+    return _pool;
+  }
+  if (_connecting) {
+    return _connecting;
+  }
+  if (Date.now() - _lastErrorAt < RETRY_COOLDOWN_MS) {
+    return null;
+  }
   const cfg = getConfig();
   if (!cfg.server || !cfg.database || !cfg.user || !cfg.password) {
     console.warn('[PortalDB] Baglanti env vars eksik — portal DB devre disi.');
@@ -93,7 +103,9 @@ async function getPool() {
 function poolStats() {
   try {
     const p = _pool?.pool;
-    if (!p) return { connected: false };
+    if (!p) {
+      return { connected: false };
+    }
     return {
       connected: true,
       used: typeof p.numUsed === 'function' ? p.numUsed() : undefined,
@@ -101,7 +113,7 @@ function poolStats() {
       pendingAcquires:
         typeof p.numPendingAcquires === 'function' ? p.numPendingAcquires() : undefined,
       max: p.max,
-      min: p.min,
+      min: p.min
     };
   } catch {
     return { connected: false };

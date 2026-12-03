@@ -11,13 +11,13 @@ import {
   LinkIcon,
   SparklesIcon,
   ServerStackIcon,
-  ChartBarIcon,
+  ChartBarIcon
 } from '@heroicons/react/24/outline';
 import {
   CheckCircleIcon,
   ExclamationCircleIcon,
   ExclamationTriangleIcon,
-  MinusCircleIcon,
+  MinusCircleIcon
 } from '@heroicons/react/24/solid';
 import { dynatraceApi, type DtProblem } from '@/api/dynatraceApi';
 import { ansibleApi, type RecentAwxJobsServer } from '@/api/ansibleApi';
@@ -49,52 +49,52 @@ const OTHER_TOOLS: QuickLink[] = [
     description: 'Tüm nöbet takvimini görüntüle',
     to: '/duty-roster',
     icon: PhoneIcon,
-    pageId: 'Nöbet',
+    pageId: 'Nöbet'
   },
   {
     label: 'AI Analist',
     description: 'Analiz sohbetini aç',
     to: '/ai-analyst',
     icon: SparklesIcon,
-    pageId: 'AI Analist',
+    pageId: 'AI Analist'
   },
   {
     label: 'Ansible',
     description: 'Template yönetimi',
     to: '/ansible',
     icon: CommandLineIcon,
-    pageId: 'Ansible',
+    pageId: 'Ansible'
   },
   {
     label: 'Admin',
     description: 'Sistem yönetimi',
     to: '/admin',
     icon: ShieldCheckIcon,
-    pageId: 'Admin',
-  },
+    pageId: 'Admin'
+  }
 ];
 
 const HELP_SECTIONS: HelpSection[] = [
   {
     icon: ChartBarIcon,
     title: 'Durum kartı',
-    body: 'Portalın bağlı olduğu dış sistemlerin (Dynatrace, envanter veritabanı, self service kataloğu) o anki erişilebilirliğini gösterir. Kırmızı veya sarı bir satır, ilgili sayfada veri eksik gelebileceği anlamına gelir.',
+    body: 'Portalın bağlı olduğu dış sistemlerin (Dynatrace, envanter veritabanı, self service kataloğu) o anki erişilebilirliğini gösterir. Kırmızı veya sarı bir satır, ilgili sayfada veri eksik gelebileceği anlamına gelir.'
   },
   {
     icon: ServerStackIcon,
     title: 'Envanter özeti',
-    body: 'Açık performans sorunu, yayındaki self service sayısı ve LogX kısayolu. Her satır ilgili sayfayı açar; ayrıntılı envanter için ayrı Envanter sayfası kullanılır.',
+    body: 'Açık performans sorunu, yayındaki self service sayısı ve LogX kısayolu. Her satır ilgili sayfayı açar; ayrıntılı envanter için ayrı Envanter sayfası kullanılır.'
   },
   {
     icon: LinkIcon,
     title: 'Başlangıç kaynakları',
-    body: 'En sık kullanılan sayfaların kısayolları.',
+    body: 'En sık kullanılan sayfaların kısayolları.'
   },
   {
     icon: ShieldCheckIcon,
     title: 'Herkese görünmeyen bölümler',
-    body: 'Bazı kısayollar ve istatistikler yalnızca o sayfaya erişimi olan kullanıcılara görünür.',
-  },
+    body: 'Bazı kısayollar ve istatistikler yalnızca o sayfaya erişimi olan kullanıcılara görünür.'
+  }
 ];
 
 // ─── Kucuk yardimci bilesenler ─────────────────────────────
@@ -103,7 +103,7 @@ const HELP_SECTIONS: HelpSection[] = [
 // yalnızca dekoratif, sürekli "animate-spin" ile döner.
 function SpinningHourglassIcon({
   className = '',
-  style = {},
+  style = {}
 }: {
   className?: string;
   style?: React.CSSProperties;
@@ -131,7 +131,7 @@ function SpinningHourglassIcon({
 function CardShell({
   title,
   action,
-  children,
+  children
 }: {
   title: string;
   action?: React.ReactNode;
@@ -148,7 +148,7 @@ function CardShell({
             fontFamily: 'var(--font-display)',
             fontSize: '1rem',
             fontWeight: 500,
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
         >
           {title}
@@ -164,7 +164,7 @@ function StatusRow({
   state,
   label,
   detail,
-  onClick,
+  onClick
 }: {
   state: 'ok' | 'warn' | 'error' | 'unknown';
   label: string;
@@ -175,7 +175,7 @@ function StatusRow({
     ok: { Icon: CheckCircleIcon, color: 'var(--status-success)' },
     warn: { Icon: ExclamationTriangleIcon, color: 'var(--status-warning)' },
     error: { Icon: ExclamationCircleIcon, color: 'var(--status-danger)' },
-    unknown: { Icon: MinusCircleIcon, color: 'var(--status-neutral)' },
+    unknown: { Icon: MinusCircleIcon, color: 'var(--status-neutral)' }
   } as const;
   const { Icon, color } = MAP[state];
   const icerik = (
@@ -246,8 +246,10 @@ const DashboardPage: React.FC = () => {
             ok?: boolean;
             users?: { username: string; displayName: string; hasAvatar: boolean }[];
           }) => {
-            if (alive && d.ok) setOnlineUsers(d.users ?? []);
-          },
+            if (alive && d.ok) {
+              setOnlineUsers(d.users ?? []);
+            }
+          }
         )
         .catch(() => {});
     void load();
@@ -261,19 +263,25 @@ const DashboardPage: React.FC = () => {
   // "Kuyruktaki Ansible İşleri" — Maestro/Maestro2'de pending/waiting/running job'lar,
   // sayfa yenilenmeden kendiliğinden güncellensin diye periyodik olarak yeniden çekilir.
   useEffect(() => {
-    if (!visibilityReady || !canViewPage('Ansible')) return;
+    if (!visibilityReady || !canViewPage('Ansible')) {
+      return;
+    }
     let alive = true;
     const load = () =>
       ansibleApi
         .recentJobs()
         .then((r) => {
-          if (!alive) return;
+          if (!alive) {
+            return;
+          }
           setAwxJobsFetchError(null);
           setAwxJobsLoaded(true);
           setAwxJobServers(r.servers ?? []);
         })
         .catch((e: unknown) => {
-          if (!alive) return;
+          if (!alive) {
+            return;
+          }
           setAwxJobsLoaded(true);
           setAwxJobsFetchError(e instanceof Error ? e.message : 'İstek başarısız.');
         });
@@ -291,12 +299,16 @@ const DashboardPage: React.FC = () => {
       dynatraceApi
         .problems()
         .then((p) => {
-          if (alive) setDtProblems(p.problems ?? []);
+          if (alive) {
+            setDtProblems(p.problems ?? []);
+          }
         })
         .catch(() => {});
     } else {
       void Promise.resolve().then(() => {
-        if (alive) setDtProblems([]);
+        if (alive) {
+          setDtProblems([]);
+        }
       });
     }
     return () => {
@@ -339,7 +351,7 @@ const DashboardPage: React.FC = () => {
                 fontFamily: 'var(--font-display)',
                 fontSize: '1.1rem',
                 fontWeight: 500,
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             >
               Application <span style={{ color: 'var(--ah-hue)' }}>Hub</span>
@@ -465,7 +477,7 @@ const DashboardPage: React.FC = () => {
                     style={{
                       background: 'var(--accent)',
                       fontFamily: 'var(--font-display)',
-                      fontSize: '1.125rem',
+                      fontSize: '1.125rem'
                     }}
                   >
                     {nobetci.name?.[0]?.toUpperCase() ?? '?'}
@@ -476,7 +488,7 @@ const DashboardPage: React.FC = () => {
                     style={{
                       fontFamily: 'var(--font-display)',
                       fontSize: '1rem',
-                      color: 'var(--text-primary)',
+                      color: 'var(--text-primary)'
                     }}
                   >
                     {nobetci.name}
@@ -516,7 +528,7 @@ const DashboardPage: React.FC = () => {
                 onClick={() =>
                   seedAiAnalystChat(
                     navigate,
-                    `Açık Dynatrace problemlerini (${dtProblems.map((p) => p.title).join('; ')}) önceliklendir ve kısa bir özet çıkar.`,
+                    `Açık Dynatrace problemlerini (${dtProblems.map((p) => p.title).join('; ')}) önceliklendir ve kısa bir özet çıkar.`
                   )
                 }
               >
@@ -618,7 +630,7 @@ const DashboardPage: React.FC = () => {
           {!awxJobsLoaded ? (
             <LoadingLogo compact />
           ) : awxJobsFetchError && awxJobServers.length === 0 ? null : awxJobServers.every(
-              (s) => s.jobs.length === 0,
+              (s) => s.jobs.length === 0
             ) ? (
             // Liste OKUNAMADIYSA "Kuyrukta is yok" denmez (yukaridaki hata satiri yeter).
             <p className="text-[0.875rem] py-4 text-center" style={{ color: 'var(--text-muted)' }}>
@@ -685,7 +697,7 @@ const DashboardPage: React.FC = () => {
                           {j.executer}
                         </td>
                       </tr>
-                    )),
+                    ))
                   )}
                 </tbody>
               </table>

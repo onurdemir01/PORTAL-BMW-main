@@ -52,8 +52,12 @@ function uretimEtiketi(etiket) {
   const s = String(etiket ?? '')
     .trim()
     .toLowerCase();
-  if (!s) return false;
-  if (URETIM_DISI_RE.test(s)) return false;
+  if (!s) {
+    return false;
+  }
+  if (URETIM_DISI_RE.test(s)) {
+    return false;
+  }
   return URETIM_GOMULU_RE.test(s) || URETIM_PRD_RE.test(s);
 }
 
@@ -72,7 +76,9 @@ function uretimIstegi(etiketler) {
   for (const { alan, deger } of etiketler || []) {
     const degerler = Array.isArray(deger) ? deger : [deger];
     for (const d of degerler) {
-      if (uretimEtiketi(d)) return { uretim: true, sebep: `${alan}=${String(d).trim()}` };
+      if (uretimEtiketi(d)) {
+        return { uretim: true, sebep: `${alan}=${String(d).trim()}` };
+      }
     }
   }
   return { uretim: false, sebep: null };
@@ -93,7 +99,7 @@ const ONAY_ZAMAN_ASIMI_DK = 15;
 const FLOW_KEY_ENV = Object.freeze({
   legacy: 'OPSX_SMART_FLOW_KEY_LEGACY',
   was: 'OPSX_SMART_FLOW_KEY_WAS',
-  openshift: 'OPSX_SMART_FLOW_KEY_OPENSHIFT',
+  openshift: 'OPSX_SMART_FLOW_KEY_OPENSHIFT'
 });
 
 // ── YAPILANDIRMA NEREDEN OKUNUR (2026-10-06, kullanici) ──────────────────────────────
@@ -136,7 +142,9 @@ async function smartYapilandirma(plat) {
  */
 async function smartOnayiEtkinMi(platform) {
   const plat = String(platform || '').toLowerCase();
-  if (!FLOW_KEY_ENV[plat]) return true;
+  if (!FLOW_KEY_ENV[plat]) {
+    return true;
+  }
   const blob = await smartYapilandirma(plat);
   return blob?.enabled !== false;
 }
@@ -154,12 +162,16 @@ async function smartOnayiEtkinMi(platform) {
 async function smartApprovalFor(platform) {
   const plat = String(platform || '').toLowerCase();
   const envAdi = FLOW_KEY_ENV[plat];
-  if (!envAdi) return null;
+  if (!envAdi) {
+    return null;
+  }
 
   const blob = await smartYapilandirma(plat);
 
   const flowKey = String(blob?.flowKey || '').trim() || String(process.env[envAdi] || '').trim();
-  if (!flowKey) return null;
+  if (!flowKey) {
+    return null;
+  }
 
   return {
     flowKey,
@@ -168,7 +180,7 @@ async function smartApprovalFor(platform) {
       String(process.env.OPSX_SMART_METADATA_FIELDS || '').trim(),
     integrationKey:
       String(blob?.integrationKey || '').trim() ||
-      String(process.env.OPSX_SMART_INTEGRATION_KEY || '').trim(),
+      String(process.env.OPSX_SMART_INTEGRATION_KEY || '').trim()
   };
 }
 
@@ -186,8 +198,8 @@ function flowKeyEksikYaniti(platform) {
         `Production işlemleri Smart onayından geçer, ancak ${platAd} platformu için Smart ` +
         `Flow Key tanımlanmamış. Yönetici, OpsX ekranının sağ üstündeki "Smart Onayı" ` +
         `penceresinden bu değeri girmeli (alternatif: ${envAdi} ortam değişkeni). ` +
-        `Onay akışı kurulmadan production işlem başlatılmaz.`,
-    },
+        `Onay akışı kurulmadan production işlem başlatılmaz.`
+    }
   };
 }
 
@@ -233,10 +245,12 @@ async function opsxProductionKapisi({
   etiketler,
   req,
   islemAdi,
-  ozet = {},
+  ozet = {}
 }) {
   const { uretim, sebep } = uretimIstegi(etiketler);
-  if (!uretim) return { proceed: true };
+  if (!uretim) {
+    return { proceed: true };
+  }
 
   // ── KAPI KAPATILMIS MI (kullanici karari 2026-10-07) ───────────────────────────────
   // "Production islemlerindeki Smart onayini kendimiz acip kapatabilmemiz lazim, self
@@ -253,7 +267,7 @@ async function opsxProductionKapisi({
       platform,
       islem: islemAdi,
       uretimSebebi: sebep,
-      templateId,
+      templateId
     });
     return { proceed: true };
   }
@@ -261,7 +275,7 @@ async function opsxProductionKapisi({
   if (!(await smartOnayiEtkinMi(platform))) {
     try {
       require('../audit/index.cjs').auditPortal(req, 'opsx_prod_onaysiz_calisti', {
-        detail: JSON.stringify({ platform, islem: islemAdi, uretimSebebi: sebep, templateId }),
+        detail: JSON.stringify({ platform, islem: islemAdi, uretimSebebi: sebep, templateId })
       });
     } catch (e) {
       console.warn('[OpsX] onaysiz production denetim kaydi yazilamadi:', e.message);
@@ -294,8 +308,8 @@ async function opsxProductionKapisi({
           message:
             `Production işlemi için AWX şablonunun "Limit" ayarı OKUNAMADI (${e.message}). ` +
             `Onay sonrası iş limit olmadan başlarsa seçilen sunucu yerine şablonun TÜM ` +
-            `envanterinde çalışır; bu yüzden ölçülemeyen durumda iş başlatılmaz.`,
-        },
+            `envanterinde çalışır; bu yüzden ölçülemeyen durumda iş başlatılmaz.`
+        }
       };
     }
     if (askLimit !== true) {
@@ -311,8 +325,8 @@ async function opsxProductionKapisi({
             `(ask_limit_on_launch kapalı). Onay sonrası iş, seçtiğiniz sunucu yerine ` +
             `şablonun TÜM envanterinde çalışırdı — toplu işlem riski nedeniyle ` +
             `başlatılmadı. Yönetici, AWX şablonunda Limit alanını "Prompt on launch" ` +
-            `yapmalı.`,
-        },
+            `yapmalı.`
+        }
       };
     }
   }
@@ -336,7 +350,7 @@ async function opsxProductionKapisi({
   } catch (e) {
     console.warn(
       '[OpsX] template degiskenleri okunamadi (Smart sablonu yalniz gonderilen degerleri gorur):',
-      e.message,
+      e.message
     );
   }
 
@@ -367,18 +381,20 @@ async function opsxProductionKapisi({
           platform,
           uretimSebebi: sebep,
           talepEden: user.username || '',
-          ...ozet,
+          ...ozet
         };
-        if (!String(metadataFieldsRaw || '').trim()) return opsxOzet;
+        if (!String(metadataFieldsRaw || '').trim()) {
+          return opsxOzet;
+        }
         return require('../smart/metadata.cjs').buildSmartMetadata(metadataFieldsRaw, {
           ...ctx,
           extraVars: { ...sablonVarsayilan, ...(ctx?.extraVars || {}) },
-          opsx: opsxOzet,
+          opsx: opsxOzet
         });
       },
       auditAction: 'opsx_prod_smart_ticket_open',
       req,
-      pendingLaunchExtras: { onayZamanAsimiDk: ONAY_ZAMAN_ASIMI_DK },
+      pendingLaunchExtras: { onayZamanAsimiDk: ONAY_ZAMAN_ASIMI_DK }
     });
   } catch (smartErr) {
     const kod = smartErr.code === 'smart_ticket_store_failed' ? 500 : smartErr.status || 502;
@@ -390,8 +406,8 @@ async function opsxProductionKapisi({
         blocked: 'opsx_prod_smart_failed',
         reason: sebep,
         externalTicketId: smartErr.externalTicketId,
-        message: `Smart talebi açılamadı: ${smartErr.message}`,
-      },
+        message: `Smart talebi açılamadı: ${smartErr.message}`
+      }
     };
   }
 
@@ -406,8 +422,8 @@ async function opsxProductionKapisi({
       message:
         `Production işlemi için Smart talebi açıldı (kayıt no: ${opened.externalTicketId}). ` +
         `Onay ${ONAY_ZAMAN_ASIMI_DK} dakika içinde gelirse Ansible işi otomatik başlatılır; ` +
-        `gelmezse talep zaman aşımına düşer ve iş başlatılmaz. Bu ekranda beklemeniz gerekmez.`,
-    },
+        `gelmezse talep zaman aşımına düşer ve iş başlatılmaz. Bu ekranda beklemeniz gerekmez.`
+    }
   };
 }
 
@@ -419,5 +435,5 @@ module.exports = {
   flowKeyEksikYaniti,
   opsxProductionKapisi,
   FLOW_KEY_ENV,
-  ONAY_ZAMAN_ASIMI_DK,
+  ONAY_ZAMAN_ASIMI_DK
 };

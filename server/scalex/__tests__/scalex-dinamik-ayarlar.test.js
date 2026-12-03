@@ -23,19 +23,27 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const config = require('../config.cjs');
 const launch = require('../launch.cjs');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const KEYS = Object.keys(config.TUNABLES);
 let saved;
 
 beforeEach(() => {
   saved = {};
-  for (const k of KEYS) saved[k] = process.env[k];
-  for (const k of KEYS) delete process.env[k];
+  for (const k of KEYS) {
+    saved[k] = process.env[k];
+  }
+  for (const k of KEYS) {
+    delete process.env[k];
+  }
 });
 afterEach(() => {
   for (const k of KEYS) {
-    if (saved[k] === undefined) delete process.env[k];
-    else process.env[k] = saved[k];
+    if (saved[k] === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = saved[k];
+    }
   }
 });
 
@@ -46,7 +54,7 @@ test('DA1 admin degeri degistirince AYNI PROSESTE yeni deger gecerli', () => {
   assert.equal(
     launch.verifyTimeoutDefault(),
     600,
-    'deger BOOT-TA dondurulmus — admin ekrani hicbir seyi degistirmiyor',
+    'deger BOOT-TA dondurulmus — admin ekrani hicbir seyi degistirmiyor'
   );
   process.env.SCALEX_VERIFY_TIMEOUT_DEFAULT = '120';
   assert.equal(launch.verifyTimeoutDefault(), 120, 'ikinci degisiklik uygulanmadi');
@@ -69,7 +77,7 @@ test('DA2 min/max ve diger tavanlar da AYNI ISTEKTE degisiyor', () => {
   assert.equal(
     launch.normalizeVerificationTimeout('600'),
     600,
-    'yeni aralik icindeki deger reddedildi',
+    'yeni aralik icindeki deger reddedildi'
   );
 });
 
@@ -87,7 +95,7 @@ test('DA3 extra_vars YENI degerlerle uretiliyor (carpan dahil)', async () => {
   const saveVault = ocp.assertVaultKeysKnownOrThrow;
   adminData.resolveTerminalHosts = async () => ({
     hosts: [{ cluster: 'c1', host: 'h1' }],
-    missing: [],
+    missing: []
   });
   adminData.resolveClusterMeta = async () => [{ cluster: 'c1', vaultKey: 'k' }];
   ocp.assertVaultKeysKnownOrThrow = async () => {};
@@ -104,7 +112,7 @@ test('DA3 extra_vars YENI degerlerle uretiliyor (carpan dahil)', async () => {
       executionMode: 'apply',
       allowPartial: true,
       mailTo: 'a@b.c',
-      mailCc: '',
+      mailCc: ''
     });
     assert.equal(Number(vars.verification_timeout), 240, 'butce admin degerinden gelmiyor');
     assert.equal(Number(vars.verify_warn_seconds), 240, 'uyari esigi admin degerinden gelmiyor');
@@ -125,7 +133,7 @@ test('DA4 tutarsiz uclu UCU BIRDEN fabrikaya doner ve SEBEBI raporlanir', () => 
   assert.deepEqual(
     [c.verificationTimeout.min, c.verificationTimeout.default, c.verificationTimeout.max],
     [30, 300, 3600],
-    'tutarsiz uclu kismen uygulanmis — ekran anlamsiz bir aralik gosterir',
+    'tutarsiz uclu kismen uygulanmis — ekran anlamsiz bir aralik gosterir'
   );
   assert.ok(c.problems.length > 0, 'tutarsizlik SESSIZCE yutuldu — admin sebebini goremez');
   assert.match(c.problems.join(' '), /tutarsız/i);
@@ -152,7 +160,7 @@ test('DA6 her ayar beyaz listede VE sicak-yuklenir olarak isaretli', () => {
     assert.ok(SYSTEM_CONFIG_KEYS.includes(key), `${key} admin ekraninda YOK (beyaz liste)`);
     assert.ok(
       HOT_RELOADABLE_KEYS.includes(key),
-      `${key} "restart gerekir" diye isaretli ama gerekmiyor — kullanici bosuna kesinti planlar`,
+      `${key} "restart gerekir" diye isaretli ama gerekmiyor — kullanici bosuna kesinti planlar`
     );
   }
 });
@@ -170,7 +178,7 @@ test('DA7 ekran fallback degerleri sunucu fabrika degerleriyle AYNI', () => {
     ['maxTargets: 200', 'SCALEX_MAX_TARGETS'],
     ['prodConfirmThreshold: 5', 'SCALEX_PROD_CONFIRM_THRESHOLD'],
     ['maxAuditGroups: 12', 'SCALEX_MAX_AUDIT_GROUPS'],
-    ['maxAuditNamespaces: 60', 'SCALEX_MAX_AUDIT_NAMESPACES'],
+    ['maxAuditNamespaces: 60', 'SCALEX_MAX_AUDIT_NAMESPACES']
   ];
   for (const [uiText, key] of pairs) {
     assert.ok(ui.includes(uiText), `ekran fallback'i "${uiText}" degil`);
@@ -178,7 +186,7 @@ test('DA7 ekran fallback degerleri sunucu fabrika degerleriyle AYNI', () => {
     assert.equal(
       config.TUNABLES[key].fallback,
       num,
-      `${key}: ekran ${num}, sunucu ${config.TUNABLES[key].fallback}`,
+      `${key}: ekran ${num}, sunucu ${config.TUNABLES[key].fallback}`
     );
   }
   // StoppedPanel'in kendi fabrika degeri de ayni olmali.
@@ -187,7 +195,7 @@ test('DA7 ekran fallback degerleri sunucu fabrika degerleriyle AYNI', () => {
   assert.match(
     panel,
     /const MAX_AUDIT_NAMESPACES = 60;/,
-    'panel namespace fabrika tavani ayrismis',
+    'panel namespace fabrika tavani ayrismis'
   );
 });
 
@@ -212,7 +220,7 @@ test('DA8 admin ucu sicak anahtar icin "restart gerekir" DEMIYOR', async () => {
       },
       put: (p, _mw, h) => {
         routes[`PUT ${p}`] = h || _mw;
-      },
+      }
     };
     require('../../admin/system-config.cjs').initSystemConfig(fakeApp);
 
@@ -223,7 +231,7 @@ test('DA8 admin ucu sicak anahtar icin "restart gerekir" DEMIYOR', async () => {
       new Promise((resolve) => {
         put(
           { session: { user: { role: 'Admin', username: 'admin' } }, body: { key, value: '600' } },
-          { status: () => ({ json: resolve }), json: resolve },
+          { status: () => ({ json: resolve }), json: resolve }
         );
       });
 
@@ -231,7 +239,7 @@ test('DA8 admin ucu sicak anahtar icin "restart gerekir" DEMIYOR', async () => {
     assert.equal(
       hot.restartRequired,
       false,
-      'sicak yuklenen ayar icin "yeniden baslatin" deniyor — kullanici bosuna kesinti planlar',
+      'sicak yuklenen ayar icin "yeniden baslatin" deniyor — kullanici bosuna kesinti planlar'
     );
 
     // KARSI ORNEK: sicak OLMAYAN bir anahtar hala restart istemeli. Aksi halde
@@ -243,7 +251,7 @@ test('DA8 admin ucu sicak anahtar icin "restart gerekir" DEMIYOR', async () => {
     const rows = await new Promise((resolve) => {
       routes['GET /api/admin/system-config'](
         { session: { user: { role: 'Admin' } } },
-        { status: () => ({ json: resolve }), json: resolve },
+        { status: () => ({ json: resolve }), json: resolve }
       );
     });
     const row = rows.values.find((v) => v.key === 'SCALEX_MAX_AUDIT_GROUPS');
@@ -268,7 +276,7 @@ test('DA9 esik > tavan ise kapi SESSIZCE olmuyor — fabrikaya doner ve SEBEBI y
   assert.equal(
     c.prodConfirmThreshold,
     config.TUNABLES.SCALEX_PROD_CONFIRM_THRESHOLD.fallback,
-    'esik fabrikaya donmedi — prod yazili onay kapisi HIC ateslenmez',
+    'esik fabrikaya donmedi — prod yazili onay kapisi HIC ateslenmez'
   );
   assert.match(c.problems.join(' '), /yazılı onay/i, 'sebep raporlanmadi');
 
@@ -288,13 +296,13 @@ test('DA9 esik > tavan ise kapi SESSIZCE olmuyor — fabrikaya doner ve SEBEBI y
   const dar = config.publicConfig();
   assert.ok(
     dar.prodConfirmThreshold <= dar.maxTargets,
-    `esik (${dar.prodConfirmThreshold}) tavandan (${dar.maxTargets}) buyuk kaldi — kapi hala olu`,
+    `esik (${dar.prodConfirmThreshold}) tavandan (${dar.maxTargets}) buyuk kaldi — kapi hala olu`
   );
   // ADMIN ESIGE DOKUNMAMIS: "ayarini duzelttim" demek yanlis olurdu, sorun tavanda.
   assert.match(
     dar.problems.join(' '),
     /Hedef tavanı/,
-    'admin esige dokunmamisken mesaj onun ayarini suclamamali',
+    'admin esige dokunmamisken mesaj onun ayarini suclamamali'
   );
 });
 
@@ -305,7 +313,7 @@ test('DA10 fail carpani 1 ise kullanici UYARILIYOR', () => {
   assert.match(
     config.publicConfig().problems.join(' '),
     /çarpan/i,
-    'carpan=1 sessizce kabul edildi',
+    'carpan=1 sessizce kabul edildi'
   );
 });
 
@@ -327,7 +335,7 @@ test('DA11 SMART kipi HER cagrida okunur; bos/taninmayan deger `required` kalir 
     assert.deepEqual(
       config.smartMode(),
       { value: 'oco_only', source: 'admin', problem: null },
-      'degisiklik restart istiyor',
+      'degisiklik restart istiyor'
     );
     assert.equal(config.publicConfig().prodSmartMode, 'oco_only');
     assert.equal(config.publicConfig().sources[SMART_KEY], 'admin');
@@ -342,12 +350,15 @@ test('DA11 SMART kipi HER cagrida okunur; bos/taninmayan deger `required` kalir 
       assert.match(k.problem, /tanınmıyor/, `"${yanlis}" sessizce yok sayildi`);
       assert.ok(
         config.publicConfig().problems.some((p) => p.includes(SMART_KEY)),
-        'sorun ekrana tasinmiyor',
+        'sorun ekrana tasinmiyor'
       );
     }
   } finally {
-    if (onceki === undefined) delete process.env[SMART_KEY];
-    else process.env[SMART_KEY] = onceki;
+    if (onceki === undefined) {
+      delete process.env[SMART_KEY];
+    } else {
+      process.env[SMART_KEY] = onceki;
+    }
   }
 });
 
@@ -359,20 +370,20 @@ test('DA12 SMART kipi KAYDEDILMEDEN once dogrulanir (yanlis deger 400, baska ana
     assert.match(
       config.ayarHatasi(SMART_KEY, yanlis),
       /required.*oco_only/,
-      `"${yanlis}" kabul edildi`,
+      `"${yanlis}" kabul edildi`
     );
   }
   assert.equal(
     config.ayarHatasi('SCALEX_MAX_TARGETS', 'sacma'),
     null,
-    'baska anahtarin dogrulamasina karisiyor',
+    'baska anahtarin dogrulamasina karisiyor'
   );
 
   const eo = require('../../db/env-overrides.cjs');
   assert.ok(eo.SYSTEM_CONFIG_KEYS.includes(SMART_KEY), 'anahtar admin ekranindan yazilamiyor');
   assert.ok(
     eo.HOT_RELOADABLE_KEYS.includes(SMART_KEY),
-    'anahtar sicak yuklenmiyor — kaydedince etki etmez',
+    'anahtar sicak yuklenmiyor — kaydedince etki etmez'
   );
 
   // Admin ucu dogrulamayi KAYITTAN ONCE cagirir (kayittan sonra cagirmak, yanlis degeri
@@ -388,8 +399,8 @@ test('DA12 SMART kipi KAYDEDILMEDEN once dogrulanir (yanlis deger 400, baska ana
   assert.ok(kaydet > dogrula, 'dogrulama kayittan SONRA');
   assert.match(
     uc.slice(dogrula, kaydet),
-    /if \(scalexHatasi\) return res\.status\(400\)/,
-    'hata 400 ile donmuyor',
+    esnek(/if \(scalexHatasi\) return res\.status\(400\)/),
+    'hata 400 ile donmuyor'
   );
 });
 
@@ -405,7 +416,7 @@ test('DA13 patlama yaricapi tavan ve esigi bayraklarla AYNI degerden tasir; sonu
       apps,
       environment: 'prod',
       action: 'stop',
-      executionMode: 'apply',
+      executionMode: 'apply'
     });
   const sinirda = yaricap(['c1', 'c2'], ['a', 'b']);
   assert.deepEqual(
@@ -414,9 +425,9 @@ test('DA13 patlama yaricapi tavan ve esigi bayraklarla AYNI degerden tasir; sonu
       sinirda.maxTargets,
       sinirda.exceedsMaxTargets,
       sinirda.writtenConfirmThreshold,
-      sinirda.requiresWrittenConfirm,
+      sinirda.requiresWrittenConfirm
     ],
-    [4, 4, false, 2, true],
+    [4, 4, false, 2, true]
   );
   const ustunde = yaricap(['c1', 'c2', 'c3'], ['a', 'b']);
   assert.deepEqual([ustunde.targets, ustunde.maxTargets, ustunde.exceedsMaxTargets], [6, 4, true]);
@@ -428,6 +439,6 @@ test('DA13 patlama yaricapi tavan ve esigi bayraklarla AYNI degerden tasir; sonu
   assert.deepEqual(
     launch.verifyThresholds(120),
     { warnSeconds: 120, failSeconds: 600 },
-    'carpan dinamik degil',
+    'carpan dinamik degil'
   );
 });

@@ -36,7 +36,7 @@ function sahteDb(cevap) {
     query: async (sql, params) => {
       sorgular.push({ sql, params });
       return cevap(sql, params);
-    },
+    }
   };
 }
 const bos = () => ({ rows: [{ n: 0 }] });
@@ -53,15 +53,19 @@ test('AD1 ozet temiz: kapatilabilir', async () => {
 test('AD2 her engel sayilir ve kapatmayi engeller', async () => {
   for (const e of _ENGELLER) {
     const db = sahteDb((sql) => {
-      if (sql === e.sql) return { rows: [{ n: 3 }] };
-      if (/COUNT|CASE WHEN/.test(sql)) return bos();
+      if (sql === e.sql) {
+        return { rows: [{ n: 3 }] };
+      }
+      if (/COUNT|CASE WHEN/.test(sql)) {
+        return bos();
+      }
       return { rows: [] };
     });
     const o = await bagimlilikOzeti(1, { db, env: {} });
     assert.equal(o.kapatilabilir, false, e.anahtar);
     assert.deepEqual(
       o.engeller.map((x) => [x.anahtar, x.adet]),
-      [[e.anahtar, 3]],
+      [[e.anahtar, 3]]
     );
   }
   const anahtarlar = _ENGELLER.map((e) => e.anahtar).sort();
@@ -87,27 +91,27 @@ test('AD2b Retirement ucus sahipligi guncel registry konumundan bagimsizdir', as
   assert.match(
     sql,
     /'\$\.target_host'[\s\S]*'\$\.application'[\s\S]*'\$\.jboss_gen'/,
-    'controller-local job ID hedef host / uygulama / JBoss surumuyle ayrilmiyor',
+    'controller-local job ID hedef host / uygulama / JBoss surumuyle ayrilmiyor'
   );
   assert.match(
     sql,
     /OPENJSON\([\s\S]*'\$\.rt_hedefler'\)/,
-    'toplu STOP history satiri hedefe baglanmiyor',
+    'toplu STOP history satiri hedefe baglanmiyor'
   );
   assert.match(
     sql,
     /t\.status = 'stop_scheduled' AND EXISTS \([\s\S]*FROM ansible_playbook_registry r[\s\S]*r\.awx_server_id = \$1/,
-    'launch edilmemis zamanlanmis STOP guncel registry sunucusuna baglanmiyor',
+    'launch edilmemis zamanlanmis STOP guncel registry sunucusuna baglanmiyor'
   );
   assert.match(
     sql,
     /t\.status IN \('stopping','deleting','rolling_back'\)[\s\S]*owner\.server_count[\s\S]*owner\.history_count = 0/,
-    'history sahipligi belirsiz ucus isi kapatilabilir sayiliyor',
+    'history sahipligi belirsiz ucus isi kapatilabilir sayiliyor'
   );
   assert.doesNotMatch(
     sql,
     esnek(/SELECT CASE WHEN EXISTS[\s\S]*THEN \(SELECT COUNT\(\*\) FROM retirement_targets/),
-    'ucustaki tum hedefler hala guncel registry sunucusuna mal ediliyor',
+    'ucustaki tum hedefler hala guncel registry sunucusuna mal ediliyor'
   );
 
   // Web geri acma history'ye yazilmaz. Sadece isle birlikte yazilan sunucu isareti guvenilir;
@@ -118,18 +122,20 @@ test('AD2b Retirement ucus sahipligi guncel registry konumundan bagimsizdir', as
   assert.match(sql, /OR w\.awxServerId IS NULL/);
   assert.match(
     sql,
-    /w\.status = 'restoring' AND \(w\.sunucuIsi IS NULL OR w\.sunucuIsi <> w\.jobId\)/,
+    /w\.status = 'restoring' AND \(w\.sunucuIsi IS NULL OR w\.sunucuIsi <> w\.jobId\)/
   );
   assert.match(
     sql,
     /\(t\.status IN[\s\S]*\)\)\s*-- Web isi[\s\S]*OR EXISTS \(\s*SELECT 1\s*FROM OPENJSON/,
-    "web isi hedef 'stopped' oldugunda status filtresinin disinda sayilmiyor",
+    "web isi hedef 'stopped' oldugunda status filtresinin disinda sayilmiyor"
   );
 });
 
 test('AD3 okunamayan sorgu sifir sayilmaz', async () => {
   const db = sahteDb((sql) => {
-    if (/smart_tickets/.test(sql)) throw new Error("Invalid object name 'smart_tickets'");
+    if (/smart_tickets/.test(sql)) {
+      throw new Error("Invalid object name 'smart_tickets'");
+    }
     return /COUNT|CASE WHEN/.test(sql) ? bos() : { rows: [] };
   });
   const o = await bagimlilikOzeti(1, { db, env: {} });
@@ -141,15 +147,16 @@ test('AD3 okunamayan sorgu sifir sayilmaz', async () => {
 
 test('AD3b Retirement history okunamazsa disable fail-closed kalir', async () => {
   const db = sahteDb((sql) => {
-    if (/FROM ansible_job_history h\s/.test(sql))
+    if (/FROM ansible_job_history h\s/.test(sql)) {
       throw new Error("Invalid object name 'ansible_job_history'");
+    }
     return /COUNT|CASE WHEN/.test(sql) ? bos() : { rows: [] };
   });
   const o = await bagimlilikOzeti(1, { db, env: {} });
   assert.deepEqual(o.engeller, []);
   assert.deepEqual(
     o.okunamayan.map((x) => x.anahtar),
-    ['retirement'],
+    ['retirement']
   );
   assert.match(o.okunamayan[0].hata, /ansible_job_history/);
   assert.equal(o.kapatilabilir, false);
@@ -157,17 +164,22 @@ test('AD3b Retirement history okunamazsa disable fail-closed kalir', async () =>
 
 test('AD4 uyarilar', async () => {
   const db = sahteDb((sql) => {
-    if (/FROM ansible_ss_items/.test(sql)) return { rows: [{ title: 'Nginx - RVP Operations' }] };
-    if (/awx_server_id IS NULL/.test(sql)) return { rows: [{ key_name: 'logx_legacy_discovery' }] };
-    if (/FROM ansible_playbook_registry WHERE enabled = 1 AND awx_server_id = \$1/.test(sql))
+    if (/FROM ansible_ss_items/.test(sql)) {
+      return { rows: [{ title: 'Nginx - RVP Operations' }] };
+    }
+    if (/awx_server_id IS NULL/.test(sql)) {
+      return { rows: [{ key_name: 'logx_legacy_discovery' }] };
+    }
+    if (/FROM ansible_playbook_registry WHERE enabled = 1 AND awx_server_id = \$1/.test(sql)) {
       return { rows: [{ key_name: 'opsx_was_restart' }] };
+    }
     return bos();
   });
   const env = {
     AWX_LOGX_SERVER_ID: '1',
     OPSX_AWX_SERVER_ID: '2',
     SCALEX_AWX_SERVER_ID: ' 1 ',
-    AWX_URL: 'https://MAESTRO.fwsirket.invalid/',
+    AWX_URL: 'https://MAESTRO.fwsirket.invalid/'
   };
   const o = await bagimlilikOzeti(1, { db, env, sunucuUrl: 'https://maestro.fwsirket.invalid' });
   const k = Object.fromEntries(o.uyarilar.map((u) => [u.anahtar, u]));
@@ -182,11 +194,11 @@ test('AD4 uyarilar', async () => {
   const o2 = await bagimlilikOzeti(2, { db, env, sunucuUrl: 'https://maestro2.fwsirket.invalid' });
   assert.equal(
     o2.uyarilar.some((u) => u.anahtar === 'kayit_bos'),
-    false,
+    false
   );
   assert.equal(
     o2.uyarilar.some((u) => u.anahtar === 'awx_url'),
-    false,
+    false
   );
 });
 
@@ -211,15 +223,15 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
       name: 'maestro',
       url: 'https://maestro1.ornek.test',
       enabled: false,
-      token: DB_SIR_1,
+      token: DB_SIR_1
     },
     {
       server_no: 2,
       name: 'maestro2',
       url: 'https://maestro2.ornek.test',
       enabled: true,
-      token: DB_SIR_2,
-    },
+      token: DB_SIR_2
+    }
   ];
   const dbYol = require.resolve('../../db/index.cjs');
   require.cache[dbYol] = {
@@ -228,14 +240,14 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
     loaded: true,
     exports: {
       query: async (sql) =>
-        /FROM ansible_awx_servers/.test(sql) ? { rows: satirlar } : { rows: [] },
-    },
+        /FROM ansible_awx_servers/.test(sql) ? { rows: satirlar } : { rows: [] }
+    }
   };
   const runner = require('../runner.cjs');
   assert.equal(await runner._loadAwxServers(), true);
   assert.deepEqual(
     runner.getServers().map((s) => s.id),
-    [2],
+    [2]
   );
   assert.equal(runner.getServerById(1), null);
   const h = runner._sunucuYokHatasi(1);
@@ -245,7 +257,7 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
   assert.equal(runner.redactSecrets(`cikti ${DB_SIR_1} ${ENV_SIR[1]}`), 'cikti *** ***');
   await assert.rejects(
     runner.launchJobOnServer(1, 10, {}),
-    (e) => e.code === 'awx_server_missing' && /devre dışı/.test(e.message),
+    (e) => e.code === 'awx_server_missing' && /devre dışı/.test(e.message)
   );
 
   // DB'de etkin satir kalmazsa env fallback'e donulur ama kapatilan #1 geri gelmez
@@ -254,7 +266,7 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
   assert.deepEqual(
     runner.getServers().map((s) => s.id),
     [],
-    'kapatilan sunucu env den dirildi',
+    'kapatilan sunucu env den dirildi'
   );
 });
 
@@ -268,28 +280,30 @@ test('AD6b disable sonrasi DB reload duserse eski cache ve env sunucuyu diriltme
       name: 'maestro',
       url: process.env.AWX_1_URL,
       enabled: true,
-      token: YENI_DB_SIR_1,
+      token: YENI_DB_SIR_1
     },
     {
       server_no: 2,
       name: 'maestro2',
       url: 'https://maestro2.reload.test',
       enabled: true,
-      token: YENI_DB_SIR_2,
-    },
+      token: YENI_DB_SIR_2
+    }
   ];
   const dbYol = require.resolve('../../db/index.cjs');
   require.cache[dbYol].exports = {
     query: async () => {
-      if (hata) throw new Error('reload SELECT failed');
+      if (hata) {
+        throw new Error('reload SELECT failed');
+      }
       return { rows: satirlar };
-    },
+    }
   };
   const runner = require('../runner.cjs');
   assert.equal(await runner._loadAwxServers(), true);
   assert.deepEqual(
     runner.getServers().map((s) => s.id),
-    [1, 2],
+    [1, 2]
   );
 
   runner._awxSunucuDurumuBellekteUygula(1, false, satirlar[0]);
@@ -298,7 +312,7 @@ test('AD6b disable sonrasi DB reload duserse eski cache ve env sunucuyu diriltme
   assert.deepEqual(
     runner.getServers().map((s) => s.id),
     [2],
-    'devre disi sunucu eski cache/env ile dirildi',
+    'devre disi sunucu eski cache/env ile dirildi'
   );
   assert.equal(runner.getServerById(1), null);
   assert.match(runner._sunucuYokHatasi(1).message, /devre dışı/);
@@ -312,7 +326,7 @@ test('AD6b disable sonrasi DB reload duserse eski cache ve env sunucuyu diriltme
   assert.equal(await runner._loadAwxServers(), true);
   assert.deepEqual(
     runner.getServers().map((s) => s.id),
-    [1],
+    [1]
   );
   runner._awxSunucuDurumuBellekteUygula(1, false, satirlar[0]);
   hata = true;
@@ -320,13 +334,13 @@ test('AD6b disable sonrasi DB reload duserse eski cache ve env sunucuyu diriltme
   assert.deepEqual(
     runner.getServers(),
     [],
-    'devre disi controller legacy AWX_URL ile id=0 olarak dirildi',
+    'devre disi controller legacy AWX_URL ile id=0 olarak dirildi'
   );
   process.env.AWX_URL = satirlar[0].url.replace('.test', '.test:8443');
   assert.deepEqual(
     runner.getServers().map((s) => s.id),
     [0],
-    'farkli porttaki legacy controller yanlislikla kapatildi',
+    'farkli porttaki legacy controller yanlislikla kapatildi'
   );
   delete process.env.AWX_URL;
 });
@@ -336,11 +350,11 @@ test('AD7 uclar', () => {
   assert.match(s, /app\.get\('\/api\/ansible\/awx-servers\/yonetim', requireAuth, requireAdmin,/);
   assert.match(
     s,
-    esnek(/app\.get\('\/api\/ansible\/awx-servers\/:no\/bagimlilik', requireAuth, requireAdmin,/),
+    esnek(/app\.get\('\/api\/ansible\/awx-servers\/:no\/bagimlilik', requireAuth, requireAdmin,/)
   );
   assert.match(
     s,
-    /app\.post\('\/api\/ansible\/awx-servers\/:no\/durum', requireAuth, requireAdmin,/,
+    /app\.post\('\/api\/ansible\/awx-servers\/:no\/durum', requireAuth, requireAdmin,/
   );
   const i = s.indexOf("app.post('/api/ansible/awx-servers/:no/durum'");
   const b = s.slice(i, i + 4000);
@@ -351,23 +365,23 @@ test('AD7 uclar', () => {
   assert.match(
     b,
     /if \(!etkin\.some\(\(r\) => Number\(r\.server_no\) !== no\)\) \{\s*return res\.status\(409\)/,
-    'son etkin sunucu kosulu yok ya da reddetmiyor',
+    'son etkin sunucu kosulu yok ya da reddetmiyor'
   );
   assert.match(b, /if \(!ozet\.kapatilabilir\) \{\s*return res\.status\(409\)/);
   assert.match(
     b.slice(guncelle),
-    /_serverTokenCaches\.delete\(no\)[\s\S]*awxSunucuDurumuBellekteUygula\(no, enabled, satir\)[\s\S]*await loadAwxServers\(\)/,
+    /_serverTokenCaches\.delete\(no\)[\s\S]*awxSunucuDurumuBellekteUygula\(no, enabled, satir\)[\s\S]*await loadAwxServers\(\)/
   );
   assert.match(
     b.slice(guncelle),
     /if \(enabled && !yuklendi\) \{\s*return res\.status\(503\)/,
-    'basarisiz etkinlestirme basari donuyor',
+    'basarisiz etkinlestirme basari donuyor'
   );
   assert.doesNotMatch(b, esnek(/DELETE FROM ansible_awx_servers/));
   const y = s.indexOf("app.get('/api/ansible/awx-servers/yonetim'");
   assert.doesNotMatch(
     s.slice(y, y + 900),
     /token|password|client_secret/,
-    'liste ucu sir kolonu okuyor',
+    'liste ucu sir kolonu okuyor'
   );
 });

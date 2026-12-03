@@ -29,7 +29,7 @@ import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
+  ChevronRightIcon
 } from '@heroicons/react/24/outline';
 import { arkSpaApi, type IntranetRapor, type IntranetSatir } from '@/api/arkSpaApi';
 import { Pill } from '@/components/denetim/ui';
@@ -56,7 +56,7 @@ import {
   type BeyanSuzgec,
   type DegSuzgec,
   type IstekSuzgec,
-  type KurulumSuzgec,
+  type KurulumSuzgec
 } from '@/components/intranetEnvanter';
 
 const tarihMetni = (v: string) => {
@@ -68,14 +68,14 @@ const SELECT = 'px-2 py-1.5 text-xs border rounded-lg max-w-full';
 const BEYAN_RENK: Record<string, string> = {
   yes: 'var(--status-success)',
   no: 'var(--status-danger-text)',
-  unknown: 'var(--status-warning-text)',
+  unknown: 'var(--status-warning-text)'
 };
 const ISTEK_RENK: Record<string, string> = {
   var: 'var(--status-success)',
   yok: 'var(--text-secondary)',
   'servis-yok': 'var(--status-warning-text)',
   olculemedi: 'var(--status-warning-text)',
-  'olcum-yok': 'var(--text-muted)',
+  'olcum-yok': 'var(--text-muted)'
 };
 
 /** Dynatrace hücresi. Beş durum ayrı: "servis yok", "ölçülemedi", "ölçüm yok" hiçbiri "istek almıyor" DEĞİL. */
@@ -153,7 +153,7 @@ function KurulumAyrinti({ r }: { r: IntranetSatir }) {
                     className="py-0.5"
                     style={{
                       color:
-                        s.status === 'OK' ? 'var(--status-success)' : 'var(--status-warning-text)',
+                        s.status === 'OK' ? 'var(--status-success)' : 'var(--status-warning-text)'
                     }}
                   >
                     {sunucuDurumu(s.status)}
@@ -270,7 +270,7 @@ export default function IntranetSpaEnvanter() {
   const rows = useMemo(() => data?.rows || [], [data]);
   const satirlar = useMemo(
     () => suzIntranet(rows, { env: secilenEnv, istek, beyan, deg, ekip, q, kurulum }),
-    [rows, secilenEnv, istek, beyan, deg, ekip, q, kurulum],
+    [rows, secilenEnv, istek, beyan, deg, ekip, q, kurulum]
   );
   const ozet = useMemo(() => {
     const rs = rows.filter((r) => secilenEnv === 'all' || r.env === secilenEnv);
@@ -287,12 +287,16 @@ export default function IntranetSpaEnvanter() {
       celiski: say((r) => r.degerlendirme.includes('celiski')),
       kurulumTamam: say((r) => r.kurulum.durum === 'tamam'),
       kurulumKismi: say((r) => r.kurulum.durum === 'kismi'),
-      kurulumYok: say((r) => r.kurulum.durum === 'yok'),
+      kurulumYok: say((r) => r.kurulum.durum === 'yok')
     };
   }, [rows, secilenEnv]);
   const ekipler = useMemo(() => {
     const t = new Set<string>();
-    for (const r of rows) for (const e of r.ekip) t.add(e);
+    for (const r of rows) {
+      for (const e of r.ekip) {
+        t.add(e);
+      }
+    }
     return [...t].sort((a, b) => a.localeCompare(b));
   }, [rows]);
 
@@ -304,7 +308,7 @@ export default function IntranetSpaEnvanter() {
         namespace: r.namespace,
         application: r.application,
         inUse,
-        note,
+        note
       });
       if (!c.ok) {
         toast.error(c.message || 'Beyan kaydedilemedi.');
@@ -325,13 +329,13 @@ export default function IntranetSpaEnvanter() {
                         note,
                         inUseBy: c.inUseBy ?? x.inUseBy,
                         inUseAt: c.inUseAt ?? x.inUseAt,
-                        degerlendirme: degerlendirIntranet(x, yeniBeyan),
+                        degerlendirme: degerlendirIntranet(x, yeniBeyan)
                       };
                     })()
-                  : x,
-              ),
+                  : x
+              )
             }
-          : d,
+          : d
       );
     } catch {
       toast.error('Beyan kaydedilemedi (ağ hatası).');
@@ -344,7 +348,7 @@ export default function IntranetSpaEnvanter() {
     downloadCsv(
       'nginx_ark_intranet_spa',
       INTRANET_CSV_BASLIK,
-      intranetCsvSatirlari(satirlar, tarihMetni),
+      intranetCsvSatirlari(satirlar, tarihMetni)
     );
   }, [satirlar]);
 
@@ -354,7 +358,7 @@ export default function IntranetSpaEnvanter() {
     aktif: boolean,
     tikla: () => void,
     renk?: string,
-    ipucu?: string,
+    ipucu?: string
   ) => (
     <button
       type="button"
@@ -364,7 +368,7 @@ export default function IntranetSpaEnvanter() {
       className="text-left rounded-xl border px-3 py-2 min-w-[7.5rem] focus-visible:outline focus-visible:outline-2"
       style={{
         borderColor: aktif ? 'var(--accent)' : 'var(--border-subtle)',
-        background: aktif ? 'var(--accent-bg)' : 'var(--bg-elevated)',
+        background: aktif ? 'var(--accent-bg)' : 'var(--bg-elevated)'
       }}
     >
       <div
@@ -492,7 +496,7 @@ export default function IntranetSpaEnvanter() {
                 style={{
                   borderColor: secilenEnv === e.id ? 'var(--accent)' : 'var(--border)',
                   background: secilenEnv === e.id ? 'var(--accent-bg)' : 'var(--bg-surface)',
-                  fontWeight: secilenEnv === e.id ? 600 : 400,
+                  fontWeight: secilenEnv === e.id ? 600 : 400
                 }}
               >
                 {e.id === 'all' ? 'tüm ortamlar' : e.id}{' '}
@@ -500,7 +504,7 @@ export default function IntranetSpaEnvanter() {
                   {e.n}
                 </span>
               </button>
-            ),
+            )
           )}
         </div>
       )}
@@ -518,7 +522,7 @@ export default function IntranetSpaEnvanter() {
               setKurulum('all');
             },
             undefined,
-            'Süzgeçleri temizler',
+            'Süzgeçleri temizler'
           )}
           {kutu(
             'istek alıyor',
@@ -526,7 +530,7 @@ export default function IntranetSpaEnvanter() {
             istek === 'var',
             istekKutu('var'),
             'var(--status-success)',
-            ISTEK.var.hint,
+            ISTEK.var.hint
           )}
           {kutu(
             'istek almıyor',
@@ -534,7 +538,7 @@ export default function IntranetSpaEnvanter() {
             istek === 'yok',
             istekKutu('yok'),
             undefined,
-            ISTEK.yok.hint,
+            ISTEK.yok.hint
           )}
           {kutu(
             'servis yok',
@@ -542,7 +546,7 @@ export default function IntranetSpaEnvanter() {
             istek === 'servis-yok',
             istekKutu('servis-yok'),
             'var(--status-warning-text)',
-            ISTEK['servis-yok'].hint,
+            ISTEK['servis-yok'].hint
           )}
           {kutu(
             'ölçülemedi',
@@ -550,7 +554,7 @@ export default function IntranetSpaEnvanter() {
             istek === 'olculemedi',
             istekKutu('olculemedi'),
             'var(--status-warning-text)',
-            ISTEK.olculemedi.hint,
+            ISTEK.olculemedi.hint
           )}
           {kutu(
             'ölçüm yok',
@@ -558,10 +562,10 @@ export default function IntranetSpaEnvanter() {
             istek === 'olcum-yok',
             istekKutu('olcum-yok'),
             undefined,
-            ISTEK['olcum-yok'].hint,
+            ISTEK['olcum-yok'].hint
           )}
           {kutu('beyan bekleyen', ozet.bekleyen, beyan === 'bekleyen', () =>
-            setBeyan((x) => (x === 'bekleyen' ? 'all' : 'bekleyen')),
+            setBeyan((x) => (x === 'bekleyen' ? 'all' : 'bekleyen'))
           )}
           {kutu(
             'kurulum tamam',
@@ -569,7 +573,7 @@ export default function IntranetSpaEnvanter() {
             kurulum === 'tamam',
             kurulumKutu('tamam'),
             'var(--status-success)',
-            KURULUM.tamam.hint,
+            KURULUM.tamam.hint
           )}
           {kutu(
             'kurulum kısmi',
@@ -577,7 +581,7 @@ export default function IntranetSpaEnvanter() {
             kurulum === 'kismi',
             kurulumKutu('kismi'),
             'var(--status-warning-text)',
-            KURULUM.kismi.hint,
+            KURULUM.kismi.hint
           )}
           {kutu(
             'kurulu değil',
@@ -585,7 +589,7 @@ export default function IntranetSpaEnvanter() {
             kurulum === 'yok',
             kurulumKutu('yok'),
             'var(--status-danger-text)',
-            KURULUM.yok.hint,
+            KURULUM.yok.hint
           )}
           {kutu(
             'kapatma adayı',
@@ -593,7 +597,7 @@ export default function IntranetSpaEnvanter() {
             deg === 'kapatma-adayi',
             degKutu('kapatma-adayi'),
             'var(--status-danger-text)',
-            DEGERLENDIRME['kapatma-adayi'].hint,
+            DEGERLENDIRME['kapatma-adayi'].hint
           )}
           {kutu(
             'çelişki',
@@ -601,7 +605,7 @@ export default function IntranetSpaEnvanter() {
             deg === 'celiski',
             degKutu('celiski'),
             'var(--status-warning-text)',
-            DEGERLENDIRME.celiski.hint,
+            DEGERLENDIRME.celiski.hint
           )}
         </div>
       )}
@@ -740,7 +744,7 @@ export default function IntranetSpaEnvanter() {
                         style={{
                           borderColor: 'var(--border)',
                           color: r.inUse ? BEYAN_RENK[r.inUse] : undefined,
-                          background: 'var(--bg-surface)',
+                          background: 'var(--bg-surface)'
                         }}
                         title={
                           r.inUse
@@ -807,8 +811,11 @@ export default function IntranetSpaEnvanter() {
                         onClick={() =>
                           setAcik((s) => {
                             const n = new Set(s);
-                            if (n.has(k)) n.delete(k);
-                            else n.add(k);
+                            if (n.has(k)) {
+                              n.delete(k);
+                            } else {
+                              n.add(k);
+                            }
                             return n;
                           })
                         }
@@ -851,7 +858,9 @@ export default function IntranetSpaEnvanter() {
                         key={`${k}|${r.note}`}
                         disabled={kayit === k}
                         onBlur={(e) => {
-                          if (e.target.value !== r.note) void beyanYaz(r, r.inUse, e.target.value);
+                          if (e.target.value !== r.note) {
+                            void beyanYaz(r, r.inUse, e.target.value);
+                          }
                         }}
                         placeholder="ör. kim kullanıyor, ne zaman kapatılabilir"
                         className="px-1.5 py-1 text-[11px] border rounded-lg w-full"

@@ -57,7 +57,7 @@ const {
   buildResolverMaps,
   servisAnahtari,
   sahteServisMi,
-  _hostOf: hostOf,
+  _hostOf: hostOf
 } = require('../audit/nginx-migration.cjs');
 
 const L = (s) =>
@@ -76,8 +76,12 @@ const num = (v) => {
 };
 const ilkEtiket = (h) => L(h).split('.')[0];
 const gunu = (v) => {
-  if (!v) return '';
-  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (!v) {
+    return '';
+  }
+  if (v instanceof Date) {
+    return v.toISOString().slice(0, 10);
+  }
   return String(v).slice(0, 10);
 };
 
@@ -129,7 +133,7 @@ const KODLAR = Object.freeze({
     'olculemedi',
     'kaynak-yok',
     'ayrilamaz',
-    'uygulanamaz',
+    'uygulanamaz'
   ]),
   rpNeden: Object.freeze([
     'ortam-yok',
@@ -141,14 +145,14 @@ const KODLAR = Object.freeze({
     'proxy-kolonu-yok',
     'host-taranmadi',
     'hedef-cozulemedi',
-    'belirsiz',
+    'belirsiz'
   ]),
   rpIstekNeden: Object.freeze([
     'pencere',
     'eslesmeyen-host',
     'kaynak-yok',
     'ayrilamaz',
-    'host-taranmadi',
+    'host-taranmadi'
   ]),
   // Satira yalniz 'kesin' DISINDAKILER yazilir (kesin = alan yok).
   rpEsles: ESLES_SIRA.slice(1),
@@ -160,8 +164,8 @@ const KODLAR = Object.freeze({
     'location-tipi',
     'host',
     'satir-yok',
-    'host-kipi-yok',
-  ]),
+    'host-kipi-yok'
+  ])
 });
 
 /** Host kipi kova isaretleri (vhost '_'): uygulamaya EKLENMEZ, tanilama ve alt sinir icindir. */
@@ -180,14 +184,18 @@ function normLoc(p) {
     const r = s.replace(/^\^~\s+/, '');
     return r.startsWith('/') ? r : null;
   }
-  if (/^[~^=]/.test(s)) return null;
+  if (/^[~^=]/.test(s)) {
+    return null;
+  }
   return s.startsWith('/') ? s : null;
 }
 
 /** 'yyyymmddHHMMSS' -> epoch ms (yerel saat, UTC gibi okunur; scan_date ile tutarli). */
 function zamanMs(v) {
   const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(T(v));
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
 }
 
@@ -200,7 +208,9 @@ function zamanMs(v) {
 function pencereSaat(scanDate, firstSeen) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(gunu(scanDate));
   const ilk = zamanMs(firstSeen);
-  if (!m || ilk == null) return null;
+  if (!m || ilk == null) {
+    return null;
+  }
   const bas = Date.UTC(+m[1], +m[2] - 1, +m[3]);
   return Math.max(0, Math.floor((bas - ilk) / 36e5));
 }
@@ -208,7 +218,9 @@ function pencereSaat(scanDate, firstSeen) {
 /** Adres kalibindan uygulama: '<app>-<ns>.apps...' -> app (namespace satirdan bilinir). */
 function appFromAddress(addr, nsLower) {
   const label = ilkEtiket(addr);
-  if (!label || !nsLower) return null;
+  if (!label || !nsLower) {
+    return null;
+  }
   const suf = '-' + nsLower;
   return label.endsWith(suf) && label.length > suf.length ? label.slice(0, -suf.length) : null;
 }
@@ -216,9 +228,15 @@ function appFromAddress(addr, nsLower) {
 /** RP host'unun rolu: 'nonprod' | 'prod-eski' | 'prod-yeni' | '' (listede yok). */
 function rolOf(host, RP) {
   const h = U(host);
-  if (RP.prodOld.has(h)) return 'prod-eski';
-  if (RP.prodNew.has(h)) return 'prod-yeni';
-  if (RP.nonProd.has(h)) return 'nonprod';
+  if (RP.prodOld.has(h)) {
+    return 'prod-eski';
+  }
+  if (RP.prodNew.has(h)) {
+    return 'prod-yeni';
+  }
+  if (RP.nonProd.has(h)) {
+    return 'nonprod';
+  }
   return '';
 }
 
@@ -245,12 +263,17 @@ function servisOf(service, host, RP, etiketler) {
       ? etiketler
       : require('../audit/nginx-host-labels.cjs').tekEtiket(etiketler, host) || '';
   const tek = sahteServisMi(hamEtiket) ? '' : servisAnahtari(hamEtiket);
-  if (tek && tek !== s)
+  if (tek && tek !== s) {
     return s
       ? { servis: tek, servisKaynak: 'etiket', servisOto: s }
       : { servis: tek, servisKaynak: 'etiket' };
-  if (s) return { servis: s };
-  if (filoOf(host, RP) !== 'glomo') return { servis: '' };
+  }
+  if (s) {
+    return { servis: s };
+  }
+  if (filoOf(host, RP) !== 'glomo') {
+    return { servis: '' };
+  }
   return { servis: 'GLOMO', servisKaynak: 'grup' };
 }
 
@@ -262,24 +285,34 @@ function servisOf(service, host, RP, etiketler) {
 function filoOf(host, RP) {
   const h = U(host);
   const g = (RP.groups || []).find(
-    (x) => (x.oldHosts || []).includes(h) || (x.newHosts || []).includes(h),
+    (x) => (x.oldHosts || []).includes(h) || (x.newHosts || []).includes(h)
   );
-  if (!g) return '';
+  if (!g) {
+    return '';
+  }
   return g.id === 'glomo' ? 'glomo' : 'nonglomo';
 }
 
 /** RP host'unun ortami: liste uzerinden (envOfHost yalniz yedek). */
 function rpEnvOf(host, RP) {
   const h = U(host);
-  for (const [env, list] of Object.entries(RP.byEnv)) if (list.includes(h)) return env;
+  for (const [env, list] of Object.entries(RP.byEnv)) {
+    if (list.includes(h)) {
+      return env;
+    }
+  }
   return envOfHost(h);
 }
 
 /** Tablo durumu: 'var' | 'yok' | 'okunamadi'. Satir dizisi yoksa 'var' SAYILMAZ. */
 function tabloDurumu(kaynak, ad) {
   const t = kaynak?.tablolar ? kaynak.tablolar[ad] : null;
-  if (t === 'yok') return 'yok';
-  if (t === 'var' && Array.isArray(kaynak[ad])) return 'var';
+  if (t === 'yok') {
+    return 'yok';
+  }
+  if (t === 'var' && Array.isArray(kaynak[ad])) {
+    return 'var';
+  }
   return 'okunamadi';
 }
 
@@ -302,11 +335,17 @@ function trafikIndeksi(rows) {
   let tarih = '';
   for (const r of rows || []) {
     const h = U(r.host);
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     const g = gunu(r.scan_date);
-    if (g > tarih) tarih = g;
+    if (g > tarih) {
+      tarih = g;
+    }
     let hs = host.get(h);
-    if (!hs) host.set(h, (hs = { satir: 0, hata: 0, hk: 0 }));
+    if (!hs) {
+      host.set(h, (hs = { satir: 0, hata: 0, hk: 0 }));
+    }
     const loc = T(r.location);
     if (loc.startsWith('@')) {
       // HOST KIPI (sozlesme: location LIKE '@%'; location kipi daima '/' ile baslar).
@@ -315,36 +354,52 @@ function trafikIndeksi(rows) {
       const vh = U(r.vhost);
       const err = T(r.error);
       if (vh === '_') {
-        if (err) continue;
+        if (err) {
+          continue;
+        }
         hs.satir += 1;
         const ad = KOVA[L(loc)];
-        if (!ad) continue;
+        if (!ad) {
+          continue;
+        }
         let kv = kova.get(h);
-        if (!kv) kova.set(h, (kv = { eslesmeyen: 0, ip: 0, alansiz: 0 }));
+        if (!kv) {
+          kova.set(h, (kv = { eslesmeyen: 0, ip: 0, alansiz: 0 }));
+        }
         kv[ad] += num(r.req_7d);
         continue;
       }
-      if (!vh) continue;
+      if (!vh) {
+        continue;
+      }
       const k = `${h}|${vh}`;
       if (err) {
         hs.hata += 1;
-        if (!hHata.has(k)) hHata.set(k, { hata: err, vhost: T(r.vhost), ad: loc.slice(1) });
+        if (!hHata.has(k)) {
+          hHata.set(k, { hata: err, vhost: T(r.vhost), ad: loc.slice(1) });
+        }
         continue;
       }
       hs.satir += 1;
-      if (!hSatir.has(k)) hSatir.set(k, r);
+      if (!hSatir.has(k)) {
+        hSatir.set(k, r);
+      }
       continue;
     }
     const vh = U(r.vhost) || '*';
     if (T(r.error)) {
       hs.hata += 1;
       const k = `${h}|${vh}`;
-      if (!hata.has(k)) hata.set(k, T(r.error));
+      if (!hata.has(k)) {
+        hata.set(k, T(r.error));
+      }
       continue;
     }
     hs.satir += 1;
     const k = `${h}|${vh}|${loc}`;
-    if (!satir.has(k)) satir.set(k, r);
+    if (!satir.has(k)) {
+      satir.set(k, r);
+    }
   }
   return { satir, hata, hSatir, hHata, kova, host, hostKipi, tarih };
 }
@@ -367,13 +422,21 @@ function olcumDurumu(r, ekKismi, kovaVar) {
   const kismi = [];
   if (req7 === 0) {
     const kisa = pencereSa == null || pencereSa < PENCERE_TAM_SA;
-    if (kisa || (sampled && !kovaVar)) kismi.push('pencere');
-    for (const n of ekKismi || []) kismi.push(n);
+    if (kisa || (sampled && !kovaVar)) {
+      kismi.push('pencere');
+    }
+    for (const n of ekKismi || []) {
+      kismi.push(n);
+    }
   }
   const o = {
     durum: (() => {
-      if (req7 > 0) return 'var';
-      if (kismi.length) return 'sifir-kismi';
+      if (req7 > 0) {
+        return 'var';
+      }
+      if (kismi.length) {
+        return 'sifir-kismi';
+      }
       return 'sifir';
     })(),
     req7,
@@ -383,9 +446,11 @@ function olcumDurumu(r, ekKismi, kovaVar) {
     pencereSa,
     son: T(r.last_seen) || null,
     ilk: T(r.first_seen) || null,
-    tarih: gunu(r.scan_date),
+    tarih: gunu(r.scan_date)
   };
-  if (kismi.length) o.kismi = kismi;
+  if (kismi.length) {
+    o.kismi = kismi;
+  }
   return o;
 }
 
@@ -395,15 +460,22 @@ function olcumDurumu(r, ekKismi, kovaVar) {
  * host kipindedir (dizinTrafigi).
  */
 function tanimTrafigi(d, trfTablo, idx) {
-  if (trfTablo !== 'var')
+  if (trfTablo !== 'var') {
     return { durum: 'olculemedi', neden: trfTablo === 'yok' ? 'tablo-yok' : 'okunamadi' };
+  }
   const vh = U(d.vhost) || '*';
   const hata = idx.hata.get(`${d.host}|${vh}`) || idx.hata.get(`${d.host}|*`);
-  if (hata) return { durum: 'olculemedi', neden: 'log', hata };
+  if (hata) {
+    return { durum: 'olculemedi', neden: 'log', hata };
+  }
   const loc = normLoc(d.location);
-  if (loc == null) return { durum: 'olculemedi', neden: 'location-tipi' };
+  if (loc == null) {
+    return { durum: 'olculemedi', neden: 'location-tipi' };
+  }
   const r = idx.satir.get(`${d.host}|${vh}|${loc}`);
-  if (!r) return { durum: 'olculemedi', neden: idx.host.has(d.host) ? 'satir-yok' : 'host' };
+  if (!r) {
+    return { durum: 'olculemedi', neden: idx.host.has(d.host) ? 'satir-yok' : 'host' };
+  }
   return olcumDurumu(r);
 }
 
@@ -419,37 +491,52 @@ function tanimTrafigi(d, trfTablo, idx) {
  *                 satiri yok ('satir-yok')  -- HICBIRI 0 DEGIL.
  */
 function dizinTrafigi(host, adaylar, trfTablo, idx) {
-  if (trfTablo !== 'var')
+  if (trfTablo !== 'var') {
     return { durum: 'olculemedi', neden: trfTablo === 'yok' ? 'tablo-yok' : 'okunamadi' };
-  if (!idx.hostKipi) return null;
+  }
+  if (!idx.hostKipi) {
+    return null;
+  }
   const genel = idx.hata.get(`${host}|*`);
-  if (genel) return { durum: 'olculemedi', neden: 'log', hata: genel };
+  if (genel) {
+    return { durum: 'olculemedi', neden: 'log', hata: genel };
+  }
   for (const vh of adaylar) {
     const k = `${host}|${vh}`;
     const e = idx.hHata.get(k);
     if (e) {
       const o = { durum: 'olculemedi', neden: 'log', hata: e.hata, vhost: e.vhost };
-      if (e.ad) o.ad = e.ad;
+      if (e.ad) {
+        o.ad = e.ad;
+      }
       return o;
     }
     const r = idx.hSatir.get(k);
-    if (!r) continue;
+    if (!r) {
+      continue;
+    }
     const kv = idx.kova.get(host);
     const atanmamis = kv ? kv.eslesmeyen + kv.ip + kv.alansiz : 0;
     const o = olcumDurumu(r, atanmamis > 0 ? ['eslesmeyen-host'] : [], atanmamis > 0);
     o.vhost = T(r.vhost);
     o.ad = T(r.location).slice(1);
-    if (atanmamis > 0) o.atanmamis = atanmamis;
+    if (atanmamis > 0) {
+      o.atanmamis = atanmamis;
+    }
     return o;
   }
   const hs = idx.host.get(host);
   return {
     durum: 'olculemedi',
     neden: (() => {
-      if (!hs) return 'host';
-      if (!hs.hk) return 'host-kipi-yok';
+      if (!hs) {
+        return 'host';
+      }
+      if (!hs.hk) {
+        return 'host-kipi-yok';
+      }
       return 'satir-yok';
-    })(),
+    })()
   };
 }
 
@@ -474,7 +561,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     cfg: tabloDurumu(k, 'cfg'),
     dir: tabloDurumu(k, 'dir'),
     trf: tabloDurumu(k, 'trf'),
-    ups: tabloDurumu(k, 'ups'),
+    ups: tabloDurumu(k, 'ups')
   };
   const satirlar = (ad) => (tablolar[ad] === 'var' ? k[ad] : []);
   const prxKolon = k.prxKolon == null ? null : Number(k.prxKolon);
@@ -488,15 +575,21 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
   const nsAdresIdx = new Map(); // 'ns|<adresten cikan app>' -> Set(appKey)
   const appEnvIdx = new Map(); // 'app|env' -> Set(appKey)    (zayif eslesme)
   const ekle = (m, key, v) => {
-    if (!key) return;
+    if (!key) {
+      return;
+    }
     let s = m.get(key);
-    if (!s) m.set(key, (s = new Set()));
+    if (!s) {
+      m.set(key, (s = new Set()));
+    }
     s.add(v);
   };
   for (const r of rows || []) {
     const ns = L(r.namespace);
     const app = L(r.application);
-    if (!ns || !app) continue;
+    if (!ns || !app) {
+      continue;
+    }
     const key = `${ns}|${app}`;
     const h = L(r.host);
     if (h) {
@@ -507,14 +600,20 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       // hedefle ('mobil.vendor-cdn.net') eslesip uygulamaya 'kesin' baglanmasin.
       const lbl = ilkEtiket(h);
       const suf = '-' + ns;
-      if (lbl.endsWith(suf) && lbl.length > suf.length) ekle(labelIdx, lbl, key);
+      if (lbl.endsWith(suf) && lbl.length > suf.length) {
+        ekle(labelIdx, lbl, key);
+      }
       const adr = appFromAddress(h, ns);
-      if (adr && adr !== app) ekle(nsAdresIdx, `${ns}|${adr}`, key);
+      if (adr && adr !== app) {
+        ekle(nsAdresIdx, `${ns}|${adr}`, key);
+      }
     }
     ekle(adIdx, `${app}-${ns}`, key);
     ekle(nsAppIdx, key, key);
     const env = envOfNamespace(ns);
-    if (env) ekle(appEnvIdx, `${app}|${env}`, key);
+    if (env) {
+      ekle(appEnvIdx, `${app}|${env}`, key);
+    }
   }
   // ENVANTER YEDEGI: route envanterindeki adres -> ns; uygulama = etiket - '-ns'.
   // Openshift_Inventory (~70 bin satir) YUKLENMEZ: ad yedegi zaten adIdx'te denendi.
@@ -531,7 +630,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
    */
   const hedefBagla = (hedef, rol) => {
     const h = L(hedef);
-    if (!h) return null;
+    if (!h) {
+      return null;
+    }
     const lbl = ilkEtiket(h);
     let keys = hostIdx.get(h);
     if (keys) {
@@ -542,7 +643,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       return { keys, esles: paylasim ? 'paylasimli' : 'kesin' };
     }
     keys = labelIdx.get(lbl) || adIdx.get(lbl);
-    if (keys) return adAday(keys, 'kesin');
+    if (keys) {
+      return adAday(keys, 'kesin');
+    }
     // ESKI YAZIM: namespace '-prod' eksiz (proxy_pass https://x-app-v1-digital-banking-ch/).
     // YALNIZ PROD RP'DE: nginx-migration.cjs ayni kurali yalniz eski PROD hostlarina uygular.
     // Non-prod RP'deki ciplak 'kart-ui-app-v1-kart' bir TEST/DEV adidir; PROD uygulamasina
@@ -550,14 +653,18 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     const prodRp = PROD_ROL.has(rol);
     if (prodRp && !lbl.endsWith('-prod')) {
       keys = labelIdx.get(lbl + '-prod') || adIdx.get(lbl + '-prod');
-      if (keys) return adAday(keys, 'ek-prod');
+      if (keys) {
+        return adAday(keys, 'ek-prod');
+      }
     }
     // resolveTarget de '-prod'u kendi icinde dener: non-prod RP'de o yoldan gelen sonuc
     // (suffixAdded) KABUL EDILMEZ - ayni kural, ikinci kapi.
     const res = resolveTarget(h, maps.routeByAddress, new Map(), maps.routeByLabel);
     if (res.namespace && res.application && (prodRp || !res.suffixAdded)) {
       keys = nsAppIdx.get(`${L(res.namespace)}|${L(res.application)}`);
-      if (keys) return { keys, esles: 'envanter' };
+      if (keys) {
+        return { keys, esles: 'envanter' };
+      }
     }
     return null;
   };
@@ -566,23 +673,35 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
   const locBagla = (r, host) => {
     const ns = L(r.namespace);
     const app = L(r.application);
-    if (!app) return null;
+    if (!app) {
+      return null;
+    }
     if (ns) {
       let keys = nsAppIdx.get(`${ns}|${app}`);
-      if (keys) return { keys, esles: 'kesin' };
+      if (keys) {
+        return { keys, esles: 'kesin' };
+      }
       keys = nsAdresIdx.get(`${ns}|${app}`);
-      if (keys) return adAday(keys, 'ad');
+      if (keys) {
+        return adAday(keys, 'ad');
+      }
       return null;
     }
     // FLAT ya da NOT_IN_INVENTORY: application = '<app>-<ns>' govdesi olabilir.
     let keys = adIdx.get(app);
-    if (keys) return adAday(keys, 'ad');
+    if (keys) {
+      return adAday(keys, 'ad');
+    }
     const env = L(envOfHost(host));
     const c = appEnvIdx.get(`${app}|${env}`);
-    if (c?.size === 1) return { keys: c, esles: 'zayif' };
+    if (c?.size === 1) {
+      return { keys: c, esles: 'zayif' };
+    }
     // AYNI AD birden cok namespace'te: tanim hangisine ait bilinmez. Baglanmaz, ama adaylar
     // 'tanimsiz' da DEGILDIR - o ortamda onlara ait olabilecek bir tanim BILINIYOR.
-    if (c && c.size > 1) return { aday: c };
+    if (c && c.size > 1) {
+      return { aday: c };
+    }
     return null;
   };
 
@@ -594,9 +713,13 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
   let upsTarih = '';
   for (const r of satirlar('ups')) {
     const key = `${U(r.host)}|${L(r.name)}`;
-    if (!upsServer.has(key)) upsServer.set(key, hostOf(r.server));
+    if (!upsServer.has(key)) {
+      upsServer.set(key, hostOf(r.server));
+    }
     const g = gunu(r.scan_date);
-    if (g > upsTarih) upsTarih = g;
+    if (g > upsTarih) {
+      upsTarih = g;
+    }
   }
 
   const detay = new Map(); // appKey -> Map(defKey -> tanim)
@@ -611,8 +734,12 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     const dk = `${d.host}|${d.yol}|${d.vhost}|${d.location}`;
     for (const key of keys) {
       let m = detay.get(key);
-      if (!m) detay.set(key, (m = new Map()));
-      if (!m.has(dk)) m.set(dk, d);
+      if (!m) {
+        detay.set(key, (m = new Map()));
+      }
+      if (!m.has(dk)) {
+        m.set(dk, d);
+      }
     }
   };
   const cozulmedi = (host) => {
@@ -627,20 +754,24 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     satirlar('cfg').filter((r) => RP.all.has(U(r.host))),
     k.etiketler,
     (r) => [rpEnvOf(U(r.host), RP), U(r.service), L(r.kind), T(r.location_path)].join('|'),
-    (r) => U(r.host),
+    (r) => U(r.host)
   );
   const dirEtiket = tanimEtiketi(
     satirlar('dir').filter((r) => bit(r.conf_exists)),
     k.etiketler,
     (r) => `${L(r.namespace)}|${L(r.application)}`,
-    (r) => U(r.host),
+    (r) => U(r.host)
   );
   for (const r of satirlar('cfg')) {
     const host = U(r.host);
-    if (!host || !RP.all.has(host)) continue;
+    if (!host || !RP.all.has(host)) {
+      continue;
+    }
     taranan.add(host);
     const g = gunu(r.scan_date);
-    if (g > configTarih) configTarih = g;
+    if (g > configTarih) {
+      configTarih = g;
+    }
     const base = {
       host,
       rol: rolOf(host, RP),
@@ -648,7 +779,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       vhost: T(r.vhost),
       location: T(r.location_path),
       status: U(r.status) || 'OK',
-      ...servisOf(r.service, host, RP, cfgEtiket(r) || ''),
+      ...servisOf(r.service, host, RP, cfgEtiket(r) || '')
     };
     let bag;
     let d;
@@ -669,15 +800,18 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       d = { ...base, yol: 'proxy', hedef, hedefKaynak };
       // TAKMA AD COZULEMEDI (upstream tablosu okunamadi / yok / bu adi icermiyor): bu tanimin
       // nereye gittigi BILINMIYOR - ortamin "tanimsiz" karari olculemedi'ye doner.
-      if (!bag && hedefKaynak !== 'upstream-server' && takmaAdMi(L(hedef)))
+      if (!bag && hedefKaynak !== 'upstream-server' && takmaAdMi(L(hedef))) {
         hedefCozulemeyen[base.env] = (hedefCozulemeyen[base.env] || 0) + 1;
+      }
     } else {
       bag = locBagla(r, host);
       d = { ...base, yol: 'include' };
     }
     if (bag?.aday) {
       belirsiz += 1;
-      for (const key of bag.aday) belirsizAday.add(key);
+      for (const key of bag.aday) {
+        belirsizAday.add(key);
+      }
       continue;
     }
     if (!bag) {
@@ -697,22 +831,30 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
   const dizinSahip = new Map();
   for (const r of satirlar('dir')) {
     const host = U(r.host);
-    if (!host || !RP.prodNew.has(host) || !bit(r.conf_exists)) continue;
+    if (!host || !RP.prodNew.has(host) || !bit(r.conf_exists)) {
+      continue;
+    }
     ekle(
       dizinSahip,
       `${host}|${U(String(L(r.application)) + '-' + L(r.namespace))}`,
-      `${L(r.namespace)}|${L(r.application)}`,
+      `${L(r.namespace)}|${L(r.application)}`
     );
   }
   for (const r of satirlar('dir')) {
     const host = U(r.host);
-    if (!host || !RP.prodNew.has(host)) continue;
+    if (!host || !RP.prodNew.has(host)) {
+      continue;
+    }
     tarananDizin.add(host);
     const g = gunu(r.scan_date);
-    if (g > dizinTarih) dizinTarih = g;
+    if (g > dizinTarih) {
+      dizinTarih = g;
+    }
     // TANIM KOSULU: application-confs/<app>-<ns>.conf var. Dizin var ama conf yoksa nginx
     // bu uygulamayi SUNMAZ - tanim sayilmaz.
-    if (!bit(r.conf_exists)) continue;
+    if (!bit(r.conf_exists)) {
+      continue;
+    }
     const ns = L(r.namespace);
     const app = L(r.application);
     let keys = nsAppIdx.get(`${ns}|${app}`);
@@ -729,7 +871,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     // satirinin KENDI ns'i; ek-prod eslesmesi uygulamaya baglar, dosya adini degistirmez).
     const vhAd = U(`${app}-${ns}`);
     // Ayni conf.d adina BASKA bir dizin satiri da dusuyor: trafik bu uygulamaya AYRILAMAZ.
-    if ((dizinSahip.get(`${host}|${vhAd}`) || new Set()).size > 1) esles = 'belirsiz';
+    if ((dizinSahip.get(`${host}|${vhAd}`) || new Set()).size > 1) {
+      esles = 'belirsiz';
+    }
     // conf_name YEDEGI yalniz '<app>-<ns>-N' (nginx_ops'un -N eki) ve o ad baska bir dizin
     // satirinin '<app>-<ns>'i DEGILSE. Analyzer conf_name'i cekirdek eslesmesiyle (servis
     // oneki atilarak) yazar: 'ui/odeme-prod' satirina 'kart-ui-odeme-prod.conf' dusebilir -
@@ -755,7 +899,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       yol: 'dizin',
       esles,
       conf,
-      trafik,
+      trafik
     });
   }
 
@@ -767,14 +911,20 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
   // "tanimsiz" yerine olculemedi yazilir. Eski gunun dizin TANIMLARI yine gosterilir (bilinen
   // en son durum; 'tanimli' kanittir).
   const dizinFarkli = !!(dizinTarih && configTarih && dizinTarih !== configTarih);
-  if (!dizinFarkli) for (const h of tarananDizin) taranan.add(h);
+  if (!dizinFarkli) {
+    for (const h of tarananDizin) {
+      taranan.add(h);
+    }
+  }
 
   // ── TRAFIK: tanim basina BIR KEZ hesaplanir (ayni tanim birden cok uygulamaya bagliysa) ─
   // Dizin tanimlarinin trafigi olusturulurken (host kipi) hesaplandi.
   const islendi = new Set();
   for (const m of detay.values()) {
     for (const d of m.values()) {
-      if (islendi.has(d) || d.yol === 'dizin') continue;
+      if (islendi.has(d) || d.yol === 'dizin') {
+        continue;
+      }
       islendi.add(d);
       d.trafik = tanimTrafigi(d, tablolar.trf, tIdx);
     }
@@ -784,52 +934,72 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
   const taranmayan = {};
   for (const [env, list] of Object.entries(RP.byEnv)) {
     const eksik = list.filter((h) => !taranan.has(h));
-    if (eksik.length) taranmayan[env] = eksik;
+    if (eksik.length) {
+      taranmayan[env] = eksik;
+    }
   }
 
   /** Beklenen hostlar: PROD'da tanimin bulundugu tasima grubu(lari), yoksa tum liste. */
   const beklenenHostlar = (ENV, bulunan) => {
-    if (ENV !== 'PROD') return RP.byEnv[ENV] ? [...RP.byEnv[ENV]] : [];
+    if (ENV !== 'PROD') {
+      return RP.byEnv[ENV] ? [...RP.byEnv[ENV]] : [];
+    }
     const gr = RP.groups.filter((g) => [...g.oldHosts, ...g.newHosts].some((h) => bulunan.has(h)));
-    if (!gr.length) return [...RP.byEnv.PROD];
+    if (!gr.length) {
+      return [...RP.byEnv.PROD];
+    }
     return [...new Set(gr.flatMap((g) => [...g.oldHosts, ...g.newHosts]))];
   };
 
   /** Tanim YOKKEN karar: kapsam-disi > olculemedi > tanimsiz. Asla sessizce 'tanimsiz'. */
   const tanimYokKarari = (a, ENV) => {
-    if (!ENV) return { rp: 'kapsam-disi', neden: 'ortam-yok' };
-    if (!RP.byEnv[ENV]) return { rp: 'kapsam-disi', neden: 'rp-listesi-yok' };
+    if (!ENV) {
+      return { rp: 'kapsam-disi', neden: 'ortam-yok' };
+    }
+    if (!RP.byEnv[ENV]) {
+      return { rp: 'kapsam-disi', neden: 'rp-listesi-yok' };
+    }
     // ARK DISI platformlar (hosting, wyden, metaco, ...) bizim RP'lerden gecmeyebilir:
     // tanim bulunamazsa yanlis alarm yerine 'kapsam disi' (varsayilan, kullaniciya sorulacak).
-    if (!(a.clusters || []).some((c) => platformOfCluster(c) === 'ark'))
+    if (!(a.clusters || []).some((c) => platformOfCluster(c) === 'ark')) {
       return { rp: 'kapsam-disi', neden: 'platform' };
-    if (tablolar.cfg !== 'var')
+    }
+    if (tablolar.cfg !== 'var') {
       return {
         rp: 'olculemedi',
-        neden: `${tablolar.cfg === 'yok' ? 'tablo-yok' : 'okunamadi'}:config`,
+        neden: `${tablolar.cfg === 'yok' ? 'tablo-yok' : 'okunamadi'}:config`
       };
+    }
     if (ENV === 'PROD') {
       // K3: PROD'da eski proxy_pass YA DA yeni dizin kurulumu yeter; ikisinden biri
       // okunamadiysa "hicbiri yok" denemez.
-      if (tablolar.dir !== 'var')
+      if (tablolar.dir !== 'var') {
         return {
           rp: 'olculemedi',
-          neden: `${tablolar.dir === 'yok' ? 'tablo-yok' : 'okunamadi'}:dizin`,
+          neden: `${tablolar.dir === 'yok' ? 'tablo-yok' : 'okunamadi'}:dizin`
         };
+      }
       // Dizin taramasi config taramasindan FARKLI gunden: yeni PROD'un o gunku durumu bilinmez.
-      if (dizinFarkli) return { rp: 'olculemedi', neden: 'tarih-farkli:dizin' };
+      if (dizinFarkli) {
+        return { rp: 'olculemedi', neden: 'tarih-farkli:dizin' };
+      }
       // kind/upstream_name/target_url/upstream_defined yoksa analyzer proxy satiri HIC yazmaz.
-      if (prxKolon !== 4) return { rp: 'olculemedi', neden: 'proxy-kolonu-yok' };
+      if (prxKolon !== 4) {
+        return { rp: 'olculemedi', neden: 'proxy-kolonu-yok' };
+      }
     }
-    if (taranmayan[ENV]) return { rp: 'olculemedi', neden: 'host-taranmadi' };
+    if (taranmayan[ENV]) {
+      return { rp: 'olculemedi', neden: 'host-taranmadi' };
+    }
     // TAKMA AD: ortamda gercek arka ucu bulunamayan proxy tanimi var. Upstream tablosu
     // okunamadiysa / yoksa nedeni o; okunduysa takma ad orada yok.
     if (hedefCozulemeyen[ENV]) {
-      if (tablolar.ups !== 'var')
+      if (tablolar.ups !== 'var') {
         return {
           rp: 'olculemedi',
-          neden: `${tablolar.ups === 'yok' ? 'tablo-yok' : 'okunamadi'}:upstream`,
+          neden: `${tablolar.ups === 'yok' ? 'tablo-yok' : 'okunamadi'}:upstream`
         };
+      }
       return { rp: 'olculemedi', neden: 'hedef-cozulemedi' };
     }
     return { rp: 'tanimsiz' };
@@ -842,18 +1012,25 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
   // sunucu kumesi o gun taranmis tanimlardan cikar (hicbir uygulamasi olmayan sunucu servise ait
   // sayilmaz); taranmayan sunucu "eksik" sayilmaz.
   const kurulumOf = (h) => {
-    if (RP.prodOld.has(h)) return 'eski';
-    if (RP.prodNew.has(h)) return 'yeni';
+    if (RP.prodOld.has(h)) {
+      return 'eski';
+    }
+    if (RP.prodNew.has(h)) {
+      return 'yeni';
+    }
     return 'np';
   };
   const esKey = (d) => `${d.env || '?'}|${d.servis || '?'}|${kurulumOf(d.host)}`;
   const servisHostlari = new Map();
-  for (const m of detay.values())
+  for (const m of detay.values()) {
     for (const d of m.values()) {
       const k = esKey(d);
-      if (!servisHostlari.has(k)) servisHostlari.set(k, new Set());
+      if (!servisHostlari.has(k)) {
+        servisHostlari.set(k, new Set());
+      }
       servisHostlari.get(k).add(d.host);
     }
+  }
 
   for (const a of apps || []) {
     const key = `${L(a.namespace)}|${L(a.application)}`;
@@ -866,8 +1043,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       // celisiyor. RP kolonu yine 'uygulanamaz' (K4); celiski Ag hucresinde uyari olur. Yalniz kisa DNS
       // route'u olan (ag 'yok', 2026-12-01; eskiden intranet sayiliyordu) uygulama da internete acik degil:
       // internet RP'de tanimi ayni celiskidir.
-      if (a.spa === 'evet' && (a.ag === 'intranet' || a.ag === 'yok') && defs.length)
+      if (a.spa === 'evet' && (a.ag === 'intranet' || a.ag === 'yok') && defs.length) {
         a.agCelisme = true;
+      }
       continue;
     }
     const env = envOfNamespace(a.namespace);
@@ -877,8 +1055,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     // "kendi ortami" bilinmez; tum tanimlar kendi sayilir.
     const disi = ENV ? defs.filter((d) => d.env !== ENV) : [];
     const kendi = ENV ? defs.filter((d) => d.env === ENV) : defs;
-    if (disi.length)
+    if (disi.length) {
       a.rpOrtamDisi = [...new Set(disi.map((d) => d.env || '?'))].sort(varsayilanSira);
+    }
     // BASKA ORTAMIN OLCULMUS ISTEGI (K3): YALNIZ BILGI - rpReq7'ye eklenmez, rpIstek kararina
     // girmez. Yalniz uygulamaya AYRILABILEN ve OLCULMUS tanimlar: olculemeyen tanima 0
     // yazilmaz; paylasimli/belirsiz tanimin istegi bu uygulamaninki diye yazilmaz.
@@ -887,7 +1066,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     const disiReq7 = disi
       .filter((d) => !AYRILAMAZ.has(d.esles) && d.trafik && OLCULDU.has(d.trafik.durum))
       .reduce((t, d) => t + d.trafik.req7, 0);
-    if (disiReq7 > 0) a.rpReq7Disi = disiReq7;
+    if (disiReq7 > 0) {
+      a.rpReq7Disi = disiReq7;
+    }
     if (!kendi.length) {
       // YALNIZ BASKA ORTAMIN RP'SINDE TANIMLI ya da hic tanim yok: karar KENDI ortamin
       // kapsamiyla verilir - ortamin tum RP hostlari taranmis ve tablolar okunmussa
@@ -901,8 +1082,12 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
         ? { rp: 'olculemedi', neden: 'belirsiz' }
         : tanimYokKarari(a, ENV);
       a.rp = kr.rp;
-      if (kr.neden) a.rpNeden = kr.neden;
-      if (disi.length) a.rpSorun = ['ORTAM_DISI'];
+      if (kr.neden) {
+        a.rpNeden = kr.neden;
+      }
+      if (disi.length) {
+        a.rpSorun = ['ORTAM_DISI'];
+      }
       // Kendi ortaminda tanim yok: RP istegi sorulmaz ('uygulanamaz'; gerekce ekranda: kendi
       // ortaminin RP'sinde tanim yok). rp 'olculemedi' iken de ayni: tanim bulunamadi, istek
       // sorulamaz. Baska ortamin olculmus istegi yukarida rpReq7Disi (bilgi) olarak yazildi.
@@ -918,7 +1103,9 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     // RP SERVISI: yalniz kendi ortaminin tanimlarindan (K3). Ad config'ten gelmediyse (yeni PROD
     // dizin) yalniz Glomo grubu 'GLOMO' der; diger grupta ad yoktur (uydurulmaz).
     const servisler = [...new Set(kendi.map((d) => d.servis).filter(Boolean))].sort(varsayilanSira);
-    if (servisler.length) a.rpServis = servisler;
+    if (servisler.length) {
+      a.rpServis = servisler;
+    }
     // rpHost: pay ve payda KENDI ortaminin hostlari (baska ortamin hostu paya girmez).
     const bulunan = new Set(kendi.map((d) => d.host));
     const beklenen = beklenenHostlar(ENV, bulunan);
@@ -930,22 +1117,36 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     const sahip = new Map();
     for (const d of kendi) {
       const k = esKey(d);
-      if (!sahip.has(k)) sahip.set(k, new Set());
+      if (!sahip.has(k)) {
+        sahip.set(k, new Set());
+      }
       sahip.get(k).add(d.host);
     }
     const esEksik = [];
-    for (const [k, var_] of sahip)
-      for (const h of servisHostlari.get(k) || [])
-        if (!var_.has(h) && taranan.has(h)) esEksik.push(h);
+    for (const [k, var_] of sahip) {
+      for (const h of servisHostlari.get(k) || []) {
+        if (!var_.has(h) && taranan.has(h)) {
+          esEksik.push(h);
+        }
+      }
+    }
     a.rpEslenik = esEksik.length ? 'eksik' : 'tam';
-    if (esEksik.length) a.rpEslenikEksik = [...new Set(esEksik)].sort(varsayilanSira);
+    if (esEksik.length) {
+      a.rpEslenikEksik = [...new Set(esEksik)].sort(varsayilanSira);
+    }
     const enZayif = kendi.reduce((z, d) => Math.max(z, ESLES_SIRA.indexOf(d.esles)), 0);
-    if (enZayif > 0) a.rpEsles = ESLES_SIRA[enZayif];
+    if (enZayif > 0) {
+      a.rpEsles = ESLES_SIRA[enZayif];
+    }
     const sorun = new Set(kendi.map((d) => d.status).filter((s) => SORUNLU.has(s)));
     // Kendi ortaminda da tanim var: 'tanimli' kalir, baska ortamdaki tanim YALNIZ uyaridir
     // (o tanimin durum kodlari ayrinti panelinde, tanim satirinda gorunur).
-    if (disi.length) sorun.add('ORTAM_DISI');
-    if (sorun.size) a.rpSorun = [...sorun].sort(varsayilanSira);
+    if (disi.length) {
+      sorun.add('ORTAM_DISI');
+    }
+    if (sorun.size) {
+      a.rpSorun = [...sorun].sort(varsayilanSira);
+    }
 
     // RP ISTEGI (yalniz tanimli). Karar UYGULAMAYA AYRILABILEN tanimlardan verilir; paylasimli
     // ya da belirsiz tanimin trafigi "istek var" demeye yetmez, 0'i da "yok" demeye.
@@ -976,20 +1177,35 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     const eksikHost = taranmayan[ENV] || [];
     const altSinir = [];
     const kismiNeden = new Set(olculen.flatMap((d) => d.trafik.kismi || []));
-    for (const n of ['pencere', 'eslesmeyen-host']) if (kismiNeden.has(n)) altSinir.push(n);
-    if (kaynakYok > 0) altSinir.push('kaynak-yok');
-    if (ayrilamaz > 0) altSinir.push('ayrilamaz');
-    if (eksikHost.length) altSinir.push('host-taranmadi');
+    for (const n of ['pencere', 'eslesmeyen-host']) {
+      if (kismiNeden.has(n)) {
+        altSinir.push(n);
+      }
+    }
+    if (kaynakYok > 0) {
+      altSinir.push('kaynak-yok');
+    }
+    if (ayrilamaz > 0) {
+      altSinir.push('ayrilamaz');
+    }
+    if (eksikHost.length) {
+      altSinir.push('host-taranmadi');
+    }
     if (olculen.some((d) => d.trafik.durum === 'var')) {
       a.rpIstek = 'var';
       // Sayi da bir ALT SINIR olabilir (ayni nedenler): Envanter > Internet '>= N' yazar (dogrulama bulgusu
       // 2026-12-02). Uygulamalar listesi nedeni yalniz 'kismi'de gosterir; ek alan onu degistirmez.
-      if (altSinir.length) a.rpIstekNeden = altSinir;
-    } else if (olculen.length < olculebilir.length) a.rpIstek = 'olculemedi';
-    else if (altSinir.length) {
+      if (altSinir.length) {
+        a.rpIstekNeden = altSinir;
+      }
+    } else if (olculen.length < olculebilir.length) {
+      a.rpIstek = 'olculemedi';
+    } else if (altSinir.length) {
       a.rpIstek = 'kismi';
       a.rpIstekNeden = altSinir;
-    } else a.rpIstek = 'yok';
+    } else {
+      a.rpIstek = 'yok';
+    }
     a.rpOlcum = `${olculen.length}/${olculebilir.length}`;
     if (olculen.length) {
       // OLCULEMEYEN HUCREYE 0 YAZILMAZ: sayilar yalniz olculen tanimlarin toplamidir.
@@ -1000,10 +1216,14 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
         .map((d) => d.trafik.son)
         .filter(Boolean)
         .sort(varsayilanSira);
-      if (son.length) a.rpSon = son[son.length - 1];
+      if (son.length) {
+        a.rpSon = son[son.length - 1];
+      }
       const pen = olculen.map((d) => d.trafik.pencereSa).filter((x) => x != null);
       // EN KISA pencere: kapsam, en kotu olculen tanimin kapsamidir.
-      if (pen.length) a.rpPencereSa = Math.min(...pen);
+      if (pen.length) {
+        a.rpPencereSa = Math.min(...pen);
+      }
     }
   }
 
@@ -1015,20 +1235,32 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     const rol = rolOf(h, RP);
     const hs = tIdx.host.get(h);
     const trafik = (() => {
-      if (tablolar.trf !== 'var') return 'olculemedi';
+      if (tablolar.trf !== 'var') {
+        return 'olculemedi';
+      }
       if (!hs) {
-        if (rol === 'prod-yeni' && !tIdx.hostKipi) return 'kaynak-yok';
+        if (rol === 'prod-yeni' && !tIdx.hostKipi) {
+          return 'kaynak-yok';
+        }
         return 'satir-yok';
       }
-      if (hs.satir > 0) return 'var';
+      if (hs.satir > 0) {
+        return 'var';
+      }
       return 'hata';
     })();
     const o = { host: h, env: rpEnvOf(h, RP), rol, taranan: taranan.has(h), trafik };
-    if (hs?.hata) o.trafikHata = hs.hata;
-    if (rol === 'prod-yeni' && hs) o.hostKipi = hs.hk;
+    if (hs?.hata) {
+      o.trafikHata = hs.hata;
+    }
+    if (rol === 'prod-yeni' && hs) {
+      o.hostKipi = hs.hk;
+    }
     // KOVA (7 gun): hicbir uygulamaya yazilmayan istekler; sifirdan buyukse yazilir.
     const kv = tIdx.kova.get(h);
-    if (kv && kv.eslesmeyen + kv.ip + kv.alansiz > 0) o.kova = { ...kv };
+    if (kv && kv.eslesmeyen + kv.ip + kv.alansiz > 0) {
+      o.kova = { ...kv };
+    }
     return o;
   });
 
@@ -1053,16 +1285,18 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
       dizinFarkli,
       // O gunun trafik taramasinda host kipi ('@') satiri var mi: yoksa yeni PROD dizin
       // tanimlarinin olcum kaynagi yok (eski betik/analyzer ya da SPA_HOST_MODE kapali).
-      hostKipi: tIdx.hostKipi > 0,
+      hostKipi: tIdx.hostKipi > 0
     },
-    detay,
+    detay
   };
 }
 
 /** Ayrinti paneli icin bir uygulamanin tanimlari (sirali, JSON'a hazir). */
 function rpTanimlari(detay, ns, app) {
   const m = detay?.get(`${L(ns)}|${L(app)}`);
-  if (!m) return [];
+  if (!m) {
+    return [];
+  }
   const ROL = { 'prod-eski': 0, nonprod: 1, 'prod-yeni': 2 };
   return [...m.values()]
     .map((d) => ({ ...d }))
@@ -1071,7 +1305,7 @@ function rpTanimlari(detay, ns, app) {
         (ROL[a.rol] ?? 9) - (ROL[b.rol] ?? 9) ||
         a.host.localeCompare(b.host) ||
         a.vhost.localeCompare(b.vhost) ||
-        a.location.localeCompare(b.location),
+        a.location.localeCompare(b.location)
     );
 }
 
@@ -1084,5 +1318,5 @@ module.exports = {
   ESLES_SIRA,
   KODLAR,
   _servisOf: servisOf,
-  _filoOf: filoOf,
+  _filoOf: filoOf
 };

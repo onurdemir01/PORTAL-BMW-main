@@ -26,7 +26,7 @@ test('RK1 node u baslatan komut kilit fd sini kapatir (devralip kilidi tutmaz)',
   assert.match(
     m[1],
     /\s200>&-\s*&\s*$/,
-    'node kilit fd sini devraliyor - sonraki her restart kilitte duser',
+    'node kilit fd sini devraliyor - sonraki her restart kilitte duser'
   );
 });
 

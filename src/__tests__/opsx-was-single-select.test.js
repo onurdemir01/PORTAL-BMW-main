@@ -34,7 +34,7 @@ const codeOnly = (s) =>
     String(s)
       .split(/\r?\n/)
       .filter((l) => !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l))
-      .join('\n'),
+      .join('\n')
   );
 
 // Iki isaret arasindaki metin; isaret yoksa bekci KOR kalmasin diye test duser.
@@ -53,7 +53,7 @@ const WAS_STEP_FILES = [
   ...fs
     .readdirSync(STEPS_DIR)
     .filter((n) => /^was/i.test(n) && /\.(tsx|ts)$/.test(n))
-    .sort(),
+    .sort()
 ];
 
 const JVM = codeOnly(read('components/opsx/steps/WasJvmSelectStep.tsx'));
@@ -70,7 +70,7 @@ const SELECT_ALL = [
   /select\s*all/,
   /selectall/,
   /toggleall/,
-  /t[uü]m[uü]\s*se[cç]/,
+  /t[uü]m[uü]\s*se[cç]/
 ];
 const lowerTr = (s) => String(s).toLocaleLowerCase('tr-TR');
 
@@ -82,7 +82,7 @@ test('UI1 WAS adimlarinda "Tumunu sec" / select-all YOK', () => {
     'WasConfirmStep.tsx',
     'WasResultPanel.tsx',
     'WasBadges.tsx',
-    'wasLabels.ts',
+    'wasLabels.ts'
   ]) {
     assert.ok(WAS_STEP_FILES.includes(known), `${known} WAS adim listesinde yok`);
   }
@@ -93,11 +93,11 @@ test('UI1 WAS adimlarinda "Tumunu sec" / select-all YOK', () => {
     'tumunu sec',
     'Hepsini seç',
     'Select all',
-    'toggleAll',
+    'toggleAll'
   ]) {
     assert.ok(
       SELECT_ALL.some((re) => re.test(lowerTr(sample))),
-      `desen "${sample}" yazimini yakalamiyor`,
+      `desen "${sample}" yazimini yakalamiyor`
     );
   }
   for (const f of WAS_STEP_FILES) {
@@ -124,7 +124,7 @@ test('UI2 JVM secimi RADYO ve TEK anahtar; onSubmit TEK hedef verir', () => {
   // onSubmit tek hedef + tek islem.
   assert.match(
     JVM,
-    /onSubmit: \(v: \{ target: WasTarget; operation: WasOperation; discovery: WasDiscoveryRef \}\) => void/,
+    /onSubmit: \(v: \{ target: WasTarget; operation: WasOperation; discovery: WasDiscoveryRef \}\) => void/
   );
   assert.doesNotMatch(JVM, /WasTarget\[\]/);
   assert.match(JVM, /onSubmit\(\{ target: selected, operation,/);
@@ -138,10 +138,14 @@ test('UI3 API govdesi ve sihirbaz TEK host gonderir; limit yok', () => {
   assert.doesNotMatch(body, /\blimit\??:/, "AWX'e limit gitmez");
 
   const run = between(WIZARD, 'async function runWas(', 'const wasEnv', 'runWas');
-  assert.match(run, /if \(busyRef\.current\) return;/, 'WAS islemi cift tik kilidinden gecmeli');
   assert.match(
     run,
-    /opsxWasApi\.run\(\{ app: wasSel\.app, host: wasTarget\.host, profile: wasTarget\.profile,/,
+    esnek(/if \(busyRef\.current\) return;/),
+    'WAS islemi cift tik kilidinden gecmeli'
+  );
+  assert.match(
+    run,
+    /opsxWasApi\.run\(\{ app: wasSel\.app, host: wasTarget\.host, profile: wasTarget\.profile,/
   );
   assert.doesNotMatch(run, /\bhosts\s*:/);
   assert.doesNotMatch(run, /\blimit\b/);
@@ -154,20 +158,20 @@ test('UI4 onay: JVM adi ELLE yazilir, onay kutusu ve uyari kabulu ayrica', () =>
   assert.match(
     CONFIRM,
     /const \[typed, setTyped\] = useState\(''\)/,
-    'alan BOS baslamali (on doldurma yok)',
+    'alan BOS baslamali (on doldurma yok)'
   );
   assert.doesNotMatch(CONFIRM, esnek(/useState\(target\.server\)/));
   assert.match(CONFIRM, /const nameOk = typed === target\.server;/);
   assert.match(
     CONFIRM,
-    /const canSubmit = !busy && nameOk && consent && \(warnings\.length === 0 \|\| ack\);/,
+    /const canSubmit = !busy && nameOk && consent && \(warnings\.length === 0 \|\| ack\);/
   );
   assert.match(CONFIRM, /disabled=\{!canSubmit\}/);
   assert.match(
     CONFIRM,
     esnek(
-      /onConfirm\(\{ confirmed: consent, confirmText: typed, ackWarnings: warnings\.length > 0 && ack \}\)/,
-    ),
+      /onConfirm\(\{ confirmed: consent, confirmText: typed, ackWarnings: warnings\.length > 0 && ack \}\)/
+    )
   );
 });
 
@@ -176,7 +180,7 @@ test('UI5 OLCULEMEDI ayri (sari); bilinmeyen durum OLCULEMEDI, asla Durmus', () 
     LABELS,
     'export const WAS_STATE_INFO',
     'export function wasStateInfo',
-    'WAS_STATE_INFO',
+    'WAS_STATE_INFO'
   );
   const clsOf = (name) => {
     const m = states.match(new RegExp(`${name}: \\{ label: '([^']*)', cls: '([^']*)'`));
@@ -190,11 +194,11 @@ test('UI5 OLCULEMEDI ayri (sari); bilinmeyen durum OLCULEMEDI, asla Durmus', () 
   assert.notEqual(olc.label, stop.label);
   assert.match(
     LABELS,
-    /return WAS_STATE_INFO\[state as WasState\] \|\| WAS_STATE_INFO\.OLCULEMEDI;/,
+    /return WAS_STATE_INFO\[state as WasState\] \|\| WAS_STATE_INFO\.OLCULEMEDI;/
   );
   assert.match(
     LABELS,
-    /return WAS_RESULT_INFO\[code as WasOpResultCode\] \|\| WAS_RESULT_INFO\.OLCULEMEDI;/,
+    /return WAS_RESULT_INFO\[code as WasOpResultCode\] \|\| WAS_RESULT_INFO\.OLCULEMEDI;/
   );
   // Sonuc paneli: bilinmeyen sonuc sari ve "gercek durum bilinmiyor".
   assert.match(RESULT, /Ölçülemedi — gerçek durum bilinmiyor/);
@@ -208,7 +212,7 @@ test('UI6 sihirbaz: Legacy -> urun secimi -> WAS; JBoss coklu secim adimlari WAS
     WIZARD,
     "{step === 'legacy_product' &&",
     "{step === 'legacy_app' &&",
-    'WAS render',
+    'WAS render'
   );
   for (const s of ['was_app', 'was_jvm', 'was_confirm', 'was_done']) {
     assert.ok(wasRender.includes(`{step === '${s}'`), `${s} adimi WAS render blogunda yok`);
@@ -216,7 +220,7 @@ test('UI6 sihirbaz: Legacy -> urun secimi -> WAS; JBoss coklu secim adimlari WAS
   assert.doesNotMatch(
     wasRender,
     /<(HostSelectStep|ServerConfigSelectStep|LegacyJvmSelectStep|OperationStep|AppSearchStep|JbossVersionStep)\b/,
-    "JBoss'un coklu secim adimlari WAS akisinda kullanilmamali",
+    "JBoss'un coklu secim adimlari WAS akisinda kullanilmamali"
   );
   assert.match(wasRender, /<WasJvmSelectStep/);
   assert.match(wasRender, /<WasConfirmStep/);

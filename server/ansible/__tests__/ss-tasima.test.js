@@ -29,7 +29,7 @@ test('ST1 eslestir: tam ad, trim, harf duyarli; 0/2+ aday; elle secim; cakisma',
     { id: 11, name: 'jboss restart' },
     { id: 12, name: 'Ikiz' },
     { id: 13, name: 'Ikiz' },
-    { id: 14, name: 'Ortak' },
+    { id: 14, name: 'Ortak' }
   ];
   const m = T.eslestir(
     [
@@ -39,10 +39,10 @@ test('ST1 eslestir: tam ad, trim, harf duyarli; 0/2+ aday; elle secim; cakisma',
       { id: 'd', kaynakAd: 'Yok' },
       { id: 'e', kaynakAd: 'Bambaska' },
       { id: 'f', kaynakAd: 'Ortak' },
-      { id: 'g', kaynakAd: 'x' },
+      { id: 'g', kaynakAd: 'x' }
     ],
     hedef,
-    { e: 11, g: 14 },
+    { e: 11, g: 14 }
   );
   assert.equal(m.get('a').toT, 10);
   assert.equal(m.get('a').eslesme, 'ad');
@@ -51,7 +51,7 @@ test('ST1 eslestir: tam ad, trim, harf duyarli; 0/2+ aday; elle secim; cakisma',
   assert.equal(m.get('c').neden, 'birden_fazla_aday');
   assert.deepEqual(
     m.get('c').adaylar.map((x) => x.id),
-    [12, 13],
+    [12, 13]
   );
   assert.equal(m.get('d').neden, 'ad_yok');
   assert.equal(m.get('e').toT, 11);
@@ -72,16 +72,16 @@ test('ST2 surveyFarki: secenek bicimi esit, kritik/bilgi ayrimi, parola varsayil
       choices: ['dev', 'prod'],
       required: true,
       default: 'dev',
-      question_name: 'Ortam',
+      question_name: 'Ortam'
     },
     {
       variable: 'pwd',
       type: 'password',
       required: true,
       default: '$encrypted$',
-      question_name: 'Parola',
+      question_name: 'Parola'
     },
-    { variable: 'app', type: 'text', required: false, default: '', question_name: 'Uygulama' },
+    { variable: 'app', type: 'text', required: false, default: '', question_name: 'Uygulama' }
   ];
   const h = [
     {
@@ -90,10 +90,10 @@ test('ST2 surveyFarki: secenek bicimi esit, kritik/bilgi ayrimi, parola varsayil
       choices: 'dev\nprod\ntest',
       required: true,
       default: 'dev',
-      question_name: 'Ortam secimi',
+      question_name: 'Ortam secimi'
     },
     { variable: 'pwd', type: 'password', required: true, default: '', question_name: 'Parola' },
-    { variable: 'app', type: 'text', required: false, default: '', question_name: 'Uygulama' },
+    { variable: 'app', type: 'text', required: false, default: '', question_name: 'Uygulama' }
   ];
   const f = T.surveyFarki(k, h);
   assert.equal(f.kritikVar, false, JSON.stringify(f.satirlar.filter((s) => s.kritik)));
@@ -103,13 +103,13 @@ test('ST2 surveyFarki: secenek bicimi esit, kritik/bilgi ayrimi, parola varsayil
   assert.equal(
     f.satirlar.find((s) => s.variable === 'pwd').etiket,
     'ayni',
-    'parola varsayilani karsilastirmaya girdi',
+    'parola varsayilani karsilastirmaya girdi'
   );
   assert.equal(f.parolaSoru, 1);
 
   const h2 = [
     { variable: 'env', type: 'multiplechoice', choices: ['prod'], required: true, default: 'prod' },
-    { variable: 'yeni', type: 'text' },
+    { variable: 'yeni', type: 'text' }
   ];
   const f2 = T.surveyFarki(k, h2);
   assert.equal(f2.kritikVar, true);
@@ -120,7 +120,7 @@ test('ST2 surveyFarki: secenek bicimi esit, kritik/bilgi ayrimi, parola varsayil
   // required false -> true ve varsayilan yok: kritik
   const f3 = T.surveyFarki(
     [{ variable: 'x', type: 'text', required: false }],
-    [{ variable: 'x', type: 'text', required: true }],
+    [{ variable: 'x', type: 'text', required: true }]
   );
   assert.equal(f3.kritikVar, true);
   // hash parola varsayilanindan bagimsiz
@@ -128,8 +128,8 @@ test('ST2 surveyFarki: secenek bicimi esit, kritik/bilgi ayrimi, parola varsayil
     T.surveyHash(true, k),
     T.surveyHash(
       true,
-      k.map((x) => (x.type === 'password' ? { ...x, default: '' } : x)),
-    ),
+      k.map((x) => (x.type === 'password' ? { ...x, default: '' } : x))
+    )
   );
   assert.notEqual(T.surveyHash(true, k), T.surveyHash(false, k));
 });
@@ -148,7 +148,7 @@ test('ST3 surveyModu ve karar tablosu; undefined = OLCULEMEDI', () => {
     'AWX',
     { survey_enabled: true },
     [{ variable: 'a' }],
-    null,
+    null
   );
   assert.deepEqual([kapat.cip, kapat.eylem], ['SURVEY_FARKLI', 'kapat']);
   const kapali = T.surveyKarari(
@@ -156,22 +156,22 @@ test('ST3 surveyModu ve karar tablosu; undefined = OLCULEMEDI', () => {
     'TASARIMCI',
     { survey_enabled: false },
     [{ variable: 'a' }],
-    { kritikVar: false },
+    { kritikVar: false }
   );
   assert.deepEqual(
     [kapali.cip, kapali.eylem],
     ['SURVEY_FARKLI', 'yaz'],
-    'hedefte survey kapaliysa yaz/ac',
+    'hedefte survey kapaliysa yaz/ac'
   );
   const temiz = T.surveyKarari('AWX', 'AWX', { survey_enabled: true }, [{ variable: 'a' }], {
-    kritikVar: false,
+    kritikVar: false
   });
   assert.equal(temiz.cip, null);
   assert.equal(T.surveyKarari('OLCULEMEDI', 'AWX', {}, [], null).olculemedi, true);
   // Oncelik
   assert.deepEqual(T.durumBelirle({ eslesmeYok: true, engelVar: true }).cipler, [
     'ESLESME_YOK',
-    'ENGEL',
+    'ENGEL'
   ]);
   assert.equal(T.durumBelirle({ surveyCip: 'SURVEY_BOS', uyumsuz: true }).durum, 'SURVEY_BOS');
   assert.equal(T.durumBelirle({}).durum, 'HAZIR');
@@ -181,8 +181,12 @@ function sahteAwx(geriOkuma) {
   const cagrilar = [];
   const istek = async (method, p, body) => {
     cagrilar.push({ method, p, body });
-    if (method === 'GET' && /survey_spec/.test(p)) return { spec: geriOkuma.spec };
-    if (method === 'GET') return { id: 5, survey_enabled: geriOkuma.enabled };
+    if (method === 'GET' && /survey_spec/.test(p)) {
+      return { spec: geriOkuma.spec };
+    }
+    if (method === 'GET') {
+      return { id: 5, survey_enabled: geriOkuma.enabled };
+    }
     return null;
   };
   return { istek, cagrilar };
@@ -196,8 +200,8 @@ test('ST4 surveyYaz: sira, geri okuma, parola temizligi', async () => {
       type: 'password',
       default: '$encrypted$',
       required: true,
-      question_name: 'P',
-    },
+      question_name: 'P'
+    }
   ];
   const temiz = T.parolaTemizle(spec);
   const a = sahteAwx({ spec: temiz, enabled: true });
@@ -209,15 +213,15 @@ test('ST4 surveyYaz: sira, geri okuma, parola temizligi', async () => {
       'POST /api/v2/job_templates/5/survey_spec/',
       'PATCH /api/v2/job_templates/5/',
       'GET /api/v2/job_templates/5/',
-      'GET /api/v2/job_templates/5/survey_spec/',
+      'GET /api/v2/job_templates/5/survey_spec/'
     ],
-    'sira: hedefi oku (parola korumasi), once spec, sonra ac, sonra geri oku',
+    'sira: hedefi oku (parola korumasi), once spec, sonra ac, sonra geri oku'
   );
   assert.equal(r.ok, true);
   // Hedefte parola varsayilani yok (geri okuma temiz spec'i dondurur) -> '' gider.
   assert.ok(
     !JSON.stringify(a.cagrilar[1].body).includes('$encrypted$'),
-    '$encrypted$ hedefe yazildi',
+    '$encrypted$ hedefe yazildi'
   );
   assert.equal(a.cagrilar[2].body.survey_enabled, true);
   // Geri okunan farkli -> ok:false
@@ -234,7 +238,7 @@ test('ST4 surveyYaz: sira, geri okuma, parola temizligi', async () => {
   assert.equal(r4.ok, true);
   assert.deepEqual(
     d.cagrilar.filter((x) => x.method !== 'GET').map((x) => x.method),
-    ['PATCH'],
+    ['PATCH']
   );
 });
 
@@ -246,7 +250,7 @@ test('ST4b runner yazicisi yalniz verilen sunucuya, ss-tasima.surveyYaz uzerinde
   assert.match(govde, /const server = getServerById\(serverId\);/);
   assert.match(
     govde,
-    /require\('\.\/ss-tasima\.cjs'\)\.surveyYaz\(istek, templateId, spec, opts\)/,
+    /require\('\.\/ss-tasima\.cjs'\)\.surveyYaz\(istek, templateId, spec, opts\)/
   );
   // Tasima modulu awxRequestToServer'a dogrudan erismez.
   const rot = fs.readFileSync(path.join(__dirname, '..', 'ss-tasima-rotalari.cjs'), 'utf8');
@@ -257,69 +261,69 @@ test('ST4b runner yazicisi yalniz verilen sunucuya, ss-tasima.surveyYaz uzerinde
 test('ST5 ortak dogrulayici eski /ss/custom mesajlarini aynen verir', () => {
   const spec = [
     { variable: 'env', type: 'multiplechoice', question_name: 'Ortam', choices: ['a'] },
-    { variable: 'host', type: 'text', question_name: 'Host', default: '' },
+    { variable: 'host', type: 'text', question_name: 'Host', default: '' }
   ];
   const ilk = (data) => dogrula(spec, data)[0];
   assert.equal(
     ilk({ fieldOverrides: [{ fieldName: 'env', choicesSource: { source: 'nginx-hosts' } }] }),
-    '"Ortam" metin/çoklu seçim alanı değil (multiplechoice); seçenek kaynağı yalnızca bunlara bağlanabilir.',
+    '"Ortam" metin/çoklu seçim alanı değil (multiplechoice); seçenek kaynağı yalnızca bunlara bağlanabilir.'
   );
   assert.equal(
     ilk({ fieldOverrides: [{ fieldName: 'host', hidden: true }] }),
-    '"Host" alanının varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.',
+    '"Host" alanının varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.'
   );
   assert.equal(
     ilk({ launchOptionOverrides: { limit: { hidden: true, default: ' ' } } }),
-    '"Limit" gizli ama varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.',
+    '"Limit" gizli ama varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.'
   );
   assert.equal(
     ilk({ outputFilter: { enabled: true, contains: '' } }),
-    'Çıktı filtresi etkin ama aranacak metin boş — bir metin girin veya filtreyi kapatın.',
+    'Çıktı filtresi etkin ama aranacak metin boş — bir metin girin veya filtreyi kapatın.'
   );
   assert.equal(
     ilk({ customSurveyFields: [{ name: '' }] }),
-    'Her özel alanın bir değişken adı olmalı.',
+    'Her özel alanın bir değişken adı olmalı.'
   );
   assert.equal(
     ilk({ customSurveyFields: [{ name: '1a', label: 'x' }] }),
-    'Geçersiz değişken adı: "1a" — yalnızca harf, rakam, alt çizgi içerebilir ve rakamla başlayamaz.',
+    'Geçersiz değişken adı: "1a" — yalnızca harf, rakam, alt çizgi içerebilir ve rakamla başlayamaz.'
   );
   assert.equal(
     ilk({
       customSurveyFields: [
         { name: 'a', label: 'A' },
-        { name: 'a', label: 'B' },
-      ],
+        { name: 'a', label: 'B' }
+      ]
     }),
-    'Değişken adı tekrar ediyor: "a"',
+    'Değişken adı tekrar ediyor: "a"'
   );
   assert.equal(
     ilk({ customSurveyFields: [{ name: 'a', label: ' ' }] }),
-    '"a" alanının bir görünen adı (label) olmalı.',
+    '"a" alanının bir görünen adı (label) olmalı.'
   );
   assert.equal(
     ilk({ customSurveyFields: [{ name: 'a', label: 'A', type: 'multiplechoice', choices: [] }] }),
-    '"A" bir seçim alanı ama hiç seçeneği yok.',
+    '"A" bir seçim alanı ama hiç seçeneği yok.'
   );
   assert.equal(
     ilk({
       customSurveyFields: [
-        { name: 'a', label: 'A', dependsOn: { conditions: [{ field: 'yok', equals: 'x' }] } },
-      ],
+        { name: 'a', label: 'A', dependsOn: { conditions: [{ field: 'yok', equals: 'x' }] } }
+      ]
     }),
-    '"A" tanımsız bir alana bağlı: "yok"',
+    '"A" tanımsız bir alana bağlı: "yok"'
   );
   assert.equal(
     ilk({
       customSurveyFields: [
-        { name: 'a', label: 'A', dependsOn: { conditions: [{ field: 'a', equals: 'x' }] } },
-      ],
+        { name: 'a', label: 'A', dependsOn: { conditions: [{ field: 'a', equals: 'x' }] } }
+      ]
     }),
-    '"A" kendi kendine bağlı olamaz.',
+    '"A" kendi kendine bağlı olamaz.'
   );
   assert.equal(
     ilk({ customSurveyFields: [{ name: 'a', label: 'A', dependsOn: { conditions: [] } }] }),
-    '"A" koşullu işaretli ama hiç koşulu yok.',
+    '"A" koşullu işaretli ama hiç koşulu yok.'
   );
   // Gecerli govde: hata yok; bos source silinir (eski davranis).
   const d = { fieldOverrides: [{ fieldName: 'host', choicesSource: { source: '' } }] };
@@ -329,12 +333,12 @@ test('ST5 ortak dogrulayici eski /ss/custom mesajlarini aynen verir', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'runner.cjs'), 'utf8');
   assert.match(
     src,
-    esnek(/require\('\.\/ss-ozellestirme-dogrulama\.cjs'\)\.dogrula\(specFields, data\)/),
+    esnek(/require\('\.\/ss-ozellestirme-dogrulama\.cjs'\)\.dogrula\(specFields, data\)/)
   );
   assert.doesNotMatch(
     src,
     esnek(/const seenNames = new Set\(\);/),
-    'satir-ici dogrulama kopyasi geri geldi',
+    'satir-ici dogrulama kopyasi geri geldi'
   );
 });
 
@@ -343,13 +347,13 @@ test('ST5b ozellestirmeUyumu: yetim alan, Smart degiskeni, launch secenegi, ask_
   const k = {
     playbook: 'nginx_ops/nginx_ops.yml',
     ask_limit_on_launch: true,
-    ask_variables_on_launch: true,
+    ask_variables_on_launch: true
   };
   const h = {
     playbook: 'baska.yml',
     ask_limit_on_launch: false,
     ask_variables_on_launch: false,
-    extra_vars: '',
+    extra_vars: ''
   };
   const u = T.ozellestirmeUyumu(
     {
@@ -358,12 +362,12 @@ test('ST5b ozellestirmeUyumu: yetim alan, Smart degiskeni, launch secenegi, ask_
         enabled: true,
         flowKey: 'F',
         metadataFields: 'application: {{extraVars.app_code}}\nenv: {{ extraVars.env }}',
-        skipWhen: 'op: read',
+        skipWhen: 'op: read'
       },
       launchOptionOverrides: { limit: { hidden: false, default: 'x' } },
-      rawExtraVars: 'a: 1',
+      rawExtraVars: 'a: 1'
     },
-    { hedefSpec, hedefDetail: h, kaynakDetail: k, kaynakModu: 'AWX' },
+    { hedefSpec, hedefDetail: h, kaynakDetail: k, kaynakModu: 'AWX' }
   );
   const metin = u.hatalar.join('\n');
   assert.match(metin, /"app": hedef survey'de yok/);
@@ -379,8 +383,8 @@ test('ST5b ozellestirmeUyumu: yetim alan, Smart degiskeni, launch secenegi, ask_
       hedefSpec,
       hedefDetail: { playbook: 'a.yml' },
       kaynakDetail: { playbook: 'a.yml' },
-      kaynakModu: 'AWX',
-    },
+      kaynakModu: 'AWX'
+    }
   );
   assert.deepEqual(temiz.hatalar, []);
 });
@@ -390,7 +394,7 @@ test('ST6 engel sorgulari template kapsamli ve parametreli; okunamayan = engel',
     assert.match(
       e.sql,
       /awx_server_id = \$1 AND awx_template_id = \$2/,
-      `${e.anahtar} template ile daraltilmamis`,
+      `${e.anahtar} template ile daraltilmamis`
     );
     assert.doesNotMatch(e.sql.replace(/\$\d/g, ''), /=\s*\d/, `${e.anahtar} SQL metninde sayi var`);
   }
@@ -399,19 +403,21 @@ test('ST6 engel sorgulari template kapsamli ve parametreli; okunamayan = engel',
   const db = {
     query: async (sql, params) => {
       sorgular.push(params);
-      if (/smart_tickets/.test(sql)) return { rows: [{ n: 2 }] };
+      if (/smart_tickets/.test(sql)) {
+        return { rows: [{ n: 2 }] };
+      }
       throw new Error('tablo yok');
-    },
+    }
   };
   const r = await T.engelleriSay(db, 2, 77);
   assert.deepEqual(
     r.engeller.map((e) => [e.anahtar, e.adet]),
-    [['smart', 2]],
+    [['smart', 2]]
   );
   assert.deepEqual(
     r.okunamayan.map((e) => e.anahtar),
     ['oco'],
-    'okunamayan sorgu sifir sayildi',
+    'okunamayan sorgu sifir sayildi'
   );
   assert.deepEqual(sorgular[0], [2, 77]);
   for (const sql of [T.TASIMA_SQL, T.GERI_AL_SQL]) {
@@ -423,7 +429,7 @@ test('ST6 engel sorgulari template kapsamli ve parametreli; okunamayan = engel',
 
 test('ST11 gomulu kimlik taramasi', () => {
   assert.deepEqual(T.gomuluKimlikTara({ fieldOverrides: [{ fieldName: 'a', templateId: 5 }] }), [
-    'fieldOverrides[0].templateId',
+    'fieldOverrides[0].templateId'
   ]);
   assert.deepEqual(T.gomuluKimlikTara({ x: { awx_server_id: 2 } }), ['x.awx_server_id']);
   assert.deepEqual(
@@ -433,14 +439,14 @@ test('ST11 gomulu kimlik taramasi', () => {
         flowKey: 'F',
         metadataFields: 'a: b',
         skipWhen: 'x: y',
-        integrationKey: 'k',
+        integrationKey: 'k'
       },
       ocoCheck: { enabled: true, environments: ['prod'] },
       fieldOverrides: [
-        { fieldName: 'h', choicesSource: { source: 'nginx-hosts', params: { env: 'env' } } },
-      ],
+        { fieldName: 'h', choicesSource: { source: 'nginx-hosts', params: { env: 'env' } } }
+      ]
     }),
-    [],
+    []
   );
 });
 
@@ -448,7 +454,7 @@ test('ST12 oncekiBaglariEkle: TASINDI kaynagi, GERI_ALINDI iki ucu; guncel bag h
   const items = [
     { id: 'a', awxServerId: 3, awxTemplateId: 30 },
     { id: 'b', awxServerId: 2, awxTemplateId: 20 },
-    { id: 'c', awxServerId: 2, awxTemplateId: 21 },
+    { id: 'c', awxServerId: 2, awxTemplateId: 21 }
   ];
   const out = T.oncekiBaglariEkle(items, [
     {
@@ -457,7 +463,7 @@ test('ST12 oncekiBaglariEkle: TASINDI kaynagi, GERI_ALINDI iki ucu; guncel bag h
       from_server: 2,
       from_template: 10,
       to_server: 3,
-      to_template: 30,
+      to_template: 30
     },
     {
       item_id: 'b',
@@ -465,8 +471,8 @@ test('ST12 oncekiBaglariEkle: TASINDI kaynagi, GERI_ALINDI iki ucu; guncel bag h
       from_server: 2,
       from_template: 20,
       to_server: 3,
-      to_template: 31,
-    },
+      to_template: 31
+    }
   ]);
   assert.deepEqual(out[0].oncekiBaglar, [{ awxServerId: 2, awxTemplateId: 10 }]);
   assert.deepEqual(out[1].oncekiBaglar, [{ awxServerId: 3, awxTemplateId: 31 }]);
@@ -477,7 +483,7 @@ test('ST12 oncekiBaglariEkle: TASINDI kaynagi, GERI_ALINDI iki ucu; guncel bag h
   assert.match(
     govde,
     /catch \(e\) \{\s*console\.warn\(/,
-    'tasima kaydi okunamazsa kart listesi de dusuyor',
+    'tasima kaydi okunamazsa kart listesi de dusuyor'
   );
   assert.match(govde, /oncekiBaglariEkle\(items, gocler\)/);
 });
@@ -487,7 +493,7 @@ test('ST13 tablo + filtreli tekil indeks + sekme seed', () => {
   assert.match(s, /CREATE TABLE ansible_ss_migrations \(/);
   assert.match(
     s,
-    /CREATE UNIQUE INDEX UX_ss_migrations_acik ON ansible_ss_migrations \(item_id\) WHERE status IN \('HAZIRLIK','TASINDI'\)/,
+    /CREATE UNIQUE INDEX UX_ss_migrations_acik ON ansible_ss_migrations \(item_id\) WHERE status IN \('HAZIRLIK','TASINDI'\)/
   );
   assert.match(s, /element_key: 'admintab:sstasima'/);
 });
@@ -505,7 +511,7 @@ test('ST14 surveyFarki kritiklik: tur, eksik secenek, fazla soru, siki min/max, 
   assert.equal(
     T.surveyFarki([t], [t, { variable: 'y', type: 'text' }]).kritikVar,
     true,
-    'hedefte fazla soru kritik degil',
+    'hedefte fazla soru kritik degil'
   );
   // Siki sinir kritik, gevsek sinir bilgi
   const i = { variable: 'n', type: 'integer', min: 0, max: 100 };
@@ -518,20 +524,20 @@ test('ST14 surveyFarki kritiklik: tur, eksik secenek, fazla soru, siki min/max, 
   assert.equal(
     kritik({ ...t, required: true }, { ...t, required: false }),
     true,
-    'gevsek required kritik degil',
+    'gevsek required kritik degil'
   );
   // Normalizasyon: float "1.0" == 1, multiselect sirasiz, secenek kirpilmaz
   const f = { variable: 'f', type: 'float', default: '1.0' };
   assert.equal(
     T.surveyFarki([f], [{ ...f, default: 1 }]).satirlar[0].etiket,
     'ayni',
-    'sayisal varsayilan yanlis alarm',
+    'sayisal varsayilan yanlis alarm'
   );
   const ms = { variable: 'm', type: 'multiselect', choices: ['a', 'b'], default: 'a\nb' };
   assert.equal(
     T.surveyFarki([ms], [{ ...ms, default: ['b', 'a'] }]).satirlar[0].etiket,
     'ayni',
-    'multiselect sira farki alarm verdi',
+    'multiselect sira farki alarm verdi'
   );
   assert.equal(kritik({ ...mc, choices: [' a', 'b'] }, mc), true, "' a' ile 'a' ayni sayildi");
 });
@@ -540,17 +546,17 @@ test('ST15 parola varsayilani: hedefte doluysa $encrypted$ ile korunur, yoksa bo
   const spec = [
     { variable: 'pwd', type: 'password', default: '$encrypted$', question_name: 'P' },
     { variable: 'yeni_pwd', type: 'password', default: '$encrypted$', question_name: 'Y' },
-    { variable: 'env', type: 'text', default: 'dev' },
+    { variable: 'env', type: 'text', default: 'dev' }
   ];
   const hedefOnceki = [
     { variable: 'pwd', type: 'password', default: '$encrypted$' },
-    { variable: 'yeni_pwd', type: 'password', default: '' },
+    { variable: 'yeni_pwd', type: 'password', default: '' }
   ];
   const h = T.parolaHazirla(spec, hedefOnceki);
   assert.equal(
     h.spec.find((x) => x.variable === 'pwd').default,
     '$encrypted$',
-    'hedef parola varsayilani silinecekti',
+    'hedef parola varsayilani silinecekti'
   );
   assert.equal(h.spec.find((x) => x.variable === 'yeni_pwd').default, '');
   assert.deepEqual([h.korunan, h.elle], [['pwd'], ['yeni_pwd']]);
@@ -558,9 +564,12 @@ test('ST15 parola varsayilani: hedefte doluysa $encrypted$ ile korunur, yoksa bo
   const cagrilar = [];
   const istek = async (method, p, body) => {
     cagrilar.push({ method, p, body });
-    if (method === 'GET' && /survey_spec/.test(p))
+    if (method === 'GET' && /survey_spec/.test(p)) {
       return { spec: cagrilar.length === 1 ? hedefOnceki : h.spec };
-    if (method === 'GET') return { survey_enabled: true };
+    }
+    if (method === 'GET') {
+      return { survey_enabled: true };
+    }
     return null;
   };
   const r = await T.surveyYaz(istek, 7, spec, { enable: true });
@@ -571,7 +580,9 @@ test('ST15 parola varsayilani: hedefte doluysa $encrypted$ ile korunur, yoksa bo
   const yazim = [];
   const bozuk = async (method) => {
     yazim.push(method);
-    if (method === 'GET') throw Object.assign(new Error('zaman asimi'), { status: 504 });
+    if (method === 'GET') {
+      throw Object.assign(new Error('zaman asimi'), { status: 504 });
+    }
     return null;
   };
   await assert.rejects(() => T.surveyYaz(bozuk, 7, spec, { enable: true }));
@@ -580,10 +591,15 @@ test('ST15 parola varsayilani: hedefte doluysa $encrypted$ ile korunur, yoksa bo
   const yok = [];
   const bos = async (method, p, body) => {
     yok.push({ method, body });
-    if (method === 'GET' && yok.length === 1)
+    if (method === 'GET' && yok.length === 1) {
       throw Object.assign(new Error('yok'), { status: 404 });
-    if (method === 'GET' && /survey_spec/.test(p)) return { spec: T.parolaTemizle(spec) };
-    if (method === 'GET') return { survey_enabled: true };
+    }
+    if (method === 'GET' && /survey_spec/.test(p)) {
+      return { spec: T.parolaTemizle(spec) };
+    }
+    if (method === 'GET') {
+      return { survey_enabled: true };
+    }
     return null;
   };
   assert.equal((await T.surveyYaz(bos, 7, spec, { enable: true })).ok, true);
@@ -591,33 +607,35 @@ test('ST15 parola varsayilani: hedefte doluysa $encrypted$ ile korunur, yoksa bo
 
 test('ST16 transaction SQL yapisal bekcileri (THROW kodlari, durum filtreleri, arsiv, hedef silme)', () => {
   const t = T.TASIMA_SQL;
-  for (const k of ['51001', '51002', '51003', '51004'])
+  for (const k of ['51001', '51002', '51003', '51004']) {
     assert.match(t, new RegExp(`THROW ${k},`), `TASIMA_SQL ${k} yok`);
+  }
   assert.match(t, /IF @@ROWCOUNT <> 1 THROW 51001/);
   assert.match(
     t,
     /WHERE item_id = \$5 AND status = 'HAZIRLIK';/,
-    "kayit UPDATE'i HAZIRLIK ile sinirli degil",
+    "kayit UPDATE'i HAZIRLIK ile sinirli degil"
   );
   // Kaynak satir kilitli karsilastirma
   assert.match(
     t,
-    /WITH \(UPDLOCK, HOLDLOCK\)\s+WHERE awx_server_id = \$1 AND template_id = \$2 AND data = \$7\)/,
+    /WITH \(UPDLOCK, HOLDLOCK\)\s+WHERE awx_server_id = \$1 AND template_id = \$2 AND data = \$7\)/
   );
   // Iki dalda da hedef satir once arsivlenir
   const arsiv =
     t.match(
-      /INSERT INTO ansible_ss_customizations_history[^;]*FROM ansible_ss_customizations WHERE awx_server_id = \$3 AND template_id = \$4;/g,
+      /INSERT INTO ansible_ss_customizations_history[^;]*FROM ansible_ss_customizations WHERE awx_server_id = \$3 AND template_id = \$4;/g
     ) || [];
   assert.equal(arsiv.length, 2, 'hedef ayar arsivi eksik');
   // Kaynakta ayar yoksa hedef satir silinir (bayat ayar yapismaz)
   assert.match(
     t,
-    /ELSE\s+BEGIN[\s\S]*DELETE FROM ansible_ss_customizations WHERE awx_server_id = \$3 AND template_id = \$4;\s+END;/,
+    /ELSE\s+BEGIN[\s\S]*DELETE FROM ansible_ss_customizations WHERE awx_server_id = \$3 AND template_id = \$4;\s+END;/
   );
   const g = T.GERI_AL_SQL;
-  for (const k of ['51011', '51012', '51013', '51014'])
+  for (const k of ['51011', '51012', '51013', '51014']) {
     assert.match(g, new RegExp(`THROW ${k},`), `GERI_AL_SQL ${k} yok`);
+  }
   assert.match(g, /IF @@ROWCOUNT <> 1 THROW 51014/);
   assert.match(g, /WHERE id = \$6 AND item_id = \$5 AND status = 'TASINDI';/);
   assert.match(g, /oco_scheduled_launches WITH \(UPDLOCK, HOLDLOCK\)[\s\S]*THROW 51013/);
@@ -631,21 +649,21 @@ test('ST17 kartBagIhlalleri, ayniSunucu, istemciKaydi', () => {
   assert.equal(
     T.kartBagIhlalleri([{ id: 'a', title: 'A', awxServerId: 2, awxTemplateId: 20 }], tas).length,
     1,
-    'bayat liste tasimayi geri aldi',
+    'bayat liste tasimayi geri aldi'
   );
   assert.deepEqual(
     T.kartBagIhlalleri([{ id: 'b', awxServerId: 2, awxTemplateId: 20 }], tas),
     [],
-    'silinen / baska kart engellendi',
+    'silinen / baska kart engellendi'
   );
   assert.equal(
     T.ayniSunucu({ id: 2, url: 'https://m2.local' }, { id: 4, url: 'https://M2.local/' }),
     true,
-    'ayni host farkli id ayri sayildi',
+    'ayni host farkli id ayri sayildi'
   );
   assert.equal(
     T.ayniSunucu({ id: 2, url: 'https://m2.local' }, { id: 3, url: 'https://m3.local' }),
-    false,
+    false
   );
   assert.equal(T.ayniSunucu({ id: 2 }, { id: 3 }), false);
   const k = T.istemciKaydi({
@@ -654,9 +672,9 @@ test('ST17 kartBagIhlalleri, ayniSunucu, istemciKaydi', () => {
     onceki: { hedefCustom: { gizli: 's3cr3t' } },
     uygulanan: {
       kaynakCustom: { fieldOverrides: [{ fieldName: 'p', defaultValue: 's3cr3t' }] },
-      kaynakCustomHash: 'h',
+      kaynakCustomHash: 'h'
     },
-    hedefSurveyOnceki: { spec: [] },
+    hedefSurveyOnceki: { spec: [] }
   });
   assert.ok(!JSON.stringify(k).includes('s3cr3t'), 'gizli ayar istemciye gidiyor');
   assert.deepEqual(k.ozet.uygulananAyarAlanlari, ['fieldOverrides']);
@@ -670,35 +688,37 @@ test('ST18 runner: liste yazim korumasi, onbellek silme, deneme denetimi redakte
   assert.match(
     govde,
     /if \(!ilkGoc && _ssItems === null\)/,
-    'dosya yedeginden yazim engellenmiyor',
+    'dosya yedeginden yazim engellenmiyor'
   );
   assert.match(govde, /if \(_ssItemsKirli\)/, 'kirli onbellek yazimi engellenmiyor');
   assert.match(
     govde,
     /const ihlal = require\('\.\/ss-tasima\.cjs'\)\.kartBagIhlalleri\(items, tasinanlar\);\s+if \(ihlal\.length\) \{\s+throw yazimHatasi\(/,
-    'tasinmis kart bag korumasi yok',
+    'tasinmis kart bag korumasi yok'
   );
   // Koruma DELETE'ten once calisir
   assert.ok(
     govde.indexOf('kartBagIhlalleri') < govde.indexOf('DELETE FROM ansible_ss_items'),
-    'koruma yazimdan sonra',
+    'koruma yazimdan sonra'
   );
   assert.match(govde, /WHERE status = 'TASINDI'/);
   assert.match(src, /await writeSsItems\(legacy, \{ ilkGoc: true \}\)/);
   assert.match(
     src,
-    /_ssItems = require\('\.\/ss-tasima\.cjs'\)\.oncekiBaglariEkle\(items, gocler\);\s+_ssItemsKirli = false;/,
+    /_ssItems = require\('\.\/ss-tasima\.cjs'\)\.oncekiBaglariEkle\(items, gocler\);\s+_ssItemsKirli = false;/
   );
   assert.match(
     src,
-    /else _ssCustom\.delete\(customKey\(serverId, templateId\)\);\s+\},\s+ssItemsKirliIsaretle,/,
+    esnek(
+      /else _ssCustom\.delete\(customKey\(serverId, templateId\)\);\s+\},\s+ssItemsKirliIsaretle,/
+    )
   );
   const b = src.indexOf("auditPortal(req, 'selfservice_test_scenario_run'");
   const d = src.slice(b, b + 500);
   assert.match(
     d,
     /extraVars: redactExtraVarsForHistory\(extraVars, specFields, overrides\)/,
-    'deneme denetimi gizli alanlari duz yaziyor',
+    'deneme denetimi gizli alanlari duz yaziyor'
   );
 });
 
@@ -721,7 +741,7 @@ test('ST-HASH kararliJson anahtar sirasi kod birimi sirasi; ozet sabit', () => {
     İ: 7,
     B: { z: 1, A: 2, ç: 3 },
     'a-b': 8,
-    ab: 9,
+    ab: 9
   }; // ascii-ok
   const BEKLENEN =
     '{"10":4,"9":5,"B":{"A":2,"z":1,"ç":3},"Zeta":1,"_x":3,"a-b":8,"ab":9,"alfa":2,"İ":7,"ı":6}'; // ascii-ok
@@ -735,6 +755,6 @@ test('ST-HASH kararliJson anahtar sirasi kod birimi sirasi; ozet sabit', () => {
   const yerel = Object.keys(veri).sort((a, b) => a.localeCompare(b));
   assert.notDeepEqual(
     yerel,
-    Object.keys(veri).sort((a, b) => Number(a > b) - Number(a < b)),
+    Object.keys(veri).sort((a, b) => Number(a > b) - Number(a < b))
   );
 });

@@ -74,7 +74,7 @@ const PLAYBOOKS = {
   // Intranet SPA paket kurulumu (2026-11-23): Artifactory paketi + route /config'ten application.json ->
   // PROD intranet Nginx (ilk kurulum; mevcut HYSUXSCRIPTS betikleri; bastion yok). AWX'e limit GITMEZ.
   // Bir seviye derinlik.
-  spaPackageInstall: 'spa_package_install/spa_package_install.yml',
+  spaPackageInstall: 'spa_package_install/spa_package_install.yml'
 };
 
 /** ScaleX AWX paketi — klasor olarak kopyalanir (tek dosya degil). */
@@ -106,12 +106,17 @@ function allPlaybookFiles() {
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, e.name);
-      if (e.isDirectory()) walk(full);
-      else if (/\.(yml|yaml)$/.test(e.name)) out.push(full);
+      if (e.isDirectory()) {
+        walk(full);
+      } else if (/\.(yml|yaml)$/.test(e.name)) {
+        out.push(full);
+      }
     }
   };
   for (const root of [LOCAL_PLAYBOOKS, AWX_TREE]) {
-    if (fs.existsSync(root)) walk(root);
+    if (fs.existsSync(root)) {
+      walk(root);
+    }
   }
   return out.sort((a, b) => Number(a > b) - Number(a < b));
 }
@@ -141,9 +146,13 @@ function expectedRevisionFor(awxPlaybookPath) {
   const p = String(awxPlaybookPath || '')
     .replaceAll('\\', '/')
     .trim();
-  if (!p) return null;
+  if (!p) {
+    return null;
+  }
   for (const [rel, info] of Object.entries(REVISIONS)) {
-    if (p === rel || p.endsWith('/' + rel)) return info.revision || null;
+    if (p === rel || p.endsWith('/' + rel)) {
+      return info.revision || null;
+    }
   }
   return null;
 }
@@ -166,5 +175,5 @@ module.exports = {
   allPlaybookFiles,
   REVISIONS,
   expectedRevisionFor,
-  MIN_PLAYBOOK_COUNT,
+  MIN_PLAYBOOK_COUNT
 };

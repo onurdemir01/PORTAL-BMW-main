@@ -56,9 +56,15 @@ function hata(status, message, code) {
 /** Proxy'den gecmeyen kodlar (403/404/501/502/503/504) gecenlere cevrilir. */
 function durumKodu(s) {
   const n = Number(s);
-  if ([400, 409, 422, 424].includes(n)) return n;
-  if (n === 404 || n === 403 || n === 501) return 409;
-  if ([502, 503, 504].includes(n)) return 424;
+  if ([400, 409, 422, 424].includes(n)) {
+    return n;
+  }
+  if (n === 404 || n === 403 || n === 501) {
+    return 409;
+  }
+  if ([502, 503, 504].includes(n)) {
+    return 424;
+  }
   return 500;
 }
 
@@ -68,7 +74,9 @@ function hataYaniti(res, e) {
     status === 500
       ? 'Uygulama Envanteri isteği işlenemedi.'
       : String(e?.message || 'hata').slice(0, 600);
-  if (status === 500) console.warn('[EarEnvanter] istek hatasi:', e?.message);
+  if (status === 500) {
+    console.warn('[EarEnvanter] istek hatasi:', e?.message);
+  }
   res.status(status).json({ ok: false, message, code: e?.code || null });
 }
 
@@ -82,25 +90,30 @@ function hostParam(v) {
   const h = String(v || '')
     .trim()
     .toUpperCase();
-  if (!alim.HOST_RE.test(h)) throw hata(400, 'Geçersiz sunucu adı.', 'gecersiz_host');
+  if (!alim.HOST_RE.test(h)) {
+    throw hata(400, 'Geçersiz sunucu adı.', 'gecersiz_host');
+  }
   return h;
 }
 
 /** Istek kapsami -> FILO | SECILI | SORUNLU | WEB | FILO_WEB | ORTAM:A,B (ortamlar dizi ya da virgullu metin). */
 function kapsamParam(kapsam, ortamlarHam) {
   const k = String(kapsam || '').toUpperCase();
-  if (k === 'FILO' || k === 'SECILI' || k === 'SORUNLU' || k === 'WEB' || k === 'FILO_WEB')
+  if (k === 'FILO' || k === 'SECILI' || k === 'SORUNLU' || k === 'WEB' || k === 'FILO_WEB') {
     return k;
+  }
   if (k === 'ORTAM') {
     const l = Array.isArray(ortamlarHam) ? ortamlarHam : String(ortamlarHam || '').split(',');
     const d = ayar.kapsamDogrula(`ORTAM:${l.map((x) => String(x || '')).join(',')}`);
-    if (!d) throw hata(400, 'Ortam listesi geçersiz (1-20 ortam).', 'gecersiz_kapsam');
+    if (!d) {
+      throw hata(400, 'Ortam listesi geçersiz (1-20 ortam).', 'gecersiz_kapsam');
+    }
     return d;
   }
   throw hata(
     400,
     'Kapsam FILO, SECILI, ORTAM, SORUNLU, WEB ya da FILO_WEB olmalı.',
-    'gecersiz_kapsam',
+    'gecersiz_kapsam'
   );
 }
 
@@ -113,26 +126,29 @@ function hostListesi(v) {
         .map((x) =>
           String(x || '')
             .trim()
-            .toUpperCase(),
+            .toUpperCase()
         )
-        .filter(Boolean),
-    ),
+        .filter(Boolean)
+    )
   ];
-  if (liste.length > SECILI_SINIR)
+  if (liste.length > SECILI_SINIR) {
     throw hata(400, `Elle seçimde en çok ${SECILI_SINIR} sunucu.`, 'cok_host');
+  }
   const kotu = liste.filter((h) => !alim.HOST_RE.test(h));
-  if (kotu.length)
+  if (kotu.length) {
     throw hata(400, `Geçersiz sunucu adı: ${kotu.slice(0, 5).join(', ')}`, 'gecersiz_host');
+  }
   return liste.map((host) => ({ host }));
 }
 
 async function agirIs(fn) {
-  if (_agir >= AGIR_SINIR)
+  if (_agir >= AGIR_SINIR) {
     throw hata(
       409,
       'Aynı anda en çok iki ağaç / ZIP hazırlanır; birazdan yeniden deneyin.',
-      'mesgul',
+      'mesgul'
     );
+  }
   _agir += 1;
   try {
     return await fn();
@@ -144,7 +160,9 @@ async function agirIs(fn) {
 /** Kosunun ham dosyasindan tek hostun yukunu okur. */
 async function hostYuku(kosuId, host) {
   const k = await poller.kosuOku(kosuId);
-  if (!k) throw hata(409, 'Koşu bulunamadı.', 'kosu_yok');
+  if (!k) {
+    throw hata(409, 'Koşu bulunamadı.', 'kosu_yok');
+  }
   let dizin = alim.earDizin();
   try {
     dizin = JSON.parse(k.parametreler || '{}').dizin || dizin;
@@ -155,12 +173,13 @@ async function hostYuku(kosuId, host) {
   try {
     buf = await alim.hamOku(alim.hamDosyaYolu(dizin, alim.kosuAltDizini(k), host));
   } catch (e) {
-    if (e.kod === 'DOSYA_YOK')
+    if (e.kod === 'DOSYA_YOK') {
       throw hata(
         409,
         `Ham dosya yok: koşu ${kosuId} saklama süresini geçmiş ya da bu sunucudan sonuç gelmemiş.`,
-        'ham_yok',
+        'ham_yok'
       );
+    }
     throw hata(424, e.message, 'ham_okunamadi');
   }
   try {
@@ -173,7 +192,9 @@ async function hostYuku(kosuId, host) {
 /** "kosu:host:uyg" -> { kosu, host, uyg } */
 function kopyaParam(v) {
   const m = /^(\d{1,9}):([^:]{1,64}):(\d{1,6})$/.exec(String(v || ''));
-  if (!m) throw hata(400, 'Kopya "koşu:sunucu:uygulama" biçiminde olmalı.', 'gecersiz_param');
+  if (!m) {
+    throw hata(400, 'Kopya "koşu:sunucu:uygulama" biçiminde olmalı.', 'gecersiz_param');
+  }
   return { kosu: Number(m[1]), host: hostParam(m[2]), uyg: Number(m[3]) };
 }
 
@@ -198,7 +219,7 @@ function eslenikSuzgeci(q) {
     tarihFarki: q.tarihFarki,
     tarihFarkiMax: q.tarihFarkiMax,
     limit: q.limit,
-    offset: q.offset,
+    offset: q.offset
   };
 }
 
@@ -206,7 +227,7 @@ const eskiParametreler = (q) => ({
   ortam: q.ortam,
   jboss: q.jboss,
   durum: q.durum,
-  servlet: q.servlet,
+  servlet: q.servlet
 });
 
 /** WAR satiri istemciye kutuphane set izi olmadan gider (ic anahtar). */
@@ -230,7 +251,7 @@ async function templateDurumu() {
   const row = await reg.getByKey(poller.REGISTRY_KEY).catch(() => null);
   return {
     anahtar: poller.REGISTRY_KEY,
-    tanimli: !!(row && row.enabled !== false && reg.getEffectiveTemplateId(row)),
+    tanimli: !!(row && row.enabled !== false && reg.getEffectiveTemplateId(row))
   };
 }
 
@@ -238,7 +259,9 @@ function mount(router, { launch, audit } = {}) {
   poller.kur({ launch });
   const denetim = (req, detail) => {
     try {
-      if (audit) audit(req, { action: 'ear_envanter', ...detail });
+      if (audit) {
+        audit(req, { action: 'ear_envanter', ...detail });
+      }
     } catch {
       /* best-effort */
     }
@@ -250,7 +273,7 @@ function mount(router, { launch, audit } = {}) {
         ayar.oku(),
         templateDurumu(),
         sorgu.kosular(10),
-        sorgu.sayilar().catch(() => null),
+        sorgu.sayilar().catch(() => null)
       ]);
       const aktif = kosular.find((k) => k.durum === 'CALISIYOR') || null;
       const planlar = ayar.planOzeti(a.deger);
@@ -269,8 +292,8 @@ function mount(router, { launch, audit } = {}) {
           tanimlar: Object.entries(ayar.AYARLAR).map(([anahtar, t]) => ({
             anahtar,
             ad: t.ad,
-            varsayilan: t.varsayilan,
-          })),
+            varsayilan: t.varsayilan
+          }))
         },
         // Eski ozet alani: planlardan biri aciksa acik; en yakin calisma.
         zamanlayici: {
@@ -280,7 +303,7 @@ function mount(router, { launch, audit } = {}) {
               .filter((p) => p.acik)
               .map((p) => `${p.ad}: ${p.metin}`)
               .join(' | ') || 'planlar kapalı',
-          sonraki: sonraki || null,
+          sonraki: sonraki || null
         },
         planlar,
         template,
@@ -289,7 +312,7 @@ function mount(router, { launch, audit } = {}) {
           ? { ...aktifDetay.kosu, alinan: aktif.alinan, partiler: aktifDetay.partiler }
           : null,
         son: kosular.find((k) => k.durum !== 'CALISIYOR') || null,
-        sayilar,
+        sayilar
       });
     } catch (e) {
       hataYaniti(res, e);
@@ -307,9 +330,13 @@ function mount(router, { launch, audit } = {}) {
   router.get('/ear/kosu/:id', async (req, res) => {
     try {
       const id = tam(req.params.id);
-      if (!id) throw hata(400, 'Geçersiz koşu numarası.', 'gecersiz_kosu');
+      if (!id) {
+        throw hata(400, 'Geçersiz koşu numarası.', 'gecersiz_kosu');
+      }
       const d = await sorgu.kosuDetay(id);
-      if (!d) throw hata(409, 'Koşu bulunamadı.', 'kosu_yok');
+      if (!d) {
+        throw hata(409, 'Koşu bulunamadı.', 'kosu_yok');
+      }
       res.json({ ok: true, ...d });
     } catch (e) {
       hataYaniti(res, e);
@@ -323,7 +350,9 @@ function mount(router, { launch, audit } = {}) {
       // Kapsam ACIK yazilir: bos liste asla "filo" anlamina gelmez (yanlislikla 1000+ sunucu taranmasin).
       const kapsam = kapsamParam(b.kapsam, b.ortamlar);
       const secili = kapsam === 'SECILI' ? hostListesi(b.hostlar) : null;
-      if (secili && !secili.length) throw hata(400, 'Sunucu listesi boş.', 'hedef_yok');
+      if (secili && !secili.length) {
+        throw hata(400, 'Sunucu listesi boş.', 'hedef_yok');
+      }
       const u = kullanici(req);
       const k = await poller.kosuOlustur({
         kip,
@@ -331,14 +360,14 @@ function mount(router, { launch, audit } = {}) {
         kapsam: secili ? null : kapsam,
         kaynak: 'ELLE',
         baslatan: u.username,
-        req,
+        req
       });
       denetim(req, {
         islem: 'kosu',
         kosu: k.id,
         kip,
         kapsam,
-        hostSayisi: k.beklenen,
+        hostSayisi: k.beklenen
       });
       res.json({ ok: true, ...k });
     } catch (e) {
@@ -357,8 +386,9 @@ function mount(router, { launch, audit } = {}) {
   router.get('/ear/kapsam-onizleme', async (req, res) => {
     try {
       const kapsam = kapsamParam(req.query.kapsam, req.query.ortamlar);
-      if (kapsam === 'SECILI')
+      if (kapsam === 'SECILI') {
         throw hata(400, 'Seçili liste için önizleme gerekmez.', 'gecersiz_kapsam');
+      }
       const kip = String(req.query.kip || 'OZET').toUpperCase() === 'TAM' ? 'TAM' : 'OZET';
       res.json({ ok: true, kapsam, ...(await poller.kapsamOnizleme(kapsam, kip)) });
     } catch (e) {
@@ -380,7 +410,9 @@ function mount(router, { launch, audit } = {}) {
   router.post('/ear/kosu/:id/iptal', async (req, res) => {
     try {
       const id = tam(req.params.id);
-      if (!id) throw hata(400, 'Geçersiz koşu numarası.', 'gecersiz_kosu');
+      if (!id) {
+        throw hata(400, 'Geçersiz koşu numarası.', 'gecersiz_kosu');
+      }
       const r = await poller.kosuIptal(id, kullanici(req).username);
       denetim(req, { islem: 'iptal', kosu: id, awxIptal: r.awxIptal });
       res.json({ ok: true, ...r });
@@ -402,7 +434,7 @@ function mount(router, { launch, audit } = {}) {
         f: q.f,
         s: q.s,
         limit: q.limit || 100,
-        offset: q.offset,
+        offset: q.offset
       });
       res.json({ ok: true, ...r });
     } catch (e) {
@@ -419,7 +451,7 @@ function mount(router, { launch, audit } = {}) {
         f: q.f,
         s: q.s,
         limit: q.limit || 100,
-        offset: q.offset,
+        offset: q.offset
       });
       res.json({ ok: true, satirlar: r.satirlar.map(setsiz), toplam: r.toplam });
     } catch (e) {
@@ -435,7 +467,7 @@ function mount(router, { launch, audit } = {}) {
         kosu: req.query.kosu,
         q: req.query.q,
         f: req.query.f,
-        ara: req.query.ara,
+        ara: req.query.ara
       });
       res.json({ ok: true, ...r });
     } catch (e) {
@@ -447,10 +479,13 @@ function mount(router, { launch, audit } = {}) {
     try {
       const kosu = tam(req.params.kosu);
       const uygNo = tam(req.params.uyg);
-      if (!kosu || uygNo == null)
+      if (!kosu || uygNo == null) {
         throw hata(400, 'Geçersiz koşu / uygulama numarası.', 'gecersiz_param');
+      }
       const d = await sorgu.uygulamaDetay({ kosu, host: hostParam(req.params.host), uygNo });
-      if (!d) throw hata(409, 'Uygulama bulunamadı.', 'uygulama_yok');
+      if (!d) {
+        throw hata(409, 'Uygulama bulunamadı.', 'uygulama_yok');
+      }
       res.json({ ok: true, ...d });
     } catch (e) {
       hataYaniti(res, e);
@@ -462,12 +497,15 @@ function mount(router, { launch, audit } = {}) {
       const kosu = tam(req.params.kosu);
       const uygNo = tam(req.params.uyg);
       const host = hostParam(req.params.host);
-      if (!kosu || uygNo == null)
+      if (!kosu || uygNo == null) {
         throw hata(400, 'Geçersiz koşu / uygulama numarası.', 'gecersiz_param');
+      }
       const sonuc = await agirIs(async () => {
         const { yuk } = await hostYuku(kosu, host);
         const u = (yuk.uygulamalar || [])[uygNo];
-        if (!u) throw hata(409, 'Uygulama ham dosyada yok.', 'uygulama_yok');
+        if (!u) {
+          throw hata(409, 'Uygulama ham dosyada yok.', 'uygulama_yok');
+        }
         return { u, taranmaUtc: yuk.baslangic_utc || null };
       });
       const { u, taranmaUtc } = sonuc;
@@ -476,7 +514,7 @@ function mount(router, { launch, audit } = {}) {
           res,
           `${rapor.guvenliParca(host)}_${rapor.guvenliParca(u.ad)}_tree.txt`,
           'text/plain; charset=utf-8',
-          rapor.agacMetni({ host, kosu, uygulama: u, taranmaUtc }),
+          rapor.agacMetni({ host, kosu, uygulama: u, taranmaUtc })
         );
       }
       if (req.query.bicim === 'inventory') {
@@ -484,7 +522,7 @@ function mount(router, { launch, audit } = {}) {
           res,
           `${rapor.guvenliParca(host)}_${rapor.guvenliParca(u.ad)}_inventory.json`,
           'application/json; charset=utf-8',
-          rapor.inventoryJson({ host, kosu, taranmaUtc, uygulama: u }),
+          rapor.inventoryJson({ host, kosu, taranmaUtc, uygulama: u })
         );
       }
       const { satirlar, ...ozet } = u;
@@ -494,7 +532,7 @@ function mount(router, { launch, audit } = {}) {
         kosu,
         taranmaUtc,
         uygulama: ozet,
-        satirlar: Array.isArray(satirlar) ? satirlar : [],
+        satirlar: Array.isArray(satirlar) ? satirlar : []
       });
     } catch (e) {
       hataYaniti(res, e);
@@ -512,7 +550,9 @@ function mount(router, { launch, audit } = {}) {
   router.get('/ear/eslenik', async (req, res) => {
     try {
       const ad = String(req.query.ad || '').slice(0, 256);
-      if (!ad) throw hata(400, 'Uygulama adı gerekli.', 'gecersiz_param');
+      if (!ad) {
+        throw hata(400, 'Uygulama adı gerekli.', 'gecersiz_param');
+      }
       const tur = eslenikTuru(req.query.tur) || 'ORTAM_ICI';
       res.json({
         ok: true,
@@ -524,8 +564,8 @@ function mount(router, { launch, audit } = {}) {
           jboss: String(req.query.jboss || ''),
           host: req.query.host ? hostParam(req.query.host) : '',
           limit: req.query.limit,
-          offset: req.query.offset,
-        })),
+          offset: req.query.offset
+        }))
       });
     } catch (e) {
       hataYaniti(res, e);
@@ -542,28 +582,35 @@ function mount(router, { launch, audit } = {}) {
         const oku = async (k) => {
           const { yuk } = await hostYuku(k.kosu, k.host);
           const u = (yuk.uygulamalar || [])[k.uyg];
-          if (!u) throw hata(409, `${k.host}: uygulama ham dosyada yok.`, 'uygulama_yok');
+          if (!u) {
+            throw hata(409, `${k.host}: uygulama ham dosyada yok.`, 'uygulama_yok');
+          }
           return { ...k, u, kip: yuk.kip };
         };
         return [await oku(a), await oku(b)];
       });
       const neden = (x) => {
-        if (x.kip !== 'TAM')
+        if (x.kip !== 'TAM') {
           return `${x.host}: ÖZET taramada dosya ağacı tutulmaz; TAM tarama gerekir.`;
-        if (x.u.durum !== 'TAM')
+        }
+        if (x.u.durum !== 'TAM') {
           return `${x.host}: tarama eksik (${x.u.durum}); dosya farkı güvenilir olmaz.`;
-        if (eslenikMotoru.yapiIzi(x.u.satirlar) !== String(x.u.yapi_izi || ''))
+        }
+        if (eslenikMotoru.yapiIzi(x.u.satirlar) !== String(x.u.yapi_izi || '')) {
           return `${x.host}: ağaç satırları tarayıcının yapı iziyle tutmuyor; fark hesaplanamadı.`;
+        }
         return null;
       };
       const engel = neden(sonuc[0]) || neden(sonuc[1]);
-      if (engel) return res.json({ ok: true, hesaplanamadi: engel });
+      if (engel) {
+        return res.json({ ok: true, hesaplanamadi: engel });
+      }
       res.json({
         ok: true,
         a: { host: a.host, kosu: a.kosu, yapi_izi: sonuc[0].u.yapi_izi },
         b: { host: b.host, kosu: b.kosu, yapi_izi: sonuc[1].u.yapi_izi },
         ayni: sonuc[0].u.yapi_izi === sonuc[1].u.yapi_izi,
-        ...eslenikMotoru.yapiFarki(sonuc[0].u.satirlar, sonuc[1].u.satirlar),
+        ...eslenikMotoru.yapiFarki(sonuc[0].u.satirlar, sonuc[1].u.satirlar)
       });
     } catch (e) {
       hataYaniti(res, e);
@@ -578,7 +625,7 @@ function mount(router, { launch, audit } = {}) {
         f: req.query.f,
         s: req.query.s,
         limit: req.query.limit,
-        offset: req.query.offset,
+        offset: req.query.offset
       });
       res.json({ ok: true, kutuphaneler: r.satirlar, toplam: r.toplam });
     } catch (e) {
@@ -589,13 +636,15 @@ function mount(router, { launch, audit } = {}) {
   router.get('/ear/kutuphane', async (req, res) => {
     try {
       const ad = String(req.query.ad || '');
-      if (!ad) throw hata(400, 'Kütüphane adı gerekli.', 'gecersiz_param');
+      if (!ad) {
+        throw hata(400, 'Kütüphane adı gerekli.', 'gecersiz_param');
+      }
       const r = await sorgu.kutuphaneKullananlar({
         kosu: req.query.kosu,
         ad,
         surum: req.query.surum,
         limit: req.query.limit,
-        offset: req.query.offset,
+        offset: req.query.offset
       });
       res.json({ ok: true, kullananlar: r.satirlar, toplam: r.toplam });
     } catch (e) {
@@ -619,26 +668,30 @@ function mount(router, { launch, audit } = {}) {
     const fn = {
       uygulamalar: sorgu.uygulamalar,
       warlar: sorgu.warlar,
-      kutuphaneler: sorgu.kutuphaneler,
+      kutuphaneler: sorgu.kutuphaneler
     }[gorunum];
     // Ilk parca yazilmadan once dogrulanir: gecersiz suzgec 400 ile doner (baslik henuz gitmedi).
     const ilk = await fn({
       ...ortak,
       ...(gorunum === 'uygulamalar' ? eskiParametreler(q) : {}),
       limit: 1,
-      offset: 0,
+      offset: 0
     });
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="ear-envanter_${gorunum}_${damga()}.csv"`,
+      `attachment; filename="ear-envanter_${gorunum}_${damga()}.csv"`
     );
     res.setHeader('Cache-Control', 'no-store');
     // Istemci baglantiyi kapatirsa 'drain' hic gelmez: 'close' bekleyen yazmayi reddeder (sizinti yok).
     const yaz = (metin) =>
       new Promise((coz, red) => {
-        if (res.destroyed) return red(new Error('istemci baglantiyi kapatti'));
-        if (res.write(metin)) return coz();
+        if (res.destroyed) {
+          return red(new Error('istemci baglantiyi kapatti'));
+        }
+        if (res.write(metin)) {
+          return coz();
+        }
         const temizle = () => {
           res.off('drain', bosaldi);
           res.off('close', kapandi);
@@ -661,7 +714,7 @@ function mount(router, { launch, audit } = {}) {
           ...ortak,
           ...(gorunum === 'uygulamalar' ? eskiParametreler(q) : {}),
           limit: adet,
-          offset,
+          offset
         });
         return { satirlar: r.satirlar, toplam: r.toplam };
       });
@@ -674,11 +727,13 @@ function mount(router, { launch, audit } = {}) {
   }
 
   async function gorunumSatirlari(gorunum, q) {
-    if (gorunum === 'sunucular') return sorgu.hostlar({ kosu: q.kosu });
+    if (gorunum === 'sunucular') {
+      return sorgu.hostlar({ kosu: q.kosu });
+    }
     const r = await sorgu.eslenikler({
       ...eslenikSuzgeci(q),
       tur: eslenikTuru(q.tur) || 'ORTAM_ICI',
-      limit: null,
+      limit: null
     });
     return r.satirlar;
   }
@@ -686,8 +741,12 @@ function mount(router, { launch, audit } = {}) {
   router.get('/ear/disa-aktar/:dosya', async (req, res) => {
     try {
       const m = /^([a-z]+)\.csv$/.exec(String(req.params.dosya || ''));
-      if (!m || !GORUNUMLER.has(m[1])) throw hata(400, 'Bilinmeyen görünüm.', 'gecersiz_gorunum');
-      if (AKAN.has(m[1])) return await akit(req, res, m[1]);
+      if (!m || !GORUNUMLER.has(m[1])) {
+        throw hata(400, 'Bilinmeyen görünüm.', 'gecersiz_gorunum');
+      }
+      if (AKAN.has(m[1])) {
+        return await akit(req, res, m[1]);
+      }
       const satirlar = await gorunumSatirlari(m[1], req.query);
       const tur = eslenikTuru(req.query.tur) || 'ORTAM_ICI';
       const kolonAdi =
@@ -697,19 +756,19 @@ function mount(router, { launch, audit } = {}) {
               ORTAM_ICI: 'eslenikler',
               ORTAMLAR_ARASI: 'eslenikler_ortamlar_arasi',
               NESIL: 'eslenikler_nesil',
-              ORTAM_YOK: 'eslenikler_ortam_yok',
+              ORTAM_YOK: 'eslenikler_ortam_yok'
             }[tur];
       denetim(req, {
         islem: 'csv',
         gorunum: m[1],
         tur: m[1] === 'eslenikler' ? tur : undefined,
-        satir: satirlar.length,
+        satir: satirlar.length
       });
       indir(
         res,
         `ear-envanter_${m[1] === 'eslenikler' ? kolonAdi : m[1]}_${damga()}.csv`,
         'text/csv; charset=utf-8',
-        rapor.csv(rapor.KOLONLAR[kolonAdi], satirlar),
+        rapor.csv(rapor.KOLONLAR[kolonAdi], satirlar)
       );
     } catch (e) {
       hataYaniti(res, e);
@@ -724,7 +783,9 @@ function mount(router, { launch, audit } = {}) {
       let ad;
       if (req.query.host) {
         const host = hostParam(req.query.host);
-        if (!kosu) throw hata(400, "Sunucu ZIP'i için koşu numarası gerekli.", 'gecersiz_kosu');
+        if (!kosu) {
+          throw hata(400, "Sunucu ZIP'i için koşu numarası gerekli.", 'gecersiz_kosu');
+        }
         girisler = await agirIs(async () => {
           const { yuk } = await hostYuku(kosu, host);
           const tek = JSON.stringify([{ k: 'host', op: 'esit', v: host }]);
@@ -738,7 +799,7 @@ function mount(router, { launch, audit } = {}) {
             yuk,
             uygulamaSatirlari: uyg,
             warSatirlari: war,
-            sunucuSatiri: sunucu,
+            sunucuSatiri: sunucu
           });
         });
         ad = `ear-envanter_${rapor.guvenliParca(host)}_kosu${kosu}.zip`;
@@ -749,8 +810,8 @@ function mount(router, { launch, audit } = {}) {
             warlar: (await sorgu.warlar({ kosu })).satirlar.map(setsiz),
             kutuphaneler: (await sorgu.kutuphaneler({ kosu })).satirlar,
             sunucular: await sorgu.hostlar({ kosu }),
-            eslenik: await eslenikMotoru.analiz({ kosu }),
-          }),
+            eslenik: await eslenikMotoru.analiz({ kosu })
+          })
         );
         ad = `ear-envanter_${kosu ? 'kosu' + kosu : 'son'}_${damga()}.zip`;
       }
@@ -760,7 +821,7 @@ function mount(router, { launch, audit } = {}) {
         kosu,
         host: req.query.host || null,
         dosya: girisler.length,
-        bayt: zip.length,
+        bayt: zip.length
       });
       indir(res, ad, 'application/zip', zip);
     } catch (e) {

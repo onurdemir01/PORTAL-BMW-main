@@ -37,7 +37,7 @@ const { resolveCaPath, parsePemCertificates } = require('../ai/ca.cjs');
 const ENTEGRASYONLAR = Object.freeze({
   awx: { ad: 'AWX', onek: 'AWX' },
   ocp: { ad: 'OCP API', onek: 'OCP' },
-  nobetci: { ad: 'Nobetci API', onek: 'NOBETCI' },
+  nobetci: { ad: 'Nobetci API', onek: 'NOBETCI' }
 });
 
 // Sertifika DOGRULAMASI kaynakli hata kodlari (ag/DNS hatalari burada YOK: onlar sertifika sorunu degil).
@@ -55,12 +55,14 @@ const TLS_HATA_KODLARI = new Set([
   'CERT_SIGNATURE_FAILURE',
   'INVALID_CA',
   'HOSTNAME_MISMATCH',
-  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'ERR_TLS_CERT_ALTNAME_INVALID'
 ]);
 
 function entegrasyon(anahtar) {
   const e = ENTEGRASYONLAR[anahtar];
-  if (!e) throw new Error(`tls-guven: bilinmeyen entegrasyon: ${anahtar}`);
+  if (!e) {
+    throw new Error(`tls-guven: bilinmeyen entegrasyon: ${anahtar}`);
+  }
   return e;
 }
 
@@ -77,7 +79,9 @@ function dogrulamaKapaliMi(anahtar) {
 // Node 22.15+ `tls.getCACertificates('default')`: gomulu kokler + NODE_EXTRA_CA_CERTS. Daha eski
 // surumlerde ayni kumeyi elle kurariz (NODE_EXTRA_CA_CERTS surec acilisinda okunur, sonra degismez).
 function varsayilanDepo() {
-  if (typeof tls.getCACertificates === 'function') return tls.getCACertificates('default');
+  if (typeof tls.getCACertificates === 'function') {
+    return tls.getCACertificates('default');
+  }
   const liste = [...tls.rootCertificates];
   const ek = process.env.NODE_EXTRA_CA_CERTS;
   if (ek) {
@@ -100,8 +104,12 @@ const _ajanlar = new Map(); // entegrasyon -> { kimlik, ajan }
 
 function ajan(anahtar, kimlik) {
   const onceki = _ajanlar.get(anahtar);
-  if (onceki && onceki.kimlik === kimlik) return onceki.ajan;
-  if (onceki) onceki.ajan.destroy();
+  if (onceki && onceki.kimlik === kimlik) {
+    return onceki.ajan;
+  }
+  if (onceki) {
+    onceki.ajan.destroy();
+  }
   // https.globalAgent ile ayni ayarlar (Node 19+): bos soket 5 sn sonra kapanir, surec cikisini tutmaz.
   const yeni = new https.Agent({ keepAlive: true, scheduling: 'lifo', timeout: 5000 });
   _ajanlar.set(anahtar, { kimlik, ajan: yeni });
@@ -112,7 +120,9 @@ const _sonDurum = new Map(); // entegrasyon -> son loglanan durum metni
 // `konu`: ayni entegrasyonda birbirinden bagimsiz loglanan durumlar (or. paylasilan CA uyarisi).
 function durumuLogla(anahtar, metin, uyari, konu = '') {
   const k = `${anahtar}|${konu}`;
-  if (_sonDurum.get(k) === metin) return;
+  if (_sonDurum.get(k) === metin) {
+    return;
+  }
   _sonDurum.set(k, metin);
   (uyari ? console.warn : console.log)(`[TLS] ${entegrasyon(anahtar).ad}: ${metin}`);
 }
@@ -124,9 +134,13 @@ function ekDosyalar(anahtar) {
   const { onek } = entegrasyon(anahtar);
   const liste = [];
   const ozel = String(process.env[`${onek}_TLS_CA`] || '').trim();
-  if (ozel) liste.push({ etiket: `${onek}_TLS_CA`, yol: resolveCaPath(ozel), zorunlu: true });
+  if (ozel) {
+    liste.push({ etiket: `${onek}_TLS_CA`, yol: resolveCaPath(ozel), zorunlu: true });
+  }
   const kurum = String(process.env.CORP_CA_CERT_PATH || '').trim();
-  if (kurum) liste.push({ etiket: 'CORP_CA_CERT_PATH', yol: resolveCaPath(kurum), zorunlu: false });
+  if (kurum) {
+    liste.push({ etiket: 'CORP_CA_CERT_PATH', yol: resolveCaPath(kurum), zorunlu: false });
+  }
   return liste;
 }
 
@@ -139,7 +153,7 @@ function okunabilirEkler(anahtar) {
     } catch {
       if (d.zorunlu) {
         throw new Error(
-          `${d.etiket} okunamadi: ${d.yol} (dosya yok ya da izin yok; docs/TLS-SETUP.md)`,
+          `${d.etiket} okunamadi: ${d.yol} (dosya yok ya da izin yok; docs/TLS-SETUP.md)`
         );
       }
       durumuLogla(anahtar, `${d.etiket} okunamadi (${d.yol}); bu ek atlandi.`, true, d.etiket);
@@ -158,8 +172,12 @@ function baglamKur(anahtar, dosyalar) {
     if (!bloklar.length && d.zorunlu) {
       throw new Error(`${d.etiket} dosyasinda PEM sertifikasi yok: ${d.yol}`);
     }
-    for (const b of bloklar) pemler.add(b.trim());
-    if (bloklar.length) ekler.push(`${d.etiket}=${bloklar.length}`);
+    for (const b of bloklar) {
+      pemler.add(b.trim());
+    }
+    if (bloklar.length) {
+      ekler.push(`${d.etiket}=${bloklar.length}`);
+    }
   }
   const ozet = ekler.join(', ') || 'ek yok';
   durumuLogla(anahtar, `sertifika dogrulamasi ACIK (varsayilan depo ${varsayilanSayi} + ${ozet}).`);
@@ -175,13 +193,15 @@ function guvenBaglami(anahtar) {
   if (!dosyalar.length) {
     durumuLogla(
       anahtar,
-      'sertifika dogrulamasi ACIK (Node varsayilan deposu + NODE_EXTRA_CA_CERTS).',
+      'sertifika dogrulamasi ACIK (Node varsayilan deposu + NODE_EXTRA_CA_CERTS).'
     );
     return null;
   }
   const anahtarMetni = dosyalar.map((d) => d.anahtar).join('||');
   const onceki = _baglamlar.get(anahtar);
-  if (onceki?.anahtar === anahtarMetni) return onceki.baglam;
+  if (onceki?.anahtar === anahtarMetni) {
+    return onceki.baglam;
+  }
   const baglam = baglamKur(anahtar, dosyalar);
   _baglamlar.set(anahtar, { anahtar: anahtarMetni, baglam });
   return baglam;
@@ -194,7 +214,9 @@ function guvenBaglami(anahtar) {
  */
 function tlsSecenekleri(anahtar, hedef, { sunucuAdi } = {}) {
   entegrasyon(anahtar);
-  if (hedef?.protocol !== 'https:') return {};
+  if (hedef?.protocol !== 'https:') {
+    return {};
+  }
   const ad = sunucuAdi && !net.isIP(sunucuAdi) ? { servername: sunucuAdi } : {};
   const dogrula = !dogrulamaKapaliMi(anahtar);
   if (!dogrula) {
@@ -202,7 +224,7 @@ function tlsSecenekleri(anahtar, hedef, { sunucuAdi } = {}) {
       anahtar,
       `sertifika dogrulamasi KAPALI (${entegrasyon(anahtar).onek}_TLS_DOGRULAMA=kapali). Kimlik bilgileri ` +
         `dogrulanmamis baglantidan gidiyor; CA'yi ${entegrasyon(anahtar).onek}_TLS_CA ile verip bu ayari kaldirin.`,
-      true,
+      true
     );
     return { rejectUnauthorized: dogrula, ...ad, agent: ajan(anahtar, 'dogrulama-kapali') };
   }
@@ -212,7 +234,7 @@ function tlsSecenekleri(anahtar, hedef, { sunucuAdi } = {}) {
     rejectUnauthorized: dogrula,
     ...ad,
     ...(baglam ? { secureContext: baglam } : {}),
-    agent: ajan(anahtar, kimlik),
+    agent: ajan(anahtar, kimlik)
   };
 }
 
@@ -224,7 +246,9 @@ function tlsHatasiMi(err) {
  * Sertifika hatasina cozum yolunu ekler (ayni Error nesnesi; `code` korunur). Diger hatalar aynen doner.
  */
 function tlsHatasiAcikla(err, anahtar, host) {
-  if (!tlsHatasiMi(err)) return err;
+  if (!tlsHatasiMi(err)) {
+    return err;
+  }
   const { ad, onek } = entegrasyon(anahtar);
   const ilk = err.message;
   const yer = host ? ` (${host})` : '';
@@ -239,7 +263,9 @@ function tlsHatasiAcikla(err, anahtar, host) {
 function _sifirla() {
   _baglamlar.clear();
   _sonDurum.clear();
-  for (const { ajan: a } of _ajanlar.values()) a.destroy();
+  for (const { ajan: a } of _ajanlar.values()) {
+    a.destroy();
+  }
   _ajanlar.clear();
 }
 
@@ -250,5 +276,5 @@ module.exports = {
   tlsHatasiMi,
   dogrulamaKapaliMi,
   guvenBaglami,
-  _sifirla,
+  _sifirla
 };

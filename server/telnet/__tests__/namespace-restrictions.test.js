@@ -34,7 +34,7 @@ test('Openshift dalinda restrictions.isAllowed cagriliyor', () => {
     norm(SRC),
     // 2026-10-02: `evaluate` (karar + aciklayici ret icin satirlar) de ayni kapidir.
     /\.(isAllowed|evaluate)\( ?"ocp_namespace", ?resourceKey, ?user,? ?\)/,
-    'namespace yetki kapisi yok — kisitli namespace Telnet ile erisilebilir',
+    'namespace yetki kapisi yok — kisitli namespace Telnet ile erisilebilir'
   );
 });
 
@@ -47,19 +47,19 @@ test('kontrol fail-safe: hata REDDE dusurur, gecirmez', () => {
   assert.match(
     SRC,
     /\.catch\(\(\) => (false|null)\)/,
-    "isAllowed patladiginda true'ya dusen bir varsayilan kapiyi ise yaramaz hale getirir",
+    "isAllowed patladiginda true'ya dusen bir varsayilan kapiyi ise yaramaz hale getirir"
   );
   // `evaluate` yolunda hata `null` doner; KARAR OKUNAMADIYSA da reddedilmeli.
   if (/\.evaluate\(/.test(SRC)) {
     assert.match(
       SRC,
       /if \((?:!karar \|\| !karar\.allowed|!karar\?\.allowed)\)/,
-      'karar okunamazsa reddedilmiyor',
+      'karar okunamazsa reddedilmiyor'
     );
     assert.match(
       norm(SRC),
       /\.evaluate\("ocp_namespace", resourceKey, user\) \.catch\(\(\) => null\)/,
-      'evaluate hatasi KARARSIZ (null) degil — izin uydurulabilir',
+      'evaluate hatasi KARARSIZ (null) degil — izin uydurulabilir'
     );
   }
   assert.match(SRC, /res\.status\(403\)/, 'reddedilen istek 403 donmeli');
@@ -75,7 +75,7 @@ test('kapi, AWX job tetiklenmeden ONCE gelir', () => {
   assert.ok(launchIdx > 0, 'AWX tetikleme cagrisi bulunamadi — test guncellenmeli');
   assert.ok(
     gateIdx < launchIdx,
-    'yetki kontrolu AWX tetiklemesinden SONRA — is zaten baslamis olur',
+    'yetki kontrolu AWX tetiklemesinden SONRA — is zaten baslamis olur'
   );
 });
 

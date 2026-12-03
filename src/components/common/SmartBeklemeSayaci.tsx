@@ -63,7 +63,7 @@ export const KOS_ORANI = 0.25;
 export function sayacDurumu(
   simdiMs: number,
   createdAtMs: number,
-  deadlineMs: number | null,
+  deadlineMs: number | null
 ): SayacDurumu {
   const gecenMs = Math.max(0, simdiMs - createdAtMs);
   if (deadlineMs === null || !Number.isFinite(deadlineMs)) {
@@ -73,9 +73,13 @@ export function sayacDurumu(
   const kalanMs = Math.max(0, deadlineMs - simdiMs);
   const oran = toplamMs > 0 ? Math.min(1, Math.max(0, (simdiMs - createdAtMs) / toplamMs)) : 1;
   let evre: SayacEvre;
-  if (kalanMs <= 0) evre = 'bitti';
-  else if (kalanMs < toplamMs * KOS_ORANI) evre = 'kos';
-  else evre = 'yuru';
+  if (kalanMs <= 0) {
+    evre = 'bitti';
+  } else if (kalanMs < toplamMs * KOS_ORANI) {
+    evre = 'kos';
+  } else {
+    evre = 'yuru';
+  }
   return { kip: 'geri', kalanMs, gecenMs, oran, evre };
 }
 
@@ -85,23 +89,31 @@ const iki = (n: number) => String(n).padStart(2, '0');
  *  sure dolmadan "00:00" gorunmesin. */
 export function sureMetni(kalanMs: number): string {
   const sn = Math.max(0, Math.ceil(kalanMs / 1000));
-  if (sn >= 3600) return `${Math.floor(sn / 3600)} sa ${iki(Math.floor((sn % 3600) / 60))} dk`;
+  if (sn >= 3600) {
+    return `${Math.floor(sn / 3600)} sa ${iki(Math.floor((sn % 3600) / 60))} dk`;
+  }
   return `${iki(Math.floor(sn / 60))}:${iki(sn % 60)}`;
 }
 
 /** Gecen sure metni: "45 sn", "12 dk", "1 sa 05 dk". */
 export function gecenMetni(gecenMs: number): string {
   const sn = Math.max(0, Math.floor(gecenMs / 1000));
-  if (sn < 60) return `${sn} sn`;
+  if (sn < 60) {
+    return `${sn} sn`;
+  }
   const dk = Math.floor(sn / 60);
-  if (dk < 60) return `${dk} dk`;
+  if (dk < 60) {
+    return `${dk} dk`;
+  }
   return `${Math.floor(dk / 60)} sa ${iki(dk % 60)} dk`;
 }
 
 function sozluSure(toplamDk: number, ekli: boolean): string {
   const sa = Math.floor(toplamDk / 60);
   const dk = toplamDk % 60;
-  if (sa > 0 && dk === 0) return ekli ? `${sa} saattir` : `${sa} saat`;
+  if (sa > 0 && dk === 0) {
+    return ekli ? `${sa} saattir` : `${sa} saat`;
+  }
   const dkMetni = ekli ? `${dk} dakikadır` : `${dk} dakika`;
   return sa > 0 ? `${sa} saat ${dkMetni}` : dkMetni;
 }
@@ -110,12 +122,18 @@ function sozluSure(toplamDk: number, ekli: boolean): string {
 export function ozetMetni(d: SayacDurumu): string {
   if (d.kip === 'sinirsiz') {
     const dk = Math.floor(d.gecenMs / DAKIKA_MS);
-    if (dk < 1) return 'Smart onayı 1 dakikadan kısa süredir bekleniyor, süre sınırı yok';
+    if (dk < 1) {
+      return 'Smart onayı 1 dakikadan kısa süredir bekleniyor, süre sınırı yok';
+    }
     return `Smart onayı ${sozluSure(dk, true)} bekleniyor, süre sınırı yok`;
   }
-  if (d.evre === 'bitti') return 'Smart onayı için süre doldu';
+  if (d.evre === 'bitti') {
+    return 'Smart onayı için süre doldu';
+  }
   const dk = Math.floor(Math.ceil((d.kalanMs ?? 0) / 1000) / 60);
-  if (dk < 1) return 'Zaman aşımına 1 dakikadan az kaldı';
+  if (dk < 1) {
+    return 'Zaman aşımına 1 dakikadan az kaldı';
+  }
   return `Zaman aşımına ${sozluSure(dk, false)} kaldı`;
 }
 
@@ -124,17 +142,29 @@ export const DUYURU_ESIKLERI_DK = [1, 5, 10] as const;
 
 /** Canli bolge yalniz bu anahtar DEGISINCE konusur (dakikalik ozet degisimi konusturmaz). */
 export function duyuruEsigi(d: SayacDurumu): string {
-  if (d.kip === 'sinirsiz') return 'sinirsiz';
-  if (d.evre === 'bitti') return 'bitti';
+  if (d.kip === 'sinirsiz') {
+    return 'sinirsiz';
+  }
+  if (d.evre === 'bitti') {
+    return 'bitti';
+  }
   const kalan = d.kalanMs ?? 0;
-  for (const dk of DUYURU_ESIKLERI_DK) if (kalan < dk * DAKIKA_MS) return `e${dk}`;
+  for (const dk of DUYURU_ESIKLERI_DK) {
+    if (kalan < dk * DAKIKA_MS) {
+      return `e${dk}`;
+    }
+  }
   return d.evre;
 }
 
 /** Esige girildiginde okunacak cumle (o andaki durumdan; esik boyunca SABIT kalir). */
 export function duyuruMetni(esik: string, d: SayacDurumu): string {
-  if (esik === 'sinirsiz') return '';
-  if (esik === 'e5' || esik === 'e10') return `Zaman aşımına ${esik.slice(1)} dakikadan az kaldı`;
+  if (esik === 'sinirsiz') {
+    return '';
+  }
+  if (esik === 'e5' || esik === 'e10') {
+    return `Zaman aşımına ${esik.slice(1)} dakikadan az kaldı`;
+  }
   return ozetMetni(d);
 }
 
@@ -142,7 +172,9 @@ const SINIRSIZ_ACIKLAMA =
   "Süre sınırı yok — talep onaylanana ya da Smart'ta reddedilene kadar bekler.";
 
 function tarihMs(v: string | null | undefined): number | null {
-  if (!v) return null;
+  if (!v) {
+    return null;
+  }
   const ms = Date.parse(v);
   return Number.isFinite(ms) ? ms : null;
 }
@@ -151,10 +183,12 @@ function tarihMs(v: string | null | undefined): number | null {
 export function kaymaOlc(
   serverNow: string | null | undefined,
   alindiMs: number | null | undefined,
-  yerelMs: number,
+  yerelMs: number
 ): number | null {
   const sunucu = tarihMs(serverNow);
-  if (sunucu === null) return null;
+  if (sunucu === null) {
+    return null;
+  }
   const alindi = typeof alindiMs === 'number' && Number.isFinite(alindiMs) ? alindiMs : yerelMs;
   return sunucu - alindi;
 }
@@ -236,7 +270,7 @@ function Cita() {
     fill: 'none',
     stroke: 'currentColor',
     strokeLinecap: 'round',
-    strokeLinejoin: 'round',
+    strokeLinejoin: 'round'
   } as const;
   return (
     <svg className="sbs-cita" viewBox="0 0 64 34" aria-hidden="true" focusable="false">
@@ -308,7 +342,7 @@ function Bayrak() {
           height={2.6}
           fill="currentColor"
           opacity={(r + c) % 2 === 0 ? 1 : 0.25}
-        />,
+        />
       );
     }
   }
@@ -338,7 +372,7 @@ export function SmartBeklemeSayaci({
   serverNow,
   alindiMs,
   kompakt = false,
-  className,
+  className
 }: SmartBeklemeSayaciProps) {
   // Ilk render: kayma (serverNow - yanitin alindigi an) ve "simdi" ayni anda olculur.
   const [ilk] = useState(() => {
@@ -354,14 +388,20 @@ export function SmartBeklemeSayaci({
   // duzeltir. Ref yazimi render tetiklemez; bir sonraki tik (<= 1 sn) yeni kaymayi kullanir.
   useEffect(() => {
     const yeni = kaymaOlc(serverNow, alindiMs, Date.now());
-    if (yeni === null) return;
+    if (yeni === null) {
+      return;
+    }
     const eski = kaymaRef.current;
-    if (eski === null || Math.abs(yeni - eski) > KAYMA_ESIGI_MS) kaymaRef.current = yeni;
+    if (eski === null || Math.abs(yeni - eski) > KAYMA_ESIGI_MS) {
+      kaymaRef.current = yeni;
+    }
   }, [serverNow, alindiMs]);
 
   const etkin = tarihMs(createdAt) !== null;
   useEffect(() => {
-    if (!etkin) return undefined;
+    if (!etkin) {
+      return undefined;
+    }
     const tikla = () => setSimdi(Date.now() + (kaymaRef.current ?? 0));
     // NEDEN ilk tik 0 ms'de: sayac sonradan etkinlesirse (createdAt gec geldi) "simdi" bayat kalmasin.
     const ilkTik = setTimeout(tikla, 0);
@@ -385,7 +425,9 @@ export function SmartBeklemeSayaci({
     setDuyuru({ esik, metin: duyuru.esik === null ? '' : duyuruMetni(esik, d) });
   }
 
-  if (createdMs === null || d === null) return null;
+  if (createdMs === null || d === null) {
+    return null;
+  }
   const ozet = ozetMetni(d);
   const sonTarih = deadlineMs !== null ? fmtDateShort(deadlineMs) : '';
   const kok = ['sbs', kompakt ? 'sbs--kompakt' : '', className ?? ''].filter(Boolean).join(' ');

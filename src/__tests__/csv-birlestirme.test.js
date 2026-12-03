@@ -26,12 +26,16 @@ function dosyalar(dir = SRC, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) {
-      if (e.name !== 'node_modules') dosyalar(p, out);
+      if (e.name !== 'node_modules') {
+        dosyalar(p, out);
+      }
       continue;
     }
     // `.cjs` TEST dosyalari da taranir: gorunmez BOM tam BURADA sizdi —
     // BOM'u yasaklayan bekcinin KENDISINE (heredoc kacisi bozmustu).
-    if (/\.(tsx?|cjs)$/.test(e.name)) out.push(p);
+    if (/\.(tsx?|cjs)$/.test(e.name)) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -58,9 +62,13 @@ test('CB1 kapsamdaki HICBIR ekran kendi CSV`sini uretmiyor', () => {
   const suclular = [];
   for (const p of dosyalar()) {
     const rel = goreli(p);
-    if (rel === 'src/utils/csv.ts' || KAPSAM_DISI.test(rel) || TEST_DOSYASI.test(rel)) continue;
+    if (rel === 'src/utils/csv.ts' || KAPSAM_DISI.test(rel) || TEST_DOSYASI.test(rel)) {
+      continue;
+    }
     const src = fs.readFileSync(p, 'utf8');
-    if (/text\/csv/.test(src)) suclular.push(rel);
+    if (/text\/csv/.test(src)) {
+      suclular.push(rel);
+    }
   }
   assert.deepEqual(suclular, [], `kendi CSV metnini ureten dosya(lar):\n${suclular.join('\n')}`);
 });
@@ -70,9 +78,13 @@ test('CB2 ayirici HICBIR YERDE sabitlenmemis (tercih islevsiz kalmasin)', () => 
   const suclular = [];
   for (const p of dosyalar()) {
     const rel = goreli(p);
-    if (rel === 'src/utils/csv.ts' || KAPSAM_DISI.test(rel) || TEST_DOSYASI.test(rel)) continue;
+    if (rel === 'src/utils/csv.ts' || KAPSAM_DISI.test(rel) || TEST_DOSYASI.test(rel)) {
+      continue;
+    }
     const src = fs.readFileSync(p, 'utf8');
-    if (/separator\s*:\s*['"]/.test(src)) suclular.push(rel);
+    if (/separator\s*:\s*['"]/.test(src)) {
+      suclular.push(rel);
+    }
   }
   assert.deepEqual(suclular, [], `ayiriciyi sabitleyen dosya(lar): ${suclular.join(', ')}`);
 });
@@ -80,8 +92,12 @@ test('CB2 ayirici HICBIR YERDE sabitlenmemis (tercih islevsiz kalmasin)', () => 
 test('CB3 gorunmez BOM karakteri hicbir kaynakta tasinmiyor', () => {
   const suclular = [];
   for (const p of dosyalar()) {
-    if (KAPSAM_DISI.test(goreli(p))) continue;
-    if (fs.readFileSync(p, 'utf8').includes(BOM_KARAKTERI)) suclular.push(goreli(p));
+    if (KAPSAM_DISI.test(goreli(p))) {
+      continue;
+    }
+    if (fs.readFileSync(p, 'utf8').includes(BOM_KARAKTERI)) {
+      suclular.push(goreli(p));
+    }
   }
   assert.deepEqual(suclular, [], `gorunmez BOM tasiyan dosya(lar): ${suclular.join(', ')}`);
 });
@@ -102,7 +118,7 @@ test('CB5 taşınan ekranlar ortak yardimciyi GERCEKTEN cagiriyor', () => {
     'src/components/DenetimPage.tsx',
     'src/components/EnvanterPage.tsx',
     'src/components/admin/tabs/AuditLogTab.tsx',
-    'src/components/admin/tabs/SmartTicketsTab.tsx',
+    'src/components/admin/tabs/SmartTicketsTab.tsx'
   ]) {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     assert.match(src, /from '@\/utils\/csv'/, `${rel}: ortak yardimci import edilmemis`);

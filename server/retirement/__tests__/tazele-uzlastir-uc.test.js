@@ -25,22 +25,32 @@ const D = {
   yazim: [],
   guncellenen: 1,
   olaylar: [],
-  gecmis: null,
+  gecmis: null
 };
 sahte('../../db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
-    if (s.startsWith('SELECT * FROM retirement_records WHERE id = $1'))
+    if (s.startsWith('SELECT * FROM retirement_records WHERE id = $1')) {
       return { rows: D.kayit && D.kayit.id === params[0] ? [D.kayit] : [] };
-    if (s.startsWith('SELECT * FROM retirement_targets WHERE record_id = $1'))
+    }
+    if (s.startsWith('SELECT * FROM retirement_targets WHERE record_id = $1')) {
       return { rows: D.hedefler };
-    if (s.startsWith('SELECT TOP 200 * FROM retirement_events')) return { rows: [] };
-    if (/^SELECT \w+ AS job_id FROM retirement_targets/.test(s))
+    }
+    if (s.startsWith('SELECT TOP 200 * FROM retirement_events')) {
+      return { rows: [] };
+    }
+    if (/^SELECT \w+ AS job_id FROM retirement_targets/.test(s)) {
       return { rows: [{ job_id: D.isNo }] };
-    if (s.startsWith('SELECT TOP 1 awx_server_id, template_id'))
+    }
+    if (s.startsWith('SELECT TOP 1 awx_server_id, template_id')) {
       return { rows: D.gecmis ? [D.gecmis] : [] };
-    if (s.startsWith('SELECT id, record_id, host')) return { rows: [] };
-    if (s.startsWith('SELECT TOP 20 at, text FROM retirement_events')) return { rows: [] };
+    }
+    if (s.startsWith('SELECT id, record_id, host')) {
+      return { rows: [] };
+    }
+    if (s.startsWith('SELECT TOP 20 at, text FROM retirement_events')) {
+      return { rows: [] };
+    }
     if (s.startsWith('INSERT INTO retirement_events')) {
       D.olaylar.push(params);
       return { rows: [], rowCount: 1 };
@@ -50,12 +60,12 @@ sahte('../../db/index.cjs', {
       return { rows: [], rowCount: D.guncellenen };
     }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 sahte('../../auth/index.cjs', { requireAuth: (req, res, next) => next() });
 sahte('../../auth/visibility.cjs', {
   requireVisiblePrefix: () => (req, res, next) => next(),
-  canSee: async () => true,
+  canSee: async () => true
 });
 sahte('../poller.cjs', {
   startPoller() {},
@@ -63,24 +73,24 @@ sahte('../poller.cjs', {
   zamanlayici: () => ({}),
   awxDurumu: () => null,
   webSimdi: async () => ({ kosan: 0 }),
-  pollSaniye: () => 300,
+  pollSaniye: () => 300
 });
 const denetim = [];
 sahte('../../audit/index.cjs', {
-  auditPortal: (req, olay, ek) => denetim.push({ olay, detay: JSON.parse(ek.detail) }),
+  auditPortal: (req, olay, ek) => denetim.push({ olay, detay: JSON.parse(ek.detail) })
 });
 const REG = { satir: { awxTemplateId: 61, awxServerId: 2 } };
 sahte('../../ansible/playbook-registry.cjs', {
   getByKey: async () => REG.satir,
-  getEffectiveTemplateId: (r) => r.awxTemplateId || null,
+  getEffectiveTemplateId: (r) => r.awxTemplateId || null
 });
 sahte('../../ansible/template-preflight.cjs', {
   assertRegistryPlaybook: async () => {},
   assertTemplateAcceptsExtraVars: async () => {},
   BEKLENEN_PLAYBOOK: {
     app_retirement_stop: 'app_retirement_stop.yml',
-    app_retirement_delete: 'app_retirement_delete.yml',
-  },
+    app_retirement_delete: 'app_retirement_delete.yml'
+  }
 });
 const AWX = { durum: null, hata: null, cagri: [] };
 sahte('../../ansible/runner.cjs', {
@@ -89,9 +99,11 @@ sahte('../../ansible/runner.cjs', {
   launchJobOnServer: async () => ({ jobId: 1 }),
   getJobStatusOnServer: async (...a) => {
     AWX.cagri.push(a);
-    if (AWX.hata) throw AWX.hata;
+    if (AWX.hata) {
+      throw AWX.hata;
+    }
     return AWX.durum;
-  },
+  }
 });
 
 const { initRetirement } = require('../index.cjs');
@@ -99,8 +111,10 @@ const kurtarma = require('../orphan-recovery.cjs');
 let router = null;
 initRetirement({
   use: (yol, r) => {
-    if (yol === '/api/retirement') router = r;
-  },
+    if (yol === '/api/retirement') {
+      router = r;
+    }
+  }
 });
 
 function istek(url, body = {}) {
@@ -117,7 +131,7 @@ function istek(url, body = {}) {
         return this;
       },
       setHeader() {},
-      getHeader() {},
+      getHeader() {}
     };
     router.handle(
       {
@@ -126,10 +140,10 @@ function istek(url, body = {}) {
         headers: {},
         body,
         session: { user: { username: 'adm1', role: 'Admin' } },
-        query: {},
+        query: {}
       },
       res,
-      (err) => resolve({ statusCode: 'sonraki', body: { err: err && err.message } }),
+      (err) => resolve({ statusCode: 'sonraki', body: { err: err && err.message } })
     );
   });
 }
@@ -147,12 +161,12 @@ const hedef = (ek = {}) => ({
   last_job_id: null,
   delete_job_id: null,
   updated_at: '2026-11-24T10:00:00Z',
-  ...ek,
+  ...ek
 });
 const satir = (host, kod, ek = {}) => ({
   host,
   line: `${host}\tORPOSWEBAPI\t${kod}\tmesaj ${kod}`,
-  ...ek,
+  ...ek
 });
 
 beforeEach((t) => {
@@ -161,7 +175,7 @@ beforeEach((t) => {
     app: 'ORPOSWEBAPI',
     smart_no: '364244',
     status: 'open',
-    created_at: '2026-11-20T10:00:00Z',
+    created_at: '2026-11-20T10:00:00Z'
   };
   D.hedefler = [hedef()];
   Object.assign(D, { isNo: 500, yazim: [], guncellenen: 1, olaylar: [], gecmis: null });
@@ -201,7 +215,7 @@ test('TU2 refresh-status: AWX okunamaz 502; is kosuyorsa degisiklik yok', async 
   r = await tazele();
   assert.deepEqual(
     { degisti: r.body.degisti, jobId: r.body.jobId, jobStatus: r.body.jobStatus },
-    { degisti: false, jobId: 500, jobStatus: 'running' },
+    { degisti: false, jobId: 500, jobStatus: 'running' }
   );
   assert.deepEqual(AWX.cagri[0], [2, 500], 'stop kaydinin AWX sunucusu kullanilmadi');
   assert.equal(D.yazim.length, 0);
@@ -210,25 +224,25 @@ test('TU2 refresh-status: AWX okunamaz 502; is kosuyorsa degisiklik yok', async 
 test('TU3 refresh-status: terminal is hedefi sonuca gore gecirir', async () => {
   AWX.durum = {
     status: 'successful',
-    artifacts: { app_retirement_stop_result: satir('ORJEXP01', 'OK') },
+    artifacts: { app_retirement_stop_result: satir('ORJEXP01', 'OK') }
   };
   let r = await tazele();
   assert.deepEqual(
     [r.body.from, r.body.to, r.body.message],
-    ['stopping', 'stopped', 'OK — mesaj OK'],
+    ['stopping', 'stopped', 'OK — mesaj OK']
   );
   assert.match(D.yazim[0].s, /stopped_at = GETUTCDATE\(\)/);
   assert.deepEqual(
     D.yazim[0].params.slice(-2),
     [11, 'stopping'],
-    'kosullu yazim (durum degismediyse)',
+    'kosullu yazim (durum degismediyse)'
   );
   assert.match(D.olaylar[0][3], /stopping -> stopped \(iş #500, successful\)/);
 
   D.yazim = [];
   AWX.durum = {
     status: 'successful',
-    artifacts: { app_retirement_stop_result: satir('ORJEXP01', 'FAIL') },
+    artifacts: { app_retirement_stop_result: satir('ORJEXP01', 'FAIL') }
   };
   r = await tazele();
   assert.equal(r.body.to, 'failed');
@@ -236,7 +250,7 @@ test('TU3 refresh-status: terminal is hedefi sonuca gore gecirir', async () => {
   // Baska sunucunun sonucu bu hedefe yazilmaz.
   AWX.durum = {
     status: 'successful',
-    artifacts: { app_retirement_stop_result: satir('BASKA01', 'OK') },
+    artifacts: { app_retirement_stop_result: satir('BASKA01', 'OK') }
   };
   r = await tazele();
   assert.equal(r.body.to, 'failed');
@@ -244,7 +258,7 @@ test('TU3 refresh-status: terminal is hedefi sonuca gore gecirir', async () => {
   D.hedefler = [hedef({ status: 'deleting', delete_job_id: 700 })];
   AWX.durum = {
     status: 'successful',
-    artifacts: { app_retirement_delete_result: satir('ORJEXP01', 'OK') },
+    artifacts: { app_retirement_delete_result: satir('ORJEXP01', 'OK') }
   };
   D.yazim = [];
   r = await tazele();
@@ -258,9 +272,9 @@ test('TU3 refresh-status: terminal is hedefi sonuca gore gecirir', async () => {
       app_retirement_stop_result: satir('ORJEXP01', 'PLAN', {
         plan_only: true,
         izinler: ['onay:stop'],
-        steps: ['kontrol'],
-      }),
-    },
+        steps: ['kontrol']
+      })
+    }
   };
   D.yazim = [];
   r = await tazele();
@@ -271,8 +285,8 @@ test('TU3 refresh-status: terminal is hedefi sonuca gore gecirir', async () => {
   AWX.durum = {
     status: 'failed',
     artifacts: {
-      app_retirement_stop_result: satir('ORJEXP01', 'PLAN', { izinler: ['onay:stop'] }),
-    },
+      app_retirement_stop_result: satir('ORJEXP01', 'PLAN', { izinler: ['onay:stop'] })
+    }
   };
   D.yazim = [];
   r = await tazele();
@@ -303,14 +317,14 @@ test('TU4 reconcile-job: dogrulama, kurtarma reddi, yaris', async (t) => {
   AWX.durum = { jobId: 900, status: 'running' };
   const dogrula = t.mock.method(kurtarma, 'validateRecovery', () => ({
     ok: false,
-    reason: 'Smart numarası eşleşmiyor.',
+    reason: 'Smart numarası eşleşmiyor.'
   }));
   r = await uzlas({ jobId: 900 });
   assert.deepEqual([r.statusCode, r.body.message], [409, 'Smart numarası eşleşmiyor.']);
   const girdi = dogrula.mock.calls[0].arguments[0];
   assert.deepEqual(
     [girdi.kind, girdi.expectedServerId, girdi.expectedTemplateId, girdi.expectedPlaybook],
-    ['stop', 2, 61, 'app_retirement_stop.yml'],
+    ['stop', 2, 61, 'app_retirement_stop.yml']
   );
   assert.equal(D.yazim.length, 0, 'reddedilen uzlastirma yazdi');
 
@@ -318,7 +332,7 @@ test('TU4 reconcile-job: dogrulama, kurtarma reddi, yaris', async (t) => {
     ok: true,
     field: 'last_job_id',
     jobId: 900,
-    status: 'stopping',
+    status: 'stopping'
   }));
   D.guncellenen = 0;
   r = await uzlas({ jobId: 900 });
@@ -334,7 +348,7 @@ test('TU5 reconcile-job: basari olay ve denetim yazar; AWX hatasi 502', async (t
     ok: true,
     field: 'last_job_id',
     jobId: 900,
-    status: 'stopping',
+    status: 'stopping'
   }));
   let r = await istek('/37/targets/11/reconcile-job', { jobId: 900 });
   assert.equal(r.statusCode, 200, JSON.stringify(r.body));
@@ -346,7 +360,7 @@ test('TU5 reconcile-job: basari olay ve denetim yazar; AWX hatasi 502', async (t
   assert.match(D.olaylar[0][3], /STOP orphan claim, doğrulanmış AWX işi #900/);
   assert.deepEqual(denetim.at(-1), {
     olay: 'retirement_orphan_reconcile',
-    detay: { id: 37, tid: 11, kind: 'stop', jobId: 900, serverId: 2, templateId: 61 },
+    detay: { id: 37, tid: 11, kind: 'stop', jobId: 900, serverId: 2, templateId: 61 }
   });
   D.hedefler = [hedef({ status: 'deleting' })];
   AWX.hata = new Error('AWX 500');

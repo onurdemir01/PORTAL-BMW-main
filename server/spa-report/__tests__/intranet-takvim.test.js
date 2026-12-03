@@ -43,7 +43,7 @@ const sahte = (yol, exports) => {
 };
 const denetim = [];
 sahte(require.resolve('../../audit/index.cjs'), {
-  auditPortal: (_req, eylem, o) => denetim.push({ eylem, detay: JSON.parse(o.detail) }),
+  auditPortal: (_req, eylem, o) => denetim.push({ eylem, detay: JSON.parse(o.detail) })
 });
 
 const {
@@ -53,7 +53,7 @@ const {
   tarihCoz,
   setCoz,
   birlestir,
-  SINIR,
+  SINIR
 } = require('../intranet-takvim.cjs');
 const { planAyristir, planFarki, ipGecerli, PLAN_SINIR } = require('../intranet-set-plani.cjs');
 
@@ -80,7 +80,7 @@ function sahteDb() {
     surum: r.surum,
     guncelleyen: r.guncelleyen,
     elle_tarih: r.elle_tarih,
-    guncelleme: r.guncelleme,
+    guncelleme: r.guncelleme
   });
   const sirala = (a) =>
     [...a].sort(
@@ -88,7 +88,7 @@ function sahteDb() {
         x.set_sira - y.set_sira ||
         x.sira - y.sira ||
         x.namespace.localeCompare(y.namespace) ||
-        x.uygulama.localeCompare(y.uygulama),
+        x.uygulama.localeCompare(y.uygulama)
     );
   const ayni = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
   const satirMi = (x, p) => x.set_adi === p[0] && ayni(x.namespace, p[1]) && ayni(x.uygulama, p[2]);
@@ -97,7 +97,9 @@ function sahteDb() {
     assert.equal(p.length % kolon.length, 0);
     for (let i = 0; i < p.length; i += kolon.length) {
       const r = Object.fromEntries(kolon.map((k, j) => [k, p[i + j]]));
-      if (hedef().some((x) => anahtar(x, r))) throw new Error('UNIQUE ihlali');
+      if (hedef().some((x) => anahtar(x, r))) {
+        throw new Error('UNIQUE ihlali');
+      }
       hedef().push({ ...r, surum: Number(r.surum), guncelleme: `g${++d.sayac}` });
     }
     return { rows: [], rowCount: p.length / kolon.length };
@@ -105,18 +107,22 @@ function sahteDb() {
   function planSorgusu(t, p) {
     if (t.startsWith('SELECT set_adi, set_sira') && t.includes('FROM intranet_spa_set_plani')) {
       let r = [...d.plan].sort((a, b) => a.set_sira - b.set_sira);
-      if (t.includes('WHERE set_adi = $1')) r = r.filter((x) => x.set_adi === p[0]);
+      if (t.includes('WHERE set_adi = $1')) {
+        r = r.filter((x) => x.set_adi === p[0]);
+      }
       return { rows: r.map((x) => ({ ...x })) };
     }
-    if (t === 'SELECT MAX(surum) AS m FROM intranet_spa_set_plani WITH (UPDLOCK, HOLDLOCK)')
+    if (t === 'SELECT MAX(surum) AS m FROM intranet_spa_set_plani WITH (UPDLOCK, HOLDLOCK)') {
       return { rows: [{ m: d.plan.length ? Math.max(...d.plan.map((x) => x.surum)) : null }] };
-    if (t.startsWith('INSERT INTO intranet_spa_set_plani'))
+    }
+    if (t.startsWith('INSERT INTO intranet_spa_set_plani')) {
       return ekle(
         t,
         p,
         () => d.plan,
-        (x, r) => x.set_adi === r.set_adi,
+        (x, r) => x.set_adi === r.set_adi
       );
+    }
     if (t.startsWith('UPDATE intranet_spa_set_plani')) {
       const x = d.plan.find((y) => y.set_adi === p[0]);
       Object.assign(x, {
@@ -126,7 +132,7 @@ function sahteDb() {
         yeni_ip: p[4],
         surum: x.surum + 1,
         guncelleyen: p[5],
-        guncelleme: `g${++d.sayac}`,
+        guncelleme: `g${++d.sayac}`
       });
       return { rows: [], rowCount: 1 };
     }
@@ -139,26 +145,30 @@ function sahteDb() {
   function takvimSorgusu(t, p) {
     if (t.startsWith('SELECT set_adi, set_sira')) {
       let r = d.rows;
-      if (t.includes('WHERE set_adi = $1 AND namespace = $2 AND uygulama = $3'))
+      if (t.includes('WHERE set_adi = $1 AND namespace = $2 AND uygulama = $3')) {
         r = r.filter((x) => satirMi(x, p));
-      else if (t.includes('WHERE set_adi = $1')) r = r.filter((x) => x.set_adi === p[0]);
+      } else if (t.includes('WHERE set_adi = $1')) {
+        r = r.filter((x) => x.set_adi === p[0]);
+      }
       return { rows: sirala(r).map(disari) };
     }
-    if (t.startsWith('SELECT TOP 1 yukleme_id, yukleyen'))
+    if (t.startsWith('SELECT TOP 1 yukleme_id, yukleyen')) {
       return {
         rows: d.rows.length
           ? [
               {
                 yukleme_id: d.rows[0].yukleme_id,
                 yukleyen: d.rows[0].yukleyen,
-                yukleme_zamani: 'z',
-              },
+                yukleme_zamani: 'z'
+              }
             ]
-          : [],
+          : []
       };
-    if (t === 'SELECT yukleme_id, surum FROM intranet_spa_takvim WITH (UPDLOCK, HOLDLOCK)')
+    }
+    if (t === 'SELECT yukleme_id, surum FROM intranet_spa_takvim WITH (UPDLOCK, HOLDLOCK)') {
       return { rows: d.rows.map((x) => ({ yukleme_id: x.yukleme_id, surum: x.surum })) };
-    if (t.startsWith('SELECT set_adi, namespace, uygulama, surum, elle_tarih'))
+    }
+    if (t.startsWith('SELECT set_adi, namespace, uygulama, surum, elle_tarih')) {
       return {
         rows: d.rows.map((x) => ({
           set_adi: x.set_adi,
@@ -166,10 +176,11 @@ function sahteDb() {
           uygulama: x.uygulama,
           surum: x.surum,
           elle_tarih: x.elle_tarih,
-          gecis_tarihi: x.gecis_tarihi,
-        })),
+          gecis_tarihi: x.gecis_tarihi
+        }))
       };
-    if (t.startsWith('SELECT namespace, uygulama, surum, CONVERT'))
+    }
+    if (t.startsWith('SELECT namespace, uygulama, surum, CONVERT')) {
       return {
         rows: d.rows
           .filter((x) => x.set_adi === p[0])
@@ -177,21 +188,23 @@ function sahteDb() {
             namespace: x.namespace,
             uygulama: x.uygulama,
             surum: x.surum,
-            gecis_tarihi: x.gecis_tarihi,
-          })),
+            gecis_tarihi: x.gecis_tarihi
+          }))
       };
+    }
     if (t === 'DELETE FROM intranet_spa_takvim') {
       d.rows = [];
       return { rows: [] };
     }
-    if (t.startsWith('INSERT INTO intranet_spa_takvim'))
+    if (t.startsWith('INSERT INTO intranet_spa_takvim')) {
       return ekle(
         t,
         p,
         () => d.rows,
         (x, r) =>
-          x.set_adi === r.set_adi && ayni(x.namespace, r.namespace) && ayni(x.uygulama, r.uygulama),
+          x.set_adi === r.set_adi && ayni(x.namespace, r.namespace) && ayni(x.uygulama, r.uygulama)
       );
+    }
     if (t.startsWith('UPDATE intranet_spa_takvim')) {
       const setToplu = t.includes('WHERE set_adi = $3 AND gecis_tarihi <> CONVERT(date, $1, 23)');
       const [tarih, by] = setToplu ? p : [p[3], p[4]];
@@ -204,7 +217,9 @@ function sahteDb() {
         x.guncelleyen = by;
         // elle_tarih SQL'in yazdigi deger (yazmiyorsa degismez): bekci SQL'i sinar, sahteyi degil
         const elle = /elle_tarih = ([01])/.exec(t);
-        if (elle) x.elle_tarih = Number(elle[1]);
+        if (elle) {
+          x.elle_tarih = Number(elle[1]);
+        }
         x.guncelleme = `g${++d.sayac}`;
       }
       return { rows: [], rowCount: hedef.length };
@@ -214,11 +229,16 @@ function sahteDb() {
   async function query(sql, p = []) {
     const t = norm(sql);
     d.sorgular.push(t);
-    if (d.dus) throw new Error('Invalid object name intranet_spa_takvim');
-    if (d.yazimDus && /^(UPDATE|INSERT|DELETE)/.test(t) && t.includes(d.yazimDus))
+    if (d.dus) {
+      throw new Error('Invalid object name intranet_spa_takvim');
+    }
+    if (d.yazimDus && /^(UPDATE|INSERT|DELETE)/.test(t) && t.includes(d.yazimDus)) {
       throw new Error('yazim hatasi');
+    }
     const r = planSorgusu(t, p) || takvimSorgusu(t, p);
-    if (r) return r;
+    if (r) {
+      return r;
+    }
     throw new Error(`sahte DB bilinmeyen SQL: ${t.slice(0, 120)}`);
   }
   d.db = {
@@ -232,7 +252,7 @@ function sahteDb() {
         d.plan = yedek.plan;
         throw e;
       }
-    },
+    }
   };
   return d;
 }
@@ -252,7 +272,7 @@ const satir = (o = {}) => {
     dt: 'istek alıyor',
     istek: '120',
     not: '',
-    ...o,
+    ...o
   };
   return [
     v.set,
@@ -269,7 +289,7 @@ const satir = (o = {}) => {
     v.dt,
     v.istek,
     v.not,
-    '',
+    ''
   ]
     .map((x) => `"${String(x).replace(/"/g, '""')}"`)
     .join(';');
@@ -283,8 +303,8 @@ test('TK1 CSV ayristirma: BOM, ayrac, tirnak kacisi, set / tarih bicimleri, fazl
     csv(
       satir({ set: 'Pilot', tarih: '01.12.2026 Salı', not: 'iki "tirnak"; ve\nyeni satir' }),
       satir({ app: 'app-2', sira: '2', tarih: '2026-12-03' }),
-      '',
-    ),
+      ''
+    )
   );
   assert.equal(a.hataSayisi, undefined);
   assert.deepEqual(a.yoksayilanSutun, ['ekip_uygulama_sayisi', 'ag', 'ekip_beyani', 'dikkat']);
@@ -294,19 +314,19 @@ test('TK1 CSV ayristirma: BOM, ayrac, tirnak kacisi, set / tarih bicimleri, fazl
       set: a.satirlar[0].set,
       setSira: a.satirlar[0].setSira,
       t: a.satirlar[0].gecisTarihi,
-      not: a.satirlar[0].aciklama,
+      not: a.satirlar[0].aciklama
     },
-    { set: 'Pilot', setSira: 0, t: '2026-12-01', not: 'iki "tirnak"; ve\nyeni satir' },
+    { set: 'Pilot', setSira: 0, t: '2026-12-01', not: 'iki "tirnak"; ve\nyeni satir' }
   );
   assert.equal(a.satirlar[1].gecisTarihi, '2026-12-03');
   assert.equal(a.satirlar[1].sira, 2);
   // virgul ayracli, tirnaksiz, BOM'suz
   const v = takvimAyristir(
-    'set,gecis_tarihi,sira,namespace,uygulama\nset 3,8.12.2026,4,ns-b,app-9\n',
+    'set,gecis_tarihi,sira,namespace,uygulama\nset 3,8.12.2026,4,ns-b,app-9\n'
   );
   assert.deepEqual(
     v.satirlar.map((s) => [s.set, s.setSira, s.gecisTarihi, s.sira, s.namespace, s.uygulama]),
-    [['Set 3', 3, '2026-12-08', 4, 'ns-b', 'app-9']],
+    [['Set 3', 3, '2026-12-08', 4, 'ns-b', 'app-9']]
   );
   assert.equal(tarihCoz('31.02.2026'), null);
   assert.equal(tarihCoz('2026-13-01'), null);
@@ -335,15 +355,15 @@ test('TK1b anahtar (set, namespace, uygulama): iki sette gecer, ayni sette iki k
     csv(
       satir({ set: 'Set 1', app: 'app-1' }),
       satir({ set: 'Set 7', tarih: '17.12.2026 Perşembe', app: 'app-1' }),
-      satir({ set: 'set 7', tarih: '17.12.2026 Perşembe', app: 'APP-1', sira: '2' }),
-    ),
+      satir({ set: 'set 7', tarih: '17.12.2026 Perşembe', app: 'APP-1', sira: '2' })
+    )
   );
   assert.deepEqual(
     a.satirlar.map((s) => [s.set, s.uygulama]),
     [
       ['Set 1', 'app-1'],
-      ['Set 7', 'app-1'],
-    ],
+      ['Set 7', 'app-1']
+    ]
   );
   assert.equal(a.hataSayisi, 1);
   assert.equal(a.hatalar[0].satir, 4);
@@ -361,8 +381,8 @@ test('TK2 satir hatalari, sinirlar, eksik sutun, kirpilmis hata listesi', () => 
       satir({ app: 'APP-1' }),
       satir({ app: 'app-6', istek: '12a' }),
       satir({ app: 'app-7', not: 'x'.repeat(SINIR.aciklama + 1) }),
-      '"Set 1";"03.12.2026"',
-    ),
+      '"Set 1";"03.12.2026"'
+    )
   );
   assert.equal(a.satirlar.length, 1);
   assert.equal(a.hataSayisi, 8);
@@ -397,7 +417,7 @@ test('TK2 satir hatalari, sinirlar, eksik sutun, kirpilmis hata listesi', () => 
   for (const yalniz of [
     'set;gecis_tarihi;sira;namespace;uygulama\r\n',
     csv(),
-    'set;gecis_tarihi;sira;namespace;uygulama\r\n;;;;\r\n',
+    'set;gecis_tarihi;sira;namespace;uygulama\r\n;;;;\r\n'
   ]) {
     const y = takvimAyristir(yalniz);
     assert.equal(y.hataSayisi, 1, JSON.stringify(yalniz));
@@ -405,7 +425,7 @@ test('TK2 satir hatalari, sinirlar, eksik sutun, kirpilmis hata listesi', () => 
   }
   // Tekrar eden baslik sessizce sonuncuyu almaz.
   const tekrar = takvimAyristir(
-    'set;gecis_tarihi;sira;namespace;uygulama;SET\nPilot;01.12.2026;1;ns-a;app-1;Set 2\n',
+    'set;gecis_tarihi;sira;namespace;uygulama;SET\nPilot;01.12.2026;1;ns-a;app-1;Set 2\n'
   );
   assert.match(tekrar.hatalar[0].mesaj, /tekrar eden sütun: set/);
   assert.equal(tekrar.satirlar.length, 0);
@@ -417,17 +437,17 @@ test('TK2 satir hatalari, sinirlar, eksik sutun, kirpilmis hata listesi', () => 
       satir({ ns: 'a/b', app: 'c' }),
       satir({ ns: 'ns-b', app: '@app' }),
       satir({ ns: 'Ns-B', app: 'app-1' }),
-      satir({ ns: 'ns-b', app: 'app.v2-1' }),
-    ),
+      satir({ ns: 'ns-b', app: 'app.v2-1' })
+    )
   );
   assert.equal(ad.hataSayisi, 5);
   assert.deepEqual(
     ad.hatalar.map((x) => /(namespace|uygulama) geçersiz ad/.exec(x.mesaj)?.[1]),
-    ['namespace', 'uygulama', 'namespace', 'uygulama', 'namespace'],
+    ['namespace', 'uygulama', 'namespace', 'uygulama', 'namespace']
   );
   assert.deepEqual(
     ad.satirlar.map((x) => x.uygulama),
-    ['app.v2-1'],
+    ['app.v2-1']
   );
 });
 
@@ -447,7 +467,7 @@ const T = (uygulama, o = {}) => ({
   surum: 1,
   guncelleyen: null,
   guncelleme: null,
-  ...o,
+  ...o
 });
 const C = (application, o = {}) => ({
   env: 'PROD',
@@ -460,7 +480,7 @@ const C = (application, o = {}) => ({
   req: 900,
   inUse: 'yes',
   note: 'canli not',
-  ...o,
+  ...o
 });
 
 test('TK3 birlestirme: alan onceligi, olcum kurali, takvimde yok, iki DC satiri', () => {
@@ -472,7 +492,7 @@ test('TK3 birlestirme: alan onceligi, olcum kurali, takvimde yok, iki DC satiri'
       T('app-4', { namespace: 'ns-z-prod' }),
       T('app-5'),
       T('app-6', { ekip: '', ekip_eposta: '' }),
-      T('app-1', { set: 'Set 8', setSira: 8, gecisTarihi: '2026-12-19' }),
+      T('app-1', { set: 'Set 8', setSira: 8, gecisTarihi: '2026-12-19' })
     ],
     {
       rows: [
@@ -483,9 +503,9 @@ test('TK3 birlestirme: alan onceligi, olcum kurali, takvimde yok, iki DC satiri'
         C('app-5', { note: 'prod notu' }),
         C('app-x', { namespace: 'ns-b-prod', ekip: ['e1', 'e2'] }),
         C('app-y', { env: 'TEST' }),
-        C('app-6'),
-      ],
-    },
+        C('app-6')
+      ]
+    }
   );
   const [r1, r2, r3, r4, r5, r6, r7] = rows;
   // EKIP LISTEDEN: sira set icindeki ekip sirasidir; canli ekip listeyi ezmez.
@@ -497,8 +517,8 @@ test('TK3 birlestirme: alan onceligi, olcum kurali, takvimde yok, iki DC satiri'
       'a.ornek.example b.ornek.example',
       'istek alıyor',
       '900',
-      'canli not',
-    ],
+      'canli not'
+    ]
   );
   assert.equal(r1.canli, true);
   assert.equal(r1.inUse, 'yes');
@@ -507,30 +527,30 @@ test('TK3 birlestirme: alan onceligi, olcum kurali, takvimde yok, iki DC satiri'
     ekipEposta: 'liste',
     routeAdresleri: 'canli',
     dynatrace: 'canli',
-    aciklama: 'canli',
+    aciklama: 'canli'
   });
   assert.deepEqual([r1.canliNot, r1.listeAciklama], ['canli not', 'liste notu']);
   // ikinci DC satiri ayni canli satira eslesir, kendi set / tarihini korur
   assert.deepEqual(
     [r7.set, r7.gecisTarihi, r7.canli, r7.routeAdresleri, r7.aciklama],
-    ['Set 8', '2026-12-19', true, 'a.ornek.example b.ornek.example', 'canli not'],
+    ['Set 8', '2026-12-19', true, 'a.ornek.example b.ornek.example', 'canli not']
   );
   // listede ekip bossa canli
   assert.deepEqual(
     [r6.ekip, r6.ekipEposta, r6.kaynak.ekip, r6.kaynak.ekipEposta],
-    ['canli-ekip', 'canli@ornek.example', 'canli', 'canli'],
+    ['canli-ekip', 'canli@ornek.example', 'canli', 'canli']
   );
   // harf duyarsiz eslesir; canli bos / olculemedi listeyi EZMEZ
   assert.equal(r2.canli, true);
   assert.deepEqual(
     [r2.ekip, r2.routeAdresleri, r2.dynatraceDurumu, r2.dynatraceIstek, r2.aciklama],
-    ['liste-ekip', 'liste.ornek.example', 'istek alıyor', '5', 'liste notu'],
+    ['liste-ekip', 'liste.ornek.example', 'istek alıyor', '5', 'liste notu']
   );
   assert.equal(r2.kaynak.dynatrace, 'liste');
   // aciklama kutusu canli notu tasir (bos), liste metni ayri; yazim canli yazimla gider
   assert.deepEqual(
     [r2.canliNot, r2.listeAciklama, r2.canliNamespace, r2.canliUygulama, r2.uygulama],
-    ['', 'liste notu', 'ns-a-prod', 'app-2', 'APP-2'],
+    ['', 'liste notu', 'ns-a-prod', 'app-2', 'APP-2']
   );
   assert.deepEqual([r3.dynatraceDurumu, r3.dynatraceIstek], ['Dynatrace servisi yok', '']);
   assert.equal(r4.canli, false);
@@ -551,16 +571,20 @@ async function sunucu(d, { rol = 'Admin', rapor } = {}) {
   app.use(express.json({ limit: '2mb' }));
   app.use(express.json({ limit: '64kb' }));
   app.use((req, _res, next) => {
-    if (rol) req.session = { user: { username: 'onur', role: rol } };
+    if (rol) {
+      req.session = { user: { username: 'onur', role: rol } };
+    }
     next();
   });
   const router = express.Router();
   mountTakvim(router, {
     db: d.db,
     loadIntranet: async () => {
-      if (rapor instanceof Error) throw rapor;
+      if (rapor instanceof Error) {
+        throw rapor;
+      }
       return rapor || { ok: true, rows: [], kesifTarihi: '2026-11-27' };
-    },
+    }
   });
   app.use('/api/spa-report', router);
   const s = app.listen(0, '127.0.0.1');
@@ -570,7 +594,7 @@ async function sunucu(d, { rol = 'Admin', rapor } = {}) {
     const r = await fetch(`${base}${yol}`, {
       method: yontem,
       headers: { 'Content-Type': 'application/json' },
-      body: govde === undefined ? undefined : JSON.stringify(govde),
+      body: govde === undefined ? undefined : JSON.stringify(govde)
     });
     return { status: r.status, body: await r.json() };
   };
@@ -584,9 +608,9 @@ const yukluDb = async () => {
     metin: csv(
       satir({ set: 'Pilot', tarih: '01.12.2026 Salı' }),
       satir({ app: 'app-2', sira: '1' }),
-      satir({ app: 'app-3', sira: '2' }),
+      satir({ app: 'app-3', sira: '2' })
     ),
-    beklenenKilit: null,
+    beklenenKilit: null
   });
   s.close();
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -603,7 +627,7 @@ const PLAN = (set, sira, tarih, dc, surum = 1, o = {}) => ({
   surum,
   guncelleyen: null,
   guncelleme: 'g0',
-  ...o,
+  ...o
 });
 
 test('TK4 GET: takvim + plan + canli; canli duserse liste; tablo yoksa 502', async (t) => {
@@ -611,7 +635,7 @@ test('TK4 GET: takvim + plan + canli; canli duserse liste; tablo yoksa 502', asy
   d.plan.push(PLAN('Set 1', 1, '2026-12-03', 'DC-A'), PLAN('Pilot', 0, '2026-12-01', 'DC-A'));
   const { s, istek } = await sunucu(d, {
     rol: 'User',
-    rapor: { ok: true, kesifTarihi: '2026-11-27', rows: [C('app-2'), C('app-n')] },
+    rapor: { ok: true, kesifTarihi: '2026-11-27', rows: [C('app-2'), C('app-n')] }
   });
   t.after(() => s.close());
   let r = await istek('');
@@ -621,16 +645,16 @@ test('TK4 GET: takvim + plan + canli; canli duserse liste; tablo yoksa 502', asy
     [
       ['Pilot', '2026-12-01', 1, 'app-1', 'ornek-ekip'],
       ['Set 1', '2026-12-03', 1, 'app-2', 'ornek-ekip'],
-      ['Set 1', '2026-12-03', 2, 'app-3', 'ornek-ekip'],
-    ],
+      ['Set 1', '2026-12-03', 2, 'app-3', 'ornek-ekip']
+    ]
   );
   // plan ayni yanitta, set sirasiyla
   assert.deepEqual(
     r.body.plan.map((p) => [p.set, p.setSira, p.gecisTarihi, p.dc, p.eskiIp, p.yeniIp, p.surum]),
     [
       ['Pilot', 0, '2026-12-01', 'DC-A', '192.0.2.10', '192.0.2.20', 1],
-      ['Set 1', 1, '2026-12-03', 'DC-A', '192.0.2.10', '192.0.2.20', 1],
-    ],
+      ['Set 1', 1, '2026-12-03', 'DC-A', '192.0.2.10', '192.0.2.20', 1]
+    ]
   );
   assert.equal(r.body.canli.durum, 'var');
   // canli eslesen satirda route canlidan
@@ -638,7 +662,7 @@ test('TK4 GET: takvim + plan + canli; canli duserse liste; tablo yoksa 502', asy
   assert.equal(r.body.yukleme.yukleyen, 'onur');
   assert.deepEqual(
     r.body.takvimdeYok.map((x) => x.uygulama),
-    ['app-n'],
+    ['app-n']
   );
 
   const d2 = await yukluDb();
@@ -673,7 +697,7 @@ test('TK5 yetki: yazma uclari Admin ister, GET herkes', async (t) => {
     set: 'Set 1',
     gecisTarihi: '2026-12-10',
     beklenenSurum: 1,
-    beklenen: { 'ns-a-prod/app-2': 1, 'ns-a-prod/app-3': 1 },
+    beklenen: { 'ns-a-prod/app-2': 1, 'ns-a-prod/app-3': 1 }
   };
   for (const [yol, yontem] of [
     ['/onizle', 'POST'],
@@ -681,7 +705,7 @@ test('TK5 yetki: yazma uclari Admin ister, GET herkes', async (t) => {
     ['/tarih', 'PUT'],
     ['/set', 'PUT'],
     ['/plan/onizle', 'POST'],
-    ['/plan/yukle', 'POST'],
+    ['/plan/yukle', 'POST']
   ]) {
     assert.equal((await u.istek(yol, yontem, govde)).status, 403, yol);
     assert.equal((await yok.istek(yol, yontem, govde)).status, 401, yol);
@@ -691,12 +715,12 @@ test('TK5 yetki: yazma uclari Admin ister, GET herkes', async (t) => {
   assert.equal(d.rows.length, 3, 'yetkisiz istek takvime dokundu');
   assert.ok(
     d.rows.every((x) => x.surum === 1),
-    'yetkisiz istek satir yazdi',
+    'yetkisiz istek satir yazdi'
   );
   assert.deepEqual(
     d.plan.map((p) => [p.set_adi, p.gecis_tarihi, p.dc, p.surum]),
     [['Set 1', '2026-12-03', 'DC-A', 1]],
-    'yetkisiz istek plana dokundu',
+    'yetkisiz istek plana dokundu'
   );
 });
 
@@ -717,11 +741,11 @@ test('TK6 yukleme: onizleme farki, hatali dosya reddi, yer degistirme, 409, audi
         sira: String(i + 1),
         tarih: '08.12.2026',
         not: 'n'.repeat(600),
-        route: 'r'.repeat(2000),
-      }),
+        route: 'r'.repeat(2000)
+      })
     ),
     // app-3 Set 1'den Set 2'ye: yeni anahtarla bir yeni + bir cikacak
-    satir({ app: 'app-3', set: 'Set 2', sira: '61', tarih: '08.12.2026' }),
+    satir({ app: 'app-3', set: 'Set 2', sira: '61', tarih: '08.12.2026' })
   );
   assert.ok(Buffer.byteLength(JSON.stringify({ metin: yeni })) > 64 * 1024, 'govde 64kb altinda');
   let r = await istek('/onizle', 'POST', { metin: yeni });
@@ -733,11 +757,11 @@ test('TK6 yukleme: onizleme farki, hatali dosya reddi, yer degistirme, 409, audi
     yeni: 62,
     kalkan: 2,
     tarihDegisen: 1,
-    elleKaybolan: 0,
+    elleKaybolan: 0
   });
   assert.deepEqual(r.body.setler, [
     { set: 'Set 1', satir: 2, tarihler: ['2026-12-03', '2026-12-10'] },
-    { set: 'Set 2', satir: 61, tarihler: ['2026-12-08'] },
+    { set: 'Set 2', satir: 61, tarihler: ['2026-12-08'] }
   ]);
   assert.equal(r.body.yukleme.id, ilkYukleme);
   const kilit = r.body.yukleme.kilit;
@@ -746,7 +770,7 @@ test('TK6 yukleme: onizleme farki, hatali dosya reddi, yer degistirme, 409, audi
   denetim.length = 0;
   r = await istek('/yukle', 'POST', {
     metin: csv(satir({ sira: 'x' })),
-    beklenenKilit: kilit,
+    beklenenKilit: kilit
   });
   assert.equal(r.status, 400);
   assert.match(r.body.hatalar[0].mesaj, /sira geçersiz/);
@@ -770,12 +794,12 @@ test('TK6 yukleme: onizleme farki, hatali dosya reddi, yer degistirme, 409, audi
   // takvim yuklemesi set planini SILMEZ
   assert.deepEqual(
     d.plan.map((p) => p.set_adi),
-    ['Set 1'],
+    ['Set 1']
   );
   // INSERT parca parca (50 satir) gider
   assert.equal(
     d.sorgular.filter((q) => q.startsWith('INSERT INTO intranet_spa_takvim')).length,
-    2 + 1,
+    2 + 1
   );
   assert.equal(denetim.length, 1);
   assert.equal(denetim[0].eylem, 'intranet_spa_takvim_yukle');
@@ -792,7 +816,7 @@ test('TK6b kilit: onizleme sonrasi duzeltme 409, elle duzeltme kaybi sayilir, AB
   const ayniPlan = csv(
     satir({ set: 'Pilot', tarih: '01.12.2026 Salı' }),
     satir({ app: 'app-2', sira: '1' }),
-    satir({ app: 'app-3', sira: '2' }),
+    satir({ app: 'app-3', sira: '2' })
   );
   let r = await istek('/onizle', 'POST', { metin: ayniPlan });
   const kilit = r.body.yukleme.kilit;
@@ -803,7 +827,7 @@ test('TK6b kilit: onizleme sonrasi duzeltme 409, elle duzeltme kaybi sayilir, AB
     namespace: 'ns-a-prod',
     uygulama: 'app-2',
     tarih: '2026-12-04',
-    beklenenSurum: 1,
+    beklenenSurum: 1
   });
   assert.equal(r.status, 200);
   r = await istek('/yukle', 'POST', { metin: ayniPlan, beklenenKilit: kilit });
@@ -816,14 +840,14 @@ test('TK6b kilit: onizleme sonrasi duzeltme 409, elle duzeltme kaybi sayilir, AB
   const duzeltilmis = csv(
     satir({ set: 'Pilot', tarih: '01.12.2026 Salı' }),
     satir({ app: 'app-2', sira: '1', tarih: '04.12.2026 Cuma' }),
-    satir({ app: 'app-3', sira: '2' }),
+    satir({ app: 'app-3', sira: '2' })
   );
   assert.equal((await istek('/onizle', 'POST', { metin: duzeltilmis })).body.fark.elleKaybolan, 0);
   // Uygulama baska sete giderse elle duzeltmesi de kaybolur (anahtar set dahil).
   const tasinmis = csv(
     satir({ set: 'Pilot', tarih: '01.12.2026 Salı' }),
     satir({ set: 'Set 2', app: 'app-2', sira: '1', tarih: '04.12.2026 Cuma' }),
-    satir({ app: 'app-3', sira: '2' }),
+    satir({ app: 'app-3', sira: '2' })
   );
   assert.equal((await istek('/onizle', 'POST', { metin: tasinmis })).body.fark.elleKaybolan, 1);
   const yeniKilit = r.body.yukleme.kilit;
@@ -832,21 +856,21 @@ test('TK6b kilit: onizleme sonrasi duzeltme 409, elle duzeltme kaybi sayilir, AB
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.ok(
     d.rows.every((x) => x.surum === 3),
-    JSON.stringify(d.rows.map((x) => x.surum)),
+    JSON.stringify(d.rows.map((x) => x.surum))
   );
   r = await istek('/tarih', 'PUT', {
     set: 'Set 1',
     namespace: 'ns-a-prod',
     uygulama: 'app-3',
     tarih: '2026-12-11',
-    beklenenSurum: 1,
+    beklenenSurum: 1
   });
   assert.equal(r.status, 409, 'eski ekran yeniden yuklenen takvimin ustune yazdi (ABA)');
   r = await istek('/set', 'PUT', {
     set: 'Set 1',
     gecisTarihi: '2026-12-11',
     beklenenSurum: 0,
-    beklenen: { 'ns-a-prod/app-2': 1, 'ns-a-prod/app-3': 1 },
+    beklenen: { 'ns-a-prod/app-2': 1, 'ns-a-prod/app-3': 1 }
   });
   assert.equal(r.status, 409, 'eski ekran set toplu yazimi yeni takvimin ustune yazdi (ABA)');
   assert.ok(d.rows.every((x) => x.gecis_tarihi !== '2026-12-11'));
@@ -860,7 +884,7 @@ test('TK7 tek satir tarih: anahtar set dahil, surum kilidi, 404, 400, audit', as
     ...d.rows.find((x) => x.uygulama === 'app-2'),
     set_adi: 'Set 8',
     set_sira: 8,
-    gecis_tarihi: '2026-12-19',
+    gecis_tarihi: '2026-12-19'
   });
   const { s, istek } = await sunucu(d);
   t.after(() => s.close());
@@ -870,12 +894,12 @@ test('TK7 tek satir tarih: anahtar set dahil, surum kilidi, 404, 400, audit', as
     namespace: 'ns-a-prod',
     uygulama: 'app-2',
     tarih: '2026-12-04',
-    beklenenSurum: 1,
+    beklenenSurum: 1
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(
     r.body.rows.map((x) => [x.set, x.uygulama, x.gecisTarihi, x.surum, x.guncelleyen]),
-    [['Set 1', 'app-2', '2026-12-04', 2, 'onur']],
+    [['Set 1', 'app-2', '2026-12-04', 2, 'onur']]
   );
   assert.equal(d.rows.find((x) => x.uygulama === 'app-3').gecis_tarihi, '2026-12-03');
   // diger DC'nin satiri DEGISMEDI
@@ -889,9 +913,9 @@ test('TK7 tek satir tarih: anahtar set dahil, surum kilidi, 404, 400, audit', as
         namespace: 'ns-a-prod',
         uygulama: 'app-2',
         eski: '2026-12-03',
-        yeni: '2026-12-04',
-      },
-    },
+        yeni: '2026-12-04'
+      }
+    }
   ]);
   // ayni eski surumle ikinci yazim: 409 ve guncel satir doner
   r = await istek('/tarih', 'PUT', {
@@ -899,7 +923,7 @@ test('TK7 tek satir tarih: anahtar set dahil, surum kilidi, 404, 400, audit', as
     namespace: 'ns-a-prod',
     uygulama: 'app-2',
     tarih: '2026-12-05',
-    beklenenSurum: 1,
+    beklenenSurum: 1
   });
   assert.equal(r.status, 409);
   assert.equal(r.body.satir.surum, 2);
@@ -910,24 +934,25 @@ test('TK7 tek satir tarih: anahtar set dahil, surum kilidi, 404, 400, audit', as
       namespace: 'ns-a-prod',
       uygulama: 'yok',
       tarih: '2026-12-05',
-      beklenenSurum: 1,
+      beklenenSurum: 1
     },
     {
       set: 'Set 3',
       namespace: 'ns-a-prod',
       uygulama: 'app-2',
       tarih: '2026-12-05',
-      beklenenSurum: 1,
-    },
-  ])
+      beklenenSurum: 1
+    }
+  ]) {
     assert.equal((await istek('/tarih', 'PUT', govde)).status, 404, JSON.stringify(govde));
+  }
   for (const govde of [
     {
       set: 'Set 1',
       namespace: 'ns-a-prod',
       uygulama: 'app-2',
       tarih: '05.13.2026',
-      beklenenSurum: 2,
+      beklenenSurum: 2
     },
     { set: 'Set 1', namespace: 'ns-a-prod', uygulama: 'app-2', tarih: '2026-12-05' },
     { set: 'Set 1', tarih: '2026-12-05', beklenen: {} },
@@ -937,10 +962,11 @@ test('TK7 tek satir tarih: anahtar set dahil, surum kilidi, 404, 400, audit', as
       namespace: 'ns-a-prod',
       uygulama: 'app-2',
       tarih: '2026-12-05',
-      beklenenSurum: 2,
-    },
-  ])
+      beklenenSurum: 2
+    }
+  ]) {
     assert.equal((await istek('/tarih', 'PUT', govde)).status, 400, JSON.stringify(govde));
+  }
   assert.equal(denetim.length, 1);
 });
 
@@ -951,7 +977,7 @@ test('TK8 takvim onizleme uyarilari: ayni DC iki set UYARI, plan tarihi farki, p
     namespace: 'ns-a-prod',
     uygulama,
     gecisTarihi,
-    ...o,
+    ...o
   });
   const P = (set, dc, gecisTarihi) => ({ set, dc, gecisTarihi });
   const plan = [
@@ -959,7 +985,7 @@ test('TK8 takvim onizleme uyarilari: ayni DC iki set UYARI, plan tarihi farki, p
     P('Set 2', 'DC-A', '2026-12-09'),
     P('Set 7', 'DC-B', '2026-12-17'),
     P('Set 9', '', '2026-12-22'),
-    P('Set 10', '', '2026-12-23'),
+    P('Set 10', '', '2026-12-23')
   ];
   const u = takvimUyarilari(
     [
@@ -969,26 +995,26 @@ test('TK8 takvim onizleme uyarilari: ayni DC iki set UYARI, plan tarihi farki, p
       S('Set 1', 1, 'app-2', '2026-12-10'), // plan tarihinden farkli
       S('Set 9', 9, 'app-3', '2026-12-22'), // DC bos: denetlenmez
       S('Set 10', 10, 'app-3', '2026-12-23'),
-      S('Set 12', 12, 'app-4', '2026-12-26'), // planda yok
+      S('Set 12', 12, 'app-4', '2026-12-26') // planda yok
     ],
-    plan,
+    plan
   );
   assert.deepEqual(u, [
     'ns-a-prod/app-1 aynı DC’de (DC-A) 2 sette: Set 1, Set 2.',
     'Set 1: 1 uygulamanın tarihi set planındaki tarihten (2026-12-08) farklı.',
-    'Set planında olmayan set: Set 12.',
+    'Set planında olmayan set: Set 12.'
   ]);
   // DC harf duyarsiz ayni sayilir
   assert.equal(
     takvimUyarilari(
       [S('Set 1', 1, 'app-1', '2026-12-08'), S('Set 2', 2, 'APP-1', '2026-12-09')],
-      [P('Set 1', 'DC-A', '2026-12-08'), P('Set 2', 'dc-a', '2026-12-09')],
+      [P('Set 1', 'DC-A', '2026-12-08'), P('Set 2', 'dc-a', '2026-12-09')]
     ).length,
-    1,
+    1
   );
   // plan yoksa DC denetlenmez ve bu soylenir
   assert.deepEqual(takvimUyarilari([S('Set 1', 1, 'app-1', '2026-12-08')], []), [
-    'Set planı yok: aynı uygulamanın aynı DC’de iki sette olması denetlenmedi.',
+    'Set planı yok: aynı uygulamanın aynı DC’de iki sette olması denetlenmedi.'
   ]);
 
   // Uc: uyari onizlemeyi GECERSIZ yapmaz
@@ -997,7 +1023,7 @@ test('TK8 takvim onizleme uyarilari: ayni DC iki set UYARI, plan tarihi farki, p
   const { s, istek } = await sunucu(d);
   t.after(() => s.close());
   const r = await istek('/onizle', 'POST', {
-    metin: csv(satir(), satir({ set: 'Set 2', tarih: '08.12.2026 Salı' })),
+    metin: csv(satir(), satir({ set: 'Set 2', tarih: '08.12.2026 Salı' }))
   });
   assert.equal(r.status, 200);
   assert.equal(r.body.gecerli, true);
@@ -1013,23 +1039,24 @@ test('TK9 kayit: tablolar + katalog + govde siniri + intranet.cjs baglantisi', (
   assert.match(kurulum, /CREATE TABLE intranet_spa_takvim \(/);
   assert.match(
     kurulum,
-    /CONSTRAINT UQ_intranet_spa_takvim UNIQUE \(set_adi, namespace, uygulama\)/,
+    /CONSTRAINT UQ_intranet_spa_takvim UNIQUE \(set_adi, namespace, uygulama\)/
   );
   assert.match(kurulum, /CREATE TABLE intranet_spa_set_plani \(/);
   assert.match(kurulum, /CONSTRAINT UQ_intranet_spa_set_plani UNIQUE \(set_adi\)/);
   const katalog = JSON.parse(oku('server/katalog/tablolar.json'));
-  for (const tablo of ['intranet_spa_takvim', 'intranet_spa_set_plani'])
+  for (const tablo of ['intranet_spa_takvim', 'intranet_spa_set_plani']) {
     assert.ok(
       katalog.some((k) => k.db === 'Portal' && k.tablo === tablo),
-      tablo,
+      tablo
     );
+  }
   // GOVDE: global 2mb ayristirici (service.cjs) router'lardan once okur; metin siniri en kotu
   // durumda (karakter basina 3 bayt) 2mb'a sigmali, yoksa kullanici acik mesaj yerine 413 gorur.
   assert.match(oku('server/service.cjs'), /app\.use\(express\.json\(\{ limit: '2mb' \}\)\)/);
   assert.ok(SINIR.metin * 3 + 1024 < 2 * 1024 * 1024, 'metin siniri 2mb govdeye sigmiyor');
   assert.match(
     oku('server/spa-report/intranet.cjs'),
-    /require\('\.\/intranet-takvim\.cjs'\)\.mountTakvim\(router/,
+    /require\('\.\/intranet-takvim\.cjs'\)\.mountTakvim\(router/
   );
 });
 
@@ -1038,8 +1065,8 @@ test('TK10 plan ayristirma: gun adi, IPv4, yinelenen set, bos, eksik sutun, DC',
     planCsv(
       'Set 10;23.12.2026 Çarşamba;DC-B;198.51.100.41;198.51.100.42',
       'Pilot;03.12.2026 Perşembe;DC-A;192.0.2.41;192.0.2.42',
-      'Set 2;09.12.2026 Çarşamba;DC-A;;',
-    ),
+      'Set 2;09.12.2026 Çarşamba;DC-A;;'
+    )
   );
   assert.equal(a.hataSayisi, undefined);
   // Pilot, Set 2, Set 10 (sayisal)
@@ -1050,7 +1077,7 @@ test('TK10 plan ayristirma: gun adi, IPv4, yinelenen set, bos, eksik sutun, DC',
       gecisTarihi: '2026-12-03',
       dc: 'DC-A',
       eskiIp: '192.0.2.41',
-      yeniIp: '192.0.2.42',
+      yeniIp: '192.0.2.42'
     },
     { set: 'Set 2', setSira: 2, gecisTarihi: '2026-12-09', dc: 'DC-A', eskiIp: '', yeniIp: '' },
     {
@@ -1059,8 +1086,8 @@ test('TK10 plan ayristirma: gun adi, IPv4, yinelenen set, bos, eksik sutun, DC',
       gecisTarihi: '2026-12-23',
       dc: 'DC-B',
       eskiIp: '198.51.100.41',
-      yeniIp: '198.51.100.42',
-    },
+      yeniIp: '198.51.100.42'
+    }
   ]);
   const h = planAyristir(
     planCsv(
@@ -1072,8 +1099,8 @@ test('TK10 plan ayristirma: gun adi, IPv4, yinelenen set, bos, eksik sutun, DC',
       'Set 4;12.12.2026;=HYPERLINK();;',
       `Set 5;15.12.2026;${'d'.repeat(PLAN_SINIR.dc + 1)};;`,
       'Faz 1;15.12.2026;DC-A;;',
-      'Set 6;16.12.2026;DC-A',
-    ),
+      'Set 6;16.12.2026;DC-A'
+    )
   );
   const m = Object.fromEntries(h.hatalar.map((x) => [x.satir, x.mesaj]));
   assert.equal(h.hataSayisi, 8);
@@ -1093,7 +1120,7 @@ test('TK10 plan ayristirma: gun adi, IPv4, yinelenen set, bos, eksik sutun, DC',
   const yalniz = planAyristir('set,gecis_tarihi\nSet 1,2026-12-08\n');
   assert.deepEqual(
     yalniz.satirlar.map((x) => [x.set, x.gecisTarihi, x.dc, x.eskiIp]),
-    [['Set 1', '2026-12-08', '', '']],
+    [['Set 1', '2026-12-08', '', '']]
   );
   for (const [ip, ok] of [
     ['192.0.2.1', true],
@@ -1103,9 +1130,10 @@ test('TK10 plan ayristirma: gun adi, IPv4, yinelenen set, bos, eksik sutun, DC',
     ['1.2.3', false],
     ['01.2.3.4', false],
     ['1.2.3.4 ', false],
-    ['a.b.c.d', false],
-  ])
+    ['a.b.c.d', false]
+  ]) {
     assert.equal(ipGecerli(ip), ok, ip);
+  }
 });
 
 /** Set planli takvim: Set 1 (DC-A) app-2 / app-3, Pilot (DC-A) app-1. */
@@ -1116,7 +1144,7 @@ const planliDb = async () => {
 };
 const beklenenOf = (d, set) =>
   Object.fromEntries(
-    d.rows.filter((x) => x.set_adi === set).map((x) => [`${x.namespace}/${x.uygulama}`, x.surum]),
+    d.rows.filter((x) => x.set_adi === set).map((x) => [`${x.namespace}/${x.uygulama}`, x.surum])
   );
 
 test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topla, audit, 400', async (t) => {
@@ -1134,12 +1162,12 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     dc: 'DC-B',
     eskiIp: '198.51.100.1',
     yeniIp: '',
-    beklenenSurum: 4,
+    beklenenSurum: 4
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(
     [r.body.plan.dc, r.body.plan.eskiIp, r.body.plan.yeniIp, r.body.plan.surum, r.body.tasinan],
-    ['DC-B', '198.51.100.1', '', 5, 0],
+    ['DC-B', '198.51.100.1', '', 5, 0]
   );
   assert.deepEqual(r.body.rows, []);
   assert.equal(d.rows.find((x) => x.uygulama === 'app-3').gecis_tarihi, '2026-12-05');
@@ -1150,7 +1178,7 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     set: 'Set 1',
     gecisTarihi: '2026-12-10',
     beklenenSurum: 4,
-    beklenen: beklenenOf(d, 'Set 1'),
+    beklenen: beklenenOf(d, 'Set 1')
   });
   assert.equal(r.status, 409);
   assert.equal(r.body.code, 'takvim_cakisma');
@@ -1160,14 +1188,14 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     set: 'Set 1',
     gecisTarihi: '2026-12-10',
     beklenenSurum: 5,
-    beklenen: { 'ns-a-prod/app-2': 1 },
+    beklenen: { 'ns-a-prod/app-2': 1 }
   });
   assert.equal(r.status, 409);
   r = await istek('/set', 'PUT', {
     set: 'Set 1',
     gecisTarihi: '2026-12-10',
     beklenenSurum: 5,
-    beklenen: { 'ns-a-prod/app-2': 1, 'ns-a-prod/app-3': 9 },
+    beklenen: { 'ns-a-prod/app-2': 1, 'ns-a-prod/app-3': 9 }
   });
   assert.equal(r.status, 409);
   // fazla anahtar (eski ekranda olup sette artik olmayan satir): setin satir kumesi tutmuyor, 409
@@ -1175,7 +1203,7 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     set: 'Set 1',
     gecisTarihi: '2026-12-10',
     beklenenSurum: 5,
-    beklenen: { ...beklenenOf(d, 'Set 1'), 'ns-a-prod/app-yok': 1 },
+    beklenen: { ...beklenenOf(d, 'Set 1'), 'ns-a-prod/app-yok': 1 }
   });
   assert.equal(r.status, 409, 'fazla anahtarli beklenen kabul edildi');
   assert.equal(d.plan.find((p) => p.set_adi === 'Set 1').gecis_tarihi, '2026-12-03');
@@ -1192,7 +1220,7 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     dc: 'DC-B',
     eskiIp: '198.51.100.1',
     beklenenSurum: 5,
-    beklenen: beklenenOf(d, 'Set 1'),
+    beklenen: beklenenOf(d, 'Set 1')
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.tasinan, 2);
@@ -1200,8 +1228,8 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     r.body.rows.map((x) => [x.uygulama, x.gecisTarihi, x.surum, x.guncelleyen]),
     [
       ['app-2', '2026-12-10', 2, 'onur'],
-      ['app-3', '2026-12-10', 2, 'onur'],
-    ],
+      ['app-3', '2026-12-10', 2, 'onur']
+    ]
   );
   assert.equal(d.rows.find((x) => x.set_adi === 'Pilot').gecis_tarihi, '2026-12-01');
   assert.deepEqual(denetim, [
@@ -1212,9 +1240,9 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
         eski: { gecisTarihi: '2026-12-03', dc: 'DC-B', eskiIp: '198.51.100.1', yeniIp: '' },
         yeni: { gecisTarihi: '2026-12-10', dc: 'DC-B', eskiIp: '198.51.100.1', yeniIp: '' },
         tasinan: 2,
-        eskiTarihler: ['2026-12-03', '2026-12-05'],
-      },
-    },
+        eskiTarihler: ['2026-12-03', '2026-12-05']
+      }
+    }
   ]);
 
   // ayni tarih + topla: yalniz farkli olanlar tasinir
@@ -1225,7 +1253,7 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     dc: 'DC-B',
     beklenenSurum: 6,
     beklenen: beklenenOf(d, 'Set 1'),
-    topla: true,
+    topla: true
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.tasinan, 1);
@@ -1233,8 +1261,8 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     d.rows.filter((x) => x.set_adi === 'Set 1').map((x) => [x.gecis_tarihi, x.surum]),
     [
       ['2026-12-10', 3],
-      ['2026-12-10', 2],
-    ],
+      ['2026-12-10', 2]
+    ]
   );
 
   // plani olmayan set: beklenenSurum 0 ile olusur; uygulamasi olmayan set de olusur
@@ -1243,7 +1271,7 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     gecisTarihi: '2026-12-29',
     dc: 'DC-B',
     beklenenSurum: 0,
-    beklenen: {},
+    beklenen: {}
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   // yeni satir tablonun en buyuk surumunun ustunden (silinip yeniden olusan set ABA vermez)
@@ -1252,7 +1280,7 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     set: 'Set 13',
     gecisTarihi: '2026-12-29',
     beklenenSurum: 0,
-    beklenen: {},
+    beklenen: {}
   });
   assert.equal(r.status, 409, 'var olan plan beklenenSurum 0 ile ezildi');
 
@@ -1262,7 +1290,7 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     set: 'Pilot',
     gecisTarihi: '2026-12-02',
     beklenenSurum: 3,
-    beklenen: beklenenOf(d, 'Pilot'),
+    beklenen: beklenenOf(d, 'Pilot')
   });
   assert.equal(r.status, 500);
   assert.equal(d.rows.find((x) => x.set_adi === 'Pilot').gecis_tarihi, '2026-12-01');
@@ -1275,9 +1303,10 @@ test('TK11 PUT /set: tarih yayilimi, yalniz DC / IP, 409 (yarim yazim yok), topl
     { set: 'Set 1', gecisTarihi: '2026-12-10', dc: '+x', beklenenSurum: 7 },
     { set: 'Set 1', gecisTarihi: '2026-12-10' },
     { set: 'Set 1', gecisTarihi: '2026-12-10', beklenenSurum: -1 },
-    { set: 'Set 1', gecisTarihi: '2026-12-10', beklenenSurum: 7, beklenen: [1] },
-  ])
+    { set: 'Set 1', gecisTarihi: '2026-12-10', beklenenSurum: 7, beklenen: [1] }
+  ]) {
     assert.equal((await istek('/set', 'PUT', govde)).status, 400, JSON.stringify(govde));
+  }
 });
 
 test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit 409, audit', async (t) => {
@@ -1290,7 +1319,7 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
   const yeni = planCsv(
     'Pilot;01.12.2026 Salı;DC-A;192.0.2.41;192.0.2.42',
     'Set 1;10.12.2026 Perşembe;DC-A;192.0.2.41;192.0.2.42',
-    'Set 7;17.12.2026 Perşembe;DC-B;198.51.100.41;198.51.100.42',
+    'Set 7;17.12.2026 Perşembe;DC-B;198.51.100.41;198.51.100.42'
   );
   let r = await istek('/plan/onizle', 'POST', { metin: yeni });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -1299,7 +1328,7 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
   // Pilot: IP degisti (tarih ayni, tasima yok); Set 1: tarih degisti; Set 7 yeni
   assert.deepEqual(r.body.fark, { mevcut: 2, yeni: 1, kalkan: 0, degisen: 2 });
   assert.deepEqual(r.body.tasima, [
-    { set: 'Set 1', eskiTarih: '2026-12-03', yeniTarih: '2026-12-10', uygulama: 2, elle: 1 },
+    { set: 'Set 1', eskiTarih: '2026-12-03', yeniTarih: '2026-12-10', uygulama: 2, elle: 1 }
   ]);
   assert.deepEqual(r.body.uyarilar, ['Takvimde uygulaması olmayan set: Set 7.']);
   const kilit = r.body.kilit;
@@ -1308,7 +1337,7 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
   denetim.length = 0;
   r = await istek('/plan/yukle', 'POST', {
     metin: planCsv('Set 1;10.12.2026;DC-A;1.2.3;'),
-    beklenenKilit: kilit,
+    beklenenKilit: kilit
   });
   assert.equal(r.status, 400);
   assert.match(r.body.hatalar[0].mesaj, /eski_ip IPv4/);
@@ -1320,7 +1349,7 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
     namespace: 'ns-a-prod',
     uygulama: 'app-1',
     tarih: '2026-12-02',
-    beklenenSurum: 1,
+    beklenenSurum: 1
   });
   assert.equal(r.status, 200);
   r = await istek('/plan/yukle', 'POST', { metin: yeni, beklenenKilit: kilit });
@@ -1332,7 +1361,7 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
   r = await istek('/plan/onizle', 'POST', { metin: yeni });
   assert.deepEqual(
     r.body.tasima.map((x) => x.set),
-    ['Set 1'],
+    ['Set 1']
   );
   r = await istek('/plan/yukle', 'POST', { metin: yeni, beklenenKilit: r.body.kilit });
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -1342,8 +1371,8 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
     [
       ['Pilot', '2026-12-01', 'DC-A', 5],
       ['Set 1', '2026-12-10', 'DC-A', 5],
-      ['Set 7', '2026-12-17', 'DC-B', 5],
-    ],
+      ['Set 7', '2026-12-17', 'DC-B', 5]
+    ]
   );
   // takvim SILINMEDI; Set 1 satirlari tasindi, Pilot'un elle duzeltmesi duruyor
   assert.deepEqual(
@@ -1351,15 +1380,15 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
     [
       ['Pilot', 'app-1', '2026-12-02'],
       ['Set 1', 'app-2', '2026-12-10'],
-      ['Set 1', 'app-3', '2026-12-10'],
-    ],
+      ['Set 1', 'app-3', '2026-12-10']
+    ]
   );
   // audit eski ve yeni plan degerlerini tasir (degisen, yeni ve kalkan setler)
   const PILOT_ESKI = {
     gecisTarihi: '2026-12-01',
     dc: 'DC-A',
     eskiIp: '192.0.2.10',
-    yeniIp: '192.0.2.20',
+    yeniIp: '192.0.2.20'
   };
   assert.deepEqual(denetim.at(-1), {
     eylem: 'intranet_spa_set_plani_yukle',
@@ -1371,7 +1400,7 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
         {
           set: 'Pilot',
           eski: PILOT_ESKI,
-          yeni: { ...PILOT_ESKI, eskiIp: '192.0.2.41', yeniIp: '192.0.2.42' },
+          yeni: { ...PILOT_ESKI, eskiIp: '192.0.2.41', yeniIp: '192.0.2.42' }
         },
         {
           set: 'Set 1',
@@ -1380,8 +1409,8 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
             gecisTarihi: '2026-12-10',
             dc: 'DC-A',
             eskiIp: '192.0.2.41',
-            yeniIp: '192.0.2.42',
-          },
+            yeniIp: '192.0.2.42'
+          }
         },
         {
           set: 'Set 7',
@@ -1390,21 +1419,21 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
             gecisTarihi: '2026-12-17',
             dc: 'DC-B',
             eskiIp: '198.51.100.41',
-            yeniIp: '198.51.100.42',
-          },
-        },
-      ],
-    },
+            yeniIp: '198.51.100.42'
+          }
+        }
+      ]
+    }
   });
 
   // plandan cikan set: takvim satirlari kalir, onizleme soyler
   r = await istek('/plan/onizle', 'POST', {
-    metin: planCsv('Set 7;17.12.2026 Perşembe;DC-B;;'),
+    metin: planCsv('Set 7;17.12.2026 Perşembe;DC-B;;')
   });
   assert.deepEqual(r.body.fark, { mevcut: 3, yeni: 0, kalkan: 2, degisen: 1 });
   assert.match(
     r.body.uyarilar.join(' '),
-    /bu planda olmayan set \(plan yok görünür\): Pilot, Set 1/,
+    /bu planda olmayan set \(plan yok görünür\): Pilot, Set 1/
   );
   assert.deepEqual(r.body.tasima, []);
 
@@ -1418,19 +1447,19 @@ test('TK12 plan yukleme: fark, tasima sayisi (elle dahil), takvimi silmez, kilit
         namespace: 'n',
         uygulama: 'a',
         gecis_tarihi: '2026-12-08',
-        elle_tarih: 0,
+        elle_tarih: 0
       },
       {
         set_adi: 'Set 1',
         namespace: 'n',
         uygulama: 'b',
         gecis_tarihi: '2026-12-09',
-        elle_tarih: 0,
-      },
-    ],
+        elle_tarih: 0
+      }
+    ]
   );
   assert.deepEqual(f.tasima, [
-    { set: 'Set 1', eskiTarih: null, yeniTarih: '2026-12-08', uygulama: 1, elle: 0 },
+    { set: 'Set 1', eskiTarih: null, yeniTarih: '2026-12-08', uygulama: 1, elle: 0 }
   ]);
 });
 
@@ -1446,7 +1475,7 @@ test('TK13 elle isareti: yalniz tek satir duzeltmesi; set yayilimi ve plan / tak
     gecisTarihi: '2026-12-08',
     dc: 'DC-A',
     beklenenSurum: 4,
-    beklenen: beklenenOf(d, 'Set 1'),
+    beklenen: beklenenOf(d, 'Set 1')
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.tasinan, 2);
@@ -1455,19 +1484,19 @@ test('TK13 elle isareti: yalniz tek satir duzeltmesi; set yayilimi ve plan / tak
     set1().map((x) => [x.guncelleyen, x.elle_tarih]),
     [
       ['onur', 0],
-      ['onur', 0],
+      ['onur', 0]
     ],
-    'yayilim satirlari elle isaretledi',
+    'yayilim satirlari elle isaretledi'
   );
   const planDosyasi = (tarih) => planCsv('Pilot;01.12.2026 Salı;DC-A;;', `Set 1;${tarih};DC-A;;`);
   r = await istek('/plan/onizle', 'POST', { metin: planDosyasi('09.12.2026 Çarşamba') });
   assert.deepEqual(r.body.tasima, [
-    { set: 'Set 1', eskiTarih: '2026-12-08', yeniTarih: '2026-12-09', uygulama: 2, elle: 0 },
+    { set: 'Set 1', eskiTarih: '2026-12-08', yeniTarih: '2026-12-09', uygulama: 2, elle: 0 }
   ]);
   const takvimDosyasi = csv(
     satir({ set: 'Pilot', tarih: '01.12.2026 Salı' }),
     satir({ app: 'app-2', sira: '1', tarih: '09.12.2026 Çarşamba' }),
-    satir({ app: 'app-3', sira: '2', tarih: '09.12.2026 Çarşamba' }),
+    satir({ app: 'app-3', sira: '2', tarih: '09.12.2026 Çarşamba' })
   );
   r = await istek('/onizle', 'POST', { metin: takvimDosyasi });
   assert.deepEqual([r.body.fark.tarihDegisen, r.body.fark.elleKaybolan], [2, 0]);
@@ -1478,7 +1507,7 @@ test('TK13 elle isareti: yalniz tek satir duzeltmesi; set yayilimi ve plan / tak
     namespace: 'ns-a-prod',
     uygulama: 'app-3',
     tarih: '2026-12-11',
-    beklenenSurum: 2,
+    beklenenSurum: 2
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(d.rows.find((x) => x.uygulama === 'app-3').elle_tarih, 1);
@@ -1488,7 +1517,7 @@ test('TK13 elle isareti: yalniz tek satir duzeltmesi; set yayilimi ve plan / tak
     eskiTarih: '2026-12-08',
     yeniTarih: '2026-12-09',
     uygulama: 2,
-    elle: 1,
+    elle: 1
   });
   r = await istek('/onizle', 'POST', { metin: takvimDosyasi });
   assert.equal(r.body.fark.elleKaybolan, 1);
@@ -1500,20 +1529,20 @@ test('TK13 elle isareti: yalniz tek satir duzeltmesi; set yayilimi ve plan / tak
     dc: 'DC-A',
     beklenenSurum: 5,
     beklenen: beklenenOf(d, 'Set 1'),
-    topla: true,
+    topla: true
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual(
     set1().map((x) => [x.gecis_tarihi, x.elle_tarih]),
     [
       ['2026-12-08', 0],
-      ['2026-12-08', 0],
-    ],
+      ['2026-12-08', 0]
+    ]
   );
   // yukleme elle isaretsiz yazar (DB varsayilani 0)
   assert.ok(
     (await yukluDb()).rows.every((x) => Number(x.elle_tarih ?? 0) === 0),
-    'yukleme elle isaretledi',
+    'yukleme elle isaretledi'
   );
 });
 
@@ -1530,28 +1559,28 @@ test('TK14 ayni DC uyarisi: plan onizlemesi ve PUT /set (ozet, harf duyarsiz, en
       satir({ set: 'Pilot', tarih: '01.12.2026 Salı', app: 'app-2', sira: '2' }),
       satir({ set: 'Set 7', tarih: '17.12.2026 Perşembe', app: 'app-1' }),
       satir({ set: 'Set 7', tarih: '17.12.2026 Perşembe', app: 'app-2', sira: '2' }),
-      satir({ set: 'Set 8', tarih: '19.12.2026 Cumartesi', app: 'app-9' }),
+      satir({ set: 'Set 8', tarih: '19.12.2026 Cumartesi', app: 'app-9' })
     ),
-    beklenenKilit: null,
+    beklenenKilit: null
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   d.plan.push(
     PLAN('Pilot', 0, '2026-12-01', 'DC-A', 1),
     PLAN('Set 7', 7, '2026-12-17', 'DC-B', 1),
-    PLAN('Set 8', 8, '2026-12-19', 'DC-B', 1),
+    PLAN('Set 8', 8, '2026-12-19', 'DC-B', 1)
   );
   const dosya = (dc7) =>
     planCsv(
       'Pilot;01.12.2026 Salı;DC-A;;',
       `Set 7;17.12.2026 Perşembe;${dc7};;`,
-      'Set 8;19.12.2026 Cumartesi;DC-B;;',
+      'Set 8;19.12.2026 Cumartesi;DC-B;;'
     );
   r = await istek('/plan/onizle', 'POST', { metin: dosya('DC-B') });
   assert.deepEqual(r.body.uyarilar, []);
   r = await istek('/plan/onizle', 'POST', { metin: dosya('dc-a ') });
   assert.equal(r.body.gecerli, true, 'ayni DC satir hatasi oldu');
   assert.deepEqual(r.body.uyarilar, [
-    'Aynı DC’de (DC-A) 2 uygulama birden fazla sette: Pilot, Set 7.',
+    'Aynı DC’de (DC-A) 2 uygulama birden fazla sette: Pilot, Set 7.'
   ]);
 
   // PUT /set: yazim gider, yanit uyarir; yalniz bu seti iceren ciftler
@@ -1559,25 +1588,25 @@ test('TK14 ayni DC uyarisi: plan onizlemesi ve PUT /set (ozet, harf duyarsiz, en
     set: 'Set 7',
     gecisTarihi: '2026-12-17',
     dc: 'DC-A',
-    beklenenSurum: 1,
+    beklenenSurum: 1
   });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(d.plan.find((p) => p.set_adi === 'Set 7').dc, 'DC-A');
   assert.deepEqual(r.body.uyarilar, [
-    'Aynı DC’de (DC-A) 2 uygulama birden fazla sette: Pilot, Set 7.',
+    'Aynı DC’de (DC-A) 2 uygulama birden fazla sette: Pilot, Set 7.'
   ]);
   r = await istek('/set', 'PUT', {
     set: 'Set 8',
     gecisTarihi: '2026-12-19',
     dc: 'DC-A',
-    beklenenSurum: 1,
+    beklenenSurum: 1
   });
   assert.deepEqual(r.body.uyarilar, [], 'baska setin cifti bu sete yazildi');
   r = await istek('/set', 'PUT', {
     set: 'Set 7',
     gecisTarihi: '2026-12-17',
     dc: 'DC-B',
-    beklenenSurum: 2,
+    beklenenSurum: 2
   });
   assert.deepEqual(r.body.uyarilar, []);
 });

@@ -23,7 +23,7 @@ vi.mock('@/components/crypto_hub/OpsPanel', () => ({
         onayla
       </button>
     </div>
-  ),
+  )
 }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
@@ -36,11 +36,11 @@ const okuma = (values: string[], ek: Record<string, unknown> = {}) => ({
   errors: [],
   values,
   masked: true,
-  ...ek,
+  ...ek
 });
 const DOSYALAR = [
   { path: '/vhosting/metaco/values.yaml', label: 'metaco/values.yaml' },
-  { path: '/vhosting/metaco/values-prod.yaml', label: 'values-prod.yaml' },
+  { path: '/vhosting/metaco/values-prod.yaml', label: 'values-prod.yaml' }
 ];
 
 beforeEach(() => {
@@ -57,7 +57,7 @@ describe('ValuesEditor', () => {
       .mockResolvedValueOnce({
         ok: true,
         results: [],
-        errors: [{ stage: 'helm', message: 'release yok' }],
+        errors: [{ stage: 'helm', message: 'release yok' }]
       })
       .mockResolvedValueOnce(okuma(['replicas: 2', 'db:', '  password: gizli'], { masked: false }))
       .mockResolvedValueOnce(okuma(['replicas: 2', 'image: x'], { masked: false }));
@@ -68,11 +68,11 @@ describe('ValuesEditor', () => {
       targets: [],
       release: 'metaco',
       valuesAll: false,
-      reveal: false,
+      reveal: false
     });
     expect(screen.getByText(/ile gizlendi/)).toBeTruthy();
     expect((screen.getByRole('button', { name: /Düzenle/ }) as HTMLButtonElement).disabled).toBe(
-      true,
+      true
     );
     fireEvent.click(screen.getByRole('button', { name: /Yenile/ }));
     expect(await screen.findByText('helm: release yok')).toBeTruthy();
@@ -82,8 +82,8 @@ describe('ValuesEditor', () => {
     fireEvent.click(screen.getByLabelText(/chart varsayılanları dahil/));
     await waitFor(() =>
       expect(ops.run).toHaveBeenLastCalledWith(
-        expect.objectContaining({ valuesAll: true, reveal: true }),
-      ),
+        expect.objectContaining({ valuesAll: true, reveal: true })
+      )
     );
     expect(await screen.findByText(/image: x/)).toBeTruthy();
   });
@@ -100,7 +100,7 @@ describe('ValuesEditor', () => {
         release="metaco"
         files={DOSYALAR}
         onSaved={kaydedildi}
-      />,
+      />
     );
     await screen.findByText(/replicas: 2/);
     fireEvent.click(screen.getByRole('button', { name: /Düzenle/ }));
@@ -116,7 +116,7 @@ describe('ValuesEditor', () => {
     fireEvent.change(alan, { target: { value: 'replicas: 3\ntoken: ****' } });
     fireEvent.click(kaydet());
     expect(toast.error).toHaveBeenCalledWith(
-      expect.stringContaining('maskelenmiş (****) değer var'),
+      expect.stringContaining('maskelenmiş (****) değer var')
     );
     fireEvent.change(alan, { target: { value: 'replicas: 3\ntoken: abc' } });
     // Hedef secilmeden kaydet kapali.
@@ -132,7 +132,7 @@ describe('ValuesEditor', () => {
     fireEvent.click(kaydet());
     ops.run.mockResolvedValueOnce({
       ok: true,
-      results: [{ ok: false, message: 'yedek alinamadi' }],
+      results: [{ ok: false, message: 'yedek alinamadi' }]
     });
     fireEvent.click(screen.getByRole('button', { name: 'onayla' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('yedek alinamadi'));
@@ -140,7 +140,7 @@ describe('ValuesEditor', () => {
       action: 'values_put',
       targets: [],
       valuesPath: DOSYALAR[1].path,
-      content: 'replicas: 3\ntoken: abc',
+      content: 'replicas: 3\ntoken: abc'
     });
 
     fireEvent.click(kaydet());
@@ -150,8 +150,8 @@ describe('ValuesEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'onayla' }));
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        'values.yaml yazıldı (eski dosyanın yedeği alındı).',
-      ),
+        'values.yaml yazıldı (eski dosyanın yedeği alındı).'
+      )
     );
     expect(kaydedildi).toHaveBeenCalled();
     expect(await screen.findByText('replicas: 3')).toBeTruthy();
@@ -182,7 +182,7 @@ describe('ValuesEditor guvenlik kilitleri', () => {
       .mockResolvedValueOnce({
         ok: true,
         results: [],
-        errors: [{ stage: 'helm', message: 'zaman asimi' }],
+        errors: [{ stage: 'helm', message: 'zaman asimi' }]
       })
       .mockResolvedValueOnce(null);
     render(<ValuesEditor tenantKey="t1" tenantLabel="Kart" release="metaco" files={DOSYALAR} />);
@@ -204,11 +204,11 @@ describe('ValuesEditor guvenlik kilitleri', () => {
     await screen.findByText(/token: abc/);
     fireEvent.click(screen.getByRole('button', { name: /Düzenle/ }));
     fireEvent.change(await screen.findByDisplayValue(/replicas: 2/), {
-      target: { value: 'token: ****\nreplicas: 3' },
+      target: { value: 'token: ****\nreplicas: 3' }
     });
     fireEvent.click(screen.getByRole('button', { name: /Kaydet/ }));
     expect(toast.error).toHaveBeenCalledWith(
-      expect.stringContaining('maskelenmiş (****) değer var'),
+      expect.stringContaining('maskelenmiş (****) değer var')
     );
     expect(screen.queryByText(/onay values_put/)).toBeNull();
   });
@@ -218,7 +218,7 @@ describe('diffLines', () => {
   it('tekrarlanan satirlari sayarak ayirir, bos satirlari yok sayar', () => {
     expect(diffLines('a\nb\nb\n\nc', 'a\nb\nd\n\n')).toEqual({
       eklenen: ['d'],
-      cikarilan: ['b', 'c'],
+      cikarilan: ['b', 'c']
     });
     expect(diffLines('x', 'x')).toEqual({ eklenen: [], cikarilan: [] });
     // Yeni metinde fazladan kopya eklenen sayilir (sayac her eslesmede duser).

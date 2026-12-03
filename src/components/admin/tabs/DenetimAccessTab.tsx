@@ -22,7 +22,7 @@ const TAB_LABELS: Record<string, string> = {
   degisim: 'Envanter Değişim',
   appenvs: 'JBoss/WAS',
   webapp: 'Web-App',
-  katalog: 'Veri Kataloğu',
+  katalog: 'Veri Kataloğu'
 };
 
 export default function DenetimAccessTab() {

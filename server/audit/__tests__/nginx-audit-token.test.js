@@ -17,17 +17,27 @@ function sahteSorgu({
   cekirdek = { d: '2026-11-13', h_id: 10, sv_id: 20, l_id: 30, u_id: 40, st_id: 50 },
   files = 60,
   yok = [],
-  hata = [],
+  hata = []
 } = {}) {
   const kayit = [];
   const q = async (text) => {
     kayit.push(text);
-    for (const t of hata) if (text.includes(t)) throw new Error('Login timeout');
-    for (const t of yok)
-      if (text.includes(t))
+    for (const t of hata) {
+      if (text.includes(t)) {
+        throw new Error('Login timeout');
+      }
+    }
+    for (const t of yok) {
+      if (text.includes(t)) {
         throw Object.assign(new Error(`Invalid object name '${t}'.`), { number: 208 });
-    if (text.includes('Nginx_Audit_Settings')) return { recordset: [cekirdek] };
-    if (text.includes('Nginx_Audit_Files')) return { recordset: [{ f_id: files }] };
+      }
+    }
+    if (text.includes('Nginx_Audit_Settings')) {
+      return { recordset: [cekirdek] };
+    }
+    if (text.includes('Nginx_Audit_Files')) {
+      return { recordset: [{ f_id: files }] };
+    }
     const m = /FROM (dbo\.\w+)/.exec(text);
     return { recordset: [{ d: `${m[1]}-gun` }] };
   };
@@ -39,13 +49,13 @@ test('NT1 belirtec cekirdek parcalar + Files; Files yoksa yok', async () => {
   assert.equal(await nginxAuditToken(sahteSorgu()), '2026-11-13,10,20,30,40,50,60');
   assert.equal(
     await nginxAuditToken(sahteSorgu({ yok: ['Nginx_Audit_Files'] })),
-    '2026-11-13,10,20,30,40,50,yok',
+    '2026-11-13,10,20,30,40,50,yok'
   );
   const q = sahteSorgu();
   await nginxAuditToken(q);
   assert.ok(
     q.kayit.every((s) => !/Nginx_Audit_Settings\s+WHERE/.test(s)),
-    'belirtec agir tabloyu taradi',
+    'belirtec agir tabloyu taradi'
   );
   assert.ok(q.kayit.some((s) => /MAX\(id\) FROM dbo\.Nginx_Audit_Settings/.test(s)));
 });
@@ -53,7 +63,7 @@ test('NT1 belirtec cekirdek parcalar + Files; Files yoksa yok', async () => {
 test('NT2 cekirdek sorgu duserse hata firlatilir', async () => {
   await assert.rejects(
     nginxAuditToken(sahteSorgu({ hata: ['Nginx_Audit_Hosts'] })),
-    /Login timeout/,
+    /Login timeout/
   );
 });
 
@@ -61,8 +71,8 @@ test('NT3 ayni gun yeniden yazim belirteci degistirir', async () => {
   const a = await nginxAuditToken(sahteSorgu());
   const b = await nginxAuditToken(
     sahteSorgu({
-      cekirdek: { d: '2026-11-13', h_id: 11, sv_id: 20, l_id: 30, u_id: 40, st_id: 50 },
-    }),
+      cekirdek: { d: '2026-11-13', h_id: 11, sv_id: 20, l_id: 30, u_id: 40, st_id: 50 }
+    })
   );
   assert.notEqual(a, b);
 });
@@ -84,7 +94,7 @@ test('NT5 denetim.cjs: sicak onbellekler belirtecli ve seri; istisna degisimi he
     assert.match(
       b,
       new RegExp(`token: \\(\\) => ${fn}\\(anaHavuzSorgu\\)`),
-      `${ad}: belirtec yok (her 10 dk 1,56M satir)`,
+      `${ad}: belirtec yok (her 10 dk 1,56M satir)`
     );
     assert.match(b, /seri: 'tbmwans-agir'/, `${ad}: seri zincire girmiyor`);
     assert.match(b, /maxAgeMs: /, `${ad}: azami yas emniyeti yok`);
@@ -92,19 +102,19 @@ test('NT5 denetim.cjs: sicak onbellekler belirtecli ve seri; istisna degisimi he
   // Belirtec ANA havuzdan (uzun havuzun 4 baglantisini isgal etmez).
   assert.match(
     src,
-    /const anaHavuzSorgu = \(text\) => require\('\.\.\/inventory\/mssql\.cjs'\)\.query\(text\)/,
+    /const anaHavuzSorgu = \(text\) => require\('\.\.\/inventory\/mssql\.cjs'\)\.query\(text\)/
   );
   // Istisna yaz/sil: kosulsuz 10 dk'lik tur artik yok, sicak hesap hemen tazelenmeli.
   for (const ucu of [
     "router.put('/nginx-audit/exceptions/:host'",
-    "router.delete('/nginx-audit/exceptions/:host'",
+    "router.delete('/nginx-audit/exceptions/:host'"
   ]) {
     const i = src.indexOf(ucu);
     assert.ok(i > 0, ucu);
     const govde = src.slice(i, src.indexOf('router.', i + 10));
     assert.ok(
       govde.includes('nginxAuditWarm.run()'),
-      `${ucu}: istisna degisimi sicak hesaba yansimiyor`,
+      `${ucu}: istisna degisimi sicak hesaba yansimiyor`
     );
   }
 });

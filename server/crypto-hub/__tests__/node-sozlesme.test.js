@@ -31,6 +31,7 @@ const oku = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 
 const N = require('../../../shared/cryptoHubNodes.cjs');
 const { CRYPTO_TENANTS } = require('../kiracilar.cjs');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 // Sozlesme 2.3 (bagimsiz kopya: nodes.yml bu tablodan SAPARSA kirmizi).
 const ESKI = [
@@ -38,68 +39,68 @@ const ESKI = [
     'eski:solana-mainnet',
     'solana-mainnet',
     'eski-solana-mainnet',
-    { rpc: ['SOLRPC', 'url'], ws: ['SOLWSRPC', 'url'] },
+    { rpc: ['SOLRPC', 'url'], ws: ['SOLWSRPC', 'url'] }
   ],
   [
     'eski:btc-mainnet',
     'nbxplorer-mainnet',
     'eski-nbxplorer-mainnet',
-    { p2p: ['NBXPLORER_BTCNODEENDPOINT', 'hostport'], rpc: ['NBXPLORER_BTCRPCURL', 'url'] },
+    { p2p: ['NBXPLORER_BTCNODEENDPOINT', 'hostport'], rpc: ['NBXPLORER_BTCRPCURL', 'url'] }
   ],
   [
     'eski:ltc-mainnet',
     'nbxplorer-mainnet',
     'eski-nbxplorer-mainnet',
-    { p2p: ['NBXPLORER_LTCNODEENDPOINT', 'hostport'], rpc: ['NBXPLORER_LTCRPCURL', 'url'] },
+    { p2p: ['NBXPLORER_LTCNODEENDPOINT', 'hostport'], rpc: ['NBXPLORER_LTCRPCURL', 'url'] }
   ],
   [
     'eski:btc-testnet',
     'nbxplorer-testnet',
     'eski-nbxplorer-testnet',
-    { p2p: ['NBXPLORER_BTCNODEENDPOINT', 'hostport'], rpc: ['NBXPLORER_BTCRPCURL', 'url'] },
+    { p2p: ['NBXPLORER_BTCNODEENDPOINT', 'hostport'], rpc: ['NBXPLORER_BTCRPCURL', 'url'] }
   ],
   [
     'eski:ethereum-mainnet',
     'ethereum-mainnet',
     'eski-ethereum-mainnet',
-    { rpc: ['ETH_INDEXER_NODE_URI', 'url'] },
+    { rpc: ['ETH_INDEXER_NODE_URI', 'url'] }
   ],
   [
     'eski:ethereum-testnet-sepolia',
     'ethereum-testnet-sepolia',
     'eski-ethereum-testnet-sepolia',
-    { rpc: ['ETH_INDEXER_NODE_URI', 'url'] },
+    { rpc: ['ETH_INDEXER_NODE_URI', 'url'] }
   ],
   [
     'eski:avalanche-c-chain-mainnet',
     'avalanche-c-chain-mainnet',
     'eski-avalanche-c-chain-mainnet',
-    { rpc: ['ETH_INDEXER_NODE_URI', 'url'] },
+    { rpc: ['ETH_INDEXER_NODE_URI', 'url'] }
   ],
   [
     'eski:polygon-mainnet',
     'polygon-mainnet',
     'eski-polygon-mainnet',
-    { rpc: ['ETH_INDEXER_NODE_URI', 'url'] },
+    { rpc: ['ETH_INDEXER_NODE_URI', 'url'] }
   ],
   [
     'eski:cardano-mainnet',
     'cardano-mainnet',
     'eski-cardano-mainnet',
-    { ogmios: ['OGMIOS', 'url'] },
+    { ogmios: ['OGMIOS', 'url'] }
   ],
   [
     'eski:xrpl-mainnet',
     'xrpl-mainnet',
     'eski-xrpl-mainnet',
-    { rpc: ['XRP_INDEXER_SERVER_URI', 'url'] },
+    { rpc: ['XRP_INDEXER_SERVER_URI', 'url'] }
   ],
   [
     'eski:polkadot-assethub',
     'substrate-polkadot-assethub',
     'eski-substrate-polkadot-assethub',
-    { url: ['SIDECAR_URL', 'url'], auth: ['SIDECAR_AUTH_VALUE', 'sir'] },
-  ],
+    { url: ['SIDECAR_URL', 'url'], auth: ['SIDECAR_AUTH_VALUE', 'sir'] }
+  ]
 ];
 
 test('CHN9 prod acilisi iki anahtar: NODE_PROD_ACIK == tenants.yml node_degisikligi_acik: true', (t) => {
@@ -108,7 +109,9 @@ test('CHN9 prod acilisi iki anahtar: NODE_PROD_ACIK == tenants.yml node_degisikl
     assert.ok(tn && tn.app === 'metaco' && tn.production, `${k} prod Metaco kiracisi degil`);
   }
   const p = path.join(CH, 'vars', 'tenants.yml');
-  if (!fs.existsSync(p)) return t.skip('Ansible deposu bu makinede yok');
+  if (!fs.existsSync(p)) {
+    return t.skip('Ansible deposu bu makinede yok');
+  }
   const liste = tenantBloklari(oku(p));
   assert.ok(liste.length > 0, 'tenants.yml kiraci listesi okunamadi');
   const acik = [];
@@ -117,12 +120,14 @@ test('CHN9 prod acilisi iki anahtar: NODE_PROD_ACIK == tenants.yml node_degisikl
     assert.ok(y, `${tn.key} tenants.yml'de yok`);
     assert.ok('node_degisikligi_acik' in y, `${tn.key}: node_degisikligi_acik alani yok`);
     assert.equal(typeof y.node_degisikligi_acik, 'boolean', `${tn.key}: alan bool degil`);
-    if (y.node_degisikligi_acik === true) acik.push(tn.key);
+    if (y.node_degisikligi_acik === true) {
+      acik.push(tn.key);
+    }
   }
   for (const y of liste.filter((x) => x && x.node_degisikligi_acik === true)) {
     assert.ok(
       CRYPTO_TENANTS.find((x) => x.key === y.key && x.app === 'metaco'),
-      `${y.key} Metaco degil ama acik`,
+      `${y.key} Metaco degil ama acik`
     );
   }
   // Kume BIREBIR: test kiracisinda `true` da sapmadir (faz 1'de hepsi false; anahtar yalniz
@@ -131,17 +136,19 @@ test('CHN9 prod acilisi iki anahtar: NODE_PROD_ACIK == tenants.yml node_degisikl
 });
 
 test('CHN10 nodes.yml eski gruplari sozlesme 2.3 ile birebir; tek sir SIDECAR_AUTH_VALUE; node listesi yok; # ve CRLF yok', (t) => {
-  if (!ansibleVar()) return t.skip('Ansible deposu bu makinede yok');
+  if (!ansibleVar()) {
+    return t.skip('Ansible deposu bu makinede yok');
+  }
   const p = path.join(CH, 'vars', 'nodes.yml');
   assert.ok(fs.existsSync(p), 'vars/nodes.yml yok (A teslimi eksik)');
   // Kullanici karari 2026-11-03: node listesi (katalog) ve sir dosyasi TAMAMEN kalkti.
   assert.ok(
     !fs.existsSync(path.join(CH, 'vars', 'node_sirlari.yml')),
-    'vars/node_sirlari.yml hala var',
+    'vars/node_sirlari.yml hala var'
   );
   assert.ok(
     !/^crypto_hub_nodes\s*:/m.test(oku(p)),
-    'nodes.yml crypto_hub_nodes anahtarini tasiyor',
+    'nodes.yml crypto_hub_nodes anahtarini tasiyor'
   );
   const ops = oku(CH, 'crypto_hub_ops.yml');
   for (const kalinti of ['crypto_hub_node_id', 'node_sirlari', 'node_katalog', 'NODE_KATALOG']) {
@@ -168,18 +175,23 @@ test('CHN10 nodes.yml eski gruplari sozlesme 2.3 ile birebir; tek sir SIDECAR_AU
     const r = Object.fromEntries(g.roller.map((x) => [x.rol, [x.envler.join(','), x.bicim]]));
     assert.deepEqual(r, Object.fromEntries(Object.entries(roller)), `${grup} rol/env/bicim`);
   }
-  for (const g of eski)
-    for (const r of g.roller) if (r.bicim === 'sir') sirEnvler.push(...r.envler);
+  for (const g of eski) {
+    for (const r of g.roller) {
+      if (r.bicim === 'sir') {
+        sirEnvler.push(...r.envler);
+      }
+    }
+  }
   assert.deepEqual(
     [...new Set(sirEnvler)],
     ['SIDECAR_AUTH_VALUE'],
-    'sir rolu yalniz SIDECAR_AUTH_VALUE olmali',
+    'sir rolu yalniz SIDECAR_AUTH_VALUE olmali'
   );
   // PS-1: uis kurali kullanicinin OLCTUGU haritayla birebir (uis_env_haritasi.md, 2026-11-02):
   // adapter/api NODE_ADDR, indexer NODE_URI_<ZA> yoksa NODE_ADDR, processor node env'i YOK.
   assert.ok(
     !/crypto_hub_node_aileler/.test(oku(p)),
-    'eski aile modeli (ETH_INDEXER_NODE_URI/SOLRPC) geri geldi',
+    'eski aile modeli (ETH_INDEXER_NODE_URI/SOLRPC) geri geldi'
   );
   assert.deepEqual(doc.crypto_hub_node_uis_kurali, {
     rol: 'rpc',
@@ -188,20 +200,27 @@ test('CHN10 nodes.yml eski gruplari sozlesme 2.3 ile birebir; tek sir SIDECAR_AU
       adapter: ['NODE_ADDR'],
       api: ['NODE_ADDR'],
       indexer: ['NODE_URI_{ZA}', 'NODE_ADDR'],
-      processor: [],
-    },
+      processor: []
+    }
   });
   for (const liste of Object.values(doc.crypto_hub_node_uis_kurali.bilesenler)) {
-    for (const e of liste)
+    for (const e of liste) {
       assert.ok(!N.YASAK_ENV_RE.test(e.replace('{ZA}', 'X')), `uis kurali yasak ad: ${e}`);
+    }
   }
-  for (const g of eski)
-    for (const r of g.roller)
-      for (const e of r.envler) assert.ok(!N.YASAK_ENV_RE.test(e), `${g.grup}: yasak ad ${e}`);
+  for (const g of eski) {
+    for (const r of g.roller) {
+      for (const e of r.envler) {
+        assert.ok(!N.YASAK_ENV_RE.test(e), `${g.grup}: yasak ad ${e}`);
+      }
+    }
+  }
 });
 
 test('CHN12 yeni deger dogrulamasi Portal == Python: desenler, eslesme kipi, sabitler, ortak vektorler', (t) => {
-  if (!ansibleVar()) return t.skip('Ansible deposu bu makinede yok');
+  if (!ansibleVar()) {
+    return t.skip('Ansible deposu bu makinede yok');
+  }
   const py = path.join(CH, 'files', 'crypto_hub_node.py');
   const vek = path.join(CH, 'tests', 'deger_vektorleri.json');
   assert.ok(fs.existsSync(py), 'files/crypto_hub_node.py yok (A teslimi eksik)');
@@ -213,7 +232,7 @@ test('CHN12 yeni deger dogrulamasi Portal == Python: desenler, eslesme kipi, sab
     yasak: 'YASAK_RE',
     url: 'URL_RE',
     hostport: 'HOSTPORT_RE',
-    sir: 'SIR_RE',
+    sir: 'SIR_RE'
   };
   for (const [k, ad] of Object.entries(AD)) {
     const tanim = [...src.matchAll(new RegExp(`^${ad} = re\\.compile\\(r"([^"]*)"\\)$`, 'gm'))];
@@ -222,7 +241,7 @@ test('CHN12 yeni deger dogrulamasi Portal == Python: desenler, eslesme kipi, sab
     assert.equal(
       new RegExp(`^${ad}\\s*=`, 'm').test(src.replace(tanim[0][0], '')),
       false,
-      `${ad} iki kez tanimli`,
+      `${ad} iki kez tanimli`
     );
   }
   assert.match(src, new RegExp(`^DEGER_EN_COK = ${N.DEGER_EN_COK}$`, 'm'), 'DEGER_EN_COK farkli');
@@ -232,7 +251,7 @@ test('CHN12 yeni deger dogrulamasi Portal == Python: desenler, eslesme kipi, sab
     assert.ok(src.includes(`${ad}.fullmatch(`), `${ad}.fullmatch kullanilmiyor`);
     assert.ok(
       !new RegExp(`${ad}\\.(match|search)\\(`).test(src),
-      `${ad} match/search ile kullaniliyor (\\n kacagi)`,
+      `${ad} match/search ile kullaniliyor (\\n kacagi)`
     );
   }
   assert.ok(src.includes('YASAK_RE.search('), 'YASAK_RE.search kullanilmiyor');
@@ -245,15 +264,18 @@ test('CHN12 yeni deger dogrulamasi Portal == Python: desenler, eslesme kipi, sab
   const liste = JSON.parse(ham);
   assert.ok(
     Array.isArray(liste) && liste.length >= 36,
-    `vektor sayisi az (${liste && liste.length})`,
+    `vektor sayisi az (${liste && liste.length})`
   );
   const nedenler = new Set();
   for (const v of liste) {
     const deger = v.uzunluk ? v.deger + 'a'.repeat(v.uzunluk - v.deger.length) : v.deger;
     const etiket = `${JSON.stringify(v.deger).slice(0, 60)} / ${v.bicim}`;
     assert.equal(N.degerDogrula(deger, v.bicim), v.neden, `neden: ${etiket}`);
-    if (v.neden === null) assert.equal(N.maskele(deger, v.bicim), v.maske, `maske: ${etiket}`);
-    else assert.equal(v.maske, undefined, `${etiket}: hatali satirda maske`);
+    if (v.neden === null) {
+      assert.equal(N.maskele(deger, v.bicim), v.maske, `maske: ${etiket}`);
+    } else {
+      assert.equal(v.maske, undefined, `${etiket}: hatali satirda maske`);
+    }
     nedenler.add(v.neden);
   }
   for (const n of [null, 'bicim', 'karakter', 'uzun', 'yasak', 'url', 'hostport', 'sir']) {
@@ -281,31 +303,31 @@ test("CHN13 runner poller kancasi: launchOncesi === 'crypto_hub_node' performSsL
   assert.equal(
     dilim.indexOf('createOcoAwxSchedule(') > oco,
     true,
-    'createOcoAwxSchedule kapali dalin disina cikti',
+    'createOcoAwxSchedule kapali dalin disina cikti'
   );
   assert.ok(launch > ekle, 'kanca performSsLaunch tan once degil');
   assert.match(
     dilim.slice(launch, launch + 400),
     /extraVars: launchExtraVars,/,
-    'launch kancanin extra_vars ini kullanmiyor',
+    'launch kancanin extra_vars ini kullanmiyor'
   );
   assert.match(
     dilim,
     /nodeMod\.gizliTemizle\(e\.message, gizliler\)/,
-    'launch hatasi gizliTemizle den gecmiyor',
+    'launch hatasi gizliTemizle den gecmiyor'
   );
   // AWX 4xx log satiri da gizlileri bilsin (awxRequestToServer opts.gizliler, JO12).
   assert.match(
     dilim.slice(launch, launch + 500),
-    /\n\s*gizliler,\n/,
-    'kanca gizlileri performSsLaunch a vermiyor',
+    esnek(/\n\s*gizliler,\n/),
+    'kanca gizlileri performSsLaunch a vermiyor'
   );
   const psBas = src.indexOf('async function performSsLaunch(');
   const ps = src.slice(psBas, src.indexOf('const jobId = data.id;', psBas));
   assert.match(
     ps,
-    /\/launch\/`,\s*payload,\s*gizliler\.length \? \{ gizliler \} : null,/,
-    'performSsLaunch gizlileri AWX istegine vermiyor',
+    /\/launch\/`,\s*payload,\s*gizliler\.length \? \{ gizliler \} : null,?/,
+    'performSsLaunch gizlileri AWX istegine vermiyor'
   );
   // Kanca YALNIZ bir yerde (genel eklenti mekanizmasi yok).
   assert.equal(src.split('launchOncesiDegerEkle(').length - 1, 1);
@@ -320,7 +342,9 @@ test('CHN11 kaynak sozlugu + yasak adlar betik ile Portal arasinda birebir (PS-3
   assert.ok(N.NODE_KAYNAKLARI.includes('envFrom') && N.REFERANS_KAYNAKLARI.includes('envFrom'));
   assert.ok(N.NODE_KAYNAKLARI.includes('belirsiz') && !N.REFERANS_KAYNAKLARI.includes('belirsiz'));
   const py = path.join(CH, 'files', 'crypto_hub_node.py');
-  if (!fs.existsSync(py)) return t.skip('Ansible deposu bu makinede yok');
+  if (!fs.existsSync(py)) {
+    return t.skip('Ansible deposu bu makinede yok');
+  }
   const src = oku(py);
   const demet = (ad) => {
     const m = new RegExp(`^${ad} = \\(([^)]*)\\)`, 'm').exec(src);
@@ -330,12 +354,12 @@ test('CHN11 kaynak sozlugu + yasak adlar betik ile Portal arasinda birebir (PS-3
   assert.deepEqual(
     demet('KAYNAKLAR'),
     [...N.NODE_KAYNAKLARI],
-    'kaynak sozlugu betik/Portal farkli',
+    'kaynak sozlugu betik/Portal farkli'
   );
   assert.deepEqual(
     demet('REFERANS_KAYNAKLAR'),
     [...N.REFERANS_KAYNAKLARI],
-    'referans kumesi betik/Portal farkli',
+    'referans kumesi betik/Portal farkli'
   );
   const y = /^YASAK_ENV_RE = re\.compile\(r"([^"]+)", re\.I\)/m.exec(src);
   assert.ok(y, 'YASAK_ENV_RE betikte bulunamadi');
@@ -353,7 +377,9 @@ test('CHN11 kaynak sozlugu + yasak adlar betik ile Portal arasinda birebir (PS-3
 // atlanmaz, sayim tutmazsa bekci kirmizi olur.
 function bolum(text, ad) {
   const m = new RegExp(`^${ad}:[ \\t]*(.*)$`, 'm').exec(text);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   const kalan = text.slice(m.index + m[0].length);
   const son = kalan.search(/^\S/m);
   return { satirIci: m[1].trim(), govde: son < 0 ? kalan : kalan.slice(0, son) };
@@ -361,19 +387,26 @@ function bolum(text, ad) {
 
 function tenantBloklari(text) {
   const b = bolum(text, 'crypto_hub_tenants');
-  if (!b) return [];
+  if (!b) {
+    return [];
+  }
   return b.govde
     .split(/^\s*-\s*key:\s*/m)
     .slice(1)
     .map((blok) => {
       const o = { key: blok.split(/\s/)[0] };
       const m = /^\s*node_degisikligi_acik:[ \t]*(\S*)[ \t]*$/m.exec(blok);
-      if (m)
+      if (m) {
         o.node_degisikligi_acik = (() => {
-          if (m[1] === 'true') return true;
-          if (m[1] === 'false') return false;
+          if (m[1] === 'true') {
+            return true;
+          }
+          if (m[1] === 'false') {
+            return false;
+          }
           return m[1];
         })();
+      }
       return o;
     });
 }
@@ -387,20 +420,20 @@ function rolSatirlari(blok, ad) {
   const tire = (blok.match(/^\s*-\s/gm) || []).length;
   const roller = [
     ...blok.matchAll(
-      /^\s*-\s*\{\s*rol:\s*([a-z0-9_]+)\s*,\s*envler:\s*\[([^\]]*)\]\s*,\s*bicim:\s*([a-z]+)\s*\}\s*$/gm,
-    ),
+      /^\s*-\s*\{\s*rol:\s*([a-z0-9_]+)\s*,\s*envler:\s*\[([^\]]*)\]\s*,\s*bicim:\s*([a-z]+)\s*\}\s*$/gm
+    )
   ].map((m) => ({
     rol: m[1],
     envler: m[2]
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
-    bicim: m[3],
+    bicim: m[3]
   }));
   assert.equal(
     roller.length,
     tire,
-    `${ad}: rol satirlari beklenen {rol, envler, bicim} bicminde degil`,
+    `${ad}: rol satirlari beklenen {rol, envler, bicim} bicminde degil`
   );
   return roller;
 }
@@ -414,7 +447,7 @@ function ogeler(govde, ilk) {
         .split('\n')[0]
         .trim()
         .replace(/^"(.*)"$/, '$1'),
-      blok,
+      blok
     }));
 }
 
@@ -427,7 +460,7 @@ function nodesYml(text) {
         ek: skaler(blok, 'ek'),
         kilit: skaler(blok, 'kilit'),
         baslik: skaler(blok, 'baslik'),
-        roller: rolSatirlari(blok, ilk),
+        roller: rolSatirlari(blok, ilk)
       }))
     : null;
   const u = bolum(text, 'crypto_hub_node_uis_kurali');
@@ -446,9 +479,11 @@ function nodesYml(text) {
     out.crypto_hub_node_uis_kurali = {
       rol: skaler(u.govde, 'rol'),
       bicim: skaler(u.govde, 'bicim'),
-      bilesenler,
+      bilesenler
     };
-  } else out.crypto_hub_node_uis_kurali = null;
+  } else {
+    out.crypto_hub_node_uis_kurali = null;
+  }
   return out;
 }
 
@@ -457,7 +492,7 @@ const SEED = oku(KOK, 'server', 'db', 'mssql-setup.cjs');
 test('N15 DB: tablo, filtreli tekil indeks ayri blokta, genel indeksler, yetki ogesi', () => {
   const i = SEED.indexOf("name: 'crypto_hub_node_changes'");
   assert.ok(i > 0, 'tablo tanimi yok');
-  const tablo = SEED.slice(i, SEED.indexOf(')`,', i));
+  const tablo = SEED.slice(i, SEED.indexOf(')`', i));
   for (const kol of [
     'tenant_key',
     'kilit',
@@ -468,33 +503,33 @@ test('N15 DB: tablo, filtreli tekil indeks ayri blokta, genel indeksler, yetki o
     'awx_job_id',
     'sonuc_json',
     'es_talep_id',
-    'kapandi_at',
+    'kapandi_at'
   ]) {
     assert.match(tablo, new RegExp(`\\b${kol}\\b`), `kolon yok: ${kol}`);
   }
   // Deger YALNIZ sifreli kolonda; eski node listesi kolonlari yeni kurulumda yok.
   assert.match(tablo, /^\s*yeni_deger_secret\s+NVARCHAR\(MAX\)\s+NULL,$/m);
-  assert.ok(!/yeni_node_(id|ad)/.test(tablo), 'yeni kurulumda eski node kolonlari var');
+  assert.ok(!esnek(/yeni_node_(id|ad)/).test(tablo), 'yeni kurulumda eski node kolonlari var');
   const digerleri = tablo.replace(/^\s*yeni_deger_secret\s+NVARCHAR\(MAX\)\s+NULL,$/m, '');
   assert.ok(
     !/\bdeger\b|node_url|secret/i.test(digerleri),
-    'tabloda deger tasiyabilecek baska kolon',
+    'tabloda deger tasiyabilecek baska kolon'
   );
   // Var olan tablo: kolon goc listesinde; eski yeni_node_id nullable (INSERT artik yazmiyor).
   assert.match(
     SEED,
-    /table: 'crypto_hub_node_changes',\s*col: 'yeni_deger_secret',\s*sql: 'ALTER TABLE crypto_hub_node_changes ADD yeni_deger_secret NVARCHAR\(MAX\) NULL'/,
+    /table: 'crypto_hub_node_changes',\s*col: 'yeni_deger_secret',\s*sql: 'ALTER TABLE crypto_hub_node_changes ADD yeni_deger_secret NVARCHAR\(MAX\) NULL'/
   );
   assert.match(
     SEED,
-    /COLUMN_NAME='yeni_node_id' AND IS_NULLABLE='NO'[^`]*ALTER TABLE crypto_hub_node_changes ALTER COLUMN yeni_node_id NVARCHAR\(64\) NULL/,
+    /COLUMN_NAME='yeni_node_id' AND IS_NULLABLE='NO'[^`]*ALTER TABLE crypto_hub_node_changes ALTER COLUMN yeni_node_id NVARCHAR\(64\) NULL/
   );
   assert.ok(!/DROP COLUMN yeni_node/.test(SEED), 'yikici goc (kolon dusurme)');
   // Tam yedek kolon adina gore maskeler: sifreli deger yedege de cikmaz.
   const { SECRET_COLUMN_RE } = require('../../db/full-backup.cjs');
   assert.ok(
     SECRET_COLUMN_RE.test('yeni_deger_secret'),
-    'tam yedek yeni_deger_secret i maskelemiyor',
+    'tam yedek yeni_deger_secret i maskelemiyor'
   );
   assert.ok(SECRET_COLUMN_RE.test('pending_launch_json'));
   assert.ok(!/--/.test(tablo), '.cjs icindeki SQL de -- yorumu');
@@ -502,7 +537,7 @@ test('N15 DB: tablo, filtreli tekil indeks ayri blokta, genel indeksler, yetki o
   assert.ok(ux > 0, 'filtreli tekil indeks yok');
   assert.match(
     SEED.slice(ux, ux + 200),
-    /CREATE UNIQUE INDEX UX_chnc_acik ON crypto_hub_node_changes \(tenant_key, kilit\) WHERE kapandi_at IS NULL/,
+    /CREATE UNIQUE INDEX UX_chnc_acik ON crypto_hub_node_changes \(tenant_key, kilit\) WHERE kapandi_at IS NULL/
   );
   // AYRI try blogu: genel dongu yalniz CREATE INDEX uretir.
   const dongu = SEED.indexOf('for (const { name, table, cols } of indexes)');
@@ -511,15 +546,15 @@ test('N15 DB: tablo, filtreli tekil indeks ayri blokta, genel indeksler, yetki o
   assert.match(
     blok,
     /sys\.indexes WHERE name = 'UX_chnc_acik'/,
-    'indeks varligi kontrol edilmiyor',
+    'indeks varligi kontrol edilmiyor'
   );
   assert.match(
     SEED,
-    /name: 'IX_chnc_ticket', table: 'crypto_hub_node_changes', cols: 'smart_ticket_id'/,
+    /name: 'IX_chnc_ticket', table: 'crypto_hub_node_changes', cols: 'smart_ticket_id'/
   );
   assert.match(
     SEED,
-    /name: 'IX_chnc_tenant',\s*table: 'crypto_hub_node_changes',\s*cols: 'tenant_key, created_at DESC'/,
+    /name: 'IX_chnc_tenant',\s*table: 'crypto_hub_node_changes',\s*cols: 'tenant_key, created_at DESC'/
   );
   const o = SEED.indexOf("element_key: 'cryptohub:node:degistir'");
   assert.ok(o > 0, 'yetki ogesi seed edilmiyor');
@@ -549,13 +584,18 @@ test('N15b /crypto-access: node sekmesi tek basina verilir, sayfa kurali yazilir
     [require.resolve('../../auth/elements.cjs')]: {
       listRules: async () => kurallar.map((r) => ({ ...r })),
       setElementRules: async (key, list) => {
-        for (let i = kurallar.length - 1; i >= 0; i -= 1)
-          if (kurallar[i].elementKey === key) kurallar.splice(i, 1);
-        for (const r of list) kurallar.push({ elementKey: key, ...r });
-      },
+        for (let i = kurallar.length - 1; i >= 0; i -= 1) {
+          if (kurallar[i].elementKey === key) {
+            kurallar.splice(i, 1);
+          }
+        }
+        for (const r of list) {
+          kurallar.push({ elementKey: key, ...r });
+        }
+      }
     },
     [require.resolve('../../auth/visibility.cjs')]: { bumpVersion() {} },
-    [require.resolve('../../audit/index.cjs')]: { auditMutations: () => (_q, _s, n) => n() },
+    [require.resolve('../../audit/index.cjs')]: { auditMutations: () => (_q, _s, n) => n() }
   };
   const once = new Map();
   for (const [p, e] of Object.entries(sahte)) {
@@ -581,30 +621,32 @@ test('N15b /crypto-access: node sekmesi tek basina verilir, sayfa kurali yazilir
           port: srv.address().port,
           path: url,
           method,
-          headers: { 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json' }
         },
         (res) => {
           let s = '';
           res.on('data', (c) => (s += c));
           res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(s || '{}') }));
-        },
+        }
       );
       q.on('error', reject);
-      if (veri) q.write(veri);
+      if (veri) {
+        q.write(veri);
+      }
       q.end();
     });
   try {
     let r = await istek('PUT', '/api/visibility/crypto-access', {
       principalType: 'email',
       principalId: 'Ali@X.test',
-      tabs: ['node'],
+      tabs: ['node']
     });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const anahtarlar = kurallar.map((k) => k.elementKey).sort();
     assert.deepEqual(
       anahtarlar,
       ['CryptoHub', 'cryptohub:node:degistir'],
-      'secilmeyen uygulamaya kural yazildi ya da sayfa kurali yok',
+      'secilmeyen uygulamaya kural yazildi ya da sayfa kurali yok'
     );
     r = await istek('GET', '/api/visibility/crypto-access');
     assert.deepEqual(r.body.tabs, ['metaco', 'wyden', 'node']);
@@ -613,28 +655,34 @@ test('N15b /crypto-access: node sekmesi tek basina verilir, sayfa kurali yazilir
     r = await istek('PUT', '/api/visibility/crypto-access', {
       principalType: 'email',
       principalId: 'ali@x.test',
-      tabs: ['metaco', 'node', 'kotu'],
+      tabs: ['metaco', 'node', 'kotu']
     });
     assert.equal(r.status, 200);
     assert.deepEqual(kurallar.map((k) => k.elementKey).sort(), [
       'CryptoHub',
       'cryptohub:app:metaco',
-      'cryptohub:node:degistir',
+      'cryptohub:node:degistir'
     ]);
     r = await istek(
       'DELETE',
-      '/api/visibility/crypto-access?principalType=email&principalId=ali@x.test',
+      '/api/visibility/crypto-access?principalType=email&principalId=ali@x.test'
     );
     assert.equal(r.status, 200);
     assert.deepEqual(kurallar, [], 'silmede node kurali kaldi');
   } finally {
     await new Promise((r) => srv.close(r));
     for (const [p, e] of once) {
-      if (e) require.cache[p] = e;
-      else delete require.cache[p];
+      if (e) {
+        require.cache[p] = e;
+      } else {
+        delete require.cache[p];
+      }
     }
-    if (vrOnce) require.cache[vr] = vrOnce;
-    else delete require.cache[vr];
+    if (vrOnce) {
+      require.cache[vr] = vrOnce;
+    } else {
+      delete require.cache[vr];
+    }
   }
 });
 
@@ -652,7 +700,7 @@ test("N16 node uclari index.cjs router'inda kimlik + gorunurluk kapisinin ARKASI
   const nodeSrc = oku(KOK, 'server', 'crypto-hub', 'node.cjs');
   assert.ok(
     !/express\.Router\(|\bapp\.(get|post|use)\(/.test(nodeSrc),
-    'node.cjs kendi router/app baglantisini kuruyor',
+    'node.cjs kendi router/app baglantisini kuruyor'
   );
 });
 
@@ -666,7 +714,7 @@ test('N20 dogrudan yol sozlesmesi: yalniz kopru, gecmisIcin yok; smart-config uc
   assert.doesNotMatch(
     govde.replace(/^\s*\/\/.*$/gm, ''),
     /launchJobOnServer|gecmisIcin/,
-    'degeri gizlemeyen yol kullanildi',
+    'degeri gizlemeyen yol kullanildi'
   );
   assert.match(govde, /yutmaKorumasi: true/);
   const index = oku(KOK, 'server', 'crypto-hub', 'index.cjs');

@@ -26,7 +26,7 @@ const katalog = require('../opsx/katalog-uclari.cjs');
 
 const REGISTRY_KEYS = Object.freeze({
   legacy: 'telnet_legacy_operation',
-  openshift: 'telnet_openshift_operation',
+  openshift: 'telnet_openshift_operation'
 });
 
 async function resolveTarget(platform) {
@@ -39,8 +39,12 @@ async function resolveTarget(platform) {
   const templateId = playbookRegistry.getEffectiveTemplateId(row);
   const envServer = Number(String(process.env.TELNET_AWX_SERVER_ID || '').trim());
   const serverId = (() => {
-    if (row.awxServerId != null) return Number(row.awxServerId);
-    if (Number.isInteger(envServer) && envServer >= 0) return envServer;
+    if (row.awxServerId != null) {
+      return Number(row.awxServerId);
+    }
+    if (Number.isInteger(envServer) && envServer >= 0) {
+      return envServer;
+    }
     return 0;
   })();
   return { templateId: templateId || null, serverId, keyName };
@@ -66,7 +70,9 @@ const JOB_OWNER_CACHE = new Map(); // "serverId:jobId" -> username (lowercase)
 const JOB_OWNER_CACHE_MAX = 2000; // sinirsiz buyume olmasin
 
 function rememberJobOwner(serverId, jobId, username) {
-  if (!jobId || !username) return;
+  if (!jobId || !username) {
+    return;
+  }
   if (JOB_OWNER_CACHE.size >= JOB_OWNER_CACHE_MAX) {
     // En eski girdiyi at (Map ekleme sirasini korur) — LRU'ya gerek yok, kayit
     // yalnizca is calisirken (dakikalar) lazim.
@@ -88,7 +94,9 @@ function telnetTemplateName(namespaces) {
   for (let i = 0; i < namespaces.length; i++) {
     const piece = namespaces[i];
     const suffix = namespaces.length - i - 1 > 0 ? ` +${namespaces.length - i - 1}` : '';
-    if (used + piece.length + 1 + suffix.length > TEMPLATE_NAME_MAX) break;
+    if (used + piece.length + 1 + suffix.length > TEMPLATE_NAME_MAX) {
+      break;
+    }
     parts.push(piece);
     used += piece.length + 1;
   }
@@ -112,14 +120,18 @@ function extractTelnetResult(rawArtifacts) {
   const a = rawArtifacts || {};
   const candidates = [a.telnet_result, a.data?.telnet_result, a.ansible_stats?.data?.telnet_result];
   for (const c of candidates) {
-    if (c && typeof c === 'object') return normalizeTelnetResult(c);
+    if (c && typeof c === 'object') {
+      return normalizeTelnetResult(c);
+    }
   }
   // Son care: bazi kurulumlar degeri JSON METIN olarak yayinliyor.
   for (const key of ['telnet_result', 'telnet_result_json']) {
     if (typeof a[key] === 'string') {
       try {
         const parsed = JSON.parse(a[key]);
-        if (parsed && typeof parsed === 'object') return normalizeTelnetResult(parsed);
+        if (parsed && typeof parsed === 'object') {
+          return normalizeTelnetResult(parsed);
+        }
       } catch {
         /* gecersiz JSON — yok say */
       }
@@ -146,27 +158,31 @@ function extractTelnetResult(rawArtifacts) {
 const RC_HINTS = new Map([
   [143, '10 saniyede yanit alinamadi (zaman asimi) — port kapali ya da filtreli'],
   [124, '10 saniyede yanit alinamadi (zaman asimi) — port kapali ya da filtreli'],
-  [1, 'baglanti reddedildi'],
+  [1, 'baglanti reddedildi']
 ]);
 
 // Metinden taninan durumlar; `rc`den daha guclu bir isarettir cunku sebebi soyler.
 const DETAIL_HINTS = [
   {
     re: /unable to upgrade connection|container not found|not found/i,
-    ipucu: 'test pod’u ayaga kalkmadi ya da kayboldu — port hakkinda bir sey soylenemez',
+    ipucu: 'test pod’u ayaga kalkmadi ya da kayboldu — port hakkinda bir sey soylenemez'
   },
   { re: /pod olusturulamadi/i, ipucu: 'test pod’u olusturulamadi (kota/SCC/imaj cekme olabilir)' },
-  { re: /hazir olmadi/i, ipucu: 'test pod’u 60 saniyede hazir olmadi' },
+  { re: /hazir olmadi/i, ipucu: 'test pod’u 60 saniyede hazir olmadi' }
 ];
 
 // Saf fonksiyon — birim testleri icin disa acilir.
 function explainTelnetRow({ state, rc, detail }) {
   const text = String(detail || '');
   for (const { re, ipucu } of DETAIL_HINTS) {
-    if (re.test(text)) return ipucu;
+    if (re.test(text)) {
+      return ipucu;
+    }
   }
   // `open` icin aciklamaya gerek yok: sonucun kendisi zaten net.
-  if (state === 'open') return '';
+  if (state === 'open') {
+    return '';
+  }
   const byRc = RC_HINTS.get(Number(rc));
   return byRc || '';
 }
@@ -180,19 +196,19 @@ function normalizeTelnetResult(r) {
   const STATES = new Set(['open', 'closed', 'error']);
   return {
     overallStatus: ['open', 'partial', 'closed', 'error'].includes(
-      String(r.overall_status || '').trim(),
+      String(r.overall_status || '').trim()
     )
       ? String(r.overall_status).trim()
       : 'error',
     target: {
       host: String(r.target?.host ?? ''),
-      port: String(r.target?.port ?? ''),
+      port: String(r.target?.port ?? '')
     },
     counts: {
       total: num(r.counts?.total ?? targets.length),
       open: num(r.counts?.open),
       closed: num(r.counts?.closed),
-      error: num(r.counts?.error),
+      error: num(r.counts?.error)
     },
     targets: targets.map((t) => {
       const state = STATES.has(String(t?.state)) ? String(t.state) : 'error';
@@ -209,9 +225,9 @@ function normalizeTelnetResult(r) {
         detail,
         // Ekranda HAM `rc` yerine bu gosterilir; ham deger yaninda kucuk puntoda kalir.
         // Bos string "aciklanacak bir sey yok" demektir (or. basarili baglanti).
-        hint: explainTelnetRow({ state, rc, detail }),
+        hint: explainTelnetRow({ state, rc, detail })
       };
-    }),
+    })
   };
 }
 
@@ -220,7 +236,9 @@ function normalizeTelnetResult(r) {
 // Reddediliyorsa { status, message } doner; gecerse null.
 async function denyIfNotOwner(req, serverId, jobId) {
   const reqUser = req.session?.user || {};
-  if (reqUser.role === 'Admin') return null;
+  if (reqUser.role === 'Admin') {
+    return null;
+  }
   const me = String(reqUser.username || '').toLowerCase();
   let owner = JOB_OWNER_CACHE.get(`${serverId}:${jobId}`) || null;
   if (!owner) {
@@ -228,7 +246,7 @@ async function denyIfNotOwner(req, serverId, jobId) {
       const db = require('../db/index.cjs');
       const { rows } = await db.query(
         `SELECT TOP 1 username FROM ansible_job_history WHERE job_id = $1 AND awx_server_id = $2`,
-        [jobId, serverId],
+        [jobId, serverId]
       );
       owner = rows.length && rows[0].username ? String(rows[0].username).toLowerCase() : null;
     } catch (e) {
@@ -236,7 +254,9 @@ async function denyIfNotOwner(req, serverId, jobId) {
       return { status: 503, message: 'İş sahipliği doğrulanamadı, lütfen tekrar deneyin.' };
     }
   }
-  if (!owner || owner !== me) return { status: 403, message: 'Bu iş size ait değil.' };
+  if (!owner || owner !== me) {
+    return { status: 403, message: 'Bu iş size ait değil.' };
+  }
   return null;
 }
 
@@ -248,7 +268,9 @@ function initTelnet(app) {
     res.status(401).json({ ok: false, message: 'Auth modülü yok.' });
   try {
     const authMod = require('../auth/index.cjs');
-    if (typeof authMod.requireAuth === 'function') requireAuth = authMod.requireAuth;
+    if (typeof authMod.requireAuth === 'function') {
+      requireAuth = authMod.requireAuth;
+    }
   } catch {
     /* auth modulu yoksa deny kalir */
   }
@@ -298,7 +320,7 @@ function initTelnet(app) {
   app.get(
     '/api/telnet/ocp/namespaces',
     requireAuth,
-    katalog.ocpNamespaceleri(namespacesForCluster),
+    katalog.ocpNamespaceleri(namespacesForCluster)
   );
 
   // GET /api/telnet/job-status/:serverId/:jobId — OpsX ile AYNI canli-durum deseni.
@@ -315,13 +337,15 @@ function initTelnet(app) {
     // KANITLANMADIKCA erisim yok. Kanit iki kaynaktan gelebilir: DB gecmisi (birincil)
     // ya da bu surecte launch aninda tutulan bellek-ici yedek.
     const denied = await denyIfNotOwner(req, serverId, jobId);
-    if (denied) return res.status(denied.status).json({ ok: false, message: denied.message });
+    if (denied) {
+      return res.status(denied.status).json({ ok: false, message: denied.message });
+    }
 
     try {
       const runner = require('../ansible/runner.cjs');
       const [statusInfo, outputInfo] = await Promise.all([
         runner.getJobStatusOnServer(serverId, jobId),
-        runner.getJobOutputOnServer(serverId, jobId),
+        runner.getJobOutputOnServer(serverId, jobId)
       ]);
       res.json({
         ok: true,
@@ -332,7 +356,7 @@ function initTelnet(app) {
         // Yapilandirilmis sonuc — ham stdout parse EDILMEZ, playbook'un `set_stats`
         // ile yayinladigi sozlesme okunur. Playbook henuz AWX'e kopyalanmadiysa
         // (ya da is daha bitmediyse) null doner ve ekran eski davranisa duser.
-        result: extractTelnetResult(statusInfo.artifacts),
+        result: extractTelnetResult(statusInfo.artifacts)
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -352,14 +376,16 @@ function initTelnet(app) {
       return res.status(400).json({ ok: false, message: 'Geçersiz sunucu/iş numarası.' });
     }
     const denied = await denyIfNotOwner(req, serverId, jobId);
-    if (denied) return res.status(denied.status).json({ ok: false, message: denied.message });
+    if (denied) {
+      return res.status(denied.status).json({ ok: false, message: denied.message });
+    }
 
     try {
       const runner = require('../ansible/runner.cjs');
       await runner.cancelJobOnServer(serverId, jobId);
       try {
         require('../audit/index.cjs').auditPortal(req, 'telnet_cancel', {
-          detail: JSON.stringify({ awxServerId: serverId, jobId }),
+          detail: JSON.stringify({ awxServerId: serverId, jobId })
         });
       } catch {
         /* denetim kaydi best-effort */
@@ -409,7 +435,7 @@ function initTelnet(app) {
         message:
           `Telnet ${plat} testi için AWX job template'i henüz tanımlanmadı. ` +
           `Yönetici, Admin > Playbook Kayıtları ekranında "${keyName}" satırının ` +
-          `Template ID alanını doldurmalı.`,
+          `Template ID alanını doldurmalı.`
       });
     }
 
@@ -440,12 +466,14 @@ function initTelnet(app) {
           .status(503)
           .json({ ok: false, message: `Cluster kataloğu okunamadı: ${err.message}` });
       }
-      if (!tree[envKey])
+      if (!tree[envKey]) {
         return res.status(400).json({ ok: false, message: `Ortam tanımlı değil: ${envKey}` });
-      if (!tree[envKey][tenantKey])
+      }
+      if (!tree[envKey][tenantKey]) {
         return res
           .status(400)
           .json({ ok: false, message: `Tenant/İş birimi tanımlı değil: ${tenantKey}` });
+      }
 
       // TEK CLUSTER OPSIYONEL (OpsX Openshift Rollout ile AYNI UX — bkz. server/opsx/index.cjs
       // OcpClusterPickStep notu): kullanici "Tum cluster'lar"i secerse `cluster` HIC
@@ -456,7 +484,7 @@ function initTelnet(app) {
       if (targetCluster && !tree[envKey][tenantKey].includes(targetCluster)) {
         return res.status(400).json({
           ok: false,
-          message: `Geçersiz cluster seçimi (${tree[envKey][tenantKey].join(', ')}).`,
+          message: `Geçersiz cluster seçimi (${tree[envKey][tenantKey].join(', ')}).`
         });
       }
 
@@ -464,7 +492,7 @@ function initTelnet(app) {
         return res.status(400).json({ ok: false, message: 'En az bir namespace seçilmeli.' });
       }
       const cleanNamespaces = [
-        ...new Set(namespaces.map((n) => String(n || '').trim()).filter(Boolean)),
+        ...new Set(namespaces.map((n) => String(n || '').trim()).filter(Boolean))
       ];
       if (cleanNamespaces.length === 0) {
         return res.status(400).json({ ok: false, message: 'En az bir namespace seçilmeli.' });
@@ -495,7 +523,7 @@ function initTelnet(app) {
             if (!karar?.allowed) {
               const message = karar
                 ? ocpRestrictions.denyMessage(
-                    await ocpRestrictions.redAyrintisi('ocp_namespace', resourceKey, karar.rows),
+                    await ocpRestrictions.redAyrintisi('ocp_namespace', resourceKey, karar.rows)
                   )
                 : `"${ns}" namespace'i için erişim kontrolü yapılamadı; lütfen tekrar deneyin.`;
               return res.status(403).json({ ok: false, message });
@@ -527,14 +555,14 @@ function initTelnet(app) {
         const { hosts, missing } = await adminData.resolveTerminalHosts(
           envKey,
           tenantKey,
-          clusterNames,
+          clusterNames
         );
         if (missing.length) {
           return res.status(400).json({
             ok: false,
             message:
               `Şu cluster'lar için Jump Server (bastion) tanımlı değil: ${missing.join(', ')} — ` +
-              `Admin > OCP Yapılandırma ekranından cluster satırına Jump Server girin.`,
+              `Admin > OCP Yapılandırma ekranından cluster satırına Jump Server girin.`
           });
         }
         const meta = await adminData
@@ -569,9 +597,9 @@ function initTelnet(app) {
             tenant: tenantKey,
             clusters: clusterNames,
             hosts,
-            meta,
+            meta
           }),
-          ...ocpMod.buildOcpRuntimeVars(runtimeCfg),
+          ...ocpMod.buildOcpRuntimeVars(runtimeCfg)
         };
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -594,7 +622,7 @@ function initTelnet(app) {
         ip: ipTrim,
         port: portTrim,
         target_host: ipTrim,
-        target_port: portTrim,
+        target_port: portTrim
       };
 
       try {
@@ -603,7 +631,7 @@ function initTelnet(app) {
           templateId,
           extraVars,
           '',
-          req.session?.user,
+          req.session?.user
         );
         rememberJobOwner(serverId, result?.jobId, req.session?.user?.username);
 
@@ -617,8 +645,8 @@ function initTelnet(app) {
               telnetTemplateName(cleanNamespaces),
               result?.jobId,
               result?.status || 'pending',
-              JSON.stringify({ platform: 'openshift', ...extraVars }),
-            ],
+              JSON.stringify({ platform: 'openshift', ...extraVars })
+            ]
           );
         } catch (e) {
           // Gecmis satiri IDOR korumasinin BIRINCIL kanitidir — sessiz bir uyari degil,
@@ -626,7 +654,7 @@ function initTelnet(app) {
           // bellek-ici yedekten dogrulanir (bkz. rememberJobOwner).
           console.error(
             "[Telnet] Gecmis YAZILAMADI (IDOR kaniti DB'de yok, bellek yedegi devrede):",
-            e.message,
+            e.message
           );
         }
 
@@ -635,15 +663,15 @@ function initTelnet(app) {
             detail: JSON.stringify({
               platform: 'openshift',
               extraVars,
-              jobId: result?.jobId ?? null,
-            }),
+              jobId: result?.jobId ?? null
+            })
           });
         } catch {
           /* denetim kaydi best-effort */
         }
 
         console.log(
-          `[Telnet] ${req.session?.user?.username} -> openshift env=${envKey} tenant=${tenantKey} target_cluster=${targetCluster || '(tümü)'} namespaces=${cleanNamespaces.join(',')} ip=${ipTrim} port=${portTrim} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`,
+          `[Telnet] ${req.session?.user?.username} -> openshift env=${envKey} tenant=${tenantKey} target_cluster=${targetCluster || '(tümü)'} namespaces=${cleanNamespaces.join(',')} ip=${ipTrim} port=${portTrim} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`
         );
         return res.json({
           ok: true,
@@ -651,7 +679,7 @@ function initTelnet(app) {
           status: result?.status ?? null,
           awxServerId: serverId,
           templateId,
-          sentBody: { extra_vars: extraVars },
+          sentBody: { extra_vars: extraVars }
         });
       } catch (err) {
         return res.status(err.status || 500).json({ ok: false, message: err.message });
@@ -678,7 +706,7 @@ function initTelnet(app) {
         await restrictions.assertAllowed(
           'legacy_app',
           String(application).trim(),
-          req.session?.user || {},
+          req.session?.user || {}
         );
       } catch (err) {
         return res.status(err.status || 403).json({ ok: false, message: err.message });
@@ -696,14 +724,14 @@ function initTelnet(app) {
       .map((h) =>
         String(h || '')
           .trim()
-          .toUpperCase(),
+          .toUpperCase()
       )
       .filter(Boolean);
     const notMine = requested.filter((h) => !allowed.has(h));
     if (notMine.length) {
       return res.status(400).json({
         ok: false,
-        message: `Bu sunucular seçilen uygulamaya ait değil: ${notMine.join(', ')}`,
+        message: `Bu sunucular seçilen uygulamaya ait değil: ${notMine.join(', ')}`
       });
     }
 
@@ -715,12 +743,13 @@ function initTelnet(app) {
     // HER ZAMAN limit'e eklenir (zaten hedeflerden biriyse tekrar eklenmez).
     // Sunucu kurum ayarinda (`opsx.dbIslemSunucusu`, K17); tanimsizsa istek baslatilmaz (denetim kaydi atlanirdi).
     const dbSunucu = require('../util/kurum-ayari.cjs').sunucuAdi('opsx.dbIslemSunucusu');
-    if (!dbSunucu.ad)
+    if (!dbSunucu.ad) {
       return res.status(503).json({
         ok: false,
         message: `DB islem sunucusu tanimli degil: ${dbSunucu.hata}`,
-        code: 'kurum_ayari_eksik',
+        code: 'kurum_ayari_eksik'
       });
+    }
     const DB_OPS_HOST = dbSunucu.ad;
     const limitHosts = requested.includes(DB_OPS_HOST) ? requested : [...requested, DB_OPS_HOST];
     const limitValue = limitHosts.join(',');
@@ -733,7 +762,7 @@ function initTelnet(app) {
         templateId,
         extraVars,
         limitValue,
-        req.session?.user,
+        req.session?.user
       );
       rememberJobOwner(serverId, result?.jobId, req.session?.user?.username);
 
@@ -749,13 +778,13 @@ function initTelnet(app) {
             `Telnet: legacy`,
             result?.jobId,
             result?.status || 'pending',
-            JSON.stringify({ platform: 'legacy', limit: limitValue, ...extraVars }),
-          ],
+            JSON.stringify({ platform: 'legacy', limit: limitValue, ...extraVars })
+          ]
         );
       } catch (e) {
         console.error(
           "[Telnet] Gecmis YAZILAMADI (IDOR kaniti DB'de yok, bellek yedegi devrede):",
-          e.message,
+          e.message
         );
       }
 
@@ -765,15 +794,15 @@ function initTelnet(app) {
             platform: 'legacy',
             limit: limitValue,
             extraVars,
-            jobId: result?.jobId ?? null,
-          }),
+            jobId: result?.jobId ?? null
+          })
         });
       } catch {
         /* denetim kaydi best-effort */
       }
 
       console.log(
-        `[Telnet] ${req.session?.user?.username} -> legacy ${logSummary} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`,
+        `[Telnet] ${req.session?.user?.username} -> legacy ${logSummary} template=${templateId} server=${serverId} job=${result?.jobId ?? '?'}`
       );
       res.json({
         ok: true,
@@ -781,7 +810,7 @@ function initTelnet(app) {
         status: result?.status ?? null,
         awxServerId: serverId,
         templateId,
-        sentBody: { limit: limitValue, extra_vars: extraVars },
+        sentBody: { limit: limitValue, extra_vars: extraVars }
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });

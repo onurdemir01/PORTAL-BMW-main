@@ -25,7 +25,9 @@ const TASKS = path.join(APP, 'tasks');
 const HAS_ANSIBLE = spawnSync('ansible-playbook', ['--version'], { stdio: 'ignore' }).status === 0;
 
 test('L0 CI`da ansible KURULU (L ailesi sessizce atlanmasin)', () => {
-  if (process.env.CI !== 'true') return;
+  if (process.env.CI !== 'true') {
+    return;
+  }
   assert.ok(HAS_ANSIBLE, 'CI=true ama `ansible-playbook` yok — L ailesi kosmuyor.');
 });
 
@@ -48,7 +50,7 @@ function kostur({
   dosya = '11_run_phase_parallel.yml',
   tekJump = false,
   uygulamalar = {},
-  tipler = {},
+  tipler = {}
 } = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scalex-lp-'));
   try {
@@ -66,15 +68,15 @@ function kostur({
           ? 'true'
           : 'printf \'%s;%s;odeme-api;Deployment;%s;OK;faz=%s batch=%s apps=%s kinds=%s\\n\' "$CLUSTER" "$JUMP_SERVER" "$(printf %s "$SCALEX_PHASE" | tr a-z A-Z)" "$SCALEX_PHASE" "$SCALEX_BATCH_EXECUTE" "${APP_RAW:-}" "${WORKLOAD_KINDS:-}"',
         `[ ${exitKodu} -ne 0 ] && echo 'sahte runner patladi; sebep=deneme' >&2`,
-        `exit ${exitKodu}`,
+        `exit ${exitKodu}`
       ].join('\n'),
-      { mode: 0o644 },
+      { mode: 0o644 }
     );
 
     // Tek tur yolu sarmalayiciyi da `playbook_dir/files`tan okur.
     fs.copyFileSync(
       path.join(APP, 'files', 'scalex_batch.sh'),
-      path.join(tmp, 'files', 'scalex_batch.sh'),
+      path.join(tmp, 'files', 'scalex_batch.sh')
     );
     let gorev = path.join(TASKS, dosya);
     let src = fs.readFileSync(gorev, 'utf8');
@@ -87,11 +89,13 @@ function kostur({
       assert.notEqual(
         bozuk,
         src,
-        '`async_status` delegasyonu bulunamadi — bekci hedefini kaybetti',
+        '`async_status` delegasyonu bulunamadi — bekci hedefini kaybetti'
       );
       src = bozuk;
     }
-    if (gorevDegistir) src = gorevDegistir(src);
+    if (gorevDegistir) {
+      src = gorevDegistir(src);
+    }
     gorev = path.join(tmp, 'gorev.yml');
     fs.writeFileSync(gorev, src);
 
@@ -103,7 +107,7 @@ function kostur({
       api_url: 'https://a:6443',
       credential: 'lp_sifre',
       tls_verify: false,
-      oc_paths: ['/bin/oc'],
+      oc_paths: ['/bin/oc']
     }));
     const vars = {
       target_matrix: matrix,
@@ -124,14 +128,14 @@ function kostur({
       job_id: '1',
       hpa_pin_effective: false,
       _precheck_rows: [],
-      _execute_rows: [],
+      _execute_rows: []
     };
     const faz = (f) => [
       `        - ansible.builtin.include_tasks: ${gorev}`,
       '          vars:',
       `            scalex_phase: ${f}`,
       `            _phase_runner_path: ${JSON.stringify(runnerYolu)}`,
-      '            _phase_async_seconds: 60',
+      '            _phase_async_seconds: 60'
     ];
     const play = path.join(tmp, 'p.yml');
     fs.writeFileSync(
@@ -155,8 +159,8 @@ function kostur({
         '        - ansible.builtin.debug:',
         '            msg: "EXE={{ _execute_rows | join(\'~~\') }}"',
         '      rescue:',
-        '        - ansible.builtin.debug: { msg: "PLAY_FAILED" }',
-      ].join('\n'),
+        '        - ansible.builtin.debug: { msg: "PLAY_FAILED" }'
+      ].join('\n')
     );
     const r = spawnSync('ansible-playbook', [play], {
       encoding: 'utf8',
@@ -164,8 +168,8 @@ function kostur({
       env: {
         ...process.env,
         ANSIBLE_LOCALHOST_WARNING: 'False',
-        ANSIBLE_DEPRECATION_WARNINGS: 'False',
-      },
+        ANSIBLE_DEPRECATION_WARNINGS: 'False'
+      }
     });
     const out = `${r.stdout || ''}${r.stderr || ''}`;
     const yakala = (re) => {
@@ -182,7 +186,7 @@ function kostur({
         .filter(Boolean),
       iz: fs.existsSync(iz) ? fs.readFileSync(iz, 'utf8').split('\n').filter(Boolean) : [],
       kopyaKaldi: fs.existsSync(runnerYolu),
-      playFailed: /PLAY_FAILED/.test(out),
+      playFailed: /PLAY_FAILED/.test(out)
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -198,7 +202,7 @@ test('L1 cluster`lar AYNI ANDA kosuyor (ic ice gecme)', { skip: !HAS_ANSIBLE }, 
   const bitti = r.iz.findIndex((x) => x.startsWith('BITTI'));
   assert.ok(
     basla >= 0 && bitti >= 0 && basla < bitti,
-    `cluster'lar SERI kostu: ${JSON.stringify(r.iz)}`,
+    `cluster'lar SERI kostu: ${JSON.stringify(r.iz)}`
   );
   assert.equal(r.exe.length, 2, `satirlar toplanmadi: ${JSON.stringify(r.exe)}`);
 });
@@ -214,18 +218,18 @@ test(
     assert.equal(r.exe.length, 2, JSON.stringify(r.exe));
     assert.ok(
       r.pre.every((x) => /;PRECHECK;OK;faz=precheck/.test(x)),
-      JSON.stringify(r.pre),
+      JSON.stringify(r.pre)
     );
     assert.ok(
       r.exe.every((x) => /;EXECUTE;OK;faz=execute/.test(x)),
-      `execute tamponunda precheck satiri: ${JSON.stringify(r.exe)}`,
+      `execute tamponunda precheck satiri: ${JSON.stringify(r.exe)}`
     );
     // Ortam gercekten tasiniyor: toplu execute anahtari runner'a ulasiyor.
     assert.ok(
       r.exe.every((x) => /batch=true/.test(x)),
-      JSON.stringify(r.exe),
+      JSON.stringify(r.exe)
     );
-  },
+  }
 );
 
 // ── L3: DELEGASYON KALDIRILIRSA SESSIZ BASARI DEGIL, FAIL ───────────────────
@@ -236,7 +240,7 @@ test(
     const r = kostur({ fazlar: ['execute'], delegasyon: false, sleepSaniye: 0 });
     const fail = r.exe.filter((x) => /;RUNNER;FAIL;/.test(x));
     assert.equal(fail.length, 2, `delegasyon tuzagi SESSIZ gecti: ${JSON.stringify(r.exe)}`);
-  },
+  }
 );
 
 // ── L4: HATA SEBEBI SATIRDA; BOS CEVAP DA FAIL ──────────────────────────────
@@ -252,7 +256,7 @@ test('L4b betik hic satir basmazsa cluster FAIL', { skip: !HAS_ANSIBLE }, () => 
   const r = kostur({ fazlar: ['precheck'], clusters: ['c1'], bosCikti: true, sleepSaniye: 0 });
   assert.ok(
     r.pre.some((x) => /;RUNNER;FAIL;Runner returned no structured result rows/.test(x)),
-    JSON.stringify(r.pre),
+    JSON.stringify(r.pre)
   );
 });
 
@@ -305,21 +309,21 @@ test('L8 precheck (uc yol) -> STRICT karari -> execute (uc yol); yollar birbirin
     'STRICT MODE | Block all mutations when any precheck fails',
     'EXECUTE | Apply verified operations (one session per jump server)',
     'EXECUTE | Apply verified operations in parallel',
-    'EXECUTE | Apply verified operations serially',
+    'EXECUTE | Apply verified operations serially'
   ].map((ad) => src.indexOf(ad));
   assert.ok(
     sira.every((x) => x > 0),
-    `gorev bulunamadi: ${JSON.stringify(sira)}`,
+    `gorev bulunamadi: ${JSON.stringify(sira)}`
   );
   assert.deepEqual(
     [...sira].sort((a, b) => a - b),
     sira,
-    'faz sirasi bozulmus',
+    'faz sirasi bozulmus'
   );
   const blok = (ad) => src.slice(src.indexOf(ad), src.indexOf('\n\n', src.indexOf(ad)));
   assert.match(
     blok('PRECHECK | Validate every target before mutation (one session per jump server)'),
-    /when: phase_transport_effective == 'batch'/,
+    /when: phase_transport_effective == 'batch'/
   );
   const prePar = blok('PRECHECK | Validate every target before mutation (parallel)');
   assert.match(prePar, /- phase_parallel_effective \| bool/);
@@ -329,7 +333,7 @@ test('L8 precheck (uc yol) -> STRICT karari -> execute (uc yol); yollar birbirin
   assert.match(exeBat, /- phase_transport_effective == 'batch'/);
   assert.match(
     blok('PRECHECK | Validate every target before mutation"'),
-    /when: not \(phase_parallel_effective \| bool\)/,
+    /when: not \(phase_parallel_effective \| bool\)/
   );
   const exePar = blok('EXECUTE | Apply verified operations in parallel');
   assert.match(exePar, /- not _strict_blocked/);
@@ -366,20 +370,20 @@ function strictKostur({ kismi, tasima = 'batch' }) {
         '#!/bin/bash',
         `printf '%s %s\\n' "$SCALEX_PHASE" "$CLUSTER" >> ${JSON.stringify(iz)}`,
         'SONUC=OK; [ "$SCALEX_PHASE" = precheck ] && [ "$CLUSTER" = c1 ] && SONUC=FAIL',
-        'printf \'%s;%s;odeme-api;Deployment;%s;%s;x\\n\' "$CLUSTER" "$JUMP_SERVER" "$(printf %s "$SCALEX_PHASE" | tr a-z A-Z)" "$SONUC"',
-      ].join('\n'),
+        'printf \'%s;%s;odeme-api;Deployment;%s;%s;x\\n\' "$CLUSTER" "$JUMP_SERVER" "$(printf %s "$SCALEX_PHASE" | tr a-z A-Z)" "$SONUC"'
+      ].join('\n')
     );
     fs.copyFileSync(
       path.join(APP, 'files', 'scalex_batch.sh'),
-      path.join(tmp, 'files', 'scalex_batch.sh'),
+      path.join(tmp, 'files', 'scalex_batch.sh')
     );
     const main = fs.readFileSync(path.join(APP, 'main.yml'), 'utf8').replace(/\r\n/g, '\n');
     const bas =
       main.lastIndexOf(
         '\n',
         main.indexOf(
-          '- name: "PRECHECK | Validate every target before mutation (one session per jump server)"',
-        ),
+          '- name: "PRECHECK | Validate every target before mutation (one session per jump server)"'
+        )
       ) + 1;
     const son = main.lastIndexOf('\n', main.indexOf('- name: "Build consolidated report"')) + 1;
     const blok = main
@@ -398,7 +402,7 @@ function strictKostur({ kismi, tasima = 'batch' }) {
       api_url: 'https://a:6443',
       credential: 'st_sifre',
       tls_verify: false,
-      oc_paths: ['/bin/oc'],
+      oc_paths: ['/bin/oc']
     }));
     const vars = {
       target_matrix: matrix,
@@ -424,7 +428,7 @@ function strictKostur({ kismi, tasima = 'batch' }) {
       phase_transport_effective: tasima,
       _precheck_rows: [],
       _execute_rows: [],
-      _strict_blocked: false,
+      _strict_blocked: false
     };
     const play = path.join(tmp, 'p.yml');
     fs.writeFileSync(
@@ -443,20 +447,20 @@ function strictKostur({ kismi, tasima = 'batch' }) {
         '      loop: "{{ target_matrix }}"',
         blok,
         '    - ansible.builtin.debug:',
-        '        msg: "EXE={{ _execute_rows | join(\'~~\') }}"',
-      ].join('\n'),
+        '        msg: "EXE={{ _execute_rows | join(\'~~\') }}"'
+      ].join('\n')
     );
     const r = spawnSync('ansible-playbook', [play], {
       encoding: 'utf8',
       cwd: tmp,
-      env: { ...process.env, ANSIBLE_LOCALHOST_WARNING: 'False' },
+      env: { ...process.env, ANSIBLE_LOCALHOST_WARNING: 'False' }
     });
     const out = `${r.stdout || ''}${r.stderr || ''}`;
     const m = /EXE=(.*?)"/.exec(out);
     return {
       out,
       exe: m ? m[1].split('~~').filter(Boolean) : null,
-      iz: fs.existsSync(iz) ? fs.readFileSync(iz, 'utf8').split('\n').filter(Boolean) : [],
+      iz: fs.existsSync(iz) ? fs.readFileSync(iz, 'utf8').split('\n').filter(Boolean) : []
     };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -474,25 +478,25 @@ for (const tasima of ['batch', 'async']) {
       assert.ok(r.exe, `play tamamlanmadi:\n${r.out.slice(-2000)}`);
       assert.deepEqual(r.iz.filter((x) => x.startsWith('precheck')).sort(), [
         'precheck c1',
-        'precheck c2',
+        'precheck c2'
       ]);
       assert.deepEqual(
         r.iz.filter((x) => x.startsWith('execute')),
         [],
-        `precheck FAIL varken execute BASLADI: ${JSON.stringify(r.iz)}`,
+        `precheck FAIL varken execute BASLADI: ${JSON.stringify(r.iz)}`
       );
       assert.ok(
         r.exe.some((x) => /^GLOBAL;-;-;-;BLOCKED;FAIL;/.test(x)),
-        JSON.stringify(r.exe),
+        JSON.stringify(r.exe)
       );
       // KONTROL: kismi calistirma aciksa execute GERCEKTEN baslar — bekci "execute
       // hic calismiyor" halinde de yesil kalmasin.
       const acik = strictKostur({ kismi: true, tasima });
       assert.ok(
         acik.iz.some((x) => x.startsWith('execute')),
-        `kismi calistirma acikken de execute baslamadi: ${JSON.stringify(acik.iz)}\n${acik.out.slice(-1500)}`,
+        `kismi calistirma acikken de execute baslamadi: ${JSON.stringify(acik.iz)}\n${acik.out.slice(-1500)}`
       );
-    },
+    }
   );
 }
 
@@ -534,17 +538,17 @@ test(
     assert.equal(r.exe.length, 2, JSON.stringify(r.exe));
     assert.ok(
       r.pre.every((x) => /;PRECHECK;OK;faz=precheck/.test(x)),
-      JSON.stringify(r.pre),
+      JSON.stringify(r.pre)
     );
     assert.ok(
       r.exe.every((x) => /;EXECUTE;OK;faz=execute batch=true/.test(x)),
-      JSON.stringify(r.exe),
+      JSON.stringify(r.exe)
     );
     assert.ok(
       r.exe.every((x) => /^c\d;jump-c\d;/.test(x)),
-      'cluster/jump alanlari tasinmadi',
+      'cluster/jump alanlari tasinmadi'
     );
-  },
+  }
 );
 
 test(
@@ -554,7 +558,7 @@ test(
     const r = kostur({ ...BAT, fazlar: ['execute'], delegasyon: false, sleepSaniye: 0 });
     const fail = r.exe.filter((x) => /;RUNNER;FAIL;Runner could not complete/.test(x));
     assert.equal(fail.length, 2, JSON.stringify(r.exe));
-  },
+  }
 );
 
 test(
@@ -566,13 +570,13 @@ test(
       fazlar: ['execute'],
       clusters: ['c1'],
       exitKodu: 3,
-      sleepSaniye: 0,
+      sleepSaniye: 0
     });
     const fail = r.exe.find((x) => /;RUNNER;FAIL;/.test(x));
     assert.ok(fail, JSON.stringify(r.exe));
     assert.match(
       fail,
-      /;RUNNER;FAIL;Runner could not complete because of SSH\/transport\/shell\/runtime failure \(rc=3: /,
+      /;RUNNER;FAIL;Runner could not complete because of SSH\/transport\/shell\/runtime failure \(rc=3: /
     );
     assert.match(fail, /sahte runner patladi/);
     assert.equal(fail.split(';').length, 7, fail);
@@ -581,13 +585,13 @@ test(
       fazlar: ['precheck'],
       clusters: ['c1'],
       bosCikti: true,
-      sleepSaniye: 0,
+      sleepSaniye: 0
     });
     assert.ok(
       b.pre.includes('c1;jump-c1;-;-;RUNNER;FAIL;Runner returned no structured result rows'),
-      JSON.stringify(b.pre),
+      JSON.stringify(b.pre)
     );
-  },
+  }
 );
 
 test('P5 ayni cluster iki kez hedefteyse HICBIR runner baslamaz', { skip: !HAS_ANSIBLE }, () => {
@@ -607,10 +611,13 @@ test('P6 runner`a verilen ortam 11_run_phase_parallel launch blogu ile AYNI', ()
   const yeni = satirlar(ortak[1]);
   const anahtarlar = /SCALEX_BATCH_KEYS: "([^"]+)"/.exec(ortak[1]);
   assert.ok(anahtarlar, 'SCALEX_BATCH_KEYS yok');
-  for (const k of ['SCALEX_BATCH_TIMEOUT', 'SCALEX_BATCH_LABEL', 'SCALEX_BATCH_KEYS'])
+  for (const k of ['SCALEX_BATCH_TIMEOUT', 'SCALEX_BATCH_LABEL', 'SCALEX_BATCH_KEYS']) {
     yeni.delete(k);
+  }
   // Ortak anahtarlar: ifade BIREBIR ayni.
-  for (const [k, v] of yeni) assert.equal(v, eski.get(k), `${k} ifadesi kaydi`);
+  for (const [k, v] of yeni) {
+    assert.equal(v, eski.get(k), `${k} ifadesi kaydi`);
+  }
   // Cluster'a ozgu anahtarlar sozlukte kuruluyor.
   for (const k of anahtarlar[1].split(/\s+/)) {
     assert.ok(src.includes(`'SCALEX_T' ~ _i ~ '_${k}'`), `${k} cluster sozlugunde yok`);
@@ -637,7 +644,7 @@ test(
     assert.ok(kostu(exe.out), 'execute tek jump`ta async DEGIL (async_status kosmadi)');
     assert.ok(!kostu(pre.out), 'precheck tek jump`ta gereksiz async turu yapiyor');
     assert.equal(exe.exe.length, 2, JSON.stringify(exe.exe));
-  },
+  }
 );
 
 test('P8 varsayilan tasima batch; async ve seri geri donusler duruyor', () => {
@@ -660,12 +667,12 @@ for (const dosya of ['12_run_phase_batch.yml', '11_run_phase_parallel.yml']) {
         tekJump: dosya === '12_run_phase_batch.yml',
         sleepSaniye: 0,
         uygulamalar: { c1: 'a1,a2', c2: 'b1' },
-        tipler: { c1: 'a1=deploy,a2=sts', c2: 'b1=dc' },
+        tipler: { c1: 'a1=deploy,a2=sts', c2: 'b1=dc' }
       });
       assert.ok(!r.playFailed, r.out.slice(-1500));
       const c = (ad) => r.exe.find((x) => x.startsWith(`${ad};`)) || '';
       assert.match(c('c1'), / apps=a1,a2 kinds=a1=deploy,a2=sts$/, JSON.stringify(r.exe));
       assert.match(c('c2'), / apps=b1 kinds=b1=dc$/, JSON.stringify(r.exe));
-    },
+    }
   );
 }

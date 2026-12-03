@@ -35,7 +35,7 @@ const ACTIONS = Object.freeze([
     label: 'Upgrade (sürüm yükseltme)',
     hint: 'Yeni chart sürümüne geçiş',
     writes: true,
-    params: [{ key: 'version', label: 'Hedef sürüm', required: true, placeholder: 'örn. 1.34.4' }],
+    params: [{ key: 'version', label: 'Hedef sürüm', required: true, placeholder: 'örn. 1.34.4' }]
   },
   {
     // Kullanici (2026-09-26): "mevcut helm surumunun uzerine sadece values yaml tekrar
@@ -48,22 +48,22 @@ const ACTIONS = Object.freeze([
     label: "Rollout — values'ı yeniden uygula",
     hint: 'Sürüm değişmez; koşan sürüm values.yaml ile yeniden uygulanır',
     writes: true,
-    params: [],
+    params: []
   },
   {
     key: 'stop',
     label: 'Kapat',
     hint: 'Tüm bileşenleri sıfıra indir (scale down)',
     writes: true,
-    params: [],
+    params: []
   },
   {
     key: 'start',
     label: 'Aç',
     hint: 'Bileşenleri son bilinen replika sayısına çıkar',
     writes: true,
-    params: [],
-  },
+    params: []
+  }
 ]);
 
 const actionOf = (key) => ACTIONS.find((a) => a.key === String(key || '').trim()) || null;
@@ -74,19 +74,23 @@ const ORDER = {
   // Metaco: "once gateway kapatilir", sonra notary/vault kontrolu, en son geri kalan podlar.
   metaco: { stopFirst: ['gateway'], stopLast: ['keycloak', 'amqp'] },
   // Wyden: aeron cluster konsensusu en hassas parca; en son kapatilir, en once acilir.
-  wyden: { stopFirst: ['rest-api', 'rest-management'], stopLast: ['aeron-cluster', 'storage'] },
+  wyden: { stopFirst: ['rest-api', 'rest-management'], stopLast: ['aeron-cluster', 'storage'] }
 };
 
 function orderComponents(app, comps, reverse = false) {
   const rules = ORDER[app] || { stopFirst: [], stopLast: [] };
   const rank = (c) => {
     const n = String(c.name || '');
-    if (rules.stopFirst.some((k) => n.endsWith('-' + k) || n === k)) return 0;
-    if (rules.stopLast.some((k) => n.endsWith('-' + k) || n === k)) return 2;
+    if (rules.stopFirst.some((k) => n.endsWith('-' + k) || n === k)) {
+      return 0;
+    }
+    if (rules.stopLast.some((k) => n.endsWith('-' + k) || n === k)) {
+      return 2;
+    }
     return 1;
   };
   const sorted = [...comps].sort(
-    (a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)),
+    (a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name))
   );
   return reverse ? sorted.reverse() : sorted;
 }
@@ -107,7 +111,7 @@ function girisAdimlari(tenant) {
       title: 'Proxy değişkenleri',
       command: `export http_proxy="${PROXY}"\nexport https_proxy="${PROXY}"\nexport no_proxy="${NO_PROXY}"`,
       note: `Bastion: ${tenant.bastion} (dzdo su - was); KURUM_PROXY ve KURUM_NO_PROXY bastionda tanımlı olmalı`,
-      source: 'runbook adım 1-3',
+      source: 'runbook adım 1-3'
     },
     {
       kind: 'command',
@@ -115,15 +119,15 @@ function girisAdimlari(tenant) {
       title: 'Cluster oturumu',
       command: `oc login ${tenant.apiUrl} --username=<servis-hesabı>`,
       note: "Parola AWX credential'ından gelir; planda ve logda GÖRÜNMEZ.",
-      source: 'runbook adım 4',
+      source: 'runbook adım 4'
     },
     {
       kind: 'command',
       writes: false,
       title: 'Namespace',
       command: `oc project ${tenant.namespace}`,
-      source: 'runbook adım 5',
-    },
+      source: 'runbook adım 5'
+    }
   ];
 }
 
@@ -135,7 +139,7 @@ function scaleAdimlari(tenant, comps, replicasOf, baslik) {
     command: `oc scale ${ocKind(c.kind)} ${c.name} --replicas=${replicasOf(c)} -n ${tenant.namespace}`,
     note: c.note,
     unknown: !!c.unknown,
-    source: 'ölçülen bileşen (son tarama)',
+    source: 'ölçülen bileşen (son tarama)'
   }));
 }
 
@@ -148,7 +152,9 @@ function scaleAdimlari(tenant, comps, replicasOf, baslik) {
  */
 function buildPlan(tenant, actionKey, params = {}, veri = {}) {
   const action = actionOf(actionKey);
-  if (!action) return null;
+  if (!action) {
+    return null;
+  }
 
   const components = veri.components || [];
   const lastNonZero = veri.lastNonZero || [];
@@ -157,7 +163,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
 
   if (!components.length) {
     warnings.push(
-      'Bu ortam için tarama kaydı yok — scale adımları üretilemedi. Önce "Taramayı tazele".',
+      'Bu ortam için tarama kaydı yok — scale adımları üretilemedi. Önce "Taramayı tazele".'
     );
   }
 
@@ -166,13 +172,13 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
   // listesi EKSIK kalir. Plan bu listeden uretildigi icin "Kapat" planinda statefulset'ler
   // HIC gorunmez - yani eksik bir plan, eksik oldugunu soylemeden onaya cikardi.
   const eksik = (veri.notes || []).filter(
-    (n) => n.level === 'ERR' && /^get-/.test(String(n.stage || '')),
+    (n) => n.level === 'ERR' && /^get-/.test(String(n.stage || ''))
   );
   for (const n of eksik) {
     const tur = String(n.stage).replace(/^get-/, '');
     warnings.push(
       `Son taramada ${tur} listesi alınamadı (${(n.message || '').slice(0, 120)}) — bu türdeki bileşenler ` +
-        'planda YOK. Plan eksiktir; yetki verilip tarama tazelenmeden uygulanmamalı.',
+        'planda YOK. Plan eksiktir; yetki verilip tarama tazelenmeden uygulanmamalı.'
     );
   }
 
@@ -188,14 +194,14 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
         command:
           'tail -f /var/log/hpcr.log | grep metacovault\ntail -f /var/log/hpcr.log | grep metaconotary',
         note: 'Gateway kapandıktan sonra istek görülmemeli.',
-        source: 'Metaco runbook adım 3',
+        source: 'Metaco runbook adım 3'
       });
       out.push({
         kind: 'manual',
         writes: false,
         title: 'harmonize-keycloak-kc secret yedeği',
         note: 'Runbook adım 4 — kapatmadan önce secret yedeklenir.',
-        source: 'Metaco runbook adım 4',
+        source: 'Metaco runbook adım 4'
       });
     }
     if (tenant.app === 'wyden') {
@@ -206,7 +212,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
         command:
           'oc exec -it wydenapp-aeron-cluster-0 -- bash -c "… ClusterTool … cluster list-members"',
         note: 'Runbook 12: her üç node için lider/konsensüs kontrolü yapılır.',
-        source: 'Wyden runbook 12',
+        source: 'Wyden runbook 12'
       });
       if (tenant.production) {
         out.push({
@@ -214,7 +220,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
           writes: false,
           title: 'İş birimi: "Trading" kapatılır',
           note: 'Kripto Mobil tarafında Trading kapatılmadan podlara dokunulmaz.',
-          source: 'Wyden runbook adım 6',
+          source: 'Wyden runbook adım 6'
         });
       }
     }
@@ -225,7 +231,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
         writes: false,
         title: 'LinuxOne: önce vault sonra notary kapatılır',
         note: "Hub LinuxOne'a DOKUNMAZ (kullanıcı kararı) — kontrol listesi: virsh shutdown metacovault / metaconotary / grep11vault.",
-        source: 'Metaco runbook adım 5',
+        source: 'Metaco runbook adım 5'
       });
     }
     return out;
@@ -240,7 +246,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
         writes: false,
         title: 'LinuxOne: grep11 → grep11vault → notary → vault açılır',
         note: "Hub LinuxOne'a dokunmaz; podlardan ÖNCE açılması gerekir.",
-        source: 'Metaco runbook adım 10',
+        source: 'Metaco runbook adım 10'
       });
     }
     // Istenen replika sayisi: son SIFIRDAN FARKLI olcum. Her seyi 1 yapmak yanlis olurdu -
@@ -255,12 +261,12 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
             ...c,
             hedefReplika: 1,
             unknown: true,
-            note: 'Son taramalarda hep 0 görüldü — istenen replika sayısı BİLİNMİYOR, 1 varsayıldı.',
+            note: 'Son taramalarda hep 0 görüldü — istenen replika sayısı BİLİNMİYOR, 1 varsayıldı.'
           };
     });
     if (liste.some((c) => c.unknown)) {
       warnings.push(
-        'Bazı bileşenlerin istenen replika sayısı bilinmiyor (hiç sıfırdan farklı ölçülmediler); o adımlar işaretli.',
+        'Bazı bileşenlerin istenen replika sayısı bilinmiyor (hiç sıfırdan farklı ölçülmediler); o adımlar işaretli.'
       );
     }
     out.push(
@@ -268,8 +274,8 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
         tenant,
         orderComponents(tenant.app, liste, true),
         (c) => c.hedefReplika,
-        'Aç',
-      ),
+        'Aç'
+      )
     );
     return out;
   };
@@ -280,7 +286,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
     const kosan = String(veri.running || '').trim();
     if (!kosan) {
       warnings.push(
-        'Koşan sürüm okunamadı (helm release bulunamadı) — komutta <sürüm> yer tutucusu duruyor.',
+        'Koşan sürüm okunamadı (helm release bulunamadı) — komutta <sürüm> yer tutucusu duruyor.'
       );
     }
     const ver = kosan || '<sürüm>';
@@ -289,7 +295,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
       writes: false,
       title: 'Uygulanacak values',
       note: 'Bu işlem values.yaml dosyasını yeniden uygular; onaydan önce içeriği ekranda görürsünüz.',
-      source: 'Crypto Hub',
+      source: 'Crypto Hub'
     });
     if (tenant.app === 'metaco') {
       steps.push({
@@ -298,7 +304,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
         title: `Helm upgrade (aynı sürüm ${ver})`,
         command: `helm upgrade --install --namespace=${tenant.namespace} ${tenant.helmRelease} ./harmonize/ -f ./${tenant.valuesDosyasi || '<values dosyasi>'}`,
         note: 'Sürüm değişmiyor; chart dizini koşan sürümün dizini olmalı.',
-        source: 'Metaco runbook (upgrade)',
+        source: 'Metaco runbook (upgrade)'
       });
     } else {
       steps.push({
@@ -308,7 +314,7 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
         command: `helm upgrade --install ${tenant.helmRelease} ${tenant.chartName || 'wyden/wyden'} --version ${ver} -f <${tenant.valuesDosyasi || 'values dosyasi'} yolu>`,
         note: 'Sürüm değişmiyor; yalnız values yeniden uygulanıyor.',
         unknown: !kosan,
-        source: 'Wyden runbook (upgrade)',
+        source: 'Wyden runbook (upgrade)'
       });
     }
     steps.push({
@@ -317,22 +323,28 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
       title: 'Route ve pod kontrolü',
       command: `oc get route -n ${tenant.namespace}\noc get pods -n ${tenant.namespace}`,
       note: "Runbook notu: helm upgrade bazen route'ları siliyor; gerekirse iki kez koşulur.",
-      source: 'runbook uyarısı',
+      source: 'runbook uyarısı'
     });
   }
 
-  if (action.key === 'stop') steps.push(...kapatAdimlari());
-  if (action.key === 'start') steps.push(...acAdimlari());
+  if (action.key === 'stop') {
+    steps.push(...kapatAdimlari());
+  }
+  if (action.key === 'start') {
+    steps.push(...acAdimlari());
+  }
 
   // ── UPGRADE ─────────────────────────────────────────────────────────────────────────
   if (action.key === 'upgrade') {
     const v = String(params.version || '').trim();
-    if (!v) warnings.push('Hedef sürüm girilmedi — komutlarda <sürüm> yer tutucusu duruyor.');
+    if (!v) {
+      warnings.push('Hedef sürüm girilmedi — komutlarda <sürüm> yer tutucusu duruyor.');
+    }
     // AYNI SURUME "UPGRADE" OLMAZ (kullanici karari): bu, values'i yeniden uygulamaktir ve
     // kendi islemi vardir. Ayrimi burada da koruyoruz; ekran zaten sectirmiyor.
     if (v && v === String(veri.running || '').trim()) {
       warnings.push(
-        `${v} zaten koşan sürüm — sürümü değiştirmeyen bir uygulama için "Rollout — values'ı yeniden uygula" işlemini kullanın.`,
+        `${v} zaten koşan sürüm — sürümü değiştirmeyen bir uygulama için "Rollout — values'ı yeniden uygula" işlemini kullanın.`
       );
     }
     const ver = v || '<sürüm>';
@@ -345,35 +357,35 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
           title: 'Chart deposuna giriş',
           command: 'helm registry login metaco.azurecr.io -u <kullanıcı> --password-stdin',
           note: "Parola AWX credential'ından okunur. Runbook'taki düz metin parola KULLANILMAZ (rotasyon bekliyor).",
-          source: 'Metaco runbook (chart indirme) adım 2',
+          source: 'Metaco runbook (chart indirme) adım 2'
         },
         {
           kind: 'command',
           writes: false,
           title: 'Chart indir',
           command: `helm pull oci://${tenant.chartRef || 'metaco.azurecr.io/helm-flat/harmonize'} --version ${ver}`,
-          source: 'Metaco runbook adım 3',
+          source: 'Metaco runbook adım 3'
         },
         {
           kind: 'command',
           writes: false,
           title: 'Chart aç ve imaj listesini çıkar',
           command: `tar xvf harmonize-${ver}.tgz\ncd harmonize/\ncat values.yaml | grep -i image -A5 | grep -E "(repository|tag)" | grep -v "#"`,
-          source: 'Metaco runbook adım 4',
+          source: 'Metaco runbook adım 4'
         },
         {
           kind: 'manual',
           writes: false,
           title: "İmajlar gtrepo'ya push edilir",
           note: 'Jenkins: metaco-artifactory-push. "kms-ibm", "approval-notary" ve "vault-releases" HARİÇ.',
-          source: 'Metaco runbook adım 5',
+          source: 'Metaco runbook adım 5'
         },
         {
           kind: 'command',
           writes: true,
           title: 'Helm upgrade',
           command: `helm upgrade --install --namespace=${tenant.namespace} ${tenant.helmRelease} ./harmonize/ -f ./${tenant.valuesDosyasi || '<values dosyasi>'}`,
-          source: 'Metaco runbook (upgrade) ',
+          source: 'Metaco runbook (upgrade) '
         },
         {
           kind: 'check',
@@ -381,8 +393,8 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
           title: 'Route kontrolü',
           command: `oc get route -n ${tenant.namespace}`,
           note: "Runbook notu: helm upgrade bazen route'ları siliyor ve geri oluşturmuyor; gerekirse upgrade İKİ KEZ koşulur.",
-          source: 'Metaco runbook (upgrade) uyarı 3',
-        },
+          source: 'Metaco runbook (upgrade) uyarı 3'
+        }
       );
     } else if (tenant.app === 'wyden') {
       steps.push(...kapatAdimlari());
@@ -394,15 +406,15 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
           command: `helm upgrade --install ${tenant.helmRelease} ${tenant.chartName || 'wyden/wyden'} --version ${ver} -f <${tenant.valuesDosyasi || 'values dosyasi'} yolu>`,
           note: 'Values dosyası setup-wyden ağacından seçilir (ortam + sürüm + cluster klasörü); yol doğrulanmalı.',
           unknown: true,
-          source: 'Wyden runbook (upgrade) adım 10',
+          source: 'Wyden runbook (upgrade) adım 10'
         },
         {
           kind: 'check',
           writes: false,
           title: 'Route ve pod kontrolü',
           command: `oc get route -n ${tenant.namespace}\noc get pods -n ${tenant.namespace}`,
-          source: 'Wyden runbook (route oluşturma adımları)',
-        },
+          source: 'Wyden runbook (route oluşturma adımları)'
+        }
       );
       steps.push(...acAdimlari());
     }
@@ -414,12 +426,12 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
     title: 'Son durum',
     command: `oc get deploy,sts -n ${tenant.namespace}`,
     note: 'Hub\'da "Taramayı tazele" ile aynı bilgiyi ekrandan da görebilirsiniz.',
-    source: 'Crypto Hub',
+    source: 'Crypto Hub'
   });
 
   if (tenant.production) {
     warnings.push(
-      'PRODUCTION ortam: yazan adımlar OCO penceresi ve Smart onayına bağlanmadan çalıştırılmaz.',
+      'PRODUCTION ortam: yazan adımlar OCO penceresi ve Smart onayına bağlanmadan çalıştırılmaz.'
     );
   }
 
@@ -443,23 +455,25 @@ function buildPlan(tenant, actionKey, params = {}, veri = {}) {
     // sebebini yazar ve komutlar yine gosterilir.
     runnable: portaldanKosar,
     runnableNote: (() => {
-      if (portaldanKosar)
+      if (portaldanKosar) {
         return (
           'Bu işlemi Portal çalıştırabilir: aşağıdaki panelden önce farkı görün, isterseniz ' +
           'helm template ile oluşacak nesneleri önizleyin, sonra uygulayın. Sürüm DEĞİŞMEZ — ' +
           'koşan sürüm hem Portal hem bastion tarafında ayrıca doğrulanır.'
         );
-      if (action.key === 'values_rollout')
+      }
+      if (action.key === 'values_rollout') {
         return (
           'Bu uygulamada chart, bastion diskindeki bir dizinden kuruluyor ve doğru dizin ' +
           'koşan sürüme bağlı; Portal tahmin etmemek için işlemi kendisi çalıştırmıyor. ' +
           'Aşağıdaki komutlar elle koşulur.'
         );
+      }
       return (
         "Bu işlem Portal'dan henüz çalıştırılmıyor — komutlar şimdilik elle koşulur. " +
         'Yazan playbook bağlandığında onay bu ekrandan verilecek.'
       );
-    })(),
+    })()
   };
 }
 

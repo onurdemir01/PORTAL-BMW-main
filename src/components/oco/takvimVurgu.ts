@@ -14,8 +14,12 @@
 export type GunSinifi = 'gecmis' | 'bugun' | 'gelecek' | 'tarihsiz';
 
 export function gunSinifi(gun: string, bugun: string): GunSinifi {
-  if (!gun) return 'tarihsiz';
-  if (gun === bugun) return 'bugun';
+  if (!gun) {
+    return 'tarihsiz';
+  }
+  if (gun === bugun) {
+    return 'bugun';
+  }
   return gun < bugun ? 'gecmis' : 'gelecek';
 }
 
@@ -36,8 +40,12 @@ export function gunVurgu(sinif: GunSinifi): { renk: string; etiket: string } | n
  *  Bugunun bloguna dusen ama penceresi bitmis bir OCO'yu "bugun yapilacak" diye
  *  gostermek yanlis olurdu. */
 export function pencereKapandi(plannedEnd: string | null, simdi = new Date()): boolean | null {
-  if (!plannedEnd) return null;
+  if (!plannedEnd) {
+    return null;
+  }
   const t = new Date(plannedEnd).getTime();
-  if (!Number.isFinite(t)) return null;
+  if (!Number.isFinite(t)) {
+    return null;
+  }
   return t < new Date(simdi).getTime();
 }

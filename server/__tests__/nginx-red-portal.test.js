@@ -23,7 +23,7 @@ after(() =>
   sunucular.forEach((s) => {
     s.closeAllConnections();
     return s.close();
-  }),
+  })
 );
 
 async function kur() {
@@ -37,7 +37,7 @@ async function kur() {
     '/api/nginx-console',
     '/api/nginx-cis',
     '/api/opsxyz',
-    '/api/retirementx',
+    '/api/retirementx'
   ]) {
     app.get(`${onek}/yasak`, red(403));
     app.get(`${onek}/yok`, red(404));
@@ -58,7 +58,7 @@ async function kur() {
     const r = await fetch(url + yol, {
       method,
       headers: { 'content-type': 'application/json' },
-      body: method === 'GET' ? undefined : '{}',
+      body: method === 'GET' ? undefined : '{}'
     });
     const metin = await r.text();
     let json = null;
@@ -81,7 +81,7 @@ test('NP1 /api altinda 403 / 404 -> 409, eylemde 503 -> 424, GET 503 kalir', asy
     message: 'ret 403',
     code: 'portal_forbidden',
     upstreamStatus: 403,
-    nginxRed: true,
+    nginxRed: true
   });
   r = await istek('GET', '/api/ornek/yok');
   assert.equal(r.status, 409);
@@ -102,7 +102,7 @@ test('NP2 haric yollar eskisi gibi; onek siniri dogru', async (t) => {
     '/api/retirement',
     '/api/server-hub',
     '/api/nginx-console',
-    '/api/nginx-cis',
+    '/api/nginx-cis'
   ]) {
     assert.equal((await istek('GET', `${onek}/yasak`)).status, 403, `${onek} cevrildi`);
     assert.equal((await istek('GET', `${onek}/yok`)).status, 404, `${onek} cevrildi`);
@@ -129,7 +129,7 @@ test('NP5 OpsX dahil: 403 / 404 -> 409, eylemde 503 -> 424, GET 503 kalir', asyn
   assert.equal(
     (await istek('GET', '/api/opsx/awx')).status,
     503,
-    'OpsX yoklamasinin gecici hatasi cevrildi',
+    'OpsX yoklamasinin gecici hatasi cevrildi'
   );
 });
 

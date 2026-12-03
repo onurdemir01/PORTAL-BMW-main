@@ -34,7 +34,7 @@ async function grubuCek(grup) {
     // Iki sorgu (actigimiz + bize acilan): biri dustuyse ekran bunu soyler.
     kaynak: r.kaynak,
     eksik: r.eksik,
-    fetchedAt: new Date().toISOString(),
+    fetchedAt: new Date().toISOString()
   };
 }
 
@@ -67,7 +67,7 @@ function initOco(app) {
       return res.status(httpStatus({ status: 503 })).json({
         ok: false,
         notConfigured: true,
-        message: 'OCO servisi yapılandırılmamış (Admin > Sistem > OCO_API_URL).',
+        message: 'OCO servisi yapılandırılmamış (Admin > Sistem > OCO_API_URL).'
       });
     }
 
@@ -109,7 +109,7 @@ function initManuelUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen, 
     try {
       (denetim || require('../audit/index.cjs').auditPortal)(req, action, {
         result: 'ok',
-        detail: JSON.stringify(detail),
+        detail: JSON.stringify(detail)
       });
     } catch {
       /* denetim kaydi dusse de islem sonucu degismez */
@@ -132,7 +132,9 @@ function initManuelUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen, 
   router.post('/manuel', async (req, res) => {
     const u = kim(req);
     const v = mo.dogrula(req.body || {});
-    if (v.hata) return hata(res, 400, v.hata);
+    if (v.hata) {
+      return hata(res, 400, v.hata);
+    }
     try {
       const o = await mo.ekle(db(), v, u?.username || null);
       iz(req, 'oco_manuel_ekle', { id: o?.id, ocoNo: v.ocoNo, baslik: v.baslik });
@@ -157,7 +159,7 @@ function initManuelUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen, 
     const u = kim(req);
     if (!mo.yetkili(mevcut, u)) {
       hata(res, 403, 'Bu olayı yalnız ekleyen kişi ya da yönetici değiştirebilir.', {
-        yetkisiz: true,
+        yetkisiz: true
       });
       return null;
     }
@@ -166,12 +168,18 @@ function initManuelUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen, 
 
   router.put('/manuel/:id', async (req, res) => {
     const v = mo.dogrula(req.body || {});
-    if (v.hata) return hata(res, 400, v.hata);
+    if (v.hata) {
+      return hata(res, 400, v.hata);
+    }
     try {
       const k = await yetkiliKayit(req, res);
-      if (!k) return;
+      if (!k) {
+        return;
+      }
       const o = await mo.guncelle(db(), k.id, v, k.u?.username || null);
-      if (!o) return hata(res, 404, 'Olay bulunamadı (silinmiş olabilir).', { yok: true });
+      if (!o) {
+        return hata(res, 404, 'Olay bulunamadı (silinmiş olabilir).', { yok: true });
+      }
       iz(req, 'oco_manuel_guncelle', { id: k.id, ocoNo: v.ocoNo, baslik: v.baslik });
       res.json({ ok: true, olay: disaVer(o, k.u) });
     } catch (err) {
@@ -182,7 +190,9 @@ function initManuelUclari(router, { db: dbVerilen, kullanici: kullaniciVerilen, 
   router.delete('/manuel/:id', async (req, res) => {
     try {
       const k = await yetkiliKayit(req, res);
-      if (!k) return;
+      if (!k) {
+        return;
+      }
       await mo.sil(db(), k.id);
       iz(req, 'oco_manuel_sil', { id: k.id, ocoNo: k.mevcut.ocoNo, baslik: k.mevcut.baslik });
       res.json({ ok: true, id: k.id });

@@ -17,34 +17,34 @@ const REC = {
       appName: 'RECON',
       web: [
         { host: 'ORNGXP10', serverName: 'recon.fw.sirket.invalid', port: '443' },
-        { host: 'ORNGXP10', serverName: 'recon.fw.sirket.invalid', port: '80' },
-      ],
+        { host: 'ORNGXP10', serverName: 'recon.fw.sirket.invalid', port: '80' }
+      ]
     },
     {
       host: 'ORJBOP11',
       appName: 'RECON',
-      web: [{ host: 'ORNGXP11', serverName: 'recon2.fw.sirket.invalid', port: '443' }],
-    },
-  ],
+      web: [{ host: 'ORNGXP11', serverName: 'recon2.fw.sirket.invalid', port: '443' }]
+    }
+  ]
 };
 const V = (host, sn, listen, aliases = '') => ({
   host,
   server_name: sn,
   listen,
   aliases,
-  conf_file: `/c/${sn}.conf`,
+  conf_file: `/c/${sn}.conf`
 });
 const VHOST = [
   V('ORNGXP10', 'recon.fw.sirket.invalid', '10.1.1.5:443', 'recon-eski.fw.sirket.invalid'),
   V('ORNGXP10', 'recon.fw.sirket.invalid', '10.1.1.5:80'),
   V('ORNGXP11', 'recon2.fw.sirket.invalid', '10.2.2.7:443'),
   V('ORNGXP11', 'baska.fw.sirket.invalid', '10.2.2.7:443'),
-  V('ORNGXP12', 'diger.fw.sirket.invalid', '10.9.9.9:443', 'recon-eski.fw.sirket.invalid'),
+  V('ORNGXP12', 'diger.fw.sirket.invalid', '10.9.9.9:443', 'recon-eski.fw.sirket.invalid')
 ];
 const COZ = {
   'recon.fw.sirket.invalid': { ips: ['10.50.0.1'] },
   'recon2.fw.sirket.invalid': { ips: ['10.50.0.2'] },
-  'recon-eski.fw.sirket.invalid': { ips: ['10.50.0.1'] },
+  'recon-eski.fw.sirket.invalid': { ips: ['10.50.0.1'] }
 };
 const taranan = new Set(['ORNGXP10', 'ORNGXP11', 'ORNGXP12']);
 
@@ -61,7 +61,7 @@ test('DI2 DNS adlari ServerName + ServerAlias; baska vhost ayni adi kullaniyorsa
   const o = dnsIpOzeti(REC, { vhostRows: VHOST, cozum: COZ, taranan });
   assert.deepEqual(
     o.dns.map((d) => d.ad),
-    ['recon-eski.fw.sirket.invalid', 'recon.fw.sirket.invalid', 'recon2.fw.sirket.invalid'],
+    ['recon-eski.fw.sirket.invalid', 'recon.fw.sirket.invalid', 'recon2.fw.sirket.invalid']
   );
   const eski = o.dns.find((d) => d.ad === 'recon-eski.fw.sirket.invalid');
   assert.equal(eski.durum, 'silinmemeli');
@@ -75,7 +75,7 @@ test('DI3 OLCULEMEDI != iade: web sunucusu taranmadiysa IP paylasimi bilinmez; D
   const o = dnsIpOzeti(REC, {
     vhostRows: VHOST,
     cozum: { 'recon.fw.sirket.invalid': { hata: 'zaman asimi' } },
-    taranan: new Set(['ORNGXP11']),
+    taranan: new Set(['ORNGXP11'])
   });
   assert.equal(o.vhostIp.find((x) => x.ip === '10.1.1.5').durum, 'olculemedi');
   const d = o.dns.find((x) => x.ad === 'recon.fw.sirket.invalid');
@@ -85,15 +85,15 @@ test('DI3 OLCULEMEDI != iade: web sunucusu taranmadiysa IP paylasimi bilinmez; D
 
 test("DI4 belirli IP'ye bagli olmayan vhost (*:443) iade edilecek IP uretmez", () => {
   const rec = {
-    targets: [{ host: 'A', appName: 'X', web: [{ host: 'W', serverName: 'x.fw.sirket.invalid' }] }],
+    targets: [{ host: 'A', appName: 'X', web: [{ host: 'W', serverName: 'x.fw.sirket.invalid' }] }]
   };
   const o = dnsIpOzeti(rec, {
     vhostRows: [V('W', 'x.fw.sirket.invalid', '*:443')],
-    taranan: new Set(['W']),
+    taranan: new Set(['W'])
   });
   assert.deepEqual(
     o.vhostIp.map((x) => [x.ip, x.durum]),
-    [[null, 'ozel_ip_yok']],
+    [[null, 'ozel_ip_yok']]
   );
   assert.equal(ipOf('10.0.0.1:443'), '10.0.0.1');
   assert.equal(ipOf('*:80'), '*');
@@ -103,7 +103,7 @@ test('DI5 DNS turu TAHMIN EDILMEZ; secilince Smart akisi; dnsReuse/lbReuse "kala
   let o = dnsIpOzeti(REC, { vhostRows: VHOST, cozum: COZ, taranan });
   assert.ok(
     o.dns.every((d) => d.tur === null && d.smartAkisi === null),
-    'tur tahmin edildi',
+    'tur tahmin edildi'
   );
   o = dnsIpOzeti(REC, {
     vhostRows: VHOST,
@@ -112,17 +112,17 @@ test('DI5 DNS turu TAHMIN EDILMEZ; secilince Smart akisi; dnsReuse/lbReuse "kala
     turler: {
       'recon.fw.sirket.invalid': 'internet',
       'recon2.fw.sirket.invalid': 'intranet',
-      x: 'uydurma',
-    },
+      x: 'uydurma'
+    }
   });
   assert.equal(o.dns.find((d) => d.ad === 'recon.fw.sirket.invalid').smartAkisi, '349792_Delete');
   assert.equal(
     o.dns.find((d) => d.ad === 'recon2.fw.sirket.invalid').smartAkisi,
-    '2523535_Delete_6',
+    '2523535_Delete_6'
   );
   o = dnsIpOzeti(
     { ...REC, dnsReuse: true, lbReuse: true },
-    { vhostRows: VHOST, cozum: COZ, taranan },
+    { vhostRows: VHOST, cozum: COZ, taranan }
   );
   assert.ok(o.dns.every((d) => d.durum === 'kalacak'));
   assert.ok(o.vip.every((x) => x.durum === 'kalacak'));
@@ -133,7 +133,7 @@ test("DI6 sertifika envanteri de paylasim kaniti: ayni IP'de baska server_name v
     vhostRows: VHOST.filter((v) => v.server_name !== 'baska.fw.sirket.invalid'),
     certRows: [{ host: 'ORNGXP11', ip: '10.2.2.7', server_name: 'sertifikali.fw.sirket.invalid' }],
     cozum: COZ,
-    taranan,
+    taranan
   });
   assert.equal(o.vhostIp.find((x) => x.ip === '10.2.2.7').durum, 'iade_edilmez');
 });

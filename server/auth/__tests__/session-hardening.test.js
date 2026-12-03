@@ -28,8 +28,11 @@ function cookieBlock() {
   const open = codeOnly.indexOf('{', at);
   let depth = 0;
   for (let i = open; i < codeOnly.length; i++) {
-    if (codeOnly[i] === '{') depth++;
-    else if (codeOnly[i] === '}' && --depth === 0) return codeOnly.slice(open, i);
+    if (codeOnly[i] === '{') {
+      depth++;
+    } else if (codeOnly[i] === '}' && --depth === 0) {
+      return codeOnly.slice(open, i);
+    }
   }
   return '';
 }
@@ -46,7 +49,7 @@ test('SH2 production`da cerez YALNIZCA HTTPS uzerinde gider (secure)', () => {
   assert.match(
     b,
     /secure:\s*oturumCerezi\.cookieSecure\(\)/,
-    'secure oturumCerezi.cookieSecure() ile ortama bagli degil',
+    'secure oturumCerezi.cookieSecure() ile ortama bagli degil'
   );
   const { cookieSecure } = require('../oturum-cerezi.cjs');
   const prevEnv = process.env.NODE_ENV;
@@ -60,10 +63,16 @@ test('SH2 production`da cerez YALNIZCA HTTPS uzerinde gider (secure)', () => {
     process.env.COOKIE_SECURE = 'true';
     assert.equal(cookieSecure(), true);
   } finally {
-    if (prevEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = prevEnv;
-    if (prevSecure === undefined) delete process.env.COOKIE_SECURE;
-    else process.env.COOKIE_SECURE = prevSecure;
+    if (prevEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = prevEnv;
+    }
+    if (prevSecure === undefined) {
+      delete process.env.COOKIE_SECURE;
+    } else {
+      process.env.COOKIE_SECURE = prevSecure;
+    }
   }
 });
 
@@ -80,12 +89,12 @@ test('SH4 HICBIR ortamda sabit / bilinen imza anahtari yok; bos anahtar sureci D
   assert.match(
     flat,
     /const SESSION_SECRET = process\.env\.SESSION_SECRET \|\| require\('node:crypto'\)\.randomBytes\(32\)\.toString\('hex'\)/,
-    'bos anahtarin yedegi surec basina rastgele degil',
+    'bos anahtarin yedegi surec basina rastgele degil'
   );
   // Atamada dize SABITI yedek olamaz (eski "bmw-portal-dev-secret..." deseni).
   const atama = flat.slice(
     flat.indexOf('const SESSION_SECRET'),
-    flat.indexOf(';', flat.indexOf('const SESSION_SECRET')),
+    flat.indexOf(';', flat.indexOf('const SESSION_SECRET'))
   );
   assert.doesNotMatch(atama, esnek(/\|\| *'[^']+'/), 'sabit bir anahtar yedegi geri gelmis');
   assert.doesNotMatch(SRC, /dev-secret/, 'eski sabit gelistirme anahtari geri gelmis');
@@ -106,15 +115,15 @@ test('SH6 oturum kimligi belirtecten turer; imza her istekte gecerli anahtarla y
   // oturum-belirteci.test.js). Biri duserse anahtar degisimi yine herkesi atar.
   assert.match(flat, /genid: oturumBelirteci\.kimlikUret/, 'yeni oturumlar belirtec tabanli degil');
   const katman = flat.indexOf(
-    'oturumBelirteci.belirtecKatmani({ ad: COOKIE_NAME, secret: SESSION_SECRET })',
+    'oturumBelirteci.belirtecKatmani({ ad: COOKIE_NAME, secret: SESSION_SECRET })'
   );
   assert.ok(katman > 0, 'belirtec katmani baglanmamis');
   assert.ok(
     katman < flat.indexOf('session({'),
-    'belirtec katmani express-session`dan SONRA — cerez cevrilmeden okunur',
+    'belirtec katmani express-session`dan SONRA — cerez cevrilmeden okunur'
   );
   assert.ok(
     flat.indexOf('eskiCereziTasi(COOKIE_NAME)') < katman,
-    'eski ad tasinmadan belirtec katmani calisiyor',
+    'eski ad tasinmadan belirtec katmani calisiyor'
   );
 });

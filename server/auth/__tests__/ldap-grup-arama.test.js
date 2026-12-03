@@ -33,7 +33,7 @@ function yukle() {
     id: ldaptsYol,
     filename: ldaptsYol,
     loaded: true,
-    exports: { Client: SahteClient },
+    exports: { Client: SahteClient }
   };
   delete require.cache[LDAP_YOL];
   return require(LDAP_YOL);
@@ -42,7 +42,7 @@ function yukle() {
 const GRUP = {
   dn: 'CN=GT-Middleware,OU=Groups,DC=fw',
   cn: 'GT-Middleware',
-  description: ['Middleware ekibi'],
+  description: ['Middleware ekibi']
 };
 
 beforeEach(() => {
@@ -76,7 +76,7 @@ test('LG3 kacis; kisa sorgu LDAP a gitmez', async () => {
   await searchLdapGroups('a*)(x');
   assert.ok(
     filtreler.every((f) => !f.includes('a*)(x')),
-    filtreler.join(' | '),
+    filtreler.join(' | ')
   );
   const once = filtreler.length;
   assert.deepEqual(await searchLdapGroups('gt'), []);

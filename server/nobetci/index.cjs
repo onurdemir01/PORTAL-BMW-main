@@ -46,7 +46,7 @@ function nobetciFallback(teamName) {
         phone: entry.phone || '',
         teamName,
         date: new Date().toLocaleDateString('tr-TR'),
-        source: 'local_roster',
+        source: 'local_roster'
       };
     }
   } catch {
@@ -55,7 +55,7 @@ function nobetciFallback(teamName) {
   return {
     ok: false,
     message: "Nöbet API'ye ulaşılamıyor, yerel kayıt da bulunamadı.",
-    source: 'none',
+    source: 'none'
   };
 }
 
@@ -76,8 +76,8 @@ function fetchNobetList() {
     if (!apiUrl) {
       reject(
         new Error(
-          'Nöbetçi servisi yapılandırılmamış: NOBETCI_API_TABAN (ya da NOBETCI_API_URL) gerekli.',
-        ),
+          'Nöbetçi servisi yapılandırılmamış: NOBETCI_API_TABAN (ya da NOBETCI_API_URL) gerekli.'
+        )
       );
       return;
     }
@@ -97,14 +97,14 @@ function fetchNobetList() {
         'Content-Type': 'text/plain',
         Referer: `${parsed.protocol}//${parsed.host}/`,
         'User-Agent': 'BMW-Portal/1.0',
-        ...(hostOverride ? { Host: parsed.host } : {}),
+        ...(hostOverride ? { Host: parsed.host } : {})
       },
       timeout: 8000,
       // TLS DOGRULAMASI ACIK. NOBETCI_API_HOST ile baska bir adrese (or. IP) baglanilsa da
       // sertifika URL'deki GERCEK ada gore dogrulanir (SNI + ad kontrolu).
       ...tlsSecenekleri('nobetci', parsed, {
-        sunucuAdi: hostOverride ? parsed.hostname : undefined,
-      }),
+        sunucuAdi: hostOverride ? parsed.hostname : undefined
+      })
     };
 
     console.log(`[Nobetci] Baglaniyor: ${opts.hostname}:${opts.port}${opts.path}`);
@@ -123,7 +123,7 @@ function fetchNobetList() {
       readResponseLimited(res2, {
         maxBytes: NOBETCI_MAX_BYTES,
         label: 'Nobetci API',
-        onAbort: () => req.destroy(),
+        onAbort: () => req.destroy()
       })
         .then((ham) => {
           const raw = ham.trim();
@@ -155,12 +155,12 @@ async function dbCacheWrite(key, payload) {
     const json = JSON.stringify(payload);
     const upd = await db.query(
       `UPDATE nobetci_cache SET payload_json = $1, source = 'api', fetched_at = GETUTCDATE() WHERE cache_key = $2`,
-      [json, key],
+      [json, key]
     );
     if (!upd.rowCount) {
       await db.query(
         `INSERT INTO nobetci_cache (cache_key, payload_json, source) VALUES ($1, $2, 'api')`,
-        [key, json],
+        [key, json]
       );
     }
   } catch {
@@ -173,9 +173,11 @@ async function dbCacheRead(key) {
     const db = require('../db/index.cjs');
     const { rows } = await db.query(
       `SELECT payload_json, fetched_at FROM nobetci_cache WHERE cache_key = $1`,
-      [key],
+      [key]
     );
-    if (!rows.length) return null;
+    if (!rows.length) {
+      return null;
+    }
     return { data: JSON.parse(rows[0].payload_json), fetchedAt: rows[0].fetched_at };
   } catch {
     return null;
@@ -214,7 +216,9 @@ function findTodayRecord(list) {
     list.find((r) => {
       const start = r.startDate ? new Date(r.startDate) : null;
       const end = r.endDate ? new Date(r.endDate) : null;
-      if (!start || !end) return false;
+      if (!start || !end) {
+        return false;
+      }
       return start <= now && now < end;
     }) || null
   );
@@ -222,13 +226,15 @@ function findTodayRecord(list) {
 
 // T32/T53: asNobetci ve yedekNobetci her ikisini parse et, intercom/email/phone dahil
 function formatPerson(obj) {
-  if (!obj) return null;
+  if (!obj) {
+    return null;
+  }
   const rawIntercom = obj.intercom || obj.dahili || null;
   return {
     name: obj.fullName || obj.name || null,
     intercom: rawIntercom === 'NULL' || rawIntercom === 'null' ? null : rawIntercom,
     email: obj.email || obj.mail || null,
-    phone: obj.phoneNumber || obj.gsm || obj.phone || null,
+    phone: obj.phoneNumber || obj.gsm || obj.phone || null
   };
 }
 
@@ -239,8 +245,12 @@ function initNobetci(app) {
     res.status(401).json({ ok: false, error: 'Auth modulu yok.' });
   try {
     const { requireAdmin: ra, requireAuth: rk } = require('../auth/index.cjs');
-    if (typeof ra === 'function') requireAdmin = ra;
-    if (typeof rk === 'function') requireAuth = rk;
+    if (typeof ra === 'function') {
+      requireAdmin = ra;
+    }
+    if (typeof rk === 'function') {
+      requireAuth = rk;
+    }
   } catch {
     /* auth modulu yoksa deny kalir */
   }
@@ -296,13 +306,13 @@ function initNobetci(app) {
           teamName,
           startDate: record.startDate || null,
           endDate: record.endDate || null,
-          date: new Date().toLocaleDateString('tr-TR'),
+          date: new Date().toLocaleDateString('tr-TR')
         };
       } else {
         result = {
           ok: false,
           source: 'api',
-          message: `${teamName} icin bugun nobetci kaydi bulunamadi.`,
+          message: `${teamName} icin bugun nobetci kaydi bulunamadi.`
         };
       }
 
@@ -317,9 +327,13 @@ function initNobetci(app) {
 
   // G-02: Nobetci avatar — ayri endpoint, binary JPEG olarak serve eder
   app.get('/api/nobetci/today/avatar', requireAuth, (req, res) => {
-    if (!_nobetciAvatarDataUrl) return res.status(404).end();
+    if (!_nobetciAvatarDataUrl) {
+      return res.status(404).end();
+    }
     const match = _nobetciAvatarDataUrl.match(/^data:([^;]+);base64,(.+)$/);
-    if (!match) return res.status(404).end();
+    if (!match) {
+      return res.status(404).end();
+    }
     const [, mime, data] = match;
     const buf = Buffer.from(data, 'base64');
     res.setHeader('Content-Type', mime);
@@ -348,7 +362,7 @@ function initNobetci(app) {
           endDate: r.endDate || null,
           isToday,
           asNobetci: as,
-          yedekNobetci: isSame ? null : yedek,
+          yedekNobetci: isSame ? null : yedek
         };
       });
 
@@ -385,8 +399,12 @@ function initNobetci(app) {
     res.json({
       ok: true,
       currentSource: (() => {
-        if (memoryFresh) return 'api_live';
-        if (dbCached) return 'db_fallback';
+        if (memoryFresh) {
+          return 'api_live';
+        }
+        if (dbCached) {
+          return 'db_fallback';
+        }
         return 'none';
       })(),
       memoryFresh,
@@ -395,8 +413,8 @@ function initNobetci(app) {
         teamId: process.env.NOBETCI_TEAM_ID || null,
         teamType: process.env.NOBETCI_TEAM_TYPE || null,
         apiUrl: process.env.NOBETCI_API_URL || null,
-        apiHost: process.env.NOBETCI_API_HOST || null,
-      },
+        apiHost: process.env.NOBETCI_API_HOST || null
+      }
     });
   });
 

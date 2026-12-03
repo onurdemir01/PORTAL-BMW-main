@@ -10,7 +10,7 @@ import {
   ClockIcon,
   ShieldCheckIcon,
   ArrowUturnLeftIcon,
-  NoSymbolIcon,
+  NoSymbolIcon
 } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import {
@@ -19,7 +19,7 @@ import {
   type ScaleXMode,
   type ScaleXPreview,
   type ScaleXScope,
-  type ScaleXWorkload,
+  type ScaleXWorkload
 } from '@/api/scalexApi';
 import { fmtDateTime, fmtRelative } from '@/utils/datetime';
 import { humanSeconds } from './OperationStep';
@@ -53,7 +53,7 @@ interface Props {
 const ACTION_LABEL: Record<ScaleXAction, string> = {
   stop: 'DURDUR',
   restore: 'GERİ AL',
-  scale: 'ÖLÇEKLE',
+  scale: 'ÖLÇEKLE'
 };
 
 type SmartDurumu = NonNullable<ScaleXPreview['gatePolicy']['smartStatus']>;
@@ -63,7 +63,9 @@ type SmartDurumu = NonNullable<ScaleXPreview['gatePolicy']['smartStatus']>;
  * alanından türetilir (bugünkü iki cümle aynen çıkar).
  */
 export function smartDurumu(g: ScaleXPreview['gatePolicy']): SmartDurumu {
-  if (g.smartStatus && g.smartStatus !== 'unknown') return g.smartStatus;
+  if (g.smartStatus && g.smartStatus !== 'unknown') {
+    return g.smartStatus;
+  }
   return g.smart === 'require' ? 'ready' : 'not_applicable';
 }
 
@@ -77,7 +79,7 @@ const SMART_METNI: Record<SmartDurumu, string> = {
   admin_skip: 'Yönetici tercihiniz gereği SMART onayı atlanacak — SMART kaydı açılmayacak.',
   skipped_by_rule: 'Bu işlem için SMART istisna kuralı tanımlı — SMART kaydı açılmayacak.',
   not_applicable: 'SMART kaydı açılmayacak.',
-  unknown: 'SMART kaydı açılacak ve onay beklenecek.',
+  unknown: 'SMART kaydı açılacak ve onay beklenecek.'
 };
 const SMART_ROZETI: Record<SmartDurumu, { metin: string; sinif: string }> = {
   ready: { metin: 'SMART: onay beklenecek', sinif: 'pf-label--blue' },
@@ -86,7 +88,7 @@ const SMART_ROZETI: Record<SmartDurumu, { metin: string; sinif: string }> = {
   admin_skip: { metin: 'SMART: atlanıyor', sinif: 'pf-label--orange' },
   skipped_by_rule: { metin: 'SMART: istisna kuralı', sinif: 'pf-label--orange' },
   not_applicable: { metin: 'SMART: yok', sinif: 'pf-label--grey' },
-  unknown: { metin: 'SMART: onay beklenecek', sinif: 'pf-label--blue' },
+  unknown: { metin: 'SMART: onay beklenecek', sinif: 'pf-label--blue' }
 };
 
 const PreviewStep: React.FC<Props> = ({
@@ -103,7 +105,7 @@ const PreviewStep: React.FC<Props> = ({
   fetchedAt,
   busy,
   reloadKey = 0,
-  onConfirm,
+  onConfirm
 }) => {
   // ÖNİZLEME HANGİ SEÇİME AİT? Seçim değişince yeni önizleme gelene kadar ekranda ESKİSİ
   // durur; onu "güncel" sayıp "Çalıştır"ı açık bırakmak, kullanıcıya başka bir seçimin
@@ -135,7 +137,7 @@ const PreviewStep: React.FC<Props> = ({
     executionMode,
     targetReplicas ?? '',
     verificationTimeout,
-    reloadKey,
+    reloadKey
   ].join('\u0001');
 
   useAsyncEffect(
@@ -152,21 +154,24 @@ const PreviewStep: React.FC<Props> = ({
           // göndermiyordu. Sonuç: kullanıcı 12 hedeften 5'ini hariç tutsa bile
           // önizleme "12 hedef" diyor, gereksiz yazılı onay istiyor ve
           // çalıştırmayla ayrışıyordu.
-          targets: selectedTargets,
+          targets: selectedTargets
         });
-        if (!alive()) return;
+        if (!alive()) {
+          return;
+        }
         setYanit(
           r.ok
             ? { anahtar: istekAnahtari, preview: r, hata: null }
-            : { anahtar: istekAnahtari, preview: null, hata: r.message || 'Önizleme alınamadı.' },
+            : { anahtar: istekAnahtari, preview: null, hata: r.message || 'Önizleme alınamadı.' }
         );
       } catch (e) {
-        if (alive())
+        if (alive()) {
           setYanit({ anahtar: istekAnahtari, preview: null, hata: (e as Error).message });
+        }
       }
       // `istekAnahtari` isteğin TÜM girdilerini taşır (kapsam, hedefler, işlem, kip, tazeleme).
     },
-    [istekAnahtari],
+    [istekAnahtari]
   );
 
   const guncel = yanit?.anahtar === istekAnahtari;
@@ -184,12 +189,13 @@ const PreviewStep: React.FC<Props> = ({
     );
   }
   const preview = yanit?.preview ?? null;
-  if (!preview)
+  if (!preview) {
     return (
       <div className="py-8 text-center text-sm text-[var(--text-muted)]">
         Önizleme hesaplanıyor…
       </div>
     );
+  }
   // Yeni seçimin önizlemesi yolda: eskisi SOLUK durur, onay düğmesi kapalıdır.
   const bayat = !guncel;
 
@@ -206,7 +212,7 @@ const PreviewStep: React.FC<Props> = ({
   const picked = workloads.filter(
     (w) =>
       (scope.apps || []).includes(w.name) &&
-      (haricKumesi.size === 0 || haricKumesi.has(`${w.cluster}\u0000${w.name}`)),
+      (haricKumesi.size === 0 || haricKumesi.has(`${w.cluster}\u0000${w.name}`))
   );
   // Satirlarin hepsi CANLI kesiften mi geliyor? Panelden/sonuctan gelen kisayol
   // yolunda satirlar AYNADAN turetiliyor ve replica/imaj alanlari UYDURMA olur —
@@ -647,7 +653,7 @@ const PreviewStep: React.FC<Props> = ({
             onConfirm({
               ...(r.requiresWrittenConfirm ? { writtenConfirm: written.trim() } : {}),
               ...(reason.trim() ? { reason: reason.trim() } : {}),
-              ...(ocoNumber.trim() ? { ocoNumber: ocoNumber.trim() } : {}),
+              ...(ocoNumber.trim() ? { ocoNumber: ocoNumber.trim() } : {})
             })
           }
         >

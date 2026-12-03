@@ -59,7 +59,9 @@ function imzala(deger, secret) {
 function kimlikUret(req) {
   const belirtec = yeniBelirtec();
   const sid = kimlik(belirtec);
-  if (!req._oturumBelirtecleri) req._oturumBelirtecleri = new Map();
+  if (!req._oturumBelirtecleri) {
+    req._oturumBelirtecleri = new Map();
+  }
   req._oturumBelirtecleri.set(sid, belirtec);
   return sid;
 }
@@ -72,7 +74,9 @@ function kimlikUret(req) {
 function belirtecKatmani({ ad, secret }) {
   const onek = `${ad}=`;
   return function belirtecKatmaniMw(req, res, next) {
-    if (!req._oturumBelirtecleri) req._oturumBelirtecleri = new Map();
+    if (!req._oturumBelirtecleri) {
+      req._oturumBelirtecleri = new Map();
+    }
     const baslik = req.headers.cookie;
     if (baslik?.includes(ad)) {
       const parcalar = baslik.split(';');
@@ -80,7 +84,9 @@ function belirtecKatmani({ ad, secret }) {
       for (let i = 0; i < parcalar.length; i++) {
         const p = parcalar[i];
         const e = p.indexOf('=');
-        if (e < 0 || p.slice(0, e).trim() !== ad) continue;
+        if (e < 0 || p.slice(0, e).trim() !== ad) {
+          continue;
+        }
         let ham = p.slice(e + 1).trim();
         try {
           ham = decodeURIComponent(ham);
@@ -98,13 +104,17 @@ function belirtecKatmani({ ad, secret }) {
         if (ham.startsWith('s:')) {
           const govde = ham.slice(2);
           // Eski bicim + eski tur kimlik: dokunma, imzayi express-session dogrular.
-          if (ESKI_KIMLIK.test(govde.slice(0, govde.lastIndexOf('.')))) continue;
+          if (ESKI_KIMLIK.test(govde.slice(0, govde.lastIndexOf('.')))) {
+            continue;
+          }
         }
         // Taninmayan bicim ya da eski bicimle yeni tur kimlik: cerezi dusur.
         parcalar[i] = null;
         degisti = true;
       }
-      if (degisti) req.headers.cookie = parcalar.filter((x) => x !== null).join(';');
+      if (degisti) {
+        req.headers.cookie = parcalar.filter((x) => x !== null).join(';');
+      }
     }
 
     // Basliklar gonderilmeden hemen once cerezi belirtece cevir. `writeHead` sarmalanir
@@ -122,11 +132,15 @@ function belirtecKatmani({ ad, secret }) {
     };
     function belirteciYaz() {
       const sc = res.getHeader('Set-Cookie');
-      if (!sc) return;
+      if (!sc) {
+        return;
+      }
       const liste = Array.isArray(sc) ? sc : [String(sc)];
       let degisti = false;
       const yeni = liste.map((c) => {
-        if (!c.startsWith(onek)) return c;
+        if (!c.startsWith(onek)) {
+          return c;
+        }
         const son = c.indexOf(';');
         const deger = son < 0 ? c.slice(onek.length) : c.slice(onek.length, son);
         let coz;
@@ -135,14 +149,20 @@ function belirtecKatmani({ ad, secret }) {
         } catch {
           return c;
         }
-        if (!coz.startsWith('s:')) return c; // silme cerezi (bos deger) vb.
+        if (!coz.startsWith('s:')) {
+          return c;
+        } // silme cerezi (bos deger) vb.
         const govde = coz.slice(2);
         const belirtec = req._oturumBelirtecleri.get(govde.slice(0, govde.lastIndexOf('.')));
-        if (!belirtec) return c; // eski tur oturum: imzali cerez aynen kalir
+        if (!belirtec) {
+          return c;
+        } // eski tur oturum: imzali cerez aynen kalir
         degisti = true;
         return `${onek}${ONEK}${belirtec}${son < 0 ? '' : c.slice(son)}`;
       });
-      if (degisti) res.setHeader('Set-Cookie', yeni);
+      if (degisti) {
+        res.setHeader('Set-Cookie', yeni);
+      }
     }
     next();
   };
@@ -155,5 +175,5 @@ module.exports = {
   yeniBelirtec,
   imzala,
   ONEK,
-  KIMLIK_ISARETI,
+  KIMLIK_ISARETI
 };

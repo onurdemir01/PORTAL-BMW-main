@@ -28,7 +28,7 @@ test('parseExtraVarLines: iki nokta icermeyen satirlar REDDEDILIR', () => {
 
 test('parseExtraVarLines: guvenli olmayan anahtar adlari REDDEDILIR (enjeksiyon onlemi)', () => {
   const { vars, rejected } = parseExtraVarLines(
-    'key-with-dash: 1\n2starts_with_digit: 2\nvalid_key: 3',
+    'key-with-dash: 1\n2starts_with_digit: 2\nvalid_key: 3'
   );
   assert.deepEqual(vars, { valid_key: '3' });
   assert.equal(rejected.length, 2, 'gecersiz anahtarlar rejected listesine dusmeli');
@@ -70,7 +70,7 @@ test('DEFAULTS.openshift: Telnet icin gereken alan adlari eksiksiz', () => {
     'terminalHostsKey',
     'namespaceKey',
     'appNameKey',
-    'clustersKey',
+    'clustersKey'
   ];
   for (const key of required) {
     assert.ok(DEFAULTS.openshift[key], `DEFAULTS.openshift.${key} eksik — Telnet kirilir`);

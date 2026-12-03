@@ -19,7 +19,7 @@ const crypto = require('crypto');
 const {
   getEffectiveTable,
   effectiveSnapshotTables,
-  MIN_ROW_RATIO,
+  MIN_ROW_RATIO
 } = require('./history-config.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
 
@@ -35,9 +35,15 @@ function db() {
 // null ile bos dize AYNI sayilir - kaynak yukleyiciler bos degeri bazen NULL bazen ''
 // yaziyor ve bu fark "degisiklik" olarak gorunmemeli.
 function normValue(v) {
-  if (v === null || v === undefined) return '';
-  if (v instanceof Date) return v.toISOString();
-  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  if (v === null || v === undefined) {
+    return '';
+  }
+  if (v instanceof Date) {
+    return v.toISOString();
+  }
+  if (typeof v === 'number' || typeof v === 'boolean') {
+    return String(v);
+  }
   return String(v).trim();
 }
 
@@ -47,7 +53,9 @@ function rowKeyOf(row, keyCols) {
   // row_key indekslenebilmeli (MSSQL indeks anahtarinda 900 bayt siniri). Uzun
   // anahtarlar kisaltilir ama SONUNA tam anahtarin hash'i eklenir - kisaltma yuzunden
   // iki farkli satirin ayni anahtara dusmesi (cakisma) boylece imkansiz.
-  if (raw.length <= 400) return raw;
+  if (raw.length <= 400) {
+    return raw;
+  }
   return raw.slice(0, 360) + '#' + sha256(raw).slice(0, 32);
 }
 
@@ -64,7 +72,9 @@ function contentOf(row, volatile) {
   const skip = new Set((volatile || []).map((c) => c.toLowerCase()));
   const out = {};
   for (const k of Object.keys(row).sort(varsayilanSira)) {
-    if (skip.has(k.toLowerCase())) continue;
+    if (skip.has(k.toLowerCase())) {
+      continue;
+    }
     out[k] = normValue(row[k]);
   }
   return out;
@@ -85,7 +95,7 @@ function safeTableName(def) {
 async function tableExists(name) {
   const { rows } = await db().query(
     `SELECT 1 AS ok FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = $1 AND TABLE_SCHEMA IN ('dbo', SCHEMA_NAME())`,
-    [name],
+    [name]
   );
   return rows.length > 0;
 }
@@ -107,7 +117,7 @@ async function snapshotTable(def, now = new Date()) {
       added: 0,
       changed: 0,
       removed: 0,
-      message: 'Kaynak tablo bulunamadi.',
+      message: 'Kaynak tablo bulunamadi.'
     });
   }
 
@@ -124,7 +134,7 @@ async function snapshotTable(def, now = new Date()) {
   // Su an ACIK olan gecmis satirlari
   const { rows: openRows } = await db().query(
     `SELECT row_key, row_hash FROM inventory_history WHERE table_name = $1 AND valid_to IS NULL`,
-    [name],
+    [name]
   );
   const open = new Map(openRows.map((r) => [r.row_key, r.row_hash]));
 
@@ -132,8 +142,11 @@ async function snapshotTable(def, now = new Date()) {
   const changed = [];
   for (const [key, cur] of src) {
     const prev = open.get(key);
-    if (prev === undefined) added.push(key);
-    else if (prev !== cur.hash) changed.push(key);
+    if (prev === undefined) {
+      added.push(key);
+    } else if (prev !== cur.hash) {
+      changed.push(key);
+    }
   }
   const removed = [...open.keys()].filter((k) => !src.has(k));
 
@@ -152,7 +165,7 @@ async function snapshotTable(def, now = new Date()) {
       removed: 0,
       message:
         `Kaynak satir sayisi ani dustu (${open.size} -> ${src.size}). Bozuk tarama ` +
-        `olabilir; gecmise HICBIR SEY yazilmadi.`,
+        `olabilir; gecmise HICBIR SEY yazilmadi.`
     });
   }
 
@@ -163,7 +176,7 @@ async function snapshotTable(def, now = new Date()) {
       added: 0,
       changed: 0,
       removed: 0,
-      message: 'Degisiklik yok.',
+      message: 'Degisiklik yok.'
     });
   }
 
@@ -175,7 +188,7 @@ async function snapshotTable(def, now = new Date()) {
     await db().query(
       `UPDATE inventory_history SET valid_to = $1
        WHERE table_name = $2 AND valid_to IS NULL AND row_key IN (${ph})`,
-      [now, name, ...slice],
+      [now, name, ...slice]
     );
   }
 
@@ -194,7 +207,7 @@ async function snapshotTable(def, now = new Date()) {
     await db().query(
       `INSERT INTO inventory_history (table_name, row_key, row_hash, row_json, valid_from)
        VALUES ${values.join(', ')}`,
-      params,
+      params
     );
   }
 
@@ -203,7 +216,7 @@ async function snapshotTable(def, now = new Date()) {
     sourceRows: src.size,
     added: added.length,
     changed: changed.length,
-    removed: removed.length,
+    removed: removed.length
   });
 }
 
@@ -222,8 +235,8 @@ async function finishRun(def, startedAt, res) {
         res.changed,
         res.removed,
         res.status,
-        res.message || null,
-      ],
+        res.message || null
+      ]
     );
   } catch (e) {
     console.warn('[EnvanterGecmis] calistirma kaydi yazilamadi:', e.message);
@@ -250,11 +263,13 @@ async function snapshotAll(now = new Date()) {
 /** Tablonun verilen andaki hali. */
 async function rowsAt(tableName, at) {
   const def = await getEffectiveTable(tableName);
-  if (!def) throw new Error(`Gecmisi tutulmayan tablo: ${tableName}`);
+  if (!def) {
+    throw new Error(`Gecmisi tutulmayan tablo: ${tableName}`);
+  }
   const { rows } = await db().query(
     `SELECT row_key, row_json FROM inventory_history
      WHERE table_name = $1 AND valid_from <= $2 AND (valid_to IS NULL OR valid_to > $2)`,
-    [def.table, at],
+    [def.table, at]
   );
   return rows.map((r) => ({ key: r.row_key, data: JSON.parse(r.row_json) }));
 }
@@ -269,8 +284,9 @@ async function diff(tableName, from, to) {
   const removed = [];
   const changed = [];
   for (const [k, v] of B) {
-    if (!A.has(k)) added.push({ key: k, data: v });
-    else {
+    if (!A.has(k)) {
+      added.push({ key: k, data: v });
+    } else {
       const before = A.get(k);
       const fields = {};
       for (const col of new Set([...Object.keys(before), ...Object.keys(v)])) {
@@ -278,10 +294,16 @@ async function diff(tableName, from, to) {
           fields[col] = { before: before[col] ?? null, after: v[col] ?? null };
         }
       }
-      if (Object.keys(fields).length) changed.push({ key: k, fields });
+      if (Object.keys(fields).length) {
+        changed.push({ key: k, fields });
+      }
     }
   }
-  for (const [k, v] of A) if (!B.has(k)) removed.push({ key: k, data: v });
+  for (const [k, v] of A) {
+    if (!B.has(k)) {
+      removed.push({ key: k, data: v });
+    }
+  }
 
   return { added, removed, changed };
 }
@@ -289,7 +311,9 @@ async function diff(tableName, from, to) {
 /** Gun gun satir sayisi (trend). */
 async function rowCountSeries(tableName, days = 30) {
   const def = await getEffectiveTable(tableName);
-  if (!def) throw new Error(`Gecmisi tutulmayan tablo: ${tableName}`);
+  if (!def) {
+    throw new Error(`Gecmisi tutulmayan tablo: ${tableName}`);
+  }
   const out = [];
   const today = new Date();
   for (let i = days - 1; i >= 0; i--) {
@@ -299,7 +323,7 @@ async function rowCountSeries(tableName, days = 30) {
     const { rows } = await db().query(
       `SELECT COUNT(*) AS n FROM inventory_history
        WHERE table_name = $1 AND valid_from <= $2 AND (valid_to IS NULL OR valid_to > $2)`,
-      [def.table, d],
+      [def.table, d]
     );
     out.push({ date: d.toISOString().slice(0, 10), count: Number(rows[0]?.n || 0) });
   }
@@ -312,7 +336,7 @@ async function recentRuns(limit = 50) {
   const { rows } = await db().query(
     `SELECT TOP ${n} table_name, started_at, finished_at, source_rows, added, changed,
             removed, status, message
-     FROM inventory_history_runs ORDER BY started_at DESC`,
+     FROM inventory_history_runs ORDER BY started_at DESC`
   );
   return rows;
 }
@@ -329,5 +353,5 @@ module.exports = {
   _rowKeyOf: rowKeyOf,
   _contentOf: contentOf,
   _sha256: sha256,
-  _safeTableName: safeTableName,
+  _safeTableName: safeTableName
 };

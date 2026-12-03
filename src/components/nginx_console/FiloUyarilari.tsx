@@ -8,27 +8,34 @@ import type { NcFiloBilgisi } from '@/api/nginxConsoleApi';
 const FILO_ADI: Record<string, string> = {
   glomo: 'Glomo',
   nonglomo: 'Non-Glomo',
-  intranet: 'Intranet',
+  intranet: 'Intranet'
 };
 const HARIC_NEDEN: Record<NcFiloBilgisi['haric'][number]['neden'], string> = {
   intranet: 'intranet sunucusu',
   glomo: 'Glomo filosunda',
-  'prod-degil': 'PROD değil',
+  'prod-degil': 'PROD değil'
 };
 
 const filoAdi = (id?: string) => (id ? FILO_ADI[id] || id : '?');
 
 function uyariMetni(u: NcFiloBilgisi['uyarilar'][number]): string {
-  if (u.kod === 'filo_kesisimi')
+  if (u.kod === 'filo_kesisimi') {
     return `${u.host} birden çok filoda: ${(u.filolar || []).map(filoAdi).join(', ')}`;
-  if (u.kod === 'bos_filo') return `${filoAdi(u.filo)} filosunda hiç sunucu yok (kurum ayarı).`;
+  }
+  if (u.kod === 'bos_filo') {
+    return `${filoAdi(u.filo)} filosunda hiç sunucu yok (kurum ayarı).`;
+  }
   return `${filoAdi(u.filo)} filosunda ${u.sayi} sunucu var, beklenen ${u.beklenen}.`;
 }
 
 export function FiloUyarilari({ filo }: { filo?: NcFiloBilgisi }) {
-  if (!filo) return null;
+  if (!filo) {
+    return null;
+  }
   const { hata, uyarilar, haric } = filo;
-  if (!hata && uyarilar.length === 0 && haric.length === 0) return null;
+  if (!hata && uyarilar.length === 0 && haric.length === 0) {
+    return null;
+  }
   return (
     <div className="space-y-1.5" data-testid="filo-uyarilari">
       {hata && (
@@ -37,7 +44,7 @@ export function FiloUyarilari({ filo }: { filo?: NcFiloBilgisi }) {
           style={{
             borderColor: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            color: 'var(--status-danger)',
+            color: 'var(--status-danger)'
           }}
           role="alert"
         >
@@ -50,7 +57,7 @@ export function FiloUyarilari({ filo }: { filo?: NcFiloBilgisi }) {
           style={{
             borderColor: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            color: 'var(--status-warning-text)',
+            color: 'var(--status-warning-text)'
           }}
         >
           {uyarilar.map((u) => (

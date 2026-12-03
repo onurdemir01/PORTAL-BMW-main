@@ -27,7 +27,7 @@ test('KN1 ortak bilesen katalogu PROP olarak alir (modul sahipligi)', () => {
   assert.doesNotMatch(
     s,
     esnek(/const SOURCES\s*[:=]/),
-    'katalog yine bilesene gomulmus — baska modul kullanamaz',
+    'katalog yine bilesene gomulmus — baska modul kullanamaz'
   );
 });
 
@@ -48,7 +48,7 @@ test('KN3 not GERCEKTEN cevapsiz kalan ekranlara baglandi', () => {
     // Uygulama listesi: kaynak YALNIZCA KOD YORUMUNDA yaziliydi.
     ['src/components/scalex/steps/WorkloadStep.tsx', 'SCALEX_APPS'],
     // Telnet cluster katalogu: kaynagi yalnizca BOS durumda soyluyordu.
-    ['src/components/telnet/steps/OcpClusterPickStep.tsx', 'OCP_CLUSTER_INDEX'],
+    ['src/components/telnet/steps/OcpClusterPickStep.tsx', 'OCP_CLUSTER_INDEX']
   ];
   for (const [dosya, anahtar] of beklenen) {
     const s = oku(dosya);
@@ -65,7 +65,7 @@ test('KN3 not GERCEKTEN cevapsiz kalan ekranlara baglandi', () => {
     assert.doesNotMatch(
       once,
       /\{\s*(false|0|null|undefined)\s*&&/,
-      `${dosya}: not olu bir dalin icinde — kaynakta var, ekranda YOK`,
+      `${dosya}: not olu bir dalin icinde — kaynakta var, ekranda YOK`
     );
   }
 });
@@ -88,7 +88,7 @@ test('KN4 katalogdaki her IDDIA kaynakta DOGRULANABILIR', () => {
   assert.match(
     oku('server/scalex/cluster-caps.cjs'),
     /scalex_cluster_caps/,
-    'katalog olmayan bir tabloyu gosteriyor',
+    'katalog olmayan bir tabloyu gosteriyor'
   );
 
   // `capabilities` modu GERCEKTEN var mi (PR-A'da erisilebilir yapildi)?
@@ -96,7 +96,7 @@ test('KN4 katalogdaki her IDDIA kaynakta DOGRULANABILIR', () => {
   assert.match(
     oku('src/api/scalexApi.ts'),
     /'capabilities'/,
-    'katalog erisilemeyen bir modu tarif ediyor',
+    'katalog erisilemeyen bir modu tarif ediyor'
   );
 
   // LogX/ScaleX katalogu gercekten `Openshift_Inventory` okuyor mu?
@@ -104,7 +104,7 @@ test('KN4 katalogdaki her IDDIA kaynakta DOGRULANABILIR', () => {
   assert.match(
     oku('server/logx/v2/ocp-inventory.cjs'),
     /dbo\.Openshift_Inventory/,
-    'katalog olmayan bir envanter tablosunu gosteriyor',
+    'katalog olmayan bir envanter tablosunu gosteriyor'
   );
 
   // Cluster hiyerarsisi gercekten bir PORTAL AYARI mi (tarama degil)?
@@ -112,7 +112,7 @@ test('KN4 katalogdaki her IDDIA kaynakta DOGRULANABILIR', () => {
   assert.match(
     oku('server/logx/v2/admin.cjs'),
     /listClusterIndex/,
-    'cluster katalogu admin tablosundan gelmiyor',
+    'cluster katalogu admin tablosundan gelmiyor'
   );
 });
 

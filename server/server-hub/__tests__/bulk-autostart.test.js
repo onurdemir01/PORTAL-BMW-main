@@ -25,11 +25,11 @@ const path = require('node:path');
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const API = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'api', 'serverHubApi.ts'),
-  'utf8',
+  'utf8'
 );
 const UI = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'components', 'server_hub', 'ServerHubPage.tsx'),
-  'utf8',
+  'utf8'
 );
 const TOPLU = fs.readFileSync(path.join(__dirname, '..', 'toplu-autostart.cjs'), 'utf8');
 // 2026-11-24: Toplu Restart ile ortak yasam dongusu (onay, plan eskimesi, secim asamasi, tick, yarim birakma)
@@ -87,12 +87,12 @@ test('BA5: iki karar da kodda anlatiliyor (kaldirma gerekcesi + kontrollu model)
   assert.match(
     SRC,
     /KONTROLLU TOPLU AUTO-START/,
-    '2026-11-14 kontrollu toplu karari kodda yazmiyor',
+    '2026-11-14 kontrollu toplu karari kodda yazmiyor'
   );
   assert.match(
     TOPLU,
     /YENIDEN BASLATMADA SESSIZ YENIDEN KOSMA YOK/,
-    'toplu modul basligi yeniden baslatma kuralini anlatmiyor',
+    'toplu modul basligi yeniden baslatma kuralini anlatmiyor'
   );
 });
 
@@ -100,90 +100,91 @@ test('BA6: kontrollu toplu - ust sinir ayardan, ONCE plan (plan_only: true), uyg
   assert.match(
     TOPLU,
     /_d\.ayarlar\.limit\('toplu_autostart'\)/,
-    'ust sinir Admin ayarindan okunmuyor',
+    'ust sinir Admin ayarindan okunmuyor'
   );
   // 2026-11-15 host XML: extra_vars tek yerde (isDegiskenleri; CLI ve host XML dali ayni plan_only'yi tasir)
   assert.match(
     fonksiyon(TOPLU, 'planIlerlet'),
     /isDegiskenleri\(host, parca, true\)/,
-    'plan isi plan_only: true acmiyor',
+    'plan isi plan_only: true acmiyor'
   );
   assert.match(
     fonksiyon(TOPLU, 'uygulaIlerlet'),
     /isDegiskenleri\(host, tazeListe, false\)/,
-    'uygulama isi plan_only: false degil',
+    'uygulama isi plan_only: false degil'
   );
   assert.equal(
     (fonksiyon(TOPLU, 'isDegiskenleri').match(/plan_only: planOnly,/g) || []).length,
     2,
-    'extra_vars dallarindan biri plan_only tasimiyor',
+    'extra_vars dallarindan biri plan_only tasimiyor'
   );
   // uygulama ogesi yalniz CALISIYOR (onaylanmis) isin BEKLIYOR ogesinden sahiplenilir
   assert.match(
     fonksiyon(TOPLU, 'uygulaIlerlet'),
     /durum = 'BEKLIYOR'[\s\S]*durum = 'CALISIYOR' AND kira_id/,
-    'uygulama onaysiz ise acilabiliyor',
+    'uygulama onaysiz ise acilabiliyor'
   );
   // Onay ortak kapidan gecer (toplu-cekirdek.cjs onayHazirla): plan hazir ve 15 dk icinde olmali.
   assert.match(
     fonksiyon(TOPLU, 'onayla'),
     /await C\.onayHazirla\(req, id\)/,
-    'onay ortak kapidan gecmiyor',
+    'onay ortak kapidan gecmiyor'
   );
   assert.match(
     icFonksiyon('onayHazirla'),
     /durum !== 'PLAN_HAZIR'/,
-    'onay plan hazir olmadan veriliyor',
+    'onay plan hazir olmadan veriliyor'
   );
   assert.match(
     icFonksiyon('onayHazirla'),
-    /if \(planEskiMi\(is\)\) \{\s*await planEskit\(req, id\);\s*throw/,
-    'eski plan onaylanabiliyor',
+    esnek(/if \(planEskiMi\(is\)\) \{\s*await planEskit\(req, id\);\s*throw/),
+    'eski plan onaylanabiliyor'
   );
   assert.match(
     CEKIRDEK,
     esnek(
-      /const planEskiMi = \(is\) => !is\.plan_bitis_at \|\| Date\.now\(\) - new Date\(is\.plan_bitis_at\)\.getTime\(\) > cfg\.planYasMs;/,
-    ),
+      /const planEskiMi = \(is\) => !is\.plan_bitis_at \|\| Date\.now\(\) - new Date\(is\.plan_bitis_at\)\.getTime\(\) > cfg\.planYasMs;/
+    )
   );
   assert.match(TOPLU, /planYasMs: PLAN_YAS_MS,/, 'plan yasi modulun sabitinden degil');
 });
 
 test('BA7: kontrollu toplu - parca basina TEK is, virgullu hedef YOK, isler SIRAYLA', () => {
   assert.ok(!/join\(','\)/.test(TOPLU), 'toplu modul virgullu hedef listesi uretiyor');
-  for (const ad of ['planIlerlet', 'uygulaIlerlet'])
+  for (const ad of ['planIlerlet', 'uygulaIlerlet']) {
     assert.match(fonksiyon(TOPLU, ad), /isDegiskenleri\(host, /, `${ad} tek hedef gondermiyor`);
+  }
   assert.equal(
     (fonksiyon(TOPLU, 'isDegiskenleri').match(/target_host: host,/g) || []).length,
     2,
-    'extra_vars dallarindan biri tek hedef gondermiyor',
+    'extra_vars dallarindan biri tek hedef gondermiyor'
   );
   // 2026-11-15 parcalama: ayni hostun parcalari da birbirini bekler (host kosulu yok; parca disi tum ogeler)
   assert.match(
     fonksiyon(TOPLU, 'uygulaIlerlet'),
     /NOT EXISTS \(SELECT 1 FROM server_hub_toplu_ogeler x[\s\S]*x\.is_id = \$1 AND x\.id NOT IN \(\$\{yerTutucu\(ids, 3\)\}\) AND x\.durum IN \('BASLATILIYOR', 'CALISIYOR'\)/,
-    'baska parca calisirken yeni parca baslatilabiliyor (sira yok)',
+    'baska parca calisirken yeni parca baslatilabiliyor (sira yok)'
   );
   assert.match(
     fonksiyon(TOPLU, 'uygulaIlerlet'),
     /\.slice\(0, n\)/,
-    'uygulama parcasi isBasinaJvm ile sinirlanmiyor',
+    'uygulama parcasi isBasinaJvm ile sinirlanmiyor'
   );
   assert.match(
     fonksiyon(TOPLU, 'planIlerlet'),
     esnek(/parcala\(tazeOg\.filter\(\(o\) => o\.durum === 'ADAY'\), n\)/),
-    'plan parcalanmiyor',
+    'plan parcalanmiyor'
   );
   // belirsiz launch isareti olmazsa toplu is "durdur" yolu uretimde olu kalir
   assert.match(
     fonksiyon(SRC, 'launch'),
-    /!\(st >= 400 && st < 500\)\) e\.launchBelirsiz = true;/,
-    'Server Hub launch belirsiz hatayi isaretlemiyor',
+    esnek(/!\(st >= 400 && st < 500\)\) e\.launchBelirsiz = true;/),
+    'Server Hub launch belirsiz hatayi isaretlemiyor'
   );
   assert.match(
     fonksiyon(TOPLU, 'uygulaIlerlet'),
     /e\??\.launchBelirsiz === true[\s\S]*topluDurdur\(is,/,
-    'belirsiz launch toplu isi durdurmuyor',
+    'belirsiz launch toplu isi durdurmuyor'
   );
 });
 
@@ -196,34 +197,34 @@ test('BA8: kontrollu toplu - kapilar /jvm-autostart ile AYNI fonksiyon', () => {
   assert.match(
     blok,
     /sunucuYazmaKapisi\(a, h, host\)/,
-    '/jvm-autostart ortak sunucu kapisini kullanmiyor',
+    '/jvm-autostart ortak sunucu kapisini kullanmiyor'
   );
   assert.match(
     blok,
     /jvmAutoStartKapisi\(j, \{ host, jvm, gen, enable \}\)/,
-    '/jvm-autostart ortak JVM kapisini kullanmiyor',
+    '/jvm-autostart ortak JVM kapisini kullanmiyor'
   );
   // Istemciden gelen secim TAZE degerlendirmeden yeniden turetilir: 2026-11-14'ten beri istekte degil, yurutucunun
   // secimDogrula adiminda (istek yalniz secimi yazar; uretimde 33 JVM'lik istek taze okumada 500 donmustu).
   assert.match(
     fonksiyon(TOPLU, 'secimDogrula'),
     /_d\.getAssessment\(true\)[\s\S]*adaylariTuret\(a\)[\s\S]*c\.action !== o\.eylem/,
-    'secim taze taramadan turetilmiyor',
+    'secim taze taramadan turetilmiyor'
   );
   assert.match(
     fonksiyon(TOPLU, 'planIlerlet'),
-    /if \(!\(await C\.secimAsamasi\(is, og, iptalMi, secimDogrula\)\)\) return;/,
-    'plan secimi dogrulamadan ilerliyor',
+    esnek(/if \(!\(await C\.secimAsamasi\(is, og, iptalMi, secimDogrula\)\)\) return;/),
+    'plan secimi dogrulamadan ilerliyor'
   );
   assert.match(
     icFonksiyon('secimAsamasi'),
-    /tamam = await secimDogrula\(is, og\);[\s\S]*if \(!tamam\) return false;/,
-    'secim asamasi dogrulamayi beklemiyor',
+    esnek(/tamam = await secimDogrula\(is, og\);[\s\S]*if \(!tamam\) return false;/),
+    'secim asamasi dogrulamayi beklemiyor'
   );
   assert.doesNotMatch(
     fonksiyon(TOPLU, 'olustur'),
     /getAssessment/,
-    'istek yine tum filoyu taze okuyor',
+    'istek yine tum filoyu taze okuyor'
   );
 });
 
@@ -235,7 +236,7 @@ test('BA9: kontrollu toplu - kirasi dusen is DEVAM ETTIRILMEZ (YARIM_KALDI)', ()
   assert.match(
     t,
     /is\.kira_id !== cfg\.surecId[\s\S]*yarimBirak\(is\)[\s\S]*continue;/,
-    'baska surecin isi ilerletiliyor',
+    'baska surecin isi ilerletiliyor'
   );
   const y = icFonksiyon('yarimBirak');
   assert.ok(!/launch/.test(y), 'yarim birakma is baslatiyor');
@@ -267,7 +268,7 @@ test('SB1 JVM hedefli uc var ve TEK (host, jvm) aliyor', () => {
   // Virgullu hedef listesi YOK: duzeltme playbook'u zaten reddediyor, uc de uretmemeli.
   assert.ok(
     !/join\(','\)/.test(blok),
-    'uc virgullu hedef listesi uretiyor - toplu islem geri gelmis',
+    'uc virgullu hedef listesi uretiyor - toplu islem geri gelmis'
   );
   assert.match(blok, /target_host: host/, 'tek hedef gonderilmiyor');
 });
@@ -280,7 +281,7 @@ test('SB2 HEDEF TARAMADAN DOGRULANIR (istemciden gelen JVM adi dogrudan gecmez)'
   assert.match(
     blok,
     /\(h\.jvms \|\| \[\]\)\.find\(\(x\) => x\.name === jvm && Number\(x\.gen\) === gen\)/,
-    'JVM son taramada GERCEKTEN var mi diye bakilmiyor - extra_vars ile keyfi hedef secilebilir',
+    'JVM son taramada GERCEKTEN var mi diye bakilmiyor - extra_vars ile keyfi hedef secilebilir'
   );
 });
 
@@ -297,7 +298,7 @@ test('SB4 ZATEN ISTENEN DURUMDA is ACILMAZ', () => {
   const blok = rotaBlogu(i);
   assert.match(blok, /jvmAutoStartKapisi\(j, /, 'uc JVM kapisini cagirmiyor');
   const k = fonksiyon(KAPI, 'jvmAutoStartKapisi');
-  assert.match(k, /if \(j\.autoStart === hedef\)/, 'mevcut durum kontrolu yok');
+  assert.match(k, esnek(/if \(j\.autoStart === hedef\)/), 'mevcut durum kontrolu yok');
   assert.match(k, /zaten auto-start/, 'kullaniciya sebep soylenmiyor');
 });
 
@@ -311,6 +312,6 @@ test('SB5 ekranda SATIR BAZINDA dugme var ve onay istiyor', () => {
   assert.match(
     UI,
     /serverHubApi\s*\n?\s*\.host\(host, true\)/,
-    'islem sonrasi tarama tazelenmiyor',
+    'islem sonrasi tarama tazelenmiyor'
   );
 });

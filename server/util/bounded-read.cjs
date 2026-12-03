@@ -36,7 +36,7 @@
 function tooLargeError(label, maxBytes) {
   return Object.assign(
     new Error(`${label}: yanıt çok büyük (> ${Math.round(maxBytes / 1024)} KB) — okuma kesildi.`),
-    { status: 502, tooLarge: true, permanent: true },
+    { status: 502, tooLarge: true, permanent: true }
   );
 }
 
@@ -58,11 +58,16 @@ function readResponseLimited(response, { maxBytes, label, onAbort } = {}) {
     const parcalar = [];
 
     const kes = (err) => {
-      if (bitti) return;
+      if (bitti) {
+        return;
+      }
       bitti = true;
       try {
-        if (typeof onAbort === 'function') onAbort();
-        else if (typeof response.destroy === 'function') response.destroy();
+        if (typeof onAbort === 'function') {
+          onAbort();
+        } else if (typeof response.destroy === 'function') {
+          response.destroy();
+        }
       } catch {
         /* kapatma hatasi yutulur — asil hata asagida bildiriliyor */
       }
@@ -70,7 +75,9 @@ function readResponseLimited(response, { maxBytes, label, onAbort } = {}) {
     };
 
     response.on('data', (c) => {
-      if (bitti) return;
+      if (bitti) {
+        return;
+      }
       bayt += c.length;
       if (bayt > maxBytes) {
         kes(tooLargeError(label, maxBytes));
@@ -79,14 +86,18 @@ function readResponseLimited(response, { maxBytes, label, onAbort } = {}) {
       parcalar.push(c);
     });
     response.on('end', () => {
-      if (bitti) return;
+      if (bitti) {
+        return;
+      }
       bitti = true;
       resolve(Buffer.concat(parcalar).toString('utf8'));
     });
     // `destroy()` sonrasi gelen ECONNRESET, BIZIM kestigimiz baglantidir;
     // zaten reddedilmis promise'i ikinci kez reddetmeye calismaz.
     response.on('error', (err) => {
-      if (bitti) return;
+      if (bitti) {
+        return;
+      }
       bitti = true;
       reject(err);
     });
@@ -109,7 +120,9 @@ async function readBodyLimited(body, { maxBytes, label } = {}) {
   for await (const parca of body) {
     bayt += parca.length;
     if (bayt > maxBytes) {
-      if (typeof body.destroy === 'function') body.destroy();
+      if (typeof body.destroy === 'function') {
+        body.destroy();
+      }
       throw tooLargeError(label, maxBytes);
     }
     parcalar.push(parca);
@@ -126,7 +139,9 @@ async function readBodyLimited(body, { maxBytes, label } = {}) {
  */
 function parseJsonLimited(text, { maxBytes, label } = {}) {
   const bayt = Buffer.byteLength(text || '', 'utf8');
-  if (bayt > maxBytes) throw tooLargeError(label, maxBytes);
+  if (bayt > maxBytes) {
+    throw tooLargeError(label, maxBytes);
+  }
   return JSON.parse(text);
 }
 
@@ -159,14 +174,18 @@ async function readBodyPreview(body, { maxBytes = 4096 } = {}) {
   // doner. Yine de DURUYOR, cunku govdesiz yanit (204, HEAD) bir SAVUNMA
   // durumu degil NORMAL bir durumdur; normal yolu istisna mekanizmasina
   // yikmak kodu okunmaz yapardi.
-  if (!body) return '';
+  if (!body) {
+    return '';
+  }
   const parcalar = [];
   let bayt = 0;
   try {
     for await (const parca of body) {
       parcalar.push(parca);
       bayt += parca.length;
-      if (bayt >= maxBytes) break;
+      if (bayt >= maxBytes) {
+        break;
+      }
     }
   } catch {
     /* okuma yarida kesildi — eldeki kadari yine de teshise yarar */
@@ -188,5 +207,5 @@ module.exports = {
   readBodyLimited,
   readBodyPreview,
   parseJsonLimited,
-  tooLargeError,
+  tooLargeError
 };

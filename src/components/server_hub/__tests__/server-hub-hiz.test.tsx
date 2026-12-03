@@ -20,7 +20,7 @@ const m = vi.hoisted(() => ({
   limitler: vi.fn(),
   hostAdlari: vi.fn(),
   jobStatus: vi.fn(),
-  ozet: vi.fn(),
+  ozet: vi.fn()
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
@@ -30,18 +30,19 @@ vi.mock('@/api/serverHubApi', async (orig) => ({
     findings: m.findings,
     limitler: m.limitler,
     hostAdlari: m.hostAdlari,
-    jobStatus: m.jobStatus,
-  },
+    jobStatus: m.jobStatus
+  }
 }));
 vi.mock('@/api/earEnvanterApi', async (orig) => ({
   ...(await orig<typeof import('@/api/earEnvanterApi')>()),
-  earApi: { ozet: m.ozet, uygulamalar: vi.fn(async () => ({ ok: true, satirlar: [], toplam: 0 })) },
+  earApi: { ozet: m.ozet, uygulamalar: vi.fn(async () => ({ ok: true, satirlar: [], toplam: 0 })) }
 }));
 
 import ServerHubPage from '@/components/server_hub/ServerHubPage';
 import EarEnvanterTab from '@/components/server_hub/EarEnvanterTab';
 import { SekmeKabi } from '@/components/server_hub/sekmeGorunurlugu';
 import * as shOnbellek from '@/components/server_hub/shOnbellek';
+import { esnek } from '../../../../server/__tests__/fixtures/kod-deseni.cjs';
 
 const sunucu = (i: number) => ({
   host: `APPSRV${String(i).padStart(4, '0')}`,
@@ -55,14 +56,14 @@ const sunucu = (i: number) => ({
   topFinding: '',
   scanDate: '2026-11-05',
   cpuS: null,
-  hostClass: 'genel',
+  hostClass: 'genel'
 });
 const overview = (n: number) => ({
   ok: true,
   tableMissing: false,
   latestScan: '2026-11-05',
   summary: null,
-  hosts: Array.from({ length: n }, (_, i) => sunucu(i)),
+  hosts: Array.from({ length: n }, (_, i) => sunucu(i))
 });
 
 beforeEach(() => {
@@ -123,7 +124,7 @@ describe('Server Hub hızı', () => {
     expect(screen.getByText('APPSRV0199')).toBeInTheDocument();
     expect(screen.queryByText('APPSRV0000')).toBeNull();
     fireEvent.change(screen.getByPlaceholderText('sunucu ya da bulgu ara'), {
-      target: { value: 'APPSRV00' },
+      target: { value: 'APPSRV00' }
     });
     await waitFor(() => expect(screen.getByText('1–100 / 100')).toBeInTheDocument());
     expect(screen.getByText('APPSRV0000')).toBeInTheDocument();
@@ -159,15 +160,15 @@ describe('SH4 gizli sekmede yoklama yok', () => {
         created_at: '2026-11-05T10:00:00Z',
         finished_at: null,
         alinan: 0,
-        partiler: [],
+        partiler: []
       },
       son: null,
-      sayilar: null,
+      sayilar: null
     });
     const { rerender } = render(
       <SekmeKabi id="envanter" etkin="hosts">
         <EarEnvanterTab />
-      </SekmeKabi>,
+      </SekmeKabi>
     );
     await waitFor(() => expect(m.ozet).toHaveBeenCalledTimes(1));
     await act(async () => {
@@ -177,7 +178,7 @@ describe('SH4 gizli sekmede yoklama yok', () => {
     rerender(
       <SekmeKabi id="envanter" etkin="envanter">
         <EarEnvanterTab />
-      </SekmeKabi>,
+      </SekmeKabi>
     );
     await act(async () => {
       vi.advanceTimersByTime(15_000);
@@ -194,11 +195,11 @@ describe('SH5 kaynak kapıları', () => {
     expect(sh).toMatch(/<FindingsTab key=\{bulguNo\} initial=\{findingsFilter\}[^>]*\/>/);
     expect(sh).toMatch(/setBulguNo\(\(n\) => n \+ 1\);\s*sekmeAc\('findings'\);/);
     const rt = oku('RetirementTab.tsx');
-    expect(rt).toMatch(/if \(!canliGerek \|\| !gorunur\) return;/);
-    expect(rt).toMatch(/if \(!rec \|\| !tids \|\| !gorunur\) return;/);
+    expect(rt).toMatch(esnek(/if \(!canliGerek \|\| !gorunur\) return;/));
+    expect(rt).toMatch(esnek(/if \(!rec \|\| !tids \|\| !gorunur\) return;/));
     expect(rt).toMatch(/\}, \[rec, gorunur\]\);/);
     const rk = oku('RebootKontroluTab.tsx');
-    expect(rk).toMatch(/!\/_kosuyor\$\/\.test\(secili\.durum\) \|\| !gorunur\) return;/);
+    expect(rk).toMatch(esnek(/!\/_kosuyor\$\/\.test\(secili\.durum\) \|\| !gorunur\) return;/));
     expect(rk).not.toMatch(/serverHubApi\.overview\(/);
   });
 });

@@ -24,7 +24,7 @@ const KURUM_JS = {
   'prefer-object-has-own': 'error', // S6653
   'prefer-promise-reject-errors': 'error', // S6671
   'no-unneeded-ternary': 'error', // S6644
-  'sonarjs/publicly-writable-directories': 'error', // S5443 (hotspot)
+  'sonarjs/publicly-writable-directories': 'error' // S5443 (hotspot)
 };
 // Tip bilgisi isteyen JS kurallari (tsconfig.eslint.json ile).
 const KURUM_JS_TIPLI = {
@@ -32,14 +32,14 @@ const KURUM_JS_TIPLI = {
   '@typescript-eslint/prefer-for-of': 'error', // S4138
   'sonarjs/no-misleading-array-reverse': 'error', // S4043
   'sonarjs/function-return-type': 'error', // S3800
-  'sonarjs/argument-type': 'error', // S3782
+  'sonarjs/argument-type': 'error' // S3782
 };
 const KURUM_TS = {
   'sonarjs/no-unenclosed-multiline-block': 'error', // S2681
   'sonarjs/no-extra-arguments': 'error', // S930
   'sonarjs/no-misleading-array-reverse': 'error', // S4043
   'sonarjs/no-inverted-boolean-check': 'error', // S1940
-  'sonarjs/no-alphabetical-sort': 'error', // S2871 (bug)
+  'sonarjs/no-alphabetical-sort': 'error' // S2871 (bug)
 };
 
 export default [
@@ -51,13 +51,13 @@ export default [
       parserOptions: {
         ecmaFeatures: { jsx: true },
         ecmaVersion: 'latest',
-        sourceType: 'module',
+        sourceType: 'module'
       },
-      globals: { ...globals.browser },
+      globals: { ...globals.browser }
     },
     plugins: {
       '@typescript-eslint': tsPlugin,
-      'react-hooks': reactHooks,
+      'react-hooks': reactHooks
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -81,8 +81,8 @@ export default [
       'no-irregular-whitespace': 'warn',
       // React Compiler (babel-plugin-react-compiler) bu projede kullanilmiyor;
       // @tanstack/react-virtual useVirtualizer bekci testleriyle zorunlu.
-      'react-hooks/incompatible-library': 'off',
-    },
+      'react-hooks/incompatible-library': 'off'
+    }
   },
   {
     // Node testleri `*.test.js` (CommonJS; klasordeki package.json "type": "commonjs").
@@ -92,12 +92,12 @@ export default [
       'shared/**/*.cjs',
       'scripts/**/*.cjs',
       'server/**/*.test.js',
-      'src/**/__tests__/**/*.test.js',
+      'src/**/__tests__/**/*.test.js'
     ],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',
-      globals: { ...globals.node },
+      globals: { ...globals.node }
     },
     rules: {
       'no-unused-vars': 'off',
@@ -107,8 +107,8 @@ export default [
       'no-useless-escape': 'off',
       'no-useless-assignment': 'off',
       'no-regex-spaces': 'off',
-      'no-irregular-whitespace': 'warn',
-    },
+      'no-irregular-whitespace': 'warn'
+    }
   },
   {
     // Gelistirici betikleri (ES modulu): Node ortami.
@@ -116,19 +116,19 @@ export default [
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
-      globals: { ...globals.node },
+      globals: { ...globals.node }
     },
     rules: {
-      'no-empty': ['error', { allowEmptyCatch: true }],
-    },
+      'no-empty': ['error', { allowEmptyCatch: true }]
+    }
   },
   {
-    ignores: ['dist/**', 'node_modules/**', 'gelistirme/**', '.claude/worktrees/**'],
+    ignores: ['dist/**', 'node_modules/**', 'gelistirme/**', '.claude/worktrees/**']
   },
   {
     files: ['{server,src,shared,scripts}/**/*.{cjs,mjs}'],
     plugins: { sonarjs },
-    rules: KURUM_JS,
+    rules: KURUM_JS
   },
   {
     files: ['{server,src,shared,scripts}/**/*.cjs'],
@@ -139,11 +139,11 @@ export default [
       parserOptions: {
         project: './tsconfig.eslint.json',
         tsconfigRootDir: import.meta.dirname,
-        ecmaFeatures: { globalReturn: true },
-      },
+        ecmaFeatures: { globalReturn: true }
+      }
     },
     plugins: { sonarjs, '@typescript-eslint': tsPlugin },
-    rules: KURUM_JS_TIPLI,
+    rules: KURUM_JS_TIPLI
   },
   {
     // ES modulu betikler: ayni tip bilgili kurallar (kurumsal is #52'de iki .mjs S6582'si ESLint'ten kacmisti).
@@ -151,20 +151,26 @@ export default [
     languageOptions: {
       parser: tsParser,
       sourceType: 'module',
-      parserOptions: { project: './tsconfig.eslint.json', tsconfigRootDir: import.meta.dirname },
+      parserOptions: { project: './tsconfig.eslint.json', tsconfigRootDir: import.meta.dirname }
     },
     plugins: { sonarjs, '@typescript-eslint': tsPlugin },
-    rules: KURUM_JS_TIPLI,
+    rules: KURUM_JS_TIPLI
   },
   {
     // Tip bilgisi: S4043 dizi oldugunu bilmeden yakalayamaz (is #52 typescript:S4043 ESLint'ten kacmisti).
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/**/*.test.{ts,tsx}', 'src/**/__tests__/**'],
     languageOptions: {
-      parserOptions: { project: './tsconfig.json', tsconfigRootDir: import.meta.dirname },
+      parserOptions: { project: './tsconfig.json', tsconfigRootDir: import.meta.dirname }
     },
     plugins: { sonarjs },
-    rules: KURUM_TS,
+    rules: KURUM_TS
   },
   eslintConfigPrettier,
+  {
+    // K19 (2026-12-04, kullanici karari): her if / else / for / while govdesi suslu parantezli (Sonar S121).
+    // eslint-config-prettier `curly`'yi kapatir; 'all' secenegi Prettier ile catismaz, bu yuzden ondan SONRA.
+    // Sondaki virgul (S1537) .prettierrc trailingComma: none ile.
+    rules: { curly: ['error', 'all'] }
+  }
 ];

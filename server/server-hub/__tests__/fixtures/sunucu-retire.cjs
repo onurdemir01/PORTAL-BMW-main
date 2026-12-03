@@ -23,7 +23,7 @@ const H = (host, products, ek = {}) => ({
   proc_visibility: 'FULL',
   sock_visibility: 'PID',
   loaded_at: `${BUGUN}T06:00:00Z`,
-  ...ek,
+  ...ek
 });
 const W = (host, product = 'IHS', ek = {}) => ({
   host,
@@ -37,7 +37,7 @@ const W = (host, product = 'IHS', ek = {}) => ({
   check_rc: 0,
   vhost_trust: 'FULL',
   running_src: 'PS',
-  ...ek,
+  ...ek
 });
 const V = (host, server_name, ek = {}) => ({
   host,
@@ -61,7 +61,7 @@ const V = (host, server_name, ek = {}) => ({
   log_read_as: 'www',
   repeat_7d: 0,
   repeat_uris: '',
-  ...ek,
+  ...ek
 });
 const J = (host, jvm, ek = {}) => ({
   host,
@@ -74,7 +74,7 @@ const J = (host, jvm, ek = {}) => ({
   ports: '',
   running_src: 'PS_ABSENT',
   cfg_src: 'CLI_WILDCARD',
-  ...ek,
+  ...ek
 });
 /** JBoss kurulum satiri (CLI OK); domain kapaliysa cli SKIP + 'host controller calismiyor'. */
 const B = (host, ek = {}) => ({
@@ -84,7 +84,7 @@ const B = (host, ek = {}) => ({
   host_state: 'running',
   cli: 'OK',
   note: '',
-  ...ek,
+  ...ek
 });
 /** IP satiri (www fazi check_ips); birincil satir yoksa IP envanteri olculmemis sayilir. */
 const IP = (host, ip, ek = {}) => ({
@@ -94,7 +94,7 @@ const IP = (host, ip, ek = {}) => ({
   primary: 1,
   is_primary: 1,
   used_by: 'vhost',
-  ...ek,
+  ...ek
 });
 const taranma = (gunOnce = 0) =>
   new Date(Date.parse(`${BUGUN}T06:00:00Z`) - gunOnce * 86400000).toISOString();
@@ -105,7 +105,7 @@ const U7 = (ad, jvm, ek = {}) => ({
   durum: 'TAM',
   warSayisi: 1,
   xml: { durum: 'VAR', jvmler: [{ ad: jvm, auto_start: false }] },
-  ...ek,
+  ...ek
 });
 const earHost = (host, uygulamalar, gunOnce = 0) => ({
   host,
@@ -113,7 +113,7 @@ const earHost = (host, uygulamalar, gunOnce = 0) => ({
   taranma: taranma(gunOnce),
   durum: 'TAM',
   kokGirdileri: null,
-  uygulamalar,
+  uygulamalar
 });
 
 /** 3 katman: APP'te iki durmus JVM, WEB'teki iki bos vhost'a Web-App ile esli. */
@@ -128,8 +128,8 @@ const ucKatman = () => ({
   sshd: [],
   ear: {
     okunamadi: false,
-    hostlar: [earHost(APP, [U7('OLDAPP.ear', 'oldapp'), U7('OLDCRM.ear', 'oldcrm')])],
-  },
+    hostlar: [earHost(APP, [U7('OLDAPP.ear', 'oldapp'), U7('OLDCRM.ear', 'oldcrm')])]
+  }
 });
 /** 2 katman: IKI'de IHS vhost'u localhost:8180 ile ayni makinedeki durmus JVM'e proxy eder. */
 const ikiKatman = () => ({
@@ -141,7 +141,7 @@ const ikiKatman = () => ({
   vhosts: [V(IKI, 'billing.test.local', { proxy_targets: 'localhost:8180' })],
   ips: [IP(IKI, '10.0.0.1')],
   sshd: [],
-  ear: { okunamadi: false, hostlar: [earHost(IKI, [U7('BILLING.ear', 'billing')])] },
+  ear: { okunamadi: false, hostlar: [earHost(IKI, [U7('BILLING.ear', 'billing')])] }
 });
 
 module.exports = { BUGUN, NOW, APP, WEB, IKI, H, W, V, J, B, IP, U7, earHost, ucKatman, ikiKatman };

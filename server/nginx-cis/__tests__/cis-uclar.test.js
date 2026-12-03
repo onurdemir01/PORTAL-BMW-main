@@ -41,54 +41,71 @@ const D = {
   launchCagri: [],
   status: 'running',
   statusHata: null,
-  audit: [],
+  audit: []
 };
 
 sahte('inventory/mssql.cjs', {
   query: async (sql) => {
     D.disSorgu++;
-    if (/OBJECT_ID/.test(sql)) return { recordset: [{ oid: D.tabloVar ? 1 : null }] };
-    if (/FROM dbo\.Nginx_Cis_Results/.test(sql)) return { recordset: D.results };
-    if (/FROM dbo\.Nginx_Cis_Hosts/.test(sql)) return { recordset: D.hosts };
+    if (/OBJECT_ID/.test(sql)) {
+      return { recordset: [{ oid: D.tabloVar ? 1 : null }] };
+    }
+    if (/FROM dbo\.Nginx_Cis_Results/.test(sql)) {
+      return { recordset: D.results };
+    }
+    if (/FROM dbo\.Nginx_Cis_Hosts/.test(sql)) {
+      return { recordset: D.hosts };
+    }
     throw new Error(`beklenmeyen dis sorgu: ${sql}`);
-  },
+  }
 });
 sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     D.portal.push({ sql, params });
-    if (D.portalHata && D.portalHata.test(sql)) throw new Error('portal db hatasi');
-    if (/COUNT\(\*\) FROM nginx_cis_exceptions/.test(sql))
+    if (D.portalHata && D.portalHata.test(sql)) {
+      throw new Error('portal db hatasi');
+    }
+    if (/COUNT\(\*\) FROM nginx_cis_exceptions/.test(sql)) {
       return {
-        rows: [{ ec: D.exceptions.length + D.stampEk, oc: D.overrides.length, em: '', om: '' }],
+        rows: [{ ec: D.exceptions.length + D.stampEk, oc: D.overrides.length, em: '', om: '' }]
       };
-    if (/^SELECT id, item_id, host, note/.test(sql)) return { rows: D.exceptions };
-    if (/^SELECT id, item_id, expected/.test(sql)) return { rows: D.overrides };
-    if (/SELECT id FROM nginx_cis_exceptions/.test(sql))
+    }
+    if (/^SELECT id, item_id, host, note/.test(sql)) {
+      return { rows: D.exceptions };
+    }
+    if (/^SELECT id, item_id, expected/.test(sql)) {
+      return { rows: D.overrides };
+    }
+    if (/SELECT id FROM nginx_cis_exceptions/.test(sql)) {
       return {
         rows: D.exceptions
           .filter((e) => e.item_id === params[0] && (e.host || '') === params[1])
-          .map((e) => ({ id: e.id })),
+          .map((e) => ({ id: e.id }))
       };
-    if (/SELECT id FROM nginx_cis_overrides/.test(sql))
+    }
+    if (/SELECT id FROM nginx_cis_overrides/.test(sql)) {
       return {
         rows: D.overrides
           .filter((o) => o.item_id === params[0] && o.expected === params[1])
-          .map((o) => ({ id: o.id })),
+          .map((o) => ({ id: o.id }))
       };
+    }
     return { rows: [], rowCount: 1 };
-  },
+  }
 });
 sahte('auth/index.cjs', {
   requireAuth: (req, res, next) => {
     const rol = req.headers['x-rol'];
-    if (!rol) return res.status(401).json({ ok: false });
+    if (!rol) {
+      return res.status(401).json({ ok: false });
+    }
     req.session = { user: { username: 'ornek', role: rol } };
     next();
-  },
+  }
 });
 sahte('auth/visibility.cjs', {
   requireVisiblePrefix: () => (req, res, next) => next(),
-  requireVisible: () => (req, res, next) => next(),
+  requireVisible: () => (req, res, next) => next()
 });
 const temizlikler = [];
 sahte('nginx-console/eski-sunucu.cjs', {
@@ -102,22 +119,26 @@ sahte('nginx-console/eski-sunucu.cjs', {
         goster
           ? rows
           : rows.filter((r) => {
-              if (r.host !== ESKI) return true;
+              if (r.host !== ESKI) {
+                return true;
+              }
               gizli.add(r.host);
               return false;
             }),
-      bilgi: () => ({ sayi: gizli.size, hostlar: [...gizli], gosteriliyor: goster }),
+      bilgi: () => ({ sayi: gizli.size, hostlar: [...gizli], gosteriliyor: goster })
     };
-  },
+  }
 });
 sahte('ansible/playbook-registry.cjs', {
   getByKey: async () => D.reg,
-  getEffectiveTemplateId: (row) => row.templateId,
+  getEffectiveTemplateId: (row) => row.templateId
 });
 sahte('ansible/template-preflight.cjs', {
   assertTemplateAcceptsExtraVars: async () => {
-    if (D.preflightHata) throw D.preflightHata;
-  },
+    if (D.preflightHata) {
+      throw D.preflightHata;
+    }
+  }
 });
 sahte('ansible/runner.cjs', {
   launchJobOnServer: async (...a) => {
@@ -125,10 +146,12 @@ sahte('ansible/runner.cjs', {
     return D.launch;
   },
   getJobStatusOnServer: async () => {
-    if (D.statusHata) throw D.statusHata;
+    if (D.statusHata) {
+      throw D.statusHata;
+    }
     return { status: D.status };
   },
-  getJobOutputOnServer: async () => ({ output: 'PLAY RECAP' }),
+  getJobOutputOnServer: async () => ({ output: 'PLAY RECAP' })
 });
 sahte('audit/index.cjs', { auditPortal: (req, olay, ek) => D.audit.push({ olay, ek }) });
 
@@ -153,7 +176,7 @@ const tara = (host, ek = {}) => ({
   msg: null,
   scan_date: '2026-11-20',
   scanned_at: '2026-11-20T03:15:00Z',
-  ...ek,
+  ...ek
 });
 const sonuc = (host, item_id, status, observed = '') => ({ host, item_id, status, observed });
 
@@ -167,7 +190,7 @@ beforeEach(() => {
       sonuc(H1, '2.1.3', 'FAIL', 'on'),
       sonuc(H2, '1.1.1', 'PASS'),
       sonuc(H2, '2.1.3', 'PASS', 'off'),
-      sonuc(ESKI, '1.1.1', 'FAIL'),
+      sonuc(ESKI, '1.1.1', 'FAIL')
     ],
     exceptions: [],
     overrides: [],
@@ -180,16 +203,18 @@ beforeEach(() => {
     launchCagri: [],
     status: 'running',
     statusHata: null,
-    audit: [],
+    audit: []
   });
-  for (const fn of temizlikler) fn();
+  for (const fn of temizlikler) {
+    fn();
+  }
 });
 
 async function istek(yol, { rol = 'Admin', method = 'GET', body } = {}) {
   const r = await fetch(base + yol, {
     method,
     headers: { 'x-rol': rol, ...(body ? { 'content-type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? JSON.stringify(body) : undefined
   });
   return { status: r.status, body: await r.json() };
 }
@@ -203,7 +228,7 @@ test('NC1 yetki: Admin olmayan yalniz okur, yazamaz ve tarama tetikleyemez', asy
     ['/overrides', 'PUT', { itemId: '2.1.3', expected: 'on' }],
     ['/overrides/1', 'DELETE'],
     ['/rescan', 'POST', {}],
-    ['/job-status/1/2', 'GET'],
+    ['/job-status/1/2', 'GET']
   ]) {
     const r = await istek(yol, { rol: 'User', method, body });
     assert.equal(r.status, 403, `${method} ${yol}`);
@@ -222,7 +247,9 @@ test('NC2 /overview: tablo yoksa acik mesaj; varsa skor, eski sunucu dusurulur',
   assert.equal(r.body.catalog.length > 0, true);
 
   D.tabloVar = true;
-  for (const fn of temizlikler) fn();
+  for (const fn of temizlikler) {
+    fn();
+  }
   D.exceptions = [{ id: 1, item_id: '2.1.3', host: null, note: 'kurum gzip acik' }];
   r = await istek('/overview?fresh=1');
   assert.equal(r.body.tableMissing, false);
@@ -278,7 +305,7 @@ test('NC5 istisna: dogrulama, ekle, guncelle, sil', async () => {
     [{ itemId: '9.9.9', note: 'n' }, /Bilinmeyen CIS maddesi/],
     [{ itemId: '*', note: 'n' }, /sunucu adı zorunlu/],
     [{ itemId: '1.1.1', host: 'x', note: 'n' }, /Geçersiz sunucu adı/],
-    [{ itemId: '1.1.1', note: '   ' }, /Not zorunlu/],
+    [{ itemId: '1.1.1', note: '   ' }, /Not zorunlu/]
   ];
   for (const [body, re] of kotu) {
     const r = await istek('/exceptions', { method: 'PUT', body });
@@ -287,7 +314,7 @@ test('NC5 istisna: dogrulama, ekle, guncelle, sil', async () => {
   }
   let r = await istek('/exceptions', {
     method: 'PUT',
-    body: { itemId: '*', host: H1.toLowerCase(), note: '  devreden cikiyor ' },
+    body: { itemId: '*', host: H1.toLowerCase(), note: '  devreden cikiyor ' }
   });
   assert.equal(r.status, 200);
   const ins = D.portal.find((q) => /INSERT INTO nginx_cis_exceptions/.test(q.sql));
@@ -325,13 +352,13 @@ test('NC6 referans: dogrulama, ayni deger guncellenir, yeni deger eklenir, sil',
   D.overrides = [{ id: 3, item_id: '2.1.3', expected: 'on', note: '' }];
   r = await istek('/overrides', {
     method: 'PUT',
-    body: { itemId: '2.1.3', expected: 'on', note: 'kurum karari' },
+    body: { itemId: '2.1.3', expected: 'on', note: 'kurum karari' }
   });
   assert.equal(r.status, 200);
   assert.deepEqual(D.portal.find((q) => /UPDATE nginx_cis_overrides/.test(q.sql)).params, [
     3,
     'kurum karari',
-    'ornek',
+    'ornek'
   ]);
   r = await istek('/overrides', { method: 'PUT', body: { itemId: '2.1.3', expected: 'static' } });
   assert.equal(r.status, 200);
@@ -339,7 +366,7 @@ test('NC6 referans: dogrulama, ayni deger guncellenir, yeni deger eklenir, sil',
     '2.1.3',
     'static',
     '',
-    'ornek',
+    'ornek'
   ]);
   assert.equal(D.audit.at(-1).olay, 'nginx_cis_override_set');
   // Referans skora yansir: H1'in 'on' degeri kabul edilen degerle gecer.
@@ -372,7 +399,7 @@ test('NC7 rescan: kayit yok 501, preflight reddi, tetik ve is gecmisi', async (t
   D.launch = { jobId: 901, status: 'pending' };
   r = await istek('/rescan', {
     method: 'POST',
-    body: { hosts: [H1.toLowerCase(), ' bad host ', H2] },
+    body: { hosts: [H1.toLowerCase(), ' bad host ', H2] }
   });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body, {
@@ -380,7 +407,7 @@ test('NC7 rescan: kayit yok 501, preflight reddi, tetik ve is gecmisi', async (t
     jobId: 901,
     status: 'pending',
     awxServerId: 2,
-    hosts: [H1, H2],
+    hosts: [H1, H2]
   });
   assert.deepEqual(D.launchCagri[0].slice(0, 3), [2, 41, { target_hosts: `${H1},${H2}` }]);
   const gecmis = D.portal.find((q) => /INSERT INTO ansible_job_history/.test(q.sql));

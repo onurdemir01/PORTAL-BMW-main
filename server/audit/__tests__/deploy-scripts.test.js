@@ -19,7 +19,7 @@ test('DS1 sunucu: /deploy-scripts ucu, uzun tablodan pivot, tab kapisi "deploy"'
   assert.match(src, /dbo\.DeployScriptsInventory/);
   assert.ok(
     src.includes(String.raw`deploy-scripts(\/|$)/, 'deploy']`),
-    'TAB_OF_PATH deploy kapisi yok',
+    'TAB_OF_PATH deploy kapisi yok'
   );
   // root parametresi SQL'e metin olarak DEGIL, bagli parametre olarak girer
   assert.match(src, /WHERE root = @root/);
@@ -32,19 +32,19 @@ test('DS1 sunucu: /deploy-scripts ucu, uzun tablodan pivot, tab kapisi "deploy"'
   // sekmesinden cikti; iki kokun birlesiminde ayri genel + OREVM/ORPRV hesabi (buildSunucuGeneli).
   assert.match(
     src,
-    /function scriptDeviationReport\(raw, scripts, majorityOverride, opts = \{\}\)/,
+    /function scriptDeviationReport\(raw, scripts, majorityOverride, opts = \{\}\)/
   );
   assert.equal(
     (src.match(/scriptDeviationReport\(/g) || []).length,
     7,
-    'tanim + sunucu geneli(genel) + sunucu geneli(OREVM/ORPRV) + init(genel) + init(OREVM/ORPRV) + deploy(genel) + deploy(OREVM/ORPRV)',
+    'tanim + sunucu geneli(genel) + sunucu geneli(OREVM/ORPRV) + init(genel) + init(OREVM/ORPRV) + deploy(genel) + deploy(OREVM/ORPRV)'
   );
   // 2026-09-24: Deployment Scripts de OREVM/ORPRV'yi ayirir - Init ile ayni sekil
   assert.match(src, /const genelRaw = raw\.filter\(\(r\) => !isSpecialHost\(r\.host\)\)/g);
   assert.equal(
     (src.match(/scriptDeviationReport\(ozelRaw, scripts, majorityOf[,)]/g) || []).length,
     2,
-    'hem Init hem Deployment ozel sunuculari GENEL cogunluga gore olcmeli',
+    'hem Init hem Deployment ozel sunuculari GENEL cogunluga gore olcmeli'
   );
 });
 
@@ -56,7 +56,7 @@ test('DS2 istemci: sekme, tip, liste, yardim bolumu, API', () => {
   assert.match(tek, /\{ id: 'deploy', label: 'Deployment Scripts'/);
   assert.ok(
     tek.includes(`activeTab === 'deploy' && <ScriptsAudit kind="deploy" />`),
-    'deploy sekmesi render edilmiyor',
+    'deploy sekmesi render edilmiyor'
   );
   assert.match(page, /title: 'Deployment Scripts Audit'/);
   const api = read('src/api/denetimApi.ts');
@@ -69,7 +69,7 @@ test('DS3 erisim: seed tab:denetim:deploy + DENETIM_TAB_KEYS', () => {
   // Dizi satirlara bolunmus olabilir (prettier): bosluklar normallenerek aranir.
   assert.match(
     read('server/auth/visibility-routes.cjs').replace(/\s+/g, ' '),
-    /'init', 'deploy', 'routetraffic', 'envanter'/,
+    /'init', 'deploy', 'routetraffic', 'envanter'/
   );
 });
 
@@ -77,10 +77,12 @@ test('DS4 Ansible job dosyalari repo icinde belgelenmis (tablo adi ve CSV sozles
   // Portal tablo adi ile Ansible loader'in tablo adi AYNI olmali (iki repo, tek sozlesme)
   const ans =
     'C:/Users/demir/Downloads/Compressed/gar_bmt_ansible_scripts/bmw_wds_scripts/deployment_scripts';
-  if (!fs.existsSync(ans)) return; // baska makinede Ansible deposu yoksa atla
+  if (!fs.existsSync(ans)) {
+    return;
+  } // baska makinede Ansible deposu yoksa atla
   const loader = fs.readFileSync(
     path.join(ans, 'files', 'deployment_scripts_inventory.py'),
-    'utf8',
+    'utf8'
   );
   assert.match(loader, /dbo\.DeployScriptsInventory/);
   assert.match(loader, /scan_date, host, root, script, sha512, size_bytes, mtime/);

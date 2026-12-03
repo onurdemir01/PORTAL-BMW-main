@@ -14,7 +14,9 @@ export type PlanSonucu = 'PLAN' | 'OK' | 'SKIP' | 'FAIL' | 'BILINMIYOR';
 
 /** `BLOK\t<no>\t<metin>` listesi -> satirlar. Bicimi bozuk satir ATLANMAZ, metin olarak tasinir. */
 export function blokAyristir(blok: unknown): BlokSatiri[] {
-  if (!Array.isArray(blok)) return [];
+  if (!Array.isArray(blok)) {
+    return [];
+  }
   return blok.map((x) => {
     const p = String(x ?? '').split('\t');
     const no = Number(p[1]);
@@ -48,16 +50,19 @@ const JK_TUR = new Set(['GLOBAL', 'PAYLASILAN', 'WORKER', 'LIST', 'LB', 'OKUNAMA
 
 /** Bicimi bozuk satir ATLANMAZ: tur BILINMIYOR olarak metniyle tasinir. */
 export function jkAyristir(jk: unknown): JkSatiri[] {
-  if (!Array.isArray(jk)) return [];
+  if (!Array.isArray(jk)) {
+    return [];
+  }
   return jk.map((x) => {
     const p = String(x ?? '').split('\t');
-    if (p[0] !== 'JK' || !JK_TUR.has(p[1]))
+    if (p[0] !== 'JK' || !JK_TUR.has(p[1])) {
       return { tur: 'BILINMIYOR' as JkTur, dosya: '', no: 0, metin: String(x ?? '') };
+    }
     return {
       tur: p[1] as JkTur,
       dosya: p[2] === '-' ? '' : p[2] || '',
       no: Number(p[3]) || 0,
-      metin: p.slice(4).join('\t'),
+      metin: p.slice(4).join('\t')
     };
   });
 }
@@ -70,7 +75,7 @@ export const JK_ETIKET: Record<JkTur, string> = {
   LB: 'load balancer üyeliği',
   OKUNAMADI: 'okunamadı — ölçülemedi, yok değil',
   NOT: 'bilgi',
-  BILINMIYOR: 'tanınmayan satır',
+  BILINMIYOR: 'tanınmayan satır'
 };
 
 // ONCE / SONRA (2026-10-08, kullanici: "solda yorum satirina alinmadan once dosyalarin icinde tespit
@@ -80,9 +85,15 @@ export const JK_ETIKET: Record<JkTur, string> = {
 export type Kip = 'yorumla' | 'tasi' | 'yok' | 'bilinmiyor';
 export function kipAyristir(kip: unknown): { kip: Kip; hedef?: string } {
   const p = String(kip ?? '').split('\t');
-  if (p[0] !== 'KIP') return { kip: 'bilinmiyor' };
-  if (p[1] === 'yorumla' || p[1] === 'yok') return { kip: p[1] };
-  if (p[1] === 'tasi') return { kip: 'tasi', hedef: p[2] || undefined };
+  if (p[0] !== 'KIP') {
+    return { kip: 'bilinmiyor' };
+  }
+  if (p[1] === 'yorumla' || p[1] === 'yok') {
+    return { kip: p[1] };
+  }
+  if (p[1] === 'tasi') {
+    return { kip: 'tasi', hedef: p[2] || undefined };
+  }
   return { kip: 'bilinmiyor' };
 }
 
@@ -102,7 +113,9 @@ export function bloklaraBol(satirlar: BlokSatiri[]): BlokGrubu[] {
       g.son = s.no;
     } else if (g && (s.no === 0 || g.son === 0)) {
       g.satirlar.push(s);
-    } else out.push({ bas: s.no, son: s.no, satirlar: [s] });
+    } else {
+      out.push({ bas: s.no, son: s.no, satirlar: [s] });
+    }
   }
   return out;
 }
@@ -110,8 +123,12 @@ export function bloklaraBol(satirlar: BlokSatiri[]): BlokGrubu[] {
 /** Onaydan SONRA satirin dosyadaki hali; 'tasi'da satir dosyada kalmaz (null). */
 export const YORUM_ONEKI = '# [server-hub <zaman>] ';
 export function sonraMetni(metin: string, kip: Kip): string | null {
-  if (kip === 'yorumla') return YORUM_ONEKI + metin;
-  if (kip === 'yok') return metin;
+  if (kip === 'yorumla') {
+    return YORUM_ONEKI + metin;
+  }
+  if (kip === 'yok') {
+    return metin;
+  }
   return null;
 }
 
@@ -125,12 +142,16 @@ export interface JkDeg {
   sonra: string;
 }
 export function jkDegAyristir(x: unknown): JkDeg[] {
-  if (!Array.isArray(x)) return [];
+  if (!Array.isArray(x)) {
+    return [];
+  }
   return x.flatMap((y) => {
     const p = String(y ?? '').split('\t');
-    if (p[0] !== 'JKDEG' || p.length < 5) return [];
+    if (p[0] !== 'JKDEG' || p.length < 5) {
+      return [];
+    }
     return [
-      { dosya: p[1] || '', no: Number(p[2]) || 0, once: p[3] || '', sonra: p.slice(4).join('\t') },
+      { dosya: p[1] || '', no: Number(p[2]) || 0, once: p[3] || '', sonra: p.slice(4).join('\t') }
     ];
   });
 }
@@ -141,11 +162,19 @@ export function jkDegAyristir(x: unknown): JkDeg[] {
 export type DegisimTuru = 'eklenen' | 'yorumlanan' | 'acilan' | 'kalkan' | 'ayni';
 const ONEK = /^# \[server-hub /;
 export function degisimTuru(once: string, sonra: string): DegisimTuru {
-  if (!sonra) return 'kalkan';
-  if (!once) return 'eklenen';
+  if (!sonra) {
+    return 'kalkan';
+  }
+  if (!once) {
+    return 'eklenen';
+  }
   const o = ONEK.test(once);
   const z = ONEK.test(sonra);
-  if (z && !o) return 'yorumlanan';
-  if (o && !z) return 'acilan';
+  if (z && !o) {
+    return 'yorumlanan';
+  }
+  if (o && !z) {
+    return 'acilan';
+  }
   return once === sonra ? 'ayni' : 'yorumlanan';
 }

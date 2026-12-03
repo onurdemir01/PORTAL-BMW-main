@@ -49,13 +49,13 @@ const ORNEK = {
     "*/ const t = 'ı';", // blok burada biter, sonrasi kod
     "const u = 'http://ş.ornek'; const v = 1;",
     'f(); // istisna ö ascii-ok',
-    "const w = 'x'; /* tek satir Ü */",
+    "const w = 'x'; /* tek satir Ü */"
   ].join('\n'),
   'server/alt/b.test.js': '// test yorumu ş\n',
   'server/c.js': '// kapsam disi uzanti ş\n',
   'server/node_modules/d.cjs': '// paket ş\n',
   'scripts/e.mjs': 'export const x = 1; // modul ç\n',
-  'src/f.cjs': '// kapsam disi kok ş\n',
+  'src/f.cjs': '// kapsam disi kok ş\n'
 };
 
 test('AK1 denetleyici yorum ve log ihlallerini dosya:satir ile listeler, cikis 1', (t) => {
@@ -70,7 +70,7 @@ test('AK1 denetleyici yorum ve log ihlallerini dosya:satir ile listeler, cikis 1
     'server/a.cjs:3',
     'server/a.cjs:5',
     'server/a.cjs:9',
-    'server/alt/b.test.js:1',
+    'server/alt/b.test.js:1'
   ]);
   assert.match(r.err, /^\[lint:ascii\] 6 ihlal bulundu:/);
   assert.match(r.err, / {2}server\/a\.cjs:3: console\.log\('kuyruk dolu: ş'\);/);
@@ -81,7 +81,7 @@ test('AK1 denetleyici yorum ve log ihlallerini dosya:satir ile listeler, cikis 1
 
 test('AK2 blok yorumu `ascii-ok` satirinda da kapanir; sonraki dizgi denetlenmez', (t) => {
   const kok = agac(t, {
-    'server/a.cjs': "/* blok\n   son ş */ // ascii-ok\nconst s = 'çay';\nconsole.log('x');\n",
+    'server/a.cjs': "/* blok\n   son ş */ // ascii-ok\nconst s = 'çay';\nconsole.log('x');\n"
   });
   const r = kos(DENETLE, kok);
   assert.equal(r.kod, 0, r.err);
@@ -100,7 +100,7 @@ test('AK3 50 ihlalden fazlasi kirpilir, kalan sayisi yazilir', (t) => {
   assert.match(
     r.err,
     new RegExp(`^ {2}server/cok\\.cjs:1: // u{97}$`, 'm'),
-    'uzun satir kirpilmadi',
+    'uzun satir kirpilmadi'
   );
 });
 
@@ -120,13 +120,14 @@ test('AK4 duzeltici yalniz yorum ve log bolumunu donusturur, test dosyalarini da
       "*/ const t = 'ı';",
       "const u = 'http://ş.ornek'; const v = 1;",
       'f(); // istisna ö ascii-ok',
-      "const w = 'x'; /* tek satir U */",
-    ].join('\n'),
+      "const w = 'x'; /* tek satir U */"
+    ].join('\n')
   );
   assert.equal(oku(kok, 'server/alt/b.test.js'), '// test yorumu s\n', 'test dosyasi duzeltilmedi');
   assert.equal(oku(kok, 'scripts/e.mjs'), 'export const x = 1; // modul c\n');
-  for (const ad of ['server/c.js', 'server/node_modules/d.cjs', 'src/f.cjs'])
+  for (const ad of ['server/c.js', 'server/node_modules/d.cjs', 'src/f.cjs']) {
     assert.equal(oku(kok, ad), ORNEK[ad], `${ad} kapsam disiyken degisti`);
+  }
 
   assert.equal(kos(DENETLE, kok).kod, 0, 'duzeltmeden sonra denetleyici hala ihlal buluyor');
   assert.equal(kos(DUZELT, kok).out, '[fix:ascii] 0 dosyada 0 satir donusturuldu.\n');
@@ -140,7 +141,7 @@ test('AK5 duzeltici `ascii-ok` ile kapanan blokta durmaz; blok sonrasi kod ve ha
     '/* iki',
     "   bitti ö */ const z = 'ç';",
     '// harfler çÇğĞıİöÖşŞüÜ',
-    "console.debug('ı');",
+    "console.debug('ı');"
   ].join('\n');
   const kok = agac(t, { 'server/a.cjs': icerik });
   const r = kos(DUZELT, kok);
@@ -155,8 +156,8 @@ test('AK5 duzeltici `ascii-ok` ile kapanan blokta durmaz; blok sonrasi kod ve ha
       '/* iki',
       "   bitti o */ const z = 'ç';",
       '// harfler cCgGiIoOsSuU',
-      "console.debug('i');",
-    ].join('\n'),
+      "console.debug('i');"
+    ].join('\n')
   );
 });
 
@@ -166,7 +167,7 @@ test('AK6 ortak tespit: yorum acilisi, kacis, `://` ve bolum araliklari', () => 
   assert.equal(
     findCommentStart("const a = 'x\\' // y'; // z"),
     22,
-    'kacisli tirnak dizgiyi kapatti',
+    'kacisli tirnak dizgiyi kapatti'
   );
   assert.equal(findCommentStart('const b = "a" + `//` + "\'"; // c'), 28);
   assert.equal(findCommentStart('git(adres://ornek)'), -1, '`://` yorum sayildi');
@@ -183,7 +184,7 @@ test('AK6 ortak tespit: yorum acilisi, kacis, `://` ve bolum araliklari', () => 
       '   son */ kod();',
       '// ascii-ok sonda degil',
       '// istisna ascii-ok  ',
-      'printf(); // console.log degil',
+      'printf(); // console.log degil'
     ]),
     [
       { satir: 0, bas: 15, son: 23 },
@@ -193,7 +194,7 @@ test('AK6 ortak tespit: yorum acilisi, kacis, `://` ve bolum araliklari', () => 
       { satir: 5, bas: 0, son: 7 },
       { satir: 6, bas: 0, son: 9 },
       { satir: 7, bas: 0, son: 23 },
-      { satir: 9, bas: 10, son: 30 },
-    ],
+      { satir: 9, bas: 10, son: 30 }
+    ]
   );
 });

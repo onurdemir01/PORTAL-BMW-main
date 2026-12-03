@@ -59,7 +59,9 @@ function getFingerprint(pem) {
 let _caCache = null; // { key, value }
 
 function cacheKey(caPath) {
-  if (!caPath) return 'yol-yok';
+  if (!caPath) {
+    return 'yol-yok';
+  }
   try {
     const st = fs.statSync(caPath);
     return `${caPath}|${st.mtimeMs}|${st.size}`;
@@ -76,7 +78,9 @@ function buildCombinedCa() {
 
   // ONBELLEK ISABETI: ayni yol + ayni dosya (mtime/boyut) ise yeniden kurma.
   const anahtar = cacheKey(caPath);
-  if (anahtar && _caCache?.key === anahtar) return _caCache.value;
+  if (anahtar && _caCache?.key === anahtar) {
+    return _caCache.value;
+  }
 
   const uniqueCertificates = new Map();
 
@@ -130,7 +134,7 @@ function buildCombinedCa() {
     publicRoots: rootCount,
     corporatePemBlocks: corporateFileCount,
     addedCorporateCertificates: corporateCount,
-    totalCertificates: ca.length,
+    totalCertificates: ca.length
   });
 
   const sonuc = {
@@ -138,13 +142,15 @@ function buildCombinedCa() {
     caPath,
     rootCount,
     corporateCount,
-    corporateFileCount,
+    corporateFileCount
   };
   // HATA ONBELLEKLENMEZ: yukaridaki `throw`lar buraya hic gelmez, yani bozuk
   // bir yapilandirma her cagrida YENIDEN ve GORUNUR sekilde patlar. Hatayi
   // onbelleklemek, dosya duzeltildikten sonra bile surec omru boyunca
   // basarisiz kalmak demekti.
-  if (anahtar) _caCache = { key: anahtar, value: sonuc };
+  if (anahtar) {
+    _caCache = { key: anahtar, value: sonuc };
+  }
   return sonuc;
 }
 
@@ -157,5 +163,5 @@ module.exports = {
   buildCombinedCa,
   resolveCaPath,
   parsePemCertificates,
-  _resetCaCacheForTest,
+  _resetCaCacheForTest
 };

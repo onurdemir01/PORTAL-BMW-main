@@ -11,7 +11,7 @@ import {
   type WebAppResult,
   type WebAppRow,
   type WebAppVhost,
-  type WebAppDnsCevap,
+  type WebAppDnsCevap
 } from '@/api/denetimApi';
 import { Select } from '@/components/ui/Form';
 import { fmtTime } from '@/utils/datetime';
@@ -37,9 +37,11 @@ const dnsAnahtar = (r: WebAppRow, w: WebAppVhost) =>
 function dnsOf(
   dns: DnsDurum | null,
   r: WebAppRow,
-  w: WebAppVhost,
+  w: WebAppVhost
 ): { cevap?: WebAppDnsCevap; kaynak: string; siteBelirsiz: boolean } {
-  if (!dns) return { kaynak: '', siteBelirsiz: false };
+  if (!dns) {
+    return { kaynak: '', siteBelirsiz: false };
+  }
   const kayit = dns.sonuc[dnsAnahtar(r, w)] || {};
   const bolge = bolgeOf(r, w);
   if (bolge) {
@@ -48,7 +50,7 @@ function dnsOf(
       ? {
           cevap: kayit[site],
           kaynak: `${site} DNS (${kayit[site]?.dnsSunucusu || bolge})`,
-          siteBelirsiz: false,
+          siteBelirsiz: false
         }
       : { kaynak: '', siteBelirsiz: true };
   }
@@ -76,11 +78,14 @@ export default function WebApp() {
         return;
       }
       const tekil = new Map<string, { ad: string; bolge: string | null }>();
-      for (const r of data.rows)
+      for (const r of data.rows) {
         for (const w of r.web) {
           const ad = (w.serverName || '').trim().toLowerCase();
-          if (ad) tekil.set(dnsAnahtar(r, w), { ad, bolge: bolgeOf(r, w) });
+          if (ad) {
+            tekil.set(dnsAnahtar(r, w), { ad, bolge: bolgeOf(r, w) });
+          }
         }
+      }
       const adlar = [...tekil.values()];
       if (!adlar.length) {
         setDns(null);
@@ -90,27 +95,38 @@ export default function WebApp() {
       const birlesik: DnsDurum = { sonuc: {} };
       for (let i = 0; i < adlar.length && alive(); i += 400) {
         const c = await denetimApi.webAppDns(adlar.slice(i, i + 400)).catch(() => null);
-        if (!c || !c.ok) continue;
+        if (!c || !c.ok) {
+          continue;
+        }
         Object.assign(birlesik.sonuc, c.sonuc || {});
-        if (alive()) setDns({ sonuc: { ...birlesik.sonuc } });
+        if (alive()) {
+          setDns({ sonuc: { ...birlesik.sonuc } });
+        }
       }
-      if (alive()) setDnsYukleniyor(false);
+      if (alive()) {
+        setDnsYukleniyor(false);
+      }
     },
-    [data],
+    [data]
   );
 
   // POOL: ayni VIP'e (uyenin KENDI sitesinin cevabiyla) cozulen tum web sunuculari.
   const havuz = useMemo(() => {
     const m = new Map<string, Set<string>>();
-    for (const r of data?.rows || [])
+    for (const r of data?.rows || []) {
       for (const w of r.web) {
         const { cevap } = dnsOf(dns, r, w);
         for (const ip of cevap?.ips || []) {
-          if (ip === w.ip) continue;
-          if (!m.has(ip)) m.set(ip, new Set());
+          if (ip === w.ip) {
+            continue;
+          }
+          if (!m.has(ip)) {
+            m.set(ip, new Set());
+          }
           m.get(ip)!.add(`${w.host}${w.ip ? ` (${w.ip})` : ''}`);
         }
       }
+    }
     return m;
   }, [data, dns]);
 
@@ -129,16 +145,24 @@ export default function WebApp() {
     setLoading(true);
     try {
       const r = await denetimApi.webApp(s, needle, unmatched, { fresh, signal: ac.signal });
-      if (ac.signal.aborted) return;
+      if (ac.signal.aborted) {
+        return;
+      }
       if (r.ok) {
         setData(r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
-      if (ac.signal.aborted) return;
+      if (ac.signal.aborted) {
+        return;
+      }
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
-      if (sonIstek.current === ac) setLoading(false);
+      if (sonIstek.current === ac) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -149,14 +173,19 @@ export default function WebApp() {
     return () => clearTimeout(t);
   }, [source, q, onlyUnmatched, load]);
 
-  if (loading && !data) return <LoadingLogo />;
-  if (err)
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
+  if (err) {
     return (
       <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
         {err}
       </div>
     );
-  if (!data) return null;
+  }
+  if (!data) {
+    return null;
+  }
 
   // Sunucu tum kaynaklari (sertifika + Server Hub + AJP) sayar; eski sunucuda ozetten turet.
   const matchedCount =
@@ -223,7 +252,7 @@ export default function WebApp() {
                   'conf_file',
                   'urun',
                   'eslesme',
-                  'nasil',
+                  'nasil'
                 ],
                 data.rows.flatMap((r) =>
                   r.web.length
@@ -246,7 +275,7 @@ export default function WebApp() {
                           w.confFile,
                           w.product,
                           r.how,
-                          (r.nasil || []).join(' | '),
+                          (r.nasil || []).join(' | ')
                         ];
                       })
                     : [
@@ -267,10 +296,10 @@ export default function WebApp() {
                           '',
                           '',
                           r.how,
-                          (r.nasil || []).join(' | '),
-                        ],
-                      ],
-                ),
+                          (r.nasil || []).join(' | ')
+                        ]
+                      ]
+                )
               )
             }
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -442,7 +471,7 @@ export default function WebApp() {
                           >
                             {h} <span className="opacity-70">(aday)</span>
                           </span>
-                        ),
+                        )
                       )}
                     </div>
                   )}
@@ -470,7 +499,7 @@ export default function WebApp() {
                           title={
                             [
                               w.confFile ? `conf: ${w.confFile}` : '',
-                              w.ajpHedef ? `AJP/proxy hedefi: ${w.ajpHedef}` : '',
+                              w.ajpHedef ? `AJP/proxy hedefi: ${w.ajpHedef}` : ''
                             ]
                               .filter(Boolean)
                               .join(' · ') || undefined
@@ -514,7 +543,7 @@ export default function WebApp() {
                     <div className="flex flex-col gap-0.5">
                       {g.web.map((w, i) => {
                         const d = dnsOf(dns, w.satir, w);
-                        if (d.siteBelirsiz && !d.cevap)
+                        if (d.siteBelirsiz && !d.cevap) {
                           return (
                             <span
                               key={i}
@@ -524,13 +553,15 @@ export default function WebApp() {
                               site belirsiz
                             </span>
                           );
-                        if (!d.cevap)
+                        }
+                        if (!d.cevap) {
                           return (
                             <span key={i} className="text-[var(--text-muted)]">
                               {dnsYukleniyor ? 'çözülüyor…' : '—'}
                             </span>
                           );
-                        if (d.cevap.hata)
+                        }
+                        if (d.cevap.hata) {
                           return (
                             <span
                               key={i}
@@ -540,6 +571,7 @@ export default function WebApp() {
                               {d.cevap.hata}
                             </span>
                           );
+                        }
                         return (
                           <span
                             key={i}

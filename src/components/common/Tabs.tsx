@@ -25,7 +25,7 @@ const Tabs: React.FC<TabsProps> = ({
   variant = 'underline',
   activeTab: controlledActive,
   onChange,
-  size = 'md',
+  size = 'md'
 }) => {
   const [uncontrolledActive, setUncontrolledActive] = useState(0);
   const rawActive = controlledActive ?? uncontrolledActive;
@@ -47,7 +47,7 @@ const Tabs: React.FC<TabsProps> = ({
             className="ml-2 inline-flex items-center justify-center rounded-full px-2 text-[0.75rem]"
             style={{
               background: activeTab === index ? 'var(--accent)' : 'var(--border)',
-              color: activeTab === index ? 'var(--text-on-accent)' : 'var(--text-secondary)',
+              color: activeTab === index ? 'var(--text-on-accent)' : 'var(--text-secondary)'
             }}
           >
             {tab.count}

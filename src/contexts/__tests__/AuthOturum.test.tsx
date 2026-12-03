@@ -63,11 +63,15 @@ const SUNUCU_ARKA_PLAN = new Set([
   '/api/visibility/version',
   '/api/ansible/awx/recent-jobs',
   '/api/ansible/ss/smart-tickets/mine',
-  '/api/auth/session',
+  '/api/auth/session'
 ]);
 function sunucuEtkinlikSayar(url: string, method: string, isaret: string | null): boolean {
-  if (isaret === 'background') return false;
-  if (isaret === 'user') return true;
+  if (isaret === 'background') {
+    return false;
+  }
+  if (isaret === 'user') {
+    return true;
+  }
   return !(method === 'GET' && SUNUCU_ARKA_PLAN.has(url));
 }
 
@@ -79,7 +83,7 @@ function json(body: unknown, status = 200, ek: Record<string, string> = {}) {
       : {};
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json', ...bitis, ...ek },
+    headers: { 'content-type': 'application/json', ...bitis, ...ek }
   });
 }
 
@@ -120,35 +124,50 @@ async function sahteAg(input: RequestInfo | URL, init?: RequestInit): Promise<Re
         serverNow: now,
         idleExpiresAt: sv.idle,
         absoluteExpiresAt: sv.abs,
-        warnSeconds: 120,
-      },
+        warnSeconds: 120
+      }
     });
   }
   if (url === '/api/auth/logout') {
     sv.oturum = false;
     return json({ ok: true });
   }
-  if (url === '/api/auth/session-policy')
+  if (url === '/api/auth/session-policy') {
     return json({ ok: true, rememberEnabled: true, rememberDays: 7 });
-  if (url === '/api/visibility/version' && sv.versiyon401) return json({ ok: false }, 401);
-  if (!sv.oturum) return oturumYok();
-  if (url === '/api/auth/session/extend' && sv.extendHata)
+  }
+  if (url === '/api/visibility/version' && sv.versiyon401) {
+    return json({ ok: false }, 401);
+  }
+  if (!sv.oturum) {
+    return oturumYok();
+  }
+  if (url === '/api/auth/session/extend' && sv.extendHata) {
     return json({ ok: false, error: 'gecici hata' }, 500);
-  if (url === '/api/auth/session/extend' || sunucuEtkinlikSayar(url, method, isaret))
+  }
+  if (url === '/api/auth/session/extend' || sunucuEtkinlikSayar(url, method, isaret)) {
     sv.idle = now + 60 * DK;
+  }
   if (url.startsWith('/api/auth/session')) {
     return json({
       ok: true,
       serverNow: now,
       idleExpiresAt: sv.idle,
       absoluteExpiresAt: sv.abs,
-      warnSeconds: 120,
+      warnSeconds: 120
     });
   }
-  if (url === '/api/auth/me') return json({ ok: true, user: USER });
-  if (url === '/api/visibility/resolved') return json({ ok: true, version: 1, visibility: {} });
-  if (url === '/api/visibility/version') return json({ ok: true, version: 1 });
-  if (url === '/api/visibility/pages') return json({ ok: true, visibility: {} });
+  if (url === '/api/auth/me') {
+    return json({ ok: true, user: USER });
+  }
+  if (url === '/api/visibility/resolved') {
+    return json({ ok: true, version: 1, visibility: {} });
+  }
+  if (url === '/api/visibility/version') {
+    return json({ ok: true, version: 1 });
+  }
+  if (url === '/api/visibility/pages') {
+    return json({ ok: true, visibility: {} });
+  }
   return json({ ok: true });
 }
 
@@ -164,7 +183,7 @@ function Yoklayici({ yol }: { yol: string }) {
 function Uygulama() {
   const a = useContext(AuthContext);
   const [taslak, setTaslak] = useState('');
-  if (!a.user)
+  if (!a.user) {
     return (
       <div>
         <p>giris-ekrani</p>
@@ -173,6 +192,7 @@ function Uygulama() {
         </button>
       </div>
     );
+  }
   return (
     <div>
       <p>merhaba {a.user.username}</p>
@@ -195,7 +215,7 @@ async function baslat() {
   render(
     <AuthProvider>
       <Uygulama />
-    </AuthProvider>,
+    </AuthProvider>
   );
   await act(async () => {
     await vi.advanceTimersByTimeAsync(10);
@@ -214,7 +234,7 @@ const sayi = (parca: string, method?: string) =>
 
 beforeEach(() => {
   vi.useFakeTimers({
-    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date']
   });
   vi.setSystemTime(new Date('2026-10-02T08:00:00Z'));
   const now = Date.now();
@@ -488,7 +508,7 @@ describe('istemci oturum (Faz B)', () => {
         <AuthProvider>
           <Uygulama />
         </AuthProvider>
-      </React.StrictMode>,
+      </React.StrictMode>
     );
     await ileri(10);
     expect(screen.getByText('merhaba ayse')).toBeInTheDocument();
@@ -508,7 +528,7 @@ describe('istemci oturum (Faz B)', () => {
       bc.postMessage(mesaj);
     } else {
       window.dispatchEvent(
-        new StorageEvent('storage', { key: 'portal-session-msg', newValue: JSON.stringify(mesaj) }),
+        new StorageEvent('storage', { key: 'portal-session-msg', newValue: JSON.stringify(mesaj) })
       );
     }
     try {
@@ -603,7 +623,7 @@ describe('istemci oturum (Faz B)', () => {
       tur: 'saat',
       idleExpiresAt: sv.idle,
       absoluteExpiresAt: sv.abs,
-      warnSeconds: 150,
+      warnSeconds: 150
     };
     let bc: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== 'undefined') {
@@ -611,7 +631,7 @@ describe('istemci oturum (Faz B)', () => {
       bc.postMessage(mesaj);
     } else {
       window.dispatchEvent(
-        new StorageEvent('storage', { key: 'portal-session-msg', newValue: JSON.stringify(mesaj) }),
+        new StorageEvent('storage', { key: 'portal-session-msg', newValue: JSON.stringify(mesaj) })
       );
     }
     try {

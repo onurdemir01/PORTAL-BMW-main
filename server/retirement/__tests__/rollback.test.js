@@ -30,7 +30,7 @@ require.cache[Module._resolveFilename(DB_YOL, module)] = {
   id: DB_YOL,
   filename: DB_YOL,
   loaded: true,
-  exports: sahteDb,
+  exports: sahteDb
 };
 
 const poller = require('../poller.cjs');
@@ -39,13 +39,13 @@ const POLLER_SRC = fs.readFileSync(path.join(__dirname, '..', 'poller.cjs'), 'ut
 const IDX_SRC = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
 const TAB_SRC = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'components', 'server_hub', 'RetirementTab.tsx'),
-  'utf8',
+  'utf8'
 );
 // Hedef durum sozlugu (2026-11-06) ortak dosyada: Retirement listesi ve Server Hub etiketlerindeki Retirement
 // baglami ayni etiketleri kullanir.
 const STIL_SRC = fs.readFileSync(
   path.join(__dirname, '..', '..', '..', 'src', 'components', 'server_hub', 'retirementStil.ts'),
-  'utf8',
+  'utf8'
 );
 
 function dbKur(okumalar, { claimTutar = true } = {}) {
@@ -53,8 +53,11 @@ function dbKur(okumalar, { claimTutar = true } = {}) {
   sahteDb.query = async (sql, params) => {
     const t = String(sql).replace(/\s+/g, ' ');
     if (/^SELECT/i.test(t.trim())) {
-      for (const [desen, rows] of okumalar)
-        if (t.includes(desen)) return { rows, rowCount: rows.length };
+      for (const [desen, rows] of okumalar) {
+        if (t.includes(desen)) {
+          return { rows, rowCount: rows.length };
+        }
+      }
       return { rows: [], rowCount: 0 };
     }
     yazilan.push({ sql: t, params });
@@ -83,9 +86,9 @@ const silinebilir = (status) => ({
     jobId: 70,
     at: '2026-11-20T19:50:00Z',
     durum: 'ok',
-    izinler: ['onay:sil:CRM|JBoss7|ORJBOP01'],
+    izinler: ['onay:sil:CRM|JBoss7|ORJBOP01']
   }),
-  status,
+  status
 });
 
 test('GA1 deleteTick GERI ALINMIS hedefi ALMAZ (sorgu seviyesinde)', async () => {
@@ -94,18 +97,18 @@ test('GA1 deleteTick GERI ALINMIS hedefi ALMAZ (sorgu seviyesinde)', async () =>
   // (b) 'stopped' bir hedef GERCEKTEN tetikleniyor mu (filtre tersine donmemis).
   const kaynak = POLLER_SRC.slice(
     POLLER_SRC.indexOf('async function deleteTick'),
-    POLLER_SRC.indexOf('const ADIMLAR'),
+    POLLER_SRC.indexOf('const ADIMLAR')
   );
   assert.match(kaynak, /WHERE t\.status = 'stopped'/, "deleteTick 'stopped' sartini kaybetti");
   for (const d of ['rolling_back', 'active', 'rollback_failed']) {
     assert.ok(
       !new RegExp(`status\\s*=\\s*'${d}'`).test(kaynak),
-      `deleteTick '${d}' durumunu da aliyor`,
+      `deleteTick '${d}' durumunu da aliyor`
     );
   }
 
   const yazilan = dbKur([
-    ['FROM retirement_targets t JOIN retirement_records r', [silinebilir('stopped')]],
+    ['FROM retirement_targets t JOIN retirement_records r', [silinebilir('stopped')]]
   ]);
   const cagri = [];
   poller.startPoller(async (kind, t) => {
@@ -119,14 +122,14 @@ test('GA1 deleteTick GERI ALINMIS hedefi ALMAZ (sorgu seviyesinde)', async () =>
   assert.equal(cagri[0].kind, 'delete');
   assert.ok(
     yazilan.some((w) => /status = 'deleting'/.test(w.sql) && /status = 'stopped'/.test(w.sql)),
-    'claim deseni kayboldu',
+    'claim deseni kayboldu'
   );
 });
 
 test('GA2 geri alma adimi var ve BASARISIZLIKTA durum stopped/failed OLMAZ', async () => {
   const adimlar = POLLER_SRC.slice(
     POLLER_SRC.indexOf('const ADIMLAR'),
-    POLLER_SRC.indexOf('async function finalizeAdim'),
+    POLLER_SRC.indexOf('async function finalizeAdim')
   );
   assert.match(adimlar, /durum: 'rolling_back'/, 'geri alma adimi yok');
   assert.match(adimlar, /isAlani: 'rollback_job_id'/, 'geri alma AYRI is alani kullanmiyor');
@@ -134,7 +137,7 @@ test('GA2 geri alma adimi var ve BASARISIZLIKTA durum stopped/failed OLMAZ', asy
   assert.match(
     adimlar,
     /basarisiz: 'rollback_failed'/,
-    "basarisiz geri alma 'rollback_failed' degil",
+    "basarisiz geri alma 'rollback_failed' degil"
   );
   // 'stopped' BASARISIZLIK durumu olarak gecmemeli: silme kapisini yeniden acardi
   assert.ok(!/basarisiz: 'stopped'/.test(adimlar));
@@ -146,12 +149,12 @@ test('GA3 BASARISIZ geri alma hedefi rollback_failed yapar (davranissal)', async
   const yazilan = dbKur([
     [
       "FROM retirement_targets WHERE status = 'rolling_back'",
-      [{ id: 7, record_id: 3, host: 'ORJBOP01', app_name: 'CRM', env: 'PROD', job_id: 55 }],
-    ],
+      [{ id: 7, record_id: 3, host: 'ORJBOP01', app_name: 'CRM', env: 'PROD', job_id: 55 }]
+    ]
   ]);
   poller.startPoller(
     async () => ({ jobId: 1 }),
-    async () => ({ terminal: true, ok: false, message: 'JVM 180s icinde ayaga kalkmadi' }),
+    async () => ({ terminal: true, ok: false, message: 'JVM 180s icinde ayaga kalkmadi' })
   );
   await poller._finalizeTick();
   poller.stopPoller();
@@ -159,11 +162,11 @@ test('GA3 BASARISIZ geri alma hedefi rollback_failed yapar (davranissal)', async
   assert.ok(u.length > 0, 'hic durum yazilmadi');
   assert.ok(
     u.some((w) => /status = 'rollback_failed'/.test(w.sql)),
-    'rollback_failed yazilmadi',
+    'rollback_failed yazilmadi'
   );
   assert.ok(
     !u.some((w) => /status = 'stopped'/.test(w.sql) && /SET status/.test(w.sql)),
-    "basarisizlikta 'stopped' yazildi - silme yeniden acilirdi",
+    "basarisizlikta 'stopped' yazildi - silme yeniden acilirdi"
   );
 });
 
@@ -171,46 +174,46 @@ test("GA4 BASARILI geri alma kaydi deleted YAPMAZ, open'a dondurur", async () =>
   const yazilan = dbKur([
     [
       "FROM retirement_targets WHERE status = 'rolling_back'",
-      [{ id: 7, record_id: 3, host: 'ORJBOP01', app_name: 'CRM', env: 'PROD', job_id: 55 }],
+      [{ id: 7, record_id: 3, host: 'ORJBOP01', app_name: 'CRM', env: 'PROD', job_id: 55 }]
     ],
-    ['COUNT(*) AS n FROM retirement_targets', [{ n: 0 }]],
+    ['COUNT(*) AS n FROM retirement_targets', [{ n: 0 }]]
   ]);
   poller.startPoller(
     async () => ({ jobId: 1 }),
-    async () => ({ terminal: true, ok: true, message: 'CRM geri aktif edildi' }),
+    async () => ({ terminal: true, ok: true, message: 'CRM geri aktif edildi' })
   );
   await poller._finalizeTick();
   poller.stopPoller();
   const kayit = yazilan.filter((w) => /UPDATE retirement_records SET status/.test(w.sql));
   assert.ok(
     !kayit.some((w) => /status = 'deleted'/.test(w.sql)),
-    "geri alma kaydi 'deleted' yapti",
+    "geri alma kaydi 'deleted' yapti"
   );
   assert.ok(
     kayit.some((w) => /status = 'open'/.test(w.sql)),
-    "kayit 'open'a dondurulmedi",
+    "kayit 'open'a dondurulmedi"
   );
   // stop_at TEMIZLENMELI: silme saati stop_at'ten sayiliyor (schedule.etkinSilmeGunu)
   assert.ok(
     kayit.some((w) => /stop_at = NULL/.test(w.sql)),
-    "stop_at temizlenmedi - silme saati eski stop'tan sayilmaya devam ederdi",
+    "stop_at temizlenmedi - silme saati eski stop'tan sayilmaya devam ederdi"
   );
   assert.ok(
     yazilan.some((w) => /status = 'active'/.test(w.sql)),
-    "hedef 'active' yapilmadi",
+    "hedef 'active' yapilmadi"
   );
 });
 
 test('GA5 adim dallanmasi ACIK: else dali DELETE varsaymiyor', async () => {
   const f = POLLER_SRC.slice(
     POLLER_SRC.indexOf('async function finalizeAdim'),
-    POLLER_SRC.indexOf('// ── WEB KATMANI'),
+    POLLER_SRC.indexOf('// ── WEB KATMANI')
   );
   assert.match(f, /adim\.kind === 'stop'/, 'stop dali yok');
   assert.match(
     f,
     /else if \(adim\.kind === 'delete'\)/,
-    'delete dali ACIK yazilmamis - ucuncu adim oraya duser',
+    'delete dali ACIK yazilmamis - ucuncu adim oraya duser'
   );
   assert.match(f, /else if \(adim\.kind === 'rollback'\)/, 'rollback dali yok');
 });
@@ -223,23 +226,23 @@ test('GA6 finalize ADIMIN KENDI is alanini okur (delete_job_id SABIT yazilmamis)
   assert.match(
     POLLER_SRC,
     /\$\{adim\.isAlani\} AS job_id/,
-    'finalizeAdim takma ad sozlesmesi degismis',
+    'finalizeAdim takma ad sozlesmesi degismis'
   );
   // `const TERMINAL` dosyada IKI yerde (job-status route'u + finalize); slice sinirini
   // ona baglamak yanlis bolgeyi secer. Gereken desen dogrudan aranir.
   assert.match(
     IDX_SRC,
     /const jobId = Number\(t\.job_id \?\? t\.delete_job_id\);/,
-    'finalize adimin kendi is alanini okumuyor',
+    'finalize adimin kendi is alanini okumuyor'
   );
   assert.match(
     IDX_SRC,
     /getJobStatusOnServer\(serverId, jobId\)/,
-    'okunan is numarasi kullanilmiyor',
+    'okunan is numarasi kullanilmiyor'
   );
   assert.ok(
     !/getJobStatusOnServer\(serverId, Number\(t\.delete_job_id\)\)/.test(IDX_SRC),
-    'delete_job_id hala SABIT yazili',
+    'delete_job_id hala SABIT yazili'
   );
 });
 
@@ -255,7 +258,7 @@ test('GA7 her adim KENDI set_stats anahtarini okur', () => {
 test('GA8 SILINMIS hedef geri ALINAMAZ, silme SURERKEN de baslatilamaz', () => {
   const ep = IDX_SRC.slice(
     IDX_SRC.indexOf("router.post('/:id/targets/:tid/rollback'"),
-    IDX_SRC.indexOf('// Is durumu: bitince'),
+    IDX_SRC.indexOf('// Is durumu: bitince')
   );
   assert.ok(ep.length > 0, 'rollback endpoint bulunamadi');
   assert.match(ep, /t\.deletedAt \|\| t\.status === 'deleted'/, 'silinmis hedef kontrolu yok');
@@ -266,14 +269,14 @@ test('GA8 SILINMIS hedef geri ALINAMAZ, silme SURERKEN de baslatilamaz', () => {
   assert.match(
     ep,
     /new Set\(\['stopped', 'rollback_failed'\]\)/,
-    'rollback_failed tekrar denenemiyor',
+    'rollback_failed tekrar denenemiyor'
   );
   // DURUM once yazilmali: arada gececek bir deleteTick hedefi 'stopped' gormemeli
   const i = ep.indexOf("status = 'rolling_back'");
   const j = ep.indexOf('webGeriAl(');
   assert.ok(
     i > 0 && j > i,
-    'durum degisikligi web geri almadan SONRA yapiliyor - arada silme tetiklenebilir',
+    'durum degisikligi web geri almadan SONRA yapiliyor - arada silme tetiklenebilir'
   );
 });
 
@@ -283,7 +286,7 @@ test('GA9 deletedAt sunucudan DONER (kapi olu kod degil)', () => {
   assert.match(
     IDX_SRC,
     /deletedAt: t\.deleted_at \?\? null/,
-    'deletedAt donmuyor - kapinin yarisi olu kod',
+    'deletedAt donmuyor - kapinin yarisi olu kod'
   );
   assert.match(IDX_SRC, /rolledBackAt: t\.rolled_back_at \?\? null/);
 });
@@ -291,7 +294,7 @@ test('GA9 deletedAt sunucudan DONER (kapi olu kod degil)', () => {
 test('GA10 vhost geri acma YAPILMAYANI basari saymaz; ekran durumlari eksiksiz', () => {
   const w = IDX_SRC.slice(
     IDX_SRC.indexOf('async function webGeriAl'),
-    IDX_SRC.indexOf('// AWX (Server Hub ile ayni desen)'),
+    IDX_SRC.indexOf('// AWX (Server Hub ile ayni desen)')
   );
   assert.ok(w.length > 0, 'webGeriAl bulunamadi');
   // Kaldirilmamis ('manual'/'failed') girdide geri acilacak bir sey YOK
@@ -305,7 +308,7 @@ test('GA10 vhost geri acma YAPILMAYANI basari saymaz; ekran durumlari eksiksiz',
   // Retirement listesi onu kullanmali (yerel bir kopya zamanla ayrisir).
   const sozluk = STIL_SRC.slice(
     STIL_SRC.indexOf('export const HEDEF_DURUM'),
-    STIL_SRC.indexOf('\n};', STIL_SRC.indexOf('export const HEDEF_DURUM')),
+    STIL_SRC.indexOf('\n};', STIL_SRC.indexOf('export const HEDEF_DURUM'))
   );
   assert.ok(sozluk.length > 0, 'HEDEF_DURUM bulunamadi');
   for (const d of [
@@ -314,20 +317,20 @@ test('GA10 vhost geri acma YAPILMAYANI basari saymaz; ekran durumlari eksiksiz',
     'rollback_failed',
     'deleting',
     'deleted',
-    'stop_scheduled',
+    'stop_scheduled'
   ]) {
     assert.ok(new RegExp(`${d}: \\{ label:`).test(sozluk), `${d} durumunun ekran etiketi yok`);
   }
   assert.match(
     TAB_SRC,
     /const TSTATUS = HEDEF_DURUM;/,
-    'Retirement listesi ortak sozlugu kullanmiyor',
+    'Retirement listesi ortak sozlugu kullanmiyor'
   );
   assert.match(TAB_SRC, /Geri aktif et/, 'geri alma dugmesi yok');
   assert.match(
     TAB_SRC,
     /Zamanlanmış silme devre dışı kalır|Zamanlanmış silme devre dışı/,
-    'onay penceresi silmenin iptal oldugunu soylemiyor',
+    'onay penceresi silmenin iptal oldugunu soylemiyor'
   );
 });
 
@@ -337,7 +340,7 @@ test('GA11 IPTAL geri alma DEGILDIR: sunucuya dokunmaz, ekran bunu SOYLER', () =
   // kalir. Eskiden bu dugmenin ONAYI DA YOKTU ve ekran hicbir sey soylemiyordu.
   const ep = IDX_SRC.slice(
     IDX_SRC.indexOf("router.post('/:id/cancel'"),
-    IDX_SRC.indexOf("router.post('/:id/note'"),
+    IDX_SRC.indexOf("router.post('/:id/note'")
   );
   assert.ok(ep.length > 0, 'cancel ucu bulunamadi');
   // Iptal AWX'e is GONDERMEZ: `launch(` cagrisi olmamali.
@@ -350,14 +353,14 @@ test('GA11 IPTAL geri alma DEGILDIR: sunucuya dokunmaz, ekran bunu SOYLER', () =
   assert.match(
     TAB_SRC,
     /uygulamayı geri aktif et|uygulamayi geri aktif et/,
-    'iptal penceresinden geri alma sunulmuyor',
+    'iptal penceresinden geri alma sunulmuyor'
   );
   // ONAYSIZ iptal OLMAMALI: dugme dogrudan cancel() cagirmamali.
   assert.ok(!/onClick=\{cancel\}/.test(TAB_SRC), 'iptal dugmesi onaysiz calisiyor');
   assert.match(
     TAB_SRC,
     /onClick=\{\(\) => setIptalSor\(true\)\}/,
-    'iptal onay penceresi acilmiyor',
+    'iptal onay penceresi acilmiyor'
   );
 });
 
@@ -366,7 +369,7 @@ test('GA12 IPTAL EDILMIS kayitta geri alma HALA mumkun', () => {
   // uygulamayi ayaga kaldiramaz hale gelir (ekranda dugme yok, ucta da ret).
   const ep = IDX_SRC.slice(
     IDX_SRC.indexOf("router.post('/:id/targets/:tid/rollback'"),
-    IDX_SRC.indexOf('// Is durumu: bitince'),
+    IDX_SRC.indexOf('// Is durumu: bitince')
   );
   assert.ok(!/rec\.status === 'cancelled'/.test(ep), 'rollback ucu iptal edilmis kaydi reddediyor');
   // Dugme birincil eylem kapisinin (retirementAdimi; kayit iptalde 'yok' doner) DISINDA
@@ -376,18 +379,18 @@ test('GA12 IPTAL EDILMIS kayitta geri alma HALA mumkun', () => {
   // 2026-10-09: kosul "yarim STOP"u da kapsiyor (STOP dustu ama paralel vhost adimi kalkti).
   const tab = normalize(TAB_SRC);
   const m = tab.match(
-    /\{\(t\.status === 'stopped' \|\| t\.status === 'rollback_failed' \|\| \(t\.status === 'failed' && \(t\.webSonuc \|\| \[\]\)\.some\(\(w\) => w\.status === 'ok'\)\)\)((?:(?!&& \().)*?)&& \(/,
+    /\{\(t\.status === 'stopped' \|\| t\.status === 'rollback_failed' \|\| \(t\.status === 'failed' && \(t\.webSonuc \|\| \[\]\)\.some\(\(w\) => w\.status === 'ok'\)\)\)((?:(?!&& \().)*?)&& \(/
   );
   assert.ok(m, 'geri alma blogunun kosulu bulunamadi');
   assert.ok(
     !/cancelled|adim|rec\.status/.test(m[1]),
-    `geri alma kosulu kayit/adim kapisina bagli: ${m[1]}`,
+    `geri alma kosulu kayit/adim kapisina bagli: ${m[1]}`
   );
   // Dugme BU blogun icinde olmali (ilk "Geri aktif et" gecisi yukaridaki bir yorumda).
   const blok = tab.slice(tab.indexOf(m[0]), tab.indexOf(m[0]) + 1500);
   assert.match(
     blok,
     /Geri aktif et\s*<\/button>/,
-    'kosulun altinda geri alma dugmesi yok - yanlis blok',
+    'kosulun altinda geri alma dugmesi yok - yanlis blok'
   );
 });

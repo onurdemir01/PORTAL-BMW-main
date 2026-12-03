@@ -42,16 +42,17 @@ function normalizedGroups(user) {
       .map((g) =>
         String(g || '')
           .trim()
-          .toLowerCase(),
+          .toLowerCase()
       )
-      .filter(Boolean),
+      .filter(Boolean)
   );
 }
 
 // Bir grant satiri bu kullaniciyi kapsiyor mu?
 function grantMatches(row, username, groups) {
-  if (row.username && String(row.username).toLowerCase() === String(username).toLowerCase())
+  if (row.username && String(row.username).toLowerCase() === String(username).toLowerCase()) {
     return true;
+  }
   const dn = row.group_dn ? String(row.group_dn).trim().toLowerCase() : '';
   return !!dn && groups.has(dn);
 }
@@ -80,7 +81,9 @@ function isMissingTableError(err) {
 function grantsSource() {
   const userPart = `SELECT restriction_id, username, CAST(NULL AS NVARCHAR(500)) AS group_dn
          FROM logx_v2_restriction_grants`;
-  if (!_groupGrantsAvailable) return userPart;
+  if (!_groupGrantsAvailable) {
+    return userPart;
+  }
   return `${userPart}
        UNION ALL
        SELECT restriction_id, CAST(NULL AS NVARCHAR(255)) AS username, group_dn
@@ -93,11 +96,13 @@ async function queryWithGrants(buildSql, params) {
   try {
     return await db.query(buildSql(grantsSource()), params);
   } catch (err) {
-    if (!_groupGrantsAvailable || !isMissingTableError(err)) throw err;
+    if (!_groupGrantsAvailable || !isMissingTableError(err)) {
+      throw err;
+    }
     console.warn(
       '[restrictions] logx_v2_restriction_group_grants bulunamadi — ' +
         "grup grant'lari DEVRE DISI, kullanici adi grant'lari calismaya devam ediyor. " +
-        'Tabloyu olusturmak icin sunucuyu yeniden baslatin veya deploy/sql betigini calistirin.',
+        'Tabloyu olusturmak icin sunucuyu yeniden baslatin veya deploy/sql betigini calistirin.'
     );
     _groupGrantsAvailable = false;
     return db.query(buildSql(grantsSource()), params);
@@ -125,7 +130,9 @@ function normKey(resourceType, resourceKey) {
 
 async function evaluate(resourceType, resourceKey, user) {
   resourceKey = normKey(resourceType, resourceKey);
-  if (user.role === 'Admin') return { allowed: true, rows: [] };
+  if (user.role === 'Admin') {
+    return { allowed: true, rows: [] };
+  }
 
   // Eslesme artik SQL'de degil JS'te yapiliyor: grup listesi degisken uzunlukta ve
   // MSSQL'de degisken uzunlukta IN listesini parametrelemek STRING_SPLIT'e (uyumluluk
@@ -138,9 +145,11 @@ async function evaluate(resourceType, resourceKey, user) {
        ${grants}
      ) x ON x.restriction_id = r.id
      WHERE r.resource_type = $1 AND r.resource_key = $2`,
-    [resourceType, resourceKey],
+    [resourceType, resourceKey]
   );
-  if (rows.length === 0) return { allowed: true, rows }; // kisitlama satiri yok → varsayilan acik
+  if (rows.length === 0) {
+    return { allowed: true, rows };
+  } // kisitlama satiri yok → varsayilan acik
   const groups = normalizedGroups(user);
   return { allowed: rows.some((r) => grantMatches(r, user.username, groups)), rows };
 }
@@ -167,14 +176,22 @@ function kaynakEtiketi(resourceType, resourceKey) {
   const k = String(resourceKey || '');
   if (resourceType === 'ocp_namespace') {
     const [tenant, env, cluster, ns] = k.split('/');
-    if (ns) return `"${ns}" namespace'i (${cluster}, ${env}/${tenant})`;
+    if (ns) {
+      return `"${ns}" namespace'i (${cluster}, ${env}/${tenant})`;
+    }
   }
   if (resourceType === 'ocp_app') {
     const p = k.split('/');
-    if (p.length >= 5) return `"${p[4]}" uygulaması ("${p[3]}" namespace'i, ${p[2]})`;
+    if (p.length >= 5) {
+      return `"${p[4]}" uygulaması ("${p[3]}" namespace'i, ${p[2]})`;
+    }
   }
-  if (resourceType === 'legacy_app') return `"${k}" uygulaması`;
-  if (resourceType === 'env') return `${envKey(k)} ortamı`;
+  if (resourceType === 'legacy_app') {
+    return `"${k}" uygulaması`;
+  }
+  if (resourceType === 'env') {
+    return `${envKey(k)} ortamı`;
+  }
   return `"${k}"`;
 }
 
@@ -184,16 +201,16 @@ function denyDetails(resourceType, resourceKey, rows, owners = []) {
       rows
         .map((r) => r.username)
         .filter(Boolean)
-        .map(String),
-    ),
+        .map(String)
+    )
   ];
   const groups = [
     ...new Set(
       rows
         .map((r) => r.group_dn)
         .filter(Boolean)
-        .map(kisaGrup),
-    ),
+        .map(kisaGrup)
+    )
   ];
   return {
     resourceType,
@@ -203,7 +220,7 @@ function denyDetails(resourceType, resourceKey, rows, owners = []) {
     allowedGroups: groups,
     owners,
     // KAYNAK SAHIBI VARSA basvuru yolu onlar (L4); yoksa LogX yoneticisi.
-    contact: owners.length ? `kaynak sahipleri (${liste(owners)}) ya da ${BASVURU}` : BASVURU,
+    contact: owners.length ? `kaynak sahipleri (${liste(owners)}) ya da ${BASVURU}` : BASVURU
   };
 }
 
@@ -216,12 +233,12 @@ async function sahipler(resourceType, resourceKey) {
       `SELECT principal_type, principal FROM logx_v2_restriction_owners
         WHERE resource_type = $1 AND resource_key = $2
         ORDER BY principal_type, principal`,
-      [resourceType, resourceKey],
+      [resourceType, resourceKey]
     );
     return (rows || [])
       .filter((r) => (r.principal_type === 'user' || r.principal_type === 'group') && r.principal)
       .map((r) =>
-        r.principal_type === 'group' ? `grup ${kisaGrup(r.principal)}` : String(r.principal),
+        r.principal_type === 'group' ? `grup ${kisaGrup(r.principal)}` : String(r.principal)
       );
   } catch {
     return [];
@@ -235,14 +252,20 @@ async function redAyrintisi(resourceType, resourceKey, rows) {
 }
 
 function liste(xs) {
-  if (xs.length <= RET_LISTE_MAX) return xs.join(', ');
+  if (xs.length <= RET_LISTE_MAX) {
+    return xs.join(', ');
+  }
   return `${xs.slice(0, RET_LISTE_MAX).join(', ')} ve ${xs.length - RET_LISTE_MAX} diğer`;
 }
 
 function denyMessage(d) {
   const parca = [];
-  if (d.allowedGroups.length) parca.push(`grup ${liste(d.allowedGroups)}`);
-  if (d.allowedUsers.length) parca.push(`kullanıcı ${liste(d.allowedUsers)}`);
+  if (d.allowedGroups.length) {
+    parca.push(`grup ${liste(d.allowedGroups)}`);
+  }
+  if (d.allowedUsers.length) {
+    parca.push(`kullanıcı ${liste(d.allowedUsers)}`);
+  }
   const izinli = parca.length
     ? `İzinli: ${parca.join('; ')}.`
     : 'Bu kaynakta henüz izinli kimse yok.';
@@ -254,7 +277,9 @@ function denyMessage(d) {
 // okunur ve karar bellekte verilir (varsayilan-acik semantigi birebir korunur).
 async function filterAllowed(resourceType, resourceKeys, user) {
   const keys = Array.isArray(resourceKeys) ? resourceKeys : [];
-  if (user.role === 'Admin' || keys.length === 0) return keys;
+  if (user.role === 'Admin' || keys.length === 0) {
+    return keys;
+  }
 
   const { rows } = await queryWithGrants(
     (grants) =>
@@ -264,7 +289,7 @@ async function filterAllowed(resourceType, resourceKeys, user) {
        ${grants}
      ) x ON x.restriction_id = r.id
      WHERE r.resource_type = $1`,
-    [resourceType],
+    [resourceType]
   );
   // key → bu kullaniciya acik mi. Satiri OLMAYAN key hic haritada gorunmez → acik.
   const groups = normalizedGroups(user);
@@ -300,7 +325,7 @@ async function listRestrictions() {
      LEFT JOIN (
        ${grants}
      ) x ON x.restriction_id = r.id
-     ORDER BY r.resource_type, r.resource_key`,
+     ORDER BY r.resource_type, r.resource_key`
   );
   const byId = new Map();
   for (const row of rows) {
@@ -315,11 +340,15 @@ async function listRestrictions() {
         // `grants` ESKI SOZLESME: yalnizca kullanici adlari. Mevcut admin ekrani bunu
         // okuyor, bicimi degistirmek onu sessizce bozardi. Gruplar AYRI alanda.
         grants: [],
-        groupGrants: [],
+        groupGrants: []
       });
     }
-    if (row.grant_username) byId.get(row.id).grants.push(row.grant_username);
-    if (row.grant_group) byId.get(row.id).groupGrants.push(row.grant_group);
+    if (row.grant_username) {
+      byId.get(row.id).grants.push(row.grant_username);
+    }
+    if (row.grant_group) {
+      byId.get(row.id).groupGrants.push(row.grant_group);
+    }
   }
   return [...byId.values()];
 }
@@ -357,8 +386,8 @@ async function createRestriction({ resourceType, resourceKey, description }, cre
       resourceType,
       String(normKey(resourceType, String(resourceKey).trim())),
       description || null,
-      createdBy,
-    ],
+      createdBy
+    ]
   );
   return rows[0];
 }
@@ -366,7 +395,7 @@ async function createRestriction({ resourceType, resourceKey, description }, cre
 async function updateRestriction(id, { description }) {
   const { rows } = await db.query(
     `UPDATE logx_v2_restrictions SET description = $1 OUTPUT INSERTED.* WHERE id = $2`,
-    [description || null, id],
+    [description || null, id]
   );
   return rows[0] || null;
 }
@@ -374,7 +403,7 @@ async function updateRestriction(id, { description }) {
 async function getRestrictionById(id) {
   const { rows } = await db.query(
     `SELECT id, resource_type, resource_key, description FROM logx_v2_restrictions WHERE id = $1`,
-    [id],
+    [id]
   );
   const r = rows[0];
   return r
@@ -382,7 +411,7 @@ async function getRestrictionById(id) {
         id: r.id,
         resourceType: r.resource_type,
         resourceKey: r.resource_key,
-        description: r.description,
+        description: r.description
       }
     : null;
 }
@@ -400,7 +429,7 @@ async function addGrant(restrictionId, username, createdBy) {
     `INSERT INTO logx_v2_restriction_grants (restriction_id, username, created_by)
      OUTPUT INSERTED.*
      VALUES ($1,$2,$3)`,
-    [restrictionId, String(username).trim(), createdBy],
+    [restrictionId, String(username).trim(), createdBy]
   );
   return rows[0];
 }
@@ -409,14 +438,17 @@ async function addGrant(restrictionId, username, createdBy) {
 // baska bir grup tanimlayicisi olabilir; karsilastirma kucuk harfe indirgenerek yapilir.
 async function addGroupGrant(restrictionId, groupDn, createdBy) {
   const dn = String(groupDn || '').trim();
-  if (!dn) throw Object.assign(new Error('groupDn zorunlu.'), { status: 400 });
-  if (dn.length > 500)
+  if (!dn) {
+    throw Object.assign(new Error('groupDn zorunlu.'), { status: 400 });
+  }
+  if (dn.length > 500) {
     throw Object.assign(new Error('groupDn cok uzun (en fazla 500).'), { status: 400 });
+  }
   const { rows } = await db.query(
     `INSERT INTO logx_v2_restriction_group_grants (restriction_id, group_dn, created_by)
      OUTPUT INSERTED.*
      VALUES ($1,$2,$3)`,
-    [restrictionId, dn, createdBy],
+    [restrictionId, dn, createdBy]
   );
   return rows[0];
 }
@@ -424,7 +456,7 @@ async function addGroupGrant(restrictionId, groupDn, createdBy) {
 async function removeGroupGrant(restrictionId, groupDn) {
   const { rowCount } = await db.query(
     `DELETE FROM logx_v2_restriction_group_grants WHERE restriction_id = $1 AND group_dn = $2`,
-    [restrictionId, String(groupDn || '').trim()],
+    [restrictionId, String(groupDn || '').trim()]
   );
   return rowCount > 0;
 }
@@ -432,7 +464,7 @@ async function removeGroupGrant(restrictionId, groupDn) {
 async function removeGrant(restrictionId, username) {
   const { rowCount } = await db.query(
     `DELETE FROM logx_v2_restriction_grants WHERE restriction_id = $1 AND username = $2`,
-    [restrictionId, username],
+    [restrictionId, username]
   );
   return rowCount > 0;
 }
@@ -456,5 +488,5 @@ module.exports = {
   addGrant,
   removeGrant,
   addGroupGrant,
-  removeGroupGrant,
+  removeGroupGrant
 };

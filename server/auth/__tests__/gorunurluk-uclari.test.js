@@ -34,7 +34,7 @@ const ADLAR = {
     'bumpVersion',
     'getVersion',
     'resolveVisibilitySoft',
-    'explainVisibility',
+    'explainVisibility'
   ],
   depo: [
     'listElements',
@@ -44,17 +44,17 @@ const ADLAR = {
     'setElementRules',
     'propagateToStrictDescendants',
     'setElementEnabled',
-    'setElementStrict',
+    'setElementStrict'
   ],
   ldap: ['searchLdapUsers', 'searchLdapGroups', 'findLdapUserByUsername'],
-  kullanicilar: ['getUserIdentity'],
+  kullanicilar: ['getUserIdentity']
 };
 const MODUL = { motor, depo, ldap, kullanicilar };
 const asil = Object.fromEntries(
   Object.entries(ADLAR).map(([m, adlar]) => [
     m,
-    Object.fromEntries(adlar.map((a) => [a, MODUL[m][a]])),
-  ]),
+    Object.fromEntries(adlar.map((a) => [a, MODUL[m][a]]))
+  ])
 );
 
 let s; // sahte durum
@@ -71,7 +71,7 @@ beforeEach(() => {
     ldapHatasi: null,
     kimlik: null,
     aciklama: { element: 'x', gorunur: true, neden: 'kural' },
-    katiVar: true,
+    katiVar: true
   };
 });
 
@@ -83,7 +83,9 @@ before(async () => {
   motor.readVisibility = async () => ({ Dashboard: ['Admin', 'User'] });
   motor.writeVisibility = async (v) => {
     s.cagri.push(['writeVisibility', v]);
-    if (s.yazHatasi) throw s.yazHatasi;
+    if (s.yazHatasi) {
+      throw s.yazHatasi;
+    }
     return s.yaz;
   };
   motor.bumpVersion = () => {
@@ -92,21 +94,27 @@ before(async () => {
   motor.getVersion = () => s.surum;
   motor.resolveVisibilitySoft = async (u) => ({
     version: s.surum,
-    visibility: u.role === 'Admin' ? { Dashboard: true } : {},
+    visibility: u.role === 'Admin' ? { Dashboard: true } : {}
   });
   motor.explainVisibility = async (hedef, key) => {
     s.cagri.push(['explain', hedef, key]);
-    if (key === 'patla') throw new Error('motor hatasi');
+    if (key === 'patla') {
+      throw new Error('motor hatasi');
+    }
     return s.aciklama;
   };
   depo.listElements = async () => s.ogeler;
   depo.listRules = async () => {
-    if (s.kuralHatasi) throw new Error('kural deposu yok');
+    if (s.kuralHatasi) {
+      throw new Error('kural deposu yok');
+    }
     return s.kurallar;
   };
   depo.upsertElement = async (el) => {
     s.cagri.push(['upsert', el]);
-    if (!el.label) throw Object.assign(new Error('label zorunlu'), { status: 400 });
+    if (!el.label) {
+      throw Object.assign(new Error('label zorunlu'), { status: 400 });
+    }
   };
   depo.deleteElement = async (k) => (s.cagri.push(['delete', k]), 3);
   depo.setElementRules = async (k, r) => {
@@ -117,23 +125,31 @@ before(async () => {
   depo.setElementStrict = async (k, v) => (s.cagri.push(['strict', k, v]), s.katiVar);
   ldap.searchLdapUsers = async (q, l) => {
     s.cagri.push(['ldapUsers', q, l]);
-    if (q === 'patla') throw new Error('dizin kapali');
+    if (q === 'patla') {
+      throw new Error('dizin kapali');
+    }
     return [{ username: 'ali' }];
   };
   ldap.searchLdapGroups = async (q, l) => {
     s.cagri.push(['ldapGroups', q, l]);
-    if (q === 'patla') throw new Error('dizin kapali');
+    if (q === 'patla') {
+      throw new Error('dizin kapali');
+    }
     return [{ dn: 'CN=G' }];
   };
   ldap.findLdapUserByUsername = async () => {
-    if (s.ldapHatasi) throw s.ldapHatasi;
+    if (s.ldapHatasi) {
+      throw s.ldapHatasi;
+    }
     return s.ldapKullanici;
   };
   kullanicilar.getUserIdentity = async () => s.kimlik;
 
   const app = express();
   app.use((req, _res, next) => {
-    if (oturum) req.session = { user: oturum };
+    if (oturum) {
+      req.session = { user: oturum };
+    }
     next();
   });
   const requireAuth = (req, res, next) =>
@@ -154,7 +170,9 @@ before(async () => {
 });
 
 after(() => {
-  for (const [m, adlar] of Object.entries(asil)) Object.assign(MODUL[m], adlar);
+  for (const [m, adlar] of Object.entries(asil)) {
+    Object.assign(MODUL[m], adlar);
+  }
   denetim.auditMutations = asilDenetim;
   server && server.close();
 });
@@ -172,12 +190,14 @@ function istek(yontem, yol, { kim = ADMIN, govde, basliklar = {} } = /** @type {
         let b = '';
         res.on('data', (c) => (b += c));
         res.on('end', () =>
-          resolve({ status: res.statusCode, headers: res.headers, body: b ? JSON.parse(b) : null }),
+          resolve({ status: res.statusCode, headers: res.headers, body: b ? JSON.parse(b) : null })
         );
-      },
+      }
     );
     r.on('error', reject);
-    if (govde !== undefined) r.write(JSON.stringify(govde));
+    if (govde !== undefined) {
+      r.write(JSON.stringify(govde));
+    }
     r.end();
   });
 }
@@ -195,7 +215,7 @@ test('VR1 erişim: okuma uçları oturum ister, yazma uçları Admin', async () 
     ['DELETE', '/elements/x'],
     ['GET', '/denetim-access'],
     ['PUT', '/crypto-access'],
-    ['DELETE', '/nginx-access?principalId=a'],
+    ['DELETE', '/nginx-access?principalId=a']
   ]) {
     const govde = y === 'PUT' || y === 'POST' ? {} : undefined; // GET / DELETE govdesiz
     assert.equal((await istek(y, yol, { kim: USER, govde })).status, 403, `${y} ${yol}`);
@@ -206,7 +226,7 @@ test('VR1 erişim: okuma uçları oturum ister, yazma uçları Admin', async () 
   assert.equal((await istek('GET', '/resolved')).body.ok_engine, true);
   assert.deepEqual((await istek('GET', '/pages', { kim: USER })).body, {
     ok: true,
-    visibility: { Dashboard: ['Admin', 'User'] },
+    visibility: { Dashboard: ['Admin', 'User'] }
   });
 });
 
@@ -225,7 +245,7 @@ test('VR2 sayfa haritası: doğrulama, kısmi kayıt 207, motor hatası 500, sü
   assert.deepEqual(r.body, {
     ok: false,
     error: 'Bazı sayfalar kaydedilemedi: Ansible, LogX',
-    failed: ['Ansible', 'LogX'],
+    failed: ['Ansible', 'LogX']
   });
   assert.equal(s.surum, 8); // kismi kayitta surum artmaz
   s.yazHatasi = new Error('DB yok');
@@ -252,12 +272,12 @@ test('VR3 menü grupları, öğe listesi, LDAP arama', async () => {
     { key: 'p2', type: 'page', parentKey: 'g1', sortOrder: 2 },
     { key: 'p1', type: 'page', parentKey: 'g1', sortOrder: 1 },
     { key: 'p3', type: 'page', parentKey: 'g0', sortOrder: 1 },
-    { key: 't1', type: 'tab', parentKey: 'g1', sortOrder: 0 },
+    { key: 't1', type: 'tab', parentKey: 'g1', sortOrder: 0 }
   ];
   let r = await istek('GET', '/nav-groups', { kim: USER });
   assert.deepEqual(r.body.groups, [
     { key: 'g1', label: 'Bir', sortOrder: 1, pageKeys: ['p1', 'p2'] },
-    { key: 'g2', label: 'Iki', sortOrder: 2, pageKeys: [] },
+    { key: 'g2', label: 'Iki', sortOrder: 2, pageKeys: [] }
   ]);
   const eski = depo.listElements;
   depo.listElements = async () => {
@@ -283,8 +303,8 @@ test('VR3 menü grupları, öğe listesi, LDAP arama', async () => {
     s.cagri.filter((c) => c[0].startsWith('ldap')),
     [
       ['ldapUsers', 'ali', 25],
-      ['ldapGroups', 'gt-', 5],
-    ],
+      ['ldapGroups', 'gt-', 5]
+    ]
   );
   r = await istek('GET', '/ldap-users?q=patla');
   assert.equal(r.status, 502);
@@ -311,7 +331,7 @@ test('VR4 öğe / kural / katı / etkin / silme uçları', async () => {
   await istek('PUT', '/elements/x/enabled', { govde: { enabled: 'false' } });
   assert.deepEqual(
     s.cagri.filter((c) => c[0] === 'enabled').map((c) => c[2]),
-    [true, false, true],
+    [true, false, true]
   );
   // kati: yalniz true acar; oge yoksa 404 ve surum artmaz
   await istek('PUT', '/elements/x/strict', { govde: { strict: 'true' } });
@@ -342,7 +362,7 @@ test('VR5 /explain: kendi görünürlüğü; Admin başkasını simüle eder', a
     kimlikKaynagi: null,
     kimlikUyarisi: null,
     gruplar: 1,
-    ...s.aciklama,
+    ...s.aciklama
   });
   assert.deepEqual(s.cagri.at(-1), ['explain', USER, 'LogX']);
   // Admin olmayan baskasini sorgulayamaz
@@ -355,7 +375,7 @@ test('VR5 /explain: kendi görünürlüğü; Admin başkasını simüle eder', a
     username: '',
     mail: 'v@ornek.invalid',
     role: 'User',
-    groups: [],
+    groups: []
   });
   // kullanici adiyla: yerel kimlikten posta, LDAP'tan ad / gruplar
   s.kimlik = { mail: 'yerel@ornek.invalid' };
@@ -369,7 +389,7 @@ test('VR5 /explain: kendi görünürlüğü; Admin başkasını simüle eder', a
     mail: 'yerel@ornek.invalid',
     role: 'User',
     groups: ['CN=A', 'CN=B'],
-    kimlikKaynagi: 'ldap',
+    kimlikKaynagi: 'ldap'
   });
   // yerel posta yoksa LDAP postasi; LDAP gruplari dizi degilse bos
   s.kimlik = null;
@@ -380,7 +400,7 @@ test('VR5 /explain: kendi görünürlüğü; Admin başkasını simüle eder', a
     mail: 'ldap@ornek.invalid',
     role: 'User',
     groups: [],
-    kimlikKaynagi: 'ldap',
+    kimlikKaynagi: 'ldap'
   });
   // LDAP'ta yok: uyari; LDAP okunamadi: uyari ve sebep
   s.ldapKullanici = null;
@@ -400,7 +420,7 @@ const kural = (elementKey, principalType, principalId, allow = true) => ({
   elementKey,
   principalType,
   principalId,
-  allow,
+  allow
 });
 
 test('VR6 Denetim erişimi: listeleme, verme (diğer kurallar korunur), geri alma', async () => {
@@ -413,7 +433,7 @@ test('VR6 Denetim erişimi: listeleme, verme (diğer kurallar korunur), geri alm
     kural('Denetim', 'user', 'baska'),
     kural('LogX', 'user', 'ali'),
     kural('tab:denetim:katalog', 'user', 'ALI'), // eski (buyuk harfli) kayit
-    kural('tab:denetim:webapp', 'group', 'ali'), // ayni ad, BASKA tur
+    kural('tab:denetim:webapp', 'group', 'ali') // ayni ad, BASKA tur
   ];
   let r = await istek('GET', '/denetim-access');
   assert.equal(r.body.tabs.length, 10);
@@ -425,25 +445,25 @@ test('VR6 Denetim erişimi: listeleme, verme (diğer kurallar korunur), geri alm
     { principalType: 'group', principalId: 'ali', page: false, tabs: ['webapp'] },
     { principalType: 'group', principalId: 'cn=mw', page: false, tabs: ['deploy'] },
     ...('ALI'.localeCompare('ali') < 0 ? [ALI, ali] : [ali, ALI]),
-    { principalType: 'user', principalId: 'baska', page: true, tabs: [] },
+    { principalType: 'user', principalId: 'baska', page: true, tabs: [] }
   ]);
   // verme: dogrulama
   for (const govde of [
     {},
     { principalType: 'email', principalId: 'a@b', tabs: 'all' },
-    { principalType: 'user', principalId: ' ', tabs: 'all' },
+    { principalType: 'user', principalId: ' ', tabs: 'all' }
   ]) {
     assert.equal((await istek('PUT', '/denetim-access', { govde })).status, 400);
   }
   r = await istek('PUT', '/denetim-access', {
-    govde: { principalType: 'user', principalId: 'ali', tabs: ['yok'] },
+    govde: { principalType: 'user', principalId: 'ali', tabs: ['yok'] }
   });
   assert.equal(r.status, 400);
   assert.equal(r.body.error, 'En az bir sekme secilmeli.');
   assert.deepEqual(s.yazilan, []);
   // verme: kisi kucuk harfe iner, eski kurallari degisir, digerlerinin kurallari korunur
   r = await istek('PUT', '/denetim-access', {
-    govde: { principalType: 'user', principalId: ' ALI ', tabs: ['init', 'yok'] },
+    govde: { principalType: 'user', principalId: ' ALI ', tabs: ['init', 'yok'] }
   });
   assert.deepEqual(r.body, { ok: true });
   const yaz = Object.fromEntries(s.yazilan);
@@ -451,10 +471,10 @@ test('VR6 Denetim erişimi: listeleme, verme (diğer kurallar korunur), geri alm
   assert.deepEqual(yaz.Denetim, [
     kural('Denetim', 'role', 'Admin'),
     kural('Denetim', 'user', 'baska'),
-    { principalType: 'user', principalId: 'ali', allow: true },
+    { principalType: 'user', principalId: 'ali', allow: true }
   ]);
   assert.deepEqual(yaz['tab:denetim:init'], [
-    { principalType: 'user', principalId: 'ali', allow: true },
+    { principalType: 'user', principalId: 'ali', allow: true }
   ]);
   assert.deepEqual(yaz['tab:denetim:ocp'], []);
   assert.deepEqual(yaz['tab:denetim:deploy'], [kural('tab:denetim:deploy', 'group', 'cn=mw')]);
@@ -463,12 +483,12 @@ test('VR6 Denetim erişimi: listeleme, verme (diğer kurallar korunur), geri alm
   assert.equal(s.surum, 8);
   s.yazilan = [];
   await istek('PUT', '/denetim-access', {
-    govde: { principalType: 'group', principalId: 'CN=MW', tabs: 'all' },
+    govde: { principalType: 'group', principalId: 'CN=MW', tabs: 'all' }
   });
   assert.ok(
     s.yazilan
       .filter(([k]) => k.startsWith('tab:denetim:'))
-      .every(([, r]) => r.some((x) => x.principalType === 'group' && x.principalId === 'cn=mw')),
+      .every(([, r]) => r.some((x) => x.principalType === 'group' && x.principalId === 'cn=mw'))
   );
   // geri alma: zorunlu kimlik; tum Denetim ogelerinden temizlenir, grup / kullanici ayrimi
   assert.equal((await istek('DELETE', '/denetim-access')).status, 400);
@@ -477,7 +497,7 @@ test('VR6 Denetim erişimi: listeleme, verme (diğer kurallar korunur), geri alm
   assert.deepEqual(r.body, { ok: true });
   assert.deepEqual(Object.fromEntries(s.yazilan).Denetim, [
     kural('Denetim', 'role', 'Admin'),
-    kural('Denetim', 'user', 'baska'),
+    kural('Denetim', 'user', 'baska')
   ]);
   s.yazilan = [];
   await istek('DELETE', '/denetim-access?principalType=group&principalId=cn=mw');
@@ -487,7 +507,7 @@ test('VR6 Denetim erişimi: listeleme, verme (diğer kurallar korunur), geri alm
   for (const [y, yol, govde] of [
     ['GET', '/denetim-access'],
     ['PUT', '/denetim-access', { principalType: 'user', principalId: 'a', tabs: 'all' }],
-    ['DELETE', '/denetim-access?principalId=a'],
+    ['DELETE', '/denetim-access?principalId=a']
   ]) {
     const x = await istek(y, yol, { govde });
     assert.equal(x.status, 500, `${y} ${yol}`);
@@ -502,7 +522,7 @@ test('VR7 Crypto Hub erişimi: e-posta ilkesi, uygulama -> öğe eşlemesi', asy
     kural('cryptohub:node:degistir', 'email', 'a@ornek.invalid'),
     kural('cryptohub:app:wyden', 'email', 'a@ornek.invalid', false),
     kural('cryptohub:bilinmeyen', 'email', 'a@ornek.invalid'),
-    kural('CryptoHub', 'role', 'Admin'),
+    kural('CryptoHub', 'role', 'Admin')
   ];
   let r = await istek('GET', '/crypto-access');
   assert.deepEqual(r.body.tabs, ['metaco', 'wyden', 'node']);
@@ -511,23 +531,23 @@ test('VR7 Crypto Hub erişimi: e-posta ilkesi, uygulama -> öğe eşlemesi', asy
       principalType: 'email',
       principalId: 'a@ornek.invalid',
       page: true,
-      tabs: ['metaco', 'node'],
-    },
+      tabs: ['metaco', 'node']
+    }
   ]);
   assert.equal(
     (
       await istek('PUT', '/crypto-access', {
-        govde: { principalType: 'role', principalId: 'x', tabs: 'all' },
+        govde: { principalType: 'role', principalId: 'x', tabs: 'all' }
       })
     ).status,
-    400,
+    400
   );
   r = await istek('PUT', '/crypto-access', {
-    govde: { principalType: 'email', principalId: 'a@ornek.invalid', tabs: [] },
+    govde: { principalType: 'email', principalId: 'a@ornek.invalid', tabs: [] }
   });
   assert.equal(r.body.error, 'En az bir uygulama secilmeli.');
   r = await istek('PUT', '/crypto-access', {
-    govde: { principalType: 'email', principalId: 'A@Ornek.Invalid', tabs: ['wyden'] },
+    govde: { principalType: 'email', principalId: 'A@Ornek.Invalid', tabs: ['wyden'] }
   });
   assert.deepEqual(r.body, { ok: true });
   const yaz = Object.fromEntries(s.yazilan);
@@ -535,7 +555,7 @@ test('VR7 Crypto Hub erişimi: e-posta ilkesi, uygulama -> öğe eşlemesi', asy
     'CryptoHub',
     'cryptohub:app:metaco',
     'cryptohub:app:wyden',
-    'cryptohub:node:degistir',
+    'cryptohub:node:degistir'
   ]);
   const ben = { principalType: 'email', principalId: 'a@ornek.invalid', allow: true };
   assert.deepEqual(yaz.CryptoHub, [kural('CryptoHub', 'role', 'Admin'), ben]);
@@ -544,7 +564,7 @@ test('VR7 Crypto Hub erişimi: e-posta ilkesi, uygulama -> öğe eşlemesi', asy
   assert.deepEqual(yaz['cryptohub:node:degistir'], []);
   s.yazilan = [];
   await istek('PUT', '/crypto-access', {
-    govde: { principalType: 'user', principalId: 'veli', tabs: 'all' },
+    govde: { principalType: 'user', principalId: 'veli', tabs: 'all' }
   });
   assert.equal(Object.fromEntries(s.yazilan)['cryptohub:node:degistir'].at(-1).principalId, 'veli');
   // geri alma: gecersiz tur kullaniciya duser
@@ -560,10 +580,10 @@ test('VR7 Crypto Hub erişimi: e-posta ilkesi, uygulama -> öğe eşlemesi', asy
   assert.equal(
     (
       await istek('PUT', '/crypto-access', {
-        govde: { principalType: 'user', principalId: 'a', tabs: 'all' },
+        govde: { principalType: 'user', principalId: 'a', tabs: 'all' }
       })
     ).status,
-    500,
+    500
   );
   assert.equal((await istek('DELETE', '/crypto-access?principalId=a')).status, 500);
 });
@@ -573,28 +593,28 @@ test('VR8 Nginx Hub erişimi', async () => {
     kural('NginxConsole', 'user', 'ali'),
     kural('tab:nginx:spa', 'user', 'ali'),
     kural('tab:nginx:cis', 'user', 'ali', false),
-    kural('NginxConsole', 'user', 'veli', false),
+    kural('NginxConsole', 'user', 'veli', false)
   ];
   let r = await istek('GET', '/nginx-access');
   assert.equal(r.body.tabs.length, 16);
   assert.deepEqual(r.body.grants, [
     { principalType: 'user', principalId: 'ali', page: true, tabs: ['spa'] },
-    { principalType: 'user', principalId: 'veli', page: false, tabs: [] },
+    { principalType: 'user', principalId: 'veli', page: false, tabs: [] }
   ]);
   assert.equal(
     (
       await istek('PUT', '/nginx-access', {
-        govde: { principalType: 'email', principalId: 'a', tabs: 'all' },
+        govde: { principalType: 'email', principalId: 'a', tabs: 'all' }
       })
     ).status,
-    400,
+    400
   );
   r = await istek('PUT', '/nginx-access', {
-    govde: { principalType: 'user', principalId: 'ali', tabs: ['x'] },
+    govde: { principalType: 'user', principalId: 'ali', tabs: ['x'] }
   });
   assert.equal(r.status, 400);
   r = await istek('PUT', '/nginx-access', {
-    govde: { principalType: 'group', principalId: 'CN=Web', tabs: ['audit', 'spa'] },
+    govde: { principalType: 'group', principalId: 'CN=Web', tabs: ['audit', 'spa'] }
   });
   assert.deepEqual(r.body, { ok: true });
   const yaz = Object.fromEntries(s.yazilan);
@@ -603,7 +623,7 @@ test('VR8 Nginx Hub erişimi', async () => {
   assert.deepEqual(yaz.NginxConsole, [
     kural('NginxConsole', 'user', 'ali'),
     kural('NginxConsole', 'user', 'veli', false),
-    g,
+    g
   ]);
   assert.deepEqual(yaz['tab:nginx:audit'], [g]);
   assert.deepEqual(yaz['tab:nginx:spa'], [kural('tab:nginx:spa', 'user', 'ali'), g]);
@@ -611,7 +631,7 @@ test('VR8 Nginx Hub erişimi', async () => {
   s.yazilan = [];
   r = await istek('DELETE', '/nginx-access?principalId=Ali');
   assert.deepEqual(Object.fromEntries(s.yazilan).NginxConsole, [
-    kural('NginxConsole', 'user', 'veli', false),
+    kural('NginxConsole', 'user', 'veli', false)
   ]);
   assert.equal((await istek('DELETE', '/nginx-access')).status, 400);
   s.kuralHatasi = true;
@@ -619,10 +639,10 @@ test('VR8 Nginx Hub erişimi', async () => {
   assert.equal(
     (
       await istek('PUT', '/nginx-access', {
-        govde: { principalType: 'user', principalId: 'a', tabs: 'all' },
+        govde: { principalType: 'user', principalId: 'a', tabs: 'all' }
       })
     ).status,
-    500,
+    500
   );
   assert.equal((await istek('DELETE', '/nginx-access?principalId=a')).status, 500);
 });

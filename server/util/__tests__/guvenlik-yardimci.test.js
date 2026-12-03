@@ -22,7 +22,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const {
   resolveTrustProxy,
   formatGlobalError,
-  globalErrorMiddleware,
+  globalErrorMiddleware
 } = require('../guvenlik-yardimci.cjs');
 
 function listenTemp(app) {
@@ -42,7 +42,7 @@ test('GY1 resolveTrustProxy varsayilan, boolean, hop sayisi ve proxy listesi', (
   assert.equal(
     resolveTrustProxy('loopback', { isProd: true }).deger,
     'loopback',
-    'acik deger aynen',
+    'acik deger aynen'
   );
   assert.equal(resolveTrustProxy('true').deger, true);
   assert.equal(resolveTrustProxy('false').deger, false);
@@ -59,7 +59,7 @@ test('GY2 formatGlobalError production ortaminda ic hata ayrintisini gizler', ()
   assert.deepEqual(prod.body, {
     ok: false,
     error: 'Sunucu hatas\u0131',
-    correlationId: 'corr-prod-1',
+    correlationId: 'corr-prod-1'
   });
   assert.equal(prod.body.detail, undefined);
 
@@ -102,7 +102,7 @@ test('GY4 sessionOrIpKey sahte x-portal-user basligini yoksayar', () => {
     delete process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS;
     const keySpoof = sessionOrIpKey({
       headers: { 'x-portal-user': 'victim-admin' },
-      ip: '127.0.0.10',
+      ip: '127.0.0.10'
     });
     assert.equal(keySpoof, '127.0.0.10');
 
@@ -111,16 +111,22 @@ test('GY4 sessionOrIpKey sahte x-portal-user basligini yoksayar', () => {
     const keyTrusted = sessionOrIpKey({
       headers: {
         'x-portal-auth-secret': SAHTE_TOP_SECRET_HEADER,
-        'x-portal-user': 'svc-bot',
+        'x-portal-user': 'svc-bot'
       },
-      ip: '127.0.0.11',
+      ip: '127.0.0.11'
     });
     assert.equal(keyTrusted, 'usr:svc-bot');
   } finally {
-    if (prevSecret === undefined) delete process.env.PORTAL_TRUSTED_HEADER_SECRET;
-    else process.env.PORTAL_TRUSTED_HEADER_SECRET = prevSecret;
-    if (prevUsers === undefined) delete process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS;
-    else process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS = prevUsers;
+    if (prevSecret === undefined) {
+      delete process.env.PORTAL_TRUSTED_HEADER_SECRET;
+    } else {
+      process.env.PORTAL_TRUSTED_HEADER_SECRET = prevSecret;
+    }
+    if (prevUsers === undefined) {
+      delete process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS;
+    } else {
+      process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS = prevUsers;
+    }
   }
 });
 
@@ -128,8 +134,8 @@ test('GY5 /api/nobetci/today/avatar Cache-Control private olarak doner', () => {
   const src = fs.readFileSync(path.join(ROOT, 'server', 'nobetci', 'index.cjs'), 'utf8');
   const idx = konum(src, 'app.get("/api/nobetci/today/avatar"');
   assert.ok(idx > -1, '/api/nobetci/today/avatar route bulunamadi');
-  const snippet = src.slice(idx, idx + 450);
-  assert.match(snippet, /private,\s*max-age=300/);
+  const snippet = src.slice(idx, idx + 900);
+  assert.match(snippet, esnek(/private,\s*max-age=300/));
   assert.doesNotMatch(snippet, esnek(/public,\s*max-age=300/));
 });
 
@@ -154,8 +160,8 @@ async function vekildenIstek(trustProxy) {
       secret: 'deneme-sirri',
       resave: false,
       saveUninitialized: false,
-      cookie: { secure: true },
-    }),
+      cookie: { secure: true }
+    })
   );
   app.get('/giris', (req, res) => {
     req.session.user = { username: 'deneme' };
@@ -164,7 +170,7 @@ async function vekildenIstek(trustProxy) {
   const { srv, url } = await listenTemp(app);
   try {
     const r = await fetch(`${url}/giris`, {
-      headers: { 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '198.51.100.7' },
+      headers: { 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '198.51.100.7' }
     });
     return { govde: await r.json(), cerez: r.headers.get('set-cookie') };
   } finally {
@@ -184,7 +190,7 @@ test('GY6 uretim varsayilaniyla vekil arkasinda oturum cerezi VERILIR ve istemci
   assert.equal(yalnizLoopback.govde.ip, VEKIL_ADRESI);
   // Adres sabitlenmis yapilandirma (onerilen) da calisir.
   const sabit = await vekildenIstek(
-    resolveTrustProxy(`loopback, ${VEKIL_ADRESI}`, { isProd: true }).deger,
+    resolveTrustProxy(`loopback, ${VEKIL_ADRESI}`, { isProd: true }).deger
   );
   assert.equal(sabit.govde.secure, true);
   assert.match(String(sabit.cerez), /connect\.sid=/);
@@ -198,7 +204,7 @@ test('GY7 tek atlama yalniz dogrudan baglanan vekile guvenir; zincirin gerisi sa
   assert.equal(
     guven('198.51.100.7', 1),
     false,
-    'ikinci atlama (istemcinin yazdigi baslik) guvenilmez',
+    'ikinci atlama (istemcinin yazdigi baslik) guvenilmez'
   );
   // Gelistirme varsayilani: yalniz loopback.
   const gel = express();
@@ -209,7 +215,7 @@ test('GY7 tek atlama yalniz dogrudan baglanan vekile guvenir; zincirin gerisi sa
   const idx = fs.readFileSync(path.join(ROOT, 'server', 'index.cjs'), 'utf8');
   assert.match(
     idx,
-    /app\.set\('trust proxy', resolveTrustProxy\(process\.env\.TRUST_PROXY\)\.deger\);/,
+    /app\.set\('trust proxy', resolveTrustProxy\(process\.env\.TRUST_PROXY\)\.deger\);/
   );
   assert.match(idx, /\[Guvenlik\] TRUST_PROXY tanimli degil/);
 });

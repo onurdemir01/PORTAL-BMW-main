@@ -42,13 +42,13 @@ function filo({
   celiski = false,
   ad = 'APP1',
   ikinci = null,
-  tekrar = null,
+  tekrar = null
 } = {}) {
   const shV = {
     product: 'IHS',
     listen: '*:80',
     serverName: `${ad.toLowerCase()}.ornek.local`,
-    aliases: '',
+    aliases: ''
   };
   const j = {
     gen: 8,
@@ -60,7 +60,7 @@ function filo({
     cfgPorts: [],
     cfgPortsAuth: false,
     vhosts: esleme === 'ZAYIF' ? [{ host: WEB, v: shV, kind: 'WEB_APP' }] : [],
-    trafficState: null,
+    trafficState: null
   };
   const diger = {
     gen: 8,
@@ -72,7 +72,7 @@ function filo({
     cfgPorts: [],
     cfgPortsAuth: false,
     vhosts: celiski ? [{ host: WEB, v: shV, kind: 'EXACT_JVM' }] : [],
-    trafficState: null,
+    trafficState: null
   };
   const hosts = [
     {
@@ -83,7 +83,7 @@ function filo({
       jvms: [j, diger],
       web: [],
       vhosts: [],
-      ips: [{ ip: '10.0.1.1' }],
+      ips: [{ ip: '10.0.1.1' }]
     },
     {
       host: WEB,
@@ -93,7 +93,7 @@ function filo({
       jvms: [],
       web: [{ product: 'IHS', running: true, runningKnown: true }],
       vhosts: esleme === 'ZAYIF' || celiski ? [shV] : [],
-      ips: [{ ip: '10.0.0.10' }],
+      ips: [{ ip: '10.0.0.10' }]
     },
     {
       host: 'CLISRV01',
@@ -103,8 +103,8 @@ function filo({
       jvms: [],
       web: [],
       vhosts: [],
-      ips: [{ ip: '10.0.9.1' }],
-    },
+      ips: [{ ip: '10.0.9.1' }]
+    }
   ];
   const kur = {
     kurulum: '/usr/jboss8/AppServer',
@@ -113,7 +113,7 @@ function filo({
     faz: true,
     sunucular: [
       { ad, grup: 'g', soket_grubu: '', port_ofseti: 100 },
-      { ad: 'BASKA', grup: 'g', soket_grubu: '', port_ofseti: 200 },
+      { ad: 'BASKA', grup: 'g', soket_grubu: '', port_ofseti: 200 }
     ],
     gruplar: [{ ad: 'g', profil: 'p', soket_grubu: 's', port_ofseti: 0, deployment: 1 }],
     // GUCLU esleme icin mod_cluster: profil web sunucusuna kaydolur, balancer bos (taban ad eslesir).
@@ -121,8 +121,8 @@ function filo({
       {
         ad: 's',
         soketler: { ajp: 8009 },
-        outbound: esleme === 'GUCLU' ? [{ ad: 'w', host: 'websrv01', port: 6666 }] : [],
-      },
+        outbound: esleme === 'GUCLU' ? [{ ad: 'w', host: 'websrv01', port: 6666 }] : []
+      }
     ],
     profiller:
       esleme === 'GUCLU'
@@ -134,20 +134,22 @@ function filo({
                 proxies: ['w'],
                 proxy_list: [],
                 balancer: '',
-                advertise: false,
-              },
-            },
+                advertise: false
+              }
+            }
           ]
-        : [],
+        : []
   };
   const logOz = (() => {
-    if (log === 'YOK') return null;
+    if (log === 'YOK') {
+      return null;
+    }
     return {
       durum: log,
       gercek_7g: gercek,
       hc_7g: hc,
       hc_istemcileri: hc ? ['10.0.0.250'] : [],
-      ...(tekrar == null ? {} : { tekrar_7g: tekrar, tekrar_uriler: ['GET /app1/status'] }),
+      ...(tekrar == null ? {} : { tekrar_7g: tekrar, tekrar_uriler: ['GET /app1/status'] })
     };
   })();
   const vhostW = {
@@ -156,13 +158,16 @@ function filo({
     adres: ['*:80'],
     belirsiz: false,
     hedefler: (() => {
-      if (esleme === 'KESIN') return [{ tur: 'proxy', sema: 'ajp', host: '10.0.1.1', port: 8109 }];
-      if (esleme === 'GUCLU')
+      if (esleme === 'KESIN') {
+        return [{ tur: 'proxy', sema: 'ajp', host: '10.0.1.1', port: 8109 }];
+      }
+      if (esleme === 'GUCLU') {
         return [{ tur: 'mc', sema: 'balancer', host: ad.toLowerCase(), port: null }];
+      }
       return [];
     })(),
     jk: [],
-    log: logOz,
+    log: logOz
   };
   // Ikinci esli vhost (ayni JVM'e KESIN): log durumu ayri (ornek: KISMI).
   const vhost2 = ikinci
@@ -173,12 +178,16 @@ function filo({
         belirsiz: false,
         hedefler: [{ tur: 'proxy', sema: 'ajp', host: '10.0.1.1', port: 8109 }],
         jk: [],
-        log: { durum: ikinci, gercek_7g: 0, hc_7g: 0, hc_istemcileri: [] },
+        log: { durum: ikinci, gercek_7g: 0, hc_7g: 0, hc_istemcileri: [] }
       }
     : null;
   const uzaklar = (() => {
-    if (baglanti === 'CAGIRAN') return [{ ip: '10.0.9.1', gozlem: 3 }];
-    if (baglanti === 'WEB_AJP') return [{ ip: '10.0.0.10', gozlem: 2 }];
+    if (baglanti === 'CAGIRAN') {
+      return [{ ip: '10.0.9.1', gozlem: 3 }];
+    }
+    if (baglanti === 'WEB_AJP') {
+      return [{ ip: '10.0.0.10', gozlem: 2 }];
+    }
     return [];
   })();
   const hv = new Map([
@@ -194,10 +203,10 @@ function filo({
             ? null
             : {
                 durum: 'OLCULDU',
-                portlar: [{ port: 8109, dinleniyor: calisiyor === true, uzaklar }],
+                portlar: [{ port: 8109, dinleniyor: calisiyor === true, uzaklar }]
               },
-        was: null,
-      },
+        was: null
+      }
     ],
     [
       WEB,
@@ -215,22 +224,26 @@ function filo({
               hata_sayisi: 0,
               mod_cluster: false,
               vhostlar: (() => {
-                if (esleme === 'YOK') return [];
-                if (vhost2) return [vhostW, vhost2];
+                if (esleme === 'YOK') {
+                  return [];
+                }
+                if (vhost2) {
+                  return [vhostW, vhost2];
+                }
                 return [vhostW];
               })(),
               ana_hedefler: [],
               jk_global: [],
               workers: [],
               balancerlar: [],
-              was: null,
-            },
-          ],
+              was: null
+            }
+          ]
         },
         baglanti: null,
-        was: null,
-      },
-    ],
+        was: null
+      }
+    ]
   ]);
   return { hosts, veri: { hostlar: hv, ipEnvanteri: { okunamadi: false, satirlar: [] } } };
 }
@@ -252,7 +265,7 @@ test('SN1 dogruluk tablosu', () => {
       { gercek: 40, celiski: true },
       'KULLANIMDA',
       ['WEB_TRAFIK_VAR', 'CELISKI'],
-      [],
+      []
     ],
     ['web disi cagiran', { baglanti: 'CAGIRAN' }, 'KULLANIMDA', ['CAGIRAN_VAR'], []],
     [
@@ -260,7 +273,7 @@ test('SN1 dogruluk tablosu', () => {
       { baglanti: 'WEB_AJP' },
       'RETIRE_ADAYI',
       ['WEB_TRAFIK_YOK'],
-      ['CAGIRAN_VAR'],
+      ['CAGIRAN_VAR']
     ],
     ['sikı kosullarin hepsi', {}, 'RETIRE_ADAYI', ['WEB_TRAFIK_YOK'], ['WEB_TRAFIK_OLCULEMEDI']],
     [
@@ -268,28 +281,28 @@ test('SN1 dogruluk tablosu', () => {
       { hc: 10080 },
       'RETIRE_ADAYI',
       ['WEB_YALNIZ_HC'],
-      ['WEB_TRAFIK_YOK'],
+      ['WEB_TRAFIK_YOK']
     ],
     [
       'yalniz tekrar eden istek (olasi health check): supheli',
       { gercek: 2016, tekrar: 2016 },
       'SUPHELI',
       ['WEB_YALNIZ_TEKRAR'],
-      ['WEB_TRAFIK_VAR', 'WEB_TRAFIK_YOK'],
+      ['WEB_TRAFIK_VAR', 'WEB_TRAFIK_YOK']
     ],
     [
       'tekrar + gercek istek: kullanimda',
       { gercek: 2020, tekrar: 2016 },
       'KULLANIMDA',
       ['WEB_TRAFIK_VAR'],
-      ['WEB_YALNIZ_TEKRAR'],
+      ['WEB_YALNIZ_TEKRAR']
     ],
     [
       'kapali + yalniz tekrar: kirik zincir degil, supheli',
       { calisiyor: false, gercek: 2016, tekrar: 2016 },
       'SUPHELI',
       ['WEB_YALNIZ_TEKRAR', 'JVM_KAPALI'],
-      ['KIRIK_ZINCIR', 'WEB_TRAFIK_VAR'],
+      ['KIRIK_ZINCIR', 'WEB_TRAFIK_VAR']
     ],
     ['celiski, kullanim yok', { celiski: true }, 'KARAR_VERILEMEZ', ['CELISKI'], []],
     [
@@ -297,7 +310,7 @@ test('SN1 dogruluk tablosu', () => {
       { log: 'KISMI' },
       'KARAR_VERILEMEZ',
       ['WEB_TRAFIK_OLCULEMEDI'],
-      [],
+      []
     ],
     ['Faz W yok', { log: 'YOK' }, 'KARAR_VERILEMEZ', ['WEB_TRAFIK_OLCULEMEDI'], []],
     [
@@ -305,14 +318,14 @@ test('SN1 dogruluk tablosu', () => {
       { esleme: 'ZAYIF' },
       'KARAR_VERILEMEZ',
       ['WEB_ESLEME_ZAYIF'],
-      [],
+      []
     ],
     [
       'calisiyor, web eslemesi yok (ic servis olabilir)',
       { esleme: 'YOK' },
       'KARAR_VERILEMEZ',
       ['WEB_ESLEME_YOK'],
-      [],
+      []
     ],
     ['bayat kanit', { bayat: true }, 'SUPHELI', ['BAYAT', 'WEB_TRAFIK_YOK'], []],
     [
@@ -320,50 +333,53 @@ test('SN1 dogruluk tablosu', () => {
       { baglanti: 'YOK' },
       'SUPHELI',
       ['BAGLANTI_OLCULMEDI', 'WEB_TRAFIK_YOK'],
-      [],
+      []
     ],
     [
       'kapali + KESIN esleme + trafik yok; baglanti olculmese de',
       { calisiyor: false, baglanti: 'YOK' },
       'RETIRE_ADAYI',
       ['JVM_KAPALI', 'AUTOSTART_UYUMSUZ'],
-      ['BAGLANTI_OLCULMEDI'],
+      ['BAGLANTI_OLCULMEDI']
     ],
     [
       'kapali ama vhost istek aliyor: kirik zincir',
       { calisiyor: false, gercek: 5 },
       'KULLANIMDA',
       ['KIRIK_ZINCIR', 'WEB_TRAFIK_VAR'],
-      [],
+      []
     ],
     [
       'kapali, esleme yok',
       { calisiyor: false, esleme: 'YOK' },
       'SUPHELI',
       ['JVM_KAPALI', 'WEB_ESLEME_YOK'],
-      [],
+      []
     ],
     [
       'iki esli vhost: biri sifir (destek), digerinin logu kismi -> aday degil, supheli',
       { ikinci: 'KISMI' },
       'SUPHELI',
       ['WEB_TRAFIK_YOK', 'WEB_TRAFIK_OLCULEMEDI'],
-      [],
+      []
     ],
     [
       'yalniz GUCLU (mod_cluster) esleme: KESIN / dogrulanmis degil -> aday degil',
       { esleme: 'GUCLU' },
       'SUPHELI',
       ['WEB_TRAFIK_YOK'],
-      [],
-    ],
+      []
+    ]
   ];
   for (const [ack, b, beklenen, var_, yok] of tablo) {
     const { k } = karar(b);
     assert.equal(k.karar, beklenen, `${ack}: ${k.karar} (${kodlar(k).join(', ')})`);
-    for (const m of var_)
+    for (const m of var_) {
       assert.ok(kodlar(k).includes(m), `${ack}: ${m} yok (${kodlar(k).join(', ')})`);
-    for (const m of yok) assert.ok(!kodlar(k).includes(m), `${ack}: ${m} olmamali`);
+    }
+    for (const m of yok) {
+      assert.ok(!kodlar(k).includes(m), `${ack}: ${m} olmamali`);
+    }
   }
 });
 
@@ -387,13 +403,15 @@ test('SN2 degismezler (tohumlu rastgele 400 senaryo)', () => {
       hc: sec(r, [0, 100]),
       baglanti: sec(r, ['YOK', 'TEMIZ', 'CAGIRAN', 'WEB_AJP']),
       bayat: r() < 0.2,
-      celiski: r() < 0.2,
+      celiski: r() < 0.2
     };
     const { k } = karar(b);
     const ack = JSON.stringify(b);
     const kullanim =
       (b.esleme === 'KESIN' && b.gercek > 0 && b.log !== 'YOK') || b.baglanti === 'CAGIRAN';
-    if (kullanim) assert.equal(k.karar, 'KULLANIMDA', `kullanim kaniti: ${ack}`);
+    if (kullanim) {
+      assert.equal(k.karar, 'KULLANIMDA', `kullanim kaniti: ${ack}`);
+    }
     // Olculemeyen engelleyici girdi: trafik olculmedi / kismi, esleme zayif ya da yok, bayat, celiski,
     // calisan JVM'de baglanti olculmedi -> asla RETIRE_ADAYI.
     const engel =
@@ -402,14 +420,16 @@ test('SN2 degismezler (tohumlu rastgele 400 senaryo)', () => {
       b.bayat ||
       b.celiski ||
       (b.calisiyor !== false && b.baglanti === 'YOK');
-    if (engel)
+    if (engel) {
       assert.notEqual(
         k.karar,
         'RETIRE_ADAYI',
-        `engel varken RETIRE_ADAYI: ${ack} -> ${kodlar(k).join(', ')}`,
+        `engel varken RETIRE_ADAYI: ${ack} -> ${kodlar(k).join(', ')}`
       );
-    if (b.celiski && !kullanim && k.maddeler.some((m) => m.kod === 'CELISKI'))
+    }
+    if (b.celiski && !kullanim && k.maddeler.some((m) => m.kod === 'CELISKI')) {
       assert.equal(k.karar, 'KARAR_VERILEMEZ', `celiski: ${ack}`);
+    }
     assert.ok(KARARLAR.includes(k.karar));
   }
 });
@@ -426,7 +446,7 @@ test('SN3 uygulama toplamasi ve yapilabilecekler', () => {
   const vb = wb.web.kurulumlar[0].vhostlar[0];
   hv.get(WEB).web.kurulumlar[0].vhostlar.push({
     ...vb,
-    hedefler: [{ tur: 'proxy', sema: 'ajp', host: '10.0.1.2', port: 8109 }],
+    hedefler: [{ tur: 'proxy', sema: 'ajp', host: '10.0.1.2', port: 8109 }]
   });
   const veri = { hostlar: hv, ipEnvanteri: { okunamadi: false, satirlar: [] } };
   const g = grafikKur({ hosts, veri });
@@ -443,13 +463,13 @@ test('SN3 uygulama toplamasi ve yapilabilecekler', () => {
   assert.equal(u2.karar, 'RETIRE_ADAYI');
   assert.ok(
     !u2.yapilabilecekler.some((x) => x.tur === 'yonlendir' && /Retirement/.test(x.metin)),
-    'dogrulamasiz Retirement yonlendirmesi geri geldi',
+    'dogrulamasiz Retirement yonlendirmesi geri geldi'
   );
   assert.ok(u2.yapilabilecekler.some((x) => x.tur === 'elle' && /elle doğrulayın/.test(x.metin)));
   // Karar verilemeyen: eksik veri yonlendirmesi
   const { r: r3 } = karar({ log: 'YOK' });
   assert.ok(
-    r3.uygulamalar.get('app:APP1').yapilabilecekler.some((x) => /Web kontrolü/.test(x.metin)),
+    r3.uygulamalar.get('app:APP1').yapilabilecekler.some((x) => /Web kontrolü/.test(x.metin))
   );
 });
 
@@ -460,7 +480,7 @@ test('SN4 uclar: /iliski/kararlar ve /iliski/karar', async () => {
   require('../iliski-uclar.cjs').mount(router, {
     getAssessment: async () => ({ tableMissing: false, hosts }),
     iliskiVerisi: async () => veri,
-    simdi: SIMDI,
+    simdi: SIMDI
   });
   app.use('/api/server-hub', router);
   const srv = app.listen(0, '127.0.0.1');
@@ -478,7 +498,7 @@ test('SN4 uclar: /iliski/kararlar ve /iliski/karar', async () => {
     const a = await J(`${kok}/iliski/karar?anahtar=${encodeURIComponent('app:APP1')}`);
     assert.deepEqual(
       [a.status, a.body.tur, a.body.kopyalar[0].karar],
-      [200, 'app', 'RETIRE_ADAYI'],
+      [200, 'app', 'RETIRE_ADAYI']
     );
     const s = await J(`${kok}/iliski/karar?anahtar=${encodeURIComponent('sunucu:WEBSRV01')}`);
     assert.deepEqual([s.status, s.body.tur, s.body.web[0].vhost], [200, 'sunucu', 1]);
@@ -497,14 +517,14 @@ test('SN4 uclar: /iliski/kararlar ve /iliski/karar', async () => {
   require('../iliski-uclar.cjs').mount(r2, {
     getAssessment: async () => ({ tableMissing: false, hosts }),
     iliskiVerisi: async () => veri,
-    simdi: () => Date.parse('2027-01-07T12:00:00Z'),
+    simdi: () => Date.parse('2027-01-07T12:00:00Z')
   });
   const r3 = express.Router();
   require('../iliski-uclar.cjs').mount(r3, {
     getAssessment: async () => {
       throw new Error('assess patladi');
     },
-    iliskiVerisi: async () => veri,
+    iliskiVerisi: async () => veri
   });
   ikinci.use('/a', r2);
   ikinci.use('/b', r3);
@@ -518,7 +538,7 @@ test('SN4 uclar: /iliski/kararlar ve /iliski/karar', async () => {
       '/iliski/durum',
       '/iliski/ara?q=app',
       '/iliski/kararlar',
-      '/iliski/karar?anahtar=app:APP1',
+      '/iliski/karar?anahtar=app:APP1'
     ]) {
       const r = await J(`${k2}/b${u}`);
       assert.deepEqual([r.status, r.body.ok, r.body.message], [424, false, 'assess patladi'], u);
@@ -558,7 +578,7 @@ test('SN5 tazelik her kanitin kendi sunucusundan: bayat sifir "olculemedi", aday
       aliases: '',
       req7d: 0,
       hc24h: 0,
-      trafficState: 'NO_RECENT_TRAFFIC',
+      trafficState: 'NO_RECENT_TRAFFIC'
     };
     web.vhosts = [v];
     f.hosts[0].jvms[0].vhosts = [{ host: WEB, v, kind: 'EXACT_JVM' }];
@@ -579,7 +599,7 @@ test('SN5 tazelik her kanitin kendi sunucusundan: bayat sifir "olculemedi", aday
   const kc = kopya(c, simdi2);
   assert.notEqual(kc.karar, 'RETIRE_ADAYI', kodlar(kc).join(', '));
   assert.ok(
-    kc.maddeler.some((x) => x.kod === 'BAYAT' && /bağlantı görüntüsü 2026-10-31/.test(x.metin)),
+    kc.maddeler.some((x) => x.kod === 'BAYAT' && /bağlantı görüntüsü 2026-10-31/.test(x.metin))
   );
   assert.ok(kc.eksikler.some((e) => e.ne === 'taze bağlantı görüntüsü'));
   const d = filo({ calisiyor: false });
@@ -587,7 +607,7 @@ test('SN5 tazelik her kanitin kendi sunucusundan: bayat sifir "olculemedi", aday
   assert.equal(
     kopya(d, simdi2).karar,
     'RETIRE_ADAYI',
-    'kapali JVM: baglanti bayatligi engel degil',
+    'kapali JVM: baglanti bayatligi engel degil'
   );
 
   // (d) kullanim kaniti bayat da olsa kazanir (guvenli taraf).
@@ -614,7 +634,7 @@ test('SN6a zayif eslemeli vhost trafigi kullanimdir', () => {
   assert.equal(
     k.karar,
     'KULLANIMDA',
-    `zayif eslemeli trafik kullanim sayilmadi: ${kodlar(k).join(',')}`,
+    `zayif eslemeli trafik kullanim sayilmadi: ${kodlar(k).join(',')}`
   );
   assert.ok(kodlar(k).includes('WEB_TRAFIK_VAR'));
 });
@@ -623,7 +643,7 @@ test('SN6b retire engeli adayi kapatir (KARAR_VERILEMEZ, sorun yok DEGIL)', () =
   const { r } = kararHosts({}, (hosts) => {
     hosts[0].jvms[0].retireEngeli = {
       kod: 'WEB_TIER',
-      metin: 'web katmaninda olculemeyen host var: X',
+      metin: 'web katmaninda olculemeyen host var: X'
     };
   });
   const k = r.kopyalar.get(A.jvm(APP, 8, 'APP1'));
@@ -655,7 +675,7 @@ test('SN7 grup karari: uygulama|ortam|nesil; kullanim kazanir; ortami bilinmeyen
   const g = r.gruplar.get(gk);
   assert.deepEqual(
     [g.karar, g.ortam, g.nesil, g.kopyalar],
-    ['RETIRE_ADAYI', 'PROD', '8', [A.jvm(APP, 8, 'APP1')]],
+    ['RETIRE_ADAYI', 'PROD', '8', [A.jvm(APP, 8, 'APP1')]]
   );
   assert.equal(karar({ gercek: 3 }).r.gruplar.get(gk).karar, 'KULLANIMDA');
   // Ortam bilinmiyor: kopya aday olsa da grup KARAR_VERILEMEZ.
@@ -676,17 +696,19 @@ test('SN8 grup kontrolu: imza, yalniz aday dogrulanir, VERI_DEGISTI, okunamadi',
   const kontrol = {
     kontrolleriOku: async () => (okunamaz ? null : new Map(depo)),
     kontrolYaz: async ({ anahtar, sonuc, aciklama, imza, seviye, kim }) => {
-      if (sonuc === 'GERI_AL') depo.delete(anahtar);
-      else
+      if (sonuc === 'GERI_AL') {
+        depo.delete(anahtar);
+      } else {
         depo.set(anahtar, {
           sonuc,
           aciklama,
           imza,
           seviye,
           isaretleyen: kim,
-          zaman: '2026-11-11T00:00:00Z',
+          zaman: '2026-11-11T00:00:00Z'
         });
-    },
+      }
+    }
   };
   const denetim = [];
   const bayrak = { gercek: 0 };
@@ -702,7 +724,7 @@ test('SN8 grup kontrolu: imza, yalniz aday dogrulanir, VERI_DEGISTI, okunamadi',
     iliskiVerisi: async () => filo(bayrak).veri,
     simdi: SIMDI,
     kontrol,
-    audit: (_req, d) => denetim.push(d),
+    audit: (_req, d) => denetim.push(d)
   });
   app.use('/api/server-hub', router);
   const srv = app.listen(0, '127.0.0.1');
@@ -716,11 +738,11 @@ test('SN8 grup kontrolu: imza, yalniz aday dogrulanir, VERI_DEGISTI, okunamadi',
     J(`${kok}/iliski/kontrol`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(b),
+      body: JSON.stringify(b)
     });
   const grup = async () =>
     (await J(`${kok}/iliski/karar?anahtar=${encodeURIComponent('app:APP1')}`)).body.gruplar.find(
-      (x) => x.anahtar === 'grup:APP1|PROD|8',
+      (x) => x.anahtar === 'grup:APP1|PROD|8'
     );
   try {
     let g = await grup();
@@ -732,17 +754,17 @@ test('SN8 grup kontrolu: imza, yalniz aday dogrulanir, VERI_DEGISTI, okunamadi',
           anahtar: g.anahtar,
           sonuc: 'DOGRULANDI',
           aciklama: 'sahip onayladi',
-          imza: 'f'.repeat(32),
+          imza: 'f'.repeat(32)
         })
       ).status,
       409,
-      'eski imza kabul edildi',
+      'eski imza kabul edildi'
     );
     const ok = await put({
       anahtar: g.anahtar,
       sonuc: 'DOGRULANDI',
       aciklama: 'sahip onayladi',
-      imza: g.imza,
+      imza: g.imza
     });
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     assert.deepEqual([ok.body.grup.durum, ok.body.grup.kayitHazir], ['DOGRULANDI', true]);
@@ -765,7 +787,7 @@ test('SN8 grup kontrolu: imza, yalniz aday dogrulanir, VERI_DEGISTI, okunamadi',
       anahtar: g.anahtar,
       sonuc: 'DOGRULANDI',
       aciklama: 'sahip onayladi',
-      imza: g.imza,
+      imza: g.imza
     });
     assert.equal(red.status, 409);
     assert.match(red.body.message, /Retire adayı/);
@@ -775,7 +797,7 @@ test('SN8 grup kontrolu: imza, yalniz aday dogrulanir, VERI_DEGISTI, okunamadi',
     assert.deepEqual([g.durum, g.kayitHazir], ['BILINMIYOR', false]);
     assert.equal(
       (await put({ anahtar: 'app:APP1', sonuc: 'DOGRULANDI', aciklama: 'x', imza: 'a' })).status,
-      400,
+      400
     );
   } finally {
     srv.close();
@@ -798,7 +820,7 @@ test('SN10 vhostTrafigi: tekrar eden istek iki kaynakta, guvenli taraf', () => {
     shTrafik: 'ACTIVE',
     shReq7g: 2016,
     shTekrar7g: 2016,
-    shTekrarUri: ['GET /a/status'],
+    shTekrarUri: ['GET /a/status']
   };
   const t = vhostTrafigi(d(sh));
   assert.equal(t.olcum, 'TEKRAR');
@@ -811,7 +833,7 @@ test('SN10 vhostTrafigi: tekrar eden istek iki kaynakta, guvenli taraf', () => {
   // Server Hub yalniz tekrar ama Faz W tekrari OLCULMEMIS gercek istek goruyor -> VAR
   assert.equal(
     vhostTrafigi(d({ ...sh, fazWLog: { durum: 'OLCULDU', gercek_7g: 5 } })).olcum,
-    'VAR',
+    'VAR'
   );
   // iki kaynak da yalniz tekrar -> TEKRAR, URI'ler birlesir
   const iki = vhostTrafigi(
@@ -821,9 +843,9 @@ test('SN10 vhostTrafigi: tekrar eden istek iki kaynakta, guvenli taraf', () => {
         durum: 'OLCULDU',
         gercek_7g: 2016,
         tekrar_7g: 2016,
-        tekrar_uriler: ['HEAD /a/status'],
-      },
-    }),
+        tekrar_uriler: ['HEAD /a/status']
+      }
+    })
   );
   assert.deepEqual([iki.olcum, iki.uriler], ['TEKRAR', ['GET /a/status', 'HEAD /a/status']]);
   // TAZELIK: "yalniz tekrar" da trafik-yok iddiasidir; bayat kaynaktan OLCULEMEDI (bayat)
@@ -833,6 +855,6 @@ test('SN10 vhostTrafigi: tekrar eden istek iki kaynakta, guvenli taraf', () => {
   // trafik yok: eskisi gibi YOK
   assert.equal(
     vhostTrafigi(d({ ...sh, shTrafik: 'NO_RECENT_TRAFFIC', shReq7g: 0, shTekrar7g: 0 })).olcum,
-    'YOK',
+    'YOK'
   );
 });

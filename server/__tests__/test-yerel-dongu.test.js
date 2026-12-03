@@ -27,13 +27,13 @@ function ihlaller(metin) {
 test("TY1 server testlerinde host'suz listen(0) yok", () => {
   const dosyalar = spawnSync('git', ['ls-files', 'server/**/__tests__/*.js'], {
     cwd: KOK,
-    encoding: 'utf8',
+    encoding: 'utf8'
   })
     .stdout.split('\n')
     .filter(Boolean);
   assert.ok(dosyalar.length > 50, 'test dosyasi listesi bos (bekci kor)');
   const bulunan = dosyalar.flatMap((d) =>
-    ihlaller(fs.readFileSync(path.join(KOK, d), 'utf8')).map((x) => `${d}:${x.no}`),
+    ihlaller(fs.readFileSync(path.join(KOK, d), 'utf8')).map((x) => `${d}:${x.no}`)
   );
   assert.deepEqual(bulunan, [], "listen(0, '127.0.0.1') + 'listening' bekle");
 });

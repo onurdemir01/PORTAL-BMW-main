@@ -24,7 +24,7 @@ import IntranetSpaGecisler from '@/components/IntranetSpaGecisler';
 
 const INTRANET_SEKMELER = [
   { id: 'envanter', ad: 'Envanter' },
-  { id: 'gecisler', ad: 'Intranet SPA Offload Geçişleri' },
+  { id: 'gecisler', ad: 'Intranet SPA Offload Geçişleri' }
 ] as const;
 type IntranetSekme = (typeof INTRANET_SEKMELER)[number]['id'];
 const VARSAYILAN: IntranetSekme = 'envanter';
@@ -47,7 +47,7 @@ export default function IntranetSpaPage() {
         n.set('tab', id);
         return n;
       },
-      { replace: true },
+      { replace: true }
     );
 
   return (
@@ -71,7 +71,7 @@ export default function IntranetSpaPage() {
             className={`px-3 py-1 text-xs font-medium rounded-md ${aktif === id ? 'shadow-sm' : ''}`}
             style={{
               background: aktif === id ? 'var(--bg-surface)' : 'transparent',
-              color: aktif === id ? 'var(--text-primary)' : 'var(--text-secondary)',
+              color: aktif === id ? 'var(--text-primary)' : 'var(--text-secondary)'
             }}
           >
             {ad}

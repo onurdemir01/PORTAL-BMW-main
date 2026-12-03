@@ -23,7 +23,7 @@ const FILES = [
   ...fs
     .readdirSync(path.join(DIR, 'denetim'))
     .filter((f) => f.endsWith('.tsx'))
-    .map((f) => path.join(DIR, 'denetim', f)),
+    .map((f) => path.join(DIR, 'denetim', f))
 ];
 
 // `bg-white/70` gibi YARI SAYDAM kullanımlar hariç: renkli bir şeridin üstünde
@@ -44,7 +44,7 @@ test('Denetim dosyalarinda SABIT gri/beyaz Tailwind sinifi kalmadi', () => {
     bulunan,
     [],
     'Sabit renk yerine token kullanin (--text-muted, --border-subtle, --bg-elevated ...):\n  ' +
-      bulunan.join('\n  '),
+      bulunan.join('\n  ')
   );
 });
 
@@ -65,7 +65,7 @@ test('Tailwind sinif adlari calisma aninda KURULMUYOR', () => {
     const src = fs.readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '');
     assert.ok(
       !/`[^`]*\b(?:text|bg|border|p|m|w|h)-\$\{/.test(src),
-      `${path.basename(f)}: Tailwind sinifi sablon degiskeniyle kuruluyor — uretimde olusmaz`,
+      `${path.basename(f)}: Tailwind sinifi sablon degiskeniyle kuruluyor — uretimde olusmaz`
     );
   }
 });

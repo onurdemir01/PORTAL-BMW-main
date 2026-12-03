@@ -30,15 +30,21 @@ const CONNECT_TIMEOUT_MS = Number(process.env.MCP_CONNECT_TIMEOUT_MS) || 10_000;
 // Basit kurallar: tam eslesme, ".domain" / "domain" suffix eslesmesi, "*" = hepsi.
 function isNoProxyHost(hostname) {
   const raw = process.env.NO_PROXY || process.env.no_proxy || '';
-  if (!raw.trim()) return false;
+  if (!raw.trim()) {
+    return false;
+  }
   const host = hostname.toLowerCase();
   for (const entry of raw
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean)) {
-    if (entry === '*') return true;
+    if (entry === '*') {
+      return true;
+    }
     const e = entry.startsWith('.') ? entry.slice(1) : entry;
-    if (host === e || host.endsWith('.' + e)) return true;
+    if (host === e || host.endsWith('.' + e)) {
+      return true;
+    }
   }
   return false;
 }
@@ -77,7 +83,7 @@ function buildDispatcher(targetUrl, name) {
   const tlsOpts = {
     ca,
     rejectUnauthorized: dogrula,
-    servername: target.hostname,
+    servername: target.hostname
   };
 
   console.log(`[MCP:${name}] TLS guven deposu:`, {
@@ -87,12 +93,12 @@ function buildDispatcher(targetUrl, name) {
     corporatePemBlocks: corporateFileCount,
     addedCorporateCertificates: corporateCount,
     totalCertificates: ca.length,
-    rejectUnauthorized: dogrula,
+    rejectUnauthorized: dogrula
   });
 
   if (!dogrula) {
     console.warn(
-      `[MCP:${name}] TLS dogrulamasi KAPALI. Bu ayar yalnizca gecici teshis icin kullanilmalidir.`,
+      `[MCP:${name}] TLS dogrulamasi KAPALI. Bu ayar yalnizca gecici teshis icin kullanilmalidir.`
     );
   } else if (guvensizIstendi) {
     console.warn(`[MCP:${name}] Kurumsal CA mevcut; MCP_TLS_INSECURE yok sayildi.`);
@@ -112,7 +118,7 @@ function buildDispatcher(targetUrl, name) {
       uri: proxyUrl,
 
       // Hedef MCP sunucusunun TLS dogrulamasi
-      requestTls: tlsOpts,
+      requestTls: tlsOpts
 
       /*
        * Proxy HTTP ise proxyTls kullanilmaz.
@@ -123,12 +129,12 @@ function buildDispatcher(targetUrl, name) {
 
   if (proxyUrl) {
     console.log(
-      `[MCP:${name}] ${target.hostname} NO_PROXY kapsaminda; dogrudan baglanti kullanilacak.`,
+      `[MCP:${name}] ${target.hostname} NO_PROXY kapsaminda; dogrudan baglanti kullanilacak.`
     );
   }
 
   return agent({
-    connect: tlsOpts,
+    connect: tlsOpts
   });
 }
 
@@ -150,7 +156,7 @@ function buildFetch(targetUrl, name) {
   return async (url, init = {}) => {
     const options = {
       ...init,
-      dispatcher,
+      dispatcher
     };
 
     if (!options.signal) {
@@ -165,7 +171,7 @@ function buildFetch(targetUrl, name) {
         message: error.message,
         code: error.code || null,
         causeMessage: error.cause?.message || null,
-        causeCode: error.cause?.code || null,
+        causeCode: error.cause?.code || null
       });
 
       throw error;
@@ -183,7 +189,9 @@ function describeError(err) {
   while (cur && depth < 5) {
     const code = cur.code ? ` [${cur.code}]` : '';
     const msg = cur.message || String(cur);
-    if (!parts.includes(msg + code)) parts.push(msg + code);
+    if (!parts.includes(msg + code)) {
+      parts.push(msg + code);
+    }
     // AggregateError (or. Happy Eyeballs coklu baglanti denemesi) → ilk alt hata
     cur = cur.cause || (Array.isArray(cur.errors) ? cur.errors[0] : null);
     depth++;
@@ -248,7 +256,7 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
 
     const transport = new StreamableHTTPClientTransport(new URL(targetUrl), {
       requestInit: { headers },
-      fetch: buildFetch(targetUrl, name),
+      fetch: buildFetch(targetUrl, name)
     });
     const client = new Client({ name: 'bmw-portal', version: '1.0' }, { capabilities: {} });
 
@@ -258,9 +266,9 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
       new Promise((_, rej) =>
         setTimeout(
           () => rej(new Error(`MCP connect timeout (${CONNECT_TIMEOUT_MS}ms)`)),
-          CONNECT_TIMEOUT_MS,
-        ),
-      ),
+          CONNECT_TIMEOUT_MS
+        )
+      )
     ]);
 
     transport.onclose = () => {
@@ -276,9 +284,15 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
   // review.md #8).
   async function getClient() {
     // Adres ortam ayarindan gelir (kurum adresi koda yazilmaz); yoksa baglanti DENENMEZ, acik hata.
-    if (!String(url || '').trim()) throw new Error(`[MCP:${name}] adres yapilandirilmamis`);
-    if (_client) return _client;
-    if (_connecting) return _connecting;
+    if (!String(url || '').trim()) {
+      throw new Error(`[MCP:${name}] adres yapilandirilmamis`);
+    }
+    if (_client) {
+      return _client;
+    }
+    if (_connecting) {
+      return _connecting;
+    }
 
     // GERI CEKILME PENCERESI: bu ana kadar yeni deneme YAPILMAZ. Son hata
     // aynen firlatilir — cagiran acisindan davranis DEGISMEZ, yalnizca ag
@@ -288,9 +302,9 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
       throw Object.assign(
         new Error(
           `MCP bağlantısı geri çekilmede (${name}): ${_ardArda} ardışık hata, ` +
-            `${kalan} sn sonra yeniden denenecek. Son hata: ${_lastError?.message || 'bilinmiyor'}`,
+            `${kalan} sn sonra yeniden denenecek. Son hata: ${_lastError?.message || 'bilinmiyor'}`
         ),
-        { mcpBackoff: true, consecutiveFailures: _ardArda, retryInSeconds: kalan },
+        { mcpBackoff: true, consecutiveFailures: _ardArda, retryInSeconds: kalan }
       );
     }
 
@@ -298,8 +312,12 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
       // Varyantlar: baglanilmis URL biliniyorsa once o; yoksa verilen URL, sonra /mcp eki
       const base = url.replace(/(?<!\/)\/+$/, '');
       const variants = (() => {
-        if (_connectedUrl) return [_connectedUrl];
-        if (base.endsWith('/mcp')) return [base];
+        if (_connectedUrl) {
+          return [_connectedUrl];
+        }
+        if (base.endsWith('/mcp')) {
+          return [base];
+        }
         return [base, `${base}/mcp`];
       })();
 
@@ -317,7 +335,7 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
             const sure = _ilkHataAt ? Math.round((Date.now() - _ilkHataAt) / 60000) : 0;
             console.log(
               `[MCP:${name}] Baglandi: ${variant} — ${_ardArda} ardisik hatadan sonra ` +
-                `(kesinti ~${sure} dk).`,
+                `(kesinti ~${sure} dk).`
             );
           } else {
             console.log(`[MCP:${name}] Baglandi: ${variant}`);
@@ -333,7 +351,9 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
         }
       }
       // BASARISIZ: geri cekilmeyi buyut.
-      if (!_ilkHataAt) _ilkHataAt = Date.now();
+      if (!_ilkHataAt) {
+        _ilkHataAt = Date.now();
+      }
       _ardArda++;
       const bekle = Math.min(BACKOFF_BASE_MS * 2 ** (_ardArda - 1), BACKOFF_MAX_MS);
       _sonrakiDeneme = Date.now() + bekle;
@@ -344,7 +364,7 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
         const sure = Math.round((Date.now() - _ilkHataAt) / 60000);
         console.error(
           `[MCP:${name}] ${_ardArda} ardisik baglanti hatasi (~${sure} dk). ` +
-            `Yeniden deneme ${Math.round(bekle / 1000)} sn sonra. Son hata: ${_lastError?.message || 'bilinmiyor'}`,
+            `Yeniden deneme ${Math.round(bekle / 1000)} sn sonra. Son hata: ${_lastError?.message || 'bilinmiyor'}`
         );
       }
       throw lastErr || new Error('MCP bağlantısı kurulamadı');
@@ -359,7 +379,9 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
     const client = await getClient();
     const result = await client.callTool({ name: toolName, arguments: args });
     const textContent = (result?.content ?? []).find((c) => c.type === 'text')?.text;
-    if (!textContent) return result ?? {};
+    if (!textContent) {
+      return result ?? {};
+    }
     // SIRA ONEMLI: ONCE SINIRLA, SONRA PARSE ET.
     //
     // `JSON.parse` metnin 3-6 kati buyuklukte bir nesne grafigi uretir. Cagiran
@@ -375,7 +397,7 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
       return {
         text: textContent.slice(0, MCP_RESULT_MAX_BYTES),
         truncated: true,
-        originalBytes: Buffer.byteLength(textContent, 'utf8'),
+        originalBytes: Buffer.byteLength(textContent, 'utf8')
       };
     }
     try {
@@ -399,7 +421,7 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
     return tools.map((t) => ({
       name: t.name,
       description: t.description || '',
-      inputSchema: t.inputSchema || { type: 'object', properties: {} },
+      inputSchema: t.inputSchema || { type: 'object', properties: {} }
     }));
   }
 
@@ -433,7 +455,7 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
       // basarisiz" demek, "su an bir hata aldim" demekten cok daha kullanisli.
       consecutiveFailures: _ardArda,
       failingSince: _ilkHataAt ? new Date(_ilkHataAt).toISOString() : null,
-      retryAfter: _sonrakiDeneme ? new Date(_sonrakiDeneme).toISOString() : null,
+      retryAfter: _sonrakiDeneme ? new Date(_sonrakiDeneme).toISOString() : null
     };
   }
 
@@ -454,7 +476,7 @@ function createMcpClient({ name, url, headers = {}, _backoffBaseMs, _backoffMaxM
     getServerInstructions,
     disconnect,
     getStatus,
-    checkConnect,
+    checkConnect
   };
 }
 

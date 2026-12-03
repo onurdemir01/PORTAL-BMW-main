@@ -25,9 +25,12 @@ function withRecordingDb(fn, { updateRowCount = 1 } = {}) {
   cfgMod.getConfig = async () => cfgMod.normalize({});
   db.query = async (sql, params) => {
     calls.push({ sql, params });
-    if (/GETUTCDATE\(\) AS now_utc/i.test(sql))
+    if (/GETUTCDATE\(\) AS now_utc/i.test(sql)) {
       return { rows: [{ now_utc: '2026-01-01T00:00:00.000Z' }] };
-    if (/^\s*UPDATE/i.test(sql)) return { rows: [], rowCount: updateRowCount };
+    }
+    if (/^\s*UPDATE/i.test(sql)) {
+      return { rows: [], rowCount: updateRowCount };
+    }
     return { rows: [], rowCount: 0 };
   };
   return Promise.resolve(fn(calls)).finally(() => {
@@ -59,7 +62,7 @@ test('putNamespaces(): liste BOS gelse de silme taramasi calisir', async () => {
     await cache.putNamespaces({ env: 'prod', tenant: 'ark', clusterName: 'c1', namespaces: [] });
     assert.ok(
       sweepOf(calls, 'ocp_namespace_cache'),
-      'bosalan cluster icin de isaretleme yapilmali',
+      'bosalan cluster icin de isaretleme yapilmali'
     );
   });
 });
@@ -69,7 +72,7 @@ test('putApps(): objesi kalmayan namespace icin de silme taramasi calisir', asyn
     await cache.putApps({
       env: 'prod',
       tenant: 'ark',
-      entries: [{ clusterName: 'c1', namespace: 'bosalan', status: 'ok', objects: [] }],
+      entries: [{ clusterName: 'c1', namespace: 'bosalan', status: 'ok', objects: [] }]
     });
     const sweep = sweepOf(calls, 'ocp_app_cache');
     assert.ok(sweep, 'bosalan namespace temizlenmeli');
@@ -90,10 +93,10 @@ test('putApps(): kolona sigmayan uzun obje adi TUM yazimi dusurmez, sadece atlan
           status: 'ok',
           objects: [
             { kind: 'Deployment', name: uzun, replicas: 1 },
-            { kind: 'Deployment', name: 'normal-app', replicas: 2 },
-          ],
-        },
-      ],
+            { kind: 'Deployment', name: 'normal-app', replicas: 2 }
+          ]
+        }
+      ]
     });
     assert.equal(r.written, 1, 'kisa adli obje yazilmali');
     assert.equal(r.skipped, 1, 'uzun adli obje atlanmali');
@@ -109,8 +112,8 @@ test('putApps(): basarisiz namespace taramasi onbellege HIC yazilmaz', async () 
       env: 'prod',
       tenant: 'ark',
       entries: [
-        { clusterName: 'c1', namespace: 'ns1', status: 'error', error: 'forbidden', objects: [] },
-      ],
+        { clusterName: 'c1', namespace: 'ns1', status: 'error', error: 'forbidden', objects: [] }
+      ]
     });
     // Yalniz GETUTCDATE() sorgusu calismali — yazim da silme taramasi da YOK.
     // (Aksi halde "bu namespace'te uygulama yok" gibi gorunur, kullanici yanilir.)
@@ -131,10 +134,10 @@ test('putApps(): k8s creationTimestamp yazilir, bozuk tarih NULL olur', async ()
           status: 'ok',
           objects: [
             { kind: 'Deployment', name: 'a', created: '2025-03-04T10:00:00Z' },
-            { kind: 'Deployment', name: 'b', created: 'bozuk-tarih' },
-          ],
-        },
-      ],
+            { kind: 'Deployment', name: 'b', created: 'bozuk-tarih' }
+          ]
+        }
+      ]
     });
     const writes = calls.filter((c) => /UPDATE ocp_app_cache\s+SET replicas/i.test(c.sql));
     assert.equal(writes.length, 2);

@@ -11,7 +11,7 @@ import {
   autostartUyumsuz,
   jvmTrafik,
   ozetKartlari,
-  zincirRozetleri,
+  zincirRozetleri
 } from '@/components/server_hub/sunucuOzet';
 
 const J = (o: Partial<ShJvm> & { runningKnown?: boolean } = {}) =>
@@ -24,7 +24,7 @@ const J = (o: Partial<ShJvm> & { runningKnown?: boolean } = {}) =>
     serverState: 'running',
     ports: [],
     vhosts: [],
-    ...o,
+    ...o
   }) as ShJvm & {
     runningKnown?: boolean;
   };
@@ -35,7 +35,7 @@ const D = (o: Partial<ShHostDetail> = {}) =>
     findings: [],
     jvms: [],
     ear: { durum: 'VAR', yasGun: 0 },
-    ...o,
+    ...o
   }) as unknown as ShHostDetail;
 const E = (seviye: 'KESIN' | 'SUPHELI') => ({ seviye }) as ShRetireEtiketHer;
 const kart = (d: ShHostDetail, e: ShRetireEtiketHer[] | null, id: string) =>
@@ -45,53 +45,53 @@ describe('sunucu özeti', () => {
   it('SO1 özet kartları', () => {
     const F = (severity: string) => ({ severity }) as never;
     expect(
-      kart(D({ findings: [F('danger'), F('warning'), F('warning')] }), [], 'bulgular'),
+      kart(D({ findings: [F('danger'), F('warning'), F('warning')] }), [], 'bulgular')
     ).toMatchObject({
       deger: '1 kritik · 2 uyarı',
       ton: 'kotu',
-      bolum: 'bulgular',
+      bolum: 'bulgular'
     });
     expect(kart(D({ findings: [F('warning')] }), [], 'bulgular').ton).toBe('uyari');
     expect(kart(D({ findings: [F('info')] }), [], 'bulgular').ton).toBe('iyi');
     expect(kart(D(), null, 'etiketler')).toMatchObject({
       deger: 'yükleniyor',
       ton: 'notr',
-      bolum: 'etiketler',
+      bolum: 'etiketler'
     });
     expect(kart(D(), [], 'etiketler')).toMatchObject({ deger: 'yok', ton: 'notr' });
     expect(kart(D(), [E('SUPHELI'), E('SUPHELI')], 'etiketler')).toMatchObject({
       deger: 'şüpheli · 2',
-      ton: 'uyari',
+      ton: 'uyari'
     });
     expect(kart(D(), [E('SUPHELI'), E('KESIN')], 'etiketler')).toMatchObject({
       deger: 'kesin · 2',
-      ton: 'kotu',
+      ton: 'kotu'
     });
     const jvms = [
       J({ vhosts: [V('ACTIVE'), V('NO_RECENT_TRAFFIC')] }),
       J({ vhosts: [V('NO_RECENT_TRAFFIC')] }),
       J({ vhosts: [] }),
-      J({ vhosts: [V('UNREADABLE')] }),
+      J({ vhosts: [V('UNREADABLE')] })
     ];
     expect(kart(D({ jvms }), [], 'trafik')).toMatchObject({
       deger: '1 aktif · 1 boşta · 2 ölçülemedi',
-      bolum: 'uygulamalar',
+      bolum: 'uygulamalar'
     });
     expect(kart(D({ jvms: [J({ vhosts: [V('ACTIVE')] })] }), [], 'trafik').deger).toBe(
-      '1 aktif · 0 boşta',
+      '1 aktif · 0 boşta'
     );
     expect(kart(D(), [], 'trafik').deger).toBe('JVM yok');
     const env = (ear: unknown) => kart(D({ ear } as never), [], 'envanter');
     expect(env({ durum: 'VAR', yasGun: 0 })).toMatchObject({
       deger: 'bugün tarandı',
       ton: 'iyi',
-      bolum: 'uygulamalar',
+      bolum: 'uygulamalar'
     });
     expect(env({ durum: 'VAR', yasGun: 3 })).toMatchObject({ deger: '3 gün önce', ton: 'iyi' });
     expect(env({ durum: 'VAR', yasGun: 12 })).toMatchObject({ deger: '12 gün önce', ton: 'uyari' });
     expect(env({ durum: 'ESKI', yasGun: 50 })).toMatchObject({
       deger: 'eski (50 gün)',
-      ton: 'uyari',
+      ton: 'uyari'
     });
     expect(env({ durum: 'YOK' })).toMatchObject({ deger: 'veri yok', ton: 'notr' });
     expect(env(null)).toMatchObject({ deger: 'veri yok', ton: 'notr' });
@@ -100,12 +100,12 @@ describe('sunucu özeti', () => {
       J({ running: true, autoStart: 'false' }),
       J({ running: false, autoStart: 'true' }),
       J({ running: false, autoStart: 'true', runningKnown: false }),
-      J({ running: false, autoStart: 'false' }),
+      J({ running: false, autoStart: 'false' })
     ];
     expect(kart(D({ jvms: as }), [], 'autostart')).toMatchObject({
       deger: '2 JVM',
       ton: 'kotu',
-      bolum: 'uygulamalar',
+      bolum: 'uygulamalar'
     });
     expect(kart(D(), [], 'autostart')).toMatchObject({ deger: 'yok', ton: 'iyi' });
     expect(ozetKartlari(D(), []).map((k) => k.id)).toEqual([
@@ -113,7 +113,7 @@ describe('sunucu özeti', () => {
       'etiketler',
       'trafik',
       'envanter',
-      'autostart',
+      'autostart'
     ]);
   });
 
@@ -125,31 +125,31 @@ describe('sunucu özeti', () => {
       'auto-start açık|notr',
       'EAR 1|notr',
       'web: aynı sunucu|notr',
-      'trafik var|iyi',
+      'trafik var|iyi'
     ]);
     expect(
-      r(D(), J({ running: false, vhosts: [V('NO_RECENT_TRAFFIC')], argFark: 1 } as never)),
+      r(D(), J({ running: false, vhosts: [V('NO_RECENT_TRAFFIC')], argFark: 1 } as never))
     ).toEqual([
       'kapalı|uyari',
       'auto-start açık|kotu',
       'EAR yok|uyari',
       'web: ayrı sunucu|notr',
       'trafik yok (7 gün)|uyari',
-      'parametre farkı var|kotu',
+      'parametre farkı var|kotu'
     ]);
     expect(
       r(
         D({ ear: { durum: 'YOK' } } as never),
         J({ runningKnown: false, autoStart: 'unknown' } as never),
         0,
-        'esle',
-      ),
+        'esle'
+      )
     ).toEqual([
       'ölçülemedi|notr',
       'auto-start ?|notr',
       'EAR ?|notr',
       'web eşlenemedi|notr',
-      'trafik ölçülemedi|notr',
+      'trafik ölçülemedi|notr'
     ]);
     expect(r(D(), J({ argFark: 2 } as never))).toContain('parametre farkı ölçülemedi|notr');
     // Kötü deployment rozet olur; iyi / ölçülmemiş olmaz.
@@ -157,8 +157,8 @@ describe('sunucu özeti', () => {
       D({ ear: { durum: 'VAR', yasGun: 0, deployment: { kesik: false, jvmler } } } as never);
     expect(
       r(dep([{ nesil: 7, ad: 'app', durum: 'OK', deploymentlar: [] }]), J()).some((x) =>
-        x.startsWith('deployment: '),
-      ),
+        x.startsWith('deployment: ')
+      )
     ).toBe(true);
     expect(
       r(
@@ -167,17 +167,17 @@ describe('sunucu özeti', () => {
             nesil: 7,
             ad: 'app',
             durum: 'OK',
-            deploymentlar: [{ ad: 'A.ear', durum: 'OK', etkin: true }],
-          },
+            deploymentlar: [{ ad: 'A.ear', durum: 'OK', etkin: true }]
+          }
         ]),
-        J(),
-      ).some((x) => x.startsWith('deployment: ')),
+        J()
+      ).some((x) => x.startsWith('deployment: '))
     ).toBe(false);
     expect(jvmTrafik(J({ vhosts: [] }))).toBe('OLCULEMEDI');
     expect(autostartUyumsuz(J({ running: true, autoStart: 'unknown' }))).toBe(false);
     // domain kapali (taramada host controller calismiyordu): durmus + acik uyumsuz SAYILMAZ (assess JBOSS_DOMAIN_DOWN)
     expect(autostartUyumsuz(J({ running: false, autoStart: 'true', domainKapali: true }))).toBe(
-      false,
+      false
     );
     expect(autostartUyumsuz(J({ running: false, autoStart: 'true' }))).toBe(true);
   });

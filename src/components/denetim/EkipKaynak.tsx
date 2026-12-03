@@ -13,7 +13,7 @@ const ETIKET: Record<string, string> = {
   ARK997_AGILE: 'CMDB ARK Application kaydı — Agile Takım',
   ARK997_YAZILIM: 'CMDB ARK Application kaydı — Yazılım Geliştirme Sorumlusu',
   NAMESPACE:
-    'Namespace sahibi — uygulama düzeyinde sahip bulunamadı ya da aranmadı (CMDB’de yalnız ARK cluster’larında aranır)',
+    'Namespace sahibi — uygulama düzeyinde sahip bulunamadı ya da aranmadı (CMDB’de yalnız ARK cluster’larında aranır)'
 };
 
 /** Kaynak kodunun okunur açıklaması ('' = bilinmiyor). */
@@ -21,7 +21,9 @@ export function kaynakEtiketi(kaynak?: string | null): string {
   const k = String(kaynak || '')
     .trim()
     .toUpperCase();
-  if (!k) return '';
+  if (!k) {
+    return '';
+  }
   return ETIKET[k] || `kaynak: ${k}`;
 }
 
@@ -55,20 +57,23 @@ export function EkipListesi({
   groups,
   kaynaklar,
   bos = 'bilinmiyor',
-  veriYok = false,
+  veriYok = false
 }: {
   groups: string[];
   kaynaklar?: string[];
   bos?: React.ReactNode;
   veriYok?: boolean;
 }) {
-  if (!groups.length && veriYok)
+  if (!groups.length && veriYok) {
     return (
       <span style={{ color: 'var(--text-muted)' }} title={VERI_YOK_IPUCU} data-veri-yok="1">
         veri yok
       </span>
     );
-  if (!groups.length) return <span style={{ color: 'var(--text-muted)' }}>{bos}</span>;
+  }
+  if (!groups.length) {
+    return <span style={{ color: 'var(--text-muted)' }}>{bos}</span>;
+  }
   return (
     <span>
       {groups.map((g, i) => {

@@ -18,9 +18,9 @@ async function json<T>(r: Response): Promise<T> {
         new Error(
           `Sunucu JSON yerine ${contentType.split(';')[0] || 'bilinmeyen'} yanıt döndü ` +
             `(HTTP ${r.status}). İstek büyük olasılıkla uygulamaya ulaşmadan ters-proxy ` +
-            `tarafından karşılandı — yöneticiye bildirin.`,
+            `tarafından karşılandı — yöneticiye bildirin.`
         ),
-        { status: r.status },
+        { status: r.status }
       );
     }
     const text = await r.text().catch(() => '');
@@ -33,8 +33,12 @@ async function json<T>(r: Response): Promise<T> {
       // NGINX'IN YAKALADIGI REDLER (2026-10-23): sunucu 403 / 404'ü 409'a, eylemlerdeki
       // 502 / 503 / 504'ü 424'e çeviriyor (kurumsal nginx bu kodların gövdesini HTML
       // sayfasıyla değiştiriyordu). Asıl kod `upstreamStatus`ta gelir; hataya o iliştirilir.
-      if (Number.isInteger(parsed.upstreamStatus)) asilDurum = parsed.upstreamStatus;
-      if (typeof parsed.code === 'string') code = parsed.code;
+      if (Number.isInteger(parsed.upstreamStatus)) {
+        asilDurum = parsed.upstreamStatus;
+      }
+      if (typeof parsed.code === 'string') {
+        code = parsed.code;
+      }
     } catch {
       /* duz metin hata */
     }
@@ -42,7 +46,7 @@ async function json<T>(r: Response): Promise<T> {
     // ayırt edebilmesi için tek yol bu — aksi halde ikisi de aynı boş ekranı gösterir.
     throw Object.assign(new Error(String(message).slice(0, 300) || `HTTP ${r.status}`), {
       status: asilDurum,
-      ...(code ? { code } : {}),
+      ...(code ? { code } : {})
     });
   }
   return safeJson(r);
@@ -52,7 +56,7 @@ function postJson<T>(path: string, body?: unknown): Promise<T> {
   return fetch(`${BASE}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
+    body: JSON.stringify(body ?? {})
   }).then((r) => json<T>(r));
 }
 
@@ -60,7 +64,7 @@ function putJson<T>(path: string, body?: unknown): Promise<T> {
   return fetch(`${BASE}${path}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
+    body: JSON.stringify(body ?? {})
   }).then((r) => json<T>(r));
 }
 
@@ -77,7 +81,7 @@ function delJson<T>(path: string, body?: unknown): Promise<T> {
   return fetch(`${BASE}${path}`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
+    body: JSON.stringify(body ?? {})
   }).then((r) => json<T>(r));
 }
 
@@ -225,7 +229,7 @@ export const logxV2Api = {
         jobs: LogXv2Job[];
         download: DownloadInfo | null;
         downloads?: DownloadInfo[];
-      }>(r),
+      }>(r)
     ),
 
   // ── Legacy ─────────────────────────────────────────────────────────────────
@@ -233,12 +237,12 @@ export const logxV2Api = {
   // adımı bunu okur — canlı sorgu YOK, `status` envanterde hazır.
   legacyHosts: (app: string) =>
     fetch(`${BASE}/legacy/hosts?app=${encodeURIComponent(app)}`).then((r) =>
-      json<{ ok: boolean; hosts: LegacyHost[] }>(r),
+      json<{ ok: boolean; hosts: LegacyHost[] }>(r)
     ),
 
   searchLegacyApps: (search: string) =>
     fetch(`${BASE}/legacy/apps?search=${encodeURIComponent(search)}`).then((r) =>
-      json<{ ok: boolean; apps: string[]; fallbackMode: boolean }>(r),
+      json<{ ok: boolean; apps: string[]; fallbackMode: boolean }>(r)
     ),
 
   /** `hosts` verilirse YALNIZ o sunucular taranır; boşsa uygulamanın tüm sunucuları
@@ -251,7 +255,7 @@ export const logxV2Api = {
   discoverLegacy: (requestId: string, app: string, hosts?: string[], allowManual?: boolean) =>
     postJson<{ ok: boolean; jobId: number; manualHosts?: string[] }>(
       `/legacy/${requestId}/discover`,
-      { app, hosts, ...(allowManual ? { allowManual: true } : {}) },
+      { app, hosts, ...(allowManual ? { allowManual: true } : {}) }
     ),
 
   discoverLegacyFallback: (requestId: string, hosts: string[]) =>
@@ -263,14 +267,14 @@ export const logxV2Api = {
   // ── OpenShift ──────────────────────────────────────────────────────────────
   getClusterTree: () =>
     fetch(`${BASE}/ocp/cluster-index`).then((r) =>
-      json<{ ok: boolean; tree: Record<string, Record<string, string[]>> }>(r),
+      json<{ ok: boolean; tree: Record<string, Record<string, string[]>> }>(r)
     ),
 
   selectClusters: (requestId: string, env: string, tenant: string, clusters: string[]) =>
     postJson<{ ok: boolean; terminalHost: string }>(`/ocp/${requestId}/select`, {
       env,
       tenant,
-      clusters,
+      clusters
     }),
 
   // ── Keşif önbelleği (kullanıcılar arası paylaşımlı) ────────────────────────
@@ -278,12 +282,12 @@ export const logxV2Api = {
   // olduğunu söyler — kullanıcı isterse "Burada keşfet" ile yeniden tarar.
   cachedNamespaces: (env: string, tenant: string, cluster: string) =>
     fetch(
-      `${BASE}/ocp/cache/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&cluster=${encodeURIComponent(cluster)}`,
+      `${BASE}/ocp/cache/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&cluster=${encodeURIComponent(cluster)}`
     ).then((r) => json<CachedList<string>>(r)),
 
   cachedApps: (env: string, tenant: string, cluster: string, namespace: string) =>
     fetch(
-      `${BASE}/ocp/cache/apps?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&cluster=${encodeURIComponent(cluster)}&namespace=${encodeURIComponent(namespace)}`,
+      `${BASE}/ocp/cache/apps?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&cluster=${encodeURIComponent(cluster)}&namespace=${encodeURIComponent(namespace)}`
     ).then((r) => json<CachedList<OcpAppItem>>(r)),
 
   // ── Bağımsız zamanlanmış envanter (dbo.Openshift_Inventory) — BİRİNCİL kaynak ──
@@ -293,12 +297,12 @@ export const logxV2Api = {
   // (sihirbazın canlı-keşif fallback'i onları kullanır) ama artık ikincil.
   inventoryNamespaces: (env: string, tenant: string, clusters: string[]) =>
     fetch(
-      `${BASE}/ocp/inventory/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&clusters=${encodeURIComponent(clusters.join(','))}`,
+      `${BASE}/ocp/inventory/namespaces?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&clusters=${encodeURIComponent(clusters.join(','))}`
     ).then((r) => json<CachedList<string>>(r)),
 
   inventoryApps: (env: string, tenant: string, clusters: string[], namespace: string) =>
     fetch(
-      `${BASE}/ocp/inventory/apps?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&clusters=${encodeURIComponent(clusters.join(','))}&namespace=${encodeURIComponent(namespace)}`,
+      `${BASE}/ocp/inventory/apps?env=${encodeURIComponent(env)}&tenant=${encodeURIComponent(tenant)}&clusters=${encodeURIComponent(clusters.join(','))}&namespace=${encodeURIComponent(namespace)}`
     ).then((r) => json<CachedList<OcpAppItem>>(r)),
 
   // ── LogX YÖNETİMİ: Admin + kaynak sahibi (sunucu: /manage/... uclari) ───────────────
@@ -307,7 +311,7 @@ export const logxV2Api = {
   manage: {
     resources: () =>
       fetch(`${BASE}/manage/resources`).then((r) =>
-        json<{ ok: boolean; isAdmin: boolean; resources: ManagedResource[] }>(r),
+        json<{ ok: boolean; isAdmin: boolean; resources: ManagedResource[] }>(r)
       ),
     restrict: (data: { resourceType: string; resourceKey: string; description?: string }) =>
       postJson<{ ok: boolean; restriction: RestrictionRow }>('/manage/restrictions', data),
@@ -331,16 +335,16 @@ export const logxV2Api = {
     explain: (q: { username: string; resourceType?: string; resourceKey?: string; env?: string }) =>
       fetch(
         `${BASE}/manage/explain?${new URLSearchParams(
-          Object.entries(q).filter(([, v]) => v) as [string, string][],
-        ).toString()}`,
+          Object.entries(q).filter(([, v]) => v) as [string, string][]
+        ).toString()}`
       ).then((r) => json<ExplainResult>(r)),
     denials: (username?: string) =>
       fetch(
-        `${BASE}/manage/denials${username ? `?username=${encodeURIComponent(username)}` : ''}`,
+        `${BASE}/manage/denials${username ? `?username=${encodeURIComponent(username)}` : ''}`
       ).then((r) => json<{ ok: boolean; denials: DenialRow[] }>(r)),
     envLabels: () =>
       fetch(`${BASE}/manage/env-labels`).then((r) =>
-        json<{ ok: boolean; labels: { label: string; sources: string[] }[] }>(r),
+        json<{ ok: boolean; labels: { label: string; sources: string[] }[] }>(r)
       ),
     infra: () =>
       fetch(`${BASE}/manage/infra`).then((r) =>
@@ -354,8 +358,8 @@ export const logxV2Api = {
             eksik: string[];
             notlar: string[];
           }[];
-        }>(r),
-      ),
+        }>(r)
+      )
   },
 
   /** LogX'in bağlı olduğu AWX template'leri launch'a hazır mı? Sihirbaz, başarısız
@@ -363,7 +367,7 @@ export const logxV2Api = {
    *  Yanıt bilerek sade: altyapı ayrıntısı (template adı/ID) admin ucunda kalır. */
   playbookReadiness: () =>
     fetch(`${BASE}/playbook-readiness`).then((r) =>
-      json<{ ok: boolean; rows: PlaybookReadiness[] }>(r),
+      json<{ ok: boolean; rows: PlaybookReadiness[] }>(r)
     ),
 
   // Namespace içindeki uygulama/objeleri tarar (AWX job'ı başlatır).
@@ -391,7 +395,7 @@ export const logxV2Api = {
         artifacts: Record<string, unknown> | null;
         errorMessage: string | null;
         technicalDetail?: string;
-      }>(r),
+      }>(r)
     ),
 
   // Canlı AWX stdout — yalnızca görünürlük için, sonuç kaynağı değil (bkz. jobs.cjs).
@@ -403,7 +407,7 @@ export const logxV2Api = {
 
   resetRequest: (
     requestId: string,
-    to: 'legacy_app' | 'ocp_cluster_select' | 'ocp_namespace_step',
+    to: 'legacy_app' | 'ocp_cluster_select' | 'ocp_namespace_step'
   ) => postJson<{ ok: boolean }>(`/requests/${requestId}/reset`, { to }),
 
   downloadUrl: (token: string) => `${BASE}/downloads/${token}`,
@@ -416,12 +420,12 @@ export const logxV2Api = {
      */
     inventoryGaps: () =>
       fetch(`${BASE}/admin/inventory-gaps`).then((r) =>
-        json<{ ok: boolean; rows: InventoryGapRow[] }>(r),
+        json<{ ok: boolean; rows: InventoryGapRow[] }>(r)
       ),
 
     listClusterIndex: () =>
       fetch(`${BASE}/admin/ocp-cluster-index`).then((r) =>
-        json<{ ok: boolean; rows: OcpClusterIndexRow[] }>(r),
+        json<{ ok: boolean; rows: OcpClusterIndexRow[] }>(r)
       ),
     createClusterIndex: (data: Partial<OcpClusterIndexRow>) =>
       postJson<{ ok: boolean; row: OcpClusterIndexRow }>('/admin/ocp-cluster-index', data),
@@ -434,11 +438,11 @@ export const logxV2Api = {
     // DOKUNMAZ, yalnızca eksik olanları pasif (is_active=0) olarak ekler.
     getBootstrapSeed: () =>
       fetch(`${BASE}/admin/ocp/bootstrap-seed`).then((r) =>
-        json<{ ok: boolean; seeded: boolean; summary: Record<string, unknown> | null }>(r),
+        json<{ ok: boolean; seeded: boolean; summary: Record<string, unknown> | null }>(r)
       ),
     rerunBootstrapSeed: () =>
       postJson<{ ok: boolean; result: { inserted?: number; skipped?: number; failed?: number } }>(
-        '/admin/ocp/bootstrap-seed/rerun',
+        '/admin/ocp/bootstrap-seed/rerun'
       ),
 
     // Cluster satırının CANLI kontrolü. Eskiden Admin > Ansible Yapılandırma'daki AYRI
@@ -446,19 +450,19 @@ export const logxV2Api = {
     testClusterConnection: (id: number) =>
       postJson<{ ok: boolean; message?: string; responseTimeMs?: number; status?: string }>(
         `/admin/ocp-cluster-index/${id}/test-connection`,
-        {},
+        {}
       ),
     clusterPodStatus: (id: number, body: { namespace?: string; labelSelector?: string } = {}) =>
       postJson<{ ok: boolean; output?: string; jobId?: number; jumpHost?: string }>(
         `/admin/ocp-cluster-index/${id}/pod-status`,
-        body,
+        body
       ),
 
     // Vault anahtar kataloğu: credentials.yaml içindeki DEĞİŞKEN ADLARI (parola DEĞİL).
     // Cluster satırındaki "Vault Anahtarı" alanının önerileri buradan gelir.
     listVaultKeys: () =>
       fetch(`${BASE}/admin/ocp-vault-keys`).then((r) =>
-        json<{ ok: boolean; rows: OcpVaultKeyRow[] }>(r),
+        json<{ ok: boolean; rows: OcpVaultKeyRow[] }>(r)
       ),
     createVaultKey: (data: Partial<OcpVaultKeyRow>) =>
       postJson<{ ok: boolean; row: OcpVaultKeyRow }>('/admin/ocp-vault-keys', data),
@@ -471,12 +475,12 @@ export const logxV2Api = {
     // sebebi tek bakışta görülsün diye (AWX'e girip job incelemeye gerek kalmasın).
     getPlaybookReadiness: () =>
       fetch(`${BASE}/admin/playbook-readiness`).then((r) =>
-        json<{ ok: boolean; rows: PlaybookReadinessRow[] }>(r),
+        json<{ ok: boolean; rows: PlaybookReadinessRow[] }>(r)
       ),
 
     listTerminalHostMap: () =>
       fetch(`${BASE}/admin/ocp-terminal-host-map`).then((r) =>
-        json<{ ok: boolean; rows: OcpTerminalHostRow[] }>(r),
+        json<{ ok: boolean; rows: OcpTerminalHostRow[] }>(r)
       ),
     createTerminalHost: (data: Partial<OcpTerminalHostRow>) =>
       postJson<{ ok: boolean; row: OcpTerminalHostRow }>('/admin/ocp-terminal-host-map', data),
@@ -488,14 +492,14 @@ export const logxV2Api = {
     // gerektirmeden değişir; playbook bunları extra_vars olarak alır.
     getOcpRuntimeConfig: () =>
       fetch(`${BASE}/admin/ocp-runtime-config`).then((r) =>
-        json<{ ok: boolean; config: OcpRuntimeConfig; defaults: OcpRuntimeConfig }>(r),
+        json<{ ok: boolean; config: OcpRuntimeConfig; defaults: OcpRuntimeConfig }>(r)
       ),
     saveOcpRuntimeConfig: (config: OcpRuntimeConfig) =>
       putJson<{ ok: boolean; config: OcpRuntimeConfig }>('/admin/ocp-runtime-config', config),
 
     listEnvSuffixMap: () =>
       fetch(`${BASE}/admin/env-suffix-map`).then((r) =>
-        json<{ ok: boolean; rows: EnvSuffixRow[] }>(r),
+        json<{ ok: boolean; rows: EnvSuffixRow[] }>(r)
       ),
     createEnvSuffix: (data: Partial<EnvSuffixRow>) =>
       postJson<{ ok: boolean; row: EnvSuffixRow }>('/admin/env-suffix-map', data),
@@ -507,7 +511,7 @@ export const logxV2Api = {
     // Tablo, sunucu CRUD'u ve `masker.reloadMaskRules()` vardi; istemci YOKTU.
     listMaskRules: () =>
       fetch(`${BASE}/admin/mask-rules`).then((r) =>
-        json<{ ok: boolean; rows: MaskRuleRow[]; reddedilen?: MaskRuleRed[] }>(r),
+        json<{ ok: boolean; rows: MaskRuleRow[]; reddedilen?: MaskRuleRed[] }>(r)
       ),
     createMaskRule: (data: Partial<MaskRuleRow>) =>
       postJson<{ ok: boolean; row: MaskRuleRow }>('/admin/mask-rules', data),
@@ -518,10 +522,10 @@ export const logxV2Api = {
     listRequests: (params: { state?: string; platform?: string } = {}) => {
       const qs = new URLSearchParams(params as Record<string, string>).toString();
       return fetch(`${BASE}/admin/requests${qs ? `?${qs}` : ''}`).then((r) =>
-        json<{ ok: boolean; requests: LogXv2Request[] }>(r),
+        json<{ ok: boolean; requests: LogXv2Request[] }>(r)
       );
-    },
-  },
+    }
+  }
 };
 
 export interface OcpClusterIndexRow {

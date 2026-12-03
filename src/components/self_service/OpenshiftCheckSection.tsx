@@ -46,7 +46,7 @@ export default function OpenshiftCheckSection() {
         totalChecked: r.totalChecked,
         totalMatchedRows: r.totalMatchedRows,
         truncated: r.truncated,
-        maxItems: r.maxItems,
+        maxItems: r.maxItems
       });
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));

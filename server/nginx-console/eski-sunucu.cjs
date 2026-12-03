@@ -61,7 +61,7 @@ const TBMWANS_TABLOLARI = Object.freeze([
   { tablo: 'dbo.NginxRateLimitInventory', sinyal: true },
   { tablo: 'dbo.Nginx_Config_Audit', sinyal: true },
   { tablo: 'dbo.Nginx_Intranet_Audit', sinyal: true },
-  { tablo: 'dbo.Nginx_Spa_Traffic', sinyal: true },
+  { tablo: 'dbo.Nginx_Spa_Traffic', sinyal: true }
 ]);
 // Portal DB (server/db). nginx_cis_exceptions'ta host NULL = filo geneli: `host = $1` NULL'a
 // hicbir zaman eslesmez, filo geneli istisna silinmez.
@@ -70,10 +70,12 @@ const PORTAL_TABLOLARI = Object.freeze([
   { tablo: 'nginx_hub_file_state' },
   { tablo: 'nginx_audit_exceptions' },
   { tablo: 'nginx_host_labels' },
-  { tablo: 'nginx_cis_exceptions' },
+  { tablo: 'nginx_cis_exceptions' }
 ]);
 for (const t of [...TBMWANS_TABLOLARI, ...PORTAL_TABLOLARI]) {
-  if (!TABLO_RE.test(t.tablo)) throw new Error('eski-sunucu: gecersiz tablo adi ' + t.tablo);
+  if (!TABLO_RE.test(t.tablo)) {
+    throw new Error('eski-sunucu: gecersiz tablo adi ' + t.tablo);
+  }
 }
 
 // Bagimliliklar (testler degistirir).
@@ -81,7 +83,7 @@ const _varsayilanBag = {
   tbmwans: () => require('../inventory/mssql.cjs'),
   portal: () => require('../db/index.cjs'),
   yerel: () => require('./index.cjs'),
-  simdi: () => Date.now(),
+  simdi: () => Date.now()
 };
 let bag = { ..._varsayilanBag };
 
@@ -93,7 +95,9 @@ const norm = (h) =>
 function esikGun() {
   const ham = process.env.NGINX_ESKI_SUNUCU_GUN;
   const n = Number(ham);
-  if (ham == null || String(ham).trim() === '' || !Number.isInteger(n)) return VARSAYILAN_GUN;
+  if (ham == null || String(ham).trim() === '' || !Number.isInteger(n)) {
+    return VARSAYILAN_GUN;
+  }
   // Cok kucuk bir deger (yanlis ayar) canli sunuculari gizleyip temizlige aday yapardi.
   return Math.min(3650, Math.max(EN_AZ_GUN, n));
 }
@@ -103,7 +107,9 @@ function esikGun() {
 // sayilmali; aksi halde canli sunucu eski sayilip temizlige aday olurdu (dogrulama bulgusu).
 function tazeEkle(set, h) {
   const H = norm(h);
-  if (!H) return;
+  if (!H) {
+    return;
+  }
   set.add(H);
   set.add(H.split('.')[0]);
 }
@@ -115,28 +121,34 @@ const tabloYokMu = (e) => /Invalid object name/i.test(String(e?.message || ''));
 /** dbo.Inventory'deki nginx sunuculari. Hata ya da bos sonuc FIRLATIR (fail-closed). */
 async function envanterOku(query) {
   const r = await query(
-    `SELECT host FROM dbo.Inventory WHERE nginx_version IS NOT NULL AND LTRIM(RTRIM(nginx_version)) <> ''`,
+    `SELECT host FROM dbo.Inventory WHERE nginx_version IS NOT NULL AND LTRIM(RTRIM(nginx_version)) <> ''`
   );
   const set = new Set();
   for (const x of r?.recordset || []) {
     const h = norm(x.host);
-    if (!h) continue;
+    if (!h) {
+      continue;
+    }
     set.add(h);
     set.add(h.split('.')[0]); // FQDN yazilmissa kisa ad da envanterde sayilir (guvenli yon)
   }
-  if (!set.size) throw new Error('dbo.Inventory nginx sunucusu dondurmedi');
+  if (!set.size) {
+    throw new Error('dbo.Inventory nginx sunucusu dondurmedi');
+  }
   return set;
 }
 
 async function varOlanTablolar(query) {
   const adlar = [...TBMWANS_TABLOLARI.map((t) => t.tablo), 'dbo.nginx_inventory'];
   const r = await query(
-    `SELECT ${adlar.map((t, i) => "OBJECT_ID('" + t + "') AS t" + i).join(', ')}`,
+    `SELECT ${adlar.map((t, i) => "OBJECT_ID('" + t + "') AS t" + i).join(', ')}`
   );
   const satir = r?.recordset?.[0] || {};
   const set = new Set();
   adlar.forEach((t, i) => {
-    if (satir[`t${i}`] != null) set.add(t);
+    if (satir[`t${i}`] != null) {
+      set.add(t);
+    }
   });
   return set;
 }
@@ -146,21 +158,31 @@ async function tazeTbmwans(query, sql, varOlan, esikMs) {
   const esikTarih = new Date(esikMs);
   esikTarih.setUTCHours(0, 0, 0, 0);
   for (const t of TBMWANS_TABLOLARI) {
-    if (!t.sinyal || !varOlan.has(t.tablo)) continue;
+    if (!t.sinyal || !varOlan.has(t.tablo)) {
+      continue;
+    }
     const r = await query(
       `SELECT DISTINCT UPPER(LTRIM(RTRIM(host))) AS host FROM ${t.tablo} WHERE scan_date >= @esik`,
-      [{ name: 'esik', type: sql.Date, value: esikTarih }],
+      [{ name: 'esik', type: sql.Date, value: esikTarih }]
     );
-    for (const x of r?.recordset || []) if (x.host) tazeEkle(taze, x.host);
+    for (const x of r?.recordset || []) {
+      if (x.host) {
+        tazeEkle(taze, x.host);
+      }
+    }
   }
   if (varOlan.has('dbo.nginx_inventory')) {
     const r = await query(`SELECT hostname, source_last_update FROM dbo.nginx_inventory`);
     for (const x of r?.recordset || []) {
       const h = norm(x.hostname);
-      if (!h) continue;
+      if (!h) {
+        continue;
+      }
       const ms =
         x.source_last_update == null ? Number.NaN : new Date(x.source_last_update).getTime();
-      if (Number.isNaN(ms) || ms >= esikMs) tazeEkle(taze, h);
+      if (Number.isNaN(ms) || ms >= esikMs) {
+        tazeEkle(taze, h);
+      }
     }
   }
   return taze;
@@ -172,9 +194,13 @@ function hostDosyaHaritasi(dizin) {
   const m = new Map();
   for (const ad of fs.readdirSync(dizin)) {
     const e = DOSYA_RE.exec(ad);
-    if (!e) continue;
+    if (!e) {
+      continue;
+    }
     const H = norm(e[1]);
-    if (!m.has(H)) m.set(H, []);
+    if (!m.has(H)) {
+      m.set(H, []);
+    }
     m.get(H).push(ad);
   }
   return m;
@@ -189,11 +215,17 @@ function yerelSinyaller() {
   const m = new Map();
   const koy = (h, ms) => {
     const H = norm(h);
-    if (!H || !Number.isFinite(ms) || ms <= 0) return;
+    if (!H || !Number.isFinite(ms) || ms <= 0) {
+      return;
+    }
     m.set(H, Math.max(m.get(H) || 0, ms));
   };
-  for (const d of nc.listDumpedHosts()) koy(d.host, Date.parse(d.dumpedAt));
-  for (const [h, ms] of seenOku(dizin)) koy(h, ms);
+  for (const d of nc.listDumpedHosts()) {
+    koy(d.host, Date.parse(d.dumpedAt));
+  }
+  for (const [h, ms] of seenOku(dizin)) {
+    koy(h, ms);
+  }
   return m;
 }
 
@@ -209,17 +241,28 @@ function seenOku(dizin) {
   try {
     st = fs.statSync(p);
   } catch (e) {
-    if (e?.code === 'ENOENT') return [];
+    if (e?.code === 'ENOENT') {
+      return [];
+    }
     throw e;
   }
   const j = JSON.parse(fs.readFileSync(p, 'utf8'));
-  if (!j || typeof j !== 'object') throw new Error('_seen.json beklenen bicimde degil');
+  if (!j || typeof j !== 'object') {
+    throw new Error('_seen.json beklenen bicimde degil');
+  }
   const atMs = j.at != null && !Number.isNaN(Date.parse(j.at)) ? Date.parse(j.at) : st.mtimeMs;
   const out = [];
-  if (Array.isArray(j.hosts)) for (const h of j.hosts) out.push([h, atMs]);
-  else if (j.hosts && typeof j.hosts === 'object')
-    for (const [h, v] of Object.entries(j.hosts)) out.push([h, Date.parse(v)]);
-  else if (j.hosts != null) throw new Error('_seen.json hosts alani beklenen bicimde degil');
+  if (Array.isArray(j.hosts)) {
+    for (const h of j.hosts) {
+      out.push([h, atMs]);
+    }
+  } else if (j.hosts && typeof j.hosts === 'object') {
+    for (const [h, v] of Object.entries(j.hosts)) {
+      out.push([h, Date.parse(v)]);
+    }
+  } else if (j.hosts != null) {
+    throw new Error('_seen.json hosts alani beklenen bicimde degil');
+  }
   return out;
 }
 
@@ -234,7 +277,7 @@ async function hesapla() {
   const temel = {
     gun,
     esik: new Date(esikMs).toISOString(),
-    hesaplandi: new Date(simdi).toISOString(),
+    hesaplandi: new Date(simdi).toISOString()
   };
   try {
     // Uzun havuz: 14 gunluk tarama tablolarinda DISTINCT 30 sn'yi asabilir.
@@ -245,7 +288,11 @@ async function hesapla() {
     const varOlan = await varOlanTablolar(query);
     const taze = await tazeTbmwans(query, sql, varOlan, esikMs);
     const yerel = yerelSinyaller();
-    for (const [h, ms] of yerel) if (ms >= esikMs) tazeEkle(taze, h);
+    for (const [h, ms] of yerel) {
+      if (ms >= esikMs) {
+        tazeEkle(taze, h);
+      }
+    }
     return { ok: true, ...temel, envanter, taze, yerel, varOlan };
   } catch (e) {
     console.warn('[NginxHub] eski sunucu hesabi yapilamadi, hicbir sunucu gizlenmez:', e?.message);
@@ -278,8 +325,9 @@ async function durum({ taze = false } = {}) {
     return v;
   }
   if (_durum) {
-    if (bag.simdi() - _durum.at >= (_durum.v.ok ? TTL_MS : HATA_TTL_MS))
+    if (bag.simdi() - _durum.at >= (_durum.v.ok ? TTL_MS : HATA_TTL_MS)) {
       ucusBaslat().catch(() => {});
+    }
     return _durum.v;
   }
   return ucusBaslat();
@@ -287,11 +335,17 @@ async function durum({ taze = false } = {}) {
 
 /** Saf karar: durum + host -> eski mi. */
 function eskiMi(d, host) {
-  if (!d?.ok) return false;
+  if (!d?.ok) {
+    return false;
+  }
   const H = norm(host);
-  if (!H) return false;
+  if (!H) {
+    return false;
+  }
   const kisa = H.split('.')[0];
-  if (d.envanter.has(H) || d.envanter.has(kisa)) return false;
+  if (d.envanter.has(H) || d.envanter.has(kisa)) {
+    return false;
+  }
   return !d.taze.has(H) && !d.taze.has(kisa);
 }
 
@@ -309,7 +363,9 @@ async function suzgec(req) {
   }
   const gizli = new Set();
   const gizle = (h) => {
-    if (goster || !eskiMi(d, h)) return false;
+    if (goster || !eskiMi(d, h)) {
+      return false;
+    }
     gizli.add(norm(h));
     return true;
   };
@@ -318,7 +374,9 @@ async function suzgec(req) {
     damga: `${d.ok ? 1 : 0}|${d.hesaplandi || ''}|${goster ? 1 : 0}`,
     eskiMi: (h) => !goster && eskiMi(d, h),
     ayir(rows, anahtar = (r) => r?.host) {
-      if (!Array.isArray(rows) || goster || !d.ok) return rows;
+      if (!Array.isArray(rows) || goster || !d.ok) {
+        return rows;
+      }
       return rows.filter((r) => !gizle(anahtar(r)));
     },
     bilgi() {
@@ -327,16 +385,18 @@ async function suzgec(req) {
         hostlar: [...gizli].sort(varsayilanSira).slice(0, 200),
         gun: d.gun,
         gosteriliyor: goster,
-        olculemedi: !d.ok,
+        olculemedi: !d.ok
       };
-    },
+    }
   };
 }
 
 // -- Temizlik dinleyicileri (denetim yanit onbellegi, CIS onbellegi ...) ------------------
 const _dinleyiciler = new Set();
 function onTemizlik(fn) {
-  if (typeof fn === 'function') _dinleyiciler.add(fn);
+  if (typeof fn === 'function') {
+    _dinleyiciler.add(fn);
+  }
 }
 function sifirla() {
   _durum = null;
@@ -359,9 +419,9 @@ async function adaylar() {
   if (!d.ok) {
     throw Object.assign(
       new Error(
-        'Envanter ya da tarama kaynakları okunamadı; hiçbir sunucu eski sayılmaz ve temizlik yapılmaz.',
+        'Envanter ya da tarama kaynakları okunamadı; hiçbir sunucu eski sayılmaz ve temizlik yapılmaz.'
       ),
-      { status: 503, ayrinti: d.hata },
+      { status: 503, ayrinti: d.hata }
     );
   }
   const { queryLong, query } = bag.tbmwans();
@@ -371,44 +431,59 @@ async function adaylar() {
   const kayit = new Map();
   const al = (h) => {
     const H = norm(h);
-    if (!kayit.has(H))
+    if (!kayit.has(H)) {
       kayit.set(H, { host: H, dosyalar: [], tbmwans: {}, portal: {}, sonMs: 0, sonTarama: null });
+    }
     return kayit.get(H);
   };
-  for (const [H, adlar] of hostDosyaHaritasi(nc.rawDir())) al(H).dosyalar = adlar.sort();
+  for (const [H, adlar] of hostDosyaHaritasi(nc.rawDir())) {
+    al(H).dosyalar = adlar.sort();
+  }
   for (const [H, ms] of d.yerel) {
     const k = al(H);
     k.sonMs = Math.max(k.sonMs, ms);
   }
   for (const t of TBMWANS_TABLOLARI) {
-    if (!d.varOlan.has(t.tablo)) continue;
+    if (!d.varOlan.has(t.tablo)) {
+      continue;
+    }
     const r = await q(
       `SELECT UPPER(LTRIM(RTRIM(host))) AS host, COUNT_BIG(*) AS n, CONVERT(varchar(10), MAX(scan_date), 23) AS son
-         FROM ${t.tablo} GROUP BY UPPER(LTRIM(RTRIM(host)))`,
+         FROM ${t.tablo} GROUP BY UPPER(LTRIM(RTRIM(host)))`
     );
     for (const x of r?.recordset || []) {
-      if (!x.host) continue;
+      if (!x.host) {
+        continue;
+      }
       const k = al(x.host);
       k.tbmwans[t.tablo] = Number(x.n) || 0;
-      if (x.son && (!k.sonTarama || x.son > k.sonTarama)) k.sonTarama = String(x.son);
+      if (x.son && (!k.sonTarama || x.son > k.sonTarama)) {
+        k.sonTarama = String(x.son);
+      }
     }
   }
   for (const t of PORTAL_TABLOLARI) {
     try {
       const r = await db.query(
-        `SELECT UPPER(LTRIM(RTRIM(host))) AS host, COUNT(*) AS n FROM ${t.tablo} WHERE host IS NOT NULL GROUP BY UPPER(LTRIM(RTRIM(host)))`,
+        `SELECT UPPER(LTRIM(RTRIM(host))) AS host, COUNT(*) AS n FROM ${t.tablo} WHERE host IS NOT NULL GROUP BY UPPER(LTRIM(RTRIM(host)))`
       );
       for (const x of r?.rows || []) {
-        if (!x.host) continue;
+        if (!x.host) {
+          continue;
+        }
         al(x.host).portal[t.tablo] = Number(x.n) || 0;
       }
     } catch (e) {
-      if (!tabloYokMu(e)) throw e;
+      if (!tabloYokMu(e)) {
+        throw e;
+      }
     }
   }
   const liste = [];
   for (const k of kayit.values()) {
-    if (!HOST_RE.test(k.host) || !eskiMi(d, k.host)) continue;
+    if (!HOST_RE.test(k.host) || !eskiMi(d, k.host)) {
+      continue;
+    }
     const toplam = (o) => Object.values(o).reduce((a, n) => a + n, 0);
     liste.push({
       host: k.host,
@@ -417,7 +492,7 @@ async function adaylar() {
       dosyalar: k.dosyalar,
       tbmwans: k.tbmwans,
       portal: k.portal,
-      toplamSatir: toplam(k.tbmwans) + toplam(k.portal),
+      toplamSatir: toplam(k.tbmwans) + toplam(k.portal)
     });
   }
   liste.sort((a, b) => a.host.localeCompare(b.host));
@@ -426,7 +501,7 @@ async function adaylar() {
     esik: d.esik,
     hesaplandi: d.hesaplandi,
     sinirlar: { maksHost: MAKS_HOST, maksSatir: MAKS_SATIR, parca: PARCA },
-    adaylar: liste,
+    adaylar: liste
   };
 }
 
@@ -438,11 +513,15 @@ async function adaylar() {
  * yalniz duz `host = @h` gecisi sayimdan az sildiginde (bas bosluklu host satirlari) kosulur.
  */
 async function parcaliSil(kaynak, tablo, H, butce, { normal = false } = {}) {
-  if (!TABLO_RE.test(tablo) || !HOST_RE.test(H)) throw new Error('gecersiz tablo/host');
+  if (!TABLO_RE.test(tablo) || !HOST_RE.test(H)) {
+    throw new Error('gecersiz tablo/host');
+  }
   let silinen = 0;
   for (let i = 0; i < 1000; i++) {
     const n = Math.min(PARCA, butce - silinen);
-    if (n <= 0) return { silinen, bitti: false };
+    if (n <= 0) {
+      return { silinen, bitti: false };
+    }
     let etkilenen;
     if (kaynak === 'tbmwans') {
       const { queryLong, query, sql } = bag.tbmwans();
@@ -451,7 +530,7 @@ async function parcaliSil(kaynak, tablo, H, butce, { normal = false } = {}) {
         : `DELETE TOP (@n) FROM ${tablo} WHERE host = @h`;
       const r = await (queryLong || query)(metin, [
         { name: 'n', type: sql.Int, value: n },
-        { name: 'h', type: sql.NVarChar(64), value: H },
+        { name: 'h', type: sql.NVarChar(64), value: H }
       ]);
       etkilenen = Number(r?.rowsAffected?.[0] || 0);
     } else {
@@ -462,14 +541,18 @@ async function parcaliSil(kaynak, tablo, H, butce, { normal = false } = {}) {
       etkilenen = Number(r?.rowCount || 0);
     }
     silinen += etkilenen;
-    if (etkilenen < n) return { silinen, bitti: true };
+    if (etkilenen < n) {
+      return { silinen, bitti: true };
+    }
   }
   return { silinen, bitti: false };
 }
 
 /** Yalniz o host'un raw/ dosyalari; kati yol icerme kontrolu; sembolik bag / dizin silinmez. */
 function hostDosyalariniSil(H) {
-  if (!HOST_RE.test(H)) throw new Error('gecersiz host');
+  if (!HOST_RE.test(H)) {
+    throw new Error('gecersiz host');
+  }
   const kok = path.resolve(bag.yerel().rawDir());
   const silinen = [];
   const atlanan = [];
@@ -511,7 +594,9 @@ function seenAnahtariniSil(H) {
   } catch {
     return false;
   }
-  if (!j || typeof j !== 'object') return false;
+  if (!j || typeof j !== 'object') {
+    return false;
+  }
   let degisti = false;
   if (Array.isArray(j.hosts)) {
     const once = j.hosts.length;
@@ -525,7 +610,9 @@ function seenAnahtariniSil(H) {
       }
     }
   }
-  if (!degisti) return false;
+  if (!degisti) {
+    return false;
+  }
   const tmp = `${p}.tmp${process.pid}`;
   fs.writeFileSync(tmp, JSON.stringify(j));
   fs.renameSync(tmp, p);
@@ -535,16 +622,21 @@ function seenAnahtariniSil(H) {
 function istekDogrula(govde) {
   const b = govde || {};
   // Turkce Q klavyede Caps Lock ile 'SIL' yazilinca noktali I cikar (S + U+0130 + L); ikisi de gecer.
-  if (!ONAY_METINLERI.has(typeof b.onay === 'string' ? b.onay.trim() : ''))
+  if (!ONAY_METINLERI.has(typeof b.onay === 'string' ? b.onay.trim() : '')) {
     return { hata: "Onay eksik: silmek için onay alanına 'SIL' yazılmalı.", status: 400 };
+  }
   const ham = Array.isArray(b.hosts) ? b.hosts : [];
   const hosts = [...new Set(ham.map(norm).filter(Boolean))];
-  if (!hosts.length) return { hata: 'En az bir sunucu seçilmeli.', status: 400 };
-  if (hosts.length > MAKS_HOST)
+  if (!hosts.length) {
+    return { hata: 'En az bir sunucu seçilmeli.', status: 400 };
+  }
+  if (hosts.length > MAKS_HOST) {
     return { hata: `Tek seferde en fazla ${MAKS_HOST} sunucu.`, status: 400 };
+  }
   const gecersiz = hosts.filter((h) => !HOST_RE.test(h));
-  if (gecersiz.length)
+  if (gecersiz.length) {
     return { hata: `Geçersiz sunucu adı: ${gecersiz.slice(0, 5).join(', ')}`, status: 400 };
+  }
   return { hosts };
 }
 
@@ -556,11 +648,14 @@ let _kilit = false;
  */
 async function temizle(govde) {
   const v = istekDogrula(govde);
-  if (v.hata) throw Object.assign(new Error(v.hata), { status: v.status });
-  if (_kilit)
+  if (v.hata) {
+    throw Object.assign(new Error(v.hata), { status: v.status });
+  }
+  if (_kilit) {
     throw Object.assign(new Error('Başka bir temizlik sürüyor; bitince yeniden deneyin.'), {
-      status: 409,
+      status: 409
     });
+  }
   _kilit = true;
   try {
     // SILME ANINDA YENIDEN KONTROL: ekran bayat olabilir (sunucu bu arada envantere donmus ya
@@ -571,9 +666,9 @@ async function temizle(govde) {
     if (red.length) {
       throw Object.assign(
         new Error(
-          `Bu sunucular artık eski sunucu adayı değil (envanterde ya da son ${a.gun} günde taranmış); hiçbir şey silinmedi: ${red.join(', ')}`,
+          `Bu sunucular artık eski sunucu adayı değil (envanterde ya da son ${a.gun} günde taranmış); hiçbir şey silinmedi: ${red.join(', ')}`
         ),
-        { status: 409, reddedilen: red },
+        { status: 409, reddedilen: red }
       );
     }
     let butce = MAKS_SATIR;
@@ -587,7 +682,7 @@ async function temizle(govde) {
           tamam: false,
           silinenSatir: {},
           dosyalar: [],
-          hatalar: [],
+          hatalar: []
         });
         continue;
       }
@@ -596,7 +691,7 @@ async function temizle(govde) {
       let eksik = false;
       const isler = [
         ...PORTAL_TABLOLARI.map((t) => ['portal', t.tablo, aday.portal[t.tablo] || 0]),
-        ...TBMWANS_TABLOLARI.map((t) => ['tbmwans', t.tablo, aday.tbmwans[t.tablo] || 0]),
+        ...TBMWANS_TABLOLARI.map((t) => ['tbmwans', t.tablo, aday.tbmwans[t.tablo] || 0])
       ].filter((x) => x[2] > 0);
       for (const [kaynak, tablo, beklenen] of isler) {
         if (butce <= 0) {
@@ -617,12 +712,13 @@ async function temizle(govde) {
           s.silinenSatir[tablo] = silinen;
           butce -= silinen;
           toplamSatir += silinen;
-          if (!bitti) eksik = true;
-          else if (silinen < beklenen) {
+          if (!bitti) {
+            eksik = true;
+          } else if (silinen < beklenen) {
             eksik = true;
             s.hatalar.push({
               tablo,
-              mesaj: `Sayılan ${beklenen} satırın ${silinen} kadarı silinebildi; kalan satırlar silinmedi.`,
+              mesaj: `Sayılan ${beklenen} satırın ${silinen} kadarı silinebildi; kalan satırlar silinmedi.`
             });
           }
         } catch (e) {
@@ -635,8 +731,9 @@ async function temizle(govde) {
         try {
           const f = hostDosyalariniSil(H);
           s.dosyalar = f.silinen;
-          if (f.atlanan.length)
+          if (f.atlanan.length) {
             s.hatalar.push({ tablo: 'raw', mesaj: `atlanan dosya: ${f.atlanan.join(', ')}` });
+          }
           s.seen = seenAnahtariniSil(H);
           bag.yerel()._unutHost?.(H);
         } catch (e) {
@@ -652,7 +749,7 @@ async function temizle(govde) {
       toplamSatir,
       butceDoldu: butce <= 0,
       kalanVar: sonuc.some((s) => !s.tamam),
-      sinirlar: { maksHost: MAKS_HOST, maksSatir: MAKS_SATIR, parca: PARCA },
+      sinirlar: { maksHost: MAKS_HOST, maksSatir: MAKS_SATIR, parca: PARCA }
     };
   } finally {
     _kilit = false;
@@ -686,6 +783,6 @@ module.exports = {
     parcaliSil,
     hostDosyalariniSil,
     seenAnahtariniSil,
-    istekDogrula,
-  },
+    istekDogrula
+  }
 };

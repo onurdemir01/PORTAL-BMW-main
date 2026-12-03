@@ -51,14 +51,14 @@ test('hem log cekme hem uygulama kesfi AYNI yetki kapisindan gecer', () => {
   assert.match(
     fetchRoute.slice(0, 600),
     /assertNamespaceAllowed\(/,
-    'log cekme ucu yetki kapisindan gecmeli',
+    'log cekme ucu yetki kapisindan gecmeli'
   );
 
   const appsRoute = routeSlice(SRC, 'post', '/ocp/:requestId/apps/discover');
   assert.match(
     appsRoute.slice(0, 900),
     /assertNamespaceAllowed\(/,
-    'uygulama kesfi ucu yetki kapisindan gecmeli',
+    'uygulama kesfi ucu yetki kapisindan gecmeli'
   );
 });
 
@@ -70,6 +70,6 @@ test('canlı kesif sonucu da kisitlamalardan gecirilir', () => {
   assert.match(
     getRoute.slice(0, 1400),
     /filterDiscoveryResult\(/,
-    'istek okuma ucu kesif sonucunu suzmeli',
+    'istek okuma ucu kesif sonucunu suzmeli'
   );
 });

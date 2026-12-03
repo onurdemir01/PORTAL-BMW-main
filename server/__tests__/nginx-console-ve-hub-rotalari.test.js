@@ -11,7 +11,9 @@ const express = require('express');
 
 function setMockModule(relFromThisFile, exportsObj, backups) {
   const abs = require.resolve(relFromThisFile);
-  if (!backups.has(abs)) backups.set(abs, require.cache[abs] || null);
+  if (!backups.has(abs)) {
+    backups.set(abs, require.cache[abs] || null);
+  }
   require.cache[abs] = { id: abs, filename: abs, loaded: true, exports: exportsObj };
   return abs;
 }
@@ -25,8 +27,11 @@ function restoreModules(backups, targetRels = []) {
     }
   }
   for (const [abs, prev] of backups.entries()) {
-    if (prev) require.cache[abs] = prev;
-    else delete require.cache[abs];
+    if (prev) {
+      require.cache[abs] = prev;
+    } else {
+      delete require.cache[abs];
+    }
   }
 }
 
@@ -60,10 +65,10 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
       `${mainContent.length}\t2026-11-10T10:00:00Z\t${mainSha}\twww\t/usr/nginx/conf/nginx.conf`,
       ...(extraUnused
         ? [
-            `${unusedConf.length}\t2026-11-10T10:00:00Z\t${shaUnused}\twww\t/usr/nginx/conf.d/unused.conf`,
+            `${unusedConf.length}\t2026-11-10T10:00:00Z\t${shaUnused}\twww\t/usr/nginx/conf.d/unused.conf`
           ]
         : [
-            `${unusedConf.length}\t2026-11-10T10:00:00Z\t${shaUnused}\twww\t/usr/nginx/conf.d/${host}-local.conf`,
+            `${unusedConf.length}\t2026-11-10T10:00:00Z\t${shaUnused}\twww\t/usr/nginx/conf.d/${host}-local.conf`
           ]),
       '@@END',
       `@@FILE /usr/nginx/conf/nginx.conf ${mainSha} ${mainContent.length}`,
@@ -73,18 +78,18 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
         ? [
             `@@FILE /usr/nginx/conf.d/unused.conf ${shaUnused} ${unusedConf.length}`,
             unusedConf.trimEnd(),
-            '@@END',
+            '@@END'
           ]
         : [
             `@@FILE /usr/nginx/conf.d/${host}-local.conf ${shaUnused} ${unusedConf.length}`,
             unusedConf.trimEnd(),
-            '@@END',
+            '@@END'
           ]),
       '@@CERT /usr/nginx/ssl/site.crt',
       'exists=1',
       'notAfter=Nov 10 10:00:00 2027 GMT',
       'subject=CN=site.example.internal',
-      '@@END',
+      '@@END'
     ].join('\n');
 
   fs.writeFileSync(path.join(rawPath, 'WEB01.txt'), mkDump('WEB01', conf1, sha1, true), 'utf8');
@@ -98,32 +103,32 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
         req.session = {
           user: {
             username: req.headers['x-user'] || 'alice',
-            role: req.headers['x-role'] || 'Admin',
-          },
+            role: req.headers['x-role'] || 'Admin'
+          }
         };
         next();
       },
       requireAdmin: (req, res, next) =>
-        req.headers['x-role'] === 'User' ? res.status(403).json({ ok: false }) : next(),
+        req.headers['x-role'] === 'User' ? res.status(403).json({ ok: false }) : next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../auth/visibility.cjs',
     {
       requireVisiblePrefix: () => (_req, _res, next) => next(),
-      requireVisible: () => (_req, _res, next) => next(),
+      requireVisible: () => (_req, _res, next) => next()
     },
-    backups,
+    backups
   );
   setMockModule(
     '../audit/nginx-host-labels.cjs',
     {
       etiketHaritasi: async () => ({ m: new Map(), hata: null }),
       etiketleriUygula: (row) => row,
-      degisinceHaberVer: () => {},
+      degisinceHaberVer: () => {}
     },
-    backups,
+    backups
   );
   setMockModule(
     '../inventory/mssql.cjs',
@@ -141,7 +146,7 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
                 nginx_version: '1.24',
                 nginx_prefix: '/usr/nginx',
                 config_count: 2,
-                ip: '198.51.100.10',
+                ip: '198.51.100.10'
               },
               {
                 hostname: 'WEB02',
@@ -152,9 +157,9 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
                 nginx_version: '1.24',
                 nginx_prefix: '/usr/nginx',
                 config_count: 2,
-                ip: '198.51.100.11',
-              },
-            ],
+                ip: '198.51.100.11'
+              }
+            ]
           };
         }
         if (sqlText.includes('FROM dbo.Inventory') || sqlText.includes('Inventory')) {
@@ -172,23 +177,23 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
                 nginx_version: '1.24',
                 prefix: '/usr/nginx',
                 config_count: 2,
-                ip: '198.51.100.10',
-              },
-            ],
+                ip: '198.51.100.10'
+              }
+            ]
           };
         }
         return { recordset: [] };
       },
-      sql: {},
+      sql: {}
     },
-    backups,
+    backups
   );
   setMockModule(
     '../db/index.cjs',
     {
-      query: async () => ({ rows: [] }),
+      query: async () => ({ rows: [] })
     },
-    backups,
+    backups
   );
   setMockModule('../audit/index.cjs', { auditPortal: () => {} }, backups);
   setMockModule(
@@ -196,12 +201,12 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
     {
       suzgec: async () => ({
         ayir: (rows) => rows,
-        bilgi: () => ({ sayi: 0, hostlar: [], gun: 14 }),
+        bilgi: () => ({ sayi: 0, hostlar: [], gun: 14 })
       }),
       adaylar: async () => ({ adaylar: [], gun: 14 }),
-      temizle: async () => ({ hosts: [], toplamSatir: 0, butceDoldu: false, kalanVar: false }),
+      temizle: async () => ({ hosts: [], toplamSatir: 0, butceDoldu: false, kalanVar: false })
     },
-    backups,
+    backups
   );
   setMockModule(
     '../nginx-console/ratelimit.cjs',
@@ -211,26 +216,26 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
         hosts: [{ host: 'WEB01', env: 'prod', zones: [{ name: 'api', rate: '10r/s' }] }],
         summary: { hostCount: 1 },
         availableDates: ['2026-11-10'],
-        scanDate: '2026-11-10',
+        scanDate: '2026-11-10'
       }),
-      toCsv: () => '\ufeffhost;zone\r\nWEB01;api\r\n',
+      toCsv: () => '\ufeffhost;zone\r\nWEB01;api\r\n'
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/playbook-registry.cjs',
     {
       getByKey: async (k) => ({ key: k, enabled: true, awxServerId: 0 }),
-      getEffectiveTemplateId: () => 501,
+      getEffectiveTemplateId: () => 501
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/template-preflight.cjs',
     {
-      assertTemplateAcceptsExtraVars: async () => {},
+      assertTemplateAcceptsExtraVars: async () => {}
     },
-    backups,
+    backups
   );
   setMockModule(
     '../ansible/runner.cjs',
@@ -238,11 +243,11 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
       launchJobOnServer: async () => ({ jobId: 8801, status: 'pending' }),
       getJobStatusOnServer: async () => ({
         status: 'successful',
-        artifacts: { nginx_console_push_result: { ok: true, changed: true } },
+        artifacts: { nginx_console_push_result: { ok: true, changed: true } }
       }),
-      getJobOutputOnServer: async () => ({ output: 'OK' }),
+      getJobOutputOnServer: async () => ({ output: 'OK' })
     },
-    backups,
+    backups
   );
 
   delete require.cache[require.resolve('../nginx-console/history.cjs')];
@@ -268,14 +273,14 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
       await fetch(`${base}/api/nginx-console/refresh`, {
         method: 'POST',
         headers: { 'x-role': 'User', 'content-type': 'application/json' },
-        body: JSON.stringify({ hosts: ['WEB01'] }),
+        body: JSON.stringify({ hosts: ['WEB01'] })
       })
     ).status,
-    403,
+    403
   );
   assert.equal(
     (await fetch(`${base}/api/nginx-console/hosts`, { headers: { 'x-role': 'User' } })).status,
-    200,
+    200
   );
   const hostsRes = await (await fetch(`${base}/api/nginx-console/hosts`)).json();
   assert.equal(hostsRes.ok, true);
@@ -291,7 +296,7 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
         await fetch(`${base}/api/nginx-console/file/WEB01?path=/usr/nginx/conf/nginx.conf`)
       ).json()
     ).sha256,
-    sha1,
+    sha1
   );
   assert.equal(
     (
@@ -299,7 +304,7 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
         await fetch(`${base}/api/nginx-console/compare?path=/usr/nginx/conf/nginx.conf`)
       ).json()
     ).variants,
-    2,
+    2
   );
   const fullCerts = await (await fetch(`${base}/api/nginx-console/certs`)).json();
   assert.equal(fullCerts.certs.length, 2);
@@ -319,7 +324,7 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
   assert.ok(fullDrift.totalGroups >= 1);
   assert.equal(
     fullDrift.groups[0].files.some((f) => f.status === 'local'),
-    true,
+    true
   );
   const filteredDrift = await (
     await fetch(`${base}/api/nginx-console/drift?includeLocal=0&limit=1&offset=0`)
@@ -331,7 +336,7 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
   for (const g of filteredDrift.groups) {
     assert.equal(
       (g.files || []).some((f) => f.status === 'local'),
-      false,
+      false
     );
   }
   const orp = await (await fetch(`${base}/api/nginx-console/orphans`)).json();
@@ -344,44 +349,30 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
       await fetch(`${base}/api/nginx-console/refresh`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify({})
       })
     ).status,
-    400,
+    400
   );
   assert.equal(
     (
       await fetch(`${base}/api/nginx-console/refresh`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hosts: ['WEB01'] }),
+        body: JSON.stringify({ hosts: ['WEB01'] })
       })
     ).status,
-    200,
+    200
   );
   assert.equal(
     (
       await fetch(`${base}/api/nginx-console/orphans/cleanup`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ host: 'WEB01', mode: 'plan', paths: ['/etc/passwd'] }),
+        body: JSON.stringify({ host: 'WEB01', mode: 'plan', paths: ['/etc/passwd'] })
       })
     ).status,
-    400,
-  );
-  assert.equal(
-    (
-      await fetch(`${base}/api/nginx-console/orphans/cleanup`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          host: 'WEB01',
-          mode: 'plan',
-          paths: ['/usr/nginx/conf/nginx.conf'],
-        }),
-      })
-    ).status,
-    409,
+    400
   );
   assert.equal(
     (
@@ -391,11 +382,25 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
         body: JSON.stringify({
           host: 'WEB01',
           mode: 'plan',
-          paths: ['/usr/nginx/conf.d/unused.conf'],
-        }),
+          paths: ['/usr/nginx/conf/nginx.conf']
+        })
       })
     ).status,
-    200,
+    409
+  );
+  assert.equal(
+    (
+      await fetch(`${base}/api/nginx-console/orphans/cleanup`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          host: 'WEB01',
+          mode: 'plan',
+          paths: ['/usr/nginx/conf.d/unused.conf']
+        })
+      })
+    ).status,
+    200
   );
 
   // Push (validation + conflict + valid + blob)
@@ -404,10 +409,10 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
       await fetch(`${base}/api/nginx-console/push`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ hosts: ['WEB01'], path: '/etc/shadow', content: 'x' }),
+        body: JSON.stringify({ hosts: ['WEB01'], path: '/etc/shadow', content: 'x' })
       })
     ).status,
-    400,
+    400
   );
   assert.equal(
     (
@@ -418,11 +423,11 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
           hosts: ['WEB01'],
           path: '/usr/nginx/conf/nginx.conf',
           content: 'server { listen 8081; }',
-          expectedSha: { WEB01: '0000' },
-        }),
+          expectedSha: { WEB01: '0000' }
+        })
       })
     ).status,
-    409,
+    409
   );
   const pushOk = await (
     await fetch(`${base}/api/nginx-console/push`, {
@@ -432,8 +437,8 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
         hosts: ['WEB01'],
         path: '/usr/nginx/conf/nginx.conf',
         content: 'server { listen 8081; }\n',
-        expectedSha: { WEB01: sha1 },
-      }),
+        expectedSha: { WEB01: sha1 }
+      })
     })
   ).json();
   assert.equal(pushOk.ok, true);
@@ -441,13 +446,13 @@ test('server/nginx-console/index: HTTP endpoints /hosts, /tree, /file, /compare,
   // History, changes, blob, eski-sunucular, job-status
   assert.equal(
     (await fetch(`${base}/api/nginx-console/history/WEB01?path=/usr/nginx/conf/nginx.conf`)).status,
-    200,
+    200
   );
   assert.equal((await fetch(`${base}/api/nginx-console/changes`)).status, 200);
   assert.equal((await fetch(`${base}/api/nginx-console/blob/${pushOk.newSha256}`)).status, 200);
   assert.equal((await fetch(`${base}/api/nginx-console/eski-sunucular`)).status, 200);
   assert.equal(
     (await (await fetch(`${base}/api/nginx-console/job-status/0/8801`)).json()).result.changed,
-    true,
+    true
   );
 });

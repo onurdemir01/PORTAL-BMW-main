@@ -17,9 +17,13 @@ const { kimlikMaskele } = require('./log.cjs');
 // aksi halde sahtelenebilir x-portal-user basligini yoksayip IPv6-guvenli IP anahtari doner.
 function sessionOrIpKey(req) {
   const oturum = oturumHizAnahtari(req);
-  if (oturum) return oturum;
+  if (oturum) {
+    return oturum;
+  }
   const hdrUser = trustedHeaderUser(req);
-  if (hdrUser?.username) return `usr:${String(hdrUser.username).slice(0, 64)}`;
+  if (hdrUser?.username) {
+    return `usr:${String(hdrUser.username).slice(0, 64)}`;
+  }
   return ipKeyGenerator(req.ip || req.socket?.remoteAddress || 'unknown');
 }
 
@@ -56,13 +60,15 @@ function createApp() {
   let _401Toplam = 0;
   const OZET_MS = 60000;
   const _401Ozet = setInterval(() => {
-    if (!_401Toplam) return;
+    if (!_401Toplam) {
+      return;
+    }
     // Yalnizca en yogun 5 uc — sinirsiz bir ozet, gurultuyu baska bicimde
     // geri getirirdi.
     const ilk = [..._401Sayac.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
     console.warn(
       `[API 401 ozet] son ${OZET_MS / 1000} sn: ${_401Toplam} oturumsuz istek · ` +
-        ilk.map(([u, n]) => `${u}=${n}`).join(' '),
+        ilk.map(([u, n]) => `${u}=${n}`).join(' ')
     );
     _401Sayac.clear();
     _401Toplam = 0;
@@ -78,7 +84,9 @@ function createApp() {
         // sayaci sinirsiz buyuturdu (bu depoda kullanici anahtarli sinirsiz
         // Map'ler bir OOM sinifiydi).
         const yol = String(req.originalUrl || '').split('?')[0];
-        if (_401Sayac.size < 50) _401Sayac.set(yol, (_401Sayac.get(yol) || 0) + 1);
+        if (_401Sayac.size < 50) {
+          _401Sayac.set(yol, (_401Sayac.get(yol) || 0) + 1);
+        }
         _401Toplam++;
       } else if (res.statusCode >= 400) {
         const maskedUrl = kimlikMaskele(String(req.originalUrl || ''));
@@ -107,8 +115,8 @@ function createApp() {
     nginxRedCevirici({
       onek: 'portal',
       eylem5xx: true,
-      haric: ['/retirement', '/server-hub', '/nginx-console', '/nginx-cis'],
-    }),
+      haric: ['/retirement', '/server-hub', '/nginx-console', '/nginx-cis']
+    })
   );
 
   // L-06: Gzip compression — nobetci/list 55KB → ~8KB
@@ -133,17 +141,19 @@ function createApp() {
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
       res.setHeader(
         'Access-Control-Allow-Headers',
-        'Content-Type,Authorization,x-portal-user,x-portal-role,x-portal-activity',
+        'Content-Type,Authorization,x-portal-user,x-portal-role,x-portal-activity'
       );
       // Oturum-bitti imzasi CAPRAZ KOKENDE de okunabilmeli. Expose edilmezse
       // tarayici `X-Portal-Session`i istemci koduna HIC vermez ve kapi yalnizca
       // ayni-kokende calisir — yani uretimde calisip gelistirmede sessizce olur.
       res.setHeader(
         'Access-Control-Expose-Headers',
-        'X-Portal-Session, X-Portal-Session-Reason, X-Portal-Session-Expires, X-Portal-Session-Absolute',
+        'X-Portal-Session, X-Portal-Session-Reason, X-Portal-Session-Expires, X-Portal-Session-Absolute'
       );
     }
-    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    if (req.method === 'OPTIONS') {
+      return res.sendStatus(204);
+    }
     next();
   });
 
@@ -161,7 +171,7 @@ function createApp() {
     },
     standardHeaders: true,
     legacyHeaders: false,
-    message: { ok: false, error: 'Çok fazla giriş denemesi. 1 dakika sonra tekrar deneyin.' },
+    message: { ok: false, error: 'Çok fazla giriş denemesi. 1 dakika sonra tekrar deneyin.' }
   });
   app.use('/api/auth/login', loginLimiter);
 
@@ -172,7 +182,7 @@ function createApp() {
     legacyHeaders: false,
     keyGenerator: sessionOrIpKey,
     skip: (req) => req.path === '/api/health',
-    message: { ok: false, error: 'İstek limiti aşıldı. Lütfen bekleyin.' },
+    message: { ok: false, error: 'İstek limiti aşıldı. Lütfen bekleyin.' }
   });
   app.use('/api', apiLimiter);
 
@@ -185,7 +195,9 @@ function createApp() {
     const start = Date.now();
     res.on('finish', () => {
       const ms = Date.now() - start;
-      if (ms > 500) console.warn(`[slow] ${req.method} ${req.path} ${ms}ms`);
+      if (ms > 500) {
+        console.warn(`[slow] ${req.method} ${req.path} ${ms}ms`);
+      }
     });
     next();
   });

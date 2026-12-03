@@ -45,12 +45,16 @@ stub('../../inventory/mssql.cjs', {
     sorgular.push({ s: String(s), p });
     if (/OBJECT_ID\('dbo\.Server_Hub_Hosts'\) AS oid/.test(s)) {
       okuma += 1;
-      if (kapi) await kapi;
-      if (hataVer) throw new Error('DB yok');
+      if (kapi) {
+        await kapi;
+      }
+      if (hataVer) {
+        throw new Error('DB yok');
+      }
       return { recordset: [{ oid: 1 }] };
     }
     return { recordset: [] };
-  },
+  }
 });
 stub('../../db/index.cjs', { query: async () => ({ rows: [] }) });
 stub('../../auth/index.cjs', { requireAuth: (_q, _s, n) => n() });
@@ -69,9 +73,9 @@ const girdi = {
       products: 'JBOSS7',
       wall_s: 1,
       cpu_s: 0.1,
-      note: '',
+      note: ''
     },
-    { id: 2, scan_date: gun, host: 'APPSRV02', products: 'IHS', wall_s: 1, cpu_s: 0.1, note: '' },
+    { id: 2, scan_date: gun, host: 'APPSRV02', products: 'IHS', wall_s: 1, cpu_s: 0.1, note: '' }
   ],
   init: [],
   jboss: [],
@@ -84,7 +88,7 @@ const girdi = {
   mwApps: [],
   invEnv: [],
   invProductUnknown: {},
-  schemaUnknown: false,
+  schemaUnknown: false
 };
 stub('../assess.cjs', {
   ...gercek,
@@ -93,7 +97,7 @@ stub('../assess.cjs', {
     const r = gercek.assess(girdi, o);
     r.hosts.find((h) => h.host === 'APPSRV02').taramadanDustu = true;
     return r;
-  },
+  }
 });
 
 const SH = require('../index.cjs');
@@ -132,7 +136,7 @@ test('HZ2 bayat deger hemen doner, arkada tek tazeleme', async () => {
   const [x, y, z] = await Promise.all([
     SH.getAssessment(false, o),
     SH.getAssessment(false),
-    SH.getAssessment(false),
+    SH.getAssessment(false)
   ]);
   assert.equal(o.kaynak, 'bayat');
   assert.ok(x === ilk && y === ilk && z === ilk, 'bayat deger hemen dondu (okuma beklenmedi)');
@@ -174,7 +178,7 @@ test('HZ10 bayatSinirsiz: 15 dk dan eski dolu onbellek hemen doner, yasi tasinir
   const o = {};
   const [x, y] = await Promise.all([
     SH.getAssessment(false, o, { bayatSinirsiz: true }),
-    SH.getAssessment(false, undefined, { bayatSinirsiz: true }),
+    SH.getAssessment(false, undefined, { bayatSinirsiz: true })
   ]);
   assert.ok(x === ilk && y === ilk, 'bayat deger beklenmeden donmedi');
   assert.equal(o.kaynak, 'bayat');
@@ -349,7 +353,9 @@ async function httpIle(fn, rol = 'Admin') {
   try {
     return await fn(`http://127.0.0.1:${srv.address().port}/api/server-hub`);
   } finally {
-    if (typeof srv.closeAllConnections === 'function') srv.closeAllConnections();
+    if (typeof srv.closeAllConnections === 'function') {
+      srv.closeAllConnections();
+    }
     srv.close();
   }
 }
@@ -378,13 +384,13 @@ test('HZ8 /host-adlari', async () => {
     assert.deepEqual(
       r.hosts,
       o.hosts.map((h) => h.host),
-      '/overview ile ayni kume',
+      '/overview ile ayni kume'
     );
   });
   await httpIle(async (kok) => {
     assert.equal(
       (await fetch(`${kok}/host-adlari`, { signal: AbortSignal.timeout(5000) })).status,
-      403,
+      403
     );
   }, 'User');
 });
@@ -398,10 +404,11 @@ test('HZ9 JVM agir sorgusu sunucuyla daraltilir', async () => {
     const asil = require.cache[require.resolve('../../inventory/mssql.cjs')].exports.query;
     require.cache[require.resolve('../../inventory/mssql.cjs')].exports.query = async (q, p) => {
       sorgular.push({ s: String(q), p });
-      if (/FROM sys\.columns c WHERE c\.object_id IN/.test(q))
+      if (/FROM sys\.columns c WHERE c\.object_id IN/.test(q)) {
         return {
-          recordset: SH.JVM_AGIR_KOLONLAR.map((name) => ({ tbl: 'Server_Hub_Jvms', name })),
+          recordset: SH.JVM_AGIR_KOLONLAR.map((name) => ({ tbl: 'Server_Hub_Jvms', name }))
         };
+      }
       return { recordset: [] };
     };
     try {
@@ -415,6 +422,6 @@ test('HZ9 JVM agir sorgusu sunucuyla daraltilir', async () => {
   assert.match(
     j.s,
     /\(SELECT host, MAX\(scan_date\) AS d FROM dbo\.Server_Hub_Hosts\s+WHERE host = @h OR host LIKE @h \+ '\.%' GROUP BY host\) m/,
-    'alt sorgu tum filoyu taramaz',
+    'alt sorgu tum filoyu taramaz'
   );
 });

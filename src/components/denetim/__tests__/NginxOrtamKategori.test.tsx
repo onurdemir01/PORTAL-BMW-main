@@ -24,7 +24,7 @@ import {
   kategoriyeGrupla,
   ortamAdi,
   ortamKategorisi,
-  ortamRengi,
+  ortamRengi
 } from '@/components/denetim/NginxOrtamRozeti';
 import { NginxEnvanteri } from '@/components/denetim/NginxEnvanteri';
 import type { NginxInventoryResult, NginxInvHost } from '@/api/denetimApi';
@@ -32,15 +32,16 @@ import type { NginxInventoryResult, NginxInvHost } from '@/api/denetimApi';
 const api = vi.hoisted(() => ({ inv: vi.fn() }));
 vi.mock('@/api/denetimApi', () => ({ denetimApi: { nginxInventory: api.inv } }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'okur', role: 'Viewer' } }),
+  useAuth: () => ({ user: { username: 'okur', role: 'Viewer' } })
 }));
 const csv = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/csv', () => ({ downloadCsv: csv }));
 
 describe('ortamKategorisi', () => {
   it('OK1 eşleme; bilinmeyen değer Non-Production’a düşmez', () => {
-    for (const e of ['PROD', 'prod', 'production', 'Production', ' PROD '])
+    for (const e of ['PROD', 'prod', 'production', 'Production', ' PROD ']) {
       expect(ortamKategorisi(e)).toBe('PROD');
+    }
     for (const e of [
       'DEV',
       'TEST',
@@ -50,11 +51,13 @@ describe('ortamKategorisi', () => {
       'test',
       'qa',
       'non-production',
-      'NONPROD',
-    ])
+      'NONPROD'
+    ]) {
       expect(ortamKategorisi(e)).toBe('NONPROD');
-    for (const e of ['BILINMIYOR', '', 'XYZ', 'PREPROD', 'UAT', null, undefined])
+    }
+    for (const e of ['BILINMIYOR', '', 'XYZ', 'PREPROD', 'UAT', null, undefined]) {
       expect(ortamKategorisi(e)).toBe('BILINMIYOR');
+    }
   });
 
   it('OK2 ad, renk, sıra ve gruplama', () => {
@@ -63,7 +66,7 @@ describe('ortamKategorisi', () => {
       'Production',
       'Non-Production',
       'Kalıp dışı',
-      'Kalıp dışı',
+      'Kalıp dışı'
     ]);
     expect(ortamRengi('PROD')).toBe('var(--nh-hub)');
     expect(ortamRengi('DEV')).toBe('var(--accent)');
@@ -73,12 +76,12 @@ describe('ortamKategorisi', () => {
       'PROD',
       'DEV',
       'TEST',
-      'BILINMIYOR',
+      'BILINMIYOR'
     ]);
     expect(kategoriyeGrupla(['DEV', 'TEST', 'EDU', 'QA', 'PROD', 'BILINMIYOR', 'QA'])).toEqual([
       { kat: 'PROD', ortamlar: ['PROD'] },
       { kat: 'NONPROD', ortamlar: ['DEV', 'TEST', 'EDU', 'QA'] },
-      { kat: 'BILINMIYOR', ortamlar: ['BILINMIYOR'] },
+      { kat: 'BILINMIYOR', ortamlar: ['BILINMIYOR'] }
     ]);
     expect(kategoriyeGrupla(['test'])).toEqual([{ kat: 'NONPROD', ortamlar: ['test'] }]);
     expect(kategoriyeGrupla([])).toEqual([]);
@@ -99,7 +102,7 @@ describe('ortamKategorisi', () => {
 
   it('OK3b kategori ayrıntısı ham ortamları kategori kategori döker', () => {
     expect(kategoriAyrintisi(['QA', 'PROD', 'DEV', 'XYZ', 'QA'])).toBe(
-      'Production: PROD · Non-Production: QA, DEV · Kalıp dışı: XYZ',
+      'Production: PROD · Non-Production: QA, DEV · Kalıp dışı: XYZ'
     );
     expect(kategoriAyrintisi([])).toBe('');
   });
@@ -146,7 +149,7 @@ const host = (o: Partial<NginxInvHost>): NginxInvHost => ({
   disk_web_log: null,
   source_last_update: null,
   metadata_version: 1,
-  ...o,
+  ...o
 });
 const size = { totalGiB: 0, parsed: 0, unparsed: 0 };
 const veri = (): NginxInventoryResult => ({
@@ -162,7 +165,7 @@ const veri = (): NginxInventoryResult => ({
     cpuTotal: 20,
     memory: size,
     diskNginx: size,
-    diskWebLog: size,
+    diskWebLog: size
   },
   byEnv: [],
   byService: [
@@ -170,8 +173,8 @@ const veri = (): NginxInventoryResult => ({
       service: 'glomo',
       hosts: 5,
       envs: ['production', 'non-production'],
-      hostnames: ['ORNGXD01', 'ORNGXP01', 'ORNGXE01', 'ORNGXQ01', 'ORNWEB01'],
-    },
+      hostnames: ['ORNGXD01', 'ORNGXP01', 'ORNGXE01', 'ORNGXQ01', 'ORNWEB01']
+    }
   ],
   versions: { nginx: [], os: [], kernel: [], architecture: [], metadata: [] },
   resources: {
@@ -180,7 +183,7 @@ const veri = (): NginxInventoryResult => ({
     diskNginx: [],
     diskWebLog: [],
     configCount: [],
-    serviceCount: [],
+    serviceCount: []
   },
   other: { domain: [], subnet: [], nginxUser: [] },
   hosts: [
@@ -188,8 +191,8 @@ const veri = (): NginxInventoryResult => ({
     host({ hostname: 'ORNGXP01', envByName: 'PROD', env: 'production' }),
     host({ hostname: 'ORNGXE01', envByName: 'EDU' }),
     host({ hostname: 'ORNGXQ01', envByName: 'QA' }),
-    host({ hostname: 'ORNWEB01', envByName: 'BILINMIYOR' }),
-  ],
+    host({ hostname: 'ORNWEB01', envByName: 'BILINMIYOR' })
+  ]
 });
 
 const satirAdlari = () =>
@@ -210,7 +213,7 @@ describe('NginxEnvanteri — iki kategori', () => {
     expect(
       within(grup)
         .getAllByRole('button')
-        .map((b) => b.textContent),
+        .map((b) => b.textContent)
     ).toEqual(['Tümü5', 'Production1', 'Non-Production3', 'Kalıp dışı1']);
     fireEvent.click(within(grup).getByRole('button', { name: /^Non-Production/ }));
     expect(satirAdlari()).toEqual(['ORNGXD01', 'ORNGXE01', 'ORNGXQ01']);
@@ -243,7 +246,7 @@ describe('NginxEnvanteri — iki kategori', () => {
       ['ORNGXD01', 'Non-Production'],
       ['ORNGXE01', 'Non-Production'],
       ['ORNGXQ01', 'Non-Production'],
-      ['ORNWEB01', 'Kalıp dışı'],
+      ['ORNWEB01', 'Kalıp dışı']
     ]);
   });
 
@@ -255,7 +258,7 @@ describe('NginxEnvanteri — iki kategori', () => {
     expect(ad).toBe('nginx_envanter_service');
     expect(satirlar[0][baslik.indexOf('ortamlar')]).toBe('Production; Non-Production; Kalıp dışı');
     expect(satirlar[0][baslik.indexOf('ortam_ayrinti')]).toBe(
-      'Production: PROD · Non-Production: DEV, EDU, QA · Kalıp dışı: BILINMIYOR',
+      'Production: PROD · Non-Production: DEV, EDU, QA · Kalıp dışı: BILINMIYOR'
     );
   });
 

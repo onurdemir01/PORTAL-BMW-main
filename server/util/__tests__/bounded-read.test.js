@@ -41,8 +41,11 @@ function sahteSunucu(bayt, { yavas = false } = {}) {
         }
         res.end();
       };
-      if (yavas) setTimeout(yaz, 5);
-      else yaz();
+      if (yavas) {
+        setTimeout(yaz, 5);
+      } else {
+        yaz();
+      }
     });
     srv.listen(0, '127.0.0.1', () => cozumle({ srv, port: srv.address().port }));
   });
@@ -62,8 +65,8 @@ function sureSinirli(p, ms, etiket) {
   return Promise.race([
     p,
     new Promise((_, r) =>
-      setTimeout(() => r(new Error(`${etiket}: ${ms} ms icinde SONUC GELMEDI`)), ms),
-    ),
+      setTimeout(() => r(new Error(`${etiket}: ${ms} ms icinde SONUC GELMEDI`)), ms)
+    )
   ]);
 }
 
@@ -79,7 +82,7 @@ test('BR1 tavani asan govde REDDEDILIYOR ve promise ASILI KALMIYOR', async () =>
         assert.equal(e.permanent, true, 'red KALICI isaretlenmemis — tekrar denenir');
         assert.match(e.message, /çok büyük/, 'kullaniciya sebep soylenmiyor');
         return true;
-      },
+      }
     );
   } finally {
     srv.close();
@@ -92,7 +95,7 @@ test('BR2 tavan altindaki govde DOKUNULMADAN donuyor', async () => {
     const metin = await sureSinirli(
       istek(port, { maxBytes: 1024 * 1024, label: 'test' }),
       15000,
-      'BR2',
+      'BR2'
     );
     assert.equal(Buffer.byteLength(metin, 'utf8'), 100 * 1024);
   } finally {
@@ -106,7 +109,7 @@ test('BR3 `readBodyLimited` .text() CAGIRMADAN sinirliyor', async () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'bounded-read.cjs'), 'utf8');
   const govde = src.slice(
     src.indexOf('async function readBodyLimited'),
-    src.indexOf('function parseJsonLimited'),
+    src.indexOf('function parseJsonLimited')
   );
   assert.ok(!/\.text\(\)/.test(govde), 'yardimci hala `.text()` kullaniyor');
 
@@ -121,7 +124,7 @@ test('BR3 `readBodyLimited` .text() CAGIRMADAN sinirliyor', async () => {
   }
   await assert.rejects(
     readBodyLimited(akis(4 * 1024 * 1024), { maxBytes: 256 * 1024, label: 'test' }),
-    (e) => e.tooLarge === true,
+    (e) => e.tooLarge === true
   );
   const kucuk = await readBodyLimited(akis(1024), { maxBytes: 256 * 1024, label: 'test' });
   assert.equal(kucuk.length, 1024);
@@ -133,7 +136,7 @@ test('BR4 `parseJsonLimited` PARSE ETMEDEN once sinirliyor', () => {
   const buyuk = JSON.stringify({ a: 'x'.repeat(2 * 1024 * 1024) });
   assert.throws(
     () => parseJsonLimited(buyuk, { maxBytes: 64 * 1024, label: 'test' }),
-    (e) => e.tooLarge === true,
+    (e) => e.tooLarge === true
   );
   assert.deepEqual(parseJsonLimited('{"a":1}', { maxBytes: 1024, label: 'test' }), { a: 1 });
 
@@ -153,10 +156,10 @@ test('BR4 `parseJsonLimited` PARSE ETMEDEN once sinirliyor', () => {
       assert.equal(
         e.tooLarge,
         true,
-        `kapi PARSE'TAN SONRA calisiyor — bellegi kurtarmiyor (alinan: ${e.name})`,
+        `kapi PARSE'TAN SONRA calisiyor — bellegi kurtarmiyor (alinan: ${e.name})`
       );
       return true;
-    },
+    }
   );
 });
 
@@ -170,11 +173,11 @@ test('BR5 sinirsiz okuma yollari KAPANDI', () => {
     [
       'nobetci/index.cjs',
       /readResponseLimited\(/,
-      /chunks\.push\(c\)\);[\s\S]{0,120}Buffer\.concat/,
+      /chunks\.push\(c\)\);[\s\S]{0,120}Buffer\.concat/
     ],
     ['ai/provider.cjs', /readResponseLimited\(/, /res\.on\('data', \(c\) => \{ data \+= c; \}\)/],
     ['smart/client.cjs', /readBodyLimited\(/, /await result\.body\.text\(\)/],
-    ['splunk/client.cjs', /readBodyLimited\(/, /const text = await res\.text\(\)/],
+    ['splunk/client.cjs', /readBodyLimited\(/, /const text = await res\.text\(\)/]
   ];
   for (const [dosya, olmali, olmamali] of hedefler) {
     const src = oku(dosya);
@@ -199,7 +202,7 @@ test('BR7 yardimci `end` beklemeden REDDEDIYOR (asili promise tuzagi)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'bounded-read.cjs'), 'utf8');
   const govde = src.slice(
     src.indexOf('function readResponseLimited'),
-    src.indexOf('async function readBodyLimited'),
+    src.indexOf('async function readBodyLimited')
   );
   // Red, `data` isleyicisinin ICINDE olmali; `end` isleyicisine ertelenmis
   // olmamali. `destroy()` sonrasi `end` GELMEZ.
@@ -209,7 +212,7 @@ test('BR7 yardimci `end` beklemeden REDDEDIYOR (asili promise tuzagi)', () => {
   assert.ok(dataIdx > 0 && endIdx > dataIdx, 'isleyici sirasi beklenmedik');
   assert.ok(
     kesIdx > dataIdx && kesIdx < endIdx,
-    'red `data` isleyicisinde DEGIL — promise asili kalabilir',
+    'red `data` isleyicisinde DEGIL — promise asili kalabilir'
   );
 });
 
@@ -225,6 +228,6 @@ test('BR8 OCP baglanti helperi akan govdeyi sinirsiz biriktirmiyor', () => {
   assert.doesNotMatch(
     helper,
     esnek(/httpRes\.on\('data',[\s\S]{0,160}data \+= c/),
-    'OCP probe govdeyi yeniden sinirsiz biriktiriyor',
+    'OCP probe govdeyi yeniden sinirsiz biriktiriyor'
   );
 });

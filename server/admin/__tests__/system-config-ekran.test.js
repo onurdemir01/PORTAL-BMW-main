@@ -44,7 +44,9 @@ function kodOnly(src) {
 function ekranGirdileri() {
   const src = fs.readFileSync(META, 'utf8');
   const m = new Map();
-  for (const g of src.matchAll(/\{[^{}]*key:\s*['"]([A-Z0-9_]+)['"][^{}]*\}/g)) m.set(g[1], g[0]);
+  for (const g of src.matchAll(/\{[^{}]*key:\s*['"]([A-Z0-9_]+)['"][^{}]*\}/g)) {
+    m.set(g[1], g[0]);
+  }
   return m;
 }
 
@@ -69,7 +71,7 @@ test('S11 `SYSTEM_CONFIG_KEYS`teki her anahtar admin ekraninda GORUNUYOR', () =>
     eksik,
     [],
     'Bu anahtarlar sunucuda duzenlenebilir ama EKRANDA ALAN YOK — kullanici ancak ' +
-      `elle API cagrisiyla girebilir:\n  ${eksik.join('\n  ')}`,
+      `elle API cagrisiyla girebilir:\n  ${eksik.join('\n  ')}`
   );
 });
 
@@ -90,14 +92,21 @@ test('S11b beyaz liste disi anahtar `saltOkunur: ortam`; opsx yalniz OPSX_SMART_
   for (const [key, g] of girdiler) {
     const s = salt(g);
     const listede = SYSTEM_CONFIG_KEYS.includes(key);
-    if (!listede && s !== 'ortam')
+    if (!listede && s !== 'ortam') {
       hatalar.push(`${key}: beyaz listede yok ama 'ortam' degil (${s})`);
-    if (listede && s === 'ortam') hatalar.push(`${key}: beyaz listede ama 'ortam' isaretli`);
-    if (s === 'opsx' && !/^OPSX_SMART_/.test(key))
+    }
+    if (listede && s === 'ortam') {
+      hatalar.push(`${key}: beyaz listede ama 'ortam' isaretli`);
+    }
+    if (s === 'opsx' && !/^OPSX_SMART_/.test(key)) {
       hatalar.push(`${key}: 'opsx' yalniz OPSX_SMART_*`);
-    if (/^OPSX_SMART_/.test(key) && s !== 'opsx')
+    }
+    if (/^OPSX_SMART_/.test(key) && s !== 'opsx') {
       hatalar.push(`${key}: OPSX_SMART_* 'opsx' olmali`);
-    if (s && !['ortam', 'opsx'].includes(s)) hatalar.push(`${key}: bilinmeyen saltOkunur '${s}'`);
+    }
+    if (s && !['ortam', 'opsx'].includes(s)) {
+      hatalar.push(`${key}: bilinmeyen saltOkunur '${s}'`);
+    }
   }
   assert.deepEqual(hatalar, []);
 });
@@ -114,7 +123,9 @@ test('S12 sicak yuklenen anahtarlar ekranda `restartRequired: true` TASIMIYOR', 
     // GIRDININ TAMAMI okunur: alanlar satirlara bolunmus olabilir (prettier).
     const girdi = girdiler.get(key);
     assert.ok(girdi, `${key} ekranda yok (S11 bunu zaten yakalamali)`);
-    if (/restartRequired:\s*true/.test(girdi)) yanlis.push(key);
+    if (/restartRequired:\s*true/.test(girdi)) {
+      yanlis.push(key);
+    }
   }
   assert.deepEqual(yanlis, [], `sicak yuklenen ama "restart gerekir" yazan: ${yanlis.join(', ')}`);
   // 2026-10-15: meta alan TAMAMEN kalkti (47 anahtarda sunucuyla celisiyordu). Geri gelirse
@@ -122,12 +133,12 @@ test('S12 sicak yuklenen anahtarlar ekranda `restartRequired: true` TASIMIYOR', 
   assert.doesNotMatch(
     kodOnly(fs.readFileSync(META, 'utf8')),
     /restartRequired\s*:/,
-    'meta veride `restartRequired` alani geri geldi — ikinci dogruluk kaynagi',
+    'meta veride `restartRequired` alani geri geldi — ikinci dogruluk kaynagi'
   );
   assert.match(
     kodOnly(fs.readFileSync(KURALLAR, 'utf8')),
     /cv\.hotReloadable/,
-    'uygulanma (canli/restart) sunucunun hotReloadable alanindan okunmuyor',
+    'uygulanma (canli/restart) sunucunun hotReloadable alanindan okunmuyor'
   );
 });
 
@@ -140,19 +151,19 @@ test('S13 kaydetme sonrasi restart bandi PUT yanitina bagli', () => {
   assert.doesNotMatch(
     kodSatirlari,
     esnek(/^\s*setRestartNeeded\(true\);\s*$/m),
-    'restart bandi KOSULSUZ aciliyor — sicak ayarlarda yanlis uyari',
+    'restart bandi KOSULSUZ aciliyor — sicak ayarlarda yanlis uyari'
   );
   assert.match(
     kodSatirlari,
     /r\.restartRequired !== false/,
-    'restart karari PUT yanitindan okunmuyor',
+    'restart karari PUT yanitindan okunmuyor'
   );
   // 2026-10-15 GUCLENDIRME: literal tek basina yetmiyordu — kosullu satirin ALTINA ikinci,
   // KOSULSUZ bir cagri eklense bekci yine yesil kalirdi. Cagri TEK ve kosulun ICINDE olmali.
   assert.match(
     kodSatirlari,
-    /if \(r\.restartRequired !== false\) restartBekleyeneEkle\(/,
-    'restart listesine ekleme PUT yanitina bagli degil',
+    esnek(/if \(r\.restartRequired !== false\) restartBekleyeneEkle\(/),
+    'restart listesine ekleme PUT yanitina bagli degil'
   );
   const cagrilar = (kodSatirlari.match(/(?<!function )\brestartBekleyeneEkle\(/g) || []).length;
   assert.equal(cagrilar, 1, `restartBekleyeneEkle ${cagrilar} kez cagriliyor (tam 1 olmali)`);
@@ -162,16 +173,16 @@ test('S13 kaydetme sonrasi restart bandi PUT yanitina bagli', () => {
       fs
         .readdirSync(SISTEM)
         .filter((f) => /\.tsx?$/.test(f))
-        .map((f) => path.join(SISTEM, f)),
+        .map((f) => path.join(SISTEM, f))
     )
     .filter((f) => f !== HOOK && !f.endsWith('sistemOturumu.ts'))
     .filter((f) =>
-      /(?<!function )\brestartBekleyeneEkle\(/.test(kodOnly(fs.readFileSync(f, 'utf8'))),
+      /(?<!function )\brestartBekleyeneEkle\(/.test(kodOnly(fs.readFileSync(f, 'utf8')))
     );
   assert.deepEqual(
     digerleri.map((f) => path.relative(ROOT, f)),
     [],
-    'restart listesine kancanin disindan yaziliyor',
+    'restart listesine kancanin disindan yaziliyor'
   );
 });
 
@@ -190,22 +201,23 @@ test('S16 secenekli anahtarlarin her secenegi sunucu dogrulayicisindan geciyor',
   };
   const durumlar = [
     ['CSRF_ORIGIN_CHECK', oturumAyariHatasi, ['enforce', 'log', 'off']],
-    ['SCALEX_PROD_SMART_MODE', ayarHatasi, SMART_MODES],
+    ['SCALEX_PROD_SMART_MODE', ayarHatasi, SMART_MODES]
   ];
   for (const [key, dogrula, sunucuKumesi] of durumlar) {
     const liste = secenekler(key);
     assert.ok(liste.length >= 2, `${key}: secenek listesi bos`);
-    for (const v of liste)
+    for (const v of liste) {
       assert.equal(dogrula(key, v), null, `${key}='${v}' sunucuda REDDEDILIYOR`);
+    }
     assert.notEqual(
       dogrula(key, '__gecersiz__'),
       null,
-      `${key}: dogrulayici her seyi kabul ediyor (bekci kor)`,
+      `${key}: dogrulayici her seyi kabul ediyor (bekci kor)`
     );
     assert.deepEqual(
       [...liste].sort(),
       [...sunucuKumesi].sort(),
-      `${key}: ekran ve sunucu secenekleri farkli`,
+      `${key}: ekran ve sunucu secenekleri farkli`
     );
   }
 });
@@ -221,22 +233,24 @@ test('S17 OpsX flow key satirlari yalniz gercekten var olan kapiyi vaat eder', (
   const kapiDosyasi = {
     OPSX_SMART_FLOW_KEY_LEGACY: 'server/opsx/index.cjs',
     OPSX_SMART_FLOW_KEY_OPENSHIFT: 'server/opsx/index.cjs',
-    OPSX_SMART_FLOW_KEY_WAS: 'server/opsx/was.cjs',
+    OPSX_SMART_FLOW_KEY_WAS: 'server/opsx/was.cjs'
   };
   for (const [anahtar, dosya] of Object.entries(kapiDosyasi)) {
     const girdi = girdiler.get(anahtar);
     assert.ok(girdi, `${anahtar} ekranda yok`);
-    if (!/başlatılmaz/.test(girdi)) continue;
+    if (!/başlatılmaz/.test(girdi)) {
+      continue;
+    }
     const kaynak = fs.readFileSync(path.join(ROOT, dosya), 'utf8');
     assert.match(
       kaynak,
       /opsxProductionKapisi/,
-      `${anahtar} "başlatılmaz" diyor ama ${dosya} Smart kapisini cagirmiyor`,
+      `${anahtar} "başlatılmaz" diyor ama ${dosya} Smart kapisini cagirmiyor`
     );
     assert.match(
       girdi,
       /Smart onayı açık/,
-      `${anahtar} "başlatılmaz" diyor ama kapinin kosulunu (Smart onayi acik) soylemiyor`,
+      `${anahtar} "başlatılmaz" diyor ama kapinin kosulunu (Smart onayi acik) soylemiyor`
     );
   }
 });
@@ -255,8 +269,11 @@ function ortamiSakla(anahtarlar) {
   const eski = Object.fromEntries(anahtarlar.map((k) => [k, process.env[k]]));
   return () => {
     for (const [k, v] of Object.entries(eski)) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
     }
   };
 }
@@ -269,7 +286,7 @@ test('S18a SECRET_PATTERN WEBHOOK_URL ile biten her beyaz liste anahtarini kapsa
   assert.deepEqual(
     webhooklar.filter((k) => !SECRET_PATTERN.test(k)),
     [],
-    'sir sayilmayan webhook anahtari',
+    'sir sayilmayan webhook anahtari'
   );
   // Desen gereginden genis degil: ayni gruptaki ve `_URL` ile biten gizli olmayan anahtarlar acik.
   for (const k of [
@@ -277,7 +294,7 @@ test('S18a SECRET_PATTERN WEBHOOK_URL ile biten her beyaz liste anahtarini kapsa
     'TEAMS_LONGJOB_POLL_INTERVAL_SECONDS',
     'AWX_URL',
     'SMART_API_URL',
-    'OCO_API_URL',
+    'OCO_API_URL'
   ]) {
     assert.ok(!SECRET_PATTERN.test(k), `${k} sir sayiliyor`);
   }
@@ -293,7 +310,9 @@ test('S18b webhook PUT: DB`ye sifreli, denetim kaydinda deger yok; GET maskeler'
   const yazilan = [];
   const denetim = [];
   db.query = async (sql, params) => {
-    if (/portal_env_overrides/.test(sql) && /UPDATE|INSERT/i.test(sql)) yazilan.push(params);
+    if (/portal_env_overrides/.test(sql) && /UPDATE|INSERT/i.test(sql)) {
+      yazilan.push(params);
+    }
     return { rows: [], rowCount: 1 };
   };
   audit.auditPortal = (_req, eylem, ayrinti) => {
@@ -315,7 +334,7 @@ test('S18b webhook PUT: DB`ye sifreli, denetim kaydinda deger yok; GET maskeler'
     const put = await fetch(url, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ key: WEBHOOK, value: IMZALI }),
+      body: JSON.stringify({ key: WEBHOOK, value: IMZALI })
     });
     assert.equal(put.status, 200, await put.clone().text());
     // DB: sifreli (setEnvOverride -> encryptSecretValue).
@@ -339,14 +358,16 @@ test('S18b webhook PUT: DB`ye sifreli, denetim kaydinda deger yok; GET maskeler'
     assert.equal(v.source, 'db');
     assert.ok(
       !v.value.includes('GIZLI-IMZA') && !v.value.includes('logic.azure'),
-      `GET duz deger dondu: ${v.value}`,
+      `GET duz deger dondu: ${v.value}`
     );
     assert.equal(v.value, '•••'); // 2026-11-14: uc karakterler de gitmez (SC-MASKE)
   } finally {
     db.query = asilSorgu;
     audit.auditPortal = asilDenetim;
     geriYukle();
-    if (sunucu) await new Promise((r) => sunucu.close(r));
+    if (sunucu) {
+      await new Promise((r) => sunucu.close(r));
+    }
   }
 });
 
@@ -374,7 +395,7 @@ test('S18c setEnvOverride webhook`u sifreler; production`da anahtar yoksa duz ya
     delete process.env.ENV_OVERRIDES_ENCRYPTION_KEY;
     await assert.rejects(
       () => setEnvOverride(WEBHOOK, IMZALI, 'adm'),
-      /ENV_OVERRIDES_ENCRYPTION_KEY tanimli degil/,
+      /ENV_OVERRIDES_ENCRYPTION_KEY tanimli degil/
     );
     assert.equal(yazilan, null, 'production`da anahtarsiz webhook DB`ye yazildi');
   } finally {
@@ -391,7 +412,7 @@ test('S18d desen degismeden once DB`ye duz yazilmis webhook yuklemede aynen kull
     const {
       loadEnvOverrides,
       isFromDb,
-      encryptSecretValue,
+      encryptSecretValue
     } = require('../../db/env-overrides.cjs');
     process.env.ENV_OVERRIDES_ENCRYPTION_KEY = 'e'.repeat(64);
     // Eski satir: ENC_PREFIX yok -> cozme denenmez, deger oldugu gibi uygulanir.
@@ -423,7 +444,7 @@ test('SC-MASKE gizli degerin hicbir parcasi ve uzunlugu tarayiciya gitmez', () =
     'SESSION_SECRET',
     'AWX_1_TOKEN',
     'CRYPTO_KEY',
-    'TEAMS_LONGJOB_WEBHOOK_URL',
+    'TEAMS_LONGJOB_WEBHOOK_URL'
   ]) {
     assert.ok(SECRET_PATTERN.test(anahtar), `${anahtar} gizli sayilmiyor`);
     const maskeler = ORNEKLER.map((d) => maskValue(anahtar, d));
@@ -431,8 +452,9 @@ test('SC-MASKE gizli degerin hicbir parcasi ve uzunlugu tarayiciya gitmez', () =
     assert.deepEqual([...new Set(maskeler)], ['•••'], anahtar);
     for (const d of ORNEKLER) {
       const m = maskValue(anahtar, d);
-      for (const parca of [d.slice(0, 2), d.slice(-2)])
+      for (const parca of [d.slice(0, 2), d.slice(-2)]) {
         assert.ok(!m.includes(parca), `${anahtar}: "${parca}" maskede`);
+      }
     }
     assert.equal(maskValue(anahtar, ''), '', 'bos deger bos kalir (tanimsiz ile karismasin)');
   }

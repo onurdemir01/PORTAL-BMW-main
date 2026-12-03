@@ -21,14 +21,14 @@ import { render } from '@/test/test-utils';
 import NginxSpaBirlesik from '@/components/nginx_console/NginxSpaBirlesik';
 
 vi.mock('@/components/nginx_console/NginxSpaDiscovery', () => ({
-  default: () => <div data-testid="kesif-taklit">kesif</div>,
+  default: () => <div data-testid="kesif-taklit">kesif</div>
 }));
 // Bulgular'ın kendi testi: spa-envanter-ozet.test.tsx; Özet'inki: spa-ozet-genel.test.tsx. Burada yalnız yerleşim.
 vi.mock('@/components/nginx_console/SpaEnvanterOzet', () => ({
-  default: () => <div data-testid="bulgular-taklit">bulgular</div>,
+  default: () => <div data-testid="bulgular-taklit">bulgular</div>
 }));
 vi.mock('@/components/nginx_console/SpaOzetGenel', () => ({
-  default: () => <div data-testid="ozet-taklit">ozet</div>,
+  default: () => <div data-testid="ozet-taklit">ozet</div>
 }));
 
 function Konum() {
@@ -40,8 +40,8 @@ const yanit = (govde: unknown, status = 200) =>
   Promise.resolve(
     new Response(JSON.stringify(govde), {
       status,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+      headers: { 'Content-Type': 'application/json' }
+    })
   );
 
 const FILO = { uyarilar: [], haric: [], beklenen: null, hata: null };
@@ -62,8 +62,8 @@ const PAKET = {
           neden: null,
           seenAt: '2026-11-30T08:00:00Z',
           dumpedAt: '2026-11-30T08:00:00Z',
-          paketSayisi: 1,
-        },
+          paketSayisi: 1
+        }
       ],
       sayac: {
         uygulama: 1,
@@ -73,13 +73,13 @@ const PAKET = {
         olculemedi: 0,
         tanimsiz: 0,
         olculen: 1,
-        sunucu: 1,
+        sunucu: 1
       },
       apps: [],
       ayni: [{ key: 'ns/app-a', version: '1.0.0-1-prod' }],
-      tanimsiz: [],
-    },
-  ],
+      tanimsiz: []
+    }
+  ]
 };
 
 describe('SPA Uygulamaları › Envanter yerleşimi', () => {
@@ -90,12 +90,15 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
       'fetch',
       vi.fn((u: string) => {
         cagrilar.push(String(u));
-        if (String(u).includes('/spa-discovery/envanter/paket')) return yanit(PAKET);
+        if (String(u).includes('/spa-discovery/envanter/paket')) {
+          return yanit(PAKET);
+        }
         // Servisler: yetki/biçim hatası LoadError ile görünür; yerleşim testi için yeter.
-        if (String(u).includes('/spa-discovery/envanter/servis'))
+        if (String(u).includes('/spa-discovery/envanter/servis')) {
           return yanit({ ok: false, message: 'taklit' }, 500);
+        }
         return yanit({ ok: true });
-      }),
+      })
     );
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -106,7 +109,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     expect(screen.queryByTestId('kesif-taklit')).toBeNull();
     expect(
       screen.getAllByRole('button').map((b) => b.textContent),
-      'Özet ilk bölüm değil ya da kaldırılan Ortamlar geri gelmiş',
+      'Özet ilk bölüm değil ya da kaldırılan Ortamlar geri gelmiş'
     ).toEqual(['Özet', 'Uygulamalar', 'Envanter', 'Bulgular']);
     fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
     expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
@@ -117,7 +120,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     expect(await screen.findByTestId('internet-hata')).toBeTruthy();
     expect(
       screen.getAllByRole('tab').map((t) => t.textContent),
-      'Envanter sekmeleri',
+      'Envanter sekmeleri'
     ).toEqual(['Internet', 'Intranet', 'Servisler', 'Paketler']);
     fireEvent.click(screen.getByRole('tab', { name: 'Intranet' }));
     expect(await screen.findByTestId('intranet-hata')).toBeTruthy();
@@ -168,7 +171,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
           <NginxSpaBirlesik gorunur={gorunur} onOpen={() => {}} />
           <Konum />
         </>,
-        { initialEntries: [giris] },
+        { initialEntries: [giris] }
       );
     const ilk = goster('/nginx-console?tab=spadiscovery&bolum=envanter');
     expect(await screen.findByRole('tab', { name: 'Servisler' })).toBeTruthy();
@@ -176,7 +179,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     ilk.unmount();
 
     const ikinci = goster(
-      '/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s8&ortam=prod&ac=a%7Cb&baska=1',
+      '/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s8&ortam=prod&ac=a%7Cb&baska=1'
     );
     expect(screen.getByTestId('bulgular-taklit')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
@@ -186,7 +189,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     expect([p.get('soru'), p.get('ortam'), p.get('ac')]).toEqual([null, null, null]);
     fireEvent.click(screen.getByRole('button', { name: 'Özet' }));
     expect(new URLSearchParams(screen.getByTestId('konum').textContent || '').get('bolum')).toBe(
-      'ozet',
+      'ozet'
     );
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
     ikinci.unmount();
@@ -213,7 +216,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
           <NginxSpaBirlesik gorunur onOpen={() => {}} />
           <Konum />
         </>,
-        { initialEntries: [giris] },
+        { initialEntries: [giris] }
       );
     const varsayilan = goster('/nginx-console?tab=spadiscovery');
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
@@ -221,7 +224,7 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bulgular' }));
     expect(screen.getByTestId('bulgular-taklit')).toBeTruthy();
     expect(new URLSearchParams(screen.getByTestId('konum').textContent || '').get('bolum')).toBe(
-      'bulgular',
+      'bulgular'
     );
     varsayilan.unmount();
 
@@ -230,13 +233,13 @@ describe('SPA Uygulamaları › Envanter yerleşimi', () => {
       '/nginx-console?tab=spadiscovery&bolum=ozet&soru=s8',
       '/nginx-console?tab=spadiscovery&soru=s45&ac=a%7Cb',
       '/nginx-console?tab=spadiscovery&bolum=ozet&sorun=s8&kanit=guclu',
-      '/nginx-console?tab=spadiscovery&bolum=uzay&ortam=prod',
+      '/nginx-console?tab=spadiscovery&bolum=uzay&ortam=prod'
     ]) {
       const r = goster(giris);
       expect(screen.getByTestId('bulgular-taklit'), giris).toBeTruthy();
       expect(screen.queryByTestId('ozet-taklit'), giris).toBeNull();
       expect(screen.getByRole('button', { name: 'Bulgular' }).className, giris).toContain(
-        'shadow-sm',
+        'shadow-sm'
       );
       r.unmount();
     }

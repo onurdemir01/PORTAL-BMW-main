@@ -38,7 +38,7 @@ const ALANLAR = {
   ssh: 'SSH',
   ear: 'Uygulama (EAR)',
   capraz: 'Çapraz kontrol',
-  sunucu: 'Sunucu',
+  sunucu: 'Sunucu'
 };
 
 // Ortak elle kontrol komutlari (JBoss 7: host=master, controller $HOSTNAME; JBoss 8: host=primary,
@@ -47,20 +47,20 @@ const CLI7 = (komut) => `jboss-cli.sh --connect --controller=$HOSTNAME --command
 const CLI8 = (komut) => `jboss-cli8.sh --connect --controller=$HOSTNAME:9998 --command="${komut}"`;
 const DEPLOYMENT_KONTROL = [
   CLI7(
-    '/host=master/server=<JVM>:read-children-resources(child-type=deployment,include-runtime=true,recursive=false)',
+    '/host=master/server=<JVM>:read-children-resources(child-type=deployment,include-runtime=true,recursive=false)'
   ),
   CLI8(
-    '/host=primary/server=<JVM>:read-children-resources(child-type=deployment,include-runtime=true,recursive=false)',
-  ),
+    '/host=primary/server=<JVM>:read-children-resources(child-type=deployment,include-runtime=true,recursive=false)'
+  )
 ];
 const DURUM_KONTROL = [
   CLI7('ls host=master/server-config=<JVM>'),
-  CLI8('ls host=primary/server-config=<JVM>'),
+  CLI8('ls host=primary/server-config=<JVM>')
 ];
 const TRAFIK_KONTROL = [
   'ls -lrt <ACCESS_LOG>*   # rotasyonla kac gunluk log var',
   "zgrep -h -v -E 'hc\\.(jsp|html)' <ACCESS_LOG>* | tail -5   # hc disi son istekler",
-  "zgrep -h -v -E 'hc\\.(jsp|html)' <ACCESS_LOG>* | awk '{ print $1, $6, $7 }' | sed 's/?.*//' | sort | uniq -c | sort -rn | head   # en cok tekrar eden istekler (istemci, metot, yol)",
+  "zgrep -h -v -E 'hc\\.(jsp|html)' <ACCESS_LOG>* | awk '{ print $1, $6, $7 }' | sed 's/?.*//' | sort | uniq -c | sort -rn | head   # en cok tekrar eden istekler (istemci, metot, yol)"
 ];
 const TRAFIK_EKSIK =
   'Ayda / ceyrekte bir calisan is (batch, rapor); web katmani disindan dogrudan JVM portuna gelen istek; MQ, zamanlayici ya da EJB ile tetiklenen uygulama; 7 gunden eski log rotasyonu; DR / yedek sitedeki kopya.';
@@ -75,10 +75,10 @@ const MADDELER = [
       {
         kod: 'LOAD_EXCLUDED',
         kosul: 'Son tarama yüklenemedi; ekranda önceki yükleme gösterilir, eylem önerilmez.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
-      { kod: null, kosul: 'Son tarama yüklendi.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Son tarama yüklendi.', seviye: 'ok' }
+    ]
   },
   {
     id: 'envanter-cift',
@@ -89,10 +89,10 @@ const MADDELER = [
       {
         kod: 'LOAD_DUPLICATE',
         kosul: 'Aynı makine AWX envanterinde iki farklı adla.',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'Makine envanterde tek adla.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Makine envanterde tek adla.', seviye: 'ok' }
+    ]
   },
   {
     id: 'tarama-butunlugu',
@@ -104,10 +104,10 @@ const MADDELER = [
       {
         kod: 'SCAN_PARTIAL',
         kosul: 'Tarama kısmi: bir faz zaman bütçesini aştı ya da çıktı sigortayla kesildi.',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'Tarama tam.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Tarama tam.', seviye: 'ok' }
+    ]
   },
   {
     id: 'web-varlik',
@@ -119,10 +119,10 @@ const MADDELER = [
         kod: 'WEB_PRESENCE_UNKNOWN',
         kosul:
           'Ürünün kurulu olup olmadığı ölçülemedi (yetki / dzdo reddi) — “kurulu değil” sayılmaz.',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'Varlık ölçüldü.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Varlık ölçüldü.', seviye: 'ok' }
+    ]
   },
   {
     id: 'urun-kapsami',
@@ -134,15 +134,15 @@ const MADDELER = [
         kod: 'PRODUCT_NOT_SCANNED',
         kosul:
           'Envanterde ürün var ama tarama bu sunucuda göremedi (yetki ya da yol farkı olabilir).',
-        seviye: 'warning',
+        seviye: 'warning'
       },
       {
         kod: 'PRODUCT_NOT_IN_INVENTORY',
         kosul: 'Taramada ürün bulundu ama envanterde yok.',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'Envanter ve tarama aynı ürünleri gösteriyor.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Envanter ve tarama aynı ürünleri gösteriyor.', seviye: 'ok' }
+    ]
   },
   {
     id: 'tarama-maliyeti',
@@ -151,8 +151,8 @@ const MADDELER = [
     neTaranir: 'Taramanın sunucuda harcadığı CPU süresi.',
     ciktilar: [
       { kod: 'SCAN_COST', kosul: 'Tarama 10 sn’den fazla CPU harcadı.', seviye: 'info' },
-      { kod: null, kosul: 'Tarama 10 sn ya da daha az CPU harcadı.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Tarama 10 sn ya da daha az CPU harcadı.', seviye: 'ok' }
+    ]
   },
   {
     id: 'init-uyumu',
@@ -164,27 +164,27 @@ const MADDELER = [
       {
         kod: 'INIT_DIFF',
         kosul: 'Ölçüt dosyası (start.sh) filo çoğunluğundan farklı.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
       {
         kod: 'INIT_DIFF_OLCUT_DISI',
         kosul: 'Ölçüt dışı bir init dosyası çoğunluktan farklı (uyum sayımına girmez).',
-        seviye: 'info',
+        seviye: 'info'
       },
       {
         kod: 'INIT_HOST_SPECIFIC',
         kosul:
           'Sunucuya özel dosya (JBoss kurulumunu tarif eder) çoğunluktan farklı — beklenen durum.',
-        seviye: 'info',
+        seviye: 'info'
       },
       { kod: 'INIT_MISSING', kosul: 'Dosya sunucuda yok.', seviye: 'info' },
       {
         kod: 'INIT_UNREADABLE',
         kosul: 'Dosya okunamadı (yetki / dzdo reddi) — var / yok / farklı olduğu bilinmiyor.',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'Dosya filo çoğunluğuyla aynı.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Dosya filo çoğunluğuyla aynı.', seviye: 'ok' }
+    ]
   },
   {
     id: 'jboss-cli',
@@ -195,21 +195,21 @@ const MADDELER = [
       {
         kod: 'CLI_DENIED',
         kosul: 'CLI dzdo yetki reddi aldı (dzdo kuralında jboss-cli yok).',
-        seviye: 'warning',
+        seviye: 'warning'
       },
       { kod: 'CLI_FAIL', kosul: 'CLI denendi, cevap vermedi.', seviye: 'info' },
       {
         kod: 'CLI_SKIP',
         kosul: 'CLI hiç çalıştırılamadı (jboss-cli yok ya da host controller çalışmıyor).',
-        seviye: 'info',
+        seviye: 'info'
       },
       {
         kod: 'JBOSS_KALINTI',
         kosul: 'JBoss dizini var ama kullanılan bir kurulum görünmüyor (kalıntı).',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'CLI okundu.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'CLI okundu.', seviye: 'ok' }
+    ]
   },
   {
     id: 'host-controller',
@@ -220,16 +220,16 @@ const MADDELER = [
       {
         kod: 'HOST_RESTART',
         kosul: 'Host controller restart-required ya da reload-required.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
       {
         kod: 'JBOSS_DOMAIN_DOWN',
         kosul:
           "Taramada host controller çalışmıyordu (domain kapalı): sunucu + JBoss sürümü başına tek bulgu; JVM bazında auto-start bulgusu ve CLI auto-start işi üretilmez. Durmuş ve auto-start'ı açık JVM'lerin auto-start'ı sunucu ayrıntısından host XML ile kapatılabilir (yalnız kapatma, önce plan). Non-Production sunucuda bilgi; domain'in tüm JVM'lerinde auto-start kapalıysa (reboot'ta açılacak JVM yok) her ortamda bilgi.",
-        seviye: 'warning',
+        seviye: 'warning'
       },
-      { kod: null, kosul: 'Host controller running.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Host controller running.', seviye: 'ok' }
+    ]
   },
   {
     id: 'jvm-envanteri',
@@ -242,20 +242,20 @@ const MADDELER = [
         kod: 'JVM_INVENTORY_UNMEASURED',
         kosul:
           'CLI ve host XML okunamadı; liste yalnız ps’ten — durmuş JVM’ler listede olmayabilir.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
       {
         kod: 'JVM_UNDEFINED_PROCESS',
         kosul: 'Tanım kaynağı okundu ama ps’te çalışan bir JVM tanımda yok.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
       {
         kod: 'JVM_DATA_MISSING',
         kosul: 'Taramada JBoss var ama hiç JVM satırı gelmedi.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
-      { kod: null, kosul: 'Tanım listesi okundu ve çalışan JVM’ler tanımlı.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Tanım listesi okundu ve çalışan JVM’ler tanımlı.', seviye: 'ok' }
+    ]
   },
   {
     id: 'jvm-calisma',
@@ -267,10 +267,10 @@ const MADDELER = [
         kod: 'RUNNING_UNMEASURED',
         kosul:
           'Süreç görünmüyor (hidepid / ps körlüğü) ya da şema okunamadı — kapalı sayılmaz, eylem önerilmez.',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'Çalışma durumu ölçüldü.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Çalışma durumu ölçüldü.', seviye: 'ok' }
+    ]
   },
   {
     id: 'autostart',
@@ -282,7 +282,7 @@ const MADDELER = [
       {
         kod: 'REBOOT_RISK',
         kosul: 'JVM çalışıyor ama auto-start kapalı — reboot sonrası açılmaz.',
-        seviye: 'danger',
+        seviye: 'danger'
       },
       {
         kod: 'STOPPED_AUTOSTART_ON',
@@ -295,21 +295,21 @@ const MADDELER = [
             'JVM bilerek kapatılmış ve yeniden açılmaması gerekiyor olabilir (retire bekleyen uygulama); ya da tarama anında yeniden başlatılıyordu.',
           kontrol: [
             ...DURUM_KONTROL,
-            'ps -ef | grep -- "-D\\[Server:<JVM>\\]"   # süreç gerçekten yok mu',
-          ],
-        },
+            'ps -ef | grep -- "-D\\[Server:<JVM>\\]"   # süreç gerçekten yok mu'
+          ]
+        }
       },
       {
         kod: 'AUTOSTART_UNKNOWN',
         kosul: 'JVM çalışıyor, auto-start okunamadı (CLI / envanter) — “kapalı” sayılmaz.',
-        seviye: 'info',
+        seviye: 'info'
       },
       {
         kod: null,
         kosul: 'Çalışıyor + auto-start açık ya da kapalı + auto-start kapalı.',
-        seviye: 'ok',
-      },
-    ],
+        seviye: 'ok'
+      }
+    ]
   },
   {
     id: 'jvm-envanter-tutarliligi',
@@ -321,22 +321,22 @@ const MADDELER = [
       {
         kod: 'INV_MISMATCH',
         kosul: 'Envanter çalışma durumu ya da auto-start’ta taramayla çelişiyor.',
-        seviye: 'info',
+        seviye: 'info'
       },
       {
         kod: 'INV_JVM_COUNT',
         kosul:
           'Numaralı / server-group eşleşmesinde envanterin JVM sayısı eşleşen tarama JVM sayısından farklı (bilgi notu, çelişki sayılmaz).',
-        seviye: 'info',
+        seviye: 'info'
       },
       {
         kod: 'INV_ONLY_APP',
         kosul:
           'Envanterdeki uygulamanın bu sunucunun taramasında JVM’i yok (ad, ad + numara ya da server-group eşleşmedi): satır “yalnız envanterde”, eylem önerilmez.',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'Envanter ve tarama tutarlı.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Envanter ve tarama tutarlı.', seviye: 'ok' }
+    ]
   },
   {
     id: 'jvm-restart',
@@ -348,10 +348,10 @@ const MADDELER = [
         kod: 'RESTART_REQUIRED',
         kosul:
           'JVM restart-required ya da reload-required: runtime’da etkin olmayan yapılandırma değişikliği var.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
-      { kod: null, kosul: 'JVM running.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'JVM running.', seviye: 'ok' }
+    ]
   },
   {
     id: 'jvm-parametre',
@@ -374,12 +374,12 @@ const MADDELER = [
             CLI7(':read-attribute(name=local-host-name)') + '   # host controller adi (<HC>)',
             CLI7('/host=<HC>/server-config=<JVM>/jvm=<JVM>:read-resource'),
             'ps -ef | grep -- "-D\\[Server:<JVM>\\]" | tr " " "\\n" | grep -- "^-"   # çalışan parametreler',
-            'Server Hub > sunucu > JVM satırı > parametre farkı (maskeli ayrıntı)',
-          ],
-        },
+            'Server Hub > sunucu > JVM satırı > parametre farkı (maskeli ayrıntı)'
+          ]
+        }
       },
-      { kod: null, kosul: 'Parametreler aynı ya da fark ölçülemedi.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Parametreler aynı ya da fark ölçülemedi.', seviye: 'ok' }
+    ]
   },
   {
     id: 'jvm-yuk',
@@ -399,9 +399,9 @@ const MADDELER = [
           kontrol: [
             ...DURUM_KONTROL,
             ...TRAFIK_KONTROL,
-            'CMDB / uygulama sahibi: uygulama kapatıldı mı, taşındı mı',
-          ],
-        },
+            'CMDB / uygulama sahibi: uygulama kapatıldı mı, taşındı mı'
+          ]
+        }
       },
       {
         kod: 'NO_LOAD',
@@ -410,8 +410,8 @@ const MADDELER = [
         dogrulama: {
           neden: 'JVM çalışıyor, eşlenen vhost’larda son 7 günde istek yok.',
           eksik: TRAFIK_EKSIK,
-          kontrol: [...DEPLOYMENT_KONTROL, ...TRAFIK_KONTROL],
-        },
+          kontrol: [...DEPLOYMENT_KONTROL, ...TRAFIK_KONTROL]
+        }
       },
       {
         kod: 'ONLY_REPEAT_TRAFFIC',
@@ -428,14 +428,14 @@ const MADDELER = [
             ...DURUM_KONTROL,
             ...TRAFIK_KONTROL,
             'Tekrar eden isteğin istemci IP’sinin LB / izleme sistemine ait olduğunu doğrula',
-            'CMDB / uygulama sahibi onayı',
-          ],
-        },
+            'CMDB / uygulama sahibi onayı'
+          ]
+        }
       },
       {
         kod: 'TRAFFIC_UNATTRIBUTED',
         kosul: 'Web katmanında hiçbir JVM’e atfedilemeyen proxy trafiği var — retire önerilmez.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
       {
         kod: 'TRAFFIC_UNVERIFIED',
@@ -446,16 +446,16 @@ const MADDELER = [
             'Eşlenen access log okunamadı ya da web sunucusu ölçülemedi: “istek yok” iddiası kurulmadı.',
           eksik:
             'Log başka kullanıcıya ait (izin), web sunucusu taranmadı, vhost başka bir sunucuda.',
-          kontrol: TRAFIK_KONTROL,
-        },
+          kontrol: TRAFIK_KONTROL
+        }
       },
       {
         kod: 'STOPPED',
         kosul: 'JVM kapalı, auto-start kapalı, web katmanı eşlenemedi.',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'JVM istek alıyor.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'JVM istek alıyor.', seviye: 'ok' }
+    ]
   },
   {
     id: 'web-sozdizimi',
@@ -468,11 +468,11 @@ const MADDELER = [
       {
         kod: 'SYNTAX_UNVERIFIED',
         kosul: 'Kontrol çalıştı ama erişim / ortam yüzünden doğrulanamadı (config hatası değil).',
-        seviye: 'warning',
+        seviye: 'warning'
       },
       { kod: 'SYNTAX_UNKNOWN', kosul: 'Kontrol sonucu ölçülemedi.', seviye: 'info' },
-      { kod: null, kosul: 'Sözdizimi doğru.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Sözdizimi doğru.', seviye: 'ok' }
+    ]
   },
   {
     id: 'web-surec',
@@ -483,10 +483,10 @@ const MADDELER = [
       {
         kod: 'NOT_RUNNING',
         kosul: 'Ürün süreç listesinde yok ama vhost tanımları var.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
-      { kod: null, kosul: 'Ürün çalışıyor.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Ürün çalışıyor.', seviye: 'ok' }
+    ]
   },
   {
     id: 'vhost-yuk',
@@ -495,8 +495,8 @@ const MADDELER = [
     neTaranir: 'JVM’e bağlı olmayan vhost’ların access log istekleri, son 7 gün.',
     ciktilar: [
       { kod: 'VHOST_IDLE', kosul: 'Vhost 7 gündür istek almıyor.', seviye: 'info' },
-      { kod: null, kosul: 'Vhost istek alıyor.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Vhost istek alıyor.', seviye: 'ok' }
+    ]
   },
   {
     id: 'sunucu-retire',
@@ -524,16 +524,16 @@ const MADDELER = [
             'crontab -l -u was; crontab -l -u www   # zamanlanmış iş',
             'ss -tnp state established   # açık bağlantı (ölçülmeyen istemci)',
             'Üst katman RP / LB yapılandırmasında bu sunucunun adı ve IP’si geçiyor mu',
-            'CMDB / uygulama sahibi onayı: makine kapatılıp silinebilir mi',
-          ],
-        },
+            'CMDB / uygulama sahibi onayı: makine kapatılıp silinebilir mi'
+          ]
+        }
       },
       {
         kod: null,
         kosul: 'Sunucu retire adayı değil ya da bir koşul ölçülemedi (aday sayılmaz).',
-        seviye: 'ok',
-      },
-    ],
+        seviye: 'ok'
+      }
+    ]
   },
   {
     id: 'ip',
@@ -545,10 +545,10 @@ const MADDELER = [
       {
         kod: 'IP_UNUSED',
         kosul: 'IP hiçbir vhost / soket tarafından kullanılmıyor (boşta IP).',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'IP kullanılıyor.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'IP kullanılıyor.', seviye: 'ok' }
+    ]
   },
   {
     id: 'sshd',
@@ -560,15 +560,15 @@ const MADDELER = [
       {
         kod: 'SSH_SESSIONS_NEAR',
         kosul: 'Açık oturum sayısı MaxSessions’ın %80’ine ulaştı.',
-        seviye: 'warning',
+        seviye: 'warning'
       },
       {
         kod: 'SSH_MAXSESSIONS_LOW',
         kosul: 'MaxSessions 10 ya da altı (varsayılan); öneri 64.',
-        seviye: 'info',
+        seviye: 'info'
       },
-      { kod: null, kosul: 'MaxSessions 10’dan büyük ve sınırdan uzak.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'MaxSessions 10’dan büyük ve sınırdan uzak.', seviye: 'ok' }
+    ]
   },
   // ── Uygulama (EAR) alani (2026-11-06): veri Server Hub taramasindan DEGIL, Uygulama Envanteri'nin
   // (ear_tara.py) son taramasindan gelir. Veri yoksa ya da EAR_VERI_MAX_GUN'den eskiyse bulgu YOK.
@@ -591,12 +591,12 @@ const MADDELER = [
           kontrol: [
             'ls -la /vhosting/<EAR> /vhosting8/<EAR>',
             'cat /vhosting/<EAR>/META-INF/application.xml   # <module> listesi (web / ejb / java)',
-            "unzip -l /vhosting/<EAR> | grep -i -E '\\.(war|jar)$'   # .ear arşiviyse",
-          ],
-        },
+            "unzip -l /vhosting/<EAR> | grep -i -E '\\.(war|jar)$'   # .ear arşiviyse"
+          ]
+        }
       },
-      { kod: null, kosul: 'EAR en az bir WAR taşıyor ya da tam taranmadı.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'EAR en az bir WAR taşıyor ya da tam taranmadı.', seviye: 'ok' }
+    ]
   },
   {
     id: 'ear-kok',
@@ -618,12 +618,12 @@ const MADDELER = [
           kontrol: [
             'ls -la /vhosting/<GIRDI>',
             'grep -rl "<GIRDI>" /usr/jboss/AppServer/domain/configuration /vhosting/scripts 2>/dev/null   # kullanan var mı',
-            'crontab -l -u was | grep "<GIRDI>"',
-          ],
-        },
+            'crontab -l -u was | grep "<GIRDI>"'
+          ]
+        }
       },
-      { kod: null, kosul: 'Kökte yalnız .ear ve yok sayılan girdiler var.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'Kökte yalnız .ear ve yok sayılan girdiler var.', seviye: 'ok' }
+    ]
   },
   {
     id: 'ear-jvm',
@@ -645,9 +645,9 @@ const MADDELER = [
           kontrol: [
             "grep -n '<deployment ' /usr/jboss/AppServer/domain/configuration/domain.xml",
             "grep -n '<server ' /usr/jboss/AppServer/domain/configuration/host.xml",
-            CLI7(':read-children-names(child-type=deployment)'),
-          ],
-        },
+            CLI7(':read-children-names(child-type=deployment)')
+          ]
+        }
       },
       {
         kod: 'EAR_JBOSS_DISI_KULLANIM',
@@ -662,9 +662,9 @@ const MADDELER = [
           kontrol: [
             'pgrep -af node; for p in $(pgrep -u was); do ls -l /proc/$p/cwd; done',
             'ls -la --time-style=long-iso /vhosting8/<EAR>/logs | tail -5',
-            'find /vhosting8/<EAR> -type f -mtime -7 | head',
-          ],
-        },
+            'find /vhosting8/<EAR> -type f -mtime -7 | head'
+          ]
+        }
       },
       {
         kod: 'EAR_XML_OLCULEMEDI',
@@ -677,12 +677,12 @@ const MADDELER = [
           eksik: 'Kurulum standart yolların dışında olabilir (/usr/jboss*/AppServer[/jboss]).',
           kontrol: [
             'ls -la /usr/jboss/AppServer/domain/configuration /usr/jboss8/AppServer/domain/configuration',
-            'dzdo -u was head -c 300 /usr/jboss/AppServer/domain/configuration/domain.xml',
-          ],
-        },
+            'dzdo -u was head -c 300 /usr/jboss/AppServer/domain/configuration/domain.xml'
+          ]
+        }
       },
-      { kod: null, kosul: 'EAR en az bir JVM’e bağlı.', seviye: 'ok' },
-    ],
+      { kod: null, kosul: 'EAR en az bir JVM’e bağlı.', seviye: 'ok' }
+    ]
   },
   // FAZ 2 (2026-11-06; kullanici: "JVM ayakta ancak deployment'i incelesin"): Uygulama Envanteri
   // ayari "Deployment kontrolu" ACIK iken calisan her JVM'de JBoss CLI okumasi. Kapaliyken bulgu YOK.
@@ -701,8 +701,8 @@ const MADDELER = [
           neden: 'JBoss CLI çalışan JVM’in deployment listesini boş döndü.',
           eksik:
             'Uygulama yeniden dağıtılıyor olabilir (deploy sırasında liste kısa süre boştur); JVM bilerek boş bırakılmış olabilir.',
-          kontrol: DEPLOYMENT_KONTROL,
-        },
+          kontrol: DEPLOYMENT_KONTROL
+        }
       },
       {
         kod: 'DEPLOY_FAILED',
@@ -713,9 +713,9 @@ const MADDELER = [
           eksik: 'Tarama anında yeniden başlatma sürüyor olabilir.',
           kontrol: [
             ...DEPLOYMENT_KONTROL,
-            'tail -200 /vhosting/<EAR>/../logs/server.log   # ya da JVM’in server.log’u',
-          ],
-        },
+            'tail -200 /vhosting/<EAR>/../logs/server.log   # ya da JVM’in server.log’u'
+          ]
+        }
       },
       {
         kod: 'DEPLOY_KAPALI',
@@ -724,8 +724,8 @@ const MADDELER = [
         dogrulama: {
           neden: 'Deployment etkin değil: JVM onu yüklemiyor.',
           eksik: 'Bilerek kapatılmış (geçici bakım) olabilir.',
-          kontrol: DEPLOYMENT_KONTROL,
-        },
+          kontrol: DEPLOYMENT_KONTROL
+        }
       },
       {
         kod: 'DEPLOY_OLCULEMEDI',
@@ -735,15 +735,15 @@ const MADDELER = [
         dogrulama: {
           neden: 'JBoss CLI bulunamadı, bağlanamadı, süre aşıldı ya da çıktı okunamadı.',
           eksik: 'Kurulum standart yolların dışında olabilir; host controller kapalı olabilir.',
-          kontrol: [CLI7('ls host=master'), CLI8('ls host=primary')],
-        },
+          kontrol: [CLI7('ls host=master'), CLI8('ls host=primary')]
+        }
       },
       {
         kod: null,
         kosul: 'Çalışan JVM’lerin deployment’ları OK ve etkin (ya da kontrol kapalı).',
-        seviye: 'ok',
-      },
-    ],
+        seviye: 'ok'
+      }
+    ]
   },
   // CAPRAZ KONTROL (2026-11-06; kullanici: "portal genelindeki butun verilerden al incele carp
   // karsilastir"): ayni uygulamanin oteki kopyalari ve ortamlari (Server Hub + MWAppsInventory),
@@ -768,9 +768,9 @@ const MADDELER = [
           kontrol: [
             ...DURUM_KONTROL,
             'Öteki kopyaların sunucusunda aynı komutu çalıştır; uygulama sahibine aktif / pasif mi diye sor',
-            'Server Hub › Kopya Durumu sekmesinde grubun bütün kopyaları tek satırda (çalışan x / y)',
-          ],
-        },
+            'Server Hub › Kopya Durumu sekmesinde grubun bütün kopyaları tek satırda (çalışan x / y)'
+          ]
+        }
       },
       {
         kod: 'ORTAM_KALINTISI',
@@ -785,9 +785,9 @@ const MADDELER = [
           kontrol: [
             ...DURUM_KONTROL,
             'Uygulama Envanteri ve Denetim > Uygulama Ortamları’nda taban adı ara',
-            'CMDB / uygulama sahibi: uygulama hâlâ geliştiriliyor mu',
-          ],
-        },
+            'CMDB / uygulama sahibi: uygulama hâlâ geliştiriliyor mu'
+          ]
+        }
       },
       {
         kod: 'OCP_KOPYASI',
@@ -802,9 +802,9 @@ const MADDELER = [
           kontrol: [
             'oc get deploy,dc -n <NAMESPACE>   # uygulama gerçekten orada mı',
             'Nginx Hub > SPA Keşfi / Dynatrace: OpenShift kopyasının isteği',
-            ...TRAFIK_KONTROL,
-          ],
-        },
+            ...TRAFIK_KONTROL
+          ]
+        }
       },
       {
         kod: 'RETIRE_KAYDI_CELISKI',
@@ -819,15 +819,15 @@ const MADDELER = [
           kontrol: [
             ...DURUM_KONTROL,
             'ls -la /vhosting /vhosting8 | grep -i <EAR>   # özgün ad mı, .old mu',
-            'Retirement > kayıt: hedefin iş geçmişi ve son AWX işi',
-          ],
-        },
+            'Retirement > kayıt: hedefin iş geçmişi ve son AWX işi'
+          ]
+        }
       },
       {
         kod: 'RETIRE_DOGRULAMA_BEKLIYOR',
         kosul:
           'Retirement hedefi STOP edildi ya da silindi; tarama çelişki gösteriyor ama STOP’tan (silme kontrolünde silmeden) önce alınmış ya da kayıtta STOP zamanı yok: çelişki kurulmaz, bir sonraki tarama doğrular.',
-        seviye: 'info',
+        seviye: 'info'
       },
       {
         kod: 'RETIRE_AYNI_GUN_DOGRULA',
@@ -839,31 +839,34 @@ const MADDELER = [
             'STOP’u doğrulamak için hemen yapılan tarama da bu durumdadır: JVM gerçekten çalışıyorsa STOP yarım kalmıştır.',
           eksik:
             'Tarama STOP’tan birkaç saat önce yapılmışsa uyarı ertesi günün taramasıyla kalkar.',
-          kontrol: [...DURUM_KONTROL, 'Retirement > kayıt: hedefin iş geçmişi ve son AWX işi'],
-        },
+          kontrol: [...DURUM_KONTROL, 'Retirement > kayıt: hedefin iş geçmişi ve son AWX işi']
+        }
       },
       {
         kod: null,
         kosul:
           'Kopyalar ve ortamlar tutarlı; Retirement kaydıyla çelişki yok (ya da kaynak okunamadı: bulgu üretilmez).',
-        seviye: 'ok',
-      },
-    ],
-  },
+        seviye: 'ok'
+      }
+    ]
+  }
 ];
 
 /** kod -> { seviye (varsayilan), madde, alan, kosul, dogrulama } */
 const KODLAR = new Map();
-for (const m of MADDELER)
-  for (const c of m.ciktilar)
-    if (c.kod)
+for (const m of MADDELER) {
+  for (const c of m.ciktilar) {
+    if (c.kod) {
       KODLAR.set(c.kod, {
         seviye: c.seviye,
         madde: m.id,
         alan: m.alan,
         kosul: c.kosul,
-        dogrulama: c.dogrulama || null,
+        dogrulama: c.dogrulama || null
       });
+    }
+  }
+}
 
 // ── RETIREMENT ETIKET KURALLARI (2026-11-06) ────────────────────────────────────────────────
 // Kullanici: "Kesin olarak retire edilecek teknoloji de retirement tagi olsun supheli olan da";
@@ -882,8 +885,8 @@ const ETIKET_KURALLARI = [
       neden:
         'Uygulama ayakta değil, reboot’ta açılacak şekilde bırakılmış ve kimse istek göndermiyor.',
       eksik: TRAFIK_EKSIK,
-      kontrol: [...DURUM_KONTROL, ...TRAFIK_KONTROL, 'CMDB / uygulama sahibi onayı'],
-    },
+      kontrol: [...DURUM_KONTROL, ...TRAFIK_KONTROL, 'CMDB / uygulama sahibi onayı']
+    }
   },
   {
     kural: 'R2',
@@ -898,9 +901,9 @@ const ETIKET_KURALLARI = [
         'İstekler yalnız izleme / tarayıcı botu olabilir; vhost başka bir JVM’e de yönlendiriyor olabilir.',
       kontrol: [
         ...TRAFIK_KONTROL,
-        'Vhost’un proxy hedeflerini kontrol et: başka JVM’e de gidiyor mu',
-      ],
-    },
+        'Vhost’un proxy hedeflerini kontrol et: başka JVM’e de gidiyor mu'
+      ]
+    }
   },
   {
     kural: 'R3',
@@ -910,7 +913,7 @@ const ETIKET_KURALLARI = [
       'EAR tam tarandı ve içinde hiç WAR yok; JVM’e bağlı olmayan EAR’ın dizini kullanımdaysa (süreç / taramadan önceki 7 günde yazma) aday değildir.',
     varsayilan: 'SUPHELI',
     dogrulama: null, // EAR_WAR_YOK ile ayni
-    kod: 'EAR_WAR_YOK',
+    kod: 'EAR_WAR_YOK'
   },
   {
     kural: 'R4',
@@ -919,7 +922,7 @@ const ETIKET_KURALLARI = [
     kosul: '/vhosting veya /vhosting8 kökünde .ear ile bitmeyen girdi (yok sayma listesi hariç).',
     varsayilan: 'SUPHELI',
     dogrulama: null,
-    kod: 'KOK_EAR_DISI',
+    kod: 'KOK_EAR_DISI'
   },
   {
     kural: 'R5',
@@ -929,7 +932,7 @@ const ETIKET_KURALLARI = [
       'EAR diskte var ama domain.xml / host.xml onu hiçbir JVM’e bağlamıyor ve dizini kullanan süreç / taramadan önceki 7 günde yazma görülmedi (kullanımdaysa EAR_JBOSS_DISI_KULLANIM, aday değil).',
     varsayilan: 'SUPHELI',
     dogrulama: null,
-    kod: 'EAR_JVM_YOK',
+    kod: 'EAR_JVM_YOK'
   },
   {
     kural: 'R6',
@@ -945,9 +948,9 @@ const ETIKET_KURALLARI = [
         'Deployment doğrudan .war olarak ya da /vhosting dışından dağıtılmış olabilir (o zaman yanlış alarm).',
       kontrol: [
         ...DEPLOYMENT_KONTROL,
-        "grep -n '<deployment ' /usr/jboss/AppServer/domain/configuration/domain.xml",
-      ],
-    },
+        "grep -n '<deployment ' /usr/jboss/AppServer/domain/configuration/domain.xml"
+      ]
+    }
   },
   // R7-R12 (2026-11-06; kullanici: auto-start ile calisma durumu uyusmuyorsa "bunlar da risktir,
   // retirement icin suphedir"; anket: kopyalar / ortamlar tutarsiz, OpenShift'e tasinmis + Retirement
@@ -966,10 +969,10 @@ const ETIKET_KURALLARI = [
       kontrol: [
         ...DURUM_KONTROL,
         ...TRAFIK_KONTROL,
-        'Uygulama sahibine sor: reboot sonrası açılması gerekiyor mu',
-      ],
+        'Uygulama sahibine sor: reboot sonrası açılması gerekiyor mu'
+      ]
     },
-    kod: 'REBOOT_RISK',
+    kod: 'REBOOT_RISK'
   },
   {
     kural: 'R8',
@@ -979,7 +982,7 @@ const ETIKET_KURALLARI = [
       'JVM kapalı ama auto-start açık (trafik ne olursa olsun; R1 bunun trafiksiz, daha güçlü hâli).',
     varsayilan: 'SUPHELI',
     dogrulama: null,
-    kod: 'STOPPED_AUTOSTART_ON',
+    kod: 'STOPPED_AUTOSTART_ON'
   },
   {
     kural: 'R9',
@@ -988,7 +991,7 @@ const ETIKET_KURALLARI = [
     kosul: 'Aynı ortamdaki eşlenik kopyalardan bu kopya kapalı ya da auto-start’ı farklı.',
     varsayilan: 'SUPHELI',
     dogrulama: null,
-    kod: 'KOPYA_TUTARSIZ',
+    kod: 'KOPYA_TUTARSIZ'
   },
   {
     kural: 'R10',
@@ -997,7 +1000,7 @@ const ETIKET_KURALLARI = [
     kosul: 'Uygulama prod’da çalışmıyor ama DEV / TEST / QA kopyası çalışıyor.',
     varsayilan: 'SUPHELI',
     dogrulama: null,
-    kod: 'ORTAM_KALINTISI',
+    kod: 'ORTAM_KALINTISI'
   },
   {
     kural: 'R11',
@@ -1007,7 +1010,7 @@ const ETIKET_KURALLARI = [
       'Aynı uygulama OpenShift’te aynı ortamda var; JBoss kopyası kapalı ya da trafiksiz, ya da OpenShift kopyası istek alıyor.',
     varsayilan: 'SUPHELI',
     dogrulama: null,
-    kod: 'OCP_KOPYASI',
+    kod: 'OCP_KOPYASI'
   },
   {
     kural: 'R12',
@@ -1017,7 +1020,7 @@ const ETIKET_KURALLARI = [
       'Retirement hedefi STOP edildi / silindi ama JVM çalışıyor, auto-start açık ya da paket özgün adıyla diskte.',
     varsayilan: 'SUPHELI',
     dogrulama: null,
-    kod: 'RETIRE_KAYDI_CELISKI',
+    kod: 'RETIRE_KAYDI_CELISKI'
   },
   // R13 (2026-11-18; kullanici: "yalniz tekrar eden satirlar varsa retire edilecek olabilecek olarak
   // label'la"): health check hc.html / hc.jsp disinda bir URI ile yapiliyor olabilir.
@@ -1029,8 +1032,8 @@ const ETIKET_KURALLARI = [
       'JVM kapalı ve web katmanına 7 gündür yalnız tekrar eden istek geliyor (olası health check, hc.html / hc.jsp dışında bir URI).',
     varsayilan: 'SUPHELI',
     dogrulama: null,
-    kod: 'ONLY_REPEAT_TRAFFIC',
-  },
+    kod: 'ONLY_REPEAT_TRAFFIC'
+  }
 ].map((k) => ({ ...k, dogrulama: k.dogrulama || KODLAR.get(k.kod).dogrulama }));
 
 // Kokte yok sayilan girdiler (Admin degistirir: 'liste:kok_yoksay'). scripts: start.sh
@@ -1044,5 +1047,5 @@ module.exports = {
   ALANLAR,
   ETIKET_SEVIYELERI,
   ETIKET_KURALLARI,
-  KOK_YOKSAY_VARSAYILAN,
+  KOK_YOKSAY_VARSAYILAN
 };

@@ -13,7 +13,7 @@ import {
   TrashIcon,
   TableCellsIcon,
   UsersIcon,
-  EyeSlashIcon,
+  EyeSlashIcon
 } from '@heroicons/react/24/outline';
 import { inventoryApi, type TableVisibilityRow, type TableUserOverride } from '@/api/inventoryApi';
 import { toast } from '@/hooks/useToast';
@@ -26,7 +26,7 @@ export default function InventoryVisibilityTab() {
   const [tables, setTables] = useState<TableVisibilityRow[]>([]);
   const [allTablesVisible, setAllTablesVisibleState] = useState<Record<'User' | 'Admin', boolean>>({
     User: false,
-    Admin: true,
+    Admin: true
   });
   const [loading, setLoading] = useState(true);
   const [editId, setEditId] = useState<number | null>(null);
@@ -53,7 +53,9 @@ export default function InventoryVisibilityTab() {
         return;
       }
       setTables(r.tables || []);
-      if (r.allTablesVisible) setAllTablesVisibleState(r.allTablesVisible);
+      if (r.allTablesVisible) {
+        setAllTablesVisibleState(r.allTablesVisible);
+      }
     } catch (e: unknown) {
       setYuklemeHatasi(e instanceof Error && e.message ? e.message : 'İstek başarısız.');
     } finally {
@@ -79,15 +81,17 @@ export default function InventoryVisibilityTab() {
   }
 
   async function toggleRoleForTable(row: TableVisibilityRow, role: 'User' | 'Admin') {
-    if (allTablesVisible[role]) return; // "Tüm tabloları göster" açıkken tek tek düzenlenemez
+    if (allTablesVisible[role]) {
+      return;
+    } // "Tüm tabloları göster" açıkken tek tek düzenlenemez
     try {
       await inventoryApi.setTableRoleVisibility(row.id, role, !row.roleVisible[role]);
       setTables((prev) =>
         prev.map((t) =>
           t.id === row.id
             ? { ...t, roleVisible: { ...t.roleVisible, [role]: !t.roleVisible[role] } }
-            : t,
-        ),
+            : t
+        )
       );
     } catch {
       toast.error('Güncellenemedi.');
@@ -101,7 +105,7 @@ export default function InventoryVisibilityTab() {
         displayName: row.displayName || undefined,
         description: row.description || undefined,
         sortOrder: row.sortOrder,
-        aliasActive: row.aliasActive, // korunmazsa takma adin aktif/pasif durumu YANLISLIKLA sifirlanirdi
+        aliasActive: row.aliasActive // korunmazsa takma adin aktif/pasif durumu YANLISLIKLA sifirlanirdi
       });
       setTables((prev) => prev.map((t) => (t.id === row.id ? { ...t, isActive: !t.isActive } : t)));
     } catch {
@@ -115,7 +119,7 @@ export default function InventoryVisibilityTab() {
       displayName: row.displayName || '',
       description: row.description || '',
       sortOrder: String(row.sortOrder),
-      aliasActive: row.aliasActive !== false,
+      aliasActive: row.aliasActive !== false
     });
   }
 
@@ -126,7 +130,7 @@ export default function InventoryVisibilityTab() {
         displayName: editForm.displayName.trim() || undefined,
         description: editForm.description.trim() || undefined,
         sortOrder: Number(editForm.sortOrder) || 0,
-        aliasActive: editForm.aliasActive,
+        aliasActive: editForm.aliasActive
       });
       setTables((prev) =>
         prev.map((t) =>
@@ -136,10 +140,10 @@ export default function InventoryVisibilityTab() {
                 displayName: editForm.displayName.trim() || null,
                 description: editForm.description.trim() || null,
                 sortOrder: Number(editForm.sortOrder) || 0,
-                aliasActive: editForm.aliasActive,
+                aliasActive: editForm.aliasActive
               }
-            : t,
-        ),
+            : t
+        )
       );
       setEditId(null);
       toast.success('Kaydedildi.');
@@ -151,7 +155,9 @@ export default function InventoryVisibilityTab() {
   // Duzenleme moduna girmeden hizli acik/kapa — takma adin KENDI aktif/pasif durumu
   // (eskiden Admin > Sistem > "Tablo Takma Adlari" ekranindaki tiklanabilir rozet).
   async function toggleAliasActive(row: TableVisibilityRow) {
-    if (!row.displayName) return; // aktiflik yalnizca tanimli bir takma ad icin anlamli
+    if (!row.displayName) {
+      return;
+    } // aktiflik yalnizca tanimli bir takma ad icin anlamli
     const next = !row.aliasActive;
     try {
       await inventoryApi.updateTableVisibility(row.id, {
@@ -159,7 +165,7 @@ export default function InventoryVisibilityTab() {
         displayName: row.displayName,
         description: row.description || undefined,
         sortOrder: row.sortOrder,
-        aliasActive: next,
+        aliasActive: next
       });
       setTables((prev) => prev.map((t) => (t.id === row.id ? { ...t, aliasActive: next } : t)));
     } catch {
@@ -167,8 +173,10 @@ export default function InventoryVisibilityTab() {
     }
   }
 
-  if (loading) return <LoadingLogo compact />;
-  if (yuklemeHatasi)
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
+  if (yuklemeHatasi) {
     return (
       <div className="space-y-4">
         <HistoryScopePanel />
@@ -180,6 +188,7 @@ export default function InventoryVisibilityTab() {
         />
       </div>
     );
+  }
 
   return (
     <div className="space-y-4">
@@ -418,7 +427,7 @@ export default function InventoryVisibilityTab() {
 function TableDetailPanel({
   tableVisibilityId,
   tab,
-  setTab,
+  setTab
 }: {
   tableVisibilityId: number;
   tab: 'overrides' | 'columns';
@@ -469,7 +478,9 @@ function UserOverridesSection({ tableVisibilityId }: { tableVisibilityId: number
   }, [tableVisibilityId]);
 
   async function add() {
-    if (!username.trim()) return;
+    if (!username.trim()) {
+      return;
+    }
     try {
       await inventoryApi.addTableUserOverride(tableVisibilityId, username.trim(), overrideType);
       setUsername('');
@@ -489,7 +500,9 @@ function UserOverridesSection({ tableVisibilityId }: { tableVisibilityId: number
     }
   }
 
-  if (loading) return <LoadingLogo compact />;
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
 
   return (
     <div className="space-y-2">
@@ -571,14 +584,16 @@ function ColumnVisibilitySection({ tableVisibilityId }: { tableVisibilityId: num
     try {
       await inventoryApi.setColumnVisibility(tableVisibilityId, col.name, !col.isVisible);
       setColumns((prev) =>
-        prev.map((c) => (c.name === col.name ? { ...c, isVisible: !c.isVisible } : c)),
+        prev.map((c) => (c.name === col.name ? { ...c, isVisible: !c.isVisible } : c))
       );
     } catch {
       toast.error('Güncellenemedi.');
     }
   }
 
-  if (loading) return <LoadingLogo compact />;
+  if (loading) {
+    return <LoadingLogo compact />;
+  }
 
   return (
     <div className="space-y-2">

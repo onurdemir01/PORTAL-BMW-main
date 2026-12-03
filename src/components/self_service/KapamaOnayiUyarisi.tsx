@@ -16,12 +16,12 @@ const ADIMLAR = [
   'Talep Smart’ta onaylanır',
   'Talep “Kapama Onayı” adımına düşer',
   'Smart’ta talebi açıp TAMAMLA’ya basarsınız',
-  'Otomasyon birkaç dakika içinde başlar',
+  'Otomasyon birkaç dakika içinde başlar'
 ];
 
 export default function KapamaOnayiUyarisi({
   smartNo,
-  kompakt = false,
+  kompakt = false
 }: {
   smartNo?: string | null;
   kompakt?: boolean;

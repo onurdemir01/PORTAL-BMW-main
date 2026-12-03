@@ -19,7 +19,7 @@ const sql = require('mssql');
 const {
   _colExprFor: colExprFor,
   _strParam: strParam,
-  _buildAdvancedWhereClause: buildAdvancedWhereClause,
+  _buildAdvancedWhereClause: buildAdvancedWhereClause
 } = require('../index.cjs');
 
 const types = new Map([
@@ -30,7 +30,7 @@ const types = new Map([
   ['aciklama', 'nvarchar'],
   ['notlar', 'text'],
   ['sayi', 'int'],
-  ['tarih', 'datetime'],
+  ['tarih', 'datetime']
 ]);
 
 test('Unicode metin kolonlarinda CAST YOK (index kullanilabilir)', () => {
@@ -73,7 +73,7 @@ function fakeReq() {
     input(name, type, value) {
       bound.push({ name, type, value });
       return this;
-    },
+    }
   };
 }
 
@@ -83,7 +83,7 @@ test('Gelismis filtre: metin kolonu CAST siz, parametre tipi kolonla esli', () =
     { mode: 'AND', filters: [{ col: 'kod', op: 'equals', value: 'ABC' }] },
     ['kod'],
     req,
-    types,
+    types
   );
   assert.equal(where, '[kod] = @af0');
   assert.equal(req.bound[0].type.type, sql.VarChar().type, 'varchar kolon -> VarChar parametre');
@@ -95,7 +95,7 @@ test('Gelismis filtre: sayisal kolon CAST li kalir', () => {
     { mode: 'AND', filters: [{ col: 'sayi', op: 'contains', value: '7' }] },
     ['sayi'],
     req,
-    types,
+    types
   );
   assert.equal(where, 'CAST([sayi] AS NVARCHAR(MAX)) LIKE @af0');
 });
@@ -105,7 +105,7 @@ test('Gelismis filtre: colTypes verilmezse ESKI davranis (geriye donuk uyum)', (
   const where = buildAdvancedWhereClause(
     { mode: 'AND', filters: [{ col: 'ad', op: 'equals', value: 'x' }] },
     ['ad'],
-    req,
+    req
   );
   assert.equal(where, 'CAST([ad] AS NVARCHAR(MAX)) = @af0');
 });
@@ -117,8 +117,8 @@ test('isNull/isNotNull kolonu HIC sarmaz (zaten sargable idi)', () => {
       { mode: 'AND', filters: [{ col: 'ad', op: 'isNull' }] },
       ['ad'],
       req,
-      types,
+      types
     ),
-    '[ad] IS NULL',
+    '[ad] IS NULL'
   );
 });

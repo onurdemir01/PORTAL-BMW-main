@@ -18,6 +18,7 @@ process.env.NGINX_CONSOLE_DIR = dir;
 delete process.env.NGINX_ESKI_SUNUCU_GUN;
 const nc = require('../index.cjs');
 const es = require('../eski-sunucu.cjs');
+const { iceriyor } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const SIMDI = Date.parse('2026-11-12T12:00:00Z');
 const GUN = 24 * 3600 * 1000;
@@ -35,14 +36,16 @@ function sahteTbmwans() {
     deletes: [],
     deleteHata: new Map(), // tablo -> mesaj
     normalSilmez: false, // normallestirilmis DELETE hic satir silmesin (kalan satir senaryosu)
-    sorgular: [],
+    sorgular: []
   };
   const sql = { Date: 'Date', Int: 'Int', NVarChar: (n) => `NVarChar(${n})` };
   async function query(text, params = []) {
     t.sorgular.push({ text, params });
     const p = Object.fromEntries(params.map((x) => [x.name, x]));
     if (/FROM dbo\.Inventory WHERE nginx_version/.test(text)) {
-      if (t.envanterHata) throw new Error(t.envanterHata);
+      if (t.envanterHata) {
+        throw new Error(t.envanterHata);
+      }
       return { recordset: t.envanter };
     }
     if (/OBJECT_ID\('/.test(text)) {
@@ -55,21 +58,25 @@ function sahteTbmwans() {
     }
     let m =
       /SELECT DISTINCT UPPER\(LTRIM\(RTRIM\(host\)\)\) AS host FROM (dbo\.\w+) WHERE scan_date >= @esik/.exec(
-        text,
+        text
       );
     if (m) {
-      if (t.sinyalHata) throw new Error(t.sinyalHata);
+      if (t.sinyalHata) {
+        throw new Error(t.sinyalHata);
+      }
       assert.equal(p.esik.type, 'Date');
       const rows = (t.tablolar.get(m[1]) || []).filter(
-        (r) => new Date(r.scan_date) >= p.esik.value,
+        (r) => new Date(r.scan_date) >= p.esik.value
       );
       return {
         recordset: [...new Set(rows.map((r) => r.host.trim().toUpperCase()))].map((host) => ({
-          host,
-        })),
+          host
+        }))
       };
     }
-    if (/FROM dbo\.nginx_inventory/.test(text)) return { recordset: t.nginxInv };
+    if (/FROM dbo\.nginx_inventory/.test(text)) {
+      return { recordset: t.nginxInv };
+    }
     m = /FROM (dbo\.\w+) GROUP BY UPPER/.exec(text);
     if (m && /COUNT_BIG/.test(text)) {
       const g = new Map();
@@ -77,19 +84,23 @@ function sahteTbmwans() {
         const h = r.host.trim().toUpperCase();
         const x = g.get(h) || { host: h, n: '0', son: null };
         x.n = String(Number(x.n) + 1); // bigint string gibi
-        if (!x.son || r.scan_date > x.son) x.son = r.scan_date;
+        if (!x.son || r.scan_date > x.son) {
+          x.son = r.scan_date;
+        }
         g.set(h, x);
       }
       return { recordset: [...g.values()] };
     }
     m =
       /^DELETE TOP \(@n\) FROM (dbo\.\w+) WHERE (host|UPPER\(LTRIM\(RTRIM\(host\)\)\)) = @h$/.exec(
-        text,
+        text
       );
     if (m) {
       assert.equal(p.n.type, 'Int');
       assert.equal(p.h.type, 'NVarChar(64)');
-      if (t.deleteHata.has(m[1])) throw new Error(t.deleteHata.get(m[1]));
+      if (t.deleteHata.has(m[1])) {
+        throw new Error(t.deleteHata.get(m[1]));
+      }
       const normal = m[2] !== 'host';
       // SQL Server: duz esitlik sondaki boslugu yok sayar (harf duyarsiz harmanlama), bastakini SAYMAZ.
       const esit = normal
@@ -99,8 +110,11 @@ function sahteTbmwans() {
       let k = 0;
       const kalan = [];
       for (const r of rows) {
-        if (k < p.n.value && esit(r.host)) k++;
-        else kalan.push(r);
+        if (k < p.n.value && esit(r.host)) {
+          k++;
+        } else {
+          kalan.push(r);
+        }
       }
       t.tablolar.set(m[1], kalan);
       t.deletes.push({ tablo: m[1], n: p.n.value, host: p.h.value, k, normal });
@@ -118,19 +132,25 @@ function sahtePortal() {
   async function query(text, params = [], opts = {}) {
     let m = /COUNT\(\*\) AS n FROM (\w+) WHERE host IS NOT NULL GROUP BY/.exec(text);
     if (m) {
-      if (!t.tablolar.has(m[1])) throw new Error(`Invalid object name '${m[1]}'.`);
+      if (!t.tablolar.has(m[1])) {
+        throw new Error(`Invalid object name '${m[1]}'.`);
+      }
       const g = new Map();
-      for (const r of t.tablolar.get(m[1]))
-        if (r.host != null)
+      for (const r of t.tablolar.get(m[1])) {
+        if (r.host != null) {
           g.set(r.host.trim().toUpperCase(), (g.get(r.host.trim().toUpperCase()) || 0) + 1);
+        }
+      }
       return { rows: [...g].map(([host, n]) => ({ host, n })), rowCount: g.size };
     }
     m = /^DELETE TOP \((\d+)\) FROM (\w+) WHERE (host|UPPER\(LTRIM\(RTRIM\(host\)\)\)) = \$1$/.exec(
-      text,
+      text
     );
     if (m) {
       assert.equal(opts.tekrar, false, 'silme yeniden denenmemeli');
-      if (t.hata.has(m[2])) throw new Error(t.hata.get(m[2]));
+      if (t.hata.has(m[2])) {
+        throw new Error(t.hata.get(m[2]));
+      }
       const n = Number(m[1]);
       const normal = m[3] !== 'host';
       const esit = (h) =>
@@ -139,8 +159,11 @@ function sahtePortal() {
       let k = 0;
       const kalan = [];
       for (const r of t.tablolar.get(m[2]) || []) {
-        if (k < n && esit(r.host)) k++;
-        else kalan.push(r);
+        if (k < n && esit(r.host)) {
+          k++;
+        } else {
+          kalan.push(r);
+        }
       }
       t.tablolar.set(m[2], kalan);
       t.deletes.push({ tablo: m[2], n, k, normal });
@@ -162,8 +185,9 @@ function dosya(ad, gunOnceN, icerik = 'x') {
   return p;
 }
 function rawTemizle() {
-  for (const ad of fs.readdirSync(raw))
+  for (const ad of fs.readdirSync(raw)) {
     fs.rmSync(path.join(raw, ad), { recursive: true, force: true });
+  }
 }
 
 beforeEach(() => {
@@ -190,21 +214,21 @@ test('ES1 esik gun: varsayilan 14, ortam degiskeni, alt sinir 7, gecersiz deger 
 test('ES2 kural: envanterde yok + 14 gun hicbir kaynakta yok -> eski; herhangi bir taze sinyal korur', async () => {
   tb.tablolar.set('dbo.Nginx_Audit_Hosts', [
     { host: 'ORTAZEA1', scan_date: tarih(1) },
-    { host: 'ORESKI01', scan_date: tarih(40) },
+    { host: 'ORESKI01', scan_date: tarih(40) }
   ]);
   tb.tablolar.set('dbo.Nginx_Cis_Hosts', [{ host: 'ortazec1 ', scan_date: tarih(13) }]);
   tb.tablolar.set('dbo.Nginx_Audit_Settings', [{ host: 'ORALTT01', scan_date: tarih(1) }]); // sinyal tablosu degil
   tb.nginxInv = [
     { hostname: 'ORINVT01', source_last_update: gunOnce(2).toISOString() },
     { hostname: 'ORINVE01', source_last_update: gunOnce(30).toISOString() },
-    { hostname: 'ORINVN01', source_last_update: null },
+    { hostname: 'ORINVN01', source_last_update: null }
   ];
   dosya('ORDUMPT1.txt', 3);
   dosya('ORDUMPE1.txt', 20);
   dosya('ORSEEN01.txt', 30);
   fs.writeFileSync(
     path.join(raw, '_seen.json'),
-    JSON.stringify({ at: gunOnce(1).toISOString(), hosts: { orseen01: gunOnce(1).toISOString() } }),
+    JSON.stringify({ at: gunOnce(1).toISOString(), hosts: { orseen01: gunOnce(1).toISOString() } })
   );
   const d = await es.durum();
   assert.equal(d.ok, true, d.hata);
@@ -225,7 +249,7 @@ test('ES2 kural: envanterde yok + 14 gun hicbir kaynakta yok -> eski; herhangi b
   assert.equal(
     eski('ORALTT01'),
     true,
-    'alt tablo sinyal sayilmaz (ayni isin Hosts tablosu belirler)',
+    'alt tablo sinyal sayilmaz (ayni isin Hosts tablosu belirler)'
   );
   assert.equal(eski('ORHICYOK'), true);
   assert.equal(eski(''), false);
@@ -239,20 +263,20 @@ for (const [ad, kur] of [
     'envanter sorgusu hata',
     () => {
       tb.envanterHata = 'Login failed';
-    },
+    }
   ],
   [
     'envanter bos',
     () => {
       tb.envanter = [];
-    },
+    }
   ],
   [
     'sinyal tablosu okunamadi',
     () => {
       tb.tablolar.set('dbo.Nginx_Audit_Hosts', []);
       tb.sinyalHata = 'timeout';
-    },
+    }
   ],
   [
     'raw dizini yok',
@@ -261,10 +285,10 @@ for (const [ad, kur] of [
         tbmwans: () => tb.api,
         portal: () => pdb.api,
         simdi: () => SIMDI,
-        yerel: () => ({ ...nc, rawDir: () => path.join(dir, 'yok') }),
+        yerel: () => ({ ...nc, rawDir: () => path.join(dir, 'yok') })
       });
-    },
-  ],
+    }
+  ]
 ]) {
   test(`ES3 fail-closed (${ad}): hicbir sunucu eski degil, liste degismez, aday listesi 503`, async () => {
     kur();
@@ -288,18 +312,18 @@ test('ES4 suzgec: eskiler gizlenir ve sayilir; ?eskiler=1 gizlemeyi kapatir; tek
     { host: 'ORNGXP01' },
     { host: 'OROLU001' },
     { host: 'orolu001' },
-    { hostname: 'X' },
+    { hostname: 'X' }
   ]);
   assert.deepEqual(
     out.map((r) => r.host),
-    ['ORNGXP01', undefined],
+    ['ORNGXP01', undefined]
   );
   assert.deepEqual(s.bilgi(), {
     sayi: 1,
     hostlar: ['OROLU001'],
     gun: 14,
     gosteriliyor: false,
-    olculemedi: false,
+    olculemedi: false
   });
   const g = await es.suzgec({ query: { eskiler: '1' } });
   assert.equal(g.ayir([{ host: 'OROLU001' }]).length, 1);
@@ -316,13 +340,13 @@ function senaryo() {
   tb.tablolar.set('dbo.Nginx_Audit_Hosts', [
     { host: 'ORNGXP01', scan_date: tarih(1) },
     { host: 'OROLU001', scan_date: tarih(30) },
-    { host: 'OROLU001', scan_date: tarih(31) },
+    { host: 'OROLU001', scan_date: tarih(31) }
   ]);
   tb.tablolar.set('dbo.Nginx_Config_Audit', [{ host: 'OROLU001', scan_date: tarih(30) }]);
   pdb.tablolar.set('nginx_hub_file_history', [
     { host: 'OROLU001' },
     { host: 'OROLU001' },
-    { host: 'ORNGXP01' },
+    { host: 'ORNGXP01' }
   ]);
   pdb.tablolar.set('nginx_hub_file_state', [{ host: 'OROLU001' }]);
   pdb.tablolar.set('nginx_cis_exceptions', [{ host: null }, { host: 'OROLU001' }]);
@@ -336,8 +360,8 @@ function senaryo() {
     path.join(raw, '_seen.json'),
     JSON.stringify({
       at: gunOnce(1).toISOString(),
-      hosts: { ORNGXP01: gunOnce(1).toISOString(), orolu001: gunOnce(30).toISOString() },
-    }),
+      hosts: { ORNGXP01: gunOnce(1).toISOString(), orolu001: gunOnce(30).toISOString() }
+    })
   );
 }
 
@@ -346,19 +370,19 @@ test('ES5 aday listesi: kaynak basina sayim, dosyalar, son gorulme; envanterdeki
   const a = await es.adaylar();
   assert.deepEqual(
     a.adaylar.map((x) => x.host),
-    ['OROLU001', 'OROLU0011'],
+    ['OROLU001', 'OROLU0011']
   );
   const x = a.adaylar[0];
   assert.deepEqual(x.dosyalar, [
     'OROLU001.summary.json',
     'OROLU001.summary.json.tmp1234',
-    'OROLU001.txt',
+    'OROLU001.txt'
   ]);
   assert.deepEqual(x.tbmwans, { 'dbo.Nginx_Audit_Hosts': 2, 'dbo.Nginx_Config_Audit': 1 });
   assert.deepEqual(x.portal, {
     nginx_hub_file_history: 2,
     nginx_hub_file_state: 1,
-    nginx_cis_exceptions: 1,
+    nginx_cis_exceptions: 1
   });
   assert.equal(x.toplamSatir, 7);
   assert.equal(x.sonTarama, tarih(30));
@@ -366,7 +390,7 @@ test('ES5 aday listesi: kaynak basina sayim, dosyalar, son gorulme; envanterdeki
   assert.deepEqual(a.sinirlar, { maksHost: 50, maksSatir: 20000, parca: 5000 });
   // dbo.nginx_inventory ve dbo.Inventory hic sayilmaz/silinmez
   assert.ok(
-    !tb.sorgular.some((q) => /COUNT_BIG[\s\S]*(nginx_inventory|dbo\.Inventory)/.test(q.text)),
+    !tb.sorgular.some((q) => /COUNT_BIG[\s\S]*(nginx_inventory|dbo\.Inventory)/.test(q.text))
   );
 });
 
@@ -378,12 +402,12 @@ test('ES6 istek dogrulama: onay SIL zorunlu, en fazla 50 sunucu, gecersiz ad', a
     [
       {
         hosts: Array.from({ length: 51 }, (_, i) => `GBX${String(i).padStart(4, '0')}`),
-        onay: 'SIL',
+        onay: 'SIL'
       },
-      /en fazla 50/,
+      /en fazla 50/
     ],
     [{ hosts: ['../etc'], onay: 'SIL' }, /Geçersiz sunucu/],
-    [{ hosts: ['GB OLU'], onay: 'SIL' }, /Geçersiz sunucu/],
+    [{ hosts: ['GB OLU'], onay: 'SIL' }, /Geçersiz sunucu/]
   ]) {
     await assert.rejects(es.temizle(govde), (e) => e.status === 400 && re.test(e.message));
   }
@@ -394,7 +418,7 @@ test('ES7 silme aninda yeniden kontrol: envanterdeki / yeni taranmis sunucu iste
   senaryo();
   await assert.rejects(
     es.temizle({ hosts: ['OROLU001', 'ORNGXP01'], onay: 'SIL' }),
-    (e) => e.status === 409 && e.reddedilen.join() === 'ORNGXP01',
+    (e) => e.status === 409 && e.reddedilen.join() === 'ORNGXP01'
   );
   // Ekran listeledikten sonra sunucu yeniden taranmis:
   await es.adaylar();
@@ -416,7 +440,7 @@ test('ES8 temizlik: DB satirlari + yalniz o sunucunun dosyalari + _seen anahtari
   assert.deepEqual(h.dosyalar.sort(), [
     'OROLU001.summary.json',
     'OROLU001.summary.json.tmp1234',
-    'OROLU001.txt',
+    'OROLU001.txt'
   ]);
   assert.equal(h.seen, true);
   assert.deepEqual(fs.readdirSync(raw).sort(), ['ORNGXP01.txt', 'OROLU0011.txt', '_seen.json']);
@@ -425,12 +449,12 @@ test('ES8 temizlik: DB satirlari + yalniz o sunucunun dosyalari + _seen anahtari
   assert.deepEqual(
     pdb.tablolar.get('nginx_cis_exceptions'),
     [{ host: null }],
-    'filo geneli istisna (host NULL) kalir',
+    'filo geneli istisna (host NULL) kalir'
   );
   assert.deepEqual(pdb.tablolar.get('nginx_hub_file_history'), [{ host: 'ORNGXP01' }]);
   assert.deepEqual(
     tb.tablolar.get('dbo.Nginx_Audit_Hosts').map((x) => x.host),
-    ['ORNGXP01'],
+    ['ORNGXP01']
   );
   assert.equal(dinlendi, 1, 'temizlik dinleyicisi (onbellekler) cagrildi');
   // Portal once, sonra TBMWANS; her DELETE TOP <= 5000
@@ -438,7 +462,7 @@ test('ES8 temizlik: DB satirlari + yalniz o sunucunun dosyalari + _seen anahtari
   const ikinci = await es.adaylar();
   assert.ok(
     !ikinci.adaylar.some((x) => x.host === 'OROLU001'),
-    'temizlenen sunucu artik aday degil',
+    'temizlenen sunucu artik aday degil'
   );
 });
 
@@ -447,12 +471,12 @@ test('ES9 parcali silme ve istek basina 20000 satir siniri: kalan rapor edilir, 
   tb.tablolar.set('dbo.Nginx_Audit_Settings', [
     ...rows('ORAAA001', 12000),
     ...rows('ORBBB001', 9000),
-    ...rows('ORCCC001', 10),
+    ...rows('ORCCC001', 10)
   ]);
   tb.tablolar.set('dbo.Nginx_Audit_Hosts', [
     ...rows('ORAAA001', 1),
     ...rows('ORBBB001', 1),
-    ...rows('ORCCC001', 1),
+    ...rows('ORCCC001', 1)
   ]);
   dosya('ORAAA001.txt', 40);
   dosya('ORBBB001.txt', 40);
@@ -465,7 +489,7 @@ test('ES9 parcali silme ve istek basina 20000 satir siniri: kalan rapor edilir, 
   assert.equal(a.tamam, true);
   assert.deepEqual(a.silinenSatir, {
     'dbo.Nginx_Audit_Hosts': 1,
-    'dbo.Nginx_Audit_Settings': 12000,
+    'dbo.Nginx_Audit_Settings': 12000
   });
   assert.equal(b.tamam, false);
   assert.equal(b.silinenSatir['dbo.Nginx_Audit_Hosts'], 1);
@@ -473,7 +497,7 @@ test('ES9 parcali silme ve istek basina 20000 satir siniri: kalan rapor edilir, 
   assert.deepEqual(b.dosyalar, [], 'yarim kalan sunucunun dokumu silinmez (aday listesinde kalir)');
   assert.equal(c.islenmedi, true);
   assert.ok(
-    fs.existsSync(path.join(raw, 'ORBBB001.txt')) && fs.existsSync(path.join(raw, 'ORCCC001.txt')),
+    fs.existsSync(path.join(raw, 'ORBBB001.txt')) && fs.existsSync(path.join(raw, 'ORCCC001.txt'))
   );
   assert.ok(!fs.existsSync(path.join(raw, 'ORAAA001.txt')));
   // Parcalar: 12000 -> 5000, 5000, 2000; hicbir parca 5000'i asmaz, butce asilmaz.
@@ -493,7 +517,7 @@ test('ES10 silme hatasi (izin yok): hata raporlanir, diger tablolar denenir, dos
   senaryo();
   tb.deleteHata.set(
     'dbo.Nginx_Config_Audit',
-    "The DELETE permission was denied on the object 'Nginx_Config_Audit'",
+    "The DELETE permission was denied on the object 'Nginx_Config_Audit'"
   );
   const r = await es.temizle({ hosts: ['OROLU001'], onay: 'SIL' });
   const h = r.hosts[0];
@@ -523,7 +547,7 @@ test('ES11 yol icerme: dizin ve sembolik bag silinmez; yalniz HOST.(txt|summary.
   assert.deepEqual(f.atlanan, ['OROLU002.txt']);
   assert.ok(
     fs.existsSync(path.join(raw, 'OROLU002.txt.bak')) &&
-      fs.existsSync(path.join(raw, 'OROLU002.summary.json.tmpX')),
+      fs.existsSync(path.join(raw, 'OROLU002.summary.json.tmpX'))
   );
   if (bag) {
     const g = es._test.hostDosyalariniSil('OROLU003');
@@ -537,11 +561,11 @@ test('ES11 yol icerme: dizin ve sembolik bag silinmez; yalniz HOST.(txt|summary.
 test('ES12 SQL: silme parametreli ve whitelist tablo; tablo adi dogrulanir', async () => {
   await assert.rejects(
     es._test.parcaliSil('tbmwans', 'dbo.X; DROP TABLE y', 'OROLU001', 10),
-    /gecersiz/,
+    /gecersiz/
   );
   await assert.rejects(
     es._test.parcaliSil('tbmwans', 'dbo.Nginx_Audit_Hosts', "GB'X", 10),
-    /gecersiz/,
+    /gecersiz/
   );
   const src = fs.readFileSync(path.join(__dirname, '..', 'eski-sunucu.cjs'), 'utf8');
   assert.ok(src.includes('DELETE TOP (@n) FROM ${tablo} WHERE host = @h'));
@@ -550,7 +574,7 @@ test('ES12 SQL: silme parametreli ve whitelist tablo; tablo adi dogrulanir', asy
   for (const t of [...es.TBMWANS_TABLOLARI, ...es.PORTAL_TABLOLARI]) {
     assert.ok(
       !/nginx_inventory$|\.Inventory$/i.test(t.tablo),
-      `${t.tablo} baska isin tablosu, silinmemeli`,
+      `${t.tablo} baska isin tablosu, silinmemeli`
     );
   }
   assert.deepEqual(es.SINIRLAR, { PARCA: 5000, MAKS_HOST: 50, MAKS_SATIR: 20000 });
@@ -571,7 +595,7 @@ test('ES13 yalniz Admin: uclar Admin disi okuma listesinde degil, router require
       },
       json() {
         return this;
-      },
+      }
     };
     kapi(req, res, () => {
       gecti = true;
@@ -580,7 +604,7 @@ test('ES13 yalniz Admin: uclar Admin disi okuma listesinde degil, router require
   };
   for (const [m, p] of [
     ['GET', '/eski-sunucular'],
-    ['POST', '/eski-sunucular/temizle'],
+    ['POST', '/eski-sunucular/temizle']
   ]) {
     assert.equal(kos('User', m, p).gecti, false, `${m} ${p} Admin disina acik`);
     assert.equal(kos('Admin', m, p).gecti, true);
@@ -597,7 +621,7 @@ test('ES13 yalniz Admin: uclar Admin disi okuma listesinde degil, router require
     id: auditYolu,
     filename: auditYolu,
     loaded: true,
-    exports: { auditPortal: (req, action, opts) => kayitlar.push({ action, ...opts }) },
+    exports: { auditPortal: (req, action, opts) => kayitlar.push({ action, ...opts }) }
   };
   try {
     senaryo();
@@ -612,7 +636,7 @@ test('ES13 yalniz Admin: uclar Admin disi okuma listesinde degil, router require
         json(b) {
           r.govde = b;
           return r;
-        },
+        }
       };
       return r;
     };
@@ -620,9 +644,9 @@ test('ES13 yalniz Admin: uclar Admin disi okuma listesinde degil, router require
     await nc._eskiUclariForTest.temizle(
       {
         body: { hosts: ['ORNGXP01'], onay: 'SIL' },
-        session: { user: { username: 'adm', role: 'Admin' } },
+        session: { user: { username: 'adm', role: 'Admin' } }
       },
-      r1,
+      r1
     );
     assert.equal(r1.kod, 409);
     assert.equal(kayitlar.at(-1).action, 'nginx_eski_sunucu_temizlik');
@@ -631,9 +655,9 @@ test('ES13 yalniz Admin: uclar Admin disi okuma listesinde degil, router require
     await nc._eskiUclariForTest.temizle(
       {
         body: { hosts: ['OROLU001'], onay: 'SIL' },
-        session: { user: { username: 'adm', role: 'Admin' } },
+        session: { user: { username: 'adm', role: 'Admin' } }
       },
-      r2,
+      r2
     );
     assert.equal(r2.kod, 200);
     assert.equal(r2.govde.ok, true);
@@ -648,8 +672,11 @@ test('ES13 yalniz Admin: uclar Admin disi okuma listesinde degil, router require
     assert.equal(r3.govde.ok, true);
     assert.ok(Array.isArray(r3.govde.adaylar));
   } finally {
-    if (eski) require.cache[auditYolu] = eski;
-    else delete require.cache[auditYolu];
+    if (eski) {
+      require.cache[auditYolu] = eski;
+    } else {
+      delete require.cache[auditYolu];
+    }
   }
 });
 
@@ -668,7 +695,7 @@ test('ES14 eszamanli temizlik reddedilir (kilit)', async () => {
   await new Promise((r) => setImmediate(r));
   await assert.rejects(
     es.temizle({ hosts: ['OROLU001'], onay: 'SIL' }),
-    (e) => e.status === 409 && /sürüyor/.test(e.message),
+    (e) => e.status === 409 && /sürüyor/.test(e.message)
   );
   birak();
   const r = await ilk;
@@ -682,23 +709,25 @@ test('ES15 uclar: listeleme uclari eskiGizli yazar ve suzgec ozetten once uygula
     ': es.ayir(listDumpedHosts()).map((d) => d.host);',
     /const hosts = es\s*\.ayir\(inv\)\s*\.filter\(/,
     'suz: (rows) => es.ayir(rows),',
-    'changes: req.query.host ? rows : es.ayir(rows), eskiGizli: es.bilgi()',
-  ])
-    assert.ok(typeof s === 'string' ? src.includes(s) : s.test(src), String(s));
+    'changes: req.query.host ? rows : es.ayir(rows), eskiGizli: es.bilgi()'
+  ]) {
+    assert.ok(typeof s === 'string' ? iceriyor(src, s) : s.test(src), String(s));
+  }
   const cis = fs.readFileSync(path.join(__dirname, '..', '..', 'nginx-cis', 'index.cjs'), 'utf8');
   assert.ok(
     cis.indexOf('results: es.ayir(ham.results)') > 0 &&
-      cis.indexOf('results: es.ayir(ham.results)') < cis.indexOf('scoreAll({ ...raw, ...rules })'),
+      cis.indexOf('results: es.ayir(ham.results)') < cis.indexOf('scoreAll({ ...raw, ...rules })')
   );
   const den = fs.readFileSync(path.join(__dirname, '..', '..', 'audit', 'denetim.cjs'), 'utf8');
   for (const s of [
     'hosts: suz(hosts.recordset || []),',
     /summarize\(\s*es\.ayir\(aggRes\.recordset \|\| \[\]\),\s*es\.ayir\(srvRes\.recordset \|\| \[\]\),\s*etk\.m,?\s*\)/,
     'summarizeLocations(es.ayir(r.recordset || []))',
-    'es.ayir(r.recordset || [], (x) => x.hostname)',
+    'es.ayir(r.recordset || [], (x) => x.hostname)'
     // /nginx-spa'nin `const raw = es.ayir(rowsRes...)` suzgeci uc ile birlikte 2026-12-01'de kalkti.
-  ])
+  ]) {
     assert.ok(typeof s === 'string' ? den.includes(s) : s.test(den), String(s));
+  }
   const rl = fs.readFileSync(path.join(__dirname, '..', 'ratelimit.cjs'), 'utf8');
   assert.ok(rl.indexOf("typeof suz === 'function'") < rl.indexOf('const ozet = summarize(hosts);'));
 });
@@ -728,16 +757,16 @@ test('ES17 FQDN/kisa ad: kaynak sunucuyu yalniz FQDN ile gorduyse kisa adli doku
       'TBMWANS tarama tablosu',
       () =>
         tb.tablolar.set('dbo.Nginx_Cis_Hosts', [
-          { host: 'orngxp09.bmw.local', scan_date: tarih(1) },
-        ]),
+          { host: 'orngxp09.bmw.local', scan_date: tarih(1) }
+        ])
     ],
     [
       'dbo.nginx_inventory',
       () => {
         tb.nginxInv = [
-          { hostname: 'orngxp09.bmw.local', source_last_update: gunOnce(1).toISOString() },
+          { hostname: 'orngxp09.bmw.local', source_last_update: gunOnce(1).toISOString() }
         ];
-      },
+      }
     ],
     [
       '_seen.json',
@@ -746,10 +775,10 @@ test('ES17 FQDN/kisa ad: kaynak sunucuyu yalniz FQDN ile gorduyse kisa adli doku
           path.join(raw, '_seen.json'),
           JSON.stringify({
             at: gunOnce(1).toISOString(),
-            hosts: { 'orngxp09.bmw.local': gunOnce(1).toISOString() },
-          }),
-        ),
-    ],
+            hosts: { 'orngxp09.bmw.local': gunOnce(1).toISOString() }
+          })
+        )
+    ]
   ]) {
     rawTemizle();
     tb = sahteTbmwans();
@@ -765,11 +794,11 @@ test('ES17 FQDN/kisa ad: kaynak sunucuyu yalniz FQDN ile gorduyse kisa adli doku
     await assert.rejects(
       es.temizle({ hosts: ['ORNGXP09'], onay: 'SIL' }),
       (e) => e.status === 409,
-      ad,
+      ad
     );
     assert.ok(
       fs.existsSync(path.join(raw, 'ORNGXP09.txt')),
-      `${ad}: canli sunucunun dokumu silindi`,
+      `${ad}: canli sunucunun dokumu silindi`
     );
   }
   // Ters yon de: tabloda kisa ad taze, sorulan FQDN.
@@ -782,7 +811,7 @@ for (const [ad, icerik] of [
   ['yarim yazim', '{"at": "2026-11-11T00:00:00Z", "hosts": {"GBX'],
   ['JSON degil', 'merhaba'],
   ['nesne degil', '42'],
-  ['hosts bicimsiz', '{"hosts": "GBX"}'],
+  ['hosts bicimsiz', '{"hosts": "GBX"}']
 ]) {
   test(`ES18 _seen.json var ama okunamiyor (${ad}): hesap fail-closed, hicbir sunucu eski degil`, async () => {
     dosya('OROLU001.txt', 30);
@@ -802,7 +831,7 @@ test('ES18b _seen.json yoksa eski davranis (yalniz dokum mtime); dizi bicimi "at
   assert.equal(es.eskiMi(d, 'OROLU001'), true);
   fs.writeFileSync(
     path.join(raw, '_seen.json'),
-    JSON.stringify({ at: gunOnce(1).toISOString(), hosts: ['orolu001'] }),
+    JSON.stringify({ at: gunOnce(1).toISOString(), hosts: ['orolu001'] })
   );
   d = await es.durum({ taze: true });
   assert.equal(d.ok, true, d.hata);
@@ -815,7 +844,7 @@ test('ES19 bas bosluklu host satirlari: duz silme kacirirsa normallestirilmis ik
       { host: 'OROLU001', scan_date: tarih(30) },
       { host: '  OROLU001', scan_date: tarih(30) },
       { host: 'orolu001 ', scan_date: tarih(30) },
-      { host: 'ORNGXP01', scan_date: tarih(1) },
+      { host: 'ORNGXP01', scan_date: tarih(1) }
     ]);
     pdb.tablolar.set('nginx_hub_file_state', [{ host: ' OROLU001' }, { host: 'OROLU001' }]);
     dosya('OROLU001.txt', 30);
@@ -830,16 +859,16 @@ test('ES19 bas bosluklu host satirlari: duz silme kacirirsa normallestirilmis ik
   assert.equal(h.silinenSatir.nginx_hub_file_state, 2);
   assert.deepEqual(
     tb.tablolar.get('dbo.Nginx_Audit_Hosts').map((x) => x.host),
-    ['ORNGXP01'],
+    ['ORNGXP01']
   );
   assert.deepEqual(pdb.tablolar.get('nginx_hub_file_state'), []);
   assert.ok(
     tb.deletes.some((d) => d.normal && d.k === 1),
-    'normallestirilmis gecis kosmadi',
+    'normallestirilmis gecis kosmadi'
   );
   assert.ok(
     !tb.deletes.some((d) => d.normal && d.tablo !== 'dbo.Nginx_Audit_Hosts'),
-    'gereksiz normal gecis',
+    'gereksiz normal gecis'
   );
   assert.ok(!fs.existsSync(path.join(raw, 'OROLU001.txt')));
 
@@ -859,14 +888,15 @@ test('ES19 bas bosluklu host satirlari: duz silme kacirirsa normallestirilmis ik
 
 test('ES20 onay metni: SIL ve Turkce Caps Lock SIL (noktali I) kabul; kucuk harf reddedilir', () => {
   assert.deepEqual(es._test.istekDogrula({ hosts: ['OROLU001'], onay: 'SIL' }), {
-    hosts: ['OROLU001'],
+    hosts: ['OROLU001']
   });
   assert.deepEqual(es._test.istekDogrula({ hosts: ['OROLU001'], onay: 'SİL' }), {
-    hosts: ['OROLU001'],
+    hosts: ['OROLU001']
   });
   assert.deepEqual(es._test.istekDogrula({ hosts: ['OROLU001'], onay: ' SIL ' }), {
-    hosts: ['OROLU001'],
+    hosts: ['OROLU001']
   });
-  for (const onay of ['sil', 'si̇l', 'SILL', 42, null])
+  for (const onay of ['sil', 'si̇l', 'SILL', 42, null]) {
     assert.equal(es._test.istekDogrula({ hosts: ['OROLU001'], onay }).status, 400, String(onay));
+  }
 });

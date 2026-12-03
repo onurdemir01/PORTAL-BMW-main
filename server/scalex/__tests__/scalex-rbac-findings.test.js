@@ -28,7 +28,9 @@ async function withDb(fn) {
   db.query = async (sql, params) => {
     calls.push({ sql, params });
     // UPDATE 0 satir etkilesin ki INSERT yolu da sinansin.
-    if (/^\s*UPDATE/i.test(sql)) return { rowCount: 0, rows: [] };
+    if (/^\s*UPDATE/i.test(sql)) {
+      return { rowCount: 0, rows: [] };
+    }
     return { rowCount: 1, rows: [] };
   };
   try {
@@ -53,7 +55,7 @@ test('RB1 yalnizca OKUNAMAYAN ve BILINEN nedenli satirlar yazilir', async () => 
           resource: 'statefulsets.apps',
           readable: false,
           reason: 'no_permission',
-          verb: 'list',
+          verb: 'list'
         },
         {
           cluster: 'c1',
@@ -61,7 +63,7 @@ test('RB1 yalnizca OKUNAMAYAN ve BILINEN nedenli satirlar yazilir', async () => 
           resource: 'daemonsets.apps',
           readable: false,
           reason: 'api_absent',
-          verb: 'list',
+          verb: 'list'
         },
         // OKUNABILEN tip yazilmaz — bu bir eksik degil.
         {
@@ -70,7 +72,7 @@ test('RB1 yalnizca OKUNAMAYAN ve BILINEN nedenli satirlar yazilir', async () => 
           resource: 'deployments.apps',
           readable: true,
           reason: null,
-          verb: null,
+          verb: null
         },
         // BILINMEYEN neden yazilmaz: ekran "istenebilir mi" kararini bu alandan
         // veriyor, oraya tanimadigimiz bir etiket koymak kullaniciyi yaniltirdi.
@@ -80,9 +82,9 @@ test('RB1 yalnizca OKUNAMAYAN ve BILINEN nedenli satirlar yazilir', async () => 
           resource: 'x.y',
           readable: false,
           reason: 'uydurma',
-          verb: 'list',
-        },
-      ],
+          verb: 'list'
+        }
+      ]
     });
     assert.equal(r.written, 2, 'yazilan satir sayisi yanlis');
     const inserts = calls.filter((c) => /INSERT INTO scalex_rbac_findings/i.test(c.sql));
@@ -100,8 +102,8 @@ test('RB2 cluster ya da kind BOS olan satir ATLANIR (anlamsiz kayit)', async () 
       namespace: 'ns1',
       kindReports: [
         { cluster: '', kind: 'sts', readable: false, reason: 'no_permission' },
-        { cluster: 'c1', kind: '', readable: false, reason: 'no_permission' },
-      ],
+        { cluster: 'c1', kind: '', readable: false, reason: 'no_permission' }
+      ]
     });
     assert.equal(r.written, 0);
     assert.equal(calls.filter((c) => /INSERT/i.test(c.sql)).length, 0);
@@ -115,7 +117,7 @@ test('RB3 `first_seen_at` KORUNUR — UPDATE yalnizca `last_seen_at` tazeler', (
   assert.match(upd.slice(0, 300), /last_seen_at = GETUTCDATE\(\)/, 'son gorulme tazelenmiyor');
   assert.ok(
     !/first_seen_at = /.test(upd.slice(0, 300)),
-    'UPDATE `first_seen_at`i de eziyor — eksigin ne zamandir durdugu kaybolur',
+    'UPDATE `first_seen_at`i de eziyor — eksigin ne zamandir durdugu kaybolur'
   );
 });
 
@@ -129,7 +131,7 @@ test('RB4 yazim BEST-EFFORT: DB patlarsa kesif akisi DURMAZ', async () => {
       env: 'test',
       tenant: 'ark',
       namespace: 'ns1',
-      kindReports: [{ cluster: 'c1', kind: 'sts', readable: false, reason: 'no_permission' }],
+      kindReports: [{ cluster: 'c1', kind: 'sts', readable: false, reason: 'no_permission' }]
     });
     assert.equal(r.written, 0, 'hata yutulmadi');
   } finally {
@@ -170,7 +172,7 @@ test('RB7 kesif tamamlandiginda birikim GERCEKTEN cagriliyor', () => {
   assert.match(
     idx,
     /if \(status\.finished && (?:parsed && parsed\.mode|parsed\?\.mode) === "workloads"\) \{[\s\S]{0,200}rbacFindings\.record\(/,
-    'kesif bitince RBAC bulgulari kaydedilmiyor — birikim hic dolmaz',
+    'kesif bitince RBAC bulgulari kaydedilmiyor — birikim hic dolmaz'
   );
 });
 
@@ -188,7 +190,7 @@ test('RB8 admin uclari yalnizca YONETICIYE acik', () => {
   assert.match(
     listRoute,
     /currentUser\(req\)\.role !== "Admin"[\s\S]{0,80}403/,
-    'bulgu listesi yonetici disina acik',
+    'bulgu listesi yonetici disina acik'
   );
 
   // Silme ucunun sonu: kendisinden SONRAKI ilk route tanimi.
@@ -198,7 +200,7 @@ test('RB8 admin uclari yalnizca YONETICIYE acik', () => {
   assert.match(
     delRoute,
     /currentUser\(req\)\.role !== "Admin"[\s\S]{0,80}403/,
-    'silme ucu yonetici disina acik',
+    'silme ucu yonetici disina acik'
   );
 });
 
@@ -231,7 +233,7 @@ test('RB10 satir namespace`i kapsam degerini EZER (cok namespace`li is)', async 
           resource: 'statefulsets.apps',
           readable: false,
           reason: 'no_permission',
-          verb: 'list',
+          verb: 'list'
         },
         {
           cluster: 'c1',
@@ -240,9 +242,9 @@ test('RB10 satir namespace`i kapsam degerini EZER (cok namespace`li is)', async 
           resource: 'statefulsets.apps',
           readable: false,
           reason: 'no_permission',
-          verb: 'list',
-        },
-      ],
+          verb: 'list'
+        }
+      ]
     });
     const ins = calls.filter((c) => /^\s*INSERT/i.test(c.sql));
     assert.equal(ins.length, 2, `iki ayri satir beklenirdi, ${ins.length} yazildi`);
@@ -250,7 +252,7 @@ test('RB10 satir namespace`i kapsam degerini EZER (cok namespace`li is)', async 
     assert.deepEqual(
       ins.map((c) => c.params[3]).sort(),
       ['ns-a', 'ns-b'],
-      'satirlar AYNI namespace`e yazilmis — biri SESSIZCE kayboldu',
+      'satirlar AYNI namespace`e yazilmis — biri SESSIZCE kayboldu'
     );
   });
 });
@@ -270,9 +272,9 @@ test('RB11 satirda namespace YOKSA kapsam degerine DUSER (eski paket)', async ()
           resource: 'statefulsets.apps',
           readable: false,
           reason: 'no_permission',
-          verb: 'list',
-        },
-      ],
+          verb: 'list'
+        }
+      ]
     });
     const ins = calls.find((c) => /^\s*INSERT/i.test(c.sql));
     assert.ok(ins, 'satir hic yazilmadi');

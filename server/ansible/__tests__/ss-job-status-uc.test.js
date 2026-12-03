@@ -21,7 +21,7 @@ const AWX = {
   playbook: 'saglik.yml',
   stdout: 'TASK [a]\nRESULT ok\nPLAY RECAP',
   hata: false,
-  istekler: [],
+  istekler: []
 };
 const awx = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -44,8 +44,8 @@ const awx = http.createServer((req, res) => {
         failed: AWX.status === 'failed',
         result_traceback: AWX.status === 'failed' ? 'Traceback x' : '',
         job_explanation: '',
-        finished: '2026-11-24T10:00:00Z',
-      }),
+        finished: '2026-11-24T10:00:00Z'
+      })
     );
   }
   res.writeHead(404, { 'content-type': 'application/json' });
@@ -58,7 +58,7 @@ const DB = {
   guncellenen: 1,
   arsivVar: false,
   arsiv: [],
-  ozel: [],
+  ozel: []
 };
 const denetim = [];
 function sahte(rel, exports) {
@@ -69,24 +69,33 @@ sahte('db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
     if (/^SELECT TOP 1 username, template_id, params FROM ansible_job_history/.test(s)) {
-      if (DB.gecmisHata) throw new Error('DB erisilemiyor');
+      if (DB.gecmisHata) {
+        throw new Error('DB erisilemiyor');
+      }
       return { rows: DB.gecmis ? [{ ...DB.gecmis }] : [] };
     }
-    if (/^UPDATE ansible_job_history SET status/.test(s))
+    if (/^UPDATE ansible_job_history SET status/.test(s)) {
       return { rows: [], rowCount: DB.guncellenen };
-    if (/^SELECT 1 FROM ansible_job_output/.test(s)) return { rows: DB.arsivVar ? [{ x: 1 }] : [] };
+    }
+    if (/^SELECT 1 FROM ansible_job_output/.test(s)) {
+      return { rows: DB.arsivVar ? [{ x: 1 }] : [] };
+    }
     if (/^INSERT INTO ansible_job_output/.test(s)) {
       DB.arsiv.push(params[2]);
       return { rows: [], rowCount: 1 };
     }
-    if (s === 'SELECT * FROM ansible_ss_customizations') return { rows: DB.ozel };
-    if (/COUNT\(\*\) AS n/.test(s)) return { rows: [{ n: 1 }] };
+    if (s === 'SELECT * FROM ansible_ss_customizations') {
+      return { rows: DB.ozel };
+    }
+    if (/COUNT\(\*\) AS n/.test(s)) {
+      return { rows: [{ n: 1 }] };
+    }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 sahte('audit/index.cjs', {
   auditPortal: (req, olay, ek) => denetim.push({ olay, ek }),
-  auditLogin: () => {},
+  auditLogin: () => {}
 });
 
 const uclar = {};
@@ -97,9 +106,11 @@ const app = new Proxy(
       k === 'use'
         ? () => {}
         : (yol, ...fn) => {
-            if (typeof yol === 'string') uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
-          },
-  },
+            if (typeof yol === 'string') {
+              uclar[`${String(k)} ${yol}`] = fn[fn.length - 1];
+            }
+          }
+  }
 );
 function cagir(user, jobId = '77', serverId = '1') {
   return new Promise((resolve, reject) => {
@@ -111,13 +122,13 @@ function cagir(user, jobId = '77', serverId = '1') {
       },
       json(govde) {
         resolve({ status: this.kod, body: govde });
-      },
+      }
     };
     Promise.resolve(
       uclar['get /api/ansible/ss/job-status/:serverId/:jobId'](
         { params: { serverId, jobId }, session: { user } },
-        res,
-      ),
+        res
+      )
     ).catch(reject);
   });
 }
@@ -129,7 +140,9 @@ let runner;
 
 before(async () => {
   await new Promise((r) => awx.listen(0, '127.0.0.1', r));
-  for (const k of ENV) eskiEnv[k] = process.env[k];
+  for (const k of ENV) {
+    eskiEnv[k] = process.env[k];
+  }
   process.env.AWX_1_URL = `http://127.0.0.1:${awx.address().port}`;
   process.env.AWX_1_TOKEN = 'test-token';
   process.env.AWX_1_NAME = 'AWX Test';
@@ -137,29 +150,34 @@ before(async () => {
     {
       awx_server_id: 1,
       template_id: 41,
-      data: JSON.stringify({ outputFilter: { enabled: true, contains: 'RESULT' } }),
+      data: JSON.stringify({ outputFilter: { enabled: true, contains: 'RESULT' } })
     },
     {
       awx_server_id: 1,
       template_id: 42,
-      data: JSON.stringify({ outputFilter: { enabled: true, contains: 'BULUNMAZ' } }),
+      data: JSON.stringify({ outputFilter: { enabled: true, contains: 'BULUNMAZ' } })
     },
-    { awx_server_id: 1, template_id: 43, data: JSON.stringify({ fields: {} }) },
+    { awx_server_id: 1, template_id: 43, data: JSON.stringify({ fields: {} }) }
   ];
   runner = require('../runner.cjs');
   runner.initAnsibleRunner(app);
   require('../../smart/poller.cjs').stopPoller();
   require('../../oco/poller.cjs').stopPoller();
   // SS ozellestirme onbellegi acilista DB'den yuklenir.
-  for (let i = 0; i < 50; i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 50; i++) {
+    await new Promise((r) => setImmediate(r));
+  }
 });
 after(() => {
   require('../../smart/poller.cjs').stopPoller();
   require('../../oco/poller.cjs').stopPoller();
   awx.close();
   for (const k of ENV) {
-    if (eskiEnv[k] === undefined) delete process.env[k];
-    else process.env[k] = eskiEnv[k];
+    if (eskiEnv[k] === undefined) {
+      delete process.env[k];
+    } else {
+      process.env[k] = eskiEnv[k];
+    }
   }
 });
 beforeEach((t) => {
@@ -170,7 +188,7 @@ beforeEach((t) => {
     gecmisHata: false,
     guncellenen: 1,
     arsivVar: false,
-    arsiv: [],
+    arsiv: []
   });
   denetim.length = 0;
   t.mock.method(console, 'log', () => {});
@@ -237,7 +255,7 @@ test('JS4 terminal durumda gecmis sonlanir ve arsivlenir; kosan iste yazim yok',
   assert.equal(r.body.resultTraceback, 'Traceback x');
   assert.deepEqual(
     denetim.map((d) => d.olay),
-    ['selfservice_ansible_complete'],
+    ['selfservice_ansible_complete']
   );
   assert.equal(denetim[0].ek.result, 'failed');
   assert.equal(JSON.parse(denetim[0].ek.detail).jobId, 77);

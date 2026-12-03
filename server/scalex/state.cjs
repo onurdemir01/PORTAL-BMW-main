@@ -17,7 +17,7 @@ const db = require('../db/index.cjs');
 const DRIFT = Object.freeze({
   IN_SYNC: 'in_sync',
   MISSING_ON_CLUSTER: 'missing_on_cluster', // portalda var, cluster'da yok
-  UNKNOWN_TO_PORTAL: 'unknown_to_portal', // cluster'da var, portalda yok
+  UNKNOWN_TO_PORTAL: 'unknown_to_portal' // cluster'da var, portalda yok
 });
 
 function keyOf(r) {
@@ -26,7 +26,7 @@ function keyOf(r) {
     r.tenant,
     r.clusterName ?? r.cluster_name,
     r.namespace,
-    r.appName ?? r.app_name,
+    r.appName ?? r.app_name
   ].join('\u001f');
 }
 
@@ -46,14 +46,20 @@ function classifyDrift({ mirrorRows = [], clusterStates = [], scannedClusters = 
     const onCluster = clusterByKey.get(k);
     const clusterName = m.clusterName ?? m.cluster_name;
     let drift;
-    if (onCluster) drift = DRIFT.IN_SYNC;
-    else if (scanned.has(clusterName)) drift = DRIFT.MISSING_ON_CLUSTER;
-    else drift = null; // taranmadi → KARAR VERME, eski durumu koru
+    if (onCluster) {
+      drift = DRIFT.IN_SYNC;
+    } else if (scanned.has(clusterName)) {
+      drift = DRIFT.MISSING_ON_CLUSTER;
+    } else {
+      drift = null;
+    } // taranmadi → KARAR VERME, eski durumu koru
     out.push({ ...m, source: 'portal', onCluster: !!onCluster, drift });
   }
 
   for (const s of clusterStates) {
-    if (mirrorByKey.has(keyOf(s))) continue;
+    if (mirrorByKey.has(keyOf(s))) {
+      continue;
+    }
     out.push({ ...s, source: 'cluster', onCluster: true, drift: DRIFT.UNKNOWN_TO_PORTAL });
   }
   return out;
@@ -98,7 +104,9 @@ function normalizeRow(r) {
     // `null` = grup bilgisi hic yazilmamis (eski kayit) — gorunurlukte AYRI ele
     // alinir; bos dizi ile karistirilmaz.
     stoppedByGroups: (() => {
-      if (r.stopped_by_groups === null || r.stopped_by_groups === undefined) return null;
+      if (r.stopped_by_groups === null || r.stopped_by_groups === undefined) {
+        return null;
+      }
       try {
         const v = JSON.parse(r.stopped_by_groups);
         return Array.isArray(v) ? v : null;
@@ -113,7 +121,7 @@ function normalizeRow(r) {
     lastRestoreError: r.last_restore_error ?? null,
     operationId: r.operation_id,
     lastSeenAt: r.last_seen_at,
-    driftStatus: r.drift_status,
+    driftStatus: r.drift_status
   };
 }
 
@@ -144,7 +152,7 @@ async function upsertStopped({
   // grubu yok. Ikisi AYRI: eski kayitlari "grupsuz" saymak gorunurlugu yanlis
   // hesaplardi.
   stoppedByGroups,
-  operationId,
+  operationId
 }) {
   const { rows } = await db.query(
     `MERGE scalex_state_mirror AS t
@@ -174,8 +182,8 @@ async function upsertStopped({
       operationId || null,
       stoppedByGroups === null || stoppedByGroups === undefined
         ? null
-        : JSON.stringify((stoppedByGroups || []).slice(0, 200)),
-    ],
+        : JSON.stringify((stoppedByGroups || []).slice(0, 200))
+    ]
   );
   return rows[0] ? normalizeRow(rows[0]) : null;
 }
@@ -217,13 +225,15 @@ async function tryLockRestore({ env, tenant, clusterName, namespace, appName }) 
         SET phase = 'restoring', updated_at = GETUTCDATE()
       WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4 AND app_name=$5
         AND phase = 'scaled_down'`,
-    params,
+    params
   );
-  if (rowCount > 0) return 'locked';
+  if (rowCount > 0) {
+    return 'locked';
+  }
   const { rows } = await db.query(
     `SELECT TOP 1 phase FROM scalex_state_mirror
       WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4 AND app_name=$5`,
-    params,
+    params
   );
   return rows.length ? 'busy' : 'absent';
 }
@@ -238,7 +248,7 @@ async function unlockRestore({ env, tenant, clusterName, namespace, appName }) {
         SET phase = 'scaled_down', updated_at = GETUTCDATE()
       WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4 AND app_name=$5
         AND phase = 'restoring'`,
-    [env, tenant, clusterName, namespace, appName],
+    [env, tenant, clusterName, namespace, appName]
   );
   return rowCount > 0;
 }
@@ -270,8 +280,8 @@ async function recordRestoreFailure({ env, tenant, clusterName, namespace, appNa
       appName,
       // Kolon 1000 karakter; playbook detayi bundan uzun olabilir. Kirpma BURADA
       // yapilir — DB'nin sessizce kesmesi (ya da patlamasi) yerine.
-      String(error || '').slice(0, 1000) || 'Sebep bildirilmedi.',
-    ],
+      String(error || '').slice(0, 1000) || 'Sebep bildirilmedi.'
+    ]
   );
   return rowCount > 0;
 }
@@ -284,7 +294,7 @@ async function recordRestoreFailure({ env, tenant, clusterName, namespace, appNa
 async function listLockedRestores() {
   const { rows } = await db.query(
     `SELECT TOP 500 env, tenant, cluster_name, namespace, app_name, updated_at
-       FROM scalex_state_mirror WHERE phase = 'restoring'`,
+       FROM scalex_state_mirror WHERE phase = 'restoring'`
   );
   return rows.map((r) => ({
     env: r.env,
@@ -292,7 +302,7 @@ async function listLockedRestores() {
     clusterName: r.cluster_name,
     namespace: r.namespace,
     appName: r.app_name,
-    updatedAt: r.updated_at,
+    updatedAt: r.updated_at
   }));
 }
 
@@ -303,7 +313,7 @@ async function clearRestored({ env, tenant, clusterName, namespace, appName }) {
   const { rowCount } = await db.query(
     `DELETE FROM scalex_state_mirror
       WHERE env=$1 AND tenant=$2 AND cluster_name=$3 AND namespace=$4 AND app_name=$5`,
-    [env, tenant, clusterName, namespace, appName],
+    [env, tenant, clusterName, namespace, appName]
   );
   return rowCount > 0;
 }
@@ -323,7 +333,7 @@ async function clearRestored({ env, tenant, clusterName, namespace, appName }) {
 async function listMirrorAll() {
   const { rows } = await db.query(
     `SELECT TOP 501 * FROM scalex_state_mirror
-      ORDER BY env, tenant, cluster_name, namespace, app_name`,
+      ORDER BY env, tenant, cluster_name, namespace, app_name`
   );
   const truncated = rows.length > MIRROR_LIMIT;
   return Object.assign(rows.slice(0, MIRROR_LIMIT).map(normalizeRow), { truncated });
@@ -351,15 +361,19 @@ async function refreshDrift({ env, tenant, scannedClusters, clusterStates, liveS
   const liveByKey = new Map(liveStates.map((l) => [keyOf(l), l]));
   const resolved = [];
   for (const row of classified) {
-    if (row.source !== 'portal' || row.drift !== DRIFT.MISSING_ON_CLUSTER) continue;
+    if (row.source !== 'portal' || row.drift !== DRIFT.MISSING_ON_CLUSTER) {
+      continue;
+    }
     const live = liveByKey.get(keyOf(row));
-    if (!live || (live.readyReplicas ?? 0) < 1) continue;
+    if (!live || (live.readyReplicas ?? 0) < 1) {
+      continue;
+    }
     await clearRestored({
       env: row.env,
       tenant: row.tenant,
       clusterName: row.clusterName,
       namespace: row.namespace,
-      appName: row.appName,
+      appName: row.appName
     });
     row.drift = DRIFT.IN_SYNC;
     row.resolvedExternally = true;
@@ -367,7 +381,7 @@ async function refreshDrift({ env, tenant, scannedClusters, clusterStates, liveS
       cluster: row.clusterName,
       namespace: row.namespace,
       app: row.appName,
-      ready: live.readyReplicas,
+      ready: live.readyReplicas
     });
   }
   if (resolved.length) {
@@ -381,8 +395,8 @@ async function refreshDrift({ env, tenant, scannedClusters, clusterStates, liveS
         env,
         tenant,
         resolved: resolved.slice(0, 20),
-        total: resolved.length,
-      }),
+        total: resolved.length
+      })
     });
   }
 
@@ -396,28 +410,30 @@ async function refreshDrift({ env, tenant, scannedClusters, clusterStates, liveS
   const changes = [];
   for (const row of classified) {
     // Disaridan cozulmus satir SILINDI — uzerine UPDATE atmak bos sorgu olurdu.
-    if (row.resolvedExternally) continue;
+    if (row.resolvedExternally) {
+      continue;
+    }
     // ── PORTAL KAYNAKLI: drift_status + last_seen_at ───────────────────
     if (row.source === 'portal' && row.drift !== null) {
       const { rowCount } = await db.query(
         `UPDATE scalex_state_mirror
             SET drift_status = $1, last_seen_at = GETUTCDATE(), updated_at = GETUTCDATE()
           WHERE id = $2 AND drift_status <> $1`,
-        [row.drift, row.id],
+        [row.drift, row.id]
       );
       if (rowCount > 0 && row.drift !== DRIFT.IN_SYNC) {
         changes.push({
           cluster: row.clusterName,
           namespace: row.namespace,
           app: row.appName,
-          drift: row.drift,
+          drift: row.drift
         });
       }
       // `last_seen_at` DEGISMEYEN satirlarda da tazelenmeli: "en son ne zaman goruldu"
       // bilgisi sapma durumundan bagimsiz.
       if (rowCount === 0) {
         await db.query(`UPDATE scalex_state_mirror SET last_seen_at = GETUTCDATE() WHERE id = $1`, [
-          row.id,
+          row.id
         ]);
       }
     }
@@ -431,7 +447,7 @@ async function refreshDrift({ env, tenant, scannedClusters, clusterStates, liveS
         `UPDATE scalex_state_mirror SET last_seen_at = GETUTCDATE()
          WHERE env = $1 AND tenant = $2 AND cluster_name = $3
            AND namespace = $4 AND app_name = $5`,
-        [row.env, row.tenant, row.clusterName, row.namespace, row.appName],
+        [row.env, row.tenant, row.clusterName, row.namespace, row.appName]
       );
     }
   }
@@ -444,8 +460,8 @@ async function refreshDrift({ env, tenant, scannedClusters, clusterStates, liveS
         tenant,
         scannedClusters,
         changes: changes.slice(0, 20),
-        total: changes.length,
-      }),
+        total: changes.length
+      })
     });
   }
   return classified;
@@ -463,7 +479,7 @@ async function adopt({
   workloadKind,
   previousReplicas,
   stoppedBy,
-  adoptedBy,
+  adoptedBy
 }) {
   const row = await upsertStopped({
     env,
@@ -474,11 +490,11 @@ async function adopt({
     workloadKind,
     previousReplicas,
     stoppedBy: stoppedBy || 'bilinmiyor',
-    operationId: null,
+    operationId: null
   });
   await db.query(
     `UPDATE scalex_state_mirror SET drift_status = 'in_sync', updated_at = GETUTCDATE() WHERE id = $1`,
-    [row.id],
+    [row.id]
   );
   return { ...row, adoptedBy };
 }
@@ -497,5 +513,5 @@ module.exports = {
   clearRestored,
   recordRestoreFailure,
   refreshDrift,
-  adopt,
+  adopt
 };

@@ -19,8 +19,11 @@ const CSS = read('index.css');
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) walk(p, out);
-    else if (/\.tsx?$/.test(e.name)) out.push(p);
+    if (e.isDirectory()) {
+      walk(p, out);
+    } else if (/\.tsx?$/.test(e.name)) {
+      out.push(p);
+    }
   }
   return out;
 }
@@ -47,7 +50,7 @@ test('G10/G11: CodeChip min-w-0 + kirilma + title tasiyor', () => {
   assert.match(
     src,
     /min-w-0/,
-    'min-w-0 YOK — flex cocugunun varsayilan min-width:auto tasmanin KOK NEDENI',
+    'min-w-0 YOK — flex cocugunun varsayilan min-width:auto tasmanin KOK NEDENI'
   );
   assert.match(src, /break-all/);
   assert.match(src, /truncate/);
@@ -64,7 +67,7 @@ test('G13: kirpilmis hash KOPYALANABILIR', () => {
   assert.match(src.replace(/\s+/g, ' '), /<CodeChip value=\{refHashOf\(sc\)\}[^>]*copyable/);
   assert.match(
     src,
-    /return sc\.referenceHash \|\| sc\.referenceNorm \|\| sc\.majorityHash \|\| '';/,
+    /return sc\.referenceHash \|\| sc\.referenceNorm \|\| sc\.majorityHash \|\| '';/
   );
 });
 
@@ -74,7 +77,7 @@ test('G2/G3: Başlat DOLU birincil, Bilgi sade', () => {
   assert.match(
     src,
     esnek(/background: "var\(--accent\)", color: "var\(--text-on-accent\)"/),
-    'Başlat dolu birincil degil',
+    'Başlat dolu birincil degil'
   );
   assert.ok(!/background: "rgba\(79,142,255,0\.1\)"/.test(src), 'eski tint duruyor');
 });
@@ -97,13 +100,20 @@ test('G5: bos panel yeni talebi GERCEKTEN ogrenebiliyor', () => {
   // IKINCI DERS (2026-10-12): "talep VAR ama hicbiri beklemede degilse yoklama" kosulu eski
   // (sonuclanmis) talebi olan HERKESTE yoklamayi durduruyordu; yeni Smart talebi panele sayfa
   // yenilenmeden gelmiyordu. Yoklama HER ZAMAN calisir, hicbir erken cikis olmaz.
-  assert.ok(!/if \(collapsed\) return;/.test(src), 'kendini kilitleyen guard duruyor');
+  assert.ok(!esnek(/if \(collapsed\) return;/).test(src), 'kendini kilitleyen guard duruyor');
   assert.ok(
     !/tickets\.length > 0\) return;/.test(src),
-    'eski talebi olan kullanicida yoklama duruyor',
+    'eski talebi olan kullanicida yoklama duruyor'
   );
-  assert.ok(!/if \(userPref === true\) return;/.test(src), 'daraltilmis panel (rozet) yoklanmiyor');
-  assert.match(src, esnek(/setInterval\(\(\) => \{[^}]*load\(\);/), 'periyodik yoklama yok');
+  assert.ok(
+    !esnek(/if \(userPref === true\) return;/).test(src),
+    'daraltilmis panel (rozet) yoklanmiyor'
+  );
+  assert.match(
+    src,
+    esnek(/setInterval\(\(\) => \{[\s\S]{0,300}?load\(\);/),
+    'periyodik yoklama yok'
+  );
   assert.match(src, /addEventListener\(["']visibilitychange["']/, 'sekmeye donunce tazeleme yok');
   // 2) Ayni sekmede acilan talep icin ANLIK kanal olmali (panel Outlet DISINDA
   //    mount edildigi icin gezinmede yenilenmiyor).
@@ -113,7 +123,7 @@ test('G5: bos panel yeni talebi GERCEKTEN ogrenebiliyor', () => {
   assert.match(
     ss,
     /dispatchEvent\(new CustomEvent\(["']portal:smart-ticket-created["']\)\)/,
-    'talep acilinca olay yayinlanmiyor — panel haberdar olmuyor',
+    'talep acilinca olay yayinlanmiyor — panel haberdar olmuyor'
   );
 });
 
@@ -124,9 +134,13 @@ test('G14: eski aksan (#4F8EFF) hicbir bilesende yok (giris dekoratifleri 2026-1
   const ALLOWED = new Set([]);
   const bad = [];
   for (const f of SRC_FILES) {
-    if (ALLOWED.has(path.basename(f))) continue;
+    if (ALLOWED.has(path.basename(f))) {
+      continue;
+    }
     const src = stripComments(fs.readFileSync(f, 'utf8'));
-    if (/79,\s*142,\s*255|#4[Ff]8[Ee][Ff]{2}/.test(src)) bad.push(path.relative(ROOT, f));
+    if (/79,\s*142,\s*255|#4[Ff]8[Ee][Ff]{2}/.test(src)) {
+      bad.push(path.relative(ROOT, f));
+    }
   }
   assert.deepEqual(bad, [], `eski aksan kaldi: ${bad.join(', ')}`);
 });
@@ -146,7 +160,7 @@ test('G17: rounded-lg/xl ile .card AYNI token’dan', () => {
   // kartlar 6px — ayni ekranda iki farkli yuvarlaklik.
   assert.match(
     CSS,
-    /:root \.rounded-lg, :root \.rounded-xl, :root \.rounded-2xl, :root \.rounded-3xl \{ border-radius: var\(--radius-md\); \}/,
+    /:root \.rounded-lg, :root \.rounded-xl, :root \.rounded-2xl, :root \.rounded-3xl \{ border-radius: var\(--radius-md\); \}/
   );
   const cardRule = CSS.slice(CSS.indexOf('.card {'), CSS.indexOf('}', CSS.indexOf('.card {')));
   assert.match(cardRule, /border-radius: var\(--radius-md\)/);
@@ -167,9 +181,13 @@ test('G19: ham toLocaleString kalmadi (ortak modul haric)', () => {
     // AYIRICIYI NORMALLE: Windows'ta yollar `\` ile gelir, `endsWith('utils/datetime.ts')`
     // hic tutmaz ve bicimlendiricinin KENDISI ihlal listesine dusup bekciyi yanlis sebeple
     // kirmizi tutardi (oyle de oldu). Yanlis sebeple kirmizi duran bekci, gorulmez olur.
-    if (path.relative(ROOT, f).split(path.sep).join('/') === 'utils/datetime.ts') continue;
+    if (path.relative(ROOT, f).split(path.sep).join('/') === 'utils/datetime.ts') {
+      continue;
+    }
     const src = stripComments(fs.readFileSync(f, 'utf8'));
-    if (/\.toLocale(String|DateString|TimeString)\(/.test(src)) bad.push(path.relative(ROOT, f));
+    if (/\.toLocale(String|DateString|TimeString)\(/.test(src)) {
+      bad.push(path.relative(ROOT, f));
+    }
   }
   assert.deepEqual(bad, [], `ortak bicimlendiriciyi kullanmayan dosyalar:\n${bad.join('\n')}`);
 });
@@ -224,7 +242,9 @@ test('G23: tablo bos-durumlari ortak bilesenden', () => {
   const bad = [];
   for (const f of SRC_FILES) {
     const src = stripComments(fs.readFileSync(f, 'utf8'));
-    if (/<td colSpan=\{[^}]+\}[^>]*>\s*(Kayıt|Çelişki)/.test(src)) bad.push(path.relative(ROOT, f));
+    if (/<td colSpan=\{[^}]+\}[^>]*>\s*(Kayıt|Çelişki)/.test(src)) {
+      bad.push(path.relative(ROOT, f));
+    }
   }
   assert.deepEqual(bad, [], `elle yazilmis bos-durum satiri: ${bad.join(', ')}`);
 });
@@ -253,7 +273,9 @@ test('G27: pf-card-title ile padding utility ayni ogede degil (p-0 sessizce ezil
   for (const f of SRC_FILES) {
     const src = stripComments(fs.readFileSync(f, 'utf8'));
     for (const m of src.matchAll(/className=["'`{][^>]*?\bpf-card-title\b[^>]*?>/g)) {
-      if (/\bp[xytblr]?-\d/.test(m[0])) bad.push(path.relative(ROOT, f));
+      if (/\bp[xytblr]?-\d/.test(m[0])) {
+        bad.push(path.relative(ROOT, f));
+      }
     }
   }
   assert.deepEqual(bad, []);
@@ -268,19 +290,27 @@ test('G28: sabit sutunlu ozet kutusu izgarasinda yetim kutu yok', () => {
     const satirlar = src.split('\n');
     satirlar.forEach((l, i) => {
       const m = /^(\s*)<div className="grid [^"]*">\s*$/.exec(l);
-      if (!m) return;
+      if (!m) {
+        return;
+      }
       const sutun = [...l.matchAll(/grid-cols-(\d+)\b/g)].map((x) => Number(x[1]));
-      if (!sutun.length) return;
+      if (!sutun.length) {
+        return;
+      }
       const ic = m[1] + '  ';
       let kutu = 0;
       for (let j = i + 1; j < satirlar.length && !satirlar[j].startsWith(m[1] + '</div>'); j++) {
-        if (satirlar[j].includes('.map(')) return;
-        if (satirlar[j].startsWith(ic + '<') && /^<Stat\b/.test(satirlar[j].slice(ic.length)))
+        if (satirlar[j].includes('.map(')) {
+          return;
+        }
+        if (satirlar[j].startsWith(ic + '<') && /^<Stat\b/.test(satirlar[j].slice(ic.length))) {
           kutu++;
+        }
       }
       const en = Math.max(...sutun);
-      if (kutu > en && kutu % en !== 0)
+      if (kutu > en && kutu % en !== 0) {
         bad.push(`${path.relative(ROOT, f)}:${i + 1} (${kutu} kutu, ${en} sutun)`);
+      }
     });
   }
   assert.deepEqual(bad, []);

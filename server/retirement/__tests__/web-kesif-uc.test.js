@@ -22,11 +22,15 @@ const D = { kayit: null, hedefler: [], yazim: [], olaylar: [] };
 sahte('../../db/index.cjs', {
   query: async (sql, params = []) => {
     const s = String(sql).replace(/\s+/g, ' ').trim();
-    if (s.startsWith('SELECT * FROM retirement_records WHERE id = $1'))
+    if (s.startsWith('SELECT * FROM retirement_records WHERE id = $1')) {
       return { rows: D.kayit && D.kayit.id === params[0] ? [D.kayit] : [] };
-    if (s.startsWith('SELECT * FROM retirement_targets WHERE record_id = $1'))
+    }
+    if (s.startsWith('SELECT * FROM retirement_targets WHERE record_id = $1')) {
       return { rows: D.hedefler };
-    if (s.startsWith('SELECT TOP 200 * FROM retirement_events')) return { rows: [] };
+    }
+    if (s.startsWith('SELECT TOP 200 * FROM retirement_events')) {
+      return { rows: [] };
+    }
     if (s.startsWith('INSERT INTO retirement_events')) {
       D.olaylar.push(params);
       return { rows: [], rowCount: 1 };
@@ -36,12 +40,12 @@ sahte('../../db/index.cjs', {
       return { rows: [], rowCount: 1 };
     }
     return { rows: [], rowCount: 0 };
-  },
+  }
 });
 sahte('../../auth/index.cjs', { requireAuth: (req, res, next) => next() });
 sahte('../../auth/visibility.cjs', {
   requireVisiblePrefix: () => (req, res, next) => next(),
-  canSee: async () => true,
+  canSee: async () => true
 });
 sahte('../poller.cjs', {
   startPoller() {},
@@ -49,14 +53,14 @@ sahte('../poller.cjs', {
   zamanlayici: () => ({}),
   awxDurumu: () => null,
   webSimdi: async () => ({ kosan: 0 }),
-  pollSaniye: () => 300,
+  pollSaniye: () => 300
 });
 sahte('../../audit/index.cjs', { auditPortal: () => {} });
 sahte('../../ansible/runner.cjs', {
   redactSecrets: (s) => s,
   getServerById: () => ({ id: 2 }),
   launchJobOnServer: async () => ({ jobId: 1 }),
-  getJobStatusOnServer: async () => ({ status: 'running' }),
+  getJobStatusOnServer: async () => ({ status: 'running' })
 });
 // Kesif: gercek modulun diger islevleri korunur, yalniz discover() sahte (index.cjs onu ust duzeyde alir).
 const KESIF = { hedefler: [], cagri: [] };
@@ -66,15 +70,17 @@ sahte('../discover.cjs', {
   discover: async (app) => {
     KESIF.cagri.push(app);
     return { targets: KESIF.hedefler };
-  },
+  }
 });
 
 const { initRetirement } = require('../index.cjs');
 let router = null;
 initRetirement({
   use: (yol, r) => {
-    if (yol === '/api/retirement') router = r;
-  },
+    if (yol === '/api/retirement') {
+      router = r;
+    }
+  }
 });
 function istek(url, body = {}) {
   return new Promise((resolve) => {
@@ -90,7 +96,7 @@ function istek(url, body = {}) {
         return this;
       },
       setHeader() {},
-      getHeader() {},
+      getHeader() {}
     };
     router.handle(
       {
@@ -99,10 +105,10 @@ function istek(url, body = {}) {
         headers: {},
         body,
         session: { user: { username: 'adm1', role: 'Admin' } },
-        query: {},
+        query: {}
       },
       res,
-      (err) => resolve({ statusCode: 'sonraki', body: { err: err && err.message } }),
+      (err) => resolve({ statusCode: 'sonraki', body: { err: err && err.message } })
     );
   });
 }
@@ -112,7 +118,7 @@ const vh = (host, serverName) => ({
   serverName,
   product: 'IHS',
   port: '443',
-  confFile: 'mod-jk.conf',
+  confFile: 'mod-jk.conf'
 });
 const ESKI = vh('ORJEXW01', 'pos.ornek.invalid');
 const YENI = vh('ORJEXW02', 'pos.ornek.invalid');
@@ -131,7 +137,7 @@ const hedef = (status, ek = {}) => {
     status,
     web_json: JSON.stringify([ESKI]),
     deleted_at: null,
-    ...ek,
+    ...ek
   };
 };
 const kesif = (h, web) => ({
@@ -139,7 +145,7 @@ const kesif = (h, web) => ({
   appName: h.app_name,
   gen: 7,
   web,
-  webHow: 'sertifika + Server Hub',
+  webHow: 'sertifika + Server Hub'
 });
 
 beforeEach(() => {
@@ -149,7 +155,7 @@ beforeEach(() => {
     app: 'ORPOSWEBAPI',
     smart_no: '364244',
     status: 'open',
-    created_at: '2026-11-20T10:00:00Z',
+    created_at: '2026-11-20T10:00:00Z'
   };
   Object.assign(D, { hedefler: [], yazim: [], olaylar: [] });
   KESIF.cagri = [];
@@ -183,7 +189,7 @@ test('WK-U2 hedef durumuna gore karar', async () => {
     ['stopping'],
     ['stopped'],
     ['stop_scheduled'],
-    ['rolled_back'],
+    ['rolled_back']
   ]);
   // Ilk hedefte yeni vhost yok; sonuncu kesifte bulunamadi.
   KESIF.hedefler[0] = kesif(D.hedefler[0], [ESKI]);
@@ -197,7 +203,7 @@ test('WK-U2 hedef durumuna gore karar', async () => {
     ['stopped', 'eklenecek (durdurulmuş: "Web adımını yeniden dene" ile kapatılır)'],
     ['stop_scheduled', 'eklenecek (zamanlanmış STOP bunları da kapatır)'],
     ['rolled_back', 'durum rolled_back - dokunulmadı'],
-    ['pending', 'degisiklik yok'],
+    ['pending', 'degisiklik yok']
   ]);
   assert.equal(r.body.hedefler.at(-1).webHow, 'kesifte hedef yok');
   assert.equal(r.body.eklenenToplam, 2, 'yalniz eklenecek hedefler sayilir');
@@ -208,10 +214,10 @@ test('WK-U3 uygula: duruma gore yazimlar ve olay', async () => {
   kur([
     [
       'stopped',
-      { web_result_json: JSON.stringify([{ ...ESKI, status: 'ok', jobId: 9, message: null }]) },
+      { web_result_json: JSON.stringify([{ ...ESKI, status: 'ok', jobId: 9, message: null }]) }
     ],
     ['stop_scheduled'],
-    ['planned'],
+    ['planned']
   ]);
   const r = await istek('/37/web-kesif', { uygula: true });
   assert.equal(r.statusCode, 200, JSON.stringify(r.body));
@@ -225,27 +231,27 @@ test('WK-U3 uygula: duruma gore yazimlar ve olay', async () => {
     sonuc.map((w) => [w.host, w.status]),
     [
       ['ORJEXW01', 'ok'],
-      ['ORJEXW02', 'skip'],
-    ],
+      ['ORJEXW02', 'skip']
+    ]
   );
   assert.match(
     zamanliWeb.s,
-    /SET web_json = \$1, updated_at = GETUTCDATE\(\) WHERE id = \$2 AND status = \$3/,
+    /SET web_json = \$1, updated_at = GETUTCDATE\(\) WHERE id = \$2 AND status = \$3/
   );
   assert.equal(zamanliWeb.params[2], 'stop_scheduled');
   assert.match(
     zamanliSonuc.s,
-    /web_result_json = \$1 WHERE id = \$2 AND status = 'stop_scheduled'/,
+    /web_result_json = \$1 WHERE id = \$2 AND status = 'stop_scheduled'/
   );
   assert.deepEqual(
     JSON.parse(zamanliSonuc.params[0]).map((w) => [w.host, w.status]),
-    [['ORJEXW02', 'pending']],
+    [['ORJEXW02', 'pending']]
   );
   assert.equal(planli.params[2], 'planned');
   assert.equal(D.yazim.length, 4, 'duzenlenebilir hedefe web sonucu yazildi');
   assert.equal(D.olaylar.length, 1);
   assert.match(
     D.olaylar[0][3],
-    /Web kesfi yenilendi: 3 vhost eklendi - ORJEXP01: ORJEXW02\/pos.ornek.invalid/,
+    /Web kesfi yenilendi: 3 vhost eklendi - ORJEXP01: ORJEXW02\/pos.ornek.invalid/
   );
 });

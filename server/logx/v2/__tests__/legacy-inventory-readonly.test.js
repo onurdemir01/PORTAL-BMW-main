@@ -27,10 +27,15 @@ function cjsFiles(dir) {
   const out = [];
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-      if (e.name === '__tests__' || e.name === 'node_modules') continue;
+      if (e.name === '__tests__' || e.name === 'node_modules') {
+        continue;
+      }
       const full = path.join(d, e.name);
-      if (e.isDirectory()) walk(full);
-      else if (e.name.endsWith('.cjs')) out.push(full);
+      if (e.isDirectory()) {
+        walk(full);
+      } else if (e.name.endsWith('.cjs')) {
+        out.push(full);
+      }
     }
   };
   walk(dir);
@@ -57,7 +62,9 @@ test('IR1 uygulama envanteri tablosuna atilan HER sorgu SELECT', () => {
       // SQL OLMAYANI ELE. Tablo adi bir LOG MESAJINDA da geciyor
       // ("[LogXv2] ${getAppsTable()} sorgusu basarisiz...") ve bekcinin ilk hali onu
       // "SELECT ile baslamayan sorgu" sanip sahte kirmizi verdi.
-      if (!/\b(SELECT|INSERT|UPDATE|MERGE|DELETE)\b/i.test(metin)) continue;
+      if (!/\b(SELECT|INSERT|UPDATE|MERGE|DELETE)\b/i.test(metin)) {
+        continue;
+      }
       bulunan.push({ file: path.relative(ROOT, f), sql: metin });
     }
   }
@@ -65,7 +72,7 @@ test('IR1 uygulama envanteri tablosuna atilan HER sorgu SELECT', () => {
   // Toplayici yanlis dizine bakarsa bekci bos kumeyle sessizce yesil kalmasin.
   assert.ok(
     bulunan.length >= 4,
-    `yalnizca ${bulunan.length} envanter sorgusu goruldu (>=4 bekleniyor) — toplayici bozuk`,
+    `yalnizca ${bulunan.length} envanter sorgusu goruldu (>=4 bekleniyor) — toplayici bozuk`
   );
 
   const yazanlar = bulunan.filter((q) => !/^SELECT\b/i.test(q.sql));
@@ -75,7 +82,7 @@ test('IR1 uygulama envanteri tablosuna atilan HER sorgu SELECT', () => {
     'Uygulama envanterine SELECT DISI bir sorgu atiliyor.\n' +
       'Bu tablo portalin degil, kurumsal envanterin; oraya yalnizca duzenli tarama yazar.\n' +
       'Elle girilen adin buraya kaydedilmesi, tarama tarafindan hic dogrulanmamis\n' +
-      'kayitlarin gercek envanterle karismasi demektir (kullanici karari, 2026-09-08).',
+      'kayitlarin gercek envanterle karismasi demektir (kullanici karari, 2026-09-08).'
   );
 });
 
@@ -85,14 +92,16 @@ test('IR2 kurumsal envanter havuzunu kullanan dosyalarda YAZMA fiili yok', () =>
   const kullananlar = [];
   for (const f of cjsFiles(LOGX)) {
     const src = codeOnly(fs.readFileSync(f, 'utf8'));
-    if (!/require\(['"][^'"]*inventory\/mssql\.cjs['"]\)/.test(src)) continue;
+    if (!/require\(['"][^'"]*inventory\/mssql\.cjs['"]\)/.test(src)) {
+      continue;
+    }
     kullananlar.push(path.relative(ROOT, f));
     const m = src.match(WRITE_VERB);
     assert.equal(
       m,
       null,
       `${path.relative(ROOT, f)}: kurumsal envanter havuzunu kullanan dosyada yazma fiili var: ` +
-        `"${m && m[0]}"`,
+        `"${m && m[0]}"`
     );
   }
   assert.ok(kullananlar.length >= 1, 'kurumsal envanter havuzunu kullanan dosya bulunamadi');
@@ -115,8 +124,9 @@ test('IR3 discover() elle girilen adi YALNIZCA istek kaydina ve denetime yaziyor
   let paren = 0;
   let afterParams = -1;
   for (let k = src.indexOf('(', i); k < src.length; k++) {
-    if (src[k] === '(') paren++;
-    else if (src[k] === ')' && --paren === 0) {
+    if (src[k] === '(') {
+      paren++;
+    } else if (src[k] === ')' && --paren === 0) {
       afterParams = k;
       break;
     }
@@ -126,8 +136,9 @@ test('IR3 discover() elle girilen adi YALNIZCA istek kaydina ve denetime yaziyor
   let depth = 0;
   let end = -1;
   for (let k = src.indexOf('{', afterParams); k < src.length; k++) {
-    if (src[k] === '{') depth++;
-    else if (src[k] === '}' && --depth === 0) {
+    if (src[k] === '{') {
+      depth++;
+    } else if (src[k] === '}' && --depth === 0) {
       end = k;
       break;
     }
@@ -141,14 +152,14 @@ test('IR3 discover() elle girilen adi YALNIZCA istek kaydina ve denetime yaziyor
   assert.match(
     fn,
     /requests\.updateRequest\(/,
-    'elle giris istek kaydina yazilmiyor — "bu is nereye gitti" sorusu cevapsiz kalir',
+    'elle giris istek kaydina yazilmiyor — "bu is nereye gitti" sorusu cevapsiz kalir'
   );
 });
 
 test('IR4 ekrandaki SOZ yazili (kullaniciya verilen taahhut)', () => {
   const steps = [
     'src/components/logx_v2/steps/legacy/AppSearchStep.tsx',
-    'src/components/logx_v2/steps/legacy/HostSelectStep.tsx',
+    'src/components/logx_v2/steps/legacy/HostSelectStep.tsx'
   ];
   for (const rel of steps) {
     const ui = fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
@@ -156,12 +167,12 @@ test('IR4 ekrandaki SOZ yazili (kullaniciya verilen taahhut)', () => {
       ui,
       /envantere kaydedilmez/i,
       `${rel}: "envantere kaydedilmez" sozu ekranda YOK — kullanici elle yazdiginin ` +
-        'kaydedildigini sanabilir',
+        'kaydedildigini sanabilir'
     );
     assert.match(
       ui,
       /düzenli taramayla güncellenir/i,
-      `${rel}: adin envantere NASIL girecegi yazmiyor — kullanici ne yapacagini bilemez`,
+      `${rel}: adin envantere NASIL girecegi yazmiyor — kullanici ne yapacagini bilemez`
     );
   }
 });

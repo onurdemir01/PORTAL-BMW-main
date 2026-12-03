@@ -41,7 +41,7 @@ db.query = async (sqlText, params) => {
           m.cluster_name === cluster &&
           m.namespace === ns &&
           m.app_name === app
-        ),
+        )
     );
     calls.cleared.push({ cluster, app });
     return { rowCount: before - mirror.length };
@@ -75,7 +75,7 @@ function row(over = {}) {
     operation_id: 1,
     last_seen_at: null,
     drift_status: 'in_sync',
-    ...over,
+    ...over
   };
 }
 function live(over = {}) {
@@ -87,7 +87,7 @@ function live(over = {}) {
     appName: 'app1',
     readyReplicas: 1,
     workloadAbsent: false,
-    ...over,
+    ...over
   };
 }
 const refresh = (liveStates) =>
@@ -96,7 +96,7 @@ const refresh = (liveStates) =>
     tenant: 'ark',
     scannedClusters: ['orocptest1'],
     clusterStates: [], // ConfigMap YOK
-    liveStates,
+    liveStates
   });
 
 beforeEach(() => {
@@ -124,7 +124,7 @@ test('EX2 ConfigMap yok + uygulama 0`DA -> satir DURUR ve sapma isaretlenir', as
   assert.deepEqual(
     calls.updated.map((u) => u.drift),
     ['missing_on_cluster'],
-    'sapma isaretlenmedi',
+    'sapma isaretlenmedi'
   );
 });
 
@@ -142,7 +142,7 @@ test('EX4 LIVE satiri hic gelmezse eski davranis (sapma isaretlenir)', async () 
   assert.equal(calls.cleared.length, 0);
   assert.deepEqual(
     calls.updated.map((u) => u.drift),
-    ['missing_on_cluster'],
+    ['missing_on_cluster']
   );
 });
 

@@ -23,20 +23,20 @@ const olcum = (o: Partial<SpaYukOlcumu>): SpaYukOlcumu => ({
   unknownHosts: 0,
   missingHosts: 0,
   kismi: ['pencere'],
-  ...o,
+  ...o
 });
 
 describe('kismiEtiket', () => {
   it('kısa pencere: "son N günde istek yok (7 gün ölçülemedi)"', () => {
     expect(kismiEtiket(olcum({}))).toBe('son 2 günde istek yok (7 gün ölçülemedi)');
     expect(kismiEtiket(olcum({ pencereSaat: 167 }))).toBe(
-      'son 6 günde istek yok (7 gün ölçülemedi)',
+      'son 6 günde istek yok (7 gün ölçülemedi)'
     );
     expect(kismiEtiket(olcum({ pencereSaat: 5 }))).toBe(
-      'son 5 saatte istek yok (7 gün ölçülemedi)',
+      'son 5 saatte istek yok (7 gün ölçülemedi)'
     );
     expect(kismiEtiket(olcum({ pencereSaat: 0 }))).toBe(
-      'bugünkü kayıtta istek yok (7 gün ölçülemedi)',
+      'bugünkü kayıtta istek yok (7 gün ölçülemedi)'
     );
   });
 
@@ -48,7 +48,7 @@ describe('kismiEtiket', () => {
 
   it('diğer nedenler: okunamayan / satırsız sunucu, sampled', () => {
     expect(
-      kismiEtiket(olcum({ pencereSaat: 192, kismi: ['okunamayan-sunucu'], unknownHosts: 1 })),
+      kismiEtiket(olcum({ pencereSaat: 192, kismi: ['okunamayan-sunucu'], unknownHosts: 1 }))
     ).toBe('istek yok (1 sunucu ölçülemedi)');
     expect(
       kismiEtiket(
@@ -56,16 +56,16 @@ describe('kismiEtiket', () => {
           pencereSaat: 192,
           kismi: ['satirsiz-sunucu', 'okunamayan-sunucu'],
           unknownHosts: 1,
-          missingHosts: 2,
-        }),
-      ),
+          missingHosts: 2
+        })
+      )
     ).toBe('istek yok (3 sunucu ölçülemedi)');
     expect(kismiEtiket(olcum({ pencereSaat: 192, kismi: ['sampled'], sampled: true }))).toBe(
-      'istek yok (7 günün tamamı okunamadı)',
+      'istek yok (7 günün tamamı okunamadı)'
     );
     // Hem kısa pencere hem sampled: süre söylenir.
     expect(kismiEtiket(olcum({ kismi: ['sampled', 'pencere'], sampled: true }))).toBe(
-      'son 2 günde istek yok (7 gün ölçülemedi)',
+      'son 2 günde istek yok (7 gün ölçülemedi)'
     );
   });
 

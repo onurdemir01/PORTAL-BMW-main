@@ -2,7 +2,7 @@
 // dogrulamasi. Bu depodaki diger UI bekcileriyle ayni yontem: kaynak metni uzerinde
 // yapisal denetim (React calistirici yok, ama bu sinif hatalarin cogu yapisal).
 'use strict';
-const { esnek } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
+const { esnek, konum } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -43,7 +43,7 @@ const NAMES = [
   'ScaleXResultPanel',
   'StoppedPanel',
   'ScopeStep',
-  'NamespaceStep',
+  'NamespaceStep'
 ];
 
 // ── U1 Cift tik / cift is korumasi ──────────────────────────────────────────
@@ -52,12 +52,12 @@ test('U1 sihirbaz cift tik kilidini REF ile tutuyor (state degil)', () => {
   // `busy` bir React state'idir ve render'da yakalanir; ayni tick'te gelen iki tik
   // ikisi de `busy === false` gorup IKI AWX ISI acabilir.
   assert.match(codeOnly(PAGE), /busyRef\s*=\s*useRef\(false\)/);
-  assert.match(codeOnly(PAGE), /if \(busyRef\.current\) return/);
+  assert.match(codeOnly(PAGE), esnek(/if \(busyRef\.current\) return/));
 });
 
 test('U2 kesif baslatma da ref ile kilitli', () => {
   assert.match(codeOnly(WORKLOAD), /startingRef\s*=\s*useRef\(false\)/);
-  assert.match(codeOnly(WORKLOAD), /if \(startingRef\.current\) return/);
+  assert.match(codeOnly(WORKLOAD), esnek(/if \(startingRef\.current\) return/));
 });
 
 // ── U3 Yoklama dongusu unmount'ta durmali ───────────────────────────────────
@@ -70,7 +70,7 @@ test('U3 kesif yoklamasi unmount olunca DURUYOR', () => {
   assert.match(
     code,
     /aliveRef|cancelled|abort/i,
-    'yoklama dongusunde unmount kontrolu yok — istek ve setState sizar',
+    'yoklama dongusunde unmount kontrolu yok — istek ve setState sizar'
   );
 });
 
@@ -83,19 +83,23 @@ test("U4 hicbir bilesende hook'lardan ONCE erken return yok", () => {
     // Bilesen govdesi: `const X: React.FC...` satirindan sonrasi. Ust seviye yardimci
     // fonksiyonlardaki `return`ler hook sirasiyla ilgisizdir.
     const bodyStart = full.search(/const \w+: React\.FC/);
-    if (bodyStart < 0) continue;
+    if (bodyStart < 0) {
+      continue;
+    }
     const code = full.slice(bodyStart);
     const firstReturn = code.search(/^\s{2}(if \([^)]*\)\s*)?return\s/m);
     const lastHook = Math.max(
       code.lastIndexOf('useState('),
       code.lastIndexOf('useEffect('),
       code.lastIndexOf('useMemo('),
-      code.lastIndexOf('useRef('),
+      code.lastIndexOf('useRef(')
     );
-    if (firstReturn < 0 || lastHook < 0) continue;
+    if (firstReturn < 0 || lastHook < 0) {
+      continue;
+    }
     assert.ok(
       firstReturn > lastHook,
-      `${NAMES[i]}: erken return hook'lardan ONCE — hook sirasi kirilir`,
+      `${NAMES[i]}: erken return hook'lardan ONCE — hook sirasi kirilir`
     );
   }
 });
@@ -109,7 +113,7 @@ test('U5 koyu temada kirilan SABIT renk yok', () => {
   for (let i = 0; i < ALL_TSX.length; i++) {
     assert.ok(
       !/\bbg-white\b/.test(codeOnly(ALL_TSX[i])),
-      `${NAMES[i]}: bg-white koyu temada kirilir — token kullan`,
+      `${NAMES[i]}: bg-white koyu temada kirilir — token kullan`
     );
   }
 });
@@ -117,10 +121,15 @@ test('U5 koyu temada kirilan SABIT renk yok', () => {
 test('U6 rozetler ortak pf-label sinifini kullaniyor', () => {
   const css = fs.readFileSync(path.join(ROOT, 'index.css'), 'utf8');
   const used = new Set();
-  for (const code of ALL_TSX) for (const m of code.matchAll(/pf-label--(\w+)/g)) used.add(m[1]);
+  for (const code of ALL_TSX) {
+    for (const m of code.matchAll(/pf-label--(\w+)/g)) {
+      used.add(m[1]);
+    }
+  }
   assert.ok(used.size > 0, 'hic pf-label kullanilmamis');
-  for (const v of used)
+  for (const v of used) {
     assert.ok(css.includes(`pf-label--${v}`), `pf-label--${v} CSS'te tanimli degil`);
+  }
 });
 
 // ── U7 Erisilebilirlik ──────────────────────────────────────────────────────
@@ -131,7 +140,7 @@ test('U7 kesilen (truncate) her oge title tasiyor', () => {
     for (const m of code.matchAll(/<span[^>]*\btruncate\b[^>]*>/g)) {
       assert.ok(
         /title=/.test(m[0]),
-        `${NAMES[i]}: kesilen deger okunamiyor (title yok) → ${m[0].slice(0, 90)}`,
+        `${NAMES[i]}: kesilen deger okunamiyor (title yok) → ${m[0].slice(0, 90)}`
       );
     }
   }
@@ -151,7 +160,9 @@ test('U9 her girdi bir etiketle iliskili', () => {
     // erken bitirir. Etiketi bir sonraki `<` ya da `/>` gorene kadar al.
     for (const m of codeOnly(ALL_TSX[i]).matchAll(/<input\b([\s\S]*?)\/>/g)) {
       const a = m[1];
-      if (/type="(checkbox|radio)"/.test(a)) continue; // <label> icinde sarili
+      if (/type="(checkbox|radio)"/.test(a)) {
+        continue;
+      } // <label> icinde sarili
       assert.ok(/\bid=|aria-label=/.test(a), `${NAMES[i]}: etiketsiz girdi → ${m[0].slice(0, 80)}`);
     }
   }
@@ -174,16 +185,16 @@ test('U10 "Onerilen" etiketi ve on-secim YOK', () => {
   assert.match(
     code,
     /useState<ScaleXMode \| null>\(previous\?\.executionMode \?\? null\)/,
-    'calistirma modu ONCEDEN secili gelmemeli',
+    'calistirma modu ONCEDEN secili gelmemeli'
   );
   assert.match(code, /useState<ScaleXAction \| null>\(previous\?\.action \?\? null\)/);
   assert.ok(
     !/useState<ScaleXMode \| null>\("(dry_run|apply)"\)/.test(code),
-    'literal mod on-secimi YOK',
+    'literal mod on-secimi YOK'
   );
   assert.ok(
     !/useState<ScaleXAction \| null>\("(stop|restore|scale)"\)/.test(code),
-    'literal islem on-secimi YOK',
+    'literal islem on-secimi YOK'
   );
 
   const page = codeOnly(PAGE);
@@ -192,12 +203,12 @@ test('U10 "Onerilen" etiketi ve on-secim YOK', () => {
   assert.match(
     page,
     /previous=\{\s*operationTouched\s*\?\s*\{/,
-    '`previous` kosulsuz gecilirse ilk sunum on-secili olurdu',
+    '`previous` kosulsuz gecilirse ilk sunum on-secili olurdu'
   );
   assert.match(
     page,
     /const \[operationTouched, setOperationTouched\] = useState\(false\)/,
-    'bayrak FALSE baslamali — ilk gelisde notr',
+    'bayrak FALSE baslamali — ilk gelisde notr'
   );
 });
 
@@ -209,8 +220,8 @@ test('U11 iki mod kartinin sinif dizesi AYNI', () => {
   // yakalanmasi mumkun degil.
   const cards = [
     ...OPERATION.matchAll(
-      /onClick=\{\(\) => setMode\(["'](dry_run|apply)["']\)\}[^`]*?className=\{`([^`]+)`\}/g,
-    ),
+      /onClick=\{\(\) => setMode\(["'](dry_run|apply)["']\)\}[^`]*?className=\{`([^`]+)`\}/g
+    )
   ];
   assert.equal(cards.length, 2, 'iki mod karti bulunamadi');
   const norm = (s) =>
@@ -221,7 +232,7 @@ test('U11 iki mod kartinin sinif dizesi AYNI', () => {
   assert.equal(
     norm(cards[0][2]),
     norm(cards[1][2]),
-    'iki secenek gorsel olarak esit agirlikta DEGIL',
+    'iki secenek gorsel olarak esit agirlikta DEGIL'
   );
 });
 
@@ -232,11 +243,11 @@ test('U12 playbook degisken adlari ekranda GORUNMUYOR', () => {
       'allow_partial_execution',
       'bulk_change_confirmation',
       'change_confirmation',
-      'verification_timeout',
+      'verification_timeout'
     ]) {
       assert.ok(
         !visible.includes(`>${v}`) && !new RegExp(`"[^"]*${v}[^"]*"\\s*[},]`).test(visible),
-        `${NAMES[i]}: playbook degiskeni "${v}" kullaniciya gosteriliyor`,
+        `${NAMES[i]}: playbook degiskeni "${v}" kullaniciya gosteriliyor`
       );
     }
   }
@@ -250,7 +261,7 @@ test('U13 calistirmaya ozel TUM alanlar sifirlaniyor (HER iki yolda)', () => {
   // ama secimleri KENDISI belirler.
   const reset = PAGE.slice(
     PAGE.indexOf('function resetRunState()'),
-    PAGE.indexOf('function restart()'),
+    PAGE.indexOf('function restart()')
   );
   for (const f of [
     'setJob',
@@ -260,17 +271,17 @@ test('U13 calistirmaya ozel TUM alanlar sifirlaniyor (HER iki yolda)', () => {
     'setNotice',
     'setError',
     'setCancelling',
-    'setElapsed',
+    'setElapsed'
   ]) {
     assert.ok(
       reset.includes(f),
-      `resetRunState() ${f} cagirmiyor — onceki islemin izi ekranda kalir`,
+      `resetRunState() ${f} cagirmiyor — onceki islemin izi ekranda kalir`
     );
   }
 
   const body = PAGE.slice(
     PAGE.indexOf('function restart()'),
-    PAGE.indexOf('async function guarded'),
+    PAGE.indexOf('async function guarded')
   );
   // `env`/`tenant`/`clusters` BILEREK korunuyor (kullanici ayni kapsamda ikinci bir
   // islem yapacak). Ama calistirmaya ozel her alan sifirlanmali; kalan bir deger
@@ -284,13 +295,13 @@ test('U13 calistirmaya ozel TUM alanlar sifirlaniyor (HER iki yolda)', () => {
     'setTargetReplicas',
     'setVerificationTimeout',
     'setAllowPartial',
-    'setMailCc',
+    'setMailCc'
   ]) {
     assert.ok(body.includes(f), `restart() ${f} cagirmiyor — deger sonraki isleme tasinir`);
   }
   assert.ok(
     body.includes('resetRunState()'),
-    'restart() onceki calistirmanin izlerini temizlemiyor',
+    'restart() onceki calistirmanin izlerini temizlemiyor'
   );
 });
 
@@ -301,12 +312,12 @@ test('U13b panelden gelen "Geri Al" da onceki calistirmanin izlerini TEMIZLIYOR'
   const body = PAGE.slice(PAGE.indexOf('function restoreFromPanel'), PAGE.indexOf('const back ='));
   assert.ok(
     body.includes('resetRunState()'),
-    'restoreFromPanel onceki calistirmanin izlerini temizlemiyor',
+    'restoreFromPanel onceki calistirmanin izlerini temizlemiyor'
   );
   // Temizlik, yeni degerler yazilmadan ONCE olmali; sonra cagrilirsa onlari ezer.
   assert.ok(
     body.indexOf('resetRunState()') < body.indexOf('setClusters('),
-    'resetRunState() yeni degerlerden SONRA cagriliyor — onlari ezer',
+    'resetRunState() yeni degerlerden SONRA cagriliyor — onlari ezer'
   );
 });
 
@@ -319,7 +330,7 @@ test('U14 restoreFromPanel geri alma icin gerekli alanlari SET ediyor', () => {
     'setWorkloads',
     'setAction',
     'setExecutionMode',
-    'setStep',
+    'setStep'
   ]) {
     assert.ok(body.includes(f), `restoreFromPanel ${f} cagirmiyor`);
   }
@@ -336,7 +347,7 @@ test('U15 kullanici kapi yanitinda KILITLENMIYOR', () => {
   assert.match(
     body,
     /ocoDecisionRequired|ocoExpired|writtenConfirmRequired|reasonRequired/,
-    'kapi el sikisma yanitlari ele alinmiyor — kullanici cikmaza duser',
+    'kapi el sikisma yanitlari ele alinmiyor — kullanici cikmaza duser'
   );
 });
 
@@ -360,7 +371,9 @@ test('U17 API istemcisi sunucunun DONDURDUGU alan adlarini okuyor', () => {
 test('U18 API tum uclari BASE onekiyle cagiriyor', () => {
   for (const m of API.matchAll(/fetch\(`?([^`,)]*)/g)) {
     const url = m[1];
-    if (!url || url.startsWith('${BASE}') || url.includes('BASE')) continue;
+    if (!url || url.startsWith('${BASE}') || url.includes('BASE')) {
+      continue;
+    }
     assert.fail(`API BASE disi cagri: ${url}`);
   }
 });
@@ -415,7 +428,7 @@ test('U25 sapmali kayitta ve SUREN islemde "Geri Al" GOSTERILMIYOR', () => {
   // gibi karisik tirnakli bir metin cikiyor. Bu yuzden ham kaynakta `["']` ile
   // ariyoruz; kural zaten tirnagin turuyle ilgili degil.
   const restoreGate = flat(STOPPED).match(
-    /driftStatus === ["']in_sync["'] && [^&]*phase !== ["']restoring["'] && onRestore && \(/,
+    /driftStatus === ["']in_sync["'] && [^&]*phase !== ["']restoring["'] && onRestore && \(/
   );
   assert.ok(restoreGate, 'geri alma butonu sapma + suren islem + onRestore zincirine BAGLI degil');
   // Suren bir geri alma varken sunucu ikinci istegi 409 ile reddediyor (ayna kilidi).
@@ -425,7 +438,7 @@ test('U25 sapmali kayitta ve SUREN islemde "Geri Al" GOSTERILMIYOR', () => {
   assert.match(
     flat(STOPPED),
     /phase !== ["']restoring["'] && onRestore/,
-    'geri alma surerken buton hala tiklanabiliyor',
+    'geri alma surerken buton hala tiklanabiliyor'
   );
   assert.match(code, /Geri alma sürüyor/, 'suren islem kullaniciya SOYLENMIYOR');
 });
@@ -445,7 +458,7 @@ test('U26 sayfa uc yerde de AYNI anahtarla kayitli', () => {
   assert.match(elements, /route: '\/scalex'/);
   assert.ok(
     elements.includes("'ScaleX'") && /itemIds:.*ScaleX/.test(elements),
-    'nav grubuna eklenmemis',
+    'nav grubuna eklenmemis'
   );
 });
 
@@ -454,7 +467,7 @@ test('U27 sayfa route bazli code-splitting ile yukleniyor', () => {
   // lazyWithRetry = React.lazy + chunk hatasinda bir kez yeniden deneme (2026-09-22).
   assert.match(
     read('App.tsx').replace(/"/g, "'"),
-    /(React\.lazy|lazyWithRetry)\(\(\) => import\('@\/components\/scalex\/ScaleXPage'\)\)/,
+    /(React\.lazy|lazyWithRetry)\(\(\) => import\('@\/components\/scalex\/ScaleXPage'\)\)/
   );
 });
 
@@ -463,7 +476,7 @@ test('U27 sayfa route bazli code-splitting ile yukleniyor', () => {
 test("U28 OperationStep'in topladigi HER alan calistirmaya gidiyor", () => {
   const runBody = PAGE.slice(
     PAGE.indexOf('const r = await scalexApi.run('),
-    PAGE.indexOf('if (!r.ok)'),
+    PAGE.indexOf('if (!r.ok)')
   );
   for (const f of [
     'action',
@@ -471,7 +484,7 @@ test("U28 OperationStep'in topladigi HER alan calistirmaya gidiyor", () => {
     'targetReplicas',
     'verificationTimeout',
     'allowPartial',
-    'mailCc',
+    'mailCc'
   ]) {
     assert.ok(runBody.includes(f), `${f} toplaniyor ama calistirmaya GONDERILMIYOR`);
   }
@@ -488,15 +501,17 @@ test('U29 kullanilmayan import yok', () => {
           x
             .trim()
             .split(/\s+as\s+/)
-            .pop(),
+            .pop()
         )
         .filter(Boolean);
       for (const n of names) {
-        if (n.startsWith('type ')) continue;
+        if (n.startsWith('type ')) {
+          continue;
+        }
         const body = code.slice(code.indexOf('\n', m.index));
         assert.ok(
           new RegExp(`\\b${n.replace('type ', '')}\\b`).test(body),
-          `${NAMES[i]}: kullanilmayan import → ${n}`,
+          `${NAMES[i]}: kullanilmayan import → ${n}`
         );
       }
     }
@@ -507,7 +522,7 @@ test('U30 sonsuz yoklama dongusunde hata siniri var', () => {
   assert.match(
     codeOnly(WORKLOAD),
     /MAX_POLL_ERRORS/,
-    'ardisik hatada donguden cikilmazsa sekme sonsuza dek istek atar',
+    'ardisik hatada donguden cikilmazsa sekme sonsuza dek istek atar'
   );
 });
 
@@ -521,7 +536,7 @@ test('V1 HPA sabitleme kutusu ONCEDEN SECILI DEGIL', () => {
   assert.match(code, /const \[hpaPin, setHpaPin\] = useState\(previous\?\.hpaPin \?\? false\)/);
   assert.ok(
     !/const \[hpaPin, setHpaPin\] = useState\((true|previous\?\.hpaPin \?\? true)\)/.test(code),
-    'HPA sabitleme varsayilan olarak ACIK olamaz',
+    'HPA sabitleme varsayilan olarak ACIK olamaz'
   );
 });
 
@@ -563,26 +578,26 @@ test('V8 durdurma yasi esigi hesaplaniyor', () => {
 
 test('V9 saglik kontrolu YALNIZCA gercek degisiklikten sonra kosar', () => {
   const body = PAGE.slice(
-    PAGE.indexOf('healthStartedRef.current) return'),
-    PAGE.indexOf('// İş bitince yapılandırılmış'),
+    konum(PAGE, 'healthStartedRef.current) return'),
+    PAGE.indexOf('// İş bitince yapılandırılmış')
   );
-  assert.match(body, /mode !== ["']apply["']/, 'dry_run sonrasi saglik kontrolu anlamsiz');
+  assert.match(body, esnek(/mode !== ["']apply["']/), 'dry_run sonrasi saglik kontrolu anlamsiz');
   assert.match(
     body,
     /action === ["']stop["']/,
-    'Durdur sonrasi 0 pod bekleniyor — saglik kontrolu anlamsiz',
+    'Durdur sonrasi 0 pod bekleniyor — saglik kontrolu anlamsiz'
   );
   assert.match(
     body,
     /overallStatus === ["']FAIL["']/,
-    'zaten basarisiz bir iste saglik sormanin anlami yok',
+    'zaten basarisiz bir iste saglik sormanin anlami yok'
   );
 });
 
 test('V10 saglik kontrolu BEST-EFFORT — asil sonucu gizlemiyor', () => {
   const body = PAGE.slice(
     PAGE.indexOf('healthStartedRef.current = true'),
-    PAGE.indexOf('// İş bitince yapılandırılmış'),
+    PAGE.indexOf('// İş bitince yapılandırılmış')
   );
   // Yetki hatasi (401/403) donguyu DURDURUR — gereksiz yeniden deneme yapilmaz.
   assert.match(body, /401.*403|403.*401/, 'saglik yoklamasi 401/403 hatasinda durmali');
@@ -599,16 +614,16 @@ test('V12 saglik durumu ve kilidi de sifirlaniyor', () => {
   // temizleniyor (eskiden yalnizca `restart()`ta vardi ve o yol onu hic cagirmiyordu).
   const reset = PAGE.slice(
     PAGE.indexOf('function resetRunState()'),
-    PAGE.indexOf('function restart()'),
+    PAGE.indexOf('function restart()')
   );
   assert.ok(reset.includes('setHealth(null)'), 'onceki islemin saglik sonucu ekranda kalirdi');
   assert.ok(
     reset.includes('healthStartedRef.current = false'),
-    'ikinci islem icin saglik hic kosmazdi',
+    'ikinci islem icin saglik hic kosmazdi'
   );
   const body = PAGE.slice(
     PAGE.indexOf('function restart()'),
-    PAGE.indexOf('async function guarded'),
+    PAGE.indexOf('async function guarded')
   );
   assert.ok(body.includes('setHpaPin(false)'), 'HPA sabitleme tercihi sonraki isleme tasinirdi');
 });
@@ -616,7 +631,7 @@ test('V12 saglik durumu ve kilidi de sifirlaniyor', () => {
 test('V13 hpaPin calistirmaya GERCEKTEN gonderiliyor', () => {
   const runBody = PAGE.slice(
     PAGE.indexOf('const r = await scalexApi.run('),
-    PAGE.indexOf('if (!r.ok)'),
+    PAGE.indexOf('if (!r.ok)')
   );
   assert.ok(runBody.includes('hpaPin'), 'kutu isaretlense de sunucuya gitmezdi');
 });
@@ -645,7 +660,7 @@ test('W2 kirpilmis listede kapsam ACIKCA soyleniyor', () => {
   assert.match(
     codeOnly(RESULT),
     /targetsTruncated[\s\S]{0,120}yalnızca yukarıda görünen/,
-    'kirpilmis listede kapsam uyarisi yok',
+    'kirpilmis listede kapsam uyarisi yok'
   );
 });
 
@@ -672,7 +687,7 @@ test('X1 UYDURMA metrik gosterilmiyor: canli ayrinti yalnizca KESIF satirlarinda
   assert.match(
     code,
     /live \? w\.specReplicas : "\?"/,
-    'mevcut replica sentetik satirda uydurma gosteriliyor',
+    'mevcut replica sentetik satirda uydurma gosteriliyor'
   );
 });
 
@@ -684,14 +699,14 @@ test('X2 sentetik satirlar `source: "mirror"` ile isaretleniyor', () => {
   assert.match(
     api,
     /source:\s*["']discovery["']\s*\|\s*["']mirror["'];/,
-    'kaynak alani opsiyonel ya da yok',
+    'kaynak alani opsiyonel ya da yok'
   );
   const page = codeOnly(PAGE);
   const synthetic = (page.match(/source:\s*["']mirror["']/g) || []).length;
   assert.equal(
     synthetic,
     2,
-    `sentetik kurulum sayisi degismis (${synthetic}) — yeni yol isaretlenmemis olabilir`,
+    `sentetik kurulum sayisi degismis (${synthetic}) — yeni yol isaretlenmemis olabilir`
   );
 });
 
@@ -701,7 +716,7 @@ test('X3 "zaten durdurulmus" rozeti YALNIZCA `stop` dalinda', () => {
   assert.match(
     codeOnly(PREVIEW),
     /action === "stop" && w\.statePhase === "scaled_down"/,
-    'rozet islemden bagimsiz gosteriliyor',
+    'rozet islemden bagimsiz gosteriliyor'
   );
 });
 
@@ -736,12 +751,12 @@ test('Y1 tekillestirme ADA bazinda — ayni ad farkli tipte bile tek satir', () 
   assert.match(
     code,
     /\[\.\.\.rowsByName\.keys\(\)\]/,
-    'liste benzersiz adlardan kurulmuyor — ayni ad birden fazla satir uretebilir',
+    'liste benzersiz adlardan kurulmuyor — ayni ad birden fazla satir uretebilir'
   );
   assert.doesNotMatch(
     code,
     /\$\{w\.name\}\\u0000\$\{w\.kind\}/,
-    'satir anahtari hala ad+tip — name-only secim bozulur',
+    'satir anahtari hala ad+tip — name-only secim bozulur'
   );
 });
 
@@ -754,7 +769,7 @@ test('Y2 ayni ad farkli tipte ise ekran TIP OZETI ve UYARI gosterir', () => {
   assert.match(
     code,
     /cluster[’']a göre değişir/,
-    'kullaniciya farkli clusterlarda farkli tip oldugu soylenmiyor',
+    'kullaniciya farkli clusterlarda farkli tip oldugu soylenmiyor'
   );
 });
 
@@ -770,7 +785,7 @@ test('Y3 olceklenemeyen tipler LISTEDE ama SECILEMEZ', () => {
   assert.match(
     code,
     /const locked = (isLockedName\(w\.name\)|w\.scalable === false)/,
-    'satir kilidi olceklenebilirlikten TURETILMIYOR',
+    'satir kilidi olceklenebilirlikten TURETILMIYOR'
   );
   // Yeni bicim kullaniliyorsa kaynagi da olceklenebilirlik OLMALI — yoksa
   // `isLockedName` her seye `false` dondurup kilidi sessizce kaldirabilirdi.
@@ -778,7 +793,7 @@ test('Y3 olceklenemeyen tipler LISTEDE ama SECILEMEZ', () => {
     assert.match(
       code,
       /isLockedName = useCallback\([\s\S]{0,200}w\.scalable === false/,
-      'isLockedName olceklenebilirlige bakmiyor — kilit sahte',
+      'isLockedName olceklenebilirlige bakmiyor — kilit sahte'
     );
   }
   // Harfi harfine bir ifade DEGIL, `locked`in secimi gercekten kapattigi aranir:
@@ -786,7 +801,7 @@ test('Y3 olceklenemeyen tipler LISTEDE ama SECILEMEZ', () => {
   assert.match(
     code,
     /disabled=\{[^}]*\blocked\b[^}]*\}/,
-    'DaemonSet/CronJob secilebilir kaliyor — replica ile olceklenemezler',
+    'DaemonSet/CronJob secilebilir kaliyor — replica ile olceklenemezler'
   );
   assert.match(code, /checked=\{!locked/, 'kilitli satir yine de isaretli gorunebilir');
   assert.match(code, /ölçeklenemez/, 'neden secilemedigi yazmiyor');
@@ -806,8 +821,8 @@ test('L1 hizli suzgecler AD duzeyinde ve HERHANGI bir cluster kosuluyla calisir'
   // KARAR NOKTASI: suzgec listeyi gercekten daraltmali (tanim yetmez).
   assert.match(
     code,
-    /if \(filters\.has\(f\.key\) && !rows\.some\(f\.test\)\) return false;/,
-    'suzgecler listeyi daraltmiyor — cipler suslemeye donusur',
+    esnek(/if \(filters\.has\(f\.key\) && !rows\.some\(f\.test\)\) return false;/),
+    'suzgecler listeyi daraltmiyor — cipler suslemeye donusur'
   );
   // Kosul AD duzeyinde `some` ile sorulmali: secim ad bazinda oldugu icin tek bir
   // cluster'daki durum da kullaniciyi ilgilendirir.
@@ -828,12 +843,12 @@ test('L3 toplu secim YALNIZCA gorunen ve secilebilir satirlara dokunur', () => {
   assert.match(
     code,
     /selectableVisible = useMemo\([\s\S]{0,200}list\.filter\(\(w\) => !isLockedName\(w\.name\)\)/,
-    'toplu secim gorunen+secilebilir kumesinden turetilmiyor',
+    'toplu secim gorunen+secilebilir kumesinden turetilmiyor'
   );
   assert.match(
     code,
     /setSelected\(\(prev\) => \[\.\.\.new Set\(\[\.\.\.prev, \.\.\.selectableVisible\]\)\]\)/,
-    'toplu secim mevcut secimi korumuyor ya da gorunen kumeyi kullanmiyor',
+    'toplu secim mevcut secimi korumuyor ya da gorunen kumeyi kullanmiyor'
   );
 });
 
@@ -844,7 +859,7 @@ test('L4 gruplama VARSAYILAN KAPALI (bugunku davranis degismez)', () => {
     // Bu dosyanin `codeOnly`si tek tirnaklari CIFTE cevirir (prettier uyumlulugu) —
     // desen de cift tirnakla yazilmali.
     /useState<"none" \| "kind" \| "status">\("none"\)/,
-    'gruplama varsayilani kapali degil — mevcut akis sessizce degisir',
+    'gruplama varsayilani kapali degil — mevcut akis sessizce degisir'
   );
   // BICIM DEGIL KURAL. Onceki desen `{groups.map(` idi — acilis suslu parantezi
   // biciminin bir parcasiydi ve liste iki render yoluna ayrilinca (duz /
@@ -853,9 +868,9 @@ test('L4 gruplama VARSAYILAN KAPALI (bugunku davranis degismez)', () => {
   assert.match(code, /groups\.map\(\(g\) =>/, 'duz render yolunda gruplar RENDER edilmiyor');
   assert.match(
     code,
-    /for \(const g of groups\)/,
+    esnek(/for \(const g of groups\)/),
     'sanallastirilmis yolu besleyen duz dizi gruplardan uretilmiyor — ' +
-      'esik ustunde grup basliklari SESSIZCE kaybolur',
+      'esik ustunde grup basliklari SESSIZCE kaybolur'
   );
 });
 
@@ -869,7 +884,7 @@ test('L7 satir govdesi TEK yerde (iki render yolu AYRISAMAZ)', () => {
   const uses = code.match(/renderRow\(/g) || [];
   assert.ok(
     uses.length >= 3,
-    `renderRow ${uses.length - 1} yerde kullaniliyor — her iki render yolu da onu cagirmali`,
+    `renderRow ${uses.length - 1} yerde kullaniliyor — her iki render yolu da onu cagirmali`
   );
   // Ve satiri ayakta tutan alan gercekten GOVDENIN ICINDE olmali.
   //
@@ -882,8 +897,9 @@ test('L7 satir govdesi TEK yerde (iki render yolu AYRISAMAZ)', () => {
   let depth = 0;
   let close = -1;
   for (let i = open; i < code.length; i++) {
-    if (code[i] === '{') depth++;
-    else if (code[i] === '}' && --depth === 0) {
+    if (code[i] === '{') {
+      depth++;
+    } else if (code[i] === '}' && --depth === 0) {
       close = i;
       break;
     }
@@ -893,7 +909,7 @@ test('L7 satir govdesi TEK yerde (iki render yolu AYRISAMAZ)', () => {
   assert.match(
     body,
     /isLockedName\(w\.name\)/,
-    'renderRow govdesi kilit kararini icermiyor — satir mantigi baska yere kacmis',
+    'renderRow govdesi kilit kararini icermiyor — satir mantigi baska yere kacmis'
   );
 });
 
@@ -905,9 +921,9 @@ test('N1 namespace sayaci "SAYILMADI" ile "SIFIR"u AYIRIR', () => {
       'components',
       'scalex',
       'steps',
-      'NamespaceStep.tsx',
+      'NamespaceStep.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   const code = codeOnly(src);
   // Sunucu sozlesmesi (ocp-catalog.cjs) acikca soyluyor: onbellekten gelen
@@ -917,7 +933,7 @@ test('N1 namespace sayaci "SAYILMADI" ile "SIFIR"u AYIRIR', () => {
   assert.match(
     code,
     /sayı bilinmiyor/,
-    'tanimsiz sayi icin ayri bir cumle yok — ekran "sayilmadi"ya "yok" diyor',
+    'tanimsiz sayi icin ayri bir cumle yok — ekran "sayilmadi"ya "yok" diyor'
   );
   // Ve sifir gercekten sifir oldugunda hala "kayit yok" demeli: uc durum, uc cumle.
   assert.match(code, /count === 0/, 'sifir ile tanimsiz ayni dala dusuyor');
@@ -931,9 +947,9 @@ test('N2 katalog OKUNAMADIGINDA ekran "bulunamadi" DEMEZ', () => {
       'components',
       'scalex',
       'steps',
-      'NamespaceStep.tsx',
+      'NamespaceStep.tsx'
     ),
-    'utf8',
+    'utf8'
   );
   const code = codeOnly(src);
   // Katalog iki kaynaktan okur; biri patlarsa digeriyle devam eder ve `ok: true`
@@ -941,7 +957,7 @@ test('N2 katalog OKUNAMADIGINDA ekran "bulunamadi" DEMEZ', () => {
   assert.match(
     code,
     /unreadableSources/,
-    'ekran okunamayan kaynak bilgisini hic tuketmiyor — sessiz eksiklik geri geldi',
+    'ekran okunamayan kaynak bilgisini hic tuketmiyor — sessiz eksiklik geri geldi'
   );
   // Bos-liste mesaji bu bilgiye GERCEKTEN dallanmali; alani okuyup kullanmamak
   // bekciyi kandirirdi.
@@ -949,7 +965,7 @@ test('N2 katalog OKUNAMADIGINDA ekran "bulunamadi" DEMEZ', () => {
   assert.match(
     empty.slice(0, 600),
     /unreadable\.length > 0/,
-    'bos liste mesaji okunamayan kaynaga gore DEGISMIYOR',
+    'bos liste mesaji okunamayan kaynaga gore DEGISMIYOR'
   );
 });
 
@@ -958,7 +974,7 @@ test('L5 secim cubugu YAPISKAN (uzun listede sayac kaybolmaz)', () => {
   assert.match(
     code,
     /sticky bottom-0[^"]*/,
-    'patlama yaricapi sayaci uzun listede ekranin altinda kaliyor',
+    'patlama yaricapi sayaci uzun listede ekranin altinda kaliyor'
   );
 });
 
@@ -967,7 +983,7 @@ test('L6 bos sonuc SUZGECTEN mi aramadan mi geldigini soyluyor', () => {
   assert.match(
     code,
     /query \|\| filters\.size > 0/,
-    'bos liste mesaji suzgecleri hesaba katmiyor — kullanici namespace bos saniyor',
+    'bos liste mesaji suzgecleri hesaba katmiyor — kullanici namespace bos saniyor'
   );
   assert.match(code, /Süzgeçleri temizle/, 'bos ekranda cikis yolu yok');
 });
@@ -980,7 +996,7 @@ test('Y4 BAKILAMAYAN tip kullaniciya OZET, yoneticiye TAM LISTE', () => {
   assert.match(
     code,
     /\{askable\.length > 0 && \(/,
-    'bakilamayan tipler hesaplaniyor ama EKRANA hic basilmiyor',
+    'bakilamayan tipler hesaplaniyor ama EKRANA hic basilmiyor'
   );
   // KULLANICI EKRANINDA `api_absent` SAYILMAZ. O tip cluster'da kurulu degil;
   // yapilacak bir sey yok. Sayaca katmak, cozulemeyecek bir eksik varmis
@@ -989,17 +1005,17 @@ test('Y4 BAKILAMAYAN tip kullaniciya OZET, yoneticiye TAM LISTE', () => {
   assert.match(
     code,
     /filter\(\(k\) => k\.reason === "no_permission"\)/,
-    'kullanici ekraninda api_absent de sayiliyor — cozulemeyecek eksik gosteriliyor',
+    'kullanici ekraninda api_absent de sayiliyor — cozulemeyecek eksik gosteriliyor'
   );
   assert.match(
     code,
     /const bilgiUyarisi = \(askable\.length > 0 \? 1 : 0\)/,
-    'baslik sayaci `askable` yerine tum bakilamayan tipleri sayiyor — yalnizca api_absent varken de uyari gosterir',
+    'baslik sayaci `askable` yerine tum bakilamayan tipleri sayiyor — yalnizca api_absent varken de uyari gosterir'
   );
   assert.doesNotMatch(
     code,
     esnek(/\{unreadableKinds\.length > 0 &&/),
-    'ozet `askable` yerine tum bakilamayan tiplere baglanmis',
+    'ozet `askable` yerine tum bakilamayan tiplere baglanmis'
   );
   // TAM KAYNAK ADI kullanici ekraninda da korunur: kullanici ayrintiyi acarsa
   // platform ekibine goturecegi metni dogru gormeli.
@@ -1020,7 +1036,7 @@ test('Y4b yonetici ekrani TAM metni ve IKI NEDENI ayri tutuyor', () => {
   assert.match(
     admin,
     /it\.verb \|\| "list"\} \$\{it\.resource \|\| it\.kind\}/,
-    'talep metni tam kaynak adini kullanmiyor',
+    'talep metni tam kaynak adini kullanmiyor'
   );
 });
 
@@ -1038,7 +1054,7 @@ test('Y6 tip haritasi YALNIZCA kesiften gelen satirlardan uretilir', () => {
   assert.match(
     page,
     /w\.source === ["']discovery["'][\s\S]{0,120}workloadKinds|workloadKinds[\s\S]{0,200}w\.source === ["']discovery["']/,
-    'bayat (ayna kaynakli) tipler de haritaya giriyor olabilir',
+    'bayat (ayna kaynakli) tipler de haritaya giriyor olabilir'
   );
 });
 
@@ -1050,17 +1066,17 @@ test('Y7 ayni ad farkli tipte oldugunda secim IZIN VERILIR; her cluster kendi ti
   assert.doesNotMatch(
     code,
     esnek(/const kindBlocked = isKindBlocked\(w\)/),
-    'eski tip kilidi hala var',
+    'eski tip kilidi hala var'
   );
   assert.doesNotMatch(
     code,
     esnek(/farklı bir tip seçildi/),
-    'kullanici artik farkli tip yuzunden engellenmiyor',
+    'kullanici artik farkli tip yuzunden engellenmiyor'
   );
   assert.match(
     code,
     /clusterWorkloadKinds/,
-    'per-cluster tip haritasi WorkloadStep icinde uretilmiyor',
+    'per-cluster tip haritasi WorkloadStep icinde uretilmiyor'
   );
   assert.match(page, /clusterWorkloadKinds/, 'per-cluster tip haritasi calistirmaya gitmiyor');
 });
@@ -1075,17 +1091,17 @@ test('Z1 secim kimligi KOSULSUZ AD — geri donuste secim kaybolmaz', () => {
   assert.doesNotMatch(
     code,
     esnek(/ambiguousNames\.has\(w\.name\) \? `\$\{w\.name\}/),
-    'secim kimligi hala KOSULLU',
+    'secim kimligi hala KOSULLU'
   );
   assert.match(
     code,
     /const keyOf = \(w: ScaleXWorkload\) => w\.name/,
-    'tek kimlik fonksiyonu name donmuyor',
+    'tek kimlik fonksiyonu name donmuyor'
   );
   assert.match(
     code,
     /const isSelected = \(w: ScaleXWorkload\) => selected\.includes\(keyOf\(w\)\)/,
-    'secim kontrolu keyOf uzerinden gitmiyor',
+    'secim kontrolu keyOf uzerinden gitmiyor'
   );
 });
 
@@ -1097,7 +1113,7 @@ test('Z2 secim anahtarlari ekrana GERI VERILIR', () => {
   assert.match(
     page,
     /initial=\{workloadKeys\}/,
-    '`initial` hala duz ad listesi — geri donuste secim eslesmez',
+    '`initial` hala duz ad listesi — geri donuste secim eslesmez'
   );
   // Yeni namespace/yeniden baslatma eski secimi TASIMAMALI.
   assert.match(page, /setWorkloadKeys\(\[\]\)/, 'sifirlama yollarinda anahtarlar temizlenmiyor');
@@ -1110,7 +1126,7 @@ test('Z3 liste dolu ama hicbiri secilemiyorsa SEBEBI yazilir', () => {
   assert.match(
     code,
     /list\.length > 0 && list\.every\(\(w\) => w\.scalable === false\)/,
-    'yalnizca secilemez satir kalan durum hic ele alinmiyor',
+    'yalnizca secilemez satir kalan durum hic ele alinmiyor'
   );
   assert.match(code, /replica ile ölçeklenemeyen/, 'kullaniciya sebep yazilmiyor');
 });
@@ -1126,7 +1142,7 @@ test('W1 RBAC cumlesi TAM KAYNAK ADINI yazar (kisa ad platform ekibine yanlis me
   assert.match(
     code,
     /\{k\.verb \|\| ['"]list['"]\} \{k\.resource \|\| k\.kind\}/,
-    'ekran hala kisa adi yaziyor — tam kaynak adi kullanilmali',
+    'ekran hala kisa adi yaziyor — tam kaynak adi kullanilmali'
   );
 });
 
@@ -1138,7 +1154,7 @@ test('W2 keşfedilen CRD, DaemonSet metniyle ANLATILMAZ', () => {
   assert.match(
     code,
     /notScalableReason === ['"]unsupported_kind['"]/,
-    'kesfedilen CRD icin ayri dal yok — DaemonSet metnine duser',
+    'kesfedilen CRD icin ayri dal yok — DaemonSet metnine duser'
   );
   assert.match(code, /bu nesne tipini henüz işleyemiyor/, 'kullaniciya dogru sebep yazilmiyor');
   // Uc dal da AYRI kalmali: suspend (CronJob) · unsupported_kind (CRD) · dugum (DaemonSet).
@@ -1163,12 +1179,12 @@ test('HS9 otomatik tarama hafizasi HER RENDER`da yeniden kurulmuyor', () => {
   assert.match(
     kod,
     /const \[autoScanMemo\] = useState<Map<string, number>>\(\(\) => new Map\(\)\)/,
-    'hafiza kararli bir baslatici ile kurulmuyor (useState baslaticisi / useRef)',
+    'hafiza kararli bir baslatici ile kurulmuyor (useState baslaticisi / useRef)'
   );
   // Her render'da yeni bir Map: koruma her turda sifirlanir.
   assert.ok(
     !/const autoScanMemo = new Map/.test(kod),
-    'hafiza her render`da yeniden kuruluyor — remount korumasi ETKISIZ',
+    'hafiza her render`da yeniden kuruluyor — remount korumasi ETKISIZ'
   );
 });
 
@@ -1179,7 +1195,7 @@ test('HS10 hafiza `WorkloadStep`e GERCEKTEN geciriliyor', () => {
   assert.ok(i > 0, 'WorkloadStep render edilmiyor');
   const blok = kod.slice(
     i,
-    kod.indexOf('/>', i) > 0 ? kod.indexOf('onSubmit={(v) => {', i) : i + 600,
+    kod.indexOf('/>', i) > 0 ? kod.indexOf('onSubmit={(v) => {', i) : i + 600
   );
   assert.match(blok, /autoScanMemo=\{autoScanMemo\}/, 'hafiza bilesene GECIRILMIYOR');
 });
@@ -1202,7 +1218,7 @@ test('OSU1 pencere kapaliyken SESSIZ metin degil, GERCEK SECIM sunuluyor', () =>
   // Eski hal: dogrudan `setNotice(...)` + `setStep('done')` ve baska hicbir sey.
   assert.ok(
     !/setNotice\([\s\S]{0,200}tekrar deneyin/.test(dal),
-    'hala "tekrar deneyin" metniyle sessizce erteliyor',
+    'hala "tekrar deneyin" metniyle sessizce erteliyor'
   );
 });
 
@@ -1213,7 +1229,7 @@ test('OSU2 zamanlama ILK ISTEGIN argumanlariyla tekrarlaniyor', () => {
   assert.match(
     kod,
     /run\(\{ \.\.\.pendingSchedule\.extra, ocoAction: "schedule" \}\)/,
-    'zamanlama istegi orijinal argumanlari TASIMIYOR',
+    'zamanlama istegi orijinal argumanlari TASIMIYOR'
   );
   assert.match(kod, /extra,/, '`extra` saklanmiyor');
 });
@@ -1230,7 +1246,7 @@ test('OSU3 zamanlama paneli HER ADIMDA gorunuyor (yalniz sonuc ekraninda degil)'
   const sonKapanis = oncesi.lastIndexOf('</div>');
   assert.ok(
     sonKapanis > sonAdimKosulu,
-    'panel bir ADIM blogunun ICINDE — kaydini iptal etmek isteyen once sihirbazi doldurmak zorunda kalir',
+    'panel bir ADIM blogunun ICINDE — kaydini iptal etmek isteyen once sihirbazi doldurmak zorunda kalir'
   );
 });
 
@@ -1240,9 +1256,9 @@ test('OSU4 iptal BASARISIZ olabilir ve ekran bunu SOYLER', () => {
   const govde = codeOnly(PANEL);
   const iptal = govde.slice(
     govde.indexOf('async function iptal'),
-    govde.indexOf('async function guncelle'),
+    govde.indexOf('async function guncelle')
   );
-  assert.match(iptal, /if \(!r\.ok\) setError/, 'iptal basarisizligi YUTULUYOR');
+  assert.match(iptal, esnek(/if \(!r\.ok\) setError/), 'iptal basarisizligi YUTULUYOR');
   assert.match(iptal, /await load\(\)/, 'liste tazelenmiyor — ekran bayat kalir');
 });
 
@@ -1259,7 +1275,7 @@ test('OSU6 yalnizca ACIK kayitlarda iptal/guncelleme dugmesi var', () => {
   assert.match(
     govde,
     /const ACIK = new Set\(\["SCHEDULED", "AWX_SCHEDULED", "PENDING_APPROVAL"\]\)/,
-    'acik durum kumesi degismis',
+    'acik durum kumesi degismis'
   );
   assert.match(govde, /\{acik && \(/, 'kapanmis kayitta da dugme gosteriliyor');
 });

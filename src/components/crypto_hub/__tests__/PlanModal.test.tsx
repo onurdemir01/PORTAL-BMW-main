@@ -13,14 +13,14 @@ vi.mock('@/api/cryptoHubApi', () => ({ cryptoHubApi: api }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('@/hooks/useToast', () => ({ toast }));
 vi.mock('@/components/crypto_hub/ValuesEditor', () => ({
-  ValuesEditor: (p: { release: string }) => <div>values editoru {p.release}</div>,
+  ValuesEditor: (p: { release: string }) => <div>values editoru {p.release}</div>
 }));
 vi.mock('@/components/crypto_hub/RolloutApply', () => ({
   RolloutApply: (p: { onApplied: () => void; release: string }) => (
     <button type="button" onClick={p.onApplied}>
       rollout uygula {p.release}
     </button>
-  ),
+  )
 }));
 
 import PlanModal from '../PlanModal';
@@ -31,7 +31,7 @@ const islem = (ek: Partial<CryptoActionDef> = {}): CryptoActionDef => ({
   hint: '',
   writes: true,
   params: [],
-  ...ek,
+  ...ek
 });
 const plan = (ek: Partial<CryptoPlan> = {}): CryptoPlan =>
   ({
@@ -49,16 +49,16 @@ const plan = (ek: Partial<CryptoPlan> = {}): CryptoPlan =>
         command: 'helm upgrade x',
         writes: true,
         note: 'dikkat',
-        source: 'chart',
+        source: 'chart'
       },
-      { n: 3, kind: 'manual', title: 'Jenkins isi', writes: false, unknown: true },
+      { n: 3, kind: 'manual', title: 'Jenkins isi', writes: false, unknown: true }
     ],
     writeCount: 1,
     unknownCount: 1,
     warnings: ['Bakim penceresi disinda'],
     runnable: false,
     runnableNote: 'Yazan playbook bagli degil; yalniz gosterir.',
-    ...ek,
+    ...ek
   }) as CryptoPlan;
 
 beforeEach(() => {
@@ -87,15 +87,15 @@ describe('PlanModal', () => {
     expect(screen.getByText('Bakim penceresi disinda')).toBeTruthy();
     expect(screen.getByText('Yazan playbook bagli degil; yalniz gosterir.')).toBeTruthy();
     expect(
-      (screen.getByRole('button', { name: 'Onayla ve çalıştır' }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: 'Onayla ve çalıştır' }) as HTMLButtonElement).disabled
     ).toBe(true);
     expect(screen.queryByText(/Hedef sürüm/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Tüm komutları kopyala/ }));
     await waitFor(() =>
       expect(yaz).toHaveBeenCalledWith(
-        '# 1. Pod durumu\noc get pods -n ns\n\n# 2. Helm upgrade\nhelm upgrade x',
-      ),
+        '# 1. Pod durumu\noc get pods -n ns\n\n# 2. Helm upgrade\nhelm upgrade x'
+      )
     );
     expect(await screen.findByText('kopyalandı')).toBeTruthy();
     yaz.mockRejectedValueOnce(new Error('izin yok'));
@@ -108,7 +108,7 @@ describe('PlanModal', () => {
   it('plan uretilemez ya da istek duserse hata gosterilir', async () => {
     api.plan.mockResolvedValueOnce({ ok: false, message: 'Tarama yok' });
     const { unmount } = render(
-      <PlanModal tenantKey="t1" tenantLabel="Kart" action={islem()} onClose={vi.fn()} />,
+      <PlanModal tenantKey="t1" tenantLabel="Kart" action={islem()} onClose={vi.fn()} />
     );
     expect(await screen.findByText('Tarama yok')).toBeTruthy();
     expect(screen.getByText(/hiçbir şey çalıştırmaz/)).toBeTruthy();
@@ -127,7 +127,7 @@ describe('PlanModal', () => {
         action={islem({
           key: 'upgrade',
           label: 'Yükselt',
-          params: [{ key: 'version', label: 'Sürüm' }],
+          params: [{ key: 'version', label: 'Sürüm' }]
         })}
         running="1.2.0"
         release="metaco"
@@ -135,10 +135,10 @@ describe('PlanModal', () => {
           { version: '1.10.0', source: 'depo' },
           { version: '1.2.0', source: 'arsiv' },
           { version: '1.10.0', source: 'arsiv' },
-          { version: '', source: 'depo' },
+          { version: '', source: 'depo' }
         ]}
         onClose={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText('1. Hedef sürüm')).toBeTruthy();
     expect(api.plan).not.toHaveBeenCalled();
@@ -161,13 +161,13 @@ describe('PlanModal', () => {
     expect(screen.getByText(/Sürüm rakamla başlamalı/)).toBeTruthy();
     expect(ileri().disabled).toBe(true);
     fireEvent.change(screen.getByPlaceholderText('örn. 1.35.0'), {
-      target: { value: '1.11.0-rc1' },
+      target: { value: '1.11.0-rc1' }
     });
     fireEvent.click(ileri());
 
     expect(screen.getByText('values editoru metaco')).toBeTruthy();
     const valuesIleri = screen.getByRole('button', {
-      name: /Komutları göster/,
+      name: /Komutları göster/
     }) as HTMLButtonElement;
     expect(valuesIleri.disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /Sürüm seçimi/ }));
@@ -183,7 +183,7 @@ describe('PlanModal', () => {
   it('surum listesi bosken elle giris ipucu; release yoksa values adimi atlanir', async () => {
     api.plan.mockResolvedValue({
       ok: true,
-      plan: plan({ warnings: [], unknownCount: 0, scannedAt: null }),
+      plan: plan({ warnings: [], unknownCount: 0, scannedAt: null })
     });
     render(
       <PlanModal
@@ -191,7 +191,7 @@ describe('PlanModal', () => {
         tenantLabel="Kart"
         action={islem({ key: 'upgrade', params: [{ key: 'version', label: 'Sürüm' }] })}
         onClose={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText('seçilmedi')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Listede olmayan bir sürüme geçeceğim'));
@@ -208,7 +208,7 @@ describe('PlanModal', () => {
   it('values rollout: release varken values adimiyla baslar; rollout yalniz runnable planda, uygulayinca plan tazelenir', async () => {
     api.plan.mockResolvedValue({
       ok: true,
-      plan: plan({ runnable: true, runnableNote: 'Portaldan uygulanabilir.' }),
+      plan: plan({ runnable: true, runnableNote: 'Portaldan uygulanabilir.' })
     });
     render(
       <PlanModal
@@ -217,7 +217,7 @@ describe('PlanModal', () => {
         action={islem({ key: 'values_rollout', label: 'Values uygula' })}
         release="metaco"
         onClose={vi.fn()}
-      />,
+      />
     );
     expect(screen.getByText('1. Mevcut values')).toBeTruthy();
     fireEvent.click(screen.getByLabelText(/Değerleri gördüm/));
@@ -239,7 +239,7 @@ describe('PlanModal', () => {
         tenantLabel="Kart"
         action={islem({ key: 'values_rollout' })}
         onClose={vi.fn()}
-      />,
+      />
     );
     expect(await screen.findByText('Helm upgrade')).toBeTruthy();
     expect(screen.queryByText(/rollout uygula/)).toBeNull();

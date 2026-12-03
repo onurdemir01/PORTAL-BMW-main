@@ -66,7 +66,7 @@ beforeEach(() => {
 
 const UA = {
   win: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36',
-  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
 };
 
 async function giris(username = 'yereluser', ua = UA.win) {
@@ -74,7 +74,7 @@ async function giris(username = 'yereluser', ua = UA.win) {
   const r = await fetch(`${base}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'user-agent': ua },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password })
   });
   assert.equal(r.status, 200);
   return { cerez: (r.headers.get('set-cookie') || '').split(';')[0], body: await r.json() };
@@ -145,7 +145,7 @@ test('AK3 baskasinin oturumu kapatilamaz', async () => {
     assert.equal(
       (await iste(saldirgan.cerez, `/api/auth/sessions/${kurbanId}${q}`, 'DELETE')).status,
       404,
-      q,
+      q
     );
   }
   const liste = await (
@@ -153,18 +153,18 @@ test('AK3 baskasinin oturumu kapatilamaz', async () => {
   ).json();
   assert.ok(
     liste.sessions.every((x) => x.id !== kurbanId),
-    'baskasinin oturumu listede',
+    'baskasinin oturumu listede'
   );
   assert.equal(
     (await iste(kurban.cerez, '/api/auth/me')).status,
     200,
-    'baskasinin oturumu kapandi',
+    'baskasinin oturumu kapandi'
   );
   // Admin uclari da User'a kapali.
   assert.equal((await iste(saldirgan.cerez, '/api/auth/sessions/admin/yereladmin')).status, 403);
   assert.equal(
     (await iste(saldirgan.cerez, '/api/auth/sessions/admin/yereladmin', 'DELETE')).status,
-    403,
+    403
   );
   assert.equal((await iste(kurban.cerez, '/api/auth/me')).status, 200);
 });
@@ -182,7 +182,7 @@ test('AK4 digerlerinin hepsinden cik: bu oturum kalir', async () => {
   assert.equal(
     (await iste(a.cerez, '/api/auth/sessions', 'DELETE')).status,
     400,
-    'scope olmadan toplu silme',
+    'scope olmadan toplu silme'
   );
 });
 
@@ -203,8 +203,8 @@ test('AK5 admin listeler ve sonlandirir; denetime by=admin', async () => {
   assert.equal((await iste(admin.cerez, '/api/auth/me')).status, 200);
   assert.ok(
     denetimler.some(
-      (x) => x.action === 'session_revoked' && /by=admin target=yereluser/.test(x.detail),
-    ),
+      (x) => x.action === 'session_revoked' && /by=admin target=yereluser/.test(x.detail)
+    )
   );
 });
 
@@ -223,14 +223,14 @@ test('AK6 esanli sinir: en eski oturum kapanir, closedOthers soylenir', async ()
   assert.equal(
     (await iste(b.cerez, '/api/auth/me')).status,
     401,
-    'en eski (son etkinligi en eski) kapanmadi',
+    'en eski (son etkinligi en eski) kapanmadi'
   );
   assert.equal((await iste(a.cerez, '/api/auth/me')).status, 200);
   assert.equal((await iste(c.cerez, '/api/auth/me')).status, 200);
   assert.ok(
     denetimler.some(
-      (x) => x.action === 'session_revoked' && /by=concurrency max=2 count=1/.test(x.detail),
-    ),
+      (x) => x.action === 'session_revoked' && /by=concurrency max=2 count=1/.test(x.detail)
+    )
   );
   delete process.env.SESSION_MAX_CONCURRENT;
   const d = await giris();
@@ -265,19 +265,19 @@ test('AK8 cihaz ozeti', () => {
   assert.equal(cihazOzeti(UA.mac), 'Safari · macOS');
   assert.equal(
     cihazOzeti('Mozilla/5.0 (Windows NT 10.0) Chrome/129 Safari/537.36 Edg/129'),
-    'Edge · Windows',
+    'Edge · Windows'
   );
   assert.equal(
     cihazOzeti('Mozilla/5.0 (Linux; Android 14) Chrome/129 Mobile Safari/537.36'),
-    'Chrome · Android',
+    'Chrome · Android'
   );
   assert.equal(
     cihazOzeti('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Version/17 Mobile Safari/604.1'),
-    'Safari · iOS',
+    'Safari · iOS'
   );
   assert.equal(
     cihazOzeti('Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko Firefox/130.0'),
-    'Firefox · Linux',
+    'Firefox · Linux'
   );
   assert.equal(cihazOzeti(''), 'Bilinmiyor');
 });
@@ -299,11 +299,11 @@ test('AK10 store silme hatasi tekli, toplu ve admin iptalini basarili gostermez'
               lastSeenAt: simdi,
               remember: false,
               ip: '',
-              ua: UA.mac,
-            },
-          },
+              ua: UA.mac
+            }
+          }
         }),
-      destroy: (_sid, cb) => cb(new Error('MSSQL unavailable')),
+      destroy: (_sid, cb) => cb(new Error('MSSQL unavailable'))
     };
     next();
   });
@@ -318,7 +318,7 @@ test('AK10 store silme hatasi tekli, toplu ve admin iptalini basarili gostermez'
     for (const yol of [
       '/api/auth/sessions/deadbeef',
       '/api/auth/sessions?scope=others',
-      '/api/auth/sessions/admin/yereluser?id=deadbeef',
+      '/api/auth/sessions/admin/yereluser?id=deadbeef'
     ]) {
       const r = await fetch(`http://127.0.0.1:${port}${yol}`, { method: 'DELETE' });
       const d = await r.json();

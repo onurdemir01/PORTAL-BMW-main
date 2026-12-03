@@ -25,7 +25,7 @@ async function issueDownloadToken({
   awxJobId,
   stagedPath,
   filename,
-  sizeBytes,
+  sizeBytes
 }) {
   const token = crypto.randomBytes(32).toString('hex');
   // size_bytes BIGINT sutunudur; playbook set_stats ham/Jinja string emitebilir (or.
@@ -36,7 +36,7 @@ async function issueDownloadToken({
   await db.query(
     `INSERT INTO opsx_dump_downloads (token, username, awx_server_id, awx_job_id, staged_path, filename, size_bytes, expires_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7, DATEADD(MINUTE, $8, GETUTCDATE()))`,
-    [token, username, awxServerId, awxJobId, stagedPath, filename, safeSize, DOWNLOAD_TTL_MINUTES],
+    [token, username, awxServerId, awxJobId, stagedPath, filename, safeSize, DOWNLOAD_TTL_MINUTES]
   );
   return { token, expiresInMinutes: DOWNLOAD_TTL_MINUTES };
 }
@@ -72,10 +72,14 @@ function resolveStagedFile({ stagedPath, filename }) {
     }
   }
   const base = filename ? path.basename(String(filename)) : '';
-  if (base) candidates.push(path.join(stagingRoot(), base));
+  if (base) {
+    candidates.push(path.join(stagingRoot(), base));
+  }
   for (const c of candidates) {
     try {
-      if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
+      if (fs.existsSync(c) && fs.statSync(c).isFile()) {
+        return c;
+      }
     } catch {
       /* erisim hatasi → siradaki aday */
     }
@@ -91,7 +95,9 @@ async function handleDownloadRoute(req, res) {
   }
 
   const row = await getDownloadByToken(token).catch(() => null);
-  if (!row) return res.status(404).json({ ok: false, message: 'İndirme bulunamadı.' });
+  if (!row) {
+    return res.status(404).json({ ok: false, message: 'İndirme bulunamadı.' });
+  }
 
   if (new Date(row.expires_at) < new Date()) {
     return res.status(410).json({ ok: false, message: 'İndirme süresi doldu.' });
@@ -109,13 +115,13 @@ async function handleDownloadRoute(req, res) {
     console.warn(
       `[OpsX] Indirme basarisiz — dump dosyasi bulunamadi. staged_path="${row.staged_path}", ` +
         `filename="${row.filename}", staging koku=${stagingRoot()}. Playbook dump'i paylasilan staging ` +
-        `dizinine yazmali (OPSX_DUMP_STAGING_DIR).`,
+        `dizinine yazmali (OPSX_DUMP_STAGING_DIR).`
     );
     try {
       require('../audit/index.cjs').auditPortal(req, 'opsx_dump_download', {
         username: currentUsername,
         result: 'not_found',
-        detail: `filename=${row.filename} token_prefix=${token.slice(0, 8)}`,
+        detail: `filename=${row.filename} token_prefix=${token.slice(0, 8)}`
       });
     } catch {
       /* audit modulu yoksa yoksay */
@@ -123,19 +129,19 @@ async function handleDownloadRoute(req, res) {
     return res.status(404).json({
       ok: false,
       message:
-        'Dump dosyası portal sunucusunda bulunamadı. Genelde staging dizini (NFS) hedef sunucuyla paylaşılmıyordur ya da temizlenmiştir.',
+        'Dump dosyası portal sunucusunda bulunamadı. Genelde staging dizini (NFS) hedef sunucuyla paylaşılmıyordur ya da temizlenmiştir.'
     });
   }
 
   await db.query(
     `UPDATE opsx_dump_downloads SET consumed_count = consumed_count + 1 WHERE token = $1`,
-    [token],
+    [token]
   );
   try {
     require('../audit/index.cjs').auditPortal(req, 'opsx_dump_download', {
       username: currentUsername,
       result: 'ok',
-      detail: `filename=${row.filename} token_prefix=${token.slice(0, 8)}`,
+      detail: `filename=${row.filename} token_prefix=${token.slice(0, 8)}`
     });
   } catch {
     /* audit modulu yoksa yoksay */
@@ -149,7 +155,9 @@ async function handleDownloadRoute(req, res) {
 }
 
 async function deleteStagedFile(stagedPath) {
-  if (!stagedPath || !isUnderStagingRoot(stagedPath)) return;
+  if (!stagedPath || !isUnderStagingRoot(stagedPath)) {
+    return;
+  }
   await fs.promises.unlink(stagedPath).catch(() => {
     /* zaten silinmis olabilir */
   });
@@ -159,7 +167,7 @@ async function deleteStagedFile(stagedPath) {
 // cleanup deseni, ayri bir zamanlanmis cagriya baglanir (bkz. server/index.cjs).
 async function cleanupExpiredDownloads() {
   const { rows } = await db.query(
-    `SELECT token, staged_path FROM opsx_dump_downloads WHERE expires_at < GETUTCDATE()`,
+    `SELECT token, staged_path FROM opsx_dump_downloads WHERE expires_at < GETUTCDATE()`
   );
   for (const row of rows) {
     await deleteStagedFile(row.staged_path);
@@ -168,7 +176,7 @@ async function cleanupExpiredDownloads() {
     const tokens = rows.map((r) => r.token);
     await db.query(
       `DELETE FROM opsx_dump_downloads WHERE token IN (${tokens.map((_, i) => '$' + (i + 1)).join(',')})`,
-      tokens,
+      tokens
     );
   }
   return rows.length;
@@ -182,5 +190,5 @@ module.exports = {
   resolveStagedFile,
   isUnderStagingRoot,
   deleteStagedFile,
-  cleanupExpiredDownloads,
+  cleanupExpiredDownloads
 };

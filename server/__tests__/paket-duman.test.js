@@ -26,7 +26,7 @@ function paket(t, dosyalar) {
     fs.mkdirSync(path.dirname(path.join(kok, ad)), { recursive: true });
     fs.writeFileSync(
       path.join(kok, ad),
-      typeof icerik === 'string' ? icerik : JSON.stringify(icerik),
+      typeof icerik === 'string' ? icerik : JSON.stringify(icerik)
     );
   }
   const r = spawnSync(process.execPath, [BETIK], { cwd: kok, encoding: 'utf8' });
@@ -45,12 +45,12 @@ test('PD1 saglam paket gecer', (t) => {
     'node_modules/pd-yalin/package.json': { name: 'pd-yalin', exports: { './x': './x.js' } },
     'server/index.cjs': 'module.exports = 1;\n',
     'server/service.cjs': 'module.exports = 2;\n',
-    'scripts/dist-dogrula.cjs': DIST_TAMAM,
+    'scripts/dist-dogrula.cjs': DIST_TAMAM
   });
   assert.equal(r.kod, 0, r.err);
   assert.equal(
     r.out,
-    '[dist] tamam\n[duman] tamam: 3 calisma zamani bagimliligi, sunucu girisi, dist\n',
+    '[dist] tamam\n[duman] tamam: 3 calisma zamani bagimliligi, sunucu girisi, dist\n'
   );
 });
 
@@ -58,10 +58,10 @@ test('PD2 her kusur ayri satirda raporlanir, cikis 1', (t) => {
   const r = paket(t, {
     'package.json': {
       dependencies: { 'pd-olmayan-paket': '1' },
-      devDependencies: { vite: '1' },
+      devDependencies: { vite: '1' }
     },
     'server/index.cjs': 'const = ;\n',
-    'scripts/dist-dogrula.cjs': 'process.exit(1);\n',
+    'scripts/dist-dogrula.cjs': 'process.exit(1);\n'
   });
   assert.equal(r.kod, 1);
   const satirlar = r.err.trim().split('\n');
@@ -79,7 +79,7 @@ test('PD3 bagimliligi olmayan paket', (t) => {
     'package.json': {},
     'server/index.cjs': '',
     'server/service.cjs': '',
-    'scripts/dist-dogrula.cjs': DIST_TAMAM,
+    'scripts/dist-dogrula.cjs': DIST_TAMAM
   });
   assert.equal(r.kod, 0, r.err);
   assert.match(r.out, /\[duman\] tamam: 0 calisma zamani bagimliligi/);

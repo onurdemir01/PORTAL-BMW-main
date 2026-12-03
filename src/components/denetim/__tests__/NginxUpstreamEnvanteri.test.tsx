@@ -28,7 +28,7 @@ import type {
   NginxUpsOzetResult,
   NginxUpsDetayResult,
   NginxInventoryResult,
-  NginxInvHost,
+  NginxInvHost
 } from '@/api/denetimApi';
 
 const api = vi.hoisted(() => ({
@@ -37,7 +37,7 @@ const api = vi.hoisted(() => ({
   ara: vi.fn(),
   liste: vi.fn(),
   csv: vi.fn(),
-  inv: vi.fn(),
+  inv: vi.fn()
 }));
 vi.mock('@/utils/csv', () => ({ downloadCsv: api.csv }));
 vi.mock('@/api/denetimApi', () => ({
@@ -46,11 +46,11 @@ vi.mock('@/api/denetimApi', () => ({
     nginxUpstreamSunucu: api.sunucu,
     nginxUpstreamAra: api.ara,
     nginxUpstreamListe: api.liste,
-    nginxInventory: api.inv,
-  },
+    nginxInventory: api.inv
+  }
 }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { username: 'onur', role: 'Admin' } }),
+  useAuth: () => ({ user: { username: 'onur', role: 'Admin' } })
 }));
 
 const host = (o: Partial<NonNullable<NginxUpsOzetResult['hosts']>[number]>) => ({
@@ -75,7 +75,7 @@ const host = (o: Partial<NonNullable<NginxUpsOzetResult['hosts']>[number]>) => (
   subnet: null,
   listenIp: null,
   subnetDisi: [],
-  ...o,
+  ...o
 });
 // baglanti CSV satirindan eski 5 kolon: sunucu, server_name, upstream, upstream_endpoint, http2
 const bes = (xs: string[][]) => xs.map((r) => [r[0], r[4], r[7], r[8], r[9]]);
@@ -89,7 +89,7 @@ const BAGLANTI_BASLIK = [
   'listen_subnet_disi',
   'upstream',
   'upstream_endpoint',
-  'http2',
+  'http2'
 ];
 const ozet = (o: Partial<NginxUpsOzetResult> = {}): NginxUpsOzetResult => ({
   ok: true,
@@ -105,10 +105,10 @@ const ozet = (o: Partial<NginxUpsOzetResult> = {}): NginxUpsOzetResult => ({
       kullanilmayan: 1,
       upstreamLocation: 9,
       dogrudanLocation: 2,
-      bagli: true,
+      bagli: true
     }),
     host({ host: 'ORNGXT01', upstream: 2, kullanilmayan: 2 }),
-    host({ host: 'ORNGXT02', durum: 'fail' }),
+    host({ host: 'ORNGXT02', durum: 'fail' })
   ],
   totals: {
     hosts: 3,
@@ -120,9 +120,9 @@ const ozet = (o: Partial<NginxUpsOzetResult> = {}): NginxUpsOzetResult => ({
     upstream: 5,
     kullanilmayan: 3,
     dogrudanLocation: 2,
-    tanimsizLocation: 0,
+    tanimsizLocation: 0
   },
-  ...o,
+  ...o
 });
 const detay = (o: Partial<NginxUpsDetayResult> = {}): NginxUpsDetayResult => ({
   ok: true,
@@ -140,8 +140,8 @@ const detay = (o: Partial<NginxUpsDetayResult> = {}): NginxUpsDetayResult => ({
       zone: false,
       kullaniliyor: true,
       kullananlar: [
-        { confFile: '/usr/nginx/conf.d/glomo.conf', serverName: 'glomo.example', location: '/api' },
-      ],
+        { confFile: '/usr/nginx/conf.d/glomo.conf', serverName: 'glomo.example', location: '/api' }
+      ]
     },
     {
       ad: 'eski-ups',
@@ -153,19 +153,19 @@ const detay = (o: Partial<NginxUpsDetayResult> = {}): NginxUpsDetayResult => ({
       keepalive: false,
       zone: false,
       kullaniliyor: false,
-      kullananlar: [],
-    },
+      kullananlar: []
+    }
   ],
   dogrudan: [
     {
       hedef: 'db.apps.example',
       tur: 'fqdn',
       kullananlar: [
-        { confFile: '/usr/nginx/conf.d/glomo.conf', serverName: 'glomo.example', location: '/db' },
-      ],
-    },
+        { confFile: '/usr/nginx/conf.d/glomo.conf', serverName: 'glomo.example', location: '/db' }
+      ]
+    }
   ],
-  ...o,
+  ...o
 });
 
 describe('NginxUpstreamEnvanteri', () => {
@@ -188,34 +188,34 @@ describe('NginxUpstreamEnvanteri', () => {
     expect(within(satir('ORNGXT02')).getByText('tarama: fail')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Upstream’e bağlı/ }));
     expect(screen.getAllByRole('button', { name: /^ORNGX/ }).map((b) => b.textContent)).toEqual([
-      'ORNGXP01',
+      'ORNGXP01'
     ]);
     fireEvent.click(screen.getByRole('button', { name: /Bağlı değil/ }));
     expect(screen.getAllByRole('button', { name: /^ORNGX/ }).map((b) => b.textContent)).toEqual([
       'ORNGXT01',
-      'ORNGXT02',
+      'ORNGXT02'
     ]);
     // Ortam süzgeci iki kategori (2026-11-30): ham TEST -> Non-Production.
     const secim = screen.getByLabelText('Ortam') as HTMLSelectElement;
     expect([...secim.options].map((o) => [o.value, o.textContent])).toEqual([
       ['', 'Tüm ortamlar'],
       ['PROD', 'Production'],
-      ['NONPROD', 'Non-Production'],
+      ['NONPROD', 'Non-Production']
     ]);
     fireEvent.change(secim, { target: { value: 'NONPROD' } });
     expect(screen.getAllByRole('button', { name: /^ORNGX/ }).map((b) => b.textContent)).toEqual([
       'ORNGXT01',
-      'ORNGXT02',
+      'ORNGXT02'
     ]);
     fireEvent.change(screen.getByLabelText('Ortam'), { target: { value: 'PROD' } });
     expect(screen.getByText('Eşleşen sunucu yok.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Tümü/ }));
     fireEvent.change(screen.getByLabelText('Ortam'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Upstream envanteri sunucu ara'), {
-      target: { value: 't02' },
+      target: { value: 't02' }
     });
     expect(screen.getAllByRole('button', { name: /^ORNGX/ }).map((b) => b.textContent)).toEqual([
-      'ORNGXT02',
+      'ORNGXT02'
     ]);
   });
 
@@ -227,14 +227,14 @@ describe('NginxUpstreamEnvanteri', () => {
     const satirlar = within(d).getAllByRole('row');
     expect(satirlar[1].textContent).toMatch(/glomo-prod.*glomo-upstreams\.conf/);
     expect(satirlar[1].textContent).toMatch(
-      /glomo\.apps\.example:443 resolve.*glomo2\.apps\.example:443 backup/,
+      /glomo\.apps\.example:443 resolve.*glomo2\.apps\.example:443 backup/
     );
     expect(satirlar[1].textContent).toMatch(/resolve var.*keepalive var.*zone yok/);
     expect(satirlar[1].textContent).toMatch(/glomo\.example · \/api/);
     expect(satirlar[2].textContent).toMatch(/eski-ups.*10\.0\.0\.9:8080.*kullanılmıyor/);
     expect(within(d).getByText(/Upstream’i atlayan location’lar \(1\)/)).toBeTruthy();
     expect(within(d).getByText('db.apps.example').closest('tr')!.textContent).toMatch(
-      /doğrudan adres.*glomo\.example · \/db/,
+      /doğrudan adres.*glomo\.example · \/db/
     );
   });
 
@@ -244,16 +244,16 @@ describe('NginxUpstreamEnvanteri', () => {
       detay({
         serversOlculdu: false,
         upstreams: [
-          { ...detay().upstreams![0], servers: null, sonServer: 'glomo2.apps.example:443 backup' },
-        ],
-      }),
+          { ...detay().upstreams![0], servers: null, sonServer: 'glomo2.apps.example:443 backup' }
+        ]
+      })
     );
     render(<NginxUpstreamEnvanteri />);
     expect(await screen.findByText('Arka uç listeleri eksik')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /ORNGXP01/ }));
     const d = await screen.findByTestId('ups-detay-ORNGXP01');
     expect(within(d).getByText(/glomo2\.apps\.example:443 backup/).textContent).toMatch(
-      /tam liste değil/,
+      /tam liste değil/
     );
   });
 
@@ -270,7 +270,7 @@ describe('NginxUpstreamEnvanteri', () => {
           eslesen: ['glomo2.apps.example:443'],
           adEsler: false,
           tamListe: true,
-          kullaniliyor: true,
+          kullaniliyor: true
         },
         {
           host: 'ORNGXP02',
@@ -278,9 +278,9 @@ describe('NginxUpstreamEnvanteri', () => {
           eslesen: [],
           adEsler: true,
           tamListe: true,
-          kullaniliyor: false,
-        },
-      ],
+          kullaniliyor: false
+        }
+      ]
     });
     render(<NginxUpstreamEnvanteri />);
     await screen.findByTestId('ups-ozet');
@@ -327,34 +327,34 @@ describe('NginxUpstreamEnvanteri', () => {
             ...detay().upstreams![0],
             servers: ['s1:443', 's2:443'],
             serversKesik: 5,
-            kullananlar: [{ confFile: '/usr/nginx/snip/x.conf', serverName: null, location: '/s' }],
+            kullananlar: [{ confFile: '/usr/nginx/snip/x.conf', serverName: null, location: '/s' }]
           },
-          { ...detay().upstreams![1], ad: 'tcp-up', kullaniliyor: true, kullananlar: [] },
+          { ...detay().upstreams![1], ad: 'tcp-up', kullaniliyor: true, kullananlar: [] }
         ],
         dogrudan: [
           {
             hedef: '$be',
             tur: 'variable',
-            kullananlar: [{ confFile: '/a', serverName: 'a.example', location: '/v' }],
-          },
-        ],
-      }),
+            kullananlar: [{ confFile: '/a', serverName: 'a.example', location: '/v' }]
+          }
+        ]
+      })
     );
     render(<NginxUpstreamEnvanteri />);
     expect((await screen.findByTestId('ups-ozet')).textContent).toMatch(
-      /3 location değişken hedefe gidiyor/,
+      /3 location değişken hedefe gidiyor/
     );
     const t09 = screen.getByRole('button', { name: /ORNGXT09/ }).closest('tr')!;
     expect(within(t09).getByText('taranamadı')).toBeTruthy();
     expect(within(t09).queryByText('bağlı değil')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Taranamadı/ }));
     expect(screen.getAllByRole('button', { name: /^ORNGX/ }).map((b) => b.textContent)).toEqual([
-      'ORNGXT09',
+      'ORNGXT09'
     ]);
     fireEvent.click(screen.getByRole('button', { name: /Bağlı değil/ }));
     expect(screen.getAllByRole('button', { name: /^ORNGX/ }).map((b) => b.textContent)).toEqual([
       'ORNGXT01',
-      'ORNGXT02',
+      'ORNGXT02'
     ]);
     fireEvent.click(screen.getByRole('button', { name: /Tümü/ }));
     fireEvent.click(screen.getByRole('button', { name: /ORNGXP01/ }));
@@ -376,16 +376,16 @@ describe('NginxUpstreamEnvanteri', () => {
           host: 'ORNGXP01',
           serverName: 'glomo.example',
           upstream: 'glomo-prod',
-          endpoint: 'glomo.apps.example:443',
+          endpoint: 'glomo.apps.example:443'
         },
         {
           host: 'ORNGXP01',
           serverName: 'glomo.example',
           upstream: 'glomo-prod',
-          endpoint: 'glomo2.apps.example:443',
+          endpoint: 'glomo2.apps.example:443'
         },
-        { host: 'ORNGXT01', serverName: 't.example', upstream: 'x', endpoint: '10.0.0.1:80' },
-      ],
+        { host: 'ORNGXT01', serverName: 't.example', upstream: 'x', endpoint: '10.0.0.1:80' }
+      ]
     });
     render(<NginxUpstreamEnvanteri />);
     await screen.findByTestId('ups-ozet');
@@ -397,13 +397,13 @@ describe('NginxUpstreamEnvanteri', () => {
     expect(baslik).toEqual(BAGLANTI_BASLIK);
     expect(bes(satir)).toEqual([
       ['ORNGXP01', 'glomo.example', 'glomo-prod', 'glomo.apps.example:443', 'olculmedi'],
-      ['ORNGXP01', 'glomo.example', 'glomo-prod', 'glomo2.apps.example:443', 'olculmedi'],
+      ['ORNGXP01', 'glomo.example', 'glomo-prod', 'glomo2.apps.example:443', 'olculmedi']
     ]);
     expect(api.liste).toHaveBeenCalledWith(false);
     const not = await screen.findByTestId('ups-indirme-notu');
     expect(not.textContent).toMatch(/2 satır indirildi \(1 sunucu\)/);
     expect(not.textContent).toMatch(
-      /2 upstream’in arka uç listesi tam değil \(kayıt sınırında kesik\)/,
+      /2 upstream’in arka uç listesi tam değil \(kayıt sınırında kesik\)/
     );
   });
 
@@ -417,7 +417,7 @@ describe('NginxUpstreamEnvanteri', () => {
         kullanilan: 2,
         bagli: true,
         http2Acik: 4,
-        http2Blok: 6,
+        http2Blok: 6
       }),
       host({
         host: 'ORNGXP02',
@@ -426,9 +426,9 @@ describe('NginxUpstreamEnvanteri', () => {
         kullanilan: 1,
         bagli: true,
         http2Acik: 0,
-        http2Blok: 2,
+        http2Blok: 2
       }),
-      host({ host: 'ORNGXT01', http2Acik: 1, http2Blok: 1 }),
+      host({ host: 'ORNGXT01', http2Acik: 1, http2Blok: 1 })
     ];
     o.totals = {
       ...o.totals!,
@@ -436,7 +436,7 @@ describe('NginxUpstreamEnvanteri', () => {
       bagli: 2,
       bagliDegil: 1,
       http2Olculdu: true,
-      http2Host: 2,
+      http2Host: 2
     };
     api.ozet.mockResolvedValue(o);
     api.liste.mockResolvedValue({
@@ -450,43 +450,43 @@ describe('NginxUpstreamEnvanteri', () => {
           serverName: 'a.example',
           upstream: 'u1',
           endpoint: 'x:443',
-          http2: 'acik',
+          http2: 'acik'
         },
         {
           host: 'ORNGXP01',
           serverName: 'b.example',
           upstream: 'u1',
           endpoint: 'x:443',
-          http2: 'kapali',
+          http2: 'kapali'
         },
         {
           host: 'ORNGXP01',
           serverName: 'c.example',
           upstream: 'u2',
           endpoint: 'y:443',
-          http2: 'kismen',
+          http2: 'kismen'
         },
         {
           host: 'ORNGXP02',
           serverName: 'd.example',
           upstream: 'u3',
           endpoint: 'z:443',
-          http2: 'kapali',
+          http2: 'kapali'
         },
         {
           host: 'ORNGXT01',
           serverName: 't.example',
           upstream: 'u4',
           endpoint: 'q:80',
-          http2: 'acik',
-        },
-      ],
+          http2: 'acik'
+        }
+      ]
     });
     render(<NginxUpstreamEnvanteri />);
     await screen.findByTestId('ups-ozet');
     expect(screen.getByRole('columnheader', { name: 'HTTP/2 (açık / blok)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /ORNGXP01/ }).closest('tr')!.textContent).toMatch(
-      /4 \/ 6$/,
+      /4 \/ 6$/
     );
     const h2 = screen.getByRole('button', { name: /HTTP\/2 açık/ });
     expect(h2.textContent).toMatch(/2$/);
@@ -503,7 +503,7 @@ describe('NginxUpstreamEnvanteri', () => {
     expect(ad).toBe('nginx_upstream_http2_acik');
     expect(bes(satir)).toEqual([
       ['ORNGXP01', 'a.example', 'u1', 'x:443', 'acik'],
-      ['ORNGXP01', 'c.example', 'u2', 'y:443', 'kismen'],
+      ['ORNGXP01', 'c.example', 'u2', 'y:443', 'kismen']
     ]);
   });
 
@@ -519,15 +519,15 @@ describe('NginxUpstreamEnvanteri', () => {
           serverName: 'a.example',
           upstream: 'u1',
           endpoint: 'x:443',
-          http2: null,
-        },
-      ],
+          http2: null
+        }
+      ]
     });
     render(<NginxUpstreamEnvanteri />);
     await screen.findByTestId('ups-ozet');
     expect(screen.queryByRole('button', { name: /HTTP\/2 açık/ })).toBeNull();
     expect(screen.getByRole('button', { name: /ORNGXP01/ }).closest('tr')!.textContent).toMatch(
-      /—$/,
+      /—$/
     );
     fireEvent.click(screen.getByRole('button', { name: /^CSV$/ }));
     await waitFor(() => expect(api.csv).toHaveBeenCalled());
@@ -550,9 +550,9 @@ describe('NginxUpstreamEnvanteri', () => {
         domain: 'corp.example',
         subnet: '10.1.2.0/24',
         listenIp: ['*', '10.1.2.50', '10.9.9.9'],
-        subnetDisi: ['10.9.9.9'],
+        subnetDisi: ['10.9.9.9']
       }),
-      host({ host: 'ORNGXT01', listenIp: [], subnet: null }),
+      host({ host: 'ORNGXT01', listenIp: [], subnet: null })
     ];
     o.totals = { ...o.totals!, hosts: 2, agOlculdu: true, listenOlculdu: true };
     api.ozet.mockResolvedValue(o);
@@ -573,14 +573,15 @@ describe('NginxUpstreamEnvanteri', () => {
           subnetDisi: ['10.9.9.9'],
           upstream: 'u1',
           endpoint: 'x:443',
-          http2: 'acik',
-        },
-      ],
+          http2: 'acik'
+        }
+      ]
     });
     render(<NginxUpstreamEnvanteri />);
     await screen.findByTestId('ups-ozet');
-    for (const b of ['Listen IP', 'Domain', 'Subnet'])
+    for (const b of ['Listen IP', 'Domain', 'Subnet']) {
       expect(screen.getByRole('columnheader', { name: b })).toBeTruthy();
+    }
     const satir = screen.getByRole('button', { name: /ORNGXP01/ }).closest('tr')!;
     expect(within(satir).getByText('10.1.2.10')).toBeTruthy();
     expect(within(satir).getByText('corp.example')).toBeTruthy();
@@ -612,8 +613,8 @@ describe('NginxUpstreamEnvanteri', () => {
         '10.9.9.9',
         'u1',
         'x:443',
-        'acik',
-      ],
+        'acik'
+      ]
     ]);
     fireEvent.click(screen.getByRole('button', { name: /Özet CSV/ }));
     const [ad, ob, orows] = api.csv.mock.calls[api.csv.mock.calls.length - 1];
@@ -624,7 +625,7 @@ describe('NginxUpstreamEnvanteri', () => {
       'domain',
       'subnet',
       'listen_ip',
-      'listen_subnet_disi',
+      'listen_subnet_disi'
     ]);
     expect(orows[0].slice(0, 6)).toEqual([
       'ORNGXP01',
@@ -632,7 +633,7 @@ describe('NginxUpstreamEnvanteri', () => {
       'corp.example',
       '10.1.2.0/24',
       '* 10.1.2.50 10.9.9.9',
-      '10.9.9.9',
+      '10.9.9.9'
     ]);
     // ortam kolonu kategori adı (ham PROD / TEST yerine).
     expect(ob[6]).toBe('ortam');
@@ -641,7 +642,7 @@ describe('NginxUpstreamEnvanteri', () => {
 
   it('UU9b okunamayan ağ / listen notu; boş alanlar; CSV notu; eşleşmeyen sunucu sayısı', async () => {
     api.ozet.mockResolvedValue(
-      ozet({ totals: { ...ozet().totals!, agOlculdu: false, listenOlculdu: false } }),
+      ozet({ totals: { ...ozet().totals!, agOlculdu: false, listenOlculdu: false } })
     );
     api.liste.mockResolvedValue({
       ok: true,
@@ -649,7 +650,7 @@ describe('NginxUpstreamEnvanteri', () => {
       serversOlculdu: true,
       http2Olculdu: true,
       agOlculdu: false,
-      satirlar: [],
+      satirlar: []
     });
     render(<NginxUpstreamEnvanteri />);
     const not = await screen.findByText(/Nginx Envanteri \(nginx_metadata\) okunamadı/);
@@ -671,8 +672,8 @@ describe('NginxUpstreamEnvanteri', () => {
         bagli: true,
         subnet: '10.1.2.0/24',
         listenIp: ['*', '10.1.2.1', '10.1.2.2', '10.1.2.3', '10.9.9.9'],
-        subnetDisi: ['10.9.9.9'],
-      }),
+        subnetDisi: ['10.9.9.9']
+      })
     ];
     o.totals = { ...o.totals!, hosts: 1, agOlculdu: true, listenOlculdu: true, agBilinmeyen: 2 };
     api.ozet.mockResolvedValue(o);
@@ -682,7 +683,7 @@ describe('NginxUpstreamEnvanteri', () => {
     expect(within(satir).getByText(/10\.9\.9\.9 · subnet dışı/)).toBeTruthy();
     expect(within(satir).getByText('+2')).toBeTruthy();
     expect(screen.getByTestId('ups-ag-bilinmeyen').textContent).toMatch(
-      /2 sunucunun IP \/ domain \/ subnet bilgisi yok/,
+      /2 sunucunun IP \/ domain \/ subnet bilgisi yok/
     );
   });
 
@@ -712,7 +713,7 @@ describe('NginxUpstreamEnvanteri', () => {
       disk_web_log: null,
       source_last_update: null,
       metadata_version: 1,
-      envByName: 'PROD',
+      envByName: 'PROD'
     };
     const inv: NginxInventoryResult = {
       ok: true,
@@ -727,7 +728,7 @@ describe('NginxUpstreamEnvanteri', () => {
         cpuTotal: 4,
         memory: size,
         diskNginx: size,
-        diskWebLog: size,
+        diskWebLog: size
       },
       byEnv: [],
       byService: [],
@@ -738,10 +739,10 @@ describe('NginxUpstreamEnvanteri', () => {
         diskNginx: [],
         diskWebLog: [],
         configCount: [],
-        serviceCount: [],
+        serviceCount: []
       },
       other: { domain: [], subnet: [], nginxUser: [] },
-      hosts: [sunucu],
+      hosts: [sunucu]
     };
     api.inv.mockReset().mockResolvedValue(inv);
     render(<NginxEnvanteri />);

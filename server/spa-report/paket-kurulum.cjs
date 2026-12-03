@@ -71,7 +71,7 @@ const UYARI_KODLARI = Object.freeze([
   'hedef-yok',
   'hedef-fazla',
   'taranmayan',
-  'yakin-zamanda-kuruldu',
+  'yakin-zamanda-kuruldu'
 ]);
 const UYARI_KUMESI = new Set(UYARI_KODLARI);
 
@@ -93,7 +93,9 @@ const anahtar = (ns, app) => `${L(ns)}/${L(app)}`;
 const hata = (status, metin) => Object.assign(new Error(metin), { status });
 
 function uyari(kod, metin, engel) {
-  if (!UYARI_KUMESI.has(kod)) throw new Error(`Bilinmeyen paket uyari kodu: ${kod}`);
+  if (!UYARI_KUMESI.has(kod)) {
+    throw new Error(`Bilinmeyen paket uyari kodu: ${kod}`);
+  }
   return { kod, metin, engel };
 }
 
@@ -102,8 +104,9 @@ function uyarilariBirlestir(uyarilar) {
   const ix = new Map();
   for (const u of uyarilar) {
     const v = ix.get(u.kod);
-    if (!v) ix.set(u.kod, { ...u });
-    else {
+    if (!v) {
+      ix.set(u.kod, { ...u });
+    } else {
       v.metin = `${v.metin}; ${u.metin}`;
       v.engel = v.engel || u.engel;
     }
@@ -132,9 +135,13 @@ function prodClusterlari(clusters, katalog) {
   // Satirdaki adiyla (kucuk harf) PROD cluster'lar: /config adresi yalniz bunlarin route'larindan.
   const prodAdlari = new Set();
   for (const c of clusters || []) {
-    if (platformOfCluster(c) !== 'ark') continue;
+    if (platformOfCluster(c) !== 'ark') {
+      continue;
+    }
     const girdiler = katalog.get(L(c)) || [];
-    if (!girdiler.length) katalogYok.push(T(c));
+    if (!girdiler.length) {
+      katalogYok.push(T(c));
+    }
     const p = girdiler.find((g) => U(g.env) === 'PROD');
     if (p) {
       prod.push({ cluster: p.ad, ortam: p.env, tenant: p.tenant });
@@ -145,16 +152,20 @@ function prodClusterlari(clusters, katalog) {
 }
 
 function katalogUyarisi(prod, katalogYok, katalogHata) {
-  if (katalogHata) return uyari('katalog-yok', `Cluster kataloğu okunamadı: ${katalogHata}`, true);
-  if (!prod.length)
+  if (katalogHata) {
+    return uyari('katalog-yok', `Cluster kataloğu okunamadı: ${katalogHata}`, true);
+  }
+  if (!prod.length) {
     return uyari('katalog-yok', "Uygulamanın kataloğunda PROD ortamlı ARK cluster'ı yok.", true);
+  }
   // Katalogda olmayan cluster'in ortami bilinmez; okumasi surum hesabina girmez (bilgi, engel degil).
-  if (katalogYok.length)
+  if (katalogYok.length) {
     return uyari(
       'katalog-yok',
       `Portal cluster kataloğunda olmayan cluster (sürüm hesabına girmedi): ${katalogYok.join(', ')}`,
-      false,
+      false
     );
+  }
   return null;
 }
 
@@ -167,36 +178,39 @@ function okumaSurumu(okuma, ns, app) {
   const e = require('../app-hub/ocp-surum.cjs').anaImajEtiketi(okuma.nesneler, ns, app);
   // Uygulama imaji ana nesnenin birden cok container'inda farkli etiketle kosuyorsa hangi paketin
   // kurulacagi belli degil: surum verilmez (surum-farkli engeli).
-  if (e.kod === 'surum-farkli')
+  if (e.kod === 'surum-farkli') {
     return {
       ...temel,
       hata: uyari(
         'surum-farkli',
         `${temel.cluster}: uygulama imajı birden çok etiketle koşuyor (${e.etiketler.join(', ')})`,
-        true,
-      ),
+        true
+      )
     };
+  }
   if (e.kod === 'imaj-yolu-farkli') {
     const liste = e.imajlar.join(', ') || 'imaj yok';
     return { ...temel, hata: uyari('imaj-yolu-farkli', `${temel.cluster}: ${liste}`, true) };
   }
-  if (e.kod === 'etiketsiz' && e.alt === 'bicim')
+  if (e.kod === 'etiketsiz' && e.alt === 'bicim') {
     return {
       ...temel,
-      hata: uyari('etiketsiz', `${temel.cluster}: etiket paket sürümü biçimine uymuyor`, true),
+      hata: uyari('etiketsiz', `${temel.cluster}: etiket paket sürümü biçimine uymuyor`, true)
     };
-  if (e.kod === 'etiketsiz')
+  }
+  if (e.kod === 'etiketsiz') {
     return {
       ...temel,
-      hata: uyari('etiketsiz', `${temel.cluster}: ${e.imaj} (digest ya da etiket yok)`, true),
+      hata: uyari('etiketsiz', `${temel.cluster}: ${e.imaj} (digest ya da etiket yok)`, true)
     };
+  }
   return { ...temel, imaj: e.imaj, etiket: e.etiket, hata: null };
 }
 
 function enYeni(liste) {
   return liste.reduce(
     (a, s) => (!a || String(s.alinma || '') > String(a.alinma || '') ? s : a),
-    null,
+    null
   );
 }
 
@@ -209,75 +223,83 @@ function bayatMi(alinma, simdi) {
 function surumHesapla(okumalar, prod, ns, app, simdi) {
   const prodIx = new Map(prod.map((p) => [L(p.cluster), p]));
   const ilgili = (okumalar || []).filter(
-    (o) => o?.ok && L(o.namespace) === L(ns) && prodIx.has(L(o.cluster)),
+    (o) => o?.ok && L(o.namespace) === L(ns) && prodIx.has(L(o.cluster))
   );
-  if (!ilgili.length)
+  if (!ilgili.length) {
     return {
-      uyarilar: [uyari('surum-yok', "PROD cluster'larında başarılı OpenShift okuması yok.", true)],
+      uyarilar: [uyari('surum-yok', "PROD cluster'larında başarılı OpenShift okuması yok.", true)]
     };
+  }
   const sonuclar = ilgili.map((o) => okumaSurumu(o, ns, app));
   const uyarilar = sonuclar.filter((s) => s.hata).map((s) => s.hata);
   const gecerli = sonuclar.filter((s) => s.etiket);
   const etiketler = [...new Set(gecerli.map((s) => s.etiket))];
-  if (etiketler.length > 1)
+  if (etiketler.length > 1) {
     uyarilar.push(
       uyari(
         'surum-farkli',
         `PROD cluster'larında farklı sürümler: ${gecerli.map((s) => s.cluster + '=' + s.etiket).join(', ')}`,
-        true,
-      ),
+        true
+      )
     );
+  }
   const okunan = new Set(ilgili.map((o) => L(o.cluster)));
   const okunmayan = prod.filter((p) => !okunan.has(L(p.cluster))).map((p) => p.cluster);
-  if (okunmayan.length)
+  if (okunmayan.length) {
     uyarilar.push(
-      uyari('surum-yok', `Okuması olmayan PROD cluster: ${okunmayan.join(', ')}`, false),
+      uyari('surum-yok', `Okuması olmayan PROD cluster: ${okunmayan.join(', ')}`, false)
     );
+  }
   const son = enYeni(gecerli);
-  if (!son) return { uyarilar };
-  if (bayatMi(son.alinma, simdi))
+  if (!son) {
+    return { uyarilar };
+  }
+  if (bayatMi(son.alinma, simdi)) {
     uyarilar.push(
       uyari(
         'bayat',
         `Son PROD okuması ${son.alinma || '?'} (3 saatten eski); playbook sürümü yeniden okumadığı için saatlik tarama ya da canlı okuma bekleniyor.`,
-        true,
-      ),
+        true
+      )
     );
+  }
   const yer = prodIx.get(L(son.cluster));
   return { surum: son.etiket, imaj: son.imaj, alinma: son.alinma, yer, uyarilar };
 }
 
 /** Son 24 saatte kurulan sunucular hedeften cikar; hepsi cikarsa engel (tekrar kurulum onlenir). */
 function yakinUyarisi(cikan, yakin, hedefKaldi) {
-  if (!cikan.length) return null;
+  if (!cikan.length) {
+    return null;
+  }
   const son = cikan
     .map((h) => yakin.get(h))
     .reduce((a, z) => (!a || String(z) > String(a) ? z : a), null);
   return uyari(
     'yakin-zamanda-kuruldu',
     `son kurulum ${son || '?'}; dizin taraması bekleniyor (${cikan.join(', ')})`,
-    !hedefKaldi,
+    !hedefKaldi
   );
 }
 
 function hedefUyarilari(hedefler, taranmayan, cikan, yakin) {
   const u = [];
   const yu = yakinUyarisi(cikan, yakin, hedefler.length > 0);
-  if (yu) u.push(yu);
-  else if (!hedefler.length)
+  if (yu) {
+    u.push(yu);
+  } else if (!hedefler.length) {
     u.push(
-      uyari('hedef-yok', 'Kurulacak (taranmış, izi olmayan) PROD intranet sunucusu yok.', true),
+      uyari('hedef-yok', 'Kurulacak (taranmış, izi olmayan) PROD intranet sunucusu yok.', true)
     );
-  if (hedefler.length > HOST_TAVAN)
+  }
+  if (hedefler.length > HOST_TAVAN) {
     u.push(
-      uyari(
-        'hedef-fazla',
-        `Hedef sunucu ${hedefler.length}; iş başına en çok ${HOST_TAVAN}.`,
-        true,
-      ),
+      uyari('hedef-fazla', `Hedef sunucu ${hedefler.length}; iş başına en çok ${HOST_TAVAN}.`, true)
     );
-  if (taranmayan.length)
+  }
+  if (taranmayan.length) {
     u.push(uyari('taranmayan', `Taranmayan sunucu (kurulmaz): ${taranmayan.join(', ')}`, false));
+  }
   return u;
 }
 
@@ -287,8 +309,12 @@ function adGecerliMi(ns, app) {
 
 /** Adresin route termination'ina gore sirasi: intranet (reencrypt) once, yalniz internet sona. */
 function adresSirasi(terms) {
-  if (terms.includes('reencrypt')) return 0;
-  if (terms.length && terms.every((t) => t === 'passthrough')) return 2;
+  if (terms.includes('reencrypt')) {
+    return 0;
+  }
+  if (terms.length && terms.every((t) => t === 'passthrough')) {
+    return 2;
+  }
   return 1;
 }
 
@@ -307,21 +333,31 @@ function configAdresleri(detay, prodAdlari) {
   const gorulen = new Set();
   for (const d of detay || []) {
     const h = L(d?.host);
-    if (!h || gorulen.has(h)) continue;
+    if (!h || gorulen.has(h)) {
+      continue;
+    }
     gorulen.add(h);
     const clusters = (d.clusters || []).map(L);
     let neden = null;
-    if (h.length > ROUTE_HOST_TAVAN || !ROUTE_HOST_RE.test(h)) neden = 'gecersiz';
-    else if (d.paylasilan) neden = 'paylasilan';
-    else if (!d.spa) neden = 'spaDegil';
-    else if (!clusters.some((c) => prodAdlari?.has(c))) neden = 'prodDisi';
-    if (neden) elenen[neden] += 1;
-    else adaylar.push({ h, sira: adresSirasi((d.terms || []).map(L)) });
+    if (h.length > ROUTE_HOST_TAVAN || !ROUTE_HOST_RE.test(h)) {
+      neden = 'gecersiz';
+    } else if (d.paylasilan) {
+      neden = 'paylasilan';
+    } else if (!d.spa) {
+      neden = 'spaDegil';
+    } else if (!clusters.some((c) => prodAdlari?.has(c))) {
+      neden = 'prodDisi';
+    }
+    if (neden) {
+      elenen[neden] += 1;
+    } else {
+      adaylar.push({ h, sira: adresSirasi((d.terms || []).map(L)) });
+    }
   }
   adaylar.sort((x, y) => x.sira - y.sira);
   return {
     urls: adaylar.slice(0, CONFIG_ADRES_TAVAN).map((a) => `https://${a.h}/config`),
-    elenen,
+    elenen
   };
 }
 
@@ -331,15 +367,17 @@ function elenenUyarisi(elenen) {
     ['paylasilan', 'başka uygulamayla paylaşılan adres'],
     ['prodDisi', "PROD dışı cluster'da"],
     ['spaDegil', 'SPA olmayan route'],
-    ['gecersiz', 'geçersiz adres'],
+    ['gecersiz', 'geçersiz adres']
   ]
     .filter(([k]) => elenen[k])
     .map(([k, ad]) => `${ad} ${elenen[k]}`);
-  if (!parca.length) return null;
+  if (!parca.length) {
+    return null;
+  }
   return uyari(
     'config-adresi-elendi',
     `/config için denenmeyen route adresi: ${parca.join(', ')}`,
-    false,
+    false
   );
 }
 
@@ -358,25 +396,31 @@ function adayKur(row, ctx) {
   const taranmayan = (k.taranmayan || []).map(U);
   const { prod, katalogYok, prodAdlari } = prodClusterlari(row.clusters, ctx.katalog);
   const uyarilar = [];
-  if (!adGecerliMi(ns, app))
+  if (!adGecerliMi(ns, app)) {
     uyarilar.push(
-      uyari('ad-gecersiz', 'Namespace ya da uygulama adı paket yolu biçiminde değil.', true),
+      uyari('ad-gecersiz', 'Namespace ya da uygulama adı paket yolu biçiminde değil.', true)
     );
+  }
   const ku = katalogUyarisi(prod, katalogYok, ctx.katalogHata);
-  if (ku) uyarilar.push(ku);
+  if (ku) {
+    uyarilar.push(ku);
+  }
   const s = surumHesapla(ctx.okumalar, prod, ns, app, ctx.simdi);
   uyarilar.push(...s.uyarilar);
   const { urls: configUrls, elenen } = configAdresleri(row.routeDetay, prodAdlari);
-  if (!configUrls.length)
+  if (!configUrls.length) {
     uyarilar.push(
       uyari(
         'config-adresi-yok',
         "Uygulamanın PROD cluster'da kendine ait SPA route adresi yok: application.json OpenShift'teki /config'ten çekilemez.",
-        true,
-      ),
+        true
+      )
     );
+  }
   const eu = elenenUyarisi(elenen);
-  if (eu) uyarilar.push(eu);
+  if (eu) {
+    uyarilar.push(eu);
+  }
   uyarilar.push(...hedefUyarilari(hedefler, taranmayan, cikan, yakin));
   const birlesik = uyarilariBirlestir(uyarilar);
   const kurulabilir = !birlesik.some((x) => x.engel) && !!s.surum && !!s.yer;
@@ -394,7 +438,7 @@ function adayKur(row, ctx) {
     uyarilar: birlesik,
     kurulabilir,
     sonDeneme: ctx.sonDeneme || null,
-    _configUrls: configUrls,
+    _configUrls: configUrls
   };
 }
 
@@ -403,7 +447,7 @@ async function okumalariOku(app) {
   const F = require('../app-hub/filo.cjs');
   const [canli, saatlik] = await Promise.all([
     C.sonOkumalar(app).catch(() => []),
-    F.filoOkumalari(app).catch(() => []),
+    F.filoOkumalari(app).catch(() => [])
   ]);
   return F.birlestir(canli, saatlik);
 }
@@ -426,20 +470,21 @@ async function sonDenemeleriOku() {
          ON m.namespace = k.namespace AND m.application = k.application
        JOIN spa_paket_kurulum s ON s.id = m.mid
       WHERE k.server_id = s.server_id AND k.job_id = s.job_id
-      ORDER BY k.id`,
+      ORDER BY k.id`
   );
   const ix = new Map();
   for (const r of rows || []) {
     const key = anahtar(r.namespace, r.application);
-    if (!ix.has(key))
+    if (!ix.has(key)) {
       ix.set(key, {
         zaman: r.zaman ? new Date(r.zaman).toISOString() : null,
         kullanici: r.kullanici || null,
         mod: r.mod,
         jobId: Number(r.job_id),
         serverId: Number(r.server_id),
-        sunucular: [],
+        sunucular: []
       });
+    }
     ix.get(key).sunucular.push({ host: r.host, status: r.status, message: r.message || '' });
   }
   return ix;
@@ -454,13 +499,17 @@ async function yakinKurulumlariOku(simdi) {
     `SELECT namespace, application, host, MAX(zaman) AS zaman
        FROM spa_paket_kurulum
       WHERE mod = 'apply' AND status = 'OK' AND zaman >= DATEADD(HOUR, -24, SYSUTCDATETIME())
-      GROUP BY namespace, application, host`,
+      GROUP BY namespace, application, host`
   );
   const ix = new Map();
   for (const r of rows || []) {
-    if (!r.host || !pencerede(r.zaman, YAKIN_KURULUM_MS, simdi)) continue;
+    if (!r.host || !pencerede(r.zaman, YAKIN_KURULUM_MS, simdi)) {
+      continue;
+    }
     const key = anahtar(r.namespace, r.application);
-    if (!ix.has(key)) ix.set(key, new Map());
+    if (!ix.has(key)) {
+      ix.set(key, new Map());
+    }
     const t = r.zaman ? new Date(r.zaman).toISOString() : null;
     ix.get(key).set(U(r.host), t);
   }
@@ -470,7 +519,9 @@ async function yakinKurulumlariOku(simdi) {
 /** Tum aday hesabi. deps.loadIntranet(fresh) intranet raporunu verir. */
 async function hesapla(deps, fresh) {
   const simdi = Date.now();
-  if (!fresh && _onbellek.deger && simdi - _onbellek.at < ONBELLEK_MS) return _onbellek.deger;
+  if (!fresh && _onbellek.deger && simdi - _onbellek.at < ONBELLEK_MS) {
+    return _onbellek.deger;
+  }
   const rapor = await deps.loadIntranet(fresh);
   const rows = (rapor.rows || []).filter((r) => r.env === 'PROD' && r.kurulum?.durum === 'yok');
   const { katalog, katalogHata } = await katalogOku();
@@ -478,7 +529,7 @@ async function hesapla(deps, fresh) {
   const yakin = await yakinKurulumlariOku(simdi);
   const { sinirliParalel } = require('../app-hub/veri.cjs')._ic;
   const okumalar = await sinirliParalel(rows, PARALEL, (r) =>
-    okumalariOku(T(r.application)).catch(() => []),
+    okumalariOku(T(r.application)).catch(() => [])
   );
   const adaylar = rows.map((r, i) =>
     adayKur(r, {
@@ -487,14 +538,14 @@ async function hesapla(deps, fresh) {
       okumalar: okumalar[i],
       simdi,
       yakin,
-      sonDeneme: sonDenemeler.get(anahtar(r.namespace, r.application)),
-    }),
+      sonDeneme: sonDenemeler.get(anahtar(r.namespace, r.application))
+    })
   );
   const deger = {
     hesaplandi: new Date(simdi).toISOString(),
     dizinTarihi: rapor.dizinTarihi || null,
     dizinDurum: rapor.notScanned ? 'kesif-yok' : rapor.dizinDurum || null,
-    adaylar,
+    adaylar
   };
   _onbellek = { at: simdi, deger };
   return deger;
@@ -516,7 +567,7 @@ const kalem = (a) => ({
   version: a.surum,
   cluster: a.cluster,
   hosts: [...a.hedefler],
-  config_urls: [...a._configUrls],
+  config_urls: [...a._configUrls]
 });
 
 /** Is gecmisi / denetim / yanit icin kalem kimligi (config_urls yazilmaz). */
@@ -526,19 +577,25 @@ const kimlik = (k) => ({
   application: k.application,
   version: k.version,
   cluster: k.cluster,
-  hosts: [...k.hosts],
+  hosts: [...k.hosts]
 });
 
 /** Govde secimini dogrular. Donus: { secim } ya da { hata }. */
 function secimDogrula(body) {
   const s = body && Array.isArray(body.secim) ? body.secim : null;
-  if (!s?.length) return { hata: 'En az bir uygulama seçin.' };
-  if (s.length > KALEM_TAVAN) return { hata: `Bir işte en çok ${KALEM_TAVAN} uygulama.` };
+  if (!s?.length) {
+    return { hata: 'En az bir uygulama seçin.' };
+  }
+  if (s.length > KALEM_TAVAN) {
+    return { hata: `Bir işte en çok ${KALEM_TAVAN} uygulama.` };
+  }
   const secim = s.map((x) => ({ namespace: T(x?.namespace), application: T(x?.application) }));
-  if (secim.some((x) => !adGecerliMi(x.namespace, x.application)))
+  if (secim.some((x) => !adGecerliMi(x.namespace, x.application))) {
     return { hata: 'Geçersiz namespace ya da uygulama adı.' };
-  if (new Set(secim.map((x) => anahtar(x.namespace, x.application))).size !== secim.length)
+  }
+  if (new Set(secim.map((x) => anahtar(x.namespace, x.application))).size !== secim.length) {
     return { hata: 'Aynı uygulama iki kez seçildi.' };
+  }
   return { secim };
 }
 
@@ -549,8 +606,11 @@ function secimiEsle(secim, adaylar) {
   const red = [];
   for (const s of secim) {
     const a = ix.get(anahtar(s.namespace, s.application));
-    if (a?.kurulabilir) secilen.push(a);
-    else red.push(`${s.namespace}/${s.application}`);
+    if (a?.kurulabilir) {
+      secilen.push(a);
+    } else {
+      red.push(`${s.namespace}/${s.application}`);
+    }
   }
   return { secilen, red };
 }
@@ -566,8 +626,8 @@ async function gecmisYaz(u, serverId, templateId, mod, job, items) {
         `${TEMPLATE_ONEK}: ${mod === 'apply' ? 'uygula' : 'plan'}`,
         job?.jobId,
         job?.status || 'pending',
-        JSON.stringify({ platform: PLATFORM, mode: mod, items }),
-      ],
+        JSON.stringify({ platform: PLATFORM, mode: mod, items })
+      ]
     );
     return null;
   } catch (e) {
@@ -592,9 +652,11 @@ async function isSahipligi(serverId, jobId) {
        FROM ansible_job_history
       WHERE awx_server_id = $1 AND job_id = $2 AND template_name LIKE $3
       ORDER BY id DESC`,
-    [serverId, jobId, `${TEMPLATE_ONEK}%`],
+    [serverId, jobId, `${TEMPLATE_ONEK}%`]
   );
-  if (rows?.length !== 1) return null;
+  if (rows?.length !== 1) {
+    return null;
+  }
   let params = null;
   try {
     params = JSON.parse(rows[0].params);
@@ -606,16 +668,19 @@ async function isSahipligi(serverId, jobId) {
     params?.platform !== PLATFORM ||
     !Array.isArray(params.items) ||
     !Number.isInteger(templateId)
-  )
+  ) {
     return null;
-  if (params.mode !== 'plan' && params.mode !== 'apply') return null;
+  }
+  if (params.mode !== 'plan' && params.mode !== 'apply') {
+    return null;
+  }
   return {
     templateId,
     mod: params.mode,
     items: params.items,
     kullanici: rows[0].username || null,
     sablonAdi: rows[0].template_name || '',
-    baslangic: rows[0].started_at || null,
+    baslangic: rows[0].started_at || null
   };
 }
 
@@ -624,8 +689,12 @@ function idKumesi(items) {
 }
 
 function artifactEslesir(sonuc, sahiplik) {
-  if (!sonuc || typeof sonuc !== 'object' || !Array.isArray(sonuc.items)) return false;
-  if (sonuc.mode && sonuc.mode !== sahiplik.mod) return false;
+  if (!sonuc || typeof sonuc !== 'object' || !Array.isArray(sonuc.items)) {
+    return false;
+  }
+  if (sonuc.mode && sonuc.mode !== sahiplik.mod) {
+    return false;
+  }
   const a = idKumesi(sonuc.items);
   const b = idKumesi(sahiplik.items);
   return a.length === b.length && sonuc.items.length === a.length && a.every((x, i) => x === b[i]);
@@ -649,7 +718,7 @@ function tabloSatirlari(sonuc, sahiplik) {
         host: U(host).slice(0, 64),
         status,
         step: T(h ? h.step : 'sonuc-yok').slice(0, 32),
-        message: T(h ? h.message : 'Sunucu sonucu yayınlanmadı.').slice(0, MESAJ_TAVAN),
+        message: T(h ? h.message : 'Sunucu sonucu yayınlanmadı.').slice(0, MESAJ_TAVAN)
       });
     }
   }
@@ -658,13 +727,17 @@ function tabloSatirlari(sonuc, sahiplik) {
 
 /** Ayni (server, job) bir kez yazilir. Donus: yeni yazildiysa true. */
 async function sonucYaz(serverId, jobId, sahiplik, satirlar) {
-  if (!satirlar.length) return false;
+  if (!satirlar.length) {
+    return false;
+  }
   return require('../db/index.cjs').transaction(async (tx) => {
     const { rows } = await tx.query(
       `SELECT TOP 1 id FROM spa_paket_kurulum WITH (UPDLOCK, HOLDLOCK) WHERE server_id = $1 AND job_id = $2`,
-      [serverId, jobId],
+      [serverId, jobId]
     );
-    if (rows.length) return false;
+    if (rows.length) {
+      return false;
+    }
     await tx.query(
       `INSERT INTO spa_paket_kurulum (server_id, job_id, mod, namespace, application, version, cluster, host, status, step, message, kullanici)
        SELECT $1, $2, $3, j.namespace, j.application, j.version, j.cluster, j.host, j.status, j.step, j.message, $5
@@ -673,7 +746,7 @@ async function sonucYaz(serverId, jobId, sahiplik, satirlar) {
            version NVARCHAR(128) '$.version', cluster NVARCHAR(100) '$.cluster', host NVARCHAR(64) '$.host',
            status NVARCHAR(16) '$.status', step NVARCHAR(32) '$.step', message NVARCHAR(1000) '$.message'
          ) j`,
-      [serverId, jobId, sahiplik.mod, JSON.stringify(satirlar), sahiplik.kullanici],
+      [serverId, jobId, sahiplik.mod, JSON.stringify(satirlar), sahiplik.kullanici]
     );
     return true;
   });
@@ -685,8 +758,9 @@ async function sonucYaz(serverId, jobId, sahiplik, satirlar) {
 function planNumaralari(plan) {
   const serverId = Number(plan?.serverId);
   const jobId = Number(plan?.jobId);
-  if (!Number.isInteger(serverId) || serverId < 0 || !Number.isInteger(jobId) || jobId <= 0)
+  if (!Number.isInteger(serverId) || serverId < 0 || !Number.isInteger(jobId) || jobId <= 0) {
     return null;
+  }
   return { serverId, jobId };
 }
 
@@ -695,8 +769,12 @@ function planOkIndeksi(satirlar) {
   const ix = new Map();
   for (const s of satirlar) {
     const key = anahtar(s.namespace, s.application);
-    if (!ix.has(key)) ix.set(key, new Set());
-    if (s.status === 'PLAN_OK') ix.get(key).add(U(s.host));
+    if (!ix.has(key)) {
+      ix.set(key, new Set());
+    }
+    if (s.status === 'PLAN_OK') {
+      ix.get(key).add(U(s.host));
+    }
   }
   return ix;
 }
@@ -705,40 +783,59 @@ function planOkIndeksi(satirlar) {
 async function planSatirlari(n, sahiplik) {
   const { rows } = await require('../db/index.cjs').query(
     `SELECT namespace, application, host, status FROM spa_paket_kurulum WHERE server_id = $1 AND job_id = $2`,
-    [n.serverId, n.jobId],
+    [n.serverId, n.jobId]
   );
-  if (rows?.length) return rows;
+  if (rows?.length) {
+    return rows;
+  }
   let st;
   try {
     st = await require('../ansible/runner.cjs').getJobStatusOnServer(n.serverId, n.jobId);
   } catch (e) {
     throw hata(409, `Plan işinin durumu okunamadı: ${e?.message || e}`);
   }
-  if (st?.templateId !== sahiplik.templateId)
+  if (st?.templateId !== sahiplik.templateId) {
     throw hata(409, 'Plan işinin AWX şablon kimliği iş geçmişiyle eşleşmiyor.');
-  if (!BITTI.has(st.status)) throw hata(409, 'Plan işi henüz bitmedi.');
+  }
+  if (!BITTI.has(st.status)) {
+    throw hata(409, 'Plan işi henüz bitmedi.');
+  }
   const sonuc = require('../opsx/index.cjs').extractStatsKey(st.artifacts, STATS_KEY);
-  if (!sonuc) throw hata(409, 'Plan işinin sonucu yayınlanmadı; yeniden planlayın.');
-  if (!artifactEslesir(sonuc, sahiplik)) throw hata(409, 'Plan sonucu plan isteğiyle eşleşmiyor.');
+  if (!sonuc) {
+    throw hata(409, 'Plan işinin sonucu yayınlanmadı; yeniden planlayın.');
+  }
+  if (!artifactEslesir(sonuc, sahiplik)) {
+    throw hata(409, 'Plan sonucu plan isteğiyle eşleşmiyor.');
+  }
   const satirlar = tabloSatirlari(sonuc, sahiplik);
-  if (await sonucYaz(n.serverId, n.jobId, sahiplik, satirlar)) onbellekSil();
+  if (await sonucYaz(n.serverId, n.jobId, sahiplik, satirlar)) {
+    onbellekSil();
+  }
   return satirlar;
 }
 
 /** Apply'in dayandigi plani dogrular. Donus: { items: plan kalemleri, planOk: Map }. */
 async function planiDogrula(n, ctx) {
-  if (n.serverId !== ctx.serverId)
+  if (n.serverId !== ctx.serverId) {
     throw hata(409, 'Plan başka bir AWX sunucusunda koşmuş; yeniden planlayın.');
+  }
   const sahiplik = await isSahipligi(n.serverId, n.jobId);
-  if (!sahiplik) throw hata(404, 'Plan işi bulunamadı (Intranet SPA paket kurulumu planı değil).');
-  if (sahiplik.mod !== 'plan' || sahiplik.sablonAdi !== PLAN_ADI)
+  if (!sahiplik) {
+    throw hata(404, 'Plan işi bulunamadı (Intranet SPA paket kurulumu planı değil).');
+  }
+  if (sahiplik.mod !== 'plan' || sahiplik.sablonAdi !== PLAN_ADI) {
     throw hata(409, 'Belirtilen iş bir plan işi değil.');
-  if (sahiplik.kullanici !== ctx.kullanici) throw hata(409, 'Plan başka bir kullanıcıya ait.');
-  if (sahiplik.templateId !== ctx.templateId)
+  }
+  if (sahiplik.kullanici !== ctx.kullanici) {
+    throw hata(409, 'Plan başka bir kullanıcıya ait.');
+  }
+  if (sahiplik.templateId !== ctx.templateId) {
     throw hata(409, 'Plan başka bir AWX şablonuyla koşmuş; yeniden planlayın.');
+  }
   const t = sahiplik.baslangic ? new Date(sahiplik.baslangic).getTime() : Number.NaN;
-  if (Number.isNaN(t) || ctx.simdi - t > PLAN_OMRU_MS)
+  if (Number.isNaN(t) || ctx.simdi - t > PLAN_OMRU_MS) {
     throw hata(409, 'Plan 2 saatten eski; yeniden planlayın.');
+  }
   const satirlar = await planSatirlari(n, sahiplik);
   return { items: sahiplik.items, planOk: planOkIndeksi(satirlar) };
 }
@@ -750,41 +847,51 @@ async function planiDogrula(n, ctx) {
 function planaBagla(kalemler, plan) {
   const planIx = new Map((plan.items || []).map((p) => [anahtar(p?.namespace, p?.application), p]));
   const disarida = kalemler.filter((k) => !planIx.has(anahtar(k.namespace, k.application)));
-  if (disarida.length)
+  if (disarida.length) {
     throw hata(409, `Planda olmayan seçim: ${disarida.map((k) => k.id).join(', ')}`);
+  }
   const sonuc = [];
   for (const k of kalemler) {
     const key = anahtar(k.namespace, k.application);
     const p = planIx.get(key);
-    if (T(p.version) !== k.version)
+    if (T(p.version) !== k.version) {
       throw hata(
         409,
-        `${k.id}: sürüm plandan sonra değişti (plan ${T(p.version)}, şimdi ${k.version}); yeniden planlayın.`,
+        `${k.id}: sürüm plandan sonra değişti (plan ${T(p.version)}, şimdi ${k.version}); yeniden planlayın.`
       );
+    }
     const ok = plan.planOk.get(key) || new Set();
     const hosts = k.hosts.filter((h) => ok.has(U(h)));
-    if (hosts.length) sonuc.push({ ...k, hosts });
+    if (hosts.length) {
+      sonuc.push({ ...k, hosts });
+    }
   }
-  if (!sonuc.length) throw hata(409, 'Planda PLAN_OK sunucusu kalan kalem yok; yeniden planlayın.');
+  if (!sonuc.length) {
+    throw hata(409, 'Planda PLAN_OK sunucusu kalan kalem yok; yeniden planlayın.');
+  }
   return sonuc;
 }
 
 async function isBittiMi(serverId, jobId) {
   const { rows } = await require('../db/index.cjs').query(
     `SELECT TOP 1 1 AS var FROM spa_paket_kurulum WHERE server_id = $1 AND job_id = $2`,
-    [serverId, jobId],
+    [serverId, jobId]
   );
-  if (rows?.length) return true;
+  if (rows?.length) {
+    return true;
+  }
   let st;
   try {
     st = await require('../ansible/runner.cjs').getJobStatusOnServer(serverId, jobId);
   } catch (e) {
     throw hata(
       409,
-      `Kurulum işi #${jobId} durumu AWX'ten okunamadı; eşzamanlı iş denetimi yapılamadığı için iş başlatılmadı: ${e?.message || e}`,
+      `Kurulum işi #${jobId} durumu AWX'ten okunamadı; eşzamanlı iş denetimi yapılamadığı için iş başlatılmadı: ${e?.message || e}`
     );
   }
-  if (!BITTI.has(st?.status)) return false;
+  if (!BITTI.has(st?.status)) {
+    return false;
+  }
   // Ekran yoklamadan kapanmis olabilir: bitmis isin sonucu burada da tabloya yazilir, yoksa
   // 24 saatlik yakin-kurulum kapisi bu sunuculari goremezdi.
   await sonucuSessizKaydet({ serverId, jobId }, st);
@@ -795,11 +902,16 @@ async function isBittiMi(serverId, jobId) {
 async function sonucuSessizKaydet(n, st) {
   try {
     const sahiplik = await isSahipligi(n.serverId, n.jobId);
-    if (!sahiplik || st?.templateId !== sahiplik.templateId) return;
+    if (!sahiplik || st?.templateId !== sahiplik.templateId) {
+      return;
+    }
     const sonuc = require('../opsx/index.cjs').extractStatsKey(st.artifacts, STATS_KEY);
-    if (!sonuc || !artifactEslesir(sonuc, sahiplik)) return;
-    if (await sonucYaz(n.serverId, n.jobId, sahiplik, tabloSatirlari(sonuc, sahiplik)))
+    if (!sonuc || !artifactEslesir(sonuc, sahiplik)) {
+      return;
+    }
+    if (await sonucYaz(n.serverId, n.jobId, sahiplik, tabloSatirlari(sonuc, sahiplik))) {
       onbellekSil();
+    }
   } catch (e) {
     console.warn(`[IntranetSPA] is #${n.jobId} sonucu yazilamadi:`, e.message);
   }
@@ -811,26 +923,33 @@ async function eszamanliIsDenetle(secim, simdi) {
   const { rows } = await require('../db/index.cjs').query(
     `SELECT awx_server_id, job_id, params, started_at FROM ansible_job_history
       WHERE template_name LIKE $1 AND started_at >= DATEADD(HOUR, -24, GETUTCDATE())`,
-    [`${TEMPLATE_ONEK}%`],
+    [`${TEMPLATE_ONEK}%`]
   );
   const isler = new Map();
   for (const r of rows || []) {
-    if (!pencerede(r.started_at, ESZAMANLI_MS, simdi)) continue;
+    if (!pencerede(r.started_at, ESZAMANLI_MS, simdi)) {
+      continue;
+    }
     let params = null;
     try {
       params = JSON.parse(r.params);
     } catch {
       continue;
     }
-    if (params?.platform !== PLATFORM || !Array.isArray(params.items)) continue;
+    if (params?.platform !== PLATFORM || !Array.isArray(params.items)) {
+      continue;
+    }
     const kesisir = params.items.some((i) => istenen.has(anahtar(i?.namespace, i?.application)));
     const jobId = Number(r.job_id);
-    if (kesisir && Number.isInteger(jobId) && jobId > 0)
+    if (kesisir && Number.isInteger(jobId) && jobId > 0) {
       isler.set(`${r.awx_server_id}|${jobId}`, { serverId: Number(r.awx_server_id), jobId });
+    }
   }
-  for (const is of isler.values())
-    if (!(await isBittiMi(is.serverId, is.jobId)))
+  for (const is of isler.values()) {
+    if (!(await isBittiMi(is.serverId, is.jobId))) {
       throw hata(409, `Bu uygulama için süren bir kurulum işi var (#${is.jobId}).`);
+    }
+  }
 }
 
 // ── Uclar ──────────────────────────────────────────────────────────────────────
@@ -848,7 +967,7 @@ async function adaylarUcu(req, res, deps) {
       dizinTarihi: d.dizinTarihi,
       dizinDurum: d.dizinDurum,
       ozet: { toplam: adaylar.length, kurulabilir: adaylar.filter((a) => a.kurulabilir).length },
-      adaylar,
+      adaylar
     });
   } catch (e) {
     console.error('[IntranetSPA] paket adaylari hatasi:', e.message);
@@ -859,22 +978,27 @@ async function adaylarUcu(req, res, deps) {
 async function kurUcu(req, res, deps) {
   const b = req.body || {};
   const sd = secimDogrula(b);
-  if (sd.hata) return res.status(400).json({ ok: false, error: sd.hata });
+  if (sd.hata) {
+    return res.status(400).json({ ok: false, error: sd.hata });
+  }
   const uygula = b.apply === true;
-  if (uygula && T(b.onayMetni) !== 'PROD')
+  if (uygula && T(b.onayMetni) !== 'PROD') {
     return res.status(428).json({ ok: false, error: 'Uygulamak için onay kutusuna PROD yazın.' });
+  }
   const planNo = uygula ? planNumaralari(b.plan) : null;
-  if (uygula && !planNo)
+  if (uygula && !planNo) {
     return res
       .status(400)
       .json({ ok: false, error: 'Uygulama bir plana bağlı olmalı: plan {serverId, jobId}.' });
+  }
   const { templateId, serverId, keyName } =
     await require('../app-hub/index.cjs').resolveByKey(REGISTRY_KEY);
-  if (!templateId)
+  if (!templateId) {
     return res.status(501).json({
       ok: false,
-      error: `Paket kurulum playbook'u tanımlı değil: Admin › Playbook Kayıtları › "${keyName}" satırına Template ID girilmeli.`,
+      error: `Paket kurulum playbook'u tanımlı değil: Admin › Playbook Kayıtları › "${keyName}" satırına Template ID girilmeli.`
     });
+  }
   let extraVars;
   try {
     const simdi = Date.now();
@@ -885,10 +1009,11 @@ async function kurUcu(req, res, deps) {
     await eszamanliIsDenetle(sd.secim, simdi);
     const d = await hesapla(deps, true);
     const es = secimiEsle(sd.secim, d.adaylar);
-    if (es.red.length)
+    if (es.red.length) {
       return res
         .status(400)
         .json({ ok: false, error: `Kurulabilir değil: ${es.red.join(', ')}. Sayfayı yenileyin.` });
+    }
     const tumKalemler = es.secilen.map(kalem);
     const items = plan ? planaBagla(tumKalemler, plan) : tumKalemler;
     extraVars = { spi_mode: uygula ? 'apply' : 'plan', spi_items: items };
@@ -905,7 +1030,7 @@ async function baslat(req, res, { serverId, templateId, extraVars, uygula }) {
     const tp = require('../ansible/template-preflight.cjs');
     await tp.assertRegistryPlaybook(serverId, templateId, REGISTRY_KEY);
     await tp.assertTemplateAcceptsExtraVars(serverId, templateId, extraVars, {
-      label: REGISTRY_KEY,
+      label: REGISTRY_KEY
     });
     const u = req.session?.user || {};
     const job = await require('../ansible/runner.cjs').launchJobOnServer(
@@ -913,14 +1038,14 @@ async function baslat(req, res, { serverId, templateId, extraVars, uygula }) {
       templateId,
       extraVars,
       '',
-      u,
+      u
     );
     const gecmisHatasi = await gecmisYaz(u, serverId, templateId, mod, job, items);
     denetle(req, uygula ? 'spa_paket_kurulum_uygula' : 'spa_paket_kurulum_plan', {
       items,
       serverId,
       jobId: job?.jobId || null,
-      ...(gecmisHatasi ? { gecmisYazilamadi: true } : {}),
+      ...(gecmisHatasi ? { gecmisYazilamadi: true } : {})
     });
     res.json({
       ok: true,
@@ -928,7 +1053,7 @@ async function baslat(req, res, { serverId, templateId, extraVars, uygula }) {
       jobId: job?.jobId || null,
       mod,
       items,
-      ...(gecmisHatasi ? { uyari: gecmisHatasi } : {}),
+      ...(gecmisHatasi ? { uyari: gecmisHatasi } : {})
     });
   } catch (e) {
     res.status(e.status || 502).json({ ok: false, error: e.message });
@@ -938,31 +1063,38 @@ async function baslat(req, res, { serverId, templateId, extraVars, uygula }) {
 function isNumaralari(req) {
   const serverId = Number(req.params.serverId);
   const jobId = Number(req.params.jobId);
-  if (!Number.isInteger(serverId) || serverId < 0 || !Number.isInteger(jobId) || jobId <= 0)
+  if (!Number.isInteger(serverId) || serverId < 0 || !Number.isInteger(jobId) || jobId <= 0) {
     return null;
+  }
   return { serverId, jobId };
 }
 
 async function isUcu(req, res, deps) {
   const n = isNumaralari(req);
-  if (!n) return res.status(400).json({ ok: false, error: 'Geçersiz iş numarası.' });
+  if (!n) {
+    return res.status(400).json({ ok: false, error: 'Geçersiz iş numarası.' });
+  }
   let sahiplik;
   try {
     sahiplik = await isSahipligi(n.serverId, n.jobId);
   } catch (e) {
     return res.status(424).json({ ok: false, error: `İş kaydı okunamadı: ${e?.message || e}` });
   }
-  if (!sahiplik)
+  if (!sahiplik) {
     return res
       .status(404)
       .json({ ok: false, error: 'Bu iş bir Intranet SPA paket kurulumu işi değil.' });
+  }
   try {
     const st = await require('../ansible/runner.cjs').getJobStatusOnServer(n.serverId, n.jobId);
-    if (!Number.isInteger(st.templateId) || st.templateId !== sahiplik.templateId)
+    if (!Number.isInteger(st.templateId) || st.templateId !== sahiplik.templateId) {
       return res
         .status(409)
         .json({ ok: false, error: 'AWX iş şablonu kimliği iş geçmişiyle eşleşmiyor.' });
-    if (!BITTI.has(st.status)) return res.json({ ok: true, status: st.status, finished: false });
+    }
+    if (!BITTI.has(st.status)) {
+      return res.json({ ok: true, status: st.status, finished: false });
+    }
     return bitmisIs(res, deps, n, sahiplik, st);
   } catch (e) {
     res.status(502).json({ ok: false, error: `İş durumu okunamadı: ${e?.message || e}` });
@@ -979,21 +1111,24 @@ async function bitmisIs(res, deps, n, sahiplik, st) {
     return res.json({ ok: true, status: st.status, finished: true, error });
   }
   // Girdi kapisi dustu (playbook play 1 rescue, 2026-11-24): kalem yok, sebep yayinlanir; "eslesmiyor" denmez.
-  if (sonuc.error && Array.isArray(sonuc.items) && !sonuc.items.length)
+  if (sonuc.error && Array.isArray(sonuc.items) && !sonuc.items.length) {
     return res.json({
       ok: true,
       status: st.status,
       finished: true,
-      error: `Kurulum başlamadı (girdi kapısı): ${T(sonuc.error).slice(0, MESAJ_TAVAN)}`,
+      error: `Kurulum başlamadı (girdi kapısı): ${T(sonuc.error).slice(0, MESAJ_TAVAN)}`
     });
-  if (!artifactEslesir(sonuc, sahiplik))
+  }
+  if (!artifactEslesir(sonuc, sahiplik)) {
     return res.status(409).json({ ok: false, error: 'İş sonucu kurulum isteğiyle eşleşmiyor.' });
+  }
   const satirlar = tabloSatirlari(sonuc, sahiplik);
   const yazildi = await sonucYaz(n.serverId, n.jobId, sahiplik, satirlar);
   if (yazildi) {
     onbellekSil();
-    if (sahiplik.mod === 'apply' && satirlar.some((s) => s.status === 'OK'))
+    if (sahiplik.mod === 'apply' && satirlar.some((s) => s.status === 'OK')) {
       deps.intranetOnbellekSil?.();
+    }
   }
   res.json({ ok: true, status: st.status, finished: true, sonuc });
 }
@@ -1007,7 +1142,7 @@ function mount(router, deps) {
   router.get('/intranet/paket/adaylar', requireAdmin, (req, res) => adaylarUcu(req, res, deps));
   router.post('/intranet/paket/kur', requireAdmin, (req, res) => kurUcu(req, res, deps));
   router.get('/intranet/paket/is/:serverId/:jobId', requireAdmin, (req, res) =>
-    isUcu(req, res, deps),
+    isUcu(req, res, deps)
   );
 }
 
@@ -1030,6 +1165,6 @@ module.exports = {
     secimDogrula,
     configAdresleri,
     tabloSatirlari,
-    artifactEslesir,
-  },
+    artifactEslesir
+  }
 };

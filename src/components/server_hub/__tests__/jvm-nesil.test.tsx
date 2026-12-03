@@ -17,7 +17,7 @@ import {
   jvmNesilEtiketi,
   jvmSayisiMetni,
   yalnizEnvanterMi,
-  YALNIZ_ENVANTER_ETIKETI,
+  YALNIZ_ENVANTER_ETIKETI
 } from '../jvmNesil';
 import { autostartUyumsuz, ozetKartlari, zincirRozetleri } from '../sunucuOzet';
 import type { ShHostDetail, ShJvm } from '@/api/serverHubApi';
@@ -28,7 +28,7 @@ describe('JVM nesil etiketi', () => {
   it('JN1 yalnız envanterde / JBoss 7 / JBoss ?', () => {
     expect(YALNIZ_ENVANTER_ETIKETI).toBe('yalnız envanterde');
     expect(jvmNesilEtiketi({ gen: 0, source: 'envanter', yalnizEnvanter: true })).toBe(
-      'yalnız envanterde',
+      'yalnız envanterde'
     );
     expect(jvmNesilEtiketi({ gen: 0, source: 'envanter' })).toBe('yalnız envanterde');
     expect(jvmNesilEtiketi({ gen: 0 })).toBe('yalnız envanterde');
@@ -59,7 +59,7 @@ describe('JVM nesil etiketi', () => {
       istek7g: null,
       taze: true,
       taramaTarihi: '2026-11-14',
-      ...o,
+      ...o
     });
     const s: JbossSunucu = {
       host: 'ORJIST02',
@@ -82,12 +82,12 @@ describe('JVM nesil etiketi', () => {
           ad: 'ORFACELIFTSUBE-T1',
           nesil: 7,
           envanterUygulamasi: 'ORFACELIFTSUBE-T',
-          envanterEslesmesi: 'ad-sayi',
-        }),
+          envanterEslesmesi: 'ad-sayi'
+        })
       ],
       web: [],
       webUyari: null,
-      kapasite: { cpu: 4, bellekGb: 16, os: null, osSurum: null } as JbossSunucu['kapasite'],
+      kapasite: { cpu: 4, bellekGb: 16, os: null, osSurum: null } as JbossSunucu['kapasite']
     } as JbossSunucu;
     const d = {
       tip: 'jboss',
@@ -102,11 +102,11 @@ describe('JVM nesil etiketi', () => {
         webSunucuSayisi: 0,
         toplamCpu: 4,
         toplamBellekGb: 16,
-        yuk: null,
+        yuk: null
       },
       sunucular: [s],
       webSunuculari: [],
-      kaynaklar: {},
+      kaynaklar: {}
     } as JbossDetay;
     render(<JbossGorunum d={d} />);
     expect(screen.getAllByText('yalnız envanterde').length).toBe(1);
@@ -121,7 +121,7 @@ describe('JVM nesil etiketi', () => {
     for (const p of [
       'server_hub/ServerHubPage.tsx',
       'server_hub/SunucuPaneli.tsx',
-      'server_hub/Uygulama360Tab.tsx',
+      'server_hub/Uygulama360Tab.tsx'
     ]) {
       const src = oku(p);
       expect(src, p).not.toMatch(/JBoss \{j\.gen/);
@@ -144,7 +144,7 @@ describe('JVM nesil etiketi', () => {
         ports: [],
         vhosts: [],
         source: 'cli',
-        ...o,
+        ...o
       }) as unknown as ShJvm;
     // envanter: çalışıyor + auto-start kapalı (taranmış JVM olsa REBOOT_RISK koşulu)
     const env = J({
@@ -152,7 +152,7 @@ describe('JVM nesil etiketi', () => {
       name: 'APP',
       source: 'envanter',
       yalnizEnvanter: true,
-      autoStart: 'false',
+      autoStart: 'false'
     });
     const tarama = J({});
     expect(autostartUyumsuz(env as never)).toBe(false);
@@ -161,7 +161,7 @@ describe('JVM nesil etiketi', () => {
       host: 'H1',
       findings: [],
       jvms: [env, tarama],
-      ear: { durum: 'VAR', yasGun: 0 },
+      ear: { durum: 'VAR', yasGun: 0 }
     } as unknown as ShHostDetail;
     const k = ozetKartlari(d, []);
     expect(k.find((x) => x.id === 'autostart')!.deger).toBe('yok');
@@ -172,7 +172,7 @@ describe('JVM nesil etiketi', () => {
     expect(r).toEqual(['yalnız envanterde']);
     // kontrol: taranmış JVM'de çalışma rozeti basılır
     expect(zincirRozetleri(d, tarama as never, 0, 'eslenemedi').map((x) => x.metin)).toContain(
-      'çalışıyor',
+      'çalışıyor'
     );
     // bekçi: panel başlığı ve JVM sekmesi sayıyı yardımcıdan basar (çıplak kartlar.length / d.jvms.length yok)
     const oku = (f: string) =>

@@ -75,7 +75,7 @@ test('ETag hala calisiyor (304)', async () => {
   try {
     const first = await get(srv.address().port, '/api/branding/favicon');
     const again = await get(srv.address().port, '/api/branding/favicon', {
-      'if-none-match': first.headers.etag,
+      'if-none-match': first.headers.etag
     });
     assert.strictEqual(again.status, 304);
   } finally {

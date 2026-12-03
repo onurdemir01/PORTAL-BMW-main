@@ -18,44 +18,44 @@ const OPTIONS: { value: InventoryRefreshChoice; label: string; description: stri
     value: 'all',
     label: 'Tümü',
     description:
-      'Tüm sunuculara bağlanarak güncel durum çekilerek envanter yenilenir. Eğer envantere bugün eklenmiş bir sunucu veya ürün var ise lütfen bunu çalıştırınız.',
+      'Tüm sunuculara bağlanarak güncel durum çekilerek envanter yenilenir. Eğer envantere bugün eklenmiş bir sunucu veya ürün var ise lütfen bunu çalıştırınız.'
   },
   {
     value: 'nginx',
     label: 'Nginx',
     description:
-      "Envanterde gözüken mevcut Nginx sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece Nginx bulunduran sunucuların değerleri yenilenir.",
+      "Envanterde gözüken mevcut Nginx sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece Nginx bulunduran sunucuların değerleri yenilenir."
   },
   {
     value: 'ihs',
     label: 'IHS',
     description:
-      "Envanterde gözüken mevcut IHS sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece IHS bulunduran sunucuların değerleri yenilenir.",
+      "Envanterde gözüken mevcut IHS sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece IHS bulunduran sunucuların değerleri yenilenir."
   },
   {
     value: 'rha',
     label: 'RHA',
     description:
-      "Envanterde gözüken mevcut RHA sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece RHA bulunduran sunucuların değerleri yenilenir.",
+      "Envanterde gözüken mevcut RHA sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece RHA bulunduran sunucuların değerleri yenilenir."
   },
   {
     value: 'jboss',
     label: 'Jboss',
     description:
-      "Envanterde gözüken mevcut Jboss sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece Jboss bulunduran sunucuların değerleri yenilenir.",
+      "Envanterde gözüken mevcut Jboss sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece Jboss bulunduran sunucuların değerleri yenilenir."
   },
   {
     value: 'was',
     label: 'WAS',
     description:
-      "Envanterde gözüken mevcut WAS sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece WAS bulunduran sunucuların değerleri yenilenir.",
+      "Envanterde gözüken mevcut WAS sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece WAS bulunduran sunucuların değerleri yenilenir."
   },
   {
     value: 'ctg',
     label: 'CTG',
     description:
-      "Envanterde gözüken mevcut CTG sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece CTG bulunduran sunucuların değerleri yenilenir.",
-  },
+      "Envanterde gözüken mevcut CTG sunucularına bağlanılır ve runtime'da bulunan versiyonlar çekilerek sadece CTG bulunduran sunucuların değerleri yenilenir."
+  }
 ];
 
 export default function InventoryRefreshModal({ onClose }: { onClose: () => void }) {
@@ -75,22 +75,31 @@ export default function InventoryRefreshModal({ onClose }: { onClose: () => void
 
   function toggle(value: InventoryRefreshChoice) {
     setSelected((prev) => {
-      if (value === 'all') return prev.has('all') ? new Set() : new Set(['all']);
+      if (value === 'all') {
+        return prev.has('all') ? new Set() : new Set(['all']);
+      }
       const next = new Set(prev);
       next.delete('all');
-      if (next.has(value)) next.delete(value);
-      else next.add(value);
+      if (next.has(value)) {
+        next.delete(value);
+      } else {
+        next.add(value);
+      }
       return next;
     });
   }
 
   async function apply() {
-    if (!canApply) return;
+    if (!canApply) {
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       const r = await inventoryApi.refreshRun([...selected]);
-      if (!r.ok) throw new Error(r.message || 'İş başlatılamadı.');
+      if (!r.ok) {
+        throw new Error(r.message || 'İş başlatılamadı.');
+      }
       setJobId(r.jobId);
       if (r.jobId != null) {
         const id = addJob({
@@ -98,7 +107,7 @@ export default function InventoryRefreshModal({ onClose }: { onClose: () => void
           fetchStatus: () =>
             inventoryApi
               .refreshJobStatus(r.jobId as number)
-              .then((res) => ({ status: res.status, output: res.output })),
+              .then((res) => ({ status: res.status, output: res.output }))
         });
         setTrackedJobId(id);
       }
@@ -172,7 +181,7 @@ export default function InventoryRefreshModal({ onClose }: { onClose: () => void
                     className={`flex items-start gap-3 p-3 rounded-xl border transition-colors ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
                     style={{
                       borderColor: checked ? 'var(--accent)' : 'var(--border)',
-                      background: checked ? 'var(--accent-glow)' : 'transparent',
+                      background: checked ? 'var(--accent-glow)' : 'transparent'
                     }}
                   >
                     <input
@@ -222,6 +231,6 @@ export default function InventoryRefreshModal({ onClose }: { onClose: () => void
         </div>
       </div>
     </div>,
-    document.body,
+    document.body
   );
 }

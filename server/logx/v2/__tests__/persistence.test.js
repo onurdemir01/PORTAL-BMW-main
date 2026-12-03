@@ -29,7 +29,7 @@ test("issueDownloadToken(): token + filename + staged_path + size logx_v2_downlo
     stagedPath: '/nfs/legacy/x.zip',
     filename: 'x.zip',
     sizeBytes: 4096,
-    isFallback: false,
+    isFallback: false
   });
 
   assert.match(captured.sql, /INSERT INTO logx_v2_downloads/i);
@@ -55,7 +55,7 @@ test('issueDownloadToken(): bozuk sizeBytes NULL yazılır (nvarchar→bigint 50
     stagedPath: '/x',
     filename: 'x.zip',
     sizeBytes: { junk: true },
-    isFallback: true,
+    isFallback: true
   });
   assert.equal(captured.params[6], null); // size_bytes → null
   assert.equal(captured.params[7], 1); // is_fallback → 1
@@ -95,11 +95,11 @@ test('finalizeNamespaceDiscovery(): namespace önekleri temizlenir + state=names
           {
             cluster_name: 'c',
             status: 'ok',
-            namespaces: ['project.project.openshift.io/hkn-lab', 'project/foo', 'bar', ''],
-          },
-        ],
-      },
-    },
+            namespaces: ['project.project.openshift.io/hkn-lab', 'project/foo', 'bar', '']
+          }
+        ]
+      }
+    }
   );
 
   assert.equal(captured.fields.state, 'namespaces_discovered');
@@ -107,7 +107,7 @@ test('finalizeNamespaceDiscovery(): namespace önekleri temizlenir + state=names
   assert.deepEqual(captured.fields.discoveryResult.clusters[0].namespaces, [
     'bar',
     'foo',
-    'hkn-lab',
+    'hkn-lab'
   ]);
 });
 
@@ -119,7 +119,7 @@ test('finalizeNamespaceDiscovery(): artifacts yoksa state=failed yazılır', asy
   });
   await ocp.finalizeNamespaceDiscovery(
     { request_id: 'r' },
-    { artifacts: null, errorMessage: 'boom' },
+    { artifacts: null, errorMessage: 'boom' }
   );
   assert.equal(captured.fields.state, 'failed');
   assert.equal(captured.fields.errorMessage, 'boom');

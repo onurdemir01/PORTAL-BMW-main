@@ -49,9 +49,9 @@ function yamlOku() {
     [
       ...PYY.on,
       '-c',
-      'import json, sys, yaml; print(json.dumps(yaml.safe_load(sys.stdin.read())))',
+      'import json, sys, yaml; print(json.dumps(yaml.safe_load(sys.stdin.read())))'
     ],
-    { input: METIN },
+    { input: METIN }
   );
   assert.equal(r.status, 0, String(r.stderr));
   return JSON.parse(String(r.stdout));
@@ -63,11 +63,15 @@ test('EP1 basliktaki extra_vars listesi kullanilanlarla ayni', () => {
     baslik
       .map((s) => s.match(/^#\s{3}([a-z_]+):/))
       .filter(Boolean)
-      .map((m) => m[1]),
+      .map((m) => m[1])
   );
-  for (const s of baslik) for (const m of s.matchAll(/\/ (ear_[a-z_]+):/g)) belgeli.add(m[1]);
+  for (const s of baslik) {
+    for (const m of s.matchAll(/\/ (ear_[a-z_]+):/g)) {
+      belgeli.add(m[1]);
+    }
+  }
   const kullanilan = new Set(
-    [...KOD.matchAll(/\b(hedefler|ear_[a-z_]+|portal_yazici_host)\b/g)].map((m) => m[1]),
+    [...KOD.matchAll(/\b(hedefler|ear_[a-z_]+|portal_yazici_host)\b/g)].map((m) => m[1])
   );
   // Playbook'un kendi ic adlari ve yol parcalari (girdi degil):
   for (const ic of [
@@ -90,9 +94,10 @@ test('EP1 basliktaki extra_vars listesi kullanilanlarla ayni', () => {
     'ear_web_durum',
     'ear_web_okuyan',
     'ear_web_sonuc',
-    'ear_web_stdout',
-  ])
+    'ear_web_stdout'
+  ]) {
     kullanilan.delete(ic);
+  }
   const belgesiz = [...kullanilan].filter((v) => !belgeli.has(v));
   assert.deepEqual(belgesiz, [], `baslikta belgelenmemis girdi: ${belgesiz.join(', ')}`);
   const kullanilmayan = [...belgeli].filter((v) => v !== 'requester' && !kullanilan.has(v));
@@ -105,11 +110,11 @@ test('EP2 hedefte tek raw: dzdo + was, kesin timeout, no_log, heredoc acik metin
   assert.match(
     KOD,
     /"\$P" -B - <<'EAR_TARA_SON'\n/,
-    'heredoc sinirlayicisi TIRNAKLI olmali (kabuk genisletmesi yok)',
+    'heredoc sinirlayicisi TIRNAKLI olmali (kabuk genisletmesi yok)'
   );
   assert.match(
     KOD,
-    /\{\{ lookup\('ansible\.builtin\.file', 'files\/ear_tara\.py'\) \}\}\n\s*EAR_TARA_SON\n/,
+    /\{\{ lookup\('ansible\.builtin\.file', 'files\/ear_tara\.py'\) \}\}\n\s*EAR_TARA_SON\n/
   );
   assert.match(KOD, /for c in python3 \/usr\/libexec\/platform-python;/);
   assert.match(KOD, /PYTHONIOENCODING=utf-8:surrogateescape/);
@@ -119,17 +124,17 @@ test('EP2 hedefte tek raw: dzdo + was, kesin timeout, no_log, heredoc acik metin
   // DISINDA kosar; ear_sure 420 ustune cekilince gorev zaman asimina dusuyordu (PR-R, 2026-11-23). Davranis: EP12.
   const zaman =
     /timeout: >-\n\s+\{\{ \[ear_zaman_asimi \| default\(600\) \| int,\n([\s\S]*?)\] \| max \}\}/.exec(
-      KOD,
+      KOD
     );
   assert.ok(zaman, 'kesin timeout ifadesi bulunamadi');
   assert.match(zaman[1], /\(ear_sure \| default\(300\) \| int\) \+ 180/);
   assert.match(
     zaman[1],
-    /\(\(ear_baglanti_ornek \| default\(3\) \| int\) - 1\) \* \(ear_baglanti_ara \| default\(10\) \| int\)/,
+    /\(\(ear_baglanti_ornek \| default\(3\) \| int\) - 1\) \* \(ear_baglanti_ara \| default\(10\) \| int\)/
   );
   assert.ok(
     !/\bnamespace\b/.test(KOD),
-    "Jinja'nin kendi adi `namespace` degisken olarak kullanilmaz",
+    "Jinja'nin kendi adi `namespace` degisken olarak kullanilmaz"
   );
 });
 
@@ -154,13 +159,13 @@ test(
     assert.ok(assertGorev, 'girdi dogrulamasi yok');
     assert.ok(
       assertGorev['ansible.builtin.assert'].that.some((k) =>
-        k.includes("select('match', '^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$')"),
+        k.includes("select('match', '^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$')")
       ),
-      'host adi dogrulanmiyor',
+      'host adi dogrulanmiyor'
     );
     assert.ok(
       hazirlik.tasks.some((t) => t['ansible.builtin.add_host']),
-      "add_host yok (AWX limit'e guvenilmez)",
+      "add_host yok (AWX limit'e guvenilmez)"
     );
 
     assert.equal(tarama.hosts, "{{ 'ear_hedefler' if hedefler is defined else 'all' }}");
@@ -174,12 +179,12 @@ test(
       'ansible.builtin.set_fact',
       'ansible.builtin.raw',
       undefined,
-      'ansible.builtin.copy',
+      'ansible.builtin.copy'
     ]);
     assert.deepEqual(
       blok.rescue.map(modul),
       ['ansible.builtin.set_fact'],
-      'rescue yalniz durum yazar',
+      'rescue yalniz durum yazar'
     );
     assert.match(blok.rescue[0]['ansible.builtin.set_fact'].ear_ozet.durum, /YAZILAMADI/);
     const [raw, , dep, webBlok, copy] = blok.block;
@@ -194,60 +199,62 @@ test(
     // FAZ 2 varsayilan KAPALI ve yalniz paket alindiysa; cikti ayni dosyaya tarama paketinden SONRA.
     assert.deepEqual(dep.when, [
       'ear_deployment_kontrol | default(false) | bool',
-      'ear_ozet.paket | bool',
+      'ear_ozet.paket | bool'
     ]);
     assert.match(
       dep['ansible.builtin.raw'],
       /bash -s <<'EAR_DEPLOYMENT_SON'\n/,
-      'heredoc tirnakli olmali',
+      'heredoc tirnakli olmali'
     );
     assert.match(
       dep['ansible.builtin.raw'],
-      /\{\{ lookup\('ansible\.builtin\.file', 'files\/deployment_oku\.sh'\) \}\}\nEAR_DEPLOYMENT_SON/,
+      /\{\{ lookup\('ansible\.builtin\.file', 'files\/deployment_oku\.sh'\) \}\}\nEAR_DEPLOYMENT_SON/
     );
     // FAZ W varsayilan KAPALI ve yalniz paket alindiysa; httpd calistirilmaz, yalniz web_tara.py (salt okunur).
     assert.deepEqual(webBlok.when, [
       'ear_web_kontrol | default(false) | bool',
-      'ear_ozet.paket | bool',
+      'ear_ozet.paket | bool'
     ]);
     assert.match(
       web['ansible.builtin.raw'],
       /"\$P" -B - <<'EAR_WEB_SON'\n/,
-      'heredoc tirnakli olmali',
+      'heredoc tirnakli olmali'
     );
     assert.match(
       web['ansible.builtin.raw'],
-      /\{\{ lookup\('ansible\.builtin\.file', 'files\/web_tara\.py'\) \}\}\nEAR_WEB_SON/,
+      /\{\{ lookup\('ansible\.builtin\.file', 'files\/web_tara\.py'\) \}\}\nEAR_WEB_SON/
     );
     // Aday kok listesi ('/etc/httpd' gibi yollar) disinda komut metninde web ikilisi / istek araci yok.
     const komut = web['ansible.builtin.raw'].replace(/EAR_WEB_KOKLER=\{\{[^}]*\}\}/, '');
     assert.ok(
       /EAR_WEB_KOKLER=/.test(web['ansible.builtin.raw']) &&
         !/httpd|apachectl|curl|wget/.test(komut),
-      'Faz W web sunucusu ikilisi / istek calistirmaz',
+      'Faz W web sunucusu ikilisi / istek calistirmaz'
     );
     assert.equal(
       web.become_user,
-      '{{ ear_web_okuyan if (ear_web_okuyan | length) > 0 else omit }}',
+      '{{ ear_web_okuyan if (ear_web_okuyan | length) > 0 else omit }}'
     );
     assert.equal(
       tarama.vars.ear_web_okuyan,
-      "{{ ear_web_okuma_kullanicisi | default('', true) or ear_okuyan }}",
+      "{{ ear_web_okuma_kullanicisi | default('', true) or ear_okuyan }}"
     );
     assert.equal(
       copy['ansible.builtin.copy'].content,
-      "{{ ear_tarama.stdout }}{{ ear_deployment.stdout | default('') }}{{ ear_web.stdout | default('') }}",
+      "{{ ear_tarama.stdout }}{{ ear_deployment.stdout | default('') }}{{ ear_web.stdout | default('') }}"
     );
     assert.equal(
       String(copy.delegate_to),
       "{{ (ear_yazici_host | default('', true)) or (portal_yazici_host | default('', true)) or 'yazici-sunucu-tanimsiz' }}",
-      "/sw'ye yazma hedefte degil yazici sunucuda (AWX portal_yazici_host; sabit ad yok) olmali",
+      "/sw'ye yazma hedefte degil yazici sunucuda (AWX portal_yazici_host; sabit ad yok) olmali"
     );
     assert.equal(copy.throttle, 6, 'sshd MaxSessions: en cok 6 eszamanli');
     assert.equal(copy.no_log, true);
 
     assert.equal(toplayici.hosts, "{{ 'localhost' if hedefler is defined else 'all' }}");
-    for (const g of toplayici.tasks) assert.equal(g.run_once, true, `${g.name}: run_once yok`);
+    for (const g of toplayici.tasks) {
+      assert.equal(g.run_once, true, `${g.name}: run_once yok`);
+    }
     const stats = toplayici.tasks.find((t) => t['ansible.builtin.set_stats'])[
       'ansible.builtin.set_stats'
     ].data.ear_envanter_result;
@@ -261,14 +268,15 @@ test(
       'limit',
       'beklenen',
       'sonuc_alinan',
-      'hostlar',
-    ])
+      'hostlar'
+    ]) {
       assert.ok(k in stats, `set_stats alani yok: ${k}`);
+    }
     assert.ok(
       toplayici.tasks.some((t) => t['ansible.builtin.fail'] && /length\) == 0/.test(t.when)),
-      'hic sonuc yoksa is basarisiz olmali',
+      'hic sonuc yoksa is basarisiz olmali'
     );
-  },
+  }
 );
 
 /** raw komutunu Jinja'siz kabuk metnine cevirir (Ansible'in uretecegi metin). */
@@ -277,7 +285,7 @@ function kabukKomutu(kokler) {
   const satirlar = KOD.split('ansible.builtin.raw: |\n')[1].split('\n');
   const govde = satirlar.slice(
     0,
-    satirlar.findIndex((s) => /^\s+register: ear_tarama/.test(s)),
+    satirlar.findIndex((s) => /^\s+register: ear_tarama/.test(s))
   );
   const girinti = Math.min(...govde.filter((s) => s.trim()).map((s) => s.match(/^ */)[0].length));
   return (
@@ -286,14 +294,14 @@ function kabukKomutu(kokler) {
       .join('\n')
       // Fonksiyonla degistir: betikteki `$'` gibi diziler String.replace desenidir.
       .replace("{{ lookup('ansible.builtin.file', 'files/ear_tara.py') }}", () =>
-        fs.readFileSync(path.join(DIR, 'files', 'ear_tara.py'), 'utf8').replace(/\n$/, ''),
+        fs.readFileSync(path.join(DIR, 'files', 'ear_tara.py'), 'utf8').replace(/\n$/, '')
       )
       .replace(/EAR_KOKLER=\{\{[^}]*\}\}/, `EAR_KOKLER='${kokler}'`)
       // Faz A: WAS kokleri test makinesinde yok; baglanti goruntusu varsayilan KAPALI (0).
       .replace(/EAR_WAS=\{\{[^}]*\}\}/, "EAR_WAS='/yok/was'")
       .replace(
         /EAR_BAGLANTI=\{\{ '1' if \(ear_baglanti_kontrol \| default\(false\) \| bool\) else '0' \}\}/,
-        'EAR_BAGLANTI=0',
+        'EAR_BAGLANTI=0'
       )
       .replace(/\{\{ ear_kip[^}]*\}\}/, 'OZET')
       .replace(/\{\{ ([a-z_]+) \| default\((\d+)\) \| int \}\}/g, '$2')
@@ -307,14 +315,14 @@ test('EP4 raw komutu kabukta: python yoksa PYTHON_YOK; varsa paket (heredoc sagl
   assert.ok(!komut.includes('{{') && !komut.includes('{%'), 'cevrilmemis Jinja kaldi');
   const var_ = spawnSync('/bin/sh', ['-c', komut], {
     encoding: 'utf8',
-    env: { PATH: process.env.PATH },
+    env: { PATH: process.env.PATH }
   });
   assert.equal(var_.status, 0, var_.stderr);
   assert.match(var_.stdout, /@@EAR_ENVANTER_BASLA@@[\s\S]+@@EAR_ENVANTER_BITTI@@/);
   if (!fs.existsSync('/usr/libexec/platform-python')) {
     const yok = spawnSync('/bin/sh', ['-c', komut], {
       encoding: 'utf8',
-      env: { PATH: '/var/empty' },
+      env: { PATH: '/var/empty' }
     });
     assert.match(yok.stdout, /@@EAR_PYTHON_YOK@@/);
   }
@@ -332,11 +340,13 @@ function goruntu(kok) {
         st.mtimeNs,
         st.ino,
         st.ctimeNs,
-        e.isFile() ? crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex') : '',
+        e.isFile() ? crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex') : ''
       ]
         .map(String)
         .join('|');
-      if (e.isDirectory()) gez(p);
+      if (e.isDirectory()) {
+        gez(p);
+      }
     }
   };
   gez(kok);
@@ -364,8 +374,8 @@ test(
         `HOSTA ansible_connection=local ear_kokler=${kok}/hostA/vhosting:${kok}/hostA/vhosting8`,
         `HOSTB ansible_connection=local ear_kokler=${kok}/hostB/vhosting:${kok}/hostB/vhosting8`,
         "HOSTX ansible_host=192.0.2.1 ansible_connection=ssh ansible_ssh_common_args='-o ConnectTimeout=2'",
-        '',
-      ].join('\n'),
+        ''
+      ].join('\n')
     );
     const cikti = path.join(kok, 'sw', 'ear_envanter');
     const ev = {
@@ -375,7 +385,7 @@ test(
       ear_parti_no: 2,
       ear_okuma_kullanicisi: '',
       ear_dizin: cikti,
-      portal_yazici_host: 'ORLABT02',
+      portal_yazici_host: 'ORLABT02'
     };
     const r = spawnSync('ansible-playbook', ['-i', inv, PLAYBOOK, '-e', JSON.stringify(ev)], {
       encoding: 'utf8',
@@ -384,14 +394,14 @@ test(
         ANSIBLE_SHOW_CUSTOM_STATS: 'True',
         ANSIBLE_HOST_KEY_CHECKING: 'False',
         ANSIBLE_STDOUT_CALLBACK: 'default',
-        ANSIBLE_NOCOLOR: '1',
+        ANSIBLE_NOCOLOR: '1'
       },
-      timeout: 120000,
+      timeout: 120000
     });
     assert.equal(
       r.status,
       0,
-      `ansible-playbook kod ${r.status}\n${r.stdout.slice(-1500)}\n${r.stderr.slice(-800)}`,
+      `ansible-playbook kod ${r.status}\n${r.stdout.slice(-1500)}\n${r.stderr.slice(-800)}`
     );
     const run = r.stdout.split('\n').find((s) => s.includes('RUN: {'));
     assert.ok(run, 'CUSTOM STATS satiri yok');
@@ -411,21 +421,21 @@ test(
     assert.equal(yuk.uygulamalar[0].ad, 'APP.ear');
     assert.ok(
       !fs.existsSync(path.join(cikti, 'kosu-5', 'raw', 'HOSTX.out')),
-      'ulasilamayan host icin dosya yazilmamali',
+      'ulasilamayan host icin dosya yazilmamali'
     );
     const yukB = fs.readFileSync(path.join(cikti, 'kosu-5', 'raw', 'HOSTB.out'), 'utf8');
     assert.match(
       yukB,
       /@@EAR_ENVANTER_BITTI@@/,
-      'kok yok sonucu da paket olarak gelmeli (KOK_YOK)',
+      'kok yok sonucu da paket olarak gelmeli (KOK_YOK)'
     );
     const sonra = goruntu(path.join(kok, 'hostA'));
     assert.deepEqual(sonra, once, 'ansible kosusu hedef agacta bir sey degistirdi');
     assert.ok(
       !r.stdout.includes('spring-boot-4.0.8'),
-      'tarama ciktisi AWX olay akisina sizdi (no_log)',
+      'tarama ciktisi AWX olay akisina sizdi (no_log)'
     );
-  },
+  }
 );
 
 /**
@@ -451,8 +461,8 @@ function limitOrtami(onEk, { localhostYok = false } = {}) {
       `hostc.ornek.local ansible_connection=local ${kokler('hostA')}`,
       `HOSTD ansible_connection=local ${kokler('hostA')}`,
       "HOSTX ansible_host=192.0.2.1 ansible_connection=ssh ansible_ssh_common_args='-o ConnectTimeout=2'",
-      '',
-    ].join('\n'),
+      ''
+    ].join('\n')
   );
   return { kok, inv, cikti: path.join(kok, 'sw', 'ear_envanter') };
 }
@@ -468,9 +478,9 @@ function oynat(inv, ek, ev, playbook = PLAYBOOK) {
       ANSIBLE_SHOW_CUSTOM_STATS: 'True',
       ANSIBLE_HOST_KEY_CHECKING: 'False',
       ANSIBLE_STDOUT_CALLBACK: 'default',
-      ANSIBLE_NOCOLOR: '1',
+      ANSIBLE_NOCOLOR: '1'
     },
-    timeout: 120000,
+    timeout: 120000
   });
 }
 
@@ -488,7 +498,7 @@ test(
       awx_job_id: 777,
       ear_kip: 'OZET',
       ear_okuma_kullanicisi: '',
-      ear_dizin: cikti,
+      ear_dizin: cikti
     });
     assert.equal(r.status, 0, `kod ${r.status}\n${r.stdout.slice(-1500)}\n${r.stderr.slice(-800)}`);
     const ozet = ozetOku(r);
@@ -505,13 +515,13 @@ test(
       HOSTA: 'SONUC',
       HOSTB: 'SONUC',
       HOSTC: 'SONUC',
-      HOSTX: 'ULASILAMADI',
+      HOSTX: 'ULASILAMADI'
     });
     const raw = path.join(cikti, 'awx-777', 'raw');
     assert.deepEqual(fs.readdirSync(raw).sort(), ['HOSTA.out', 'HOSTB.out', 'HOSTC.out']);
     assert.ok(!fs.existsSync(path.join(raw, 'HOSTD.out')), 'Limit disindaki host taranmamali');
     assert.ok(!fs.existsSync(path.join(cikti, 'kosu-0')), 'Limit kipinde kosu-<n> dizini acilmaz');
-  },
+  }
 );
 
 test(
@@ -531,7 +541,7 @@ test(
     assert.notEqual(r2.status, 0, 'awx_job_id yokken is basarili bitmemeli');
     assert.match(r2.stdout, /Gecersiz girdi \(Limit kipi\): awx_job_id/);
     assert.ok(!fs.existsSync(cikti), "awx_job_id yokken /sw'de dizin acilmamali");
-  },
+  }
 );
 
 test(
@@ -546,14 +556,14 @@ test(
         ear_kosu_no: 9,
         ear_parti_no: 1,
         ear_okuma_kullanicisi: '',
-        ear_dizin: cikti,
+        ear_dizin: cikti
       });
       // Bu davranis Portal'in Limit dolu sablonu reddetmesinin SEBEBI: is "basarili" ama bos.
       assert.equal(r.status, 0, `${limit}: ${r.stdout.slice(-800)}`);
       assert.equal(ozetOku(r), null, `${limit}: set_stats yayinlandi`);
       assert.ok(!fs.existsSync(cikti), `${limit}: /sw'ye yazildi`);
     }
-  },
+  }
 );
 
 test(
@@ -570,13 +580,13 @@ test(
       ear_okuma_kullanicisi: '',
       ear_dizin: cikti,
       ear_deployment_kontrol: true,
-      ear_dep_sure: 30,
+      ear_dep_sure: 30
     };
     const r = oynat(inv, [], ev);
     assert.equal(
       r.status,
       0,
-      `ansible-playbook kod ${r.status}\n${r.stdout.slice(-1500)}\n${r.stderr.slice(-800)}`,
+      `ansible-playbook kod ${r.status}\n${r.stdout.slice(-1500)}\n${r.stderr.slice(-800)}`
     );
     const ozet = ozetOku(r);
     assert.equal(Number(ozet.sonuc_alinan), 2);
@@ -587,7 +597,7 @@ test(
     assert.deepEqual(
       alim.paketCoz(buf).uygulamalar.map((u) => u.ad),
       ['APP.ear'],
-      'tarama paketi deployment blogundan etkilenmeden okunmali',
+      'tarama paketi deployment blogundan etkilenmeden okunmali'
     );
     const dep = alim.deploymentCoz(buf);
     assert.equal(dep.surum, 1);
@@ -597,7 +607,7 @@ test(
     assert.equal(r2.status, 0);
     const buf2 = fs.readFileSync(path.join(cikti, 'kosu-10', 'raw', 'HOSTA.out'));
     assert.equal(alim.deploymentCoz(buf2), null, 'kapaliyken deployment blogu yazildi');
-  },
+  }
 );
 
 test(
@@ -617,13 +627,13 @@ test(
       ear_dep_sure: 30,
       ear_web_kontrol: true,
       ear_web_sure: 30,
-      ear_web_kokler: '/yok/ihs',
+      ear_web_kokler: '/yok/ihs'
     };
     const r = oynat(inv, [], ev);
     assert.equal(
       r.status,
       0,
-      `ansible-playbook kod ${r.status}\n${r.stdout.slice(-1500)}\n${r.stderr.slice(-800)}`,
+      `ansible-playbook kod ${r.status}\n${r.stdout.slice(-1500)}\n${r.stderr.slice(-800)}`
     );
     const buf = fs.readFileSync(path.join(cikti, 'kosu-11', 'raw', 'HOSTA.out'));
     const p = buf.indexOf('@@EAR_ENVANTER_BITTI@@');
@@ -631,12 +641,12 @@ test(
     const w = buf.indexOf('@@EAR_WEB_BASLA@@');
     assert.ok(
       p > 0 && d > p && w > d,
-      'web blogu tarama paketi ve deployment blogundan SONRA olmali',
+      'web blogu tarama paketi ve deployment blogundan SONRA olmali'
     );
     assert.deepEqual(
       alim.paketCoz(buf).uygulamalar.map((u) => u.ad),
       ['APP.ear'],
-      'tarama paketi etkilenmez',
+      'tarama paketi etkilenmez'
     );
     const web = alim.webCoz(buf);
     assert.ok(['WEB_YOK', 'OLCULEMEDI'].includes(web.durum), `web durumu: ${web.durum}`);
@@ -652,12 +662,12 @@ test(
     assert.equal(
       alim.webCoz(fs.readFileSync(path.join(cikti, 'kosu-12', 'raw', 'HOSTA.out'))),
       null,
-      'kapaliyken web blogu yazildi',
+      'kapaliyken web blogu yazildi'
     );
     // Gecersiz Faz W girdisi ilk play'de durur.
     const r3 = oynat(inv, [], { ...ev, ear_kosu_no: 13, ear_web_hc: 'hc.html;id' });
     assert.notEqual(r3.status, 0, 'gecersiz ear_web_hc kabul edildi');
-  },
+  }
 );
 
 test(
@@ -672,7 +682,7 @@ test(
       WEBERR: 'HATA',
       WEBEMPTY: 'CIKTI_EKSIK',
       WEBMARK: 'CIKTI_EKSIK',
-      WEBTASKTIME: 'ZAMAN_ASIMI',
+      WEBTASKTIME: 'ZAMAN_ASIMI'
     };
     const hedefler = Object.keys(beklenen);
     for (const ad of hedefler) {
@@ -687,16 +697,16 @@ test(
       '  WEBERR) exit 1 ;;',
       '  WEBMARK) printf "%s\\n" "@@EAR_WEB_BASLA@@" "@@EAR_WEB_BITTI@@" ;;',
       '  WEBTASKTIME) sleep 4 ;;',
-      'esac',
+      'esac'
     ]
       .map((line) => `                ${line}`)
       .join('\n');
     const fixture = METIN.replace(
       /(              ansible\.builtin\.raw: \|\n)(?: {16}[^\n]*\n)+(              register: ear_web\n)/,
-      `$1${raw}\n$2`,
+      `$1${raw}\n$2`
     ).replace(
       'timeout: "{{ (ear_web_sure | default(240) | int) + 120 }}"',
-      'timeout: "{{ 1 if (inventory_hostname | upper) == \'WEBTASKTIME\' else 120 }}"',
+      'timeout: "{{ 1 if (inventory_hostname | upper) == \'WEBTASKTIME\' else 120 }}"'
     );
     assert.notEqual(fixture, METIN);
     fs.writeFileSync(playbook, fixture);
@@ -709,9 +719,9 @@ test(
         ear_parti_no: 1,
         ear_okuma_kullanicisi: '',
         ear_dizin: cikti,
-        ear_web_kontrol: true,
+        ear_web_kontrol: true
       },
-      playbook,
+      playbook
     );
     assert.notEqual(r.status, 0);
     assert.match(r.stdout, /Faz W web paketi eksik\./);
@@ -724,7 +734,7 @@ test(
       assert.equal(host.web_durum, beklenen[host.host]);
       assert.ok(fs.existsSync(path.join(cikti, 'kosu-11', 'raw', `${host.host}.out`)));
     }
-  },
+  }
 );
 
 test(
@@ -738,7 +748,7 @@ test(
       ear_parti_no: 1,
       ear_okuma_kullanicisi: '',
       ear_dizin: cikti,
-      portal_yazici_host: undefined,
+      portal_yazici_host: undefined
     };
     const r = oynat(inv, [], ev);
     assert.notEqual(r.status, 0, 'yazici sunucu yokken is basarili bitmemeli');
@@ -750,7 +760,7 @@ test(
     // Gecerli yazici sunucuyla ayni girdi gecer (kapi yalniz eksik degeri reddeder).
     const r2 = oynat(inv, [], { ...ev, portal_yazici_host: 'ORLABT02' });
     assert.equal(r2.status, 0, `ansible-playbook kod ${r2.status}\n${r2.stdout.slice(-1500)}`);
-  },
+  }
 );
 
 test(
@@ -762,7 +772,7 @@ test(
     const bin = path.join(kok, 'bin');
     fs.mkdirSync(bin);
     fs.writeFileSync(path.join(bin, 'python3'), '#!/bin/sh\ncat >/dev/null\nexec sleep 60\n', {
-      mode: 0o755,
+      mode: 0o755
     });
     const py = ansiblePythonu() || 'python3';
     const inv = path.join(kok, 'envanter.ini');
@@ -772,8 +782,8 @@ test(
         `localhost ansible_connection=local ansible_python_interpreter=${py}`,
         `ORLABT02 ansible_connection=local ansible_python_interpreter=${py}`,
         `HOSTA ansible_connection=local ear_kokler=${kok}/yok`,
-        '',
-      ].join('\n'),
+        ''
+      ].join('\n')
     );
     const ev = {
       hedefler: ['hosta'],
@@ -786,7 +796,7 @@ test(
       // Kesin sinir = max(ear_zaman_asimi, ear_sure + 180) = 4 sn (ear_sure betikte 10'a kirpilir; burada
       // yalniz Ansible sinirini kisaltir).
       ear_sure: -176,
-      ear_zaman_asimi: 2,
+      ear_zaman_asimi: 2
     };
     const r = spawnSync('ansible-playbook', ['-i', inv, PLAYBOOK, '-e', JSON.stringify(ev)], {
       encoding: 'utf8',
@@ -795,9 +805,9 @@ test(
         PATH: `${bin}:${process.env.PATH}`,
         ANSIBLE_SHOW_CUSTOM_STATS: 'True',
         ANSIBLE_STDOUT_CALLBACK: 'default',
-        ANSIBLE_NOCOLOR: '1',
+        ANSIBLE_NOCOLOR: '1'
       },
-      timeout: 120000,
+      timeout: 120000
     });
     try {
       const run = r.stdout.split('\n').find((s) => s.includes('RUN: {'));
@@ -808,5 +818,5 @@ test(
     } finally {
       fs.rmSync(kok, { recursive: true, force: true });
     }
-  },
+  }
 );

@@ -23,10 +23,11 @@ require.cache[Module._resolveFilename(DB_YOL, module)] = {
   id: DB_YOL,
   filename: DB_YOL,
   loaded: true,
-  exports: sahteDb,
+  exports: sahteDb
 };
 
 const poller = require('../poller.cjs');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 /** Sorgu metnine gore yanit veren sahte DB; yazilan UPDATE'leri kaydeder. */
 function dbKur(okumalar) {
@@ -34,8 +35,11 @@ function dbKur(okumalar) {
   sahteDb.query = async (sql, params) => {
     const t = String(sql).replace(/\s+/g, ' ');
     if (/^SELECT/i.test(t.trim())) {
-      for (const [desen, rows] of okumalar)
-        if (t.includes(desen)) return { rows, rowCount: rows.length };
+      for (const [desen, rows] of okumalar) {
+        if (t.includes(desen)) {
+          return { rows, rowCount: rows.length };
+        }
+      }
       return { rows: [], rowCount: 0 };
     }
     yazilan.push({ sql: t, params });
@@ -65,9 +69,9 @@ const hedef = (o = {}) => ({
   last_job_id: 50,
   stop_izin_json: JSON.stringify({
     jobId: 50,
-    izinler: ['onay:CRM|JBoss7|ORJBOP01', 'mv:/vhosting/CRM.ear'],
+    izinler: ['onay:CRM|JBoss7|ORJBOP01', 'mv:/vhosting/CRM.ear']
   }),
-  ...o,
+  ...o
 });
 
 // SILME IKI ASAMALI (2026-10-22): gercek silme yalniz TAZE, basarili ve kullanilmamis bir silme on
@@ -79,7 +83,7 @@ const silmePlani = (at, o = {}) =>
     at,
     durum: 'ok',
     izinler: ['onay:sil:A|JBoss8|H', 'rm:/vhosting8/A.ear.1.old'],
-    ...o,
+    ...o
   });
 
 test('RP1 pencere ACIKSA STOP tetiklenir ve CLAIM once yapilir', async () => {
@@ -98,11 +102,11 @@ test('RP1 pencere ACIKSA STOP tetiklenir ve CLAIM once yapilir', async () => {
   assert.deepEqual(
     cagri[0].t.izinler,
     ['onay:CRM|JBoss7|ORJBOP01', 'mv:/vhosting/CRM.ear'],
-    'zamanlanmis STOP onaylanan izin listesini betige tasimiyor',
+    'zamanlanmis STOP onaylanan izin listesini betige tasimiyor'
   );
   // CLAIM LAUNCH'TAN ONCE: iki tick ust uste binerse ayni hedef iki kez baslatilmasin
   const claim = yazilan.findIndex(
-    (w) => /status = 'stopping'/.test(w.sql) && /status = 'stop_scheduled'/.test(w.sql),
+    (w) => /status = 'stopping'/.test(w.sql) && /status = 'stop_scheduled'/.test(w.sql)
   );
   assert.ok(claim >= 0, 'claim UPDATE yok');
   const jobYaz = yazilan.findIndex((w) => /last_job_id/.test(w.sql));
@@ -113,8 +117,8 @@ test('RP2 pencere ACILMADIYSA hicbir sey yapilmaz', async () => {
   dbKur([
     [
       'FROM retirement_targets t JOIN retirement_records r',
-      [hedef({ scheduled_at: '2026-10-06T22:00:00Z', window_end: '2026-10-07T00:00:00Z' })],
-    ],
+      [hedef({ scheduled_at: '2026-10-06T22:00:00Z', window_end: '2026-10-07T00:00:00Z' })]
+    ]
   ]);
   const cagri = [];
   poller.startPoller(async (k, t) => {
@@ -131,8 +135,8 @@ test('RP3 pencere KAPANDIYSA kosmaz ve SESSIZ kalmaz', async () => {
   const yazilan = dbKur([
     [
       'FROM retirement_targets t JOIN retirement_records r',
-      [hedef({ scheduled_at: '2026-10-05T10:00:00Z', window_end: '2026-10-05T12:00:00Z' })],
-    ],
+      [hedef({ scheduled_at: '2026-10-05T10:00:00Z', window_end: '2026-10-05T12:00:00Z' })]
+    ]
   ]);
   const cagri = [];
   poller.startPoller(async (k) => {
@@ -146,7 +150,7 @@ test('RP3 pencere KAPANDIYSA kosmaz ve SESSIZ kalmaz', async () => {
   // 'stop_scheduled'da asili kalmaz: 'failed' yazilir ve sebebi kaydedilir
   assert.ok(
     yazilan.some((w) => /status = 'failed'/.test(w.sql)),
-    'kacirilan pencere isaretlenmemis',
+    'kacirilan pencere isaretlenmemis'
   );
 });
 
@@ -168,7 +172,7 @@ test('RP16 izin listesi YOK / bozuk / baska on kontrol isinin ise zamanlanmis ST
     { stop_izin_json: null },
     { stop_izin_json: '{bozuk' },
     { stop_izin_json: JSON.stringify({ jobId: 49, izinler: ['onay:CRM|JBoss7|ORJBOP01'] }) },
-    { stop_izin_json: JSON.stringify({ jobId: 50, izinler: ['mv:/x'] }) },
+    { stop_izin_json: JSON.stringify({ jobId: 50, izinler: ['mv:/x'] }) }
   ];
   for (const o of durumlar) {
     const yazilan = dbKur([['FROM retirement_targets t JOIN retirement_records r', [hedef(o)]]]);
@@ -182,11 +186,11 @@ test('RP16 izin listesi YOK / bozuk / baska on kontrol isinin ise zamanlanmis ST
     assert.equal(cagri.length, 0, `izin listesi gecersizken STOP baslatildi: ${JSON.stringify(o)}`);
     assert.equal(r.kosan, 0);
     const f = yazilan.find(
-      (w) => /SET status = 'failed'/.test(w.sql) && /status = 'stop_scheduled'/.test(w.sql),
+      (w) => /SET status = 'failed'/.test(w.sql) && /status = 'stop_scheduled'/.test(w.sql)
     );
     assert.ok(
       f && /izin listesi yok/.test(String((f.params || [])[0] || '')),
-      "hedef stop_scheduled'da sessizce kaldi ya da sebep yazilmadi",
+      "hedef stop_scheduled'da sessizce kaldi ya da sebep yazilmadi"
     );
   }
 });
@@ -207,10 +211,10 @@ test('RP5 DELETE: tarihi gelmeyen hedef tetiklenmez', async () => {
           smart_no: '1',
           planned_delete_at: '2026-12-01',
           stop_at: '2026-10-01',
-          delete_after_days: 45,
-        },
-      ],
-    ],
+          delete_after_days: 45
+        }
+      ]
+    ]
   ]);
   const cagri = [];
   poller.startPoller(async (k) => {
@@ -240,10 +244,10 @@ test('RP6 DELETE: tarih gelince tetiklenir, plan_only YOK (insan izlemiyor)', as
           planned_delete_at: '2026-10-05',
           stop_at: '2026-09-01',
           delete_after_days: 45,
-          delete_onkontrol_json: silmePlani('2026-10-06T19:45:00Z'),
-        },
-      ],
-    ],
+          delete_onkontrol_json: silmePlani('2026-10-06T19:45:00Z')
+        }
+      ]
+    ]
   ]);
   const cagri = [];
   poller.startPoller(async (kind, t) => {
@@ -258,7 +262,7 @@ test('RP6 DELETE: tarih gelince tetiklenir, plan_only YOK (insan izlemiyor)', as
   assert.deepEqual(
     cagri[0].t.izinler,
     ['onay:sil:A|JBoss8|H', 'rm:/vhosting8/A.ear.1.old'],
-    'silme on kontrolun izin listesini tasimiyor',
+    'silme on kontrolun izin listesini tasimiyor'
   );
 });
 
@@ -267,13 +271,13 @@ test('RP7 SONLANDIRMA: basarili DELETE "deleted" yazar, basarisiz "failed"', asy
     const yazilan = dbKur([
       [
         "WHERE status = 'deleting' AND delete_job_id IS NOT NULL",
-        [{ id: 9, record_id: 4, host: 'H', app_name: 'A', delete_job_id: 5 }],
+        [{ id: 9, record_id: 4, host: 'H', app_name: 'A', delete_job_id: 5 }]
       ],
-      ['SELECT COUNT(*) AS n FROM retirement_targets', [{ n: 0 }]],
+      ['SELECT COUNT(*) AS n FROM retirement_targets', [{ n: 0 }]]
     ]);
     poller.startPoller(
       async () => ({ jobId: 1 }),
-      async () => ({ terminal: true, ok, message: ok ? 'silindi' : 'patladi' }),
+      async () => ({ terminal: true, ok, message: ok ? 'silindi' : 'patladi' })
     );
     return yazilan;
   };
@@ -283,12 +287,12 @@ test('RP7 SONLANDIRMA: basarili DELETE "deleted" yazar, basarisiz "failed"', asy
   assert.equal(r.kapanan, 1);
   assert.ok(
     y.some((w) => /status = 'deleted'/.test(w.sql)),
-    'basarili silme isaretlenmemis',
+    'basarili silme isaretlenmemis'
   );
   // TUM hedefler silindiyse KAYIT da kapanir
   assert.ok(
     y.some((w) => /UPDATE retirement_records SET status = 'deleted'/.test(w.sql)),
-    'kayit kapanmamis',
+    'kayit kapanmamis'
   );
 
   y = kur(false);
@@ -296,7 +300,7 @@ test('RP7 SONLANDIRMA: basarili DELETE "deleted" yazar, basarisiz "failed"', asy
   poller.stopPoller();
   assert.ok(
     y.some((w) => /status = 'failed'/.test(w.sql)),
-    'basarisiz silme isaretlenmemis',
+    'basarisiz silme isaretlenmemis'
   );
 });
 
@@ -305,14 +309,14 @@ test('RP8 OKUNAMADI != BASARISIZ: AWX duserse hedef "deleting"de KALIR', async (
   const yazilan = dbKur([
     [
       "WHERE status = 'deleting' AND delete_job_id IS NOT NULL",
-      [{ id: 9, record_id: 4, host: 'H', app_name: 'A', delete_job_id: 5 }],
-    ],
+      [{ id: 9, record_id: 4, host: 'H', app_name: 'A', delete_job_id: 5 }]
+    ]
   ]);
   poller.startPoller(
     async () => ({ jobId: 1 }),
     async () => {
       throw new Error('AWX erisilemedi');
-    },
+    }
   );
   const r = await poller._finalizeTick();
   poller.stopPoller();
@@ -322,12 +326,12 @@ test('RP8 OKUNAMADI != BASARISIZ: AWX duserse hedef "deleting"de KALIR', async (
   const y2 = dbKur([
     [
       "WHERE status = 'deleting' AND delete_job_id IS NOT NULL",
-      [{ id: 9, record_id: 4, host: 'H', app_name: 'A', delete_job_id: 5 }],
-    ],
+      [{ id: 9, record_id: 4, host: 'H', app_name: 'A', delete_job_id: 5 }]
+    ]
   ]);
   poller.startPoller(
     async () => ({ jobId: 1 }),
-    async () => ({ terminal: false }),
+    async () => ({ terminal: false })
   );
   await poller._finalizeTick();
   poller.stopPoller();
@@ -341,8 +345,12 @@ test('RP9 CLAIM TUTMAZSA launch EDILMEZ (cift tetikleme korumasi)', async () => 
   // `if (!claim.rowCount) continue;` silinse bile bekci susuyordu (mutasyon M2).
   sahteDb.query = async (sql) => {
     const t = String(sql).replace(/\s+/g, ' ');
-    if (/^SELECT/i.test(t.trim())) return { rows: [hedef()], rowCount: 1 };
-    if (/SET status = 'stopping'/.test(t)) return { rows: [], rowCount: 0 };
+    if (/^SELECT/i.test(t.trim())) {
+      return { rows: [hedef()], rowCount: 1 };
+    }
+    if (/SET status = 'stopping'/.test(t)) {
+      return { rows: [], rowCount: 0 };
+    }
     return { rows: [], rowCount: 1 };
   };
   const cagri = [];
@@ -365,28 +373,28 @@ test('RP10 DELETE sorgusu DURUM ve deleted_at suzgecini TASIR', () => {
   const src = fs.readFileSync(require('node:path').join(__dirname, '..', 'poller.cjs'), 'utf8');
   const sorgu = src.slice(
     src.indexOf('async function deleteTick'),
-    src.indexOf('let kosan = 0;', src.indexOf('async function deleteTick')),
+    src.indexOf('let kosan = 0;', src.indexOf('async function deleteTick'))
   );
   assert.match(
     sorgu,
     /t\.status = 'stopped'/,
-    "DELETE sorgusu 'stopped' suzgecini kaybetmis - durdurulmamis uygulama silinir",
+    "DELETE sorgusu 'stopped' suzgecini kaybetmis - durdurulmamis uygulama silinir"
   );
   assert.match(sorgu, /t\.deleted_at IS NULL/, 'zaten silinmis hedef tekrar silinmeye kalkar');
   assert.match(
     sorgu,
     /r\.status NOT IN \('cancelled', 'deleted'\)/,
-    'iptal edilmis kaydin hedefi silinir',
+    'iptal edilmis kaydin hedefi silinir'
   );
   // STOP sorgusu da kendi suzgecini tasimali
   const sstop = src.slice(
     src.indexOf('async function stopTick'),
-    src.indexOf('let kosan = 0;', src.indexOf('async function stopTick')),
+    src.indexOf('let kosan = 0;', src.indexOf('async function stopTick'))
   );
   assert.match(
     sstop,
     /t\.status = 'stop_scheduled'/,
-    'STOP sorgusu zamanlanmis hedef suzgecini kaybetmis',
+    'STOP sorgusu zamanlanmis hedef suzgecini kaybetmis'
   );
   assert.match(sstop, /r\.status <> 'cancelled'/, 'iptal edilmis kaydin STOP"u kosar');
 });
@@ -400,12 +408,15 @@ test('RP11 STOP"u da POLLER sonuclandirir (gece kimse yoklamiyor)', async () => 
   sahteDb.query = async (sql, params) => {
     const t = String(sql).replace(/\s+/g, ' ');
     if (/^SELECT/i.test(t.trim())) {
-      if (/status = 'stopping' AND last_job_id IS NOT NULL/.test(t))
+      if (/status = 'stopping' AND last_job_id IS NOT NULL/.test(t)) {
         return {
           rows: [{ id: 7, record_id: 3, host: 'H', app_name: 'A', env: 'PROD', job_id: 11 }],
-          rowCount: 1,
+          rowCount: 1
         };
-      if (/COUNT\(\*\) AS n/.test(t)) return { rows: [{ n: 0 }], rowCount: 1 };
+      }
+      if (/COUNT\(\*\) AS n/.test(t)) {
+        return { rows: [{ n: 0 }], rowCount: 1 };
+      }
       return { rows: [], rowCount: 0 };
     }
     yazilan.push({ sql: t, params });
@@ -417,7 +428,7 @@ test('RP11 STOP"u da POLLER sonuclandirir (gece kimse yoklamiyor)', async () => 
     async (kind) => {
       gorulen.push(kind);
       return { terminal: true, ok: true, message: 'durduruldu' };
-    },
+    }
   );
   const r = await poller._finalizeTick();
   poller.stopPoller();
@@ -425,12 +436,12 @@ test('RP11 STOP"u da POLLER sonuclandirir (gece kimse yoklamiyor)', async () => 
   assert.equal(r.kapanan, 1);
   assert.ok(
     yazilan.some((w) => /status = 'stopped'/.test(w.sql)),
-    "hedef 'stopped' yazilmamis",
+    "hedef 'stopped' yazilmamis"
   );
   // stop_at ILK stop'ta yazilir: silme tarihi buradan sayilir
   assert.ok(
     yazilan.some((w) => /stop_at = COALESCE\(stop_at, GETUTCDATE\(\)\)/.test(w.sql)),
-    'stop_at yazilmamis - silme tarihi hic hesaplanamaz',
+    'stop_at yazilmamis - silme tarihi hic hesaplanamaz'
   );
 });
 
@@ -448,8 +459,8 @@ test('RP6b DELETE gun geldi ama 23:00 (TR) olmadan TETIKLENMEZ; admin "beklemeyi
       planned_delete_at: '2026-10-05',
       stop_at: '2026-09-01',
       delete_after_days: 45,
-      ...extra,
-    },
+      ...extra
+    }
   ];
   dbKur([['FROM retirement_targets t JOIN retirement_records r', satir({})]]);
   let cagri = [];
@@ -467,9 +478,9 @@ test('RP6b DELETE gun geldi ama 23:00 (TR) olmadan TETIKLENMEZ; admin "beklemeyi
       'FROM retirement_targets t JOIN retirement_records r',
       satir({
         delete_now_at: '2026-10-06T11:00:00Z',
-        delete_onkontrol_json: silmePlani('2026-10-06T11:30:00Z'),
-      }),
-    ],
+        delete_onkontrol_json: silmePlani('2026-10-06T11:30:00Z')
+      })
+    ]
   ]);
   cagri = [];
   poller.startPoller(async (k) => {
@@ -481,7 +492,7 @@ test('RP6b DELETE gun geldi ama 23:00 (TR) olmadan TETIKLENMEZ; admin "beklemeyi
   assert.equal(r.kosan, 1, 'beklemeyi atla saati atlamadi');
   const kaynak = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'poller.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.match(kaynak, /r\.delete_after_days, r\.delete_now_at/, 'sorgu delete_now_at okumuyor');
 });
@@ -491,7 +502,7 @@ test('RP6b DELETE gun geldi ama 23:00 (TR) olmadan TETIKLENMEZ; admin "beklemeyi
 // aktif" + "web adimi duzgun calismadigi icin o adimin success gozukmemesi ... tekrar
 // tetikleyebilmek istiyorum". webTick isi baslatip 'running' yaziyor, SONUCU KIMSE OKUMUYORDU.
 const webSatir = (liste) => [
-  { id: 7, record_id: 3, app_name: 'CRM', web_result_json: JSON.stringify(liste) },
+  { id: 7, record_id: 3, app_name: 'CRM', web_result_json: JSON.stringify(liste) }
 ];
 const vh = (o) => ({
   host: 'ORJBOP12',
@@ -500,7 +511,7 @@ const vh = (o) => ({
   confFile: '/c',
   status: 'running',
   jobId: 55,
-  ...o,
+  ...o
 });
 
 async function webSonucIle(liste, finalizeYaniti) {
@@ -512,7 +523,7 @@ async function webSonucIle(liste, finalizeYaniti) {
       cagri.push({ kind, t });
       return finalizeYaniti(t);
     },
-    null,
+    null
   );
   const r = await poller._webSonucTick();
   poller.stopPoller();
@@ -525,7 +536,7 @@ test('RW1 web isi BASARISIZ biterse girdi failed olur ("bitti" DEGIL), olay erro
     terminal: true,
     ok: false,
     skip: false,
-    message: 'apachectl -t gecmedi, geri alindi',
+    message: 'apachectl -t gecmedi, geri alindi'
   }));
   assert.equal(cagri[0].kind, 'web', 'sonuclandirici web turuyle cagrilmadi');
   assert.equal(cagri[0].t.job_id, 55, 'is numarasi gecirilmedi');
@@ -534,7 +545,7 @@ test('RW1 web isi BASARISIZ biterse girdi failed olur ("bitti" DEGIL), olay erro
   assert.match(liste[0].message, /is #55: apachectl/);
   assert.ok(
     yazilan.some((w) => /INSERT INTO retirement_events/.test(w.sql) && w.params[2] === 'error'),
-    'basarisizlik olaya error olarak yazilmadi',
+    'basarisizlik olaya error olarak yazilmadi'
   );
 });
 
@@ -545,7 +556,7 @@ test('RW2 OK -> ok; SKIP -> skip ("kaldirildi" DEGIL)', async () => {
     terminal: true,
     ok: false,
     skip: true,
-    message: 'vhost bulunamadi',
+    message: 'vhost bulunamadi'
   }));
   assert.equal(s.liste[0].status, 'skip');
 });
@@ -572,7 +583,7 @@ const webHedef = (liste) => ({
   record_id: 3,
   host: 'ORJBOP01',
   app_name: 'VO',
-  web_result_json: JSON.stringify(liste),
+  web_result_json: JSON.stringify(liste)
 });
 const vhx = (o = {}) => ({
   host: 'ORJBOAP11',
@@ -582,7 +593,7 @@ const vhx = (o = {}) => ({
   status: 'pending',
   jobId: null,
   message: null,
-  ...o,
+  ...o
 });
 
 test('RW5 ayni host/conf/ServerName listede iki kez ise TEK is baslar, liste tekillesir', async () => {
@@ -593,10 +604,10 @@ test('RW5 ayni host/conf/ServerName listede iki kez ise TEK is baslar, liste tek
         webHedef([
           vhx(),
           vhx({ host: 'orjboap11', serverName: 'VO.FW' }),
-          vhx({ host: 'ORJBOAP12' }),
-        ]),
-      ],
-    ],
+          vhx({ host: 'ORJBOAP12' })
+        ])
+      ]
+    ]
   ]);
   const isler = [];
   poller.startPoller(
@@ -605,14 +616,14 @@ test('RW5 ayni host/conf/ServerName listede iki kez ise TEK is baslar, liste tek
     async (w) => {
       isler.push(w.webHost);
       return { jobId: 100 + isler.length, awxServerId: 4 };
-    },
+    }
   );
   const r = await poller._webTick();
   poller.stopPoller();
   assert.deepEqual(isler, ['ORJBOAP11', 'ORJBOAP12'], 'ayni vhost icin iki is baslatildi');
   assert.equal(r.kosan, 2);
   const upd = yazilan.find((y) =>
-    y.sql.startsWith('UPDATE retirement_targets SET web_result_json'),
+    y.sql.startsWith('UPDATE retirement_targets SET web_result_json')
   );
   const yeni = JSON.parse(upd.params[0]);
   assert.equal(yeni.length, 2, 'tekrar eden girdi listeden cikmadi');
@@ -633,18 +644,18 @@ test('RW6 webSimdi zamanlayiciyi beklemeden baslatir; zamanlayici calisirken IKI
       n += 1;
       await bekle;
       return { jobId: 1 };
-    },
+    }
   );
   const ilk = poller.webSimdi();
   // Zaman asimli: kilit yoksa ikinci cagri ilk isi bekleyip ASKIDA kalir; test acikca dusmeli.
   const ikinci = await Promise.race([
     poller.webSimdi(),
-    new Promise((r) => setTimeout(() => r({ askida: true }), 2000)),
+    new Promise((r) => setTimeout(() => r({ askida: true }), 2000))
   ]);
   assert.equal(
     ikinci.kilitli,
     true,
-    'kilit yok: ayni anda iki webTick ayni vhost icin iki is baslatabilir',
+    'kilit yok: ayni anda iki webTick ayni vhost icin iki is baslatabilir'
   );
   birak();
   const r1 = await ilk;
@@ -661,9 +672,9 @@ test('RP12 TOPLU zamanlanmis STOP: ayni kayit + ayni an TEK is (tek SCC maili); 
       [
         hedef({ id: 7, host: 'ORJBOP01' }),
         hedef({ id: 8, host: 'ORJBOP02' }),
-        hedef({ id: 9, record_id: 4, host: 'ORJBOP03' }),
-      ],
-    ],
+        hedef({ id: 9, record_id: 4, host: 'ORJBOP03' })
+      ]
+    ]
   ]);
   const cagri = [];
   poller.startPoller(async (kind, t) => {
@@ -678,8 +689,8 @@ test('RP12 TOPLU zamanlanmis STOP: ayni kayit + ayni an TEK is (tek SCC maili); 
     cagri[0].t.hedefler.map((h) => [h.targetId, h.host]),
     [
       [7, 'ORJBOP01'],
-      [8, 'ORJBOP02'],
-    ],
+      [8, 'ORJBOP02']
+    ]
   );
   assert.equal(cagri[1].t.hedefler, undefined, 'tek hedefli is coklu bicimde gitti');
   const isNo = yazilan.filter((w) => /SET last_job_id/.test(w.sql)).map((w) => w.params);
@@ -688,9 +699,9 @@ test('RP12 TOPLU zamanlanmis STOP: ayni kayit + ayni an TEK is (tek SCC maili); 
     [
       [501, 7],
       [501, 8],
-      [502, 9],
+      [502, 9]
     ],
-    'toplu isin numarasi her hedefe yazilmadi',
+    'toplu isin numarasi her hedefe yazilmadi'
   );
 });
 
@@ -706,7 +717,7 @@ test('RW7 vhost adimi STOP TETIKLENINCE baslar ("stopping" hedef de alinir); can
   poller.startPoller(
     async () => ({}),
     null,
-    async () => ({ jobId: 77, awxServerId: 2 }),
+    async () => ({ jobId: 77, awxServerId: 2 })
   );
   const r = await poller._webTick();
   poller.stopPoller();
@@ -714,25 +725,24 @@ test('RW7 vhost adimi STOP TETIKLENINCE baslar ("stopping" hedef de alinir); can
   assert.equal(r.kosan, 1);
   assert.ok(
     sorgular.some((q) => /status IN \('stopping', 'stopped'\)/.test(q)),
-    "vhost adimi yalniz 'stopped' hedefte basliyor - STOP bitene kadar bekler",
+    "vhost adimi yalniz 'stopped' hedefte basliyor - STOP bitene kadar bekler"
   );
   const yeni = JSON.parse(
-    yazilan.find((y) => y.sql.startsWith('UPDATE retirement_targets SET web_result_json'))
-      .params[0],
+    yazilan.find((y) => y.sql.startsWith('UPDATE retirement_targets SET web_result_json')).params[0]
   );
   assert.ok(yeni[0].basladi, 'baslama zamani yazilmadi - ekran gecen sureyi gosteremez');
   const kaynak = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'poller.cjs'),
-    'utf8',
+    'utf8'
   );
   const kc = kaynak.slice(
     kaynak.indexOf('async function kayitCanli('),
-    kaynak.indexOf('function stopPoller('),
+    kaynak.indexOf('function stopPoller(')
   );
   assert.match(
     kc,
-    /if \(_ticking\) return \{ kilitli: true \};/,
-    'canli tazeleme zamanlayiciyla ayni anda calisabiliyor',
+    esnek(/if \(_ticking\) return \{ kilitli: true \};/),
+    'canli tazeleme zamanlayiciyla ayni anda calisabiliyor'
   );
 });
 
@@ -750,7 +760,7 @@ test('RP13 HEDEF BASINA beklemeyi atla: yalniz isaretli hedef tarih/23:00 beklem
     planned_delete_at: '2026-12-31',
     stop_at: '2026-10-01',
     delete_after_days: 45,
-    ...o,
+    ...o
   });
   dbKur([
     [
@@ -760,11 +770,11 @@ test('RP13 HEDEF BASINA beklemeyi atla: yalniz isaretli hedef tarih/23:00 beklem
           id: 21,
           host: 'ORJBOT01',
           hedef_delete_now_at: '2026-10-06T11:00:00Z',
-          delete_onkontrol_json: silmePlani('2026-10-06T11:30:00Z'),
+          delete_onkontrol_json: silmePlani('2026-10-06T11:30:00Z')
         }),
-        satir({ id: 22, host: 'ORJBOT02' }),
-      ],
-    ],
+        satir({ id: 22, host: 'ORJBOT02' })
+      ]
+    ]
   ]);
   const cagri = [];
   poller.startPoller(async (k, t) => {
@@ -777,7 +787,7 @@ test('RP13 HEDEF BASINA beklemeyi atla: yalniz isaretli hedef tarih/23:00 beklem
   assert.deepEqual(cagri, ['ORJBOT01'], 'isaretlenmemis hedef de silindi (toplu atlama)');
   const kaynak = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'poller.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.match(kaynak, /t\.delete_now_at AS hedef_delete_now_at/);
 });
@@ -803,11 +813,12 @@ test('RQ2 suren isin AWX durumu saklanir (yalniz o kayit), is bitince silinir', 
     const t = String(sql).replace(/\s+/g, ' ');
     if (/^SELECT/i.test(t.trim())) {
       sorgular.push({ t, params });
-      if (t.includes("status = 'deleting'"))
+      if (t.includes("status = 'deleting'")) {
         return {
           rows: [{ id: 7, record_id: 3, host: 'H', app_name: 'A', env: 'QA', job_id: 555 }],
-          rowCount: 1,
+          rowCount: 1
         };
+      }
       return { rows: [], rowCount: 0 };
     }
     return { rows: [], rowCount: 1 };
@@ -815,18 +826,16 @@ test('RQ2 suren isin AWX durumu saklanir (yalniz o kayit), is bitince silinir', 
   let cevap = { terminal: false, awxStatus: 'pending' };
   poller.startPoller(
     async () => ({ jobId: 1 }),
-    async () => cevap,
+    async () => cevap
   );
   await poller.kayitCanli(3);
   assert.equal(poller.awxDurumu(555)?.status, 'pending');
   assert.ok(
     sorgular.some(
       (q) =>
-        q.t.includes("status = 'deleting'") &&
-        q.t.includes('record_id = $1') &&
-        q.params?.[0] === 3,
+        q.t.includes("status = 'deleting'") && q.t.includes('record_id = $1') && q.params?.[0] === 3
     ),
-    'kayit filtresi yok',
+    'kayit filtresi yok'
   );
   cevap = { terminal: false, awxStatus: 'running' };
   await poller.kayitCanli(3);
@@ -844,7 +853,7 @@ async function launchSonrasiDbHatasiTekrarBaslatmaz({
   jobAlani,
   tick,
   now,
-  satir,
+  satir
 }) {
   let durum = baslangicDurumu;
   let launchSayisi = 0;
@@ -862,7 +871,9 @@ async function launchSonrasiDbHatasiTekrarBaslatmaz({
       durum = claimDurumu;
       return { rows: [], rowCount: 1 };
     }
-    if (t.includes(`SET ${jobAlani} =`)) throw new Error('job kimligi DB yazimi dustu');
+    if (t.includes(`SET ${jobAlani} =`)) {
+      throw new Error('job kimligi DB yazimi dustu');
+    }
     if (
       t.includes(`SET status = '${baslangicDurumu}'`) &&
       t.includes(`status = '${claimDurumu}'`)
@@ -882,12 +893,12 @@ async function launchSonrasiDbHatasiTekrarBaslatmaz({
   assert.equal(
     launchSayisi,
     1,
-    `basarili ${kind.toUpperCase()} launch'i DB hatasindan sonra ikinci kez baslatildi`,
+    `basarili ${kind.toUpperCase()} launch'i DB hatasindan sonra ikinci kez baslatildi`
   );
   assert.equal(
     durum,
     claimDurumu,
-    `basarili launch sonrasi claim '${baslangicDurumu}' durumuna geri alindi`,
+    `basarili launch sonrasi claim '${baslangicDurumu}' durumuna geri alindi`
   );
 }
 
@@ -899,7 +910,7 @@ test('RP14 STOP launch basariliysa job ID yazimi dusse de claim korunur', async 
     jobAlani: 'last_job_id',
     tick: poller._stopTick,
     now: N,
-    satir: hedef(),
+    satir: hedef()
   });
 });
 
@@ -915,7 +926,7 @@ test('RP15 DELETE launch basariliysa job ID yazimi dusse de claim korunur', asyn
       planned_delete_at: '2026-10-05',
       stop_at: '2026-09-01',
       delete_after_days: 45,
-      delete_onkontrol_json: silmePlani('2026-10-06T19:45:00Z'),
-    }),
+      delete_onkontrol_json: silmePlani('2026-10-06T19:45:00Z')
+    })
   });
 });

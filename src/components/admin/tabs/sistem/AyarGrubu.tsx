@@ -39,7 +39,7 @@ export default function AyarGrubu({
   ozet,
   uygulanma,
   baslikRef,
-  children,
+  children
 }: Props) {
   const Ikon = grup.ikon;
   const icerikId = `sistem-grup-${grup.id}`;

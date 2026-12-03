@@ -28,12 +28,15 @@ function db(ayar = {}) {
       sayac.semaTepe = Math.max(sayac.semaTepe, sayac.semaAnlik);
       await new Promise((r) => setImmediate(r));
       sayac.semaAnlik -= 1;
-      if (t.includes('Server_Hub_Jvms'))
+      if (t.includes('Server_Hub_Jvms')) {
         return { recordset: ['host', 'jvm', 'gen', 'running', 'ports'].map((name) => ({ name })) };
-      if (ayar.tekrarYok) return { recordset: [] };
+      }
+      if (ayar.tekrarYok) {
+        return { recordset: [] };
+      }
       return { recordset: [{ name: 'repeat_7d' }, { name: 'repeat_uris' }] };
     }
-    if (t.includes('FROM dbo.MWAppsInventory'))
+    if (t.includes('FROM dbo.MWAppsInventory')) {
       return {
         recordset: [
           {
@@ -43,14 +46,19 @@ function db(ayar = {}) {
             domain: 'crm.example.test',
             jboss_version: 'EAP 8.0',
             app_path: '/vhosting8/crm',
-            status: 'running',
-          },
-        ],
+            status: 'running'
+          }
+        ]
       };
+    }
     if (t.includes('FROM dbo.BMW_Certificates_Inventory')) {
       sayac.cert += 1;
-      if (ayar.certKapi) await ayar.certKapi;
-      if (ayar.certDus) throw new Error('cert yok');
+      if (ayar.certKapi) {
+        await ayar.certKapi;
+      }
+      if (ayar.certDus) {
+        throw new Error('cert yok');
+      }
       return {
         recordset: [
           {
@@ -60,15 +68,17 @@ function db(ayar = {}) {
             server_name: 'crm.example.test',
             conf_file: 'crm.conf',
             product: 'RHA',
-            env: 'PROD',
-          },
-        ],
+            env: 'PROD'
+          }
+        ]
       };
     }
     if (t.includes('FROM dbo.Server_Hub_Vhosts v')) {
       sayac.vhost += 1;
       sayac.vhostSql = t;
-      if (ayar.vhostDus) throw new Error('vhost tablosu yok');
+      if (ayar.vhostDus) {
+        throw new Error('vhost tablosu yok');
+      }
       return {
         recordset: [
           {
@@ -79,17 +89,21 @@ function db(ayar = {}) {
             req_7d: 70,
             hc_24h: 0,
             sampled: 0,
-            scan_date: '2026-12-01',
-          },
-        ],
+            scan_date: '2026-12-01'
+          }
+        ]
       };
     }
     if (t.includes('FROM dbo.Server_Hub_Ips i')) {
       sayac.ip += 1;
-      if (ayar.ipDus) throw new Error('ip yok');
+      if (ayar.ipDus) {
+        throw new Error('ip yok');
+      }
       return { recordset: [] };
     }
-    if (t.includes('FROM dbo.Server_Hub_Jvms t')) return { recordset: [] };
+    if (t.includes('FROM dbo.Server_Hub_Jvms t')) {
+      return { recordset: [] };
+    }
     return { recordset: [] };
   };
   return { query, sql: SQL, sayac };
@@ -136,9 +150,11 @@ test('FO3 tek ucus: ayni anda iki cagri tek filo okumasi', async () => {
   const d = db({ certKapi: new Promise((r) => (coz = r)) });
   const p = Promise.all([
     discover('CRM', d, { filoOnbellek: true }),
-    discover('CRM', d, { filoOnbellek: true }),
+    discover('CRM', d, { filoOnbellek: true })
   ]);
-  for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 10; i++) {
+    await new Promise((r) => setImmediate(r));
+  }
   coz();
   const [a, b] = await p;
   assert.deepEqual(filoSayisi(d.sayac), [1, 1, 1]);
@@ -212,14 +228,15 @@ test('FO9 olcum: filo okuma suresi ve adim sureleri summary de', async () => {
     const a = await discover('CRM', d, { filoOnbellek: true });
     assert.equal(typeof a.summary.filoOkuma.okumaMs, 'number');
     assert.ok(a.summary.filoOkuma.okumaMs > 0);
-    for (const k of ['semaMs', 'sorguMs', 'hesapMs'])
+    for (const k of ['semaMs', 'sorguMs', 'hesapMs']) {
       assert.ok(a.summary.sureler[k] > 0, `${k} olculmedi: ${JSON.stringify(a.summary.sureler)}`);
+    }
     const b = await discover('CRM', d, { filoOnbellek: true });
     assert.equal(b.summary.filoOkuma.kaynak, 'onbellek');
     assert.equal(
       b.summary.filoOkuma.okumaMs,
       a.summary.filoOkuma.okumaMs,
-      'onbellekten donen okuma kendi (eski) suresini tasimiyor',
+      'onbellekten donen okuma kendi (eski) suresini tasimiyor'
     );
   } finally {
     Date.now = asil;

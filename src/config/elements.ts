@@ -66,7 +66,7 @@ export const PAGES: PageElement[] = [
   // Dashboard'daki favori bolumu de silindi (Dashboard /api/links'e 403 aliyordu).
   // /api/links ve portal_links tablosu YERINDE (veri kaybolmadi); geri acmak icin sayfa
   // bileseni git gecmisinden, route + ELEMENTS + NAV_GROUPS + removeKaynaklarNavGroup().
-  { id: 'Admin', label: 'Admin', route: '/admin' },
+  { id: 'Admin', label: 'Admin', route: '/admin' }
 ];
 
 // ── Navigasyon grupları (Sidebar render'ı) ────────────────────────────────────
@@ -103,14 +103,14 @@ export const NAV_GROUPS: NavGroupDef[] = [
       'OcoTakvimi',
       'IpSorgu',
       'OcpSorgu',
-      'YukTesti',
-    ],
+      'YukTesti'
+    ]
   },
   // Nginx ARK SPA Raporu (2026-09-28): tum servisler icin tek liste, kendi bolumu
   {
     id: 'arkspa',
     label: 'Nginx ARK SPA',
-    itemIds: ['ArkSpaRaporu', 'ArkIntranetSpa'],
+    itemIds: ['ArkSpaRaporu', 'ArkIntranetSpa']
   },
   { id: 'performance', label: 'Performance', itemIds: ['Performance'] },
   // 2026-07-28: "LogX" ust-seviye grubu KALDIRILDI; LogX artik bu grubun alt ogesi.
@@ -119,11 +119,11 @@ export const NAV_GROUPS: NavGroupDef[] = [
   {
     id: 'otomasyon',
     label: 'Self Servis',
-    itemIds: ['Self Service', 'Ansible', 'LogX', 'OpsX', 'FileX', 'Telnet', 'ScaleX'],
+    itemIds: ['Self Service', 'Ansible', 'LogX', 'OpsX', 'FileX', 'Telnet', 'ScaleX']
   },
   { id: 'ai', label: 'AI Analist', itemIds: ['AI Analist'] },
   // "kaynaklar" (Yardımcı Araçlar) grubu 2026-09-19'da kaldirildi — bkz. ELEMENTS notu.
-  { id: 'admin', label: 'Admin', itemIds: ['Admin'] },
+  { id: 'admin', label: 'Admin', itemIds: ['Admin'] }
 ];
 
 // ── Performance alt-tab'ları (görünürlük anahtarı "Perf:*") ────────────────────
@@ -133,7 +133,7 @@ export const PERF_TABS: TabElement[] = [
   { id: 'Perf:entities', label: 'Entities' },
   { id: 'Perf:metrics', label: 'Metrics' },
   { id: 'Perf:instana', label: 'Instana' },
-  { id: 'Perf:splunk', label: 'Splunk' },
+  { id: 'Perf:splunk', label: 'Splunk' }
 ];
 
 // ── Admin sekmeleri (görünürlük anahtarı "admintab:*") ────────────────────────
@@ -160,5 +160,5 @@ export const ADMIN_TABS: TabElement[] = [
   { id: 'admintab:nginxaccess', label: 'Nginx Hub Erişimi' },
   { id: 'admintab:cryptoaccess', label: 'Crypto Hub Erişimi' },
   { id: 'admintab:kurumayari', label: 'Kurum Ayarı' },
-  { id: 'admintab:branding', label: 'Logo' },
+  { id: 'admintab:branding', label: 'Logo' }
 ];

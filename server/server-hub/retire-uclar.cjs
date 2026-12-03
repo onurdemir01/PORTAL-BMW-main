@@ -29,15 +29,19 @@ function kurallarListesi(ayar) {
       degistiren: m ? m.updatedBy : null,
       zaman: m ? m.updatedAt : null,
       aciklama: m ? m.aciklama : '',
-      dogrulama: k.dogrulama,
+      dogrulama: k.dogrulama
     };
   });
 }
 
 /** Manuel kontrollerin icerik imzasi (Map -> metin); null = okunamadi. */
 function kontrolImzasi(kontroller) {
-  if (kontroller === null || kontroller === undefined) return 'null';
-  if (!(kontroller instanceof Map)) return JSON.stringify(kontroller);
+  if (kontroller === null || kontroller === undefined) {
+    return 'null';
+  }
+  if (!(kontroller instanceof Map)) {
+    return JSON.stringify(kontroller);
+  }
   return JSON.stringify([...kontroller.entries()].sort((x, y) => kucukBuyuk(x[0], y[0])));
 }
 
@@ -53,12 +57,18 @@ function etiketHesabiKur({ getAssessment, ayarlar, kontrol, etiketleFn = etiketl
     const [a, ayar, kontroller] = await Promise.all([
       getAssessment(fresh === true),
       ayarlar.oku(),
-      kontrol.kontrolleriOku(),
+      kontrol.kontrolleriOku()
     ]);
     const kurallarImza = JSON.stringify(ayar.etiketler || {});
     const kontrolImza = kontrolImzasi(kontroller);
-    if (son && son.a === a && son.kurallarImza === kurallarImza && son.kontrolImza === kontrolImza)
+    if (
+      son &&
+      son.a === a &&
+      son.kurallarImza === kurallarImza &&
+      son.kontrolImza === kontrolImza
+    ) {
       return { a, ayar, kontroller, sonuc: son.sonuc };
+    }
     const sonuc = a.tableMissing
       ? etiketleFn({ hosts: [], kurallar: ayar.etiketler, kontroller })
       : etiketleFn({ hosts: a.hosts, kurallar: ayar.etiketler, kontroller });
@@ -94,7 +104,7 @@ function mount(router, { getAssessment, ayarlar, kontrol, audit }) {
         ozet: sonuc.ozet,
         // Liste kopyalari tasimaz (buyuk filoda MB'lar); acilan etiket ayrinti ucundan tam gelir.
         ...(host ? { host } : {}),
-        etiketler: liste.map(ozetle),
+        etiketler: liste.map(ozetle)
       });
     } catch (err) {
       res
@@ -108,11 +118,12 @@ function mount(router, { getAssessment, ayarlar, kontrol, audit }) {
       const anahtar = String(req.query.anahtar || '').slice(0, 400);
       const { sonuc } = await hesap(false);
       const e = sonuc.etiketler.find((x) => x.anahtar === anahtar);
-      if (!e)
+      if (!e) {
         return res.status(409).json({
           ok: false,
-          message: 'Bu etiket artık yok (son taramada koşul kalktı). Listeyi yenileyin.',
+          message: 'Bu etiket artık yok (son taramada koşul kalktı). Listeyi yenileyin.'
         });
+      }
       res.json({ ok: true, etiket: e });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Etiket ayrıntısı alınamadı.' });
@@ -123,37 +134,40 @@ function mount(router, { getAssessment, ayarlar, kontrol, audit }) {
     const b = req.body || {};
     try {
       const { kontroller, sonuc } = await hesap(false);
-      if (kontroller === null)
+      if (kontroller === null) {
         return res.status(424).json({
           ok: false,
           message:
-            'Manuel kontrol kayıtları okunamadı; şimdi yazılamaz. Biraz sonra yeniden deneyin.',
+            'Manuel kontrol kayıtları okunamadı; şimdi yazılamaz. Biraz sonra yeniden deneyin.'
         });
+      }
       const e = sonuc.etiketler.find((x) => x.anahtar === String(b.anahtar || ''));
-      if (!e)
+      if (!e) {
         return res.status(409).json({
           ok: false,
-          message: 'Bu etiket artık yok (son taramada koşul kalktı). Listeyi yenileyin.',
+          message: 'Bu etiket artık yok (son taramada koşul kalktı). Listeyi yenileyin.'
         });
-      if (e.imza !== String(b.imza || ''))
+      }
+      if (e.imza !== String(b.imza || '')) {
         return res.status(409).json({
           ok: false,
           message: 'Etiketin kanıtı siz bakarken değişti. Listeyi yenileyip yeniden kontrol edin.',
-          imza: e.imza,
+          imza: e.imza
         });
+      }
       const r = await kontrol.kontrolYaz({
         anahtar: e.anahtar,
         sonuc: b.sonuc,
         aciklama: b.aciklama,
         imza: e.imza,
         seviye: e.seviye,
-        kim: kim(req),
+        kim: kim(req)
       });
       audit(req, { op: 'retire_kontrol', anahtar: e.anahtar, sonuc: r.sonuc, seviye: e.seviye });
       const sonra = await hesap(false);
       res.json({
         ok: true,
-        etiket: sonra.sonuc.etiketler.find((x) => x.anahtar === e.anahtar) || null,
+        etiket: sonra.sonuc.etiketler.find((x) => x.anahtar === e.anahtar) || null
       });
     } catch (err) {
       res.status(err.status || 500).json({ ok: false, message: err.message });

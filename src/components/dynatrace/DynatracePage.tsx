@@ -12,7 +12,7 @@ import {
   friendlyDtError,
   type DtProblem,
   type DtEvent,
-  type DtEntity,
+  type DtEntity
 } from '@/api/dynatraceApi';
 import { instanaApi, firstArrayField, type InstanaItem } from '@/api/instanaApi';
 import { splunkApi, friendlySplunkError, type SplunkSearchResult } from '@/api/splunkApi';
@@ -29,7 +29,7 @@ import {
   SparklesIcon,
   ArrowRightIcon,
   ArrowPathIcon,
-  ChartBarIcon,
+  ChartBarIcon
 } from '@heroicons/react/24/outline';
 import HelpModal, { type HelpSection } from '@/components/common/HelpModal';
 import { fmtDateTime } from '@/utils/datetime';
@@ -41,18 +41,18 @@ const PERFORMANCE_HELP_SECTIONS: HelpSection[] = [
   {
     icon: ChartBarIcon,
     title: 'Problemler / Events / Entities / Metrikler',
-    body: "Bu dört sekme doğrudan Dynatrace Managed'dan gelir: açık problemler, olay akışı, izlenen varlıklar (host/servis/uygulama) ve seçtiğiniz metriklerin canlı görünümü. Üstteki ortam (environment) seçici, hangi Dynatrace ortamına bakıldığını belirler.",
+    body: "Bu dört sekme doğrudan Dynatrace Managed'dan gelir: açık problemler, olay akışı, izlenen varlıklar (host/servis/uygulama) ve seçtiğiniz metriklerin canlı görünümü. Üstteki ortam (environment) seçici, hangi Dynatrace ortamına bakıldığını belirler."
   },
   {
     icon: SparklesIcon,
     title: 'Instana ve Splunk',
-    body: "Bu iki sekme Dynatrace bağlantısından bağımsız çalışır — Dynatrace'e erişim olmasa bile Instana metrikleri ve Splunk aramaları kullanılabilir.",
+    body: "Bu iki sekme Dynatrace bağlantısından bağımsız çalışır — Dynatrace'e erişim olmasa bile Instana metrikleri ve Splunk aramaları kullanılabilir."
   },
   {
     icon: ArrowRightIcon,
     title: 'AI Analist ile Analiz',
-    body: '"AI Analist ile analiz et" kartı, doğal dilde yazdığınız bir soruyu AI Analist sayfasına taşır — AI orada Dynatrace/Instana araçlarını zincirleme çağırarak kök neden analizi yapar.',
-  },
+    body: '"AI Analist ile analiz et" kartı, doğal dilde yazdığınız bir soruyu AI Analist sayfasına taşır — AI orada Dynatrace/Instana araçlarını zincirleme çağırarak kök neden analizi yapar.'
+  }
 ];
 
 // ── Ortak küçük bileşenler ────────────────────────────────────────────────────
@@ -64,7 +64,7 @@ function SeverityBadge({ level }: { level: string }) {
     PERFORMANCE: 'bg-amber-100 text-amber-700',
     RESOURCE_CONTENTION: 'bg-orange-100 text-orange-700',
     CUSTOM_ALERT: 'bg-blue-100 text-blue-700',
-    MONITORING_UNAVAILABLE: 'bg-gray-100 text-gray-600',
+    MONITORING_UNAVAILABLE: 'bg-gray-100 text-gray-600'
   };
   return (
     <span
@@ -78,7 +78,9 @@ function SeverityBadge({ level }: { level: string }) {
 // Ham MCP metni — LLM'e yönelik formatlı çıktı; kullanıcıya katlanabilir gösterilir
 function RawText({ text }: { text?: string }) {
   const [open, setOpen] = useState(false);
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
   return (
     <div>
       <button
@@ -104,21 +106,31 @@ function RawText({ text }: { text?: string }) {
 // düz metin + gömülü bir JSON nesnesi içerir. Kullanıcıya ham JSON yerine yapılandırılmış
 // bir özet göstermek için ilk dengeli {...} bloğunu ayıklarız.
 function extractEmbeddedJson(text?: string): Record<string, unknown> | null {
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
   const start = text.indexOf('{');
-  if (start < 0) return null;
+  if (start < 0) {
+    return null;
+  }
   let depth = 0,
     inStr = false,
     esc = false;
   for (let i = start; i < text.length; i++) {
     const ch = text[i];
     if (inStr) {
-      if (esc) esc = false;
-      else if (ch === '\\') esc = true;
-      else if (ch === '"') inStr = false;
-    } else if (ch === '"') inStr = true;
-    else if (ch === '{') depth++;
-    else if (ch === '}') {
+      if (esc) {
+        esc = false;
+      } else if (ch === '\\') {
+        esc = true;
+      } else if (ch === '"') {
+        inStr = false;
+      }
+    } else if (ch === '"') {
+      inStr = true;
+    } else if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
       depth--;
       if (depth === 0) {
         try {
@@ -133,9 +145,13 @@ function extractEmbeddedJson(text?: string): Record<string, unknown> | null {
 }
 
 function extractDtUrl(text: string | undefined, problemId: string): string | null {
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
   const m = text.match(/https?:\/\/\S+problemdetails;pid=\S*/i);
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   return m[0]
     .replace(/<problemId>|%3CproblemId%3E/gi, problemId)
     .replace(/(?<![.,)\s])[.,)\s]+$/, '');
@@ -143,7 +159,9 @@ function extractDtUrl(text: string | undefined, problemId: string): string | nul
 
 function fmtEpoch(ms: unknown): string {
   const n = Number(ms);
-  if (!n || n < 0) return '—';
+  if (!n || n < 0) {
+    return '—';
+  }
   try {
     return fmtDateTime(n);
   } catch {
@@ -154,7 +172,9 @@ function fmtEpoch(ms: unknown): string {
 // Kanıt (evidence) satırlarından insan-okur açıklama çıkarır.
 function evidenceLines(json: Record<string, unknown>): string[] {
   const ev = (json.evidenceDetails as { details?: unknown[] })?.details;
-  if (!Array.isArray(ev)) return [];
+  if (!Array.isArray(ev)) {
+    return [];
+  }
   const out: string[] = [];
   for (const d of ev as Record<string, unknown>[]) {
     if (d.evidenceType === 'EVENT') {
@@ -168,9 +188,11 @@ function evidenceLines(json: Record<string, unknown>): string[] {
       const unit = String(d.unit || '');
       if (before !== undefined && after !== undefined) {
         out.push(
-          `${name}: ${Number(before).toFixed(1)}${unit === 'Percent' ? '%' : ''} → ${Number(after).toFixed(1)}${unit === 'Percent' ? '%' : ''}`,
+          `${name}: ${Number(before).toFixed(1)}${unit === 'Percent' ? '%' : ''} → ${Number(after).toFixed(1)}${unit === 'Percent' ? '%' : ''}`
         );
-      } else out.push(name);
+      } else {
+        out.push(name);
+      }
     } else if (d.displayName) {
       out.push(String(d.displayName));
     }
@@ -179,7 +201,9 @@ function evidenceLines(json: Record<string, unknown>): string[] {
 }
 
 function entityNames(list: unknown): string[] {
-  if (!Array.isArray(list)) return [];
+  if (!Array.isArray(list)) {
+    return [];
+  }
   return (list as Record<string, unknown>[]).map((e) => String(e.name || '')).filter(Boolean);
 }
 
@@ -348,8 +372,9 @@ function ProblemsTab({ env }: { env: string }) {
     dynatraceApi
       .problems({ env, status, host: host.trim() || undefined, refresh })
       .then((r) => {
-        if (!r.ok) setError(friendlyDtError(r.message));
-        else {
+        if (!r.ok) {
+          setError(friendlyDtError(r.message));
+        } else {
           setProblems(r.problems ?? []);
           setRawText(r.text ?? '');
         }
@@ -372,7 +397,7 @@ function ProblemsTab({ env }: { env: string }) {
     setDetail({
       id,
       title,
-      text: r.ok ? (r.text ?? '') : friendlyDtError((r as { message?: string }).message),
+      text: r.ok ? (r.text ?? '') : friendlyDtError((r as { message?: string }).message)
     });
   }
 
@@ -465,7 +490,9 @@ function ProblemsTab({ env }: { env: string }) {
               // ESC. Iletisim kutusu rolu icteki panelde.
               role="presentation"
               onClick={(e) => {
-                if (e.target === e.currentTarget) setDetail(null);
+                if (e.target === e.currentTarget) {
+                  setDetail(null);
+                }
               }}
             >
               <div
@@ -491,7 +518,7 @@ function ProblemsTab({ env }: { env: string }) {
                       onClick={() =>
                         seedAiAnalystChat(
                           navigate,
-                          `Dynatrace problemi "${detail.title}" (ID: ${detail.id}) için kök neden analizi yap — problem detayını ve ilişkili event/metrikleri incele.`,
+                          `Dynatrace problemi "${detail.title}" (ID: ${detail.id}) için kök neden analizi yap — problem detayını ve ilişkili event/metrikleri incele.`
                         )
                       }
                       className="text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5"
@@ -517,7 +544,7 @@ function ProblemsTab({ env }: { env: string }) {
               </div>
             </div>
           </div>,
-          document.body,
+          document.body
         )}
     </div>
   );
@@ -531,7 +558,7 @@ const EVENT_TYPES = [
   'CUSTOM_INFO',
   'CUSTOM_DEPLOYMENT',
   'RESOURCE_CONTENTION_EVENT',
-  'PROCESS_RESTART',
+  'PROCESS_RESTART'
 ];
 
 // Dynatrace event tipi → anlaşılır Türkçe etiket + renk sınıfı.
@@ -546,7 +573,7 @@ const EVENT_TYPE_INFO: Record<string, { label: string; cls: string }> = {
   CUSTOM_ALERT: { label: 'Özel uyarı', cls: 'bg-blue-50 text-blue-700' },
   CONTAINER_RESTART: { label: 'Container yeniden başladı', cls: 'bg-indigo-50 text-indigo-700' },
   PROCESS_RESTART: { label: 'Süreç yeniden başladı', cls: 'bg-indigo-50 text-indigo-700' },
-  CUSTOM_DEPLOYMENT: { label: 'Deployment', cls: 'bg-teal-50 text-teal-700' },
+  CUSTOM_DEPLOYMENT: { label: 'Deployment', cls: 'bg-teal-50 text-teal-700' }
 };
 function eventLabel(type: string): { label: string; cls: string } {
   return EVENT_TYPE_INFO[type] || { label: type, cls: 'bg-indigo-50 text-indigo-700' };
@@ -555,7 +582,7 @@ const TIME_RANGES = [
   { label: 'Son 1 saat', value: 'now-1h' },
   { label: 'Son 6 saat', value: 'now-6h' },
   { label: 'Son 24 saat', value: 'now-24h' },
-  { label: 'Son 3 gün', value: 'now-3d' },
+  { label: 'Son 3 gün', value: 'now-3d' }
 ];
 
 function EventsTab({ env }: { env: string }) {
@@ -580,11 +607,12 @@ function EventsTab({ env }: { env: string }) {
         refresh,
         host: host.trim() || undefined,
         tag: tag.trim() || undefined,
-        managementZone: mz.trim() || undefined,
+        managementZone: mz.trim() || undefined
       })
       .then((r) => {
-        if (!r.ok) setError(friendlyDtError(r.message));
-        else {
+        if (!r.ok) {
+          setError(friendlyDtError(r.message));
+        } else {
           setEvents(r.events ?? []);
           setRawText(r.text ?? '');
         }
@@ -672,8 +700,11 @@ function EventsTab({ env }: { env: string }) {
           for (const ev of events) {
             const key = `${ev.eventType}||${ev.title}`;
             const g = groups.get(key);
-            if (g) g.count++;
-            else groups.set(key, { ev, count: 1 });
+            if (g) {
+              g.count++;
+            } else {
+              groups.set(key, { ev, count: 1 });
+            }
           }
           const list = [...groups.values()];
           return (
@@ -723,7 +754,7 @@ const ENTITY_TYPES = [
   'APPLICATION',
   'CLOUD_APPLICATION',
   'CLOUD_APPLICATION_INSTANCE',
-  'KUBERNETES_CLUSTER',
+  'KUBERNETES_CLUSTER'
 ];
 
 function EntitiesTab({ env }: { env: string }) {
@@ -739,7 +770,9 @@ function EntitiesTab({ env }: { env: string }) {
   const [error, setError] = useState<string | null>(null);
 
   async function search() {
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      return;
+    }
     setLoading(true);
     setError(null);
     setEntities(null);
@@ -750,10 +783,11 @@ function EntitiesTab({ env }: { env: string }) {
         type,
         env,
         tag: tag.trim() || undefined,
-        managementZone: mz.trim() || undefined,
+        managementZone: mz.trim() || undefined
       });
-      if (!r.ok) setError(friendlyDtError(r.message));
-      else {
+      if (!r.ok) {
+        setError(friendlyDtError(r.message));
+      } else {
         setEntities(r.entities ?? []);
         setRawText(r.text ?? '');
       }
@@ -768,11 +802,11 @@ function EntitiesTab({ env }: { env: string }) {
   // (arama sonucu zaten küçük bir sayfa; ayrı bir sunucu round-trip'i gerekmiyor).
   const teamFiltered = team.trim()
     ? (entities ?? []).filter((e) =>
-        (e.owningTeam || '').toLowerCase().includes(team.trim().toLowerCase()),
+        (e.owningTeam || '').toLowerCase().includes(team.trim().toLowerCase())
       )
     : entities;
   const teams = Array.from(
-    new Set((entities ?? []).map((e) => e.owningTeam).filter((t): t is string => !!t)),
+    new Set((entities ?? []).map((e) => e.owningTeam).filter((t): t is string => !!t))
   );
 
   return (
@@ -863,7 +897,7 @@ function EntitiesTab({ env }: { env: string }) {
                 onClick={() =>
                   seedAiAnalystChat(
                     navigate,
-                    `"${e.displayName}" (${e.type}, ID: ${e.entityId}) entity'sini analiz et — güncel durumu, ilişkili problem/event'leri özetle.`,
+                    `"${e.displayName}" (${e.type}, ID: ${e.entityId}) entity'sini analiz et — güncel durumu, ilişkili problem/event'leri özetle.`
                   )
                 }
                 className="text-xs px-2 py-1 rounded-lg flex items-center gap-1"
@@ -905,8 +939,11 @@ function MetricsTab({ env }: { env: string }) {
     setListResult('');
     try {
       const r = await dynatraceApi.metrics({ search: search.trim() || undefined, env });
-      if (!r.ok) setError(friendlyDtError(r.message));
-      else setListResult(r.text ?? '');
+      if (!r.ok) {
+        setError(friendlyDtError(r.message));
+      } else {
+        setListResult(r.text ?? '');
+      }
     } catch (e: unknown) {
       setError(friendlyDtError((e as Error).message));
     } finally {
@@ -915,14 +952,19 @@ function MetricsTab({ env }: { env: string }) {
   }
 
   async function runQuery() {
-    if (!selector.trim()) return;
+    if (!selector.trim()) {
+      return;
+    }
     setLoading(true);
     setError(null);
     setQueryResult('');
     try {
       const r = await dynatraceApi.metricsQuery({ metricSelector: selector.trim(), env });
-      if (!r.ok) setError(friendlyDtError(r.message));
-      else setQueryResult(r.text ?? '');
+      if (!r.ok) {
+        setError(friendlyDtError(r.message));
+      } else {
+        setQueryResult(r.text ?? '');
+      }
     } catch (e: unknown) {
       setError(friendlyDtError((e as Error).message));
     } finally {
@@ -1003,22 +1045,26 @@ const TITLE_KEY_CANDIDATES = [
   'label',
   'serviceName',
   'message',
-  'summary',
+  'summary'
 ];
 const STATUS_KEY_CANDIDATES = ['status', 'severity', 'state', 'level', 'type'];
 
 function pickField(item: Record<string, unknown>, keys: string[]): string | null {
   for (const k of keys) {
     const v = item[k];
-    if (typeof v === 'string' && v.trim()) return v.trim();
-    if (typeof v === 'number') return String(v);
+    if (typeof v === 'string' && v.trim()) {
+      return v.trim();
+    }
+    if (typeof v === 'number') {
+      return String(v);
+    }
   }
   return null;
 }
 
 function InstanaItemCard({
   item,
-  onAskAi,
+  onAskAi
 }: {
   item: InstanaItem;
   onAskAi: (title: string) => void;
@@ -1071,7 +1117,7 @@ type InstanaSubTab = 'issues' | 'events' | 'services';
 const INSTANA_SUBTABS: { id: InstanaSubTab; label: string }[] = [
   { id: 'issues', label: 'Issues' },
   { id: 'events', label: 'Events' },
-  { id: 'services', label: 'Services' },
+  { id: 'services', label: 'Services' }
 ];
 
 function InstanaTab() {
@@ -1106,8 +1152,11 @@ function InstanaTab() {
               : instanaApi.services(env, refresh, term);
         call
           .then((r) => {
-            if (!r.ok) setError(String(r.message || 'Instana verisi alınamadı.'));
-            else setItems(firstArrayField(r));
+            if (!r.ok) {
+              setError(String(r.message || 'Instana verisi alınamadı.'));
+            } else {
+              setItems(firstArrayField(r));
+            }
           })
           .catch((e) => setError(e.message))
           .finally(() => setLoading(false));
@@ -1131,11 +1180,11 @@ function InstanaTab() {
   const askAi = (title: string) =>
     seedAiAnalystChat(
       navigate,
-      `Instana (${env}) ${sub === 'issues' ? 'issue' : sub === 'events' ? 'event' : 'servis'}i "${title}" için analiz yap — ilgili Dynatrace verileriyle de korele et.`,
+      `Instana (${env}) ${sub === 'issues' ? 'issue' : sub === 'events' ? 'event' : 'servis'}i "${title}" için analiz yap — ilgili Dynatrace verileriyle de korele et.`
     );
 
   const teams = Array.from(
-    new Set((items ?? []).map((it) => it.owningTeam).filter((t): t is string => !!t)),
+    new Set((items ?? []).map((it) => it.owningTeam).filter((t): t is string => !!t))
   );
   const teamFiltered = team ? (items ?? []).filter((it) => it.owningTeam === team) : items;
 
@@ -1181,7 +1230,7 @@ function InstanaTab() {
           onClick={() =>
             seedAiAnalystChat(
               navigate,
-              `Instana (${env}) ortamındaki açık issue'ları özetle ve önceliklendir.`,
+              `Instana (${env}) ortamındaki açık issue'ları özetle ve önceliklendir.`
             )
           }
           className="text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 ml-auto"
@@ -1256,8 +1305,11 @@ function SplunkTab() {
           .then((r) => {
             const list = r.products ?? [];
             setProducts(list);
-            if (list.length > 0) setProduct(list[0]);
-            else setLoading(false);
+            if (list.length > 0) {
+              setProduct(list[0]);
+            } else {
+              setLoading(false);
+            }
           })
           .catch(() => setLoading(false));
       })
@@ -1265,14 +1317,19 @@ function SplunkTab() {
   }, []);
 
   const load = (refresh = false) => {
-    if (!product) return;
+    if (!product) {
+      return;
+    }
     setLoading(true);
     setError(null);
     splunkApi
       .search({ product, windowMinutes, refresh })
       .then((r) => {
-        if (!r.ok) setError(friendlySplunkError(r.message));
-        else setResult(r);
+        if (!r.ok) {
+          setError(friendlySplunkError(r.message));
+        } else {
+          setResult(r);
+        }
       })
       .catch((e) => setError(friendlySplunkError(e.message)))
       .finally(() => setLoading(false));
@@ -1280,9 +1337,11 @@ function SplunkTab() {
 
   useAsyncEffect(
     (alive) => {
-      if (product && alive()) load();
+      if (product && alive()) {
+        load();
+      }
     },
-    [product, windowMinutes],
+    [product, windowMinutes]
   );
 
   if (configured === false) {
@@ -1327,7 +1386,7 @@ function SplunkTab() {
           onClick={() =>
             seedAiAnalystChat(
               navigate,
-              `Splunk'ta "${product}" ürünü için son ${windowMinutes} dakikadaki logları/hataları özetle.`,
+              `Splunk'ta "${product}" ürünü için son ${windowMinutes} dakikadaki logları/hataları özetle.`
             )
           }
           className="text-xs px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 ml-auto"
@@ -1375,7 +1434,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'entities', label: 'Entities' },
   { id: 'metrics', label: 'Metrikler' },
   { id: 'instana', label: 'Instana' },
-  { id: 'splunk', label: 'Splunk' },
+  { id: 'splunk', label: 'Splunk' }
 ];
 
 const DynatracePage: React.FC = () => {
@@ -1480,7 +1539,7 @@ const DynatracePage: React.FC = () => {
           tabs={visibleTabs.map((t) => ({ id: t.id, label: t.label }))}
           activeTab={Math.max(
             0,
-            visibleTabs.findIndex((t) => t.id === activeTab),
+            visibleTabs.findIndex((t) => t.id === activeTab)
           )}
           onChange={(i) => setActiveTab(visibleTabs[i].id)}
         />

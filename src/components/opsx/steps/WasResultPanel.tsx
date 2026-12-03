@@ -13,7 +13,7 @@ import {
   XCircleIcon,
   ExclamationTriangleIcon,
   MinusCircleIcon,
-  ArrowPathIcon,
+  ArrowPathIcon
 } from '@heroicons/react/24/outline';
 import AnsibleLogTerminal from '@/components/common/AnsibleLogTerminal';
 import type { WasOperation, WasRunStatus, WasTarget } from '@/api/opsxApi';
@@ -46,7 +46,7 @@ const WasResultPanel: React.FC<{
   pollErr,
   title,
   onNew,
-  launchWarning,
+  launchWarning
 }) => {
   const terminal = TERMINAL.has(awxStatus) && !!run?.result;
   const res = run?.result;

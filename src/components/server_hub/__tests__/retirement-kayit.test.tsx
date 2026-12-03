@@ -33,7 +33,7 @@ const api = vi.hoisted(() => ({
   apps: vi.fn(),
   stop: vi.fn(),
   stopToplu: vi.fn(),
-  refreshStatus: vi.fn(),
+  refreshStatus: vi.fn()
 }));
 vi.mock('@/api/retirementApi', () => ({ retirementApi: api }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
@@ -64,7 +64,7 @@ const hedef = (id: number, o: Partial<RtTarget> = {}): RtTarget => ({
   webSonuc: null,
   detail: null,
   awxIsleri: [],
-  ...o,
+  ...o
 });
 const kayit = (targets: RtTarget[]): RtRecord => ({
   id: 37,
@@ -85,7 +85,7 @@ const kayit = (targets: RtTarget[]): RtRecord => ({
   updatedAt: '2026-10-26T10:00:00Z',
   effectiveDeleteAt: '2026-12-10',
   targets,
-  events: [],
+  events: []
 });
 const T1 = hedef(1, {
   status: 'stopped',
@@ -96,8 +96,8 @@ const T1 = hedef(1, {
   resultText: 'OK — durduruldu',
   awxIsleri: [
     { adim: 'onkontrol', jobId: 400, durum: 'basarili', basladi: null, bitti: null },
-    { adim: 'stop', jobId: 500, durum: 'basarili', basladi: null, bitti: null },
-  ],
+    { adim: 'stop', jobId: 500, durum: 'basarili', basladi: null, bitti: null }
+  ]
 });
 const T2 = hedef(2, {
   status: 'planned',
@@ -106,14 +106,14 @@ const T2 = hedef(2, {
   lastJobId: 600,
   planText: 'PLAN — 1 paket',
   stopIzin: { jobId: 600, at: null, izinler: ['onay:stop'] },
-  awxIsleri: [{ adim: 'onkontrol', jobId: 600, durum: 'basarili', basladi: null, bitti: null }],
+  awxIsleri: [{ adim: 'onkontrol', jobId: 600, durum: 'basarili', basladi: null, bitti: null }]
 });
 const T3 = hedef(3, { inPlace: false, digerSurumler: [], awxIsleri: undefined });
 const T4 = hedef(4, {
   status: 'stopped',
   inPlace: false,
   digerSurumler: [],
-  stoppedAt: '2026-10-26T09:00:00Z',
+  stoppedAt: '2026-10-26T09:00:00Z'
 });
 const ws = (host: string, serverName: string, status: string, jobId: number) => ({
   host,
@@ -122,7 +122,7 @@ const ws = (host: string, serverName: string, status: string, jobId: number) => 
   confFile: 'mod-jk.conf',
   status,
   jobId,
-  message: null,
+  message: null
 });
 const T5 = hedef(5, {
   status: 'stopped',
@@ -135,17 +135,17 @@ const T5 = hedef(5, {
       serverName: 'pos.bmw.de',
       product: 'IHS',
       port: '443',
-      confFile: 'mod-jk.conf',
-    },
+      confFile: 'mod-jk.conf'
+    }
   ],
   webSonuc: [
     ws('ORJEXW09', 'diger.bmw.de', 'failed', 509),
-    ws('orjexw05', 'POS.bmw.de', 'ok', 510),
+    ws('orjexw05', 'POS.bmw.de', 'ok', 510)
   ],
   awxIsleri: [
     { adim: 'web', web: 0, jobId: 509, durum: 'basarisiz', basladi: null, bitti: null },
-    { adim: 'web', web: 1, jobId: 510, durum: 'basarili', basladi: null, bitti: null },
-  ],
+    { adim: 'web', web: 1, jobId: 510, durum: 'basarili', basladi: null, bitti: null }
+  ]
 });
 const KESIF = {
   ok: true,
@@ -158,9 +158,9 @@ const KESIF = {
       gen: 7,
       inPlace: true,
       digerSurumler: [8],
-      web: [],
-    },
-  ],
+      web: []
+    }
+  ]
 };
 
 async function ac(targets = [T1, T2, T3]) {
@@ -177,7 +177,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.list.mockResolvedValue({
     ok: true,
-    records: [{ ...kayit([]), targets: 3, stopped: 1, envs: [] }],
+    records: [{ ...kayit([]), targets: 3, stopped: 1, envs: [] }]
   });
   api.config.mockResolvedValue({
     ok: true,
@@ -185,7 +185,7 @@ beforeEach(() => {
     sccMailConfigured: false,
     sccMailTo: null,
     smartFlows: {},
-    pollSeconds: 300,
+    pollSeconds: 300
   });
   api.canli.mockResolvedValue({ ok: false });
   api.dnsIp.mockResolvedValue({ ok: true, dns: [], vip: [], vhostIp: [] });
@@ -203,7 +203,7 @@ beforeEach(() => {
     kirpildi: false,
     started: null,
     finished: null,
-    elapsed: 4,
+    elapsed: 4
   });
 });
 
@@ -215,8 +215,9 @@ describe('Retirement kayit ayrintisi', () => {
     let ay = tablo.querySelector('tr[data-rt-ayrinti]') as HTMLTableRowElement;
     expect(ay.previousElementSibling).toBe(satir(tablo, 2));
     expect((ay.firstElementChild as HTMLTableCellElement).colSpan).toBe(thSayisi);
-    for (const tr of tablo.querySelectorAll('tbody tr[data-tid]'))
+    for (const tr of tablo.querySelectorAll('tbody tr[data-tid]')) {
       expect(tr.children).toHaveLength(thSayisi);
+    }
     fireEvent.click(within(satir(tablo, 1)).getByRole('button', { name: /Akış/ }));
     expect(tablo.querySelectorAll('tr[data-rt-ayrinti]')).toHaveLength(1);
     ay = tablo.querySelector('tr[data-rt-ayrinti]') as HTMLTableRowElement;
@@ -230,7 +231,7 @@ describe('Retirement kayit ayrintisi', () => {
     const tablo = await ac();
     expect(within(satir(tablo, 1)).getByText('in-place')).toHaveAttribute(
       'title',
-      expect.stringMatching(/JBoss 8 kurulumunda da var/),
+      expect.stringMatching(/JBoss 8 kurulumunda da var/)
     );
     expect(await within(satir(tablo, 2)).findByText('in-place')).toBeTruthy();
     expect(within(satir(tablo, 3)).queryByText('in-place')).toBeNull();
@@ -285,21 +286,21 @@ describe('Retirement kayit ayrintisi', () => {
     const ay = tablo.querySelector('tr[data-rt-ayrinti]') as HTMLElement;
     expect(within(ay).getByRole('tab', { name: 'İş çıktısı' })).toHaveAttribute(
       'aria-selected',
-      'true',
+      'true'
     );
     const nav = within(ay).getByRole('navigation', { name: 'Bu hedefin AWX işleri' });
     expect(
       within(nav)
         .getAllByRole('button')
-        .map((b) => b.querySelector('span span')?.textContent),
+        .map((b) => b.querySelector('span span')?.textContent)
     ).toEqual(['Ön kontrol', 'JBoss STOP']);
     await waitFor(() =>
-      expect(api.isCiktisi).toHaveBeenCalledWith(37, 1, 'stop', undefined, expect.any(AbortSignal)),
+      expect(api.isCiktisi).toHaveBeenCalledWith(37, 1, 'stop', undefined, expect.any(AbortSignal))
     );
     expect(await within(ay).findByText('PLAY RECAP')).toBeTruthy();
     // #is no bagi o isi secer.
     fireEvent.click(
-      within(satir(tablo, 2)).getByRole('button', { name: 'AWX iş #600 çıktısını aç' }),
+      within(satir(tablo, 2)).getByRole('button', { name: 'AWX iş #600 çıktısını aç' })
     );
     await waitFor(() =>
       expect(api.isCiktisi).toHaveBeenCalledWith(
@@ -307,8 +308,8 @@ describe('Retirement kayit ayrintisi', () => {
         2,
         'onkontrol',
         undefined,
-        expect.any(AbortSignal),
-      ),
+        expect.any(AbortSignal)
+      )
     );
   });
 
@@ -317,15 +318,15 @@ describe('Retirement kayit ayrintisi', () => {
     const cip = within(satir(tablo, 5)).getByRole('button', { name: /kaldırıldı/ });
     expect(cip).toHaveAttribute(
       'title',
-      expect.stringMatching(/mod-jk\.conf: kaldırıldı · iş #510[\s\S]*iş çıktısını aç/),
+      expect.stringMatching(/mod-jk\.conf: kaldırıldı · iş #510[\s\S]*iş çıktısını aç/)
     );
     fireEvent.click(cip);
     await waitFor(() =>
-      expect(api.isCiktisi).toHaveBeenCalledWith(37, 5, 'web', 1, expect.any(AbortSignal)),
+      expect(api.isCiktisi).toHaveBeenCalledWith(37, 5, 'web', 1, expect.any(AbortSignal))
     );
     const nav = within(tablo.querySelector('tr[data-rt-ayrinti]') as HTMLElement).getByRole(
       'navigation',
-      { name: 'Bu hedefin AWX işleri' },
+      { name: 'Bu hedefin AWX işleri' }
     );
     const secili = within(nav)
       .getAllByRole('button')
@@ -348,7 +349,7 @@ const kontrol = (o: Partial<Kontrol> = {}): Kontrol => ({
   kullanildi: false,
   hazir: true,
   izinler: ['onay:sil:x'],
-  ...o,
+  ...o
 });
 const ws2 = (status: string, jobId: number | null, o: Record<string, unknown> = {}) => ({
   host: 'ORJEXW05',
@@ -358,13 +359,13 @@ const ws2 = (status: string, jobId: number | null, o: Record<string, unknown> = 
   status,
   jobId,
   message: null,
-  ...o,
+  ...o
 });
 const isx = (
   adim: 'onkontrol' | 'stop' | 'web' | 'delete' | 'rollback',
   jobId: number,
   durum: 'suruyor' | 'basarili' | 'basarisiz',
-  web?: number,
+  web?: number
 ) => ({ adim, jobId, durum, basladi: null, bitti: null, ...(web != null ? { web } : {}) });
 const WEB5 = [
   {
@@ -372,8 +373,8 @@ const WEB5 = [
     serverName: 'pos.bmw.de',
     product: 'IHS',
     port: '443',
-    confFile: 'mod-jk.conf',
-  },
+    confFile: 'mod-jk.conf'
+  }
 ];
 const dugmeler = (el: HTMLElement) =>
   within(el)
@@ -387,21 +388,21 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
         status: 'stopped',
         stoppedAt: '2026-10-26T09:00:00Z',
         deleteNowAt: '2026-10-26T10:00:00Z',
-        silmeOnKontrol: kontrol(),
+        silmeOnKontrol: kontrol()
       }),
       hedef(12, {
         status: 'stopped',
         stoppedAt: '2026-10-26T09:00:00Z',
         silmeOnKontrol: kontrol({ durum: 'running' }),
-        webSonuc: [ws2('failed', 501)],
+        webSonuc: [ws2('failed', 501)]
       }),
       hedef(13, { status: 'failed', webSonuc: [ws2('failed', 502)] }),
       hedef(14, {
         status: 'stopped',
         stoppedAt: '2026-10-26T09:00:00Z',
-        silmeOnKontrol: kontrol(),
+        silmeOnKontrol: kontrol()
       }),
-      hedef(15, { status: 'pending' }),
+      hedef(15, { status: 'pending' })
     ];
     const tablo = await ac(ts);
     // Bekleme zaten atlanmis: "beklemeyi atla (admin)" YOK, yerine "silme sırada" yazisi; atlanmamista VAR.
@@ -424,8 +425,8 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
       ok: true,
       record: {
         ...kayit([hedef(15, { status: 'pending' }), hedef(16, { status: 'failed' })]),
-        status: 'cancelled',
-      },
+        status: 'cancelled'
+      }
     });
     render(<RetirementTab />);
     fireEvent.click(await screen.findByText('ORPOSWEBAPI'));
@@ -433,7 +434,7 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
     for (const id of [15, 16]) {
       expect(dugmeler(satir(tablo, id))).not.toContain('kayıttan çıkar');
       expect(dugmeler(satir(tablo, id)).some((x) => /Retirement'ı (yeniden )?başlat/.test(x))).toBe(
-        false,
+        false
       );
     }
   });
@@ -450,7 +451,7 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
     api.stop.mockReturnValue(new Promise(() => {}));
     const tablo = await ac([
       hedef(15, { status: 'pending' }),
-      hedef(17, { status: 'stopping', lastJobId: 520 }),
+      hedef(17, { status: 'stopping', lastJobId: 520 })
     ]);
     const tazele = within(satir(tablo, 17)).getByRole('button', { name: 'Durumu tazele' });
     expect(tazele).toBeEnabled();
@@ -462,17 +463,17 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
     const p1 = hedef(21, {
       status: 'planned',
       env: 'TEST',
-      stopIzin: { jobId: 601, at: null, izinler: ['onay:stop'] },
+      stopIzin: { jobId: 601, at: null, izinler: ['onay:stop'] }
     });
     const p2 = hedef(22, {
       status: 'planned',
       env: 'QA',
-      stopIzin: { jobId: 602, at: null, izinler: ['onay:stop'] },
+      stopIzin: { jobId: 602, at: null, izinler: ['onay:stop'] }
     });
     const p3 = hedef(23, {
       status: 'planned',
       env: 'TEST',
-      stopIzin: { jobId: 603, at: null, izinler: ['onay:stop'] },
+      stopIzin: { jobId: 603, at: null, izinler: ['onay:stop'] }
     });
     const tablo = await ac([p1, p2, p3, T1]);
     const sec = (id: number) => fireEvent.click(within(satir(tablo, id)).getByRole('checkbox'));
@@ -485,7 +486,7 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
     expect(screen.getByRole('button', { name: /Seçilenleri gör ve onayla \(2\)/ })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: /Kaydı iptal et/ }));
     expect(
-      await screen.findByRole('button', { name: 'İptal et ve 1 uygulamayı geri aktif et' }),
+      await screen.findByRole('button', { name: 'İptal et ve 1 uygulamayı geri aktif et' })
     ).toBeTruthy();
   });
 
@@ -495,15 +496,15 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
       stoppedAt: '2026-10-26T09:00:00Z',
       web: WEB5,
       webSonuc: [ws2('ok', 510), ws2('failed', 511, { confFile: 'httpd.conf' })],
-      awxIsleri: [isx('web', 510, 'basarili', 0), isx('web', 511, 'basarisiz', 1)],
+      awxIsleri: [isx('web', 510, 'basarili', 0), isx('web', 511, 'basarisiz', 1)]
     });
     const tablo = await ac([t]);
     const cip = within(satir(tablo, 31)).getByRole('button', {
-      name: /Web adımı: BAŞARISIZ ×2 — iş çıktısını aç/,
+      name: /Web adımı: BAŞARISIZ ×2 — iş çıktısını aç/
     });
     fireEvent.click(cip);
     await waitFor(() =>
-      expect(api.isCiktisi).toHaveBeenCalledWith(37, 31, 'web', 1, expect.any(AbortSignal)),
+      expect(api.isCiktisi).toHaveBeenCalledWith(37, 31, 'web', 1, expect.any(AbortSignal))
     );
   });
 
@@ -518,8 +519,8 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
       awxIsleri: [
         isx('onkontrol', 400, 'basarili'),
         isx('stop', 500, 'basarili'),
-        isx('web', 510, 'suruyor', 0),
-      ],
+        isx('web', 510, 'suruyor', 0)
+      ]
     });
     const geri = hedef(42, {
       status: 'rolling_back',
@@ -530,19 +531,19 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
       awxIsleri: [
         isx('stop', 500, 'basarili'),
         isx('web', 900, 'suruyor', 0),
-        isx('rollback', 700, 'suruyor'),
-      ],
+        isx('rollback', 700, 'suruyor')
+      ]
     });
     // STOP suruyor ama STOP isi listede yok (siniflandirilamadi): bitmis on kontrol acilmamali.
     const kayip = hedef(43, {
       status: 'stopping',
       lastJobId: 530,
       awxIsleri: [isx('onkontrol', 430, 'basarili')],
-      awxIsleriEksik: true,
+      awxIsleriEksik: true
     });
     const tablo = await ac([durmus, geri, kayip]);
     fireEvent.click(
-      within(satir(tablo, 41)).getByRole('button', { name: 'AWX iş #500 çıktısını aç' }),
+      within(satir(tablo, 41)).getByRole('button', { name: 'AWX iş #500 çıktısını aç' })
     );
     await waitFor(() =>
       expect(api.isCiktisi).toHaveBeenLastCalledWith(
@@ -550,8 +551,8 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
         41,
         'stop',
         undefined,
-        expect.any(AbortSignal),
-      ),
+        expect.any(AbortSignal)
+      )
     );
     fireEvent.click(within(satir(tablo, 42)).getByRole('button', { name: /Canlı çıktıyı izle/ }));
     await waitFor(() =>
@@ -560,11 +561,11 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
         42,
         'rollback',
         undefined,
-        expect.any(AbortSignal),
-      ),
+        expect.any(AbortSignal)
+      )
     );
     expect(
-      within(satir(tablo, 43)).queryByRole('button', { name: /Canlı çıktıyı izle/ }),
+      within(satir(tablo, 43)).queryByRole('button', { name: /Canlı çıktıyı izle/ })
     ).toBeNull();
     expect(within(satir(tablo, 43)).queryByRole('button', { name: /#530/ })).toBeNull();
     expect(satir(tablo, 43)).toHaveTextContent('#530');
@@ -579,7 +580,7 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
       status: 'stopped',
       stoppedAt: '2026-10-26T09:00:00Z',
       inPlace: true,
-      digerSurumler: [8],
+      digerSurumler: [8]
     });
     const j8 = hedef(52, {
       host: 'ORJBAT03',
@@ -587,14 +588,14 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
       status: 'stopping',
       lastJobId: 560,
       inPlace: true,
-      digerSurumler: [7],
+      digerSurumler: [7]
     });
     const sil = hedef(53, {
       host: 'ORJBAT04',
       status: 'deleted',
       deletedAt: '2026-10-25T10:00:00Z',
       inPlace: true,
-      digerSurumler: [8],
+      digerSurumler: [8]
     });
     const tablo = await ac([j7, j8, sil]);
     const cip = within(satir(tablo, 51)).getByText('in-place');
@@ -604,13 +605,13 @@ describe('Retirement kayit — eylem kosullari (denetim tur 2)', () => {
     expect(ad).toHaveTextContent('ORPOSWEBAPI');
     expect(ad).not.toContainElement(cip);
     expect(satir(tablo, 51).querySelector('[data-rt-inplace-not]')).toHaveTextContent(
-      'in-place: diğer kurulum (JBoss 8) da bu kayıtta hedef — onun satırını izleyin',
+      'in-place: diğer kurulum (JBoss 8) da bu kayıtta hedef — onun satırını izleyin'
     );
     expect(satir(tablo, 52).querySelector('[data-rt-inplace-not]')).toHaveTextContent(
-      'diğer kurulum (JBoss 7) da bu kayıtta hedef',
+      'diğer kurulum (JBoss 7) da bu kayıtta hedef'
     );
     expect(satir(tablo, 53).querySelector('[data-rt-inplace-not]')).toHaveTextContent(
-      'in-place: silindi — diğer kurulumu (JBoss 8) kontrol edin',
+      'in-place: silindi — diğer kurulumu (JBoss 8) kontrol edin'
     );
   });
 

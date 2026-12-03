@@ -17,7 +17,7 @@ import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
   DocumentTextIcon,
-  InformationCircleIcon,
+  InformationCircleIcon
 } from '@heroicons/react/24/outline';
 import {
   rebootCheckApi,
@@ -29,7 +29,7 @@ import {
   type RcOtomasyon,
   type RcYonetici,
   type RcSeviye,
-  type RcKova,
+  type RcKova
 } from '@/api/rebootCheckApi';
 import { serverHubApi } from '@/api/serverHubApi';
 import { useJobTracker } from '@/contexts/JobTrackerContext';
@@ -58,7 +58,7 @@ import {
   sunucuListesi,
   urunTablosu,
   type Durum,
-  type IslemSatiri,
+  type IslemSatiri
 } from './rebootKontrolu';
 
 // 2026-11-14 (ilk gerçek koşu): önce görüntüsü boş sunucu yeşil gösteriliyordu ve sonra "Sorunsuz" çıkıyordu.
@@ -87,7 +87,7 @@ const TON: Record<string, { renk: string; zemin: string }> = {
   warning: { renk: 'var(--status-warning)', zemin: 'var(--status-warning-bg)' },
   danger: { renk: 'var(--status-danger)', zemin: 'var(--status-danger-bg)' },
   info: { renk: 'var(--status-info)', zemin: 'var(--status-info-bg)' },
-  muted: { renk: 'var(--text-muted)', zemin: 'var(--bg-elevated)' },
+  muted: { renk: 'var(--text-muted)', zemin: 'var(--bg-elevated)' }
 };
 const BTN =
   'inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg border whitespace-nowrap disabled:opacity-40';
@@ -121,10 +121,12 @@ const AWX_DURUM: Record<string, string> = {
   pending: 'AWX kuyruğunda bekliyor',
   waiting: 'başlamak üzere',
   running: "AWX'te çalışıyor",
-  okunamadi: 'AWX okunamadı — yeniden deneniyor',
+  okunamadi: 'AWX okunamadı — yeniden deneniyor'
 };
 function gecen(bas: string | null | undefined, simdi: number): string {
-  if (!bas) return '';
+  if (!bas) {
+    return '';
+  }
   const s = Math.max(0, Math.floor((simdi - new Date(bas).getTime()) / 1000));
   return s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk ${String(s % 60).padStart(2, '0')} sn`;
 }
@@ -144,7 +146,7 @@ function IsCanli({ k }: { k: RcKayit }) {
       className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-[12px]"
       style={{
         borderColor: okunamadi ? 'var(--status-warning)' : 'var(--status-info)',
-        background: okunamadi ? 'var(--status-warning-bg)' : 'var(--status-info-bg)',
+        background: okunamadi ? 'var(--status-warning-bg)' : 'var(--status-info-bg)'
       }}
     >
       <Doner renk={okunamadi ? 'var(--status-warning)' : 'var(--status-info)'} />
@@ -182,7 +184,9 @@ function DurumRozeti({ durum }: { durum: string }) {
 
 /** AWX'te (workflow ya da elle) kosan isten alinan kayit (2026-11-17); Portal kaydinda hicbir sey cizilmez. */
 function KaynakRozeti({ k }: { k: Pick<RcKayit, 'kaynak' | 'awxWorkflowId'> }) {
-  if (k.kaynak !== 'AWX') return null;
+  if (k.kaynak !== 'AWX') {
+    return null;
+  }
   return (
     <span
       title={
@@ -197,24 +201,36 @@ function KaynakRozeti({ k }: { k: Pick<RcKayit, 'kaynak' | 'awxWorkflowId'> }) {
 }
 
 function sunucuRozeti(d: RcDegerlendirme | undefined) {
-  if (!d) return <Rozet ton="muted">—</Rozet>;
-  if (d.durum === 'sorunsuz') return <Rozet ton="ok">Sorunsuz</Rozet>;
-  if (d.durum === 'sorunlu') return <Rozet ton="danger">{d.kalan} fark kaldı</Rozet>;
-  if (d.durum === 'kontrol') return <Rozet ton="warning">Kontrol gerekli</Rozet>;
+  if (!d) {
+    return <Rozet ton="muted">—</Rozet>;
+  }
+  if (d.durum === 'sorunsuz') {
+    return <Rozet ton="ok">Sorunsuz</Rozet>;
+  }
+  if (d.durum === 'sorunlu') {
+    return <Rozet ton="danger">{d.kalan} fark kaldı</Rozet>;
+  }
+  if (d.durum === 'kontrol') {
+    return <Rozet ton="warning">Kontrol gerekli</Rozet>;
+  }
   // v4: önce görüntüsü boş (tek neden) — uyarı değil, nötr.
-  if (d.durum === 'kapsam_disi') return <Rozet ton="muted">Karşılaştırma dışı</Rozet>;
+  if (d.durum === 'kapsam_disi') {
+    return <Rozet ton="muted">Karşılaştırma dışı</Rozet>;
+  }
   return <Rozet ton="warning">Ölçülemedi</Rozet>;
 }
 
 const DURUM_RENK: Record<Durum, string> = {
   ok: 'var(--status-success)',
   sorun: 'var(--status-danger)',
-  bilgi: 'var(--status-warning)',
+  bilgi: 'var(--status-warning)'
 };
 const DURUM_ISARET: Record<Durum, string> = { ok: '✓', sorun: '✗', bilgi: 'i' };
 
 function IslemNotu({ x }: { x?: IslemSatiri }) {
-  if (!x) return null;
+  if (!x) {
+    return null;
+  }
   const renk =
     x.sonuc === 'OK'
       ? 'var(--status-success)'
@@ -243,7 +259,7 @@ function SunucuSonra({
   once,
   etkiOnce,
   r,
-  d,
+  d
 }: {
   host: string;
   once: string[] | undefined;
@@ -266,7 +282,7 @@ function SunucuSonra({
     islem,
     new Set(),
     kapatmaKorunan(once),
-    betikEtkisi(etkiOnce, r),
+    betikEtkisi(etkiOnce, r)
   );
   const hata = bilgiAyristir(r?.plan).filter((b) => b.tur === 'HATA');
   const uyari = d?.neden || [];
@@ -274,7 +290,7 @@ function SunucuSonra({
   // Boş önce / eski sürüm zaten uyarı satırında yazılıysa plan notlarında tekrar edilmez.
   const neden = nedenListesi(
     r?.plan,
-    uyari.length || bilgi.length ? ['BOS', 'ESKI', 'BELIRSIZ'] : [],
+    uyari.length || bilgi.length ? ['BOS', 'ESKI', 'BELIRSIZ'] : []
   );
   const reboot = rebootOldu(og, ig);
   return (
@@ -384,7 +400,7 @@ function SunucuSonra({
                     <span className="font-semibold w-36">{u.ad}</span>
                     <span
                       style={{
-                        color: u.durum === 'ok' ? 'var(--text-secondary)' : DURUM_RENK[u.durum],
+                        color: u.durum === 'ok' ? 'var(--text-secondary)' : DURUM_RENK[u.durum]
                       }}
                     >
                       {u.metin}
@@ -412,7 +428,7 @@ function SunucuSonra({
                           <span
                             style={{
                               color:
-                                j.durum === 'ok' ? 'var(--text-secondary)' : DURUM_RENK[j.durum],
+                                j.durum === 'ok' ? 'var(--text-secondary)' : DURUM_RENK[j.durum]
                             }}
                           >
                             {j.metin}
@@ -441,36 +457,37 @@ const O_ADI: Record<OFiltre, string> = {
   tum: 'Tümü',
   basarili: 'Başarılı',
   basarisiz: 'Başarısız',
-  dokunmadi: 'Dokunmadı',
+  dokunmadi: 'Dokunmadı'
 };
 const S_ADI: Record<SFiltre, string> = {
   tum: 'Tümü',
   sorunsuz: 'Sorunsuz',
   kontrol: 'Kontrol gerekli',
   sorunlu: 'Sorun kaldı',
-  kapsam_disi: 'Karşılaştırma dışı',
+  kapsam_disi: 'Karşılaştırma dışı'
 };
 const OTOMASYON: Record<RcOtomasyon['sinif'], { etiket: string; ton: string; renk: string }> = {
   basarili: { etiket: 'Otomasyon başarılı', ton: 'ok', renk: 'var(--status-success)' },
   basarisiz: { etiket: 'Otomasyon başarısız', ton: 'danger', renk: 'var(--status-danger)' },
-  dokunmadi: { etiket: 'Otomasyon dokunmadı', ton: 'muted', renk: 'var(--text-secondary)' },
+  dokunmadi: { etiket: 'Otomasyon dokunmadı', ton: 'muted', renk: 'var(--text-secondary)' }
 };
 const SON_RENK: Record<Exclude<SFiltre, 'tum'>, string> = {
   sorunsuz: 'var(--status-success)',
   kontrol: 'var(--status-warning)',
   sorunlu: 'var(--status-danger)',
-  kapsam_disi: 'var(--text-secondary)',
+  kapsam_disi: 'var(--text-secondary)'
 };
 /** Son durum grubu: ölçülemeyen "Sorun kaldı" sayılır (sorunsuz SAYILMAZ); v4 karşılaştırma dışı ayrı grup. */
 function sonDurum(d: RcDegerlendirme | undefined): Exclude<SFiltre, 'tum'> {
-  if (d?.durum === 'sorunsuz' || d?.durum === 'kontrol' || d?.durum === 'kapsam_disi')
+  if (d?.durum === 'sorunsuz' || d?.durum === 'kontrol' || d?.durum === 'kapsam_disi') {
     return d.durum;
+  }
   return 'sorunlu';
 }
 
 /** Sunucu başlığındaki teknoloji çipleri: çalıştırılanlar (✓/✗ özetiyle) ve "çalıştırılmadı: … (neden)". */
 function TeknolojiCipleri({ o }: { o?: RcOtomasyon }) {
-  if (!o)
+  if (!o) {
     return (
       <span
         className="text-[11px]"
@@ -480,6 +497,7 @@ function TeknolojiCipleri({ o }: { o?: RcOtomasyon }) {
         —
       </span>
     );
+  }
   const ad = (u: string, yedek: string) => URUN_ADI[u] || yedek;
   const calisan = o.teknoloji.filter((t) => t.calistirildi);
   const calismayan = o.teknoloji.filter((t) => !t.calistirildi);
@@ -513,7 +531,7 @@ function FiltreGrubu<F extends string>({
   adlar,
   secili,
   sec,
-  say,
+  say
 }: {
   etiket: string;
   adlar: Record<F, string>;
@@ -542,7 +560,7 @@ function FiltreGrubu<F extends string>({
               ? {
                   background: 'var(--accent)',
                   borderColor: 'var(--accent)',
-                  color: 'var(--text-on-accent)',
+                  color: 'var(--text-on-accent)'
                 }
               : { borderColor: 'var(--border)', color: 'var(--text-secondary)' }
           }
@@ -569,7 +587,7 @@ function YoneticiOzeti({ y }: { y: RcYonetici }) {
     ['Reboot öncesi hale dönüş', y.oran.donus, 'öğe'],
     // İnceleme Y10: payda komut sayısıdır (ürün kapatma tek komutla JVM'lerini de kapatır).
     ['Otomasyon başarı oranı', y.oran.otomasyon, 'komut'],
-    ['İlk sapmalardan kapatılan', y.oran.kapanan, 'öğe'],
+    ['İlk sapmalardan kapatılan', y.oran.kapanan, 'öğe']
   ];
   return (
     <div
@@ -620,34 +638,34 @@ const KOVA: Record<RcKova, { ad: string; renk: string; zemin: string }> = {
   mudahalesiz: {
     ad: 'Müdahalesiz açıldı',
     renk: 'var(--status-success)',
-    zemin: 'var(--status-success-bg)',
+    zemin: 'var(--status-success-bg)'
   },
   duzeltildi: {
     ad: 'Otomasyonla eski haline getirildi',
     renk: 'var(--status-success)',
-    zemin: 'var(--status-success-bg)',
+    zemin: 'var(--status-success-bg)'
   },
   yapilamadi: {
     ad: 'Hiç işlem yapılamadı',
     renk: 'var(--status-danger)',
-    zemin: 'var(--status-danger-bg)',
+    zemin: 'var(--status-danger-bg)'
   },
   hatali: {
     ad: 'İşlem yapıldı, eski haline getirilemedi',
     renk: 'var(--status-danger)',
-    zemin: 'var(--status-danger-bg)',
+    zemin: 'var(--status-danger-bg)'
   },
   kontrol: {
     ad: 'Kontrol bekliyor',
     renk: 'var(--status-warning)',
-    zemin: 'var(--status-warning-bg)',
-  },
+    zemin: 'var(--status-warning-bg)'
+  }
 };
 const YAPILAMADI_NEDEN = {
   ulasilamadi: 'Sunucuya ulaşılamadı',
   once_yok: 'Reboot öncesi görüntüsü yok',
   olculemedi: 'Son durum ölçülemedi',
-  komutsuz: 'Fark kaldı, komut çalışmadı',
+  komutsuz: 'Fark kaldı, komut çalışmadı'
 } as const;
 const ISLEM_ADI: Record<string, string> = { baslat: 'açma', durdur: 'kapatma' };
 const URUN_KISA: Record<string, string> = {
@@ -657,7 +675,7 @@ const URUN_KISA: Record<string, string> = {
   CTG: 'CTG',
   JBOSS7: 'JBoss 7',
   JBOSS8: 'JBoss 8',
-  WAS: 'WebSphere',
+  WAS: 'WebSphere'
 };
 function SeviyeOzeti({ s }: { s: RcSeviye }) {
   const [acik, setAcik] = useState<RcKova | null>(null);
@@ -694,18 +712,18 @@ function SeviyeOzeti({ s }: { s: RcSeviye }) {
           {
             baslik: 'Müdahale gerekmedi',
             renk: 'var(--status-success)',
-            kovalar: ['mudahalesiz'] as RcKova[],
+            kovalar: ['mudahalesiz'] as RcKova[]
           },
           {
             baslik: 'Otomasyon devreye girdi',
             renk: 'var(--accent)',
-            kovalar: ['duzeltildi', 'hatali'] as RcKova[],
+            kovalar: ['duzeltildi', 'hatali'] as RcKova[]
           },
           {
             baslik: 'Otomasyon işlem yapamadı',
             renk: 'var(--status-danger)',
-            kovalar: ['yapilamadi'] as RcKova[],
-          },
+            kovalar: ['yapilamadi'] as RcKova[]
+          }
         ].map((yol) => (
           <div
             key={yol.baslik}
@@ -713,7 +731,7 @@ function SeviyeOzeti({ s }: { s: RcSeviye }) {
             style={{
               borderColor: 'var(--border-subtle)',
               borderTop: `3px solid ${yol.renk}`,
-              background: 'var(--bg-surface)',
+              background: 'var(--bg-surface)'
             }}
           >
             <div className="text-[12px] font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -729,7 +747,7 @@ function SeviyeOzeti({ s }: { s: RcSeviye }) {
                 className="w-full flex items-baseline gap-2 text-left rounded-md px-2 py-1 disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                 style={{
                   background: acik === k ? KOVA[k].zemin : 'transparent',
-                  outline: acik === k ? `1px solid ${KOVA[k].renk}` : undefined,
+                  outline: acik === k ? `1px solid ${KOVA[k].renk}` : undefined
                 }}
                 data-testid={`seviye-${k}`}
               >
@@ -758,7 +776,7 @@ function SeviyeOzeti({ s }: { s: RcSeviye }) {
                 {(
                   Object.entries(YAPILAMADI_NEDEN) as [
                     keyof NonNullable<RcSeviye['yapilamadiNeden']>,
-                    string,
+                    string
                   ][]
                 )
                   .filter(([n]) => s.yapilamadiNeden?.[n])
@@ -781,7 +799,7 @@ function SeviyeOzeti({ s }: { s: RcSeviye }) {
           style={{
             borderColor: 'var(--status-warning)',
             background: 'var(--status-warning-bg)',
-            color: 'var(--status-warning-text)',
+            color: 'var(--status-warning-text)'
           }}
           data-testid="seviye-kontrol"
         >
@@ -826,7 +844,7 @@ function SeviyeOzeti({ s }: { s: RcSeviye }) {
                                     ? 'var(--status-danger)'
                                     : y.hedefte
                                       ? 'var(--status-success)'
-                                      : 'var(--status-warning)',
+                                      : 'var(--status-warning)'
                               }}
                             >
                               {URUN_KISA[y.urun] || y.urun}
@@ -869,9 +887,13 @@ function Kutu({ sayi, etiket, renk }: { sayi: number; etiket: string; renk: stri
 function SorunsuzOzeti({ s }: { s: NonNullable<NonNullable<RcKayit['ozet']>['sonra']> }) {
   const payda = s.toplam - (s.kapsamDisi || 0);
   let renk = 'var(--status-danger)';
-  if (payda === 0) renk = 'var(--text-muted)';
-  else if (s.sorunsuz === payda) renk = 'var(--status-success)';
-  else if (s.sorunsuz + (s.kontrol || 0) === payda) renk = 'var(--status-warning)';
+  if (payda === 0) {
+    renk = 'var(--text-muted)';
+  } else if (s.sorunsuz === payda) {
+    renk = 'var(--status-success)';
+  } else if (s.sorunsuz + (s.kontrol || 0) === payda) {
+    renk = 'var(--status-warning)';
+  }
   return (
     <span className="ml-2" style={{ color: renk }}>
       {s.sorunsuz} / {payda} sunucu sorunsuz
@@ -909,17 +931,20 @@ const ALIM_NEDENI: Record<string, string> = {
     "İşte reboot_check_result yok (iş sonuç yazmadan bitti ya da AWX'teki playbook eski)",
   host_yok: 'Sonuçta geçerli sunucu adı yok',
   zaten_alindi: 'Başka bir Portal süreci aldı',
-  hata: 'Alınırken hata',
+  hata: 'Alınırken hata'
 };
 function alimSatiri(x: RcAlimIs): string {
   const faz = x.faz === 'once' ? 'önce' : x.faz === 'sonra' ? 'sonra' : '';
-  if (x.sonuc === 'alindi')
+  if (x.sonuc === 'alindi') {
     return `iş #${x.jobId}: kayıt #${x.kayitId}${faz ? ` (${faz})` : ''} olarak alındı`;
+  }
   const neden = ALIM_NEDENI[x.neden || ''] || x.neden || 'bilinmeyen neden';
   return `iş #${x.jobId}: alınmadı — ${neden}${x.mesaj ? `: ${x.mesaj}` : ''}`;
 }
 function AlimNotu({ a }: { a: RcAlimDurumu | null }) {
-  if (!a) return null;
+  if (!a) {
+    return null;
+  }
   const uyari = a.neden === 'template_yok' || !!a.hata;
   const zaman = a.sonTarama ? fmtDateTime(a.sonTarama) : 'henüz taranmadı';
   return (
@@ -961,7 +986,7 @@ function AlimNotu({ a }: { a: RcAlimDurumu | null }) {
                 ? 'var(--status-success)'
                 : x.sonuc === 'hata'
                   ? 'var(--status-danger)'
-                  : 'var(--text-secondary)',
+                  : 'var(--text-secondary)'
           }}
         >
           {alimSatiri(x)}
@@ -996,10 +1021,10 @@ function Ayrinti({ k, onSonra, busy }: { k: RcKayit; onSonra: () => void; busy: 
           (h) =>
             sonraS[h] &&
             !sonraS[h].sonuc_yok &&
-            betikEtkisi(onceTamamGoruntu(onceS[h]), sonraS[h]).eski,
+            betikEtkisi(onceTamamGoruntu(onceS[h]), sonraS[h]).eski
         );
   const eskiEtiket = [
-    ...new Set(eskiHosts.map((h) => betikEtkisi(onceTamamGoruntu(onceS[h]), sonraS[h]).etiket)),
+    ...new Set(eskiHosts.map((h) => betikEtkisi(onceTamamGoruntu(onceS[h]), sonraS[h]).etiket))
   ];
   // Önce görüntüsü boş sunucular ayrı grupta, en altta (görüntü alınırken gruplanmaz: kartlar "alınıyor" der).
   const onceBosHosts = k.durum === 'once_kosuyor' ? [] : bosOnceSunuculari(k);
@@ -1035,7 +1060,7 @@ function Ayrinti({ k, onSonra, busy }: { k: RcKayit; onSonra: () => void; busy: 
           style={{
             background: 'var(--accent)',
             borderColor: 'var(--accent)',
-            color: 'var(--text-on-accent)',
+            color: 'var(--text-on-accent)'
           }}
           title={sonraHazir ? 'Reboot yapıldıktan sonra çalıştırın' : 'Önce görüntüsü hazır değil'}
         >
@@ -1051,7 +1076,7 @@ function Ayrinti({ k, onSonra, busy }: { k: RcKayit; onSonra: () => void; busy: 
           style={{
             borderColor: 'var(--status-danger)',
             background: 'var(--status-danger-bg)',
-            color: 'var(--status-danger)',
+            color: 'var(--status-danger)'
           }}
         >
           <ExclamationTriangleIcon className="w-4 h-4 mt-0.5 shrink-0" />
@@ -1285,8 +1310,11 @@ export default function RebootKontroluTab() {
   const yukle = useCallback(async () => {
     try {
       const r = await rebootCheckApi.list();
-      if (r.ok) setKayitlar(r.kayitlar || []);
-      else toast.error(r.message || 'Kayıtlar alınamadı.');
+      if (r.ok) {
+        setKayitlar(r.kayitlar || []);
+      } else {
+        toast.error(r.message || 'Kayıtlar alınamadı.');
+      }
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : String(e));
     }
@@ -1294,16 +1322,21 @@ export default function RebootKontroluTab() {
   const ac = useCallback(async (id: number, sessiz = false) => {
     // Sessiz tazeleme (koşan kaydın 5 sn yoklaması, Yenile) seçimi DEĞİŞTİRMEZ: kullanıcı bu arada başka kayda
     // tıkladıysa yoklama onu geri alıp tıklamayı yutardı ("kayda ilk girdiğimizde tıklanmıyor", 2026-11-21).
-    if (sessiz && seciliId.current !== id) return;
+    if (sessiz && seciliId.current !== id) {
+      return;
+    }
     const onceki = seciliId.current;
     seciliId.current = id;
     // Kayıt okunurken (koşan fazda AWX sonucu da okunur) tıklama karşılıksız görünmesin.
-    if (!sessiz) setAciliyor(id);
+    if (!sessiz) {
+      setAciliyor(id);
+    }
     let olmadi = false;
     try {
       const r = await rebootCheckApi.get(id);
-      if (r.ok && r.kayit && seciliId.current === id) setSecili(r.kayit);
-      else if (!r.ok) {
+      if (r.ok && r.kayit && seciliId.current === id) {
+        setSecili(r.kayit);
+      } else if (!r.ok) {
         olmadi = true;
         toast.error(r.message || 'Kayıt alınamadı.');
       }
@@ -1312,8 +1345,12 @@ export default function RebootKontroluTab() {
       toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       // Açılamayan kayıt seçili sayılmaz: panel hâlâ önceki kaydı gösteriyor.
-      if (olmadi && !sessiz && seciliId.current === id) seciliId.current = onceki;
-      if (!sessiz) setAciliyor((x) => (x === id ? null : x));
+      if (olmadi && !sessiz && seciliId.current === id) {
+        seciliId.current = onceki;
+      }
+      if (!sessiz) {
+        setAciliyor((x) => (x === id ? null : x));
+      }
     }
   }, []);
   // Yenile: AWX'i hemen tarar (2 dk sınırı beklenmez), sonra kayıtları ve açık kaydı tazeler.
@@ -1323,41 +1360,54 @@ export default function RebootKontroluTab() {
       // AWX taraması düşse de kayıtlar tazelenir.
       try {
         const a = await rebootCheckApi.awxAlim(true);
-        if (a.ok && a.durum) setAlim(a.durum);
-        else if (!a.ok) toast.error(a.message || 'AWX alımı okunamadı.');
+        if (a.ok && a.durum) {
+          setAlim(a.durum);
+        } else if (!a.ok) {
+          toast.error(a.message || 'AWX alımı okunamadı.');
+        }
       } catch (e: unknown) {
         toast.error(e instanceof Error ? e.message : String(e));
       }
       await yukle();
-      if (seciliId.current != null) await ac(seciliId.current, true);
+      if (seciliId.current != null) {
+        await ac(seciliId.current, true);
+      }
     } finally {
       setYenileniyor(false);
     }
   }, [yukle, ac]);
   useAsyncEffect(
     async (alive) => {
-      if (alive()) await yukle();
+      if (alive()) {
+        await yukle();
+      }
     },
-    [yukle],
+    [yukle]
   );
   useEffect(() => {
     rebootCheckApi
       .awxAlim()
       .then((a) => {
-        if (a.ok && a.durum) setAlim(a.durum);
+        if (a.ok && a.durum) {
+          setAlim(a.durum);
+        }
       })
       .catch(() => {});
   }, []);
   // Tarama sürüyorsa (sayfa açılışında liste ucu başlatır) bitince not ve kayıtlar tazelenir.
   useEffect(() => {
-    if (!alim?.tariyor || !gorunur) return;
+    if (!alim?.tariyor || !gorunur) {
+      return;
+    }
     const t = window.setTimeout(() => {
       rebootCheckApi
         .awxAlim()
         .then((a) => {
           if (a.ok && a.durum) {
             setAlim(a.durum);
-            if (!a.durum.tariyor) void yukle();
+            if (!a.durum.tariyor) {
+              void yukle();
+            }
           }
         })
         .catch(() => {});
@@ -1369,13 +1419,17 @@ export default function RebootKontroluTab() {
     serverHubApi
       .hostAdlari()
       .then((o) => {
-        if (o.ok) setBilinen(new Set(o.hosts));
+        if (o.ok) {
+          setBilinen(new Set(o.hosts));
+        }
       })
       .catch(() => {});
   }, []);
   // Koşan kayıt açıksa 10 sn'de bir tazele (sunucu AWX sonucunu okuyup kayda yazar).
   useEffect(() => {
-    if (!secili || !/_kosuyor$/.test(secili.durum) || !gorunur) return;
+    if (!secili || !/_kosuyor$/.test(secili.durum) || !gorunur) {
+      return;
+    }
     const t = window.setInterval(() => {
       void ac(secili.id, true);
       void yukle();
@@ -1387,15 +1441,19 @@ export default function RebootKontroluTab() {
     baslik: string,
     serverId: number | undefined,
     jobId: number | null | undefined,
-    id: number,
+    id: number
   ) => {
-    if (!jobId) return;
+    if (!jobId) {
+      return;
+    }
     let bitti = false;
     addJob({
       title: baslik,
       fetchStatus: async () => {
         const s = await serverHubApi.jobStatus(Number(serverId ?? 0), jobId);
-        if (!s.ok) throw new Error(s.message || 'Durum okunamadı.');
+        if (!s.ok) {
+          throw new Error(s.message || 'Durum okunamadı.');
+        }
         if (TERMINAL.has(s.status) && !bitti) {
           bitti = true;
           window.setTimeout(() => {
@@ -1404,7 +1462,7 @@ export default function RebootKontroluTab() {
           }, 1500);
         }
         return { status: s.status, output: s.output || '', result: s.result };
-      },
+      }
     });
   };
 
@@ -1414,7 +1472,9 @@ export default function RebootKontroluTab() {
   const bilinmeyen = bilinen ? hosts.filter((h) => !bilinen.has(h)) : [];
 
   const onceAl = async () => {
-    if (!hosts.length) return;
+    if (!hosts.length) {
+      return;
+    }
     setBusy(true);
     try {
       const r = await rebootCheckApi.once(hosts, not);
@@ -1436,7 +1496,9 @@ export default function RebootKontroluTab() {
   };
 
   const sonraBaslat = async () => {
-    if (!secili) return;
+    if (!secili) {
+      return;
+    }
     setOnay(false);
     setBusy(true);
     try {
@@ -1446,7 +1508,7 @@ export default function RebootKontroluTab() {
         return;
       }
       toast.success(
-        `Reboot sonrası kontrol ve düzeltme başladı (#${r.jobId})${r.disarida?.length ? ` — önce görüntüsü olmayan ${r.disarida.length} sunucu dahil edilmedi` : ''}.`,
+        `Reboot sonrası kontrol ve düzeltme başladı (#${r.jobId})${r.disarida?.length ? ` — önce görüntüsü olmayan ${r.disarida.length} sunucu dahil edilmedi` : ''}.`
       );
       izle(`Reboot kontrolü: SONRA #${secili.id}`, r.awxServerId, r.jobId, secili.id);
       await ac(secili.id);
@@ -1462,7 +1524,7 @@ export default function RebootKontroluTab() {
   const inputStil: React.CSSProperties = {
     borderColor: 'var(--border)',
     background: 'var(--bg-surface)',
-    color: 'var(--text-primary)',
+    color: 'var(--text-primary)'
   };
   return (
     <div className="space-y-4">
@@ -1513,7 +1575,7 @@ export default function RebootKontroluTab() {
             style={{
               background: 'var(--accent)',
               borderColor: 'var(--accent)',
-              color: 'var(--text-on-accent)',
+              color: 'var(--text-on-accent)'
             }}
           >
             <CameraIcon className="w-4 h-4" /> Reboot öncesi görüntüyü al ({hosts.length})
@@ -1570,7 +1632,7 @@ export default function RebootKontroluTab() {
                     className="w-full text-left px-3 py-2 border-b hover:bg-[var(--bg-elevated)]"
                     style={{
                       borderColor: 'var(--border-subtle)',
-                      background: secili?.id === k.id ? 'var(--bg-elevated)' : undefined,
+                      background: secili?.id === k.id ? 'var(--bg-elevated)' : undefined
                     }}
                   >
                     <div className="flex items-center gap-2">
@@ -1642,7 +1704,7 @@ export default function RebootKontroluTab() {
               style={{
                 background: 'var(--status-danger)',
                 borderColor: 'var(--status-danger)',
-                color: '#fff',
+                color: '#fff'
               }}
             >
               Onayla ve başlat
@@ -1680,7 +1742,7 @@ export default function RebootKontroluTab() {
             style={{
               borderColor: 'var(--status-danger)',
               background: 'var(--status-danger-bg)',
-              color: 'var(--status-danger)',
+              color: 'var(--status-danger)'
             }}
           >
             <b>Dikkat: reboot öncesi çalışmayan ürün KAPATILIR.</b> JBoss domain'i (Host
@@ -1699,7 +1761,7 @@ export default function RebootKontroluTab() {
               style={{
                 borderColor: 'var(--status-warning)',
                 background: 'var(--status-warning-bg)',
-                color: 'var(--status-warning)',
+                color: 'var(--status-warning)'
               }}
             >
               <div className="flex items-center gap-1 font-semibold">

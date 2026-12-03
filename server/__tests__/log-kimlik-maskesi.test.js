@@ -21,19 +21,19 @@ const k = () => rastgele(3);
 test('LM1 parola maskelenir, gerisi kalir', () => {
   assert.equal(
     kimlikMaskele(
-      `[Smart] Proxy uzerinden baglanilacak: http://svc:${PW}@proxy.ornek:8080 -> smart.ornek`,
+      `[Smart] Proxy uzerinden baglanilacak: http://svc:${PW}@proxy.ornek:8080 -> smart.ornek`
     ),
-    '[Smart] Proxy uzerinden baglanilacak: http://svc:***@proxy.ornek:8080 -> smart.ornek',
+    '[Smart] Proxy uzerinden baglanilacak: http://svc:***@proxy.ornek:8080 -> smart.ornek'
   );
   assert.equal(
     kimlikMaskele(`a https://u:${k()}@h/x b ftp://k:${k()}@q`),
-    'a https://u:***@h/x b ftp://k:***@q',
+    'a https://u:***@h/x b ftp://k:***@q'
   );
   for (const degismez of [
     'https://h:8443/yol?x=1',
     'http://yalniz-kullanici@h',
     'duz metin: ok',
-    'mailto:a@b.c',
+    'mailto:a@b.c'
   ]) {
     assert.equal(kimlikMaskele(degismez), degismez);
   }
@@ -43,7 +43,7 @@ test('LM1 parola maskelenir, gerisi kalir', () => {
 test('LM2 dosya satiri Error yigininda da maskeler', () => {
   const satir = formatArgs([
     'tunel hatasi:',
-    new Error(`connect ECONNREFUSED http://svc:${PW}@proxy:3128`),
+    new Error(`connect ECONNREFUSED http://svc:${PW}@proxy:3128`)
   ]);
   assert.ok(!satir.includes(PW));
   assert.match(satir, /http:\/\/svc:\*\*\*@proxy:3128/);
@@ -102,11 +102,13 @@ const ESKI = {
   COOKIE_HDR_RE: /\b(Set-Cookie|Cookie)\s*:\s*([^\r\n]+)/gi,
   SID_KV_RE: /\b(__Host-portal\.sid|connect\.sid)=([^;\s,&]+)/gi,
   SECRET_KV_RE:
-    /([?&"']?\b(?:password|passwd|pwd|parola|sifre|secret|token|access_token|refresh_token|api[_-]?key|apikey|client_secret|authorization|sig)\b["']?\s*(?:=|:)\s*["']?)([^"'\s&;,}]{1,})/gi,
+    /([?&"']?\b(?:password|passwd|pwd|parola|sifre|secret|token|access_token|refresh_token|api[_-]?key|apikey|client_secret|authorization|sig)\b["']?\s*(?:=|:)\s*["']?)([^"'\s&;,}]{1,})/gi
 };
 const eskiGizli = (metin) =>
   metin.replace(ESKI.SECRET_KV_RE, (m, prefix, val) => {
-    if (val === '***' || val === '[MASKED]' || /^(?:Bearer|Basic)$/i.test(val)) return m;
+    if (val === '***' || val === '[MASKED]' || /^(?:Bearer|Basic)$/i.test(val)) {
+      return m;
+    }
     return `${prefix}***`;
   });
 const eskiZincir = (metin) =>
@@ -116,7 +118,7 @@ const eskiZincir = (metin) =>
       .replace(ESKI.COOKIE_HDR_RE, '$1: [MASKED]')
       .replace(ESKI.SID_KV_RE, '$1=[MASKED]')
       .replace(ESKI.AUTH_SCHEME, '$1 ***')
-      .replace(ESKI.JWT_RE, 'eyJ***'),
+      .replace(ESKI.JWT_RE, 'eyJ***')
   );
 
 const LOG_TOKEN = [
@@ -170,7 +172,7 @@ const LOG_TOKEN = [
   'connect.sid=',
   '\u212a', // Kelvin isareti: /i altinda k ile eslesmez
   '\u017f',
-  'ş',
+  'ş'
 ];
 
 const LOG_ONEK = ['password=', 'token: "', '?api_key=', '{"secret":"', 'x pwd = ', "&sig='"];
@@ -194,12 +196,12 @@ test('LM6 zincir eski tek desenli gizli alan maskesiyle birebir ayni, kotu girdi
       'token  =  "v"',
       "'api-key': 'v'",
       'pwd=',
-      'pwd="',
+      'pwd="'
     ],
     onek: LOG_ONEK,
     adet: 40000,
     maks: 20,
-    enAzEslesen: 12000,
+    enAzEslesen: 12000
   });
   H.esdeger({
     eski: eskiZincir,
@@ -209,13 +211,14 @@ test('LM6 zincir eski tek desenli gizli alan maskesiyle birebir ayni, kotu girdi
     onek: LOG_ONEK,
     adet: 20000,
     maks: 20,
-    enAzEslesen: 6000,
+    enAzEslesen: 6000
   });
   for (const kotu of [
     `password${' '.repeat(50000)}x`,
     `${'password '.repeat(10000)}`,
     `token=${'a'.repeat(100000)}`,
-    `${'token='.repeat(15000)}`,
-  ])
+    `${'token='.repeat(15000)}`
+  ]) {
     H.hizli(gizliAlanMaskele, kotu, { kip: 'fn' });
+  }
 });

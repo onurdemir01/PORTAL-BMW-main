@@ -18,7 +18,7 @@ const {
   tenantOf,
   selectionTree,
   isOpen,
-  PRODUCTION_ENABLED,
+  PRODUCTION_ENABLED
 } = require('../kiracilar.cjs');
 const { cmpVersion } = require('../index.cjs');
 
@@ -30,11 +30,11 @@ test('CH1: katalog kendi icinde tutarli', () => {
     assert.equal(
       t.production,
       t.env.startsWith('prod'),
-      `${t.key}: production bayragi env ile uyusmuyor`,
+      `${t.key}: production bayragi env ile uyusmuyor`
     );
     assert.ok(
       t.apiUrl.includes(t.cluster),
-      `${t.key}: api_url cluster adini icermiyor (yanlis cluster'a baglanma riski)`,
+      `${t.key}: api_url cluster adini icermiyor (yanlis cluster'a baglanma riski)`
     );
     assert.ok(t.bastion && t.appLabel && t.envLabel, `${t.key}: zorunlu alan bos`);
     // SURUM KAYNAGI ZINCIRI (2026-09-26): klasik helm deposu (chartName) birincil, OCI
@@ -44,8 +44,12 @@ test('CH1: katalog kendi icinde tutarli', () => {
     if (t.namespace) {
       assert.ok(t.chartName || t.chartRef, `${t.key}: hicbir surum kaynagi tanimli degil`);
     }
-    if (t.chartRefAlt) assert.ok(t.chartRef, `${t.key}: yedek chart yolu var ama birincil yok`);
-    if (t.chartName) assert.ok(t.chartRepo, `${t.key}: chartName var ama chartRepo (alias) yok`);
+    if (t.chartRefAlt) {
+      assert.ok(t.chartRef, `${t.key}: yedek chart yolu var ama birincil yok`);
+    }
+    if (t.chartName) {
+      assert.ok(t.chartRepo, `${t.key}: chartName var ama chartRepo (alias) yok`);
+    }
     // SURUM LISTELEME BAYRAGI ACIKCA YAZILMALI: varsayilana birakmak, bir gun Metaco'yu
     // sessizce yeniden sorgulamaya donerdi (kullanici 2026-09-28'de kapattirdi).
     assert.equal(typeof t.chartListing, 'boolean', `${t.key}: chartListing tanimli degil`);
@@ -53,13 +57,15 @@ test('CH1: katalog kendi icinde tutarli', () => {
       assert.equal(
         t.chartListing,
         false,
-        `${t.key}: Metaco deposu listeleme vermiyor, sorgulanmamali`,
+        `${t.key}: Metaco deposu listeleme vermiyor, sorgulanmamali`
       );
     }
     if (t.chartName) {
       assert.equal(t.chartListing, true, `${t.key}: klasik helm deposu var ama listeleme kapali`);
     }
-    if (t.namespace) assert.ok(t.helmRelease, `${t.key}: namespace var ama ana helm release yok`);
+    if (t.namespace) {
+      assert.ok(t.helmRelease, `${t.key}: namespace var ama ana helm release yok`);
+    }
   }
 
   // Ayni namespace birden cok cluster'da olabilir (Wyden aktif/pasif); ayni CLUSTER+NAMESPACE
@@ -82,18 +88,20 @@ test('CH2: Portal katalogu Ansible katalogu ile ayni', () => {
     'bmw_automation_folder',
     'crypto_hub',
     'vars',
-    'tenants.yml',
+    'tenants.yml'
   );
   // Ansible deposu her makinede yok; yoksa karsilastirma ATLANIR (test YANLIS yere baglanip
   // ENOENT ile dusmemeli - bu tuzaga 2026-09-22'de bir kez dusuldu).
-  if (!fs.existsSync(yml)) return;
+  if (!fs.existsSync(yml)) {
+    return;
+  }
   const text = fs.readFileSync(yml, 'utf8');
 
   const ymlKeys = [...text.matchAll(/^\s*-\s*key:\s*(\S+)/gm)].map((m) => m[1]);
   assert.deepEqual(
     [...ymlKeys].sort(),
     CRYPTO_TENANTS.map((t) => t.key).sort(),
-    'tenants.yml ile shared/cryptoHubTenants.cjs ayristi - ekran bir ortami gosterip is baskasina baglanabilir',
+    'tenants.yml ile shared/cryptoHubTenants.cjs ayristi - ekran bir ortami gosterip is baskasina baglanabilir'
   );
 
   // Namespace/cluster de ayni olmali: anahtar ayni ama hedef farkli olursa hata daha da sinsi.
@@ -127,13 +135,13 @@ test('CH2b: Metaco release oneki ALANA gore (das=hmz, gar=hmzbank)', () => {
     assert.equal(
       t.helmRelease,
       beklenen,
-      `${t.key}: alan ${t.domain} ise release ${beklenen} olmali (kaynak adlari ${beklenen}-harmonize-*)`,
+      `${t.key}: alan ${t.domain} ise release ${beklenen} olmali (kaynak adlari ${beklenen}-harmonize-*)`
     );
   }
   // Deger elle KOPYALANMAMALI: kural tek yerde dursun ki yeni kiraci eklerken unutulmasin.
   const src = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'shared', 'cryptoHubTenants.cjs'),
-    'utf8',
+    'utf8'
   );
   assert.match(src, /const metacoRelease = /, 'onek kurali tek bir yerde tanimli degil');
   const metacoBloklari = src.split("key: 'metaco").slice(1);
@@ -168,13 +176,13 @@ test('CH4b: "sorgulanmiyor" ile "olculemedi" AYRI durumlar', () => {
     .join(String.fromCharCode(10));
   assert.ok(
     kod.includes('listing: tenant.chartListing !== false'),
-    'sunucu listeleme durumunu ekrana BILDIRMIYOR - ekran "olculemedi" demek zorunda kalir',
+    'sunucu listeleme durumunu ekrana BILDIRMIYOR - ekran "olculemedi" demek zorunda kalir'
   );
   assert.ok(kod.includes('measured: tagsMeasured'), 'olculdu bayragi kayboldu');
 
   const ekran = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'crypto_hub', 'CryptoHubPage.tsx'),
-    'utf8',
+    'utf8'
   );
   const duz = ekran.replace(/\s+/g, ' ');
   assert.ok(duz.includes('v?.listing === false'), 'ekran sorgulanmiyor durumunu ayirt etmiyor');
@@ -183,7 +191,7 @@ test('CH4b: "sorgulanmiyor" ile "olculemedi" AYRI durumlar', () => {
   // SIRA: once "sorgulanmiyor" bakilmali; tersi olsaydi Metaco hep "olculemedi" gorunurdu.
   assert.ok(
     duz.indexOf('v?.listing === false') < duz.indexOf('ölçülemedi'),
-    '"olculemedi" dali once geliyor - sorgulanmayan uygulama arizali gibi gosterilir',
+    '"olculemedi" dali once geliyor - sorgulanmayan uygulama arizali gibi gosterilir'
   );
 });
 
@@ -203,8 +211,9 @@ test('CH5/CH6: secim agaci ve ana release', () => {
   // Wyden'de ana release wydenapp: ayni namespace'te keycloak + vault release'leri de var.
   const wyden = CRYPTO_TENANTS.filter((t) => t.app === 'wyden');
   assert.ok(wyden.length > 0);
-  for (const t of wyden)
+  for (const t of wyden) {
     assert.equal(t.helmRelease, 'wydenapp', `${t.key}: ana release wydenapp olmali`);
+  }
 });
 
 test('CH7: production kapaliyken prod kiracilari SECILEMEZ ve API reddeder', () => {
@@ -212,21 +221,26 @@ test('CH7: production kapaliyken prod kiracilari SECILEMEZ ve API reddeder', () 
   assert.equal(
     PRODUCTION_ENABLED,
     false,
-    'production acilacaksa bu testin beklentisi de guncellenmeli',
+    'production acilacaksa bu testin beklentisi de guncellenmeli'
   );
 
   const prod = CRYPTO_TENANTS.filter((t) => t.production);
   const nonProd = CRYPTO_TENANTS.filter((t) => !t.production);
   assert.ok(prod.length > 0 && nonProd.length > 0);
-  for (const t of prod) assert.equal(isOpen(t), false, `${t.key}: production kapali olmali`);
-  for (const t of nonProd) assert.equal(isOpen(t), true, `${t.key}: non-prod kapatilmamali`);
+  for (const t of prod) {
+    assert.equal(isOpen(t), false, `${t.key}: production kapali olmali`);
+  }
+  for (const t of nonProd) {
+    assert.equal(isOpen(t), true, `${t.key}: non-prod kapatilmamali`);
+  }
 
   // KAPALI ORTAM AGACTAN SILINMEZ: kullanici "production nerede?" diye aramasin diye
   // gorunur kalir, yalnizca open:false ile kilitlenir.
   const envs = selectionTree().flatMap((a) => a.domains.flatMap((d) => d.envs));
   assert.equal(envs.length, CRYPTO_TENANTS.length, 'kapali ortam agactan silinmemeli');
-  for (const e of envs)
+  for (const e of envs) {
     assert.equal(e.open, isOpen(tenantOf(e.key)), `${e.key}: open bayragi yanlis`);
+  }
 
   // Sunucu yalnizca ekrana guvenmemeli. SAYI SAYMAK KIRILGANDI (yeni bir uc eklenince test
   // "3 olmali" diye duserdi ama asil soru bu degil): her KIRACI COZEN uc, kapali kiraciyi
@@ -245,8 +259,8 @@ test('CH7: production kapaliyken prod kiracilari SECILEMEZ ve API reddeder', () 
       // `tenant &&` KABUL EDILIR: kiracinin GOVDEDEN degil, IS CIKTISINDAN cozuldugu
       // uclarda (ops-result) kiraci bulunamayabilir; o durumda kesecek bir kiraci da yok.
       // Kapinin kendisi yine zorunlu.
-      /if \((?:tenant && )?!isOpen\(tenant\)\) return res\.status\(403\)/,
-      `${yol} ucu kapali kiraciyi 403 ile kesmiyor`,
+      esnek(/if \((?:tenant && )?!isOpen\(tenant\)\) return res\.status\(403\)/),
+      `${yol} ucu kapali kiraciyi 403 ile kesmiyor`
     );
   }
 });
@@ -257,7 +271,7 @@ const { ACTIONS, buildPlan } = require('../../../shared/cryptoHubActions.cjs');
 const ORNEK = [
   { kind: 'Deployment', name: 'hmz-harmonize-gateway', want: 2, ready: 2 },
   { kind: 'Deployment', name: 'hmz-harmonize-api-management', want: 4, ready: 4 },
-  { kind: 'StatefulSet', name: 'hmz-harmonize-keycloak', want: 1, ready: 1 },
+  { kind: 'StatefulSet', name: 'hmz-harmonize-keycloak', want: 1, ready: 1 }
 ];
 
 test('CH8: plan komutlarinda PAROLA gorunmez', () => {
@@ -267,7 +281,7 @@ test('CH8: plan komutlarinda PAROLA gorunmez', () => {
       t,
       a.key,
       { version: '1.34.4' },
-      { components: ORNEK, lastNonZero: ORNEK },
+      { components: ORNEK, lastNonZero: ORNEK }
     );
     const metin = plan.steps.map((s) => `${s.title} ${s.command || ''} ${s.note || ''}`).join('\n');
     // Runbook'ta `helm registry login … -p <parola>` var; plana ASLA gecmemeli.
@@ -289,8 +303,8 @@ test('CH9: scale adimlari OLCULEN bilesenden uretilir, sabit listeden degil', ()
     {},
     {
       components: [...ORNEK, { kind: 'Deployment', name: 'hmz-harmonize-yeni-zincir', want: 1 }],
-      lastNonZero: [],
-    },
+      lastNonZero: []
+    }
   );
   assert.equal(plan2.steps.filter((s) => (s.command || '').startsWith('oc scale')).length, 4);
   // StatefulSet, `oc scale deployment` ile kapatilamaz.
@@ -323,11 +337,11 @@ test('CH11: onay kapali, yazan adimlar isaretli, Portal disi adimlar planda duru
   assert.equal(
     plan.runnable,
     false,
-    'yazan playbook baglanmadan islem calistirilabilir gorunmemeli',
+    'yazan playbook baglanmadan islem calistirilabilir gorunmemeli'
   );
   assert.equal(plan.writeCount, plan.steps.filter((s) => s.writes).length);
   assert.ok(
-    plan.steps.filter((s) => s.writes).every((s) => (s.command || '').startsWith('oc scale')),
+    plan.steps.filter((s) => s.writes).every((s) => (s.command || '').startsWith('oc scale'))
   );
   // LinuxOne adimi Hub'dan TETIKLENMEZ ama SIRASI onemli oldugu icin planda gorunur.
   const linuxone = plan.steps.find((s) => (s.title + (s.note || '')).includes('LinuxOne'));
@@ -340,15 +354,15 @@ test('CH11: onay kapali, yazan adimlar isaretli, Portal disi adimlar planda duru
     { version: '1.14.0' },
     {
       components: [{ kind: 'Deployment', name: 'wydenapp-rest-api', want: 1 }],
-      lastNonZero: [{ kind: 'Deployment', name: 'wydenapp-rest-api', want: 1 }],
-    },
+      lastNonZero: [{ kind: 'Deployment', name: 'wydenapp-rest-api', want: 1 }]
+    }
   );
   const idxKapat = w.steps.findIndex((s) => (s.title || '').startsWith('Kapat:'));
   const idxHelm = w.steps.findIndex((s) => (s.command || '').includes('helm upgrade'));
   const idxAc = w.steps.findIndex((s) => (s.title || '').startsWith('Aç:'));
   assert.ok(
     idxKapat > -1 && idxHelm > idxKapat && idxAc > idxHelm,
-    'Wyden upgrade sirasi: kapat -> upgrade -> ac',
+    'Wyden upgrade sirasi: kapat -> upgrade -> ac'
   );
   assert.match(w.steps[idxHelm].command, /wyden\/wyden --version 1\.14\.0/);
 });
@@ -359,7 +373,7 @@ test('CH12: tarama asamasi dustuyse plan EKSIK oldugunu soyler', () => {
   // plani cikarirdi - bekci bunu engeller.
   const t = tenantOf('metaco_gar_test');
   const notes = [
-    { level: 'ERR', stage: 'get-statefulset', message: 'statefulsets.apps is forbidden' },
+    { level: 'ERR', stage: 'get-statefulset', message: 'statefulsets.apps is forbidden' }
   ];
   const plan = buildPlan(t, 'stop', {}, { components: ORNEK, lastNonZero: ORNEK, notes });
   assert.ok(plan.warnings.some((w) => w.includes('statefulset') && w.includes('planda YOK')));
@@ -376,27 +390,30 @@ test('CH12: tarama asamasi dustuyse plan EKSIK oldugunu soyler', () => {
     {
       components: ORNEK,
       lastNonZero: ORNEK,
-      notes: [{ level: 'NOTE', stage: '', message: 'chart deposu tanimli degil' }],
-    },
+      notes: [{ level: 'NOTE', stage: '', message: 'chart deposu tanimli degil' }]
+    }
   );
   assert.ok(!bilgi.warnings.some((w) => w.includes('planda YOK')));
 });
 
 // ── ISLEMLER: log / pod silme / rollout / replika (kullanici, 2026-09-26) ─────────────
 const { normalizeOps, parseOpsLines, OPS } = require('../index.cjs');
+const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 test('CH13: yazan islem ONAYSIZ kosmaz, hedefsiz kosmaz', () => {
   // Okur/yazar ayrimi TEK yerde durmali.
   assert.equal(OPS.pods.writes, false);
   assert.equal(OPS.logs.writes, false);
-  for (const a of ['pod_delete', 'rollout', 'scale']) assert.equal(OPS[a].writes, true, a);
+  for (const a of ['pod_delete', 'rollout', 'scale']) {
+    assert.equal(OPS[a].writes, true, a);
+  }
 
   // Bos hedef = "hepsi" demek DEGIL; yazan islem reddedilir.
   for (const a of ['pod_delete', 'rollout', 'scale']) {
     assert.throws(
       () => normalizeOps({ action: a, targets: [], replicas: 1 }),
       /Hedef seçilmedi/,
-      a,
+      a
     );
   }
 
@@ -409,36 +426,36 @@ test('CH13: yazan islem ONAYSIZ kosmaz, hedefsiz kosmaz', () => {
 test('CH14: hedef adi denetimi ve tur uyumu', () => {
   assert.throws(
     () => normalizeOps({ action: 'logs', targets: ['pod-a; rm -rf /'] }),
-    /Geçersiz hedef/,
+    /Geçersiz hedef/
   );
   assert.throws(
     () => normalizeOps({ action: 'logs', targets: ['../../etc/passwd'] }),
-    /Geçersiz hedef/,
+    /Geçersiz hedef/
   );
   // pod silme yalniz pod alir - `oc delete pod deployment/web` anlamsiz ve tehlikeli.
   assert.throws(
     () => normalizeOps({ action: 'pod_delete', targets: ['deployment/web'] }),
-    /yalnız pod hedefi/,
+    /yalnız pod hedefi/
   );
   // rollout/scale yalniz is yuku alir.
   assert.throws(() => normalizeOps({ action: 'rollout', targets: ['pod-a'] }), /deployment\/<ad>/);
   assert.throws(
     () => normalizeOps({ action: 'scale', targets: ['pod-a'], replicas: 1 }),
-    /deployment\/<ad>/,
+    /deployment\/<ad>/
   );
   // replika sinirlari
   assert.throws(
     () => normalizeOps({ action: 'scale', targets: ['deployment/w'], replicas: 51 }),
-    /0-50/,
+    /0-50/
   );
   assert.throws(
     () => normalizeOps({ action: 'scale', targets: ['deployment/w'], replicas: 1.5 }),
-    /tam sayı/,
+    /tam sayı/
   );
   assert.equal(
     normalizeOps({ action: 'scale', targets: ['deployment/w'], replicas: 0 }).replicas,
     0,
-    'replika 0 GECERLIDIR (kapatma); yanlislikla reddedilmemeli',
+    'replika 0 GECERLIDIR (kapatma); yanlislikla reddedilmemeli'
   );
   // tail ust siniri
   assert.equal(normalizeOps({ action: 'logs', targets: ['p'], tail: 99999 }).tail, 5000);
@@ -447,9 +464,9 @@ test('CH14: hedef adi denetimi ve tur uyumu', () => {
     () =>
       normalizeOps({
         action: 'pod_delete',
-        targets: Array.from({ length: 51 }, (_, i) => `p-${i}`),
+        targets: Array.from({ length: 51 }, (_, i) => `p-${i}`)
       }),
-    /En fazla 50/,
+    /En fazla 50/
   );
 });
 
@@ -459,7 +476,7 @@ test('CH15: is ciktisi ayristirma - bos sonuc "sorun yok" DEMEK DEGIL', () => {
     'LOG\tt\tapi-0\tbir  iki\tuc',
     'RES\tt\tapi-1\tfail\tsilinemedi',
     'ERR\tt\tget-pods\tForbidden',
-    'COP\tbozuk satir',
+    'COP\tbozuk satir'
   ]);
   assert.equal(p.pods.length, 1);
   assert.equal(p.pods[0].ready, false, 'bir kap hazir degilse pod hazir SAYILMAZ');
@@ -480,13 +497,13 @@ test('CH16: chart deposu kimligi KODA YAZILMAZ, yalniz vault degiskeninin adi du
   const dosyalar = [
     path.join(__dirname, '..', '..', '..', 'shared', 'cryptoHubTenants.cjs'),
     path.join(__dirname, '..', '..', '..', 'shared', 'cryptoHubActions.cjs'),
-    path.join(__dirname, '..', 'index.cjs'),
+    path.join(__dirname, '..', 'index.cjs')
   ];
   for (const f of dosyalar) {
     const src = fs.readFileSync(f, 'utf8');
     assert.ok(
       !/(password|parola|pwd|secret)\s*[:=]\s*['"][^'"]{6,}['"]/i.test(src),
-      `${path.basename(f)}: duz metin parola gibi bir deger var`,
+      `${path.basename(f)}: duz metin parola gibi bir deger var`
     );
     // `-p <deger>` / `--password <deger>` bicimindeki komut ornekleri de girmemeli.
     assert.ok(!/(^|\s)-p\s+\S{8,}/.test(src), `${path.basename(f)}: komut orneginde parola var`);
@@ -499,12 +516,12 @@ test('CH16: chart deposu kimligi KODA YAZILMAZ, yalniz vault degiskeninin adi du
     assert.match(
       t.chartRef,
       /metaco\.azurecr\.io\/helm-next\/harmonize/,
-      `${t.key}: guncel chart yolu`,
+      `${t.key}: guncel chart yolu`
     );
     assert.match(
       t.chartRefAlt,
       /metaco\.azurecr\.io\/helm-flat\/harmonize/,
-      `${t.key}: yedek chart yolu`,
+      `${t.key}: yedek chart yolu`
     );
   }
   // Wyden: klasik depo birincil, OCI yedek.
@@ -513,7 +530,7 @@ test('CH16: chart deposu kimligi KODA YAZILMAZ, yalniz vault degiskeninin adi du
     assert.match(
       t.chartRef,
       /^repo\.wyden\.io\//,
-      `${t.key}: OCI yedegi wyden deposunu gostermeli`,
+      `${t.key}: OCI yedegi wyden deposunu gostermeli`
     );
   }
 });
@@ -525,7 +542,7 @@ test('CH17: secilen ortam URLde tutulur (menuden geri donus calissin)', () => {
   // paylasimi -ucu birden- calisir.
   const page = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'crypto_hub', 'CryptoHubPage.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.match(page, /useSearchParams/, 'kapsam URL parametresinden okunmali');
   assert.match(page, /params\.get\('t'\)/, 'kiraci anahtari ?t= ile tasinmali');
@@ -548,7 +565,7 @@ test('CH18: values MASKELI gelir, maskeli metin KAYDEDILEMEZ', () => {
     'keystorePassword: xyz',
     'sifre_yok: 5',
     'note: parola kelimesi degerde gecmiyor',
-    'blok: |',
+    'blok: |'
   ]);
   assert.ok(out.includes('  password: ****'));
   assert.ok(out.includes('api_key: ****'));
@@ -565,25 +582,25 @@ test('CH18: values MASKELI gelir, maskeli metin KAYDEDILEMEZ', () => {
       normalizeOps({
         action: 'values_put',
         valuesPath: '/vhosting/x/v.yaml',
-        content: 'db:\n  password: ****\n',
+        content: 'db:\n  password: ****\n'
       }),
-    /maskelenmiş/i,
+    /maskelenmiş/i
   );
 
   // Yol denetimi: yalniz /vhosting altinda ve .. yok.
   assert.throws(
     () => normalizeOps({ action: 'values_put', valuesPath: '/etc/passwd', content: 'a: b' }),
-    /\/vhosting/,
+    /\/vhosting/
   );
   assert.throws(
     () => normalizeOps({ action: 'values_put', valuesPath: '/vhosting/../etc/x', content: 'a: b' }),
-    /\/vhosting/,
+    /\/vhosting/
   );
   assert.equal(
     normalizeOps({ action: 'values_put', valuesPath: '/vhosting/a/v.yaml', content: 'a: b' })
       .writes,
     true,
-    'values_put YAZAN islemdir - onay ister',
+    'values_put YAZAN islemdir - onay ister'
   );
 
   // values_get salt okunur ve release zorunlu.
@@ -600,13 +617,13 @@ test('CH19: upgrade akisi mevcut values adimindan gecer', () => {
   // Kullanici: "upgrade'lerde de mevcut values.yaml gosterilip sorulmali".
   const modal = fs.readFileSync(
     path.join(__dirname, '..', '..', '..', 'src', 'components', 'crypto_hub', 'PlanModal.tsx'),
-    'utf8',
+    'utf8'
   );
   assert.match(modal, /'version' \| 'values' \| 'plan'/, 'upgrade akisinda values adimi olmali');
   assert.match(modal, /bu değerlerle devam ediyorum/i, 'kullanicidan acik onay istenmeli');
   assert.match(
     modal,
     /setStep\(release \? 'values' : 'plan'\)/,
-    'surum seciminden sonra values adimi gelmeli',
+    'surum seciminden sonra values adimi gelmeli'
   );
 });

@@ -24,19 +24,19 @@ import type { ShKopyaGrubu, ShKopya } from '@/api/serverHubApi';
 const m = vi.hoisted(() => ({
   kopyaDurumu: vi.fn(),
   kopyaKapatListe: vi.fn(),
-  kopyaKapatDurum: vi.fn(),
+  kopyaKapatDurum: vi.fn()
 }));
 const csvM = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/utils/csv', async (orig) => ({
   ...(await orig<typeof import('@/utils/csv')>()),
-  downloadCsv: csvM.downloadCsv,
+  downloadCsv: csvM.downloadCsv
 }));
 vi.mock('@/components/server_hub/SunucuPaneli', () => ({
-  default: ({ host }: { host: string }) => <div data-testid="sunucu-paneli">{host}</div>,
+  default: ({ host }: { host: string }) => <div data-testid="sunucu-paneli">{host}</div>
 }));
 
 import KopyaDurumuTab, { kdSuz, kdCsv, kapatDugmesi } from '@/components/server_hub/KopyaDurumuTab';
@@ -53,13 +53,13 @@ const kopya = (host: string, durum: ShKopya['durum'], ek: Partial<ShKopya> = {})
   sapma: durum === 'kapali' ? ['calisma'] : [],
   retirement: [],
   ocp: [],
-  ...ek,
+  ...ek
 });
 const grup = (
   app: string,
   env: string,
   copies: ShKopya[],
-  ek: Partial<ShKopyaGrubu> = {},
+  ek: Partial<ShKopyaGrubu> = {}
 ): ShKopyaGrubu => {
   const running = copies.filter((k) => k.durum === 'calisiyor').length;
   const stopped = copies.filter((k) => k.durum === 'kapali').length;
@@ -82,7 +82,7 @@ const grup = (
     retirement: [],
     ocp: [],
     copies,
-    ...ek,
+    ...ek
   };
 };
 const PAY = grup(
@@ -93,34 +93,34 @@ const PAY = grup(
     kopya('P2', 'kapali'),
     kopya('P3', 'kapali'),
     kopya('P4', 'kapali', { autoStart: 'false', sapma: ['calisma', 'autostart'] }),
-    kopya('P5', 'kapali', { retirement: [{ kayit: 12, hedef: 7, durum: 'stopped' }] }),
+    kopya('P5', 'kapali', { retirement: [{ kayit: 12, hedef: 7, durum: 'stopped' }] })
   ],
   {
     autoStartUyumsuz: 1,
     autoStartAcik: 4,
     autoStartKapali: 1,
-    retirement: [{ kayit: 12, hedef: 7, durum: 'stopped' }],
-  },
+    retirement: [{ kayit: 12, hedef: 7, durum: 'stopped' }]
+  }
 );
 const CRM = grup('CRM', 'QA', [
   kopya('Q1', 'calisiyor'),
-  kopya('Q2', 'bilinmiyor', { fresh: false, running: false }),
+  kopya('Q2', 'bilinmiyor', { fresh: false, running: false })
 ]);
 const ESKI = grup('ESKI', 'PROD', [kopya('P8', 'kapali'), kopya('P9', 'calisiyor')], {
   gen: 8,
   anahtar: 'PROD|8|eski',
-  ocp: [{ namespace: 'eski-prod', cluster: 'c1' }],
+  ocp: [{ namespace: 'eski-prod', cluster: 'c1' }]
 });
 const SIFIR = grup('SIF', 'TEST', [kopya('T1', 'kapali'), kopya('T2', 'kapali')], {
-  anahtar: 'TEST|7|sif',
+  anahtar: 'TEST|7|sif'
 });
 const DORT = grup('DRT', 'TEST', [kopya('T3', 'calisiyor'), kopya('T4', 'kapali')], {
-  anahtar: 'TEST|7|drt',
+  anahtar: 'TEST|7|drt'
 });
 /** Sunucu kararının (kopya-durumu.cjs kapatKarari) şekli; kural istemcide yok. */
 const kapatKarari = (
   durum: 'UYGUN' | 'PASIF' | 'YOK',
-  durdur: number,
+  durdur: number
 ): NonNullable<ShKopyaGrubu['kapat']> => ({
   durum,
   neden: durum === 'UYGUN' ? 'çalışan kopyalar azınlıkta' : 'karar yok',
@@ -137,10 +137,10 @@ const kapatKarari = (
             eylem: durdur ? 'DURDUR_VE_KAPAT' : 'YALNIZ_AUTOSTART_KAPAT',
             neden: 'çalışıyor (azınlık)',
             autoStart: 'true',
-            trafik: durdur ? { durum: 'YOK', req7d: 0 } : null,
-          },
+            trafik: durdur ? { durum: 'YOK', req7d: 0 } : null
+          }
         ]
-      : [],
+      : []
 });
 const yanit = () => ({
   ok: true,
@@ -150,10 +150,10 @@ const yanit = () => ({
     kural: 'Aynı ortam + aynı JBoss nesli + aynı JVM adı.',
     kacirabilir: 'Farklı JVM adıyla kurulmuş kopyalar aynı grup sayılmaz.',
     aktifPasif: 'Aktif / pasif (DR) kurgusunda bir kopyanın kapalı durması beklenen olabilir.',
-    bayat: 'Bayat kopya bilinmiyor sayılır.',
+    bayat: 'Bayat kopya bilinmiyor sayılır.'
   },
   gruplar: [PAY, ESKI, CRM],
-  ozet: { grup: 3, tutarsiz: 2, prodTutarsiz: 2, calismaTutarsiz: 2, autoStartTutarsiz: 1 },
+  ozet: { grup: 3, tutarsiz: 2, prodTutarsiz: 2, calismaTutarsiz: 2, autoStartTutarsiz: 1 }
 });
 
 beforeEach(() => {
@@ -169,7 +169,7 @@ describe('Kopya Durumu', () => {
     const satirlar = await screen.findAllByTestId('kopya-satiri');
     expect(satirlar.map((s) => within(s).getAllByRole('button')[0].textContent)).toEqual([
       'PAY',
-      'ESKI',
+      'ESKI'
     ]);
     const pay = satirlar[0];
     expect(within(pay).getByText('çalışan 1 / 5')).toBeTruthy();
@@ -179,7 +179,7 @@ describe('Kopya Durumu', () => {
       'kapali',
       'kapali',
       'kapali',
-      'kapali',
+      'kapali'
     ]);
     expect((parcalar[0] as HTMLElement).style.background).toBe('var(--status-success)');
     expect((parcalar[1] as HTMLElement).style.borderColor).toBe('var(--status-danger)');
@@ -207,7 +207,7 @@ describe('Kopya Durumu', () => {
     expect(screen.getAllByTestId('kopya-satiri')).toHaveLength(1);
     fireEvent.change(screen.getByLabelText('JBoss nesli'), { target: { value: 'all' } });
     fireEvent.change(screen.getByLabelText('Uygulama ya da sunucu ara'), {
-      target: { value: 'p9' },
+      target: { value: 'p9' }
     });
     const s = screen.getAllByTestId('kopya-satiri');
     expect(s).toHaveLength(1);
@@ -223,7 +223,7 @@ describe('Kopya Durumu', () => {
     expect(onGoFindings).toHaveBeenCalledWith({
       code: 'KOPYA_TUTARSIZ',
       q: 'JBoss7 PAY:',
-      envGroup: 'Production',
+      envGroup: 'Production'
     });
     fireEvent.click(within(pay).getByRole('button', { name: 'Retirement #12' }));
     expect(onRetirement).toHaveBeenCalledTimes(1);
@@ -234,7 +234,7 @@ describe('Kopya Durumu', () => {
     fireEvent.click(within(pay).getByRole('button', { name: 'PAY' }));
     expect(screen.getByRole('button', { name: 'P1' })).toBeTruthy();
     expect(
-      screen.getAllByText(/auto-start kapalı · stopped · auto-start öteki kopyalardan farklı/),
+      screen.getAllByText(/auto-start kapalı · stopped · auto-start öteki kopyalardan farklı/)
     ).toHaveLength(1);
   });
 
@@ -250,10 +250,10 @@ describe('Kopya Durumu', () => {
     const c = kdCsv([CRM]);
     expect(c.satirlar[0].slice(3, 8)).toEqual([1, 0, 1, 2, 'hayır']);
     expect(c.satirlar[0][10]).toBe(
-      'Q1:çalışıyor/auto-start açık Q2:bilinmiyor/auto-start açık/bayat',
+      'Q1:çalışıyor/auto-start açık Q2:bilinmiyor/auto-start açık/bayat'
     );
     expect(
-      kdSuz([PAY, ESKI, CRM], { yalnizTutarsiz: false, env: 'all', gen: 'all', q: 'q2' }),
+      kdSuz([PAY, ESKI, CRM], { yalnizTutarsiz: false, env: 'all', gen: 'all', q: 'q2' })
     ).toEqual([CRM]);
   });
 
@@ -261,7 +261,7 @@ describe('Kopya Durumu', () => {
     render(
       <SekmeKabi id="kopyadurumu" etkin="findings">
         <KopyaDurumuTab />
-      </SekmeKabi>,
+      </SekmeKabi>
     );
     await new Promise((r) => setTimeout(r, 20));
     expect(m.kopyaDurumu).not.toHaveBeenCalled();
@@ -271,23 +271,23 @@ describe('Kopya Durumu', () => {
     const kok = path.resolve(__dirname, '..', '..', '..', '..');
     const sh = fs.readFileSync(
       path.join(kok, 'src', 'components', 'server_hub', 'ServerHubPage.tsx'),
-      'utf8',
+      'utf8'
     );
     expect(sh).toMatch(/\{ id: 'kopyadurumu', label: 'Kopya Durumu' \}/);
     expect(sh).toMatch(/canSee\('tab:serverhub:kopyadurumu'\)/);
     expect(sh).toMatch(/\(t\.id !== 'kopyadurumu' \|\| kopyaDurumuGorur\)/);
     expect(sh).toMatch(
-      /kopyaDurumuGorur && acilan\.has\('kopyadurumu'\) && \(\s*<SekmeKabi id="kopyadurumu" etkin=\{tab\}>\s*<KopyaDurumuTab\s/,
+      /kopyaDurumuGorur && acilan\.has\('kopyadurumu'\) && \(\s*<SekmeKabi id="kopyadurumu" etkin=\{tab\}>\s*<KopyaDurumuTab\s/
     );
     expect(sh).toMatch(/useState\(initial\?\.q \|\| ''\)/);
     const seed = fs.readFileSync(path.join(kok, 'server', 'db', 'mssql-setup.cjs'), 'utf8');
     expect(sh).toMatch(/onGoFindings=\{goFindings\}\s+onRetirement=/);
     expect(seed).toMatch(
-      /element_key: 'tab:serverhub:kopyadurumu',\s*element_type: 'tab',\s*parent_key: 'ServerHub',[\s\S]{0,80}default_visible: 1/,
+      /element_key: 'tab:serverhub:kopyadurumu',\s*element_type: 'tab',\s*parent_key: 'ServerHub',[\s\S]{0,80}default_visible: 1/
     );
     const tab = fs.readFileSync(
       path.join(kok, 'src', 'components', 'server_hub', 'KopyaDurumuTab.tsx'),
-      'utf8',
+      'utf8'
     );
     expect(tab).not.toMatch(/Vazge/);
   });
@@ -302,7 +302,7 @@ describe('Kopya Durumu', () => {
     expect((yenile as HTMLButtonElement).disabled).toBe(true);
     coz({ ok: false, message: 'Server Hub okunamadı', gruplar: [] });
     expect((await screen.findByRole('alert')).textContent).toMatch(
-      /Yenileme başarısız: Server Hub okunamadı/,
+      /Yenileme başarısız: Server Hub okunamadı/
     );
     expect(screen.getAllByTestId('kopya-satiri')).toHaveLength(2);
     expect((yenile as HTMLButtonElement).disabled).toBe(false);
@@ -315,21 +315,21 @@ describe('Kopya Durumu', () => {
       [
         kopya('A1', 'kapali'),
         kopya('A2', 'bilinmiyor', { fresh: false }),
-        kopya('A3', 'calisiyor'),
+        kopya('A3', 'calisiyor')
       ],
-      { anahtar: 'PROD|7|kar', dusen: [{ host: 'A9', scanDate: '2026-11-10' }] },
+      { anahtar: 'PROD|7|kar', dusen: [{ host: 'A9', scanDate: '2026-11-10' }] }
     );
     const DEV = grup('DV', 'DEV', [kopya('D1', 'calisiyor'), kopya('D2', 'kapali')], {
-      anahtar: 'DEV|7|dv',
+      anahtar: 'DEV|7|dv'
     });
     m.kopyaDurumu.mockReset().mockResolvedValue({
       ...yanit(),
       capraz: {
         ocp: { okunamadi: true, uygulama: 0 },
         kullanim: { okunamadi: false, olcum: 0 },
-        retirement: { okunamadi: false, hedef: 0 },
+        retirement: { okunamadi: false, hedef: 0 }
       },
-      gruplar: [KARISIK, DEV, PAY, ESKI, CRM],
+      gruplar: [KARISIK, DEV, PAY, ESKI, CRM]
     });
     render(<KopyaDurumuTab />);
     const kar = (await screen.findAllByTestId('kopya-satiri'))[0];
@@ -337,19 +337,19 @@ describe('Kopya Durumu', () => {
     expect(p.map((x) => x.getAttribute('data-durum'))).toEqual([
       'calisiyor',
       'kapali',
-      'bilinmiyor',
+      'bilinmiyor'
     ]);
     // çalışıyor dolu; kapalı içi boş kalın kenar; bilinmiyor kesik kenar (renk körlüğünde biçimle ayrılır)
     expect(
-      p.map((x) => [x.style.background.includes('var('), x.style.borderStyle, x.style.borderColor]),
+      p.map((x) => [x.style.background.includes('var('), x.style.borderStyle, x.style.borderColor])
     ).toEqual([
       [true, 'solid', 'var(--status-success)'],
       [false, 'solid', 'var(--status-danger)'],
-      [false, 'dashed', 'var(--status-neutral)'],
+      [false, 'dashed', 'var(--status-neutral)']
     ]);
     expect(within(kar).getByText(/\+1 taramadan düştü/)).toBeTruthy();
     expect(screen.getByTestId('kopya-kaynak-notu').textContent).toMatch(
-      /^OpenShift kaynağı okunamadı/,
+      /^OpenShift kaynağı okunamadı/
     );
     const ortam = screen.getByLabelText('Ortam') as HTMLSelectElement;
     expect([...ortam.options].map((o) => o.value)).toEqual(['all', 'PROD', 'QA', 'DEV']);
@@ -358,7 +358,7 @@ describe('Kopya Durumu', () => {
     expect(
       screen
         .getAllByTestId('kopya-satiri')
-        .map((s) => within(s).getAllByRole('button')[0].textContent),
+        .map((s) => within(s).getAllByRole('button')[0].textContent)
     ).toEqual(['KAR', 'PAY', 'ESKI']);
     fireEvent.click(within(kar).getByRole('button', { name: 'A1' }));
     expect(screen.getByTestId('sunucu-paneli').textContent).toBe('A1');
@@ -374,8 +374,8 @@ describe('Kopya Durumu', () => {
         { ...ESKI, kapat: { ...kapatKarari('PASIF', 0), neden: 'bilinmiyor kopya var (P8)' } },
         { ...SIFIR, kapat: kapatKarari('UYGUN', 0) },
         { ...DORT, kapat: kapatKarari('YOK', 0) },
-        CRM,
-      ],
+        CRM
+      ]
     });
     render(<KopyaDurumuTab />);
     await screen.findAllByTestId('kopya-satiri');
@@ -385,12 +385,12 @@ describe('Kopya Durumu', () => {
         .getAllByTestId('kopya-satiri')
         .find((r) => within(r).getAllByRole('button')[0].textContent === app) as HTMLElement;
     const pay = within(satir('PAY')).getByRole('button', {
-      name: 'Durdur + auto-start kapat',
+      name: 'Durdur + auto-start kapat'
     }) as HTMLButtonElement;
     expect(pay.disabled).toBe(false);
     expect(pay.getAttribute('data-kapat')).toBe('uygun');
     const eski = within(satir('ESKI')).getByRole('button', {
-      name: 'Durdur + auto-start kapat',
+      name: 'Durdur + auto-start kapat'
     }) as HTMLButtonElement;
     expect(eski.disabled).toBe(true);
     const tanim = eski.getAttribute('aria-describedby') || '';
@@ -398,7 +398,7 @@ describe('Kopya Durumu', () => {
     expect(document.getElementById(tanim)?.textContent).toBe('bilinmiyor kopya var (P8)');
     expect((eski.parentElement as HTMLElement).title).toBe('bilinmiyor kopya var (P8)');
     const sifir = within(satir('SIF')).getByRole('button', {
-      name: 'Auto-start kapat',
+      name: 'Auto-start kapat'
     }) as HTMLButtonElement;
     expect(sifir.disabled).toBe(false);
     expect(satir('DRT').querySelector('[data-kapat]')).toBeNull();
@@ -408,15 +408,15 @@ describe('Kopya Durumu', () => {
     expect(kapatDugmesi({ ...DORT, kapat: kapatKarari('YOK', 0) }, null)).toEqual({ tur: 'yok' });
     expect(kapatDugmesi({ ...PAY, kapat: kapatKarari('UYGUN', 1) }, null)).toMatchObject({
       tur: 'uygun',
-      metin: 'Durdur + auto-start kapat',
+      metin: 'Durdur + auto-start kapat'
     });
     expect(kapatDugmesi({ ...SIFIR, kapat: kapatKarari('PASIF', 0) }, null)).toMatchObject({
       tur: 'pasif',
-      metin: 'Auto-start kapat',
+      metin: 'Auto-start kapat'
     });
     expect(kapatDugmesi({ ...PAY, kapat: kapatKarari('UYGUN', 1) }, 4)).toMatchObject({
       tur: 'pasif',
-      neden: 'Kopya kapatma işi #4 sürüyor; bitince yeniden deneyin.',
+      neden: 'Kopya kapatma işi #4 sürüyor; bitince yeniden deneyin.'
     });
   });
 
@@ -438,23 +438,23 @@ describe('Kopya Durumu', () => {
       createdAt: null,
       planBitisAt: null,
       onayAt: null,
-      bitisAt: null,
+      bitisAt: null
     };
     m.kopyaKapatListe.mockReset().mockResolvedValue({ ok: true, aktif: is, son: [] });
     m.kopyaKapatDurum.mockResolvedValue({ ok: true, is, grup: null, ogeler: [] });
     m.kopyaDurumu.mockReset().mockResolvedValue({
       ...yanit(),
-      gruplar: [{ ...PAY, kapat: kapatKarari('UYGUN', 1) }],
+      gruplar: [{ ...PAY, kapat: kapatKarari('UYGUN', 1) }]
     });
     render(<KopyaDurumuTab />);
     await screen.findByTestId('kopya-kapat-paneli');
     const dugme = () =>
       within(screen.getAllByTestId('kopya-satiri')[0]).getByRole('button', {
-        name: 'Durdur + auto-start kapat',
+        name: 'Durdur + auto-start kapat'
       }) as HTMLButtonElement;
     await waitFor(() => expect(dugme().disabled).toBe(true));
     expect(screen.getAllByTestId('kopya-satiri')[0].textContent).toMatch(
-      /Kopya kapatma işi #7 sürüyor/,
+      /Kopya kapatma işi #7 sürüyor/
     );
     expect(m.kopyaKapatDurum).toHaveBeenCalledWith(7);
   });
@@ -462,7 +462,7 @@ describe('Kopya Durumu', () => {
   it('KDT11 UYGUN düğme önizleme panelini açar; Kapat kapatır', async () => {
     m.kopyaDurumu.mockReset().mockResolvedValue({
       ...yanit(),
-      gruplar: [{ ...PAY, kapat: kapatKarari('UYGUN', 1) }],
+      gruplar: [{ ...PAY, kapat: kapatKarari('UYGUN', 1) }]
     });
     render(<KopyaDurumuTab />);
     const s = (await screen.findAllByTestId('kopya-satiri'))[0];
@@ -470,7 +470,7 @@ describe('Kopya Durumu', () => {
     fireEvent.click(within(s).getByRole('button', { name: 'Durdur + auto-start kapat' }));
     const panel = screen.getByTestId('kopya-kapat-paneli');
     expect(within(panel).getByTestId('kk-plan').textContent).toMatch(
-      /P1.*durdur \+ auto-start kapat/,
+      /P1.*durdur \+ auto-start kapat/
     );
     fireEvent.click(within(panel).getByRole('button', { name: 'Kapat' }));
     expect(screen.queryByTestId('kopya-kapat-paneli')).toBeNull();

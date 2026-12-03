@@ -14,14 +14,14 @@ const toastMock = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   warning: vi.fn(),
-  info: vi.fn(),
+  info: vi.fn()
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastMock }));
 const api = vi.hoisted(() => ({
   smartTicketsAll: vi.fn(),
   cancelSmartTicket: vi.fn(),
   smartTicketRetriggerCheck: vi.fn(),
-  smartTicketRetrigger: vi.fn(),
+  smartTicketRetrigger: vi.fn()
 }));
 vi.mock('@/api/ansibleApi', () => ({ ansibleApi: api }));
 vi.mock('../tabs/OcoSchedulesPanel', () => ({ default: () => <div>OCO paneli</div> }));
@@ -37,7 +37,7 @@ const satir = (o: Record<string, unknown>) => ({
   createdAt: '2026-11-10T21:05:00.000Z',
   deadline: null,
   deadlineKaynak: null,
-  ...o,
+  ...o
 });
 
 const NOT = 'onaycı izinde, ekip lideri onay verdi';
@@ -52,8 +52,8 @@ function liste() {
     serverNow: '2026-11-11T08:00:00.000Z',
     tickets: [
       satir({ id: 329, status: 'TIMEOUT', templateName: 'Nginx - RVP Operations' }),
-      satir({ id: 330, status: 'LAUNCHED', templateName: 'Log temizle', jobId: 7 }),
-    ],
+      satir({ id: 330, status: 'LAUNCHED', templateName: 'Log temizle', jobId: 7 })
+    ]
   });
 }
 
@@ -65,8 +65,8 @@ const kontrol = (smart: Record<string, unknown>) => ({
     kapsamli: true,
     ocoNumber: '23737284',
     windowStartIso: '2026-11-10T20:00:00.000Z',
-    windowEndIso: '2026-11-10T23:00:00.000Z',
-  },
+    windowEndIso: '2026-11-10T23:00:00.000Z'
+  }
 });
 
 async function modaliAc() {
@@ -81,8 +81,12 @@ async function modaliAc() {
 const tetikle = () => screen.getByRole('button', { name: 'İşi tetikle' }) as HTMLButtonElement;
 
 beforeEach(() => {
-  for (const f of Object.values(api)) f.mockReset();
-  for (const f of Object.values(toastMock)) f.mockReset();
+  for (const f of Object.values(api)) {
+    f.mockReset();
+  }
+  for (const f of Object.values(toastMock)) {
+    f.mockReset();
+  }
   liste();
 });
 
@@ -104,7 +108,7 @@ describe('Admin > Smart Talepleri yeniden tetikleme', () => {
     expect(api.smartTicketRetrigger).toHaveBeenCalledWith(329, {
       note: NOT,
       mode: 'oco',
-      ocoNumber: '23800001',
+      ocoNumber: '23800001'
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(api.smartTicketsAll.mock.calls.length).toBe(onceki + 1);
@@ -125,8 +129,8 @@ describe('Admin > Smart Talepleri yeniden tetikleme', () => {
       expect(api.smartTicketRetrigger).toHaveBeenCalledWith(329, {
         note: NOT,
         mode: 'pencereDisi',
-        outsideWindowConfirm: true,
-      }),
+        outsideWindowConfirm: true
+      })
     );
   });
 
@@ -135,8 +139,8 @@ describe('Admin > Smart Talepleri yeniden tetikleme', () => {
       kontrol({
         durum: 'reddedildi',
         engel: true,
-        message: 'Smart kaydı REDDEDİLMİŞ; iş tetiklenmez.',
-      }),
+        message: 'Smart kaydı REDDEDİLMİŞ; iş tetiklenmez.'
+      })
     );
     await modaliAc();
     expect((await screen.findByTestId('ss-retrigger-smart')).textContent).toContain('REDDEDİLMİŞ');
@@ -149,7 +153,7 @@ describe('Admin > Smart Talepleri yeniden tetikleme', () => {
   it('YT5 OCO suz talep: yalniz gerekce', async () => {
     api.smartTicketRetriggerCheck.mockResolvedValue({
       ...kontrol({ durum: 'bilinmiyor', statusCode: '300' }),
-      oco: { kapsamli: false, ocoNumber: null, windowStartIso: null, windowEndIso: null },
+      oco: { kapsamli: false, ocoNumber: null, windowStartIso: null, windowEndIso: null }
     });
     api.smartTicketRetrigger.mockResolvedValue({ ok: true, status: 'LAUNCHED', jobId: 12 });
     await modaliAc();
@@ -167,7 +171,7 @@ describe('Admin > Smart Talepleri yeniden tetikleme', () => {
   it('YT6 kontrol basarisiz: hata, form yok', async () => {
     api.smartTicketRetriggerCheck.mockResolvedValue({
       ok: false,
-      message: 'Bu talep bir ScaleX işlemine bağlı',
+      message: 'Bu talep bir ScaleX işlemine bağlı'
     });
     await modaliAc();
     expect((await screen.findByTestId('ss-retrigger-hata')).textContent).toContain('ScaleX');
@@ -178,14 +182,14 @@ describe('Admin > Smart Talepleri yeniden tetikleme', () => {
   it('YT7 kayit yazilamadi uyarisi basari gibi gosterilmez', async () => {
     api.smartTicketRetriggerCheck.mockResolvedValue({
       ...kontrol({ durum: 'onayli' }),
-      oco: { kapsamli: false, ocoNumber: null, windowStartIso: null, windowEndIso: null },
+      oco: { kapsamli: false, ocoNumber: null, windowStartIso: null, windowEndIso: null }
     });
     api.smartTicketRetrigger.mockResolvedValue({
       ok: true,
       warning: true,
       status: 'LAUNCHED',
       jobId: 4,
-      message: 'kayıt güncellenemedi',
+      message: 'kayıt güncellenemedi'
     });
     await modaliAc();
     await screen.findByTestId('ss-retrigger-smart');

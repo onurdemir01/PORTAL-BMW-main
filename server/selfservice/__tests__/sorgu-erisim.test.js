@@ -26,7 +26,7 @@ const kullanici = { username: 'ayse', role: 'User' };
 sahte(require.resolve('../../auth/index.cjs'), {
   requireAuth: (_q, _s, n) => n(),
   requireAdmin: (_q, res) => res.status(403).json({ ok: false, error: 'admin' }),
-  getRequestUser: () => kullanici,
+  getRequestUser: () => kullanici
 });
 const canSee = async (_u, k) => (k in gorunur ? gorunur[k] : true);
 const requireVisible = (k) => async (req, res, next) =>
@@ -38,19 +38,19 @@ sahte(require.resolve('../../auth/visibility.cjs'), {
     const ex = new Set(opts.exempt || []);
     const rv = requireVisible(k);
     return (req, res, next) => (ex.has(req.path) ? next() : rv(req, res, next));
-  },
+  }
 });
 sahte(require.resolve('../../audit/index.cjs'), { auditMutations: () => (_q, _s, n) => n() });
 sahte(require.resolve('../store.cjs'), {
   loadSelfServiceStore: async () => {},
   readGroups: async () => [],
-  updateGroup: async () => {},
+  updateGroup: async () => {}
 });
 sahte(require.resolve('../../inventory/mssql.cjs'), {
   sql: { NVarChar: () => 'nv', VarChar: () => 'v', Int: 'int' },
   query: async () => {
     throw new Error('test: veritabani yok');
-  },
+  }
 });
 
 const { initSelfService } = require('../index.cjs');
@@ -64,7 +64,7 @@ async function durum(yol, govde) {
     const r = await fetch(`http://127.0.0.1:${srv.address().port}/api/selfservice${yol}`, {
       method: govde ? 'POST' : 'GET',
       headers: { 'content-type': 'application/json' },
-      body: govde ? JSON.stringify(govde) : undefined,
+      body: govde ? JSON.stringify(govde) : undefined
     });
     return r.status;
   } finally {
@@ -74,32 +74,40 @@ async function durum(yol, govde) {
 const SORGULAR = [
   ['/ip-check', { ips: ['10.0.0.1'] }],
   ['/server-ip-check', { servers: ['ORJBOP07'] }],
-  ['/openshift-check', { query: 'kart' }],
+  ['/openshift-check', { query: 'kart' }]
 ];
 
 test('SE1 yalniz BMW Hub goren: sorgu uclari acik, diger Self Service ucu kapali', async () => {
   gorunur.BmwHub = true;
   gorunur['Self Service'] = false;
-  for (const [y, g] of SORGULAR)
+  for (const [y, g] of SORGULAR) {
     assert.notEqual(await durum(y, g), 403, `${y} BMW Hub kullanicisina kapali`);
+  }
   assert.equal(await durum('/groups'), 403, 'Self Service gizliyken diger uc acildi');
 });
 
 test('SE2 hicbirini goremeyen: sorgu uclari 403; yalniz yeni sayfa izni (IpSorgu / OcpSorgu) acar', async () => {
-  for (const k of ['BmwHub', 'Self Service', 'IpSorgu', 'OcpSorgu']) gorunur[k] = false;
-  for (const [y, g] of SORGULAR)
+  for (const k of ['BmwHub', 'Self Service', 'IpSorgu', 'OcpSorgu']) {
+    gorunur[k] = false;
+  }
+  for (const [y, g] of SORGULAR) {
     assert.equal(await durum(y, g), 403, `${y} gorunurluk olmadan acildi`);
+  }
   for (const k of ['IpSorgu', 'OcpSorgu']) {
     gorunur[k] = true;
-    for (const [y, g] of SORGULAR)
+    for (const [y, g] of SORGULAR) {
       assert.notEqual(await durum(y, g), 403, `${y} yalniz ${k} gorene kapali`);
+    }
     gorunur[k] = false;
   }
 });
 
 test('SE3 yalniz Self Service goren: sorgu uclari acik', async () => {
-  for (const k of ['BmwHub', 'IpSorgu', 'OcpSorgu']) gorunur[k] = false;
+  for (const k of ['BmwHub', 'IpSorgu', 'OcpSorgu']) {
+    gorunur[k] = false;
+  }
   gorunur['Self Service'] = true;
-  for (const [y, g] of SORGULAR)
+  for (const [y, g] of SORGULAR) {
     assert.notEqual(await durum(y, g), 403, `${y} Self Service kullanicisina kapali`);
+  }
 });

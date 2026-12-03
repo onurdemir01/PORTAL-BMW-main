@@ -14,7 +14,7 @@ const {
   summarizeNginxInventory,
   _toGiB: toGiB,
   _splitServices: splitServices,
-  _UNKNOWN: UNKNOWN,
+  _UNKNOWN: UNKNOWN
 } = require('../nginx-inventory-summary.cjs');
 
 const host = (o) => ({
@@ -36,7 +36,7 @@ const host = (o) => ({
   nginx_user: 'www',
   domain: 'd',
   subnet: 's',
-  ...o,
+  ...o
 });
 
 test('toGiB: birimler donusturulur, cozulemeyen NULL doner', () => {
@@ -54,7 +54,7 @@ test('toplamlar yalnizca COZULEBILEN degerlerden; gerisi ayrica bildirilir', () 
     host({ hostname: 'a', memory: '16G' }),
     host({ hostname: 'b', memory: '32G' }),
     host({ hostname: 'c', memory: '' }), // cozulemez
-    host({ hostname: 'd', memory: 'bilinmiyor' }), // cozulemez
+    host({ hostname: 'd', memory: 'bilinmiyor' }) // cozulemez
   ]);
   assert.equal(s.totals.memory.totalGiB, 48, '16 + 32');
   assert.equal(s.totals.memory.parsed, 2);
@@ -65,7 +65,7 @@ test('toplamlar yalnizca COZULEBILEN degerlerden; gerisi ayrica bildirilir', () 
 test('cpu toplami sayisal olmayanlari 0 sayar ama sunucu sayisini dusurmez', () => {
   const s = summarizeNginxInventory([
     host({ hostname: 'a', cpu: '4' }),
-    host({ hostname: 'b', cpu: 'unknown' }),
+    host({ hostname: 'b', cpu: 'unknown' })
   ]);
   assert.equal(s.totals.cpuTotal, 4);
   assert.equal(s.totals.hosts, 2);
@@ -76,7 +76,7 @@ test('ortam x lokasyon kirilimi', () => {
     host({ hostname: 'a', env: 'production', location: 'pendik' }),
     host({ hostname: 'b', env: 'production', location: 'ankara' }),
     host({ hostname: 'c', env: 'production', location: 'ankara' }),
-    host({ hostname: 'd', env: 'non-production', location: 'pendik' }),
+    host({ hostname: 'd', env: 'non-production', location: 'pendik' })
   ]);
   const prod = s.byEnv.find((e) => e.env === 'production');
   assert.equal(prod.hosts, 3);
@@ -84,9 +84,9 @@ test('ortam x lokasyon kirilimi', () => {
     prod.locations,
     [
       { location: 'ankara', hosts: 2 },
-      { location: 'pendik', hosts: 1 },
+      { location: 'pendik', hosts: 1 }
     ],
-    'cok gorulen once',
+    'cok gorulen once'
   );
   assert.equal(s.byEnv[0].env, 'production', 'ortamlar sunucu sayisina gore sirali');
 });
@@ -105,7 +105,7 @@ test('services alani tekil adlara bolunur ve sunucu bazinda sayilir', () => {
 
   const s = summarizeNginxInventory([
     host({ hostname: 'a', env: 'test', services: 'mobile internet' }),
-    host({ hostname: 'b', env: 'prod', services: 'mobile' }),
+    host({ hostname: 'b', env: 'prod', services: 'mobile' })
   ]);
   const mobile = s.byService.find((x) => x.service === 'mobile');
   assert.equal(mobile.hosts, 2);
@@ -123,11 +123,11 @@ test('dagilimlar cok gorulen once sirali', () => {
   const s = summarizeNginxInventory([
     host({ hostname: 'a', nginx_version: '1.22.1' }),
     host({ hostname: 'b', nginx_version: '1.24.0' }),
-    host({ hostname: 'c', nginx_version: '1.24.0' }),
+    host({ hostname: 'c', nginx_version: '1.24.0' })
   ]);
   assert.deepEqual(s.versions.nginx, [
     { value: '1.24.0', count: 2 },
-    { value: '1.22.1', count: 1 },
+    { value: '1.22.1', count: 1 }
   ]);
   assert.equal(s.totals.nginxVersions, 2);
 });
@@ -150,7 +150,7 @@ test('ortam: ad kalibi tablo degerini duzeltir, celisenler sayilir, kalip disi t
     { hostname: 'ORNGXAP24', env: 'non-production', location: 'Ankara' }, // yeni prod SPA
     { hostname: 'ORNGXT34', env: 'production', location: '' }, // unutulmus X-PROD.conf
     { hostname: 'ORRVPP07', env: 'production', location: 'Pendik' }, // dogru
-    { hostname: 'ORLABT02', env: 'non-production', location: '' }, // kalip disi: tablo degeri
+    { hostname: 'ORLABT02', env: 'non-production', location: '' } // kalip disi: tablo degeri
   ]);
   const by = Object.fromEntries(out.hosts.map((h) => [h.hostname, h]));
   assert.equal(by.ORNGXP50.env, 'production');
@@ -170,7 +170,7 @@ test('ortam: kalip disi adlar rakamdan onceki harften, hicbiri tutmazsa tablo de
     { hostname: 'ORCNOP01', env: 'non-production', location: '' },
     { hostname: 'ORAIMT04', env: 'production', location: '' },
     { hostname: 'ORABCA01', env: 'non-production', location: '' },
-    { hostname: 'ORABCX01', env: 'production', location: '' },
+    { hostname: 'ORABCX01', env: 'production', location: '' }
   ]);
   const by = Object.fromEntries(out.hosts.map((h) => [h.hostname, h]));
   assert.equal(by.ORCNOP01.envByName, 'PROD');
@@ -191,7 +191,7 @@ test('service sunuculari (hostnames) ve listesi toplanmayan sunucular (too_many)
     host({ hostname: 'ORNGXP01', services: 'glomo,cso', nginx_version: '1.24.0' }),
     host({ hostname: 'ORNGXP02', services: 'glomo', nginx_version: '1.20.1' }),
     host({ hostname: 'ORNGXP03', services: 'too_many' }),
-    host({ hostname: 'ORNGXP04', services: 'unknown' }),
+    host({ hostname: 'ORNGXP04', services: 'unknown' })
   ]);
   const glomo = s.byService.find((x) => x.service === 'glomo');
   assert.deepEqual(glomo.hostnames, ['ORNGXP01', 'ORNGXP02']);

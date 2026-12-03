@@ -35,7 +35,7 @@ async function main() {
   console.log('URL:              ', url);
   console.log(
     'MCP_TLS_INSECURE: ',
-    process.env.MCP_TLS_INSECURE || '(kapali — TLS dogrulamasi ACIK)',
+    process.env.MCP_TLS_INSECURE || '(kapali — TLS dogrulamasi ACIK)'
   );
   console.log('CORP_CA_CERT_PATH:', process.env.CORP_CA_CERT_PATH || '(yok)');
   console.log('HTTPS_PROXY:      ', process.env.HTTPS_PROXY || process.env.HTTP_PROXY || '(yok)');
@@ -46,7 +46,7 @@ async function main() {
     console.warn('⚠ Ne MCP_TLS_INSECURE=1 ne de CORP_CA_CERT_PATH tanimli — kurumsal (self-signed');
     console.warn('  kok CA imzali) sertifikalarda baglanti SELF_SIGNED_CERT_IN_CHAIN ile duser.');
     console.warn(
-      "  Not: .env.local git'e dahil DEGIL — bu ayarlari bu makinedeki .env.local'a ekleyin.\n",
+      "  Not: .env.local git'e dahil DEGIL — bu ayarlari bu makinedeki .env.local'a ekleyin.\n"
     );
   }
 
@@ -63,16 +63,16 @@ async function main() {
     console.error('  Hata detayi :', status.lastError?.message);
     console.error('\nIpuclari:');
     console.error(
-      '  - SELF_SIGNED_CERT_IN_CHAIN / UNABLE_TO_VERIFY → bu makinenin .env.local dosyasina',
+      '  - SELF_SIGNED_CERT_IN_CHAIN / UNABLE_TO_VERIFY → bu makinenin .env.local dosyasina'
     );
     console.error(
-      '    MCP_TLS_INSECURE=1 ekleyin (gecici) veya bash scripts/fetch-mcp-ca.sh ile zinciri',
+      '    MCP_TLS_INSECURE=1 ekleyin (gecici) veya bash scripts/fetch-mcp-ca.sh ile zinciri'
     );
     console.error('    cikarip CORP_CA_CERT_PATH ayarlayin (kalici). .env.local git ile gelmez!');
     console.error('  - undici "KURULU DEGIL" gorunuyorsa → once npm install');
     console.error('  - ENOTFOUND/ECONNREFUSED/ETIMEDOUT → ag/VPN erisimi veya yanlis adres');
     console.error(
-      '  - 406/404 → Accept header/path (SDK surumu: package.json @modelcontextprotocol/sdk)',
+      '  - 406/404 → Accept header/path (SDK surumu: package.json @modelcontextprotocol/sdk)'
     );
     process.exit(1);
   }
@@ -90,7 +90,7 @@ async function main() {
   const managed = tools.filter((t) => t.name.startsWith('dynatrace_managed_'));
   if (managed.length === 0) {
     console.warn(
-      "\n⚠ Bu sunucu dynatrace_managed_* tool'lari sunmuyor — portal route'lari Managed varsayar!",
+      "\n⚠ Bu sunucu dynatrace_managed_* tool'lari sunmuyor — portal route'lari Managed varsayar!"
     );
   }
 
@@ -101,7 +101,9 @@ async function main() {
       typeof envResult === 'string' ? envResult : envResult.text || JSON.stringify(envResult);
     const aliases = [...raw.matchAll(/Environment Alias:\s*(\S+)/gi)].map((m) => m[1]);
     console.log(`✓ Alias'lar: ${aliases.join(', ') || '(parse edilemedi — ham cikti asagida)'}`);
-    if (aliases.length === 0) console.log(raw.slice(0, 600));
+    if (aliases.length === 0) {
+      console.log(raw.slice(0, 600));
+    }
 
     console.log('\n[4/4] list_problems (ilk alias ile, uctan uca)...');
     const alias = process.env.DT_DEFAULT_ENV_ALIAS || aliases[0] || 'ALL_ENVIRONMENTS';
@@ -109,7 +111,7 @@ async function main() {
       status: 'OPEN',
       from: 'now-24h',
       to: 'now',
-      environment_alias: alias,
+      environment_alias: alias
     });
     const ptext = typeof probs === 'string' ? probs : probs.text || JSON.stringify(probs);
     console.log(`✓ list_problems yaniti (${alias}, ilk 800 karakter):\n${ptext.slice(0, 800)}`);

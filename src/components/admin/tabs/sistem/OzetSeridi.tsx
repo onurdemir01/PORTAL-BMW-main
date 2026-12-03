@@ -19,7 +19,7 @@ export default function OzetSeridi({
   durum,
   ozet,
   aktif,
-  onSec,
+  onSec
 }: {
   durum: YuklemeDurumu;
   ozet: Ozet;
@@ -33,27 +33,27 @@ export default function OzetSeridi({
       etiket: 'Eksik zorunlu',
       sayi: ozet.eksik,
       alt: ozet.eksik === 0 ? 'Zorunlu ayarların hepsi tanımlı' : `${ozet.eksik} zorunlu ayar boş`,
-      tehlike: ozet.eksik > 0,
+      tehlike: ozet.eksik > 0
     },
     {
       suzgec: 'tanimsiz',
       etiket: 'Tanımsız',
       sayi: ozet.tanimsiz,
       // "Varsayilanla calisiyor" DENMEZ: zorunlu ve fail-closed anahtarlarin varsayilani yok (SA15).
-      alt: `${ozet.toplam - ozet.tanimsiz}/${ozet.toplam} tanımlı`,
+      alt: `${ozet.toplam - ozet.tanimsiz}/${ozet.toplam} tanımlı`
     },
     {
       suzgec: 'portalda',
       etiket: "Portal'da ayarlı",
       sayi: ozet.portalda,
-      alt: 'Bu ekrandan kaydedilmiş',
+      alt: 'Bu ekrandan kaydedilmiş'
     },
     {
       suzgec: 'restart',
       etiket: 'Restart bekleyen',
       sayi: ozet.restart,
-      alt: 'Bu sayfa açıkken kaydedilen',
-    },
+      alt: 'Bu sayfa açıkken kaydedilen'
+    }
   ];
   return (
     <div className="grid grid-cols-2 @xl/sistem:grid-cols-4 gap-3">

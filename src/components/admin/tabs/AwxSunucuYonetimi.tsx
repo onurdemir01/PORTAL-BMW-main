@@ -12,7 +12,7 @@ import {
   ArrowPathIcon,
   ExclamationTriangleIcon,
   NoSymbolIcon,
-  PowerIcon,
+  PowerIcon
 } from '@heroicons/react/24/outline';
 import { ansibleApi, type AwxSunucuKaydi, type AwxBagimlilikOzeti } from '@/api/ansibleApi';
 import { toast } from '@/hooks/useToast';
@@ -33,7 +33,9 @@ export default function AwxSunucuYonetimi({ onDegisti }: { onDegisti?: () => voi
     setHata('');
     try {
       const r = await ansibleApi.awxSunucuYonetim();
-      if (!r.ok) throw new Error(r.message || 'AWX sunucu kayıtları okunamadı.');
+      if (!r.ok) {
+        throw new Error(r.message || 'AWX sunucu kayıtları okunamadı.');
+      }
       setSunucular(r.servers || []);
     } catch (e: unknown) {
       setSunucular(null);
@@ -49,7 +51,9 @@ export default function AwxSunucuYonetimi({ onDegisti }: { onDegisti?: () => voi
     setInceleme({ no, ozet: null, hata: '' });
     try {
       const r = await ansibleApi.awxSunucuBagimlilik(no);
-      if (!r.ok || !r.ozet) throw new Error(r.message || 'Bağımlılık özeti alınamadı.');
+      if (!r.ok || !r.ozet) {
+        throw new Error(r.message || 'Bağımlılık özeti alınamadı.');
+      }
       setInceleme({ no, ozet: r.ozet, hata: '' });
     } catch (e: unknown) {
       setInceleme({ no, ozet: null, hata: e instanceof Error ? e.message : String(e) });
@@ -62,12 +66,17 @@ export default function AwxSunucuYonetimi({ onDegisti }: { onDegisti?: () => voi
       const r = await ansibleApi.awxSunucuDurum(s.no, enabled);
       if (!r.ok) {
         // Sunucu engel gördüyse güncel özeti de döner: panel onu gösterir.
-        if (r.ozet) setInceleme({ no: s.no, ozet: r.ozet, hata: '' });
+        if (r.ozet) {
+          setInceleme({ no: s.no, ozet: r.ozet, hata: '' });
+        }
         toast.error(r.message || 'Kaydedilemedi.');
         return;
       }
-      if (r.yuklendi === false) toast.error(r.message || 'Kaydedildi ama bellekte yenilenemedi.');
-      else toast.success(r.message || 'Kaydedildi.');
+      if (r.yuklendi === false) {
+        toast.error(r.message || 'Kaydedildi ama bellekte yenilenemedi.');
+      } else {
+        toast.success(r.message || 'Kaydedildi.');
+      }
       setInceleme(null);
       await yukle();
       onDegisti?.();
@@ -159,10 +168,11 @@ export default function AwxSunucuYonetimi({ onDegisti }: { onDegisti?: () => voi
                             await onayla({
                               baslik: 'Sunucuyu etkinleştir',
                               metin: `#${s.no} ${s.name} yeniden etkinleştirilsin mi? Portal bu sunucuya tekrar istek göndermeye başlar.`,
-                              onayMetni: 'Etkinleştir',
+                              onayMetni: 'Etkinleştir'
                             })
-                          )
+                          ) {
                             void durumYaz(s, true);
+                          }
                         }}
                         disabled={mesgul !== null}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40"
@@ -214,7 +224,7 @@ function BagimlilikPaneli({
   mesgul,
   onKapat,
   onIptal,
-  ad,
+  ad
 }: {
   ozet: AwxBagimlilikOzeti;
   mesgul: boolean;

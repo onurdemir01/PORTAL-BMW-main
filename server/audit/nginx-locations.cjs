@@ -59,7 +59,7 @@ function registerNginxLocations(router) {
         scanDate
           ? `SELECT CONVERT(varchar(10), CAST(@d AS DATE), 23) AS d`
           : `SELECT CONVERT(varchar(10), MAX(scan_date), 23) AS d FROM dbo.Nginx_Config_Audit`,
-        scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : [],
+        scanDate ? [{ name: 'd', type: sql.NVarChar(10), value: scanDate }] : []
       );
       const effectiveDate = dateRes.recordset?.[0]?.d || null;
       if (!effectiveDate) {
@@ -72,7 +72,7 @@ function registerNginxLocations(router) {
           total: 0,
           shown: 0,
           capped: false,
-          rows: [],
+          rows: []
         });
       }
 
@@ -81,7 +81,7 @@ function registerNginxLocations(router) {
                 namespace, deploy_mode, include_exists, app_deployed, in_ocp_inventory, status
            FROM dbo.Nginx_Config_Audit
           WHERE scan_date = @d`,
-        [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }],
+        [{ name: 'd', type: sql.NVarChar(10), value: effectiveDate }]
       );
       // ELLE ETIKET (2026-11-12, "her yerde gecerli"): sunucu 'Yerine gec' + tek etiketliyse tanimin
       // servisi o etikettir (SPA Uygulamalari / Denetim SPA ile ayni kural; nginx-host-labels tekEtiket).
@@ -105,10 +105,10 @@ function registerNginxLocations(router) {
       // Filtre secenekleri TUM veriden uretilir (filtre uygulanmadan once), yoksa bir
       // ortam secildiginde diger secenekler listeden kaybolurdu.
       const services = [...new Set(raw.map((r) => String(r.service || '')).filter(Boolean))].sort(
-        (a, b) => a.localeCompare(b, 'tr'),
+        (a, b) => a.localeCompare(b, 'tr')
       );
       const envs = [
-        ...new Set(raw.map((r) => String(r.env || '').toUpperCase()).filter(Boolean)),
+        ...new Set(raw.map((r) => String(r.env || '').toUpperCase()).filter(Boolean))
       ].sort((a, b) => a.localeCompare(b, 'tr'));
 
       const merged = new Map();
@@ -118,9 +118,15 @@ function registerNginxLocations(router) {
       for (const r of raw) {
         const svc = String(r.service || '');
         const e = String(r.env || '').toUpperCase();
-        if (service && svc !== service) continue;
-        if (env && e !== env) continue;
-        if (status && String(r.status || '') !== status) continue;
+        if (service && svc !== service) {
+          continue;
+        }
+        if (env && e !== env) {
+          continue;
+        }
+        if (status && String(r.status || '') !== status) {
+          continue;
+        }
 
         const app = String(r.application || '').trim();
         const ns = String(r.namespace || '').trim();
@@ -128,8 +134,9 @@ function registerNginxLocations(router) {
         if (
           q &&
           ![app, ns, path, String(r.include_name || '')].some((x) => x.toLowerCase().includes(q))
-        )
+        ) {
           continue;
+        }
 
         const k = keyOf(r);
         if (!merged.has(k)) {
@@ -153,12 +160,16 @@ function registerNginxLocations(router) {
             hosts: new Set(),
             // Location path uygulama adini iceriyor mu? Tutmuyorsa path ile servis edilen
             // uygulama ayrismis olabilir. Damga DEGIL, dikkat cekici bir isaret.
-            pathMatchesApp: !!app && path.toLowerCase().includes(app.toLowerCase()),
+            pathMatchesApp: !!app && path.toLowerCase().includes(app.toLowerCase())
           });
         }
         const m = merged.get(k);
-        if (r.vhost) m.vhosts.add(String(r.vhost));
-        if (r.host) m.hosts.add(String(r.host));
+        if (r.vhost) {
+          m.vhosts.add(String(r.vhost));
+        }
+        if (r.host) {
+          m.hosts.add(String(r.host));
+        }
       }
 
       const sortTr = (a, b) => a.localeCompare(b, 'tr');
@@ -166,14 +177,14 @@ function registerNginxLocations(router) {
         .map((m) => ({
           ...m,
           vhosts: [...m.vhosts].sort(sortTr),
-          hosts: [...m.hosts].sort(sortTr),
+          hosts: [...m.hosts].sort(sortTr)
         }))
         .sort(
           (a, b) =>
             sortTr(a.service, b.service) ||
             sortTr(a.env, b.env) ||
             sortTr(a.application, b.application) ||
-            sortTr(a.locationPath, b.locationPath),
+            sortTr(a.locationPath, b.locationPath)
         );
 
       res.json({
@@ -189,7 +200,7 @@ function registerNginxLocations(router) {
         capped: rows.length > CAP,
         // Location blogunun HAM govdesi taranmiyor; ekran bunu soylemeli.
         bodyAvailable: false,
-        rows: rows.slice(0, CAP),
+        rows: rows.slice(0, CAP)
       });
     } catch (err) {
       res.status(500).json({ ok: false, message: err.message || 'Location detayı alınamadı.' });

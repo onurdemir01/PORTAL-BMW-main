@@ -22,12 +22,12 @@ const satir = (oco: number, iliski: string[]) => ({
   actualStart: null,
   actualEnd: null,
   openedAt: null,
-  iliski,
+  iliski
 });
 const yanit = (body: unknown) => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => ({ ok: true, json: async () => body })),
+    vi.fn(async () => ({ ok: true, json: async () => body }))
   );
 };
 afterEach(() => vi.unstubAllGlobals());
@@ -42,9 +42,9 @@ describe('OCO Takvimi — açtığımız + bize açılan', () => {
       truncated: false,
       kaynak: {
         acan: { total: 2, fetched: 2, truncated: false },
-        sorumlu: { total: 2, fetched: 2, truncated: false },
+        sorumlu: { total: 2, fetched: 2, truncated: false }
       },
-      eksik: [],
+      eksik: []
     });
     render(<OcoTakvimiPage />);
     expect(await screen.findByText('konu 1')).toBeTruthy();
@@ -67,11 +67,11 @@ describe('OCO Takvimi — açtığımız + bize açılan', () => {
       fetched: 1,
       truncated: false,
       kaynak: { sorumlu: { total: 1, fetched: 1, truncated: false } },
-      eksik: [{ rol: 'acan', message: "açtığımız OCO'lar alınamadı: zaman aşımı" }],
+      eksik: [{ rol: 'acan', message: "açtığımız OCO'lar alınamadı: zaman aşımı" }]
     });
     render(<OcoTakvimiPage />);
     expect((await screen.findByTestId('oco-eksik')).textContent).toMatch(
-      /açtığımız OCO'lar alınamadı: zaman aşımı/,
+      /açtığımız OCO'lar alınamadı: zaman aşımı/
     );
   });
 });
@@ -86,7 +86,7 @@ describe('OCO Takvimi — geçmiş 7 günlük adımlarla', () => {
   };
   const r = (oco: number, gun: number) => ({
     ...satir(oco, ['sorumlu']),
-    plannedStart: gunOnce(gun),
+    plannedStart: gunOnce(gun)
   });
   it('OG1 ilk tıklama son 7 gün, sonraki her tıklama 7 gün daha; gizle sıfırlar', async () => {
     yanit({
@@ -95,7 +95,7 @@ describe('OCO Takvimi — geçmiş 7 günlük adımlarla', () => {
       total: 3,
       fetched: 3,
       truncated: false,
-      eksik: [],
+      eksik: []
     });
     render(<OcoTakvimiPage />);
     const ilk = await screen.findByText('Geçen haftanın OCO’larını göster');

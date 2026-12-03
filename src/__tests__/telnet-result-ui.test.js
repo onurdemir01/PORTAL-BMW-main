@@ -10,15 +10,16 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { esnek } = require('../../server/__tests__/fixtures/kod-deseni.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const PAGE = fs.readFileSync(
   path.join(ROOT, 'components', 'telnet', 'TelnetWizardPage.tsx'),
-  'utf8',
+  'utf8'
 );
 const PANEL = fs.readFileSync(
   path.join(ROOT, 'components', 'telnet', 'steps', 'TelnetResultPanel.tsx'),
-  'utf8',
+  'utf8'
 );
 
 // BICIM DEGIL KURAL. Prettier tek/cift tirnagi degistiriyor ve JSX metnini
@@ -48,11 +49,11 @@ const PAGE_N = norm(PAGE);
 test('E4: kosulsuz yesil tik KALDIRILDI', () => {
   assert.ok(
     !/CheckCircleIcon className="w-10 h-10 text-green-600"/.test(PAGE_CODE),
-    'yaniltici yesil tik duruyor',
+    'yaniltici yesil tik duruyor'
   );
   assert.ok(
     !/Telnet testi başlatıldı\./.test(PAGE_CODE),
-    '"baslatildi" metni sonuc ekraninda — is bitmeden sonuc gibi okunuyor',
+    '"baslatildi" metni sonuc ekraninda — is bitmeden sonuc gibi okunuyor'
   );
 });
 
@@ -80,7 +81,7 @@ test('E3: "test yapilamadi" ile "kapali" AYRI gosteriliyor', () => {
   // yakalandi: error rengi status-danger yapildiginda kirmizi donmedi).
   assert.ok(
     !/error: \{[^}]*status-danger/.test(PANEL_N),
-    'hata durumu "kapali" ile ayni renge boyanmis',
+    'hata durumu "kapali" ile ayni renge boyanmis'
   );
 });
 
@@ -95,7 +96,7 @@ test('E6: girdi ozeti SONUC ekraninda da var', () => {
   assert.match(
     done,
     /\{inputSummary\}/,
-    'sonuca bakan kullanici hangi namespace’lerdi sorusunu cevaplayamaz',
+    'sonuca bakan kullanici hangi namespace’lerdi sorusunu cevaplayamaz'
   );
 });
 
@@ -108,11 +109,22 @@ test('E7: "ayni hedeflerle tekrar" var (alti adim bastan yapilmasin)', () => {
   // yakalandi: govdedeki cagri `platform`a cevrildi, test kirmizi DONMEDI).
   const rerunAt = PAGE_N.indexOf('function rerunSameTargets()');
   assert.ok(rerunAt > 0, 'rerunSameTargets bulunamadi');
-  const rerunBody = PAGE_N.slice(rerunAt, PAGE_N.indexOf('}', PAGE_N.indexOf('{', rerunAt)));
+  // Govde dengeli ayracla (icinde suslu parantezli `if` bloklari var: curly: all).
+  const govdeBas = PAGE_N.indexOf('{', rerunAt);
+  let derinlik = 0;
+  let govdeSon = govdeBas;
+  for (; govdeSon < PAGE_N.length; govdeSon += 1) {
+    if (PAGE_N[govdeSon] === '{') {
+      derinlik += 1;
+    } else if (PAGE_N[govdeSon] === '}' && --derinlik === 0) {
+      break;
+    }
+  }
+  const rerunBody = PAGE_N.slice(rerunAt, govdeSon);
   assert.match(
     rerunBody,
-    /setStep\("telnet_input"\)/,
-    '"ayni hedeflerle tekrar" kullaniciyi girdi adimina DEGIL baska bir adima goturuyor',
+    esnek(/setStep\("telnet_input"\)/),
+    '"ayni hedeflerle tekrar" kullaniciyi girdi adimina DEGIL baska bir adima goturuyor'
   );
   // Onceki sonuc da temizlenmeli: aksi halde yeni testin sonucu beklenirken ESKI
   // sonuc ekranda durur ve kullanici onu yeni sanir.
@@ -125,7 +137,7 @@ test('E8: IPTAL — is bitmeden durdurulabiliyor', () => {
   assert.match(
     PAGE,
     /\{!jobDone && result\.jobId != null && \(/,
-    'iptal butonu bitmis iste de gorunuyor',
+    'iptal butonu bitmis iste de gorunuyor'
   );
   assert.match(API, /cancel: \(serverId: number, jobId: number\)/);
 });
@@ -134,8 +146,8 @@ test('E8: gecen sure gosteriliyor ve is bitince DURUYOR', () => {
   assert.match(PAGE, /function fmtElapsed/);
   assert.match(
     PAGE,
-    /if \(jobFinished\) return;/,
-    'bitmis isin suresi artmaya devam ederse ekran yalan soyler',
+    esnek(/if \(jobFinished\) return;/),
+    'bitmis isin suresi artmaya devam ederse ekran yalan soyler'
   );
 });
 
@@ -144,12 +156,12 @@ test('H1: cift tiklama korumasi busyRef ile (busy state’i yeterli DEGIL)', () 
   // `busy === false` gorup IKI AWX JOB'I acabilir. Telnet her job'da OCP cluster'inda
   // gecici pod actigi icin maliyeti gercek.
   assert.match(PAGE, /const busyRef = useRef\(false\);/);
-  assert.match(PAGE, /if \(busyRef\.current\) return;\s*\n\s*busyRef\.current = true;/);
+  assert.match(PAGE, esnek(/if \(busyRef\.current\) return;\s*\n\s*busyRef\.current = true;/));
   assert.ok(
-    !/async function runTelnet\(ip: string, port: string\) \{\s*\n\s*if \(busy\) return;/.test(
-      PAGE,
-    ),
-    'eski state tabanli guard duruyor',
+    !esnek(
+      /async function runTelnet\(ip: string, port: string\) \{\s*\n\s*if \(busy\) return;/
+    ).test(PAGE),
+    'eski state tabanli guard duruyor'
   );
 });
 
@@ -159,7 +171,7 @@ test('JobTracker sonucu TASIR ama YORUMLAMAZ', () => {
   assert.match(
     TRACKER,
     /result: r\.result \?\? j\.result,/,
-    'is bitmeden null donen yoklama, daha once alinmis sonucu SILMEMELI',
+    'is bitmeden null donen yoklama, daha once alinmis sonucu SILMEMELI'
   );
   assert.ok(!/TelnetResult/.test(TRACKER), 'paylasilan context modul-ozel tipe baglanmis');
 });

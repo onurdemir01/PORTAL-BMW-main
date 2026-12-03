@@ -60,7 +60,7 @@ const SATIR = (yol, ek = {}) => ({ agirlik: 1, har: 1, tur: 'js', boyut: 'kucuk'
 // Tek hedef modeli (2026-11-13): kapilar kaynaklariOku donusunu (invTum + nginx) alir. KK: host -> Inventory env satirlari.
 const KK = (inv = {}, nginx = {}) => ({
   invTum: new Map(Object.entries(inv)),
-  nginx: new Map(Object.entries(nginx).map(([h, env]) => [h, { host: h, env, ip: null }])),
+  nginx: new Map(Object.entries(nginx).map(([h, env]) => [h, { host: h, env, ip: null }]))
 });
 
 test('YD1 ortam kapisi (tek hedef modeli): dbo.Inventory satirlari DEV/TEST/QA, addan PROD / EDU red, ad kurali aranmaz', () => {
@@ -68,7 +68,7 @@ test('YD1 ortam kapisi (tek hedef modeli): dbo.Inventory satirlari DEV/TEST/QA, 
     dg.hedefKapisi(host, KK({ [host]: inv }, nginx ? { [host]: nginx } : {}));
   assert.deepEqual(
     [ok('ORNGXT33', ['Test'], 'test').ok, ok('ORNGXT33', ['Test'], 'test').env],
-    [true, 'TEST'],
+    [true, 'TEST']
   );
   // Ad DEV/TEST/QA diyorsa etiket addan (envanter daha kaba: D.. -> Test).
   assert.equal(ok('ORNGXD01', ['Test'], 'dev').env, 'DEV');
@@ -79,14 +79,14 @@ test('YD1 ortam kapisi (tek hedef modeli): dbo.Inventory satirlari DEV/TEST/QA, 
   // Karisik non-prod satirlar kabul; etiket sirali birlesim.
   assert.deepEqual(
     [ok('ORJALT02', ['Test', 'QA', 'qa ']).ok, ok('ORJALT02', ['Test', 'QA']).env],
-    [true, 'QA/TEST'],
+    [true, 'QA/TEST']
   );
   // Addan PROD / EDU: Inventory Test dese de red (envanter yalniz ISARET ekler, addaki uretimi gevsetemez).
   for (const [host, env] of [
     ['ORNGXP40', 'PROD'],
     ['ORRVPP01', 'PROD'],
     ['ORNGXAP32', 'PROD'],
-    ['ORNGXT51', 'EDU'],
+    ['ORNGXT51', 'EDU']
   ]) {
     const r = ok(host, ['Test'], 'test');
     assert.deepEqual([r.ok, r.status, r.code, r.env], [false, 409, 'hedef_uretim', env], host);
@@ -101,7 +101,7 @@ test('YD1 ortam kapisi (tek hedef modeli): dbo.Inventory satirlari DEV/TEST/QA, 
     [null],
     [''],
     ['Test', 'Production'],
-    ['Test', null],
+    ['Test', null]
   ]) {
     const r = ok('ORJWLT01', kotu);
     assert.deepEqual([r.ok, r.code], [false, 'hedef_uretim'], JSON.stringify(kotu));
@@ -119,7 +119,7 @@ test('YD2 baska kaynaktan gelen her uretim isareti kapatir; kapi gevsemez', () =
   for (const [nginxEnv, inv] of [
     ['Production', ['Test']],
     ['prod', ['Test']],
-    ['canli', ['Test']],
+    ['canli', ['Test']]
   ]) {
     const r = dg.hedefKapisi('ORNGXT33', KK({ ORNGXT33: inv }, { ORNGXT33: nginxEnv }));
     assert.equal(r.ok, false, JSON.stringify([nginxEnv, inv]));
@@ -129,24 +129,25 @@ test('YD2 baska kaynaktan gelen her uretim isareti kapatir; kapi gevsemez', () =
   // Inventory satirindaki uretim degeri ortam kuralinda zaten red (PRD taninmayan ortam).
   assert.equal(
     dg.hedefKapisi('ORNGXT33', KK({ ORNGXT33: ['Test', 'PRD'] }, { ORNGXT33: 'test' })).code,
-    'hedef_uretim',
+    'hedef_uretim'
   );
   // preprod nginx_inventory etiketi uretim DEGIL (prod-approval kurali): kapi acik kalir.
   assert.equal(
     dg.hedefKapisi('ORNGXT33', KK({ ORNGXT33: ['Test'] }, { ORNGXT33: 'preprod' })).ok,
-    true,
+    true
   );
   // PROD RP listesindeki bir host (ad kurali D/T/Q dese bile) kapanir.
   const { internetRpHosts } = require('../../audit/nginx-hosts.cjs');
   const prodRp = internetRpHosts().byEnv.PROD.find((h) => /^[A-Z]{2}NG[WX]A?[DTQ]/.test(h));
-  if (prodRp)
+  if (prodRp) {
     assert.equal(
       dg.hedefKapisi(prodRp, KK({ [prodRp]: ['Test'] }, { [prodRp]: 'test' })).code,
-      'hedef_uretim',
+      'hedef_uretim'
     );
+  }
   assert.match(
     String(dg.uretimIsareti({ host: 'ORNGXT33', nginxEnv: 'x', invEnv: 'Production' })),
-    /Inventory\.env=Production/,
+    /Inventory\.env=Production/
   );
 });
 
@@ -156,16 +157,16 @@ test('YD3 envanterde olmayan hedef 409; bos ya da okunamayan envanter 424 (yok S
   const sql = { NVarChar: () => 'nv' };
   await assert.rejects(
     dg.kaynaklariOku({ sql, query: async () => ({ recordset: [] }) }),
-    (e) => e.status === 424 && e.code === 'envanter_okunamadi',
+    (e) => e.status === 424 && e.code === 'envanter_okunamadi'
   );
   await assert.rejects(
     dg.kaynaklariOku({
       sql,
       query: async () => {
         throw new Error('baglanti yok');
-      },
+      }
     }),
-    (e) => e.status === 424 && e.code === 'envanter_okunamadi' && /nginx_inventory/.test(e.message),
+    (e) => e.status === 424 && e.code === 'envanter_okunamadi' && /nginx_inventory/.test(e.message)
   );
   // Ikinci kaynak (dbo.Inventory) okunamazsa da 424.
   await assert.rejects(
@@ -173,12 +174,13 @@ test('YD3 envanterde olmayan hedef 409; bos ya da okunamayan envanter 424 (yok S
       sql,
       hostlar: ['ORNGXT33'],
       query: async (q) => {
-        if (/FROM dbo\.nginx_inventory/.test(q))
+        if (/FROM dbo\.nginx_inventory/.test(q)) {
           return { recordset: [{ hostname: 'ORNGXT33', env: 'test', ip: '10.0.0.5' }] };
+        }
         throw new Error('Inventory kapali');
-      },
+      }
     }),
-    (e) => e.status === 424 && /dbo\.Inventory/.test(e.message),
+    (e) => e.status === 424 && /dbo\.Inventory/.test(e.message)
   );
 });
 
@@ -190,50 +192,52 @@ test('YD4 yuk makinesi: izin listesi, hedeften farkli, hostOrtami kurali (ad kur
       ORNGXP50: ['Test'],
       ORLABT02: ['Test'],
       ORJWLT01: ['Test'],
-      ORJALT02: ['QA'],
+      ORJALT02: ['QA']
     },
-    { ORNGXT34: 'test' },
+    { ORNGXT34: 'test' }
   );
   const y = (h, ek = {}) => dg.yukHostKapisi(h, ek.k || k, { izinli, hedef: 'ORNGXT33', ...ek });
   assert.deepEqual([y('ORNGXT34').ok, y('ORNGXT34').env], [true, 'TEST']);
   // Gercek ornekler: nginx'siz makineler yalniz Inventory ile; ORLABT02 de artik kurala gore gecer (ad listesi yok).
-  for (const h of ['ORJWLT01', 'ORJALT02', 'ORLABT02']) assert.equal(y(h).ok, true, h);
+  for (const h of ['ORJWLT01', 'ORJALT02', 'ORLABT02']) {
+    assert.equal(y(h).ok, true, h);
+  }
   assert.equal(y('ORNGXT35').code, 'yuk_host_izinsiz');
   assert.equal(y('ORNGXT34', { hedef: 'ORNGXT34' }).code, 'ayni_host');
   assert.equal(
     y('ORNGXP50').code,
     'yuk_host_izinsiz',
-    'addan prod yuk makinesi izin listesinde diye gecti',
+    'addan prod yuk makinesi izin listesinde diye gecti'
   );
   assert.match(y('ORNGXP50').message, /yük makinesi yalnız DEV\/TEST\/QA olabilir/);
   assert.equal(y('ORNGXT34', { k: KK({ ORNGXT34: ['Production'] }) }).code, 'yuk_host_izinsiz');
   assert.equal(
     y('ORNGXT34', { k: KK({ ORNGXT34: ['Test', 'Production'] }) }).code,
-    'yuk_host_izinsiz',
+    'yuk_host_izinsiz'
   );
   assert.equal(
     y('ORNGXT34', { k: KK({}, { ORNGXT34: 'test' }) }).code,
     'yuk_host_izinsiz',
-    'Inventory satirsiz yuk makinesi gecti',
+    'Inventory satirsiz yuk makinesi gecti'
   );
   assert.match(
     y('ORNGXT34', { k: KK({}, { ORNGXT34: 'test' }) }).message,
-    /dbo\.Inventory'de kayıtlı değil/,
+    /dbo\.Inventory'de kayıtlı değil/
   );
   assert.equal(
     y('ORNGXT34', { k: KK({ ORNGXT34: ['Test'] }, { ORNGXT34: 'Production' }) }).code,
-    'yuk_host_izinsiz',
+    'yuk_host_izinsiz'
   );
   assert.equal(
     y('ORNGXT51', { izinli: ['ORNGXT51'], k: KK({ ORNGXT51: ['Test'] }) }).code,
     'yuk_host_izinsiz',
-    'EDU yuk makinesi gecti',
+    'EDU yuk makinesi gecti'
   );
   // Izin listesi env'den: bos -> varsayilan; gecersiz girdi atilir (liste daralir, genislemez).
   assert.deepEqual(dg.yukHostlari({}), ['ORNGXT34']);
   assert.deepEqual(
     dg.yukHostlari({ NGINX_LOADTEST_YUK_HOSTLARI: 'orngxt34, ORNGXD02;bad_host;' }),
-    ['ORNGXT34', 'ORNGXD02'],
+    ['ORNGXT34', 'ORNGXD02']
   );
   assert.deepEqual(dg.yukHostlari({ NGINX_LOADTEST_YUK_HOSTLARI: '!!!' }), []);
 });
@@ -249,14 +253,14 @@ test('YD4b ad listesi yok: son kapi ve playbook ad kuralina bakmaz, uretim adi /
     ['yuk_hedef_host', 'ORRVPP01'],
     ['yuk_hedef_host', 'ORNGXT51'],
     ['yuk_yuk_host', 'ORNGXAP32'],
-    ['yuk_yuk_host', 'ORNGXT51'],
+    ['yuk_yuk_host', 'ORNGXT51']
   ]) {
     assert.ok(dg.ekstraDegiskenleriDenetle(evOrnek({ [k]: v })).includes(k), `${k}=${v} gecti`);
   }
   assert.ok(
     dg
       .ekstraDegiskenleriDenetle(evOrnek({ yuk_hedef_host: 'ORJWLT01', yuk_yuk_host: 'ORJWLT01' }))
-      .includes('yuk_yuk_host'),
+      .includes('yuk_yuk_host')
   );
   // Playbook ayni kurali uygular: ek liste yok, ad kurali yok, uretim adi ve EDU listesi var.
   const pb = require('node:fs').readFileSync(
@@ -268,14 +272,14 @@ test('YD4b ad listesi yok: son kapi ve playbook ad kuralina bakmaz, uretim adi /
       'playbooks',
       'bmw_portal',
       'nginx_loadtest',
-      'nginx_loadtest.yml',
+      'nginx_loadtest.yml'
     ),
-    'utf8',
+    'utf8'
   );
   assert.doesNotMatch(pb, /yt_extra_load_hosts|yt_cpu_target_extra_hosts/);
   assert.doesNotMatch(
     pb,
-    esnek(/\(yuk_(hedef|yuk)_host \| string\) is match\(yt_re_nonprod_adi\)/),
+    esnek(/\(yuk_(hedef|yuk)_host \| string\) is match\(yt_re_nonprod_adi\)/)
   );
   assert.match(pb, /yt_re_prod_adi: '\^\(\[A-Z\]\{2\}RVP\|\[A-Z\]\{2\}NG\[WX\]A\?P\)'/);
   assert.match(pb, /not \(\(yuk_yuk_host \| string\) is match\(yt_re_prod_adi\)\)/);
@@ -296,7 +300,7 @@ test('YD4b ad listesi yok: son kapi ve playbook ad kuralina bakmaz, uretim adi /
     'ORNGXT33',
     'ORJWLT01',
     'ORLABT02',
-    'ORNGXQ02',
+    'ORNGXQ02'
   ]) {
     assert.equal(envOfHost(h) === 'PROD', re.test(h), h);
   }
@@ -325,7 +329,7 @@ test('YD5 sinirlar, butce formulu ve olculmus rate limit (2026-11-03: daraltma y
     sni: false,
     protokol: 'h1',
     sunucuAyar: null,
-    butceSn: 60 + 3 * 2 * (30 + 120 + 30 + 20) + 120,
+    butceSn: 60 + 3 * 2 * (30 + 120 + 30 + 20) + 120
   });
   assert.deepEqual(Object.keys(ok.deger), [
     'motor',
@@ -341,7 +345,7 @@ test('YD5 sinirlar, butce formulu ve olculmus rate limit (2026-11-03: daraltma y
     'sni',
     'protokol',
     'sunucuAyar',
-    'butceSn',
+    'butceSn'
   ]);
   // Ayni girdi -> ayni nesne (on kontrol / kosu "ayni parametre" kosulu buna dayanir).
   assert.deepEqual(dg.parametreler({ ...ok.deger }, { sni: false }).deger, ok.deger);
@@ -366,14 +370,15 @@ test('YD5 sinirlar, butce formulu ve olculmus rate limit (2026-11-03: daraltma y
     { bosta: 29 },
     { bosta: 121 },
     { maxvu: 9 },
-    { maxvu: 1001 },
-  ])
+    { maxvu: 1001 }
+  ]) {
     assert.equal(asim(p).code, 'sinir_asildi', JSON.stringify(p));
+  }
   // K1: sunucu hedefinde hiz 5000 / maxvu 1000 kabul (butce sabit; 1 hiz x 2 tekrar).
   assert.equal(dg.parametreler({ hizlar: [1000, 5000], maxvu: 1000 }, { sni: false }).ok, true);
   assert.deepEqual(
     [dg.SINIRLAR.maxHiz, dg.SINIRLAR.maxVu, dg.SINIRLAR.maxBaglanti, dg.SINIRLAR.maxTavanRps],
-    [5000, 1000, 199, 5000],
+    [5000, 1000, 199, 5000]
   );
   // Analiz penceresi >= 30 sn ister ([+3, -2] kirpma, 1 sn ornek): olcum suresi en az 40 sn.
   assert.equal(dg.SINIRLAR.sureMin, 40);
@@ -381,7 +386,7 @@ test('YD5 sinirlar, butce formulu ve olculmus rate limit (2026-11-03: daraltma y
   assert.equal(dg.parametreler({ sure: 40 }, { sni: false }).ok, true);
   assert.ok(
     dg.ekstraDegiskenleriDenetle(evOrnek({ yuk_sure_sn: '39' })).includes('yuk_sure_sn'),
-    'son kapi 39 sn kabul etti',
+    'son kapi 39 sn kabul etti'
   );
   assert.deepEqual(dg.ekstraDegiskenleriDenetle(evOrnek({ yuk_sure_sn: '40' })), []);
   // Butce: 5 hiz x 3 tekrar x (60+300+120) > 2700.
@@ -392,7 +397,7 @@ test('YD5 sinirlar, butce formulu ve olculmus rate limit (2026-11-03: daraltma y
   assert.equal(dg.ADIM_EK_SN, 20);
   assert.equal(
     dg.butceSn({ hizlar: [1, 2], tekrar: 1, isinma: 5, sure: 30, bosluk: 0, bosta: 30 }),
-    30 + 2 * (35 + 20) + 120,
+    30 + 2 * (35 + 20) + 120
   );
   // Tip hatasi 400; enum hatasi 400.
   assert.equal(asim({ tekrar: 'iki' }).status, 400);
@@ -403,12 +408,12 @@ test('YD5 sinirlar, butce formulu ve olculmus rate limit (2026-11-03: daraltma y
   const t = dg.rateLimitTavani([
     {
       directive: 'limit_req_zone',
-      value: '$binary_remote_addr zone=request_limit:20m rate=200r/s',
+      value: '$binary_remote_addr zone=request_limit:20m rate=200r/s'
     },
     { directive: 'limit_req_zone', value: '$server_name zone=server_limit:50m rate=5000r/s' },
     { directive: 'limit_req', value: 'zone=request_limit burst=200 nodelay' },
     { directive: 'limit_conn_zone', value: '$binary_remote_addr zone=limit_connection_perip:20m' },
-    { directive: 'limit_conn', value: 'limit_connection_perip 100' },
+    { directive: 'limit_conn', value: 'limit_connection_perip 100' }
   ]);
   assert.deepEqual(t, { hizSiniri: 180, vuSiniri: 99, limitReq: 200, limitConn: 100 });
   assert.equal(dg.parametreler({ hizlar: [181] }, { sni: false, ...t }).ok, true);
@@ -419,13 +424,13 @@ test('YD5 sinirlar, butce formulu ve olculmus rate limit (2026-11-03: daraltma y
     hizSiniri: null,
     vuSiniri: null,
     limitReq: null,
-    limitConn: null,
+    limitConn: null
   });
   assert.equal(
     dg.rateLimitTavani([
-      { directive: 'limit_req_zone', value: '$binary_remote_addr zone=z:1m rate=600r/m' },
+      { directive: 'limit_req_zone', value: '$binary_remote_addr zone=z:1m rate=600r/m' }
     ]).hizSiniri,
-    9,
+    9
   );
 });
 
@@ -454,21 +459,22 @@ test('YD6 senaryo satirlari: beyaz liste ve enjeksiyon yollari reddedilir', () =
     '/123456/x',
     '/kullanici/ali@ornek.com',
     '/tckn/12345678901',
-    '/x'.repeat(1100),
-  ])
+    '/x'.repeat(1100)
+  ]) {
     assert.notEqual(dg.yolDenetle(yol), '', `kabul edildi: ${JSON.stringify(yol).slice(0, 60)}`);
+  }
   // Statik dosya adinda @ kisisel veri sayilmaz (python ile ayni).
   assert.equal(dg.yolDenetle('/img/logo@2x.png'), '');
 
   const s = dg.senaryoSatirlari([
     SATIR('/a.js'),
     SATIR('/b.css', { agirlik: 2.5, tur: 'css' }),
-    SATIR('/a.js', { har: 2 }),
+    SATIR('/a.js', { har: 2 })
   ]);
   assert.equal(s.ok, true);
   assert.equal(
     s.tsv,
-    '1\t1\tjs\tkucuk\t/a.js\n2.5\t1\tcss\tkucuk\t/b.css\n1\t2\tjs\tkucuk\t/a.js\n',
+    '1\t1\tjs\tkucuk\t/a.js\n2.5\t1\tcss\tkucuk\t/b.css\n1\t2\tjs\tkucuk\t/a.js\n'
   );
   assert.equal(s.yolSayisi, 2);
   assert.equal(s.sha256, dg.sha256Hex(s.tsv));
@@ -485,7 +491,7 @@ test('YD6 senaryo satirlari: beyaz liste ve enjeksiyon yollari reddedilir', () =
     [SATIR('/a', { boyut: 'dev' })],
     [SATIR('/a', { har: -1 })],
     [SATIR('/a', { agirlik: 0 })],
-    ['x'],
+    ['x']
   ]) {
     assert.equal(dg.senaryoSatirlari(kotu).ok, false, JSON.stringify(kotu));
   }
@@ -493,10 +499,10 @@ test('YD6 senaryo satirlari: beyaz liste ve enjeksiyon yollari reddedilir', () =
   assert.deepEqual([cok.status, cok.code], [409, 'sinir_asildi']);
   assert.equal(
     dg.senaryoSatirlari(Array.from({ length: 400 }, (_, i) => SATIR(`/p${i}.js`))).ok,
-    true,
+    true
   );
   const buyuk = dg.senaryoSatirlari(
-    Array.from({ length: 200 }, (_, i) => SATIR(`/${'a'.repeat(1100)}${i}.js`)),
+    Array.from({ length: 200 }, (_, i) => SATIR(`/${'a'.repeat(1100)}${i}.js`))
   );
   assert.equal(buyuk.code, 'sinir_asildi', '200 KB siniri uygulanmadi');
 
@@ -506,7 +512,7 @@ test('YD6 senaryo satirlari: beyaz liste ve enjeksiyon yollari reddedilir', () =
     kaynak: 'har',
     vhost: 'App.Test.Local',
     satirlar: [SATIR('/a.js')],
-    ozet: { K_satir: 1, tur: { js: 1 } },
+    ozet: { K_satir: 1, tur: { js: 1 } }
   });
   assert.equal(g.ok, true);
   assert.equal(g.deger.ad, 'K');
@@ -514,11 +520,11 @@ test('YD6 senaryo satirlari: beyaz liste ve enjeksiyon yollari reddedilir', () =
   assert.equal(g.deger.ozet, '{"K_satir":1,"tur":{"js":1}}');
   assert.equal(
     dg.senaryoGovdesi({ ad: 'K', senaryoTur: 'X', kaynak: 'har', satirlar: [SATIR('/a')] }).ok,
-    false,
+    false
   );
   assert.equal(
     dg.senaryoGovdesi({ ad: 'K', senaryoTur: 'K', kaynak: 'url', satirlar: [SATIR('/a')] }).ok,
-    false,
+    false
   );
   assert.equal(
     dg.senaryoGovdesi({
@@ -526,9 +532,9 @@ test('YD6 senaryo satirlari: beyaz liste ve enjeksiyon yollari reddedilir', () =
       senaryoTur: 'K',
       kaynak: 'har',
       vhost: 'a.b:443',
-      satirlar: [SATIR('/a')],
+      satirlar: [SATIR('/a')]
     }).ok,
-    false,
+    false
   );
   assert.equal(
     dg.senaryoGovdesi({
@@ -536,9 +542,9 @@ test('YD6 senaryo satirlari: beyaz liste ve enjeksiyon yollari reddedilir', () =
       senaryoTur: 'K',
       kaynak: 'har',
       satirlar: [SATIR('/a')],
-      ozet: { a: 'x\ny' },
+      ozet: { a: 'x\ny' }
     }).ok,
-    false,
+    false
   );
   assert.equal(
     dg.senaryoGovdesi({
@@ -546,18 +552,20 @@ test('YD6 senaryo satirlari: beyaz liste ve enjeksiyon yollari reddedilir', () =
       senaryoTur: 'K',
       kaynak: 'har',
       satirlar: [SATIR('/a')],
-      ozet: [1],
+      ozet: [1]
     }).ok,
-    false,
+    false
   );
   assert.equal(
     dg.senaryoGovdesi({ ad: '', senaryoTur: 'K', kaynak: 'har', satirlar: [SATIR('/a')] }).ok,
-    false,
+    false
   );
 });
 
 test('YD7 Host ve IP enjeksiyonu reddedilir', () => {
-  for (const v of ['app.test.local', 'a', 'x-1.y2.z']) assert.equal(dg.gecerliVhost(v), true, v);
+  for (const v of ['app.test.local', 'a', 'x-1.y2.z']) {
+    assert.equal(dg.gecerliVhost(v), true, v);
+  }
   for (const v of [
     'App.test.local',
     'a.b:443',
@@ -571,11 +579,13 @@ test('YD7 Host ve IP enjeksiyonu reddedilir', () => {
     '',
     'a/b',
     'a_b.c',
-    `${'a'.repeat(64)}.b`,
+    `${'a'.repeat(64)}.b`
   ]) {
     assert.equal(dg.gecerliVhost(v), false, JSON.stringify(v));
   }
-  for (const ip of ['10.1.2.3', '192.168.0.10']) assert.equal(dg.kullanilabilirIp(ip), true, ip);
+  for (const ip of ['10.1.2.3', '192.168.0.10']) {
+    assert.equal(dg.kullanilabilirIp(ip), true, ip);
+  }
   for (const ip of [
     '127.0.0.1',
     '0.0.0.0',
@@ -588,13 +598,16 @@ test('YD7 Host ve IP enjeksiyonu reddedilir', () => {
     '10.1.2.256',
     ' 10.1.2.3',
     '10.1.2.3\n',
-    'evil.com',
+    'evil.com'
   ]) {
     assert.equal(dg.kullanilabilirIp(ip), false, JSON.stringify(ip));
   }
-  for (const h of ['ORNGXT33', ' orngxt33 ']) assert.equal(dg.hostNormalle(h), 'ORNGXT33');
-  for (const h of ['GB NG', 'ORNGXT33;rm', 'G', '-GB', 'ORNGXT33\r\nX', 'A'.repeat(32), '../x'])
+  for (const h of ['ORNGXT33', ' orngxt33 ']) {
+    assert.equal(dg.hostNormalle(h), 'ORNGXT33');
+  }
+  for (const h of ['GB NG', 'ORNGXT33;rm', 'G', '-GB', 'ORNGXT33\r\nX', 'A'.repeat(32), '../x']) {
     assert.equal(dg.hostNormalle(h), '', JSON.stringify(h));
+  }
   // Aday IP: listen'den ve envanterden; joker / geri donus / IPv6 aday OLMAZ.
   assert.deepEqual(
     dg.adayIpler({
@@ -605,11 +618,11 @@ test('YD7 Host ve IP enjeksiyonu reddedilir', () => {
         '[::]:443',
         '127.0.0.1:8080',
         '10.0.0.10:443',
-        '10.0.0.9:80',
+        '10.0.0.9:80'
       ],
-      envanterIp: '10.0.0.5',
+      envanterIp: '10.0.0.5'
     }),
-    ['10.0.0.5', '10.0.0.9', '10.0.0.10'],
+    ['10.0.0.5', '10.0.0.9', '10.0.0.10']
   );
   assert.deepEqual(
     dg.vhostlar([
@@ -617,9 +630,9 @@ test('YD7 Host ve IP enjeksiyonu reddedilir', () => {
       '_',
       '*.wild.local ~^re$',
       'LOCALHOST',
-      'c.test.local;',
+      'c.test.local;'
     ]),
-    ['a.test.local', 'b.test.local', 'c.test.local'],
+    ['a.test.local', 'b.test.local', 'c.test.local']
   );
 });
 
@@ -635,14 +648,14 @@ test('YD8 on kontrol: engeller ve acik onay isteyen uyarilar', () => {
     k6_var: true,
     yollar_toplam: 10,
     yollar_200: 10,
-    sikistirma: { statik: 0, dinamik: 5, sikistirmasiz: 5 },
+    sikistirma: { statik: 0, dinamik: 5, sikistirmasiz: 5 }
   };
   assert.deepEqual(dg.onKontrolDegerlendir(temiz), { engeller: [], uyarilar: [] });
   // Degerler metin olarak da gelebilir (set_stats).
   assert.deepEqual(
     dg.onKontrolDegerlendir({ ...temiz, ip_yerel: 'True', master_sayisi: '1', web_log_df: '40' })
       .engeller,
-    [],
+    []
   );
   const u = (ek) => dg.onKontrolDegerlendir({ ...temiz, ...ek }).uyarilar;
   assert.match(u({ yollar_200: 8 }).join(), /2\/10 yol 200 dönmedi/);
@@ -654,7 +667,7 @@ test('YD8 on kontrol: engeller ve acik onay isteyen uyarilar', () => {
   assert.equal(
     u({ log_format_ua: null }).length,
     0,
-    'olculemeyen log_format_ua uyari uretmemeli (best effort)',
+    'olculemeyen log_format_ua uyari uretmemeli (best effort)'
   );
   const e = (ek) => dg.onKontrolDegerlendir({ ...temiz, ...ek }).engeller;
   assert.equal(e({ ip_yerel: false }).length, 1);
@@ -684,7 +697,7 @@ test('YD8 on kontrol: engeller ve acik onay isteyen uyarilar', () => {
 const ARAC = Object.freeze({
   dizin: '/sw/BMW_PORTAL/nginx_loadtest/araclar/5',
   k6Sha256: 'cd'.repeat(32),
-  wrkSha256: 'ef'.repeat(32),
+  wrkSha256: 'ef'.repeat(32)
 });
 
 function evOrnek(ek = {}) {
@@ -701,9 +714,9 @@ function evOrnek(ek = {}) {
       senaryo: { tur: 'K', tsv: s.tsv, sha256: s.sha256 },
       p,
       kok: '/sw/BMW_PORTAL/nginx_loadtest',
-      arac: ARAC,
+      arac: ARAC
     }),
-    ...ek,
+    ...ek
   };
 }
 
@@ -736,7 +749,7 @@ test('YD9 extra_vars son kapisi: yalniz sozlesme anahtarlari, hepsi metin, b64 v
     'yuk_butce_sn',
     'yuk_k6_yolu',
     'yuk_ua_onek',
-    'yuk_cikti_kok',
+    'yuk_cikti_kok'
   ]);
   assert.deepEqual(dg.EKSTRA_ANAHTARLAR.slice(23, 30), [
     'yuk_hedef_turu',
@@ -745,7 +758,7 @@ test('YD9 extra_vars son kapisi: yalniz sozlesme anahtarlari, hepsi metin, b64 v
     'yuk_is_parcacigi',
     'yuk_wrk_yolu',
     'yuk_tavan_rps',
-    'yuk_son_epoch',
+    'yuk_son_epoch'
   ]);
   assert.deepEqual(dg.EKSTRA_ANAHTARLAR.slice(30), [
     'yuk_arac_dizin',
@@ -755,7 +768,7 @@ test('YD9 extra_vars son kapisi: yalniz sozlesme anahtarlari, hepsi metin, b64 v
     'yuk_srv_ayar',
     'yuk_srv_seviye',
     'yuk_srv_static',
-    'yuk_srv_dizin',
+    'yuk_srv_dizin'
   ]);
   assert.deepEqual(
     [
@@ -764,17 +777,19 @@ test('YD9 extra_vars son kapisi: yalniz sozlesme anahtarlari, hepsi metin, b64 v
       ev.yuk_baglantilar,
       ev.yuk_is_parcacigi,
       ev.yuk_tavan_rps,
-      ev.yuk_wrk_yolu,
+      ev.yuk_wrk_yolu
     ],
-    ['sunucu', 'k6', '', '', '', '/yeni-playbook-gerekli/wrk'],
+    ['sunucu', 'k6', '', '', '', '/yeni-playbook-gerekli/wrk']
   );
-  for (const [k, v] of Object.entries(ev)) assert.equal(typeof v, 'string', k);
+  for (const [k, v] of Object.entries(ev)) {
+    assert.equal(typeof v, 'string', k);
+  }
   assert.equal(ev.yuk_hizlar, '100 250 400');
   assert.equal(ev.yuk_butce_sn, '1380'); // 60 + 6 x (30 + 120 + 30 + 20) + 120
   assert.equal(ev.yuk_ua_onek, 'portal-yuktesti');
   assert.equal(
     Buffer.from(ev.yuk_senaryo_b64, 'base64').toString('utf8'),
-    '1\t1\tjs\tkucuk\t/a.js\n1\t1\tcss\tkucuk\t/b.css\n',
+    '1\t1\tjs\tkucuk\t/a.js\n1\t1\tcss\tkucuk\t/b.css\n'
   );
   const ihlal = (ek) => dg.ekstraDegiskenleriDenetle(evOrnek(ek));
   assert.deepEqual(ihlal({ LIMIT_MUAF: '1' }), ['LIMIT_MUAF']);
@@ -783,7 +798,7 @@ test('YD9 extra_vars son kapisi: yalniz sozlesme anahtarlari, hepsi metin, b64 v
   assert.ok(ihlal({ yuk_hizlar: '100 10000' }).includes('yuk_hizlar'));
   assert.ok(
     !ihlal({ yuk_hizlar: '1000 5000' }).includes('yuk_hizlar'),
-    'son kapi 4 haneli hizi (5000) reddetti',
+    'son kapi 4 haneli hizi (5000) reddetti'
   );
   assert.ok(ihlal({ yuk_maxvu: '1001' }).includes('yuk_maxvu'));
   assert.ok(!ihlal({ yuk_maxvu: '1000' }).includes('yuk_maxvu'));
@@ -793,15 +808,15 @@ test('YD9 extra_vars son kapisi: yalniz sozlesme anahtarlari, hepsi metin, b64 v
   assert.ok(ihlal({ yuk_senaryo_sha256: '0'.repeat(64) }).includes('yuk_senaryo_sha256'));
   assert.ok(
     ihlal({
-      yuk_senaryo_b64: Buffer.from('1\t1\tjs\tkucuk\t//evil/x\n').toString('base64'),
-    }).includes('yuk_senaryo_b64'),
+      yuk_senaryo_b64: Buffer.from('1\t1\tjs\tkucuk\t//evil/x\n').toString('base64')
+    }).includes('yuk_senaryo_b64')
   );
   assert.ok(ihlal({ yuk_k6_yolu: '/home/../etc/k6' }).includes('yuk_k6_yolu'));
   assert.ok(ihlal({ yuk_cikti_kok: '/sw/../x' }).includes('yuk_cikti_kok'));
   assert.ok(ihlal({ yuk_butce_sn: '2701' }).includes('yuk_butce_sn'));
   assert.ok(
     ihlal({ yuk_tekrar: 2 }).includes('yuk_tekrar'),
-    'sayi tipi kabul edildi (metin bekleniyor)',
+    'sayi tipi kabul edildi (metin bekleniyor)'
   );
   const eksik = evOrnek();
   delete eksik.yuk_cikti_kok;
@@ -817,12 +832,12 @@ test('YD9 extra_vars son kapisi: yalniz sozlesme anahtarlari, hepsi metin, b64 v
   assert.equal(dg.wrkYolu, undefined);
   assert.equal(
     dg.ciktiKok({ NGINX_LOADTEST_DIR: '/sw/BMW_PORTAL_DEV/nginx_loadtest/' }),
-    '/sw/BMW_PORTAL_DEV/nginx_loadtest',
+    '/sw/BMW_PORTAL_DEV/nginx_loadtest'
   );
   assert.equal(dg.ciktiKok({}), '/sw/BMW_PORTAL/nginx_loadtest');
   assert.equal(
     dg.kosuDizini('/sw/BMW_PORTAL/nginx_loadtest', '17'),
-    '/sw/BMW_PORTAL/nginx_loadtest/17',
+    '/sw/BMW_PORTAL/nginx_loadtest/17'
   );
 });
 
@@ -838,36 +853,45 @@ test('YD10 kaynaklariOku: parametreli IN listesi, tablo yoksa veri yok, tarama h
           recordset: [
             { hostname: 'orngxt33', env: 'test', ip: '10.0.0.5' },
             { hostname: 'ORNGXT34', env: 'test', ip: '10.0.0.6' },
-            { hostname: 'ORNGXP40', env: 'Production', ip: '10.9.0.1' },
-          ],
+            { hostname: 'ORNGXP40', env: 'Production', ip: '10.9.0.1' }
+          ]
         };
       }
-      if (/FROM dbo\.Inventory/.test(q)) return { recordset: [{ host: 'ORNGXT33', env: 'Test' }] };
-      if (/OBJECT_ID/.test(q)) return { recordset: [{ oid: tablolarVar ? 1 : null }] };
-      if (/Nginx_Audit_Servers/.test(q))
+      if (/FROM dbo\.Inventory/.test(q)) {
+        return { recordset: [{ host: 'ORNGXT33', env: 'Test' }] };
+      }
+      if (/OBJECT_ID/.test(q)) {
+        return { recordset: [{ oid: tablolarVar ? 1 : null }] };
+      }
+      if (/Nginx_Audit_Servers/.test(q)) {
         return {
           recordset: [
-            { host: 'ORNGXT33', listen: '10.0.0.9:443 ssl', server_name: 'app.test.local' },
-          ],
+            { host: 'ORNGXT33', listen: '10.0.0.9:443 ssl', server_name: 'app.test.local' }
+          ]
         };
+      }
       // Settings: gun seek'i (d / o), host basina varlik, etkin gunun limit satirlari.
-      if (/ AS d,\s+CONVERT/.test(q)) return { recordset: [{ d: '2026-10-28', o: '2026-10-27' }] };
-      if (/ AS d_var,/.test(q))
+      if (/ AS d,\s+CONVERT/.test(q)) {
+        return { recordset: [{ d: '2026-10-28', o: '2026-10-27' }] };
+      }
+      if (/ AS d_var,/.test(q)) {
         return {
           recordset: params
             .filter((p) => /^a\d+$/.test(p.name))
-            .map((p) => ({ host: p.value, d_var: 1, o_var: 1 })),
+            .map((p) => ({ host: p.value, d_var: 1, o_var: 1 }))
         };
-      if (/Nginx_Audit_Settings/.test(q))
+      }
+      if (/Nginx_Audit_Settings/.test(q)) {
         return {
           recordset: [
             {
               host: 'ORNGXT33',
               directive: 'limit_req_zone',
-              value: '$binary_remote_addr zone=r:1m rate=100r/s',
-            },
-          ],
+              value: '$binary_remote_addr zone=r:1m rate=100r/s'
+            }
+          ]
         };
+      }
       throw new Error(`beklenmeyen sorgu: ${q}`);
     };
   const k = await dg.kaynaklariOku({ query: veri(true), sql });
@@ -879,7 +903,7 @@ test('YD10 kaynaklariOku: parametreli IN listesi, tablo yoksa veri yok, tarama h
     hizSiniri: 90,
     vuSiniri: null,
     limitReq: 100,
-    limitConn: null,
+    limitConn: null
   });
   // /hedefler yolu (tek hedef modeli): tarama yalniz hostOrtami'ndan gecen hostlar icin (ad kurali yok); prod host
   // (ORNGXP40) ve dbo.Inventory satiri olmayan host (ORNGXT34) tarama / limit okumasina girmez.
@@ -897,7 +921,7 @@ test('YD10 kaynaklariOku: parametreli IN listesi, tablo yoksa veri yok, tarama h
     hizSiniri: null,
     vuSiniri: null,
     limitReq: null,
-    limitConn: null,
+    limitConn: null
   });
   // Tarama sorgusu HATASI 424 (okunamadi != yok).
   await assert.rejects(
@@ -907,9 +931,9 @@ test('YD10 kaynaklariOku: parametreli IN listesi, tablo yoksa veri yok, tarama h
       query: async (q, p) =>
         /Nginx_Audit_Servers\s+WHERE/.test(q)
           ? Promise.reject(new Error('timeout'))
-          : veri(true)(q, p),
+          : veri(true)(q, p)
     }),
-    (e) => e.status === 424 && /Nginx_Audit_Servers/.test(e.message),
+    (e) => e.status === 424 && /Nginx_Audit_Servers/.test(e.message)
   );
 });
 
@@ -937,21 +961,27 @@ test('YD11 e-posta suphesi dogrusal: eski ifadeyle birebir ayni karar, 2 KB yol 
   const karsilastir = (s) => {
     toplam += 1;
     const eski = EPOSTA_ESKI.test(s);
-    if (eski) pozitif += 1;
-    if (dg.epostaMi(s) !== eski && farklar.length < 10) farklar.push(JSON.stringify(s));
+    if (eski) {
+      pozitif += 1;
+    }
+    if (dg.epostaMi(s) !== eski && farklar.length < 10) {
+      farklar.push(JSON.stringify(s));
+    }
   };
   // 1) Duz rastgele: alfabe sabit, uzunluk 0..40.
-  for (let i = 0; i < 20000; i += 1) karsilastir(uret(Math.floor(r() * 41)));
+  for (let i = 0; i < 20000; i += 1) {
+    karsilastir(uret(Math.floor(r() * 41)));
+  }
   // 2) E-postaya yakin rastgele (ayni alfabe): pozitif ve sinir durumlari bol olsun.
   const etiket = () =>
     Array.from({ length: 1 + Math.floor(r() * 5) }, () => sec(['a', 'A', '1', '-', 'a', 'A'])).join(
-      '',
+      ''
     );
   for (let i = 0; i < 20000; i += 1) {
     const yerel = uret(Math.floor(r() * 6));
     const alan = Array.from({ length: Math.floor(r() * 4) }, etiket).join('.');
     const son = Array.from({ length: Math.floor(r() * 4) }, () => sec(['a', 'A', 'a', '1'])).join(
-      '',
+      ''
     );
     const gurultu = r() < 0.3 ? uret(Math.floor(r() * 3)) : '';
     karsilastir(`${yerel}@${alan}${r() < 0.8 ? '.' : ''}${son}${gurultu}`.slice(0, 40));
@@ -978,18 +1008,19 @@ test('YD11 e-posta suphesi dogrusal: eski ifadeyle birebir ayni karar, 2 KB yol 
     'a@a.co.',
     'ali.veli@ornek.invalid',
     'x@y.zz@',
-    '',
-  ])
+    ''
+  ]) {
     karsilastir(s);
+  }
   assert.deepEqual(
     farklar,
     [],
-    `dogrusal uygulama eski ifadeden farkli karar verdi: ${farklar.join(', ')}`,
+    `dogrusal uygulama eski ifadeden farkli karar verdi: ${farklar.join(', ')}`
   );
   assert.ok(toplam >= 40000);
   assert.ok(
     pozitif >= 1000 && toplam - pozitif >= 1000,
-    `ornekte yeterli pozitif/negatif yok (${pozitif}/${toplam}) - karsilastirma iki sonucu da sinamali`,
+    `ornekte yeterli pozitif/negatif yok (${pozitif}/${toplam}) - karsilastirma iki sonucu da sinamali`
   );
   // Alan kismi 253 karakterden uzunsa e-posta sayilmaz (DNS tavani; ifade asla bu kadar gitmez).
   assert.equal(dg.epostaMi(`a@${'b'.repeat(250)}.com`), false);
@@ -1007,13 +1038,13 @@ test('YD11 e-posta suphesi dogrusal: eski ifadeyle birebir ayni karar, 2 KB yol 
   for (const yol of [
     `/${'a'.repeat(1000)}@${'a'.repeat(1000)}`,
     `/${'a'.repeat(1790)}@${'a'.repeat(250)}`,
-    `/${'a'.repeat(600)}@${'a.'.repeat(120)}a`,
+    `/${'a'.repeat(600)}@${'a.'.repeat(120)}a`
   ]) {
     assert.ok(yol.length <= dg.SINIRLAR.maxYolUzunlugu);
     const ms = sure(yol);
     assert.ok(
       ms < 50,
-      `${yol.length} karakterlik '@'li yol ${ms.toFixed(1)} ms surdu (>= 50 ms: geri izleme)`,
+      `${yol.length} karakterlik '@'li yol ${ms.toFixed(1)} ms surdu (>= 50 ms: geri izleme)`
     );
   }
   // Uygulama yeri degismedi: PARCA basina (statik uzantili parca muaf, yol ayiraci parcayi boler).
@@ -1029,12 +1060,13 @@ test('YD12 noktali virgul (yol parametresi) her katmanda reddedilir', () => {
     '/a;b',
     '/a/;/b.js',
     '/glomo/main.js;JSESSIONID=x',
-    '/x;sid=1/y.css',
-  ])
+    '/x;sid=1/y.css'
+  ]) {
     assert.equal(dg.yolDenetle(yol), dg.NOKTALI_VIRGUL_NEDENI, yol);
+  }
   assert.equal(
     dg.NOKTALI_VIRGUL_NEDENI,
-    'yolda ";" parametresi var (ör. ;jsessionid) — oturum bilgisi senaryoya giremez',
+    'yolda ";" parametresi var (ör. ;jsessionid) — oturum bilgisi senaryoya giremez'
   );
   // Senaryo satiri: 400 + satir numarasi + ayni neden.
   const s = dg.senaryoSatirlari([SATIR('/a.js'), SATIR('/b.js;jsessionid=AB12')]);
@@ -1047,17 +1079,17 @@ test('YD12 noktali virgul (yol parametresi) her katmanda reddedilir', () => {
       .ekstraDegiskenleriDenetle(
         evOrnek({
           yuk_senaryo_b64: Buffer.from(tsv).toString('base64'),
-          yuk_senaryo_sha256: dg.sha256Hex(tsv),
-        }),
+          yuk_senaryo_sha256: dg.sha256Hex(tsv)
+        })
       )
-      .includes('yuk_senaryo_b64'),
+      .includes('yuk_senaryo_b64')
   );
 });
 
 test('YD13 boyut ve satir sayisi siniri satir denetiminden ONCE', () => {
   // Tavani asan govdede satirlar gecersiz olsa da (tur 'exe', yol cok uzun) cevap 409 boyut: satirlar taranmadi.
   const iri = Array.from({ length: 2 }, () =>
-    SATIR(`/${'a'.repeat(150 * 1024)}.js`, { tur: 'exe' }),
+    SATIR(`/${'a'.repeat(150 * 1024)}.js`, { tur: 'exe' })
   );
   const r = dg.senaryoSatirlari(iri);
   assert.deepEqual([r.status, r.code], [409, 'sinir_asildi'], JSON.stringify(r).slice(0, 200));
@@ -1072,52 +1104,52 @@ test('YD13 boyut ve satir sayisi siniri satir denetiminden ONCE', () => {
   assert.equal(k.ok, true, JSON.stringify(k).slice(0, 200));
   assert.ok(
     Buffer.byteLength(k.tsv) <= dg.SINIRLAR.maxTsvBayt &&
-      Buffer.byteLength(k.tsv) > dg.SINIRLAR.maxTsvBayt - 4096,
+      Buffer.byteLength(k.tsv) > dg.SINIRLAR.maxTsvBayt - 4096
   );
   // Son kapi: cozulmus hali 200 KB'yi asan b64 reddedilir.
   assert.ok(
     dg
       .ekstraDegiskenleriDenetle(evOrnek({ yuk_senaryo_b64: 'A'.repeat(300 * 1024) }))
-      .includes('yuk_senaryo_b64'),
+      .includes('yuk_senaryo_b64')
   );
 });
 
 test('YD14 (B3) olculmus cok kucuk limit (eski sifir sinir) hedefi KAPATMAZ: 409 yok, ayni limit uyarisi', () => {
   const t1 = dg.rateLimitTavani([
     { directive: 'limit_req_zone', value: '$binary_remote_addr zone=login:10m rate=1r/s' },
-    { directive: 'limit_req', value: 'zone=login burst=5' },
+    { directive: 'limit_req', value: 'zone=login burst=5' }
   ]);
   assert.deepEqual(t1, { hizSiniri: 0, vuSiniri: null, limitReq: 1, limitConn: null });
   const t2 = dg.rateLimitTavani([
     { directive: 'limit_conn_zone', value: '$binary_remote_addr zone=c:10m' },
-    { directive: 'limit_conn', value: 'c 1' },
+    { directive: 'limit_conn', value: 'c 1' }
   ]);
   assert.deepEqual(t2, { hizSiniri: null, vuSiniri: 0, limitReq: null, limitConn: 1 });
   assert.equal(
     dg.rateLimitTavani([
-      { directive: 'limit_req_zone', value: '$binary_remote_addr zone=z:1m rate=30r/m' },
+      { directive: 'limit_req_zone', value: '$binary_remote_addr zone=z:1m rate=30r/m' }
     ]).hizSiniri,
-    0,
+    0
   );
   // B3 (K2 "olculmus limit artik sinirlamaz"): parametreler limiti hic gormez; 409 YOK. Asim plan uyarisi (onay ister).
   const p10 = dg.parametreler({ hizlar: [10], maxvu: 10 }, { sni: false });
   assert.equal(p10.ok, true, JSON.stringify(p10));
   assert.deepEqual(dg.limitUyarilari(p10.deger, t1), [
-    'Seçilen hız (10/sn) hedefin ölçülmüş limit_req değerini (1 r/s) aşıyor; 429 alınırsa koşu durur.',
+    'Seçilen hız (10/sn) hedefin ölçülmüş limit_req değerini (1 r/s) aşıyor; 429 alınırsa koşu durur.'
   ]);
   assert.deepEqual(dg.limitUyarilari(p10.deger, t2), [
-    'Seçilen en çok VU (10) hedefin ölçülmüş limit_conn değerini (1) aşıyor; bu kadar bağlantı aynı anda açılırsa fazlası reddedilir (429 ya da 503) ve koşu durur ya da adım geçersiz sayılır.',
+    'Seçilen en çok VU (10) hedefin ölçülmüş limit_conn değerini (1) aşıyor; bu kadar bağlantı aynı anda açılırsa fazlası reddedilir (429 ya da 503) ve koşu durur ya da adım geçersiz sayılır.'
   ]);
   const w = dg.parametreler({ motor: 'wrk', baglantilar: [2, 4] }, { sni: false });
   assert.equal(w.ok, true);
   assert.deepEqual(dg.limitUyarilari(w.deger, t2), [
-    'Seçilen en çok bağlantı (4) hedefin ölçülmüş limit_conn değerini (1) aşıyor; fazla bağlantılar reddedilir (429 ya da 503) ve koşu durur.',
+    'Seçilen en çok bağlantı (4) hedefin ölçülmüş limit_conn değerini (1) aşıyor; fazla bağlantılar reddedilir (429 ya da 503) ve koşu durur.'
   ]);
   assert.equal(dg.sifirSinir, undefined, 'sifir sinir kapisi kaldirildi');
   assert.equal(dg.SIFIR_SINIR_MESAJI, undefined);
   assert.equal(dg.parametreler({ hizlar: [5000] }, { sni: false }).ok, true);
   const t3 = dg.rateLimitTavani([
-    { directive: 'limit_req_zone', value: '$binary_remote_addr zone=z:1m rate=2r/s' },
+    { directive: 'limit_req_zone', value: '$binary_remote_addr zone=z:1m rate=2r/s' }
   ]);
   assert.equal(t3.hizSiniri, 1);
   assert.equal(dg.parametreler({ hizlar: [1], maxvu: 10 }, { sni: false, ...t3 }).ok, true);
@@ -1132,7 +1164,7 @@ const like = (deger, desen) =>
     `^${String(desen)
       .split('%')
       .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('.*')}$`,
+      .join('.*')}$`
   ).test(String(deger));
 const ONCEKI_GUN = (g) =>
   new Date(Date.parse(`${g}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
@@ -1167,17 +1199,17 @@ function tbmwans(ek = {}) {
       { hostname: 'ORNGXT34', env: 'test', ip: '10.0.0.6' },
       { hostname: 'ORNGXT35', env: 'test', ip: '10.0.0.7' },
       { hostname: 'ORNGXP40', env: 'Production', ip: '10.9.0.1' },
-      { hostname: 'ORNGXT51', env: 'test', ip: '10.0.0.51' },
+      { hostname: 'ORNGXT51', env: 'test', ip: '10.0.0.51' }
     ],
     // Tek hedef modeli (2026-11-13): her hedef / IP sahibi dbo.Inventory'de olmali (ORNGXT35 paylasilan VIP sahibi).
     inventory: [
       { host: 'ORNGXT33', env: 'Test', ip: '10.0.0.5' },
       { host: 'ORNGXT34', env: 'Test', ip: '10.0.0.6' },
-      { host: 'ORNGXT35', env: 'Test', ip: '10.0.0.7' },
+      { host: 'ORNGXT35', env: 'Test', ip: '10.0.0.7' }
     ],
     ipEnvanteri: [
       { host: 'ORNGXT33', ip: '10.0.0.5' },
-      { host: 'ORNGXT34', ip: '10.0.0.6' },
+      { host: 'ORNGXT34', ip: '10.0.0.6' }
     ],
     ipEnvanteriYasSaat: 3,
     ipEnvanteriSon: '2026-10-28 06:00:00',
@@ -1185,27 +1217,27 @@ function tbmwans(ek = {}) {
       {
         host: 'ORNGXT33',
         listen: '10.0.0.9:443 ssl',
-        server_name: 'app.test.local api.test.local',
+        server_name: 'app.test.local api.test.local'
       },
       { host: 'ORNGXT34', listen: '443 ssl', server_name: 'rp.test.local' },
       { host: 'ORNGXT33', listen: '10.0.0.100:443 ssl', server_name: 'vip.test.local' },
       {
         host: 'ORNGXT35',
         listen: '10.0.0.100:443 ssl',
-        server_name: 'vip.test.local paylasilan.test.local',
+        server_name: 'vip.test.local paylasilan.test.local'
       },
       {
         host: 'ORNGXP40',
         listen: '10.9.0.1:443 ssl',
-        server_name: 'prod.only.local paylasilan.test.local',
-      },
+        server_name: 'prod.only.local paylasilan.test.local'
+      }
     ],
     taramaYasGun: 0,
     taramaSon: '2026-10-28',
     taramaGun: '2026-10-28',
     ayarlar: [],
     ayarGun: '2026-10-28',
-    ...ek,
+    ...ek
   };
   const sorgular = [];
   const tGun = (r) => r.gun || d.taramaGun;
@@ -1214,10 +1246,12 @@ function tbmwans(ek = {}) {
   // (eski okuma: mutasyon olcumunde ANLAMIYLA uygulanir, metin hatasina dusmez).
   const enSon = () => d.tarama.map(tGun).sort().at(-1);
   const pencereli = (t) => {
-    if (t.includes(SON_IKI))
+    if (t.includes(SON_IKI)) {
       return [t.replace(SON_IKI, '<P>'), d.tarama.filter((r) => tGun(r) >= ONCEKI_GUN(enSon()))];
-    if (t.includes(SON_TEK))
+    }
+    if (t.includes(SON_TEK)) {
       return [t.replace(SON_TEK, '<P>'), d.tarama.filter((r) => tGun(r) === enSon())];
+    }
     return [t, null];
   };
   const query = async (q, params = []) => {
@@ -1225,8 +1259,9 @@ function tbmwans(ek = {}) {
     sorgular.push({ q: t, params });
     const deger = (ad) => (params.find((p) => p.name === ad) || {}).value;
     const kume = new Set(params.map((p) => p.value));
-    if (t === 'SELECT hostname, env, ip, service FROM dbo.nginx_inventory')
+    if (t === 'SELECT hostname, env, ip, service FROM dbo.nginx_inventory') {
       return { recordset: d.nginx };
+    }
     // IP sahibi: LIKE anlamiyla (cok IP'li hucre de gelir; kesin eslesme kodda).
     if (t === 'SELECT host, env, ip FROM dbo.Inventory WHERE ip LIKE @ip0') {
       return { recordset: d.inventory.filter((r) => like(String(r.ip ?? ''), deger('ip0'))) };
@@ -1235,27 +1270,31 @@ function tbmwans(ek = {}) {
     if (t.startsWith(`SELECT host, env, ip FROM dbo.Inventory WHERE ${INV_KISA_AD} IN (`)) {
       return {
         recordset: d.inventory.filter((r) =>
-          kume.has(String(r.host).trim().split('.')[0].toUpperCase()),
-        ),
+          kume.has(String(r.host).trim().split('.')[0].toUpperCase())
+        )
       };
     }
     if (
       /^SELECT host, env, ip FROM dbo\.Inventory WHERE UPPER\(LTRIM\(RTRIM\(host\)\)\) IN \(/.test(
-        t,
+        t
       )
     ) {
       return {
-        recordset: d.inventory.filter((r) => kume.has(String(r.host).trim().toUpperCase())),
+        recordset: d.inventory.filter((r) => kume.has(String(r.host).trim().toUpperCase()))
       };
     }
-    if (t === "SELECT OBJECT_ID('dbo.IPInventory') AS oid")
+    if (t === "SELECT OBJECT_ID('dbo.IPInventory') AS oid") {
       return { recordset: [{ oid: d.ipEnvanteri ? 11 : null }] };
-    if (t === "SELECT OBJECT_ID('dbo.Nginx_Audit_Servers') AS oid")
+    }
+    if (t === "SELECT OBJECT_ID('dbo.Nginx_Audit_Servers') AS oid") {
       return { recordset: [{ oid: d.tarama ? 12 : null }] };
-    if (t === "SELECT OBJECT_ID('dbo.Nginx_Audit_Settings') AS oid")
+    }
+    if (t === "SELECT OBJECT_ID('dbo.Nginx_Audit_Settings') AS oid") {
       return { recordset: [{ oid: d.ayarlar ? 13 : null }] };
-    if (t === 'SELECT TOP 1 1 AS x FROM dbo.IPInventory')
+    }
+    if (t === 'SELECT TOP 1 1 AS x FROM dbo.IPInventory') {
       return { recordset: d.ipEnvanteri.length ? [{ x: 1 }] : [] };
+    }
     if (
       t ===
       'SELECT host, ip FROM dbo.IPInventory WHERE LTRIM(RTRIM(ip)) = @ip1 OR LTRIM(RTRIM(ip)) LIKE @ip2'
@@ -1264,8 +1303,8 @@ function tbmwans(ek = {}) {
         recordset: d.ipEnvanteri.filter(
           (r) =>
             String(r.ip ?? '').trim() === deger('ip1') ||
-            like(String(r.ip ?? '').trim(), deger('ip2')),
-        ),
+            like(String(r.ip ?? '').trim(), deger('ip2'))
+        )
       };
     }
     if (
@@ -1293,8 +1332,8 @@ function tbmwans(ek = {}) {
         recordset: TEKIL(
           pen
             .filter((r) => like(r.listen, deger('ip3')))
-            .map(({ host, listen }) => ({ host, listen })),
-        ),
+            .map(({ host, listen }) => ({ host, listen }))
+        )
       };
     }
     if (
@@ -1304,14 +1343,14 @@ function tbmwans(ek = {}) {
     ) {
       return {
         recordset: TEKIL(
-          pen.map((r) => ({ host: r.host, server_name: r.server_name ?? null, gun: tGun(r) })),
-        ),
+          pen.map((r) => ({ host: r.host, server_name: r.server_name ?? null, gun: tGun(r) }))
+        )
       };
     }
     if (
       pen &&
       tp.startsWith(
-        'SELECT host, listen, server_name, CONVERT(varchar(10), scan_date, 23) AS gun FROM dbo.Nginx_Audit_Servers WHERE <P> AND host IN (',
+        'SELECT host, listen, server_name, CONVERT(varchar(10), scan_date, 23) AS gun FROM dbo.Nginx_Audit_Servers WHERE <P> AND host IN ('
       )
     ) {
       return {
@@ -1321,15 +1360,15 @@ function tbmwans(ek = {}) {
             host: r.host,
             listen: r.listen,
             server_name: r.server_name,
-            gun: tGun(r),
-          })),
+            gun: tGun(r)
+          }))
       };
     }
     const hostParam = params.filter((p) => /^a\d+$/.test(p.name)).map((p) => p.value);
     if (t === AYAR_GUNLERI) {
       const gunler = [...new Set(d.ayarlar.map(aGun))].sort();
       return {
-        recordset: [{ d: gunler.at(-1) ?? null, o: gunler.length > 1 ? gunler.at(-2) : null }],
+        recordset: [{ d: gunler.at(-1) ?? null, o: gunler.length > 1 ? gunler.at(-2) : null }]
       };
     }
     if (t === AYAR_VARLIK(hostParam.length)) {
@@ -1339,8 +1378,8 @@ function tbmwans(ek = {}) {
         recordset: hostParam.map((h) => ({
           host: h,
           d_var: var1(h, deger('d')),
-          o_var: var1(h, deger('o')),
-        })),
+          o_var: var1(h, deger('o'))
+        }))
       };
     }
     if (t === AYAR_LIMIT(hostParam.length)) {
@@ -1350,9 +1389,9 @@ function tbmwans(ek = {}) {
             (r) =>
               hostParam.includes(r.host) &&
               aGun(r) === deger('g') &&
-              LIMIT_DIREKTIF.has(r.directive),
+              LIMIT_DIREKTIF.has(r.directive)
           )
-          .map(({ host, directive, value }) => ({ host, directive, value })),
+          .map(({ host, directive, value }) => ({ host, directive, value }))
       };
     }
     throw new Error(`beklenmeyen sorgu: ${t}`);
@@ -1369,15 +1408,15 @@ async function sinifla(
     hedefHost = null,
     yukHost = 'ORNGXT34',
     aglar = AG('10.20.30.0/24'),
-    yasak = YASAK(''),
-  } = {},
+    yasak = YASAK('')
+  } = {}
 ) {
   const t = tbmwans(veri);
   const k = await dg.kaynaklariOku({
     query: t.query,
     sql: t.sql,
     hostlar: [hedefHost, yukHost].filter(Boolean),
-    ip,
+    ip
   });
   return { r: dg.ipSinifla(ip, k, { aglar, yasak, hedefHost, yukHost }), k, t };
 }
@@ -1390,11 +1429,11 @@ test('YD15 serbestAglar fail-closed (/24 tabani, host bitli / ozel / bicimsiz at
   console.warn = (...a) => uyarilar.push(a.join(' '));
   try {
     const l = AG(
-      '10.20.30.0/24, 10.20.31.15;10.20.30.0/24 YD15-bicimsiz 10.21.0.3/24 10.22.0.0/23 127.0.0.0/24 169.254.9.0/24 224.1.1.0/24 0.0.0.0/24 10.23.0.0/33 10.24.0.0/024 010.1.2.3 10.25.0.128/25',
+      '10.20.30.0/24, 10.20.31.15;10.20.30.0/24 YD15-bicimsiz 10.21.0.3/24 10.22.0.0/23 127.0.0.0/24 169.254.9.0/24 224.1.1.0/24 0.0.0.0/24 10.23.0.0/33 10.24.0.0/024 010.1.2.3 10.25.0.128/25'
     );
     assert.deepEqual(
       l.map((a) => a.metin),
-      ['10.20.30.0/24', '10.20.31.15/32', '10.25.0.128/25'],
+      ['10.20.30.0/24', '10.20.31.15/32', '10.25.0.128/25']
     );
     assert.deepEqual(l[0], {
       metin: '10.20.30.0/24',
@@ -1402,21 +1441,24 @@ test('YD15 serbestAglar fail-closed (/24 tabani, host bitli / ozel / bicimsiz at
       maske: 4294967040,
       onek: 24,
       agAdresi: '10.20.30.0',
-      yayin: '10.20.30.255',
+      yayin: '10.20.30.255'
     });
     assert.deepEqual(
       [l[1].onek, l[1].agAdresi, l[1].yayin, l[1].maske],
-      [32, '10.20.31.15', '10.20.31.15', 4294967295],
+      [32, '10.20.31.15', '10.20.31.15', 4294967295]
     );
     assert.equal(l[2].yayin, '10.25.0.255');
     // Her atilan ham deger icin TEK ASCII uyari; ikinci okuma uyari tekrarlamaz.
     assert.equal(uyarilar.length, 10, uyarilar.join('\n'));
-    for (const u of uyarilar)
+    for (const u of uyarilar) {
       assert.match(u, /^\[NginxYukTesti\] NGINX_LOADTEST_SERBEST_AGLAR girdisi kullanilmadi \(/);
-    for (const u of uyarilar) assert.match(u, /^[\x20-\x7e]*$/, `uyari ASCII degil: ${u}`);
+    }
+    for (const u of uyarilar) {
+      assert.match(u, /^[\x20-\x7e]*$/, `uyari ASCII degil: ${u}`);
+    }
     assert.ok(
       uyarilar.some((u) => /\(host bitleri dolu\): "10\.21\.0\.3\/24"/.test(u)),
-      'host bitli girdi normallestirildi',
+      'host bitli girdi normallestirildi'
     );
     assert.ok(uyarilar.some((u) => /\(onek \/23 < \/24\): "10\.22\.0\.0\/23"/.test(u)));
     const n = uyarilar.length;
@@ -1431,16 +1473,16 @@ test('YD15 serbestAglar fail-closed (/24 tabani, host bitli / ozel / bicimsiz at
     assert.deepEqual(YASAK(''), { liste: [], hatali: [] });
     assert.deepEqual(dg.serbestYasak({}), { liste: [], hatali: [] });
     const y = YASAK(
-      '10.0.0.0/8, 192.168.1.7 YD15-yasak-bozuk 10.1.2.3/24 172.16.0.0/12 10.0.0.0/8',
+      '10.0.0.0/8, 192.168.1.7 YD15-yasak-bozuk 10.1.2.3/24 172.16.0.0/12 10.0.0.0/8'
     );
     assert.deepEqual(
       y.liste.map((a) => a.metin),
-      ['10.0.0.0/8', '192.168.1.7/32', '172.16.0.0/12'],
+      ['10.0.0.0/8', '192.168.1.7/32', '172.16.0.0/12']
     );
     assert.deepEqual(y.hatali, ['YD15-yasak-bozuk', '10.1.2.3/24']);
     assert.deepEqual(
       YASAK('0.0.0.0/0 127.0.0.0/8 10.0.0.0/16').liste.map((a) => a.metin),
-      ['0.0.0.0/0', '127.0.0.0/8', '10.0.0.0/16'],
+      ['0.0.0.0/0', '127.0.0.0/8', '10.0.0.0/16']
     );
     assert.deepEqual(YASAK('0.0.0.0/0').liste[0].maske, 0);
   } finally {
@@ -1452,8 +1494,9 @@ test('YD16 agIcinde ve ag / yayin adresi dislamasi (/30 ve alti; /31, /32 serbes
   const [a24] = AG('10.20.30.0/24');
   assert.equal(dg.agIcinde('10.20.30.40', a24), true);
   assert.equal(dg.agIcinde('10.20.31.40', a24), false);
-  for (const kotu of ['10.20.30.256', 'x', '', null])
+  for (const kotu of ['10.20.30.256', 'x', '', null]) {
     assert.equal(dg.agIcinde(kotu, a24), false, String(kotu));
+  }
   assert.equal(dg.agIcinde('10.20.30.40', null), false);
   assert.equal(dg.agIcinde('223.255.255.254', YASAK('0.0.0.0/0').liste[0]), true);
   const [a8] = YASAK('10.0.0.0/8').liste;
@@ -1469,13 +1512,13 @@ test('YD16 agIcinde ve ag / yayin adresi dislamasi (/30 ve alti; /31, /32 serbes
     null,
     null,
     '10.20.30.0/24',
-    '10.20.30.0/24',
+    '10.20.30.0/24'
   ]);
   assert.deepEqual(['10.20.40.4', '10.20.40.5', '10.20.40.6', '10.20.40.7'].map(bul), [
     null,
     '10.20.40.4/30',
     '10.20.40.4/30',
-    null,
+    null
   ]);
   assert.deepEqual(['10.20.50.8', '10.20.50.9'].map(bul), ['10.20.50.8/31', '10.20.50.8/31']);
   assert.equal(bul('10.20.60.9'), '10.20.60.9/32');
@@ -1490,7 +1533,7 @@ test('YD16 agIcinde ve ag / yayin adresi dislamasi (/30 ve alti; /31, /32 serbes
     tur: 'serbest',
     host: null,
     ag: '10.20.30.0/24',
-    digerSahipler: [],
+    digerSahipler: []
   });
 });
 
@@ -1505,7 +1548,7 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
   assert.deepEqual([...k.ipSahipleri.get('ORNGXT33')].sort(), [
     'dbo.IPInventory',
     'dbo.Inventory',
-    'dbo.nginx_inventory',
+    'dbo.nginx_inventory'
   ]);
   // Paylasilan VIP + hedefHost -> sunucu (host secici; diger sahip de kurala uymali - tek hedef modeli).
   ({ r } = await sinifla('10.0.0.100', { hedefHost: 'ORNGXT33' }));
@@ -1520,54 +1563,52 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
     [
       409,
       'ip_belirsiz',
-      '10.0.0.100 birden çok sunucuda tanımlı (ORNGXT33, ORNGXT35); hedef sunucuyu listeden seçin.',
-    ],
+      '10.0.0.100 birden çok sunucuda tanımlı (ORNGXT33, ORNGXT35); hedef sunucuyu listeden seçin.'
+    ]
   );
   assert.deepEqual(r.sahipler, [
     { host: 'ORNGXT33', env: 'TEST', nginx: true, kaynaklar: ['tarama'] },
-    { host: 'ORNGXT35', env: 'TEST', nginx: true, kaynaklar: ['tarama'] },
+    { host: 'ORNGXT35', env: 'TEST', nginx: true, kaynaklar: ['tarama'] }
   ]);
   // nginx sahibi + Inventory'de baska host -> ip_belirsiz (nginx'li / nginx'siz ayrimi yok); host secici iki sahipten birini secer.
   const ikiSahip = {
-    inventory: [...tbmwans().d.inventory, { host: 'ORAPPT09', env: 'Test', ip: '10.0.0.9' }],
+    inventory: [...tbmwans().d.inventory, { host: 'ORAPPT09', env: 'Test', ip: '10.0.0.9' }]
   };
   ({ r } = await sinifla('10.0.0.9', { veri: ikiSahip }));
   assert.deepEqual(
     [r.code, r.message],
     [
       'ip_belirsiz',
-      '10.0.0.9 birden çok sunucuda tanımlı (ORAPPT09, ORNGXT33); hedef sunucuyu listeden seçin.',
-    ],
+      '10.0.0.9 birden çok sunucuda tanımlı (ORAPPT09, ORNGXT33); hedef sunucuyu listeden seçin.'
+    ]
   );
-  for (const h of ['ORAPPT09', 'ORNGXT33'])
+  for (const h of ['ORAPPT09', 'ORNGXT33']) {
     assert.deepEqual(
       (await sinifla('10.0.0.9', { veri: ikiSahip, hedefHost: h })).r,
       { ok: true, tur: 'sunucu', host: h },
-      h,
+      h
     );
+  }
   // Paylasilan IP'nin sahiplerinden biri kurala uymazsa host secici de red (fail-closed).
   ({ r } = await sinifla('10.0.0.9', {
     veri: {
-      inventory: [
-        ...tbmwans().d.inventory,
-        { host: 'ORAPPP09', env: 'Production', ip: '10.0.0.9' },
-      ],
+      inventory: [...tbmwans().d.inventory, { host: 'ORAPPP09', env: 'Production', ip: '10.0.0.9' }]
     },
-    hedefHost: 'ORNGXT33',
+    hedefHost: 'ORNGXT33'
   }));
   assert.deepEqual(
     [r.code, r.message],
     [
       'hedef_uretim',
-      '10.0.0.9, ORAPPP09 sunucusuna ait (dbo.Inventory ortamı Production); yük testi yapılmaz.',
-    ],
+      '10.0.0.9, ORAPPP09 sunucusuna ait (dbo.Inventory ortamı Production); yük testi yapılmaz.'
+    ]
   );
   // Adi cozulemeyen sahip -> ip_sahibi_cozulemedi, hedefHost'suz VE hedefHost'lu (fail-closed).
   const bozukAd = {
     ipEnvanteri: [
       { host: 'ORNGXT33', ip: '10.0.0.5' },
-      { host: 'bad_host!', ip: '10.0.0.9' },
-    ],
+      { host: 'bad_host!', ip: '10.0.0.9' }
+    ]
   };
   for (const hedefHost of [null, 'ORNGXT33']) {
     ({ r } = await sinifla('10.0.0.9', { veri: bozukAd, hedefHost }));
@@ -1576,9 +1617,9 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
       [
         409,
         'ip_sahibi_cozulemedi',
-        "10.0.0.9 adı çözülemeyen bir envanter kaydına ait (dbo.IPInventory); IP'nin sahibi bilinmediği için yük testi yapılmaz.",
+        "10.0.0.9 adı çözülemeyen bir envanter kaydına ait (dbo.IPInventory); IP'nin sahibi bilinmediği için yük testi yapılmaz."
       ],
-      String(hedefHost),
+      String(hedefHost)
     );
   }
   // Yasak listesinde gecersiz girdi -> tum yuk testi kapali (sunucu IP'sinde de).
@@ -1589,15 +1630,15 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
       [
         409,
         'ip_yasak_listesi_gecersiz',
-        'NGINX_LOADTEST_SERBEST_YASAK okunamadı (geçersiz girdi: YD17-bozuk); liste düzeltilene kadar yük testi yapılmaz.',
+        'NGINX_LOADTEST_SERBEST_YASAK okunamadı (geçersiz girdi: YD17-bozuk); liste düzeltilene kadar yük testi yapılmaz.'
       ],
-      ip,
+      ip
     );
   }
   // Yasakli ag -> ip_yasakli_agda (sunucu IP'sinde de; izin listesinden ONCE).
   for (const [ip, ag] of [
     ['10.0.0.9', '10.0.0.0/24'],
-    ['10.20.30.40', '10.20.30.40/32'],
+    ['10.20.30.40', '10.20.30.40/32']
   ]) {
     ({ r } = await sinifla(ip, { yasak: YASAK(`10.99.0.0/16 ${ag}`) }));
     assert.deepEqual(
@@ -1605,9 +1646,9 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
       [
         409,
         'ip_yasakli_agda',
-        `${ip} yasaklı bir ağda (${ag}, NGINX_LOADTEST_SERBEST_YASAK); yük testi yapılmaz.`,
+        `${ip} yasaklı bir ağda (${ag}, NGINX_LOADTEST_SERBEST_YASAK); yük testi yapılmaz.`
       ],
-      ip,
+      ip
     );
   }
   // Addan PROD / EDU, dbo.Inventory'de olmayan, ALPHA / Production Inventory sahibi ve uretim isareti -> hedef_uretim.
@@ -1616,11 +1657,11 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
     assert.deepEqual(
       [x.status, x.code, x.message],
       [409, 'hedef_uretim', `${ip}, ${host} sunucusuna ait (${sebep}); yük testi yapılmaz.`],
-      ip,
+      ip
     );
     assert.ok(
       Array.isArray(x.sahipler) && x.sahipler.some((s) => s.host === host),
-      'sahipler govdede yok',
+      'sahipler govdede yok'
     );
   };
   await uretim('10.9.0.1', {}, 'ortamı PROD', 'ORNGXP40');
@@ -1629,45 +1670,45 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
     '10.20.30.60',
     { ipEnvanteri: [{ host: 'WEBSRV01', ip: '10.20.30.60' }] },
     "dbo.Inventory'de kayıtlı değil",
-    'WEBSRV01',
+    'WEBSRV01'
   );
   await uretim(
     '10.20.30.51',
     { inventory: [{ host: 'ORALP01', env: 'Alpha', ip: '10.20.30.51' }] },
     'dbo.Inventory ortamı Alpha',
-    'ORALP01',
+    'ORALP01'
   );
   await uretim(
     '10.20.30.50',
     { inventory: [{ host: 'ORDBP01', env: 'Production', ip: '10.20.30.50' }] },
     'dbo.Inventory ortamı Production',
-    'ORDBP01',
+    'ORDBP01'
   );
   const isaretli = tbmwans().d.nginx.map((x) =>
-    x.hostname === 'ORNGXT35' ? { ...x, env: 'Production' } : x,
+    x.hostname === 'ORNGXT35' ? { ...x, env: 'Production' } : x
   );
   await uretim(
     '10.0.0.7',
     { nginx: isaretli },
     'üretim işareti: dbo.nginx_inventory.env=Production',
-    'ORNGXT35',
+    'ORNGXT35'
   );
   // Yuk makinesinin kendi IP'si -> ayni_host; yukHost verilmezse denetim atlanir.
   ({ r } = await sinifla('10.0.0.6'));
   assert.deepEqual(
     [r.code, r.message],
-    ['ayni_host', "10.0.0.6 yük makinesinin (ORNGXT34) kendi IP'si; hedef olamaz."],
+    ['ayni_host', "10.0.0.6 yük makinesinin (ORNGXT34) kendi IP'si; hedef olamaz."]
   );
   ({ r } = await sinifla('10.0.0.6', { yukHost: null }));
   assert.deepEqual([r.tur, r.host], ['sunucu', 'ORNGXT34']);
   // Tek hedef modeli: nginx olmayan TEST Inventory sahibi -> sunucu (izinli agda olsa da serbest DEGIL); sahipsiz -> serbest.
   ({ r } = await sinifla('10.20.30.41', {
-    veri: { inventory: [{ host: 'ORAPPT01', env: 'Test', ip: '10.20.30.41' }] },
+    veri: { inventory: [{ host: 'ORAPPT01', env: 'Test', ip: '10.20.30.41' }] }
   }));
   assert.deepEqual(r, { ok: true, tur: 'sunucu', host: 'ORAPPT01' });
   ({ r } = await sinifla('10.20.30.41', {
     veri: { inventory: [{ host: 'ORAPPT01', env: 'Test', ip: '10.20.30.41' }] },
-    aglar: [],
+    aglar: []
   }));
   assert.deepEqual(r, { ok: true, tur: 'sunucu', host: 'ORAPPT01' });
   ({ r } = await sinifla('10.20.30.40'));
@@ -1676,7 +1717,7 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
     tur: 'serbest',
     host: null,
     ag: '10.20.30.0/24',
-    digerSahipler: [],
+    digerSahipler: []
   });
   // Sahipsiz + izin listesi bos -> serbest_kapali.
   ({ r } = await sinifla('10.20.30.40', { aglar: [] }));
@@ -1685,8 +1726,8 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
     [
       409,
       'serbest_kapali',
-      '10.20.30.40 hiçbir envanterde kayıtlı değil ve serbest hedef kapalı (NGINX_LOADTEST_SERBEST_AGLAR tanımlı değil).',
-    ],
+      '10.20.30.40 hiçbir envanterde kayıtlı değil ve serbest hedef kapalı (NGINX_LOADTEST_SERBEST_AGLAR tanımlı değil).'
+    ]
   );
   // Izinli aglarin disi -> ip_izinli_agda_degil.
   ({ r } = await sinifla('10.20.31.40', { aglar: AG('10.20.30.0/24 10.20.32.7') }));
@@ -1695,15 +1736,15 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
     [
       409,
       'ip_izinli_agda_degil',
-      '10.20.31.40 hiçbir envanterde kayıtlı değil ve izinli ağların (10.20.30.0/24, 10.20.32.7/32) dışında.',
-    ],
+      '10.20.31.40 hiçbir envanterde kayıtlı değil ve izinli ağların (10.20.30.0/24, 10.20.32.7/32) dışında.'
+    ]
   );
   // Tarama yok / IPInventory yok / bos -> 424 envanter_okunamadi (sahipsizlik kanitlanamaz).
   for (const [veri, eksik] of [
     [{ tarama: null }, 'dbo.Nginx_Audit_Servers'],
     [{ ipEnvanteri: null }, 'dbo.IPInventory'],
     [{ ipEnvanteri: [] }, 'dbo.IPInventory'],
-    [{ tarama: null, ipEnvanteri: null }, 'dbo.Nginx_Audit_Servers ve dbo.IPInventory'],
+    [{ tarama: null, ipEnvanteri: null }, 'dbo.Nginx_Audit_Servers ve dbo.IPInventory']
   ]) {
     ({ r } = await sinifla('10.20.30.40', { veri }));
     assert.deepEqual(
@@ -1711,59 +1752,59 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
       [
         424,
         'envanter_okunamadi',
-        `Serbest hedef için IP sahipliği doğrulanamadı: ${eksik} okunamadı ya da boş.`,
+        `Serbest hedef için IP sahipliği doğrulanamadı: ${eksik} okunamadı ya da boş.`
       ],
-      JSON.stringify(veri),
+      JSON.stringify(veri)
     );
   }
   // Sunucu IP'si icin IPInventory eksikligi siniflandirmayi durdurmaz (yalniz serbest ister).
   assert.equal((await sinifla('10.0.0.5', { veri: { ipEnvanteri: null } })).r.tur, 'sunucu');
   // Bayat envanter -> 424 envanter_bayat (metinde tarih ve yas; yalniz tutmayan parcalar).
   ({ r } = await sinifla('10.20.30.40', {
-    veri: { ipEnvanteriYasSaat: 49, ipEnvanteriSon: '2026-10-26 05:00:00' },
+    veri: { ipEnvanteriYasSaat: 49, ipEnvanteriSon: '2026-10-26 05:00:00' }
   }));
   assert.deepEqual(
     [r.status, r.code, r.message],
     [
       424,
       'envanter_bayat',
-      'Serbest hedef için envanter bayat: dbo.IPInventory son yükleme 2026-10-26 05:00:00 (49 saat önce, en çok 48); yükleyici / tarama işlerini kontrol edin.',
-    ],
+      'Serbest hedef için envanter bayat: dbo.IPInventory son yükleme 2026-10-26 05:00:00 (49 saat önce, en çok 48); yükleyici / tarama işlerini kontrol edin.'
+    ]
   );
   ({ r } = await sinifla('10.20.30.40', { veri: { taramaYasGun: 3, taramaSon: '2026-10-25' } }));
   assert.equal(
     r.message,
-    'Serbest hedef için envanter bayat: nginx taraması 2026-10-25 (3 gün önce, en çok 2); yükleyici / tarama işlerini kontrol edin.',
+    'Serbest hedef için envanter bayat: nginx taraması 2026-10-25 (3 gün önce, en çok 2); yükleyici / tarama işlerini kontrol edin.'
   );
   ({ r } = await sinifla('10.20.30.40', {
-    veri: { ipEnvanteriYasSaat: null, ipEnvanteriSon: null, taramaYasGun: null, taramaSon: null },
+    veri: { ipEnvanteriYasSaat: null, ipEnvanteriSon: null, taramaYasGun: null, taramaSon: null }
   }));
   assert.deepEqual(
     [r.code, r.message],
     [
       'envanter_bayat',
-      'Serbest hedef için envanter bayat: dbo.IPInventory son yükleme ? (? saat önce, en çok 48); nginx taraması ? (? gün önce, en çok 2); yükleyici / tarama işlerini kontrol edin.',
-    ],
+      'Serbest hedef için envanter bayat: dbo.IPInventory son yükleme ? (? saat önce, en çok 48); nginx taraması ? (? gün önce, en çok 2); yükleyici / tarama işlerini kontrol edin.'
+    ]
   );
   assert.equal(
     (await sinifla('10.20.30.40', { veri: { ipEnvanteriYasSaat: 48, taramaYasGun: 2 } })).r.tur,
     'serbest',
-    'sinirdaki taze envanter reddedildi',
+    'sinirdaki taze envanter reddedildi'
   );
   // FQDN ve kucuk harfli sahip adi normallesir; FQDN Inventory satirinin ortami IP satirindan (host IN okumasi bulmaz).
   ({ r, k } = await sinifla('10.20.30.41', {
-    veri: { inventory: [{ host: 'orappt01.bmw.local', env: 'Test', ip: ' 10.20.30.41 ' }] },
+    veri: { inventory: [{ host: 'orappt01.bmw.local', env: 'Test', ip: ' 10.20.30.41 ' }] }
   }));
   assert.deepEqual(r, { ok: true, tur: 'sunucu', host: 'ORAPPT01' });
   assert.deepEqual(k.invTum.get('ORAPPT01'), ['Test']);
   ({ r } = await sinifla('10.20.30.41', {
-    veri: { inventory: [{ host: 'orappt01.bmw.local', env: 'Production', ip: '10.20.30.41' }] },
+    veri: { inventory: [{ host: 'orappt01.bmw.local', env: 'Production', ip: '10.20.30.41' }] }
   }));
   assert.equal(r.code, 'hedef_uretim');
   ({ r } = await sinifla('10.20.30.42', {
     veri: {
-      tarama: [{ host: 'orngxt35', listen: '10.20.30.42:443 ssl', server_name: 'x.test.local' }],
-    },
+      tarama: [{ host: 'orngxt35', listen: '10.20.30.42:443 ssl', server_name: 'x.test.local' }]
+    }
   }));
   assert.deepEqual(r, { ok: true, tur: 'sunucu', host: 'ORNGXT35' });
   // IPInventory tireli host onarimi: yukleyici 'GB-PRODDB01-10.20.30.45' satirini ilk '-'ten boler
@@ -1771,26 +1812,26 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
   ({ r, k } = await sinifla('10.20.30.45', {
     veri: {
       ipEnvanteri: [{ host: 'GB', ip: 'PRODDB01-10.20.30.45' }],
-      inventory: [{ host: 'gb-proddb01', env: 'Production', ip: '10.99.0.1' }],
-    },
+      inventory: [{ host: 'gb-proddb01', env: 'Production', ip: '10.99.0.1' }]
+    }
   }));
   assert.deepEqual([...k.ipSahipleri.keys()], ['GB-PRODDB01']);
   assert.deepEqual(
     [r.code, r.message],
     [
       'hedef_uretim',
-      '10.20.30.45, GB-PRODDB01 sunucusuna ait (dbo.Inventory ortamı Production); yük testi yapılmaz.',
-    ],
+      '10.20.30.45, GB-PRODDB01 sunucusuna ait (dbo.Inventory ortamı Production); yük testi yapılmaz.'
+    ]
   );
   // sahipler govdesi en cok 10.
   const cok = Array.from({ length: 12 }, (_, i) => ({
     host: `ORNGXT${60 + i}`,
     listen: '10.0.0.200:443',
-    server_name: 'c.test.local',
+    server_name: 'c.test.local'
   }));
   const cokInv = [
     ...tbmwans().d.inventory,
-    ...cok.map((x) => ({ host: x.host, env: 'Test', ip: '10.0.1.1' })),
+    ...cok.map((x) => ({ host: x.host, env: 'Test', ip: '10.0.1.1' }))
   ];
   ({ r } = await sinifla('10.0.0.200', { veri: { tarama: cok, inventory: cokInv } }));
   assert.deepEqual([r.code, r.sahipler.length], ['ip_belirsiz', 10]);
@@ -1801,9 +1842,9 @@ test('YD17 ipSinifla: sahiplik kaynaklari, baglayici sira ve metinler', async ()
       dg.red(
         400,
         'gecersiz_istek',
-        'hedefIp kullanılabilir bir IPv4 değil (0/8, 127/8, 169.254/16, 224+ olamaz).',
+        'hedefIp kullanılabilir bir IPv4 değil (0/8, 127/8, 169.254/16, 224+ olamaz).'
       ),
-      ip,
+      ip
     );
   }
 });
@@ -1826,7 +1867,7 @@ test('YD18 parametreler wrk: kanonik nesne, hesaplanan tavan, her mesaj; k6 serb
     sni: false,
     protokol: 'h1',
     sunucuAyar: null,
-    butceSn: 1380,
+    butceSn: 1380
   });
   assert.deepEqual(Object.keys(w.deger), [
     'motor',
@@ -1843,28 +1884,28 @@ test('YD18 parametreler wrk: kanonik nesne, hesaplanan tavan, her mesaj; k6 serb
     'sni',
     'protokol',
     'sunucuAyar',
-    'butceSn',
+    'butceSn'
   ]);
   // Ayni girdi -> ayni nesne; gonderilen tavan_rps / hizlar / maxvu yok sayilir (kanonik nesneye girmez).
   assert.deepEqual(dg.parametreler({ ...w.deger }, { sni: false }).deger, w.deger);
   assert.deepEqual(
     dg.parametreler({ motor: 'wrk', tavan_rps: 9999, hizlar: [450], maxvu: 199 }, { sni: false })
       .deger,
-    w.deger,
+    w.deger
   );
   // K2 (2026-11-03): tavan sunucuda HER ZAMAN 5000 (olculen limit_req daraltmaz; asim uyaridir), serbestte 200.
   assert.equal(
     dg.parametreler({ motor: 'wrk' }, { sni: false, hizSiniri: 270, vuSiniri: 99 }).deger.tavan_rps,
-    5000,
+    5000
   );
   assert.equal(
     dg.parametreler({ motor: 'wrk' }, { sni: false, hizSiniri: 999 }).deger.tavan_rps,
-    5000,
+    5000
   );
   assert.equal(
     dg.parametreler({ motor: 'wrk', tavan_rps: 450 }, { sni: false, hedefTuru: 'serbest' }).deger
       .tavan_rps,
-    200,
+    200
   );
   const m400 = (ham, ek = {}) => {
     const r = dg.parametreler(ham, { sni: false, ...ek });
@@ -1880,7 +1921,7 @@ test('YD18 parametreler wrk: kanonik nesne, hesaplanan tavan, her mesaj; k6 serb
   assert.equal(m400({ motor: 'wrk', is_parcacigi: 'iki' }), 'is_parcacigi tam sayı olmalı.');
   assert.equal(
     m400({ motor: 'wrk' }, { sni: true }),
-    "wrk SNI'yi Host başlığına göre seçemez (IP adresi SNI olarak gider); SNI kutusunu kapatın.",
+    "wrk SNI'yi Host başlığına göre seçemez (IP adresi SNI olarak gider); SNI kutusunu kapatın."
   );
   assert.equal(m400({}, { hedefTuru: 'lb' }), "hedefTuru 'sunucu' ya da 'serbest' olmalı.");
   const asim = (ham, ek = {}) => {
@@ -1889,40 +1930,40 @@ test('YD18 parametreler wrk: kanonik nesne, hesaplanan tavan, her mesaj; k6 serb
     return r.asimlar;
   };
   assert.deepEqual(asim({ motor: 'wrk', baglantilar: [2, 4, 6, 8, 10, 12] }), [
-    'en çok 5 bağlantı kademesi',
+    'en çok 5 bağlantı kademesi'
   ]);
   assert.deepEqual(asim({ motor: 'wrk', baglantilar: [4, 4] }), ['aynı bağlantı sayısı iki kez']);
   assert.deepEqual(asim({ motor: 'wrk', baglantilar: [2, 200] }), [
-    'bağlantı 200 izinli aralıkta değil (1..199)',
+    'bağlantı 200 izinli aralıkta değil (1..199)'
   ]);
   assert.equal(
     dg.parametreler({ motor: 'wrk', baglantilar: [2, 4] }, { sni: false, vuSiniri: 3 }).ok,
     true,
-    'K2: limit_conn baglantiyi daraltmaz',
+    'K2: limit_conn baglantiyi daraltmaz'
   );
   assert.deepEqual(asim({ motor: 'wrk', baglantilar: [2, 52] }, { hedefTuru: 'serbest' }), [
-    'bağlantı 52 izinli aralıkta değil (1..50, serbest hedef tavanı)',
+    'bağlantı 52 izinli aralıkta değil (1..50, serbest hedef tavanı)'
   ]);
   assert.equal(
     dg.parametreler({ motor: 'wrk', baglantilar: [2, 50] }, { sni: false, hedefTuru: 'serbest' })
       .ok,
-    true,
+    true
   );
   assert.deepEqual(asim({ motor: 'wrk', is_parcacigi: 17, baglantilar: [32] }), [
-    'iş parçacığı 17 (izinli 1..16)',
+    'iş parçacığı 17 (izinli 1..16)'
   ]);
   assert.deepEqual(asim({ motor: 'wrk', is_parcacigi: 0 }), ['iş parçacığı 0 (izinli 1..16)']);
   assert.deepEqual(asim({ motor: 'wrk', is_parcacigi: 4 }), [
     'iş parçacığı 4 en küçük bağlantı sayısından (2) büyük',
-    'bağlantı 2, iş parçacığı sayısına (4) tam bölünmüyor',
+    'bağlantı 2, iş parçacığı sayısına (4) tam bölünmüyor'
   ]);
   assert.deepEqual(asim({ motor: 'wrk', baglantilar: [3, 6, 9], is_parcacigi: 2 }), [
     'bağlantı 3, iş parçacığı sayısına (2) tam bölünmüyor',
-    'bağlantı 9, iş parçacığı sayısına (2) tam bölünmüyor',
+    'bağlantı 9, iş parçacığı sayısına (2) tam bölünmüyor'
   ]);
   assert.equal(
     dg.parametreler({ motor: 'wrk', baglantilar: [3, 6, 9], is_parcacigi: 3 }, { sni: false }).ok,
-    true,
+    true
   );
   assert.match(
     dg.parametreler(
@@ -1933,11 +1974,11 @@ test('YD18 parametreler wrk: kanonik nesne, hesaplanan tavan, her mesaj; k6 serb
         tekrar: 3,
         sure: 300,
         isinma: 60,
-        bosluk: 120,
+        bosluk: 120
       },
-      { sni: false },
+      { sni: false }
     ).message,
-    /toplam süre \d+ sn > 2700/,
+    /toplam süre \d+ sn > 2700/
   );
   // B3: eski "sifir sinir" (hizSiniri / vuSiniri 0) wrk'de de 409 DEGIL (parametreler limiti okumaz).
   for (const t of [{ hizSiniri: 0 }, { vuSiniri: 0 }]) {
@@ -1959,30 +2000,30 @@ test('YD18 parametreler wrk: kanonik nesne, hesaplanan tavan, her mesaj; k6 serb
     sni: true,
     protokol: 'h1',
     sunucuAyar: null,
-    butceSn: 1380,
+    butceSn: 1380
   });
   assert.deepEqual(asim({ hizlar: [201] }, { hedefTuru: 'serbest' }), [
-    'hız 201 izinli aralıkta değil (1..200, serbest hedef tavanı)',
+    'hız 201 izinli aralıkta değil (1..200, serbest hedef tavanı)'
   ]);
   assert.deepEqual(asim({ maxvu: 51 }, { hedefTuru: 'serbest' }), [
-    'maxvu 51 (izinli 10..50, serbest hedef tavanı)',
+    'maxvu 51 (izinli 10..50, serbest hedef tavanı)'
   ]);
   assert.equal(
     dg.parametreler({ hizlar: [200], maxvu: 50 }, { sni: false, hedefTuru: 'serbest' }).ok,
-    true,
+    true
   );
   // Sunucudaki k6 metinleri tur 2 ile BIREBIR.
   assert.deepEqual(asim({ hizlar: [5001] }), ['hız 5001 izinli aralıkta değil (1..5000)']);
   assert.equal(
     dg.parametreler({ hizlar: [181] }, { sni: false, hizSiniri: 180 }).ok,
     true,
-    'K2: limit_req hizi daraltmaz',
+    'K2: limit_req hizi daraltmaz'
   );
   assert.deepEqual(asim({ maxvu: 1001 }), ['maxvu 1001 (izinli 10..1000)']);
   assert.equal(
     dg.parametreler({ maxvu: 100 }, { sni: false, vuSiniri: 99 }).ok,
     true,
-    'K2: limit_conn VU daraltmaz',
+    'K2: limit_conn VU daraltmaz'
   );
   // Sinirlar ve varsayilanlar (kod sabiti).
   assert.deepEqual(
@@ -1997,18 +2038,18 @@ test('YD18 parametreler wrk: kanonik nesne, hesaplanan tavan, her mesaj; k6 serb
       'serbestMaxBaglanti',
       'isGecerlilikSn',
       'ipEnvanteriMaxYasSaat',
-      'taramaMaxYasGun',
+      'taramaMaxYasGun'
     ].map((x) => dg.SINIRLAR[x]),
-    [1, 199, 5, 1, 16, 24, 200, 50, 900, 48, 2],
+    [1, 199, 5, 1, 16, 24, 200, 50, 900, 48, 2]
   );
   assert.deepEqual(
     [
       dg.VARSAYILAN.motor,
       dg.VARSAYILAN.baglantilar,
       dg.VARSAYILAN.is_parcacigi,
-      dg.VARSAYILAN.serbest,
+      dg.VARSAYILAN.serbest
     ],
-    ['k6', [2, 4, 8], 2, { hizlar: [50, 100, 200], maxvu: 50 }],
+    ['k6', [2, 4, 8], 2, { hizlar: [50, 100, 200], maxvu: 50 }]
   );
   assert.ok(Object.isFrozen(dg.VARSAYILAN.serbest) && Object.isFrozen(dg.VARSAYILAN.baglantilar));
   assert.deepEqual(
@@ -2017,15 +2058,15 @@ test('YD18 parametreler wrk: kanonik nesne, hesaplanan tavan, her mesaj; k6 serb
       [...dg.HEDEF_TURLERI],
       dg.WRK_SURUM,
       dg.ESKI_K6_ISARETI,
-      dg.ESKI_WRK_ISARETI,
+      dg.ESKI_WRK_ISARETI
     ],
     [
       ['k6', 'wrk'],
       ['sunucu', 'serbest'],
       '4.2.0',
       '/yeni-playbook-gerekli/k6',
-      '/yeni-playbook-gerekli/wrk',
-    ],
+      '/yeni-playbook-gerekli/wrk'
+    ]
   );
   assert.equal(/** @type {any} */ (dg).VARSAYILAN_WRK, undefined);
 });
@@ -2035,11 +2076,11 @@ test("YD19 butceSn: adim sayisi motora gore; motor'suz eski nesne k6", () => {
   assert.equal(dg.butceSn({ ...ortak, hizlar: [1, 2, 3] }), 60 + 3 * 2 * 200 + 120);
   assert.equal(
     dg.butceSn({ ...ortak, motor: 'k6', hizlar: [1, 2], baglantilar: [1, 2, 3, 4] }),
-    60 + 2 * 2 * 200 + 120,
+    60 + 2 * 2 * 200 + 120
   );
   assert.equal(
     dg.butceSn({ ...ortak, motor: 'wrk', baglantilar: [2, 4, 8, 16], hizlar: [1] }),
-    60 + 4 * 2 * 200 + 120,
+    60 + 4 * 2 * 200 + 120
   );
   // hizlar'siz wrk nesnesi cokmez.
   assert.equal(dg.butceSn({ ...ortak, motor: 'wrk', baglantilar: [2] }), 60 + 1 * 2 * 200 + 120);
@@ -2054,7 +2095,7 @@ function evKur({
   hedefTuru = 'sunucu',
   islem = 'kosu',
   simdiSn = SIMDI,
-  arac = islem === 'durdur' ? null : ARAC,
+  arac = islem === 'durdur' ? null : ARAC
 } = {}) {
   const s = dg.senaryoSatirlari([SATIR('/a.js'), SATIR('/b.css', { tur: 'css' })]);
   return dg.ekstraDegiskenler({
@@ -2069,7 +2110,7 @@ function evKur({
     kok: '/sw/BMW_PORTAL/nginx_loadtest',
     arac,
     hedefTuru,
-    simdiSn,
+    simdiSn
   });
 }
 
@@ -2091,7 +2132,7 @@ test('YD20 extra_vars tur 3: k6 / wrk x sunucu / serbest, is gecerlilik penceres
       k6.yuk_tavan_rps,
       k6.yuk_son_epoch,
       k6.yuk_wrk_yolu,
-      k6.yuk_k6_yolu,
+      k6.yuk_k6_yolu
     ],
     [
       'sunucu',
@@ -2104,8 +2145,8 @@ test('YD20 extra_vars tur 3: k6 / wrk x sunucu / serbest, is gecerlilik penceres
       '',
       String(SIMDI + 900),
       '/yeni-playbook-gerekli/wrk',
-      '/yeni-playbook-gerekli/k6',
-    ],
+      '/yeni-playbook-gerekli/k6'
+    ]
   );
   const pws = dg.parametreler({ motor: 'wrk' }, { sni: false, hedefTuru: 'serbest' }).deger;
   const ws = evKur({ p: pws, hedefTuru: 'serbest' });
@@ -2121,16 +2162,16 @@ test('YD20 extra_vars tur 3: k6 / wrk x sunucu / serbest, is gecerlilik penceres
       ws.yuk_is_parcacigi,
       ws.yuk_tavan_rps,
       ws.yuk_sni,
-      ws.yuk_butce_sn,
+      ws.yuk_butce_sn
     ],
-    ['serbest', '', 'wrk', '', '', '2 4 8', '2', '200', '0', '1380'],
+    ['serbest', '', 'wrk', '', '', '2 4 8', '2', '200', '0', '1380']
   );
   const wu = evKur({ p: dg.parametreler({ motor: 'wrk' }, { sni: false, hizSiniri: 270 }).deger });
   assert.deepEqual(den(wu), []);
   assert.equal(wu.yuk_tavan_rps, '5000');
   const k6s = evKur({
     p: dg.parametreler({}, { sni: true, hedefTuru: 'serbest' }).deger,
-    hedefTuru: 'serbest',
+    hedefTuru: 'serbest'
   });
   assert.deepEqual(den(k6s), []);
   assert.deepEqual([k6s.yuk_hizlar, k6s.yuk_maxvu, k6s.yuk_sni], ['50 100 200', '50', '1']);
@@ -2146,28 +2187,28 @@ test('YD20 extra_vars tur 3: k6 / wrk x sunucu / serbest, is gecerlilik penceres
     kip: 'ka',
     ae: 'gzip',
     sni: false,
-    butceSn: 380,
+    butceSn: 380
   };
   const ek6 = evKur({ p: eskiP });
   assert.deepEqual(
     [ek6.yuk_motor, ek6.yuk_hizlar, ek6.yuk_baglantilar, ek6.yuk_tavan_rps],
-    ['k6', '100', '', ''],
+    ['k6', '100', '', '']
   );
   assert.deepEqual(den(ek6), []);
   // Is gecerlilik penceresi: simdi <= deger <= simdi + 1800; 10 hane; metin.
   const ihlal = (ev, anahtar) => den(ev).includes(anahtar);
   assert.ok(
     ihlal({ ...k6, yuk_son_epoch: String(SIMDI - 5) }, 'yuk_son_epoch'),
-    'gecmis epoch kabul edildi',
+    'gecmis epoch kabul edildi'
   );
   assert.ok(
     ihlal({ ...k6, yuk_son_epoch: String(SIMDI + 1801) }, 'yuk_son_epoch'),
-    'simdi + 1801 kabul edildi',
+    'simdi + 1801 kabul edildi'
   );
   assert.ok(ihlal({ ...k6, yuk_son_epoch: '179300090' }, 'yuk_son_epoch'), '9 hane kabul edildi');
   assert.ok(
     ihlal({ ...k6, yuk_son_epoch: SIMDI + 900 }, 'yuk_son_epoch'),
-    'sayi tipi kabul edildi',
+    'sayi tipi kabul edildi'
   );
   assert.deepEqual(den({ ...k6, yuk_son_epoch: String(SIMDI + 1800) }), []);
   assert.deepEqual(den({ ...k6, yuk_son_epoch: String(SIMDI) }), []);
@@ -2213,12 +2254,13 @@ test('YD20 extra_vars tur 3: k6 / wrk x sunucu / serbest, is gecerlilik penceres
     [wu, { yuk_wrk_yolu: 'wrk' }, 'yuk_wrk_yolu'],
     [wu, { yuk_wrk_yolu: '/home/www/../tmp/wrk' }, 'yuk_wrk_yolu'],
     [wu, { yuk_wrk_yolu: '/home/www/bin/wrk;id' }, 'yuk_wrk_yolu'],
-    [k6, { yuk_wrk_yolu: '/home/www/../tmp/wrk' }, 'yuk_wrk_yolu'],
-  ])
+    [k6, { yuk_wrk_yolu: '/home/www/../tmp/wrk' }, 'yuk_wrk_yolu']
+  ]) {
     assert.ok(
       ihlal({ ...ev, ...ek }, anahtar),
-      `${JSON.stringify(ek)} -> ${anahtar} beklendi: ${JSON.stringify(den({ ...ev, ...ek }))}`,
+      `${JSON.stringify(ek)} -> ${anahtar} beklendi: ${JSON.stringify(den({ ...ev, ...ek }))}`
     );
+  }
   // Butce ek paysiz formulun tam sinirinda gecer (1260 = 60 + 3 * 2 * 180 + 120).
   assert.deepEqual(den({ ...wu, yuk_butce_sn: '1260' }), []);
   // Durdur: "on_kontrol, kosu" kurallari DENETLENMEZ (eski satir), hedef turu yoksa sunucu sayilir
@@ -2228,7 +2270,7 @@ test('YD20 extra_vars tur 3: k6 / wrk x sunucu / serbest, is gecerlilik penceres
   assert.deepEqual(
     den({ ...dk, yuk_sure_sn: '30', yuk_son_epoch: '1', yuk_hizlar: '999' }),
     [],
-    'durdurda kosu kurallari denetlendi',
+    'durdurda kosu kurallari denetlendi'
   );
   const dkEksik = { ...dk };
   delete dkEksik.yuk_hedef_turu;
@@ -2240,7 +2282,7 @@ test('YD20 extra_vars tur 3: k6 / wrk x sunucu / serbest, is gecerlilik penceres
   assert.deepEqual(
     den({ ...dk, yuk_hedef_host: 'ORNGXP40' }),
     ['yuk_hedef_host'],
-    'durdurda ad kurali denetlenmedi',
+    'durdurda ad kurali denetlenmedi'
   );
 });
 
@@ -2257,7 +2299,7 @@ const YD21_TEMIZ = {
   k6_var: true,
   yollar_toplam: 10,
   yollar_200: 10,
-  sikistirma: { statik: 0, dinamik: 5, sikistirmasiz: 5 },
+  sikistirma: { statik: 0, dinamik: 5, sikistirmasiz: 5 }
 };
 const H = '<HOST_LISTEDE_YOK>';
 const YD21_SABIT = [
@@ -2265,7 +2307,7 @@ const YD21_SABIT = [
   [
     'ip yerel degil',
     { ip_yerel: false },
-    { engeller: ['seçilen IP hedef sunucuda yerel değil (ya da ölçülemedi)'], uyarilar: [] },
+    { engeller: ['seçilen IP hedef sunucuda yerel değil (ya da ölçülemedi)'], uyarilar: [] }
   ],
   ['server_name false', { server_name_var: false }, { engeller: [], uyarilar: [H] }],
   ['server_name null', { server_name_var: null }, { engeller: [], uyarilar: [H] }],
@@ -2273,57 +2315,57 @@ const YD21_SABIT = [
   [
     'log dizini okunamiyor',
     { log_dizini_okunur: false },
-    { engeller: ['log dizini /web_log okunamıyor'], uyarilar: [] },
+    { engeller: ['log dizini /web_log okunamıyor'], uyarilar: [] }
   ],
   [
     'yol denenmedi',
     { yollar_toplam: 0 },
-    { engeller: ['ön kontrolde hiçbir yol denenmedi'], uyarilar: [] },
+    { engeller: ['ön kontrolde hiçbir yol denenmedi'], uyarilar: [] }
   ],
   [
     '200 olculemedi',
     { yollar_200: null },
-    { engeller: [], uyarilar: ['200 dönen yol sayısı ölçülemedi'] },
+    { engeller: [], uyarilar: ['200 dönen yol sayısı ölçülemedi'] }
   ],
   ['yol 200 donmedi', { yollar_200: 7 }, { engeller: [], uyarilar: ['3/10 yol 200 dönmedi'] }],
   [
     'on-sikistirilmis',
     { sikistirma: { statik: 3 } },
-    { engeller: [], uyarilar: ['hedefte ön-sıkıştırılmış dosyalar var (3 yol)'] },
+    { engeller: [], uyarilar: ['hedefte ön-sıkıştırılmış dosyalar var (3 yol)'] }
   ],
   [
     'df olculemedi',
     { web_log_df: null },
-    { engeller: [], uyarilar: ['/web_log doluluğu ölçülemedi'] },
+    { engeller: [], uyarilar: ['/web_log doluluğu ölçülemedi'] }
   ],
   [
     'df dolu',
     { web_log_df: 70 },
     {
       engeller: [],
-      uyarilar: ['/web_log %70 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)'],
-    },
+      uyarilar: ['/web_log %70 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)']
+    }
   ],
   [
     'ua yok',
     { log_format_ua: false },
     {
       engeller: [],
-      uyarilar: ["etkin log_format'ta user-agent= yok: sunucu tarafı ölçüm eksik kalır"],
-    },
+      uyarilar: ["etkin log_format'ta user-agent= yok: sunucu tarafı ölçüm eksik kalır"]
+    }
   ],
   [
     'master olculemedi',
     { master_sayisi: null },
-    { engeller: [], uyarilar: ['nginx master süreç sayısı ölçülemedi (1 bekleniyor)'] },
+    { engeller: [], uyarilar: ['nginx master süreç sayısı ölçülemedi (1 bekleniyor)'] }
   ],
   [
     'master 2',
     { master_sayisi: 2 },
     {
       engeller: ['nginx master süreç sayısı 2 (1 bekleniyor; CPU kaydedici bu durumda başlamaz)'],
-      uyarilar: [],
-    },
+      uyarilar: []
+    }
   ],
   [
     'hepsi kotu',
@@ -2336,7 +2378,7 @@ const YD21_SABIT = [
       sikistirma: { statik: 3 },
       web_log_df: null,
       log_format_ua: false,
-      master_sayisi: 2,
+      master_sayisi: 2
     },
     {
       engeller: [
@@ -2344,15 +2386,15 @@ const YD21_SABIT = [
         'k6 yük makinesinde bulunamadı',
         'log dizini /web_log okunamıyor',
         'ön kontrolde hiçbir yol denenmedi',
-        'nginx master süreç sayısı 2 (1 bekleniyor; CPU kaydedici bu durumda başlamaz)',
+        'nginx master süreç sayısı 2 (1 bekleniyor; CPU kaydedici bu durumda başlamaz)'
       ],
       uyarilar: [
         H,
         'hedefte ön-sıkıştırılmış dosyalar var (3 yol)',
         '/web_log doluluğu ölçülemedi',
-        "etkin log_format'ta user-agent= yok: sunucu tarafı ölçüm eksik kalır",
-      ],
-    },
+        "etkin log_format'ta user-agent= yok: sunucu tarafı ölçüm eksik kalır"
+      ]
+    }
   ],
   [
     'metin bicimi',
@@ -2363,34 +2405,34 @@ const YD21_SABIT = [
       web_log_df: '66',
       log_dizini_okunur: 'false',
       yollar_200: '9',
-      yollar_toplam: '10',
+      yollar_toplam: '10'
     },
     {
       engeller: ['log dizini /web_log okunamıyor'],
       uyarilar: [
         H,
         '1/10 yol 200 dönmedi',
-        '/web_log %66 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)',
-      ],
-    },
-  ],
+        '/web_log %66 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)'
+      ]
+    }
+  ]
 ];
 
 test('YD21 onKontrolDegerlendir: k6 + sunucu sabit fikstur (D7 haric tur 2 ile birebir), wrk iki engel, serbest', () => {
   for (const [ad, ek, b] of YD21_SABIT) {
     const beklenen = {
       engeller: b.engeller,
-      uyarilar: b.uyarilar.map((u) => (u === H ? dg.HOST_LISTEDE_YOK_UYARISI : u)),
+      uyarilar: b.uyarilar.map((u) => (u === H ? dg.HOST_LISTEDE_YOK_UYARISI : u))
     };
     assert.deepEqual(
       dg.onKontrolDegerlendir({ ...YD21_TEMIZ, ...ek }, { hedefTuru: 'sunucu', motor: 'k6' }),
       beklenen,
-      ad,
+      ad
     );
     assert.deepEqual(
       dg.onKontrolDegerlendir({ ...YD21_TEMIZ, ...ek }),
       beklenen,
-      `${ad} (varsayilan secenek)`,
+      `${ad} (varsayilan secenek)`
     );
   }
   // Sunucu + wrk: motor engeli k6 satirinin yerinde; iki durum iki metin; sabit WRK uyarisi sonda.
@@ -2399,34 +2441,34 @@ test('YD21 onKontrolDegerlendir: k6 + sunucu sabit fikstur (D7 haric tur 2 ile b
     k6_var: null,
     wrk_var: true,
     wrk_calisiyor: true,
-    wrk_surum: 'wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer',
+    wrk_surum: 'wrk 4.2.0 [epoll] Copyright (C) 2012 Will Glozer'
   };
   assert.deepEqual(dg.onKontrolDegerlendir(wrkTemiz, { motor: 'wrk' }), {
     engeller: [],
-    uyarilar: [dg.WRK_UYARISI],
+    uyarilar: [dg.WRK_UYARISI]
   });
   assert.deepEqual(
     dg.onKontrolDegerlendir({ ...wrkTemiz, wrk_var: false, wrk_calisiyor: false }, { motor: 'wrk' })
       .engeller,
-    ['wrk yük makinesinde bulunamadı ya da çalıştırılamıyor'],
+    ['wrk yük makinesinde bulunamadı ya da çalıştırılamıyor']
   );
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...wrkTemiz, wrk_var: false, wrk_calisiyor: true, wrk_surum: 'wrk  [epoll] Copyright' },
-      { motor: 'wrk' },
+      { motor: 'wrk' }
     ).engeller,
     [
-      'wrk yük makinesinde çalışıyor ama sürümü okunamadı ya da 4 altında (wrk  [epoll] Copyright); araç setini yeniden hazırlayın (Yük Testi › Araçlar)',
-    ],
+      'wrk yük makinesinde çalışıyor ama sürümü okunamadı ya da 4 altında (wrk  [epoll] Copyright); araç setini yeniden hazırlayın (Yük Testi › Araçlar)'
+    ]
   );
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...wrkTemiz, wrk_var: 'false', wrk_calisiyor: 'true', wrk_surum: null },
-      { motor: 'wrk' },
+      { motor: 'wrk' }
     ).engeller,
     [
-      'wrk yük makinesinde çalışıyor ama sürümü okunamadı ya da 4 altında (-); araç setini yeniden hazırlayın (Yük Testi › Araçlar)',
-    ],
+      'wrk yük makinesinde çalışıyor ama sürümü okunamadı ya da 4 altında (-); araç setini yeniden hazırlayın (Yük Testi › Araçlar)'
+    ]
   );
   const wk = dg.onKontrolDegerlendir(
     {
@@ -2435,14 +2477,14 @@ test('YD21 onKontrolDegerlendir: k6 + sunucu sabit fikstur (D7 haric tur 2 ile b
       wrk_var: false,
       wrk_calisiyor: false,
       log_dizini_okunur: false,
-      server_name_var: false,
+      server_name_var: false
     },
-    { motor: 'wrk' },
+    { motor: 'wrk' }
   );
   assert.deepEqual(wk.engeller, [
     'seçilen IP hedef sunucuda yerel değil (ya da ölçülemedi)',
     'wrk yük makinesinde bulunamadı ya da çalıştırılamıyor',
-    'log dizini /web_log okunamıyor',
+    'log dizini /web_log okunamıyor'
   ]);
   assert.deepEqual(wk.uyarilar, [dg.HOST_LISTEDE_YOK_UYARISI, dg.WRK_UYARISI]);
   // k6 motorunda wrk alanlari, wrk motorunda k6 alani okunmaz.
@@ -2461,75 +2503,76 @@ test('YD21 onKontrolDegerlendir: k6 + sunucu sabit fikstur (D7 haric tur 2 ile b
     k6_var: true,
     yollar_toplam: 2,
     yollar_200: 2,
-    sikistirma: { statik: 0 },
+    sikistirma: { statik: 0 }
   };
   assert.deepEqual(dg.onKontrolDegerlendir(serbestTemiz, { hedefTuru: 'serbest' }), {
     engeller: [],
-    uyarilar: [dg.SERBEST_UYARISI],
+    uyarilar: [dg.SERBEST_UYARISI]
   });
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...serbestTemiz, log_dizini_okunur: false, master_sayisi: 3, web_log_df: 99 },
-      { hedefTuru: 'serbest' },
+      { hedefTuru: 'serbest' }
     ),
-    { engeller: [], uyarilar: [dg.SERBEST_UYARISI] },
+    { engeller: [], uyarilar: [dg.SERBEST_UYARISI] }
   );
   for (const v of [null, true, undefined, 'True', '-']) {
     assert.deepEqual(
       dg.onKontrolDegerlendir({ ...serbestTemiz, ip_yuk_makinesinde: v }, { hedefTuru: 'serbest' })
         .engeller,
       ['hedef IP yük makinesinde yerel ya da ölçülemedi'],
-      String(v),
+      String(v)
     );
   }
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...serbestTemiz, ip_yuk_makinesinde: 'false' },
-      { hedefTuru: 'serbest' },
+      { hedefTuru: 'serbest' }
     ).engeller,
-    [],
+    []
   );
   // Serbest + wrk: iki sabit uyari (serbest once); motor engeli ayni kural.
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...serbestTemiz, k6_var: null, wrk_var: true },
-      { hedefTuru: 'serbest', motor: 'wrk' },
+      { hedefTuru: 'serbest', motor: 'wrk' }
     ),
-    { engeller: [], uyarilar: [dg.SERBEST_UYARISI, dg.WRK_UYARISI] },
+    { engeller: [], uyarilar: [dg.SERBEST_UYARISI, dg.WRK_UYARISI] }
   );
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...serbestTemiz, wrk_var: null },
-      { hedefTuru: 'serbest', motor: 'wrk' },
+      { hedefTuru: 'serbest', motor: 'wrk' }
     ).engeller,
-    ['wrk yük makinesinde bulunamadı ya da çalıştırılamıyor'],
+    ['wrk yük makinesinde bulunamadı ya da çalıştırılamıyor']
   );
   // Yollar ve sikistirma iki kipte ayni (yuk makinesi tarafi).
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...serbestTemiz, yollar_200: 1, sikistirma: { statik: 1 } },
-      { hedefTuru: 'serbest' },
+      { hedefTuru: 'serbest' }
     ).uyarilar,
-    ['1/2 yol 200 dönmedi', 'hedefte ön-sıkıştırılmış dosyalar var (1 yol)', dg.SERBEST_UYARISI],
+    ['1/2 yol 200 dönmedi', 'hedefte ön-sıkıştırılmış dosyalar var (1 yol)', dg.SERBEST_UYARISI]
   );
   assert.deepEqual(
     dg.onKontrolDegerlendir({ ...serbestTemiz, yollar_toplam: 0 }, { hedefTuru: 'serbest' })
       .engeller,
-    ['ön kontrolde hiçbir yol denenmedi'],
+    ['ön kontrolde hiçbir yol denenmedi']
   );
   // Taninmayan tur / motor fail-closed.
-  for (const s of [{ hedefTuru: 'lb' }, { motor: 'k7' }])
+  for (const s of [{ hedefTuru: 'lb' }, { motor: 'k7' }]) {
     assert.equal(dg.onKontrolDegerlendir(YD21_TEMIZ, s).engeller.length, 1, JSON.stringify(s));
+  }
   assert.equal(
     dg.SERBEST_UYARISI.startsWith('Serbest hedef: sunucu tarafı ölçüm (CPU, nginx logu) yapılmaz;'),
-    true,
+    true
   );
   assert.equal(dg.WRK_UYARISI.endsWith('wrk sonuçları k6 sonuçlarıyla karşılaştırılmaz.'), true);
   // Arayuz (yukTestiOrtak.ts WRK_UYARISI) ayni metni gosterir: BIREBIR. Tavan ORTALAMA hizi sinirlar
   // (anlik kumelenme olur); burst'u baglanti sayisindan kucuk / burst'suz yolda 429 -> DUR.
   assert.equal(
     dg.WRK_UYARISI,
-    "wrk kapalı döngüdür: her bağlantı yanıtı alınca yeni istek gönderir. Portal her isteğe bağlantı başına sabit bekleme ekler; toplam hız ORTALAMADA koşunun tavanını (sunucu hedefinde en çok 5000; serbest hedefte 200 istek/sn) aşmaz; bağlantılar birlikte başlar, ilk istekler rastgele yayılır ama istekler kümelenebilir. limit_req burst'ü bağlantı sayısından küçük ya da burst'süz yollarda 429 alınır ve koşu durur; böyle yollarda k6 kullanın ya da bağlantı sayısını düşük tutun. Sunucu hedefinde tavan hedefin ölçülmüş limit_req değerine göre düşürülmez ve bunun için ayrıca uyarı çıkmaz: ölçülmüş limit_req'i olan hedefte gerçek hız onu aşabilir; böyle hedefte k6 kullanın. İlk 429 ya da 5xx yanıtta iş parçacığı yük üretmeyi keser; 429, 5xx, 10'dan fazla soket hatası ya da %1 üstü hata oranında koşu durur (DUR). Gecikme yüzdelikleri wrk'nin koordineli ihmal düzeltmesiyle hesaplanır; wrk sonuçları k6 sonuçlarıyla karşılaştırılmaz.",
+    "wrk kapalı döngüdür: her bağlantı yanıtı alınca yeni istek gönderir. Portal her isteğe bağlantı başına sabit bekleme ekler; toplam hız ORTALAMADA koşunun tavanını (sunucu hedefinde en çok 5000; serbest hedefte 200 istek/sn) aşmaz; bağlantılar birlikte başlar, ilk istekler rastgele yayılır ama istekler kümelenebilir. limit_req burst'ü bağlantı sayısından küçük ya da burst'süz yollarda 429 alınır ve koşu durur; böyle yollarda k6 kullanın ya da bağlantı sayısını düşük tutun. Sunucu hedefinde tavan hedefin ölçülmüş limit_req değerine göre düşürülmez ve bunun için ayrıca uyarı çıkmaz: ölçülmüş limit_req'i olan hedefte gerçek hız onu aşabilir; böyle hedefte k6 kullanın. İlk 429 ya da 5xx yanıtta iş parçacığı yük üretmeyi keser; 429, 5xx, 10'dan fazla soket hatası ya da %1 üstü hata oranında koşu durur (DUR). Gecikme yüzdelikleri wrk'nin koordineli ihmal düzeltmesiyle hesaplanır; wrk sonuçları k6 sonuçlarıyla karşılaştırılmaz."
   );
   // Onay metni: sunucuda host, serbestte IP (bos beklenen hicbir metni kabul etmez).
   assert.equal(dg.onayMetniDogru(' 10.20.30.40 ', '10.20.30.40'), true);
@@ -2542,8 +2585,8 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
     {
       host: 'ORNGXT33',
       directive: 'limit_req_zone',
-      value: '$binary_remote_addr zone=r:1m rate=100r/s',
-    },
+      value: '$binary_remote_addr zone=r:1m rate=100r/s'
+    }
   ];
   const t = tbmwans({ ayarlar: AYAR1 });
   const k = await dg.kaynaklariOku({
@@ -2551,14 +2594,15 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
     sql: t.sql,
     hostlar: ['ORNGXT34'],
     ip: '10.0.0.9',
-    vhost: 'app.test.local',
+    vhost: 'app.test.local'
   });
-  for (const s of t.sorgular)
+  for (const s of t.sorgular) {
     assert.doesNotMatch(
       s.q,
       /10\.0\.0\.9|ORNGXT3|2026-10/,
-      `IP / host / gun SQL metnine gomuldu: ${s.q}`,
+      `IP / host / gun SQL metnine gomuldu: ${s.q}`
     );
+  }
   const ipParam = t.sorgular.flatMap((s) => s.params).filter((p) => /^ip\d$/.test(p.name));
   assert.deepEqual(
     ipParam.map((p) => [p.name, p.type, p.value]),
@@ -2566,8 +2610,8 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
       ['ip0', 'nv64', '%10.0.0.9%'],
       ['ip1', 'nv64', '10.0.0.9'],
       ['ip2', 'nv64', '%-10.0.0.9'],
-      ['ip3', 'nv64', '%10.0.0.9%'],
-    ],
+      ['ip3', 'nv64', '%10.0.0.9%']
+    ]
   );
   // Tarama: son IKI gunun birlesimi / host basina en son gun; tazelik MAX(scan_date) uzerinde kalir.
   // Settings: gun seek'i (d, o), host basina varlik (EXISTS seek'i), etkin gunun limit satirlari.
@@ -2589,13 +2633,13 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
       "SELECT OBJECT_ID('dbo.Nginx_Audit_Settings') AS oid",
       AYAR_GUNLERI,
       AYAR_VARLIK(2),
-      AYAR_LIMIT(1),
-    ],
+      AYAR_LIMIT(1)
+    ]
   );
   // Bulunan sahip (ORNGXT33) Inventory env / tarama / limit okumasina girer (elle IP'de hedef hostu budur).
   assert.deepEqual(
     t.sorgular[10].params.map((p) => p.value),
-    ['ORNGXT34', 'ORNGXT33'],
+    ['ORNGXT34', 'ORNGXT33']
   );
   // Gunler parametre (NVarChar(10)); limit sorgusu yalniz o gun satiri olan host(lar) icin.
   assert.deepEqual(
@@ -2604,15 +2648,15 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
       ['a0', 'nv64', 'ORNGXT34'],
       ['a1', 'nv64', 'ORNGXT33'],
       ['d', 'nv10', '2026-10-28'],
-      ['o', 'nv10', null],
-    ],
+      ['o', 'nv10', null]
+    ]
   );
   assert.deepEqual(
     t.sorgular[15].params.map((p) => [p.name, p.type, p.value]),
     [
       ['a0', 'nv64', 'ORNGXT33'],
-      ['g', 'nv10', '2026-10-28'],
-    ],
+      ['g', 'nv10', '2026-10-28']
+    ]
   );
   assert.ok(k.sunucular.has('ORNGXT33'));
   assert.equal(dg.hedefAyrintisi(k, 'ORNGXT33').hizSiniri, 90);
@@ -2623,9 +2667,9 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
       k.ipEnvanteriYasSaat,
       k.ipEnvanteriSon,
       k.taramaYasGun,
-      k.taramaSon,
+      k.taramaSon
     ],
-    [true, true, 3, '2026-10-28 06:00:00', 0, '2026-10-28'],
+    [true, true, 3, '2026-10-28 06:00:00', 0, '2026-10-28']
   );
   assert.deepEqual(
     k.taramaAdlari.map((x) => [x.host, x.guncel]),
@@ -2634,8 +2678,8 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
       ['ORNGXT34', true],
       ['ORNGXT33', true],
       ['ORNGXT35', true],
-      ['ORNGXP40', true],
-    ],
+      ['ORNGXP40', true]
+    ]
   );
   assert.deepEqual(k.ipTaninmayan, []);
   // ip'siz / vhost'suz cagri (/hedefler): aday = nginx envanteri + son iki taramanin hostlari; dbo.Inventory kisa adla
@@ -2652,17 +2696,17 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
       [`SELECT DISTINCT host FROM dbo.Nginx_Audit_Servers WHERE ${SON_IKI}`, []],
       [
         `SELECT host, env, ip FROM dbo.Inventory WHERE ${INV_KISA_AD} IN (@h0,@h1,@h2,@h3,@h4)`,
-        ['ORNGXP40', ...nonProd, 'ORNGXT51'],
+        ['ORNGXP40', ...nonProd, 'ORNGXT51']
       ],
       [
         `SELECT host, listen, server_name, CONVERT(varchar(10), scan_date, 23) AS gun FROM dbo.Nginx_Audit_Servers WHERE ${SON_IKI} AND host IN (@s0,@s1,@s2)`,
-        nonProd,
+        nonProd
       ],
       ["SELECT OBJECT_ID('dbo.Nginx_Audit_Settings') AS oid", []],
       [AYAR_GUNLERI, []],
       [AYAR_VARLIK(3), [...nonProd, '2026-10-28', null]],
-      [AYAR_LIMIT(1), ['ORNGXT33', '2026-10-28']],
-    ],
+      [AYAR_LIMIT(1), ['ORNGXT33', '2026-10-28']]
+    ]
   );
   assert.equal(k2.ipSahipleri.size, 0);
   assert.equal('taramaAdlari' in k2, false);
@@ -2683,7 +2727,7 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
     [/SELECT host, listen, server_name, CONVERT/, 'dbo.Nginx_Audit_Servers'],
     [/AS d,\s+CONVERT/, 'dbo.Nginx_Audit_Settings'],
     [/AS d_var/, 'dbo.Nginx_Audit_Settings'],
-    [/CONVERT\(date, @g, 23\)/, 'dbo.Nginx_Audit_Settings'],
+    [/CONVERT\(date, @g, 23\)/, 'dbo.Nginx_Audit_Settings']
   ]) {
     const t3 = tbmwans({ ayarlar: AYAR1 });
     await assert.rejects(
@@ -2691,21 +2735,20 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
         sql: t3.sql,
         ip: '10.0.0.9',
         vhost: 'app.test.local',
-        query: (q, p) =>
-          desen.test(q) ? Promise.reject(new Error('zaman asimi')) : t3.query(q, p),
+        query: (q, p) => (desen.test(q) ? Promise.reject(new Error('zaman asimi')) : t3.query(q, p))
       }),
       (e) =>
         e.status === 424 &&
         e.code === 'envanter_okunamadi' &&
         e.message.startsWith(`${kaynak} okunamadı`),
-      String(desen),
+      String(desen)
     );
   }
   // Gecersiz IP SQL'e hic gitmez (LIKE joker enjeksiyonu yok).
   const t5 = tbmwans();
   await assert.rejects(
     dg.kaynaklariOku({ query: t5.query, sql: t5.sql, ip: '10.0.0.%' }),
-    (e) => e.status === 400 && e.code === 'gecersiz_istek',
+    (e) => e.status === 400 && e.code === 'gecersiz_istek'
   );
   assert.equal(t5.sorgular.length, 0);
   // vhost var, tarama tablosu yok -> taramaAdlari null ("veri yok").
@@ -2716,10 +2759,10 @@ test("YD22 kaynaklariOku ip / vhost: parametreli, IP SQL metninde YOK; ip'siz ca
         query: t4.query,
         sql: t4.sql,
         hostlar: ['ORNGXT34'],
-        vhost: 'app.test.local',
+        vhost: 'app.test.local'
       })
     ).taramaAdlari,
-    null,
+    null
   );
 });
 
@@ -2733,7 +2776,7 @@ test('YD23 D7: server_name olcumu engel degil, uyari listesinin basinda; olculmu
     log_format_ua: true,
     k6_var: true,
     yollar_toplam: 2,
-    yollar_200: 2,
+    yollar_200: 2
   };
   for (const v of [false, null, undefined, 'false', '', 'no']) {
     const r = dg.onKontrolDegerlendir({ ...o, server_name_var: v });
@@ -2742,9 +2785,9 @@ test('YD23 D7: server_name olcumu engel degil, uyari listesinin basinda; olculmu
       r.uyarilar,
       [
         dg.HOST_LISTEDE_YOK_UYARISI,
-        '/web_log %70 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)',
+        '/web_log %70 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)'
       ],
-      JSON.stringify(v),
+      JSON.stringify(v)
     );
   }
   for (const v of [true, 'True', 'yes', '1']) {
@@ -2753,30 +2796,30 @@ test('YD23 D7: server_name olcumu engel degil, uyari listesinin basinda; olculmu
       r,
       {
         engeller: [],
-        uyarilar: ['/web_log %70 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)'],
+        uyarilar: ['/web_log %70 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)']
       },
-      String(v),
+      String(v)
     );
   }
   // wrk motorunda da ayni; serbestte server_name hic degerlendirilmez.
   assert.equal(
     dg.onKontrolDegerlendir(
       { ...o, k6_var: null, wrk_var: true, server_name_var: false },
-      { motor: 'wrk' },
+      { motor: 'wrk' }
     ).uyarilar[0],
-    dg.HOST_LISTEDE_YOK_UYARISI,
+    dg.HOST_LISTEDE_YOK_UYARISI
   );
   assert.ok(
     !dg
       .onKontrolDegerlendir(
         { ...o, server_name_var: false, ip_yuk_makinesinde: false },
-        { hedefTuru: 'serbest' },
+        { hedefTuru: 'serbest' }
       )
-      .uyarilar.includes(dg.HOST_LISTEDE_YOK_UYARISI),
+      .uyarilar.includes(dg.HOST_LISTEDE_YOK_UYARISI)
   );
   assert.equal(
     dg.HOST_LISTEDE_YOK_UYARISI,
-    "Host başlığı (vhost) hedefin nginx -T çıktısındaki server_name'ler arasında yok ya da ölçülemedi (joker / regex ad olabilir; değilse istek default_server'a düşer). Ön kontroldeki 200 sonuçlarına bakın.",
+    "Host başlığı (vhost) hedefin nginx -T çıktısındaki server_name'ler arasında yok ya da ölçülemedi (joker / regex ad olabilir; değilse istek default_server'a düşer). Ön kontroldeki 200 sonuçlarına bakın."
   );
 });
 
@@ -2803,9 +2846,10 @@ test('YD24 Host basligi: server_name eslesmesi, host_uretim iki kipte, serbest p
     ['*', 'app.test.local', false],
     ['*.', 'app.test.local', false],
     ['.', 'app.test.local', false],
-    ['.*', 'app.test.local', false],
-  ])
+    ['.*', 'app.test.local', false]
+  ]) {
     assert.equal(E(ad, vhost), beklenen, `${ad} ~ ${vhost}`);
+  }
   const hb = async (vhost, { hedefTuru = 'sunucu', yukHost = 'ORNGXT34', veri = {} } = {}) => {
     const t = tbmwans(veri);
     const k = await dg.kaynaklariOku({ query: t.query, sql: t.sql, hostlar: [yukHost], vhost });
@@ -2820,59 +2864,59 @@ test('YD24 Host basligi: server_name eslesmesi, host_uretim iki kipte, serbest p
         false,
         409,
         'host_uretim',
-        'Host başlığı (prod.only.local) son taramada yalnız üretim / EDU / ortamı bilinmeyen nginx sunucularında tanımlı (ORNGXP40); bu adla yük testi yapılmaz.',
+        'Host başlığı (prod.only.local) son taramada yalnız üretim / EDU / ortamı bilinmeyen nginx sunucularında tanımlı (ORNGXP40); bu adla yük testi yapılmaz.'
       ],
-      tur,
+      tur
     );
     assert.deepEqual(r.sahipler, [
-      { host: 'ORNGXP40', env: 'PROD', nginx: true, kaynaklar: ['tarama'] },
+      { host: 'ORNGXP40', env: 'PROD', nginx: true, kaynaklar: ['tarama'] }
     ]);
   }
   // Joker eslesme, EDU ve uretim isaretli sunucu da P sayilir.
   const ek = (satirlar, digeri = {}) => ({
-    veri: { tarama: [...tbmwans().d.tarama, ...satirlar], ...digeri },
+    veri: { tarama: [...tbmwans().d.tarama, ...satirlar], ...digeri }
   });
   assert.equal(
     (
       await hb(
         'a.prodwild.local',
-        ek([{ host: 'ORNGXP41', listen: '443', server_name: '*.prodwild.local' }]),
+        ek([{ host: 'ORNGXP41', listen: '443', server_name: '*.prodwild.local' }])
       )
     ).code,
-    'host_uretim',
+    'host_uretim'
   );
   assert.equal(
     (
       await hb(
         'edu.test.local',
-        ek([{ host: 'ORNGXT51', listen: '443', server_name: 'edu.test.local' }]),
+        ek([{ host: 'ORNGXT51', listen: '443', server_name: 'edu.test.local' }])
       )
     ).code,
-    'host_uretim',
+    'host_uretim'
   );
   const isaretli = tbmwans().d.nginx.map((x) =>
-    x.hostname === 'ORNGXT35' ? { ...x, env: 'Production' } : x,
+    x.hostname === 'ORNGXT35' ? { ...x, env: 'Production' } : x
   );
   assert.equal(
     (
       await hb(
         't35.test.local',
         ek([{ host: 'ORNGXT35', listen: '443', server_name: 't35.test.local' }], {
-          nginx: isaretli,
-        }),
+          nginx: isaretli
+        })
       )
     ).code,
-    'host_uretim',
+    'host_uretim'
   );
   // > 5 uretim hostu: sirali ilk 5 + ' …'.
   const altiP = Array.from({ length: 6 }, (_, i) => ({
     host: `ORNGXP${46 - i}`,
     listen: '443',
-    server_name: 'cok.prod.local',
+    server_name: 'cok.prod.local'
   }));
   assert.equal(
     (await hb('cok.prod.local', ek(altiP))).message,
-    'Host başlığı (cok.prod.local) son taramada yalnız üretim / EDU / ortamı bilinmeyen nginx sunucularında tanımlı (ORNGXP41, ORNGXP42, ORNGXP43, ORNGXP44, ORNGXP45 …); bu adla yük testi yapılmaz.',
+    'Host başlığı (cok.prod.local) son taramada yalnız üretim / EDU / ortamı bilinmeyen nginx sunucularında tanımlı (ORNGXP41, ORNGXP42, ORNGXP43, ORNGXP44, ORNGXP45 …); bu adla yük testi yapılmaz.'
   );
   // Uretim + TEST -> engel yok; sunucuda uyari yok, serbestte uretimde de var uyarisi.
   assert.deepEqual(await hb('paylasilan.test.local'), { ok: true, uyarilar: [] });
@@ -2880,35 +2924,35 @@ test('YD24 Host basligi: server_name eslesmesi, host_uretim iki kipte, serbest p
     ok: true,
     uyarilar: [
       dg.HOST_URETIMDE_DE_VAR_UYARISI('paylasilan.test.local', ['ORNGXP40']),
-      dg.YUK_MAKINESI_RP_UYARISI('ORNGXT34'),
-    ],
+      dg.YUK_MAKINESI_RP_UYARISI('ORNGXT34')
+    ]
   });
   // Hicbir yerde yok -> sunucuda hicbir sey (D7: engel degil), serbestte taramada yok uyarisi.
   assert.deepEqual(await hb('yok.test.local'), { ok: true, uyarilar: [] });
   assert.deepEqual((await hb('yok.test.local', { hedefTuru: 'serbest' })).uyarilar, [
     dg.HOST_TARAMADA_YOK_UYARISI('yok.test.local'),
-    dg.YUK_MAKINESI_RP_UYARISI('ORNGXT34'),
+    dg.YUK_MAKINESI_RP_UYARISI('ORNGXT34')
   ]);
   // Yuk makinesi havuzda (kendi server_name'i) ve internet RP'si -> iki uyari; RP olmayan yuk makinesi -> yok.
   assert.deepEqual((await hb('rp.test.local', { hedefTuru: 'serbest' })).uyarilar, [
     dg.YUK_MAKINESI_HAVUZDA_UYARISI('rp.test.local', 'ORNGXT34'),
-    dg.YUK_MAKINESI_RP_UYARISI('ORNGXT34'),
+    dg.YUK_MAKINESI_RP_UYARISI('ORNGXT34')
   ]);
   assert.deepEqual(await hb('app.test.local', { hedefTuru: 'serbest', yukHost: 'ORNGXT35' }), {
     ok: true,
-    uyarilar: [],
+    uyarilar: []
   });
   // Tarama tablosu yok -> sunucuda ok (veri yok), serbestte 424.
   assert.deepEqual(await hb('prod.only.local', { veri: { tarama: null } }), {
     ok: true,
-    uyarilar: [],
+    uyarilar: []
   });
   const r424 = await hb('app.test.local', { hedefTuru: 'serbest', veri: { tarama: null } });
   assert.deepEqual([r424.status, r424.code], [424, 'envanter_okunamadi']);
   // Plan uyarisi metinleri (sozlesme 11) AYNEN; P sirali ilk 5.
   assert.equal(
     dg.HOST_TARAMADA_YOK_UYARISI('a.b'),
-    'Host başlığı (a.b) son nginx taramasında hiçbir sunucunun server_name listesinde yok: hedefin (LB / yönetilmeyen sunucu) bu adı nereye yönlendireceği bilinmiyor.',
+    'Host başlığı (a.b) son nginx taramasında hiçbir sunucunun server_name listesinde yok: hedefin (LB / yönetilmeyen sunucu) bu adı nereye yönlendireceği bilinmiyor.'
   );
   assert.equal(
     dg.HOST_URETIMDE_DE_VAR_UYARISI('a.b', [
@@ -2917,35 +2961,35 @@ test('YD24 Host basligi: server_name eslesmesi, host_uretim iki kipte, serbest p
       'ORNGXP05',
       'ORNGXP02',
       'ORNGXP04',
-      'ORNGXP03',
+      'ORNGXP03'
     ]),
-    'Host başlığı (a.b) üretim / EDU / ortamı bilinmeyen sunucularda da tanımlı (ORNGXP01, ORNGXP02, ORNGXP03, ORNGXP04, ORNGXP05): LB ya da reverse proxy bu adı üretim havuzuna yönlendirebilir; VIP’in hangi havuza gittiğini doğrulayın.',
+    'Host başlığı (a.b) üretim / EDU / ortamı bilinmeyen sunucularda da tanımlı (ORNGXP01, ORNGXP02, ORNGXP03, ORNGXP04, ORNGXP05): LB ya da reverse proxy bu adı üretim havuzuna yönlendirebilir; VIP’in hangi havuza gittiğini doğrulayın.'
   );
   assert.equal(
     dg.YUK_MAKINESI_HAVUZDA_UYARISI('a.b', 'ORNGXT34'),
-    'Host başlığı (a.b) yük sunucusunun (ORNGXT34) kendi server_name listesinde: VIP’in havuzunda yük sunucusu da olabilir; yükün bir kısmı yük sunucusunun kendi nginx’ine döner ve istemci ölçümü bozulur. Mümkünse başka bir yük sunucusu seçin.',
+    'Host başlığı (a.b) yük sunucusunun (ORNGXT34) kendi server_name listesinde: VIP’in havuzunda yük sunucusu da olabilir; yükün bir kısmı yük sunucusunun kendi nginx’ine döner ve istemci ölçümü bozulur. Mümkünse başka bir yük sunucusu seçin.'
   );
   assert.equal(
     dg.YUK_MAKINESI_RP_UYARISI('ORNGXT34'),
-    'Yük sunucusu (ORNGXT34) bir internet reverse proxy’si; hedef VIP’in havuzunda kendisi de olabilir. Havuzu doğrulayın.',
+    'Yük sunucusu (ORNGXT34) bir internet reverse proxy’si; hedef VIP’in havuzunda kendisi de olabilir. Havuzu doğrulayın.'
   );
   // 2026-11-16 (ORJWLT01): ad kalibi tutmayan sahip artik dbo.Inventory'den (hostOrtami) degerlendirilir.
   const jw = (inv) =>
     ek([{ host: 'ORJWLT01', listen: '443', server_name: 'jw.test.local' }], {
-      inventory: [...tbmwans().d.inventory, ...inv],
+      inventory: [...tbmwans().d.inventory, ...inv]
     });
   assert.deepEqual(
     await hb('jw.test.local', jw([{ host: 'ORJWLT01', env: 'Test', ip: '10.0.9.1' }])),
-    { ok: true, uyarilar: [] },
+    { ok: true, uyarilar: [] }
   );
   assert.deepEqual(
     await hb('jw.test.local', jw([{ host: 'orjwlt01.corp.local', env: 'QA', ip: '10.0.9.1' }])),
-    { ok: true, uyarilar: [] },
+    { ok: true, uyarilar: [] }
   );
   assert.equal((await hb('jw.test.local', jw([]))).code, 'host_uretim');
   assert.equal(
     (await hb('jw.test.local', jw([{ host: 'ORJWLT01', env: 'Production', ip: '10.0.9.1' }]))).code,
-    'host_uretim',
+    'host_uretim'
   );
   assert.equal(
     (
@@ -2953,11 +2997,11 @@ test('YD24 Host basligi: server_name eslesmesi, host_uretim iki kipte, serbest p
         'jw.test.local',
         jw([
           { host: 'ORJWLT01', env: 'Test', ip: '10.0.9.1' },
-          { host: 'ORJWLT01', env: 'Production', ip: '10.0.9.2' },
-        ]),
+          { host: 'ORJWLT01', env: 'Production', ip: '10.0.9.2' }
+        ])
       )
     ).code,
-    'host_uretim',
+    'host_uretim'
   );
 });
 
@@ -2966,22 +3010,23 @@ test('YD25 tarama listen alani bloktaki TUM listen direktiflerini tasir: her bel
   // `listen 10.9.0.1:443 ssl http2; listen 10.20.30.40:443 ssl;` -> '10.9.0.1:443 ssl http2 10.20.30.40:443 ssl'.
   assert.deepEqual(dg.listenIpleri('10.9.0.1:443 ssl http2 10.20.30.40:443 ssl'), [
     '10.9.0.1',
-    '10.20.30.40',
+    '10.20.30.40'
   ]);
   assert.deepEqual(
     dg.listenIpleri(
-      '443 ssl 10.20.30.41:8443 ssl default_server [::]:443 *:80 [::ffff:10.1.1.1]:443 unix:/run/n.sock backlog=511',
+      '443 ssl 10.20.30.41:8443 ssl default_server [::]:443 *:80 [::ffff:10.1.1.1]:443 unix:/run/n.sock backlog=511'
     ),
-    ['10.20.30.41'],
+    ['10.20.30.41']
   );
-  for (const bos of [null, undefined, '', '443', 'ssl http2'])
+  for (const bos of [null, undefined, '', '443', 'ssl http2']) {
     assert.deepEqual(dg.listenIpleri(bos), [], String(bos));
+  }
   // PROD nginx'in IKINCI listen IP'si: IPInventory'de yok, izin listesinde (10.20.30.0/24). Ilk belirtece
   // bakan eslesme bu IP'yi sahipsiz (serbest) sayardi; dogru sonuc PROD sahip -> hedef_uretim.
   const prod = {
     host: 'ORNGXP40',
     listen: '10.9.0.1:443 ssl http2 10.20.30.40:443 ssl',
-    server_name: 'www.ornek.invalid',
+    server_name: 'www.ornek.invalid'
   };
   let { r, k } = await sinifla('10.20.30.40', { veri: { tarama: [...tbmwans().d.tarama, prod] } });
   assert.deepEqual(
@@ -2990,22 +3035,22 @@ test('YD25 tarama listen alani bloktaki TUM listen direktiflerini tasir: her bel
       false,
       409,
       'hedef_uretim',
-      '10.20.30.40, ORNGXP40 sunucusuna ait (ortamı PROD); yük testi yapılmaz.',
-    ],
+      '10.20.30.40, ORNGXP40 sunucusuna ait (ortamı PROD); yük testi yapılmaz.'
+    ]
   );
   assert.deepEqual(r.sahipler, [
-    { host: 'ORNGXP40', env: 'PROD', nginx: true, kaynaklar: ['tarama'] },
+    { host: 'ORNGXP40', env: 'PROD', nginx: true, kaynaklar: ['tarama'] }
   ]);
   assert.deepEqual([...k.ipSahipleri.get('ORNGXP40')], ['tarama']);
   // TEST hostun ikinci listen IP'si (IPInventory'de o hostun): aday listesinde; host secici ve elle IP sunucu.
   const t33 = {
     host: 'ORNGXT33',
     listen: '10.0.0.9:443 ssl 10.0.0.77:443 ssl',
-    server_name: 'app.test.local',
+    server_name: 'app.test.local'
   };
   const veri = {
     tarama: [t33, ...tbmwans().d.tarama.slice(1)],
-    ipEnvanteri: [...tbmwans().d.ipEnvanteri, { host: 'ORNGXT33', ip: '10.0.0.77' }],
+    ipEnvanteri: [...tbmwans().d.ipEnvanteri, { host: 'ORNGXT33', ip: '10.0.0.77' }]
   };
   for (const hedefHost of ['ORNGXT33', null]) {
     ({ r, k } = await sinifla('10.0.0.77', { veri, hedefHost }));
@@ -3013,13 +3058,13 @@ test('YD25 tarama listen alani bloktaki TUM listen direktiflerini tasir: her bel
     assert.deepEqual(
       [...k.ipSahipleri.get('ORNGXT33')].sort(),
       ['dbo.IPInventory', 'tarama'],
-      String(hedefHost),
+      String(hedefHost)
     );
     // /ip-sinifi "uygun" ve kosuPlani aday savunmasi bu listeye bakar (ip_hedefte_yok olmamali).
     assert.deepEqual(
       dg.hedefAyrintisi(k, 'ORNGXT33').ipler,
       ['10.0.0.5', '10.0.0.9', '10.0.0.77', '10.0.0.100'],
-      String(hedefHost),
+      String(hedefHost)
     );
   }
 });
@@ -3034,34 +3079,30 @@ test('YD26 yarim tarama gunu: sahiplik / adlar son iki gunden, hedef satirlari v
       host: 'ORNGXT33',
       listen: '10.0.0.9:443 ssl',
       server_name: 'app.test.local api.test.local',
-      gun: DUN,
+      gun: DUN
     },
     { host: 'ORNGXT34', listen: '443 ssl', server_name: 'rp.test.local', gun: DUN },
     {
       host: 'ORNGXT35',
       listen: '10.0.0.100:443 ssl',
       server_name: 'vip.test.local tasinan.test.local',
-      gun: DUN,
+      gun: DUN
     },
     {
       host: 'ORNGXP40',
       listen: '10.9.0.1:443 ssl',
       server_name: 'prod.only.local tasinan.test.local',
-      gun: DUN,
+      gun: DUN
     },
     { host: 'ORNGXP40', listen: '10.20.30.40:443 ssl', server_name: 'www.prodapp.local', gun: DUN },
     { host: 'ORNGXT34', listen: '443 ssl', server_name: 'rp.test.local', gun: BUGUN },
-    { host: 'ORNGXT35', listen: '10.0.0.100:443 ssl', server_name: 'vip.test.local', gun: BUGUN },
+    { host: 'ORNGXT35', listen: '10.0.0.100:443 ssl', server_name: 'vip.test.local', gun: BUGUN }
   ];
   // (1) Sahiplik: PROD'un IP'si yalniz dunku Servers'ta -> 409 hedef_uretim (serbest DEGIL).
   let { r, k } = await sinifla('10.20.30.40', { veri: { tarama: YARIM } });
   assert.deepEqual(
     [r.status, r.code, r.message],
-    [
-      409,
-      'hedef_uretim',
-      '10.20.30.40, ORNGXP40 sunucusuna ait (ortamı PROD); yük testi yapılmaz.',
-    ],
+    [409, 'hedef_uretim', '10.20.30.40, ORNGXP40 sunucusuna ait (ortamı PROD); yük testi yapılmaz.']
   );
   assert.deepEqual([...k.ipSahipleri.get('ORNGXP40')], ['tarama']);
   // (2) Host basligi: yalniz uretimde tanimli ad yalniz dunku satirda -> iki kipte 409 host_uretim.
@@ -3075,7 +3116,7 @@ test('YD26 yarim tarama gunu: sahiplik / adlar son iki gunden, hedef satirlari v
     assert.deepEqual(
       [x.status, x.code, x.sahipler.map((s) => s.host)],
       [409, 'host_uretim', ['ORNGXP40']],
-      tur,
+      tur
     );
   }
   // (3) Non-prod ad yalniz hostun EN SON gunundan: ORNGXT35 adi bugun kaldirmis (bugunku satiri var, adsiz);
@@ -3085,15 +3126,15 @@ test('YD26 yarim tarama gunu: sahiplik / adlar son iki gunden, hedef satirlari v
   const bugunAdli = YARIM.map((x) =>
     x.host === 'ORNGXT35' && x.gun === BUGUN
       ? { ...x, server_name: 'vip.test.local tasinan.test.local' }
-      : x,
+      : x
   );
   assert.deepEqual(await hb('tasinan.test.local', { tarama: bugunAdli }), {
     ok: true,
-    uyarilar: [],
+    uyarilar: []
   });
   assert.deepEqual(
     (await hb('tasinan.test.local', { tarama: bugunAdli }, 'serbest')).uyarilar[0],
-    dg.HOST_URETIMDE_DE_VAR_UYARISI('tasinan.test.local', ['ORNGXP40']),
+    dg.HOST_URETIMDE_DE_VAR_UYARISI('tasinan.test.local', ['ORNGXP40'])
   );
   // guncel alani: hostun iki gun icindeki en son gunu.
   const tk = tbmwans({ tarama: YARIM });
@@ -3101,7 +3142,7 @@ test('YD26 yarim tarama gunu: sahiplik / adlar son iki gunden, hedef satirlari v
     query: tk.query,
     sql: tk.sql,
     hostlar: ['ORNGXT34'],
-    vhost: 'x.test.local',
+    vhost: 'x.test.local'
   });
   assert.deepEqual(
     kk.taramaAdlari.map((x) => `${x.host}:${x.guncel}`),
@@ -3112,8 +3153,8 @@ test('YD26 yarim tarama gunu: sahiplik / adlar son iki gunden, hedef satirlari v
       'ORNGXP40:true',
       'ORNGXP40:true',
       'ORNGXT34:true',
-      'ORNGXT35:true',
-    ],
+      'ORNGXT35:true'
+    ]
   );
   // (4) Hedef satirlari: bugun henuz yazilmamis ORNGXT33 dunku tam satirlarini kullanir (aday IP, vhost).
   const oku = async (veri) => {
@@ -3125,24 +3166,24 @@ test('YD26 yarim tarama gunu: sahiplik / adlar son iki gunden, hedef satirlari v
     [dg.hedefAyrintisi(k, 'ORNGXT33').ipler, dg.hedefAyrintisi(k, 'ORNGXT33').vhostlar],
     [
       ['10.0.0.5', '10.0.0.9'],
-      ['api.test.local', 'app.test.local'],
-    ],
+      ['api.test.local', 'app.test.local']
+    ]
   );
   // Bugunku satiri varsa YALNIZ bugunku (iki gun karistirilmaz: dunku 10.0.0.9 aday olmaz).
   k = await oku({
     tarama: [
       ...YARIM,
-      { host: 'ORNGXT33', listen: '10.0.0.19:443 ssl', server_name: 'yeni.test.local', gun: BUGUN },
-    ],
+      { host: 'ORNGXT33', listen: '10.0.0.19:443 ssl', server_name: 'yeni.test.local', gun: BUGUN }
+    ]
   });
   assert.deepEqual(
     [dg.hedefAyrintisi(k, 'ORNGXT33').ipler, dg.hedefAyrintisi(k, 'ORNGXT33').vhostlar],
-    [['10.0.0.5', '10.0.0.19'], ['yeni.test.local']],
+    [['10.0.0.5', '10.0.0.19'], ['yeni.test.local']]
   );
   // (5) Limitler: ORNGXT33 bugunku Settings'te yok (bugun yalniz ORNGXT35 yazildi), dunku limit 100 r/s uygulanir.
   const limit = (host, rate, gun) => [
     { host, directive: 'limit_req_zone', value: `$binary_remote_addr zone=r:1m rate=${rate}`, gun },
-    { host, directive: 'limit_req', value: 'zone=r burst=20 nodelay', gun },
+    { host, directive: 'limit_req', value: 'zone=r burst=20 nodelay', gun }
   ];
   const diger = { host: 'ORNGXT35', directive: 'worker_processes', value: 'auto', gun: BUGUN };
   k = await oku({ ayarlar: [diger, ...limit('ORNGXT33', '100r/s', DUN)] });
@@ -3152,44 +3193,44 @@ test('YD26 yarim tarama gunu: sahiplik / adlar son iki gunden, hedef satirlari v
   // K2: limit daraltmaz, plan uyarisi verir (dunku limitle).
   const p = dg.parametreler(
     { hizlar: [400] },
-    { sni: false, hizSiniri: ay.hizSiniri, vuSiniri: ay.vuSiniri },
+    { sni: false, hizSiniri: ay.hizSiniri, vuSiniri: ay.vuSiniri }
   );
   assert.equal(p.ok, true);
   assert.deepEqual(dg.limitUyarilari(p.deger, ay), [
-    'Seçilen hız (400/sn) hedefin ölçülmüş limit_req değerini (100 r/s) aşıyor; 429 alınırsa koşu durur.',
+    'Seçilen hız (400/sn) hedefin ölçülmüş limit_req değerini (100 r/s) aşıyor; 429 alınırsa koşu durur.'
   ]);
   assert.equal(
     dg.parametreler(
       { motor: 'wrk' },
-      { sni: false, hizSiniri: ay.hizSiniri, vuSiniri: ay.vuSiniri },
+      { sni: false, hizSiniri: ay.hizSiniri, vuSiniri: ay.vuSiniri }
     ).deger.tavan_rps,
-    5000,
+    5000
   );
   // Dunku 1 r/s: hizSiniri 0 (yalniz bilgi; B3 hedefi kapatmaz), limitReq 1 -> plan uyarisi.
   k = await oku({ ayarlar: [diger, ...limit('ORNGXT33', '1r/s', DUN)] });
   assert.deepEqual(
     [dg.hedefAyrintisi(k, 'ORNGXT33').hizSiniri, dg.hedefAyrintisi(k, 'ORNGXT33').limitReq],
-    [0, 1],
+    [0, 1]
   );
   // Bugunku Settings satiri varsa bugunku: limit 300 r/s -> 270; bugun limitsiz (yalniz baska direktif) -> null.
   k = await oku({
-    ayarlar: [...limit('ORNGXT33', '300r/s', BUGUN), ...limit('ORNGXT33', '100r/s', DUN)],
+    ayarlar: [...limit('ORNGXT33', '300r/s', BUGUN), ...limit('ORNGXT33', '100r/s', DUN)]
   });
   assert.equal(dg.hedefAyrintisi(k, 'ORNGXT33').hizSiniri, 270);
   k = await oku({ ayarlar: [{ ...diger, host: 'ORNGXT33' }, ...limit('ORNGXT33', '100r/s', DUN)] });
   assert.equal(
     dg.hedefAyrintisi(k, 'ORNGXT33').hizSiniri,
     null,
-    'limit_req kaldirilmis hedefe dunku limit uygulandi',
+    'limit_req kaldirilmis hedefe dunku limit uygulandi'
   );
   // Iki host iki farkli gunde: limit sorgusu gun basina (yalniz o gunun satirlari).
   const t2 = tbmwans({
-    ayarlar: [...limit('ORNGXT34', '200r/s', BUGUN), ...limit('ORNGXT33', '100r/s', DUN)],
+    ayarlar: [...limit('ORNGXT34', '200r/s', BUGUN), ...limit('ORNGXT33', '100r/s', DUN)]
   });
   k = await dg.kaynaklariOku({ query: t2.query, sql: t2.sql, hostlar: ['ORNGXT33', 'ORNGXT34'] });
   assert.deepEqual(
     [dg.hedefAyrintisi(k, 'ORNGXT33').hizSiniri, dg.hedefAyrintisi(k, 'ORNGXT34').hizSiniri],
-    [90, 180],
+    [90, 180]
   );
   assert.deepEqual(
     t2.sorgular
@@ -3197,8 +3238,8 @@ test('YD26 yarim tarama gunu: sahiplik / adlar son iki gunden, hedef satirlari v
       .map((s) => s.params.map((x) => x.value)),
     [
       ['ORNGXT33', DUN],
-      ['ORNGXT34', BUGUN],
-    ],
+      ['ORNGXT34', BUGUN]
+    ]
   );
 });
 
@@ -3220,16 +3261,16 @@ test('YD26b host_uretim kume kurallari: P iki gunun birlesimi, S = P + N (bayat 
   const p = [
     { host: 'ORNGXT34', listen: '443 ssl', server_name: 'rp.test.local', gun: BUGUN },
     { host: 'ORNGXP40', listen: '10.9.0.1:443 ssl', server_name: 'prod.only.local', gun: DUN },
-    { host: 'ORNGXP40', listen: '10.9.0.1:443 ssl', server_name: 'baska.prod.local', gun: BUGUN },
+    { host: 'ORNGXP40', listen: '10.9.0.1:443 ssl', server_name: 'baska.prod.local', gun: BUGUN }
   ];
   assert.deepEqual(
     await guncel('prod.only.local', p),
     [
       'ORNGXT34:rp.test.local:true',
       'ORNGXP40:prod.only.local:false',
-      'ORNGXP40:baska.prod.local:true',
+      'ORNGXP40:baska.prod.local:true'
     ],
-    'fikstur',
+    'fikstur'
   );
   for (const tur of ['sunucu', 'serbest']) {
     const x = await hb('prod.only.local', p, tur);
@@ -3237,7 +3278,7 @@ test('YD26b host_uretim kume kurallari: P iki gunun birlesimi, S = P + N (bayat 
     assert.deepEqual(
       x.sahipler.map((s) => s.host),
       ['ORNGXP40'],
-      tur,
+      tur
     );
   }
   // (2) Non-prod ORNGXT35 adi dun tasiyordu, bugun yalniz baska adla; ad hicbir uretim satirinda yok -> N bos
@@ -3245,16 +3286,16 @@ test('YD26b host_uretim kume kurallari: P iki gunun birlesimi, S = P + N (bayat 
   const s = [
     { host: 'ORNGXT34', listen: '443 ssl', server_name: 'rp.test.local', gun: BUGUN },
     { host: 'ORNGXT35', listen: '10.0.0.100:443 ssl', server_name: 'tasindi.test.local', gun: DUN },
-    { host: 'ORNGXT35', listen: '10.0.0.100:443 ssl', server_name: 'vip.test.local', gun: BUGUN },
+    { host: 'ORNGXT35', listen: '10.0.0.100:443 ssl', server_name: 'vip.test.local', gun: BUGUN }
   ];
   assert.deepEqual(
     await guncel('tasindi.test.local', s),
     [
       'ORNGXT34:rp.test.local:true',
       'ORNGXT35:tasindi.test.local:false',
-      'ORNGXT35:vip.test.local:true',
+      'ORNGXT35:vip.test.local:true'
     ],
-    'fikstur',
+    'fikstur'
   );
   const y = await hb('tasindi.test.local', s, 'serbest');
   assert.equal(y.ok, true, JSON.stringify(y));
@@ -3273,14 +3314,14 @@ test('YD40 extra_vars tur 4: arac dizini + iki sha, isaret yollari, durdurda bos
   assert.equal(dg.EKSTRA_ANAHTARLAR.length, 38);
   for (const [ad, p] of [
     ['k6', dg.parametreler({}, { sni: false }).deger],
-    ['wrk', dg.parametreler({ motor: 'wrk' }, { sni: false, hizSiniri: 270 }).deger],
+    ['wrk', dg.parametreler({ motor: 'wrk' }, { sni: false, hizSiniri: 270 }).deger]
   ]) {
     const ev = evKur({ p });
     assert.deepEqual(den(ev), [], ad);
     assert.deepEqual(
       [ev.yuk_arac_dizin, ev.yuk_k6_sha256, ev.yuk_wrk_sha256, ev.yuk_k6_yolu, ev.yuk_wrk_yolu],
       [ARAC.dizin, ARAC.k6Sha256, ARAC.wrkSha256, dg.ESKI_K6_ISARETI, dg.ESKI_WRK_ISARETI],
-      ad,
+      ad
     );
     assert.deepEqual(Object.keys(ev), [...dg.EKSTRA_ANAHTARLAR], ad);
   }
@@ -3290,7 +3331,7 @@ test('YD40 extra_vars tur 4: arac dizini + iki sha, isaret yollari, durdurda bos
   const aracsiz = evKur({ arac: null });
   assert.deepEqual(
     [aracsiz.yuk_arac_dizin, aracsiz.yuk_k6_sha256, aracsiz.yuk_wrk_sha256],
-    ['', '', ''],
+    ['', '', '']
   );
   assert.deepEqual(den(aracsiz), ['yuk_arac_dizin', 'yuk_k6_sha256', 'yuk_wrk_sha256']);
   for (const [ev, ek, anahtar] of [
@@ -3308,18 +3349,19 @@ test('YD40 extra_vars tur 4: arac dizini + iki sha, isaret yollari, durdurda bos
     [k6, { yuk_k6_sha256: 'c'.repeat(63) }, 'yuk_k6_sha256'],
     [wrk, { yuk_k6_sha256: '' }, 'yuk_k6_sha256'],
     [k6, { yuk_wrk_sha256: 'x'.repeat(64) }, 'yuk_wrk_sha256'],
-    [k6, { yuk_wrk_sha256: '' }, 'yuk_wrk_sha256'],
-  ])
+    [k6, { yuk_wrk_sha256: '' }, 'yuk_wrk_sha256']
+  ]) {
     assert.ok(
       den({ ...ev, ...ek }).includes(anahtar),
-      `${JSON.stringify(ek)} -> ${anahtar} beklendi: ${JSON.stringify(den({ ...ev, ...ek }))}`,
+      `${JSON.stringify(ek)} -> ${anahtar} beklendi: ${JSON.stringify(den({ ...ev, ...ek }))}`
     );
+  }
   // Kok DEV iken dizin de DEV kokunde olmali (startsWith yuk_cikti_kok + '/araclar/').
   const dev = { ...k6, yuk_cikti_kok: '/sw/BMW_PORTAL_DEV/nginx_loadtest' };
   assert.deepEqual(den(dev), ['yuk_arac_dizin']);
   assert.deepEqual(
     den({ ...dev, yuk_arac_dizin: '/sw/BMW_PORTAL_DEV/nginx_loadtest/araclar/5' }),
-    [],
+    []
   );
   // Durdur: arac null -> uc alan ''; degerler denetlenmez, anahtarlar zorunlu.
   const eskiP = {
@@ -3333,18 +3375,18 @@ test('YD40 extra_vars tur 4: arac dizini + iki sha, isaret yollari, durdurda bos
     kip: 'ka',
     ae: 'gzip',
     sni: false,
-    butceSn: 380,
+    butceSn: 380
   };
   const dk = evKur({ islem: 'durdur', p: eskiP });
   assert.deepEqual(
     [dk.yuk_arac_dizin, dk.yuk_k6_sha256, dk.yuk_wrk_sha256, dk.yuk_k6_yolu, dk.yuk_wrk_yolu],
-    ['', '', '', dg.ESKI_K6_ISARETI, dg.ESKI_WRK_ISARETI],
+    ['', '', '', dg.ESKI_K6_ISARETI, dg.ESKI_WRK_ISARETI]
   );
   assert.deepEqual(den(dk), []);
   assert.deepEqual(
     den({ ...dk, yuk_arac_dizin: '/x', yuk_k6_sha256: 'Z', yuk_k6_yolu: '/home/www/bin/k6' }),
     [],
-    'durdurda arac degerleri denetlendi',
+    'durdurda arac degerleri denetlendi'
   );
   for (const k of ['yuk_arac_dizin', 'yuk_k6_sha256', 'yuk_wrk_sha256']) {
     const eksik = { ...dk };
@@ -3358,7 +3400,7 @@ test('YD41 onKontrolDegerlendir tur 4: aracli false birebir eski; aracli true do
     arac_dogrulandi: true,
     arac_sha256: 'cd'.repeat(32),
     arac_glibc: '2.28',
-    arac_hata: null,
+    arac_hata: null
   };
   // aracli false (eski satir): arac alanlari olsa da olmasa da cikti secenegsiz cagriyla AYNI.
   for (const [ad, ek] of YD21_SABIT) {
@@ -3367,7 +3409,7 @@ test('YD41 onKontrolDegerlendir tur 4: aracli false birebir eski; aracli true do
       assert.deepEqual(
         dg.onKontrolDegerlendir(ok, { aracli: false, aracSha256: 'ab'.repeat(32) }),
         dg.onKontrolDegerlendir({ ...YD21_TEMIZ, ...ek }),
-        `${ad} ${JSON.stringify(arac)}`,
+        `${ad} ${JSON.stringify(arac)}`
       );
     }
   }
@@ -3379,36 +3421,36 @@ test('YD41 onKontrolDegerlendir tur 4: aracli false birebir eski; aracli true do
     e({
       ...ARAC_OK,
       arac_dogrulandi: false,
-      arac_hata: 'sha256 farkli (beklenen cdcdcdcdcdcd..., bulunan 000000000000...)',
+      arac_hata: 'sha256 farkli (beklenen cdcdcdcdcdcd..., bulunan 000000000000...)'
     }),
     [
-      'yük aracı kopyası doğrulanamadı: sha256 farkli (beklenen cdcdcdcdcdcd..., bulunan 000000000000...)',
-    ],
+      'yük aracı kopyası doğrulanamadı: sha256 farkli (beklenen cdcdcdcdcdcd..., bulunan 000000000000...)'
+    ]
   );
   for (const v of [null, undefined, 'true', 1]) {
     assert.deepEqual(
       e({ ...ARAC_OK, arac_dogrulandi: v, arac_hata: null }),
       [
-        'yük aracı kopyası doğrulanamadı: ölçülemedi (playbook araç kopyalamayı desteklemiyor olabilir; Ansible deposunu güncelleyin)',
+        'yük aracı kopyası doğrulanamadı: ölçülemedi (playbook araç kopyalamayı desteklemiyor olabilir; Ansible deposunu güncelleyin)'
       ],
-      String(v),
+      String(v)
     );
   }
   // Eski playbook (arac_* hic yok): olculemedi engeli.
   assert.deepEqual(e({}), [
-    'yük aracı kopyası doğrulanamadı: ölçülemedi (playbook araç kopyalamayı desteklemiyor olabilir; Ansible deposunu güncelleyin)',
+    'yük aracı kopyası doğrulanamadı: ölçülemedi (playbook araç kopyalamayı desteklemiyor olabilir; Ansible deposunu güncelleyin)'
   ]);
   assert.deepEqual(e({ ...ARAC_OK, arac_sha256: 'ab'.repeat(32) }), [
-    "yük aracı kopyasının sha256'sı araç setiyle aynı değil",
+    "yük aracı kopyasının sha256'sı araç setiyle aynı değil"
   ]);
   assert.deepEqual(
     e({ ...ARAC_OK, arac_sha256: 'ab'.repeat(32) }, { aracli: true }),
     [],
-    'aracSha256 verilmeden sha karsilastirildi',
+    'aracSha256 verilmeden sha karsilastirildi'
   );
   assert.deepEqual(
     e({ ...ARAC_OK, arac_hata: 'glibc uyumsuz: makinede glibc 2.28, arac GLIBC_2.34 istiyor' }),
-    ['yük aracı çalıştırılamadı: glibc uyumsuz: makinede glibc 2.28, arac GLIBC_2.34 istiyor'],
+    ['yük aracı çalıştırılamadı: glibc uyumsuz: makinede glibc 2.28, arac GLIBC_2.34 istiyor']
   );
   // Arac engeli yollar maddesinden ONCE, motor ve log dizini engellerinden SONRA.
   assert.deepEqual(
@@ -3417,27 +3459,27 @@ test('YD41 onKontrolDegerlendir tur 4: aracli false birebir eski; aracli true do
       log_dizini_okunur: false,
       yollar_toplam: 0,
       arac_dogrulandi: false,
-      arac_hata: 'kopya yok ya da duzenli dosya degil',
+      arac_hata: 'kopya yok ya da duzenli dosya degil'
     }),
     [
       'k6 yük makinesinde bulunamadı',
       'log dizini /web_log okunamıyor',
       'yük aracı kopyası doğrulanamadı: kopya yok ya da duzenli dosya degil',
-      'ön kontrolde hiçbir yol denenmedi',
-    ],
+      'ön kontrolde hiçbir yol denenmedi'
+    ]
   );
   // Serbest ve wrk kiplerinde de arac engeli.
   const serbest = { ip_yuk_makinesinde: false, k6_var: true, yollar_toplam: 2, yollar_200: 2 };
   assert.deepEqual(
     dg.onKontrolDegerlendir(serbest, { hedefTuru: 'serbest', aracli: true }).engeller.length,
-    1,
+    1
   );
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...serbest, ...ARAC_OK },
-      { hedefTuru: 'serbest', aracli: true, aracSha256: sha },
+      { hedefTuru: 'serbest', aracli: true, aracSha256: sha }
     ).engeller,
-    [],
+    []
   );
   const w = {
     ...YD21_TEMIZ,
@@ -3445,13 +3487,13 @@ test('YD41 onKontrolDegerlendir tur 4: aracli false birebir eski; aracli true do
     wrk_var: false,
     wrk_calisiyor: true,
     wrk_surum: 'wrk 3.1.2',
-    ...ARAC_OK,
+    ...ARAC_OK
   };
   assert.deepEqual(
     dg.onKontrolDegerlendir(w, { motor: 'wrk', aracli: true, aracSha256: sha }).engeller,
     [
-      'wrk yük makinesinde çalışıyor ama sürümü okunamadı ya da 4 altında (wrk 3.1.2); araç setini yeniden hazırlayın (Yük Testi › Araçlar)',
-    ],
+      'wrk yük makinesinde çalışıyor ama sürümü okunamadı ya da 4 altında (wrk 3.1.2); araç setini yeniden hazırlayın (Yük Testi › Araçlar)'
+    ]
   );
 });
 
@@ -3473,7 +3515,7 @@ test('DG-H1 parametreler protokol: varsayilan h1, h2 + ka kabul, gecersiz / wrk 
   assert.deepEqual(
     dg.parametreler({ protokol: 'h1' }, { sni: false }).deger,
     k6,
-    'acik h1 = varsayilan',
+    'acik h1 = varsayilan'
   );
   assert.deepEqual(dg.parametreler({ motor: 'wrk', protokol: 'h1' }, { sni: false }).deger, wrk);
   // h2 + ka kabul; butce formulu protokolden bagimsiz.
@@ -3488,34 +3530,34 @@ test('DG-H1 parametreler protokol: varsayilan h1, h2 + ka kabul, gecersiz / wrk 
     assert.deepEqual(
       dg.parametreler({ protokol: v, kip: 'ka' }, { sni: false }),
       dg.red(400, 'gecersiz_istek', "protokol 'h1' ya da 'h2' olmalı."),
-      JSON.stringify(v),
+      JSON.stringify(v)
     );
   }
   // wrk + h2: 400 (kip ka olsa da); h2 + yeni (acik ya da varsayilan kip): 400.
   assert.deepEqual(
     dg.parametreler({ motor: 'wrk', protokol: 'h2', kip: 'ka' }, { sni: false }),
-    dg.red(400, 'gecersiz_istek', H2_WRK_MESAJI),
+    dg.red(400, 'gecersiz_istek', H2_WRK_MESAJI)
   );
   assert.deepEqual(
     dg.parametreler({ protokol: 'h2', kip: 'yeni' }, { sni: false }),
-    dg.red(400, 'gecersiz_istek', H2_KIP_MESAJI),
+    dg.red(400, 'gecersiz_istek', H2_KIP_MESAJI)
   );
   assert.deepEqual(
     dg.parametreler({ protokol: 'h2' }, { sni: false }),
     dg.red(400, 'gecersiz_istek', H2_KIP_MESAJI),
-    'varsayilan kip yeni',
+    'varsayilan kip yeni'
   );
   // Denetim sirasi: kip / ae denetiminden SONRA, sni denetiminden ONCE.
   assert.match(dg.parametreler({ protokol: 'h3', kip: 'x' }, { sni: false }).message, /^kip /);
   assert.match(dg.parametreler({ protokol: 'h3', ae: 'x' }, { sni: false }).message, /^ae /);
   assert.match(
     dg.parametreler({ protokol: 'h3', kip: 'ka' }, { sni: 'evet' }).message,
-    /^protokol /,
+    /^protokol /
   );
   assert.equal(
     dg.parametreler({ motor: 'wrk', protokol: 'h2', kip: 'ka' }, { sni: true }).message,
     H2_WRK_MESAJI,
-    'wrk + SNI metninden once',
+    'wrk + SNI metninden once'
   );
 });
 
@@ -3536,14 +3578,15 @@ test('DG-H2 extra_vars yuk_protokol: 34. anahtar, her zaman metin; son kapi ihla
   assert.equal(evKur({ p: eski }).yuk_protokol, 'h1');
   assert.equal(
     evKur({ p: dg.parametreler({ motor: 'wrk' }, { sni: false }).deger }).yuk_protokol,
-    'h1',
+    'h1'
   );
   // Son kapi: anahtar yok, gecersiz deger, wrk + h2, h2 + yeni -> ihlal 'yuk_protokol'.
   const eksik = { ...h1 };
   delete eksik.yuk_protokol;
   assert.deepEqual(den(eksik), ['yuk_protokol']);
-  for (const v of ['h3', 'H2', '', 'h1 ', null, 2])
+  for (const v of ['h3', 'H2', '', 'h1 ', null, 2]) {
     assert.deepEqual(den({ ...h1, yuk_protokol: v }), ['yuk_protokol'], JSON.stringify(v));
+  }
   const w = evKur({ p: dg.parametreler({ motor: 'wrk', kip: 'ka' }, { sni: false }).deger });
   assert.deepEqual(den(w), []);
   assert.deepEqual(den({ ...w, yuk_protokol: 'h2' }), ['yuk_protokol']);
@@ -3565,24 +3608,24 @@ test('DG-H3 onKontrolDegerlendir protokol: h1 cikti birebir; h2 TEK engel (h2 ic
     curl_h2: true,
     alpn_h2: true,
     yollar_yanitli: 10,
-    yollar_h2: 10,
+    yollar_h2: 10
   };
   // h1: YD21 sabit fiksturunun her durumu, h2 alanlari ne olursa olsun, BIREBIR (acik h1 = varsayilan).
   for (const [ad, ek, b] of YD21_SABIT) {
     const beklenen = {
       engeller: b.engeller,
-      uyarilar: b.uyarilar.map((u) => (u === H ? dg.HOST_LISTEDE_YOK_UYARISI : u)),
+      uyarilar: b.uyarilar.map((u) => (u === H ? dg.HOST_LISTEDE_YOK_UYARISI : u))
     };
     for (const h2Alan of [
       {},
       { protokol: 'h1' },
       { curl_h2: false, alpn_h2: false },
-      { protokol: 'h2', alpn_h2: null },
+      { protokol: 'h2', alpn_h2: null }
     ]) {
       assert.deepEqual(
         dg.onKontrolDegerlendir({ ...YD21_TEMIZ, ...ek, ...h2Alan }, { protokol: 'h1' }),
         beklenen,
-        `${ad} ${JSON.stringify(h2Alan)}`,
+        `${ad} ${JSON.stringify(h2Alan)}`
       );
     }
   }
@@ -3593,7 +3636,7 @@ test('DG-H3 onKontrolDegerlendir protokol: h1 cikti birebir; h2 TEK engel (h2 ic
   assert.deepEqual(
     e({ protokol: undefined }),
     { engeller: [], uyarilar: [] },
-    'protokol yankisi yok ama alpn true',
+    'protokol yankisi yok ama alpn true'
   );
   const ALPN = (n2, ny) =>
     `Hedef bu Host için HTTP/2 sunmuyor (ALPN): ${n2}/${ny} yol HTTP/2 ile yanıt verdi. nginx’te bu server bloğunda http2 açık değil ya da SNI kapalıyken IP:443’ün varsayılan sunucusu HTTP/2 sunmuyor; HTTP/1.1 ile koşun ya da SNI’yi açın.`;
@@ -3603,19 +3646,20 @@ test('DG-H3 onKontrolDegerlendir protokol: h1 cikti birebir; h2 TEK engel (h2 ic
   const YAPILMADI = 'ön kontrol HTTP/2 için yapılmadı; ön kontrolü yeniden çalıştırın';
   assert.deepEqual(e({ alpn_h2: false, yollar_h2: 3, yollar_yanitli: 10 }).engeller, [ALPN(3, 10)]);
   assert.deepEqual(e({ alpn_h2: false, yollar_h2: '0', yollar_yanitli: '4' }).engeller, [
-    ALPN(0, 4),
+    ALPN(0, 4)
   ]);
   assert.deepEqual(e({ alpn_h2: false, yollar_h2: null, yollar_yanitli: undefined }).engeller, [
-    ALPN('?', '?'),
+    ALPN('?', '?')
   ]);
   // Olculemedi (fail-closed): alan yok (eski playbook), null, metin 'true' (yalniz gercek true gecer).
   const eskiPlaybook = {};
   assert.deepEqual(
     dg.onKontrolDegerlendir({ ...YD21_TEMIZ, ...eskiPlaybook }, { protokol: 'h2' }).engeller,
-    [OLCULEMEDI],
+    [OLCULEMEDI]
   );
-  for (const v of [null, undefined, 'true', 1, '1'])
+  for (const v of [null, undefined, 'true', 1, '1']) {
     assert.deepEqual(e({ alpn_h2: v }).engeller, [OLCULEMEDI], JSON.stringify(v));
+  }
   // curl h2'siz: curl metni (alpn ne olursa olsun); on kontrol h1 icin yapilmis: yapilmadi metni (curl / alpn'den once).
   assert.deepEqual(e({ curl_h2: false, alpn_h2: null }).engeller, [CURL]);
   assert.deepEqual(e({ curl_h2: false, alpn_h2: false }).engeller, [CURL]);
@@ -3623,7 +3667,7 @@ test('DG-H3 onKontrolDegerlendir protokol: h1 cikti birebir; h2 TEK engel (h2 ic
   assert.deepEqual(
     e({ protokol: 'h1', alpn_h2: true }).engeller,
     [YAPILMADI],
-    'h1 on kontrol h2 kosusuna gecmez',
+    'h1 on kontrol h2 kosusuna gecmez'
   );
   // AWX 3477866: curl h2'siz yuk makinesi, ALPN openssl ile olculdu (alpn_kaynak 'openssl'): curl engeli yok.
   const OPENSSL =
@@ -3632,44 +3676,46 @@ test('DG-H3 onKontrolDegerlendir protokol: h1 cikti birebir; h2 TEK engel (h2 ic
   assert.deepEqual(
     e({ ...OSSL, alpn_h2: true }),
     dg.onKontrolDegerlendir({ ...YD21_TEMIZ }),
-    'openssl + alpn true: engel yok',
+    'openssl + alpn true: engel yok'
   );
   assert.deepEqual(e({ ...OSSL, alpn_h2: false }).engeller, [OPENSSL]);
   assert.deepEqual(
     e({ ...OSSL, alpn_h2: false, curl_h2: true }).engeller,
     [OPENSSL],
-    'openssl kaynagi metni curl_h2 ne olursa olsun',
+    'openssl kaynagi metni curl_h2 ne olursa olsun'
   );
-  for (const v of [null, undefined, '-', 'true'])
+  for (const v of [null, undefined, '-', 'true']) {
     assert.deepEqual(
       e({ ...OSSL, alpn_h2: v }).engeller,
       [OLCULEMEDI],
-      `openssl ${JSON.stringify(v)}`,
+      `openssl ${JSON.stringify(v)}`
     );
+  }
   // Fail-closed: kaynak yok / 'curl' / gecersiz -> bugunku curl engeli (alpn ne olursa olsun).
   for (const k of [undefined, null, 'curl', 'OpenSSL', 'openssl ', 1, true]) {
-    for (const a of [true, false, null])
+    for (const a of [true, false, null]) {
       assert.deepEqual(
         e({ ...OSSL, alpn_kaynak: k, alpn_h2: a }).engeller,
         [CURL],
-        `kaynak ${JSON.stringify(k)} alpn ${a}`,
+        `kaynak ${JSON.stringify(k)} alpn ${a}`
       );
+    }
   }
   assert.deepEqual(
     e({ curl_h2: true, alpn_kaynak: 'curl', alpn_h2: false, yollar_h2: 3, yollar_yanitli: 10 })
       .engeller,
     [ALPN(3, 10)],
-    'curl kaynagi bugunku sayili metin',
+    'curl kaynagi bugunku sayili metin'
   );
   assert.deepEqual(
     e({ ...OSSL, protokol: 'h1', alpn_h2: true }).engeller,
     [YAPILMADI],
-    'openssl de yapilmadi kuralini gecmez',
+    'openssl de yapilmadi kuralini gecmez'
   );
   assert.deepEqual(
     dg.onKontrolDegerlendir({ ...YD21_TEMIZ, ...OSSL, alpn_h2: false }, { protokol: 'h1' }),
     dg.onKontrolDegerlendir({ ...YD21_TEMIZ }),
-    'h1 kosusu alpn_kaynak okumaz',
+    'h1 kosusu alpn_kaynak okumaz'
   );
   // TEK engel ve yeri: motor engelinden HEMEN sonra, /web_log engelinden once; uyarilar degismez.
   assert.deepEqual(
@@ -3680,19 +3726,19 @@ test('DG-H3 onKontrolDegerlendir protokol: h1 cikti birebir; h2 TEK engel (h2 ic
       yollar_h2: 0,
       yollar_yanitli: 2,
       log_dizini_okunur: false,
-      master_sayisi: 2,
+      master_sayisi: 2
     }).engeller,
     [
       'seçilen IP hedef sunucuda yerel değil (ya da ölçülemedi)',
       'k6 yük makinesinde bulunamadı',
       ALPN(0, 2),
       'log dizini /web_log okunamıyor',
-      'nginx master süreç sayısı 2 (1 bekleniyor; CPU kaydedici bu durumda başlamaz)',
-    ],
+      'nginx master süreç sayısı 2 (1 bekleniyor; CPU kaydedici bu durumda başlamaz)'
+    ]
   );
   assert.deepEqual(
     e({ alpn_h2: false, yollar_h2: 0, yollar_yanitli: 2, web_log_df: 70 }).uyarilar,
-    ['/web_log %70 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)'],
+    ['/web_log %70 dolu (>= %65: disk temizleyici koşu sırasında logları silebilir)']
   );
   // Serbest hedefte de ayni kural.
   assert.deepEqual(
@@ -3705,18 +3751,18 @@ test('DG-H3 onKontrolDegerlendir protokol: h1 cikti birebir; h2 TEK engel (h2 ic
         ...H2_TAM,
         alpn_h2: false,
         yollar_h2: 1,
-        yollar_yanitli: 2,
+        yollar_yanitli: 2
       },
-      { hedefTuru: 'serbest', protokol: 'h2' },
+      { hedefTuru: 'serbest', protokol: 'h2' }
     ).engeller,
-    [ALPN(1, 2)],
+    [ALPN(1, 2)]
   );
   // Gecersiz protokol secenegi: okunamadi (sessiz h1 yok).
   for (const p of ['h3', null, 'H2']) {
     assert.deepEqual(
       dg.onKontrolDegerlendir({ ...YD21_TEMIZ }, { protokol: p }),
       { engeller: ['ön kontrol sonucu okunamadı (protokol tanınmadı)'], uyarilar: [] },
-      String(p),
+      String(p)
     );
   }
 });
@@ -3730,15 +3776,15 @@ test('YD30 limitUyarilari: olcum yoksa bos; esitlik asim degil; k6 hiz / VU, wrk
   assert.deepEqual(
     dg.limitUyarilari(k6, { limitReq: 600, limitConn: 300 }),
     [],
-    'esitlik asim degil',
+    'esitlik asim degil'
   );
   assert.deepEqual(dg.limitUyarilari(k6, { limitReq: 500, limitConn: 200 }), [
     'Seçilen hız (600/sn) hedefin ölçülmüş limit_req değerini (500 r/s) aşıyor; 429 alınırsa koşu durur.',
-    'Seçilen en çok VU (300) hedefin ölçülmüş limit_conn değerini (200) aşıyor; bu kadar bağlantı aynı anda açılırsa fazlası reddedilir (429 ya da 503) ve koşu durur ya da adım geçersiz sayılır.',
+    'Seçilen en çok VU (300) hedefin ölçülmüş limit_conn değerini (200) aşıyor; bu kadar bağlantı aynı anda açılırsa fazlası reddedilir (429 ya da 503) ve koşu durur ya da adım geçersiz sayılır.'
   ]);
   // Kesirli r/m: 30r/m = 0,5 r/s (tek ondalik, virgul); 100r/m = 1,7.
   assert.deepEqual(dg.limitUyarilari(k6, { limitReq: 0.5 }), [
-    'Seçilen hız (600/sn) hedefin ölçülmüş limit_req değerini (0,5 r/s) aşıyor; 429 alınırsa koşu durur.',
+    'Seçilen hız (600/sn) hedefin ölçülmüş limit_req değerini (0,5 r/s) aşıyor; 429 alınırsa koşu durur.'
   ]);
   assert.equal(dg.limitMetni(100 / 60), '1,7');
   assert.equal(dg.limitMetni(500), '500');
@@ -3746,7 +3792,7 @@ test('YD30 limitUyarilari: olcum yoksa bos; esitlik asim degil; k6 hiz / VU, wrk
   assert.equal(w.tavan_rps, 5000);
   // B5: wrk tavani (hep 5000) hiz degil ust sinir: limit_req uyarisi URETILMEZ (ne kadar kucuk olursa olsun).
   assert.deepEqual(dg.limitUyarilari(w, { limitReq: 500, limitConn: 100 }), [
-    'Seçilen en çok bağlantı (150) hedefin ölçülmüş limit_conn değerini (100) aşıyor; fazla bağlantılar reddedilir (429 ya da 503) ve koşu durur.',
+    'Seçilen en çok bağlantı (150) hedefin ölçülmüş limit_conn değerini (100) aşıyor; fazla bağlantılar reddedilir (429 ya da 503) ve koşu durur.'
   ]);
   assert.deepEqual(dg.limitUyarilari(w, { limitReq: 0.5 }), []);
   assert.deepEqual(dg.limitUyarilari(w, { limitReq: 5000, limitConn: 150 }), []);
@@ -3754,7 +3800,7 @@ test('YD30 limitUyarilari: olcum yoksa bos; esitlik asim degil; k6 hiz / VU, wrk
   const t = dg.rateLimitTavani([
     { directive: 'limit_req_zone', value: '$binary_remote_addr zone=r:1m rate=500r/s' },
     { directive: 'limit_conn_zone', value: '$binary_remote_addr zone=c:1m' },
-    { directive: 'limit_conn', value: 'c 200' },
+    { directive: 'limit_conn', value: 'c 200' }
   ]);
   assert.equal(dg.limitUyarilari(k6, t).length, 2);
   assert.deepEqual(dg.limitUyarilari(null, t), []);
@@ -3766,7 +3812,7 @@ test('YD31 onKontrolDegerlendir + parametreler: yuk makinesi port / bellek uyari
   // Eski playbook (alan yok): parametre verilse de cikti ayni.
   assert.deepEqual(
     dg.onKontrolDegerlendir(YD21_TEMIZ, { hedefTuru: 'sunucu', motor: 'k6', parametreler: p }),
-    temel,
+    temel
   );
   const olcum = {
     ...YD21_TEMIZ,
@@ -3774,7 +3820,7 @@ test('YD31 onKontrolDegerlendir + parametreler: yuk makinesi port / bellek uyari
     yukm_tw_reuse: 2,
     yukm_tcp_ts: 1,
     yukm_nproc: 8,
-    yukm_mem_kb: 4 * 1024 * 1024,
+    yukm_mem_kb: 4 * 1024 * 1024
   };
   // Parametresiz: yeni alanlar okunmaz.
   assert.deepEqual(dg.onKontrolDegerlendir(olcum, { hedefTuru: 'sunucu', motor: 'k6' }), temel);
@@ -3783,7 +3829,7 @@ test('YD31 onKontrolDegerlendir + parametreler: yuk makinesi port / bellek uyari
   assert.deepEqual(r.uyarilar, [
     ...temel.uyarilar,
     'Yük makinesinin yerel port aralığı 28232 port (tcp_tw_reuse 2, tcp_timestamps 1): "yeni" kipte istemci bağlantıyı önce kapatırsa saniyede yaklaşık 470 yeni bağlantıya yeter; seçilen hız (5000/sn) bunu aşıyor. Bağlantıyı hangi tarafın önce kapattığı (TIME_WAIT\'in nerede biriktiği) doğrulanmadı; bağlantı hatası görürseniz hızı düşürün ya da "ka" kipini seçin.',
-    "Yük makinesinde boş bellek 4096 MB; en çok 1000 VU için önerilen en az 8000 MB. k6 bellek yetmezliğinden düşebilir; en çok VU'yu azaltın.",
+    "Yük makinesinde boş bellek 4096 MB; en çok 1000 VU için önerilen en az 8000 MB. k6 bellek yetmezliğinden düşebilir; en çok VU'yu azaltın."
   ]);
   // ka kipinde port uyarisi yok; dusuk hizda yok; bellek yeterliyse yok.
   const ka = dg.parametreler({ hizlar: [5000], maxvu: 100, kip: 'ka' }, { sni: false }).deger;
@@ -3794,25 +3840,25 @@ test('YD31 onKontrolDegerlendir + parametreler: yuk makinesi port / bellek uyari
   assert.deepEqual(
     dg.onKontrolDegerlendir(
       { ...olcum, yukm_port_sayisi: null, yukm_mem_kb: '-' },
-      { motor: 'k6', parametreler: p },
+      { motor: 'k6', parametreler: p }
     ),
-    temel,
+    temel
   );
   // B5: wrk'de port uyarisi YOK (tavan 5000 gercek hiz degil), bellek uyarisi yok: cikti parametresizle BIREBIR.
   const w = dg.parametreler({ motor: 'wrk' }, { sni: false }).deger;
   const wr = dg.onKontrolDegerlendir(
     { ...olcum, wrk_var: true, yukm_port_sayisi: 100 },
-    { motor: 'wrk', parametreler: w },
+    { motor: 'wrk', parametreler: w }
   );
   assert.deepEqual(
     wr,
-    dg.onKontrolDegerlendir({ ...olcum, wrk_var: true, yukm_port_sayisi: 100 }, { motor: 'wrk' }),
+    dg.onKontrolDegerlendir({ ...olcum, wrk_var: true, yukm_port_sayisi: 100 }, { motor: 'wrk' })
   );
   assert.equal(wr.uyarilar[wr.uyarilar.length - 1], dg.WRK_UYARISI);
   assert.ok(!wr.uyarilar.some((u) => /port aralığı/.test(u)), wr.uyarilar.join(' | '));
   assert.deepEqual(
     dg.yukMakinesiUyarilari({ yukm_port_sayisi: 100, yukm_mem_kb: 1 }, { ...w, motor: 'wrk' }),
-    [],
+    []
   );
 });
 
@@ -3823,16 +3869,16 @@ test('YD32 son kapi ve parametreler: 4 haneli hiz 5000 / maxvu 1000 / wrk tavan 
   // Serbest tavanlari DEGISMEZ (K1).
   assert.equal(
     dg.parametreler({ hizlar: [201] }, { sni: false, hedefTuru: 'serbest' }).code,
-    'sinir_asildi',
+    'sinir_asildi'
   );
   assert.equal(
     dg.parametreler({ maxvu: 51 }, { sni: false, hedefTuru: 'serbest' }).code,
-    'sinir_asildi',
+    'sinir_asildi'
   );
   assert.equal(
     dg.parametreler({ motor: 'wrk', baglantilar: [2, 200] }, { sni: false }).code,
     'sinir_asildi',
-    'wrk baglanti 199 kalir',
+    'wrk baglanti 199 kalir'
   );
 });
 
@@ -3843,14 +3889,14 @@ test('YD-T1 onKontrolDegerlendir hedef_nginx: false -> nginx kurallari yok + uya
   for (const [ad, ek, b] of YD21_SABIT) {
     const beklenen = {
       engeller: b.engeller,
-      uyarilar: b.uyarilar.map((u) => (u === H ? dg.HOST_LISTEDE_YOK_UYARISI : u)),
+      uyarilar: b.uyarilar.map((u) => (u === H ? dg.HOST_LISTEDE_YOK_UYARISI : u))
     };
     assert.deepEqual(dg.onKontrolDegerlendir({ ...YD21_TEMIZ, ...ek }), beklenen, ad);
     // hedef_nginx true da ayni (nginx hedefi).
     assert.deepEqual(
       dg.onKontrolDegerlendir({ ...YD21_TEMIZ, ...ek, hedef_nginx: true }),
       beklenen,
-      `${ad} (true)`,
+      `${ad} (true)`
     );
   }
   // Nginx'siz hedef: nginx -T / log olcumleri yok (playbook '-' / null basar); yalniz NGINX_YOK_UYARISI.
@@ -3862,37 +3908,37 @@ test('YD-T1 onKontrolDegerlendir hedef_nginx: false -> nginx kurallari yok + uya
     master_sayisi: 0,
     web_log_df: null,
     log_dizini_okunur: false,
-    log_format_ua: null,
+    log_format_ua: null
   };
   assert.deepEqual(dg.onKontrolDegerlendir(nginxsiz), {
     engeller: [],
-    uyarilar: [dg.NGINX_YOK_UYARISI],
+    uyarilar: [dg.NGINX_YOK_UYARISI]
   });
   assert.equal(
     dg.NGINX_YOK_UYARISI,
-    'Nginx bulunamadı: ayrıntılı metrikler ve sunucu ayarları kapalı; CPU ve istemci metrikleri ölçülür.',
+    'Nginx bulunamadı: ayrıntılı metrikler ve sunucu ayarları kapalı; CPU ve istemci metrikleri ölçülür.'
   );
   // ip_yerel, yuk araci ve yollar kurallari aynen gecerli; wrk sabit uyarisi NGINX_YOK_UYARISI'ndan sonra.
   assert.deepEqual(
     dg.onKontrolDegerlendir({ ...nginxsiz, ip_yerel: false, yollar_toplam: 0 }).engeller,
     [
       'seçilen IP hedef sunucuda yerel değil (ya da ölçülemedi)',
-      'ön kontrolde hiçbir yol denenmedi',
-    ],
+      'ön kontrolde hiçbir yol denenmedi'
+    ]
   );
   const wrk = dg.onKontrolDegerlendir(
     { ...nginxsiz, k6_var: null, wrk_var: true },
-    { motor: 'wrk' },
+    { motor: 'wrk' }
   );
   assert.deepEqual(wrk, { engeller: [], uyarilar: [dg.NGINX_YOK_UYARISI, dg.WRK_UYARISI] });
   // Sunucu ayarli kosu nginx'siz hedefte ENGEL (srv_hazirlik engeli yerine tek metin).
   const srv = {
     sunucuAyar: { seviye: 6, static: false, dizin: '/usr/nginx/applications/a' },
-    ae: 'br',
+    ae: 'br'
   };
   assert.deepEqual(
     dg.onKontrolDegerlendir({ ...nginxsiz, srv_hazirlik: 'fail' }, { parametreler: srv }).engeller,
-    [dg.NGINX_YOK_AYAR_ENGELI],
+    [dg.NGINX_YOK_AYAR_ENGELI]
   );
   assert.equal(dg.NGINX_YOK_AYAR_ENGELI, 'hedefte nginx yok: sunucu ayarı uygulanamaz');
   // Belirsiz (playbook '-' -> null ya da taninmayan deger): ip_yerel'den hemen sonra ENGEL; nginx kurallari yine uygulanir.
@@ -3901,7 +3947,7 @@ test('YD-T1 onKontrolDegerlendir hedef_nginx: false -> nginx kurallari yok + uya
     assert.deepEqual(
       r.engeller.slice(0, 2),
       ['seçilen IP hedef sunucuda yerel değil (ya da ölçülemedi)', dg.NGINX_BELIRSIZ_ENGELI],
-      String(v),
+      String(v)
     );
   }
   // Serbest hedefte alan yok sayilir.
@@ -3910,13 +3956,13 @@ test('YD-T1 onKontrolDegerlendir hedef_nginx: false -> nginx kurallari yok + uya
     k6_var: true,
     yollar_toplam: 2,
     yollar_200: 2,
-    sikistirma: { statik: 0 },
+    sikistirma: { statik: 0 }
   };
   for (const v of [false, null, true]) {
     assert.deepEqual(
       dg.onKontrolDegerlendir({ ...serbest, hedef_nginx: v }, { hedefTuru: 'serbest' }),
       { engeller: [], uyarilar: [dg.SERBEST_UYARISI] },
-      String(v),
+      String(v)
     );
   }
 });
@@ -3926,31 +3972,31 @@ test('YD-T2 hedefAyrintisi Inventory IPlerini de aday sayar; kaynaklariOku invIp
     inventory: [
       ...tbmwans().d.inventory,
       { host: 'ORJWLT01', env: 'Test', ip: '10.250.166.144' },
-      { host: 'ORJWLT01', env: 'Test', ip: '10.250.166.145, 300.1.1.1' },
-    ],
+      { host: 'ORJWLT01', env: 'Test', ip: '10.250.166.145, 300.1.1.1' }
+    ]
   });
   const k = await dg.kaynaklariOku({
     query: t.query,
     sql: t.sql,
     hostlar: ['ORJWLT01', 'ORNGXT14'],
-    ip: '10.250.166.144',
+    ip: '10.250.166.144'
   });
   assert.deepEqual(k.invIp.get('ORJWLT01'), ['10.250.166.144', '10.250.166.145']);
   assert.deepEqual(k.invTum.get('ORJWLT01'), ['Test', 'Test']);
   const ay = dg.hedefAyrintisi(k, 'ORJWLT01');
   assert.deepEqual(
     [ay.ipler, ay.vhostlar, ay.hizSiniri],
-    [['10.250.166.144', '10.250.166.145'], null, null],
+    [['10.250.166.144', '10.250.166.145'], null, null]
   );
   // Nginx host: tarama listen + nginx_inventory + Inventory IP birlesimi (sirali, tekil).
   assert.deepEqual(
     dg.hedefAyrintisi(k, 'ORNGXT33').ipler,
-    dg.hedefAyrintisi({ ...k, invIp: new Map() }, 'ORNGXT33').ipler,
+    dg.hedefAyrintisi({ ...k, invIp: new Map() }, 'ORNGXT33').ipler
   );
   const r = dg.ipSinifla('10.250.166.144', k, {
     aglar: [],
     yasak: { liste: [], hatali: [] },
-    yukHost: 'ORNGXT14',
+    yukHost: 'ORNGXT14'
   });
   assert.deepEqual(r, { ok: true, tur: 'sunucu', host: 'ORJWLT01' });
   assert.deepEqual(dg.hedefKapisi('ORJWLT01', k), { ok: true, env: 'TEST' });
@@ -3964,19 +4010,20 @@ test('YD-T3 hedefAdaylariOku: urun kolonlari sys.columns ile, ipucu, k birlestir
       env: 'Test',
       ip: '10.250.166.144',
       nginx_version: '1.24.0',
-      rha_version: null,
+      rha_version: null
     },
     { host: 'orjwlt01', env: 'Test', ip: '10.250.166.145', nginx_version: '', rha_version: '2.4' },
     { host: 'ORNGXT33', env: 'Test', ip: '10.0.0.5', nginx_version: null, rha_version: null },
-    { host: 'bad host', env: 'Test', ip: '10.0.0.1', nginx_version: null, rha_version: null },
+    { host: 'bad host', env: 'Test', ip: '10.0.0.1', nginx_version: null, rha_version: null }
   ];
   const q =
     (kolonlar) =>
     async (sql, params = []) => {
       const t = String(sql).replace(/\s+/g, ' ').trim();
       sorgular.push({ t, params });
-      if (t === "SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Inventory')")
+      if (t === "SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Inventory')") {
         return { recordset: kolonlar.map((name) => ({ name })) };
+      }
       if (/^SELECT host, env, ip(, \w+)* FROM dbo\.Inventory WHERE host IS NOT NULL$/.test(t)) {
         const sec = t.slice('SELECT '.length, t.indexOf(' FROM')).split(', ');
         return { recordset: satirlar.map((r) => Object.fromEntries(sec.map((c) => [c, r[c]]))) };
@@ -3987,8 +4034,8 @@ test('YD-T3 hedefAdaylariOku: urun kolonlari sys.columns ile, ipucu, k birlestir
       ) {
         return {
           recordset: satirlar.filter(
-            (r) => String(r.host).split('.')[0].toUpperCase() === params[0].value,
-          ),
+            (r) => String(r.host).split('.')[0].toUpperCase() === params[0].value
+          )
         };
       }
       throw new Error(`beklenmeyen sorgu: ${t}`);
@@ -3996,19 +4043,19 @@ test('YD-T3 hedefAdaylariOku: urun kolonlari sys.columns ile, ipucu, k birlestir
   const k = { inv: new Map(), invTum: new Map([['ORNGXT33', ['Test']]]), invIp: new Map() };
   const a = await dg.hedefAdaylariOku({
     query: q(['host', 'env', 'ip', 'NGINX_VERSION', 'rha_version', 'jboss_version']),
-    k,
+    k
   });
   assert.deepEqual([...a.keys()], ['ORJWLT01', 'ORNGXT33']);
   assert.deepEqual(a.get('ORJWLT01'), { nginxEnvanter: true, urunler: ['NGINX', 'RHA'] });
   assert.deepEqual(a.get('ORNGXT33'), { nginxEnvanter: false, urunler: [] });
   assert.match(
     sorgular[1].t,
-    /^SELECT host, env, ip, nginx_version, rha_version FROM dbo\.Inventory WHERE host IS NOT NULL$/,
+    /^SELECT host, env, ip, nginx_version, rha_version FROM dbo\.Inventory WHERE host IS NOT NULL$/
   );
   // k: okunmamis host eklenir, onceden okunmus host (ORNGXT33) cift satir almaz.
   assert.deepEqual(
     [k.invTum.get('ORJWLT01'), k.invIp.get('ORJWLT01'), k.invTum.get('ORNGXT33')],
-    [['Test', 'Test'], ['10.250.166.144', '10.250.166.145'], ['Test']],
+    [['Test', 'Test'], ['10.250.166.144', '10.250.166.145'], ['Test']]
   );
   // nginx_version kolonu yok: ipucu null (kolon yok != envanterde yok).
   const b = await dg.hedefAdaylariOku({ query: q(['host', 'env', 'ip', 'rha_version']) });
@@ -4017,7 +4064,7 @@ test('YD-T3 hedefAdaylariOku: urun kolonlari sys.columns ile, ipucu, k birlestir
   const c = await dg.hedefAdaylariOku({
     query: q(['host', 'env', 'ip', 'nginx_version']),
     sql: { NVarChar: (n) => `nv${n}` },
-    hostlar: ['orjwlt01'],
+    hostlar: ['orjwlt01']
   });
   assert.deepEqual([...c.keys()], ['ORJWLT01']);
   assert.deepEqual(await dg.hedefAdaylariOku({ query: q([]), hostlar: ['bad host'] }), new Map());
@@ -4026,9 +4073,9 @@ test('YD-T3 hedefAdaylariOku: urun kolonlari sys.columns ile, ipucu, k birlestir
     dg.hedefAdaylariOku({
       query: async () => {
         throw new Error('kapali');
-      },
+      }
     }),
-    (e) => e.status === 424 && e.code === 'envanter_okunamadi',
+    (e) => e.status === 424 && e.code === 'envanter_okunamadi'
   );
   // FQDN ile kayitli satir kisa adla listelenir (atilmaz) ve k'ya kisa adla girer; host listesi FQDN satirini da okur.
   satirlar.push({
@@ -4036,18 +4083,18 @@ test('YD-T3 hedefAdaylariOku: urun kolonlari sys.columns ile, ipucu, k birlestir
     env: 'Test',
     ip: '10.250.166.170',
     nginx_version: '1.24.0',
-    rha_version: null,
+    rha_version: null
   });
   const k2 = { inv: new Map(), invTum: new Map(), invIp: new Map() };
   const f = await dg.hedefAdaylariOku({ query: q(['host', 'env', 'ip', 'nginx_version']), k: k2 });
   assert.deepEqual(
     [f.get('ORFQDT01'), k2.invTum.get('ORFQDT01'), k2.invIp.get('ORFQDT01')],
-    [{ nginxEnvanter: true, urunler: ['NGINX'] }, ['Test'], ['10.250.166.170']],
+    [{ nginxEnvanter: true, urunler: ['NGINX'] }, ['Test'], ['10.250.166.170']]
   );
   const f2 = await dg.hedefAdaylariOku({
     query: q(['host', 'env', 'ip']),
     sql: { NVarChar: (n) => `nv${n}` },
-    hostlar: ['ORFQDT01'],
+    hostlar: ['ORFQDT01']
   });
   assert.deepEqual([...f2.keys()], ['ORFQDT01']);
 });
@@ -4058,13 +4105,13 @@ test('YD-T4 FQDN ile kayitli dbo.Inventory satiri: kisa ad Test + FQDN Productio
   const karisik = [
     ...taban,
     { host: 'ORX01', env: 'Test', ip: '10.250.166.150' },
-    { host: 'orx01.bmw.local', env: 'Production', ip: '10.250.166.151' },
+    { host: 'orx01.bmw.local', env: 'Production', ip: '10.250.166.151' }
   ];
   for (const cagri of [
     (t) => dg.kaynaklariOku({ query: t.query, sql: t.sql, hostlar: ['ORX01', 'ORNGXT34'] }),
     (t) => dg.kaynaklariOku({ query: t.query, sql: t.sql, ekHostlar: ['ORX01'] }),
     (t) =>
-      dg.kaynaklariOku({ query: t.query, sql: t.sql, hostlar: ['ORNGXT34'], ip: '10.250.166.150' }),
+      dg.kaynaklariOku({ query: t.query, sql: t.sql, hostlar: ['ORNGXT34'], ip: '10.250.166.150' })
   ]) {
     const t = tbmwans({ inventory: karisik });
     const k = await cagri(t);
@@ -4078,7 +4125,7 @@ test('YD-T4 FQDN ile kayitli dbo.Inventory satiri: kisa ad Test + FQDN Productio
     query: t1.query,
     sql: t1.sql,
     hostlar: ['ORNGXT34'],
-    ip: '10.250.166.150',
+    ip: '10.250.166.150'
   });
   const r1 = dg.ipSinifla('10.250.166.150', k1, { yukHost: 'ORNGXT34' });
   assert.deepEqual([r1.ok, r1.code], [false, 'hedef_uretim']);
@@ -4087,26 +4134,26 @@ test('YD-T4 FQDN ile kayitli dbo.Inventory satiri: kisa ad Test + FQDN Productio
     inventory: [
       ...taban,
       { host: 'ory01.bmw.local', env: 'Test', ip: '10.250.166.160' },
-      { host: 'ORY01.bmw.local', env: 'Production', ip: '10.250.166.161' },
-    ],
+      { host: 'ORY01.bmw.local', env: 'Production', ip: '10.250.166.161' }
+    ]
   });
   const k2 = await dg.kaynaklariOku({
     query: t2.query,
     sql: t2.sql,
     hostlar: ['ORNGXT34'],
-    ip: '10.250.166.160',
+    ip: '10.250.166.160'
   });
   assert.deepEqual(k2.invTum.get('ORY01'), ['Test', 'Production']);
   const r2 = dg.ipSinifla('10.250.166.160', k2, { yukHost: 'ORNGXT34' });
   assert.deepEqual([r2.ok, r2.code], [false, 'hedef_uretim']);
   // Yalniz FQDN satiri olan, satirlarinin hepsi Test makine: kisa adla gecer (ortam kanitli).
   const t3 = tbmwans({
-    inventory: [...taban, { host: 'orz01.bmw.local', env: 'Test', ip: '10.250.166.170' }],
+    inventory: [...taban, { host: 'orz01.bmw.local', env: 'Test', ip: '10.250.166.170' }]
   });
   const k3 = await dg.kaynaklariOku({
     query: t3.query,
     sql: t3.sql,
-    hostlar: ['ORZ01', 'ORNGXT34'],
+    hostlar: ['ORZ01', 'ORNGXT34']
   });
   assert.deepEqual(dg.hedefKapisi('ORZ01', k3), { ok: true, env: 'TEST' });
   assert.deepEqual(k3.invIp.get('ORZ01'), ['10.250.166.170']);
@@ -4118,14 +4165,14 @@ test("YD-T5 cok IP'li dbo.Inventory hucresi: IP sahibi aramasi aday uretimiyle a
   const inv = [
     ...taban,
     { host: 'ORAPPP77', env: 'Production', ip: '10.1.1.5, 10.250.166.200' },
-    { host: 'ORAPPT77', env: 'Test', ip: '10.250.166.200' },
+    { host: 'ORAPPT77', env: 'Test', ip: '10.250.166.200' }
   ];
   const t = tbmwans({ inventory: inv });
   const k = await dg.kaynaklariOku({
     query: t.query,
     sql: t.sql,
     hostlar: ['ORAPPT77', 'ORNGXT34'],
-    ip: '10.250.166.200',
+    ip: '10.250.166.200'
   });
   assert.deepEqual([...k.ipSahipleri.keys()].sort(), ['ORAPPP77', 'ORAPPT77']);
   const r = dg.ipSinifla('10.250.166.200', k, { hedefHost: 'ORAPPT77', yukHost: 'ORNGXT34' });
@@ -4133,25 +4180,25 @@ test("YD-T5 cok IP'li dbo.Inventory hucresi: IP sahibi aramasi aday uretimiyle a
   assert.match(r.message, /ORAPPP77 sunucusuna ait/);
   // Ikinci etki: T'nin kendi cok IP'li hucresinden gelen aday IP icin T sahip sayilir (seciciden secilebilir).
   const t2 = tbmwans({
-    inventory: [...taban, { host: 'ORAPPT78', env: 'Test', ip: '10.250.166.210;10.250.166.211' }],
+    inventory: [...taban, { host: 'ORAPPT78', env: 'Test', ip: '10.250.166.210;10.250.166.211' }]
   });
   const k2 = await dg.kaynaklariOku({
     query: t2.query,
     sql: t2.sql,
     hostlar: ['ORAPPT78', 'ORNGXT34'],
-    ip: '10.250.166.211',
+    ip: '10.250.166.211'
   });
   assert.deepEqual(dg.hedefAyrintisi(k2, 'ORAPPT78').ipler, ['10.250.166.210', '10.250.166.211']);
   assert.deepEqual(
     dg.ipSinifla('10.250.166.211', k2, { hedefHost: 'ORAPPT78', yukHost: 'ORNGXT34' }),
-    { ok: true, tur: 'sunucu', host: 'ORAPPT78' },
+    { ok: true, tur: 'sunucu', host: 'ORAPPT78' }
   );
   // Alt dize eslesmesi sahip YAPMAZ (10.250.166.21 != 10.250.166.211).
   const k3 = await dg.kaynaklariOku({
     query: t2.query,
     sql: t2.sql,
     hostlar: ['ORNGXT34'],
-    ip: '10.250.166.21',
+    ip: '10.250.166.21'
   });
   assert.equal(k3.ipSahipleri.has('ORAPPT78'), false);
 });
@@ -4161,26 +4208,26 @@ test('YD-T6 /hedefler yolu (hostlar yok): ad kalibi disi ama taranmis Inventory 
     inventory: [
       ...tbmwans().d.inventory,
       { host: 'ORJWLT01', env: 'Test', ip: '10.250.166.144' },
-      { host: 'ORAPPP79', env: 'Production', ip: '10.9.9.79' },
+      { host: 'ORAPPP79', env: 'Production', ip: '10.9.9.79' }
     ],
     tarama: [
       ...tbmwans().d.tarama,
       { host: 'ORJWLT01', listen: '10.250.166.146:443 ssl', server_name: 'jw.test.local' },
-      { host: 'ORAPPP79', listen: '10.9.9.79:443 ssl', server_name: 'p79.prod.local' },
+      { host: 'ORAPPP79', listen: '10.9.9.79:443 ssl', server_name: 'p79.prod.local' }
     ],
     ayarlar: [
       {
         host: 'ORJWLT01',
         directive: 'limit_req_zone',
-        value: '$binary_remote_addr zone=r:1m rate=120r/s',
-      },
-    ],
+        value: '$binary_remote_addr zone=r:1m rate=120r/s'
+      }
+    ]
   });
   const k = await dg.kaynaklariOku({ query: t.query, sql: t.sql, ekHostlar: ['ORNGXT34'] });
   const ay = dg.hedefAyrintisi(k, 'ORJWLT01');
   assert.deepEqual(
     [ay.ipler, ay.vhostlar, ay.limitReq],
-    [['10.250.166.144', '10.250.166.146'], ['jw.test.local'], 120],
+    [['10.250.166.144', '10.250.166.146'], ['jw.test.local'], 120]
   );
   assert.deepEqual(dg.hedefKapisi('ORJWLT01', k), { ok: true, env: 'TEST' });
   // Uretim Inventory makinesi (taranmis) tarama / limit okumasina girmez.

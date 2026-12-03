@@ -12,7 +12,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   ExclamationTriangleIcon,
-  ScaleIcon,
+  ScaleIcon
 } from '@heroicons/react/24/outline';
 import Button from '@/components/common/Button';
 import LoadError from '@/components/common/LoadError';
@@ -26,7 +26,7 @@ import {
   type KarsilastirmaDurumu,
   type KarsilastirmaGrubu,
   type NesilSecimi,
-  type UygulamaKarsilastirmasi,
+  type UygulamaKarsilastirmasi
 } from '@/api/appHubJvmKarsilastirApi';
 import { Hap, TH, TD } from './ortak';
 
@@ -40,7 +40,7 @@ const ORTAMLAR: { deger: string; ad: string }[] = [
   { deger: 'TEST', ad: 'TEST' },
   { deger: 'DEV', ad: 'DEV' },
   { deger: 'ALPHA', ad: 'ALPHA' },
-  { deger: 'ODM', ad: 'ODM' },
+  { deger: 'ODM', ad: 'ODM' }
 ];
 
 /** URL'deki ortam listede yoksa Production: seçim kutusu ile gönderilen istek aynı şeyi gösterir. */
@@ -56,28 +56,28 @@ const DURUM: Record<
   ESIT: {
     ad: 'Eşit',
     ton: 'iyi',
-    aciklama: 'Tüm JVM’lerde argümanlar aynı (sıra önemsiz; sunucuya özgü değerler hariç).',
+    aciklama: 'Tüm JVM’lerde argümanlar aynı (sıra önemsiz; sunucuya özgü değerler hariç).'
   },
   FARKLI: {
     ad: 'Farklı',
     ton: 'kritik',
-    aciklama: 'En az bir argümanın değeri farklı ya da bazı sunucularda eksik.',
+    aciklama: 'En az bir argümanın değeri farklı ya da bazı sunucularda eksik.'
   },
   TEK_SUNUCU: {
     ad: 'Tek sunucu',
     ton: 'bilgi',
-    aciklama: 'Bu ortamda karşılaştırılacak ikinci JVM yok.',
+    aciklama: 'Bu ortamda karşılaştırılacak ikinci JVM yok.'
   },
   OLCULEMEDI: {
     ad: 'Ölçülemedi',
     ton: 'uyari',
-    aciklama: 'Argüman okunamadı, tarama yok ya da bayat.',
+    aciklama: 'Argüman okunamadı, tarama yok ya da bayat.'
   },
   BULUNAMADI: {
     ad: 'Bulunamadı',
     ton: 'notr',
-    aciklama: 'Uygulama yok ya da seçilen ortamda JVM’i yok.',
-  },
+    aciklama: 'Uygulama yok ya da seçilen ortamda JVM’i yok.'
+  }
 };
 
 /** Metin kutusundaki adlar: virgül, noktalı virgül, boşluk ya da satır ile ayrılır; tekrar (harf duyarsız) atılır. */
@@ -86,7 +86,9 @@ export function adlariAyir(metin: string): string[] {
   const out: string[] = [];
   for (const p of String(metin || '').split(/[\s,;]+/)) {
     const ad = p.trim();
-    if (!ad || gorulen.has(ad.toUpperCase())) continue;
+    if (!ad || gorulen.has(ad.toUpperCase())) {
+      continue;
+    }
     gorulen.add(ad.toUpperCase());
     out.push(ad);
   }
@@ -94,8 +96,12 @@ export function adlariAyir(metin: string): string[] {
 }
 
 function nesilOku(v: string | null): NesilSecimi {
-  if (v === '7') return 7;
-  if (v === '8') return 8;
+  if (v === '7') {
+    return 7;
+  }
+  if (v === '8') {
+    return 8;
+  }
   return 'hepsi';
 }
 
@@ -115,7 +121,7 @@ const kod = (s: string) => (
       fontFamily: 'var(--font-mono)',
       background: 'var(--bg-inset)',
       border: '1px solid var(--border-subtle)',
-      color: 'var(--text-primary)',
+      color: 'var(--text-primary)'
     }}
   >
     {s === '' ? '(değersiz)' : s}
@@ -187,7 +193,7 @@ function GrupAyrintisi({ g }: { g: KarsilastirmaGrubu }) {
                             <span
                               style={{
                                 fontFamily: 'var(--font-mono)',
-                                color: 'var(--text-primary)',
+                                color: 'var(--text-primary)'
                               }}
                             >
                               {s.uye}
@@ -262,7 +268,7 @@ function GrupAyrintisi({ g }: { g: KarsilastirmaGrubu }) {
             <p
               title={g.sunucuyaOzgu
                 .map(
-                  (s) => `${s.anahtar}: ${s.degerler.map((d) => `${d.uye}=${d.deger}`).join(', ')}`,
+                  (s) => `${s.anahtar}: ${s.degerler.map((d) => `${d.uye}=${d.deger}`).join(', ')}`
                 )
                 .join('\n')}
             >
@@ -297,7 +303,7 @@ function GrupAyrintisi({ g }: { g: KarsilastirmaGrubu }) {
             <span
               style={{
                 fontFamily: 'var(--font-mono)',
-                color: j.olculdu ? 'var(--text-primary)' : 'var(--text-muted)',
+                color: j.olculdu ? 'var(--text-primary)' : 'var(--text-muted)'
               }}
             >
               {j.etiket}
@@ -329,9 +335,11 @@ interface Satir {
 function satirlar(liste: UygulamaKarsilastirmasi[]): Satir[] {
   const out: Satir[] = [];
   for (const u of liste) {
-    if (!u.gruplar.length) out.push({ anahtar: u.ad, u, g: null, ilk: true });
+    if (!u.gruplar.length) {
+      out.push({ anahtar: u.ad, u, g: null, ilk: true });
+    }
     u.gruplar.forEach((g, i) =>
-      out.push({ anahtar: `${u.ad}|${g.ortam}|${g.nesil}`, u, g, ilk: i === 0 }),
+      out.push({ anahtar: `${u.ad}|${g.ortam}|${g.nesil}`, u, g, ilk: i === 0 })
     );
   }
   return out;
@@ -342,8 +350,11 @@ function Sonuclar({ y, tumOrtam }: { y: JvmKarsilastirmaYaniti; tumOrtam: boolea
   const degistir = (k: string) =>
     setAcik((s) => {
       const n = new Set(s);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
+      if (n.has(k)) {
+        n.delete(k);
+      } else {
+        n.add(k);
+      }
       return n;
     });
   const oz = y.ozet;
@@ -351,7 +362,7 @@ function Sonuclar({ y, tumOrtam }: { y: JvmKarsilastirmaYaniti; tumOrtam: boolea
     `${oz.ESIT} eşit`,
     `${oz.FARKLI} farklı`,
     `${oz.TEK_SUNUCU} tek sunucu`,
-    `${oz.OLCULEMEDI + oz.BULUNAMADI} ölçülemedi/bulunamadı`,
+    `${oz.OLCULEMEDI + oz.BULUNAMADI} ölçülemedi/bulunamadı`
   ];
   return (
     <section className="card p-0 overflow-hidden">
@@ -438,7 +449,7 @@ function Sonuclar({ y, tumOrtam }: { y: JvmKarsilastirmaYaniti; tumOrtam: boolea
                             style={{
                               fontFamily: 'var(--font-mono)',
                               fontWeight: 600,
-                              color: 'var(--text-primary)',
+                              color: 'var(--text-primary)'
                             }}
                           >
                             {u.ad}
@@ -521,7 +532,9 @@ export default function JvmKarsilastirPage() {
   useAsyncEffect(
     async (alive) => {
       const liste = adlariAyir(listeParam);
-      if (!isAdmin || !liste.length || liste.length > UYGULAMA_TAVANI) return;
+      if (!isAdmin || !liste.length || liste.length > UYGULAMA_TAVANI) {
+        return;
+      }
       const ac = new AbortController();
       iptalRef.current = ac;
       setYukleniyor(true);
@@ -530,23 +543,32 @@ export default function JvmKarsilastirPage() {
       try {
         const r = await jvmKarsilastirApi.karsilastir(
           { uygulamalar: liste, ortam, nesil },
-          ac.signal,
+          ac.signal
         );
-        if (!alive() || ac.signal.aborted) return;
+        if (!alive() || ac.signal.aborted) {
+          return;
+        }
         setSonuc(r);
       } catch (e) {
-        if (!alive()) return;
-        if (ac.signal.aborted) setBilgi('Karşılaştırma iptal edildi.');
-        else {
+        if (!alive()) {
+          return;
+        }
+        if (ac.signal.aborted) {
+          setBilgi('Karşılaştırma iptal edildi.');
+        } else {
           setSonuc(null);
           setHata((e as Error).message);
         }
       } finally {
-        if (iptalRef.current === ac) iptalRef.current = null;
-        if (alive()) setYukleniyor(false);
+        if (iptalRef.current === ac) {
+          iptalRef.current = null;
+        }
+        if (alive()) {
+          setYukleniyor(false);
+        }
       }
     },
-    [listeParam, ortam, nesil, kosuNo, isAdmin],
+    [listeParam, ortam, nesil, kosuNo, isAdmin]
   );
 
   if (!isAdmin) {
@@ -559,7 +581,9 @@ export default function JvmKarsilastirPage() {
 
   const karsilastir = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!yazilan.length || gecersiz.length || fazla) return;
+    if (!yazilan.length || gecersiz.length || fazla) {
+      return;
+    }
     setParams({ uygulamalar: yazilan.join(','), ortam: ortamSec, nesil: String(nesilSec) });
     setKosuNo((n) => n + 1);
   };
@@ -575,7 +599,7 @@ export default function JvmKarsilastirPage() {
               fontFamily: 'var(--font-display)',
               fontSize: '1.4rem',
               fontWeight: 500,
-              color: 'var(--text-primary)',
+              color: 'var(--text-primary)'
             }}
           >
             <ScaleIcon className="w-6 h-6" style={{ color: 'var(--ah-hue)' }} /> JVM argümanı
@@ -612,7 +636,7 @@ export default function JvmKarsilastirPage() {
             fontFamily: 'var(--font-mono)',
             background: 'var(--bg-surface)',
             borderColor: 'var(--border)',
-            color: 'var(--text-primary)',
+            color: 'var(--text-primary)'
           }}
         />
         <div className="flex flex-wrap items-end gap-3">
@@ -628,7 +652,7 @@ export default function JvmKarsilastirPage() {
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             >
               {ORTAMLAR.map((o) => (
@@ -650,7 +674,7 @@ export default function JvmKarsilastirPage() {
               style={{
                 background: 'var(--bg-surface)',
                 borderColor: 'var(--border)',
-                color: 'var(--text-primary)',
+                color: 'var(--text-primary)'
               }}
             >
               <option value="hepsi">JBoss 7 ve 8 (ayrı ayrı)</option>

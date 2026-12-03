@@ -17,7 +17,7 @@ import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
   ClockIcon,
-  XCircleIcon,
+  XCircleIcon
 } from '@heroicons/react/24/outline';
 import { toast } from '@/hooks/useToast';
 import { ansibleApi, type AdminOcoSchedule } from '@/api/ansibleApi';
@@ -35,11 +35,11 @@ function isScheduledRunPast(runAt: string, status: string) {
 const STATUS_META: Record<string, { label: string; className: string }> = {
   AWX_SCHEDULED: {
     label: "AWX'e zamanlandı",
-    className: 'bg-blue-50 text-blue-700 border-blue-200',
+    className: 'bg-blue-50 text-blue-700 border-blue-200'
   },
   SCHEDULED: {
     label: 'Portal zamanladı',
-    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    className: 'bg-indigo-50 text-indigo-700 border-indigo-200'
   },
   // LAUNCHING: AWX çağrısı uçuşta (saniyeler). PENDING_APPROVAL: kesinti saati geldi
   // ama Smart onayı bekleniyor — iş HENÜZ tetiklenmedi. Eskiden bu durum da "Tetiklendi"
@@ -47,18 +47,20 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
   LAUNCHING: { label: 'Tetikleniyor…', className: 'bg-blue-50 text-blue-700 border-blue-200' },
   PENDING_APPROVAL: {
     label: 'Smart onayı bekleniyor',
-    className: 'bg-amber-50 text-amber-700 border-amber-200',
+    className: 'bg-amber-50 text-amber-700 border-amber-200'
   },
   LAUNCHED: { label: 'Tetiklendi', className: 'bg-green-50 text-green-700 border-green-200' },
   FAILED: { label: 'Hata', className: 'bg-red-50 text-red-700 border-red-200' },
   CANCELLED: { label: 'İptal edildi', className: 'bg-gray-100 text-gray-600 border-gray-200' },
-  EXPIRED: { label: 'Pencere kaçtı', className: 'bg-amber-50 text-amber-700 border-amber-200' },
+  EXPIRED: { label: 'Pencere kaçtı', className: 'bg-amber-50 text-amber-700 border-amber-200' }
 };
 
 // "Ne kadar kaldı / ne kadar geçti" — admin tabloya bakınca sırayı görebilsin.
 function relative(iso: string) {
   const ms = new Date(iso).getTime() - Date.now();
-  if (!Number.isFinite(ms)) return '';
+  if (!Number.isFinite(ms)) {
+    return '';
+  }
   const abs = Math.abs(ms);
   const dk = Math.round(abs / 60000);
   const txt =
@@ -114,7 +116,7 @@ export default function OcoSchedulesPanel() {
       `#${r.id} — ${r.templateName || 'servis'} (OCO ${r.ocoNumber}) iptal edilecek.`,
       r.awxScheduleId ? `AWX schedule #${r.awxScheduleId} SILINECEK.` : '',
       willStopJob ? "AWX'te ÇALIŞAN bir job varsa DURDURULACAK." : '',
-      'Devam edilsin mi?',
+      'Devam edilsin mi?'
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -124,10 +126,11 @@ export default function OcoSchedulesPanel() {
         metin: msg,
         onayMetni: 'Zamanlamayı iptal et',
         iptalMetni: 'Zamanlamayı koru',
-        tehlikeli: true,
+        tehlikeli: true
       }))
-    )
+    ) {
       return;
+    }
 
     setCancelling(r.id);
     try {
@@ -146,7 +149,7 @@ export default function OcoSchedulesPanel() {
   }
 
   const pending = rows.filter(
-    (r) => r.status === 'AWX_SCHEDULED' || r.status === 'SCHEDULED',
+    (r) => r.status === 'AWX_SCHEDULED' || r.status === 'SCHEDULED'
   ).length;
 
   return (
@@ -234,7 +237,7 @@ export default function OcoSchedulesPanel() {
             {rows.map((r) => {
               const meta = STATUS_META[r.status] || {
                 label: r.status,
-                className: 'bg-gray-100 text-gray-600 border-gray-200',
+                className: 'bg-gray-100 text-gray-600 border-gray-200'
               };
               const waiting = r.status === 'AWX_SCHEDULED' || r.status === 'SCHEDULED';
               return (
@@ -300,7 +303,7 @@ export default function OcoSchedulesPanel() {
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">
                     {['SCHEDULED', 'AWX_SCHEDULED', 'PENDING_APPROVAL', 'LAUNCHED'].includes(
-                      r.status,
+                      r.status
                     ) && (
                       <button
                         type="button"

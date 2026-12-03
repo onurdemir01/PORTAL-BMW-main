@@ -20,7 +20,7 @@ import {
   type NcPaketOzet,
   type NcPaketResult,
   type NcPaketSunucu,
-  type NcPaketUygulama,
+  type NcPaketUygulama
 } from '@/api/nginxConsoleApi';
 import { FiloUyarilari } from './FiloUyarilari';
 
@@ -31,19 +31,19 @@ const HUKUM: Record<
   esit: {
     label: 'EŞİT',
     tone: 'success',
-    aciklama: 'Tüm sunucular ölçüldü; her uygulama her sunucuda birebir aynı.',
+    aciklama: 'Tüm sunucular ölçüldü; her uygulama her sunucuda birebir aynı.'
   },
   farkli: {
     label: 'FARKLI',
     tone: 'danger',
-    aciklama: 'En az bir uygulama sunucular arasında farklı ya da bazı sunucularda yok.',
+    aciklama: 'En az bir uygulama sunucular arasında farklı ya da bazı sunucularda yok.'
   },
   olculemedi: {
     label: 'ÖLÇÜLEMEDİ',
     tone: 'warning',
     aciklama:
-      'Kesin bir fark yok ama en az bir sunucu ya da uygulama ölçülemedi (veya karşılaştırılacak uygulama yok); eşit olduğu söylenemez.',
-  },
+      'Kesin bir fark yok ama en az bir sunucu ya da uygulama ölçülemedi (veya karşılaştırılacak uygulama yok); eşit olduğu söylenemez.'
+  }
 };
 
 const SUNUCU_DURUM: Record<
@@ -54,20 +54,20 @@ const SUNUCU_DURUM: Record<
   bayat: { label: 'eski ölçüm', tone: 'warning' },
   'eski-betik': { label: 'paket verisi yok', tone: 'warning' },
   olculemedi: { label: 'ölçülemedi', tone: 'warning' },
-  'dokum-yok': { label: 'döküm yok', tone: 'danger' },
+  'dokum-yok': { label: 'döküm yok', tone: 'danger' }
 };
 
 const FARK_ADI: Record<string, string> = {
   version: 'sürüm',
   icerik: 'dosyalar',
   config: 'config',
-  sikistirma: 'bayat sıkıştırma',
+  sikistirma: 'bayat sıkıştırma'
 };
 
 const UYG_DURUM: Record<NcPaketUygulama['durum'], { label: string; tone: 'danger' | 'warning' }> = {
   eksik: { label: 'eksik', tone: 'warning' },
   farkli: { label: 'farklı', tone: 'danger' },
-  olculemedi: { label: 'okunamadı', tone: 'warning' },
+  olculemedi: { label: 'okunamadı', tone: 'warning' }
 };
 
 const imza = (h: NcPaketHucre) => [h.version || '-', h.icerik || '-', h.config || '-'].join('|');
@@ -108,7 +108,9 @@ export function PaketTutarlilik({ onOpen }: { onOpen: (host: string) => void }) 
       />
     );
   }
-  if (!data) return <LoadingLogo compact />;
+  if (!data) {
+    return <LoadingLogo compact />;
+  }
 
   return (
     <div className="space-y-4" data-testid="paket-tutarlilik">
@@ -222,7 +224,7 @@ function GrupKart({ g, onOpen }: { g: NcPaketGrup; onOpen: (host: string) => voi
               title={[
                 s.neden,
                 s.seenAt ? `son görülme: ${fmtDateTime(s.seenAt)}` : null,
-                s.dumpedAt ? `son döküm: ${fmtDateTime(s.dumpedAt)}` : null,
+                s.dumpedAt ? `son döküm: ${fmtDateTime(s.dumpedAt)}` : null
               ]
                 .filter(Boolean)
                 .join(' · ')}

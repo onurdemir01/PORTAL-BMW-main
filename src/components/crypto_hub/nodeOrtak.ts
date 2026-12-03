@@ -11,7 +11,7 @@ import {
   ocoPencereKarari,
   DEGER_EN_COK,
   OCO_SON_PAY_DK,
-  OCO_UFUK_GUN,
+  OCO_UFUK_GUN
 } from '../../../shared/cryptoHubNodes.cjs';
 import type {
   NodeBekleyen,
@@ -20,7 +20,7 @@ import type {
   NodeRol,
   NodeSonuc,
   NodeTalepDurumu,
-  NodeTalepOzet,
+  NodeTalepOzet
 } from '@/api/cryptoHubApi';
 import type { OcoWindowInfo } from '@/api/ansibleApi';
 import { fmtDateTime } from '@/utils/datetime';
@@ -36,7 +36,7 @@ export const METIN = {
   sekme: 'Indexer / Node',
   islemKart: {
     baslik: 'Indexer / Node değişimi',
-    ipucu: "Indexer'ların bağlı olduğu node'u değiştirir; production'da Smart onayı zorunludur",
+    ipucu: "Indexer'ların bağlı olduğu node'u değiştirir; production'da Smart onayı zorunludur"
   },
   baslik: 'Indexer / Node bağlantıları',
   etiket: {
@@ -45,7 +45,7 @@ export const METIN = {
     cluster: 'Cluster',
     namespace: 'Namespace',
     tarama: 'Bileşen taraması',
-    sonOkuma: 'Son okuma',
+    sonOkuma: 'Son okuma'
   },
   okumaYok: 'Henüz okunmadı',
   okunuyor: 'Mevcut değerler okunuyor (~1 dk)…',
@@ -73,7 +73,7 @@ export const METIN = {
     durdurulmus: 'Durdurulmuş (replika 0)',
     helm: "Helm values'ta da var",
     yeniTip: 'Yeni tip',
-    eskiTip: 'Eski tip',
+    eskiTip: 'Eski tip'
   },
   /** `no` = smartNo(...) ("Smart #SM-1" ya da "Portal #12") — sunucunun metniyle aynı (PS7) */
   bekleyen: (no: string, kullanici: string, zaman: string) =>
@@ -109,14 +109,14 @@ export const METIN = {
   bicimEtiketi: {
     url: 'URL (http, https, ws, wss)',
     hostport: 'host:port',
-    sir: 'gizli değer',
+    sir: 'gizli değer'
   } as Record<string, string>,
   rolEtiket: (rol: string, bicimAd: string) => `${rol} — ${bicimAd}`,
   rolEnvler: (envler: string) => `Env: ${envler}`,
   yerTutucu: {
     url: 'https://ornek-node.invalid:8545/…',
     hostport: 'ornek-node.invalid:8333',
-    sir: '',
+    sir: ''
   } as Record<string, string>,
   /** Anahtarlar sunucunun neden kodlarıyla (degerDogrula) BİREBİR — bekçi denetler. */
   degerHata: {
@@ -128,7 +128,7 @@ export const METIN = {
     yasak: '`;`, `$(` ve ters tırnak (`) kullanılamaz.',
     url: 'URL http://, https://, ws:// ya da wss:// (küçük harf) ile başlamalı; boşluk, tırnak, $, <, > ve ters eğik çizgi içeremez.',
     hostport: 'host:port biçiminde olmalı (port 1–65535).',
-    sir: 'Başta ve sonda boşluk olamaz.',
+    sir: 'Başta ve sonda boşluk olamaz.'
   } as Record<string, string>,
   smartGorunum: (m: string) => `Smart'ta böyle görünecek: ${m}`,
   bosRolNotu: 'Boş — env değişkeni boş değere yazılır.',
@@ -163,7 +163,7 @@ export const METIN = {
     gonderiliyor: 'İş başlatılıyor…',
     basladi: (job: number | string) =>
       `İş onaysız başlatıldı (AWX #${job}). Sonuç bu ekrana düşer.`,
-    gorunum: (m: string) => `Ekranda ve denetimde böyle görünecek: ${m}`,
+    gorunum: (m: string) => `Ekranda ve denetimde böyle görünecek: ${m}`
   },
   dugme: {
     iptal: 'İptal',
@@ -171,7 +171,7 @@ export const METIN = {
     ileri: 'İleri',
     talepAc: 'Talep aç',
     gonderiliyor: 'Talep açılıyor…',
-    kapat: 'Kapat',
+    kapat: 'Kapat'
   },
 
   takipBaslik: 'Talep takibi',
@@ -192,7 +192,7 @@ export const METIN = {
     'Yazıldı',
     'Rollout',
     'Geri okuma',
-    'Durum',
+    'Durum'
   ] as const,
   ankaraDegismedi: (esKiraci: string) => `Ankara (${esKiraci}) bu talepte değiştirilmedi.`,
   ankaraDugme: 'Ankara için de talep aç',
@@ -204,7 +204,7 @@ export const METIN = {
     'Yeni değer (maskeli)',
     'Talep eden',
     'Smart',
-    'Durum',
+    'Durum'
   ] as const,
 
   /** OCO penceresi (D8) */
@@ -228,7 +228,7 @@ export const METIN = {
         'Son başlama saati geçti; iş pencere bitmeden tamamlanamaz. Yeni bir OCO kaydı ile deneyin.',
       ufuk: `OCO penceresi ${OCO_UFUK_GUN} günden ileride. Pencereye en çok ${OCO_UFUK_GUN} gün kala talep açın.`,
       bekle_kapali:
-        'OCO penceresi henüz açılmadı. Smart onayı kapalıyken iş bekletilemez; pencere açılınca tekrar açın.',
+        'OCO penceresi henüz açılmadı. Smart onayı kapalıyken iş bekletilemez; pencere açılınca tekrar açın.'
     } as Record<string, string>,
     onayliBekliyor: 'Onaylandı, pencere bekleniyor',
     bekleyen: (no: string, kullanici: string, zaman: string) =>
@@ -237,7 +237,7 @@ export const METIN = {
     zamanAsimi:
       "Son başlama saatine kadar Portal Smart onayı görmedi; iş başlamadı. Onay bu sırada verilmiş olabilir, Smart'taki kaydı kontrol edin. Kayıt açık kalabilir, sonradan onaylansa da iş başlamaz. Yeni talep açın.",
     zamanAsimiOnayli:
-      'Smart onayı alınmıştı ancak iş son başlama saatine kadar başlatılamadı; iş başlamadı. Yeni talep açın.',
+      'Smart onayı alınmıştı ancak iş son başlama saatine kadar başlatılamadı; iş başlamadı. Yeni talep açın.'
   },
 
   adminKapatDugme: 'Talebi kapat (yönetici)',
@@ -266,7 +266,7 @@ export const METIN = {
       testte_kapali: 'Durum: test ortamlarında Smart kapalı.',
       eksik: 'Durum: eksik — talep açılamaz.',
       token_cozulemedi:
-        "Durum: kayıtlı entegrasyon anahtarı çözülemedi — talep açılamaz. Anahtarı yeniden girin ya da Flow Key'i silin.",
+        "Durum: kayıtlı entegrasyon anahtarı çözülemedi — talep açılamaz. Anahtarı yeniden girin ya da Flow Key'i silin."
     },
     kaynakKendi: 'Şu an Crypto Hub kendi ayarı kullanılıyor.',
     kaynakOpsx: 'Şu an OpsX OpenShift ayarı kullanılıyor',
@@ -303,8 +303,8 @@ export const METIN = {
       "Şifreli saklanır, ekrana getirilmez. Boş bırakırsanız değişmez; Flow Key silinir ya da değişirse anahtar da silinir. OpsX'in anahtarı kullanılmaz.",
     tokenSilinir:
       'Flow Key değişti: kayıtlı anahtar bu kayıtla silinir. Yeni flow kendi anahtarıyla çalışıyorsa buraya girin; boş kalırsa sistem geneli anahtar kullanılır.',
-    tokenSifrelemeYok: 'Değer şifreleme anahtarı tanımlı değil; entegrasyon anahtarı kaydedilemez.',
-  },
+    tokenSifrelemeYok: 'Değer şifreleme anahtarı tanımlı değil; entegrasyon anahtarı kaydedilemez.'
+  }
 } as const;
 
 // ── Sonuç metinleri (9.2 "Takip") ────────────────────────────────────────────────────
@@ -312,11 +312,11 @@ const GERI_ALINDI_NEDEN: Record<string, string> = {
   ROLLOUT: 'rollout zamanında bitmedi',
   VERIFY: 'geri okuma tutmadı',
   YAZMA: 'yazma başarısız',
-  BETIK: 'betikte beklenmeyen bir hata oluştu',
+  BETIK: 'betikte beklenmeyen bir hata oluştu'
 };
 const BAYAT_NEDEN: Record<string, string> = {
   BAYAT_ESKI_DEGER: 'onay beklerken mevcut node değişmiş',
-  BAYAT_KAPSAM: 'gruba bileşen eklenmiş/silinmiş',
+  BAYAT_KAPSAM: 'gruba bileşen eklenmiş/silinmiş'
 };
 
 /** Durum kısa etiketi (geçmiş tablosu). */
@@ -332,17 +332,24 @@ export const DURUM_ETIKETI: Record<NodeTalepDurumu, string> = {
   REDDEDILDI: 'Reddedildi',
   ZAMAN_ASIMI: 'Zaman aşımı',
   IPTAL: 'İptal edildi',
-  HATA: 'Hata',
+  HATA: 'Hata'
 };
 
 export type Ton = 'ok' | 'warn' | 'danger' | 'muted' | 'accent';
 
 export function durumTonu(d: NodeTalepDurumu): Ton {
-  if (d === 'BASARILI') return 'ok';
-  if (d === 'BEKLIYOR' || d === 'ACILIYOR' || d === 'CALISIYOR') return 'accent';
-  if (d === 'GERI_ALINDI' || d === 'BAYAT' || d === 'ZAMAN_ASIMI' || d === 'OLCULEMEDI')
+  if (d === 'BASARILI') {
+    return 'ok';
+  }
+  if (d === 'BEKLIYOR' || d === 'ACILIYOR' || d === 'CALISIYOR') {
+    return 'accent';
+  }
+  if (d === 'GERI_ALINDI' || d === 'BAYAT' || d === 'ZAMAN_ASIMI' || d === 'OLCULEMEDI') {
     return 'warn';
-  if (d === 'IPTAL') return 'muted';
+  }
+  if (d === 'IPTAL') {
+    return 'muted';
+  }
   return 'danger';
 }
 
@@ -367,7 +374,7 @@ export function sonucMetni(
   durum: NodeTalepDurumu,
   kod: string | null | undefined,
   sonuc?: NodeSonuc | null,
-  ocoPencereli = false,
+  ocoPencereli = false
 ): string | null {
   const k = (kod || '').trim();
   switch (durum) {
@@ -378,21 +385,26 @@ export function sonucMetni(
     case 'BAYAT':
       return `Durdu, hiçbir şey yazılmadı — ${BAYAT_NEDEN[k] || k || 'neden bildirilmedi'}. Yeniden okuyup yeni talep açın.`;
     case 'BASARISIZ':
-      if (k === 'GERI_ALMA')
+      if (k === 'GERI_ALMA') {
         return `Geri alma da başarısız oldu; yedek: ${yedekYolu(sonuc)}. Middleware ekibine haber verin.`;
+      }
       return `Başarısız — ${k || 'kod yok'}.`;
     case 'OLCULEMEDI':
-      if (k === 'TAKILDI')
+      if (k === 'TAKILDI') {
         return "Durum bilinmiyor — talep belirlenen sürede sonuçlanmadı ve iş sonucu okunamadı. Mevcut node'ları okuyun.";
+      }
       return "Durum bilinmiyor — sonuç satırı gelmedi. Mevcut node'ları okuyun.";
     case 'REDDEDILDI':
       return "Smart'ta reddedildi.";
     case 'ZAMAN_ASIMI':
-      if (ocoPencereli)
+      if (ocoPencereli) {
         return sonuc?.smart?.onayGeldi ? METIN.oco.zamanAsimiOnayli : METIN.oco.zamanAsimi;
+      }
       return 'Onay 24 saat içinde gelmedi; talep kapandı.';
     case 'IPTAL':
-      if (k === 'ADMIN_KAPATTI') return "Yönetici tarafından kapatıldı. Mevcut node'ları okuyun.";
+      if (k === 'ADMIN_KAPATTI') {
+        return "Yönetici tarafından kapatıldı. Mevcut node'ları okuyun.";
+      }
       return 'İptal edildi.';
     case 'HATA':
       return `Talep hatayla kapandı: ${k || 'kod yok'}.`;
@@ -431,8 +443,12 @@ export function bosRoller(g: NodeGrup, yeni: Record<string, string>): string[] {
 
 /** "Yeni değer" adımı geçilebilir mi: her rol geçerli ve boş rol varsa ayrıca onaylanmış. */
 export function yeniGecerli(g: NodeGrup, yeni: Record<string, string>, bosOnay: boolean): boolean {
-  if (g.roller.length === 0) return false;
-  if (g.roller.some((r) => degerHatasi(yeni[r.rol] ?? '', r.bicim))) return false;
+  if (g.roller.length === 0) {
+    return false;
+  }
+  if (g.roller.some((r) => degerHatasi(yeni[r.rol] ?? '', r.bicim))) {
+    return false;
+  }
   return bosRoller(g, yeni).length === 0 || bosOnay;
 }
 
@@ -452,24 +468,33 @@ async function sha256Hex(s: string): Promise<string> {
 export async function ayniDegerMi(
   g: NodeGrup,
   secim: readonly string[],
-  yeni: Record<string, string>,
+  yeni: Record<string, string>
 ): Promise<boolean | null> {
   const subtle = globalThis.crypto?.subtle;
-  if (!subtle || typeof subtle.digest !== 'function') return null;
+  if (!subtle || typeof subtle.digest !== 'function') {
+    return null;
+  }
   const sat = g.envler.filter((e) => e.kaynak === 'literal' && secim.includes(e.deployment));
-  if (sat.length === 0) return false;
+  if (sat.length === 0) {
+    return false;
+  }
   const sha: Record<string, string> = {};
-  for (const r of g.roller) sha[r.rol] = await sha256Hex(yeni[r.rol] ?? '');
+  for (const r of g.roller) {
+    sha[r.rol] = await sha256Hex(yeni[r.rol] ?? '');
+  }
   return sat.every((e) => !!e.sha && e.sha === sha[e.rol]);
 }
 
 /** Grubun "yeniden başlatılacak" deployment'ları: seçim verildiyse yalnız seçilenler,
  *  yoksa node'a bağlı olanların hepsi. */
 export function etkilenenDeploymentlar(g: NodeGrup, secim?: readonly string[] | null): string[] {
-  if (secim && secim.length)
+  if (secim && secim.length) {
     return g.deploymentlar.filter((d) => secim.includes(d.ad)).map((d) => d.ad);
+  }
   const bagli = g.deploymentlar.filter((d) => d.nodeBagli).map((d) => d.ad);
-  if (bagli.length) return bagli;
+  if (bagli.length) {
+    return bagli;
+  }
   return Array.from(new Set(g.envler.map((e) => e.deployment)));
 }
 
@@ -493,7 +518,7 @@ export function rolMaskeliListesi(maskeli: Record<string, string>, roller: NodeR
   const sira = roller.map((r) => r.rol);
   const anahtarlar = [
     ...sira.filter((r) => r in maskeli),
-    ...Object.keys(maskeli).filter((r) => !sira.includes(r)),
+    ...Object.keys(maskeli).filter((r) => !sira.includes(r))
   ];
   return anahtarlar.map((r) => `${r}: ${maskeli[r]}`).join('; ');
 }
@@ -502,14 +527,16 @@ export function rolMaskeliListesi(maskeli: Record<string, string>, roller: NodeR
  *  listesi eşleşmesi/adı ekranda gösterilmez). */
 export function mevcutNodeMetni(d: NodeDep, roller: NodeRol[]): string {
   const m = d.mevcutNode;
-  if (!m) return '—';
+  if (!m) {
+    return '—';
+  }
   return rolMaskeliListesi(m.maskeli || {}, roller) || '—';
 }
 
 /** Yeni tip kart tablosu "Node değişkeni": bu deployment'ın env adları (benzersiz). */
 export function depEnvAdlari(g: NodeGrup, deployment: string): string {
   const adlar = Array.from(
-    new Set(g.envler.filter((e) => e.deployment === deployment).map((e) => e.env)),
+    new Set(g.envler.filter((e) => e.deployment === deployment).map((e) => e.env))
   );
   return adlar.length ? adlar.join(', ') : '—';
 }
@@ -519,11 +546,17 @@ export function depEnvAdlari(g: NodeGrup, deployment: string): string {
  *  bağlı bir bileşenin literal değeri yoksa null (özet "tümü" diyemez; rozet zaten görünür). */
 export function uisOzetMetni(g: NodeGrup): string | null {
   const m = g.mevcutNode;
-  if (!m || g.tutarsiz || g.referans || g.olculemedi || g.envler.length === 0) return null;
+  if (!m || g.tutarsiz || g.referans || g.olculemedi || g.envler.length === 0) {
+    return null;
+  }
   const maskeli = m.maskeli || {};
-  if (!g.roller.length || g.roller.some((r) => !maskeli[r.rol])) return null;
+  if (!g.roller.length || g.roller.some((r) => !maskeli[r.rol])) {
+    return null;
+  }
   // mevcutNode === null: sunucu "bu bileşende literal değer yok" dedi (alan yoksa eski yanıt).
-  if (g.deploymentlar.some((d) => d.nodeBagli && d.mevcutNode === null)) return null;
+  if (g.deploymentlar.some((d) => d.nodeBagli && d.mevcutNode === null)) {
+    return null;
+  }
   return METIN.uisAyniNode(rolMaskeliListesi(maskeli, g.roller));
 }
 
@@ -531,8 +564,12 @@ export function uisOzetMetni(g: NodeGrup): string | null {
 export function secimTutarsiz(g: NodeGrup, secim: readonly string[]): boolean {
   const roller = new Map<string, Set<string>>();
   for (const e of g.envler) {
-    if (e.kaynak !== 'literal' || !secim.includes(e.deployment)) continue;
-    if (!roller.has(e.rol)) roller.set(e.rol, new Set());
+    if (e.kaynak !== 'literal' || !secim.includes(e.deployment)) {
+      continue;
+    }
+    if (!roller.has(e.rol)) {
+      roller.set(e.rol, new Set());
+    }
     roller.get(e.rol)!.add(e.sha || e.maskeli);
   }
   return [...roller.values()].some((s) => s.size > 1);
@@ -545,20 +582,36 @@ export interface Rozet {
 
 export function grupRozetleri(g: NodeGrup): Rozet[] {
   const r: Rozet[] = [];
-  if (g.tutarsiz) r.push({ metin: METIN.rozet.tutarsiz, ton: 'warn' });
-  if (g.degiskenYok) r.push({ metin: METIN.rozet.degiskenYok, ton: 'warn' });
-  if (g.olculemedi) r.push({ metin: METIN.rozet.olculemedi, ton: 'muted' });
-  if (g.referans) r.push({ metin: METIN.rozet.referans, ton: 'warn' });
-  if (g.gitops) r.push({ metin: METIN.rozet.gitops, ton: 'warn' });
-  if (g.durdurulmus.length > 0) r.push({ metin: METIN.rozet.durdurulmus, ton: 'muted' });
-  if (g.envler.some((e) => e.helm === 'evet')) r.push({ metin: METIN.rozet.helm, ton: 'accent' });
+  if (g.tutarsiz) {
+    r.push({ metin: METIN.rozet.tutarsiz, ton: 'warn' });
+  }
+  if (g.degiskenYok) {
+    r.push({ metin: METIN.rozet.degiskenYok, ton: 'warn' });
+  }
+  if (g.olculemedi) {
+    r.push({ metin: METIN.rozet.olculemedi, ton: 'muted' });
+  }
+  if (g.referans) {
+    r.push({ metin: METIN.rozet.referans, ton: 'warn' });
+  }
+  if (g.gitops) {
+    r.push({ metin: METIN.rozet.gitops, ton: 'warn' });
+  }
+  if (g.durdurulmus.length > 0) {
+    r.push({ metin: METIN.rozet.durdurulmus, ton: 'muted' });
+  }
+  if (g.envler.some((e) => e.helm === 'evet')) {
+    r.push({ metin: METIN.rozet.helm, ton: 'accent' });
+  }
   return r;
 }
 
 /** Talep numarası metni — sunucudaki shared/cryptoHubNodes.cjs `talepNoMetni` ile AYNI (PS7). */
 export function smartNo(externalTicketId: string | null | undefined, talepId?: number): string {
   const dis = String(externalTicketId ?? '').trim();
-  if (dis) return `Smart #${dis}`;
+  if (dis) {
+    return `Smart #${dis}`;
+  }
   return talepId != null ? `Portal #${talepId}` : '—';
 }
 
@@ -577,20 +630,20 @@ export function bekleyenMetni(b: NodeBekleyen): string {
 export function ocoDurumu(
   o: Pick<OcoWindowInfo, 'windowStartIso' | 'windowEndIso'>,
   smartKapali: boolean,
-  simdiMs: number,
+  simdiMs: number
 ): { gecerli: boolean; bekleyecek: boolean; engel: string | null; sonBaslama: string } {
   const { kod, sonBaslamaMs } = ocoPencereKarari({
     basMs: Date.parse(o.windowStartIso ?? ''),
     sonMs: Date.parse(o.windowEndIso ?? ''),
     simdiMs,
-    smartKapali,
+    smartKapali
   });
   const gecerli = kod === 'bekle' || kod === 'acik';
   return {
     gecerli,
     bekleyecek: kod === 'bekle',
     engel: gecerli ? null : METIN.oco.engel[kod] || METIN.oco.engel.gecersiz,
-    sonBaslama: Number.isFinite(sonBaslamaMs) ? fmtDateTime(sonBaslamaMs) : '—',
+    sonBaslama: Number.isFinite(sonBaslamaMs) ? fmtDateTime(sonBaslamaMs) : '—'
   };
 }
 
@@ -605,16 +658,22 @@ export function kalanSure(
   deadline: string | null | undefined,
   serverNow: string | null | undefined,
   alindiMs: number | null | undefined,
-  simdiMs: number,
+  simdiMs: number
 ): string | null {
-  if (!deadline) return null;
+  if (!deadline) {
+    return null;
+  }
   const son = Date.parse(deadline);
-  if (!Number.isFinite(son)) return null;
+  if (!Number.isFinite(son)) {
+    return null;
+  }
   const sunucu = serverNow ? Date.parse(serverNow) : Number.NaN;
   const simdi =
     Number.isFinite(sunucu) && alindiMs != null ? sunucu + (simdiMs - alindiMs) : simdiMs;
   const ms = son - simdi;
-  if (ms <= 0) return 'süresi doldu';
+  if (ms <= 0) {
+    return 'süresi doldu';
+  }
   const dk = Math.floor(ms / 60000);
   const sa = Math.floor(dk / 60);
   return sa > 0 ? `${sa} sa ${dk % 60} dk` : `${dk} dk`;
@@ -629,10 +688,14 @@ export function sekmeListesi(app: string, nodeOnly: boolean): [CryptoSekme, stri
     ['durum', 'Durum'],
     ['podlar', 'Podlar'],
     ['surumler', 'Sürümler'],
-    ['configmap', 'Config Map'],
+    ['configmap', 'Config Map']
   ];
-  if (app !== 'metaco') return temel;
-  if (nodeOnly) return [['node', METIN.sekme]];
+  if (app !== 'metaco') {
+    return temel;
+  }
+  if (nodeOnly) {
+    return [['node', METIN.sekme]];
+  }
   return [...temel, ['node', METIN.sekme]];
 }
 
@@ -651,13 +714,23 @@ export function baslangicSekmesi(s: string | null, liste: [CryptoSekme, string][
  *  sihirbaz önce okumayı kendisi başlatır, okuma sonrası engel çıkarsa kapanır (9.2). */
 export function degistirDurumu(
   g: NodeGrup,
-  o: { talep: boolean; nodeAcik: boolean; okumaTaze: boolean },
+  o: { talep: boolean; nodeAcik: boolean; okumaTaze: boolean }
 ): { acik: boolean; neden: string | null } {
-  if (!o.nodeAcik) return { acik: false, neden: METIN.ankaraKapali };
-  if (!o.talep) return { acik: false, neden: METIN.yetkiYok };
-  if (g.bekleyen) return { acik: false, neden: bekleyenMetni(g.bekleyen) };
-  if (g.degistirilebilir) return { acik: true, neden: null };
-  if (!o.okumaTaze) return { acik: true, neden: null };
+  if (!o.nodeAcik) {
+    return { acik: false, neden: METIN.ankaraKapali };
+  }
+  if (!o.talep) {
+    return { acik: false, neden: METIN.yetkiYok };
+  }
+  if (g.bekleyen) {
+    return { acik: false, neden: bekleyenMetni(g.bekleyen) };
+  }
+  if (g.degistirilebilir) {
+    return { acik: true, neden: null };
+  }
+  if (!o.okumaTaze) {
+    return { acik: true, neden: null };
+  }
   return { acik: false, neden: g.engel || METIN.rozet.olculemedi };
 }
 
@@ -676,16 +749,18 @@ export interface SonucSatiri {
 const CHG_DURUM: Record<string, string> = {
   yazildi: 'yazıldı',
   geri_alindi: 'geri alındı',
-  BAYAT: 'bayat — yazılmadı',
+  BAYAT: 'bayat — yazılmadı'
 };
 
 /** NODECHG satırlarına ROLLOUT / VERIFY / ROLLBACK bilgisini ekler (sonuç tablosu). */
 export function sonucSatirlari(s: NodeSonuc | null | undefined): SonucSatiri[] {
-  if (!s) return [];
+  if (!s) {
+    return [];
+  }
   return (s.degisiklikler || []).map((d) => {
     const r = (s.rollout || []).find((x) => x.deployment === d.deployment);
     const v = (s.verify || []).find(
-      (x) => x.deployment === d.deployment && x.container === d.container && x.env === d.env,
+      (x) => x.deployment === d.deployment && x.container === d.container && x.env === d.env
     );
     const rb = (s.rollback || []).find((x) => x.deployment === d.deployment);
     return {
@@ -697,7 +772,7 @@ export function sonucSatirlari(s: NodeSonuc | null | undefined): SonucSatiri[] {
       yazildi: d.durum === 'BAYAT' ? 'hayır' : 'evet',
       rollout: r ? `${r.durum}${r.sureSn != null ? ` (${r.sureSn} sn)` : ''}` : '—',
       geriOkuma: v ? v.durum : '—',
-      durum: rb ? `geri alma: ${rb.durum}` : CHG_DURUM[d.durum] || d.durum,
+      durum: rb ? `geri alma: ${rb.durum}` : CHG_DURUM[d.durum] || d.durum
     };
   });
 }

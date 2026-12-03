@@ -28,7 +28,7 @@ import {
   ServerStackIcon,
   DocumentTextIcon,
   Squares2X2Icon,
-  ShieldExclamationIcon,
+  ShieldExclamationIcon
 } from '@heroicons/react/24/outline';
 import { denetimApi, type NginxApiResult, type NginxApiConfigRow } from '@/api/denetimApi';
 import { Panel, StatTile, Pill, TableShell, Th, Td, Code, Note } from './ui';
@@ -41,7 +41,7 @@ import {
   eksikKategoriMetni,
   kategoriyeGrupla,
   ortamAdi,
-  type OrtamKategorisi,
+  type OrtamKategorisi
 } from './NginxOrtamRozeti';
 
 const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
@@ -56,11 +56,13 @@ function kategoriOzeti(data: NginxApiResult, g: KatGrup) {
   const dokum = satirlar
     .map(
       (r) =>
-        `${r.env}: ${r.hosts} sunucu · ${r.configs} konfig. · ${r.locations} API bloğu · ${r.configsWithoutLimit} limitsiz konfig.`,
+        `${r.env}: ${r.hosts} sunucu · ${r.configs} konfig. · ${r.locations} API bloğu · ${r.configsWithoutLimit} limitsiz konfig.`
     )
     .join('\n');
   const ad = ortamAdi(g.kat);
-  if (satirlar.length === 1) return { ...satirlar[0], ad, kat: g.kat, dokum };
+  if (satirlar.length === 1) {
+    return { ...satirlar[0], ad, kat: g.kat, dokum };
+  }
   const set = new Set(g.ortamlar);
   let configs = 0;
   let configsWithoutLimit = 0;
@@ -68,14 +70,19 @@ function kategoriOzeti(data: NginxApiResult, g: KatGrup) {
     let bulundu = false;
     let loc = 0;
     let noLimit = 0;
-    for (const h of c.hosts)
+    for (const h of c.hosts) {
       if (set.has(h.env)) {
         bulundu = true;
         loc += h.locations;
         noLimit += h.noLimit;
       }
-    if (bulundu) configs += 1;
-    if (loc > 0 && noLimit === loc) configsWithoutLimit += 1;
+    }
+    if (bulundu) {
+      configs += 1;
+    }
+    if (loc > 0 && noLimit === loc) {
+      configsWithoutLimit += 1;
+    }
   }
   const topla = (k: 'hosts' | 'locations' | 'noLimitLocations') =>
     satirlar.reduce((a, r) => a + r[k], 0);
@@ -88,7 +95,7 @@ function kategoriOzeti(data: NginxApiResult, g: KatGrup) {
     locations: topla('locations'),
     noLimitLocations: topla('noLimitLocations'),
     configsWithoutLimit,
-    dokum,
+    dokum
   };
 }
 
@@ -98,7 +105,9 @@ const aralik = (lo: number, hi: number, ayrac: string) => (lo === hi ? lo : `${l
 function kategoriHucresi(row: NginxApiConfigRow, g: KatGrup) {
   const bulunan = g.ortamlar.filter((e) => row.envs[e]);
   const yok = g.ortamlar.filter((e) => !row.envs[e]);
-  if (!bulunan.length) return null;
+  if (!bulunan.length) {
+    return null;
+  }
   const lo = Math.min(...bulunan.map((e) => row.envs[e].minLoc));
   const hi = Math.max(...bulunan.map((e) => row.envs[e].maxLoc));
   // Aynı ortamın sunucuları farklı (sunucunun hostInconsistent kuralıyla aynı ölçü).
@@ -131,7 +140,9 @@ export function NginxApiEnvanteri() {
       if (r.ok) {
         setData(r);
         setErr('');
-      } else setErr(r.message || 'Veri alınamadı.');
+      } else {
+        setErr(r.message || 'Veri alınamadı.');
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -157,15 +168,23 @@ export function NginxApiEnvanteri() {
     void (async () => {
       try {
         const r = await denetimApi.nginxApi();
-        if (!alive) return;
+        if (!alive) {
+          return;
+        }
         if (r.ok) {
           setData(r);
           setErr('');
-        } else setErr(r.message || 'Veri alınamadı.');
+        } else {
+          setErr(r.message || 'Veri alınamadı.');
+        }
       } catch (e: unknown) {
-        if (alive) setErr(e instanceof Error ? e.message : String(e));
+        if (alive) {
+          setErr(e instanceof Error ? e.message : String(e));
+        }
       } finally {
-        if (alive) setLoading(false);
+        if (alive) {
+          setLoading(false);
+        }
       }
     })();
     return () => {
@@ -174,10 +193,14 @@ export function NginxApiEnvanteri() {
   }, []);
 
   const configRows = useMemo(() => {
-    if (!data) return [];
+    if (!data) {
+      return [];
+    }
     const needle = q.trim().toLowerCase();
     return data.byConfig.filter((c) => {
-      if (needle && !c.config.toLowerCase().includes(needle)) return false;
+      if (needle && !c.config.toLowerCase().includes(needle)) {
+        return false;
+      }
       if (
         onlyProblem &&
         !(
@@ -186,20 +209,26 @@ export function NginxApiEnvanteri() {
           c.missingEnvs.length > 0 ||
           c.noLimitEverywhere
         )
-      )
+      ) {
         return false;
+      }
       return true;
     });
   }, [data, q, onlyProblem]);
 
-  if (loading && !data) return <LoadingLogo />;
-  if (err)
+  if (loading && !data) {
+    return <LoadingLogo />;
+  }
+  if (err) {
     return (
       <div className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2">
         {err}
       </div>
     );
-  if (!data) return null;
+  }
+  if (!data) {
+    return null;
+  }
 
   if (!data.scanDate) {
     return (
@@ -228,7 +257,7 @@ export function NginxApiEnvanteri() {
           // Denetim'in geri kalanı SALT OKUNUR; bu görünüm EYLEM içeriyor (bir API'yi
           // internete açar). Ayrı bir sekme olarak durması, kazayla tıklanma ihtimalini
           // azaltır ve okuma ile yazmayı görsel olarak ayırır.
-          { id: 'internet', label: 'İnternete Açma' },
+          { id: 'internet', label: 'İnternete Açma' }
         ] as const
       ).map((v) => (
         <button
@@ -305,7 +334,7 @@ export function NginxApiEnvanteri() {
                     'konfigurasyon',
                     'api_blogu',
                     'limitsiz_location',
-                    'limitsiz_konfig',
+                    'limitsiz_konfig'
                   ],
                   katOzet.map((r) => [
                     r.ad,
@@ -313,8 +342,8 @@ export function NginxApiEnvanteri() {
                     r.configs,
                     r.locations,
                     r.noLimitLocations,
-                    r.configsWithoutLimit,
-                  ]),
+                    r.configsWithoutLimit
+                  ])
                 )
               }
               className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -383,7 +412,7 @@ export function NginxApiEnvanteri() {
                     'lokasyon',
                     'konfigurasyon',
                     'api_blogu',
-                    'limitsiz_location',
+                    'limitsiz_location'
                   ],
                   data.byHost.map((r) => [
                     r.host,
@@ -392,8 +421,8 @@ export function NginxApiEnvanteri() {
                     r.site,
                     r.configs,
                     r.locations,
-                    r.noLimitLocations,
-                  ]),
+                    r.noLimitLocations
+                  ])
                 )
               }
               className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -440,7 +469,7 @@ export function NginxApiEnvanteri() {
                               style={{
                                 borderColor: elle ? 'var(--accent-light)' : 'var(--border-subtle)',
                                 background: elle ? 'var(--accent-bg)' : 'var(--bg-elevated)',
-                                color: 'var(--text-primary)',
+                                color: 'var(--text-primary)'
                               }}
                             >
                               {sv}
@@ -521,7 +550,7 @@ export function NginxApiEnvanteri() {
                         'eksik_ortam_ayrinti',
                         'ortam_farki',
                         'sunucu_farki',
-                        'limitsiz',
+                        'limitsiz'
                       ],
                       configRows.map((c) => [
                         c.config,
@@ -533,8 +562,8 @@ export function NginxApiEnvanteri() {
                         c.missingEnvs.join(' '),
                         c.envInconsistent ? 'EVET' : '',
                         c.hostInconsistent ? 'EVET' : '',
-                        c.noLimitEverywhere ? 'EVET' : '',
-                      ]),
+                        c.noLimitEverywhere ? 'EVET' : ''
+                      ])
                     )
                   }
                   className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[var(--border)] rounded-lg hover:bg-[var(--bg-elevated)]"
@@ -597,7 +626,7 @@ function ConfigRow({
   row,
   gruplar,
   open,
-  onToggle,
+  onToggle
 }: {
   row: NginxApiConfigRow;
   gruplar: KatGrup[];
@@ -612,7 +641,7 @@ function ConfigRow({
         </Td>
         {gruplar.map((g) => {
           const cell = kategoriHucresi(row, g);
-          if (!cell)
+          if (!cell) {
             return (
               <Td
                 key={g.kat}
@@ -623,11 +652,15 @@ function ConfigRow({
                 —
               </Td>
             );
+          }
           // Aralık gösterilir, tek bir sayı göstermek farkı GİZLERDİ. Aynı ortamın sunucuları farklıysa
           // (sunucu farkı) kırmızı, yalnız kategorideki ortamlar farklıysa sarı.
           let renk = '';
-          if (cell.sunucuFarki) renk = 'font-semibold text-[var(--status-danger)]';
-          else if (cell.lo !== cell.hi) renk = 'font-semibold text-[var(--status-warning)]';
+          if (cell.sunucuFarki) {
+            renk = 'font-semibold text-[var(--status-danger)]';
+          } else if (cell.lo !== cell.hi) {
+            renk = 'font-semibold text-[var(--status-warning)]';
+          }
           return (
             <Td key={g.kat} align="right" className={`tabular-nums ${renk}`} title={cell.dokum}>
               {aralik(cell.lo, cell.hi, '–')}
@@ -641,7 +674,7 @@ function ConfigRow({
                 eksik:{' '}
                 {eksikKategoriMetni(
                   row.missingEnvs,
-                  gruplar.flatMap((g) => g.ortamlar),
+                  gruplar.flatMap((g) => g.ortamlar)
                 )}
               </Pill>
             )}
@@ -676,7 +709,7 @@ function ConfigRow({
                     style={{
                       borderColor: 'var(--border-subtle)',
                       background: 'var(--bg-surface)',
-                      color: 'var(--text-secondary)',
+                      color: 'var(--text-secondary)'
                     }}
                     title={`${ortamAdi(h.env)} · ${h.env}${h.site ? ' · ' + h.site : ''} · ${h.noLimit} limitsiz location`}
                   >

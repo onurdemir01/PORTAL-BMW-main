@@ -7,7 +7,7 @@ function headers(role = 'Admin'): Record<string, string> {
   return {
     'Content-Type': 'application/json',
     'x-portal-user': 'admin',
-    'x-portal-role': role,
+    'x-portal-role': role
   };
 }
 
@@ -29,7 +29,9 @@ const PV_TTL = 5 * 60_000;
 
 export const pageVisibilityApi = {
   async get(): Promise<Record<string, string[]>> {
-    if (_pvCache && Date.now() - _pvCacheAt < PV_TTL) return _pvCache;
+    if (_pvCache && Date.now() - _pvCacheAt < PV_TTL) {
+      return _pvCache;
+    }
     const res = await fetch('/api/visibility/pages');
     const d: { ok: boolean; visibility: Record<string, string[]> } = await safeJson(res);
     _pvCache = d.visibility ?? {};
@@ -41,14 +43,14 @@ export const pageVisibilityApi = {
     const res = await fetch('/api/visibility/pages', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ visibility }),
+      body: JSON.stringify({ visibility })
     });
     if (!res.ok) {
       const d = await safeJson(res).catch(() => ({}));
       throw new Error(hataMetni(d, res));
     }
     _pvCache = null; // invalidate after update
-  },
+  }
 };
 
 // ── Dinamik görünürlük motoru (element bazlı, per-user çözülmüş) ───────────────
@@ -71,7 +73,9 @@ export const visibilityApi = {
       version: number;
       visibility: Record<string, boolean>;
     }>(res);
-    if (d.ok_engine === false) throw new Error('Görünürlük motoru şu an okunamıyor.');
+    if (d.ok_engine === false) {
+      throw new Error('Görünürlük motoru şu an okunamıyor.');
+    }
     return { version: d.version ?? 0, visibility: d.visibility ?? {} };
   },
 
@@ -89,11 +93,15 @@ export const visibilityApi = {
    * `sessionGuard`ın (yalnızca imzalı 401; kapı kapanınca istek ağa hiç çıkmaz).
    */
   getVersion(): Promise<{ version: number; unauthorized: boolean }> {
-    if (_versionInflight) return _versionInflight;
+    if (_versionInflight) {
+      return _versionInflight;
+    }
     _versionInflight = (async () => {
       try {
         const res = await fetch('/api/visibility/version');
-        if (res.status === 401) return { version: 0, unauthorized: true };
+        if (res.status === 401) {
+          return { version: 0, unauthorized: true };
+        }
         const d: { ok: boolean; version: number } = await safeJson(res);
         return { version: d.version ?? 0, unauthorized: false };
       } finally {
@@ -109,7 +117,7 @@ export const visibilityApi = {
     const res = await fetch('/api/visibility/nav-groups');
     const d: { ok: boolean; groups: NavGroup[] } = await safeJson(res);
     return d.groups ?? [];
-  },
+  }
 };
 
 export interface NavGroup {
@@ -163,7 +171,7 @@ export interface DenetimAccessGrant {
 export const denetimAccessApi = {
   async list(): Promise<{ tabs: string[]; grants: DenetimAccessGrant[] }> {
     const d: { ok: boolean; tabs: string[]; grants: DenetimAccessGrant[] } = (await okJson(
-      await fetch('/api/visibility/denetim-access'),
+      await fetch('/api/visibility/denetim-access')
     )) as never;
     return { tabs: d.tabs ?? [], grants: d.grants ?? [] };
   },
@@ -176,18 +184,18 @@ export const denetimAccessApi = {
       await fetch('/api/visibility/denetim-access', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+        body: JSON.stringify(body)
+      })
     );
   },
   async remove(principalType: 'user' | 'group', principalId: string): Promise<void> {
     await okJson(
       await fetch(
         `/api/visibility/denetim-access?principalType=${principalType}&principalId=${encodeURIComponent(principalId)}`,
-        { method: 'DELETE' },
-      ),
+        { method: 'DELETE' }
+      )
     );
-  },
+  }
 };
 
 // Nginx Hub Erisimi (Admin, 2026-09-23): kullanici / AD grubu -> Nginx Hub sekmeleri.
@@ -195,7 +203,7 @@ export const denetimAccessApi = {
 export const nginxAccessApi = {
   async list(): Promise<{ tabs: string[]; grants: DenetimAccessGrant[] }> {
     const d: { ok: boolean; tabs: string[]; grants: DenetimAccessGrant[] } = (await okJson(
-      await fetch('/api/visibility/nginx-access'),
+      await fetch('/api/visibility/nginx-access')
     )) as never;
     return { tabs: d.tabs ?? [], grants: d.grants ?? [] };
   },
@@ -208,18 +216,18 @@ export const nginxAccessApi = {
       await fetch('/api/visibility/nginx-access', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+        body: JSON.stringify(body)
+      })
     );
   },
   async remove(principalType: 'user' | 'group', principalId: string): Promise<void> {
     await okJson(
       await fetch(
         `/api/visibility/nginx-access?principalType=${principalType}&principalId=${encodeURIComponent(principalId)}`,
-        { method: 'DELETE' },
-      ),
+        { method: 'DELETE' }
+      )
     );
-  },
+  }
 };
 
 // Crypto Hub Erisimi (2026-10-01): Metaco / Wyden ayri ekiplere acilabilsin diye
@@ -227,7 +235,7 @@ export const nginxAccessApi = {
 export const cryptoAccessApi = {
   async list(): Promise<{ tabs: string[]; grants: DenetimAccessGrant[] }> {
     const d: { ok: boolean; tabs: string[]; grants: DenetimAccessGrant[] } = (await okJson(
-      await fetch('/api/visibility/crypto-access'),
+      await fetch('/api/visibility/crypto-access')
     )) as never;
     return { tabs: d.tabs ?? [], grants: d.grants ?? [] };
   },
@@ -240,25 +248,25 @@ export const cryptoAccessApi = {
       await fetch('/api/visibility/crypto-access', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+        body: JSON.stringify(body)
+      })
     );
   },
   async remove(principalType: 'user' | 'group' | 'email', principalId: string): Promise<void> {
     await okJson(
       await fetch(
         `/api/visibility/crypto-access?principalType=${principalType}&principalId=${encodeURIComponent(principalId)}`,
-        { method: 'DELETE' },
-      ),
+        { method: 'DELETE' }
+      )
     );
-  },
+  }
 };
 
 export const elementsApi = {
   async list(): Promise<{ elements: PortalElement[]; rules: ElementRule[] }> {
     const res = await fetch('/api/visibility/elements');
     const d: { ok: boolean; elements: PortalElement[]; rules: ElementRule[] } = (await okJson(
-      res,
+      res
     )) as never;
     return { elements: d.elements ?? [], rules: d.rules ?? [] };
   },
@@ -267,8 +275,8 @@ export const elementsApi = {
       await fetch('/api/visibility/elements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(el),
-      }),
+        body: JSON.stringify(el)
+      })
     );
   },
   async update(key: string, el: Partial<PortalElement>): Promise<void> {
@@ -276,8 +284,8 @@ export const elementsApi = {
       await fetch(`/api/visibility/elements/${encodeURIComponent(key)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(el),
-      }),
+        body: JSON.stringify(el)
+      })
     );
   },
   /** Sıkı öge: admin muafiyetini kaldırır — açık kural olmadan kimse göremez. */
@@ -286,8 +294,8 @@ export const elementsApi = {
       await fetch(`/api/visibility/elements/${encodeURIComponent(key)}/strict`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ strict }),
-      }),
+        body: JSON.stringify({ strict })
+      })
     );
   },
 
@@ -296,8 +304,8 @@ export const elementsApi = {
       await fetch(`/api/visibility/elements/${encodeURIComponent(key)}/enabled`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled }),
-      }),
+        body: JSON.stringify({ enabled })
+      })
     );
   },
   async setRules(
@@ -306,21 +314,21 @@ export const elementsApi = {
       principalType: 'role' | 'user' | 'group' | 'email';
       principalId: string;
       allow: boolean;
-    }[],
+    }[]
   ): Promise<void> {
     await okJson(
       await fetch(`/api/visibility/elements/${encodeURIComponent(key)}/rules`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rules }),
-      }),
+        body: JSON.stringify({ rules })
+      })
     );
   },
   async remove(key: string): Promise<void> {
     await okJson(
-      await fetch(`/api/visibility/elements/${encodeURIComponent(key)}`, { method: 'DELETE' }),
+      await fetch(`/api/visibility/elements/${encodeURIComponent(key)}`, { method: 'DELETE' })
     );
-  },
+  }
 };
 
 // ── Role Overrides ────────────────────────────────────────────────────────────
@@ -356,12 +364,12 @@ export const roleApi = {
   async set(
     username: string,
     role: 'Admin' | 'User',
-    description?: string,
+    description?: string
   ): Promise<{ sessionsRevoked: number }> {
     const res = await fetch(`/api/roles/${encodeURIComponent(username)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role, description }),
+      body: JSON.stringify({ role, description })
     });
     if (!res.ok) {
       const d = await safeJson(res).catch(() => ({}));
@@ -379,7 +387,7 @@ export const roleApi = {
     }
     const d: { sessionsRevoked?: number } = await safeJson(res);
     return { sessionsRevoked: d.sessionsRevoked || 0 };
-  },
+  }
 };
 
 // ── Audit Logs ───────────────────────────────────────────────────────────────
@@ -408,15 +416,25 @@ export const auditApi = {
     offset?: number;
   }): Promise<AuditLog[]> {
     const q = new URLSearchParams();
-    if (params?.username) q.set('username', params.username);
-    if (params?.targetHost) q.set('targetHost', params.targetHost);
-    if (params?.action) q.set('action', params.action);
-    if (params?.limit) q.set('limit', String(params.limit));
-    if (params?.offset) q.set('offset', String(params.offset));
+    if (params?.username) {
+      q.set('username', params.username);
+    }
+    if (params?.targetHost) {
+      q.set('targetHost', params.targetHost);
+    }
+    if (params?.action) {
+      q.set('action', params.action);
+    }
+    if (params?.limit) {
+      q.set('limit', String(params.limit));
+    }
+    if (params?.offset) {
+      q.set('offset', String(params.offset));
+    }
 
     const url = `${BASE_LOGX}/admin/audit${q.toString() ? '?' + q : ''}`;
     const res = await fetch(url, { headers: headers() });
     const d: { ok: boolean; logs?: AuditLog[] } = await json(res);
     return d.logs ?? [];
-  },
+  }
 };

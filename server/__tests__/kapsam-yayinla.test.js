@@ -38,14 +38,14 @@ test('KP1 lcovSuz yalniz kaynak dosyalarini ve Sonar satirlarini tutar', () => {
       'BRF:1',
       'BRH:1',
       'LF:2',
-      'LH:1',
+      'LH:1'
     ]),
     kayit('server/__tests__/b.test.js', ['DA:1,1', 'LF:1', 'LH:1']),
     kayit('src\\components\\A.tsx', ['DA:3,5', 'LF:1', 'LH:1']),
     kayit('src/components/A.test.tsx', ['DA:1,1', 'LF:1', 'LH:1']),
     kayit('scripts/x.cjs', ['DA:1,0', 'LF:1', 'LH:0']),
     kayit('node_modules/y/index.js', ['DA:1,1', 'LF:1', 'LH:1']),
-    kayit('.github/z.js', ['DA:1,1', 'LF:1', 'LH:1']),
+    kayit('.github/z.js', ['DA:1,1', 'LF:1', 'LH:1'])
   ];
   const girdi = kayitlar.join('\n');
   const r = lcovSuz(girdi);
@@ -73,9 +73,10 @@ test('KP2 kaynakMi kurumun kaynak saydigi kod dosyalari', () => {
     'scripts/a.cjs',
     'server/__tests__/fixtures/kod-deseni.cjs',
     'server/crypto-hub/__tests__/_node_harness.cjs',
-    'eslint.config.js',
-  ])
+    'eslint.config.js'
+  ]) {
     assert.equal(kaynakMi(y), true, y);
+  }
   for (const y of [
     'server/__tests__/a.test.js',
     'src/x/__tests__/Y.test.tsx',
@@ -94,15 +95,18 @@ test('KP2 kaynakMi kurumun kaynak saydigi kod dosyalari', () => {
     'C:/tmp/a.cjs',
     '../disari/a.cjs',
     'dist/assets/index.js',
-    'coverage/x.js',
-  ])
+    'coverage/x.js'
+  ]) {
     assert.equal(kaynakMi(y), false, y);
+  }
 });
 
 test('KP2b kuruma gitmeyen dizinler tek kaynaktan (scripts/kuruma-gitmeyen.cjs)', () => {
   const { KURUMA_GITMEYEN } = require('../../scripts/kuruma-gitmeyen.cjs');
   assert.ok(KURUMA_GITMEYEN.length > 0);
-  for (const d of KURUMA_GITMEYEN) assert.equal(kaynakMi(`${d}a.cjs`), false, d);
+  for (const d of KURUMA_GITMEYEN) {
+    assert.equal(kaynakMi(`${d}a.cjs`), false, d);
+  }
 });
 
 function geciciDepo() {
@@ -150,19 +154,20 @@ test('KP3 kaynakOzeti icerik ve dosya listesine bagli, test dosyasina degil', ()
 test('KP4 --dogrula guncel raporda 0, bayat ya da eksik raporda 1', () => {
   const { d } = geciciDepo();
   try {
-    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs', 'kuruma-gitmeyen.cjs'])
+    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs', 'kuruma-gitmeyen.cjs']) {
       fs.copyFileSync(path.join(KOK, 'scripts', betik), path.join(d, 'scripts', betik));
+    }
     const kos = (...a) =>
       spawnSync(process.execPath, ['scripts/kapsam-yayinla.cjs', ...a], {
         cwd: d,
-        encoding: 'utf8',
+        encoding: 'utf8'
       });
     assert.equal(kos('--dogrula').status, 1, 'rapor yokken basarili olmamali');
     assert.equal(kos().status, 1, 'coverage/lcov.info yokken yayinlamamali');
     fs.mkdirSync(path.join(d, 'coverage'));
     fs.writeFileSync(
       path.join(d, 'coverage', 'lcov.info'),
-      kayit(path.join(d, 'server', 'a.cjs').replace(`${d}/`, ''), ['DA:1,1', 'LF:1', 'LH:1']),
+      kayit(path.join(d, 'server', 'a.cjs').replace(`${d}/`, ''), ['DA:1,1', 'LF:1', 'LH:1'])
     );
     const y = kos();
     assert.equal(y.status, 0, y.stderr);
@@ -181,13 +186,14 @@ test('KP4 --dogrula guncel raporda 0, bayat ya da eksik raporda 1', () => {
 test('KP7 --kurumsal: guncel rapor kopyalanir; bayat ya da eksik rapor Sonar kosusunu dusurur', () => {
   const { d } = geciciDepo();
   try {
-    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs', 'kuruma-gitmeyen.cjs'])
+    for (const betik of ['kapsam-yayinla.cjs', 'arac-yolu.cjs', 'kuruma-gitmeyen.cjs']) {
       fs.copyFileSync(path.join(KOK, 'scripts', betik), path.join(d, 'scripts', betik));
+    }
     const kos = (env, ...a) =>
       spawnSync(process.execPath, ['scripts/kapsam-yayinla.cjs', ...a], {
         cwd: d,
         encoding: 'utf8',
-        env: { ...process.env, BUILD_NOTE: '', ...env },
+        env: { ...process.env, BUILD_NOTE: '', ...env }
       });
     const hedef = path.join(d, 'coverage', 'lcov.info');
     const sonar = { BUILD_NOTE: 'sonarqube - kurumsal analiz' };
@@ -206,7 +212,7 @@ test('KP7 --kurumsal: guncel rapor kopyalanir; bayat ya da eksik rapor Sonar kos
     assert.equal(g.status, 0, g.stderr);
     assert.equal(
       fs.readFileSync(hedef, 'utf8'),
-      fs.readFileSync(path.join(d, 'kalite', 'kapsam', 'lcov.info'), 'utf8'),
+      fs.readFileSync(path.join(d, 'kalite', 'kapsam', 'lcov.info'), 'utf8')
     );
 
     // Bayat rapor: Sonar kosusu duser; normal derleme surer ama yanlis eslesen rapor kopyalanmaz.
@@ -230,7 +236,7 @@ test('KP5 SonarQube ayari ve tazeleme is akisi', () => {
       .split(',')
       .map((s) => s.trim())
       .includes('kalite/kapsam/lcov.info'),
-    yollar,
+    yollar
   );
   assert.match(sonar, /^sonar\.python\.version=3\.6, ?3\.9$/m, 'hedef makineler RHEL 8 / 9 Python');
   const akis = fs.readFileSync(path.join(KOK, '.github', 'workflows', 'kapsam-raporu.yml'), 'utf8');
@@ -255,7 +261,7 @@ test('KP5 SonarQube ayari ve tazeleme is akisi', () => {
         !TEST.test(f) &&
         !f.endsWith('.d.ts') &&
         !KURUMA_GITMEYEN.some((d) => f.startsWith(d)) &&
-        !kaynakMi(f),
+        !kaynakMi(f)
     );
   assert.deepEqual(disarida, [], 'kurumun kaynak saydigi ama rapora girmeyen kod dosyalari');
   for (const f of izlenen) {

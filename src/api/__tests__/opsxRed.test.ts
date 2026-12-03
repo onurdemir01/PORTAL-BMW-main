@@ -23,14 +23,14 @@ describe('OpsX çağrıları ve çevrilmiş ret', () => {
           message: 'Bu iş size ait değil.',
           code: 'portal_forbidden',
           upstreamStatus: 403,
-          nginxRed: true,
-        }),
-      ),
+          nginxRed: true
+        })
+      )
     );
     for (const cagri of [() => opsxApi.jobStatus(1, 2), () => opsxWasApi.runStatus(1, 2)]) {
       await expect(cagri()).rejects.toMatchObject({
         status: 403,
-        message: 'Bu iş size ait değil.',
+        message: 'Bu iş size ait değil.'
       });
     }
   });
@@ -44,13 +44,13 @@ describe('OpsX çağrıları ve çevrilmiş ret', () => {
           message: 'AWX yanıt vermedi; iş başlatılamadı.',
           code: 'portal_upstream_unavailable',
           upstreamStatus: 503,
-          nginxRed: true,
-        }),
-      ),
+          nginxRed: true
+        })
+      )
     );
     const e = await opsxApi.run({} as never).then(
       () => null,
-      (x: Error & { status?: number; gatewayUnavailable?: boolean }) => x,
+      (x: Error & { status?: number; gatewayUnavailable?: boolean }) => x
     );
     expect(e).not.toBeNull();
     expect(e!.message).toBe('AWX yanıt vermedi; iş başlatılamadı.');

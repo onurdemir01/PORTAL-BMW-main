@@ -15,7 +15,7 @@ test('WC1: ilk istek hesabi bekler, sonrakiler aninda doner; ayni anda gelenler 
       await new Promise((r) => setTimeout(r, 20));
       return { ok: true, n };
     },
-    log: quiet,
+    log: quiet
   });
   const [a, b] = await Promise.all([c.get(), c.get()]);
   assert.equal(n, 1);
@@ -36,7 +36,7 @@ test('WC2: suresi dolunca bayat deger ANINDA doner, arka planda yenilenir', asyn
       n += 1;
       return { ok: true, n };
     },
-    log: quiet,
+    log: quiet
   });
   await c.get();
   await new Promise((r) => setTimeout(r, 25));
@@ -53,7 +53,7 @@ test('WC3: fresh=1 hesabi bekler ve yeni degeri doner', async () => {
     name: 't',
     ttlMs: 60000,
     compute: async () => ({ ok: true, n: ++n }),
-    log: quiet,
+    log: quiet
   });
   await c.get();
   assert.equal((await c.get({ fresh: true })).n, 2);
@@ -75,7 +75,7 @@ function belirtecli({
   tokenFn,
   seri = null,
   computeMs = 0,
-  sayac,
+  sayac
 } = {}) {
   const now = saat();
   const st = { n: 0, tk: 'A' };
@@ -93,10 +93,14 @@ function belirtecli({
         sayac.aktif += 1;
         sayac.enCok = Math.max(sayac.enCok, sayac.aktif);
       }
-      if (computeMs) await new Promise((r) => setTimeout(r, computeMs));
-      if (sayac) sayac.aktif -= 1;
+      if (computeMs) {
+        await new Promise((r) => setTimeout(r, computeMs));
+      }
+      if (sayac) {
+        sayac.aktif -= 1;
+      }
       return { ok: true, n: st.n };
-    },
+    }
   });
   return { c, st, now };
 }
@@ -114,7 +118,7 @@ test('WC4: belirtec ayni -> hesap yok, checkedAt ilerler, stale false', async ()
   assert.equal(
     g._cache.computedAt,
     new Date(1_000_000).toISOString(),
-    'computedAt verinin gercek yasini gostermeli',
+    'computedAt verinin gercek yasini gostermeli'
   );
 });
 
@@ -149,9 +153,11 @@ test('WC7: belirtec okunamazsa yas < maxAgeMs iken hesap yok; yas >= maxAgeMs ik
   let hata = false;
   const { c, st, now } = belirtecli({
     tokenFn: async () => {
-      if (hata) throw new Error('db yok');
+      if (hata) {
+        throw new Error('db yok');
+      }
       return 'A';
-    },
+    }
   });
   await c.get();
   hata = true;
@@ -213,7 +219,7 @@ test('WC10: hesap sirasinda belirtec degisirse bir sonraki kontrolde yakalanir',
       st.n += 1;
       st.tk = 'B';
       return { n: st.n };
-    },
+    }
   });
   await c.get();
   assert.equal(c.peek().token, 'A', 'belirtec hesaptan once okunmali');
@@ -237,9 +243,11 @@ test('WC11: hesap ucustayken run() (Admin yazimi) ucusa katilmaz, ardindan TEK e
     compute: async () => {
       n += 1;
       const okunan = girdi.v; // girdiler hesabin BASINDA okunur (allowedQ / excQ gibi)
-      if (n === 1) await kapi;
+      if (n === 1) {
+        await kapi;
+      }
       return { okunan };
-    },
+    }
   });
   const ilk = c.get();
   await new Promise((r) => setTimeout(r, 5));
@@ -268,7 +276,7 @@ test('WC12: maxAgeMs fonksiyon olabilir (eksik girdiyle hesap kisa omurlu)', asy
     now,
     token: async () => 'A',
     maxAgeMs: (p) => (p && p.eksik ? 10 * 60_000 : 6 * 3600_000),
-    compute: async () => ({ n: ++n, eksik }),
+    compute: async () => ({ n: ++n, eksik })
   });
   await c.get();
   now.ileri(11 * 60_000);

@@ -11,7 +11,7 @@ import {
   CheckIcon,
   MinusIcon,
   XMarkIcon,
-  ArrowDownTrayIcon,
+  ArrowDownTrayIcon
 } from '@heroicons/react/24/outline';
 
 type Props = {
@@ -68,7 +68,7 @@ function statusMeta(status: string): TermStatus {
     label,
     color: `var(${token})`,
     dot: `var(${token})`,
-    rgb,
+    rgb
   });
   switch (status) {
     case 'successful':
@@ -100,7 +100,7 @@ const AnsibleLogTerminal: React.FC<Props> = ({
   onClose,
   onHeaderPointerDown,
   autoScroll = true,
-  statusLabel,
+  statusLabel
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevLenRef = useRef(0);
@@ -118,7 +118,9 @@ const AnsibleLogTerminal: React.FC<Props> = ({
   useLayoutEffect(() => {
     if (output.length > prevLenRef.current) {
       const el = scrollRef.current;
-      if (el && autoScroll) el.scrollTop = el.scrollHeight;
+      if (el && autoScroll) {
+        el.scrollTop = el.scrollHeight;
+      }
       if (prevLenRef.current > 0) {
         setFlash(true);
       }
@@ -128,12 +130,15 @@ const AnsibleLogTerminal: React.FC<Props> = ({
 
   // Takip yeniden açılınca hemen sona in.
   useLayoutEffect(() => {
-    if (autoScroll && scrollRef.current)
+    if (autoScroll && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
   }, [autoScroll]);
 
   useEffect(() => {
-    if (!flash) return;
+    if (!flash) {
+      return;
+    }
     const t = window.setTimeout(() => setFlash(false), 600);
     return () => window.clearTimeout(t);
   }, [flash]);
@@ -166,7 +171,7 @@ const AnsibleLogTerminal: React.FC<Props> = ({
         borderColor: running ? `rgb(${meta.rgb} / 0.33)` : 'rgba(255,255,255,0.08)',
         boxShadow: running
           ? `0 0 0 1px rgb(${meta.rgb} / 0.13), 0 8px 30px -12px rgb(${meta.rgb} / 0.33)`
-          : undefined,
+          : undefined
       }}
     >
       {/* Başlık çubuğu — başlık + durum pili + satır sayısı + kopyala (+ varsa sürükle-taşı) */}
@@ -246,7 +251,7 @@ const AnsibleLogTerminal: React.FC<Props> = ({
             <div
               className="animate-term-scan absolute top-0 bottom-0 w-1/3"
               style={{
-                background: `linear-gradient(90deg, transparent, rgb(${meta.rgb} / 0.13), transparent)`,
+                background: `linear-gradient(90deg, transparent, rgb(${meta.rgb} / 0.13), transparent)`
               }}
             />
           </div>

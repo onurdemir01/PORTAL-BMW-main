@@ -46,7 +46,7 @@ const { SPA_RE } = require('./spa-pattern.cjs');
 // Her cagrida ayardan okunur: ayar dosyasi degisince yeniden baslatma gerekmez. Ayar yoksa listeler bos.
 const GOC_GRUP_TANIMLARI = Object.freeze([
   Object.freeze({ id: 'glomo', label: 'Glomo' }),
-  Object.freeze({ id: 'other', label: 'Openbanking / Saklama / Webforms vb.' }),
+  Object.freeze({ id: 'other', label: 'Openbanking / Saklama / Webforms vb.' })
 ]);
 
 /** @returns {{ id: string, label: string, oldHosts: string[], newHosts: string[] }[]} */
@@ -56,7 +56,7 @@ function migrationGroups() {
     id: t.id,
     label: t.label,
     oldHosts: sunucuListesi(`nginx.gocGruplari.${t.id}.eski`).liste,
-    newHosts: sunucuListesi(`nginx.gocGruplari.${t.id}.yeni`).liste,
+    newHosts: sunucuListesi(`nginx.gocGruplari.${t.id}.yeni`).liste
   }));
 }
 
@@ -87,14 +87,18 @@ const PROD_SUFFIX = '-prod';
 
 function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map()) {
   const h = L(host);
-  if (!h) return { namespace: null, application: null, how: 'unresolved', suffixAdded: false };
+  if (!h) {
+    return { namespace: null, application: null, how: 'unresolved', suffixAdded: false };
+  }
   const dot = h.indexOf('.');
   const label0 = dot >= 0 ? h.slice(0, dot) : h;
   const rest = dot >= 0 ? h.slice(dot) : '';
 
   // Once oldugu gibi, sonra "-prod" eklenmis hali (eski yazimda ek yok).
   const tries = [{ label: label0, suffixAdded: false }];
-  if (!label0.endsWith(PROD_SUFFIX)) tries.push({ label: label0 + PROD_SUFFIX, suffixAdded: true });
+  if (!label0.endsWith(PROD_SUFFIX)) {
+    tries.push({ label: label0 + PROD_SUFFIX, suffixAdded: true });
+  }
 
   let ambiguous = null;
   for (const { label, suffixAdded } of tries) {
@@ -107,7 +111,7 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
           namespace: ns,
           application: label.slice(0, -suf.length),
           how: 'route',
-          suffixAdded,
+          suffixAdded
         };
       }
     }
@@ -117,7 +121,7 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
         namespace: cands[0].namespace,
         application: cands[0].application,
         how: 'inventory',
-        suffixAdded,
+        suffixAdded
       };
     }
     if (cands.length > 1 && !ambiguous) {
@@ -126,7 +130,7 @@ function resolveTarget(host, routeByAddress, ocpByLabel, routeByLabel = new Map(
         application: null,
         how: 'ambiguous',
         suffixAdded,
-        candidates: cands.map((c) => c.namespace + '/' + c.application),
+        candidates: cands.map((c) => c.namespace + '/' + c.application)
       };
     }
   }
@@ -142,22 +146,33 @@ function buildResolverMaps(routeRows, ocpRows) {
   for (const r of routeRows || []) {
     const a = hostOf(r.route_address);
     const ns = L(r.namespace_name);
-    if (!a || !ns) continue;
-    if (!routeByAddress.has(a)) routeByAddress.set(a, ns);
+    if (!a || !ns) {
+      continue;
+    }
+    if (!routeByAddress.has(a)) {
+      routeByAddress.set(a, ns);
+    }
     const lbl = a.split('.')[0];
-    if (lbl && !routeByLabel.has(lbl)) routeByLabel.set(lbl, ns);
+    if (lbl && !routeByLabel.has(lbl)) {
+      routeByLabel.set(lbl, ns);
+    }
   }
   // "<app>-<ns>" etiketi -> [(ns, app)] (yedek cozum)
   const ocpByLabel = new Map();
   for (const r of ocpRows || []) {
     const ns = L(r.namespace);
     const app = L(r.application);
-    if (!ns || !app) continue;
+    if (!ns || !app) {
+      continue;
+    }
     const label = app + '-' + ns;
-    if (!ocpByLabel.has(label)) ocpByLabel.set(label, []);
+    if (!ocpByLabel.has(label)) {
+      ocpByLabel.set(label, []);
+    }
     const arr = ocpByLabel.get(label);
-    if (!arr.some((c) => c.namespace === ns && c.application === app))
+    if (!arr.some((c) => c.namespace === ns && c.application === app)) {
       arr.push({ namespace: ns, application: app });
+    }
   }
   return { routeByAddress, routeByLabel, ocpByLabel };
 }
@@ -201,15 +216,21 @@ function buildResolverMaps(routeRows, ocpRows) {
 const PENCERE_TAM_SA = 7 * 24;
 
 const gunu = (v) => {
-  if (!v) return '';
-  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (!v) {
+    return '';
+  }
+  if (v instanceof Date) {
+    return v.toISOString().slice(0, 10);
+  }
   return String(v).slice(0, 10);
 };
 
 /** 'yyyymmddHHMMSS' -> epoch ms (spa-rp.cjs zamanMs ile ayni). */
 function zamanMs(v) {
   const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(String(v == null ? '' : v).trim());
-  if (!m) return null;
+  if (!m) {
+    return null;
+  }
   return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
 }
 
@@ -220,7 +241,9 @@ function zamanMs(v) {
 function pencereSaat(scanDate, firstSeen) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(gunu(scanDate));
   const ilk = zamanMs(firstSeen);
-  if (!m || ilk == null) return null;
+  if (!m || ilk == null) {
+    return null;
+  }
   const bas = Date.UTC(+m[1], +m[2] - 1, +m[3]);
   return Math.max(0, Math.floor((bas - ilk) / 36e5));
 }
@@ -277,8 +300,12 @@ function spaTrafikIndeksi(rows, keyOf, hostOk) {
   let hostKipi = 0;
   for (const r of rows || []) {
     const host = H(r.host);
-    if (!host) continue;
-    if (hostOk && !hostOk(host)) continue;
+    if (!host) {
+      continue;
+    }
+    if (hostOk && !hostOk(host)) {
+      continue;
+    }
     const loc = String(r.location == null ? '' : r.location).trim();
     // HOST KIPI / KOVA: hicbir location tanimina yazilmaz.
     if (loc.startsWith('@') || H(r.vhost) === '_') {
@@ -289,16 +316,24 @@ function spaTrafikIndeksi(rows, keyOf, hostOk) {
     const err = String(r.error == null ? '' : r.error).trim();
     if (err && !loc) {
       const k = `${host}|${H(r.vhost) || '*'}`;
-      if (!hata.has(k)) hata.set(k, err);
+      if (!hata.has(k)) {
+        hata.set(k, err);
+      }
       continue;
     }
     const key = keyOf(r);
     if (err) {
-      if (!anahtarHata.has(key)) anahtarHata.set(key, new Map());
-      if (!anahtarHata.get(key).has(host)) anahtarHata.get(key).set(host, err);
+      if (!anahtarHata.has(key)) {
+        anahtarHata.set(key, new Map());
+      }
+      if (!anahtarHata.get(key).has(host)) {
+        anahtarHata.get(key).set(host, err);
+      }
       continue;
     }
-    if (!olcum.has(key)) olcum.set(key, new Map());
+    if (!olcum.has(key)) {
+      olcum.set(key, new Map());
+    }
     const m = olcum.get(key);
     const ls = r.last_seen ? String(r.last_seen) : null;
     const fs = r.first_seen ? String(r.first_seen).trim() || null : null;
@@ -312,7 +347,7 @@ function spaTrafikIndeksi(rows, keyOf, hostOk) {
         sampled: bit(r.sampled),
         lastSeen: ls,
         firstSeen: p == null ? null : fs,
-        pencereSaat: p,
+        pencereSaat: p
       });
       continue;
     }
@@ -321,7 +356,9 @@ function spaTrafikIndeksi(rows, keyOf, hostOk) {
     o.req7 += Number(r.req_7d) || 0;
     o.hc24 += Number(r.hc_24h) || 0;
     o.sampled = o.sampled || bit(r.sampled);
-    if (ls && (!o.lastSeen || ls > o.lastSeen)) o.lastSeen = ls;
+    if (ls && (!o.lastSeen || ls > o.lastSeen)) {
+      o.lastSeen = ls;
+    }
     if (o.pencereSaat == null || p == null) {
       o.pencereSaat = null;
       o.firstSeen = null;
@@ -343,14 +380,20 @@ function spaTrafikIndeksi(rows, keyOf, hostOk) {
  * @returns {null|object} null = bu tanim icin HIC olcum yok (ekran "olcum yok" der)
  */
 function spaTrafikDurumu(idx, key, defs) {
-  if (!idx) return null;
+  if (!idx) {
+    return null;
+  }
   const olc = idx.olcum.get(key) || new Map();
   const kh = idx.anahtarHata.get(key) || new Map();
   const tanim = new Map(); // HOST -> Set(VHOST)
   for (const d of defs || []) {
     const h = H(d?.host);
-    if (!h) continue;
-    if (!tanim.has(h)) tanim.set(h, new Set());
+    if (!h) {
+      continue;
+    }
+    if (!tanim.has(h)) {
+      tanim.set(h, new Set());
+    }
     tanim.get(h).add(H(d.vhost) || '*');
   }
   const hostlar = new Set([...tanim.keys(), ...olc.keys(), ...kh.keys()]);
@@ -368,7 +411,9 @@ function spaTrafikDurumu(idx, key, defs) {
   for (const h of hostlar) {
     // OLCULEMEDI KAZANIR: ayni sunucu icin hem hata hem olcum gelirse emin olunmayan taraf.
     let err = kh.get(h) || idx.hata.get(`${h}|*`) || null;
-    for (const v of tanim.get(h) || []) err = err || idx.hata.get(`${h}|${v}`) || null;
+    for (const v of tanim.get(h) || []) {
+      err = err || idx.hata.get(`${h}|${v}`) || null;
+    }
     if (err) {
       unknownHosts += 1;
       continue;
@@ -383,7 +428,9 @@ function spaTrafikDurumu(idx, key, defs) {
     req7 += o.req7;
     hc24 += o.hc24;
     sampled = sampled || o.sampled;
-    if (o.lastSeen && (!lastSeen || o.lastSeen > lastSeen)) lastSeen = o.lastSeen;
+    if (o.lastSeen && (!lastSeen || o.lastSeen > lastSeen)) {
+      lastSeen = o.lastSeen;
+    }
     if (pencere === null || o.pencereSaat == null) {
       pencere = null;
       firstSeen = null;
@@ -393,7 +440,9 @@ function spaTrafikDurumu(idx, key, defs) {
     }
   }
   if (!hosts) {
-    if (!unknownHosts) return null;
+    if (!unknownHosts) {
+      return null;
+    }
     return {
       state: 'unknown',
       req24: null,
@@ -405,21 +454,34 @@ function spaTrafikDurumu(idx, key, defs) {
       sampled: false,
       hosts: 0,
       unknownHosts,
-      missingHosts,
+      missingHosts
     };
   }
   const kismi = [];
   if (req7 === 0) {
-    if (unknownHosts) kismi.push('okunamayan-sunucu');
-    if (missingHosts) kismi.push('satirsiz-sunucu');
-    if (sampled) kismi.push('sampled');
-    if (pencere == null) kismi.push('pencere-bilinmiyor');
-    else if (pencere < PENCERE_TAM_SA) kismi.push('pencere');
+    if (unknownHosts) {
+      kismi.push('okunamayan-sunucu');
+    }
+    if (missingHosts) {
+      kismi.push('satirsiz-sunucu');
+    }
+    if (sampled) {
+      kismi.push('sampled');
+    }
+    if (pencere == null) {
+      kismi.push('pencere-bilinmiyor');
+    } else if (pencere < PENCERE_TAM_SA) {
+      kismi.push('pencere');
+    }
   }
   const o = {
     state: (() => {
-      if (req7 > 0) return 'active';
-      if (kismi.length) return 'unknown';
+      if (req7 > 0) {
+        return 'active';
+      }
+      if (kismi.length) {
+        return 'unknown';
+      }
       return 'idle';
     })(),
     req24,
@@ -431,9 +493,11 @@ function spaTrafikDurumu(idx, key, defs) {
     sampled,
     hosts,
     unknownHosts,
-    missingHosts,
+    missingHosts
   };
-  if (kismi.length) o.kismi = kismi;
+  if (kismi.length) {
+    o.kismi = kismi;
+  }
   return o;
 }
 
@@ -454,8 +518,9 @@ function servisAnahtari(ad) {
   let s = String(ad == null ? '' : ad)
     .trim()
     .toUpperCase();
-  for (let m = SERVIS_EK_RE.exec(s); m && m.index > 0; m = SERVIS_EK_RE.exec(s))
+  for (let m = SERVIS_EK_RE.exec(s); m && m.index > 0; m = SERVIS_EK_RE.exec(s)) {
     s = s.slice(0, m.index);
+  }
   return s;
 }
 
@@ -481,5 +546,5 @@ module.exports = {
   SPA_TRAFIK_SEMA_SQL,
   spaTrafikSorgusu,
   spaTrafikIndeksi,
-  spaTrafikDurumu,
+  spaTrafikDurumu
 };

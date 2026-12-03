@@ -16,13 +16,13 @@ const DURUMLAR = [
   { key: 'devam', label: 'Devam ediyor', acikMi: true },
   { key: 'bekliyor', label: 'Beklemede', acikMi: true },
   { key: 'tamam', label: 'Tamamlandı', acikMi: false },
-  { key: 'iptal', label: 'İptal edildi', acikMi: false },
+  { key: 'iptal', label: 'İptal edildi', acikMi: false }
 ];
 
 const ONCELIKLER = [
   { key: 'yuksek', label: 'Yüksek' },
   { key: 'orta', label: 'Orta' },
-  { key: 'dusuk', label: 'Düşük' },
+  { key: 'dusuk', label: 'Düşük' }
 ];
 
 const SINIR = {
@@ -32,7 +32,7 @@ const SINIR = {
   beklenen: 500,
   kategori: 100,
   not: 4000,
-  toplu: 200,
+  toplu: 200
 };
 
 const VARSAYILAN_KATEGORI = 'Otomasyon';
@@ -76,7 +76,7 @@ const DURUM_ES = {
   iptal: 'iptal',
   'iptal edildi': 'iptal',
   cancelled: 'iptal',
-  canceled: 'iptal',
+  canceled: 'iptal'
 };
 
 const ONCELIK_ES = {
@@ -91,25 +91,31 @@ const ONCELIK_ES = {
   normal: 'orta',
   dusuk: 'dusuk',
   d: 'dusuk',
-  low: 'dusuk',
+  low: 'dusuk'
 };
 
 /** Serbest yazilmis durumu anahtara cevirir; taninmazsa null. */
 function durumCoz(s) {
   const k = sade(s);
-  if (!k) return null;
+  if (!k) {
+    return null;
+  }
   return DURUM_ES[k] || null;
 }
 
 /** Serbest yazilmis onceligi anahtara cevirir; taninmazsa null. */
 function oncelikCoz(s) {
   const k = sade(s);
-  if (!k) return null;
+  if (!k) {
+    return null;
+  }
   return ONCELIK_ES[k] || null;
 }
 
 function gecerliGun(y, a, g) {
-  if (y < 2000 || y > 2100 || a < 1 || a > 12 || g < 1) return false;
+  if (y < 2000 || y > 2100 || a < 1 || a > 12 || g < 1) {
+    return false;
+  }
   const d = new Date(Date.UTC(y, a - 1, g));
   return d.getUTCFullYear() === y && d.getUTCMonth() === a - 1 && d.getUTCDate() === g;
 }
@@ -122,7 +128,9 @@ const iki = (n) => String(n).padStart(2, '0');
  */
 function tarihCoz(s) {
   const t = String(s == null ? '' : s).trim();
-  if (!t) return '';
+  if (!t) {
+    return '';
+  }
   let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (m) {
     const [y, a, g] = [Number(m[1]), Number(m[2]), Number(m[3])];
@@ -153,50 +161,62 @@ function isDogrula(girdi, { kismi = false } = {}) {
 
   if (!kismi || var_('baslik')) {
     const b = metin(g.baslik);
-    if (!b) hatalar.push('Başlık gerekli.');
-    else if (b.length > SINIR.baslik)
+    if (!b) {
+      hatalar.push('Başlık gerekli.');
+    } else if (b.length > SINIR.baslik) {
       hatalar.push(`Başlık en çok ${SINIR.baslik} karakter olabilir.`);
+    }
     deger.baslik = b;
   }
   if (!kismi || var_('aciklama')) {
     const a = metin(g.aciklama);
-    if (a.length > SINIR.aciklama)
+    if (a.length > SINIR.aciklama) {
       hatalar.push(`Açıklama en çok ${SINIR.aciklama} karakter olabilir.`);
+    }
     deger.aciklama = a;
   }
   if (!kismi || var_('durum')) {
     const d = metin(g.durum) || 'acik';
-    if (!DURUM_KEYS.has(d)) hatalar.push(`Tanınmayan durum: ${d}`);
+    if (!DURUM_KEYS.has(d)) {
+      hatalar.push(`Tanınmayan durum: ${d}`);
+    }
     deger.durum = d;
   }
   if (!kismi || var_('oncelik')) {
     const o = metin(g.oncelik) || 'orta';
-    if (!ONCELIK_KEYS.has(o)) hatalar.push(`Tanınmayan öncelik: ${o}`);
+    if (!ONCELIK_KEYS.has(o)) {
+      hatalar.push(`Tanınmayan öncelik: ${o}`);
+    }
     deger.oncelik = o;
   }
   if (!kismi || var_('sahip')) {
     const s = metin(g.sahip);
-    if (s.length > SINIR.kisi) hatalar.push(`Sahip adı en çok ${SINIR.kisi} karakter olabilir.`);
+    if (s.length > SINIR.kisi) {
+      hatalar.push(`Sahip adı en çok ${SINIR.kisi} karakter olabilir.`);
+    }
     deger.sahip = s;
   }
   if (!kismi || var_('beklenen')) {
     const s = metin(g.beklenen);
-    if (s.length > SINIR.beklenen)
+    if (s.length > SINIR.beklenen) {
       hatalar.push(`"Ne bekleniyor" en çok ${SINIR.beklenen} karakter olabilir.`);
+    }
     deger.beklenen = s;
   }
   if (!kismi || var_('kategori')) {
     const s = metin(g.kategori) || VARSAYILAN_KATEGORI;
-    if (s.length > SINIR.kategori)
+    if (s.length > SINIR.kategori) {
       hatalar.push(`Kategori en çok ${SINIR.kategori} karakter olabilir.`);
+    }
     deger.kategori = s;
   }
   if (!kismi || var_('sonTarih')) {
     const t = tarihCoz(g.sonTarih);
-    if (t === null)
+    if (t === null) {
       hatalar.push(
-        `Son tarih anlaşılamadı: "${metin(g.sonTarih)}" (örnek: 2026-11-20 ya da 20.11.2026).`,
+        `Son tarih anlaşılamadı: "${metin(g.sonTarih)}" (örnek: 2026-11-20 ya da 20.11.2026).`
       );
+    }
     deger.sonTarih = t || '';
   }
   return { deger, hatalar };
@@ -214,18 +234,22 @@ function topluAyristir(text) {
   const satirlar = String(text == null ? '' : text).split(/\r?\n/);
   satirlar.forEach((ham, i) => {
     let s = ham.trim();
-    if (!s || s.startsWith('#')) return;
+    if (!s || s.startsWith('#')) {
+      return;
+    }
     s = s.replace(/^(?:[-*•]\s+|\d+[.)]\s+)/, '');
     const p = s.split('|').map((x) => x.trim());
     const [baslik, sahip, sonTarih, oncelikHam, durumHam, beklenen, ...kalan] = p;
     const aciklama = kalan.join(' | ');
     const hatalar = [];
     const oncelik = oncelikHam ? oncelikCoz(oncelikHam) : 'orta';
-    if (oncelikHam && !oncelik)
+    if (oncelikHam && !oncelik) {
       hatalar.push(`Tanınmayan öncelik: "${oncelikHam}" (yüksek / orta / düşük).`);
+    }
     const durum = durumHam ? durumCoz(durumHam) : 'acik';
-    if (durumHam && !durum)
+    if (durumHam && !durum) {
       hatalar.push(`Tanınmayan durum: "${durumHam}" (açık / devam / beklemede / tamam / iptal).`);
+    }
     const v = isDogrula({
       baslik,
       sahip,
@@ -233,7 +257,7 @@ function topluAyristir(text) {
       oncelik: oncelik || 'orta',
       durum: durum || 'acik',
       beklenen,
-      aciklama,
+      aciklama
     });
     sonuc.push({ satir: i + 1, deger: v.deger, hatalar: hatalar.concat(v.hatalar) });
   });
@@ -248,9 +272,13 @@ function bugunIst(simdi) {
 
 /** Acik bir isin son tarihi gecti mi. Tamamlanan / iptal edilen is gecikmis sayilmaz. */
 function gecikmisMi(is, bugun) {
-  if (!is?.sonTarih) return false;
+  if (!is?.sonTarih) {
+    return false;
+  }
   const d = DURUMLAR.find((x) => x.key === is.durum);
-  if (!d?.acikMi) return false;
+  if (!d?.acikMi) {
+    return false;
+  }
   return is.sonTarih < (bugun || bugunIst());
 }
 
@@ -265,5 +293,5 @@ module.exports = {
   isDogrula,
   topluAyristir,
   bugunIst,
-  gecikmisMi,
+  gecikmisMi
 };

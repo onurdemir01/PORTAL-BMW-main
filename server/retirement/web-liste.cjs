@@ -26,15 +26,21 @@ function urunAilesi(p) {
   const u = String(p || '')
     .trim()
     .toUpperCase();
-  if (u === 'IHS' || u === 'IBMIHS') return 'IHS';
-  if (u === 'RHA' || u === 'APACHE') return 'RHA';
+  if (u === 'IHS' || u === 'IBMIHS') {
+    return 'IHS';
+  }
+  if (u === 'RHA' || u === 'APACHE') {
+    return 'RHA';
+  }
   return '';
 }
 
 /** Girdinin conf dosyasinin kanonik (mutlak) yolu: IHS goreli ad -> /usr/IBMIHS/conf/<ad>; digerleri oldugu gibi. */
 function webConfKanonik(w) {
   const c = String(w?.confFile || '');
-  if (!c || c.includes('/') || urunAilesi(w?.product) !== 'IHS') return c;
+  if (!c || c.includes('/') || urunAilesi(w?.product) !== 'IHS') {
+    return c;
+  }
   return `${IHS_KOK}/conf/${c}`;
 }
 
@@ -73,18 +79,26 @@ const kalici = (w) =>
  * Atilan sayisi doner (cagiran degisikligi yazip olay dusebilsin).
  */
 function webTekille(liste) {
-  if (!Array.isArray(liste)) return { liste, atilan: 0 };
+  if (!Array.isArray(liste)) {
+    return { liste, atilan: 0 };
+  }
   const kapali = new Set(
-    liste.filter((w) => w && (w.status === 'running' || w.status === 'ok')).map(webKanonikAnahtar),
+    liste.filter((w) => w && (w.status === 'running' || w.status === 'ok')).map(webKanonikAnahtar)
   );
   const temsilci = new Map();
   for (const w of liste) {
-    if (kalici(w)) continue;
+    if (kalici(w)) {
+      continue;
+    }
     const k = webKanonikAnahtar(w);
-    if (kapali.has(k) && !w.yenidenDene) continue;
+    if (kapali.has(k) && !w.yenidenDene) {
+      continue;
+    }
     const t = temsilci.get(k);
     const p = oncelik(w);
-    if (!t || p > oncelik(t) || (p === oncelik(t) && t.elle && !w.elle)) temsilci.set(k, w);
+    if (!t || p > oncelik(t) || (p === oncelik(t) && t.elle && !w.elle)) {
+      temsilci.set(k, w);
+    }
   }
   const out = [];
   for (const w of liste) {
@@ -92,7 +106,9 @@ function webTekille(liste) {
       out.push(w);
       continue;
     }
-    if (temsilci.get(webKanonikAnahtar(w)) !== w) continue;
+    if (temsilci.get(webKanonikAnahtar(w)) !== w) {
+      continue;
+    }
     const c = webConfKanonik(w);
     out.push(kosmadi(w) && c !== String(w.confFile || '') ? { ...w, confFile: c } : w);
   }
@@ -127,7 +143,9 @@ function webYenidenDeneHazirla(liste) {
       out.push(w);
       continue;
     }
-    if (gorulen.has(k)) continue;
+    if (gorulen.has(k)) {
+      continue;
+    }
     gorulen.add(k);
     const y = {
       ...w,
@@ -137,7 +155,7 @@ function webYenidenDeneHazirla(liste) {
       jobId: null,
       message: 'yeniden denenecek',
       yenidenDene: true,
-      confFile: webConfKanonik(w),
+      confFile: webConfKanonik(w)
     };
     out.push(y);
     secilen.push(y);
@@ -152,5 +170,5 @@ module.exports = {
   urunAilesi,
   webTekille,
   webYenidenDeneHazirla,
-  IHS_KOK,
+  IHS_KOK
 };

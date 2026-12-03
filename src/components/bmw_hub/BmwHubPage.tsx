@@ -19,7 +19,7 @@ import {
   ChatBubbleLeftEllipsisIcon,
   ClockIcon,
   ExclamationTriangleIcon,
-  UserIcon,
+  UserIcon
 } from '@heroicons/react/24/outline';
 import {
   bmwHubApi,
@@ -28,7 +28,7 @@ import {
   type BmwNot,
   type BmwOzet,
   type BmwDurum,
-  type BmwOncelik,
+  type BmwOncelik
 } from '@/api/bmwHubApi';
 import {
   DURUMLAR,
@@ -36,7 +36,7 @@ import {
   SINIR,
   VARSAYILAN_KATEGORI,
   topluAyristir,
-  gecikmisMi,
+  gecikmisMi
 } from '../../../shared/bmwHub.cjs';
 import SectionHeader from '@/components/common/SectionHeader';
 import Button from '@/components/common/Button';
@@ -53,13 +53,13 @@ type Gorunum = 'acik' | 'benim' | 'gecikmis' | 'sahipsiz' | 'kapali' | 'hepsi';
 type Duzen = 'liste' | 'pano';
 
 const DURUM_AD: Record<string, string> = Object.fromEntries(
-  DURUMLAR.map((d: { key: string; label: string }) => [d.key, d.label]),
+  DURUMLAR.map((d: { key: string; label: string }) => [d.key, d.label])
 );
 const ONCELIK_AD: Record<string, string> = Object.fromEntries(
-  ONCELIKLER.map((o: { key: string; label: string }) => [o.key, o.label]),
+  ONCELIKLER.map((o: { key: string; label: string }) => [o.key, o.label])
 );
 const ACIK_DURUMLAR = new Set(
-  DURUMLAR.filter((d: { acikMi: boolean }) => d.acikMi).map((d: { key: string }) => d.key),
+  DURUMLAR.filter((d: { acikMi: boolean }) => d.acikMi).map((d: { key: string }) => d.key)
 );
 
 const GORUNUMLER: { key: Gorunum; label: string }[] = [
@@ -68,7 +68,7 @@ const GORUNUMLER: { key: Gorunum; label: string }[] = [
   { key: 'gecikmis', label: 'Gecikenler' },
   { key: 'sahipsiz', label: 'Sahipsiz' },
   { key: 'kapali', label: 'Kapananlar' },
-  { key: 'hepsi', label: 'Tümü' },
+  { key: 'hepsi', label: 'Tümü' }
 ];
 
 // Durum ve öncelik rengi: anlamsal tokenlar (iyi / uyarı / kritik), aksan rengi değil.
@@ -77,12 +77,12 @@ const DURUM_TON: Record<string, { fg: string; bg: string }> = {
   devam: { fg: 'var(--bh-hue)', bg: 'var(--bh-hue-soft)' },
   bekliyor: { fg: 'var(--status-warning-text)', bg: 'var(--status-warning-bg)' },
   tamam: { fg: 'var(--status-success)', bg: 'var(--status-success-bg)' },
-  iptal: { fg: 'var(--status-neutral)', bg: 'var(--status-neutral-bg)' },
+  iptal: { fg: 'var(--status-neutral)', bg: 'var(--status-neutral-bg)' }
 };
 const ONCELIK_TON: Record<string, string> = {
   yuksek: 'var(--status-danger)',
   orta: 'var(--status-warning)',
-  dusuk: 'var(--status-neutral)',
+  dusuk: 'var(--status-neutral)'
 };
 
 function DurumHap({ durum }: { durum: string }) {
@@ -115,23 +115,33 @@ function OncelikIsaret({ oncelik }: { oncelik: string }) {
 
 /** "3 gün kaldı" / "2 gün gecikti" / "bugün". `bugun` sunucunun İstanbul günüdür. */
 function kalanMetni(sonTarih: string, bugun: string): string {
-  if (!sonTarih) return '';
+  if (!sonTarih) {
+    return '';
+  }
   const fark = Math.round(
-    (Date.parse(`${sonTarih}T00:00:00Z`) - Date.parse(`${bugun}T00:00:00Z`)) / 86400000,
+    (Date.parse(`${sonTarih}T00:00:00Z`) - Date.parse(`${bugun}T00:00:00Z`)) / 86400000
   );
-  if (fark === 0) return 'bugün';
-  if (fark > 0) return `${fark} gün kaldı`;
+  if (fark === 0) {
+    return 'bugün';
+  }
+  if (fark > 0) {
+    return `${fark} gün kaldı`;
+  }
   return `${-fark} gün gecikti`;
 }
 
 function trGun(sonTarih: string): string {
-  if (!sonTarih) return '';
+  if (!sonTarih) {
+    return '';
+  }
   const [y, a, g] = sonTarih.split('-');
   return `${g}.${a}.${y}`;
 }
 
 function SonTarih({ is, bugun }: { is: BmwIs; bugun: string }) {
-  if (!is.sonTarih) return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  if (!is.sonTarih) {
+    return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+  }
   const gec = gecikmisMi(is, bugun);
   const acik = ACIK_DURUMLAR.has(is.durum);
   return (
@@ -140,7 +150,7 @@ function SonTarih({ is, bugun }: { is: BmwIs; bugun: string }) {
         className="tabular-nums text-[13px]"
         style={{
           color: gec ? 'var(--status-danger)' : 'var(--text-primary)',
-          fontWeight: gec ? 600 : 400,
+          fontWeight: gec ? 600 : 400
         }}
       >
         {trGun(is.sonTarih)}
@@ -162,7 +172,7 @@ function OzetKutu({
   value,
   aktif,
   ton,
-  onClick,
+  onClick
 }: {
   label: string;
   value: number;
@@ -187,7 +197,7 @@ function OzetKutu({
           fontFamily: 'var(--font-display)',
           fontSize: '1.6rem',
           fontWeight: 500,
-          color: ton || 'var(--text-primary)',
+          color: ton || 'var(--text-primary)'
         }}
       >
         {value}
@@ -204,14 +214,14 @@ const BOS_GIRDI: BmwIsGirdi = {
   kategori: VARSAYILAN_KATEGORI,
   sahip: '',
   beklenen: '',
-  sonTarih: '',
+  sonTarih: ''
 };
 
 function IsFormu({
   deger,
   setDeger,
   kisiler,
-  benimAdim,
+  benimAdim
 }: {
   deger: BmwIsGirdi;
   setDeger: (f: (d: BmwIsGirdi) => BmwIsGirdi) => void;
@@ -311,7 +321,7 @@ function IsFormu({
             'JBoss',
             'WebSphere',
             'Nginx',
-            'Diğer',
+            'Diğer'
           ].map((k) => (
             <option key={k} value={k} />
           ))}
@@ -347,7 +357,7 @@ function YeniIsModal({
   onClose,
   onKaydedildi,
   kisiler,
-  benimAdim,
+  benimAdim
 }: {
   open: boolean;
   onClose: () => void;
@@ -358,7 +368,9 @@ function YeniIsModal({
   const [deger, setDeger] = useState<BmwIsGirdi>(BOS_GIRDI);
   const [kaydediyor, setKaydediyor] = useState(false);
   const kaydet = async () => {
-    if (kaydediyor) return;
+    if (kaydediyor) {
+      return;
+    }
     if (!String(deger.baslik || '').trim()) {
       toast.warning('Başlık gerekli.');
       return;
@@ -404,13 +416,13 @@ const TOPLU_ORNEK = [
   '# Her satır bir iş. Alanlar | ile ayrılır; yalnız başlık zorunlu, sondakiler atlanabilir.',
   '# Başlık | Sahip | Son tarih | Öncelik | Durum | Ne bekleniyor | Açıklama',
   "Application Hub: JVM parametre toplama playbook'u | Deneme Kisi | 20.11.2026 | yüksek | devam | | JBoss ps argümanlarından okunacak",
-  "TBMWANS parolası vault'a taşınsın | | 2026-12-01 | orta | beklemede | DBA onayı",
+  "TBMWANS parolası vault'a taşınsın | | 2026-12-01 | orta | beklemede | DBA onayı"
 ].join('\n');
 
 function TopluModal({
   open,
   onClose,
-  onKaydedildi,
+  onKaydedildi
 }: {
   open: boolean;
   onClose: () => void;
@@ -420,12 +432,14 @@ function TopluModal({
   const [kaydediyor, setKaydediyor] = useState(false);
   const sonuc = useMemo(
     () => topluAyristir(metin) as { satir: number; deger: BmwIsGirdi; hatalar: string[] }[],
-    [metin],
+    [metin]
   );
   const hatali = sonuc.filter((s) => s.hatalar.length).length;
   const fazla = sonuc.length > SINIR.toplu;
   const ekle = async () => {
-    if (kaydediyor || !sonuc.length || hatali || fazla) return;
+    if (kaydediyor || !sonuc.length || hatali || fazla) {
+      return;
+    }
     setKaydediyor(true);
     try {
       const n = await bmwHubApi.toplu(metin);
@@ -558,7 +572,7 @@ const NOT_TUR_AD: Record<string, string> = {
   durum: 'Durum',
   sahip: 'Sahip',
   tarih: 'Son tarih',
-  oncelik: 'Öncelik',
+  oncelik: 'Öncelik'
 };
 
 function IsDetayModal({
@@ -567,7 +581,7 @@ function IsDetayModal({
   onDegisti,
   kisiler,
   benimAdim,
-  bugun,
+  bugun
 }: {
   isId: string | null;
   onClose: () => void;
@@ -601,7 +615,7 @@ function IsDetayModal({
         kategori: r.is.kategori,
         sahip: r.is.sahip,
         beklenen: r.is.beklenen,
-        sonTarih: r.is.sonTarih,
+        sonTarih: r.is.sonTarih
       });
     } catch (e) {
       setHata((e as Error).message);
@@ -612,22 +626,29 @@ function IsDetayModal({
 
   // Pencere her iş için yeniden kurulur (üst bileşende key={isId}); burada yalnız ilk yükleme var.
   useAsyncEffect(async () => {
-    if (isId) await yukle(isId);
+    if (isId) {
+      await yukle(isId);
+    }
   }, [isId, yukle]);
 
   const degisenler = useMemo(() => {
-    if (!is) return {} as BmwIsGirdi;
+    if (!is) {
+      return {} as BmwIsGirdi;
+    }
     const d: BmwIsGirdi = {};
     (Object.keys(deger) as (keyof BmwIsGirdi)[]).forEach((k) => {
-      if ((deger[k] ?? '') !== ((is as unknown as Record<string, string>)[k] ?? ''))
+      if ((deger[k] ?? '') !== ((is as unknown as Record<string, string>)[k] ?? '')) {
         (d as Record<string, unknown>)[k] = deger[k];
+      }
     });
     return d;
   }, [deger, is]);
   const kirli = Object.keys(degisenler).length > 0;
 
   const kaydet = async () => {
-    if (!is || kaydediyor || !kirli) return;
+    if (!is || kaydediyor || !kirli) {
+      return;
+    }
     setKaydediyor(true);
     try {
       await bmwHubApi.guncelle(is.id, degisenler, is.guncelleme);
@@ -637,14 +658,18 @@ function IsDetayModal({
     } catch (e) {
       const err = e as Error & { code?: string };
       toast.error(err.message, err.code === 'bmw_cakisma' ? 9000 : 5000);
-      if (err.code === 'bmw_cakisma') await yukle(is.id);
+      if (err.code === 'bmw_cakisma') {
+        await yukle(is.id);
+      }
     } finally {
       setKaydediyor(false);
     }
   };
 
   const notEkle = async () => {
-    if (!is || notYaziyor || !notMetni.trim()) return;
+    if (!is || notYaziyor || !notMetni.trim()) {
+      return;
+    }
     setNotYaziyor(true);
     try {
       await bmwHubApi.notEkle(is.id, notMetni.trim());
@@ -659,7 +684,9 @@ function IsDetayModal({
   };
 
   const sil = async () => {
-    if (!is) return;
+    if (!is) {
+      return;
+    }
     try {
       await bmwHubApi.sil(is.id);
       toast.success('İş silindi.');
@@ -739,7 +766,7 @@ function IsDetayModal({
                 <span
                   className="text-[12px]"
                   style={{
-                    color: gecikmisMi(is, bugun) ? 'var(--status-danger)' : 'var(--text-muted)',
+                    color: gecikmisMi(is, bugun) ? 'var(--status-danger)' : 'var(--text-muted)'
                   }}
                 >
                   Son tarih {trGun(is.sonTarih)} · {kalanMetni(is.sonTarih, bugun)}
@@ -781,7 +808,7 @@ function IsDetayModal({
                   className="rounded px-3 py-2"
                   style={{
                     background: n.tur === 'not' ? 'var(--bg-inset)' : 'transparent',
-                    border: '1px solid var(--border-subtle)',
+                    border: '1px solid var(--border-subtle)'
                   }}
                 >
                   <div
@@ -797,7 +824,7 @@ function IsDetayModal({
                   <p
                     className="mt-1 text-[13px] whitespace-pre-wrap break-words"
                     style={{
-                      color: n.tur === 'not' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      color: n.tur === 'not' ? 'var(--text-primary)' : 'var(--text-secondary)'
                     }}
                   >
                     {n.metin}
@@ -885,11 +912,14 @@ function AcikIsler() {
     setParams(
       (p) => {
         const n = new URLSearchParams(p);
-        if (v) n.set(k, v);
-        else n.delete(k);
+        if (v) {
+          n.set(k, v);
+        } else {
+          n.delete(k);
+        }
         return n;
       },
-      { replace: k !== 'is' },
+      { replace: k !== 'is' }
     );
 
   const yukle = useCallback(async () => {
@@ -917,10 +947,16 @@ function AcikIsler() {
 
   const kisiler = useMemo(() => {
     const s = new Set<string>();
-    if (benimAdim) s.add(benimAdim);
+    if (benimAdim) {
+      s.add(benimAdim);
+    }
     isler.forEach((i) => {
-      if (i.sahip) s.add(i.sahip);
-      if (i.acanAd) s.add(i.acanAd);
+      if (i.sahip) {
+        s.add(i.sahip);
+      }
+      if (i.acanAd) {
+        s.add(i.acanAd);
+      }
     });
     return [...s].sort((a, b) => a.localeCompare(b, 'tr'));
   }, [isler, benimAdim]);
@@ -928,9 +964,9 @@ function AcikIsler() {
   const sahipler = useMemo(
     () =>
       [...new Set(isler.map((i) => i.sahip).filter(Boolean))].sort((a, b) =>
-        a.localeCompare(b, 'tr'),
+        a.localeCompare(b, 'tr')
       ),
-    [isler],
+    [isler]
   );
 
   const benimMi = useCallback(
@@ -938,7 +974,7 @@ function AcikIsler() {
       const ad = benimAdim.toLocaleLowerCase('tr');
       return !!ad && i.sahip.toLocaleLowerCase('tr') === ad;
     },
-    [benimAdim],
+    [benimAdim]
   );
 
   const suzulmus = useMemo(() => {
@@ -967,26 +1003,37 @@ function AcikIsler() {
         (i) =>
           !q ||
           [i.baslik, i.aciklama, i.sahip, i.acanAd, i.beklenen, i.kategori].some((x) =>
-            (x || '').toLocaleLowerCase('tr').includes(q),
-          ),
+            (x || '').toLocaleLowerCase('tr').includes(q)
+          )
       )
       .sort((a, b) => {
         // Açık işler önce gecikene, sonra en yakın son tarihe; tarihsizler sonda. Kapananlar en yeni üstte.
-        if (gorunum === 'kapali') return (b.kapanis || '').localeCompare(a.kapanis || '');
+        if (gorunum === 'kapali') {
+          return (b.kapanis || '').localeCompare(a.kapanis || '');
+        }
         const ga = gecikmisMi(a, bugun) ? 0 : 1;
         const gb = gecikmisMi(b, bugun) ? 0 : 1;
-        if (ga !== gb) return ga - gb;
-        if (a.sonTarih && b.sonTarih && a.sonTarih !== b.sonTarih)
+        if (ga !== gb) {
+          return ga - gb;
+        }
+        if (a.sonTarih && b.sonTarih && a.sonTarih !== b.sonTarih) {
           return a.sonTarih.localeCompare(b.sonTarih);
-        if (!!a.sonTarih !== !!b.sonTarih) return a.sonTarih ? -1 : 1;
+        }
+        if (!!a.sonTarih !== !!b.sonTarih) {
+          return a.sonTarih ? -1 : 1;
+        }
         const po = { yuksek: 0, orta: 1, dusuk: 2 } as Record<string, number>;
-        if (po[a.oncelik] !== po[b.oncelik]) return po[a.oncelik] - po[b.oncelik];
+        if (po[a.oncelik] !== po[b.oncelik]) {
+          return po[a.oncelik] - po[b.oncelik];
+        }
         return (b.guncelleme || '').localeCompare(a.guncelleme || '');
       });
   }, [isler, gorunum, duzen, sahipSuz, oncelikSuz, ara, bugun, benimMi]);
 
   const hizliDurum = async (i: BmwIs, durum: BmwDurum) => {
-    if (durum === i.durum) return;
+    if (durum === i.durum) {
+      return;
+    }
     const eski = isler;
     setIsler((l) => l.map((x) => (x.id === i.id ? { ...x, durum } : x)));
     try {
@@ -1002,7 +1049,7 @@ function AcikIsler() {
 
   const benimSayi = useMemo(
     () => isler.filter((i) => ACIK_DURUMLAR.has(i.durum) && benimMi(i)).length,
-    [isler, benimMi],
+    [isler, benimMi]
   );
 
   const panoKolonlari = DURUMLAR.filter((d: { key: string }) => d.key !== 'iptal') as {
@@ -1122,7 +1169,7 @@ function AcikIsler() {
                   style={{
                     background: gorunum === g.key ? 'var(--bh-hue-soft)' : 'var(--bg-surface)',
                     color: gorunum === g.key ? 'var(--text-primary)' : 'var(--text-secondary)',
-                    fontWeight: gorunum === g.key ? 600 : 400,
+                    fontWeight: gorunum === g.key ? 600 : 400
                   }}
                 >
                   {g.label}
@@ -1183,7 +1230,7 @@ function AcikIsler() {
               {(
                 [
                   { k: 'liste', label: 'Liste', Ikon: QueueListIcon },
-                  { k: 'pano', label: 'Pano', Ikon: ViewColumnsIcon },
+                  { k: 'pano', label: 'Pano', Ikon: ViewColumnsIcon }
                 ] as const
               ).map(({ k, label, Ikon }) => (
                 <button
@@ -1194,7 +1241,7 @@ function AcikIsler() {
                   style={{
                     background: duzen === k ? 'var(--bh-hue-soft)' : 'var(--bg-surface)',
                     color: 'var(--text-primary)',
-                    fontWeight: duzen === k ? 600 : 400,
+                    fontWeight: duzen === k ? 600 : 400
                   }}
                 >
                   <Ikon className="w-4 h-4" /> {label}
@@ -1211,7 +1258,7 @@ function AcikIsler() {
                     className="text-left"
                     style={{
                       color: 'var(--text-secondary)',
-                      borderBottom: '1px solid var(--border)',
+                      borderBottom: '1px solid var(--border)'
                     }}
                   >
                     <th className="px-4 py-2.5 font-semibold">İş</th>
@@ -1288,7 +1335,7 @@ function AcikIsler() {
                           style={{
                             color: (DURUM_TON[i.durum] || DURUM_TON.acik).fg,
                             background: (DURUM_TON[i.durum] || DURUM_TON.acik).bg,
-                            border: `1px solid ${(DURUM_TON[i.durum] || DURUM_TON.acik).fg}`,
+                            border: `1px solid ${(DURUM_TON[i.durum] || DURUM_TON.acik).fg}`
                           }}
                         >
                           {DURUMLAR.map((d: { key: string; label: string }) => (

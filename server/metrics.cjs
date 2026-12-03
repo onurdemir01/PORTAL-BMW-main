@@ -17,7 +17,9 @@ let loopLagMs = 0;
     loopLagMs = Math.max(0, Number(now - last) / 1e6 - 1000);
     last = now;
   }, 1000);
-  if (iv.unref) iv.unref();
+  if (iv.unref) {
+    iv.unref();
+  }
 })();
 
 // -- Yavas istek gunlugu (2026-11-13) ----------
@@ -46,14 +48,18 @@ function middleware(req, res, next) {
   res.on('finish', () => {
     const ms = Date.now() - start;
     latencies.push(ms);
-    if (latencies.length > MAX_SAMPLES) latencies.shift();
-    if (res.statusCode >= 500) errors5xx++;
+    if (latencies.length > MAX_SAMPLES) {
+      latencies.shift();
+    }
+    if (res.statusCode >= 500) {
+      errors5xx++;
+    }
     try {
       if (ms > slowHttpThresholdMs()) {
         slowHttpCount++;
         console.warn(
           `[SlowHttp] method=${String(req.method || '?').replace(/[^A-Z]/gi, '')} route=${routeOf(req)} ` +
-            `status=${res.statusCode} ms=${ms} loopLag=${Math.round(loopLagMs)}ms`,
+            `status=${res.statusCode} ms=${ms} loopLag=${Math.round(loopLagMs)}ms`
         );
       }
     } catch {
@@ -64,7 +70,9 @@ function middleware(req, res, next) {
 }
 
 function percentile(p) {
-  if (!latencies.length) return 0;
+  if (!latencies.length) {
+    return 0;
+  }
   const sorted = [...latencies].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))];
 }
@@ -72,7 +80,9 @@ function percentile(p) {
 function poolStats() {
   try {
     const portal = require('./db/portal-mssql.cjs');
-    if (typeof portal.poolStats === 'function') return portal.poolStats();
+    if (typeof portal.poolStats === 'function') {
+      return portal.poolStats();
+    }
   } catch {
     /* yoksay */
   }
@@ -85,7 +95,7 @@ function tbmwansPoolStats() {
     const inv = require('./inventory/mssql.cjs');
     return {
       main: typeof inv.poolStats === 'function' ? inv.poolStats() : null,
-      long: typeof inv.longPoolStats === 'function' ? inv.longPoolStats() : null,
+      long: typeof inv.longPoolStats === 'function' ? inv.longPoolStats() : null
     };
   } catch {
     /* yoksay */
@@ -98,7 +108,9 @@ function tbmwansPoolStats() {
 function tarnPoolStats(connectionPool) {
   try {
     const p = connectionPool?.pool;
-    if (!p) return null;
+    if (!p) {
+      return null;
+    }
     const num = (fn) => (typeof p[fn] === 'function' ? p[fn]() : null);
     const used = num('numUsed');
     const free = num('numFree');
@@ -111,7 +123,7 @@ function tarnPoolStats(connectionPool) {
       pending: pendingAcquires,
       pendingAcquires,
       max: typeof p.max === 'number' ? p.max : null,
-      min: typeof p.min === 'number' ? p.min : null,
+      min: typeof p.min === 'number' ? p.min : null
     };
   } catch {
     return null;
@@ -133,7 +145,9 @@ function slowQueryThresholdMs() {
 }
 
 function sqlPreview(text) {
-  if (typeof text !== 'string') return '';
+  if (typeof text !== 'string') {
+    return '';
+  }
   return text.replace(/\s+/g, ' ').trim().slice(0, SQL_PREVIEW_CHARS);
 }
 
@@ -142,11 +156,18 @@ function nsToMs(ns) {
 }
 
 function rowCountOf(result) {
-  if (!result) return null;
-  if (Array.isArray(result.recordset)) return result.recordset.length;
-  if (Array.isArray(result.rows)) return result.rows.length;
-  if (Array.isArray(result.rowsAffected))
+  if (!result) {
+    return null;
+  }
+  if (Array.isArray(result.recordset)) {
+    return result.recordset.length;
+  }
+  if (Array.isArray(result.rows)) {
+    return result.rows.length;
+  }
+  if (Array.isArray(result.rowsAffected)) {
     return result.rowsAffected.reduce((a, b) => a + (Number(b) || 0), 0);
+  }
   return null;
 }
 
@@ -155,7 +176,9 @@ function reportQueryTiming({ pool, waitNs, queryNs, result, sqlText, failed, ret
   try {
     const waitMs = nsToMs(waitNs);
     const queryMs = nsToMs(queryNs);
-    if (!(waitMs + queryMs > slowQueryThresholdMs())) return false;
+    if (!(waitMs + queryMs > slowQueryThresholdMs())) {
+      return false;
+    }
     slowQueryCount++;
     const rows = failed ? '-' : rowCountOf(result);
     console.warn(
@@ -163,7 +186,7 @@ function reportQueryTiming({ pool, waitNs, queryNs, result, sqlText, failed, ret
         // loopLag: "query=" suresi SQL mi yoksa olay dongusu (ayristirma/GC) mu - ayirt etmek icin.
         `loopLag=${Math.round(loopLagMs)}ms ` +
         `rows=${rows === null || rows === undefined ? '?' : rows}${failed ? ' status=error' : ''}${retry ? ' retry=1' : ''} ` +
-        `sql="${sqlPreview(sqlText)}"`,
+        `sql="${sqlPreview(sqlText)}"`
     );
     return true;
   } catch {
@@ -188,7 +211,7 @@ async function timeQuery(pool, waitNs, sqlText, run, opts = {}) {
       result,
       sqlText,
       failed,
-      retry: !!opts.retry,
+      retry: !!opts.retry
     });
   }
 }
@@ -204,14 +227,14 @@ function snapshot() {
       p50: percentile(50),
       p95: percentile(95),
       p99: percentile(99),
-      samples: latencies.length,
+      samples: latencies.length
     },
     eventLoopLagMs: Math.round(loopLagMs),
     memoryMB: { rss: Math.round(mem.rss / 1048576), heapUsed: Math.round(mem.heapUsed / 1048576) },
     portalDbPool: poolStats(),
     tbmwansDbPool: tbmwansPoolStats(),
     slowQueries: { count: slowQueryCount, thresholdMs: slowQueryThresholdMs() },
-    slowHttp: { count: slowHttpCount, thresholdMs: slowHttpThresholdMs() },
+    slowHttp: { count: slowHttpCount, thresholdMs: slowHttpThresholdMs() }
   };
 }
 
@@ -236,8 +259,8 @@ async function writeSnapshotToDb() {
         s.latencyMs.p99,
         s.eventLoopLagMs,
         s.memoryMB.rss,
-        s.memoryMB.heapUsed,
-      ],
+        s.memoryMB.heapUsed
+      ]
     );
   } catch {
     /* DB yok/erisilemez → snapshot atlanir */
@@ -246,7 +269,9 @@ async function writeSnapshotToDb() {
 
 function startSnapshotWriter() {
   const iv = setInterval(writeSnapshotToDb, SNAPSHOT_INTERVAL_MS);
-  if (iv.unref) iv.unref();
+  if (iv.unref) {
+    iv.unref();
+  }
 }
 
 // Admin-gated JSON endpoint. Auth modulu yuklenemezse endpoint mount edilmez (guvenli).
@@ -269,7 +294,7 @@ function initMetrics(app) {
         const { rows } = await db.query(
           `SELECT TOP 2000 * FROM metrics_snapshots
            WHERE captured_at >= DATEADD(hour, -${hours}, GETUTCDATE())
-           ORDER BY captured_at DESC`,
+           ORDER BY captured_at DESC`
         );
         res.json({ ok: true, snapshots: rows });
       } catch (e) {
@@ -293,5 +318,5 @@ module.exports = {
   slowQueryThresholdMs,
   slowHttpThresholdMs,
   routeOf,
-  loopLag: () => loopLagMs,
+  loopLag: () => loopLagMs
 };

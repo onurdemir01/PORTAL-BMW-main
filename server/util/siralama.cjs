@@ -14,7 +14,9 @@
 function varsayilanSira(a, b) {
   const x = String(a);
   const y = String(b);
-  if (x < y) return -1;
+  if (x < y) {
+    return -1;
+  }
   return x > y ? 1 : 0;
 }
 
@@ -24,8 +26,12 @@ function varsayilanSira(a, b) {
  * olcute gecilir.
  */
 function kucukBuyuk(a, b) {
-  if (a < b) return -1;
-  if (a > b) return 1;
+  if (a < b) {
+    return -1;
+  }
+  if (a > b) {
+    return 1;
+  }
   return 0;
 }
 

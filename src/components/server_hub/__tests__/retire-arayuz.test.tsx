@@ -45,22 +45,22 @@ const m = vi.hoisted(() => ({
   iliskiKarar: vi.fn(),
   iliskiKararlar: vi.fn(),
   seviyeDegistir: vi.fn(),
-  limitDegistir: vi.fn(),
+  limitDegistir: vi.fn()
 }));
 const rt = vi.hoisted(() => ({ list: vi.fn(), config: vi.fn(), discover: vi.fn(), apps: vi.fn() }));
 const toastM = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const csvM = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/csv', async (orig) => ({
   ...(await orig<typeof import('@/utils/csv')>()),
-  downloadCsv: csvM,
+  downloadCsv: csvM
 }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/api/retirementApi', async (orig) => ({
   ...(await orig<typeof import('@/api/retirementApi')>()),
-  retirementApi: rt,
+  retirementApi: rt
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: toastM }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
@@ -84,7 +84,7 @@ import {
   zincirKartlari,
   earDurumMetni,
   bulgudanJvm,
-  deploymentMetni,
+  deploymentMetni
 } from '@/components/server_hub/retireEtiket';
 
 const APP = 'ORCJAP01';
@@ -105,9 +105,9 @@ const KURALLAR: ShRetireSonuc['kurallar'] = [
       eksik: 'E-R1',
       kontrol: [
         'jboss-cli.sh --command="ls host=master/server-config=<JVM>"',
-        'zgrep x <ACCESS_LOG>*',
-      ],
-    },
+        'zgrep x <ACCESS_LOG>*'
+      ]
+    }
   },
   {
     kural: 'R4',
@@ -119,8 +119,8 @@ const KURALLAR: ShRetireSonuc['kurallar'] = [
     degistiren: null,
     zaman: null,
     aciklama: '',
-    dogrulama: { neden: 'N-R4', eksik: 'E-R4', kontrol: ['ls -la /vhosting/<GIRDI>'] },
-  },
+    dogrulama: { neden: 'N-R4', eksik: 'E-R4', kontrol: ['ls -la /vhosting/<GIRDI>'] }
+  }
 ];
 const etiket = (o: Partial<ShRetireEtiket> = {}): ShRetireEtiket => ({
   anahtar: 'JVM|OLDAPP|PROD|7',
@@ -155,17 +155,17 @@ const etiket = (o: Partial<ShRetireEtiket> = {}): ShRetireEtiket => ({
           trafik: 'NO_RECENT_TRAFFIC',
           istek7g: 0,
           log: '/l/oldapp',
-          tur: 'WEB_APP',
-        },
+          tur: 'WEB_APP'
+        }
       ],
-      engel: null,
-    },
+      engel: null
+    }
   ],
   imza: 'a'.repeat(32),
   kontrol: null,
   durum: 'BEKLIYOR',
   retirementHazir: false,
-  ...o,
+  ...o
 });
 const GIRDI = etiket({
   anahtar: 'GIRDI|ESKI.war|PROD|/vhosting',
@@ -184,10 +184,10 @@ const GIRDI = etiket({
       kok: '/vhosting',
       tip: 'F',
       hedef: null,
-      taranma: '2026-11-06T02:00:00Z',
-    },
+      taranma: '2026-11-06T02:00:00Z'
+    }
   ],
-  imza: 'b'.repeat(32),
+  imza: 'b'.repeat(32)
 });
 const sonuc = (etiketler: ShRetireEtiket[], o: Partial<ShRetireSonuc> = {}): ShRetireSonuc => ({
   ok: true,
@@ -205,11 +205,11 @@ const sonuc = (etiketler: ShRetireEtiket[], o: Partial<ShRetireSonuc> = {}): ShR
     bekliyor: 1,
     dogrulandi: 0,
     yanlisAlarm: 0,
-    retirementHazir: 0,
+    retirementHazir: 0
   },
   ear: { okunamadi: false, hostSayisi: 1 },
   kontrolOkunamadi: false,
-  ...o,
+  ...o
 });
 const HOST = (o: Partial<ShHostDetail> = {}): ShHostDetail =>
   ({
@@ -234,8 +234,8 @@ const HOST = (o: Partial<ShHostDetail> = {}): ShHostDetail =>
         dogrulama: {
           neden: 'N-SA',
           eksik: 'E-SA',
-          kontrol: ['jboss-cli.sh --command="ls host=master/server-config=<JVM>"'],
-        },
+          kontrol: ['jboss-cli.sh --command="ls host=master/server-config=<JVM>"']
+        }
       },
       {
         severity: 'warning',
@@ -244,8 +244,8 @@ const HOST = (o: Partial<ShHostDetail> = {}): ShHostDetail =>
         text: '/vhosting/BOS.ear: EAR içinde WAR yok',
         fix: null,
         ear: { kok: '/vhosting', ad: 'BOS.ear' },
-        dogrulama: { neden: 'N-EW', eksik: 'E-EW', kontrol: ['ls -la /vhosting/<EAR>'] },
-      },
+        dogrulama: { neden: 'N-EW', eksik: 'E-EW', kontrol: ['ls -la /vhosting/<EAR>'] }
+      }
     ],
     jvms: [
       {
@@ -270,9 +270,9 @@ const HOST = (o: Partial<ShHostDetail> = {}): ShHostDetail =>
             req7d: 0,
             hc24h: 1,
             sampled: false,
-            trafficState: 'NO_RECENT_TRAFFIC',
-          },
-        ],
+            trafficState: 'NO_RECENT_TRAFFIC'
+          }
+        ]
       },
       {
         gen: 7,
@@ -294,10 +294,10 @@ const HOST = (o: Partial<ShHostDetail> = {}): ShHostDetail =>
             req7d: 12,
             hc24h: 1,
             sampled: false,
-            trafficState: 'ACTIVE',
-          },
-        ],
-      },
+            trafficState: 'ACTIVE'
+          }
+        ]
+      }
     ],
     ear: {
       durum: 'VAR',
@@ -310,7 +310,7 @@ const HOST = (o: Partial<ShHostDetail> = {}): ShHostDetail =>
           jboss: '7',
           durum: 'TAM',
           warSayisi: 2,
-          xml: { durum: 'VAR', jvmler: [{ ad: 'oldapp' }] },
+          xml: { durum: 'VAR', jvmler: [{ ad: 'oldapp' }] }
         },
         {
           kok: '/vhosting',
@@ -318,9 +318,9 @@ const HOST = (o: Partial<ShHostDetail> = {}): ShHostDetail =>
           jboss: '7',
           durum: 'TAM',
           warSayisi: 0,
-          xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK' },
-        },
-      ],
+          xml: { durum: 'JVM_YOK', neden: 'TANIM_YOK' }
+        }
+      ]
     },
     retireAdaylari: [],
     init: [],
@@ -328,7 +328,7 @@ const HOST = (o: Partial<ShHostDetail> = {}): ShHostDetail =>
     web: [],
     ips: [],
     sshd: null,
-    ...o,
+    ...o
   }) as unknown as ShHostDetail;
 
 beforeEach(() => {
@@ -343,7 +343,7 @@ beforeEach(() => {
   m.retireEtiketAyrinti.mockImplementation(async (anahtar: string) =>
     TAM.has(anahtar)
       ? { ok: true, etiket: TAM.get(anahtar) }
-      : { ok: false, message: 'etiket yok', _httpStatus: 409 },
+      : { ok: false, message: 'etiket yok', _httpStatus: 409 }
   );
 });
 
@@ -353,7 +353,7 @@ describe('RA1 yardımcılar', () => {
     const l = [etiket(), GIRDI, ya];
     expect(etiketSuz(l, BOS_SUZGEC).map((e) => e.anahtar)).toEqual([
       etiket().anahtar,
-      GIRDI.anahtar,
+      GIRDI.anahtar
     ]);
     expect(etiketSuz(l, { ...BOS_SUZGEC, durum: 'YANLIS_ALARM' })).toEqual([ya]);
     expect(etiketSuz(l, { ...BOS_SUZGEC, seviye: 'SUPHELI' })).toEqual([GIRDI]);
@@ -375,31 +375,32 @@ describe('RA1 yardımcılar', () => {
     expect(a.map((x) => x.baslik)).toEqual([
       'STOPPED_AUTOSTART_ON',
       'EAR_WAR_YOK',
-      'R1 · Kapalı + auto-start açık + trafik yok',
+      'R1 · Kapalı + auto-start açık + trafik yok'
     ]);
     expect(a[0].komutlar).toEqual(['jboss-cli.sh --command="ls host=master/server-config=oldapp"']);
     expect(a[1].komutlar).toEqual(['ls -la /vhosting/BOS.ear']);
     expect(a[2].komutlar).toEqual([
       'jboss-cli.sh --command="ls host=master/server-config=oldapp"',
-      'zgrep x /l/oldapp*',
+      'zgrep x /l/oldapp*'
     ]);
   });
   it('zincir: ayrı web / aynı sunucu / eşlenemedi; bağsız EAR', () => {
     const z = zincirKartlari(HOST());
     expect(z.kartlar.map((k) => [k.jvm.name, k.katman, k.earlar.map((u) => u.ad)])).toEqual([
       ['oldapp', 'ayri-web', ['ODEME.ear']],
-      ['yerel', 'ayni-sunucu', []],
+      ['yerel', 'ayni-sunucu', []]
     ]);
     expect(z.bagsizEarlar.map((u) => u.ad)).toEqual(['BOS.ear']);
     const es = zincirKartlari(
-      HOST({ jvms: [{ ...HOST().jvms[0], vhosts: [] }], ear: { durum: 'ESKI', yasGun: 50 } }),
+      HOST({ jvms: [{ ...HOST().jvms[0], vhosts: [] }], ear: { durum: 'ESKI', yasGun: 50 } })
     );
     expect(es.kartlar[0].katman).toBe('eslenemedi');
     expect(es.bagsizEarlar).toEqual([]); // eski EAR verisi zincire girmez
   });
   it('EAR durumu "temiz" demez; yeşil yalnız doğrulandı', () => {
-    for (const e of [null, { durum: 'YOK' as const }, { durum: 'OKUNAMADI' as const }])
+    for (const e of [null, { durum: 'YOK' as const }, { durum: 'OKUNAMADI' as const }]) {
       expect(earDurumMetni(e)).toMatch(/“temiz” demek değil/);
+    }
     expect(earDurumMetni({ durum: 'ESKI', yasGun: 40 })).toMatch(/eski \(40 gün\)/);
     const yesil = [...Object.entries(KONTROL_DURUM), ...Object.entries(ETIKET_SEVIYE)]
       .filter(([, b]) => b.ton === 'iyi')
@@ -418,8 +419,8 @@ describe('RA2 etiket listesi', () => {
         sonuc: 'DOGRULANDI',
         aciklama: 'CMDB kapalı',
         isaretleyen: 'ayse',
-        zaman: '2026-11-06T09:00:00Z',
-      },
+        zaman: '2026-11-06T09:00:00Z'
+      }
     });
     const { rerender } = render(
       <RetireEtiketleriGorunum
@@ -427,14 +428,14 @@ describe('RA2 etiket listesi', () => {
         yukleniyor={false}
         onYenile={vi.fn()}
         onRetirementAc={onR}
-      />,
+      />
     );
     const liste = screen.getByTestId('retire-etiketleri');
     expect(within(liste).getByText('1–2 / 2')).toBeInTheDocument();
     fireEvent.click(within(liste).getByText('oldapp (JBoss 7)'));
     const d = await screen.findByTestId('etiket-ayrinti');
     expect(
-      within(d).getByText('jboss-cli.sh --command="ls host=master/server-config=oldapp"'),
+      within(d).getByText('jboss-cli.sh --command="ls host=master/server-config=oldapp"')
     ).toBeInTheDocument();
     expect(within(d).getByText('zgrep x /l/oldapp*')).toBeInTheDocument();
     expect(within(d).queryByRole('button', { name: /Retirement kaydı aç/ })).toBeNull();
@@ -445,12 +446,12 @@ describe('RA2 etiket listesi', () => {
         yukleniyor={false}
         onYenile={vi.fn()}
         onRetirementAc={onR}
-      />,
+      />
     );
     fireEvent.click(screen.getByRole('button', { name: 'Retirement kaydı aç (oldapp)' }));
     expect(onR).toHaveBeenCalledWith(
       'oldapp',
-      expect.stringContaining('ayse doğruladı — CMDB kapalı'),
+      expect.stringContaining('ayse doğruladı — CMDB kapalı')
     );
   });
   it('düşme nedenleri; kök girdisi Retirement konusu değil; envanter okunamadı bandı', async () => {
@@ -459,26 +460,26 @@ describe('RA2 etiket listesi', () => {
       ...GIRDI,
       seviye: 'KESIN' as const,
       durum: 'DOGRULANDI' as const,
-      retirementHazir: true,
+      retirementHazir: true
     };
     render(
       <RetireEtiketleriGorunum
         veri={sonuc([dusen, kesinGirdi], {
-          ear: { okunamadi: true, hata: 'kolon yok', hostSayisi: 0 },
+          ear: { okunamadi: true, hata: 'kolon yok', hostSayisi: 0 }
         })}
         yukleniyor={false}
         onYenile={vi.fn()}
         onRetirementAc={vi.fn()}
-      />,
+      />
     );
     expect(
-      screen.getByText(/Uygulama Envanteri okunamadı: EAR ve kök girdisi etiketleri listede YOK/),
+      screen.getByText(/Uygulama Envanteri okunamadı: EAR ve kök girdisi etiketleri listede YOK/)
     ).toBeInTheDocument();
     fireEvent.click(screen.getByText('oldapp (JBoss 7)'));
     expect(await screen.findByText('Kural “kesin” diyor ama şüpheliye indi:')).toBeInTheDocument();
     fireEvent.click(screen.getByText('/vhosting/ESKI.war'));
     expect(
-      await screen.findByText('Kök girdisi Retirement akışının konusu değil; elle temizlenir.'),
+      await screen.findByText('Kök girdisi Retirement akışının konusu değil; elle temizlenir.')
     ).toBeInTheDocument();
   });
 });
@@ -490,7 +491,7 @@ describe('RA2b özet liste + ayrıntı', () => {
     expect(v.etiketler[0]).not.toHaveProperty('kopyalar');
     expect(v.etiketler[0].kopyaSayisi).toBe(1);
     const { unmount } = render(
-      <RetireEtiketleriGorunum veri={v} yukleniyor={false} onYenile={onY} />,
+      <RetireEtiketleriGorunum veri={v} yukleniyor={false} onYenile={onY} />
     );
     fireEvent.click(screen.getByText('oldapp (JBoss 7)'));
     const d = await screen.findByTestId('etiket-ayrinti');
@@ -515,7 +516,7 @@ describe('RA3 manuel kontrol', () => {
     expect(kaydet).toBeDisabled();
     fireEvent.click(screen.getByLabelText('yanlış alarm'));
     fireEvent.change(screen.getByLabelText('Kontrol notu'), {
-      target: { value: 'MQ ile tetikleniyor' },
+      target: { value: 'MQ ile tetikleniyor' }
     });
     fireEvent.click(kaydet);
     await waitFor(() => expect(onD).toHaveBeenCalled());
@@ -523,7 +524,7 @@ describe('RA3 manuel kontrol', () => {
       anahtar: 'JVM|OLDAPP|PROD|7',
       sonuc: 'YANLIS_ALARM',
       aciklama: 'MQ ile tetikleniyor',
-      imza: 'a'.repeat(32),
+      imza: 'a'.repeat(32)
     });
   });
   it('409: hata gösterilir ve liste yenilenir; başka hata yenilemez', async () => {
@@ -531,7 +532,7 @@ describe('RA3 manuel kontrol', () => {
     m.retireKontrol.mockResolvedValueOnce({
       ok: false,
       message: 'kanıt değişti',
-      _httpStatus: 409,
+      _httpStatus: 409
     });
     render(<KontrolFormu e={etiket()} onDegisti={onD} />);
     fireEvent.change(screen.getByLabelText('Kontrol notu'), { target: { value: 'CMDB kapalı' } });
@@ -545,7 +546,7 @@ describe('RA3 manuel kontrol', () => {
   });
   it('kayıtlar okunamazken form yok; mevcut karar geri alınır', async () => {
     const { unmount } = render(
-      <KontrolFormu e={etiket({ durum: 'BILINMIYOR' })} onDegisti={vi.fn()} />,
+      <KontrolFormu e={etiket({ durum: 'BILINMIYOR' })} onDegisti={vi.fn()} />
     );
     expect(screen.queryByLabelText('Kontrol notu')).toBeNull();
     expect(screen.getByText(/Şimdi kayıt yazılamaz/)).toBeInTheDocument();
@@ -553,15 +554,15 @@ describe('RA3 manuel kontrol', () => {
     m.retireKontrol.mockResolvedValue({ ok: true });
     const e = etiket({
       durum: 'VERI_DEGISTI',
-      kontrol: { sonuc: 'DOGRULANDI', aciklama: 'eski not', isaretleyen: 'ayse', zaman: null },
+      kontrol: { sonuc: 'DOGRULANDI', aciklama: 'eski not', isaretleyen: 'ayse', zaman: null }
     });
     render(<KontrolFormu e={e} onDegisti={vi.fn()} />);
     expect(screen.getByText(/önceki karar:/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'geri al' }));
     await waitFor(() =>
       expect(m.retireKontrol).toHaveBeenCalledWith(
-        expect.objectContaining({ sonuc: 'GERI_AL', aciklama: '' }),
-      ),
+        expect.objectContaining({ sonuc: 'GERI_AL', aciklama: '' })
+      )
     );
   });
 });
@@ -575,7 +576,7 @@ describe('RA4 sunucu paneli', () => {
       siniflar: [],
       notOkunamadi: false,
       kopyalar: [],
-      notlar: [],
+      notlar: []
     });
     const onAS = vi.fn();
     render(
@@ -584,49 +585,54 @@ describe('RA4 sunucu paneli', () => {
         retire={sonuc([etiket()])}
         onEtiketDegisti={vi.fn()}
         onAutoStart={onAS}
-      />,
+      />
     );
     const p = await screen.findByTestId('sunucu-paneli');
     expect(m.host).toHaveBeenCalledWith(APP);
     // Retirement Analizi rozeti: ayni karar, grafik anahtari ile (Sunucular / Bulgular / pencere)
     expect(
-      await within(p).findByText('Bu sunucuda karar verilecek uygulama kopyası yok.'),
+      await within(p).findByText('Bu sunucuda karar verilecek uygulama kopyası yok.')
     ).toBeInTheDocument();
     expect(m.iliskiKarar).toHaveBeenCalledWith(`sunucu:${APP}`);
     expect(screen.getByTestId('bolum-ne-yapmali')).toHaveAttribute('open');
-    for (const id of ['bolum-uygulamalar', 'bolum-bulgular', 'bolum-etiketler', 'bolum-dogrulama'])
+    for (const id of [
+      'bolum-uygulamalar',
+      'bolum-bulgular',
+      'bolum-etiketler',
+      'bolum-dogrulama'
+    ]) {
       expect(screen.getByTestId(id)).not.toHaveAttribute('open');
+    }
     const ne = screen.getByTestId('bolum-ne-yapmali');
     expect(within(ne).getByText(/Uygulama Envanteri: bugün tarandı/)).toBeInTheDocument();
     fireEvent.click(within(ne).getByRole('button', { name: 'oldapp: auto-start KAPAT' }));
     expect(onAS).toHaveBeenCalledWith({
       host: APP,
       code: 'STOPPED_AUTOSTART_ON',
-      fix: { action: 'jboss_autostart_off', gen: 7, jvm: 'oldapp' },
+      fix: { action: 'jboss_autostart_off', gen: 7, jvm: 'oldapp' }
     });
     const kartlar = within(p).getAllByTestId('zincir-karti');
     expect(within(kartlar[0]).getByText('parametre farkı var')).toBeInTheDocument();
     expect(
-      within(kartlar[0]).getByText(/\/vhosting\/ODEME\.ear \(2 WAR, TAM\)/),
+      within(kartlar[0]).getByText(/\/vhosting\/ODEME\.ear \(2 WAR, TAM\)/)
     ).toBeInTheDocument();
     expect(within(kartlar[0]).getByText(/Web \(ayrı web sunucusu\)/)).toBeInTheDocument();
     expect(kartlar[0].textContent).toContain(
-      `${WEB}/oldapp.bmw.local → NO_RECENT_TRAFFIC (0 / 7 gün)`,
+      `${WEB}/oldapp.bmw.local → NO_RECENT_TRAFFIC (0 / 7 gün)`
     );
     expect(within(kartlar[1]).getByText(/Web \(aynı sunucu\)/)).toBeInTheDocument();
     expect(
       within(screen.getByTestId('bolum-uygulamalar')).getByText(
-        /\/vhosting\/BOS\.ear — 0 WAR · JVM yok \(TANIM_YOK\)/,
-      ),
+        /\/vhosting\/BOS\.ear — 0 WAR · JVM yok \(TANIM_YOK\)/
+      )
     ).toBeInTheDocument();
     const dg = screen.getByTestId('bolum-dogrulama');
     expect(
-      within(dg).getAllByText('jboss-cli.sh --command="ls host=master/server-config=oldapp"')
-        .length,
+      within(dg).getAllByText('jboss-cli.sh --command="ls host=master/server-config=oldapp"').length
     ).toBeGreaterThan(0);
     expect(within(dg).getByText('ls -la /vhosting/BOS.ear')).toBeInTheDocument();
     expect(
-      within(screen.getByTestId('bolum-etiketler')).getByText('oldapp (JBoss 7)'),
+      within(screen.getByTestId('bolum-etiketler')).getByText('oldapp (JBoss 7)')
     ).toBeInTheDocument();
     // Kapali etiket ayrinti indirmez; acilinca bir kez indirir.
     expect(m.retireEtiketAyrinti).not.toHaveBeenCalled();
@@ -646,13 +652,13 @@ describe('RA4 sunucu paneli', () => {
       siniflar: [],
       notOkunamadi: false,
       kopyalar: [],
-      notlar: [],
+      notlar: []
     });
     const ciz = async (goster: boolean) => {
       const r = render(
         <KodGorunurSaglayici goster={goster} ad={(k) => `ad-${k.length}`}>
           <SunucuPaneli host={APP} retire={sonuc([etiket()])} onEtiketDegisti={vi.fn()} />
-        </KodGorunurSaglayici>,
+        </KodGorunurSaglayici>
       );
       const p = await screen.findByTestId('sunucu-paneli');
       await within(p).findByText('Bu sunucuda karar verilecek uygulama kopyası yok.');
@@ -676,10 +682,10 @@ describe('RA4 sunucu paneli', () => {
   it('eski EAR verisi söylenir; okunamazsa LoadError', async () => {
     m.host.mockResolvedValueOnce({
       ok: true,
-      host: HOST({ ear: { durum: 'ESKI', yasGun: 50 }, findings: [] }),
+      host: HOST({ ear: { durum: 'ESKI', yasGun: 50 }, findings: [] })
     });
     const { unmount } = render(
-      <SunucuPaneli host={APP} retire={sonuc([])} onEtiketDegisti={vi.fn()} />,
+      <SunucuPaneli host={APP} retire={sonuc([])} onEtiketDegisti={vi.fn()} />
     );
     expect(await screen.findByText(/taraması eski \(50 gün\)/)).toBeInTheDocument();
     unmount();
@@ -707,16 +713,16 @@ describe('RA5 Bulgular', () => {
           code: 'STOPPED_AUTOSTART_ON',
           text: 'JBoss7 oldapp kapalı',
           fixable: true,
-          fix: { action: 'jboss_autostart_off', gen: 7, jvm: 'oldapp' },
-        },
-      ],
+          fix: { action: 'jboss_autostart_off', gen: 7, jvm: 'oldapp' }
+        }
+      ]
     });
     m.host.mockResolvedValue({ ok: true, host: HOST() });
     m.retireEtiketleri.mockResolvedValue(sonuc([etiket(), GIRDI]));
     render(<FindingsTab />);
     // Bulgular tablosu EarTablo (2026-11-07): satır düğmesi adlı ve aria-expanded taşır.
     const dugme = await screen.findByRole('button', {
-      name: `${APP} · STOPPED_AUTOSTART_ON ayrıntısı`,
+      name: `${APP} · STOPPED_AUTOSTART_ON ayrıntısı`
     });
     expect(dugme).toHaveAttribute('aria-expanded', 'false');
     expect(m.retireEtiketleri).not.toHaveBeenCalled();
@@ -737,13 +743,13 @@ describe('RA5 Bulgular', () => {
     render(<RetirementAnaliziSekmesi />);
     expect(screen.getByRole('tab', { name: 'Karar analizi' })).toHaveAttribute(
       'aria-selected',
-      'true',
+      'true'
     );
     expect(m.retireEtiketleri).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('tab', { name: /Retirement etiketleri/ }));
     expect(await screen.findByTestId('retire-etiketleri')).toBeInTheDocument();
     expect(
-      await screen.findByRole('tab', { name: /Retirement etiketleri \(2\)/ }),
+      await screen.findByRole('tab', { name: /Retirement etiketleri \(2\)/ })
     ).toBeInTheDocument();
     expect(m.retireEtiketleri).toHaveBeenCalledTimes(1);
   });
@@ -771,24 +777,24 @@ describe('RA6 Kurallar', () => {
             gecerli: 'warning',
             bulgu: 1,
             sunucu: 1,
-            dogrulama: { neden: 'N-EW', eksik: 'E-EW', kontrol: ['ls -la /vhosting/<EAR>'] },
+            dogrulama: { neden: 'N-EW', eksik: 'E-EW', kontrol: ['ls -la /vhosting/<EAR>'] }
           },
-          { kod: null, kosul: 'ok', varsayilan: 'ok', gecerli: 'ok' },
-        ],
-      },
+          { kod: null, kosul: 'ok', varsayilan: 'ok', gecerli: 'ok' }
+        ]
+      }
     ],
     limitler: [],
     etiketKurallari: [
-      { ...KURALLAR[1], kural: 'R2', ad: 'Kapalı + auto-start kapalı + trafik var', tur: 'JVM' },
+      { ...KURALLAR[1], kural: 'R2', ad: 'Kapalı + auto-start kapalı + trafik var', tur: 'JVM' }
     ],
     kokYoksay: {
       gecerli: ['scripts', 'tmp'],
       varsayilan: ['scripts', 'tmp'],
       degistiren: null,
       zaman: null,
-      not: '',
+      not: ''
     },
-    gecmis: [],
+    gecmis: []
   });
   it('etiket seviyesi gerekçesiz kaydedilmez; yok sayma listesi kaydedilir; doğrulama görünür', async () => {
     m.kurallar.mockResolvedValue(kv());
@@ -800,24 +806,24 @@ describe('RA6 Kurallar', () => {
     const kaydet = within(b).getByRole('button', { name: 'Kaydet' });
     expect(kaydet).toBeDisabled();
     fireEvent.change(within(b).getByLabelText('R2 değişiklik gerekçesi'), {
-      target: { value: 'PROD trafik testi' },
+      target: { value: 'PROD trafik testi' }
     });
     fireEvent.click(kaydet);
     await waitFor(() =>
-      expect(m.etiketSeviyesi).toHaveBeenCalledWith('R2', 'KESIN', 'PROD trafik testi'),
+      expect(m.etiketSeviyesi).toHaveBeenCalledWith('R2', 'KESIN', 'PROD trafik testi')
     );
     const y = screen.getByLabelText('Kökte yok sayılan girdiler');
     fireEvent.change(within(y).getByLabelText('Yok sayılan girdi adları (virgülle)'), {
-      target: { value: 'scripts, tmp\nyedek' },
+      target: { value: 'scripts, tmp\nyedek' }
     });
     const yk = within(y).getByRole('button', { name: 'Kaydet (3 ad)' });
     expect(yk).toBeDisabled();
     fireEvent.change(within(y).getByLabelText('Yok sayma listesi gerekçesi'), {
-      target: { value: 'yedek klasörü' },
+      target: { value: 'yedek klasörü' }
     });
     fireEvent.click(yk);
     await waitFor(() =>
-      expect(m.kokYoksay).toHaveBeenCalledWith(['scripts', 'tmp', 'yedek'], 'yedek klasörü'),
+      expect(m.kokYoksay).toHaveBeenCalledWith(['scripts', 'tmp', 'yedek'], 'yedek klasörü')
     );
     expect(screen.getByText('nasıl doğrulanır?')).toBeInTheDocument();
   });
@@ -836,14 +842,14 @@ describe('RA7 Retirement öneri', () => {
         bySite: { Pendik: 0, Ankara: 0 },
         byEnv: {},
         webMatched: 0,
-        prod: false,
-      },
+        prod: false
+      }
     });
     rt.apps.mockResolvedValue({ ok: true, apps: [] });
     render(
       <RetirementTab
         oneri={{ uygulama: 'oldapp', not: 'Server Hub etiketi: ayse doğruladı', no: 1 }}
-      />,
+      />
     );
     await waitFor(() => expect(rt.discover).toHaveBeenCalledWith('oldapp'));
     expect(screen.getByLabelText('Not')).toHaveValue('Server Hub etiketi: ayse doğruladı');
@@ -858,7 +864,7 @@ describe('RA8 Faz 2 deployment satırı', () => {
     gen: 7,
     running: true,
     runningKnown: true,
-    ...o,
+    ...o
   });
   const D = (ad: string, durum: string, deploymentlar: unknown = null) => ({
     nesil: '7',
@@ -866,51 +872,51 @@ describe('RA8 Faz 2 deployment satırı', () => {
     durum,
     rc: 0,
     hata: null,
-    deploymentlar,
+    deploymentlar
   });
   it('durumlar ve tonlar; yeşil yok', () => {
     expect(deploymentMetni(HOST(), J())).toEqual({
       metin: expect.stringMatching(/kontrol kapalı/),
-      ton: 'notr',
+      ton: 'notr'
     });
     expect(deploymentMetni(dep([]), J({ running: false })).metin).toMatch(/JVM kapalı/);
     expect(deploymentMetni(dep([]), J()).metin).toMatch(/ölçülmedi/);
     expect(deploymentMetni(dep([D('yerel', 'OK', [])]), J())).toEqual({
       metin: 'hiçbir deployment yok',
-      ton: 'kotu',
+      ton: 'kotu'
     });
     expect(
       deploymentMetni(
         dep([
           D('yerel', 'OK', [
             { ad: 'A.ear', calisma_adi: 'A.ear', etkin: true, durum: 'OK' },
-            { ad: 'B.ear', calisma_adi: null, etkin: false, durum: 'FAILED' },
-          ]),
+            { ad: 'B.ear', calisma_adi: null, etkin: false, durum: 'FAILED' }
+          ])
         ]),
-        J(),
-      ),
+        J()
+      )
     ).toEqual({ metin: 'A.ear OK · B.ear FAILED (devre dışı)', ton: 'kotu' });
     expect(deploymentMetni(dep([D('yerel', 'CLI_YOK')]), J())).toEqual({
       metin: 'ölçülemedi (CLI_YOK)',
-      ton: 'uyari',
+      ton: 'uyari'
     });
     expect(
       deploymentMetni(dep([{ ...D('yerel', 'OK', []), nesil: '8' }]), J()).metin,
-      'nesil ayrimi',
+      'nesil ayrimi'
     ).toMatch(/ölçülmedi/);
   });
   it('panelde JVM kartında görünür', async () => {
     m.host.mockResolvedValue({
       ok: true,
       host: dep([
-        D('yerel', 'OK', [{ ad: 'YEREL.ear', calisma_adi: 'YEREL.ear', etkin: true, durum: 'OK' }]),
-      ]),
+        D('yerel', 'OK', [{ ad: 'YEREL.ear', calisma_adi: 'YEREL.ear', etkin: true, durum: 'OK' }])
+      ])
     });
     render(<SunucuPaneli host={APP} retire={sonuc([])} onEtiketDegisti={vi.fn()} />);
     const satirlar = await screen.findAllByTestId('deployment-satiri');
     expect(satirlar.map((x) => x.textContent)).toEqual([
       'Deployment (JBoss CLI): JVM kapalı — deployment okunmaz',
-      'Deployment (JBoss CLI): YEREL.ear OK',
+      'Deployment (JBoss CLI): YEREL.ear OK'
     ]);
   });
 });
@@ -922,7 +928,7 @@ describe('RA9 etiket tablosu: sözlük, hızlı süzgeç, sütun dropdownları',
     ad: 'dusen',
     ortam: 'TEST',
     seviye: 'SUPHELI',
-    nedenler: ['ORCJAT02: eşlenik kopya çalışıyor'],
+    nedenler: ['ORCJAT02: eşlenik kopya çalışıyor']
   });
   const ciz = () =>
     render(
@@ -936,12 +942,12 @@ describe('RA9 etiket tablosu: sözlük, hızlı süzgeç, sütun dropdownları',
             bekliyor: 3,
             dogrulandi: 0,
             yanlisAlarm: 1,
-            retirementHazir: 0,
-          },
+            retirementHazir: 0
+          }
         })}
         yukleniyor={false}
         onYenile={vi.fn()}
-      />,
+      />
     );
   it('kural sözlüğü kodu okunur adla ve şu anki seviyeyle verir', () => {
     ciz();
@@ -990,7 +996,7 @@ describe('RA9 etiket tablosu: sözlük, hızlı süzgeç, sütun dropdownları',
     const d = await screen.findByTestId('etiket-ayrinti');
     await within(d).findByText(/oldapp\.bmw\.local/);
     expect(within(d).getAllByText('Kapalı + auto-start açık + trafik yok').length).toBeGreaterThan(
-      0,
+      0
     );
   });
 });
@@ -1001,12 +1007,12 @@ describe('RA10 çapraz kontrol: çok kurallı etiket, Retirement kolonu, yeni ç
     kural: k,
     ad,
     varsayilan: 'SUPHELI' as const,
-    gecerli: 'SUPHELI' as const,
+    gecerli: 'SUPHELI' as const
   });
   const ek = [
     kural('R8', 'Kapalı + auto-start açık'),
     kural('R9', 'Kopyalar tutarsız'),
-    kural('R12', 'Retirement kaydıyla çelişiyor'),
+    kural('R12', 'Retirement kaydıyla çelişiyor')
   ];
   const pay = etiket({
     anahtar: 'JVM|PAY|PROD|7',
@@ -1014,7 +1020,7 @@ describe('RA10 çapraz kontrol: çok kurallı etiket, Retirement kolonu, yeni ç
     seviye: 'SUPHELI',
     hamSeviye: 'SUPHELI',
     kurallar: ['R8', 'R9', 'R12'],
-    retirement: [{ kayit: 4, hedef: 9, durum: 'stopped', host: 'ORCJAP02' }],
+    retirement: [{ kayit: 4, hedef: 9, durum: 'stopped', host: 'ORCJAP02' }]
   });
   const ciz = (o: Partial<ShRetireSonuc> = {}) =>
     render(
@@ -1022,7 +1028,7 @@ describe('RA10 çapraz kontrol: çok kurallı etiket, Retirement kolonu, yeni ç
         veri={sonuc([etiket(), GIRDI, pay], { kurallar: [...KURALLAR, ...ek], ...o })}
         yukleniyor={false}
         onYenile={vi.fn()}
-      />,
+      />
     );
   it('kural süzgeci tek kurala göre seçer; değer listesi her kuralı ayrı sayar; CSV birleşik', async () => {
     ciz();
@@ -1042,7 +1048,7 @@ describe('RA10 çapraz kontrol: çok kurallı etiket, Retirement kolonu, yeni ç
     expect([ad, satirlar.length]).toEqual(['retirement-etiketleri', 1]);
     const satir = satirlar[0];
     expect(satir[basliklar.indexOf('Kural')]).toBe(
-      'R8 · Kapalı + auto-start açık + R9 · Kopyalar tutarsız + R12 · Retirement kaydıyla çelişiyor',
+      'R8 · Kapalı + auto-start açık + R9 · Kopyalar tutarsız + R12 · Retirement kaydıyla çelişiyor'
     );
     expect(satir[basliklar.indexOf('Retirement')]).toBe('#4 · DURDURULDU');
   });
@@ -1073,21 +1079,21 @@ describe('RA10 çapraz kontrol: çok kurallı etiket, Retirement kolonu, yeni ç
       capraz: {
         ocp: { ...ok, uygulama: 3 },
         kullanim: { okunamadi: true, hata: 'timeout', olcum: 0 },
-        retirement: { okunamadi: true, hata: 'x', hedef: 0 },
-      },
+        retirement: { okunamadi: true, hata: 'x', hedef: 0 }
+      }
     });
     expect(
       screen.getByText(
-        /Çapraz kontrol kaynağı okunamadı: Dynatrace kullanımı \(R11’de istek\), Retirement kayıtları \(R12, Retirement kolonu\)\./,
-      ),
+        /Çapraz kontrol kaynağı okunamadı: Dynatrace kullanımı \(R11’de istek\), Retirement kayıtları \(R12, Retirement kolonu\)\./
+      )
     ).toBeInTheDocument();
     unmount();
     ciz({
       capraz: {
         ocp: { ...ok, uygulama: 3 },
         kullanim: { ...ok, olcum: 1 },
-        retirement: { ...ok, hedef: 0 },
-      },
+        retirement: { ...ok, hedef: 0 }
+      }
     });
     expect(screen.queryByText(/Çapraz kontrol kaynağı okunamadı/)).toBeNull();
   });
@@ -1099,7 +1105,7 @@ describe('RA11 Bulgular tablosu (EarTablo)', () => {
     code: string,
     severity: 'danger' | 'warning' | 'info',
     area: string,
-    ek = {},
+    ek = {}
   ) => ({
     host,
     products: ['JBOSS7'],
@@ -1112,23 +1118,23 @@ describe('RA11 Bulgular tablosu (EarTablo)', () => {
     text: `${code} metni ${host}`,
     fixable: false,
     fix: null,
-    ...ek,
+    ...ek
   });
   const BULGULAR = [
     B('ORCJAP01', 'REBOOT_RISK', 'danger', 'jvm', {
       fixable: true,
-      fix: { action: 'jboss_autostart_on', gen: 7, jvm: 'pay' },
+      fix: { action: 'jboss_autostart_on', gen: 7, jvm: 'pay' }
     }),
     B('ORCJAP02', 'KOPYA_TUTARSIZ', 'warning', 'capraz'),
     B('ORCJAT01', 'STOPPED_AUTOSTART_ON', 'danger', 'jvm'),
-    B('ORCJAP01', 'SCAN_COST', 'info', 'scan'),
+    B('ORCJAP01', 'SCAN_COST', 'info', 'scan')
   ];
   beforeEach(() => {
     m.findings.mockResolvedValue({
       ok: true,
       tableMissing: false,
       latestScan: '2026-11-07',
-      findings: BULGULAR,
+      findings: BULGULAR
     });
   });
   it('üst seçici + sütun süzgeci + hazır görünüm + CSV', async () => {
@@ -1148,7 +1154,7 @@ describe('RA11 Bulgular tablosu (EarTablo)', () => {
     expect(satir).toHaveLength(1);
     // Kodlar varsayilan kapali (2026-11-11): CSV ekrandakini yazar, kolon 'Bulgu türü' + okunur ad.
     expect(satir[0][bas.indexOf('Bulgu türü')]).toBe(
-      'JVM çalışıyor ama auto-start kapalı — reboot sonrası açılmaz',
+      'JVM çalışıyor ama auto-start kapalı — reboot sonrası açılmaz'
     );
     // Hazır görünüm: çapraz kontrol (alan seçicisi "tümü"ne dönünce).
     fireEvent.change(screen.getByLabelText('alan'), { target: { value: 'all' } });
@@ -1172,23 +1178,23 @@ describe('RA11 Bulgular tablosu (EarTablo)', () => {
             jvmSayisi: 0,
             vhostSayisi: 2,
             hcToplam24h: 0,
-            kontrol: ['x'],
-          },
-        }),
-      ],
+            kontrol: ['x']
+          }
+        })
+      ]
     });
     render(<FindingsTab />);
     expect(await screen.findByText('1–5 / 5')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Görünümler' }));
     fireEvent.click(screen.getByRole('button', { name: /^Retire edilebilir sunucular/ }));
     expect(
-      screen.getByRole('button', { name: 'Görünüm: Retire edilebilir sunucular (JBoss 7 / IHS)' }),
+      screen.getByRole('button', { name: 'Görünüm: Retire edilebilir sunucular (JBoss 7 / IHS)' })
     ).toBeInTheDocument();
     expect(screen.getByText('1–1 / 1')).toBeInTheDocument();
     expect(screen.getByText('SUNUCU_RETIRE_ADAYI metni TSJBWP01')).toBeInTheDocument();
     // Alan seçicisinde yeni alan var (Sunucu)
     expect(
-      within(screen.getByLabelText('alan')).getByRole('option', { name: 'Sunucu' }),
+      within(screen.getByLabelText('alan')).getByRole('option', { name: 'Sunucu' })
     ).toBeInTheDocument();
   });
   it('sunucu paneli: SUNUCU_RETIRE_ADAYI kanıtı (ürün, sayılar, LB sağlık kontrolü) ve kontrol listesi görünür', () => {
@@ -1203,14 +1209,14 @@ describe('RA11 Bulgular tablosu (EarTablo)', () => {
         jvmSayisi: 2,
         vhostSayisi: 3,
         hcToplam24h: 6,
-        kontrol: ['kontrol bir', 'TARANMAYAN (elle doğrula): süreçler'],
-      },
+        kontrol: ['kontrol bir', 'TARANMAYAN (elle doğrula): süreçler']
+      }
     };
     const { container } = render(<SunucuRetireKanit f={f} />);
     expect(
       screen.getByText(
-        'Sunucu retire kanıtı: IHS + JBOSS7 · 2 kapalı JVM · 3 boş vhost · LB sağlık kontrolü 24 saatte 6',
-      ),
+        'Sunucu retire kanıtı: IHS + JBOSS7 · 2 kapalı JVM · 3 boş vhost · LB sağlık kontrolü 24 saatte 6'
+      )
     ).toBeInTheDocument();
     expect(screen.getByText('TARANMAYAN (elle doğrula): süreçler')).toBeInTheDocument();
     // Baska kodun bulgusunda hic cizilmez
@@ -1234,12 +1240,12 @@ describe('RA11 Bulgular tablosu (EarTablo)', () => {
         host: 'ORCJAP01',
         gen: 7,
         jvm: 'pay',
-        enable: true,
-      }),
+        enable: true
+      })
     );
     expect(screen.queryByTestId('sunucu-paneli')).toBeNull();
     expect(
-      screen.getByRole('button', { name: 'ORCJAP01 · REBOOT_RISK ayrıntısı' }),
+      screen.getByRole('button', { name: 'ORCJAP01 · REBOOT_RISK ayrıntısı' })
     ).toHaveAttribute('aria-expanded', 'false');
   });
 });
@@ -1254,7 +1260,7 @@ describe('RA12 sunucu paneli özeti', () => {
         retire={sonuc([etiket()])}
         onEtiketDegisti={vi.fn()}
         onTara={onTara}
-      />,
+      />
     );
     const ozet = await screen.findByTestId('ozet-kartlari');
     expect(within(ozet).getAllByRole('button')).toHaveLength(5);
@@ -1294,8 +1300,8 @@ describe('RA12 sunucu paneli özeti', () => {
     expect(m.host).not.toHaveBeenCalled();
     expect(
       within(screen.getByTestId('ozet-kartlari')).getByRole('button', {
-        name: 'Retirement etiketi: yükleniyor',
-      }),
+        name: 'Retirement etiketi: yükleniyor'
+      })
     ).toBeInTheDocument();
     expect(screen.queryByTestId('sonraki-adim')?.textContent || '').not.toContain('Yeniden tara');
   });

@@ -43,7 +43,7 @@ const RULES: { test: RegExp; text: (raw: string) => string }[] = [
         return 'Cluster sertifikası doğrulanamadı.';
       }
       return `Cluster'a giriş yapılamadı: ${detail || 'sebep bildirilmedi'}`;
-    },
+    }
   },
   {
     // Parola boş kalınca `oc login` patlar ve BİR SONRAKİ `oc` çağrısı bunu der.
@@ -52,20 +52,20 @@ const RULES: { test: RegExp; text: (raw: string) => string }[] = [
     text: () =>
       "Cluster'a giriş yapılamadı — kimlik bilgisi çözülemedi. " +
       'Bu bir kubeconfig sorunu DEĞİL: portal parolayı AWX kimlik dosyasından okuyamadı. ' +
-      'Yöneticiye bildirin.',
+      'Yöneticiye bildirin.'
   },
   {
     test: /Cluster kimligi cozulemedi/i,
-    text: (raw) => raw, // playbook zaten Türkçe ve açık yazıyor
+    text: (raw) => raw // playbook zaten Türkçe ve açık yazıyor
   },
   {
     test: /forbidden|cannot list|is not allowed/i,
-    text: () => 'Bu namespace/cluster için yetkiniz yok — yöneticinize başvurun.',
+    text: () => 'Bu namespace/cluster için yetkiniz yok — yöneticinize başvurun.'
   },
   {
     test: /not found|NotFound/i,
-    text: () => 'İstenen nesne cluster üzerinde bulunamadı.',
-  },
+    text: () => 'İstenen nesne cluster üzerinde bulunamadı.'
+  }
 ];
 
 /**
@@ -74,9 +74,13 @@ const RULES: { test: RegExp; text: (raw: string) => string }[] = [
  */
 export function humanizeOcpError(raw: unknown): OcpErrorText {
   const text = String(raw ?? '').trim();
-  if (!text) return { text: 'Bilinmeyen hata.', raw: '', translated: false };
+  if (!text) {
+    return { text: 'Bilinmeyen hata.', raw: '', translated: false };
+  }
   for (const r of RULES) {
-    if (r.test.test(text)) return { text: r.text(text), raw: text, translated: true };
+    if (r.test.test(text)) {
+      return { text: r.text(text), raw: text, translated: true };
+    }
   }
   return { text, raw: text, translated: false };
 }

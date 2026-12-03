@@ -22,17 +22,17 @@ const m = vi.hoisted(() => ({
   iliskiVarlik: vi.fn(),
   notEkle: vi.fn(),
   notGuncelle: vi.fn(),
-  notArsivle: vi.fn(),
+  notArsivle: vi.fn()
 }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
-  serverHubApi: m,
+  serverHubApi: m
 }));
 vi.mock('@/hooks/useToast', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import RetirementAnaliziTab, {
   KARAR_TON,
-  anaSupheOf,
+  anaSupheOf
 } from '@/components/server_hub/RetirementAnaliziTab';
 
 const SINIF: ShSinif[] = [
@@ -43,8 +43,8 @@ const SINIF: ShSinif[] = [
     renk: 'uyari',
     etki: 'BILGI',
     aciklama: '',
-    sira: 30,
-  },
+    sira: 30
+  }
 ];
 const say = { KULLANIMDA: 1, RETIRE_ADAYI: 1, SUPHELI: 0, KARAR_VERILEMEZ: 0, SORUN_YOK: 0 };
 const liste = (): ShKararlarSonuc => ({
@@ -65,7 +65,7 @@ const liste = (): ShKararlarSonuc => ({
       notSayisi: 1,
       siniflar: ['DUZELTILECEK'],
       veriDegisti: true,
-      bilinen: null,
+      bilinen: null
     },
     {
       anahtar: 'app:APP2',
@@ -77,7 +77,7 @@ const liste = (): ShKararlarSonuc => ({
       notSayisi: 0,
       siniflar: [],
       veriDegisti: false,
-      bilinen: null,
+      bilinen: null
     },
     {
       anahtar: 'app:ESKI',
@@ -94,10 +94,10 @@ const liste = (): ShKararlarSonuc => ({
         sinif: 'BILINEN',
         metin: 'test ortamı, kapalı olması normal',
         konu: 'app:ESKI',
-        dogrudan: true,
-      },
-    },
-  ],
+        dogrudan: true
+      }
+    }
+  ]
 });
 const madde = (kod: string, etki: ShMadde['etki'], ek: Partial<ShMadde> = {}): ShMadde => ({
   kod,
@@ -108,7 +108,7 @@ const madde = (kod: string, etki: ShMadde['etki'], ek: Partial<ShMadde> = {}): S
   elle: `${kod} elle`,
   kanit: null,
   bilinen: null,
-  ...ek,
+  ...ek
 });
 const ayrinti = (): ShKararAyrinti => ({
   ok: true,
@@ -127,9 +127,9 @@ const ayrinti = (): ShKararAyrinti => ({
       {
         tur: 'yonlendir',
         metin: 'Retirement kaydı açılabilir',
-        hedef: 'retirement',
+        hedef: 'retirement'
       },
-      { tur: 'elle', metin: 'Uygulama sahibine doğrulatın.' },
+      { tur: 'elle', metin: 'Uygulama sahibine doğrulatın.' }
     ],
     notlar: [
       {
@@ -148,7 +148,7 @@ const ayrinti = (): ShKararAyrinti => ({
         guncelleyen: null,
         guncellendi: null,
         dogrudan: true,
-        veriDegisti: true,
+        veriDegisti: true
       },
       {
         id: 6,
@@ -166,10 +166,10 @@ const ayrinti = (): ShKararAyrinti => ({
         guncelleyen: null,
         guncellendi: null,
         dogrudan: false,
-        yol: ['sunucu:APPSRV01', 'jvm:APPSRV01|8|APP1', 'app:APP1'],
-      },
+        yol: ['sunucu:APPSRV01', 'jvm:APPSRV01|8|APP1', 'app:APP1']
+      }
     ],
-    bilinen: null,
+    bilinen: null
   },
   kopyalar: [
     {
@@ -190,32 +190,34 @@ const ayrinti = (): ShKararAyrinti => ({
             sinif: 'BILINEN',
             metin: 'planlı kapalı',
             konu: 'jvm:APPSRV01|8|APP1',
-            dogrudan: true,
-          },
+            dogrudan: true
+          }
         }),
-        madde('BAGLANTI_OLCULMEDI', 'EKSIK'),
+        madde('BAGLANTI_OLCULMEDI', 'EKSIK')
       ],
       eksikler: [{ ne: 'web dışı çağrılar', nasil: 'Bağlantı görüntüsünü açın' }],
       celiskiler: [{ anahtar: 'vhost:x', kod: 'TRAFIK_UYUMU', metin: 'Server Hub 0, log 5' }],
-      notlar: [],
-    },
-  ],
+      notlar: []
+    }
+  ]
 });
 
 beforeEach(() => {
-  for (const f of Object.values(m)) f.mockReset();
+  for (const f of Object.values(m)) {
+    f.mockReset();
+  }
   m.iliskiKararlar.mockResolvedValue(liste());
   m.iliskiKarar.mockResolvedValue(ayrinti());
   m.iliskiAra.mockResolvedValue({
     ok: true,
-    sonuclar: [{ anahtar: 'app:APP1', tur: 'app', ad: 'APP1', host: null }],
+    sonuclar: [{ anahtar: 'app:APP1', tur: 'app', ad: 'APP1', host: null }]
   });
   m.iliskiVarlik.mockResolvedValue({
     ok: true,
     dugum: { anahtar: 'x', tur: 'jvm', ad: 'x', veri: {}, kaynaklar: [] },
     kenarlar: [],
     bilesen: { boyut: 1, kesildi: false },
-    dogrulamalar: {},
+    dogrulamalar: {}
   });
   m.notEkle.mockResolvedValue({ ok: true, id: 11, yetim: false });
   m.notArsivle.mockResolvedValue({ ok: true });
@@ -225,7 +227,7 @@ async function karti(onRetirementAc = vi.fn()) {
   render(<RetirementAnaliziTab onRetirementAc={onRetirementAc} />);
   await screen.findByText('APP2');
   fireEvent.change(screen.getByLabelText('Uygulama, sunucu, vhost, DNS ya da IP ara'), {
-    target: { value: 'app1' },
+    target: { value: 'app1' }
   });
   fireEvent.click(await screen.findByRole('option', { name: /APP1/ }));
   return screen.findByTestId('karar-karti');
@@ -252,7 +254,7 @@ describe('Retirement Analizi', () => {
     const kart = await karti(onRetirementAc);
     expect(m.iliskiKarar).toHaveBeenCalledWith('app:APP1');
     expect(within(kart).getByTestId('karar-cumlesi')).toHaveTextContent(
-      'Retire adayı — son kontroller kaldı',
+      'Retire adayı — son kontroller kaldı'
     );
     // Ana şüphe: engel yok -> ilk destekleyen, bilinen (JVM_KAPALI) atlanır
     expect(within(kart).getByTestId('ana-suphe')).toHaveTextContent('Şüphe: WEB_TRAFIK_YOK metin');
@@ -275,21 +277,21 @@ describe('Retirement Analizi', () => {
       false,
       false,
       false,
-      false,
+      false
     ]);
     const neden = bolumler[0] as HTMLElement;
     expect(within(neden).getByTestId('bilinen-maddeler')).toHaveTextContent(
-      'JVM_KAPALI başlık — not: planlı kapalı',
+      'JVM_KAPALI başlık — not: planlı kapalı'
     );
     // bilinen madde ana listede İKİNCİ kez görünmez (yalnız Bilinen bloğunda)
     expect(within(neden).getAllByText(/JVM_KAPALI başlık/)).toHaveLength(1);
     expect(within(neden).getByText('Retire lehine')).toBeInTheDocument();
     expect(within(neden).getByText('Eksik ya da çelişkili veri')).toBeInTheDocument();
     expect(
-      within(bolumler[2] as HTMLElement).getByText(/TRAFIK_UYUMU — Server Hub 0, log 5/),
+      within(bolumler[2] as HTMLElement).getByText(/TRAFIK_UYUMU — Server Hub 0, log 5/)
     ).toBeInTheDocument();
     expect(
-      within(bolumler[2] as HTMLElement).getByText(/web dışı çağrılar — Bağlantı görüntüsünü açın/),
+      within(bolumler[2] as HTMLElement).getByText(/web dışı çağrılar — Bağlantı görüntüsünü açın/)
     ).toBeInTheDocument();
   });
 
@@ -310,10 +312,10 @@ describe('Retirement Analizi', () => {
     fireEvent.change(within(form).getByLabelText('Şüphe'), { target: { value: 'WEB_TRAFIK_YOK' } });
     fireEvent.change(within(form).getByLabelText('Yayılım'), { target: { value: 'ASAGI' } });
     fireEvent.change(within(form).getByLabelText('Etiketler'), {
-      target: { value: 'SCC-9, geçiş ,' },
+      target: { value: 'SCC-9, geçiş ,' }
     });
     fireEvent.change(within(form).getByLabelText('Not metni'), {
-      target: { value: 'trafik OCP kopyasına alındı' },
+      target: { value: 'trafik OCP kopyasına alındı' }
     });
     fireEvent.click(within(form).getByRole('button', { name: 'Kaydet' }));
     await waitFor(() =>
@@ -323,8 +325,8 @@ describe('Retirement Analizi', () => {
         supheli_kod: 'WEB_TRAFIK_YOK',
         etiketler: ['SCC-9', 'geçiş'],
         metin: 'trafik OCP kopyasına alındı',
-        yayilim: 'ASAGI',
-      }),
+        yayilim: 'ASAGI'
+      })
     );
   });
 
@@ -338,14 +340,14 @@ describe('Retirement Analizi', () => {
     const form = within(notBolumu).getByTestId('not-formu');
     expect(within(form).getByLabelText('Not metni')).toHaveValue('auto-start düzeltilecek');
     fireEvent.change(within(form).getByLabelText('Not metni'), {
-      target: { value: 'auto-start kapatıldı' },
+      target: { value: 'auto-start kapatıldı' }
     });
     fireEvent.click(within(form).getByRole('button', { name: 'Güncelle' }));
     await waitFor(() =>
       expect(m.notGuncelle).toHaveBeenCalledWith(
         5,
-        expect.objectContaining({ metin: 'auto-start kapatıldı', surum: 3 }),
-      ),
+        expect.objectContaining({ metin: 'auto-start kapatıldı', surum: 3 })
+      )
     );
     expect(m.notEkle).not.toHaveBeenCalled();
   });
@@ -360,7 +362,7 @@ describe('Retirement Analizi', () => {
     render(<RetirementAnaliziTab />);
     await screen.findByText('APP2');
     fireEvent.change(screen.getByLabelText('Uygulama, sunucu, vhost, DNS ya da IP ara'), {
-      target: { value: 'app1' },
+      target: { value: 'app1' }
     });
     fireEvent.click(await screen.findByRole('option', { name: /APP1/ }));
     expect(await screen.findByText('Varlık okunamadı')).toBeInTheDocument();
@@ -380,9 +382,9 @@ describe('Retirement Analizi', () => {
           anahtar: 'vhost:WEBSRV01|IHS|app1.ornek.local|80',
           tur: 'vhost',
           ad: 'app1.ornek.local:80',
-          host: 'WEBSRV01',
-        },
-      ],
+          host: 'WEBSRV01'
+        }
+      ]
     });
     m.iliskiVarlik.mockResolvedValueOnce({
       ok: true,
@@ -391,7 +393,7 @@ describe('Retirement Analizi', () => {
         tur: 'vhost',
         ad: 'app1.ornek.local:80',
         veri: {},
-        kaynaklar: ['faz_w'],
+        kaynaklar: ['faz_w']
       },
       kenarlar: [
         {
@@ -401,16 +403,16 @@ describe('Retirement Analizi', () => {
           durum: 'TEK_KAYNAK',
           celiski: null,
           yontemler: [],
-          karsi: { anahtar: 'jvm:APPSRV01|8|APP1', tur: 'jvm', ad: 'APP1' },
-        },
+          karsi: { anahtar: 'jvm:APPSRV01|8|APP1', tur: 'jvm', ad: 'APP1' }
+        }
       ],
       bilesen: { boyut: 3, kesildi: false },
-      dogrulamalar: {},
+      dogrulamalar: {}
     });
     render(<RetirementAnaliziTab />);
     await screen.findByText('APP2');
     fireEvent.change(screen.getByLabelText('Uygulama, sunucu, vhost, DNS ya da IP ara'), {
-      target: { value: 'app1.ornek' },
+      target: { value: 'app1.ornek' }
     });
     fireEvent.click(await screen.findByRole('option', { name: /app1\.ornek\.local/ }));
     const kart = await screen.findByTestId('varlik-karti');
@@ -426,14 +428,14 @@ describe('Retirement Analizi', () => {
     expect(
       anaSupheOf([
         madde('A', 'DESTEKLER', {
-          bilinen: { id: 1, sinif: 'BILINEN', metin: 'x', konu: 'app:A', dogrudan: true },
-        }),
-      ]),
+          bilinen: { id: 1, sinif: 'BILINEN', metin: 'x', konu: 'app:A', dogrudan: true }
+        })
+      ])
     ).toBeNull();
     const s = readFileSync(join(__dirname, '..', 'ServerHubPage.tsx'), 'utf8');
     expect(s).toContain("{ id: 'analiz', label: 'Retirement Analizi' }");
     expect(s).toMatch(
-      /<SekmeKabi id="analiz" etkin=\{tab\}>\s*<RetirementAnaliziSekmesi onRetirementAc=\{retirementAc\} baslangic=\{analizOneri\} \/>/,
+      /<SekmeKabi id="analiz" etkin=\{tab\}>\s*<RetirementAnaliziSekmesi onRetirementAc=\{retirementAc\} baslangic=\{analizOneri\} \/>/
     );
   });
 });
