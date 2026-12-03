@@ -26,6 +26,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('../../__tests__/fixtures/regex-esdeger.cjs');
 const { sirAnahtariMi, SIR_DEGERI } = require('../degisken-gizle.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const CHOICE = H.kaynak('server/ansible/choice-sources.cjs');
 const RUNNER = H.kaynak('server/ansible/runner.cjs');
@@ -235,7 +236,7 @@ test('AR6 sir degerleri: liste eskisiyle ayni sonuc, kotu girdide hizli', () => 
       'Basic ',
       'abcdefgh12345678',
       'QUJD+/==',
-      '://u:p@h',
+      `://u:${sahteSir()}@h`,
       '?sig=',
       '--token ',
       ...HARF_UC,

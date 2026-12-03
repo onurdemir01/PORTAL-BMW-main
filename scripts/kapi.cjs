@@ -105,6 +105,13 @@ const KAPILAR = [
     hizli: true,
   },
   {
+    id: 'K18',
+    ad: 'sir ve parola (tum agac, testler dahil)',
+    komut: ['node', 'scripts/sir-tarama.cjs', '--tum'],
+    ci: 'node scripts/sir-tarama.cjs --tum',
+    hizli: true,
+  },
+  {
     id: 'K20',
     ad: 'kabuk betikleri (shellcheck)',
     komut: ['node', 'scripts/kabuk-denetim.cjs'],

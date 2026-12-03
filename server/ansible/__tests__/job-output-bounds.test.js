@@ -23,6 +23,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
+const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const RUNNER_SRC = fs.readFileSync(path.join(ROOT, 'server/ansible/runner.cjs'), 'utf8');
@@ -477,7 +478,8 @@ test('JO11 bellek nabzi duruyor ve surecin kapanmasini ENGELLEMIYOR', () => {
 // degiskenin DEGERINI yansitirsa (anket dogrulama mesaji) log satiri, hata metni ve e.body
 // o degeri tasimaz. Gizli bildirilmeyen cagrida davranis aynen kalir (body korunur).
 test("JO12 opts.gizliler: 4xx govdesindeki deger log/hata/body'ye dusmuyor", async () => {
-  const GIZLI = 'eyJkZWdlcmxlciI6/SIRSIRb64';
+  // Deger her kosuda uretilir (repoda sabit sir yok); '/' JSON kacisini, SIRSIR sizinti kontrolunu sinar.
+  const GIZLI = `eyJkZWdlcmxlciI6/SIRSIR${rastgele(8)}`;
   const mod = gercekJsonIstek('awxRequestToServer', {
     maskRequestSecrets: (s) => String(s),
     summarizeAwxErrorBody: (j) => (j && j.detail) || null,

@@ -88,12 +88,14 @@ import CryptoHubPage from '@/components/crypto_hub/CryptoHubPage';
 import CryptoHubSmartModal from '@/components/crypto_hub/CryptoHubSmartModal';
 import { METIN, bekleyenMetni, sonucMetni } from '@/components/crypto_hub/nodeOrtak';
 import { fmtDateTime } from '@/utils/datetime';
+import { sahteSir } from '@/test/sahteSir';
 
 const UIS = 'uis:evm-ethereum-mainnet';
 const DOT = 'eski:polkadot-assethub';
 const H = (c: string) => c.repeat(64);
 const sha = (v: string) => createHash('sha256').update(v, 'utf8').digest('hex');
-const SIR = 'SIRSIR123';
+// Sizinti nobetcisi deger her kosuda uretilir (repoda sabit sir yok).
+const SIR = sahteSir('SIRSIR');
 // Canlı değerler (ekran yalnız maskeli + sha görür) ve kullanıcının yazacağı yeni değer.
 const VA = 'https://eth-a.example.net/v3/KEYA';
 const VB = 'https://eth-b.example.net/v3/KEYB';

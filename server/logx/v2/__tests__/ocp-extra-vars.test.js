@@ -7,6 +7,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { buildOcpExtraVars } = require('../ocp.cjs');
+const { sahteSir } = require('../../../__tests__/fixtures/sahte-sir.cjs');
+const META_PAROLA = sahteSir('GIZLI');
 
 test('buildOcpExtraVars(): tek bastion — eski payload birebir korunur (golden)', () => {
   const vars = buildOcpExtraVars({
@@ -129,11 +131,15 @@ test("buildOcpExtraVars(): PAROLA hicbir kosulda payload'a girmez", () => {
     clusters: ['c1'],
     hosts: { c1: 'b1' },
     meta: {
-      c1: { api_url: 'https://api.x:6443', vault_credential_key: 'svcac_gar', password: 'GIZLI' },
+      c1: {
+        api_url: 'https://api.x:6443',
+        vault_credential_key: 'svcac_gar',
+        password: META_PAROLA,
+      },
     },
   });
   const json = JSON.stringify(vars);
-  assert.ok(!json.includes('GIZLI'), "meta icinde parola gelse bile payload'a KOPYALANMAMALI");
+  assert.ok(!json.includes(META_PAROLA), "meta icinde parola gelse bile payload'a KOPYALANMAMALI");
   assert.ok(!json.includes('password'), 'password anahtari hic olmamali');
 });
 

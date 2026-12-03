@@ -37,6 +37,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { BASH, BASH_SURUM, posixYol } = require('./fixtures/kabuk.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const WSADMIN_PAROLA = sahteSir('gizli');
 
 const DIR =
   process.env.OPSX_WAS_DIR || path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'opsx_was');
@@ -56,7 +58,7 @@ const SKIP = (() => {
   return `bash ${BASH_SURUM} bulundu, betik bash 4+ ister (uretim RHEL 8/9: 4.4 / 5.1) - WAS betik davranis bekcileri KOSMADI. macOS: brew install bash`;
 })();
 
-const SOAP_GIZLI = 'KzosKw0gizliSOAP';
+const SOAP_GIZLI = sahteSir('KzosKw');
 const SOAP_KULLANICI = 'srv_gizli_kullanici';
 
 const LIB = [
@@ -153,7 +155,7 @@ function stopServer(cell, node) {
     'echo "$*" >> "$FAKE/log.stop"',
     'mode_of stop_mode',
     'case "$M" in',
-    '  fail) echo "ADMU3060E: Timed out waiting for server shutdown. wsadmin -password gizli123"; exit 246 ;;',
+    `  fail) echo "ADMU3060E: Timed out waiting for server shutdown. wsadmin -password ${WSADMIN_PAROLA}"; exit 246 ;;`,
     '  hang) sleep 30 & echo "$!" >> "$FAKE/hang.pids"; wait; exit 0 ;;',
     '  red) echo "ADMU0111E: Program exiting with error: javax.management.JMRuntimeException: ADMN0022E: Access is denied for the stop operation on Server MBean"; exit 255 ;;',
     '  rc126) echo "bash: stopServer.sh: Permission denied"; exit 126 ;;',
@@ -413,7 +415,7 @@ function sonuc(r) {
   assert.equal(R.length, 6, `RESULT 6 alan degil: ${R}`);
   const rc = { OK: 0, SKIP: 0, FAIL: 1, OLCULEMEDI: 3 }[s.status];
   assert.equal(s.rc, rc, `rc ${s.rc} RESULT ${s.status} ile tutarsiz`);
-  for (const g of [SOAP_GIZLI, SOAP_KULLANICI, 'gizli123']) {
+  for (const g of [SOAP_GIZLI, SOAP_KULLANICI, WSADMIN_PAROLA]) {
     assert.ok(!out.includes(g) && !s.err.includes(g), `ciktida gizli deger: ${g}`);
   }
   // STEP durumu = adimin HEDEFINE ulasip ulasmadigi: OK dogrulama adimi hedef durumu bildirir.

@@ -20,6 +20,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { bagimlilikOzeti, _ENGELLER } = require('../awx-sunucu-bagimlilik.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sahte AWX belirtecleri her kosuda uretilir (repoda sabit belirtec yok).
+const ENV_SIR = { 1: sahteSir('env1'), 2: sahteSir('env2') };
+const DB_SIR_1 = sahteSir('db1');
+const DB_SIR_2 = sahteSir('db2');
+const YENI_ENV_SIR = sahteSir('yenienv');
+const YENI_DB_SIR_1 = sahteSir('yenidb1');
+const YENI_DB_SIR_2 = sahteSir('yenidb2');
 
 function sahteDb(cevap) {
   const sorgular = [];
@@ -195,7 +203,7 @@ test('AD5 sorgular parametreli', async () => {
 test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, sirri maskelenir', async () => {
   for (const no of [1, 2]) {
     process.env[`AWX_${no}_URL`] = `https://maestro${no}.ornek.test`;
-    process.env[`AWX_${no}_TOKEN`] = `env-token-${no}-uzun`;
+    process.env[`AWX_${no}_TOKEN`] = ENV_SIR[no];
   }
   let satirlar = [
     {
@@ -203,14 +211,14 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
       name: 'maestro',
       url: 'https://maestro1.ornek.test',
       enabled: false,
-      token: 'db-sir-maestro1-xyz',
+      token: DB_SIR_1,
     },
     {
       server_no: 2,
       name: 'maestro2',
       url: 'https://maestro2.ornek.test',
       enabled: true,
-      token: 'db-sir-maestro2-xyz',
+      token: DB_SIR_2,
     },
   ];
   const dbYol = require.resolve('../../db/index.cjs');
@@ -234,7 +242,7 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
   assert.equal(h.code, 'awx_server_missing');
   assert.match(h.message, /#1 \(maestro\) devre dışı/);
   assert.equal(runner._sunucuYokHatasi(5).message, 'AWX sunucusu bulunamadı.');
-  assert.equal(runner.redactSecrets('cikti db-sir-maestro1-xyz env-token-1-uzun'), 'cikti *** ***');
+  assert.equal(runner.redactSecrets(`cikti ${DB_SIR_1} ${ENV_SIR[1]}`), 'cikti *** ***');
   await assert.rejects(
     runner.launchJobOnServer(1, 10, {}),
     (e) => e.code === 'awx_server_missing' && /devre dışı/.test(e.message),
@@ -252,7 +260,7 @@ test('AD6 runner: kapali sunucu listede yok, env den dirilmez, devre disi der, s
 
 test('AD6b disable sonrasi DB reload duserse eski cache ve env sunucuyu diriltmez', async () => {
   process.env.AWX_1_URL = 'https://maestro1.reload.test';
-  process.env.AWX_1_TOKEN = 'reload-env-token-1';
+  process.env.AWX_1_TOKEN = YENI_ENV_SIR;
   let hata = false;
   const satirlar = [
     {
@@ -260,14 +268,14 @@ test('AD6b disable sonrasi DB reload duserse eski cache ve env sunucuyu diriltme
       name: 'maestro',
       url: process.env.AWX_1_URL,
       enabled: true,
-      token: 'reload-db-token-1',
+      token: YENI_DB_SIR_1,
     },
     {
       server_no: 2,
       name: 'maestro2',
       url: 'https://maestro2.reload.test',
       enabled: true,
-      token: 'reload-db-token-2',
+      token: YENI_DB_SIR_2,
     },
   ];
   const dbYol = require.resolve('../../db/index.cjs');
@@ -294,7 +302,7 @@ test('AD6b disable sonrasi DB reload duserse eski cache ve env sunucuyu diriltme
   );
   assert.equal(runner.getServerById(1), null);
   assert.match(runner._sunucuYokHatasi(1).message, /devre dışı/);
-  assert.equal(runner.redactSecrets('x reload-db-token-1 reload-env-token-1'), 'x *** ***');
+  assert.equal(runner.redactSecrets(`x ${YENI_DB_SIR_1} ${YENI_ENV_SIR}`), 'x *** ***');
 
   // Cache tamamen bosalirsa ayni controller legacy AWX_URL uzerinden id=0 olarak da dirilemez.
   process.env.AWX_URL = `${satirlar[0].url.replace('.test', '.test:443')}/`;

@@ -37,7 +37,7 @@ jobs:
       - name: Install Dependencies
         run: npm run kur
 
-      - name: Secret Scan Gate (PR / push range)
+      - name: Secret Scan Gate (K0 PR / push range, K18 whole tree)
         env:
           OLAY: ${{ github.event_name }}
           TABAN: ${{ github.event.pull_request.base.sha }}
@@ -47,6 +47,7 @@ jobs:
           if [ "$OLAY" = pull_request ]; then ARALIK="$TABAN...$SHA"; else ARALIK="$ONCEKI..$SHA"; fi
           case "$ARALIK" in 0000000000000000000000000000000000000000*|..*) ARALIK="$SHA~1..$SHA" ;; esac
           node scripts/sir-tarama.cjs --aralik "$ARALIK"
+          node scripts/sir-tarama.cjs --tum
 
       - name: Internal Name Gate (K17, whole tree + commit messages)
         env:
@@ -190,4 +191,6 @@ jobs:
       - name: SonarQube Quality Gate (K13 + kurumsal taklit K15 + tum kurallar K19)
         env:
           SONAR_HOST_URL: http://localhost:9000
+          # Taze konteynerin fabrika parolasi depo sirrindan (repoda parola yok, K18).
+          SONAR_ILK_PAROLA: ${{ secrets.SONAR_ILK_PAROLA }}
         run: node scripts/sonar-kapi.cjs --ci --kurumsal --tum-kurallar

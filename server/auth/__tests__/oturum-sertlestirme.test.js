@@ -28,6 +28,8 @@ const session = require('express-session');
 const cerez = require('../oturum-cerezi.cjs');
 const { originKontrolu, kokenUygunMu } = require('../origin-kontrolu.cjs');
 const { oturumAyariHatasi, OTURUM_AYAR_ANAHTARLARI } = require('../oturum-ayarlari.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
@@ -317,7 +319,7 @@ test('OS6 initAuth cerez adini express-session`a verir', async () => {
         SESSION_STORE: 'memory',
         SESSION_COOKIE_NAME: 'portal-test.sid',
         LOCAL_USER: 'yereluser',
-        LOCAL_USER_PASS: 'Guclu-Sifre-123!',
+        LOCAL_USER_PASS: SAHTE_GUCLU_SIFRE,
         LDAP_URL: undefined,
       },
       async () => {
@@ -327,7 +329,7 @@ test('OS6 initAuth cerez adini express-session`a verir', async () => {
         const r = await fetch(`${url}/api/auth/login`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ username: 'yereluser', password: 'Guclu-Sifre-123!' }),
+          body: JSON.stringify({ username: 'yereluser', password: SAHTE_GUCLU_SIFRE }),
         });
         assert.equal(r.status, 200);
         assert.match(

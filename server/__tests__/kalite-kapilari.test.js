@@ -17,37 +17,78 @@ const oku = (p) => fs.readFileSync(path.join(KOK, p), 'utf8');
 const ESIK = JSON.parse(oku('kalite/esikler.json'));
 
 const sir = require('../../scripts/sir-tarama.cjs');
+const {
+  sahteSir,
+  sahteAwsAnahtari,
+  sahteGithubBelirteci,
+  sahteJwt,
+  sahteOzelAnahtar,
+} = require('./fixtures/sahte-sir.cjs');
 const kapsam = require('../../scripts/kapsam-esik.cjs');
 const bicim = require('../../scripts/bicim-kapisi.cjs');
 const sonar = require('../../scripts/sonar-kapi.cjs');
 const { KAPILAR, CI_EK } = require('../../scripts/kapi.cjs');
 const { KURUMA_GITMEYEN } = require('../../scripts/teslim.cjs');
 
-test('KK1 sir taramasi: gercek desen yakalanir, yer tutucu ve tanimlayici gecer', () => {
+test('KK1 sir taramasi: gercek desen her dosyada yakalanir, yer tutucu ve tanimlayici gecer', () => {
+  // Girdiler calisma aninda uretilir: repoda sabit sir yok (testte de, 2026-12-02).
+  const p = sahteSir('pw');
   const yakalanir = [
-    'const password = "Gizli2026pw";',
-    'Server=db;Database=x;PWD=Abc12345xy;',
-    'curl https://kullanici:S3cretPw9@host/x',
-    `const k = "${'AKIA'}${'ABCDEFGHIJKLMNOP'}";`,
-    `t = "${'ghp_'}${'a'.repeat(36)}"`,
-    '-----BEGIN RSA PRIVATE KEY-----',
-    'Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123',
+    `const password = "${p}";`,
+    `Server=db;Database=x;PWD=${p};`,
+    `curl https://kullanici:${p}@host/x`,
+    `const k = "${sahteAwsAnahtari()}";`,
+    `t = "${sahteGithubBelirteci()}"`,
+    sahteOzelAnahtar('rsa').split('\n')[0],
+    sahteOzelAnahtar().split('\n')[0],
+    `Authorization: Bearer ${sahteSir('b').repeat(3)}`,
+    `jwt=${sahteJwt()}`,
+    // Testteki kisa sahte parolalar da (S2068 degerin uzunluguna bakmaz):
+    `MSSQL_PASSWORD: '${p.slice(0, 1)}',`,
+    `{ username: 'svc', password: '${p.slice(0, 6)}' }`,
+    `-Djavax.net.ssl.keyStorePassword=${p} --password=${p}`,
+    `process.env.AWX_1_TOKEN = '${p}';`,
+    `x password=\\"${p}\\" y`,
+    `Authorization: Basic ${Buffer.from(`svc:${p}`).toString('base64')}`,
+    `<datasource><password>${p}</password></datasource>`,
+    `<property name="db.trustStorePassword" value="${p}"/>`,
+    `stopServer.sh app1 -password ${p}`,
+    `TASK [x]\\npassword=${p}`,
+    `const GIZLI = '${p}';`,
+    `OCP_PASS: '${p}',`,
+    `-Dkeystore.pass=${p}`,
   ];
   for (const s of yakalanir) assert.ok(sir.satirTara(s).length > 0, `yakalanmadi: ${s}`);
   const gecer = [
     'pwd: "${DB_PASS}"',
     'sifre: "********"',
     'password: "<parola>"',
+    'password=***',
+    'json.includes(\'password=\\\\"***\\\\"\')',
     "connectionType: server.token ? 'token' : 'user_pass',",
     'const parolaAlani = req.body.password;',
+    "type={tur === 'gizli' ? 'password' : 'text'}",
+    "const LOG_ONEK = ['password=', 'token: \"', '?api_key='];",
+    "const AWX_GATEWAY_TOKEN_YOLU = '/api/gateway/v1/tokens/';",
+    "tokenOwner: 'kullanici3',",
+    "passwordEnv: 'DB_PASSWORD',",
+    "parolaIpucu: 'En az 12 karakter',",
+    '"PWD={%s};"',
+    'Authorization: Basic ${b64}',
+    'arac --password ${PAROLA} --hedef x',
+    'planda --password var',
+    'ALLOW_WEAK_LOCAL_PASS=true',
+    "PASS: 'success',",
+    "parola: '***gizli***',",
+    "token: 'write',",
+    "client_secret: 'yok',",
+    "SECRET_RE='(pass|pwd|secret|token)'",
+    `"integrity": "sha512-${Buffer.from(p.repeat(4)).toString('base64')}+pwd9=="`,
   ];
   for (const s of gecer) assert.deepEqual(sir.satirTara(s), [], `yanlis pozitif: ${s}`);
-  // Test dosyasinda sahte parola / JWT / anahtar basligi serbest; bulut belirteci DEGIL.
-  assert.deepEqual(sir.satirTara('const password = "Gizli2026pw";', { test: true }), []);
-  assert.deepEqual(sir.satirTara('-----BEGIN PRIVATE KEY-----', { test: true }), []);
-  assert.deepEqual(sir.satirTara(`x = "${'AKIA'}${'ABCDEFGHIJKLMNOP'}"`, { test: true }), [
-    'AWS erisim anahtari',
-  ]);
+  // Test muafiyeti YOK: eski `{ test: true }` secenegi artik bir sey gevsetmez.
+  const eskiCagri = /** @type {(s: string, o?: object) => string[]} */ (sir.satirTara);
+  assert.deepEqual(eskiCagri(`const password = "${p}";`, { test: true }), ['parola atamasi']);
   // Yasak dosyalar.
   assert.ok(sir.dosyaYasak('kayit/portal.har'));
   assert.ok(sir.dosyaYasak('.env'));
@@ -55,19 +96,19 @@ test('KK1 sir taramasi: gercek desen yakalanir, yer tutucu ve tanimlayici gecer'
   assert.ok(sir.dosyaYasak('certs/sunucu.key'));
   assert.equal(sir.dosyaYasak('.env.example'), null);
   assert.equal(sir.dosyaYasak('src/App.tsx'), null);
-  // Fark ayristirma: yalniz eklenen satirlar, dogru satir numarasiyla; test yolu ayrimi.
+  // Fark ayristirma: yalniz eklenen satirlar, dogru satir numarasiyla; test dosyasi da taranir.
   const fark = [
     'diff --git a/server/a.cjs b/server/a.cjs',
     '--- a/server/a.cjs',
     '+++ b/server/a.cjs',
     '@@ -1,0 +7,2 @@',
     '+const ok = 1;',
-    '+const password = "Gizli2026pw";',
-    '-const password = "EskiDeger99x";',
+    `+const password = "${p}";`,
+    `-const password = "${sahteSir('eski')}";`,
     'diff --git a/server/__tests__/b.test.js b/server/__tests__/b.test.js',
     '+++ b/server/__tests__/b.test.js',
     '@@ -0,0 +1 @@',
-    '+const password = "Gizli2026pw";',
+    `+const password = "${p}";`,
   ].join('\n');
   assert.deepEqual(sir.farkTara(fark, ['kayit.har']), [
     {
@@ -75,8 +116,14 @@ test('KK1 sir taramasi: gercek desen yakalanir, yer tutucu ve tanimlayici gecer'
       satir: 0,
       ad: 'yasak dosya: HAR kaydi (oturum cerezi, parola, kisisel veri tasir)',
     },
-    { dosya: 'server/a.cjs', satir: 8, ad: 'parola / belirtec atamasi' },
+    { dosya: 'server/a.cjs', satir: 8, ad: 'parola atamasi' },
+    { dosya: 'server/__tests__/b.test.js', satir: 1, ad: 'parola atamasi' },
   ]);
+  // Tum agac taramasi: metin satir numarasiyla, deger dondurulmez.
+  assert.deepEqual(sir.metinTara(`a\nb = 1\nconst password = "${p}";`), [
+    { satir: 3, ad: 'parola atamasi' },
+  ]);
+  assert.ok(!JSON.stringify(sir.metinTara(`password=${p}`)).includes(p), 'deger raporda');
 });
 
 test('KK2 kapsam esigi: yalniz kaynak dosyalari, satir birlestirme, esik tek kaynaktan', () => {
@@ -795,4 +842,39 @@ test('KK17 K20 kabuk betikleri: uyari tavani yalniz duser, duzey warning, CI ve 
     KAPILAR.some((k) => k.id === 'K20' && k.ci === 'node scripts/kabuk-denetim.cjs'),
     'K20 kapi listesinde yok',
   );
+});
+
+test('KK1b sir taramasi --tum: izlenen her dosya (test dahil) taranir, deger yazdirilmaz', (t) => {
+  const kok = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'sir-tum-'));
+  t.after(() => fs.rmSync(kok, { recursive: true, force: true }));
+  const git = (...a) => execFileSync('git', a, { cwd: kok, encoding: 'utf8' });
+  git('init', '-q');
+  const p = sahteSir('pw');
+  fs.mkdirSync(path.join(kok, '__tests__'));
+  fs.writeFileSync(path.join(kok, '__tests__', 'a.test.js'), `const password = "${p}";\n`);
+  fs.writeFileSync(path.join(kok, 'temiz.cjs'), "const password = process.env.PAROLA || '';\n");
+  git('add', '.');
+  const kos = () => {
+    try {
+      return {
+        rc: 0,
+        cikti: execFileSync(process.execPath, [path.join(KOK, 'scripts/sir-tarama.cjs'), '--tum'], {
+          cwd: kok,
+          encoding: 'utf8',
+          stdio: 'pipe',
+        }),
+      };
+    } catch (e) {
+      return { rc: e.status, cikti: `${e.stdout}${e.stderr}` };
+    }
+  };
+  const k1 = kos();
+  assert.equal(k1.rc, 1, k1.cikti);
+  assert.match(k1.cikti, /__tests__\/a\.test\.js:1 {2}parola atamasi/);
+  assert.ok(!k1.cikti.includes(p), 'deger raporda');
+  fs.writeFileSync(path.join(kok, '__tests__', 'a.test.js'), 'const password = sahteSir();\n');
+  git('add', '.');
+  const k2 = kos();
+  assert.equal(k2.rc, 0, k2.cikti);
+  assert.match(k2.cikti, /temiz \(2 izlenen dosya\)/);
 });

@@ -11,6 +11,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const Module = require('node:module');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 function withEnv(vars, fn) {
   const saved = {};
@@ -89,7 +90,7 @@ function loadPollerWith({ tickets, statusFor, claimResult }) {
 const SMART_ENV = {
   SMART_API_URL: 'https://smart.example', // isConfigured() true olsun
   SMART_API_USERNAME: 'u',
-  SMART_API_PASSWORD: 'p',
+  SMART_API_PASSWORD: sahteSir(),
 };
 
 function ticketAgedMinutes(min) {

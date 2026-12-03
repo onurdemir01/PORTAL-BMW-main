@@ -64,11 +64,11 @@ const KEY_KATLI = katla(KEY_ERE);
  *
  * ORTAK MASKE KARARI (dalga 1 duzeltmesi, uc uygulamada ayni):
  *   M1 R2'nin degeri TIRNAKLI degeri de kapsar: deger = ("[^"]*"|[^ ,;&"]+). Tirnakliysa
- *      tirnaklar korunur, ici '***' olur: 'x password="S3cr3t" y' -> 'x password="***" y'.
+ *      tirnaklar korunur, ici '***' olur: 'x password="<parola>" y' -> 'x password="***" y'.
  *      Eskiden deger sinifi tirnakla baslayan degeri hic eslemiyordu (sir duz kaliyordu).
  *   M2 XML bicimi (JBoss host-slave.xml server-identities, datasource):
- *      '<secret value="abc"/>' -> '<secret value="***"/>' (ayni kural <password value=...>),
- *      '<password>abc</password>' -> '<password>***</password>'.
+ *      '<secret value="<sir>"/>' -> '<secret value="***"/>' (ayni kural <password value=...>),
+ *      '<password><parola></password>' -> '<password>***</password>'.
  *   M3 jvm_args'ta -X ve -D disindaki belirtecler serbest metin desenlerinden gecer
  *      (maskJvmArgs; bu dosyada zaten boyleydi, vakalar ortak listeye eklendi).
  * 'yerine' bir islev olabilir (String.prototype.replace ile ayni imza).
@@ -181,9 +181,9 @@ const dAdi = (anahtar) => (anahtar.startsWith('-D') ? anahtar.slice(2) : anahtar
  *       ogeler o degerin parcasidir -> TAMAMEN '***'; devam yalniz yapisal bir ogede biter.
  *       '-Ddb.password running=a; b configured=c; d' -> '-Ddb.password ***; ***; ***'.
  * Eskiden -X ogesi duz birakiliyordu ve loader yalniz '-D' ogelerini isliyordu
- * ('reason=CLI_FAIL password=x', 'k running=password=x configured=y', 'garbage token=abc'
+ * ('reason=CLI_FAIL password=<parola>', 'k running=password=<parola> configured=<parola>', 'garbage token=<sir>'
  * loader'da duz kaliyordu); tur 3'e dek bicimsiz oge yalniz serbest maskeden gecip anahtarli sirri
- * ('-Ddb.password running=Gizli1') uc katmanda acik birakiyordu. '\S' yerine '[^ ]': JS ve Python
+ * ('-Ddb.password running=<parola>') uc katmanda acik birakiyordu. '\S' yerine '[^ ]': JS ve Python
  * bosluk kumeleri farkli. Ortak vakalar 26-31, 35-40.
  */
 function maskJvmArgDiff(s) {
@@ -210,7 +210,7 @@ function maskJvmArgDiff(s) {
       devam = false;
       if (anahtar.startsWith('-X')) return maskText(oge);
       // Acik anahtarli oge: degerinde HERHANGI bir sir deseni gorulurse (maskText bir sey degistirdi)
-      // oge TAMAMEN gizlenir - 'k running=password=X configured=Y' ogesinde Y de paroladir ve desen
+      // oge TAMAMEN gizlenir - 'k running=password=<p1> configured=<p2>' ogesinde p2 de paroladir ve desen
       // onu tanimaz (2026-11-12, beyaz liste kalkinca).
       if (degerAcik(dAdi(anahtar)) && maskText(oge) === oge) return oge;
       devam = true;

@@ -20,6 +20,21 @@ const { assess, flattenFindings } = require('../assess.cjs');
 const { rebootReadiness, KOD_ANLAMI } = require('../reboot-readiness.cjs');
 const mask = require('../mask.cjs');
 const { buildTargets, discover } = require('../../retirement/discover.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const XS = {
+  b64: Buffer.from(sahteSir()).toString('base64'),
+  quoted: `quoted ${sahteSir()}`,
+  dsx: sahteSir('Dsx'),
+  tok: sahteSir('T0k'),
+};
+const C15 = {
+  ks: sahteSir('ks'),
+  tk: sahteSir('tk'),
+  g1: sahteSir('gizli1'),
+  g2: sahteSir('gizli2'),
+};
+const HAM = Array.from({ length: 8 }, (_, i) => sahteSir(`abc${i + 1}`));
 
 // ── ortak fixture yardimcilari ──────────────────────────────────────────────────────
 const BUGUN = '2026-10-01';
@@ -1889,7 +1904,7 @@ test("M1/M2 tirnakli deger ve XML bicimli sir JBOSS.note / WEB.detail / LoadIssu
         host_name: 'm',
         host_state: 'running',
         cli: 'FAIL',
-        note: 'cli rc=1 <secret value="cGFzc3dvcmQ="/> x',
+        note: `cli rc=1 <secret value="${XS.b64}"/> x`,
       },
     ],
     web: [
@@ -1898,7 +1913,7 @@ test("M1/M2 tirnakli deger ve XML bicimli sir JBOSS.note / WEB.detail / LoadIssu
         check_class: 'UNKNOWN',
         syntax_verification: 'NOT_VERIFIED',
         vhost_trust: 'NONE',
-        detail: 'ERR password="quoted secret" <password>Dsx77</password>',
+        detail: `ERR password="${XS.quoted}" <password>${XS.dsx}</password>`,
       }),
     ],
     loadIssues: [
@@ -1906,13 +1921,13 @@ test("M1/M2 tirnakli deger ve XML bicimli sir JBOSS.note / WEB.detail / LoadIssu
         host: APP,
         scan_date: BUGUN,
         issue: 'SQL_ERROR',
-        detail: 'token="T0k3n"',
+        detail: `token="${XS.tok}"`,
         run_at: `${BUGUN}T14:00:00Z`,
       },
     ],
   });
   const json = JSON.stringify(hostDetail(sunucu(r, APP)));
-  for (const sir of ['cGFzc3dvcmQ=', 'quoted secret', 'Dsx77', 'T0k3n'])
+  for (const sir of [XS.b64, XS.quoted, XS.dsx, XS.tok])
     assert.ok(!json.includes(sir), `maskelenmemis sir: ${sir}`);
   assert.ok(json.includes('<secret value=\\"***\\"/>'), 'XML bicimi korunmadi');
   assert.ok(json.includes('password=\\"***\\"'), 'tirnaklar korunmadi');
@@ -1943,8 +1958,15 @@ test("D1-C26 ortak 43 maske vakasi (14 sozlesme + M1-M3 + Unicode + jvm_arg_diff
     jvm_arg_diff: mask.maskJvmArgDiff,
   };
   for (const v of VAKALAR) {
-    const girdi = sekme(v.girdi);
-    const beklenen = sekme(v.beklenen);
+    // {{SIRn}}: vaka basina kosuda uretilen sahte sir (ayni n ayni deger, farkli n farkli deger).
+    const sirlar = new Map();
+    const doldur = (s) =>
+      sekme(s).replace(/\{\{SIR(\d+)\}\}/g, (_, n) => {
+        if (!sirlar.has(n)) sirlar.set(n, sahteSir(`s${n}`));
+        return sirlar.get(n);
+      });
+    const girdi = doldur(v.girdi);
+    const beklenen = doldur(v.beklenen);
     assert.ok(Object.hasOwn(ISLEV, v.tur), `vaka ${v.no}: bilinmeyen tur ${v.tur}`);
     const cikti = ISLEV[v.tur](girdi);
     assert.equal(cikti, beklenen, `vaka ${v.no}`);
@@ -1964,7 +1986,9 @@ test('G7 desenler sekmeyi asamaz: R1-R6 icinde bosluk sinifi [[:space:]] / \\s Y
 test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ LISTE; discover hub.runningKnown', () => {
   const { hostDetail } = require('../index.cjs');
   const d = {
-    hosts: [H3(APP, { products: 'JBOSS7 IHS', note: 'kullanici=www x.keyStorePassword=abc' })],
+    hosts: [
+      H3(APP, { products: 'JBOSS7 IHS', note: `kullanici=www x.keyStorePassword=${C15.ks}` }),
+    ],
     jboss: [
       {
         host: APP,
@@ -1972,7 +1996,7 @@ test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ 
         host_name: 'm',
         host_state: 'running',
         cli: 'FAIL',
-        note: 'x.keyStorePassword=abc dzdo',
+        note: `x.keyStorePassword=${C15.ks} dzdo`,
       },
     ],
     jvms: [
@@ -1982,8 +2006,7 @@ test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ 
         auto_start: 'true',
         server_state: 'running',
         ports: '8080',
-        jvm_args:
-          '-Xmx2g -Dfoo.bar=baz -Djboss.node.name=n1 -Ddb.password=gizli1 -Ddb.url=jdbc://u:gizli2@h',
+        jvm_args: `-Xmx2g -Dfoo.bar=baz -Djboss.node.name=n1 -Ddb.password=${C15.g1} -Ddb.url=jdbc://u:${C15.g2}@h`,
       }),
     ],
     web: [
@@ -1992,14 +2015,14 @@ test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ 
         check_class: 'UNKNOWN',
         syntax_verification: 'NOT_VERIFIED',
         vhost_trust: 'NONE',
-        detail: 'sozdizimi OLCULEMEDI: token: xyz',
+        detail: `sozdizimi OLCULEMEDI: token: ${C15.tk}`,
       }),
     ],
   };
   const h = sunucu(A(d), APP);
   const det = hostDetail(h);
   const json = JSON.stringify(det);
-  for (const sir of ['abc', 'xyz', 'gizli1', 'gizli2'])
+  for (const sir of [C15.ks, C15.tk, C15.g1, C15.g2])
     assert.ok(!json.includes(sir), `ayrintida maskelenmemis sir: ${sir}`);
   assert.match(det.jboss[0].note, /keyStorePassword=\*\*\*/);
   // 2026-11-12 (yalniz parolalar gizli): sir adli olmayan -D acik, degerindeki kimlikli URL gizli
@@ -2021,26 +2044,25 @@ test('D1-C15 hostDetail maskeli: note/detail/bulgu metni deseni, jvm_args BEYAZ 
   assert.equal(det2.jvms[0].jvmArgs, '-Dapp.encryption.key=*** -Duser.timezone=UTC');
   assert.equal(det2.jvms[0].jvmArgDiff, '-Dfoo.bar running=a configured=b');
   // bulgu listesi (Bulgular sekmesi) de maskeli metin tasir
-  assert.ok(!JSON.stringify(flattenFindings([h])).includes('abc'));
+  assert.ok(!JSON.stringify(flattenFindings([h])).includes(C15.ks));
   // hostDetail KENDI maskesini uygular (assess'ten bagimsiz ucuncu katman): ham sunucu nesnesi
   const ham = {
     ...h,
-    note: 'pass=abc1',
-    findings: [{ code: 'X', severity: 'info', area: 'scan', text: 'token: abc2', fix: null }],
-    jboss: [{ gen: 7, note: 'password=abc3', cliRescue: 'runs=1 secret=abc4' }],
-    web: [{ product: 'IHS', detail: 'pwd=abc5', runningSrc: 'PS' }],
+    note: `pass=${HAM[0]}`,
+    findings: [{ code: 'X', severity: 'info', area: 'scan', text: `token: ${HAM[1]}`, fix: null }],
+    jboss: [{ gen: 7, note: `password=${HAM[2]}`, cliRescue: `runs=1 secret=${HAM[3]}` }],
+    web: [{ product: 'IHS', detail: `pwd=${HAM[4]}`, runningSrc: 'PS' }],
     jvms: [
       {
         ...h.jvms[0],
-        jvmArgs: '-Dfoo.password=abc6',
-        configuredJvmArgs: '-Dbar.token=abc7',
-        jvmArgDiff: '-Dfoo.secret running=abc8 configured=x',
+        jvmArgs: `-Dfoo.password=${HAM[5]}`,
+        configuredJvmArgs: `-Dbar.token=${HAM[6]}`,
+        jvmArgDiff: `-Dfoo.secret running=${HAM[7]} configured=x`,
       },
     ],
   };
   const hamJson = JSON.stringify(hostDetail(ham));
-  for (const sir of ['abc1', 'abc2', 'abc3', 'abc4', 'abc5', 'abc6', 'abc7', 'abc8'])
-    assert.ok(!hamJson.includes(sir), `hostDetail maskelemedi: ${sir}`);
+  for (const sir of HAM) assert.ok(!hamJson.includes(sir), `hostDetail maskelemedi: ${sir}`);
   // discover: UNMEASURED -> bilinmiyor; BLIND+PS ve kolonsuz satir -> bilinen
   const t = buildTargets(
     'CRM',
@@ -2334,7 +2356,7 @@ test('D1-C11 + P9: v3 semada kolonlar acik listede; yildizli SELECT yok; filo Jv
           host: APP,
           scan_date: gunumuz,
           issue: 'SQL_ERROR',
-          detail: 'password=abc',
+          detail: `password=${sahteSir()}`,
           run_at: new Date(),
         },
       ],

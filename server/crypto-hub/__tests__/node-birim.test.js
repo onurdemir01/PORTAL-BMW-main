@@ -14,6 +14,7 @@ const N = require('../../../shared/cryptoHubNodes.cjs');
 const NODE = require('../node.cjs');
 const H = require('./_node_harness.cjs');
 const { tenantOf } = require('../kiracilar.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const okuma = (o) => ({ parsed: NODE.parseNodeLines(H.satirlar(o)), at: Date.now() });
 const coz = (b) => JSON.parse(Buffer.from(b, 'base64').toString('utf8'));
@@ -166,7 +167,7 @@ test('N2b maske suzgeci: ham deger hicbir alanda kalmaz; (bos) gecer', () => {
   for (const [girdi, beklenen] of [
     ['https://eth-a.example.net/****', 'https://eth-a.example.net/****'],
     ['wss://h.example:8546', 'wss://h.example:8546'],
-    ['https://u:p@h.example', '****'],
+    [`https://u:${sahteSir()}@h.example`, '****'],
     ['https://h.example/v3/abc', '****'],
     ['https://h.example?key=abc', '****'],
     ['****', '****'],
@@ -1090,7 +1091,7 @@ test('N17 degerDogrula / maskele: sozlesme vektorleri; desen kaynak metinleri so
     ['https://eth.node.invalid/v3/KEY123', 'url', null, 'https://eth.node.invalid/****'],
     ['https://h.invalid:8545', 'url', null, 'https://h.invalid:8545'],
     ['https://h.invalid/', 'url', null, 'https://h.invalid'],
-    ['wss://u:p@xrpl.invalid:51233', 'url', null, 'wss://xrpl.invalid:51233/****'],
+    [`wss://u:${sahteSir()}@xrpl.invalid:51233`, 'url', null, 'wss://xrpl.invalid:51233/****'],
     ['https://h.invalid?auth=K', 'url', null, 'https://h.invalid/****'],
     ['wss://sol.invalid:8443/websocket?auth=K', 'url', null, 'wss://sol.invalid:8443/****'],
     ['https://[::1]:8545/x', 'url', null, 'https://[::1]:8545/****'],
@@ -1234,7 +1235,7 @@ test('N18 launchOncesiDegerEkle: mutlu yol, her ret ayri, hata metninde deger yo
     ['plan ozeti uyusmuyor', (t) => (t.pendingLaunch.extraVars.crypto_hub_node_expect_b64 += 'x')],
     ['deger yok (temizlenmis)', (_t, d) => (d.satir.yeni_deger_secret = null)],
     ['deger yok (temizlenmis)', (_t, d) => (d.satir.yeni_deger_secret = '')],
-    ['deger cozulemedi', (_t, d) => (d.satir.yeni_deger_secret = 'enc:v1:bozuk')],
+    ['deger cozulemedi', (_t, d) => (d.satir.yeni_deger_secret = `enc:v1:${sahteSir('bozuk')}`)],
     [
       'deger bicimi gecersiz',
       (_t, d) => (d.satir.yeni_deger_secret = env.encryptSecretValue('{bozuk}')),

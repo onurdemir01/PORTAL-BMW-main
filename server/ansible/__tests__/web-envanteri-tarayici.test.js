@@ -32,6 +32,7 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { adaylar } = require('./fixtures/python-bul.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const BETIK = path.join(
   __dirname,
@@ -266,7 +267,7 @@ test(
         '  ProxyPass / balancer://app2/',
         '  ProxyPass /hc !',
         '  <Location /eski>',
-        '    ProxyPass http://user:sir@eskisrv:8080/eski',
+        `    ProxyPass http://user:${sahteSir()}@eskisrv:8080/eski`,
         '  </Location>',
         '  RewriteRule ^/yeni/(.*)$ ajp://yenisrv:8209/yeni/$1 [P,L]',
         '  RewriteRule ^/x$ /y [R]',

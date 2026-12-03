@@ -85,6 +85,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const AWX_CIKTI_PAROLA = sahteSir('gizli');
+const ARSIV_PAROLA = sahteSir('s3cret');
 
 function sahte(rel, exports) {
   const p = Module._resolveFilename(path.join(__dirname, rel), module);
@@ -132,7 +136,7 @@ function sifirla() {
       eventProcessingFinished: true,
     },
     awxHata: null,
-    cikti: 'TASK [x]\npassword=gizli123 ok\n',
+    cikti: `TASK [x]\npassword=${AWX_CIKTI_PAROLA} ok\n`,
     invHata: null,
     nginxEnv: { ORNGXT33: 'test' },
     invEnv: { ORNGXT33: 'Test', ORNGXT34: 'Test' },
@@ -1457,12 +1461,16 @@ test(
   async () => {
     sifirla();
     senaryoEkle();
-    D.launchHata = Object.assign(new Error('400 variables_needed_to_start password=abc'), {
-      status: 400,
-    });
+    const hataParolasi = sahteSir();
+    D.launchHata = Object.assign(
+      new Error(`400 variables_needed_to_start password=${hataParolasi}`),
+      {
+        status: 400,
+      },
+    );
     let r = await istek('POST', '/kosular/on-kontrol', { body: GOVDE() });
     assert.deepEqual([r.statusCode, r.body.code], [424, 'awx_okunamadi']);
-    assert.doesNotMatch(r.body.message, /abc/, 'AWX hata metni maskelenmedi');
+    assert.ok(!r.body.message.includes(hataParolasi), 'AWX hata metni maskelenmedi');
     assert.ok(
       [...D.kilitler.values()].every((k) => !k.held),
       'kesin retten sonra kilit tutuldu',
@@ -1587,7 +1595,7 @@ test(
       ardindan: {
         desen: /^UPDATE nginx_loadtest_kilitleri SET held = 0/,
         onek: 'G|',
-        mesaj: 'baglanti koptu password=gizli123',
+        mesaj: `baglanti koptu password=${AWX_CIKTI_PAROLA}`,
       },
     };
     const uyarilar = [];
@@ -1614,7 +1622,7 @@ test(
       birakma[0],
       /^\[NginxYukTesti\] kilit birakilamadi \(TTL ile dusecek\): baglanti koptu password=/,
     );
-    assert.doesNotMatch(birakma[0], /gizli123/, 'uyari maskelenmedi');
+    assert.ok(!birakma[0].includes(AWX_CIKTI_PAROLA), 'uyari maskelenmedi');
     r = await istek('POST', '/kosular/on-kontrol', { body: SGOVDE() });
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.kilit],
@@ -1843,7 +1851,7 @@ test(
     let r = await istek('GET', `/kosular/${id}/durum`);
     assert.equal(r.statusCode, 200);
     assert.equal(r.body.finished, false);
-    assert.doesNotMatch(r.body.output, /gizli123/, 'cikti maskelenmedi');
+    assert.ok(!r.body.output.includes(AWX_CIKTI_PAROLA), 'cikti maskelenmedi');
     assert.deepEqual(D.ciktiCagri.at(-1)[2], { artimli: true }, 'suren is artimli okunmadi');
     const tam = r.body.output;
     r = await istek('GET', `/kosular/${id}/durum?since=5`);
@@ -1881,10 +1889,10 @@ test(
     D.awxHata = Object.assign(new Error('sunucu yok'), { status: 404, code: 'awx_server_missing' });
     r = await istek('GET', `/kosular/${id}/durum`);
     assert.deepEqual([r.statusCode, r.body.code], [409, 'awx_okunamadi']);
-    D.arsiv.push({ sid: 3, jid: 900, stdout: 'eski password=s3cret' });
+    D.arsiv.push({ sid: 3, jid: 900, stdout: `eski password=${ARSIV_PAROLA}` });
     r = await istek('GET', `/kosular/${id}/durum`);
     assert.deepEqual([r.statusCode, r.body.kaynak, r.body.finished], [200, 'arsiv', true]);
-    assert.doesNotMatch(r.body.output, /s3cret/);
+    assert.ok(!r.body.output.includes(ARSIV_PAROLA));
     r = await istek('GET', '/kosular/999/durum');
     assert.deepEqual([r.statusCode, r.body.code], [409, 'kosu_yok']);
   },
@@ -2264,10 +2272,11 @@ test(
       r.body.message,
       "AWX işi iptal edildi, ancak durdurma işi başlatılamadı: AWX işi başlatılamadı: AWX 503 Service Unavailable. Uzaktaki k6 / kaydedici sürüyor olabilir; Durdur'u yeniden deneyin. Kilitler koşunun süre sınırına kadar tutulur.",
     );
-    D.launchHata = Object.assign(new Error('AWX 503 password=gizli'), { status: 503 });
+    const durdurParolasi = sahteSir('gizli');
+    D.launchHata = Object.assign(new Error(`AWX 503 password=${durdurParolasi}`), { status: 503 });
     r = await istek('POST', `/kosular/${k0.kosuId}/durdur`);
     assert.equal(r.body.code, 'durdur_baslatilamadi');
-    assert.doesNotMatch(JSON.stringify(r.body), /gizli/, 'AWX hata metni maskelenmedi');
+    assert.ok(!JSON.stringify(r.body).includes(durdurParolasi), 'AWX hata metni maskelenmedi');
     for (const [kk, v] of D.kilitler)
       assert.deepEqual(
         [v.held, v.awx_job_id, v.bag_turu],

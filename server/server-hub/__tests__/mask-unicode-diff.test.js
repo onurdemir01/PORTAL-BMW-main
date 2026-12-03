@@ -10,6 +10,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const mask = require('../mask.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const I_NOKTALI = String.fromCharCode(0x130);
 const I_NOKTASIZ = String.fromCharCode(0x131);
@@ -78,16 +79,19 @@ test('T2-M2 jvm_arg_diff sinir durumlari (loader maske_jvm_diff ve tarayici jd()
   );
   // acgozlu: SON ' configured=' ayirir; deger satir sonu tasisa da ('s') oge bicimine uyar.
   // 2026-11-12 (yalniz parolalar gizli): sir adli olmayan anahtar ACIK; degerinde sir deseni varsa oge
-  // TAMAMEN gizlenir ('k running=password=X configured=Y': Y de parola).
+  // TAMAMEN gizlenir ('k running=password=<p1> configured=<p2>': p2 de parola).
   assert.equal(d('k running=a configured=b configured=c'), 'k running=a configured=b configured=c');
   assert.equal(d('k running=a\nb configured=c'), 'k running=a\nb configured=c');
-  assert.equal(d('k running=password=p1 configured=p2'), 'k running=*** configured=*** (farkli)');
+  assert.equal(
+    d(`k running=password=${sahteSir()} configured=${sahteSir()}`),
+    'k running=*** configured=*** (farkli)',
+  );
   assert.equal(
     d('-Dk.app.ses.secret running=a configured=b'),
     '-Dk.app.ses.secret running=*** configured=*** (farkli)',
   );
   // ' configured=' yoksa oge bicimsizdir: ilk belirtec ('k') acik -> serbest metin maskesi
-  assert.equal(d('k running=password=p1'), 'k running=password=***');
+  assert.equal(d(`k running=password=${sahteSir()}`), 'k running=password=***');
   // -X ogesi serbest maskeden gecer (normal -X degeri degismez)
   assert.equal(d('-Xmx running=2048m configured=4096m'), '-Xmx running=2048m configured=4096m');
   // kesme isareti yalniz SONDA korunur; ortadaki ' ...+N' oge metnidir
@@ -103,10 +107,11 @@ test('T2-M2 jvm_arg_diff sinir durumlari (loader maske_jvm_diff ve tarayici jd()
 test('#5 jvm_arg_diff bicimsiz oge: ilk belirtec karari + devam (loader ve tarayici jd() ile ayni)', () => {
   const d = mask.maskJvmArgDiff;
   // degerdeki '; ' sir anahtarli ogeyi boler: hicbir parca acik kalmaz (ortak vaka 35, 36)
-  const sizinti = '-Ddb.password running=Gizli1; Parola2 configured=Yeni3; Parola4';
+  const sirlar = ['Gizli', 'Parola', 'Yeni', 'Parola'].map((e) => sahteSir(e));
+  const sizinti = `-Ddb.password running=${sirlar[0]}; ${sirlar[1]} configured=${sirlar[2]}; ${sirlar[3]}`;
   const cikti = d(sizinti);
   assert.equal(cikti, '-Ddb.password ***; ***; ***');
-  for (const sir of ['Gizli1', 'Parola2', 'Yeni3', 'Parola4']) assert.ok(!cikti.includes(sir), sir);
+  for (const sir of sirlar) assert.ok(!cikti.includes(sir), sir);
   // 'partial; ' oneki ve ' ...+N' kesme isareti bicimsiz ogede de korunur
   assert.equal(
     d('partial; -Ddb.password running=a; b configured=c ...+2'),
@@ -116,13 +121,13 @@ test('#5 jvm_arg_diff bicimsiz oge: ilk belirtec karari + devam (loader ve taray
   assert.equal(d('-Dfoo  running=abc configured=def'), '-Dfoo  running=abc configured=def');
   assert.equal(d('-Dfoo.token  running=abc configured=def'), '-Dfoo.token ***');
   assert.equal(
-    d('-Djboss.node.name  running=password=x configured=y'),
+    d(`-Djboss.node.name  running=password=${sahteSir()} configured=y`),
     '-Djboss.node.name  running=password=*** configured=y',
   );
   // -D'siz anahtar da ayni karar; ilk belirtecin kendisi serbest maskeden gecer
   assert.equal(d('jboss.node.name running=n1'), 'jboss.node.name running=n1');
-  assert.equal(d('-Ddb.password=Pw1 x'), '-Ddb.password=*** ***');
-  assert.equal(d('http://u:Pw2@h x'), 'http://u:***@h x');
+  assert.equal(d(`-Ddb.password=${sahteSir()} x`), '-Ddb.password=*** ***');
+  assert.equal(d(`http://u:${sahteSir()}@h x`), 'http://u:***@h x');
   // ilk belirteci bos (bosluk ile baslayan) oge: '' sir adi degil -> serbest maske
   assert.equal(d(' running=a'), ' running=a');
   // boslugu olmayan bicimsiz oge yalniz serbest maske; devam BASLATMAZ

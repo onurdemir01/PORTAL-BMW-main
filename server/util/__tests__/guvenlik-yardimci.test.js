@@ -15,6 +15,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const express = require('express');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_TOP_SECRET_HEADER = sahteSir('top-secret-h');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const {
@@ -104,11 +106,11 @@ test('GY4 sessionOrIpKey sahte x-portal-user basligini yoksayar', () => {
     });
     assert.equal(keySpoof, '127.0.0.10');
 
-    process.env.PORTAL_TRUSTED_HEADER_SECRET = 'top-secret-header-token';
+    process.env.PORTAL_TRUSTED_HEADER_SECRET = SAHTE_TOP_SECRET_HEADER;
     process.env.PORTAL_TRUSTED_HEADER_ALLOWED_USERS = 'svc-bot';
     const keyTrusted = sessionOrIpKey({
       headers: {
-        'x-portal-auth-secret': 'top-secret-header-token',
+        'x-portal-auth-secret': SAHTE_TOP_SECRET_HEADER,
         'x-portal-user': 'svc-bot',
       },
       ip: '127.0.0.11',

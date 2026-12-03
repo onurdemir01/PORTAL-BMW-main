@@ -30,6 +30,9 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { BASH, BASH_SURUM, posixYol } = require('./fixtures/kabuk.cjs');
 const { adaylar, pythonBul } = require('./fixtures/python-bul.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// .env'deki sahte sir her kosuda uretilir (repoda sabit sir yok); sizinti kontrolu degerin kendisiyle.
+const ENV_SIR = sahteSir('gizli-deger-');
 
 const DIR = path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'spa_package_install');
 const PLAYBOOK = path.join(DIR, 'spa_package_install.yml');
@@ -1462,7 +1465,7 @@ const PROXY_IYI = [
   'http://proxy.example.invalid:1',
 ];
 const PROXY_KOTU = [
-  'http://kul:tok@proxy.example.invalid:3128',
+  `http://kul:${sahteSir('tok')}@proxy.example.invalid:3128`,
   'http://kul@proxy.example.invalid:3128',
   'https://proxy.example.invalid:3128',
   'http://proxy example.invalid:3128',
@@ -1891,7 +1894,7 @@ function envKos(d, deger, ek = {}) {
 
 const ENV_ESKI = [
   '# genel sablon',
-  'SECRET_TOKEN=gizli-deger-123',
+  `SECRET_TOKEN=${ENV_SIR}`,
   `ACCESS_CONTROL_ALLOW_ORIGIN='${ORIGIN_ESKI}'`,
   'OTHER_SETTING="a b"',
   `export ACCESS_CONTROL_ALLOW_ORIGIN="${ORIGIN_ESKI}"`,
@@ -2219,7 +2222,7 @@ test(
         okunur(envDosya),
         [
           '# genel sablon',
-          'SECRET_TOKEN=gizli-deger-123',
+          `SECRET_TOKEN=${ENV_SIR}`,
           `${O}='${ORIGIN}'`,
           'OTHER_SETTING="a b"',
           `${M}='GET, POST'`,
@@ -2637,18 +2640,18 @@ test(
       ['export', `export ${O}='${ORIGIN_ESKI}'`, ORIGIN_ESKI],
     ]) {
       sahteIle([], (d) => {
-        const env = `SECRET_TOKEN=gizli-deger-123\r\n${satir}\nOTHER=1\n`;
+        const env = `SECRET_TOKEN=${ENV_SIR}\r\n${satir}\nOTHER=1\n`;
         const { envDosya } = kurulu(d, { env, origin: deger });
         const p = envKos(d, { [O]: deger }, { SPI_MODE: 'plan' });
         assert.equal(p.status, 'PLAN_OK', `${ad}: ${p.r.stdout}`);
         assert.equal(p.message, `CORS DEGISECEK: ${O}; .env var, kurulu surum ${VER}`, ad);
         assert.match(p.r.stdout, /\[kanonik degil: /, ad);
-        assert.ok(!p.r.stdout.includes('gizli-deger'), ad);
+        assert.ok(!p.r.stdout.includes(ENV_SIR), ad);
         const s = envKos(d, { [O]: deger });
         assert.equal(s.status, 'OK', `${ad}: ${s.r.stdout}`);
         assert.equal(
           okunur(envDosya),
-          `SECRET_TOKEN=gizli-deger-123\r\n${O}='${deger}'\nOTHER=1\n`,
+          `SECRET_TOKEN=${ENV_SIR}\r\n${O}='${deger}'\nOTHER=1\n`,
           `${ad}: yeniden yazilmadi`,
         );
         // configuration degeri source sonrasi BIREBIR gordu (boru / kacis kaybi yok).

@@ -18,6 +18,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
 const express = require('express');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 function sahte(yol, exp) {
   const m = new Module(yol, null);
@@ -183,9 +184,9 @@ test('JP1 izin listesi ve sir anahtari', () => {
     '-agentlib:jdwp',
     '-Djava.security.manager=allow',
     '-Xmx2g -Dx=1',
-    '-Ddb.password=x',
+    `-Ddb.password=${sahteSir()}`,
     '-Dapi.key=x',
-    '-Dkeystore.pass=x',
+    `-Dkeystore.pass=${sahteSir()}`,
     '-Dsecret=x',
     '-Xmx2g' + String.fromCharCode(10) + '-Dx=1',
     // inceleme 2026-11-11: baska dosyadan secenek / sinif yukleyen, uzak yonetim acan, TLS degistiren
@@ -204,7 +205,7 @@ test('JP1 izin listesi ve sir anahtari', () => {
   assert.equal(J.anahtar('-Dapp.env=a'), '-Dapp.env');
   // Sir anahtari zaten reddedilir: sir olmayan deger onaylayan gorsun diye ACIK; sir desenli yine gizli.
   assert.equal(J.goster('-Dapp.env=prod'), '-Dapp.env=prod');
-  assert.equal(J.goster('-Ddb.password=x'), '-Ddb.password=<gizli>');
+  assert.equal(J.goster(`-Ddb.password=${sahteSir()}`), '-Ddb.password=<gizli>');
   assert.equal(J.goster('-Xmx2g'), '-Xmx2g');
 });
 

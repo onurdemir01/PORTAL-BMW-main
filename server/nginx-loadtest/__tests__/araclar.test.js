@@ -34,6 +34,9 @@ const {
   SHA_K6_ARSIV,
   SHA_WRK_KAYNAK,
 } = require('./arac-sahte-tablo.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const CIKTI_PAROLA = sahteSir('gizli');
 
 function sahte(rel, exports) {
   const p = Module._resolveFilename(path.join(__dirname, rel), module);
@@ -215,7 +218,7 @@ sahte('../../ansible/runner.cjs', {
     if (D.awxHata) throw D.awxHata;
     return { jobId: jid, ...D.awx };
   },
-  getJobOutputOnServer: async () => ({ output: 'PLAY [araclar]\npassword=gizli ok\n' }),
+  getJobOutputOnServer: async () => ({ output: `PLAY [araclar]\npassword=${CIKTI_PAROLA} ok\n` }),
   cancelJobOnServer: async (sid, jid) => {
     D.iptal.push([sid, jid]);
     return { canceled: true };
@@ -315,7 +318,7 @@ test('AR1 ortam: derleme listesi, vekil, k6 surumu, sabit ozetler', () => {
     hata: null,
   });
   for (const kotu of [
-    'http://u:p@x:80',
+    `http://u:${sahteSir()}@x:80`,
     'http://u@x:80',
     'https://x:80',
     'http://x:80/y',
@@ -460,7 +463,7 @@ test('AR2 extra_vars: 10 anahtar, sira, metin; son kapi her kurali yakalar', () 
     [{ yuk_k6_arsiv_sha256: '' }, 'yuk_k6_arsiv_sha256'],
     [{ yuk_wrk_kaynak_sha256: 'a'.repeat(63) }, 'yuk_wrk_kaynak_sha256'],
     [{ yuk_wrk_kaynak_sha256: '' }, 'yuk_wrk_kaynak_sha256'],
-    [{ yuk_proxy: 'http://u:p@h:80' }, 'yuk_proxy'],
+    [{ yuk_proxy: `http://u:${sahteSir()}@h:80` }, 'yuk_proxy'],
     [{ yuk_proxy: 'https://h:80' }, 'yuk_proxy'],
     [{ yuk_proxy: 'http://h' }, 'yuk_proxy'],
     [{ yuk_proxy: 'http://h:80/x' }, 'yuk_proxy'],
@@ -505,7 +508,8 @@ test(
         'ORNGXT34 derleme makinesi izin listesinde değil (NGINX_LOADTEST_DERLEME_HOSTLARI).',
       ],
     );
-    process.env.NGINX_LOADTEST_ARAC_PROXY = 'http://u:p@px:80';
+    const vekilParola = sahteSir();
+    process.env.NGINX_LOADTEST_ARAC_PROXY = `http://u:${vekilParola}@px:80`;
     r = await istek('POST', '/araclar', { body: {} });
     assert.deepEqual(
       [r.statusCode, r.body.code, r.body.message],
@@ -515,7 +519,7 @@ test(
         'NGINX_LOADTEST_ARAC_PROXY geçersiz (yalnız http://<ad>:<port>, kimlik bilgisi yok); araçlar hazırlanamaz.',
       ],
     );
-    assert.ok(!JSON.stringify(r.body).includes('u:p@'), 'vekil kimligi yanita sizdi');
+    assert.ok(!JSON.stringify(r.body).includes(vekilParola), 'vekil kimligi yanita sizdi');
     delete process.env.NGINX_LOADTEST_ARAC_PROXY;
     r = await istek('POST', '/araclar', { body: {} });
     assert.deepEqual(
@@ -870,7 +874,7 @@ test(
     assert.equal(JSON.parse(s.sonuc).araclar.wrk_openssl, 'OpenSSL 1.1.1i  8 Dec 2020');
     assert.deepEqual(tutulan(), [], 'basarili isin kilitleri birakilmadi');
     assert.equal(D.arsiv.length, 1);
-    assert.doesNotMatch(D.arsiv[0][2], /gizli/, 'arsiv maskelenmedi');
+    assert.ok(!D.arsiv[0][2].includes(CIKTI_PAROLA), 'arsiv maskelenmedi');
     // PU3: AWX successful ama playbook durum HATA (araclar bolumu tam ve gecerli): FAILED, sha kolonlari NULL.
     ({ s } = await sonuc(
       {},

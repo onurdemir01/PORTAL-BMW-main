@@ -95,7 +95,7 @@ function jsonNesne(s) {
 
 // ── MASKE ──────────────────────────────────────────────────────────────────────────────────────
 // Zincir: redactSecrets(maskSecrets(yerelMaske(ham))). maskSecrets yalniz password= / -password / PWD=
-// kelimesini yakalar; tirnakli anahtari (`"TBMWANS_PWD": "x"`), become_pass / ssh_pass / client_secret /
+// kelimesini yakalar; tirnakli anahtari (`"TBMWANS_PWD": "<parola>"`), become_pass / ssh_pass / client_secret /
 // api_key / token anahtarlarini, bosluklu ya da kacisli tirnakli degeri, Basic yetki basligini ve URL
 // icindeki kimligi GORMEZ (denetim G5): yerelMaske once onlari maskeler. redactSecrets Portal'in kendi
 // AWX sirlarini (sunucu token'i, parola, Bearer) maskeler.

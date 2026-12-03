@@ -20,10 +20,11 @@ const {
   sablonDegiskenAlanlari,
   nesnedenAyikla,
 } = require('../degisken-gizle.cjs');
+const { sahteSir, rastgele, sahteOzelAnahtar } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
-// Sentetik degerler: gercek hicbir sirla iliskisi yoktur.
-const PAROLA = 'Ornek-Parola-0001';
-const BELIRTEC = 'ornekbelirtec0123456789abcdefgh';
+// Sentetik degerler her kosuda uretilir: gercek hicbir sirla iliskisi yoktur, repoda sabit sir yok.
+const PAROLA = sahteSir('Ornek-Parola-');
+const BELIRTEC = `ornekbelirtec${rastgele(18)}`;
 
 test('DG1 adi sir olan degisken cikar; digerleri aynen kalir', () => {
   const ham = [
@@ -60,7 +61,7 @@ test('DG2 adi masum ama degeri sir tasiyan degisken cikar', () => {
     adres: `https://kullanici:${PAROLA}@depo.example/yol`,
     baslik: `Bearer ${BELIRTEC}`,
     kanca: `https://akis.example/tetikle?api-version=1&sig=${BELIRTEC}`,
-    anahtar_metni: '-----BEGIN RSA PRIVATE KEY-----',
+    anahtar_metni: sahteOzelAnahtar('rsa').split('\n')[0],
   };
   for (const [ad, deger] of Object.entries(ornekler)) {
     const { metin, gizlenen } = awxDegiskenleriniAyikla(`ortam: qa\n${ad}: "${deger}"`);
@@ -105,7 +106,7 @@ test('DG4 ic ice sir: ust seviye degiskenin tamami cikar', () => {
     gizlenen: ['hedefler', 'kaynaklar'],
   });
   const { nesne, gizlenen } = nesnedenAyikla({
-    a: { b: { sifre: 'x' } },
+    a: { b: { sifre: sahteSir() } },
     c: [{ d: `Bearer ${BELIRTEC}` }],
     e: { f: 1 },
   });
@@ -261,21 +262,21 @@ test('DG9 YAML akis nesnesi liste ogesi ({ password: ... }) ust blogu cikarir', 
   const ham = [
     'ortam: qa',
     'hesaplar:',
-    "  - { user: 'app', password: 'GizliDeger99' }",
+    `  - { user: 'app', password: '${PAROLA}' }`,
     'surum: 2',
   ].join('\n');
   const r = awxDegiskenleriniAyikla(ham);
   assert.deepEqual(r.gizlenen, ['hesaplar']);
   assert.equal(r.metin, 'ortam: qa\nsurum: 2');
-  assert.ok(!r.metin.includes('GizliDeger99'));
+  assert.ok(!r.metin.includes(PAROLA));
 });
 
 test('DG10 Basic base64 ve kabuk/export env atamasi yakalanir', () => {
   const { awxDegiskenleriniAyikla } = require('../degisken-gizle.cjs');
   const ham = [
     'ortam: test',
-    'yetki_basligi: "Basic dXNlcjpwYXNzd29yZDEyMw=="',
-    'komut: "export PGPASSWORD=supersecret && psql"',
+    `yetki_basligi: "Basic ${Buffer.from(`user:${PAROLA}`).toString('base64')}"`,
+    `komut: "export PGPASSWORD=${PAROLA} && psql"`,
     'acik_alan: "merhaba"',
   ].join('\n');
   const r = awxDegiskenleriniAyikla(ham);

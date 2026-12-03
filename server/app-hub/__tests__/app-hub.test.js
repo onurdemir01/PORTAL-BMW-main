@@ -17,6 +17,14 @@ const path = require('node:path');
 const Module = require('node:module');
 const { spawnSync } = require('node:child_process');
 const express = require('express');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const SS = {
+  g1: sahteSir('gizli1'),
+  tok: sahteSir('abc'),
+  cok: sahteSir('cokgizli'),
+  ocp: sahteSir(),
+};
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const BETIK = path.join(
@@ -69,9 +77,9 @@ function sahteOcKur() {
       'app',
       'JAVA_OPTS',
       'deger',
-      '-Xmx1g -XX:+UseG1GC -Dspring.profiles.active=prod -Ddb.password=gizli1 -Dfoo=bar --token=abc123 -Duser.timezone=Europe/Istanbul',
+      `-Xmx1g -XX:+UseG1GC -Dspring.profiles.active=prod -Ddb.password=${SS.g1} -Dfoo=bar --token=${SS.tok} -Duser.timezone=Europe/Istanbul`,
     ].join(T),
-    ['ENVRAW', 'app', 'DB_PASSWORD', 'deger', 'cokgizli'].join(T),
+    ['ENVRAW', 'app', 'DB_PASSWORD', 'deger', SS.cok].join(T),
     ['ENVRAW', 'app', 'JAVA_TOOL_OPTIONS', 'ref', 'secret:jto-secret'].join(T),
     ['ENVRAW', 'app', 'OTHER', 'deger', 'x'].join(T),
     'SEL\tapp=musteri-api,',
@@ -128,7 +136,7 @@ function betikKos(env, sureSiniri = false) {
           OC_BIN: oc.replace(/\\/g, '/'),
           OCP_URL: 'https://api.x:6443',
           OCP_USER: 'u',
-          OCP_PASS: 'p',
+          OCP_PASS: SS.ocp,
           NS: 'musteri',
           APP: 'musteri-api',
           KUBECONFIG: kubeconfig,
@@ -161,7 +169,7 @@ test(
     assert.ok(deger.includes('-Duser.timezone=Europe/Istanbul'), deger);
     assert.ok(deger.includes('-Ddb.password=***'), 'parola maskelenmedi');
     assert.ok(deger.includes('-Dfoo=***'), 'beyaz liste disi -D acik kaldi');
-    for (const sir of ['gizli1', 'abc123', 'cokgizli', 'bar'])
+    for (const sir of [SS.g1, SS.tok, SS.cok, 'bar'])
       assert.ok(!r.stdout.includes(sir), `sir sizdi: ${sir}`);
     const jto = env.find((l) => l.split('\t')[4] === 'JAVA_TOOL_OPTIONS');
     assert.equal(jto.split('\t')[5], 'ref');
@@ -191,7 +199,7 @@ test(
       ['get', 'login'],
       `salt okunur degil: ${[...altKomutlar]}`,
     );
-    assert.ok(!/OCP_PASS|--password=p\b/.test(r.stdout));
+    assert.ok(!/OCP_PASS/.test(r.stdout) && !r.stdout.includes(SS.ocp));
   },
 );
 

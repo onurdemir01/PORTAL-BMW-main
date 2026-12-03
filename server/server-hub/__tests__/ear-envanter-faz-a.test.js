@@ -18,6 +18,13 @@ const { spawnSync } = require('node:child_process');
 
 const F = require('./fixtures/ear-envanter.cjs');
 const { adaylar } = require('../../ansible/__tests__/fixtures/python-bul.cjs');
+const { rastgele } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi degerler her kosuda uretilir (repoda sabit sir yok); SIR_ oneki sizinti kontrolu icin.
+const SR = new Map();
+const sr = (n) => {
+  if (!SR.has(n)) SR.set(n, `SIR_${n}_${rastgele(6)}`);
+  return SR.get(n);
+};
 
 const KOK = path.join(__dirname, '..', '..', '..');
 const PLAYBOOK = path.join(
@@ -254,15 +261,14 @@ test('FA2b was_ozeti sunucu jvm: beyaz liste, IKINCI maske katmani, olculemedi a
     jvm_girisi: 1,
     ilk_heap_mb: '512',
     en_cok_heap_mb: 2048,
-    jvm_argumanlari:
-      '-Xmx2g\t-Dapp.secret=SIR_1 -Djava.awt.headless=true --password=SIR_2 -Ddb.url=jdbc://u:SIR_3@h',
+    jvm_argumanlari: `-Xmx2g\t-Dapp.secret=${sr(1)} -Djava.awt.headless=true --password=${sr(2)} -Ddb.url=jdbc://u:${sr(3)}@h`,
     sistem_ozellikleri: [
       { ad: 'java.security.policy', deger: '/p', gizli: 1 },
-      { ad: 'com.ibm.ozel', deger: 'jdbc://u:SIR_4@h' },
-      { ad: 'javax.net.ssl.keyStorePassword', deger: 'SIR_5' },
+      { ad: 'com.ibm.ozel', deger: `jdbc://u:${sr(4)}@h` },
+      { ad: 'javax.net.ssl.keyStorePassword', deger: sr(5) },
       { ad: 'degersiz', deger: null },
     ],
-    debug_args: 'SIR_6',
+    debug_args: sr(6),
   }).jvm;
   assert.deepEqual(j, {
     yol: '/x/server.xml',
@@ -282,7 +288,7 @@ test('FA2b was_ozeti sunucu jvm: beyaz liste, IKINCI maske katmani, olculemedi a
   });
   assert.ok(!JSON.stringify(j).includes('SIR_'), "sir was_ozeti JSON'una girdi");
   // Olculemedi: yalniz yol + durum; listede olmayan durum HATA
-  assert.deepEqual(sunucu({ yol: '/y', durum: 'IZIN', jvm_argumanlari: '-Dx=SIR_7' }).jvm, {
+  assert.deepEqual(sunucu({ yol: '/y', durum: 'IZIN', jvm_argumanlari: `-Dx=${sr(7)}` }).jvm, {
     yol: '/y',
     durum: 'IZIN',
   });

@@ -18,6 +18,7 @@ const path = require('node:path');
 const Module = require('node:module');
 
 const { talepSonTarihi, talepSonTarihiAlanlari } = require('../deadline.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
 const DK = 60000;
 const T0 = Date.parse('2026-10-15T08:00:00.000Z');
@@ -191,7 +192,7 @@ test('DL8 yanit alanlari: yalniz PENDING/LAUNCHING te hesaplanir, ISO dizgi done
 const SMART_ENV = {
   SMART_API_URL: 'https://smart.example',
   SMART_API_USERNAME: 'u',
-  SMART_API_PASSWORD: 'p',
+  SMART_API_PASSWORD: sahteSir(),
 };
 
 async function withEnv(vars, fn) {

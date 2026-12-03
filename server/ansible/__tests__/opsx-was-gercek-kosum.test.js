@@ -25,6 +25,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { ansiblePythonu } = require('./fixtures/python-bul.cjs');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const TBMWANS_PAROLA = sahteSir('deneme');
 
 const KAYNAK = path.join(__dirname, '..', 'playbooks', 'bmw_portal', 'opsx_was');
 const VAR = (komut) => spawnSync(komut, ['--version'], { stdio: 'ignore' }).status === 0;
@@ -156,7 +158,7 @@ test('GK4 kesif: DISCOVER + RESULT OK -> host ok, profiller gelir', ATLA, () => 
 test('GK5 islem: on kosullar verilince envanter adimi yazici sunucuda kosar', ATLA, () => {
   const r = oynat(BETIK_OK, 'opsx_was_operation.yml', {
     ...ISLEM,
-    tbmwans_pwd: 'deneme-degeri',
+    tbmwans_pwd: TBMWANS_PAROLA,
     portal_yazici_host: 'ORLABT02',
     portal_envanter_sql_sunucusu: 'db.ornek.invalid,1453',
   });
@@ -173,5 +175,5 @@ test('GK5 islem: on kosullar verilince envanter adimi yazici sunucuda kosar', AT
     /TASK \[--- \[Task\] dbo\.WASAppsInventory tek satir UPDATE/,
     'UPDATE gorevi yok',
   );
-  assert.doesNotMatch(r.stdout, /deneme-degeri/, 'parola ciktiya sizdi');
+  assert.ok(!r.stdout.includes(TBMWANS_PAROLA), 'parola ciktiya sizdi');
 });

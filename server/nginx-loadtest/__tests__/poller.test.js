@@ -40,6 +40,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+// Sizinti nobetcisi sahte sirlar her kosuda uretilir (repoda sabit sir yok).
+const STDOUT_PAROLA = sahteSir('gizli');
+const HATA_PAROLA = sahteSir('p4ss');
 
 function sahte(rel, exports) {
   const p = Module._resolveFilename(path.join(__dirname, rel), module);
@@ -74,7 +78,7 @@ function sifirla(ek = {}) {
       eventProcessingFinished: true,
     },
     awxHata: null,
-    cikti: 'PLAY [x]\nansible_password=gizli ok\n',
+    cikti: `PLAY [x]\nansible_password=${STDOUT_PAROLA} ok\n`,
     okunanDizin: null,
     okumaSecenek: null,
     okumaHatasi: null,
@@ -300,7 +304,7 @@ test('YPL1 on kontrol: DONE, ozet, kilit birakma, maskeli tek arsiv', async () =
   };
   D.awx.artifacts = {
     nginx_loadtest_result: JSON.stringify(
-      STATS({ islem: 'on_kontrol', kosu: null, on_kontrol: ok, hata: 'password=p4ss' }),
+      STATS({ islem: 'on_kontrol', kosu: null, on_kontrol: ok, hata: `password=${HATA_PAROLA}` }),
     ),
   };
   const o = await pl.kosuyuSonuclandir(KOSU({ islem: 'on_kontrol' }));
@@ -308,14 +312,17 @@ test('YPL1 on kontrol: DONE, ozet, kilit birakma, maskeli tek arsiv', async () =
   assert.equal(D.son.durum, 'DONE');
   assert.equal(D.son.gecerlilik, null);
   assert.equal(D.son.okOzet.yollar_toplam, 3);
-  assert.doesNotMatch(JSON.stringify(D.son), /abc123|p4ss/, 'sonuc maskelenmedi');
+  assert.ok(
+    !/abc123/.test(JSON.stringify(D.son)) && !JSON.stringify(D.son).includes(HATA_PAROLA),
+    'sonuc maskelenmedi',
+  );
   assert.deepEqual(
     D.kilitBirak.map((p) => p.slice(0, 2)),
     [[3, 900]],
   );
   assert.equal(D.kilitBirak[0][2], '2026-10-27T10:30:00.000Z');
   assert.equal(D.arsiv.length, 1);
-  assert.doesNotMatch(D.arsiv[0][2], /gizli/, 'arsivlenen stdout maskelenmedi');
+  assert.ok(!D.arsiv[0][2].includes(STDOUT_PAROLA), 'arsivlenen stdout maskelenmedi');
   assert.equal(D.okunanDizin, null, 'on kontrol /sw okudu');
   assert.ok(D.son.bitis instanceof Date);
   // Arsiv zaten varsa ikinci kez yazilmaz.
@@ -1416,7 +1423,7 @@ test('YPL21 geri alma sonucu yok: otomatik durdurma, kilit ona baglanir; baslama
   sifirla();
   D.awx = { ...D.awx, status: 'error', artifacts: {} };
   pl.otoDurdurKur(async () => {
-    throw new Error('AWX 503 password=gizli');
+    throw new Error(`AWX 503 password=${sahteSir()}`);
   });
   const o = await pl.kosuyuSonuclandir(SRV_KOSU());
   assert.equal(o.terminal, true);

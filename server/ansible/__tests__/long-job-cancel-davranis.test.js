@@ -55,8 +55,11 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
-const TOKEN = 'SIR-TOKEN-7f3a9c2e51';
+// Sahte AWX kimligi her kosuda uretilir (repoda sabit belirtec / parola yok).
+const TOKEN = sahteSir('SIR-TOKEN-');
+const AWX_PAROLA = sahteSir('pw');
 
 // Gelistirici ortamindan sizabilecek AWX/vekil degiskenleri testi baska yere goturmesin.
 for (const k of Object.keys(process.env)) {
@@ -181,7 +184,7 @@ function awxIstegi(req, res) {
   };
   // Kullanici/sifreli kurulum: Portal token'i Basic auth ile kendisi alir (fetchTokenV2).
   if (req.method === 'POST' && yol === '/api/v2/tokens/') {
-    const basic = 'Basic ' + Buffer.from('portal_svc:gizli-sifre-123').toString('base64');
+    const basic = 'Basic ' + Buffer.from(`portal_svc:${AWX_PAROLA}`).toString('base64');
     if (req.headers.authorization !== basic)
       return send(401, { detail: 'Invalid username/password.' });
     return send(201, { token: TOKEN, expires: new Date(Date.now() + 3600e3).toISOString() });
@@ -1506,7 +1509,7 @@ test('LJ28 kullanici/sifreli AWX: kuru calistirma /cancel/ ucuna SIFIR POST (yal
   sus(t);
   delete process.env.AWX_1_TOKEN;
   process.env.AWX_1_USER = 'portal_svc';
-  process.env.AWX_1_PASSWORD = 'gizli-sifre-123';
+  process.env.AWX_1_PASSWORD = AWX_PAROLA;
   runner.clearTokenCache();
   try {
     isEkle({ id: 2040, tpl: 42, started: ago(120) });

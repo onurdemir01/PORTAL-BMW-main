@@ -17,8 +17,10 @@
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
 
-const SIFRE = 'sahte-parola-123';
+const SIFRE = sahteSir('pw');
+const STATIK_TOKEN = sahteSir('statik');
 const durum = {
   istekler: [], // { yontem, yol, auth, govde }
   gecerli: new Set(), // kabul edilen Bearer token'lar
@@ -98,7 +100,7 @@ before(async () => {
   process.env.AWX_2_USER = 'portal';
   process.env.AWX_2_PASSWORD = SIFRE;
   process.env.AWX_3_URL = URL_TABAN;
-  process.env.AWX_3_TOKEN = 'statik-token-xyz';
+  process.env.AWX_3_TOKEN = STATIK_TOKEN;
 });
 
 after(async () => {
@@ -222,7 +224,7 @@ test('T7 statik token 401: yenileme yok, Admin ipucu var', async () => {
     assert.equal(e.status, 401);
     assert.match(e.message, /STATİK token/);
     assert.match(e.message, /Admin > AWX sunucuları/);
-    assert.ok(!e.message.includes('statik-token-xyz'));
+    assert.ok(!e.message.includes(STATIK_TOKEN));
     return true;
   });
   assert.equal(tokenIstekleri().length, 0);

@@ -22,15 +22,18 @@ const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const { test, beforeEach, after, before } = require('node:test');
 const assert = require('node:assert/strict');
+const { sahteSir } = require('../../__tests__/fixtures/sahte-sir.cjs');
+const SAHTE_GUCLU_ADMIN = sahteSir('Guclu-Admin-');
+const SAHTE_GUCLU_SIFRE = sahteSir('Guclu-Sifre-');
 
 process.env.SESSION_STORE = 'memory';
 process.env.LDAP_URL = 'ldaps://sahte';
 process.env.LDAP_BASE_DN = 'dc=kurum';
 process.env.LDAP_BIND_DN = 'cn=svc';
 process.env.LOCAL_ADMIN_USER = 'yereladmin';
-process.env.LOCAL_ADMIN_PASS = 'Guclu-Admin-456!';
+process.env.LOCAL_ADMIN_PASS = SAHTE_GUCLU_ADMIN;
 process.env.LOCAL_USER = 'yereluser';
-process.env.LOCAL_USER_PASS = 'Guclu-Sifre-123!';
+process.env.LOCAL_USER_PASS = SAHTE_GUCLU_SIFRE;
 
 const db = require('../../db/index.cjs');
 db.query = async () => ({ rows: [], rowCount: 0 });
@@ -133,7 +136,7 @@ test('GH2 LDAP erisilemez + yerel eslesme yok -> 503', async () => {
   assert.equal(r.body.code, 'ldap_erisilemez');
   assert.doesNotMatch(r.body.error, esnek(/şifre hatalı/));
   // Yerel hesap yine calisir (mevcut davranis).
-  const y = await giris('yereladmin', 'Guclu-Admin-456!');
+  const y = await giris('yereladmin', SAHTE_GUCLU_ADMIN);
   assert.equal(y.status, 200);
 });
 
@@ -157,7 +160,7 @@ test('GH4 kullanici bind`inde baglanti kopmasi kimlik hatasi sayilmaz', async ()
 });
 
 test('GH5 yerel hesap harf duyarsiz', async () => {
-  const r = await giris('YerelAdmin', 'Guclu-Admin-456!');
+  const r = await giris('YerelAdmin', SAHTE_GUCLU_ADMIN);
   assert.equal(r.status, 200);
   assert.equal(r.body.username, 'yereladmin');
   assert.equal(adCagrisi.length, 0, 'yerel hesap LDAP`a gitti');
