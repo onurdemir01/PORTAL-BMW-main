@@ -56,11 +56,12 @@ function buildDispatcher(targetUrl, name) {
     throw new Error(`[MCP:${name}] Geçersiz MCP URL: ${targetUrl} — ${error.message}`);
   }
 
-  let Agent;
-  let ProxyAgent;
+  let agent;
+  let proxyAgent;
 
   try {
-    ({ Agent, ProxyAgent } = require('undici'));
+    require('undici');
+    ({ agent, proxyAgent } = require('../util/undici-h1.cjs'));
   } catch (error) {
     throw new Error(`[MCP:${name}] undici yüklenemedi: ${error.message}`);
   }
@@ -107,7 +108,7 @@ function buildDispatcher(targetUrl, name) {
   if (proxyUrl && !isNoProxyHost(target.hostname)) {
     console.log(`[MCP:${name}] Proxy uzerinden baglanilacak: ${proxyUrl} -> ${target.hostname}`);
 
-    return new ProxyAgent({
+    return proxyAgent({
       uri: proxyUrl,
 
       // Hedef MCP sunucusunun TLS dogrulamasi
@@ -126,7 +127,7 @@ function buildDispatcher(targetUrl, name) {
     );
   }
 
-  return new Agent({
+  return agent({
     connect: tlsOpts,
   });
 }

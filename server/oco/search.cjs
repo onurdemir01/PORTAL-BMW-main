@@ -90,10 +90,10 @@ const BAGLANTI = 4;
 let _disp = null; // { anahtar, ca, dispatcher }
 
 function undiciFabrika({ proxyUrl, tlsOpts }) {
-  const { Agent, ProxyAgent } = require('undici');
+  const { agent, proxyAgent } = require('../util/undici-h1.cjs');
   const ortak = { keepAliveTimeout: KEEPALIVE_MS, connections: BAGLANTI };
-  if (proxyUrl) return new ProxyAgent({ uri: proxyUrl, requestTls: tlsOpts, ...ortak });
-  return new Agent({ connect: tlsOpts, ...ortak });
+  if (proxyUrl) return proxyAgent({ uri: proxyUrl, requestTls: tlsOpts, ...ortak });
+  return agent({ connect: tlsOpts, ...ortak });
 }
 
 function kapatSessiz(d) {

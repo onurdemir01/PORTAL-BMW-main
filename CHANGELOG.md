@@ -90,6 +90,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - İlk ölçüm (~298 bin satır): 59 470 koku, 15 bug, 0 zafiyet, 0 hotspot; güvenlik ve bakım A (borç %3,4), güvenilirlik D (310 etkili bulgu). Kapı bu değerlerden başlar (`kalite/esikler.json` `sonar.tumKurallar`), tavan yalnız düşer (KK16); hedef her puanda A.
 - `--olc`: yalnız K19 ölçümü; `coverage/k19-olcum.json` kural / dizin / etki kırılımı ve güvenilirlik bulgularının listesi.
 
+### Changed (undici 8, HTTP/1.1 korunarak, 2026-12-02, PR-P3)
+
+- Çalışma zamanı `undici` 7.30.2 → 8.13.1 (2026-11-20; 7 gün). undici 8 HTTPS'te HTTP/2'yi varsayılan açar: OCO, OCO arama, SMART ve MCP / Dynatrace istemcilerinin dispatcher'ları artık tek yardımcıdan (`server/util/undici-h1.cjs`) `allowH2: false` ile kurulur; vekil tüneli de HTTP/1.1 (ProxyAgent seçeneği iç Agent'a geçer). Kurum vekili / TLS davranışı 7.x ile aynı.
+- Bekçi UH2: bu yardımcı dışında `new Agent(` / `new ProxyAgent(` yazılamaz. SMART testi (SI8) HTTP/2'nin kapalı olduğunu da denetler.
+- `dependabot.yml`'deki undici >= 8 erteleme kuralı kaldırıldı. Erteleme koşulu (kurumda vekil + TLS + AWX kanaryası) **sahada doğrulanmadı**; kullanıcı kararıyla (2026-12-04) kanaryasız birleştirildi; sorun çıkarsa geri alınır.
+
 ### Fixed (Application Hub: uygulama detayı 15-20 sn'de açılıyordu, 2026-12-02)
 
 - **Ölçüm:** `GET /api/app-hub/uygulama/:tip/:ad` adım başına süreleri `Server-Timing` başlığında (DevTools › Network › Timing) ve gövdede `sureler` alanında taşır: JBoss `mw`, `discover` (filo okuması taze / ortak / önbellek), `retirement`, `assessment` (Server Hub değerlendirmesi önbellek / bayat / taze + yaşı), `kapasite`, `jvmAgir`; WAS `was`, `kapasite`, `uygulamaEnvanteri`, `web`; OpenShift `clusterKatalogu`, `envanter`, `route`, `kullanim`, `ocpOnbellek`, `canliVeFilo`. Toplam 2 sn'yi aşarsa sunucu logunda tek satır `[AppHub] yavas detay tip=… ad=… toplam_ms=… adimlar=…`. Başlıkta küçük "okuma N,N sn" (ipucunda adım dökümü); önbellekten gelen yanıt "önbellekten" der ve `okundu` artık verinin üretildiği anı yazar ("şimdi okundu" demez).

@@ -15,12 +15,12 @@ const { buildCombinedCa } = require('../ai/ca.cjs');
 
 function buildDispatcher(targetUrl) {
   const cfg = getConfig();
-  const { Agent, ProxyAgent } = require('undici');
+  const { agent, proxyAgent } = require('../util/undici-h1.cjs');
   const target = new URL(targetUrl);
   const { ca } = buildCombinedCa();
   const tlsOpts = { ca, rejectUnauthorized: true, servername: target.hostname };
-  if (cfg.proxyUrl) return new ProxyAgent({ uri: cfg.proxyUrl, requestTls: tlsOpts });
-  return new Agent({ connect: tlsOpts });
+  if (cfg.proxyUrl) return proxyAgent({ uri: cfg.proxyUrl, requestTls: tlsOpts });
+  return agent({ connect: tlsOpts });
 }
 
 function fail(message, status) {

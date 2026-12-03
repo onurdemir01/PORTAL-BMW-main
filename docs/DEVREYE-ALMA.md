@@ -161,8 +161,9 @@ PREFLIGHT_NODE_VERSION=20.20.2 npm run preflight
 | **Çalışma zamanı** | `tedious` (>=22)                                                                                                         | **Uygulamanın içinde koşar.** MSSQL sürücüsü; portal her DB çağrısında kullanıyor. Listedeki tek gerçek üretim riski budur. |
 | Geliştirme         | `vitest`, `jsdom`, `lint-staged`, `@testing-library/jest-dom`, `whatwg-url`, `@asamuzakjp/*`, `jsdom`'un iç `undici@8`'i | Yalnızca geliştirici/CI makinesinde koşar. `npm ci` uyarısı verir, prod'u etkilemez.                                        |
 
-> `undici@8.10.1` uyarısı yanıltıcıdır: o **jsdom'un iç kopyasıdır** (geliştirme).
-> Portalın kendi çalışma zamanı `undici`'si `7.29.1` ve Node 20 ile uyumludur.
+> Portalın kendi çalışma zamanı `undici`'si 2026-12-02'den beri 8.x hattındadır (Node >= 22.19; portalın tabanı 22.23).
+> undici 8 HTTPS'te HTTP/2'yi varsayılan açar; portal dışarı giden her dispatcher'ı HTTP/1.1 ile kurar
+> (`server/util/undici-h1.cjs`, `allowH2: false`), yani kurum vekili ve TLS davranışı 7.x ile aynıdır.
 
 ### Geçiş adımları
 

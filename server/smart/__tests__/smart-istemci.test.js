@@ -10,7 +10,7 @@
 //   SI5 log metadata DEGERLERINI yazmaz (yalniz dolu / bos ve uzunluk).
 //   SI6 HTTP 2xx disi 502 (govdenin ilk 300 karakteri); bos ve JSON olmayan govde.
 //   SI7 baglanti hatasi: tani logu, hata aynen firlatilir, dispatcher kapanir; kurulum hatasi da.
-//   SI8 SMART_PROXY_URL varsa ProxyAgent, yoksa Agent; ikisinde de TLS dogrulamasi acik.
+//   SI8 SMART_PROXY_URL varsa ProxyAgent, yoksa Agent; ikisinde de TLS dogrulamasi acik, HTTP/2 kapali (undici 8).
 //   SI9 checkTicketStatus: 1000 tamamlandi, 2000 reddedildi, digerleri bekliyor; ret 502; 503.
 //   SI10 getFlowMetadata: sonuc dizisi (yoksa bos); ret 502; 503.
 //   SI11 yanit tavani: 4 MB'i asan govde reddedilir.
@@ -283,7 +283,8 @@ test('SI8 proxy ayarliysa ProxyAgent, yoksa Agent; TLS dogrulamasi acik', async 
   await checkTicketStatus(1);
   assert.equal(s.proxy.mock.callCount(), 0);
   assert.equal(s.agent.mock.callCount(), 1);
-  const { connect } = s.agent.mock.calls[0].arguments[0];
+  const { connect, allowH2 } = s.agent.mock.calls[0].arguments[0];
+  assert.equal(allowH2, false, 'undici 8: HTTP/2 kapali olmali (HTTP/1.1 korunur)');
   assert.equal(connect.rejectUnauthorized, true);
   assert.equal(connect.servername, 'smart.ornek.invalid');
   assert.ok(connect.ca && connect.ca.length > 0, 'guven deposu verilmedi');
@@ -295,6 +296,7 @@ test('SI8 proxy ayarliysa ProxyAgent, yoksa Agent; TLS dogrulamasi acik', async 
   assert.equal(s.agent.mock.callCount(), 0);
   const secenek = s.proxy.mock.calls[0].arguments[0];
   assert.equal(secenek.uri, 'http://vekil.ornek.invalid:3128');
+  assert.equal(secenek.allowH2, false, 'vekil tuneli de HTTP/1.1');
   assert.equal(secenek.requestTls.rejectUnauthorized, true);
   assert.equal(secenek.requestTls.servername, 'smart.ornek.invalid');
   assert.ok(

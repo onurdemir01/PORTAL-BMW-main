@@ -31,15 +31,15 @@ const SMART_RESPONSE_MAX_BYTES = 4 * 1024 * 1024;
 
 function buildSmartDispatcher(targetUrl) {
   const cfg = getConfig();
-  const { Agent, ProxyAgent } = require('undici');
+  const { agent, proxyAgent } = require('../util/undici-h1.cjs');
   const target = new URL(targetUrl);
   const { ca } = buildCombinedCa();
   const tlsOpts = { ca, rejectUnauthorized: true, servername: target.hostname };
   if (cfg.proxyUrl) {
     console.log(`[Smart] Proxy uzerinden baglanilacak: ${cfg.proxyUrl} -> ${target.hostname}`);
-    return new ProxyAgent({ uri: cfg.proxyUrl, requestTls: tlsOpts });
+    return proxyAgent({ uri: cfg.proxyUrl, requestTls: tlsOpts });
   }
-  return new Agent({ connect: tlsOpts });
+  return agent({ connect: tlsOpts });
 }
 
 async function post(path, body, extraHeaders) {
