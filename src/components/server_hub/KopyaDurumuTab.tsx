@@ -3,7 +3,12 @@
 // Kullanıcı: "Bazı JBoss uygulamaları production'da toplam 5 makinede sadece birinde açık." KOPYA_TUTARSIZ
 // bulgusu bunu kopya başına ve dağınık söyler; bu sekme kopya grubu (aynı ortam + JBoss nesli + JVM adı)
 // başına tek satır verir: "çalışan 1 / 5". Gruplama sunucuda capraz.cjs ile TEK kural (kopya-durumu.cjs).
-// Salt okunur: hiçbir şey çalıştırmaz. Bayat / ölçülemeyen kopya "bilinmiyor" (kapalı sayılmaz).
+// Bayat / ölçülemeyen kopya "bilinmiyor" (kapalı sayılmaz).
+//
+// "Durdur + auto-start kapat" (2026-12-02, kullanıcı: "tutarsız uygulamaları bir tuşla auto-start'ını kapatıp jvm'ini
+// durdurmam için buton"): karar SUNUCUDA (kopya-durumu.cjs kapatKarari → grup.kapat). UYGUN → satırda düğme (0/N
+// grupta metin "Auto-start kapat"); PASIF → pasif düğme + neden (ipucu ve satırda); YOK → düğme yok. Aktif kopya
+// kapatma işi varken bütün satırların düğmesi pasif. Akış ve prod onayı: KopyaKapatPaneli.tsx.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownTrayIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import {
@@ -12,6 +17,7 @@ import {
   type ShKopyaDurum,
   type ShKopyaDurumuSonuc,
   type ShKopyaGrubu,
+  type ShTopluIs,
 } from '@/api/serverHubApi';
 import { fmtNumber } from '@/utils/datetime';
 import { downloadCsv } from '@/utils/csv';
@@ -21,6 +27,7 @@ import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { BTN, btnStil } from './RetireEtiketleri';
 import SunucuPaneli from './SunucuPaneli';
 import { useSekmeGorunur } from './sekmeGorunurlugu';
+import KopyaKapatPaneli, { KK_AKTIF } from './KopyaKapatPaneli';
 
 const MUTED: React.CSSProperties = { color: 'var(--text-muted)' };
 /** Ekranda bir seferde en fazla bu kadar satır (CSV hepsini verir). */
@@ -99,6 +106,68 @@ export function kdSuz(gruplar: ShKopyaGrubu[], s: KdSuzgec): ShKopyaGrubu[] {
       (!n ||
         g.app.toLowerCase().includes(n) ||
         g.copies.some((k) => k.host.toLowerCase().includes(n))),
+  );
+}
+
+export type KdKapatDugmesi =
+  { tur: 'yok' } | { tur: 'pasif' | 'uygun'; metin: string; neden: string };
+
+/**
+ * Satır düğmesi (saf; test edilir): kural istemciye kopyalanmaz, yalnız sunucunun kararı okunur. Metin: durdurulacak
+ * kopya yoksa (0/N grup) "Auto-start kapat". Aktif kopya kapatma işi varken düğme pasif.
+ */
+export function kapatDugmesi(g: ShKopyaGrubu, aktifIsNo: number | null): KdKapatDugmesi {
+  const k = g.kapat;
+  if (!k || k.durum === 'YOK') return { tur: 'yok' };
+  const durdur = k.durum === 'UYGUN' ? k.ozet.durdur : g.running;
+  const metin = durdur === 0 ? 'Auto-start kapat' : 'Durdur + auto-start kapat';
+  if (k.durum !== 'UYGUN') return { tur: 'pasif', metin, neden: k.neden };
+  if (aktifIsNo != null)
+    return {
+      tur: 'pasif',
+      metin,
+      neden: `Kopya kapatma işi #${aktifIsNo} sürüyor; bitince yeniden deneyin.`,
+    };
+  return { tur: 'uygun', metin, neden: k.neden };
+}
+
+const KAPAT_DUGME_STILI: React.CSSProperties = {
+  background: 'var(--status-danger-bg)',
+  borderColor: 'var(--status-danger)',
+  color: 'var(--status-danger-text)',
+};
+
+function KapatHucresi({
+  g,
+  aktifIsNo,
+  onAc,
+}: {
+  g: ShKopyaGrubu;
+  aktifIsNo: number | null;
+  onAc: (g: ShKopyaGrubu) => void;
+}) {
+  const d = kapatDugmesi(g, aktifIsNo);
+  if (d.tur === 'yok') return <span style={MUTED}>—</span>;
+  const nedenId = `kk-neden-${g.anahtar}`;
+  return (
+    <span className="inline-flex flex-col items-start gap-0.5" title={d.neden}>
+      <button
+        type="button"
+        className={BTN}
+        style={KAPAT_DUGME_STILI}
+        disabled={d.tur === 'pasif'}
+        aria-describedby={d.tur === 'pasif' ? nedenId : undefined}
+        data-kapat={d.tur}
+        onClick={() => onAc(g)}
+      >
+        {d.metin}
+      </button>
+      {d.tur === 'pasif' && (
+        <span id={nedenId} className="text-[10px] max-w-[16rem]" style={MUTED}>
+          {d.neden}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -227,6 +296,17 @@ export default function KopyaDurumuTab({
   const [acik, setAcik] = useState<string | null>(null);
   const [host, setHost] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  // KOPYA KAPAT: önizlenen grup (anahtar), izlenen iş, sunucunun aktif işi (tür başına tek iş).
+  const [kapatAnahtar, setKapatAnahtar] = useState<string | null>(null);
+  const [izlenenIs, setIzlenenIs] = useState<number | null>(null);
+  const [aktifIs, setAktifIs] = useState<ShTopluIs | null>(null);
+  const [isListesiHata, setIsListesiHata] = useState('');
+  const [isListesiOkundu, setIsListesiOkundu] = useState(false);
+  const kapatRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (kapatAnahtar || izlenenIs != null)
+      kapatRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [kapatAnahtar, izlenenIs]);
   // Panel tablonun altında açılır: görünür alana kaydır (500 satırda tıklama boşa gitmiş gibi durmasın).
   useEffect(() => {
     if (host) panelRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
@@ -249,7 +329,35 @@ export default function KopyaDurumuTab({
   useAsyncEffect(async () => {
     if (gorunur && !veri && !hata) await yukle();
   }, [gorunur, veri, hata, yukle]);
+  useAsyncEffect(async () => {
+    if (!gorunur || isListesiOkundu) return;
+    setIsListesiOkundu(true);
+    try {
+      const r = await serverHubApi.kopyaKapatListe();
+      if (!r.ok) {
+        setIsListesiHata(r.message || 'okunamadı');
+        return;
+      }
+      setIsListesiHata('');
+      setAktifIs(r.aktif);
+      if (r.aktif) setIzlenenIs(r.aktif.id);
+    } catch (e) {
+      setIsListesiHata(e instanceof Error ? e.message : String(e));
+    }
+  }, [gorunur, isListesiOkundu]);
+  const aktifIsNo = aktifIs && KK_AKTIF.has(aktifIs.durum) ? aktifIs.id : null;
+  const isDurumu = useCallback((x: ShTopluIs | null) => setAktifIs(x), []);
+  const isBitti = useCallback(() => void yukle(true), [yukle]);
+  const isAcildi = useCallback((id: number) => {
+    setIzlenenIs(id);
+    setKapatAnahtar(null);
+  }, []);
+  const kapatPaneliKapat = useCallback(() => {
+    setKapatAnahtar(null);
+    setIzlenenIs(null);
+  }, []);
   const gruplar = useMemo(() => veri?.gruplar || [], [veri]);
+  const kapatGrubu = kapatAnahtar ? gruplar.find((g) => g.anahtar === kapatAnahtar) || null : null;
   const ortamlar = useMemo(() => kdOrtamSirala([...new Set(gruplar.map((g) => g.env))]), [gruplar]);
   const satirlar = useMemo(() => kdSuz(gruplar, s), [gruplar, s]);
   const gosterilen = satirlar.slice(0, KD_SATIR_SINIRI);
@@ -456,6 +564,7 @@ export default function KopyaDurumuTab({
                     <th className="px-2 py-1.5 font-medium">Kapalı sunucular</th>
                     <th className="px-2 py-1.5 font-medium">Auto-start</th>
                     <th className="px-2 py-1.5 font-medium">Bağlantılar</th>
+                    <th className="px-2 py-1.5 font-medium">Eylem</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -582,10 +691,20 @@ export default function KopyaDurumuTab({
                             )}
                           </span>
                         </td>
+                        <td className="px-2 py-1.5">
+                          <KapatHucresi
+                            g={g}
+                            aktifIsNo={aktifIsNo}
+                            onAc={(x) => {
+                              setIzlenenIs(null);
+                              setKapatAnahtar(x.anahtar);
+                            }}
+                          />
+                        </td>
                       </tr>
                       {acik === g.anahtar && (
                         <tr style={{ background: 'var(--bg-elevated)' }}>
-                          <td colSpan={6} className="px-2 py-1.5">
+                          <td colSpan={7} className="px-2 py-1.5">
                             <ul className="flex flex-wrap gap-x-4 gap-y-1">
                               {g.copies.map((k, i) => (
                                 <li key={`${k.host}-${i}`} className="flex items-center gap-1">
@@ -617,6 +736,25 @@ export default function KopyaDurumuTab({
             <div className="text-xs" style={MUTED}>
               İlk {fmtNumber(KD_SATIR_SINIRI)} grup gösteriliyor ({fmtNumber(satirlar.length)}{' '}
               grup); hepsi için CSV.
+            </div>
+          )}
+          {isListesiHata && (
+            <div className="text-xs" style={MUTED} data-testid="kk-liste-hata">
+              Aktif kopya kapatma işi okunamadı ({isListesiHata}); sunucu yine de tek iş kuralını
+              uygular.
+            </div>
+          )}
+          {(kapatGrubu || izlenenIs != null) && (
+            <div ref={kapatRef}>
+              <KopyaKapatPaneli
+                grup={izlenenIs != null ? null : kapatGrubu}
+                isId={izlenenIs}
+                aktifPasif={e.aktifPasif}
+                onIsAcildi={isAcildi}
+                onIsDurumu={isDurumu}
+                onBitti={isBitti}
+                onKapat={kapatPaneliKapat}
+              />
             </div>
           )}
           {host && (

@@ -9,11 +9,11 @@
 // KAPATMA, host XML dosyasında. Seçim domain düzeyinde (bir sunucu + JBoss sürümünün tüm adayları birlikte). Önce salt okunur
 // plan, sonra onay; sunucular sırayla. Production / ortamı bilinmeyen sunucu açık işaret ister (sunucu da zorunlu tutar:
 // prodOnay yoksa 400). CLI öğeleriyle aynı toplu işe girmez.
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import type { ShTopluOge, ShTopluSecim, ShTopluXmlGrup } from '@/api/serverHubApi';
 import { fmtNumber } from '@/utils/datetime';
-import { Modal } from '@/components/common/Modal';
+import { ProdOnayPenceresi } from './ProdOnayPenceresi';
 
 /** Sunucu öğe eylemi (autostart-dogrulama.cjs XML_KAPAT_EYLEMI). */
 export const XML_EYLEMI = 'jboss_autostart_xml_off';
@@ -244,7 +244,7 @@ export function xmlKapsami(
 
 /**
  * Host XML onay penceresi: sunucuları / JVM'leri listeler; kapsamda prod sunucu varsa PROD_ONAY_METNI işaretlenmeden
- * onay düğmesi açılmaz. onayla(prodOnay) — prodOnay yalnız prod kapsamda true.
+ * onay düğmesi açılmaz (ortak ProdOnayPenceresi). onayla(prodOnay) — prodOnay yalnız prod kapsamda true.
  */
 export function XmlOnayPenceresi({
   acik,
@@ -266,103 +266,58 @@ export function XmlOnayPenceresi({
   onIptal: () => void;
   onOnayla: (prodOnay: boolean) => void;
 }) {
-  const [prodIsaret, setProdIsaret] = useState(false);
   const prodVar = kapsam.some((g) => g.prod);
   const jvmSayisi = kapsam.reduce((n, g) => n + g.jvms.length, 0);
   const hostSayisi = new Set(kapsam.map((g) => g.host)).size;
-  const kapat = () => {
-    setProdIsaret(false);
-    onIptal();
-  };
   return (
-    <Modal
-      open={acik}
-      onClose={kapat}
-      title={baslik}
-      size="xl"
-      dismissOnBackdrop={false}
-      footer={
-        <>
-          <button
-            type="button"
-            className="btn-danger"
-            disabled={prodVar && !prodIsaret}
-            title={prodVar && !prodIsaret ? 'Prod onayını işaretleyin' : undefined}
-            onClick={() => {
-              const p = prodVar && prodIsaret;
-              setProdIsaret(false);
-              onOnayla(p);
-            }}
-          >
-            {onayMetni}
-          </button>
-          <button type="button" className="btn-secondary" onClick={kapat}>
-            İptal
-          </button>
-        </>
-      }
-    >
-      <div className="space-y-3 text-[13px]">
+    <ProdOnayPenceresi
+      acik={acik}
+      baslik={baslik}
+      onayMetni={onayMetni}
+      prodVar={prodVar}
+      prodMetni={PROD_ONAY_METNI}
+      uyari={uyari}
+      onIptal={onIptal}
+      onOnayla={(p) => onOnayla(p)}
+      aciklama={
         <p className="whitespace-pre-line">
           {`${fmtNumber(jvmSayisi)} JVM, ${fmtNumber(hostSayisi)} sunucu: auto-start host XML dosyasında KAPATILACAK (domain kapalı). `}
           {aciklama}
         </p>
-        {uyari && (
-          <p
-            className="rounded-lg border px-3 py-2 text-[12px]"
-            role="alert"
-            style={{ borderColor: 'var(--status-danger)', color: 'var(--status-danger)' }}
-          >
-            {uyari}
-          </p>
-        )}
-        <div
-          className="rounded-lg border max-h-64 overflow-auto"
-          style={{ borderColor: 'var(--border-subtle)' }}
-          data-testid="xml-onay-kapsam"
-        >
-          <table className="w-full text-[12px]">
-            <tbody>
-              {kapsam.map((g) => (
-                <tr
-                  key={`${g.host}|${g.gen}`}
-                  className="border-t align-top"
-                  style={{ borderColor: 'var(--border-subtle)' }}
+      }
+    >
+      <div
+        className="rounded-lg border max-h-64 overflow-auto"
+        style={{ borderColor: 'var(--border-subtle)' }}
+        data-testid="xml-onay-kapsam"
+      >
+        <table className="w-full text-[12px]">
+          <tbody>
+            {kapsam.map((g) => (
+              <tr
+                key={`${g.host}|${g.gen}`}
+                className="border-t align-top"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <td className="px-2 py-1 font-mono font-semibold whitespace-nowrap">
+                  {g.host} <span style={{ color: 'var(--text-muted)' }}>JBoss {g.gen}</span>
+                  {g.prod && (
+                    <span className="ml-1 text-[10px]" style={{ color: 'var(--status-danger)' }}>
+                      PROD
+                    </span>
+                  )}
+                </td>
+                <td
+                  className="px-2 py-1 font-mono text-[11px]"
+                  style={{ color: 'var(--text-secondary)' }}
                 >
-                  <td className="px-2 py-1 font-mono font-semibold whitespace-nowrap">
-                    {g.host} <span style={{ color: 'var(--text-muted)' }}>JBoss {g.gen}</span>
-                    {g.prod && (
-                      <span className="ml-1 text-[10px]" style={{ color: 'var(--status-danger)' }}>
-                        PROD
-                      </span>
-                    )}
-                  </td>
-                  <td
-                    className="px-2 py-1 font-mono text-[11px]"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    {g.jvms.join(', ')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {prodVar && (
-          <label
-            className="flex items-start gap-2 rounded-lg border px-3 py-2"
-            style={{ borderColor: 'var(--status-danger)' }}
-          >
-            <input
-              type="checkbox"
-              className="mt-0.5"
-              checked={prodIsaret}
-              onChange={(e) => setProdIsaret(e.target.checked)}
-            />
-            <span>{PROD_ONAY_METNI}</span>
-          </label>
-        )}
+                  {g.jvms.join(', ')}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-    </Modal>
+    </ProdOnayPenceresi>
   );
 }
