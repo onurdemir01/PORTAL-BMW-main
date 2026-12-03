@@ -181,7 +181,7 @@ test('VC4: sunucu sozlesmesi - yol kapilari, salt okunurluk, maskeleme sirasi', 
   assert.equal(tmz({ valuesPaths: [P] }).reveal, false, 'reveal varsayilani acik');
   assert.equal(tmz({ valuesPaths: [P], reveal: true }).reveal, true);
 
-  bekle('valuesPaths.join(String.fromCharCode(10))', 'yollar satir basina gonderilmiyor');
+  bekle('valuesPaths.join(String.fromCodePoint(10))', 'yollar satir basina gonderilmiyor');
   bekle("toString('base64')", 'base64 kodlama yok');
   bekle('r' + String.fromCharCode(92) + 'n', 'satir sonu kontrolu yok');
   bekle('lines: maskValues(f.lines)', 'cluster dosyalari maskelenmiyor');

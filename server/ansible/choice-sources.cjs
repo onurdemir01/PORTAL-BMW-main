@@ -811,7 +811,7 @@ function kokYolu(locs, zonlar) {
     else break;
   }
   const onek = ortak.join('/');
-  if (onek.replace(/\//g, '')) {
+  if (onek.replaceAll('/', '')) {
     const yalin = onek.replace(/(?<!\/)\/+$/, '');
     return yollar.find((y) => y === `${yalin}/`) || yollar.find((y) => y === yalin) || `${yalin}/`;
   }

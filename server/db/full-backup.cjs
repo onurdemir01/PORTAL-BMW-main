@@ -76,7 +76,7 @@ function csvEscape(v) {
   if (v === null || v === undefined) return '';
   const s = v instanceof Date ? v.toISOString() : String(v);
   if (s.includes('~') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
-    return `"${s.replace(/"/g, '""')}"`;
+    return `"${s.replaceAll('"', '""')}"`;
   }
   return s;
 }

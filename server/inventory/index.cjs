@@ -401,7 +401,7 @@ function calisanKosulMetni(where, parametreler) {
     if (!Object.hasOwn(p, ad)) return tam;
     const deger = p[ad];
     const v = deger && typeof deger === 'object' ? deger.value : deger;
-    return typeof v === 'string' ? `'${v.replace(/'/g, "''")}'` : String(v);
+    return typeof v === 'string' ? `'${v.replaceAll("'", "''")}'` : String(v);
   });
 }
 

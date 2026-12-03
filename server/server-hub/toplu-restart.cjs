@@ -561,8 +561,7 @@ async function secimDogrula(is, og) {
       (_d.surenIsKilidi ? await _d.surenIsKilidi(c.host, c.gen, c.jvm) : null);
     return kilit ? { neden: kilit } : { c };
   });
-  for (let i = 0; i < liste.length; i += 1) {
-    const o = liste[i];
+  for (const [i, o] of liste.entries()) {
     const { c, neden } = kararlar[i];
     if (!c) {
       await ogeDurum(o.id, [SECIM], 'DUSTU', {

@@ -12,6 +12,22 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - Bekçiler: KK17 (tavan yalnız düşer, düzey `warning`, kural dışlanamaz), KK7 `shellcheck-disable` sayımı (tavan 3). Mutasyon: 4 / 4 kırmızı.
 - **AWX kopyası:** `nginx_loadtest/files` (4 betik, ayna sha listesi güncellendi), `spa_package_install/files/spa_package_host.sh`, `ear_envanter/files/deployment_oku.sh`, `scalex/scalex_app/files/scalex_batch.sh`. Değişiklikler davranışsız; kopya gecikirse işler aynen koşar.
 
+### Fixed (Nginx Hub › SPA Uygulamaları › Envanter › Intranet: filo listesi boş görünüyordu, 2026-12-03)
+
+- **Liste:** intranet Nginx filosundaki uygulamalar artık varsayılan olarak hepsi listelenir; sınıfı intranet olmayan satır etiketiyle sona eklenir, "gizle" ile yalnız intranet sınıfı kalır. Önceden sınıf dışı uygulamalar gizliydi; sahada 554 uygulamanın 540'ı "sınıfı internet" olduğu için ekranda tek satır kalıyordu.
+- **Etiket:** networkDomain beyanı olmadığı için kural gereği internet sayılan uygulama ayrı yazılır ("sınıfı internet (networkDomain beyanı yok)") ve başlık sayacında ayrı sayılır; açıkça internet beyanlı uygulama "sınıfı internet" kalır.
+- **Ölçülemeyen sunucu:** nedeni artık satırda yazılır (yalnız ipucunda değil): `HOST: neden`.
+- Test: `spa-intranet-envanter.test.tsx` IN1 (yeni varsayılan, gizle / göster, beyansız etiketi), IN5 (satır sayısı), yeni IN9 (neden ekranda).
+
+### Fixed (K19 güvenilirlik, sunucu tarafı: 86 bulgu, 2026-12-02, PR-R1)
+
+- **Yüksek / orta:** SPA Özet'te `filter`'a işlev sarmalanarak verilir (S7727); CORS / no-cache ayrıştırıcısının üç düzenli ifadesi `locNorm` sonrası tek boşlukla, geri izlemesiz (S8786).
+- **`replaceAll` (S7781, 54 yer):** `.replace(/sabit/g, …)` düz dizgiyle `.replaceAll(…)` (grup / sınıf / niceleyici olan desenlere dokunulmadı; kaçışlar dizgide aynı anlamda taşındı), `split().join()` da `replaceAll`.
+- **`codePointAt` / `fromCodePoint` (S7758, 15 yer):** her yer tek tek denetlendi: karşılaştırmalar `≤ 0x9f` aralığında (vekil çiftte sonuç aynı), `fromCodePoint` yalnız sabit ya da 0–25 tam sayı alıyor.
+- **`for-of` (S7731, 11 döngü):** indeks gövdede de kullanılıyorsa `entries()`; **blok içi işlev bildirimi** (S1530) `const` ok fonksiyonu (tanım kullanımdan önce).
+- Davranış değişmez; mevcut testler (Nginx Hub 362, CORS ayrıştırıcısı bozuk deseni kırmızı yakalar) korur. Kaynak metnine bakan dört bekçi (smart metadata zinciri, SM2, C5, VC4) yeni yazımı arar; iddiaları aynı.
+- **Kararsız test RE9 (Retirement canlı yoklama):** aralık ertelenmiş efektte kurulur; tam suit yükünde hemen bakan test ara sıra kırmızıydı (CI'da da). Artık kurulana kadar bekler; aralık silinirse yine kırmızı.
+
 ### Fixed (Server Hub › Kopya Durumu "Durdur + auto-start kapat": denetim bulguları, 2026-12-02)
 
 - **Kilit:** durdurulan kopyada auto-start isteği belirsiz döndüğünde (iş numarası yok) kilit artık terminal durdurma işine bakıp kalkmıyor; auto-start adımının başlamasından itibaren 20 dakika kalır (KK25).

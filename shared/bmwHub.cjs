@@ -41,15 +41,15 @@ const VARSAYILAN_KATEGORI = 'Otomasyon';
 function sade(s) {
   return String(s == null ? '' : s)
     .trim()
-    .replace(/İ/g, 'i')
-    .replace(/I/g, 'i')
+    .replaceAll('İ', 'i')
+    .replaceAll('I', 'i')
     .toLowerCase()
-    .replace(/ı/g, 'i')
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ş/g, 's')
-    .replace(/ö/g, 'o')
-    .replace(/ç/g, 'c')
+    .replaceAll('ı', 'i')
+    .replaceAll('ğ', 'g')
+    .replaceAll('ü', 'u')
+    .replaceAll('ş', 's')
+    .replaceAll('ö', 'o')
+    .replaceAll('ç', 'c')
     .replace(/\s+/g, ' ');
 }
 

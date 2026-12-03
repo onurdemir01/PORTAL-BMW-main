@@ -466,10 +466,10 @@ function initLinks(app) {
     if (!Array.isArray(orderedIds))
       return res.status(400).json({ ok: false, error: 'orderedIds array gerekli.' });
     try {
-      for (let i = 0; i < orderedIds.length; i++) {
+      for (const [i, id] of orderedIds.entries()) {
         await db.query(
           `UPDATE portal_links SET sort_order=$1, updated_at=GETUTCDATE() WHERE id=$2`,
-          [i, orderedIds[i]],
+          [i, id],
         );
       }
       await reloadCache();

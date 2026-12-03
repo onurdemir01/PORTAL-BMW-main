@@ -143,7 +143,7 @@ const katla = (s) =>
     .toLocaleLowerCase('tr')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\u0131/g, 'i');
+    .replaceAll('\u0131', 'i');
 
 /**
  * 'dd.mm.yyyy[ GunAdi]' ya da 'yyyy-mm-dd' -> 'yyyy-mm-dd'; gecersizse null. Gun adi verilmisse

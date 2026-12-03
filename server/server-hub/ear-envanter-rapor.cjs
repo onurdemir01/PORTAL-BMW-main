@@ -20,7 +20,7 @@ function csvHucre(v) {
   if (v instanceof Date) return Number.isFinite(v.getTime()) ? v.toISOString() : '';
   let s = String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[;"\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 /** kolonlar: [[baslik, (satir) => deger], ...] */

@@ -365,7 +365,7 @@ function validateTokenShape(token) {
     throw codeErr(400, `Token uzunluğu ${TOKEN_MIN_LEN}-${TOKEN_MAX_LEN} karakter olmalı.`);
   }
   for (let i = 0; i < t.length; i++) {
-    const c = t.charCodeAt(i);
+    const c = t.codePointAt(i);
     if (c <= 0x20 || c === 0x7f || /\s/.test(t[i])) {
       throw codeErr(400, 'Token boşluk ya da kontrol karakteri içeremez.');
     }
