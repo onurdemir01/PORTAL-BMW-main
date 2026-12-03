@@ -10,14 +10,22 @@
 //   KDT6 sekme kaydı: liste, görünürlük anahtarı, SekmeKabi, seed default_visible 1, Bulgular q süzgeci
 //   KDT7 yenileme hatası eski verinin üstünde görünür; Yenile istek sürerken kapalı
 //   KDT8 çubuk duruma göre sıralı ve biçimle ayrılır; PROD düğmesi; ortam sırası; taramadan düşen; panel aç / kapa
+//   KDT9 (2026-12-02) "Durdur + auto-start kapat": UYGUN → düğme (0/N grupta "Auto-start kapat"), PASIF → pasif düğme +
+//        neden (ipucu ve satırda), YOK / karar yok → düğme yok; saf kapatDugmesi
+//   KDT10 aktif kopya kapatma işi: bütün satır düğmeleri pasif ("iş #n sürüyor"), iş paneli açık
+//   KDT11 UYGUN düğme önizleme panelini açar (plan tablosu); Kapat paneli kapatır
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
 import type { ShKopyaGrubu, ShKopya } from '@/api/serverHubApi';
 
-const m = vi.hoisted(() => ({ kopyaDurumu: vi.fn() }));
+const m = vi.hoisted(() => ({
+  kopyaDurumu: vi.fn(),
+  kopyaKapatListe: vi.fn(),
+  kopyaKapatDurum: vi.fn(),
+}));
 const csvM = vi.hoisted(() => ({ downloadCsv: vi.fn() }));
 vi.mock('@/api/serverHubApi', async (orig) => ({
   ...(await orig<typeof import('@/api/serverHubApi')>()),
@@ -31,7 +39,7 @@ vi.mock('@/components/server_hub/SunucuPaneli', () => ({
   default: ({ host }: { host: string }) => <div data-testid="sunucu-paneli">{host}</div>,
 }));
 
-import KopyaDurumuTab, { kdSuz, kdCsv } from '@/components/server_hub/KopyaDurumuTab';
+import KopyaDurumuTab, { kdSuz, kdCsv, kapatDugmesi } from '@/components/server_hub/KopyaDurumuTab';
 import { SekmeKabi } from '@/components/server_hub/sekmeGorunurlugu';
 
 const kopya = (host: string, durum: ShKopya['durum'], ek: Partial<ShKopya> = {}): ShKopya => ({
@@ -103,6 +111,37 @@ const ESKI = grup('ESKI', 'PROD', [kopya('P8', 'kapali'), kopya('P9', 'calisiyor
   anahtar: 'PROD|8|eski',
   ocp: [{ namespace: 'eski-prod', cluster: 'c1' }],
 });
+const SIFIR = grup('SIF', 'TEST', [kopya('T1', 'kapali'), kopya('T2', 'kapali')], {
+  anahtar: 'TEST|7|sif',
+});
+const DORT = grup('DRT', 'TEST', [kopya('T3', 'calisiyor'), kopya('T4', 'kapali')], {
+  anahtar: 'TEST|7|drt',
+});
+/** Sunucu kararının (kopya-durumu.cjs kapatKarari) şekli; kural istemcide yok. */
+const kapatKarari = (
+  durum: 'UYGUN' | 'PASIF' | 'YOK',
+  durdur: number,
+): NonNullable<ShKopyaGrubu['kapat']> => ({
+  durum,
+  neden: durum === 'UYGUN' ? 'çalışan kopyalar azınlıkta' : 'karar yok',
+  prod: false,
+  ozet: { durdur, autostartKapat: 1, dokunulmaz: 0 },
+  trafik: durdur ? 'YOK' : null,
+  ogeler:
+    durum === 'UYGUN'
+      ? [
+          {
+            host: 'P1',
+            jvm: 'PAY',
+            gen: 7,
+            eylem: durdur ? 'DURDUR_VE_KAPAT' : 'YALNIZ_AUTOSTART_KAPAT',
+            neden: 'çalışıyor (azınlık)',
+            autoStart: 'true',
+            trafik: durdur ? { durum: 'YOK', req7d: 0 } : null,
+          },
+        ]
+      : [],
+});
 const yanit = () => ({
   ok: true,
   tableMissing: false,
@@ -119,6 +158,8 @@ const yanit = () => ({
 
 beforeEach(() => {
   m.kopyaDurumu.mockReset().mockResolvedValue(yanit());
+  m.kopyaKapatListe.mockReset().mockResolvedValue({ ok: true, aktif: null, son: [] });
+  m.kopyaKapatDurum.mockReset();
   csvM.downloadCsv.mockReset();
 });
 
@@ -323,5 +364,115 @@ describe('Kopya Durumu', () => {
     expect(screen.getByTestId('sunucu-paneli').textContent).toBe('A1');
     fireEvent.click(within(kar).getByRole('button', { name: 'A1' }));
     expect(screen.queryByTestId('sunucu-paneli')).toBeNull();
+  });
+
+  it('KDT9 düğme: UYGUN, 0/N metni, PASIF + neden, YOK ve karar yok', async () => {
+    m.kopyaDurumu.mockReset().mockResolvedValue({
+      ...yanit(),
+      gruplar: [
+        { ...PAY, kapat: kapatKarari('UYGUN', 1) },
+        { ...ESKI, kapat: { ...kapatKarari('PASIF', 0), neden: 'bilinmiyor kopya var (P8)' } },
+        { ...SIFIR, kapat: kapatKarari('UYGUN', 0) },
+        { ...DORT, kapat: kapatKarari('YOK', 0) },
+        CRM,
+      ],
+    });
+    render(<KopyaDurumuTab />);
+    await screen.findAllByTestId('kopya-satiri');
+    fireEvent.click(screen.getByRole('button', { name: /^Hepsi/ }));
+    const satir = (app: string) =>
+      screen
+        .getAllByTestId('kopya-satiri')
+        .find((r) => within(r).getAllByRole('button')[0].textContent === app) as HTMLElement;
+    const pay = within(satir('PAY')).getByRole('button', {
+      name: 'Durdur + auto-start kapat',
+    }) as HTMLButtonElement;
+    expect(pay.disabled).toBe(false);
+    expect(pay.getAttribute('data-kapat')).toBe('uygun');
+    const eski = within(satir('ESKI')).getByRole('button', {
+      name: 'Durdur + auto-start kapat',
+    }) as HTMLButtonElement;
+    expect(eski.disabled).toBe(true);
+    const tanim = eski.getAttribute('aria-describedby') || '';
+    expect(tanim).toBeTruthy();
+    expect(document.getElementById(tanim)?.textContent).toBe('bilinmiyor kopya var (P8)');
+    expect((eski.parentElement as HTMLElement).title).toBe('bilinmiyor kopya var (P8)');
+    const sifir = within(satir('SIF')).getByRole('button', {
+      name: 'Auto-start kapat',
+    }) as HTMLButtonElement;
+    expect(sifir.disabled).toBe(false);
+    expect(satir('DRT').querySelector('[data-kapat]')).toBeNull();
+    expect(satir('CRM').querySelector('[data-kapat]')).toBeNull();
+    // saf
+    expect(kapatDugmesi(CRM, null)).toEqual({ tur: 'yok' });
+    expect(kapatDugmesi({ ...DORT, kapat: kapatKarari('YOK', 0) }, null)).toEqual({ tur: 'yok' });
+    expect(kapatDugmesi({ ...PAY, kapat: kapatKarari('UYGUN', 1) }, null)).toMatchObject({
+      tur: 'uygun',
+      metin: 'Durdur + auto-start kapat',
+    });
+    expect(kapatDugmesi({ ...SIFIR, kapat: kapatKarari('PASIF', 0) }, null)).toMatchObject({
+      tur: 'pasif',
+      metin: 'Auto-start kapat',
+    });
+    expect(kapatDugmesi({ ...PAY, kapat: kapatKarari('UYGUN', 1) }, 4)).toMatchObject({
+      tur: 'pasif',
+      neden: 'Kopya kapatma işi #4 sürüyor; bitince yeniden deneyin.',
+    });
+  });
+
+  it('KDT10 aktif kopya kapatma işi: bütün düğmeler pasif, iş paneli açık', async () => {
+    const is = {
+      id: 7,
+      durum: 'CALISIYOR',
+      olusturan: 'ayse',
+      onaylayan: 'ayse',
+      iptalEden: null,
+      ustSinir: 20,
+      aday: 1,
+      planGecti: 1,
+      dusen: 0,
+      ok: 0,
+      skip: 0,
+      fail: 0,
+      hata: null,
+      createdAt: null,
+      planBitisAt: null,
+      onayAt: null,
+      bitisAt: null,
+    };
+    m.kopyaKapatListe.mockReset().mockResolvedValue({ ok: true, aktif: is, son: [] });
+    m.kopyaKapatDurum.mockResolvedValue({ ok: true, is, grup: null, ogeler: [] });
+    m.kopyaDurumu.mockReset().mockResolvedValue({
+      ...yanit(),
+      gruplar: [{ ...PAY, kapat: kapatKarari('UYGUN', 1) }],
+    });
+    render(<KopyaDurumuTab />);
+    await screen.findByTestId('kopya-kapat-paneli');
+    const dugme = () =>
+      within(screen.getAllByTestId('kopya-satiri')[0]).getByRole('button', {
+        name: 'Durdur + auto-start kapat',
+      }) as HTMLButtonElement;
+    await waitFor(() => expect(dugme().disabled).toBe(true));
+    expect(screen.getAllByTestId('kopya-satiri')[0].textContent).toMatch(
+      /Kopya kapatma işi #7 sürüyor/,
+    );
+    expect(m.kopyaKapatDurum).toHaveBeenCalledWith(7);
+  });
+
+  it('KDT11 UYGUN düğme önizleme panelini açar; Kapat kapatır', async () => {
+    m.kopyaDurumu.mockReset().mockResolvedValue({
+      ...yanit(),
+      gruplar: [{ ...PAY, kapat: kapatKarari('UYGUN', 1) }],
+    });
+    render(<KopyaDurumuTab />);
+    const s = (await screen.findAllByTestId('kopya-satiri'))[0];
+    expect(screen.queryByTestId('kopya-kapat-paneli')).toBeNull();
+    fireEvent.click(within(s).getByRole('button', { name: 'Durdur + auto-start kapat' }));
+    const panel = screen.getByTestId('kopya-kapat-paneli');
+    expect(within(panel).getByTestId('kk-plan').textContent).toMatch(
+      /P1.*durdur \+ auto-start kapat/,
+    );
+    fireEvent.click(within(panel).getByRole('button', { name: 'Kapat' }));
+    expect(screen.queryByTestId('kopya-kapat-paneli')).toBeNull();
   });
 });

@@ -248,6 +248,13 @@ async function main() {
       optional: true,
     },
     {
+      // Server Hub > Kopya Durumu "Durdur + auto-start kapat" (2026-12-02): onizleme / durdurma / auto-start /
+      // dogrulama taramasi yurutucusu (kopya-kapat.cjs). Kirasi dusmus is DEVAM ETTIRILMEZ (YARIM_KALDI).
+      name: 'kopyaKapat',
+      init: () => require('./server-hub/kopya-kapat.cjs').startPoller(),
+      optional: true,
+    },
+    {
       name: 'cryptoHub',
       init: () => require('./crypto-hub/index.cjs').initCryptoHub(app),
       optional: true,

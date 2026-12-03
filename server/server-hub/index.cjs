@@ -872,7 +872,12 @@ function isSonucuIsle(serverId, jobId, statusInfo) {
  * sorulur: terminal olduysa (istemci yoklamayi birakmis olabilir) sonucu islenir ve kilit kalkar.
  * Donus: null (serbest) ya da 409 mesaji.
  */
-async function surenIsKilidi(host, gen, jvm, { topluHaric = false, restartHaric = false } = {}) {
+async function surenIsKilidi(
+  host,
+  gen,
+  jvm,
+  { topluHaric = false, restartHaric = false, kopyaHaric = false } = {},
+) {
   // TOPLU AUTO-START (2026-11-14): JVM bir toplu isin bekleyen / calisan ogesiyse (DB) tek tek is acilmaz.
   // Toplu yurutucu kendi ogeleri icin topluHaric ile cagirir (yalniz bellek kilidi).
   if (!topluHaric) {
@@ -884,6 +889,12 @@ async function surenIsKilidi(host, gen, jvm, { topluHaric = false, restartHaric 
   if (!restartHaric) {
     const rk = await require('./toplu-restart.cjs').topluKilidi(host, gen, jvm);
     if (rk) return rk;
+  }
+  // KOPYA KAPAT (2026-12-02): durdurulacak / auto-start'i kapatilacak JVM'e (tek satir, /fix, host XML, Toplu
+  // Auto-Start, Toplu Restart) is acilmaz. Kendi yurutucusu kopyaHaric (kendi kapisinda fail-closed okur).
+  if (!kopyaHaric) {
+    const kk = await require('./kopya-kapat.cjs').topluKilidi(host, gen, jvm);
+    if (kk) return kk;
   }
   const s = _autoStart.surenIs(host, gen, jvm);
   if (!s) return null;
@@ -1593,8 +1604,28 @@ function initServerHub(app) {
   });
 
   // ── KOPYA DURUMU (2026-11-14) ── kopya grubu basina "calisan x / y" (capraz.cjs kopyaGruplari; salt okunur).
+  // Grup basina `kapat` karari (2026-12-02) kopya-kapat.cjs ile AYNI yardimcilarla (standalone, prod) hesaplanir.
+  const kopyaKapat = require('./kopya-kapat.cjs');
   require('./kopya-durumu.cjs').mount(router, {
     getAssessment: (fresh) => getAssessment(fresh === true),
+    kapatYardim: kopyaKapat.kapatYardim,
+  });
+  // KOPYA KAPAT (2026-12-02, kullanici: "tutarsiz uygulamalari bir tusla auto-start'ini kapatip jvm'ini durdurmam
+  // icin buton"): calisan kopyalari azinlikta olan grupta calisanlar OpsX legacy stop ile durdurulur, durdugu
+  // kanitlaninca auto-start kapatilir; kapali kopyalarin acik auto-start'i kapatilir. Prod: Smart yok, ek onay
+  // (kutu + uygulama adi). Ayrinti: kopya-kapat.cjs basligi.
+  kopyaKapat.mount(router, {
+    launch,
+    getAssessment: (fresh) => getAssessment(fresh === true),
+    onbellekSil,
+    autoStart: () => _autoStart,
+    ayarlar,
+    HOST_RE,
+    surenIsKilidi: (host, gen, jvm) => surenIsKilidi(host, gen, jvm, { kopyaHaric: true }),
+    audit: (req, detail) =>
+      require('../audit/index.cjs').auditPortal(req, 'server_hub', {
+        detail: JSON.stringify(detail),
+      }),
   });
 
   // ── ILISKI GRAFIGI (2026-11-07) ── varlik indeksi, kanitli kenarlar, capraz dogrulama (iliski-uclar.cjs).
