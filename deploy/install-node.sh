@@ -2,7 +2,7 @@
 # deploy/install-node.sh — resmi nodejs.org Linux ikilisini Portal'a OZEL kurar (root GEREKMEZ).
 #
 # NEDEN (2026-10-23): sunucunun dnf deposu yamali Node'u getirmedi ("Nothing to do"; depo
-# 22.22.2'de, Ekim guvenlik yayini 22.23.4). Resmi ikili tek dizine acilir, RPM'e dokunmaz,
+# 22.22.2'de, Ekim guvenlik yayini 22.23.4, Kasim 22.23.5). Resmi ikili tek dizine acilir, RPM'e dokunmaz,
 # sistemdeki /usr/bin/node yerinde kalir. run.sh / release*.sh / systemd birimi
 # <BASE_DIR>/runtime/node varsa onu ONCE kullanir; yoksa davranis degismez.
 #

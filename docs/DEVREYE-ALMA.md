@@ -118,7 +118,7 @@ Ayrıntı: `docs/DEPLOYMENT.md`.
 >   derleme dahil GERÇEKTEN çalıştığı en eski sürümler (`jsdom` bunu istiyor). Bekçi NV1, her hattın
 >   en eski sürümünün kilitteki her paketin şartını karşıladığını denetler. 22.22.2'de `npm ci`
 >   artık uyarı vermez.
-> - **Güvenlik** — `server/node-guvenlik.cjs` `YAMALI` (22.23.4 / 24.22.1 / 26.12.1). Altındaki
+> - **Güvenlik** — `server/node-guvenlik.cjs` `YAMALI` (22.23.5 / 24.22.3 / 26.13.1). Altındaki
 >   sürümde açılışta `[Guvenlik]` uyarısı yazılır ve **telafi korumaları** kurulur:
 >   - giden `fetch` Brotli istemez ve Brotli yanıtı reddeder (CVE-2026-111497);
 >   - NUL baytlı konak adı DNS'e gitmez (CVE-2026-105482 / -48930).
@@ -133,12 +133,12 @@ bırakılmıştı.
 
 > **ARTIK ACİL (2026-10-23):** Node.js 2026-10-21 güvenlik yayını 10 CVE kapattı; en ağırı
 > **CVE-2026-111497** (High, gömülü Brotli çözücüsünde sınır dışı yazma → uzaktan kod çalıştırma).
-> Yamalı sürümler yalnız **22.23.4 / 24.22.1 / 26.12.1**. **20.x 2026-04-30'da ömrünü doldurdu, yama
+> Yamalı sürümler yalnız **22.23.5 / 24.22.3 / 26.13.1**. **20.x 2026-04-30'da ömrünü doldurdu, yama
 > almadı** — 20.20.2 açık kalır. Portal'da çözücüye giden en kısa yol Express 5'in gövde
 > ayrıştırıcısıydı (`Content-Encoding: br` gövdeyi açıyor, oturum kontrolünden önce koşuyor); bu yol
 > `server/auth/brotli-govde-reddi.cjs` ile **kapatıldı** (415). Ama giden `fetch` yanıtları ve TLS /
 > DNS açıkları (CVE-2026-106069, -105483, -106072, -105482) yalnız Node yükseltmesiyle kapanır.
-> Hedef: **en az 22.23.4** (ya da 24.22.1 — geliştirme makinesi 24.x'te, test takımı orada yeşil).
+> Hedef: **en az 22.23.5** (ya da 24.22.3 — geliştirme makinesi 24.x'te, test takımı orada yeşil).
 > RHEL'de `dnf module reset -y nodejs && dnf module enable -y nodejs:22 && dnf install -y nodejs`;
 > Red Hat paketi düzeltmeyi kendi sürüm numarasıyla taşıyabilir — `dnf updateinfo list --security`
 > çıktısında ilgili RHSA'yı doğrulayın. dnf "Nothing to do" diyorsa (sunucu deposu geride):

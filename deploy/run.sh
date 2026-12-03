@@ -188,7 +188,7 @@ rotate_log_if_needed() {
 
 # ── Onkosul otomatik onarim: node_modules/dist eksikse kur/insa et ──────────────
 ensure_dependencies_and_build() {
-  command -v node >/dev/null 2>&1 || { echo "HATA: node bulunamadi (en az 22.23.4: dnf module enable nodejs:22, ya da deploy/install-node.sh)." >&2; exit 1; }
+  command -v node >/dev/null 2>&1 || { echo "HATA: node bulunamadi (en az 22.23.5: dnf module enable nodejs:22, ya da deploy/install-node.sh)." >&2; exit 1; }
   command -v npm  >/dev/null 2>&1 || { echo "HATA: npm bulunamadi." >&2; exit 1; }
   echo "[$ENV_NAME] node: $(command -v node) $(node -v 2>/dev/null) · ek CA: ${NODE_EXTRA_CA_CERTS:-yok}"
 

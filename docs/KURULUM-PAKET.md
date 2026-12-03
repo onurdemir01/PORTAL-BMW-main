@@ -16,7 +16,7 @@ Taranan ağaç, kurulan ağaçla aynıdır. Paket bu yüzden geliştirme araçla
 
 ## Kurulum
 
-Node.js 22.23.4+ (ya da 24.15+ / 26+) gerekir.
+Node.js 22.23.5+ (ya da 24.22.3+ / 26.13.1+) gerekir.
 
 ```bash
 npm ci                 # yalniz calisma zamani bagimliliklari (devDependencies yok)

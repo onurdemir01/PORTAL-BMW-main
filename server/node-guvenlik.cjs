@@ -14,14 +14,21 @@
 // Yeni bir Node guvenlik yayini ciktiginda YAMALI tablosu yukseltilir.
 'use strict';
 
-// Hat -> o hattin son guvenlik yayinindaki ilk yamali surum.
+// Hat -> o hattin son guvenlik yayinindaki ilk yamali surum (Kasim 2026 yayini: 22.23.5 12 CVE kapatir).
 const YAMALI = Object.freeze({
+  22: [22, 23, 5],
+  24: [24, 22, 3],
+  26: [26, 13, 1],
+});
+// Uygulama ICINDEN telafi edilen aciklar (giden Brotli, DNS NUL) Ekim 2026 yayininda kapandi; telafi
+// yalniz bu tabanin altinda kurulur. YAMALI yukselince Ekim'i almis surumde fetch gereksiz sarilmasin.
+const TELAFI_TABANI = Object.freeze({
   22: [22, 23, 4],
   24: [24, 22, 1],
   26: [26, 12, 1],
 });
 const EN_YENI_HAT = 26;
-const HEDEF = 'Node 22.23.4+, 24.22.1+ ya da 26.12.1+';
+const HEDEF = 'Node 22.23.5+, 24.22.3+ ya da 26.13.1+';
 
 function surumParcala(surum) {
   const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(surum || ''));
@@ -31,7 +38,7 @@ function surumParcala(surum) {
 /**
  * @returns {{ ok: boolean, surum: string, mesaj: string|null }}
  */
-function nodeGuvenlikDurumu(surum = process.version) {
+function nodeGuvenlikDurumu(surum = process.version, tablo = YAMALI) {
   const p = surumParcala(surum);
   if (!p)
     return {
@@ -42,7 +49,7 @@ function nodeGuvenlikDurumu(surum = process.version) {
   const [ana, ara, yama] = p;
   // Tablodan yeni bir hat (ornegin 2027'de 27): bilinen bir acigi yok sayilir.
   if (ana > EN_YENI_HAT) return { ok: true, surum: String(surum), mesaj: null };
-  const taban = YAMALI[ana];
+  const taban = tablo[ana];
   if (!taban) {
     return {
       ok: false,
@@ -55,7 +62,7 @@ function nodeGuvenlikDurumu(surum = process.version) {
   return {
     ok: false,
     surum: String(surum),
-    mesaj: `Node ${surum} upstream Ekim 2026 guvenlik yamasindan eski (CVE-2026-111497 Brotli, TLS ad dogrulamasi). En az ${taban.join('.')} gerekir; dagitim paketi duzeltmeyi kendi numarasiyla tasiyorsa dnf updateinfo ile dogrulayin.`,
+    mesaj: `Node ${surum} upstream son guvenlik yamasindan eski (Kasim 2026: 22.23.5 / 24.22.3 / 26.13.1; Ekim 2026: CVE-2026-111497 Brotli, TLS ad dogrulamasi). En az ${taban.join('.')} gerekir; dagitim paketi duzeltmeyi kendi numarasiyla tasiyorsa dnf updateinfo ile dogrulayin.`,
   };
 }
 
@@ -185,7 +192,7 @@ function dnsNulKorumasi(dns) {
  */
 function telafiKorumalariniKur({ surum = process.version, zorla = false } = {}) {
   if (kurulanlar.length) return kurulanlar.map((k) => k.ad);
-  if (!zorla && nodeGuvenlikDurumu(surum).ok) return [];
+  if (!zorla && nodeGuvenlikDurumu(surum, TELAFI_TABANI).ok) return [];
   const geri = [];
   if (typeof globalThis.fetch === 'function') {
     const asil = globalThis.fetch;
@@ -211,6 +218,7 @@ function telafiKorumalariniKaldir() {
 }
 
 module.exports = {
+  TELAFI_TABANI,
   nodeGuvenlikDurumu,
   YAMALI,
   telafiKorumalariniKur,

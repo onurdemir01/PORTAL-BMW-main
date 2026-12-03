@@ -7,7 +7,7 @@
 // paketlerin KILITTEKI her kopyasinin yamali surumde ya da ustunde oldugunu dogrular.
 //
 //   GT1 kilitteki her kopya taban surumde ya da ustunde (ic ice kopyalar dahil)
-//   GT2 nodeGuvenlikDurumu: Ekim 2026 Node yayini tabani (22.23.4 / 24.22.1 / 26.12.1);
+//   GT2 nodeGuvenlikDurumu: Kasim 2026 Node yayini tabani (22.23.5 / 24.22.3 / 26.13.1);
 //       20 ve tek sayili hatlar destek disi; tablodan yeni hat uyari vermez
 //   GT3 acilis satiri Node surumunu yazar ve taban altindaysa [Guvenlik] uyarisi verir
 'use strict';
@@ -94,20 +94,24 @@ test('GT1b karsilastirma kendisi dogru', () => {
 test('GT2 nodeGuvenlikDurumu', () => {
   const ok = (v) => nodeGuvenlikDurumu(v).ok;
   for (const v of [
-    'v22.23.4',
+    'v22.23.5',
     'v22.24.0',
-    'v24.22.1',
+    'v24.22.3',
     'v24.23.0',
-    'v26.12.1',
-    'v26.13.0',
-    '26.12.1',
+    'v26.13.1',
+    'v26.14.0',
+    '26.13.1',
     'v27.0.0',
   ]) {
     assert.equal(ok(v), true, `yamali sayilmali: ${v}`);
   }
   for (const v of [
+    'v22.23.4',
     'v22.23.3',
     'v22.9.0',
+    'v24.22.1',
+    'v26.12.1',
+    'v26.13.0',
     'v24.22.0',
     'v24.1.0',
     'v26.0.0',
@@ -122,7 +126,7 @@ test('GT2 nodeGuvenlikDurumu', () => {
     assert.equal(ok(v), false, `yamasiz sayilmali: ${v}`);
   }
   assert.match(nodeGuvenlikDurumu('v20.20.2').mesaj, /destek disi/);
-  assert.match(nodeGuvenlikDurumu('v24.22.0').mesaj, /En az 24\.22\.1 gerekir/);
+  assert.match(nodeGuvenlikDurumu('v24.22.0').mesaj, /En az 24\.22\.3 gerekir/);
   assert.deepEqual(Object.keys(YAMALI).sort(), ['22', '24', '26']);
   // Uyari log satirina gider: lint:ascii (console satirlarinda Turkce harf yok).
   for (const v of ['v20.20.2', 'v22.1.0', 'bozuk']) {

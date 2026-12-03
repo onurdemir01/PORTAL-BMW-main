@@ -50,7 +50,7 @@ after(() => {
 
 test('NT1 yalniz tabanin altindaki surumde kurulur', () => {
   assert.deepEqual(g.telafiKorumalariniKur({ surum: 'v26.12.1' }), []);
-  assert.deepEqual(g.telafiKorumalariniKur({ surum: 'v22.23.4' }), []);
+  assert.deepEqual(g.telafiKorumalariniKur({ surum: 'v22.23.4' }), []); // telafi tabani Ekim yayini
   assert.equal(
     globalThis.fetch[Symbol.for('portal.yamasizNodeTelafi')],
     undefined,
