@@ -69,7 +69,8 @@ masterlari_bul() {
 if [ -n "${MASTER_PID:-}" ]; then
   MASTER="$MASTER_PID"
 else
-  M=($(masterlari_bul))
+  M=()
+  while IFS= read -r p; do M+=("$p"); done < <(masterlari_bul)
   [ "${#M[@]}" -ge 1 ] || hata "nginx master bulunamadi. /proc 'hidepid' ile baglanmis olabilir (mount | grep proc); bu durumda 'dzdo ./cpu_kaydedici.sh ...' gerekir."
   [ "${#M[@]}" -eq 1 ] || hata "birden fazla nginx master var (${M[*]:-}); glomo-test'i sunani MASTER_PID=<pid> ile verin."
   MASTER="${M[0]}"

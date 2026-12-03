@@ -47,7 +47,7 @@ stage_carry_persistent() {
 # stop → kalici dosyalari tasi → dizinleri degistir → start. Basarisiz baslatmada eski
 # dizin geri alinip yeniden baslatilir (otomatik geri donus).
 stage_swap_and_start() {
-  local env="$1" old="$2" new="$3" deploy_dir="$4" keep_prev="${5:-1}"
+  local env="$1" old="$2" new="$3" keep_prev="${5:-1}"  # $4 (deploy dizini) burada kullanilmaz
   local ts; ts="$(date +%Y%m%d-%H%M%S)"
   local prev="${old}.prev-${ts}"
 

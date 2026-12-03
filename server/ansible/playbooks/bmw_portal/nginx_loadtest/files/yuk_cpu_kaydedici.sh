@@ -102,11 +102,9 @@ ag_maliyet_yaz() {   # 2026-11-04 (bilgi): kaydedicinin kendi CPU'su (utime+stim
   { echo "kaydedici_cpu_ms=$ms"; echo "kaydedici_sure_sn=$(( $(simdi) - BAS_EPOCH ))"; } >> "$AG_TXT"
 }
 ag_bilgi_yaz() {   # ag_<TABAN>.txt (anahtar=deger) + ag_<TABAN>.csv basligi (yalniz /proc/net/dev okunabiliyorsa)
-  local x
   {
     echo "surum=1"; echo "rol=$AG_ROL"; echo "host=$HOSTK"; echo "secim=$AG_SECIM"; echo "arayuz=$AG_ARAYUZ"; echo "hiz_mbps=$AG_HIZ"
     echo "arayuz_siniri=$AG_MAX"
-    for x in "$@"; do echo "$x"; done
   } > "$AG_TXT"
   if [ "$AG_ACIK" = 1 ]; then echo "epoch,arayuz,rx_bayt,tx_bayt" > "$AG_CSV"; fi
 }

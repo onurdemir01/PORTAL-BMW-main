@@ -61,6 +61,9 @@ jobs:
           case "$ARALIK" in 0000000000000000000000000000000000000000*|..*) ARALIK="$SHA~1..$SHA" ;; esac
           node scripts/ic-ad-bekcisi.cjs --aralik "$ARALIK"
 
+      - name: Shell Script Gate (K20, shellcheck warning level)
+        run: node scripts/kabuk-denetim.cjs
+
       - name: Main History Gate (K16, PR-less commits and subject lines)
         env:
           OLAY: ${{ github.event_name }}
