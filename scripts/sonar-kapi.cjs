@@ -2,6 +2,8 @@
 //   npm run kapi:sonar                  calisan bir SonarQube'a (SONAR_HOST_URL) tarar, kapiyi bekler
 //   node scripts/sonar-kapi.cjs --docker   sunucu yoksa yerelde konteyner baslatir (Docker gerekir)
 //   node scripts/sonar-kapi.cjs --ci       CI: taze konteyner (admin/admin) -> parola + jeton uretir
+//   ... --tum-kurallar                      ek olarak K19: her dilin BUTUN kurallari (bmw-portal-tum)
+//   ... --olc                               yalniz K19 olcumu (kapi cikisi bozmaz; coverage/k19-olcum.json)
 //   ... --kurumsal                          ek olarak KURUMSAL TAKLIT (K15): kurumun siniflandirmasi ve
 //                                           kural profiliyle (kalite/kurumsal-sonar.json) ayri projeye
 //                                           tarar; kapi K13 ile ayni, inceleme kaydi uygulanmaz ve
@@ -41,6 +43,11 @@ const KONTEYNER = 'portal-sonar-kapi';
 const KURUMSAL_PROJE = 'bmw-portal-kurumsal';
 const KURUMSAL_LCOV = 'coverage/kurumsal-lcov.info';
 const KURUMSAL_PROFIL = 'Portal Kurumsal';
+// K19 (2026-12-02): her dilin BUTUN kurallari etkin ("en kati" profil). Celisen kurallar kapatilmaz,
+// parametreyle bizim bicime ayarlanir (kalite/tum-kurallar.json). Kapi kalite/esikler.json
+// `sonar.tumKurallar`: puanlar ve sayilar tavanin altinda; tavan yalniz duser.
+const TUM_PROJE = 'bmw-portal-tum';
+const TUM_PROFIL = 'Portal Tum Kurallar';
 
 const esikler = () => JSON.parse(fs.readFileSync(path.join(KOK, 'kalite', 'esikler.json'), 'utf8'));
 const incelemeler = () =>
@@ -158,6 +165,135 @@ async function kurumProfiliKur(api, k, proje) {
   }
   if (eksik.length) throw new Error(`kurum profili kurulamadi:\n  ${eksik.join('\n  ')}`);
   return etkin;
+}
+
+/** kalite/tum-kurallar.json `parametreler` -> [{ dil, kural, params }] (params: 'a=1;b=2'). Saf islev. */
+function tumKuralAyarlari(a) {
+  return (a.parametreler || []).map((p) => ({
+    dil: p.dil,
+    kural: p.kural,
+    params: Object.entries(p.degerler || {})
+      .map(([ad, deger]) => `${ad}=${deger}`)
+      .join(';'),
+  }));
+}
+
+/**
+ * K19 profili: sunucudaki HER dilde "Portal Tum Kurallar" sifirdan kurulur, dilin butun (sablon
+ * olmayan) kurallari etkinlestirilir, celisen kurallar parametreyle ayarlanir. Etkin olmayan kural
+ * kalirsa hata (kapi sessizce zayiflamaz). Dil -> etkin kural sayisi doner.
+ */
+async function tumKurallarProfiliKur(api, a, proje) {
+  const diller = ((await api('/api/languages/list')).languages || []).map((l) => l.key);
+  const ayarlar = tumKuralAyarlari(a);
+  const sayilar = {};
+  const eksik = [];
+  for (const dil of diller) {
+    const profiller = (await api('/api/qualityprofiles/search', { language: dil })).profiles || [];
+    if (profiller.some((p) => p.name === TUM_PROFIL))
+      await api(
+        '/api/qualityprofiles/delete',
+        { language: dil, qualityProfile: TUM_PROFIL },
+        'POST',
+      );
+    const anahtar = (
+      await api('/api/qualityprofiles/create', { language: dil, name: TUM_PROFIL }, 'POST')
+    ).profile.key;
+    await api(
+      '/api/qualityprofiles/activate_rules',
+      { targetKey: anahtar, languages: dil, is_template: 'false' },
+      'POST',
+    );
+    for (const r of ayarlar.filter((x) => x.dil === dil)) {
+      // Sunucu bilinmeyen parametreyi SESSIZCE yok sayar: anahtar kuralin tanimiyla dogrulanir.
+      const tanim = new Set(
+        ((await api('/api/rules/show', { key: r.kural })).rule?.params || []).map((x) => x.key),
+      );
+      const yanlis = r.params
+        .split(';')
+        .map((x) => x.split('=')[0])
+        .filter((k) => k && !tanim.has(k));
+      if (yanlis.length) eksik.push(`${r.kural}: bilinmeyen parametre ${yanlis.join(', ')}`);
+      await api(
+        '/api/qualityprofiles/activate_rule',
+        { key: anahtar, rule: r.kural, ...(r.params ? { params: r.params } : {}) },
+        'POST',
+      );
+    }
+    const kapali = await api('/api/rules/search', {
+      qprofile: anahtar,
+      activation: 'false',
+      languages: dil,
+      is_template: 'false',
+      ps: '1',
+    });
+    if (kapali.total) eksik.push(`${dil}: ${kapali.total} kural etkin degil`);
+    sayilar[dil] = (
+      await api('/api/rules/search', { qprofile: anahtar, activation: 'true', ps: '1' })
+    ).total;
+    await api(
+      '/api/qualityprofiles/add_project',
+      { language: dil, qualityProfile: TUM_PROFIL, project: proje },
+      'POST',
+    );
+  }
+  if (eksik.length) throw new Error(`tum kurallar profili eksik:\n  ${eksik.join('\n  ')}`);
+  return sayilar;
+}
+
+const OLCUM_METRIKLERI = [
+  'bugs',
+  'vulnerabilities',
+  'code_smells',
+  'security_hotspots',
+  'security_hotspots_reviewed',
+  'sqale_rating',
+  'sqale_debt_ratio',
+  'sqale_index',
+  'software_quality_reliability_rating',
+  'software_quality_security_rating',
+  'software_quality_maintainability_rating',
+  'ncloc',
+];
+
+/** K19 olcum raporu: puanlar, sayilar, kural / dizin / etki kirilimi. */
+async function olcumRaporu(api, proje) {
+  const m = await api('/api/measures/component', {
+    component: proje,
+    metricKeys: OLCUM_METRIKLERI.join(','),
+  });
+  const olcum = Object.fromEntries((m.component?.measures || []).map((x) => [x.metric, x.value]));
+  const f = await api('/api/issues/search', {
+    componentKeys: proje,
+    issueStatuses: 'OPEN,CONFIRMED',
+    ps: '1',
+    facets: 'rules,directories,types,impactSoftwareQualities,impactSeverities,languages',
+  });
+  const facet = Object.fromEntries(
+    (f.facets || []).map((x) => [x.property, (x.values || []).map((v) => [v.val, v.count])]),
+  );
+  // Guvenilirlik puanini dusurenler: guvenilirlik etkili her bulgu (bug + etkili koku), tek tek.
+  const g = await api('/api/issues/search', {
+    componentKeys: proje,
+    issueStatuses: 'OPEN,CONFIRMED',
+    impactSoftwareQualities: 'RELIABILITY',
+    ps: '500',
+    facets: 'rules,impactSeverities',
+  });
+  const guvenilirlik = {
+    toplam: g.total,
+    facet: Object.fromEntries(
+      (g.facets || []).map((x) => [x.property, (x.values || []).map((v) => [v.val, v.count])]),
+    ),
+    bulgular: (g.issues || []).map((i) => ({
+      kural: i.rule,
+      tur: i.type,
+      etki: (i.impacts || []).map((x) => `${x.softwareQuality}:${x.severity}`).join(','),
+      yer: `${String(i.component).split(':').slice(1).join(':')}:${i.line ?? ''}`,
+      ileti: i.message,
+    })),
+  };
+  return { olcum, toplam: f.total, facet, guvenilirlik };
 }
 
 /** project_status yaniti -> { tamam, satirlar[] }. Saf islev. */
@@ -394,20 +530,63 @@ async function main(argv) {
   console.log(`[sonar-kapi] sunucu hazir: ${host}`);
   const { yetki, jeton } = await kimlik(host, ci);
   const api = istemci(host, yetki);
+  const lcov = fs.existsSync(path.join(KOK, 'coverage', 'lcov.info'))
+    ? 'coverage/lcov.info'
+    : 'kalite/kapsam/lcov.info';
+  const olc = argv.includes('--olc');
+  let tamam = true;
+  if (!olc)
+    tamam = await k13k15(api, host, jeton, e, {
+      proje,
+      lcov,
+      kurumsal: argv.includes('--kurumsal'),
+    });
+  if (!olc && !argv.includes('--tum-kurallar')) return tamam ? 0 : 1;
+
+  // K19: her dilin butun kurallari. --olc: yalniz K19, kapi sonucu cikisi bozmaz, rapor yazilir.
+  const t = e.sonar.tumKurallar;
+  const tKosul = t.kosullar.map((k) => ({ metric: k.metrik, op: k.op, error: String(k.esik) }));
+  await kapiyiEsitle(api, t.kapiAdi, tKosul, TUM_PROJE);
+  const a = JSON.parse(fs.readFileSync(path.join(KOK, 'kalite', 'tum-kurallar.json'), 'utf8'));
+  const sayilar = await tumKurallarProfiliKur(api, a, TUM_PROJE);
+  console.log(
+    `[sonar-kapi] "${TUM_PROFIL}" profili kuruldu: ${Object.entries(sayilar)
+      .map(([d, n]) => `${d} ${n}`)
+      .join(', ')}.`,
+  );
+  const tum = await tara(
+    api,
+    host,
+    jeton,
+    { sonar: { kapiAdi: t.kapiAdi } },
+    {
+      proje: TUM_PROJE,
+      lcov,
+      argumanlar: [`-Dsonar.javascript.lcov.reportPaths=${lcov}`, '-Dsonar.scm.disabled=true'],
+      inceleme: false,
+    },
+  );
+  const rapor = await olcumRaporu(api, TUM_PROJE);
+  fs.mkdirSync(path.join(KOK, 'coverage'), { recursive: true });
+  fs.writeFileSync(path.join(KOK, 'coverage', 'k19-olcum.json'), JSON.stringify(rapor, null, 2));
+  console.log(`[sonar-kapi] K19 olcum: ${JSON.stringify(rapor.olcum)}; acik bulgu ${rapor.toplam}`);
+  console.log('[sonar-kapi] K19 ayrinti: coverage/k19-olcum.json');
+  if (olc) return 0;
+  return tamam && tum ? 0 : 1;
+}
+
+/** K13 (bizim siniflandirma) ve istenirse K15 (kurumsal taklit). true = ikisi de yesil. */
+async function k13k15(api, host, jeton, e, { proje, lcov, kurumsal }) {
   await kapiyiEsitle(api, e.sonar.kapiAdi, kosullar(e), proje);
   console.log(
     `[sonar-kapi] "${e.sonar.kapiAdi}" kapisi ${kosullar(e).length} kosulla esitlendi, proje ${proje}.`,
   );
-
-  const lcov = fs.existsSync(path.join(KOK, 'coverage', 'lcov.info'))
-    ? 'coverage/lcov.info'
-    : 'kalite/kapsam/lcov.info';
   const tamam = await tara(api, host, jeton, e, {
     proje,
     lcov,
     argumanlar: [`-Dsonar.javascript.lcov.reportPaths=${lcov}`, '-Dsonar.scm.disabled=true'],
   });
-  if (!argv.includes('--kurumsal')) return tamam ? 0 : 1;
+  if (!kurumsal) return tamam;
 
   // K15: kurumun siniflandirmasi. Kapsam raporu kurumun yukledigi gibi: yalniz kaynak dosyalari.
   const { lcovSuz } = require('./kapsam-yayinla.cjs');
@@ -420,13 +599,13 @@ async function main(argv) {
   const k = JSON.parse(fs.readFileSync(path.join(KOK, 'kalite', 'kurumsal-sonar.json'), 'utf8'));
   const etkin = await kurumProfiliKur(api, k, KURUMSAL_PROJE);
   console.log(`[sonar-kapi] "${KURUMSAL_PROFIL}" profili kuruldu (${etkin} kurum kurali).`);
-  const kurumsal = await tara(api, host, jeton, e, {
+  const kurumsalYesil = await tara(api, host, jeton, e, {
     proje: KURUMSAL_PROJE,
     lcov: KURUMSAL_LCOV,
     argumanlar: kurumsalArgumanlar(k),
     inceleme: false,
   });
-  return tamam && kurumsal ? 0 : 1;
+  return tamam && kurumsalYesil;
 }
 
 /** Bir tarama + kapi sonucu. true = yesil. */
@@ -497,6 +676,10 @@ if (require.main === module)
 module.exports = {
   kosullar,
   profilKurallari,
+  tumKuralAyarlari,
+  tumKurallarProfiliKur,
+  TUM_PROJE,
+  TUM_PROFIL,
   durumOzeti,
   incelemeBul,
   incelemeler,

@@ -18,6 +18,19 @@
       { "metrik": "software_quality_blocker_issues", "op": "GT", "esik": "0" },
       { "metrik": "software_quality_high_issues", "op": "GT", "esik": "0" }
     ],
+    "tumKurallar": {
+      "kapiAdi": "Portal Tum Kurallar",
+      "olcum": "2026-12-02 ilk olcum: 59470 koku, 15 bug, 0 zafiyet, 0 hotspot; guvenilirlik D (310 etkili bulgu), guvenlik A, bakim A (borc %3,4). Tavan yalniz duser; puanlar A'ya ulasinca kilitlenir.",
+      "kosullar": [
+        { "metrik": "bugs", "op": "GT", "esik": "15" },
+        { "metrik": "vulnerabilities", "op": "GT", "esik": "0" },
+        { "metrik": "code_smells", "op": "GT", "esik": "59470" },
+        { "metrik": "software_quality_reliability_rating", "op": "GT", "esik": "4" },
+        { "metrik": "software_quality_security_rating", "op": "GT", "esik": "1" },
+        { "metrik": "sqale_rating", "op": "GT", "esik": "1" },
+        { "metrik": "security_hotspots_reviewed", "op": "LT", "esik": "100" }
+      ]
+    },
     "cpdHaric": {
       "server/db/mssql-setup.cjs": "Bildirimsel sema listesi: TABLES / *_SEED / MIGRATIONS dizileri {name, sql} ve {table, col, sql} girdileri. CPD dizgi degismezlerini ayni belirtec sayar, her girdi oncekinin kopyasi gorunur; tekrar eden mantik yok.",
       "src/components/admin/tabs/sistem/ortamDegiskenleri.ts": "Ortam degiskeni katalogu: tek ENV_VARS dizisi, islev yok. Girdilerin bicimi ayni oldugu icin CPD her girdiyi kopya sayar.",

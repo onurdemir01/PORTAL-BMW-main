@@ -78,6 +78,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 - **İstemci tipleri:** `serverHubApi.ts` `ShKopyaKapatKarari`, `ShKopyaKapatOge`, `ShKopyaKapatGrup`, `kopyaKapatListe / Durum / Olustur / Onayla / Iptal` (ekran yukarıdaki girdide).
 - Test: `kopya-durumu.test.js` KK1-KK7, `kopya-kapat.test.js` KK10-KK27, `toplu-restart-baslat.test.js` OB9-OB12. On üç mutant (eşitlik, bilinmiyor, düşen, oluşturma / onay prod kapısı, OpsX prod dalı, kanıtsız auto-start, KILL_FAIL kanıt, kalanları atlama, `force`, önizleme kararı, 20 limiti, envanter düşmesi) kırmızı, dosyalar sha256 ile birebir geri.
 
+### Added (K19: "en katı" Sonar — her dilin bütün kuralları, 2026-12-02, PR-T0)
+
+- `scripts/sonar-kapi.cjs --tum-kurallar`: CI `sonar` işinde üçüncü proje (`bmw-portal-tum`). Sunucudaki her dilin bütün (şablon olmayan) kuralları `Portal Tum Kurallar` profilinde etkin; etkin olmayan kural kalırsa kurulum hata verir. Çelişen kurallar kapatılmaz, `kalite/tum-kurallar.json`'da parametreyle bizim biçime ayarlanır: ok fonksiyonu parantezi Prettier'e (S3524), dosya başlığı `// <yol> — …` geleneğine (S1451). Sunucu bilinmeyen parametreyi sessizce yok saydığı için anahtar kuralın tanımıyla doğrulanır.
+- İlk ölçüm (~298 bin satır): 59 470 koku, 15 bug, 0 zafiyet, 0 hotspot; güvenlik ve bakım A (borç %3,4), güvenilirlik D (310 etkili bulgu). Kapı bu değerlerden başlar (`kalite/esikler.json` `sonar.tumKurallar`), tavan yalnız düşer (KK16); hedef her puanda A.
+- `--olc`: yalnız K19 ölçümü; `coverage/k19-olcum.json` kural / dizin / etki kırılımı ve güvenilirlik bulgularının listesi.
+
 ### Fixed (Application Hub: uygulama detayı 15-20 sn'de açılıyordu, 2026-12-02)
 
 - **Ölçüm:** `GET /api/app-hub/uygulama/:tip/:ad` adım başına süreleri `Server-Timing` başlığında (DevTools › Network › Timing) ve gövdede `sureler` alanında taşır: JBoss `mw`, `discover` (filo okuması taze / ortak / önbellek), `retirement`, `assessment` (Server Hub değerlendirmesi önbellek / bayat / taze + yaşı), `kapasite`, `jvmAgir`; WAS `was`, `kapasite`, `uygulamaEnvanteri`, `web`; OpenShift `clusterKatalogu`, `envanter`, `route`, `kullanim`, `ocpOnbellek`, `canliVeFilo`. Toplam 2 sn'yi aşarsa sunucu logunda tek satır `[AppHub] yavas detay tip=… ad=… toplam_ms=… adimlar=…`. Başlıkta küçük "okuma N,N sn" (ipucunda adım dökümü); önbellekten gelen yanıt "önbellekten" der ve `okundu` artık verinin üretildiği anı yazar ("şimdi okundu" demez).
