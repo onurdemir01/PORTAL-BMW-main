@@ -59,7 +59,8 @@ function sahteJwt() {
  */
 function sahteOzelAnahtar(tur = 'ec') {
   if (tur === 'rsa') {
-    const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 1024 });
+    // 2048 bit: kurumsal tarama fixtures'i kaynak sayar, kisa RSA modulunu zafiyet gorur (S4426).
+    const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
     return privateKey.export({ type: 'pkcs1', format: 'pem' });
   }
   const { privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
