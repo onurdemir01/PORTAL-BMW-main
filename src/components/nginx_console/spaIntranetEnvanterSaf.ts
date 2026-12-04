@@ -1,4 +1,4 @@
-// src/components/nginx_console/spaIntranetEnvanterSaf.ts — SPA Uygulamaları › Envanter › Intranet sekmesinin saf
+// src/components/nginx_console/spaIntranetEnvanterSaf.ts — SPA Uygulamaları › Nginx filoları › Intranet sekmesinin saf
 // yardımcıları (SpaIntranetEnvanter, 2026-12-02 ADIM E).
 //
 // Kullanıcı (2026-12-02): PROD intranet Nginx filosundaki intranet SPA'ları; satır = uygulama (servis sayfası yok).
@@ -10,10 +10,14 @@
 // olmayan ya da ölçülemeyen uygulama listeden SESSİZCE düşmez: ayrı sayılır ve istenirse gösterilir.
 // İstek: OpenShift router route trafiği (trafik.ocp, tüm uzun route'lar); ölçülemezse Dynatrace; ikisi de yoksa
 // "ölçülemedi" ("yok" ya da "0" DEĞİL). Kaynak hücrede yazılır.
+// Geçiş (2026-12-04, I47): Intranet SPA geçiş takviminden (salt okunur) set + tarih (+ DC); bir uygulamaya birden
+// çok set / DC düşebilir, hepsi yazılır. Takvimde yoksa "takvimde yok" (soluk), okunamazsa "okunamadı"; özet satırı
+// olmadan (OCP adı bilinmeden) eşleşmezse "eşlenemedi" (takvimde yok DENMEZ).
 import type {
   NcServisEnvanter,
   NcServisFilo,
   NcServisSatiri,
+  SpaGecisUygulama,
   SpaOzetSatir
 } from '@/api/nginxConsoleApi';
 import { fmtNumber } from '@/utils/datetime';
@@ -333,4 +337,119 @@ export function sinifSayaci(durumlar: readonly SinifDisi[]): Record<SinifDisi, n
     out[d] += 1;
   }
   return out;
+}
+
+// ── Geçiş (Intranet SPA geçiş takvimi, salt okunur; 2026-12-04) ──────────────────────────────────────
+
+export type GecisDurumu =
+  | { durum: 'yukleniyor' }
+  | { durum: 'hata'; sebep: string }
+  | {
+      durum: 'hazir';
+      harita: ReadonlyMap<string, SpaGecisUygulama>;
+      /** Set planı okunamadı: DC bilinmiyor ("DC yok" DEĞİL). */
+      planOkunamadi: string | null;
+    };
+
+const gecisAnahtari = (ns: string, app: string) => `${ns}|${app}`.toLowerCase();
+
+/** Takvim yanıtı -> `ns|uygulama` (küçük harf) haritası. */
+export function gecisHaritasi(liste: readonly SpaGecisUygulama[]): Map<string, SpaGecisUygulama> {
+  return new Map(liste.map((u) => [gecisAnahtari(u.namespace, u.uygulama), u]));
+}
+
+/**
+ * Uygulamanın takvim kaydı: önce özet satırının OCP namespace'i (takvim OCP yazımıyla yüklendi), sonra Nginx
+ * dizininin ns'i, sonra ns + '-prod' (özet eşlemesiyle aynı sıra).
+ */
+export function gecisBul(
+  u: Uygulama,
+  ozetSatiri: SpaOzetSatir | null,
+  harita: ReadonlyMap<string, SpaGecisUygulama>
+): SpaGecisUygulama | null {
+  const adaylar = [
+    ozetSatiri ? gecisAnahtari(ozetSatiri.namespace, ozetSatiri.uygulama) : null,
+    gecisAnahtari(u.ns, u.app),
+    u.ns.toLowerCase().endsWith('-prod') ? null : gecisAnahtari(`${u.ns}-prod`, u.app)
+  ];
+  for (const a of adaylar) {
+    if (a && harita.has(a)) {
+      return harita.get(a) || null;
+    }
+  }
+  return null;
+}
+
+/** ISO (yyyy-mm-dd) -> gg.aa.yyyy; geçersizse olduğu gibi. */
+export function gecisTarihi(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso || '';
+}
+
+export interface GecisKarari {
+  /** Hücre satırları: geçiş başına "Set · tarih · DC". */
+  satirlar: string[];
+  ton: 'uyari' | null;
+  soluk: boolean;
+  ipucu: string;
+}
+
+/**
+ * Geçiş hücresi: takvimdeki her set (tarih sırasıyla) ayrı satır; DC set planından. Takvimde yoksa "takvimde yok"
+ * (soluk, "—" DEĞİL: boş hücre "bilinmiyor" sanılmasın); takvim okunamadıysa "okunamadı" (takvimde yok DENMEZ).
+ * Takvim OCP namespace yazımıyla yüklendi: özet satırı yoksa (yükleniyor / okunamadı / uygulama özette yok) ve Nginx
+ * dizin anahtarları tutmadıysa eşleme ÖLÇÜLEMEDİ; "takvimde yok" yalnız OCP adıyla da arandıysa yazılır.
+ */
+export function gecisKarari(g: GecisDurumu, u: Uygulama, bag: OzetBagi): GecisKarari {
+  if (g.durum === 'yukleniyor') {
+    return { satirlar: ['…'], ton: null, soluk: true, ipucu: 'Yükleniyor' };
+  }
+  if (g.durum === 'hata') {
+    return {
+      satirlar: ['okunamadı'],
+      ton: 'uyari',
+      soluk: false,
+      ipucu: `Geçiş takvimi okunamadı: ${g.sebep}`
+    };
+  }
+  const x = gecisBul(u, bag.durum === 'satir' ? bag.satir : null, g.harita);
+  if (!x && bag.durum === 'yukleniyor') {
+    return { satirlar: ['…'], ton: null, soluk: true, ipucu: 'SPA özeti yükleniyor' };
+  }
+  if (!x && bag.durum !== 'satir') {
+    return {
+      satirlar: ['eşlenemedi'],
+      ton: 'uyari',
+      soluk: false,
+      ipucu:
+        (bag.durum === 'hata'
+          ? `SPA özeti okunamadı (${bag.sebep}); `
+          : 'Uygulama SPA özetinde yok; ') +
+        'OpenShift adı bilinmiyor, Nginx dizin adıyla takvimde bulunamadı.'
+    };
+  }
+  if (!x?.gecisler.length) {
+    return {
+      satirlar: ['takvimde yok'],
+      ton: null,
+      soluk: true,
+      ipucu: 'Uygulama Intranet SPA geçiş takviminde yok.'
+    };
+  }
+  const dcOf = (dc: string | null) => {
+    if (dc) {
+      return dc;
+    }
+    return g.planOkunamadi ? 'DC okunamadı' : null;
+  };
+  return {
+    satirlar: x.gecisler.map((v) =>
+      [v.set, gecisTarihi(v.tarih), dcOf(v.dc)].filter(Boolean).join(' · ')
+    ),
+    ton: null,
+    soluk: false,
+    ipucu:
+      `Geçiş takvimi: ${x.namespace}/${x.uygulama}` +
+      (g.planOkunamadi ? `\nSet planı okunamadı (DC bilinmiyor): ${g.planOkunamadi}` : '')
+  };
 }

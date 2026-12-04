@@ -1,4 +1,4 @@
-// server/nginx-console/cors-nocache.cjs - SPA Uygulamalari > Envanter > Internet: uygulama basina CORS ve
+// server/nginx-console/cors-nocache.cjs - SPA Uygulamalari > Nginx filolari > Internet: uygulama basina CORS ve
 // NO_CACHE_JS_FILES olcumu (2026-12-02; SAF; test edilir: __tests__/cors-nocache.test.js).
 //
 // KAYNAK: Nginx Hub dokumundeki conf icerigi (servis-envanter servisHaritasi ile ayni ayristirma). Yeni bir

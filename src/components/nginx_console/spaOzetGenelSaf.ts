@@ -5,11 +5,7 @@
 // "Ölçülemedi" (ölçülmeliydi, ölçülemedi) ile "kapsam dışı" (tasarım gereği ölçülmüyor, ör. EDU cluster'ı SPA
 // keşfinde yok) ayrı metindir. Veri: GET /spa-discovery/envanter/ozet `dagilim` alanı (spa-envanter-ozet.cjs
 // ortamDagilimi).
-import type {
-  SpaOzetDagilimOrtam,
-  SpaOzetDagilimSayac,
-  SpaOzetKaynak
-} from '@/api/nginxConsoleApi';
+import type { SpaOzetDagilimOrtam, SpaOzetDagilimSayac } from '@/api/nginxConsoleApi';
 import { fmtNumber } from '@/utils/datetime';
 
 /** Özet tablosunun satır adları (kullanıcı: Production, QA, Test, Development, Education). */
@@ -135,34 +131,4 @@ export function nginxHucresiTitle(c: SpaOzetDagilimSayac): string | undefined {
     parca.push(`Kapsam dışı: ${sebepler.join('; ')}`);
   }
   return parca.length ? parca.join(' · ') : undefined;
-}
-
-/**
- * SPA keşfinin sağlığı taze değilse Özet'in üstündeki kısa not (Bulgular veri sağlığı satırıyla aynı kaynak:
- * veriSagligi.kesif). Bayat cluster "taranan" sayıldığı için ortam satırı "kısmi" demez; not bunu söyler.
- */
-export function kesifSaglikNotu(k: SpaOzetKaynak | null | undefined): string | null {
-  if (!k) {
-    return null;
-  }
-  const x = k as Record<string, unknown>;
-  if (k.durum === 'bayat') {
-    const toplam = Number(x.toplam);
-    const taze = Number(x.taze);
-    const sorunlu = Array.isArray(x.sorunlu) ? x.sorunlu.length : 0;
-    const n = Number.isFinite(toplam) && Number.isFinite(taze) ? toplam - taze : sorunlu;
-    return n > 0
-      ? `SPA keşfi ${fmtNumber(n)} cluster’da güncel değil; sayılar eski olabilir.`
-      : 'SPA keşfi güncel değil; sayılar eski olabilir.';
-  }
-  if (k.durum === 'kismi') {
-    return 'SPA keşfi kurum ayarındaki bazı cluster’ları taramadı; sayılar en az.';
-  }
-  if (k.durum === 'olculmedi') {
-    return 'SPA keşfi hiçbir cluster taramamış; sayılar ölçülemedi.';
-  }
-  if (k.durum === 'okunamadi') {
-    return 'SPA keşfi okunamadı; sayılar ölçülemedi.';
-  }
-  return null;
 }

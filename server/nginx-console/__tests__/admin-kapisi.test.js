@@ -14,6 +14,9 @@
 //       2026-12-01 Ortamlar kalkinca) bagli; eski /drift/paket ve
 //       /drift/servis Admin disina kapali; ozet'e benzeyen baska yol acilmaz
 //   AK4 gorunurluk kapisi kurulamadiysa Admin olmayan hicbir yere gecemez (kapi acik kalmaz)
+//   AK9 Intranet gecis takvimi (salt okunur, 2026-12-04) Admin disina acik ve spadiscovery / spa sekmesine bagli;
+//       paket kurulumu uclari (Nginx ARK SPA'dan tasindi) sekmeye bagli ama Admin disina KAPALI (router kapisi +
+//       her uc requireAdmin)
 'use strict';
 
 const { test } = require('node:test');
@@ -38,10 +41,10 @@ const ACIK = [
   '/blob/abc123',
   '/spa-discovery',
   '/spa-discovery/rp',
-  '/spa-discovery/envanter/paket',
   '/spa-discovery/envanter/servis',
   '/spa-discovery/envanter/ozet',
-  '/spa-discovery/envanter/ozet/uygulama'
+  '/spa-discovery/envanter/ozet/uygulama',
+  '/spa-discovery/gecis'
 ];
 
 function kos(kapi, { rol, method = 'GET', path }) {
@@ -192,11 +195,10 @@ test('AK7 CIS: skor ve sunucu ayrintisi okunur; istisna, kabul edilen deger ve y
   );
 });
 
-test('AK8 Envanter (Servisler / Paketler) uclari spadiscovery sekmesine bagli; eski drift yollari kapali', () => {
+test('AK8 Nginx filolari (servis) ve ozet uclari spadiscovery sekmesine bagli; eski drift ve paket yollari kapali', () => {
   // Kullanici (2026-11-30): bu veri artik SPA Uygulamalari'nda. Tutarlilik'i (drift) gorup SPA
   // Uygulamalari'ni goremeyen bu veriyi GORMEZ; SPA Uygulamalari'ni goren gorur.
   for (const path of [
-    '/spa-discovery/envanter/paket',
     '/spa-discovery/envanter/servis',
     '/spa-discovery/envanter/servis/',
     '/spa-discovery/envanter/ozet',
@@ -210,6 +212,8 @@ test('AK8 Envanter (Servisler / Paketler) uclari spadiscovery sekmesine bagli; e
   for (const path of [
     '/drift/paket',
     '/drift/servis',
+    // Paketler ekrani ve ucu 2026-12-04'te kalkti: yol Admin disina acik kalmaz.
+    '/spa-discovery/envanter/paket',
     '/spa-discovery/envanter/ozetx',
     '/spa-discovery/envanter/ozet/baska',
     '/spa-discovery/envanter/uygulama'
@@ -227,6 +231,48 @@ test('AK8 Envanter (Servisler / Paketler) uclari spadiscovery sekmesine bagli; e
     !/router\.get\('\/drift\/(paket|servis)'/.test(s),
     'eski /drift/(paket|servis) rotasi duruyor'
   );
-  assert.ok(s.includes("router.get('/spa-discovery/envanter/paket'"), 'paket rotasi yok');
+  assert.ok(
+    !s.includes("router.get('/spa-discovery/envanter/paket'"),
+    'kaldirilan Paketler rotasi geri gelmis'
+  );
   assert.ok(s.includes("router.get('/spa-discovery/envanter/servis'"), 'servis rotasi yok');
+});
+
+test('AK9 gecis takvimi Admin disina acik; paket kurulumu uclari sekmeye bagli ve yalniz Admin', () => {
+  const k = _adminKapisi(() => true);
+  const paket = [
+    ['GET', '/spa-discovery/paket/adaylar'],
+    ['POST', '/spa-discovery/paket/kur'],
+    ['GET', '/spa-discovery/paket/is/2/501']
+  ];
+  for (const [, path] of [['GET', '/spa-discovery/gecis'], ...paket]) {
+    const hit = _SEKME_YOLLARI.find(([re]) => re.test(path));
+    assert.deepEqual(hit && hit[1], ['spadiscovery', 'spa'], path);
+  }
+  assert.equal(kos(k, { rol: 'User', path: '/spa-discovery/gecis' }).gecti, true);
+  for (const [method, path] of [...paket, ['POST', '/spa-discovery/gecis']]) {
+    const r = kos(k, { rol: 'User', method, path });
+    assert.equal(r.gecti, false, `${method} ${path} Admin disina acik`);
+    assert.equal(r.durum, 403);
+    assert.equal(kos(k, { rol: 'Admin', method, path }).gecti, true, `${method} ${path}`);
+  }
+  // Uclar router'da; paket uclari ayrica requireAdmin tasir (router kapisi gevserse de kapali kalir).
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const s = fs.readFileSync(path.join(__dirname, '..', 'index.cjs'), 'utf8');
+  assert.ok(s.includes("router.get('/spa-discovery/gecis'"), 'gecis rotasi yok');
+  assert.ok(
+    s.includes("require('./spa-paket-kurulum.cjs').mount(router,"),
+    'paket uclari baglanmadi'
+  );
+  const p = fs.readFileSync(path.join(__dirname, '..', 'spa-paket-kurulum.cjs'), 'utf8');
+  const rotalar = [...p.matchAll(/router\.(get|post)\('([^']+)', ([A-Za-z]+),/g)];
+  assert.deepEqual(
+    rotalar.map((m) => [m[1], m[2], m[3]]),
+    [
+      ['get', '/spa-discovery/paket/adaylar', 'requireAdmin'],
+      ['post', '/spa-discovery/paket/kur', 'requireAdmin'],
+      ['get', '/spa-discovery/paket/is/:serverId/:jobId', 'requireAdmin']
+    ]
+  );
 });

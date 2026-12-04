@@ -61,7 +61,7 @@ test('YTE-1 sayfa: Tab birlesimi, TABS, HUB_TABS, kaynak notu ve gorunurluk kapi
     'sekme icerigi gorunurluk kapisindan gecmiyor ya da isAdmin verilmiyor'
   );
   assert.ok(
-    blok(page, 'const SOURCE_OF: Record<Tab, SourceKey> = {', '};', 'SOURCE_OF').includes(
+    blok(page, 'const SOURCE_OF: Record<Tab, SourceKey | null> = {', '};', 'SOURCE_OF').includes(
       "yuktesti: 'yuktesti'"
     ),
     'SOURCE_OF kaydi yok ya da baska kaynaga bagli'
@@ -101,10 +101,20 @@ test('YTE-3 kaynak notu: kendi kaynak anahtari; var olan bir AWX isini sahiplenm
   const digerIsler = [...kaynaklar.replace(yuk, '').matchAll(/job: '([^']+)'/g)]
     .flatMap((m) => m[1].split(/[^a-z_]+/))
     .filter((x) => /^[a-z]+_[a-z_]+$/.test(x));
-  assert.ok(
-    digerIsler.length >= 6,
-    `diger kaynaklarin is adlari okunamadi: ${digerIsler.join(',')}`
-  );
+  // Okuma bekcisi: bilinen dokum / denetim islerinin HEPSI okunmus olmali (sayi degil ad; 2026-12-04'te SPA
+  // Uygulamalari'nin nginx_config_audit + route_inventory notu kalkti, sayi 7'den 5'e indi).
+  for (const is of [
+    'nginx_console_fetch',
+    'nginx_audit',
+    'nginx_cis',
+    'nginx_ratelimit_inventory',
+    'nginx_metadata'
+  ]) {
+    assert.ok(
+      digerIsler.includes(is),
+      `diger kaynaklarin is adlari okunamadi: ${is} :: ${digerIsler.join(',')}`
+    );
+  }
   for (const ad of digerIsler) {
     assert.ok(!yuk.includes(ad), `yuktesti notu var olan '${ad}' isini sahipleniyor`);
   }

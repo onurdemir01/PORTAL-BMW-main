@@ -1,17 +1,29 @@
-// server/spa-report/paket-kurulum.cjs - Intranet SPA paket kurulumu (2026-11-23).
+// server/nginx-console/spa-paket-kurulum.cjs - Intranet SPA paket kurulumu (2026-11-23).
 //
 // Kullanici: "Intranet SPA'lerimdeki eksik paketlerin Nginx'lere gelmesinde maalesef yeterince hizli degiliz.
 // o yuzden gecisleri beklemeden paketleri Artifactory'den sunucuya cekmek istiyorum."
 //
-// UCLAR (/api/spa-report altinda; intranet router'i requireAuth + requireVisible('ArkIntranetSpa') uygular,
-// burada her uc AYRICA requireAdmin):
-//   GET  /intranet/paket/adaylar[?fresh=1]       kurulabilecek uygulamalar (aday hesabi, asagida)
-//   POST /intranet/paket/kur                      plan ya da uygula isi (AWX spa_package_install)
-//   GET  /intranet/paket/is/:serverId/:jobId      isin durumu; bitince sonuc spa_paket_kurulum tablosuna
+// TASINDI (2026-12-04): Nginx ARK SPA > Intranet SPA sayfasi silindi (server/spa-report kalkti); akis Nginx Hub >
+// SPA Uygulamalari > Nginx filolari > Intranet'e geldi. Davranis (yalniz ilk kurulum, plan -> 'PROD' onayi -> uygula,
+// sinirlar, OCP surumu, config_urls) DEGISMEDI; degisen yalniz aday kaynagi (asagida) ve hata kodlari.
 //
-// ADAY = Intranet SPA raporunun (intranet.cjs loadIntranet) satiri; yalniz env 'PROD' ve kurulum.durum 'yok'
-// (kismi DEGIL: kismi kurulumun uzerine yazilmaz). Hedef sunucular = TARANAN ve status 'YOK' PROD intranet
-// sunuculari; taranmayan sunucu bilgi olarak listelenir (oraya kurulmaz).
+// UCLAR (/api/nginx-console altinda; router requireAuth + Admin kapisi + sekme kapisi (SEKME_YOLLARI
+// /spa-discovery -> spadiscovery ya da spa) uygular, burada her uc AYRICA requireAdmin):
+//   GET  /spa-discovery/paket/adaylar[?fresh=1]       kurulabilecek uygulamalar (aday hesabi, asagida)
+//   POST /spa-discovery/paket/kur                      plan ya da uygula isi (AWX spa_package_install)
+//   GET  /spa-discovery/paket/is/:serverId/:jobId      isin durumu; bitince sonuc spa_paket_kurulum tablosuna
+// HATA KODLARI (2026-12-04): bilincli ret ve bagimli sistem hatasi 4xx. Kaynak / veritabani / AWX okunamadi 424
+// (eskiden 502: kurumsal ag gecidi 5xx govdesini "Portal yeniden baslatiliyor" sayfasiyla degistirdigi icin asil
+// sebep ekrana ulasmiyordu), playbook kaydi tanimsiz 409 (eskiden 501). Portal'in KENDI kod hatasi (TypeError vb.)
+// bagimlilik hatasi gibi raporlanmaz: 500 + genel metin, ayrinti yalniz sunucu gunlugunde (ScaleX eylemRoute emsali).
+//
+// ADAY = SPA Envanter Ozeti'nin (spa-envanter-birlestir.cjs paketAdaySatirlari) satiri: PROD, SPA, ag sinifi
+// intranet ve intranet filosunun HICBIR olculen sunucusunda izi yok (kismi DEGIL: kismi kurulumun uzerine
+// yazilmaz). Hedef sunucular = Nginx Hub dokumu olculen ve kurulumu 'yok' olan PROD intranet sunuculari;
+// olculemeyen sunucu bilgi olarak listelenir (oraya kurulmaz, uyari kodu tarihsel adiyla 'taranmayan').
+// Ozet okunamadiysa (ya da intranet filosunun hicbir sunucusu olculmediyse) aday listesi bos DEGIL 'okunamadi'dir
+// (yanit kaynakOkunamadi tasir); aday olup olmadigi olculemeyen PROD SPA'lar 'olculemeyen'de, networkDomain
+// okunamadiysa ndOkunamadi (sinif route'tan) ayrica yanitta.
 // SURUM = OCP'de kosan imajin etiketi: Application Hub saatlik filo taramasi + elle canli okuma (filo.birlestir),
 // yalniz uygulamanin PROD cluster'larinda (Portal cluster katalogunda env 'PROD' ve platform 'ark'), ayni
 // namespace'te, basarili okumalar. Ana nesnenin (Deployment / Rollout) imaji <namespace>/<uygulama>:<etiket>
@@ -35,7 +47,7 @@
 // surumu plandakiyle ayni olmali; kalem yalniz planda PLAN_OK olan ve hala hedef olan sunuculara kurulur
 // (PLAN_OK sunucusu kalmayan kalem gonderilmez). ESZAMANLI IS: son 3 saatte baslamis ve secimle kesisen
 // bitmemis kurulum isi varsa (ya da durumu okunamazsa) yeni is baslatilmaz. YAKIN KURULUM: son 24 saatte
-// apply OK yazilmis (ns, app, sunucu) hedeften cikar (aday listesi gece dizin taramasina kadar 'yok' der).
+// apply OK yazilmis (ns, app, sunucu) hedeften cikar (aday listesi sonraki Nginx Hub dokumune kadar 'yok' der).
 'use strict';
 
 const REGISTRY_KEY = 'spa_package_install';
@@ -57,7 +69,7 @@ const PARALEL = 6;
 const CONFIG_ADRES_TAVAN = 3;
 const MESAJ_TAVAN = 1000;
 
-/** Sunucunun urettigi tum uyari kodlari (ekran: src/api/arkSpaApi.ts PAKET_UYARI_KODLARI ile birebir). */
+/** Sunucunun urettigi tum uyari kodlari (ekran: src/api/nginxConsoleApi.ts PAKET_UYARI_KODLARI ile birebir). */
 const UYARI_KODLARI = Object.freeze([
   'ad-gecersiz',
   'katalog-yok',
@@ -91,6 +103,31 @@ const L = (s) => T(s).toLowerCase();
 const U = (s) => T(s).toUpperCase();
 const anahtar = (ns, app) => `${L(ns)}/${L(app)}`;
 const hata = (status, metin) => Object.assign(new Error(metin), { status });
+
+// Portal'in kendi kod hatasi (bagimli sistem degil): kullaniciya bagimlilik hatasi diye gosterilmez.
+const KOD_HATASI = [TypeError, ReferenceError, RangeError, SyntaxError];
+
+/**
+ * Yakalanan hata -> yanit. Bilincli 4xx ret (e.status) aynen; 501 (yapilandirma eksik) 409; Portal'in kod hatasi
+ * 500 + genel metin (ayrinti gunlukte); geri kalani (veritabani / AWX / kaynak okunamadi, AWX'in 5xx'i dahil)
+ * 424 + onek + sebep.
+ */
+function hataYaniti(res, e, onek = '') {
+  const st = Number(e?.status) || 0;
+  if (st >= 400 && st < 500) {
+    return res.status(st).json({ ok: false, error: e.message });
+  }
+  if (st === 501) {
+    return res.status(409).json({ ok: false, error: e.message });
+  }
+  if (!st && KOD_HATASI.some((K) => e instanceof K)) {
+    console.error('[SpaPaket] beklenmeyen hata:', e);
+    return res
+      .status(500)
+      .json({ ok: false, error: 'Beklenmeyen Portal hatası; ayrıntı sunucu günlüğünde.' });
+  }
+  return res.status(424).json({ ok: false, error: `${onek}${e?.message || e}` });
+}
 
 function uyari(kod, metin, engel) {
   if (!UYARI_KUMESI.has(kod)) {
@@ -277,7 +314,7 @@ function yakinUyarisi(cikan, yakin, hedefKaldi) {
     .reduce((a, z) => (!a || String(z) > String(a) ? z : a), null);
   return uyari(
     'yakin-zamanda-kuruldu',
-    `son kurulum ${son || '?'}; dizin taraması bekleniyor (${cikan.join(', ')})`,
+    `son kurulum ${son || '?'}; Nginx Hub dökümü bekleniyor (${cikan.join(', ')})`,
     !hedefKaldi
   );
 }
@@ -289,7 +326,7 @@ function hedefUyarilari(hedefler, taranmayan, cikan, yakin) {
     u.push(yu);
   } else if (!hedefler.length) {
     u.push(
-      uyari('hedef-yok', 'Kurulacak (taranmış, izi olmayan) PROD intranet sunucusu yok.', true)
+      uyari('hedef-yok', 'Kurulacak (ölçülmüş, izi olmayan) PROD intranet sunucusu yok.', true)
     );
   }
   if (hedefler.length > HOST_TAVAN) {
@@ -298,7 +335,7 @@ function hedefUyarilari(hedefler, taranmayan, cikan, yakin) {
     );
   }
   if (taranmayan.length) {
-    u.push(uyari('taranmayan', `Taranmayan sunucu (kurulmaz): ${taranmayan.join(', ')}`, false));
+    u.push(uyari('taranmayan', `Ölçülemeyen sunucu (kurulmaz): ${taranmayan.join(', ')}`, false));
   }
   return u;
 }
@@ -319,7 +356,7 @@ function adresSirasi(terms) {
 }
 
 /**
- * Rapor satirinin route ayrintisindan (routeDetay) /config adresleri. Alinan adres:
+ * Aday satirinin route ayrintisindan (routeDetay) /config adresleri. Alinan adres:
  *   - gecerli host (ROUTE_HOST_RE, en cok 253), kucuk harf, tekil;
  *   - en az bir SPA route'u (nginx bulunmus) ve en az bir PROD cluster'da (katalog);
  *   - PAYLASILAN DEGIL: baska bir (ns, uygulama) satirinda da gorunen adres yol tabanli route olabilir,
@@ -381,7 +418,11 @@ function elenenUyarisi(elenen) {
   );
 }
 
-/** Rapor satiri -> aday (ic alan _configUrls kaleme gider; yanitta atilir). */
+/**
+ * Aday satiri (spa-envanter-birlestir paketAdaySatirlari bicimi: namespace, application, clusters, routeDetay,
+ * kurulum {durum, sunucular [{host, status 'YOK'}], taranmayan}) -> aday (ic alan _configUrls kaleme gider;
+ * yanitta atilir).
+ */
 function adayKur(row, ctx) {
   const ns = T(row.namespace);
   const app = T(row.application);
@@ -516,14 +557,18 @@ async function yakinKurulumlariOku(simdi) {
   return ix;
 }
 
-/** Tum aday hesabi. deps.loadIntranet(fresh) intranet raporunu verir. */
+/**
+ * Tum aday hesabi. deps.adaySatirlari(fresh) SPA Envanter Ozeti'nden aday satirlarini verir:
+ * {rows, hesaplandi, okunamadi, olculemeyen, ndOkunamadi}. okunamadi doluysa satirlar bos olsa da "aday yok"
+ * denmez (yanitta); olculemeyen aday olup olmadigi bilinmeyen uygulamalardir.
+ */
 async function hesapla(deps, fresh) {
   const simdi = Date.now();
   if (!fresh && _onbellek.deger && simdi - _onbellek.at < ONBELLEK_MS) {
     return _onbellek.deger;
   }
-  const rapor = await deps.loadIntranet(fresh);
-  const rows = (rapor.rows || []).filter((r) => r.env === 'PROD' && r.kurulum?.durum === 'yok');
+  const kaynak = await deps.adaySatirlari(fresh);
+  const rows = (kaynak.rows || []).filter((r) => r.env === 'PROD' && r.kurulum?.durum === 'yok');
   const { katalog, katalogHata } = await katalogOku();
   const sonDenemeler = await sonDenemeleriOku().catch(() => new Map());
   const yakin = await yakinKurulumlariOku(simdi);
@@ -543,8 +588,10 @@ async function hesapla(deps, fresh) {
   );
   const deger = {
     hesaplandi: new Date(simdi).toISOString(),
-    dizinTarihi: rapor.dizinTarihi || null,
-    dizinDurum: rapor.notScanned ? 'kesif-yok' : rapor.dizinDurum || null,
+    ozetTarihi: kaynak.hesaplandi || null,
+    kaynakOkunamadi: kaynak.okunamadi || null,
+    olculemeyen: kaynak.olculemeyen || [],
+    ndOkunamadi: kaynak.ndOkunamadi || null,
     adaylar
   };
   _onbellek = { at: simdi, deger };
@@ -631,7 +678,7 @@ async function gecmisYaz(u, serverId, templateId, mod, job, items) {
     );
     return null;
   } catch (e) {
-    console.error('[IntranetSPA] paket kurulumu is gecmisi yazilamadi:', e.message);
+    console.error('[SpaPaket] paket kurulumu is gecmisi yazilamadi:', e.message);
     return `İş başladı ama iş geçmişine yazılamadı (${e.message}): bu iş eşzamanlı iş denetiminde ve sonuç ekranında görünmez; bitene kadar aynı uygulamada yeni iş başlatmayın, sonucu AWX'ten izleyin.`;
   }
 }
@@ -913,7 +960,7 @@ async function sonucuSessizKaydet(n, st) {
       onbellekSil();
     }
   } catch (e) {
-    console.warn(`[IntranetSPA] is #${n.jobId} sonucu yazilamadi:`, e.message);
+    console.warn(`[SpaPaket] is #${n.jobId} sonucu yazilamadi:`, e.message);
   }
 }
 
@@ -964,14 +1011,16 @@ async function adaylarUcu(req, res, deps) {
     res.json({
       ok: true,
       hesaplandi: d.hesaplandi,
-      dizinTarihi: d.dizinTarihi,
-      dizinDurum: d.dizinDurum,
+      ozetTarihi: d.ozetTarihi,
+      kaynakOkunamadi: d.kaynakOkunamadi,
+      olculemeyen: d.olculemeyen,
+      ndOkunamadi: d.ndOkunamadi,
       ozet: { toplam: adaylar.length, kurulabilir: adaylar.filter((a) => a.kurulabilir).length },
       adaylar
     });
   } catch (e) {
-    console.error('[IntranetSPA] paket adaylari hatasi:', e.message);
-    res.status(502).json({ ok: false, error: 'Paket adayları hesaplanamadı.' });
+    console.error('[SpaPaket] paket adaylari hatasi:', e?.message || e);
+    hataYaniti(res, e, 'Paket adayları hesaplanamadı: ');
   }
 }
 
@@ -994,7 +1043,7 @@ async function kurUcu(req, res, deps) {
   const { templateId, serverId, keyName } =
     await require('../app-hub/index.cjs').resolveByKey(REGISTRY_KEY);
   if (!templateId) {
-    return res.status(501).json({
+    return res.status(409).json({
       ok: false,
       error: `Paket kurulum playbook'u tanımlı değil: Admin › Playbook Kayıtları › "${keyName}" satırına Template ID girilmeli.`
     });
@@ -1018,7 +1067,7 @@ async function kurUcu(req, res, deps) {
     const items = plan ? planaBagla(tumKalemler, plan) : tumKalemler;
     extraVars = { spi_mode: uygula ? 'apply' : 'plan', spi_items: items };
   } catch (e) {
-    return res.status(e.status || 502).json({ ok: false, error: e.message });
+    return hataYaniti(res, e);
   }
   return baslat(req, res, { serverId, templateId, extraVars, uygula });
 }
@@ -1056,7 +1105,7 @@ async function baslat(req, res, { serverId, templateId, extraVars, uygula }) {
       ...(gecmisHatasi ? { uyari: gecmisHatasi } : {})
     });
   } catch (e) {
-    res.status(e.status || 502).json({ ok: false, error: e.message });
+    hataYaniti(res, e);
   }
 }
 
@@ -1078,7 +1127,7 @@ async function isUcu(req, res, deps) {
   try {
     sahiplik = await isSahipligi(n.serverId, n.jobId);
   } catch (e) {
-    return res.status(424).json({ ok: false, error: `İş kaydı okunamadı: ${e?.message || e}` });
+    return hataYaniti(res, e, 'İş kaydı okunamadı: ');
   }
   if (!sahiplik) {
     return res
@@ -1097,7 +1146,7 @@ async function isUcu(req, res, deps) {
     }
     return bitmisIs(res, deps, n, sahiplik, st);
   } catch (e) {
-    res.status(502).json({ ok: false, error: `İş durumu okunamadı: ${e?.message || e}` });
+    hataYaniti(res, e, 'İş durumu okunamadı: ');
   }
 }
 
@@ -1126,22 +1175,27 @@ async function bitmisIs(res, deps, n, sahiplik, st) {
   const yazildi = await sonucYaz(n.serverId, n.jobId, sahiplik, satirlar);
   if (yazildi) {
     onbellekSil();
+    // Kurulan paket ozet onbellegi (60 sn) yuzunden eski 'yok' ile gorunmesin: sonraki okuma yeniden hesaplar.
     if (sahiplik.mod === 'apply' && satirlar.some((s) => s.status === 'OK')) {
-      deps.intranetOnbellekSil?.();
+      deps.ozetSil?.();
     }
   }
   res.json({ ok: true, status: st.status, finished: true, sonuc });
 }
 
 /**
- * Uclari intranet router'ina baglar.
+ * Uclari Nginx Hub router'ina baglar (index.cjs initNginxConsole).
  * @param {import('express').Router} router
- * @param {{loadIntranet: (fresh: boolean) => Promise<object>, intranetOnbellekSil?: () => void}} deps
+ * @param {{adaySatirlari: (fresh: boolean) => Promise<{rows: object[], hesaplandi?: string|null,
+ *          okunamadi?: string|null, olculemeyen?: object[], ndOkunamadi?: string|null}>,
+ *          ozetSil?: () => void}} deps
  */
 function mount(router, deps) {
-  router.get('/intranet/paket/adaylar', requireAdmin, (req, res) => adaylarUcu(req, res, deps));
-  router.post('/intranet/paket/kur', requireAdmin, (req, res) => kurUcu(req, res, deps));
-  router.get('/intranet/paket/is/:serverId/:jobId', requireAdmin, (req, res) =>
+  router.get('/spa-discovery/paket/adaylar', requireAdmin, (req, res) =>
+    adaylarUcu(req, res, deps)
+  );
+  router.post('/spa-discovery/paket/kur', requireAdmin, (req, res) => kurUcu(req, res, deps));
+  router.get('/spa-discovery/paket/is/:serverId/:jobId', requireAdmin, (req, res) =>
     isUcu(req, res, deps)
   );
 }

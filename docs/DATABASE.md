@@ -83,7 +83,7 @@ elle yapilir (varsayilan GUVENLI: `--drop-tables` verilmedikce tablolar birakili
 
 | Tablo | Amac | Modul |
 |---|---|---|
-| `nginx_migration_tracking` | Uygulama basina tasima durumu: planlanan/gecis tarihi, not, tanim ve silme job damgalari (Production Tasimalari ekrani 2026-11-30 kaldirildi; bu kolonlar ve veri kalir, artik yazilmaz). **`in_use` / `in_use_by` / `in_use_at`**: ekibin "kullanimda mi" beyani (SPA Raporu) | spa-report/index.cjs |
+| `nginx_migration_tracking` | Uygulama basina tasima durumu: planlanan/gecis tarihi, not, tanim ve silme job damgalari (Production Tasimalari ekrani 2026-11-30 kaldirildi; bu kolonlar ve veri kalir, artik yazilmaz). **`in_use` / `in_use_by` / `in_use_at`**: ekibin "kullanimda mi" beyani (SPA Raporu; ekran 2026-12-04 kaldirildi, Portal artik okumaz / yazmaz, veri kalir) | (yok) |
 | `nginx_migration_path_jobs` | Yol (servis + location) basina tanim olusturma job kayitlari. 2026-11-30'dan beri kullanilmiyor: seed olusturmaz, DB'deki tablo DROP edilmedi | - |
 | `nginx_cis_overrides` | CIS maddesi istisnalari (sunucu bazli ve `*` ile host-geneli) | nginx-cis/index.cjs |
 

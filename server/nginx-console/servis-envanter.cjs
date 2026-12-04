@@ -1,10 +1,9 @@
-// server/nginx-console/servis-envanter.cjs - SPA Uygulamalari > Envanter > Servisler (2026-11-29,
-// 2026-11-30'da Tutarlilik'tan tasindi; SAF; test edilir).
+// server/nginx-console/servis-envanter.cjs - servis envanteri (2026-11-29, 2026-11-30'da Tutarlilik'tan tasindi;
+// SAF; test edilir). Ekran: SPA Uygulamalari > Nginx filolari > Internet / Intranet (ayri "Servisler" ekrani
+// 2026-12-04'te kalkti; onunla yalniz orada cizilen Kural A "intranete donusturulmeli" listesi de silindi).
 //
 // Kullanici: Glomo ve Glomo disi (Open Banking, Web Forms, Otokredim, Saklama ... her servis ayri) icin
-// uygulama tanimlari tum sunucularda esit mi, surumler esit mi, networkDomain uygun mu. Ek olarak
-// OpenShift route'undan dogrudan istek alan (internet nginx'inde tanimsiz) hicbir uygulama
-// networkDomain=internet olmamali: "intranete donusturulmeli" envanteri (Kural A).
+// uygulama tanimlari tum sunucularda esit mi, surumler esit mi, networkDomain uygun mu.
 //
 // SERVIS NEREDEN: dokum betigi ve @@SPAPKG sozlesmesi DEGISMEZ. Servis, dokumde zaten olan conf
 // iceriginden cikarilir: conf.d/<SERVIS>-<ORTAM>.conf (ad kurali nginx-migration servisAnahtari: ortam / ARK eki atilir) icindeki
@@ -19,7 +18,7 @@
 // KONUM: kayittaki location servis vhost'undaki GIRIS yoludur (en distaki location); include edilen
 // sablonun ic location bloklari (locales.json, ready ...) onu ezmez.
 // KIRIK INCLUDE: dokumde olmayan bir .conf'u (symlink, conf disi dizin) include eden servis o sunucuda
-// tanimi "yok" diyemez: tanimsiz hucre 'olculemedi' olur; Kural A'da filo olculemedi sayilir.
+// tanimi "yok" diyemez: tanimsiz hucre 'olculemedi' olur.
 //
 // KURALLAR:
 //   payda      : servisin sunucu kumesi FILONUN TUMU (kullanici karari R2). Servis vhost'u olmayan sunucu
@@ -48,7 +47,6 @@ const { varsayilanSira } = require('../util/siralama.cjs');
 const { servisAnahtari } = require('../audit/nginx-migration.cjs');
 const { sunucuDurumu, uygulamaSatiri, TAZE_SAAT } = require('./paket-tutarlilik.cjs');
 const { ndEtkin, ndBayatMi, sinifKarari, nginxOneki } = require('./spa-envanter-ozet.cjs');
-const { ndBilinen } = require('../app-hub/filo.cjs');
 const CN = require('./cors-nocache.cjs');
 
 const INTERNET_FILOLARI = new Set(['glomo', 'nonglomo']);
@@ -351,7 +349,7 @@ function servisHaritasi(ozet) {
     }
   }
   const eksik = [...d.eksikIcerik].sort(varsayilanSira);
-  // CORS map'leri ve NO_CACHE location'lari ayni icerikten (cors-nocache.cjs; Envanter > Internet); NO_CACHE
+  // CORS map'leri ve NO_CACHE location'lari ayni icerikten (cors-nocache.cjs; Nginx filolari > Internet); NO_CACHE
   // ve CORS basligi servis basina (yalniz servisin gezdigi dosyalar).
   const cn = CN.confTara(icerik, ifadeler, d.kapsam);
   const kirikServis = {};
@@ -673,7 +671,7 @@ function servisSatiri(filo, servis, key, ctx) {
     surumDurumu: ps ? ps.durum : 'olculemedi',
     surumKismi: ctx.okunan.length < ctx.bilgiler.length,
     fark: ps ? ps.fark : [],
-    // .gz/.br'si kaynagindan eski sunucular (paket ayni olsa da surumDurumu 'farkli'; Envanter > Internet adlar).
+    // .gz/.br'si kaynagindan eski sunucular (paket ayni olsa da surumDurumu 'farkli'; Nginx filolari > Internet adlar).
     sikistirmaBayat: ps ? ps.bayatSikistirma : [],
     cogunlukSurum: ps?.cogunluk ? ps.cogunluk.version : null,
     varyantlar: ps ? ps.varyantlar.map((v) => ({ version: v.version, hosts: v.hosts })) : [],
@@ -803,216 +801,6 @@ function servisEnvanterHesapla(g) {
   return { tazeSaat, filolar: (g.filolar || []).map((f) => filoHesapla(f, g.veriler, o)) };
 }
 
-// ── Kural A: OCP'den dogrudan, networkDomain internet -> intranete donusturulmeli ────────────
-
-const KOVALAR = Object.freeze([
-  'donusturulmeli',
-  'donusturulmeli-istek-yok',
-  'istek-olculemedi',
-  'rp-olculemedi',
-  'nginx-olculemedi',
-  'spa-olculemedi',
-  'spa-kesfinde-yok',
-  'celiski',
-  'olculemedi',
-  'nd-bayat',
-  'ortam-bilinmiyor'
-]);
-
-/** Nginx dizin anahtari -> OCP tarafinda karsilasabilecegi anahtarlar (ns ve ns + '-prod'). */
-function ocpAnahtarlari(ns, app) {
-  const k = [`${L(ns)}|${L(app)}`];
-  if (!L(ns).endsWith('-prod')) {
-    k.push(`${L(ns)}-prod|${L(app)}`);
-  }
-  return k;
-}
-
-/** Filonun conf'larinda tanimli (herhangi bir sunucuda) uygulama kumesi + filo tam olculdu mu. */
-function filoTanimKumesi(filoSonuc, veriler, filoIdleri, nowMs, tazeSaat) {
-  const kume = new Set();
-  let olculemedi = false;
-  for (const f of filoSonuc.filter((x) => filoIdleri.has(x.id))) {
-    if (!f.hosts.length) {
-      olculemedi = true;
-    }
-    for (const h of f.hosts) {
-      const b = sunucuBilgisi(h, veriler.get(h), nowMs, tazeSaat);
-      // Kirik include: dokumde olmayan conf'ta tanim olabilir, "tanimsiz" hukmu verilemez.
-      if (!b.olculur || b.harita?.kirikInclude?.length) {
-        olculemedi = true;
-      }
-      const ekle = (key) => {
-        const [ns, ...rest] = key.split('/');
-        for (const k of ocpAnahtarlari(ns, rest.join('/'))) {
-          kume.add(k);
-        }
-      };
-      for (const key of Object.keys(b.harita?.kayitlar || {})) {
-        ekle(key);
-      }
-      for (const p of b.pkgs || []) {
-        if (p.tanimli) {
-          ekle(`${p.ns}/${p.app}`);
-        }
-      }
-    }
-  }
-  return { kume, olculemedi };
-}
-
-// Olculemeyen (farkli / belirsiz ...) networkDomain'de en az bir cluster internet diyor mu: anahtar yok
-// (durum 'yok') da internettir (kural 2026-12-01); deger buyuk/kucuk harf duyarsiz.
-const internetDiyen = (u) =>
-  ndBilinen(u.networkDomain) === 'internet' ||
-  (u.clusterlar || []).some(
-    (c) =>
-      c.durum === 'yok' || ndBilinen(c.etkin) === 'internet' || ndBilinen(c.deger) === 'internet'
-  );
-
-function kovaOf(u, spa, s) {
-  const e = ndEtkin(u);
-  if (!e.olculdu) {
-    return 'olculemedi';
-  }
-  if (e.bayat) {
-    return 'nd-bayat';
-  }
-  if (s.nginxOlculemedi) {
-    return 'nginx-olculemedi';
-  }
-  if (s.spaOkunamadi) {
-    return 'spa-olculemedi';
-  }
-  if (!spa) {
-    return 'spa-kesfinde-yok';
-  }
-  // agCelisme (spa-rp K4): reencrypt route'lu ama internet RP'de tanimi var; rp 'uygulanamaz' yazilir
-  // ama RP'de tanim VAR - OCP'den dogrudan denemez.
-  if (spa.rp === 'tanimli' || spa.agCelisme) {
-    return 'celiski';
-  }
-  // RP sorusu yalniz internet / karisik route'lu uygulamaya uygulanir; uzun route'u intranet olan ya da yalniz
-  // kisa DNS route'u olan (ag 'yok') uygulama internete acik degil: RP olculemedi DEGIL, dogrudan donusturulur.
-  if (!(spa.rp === 'tanimsiz' || spa.ag === 'intranet' || spa.ag === 'yok')) {
-    return 'rp-olculemedi';
-  }
-  if (spa.istek === 'var') {
-    return 'donusturulmeli';
-  }
-  if (spa.istek === 'yok') {
-    return 'donusturulmeli-istek-yok';
-  }
-  return 'istek-olculemedi';
-}
-
-/**
- * Ortam: namespace soneki (envOfNamespace); sonek taninmazsa (x-uat, soneksiz ...) karar havuzunda PROD
- * cluster'i olan uygulama PROD sayilir, yoksa ortam BILINMIYOR (PROD disi diye elenmez).
- */
-function ortamOf(u, envOf) {
-  const env = envOf(u.namespace);
-  if (env) {
-    return env;
-  }
-  return (u.clusterlar || []).some((c) => c.prod) ? 'prod' : null;
-}
-
-/**
- * SAF: Kural A listesi. Aday: PROD namespace'inde networkDomain etkin degeri internet olan (ndEtkin: anahtar
- * yok da internet, kural 2026-12-01; ya da olculemeyen ama en az bir cluster'i internet diyen) her OCP
- * uygulamasi; internet filolarinda (Glomo / Non-Glomo) tanimli olanlar aday degildir (Kural B tarafi), RP
- * 'tanimsiz' diyorsa celiski. "Tanimsiz" hukmu yalniz iki filonun TUM sunuculari taze olculmusse verilir.
- * @param {{ndUygulamalar: object[], spaApps: object[]|null, internet: {kume: Set<string>, olculemedi: boolean},
- *          intranet: {kume: Set<string>}, ndOkunamadi?: boolean, envOf: (ns: string) => string|null}} g
- */
-function kuralAHesapla(g) {
-  const spaMap = new Map();
-  for (const a of g.spaApps || []) {
-    spaMap.set(`${L(a.namespace)}|${L(a.application)}`, a);
-  }
-  const s = { nginxOlculemedi: !!g.internet.olculemedi, spaOkunamadi: !g.spaApps };
-  const sayac = Object.fromEntries(KOVALAR.map((k) => [k, 0]));
-  const ortamDisi = {};
-  const satirlar = [];
-  const liste = g.ndOkunamadi ? [] : g.ndUygulamalar || [];
-  // Olcum kapsami (sessiz sifir olmasin): tablo bos ya da hic olculmus satir yoksa liste "temiz" degildir.
-  const nd = { toplam: liste.length, olculen: 0, olculemeyenAtlanan: 0 };
-  for (const u of liste) {
-    const e = ndEtkin(u);
-    if (e.olculdu) {
-      nd.olculen += 1;
-    } else if (!internetDiyen(u)) {
-      nd.olculemeyenAtlanan += 1;
-    }
-    if (e.olculdu ? e.deger !== 'internet' : !internetDiyen(u)) {
-      continue;
-    }
-    const env = ortamOf(u, g.envOf);
-    if (env && env !== 'prod') {
-      ortamDisi[env] = (ortamDisi[env] || 0) + 1;
-      continue;
-    }
-    const key = `${L(u.namespace)}|${L(u.uygulama)}`;
-    const spa = spaMap.get(key) || null;
-    const tanimli = g.internet.kume.has(key);
-    // Internet filosunda tanimli: Kural A adayi degil (Kural B tarafi); RP tanimsiz diyorsa celiski.
-    if (tanimli && spa?.rp !== 'tanimsiz') {
-      continue;
-    }
-    let kova = 'celiski';
-    if (!env) {
-      kova = 'ortam-bilinmiyor';
-    } else if (!tanimli) {
-      kova = kovaOf(u, spa, s);
-    }
-    let celiskiYonu = null;
-    if (kova === 'celiski') {
-      celiskiYonu = tanimli ? 'dokum-tanimli' : 'rp-tanimli';
-    }
-    sayac[kova] += 1;
-    satirlar.push({
-      namespace: u.namespace,
-      uygulama: u.uygulama,
-      kova,
-      celiskiYonu,
-      spa: spa ? spa.spa || null : null,
-      ag: spa ? spa.ag || null : null,
-      rp: spa ? spa.rp || null : null,
-      istek: spa ? spa.istek || null : null,
-      networkDomain: {
-        deger: e.deger || u.networkDomain || null,
-        durum: u.durum,
-        varsayilan: e.varsayilan,
-        eksikCluster: u.eksikCluster || 0,
-        bayat: ndBayatMi(u),
-        okumaZamani: u.okumaZamani || null,
-        clusterlar: (u.clusterlar || []).map((c) => ({
-          cluster: c.cluster,
-          etkin: c.etkin || null
-        }))
-      },
-      intranetFiloda: g.intranet.kume.has(key)
-    });
-  }
-  satirlar.sort(
-    (a, b) =>
-      KOVALAR.indexOf(a.kova) - KOVALAR.indexOf(b.kova) ||
-      varsayilanSira(a.namespace, b.namespace) ||
-      varsayilanSira(a.uygulama, b.uygulama)
-  );
-  return {
-    kovalar: [...KOVALAR],
-    sayac,
-    ortamDisi,
-    nginxOlculemedi: s.nginxOlculemedi,
-    spaOkunamadi: s.spaOkunamadi,
-    ndOkunamadi: !!g.ndOkunamadi,
-    nd: { ...nd, olcumYok: !g.ndOkunamadi && nd.olculen === 0 },
-    satirlar
-  };
-}
-
 module.exports = {
   ifadeler,
   includeHedefleri,
@@ -1022,10 +810,6 @@ module.exports = {
   ndEsle,
   uygunlukHesapla,
   servisEnvanterHesapla,
-  filoTanimKumesi,
-  kuralAHesapla,
-  KOVALAR,
-  INTERNET_FILOLARI,
   BAGLANAMADI,
   HOST_KIPI
 };

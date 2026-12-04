@@ -577,7 +577,7 @@ function kisaUsage(u) {
  *   diger (siniflanmaz, RP aranmaz), yalniz NULL -> bilinmiyor, uzun route yok -> yok.
  * KISA DNS route'u (host'ta nokta yok) karara GIRMEZ, agSay.kisaDns ile ayrica sayilir; ozel alan adli
  * route karara girer, agSay.ozel ile bilgi olarak sayilir. Tek kaynak: spa-envanter-ozet routeSinifi
- * (Uygulamalar, Intranet SPA ve spa-rp ayni kurali kullanir).
+ * (Uygulamalar, SPA Envanter Ozeti ve spa-rp ayni kurali kullanir).
  * Route BIR KEZ sayilir (ayni route birden cok is yukune eslesip cok satir uretebilir).
  * @param {Map<string, {term: string|null, host?: string}|string|null>} term  'cluster|route' -> termination
  *   (host bilinmiyorsa yalniz termination metni; uzun sayilir)

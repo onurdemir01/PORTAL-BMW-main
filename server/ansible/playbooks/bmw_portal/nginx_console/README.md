@@ -179,16 +179,14 @@ kez tam dökülür; sonra yine artımlı. 2026-11-23: iz bağları da izler (`fi
 Bağsız sunucuda iz değişmez (gereksiz yeniden döküm yok); bağ yeniden yönlendirilince ya da hedefin içeriği değişince
 iz değişir.
 
-**Portal: Nginx Hub › SPA Uygulamaları › Envanter › Paketler.**
-- Gruplar: taşıma gruplarının yeni PROD sunucuları (`MIGRATION_GROUPS.newHosts`).
-- Hüküm **EŞİT** olması için hepsi gerekir:
-  - tüm sunucular son 3 saat içinde görülmüş,
-  - paket bölümü okunmuş,
-  - en az bir uygulama karşılaştırılmış,
-  - her uygulama aynı (okunamayan uygulama ve bayat sıkıştırma yok).
-- Şunlardan biri varsa hüküm **ÖLÇÜLEMEDİ** olur: eski betikle alınmış döküm (bölüm yok), döküm yok, bayat ölçüm,
-  okunamayan uygulama, hiç uygulama olmaması.
-- Kesin fark her zaman **FARKLI** gösterilir.
+**Portal: Nginx Hub › SPA Uygulamaları › Nginx filoları (Internet / Intranet sürüm ve eşitlik sütunları) ve SPA
+özeti.** Ayrı "Paketler" ekranı 2026-12-04'te kalktı; kural ortak (`server/nginx-console/paket-tutarlilik.cjs`).
+- Filolar: kurum ayarındaki yeni PROD SPA filoları (Glomo, Non-Glomo, Intranet; `filolar.cjs`).
+- Bir uygulama **eşit** sayılması için her okunan sunucuda birebir aynı olmalı (okunamayan uygulama ve bayat
+  sıkıştırma yok); sunucu son 3 saat içinde görülmüş ve paket bölümü okunmuş olmalı.
+- Şunlardan biri varsa sunucu **ölçülemedi** sayılır: eski betikle alınmış döküm (bölüm yok), döküm yok, bayat
+  ölçüm, döküm çok büyük.
+- Kesin fark (sürüm / dosyalar / config / eksik) her zaman **farklı** gösterilir.
 
 **Dağıtım.** Bu dizin AWX'te `gar_bmt_ansible_scripts/bmw_portal/nginx_console` olarak koşar. Dosyalar Portal'daki
 hâlleriyle (LF) taşınmalı. AWX kopyası 2026-11-16'da Portal'dakinden geride bulundu: fetch'te keşif yalıtımı, push'ta

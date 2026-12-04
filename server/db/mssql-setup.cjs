@@ -938,9 +938,10 @@ const TABLES = [
   {
     // Nginx SPA > Production Tasimalari takibi (2026-09-14, kullanici talebi): uygulama
     // basina gecis durumu/tarihi, not ve tanim / silme job damgalari. Ekran 2026-11-30
-    // kaldirildi; tablo ve veri KALIR: in_use beyanini SPA Raporu / Intranet SPA okur-yazar
-    // (server/spa-report/index.cjs). nginx_migration_path_jobs (yol basina tanim job kaydi)
-    // ayni gun seed'den cikti; DB'deki tablo DROP edilmez.
+    // kaldirildi; in_use beyanini okuyup yazan SPA Raporu / Intranet SPA (server/spa-report)
+    // 2026-12-04'te kalkti: Portal kodu tabloyu artik okumaz / yazmaz, tablo ve veri KALIR
+    // (DROP / DELETE yok). nginx_migration_path_jobs (yol basina tanim job kaydi) 2026-11-30'da
+    // seed'den cikti; DB'deki tablo DROP edilmez.
     name: 'nginx_migration_tracking',
     sql: `
       CREATE TABLE nginx_migration_tracking (
@@ -1636,7 +1637,7 @@ const TABLES = [
       )`
   },
   {
-    // Intranet SPA paket kurulumu (2026-11-23, server/spa-report/paket-kurulum.cjs): AWX isinin kalem x sunucu
+    // Intranet SPA paket kurulumu (2026-11-23, server/nginx-console/spa-paket-kurulum.cjs): AWX isinin kalem x sunucu
     // sonucu. Ayni (server_id, job_id) bir kez yazilir; ekran uygulamanin son denemesini buradan gosterir.
     name: 'spa_paket_kurulum',
     sql: `
@@ -1658,11 +1659,10 @@ const TABLES = [
       )`
   },
   {
-    // Intranet SPA gecis takvimi (2026-11-27, server/spa-report/intranet-takvim.cjs): Admin'in
-    // yukledigi CSV; yukleme takvimin tamaminin yerine gecer (set planina dokunmaz). Anahtar (set,
-    // namespace, uygulama): her uygulama DC basina bir satir. surum her yazimda +1 (409 kilidi).
-    // gecis_tarihi Admin tarafindan tek satir ya da set planindan set toplu duzeltilir; elle_tarih
-    // yalniz tek satir duzeltmesinde 1 (set tarihi yayilimi ve yukleme 0 yazar).
+    // Intranet SPA gecis takvimi (2026-11-27): Admin'in yukledigi CSV; anahtar (set, namespace, uygulama),
+    // her uygulama DC basina bir satir. Yukleme / tarih duzeltme ekrani (Nginx ARK SPA > Intranet SPA)
+    // 2026-12-04'te kalkti; tablo ve veri KALIR (DROP / DELETE yok). Portal artik yalniz OKUR:
+    // server/nginx-console/spa-gecis-takvimi.cjs (SPA Uygulamalari > Nginx filolari > Intranet "Gecis" sutunu).
     name: 'intranet_spa_takvim',
     sql: `
       CREATE TABLE intranet_spa_takvim (
@@ -1690,10 +1690,9 @@ const TABLES = [
       )`
   },
   {
-    // Intranet SPA set plani (2026-11-27, server/spa-report/intranet-set-plani.cjs): set basina gecis
-    // tarihi, DC, eski / yeni IP. Admin sayfadan duzenler ya da CSV yukler (yukleme planin yerine
-    // gecer, takvimi silmez); set tarihi degisince setin takvim satirlari da o tarihe gecer.
-    // Uygulama sayisi / pay / yuzde burada TUTULMAZ: ekran takvim satirlarindan hesaplar.
+    // Intranet SPA set plani (2026-11-27): set basina gecis tarihi, DC, eski / yeni IP. Duzenleme / CSV
+    // yukleme ekrani 2026-12-04'te kalkti; tablo ve veri KALIR. Portal yalniz DC'yi okur
+    // (server/nginx-console/spa-gecis-takvimi.cjs).
     name: 'intranet_spa_set_plani',
     sql: `
       CREATE TABLE intranet_spa_set_plani (
@@ -2280,7 +2279,8 @@ const TABLES = [
       )`
   },
   {
-    // Nginx ARK SPA Raporu > LOCATION BAZLI ekip beyani (2026-10-01, kullanici):
+    // Nginx ARK SPA Raporu > LOCATION BAZLI ekip beyani (2026-10-01, kullanici). Ekran 2026-12-04'te kalkti:
+    // Portal kodu tabloyu artik okumaz / yazmaz; tablo ve veri KALIR (DROP / DELETE yok).
     // "ayni uygulamaya tanimli 3 tane location bulunuyor. Birine kullanilmiyor dedigim
     // zaman hepsine kullanilmiyor olarak isaretleniyor."
     //
@@ -2786,14 +2786,8 @@ const ELEMENT_SEED = [
     label: 'BMW Hub',
     sort_order: 3
   },
-  // NGINX ARK SPA RAPORU (kullanici, 2026-09-28): tum servisler icin tek liste; ekipler
-  // kendi uygulamalari icin beyan girer. Kendi bolumu - Denetim'in altinda degil.
-  {
-    element_key: 'navgroup:arkspa',
-    element_type: 'nav_group',
-    label: 'Nginx ARK SPA',
-    sort_order: 4
-  },
+  // Nginx ARK SPA grubu (navgroup:arkspa; SPA Raporu + Intranet SPA) 2026-12-04'te kaldirildi; mevcut DB
+  // kaydini removeRetiredPages siler.
   // SPA Tasima Plani (2026-09-26): EKIPLERE acik, Nginx Hub'in DISINDA duran planlama ekrani
   {
     element_key: 'navgroup:performance',
@@ -3006,30 +3000,6 @@ const ELEMENT_SEED = [
     label: 'Crypto Hub — Indexer / Node değişikliği talebi',
     sort_order: 3,
     default_visible: 0
-  },
-  {
-    // NGINX ARK SPA RAPORU (kullanici, 2026-09-28): tum servisler icin SPA listesi.
-    // EKIPLERE ACIK (roller Admin+User): beyani girecek olan, veriyi bilen ekiptir;
-    // salt okunur birakip beyani Admin'e birakmak veriyi bilen kisiyi devre disi
-    // birakirdi. Kim yazdigi kaydedilir ve ekranda gorunur.
-    element_key: 'ArkSpaRaporu',
-    element_type: 'page',
-    parent_key: 'navgroup:arkspa',
-    label: 'SPA Raporu',
-    route: '/ark-spa/spa-raporu',
-    sort_order: 1,
-    roles: ['Admin', 'User']
-  },
-  {
-    // INTRANET SPA (kullanici, 2026-10-19): intranet SPA'lar yuk aliyor mu + ekip kullanim beyani.
-    // Ekiplere acik (beyani ekip girer; SPA Raporu ile ayni uygulama beyani).
-    element_key: 'ArkIntranetSpa',
-    element_type: 'page',
-    parent_key: 'navgroup:arkspa',
-    label: 'Intranet SPA',
-    route: '/ark-spa/intranet-spa',
-    sort_order: 3,
-    roles: ['Admin', 'User']
   },
   {
     // OCO TAKVIMI (kullanici, 2026-09-28): "ekibime ait production operational change
@@ -3800,29 +3770,6 @@ async function seedPortalElements(pool) {
     console.warn('[DB] Nginx Hub nav grubu guncellenemedi:', err.message);
   }
 
-  // 2026-10-13: Nginx ARK SPA iki sayfaya bolundu. Seed yalniz EKSIK kaydi ekledigi icin mevcut
-  // kurulumda eski etiket/adres kalirdi. Yalniz hala ESKI varsayilan olan alanlar guncellenir -
-  // admin elle bir ad verdiyse ona dokunulmaz. Adres her durumda yeni (eski adres yonlendirilir).
-  try {
-    await pool
-      .request()
-      .query(
-        `UPDATE portal_elements SET label = N'SPA Raporu' WHERE element_key = 'ArkSpaRaporu' AND label = N'Nginx ARK SPA Raporu'`
-      );
-    await pool
-      .request()
-      .query(
-        `UPDATE portal_elements SET route = '/ark-spa/spa-raporu' WHERE element_key = 'ArkSpaRaporu' AND route = '/ark-spa-raporu'`
-      );
-    await pool
-      .request()
-      .query(
-        `UPDATE portal_elements SET label = N'Nginx ARK SPA' WHERE element_key = 'navgroup:arkspa' AND label = N'Nginx ARK SPA Raporu'`
-      );
-  } catch (err) {
-    console.warn('[DB] Nginx ARK SPA etiket/adres guncellenemedi:', err.message);
-  }
-
   // 2026-08-25: sayfa adi "Denetim" -> "Middleware Ic Denetim". ELEMENT_SEED yalnizca
   // EKSIK kaydi ekler (yukarida "if (exists) continue"), bu yuzden mevcut kurulumlarda
   // etiket eski halinde kalirdi. Asagidaki guncelleme YALNIZCA etiket hala eski
@@ -4293,13 +4240,14 @@ const PLAYBOOK_REGISTRY_SEED = [
   {
     // Intranet SPA paket kurulumu (2026-11-23): Nginx'e gelmeyen PROD intranet SPA paketini Artifactory'den
     // ceker, application.json'u uygulamanin route'undaki /config'ten alir (bastionsuz) ve mevcut deployment
-    // betikleriyle ilk kez kurar.
+    // betikleriyle ilk kez kurar. Portal tarafi server/nginx-console/spa-paket-kurulum.cjs (Nginx Hub > SPA
+    // Uygulamalari > Nginx filolari > Intranet; 2026-12-04'e kadar Nginx ARK SPA > Intranet SPA).
     key_name: 'spa_package_install',
     display_name: 'Intranet SPA — Paket Kurulumu',
     category: 'nginx',
     handler: 'spa_package_install',
     description:
-      'bmw_portal/spa_package_install/spa_package_install.yml - spi_mode plan|apply + spi_items [{id, namespace, application, version, cluster, hosts, config_urls}] (en cok 10 kalem, kalem basina en cok 8 sunucu, en cok 3 config adresi). Bastion yok; envanter ve makine kimligi nginx_deployment_spa ile ayni. Nginx (www): application.json route /config adresinden (JSON nesnesi), /vhosting/HYSUXSCRIPTS betikleriyle kurulum, hata olursa nginx_delete.sh ile geri alma. Sonuc set_stats spa_package_install_result. Variables: spi_package_base_url, spi_allowed_hosts (zorunlu); prompt-on-launch ACIK.',
+      'bmw_portal/spa_package_install/spa_package_install.yml - spi_mode plan|apply + spi_items [{id, namespace, application, version, cluster, hosts, config_urls}] (en cok 50 kalem, kalem basina en cok 8 sunucu, en cok 3 config adresi). Bastion yok; envanter ve makine kimligi nginx_deployment_spa ile ayni. Nginx (www): application.json route /config adresinden (JSON nesnesi), /vhosting/HYSUXSCRIPTS betikleriyle kurulum, hata olursa nginx_delete.sh ile geri alma. Sonuc set_stats spa_package_install_result. Variables: spi_package_base_url, spi_allowed_hosts (zorunlu); prompt-on-launch ACIK.',
     playbook_path: null,
     env_var_name: 'SPA_PACKAGE_INSTALL_TEMPLATE_ID'
   },
@@ -4498,20 +4446,23 @@ async function seedPlaybookRegistry(pool) {
   } catch (err) {
     console.warn('[DB] nginx_config_audit aciklamasi guncellenemedi:', err.message);
   }
-  // spa_package_install ilk surumu (bd14d224) bastionlu akisi anlatiyordu; o surumle acilmis DB'de
-  // satir eski metinle kalirdi. Ayni kural: YALNIZ metin BIREBIR eski seed ise guncellenir.
+  // spa_package_install ilk surumu (bd14d224) bastionlu akisi anlatiyordu, ikincisi kalem tavanini 10 yaziyordu
+  // (kod 50, 2026-12-04 duzeltildi); o surumlerle acilmis DB'de satir eski metinle kalirdi. Ayni kural: YALNIZ
+  // metin BIREBIR eski seed ise guncellenir.
   const spaPaket = PLAYBOOK_REGISTRY_SEED.find((r) => r.key_name === 'spa_package_install');
-  try {
-    await pool
-      .request()
-      .input('old_desc', SPA_PACKAGE_INSTALL_ESKI_ACIKLAMA)
-      .input('new_desc', spaPaket.description)
-      .query(
-        `UPDATE ansible_playbook_registry SET description = @new_desc
-          WHERE key_name = 'spa_package_install' AND CAST(description AS NVARCHAR(MAX)) = @old_desc`
-      );
-  } catch (err) {
-    console.warn('[DB] spa_package_install aciklamasi guncellenemedi:', err.message);
+  for (const eski of SPA_PACKAGE_INSTALL_ESKI_ACIKLAMALAR) {
+    try {
+      await pool
+        .request()
+        .input('old_desc', eski)
+        .input('new_desc', spaPaket.description)
+        .query(
+          `UPDATE ansible_playbook_registry SET description = @new_desc
+            WHERE key_name = 'spa_package_install' AND CAST(description AS NVARCHAR(MAX)) = @old_desc`
+        );
+    } catch (err) {
+      console.warn('[DB] spa_package_install aciklamasi guncellenemedi:', err.message);
+    }
   }
 }
 
@@ -4520,9 +4471,12 @@ async function seedPlaybookRegistry(pool) {
 const NGINX_CONFIG_AUDIT_ESKI_ACIKLAMA =
   'bmw_nginx/nginx_config_audit/nginx_config_audit.yml — SPA/proxy tanimlarini tarar, dbo.Nginx_Config_Audit tablolarina yazar. Gunluk zamanlayin; Portal > Denetim > Production Tasimalari "Taramayi tazele" dugmesi target_hosts ile tek grup kosturur. Survey: tbmwans_pwd credential.';
 
-// spa_package_install'in bastionlu ilk seed aciklamasi (yalniz yukaridaki birebir guncelleme icin).
-const SPA_PACKAGE_INSTALL_ESKI_ACIKLAMA =
-  'bmw_portal/spa_package_install/spa_package_install.yml - spi_mode plan|apply + spi_items [{id, namespace, application, version, cluster, hosts}] (en cok 10 kalem, kalem basina en cok 8 sunucu). Bastion: oc get ile kosan imaj etiketi ve application.json ConfigMap (salt okunur); Nginx (www): /vhosting/HYSUXSCRIPTS betikleriyle kurulum, hata olursa nginx_delete.sh ile geri alma. Sonuc set_stats spa_package_install_result. Variables: spi_package_base_url, spi_allowed_hosts (zorunlu); prompt-on-launch ACIK.';
+// spa_package_install'in eski seed aciklamalari (yalniz yukaridaki birebir guncelleme icin): bastionlu ilk surum
+// ve kalem tavanini 10 yazan ikinci surum.
+const SPA_PACKAGE_INSTALL_ESKI_ACIKLAMALAR = Object.freeze([
+  'bmw_portal/spa_package_install/spa_package_install.yml - spi_mode plan|apply + spi_items [{id, namespace, application, version, cluster, hosts}] (en cok 10 kalem, kalem basina en cok 8 sunucu). Bastion: oc get ile kosan imaj etiketi ve application.json ConfigMap (salt okunur); Nginx (www): /vhosting/HYSUXSCRIPTS betikleriyle kurulum, hata olursa nginx_delete.sh ile geri alma. Sonuc set_stats spa_package_install_result. Variables: spi_package_base_url, spi_allowed_hosts (zorunlu); prompt-on-launch ACIK.',
+  'bmw_portal/spa_package_install/spa_package_install.yml - spi_mode plan|apply + spi_items [{id, namespace, application, version, cluster, hosts, config_urls}] (en cok 10 kalem, kalem basina en cok 8 sunucu, en cok 3 config adresi). Bastion yok; envanter ve makine kimligi nginx_deployment_spa ile ayni. Nginx (www): application.json route /config adresinden (JSON nesnesi), /vhosting/HYSUXSCRIPTS betikleriyle kurulum, hata olursa nginx_delete.sh ile geri alma. Sonuc set_stats spa_package_install_result. Variables: spi_package_base_url, spi_allowed_hosts (zorunlu); prompt-on-launch ACIK.'
+]);
 
 // ── Maskeleme kurallari seed'i — server/logx/masker.cjs'teki RULES ile birebir ayni.
 // Regex kaynaklari string olarak saklanir; masker bunlari new RegExp(pattern, flags) ile
@@ -4930,10 +4884,13 @@ async function removeRetiredAdminTabs(pool) {
 // Seed'den cikarmak YETMEZ: ELEMENT_SEED yalniz eksik kaydi ekler, mevcut kurulumda menu ogesi ve
 // gorunurluk kurallari kalir (removeRetiredAdminTabs ile ayni kalip). YALNIZ menu kaydi silinir;
 // sayfanin veri tablolari (spa_gecis_set / spa_gecis_app / spa_gecis_goc) DOKUNULMADAN durur.
+// 2026-12-04: Nginx ARK SPA grubu ve iki sayfasi (SPA Raporu, Intranet SPA) da; tablolari
+// (nginx_migration_tracking, nginx_spa_location_in_use, intranet_spa_takvim, intranet_spa_set_plani,
+// spa_paket_kurulum) DOKUNULMADAN durur.
 async function removeRetiredPages(pool) {
   try {
     let removed = 0;
-    for (const key of ['ArkGlomoGecis']) {
+    for (const key of ['ArkGlomoGecis', 'ArkSpaRaporu', 'ArkIntranetSpa', 'navgroup:arkspa']) {
       await pool
         .request()
         .input('k', key)
@@ -6523,5 +6480,7 @@ module.exports = {
   seedPlaybookRegistry,
   MASK_RULES_SEED,
   seedMaskRules,
-  _placeBmwHubFlowPages: placeBmwHubFlowPages
+  _placeBmwHubFlowPages: placeBmwHubFlowPages,
+  _removeRetiredPages: removeRetiredPages,
+  _ELEMENT_SEED: ELEMENT_SEED
 };

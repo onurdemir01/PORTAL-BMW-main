@@ -1,7 +1,7 @@
 // server/__tests__/gorunurluk-yok.test.js — gorunurluk motoru yuklenemezse sayfa uclari KAPALI (O1, 2026-12-04).
 //   GY1 yardimci: 503 + acik ileti, gunluge modul adi ve hata bir kez yazilir
 //   GY2 Telnet (app.use kapisi): motor yuklenemezse uclar 503, rota govdesi hic calismaz
-//   GY3 SPA Raporu (router + Intranet alt router): ikisi de 503
+//   GY3 Linkler (router.use kapisi): okuma ve yazma uclari 503 (SPA Raporu modulu 2026-12-04'te kalkti)
 //   GY4 bekci: `try` icinde visibility.cjs yukleyen her yerin catch'i ya kapali kapi kurar ya da gerekceli
 //       kapali-tasarim listesinde; `return true` / bos catch (fail-open) yok
 'use strict';
@@ -123,17 +123,22 @@ test('GY2 Telnet: gorunurluk motoru yuklenemezse uclar 503', async (t) => {
   }
 });
 
-test('GY3 SPA Raporu: rapor ve Intranet uclari 503', async (t) => {
+test('GY3 Linkler (router.use kapisi): okuma ve yazma uclari 503', async (t) => {
   sessizHata(t);
   const yedek = new Map();
   motoruBoz(yedek);
   sahte('../auth/index.cjs', AUTH, yedek);
-  t.after(() => geriYukle(yedek, ['../spa-report/index.cjs']));
-  delete require.cache[require.resolve('../spa-report/index.cjs')];
-  const { initSpaReport } = require('../spa-report/index.cjs');
-  const base = await sunucu(t, (app) => initSpaReport(app));
-  assert.equal((await fetch(`${base}/api/spa-report/`)).status, 503);
-  assert.equal((await fetch(`${base}/api/spa-report/intranet/beyanlar`)).status, 503);
+  t.after(() => geriYukle(yedek, ['../links/index.cjs']));
+  delete require.cache[require.resolve('../links/index.cjs')];
+  const { initLinks } = require('../links/index.cjs');
+  const base = await sunucu(t, (app) => initLinks(app));
+  assert.equal((await fetch(`${base}/api/links/`)).status, 503);
+  const yaz = await fetch(`${base}/api/links/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'x', url: 'https://ornek.invalid' })
+  });
+  assert.equal(yaz.status, 503);
 });
 
 // Kapali tasarim (motor yoksa zaten reddeder) ya da kapsam disi: dosya + o satirdaki kullanim + gerekce.

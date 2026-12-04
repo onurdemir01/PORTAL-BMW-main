@@ -4,12 +4,13 @@
 // baglantisi var mi? Ben Nginx Audit job'indan cekiyorsun saniyordum." Nginx Hub'da UC ayri kaynak
 // yan yana duruyor (dokum / denetim tablolari / CIS tablolari). Her sekmenin basina hangi AWX
 // isinin besledigi, verinin ne zamanki hali oldugu ve tazelemek icin ne yapilmasi gerektigi yazilir.
+// SPA Uygulamalari bu notu kullanmaz (2026-12-04): kendi veri tazeligi satiri var (SpaVeriTazeligi).
 import React from 'react';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { InformationCircleIcon } from '@heroicons/react/24/outline';
 
 export type SourceKey =
-  'console' | 'audit' | 'cis' | 'spa' | 'api' | 'inventory' | 'rvpstatic' | 'yuktesti';
+  'console' | 'audit' | 'cis' | 'api' | 'inventory' | 'rvpstatic' | 'yuktesti';
 
 const SOURCES: Record<SourceKey, { job: string; what: string; refresh: string }> = {
   console: {
@@ -27,11 +28,6 @@ const SOURCES: Record<SourceKey, { job: string; what: string; refresh: string }>
     job: 'nginx_cis',
     what: 'dbo.Nginx_Cis_* tabloları (CIS Benchmark ölçümleri)',
     refresh: '“Skoru tazele” düğmesi tüm filoyu, satırdaki “tazele” tek sunucuyu yeniden tarar.'
-  },
-  spa: {
-    job: 'nginx_config_audit + route_inventory',
-    what: 'dbo.Nginx_Config_Audit ve OpenShift route envanteri',
-    refresh: 'AWX’te nginx_config_audit ve route_inventory job’ları (günlük).'
   },
   api: {
     job: 'nginx_ratelimit_inventory',

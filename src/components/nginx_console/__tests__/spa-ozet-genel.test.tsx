@@ -2,16 +2,18 @@
 //
 //   OG1 üst kartlar: SPA / Internet / Intranet / Ad kalıbına uymayan (alt satırda uyan); "SPA olup olmadığı
 //       ölçülemedi" notu yalnız sayı varsa; sınıfı ölçülemeyen SPA notu
-//   OG2 ortam tablosu: satırlar Production, QA, Test, Development, Education; sütunlar Internet | Nginx'te |
-//       Intranet | Nginx'te; Nginx'te hücresi kurulu sayıyı, eksik için uyarı notunu, ölçülemedi / kapsam dışı
-//       için soluk notu yazar
+//   OG2 ortam tablosu: satırlar Production, QA, Test, Development, Education; sütunlar Internet SPA | Internet
+//       Nginx'te | Intranet SPA | Intranet Nginx'te (I9: iki aynı adlı "Nginx'te" yok); Internet başlık / sayı kalın
+//       mavi, Intranet kalın yeşil (I21, tema token'ı); Nginx'te hücresi kurulu sayıyı, eksik için uyarı notunu,
+//       ölçülemedi / kapsam dışı için soluk notu yazar
 //   OG3 ölçülmeyen hiçbir hücre "0" yazmaz: kapsam dışı ortam (EDU) "Kapsam dışı" + sebep; hiç taranmayan ortam
 //       "Ölçülemedi"; sınıfın tüm SPA'ları ölçülemedi / kapsam dışıysa Nginx'te hücresi metin; kısmi kapsam notu
 //   OG4 SPA keşfi okunamadı (dagilim null): kart ve tablo yok, "ölçülemedi" uyarısı; uç hatası LoadError
 //   OG5 saf yardımcılar: satirDurumu / nginxHucresi
 //   OG6 satır sayısı olan ama kapsamı eksik / bilinmeyen / kapsam dışı ortam: sayılar gösterilir, notla (tam
 //       ölçüm gibi yazılmaz); kendi cluster'ı taranmayan ortamda bulunan SPA gizlenmez
-//   OG7 SPA keşfi taze değilse (bayat / kısmi) kartların üstünde kısa not ve Bulgular bağlantısı
+//   OG7 SPA keşfinin tazelik notu Özet'te YOK (2026-12-04: sayfa üstündeki veri tazeliği satırında; kesifSaglikNotu
+//       testi spa-veri-tazeligi.test.tsx VT4)
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { render } from '@/test/test-utils';
@@ -161,7 +163,25 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
       within(tablo)
         .getAllByRole('columnheader')
         .map((h) => h.textContent)
-    ).toEqual(['Ortam', 'Internet', 'Nginx’te', 'Intranet', 'Nginx’te']);
+    ).toEqual(['Ortam', 'Internet SPA', 'Internet Nginx’te', 'Intranet SPA', 'Intranet Nginx’te']);
+    // I21: sınıf rengi tema token'ıyla (sabit renk değil), kalın; başlık ve sütun aynı renk.
+    const basliklar = within(tablo).getAllByRole('columnheader');
+    const renk = (el: Element | null | undefined) => (el as HTMLElement | null)?.style.color;
+    expect(basliklar.slice(1).map((h) => renk(h.firstElementChild))).toEqual([
+      'var(--accent)',
+      'var(--accent)',
+      'var(--status-success)',
+      'var(--status-success)'
+    ]);
+    expect(
+      basliklar
+        .slice(1)
+        .every((h) => (h.firstElementChild as HTMLElement).style.fontWeight === '700')
+    ).toBe(true);
+    expect(renk(screen.getByTestId('genel-prod-internet'))).toBe('var(--accent)');
+    expect(renk(screen.getByTestId('genel-prod-internet-nginx-ana'))).toBe('var(--accent)');
+    expect(renk(screen.getByTestId('genel-prod-intranet'))).toBe('var(--status-success)');
+    expect(renk(screen.getByTestId('genel-prod-intranet-nginx-ana'))).toBe('var(--status-success)');
     expect(
       within(tablo)
         .getAllByRole('row')
@@ -288,28 +308,12 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
     expect(metin('genel-qa')).toContain('keşif kapsamı bilinmiyor, sayılar en az');
   });
 
-  it('OG7 SPA keşfi taze değilse not ve Bulgular bağlantısı', async () => {
-    expect(G.kesifSaglikNotu(undefined)).toBeNull();
-    expect(G.kesifSaglikNotu({ durum: 'taze' })).toBeNull();
-    expect(G.kesifSaglikNotu({ durum: 'bayat', taze: 7, toplam: 10 })).toBe(
-      'SPA keşfi 3 cluster’da güncel değil; sayılar eski olabilir.'
-    );
-    expect(G.kesifSaglikNotu({ durum: 'kismi' })).toBe(
-      'SPA keşfi kurum ayarındaki bazı cluster’ları taramadı; sayılar en az.'
-    );
-    // Taze keşifte not yok (varsayılan gövde).
-    const r = render(<SpaOzetGenel onBulgular={() => undefined} />);
+  it('OG7 SPA keşfinin tazelik notu Özet’te yok (sayfa üstündeki veri tazeliği satırında)', async () => {
+    kur(govde(DAGILIM, { veriSagligi: { kesif: { durum: 'bayat', taze: 8, toplam: 10 } } }));
+    render(<SpaOzetGenel />);
     await screen.findByTestId('genel-tablo');
     expect(screen.queryByTestId('genel-kesif-notu')).toBeNull();
-    r.unmount();
-    kur(govde(DAGILIM, { veriSagligi: { kesif: { durum: 'bayat', taze: 8, toplam: 10 } } }));
-    const ac = vi.fn();
-    render(<SpaOzetGenel onBulgular={ac} />);
-    const not = await screen.findByTestId('genel-kesif-notu');
-    expect(not.textContent).toContain(
-      'SPA keşfi 2 cluster’da güncel değil; sayılar eski olabilir.'
-    );
-    within(not).getByRole('button', { name: 'Bulgular › veri sağlığı' }).click();
-    expect(ac).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/güncel değil/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /veri sağlığı/ })).toBeNull();
   });
 });

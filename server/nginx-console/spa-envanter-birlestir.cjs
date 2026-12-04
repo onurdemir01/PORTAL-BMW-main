@@ -22,6 +22,7 @@ const { envOfNamespace, ENVS } = require('../audit/ocp-platforms.cjs');
 const { siteOfHost } = require('../audit/nginx-hosts.cjs');
 const { rpTanimlari } = require('./spa-rp.cjs');
 const { varsayilanSira } = require('../util/siralama.cjs');
+const { ownersForApp } = require('../audit/ns-owners.cjs');
 const RS = require('./routesuz.cjs');
 
 const L = (s) =>
@@ -306,7 +307,7 @@ function trafikOf(a, rp, routeIstek) {
   return {
     // OCP router route duzeyi (2026-12-02; PROD, ilgili uzun route'lar). networkDomain'den TUREMEZ: herkese.
     route: routeIstekKisa(routeIstek),
-    // OpenShift'te istek (Envanter > Intranet): TUM uzun route'lar; null = uzun route yok ya da PROD degil.
+    // OpenShift'te istek (Nginx filolari > Intranet): TUM uzun route'lar; null = uzun route yok ya da PROD degil.
     ocp: OZ.ocpIstegi(routeIstek),
     istek: a.istek || 'olcum-yok',
     reqShown: a.reqShown ?? null,
@@ -317,7 +318,7 @@ function trafikOf(a, rp, routeIstek) {
     rp: a.rp || 'uygulanamaz',
     rpIstek: a.rpIstek || 'uygulanamaz',
     rpReq7: a.rpReq7 ?? null,
-    // rpReq7'nin alt sinir olup olmadigi (Envanter > Internet): en kisa pencere, olculen/olculebilir tanim,
+    // rpReq7'nin alt sinir olup olmadigi (Nginx filolari > Internet): en kisa pencere, olculen/olculebilir tanim,
     // alt sinir nedenleri (spa-rp rpIstekNeden; 'var' iken de yazilir).
     rpPencereSa: a.rpPencereSa ?? null,
     rpOlcum: a.rpOlcum ?? null,
@@ -559,6 +560,38 @@ function listeAgSiniflari(apps, nd, kip) {
 }
 
 /**
+ * Sorumlu ekip (2026-12-04; ns-owners.cjs ownersForApp: uygulama sahibi, yoksa namespace sahibi yedegi). Herkese.
+ *   var        grup bulundu (gruplar ile AYNI SIRADA kaynak: SI51_AGILE ... / NAMESPACE)
+ *   bilinmiyor tablolar okundu, bu uygulama / namespace icin sahip yok
+ *   okunamadi  sahiplik tablolari okunamadi ya da uygulamanin sahibi yok ve namespace tablosu okunamadi
+ *              ("bilinmiyor" DEGIL: yedek kaynak hic okunmadi)
+ * namespaceSahibi: grup uygulamanin degil namespace'in sahibi (ekran ayrica isaretler).
+ * @param {{okunamadi: string|null, owners: object|null}} e  ekipGirdisi ciktisi
+ * @returns {{durum: 'var'|'bilinmiyor'|'okunamadi', gruplar: string[], kaynaklar: string[],
+ *            namespaceSahibi: boolean, sebep: string|null}}
+ */
+function ekipOf(e, ns, app) {
+  const bos = { gruplar: [], kaynaklar: [], namespaceSahibi: false };
+  if (e?.okunamadi || !e?.owners) {
+    return { durum: 'okunamadi', ...bos, sebep: e?.okunamadi || null };
+  }
+  const o = ownersForApp(e.owners, app, [ns]);
+  if (o.groups.length) {
+    return {
+      durum: 'var',
+      gruplar: o.groups,
+      kaynaklar: o.kaynaklar,
+      namespaceSahibi: o.nsSahibi.length > 0,
+      sebep: null
+    };
+  }
+  if (o.veriYokNs.length) {
+    return { durum: 'okunamadi', ...bos, sebep: 'namespace sahiplik tablosu okunamadı' };
+  }
+  return { durum: 'bilinmiyor', ...bos, sebep: null };
+}
+
+/**
  * SPA kesfi uygulama satiri -> ozet satiri.
  * @param {object} a  spa-discovery uygulamalar() satiri (rp alanlari dahil)
  */
@@ -635,7 +668,8 @@ function satirKur(a, ctx) {
     ...hukum,
     npKurulum,
     ocpSurum,
-    trafik: trafikOf(a, rp, routeIstek)
+    trafik: trafikOf(a, rp, routeIstek),
+    ekip: ekipOf(ctx.ekip, ns, app)
   };
   delete satir.rp;
   return { ...satir, onem: OZ.onemPuani(satir), routeListesi: routeIstek?.routelar || null };
@@ -731,6 +765,7 @@ function listeSatiri(r, ndSatir = null) {
     s8: r.s8,
     ocpSurum: r.ocpSurum ? ocpKisa(r.ocpSurum) : null,
     trafik: r.trafik,
+    ekip: r.ekip,
     onem: r.onem
   };
   return o;
@@ -839,7 +874,13 @@ function tarananKumeler(spa) {
 const KESIF_YOK = 'SPA keşfi hiçbir cluster taramamış (keşif koşmamış)';
 const kesifYokMu = (spa) => !spa.okunamadi && !(spa.coverage?.clusters || []).length;
 
-function kesifSagligi(spa, ortamKumeleri) {
+/**
+ * SPA kesfi (gunluk is): okunamadi / olculmedi (hic cluster yok) / bayat (son kosuda guncel olmayan cluster ya da
+ * son kosu GUNLUK_TAZE_GUN'den eski: is kosmayi biraktiysa son kosudaki cluster'lar 'guncel' kovasinda kalir,
+ * yas ayrica olculur) / kismi (kurum ayarindaki bir cluster taranmadi) / taze.
+ * @param {number} [nowMs]  verilmezse son kosunun yasi olculmez (yalniz ortamKapsami isteyen cagiran)
+ */
+function kesifSagligi(spa, ortamKumeleri, nowMs) {
   if (spa.okunamadi) {
     return { durum: 'okunamadi', sebep: spa.okunamadi };
   }
@@ -859,10 +900,13 @@ function kesifSagligi(spa, ortamKumeleri) {
   }
   // Kurum ayarindaki bir cluster hic taranmadiysa kesif 'taze' DEGIL: kapsam kismi.
   const eksikKapsam = Object.values(ortamKapsami).some((k) => k.taranan < k.beklenen);
+  // Son kosu tarihi yoksa (durum kaydi okunamadi / eski yukleyici) yasi olculemez: 'taze' denmez.
+  const kosuEski =
+    Number.isFinite(nowMs) && gunYasi(c.lastRun || spa.scanDate || '', nowMs) > GUNLUK_TAZE_GUN;
   let durum = 'taze';
   if (!kumeler.length) {
     durum = 'olculmedi';
-  } else if (sorunlu.length) {
+  } else if (sorunlu.length || kosuEski) {
     durum = 'bayat';
   } else if (eksikKapsam) {
     durum = 'kismi';
@@ -1247,7 +1291,7 @@ function npDizinSagligi(np) {
  * @type {ReadonlyArray<readonly [string, (g: any) => {durum: string}]>}
  */
 const VERI_KAYNAKLARI = Object.freeze([
-  Object.freeze(['kesif', (g) => kesifSagligi(g.spa, g.ortamKumeleri)]),
+  Object.freeze(['kesif', (g) => kesifSagligi(g.spa, g.ortamKumeleri, g.nowMs)]),
   Object.freeze(['nd', (g) => ndSagligi(g.nd)]),
   Object.freeze(['dokum', (g) => dokumSagligi(g.sunucular)]),
   Object.freeze(['dynatrace', (g) => dynatraceSagligi(g.spa, g.nowMs)]),
@@ -1551,11 +1595,14 @@ function listeYaniti(g, satirlar, ctx) {
       spa: g.spa.okunamadi || (kesifYokMu(g.spa) ? KESIF_YOK : null),
       nd: g.nd.okunamadi || null,
       filo: g.filoBilgisi?.hata || null,
-      npDizin: ctx.np.dizin.okunamadi || null
+      npDizin: ctx.np.dizin.okunamadi || null,
+      // Sorumlu ekip (satir.ekip): okunamadiysa her satir 'okunamadi' (bilinmiyor DEGIL).
+      ekip: ctx.ekip.okunamadi || null
     },
     filo: g.filoBilgisi || null,
     npFilo: npFiloOf(ctx.np.sunucular),
     veriSagligi: veriSagligiKur(g),
+    kesifNotlari: kesifNotlari(g.spa),
     routesuz: g.routesuzYanit
   };
   if (g.spa.okunamadi || kesifYokMu(g.spa)) {
@@ -1696,7 +1743,9 @@ function ozetKur(girdi) {
     routesuz: rs,
     routesuzEk,
     routesuzAnahtarlari: new Set(rs.apps.map((a) => anahtarOf(a.namespace, a.application))),
-    np: npBaglami(g.npSunucular, g.npDizin, g.spa.rpKapsam, nowMs)
+    np: npBaglami(g.npSunucular, g.npDizin, g.spa.rpKapsam, nowMs),
+    // Sorumlu ekip okuyucusu baglanmadiysa okunamadi (bos liste "ekip yok" sanilmasin).
+    ekip: g.ekip || { okunamadi: 'ekip okuması yapılmadı', owners: null }
   };
   ctx.np.eslesmeyen = npEslesmeyen(
     ctx.np,
@@ -1709,6 +1758,8 @@ function ozetKur(girdi) {
   for (const a of apps) {
     if (OZ.nginxKaniti(a) === 'guclu' || OZ.nginxKaniti(a) === 'zayif') {
       uygulamalar.set(anahtarOf(a.namespace, a.application), {
+        // cluster'lar: paket kurulumu (paketAdaySatirlari) PROD cluster'ini ve /config adresini buradan secer.
+        clusters: a.clusters || [],
         routeDetay: a.routeDetay || [],
         usage: a.usage || null,
         rpNeden: a.rpNeden || null,
@@ -1859,6 +1910,21 @@ function npDizinGirdisi(o) {
   };
 }
 
+/**
+ * Sorumlu ekip okumasi (ns-owners.cjs loadNamespaceOwners) -> ozetKur girdisi. Okuyucu dustuyse ya da iki sahiplik
+ * tablosu da okunamadiysa (ready=false) okunamadi; satirlar 'okunamadi' der ("ekip bilinmiyor" DEGIL).
+ */
+function ekipGirdisi(o) {
+  if (okunamadiMi(o)) {
+    return { okunamadi: o.okunamadi, owners: null };
+  }
+  const v = o?.deger;
+  if (!v || v.ready === false) {
+    return { okunamadi: 'sorumlu ekip tabloları okunamadı', owners: null };
+  }
+  return { okunamadi: null, owners: v };
+}
+
 /** Is yukune baglanamayan (note'lu) route satiri olan 'cluster|namespace' (route'suz satirin dogrulanmali kaniti). */
 function eslesmeyenNsOf(rows) {
   const out = new Set();
@@ -1888,7 +1954,48 @@ function spaGirdisi(o) {
     rpKapsam: v?.rpKapsam || null,
     rpDetay: v?.rpDetay || null,
     eslesmeyenNs: eslesmeyenNsOf(v?.rows),
-    olcum: v?.olcum instanceof Map ? v.olcum : null
+    olcum: v?.olcum instanceof Map ? v.olcum : null,
+    // Veri tazeligi uyarilari (kesifNotlari): taramanin ozeti, satira gomulmez.
+    appSummary: v?.appSummary || null,
+    byMatch: v?.summary?.byMatch || null,
+    platformHidden: v?.platformHidden || null
+  };
+}
+
+/**
+ * SPA Uygulamalari sayfasinin tepesindeki veri tazeligi uyarilari (2026-12-04, kullanici karari P1): eski
+ * "Tarama kapsami ve veri notlari" katlanirinin kaynaklari. Ek sorgu yok; SPA kesfi sonucundan. Kesif
+ * okunamadiysa null (uyari "okunamadi" veri sagligindan gelir). Sayi verilmeyen alan null (0 DEGIL).
+ */
+function kesifNotlari(spa) {
+  if (spa.okunamadi) {
+    return null;
+  }
+  const a = spa.appSummary;
+  return {
+    scanDate: spa.scanDate || null,
+    uygulama: Number.isFinite(a?.apps) ? a.apps : null,
+    spaDegil: Number.isFinite(a?.notSpa) ? a.notSpa : null,
+    byMatch: spa.byMatch || null,
+    platformHidden: spa.platformHidden || null,
+    coverage: spa.coverage || null,
+    rpKapsam: spa.rpKapsam || null
+  };
+}
+
+/**
+ * GET /spa-discovery/envanter/ozet?tazelik=1: yalniz sayfa ustundeki veri tazeligi satirinin alanlari (ayni hesap,
+ * kucuk govde; satirlar gitmez).
+ */
+function tazelikYaniti(y) {
+  return {
+    ok: true,
+    generatedAt: y.generatedAt,
+    hesaplandi: y.hesaplandi || null,
+    okunamadi: y.okunamadi,
+    filo: y.filo || null,
+    veriSagligi: y.veriSagligi,
+    kesifNotlari: y.kesifNotlari ?? null
   };
 }
 
@@ -2148,10 +2255,92 @@ function sunucuSatirlari(hesap) {
   return out;
 }
 
+/**
+ * Paket kurulumu adaylari (spa-paket-kurulum.cjs, 2026-12-04; eski kaynak Intranet SPA raporu kalkti): PROD, SPA,
+ * beklenen filosu intranet (ag sinifi intranet) ve intranet filosunun HICBIR olculen sunucusunda izi yok
+ * (servis edilebilir / kismi / duz paket 0) ve en az bir sunucu olculup 'yok'. Kismi kurulum aday DEGIL (uzerine
+ * yazilmaz). Hedef = kurulumu 'yok' olan sunucular; olculemeyen sunucu ayri (taranmayan: oraya kurulmaz).
+ * Satir bicimi paket modulunun adayKur girdisi (kurulum.sunucular[].status 'YOK').
+ * OLCULEMEDI != YOK (bos liste "aday yok" demek DEGIL):
+ *   okunamadi    SPA kesfi / filo listesi okunamadi ya da intranet filosunun HICBIR sunucusu olculmedi
+ *                (sunucu tanimsiz ya da hicbirinin Nginx Hub dokumu yok): aday kumesi bilinmiyor.
+ *   olculemeyen  aday olup olmadigi bilinmeyen PROD SPA'lar: ag sinifi olculemedi (networkDomain okunamadi ve
+ *                route karisik / yok; eskiden 'karisik' route'lu uygulama intranet sayilirdi, kural 2026-12-02'den
+ *                beri networkDomain) ya da sinifi intranet ama intranet filosunda olculen sunucuda izi de 'yok'u
+ *                da yok.
+ *   ndOkunamadi  networkDomain okunamadi: sinif gecis kipinde route turunden (yedek); ekran ayrica soyler.
+ * @returns {{rows: object[], hesaplandi: string|null, okunamadi: string|null,
+ *            olculemeyen: {namespace: string, application: string, sebep: string}[], ndOkunamadi: string|null}}
+ */
+function paketAdaySatirlari(hesap) {
+  const y = hesap.yanit;
+  const d = hesap.detay;
+  const intranet = d.sunucular.get('intranet') || [];
+  let filoOlculemedi = null;
+  if (!intranet.length) {
+    filoOlculemedi = 'PROD intranet Nginx filosunda sunucu tanımlı değil.';
+  } else if (!intranet.some((sb) => sb.olcum === 'olculdu')) {
+    filoOlculemedi = 'PROD intranet Nginx sunucularının hiçbirinin Nginx Hub dökümü yok.';
+  }
+  const okunamadi = y.okunamadi?.spa || y.okunamadi?.filo || filoOlculemedi;
+  const rows = [];
+  const olculemeyen = [];
+  const olculemediEkle = (s, sebep) =>
+    olculemeyen.push({ namespace: s.namespace, application: s.uygulama, sebep });
+  for (const s of d.satirlar.values()) {
+    if (s.ortam !== 'prod' || !OZ.spaMi(s) || !s.deploy) {
+      continue;
+    }
+    if (!s.deploy.beklenenFilo) {
+      olculemediEkle(s, 'ag-sinifi-olculemedi');
+      continue;
+    }
+    if (s.deploy.beklenenFilo !== 'intranet') {
+      continue;
+    }
+    const f = s.deploy.filolar?.intranet;
+    if (f && f.servisEdilebilir + f.kismi + f.duzPaket > 0) {
+      continue;
+    }
+    if (!f || f.yok === 0) {
+      olculemediEkle(s, 'intranet-filosu-olculemedi');
+      continue;
+    }
+    const kurulum = intranet.map((sb) => ({
+      host: sb.host,
+      ...OZ.sunucuKurulumu(sunucuGirdisi(sb, s.namespace, s.uygulama), 'intranet')
+    }));
+    const u = d.uygulamalar.get(s.anahtar) || {};
+    rows.push({
+      env: 'PROD',
+      namespace: s.namespace,
+      application: s.uygulama,
+      clusters: [...(u.clusters || [])],
+      routeDetay: (u.routeDetay || []).map((r) => ({ ...r })),
+      kurulum: {
+        durum: 'yok',
+        sunucular: kurulum
+          .filter((k) => k.durum === 'yok')
+          .map((k) => ({ host: k.host, status: 'YOK' })),
+        taranmayan: kurulum.filter((k) => k.durum === 'olculemedi').map((k) => k.host)
+      }
+    });
+  }
+  return {
+    rows,
+    hesaplandi: y.generatedAt || null,
+    okunamadi,
+    olculemeyen,
+    ndOkunamadi: y.okunamadi?.nd || null
+  };
+}
+
 module.exports = {
   ozetKur,
   ayrintiYaniti,
   sunucuSatirlari,
+  paketAdaySatirlari,
+  ekipGirdisi,
   sunucuBaglami,
   tanimIndeksi,
   listeSatiri,
@@ -2165,6 +2354,8 @@ module.exports = {
   routesuzGirdisi,
   npDizinGirdisi,
   spaGirdisi,
+  kesifNotlari,
+  tazelikYaniti,
   routesuzAdaylar,
   listeAgSiniflari,
   GUNLUK_TAZE_GUN

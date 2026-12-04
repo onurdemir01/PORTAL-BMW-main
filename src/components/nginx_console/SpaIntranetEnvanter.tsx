@@ -1,33 +1,81 @@
-// src/components/nginx_console/SpaIntranetEnvanter.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Intranet
+// src/components/nginx_console/SpaIntranetEnvanter.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları › Intranet
 // (2026-12-02 ADIM E).
 //
 // Kullanıcı: PROD intranet Nginx filosundaki intranet SPA'ları; satır = uygulama. Sütunlar Uygulama, Sürüm (sunucu
 // başına, eşitse tek sürüm), Eşitlik, OpenShift sürümü, OpenShift'te istek (7 gün; kaynak yazılır), CORS, NO_CACHE.
 // Eşitleme düğmesi yok (kullanıcı kararı). Non-PROD bu sekmenin kapsamı dışında: sekme notu söyler, sıfır yazılmaz.
 //
+// 2026-12-04 (Nginx ARK SPA › Intranet SPA sayfası silinince buraya taşındı):
+//   Geçiş sütunu  Intranet SPA geçiş takviminden (salt okunur) set + tarih (+ DC); birden çok set / DC hepsi yazılır;
+//                 takvimde yoksa "takvimde yok", okunamazsa "okunamadı". Takvim CSV yükleme ekranı kalktı.
+//   Paket kurulumu  "Nginx'e gelmeyenler (PROD)" bölümü (SpaPaketKurulum), yalnız Admin'e çizilir.
+//
 // Veri ve kurallar: spaIntranetEnvanterSaf.ts (hücreler Internet sekmesiyle ortak: SpaEnvanterOrtak.tsx).
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import LoadError from '@/components/common/LoadError';
 import { LoadingLogo } from '@/components/common/LoadingLogo';
 import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import { Note, TableShell, Th, Td } from '@/components/denetim/ui';
 import { fmtDateTime, fmtNumber } from '@/utils/datetime';
-import type { NcServisFilo } from '@/api/nginxConsoleApi';
+import { nginxConsoleApi, type NcServisFilo } from '@/api/nginxConsoleApi';
+import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 import { ocpKarari } from './spaUygulamaPaketSaf';
 import { ozetSatiriBul, surumKarari, type OzetBagi } from './spaInternetEnvanterSaf';
 import * as T from './spaIntranetEnvanterSaf';
 import {
   KararHucre,
   OcpHucre,
+  Rozet,
   SOLUK,
   SurumHucre,
   useEnvanterVerisi,
   type OzetDurumu
 } from './SpaEnvanterOrtak';
+import SpaPaketKurulum from './SpaPaketKurulum';
 
 export default function SpaIntranetEnvanter() {
+  return (
+    <div className="space-y-4 min-w-0">
+      <IntranetEnvanteri />
+      {/* Yalnız Admin'e çizilir (bileşen kendisi denetler; uçlar da requireAdmin). */}
+      <SpaPaketKurulum />
+    </div>
+  );
+}
+
+/** Geçiş takvimi (salt okunur): okunamazsa satırlar "okunamadı" der, "takvimde yok" DEMEZ. */
+function useGecisTakvimi() {
+  const [gecis, setGecis] = useState<T.GecisDurumu>({ durum: 'yukleniyor' });
+  const yukle = useCallback(async () => {
+    setGecis({ durum: 'yukleniyor' });
+    try {
+      const r = await nginxConsoleApi.spaGecisTakvimi();
+      if (!r.ok) {
+        throw new Error(r.message || 'Geçiş takvimi alınamadı.');
+      }
+      setGecis({
+        durum: 'hazir',
+        harita: T.gecisHaritasi(r.uygulamalar || []),
+        planOkunamadi: r.planOkunamadi || null
+      });
+    } catch (e) {
+      setGecis({ durum: 'hata', sebep: e instanceof Error ? e.message : String(e) });
+    }
+  }, []);
+  useAsyncEffect(async () => {
+    await yukle();
+  }, [yukle]);
+  return { gecis, yukle };
+}
+
+function IntranetEnvanteri() {
   const { data, hata, loading, ozet, load } = useEnvanterVerisi();
+  const { gecis, yukle: gecisYukle } = useGecisTakvimi();
+  const yenile = () => {
+    void load(true);
+    void gecisYukle();
+  };
   // Varsayılan: filodaki tüm uygulamalar (sınıfı intranet olmayanlar etiketiyle; kullanıcı 2026-12-03).
   const [digerleri, setDigerleri] = useState(true);
 
@@ -46,7 +94,7 @@ export default function SpaIntranetEnvanter() {
         compact
         title="Intranet envanteri okunamadı"
         message={hata}
-        onRetry={() => void load(true)}
+        onRetry={yenile}
         retrying={loading}
         testId="intranet-hata"
       />
@@ -72,7 +120,7 @@ export default function SpaIntranetEnvanter() {
         )}
         <button
           type="button"
-          onClick={() => void load(true)}
+          onClick={yenile}
           className="ml-auto px-2.5 py-1.5 text-xs border rounded-lg"
           style={{ borderColor: 'var(--border)' }}
         >
@@ -100,6 +148,7 @@ export default function SpaIntranetEnvanter() {
         setDigerleri={setDigerleri}
         gosterilen={gosterilen}
         ozet={ozet}
+        gecis={gecis}
       />
     </div>
   );
@@ -122,7 +171,8 @@ function FiloGovdesi({
   digerleri,
   setDigerleri,
   gosterilen,
-  ozet
+  ozet,
+  gecis
 }: {
   filo: NcServisFilo | null;
   uygulamaSayisi: number;
@@ -135,6 +185,7 @@ function FiloGovdesi({
   setDigerleri: (v: boolean) => void;
   gosterilen: { u: T.Uygulama; d: T.SinifDurumu | null }[];
   ozet: OzetDurumu;
+  gecis: T.GecisDurumu;
 }) {
   if (!filo?.hosts.length) {
     return (
@@ -191,7 +242,7 @@ function FiloGovdesi({
           sunucularda eşitlik söylenmez.
         </div>
       )}
-      <UygulamaTablosu satirlar={gosterilen} hostlar={filo.hosts} ozet={ozet} />
+      <UygulamaTablosu satirlar={gosterilen} hostlar={filo.hosts} ozet={ozet} gecis={gecis} />
     </div>
   );
 }
@@ -199,11 +250,13 @@ function FiloGovdesi({
 function UygulamaTablosu({
   satirlar,
   hostlar,
-  ozet
+  ozet,
+  gecis
 }: {
   satirlar: { u: T.Uygulama; d: T.SinifDurumu | null }[];
   hostlar: string[];
   ozet: OzetDurumu;
+  gecis: T.GecisDurumu;
 }) {
   const bagOf = (u: T.Uygulama): OzetBagi => {
     if (ozet.durum === 'yukleniyor') {
@@ -226,6 +279,7 @@ function UygulamaTablosu({
           <Th align="right">OpenShift'te istek (7 gün)</Th>
           <Th>CORS</Th>
           <Th>NO_CACHE</Th>
+          <Th>Geçiş</Th>
         </tr>
       </thead>
       <tbody>
@@ -270,10 +324,38 @@ function UygulamaTablosu({
               <Td>
                 <KararHucre k={T.noCacheBirlesik(u)} testId="nocache" />
               </Td>
+              <Td>
+                <GecisHucre k={T.gecisKarari(gecis, u, bag)} />
+              </Td>
             </tr>
           );
         })}
       </tbody>
     </TableShell>
+  );
+}
+
+/** Geçiş hücresi: geçiş başına bir satır (set · tarih · DC); takvimde yoksa soluk, okunamadıysa uyarı rozeti. */
+function GecisHucre({ k }: { k: T.GecisKarari }) {
+  if (k.ton) {
+    return (
+      <span title={k.ipucu} data-testid="gecis" className="whitespace-nowrap">
+        <Rozet ton={k.ton} olcum>
+          {k.satirlar[0]}
+        </Rozet>
+      </span>
+    );
+  }
+  return (
+    <span
+      className="flex flex-col gap-0.5 whitespace-nowrap tabular-nums"
+      title={k.ipucu}
+      data-testid="gecis"
+      style={{ color: k.soluk ? SOLUK : 'var(--text-primary)' }}
+    >
+      {k.satirlar.map((x) => (
+        <span key={x}>{x}</span>
+      ))}
+    </span>
   );
 }

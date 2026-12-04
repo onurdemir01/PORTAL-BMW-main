@@ -1193,7 +1193,7 @@ function rpUygula({ rows, apps, inventory, kaynak }) {
     }
     if (olculen.some((d) => d.trafik.durum === 'var')) {
       a.rpIstek = 'var';
-      // Sayi da bir ALT SINIR olabilir (ayni nedenler): Envanter > Internet '>= N' yazar (dogrulama bulgusu
+      // Sayi da bir ALT SINIR olabilir (ayni nedenler): Nginx filolari > Internet '>= N' yazar (dogrulama bulgusu
       // 2026-12-02). Uygulamalar listesi nedeni yalniz 'kismi'de gosterir; ek alan onu degistirmez.
       if (altSinir.length) {
         a.rpIstekNeden = altSinir;

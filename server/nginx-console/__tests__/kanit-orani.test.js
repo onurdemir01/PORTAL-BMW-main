@@ -23,6 +23,7 @@ const path = require('node:path');
 const { esnek } = require('../../__tests__/fixtures/kod-deseni.cjs');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'spa-discovery.cjs'), 'utf8');
+// 2026-12-04 (P1): oran Uygulamalar'in veri notlarindan sayfa ustundeki veri tazeligi uyarilarina tasindi.
 const UI = fs.readFileSync(
   path.join(
     __dirname,
@@ -32,7 +33,7 @@ const UI = fs.readFileSync(
     'src',
     'components',
     'nginx_console',
-    'NginxSpaDiscovery.tsx'
+    'SpaVeriTazeligi.tsx'
   ),
   'utf8'
 );

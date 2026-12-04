@@ -1,4 +1,4 @@
-// spa-intranet-envanter.test.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Intranet (SpaIntranetEnvanter,
+// spa-intranet-envanter.test.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları › Intranet (SpaIntranetEnvanter,
 // 2026-12-02 ADIM E).
 //
 //   IN1 satır = filodaki uygulama (servis sayfası yok); iki servis vhost'undaki uygulama tek satır; sınıfı
@@ -14,14 +14,22 @@
 //   IN6 kapsam notu (non-PROD sayı yazılmaz); sunucusu olmayan filo "tanımlı değil"
 //   IN7 saf: ocpIstekKarari kısa pencere / bağlantı / Dynatrace servis-yok; servisBirlesimi; esitlikBirlesik
 //   IN8 saf: Dynatrace 7 günden uzun pencere (35 gün) sayıyı 7 günlük diye yazmaz; kısmi cluster kapsamı alt sınır
+//   IN10 Geçiş sütunu (2026-12-04, takvim salt okunur): birden çok set / DC hepsi yazılır (tarih sırası); takvimde
+//        yoksa "takvimde yok" (— DEĞİL); takvim okunamazsa "okunamadı" (takvimde yok DENMEZ); set planı okunamazsa
+//        "DC okunamadı"; eşleme özet satırının OCP namespace'i, dizin ns'i, ns + '-prod'; özet satırı yokken
+//        (yükleniyor / okunamadı / özette yok) dizin anahtarları tutmazsa "eşlenemedi" (takvimde yok DENMEZ)
+//   IN11 paket kurulumu bölümü (Nginx ARK SPA'dan taşındı) yalnız Admin'e çizilir; Admin olmayana uç çağrılmaz
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent, within, waitFor } from '@testing-library/react';
+import type { ContextType } from 'react';
 import { render } from '@/test/test-utils';
+import { AuthContext } from '@/contexts/AuthContext';
 import SpaIntranetEnvanter from '@/components/nginx_console/SpaIntranetEnvanter';
 import * as T from '@/components/nginx_console/spaIntranetEnvanterSaf';
 import type {
   NcServisHucre,
   NcServisSatiri,
+  SpaGecisYanit,
   SpaOzetOcpIstek,
   SpaOzetSatir
 } from '@/api/nginxConsoleApi';
@@ -225,14 +233,49 @@ const OZET_YANITI = {
   ]
 };
 
+// Geçiş takvimi: route-app iki sette (iki DC), dyna-app tek sette; ötekiler takvimde yok.
+const GECIS_YANITI: SpaGecisYanit = {
+  ok: true,
+  okundu: '2026-12-04T08:00:00Z',
+  planOkunamadi: null,
+  uygulamalar: [
+    {
+      namespace: 'ic-prod',
+      uygulama: 'route-app',
+      gecisler: [
+        { set: 'Set 2', setSira: 2, tarih: '2027-01-12', dc: 'DC-A' },
+        { set: 'Set 7', setSira: 7, tarih: '2027-02-09', dc: 'DC-B' }
+      ]
+    },
+    {
+      namespace: 'IC-PROD',
+      uygulama: 'dyna-app',
+      gecisler: [{ set: 'Pilot', setSira: 0, tarih: '2026-12-20', dc: null }]
+    }
+  ]
+};
+
 let ozetHata = false;
 let servisYaniti: unknown = SERVIS_YANITI;
+let gecisYaniti: { govde: unknown; status: number } = { govde: GECIS_YANITI, status: 200 };
 beforeEach(() => {
   ozetHata = false;
   servisYaniti = SERVIS_YANITI;
+  gecisYaniti = { govde: GECIS_YANITI, status: 200 };
   vi.stubGlobal(
     'fetch',
     vi.fn((u: string) => {
+      if (String(u).includes('/spa-discovery/gecis')) {
+        return yanit(gecisYaniti.govde, gecisYaniti.status);
+      }
+      if (String(u).includes('/spa-discovery/paket/adaylar')) {
+        return yanit({
+          ok: true,
+          kaynakOkunamadi: null,
+          ozet: { toplam: 0, kurulabilir: 0 },
+          adaylar: []
+        });
+      }
       if (String(u).includes('/spa-discovery/envanter/servis')) {
         return yanit(servisYaniti);
       }
@@ -258,7 +301,7 @@ const hazir = async () => {
   await screen.findByTestId('intranet-diger');
 };
 
-describe('Envanter › Intranet', () => {
+describe('Nginx filoları › Intranet', () => {
   it('IN1 filodaki tüm uygulamalar etiketiyle; iki servisteki uygulama tek satır; gizle ile yalnız intranet', async () => {
     await hazir();
     expect(screen.queryByText(/glomo-app/)).toBeNull();
@@ -464,5 +507,125 @@ describe('Envanter › Intranet', () => {
     expect(T.dynatraceKismi('1/2')).toBe(true);
     expect(T.dynatraceKismi('2/2')).toBe(false);
     expect(T.dynatraceKismi(null)).toBe(false);
+  });
+
+  it('IN10 Geçiş: birden çok set hepsi; takvimde yok; okunamadı; DC okunamadı', async () => {
+    await hazir();
+    const gecis = (app: string) => hucreOf(app, 'gecis');
+    await waitFor(() => expect(gecis('route-app').textContent).not.toBe('…'));
+    const iki = within(gecis('route-app'));
+    expect(iki.getByText('Set 2 · 12.01.2027 · DC-A')).toBeTruthy();
+    expect(iki.getByText('Set 7 · 09.02.2027 · DC-B')).toBeTruthy();
+    // Harf duyarsız eşleşme; DC'siz set yalnız set ve tarih.
+    expect(gecis('dyna-app').textContent).toBe('Pilot · 20.12.2026');
+    // Takvimde olmayan: "takvimde yok" (— ya da boş DEĞİL).
+    expect(gecis('iki-app').textContent).toBe('takvimde yok');
+    expect(screen.getByRole('columnheader', { name: 'Geçiş' })).toBeTruthy();
+  });
+
+  it('IN10b takvim okunamazsa her satır okunamadı (takvimde yok DENMEZ); plan okunamazsa DC okunamadı', async () => {
+    gecisYaniti = { govde: { ok: false, message: 'Geçiş takvimi okunamadı: db yok' }, status: 424 };
+    await hazir();
+    await waitFor(() => expect(hucreOf('route-app', 'gecis').textContent).toBe('okunamadı'));
+    for (const r of satirlar()) {
+      expect(within(r).getByTestId('gecis').textContent).toBe('okunamadı');
+    }
+    expect(hucreOf('route-app', 'gecis').getAttribute('title')).toContain('db yok');
+
+    const g = T.gecisKarari(
+      {
+        durum: 'hazir',
+        harita: T.gecisHaritasi(GECIS_YANITI.uygulamalar || []),
+        planOkunamadi: 'plan yok'
+      },
+      { key: 'ic-prod/route-app', ns: 'ic-prod', app: 'route-app', servisler: [] },
+      { durum: 'satir-yok' }
+    );
+    expect(g.satirlar).toEqual(['Set 2 · 12.01.2027 · DC-A', 'Set 7 · 09.02.2027 · DC-B']);
+    const dcsiz = T.gecisKarari(
+      {
+        durum: 'hazir',
+        harita: T.gecisHaritasi(GECIS_YANITI.uygulamalar || []),
+        planOkunamadi: 'plan yok'
+      },
+      { key: 'ic-prod/dyna-app', ns: 'ic-prod', app: 'dyna-app', servisler: [] },
+      { durum: 'satir-yok' }
+    );
+    expect(dcsiz.satirlar).toEqual(['Pilot · 20.12.2026 · DC okunamadı']);
+    expect(dcsiz.ipucu).toContain('Set planı okunamadı');
+  });
+
+  it('IN10c eşleme: özet satırının OCP namespace i, dizin ns i, ns + -prod', () => {
+    const harita = T.gecisHaritasi([
+      { namespace: 'kart-prod', uygulama: 'kart-ui', gecisler: [] },
+      { namespace: 'ocp-ns', uygulama: 'x-ui', gecisler: [] }
+    ]);
+    const u = (ns: string, app: string) => ({ key: `${ns}/${app}`, ns, app, servisler: [] });
+    // Dizin ns'i '-prod' eksiz: ns + '-prod' denenir.
+    expect(T.gecisBul(u('kart', 'kart-ui'), null, harita)?.namespace).toBe('kart-prod');
+    // Özet satırının OCP namespace'i önce.
+    const oz = { namespace: 'ocp-ns', uygulama: 'x-ui' } as unknown as SpaOzetSatir;
+    expect(T.gecisBul(u('dizin-ns', 'x-ui'), oz, harita)?.namespace).toBe('ocp-ns');
+    expect(T.gecisBul(u('yok-prod', 'kart-ui'), null, harita)).toBeNull();
+    expect(T.gecisTarihi('2027-01-12')).toBe('12.01.2027');
+    expect(T.gecisTarihi('bozuk')).toBe('bozuk');
+  });
+
+  it('IN10d özet satırı yokken dizin anahtarı tutmazsa eşlenemedi (takvimde yok DENMEZ)', () => {
+    const g: T.GecisDurumu = {
+      durum: 'hazir',
+      harita: T.gecisHaritasi([
+        {
+          namespace: 'ocp-ns',
+          uygulama: 'x-ui',
+          gecisler: [{ set: 'Set 1', setSira: 1, tarih: '2027-01-05', dc: null }]
+        }
+      ]),
+      planOkunamadi: null
+    };
+    const u = { key: 'dizin-ns/x-ui', ns: 'dizin-ns', app: 'x-ui', servisler: [] };
+    const hata = T.gecisKarari(g, u, { durum: 'hata', sebep: 'taklit' });
+    expect([hata.satirlar, hata.ton]).toEqual([['eşlenemedi'], 'uyari']);
+    expect(hata.ipucu).toContain('taklit');
+    expect(T.gecisKarari(g, u, { durum: 'satir-yok' }).satirlar).toEqual(['eşlenemedi']);
+    expect(T.gecisKarari(g, u, { durum: 'yukleniyor' }).satirlar).toEqual(['…']);
+    // Özet satırı (OCP adı) ile arandı, yine yok: ancak o zaman "takvimde yok".
+    const baska = { namespace: 'baska-ns', uygulama: 'x-ui' } as unknown as SpaOzetSatir;
+    const yok = T.gecisKarari(g, u, { durum: 'satir', satir: baska });
+    expect([yok.satirlar, yok.soluk]).toEqual([['takvimde yok'], true]);
+    // OCP adıyla bulunur.
+    const ocp = { namespace: 'ocp-ns', uygulama: 'x-ui' } as unknown as SpaOzetSatir;
+    expect(T.gecisKarari(g, u, { durum: 'satir', satir: ocp }).satirlar).toEqual([
+      'Set 1 · 05.01.2027'
+    ]);
+    // Özet okunamasa da dizin anahtarı tutarsa takvim yazılır.
+    const dizin = { ...u, key: 'ocp-ns/x-ui', ns: 'ocp-ns' };
+    expect(T.gecisKarari(g, dizin, { durum: 'hata', sebep: 'taklit' }).satirlar).toEqual([
+      'Set 1 · 05.01.2027'
+    ]);
+  });
+
+  it('IN11 paket kurulumu bölümü yalnız Admin e çizilir', async () => {
+    const ciz = (role: string) => {
+      const deger = { user: { username: 'u', role } } as unknown as ContextType<typeof AuthContext>;
+      return render(
+        <AuthContext.Provider value={deger}>
+          <SpaIntranetEnvanter />
+        </AuthContext.Provider>
+      );
+    };
+    const paketCagrisi = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([u]) => String(u).includes('/spa-discovery/paket/adaylar')).length;
+    const { unmount } = ciz('User');
+    await screen.findByTestId('intranet-diger');
+    expect(screen.queryByRole('region', { name: 'Paket kurulumu' })).toBeNull();
+    expect(paketCagrisi()).toBe(0);
+    unmount();
+    ciz('Admin');
+    expect(await screen.findByRole('region', { name: 'Paket kurulumu' })).toBeTruthy();
+    expect(screen.getByText('Nginx’e gelmeyenler (PROD) · paket kurulumu')).toBeTruthy();
+    await waitFor(() => expect(paketCagrisi()).toBe(1));
   });
 });

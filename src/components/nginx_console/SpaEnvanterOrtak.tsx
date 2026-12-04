@@ -1,4 +1,4 @@
-// src/components/nginx_console/SpaEnvanterOrtak.tsx — SPA Uygulamaları › Envanter'in Internet ve Intranet
+// src/components/nginx_console/SpaEnvanterOrtak.tsx — SPA Uygulamaları › Nginx filoları'nın Internet ve Intranet
 // sekmelerinin ORTAK parçaları (2026-12-02 ADIM E): veri yükleme (servis envanteri + SPA özeti) ve hücreler
 // (rozet, karar, OpenShift sürümü, sunucu başına sürüm). İki sekme aynı görünümü ve aynı hesabı kullanır.
 import React, { useCallback, useState } from 'react';

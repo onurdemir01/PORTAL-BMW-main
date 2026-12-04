@@ -20,11 +20,12 @@ const MIN_KILL_PCT = 85;
 const TARGETS = [
   {
     // Intranet SPA paket kurulumu (2026-11-30, Glomo disi hedefi kaldirilirken intranet icin gecerli
-    // olan iki spec buraya alindi): uygula plana bagli, AWX izin listesi Portal'dan ezilmez.
+    // olan iki spec buraya alindi; 2026-12-04 modul Nginx Hub'a tasindi): uygula plana bagli, AWX izin
+    // listesi Portal'dan ezilmez.
     id: 'spa-paket-intranet',
-    file: 'server/spa-report/paket-kurulum.cjs',
+    file: 'server/nginx-console/spa-paket-kurulum.cjs',
     runner: 'node',
-    tests: ['server/spa-report/__tests__/paket-kurulum.test.js'],
+    tests: ['server/nginx-console/__tests__/spa-paket-kurulum.test.js'],
     specs: [
       {
         id: 'pk-plan-bagli',

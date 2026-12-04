@@ -1,4 +1,9 @@
-// src/components/IntranetPaketKurulum.tsx — Intranet SPA > "Nginx'e gelmeyenler (PROD) · paket kurulumu".
+// src/components/nginx_console/SpaPaketKurulum.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları › Intranet:
+// "Nginx'e gelmeyenler (PROD) · paket kurulumu" (yalnız Admin).
+//
+// TAŞINDI (2026-12-04): Nginx ARK SPA › Intranet SPA sayfası silindi; akış ve davranış aynı (eski
+// IntranetPaketKurulum.tsx). Adaylar SPA Envanter Özeti'nden (sunucu: spa-paket-kurulum.cjs); kurulum durumu
+// Nginx Hub dökümünden gelir (eskiden gece dizin taraması).
 //
 // Kullanici (2026-11-23): "Intranet SPA'lerimdeki eksik paketlerin Nginx'lere gelmesinde maalesef yeterince
 // hizli degiliz. o yuzden gecisleri beklemeden paketleri Artifactory'den sunucuya cekmek istiyorum."
@@ -11,31 +16,32 @@
 // /config'in JSON nesnesi oldugu denetlenir),
 // plan bitip en az bir PLAN_OK varsa UYGULA; uygulama plan {serverId, jobId} ile gider, yalniz PLAN_OK
 // sunucusu olan kalemler secilir. Sunucu adaylari her istekte yeniden hesaplar (istemci verisine guvenmez),
-// plani dogrular (ayni kullanici, en cok 2 saat, surum degismemis) ve yalniz PLAN_OK sunuculara kurar. Kurulum durumu gece dizin taramasindan gelir:
-// kurulan paket sonraki taramada 'tamam' gorunur.
+// plani dogrular (ayni kullanici, en cok 2 saat, surum degismemis) ve yalniz PLAN_OK sunuculara kurar. Kurulum
+// durumu Nginx Hub dokumunden gelir: kurulan paket sonraki dokumde kurulu gorunur.
 //
 // YALNIZ Admin: uclar Admin'e acik, bolum de yalniz Admin'e cizilir.
 import { memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import {
-  arkSpaApi,
+  nginxConsoleApi,
   type PaketAday,
   type PaketAdaylarYanit,
   type PaketIsYanit,
   type PaketKalem,
+  type PaketOlculemeyen,
   type PaketSecim,
   type PaketSonDeneme,
   type PaketSonuc,
   type PaketSonucKalem,
   type PaketUyari
-} from '@/api/arkSpaApi';
+} from '@/api/nginxConsoleApi';
 import { AuthContext } from '@/contexts/AuthContext';
 import { Pill, type Tone } from '@/components/denetim/ui';
 import { Modal } from '@/components/common/Modal';
 import { fmtDateTime, fmtRelative } from '@/utils/datetime';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
 
-/** Is basina en cok kalem (sozlesme: tavan 10). */
+/** Is basina en cok kalem (sunucu KALEM_TAVAN ile ayni). */
 export const PAKET_EN_COK = 50;
 /** Is durumu yoklama araligi. */
 export const PAKET_YOKLAMA_MS = 5000;
@@ -115,7 +121,7 @@ function HedefHucre({ a }: { a: PaketAday }) {
       <div>{a.hedefler.length > 0 ? a.hedefler.join(', ') : '—'}</div>
       {a.taranmayan.length > 0 && (
         <div className="text-[10px]" style={{ color: 'var(--status-warning-text)' }}>
-          taranmadı: {a.taranmayan.join(', ')}
+          ölçülemedi: {a.taranmayan.join(', ')}
         </div>
       )}
     </div>
@@ -372,7 +378,7 @@ function useIsTakibi(takip: Takip | null, bitince: (r: PaketIsYanit, t: Takip) =
     let iptal = false;
     let zaman: ReturnType<typeof setTimeout> | undefined;
     const sor = async () => {
-      const r: PaketIsYanit = await arkSpaApi
+      const r: PaketIsYanit = await nginxConsoleApi
         .paketIs(takip.serverId, takip.jobId)
         .catch(() => ({ ok: false, message: 'İş durumu alınamadı.' }));
       if (iptal) {
@@ -439,7 +445,7 @@ function UstBilgi({
       <div className="min-w-0 flex-1">
         <h2 className="text-sm font-semibold">Nginx’e gelmeyenler (PROD) · paket kurulumu</h2>
         <p className="text-[11px] max-w-3xl" style={{ color: 'var(--text-secondary)' }}>
-          PROD intranet sunucularında hiç kurulu olmayan intranet SPA’lar. Sürüm, saatlik OCP
+          PROD intranet Nginx sunucularında hiç kurulu olmayan intranet SPA’lar. Sürüm, saatlik OCP
           taramasında koşan imaj etiketidir (3 saatten eski okuma kurulmaz); paket Artifactory’den
           bu sürümle, application.json uygulamanın route’undaki /config’ten çekilir. Önce plan
           (sunucuya bir şey yazılmaz), sonra onaylı uygulama. Admin.
@@ -465,6 +471,47 @@ function UstBilgi({
   );
 }
 
+const OLCULEMEYEN_SEBEP: Record<PaketOlculemeyen['sebep'], string> = {
+  'ag-sinifi-olculemedi': 'ağ sınıfı ölçülemedi',
+  'intranet-filosu-olculemedi': 'intranet Nginx sunucularında ölçülemedi'
+};
+
+/**
+ * Ölçülemedi ≠ yok: aday olup olmadığı bilinmeyen PROD SPA'lar ve networkDomain okunamadıysa sınıfın route'tan
+ * çıkarıldığı ayrıca söylenir (boş aday listesi "hepsi kurulu" sanılmasın).
+ */
+function OlcumNotu({ data }: { data: PaketAdaylarYanit }) {
+  const liste = data.olculemeyen ?? [];
+  if (!liste.length && !data.ndOkunamadi) {
+    return null;
+  }
+  return (
+    <div className="text-[12px] space-y-1" style={{ color: 'var(--status-warning-text)' }}>
+      {data.ndOkunamadi && (
+        <div data-testid="paket-nd-okunamadi">
+          networkDomain okunamadı ({data.ndOkunamadi}); ağ sınıfı route türünden çıkarıldı, aday
+          listesi eksik olabilir.
+        </div>
+      )}
+      {liste.length > 0 && (
+        <details data-testid="paket-olculemeyen">
+          <summary className="cursor-pointer">
+            {liste.length} PROD SPA için aday olup olmadığı ölçülemedi
+          </summary>
+          <ul className="mt-1 pl-4 list-disc font-mono" style={{ color: 'var(--text-secondary)' }}>
+            {liste.map((x) => (
+              <li key={`${x.namespace}/${x.application}`}>
+                {x.namespace}/{x.application}{' '}
+                <span className="font-sans">· {OLCULEMEYEN_SEBEP[x.sebep] ?? x.sebep}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function PaketKurulumIcerik() {
   const [data, setData] = useState<PaketAdaylarYanit | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
@@ -478,7 +525,7 @@ function PaketKurulumIcerik() {
   const yukle = useCallback(async (fresh: boolean) => {
     setYukleniyor(true);
     try {
-      setData(await arkSpaApi.paketAdaylari(fresh));
+      setData(await nginxConsoleApi.paketAdaylari(fresh));
     } catch {
       setData({ ok: false, message: 'Adaylar alınamadı.' });
     } finally {
@@ -525,7 +572,7 @@ function PaketKurulumIcerik() {
     setHata(null);
     setGonderiliyor(true);
     try {
-      const r = await arkSpaApi.paketKur(
+      const r = await nginxConsoleApi.paketKur(
         plan
           ? {
               secim: s,
@@ -591,9 +638,17 @@ function PaketKurulumIcerik() {
           {hataMetni(data, 'Adaylar alınamadı.')}
         </div>
       )}
-      {data?.ok && adaylar.length === 0 && (
+      {data?.ok && data.kaynakOkunamadi && (
+        <div role="alert" className="text-[12px]" style={{ color: 'var(--status-warning-text)' }}>
+          Adaylar ölçülemedi: {data.kaynakOkunamadi}
+        </div>
+      )}
+      {data?.ok && <OlcumNotu data={data} />}
+      {data?.ok && !data.kaynakOkunamadi && adaylar.length === 0 && (
         <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-          PROD’da Nginx’e gelmeyen intranet SPA yok.
+          {(data.olculemeyen?.length ?? 0) > 0
+            ? 'Ölçülen uygulamalar arasında PROD’da Nginx’e gelmeyen intranet SPA yok.'
+            : 'PROD’da Nginx’e gelmeyen intranet SPA yok.'}
         </div>
       )}
       {adaylar.length > 0 && (
@@ -635,7 +690,7 @@ function PaketKurulumIcerik() {
       {takip && <IsDurumu takip={takip} durum={durum} />}
       {kuruldu && (
         <div className="text-[12px]" role="status" style={{ color: 'var(--status-success)' }}>
-          Kuruldu: kurulum durumu sonraki dizin taramasında “tamam” görünür.
+          Kuruldu: kurulum durumu sonraki Nginx Hub dökümünde görünür.
         </div>
       )}
       {onayAcik && (
@@ -651,7 +706,7 @@ function PaketKurulumIcerik() {
   );
 }
 
-export default function IntranetPaketKurulum() {
+export default function SpaPaketKurulum() {
   // useAuth DEGIL: saglayicisiz render'da (sayfanin kendi testleri) bolum sessizce cizilmez.
   const { user } = useContext(AuthContext);
   if (user?.role !== 'Admin') {

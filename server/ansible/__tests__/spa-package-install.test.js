@@ -227,7 +227,7 @@ test('SPI41 config_urls deseni: Portal adresi gecer, port / yol / http / kullani
   }
   // Ayni desen Portal'da (host) ve betikte (url): biri gevserse digerleri onu yakalamaz.
   const portal = fs.readFileSync(
-    path.join(__dirname, '..', '..', 'spa-report', 'paket-kurulum.cjs'),
+    path.join(__dirname, '..', '..', 'nginx-console', 'spa-paket-kurulum.cjs'),
     'utf8'
   );
   const portalHost = /const ROUTE_HOST_RE = \/\^(.+)\$\/;/.exec(portal)?.[1];
@@ -2027,7 +2027,7 @@ test('SPI60 env: izinli anahtarlar ve deger desenleri kapi ile betikte ayni; pla
 
 test('SPI61 env: Portal kalemi env / spi_op gondermez (paket kurulumu davranisi degismez)', () => {
   const portal = fs.readFileSync(
-    path.join(__dirname, '..', '..', 'spa-report', 'paket-kurulum.cjs'),
+    path.join(__dirname, '..', '..', 'nginx-console', 'spa-paket-kurulum.cjs'),
     'utf8'
   );
   const govde = /const kalem = \(a\) => \(\{([\s\S]*?)\}\);/.exec(portal)?.[1];
@@ -2038,7 +2038,7 @@ test('SPI61 env: Portal kalemi env / spi_op gondermez (paket kurulumu davranisi 
   );
   assert.match(portal, /extraVars = \{ spi_mode: uygula \? 'apply' : 'plan', spi_items: items \};/);
   for (const f of [
-    path.join('spa-report', 'paket-kurulum.cjs'),
+    path.join('nginx-console', 'spa-paket-kurulum.cjs'),
     path.join('audit', 'nginx-migration.cjs'),
     path.join('audit', 'denetim.cjs')
   ]) {

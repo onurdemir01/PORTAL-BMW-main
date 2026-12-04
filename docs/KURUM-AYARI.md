@@ -31,10 +31,11 @@ internet sayılır; kısa DNS (noktasız host) route'u sınıfa katılmaz.
 - `kalici`: eşitleme bittikten sonra. Hüküm yalnız networkDomain'le verilir; ölçülemeyen networkDomain
   "belirsiz" olur, route yalnız uyumsuzluk uyarısıdır.
 - Anahtar yoksa `gecis` kullanılır. Geçersiz değer de `gecis`'e düşer; ekran sebebi yazar.
-- Envanter › Servisler (Kural B) aynı kipi ve aynı sınıflayıcıyı kullanır: `gecis`'te "uyumsuz" satırın
-  yerleşim hükmü route sınıfıyla verilir (Özet ile aynı hüküm), `kalici`'de yalnız networkDomain'le.
-  networkDomain ölçülemediyse Servisler "bilinmiyor" der (route'a geçmez). İki ekran networkDomain'i aynı
-  kümeden okur: yalnız `ocp.platformKumeleri.ark` cluster'ları.
+- Servis envanteri (Kural B; Nginx filoları › Internet / Intranet'i besleyen `/spa-discovery/envanter/servis`)
+  aynı kipi ve aynı sınıflayıcıyı kullanır: `gecis`'te "uyumsuz" satırın yerleşim hükmü route sınıfıyla verilir
+  (Özet ile aynı hüküm), `kalici`'de yalnız networkDomain'le. networkDomain ölçülemediyse servis envanteri
+  "bilinmiyor" der (route'a geçmez). İkisi networkDomain'i aynı kümeden okur: yalnız `ocp.platformKumeleri.ark`
+  cluster'ları. (Ayrı "Servisler" ekranı 2026-12-04'te kalktı.)
 - Ekran: Nginx Hub › SPA Uygulamaları › **Özet** (`/api/nginx-console/spa-discovery/envanter/ozet`). Kipi ve
   kural tarihini "Kural 2026-12-01 · geçiş/kalıcı" rozeti gösterir; değer geçersizse uyarı bandı çıkar.
   Kip değişikliği 60 saniyelik özet önbelleği dolunca (ya da "Yenile" ile) yansır.

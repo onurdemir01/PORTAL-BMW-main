@@ -147,8 +147,9 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
   for (const id of ['spadiscovery', 'api', 'envanter', 'audit']) {
     assert.ok(new RegExp(`\\{tab === '${id}'[\\s\\S]{0,80}<`).test(hub), `Hub sekmesi yok: ${id}`);
   }
-  // Birlesik sayfa DORT bolumu de aciyor olmali (Ozet, Uygulamalar, Envanter, Bulgular): biri dusunce oteki
+  // Birlesik sayfa DORT bolumu de aciyor olmali (Ozet, Uygulamalar, Nginx filolari, Bulgular): biri dusunce oteki
   // sessizce kaybolmasin. 2026-12-02: eski Ozet ekrani (SpaEnvanterOzet) Bulgular'a tasindi, Ozet SpaOzetGenel.
+  // 2026-12-04 (P1): veri tazeligi satiri (SpaVeriTazeligi) bolumlerden ONCE, her bolumde.
   const bir = fs.readFileSync(
     path.join(
       __dirname,
@@ -163,9 +164,7 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     'utf8'
   );
   assert.ok(
-    /etkin === 'ozet' && <SpaOzetGenel onBulgular=\{\(\) => setBolum\('bulgular'\)\} \/>/.test(
-      bir
-    ) &&
+    /etkin === 'ozet' && <SpaOzetGenel \/>/.test(bir) &&
       /etkin === 'kesif' && <NginxSpaDiscovery \/>/.test(bir) &&
       /etkin === 'bulgular' && <SpaEnvanterOzet onOpen=\{onOpen\} \/>/.test(bir),
     'birlesik sayfa Ozet, Uygulamalar ve Bulgular bolumlerini acmali'
@@ -174,11 +173,19 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
     !/<NginxSpaAudit\b/.test(bir) && !/from '@\/components\/DenetimPage'/.test(bir),
     'kaldirilan Ortamlar bolumu geri gelmis'
   );
-  // Envanter (2026-11-30, Tutarlilik'tan tasindi) de acilmali; bolumler tek gorunurluk kapisina
-  // (`gorunur` = tab:nginx:spadiscovery VEYA tab:nginx:spa; uclar ayni VEYA'yi uygular) bagli.
+  // Nginx filolari (2026-11-30 Tutarlilik'tan "Envanter" olarak tasindi; 2026-12-04 adi degisti) de acilmali;
+  // bolumler tek gorunurluk kapisina (`gorunur` = tab:nginx:spadiscovery VEYA tab:nginx:spa; uclar ayni VEYA'yi
+  // uygular) bagli.
   assert.ok(
-    /etkin === 'envanter' && <SpaEnvanter onOpen=\{onOpen\} \/>/.test(bir),
-    'birlesik sayfa Envanter bolumunu acmiyor'
+    /etkin === 'filo' && <SpaEnvanter \/>/.test(bir),
+    'birlesik sayfa Nginx filolari bolumunu acmiyor'
+  );
+  const tazelik = bir.indexOf('<SpaVeriTazeligi />');
+  assert.ok(
+    tazelik > 0 &&
+      tazelik < bir.indexOf("etkin === 'ozet' &&") &&
+      tazelik > bir.indexOf('if (!gorunur) {'),
+    'veri tazeligi satiri gorunurluk kapisindan sonra, bolumlerden once (her bolumde) cizilmeli'
   );
   assert.ok(
     /export default function NginxSpaBirlesik\(\{ gorunur, onOpen \}/.test(bir) &&

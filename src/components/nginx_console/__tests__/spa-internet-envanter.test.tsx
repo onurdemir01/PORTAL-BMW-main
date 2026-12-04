@@ -1,4 +1,4 @@
-// spa-internet-envanter.test.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Internet (SpaInternetEnvanter,
+// spa-internet-envanter.test.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları › Internet (SpaInternetEnvanter,
 // 2026-12-02 ADIM D).
 //
 //   IE1 servis sayfaları veriden: filo sekmeleri Glomo / Non-Glomo; servis sekmeleri yanıttaki servis anahtarları
@@ -226,7 +226,7 @@ const satirOf = (app: string, location: string) =>
       r.textContent?.includes(app) && within(r).getAllByRole('cell')[0].textContent === location
   ) as HTMLElement;
 
-describe('Envanter › Internet', () => {
+describe('Nginx filoları › Internet', () => {
   it('IE1 servis sayfaları veriden; satır her location; intranet filosu yok', async () => {
     render(<SpaInternetEnvanter />);
     await screen.findByTestId('internet-envanter');

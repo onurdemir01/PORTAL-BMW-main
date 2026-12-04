@@ -1,30 +1,19 @@
-// src/components/nginx_console/SpaEnvanter.tsx — Nginx Hub › SPA Uygulamaları › Envanter (2026-11-30).
+// src/components/nginx_console/SpaEnvanter.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları (2026-11-30
+// "Envanter" olarak geldi; 2026-12-04 kullanıcı kararları P5-P7 ve I8 ile yeniden adlandı).
 //
-// Kullanıcı: "Bunu tutarlılıktan SPA uygulamalarına taşıyalım mı? Gerekirse SPA uygulamalarının
-// altında envanter sekmesi olsun ve oradan görüntüleyeyim." Tutarlılık'taki "Servisler"
-// (ServisEnvanter) ve "Paketler" (PaketTutarlilik) buraya taşındı; hesap, filolar, ölçülemedi/yok
-// ayrımı, networkDomain kuralı ve Kural A/B DEĞİŞMEDİ — yalnız konum ve yetki (uçlar
-// /spa-discovery/envanter/*, sekme spadiscovery).
-//
-// KAYNAK NOTU: sekmenin tepesindeki not SPA Uygulamaları'nın (denetim tabloları + route envanteri)
-// kaynağını yazar; bu bölümün verisi ise Nginx Hub dökümünden gelir. Not burada ayrıca çizilir ki
-// kullanıcı yanlış işi tazelemesin.
-//
-// INTERNET (2026-12-02 ADIM D, varsayılan): yeni PROD internet filolarında servis başına sayfa (SpaInternetEnvanter).
-// Servisler ve Paketler KALIR: Internet sekmesinde olmayanları taşırlar (Intranet filosu, Kural A "intranete
-// dönüştürülmeli" listesi, networkDomain uygunluğu, dosya içeriği / config / sıkıştırma farkı, tanımsız dizin).
-// INTRANET (2026-12-02 ADIM E): PROD intranet filosunda uygulama başına satır (SpaIntranetEnvanter); hücreler ve
-// veri yüklemesi Internet ile ortak (SpaEnvanterOrtak).
+// YALNIZ İKİ GÖRÜNÜM, birbirinden TAMAMEN AYRI (I8):
+//   Internet  yeni PROD internet filolarında servis başına sayfa (SpaInternetEnvanter)
+//   Intranet  PROD intranet filosunda uygulama başına satır (SpaIntranetEnvanter); Glomo / Saklama görünmez
+// Hücreler ve veri yüklemesi iki görünümde ortak (SpaEnvanterOrtak). Tutarlılık'tan taşınan Servisler ve Paketler
+// görünümleri 2026-12-04'te kalktı (P7). Verinin tazeliği (Nginx Hub dökümü) sayfa üstündeki veri tazeliği
+// satırında yazar; bölüm içinde ayrıca kaynak notu yok.
 import React, { useState } from 'react';
-import { PaketTutarlilik } from './PaketTutarlilik';
-import { ServisEnvanter } from './ServisEnvanter';
 import SpaInternetEnvanter from './SpaInternetEnvanter';
 import SpaIntranetEnvanter from './SpaIntranetEnvanter';
-import { SourceNote } from './SourceNote';
 
-type Gorunum = 'internet' | 'intranet' | 'servis' | 'paket';
+type Gorunum = 'internet' | 'intranet';
 
-export default function SpaEnvanter({ onOpen }: { onOpen: (host: string) => void }) {
+export default function SpaEnvanter() {
   const [gorunum, setGorunum] = useState<Gorunum>('internet');
   return (
     <div className="space-y-3">
@@ -32,14 +21,12 @@ export default function SpaEnvanter({ onOpen }: { onOpen: (host: string) => void
         className="inline-flex rounded-lg border p-0.5"
         style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-elevated)' }}
         role="tablist"
-        aria-label="Envanter görünümü"
+        aria-label="Nginx filosu"
       >
         {(
           [
             ['internet', 'Internet'],
-            ['intranet', 'Intranet'],
-            ['servis', 'Servisler'],
-            ['paket', 'Paketler']
+            ['intranet', 'Intranet']
           ] as const
         ).map(([id, ad]) => (
           <button
@@ -58,11 +45,8 @@ export default function SpaEnvanter({ onOpen }: { onOpen: (host: string) => void
           </button>
         ))}
       </div>
-      <SourceNote source="console" />
       {gorunum === 'internet' && <SpaInternetEnvanter />}
       {gorunum === 'intranet' && <SpaIntranetEnvanter />}
-      {gorunum === 'servis' && <ServisEnvanter onOpen={onOpen} />}
-      {gorunum === 'paket' && <PaketTutarlilik onOpen={onOpen} />}
     </div>
   );
 }

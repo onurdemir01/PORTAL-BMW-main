@@ -193,40 +193,7 @@ export interface NcDriftResult {
   services: string[];
   generatedAt: string;
 }
-// Paket tutarliligi (2026-11-16): yeni PROD SPA filolarinda (2026-11-28: Glomo / Non-Glomo / Intranet) her uygulamanin
-// paketi her sunucuda ayni mi. Sunucu: server/nginx-console/paket-tutarlilik.cjs.
-export interface NcPaketHucre {
-  host: string;
-  yok?: boolean;
-  okunamadi?: boolean;
-  bayatSikistirma?: number;
-  version?: string | null;
-  icerik?: string | null;
-  config?: string | null;
-  dosya?: number | null;
-  versionZamani?: string | null;
-}
-export interface NcPaketVaryant {
-  version: string | null;
-  icerik: string | null;
-  config: string | null;
-  dosya: number | null;
-  hosts: string[];
-}
-export interface NcPaketUygulama {
-  key: string;
-  ns: string;
-  app: string;
-  durum: 'farkli' | 'eksik' | 'olculemedi';
-  fark: ('version' | 'icerik' | 'config' | 'sikistirma')[];
-  yalnizVersion: boolean;
-  yok: string[];
-  okunamayan: string[];
-  bayatSikistirma: string[];
-  varyantlar: NcPaketVaryant[];
-  cogunluk: NcPaketVaryant | null;
-  sunucular: NcPaketHucre[];
-}
+// Sunucunun paket olcumu (server/nginx-console/paket-tutarlilik.cjs sunucuDurumu): servis envanteri hucresi.
 export interface NcPaketSunucu {
   host: string;
   durum: 'olculdu' | 'dokum-yok' | 'eski-betik' | 'olculemedi' | 'bayat';
@@ -234,45 +201,6 @@ export interface NcPaketSunucu {
   seenAt: string | null;
   dumpedAt: string | null;
   paketSayisi: number | null;
-}
-export interface NcPaketGrup {
-  id: string;
-  label: string;
-  hosts: string[];
-  hukum: 'esit' | 'farkli' | 'olculemedi';
-  sunucular: NcPaketSunucu[];
-  sayac: {
-    uygulama: number;
-    ayni: number;
-    farkli: number;
-    eksik: number;
-    olculemedi: number;
-    tanimsiz: number;
-    olculen: number;
-    sunucu: number;
-  };
-  /** Filo ozeti (2026-11-28); eski sunucu yanitinda yok. */
-  ozet?: NcPaketOzet;
-  apps: NcPaketUygulama[];
-  ayni: { key: string; version: string | null }[];
-  tanimsiz: { key: string; hosts: string[] }[];
-}
-export interface NcPaketOzet {
-  sunucuSayisi: number;
-  olculen: number;
-  olculemeyen: { host: string; durum: NcPaketSunucu['durum']; neden: string | null }[];
-  uygulama: number;
-  ayni: number;
-  farkli: number;
-  eksik: number;
-  olculemedi: number;
-  surumFarki: number;
-  dosyaFarki: number;
-  sikistirmaBayat: number;
-  tanimsizDizin: number;
-  sonOlcum: string | null;
-  sonOlcumEksik: boolean;
-  sonOlcumBayat: boolean;
 }
 /** Uc filo (server/nginx-console/filolar.cjs) uyarilari. */
 export interface NcFiloBilgisi {
@@ -288,15 +216,7 @@ export interface NcFiloBilgisi {
   beklenen: number | null;
   hata: string | null;
 }
-export interface NcPaketResult {
-  ok: boolean;
-  message?: string;
-  groups: NcPaketGrup[];
-  filo?: NcFiloBilgisi;
-  tazeSaat?: number;
-  generatedAt?: string;
-}
-// Servisler (2026-11-29): filo x servis x uygulama tanim / surum / networkDomain uygunlugu + Kural A.
+// Servis envanteri (2026-11-29; Nginx filolari > Internet / Intranet): filo x servis x uygulama tanim / surum / networkDomain.
 // Sunucu: server/nginx-console/servis-envanter.cjs. IP ve ham sha sunucudan gelmez.
 export interface NcServisHucre {
   tanim: 'var' | 'yok' | 'olculemedi';
@@ -308,7 +228,7 @@ export interface NcServisHucre {
   paket: 'var' | 'yok' | 'okunamadi' | 'olculemedi';
   version: string | null;
   versionZamani: string | null;
-  /** Yalnız tanımlı hücrede (Envanter › Internet; sunucu: cors-nocache.cjs). */
+  /** Yalnız tanımlı hücrede (Nginx filoları › Internet; sunucu: cors-nocache.cjs). */
   cors?: NcCorsHucre;
   noCache?: NcNoCacheHucre;
 }
@@ -409,37 +329,6 @@ export interface NcServisFilo {
   uyarilar: { kod: 'cok_servis'; key: string; servisler: string[] }[];
   servisler: NcServis[];
 }
-export type NcKuralAKova =
-  | 'donusturulmeli'
-  | 'donusturulmeli-istek-yok'
-  | 'istek-olculemedi'
-  | 'rp-olculemedi'
-  | 'nginx-olculemedi'
-  | 'spa-olculemedi'
-  | 'spa-kesfinde-yok'
-  | 'celiski'
-  | 'olculemedi'
-  | 'nd-bayat'
-  | 'ortam-bilinmiyor';
-export interface NcKuralASatiri {
-  namespace: string;
-  uygulama: string;
-  kova: NcKuralAKova;
-  celiskiYonu: 'dokum-tanimli' | 'rp-tanimli' | null;
-  spa: string | null;
-  ag: string | null;
-  rp: string | null;
-  istek: string | null;
-  networkDomain: {
-    deger: string | null;
-    durum: string;
-    eksikCluster: number;
-    bayat: boolean;
-    okumaZamani: string | null;
-    clusterlar: { cluster: string; etkin: string | null }[];
-  };
-  intranetFiloda: boolean;
-}
 export interface NcServisEnvanter {
   ok: boolean;
   message?: string;
@@ -450,23 +339,11 @@ export interface NcServisEnvanter {
     sonKosu: { durum?: string; bitis?: string | null } | null;
     kesildi: boolean;
     okunamadi: string | null;
-    /** networkDomain tablosu bos ya da hic olculmus satir yok (tarama kosmamis). */
-    olcumYok?: boolean;
   };
   spa?: { okunamadi: string | null; hesaplandi: string | null };
   /** Kurum ayarı nginx.spaEnvanter.kuralKipi (Kural B yerleşim sınıfı Özet ile aynı kipten). */
   kural?: { kip: 'gecis' | 'kalici'; kaynak: string; hata: string | null };
   filolar: NcServisFilo[];
-  kuralA?: {
-    kovalar: NcKuralAKova[];
-    sayac: Record<NcKuralAKova, number>;
-    ortamDisi: Record<string, number>;
-    nginxOlculemedi: boolean;
-    spaOkunamadi: boolean;
-    ndOkunamadi: boolean;
-    nd: { toplam: number; olculen: number; olculemeyenAtlanan: number; olcumYok: boolean };
-    satirlar: NcKuralASatiri[];
-  } | null;
 }
 
 // ── SPA Envanter Özeti (2026-12-01) ─────────────────────────────────────────────────────────
@@ -804,7 +681,7 @@ export interface SpaOzetOcpSurum {
   clusterlar: SpaOzetOcpCluster[];
 }
 /**
- * OpenShift'te istek (Envanter › Intranet, 2026-12-02): uygulamanın TÜM uzun route'ları (kısa DNS hariç; S8'in
+ * OpenShift'te istek (Nginx filoları › Intranet, 2026-12-02): uygulamanın TÜM uzun route'ları (kısa DNS hariç; S8'in
  * ilgili ayrımı yok). null = uzun route yok ya da PROD değil. Ölçülemedi "yok" değil; req7 yalnız ölçülenden.
  * Sunucu: spa-envanter-ozet.cjs ocpIstegi.
  */
@@ -922,8 +799,22 @@ export interface SpaOzetSatir {
   /** V: yalnız PROD; öteki satırlarda null. */
   ocpSurum: SpaOzetOcpSurum | null;
   trafik: SpaOzetTrafik;
+  /** Sorumlu ekip (2026-12-04, herkese); eski sunucu yanıtında yok. */
+  ekip?: SpaOzetEkip;
   /** sorunlar: puanlı sorun kartları; bilgiler: puansız bilgi kartları (sorun sayılmaz, ayrık). */
   onem: { puan: number; sorunlar: SpaOzetKart[]; bilgiler?: string[] };
+}
+/**
+ * Sorumlu ekip (server/audit/ns-owners.cjs ownersForApp: uygulama sahibi, yoksa namespace sahibi yedeği).
+ * okunamadi: sahiplik tabloları okunamadı ("bilinmiyor" DEĞİL); namespaceSahibi: grup uygulamanın değil
+ * namespace'in sahibi. kaynaklar `gruplar` ile aynı sırada (SI51_AGILE … / NAMESPACE).
+ */
+export interface SpaOzetEkip {
+  durum: 'var' | 'bilinmiyor' | 'okunamadi';
+  gruplar: string[];
+  kaynaklar: string[];
+  namespaceSahibi: boolean;
+  sebep: string | null;
 }
 export interface SpaOzetKartBilgi {
   sayi?: number;
@@ -1016,6 +907,37 @@ export interface SpaOzetVeriSagligi {
   };
   ozet: { taze: number; toplam: number };
 }
+/**
+ * SPA keşfinin tarama özeti (sunucu spa-envanter-birlestir.cjs kesifNotlari): SPA Uygulamaları sayfasının üstündeki
+ * veri tazeliği uyarıları. Sayısı gelmeyen alan null (0 DEĞİL).
+ */
+export interface SpaKesifNotlari {
+  scanDate: string | null;
+  /** Taranan (route'lu) uygulama sayısı. */
+  uygulama: number | null;
+  /** SPA olmayan (iş yükünde nginx yok) uygulama sayısı. */
+  spaDegil: number | null;
+  /** Route → iş yükü eşleşme kanıtı: selector (kesin) / ad (zayıf) / '' (eşleşmedi). */
+  byMatch: Record<string, number> | null;
+  platformHidden: { routes: number; namespaces: number } | null;
+  coverage: NgSpaCoverage | null;
+  rpKapsam: NgSpaRpKapsam | null;
+}
+// Özet hesabı tazelendi (bir bölümün "Yenile"si, fresh=1): sayfa üstündeki veri tazeliği satırı (SpaVeriTazeligi)
+// aynı sunucu hesabını yeniden okur; yoksa bölüm yeni veriyi, satır eski zamanları ve uyarıları gösterirdi.
+const ozetTazelendiDinleyicileri = new Set<() => void>();
+/** Dinleyiciyi ekler; dönen işlev kaldırır (bileşen kapanırken). */
+export function spaOzetTazelendiDinle(fn: () => void): () => void {
+  ozetTazelendiDinleyicileri.add(fn);
+  return () => {
+    ozetTazelendiDinleyicileri.delete(fn);
+  };
+}
+/** GET /spa-discovery/envanter/ozet?tazelik=1: yalnız veri tazeliği satırının alanları (satırlar gelmez). */
+export type SpaTazelikYanit = Pick<
+  SpaOzetYanit,
+  'ok' | 'message' | 'generatedAt' | 'hesaplandi' | 'okunamadi' | 'filo' | 'veriSagligi'
+> & { kesifNotlari: SpaKesifNotlari | null };
 export interface SpaOzetYanit {
   ok: boolean;
   message?: string;
@@ -1034,6 +956,8 @@ export interface SpaOzetYanit {
     nd: string | null;
     filo: string | null;
     npDizin?: string | null;
+    /** Sorumlu ekip okunamadı: her satırın ekibi 'okunamadi'. */
+    ekip?: string | null;
   };
   filo: NcFiloBilgisi | null;
   /** N4: kurum ayarındaki non-PROD Nginx listesi özeti (ortam başına sunucu sayısı, uyarılar). */
@@ -1044,6 +968,8 @@ export interface SpaOzetYanit {
     hata: string | null;
   };
   veriSagligi: SpaOzetVeriSagligi;
+  /** Sayfa üstü veri tazeliği uyarıları (2026-12-04). SPA keşfi okunamadıysa null. */
+  kesifNotlari?: SpaKesifNotlari | null;
   /** SPA keşfi okunamadıysa null (0 DEĞİL). */
   toplam: {
     satir: number;
@@ -1721,6 +1647,168 @@ function listeli<T extends { ok: boolean; message?: string }>(
   };
 }
 
+// ── Intranet SPA paket kurulumu (2026-11-23; 2026-12-04 Nginx ARK SPA > Intranet SPA'dan taşındı) ────────────
+// PROD intranet Nginx'e gelmeyen paketi Artifactory'den kurma; application.json uygulamanın route'undaki
+// /config'ten (bastionsuz). Uyarı kodları sunucuda (engel olanlar kurulumu durdurur; 'bayat' 3 saatten eski PROD
+// okuması ve 'config-adresi-yok' ENGEL, 'taranmayan' ve 'config-adresi-elendi' engel DEĞİL). Liste
+// server/nginx-console/spa-paket-kurulum.cjs UYARI_KODLARI ile birebir (sunucu testi PK13 karşılaştırır).
+export const PAKET_UYARI_KODLARI = [
+  'ad-gecersiz',
+  'katalog-yok',
+  'surum-yok',
+  'surum-farkli',
+  'imaj-yolu-farkli',
+  'etiketsiz',
+  'bayat',
+  'config-adresi-yok',
+  'config-adresi-elendi',
+  'hedef-yok',
+  'hedef-fazla',
+  'taranmayan',
+  'yakin-zamanda-kuruldu'
+] as const;
+export type PaketUyariKod = (typeof PAKET_UYARI_KODLARI)[number];
+
+export interface PaketUyari {
+  kod: PaketUyariKod;
+  metin: string;
+  engel: boolean;
+}
+
+export type PaketSunucuDurum = 'PLAN_OK' | 'OK' | 'SKIP' | 'FAIL';
+
+export interface PaketSonDeneme {
+  zaman: string;
+  kullanici: string;
+  mod: 'plan' | 'apply';
+  jobId: number | string;
+  serverId: number | string;
+  sunucular: { host: string; status: PaketSunucuDurum | string; message: string }[];
+}
+
+export interface PaketAday {
+  namespace: string;
+  application: string;
+  env: 'PROD';
+  /** OCP imaj etiketi (paket sürümü) */
+  surum: string | null;
+  /** Tam imaj adresi */
+  imaj: string | null;
+  cluster: string | null;
+  clusters: string[];
+  /** OCP okuma zamanı */
+  alinma: string | null;
+  hedefler: string[];
+  /** Nginx Hub dökümü ölçülemeyen sunucular (oraya kurulmaz). */
+  taranmayan: string[];
+  uyarilar: PaketUyari[];
+  kurulabilir: boolean;
+  sonDeneme: PaketSonDeneme | null;
+}
+
+export interface PaketOlculemeyen {
+  namespace: string;
+  application: string;
+  sebep: 'ag-sinifi-olculemedi' | 'intranet-filosu-olculemedi';
+}
+
+export interface PaketAdaylarYanit {
+  ok: boolean;
+  message?: string;
+  error?: string;
+  hesaplandi?: string;
+  /** Adayların hesaplandığı SPA Envanter Özeti zamanı. */
+  ozetTarihi?: string | null;
+  /** Özet (SPA keşfi / filo listesi) okunamadı ya da intranet filosunun hiçbir sunucusu ölçülmedi: boş liste "aday yok" DEĞİL. */
+  kaynakOkunamadi?: string | null;
+  /** Aday olup olmadığı ölçülemeyen PROD SPA'lar (ağ sınıfı ya da intranet filosu ölçülemedi). */
+  olculemeyen?: PaketOlculemeyen[];
+  /** networkDomain okunamadı: ağ sınıfı route türünden çıkarıldı (aday listesi eksik olabilir). */
+  ndOkunamadi?: string | null;
+  ozet?: { toplam: number; kurulabilir: number };
+  adaylar?: PaketAday[];
+}
+
+export interface PaketSecim {
+  namespace: string;
+  application: string;
+}
+
+export interface PaketKalem {
+  id: string;
+  namespace: string;
+  application: string;
+  version: string;
+  cluster: string;
+  hosts: string[];
+}
+
+export interface PaketKurYanit {
+  ok: boolean;
+  message?: string;
+  error?: string;
+  serverId?: number | string;
+  jobId?: number | string;
+  mod?: 'plan' | 'apply';
+  items?: PaketKalem[];
+  /** İş başladı ama iş geçmişine yazılamadı: kapılar bu işi göremez. */
+  uyari?: string;
+}
+
+export interface PaketSonucSunucu {
+  host: string;
+  status: PaketSunucuDurum | string;
+  step: string;
+  message: string;
+}
+
+/** set_stats kalemi: playbook OCP okumadığı için 'ocp' / 'cluster' alanı yok. */
+export interface PaketSonucKalem {
+  id: string;
+  namespace: string;
+  application: string;
+  version: string;
+  hosts: PaketSonucSunucu[];
+}
+
+/** set_stats spa_package_install_result */
+export interface PaketSonuc {
+  mode: 'plan' | 'apply';
+  overall: 'ok' | 'partial' | 'failed';
+  items: PaketSonucKalem[];
+}
+
+export interface PaketIsYanit {
+  ok: boolean;
+  status?: string;
+  finished?: boolean;
+  sonuc?: PaketSonuc;
+  error?: string;
+  message?: string;
+}
+
+// ── Intranet geçiş takvimi (salt okunur, 2026-12-04; server/nginx-console/spa-gecis-takvimi.cjs) ──────────────
+/** Uygulamanın bir geçişi: set (Pilot / Set N), tarih (ISO yyyy-mm-dd), DC (set planından; yoksa null). */
+export interface SpaGecis {
+  set: string;
+  setSira: number;
+  tarih: string;
+  dc: string | null;
+}
+export interface SpaGecisUygulama {
+  namespace: string;
+  uygulama: string;
+  gecisler: SpaGecis[];
+}
+export interface SpaGecisYanit {
+  ok: boolean;
+  message?: string;
+  okundu?: string;
+  uygulamalar?: SpaGecisUygulama[];
+  /** Set planı okunamadı: DC bilinmiyor (null), "DC yok" DEĞİL. */
+  planOkunamadi?: string | null;
+}
+
 export const nginxConsoleApi = {
   /**
    * RP Secimi kurum verisi: alt ag sutunu (ayar NGINX_RVP_ALT_AGLARI) ve kutularin sunuculari (kurum ayari
@@ -1841,21 +1929,47 @@ export const nginxConsoleApi = {
       .then(safeJson)
       .then(eskiGizliKaydet('drift'));
   },
-  /** Yeni PROD SPA filolarinda paket esitligi (SPA Uygulamalari > Envanter > Paketler; sekme spadiscovery). */
-  paketTutarlilik: (): Promise<NcPaketResult> =>
-    fetch(`${BASE}/spa-discovery/envanter/paket`)
-      .then(safeJson)
-      .then(listeli<NcPaketResult>('groups', 'Paket tutarlılığı')),
-  /** Servis envanteri (SPA Uygulamalari > Envanter > Servisler): filo x servis x uygulama + Kural A. */
+  /** Servis envanteri (SPA Uygulamalari > Nginx filolari > Internet / Intranet): filo x servis x uygulama. */
   servisEnvanteri: (fresh = false): Promise<NcServisEnvanter> =>
     fetch(`${BASE}/spa-discovery/envanter/servis${fresh ? '?fresh=1' : ''}`)
       .then(safeJson)
       .then(listeli<NcServisEnvanter>('filolar', 'Servis envanteri', 'nd')),
-  /** SPA Envanter Özeti (SPA Uygulamaları › Özet): matris, kartlar ve uygulama satırları. */
+  /**
+   * SPA Envanter Özeti (SPA Uygulamaları › Özet): matris, kartlar ve uygulama satırları. `fresh` (bölümün
+   * "Yenile"si) başarılıysa sunucu hesabı tazelenmiştir: spaOzetTazelendiDinle dinleyicileri haber alır.
+   */
   spaEnvanterOzeti: (fresh = false): Promise<SpaOzetYanit> =>
     fetch(`${BASE}/spa-discovery/envanter/ozet${fresh ? '?fresh=1' : ''}`)
       .then(safeJson)
-      .then(listeli<SpaOzetYanit>('satirlar', 'SPA envanter özeti', 'veriSagligi')),
+      .then(listeli<SpaOzetYanit>('satirlar', 'SPA envanter özeti', 'veriSagligi'))
+      .then((r) => {
+        if (fresh && r.ok) {
+          for (const fn of [...ozetTazelendiDinleyicileri]) {
+            fn();
+          }
+        }
+        return r;
+      }),
+  /**
+   * Sayfa üstü veri tazeliği (SPA Uygulamaları kabuğu): veri sağlığı, keşif notları, filo uyarıları; özetle aynı
+   * hesap, satırlar gelmez.
+   */
+  spaVeriTazeligi: (): Promise<SpaTazelikYanit> =>
+    fetch(`${BASE}/spa-discovery/envanter/ozet?tazelik=1`)
+      .then(safeJson)
+      .then((r: SpaTazelikYanit) => {
+        const x = (r || {}) as Partial<SpaTazelikYanit>;
+        if (x.ok && x.veriSagligi && typeof x.veriSagligi === 'object') {
+          return r;
+        }
+        return {
+          ...x,
+          ok: false,
+          message: x.ok
+            ? 'Veri tazeliği beklenen biçimde değil.'
+            : x.message || 'Veri tazeliği alınamadı.'
+        } as SpaTazelikYanit;
+      }),
   /** Özet satırı açılınca: sunucu matrisi, route'lar, trafik (aynı hesaptan). */
   spaEnvanterOzetUygulama: (ns: string, app: string): Promise<SpaOzetAyrinti> =>
     fetch(
@@ -1863,6 +1977,27 @@ export const nginxConsoleApi = {
     )
       .then(safeJson)
       .then(listeli<SpaOzetAyrinti>('sunucular', 'Uygulama ayrıntısı')),
+  /** Intranet geçiş takvimi (salt okunur): uygulama başına set, tarih, DC (Nginx filoları › Intranet "Geçiş"). */
+  spaGecisTakvimi: (): Promise<SpaGecisYanit> =>
+    fetch(`${BASE}/spa-discovery/gecis`)
+      .then(safeJson)
+      .then(listeli<SpaGecisYanit>('uygulamalar', 'Geçiş takvimi')),
+  /** Paket kurulumu adayları (yalnız Admin). */
+  paketAdaylari: (fresh = false): Promise<PaketAdaylarYanit> =>
+    fetch(`${BASE}/spa-discovery/paket/adaylar${fresh ? '?fresh=1' : ''}`).then(safeJson),
+  /** Paket kurulumu plan / uygula işi (yalnız Admin; uygula plana bağlı ve 'PROD' onaylı). */
+  paketKur: (p: {
+    secim: PaketSecim[];
+    apply: boolean;
+    onayMetni?: string;
+    /** apply için zorunlu: dayandığı bitmiş plan işi */
+    plan?: { serverId: number | string; jobId: number | string };
+  }): Promise<PaketKurYanit> => fetch(`${BASE}/spa-discovery/paket/kur`, json(p)).then(safeJson),
+  /** Paket kurulumu işinin durumu; bitince sonuç. */
+  paketIs: (serverId: number | string, jobId: number | string): Promise<PaketIsYanit> =>
+    fetch(
+      `${BASE}/spa-discovery/paket/is/${encodeURIComponent(String(serverId))}/${encodeURIComponent(String(jobId))}`
+    ).then(safeJson),
   /** CSV: PROD SPA uygulama x sunucu uzun biçim. */
   spaEnvanterOzetSunucular: (): Promise<{
     ok: boolean;

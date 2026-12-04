@@ -31,7 +31,8 @@ test('GR2 Nginx Hub tarih yerleri rozeti kullaniyor', () => {
     'src/components/denetim/NginxAudit.tsx',
     'src/components/nginx_console/CisTab.tsx',
     'src/components/nginx_console/RateLimitTab.tsx',
-    'src/components/nginx_console/NginxSpaDiscovery.tsx'
+    // SPA Uygulamalari: kesif tarihi 2026-12-04'ten beri sayfa ustundeki veri tazeligi satirinda (P1).
+    'src/components/nginx_console/SpaVeriTazeligi.tsx'
   ];
   for (const f of yerler) {
     const s = oku(f);

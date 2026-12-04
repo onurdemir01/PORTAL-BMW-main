@@ -30,7 +30,6 @@ const {
 } = require('./dump-parse.cjs');
 const history = require('./history.cjs');
 const { computeDrift } = require('./drift.cjs');
-const { computePaketTutarlilik } = require('./paket-tutarlilik.cjs');
 const eskiSunucu = require('./eski-sunucu.cjs');
 
 const REGISTRY_KEYS = Object.freeze({
@@ -428,27 +427,6 @@ function seenAtOf(host, dumpedAt) {
   return m > 0 ? new Date(m).toISOString() : null;
 }
 
-// ── Paket tutarliligi (2026-11-16) ─────────────────────────────────────────────────────
-/**
- * /spa-discovery/envanter/paket yaniti: uc yeni PROD SPA filosu (filolar.cjs: Glomo, Non-Glomo,
- * Intranet; 2026-11-28 oncesi tasima gruplari glomo + other idi ve other intranet/glomo
- * sunucularini dusmuyordu) icin ozet + son gorulme -> computePaketTutarlilik. Bir sunucunun ozeti okunamazsa (bozuk dokum vb.)
- * o sunucu "dokum yok" olarak olculemeyen sayilir; diger sunucular yine karsilastirilir.
- * @param {{nowMs?: number}} [opts]
- */
-function paketTutarlilikYaniti(opts = {}) {
-  const f = require('./filolar.cjs').filolar();
-  const gruplar = f.filolar;
-  const veriler = filoVerileri(gruplar, 'paket tutarliligi');
-  const r = computePaketTutarlilik(gruplar, veriler, { nowMs: opts.nowMs });
-  return {
-    ok: true,
-    ...r,
-    filo: filoBilgisi(f),
-    generatedAt: new Date(Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now()).toISOString()
-  };
-}
-
 const filoBilgisi = (f) => ({
   uyarilar: f.uyarilar,
   haric: f.haric,
@@ -457,7 +435,7 @@ const filoBilgisi = (f) => ({
 });
 
 /**
- * Filolarin sunuculari icin ozet + son gorulme (Paketler ve Servisler ORTAK okuyucusu). Ozeti okunamayan
+ * Filolarin sunuculari icin ozet + son gorulme (Servis envanteri ve SPA ozeti ORTAK okuyucusu). Ozeti okunamayan
  * sunucu (bozuk dokum vb.) "dokum yok" olarak olculemeyen sayilir; digerleri yine karsilastirilir.
  * @param {{hosts: string[]}[]} gruplar
  * @param {string} ne log etiketi
@@ -560,7 +538,7 @@ async function servisUcu(req, res, opts = {}) {
 
 /**
  * /spa-discovery/envanter/servis yaniti: uc filo x servis x uygulama (tanim, surum, networkDomain
- * uygunlugu) + Kural A.
+ * uygunlugu).
  * Bir bilesen okunamazsa yanit yine doner, o kisim olculemedi olur ve sebebi yazilir (fail-loud):
  * nd.okunamadi, spa.okunamadi, filo.hata.
  * networkDomain Ozet ile AYNI kumeden (spaNdOku: yalniz ARK); Kural B hukmu Ozet ile ayni girdiyle verilir.
@@ -571,7 +549,7 @@ const SERVIS_MEMO_MS = 60 * 1000;
 let _servisMemo = null;
 
 /**
- * SPA envanteri networkDomain okumasi: Servisler (Kural B + Kural A) ve Ozet AYNI kumeden okur, yalniz ARK
+ * SPA envanteri networkDomain okumasi: Servisler (Kural B) ve Ozet AYNI kumeden okur, yalniz ARK
  * cluster'lari (kurum ayari ocp.platformKumeleri.ark). Iki uc farkli kume okursa ARK disi bir PROD cluster'indaki
  * kopya satir ya da TOP 50000 kesilmesi ayni uygulamaya farkli hukum verdirir.
  * @param {boolean} [fresh]
@@ -634,7 +612,6 @@ function spaNpDizinOku(hosts) {
 
 async function servisEnvanterYaniti(opts = {}) {
   const SE = require('./servis-envanter.cjs');
-  const { envOfNamespace } = require('../audit/ocp-platforms.cjs');
   const nowMs = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
   const f = require('./filolar.cjs').filolar();
   const veriler = filoVerileri(f.filolar, 'servis envanteri', { harita: true });
@@ -664,34 +641,22 @@ async function servisEnvanterYaniti(opts = {}) {
     spaApps,
     kip: kural.kip
   });
-  const tazeSaat = r.tazeSaat;
-  const kuralA = SE.kuralAHesapla({
-    ndUygulamalar: nd.uygulamalar,
-    ndOkunamadi: !!nd.okunamadi,
-    spaApps,
-    internet: SE.filoTanimKumesi(f.filolar, veriler, SE.INTERNET_FILOLARI, nowMs, tazeSaat),
-    intranet: SE.filoTanimKumesi(f.filolar, veriler, new Set(['intranet']), nowMs, tazeSaat),
-    envOf: envOfNamespace
-  });
   return {
     ok: true,
     generatedAt: new Date(nowMs).toISOString(),
-    tazeSaat,
+    tazeSaat: r.tazeSaat,
     filo: filoBilgisi(f),
     nd: {
       sonKosu: ndS.status === 'fulfilled' ? ndS.value.sonKosu || null : null,
       kesildi: ndS.status === 'fulfilled' ? !!ndS.value.kesildi : false,
-      okunamadi: nd.okunamadi,
-      // Tablo bos ya da hic olculmus satir yok: Kural A'nin bos kovalari "temiz" demek degil.
-      olcumYok: kuralA.nd.olcumYok
+      okunamadi: nd.okunamadi
     },
     spa: {
       okunamadi: spaOkunamadi,
       hesaplandi: spaS.status === 'fulfilled' ? spaS.value?.hesaplandi || null : null
     },
     kural,
-    filolar: r.filolar,
-    kuralA
+    filolar: r.filolar
   };
 }
 
@@ -705,7 +670,8 @@ async function servisEnvanterYaniti(opts = {}) {
 //   (spaOcpSurumOku: App Hub filo taramasi, yalniz ARK PROD; V karsilastirmasi herkese) ve OCP
 //   router route trafigi (spaRouteTrafikOku: S8 istek kaniti, Dynatrace'ten once; herkese) ve route'suz SPA
 //   (spaRoutesuzOku: route'u olmayan nginx'li is yukleri; herkese) ve non-PROD Nginx dizin taramasi
-//   (spaNpDizinOku: kurum ayarindaki non-PROD sunucular; non-PROD S4 / S5).
+//   (spaNpDizinOku: kurum ayarindaki non-PROD sunucular; non-PROD S4 / S5) ve sorumlu ekip (spaEkipOku,
+//   ns-owners; herkese).
 // Yanit 60 sn bellekte (tek yanit, rolden bagimsiz); ayni anda
 // gelen istekler TEK hesabi bekler; ?fresh=1 atlar. Satir ayrintisi ayni hesaptan (/ozet/uygulama).
 // FAIL-LOUD: okunamayan kaynak yanitin okunamadi / veriSagligi alanlarina sebebiyle yazilir.
@@ -721,7 +687,7 @@ let _ozetHesap = null;
  * @param {{fresh?: boolean, nowMs: number, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>,
  *          ocpSurumOku?: () => Promise<object>, routeTrafikOku?: () => Promise<object>,
  *          routesuzOku?: () => Promise<object>, npDizinOku?: (hosts: string[]) => Promise<object>,
- *          npHostlar?: string[]}} opts
+ *          ekipOku?: () => Promise<object>, npHostlar?: string[]}} opts
  */
 function ozetOkuyuculari(opts) {
   return {
@@ -731,15 +697,23 @@ function ozetOkuyuculari(opts) {
     routeTrafik: opts.routeTrafikOku || (() => spaRouteTrafikOku(opts.nowMs)),
     routesuz: opts.routesuzOku || spaRoutesuzOku,
     // Kurum ayarindaki non-PROD sunucular okuyucuya arguman olarak gider (enjekte edilen okuyucu da alir).
-    npDizin: () => (opts.npDizinOku || spaNpDizinOku)(opts.npHostlar || [])
+    npDizin: () => (opts.npDizinOku || spaNpDizinOku)(opts.npHostlar || []),
+    // Sorumlu ekip (2026-12-04): ns-owners 30 dk onbellekli, uzun havuz (satir.ekip).
+    ekip: opts.ekipOku || spaEkipOku
   };
+}
+
+/** Uygulama -> sorumlu ekip haritasi (dbo.Openshift_App_Owners + Openshift_Namespace_Owners). */
+function spaEkipOku() {
+  const { query } = require('../inventory/mssql.cjs');
+  return require('../audit/ns-owners.cjs').loadNamespaceOwners(query);
 }
 
 /**
  * @param {{nowMs?: number, fresh?: boolean, ndOku?: () => Promise<object>,
  *          spaHesap?: () => Promise<object>, ocpSurumOku?: () => Promise<object>,
  *          routeTrafikOku?: () => Promise<object>, routesuzOku?: () => Promise<object>,
- *          npDizinOku?: (hosts: string[]) => Promise<object>,
+ *          npDizinOku?: (hosts: string[]) => Promise<object>, ekipOku?: () => Promise<object>,
  *          kural?: {kip: string, kaynak: string, hata: string|null},
  *          dnsGecis?: {kalip: string, kaynak: string, hata: string|null}}} [opts]
  */
@@ -764,6 +738,7 @@ async function spaEnvanterOzetiHesapla(opts = {}) {
     routesuz: B.routesuzGirdisi(okumalar.routesuz),
     npSunucular: np,
     npDizin: B.npDizinGirdisi(okumalar.npDizin),
+    ekip: B.ekipGirdisi(okumalar.ekip),
     filolar: f.filolar,
     filoBilgisi: filoBilgisi(f),
     veriler,
@@ -807,13 +782,17 @@ const OZET_AD_RE = /^[A-Za-z0-9._-]{1,253}$/;
 /**
  * GET /spa-discovery/envanter/ozet (router disinda: davranis testi sahte req/res ile cagirir). Yanit rolden
  * bagimsiz (kullanici karari 2026-12-02: sinif / networkDomain herkese). ?sunucular=1: CSV icin uygulama x
- * sunucu uzun bicim.
+ * sunucu uzun bicim. ?tazelik=1: yalniz veri sagligi, kesif notlari ve filo uyarilari (sayfa ustu satiri).
  */
 async function ozetUcu(req, res, opts = {}) {
   try {
     const h = await ozetHesabi(String(req.query?.fresh || '') === '1', opts);
+    const B = require('./spa-envanter-birlestir.cjs');
+    // ?tazelik=1: sayfa ustundeki veri tazeligi satiri (SPA Uygulamalari kabugu); satirlar gitmez.
+    if (String(req.query?.tazelik || '') === '1') {
+      return res.json(B.tazelikYaniti(h.yanit));
+    }
     if (String(req.query?.sunucular || '') === '1') {
-      const B = require('./spa-envanter-birlestir.cjs');
       return res.json({
         ok: true,
         generatedAt: h.yanit.generatedAt,
@@ -1551,7 +1530,9 @@ const ADMIN_DISI_OKUMA = [
   /^\/certs\/?$/,
   /^\/drift\/?$/,
   // ozet ve ozet/uygulama: SPA Envanter Ozeti (2026-12-01; 2026-12-02'den beri yanit rolden bagimsiz).
-  /^\/spa-discovery\/envanter\/(paket|servis|ozet(\/uygulama)?)\/?$/,
+  /^\/spa-discovery\/envanter\/(servis|ozet(\/uygulama)?)\/?$/,
+  // Intranet gecis takvimi (salt okunur, 2026-12-04; Nginx filolari > Intranet "Gecis" sutunu).
+  /^\/spa-discovery\/gecis\/?$/,
   /^\/orphans\/?$/,
   /^\/ratelimit(\.csv)?\/?$/,
   /^\/(changes|history\/[^/]+|blob\/[^/]+)\/?$/,
@@ -1993,35 +1974,39 @@ function initNginxConsole(app) {
     }
   });
 
-  // PAKET TUTARLILIGI (2026-11-16): yeni PROD SPA filolari icinde her SPA uygulamasinin paketi her
-  // sunucuda ayni mi. Filo listesi 2026-11-28'den beri filolar.cjs'ten (Glomo / Non-Glomo / Intranet);
-  // nginx_inventory services'a guvenilmez (yeni filonun servis kolonu GLOMO gelmeyebilir). Olcum:
-  // dokumdeki @@SPAPKG; tazelik: son gorulme (dokum mtime ile _seen.json'in buyugu) - parmak izi
-  // degismeyen sunucuda dokum yeniden yazilmaz ama sunucu her kosuda gorulur. Ekran: SPA Uygulamalari >
-  // Envanter > Paketler (2026-11-30, Tutarlilik'tan tasindi); sekme spadiscovery ya da spa (SEKME_YOLLARI).
-  router.get('/spa-discovery/envanter/paket', async (_req, res) => {
-    try {
-      res.json(paketTutarlilikYaniti());
-    } catch (err) {
-      res
-        .status(500)
-        .json({ ok: false, message: 'Paket tutarlılığı hesaplanamadı: ' + err.message });
-    }
-  });
-
   // SERVISLER (2026-11-29): uc filoda servis (conf.d/<SERVIS>-<ORTAM>.conf) x uygulama: tanim her
-  // sunucuda esit mi, surum esit mi (Paketler ile ayni hesap), networkDomain uygun mu (Kural B; intranet
-  // filosunda internet ihlal) + Kural A (OCP'den dogrudan, internet -> intranete donusturulmeli).
-  // Yetki /spa-discovery/envanter/paket ile ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa; 2026-11-30 SPA
-  // Uygulamalari > Envanter'e tasindi). networkDomain ve Kural A herkese (kullanici karari 2026-12-02).
+  // sunucuda esit mi, surum esit mi (paket-tutarlilik uygulamaSatiri), networkDomain uygun mu (Kural B; intranet
+  // filosunda internet ihlal).
+  // Yetki ADMIN_DISI_OKUMA, sekme spadiscovery/spa (2026-11-30 SPA Uygulamalari > Envanter'e tasindi; 2026-12-04
+  // Servisler ekrani ve yalniz orada cizilen Kural A kalkti, uc Nginx filolari > Internet / Intranet'i besler).
+  // networkDomain herkese.
   // Yanit 60 sn bellekte; ?fresh=1 atlar.
   router.get('/spa-discovery/envanter/servis', (req, res) => servisUcu(req, res));
 
-  // SPA ENVANTER OZETI (2026-12-01): SPA Uygulamalari'nin ilk alt sekmesi (Ozet). Yetki paket / servis ile
+  // SPA ENVANTER OZETI (2026-12-01): SPA Uygulamalari'nin ilk alt sekmesi (Ozet). Yetki servis ile
   // ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa); networkDomain ve ondan tureyen sinif herkese (tek yanit,
   // 2026-12-02). Hesap ve onbellek: ozetHesabi (yukarida).
   router.get('/spa-discovery/envanter/ozet', (req, res) => ozetUcu(req, res));
   router.get('/spa-discovery/envanter/ozet/uygulama', (req, res) => ozetUygulamaUcu(req, res));
+
+  // INTRANET GECIS TAKVIMI (2026-12-04, Nginx ARK SPA > Intranet SPA silinince tasindi): salt okunur; Envanter >
+  // Intranet'in "Gecis" sutunu. Yetki ozet ile ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa). Ayrinti:
+  // spa-gecis-takvimi.cjs.
+  router.get('/spa-discovery/gecis', (req, res) =>
+    require('./spa-gecis-takvimi.cjs').gecisUcu(req, res)
+  );
+
+  // PAKET KURULUMU (2026-11-23; 2026-12-04 Nginx ARK SPA > Intranet SPA'dan tasindi): Artifactory -> PROD intranet
+  // Nginx, yalniz ilk kurulum. ADMIN_DISI_OKUMA'da DEGIL (router kapisi Admin olmayani durdurur) ve her uc ayrica
+  // requireAdmin; sekme kapisi /spa-discovery (spadiscovery ya da spa). Aday kaynagi SPA Envanter Ozeti (ayni
+  // hesap ve 60 sn bellek). Ayrinti: spa-paket-kurulum.cjs.
+  require('./spa-paket-kurulum.cjs').mount(router, {
+    adaySatirlari: async (fresh) =>
+      require('./spa-envanter-birlestir.cjs').paketAdaySatirlari(await ozetHesabi(fresh)),
+    ozetSil: () => {
+      _ozetMemo = null;
+    }
+  });
 
   // Kullanilmayan dosyalar (2026-09-22): nginx -T'nin yuklemedigi conf dosyalari, yalniz onlarda
   // gecen sertifikalar, ssl/ altinda referanssiz dosyalar. Sunucu bazinda; ?host= tek sunucu.
@@ -2491,13 +2476,9 @@ function minDays(parsed) {
 
 module.exports = {
   initNginxConsole,
-  // Nginx ARK SPA > Intranet SPA (2026-10-19) Gercek SPA Kesfi'nin AYNI hesabini okur (devam eden
-  // hesaba katilir; ayni anda acilan iki sayfa tek hesap).
-  spaKesfiPaylas: spaHesapPaylas,
   _adminKapisi: adminKapisi,
   _ADMIN_DISI_OKUMA: ADMIN_DISI_OKUMA,
   _SEKME_YOLLARI: SEKME_YOLLARI,
-  _paketTutarlilikForTest: paketTutarlilikYaniti,
   _servisEnvanterForTest: servisEnvanterYaniti,
   _servisUcuForTest: servisUcu,
   _ozetHesaplaForTest: spaEnvanterOzetiHesapla,

@@ -585,7 +585,13 @@ test('GS13 ekran bos gorunumun SEBEBINI soyler ve kapsami gosterir', () => {
     /'Bu süzgeçlerle uygulama yok; '[\s\S]{0,20}toplam \{nf\(apps\.length\)\} uygulama var/,
     'bos gorunum sebebini soylemiyor'
   );
-  assert.match(ui, /<Kapsam k=\{data\.coverage\} \/>/, 'kapsam paneli yok');
+  // 2026-12-04 (P1): kapsam satiri sayfa ustundeki veri tazeligi uyarilarinda (yalniz sorun varsa).
+  const tazelik = gsNorm(read('src/components/nginx_console/SpaVeriTazeligi.tsx'));
+  assert.match(
+    tazelik,
+    /\{cv && <Kapsam k=\{cv\} eksikTarama=\{eksikTarama\} \/>\}/,
+    'kapsam satiri yok'
+  );
   // 2026-11-12: SPA kolonu kalkti; zayif kanit rozeti Uygulama hucresindeki SpaDurumRozeti'nde.
   // 2026-11-12: zayif kanit satirda degil, ayrinti panelinde (SPA kaniti satiri).
   assert.match(
@@ -708,12 +714,15 @@ test('GS17 ekran: API hatasi "satir yok" gibi gorunmez; eksik taramada "kacirila
   const var_ = (parca, mesaj) => assert.ok(ui.includes(parca), mesaj + ' :: ' + parca);
   var_('if (d && d.ok === false) { setHata(', 'ok:false cevabi veri gibi isleniyor');
   var_('SPA keşfi okunamadı: {hata}', 'hata ekranda gosterilmiyor');
-  // 2026-12-02: ozet matrisi kalkti (sayilar Ozet bolumunde); eksik tarama veri notlarinin basliginda
-  // gorunur, networkDomain ve paket kaynagi okunamazsa bant yazar (sinif / paket "yok" gibi gorunmez).
-  var_("{eksikTarama ? ` · eksik: ${eksikTarama}` : ''}", 'eksik tarama veri notlarinda yazmiyor');
+  // 2026-12-02: ozet matrisi kalkti (sayilar Ozet bolumunde); networkDomain ve paket kaynagi okunamazsa bant
+  // yazar (sinif / paket "yok" gibi gorunmez). 2026-12-04 (P1): eksik tarama ve kapsam satiri sayfa ustundeki
+  // veri tazeligi uyarilarinda.
   var_("data-testid='ag-sinifi-okunamadi'", 'networkDomain okunamadi bandi yok');
   var_("data-testid='paket-okunamadi'", 'paket / OpenShift okunamadi bandi yok');
-  var_("c.bucket !== 'guncel'", 'kapsam paneli ayrik kovaya gore listelemiyor');
+  const tazelik = gsNorm(read('src/components/nginx_console/SpaVeriTazeligi.tsx'));
+  const tz = (parca, mesaj) => assert.ok(tazelik.includes(parca), mesaj + ' :: ' + parca);
+  tz("{eksikTarama ? ` · eksik: ${eksikTarama}` : ''}", 'eksik tarama veri tazeliginde yazmiyor');
+  tz("c.bucket !== 'guncel'", 'kapsam satiri ayrik kovaya gore listelemiyor');
 });
 
 // ── IKINCI DOGRULAMA TURU (GS18..GS21) ───────────────────────────────────────────────
@@ -1032,7 +1041,13 @@ test('GS27 ekran: tek satir duzeni (KOLONLAR), is yuku kolonu yok, "KALIP KACIRD
     'SPA gorunumu uygulanmiyor'
   );
   var_("data-testid='spa-olculemedi'", 'SPA olculemedi sayisi / baglantisi yok');
-  var_("data-testid='spa-degil-notu'", 'SPA olmayanlarin sayisi yazmiyor');
+  // 2026-12-04 (P1): SPA olmayanlarin sayisi sayfa ustundeki veri tazeligi uyarilarinda.
+  assert.ok(
+    gsNorm(read('src/components/nginx_console/SpaVeriTazeligi.tsx')).includes(
+      "data-testid='spa-degil-notu'"
+    ),
+    "SPA olmayanlarin sayisi yazmiyor :: data-testid='spa-degil-notu'"
+  );
   assert.ok(!ui.includes('glomoKapsam'), 'kaldirilan Glomo kapsam secicisi geri geldi');
 });
 

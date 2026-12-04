@@ -21,7 +21,8 @@ const {
   YANIT_BOS_DIZI
 } = require('../spa-discovery.cjs');
 const { rpTanimlari, normLoc, pencereSaat, KODLAR } = require('../spa-rp.cjs');
-const { internetRpHosts, intranetHosts } = require('../../audit/nginx-hosts.cjs');
+const { internetRpHosts, tierOfHost } = require('../../audit/nginx-hosts.cjs');
+const { sunucuListesi } = require('../../util/kurum-ayari.cjs');
 const { migrationGroups } = require('../../audit/nginx-migration.cjs');
 const { normalize } = require('../../util/guard-text.cjs');
 
@@ -616,10 +617,11 @@ test('SR19 ag capraz kontrolu envanterle celisirse UYARIR, ag degerini EZMEZ', (
 // ── LISTE VE BOYUT ─────────────────────────────────────────────────────────────────────
 test('SR20 internet RP listesi TEK yerden: ORNGXT07 yok, intranet ile kesisim yok, PROD = tasima gruplari', () => {
   assert.ok(!RP.all.has('ORNGXT07'), 'ORNGXT07 RP sayildi (kullanici: SAYILMAZ)');
-  const intranet = new Set(intranetHosts());
+  const intranet = new Set(sunucuListesi('nginx.intranetSunuculari').liste);
   assert.ok(intranet.size > 0, 'ornek ayarda intranet listesi bos');
   for (const h of RP.all) {
     assert.ok(!intranet.has(h), `${h} hem internet RP hem intranet`);
+    assert.equal(tierOfHost(h), 'internet', `${h} ag katmani intranet`);
   }
   const grup = new Set(migrationGroups().flatMap((g) => [...g.oldHosts, ...g.newHosts]));
   assert.deepEqual(new Set(PROD_ALL), grup, 'PROD RP listesi tasima gruplarindan ayristi');
@@ -1643,7 +1645,7 @@ test('SR47 host kipinde sampled=1 kovadan geliyorsa (pencere tam) neden yalniz "
   assert.deepEqual(l.rpIstekNeden, ['pencere']);
 });
 
-test('SR52 istek var iken de sayi alt sinirsa neden yazilir (Envanter > Internet ">= N"); tam olcumde yazilmaz', () => {
+test('SR52 istek var iken de sayi alt sinirsa neden yazilir (Nginx filolari > Internet ">= N"); tam olcumde yazilmaz', () => {
   // Dogrulama bulgusu 2026-12-02: ortamin bir RP sunucusu taranmamisken 'var' + rpReq7 tam sayi gibi
   // gosteriliyordu (SR29'un istek alan hali).
   const disc = [A('odeme-ui-app-v1', 'odeme-prod')];
@@ -2077,12 +2079,13 @@ test('SR26a yalniz ARK: ARK disi uygulama / cluster / kapsam / payda yok', async
   }
 });
 
-// URETIM OLAYI (2026-11-16): Intranet SPA sayfasinda HICBIR route icin Dynatrace yoktu.
+// URETIM OLAYI (2026-11-16): Intranet SPA sayfasinda (2026-12-04'te kalkti; bugun Nginx filolari > Intranet) HICBIR
+// route icin Dynatrace yoktu.
 // bmw_openshift_jobs/application_usage cluster kolonunu HER satirda '' yazar (Dynatrace
 // clusterName vermiyor); ARK suzgeci cluster'i bos satiri "ARK disi" sayip TUM kullanim
 // verisini atiyordu. Veri URETIM BICIMIYLE: cluster '', measured bit (true), req_total BIGINT
 // (surucu STRING dondurur), scan_date DATE (Date nesnesi), is yuku Rollout, kesif cluster'i dolu.
-test('SR51 uc nokta: cluster kolonu BOS Dynatrace satiri ARK suzgecinde dusmez; Intranet SPA raporuna kadar tasinir', async () => {
+test('SR51 uc nokta: cluster kolonu BOS Dynatrace satiri ARK suzgecinde dusmez; SPA Envanter Ozeti satirina kadar tasinir', async () => {
   const disc = [
     A('account-mngt-open-dd-app-v0', 'account-management-ch-prod', {
       termination: 'reencrypt',
@@ -2128,28 +2131,24 @@ test('SR51 uc nokta: cluster kolonu BOS Dynatrace satiri ARK suzgecinde dusmez; 
     'ARK disi cluster in olcumu ARK uygulamasina yazildi'
   );
 
-  const intranet = require('../../spa-report/intranet.cjs');
-  intranet.onbellekSil();
-  const rapor = await intranet.loadIntranet(true, {
-    spaKesfi: async () => JSON.parse(JSON.stringify(r)),
-    mssql: { query: async () => ({ recordset: [] }), sql: { NVarChar: (n) => ({ n }) } },
-    loadBeyanlar: async () => new Map()
+  // Ayni kesif hesabi SPA Envanter Ozeti'ne (Nginx filolari > Intranet "OpenShift'te istek" Dynatrace yedegi) girer:
+  // olcum satira kadar tasinir (eskiden Intranet SPA raporu, server/spa-report 2026-12-04'te kalkti).
+  const B = require('../spa-envanter-birlestir.cjs');
+  const oz = B.ozetKur({
+    spa: B.spaGirdisi({ deger: r }),
+    nd: { okunamadi: null, uygulamalar: [] },
+    filolar: [],
+    veriler: new Map(),
+    nowMs: Date.UTC(2026, 10, 16, 12)
   });
-  intranet.onbellekSil();
-  const satir = Object.fromEntries(rapor.rows.map((x) => [x.application, x]));
+  const satir = Object.fromEntries(oz.yanit.satirlar.map((x) => [x.uygulama, x]));
   const s = satir['account-mngt-open-dd-app-v0'];
-  assert.ok(s, `intranet satiri yok: ${JSON.stringify(rapor.rows.map((x) => x.application))}`);
-  assert.equal(s.istek, 'var');
-  assert.equal(s.req, 1040346);
-  assert.deepEqual(s.dynatrace, {
-    scanDate: '2026-11-16',
-    windowDays: 7,
-    services: 1,
-    note: '',
-    olcum: ''
-  });
-  assert.equal(satir['ai-channel-catalog-app-v0'].istek, 'servis-yok');
-  assert.equal(rapor.dynatraceTarihi, '2026-11-16');
+  assert.ok(s, `ozet satiri yok: ${JSON.stringify(oz.yanit.satirlar.map((x) => x.uygulama))}`);
+  assert.deepEqual(
+    [s.trafik.istek, s.trafik.reqShown, s.trafik.scanDate, s.trafik.pencereGun, s.trafik.servis],
+    ['var', 1040346, '2026-11-16', 7, 1]
+  );
+  assert.equal(satir['ai-channel-catalog-app-v0'].trafik.istek, 'servis-yok');
 });
 
 // UC ISLEYICILERI: sahte req/res (onbellek ara katmani haric; o response-cache testlerinde).

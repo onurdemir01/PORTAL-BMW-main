@@ -1,4 +1,4 @@
-// src/components/nginx_console/SpaInternetEnvanter.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Internet
+// src/components/nginx_console/SpaInternetEnvanter.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları › Internet
 // (2026-12-02 ADIM D).
 //
 // Kullanıcı: yeni PROD internet Nginx filolarında (Glomo, Non-Glomo) her servis için bir sayfa; servis listesi veriden.

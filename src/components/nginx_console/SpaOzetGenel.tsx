@@ -9,6 +9,11 @@
 // Veri: GET /spa-discovery/envanter/ozet `dagilim` (sunucu: spa-envanter-ozet.cjs ortamDagilimi). Sınıf
 // networkDomain kuralıyla (Uygulamalar listesiyle aynı). Ölçülemeyen ya da kapsam dışı hücre "0" yazmaz
 // (yardımcılar: spaOzetGenelSaf.ts).
+//
+// 2026-12-04 (P1, I9, I21): SPA keşfinin tazelik notu sayfa üstündeki veri tazeliği satırına taşındı
+// (SpaVeriTazeligi). Tablo başlıkları sınıfa bağlı ve açık ("Internet SPA" / "Internet Nginx’te"; iki aynı adlı
+// "Nginx’te" başlığı kalktı); Internet başlık ve sütunu kalın mavi (--accent), Intranet kalın yeşil
+// (--status-success) — iki tema token'ı, kontrastı tema-kontrast.test.js kilitler.
 import React, { useCallback, useState } from 'react';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useAsyncEffect } from '@/hooks/useAsyncEffect';
@@ -26,12 +31,7 @@ import {
 } from '@/api/nginxConsoleApi';
 import * as G from './spaOzetGenelSaf';
 
-interface Props {
-  /** Bulgular bölümünü açar (keşif sağlığı notundaki "Veri sağlığı" bağlantısı). */
-  onBulgular?: () => void;
-}
-
-export default function SpaOzetGenel({ onBulgular }: Props = {}) {
+export default function SpaOzetGenel() {
   const [data, setData] = useState<SpaOzetYanit | null>(null);
   const [hata, setHata] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,42 +89,13 @@ export default function SpaOzetGenel({ onBulgular }: Props = {}) {
       </div>
       {data.dagilim ? (
         <>
-          <KesifNotu metin={G.kesifSaglikNotu(data.veriSagligi?.kesif)} onBulgular={onBulgular} />
           <UstKartlar d={data.dagilim} />
           <OrtamTablosu d={data.dagilim} />
         </>
       ) : (
         <Note tone="warning" title="SPA keşfi okunamadı">
-          Sayılar ölçülemedi. Ayrıntı için Bulgular bölümündeki veri sağlığı satırına bakın.
+          Sayılar ölçülemedi. Sebebi sayfa üstündeki veri tazeliği uyarılarında.
         </Note>
-      )}
-    </div>
-  );
-}
-
-function KesifNotu({ metin, onBulgular }: { metin: string | null; onBulgular?: () => void }) {
-  if (!metin) {
-    return null;
-  }
-  return (
-    <div
-      className="text-[11px]"
-      style={{ color: 'var(--text-muted)' }}
-      data-testid="genel-kesif-notu"
-    >
-      {metin}
-      {onBulgular && (
-        <>
-          {' '}
-          <button
-            type="button"
-            onClick={onBulgular}
-            className="underline"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            Bulgular › veri sağlığı
-          </button>
-        </>
       )}
     </div>
   );
@@ -205,23 +176,47 @@ function UstKartlar({ d }: { d: SpaOzetDagilim }) {
 }
 
 const soluk = { color: 'var(--text-muted)' } as const;
+/** I21: sınıf rengi (tema token'ı; iki temada kontrast tema-kontrast.test.js). */
+const SINIF_RENGI = {
+  internet: { color: 'var(--accent)', fontWeight: 700 },
+  intranet: { color: 'var(--status-success)', fontWeight: 700 }
+} as const;
+type Sinif = keyof typeof SINIF_RENGI;
 
-function SayiHucresi({ c, testId }: { c: SpaOzetDagilimSayac; testId: string }) {
+function SayiHucresi({
+  c,
+  sinif,
+  testId
+}: {
+  c: SpaOzetDagilimSayac;
+  sinif: Sinif;
+  testId: string;
+}) {
   return (
     <Td align="right" className="tabular-nums">
-      <span data-testid={testId}>{fmtNumber(c.toplam)}</span>
+      <span data-testid={testId} style={SINIF_RENGI[sinif]}>
+        {fmtNumber(c.toplam)}
+      </span>
     </Td>
   );
 }
 
-function NginxHucresi({ c, testId }: { c: SpaOzetDagilimSayac; testId: string }) {
+function NginxHucresi({
+  c,
+  sinif,
+  testId
+}: {
+  c: SpaOzetDagilimSayac;
+  sinif: Sinif;
+  testId: string;
+}) {
   const h = G.nginxHucresi(c);
   return (
     <Td align="right" title={G.nginxHucresiTitle(c)}>
       <div data-testid={testId}>
         <span
           className={h.anaSayi ? 'tabular-nums' : 'text-[11px]'}
-          style={h.anaSayi ? undefined : soluk}
+          style={h.anaSayi ? SINIF_RENGI[sinif] : soluk}
           data-testid={`${testId}-ana`}
         >
           {h.ana}
@@ -262,10 +257,10 @@ function OrtamSatiri({ o }: { o: SpaOzetDagilimOrtam }) {
       </Td>
       {dr.tip === 'sayi' && o.internet && o.intranet ? (
         <>
-          <SayiHucresi c={o.internet} testId={`${tid}-internet`} />
-          <NginxHucresi c={o.internet} testId={`${tid}-internet-nginx`} />
-          <SayiHucresi c={o.intranet} testId={`${tid}-intranet`} />
-          <NginxHucresi c={o.intranet} testId={`${tid}-intranet-nginx`} />
+          <SayiHucresi c={o.internet} sinif="internet" testId={`${tid}-internet`} />
+          <NginxHucresi c={o.internet} sinif="internet" testId={`${tid}-internet-nginx`} />
+          <SayiHucresi c={o.intranet} sinif="intranet" testId={`${tid}-intranet`} />
+          <NginxHucresi c={o.intranet} sinif="intranet" testId={`${tid}-intranet-nginx`} />
         </>
       ) : (
         <td
@@ -290,10 +285,18 @@ function OrtamTablosu({ d }: { d: SpaOzetDagilim }) {
         <thead>
           <tr>
             <Th>Ortam</Th>
-            <Th align="right">Internet</Th>
-            <Th align="right">Nginx’te</Th>
-            <Th align="right">Intranet</Th>
-            <Th align="right">Nginx’te</Th>
+            <Th align="right">
+              <span style={SINIF_RENGI.internet}>Internet SPA</span>
+            </Th>
+            <Th align="right">
+              <span style={SINIF_RENGI.internet}>Internet Nginx’te</span>
+            </Th>
+            <Th align="right">
+              <span style={SINIF_RENGI.intranet}>Intranet SPA</span>
+            </Th>
+            <Th align="right">
+              <span style={SINIF_RENGI.intranet}>Intranet Nginx’te</span>
+            </Th>
           </tr>
         </thead>
         <tbody>

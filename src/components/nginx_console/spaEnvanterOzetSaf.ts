@@ -95,24 +95,6 @@ export const SORU_ADI: Record<SoruAnahtari, string> = {
   ocp: 'Nginx sürümü OCP’den farklı',
   rs: 'Route’u olmayan SPA'
 };
-/**
- * Veri sağlığı kaynakları, ekran sırasıyla: id -> ad. Sunucu `VERI_KAYNAKLARI` (spa-envanter-birlestir.cjs) ile
- * BİREBİR aynı anahtarlar ve sıra (sunucu testi EB15 kilitler); yeni kaynak iki yere birden eklenir.
- */
-export const VERI_KAYNAK_ADI = {
-  kesif: 'SPA keşfi',
-  nd: 'networkDomain',
-  dokum: 'Nginx dökümü',
-  dynatrace: 'Dynatrace',
-  rp: 'RP denetimi',
-  ocp: 'OCP sürümü (App Hub)',
-  routeTrafik: 'OCP route trafiği',
-  routesuz: 'Route’suz SPA keşfi',
-  npDizin: 'Non-PROD dizin taraması'
-} as const;
-export type VeriKaynakId = keyof typeof VERI_KAYNAK_ADI;
-export const VERI_KAYNAKLARI = Object.keys(VERI_KAYNAK_ADI) as readonly VeriKaynakId[];
-
 /** Sorun türü süzgecinin seçenekleri (önem sırasıyla). */
 export const SORUN_TURLERI: readonly SpaOzetKart[] = [
   's8',
@@ -1161,18 +1143,22 @@ export const OZET_PARAMLARI = [
   'ac'
 ] as const;
 
-/** SPA Uygulamaları bölümleri (adres `?bolum=`), ekran sırası. */
-export type SpaBolum = 'ozet' | 'kesif' | 'envanter' | 'bulgular';
+/** SPA Uygulamaları bölümleri (adres `?bolum=`), ekran sırası. `filo`: Nginx filoları (2026-12-04'e kadar "Envanter"). */
+export type SpaBolum = 'ozet' | 'kesif' | 'filo' | 'bulgular';
 
 /**
- * Adres -> bölüm. Geçersiz ya da yoksa varsayılan Özet; ancak S1-S8 kartları 2026-12-02'de Özet'ten Bulgular'a
- * taşındığı için `bolum=ozet` (ya da bölümsüz / geçersiz) adres Bulgular süzgeç parametresi taşıyorsa
- * (OZET_PARAMLARI: soru, sorun, ac ...) Bulgular açılır: eski derin linkler kartı göstermeye devam eder.
+ * Adres -> bölüm. Eski `bolum=envanter` yer imi Nginx filoları'na düşer. Geçersiz ya da yoksa varsayılan Özet;
+ * ancak S1-S8 kartları 2026-12-02'de Özet'ten Bulgular'a taşındığı için `bolum=ozet` (ya da bölümsüz / geçersiz)
+ * adres Bulgular süzgeç parametresi taşıyorsa (OZET_PARAMLARI: soru, sorun, ac ...) Bulgular açılır: eski derin
+ * linkler kartı göstermeye devam eder.
  */
 export function spaBolumCoz(p: URLSearchParams): SpaBolum {
   const b = p.get('bolum');
-  if (b === 'kesif' || b === 'envanter' || b === 'bulgular') {
+  if (b === 'kesif' || b === 'filo' || b === 'bulgular') {
     return b;
+  }
+  if (b === 'envanter') {
+    return 'filo';
   }
   return OZET_PARAMLARI.some((k) => p.has(k)) ? 'bulgular' : 'ozet';
 }

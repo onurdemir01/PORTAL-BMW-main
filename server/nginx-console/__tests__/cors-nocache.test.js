@@ -1,4 +1,4 @@
-// server/nginx-console/__tests__/cors-nocache.test.js - Envanter > Internet: CORS ve NO_CACHE olcumu
+// server/nginx-console/__tests__/cors-nocache.test.js - Nginx filolari > Internet: CORS ve NO_CACHE olcumu
 // (cors-nocache.cjs, 2026-12-02). Sozlesmeler:
 //   CN1 CORS map'i: '*' -> tum; origin listesi -> liste (localhost satiri sayilmaz); bos liste -> bos;
 //       'null' origin ayri bayrak

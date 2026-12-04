@@ -2,8 +2,8 @@
 //
 // Kullanici: "Non-Glomo, Glomo, Intranet bu sunucularin tamami birbiriyle eslenik mi bilmemiz gerekiyor.
 // Nginx'e tanimli uygulamalar birebir esit mi, dosyalar esit mi, ayni versiyonlar mi kurulu vs vs."
-// SPA Uygulamalari > Envanter > Paketler (paket-tutarlilik.cjs) ve Servisler (servis-envanter.cjs)
-// filolari BURADAN alir.
+// SPA Uygulamalari > Nginx filolari (servis-envanter.cjs) ve SPA ozeti (spa-envanter-birlestir.cjs) filolari
+// BURADAN alir; filo uyarilari sayfa ustundeki veri tazeligi satirinda gorunur.
 //
 // TANIM (sunucu adlari koda yazilmaz, K17; hepsi kurum ayarindan, her cagrida yeniden okunur):
 //   glomo    = nginx.gocGruplari.glomo.yeni

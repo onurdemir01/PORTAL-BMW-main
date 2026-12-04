@@ -1,6 +1,6 @@
 // shared/ocpImaj.cjs - OpenShift container imaj adresini parcalarina ayirir (2026-11-23).
 //
-// Kullanan: server/app-hub/ocp-surum.cjs anaImajEtiketi (Intranet SPA paket kurulumu ve Nginx Hub SPA Ozeti
+// Kullanan: server/app-hub/ocp-surum.cjs anaImajEtiketi (SPA paket kurulumu - nginx-console/spa-paket-kurulum.cjs - ve SPA Ozeti
 // ortak kurali: paket surumu = imaj etiketi, paket yolu = <namespace>/<uygulama>) ve ekranda
 // src/components/app_hub/ocpKarsilastir.ts imajSurumu (Application Hub gorunen surum). Iki taraf bu tek
 // ayristiriciyi kullanir.

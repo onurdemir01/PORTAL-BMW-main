@@ -216,13 +216,7 @@ function internetRpHosts() {
   return _rpHosts;
 }
 
-/** Intranet SPA sunuculari, sirali kopya (Nginx ARK SPA > Intranet SPA kurulum durumu, 2026-10-19). */
-function intranetHosts() {
-  return [...intranetKumesi()].sort((a, b) => Number(a > b) - Number(a < b));
-}
-
 module.exports = {
-  intranetHosts,
   envOfHost,
   envOfHostGenel,
   envFromInventory,
