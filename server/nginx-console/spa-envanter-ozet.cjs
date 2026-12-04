@@ -2636,8 +2636,71 @@ const bosSinifSayaci = () => ({
   kapsamDisi: 0,
   // kapsamDisi'nin sebepleri (sebep -> sayi; or. 'ortamda-intranet-nginx-yok'). 0 yazilmaz.
   kapsamDisiSebep: {},
-  duzPaket: 0
+  duzPaket: 0,
+  // nginxte icinde YARIM kurulum (Ozet bari "tam / yarim", 2026-12-04): kurulumKismiMi.
+  kismi: 0
 });
+
+/**
+ * Nginx'te olan SPA'nin kurulumu yarim mi (Ozet "Nginx'e kurulu" bari: tam / yarim). PROD: S2 deploy hukmu
+ * 'kismi' ya da 'kismi-kurulum'. PROD disi: sinifin kendi tarafinda en az bir sunucuda var ama TARANAN bir
+ * sunucuda yok (olculemeyen sunucu eksik SAYILMAZ: olculemedi != yok). Sinifi bilinmiyorsa false.
+ */
+function kurulumKismiMi(r) {
+  if (r.ortam === 'prod') {
+    return r.deploy?.durum === 'kismi' || r.deploy?.durum === 'kismi-kurulum';
+  }
+  const sinif = r.agSinifi?.deger;
+  const t = sinif === 'internet' || sinif === 'intranet' ? r.npKurulum?.[sinif] : null;
+  const varSayi = Array.isArray(t?.var) ? t.var.length : Number(t?.var) || 0;
+  return varSayi > 0 && (t.taranan || 0) > varSayi;
+}
+
+/** Satirin internet RP tanim durumu (I22) -> Ozet sayac alani; 'tanimli' disinda servis sayilmaz. */
+const RP_ALANI = Object.freeze({
+  tanimli: 'tanimli',
+  tanimsiz: 'tanimsiz',
+  'kapsam-disi': 'kapsamDisi'
+});
+
+/**
+ * I22 (2026-12-04): ortamin internet SPA'larindan kaci kendi ortaminin internet reverse proxy servisinde tanimli
+ * ve servis kirilimi (GLOMO, WEBFORMS ...; spa-rp.cjs rpServis). OLCULEMEDI != YOK: RP karari 'tanimli' ya da
+ * 'tanimsiz' degilse (olculemedi, uygulanamaz: route sinifi internet degil; karar yok) olculemedi sayilir,
+ * 'tanimsiz' DEGIL. Servis adi cozulemeyen tanim ayri (servisAdiYok); birden cok servisteki her serviste sayilir.
+ * Degismez: tanimli + tanimsiz + kapsamDisi + olculemedi = internet SPA sayisi.
+ */
+function internetRpSayaci(satirlar) {
+  const c = {
+    toplam: 0,
+    tanimli: 0,
+    tanimsiz: 0,
+    kapsamDisi: 0,
+    olculemedi: 0,
+    servisler: {},
+    servisAdiYok: 0,
+    cokServis: 0
+  };
+  for (const r of satirlar) {
+    c.toplam += 1;
+    const alan = RP_ALANI[r.rpServis?.durum] || 'olculemedi';
+    c[alan] += 1;
+    if (alan !== 'tanimli') {
+      continue;
+    }
+    const s = r.rpServis.servisler || [];
+    if (!s.length) {
+      c.servisAdiYok += 1;
+    }
+    if (s.length > 1) {
+      c.cokServis += 1;
+    }
+    for (const x of s) {
+      artir(c.servisler, x);
+    }
+  }
+  return c;
+}
 
 const KURULUM_ALANI = Object.freeze({
   var: 'nginxte',
@@ -2690,7 +2753,17 @@ function ortamDagilimi(satirlar, opt = {}) {
     };
     // Kapsam disi ve satirsiz ortam: sayi yok (0 yazilmaz). Kapsam disinda satir varsa (baska cluster) sayilir.
     if (kapsam === 'kapsam-disi' && !bu.length) {
-      return { ...temel, spa: null, internet: null, intranet: null, sinifOlculemedi: null };
+      return {
+        ...temel,
+        spa: null,
+        internet: null,
+        intranet: null,
+        sinifOlculemedi: null,
+        uygulama: null,
+        spaOlculemedi: null,
+        routesuz: null,
+        internetRp: null
+      };
     }
     const sayac = { internet: bosSinifSayaci(), intranet: bosSinifSayaci() };
     let sinifOlculemedi = 0;
@@ -2710,8 +2783,24 @@ function ortamDagilimi(satirlar, opt = {}) {
       if (k.duzPaket) {
         c.duzPaket += 1;
       }
+      if (k.durum === 'var' && kurulumKismiMi(r)) {
+        c.kismi += 1;
+      }
     }
-    return { ...temel, spa: bu.length, ...sayac, sinifOlculemedi };
+    const tum = liste.filter((r) => r.ortam === ortam);
+    return {
+      ...temel,
+      spa: bu.length,
+      ...sayac,
+      sinifOlculemedi,
+      // I12: SPA kesfinin bu ortamda gordugu tum uygulamalar (SPA, SPA degil, SPA olup olmadigi olculemeyen);
+      // SPA payi = spa / uygulama.
+      uygulama: tum.length,
+      spaOlculemedi: tum.filter((r) => r.nginxKaniti === 'olculemedi').length,
+      // Route objesi olmayan SPA (N1).
+      routesuz: bu.filter((r) => r.routeDurumu === 'yok').length,
+      internetRp: internetRpSayaci(bu.filter((r) => r.agSinifi?.deger === 'internet'))
+    };
   });
   const say = (f) => spaSatir.filter((s) => f(s)).length;
   return {
@@ -2821,6 +2910,7 @@ module.exports = {
   agSinifi,
   DAGILIM_ORTAMLARI,
   nginxKurulumuOf,
+  kurulumKismiMi,
   ortamDagilimi,
   paketIndeksi,
   paketEsle,

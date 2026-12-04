@@ -194,7 +194,9 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
     expect(pi).toContain('3 Nginx’te değil');
     expect(pi).toContain('2 ölçülemedi');
     expect(metin('genel-prod-intranet')).toBe('40');
-    expect(metin('genel-prod-intranet-nginx')).toBe('40');
+    // P2 (2026-12-04): Nginx'te hücresi sayı + oran; eksik yoksa not yok.
+    expect(metin('genel-prod-intranet-nginx-ana')).toBe('40');
+    expect(metin('genel-prod-intranet-nginx')).toBe('40%100');
   });
 
   it('OG3 ölçülmeyen hücre “0” yazmaz; kapsam dışı / ölçülemedi / kısmi', async () => {
@@ -263,11 +265,12 @@ describe('SPA Uygulamaları › Özet (SpaOzetGenel)', () => {
     expect(G.nginxHucresi(sayac({ nginxteDegil: 2 }))).toEqual({
       ana: '0',
       anaSayi: true,
-      notlar: [{ metin: '2 Nginx’te değil', ton: 'uyari' }]
+      notlar: [{ metin: '2 Nginx’te değil', ton: 'uyari', tur: 'nginx-yok' }]
     });
     const karma = G.nginxHucresi(sayac({ olculemedi: 1, kapsamDisi: 2 }));
     expect([karma.ana, karma.anaSayi]).toEqual(['ölçülemedi', false]);
     expect(karma.notlar.map((n) => n.metin)).toEqual(['1 ölçülemedi', '2 kapsam dışı']);
+    expect(karma.notlar.map((n) => n.tur)).toEqual(['nginx-olculemedi', 'nginx-kapsam-disi']);
     expect(G.nginxHucresi(sayac({ olculemedi: 3 })).notlar).toEqual([]);
     expect(G.nginxHucresiTitle(sayac({ nginxte: 2, duzPaket: 1 }))).toBe('1 yalnız düz paketle');
   });

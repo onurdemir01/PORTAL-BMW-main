@@ -781,8 +781,8 @@ const OZET_AD_RE = /^[A-Za-z0-9._-]{1,253}$/;
 
 /**
  * GET /spa-discovery/envanter/ozet (router disinda: davranis testi sahte req/res ile cagirir). Yanit rolden
- * bagimsiz (kullanici karari 2026-12-02: sinif / networkDomain herkese). ?sunucular=1: CSV icin uygulama x
- * sunucu uzun bicim. ?tazelik=1: yalniz veri sagligi, kesif notlari ve filo uyarilari (sayfa ustu satiri).
+ * bagimsiz (kullanici karari 2026-12-02: sinif / networkDomain herkese). ?tazelik=1: yalniz veri sagligi, kesif
+ * notlari ve filo uyarilari (sayfa ustu satiri). Uygulama x sunucu bicimi /envanter/matris'te (2026-12-04).
  */
 async function ozetUcu(req, res, opts = {}) {
   try {
@@ -791,13 +791,6 @@ async function ozetUcu(req, res, opts = {}) {
     // ?tazelik=1: sayfa ustundeki veri tazeligi satiri (SPA Uygulamalari kabugu); satirlar gitmez.
     if (String(req.query?.tazelik || '') === '1') {
       return res.json(B.tazelikYaniti(h.yanit));
-    }
-    if (String(req.query?.sunucular || '') === '1') {
-      return res.json({
-        ok: true,
-        generatedAt: h.yanit.generatedAt,
-        sunucular: B.sunucuSatirlari(h)
-      });
     }
     res.json(h.yanit);
   } catch (err) {
@@ -826,6 +819,11 @@ async function ozetUygulamaUcu(req, res, opts = {}) {
       .status(500)
       .json({ ok: false, message: 'Uygulama ayrıntısı hesaplanamadı: ' + err.message });
   }
+}
+
+/** GET /spa-discovery/envanter/matris: ortam matrisi (spa-matris.cjs), ayni ozet hesabindan. */
+function ozetMatrisUcu(req, res, opts = {}) {
+  return require('./spa-matris.cjs').matrisUcu(req, res, (fresh) => ozetHesabi(fresh, opts));
 }
 
 // ── Envanter: nginx sunuculari (dbo.nginx_inventory, nginx_metadata job'i) ──────────────
@@ -1529,8 +1527,10 @@ const ADMIN_DISI_OKUMA = [
   /^\/compare\/?$/,
   /^\/certs\/?$/,
   /^\/drift\/?$/,
-  // ozet ve ozet/uygulama: SPA Envanter Ozeti (2026-12-01; 2026-12-02'den beri yanit rolden bagimsiz).
-  /^\/spa-discovery\/envanter\/(servis|ozet(\/uygulama)?)\/?$/,
+  // ozet, ozet/uygulama ve matris (2026-12-04): SPA Envanter Ozeti (2026-12-01; yanit rolden bagimsiz).
+  /^\/spa-discovery\/envanter\/(servis|ozet(\/uygulama)?|matris)\/?$/,
+  // Ozet cluster route kartlari (salt okunur, 2026-12-04; spa-route-ozeti.cjs).
+  /^\/spa-discovery\/route-ozeti\/?$/,
   // Intranet gecis takvimi (salt okunur, 2026-12-04; Nginx filolari > Intranet "Gecis" sutunu).
   /^\/spa-discovery\/gecis\/?$/,
   /^\/orphans\/?$/,
@@ -1988,6 +1988,14 @@ function initNginxConsole(app) {
   // 2026-12-02). Hesap ve onbellek: ozetHesabi (yukarida).
   router.get('/spa-discovery/envanter/ozet', (req, res) => ozetUcu(req, res));
   router.get('/spa-discovery/envanter/ozet/uygulama', (req, res) => ozetUygulamaUcu(req, res));
+  // ORTAM MATRISI (2026-12-04, kullanici karari Q5 / I5 / I25): uygulama x ortam, sunucu basina H / A / C. Ayni
+  // ozet hesabindan (60 sn bellek); suzgec ve sayfa sunucuda. Yetki ozet ile ayni. Ayrinti: spa-matris.cjs.
+  router.get('/spa-discovery/envanter/matris', (req, res) => ozetMatrisUcu(req, res));
+  // CLUSTER ROUTE KARTLARI (2026-12-04, I35 / I36): cluster basina route, kaci SPA; ?cluster= SPA olmayan route
+  // listesi. Salt okunur; yetki ozet ile ayni. Ayrinti: spa-route-ozeti.cjs.
+  router.get('/spa-discovery/route-ozeti', (req, res) =>
+    require('./spa-route-ozeti.cjs').routeOzetiUcu(req, res)
+  );
 
   // INTRANET GECIS TAKVIMI (2026-12-04, Nginx ARK SPA > Intranet SPA silinince tasindi): salt okunur; Envanter >
   // Intranet'in "Gecis" sutunu. Yetki ozet ile ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa). Ayrinti:
@@ -2482,7 +2490,7 @@ module.exports = {
   _servisEnvanterForTest: servisEnvanterYaniti,
   _servisUcuForTest: servisUcu,
   _ozetHesaplaForTest: spaEnvanterOzetiHesapla,
-  _ozetUclariForTest: { ozet: ozetUcu, uygulama: ozetUygulamaUcu },
+  _ozetUclariForTest: { ozet: ozetUcu, uygulama: ozetUygulamaUcu, matris: ozetMatrisUcu },
   _ozetSifirlaForTest: () => {
     _ozetMemo = null;
     _ozetHesap = null;

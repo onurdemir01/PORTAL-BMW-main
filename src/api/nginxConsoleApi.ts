@@ -709,6 +709,23 @@ export interface SpaOzetDagilimSayac {
   kapsamDisiSebep: Record<string, number>;
   /** nginxte içinde yalnız düz (flat) paketle bulunan. */
   duzPaket: number;
+  /** nginxte içinde YARIM kurulum (PROD deploy kısmi; PROD dışı taranan bir sunucuda yok). Eski yanıtta yok. */
+  kismi?: number;
+}
+/**
+ * I22: ortamın internet SPA'larından kaçı kendi ortamının internet reverse proxy servisinde tanımlı ve servis
+ * kırılımı. tanimli + tanimsiz + kapsamDisi + olculemedi = toplam; olculemedi "tanımsız" DEĞİL.
+ */
+export interface SpaOzetInternetRp {
+  toplam: number;
+  tanimli: number;
+  tanimsiz: number;
+  kapsamDisi: number;
+  olculemedi: number;
+  /** Servis adı (GLOMO, WEBFORMS …) -> uygulama sayısı; birden çok serviste olan her serviste sayılır. */
+  servisler: Record<string, number>;
+  servisAdiYok: number;
+  cokServis: number;
 }
 export interface SpaOzetDagilimOrtam {
   ortam: Exclude<SpaOzetOrtam, 'ortam-yok'>;
@@ -721,6 +738,13 @@ export interface SpaOzetDagilimOrtam {
   internet: SpaOzetDagilimSayac | null;
   intranet: SpaOzetDagilimSayac | null;
   sinifOlculemedi: number | null;
+  /** I12: SPA keşfinin bu ortamda gördüğü tüm uygulamalar (SPA payının paydası); eski yanıtta yok. */
+  uygulama?: number | null;
+  /** SPA olup olmadığı ölçülemeyen uygulama ("SPA değil" DEĞİL). */
+  spaOlculemedi?: number | null;
+  /** Route objesi olmayan SPA. */
+  routesuz?: number | null;
+  internetRp?: SpaOzetInternetRp | null;
 }
 export interface SpaOzetDagilim {
   ortamlar: SpaOzetDagilimOrtam[];
@@ -767,6 +791,8 @@ export interface SpaOzetSatir {
   trafik: SpaOzetTrafik;
   /** Sorumlu ekip (2026-12-04, herkese); eski sunucu yanıtında yok. */
   ekip?: SpaOzetEkip;
+  /** I22: kendi ortamının internet RP kararı ve servisleri (spa-rp); karar yoksa durum null. */
+  rpServis?: { durum: NgSpaRp | null; servisler: string[] };
   /**
    * Nginx'te mi (2026-12-04; Özet dağılımıyla AYNI hüküm, sunucu nginxKurulumuOf): PROD deploy'dan, PROD dışı
    * npKurulum + kendi ortamının internet RP tanımından. Ölçülemedi / kapsam dışı "yok" DEĞİL; eski yanıtta yok.
@@ -916,6 +942,161 @@ export type SpaTazelikYanit = Pick<
   SpaOzetYanit,
   'ok' | 'message' | 'generatedAt' | 'hesaplandi' | 'okunamadi' | 'filo' | 'veriSagligi'
 > & { kesifNotlari: SpaKesifNotlari | null };
+// ── Özet › ortam matrisi (2026-12-04; sunucu spa-matris.cjs) ─────────────────────────────────────
+export type SpaMatrisOrtam = Exclude<SpaOzetOrtam, 'ortam-yok'>;
+/** H / A / C harfi: true büyük (var), false küçük (yok), 'bos' küçük a (dizin var ama boş, I25), null ölçülemedi. */
+export type SpaHarf = boolean | 'bos' | null;
+export interface SpaMatrisSunucu {
+  host: string;
+  /** PROD: filo (glomo / nonglomo / intranet); PROD dışı: taraf. */
+  filo?: string;
+  taraf?: 'internet' | 'intranet';
+  beklenen?: boolean;
+  kurulum?: string;
+  /** Tarama durumu (PROD: döküm ölçümü; PROD dışı: dizin taraması taze / bayat / taranmadi …). */
+  tarama: string | null;
+  h: boolean | null;
+  a: SpaHarf;
+  c: boolean | null;
+  /** PROD dışı internet tarafı: RP tanımı (null ölçülemedi). */
+  rp?: boolean | null;
+}
+export interface SpaMatrisHucre {
+  anahtar: string;
+  namespace: string;
+  sinif: SpaAgSinifi['deger'];
+  durum: SpaOzetNginxKurulum['durum'];
+  sebep: string | null;
+  duzPaket: boolean;
+  /** Yalnız PROD: S2 deploy hükmü. */
+  deploy: SpaOzetDeployDurum | null;
+  servisler: string[];
+  rp: NgSpaRp | null;
+  sorunlu: boolean;
+  sunucular: SpaMatrisSunucu[];
+}
+export interface SpaMatrisSatir {
+  anahtar: string;
+  uygulama: string;
+  nsTabani: string;
+  ekip: SpaOzetEkip | null;
+  hucreler: Partial<Record<SpaMatrisOrtam, SpaMatrisHucre>>;
+  cakisan: string[];
+  ortamFarki: 'yalniz-prod' | 'prod-yok' | null;
+  sorunlu: boolean;
+}
+export interface SpaMatrisSuzgec {
+  ortam?: 'tumu' | SpaMatrisOrtam;
+  sinif?: 'tumu' | SpaAgSinifi['deger'];
+  q?: string;
+  servis?: string;
+  sorunlu?: boolean;
+  sayfa?: number;
+  boyut?: number;
+  /** CSV: süzgeçli tüm satırlar (sunucu tavanı; aşılırsa kesildi). */
+  tum?: boolean;
+  fresh?: boolean;
+}
+export interface SpaMatrisYanit {
+  ok: boolean;
+  message?: string;
+  generatedAt?: string;
+  hesaplandi?: string | null;
+  ortamlar: SpaMatrisOrtam[];
+  okunamadi?: { spa: string | null; ekip?: string | null; [k: string]: string | null | undefined };
+  dizin?: { okunamadi: string | null; tabloYok: boolean; kesildi: boolean };
+  /** SPA keşfi okunamadıysa null (0 DEĞİL). */
+  tumToplam: number | null;
+  toplam: number | null;
+  sayfa: number;
+  boyut: number;
+  kesildi: boolean;
+  servisler: {
+    servis: string;
+    toplam: number;
+    ortamlar: Partial<Record<SpaMatrisOrtam, number>>;
+  }[];
+  satirlar: SpaMatrisSatir[];
+}
+/** /envanter/ozet/uygulama: matris hücresi ayrıntısı (yalnız kullanılan alanlar). */
+export interface SpaOzetSunucuHucre {
+  filo: string;
+  host: string;
+  olcum: string;
+  paket: string | null;
+  dosya: number | null;
+  version: string | null;
+  kurulum: string;
+  kurulumSebep: string | null;
+  confDurum: string;
+  beklenen: boolean;
+  ocpKarsilastirma: string | null;
+  cogunluktanFark: string[];
+}
+export interface SpaOzetNpSunucu {
+  host: string;
+  taraf: 'internet' | 'intranet';
+  tarama: string;
+  tarih: string | null;
+  hys: boolean | null;
+  app: boolean | null;
+  conf: boolean | null;
+  status: string | null;
+  rpTanim: boolean | null;
+}
+export interface SpaOzetAyrinti {
+  ok: boolean;
+  message?: string;
+  anahtar: string;
+  sunucular: SpaOzetSunucuHucre[];
+  npSunucular: SpaOzetNpSunucu[];
+}
+// ── Özet › cluster route kartları (2026-12-04; sunucu spa-route-ozeti.cjs) ──────────────────────
+/** Route sayacı: SPA / SPA değil keşfin gördüğü; ölçülemedi keşfin görmediği route (SPA değil DEĞİL). */
+export interface SpaRouteSayac {
+  routes: number;
+  /** SPA keşfi cluster'ı taramadıysa null (0 DEĞİL). */
+  spa: number | null;
+  spaDegil: number | null;
+  olculemedi: number;
+}
+export interface SpaRouteKart extends SpaRouteSayac {
+  cluster: string;
+  /** Kurum ayarında bu cluster'ı taşıyan TÜM ortamlar (DEV ve TEST aynı cluster'ı paylaşabilir). */
+  ortamlar: string[];
+  /** Ortam başına sayılar: namespace ekinden (-dev / -test …), yalnız `ortamlar` için. */
+  ortamSayilari: Record<string, SpaRouteSayac>;
+  /** Ortam eki taşımayan namespace'lerin route'ları (cluster toplamında, hiçbir ortamda değil). */
+  ortamEkiYok: number;
+  /** Platform namespace'lerinin route'ları (toplama girmez). */
+  platform: number;
+  taranan: boolean;
+  scanDate: string | null;
+}
+export interface SpaRouteOzetiYanit {
+  ok: boolean;
+  message?: string;
+  generatedAt?: string;
+  okunamadi: string | null;
+  kesildi: boolean;
+  kumeler: SpaRouteKart[];
+}
+export interface SpaRouteListesiYanit {
+  ok: boolean;
+  message?: string;
+  cluster?: string;
+  okunamadi: string | null;
+  kesildi: boolean;
+  routelar: {
+    namespace: string;
+    route: string;
+    host: string | null;
+    termination: string | null;
+    durum: 'spa-degil' | 'olculemedi';
+    platform: boolean;
+  }[];
+}
+
 export interface SpaOzetYanit {
   ok: boolean;
   message?: string;
@@ -1859,6 +2040,59 @@ export const nginxConsoleApi = {
             : x.message || 'Veri tazeliği alınamadı.'
         } as SpaTazelikYanit;
       }),
+  /** Özet › ortam matrisi: uygulama × ortam, sunucu başına H / A / C (süzgeç ve sayfa sunucuda). */
+  spaMatris: (s: SpaMatrisSuzgec = {}): Promise<SpaMatrisYanit> => {
+    const p = new URLSearchParams();
+    if (s.ortam && s.ortam !== 'tumu') {
+      p.set('ortam', s.ortam);
+    }
+    if (s.sinif && s.sinif !== 'tumu') {
+      p.set('sinif', s.sinif);
+    }
+    if (s.q?.trim()) {
+      p.set('q', s.q.trim());
+    }
+    if (s.servis) {
+      p.set('servis', s.servis);
+    }
+    if (s.sorunlu) {
+      p.set('sorunlu', '1');
+    }
+    if (s.sayfa && s.sayfa > 1) {
+      p.set('sayfa', String(s.sayfa));
+    }
+    if (s.boyut) {
+      p.set('boyut', String(s.boyut));
+    }
+    if (s.tum) {
+      p.set('tum', '1');
+    }
+    if (s.fresh) {
+      p.set('fresh', '1');
+    }
+    const q = p.toString();
+    return fetch(`${BASE}/spa-discovery/envanter/matris${q ? `?${q}` : ''}`)
+      .then(safeJson)
+      .then(listeli<SpaMatrisYanit>('satirlar', 'Ortam matrisi'))
+      .then((r) => ({ ...r, servisler: Array.isArray(r.servisler) ? r.servisler : [] }));
+  },
+  /** Matris hücresi ayrıntısı: PROD sunucu başına kurulum / sürüm / conf, PROD dışı dizin taraması. */
+  spaOzetUygulama: (ns: string, app: string): Promise<SpaOzetAyrinti> =>
+    fetch(
+      `${BASE}/spa-discovery/envanter/ozet/uygulama?ns=${encodeURIComponent(ns)}&app=${encodeURIComponent(app)}`
+    )
+      .then(safeJson)
+      .then(listeli<SpaOzetAyrinti>('sunucular', 'Uygulama ayrıntısı')),
+  /** Özet › cluster route kartları (cluster başına route, kaçı SPA). */
+  spaRouteOzeti: (fresh = false): Promise<SpaRouteOzetiYanit> =>
+    fetch(`${BASE}/spa-discovery/route-ozeti${fresh ? '?fresh=1' : ''}`)
+      .then(safeJson)
+      .then(listeli<SpaRouteOzetiYanit>('kumeler', 'Cluster route özeti')),
+  /** Bir cluster'ın SPA olmayan (ve SPA olup olmadığı ölçülemeyen) route'ları. */
+  spaRouteListesi: (cluster: string): Promise<SpaRouteListesiYanit> =>
+    fetch(`${BASE}/spa-discovery/route-ozeti?cluster=${encodeURIComponent(cluster)}`)
+      .then(safeJson)
+      .then(listeli<SpaRouteListesiYanit>('routelar', 'Route listesi')),
   /** Intranet geçiş takvimi (salt okunur): uygulama başına set, tarih, DC (Nginx filoları › Intranet "Geçiş"). */
   spaGecisTakvimi: (): Promise<SpaGecisYanit> =>
     fetch(`${BASE}/spa-discovery/gecis`)

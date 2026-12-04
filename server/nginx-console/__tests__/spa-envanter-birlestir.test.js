@@ -17,7 +17,8 @@
 //   EB7  tanim durumu: servis-envanter en kotu durumu TANIM_* kodu ve S7 'tanim' alani olur; kirik include
 //        yalniz uygulamanin servisini ilgilendiriyorsa
 //   EB8  uclar (sahte req/res): Admin ve Admin disi AYNI yanit, 60 sn onbellek, ayni anda gelen istekler tek hesap,
-//        ?fresh=1, okunamayan kaynakta 200 + sebep, 400 / 404, ?sunucular=1 uzun bicim
+//        ?fresh=1, okunamayan kaynakta 200 + sebep, 400 / 404; ortam matrisi ucu ayni hesaptan (dokumsuz PROD
+//        sunucusunun A / C harfi olculemedi, 'yok' DEGIL; 2026-12-04'te ?sunucular=1 uzun bicimin yerine)
 //   EB10 olculemedi != yok: eski RP okunamadi / taranmadi (tanim yok DENMEZ, S4 uygun DENMEZ); conf icerigi
 //        okunamadi (S6 ok DENMEZ); kirik include (CONF_YOK / 404 DEGIL); hic dokum yok (S6 / S7 uygulanamaz
 //        ve veri sagligi bayat DENMEZ); networkDomain okunamadi (S7 esit DENMEZ); ham networkDomain korunur;
@@ -106,6 +107,15 @@
 //   EB46 veri tazeligi (2026-12-04, P1): ?tazelik=1 yalniz veri sagligi + kesif notlari + filo uyarilari tasir
 //        (satirlar gitmez, ayni hesap); kesif notlari kesfin kendi sayilarindan (SPA olmayan, eslesme kaniti,
 //        platform ns, kapsam, RP kapsami); sayisi gelmeyen alan null (0 DEGIL); kesif okunamadiysa null
+//   EB47 Ozet dagiliminin 2026-12-04 alanlari (Q5 / I6 / I12 / I22): ortam basina uygulama (SPA payinin paydasi),
+//        SPA olup olmadigi olculemeyen, route'suz; yarim kurulum (kismi; PROD deploy kismi, PROD disi taranan bir
+//        sunucuda yok, olculemeyen sunucu eksik SAYILMAZ); internet RP sayaci (tanimli / tanimsiz / olculemedi /
+//        kapsam disi + servis kirilimi; karar yoksa olculemedi, 'tanimsiz' DEGIL); liste satiri rpServis tasir
+//   EB48 ortam matrisi (spa-matris.cjs; I5 / I25): satir = namespace tabani + uygulama (ortamlar birlesir), hucre =
+//        Nginx hukmu + sunucu basina H / A / C; PROD A dokumden ('bos' dosya 0), PROD H olculmuyor (null), dokumsuz
+//        sunucu null ('yok' DEGIL); PROD disi dizin taramasi (taranmamis sunucu null); sorunlu kurali; suzgec
+//        (ortam, sinif, arama, servis, yalniz sorunlu), sayfa, ?tum=1, gecersiz parametre 400; kesif okunamadi ->
+//        satir yok + sebep (toplam null, 0 DEGIL); uc ayni ozet hesabindan
 'use strict';
 
 const { test } = require('node:test');
@@ -799,10 +809,10 @@ function sahteKaynaklar() {
   return { sayac, opts };
 }
 
-test('EB8 uclar: rolden bagimsiz yanit, onbellek, tek hesap, fresh, fail-loud, 400 / 404, sunucular', async () => {
+test('EB8 uclar: rolden bagimsiz yanit, onbellek, tek hesap, fresh, fail-loud, 400 / 404, matris', async () => {
   geciciDizin();
   const idx = require('../index.cjs');
-  const { ozet, uygulama } = idx._ozetUclariForTest;
+  const { ozet, uygulama, matris } = idx._ozetUclariForTest;
   idx._ozetSifirlaForTest();
   const { sayac, opts } = sahteKaynaklar();
 
@@ -854,14 +864,19 @@ test('EB8 uclar: rolden bagimsiz yanit, onbellek, tek hesap, fresh, fail-loud, 4
   );
   assert.equal((await cagir(uygulama, { ns: 'yok-prod', app: 'yok' }, 'Admin', opts)).durum, 404);
 
-  // Uzun bicim (CSV): dokumu olmayan sunucular olculemedi, 'yok' DEGIL.
-  const s = await cagir(ozet, { sunucular: '1' }, 'User', opts);
-  assert.equal(s.govde.ok, true);
-  assert.ok(s.govde.sunucular.length > 0);
+  // Ortam matrisi ayni hesaptan: dokumu olmayan PROD sunucusunun A / C harfi olculemedi (null), 'yok' DEGIL.
+  const m = await cagir(matris, {}, 'User', opts);
+  assert.equal(m.govde.ok, true);
+  assert.equal(sayac.nd, 2, 'matris ucu ayri hesap baslatti');
+  const prodSunucu = m.govde.satirlar.flatMap((r) => r.hucreler.prod?.sunucular || []);
+  assert.ok(prodSunucu.length > 0);
   assert.ok(
-    s.govde.sunucular.every((x) => x.kurulum === 'olculemedi'),
+    prodSunucu.every((x) => x.a === null && x.c === null && x.h === null),
     'dokumsuz sunucu yok dendi'
   );
+  assert.equal((await cagir(matris, { ortam: 'uat' }, 'User', opts)).durum, 400);
+  // Eski ?sunucular=1 uzun bicimi kalkti: yanit tam ozettir.
+  assert.ok(!('sunucular' in (await cagir(ozet, { sunucular: '1' }, 'User', opts)).govde));
 
   // Okunamayan kaynak: 200 + sebep (sessiz bos liste degil).
   idx._ozetSifirlaForTest();
@@ -900,8 +915,17 @@ test('EB9 router ozet uclarini baglar ve kapi listesiyle ayni yollari kullanir',
       "router.get('/spa-discovery/envanter/ozet/uygulama', (req, res) => ozetUygulamaUcu(req, res));"
     )
   );
+  assert.ok(
+    s.includes(
+      "router.get('/spa-discovery/envanter/matris', (req, res) => ozetMatrisUcu(req, res));"
+    )
+  );
   const { _ADMIN_DISI_OKUMA } = require('../index.cjs');
-  for (const p of ['/spa-discovery/envanter/ozet', '/spa-discovery/envanter/ozet/uygulama']) {
+  for (const p of [
+    '/spa-discovery/envanter/ozet',
+    '/spa-discovery/envanter/ozet/uygulama',
+    '/spa-discovery/envanter/matris'
+  ]) {
     assert.ok(
       _ADMIN_DISI_OKUMA.some((re) => re.test(p)),
       p
@@ -3394,5 +3418,223 @@ test('EB46 veri tazeligi: ?tazelik=1 kucuk govde, kesif notlari kesiften; olculm
   assert.equal(f.govde.kesifNotlari, null);
   assert.equal(f.govde.okunamadi.spa, 'tablo yok');
   assert.equal(f.govde.veriSagligi.kesif.durum, 'okunamadi');
+  idx._ozetSifirlaForTest();
+});
+
+test('EB47 Ozet dagilimi: uygulama / SPA payi, route suz, yarim kurulum, internet RP sayaci ve servis kirilimi', () => {
+  const g = npGirdi();
+  // bilgi-ui (TEST internet) RP'de iki serviste tanimli; kayit-ui (DEV internet) RP karari yok (olculemedi).
+  g.spa.apps = g.spa.apps.map((a) =>
+    a.application === 'bilgi-ui' ? { ...a, rp: 'tanimli', rpServis: ['GLOMO', 'WEBFORMS'] } : a
+  );
+  const h = B.ozetKur(g);
+  const d = h.yanit.dagilim;
+  const test_ = d.ortamlar.find((o) => o.ortam === 'test');
+  const prod = d.ortamlar.find((o) => o.ortam === 'prod');
+  // Uygulama sayisi SPA olmayan / olculemeyen satirlari da sayar (SPA payinin paydasi).
+  const tumProd = h.yanit.matris.prod;
+  assert.equal(
+    prod.uygulama,
+    tumProd.internet +
+      tumProd.intranet +
+      tumProd.belirsiz +
+      tumProd.spaDegil +
+      tumProd.spaOlculemedi
+  );
+  assert.ok(prod.uygulama > prod.spa, 'SPA olmayan uygulama paydaya girmedi');
+  assert.equal(prod.spaOlculemedi, 0);
+  assert.equal(prod.routesuz, 0);
+  // RP sayaci: tanimli + tanimsiz + kapsamDisi + olculemedi = internet SPA; servis basina sayilir.
+  const rp = test_.internetRp;
+  assert.equal(rp.toplam, test_.internet.toplam);
+  assert.equal(rp.tanimli + rp.tanimsiz + rp.kapsamDisi + rp.olculemedi, rp.toplam);
+  assert.deepEqual([rp.tanimli, rp.servisler, rp.cokServis], [1, { GLOMO: 1, WEBFORMS: 1 }, 1]);
+  const dev = d.ortamlar.find((o) => o.ortam === 'dev');
+  assert.equal(dev.internetRp.olculemedi, 1, 'RP karari olmayan internet SPA tanimsiz sayildi');
+  assert.equal(dev.internetRp.tanimsiz, 0);
+  // Satir rpServis tasir (Ozet tiklanir liste ayni kurali istemcide uygular).
+  assert.deepEqual(satirOf(h.yanit, 'bilgi-test').rpServis, {
+    durum: 'tanimli',
+    servisler: ['GLOMO', 'WEBFORMS']
+  });
+  assert.equal(satirOf(h.yanit, 'kayit-dev').rpServis.durum, 'uygulanamaz');
+  // Kapsam disi ortam: yeni alanlar da null (0 DEGIL).
+  const edu = B.ozetKur(girdi()).yanit.dagilim.ortamlar.find((o) => o.ortam === 'edu');
+  assert.deepEqual(
+    [edu.uygulama, edu.spaOlculemedi, edu.routesuz, edu.internetRp],
+    [null, null, null, null]
+  );
+
+  // Yarim kurulum: PROD deploy kismi; PROD disi taranan bir sunucuda yok. Olculemeyen sunucu eksik sayilmaz.
+  const kismi = OZ.kurulumKismiMi;
+  assert.equal(kismi({ ortam: 'prod', deploy: { durum: 'kismi' } }), true);
+  assert.equal(kismi({ ortam: 'prod', deploy: { durum: 'tam' } }), false);
+  const np = (intranet) => ({
+    ortam: 'test',
+    agSinifi: { deger: 'intranet' },
+    npKurulum: { intranet }
+  });
+  assert.equal(kismi(np({ var: ['A'], taranan: 2 })), true);
+  assert.equal(
+    kismi(np({ var: ['A'], taranan: 1, olculemeyen: ['B'] })),
+    false,
+    'olculemeyen eksik sayildi'
+  );
+  assert.equal(kismi(np({ var: [], taranan: 2 })), false);
+  assert.equal(
+    kismi({ ...np({ var: ['A'], taranan: 2 }), agSinifi: { deger: 'olculemedi' } }),
+    false
+  );
+  // Uctan uca: TEST intranet'te iki sunucu, panel-ui yalniz birinde -> kismi 1, nginxte icinde.
+  const sun = require('../filolar.cjs').npSunucularHesapla({
+    intranet: ['ORNGXT50', 'ORNGXT52', 'ORNGXD50', 'ORNGXT51'],
+    internetNonprod: { TEST: ['ORNGXT33', 'ORNGXT34'], DEV: ['ORNGXD01'] },
+    envOf: npEnv
+  });
+  const satirlar = [...NP_VARSAYILAN(), npDz('ORNGXT52', 'diger-test', 'diger-ui')];
+  const t2 = B.ozetKur(npGirdi({ npSunucular: sun, satirlar })).yanit.dagilim.ortamlar.find(
+    (o) => o.ortam === 'test'
+  );
+  assert.equal(t2.intranet.kismi, 1);
+  assert.ok(t2.intranet.kismi <= t2.intranet.nginxte);
+});
+
+test('EB48 ortam matrisi: satir birlesimi, H / A / C, olculemedi != yok, sorunlu, suzgec, sayfa, uc', async () => {
+  const M = require('../spa-matris.cjs');
+  const g = npGirdi();
+  g.spa.apps.push(app('kart-test', 'kart-ui'));
+  // I25: kart-ui ORNGXP51'de paket dizini var ama bos (dosya 0) -> kucuk 'a'.
+  const v = veriler();
+  const p51 = v.get('ORNGXP51');
+  p51.ozet = {
+    ...p51.ozet,
+    pkgs: p51.ozet.pkgs.map((x) => (x.app === 'kart-ui' ? { ...x, dosya: 0 } : x))
+  };
+  g.veriler = v;
+  const h = B.ozetKur(g);
+  const y = M.matrisYaniti(h, M.suzgecOku({}));
+  assert.equal(y.ok, true);
+  assert.deepEqual(y.ortamlar, ['dev', 'test', 'qa', 'edu', 'prod']);
+  const kart = y.satirlar.find((r) => r.anahtar === 'kart|kart-ui');
+  assert.deepEqual(
+    Object.keys(kart.hucreler).sort(),
+    ['prod', 'test'],
+    'ortamlar tek satirda birlesmedi'
+  );
+  assert.equal(kart.ortamFarki, null);
+  const pk = kart.hucreler.prod;
+  assert.deepEqual(
+    pk.sunucular.map((x) => [x.host, x.h, x.a, x.c]),
+    [
+      ['ORNGXP50', null, true, true],
+      ['ORNGXP51', null, 'bos', true]
+    ],
+    'PROD H olculmuyor (null), A dokumden, bos dizin kucuk a'
+  );
+  assert.equal(pk.sorunlu, true, 'bos A dizini sorun sayilmadi');
+  // PROD disi: kart-test TEST intranet sunucusunda taranmis ama satiri yok -> kucuk harfler (yok), hucre sorunlu.
+  const kt = kart.hucreler.test;
+  assert.deepEqual(
+    kt.sunucular.map((x) => [x.host, x.h, x.a, x.c]),
+    [['ORNGXT50', false, false, false]]
+  );
+  assert.deepEqual([kt.durum, kt.sorunlu], ['yok', true]);
+  // panel-ui: iki tarafta izi var; intranet sinifinda internet RP sunucusundaki kurulum da gorunur (yanlis Nginx).
+  const panel = y.satirlar.find((r) => r.anahtar === 'panel|panel-ui').hucreler.test;
+  assert.deepEqual(panel.sunucular.map((x) => [x.host, x.taraf, x.a]).sort(), [
+    ['ORNGXT33', 'internet', true],
+    ['ORNGXT50', 'intranet', true]
+  ]);
+  // OLCULEMEDI != YOK: dizin okunamadi -> PROD disi harfler null, hucre sorunlu SAYILMAZ (harf eksikligi yok).
+  const ok = B.ozetKur(npGirdi({ npDizin: { okunamadi: 'dizin db yok', satirlar: [] } }));
+  const yo = M.matrisYaniti(ok, M.suzgecOku({ ortam: 'test' }));
+  const pt = yo.satirlar.find((r) => r.anahtar === 'panel|panel-ui').hucreler.test;
+  assert.ok(pt.sunucular.length > 0);
+  assert.ok(pt.sunucular.every((x) => x.h === null && x.a === null && x.c === null));
+  assert.equal(pt.durum, 'olculemedi');
+  assert.equal(pt.sorunlu, false, 'olculemeyen harf sorun sayildi');
+  assert.equal(yo.dizin.okunamadi, 'dizin db yok');
+  // Dokumsuz PROD sunucusu: A / C null.
+  const dz = B.ozetKur({ ...girdi(), veriler: new Map() });
+  const dp = M.matrisYaniti(dz, M.suzgecOku({ ortam: 'prod' })).satirlar.flatMap(
+    (r) => r.hucreler.prod?.sunucular || []
+  );
+  assert.ok(dp.length && dp.every((x) => x.a === null && x.c === null));
+
+  // Suzgecler: ortam secili -> yalniz o ortamda hucresi olan; sinif; arama; servis; sorunlu.
+  const bul = (q) =>
+    M.matrisYaniti(h, M.suzgecOku(q))
+      .satirlar.map((r) => r.anahtar)
+      .sort();
+  assert.deepEqual(bul({ ortam: 'dev' }), ['kayit|kayit-ui']);
+  assert.ok(bul({ sinif: 'internet' }).includes('odeme|odeme-ui'));
+  assert.ok(!bul({ sinif: 'internet' }).includes('kart|kart-ui'));
+  assert.deepEqual(bul({ q: 'KART' }), ['kart|kart-ui']);
+  assert.ok(bul({ sorunlu: '1', ortam: 'prod' }).includes('kart|kart-ui'));
+  assert.ok(
+    !bul({ sorunlu: '1', ortam: 'prod' }).includes('hesap|hesap-ui'),
+    'sorunsuz satir suzgecte'
+  );
+  const gs = npGirdi();
+  gs.spa.apps = gs.spa.apps.map((a) =>
+    a.application === 'bilgi-ui' ? { ...a, rp: 'tanimli', rpServis: ['GLOMO'] } : a
+  );
+  const hs = B.ozetKur(gs);
+  const ys = M.matrisYaniti(hs, M.suzgecOku({ servis: 'glomo' }));
+  assert.deepEqual(
+    ys.satirlar.map((r) => r.anahtar),
+    ['bilgi|bilgi-ui']
+  );
+  // Servis sekmesi sayilari servis suzgecinden once (secim sekmeleri silmez).
+  assert.deepEqual(ys.servisler, [{ servis: 'GLOMO', toplam: 1, ortamlar: { test: 1 } }]);
+
+  // Sayfa / boyut / tum.
+  const s1 = M.matrisYaniti(h, M.suzgecOku({ boyut: '2' }));
+  const s2 = M.matrisYaniti(h, M.suzgecOku({ boyut: '2', sayfa: '2' }));
+  assert.equal(s1.satirlar.length, 2);
+  assert.equal(s1.toplam, y.toplam);
+  assert.notDeepEqual(s1.satirlar[0].anahtar, s2.satirlar[0].anahtar);
+  const tum = M.matrisYaniti(h, M.suzgecOku({ boyut: '2', tum: '1' }));
+  assert.equal(tum.satirlar.length, y.toplam);
+  assert.equal(tum.kesildi, false);
+  for (const q of [
+    { ortam: 'uat' },
+    { sinif: 'dmz' },
+    { boyut: '0' },
+    { boyut: String(M.BOYUT_TAVAN + 1) },
+    { sayfa: '-1' },
+    { servis: 'a b' },
+    { q: 'x'.repeat(101) }
+  ]) {
+    assert.ok(M.suzgecOku(q).hata, JSON.stringify(q));
+  }
+
+  // SPA kesfi okunamadi: satir yok, toplam null (0 DEGIL), sebep okunamadi alaninda.
+  const yk = M.matrisYaniti(
+    B.ozetKur(girdi({ spa: { okunamadi: 'x', apps: undefined } })),
+    M.suzgecOku({})
+  );
+  assert.deepEqual(
+    [yk.toplam, yk.tumToplam, yk.satirlar.length, yk.okunamadi.spa],
+    [null, null, 0, 'x']
+  );
+
+  // Uc: index.cjs ayni ozet hesabindan (60 sn bellek; ikinci hesap baslatmaz); hesap hatasi 500.
+  geciciDizin();
+  const idx = require('../index.cjs');
+  idx._ozetSifirlaForTest();
+  const { sayac, opts } = sahteKaynaklar();
+  const { ozet, matris } = idx._ozetUclariForTest;
+  await cagir(ozet, {}, 'User', opts);
+  const m = await cagir(matris, { ortam: 'prod', boyut: '1' }, 'User', opts);
+  assert.equal(m.durum, 200);
+  assert.equal(m.govde.satirlar.length, 1);
+  assert.equal(sayac.nd, 1, 'matris ucu ayri hesap baslatti');
+  assert.equal((await cagir(matris, { sinif: 'x' }, 'User', opts)).durum, 400);
+  idx._ozetSifirlaForTest();
+  const patlak = { ...opts, spaHesap: () => Promise.resolve({ apps: 5 }) };
+  const pm = await cagir(matris, {}, 'User', patlak);
+  assert.equal(pm.durum, 500);
+  assert.match(pm.govde.message, /hesaplanamadı/);
   idx._ozetSifirlaForTest();
 });

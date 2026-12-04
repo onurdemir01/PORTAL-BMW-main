@@ -176,7 +176,7 @@
       {
         "tur": "portal",
         "ad": "Nginx Hub (konsol push, CIS, göç, yük testi)",
-        "dosya": "server/nginx-console/index.cjs:967",
+        "dosya": "server/nginx-console/index.cjs:965",
         "nasil": "per-run INSERT (nginx-cis/index.cjs:247, nginx-loadtest/baslat.cjs:181)",
         "ne_zaman": "Kullanıcı işlemi",
         "uzerinden": "server/ansible/is-kaydi.cjs"
@@ -4367,7 +4367,7 @@
       },
       {
         "ad": "Nginx Konsol / eski sunucu",
-        "dosya": "server/nginx-console/index.cjs:856"
+        "dosya": "server/nginx-console/index.cjs:854"
       },
       {
         "ad": "Envanter Degisim gecmisi",
@@ -4881,11 +4881,15 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi",
-        "dosya": "server/nginx-console/index.cjs:1084"
+        "dosya": "server/nginx-console/index.cjs:1082"
       },
       {
         "ad": "Self Servis secenek kaynagi (SPA uygulamalari)",
         "dosya": "server/ansible/choice-sources.cjs:221"
+      },
+      {
+        "ad": "Nginx Hub SPA Uygulamalari > Ozet cluster route kartlari (route SPA mi: cluster basina son tarama; GET /api/nginx-console/spa-discovery/route-ozeti)",
+        "dosya": "server/nginx-console/spa-route-ozeti.cjs:43"
       }
     ],
     "saklama": "7 gun (RETENTION_DAYS=7, DELETE TOP parcali) - spa_discovery_loader.py:41,351",
@@ -4910,7 +4914,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (cluster tarama durumu)",
-        "dosya": "server/nginx-console/index.cjs:1132"
+        "dosya": "server/nginx-console/index.cjs:1130"
       },
       {
         "ad": "Nginx Konsol > SPA Envanteri Ozet (route'suz SPA capasi: son basarili kosu, routesuz / routesuz_kapsam)",
@@ -5197,7 +5201,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi (RP eşleştirme)",
-        "dosya": "server/nginx-console/index.cjs:1181"
+        "dosya": "server/nginx-console/index.cjs:1179"
       }
     ],
     "saklama": "DELETE TOP(5000); RETENTION_DAYS=1 (bugün + dün)",
@@ -5313,7 +5317,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1155"
+        "dosya": "server/nginx-console/index.cjs:1153"
       },
       {
         "ad": "non_prod_delete_spa (Portal path listesini buradan doldurur)",
@@ -5392,7 +5396,7 @@
       },
       {
         "ad": "Nginx Hub > Envanter",
-        "dosya": "server/nginx-console/index.cjs:851"
+        "dosya": "server/nginx-console/index.cjs:836"
       },
       {
         "ad": "Nginx Hub > Tutarlılık (drift)",
@@ -5492,7 +5496,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1201"
+        "dosya": "server/nginx-console/index.cjs:1199"
       }
     ],
     "saklama": "DELETE TOP(5000) parti + commit; RETENTION_DAYS=3",
@@ -5565,7 +5569,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (/api/nginx-console/spa-discovery)",
-        "dosya": "server/nginx-console/index.cjs:1106"
+        "dosya": "server/nginx-console/index.cjs:1104"
       },
       {
         "ad": "Application Hub uygulama detayi",
@@ -5616,6 +5620,10 @@
       {
         "ad": "nginx_ops playbook URL->namespace cozumu",
         "dosya": "bmw_nginx/nginx_ops/files/nginx_url_resolve.py:90"
+      },
+      {
+        "ad": "Nginx Hub SPA Uygulamalari > Ozet cluster route kartlari (cluster basina route, kaci SPA; GET /api/nginx-console/spa-discovery/route-ozeti)",
+        "dosya": "server/nginx-console/spa-route-ozeti.cjs:57"
       }
     ],
     "saklama": "anlik goruntu (her kosuda yeniden yazilir); CSV yedegi /sw/WAS_IMAGES/Openshift/route-inventory/backups/",

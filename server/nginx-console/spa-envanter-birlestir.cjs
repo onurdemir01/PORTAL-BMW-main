@@ -628,7 +628,10 @@ function satirKur(a, ctx) {
     routesuz,
     nd,
     sinif,
-    rp
+    rp,
+    // I22 (2026-12-04): kendi ortaminin internet RP karari ve servisi (spa-rp.cjs; her ortam). Ozet "RP servisinde"
+    // bari ve ortam matrisi servis suzgeci; karar yoksa null (olculemedi, 'tanimsiz' DEGIL).
+    rpServis: { durum: a.rp || null, servisler: Array.isArray(a.rpServis) ? [...a.rpServis] : [] }
   };
   const dns = prod ? dnsKapsamiOf(a, ctx, ns, route) : null;
   const routeIstek = prod ? routeIstegiOf(a, ctx, ns, dns) : null;
@@ -766,6 +769,7 @@ function listeSatiri(r, ndSatir = null) {
     ocpSurum: r.ocpSurum ? ocpKisa(r.ocpSurum) : null,
     trafik: r.trafik,
     ekip: r.ekip,
+    rpServis: r.rpServis,
     // Nginx'te mi (2026-12-04, Uygulamalar Nginx hucresi): Ozet dagilimiyla AYNI hukum (PROD deploy, PROD disi
     // npKurulum + RP tanimi; olculemedi / kapsam disi 'yok' DEGIL).
     nginxKurulum: OZ.nginxKurulumuOf(r),
@@ -2342,6 +2346,7 @@ module.exports = {
   ozetKur,
   ayrintiYaniti,
   sunucuSatirlari,
+  npSunucuSatirlari,
   paketAdaySatirlari,
   ekipGirdisi,
   sunucuBaglami,

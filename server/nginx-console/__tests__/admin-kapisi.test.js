@@ -14,6 +14,8 @@
 //       2026-12-01 Ortamlar kalkinca) bagli; eski /drift/paket ve
 //       /drift/servis Admin disina kapali; ozet'e benzeyen baska yol acilmaz
 //   AK4 gorunurluk kapisi kurulamadiysa Admin olmayan hicbir yere gecemez (kapi acik kalmaz)
+//   AK10 Ozet ortam matrisi ve cluster route kartlari (2026-12-04, salt okunur) Admin disina acik ve spadiscovery /
+//       spa sekmesine bagli; benzer adli baska yol acilmaz
 //   AK9 Intranet gecis takvimi (salt okunur, 2026-12-04) Admin disina acik ve spadiscovery / spa sekmesine bagli;
 //       paket kurulumu uclari (Nginx ARK SPA'dan tasindi) sekmeye bagli ama Admin disina KAPALI (router kapisi +
 //       her uc requireAdmin)
@@ -44,6 +46,8 @@ const ACIK = [
   '/spa-discovery/envanter/servis',
   '/spa-discovery/envanter/ozet',
   '/spa-discovery/envanter/ozet/uygulama',
+  '/spa-discovery/envanter/matris',
+  '/spa-discovery/route-ozeti',
   '/spa-discovery/gecis'
 ];
 
@@ -275,4 +279,21 @@ test('AK9 gecis takvimi Admin disina acik; paket kurulumu uclari sekmeye bagli v
       ['get', '/spa-discovery/paket/is/:serverId/:jobId', 'requireAdmin']
     ]
   );
+});
+
+test('AK10 ortam matrisi ve route kartlari Admin disina acik, sekmeye bagli; benzer yol kapali', () => {
+  const k = _adminKapisi(() => true);
+  for (const path of ['/spa-discovery/envanter/matris', '/spa-discovery/route-ozeti']) {
+    assert.equal(kos(k, { rol: 'User', path }).gecti, true, path);
+    const hit = _SEKME_YOLLARI.find(([re]) => re.test(path));
+    assert.deepEqual(hit && hit[1], ['spadiscovery', 'spa'], path);
+    assert.equal(kos(k, { rol: 'User', method: 'POST', path }).gecti, false, `POST ${path}`);
+  }
+  for (const path of [
+    '/spa-discovery/envanter/matrisx',
+    '/spa-discovery/envanter/matris/sil',
+    '/spa-discovery/route-ozeti/liste'
+  ]) {
+    assert.equal(kos(k, { rol: 'User', path }).gecti, false, path);
+  }
 });
