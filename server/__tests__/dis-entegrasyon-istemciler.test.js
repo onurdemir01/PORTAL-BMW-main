@@ -43,6 +43,11 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
   const backups = new Map();
   const origEnv = { ...process.env };
   const origFetch = globalThis.fetch;
+  // Splunk istemcisi undici 8 dispatcher'i tasidigi icin npm undici fetch'ini kullanir (undici-h1.fetch);
+  // taklit oraya da baglanir.
+  const h1 = require('../util/undici-h1.cjs');
+  const origH1Fetch = h1.fetch;
+  h1.fetch = (input, init) => globalThis.fetch(input, init);
   const tcpSrv = await startTcpEcho();
   const port = tcpSrv.address().port;
 
@@ -112,6 +117,7 @@ test('server/kibana & server/splunk client + Express routes', async (t) => {
     httpSrv.close();
     tcpSrv.close();
     globalThis.fetch = origFetch;
+    h1.fetch = origH1Fetch;
     process.env = origEnv;
     restoreModules(backups, [
       '../kibana/client.cjs',

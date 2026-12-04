@@ -21,4 +21,13 @@ function proxyAgent(secenekler = {}) {
   return new ProxyAgent({ ...secenekler, ...HTTP1 });
 }
 
-module.exports = { HTTP1, agent, proxyAgent };
+/**
+ * undici 8 dispatcher'i ile istek: npm undici'nin KENDI fetch'i. Node'un yerlesik fetch'i (Node 22'de eski
+ * gomulu undici) undici 8 Agent'inin isleyici arayuzunu tasiyamaz; istek sessizce duser (CI, Node 22:
+ * uzun is Teams kartlari gitmedi). `dispatcher` verilen her fetch buradan gecer (UH4 bekcisi).
+ */
+function fetch(url, init) {
+  return require('undici').fetch(url, init);
+}
+
+module.exports = { HTTP1, agent, proxyAgent, fetch };

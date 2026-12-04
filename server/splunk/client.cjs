@@ -98,7 +98,7 @@ async function search({ product, windowMinutes = 15, limit = 50 }) {
 
   let res;
   try {
-    res = await fetch(target, {
+    res = await require('../util/undici-h1.cjs').fetch(target, {
       method: 'POST',
       headers: {
         Authorization: `${authScheme} ${token}`,

@@ -309,7 +309,8 @@ test('HR4 zamanlayici ve uclar: kayitli durum, gunde bir uyari, saatinde temizli
   Object.assign(process.env, env);
   const teams = [];
   let teamsKod = 502;
-  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+  // Teams istegi undici 8 dispatcher'iyla npm undici fetch'inden gider (server/util/undici-h1.cjs).
+  t.mock.method(require('../../util/undici-h1.cjs'), 'fetch', async (url, opts) => {
     teams.push({ url, govde: JSON.parse(opts.body) });
     return new Response(teamsKod === 200 ? '' : 'vekil hata sayfasi', { status: teamsKod });
   });

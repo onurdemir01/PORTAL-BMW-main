@@ -293,7 +293,7 @@ function buildAlertCard(usage, files, cfg) {
 
 async function postTeams(cfg, body) {
   const { buildDispatcher } = require('../mcp/client.cjs');
-  const res = await fetch(cfg.webhookUrl, {
+  const res = await require('../util/undici-h1.cjs').fetch(cfg.webhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

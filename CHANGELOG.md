@@ -108,7 +108,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 - Çalışma zamanı `undici` 7.30.2 → 8.13.1 (2026-11-20; 7 gün). undici 8 HTTPS'te HTTP/2'yi varsayılan açar: OCO, OCO arama, SMART ve MCP / Dynatrace istemcilerinin dispatcher'ları artık tek yardımcıdan (`server/util/undici-h1.cjs`) `allowH2: false` ile kurulur; vekil tüneli de HTTP/1.1 (ProxyAgent seçeneği iç Agent'a geçer). Kurum vekili / TLS davranışı 7.x ile aynı.
 - Bekçi UH2: bu yardımcı dışında `new Agent(` / `new ProxyAgent(` yazılamaz. SMART testi (SI8) HTTP/2'nin kapalı olduğunu da denetler.
-- `dependabot.yml`'deki undici >= 8 erteleme kuralı kaldırıldı. Erteleme koşulu (kurumda vekil + TLS + AWX kanaryası) **sahada doğrulanmadı**; kullanıcı kararıyla (2026-12-04) kanaryasız birleştirildi; sorun çıkarsa geri alınır.
+- `dependabot.yml`'deki undici >= 8 erteleme kuralı kaldırıldı. Erteleme koşulu (kurumda vekil + TLS + AWX kanaryası) **sahada doğrulanmadı**; kullanıcı kararıyla (2026-12-04) kanaryasız birleştirildi; sorun çıkarsa geri alınır. CI (Node 22) bir uyumsuzluk yakaladı: undici 8 dispatcher'ı Node'un yerleşik `fetch`'ine verilemiyor (eski gömülü undici), Teams kartları sessizce düşüyordu. `undici-h1.fetch` (npm undici fetch) eklendi; uzun iş iptali / izleme, DB bakımı ve Splunk onu kullanır. UH4 bekçisi dispatcher verilen yerleşik `fetch`'i reddeder.
 
 ### Fixed (Application Hub: uygulama detayı 15-20 sn'de açılıyordu, 2026-12-02)
 

@@ -723,7 +723,7 @@ async function sendTeams(webhookUrl, body) {
   }
   const { buildDispatcher } = require('../mcp/client.cjs');
   const dispatcher = buildDispatcher(webhookUrl, 'teams-longjob-cancel');
-  const res = await fetch(webhookUrl, {
+  const res = await require('../util/undici-h1.cjs').fetch(webhookUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

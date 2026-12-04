@@ -3,6 +3,7 @@
 //   UH1 agent(): gercek undici Agent, allowH2 false; verilen secenekler korunur, allowH2 ezilemez
 //   UH2 bekci: sunucu / betik kodunda undici Agent / ProxyAgent YALNIZ bu yardimcidan kurulur
 //   UH3 proxyAgent(): gercek ProxyAgent; ic Agent'in secenegi de allowH2 false (tunel icindeki istek)
+//   UH4 bekci: `dispatcher` verilen fetch genel fetch OLAMAZ (Node 22 yerlesik fetch'i undici 8 Agent'ini tasimaz)
 'use strict';
 
 const { test } = require('node:test');
@@ -70,4 +71,31 @@ test('UH3 proxyAgent(): gercek ProxyAgent, ic Agent de HTTP/1.1', async () => {
   } finally {
     await p.close();
   }
+});
+
+test('UH4 bekci: dispatcher verilen fetch npm undici fetch (yerlesik fetch degil)', () => {
+  const dosyalar = execFileSync('git', ['ls-files', 'server', 'scripts'], {
+    cwd: KOK,
+    encoding: 'utf8'
+  })
+    .split('\n')
+    .filter((f) => /\.(c?js|mjs)$/.test(f) && !/__tests__\//.test(f));
+  const ihlal = [];
+  for (const f of dosyalar) {
+    const metin = fs.readFileSync(path.join(KOK, f), 'utf8');
+    // Nokta ya da harf ile baslamayan `fetch(` = yerlesik genel fetch.
+    for (const m of metin.matchAll(/(?<![.\w$])fetch\(/g)) {
+      const satirBasi = metin.lastIndexOf('\n', m.index) + 1;
+      if (/^\s*(\/\/|\*|\/\*)/.test(metin.slice(satirBasi, m.index))) {
+        continue; // yorum satiri
+      }
+      const parca = metin.slice(m.index, m.index + 600);
+      const kapanis = parca.indexOf('\n  });');
+      if (/\bdispatcher\b/.test(kapanis > 0 ? parca.slice(0, kapanis) : parca)) {
+        ihlal.push(`${f}:${metin.slice(0, m.index).split('\n').length}`);
+      }
+    }
+  }
+  assert.deepEqual(ihlal, [], 'undici 8 dispatcher yerlesik fetch e verildi');
+  assert.equal(typeof h1.fetch, 'function');
 });
