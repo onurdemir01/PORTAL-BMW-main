@@ -1052,12 +1052,24 @@ test('IR9 istemci: veri yasi seridi, yas bilinmiyorsa uyari, bicim/CRLF/okunamaz
   for (const alan of [
     '(h.formatOnly || []).map(',
     '(h.crlf || []).map(',
-    '(h.unreadable || []).map(',
-    'sc.crlfHosts!.slice(0, 40)',
-    'sc.unreadableHosts!.slice(0, 40)',
-    'v.rawVariants!.map('
+    '(h.unreadable || []).map('
   ]) {
     assert.ok(page.includes(alan), `${alan} ekranda gosterilmiyor`);
+  }
+  // 2026-12-04: surum kartlari (CRLF / okunamaz / bayt bicimleri) ortak bilesene tasindi
+  // (InitSurumKartlari; kok tablosu ve sunucu geneli bolum ayni bileseni kullanir).
+  assert.ok(page.includes('<InitSurumKartlari'), 'kok tablosu surum kartlarini cizmiyor');
+  const kart = fs.readFileSync(
+    path.join(SERVER, '..', 'src', 'components', 'denetim', 'InitSurumKartlari.tsx'),
+    'utf8'
+  );
+  assert.match(kart, /const LISTE = 40;/);
+  for (const alan of [
+    'kirp(sc.crlfHosts!, LISTE)',
+    'kirp(sc.unreadableHosts!, LISTE)',
+    'v.rawVariants!.map('
+  ]) {
+    assert.ok(kart.includes(alan), `${alan} ekranda gosterilmiyor`);
   }
 });
 
@@ -1171,14 +1183,23 @@ test('IR14 istemci: eski veri/Deployment gorunumu korunur, yaniltici "sapma sayi
     'Deployment sunucu CSV eski sutunlar'
   );
   var_("...(kind === 'init' ? [ 'referans_kaynak',", 'Deployment script CSV eski sutunlar');
-  var_(
-    "{!sc.perServer && isRef ? ' — referansla aynı içerik, sapma sayılmaz:'",
+  // 2026-12-04: surum kartlari ortak bilesende (InitSurumKartlari); kilit oraya tasindi.
+  const kart = require('node:fs')
+    .readFileSync(
+      path.join(SERVER, '..', 'src', 'components', 'denetim', 'InitSurumKartlari.tsx'),
+      'utf8'
+    )
+    .replace(/\s+/g, ' ');
+  assert.ok(
+    iceriyor(kart, "{!sc.perServer && isRef ? ' — referansla aynı içerik, sapma sayılmaz:'"),
     'sapma sayilmaz yalniz referans surumunde'
   );
-  assert.ok(
-    !tek.includes('(satır sonu / boşluk) — sapma sayılmaz:'),
-    'kosulsuz sapma sayilmaz metni kaldi'
-  );
+  for (const metin of [tek, kart]) {
+    assert.ok(
+      !metin.includes('(satır sonu / boşluk) — sapma sayılmaz:'),
+      'kosulsuz sapma sayilmaz metni kaldi'
+    );
+  }
   var_('const tumuSapiyor = !sc.perServer && n <= 1 && sc.deviatingCount > 0;');
   var_(
     ": tumuSapiyor ? 'bg-amber-50 text-amber-700 border-amber-200'",
