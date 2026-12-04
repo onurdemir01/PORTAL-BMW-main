@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Security (CI SonarQube'u parolasız: depo sırrı ve fabrika parolası yok, 2026-12-04)
+
+- Kullanıcı kararı: "asla parola yazma, dummy bile". G3'ün `SONAR_ILK_PAROLA` depo sırrı yolu kaldırıldı; CI'da sonar işi o sır olmadan düşüyordu.
+- `sonar-kapi.cjs`, taze konteynerde rastgele bir yönetici gizlisi üretir. SonarQube'un kendi PBKDF2 kaydını (100000 tur, HmacSHA512; tuz çözülmüş bayt) konteynerin gömülü H2 veritabanına `docker exec` ile yazar. Gizli yalnız bellekte durur. CI `SONAR_KONTEYNER: ${{ job.services.sonarqube.id }}` verir.
+- Yerelde aynı 26.11 imajıyla uçtan uca doğrulandı (`/api/authentication/validate` → geçerli). Testler: ST1–ST4. ST4, CI sonar işinde `secrets.` ve fabrika parolası yolu bulunmadığını da iddia eder.
+
 ### Changed (toplu biçim: K19'un iki büyük koku kuralı, 2026-12-04)
 
 - **Sondaki virgül (Sonar S1537, ~14 bin koku):** `.prettierrc` `trailingComma: none`.

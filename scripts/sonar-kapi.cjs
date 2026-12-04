@@ -1,8 +1,8 @@
 // scripts/sonar-kapi.cjs — SonarQube kalite kapisi (kalite kapisi K13; docs/KALITE-KAPILARI.md).
 //   npm run kapi:sonar                  calisan bir SonarQube'a (SONAR_HOST_URL) tarar, kapiyi bekler
 //   node scripts/sonar-kapi.cjs --docker   sunucu yoksa yerelde konteyner baslatir (Docker gerekir)
-//   node scripts/sonar-kapi.cjs --ci       CI: taze konteyner (fabrika parolasi SONAR_ILK_PAROLA'dan) ->
-//                                           rastgele parola + jeton uretir
+//   node scripts/sonar-kapi.cjs --ci       CI: taze konteyner (SONAR_KONTEYNER); rastgele yonetici parolasi
+//                                           gomulu H2'ye yazilir (parola / depo sirri YOK) + jeton uretir
 //   ... --tum-kurallar                      ek olarak K19: her dilin BUTUN kurallari (bmw-portal-tum)
 //   ... --olc                               yalniz K19 olcumu (kapi cikisi bozmaz; coverage/k19-olcum.json)
 //   ... --kurumsal                          ek olarak KURUMSAL TAKLIT (K15): kurumun siniflandirmasi ve
@@ -405,29 +405,75 @@ function dockerBaslat() {
   }
 }
 
+// TAZE KONTEYNERDE YONETICI (2026-12-04, kullanici: "asla parola yazma, dummy bile"): fabrika parolasi
+// hic kullanilmaz, depo sirri da gerekmez. Rastgele bir gizli uretilir; SonarQube'un kendi PBKDF2
+// kaydi (100000 tur, HmacSHA512, 512 bit; tuz 20 rastgele bayt, base64 saklanir ve COZULMUS bayt
+// olarak kullanilir) konteynerin gomulu H2 veritabanina `docker exec` ile yazilir. Gizli yalniz
+// bellekte durur; diske, loga ya da depoya gitmez. Gomulu H2'nin kimligi bos (SonarQube varsayilani),
+// H2 Shell bunu kendisi varsayar.
+const H2_DIZIN = '/opt/sonarqube/lib/jdbc/h2';
+const H2_URL = 'jdbc:h2:tcp://127.0.0.1:9092/sonar;NON_KEYWORDS=VALUE';
+const PBKDF2_TUR = 100000;
+
+/** SonarQube PBKDF2 kaydi: `<tur>$<base64 ozet>` (saf; test edilir). */
+function pbkdf2Kaydi(gizli, tuzB64, tur = PBKDF2_TUR) {
+  const ozet = crypto.pbkdf2Sync(gizli, Buffer.from(tuzB64, 'base64'), tur, 64, 'sha512');
+  return `${tur}$${ozet.toString('base64')}`;
+}
+
+/** Taze konteynerin `admin` kaydina rastgele bir gizlinin ozetini yazar; gizliyi dondurur. */
+function yoneticiTohumla(konteyner, { kos = spawnSync, docker = () => aracYolu('docker') } = {}) {
+  const d = docker();
+  const ls = kos(d, ['exec', konteyner, 'ls', H2_DIZIN], { encoding: 'utf8' });
+  const jar = String(ls.stdout || '')
+    .split('\n')
+    .map((s) => s.trim())
+    .find((s) => /^h2-[\d.]+\.jar$/.test(s));
+  if (ls.status !== 0 || !jar) {
+    throw new Error(`SonarQube konteynerinde H2 surucusu yok (${konteyner}): ${ls.stderr || ''}`);
+  }
+  const gizli = `K${crypto.randomBytes(18).toString('base64url')}9`;
+  const tuz = crypto.randomBytes(20).toString('base64');
+  const sql =
+    `update users set crypted_password='${pbkdf2Kaydi(gizli, tuz)}', salt='${tuz}', ` +
+    "hash_method='PBKDF2', reset_password=false where login='admin'";
+  const r = kos(
+    d,
+    [
+      'exec',
+      konteyner,
+      'java',
+      '-cp',
+      `${H2_DIZIN}/${jar}`,
+      'org.h2.tools.Shell',
+      '-url',
+      H2_URL,
+      '-sql',
+      sql
+    ],
+    { encoding: 'utf8' }
+  );
+  if (r.status !== 0 || !/Update count: 1\b/.test(String(r.stdout || ''))) {
+    throw new Error(
+      `yonetici kaydi yazilamadi (${konteyner}): ${String(r.stderr || r.stdout).slice(0, 300)}`
+    );
+  }
+  return gizli;
+}
+
 /** Yonetici yetkisi -> { yetki (provizyon), jeton (tarayici) }. */
-async function kimlik(host, ci) {
+async function kimlik(host, ci, konteyner) {
   if (process.env.SONAR_TOKEN) {
     return { yetki: `Bearer ${process.env.SONAR_TOKEN}`, jeton: process.env.SONAR_TOKEN };
   }
   let parola = process.env.SONAR_ADMIN_PASSWORD;
   if (!parola && ci) {
-    // Taze konteyner: fabrika parolasi tek kullanimlik; kosu boyunca rastgele bir parolaya cevrilir.
-    // Fabrika parolasi koda yazilmaz (repoda parola yok, sir taramasi K18): yerelde `.env`
-    // (git disi), CI'da depo sirri SONAR_ILK_PAROLA verir.
-    const ilk = process.env.SONAR_ILK_PAROLA;
-    if (!ilk) {
+    if (!konteyner) {
       throw new Error(
-        "--ci icin SONAR_ILK_PAROLA gerekli (taze konteynerin fabrika parolasi; yerelde .env, CI'da depo sirri)"
+        '--ci icin SONAR_KONTEYNER gerekli (taze SonarQube konteynerinin adi ya da kimligi; CI: job.services.sonarqube.id)'
       );
     }
-    parola = `K${crypto.randomBytes(18).toString('base64url')}9!`;
-    const ilkYetki = Buffer.from(`admin:${ilk}`).toString('base64');
-    await istemci(host, `Basic ${ilkYetki}`)(
-      '/api/users/change_password',
-      { login: 'admin', previousPassword: ilk, password: parola },
-      'POST'
-    );
+    parola = yoneticiTohumla(konteyner);
   }
   if (!parola) {
     throw new Error('SONAR_TOKEN ya da SONAR_ADMIN_PASSWORD gerekli (CI disinda)');
@@ -598,7 +644,8 @@ async function main(argv) {
   }
   await ayaktaBekle(host, ci ? 600 : 300);
   console.log(`[sonar-kapi] sunucu hazir: ${host}`);
-  const { yetki, jeton } = await kimlik(host, ci);
+  const konteyner = process.env.SONAR_KONTEYNER || (argv.includes('--docker') ? KONTEYNER : null);
+  const { yetki, jeton } = await kimlik(host, ci, konteyner);
   const api = istemci(host, yetki);
   const lcov = fs.existsSync(path.join(KOK, 'coverage', 'lcov.info'))
     ? 'coverage/lcov.info'
@@ -761,6 +808,8 @@ if (require.main === module) {
 }
 
 module.exports = {
+  pbkdf2Kaydi,
+  yoneticiTohumla,
   kosullar,
   profilKurallari,
   tumKuralAyarlari,

@@ -191,6 +191,6 @@ jobs:
       - name: SonarQube Quality Gate (K13 + kurumsal taklit K15 + tum kurallar K19)
         env:
           SONAR_HOST_URL: http://localhost:9000
-          # Taze konteynerin fabrika parolasi depo sirrindan (repoda parola yok, K18).
-          SONAR_ILK_PAROLA: ${{ secrets.SONAR_ILK_PAROLA }}
+          # Taze konteyner: rastgele yonetici gizlisi gomulu H2'ye yazilir (parola / depo sirri YOK, K18).
+          SONAR_KONTEYNER: ${{ job.services.sonarqube.id }}
         run: node scripts/sonar-kapi.cjs --ci --kurumsal --tum-kurallar

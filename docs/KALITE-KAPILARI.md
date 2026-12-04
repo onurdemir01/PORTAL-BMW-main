@@ -78,8 +78,9 @@ sabit sır (S6418) ve sır ifşası kurallarına yakındır:
 JSON fikstürde değerin yerinde `{{SIRn}}` durur, test yükleyicisi doldurur. Test "değer çıktıda yok"
 diye değerin kendisine bakar. Sızıntı nöbetçisi önekli değerlerde (`GIZLI_…`, `GZ…`) önek sabit, gövde
 rastgeledir. Deneme ve yerel koşuların parolaları da koda yazılmaz: `.env` / `.env.local`'a (git dışı, push
-edilmez) yazılır; üretimde bunlar yoktur. Örnek: yerel SonarQube'un taze konteyner parolası
-`SONAR_ILK_PAROLA` (`sonar-kapi.cjs` `.env`'i kendisi yükler; CI'da aynı adlı depo sırrı).
+edilmez) yazılır; üretimde bunlar yoktur. Taze SonarQube konteyneri ise hiç parola istemez: `sonar-kapi.cjs`
+rastgele bir yönetici gizlisi üretip özetini konteynerin gömülü H2 veritabanına yazar (`SONAR_KONTEYNER`;
+depo sırrı ve fabrika parolası yok, `server/__tests__/sonar-tohum.test.js`).
 
 **Sonar tüm kurallar (K19, 2026-12-02).** "En katı" SonarQube: sunucudaki her dilin bütün (şablon
 olmayan) kuralları `Portal Tum Kurallar` profilinde etkindir; etkin olmayan kural kalırsa kurulum hata verir.
@@ -191,7 +192,7 @@ Kurumsal iş tanımının kaynağı [`deploy/jenkins/DVL_JAVASCRIPT_GAR_BMW_PORT
 
   Kaydı olmayan bulgu açık kalır ve kapı kırmızı olur. Kayıt yalnız gerçekten güvenli olup kodda dürüst düzeltmesi olmayan bulgu içindir ve CODEOWNERS onayından geçer. Her kaydın dosyası ve içerik metni gerçekten var olmalıdır; bayat kayıt test tarafından reddedilir.
 - **Tip bilgisi:** tarama geliştirme ağacı kurulu (`npm run kur`) yapılır. Tip denetimli kurallar (örn. bekletilmeyen promise, S9383) ancak böyle çalışır.
-- **Yerelde:** Docker varsa `node scripts/sonar-kapi.cjs --docker` konteyneri kendi açar. Çalışan bir sunucu varsa `SONAR_HOST_URL` + `SONAR_TOKEN` (ya da `SONAR_ADMIN_PASSWORD`) verilir. Taze konteynerde (`--ci`) fabrika parolası `SONAR_ILK_PAROLA`'dan okunur: yerelde `.env`'den (betik kendisi yükler), CI'da aynı adlı depo sırrından; repoda değer yoktur.
+- **Yerelde:** Docker varsa `node scripts/sonar-kapi.cjs --docker` konteyneri kendi açar. Çalışan bir sunucu varsa `SONAR_HOST_URL` + `SONAR_TOKEN` (ya da `SONAR_ADMIN_PASSWORD`) verilir. Taze konteynerde (`--ci`) parola yoktur: betik rastgele bir yönetici gizlisi üretir ve özetini konteynerin gömülü H2'sine `docker exec` ile yazar (`SONAR_KONTEYNER`; `--docker` kipinde kendi konteyneri, CI'da `job.services.sonarqube.id`). Fabrika parolası ve depo sırrı kullanılmaz.
 - **Kurumsal SonarQube'un kapısı ayrıdır ve daha gevşektir.** Bu kapı, kurumda kırmızı çıkmamanın yerel garantisidir.
 
 ## Onaylayıcı (PR inceleyen) kontrol listesi
