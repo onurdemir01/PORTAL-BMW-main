@@ -187,7 +187,7 @@ export default function NginxTanimOkuma({
         <>
           <p className="text-[12px] text-[var(--text-secondary)]">
             <b>{satirlar.length}</b> location
-            {satirlar.length !== veri.satirlar.length ? ` (toplam ${veri.satirlar.length})` : ''}
+            {satirlar.length === veri.satirlar.length ? '' : ` (toplam ${veri.satirlar.length})`}
             {veri.satirlar.some((s) => s.tutarsiz)
               ? ` · ${veri.satirlar.filter((s) => s.tutarsiz).length} location’da sunucular arasında farklı uygulama var`
               : ''}

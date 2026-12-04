@@ -76,7 +76,7 @@ export function fmtMb(mb: number | null | undefined): string {
  * listeyi okur; bunu açıkça yaz ki okuyan iki boyutu toplamasın.
  */
 export function dbIpucu(v: KatalogVeritabani, ayniFiziksel: boolean): string {
-  const ozet = `${fmtNumber(v.tabloSayisi ?? 0)} tablo${v.toplamMb != null ? ` · ${fmtMb(v.toplamMb)}` : ''}`;
+  const ozet = `${fmtNumber(v.tabloSayisi ?? 0)} tablo${v.toplamMb == null ? '' : ` · ${fmtMb(v.toplamMb)}`}`;
   return ayniFiziksel
     ? `Ortak fiziksel veritabanı (iki kutucuk aynı): ${ozet}`
     : `Veritabanında ${ozet}`;
@@ -373,7 +373,7 @@ export default function VeriKatalogu() {
                         {t.tablo}
                       </span>
                       <span className="ml-auto tabular-nums" style={{ color: 'var(--text-muted)' }}>
-                        {fmtNumber(t.satir)} satır{t.mb != null ? ` · ${fmtMb(t.mb)}` : ''}
+                        {fmtNumber(t.satir)} satır{t.mb == null ? '' : ` · ${fmtMb(t.mb)}`}
                       </span>
                     </li>
                   ))}

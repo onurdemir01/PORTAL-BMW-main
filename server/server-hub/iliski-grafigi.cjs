@@ -186,7 +186,7 @@ function fazAPortlari(kurulum) {
     if (!sg) {
       continue;
     }
-    const ofset = s.port_ofseti != null ? s.port_ofseti : g.port_ofseti || 0;
+    const ofset = s.port_ofseti == null ? g.port_ofseti || 0 : s.port_ofseti;
     for (const ad of SOKET_ADLARI) {
       const taban = Number(sg.soketler[ad]);
       if (Number.isFinite(taban) && taban > 0) {

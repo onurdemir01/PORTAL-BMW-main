@@ -260,7 +260,13 @@ function ipv6Mi(s: string): boolean {
   }
   let ust: number;
   let alt: number;
-  if (atla != null) {
+  if (atla == null) {
+    if (p.length !== 8 || !p[0] || !p[p.length - 1]) {
+      return false;
+    }
+    ust = p.length;
+    alt = 0;
+  } else {
     ust = atla;
     alt = p.length - atla - 1;
     if (!p[0]) {
@@ -278,12 +284,6 @@ function ipv6Mi(s: string): boolean {
     if (8 - (ust + alt) < 1) {
       return false;
     }
-  } else {
-    if (p.length !== 8 || !p[0] || !p[p.length - 1]) {
-      return false;
-    }
-    ust = p.length;
-    alt = 0;
   }
   const gruplar = [...p.slice(0, ust), ...(alt ? p.slice(p.length - alt) : [])];
   return gruplar.every((g) => g.length >= 1 && g.length <= 4 && ONALTILIK.test(g));

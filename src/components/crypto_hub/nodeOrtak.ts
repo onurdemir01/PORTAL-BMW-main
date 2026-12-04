@@ -612,7 +612,7 @@ export function smartNo(externalTicketId: string | null | undefined, talepId?: n
   if (dis) {
     return `Smart #${dis}`;
   }
-  return talepId != null ? `Portal #${talepId}` : '—';
+  return talepId == null ? '—' : `Portal #${talepId}`;
 }
 
 export function bekleyenMetni(b: NodeBekleyen): string {
@@ -770,7 +770,7 @@ export function sonucSatirlari(s: NodeSonuc | null | undefined): SonucSatiri[] {
       eski: d.eski,
       yeni: d.yeni,
       yazildi: d.durum === 'BAYAT' ? 'hayır' : 'evet',
-      rollout: r ? `${r.durum}${r.sureSn != null ? ` (${r.sureSn} sn)` : ''}` : '—',
+      rollout: r ? `${r.durum}${r.sureSn == null ? '' : ` (${r.sureSn} sn)`}` : '—',
       geriOkuma: v ? v.durum : '—',
       durum: rb ? `geri alma: ${rb.durum}` : CHG_DURUM[d.durum] || d.durum
     };

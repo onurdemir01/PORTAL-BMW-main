@@ -123,8 +123,8 @@ async function canliOku(ad, sorgu, zamanAsimiMs) {
     return {
       ok: true,
       boyutVar,
-      dbAdi: ilk.db_adi != null ? String(ilk.db_adi) : null,
-      sunucu: ilk.sunucu != null ? String(ilk.sunucu) : null,
+      dbAdi: ilk.db_adi == null ? null : String(ilk.db_adi),
+      sunucu: ilk.sunucu == null ? null : String(ilk.sunucu),
       tablolar: rows
         .map((x) => ({
           sema: String(x.sema || 'dbo'),

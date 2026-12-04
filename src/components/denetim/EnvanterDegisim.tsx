@@ -473,7 +473,7 @@ export default function EnvanterDegisim() {
                         </span>
                       </td>
                       <td className="px-2 py-1.5 text-right tabular-nums">
-                        {h.run?.source_rows != null ? nf(h.run.source_rows) : '—'}
+                        {h.run?.source_rows == null ? '—' : nf(h.run.source_rows)}
                       </td>
                       <td
                         className="px-2 py-1.5 text-[var(--text-muted)] max-w-md truncate"

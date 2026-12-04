@@ -1051,7 +1051,7 @@ function ConfigTab({
                           {h.dumpedAt ? (
                             <span
                               className={`w-2 h-2 rounded-full ${h.nginxT === 'fail' ? 'bg-red-500' : 'bg-green-500'}`}
-                              title={`dokum ${ageOf(h.dumpedAt)} önce · nginx -t ${h.nginxT || '?'}${h.certMinDays != null ? ` · en yakın sertifika ${daysLabel(h.certMinDays)}` : ''}`}
+                              title={`dokum ${ageOf(h.dumpedAt)} önce · nginx -t ${h.nginxT || '?'}${h.certMinDays == null ? '' : ` · en yakın sertifika ${daysLabel(h.certMinDays)}`}`}
                             />
                           ) : (
                             <span

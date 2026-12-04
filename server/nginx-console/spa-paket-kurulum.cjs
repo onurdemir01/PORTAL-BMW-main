@@ -166,11 +166,11 @@ function uyarilariBirlestir(uyarilar) {
   const ix = new Map();
   for (const u of uyarilar) {
     const v = ix.get(u.kod);
-    if (!v) {
-      ix.set(u.kod, { ...u });
-    } else {
+    if (v) {
       v.metin = `${v.metin}; ${u.metin}`;
       v.engel = v.engel || u.engel;
+    } else {
+      ix.set(u.kod, { ...u });
     }
   }
   return [...ix.values()];

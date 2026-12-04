@@ -103,10 +103,10 @@ async function update(id, fields) {
   const row = current.rows[0];
 
   const displayName =
-    fields.displayName !== undefined ? String(fields.displayName).trim() : row.display_name;
+    fields.displayName === undefined ? row.display_name : String(fields.displayName).trim();
   const description =
-    fields.description !== undefined ? String(fields.description) : row.description;
-  const category = fields.category !== undefined ? String(fields.category) : row.category;
+    fields.description === undefined ? row.description : String(fields.description);
+  const category = fields.category === undefined ? row.category : String(fields.category);
   const awxTemplateId = (() => {
     if (fields.awxTemplateId !== undefined) {
       if (fields.awxTemplateId === null || fields.awxTemplateId === '') {
@@ -125,11 +125,11 @@ async function update(id, fields) {
     }
     return row.awx_server_id;
   })();
-  const enabled = fields.enabled !== undefined ? !!fields.enabled : row.enabled;
-  const sourceType = fields.sourceType !== undefined ? String(fields.sourceType) : row.source_type;
-  const isReadonly = fields.isReadonly !== undefined ? !!fields.isReadonly : row.is_readonly;
-  const visibility = fields.visibility !== undefined ? String(fields.visibility) : row.visibility;
-  const sortOrder = fields.sortOrder !== undefined ? Number(fields.sortOrder) || 0 : row.sort_order;
+  const enabled = fields.enabled === undefined ? row.enabled : !!fields.enabled;
+  const sourceType = fields.sourceType === undefined ? row.source_type : String(fields.sourceType);
+  const isReadonly = fields.isReadonly === undefined ? row.is_readonly : !!fields.isReadonly;
+  const visibility = fields.visibility === undefined ? row.visibility : String(fields.visibility);
+  const sortOrder = fields.sortOrder === undefined ? row.sort_order : Number(fields.sortOrder) || 0;
 
   const { rows } = await db.query(
     `UPDATE ansible_playbook_registry

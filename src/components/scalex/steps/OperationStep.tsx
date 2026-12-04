@@ -239,7 +239,7 @@ const OperationStep: React.FC<Props> = ({
   const gelismisGorunur = !gomulu || gelismisAcik || timeoutBad;
   // Varsayılandan farklı bırakılan ayarlar kapalıyken de söylenir (sessiz ayar olmasın).
   const gelismisOzeti = [
-    timeout !== tDefault ? `bekleme ${humanSeconds(timeout) || timeout}` : '',
+    timeout === tDefault ? '' : `bekleme ${humanSeconds(timeout) || timeout}`,
     mailCc.trim() ? 'rapor CC' : '',
     clusterCount > 1 && !allowPartial ? 'hepsi ya da hiçbiri' : ''
   ]

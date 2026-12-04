@@ -121,7 +121,7 @@ async function createClusterIndexRow(data) {
           normalizeApiUrl(data.api_url),
           normalizeVaultKey(data.vault_credential_key),
           normalizeOcpUsername(data.ocp_username),
-          is_active !== false ? 1 : 0
+          is_active === false ? 0 : 1
         ]
       ),
     `Bu kayıt zaten var: ${env}/${tenant}/${cluster_name}.`
@@ -145,7 +145,7 @@ async function updateClusterIndexRow(id, data) {
       normalizeApiUrl(data.api_url),
       normalizeVaultKey(data.vault_credential_key),
       normalizeOcpUsername(data.ocp_username),
-      is_active !== false ? 1 : 0,
+      is_active === false ? 0 : 1,
       id
     ]
   );
@@ -219,7 +219,7 @@ async function createVaultKey(data) {
           String(data.description ?? '')
             .trim()
             .slice(0, 400) || null,
-          data.is_active !== false ? 1 : 0
+          data.is_active === false ? 0 : 1
         ]
       ),
     `Bu vault anahtarı zaten tanımlı: ${keyName}.`
@@ -241,7 +241,7 @@ async function updateVaultKey(id, data) {
           String(data.description ?? '')
             .trim()
             .slice(0, 400) || null,
-          data.is_active !== false ? 1 : 0,
+          data.is_active === false ? 0 : 1,
           Number(id)
         ]
       ),
@@ -386,7 +386,7 @@ async function createTerminalHostRow(data) {
         `INSERT INTO ocp_terminal_host_map (tenant, env, terminal_host, is_active)
        OUTPUT INSERTED.*
        VALUES ($1,$2,$3,$4)`,
-        [tenant, env, terminal_host, is_active !== false ? 1 : 0]
+        [tenant, env, terminal_host, is_active === false ? 0 : 1]
       ),
     `Bu tenant/env için terminal host zaten tanımlı: ${tenant}/${env}.`
   );
@@ -399,7 +399,7 @@ async function updateTerminalHostRow(id, data) {
     `UPDATE ocp_terminal_host_map SET tenant=$1, env=$2, terminal_host=$3, is_active=$4, updated_at=GETUTCDATE()
      OUTPUT INSERTED.*
      WHERE id=$5`,
-    [tenant, env, terminal_host, is_active !== false ? 1 : 0, id]
+    [tenant, env, terminal_host, is_active === false ? 0 : 1, id]
   );
   return rows[0] ? normalizeBit(rows[0]) : null;
 }
@@ -427,7 +427,7 @@ async function createEnvSuffixRow(data) {
         `INSERT INTO logx_env_suffix_map (suffix, env_label, sort_order, is_active)
        OUTPUT INSERTED.*
        VALUES ($1,$2,$3,$4)`,
-        [suffix ?? '', env_label, sort_order ?? 0, is_active !== false ? 1 : 0]
+        [suffix ?? '', env_label, sort_order ?? 0, is_active === false ? 0 : 1]
       ),
     `Bu son-ek zaten tanımlı: "${suffix ?? ''}".`
   );
@@ -440,7 +440,7 @@ async function updateEnvSuffixRow(id, data) {
     `UPDATE logx_env_suffix_map SET suffix=$1, env_label=$2, sort_order=$3, is_active=$4, updated_at=GETUTCDATE()
      OUTPUT INSERTED.*
      WHERE id=$5`,
-    [suffix ?? '', env_label, sort_order ?? 0, is_active !== false ? 1 : 0, id]
+    [suffix ?? '', env_label, sort_order ?? 0, is_active === false ? 0 : 1, id]
   );
   return rows[0] ? normalizeBit(rows[0]) : null;
 }

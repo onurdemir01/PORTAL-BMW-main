@@ -990,9 +990,7 @@ async function taramaIsle(is, o) {
     ? { running: olculdu(j) ? !!j.running : null, autoStart: j.autoStart || 'unknown' }
     : null;
   const sorun = [];
-  if (!j) {
-    sorun.push('JVM yeni taramada yok');
-  } else {
+  if (j) {
     if (!olculdu(j)) {
       sorun.push('çalışması ölçülemedi');
     } else if (j.running) {
@@ -1001,6 +999,8 @@ async function taramaIsle(is, o) {
     if (j.autoStart !== 'false') {
       sorun.push(`auto-start ${j.autoStart || 'unknown'}`);
     }
+  } else {
+    sorun.push('JVM yeni taramada yok');
   }
   if (!sorun.length) {
     await ogeDurum(o.id, ['TARANIYOR'], 'KAPANDI', {

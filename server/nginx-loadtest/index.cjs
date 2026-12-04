@@ -926,8 +926,8 @@ async function kosuyuBaslat(
         code: e?.code || null,
         belirsiz: !!e?.belirsiz
       },
-      e?.jobId != null ? e.jobId : null,
-      e?.jobId != null ? e.awxServerId : null
+      e?.jobId == null ? null : e.jobId,
+      e?.jobId == null ? null : e.awxServerId
     );
     throw Object.assign(e, { kosuId });
   }
@@ -2702,8 +2702,8 @@ function yonlendiriciKur() {
       try {
         const analiz = poller.cModulu('analiz.cjs');
         karar = analiz.kararVer(ra, aa, {
-          ...(esikCpu !== undefined ? { esikCpu } : {}),
-          ...(esikP95 !== undefined ? { esikP95 } : {}),
+          ...(esikCpu === undefined ? {} : { esikCpu }),
+          ...(esikP95 === undefined ? {} : { esikP95 }),
           refMotor: motorOf(r),
           adayMotor: motorOf(a),
           refHedefTuru: r.hedef_turu || 'sunucu',
@@ -2871,8 +2871,8 @@ function yonlendiriciKur() {
           adaylar: hepsi.filter((id) => id !== ref).map(kosuOf),
           analiz: poller.cModulu('analiz.cjs'),
           esikler: {
-            ...(esikCpu !== undefined ? { esikCpu } : {}),
-            ...(esikP95 !== undefined ? { esikP95 } : {})
+            ...(esikCpu === undefined ? {} : { esikCpu }),
+            ...(esikP95 === undefined ? {} : { esikP95 })
           }
         });
       } catch (e) {

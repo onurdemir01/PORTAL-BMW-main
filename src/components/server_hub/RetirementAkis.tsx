@@ -159,13 +159,13 @@ export function asamalar(rec: RtRecord, t: RtTarget, bugun = new Date()): Asama[
     ? 'bitti'
     : geriAlindi
       ? 'atlandi'
-      : !stopBitti
-        ? 'bekliyor'
-        : kg === null
+      : stopBitti
+        ? kg === null
           ? 'bilinmiyor'
           : kg > 0
             ? 'suruyor'
-            : 'bitti';
+            : 'bitti'
+        : 'bekliyor';
   // SILME SAATI (2026-10-08): DELETE gunun herhangi bir saatinde degil, 23:00 (TR)'den
   // sonraki ilk turda baslar; kacirilan pencere ertesi geceye kalir. Admin "beklemeyi
   // atla" saati atlar. Saat sunucudan gelir (deleteAt), burada tahmin edilmez.

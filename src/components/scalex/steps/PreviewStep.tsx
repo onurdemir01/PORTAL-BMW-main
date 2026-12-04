@@ -246,15 +246,15 @@ const PreviewStep: React.FC<Props> = ({
       ? 'Önizleme güncelleniyor…'
       : r.exceedsMaxTargets
         ? 'Hedef sayısı sınırın üzerinde — kapsamı daraltın.'
-        : !writtenOk
-          ? written.trim()
-            ? 'Yazdığınız namespace adı eşleşmiyor.'
-            : 'Onaylamak için namespace adını yazın.'
-          : !reasonOk
+        : writtenOk
+          ? !reasonOk
             ? 'Gerekçe zorunlu.'
             : !ocoOk
               ? 'OCO numarası zorunlu.'
-              : '';
+              : ''
+          : written.trim()
+            ? 'Yazdığınız namespace adı eşleşmiyor.'
+            : 'Onaylamak için namespace adını yazın.';
 
   return (
     <div className={`space-y-4 transition-opacity ${bayat ? 'opacity-60' : ''}`} aria-busy={bayat}>

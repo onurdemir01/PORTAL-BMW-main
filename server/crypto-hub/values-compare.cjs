@@ -149,7 +149,7 @@ function uygula(lines, secimler) {
 
   for (const sec of istek) {
     const anahtar = String(sec?.anahtar || '').trim();
-    const deger = String(sec?.deger != null ? sec.deger : '');
+    const deger = String(sec?.deger == null ? '' : sec.deger);
     if (!anahtar) {
       continue;
     }

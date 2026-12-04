@@ -81,7 +81,7 @@ export function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
       olculmedi: number;
     } | null;
     return [
-      x.sayi != null ? `${x.altSinir ? 'en az ' : ''}${x.sayi} iş yükü (cluster başına)` : '',
+      x.sayi == null ? '' : `${x.altSinir ? 'en az ' : ''}${x.sayi} iş yükü (cluster başına)`,
       r
         ? `cluster tam ${r.cluster}, yalnız route’lu ns ${r.routeNs}, kesildi ${r.kesildi}, ölçülmedi ${r.olculmedi}`
         : '',
@@ -99,7 +99,7 @@ function npDizinAyrinti(x: Record<string, unknown>): string {
     .filter(([, n]) => n > 0)
     .map(([o, n]) => `${o.toUpperCase()} ${n}`);
   return [
-    x.toplam != null ? `${x.olculen ?? '—'}/${x.toplam} non-PROD sunucu ölçüldü` : '',
+    x.toplam == null ? '' : `${x.olculen ?? '—'}/${x.toplam} non-PROD sunucu ölçüldü`,
     x.maxTarih ? `son tarama ${x.maxTarih}` : '',
     x.kesildi ? 'satır tavanı aşıldı' : '',
     (x.celiski as string[] | undefined)?.length

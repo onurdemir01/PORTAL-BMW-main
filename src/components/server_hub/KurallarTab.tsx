@@ -922,7 +922,7 @@ function EtiketKuraliSatiri({
       className="border-t align-top"
       style={{
         borderColor: 'var(--border-subtle)',
-        background: k.gecerli !== k.varsayilan ? 'var(--bg-elevated)' : undefined
+        background: k.gecerli === k.varsayilan ? undefined : 'var(--bg-elevated)'
       }}
     >
       <td className="px-3 py-2">

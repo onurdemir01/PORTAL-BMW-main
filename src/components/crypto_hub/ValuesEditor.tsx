@@ -180,45 +180,7 @@ export function ValuesEditor({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {!duzenle ? (
-          <>
-            <button
-              type="button"
-              className={SM}
-              style={vbtn()}
-              disabled={!!busy}
-              onClick={() => void getir(maskeli)}
-            >
-              {maskeli ? (
-                <EyeIcon className="h-3.5 w-3.5" />
-              ) : (
-                <EyeSlashIcon className="h-3.5 w-3.5" />
-              )}
-              {maskeli ? 'Gerçek değerleri göster' : 'Maskele'}
-            </button>
-            <button
-              type="button"
-              className={SM}
-              style={vbtn('primary')}
-              disabled={!!busy || files.length === 0}
-              title={
-                files.length === 0
-                  ? 'Yazılabilecek values dosyası bulunamadı (bastion arşivi taranmamış olabilir)'
-                  : undefined
-              }
-              onClick={async () => {
-                // Gercek degerler OKUNAMADIYSA duzenleme acilmaz (2026-11-26): eskiden acilir ve
-                // taslak bos (ya da bayat) kalirdi; kullanicinin yazdigi kismi metin, kaydedilince
-                // butun dosyanin yerine gecebilirdi.
-                if (await getir(true)) {
-                  setDuzenle(true);
-                }
-              }}
-            >
-              <PencilSquareIcon className="h-3.5 w-3.5" /> Düzenle
-            </button>
-          </>
-        ) : (
+        {duzenle ? (
           <>
             <button
               type="button"
@@ -258,6 +220,44 @@ export function ValuesEditor({
                 </option>
               ))}
             </select>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className={SM}
+              style={vbtn()}
+              disabled={!!busy}
+              onClick={() => void getir(maskeli)}
+            >
+              {maskeli ? (
+                <EyeIcon className="h-3.5 w-3.5" />
+              ) : (
+                <EyeSlashIcon className="h-3.5 w-3.5" />
+              )}
+              {maskeli ? 'Gerçek değerleri göster' : 'Maskele'}
+            </button>
+            <button
+              type="button"
+              className={SM}
+              style={vbtn('primary')}
+              disabled={!!busy || files.length === 0}
+              title={
+                files.length === 0
+                  ? 'Yazılabilecek values dosyası bulunamadı (bastion arşivi taranmamış olabilir)'
+                  : undefined
+              }
+              onClick={async () => {
+                // Gercek degerler OKUNAMADIYSA duzenleme acilmaz (2026-11-26): eskiden acilir ve
+                // taslak bos (ya da bayat) kalirdi; kullanicinin yazdigi kismi metin, kaydedilince
+                // butun dosyanin yerine gecebilirdi.
+                if (await getir(true)) {
+                  setDuzenle(true);
+                }
+              }}
+            >
+              <PencilSquareIcon className="h-3.5 w-3.5" /> Düzenle
+            </button>
           </>
         )}
         <label

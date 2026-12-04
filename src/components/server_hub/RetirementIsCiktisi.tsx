@@ -277,7 +277,7 @@ export function IsGoruntuleyici({
   const terminalDurumu = ham === 'new' ? 'pending' : ham;
   const hataliBitti = !!v && v.bitti && (v.status === 'failed' || v.status === 'error');
   const ozet = hataliBitti ? hataOzeti(v.output) : [];
-  const baslik = `retirement-${kayitId}-${t.host}-${is.adim}${is.web != null ? `-${is.web}` : ''}-${is.jobId}`;
+  const baslik = `retirement-${kayitId}-${t.host}-${is.adim}${is.web == null ? '' : `-${is.web}`}-${is.jobId}`;
 
   const serit = (katmanda: boolean) => (
     <div
@@ -387,11 +387,7 @@ export function IsGoruntuleyici({
       >
         <p>Portal’ın kaydettiği sonuç: {KAYITLI_SONUC(t, is) || '—'}</p>
       </UyariKutusu>
-    ) : !v ? (
-      <div className="skeleton h-full rounded-xl" aria-busy="true">
-        <span className="sr-only">İş çıktısı yükleniyor…</span>
-      </div>
-    ) : (
+    ) : v ? (
       <AnsibleLogTerminal
         size="fill"
         className="h-full"
@@ -406,6 +402,10 @@ export function IsGoruntuleyici({
             : 'AWX henüz çıktı üretmedi — iş kuyrukta ya da başlıyor…'
         }
       />
+    ) : (
+      <div className="skeleton h-full rounded-xl" aria-busy="true">
+        <span className="sr-only">İş çıktısı yükleniyor…</span>
+      </div>
     );
 
   return (

@@ -81,15 +81,15 @@ const ClusterSelectStep: React.FC<{
     );
   }
   // KAPALI "DEVAM"IN SEBEBI soylenir.
-  const devamSebep = !env
-    ? 'Önce bir ortam seçin.'
-    : !tenant
+  const devamSebep = env
+    ? !tenant
       ? 'Bir tenant seçin.'
       : availableClusters.length === 0
         ? 'Bu tenant için aktif cluster yok.'
         : clusters.size === 0
           ? 'En az bir cluster işaretleyin.'
-          : null;
+          : null
+    : 'Önce bir ortam seçin.';
 
   return (
     <div className="space-y-4">

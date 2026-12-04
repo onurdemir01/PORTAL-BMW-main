@@ -50,7 +50,7 @@ async function sablonBul() {
   if (!templateId) {
     return null;
   }
-  return { templateId, serverId: row.awxServerId != null ? Number(row.awxServerId) : 0 };
+  return { templateId, serverId: row.awxServerId == null ? 0 : Number(row.awxServerId) };
 }
 
 /**

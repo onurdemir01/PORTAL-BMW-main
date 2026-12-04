@@ -670,10 +670,10 @@ function kaydet(app, deps) {
           deneme.neden = "Deneme işi başka bir template'e ait.";
         } else if (r.kayit.denemeKaynakHash !== kaynakHash) {
           deneme.neden = 'Denemeden sonra kaynak ayarları değişti.';
-        } else if (r.kayit.denemeHedefSurveyHash !== hedefSurveyHash) {
-          deneme.neden = "Denemeden sonra hedef survey'i değişti.";
-        } else {
+        } else if (r.kayit.denemeHedefSurveyHash === hedefSurveyHash) {
           deneme.gecerli = true;
+        } else {
+          deneme.neden = "Denemeden sonra hedef survey'i değişti.";
         }
       } catch (err) {
         deneme.neden = `Deneme işi okunamadı: ${mesajOf(err, sunucuAdi(to))}`;
@@ -1636,14 +1636,7 @@ function kaydet(app, deps) {
     // Kaynak sunucu Portal'da yoksa / kapaliysa ya da template orada okunamiyorsa geri alma karti
     // olu bir baga cevirir (maestro2 emekli olduktan sonra servis sessizce kullanilamaz olur).
     const kaynakS = getServerById(kayit.fromServer);
-    if (!kaynakS) {
-      say.engeller.push({
-        anahtar: 'kaynak_sunucu_yok',
-        baslik: `Kaynak sunucu #${kayit.fromServer} Portal'da yok ya da devre dışı`,
-        adet: 1,
-        ipucu: 'Kart çalışmayan bir sunucuya bağlanırdı; geri alma yapılamaz.'
-      });
-    } else {
+    if (kaynakS) {
       const kD = await guvenliOku(
         () => getTemplateDetailOnServer(kayit.fromServer, kayit.fromTemplate),
         undefined,
@@ -1656,6 +1649,13 @@ function kaydet(app, deps) {
           hata: kD.hata
         });
       }
+    } else {
+      say.engeller.push({
+        anahtar: 'kaynak_sunucu_yok',
+        baslik: `Kaynak sunucu #${kayit.fromServer} Portal'da yok ya da devre dışı`,
+        adet: 1,
+        ipucu: 'Kart çalışmayan bir sunucuya bağlanırdı; geri alma yapılamaz.'
+      });
     }
     const uyarilar = [];
     try {

@@ -520,7 +520,7 @@ export function NodeDegisiklikModal({
             {grup.roller.map((r) => {
               const id = `node-yeni-${r.rol}`;
               const deger = yeniDeger(r.rol);
-              const hataMetni = deger !== '' ? degerHatasi(deger, r.bicim) : null;
+              const hataMetni = deger === '' ? null : degerHatasi(deger, r.bicim);
               return (
                 <div key={r.rol} className="space-y-1 min-w-0" data-rol={r.rol}>
                   <label
@@ -569,7 +569,15 @@ export function NodeDegisiklikModal({
                     >
                       {hataMetni}
                     </div>
-                  ) : deger !== '' ? (
+                  ) : deger === '' ? (
+                    <div
+                      id={`${id}-durum`}
+                      className="text-[12px]"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      {METIN.bosRolNotu}
+                    </div>
+                  ) : (
                     <div
                       id={`${id}-durum`}
                       className="text-[12px] break-all"
@@ -578,14 +586,6 @@ export function NodeDegisiklikModal({
                       {(onaysiz ? METIN.onaysiz.gorunum : METIN.smartGorunum)(
                         maskele(deger, r.bicim)
                       )}
-                    </div>
-                  ) : (
-                    <div
-                      id={`${id}-durum`}
-                      className="text-[12px]"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      {METIN.bosRolNotu}
                     </div>
                   )}
                 </div>

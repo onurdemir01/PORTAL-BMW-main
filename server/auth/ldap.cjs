@@ -260,14 +260,14 @@ async function authenticateLdap(username, password, lookup) {
   const rawPhoto = userEntry.thumbnailPhoto || userEntry.jpegPhoto || null;
   const avatarUrl = normalizePhotoToDataUrl(rawPhoto);
 
-  if (!rawPhoto) {
-    console.log(
-      `[LDAP] ${username} icin fotograf alani bulunamadi. Mevcut alanlar: ${Object.keys(userEntry).join(', ')}`
-    );
-  } else {
+  if (rawPhoto) {
     const len = Buffer.isBuffer(rawPhoto) ? rawPhoto.length : String(rawPhoto).length;
     console.log(
       `[LDAP] ${username} fotograf: boyut=${len}b, avatarUrl=${avatarUrl ? 'ok' : 'null'}`
+    );
+  } else {
+    console.log(
+      `[LDAP] ${username} icin fotograf alani bulunamadi. Mevcut alanlar: ${Object.keys(userEntry).join(', ')}`
     );
   }
 

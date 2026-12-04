@@ -1058,9 +1058,8 @@ function initCryptoHub(app) {
       (a) => acik.has(a.app) || (a.app === 'metaco' && nodeGorunen)
     );
     const apps = suzulmus.map((a) =>
-      a.app !== 'metaco'
-        ? a
-        : {
+      a.app === 'metaco'
+        ? {
             ...a,
             domains: a.domains.map((d) => ({
               ...d,
@@ -1071,6 +1070,7 @@ function initCryptoHub(app) {
               }))
             }))
           }
+        : a
     );
     res.json({ ok: true, apps });
   });
@@ -1345,7 +1345,7 @@ function initCryptoHub(app) {
       const reg = require('../ansible/playbook-registry.cjs');
       const row = await reg.getByKey(OPS_KEY).catch(() => null);
       const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
-      const serverId = row?.awxServerId != null ? Number(row.awxServerId) : 0;
+      const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
       if (!templateId) {
         return res.status(501).json({
           ok: false,
@@ -1914,7 +1914,7 @@ function initCryptoHub(app) {
       const reg = require('../ansible/playbook-registry.cjs');
       const row = await reg.getByKey(REGISTRY_KEY).catch(() => null);
       const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
-      const serverId = row?.awxServerId != null ? Number(row.awxServerId) : 0;
+      const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
       if (!templateId) {
         return res.status(501).json({
           ok: false,

@@ -84,18 +84,7 @@ export default function CokluGrafik({
         </span>
       </figcaption>
       <div ref={ref} className="relative w-full">
-        {!tum.length ? (
-          <div
-            className="flex items-center justify-center rounded-lg border border-dashed text-[12px]"
-            style={{
-              height: YUKSEKLIK,
-              borderColor: 'var(--border)',
-              color: 'var(--text-secondary)'
-            }}
-          >
-            Bu ölçü seçili koşularda ölçülmedi.
-          </div>
-        ) : (
+        {tum.length ? (
           <svg
             width={genislik}
             height={YUKSEKLIK}
@@ -191,6 +180,17 @@ export default function CokluGrafik({
               );
             })}
           </svg>
+        ) : (
+          <div
+            className="flex items-center justify-center rounded-lg border border-dashed text-[12px]"
+            style={{
+              height: YUKSEKLIK,
+              borderColor: 'var(--border)',
+              color: 'var(--text-secondary)'
+            }}
+          >
+            Bu ölçü seçili koşularda ölçülmedi.
+          </div>
         )}
         {ipucu && (
           <div

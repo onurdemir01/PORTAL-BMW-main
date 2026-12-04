@@ -352,7 +352,15 @@ export default function AppHubPage() {
           onRetry={yenile}
           retrying={yukleniyor}
         />
-      ) : !detay ? (
+      ) : detay ? (
+        detay.tip === 'jboss' ? (
+          <JbossGorunum key={`${detay.ad}-${okundu}`} d={detay} onYenile={yenile} />
+        ) : detay.tip === 'was' ? (
+          <WasGorunum d={detay} />
+        ) : (
+          <OcpGorunum key={`${detay.ad}-${okundu}`} d={detay} onYenile={yenile} />
+        )
+      ) : (
         <div className="space-y-3">
           <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
             {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -361,12 +369,6 @@ export default function AppHubPage() {
           </div>
           <div className="h-64 card skeleton" />
         </div>
-      ) : detay.tip === 'jboss' ? (
-        <JbossGorunum key={`${detay.ad}-${okundu}`} d={detay} onYenile={yenile} />
-      ) : detay.tip === 'was' ? (
-        <WasGorunum d={detay} />
-      ) : (
-        <OcpGorunum key={`${detay.ad}-${okundu}`} d={detay} onYenile={yenile} />
       )}
     </div>
   );

@@ -374,9 +374,7 @@ function SuzgecPenceresi<T>({
             )}
             {hata ? (
               <LoadError title="Değerler okunamadı" message={hata} compact />
-            ) : !liste ? (
-              <div style={{ color: 'var(--text-muted)' }}>Değerler okunuyor…</div>
-            ) : (
+            ) : liste ? (
               <>
                 <div className="max-h-56 overflow-y-auto space-y-0.5">
                   {liste.d.degerler.length === 0 && (
@@ -414,6 +412,8 @@ function SuzgecPenceresi<T>({
                   </div>
                 )}
               </>
+            ) : (
+              <div style={{ color: 'var(--text-muted)' }}>Değerler okunuyor…</div>
             )}
           </>
         )}
@@ -1028,102 +1028,104 @@ export function EarTablo<T>({
               </tr>
             </thead>
             <tbody>
-              {!sayfa ? (
+              {sayfa ? (
+                sayfa.satirlar.length === 0 ? (
+                  <TableEmptyRow
+                    colSpan={kolonSayisi}
+                    title="Kayıt bulunamadı."
+                    description={bosMetin}
+                  />
+                ) : (
+                  sayfa.satirlar.map((r) => {
+                    const a = satirAnahtari(r);
+                    const ac = acikSatir === a;
+                    return (
+                      <React.Fragment key={a}>
+                        <tr
+                          className={`border-t ${onSatir || acilir ? 'cursor-pointer' : ''}`}
+                          style={{ borderColor: 'var(--border)' }}
+                          onClick={() =>
+                            acilir ? setAcikSatir(ac ? null : a) : onSatir && onSatir(r)
+                          }
+                        >
+                          {acilir && (
+                            <td className={TD}>
+                              {/* Klavye ve ekran okuyucu: satır tıklaması yalnız fare içindi (2026-11-07). */}
+                              <button
+                                type="button"
+                                aria-expanded={ac}
+                                aria-label={`${satirEtiketi ? satirEtiketi(r) : a} ayrıntısı`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setAcikSatir(ac ? null : a);
+                                }}
+                                className="align-middle"
+                              >
+                                {ac ? (
+                                  <ChevronDownIcon className="w-3.5 h-3.5" aria-hidden />
+                                ) : (
+                                  <ChevronRightIcon className="w-3.5 h-3.5" aria-hidden />
+                                )}
+                              </button>
+                            </td>
+                          )}
+                          {secimVar && (
+                            <td className={TD} onClick={(e) => e.stopPropagation()}>
+                              <input
+                                type="checkbox"
+                                aria-label={`seç: ${a}`}
+                                checked={secili.has(a)}
+                                onChange={(e) => {
+                                  const m = new Map(secili);
+                                  if (e.target.checked) {
+                                    m.set(a, r);
+                                  } else {
+                                    m.delete(a);
+                                  }
+                                  setSecili(m);
+                                }}
+                              />
+                            </td>
+                          )}
+                          {gorunenKolonlar.map((k) => (
+                            // Tek satır: uzun metin Kirp ile kırpılır (tamamı title'da); tablo yatay kayar.
+                            <td key={k.anahtar} className={`${TD} whitespace-nowrap`}>
+                              {k.hucre(r)}
+                            </td>
+                          ))}
+                        </tr>
+                        {ac && acilir && (
+                          <tr>
+                            <td
+                              colSpan={kolonSayisi}
+                              className="p-0"
+                              // Soluk metin (--text-muted, PF6 gray-50) düz --bg-elevated üstünde açık temada
+                              // 4.42:1 (AA altı); yüzeyle karışık zemin 4.70 / koyu 5.23 (Nginx tablosu deseni).
+                              style={{
+                                background:
+                                  'color-mix(in srgb, var(--bg-elevated) 45%, var(--bg-surface))'
+                              }}
+                            >
+                              <div
+                                className="sticky left-0 px-3"
+                                style={gorunurGenislik ? { width: gorunurGenislik } : undefined}
+                                data-testid="ear-tablo-acilir"
+                              >
+                                {acilir(r)}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })
+                )
+              ) : (
                 <tr>
                   <td colSpan={kolonSayisi} className={TD} style={{ color: 'var(--text-muted)' }}>
                     Okunuyor…
                   </td>
                 </tr>
-              ) : sayfa.satirlar.length === 0 ? (
-                <TableEmptyRow
-                  colSpan={kolonSayisi}
-                  title="Kayıt bulunamadı."
-                  description={bosMetin}
-                />
-              ) : (
-                sayfa.satirlar.map((r) => {
-                  const a = satirAnahtari(r);
-                  const ac = acikSatir === a;
-                  return (
-                    <React.Fragment key={a}>
-                      <tr
-                        className={`border-t ${onSatir || acilir ? 'cursor-pointer' : ''}`}
-                        style={{ borderColor: 'var(--border)' }}
-                        onClick={() =>
-                          acilir ? setAcikSatir(ac ? null : a) : onSatir && onSatir(r)
-                        }
-                      >
-                        {acilir && (
-                          <td className={TD}>
-                            {/* Klavye ve ekran okuyucu: satır tıklaması yalnız fare içindi (2026-11-07). */}
-                            <button
-                              type="button"
-                              aria-expanded={ac}
-                              aria-label={`${satirEtiketi ? satirEtiketi(r) : a} ayrıntısı`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setAcikSatir(ac ? null : a);
-                              }}
-                              className="align-middle"
-                            >
-                              {ac ? (
-                                <ChevronDownIcon className="w-3.5 h-3.5" aria-hidden />
-                              ) : (
-                                <ChevronRightIcon className="w-3.5 h-3.5" aria-hidden />
-                              )}
-                            </button>
-                          </td>
-                        )}
-                        {secimVar && (
-                          <td className={TD} onClick={(e) => e.stopPropagation()}>
-                            <input
-                              type="checkbox"
-                              aria-label={`seç: ${a}`}
-                              checked={secili.has(a)}
-                              onChange={(e) => {
-                                const m = new Map(secili);
-                                if (e.target.checked) {
-                                  m.set(a, r);
-                                } else {
-                                  m.delete(a);
-                                }
-                                setSecili(m);
-                              }}
-                            />
-                          </td>
-                        )}
-                        {gorunenKolonlar.map((k) => (
-                          // Tek satır: uzun metin Kirp ile kırpılır (tamamı title'da); tablo yatay kayar.
-                          <td key={k.anahtar} className={`${TD} whitespace-nowrap`}>
-                            {k.hucre(r)}
-                          </td>
-                        ))}
-                      </tr>
-                      {ac && acilir && (
-                        <tr>
-                          <td
-                            colSpan={kolonSayisi}
-                            className="p-0"
-                            // Soluk metin (--text-muted, PF6 gray-50) düz --bg-elevated üstünde açık temada
-                            // 4.42:1 (AA altı); yüzeyle karışık zemin 4.70 / koyu 5.23 (Nginx tablosu deseni).
-                            style={{
-                              background:
-                                'color-mix(in srgb, var(--bg-elevated) 45%, var(--bg-surface))'
-                            }}
-                          >
-                            <div
-                              className="sticky left-0 px-3"
-                              style={gorunurGenislik ? { width: gorunurGenislik } : undefined}
-                              data-testid="ear-tablo-acilir"
-                            >
-                              {acilir(r)}
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })
               )}
             </tbody>
           </table>

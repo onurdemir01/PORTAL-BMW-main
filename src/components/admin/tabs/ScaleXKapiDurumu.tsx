@@ -112,11 +112,11 @@ export function kuralCumleleri(k: ScaleXKapiKurallari, prod: ScaleXGatePolicy): 
       : `SMART prod dışı ortamda da (örnek: ${k.prodDisi.ortam}) sorulur.`,
     // OCO ortam LİSTESİ tanımlıyken boş ortam listede olmadığı için OCO istenmez; kart bunu
     // saklamaz. (Ortamsız istek bugün her uçta 400 alır; bu kural savunma katmanıdır.)
-    !b.prodSayilir
-      ? 'Ortam bilinmiyorsa prod sayılmaz.'
-      : prodGibi
+    b.prodSayilir
+      ? prodGibi
         ? 'Ortam bilinmiyorsa prod sayılır: onay kapıları prod’daki gibi uygulanır.'
-        : `Ortam bilinmiyorsa SMART için prod sayılır; OCO: ${OCO_KARARI[b.oco]} (OCO ortam listesinde yer almıyor).`,
+        : `Ortam bilinmiyorsa SMART için prod sayılır; OCO: ${OCO_KARARI[b.oco]} (OCO ortam listesinde yer almıyor).`
+      : 'Ortam bilinmiyorsa prod sayılmaz.',
     dryRunSerbest
       ? 'Ön kontrol (dry_run) hiçbir kapıdan geçmez.'
       : `Ön kontrol (dry_run): ${OCO_KARARI[k.dryRun.oco]}; ${smartMetni(k.dryRun)}.`,
@@ -239,13 +239,13 @@ const ScaleXKapiDurumu: React.FC<Props> = ({ reloadKey = 0, onOrnekBaglam }) => 
       {durum.oco && (
         <p className="text-xs text-[var(--text-secondary)]" data-testid="scalex-oco-kapsami">
           <strong>OCO istenen ortamlar:</strong>{' '}
-          {!durum.oco.enabled
-            ? 'hiçbiri — OCO kapısı kapalı.'
-            : durum.oco.environments === null
+          {durum.oco.enabled
+            ? durum.oco.environments === null
               ? 'yalnız production (ortam listesi tanımlı değil).'
               : durum.oco.environments.length
                 ? `${durum.oco.environments.join(', ')} (OCO ayarındaki ortam listesi).`
-                : 'hiçbiri — OCO ortam listesi boş.'}
+                : 'hiçbiri — OCO ortam listesi boş.'
+            : 'hiçbiri — OCO kapısı kapalı.'}
         </p>
       )}
 

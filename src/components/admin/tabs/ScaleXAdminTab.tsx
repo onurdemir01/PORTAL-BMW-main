@@ -62,10 +62,10 @@ const RbacFindings: React.FC = () => {
     setErr(null);
     try {
       const r = await scalexApi.rbacFindings();
-      if (!r.ok) {
-        setErr(r.message || 'Bulgular okunamadi.');
-      } else {
+      if (r.ok) {
         setRows(r.findings || []);
+      } else {
+        setErr(r.message || 'Bulgular okunamadi.');
       }
     } catch (e) {
       setErr((e as Error).message);
@@ -264,10 +264,10 @@ const DiscoveryTiming: React.FC = () => {
     setErr(null);
     try {
       const r = await scalexApi.discoveryTiming(TIMING_LIMIT);
-      if (!r.ok) {
-        setErr(r.message || 'Ölçümler okunamadı.');
-      } else {
+      if (r.ok) {
         setRows(r.timings || []);
+      } else {
+        setErr(r.message || 'Ölçümler okunamadı.');
       }
     } catch (e) {
       setErr((e as Error).message);
@@ -1025,7 +1025,7 @@ export function IsGecmisiPanel() {
           <p className="mt-0.5 text-xs text-[var(--text-muted)]">
             Son 200 ScaleX işlemi. Admin tümünü, diğer kullanıcılar yalnızca kendi işlerini görür.{' '}
             <strong>UNKNOWN</strong> = uzlaştırıcı işin durumunu okuyamadı
-            {unknownSaat !== null ? ` (${unknownSaat} saat beklendi` : ' (beklendi'} ya da AWX
+            {unknownSaat === null ? ' (beklendi' : ` (${unknownSaat} saat beklendi`} ya da AWX
             yanıtı okunamayacak kadar büyük) — “başarısız” demek <em>değil</em>.
           </p>
         </div>

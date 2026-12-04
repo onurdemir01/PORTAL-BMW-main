@@ -719,16 +719,7 @@ function parametreler(ham, { sni, hedefTuru = 'sunucu' } = {}) {
   let hizlar = null;
   let baglantilar = null;
   let isParcacigi = null;
-  if (!wrk) {
-    const hamHizlar = al('hizlar');
-    if (!Array.isArray(hamHizlar) || hamHizlar.length === 0) {
-      return red(400, 'gecersiz_istek', 'hizlar en az bir değer içermeli.');
-    }
-    hizlar = hamHizlar.map(tamSayi);
-    if (hizlar.some((h) => h === null)) {
-      return red(400, 'gecersiz_istek', 'hizlar tam sayı olmalı.');
-    }
-  } else {
+  if (wrk) {
     const hamBaglantilar = al('baglantilar');
     if (!Array.isArray(hamBaglantilar) || hamBaglantilar.length === 0) {
       return red(400, 'gecersiz_istek', 'baglantilar en az bir değer içermeli.');
@@ -740,6 +731,15 @@ function parametreler(ham, { sni, hedefTuru = 'sunucu' } = {}) {
     isParcacigi = tamSayi(al('is_parcacigi'));
     if (isParcacigi === null) {
       return red(400, 'gecersiz_istek', 'is_parcacigi tam sayı olmalı.');
+    }
+  } else {
+    const hamHizlar = al('hizlar');
+    if (!Array.isArray(hamHizlar) || hamHizlar.length === 0) {
+      return red(400, 'gecersiz_istek', 'hizlar en az bir değer içermeli.');
+    }
+    hizlar = hamHizlar.map(tamSayi);
+    if (hizlar.some((h) => h === null)) {
+      return red(400, 'gecersiz_istek', 'hizlar tam sayı olmalı.');
     }
   }
   const sayilar = {};
@@ -798,20 +798,7 @@ function parametreler(ham, { sni, hedefTuru = 'sunucu' } = {}) {
     }
   };
   let tavanRps = null;
-  if (!wrk) {
-    const tavanHiz = serbest ? SINIRLAR.serbestTavanRps : SINIRLAR.maxHiz;
-    if (hizlar.length > SINIRLAR.maxHizSayisi) {
-      asim.push(`en çok ${SINIRLAR.maxHizSayisi} hız`);
-    }
-    if (new Set(hizlar).size !== hizlar.length) {
-      asim.push('aynı hız iki kez');
-    }
-    for (const h of hizlar) {
-      if (h < SINIRLAR.hizMin || h > tavanHiz) {
-        asim.push(`hız ${h} izinli aralıkta değil (1..${tavanHiz}${serbest ? SERBEST_EKI : ''})`);
-      }
-    }
-  } else {
+  if (wrk) {
     const tavanBaglanti = serbest ? SINIRLAR.serbestMaxBaglanti : SINIRLAR.maxBaglanti;
     tavanRps = serbest ? SINIRLAR.serbestTavanRps : SINIRLAR.maxTavanRps;
     if (baglantilar.length > SINIRLAR.maxBaglantiSayisi) {
@@ -841,6 +828,19 @@ function parametreler(ham, { sni, hedefTuru = 'sunucu' } = {}) {
         if (n % isParcacigi !== 0) {
           asim.push(`bağlantı ${n}, iş parçacığı sayısına (${isParcacigi}) tam bölünmüyor`);
         }
+      }
+    }
+  } else {
+    const tavanHiz = serbest ? SINIRLAR.serbestTavanRps : SINIRLAR.maxHiz;
+    if (hizlar.length > SINIRLAR.maxHizSayisi) {
+      asim.push(`en çok ${SINIRLAR.maxHizSayisi} hız`);
+    }
+    if (new Set(hizlar).size !== hizlar.length) {
+      asim.push('aynı hız iki kez');
+    }
+    for (const h of hizlar) {
+      if (h < SINIRLAR.hizMin || h > tavanHiz) {
+        asim.push(`hız ${h} izinli aralıkta değil (1..${tavanHiz}${serbest ? SERBEST_EKI : ''})`);
       }
     }
   }
@@ -1384,17 +1384,17 @@ function onKontrolDegerlendir(
   if (aracli) {
     const aracHata =
       typeof ok.arac_hata === 'string' && ok.arac_hata.trim() ? ok.arac_hata.trim() : '';
-    if (ok.arac_dogrulandi !== true) {
-      engeller.push(
-        `yük aracı kopyası doğrulanamadı: ${aracHata || 'ölçülemedi (playbook araç kopyalamayı desteklemiyor olabilir; Ansible deposunu güncelleyin)'}`
-      );
-    } else {
+    if (ok.arac_dogrulandi === true) {
       if (aracSha256 && ok.arac_sha256 !== aracSha256) {
         engeller.push("yük aracı kopyasının sha256'sı araç setiyle aynı değil");
       }
       if (aracHata) {
         engeller.push(`yük aracı çalıştırılamadı: ${aracHata}`);
       }
+    } else {
+      engeller.push(
+        `yük aracı kopyası doğrulanamadı: ${aracHata || 'ölçülemedi (playbook araç kopyalamayı desteklemiyor olabilir; Ansible deposunu güncelleyin)'}`
+      );
     }
   }
   const toplam = SAYI(ok.yollar_toplam);
@@ -1761,7 +1761,7 @@ function ekstraDegiskenler({
     yuk_wrk_sha256: arac ? String(arac.wrkSha256 ?? '') : '',
     yuk_protokol: p.protokol === 'h2' ? 'h2' : 'h1',
     yuk_srv_ayar: srv ? '1' : '0',
-    yuk_srv_seviye: srv?.seviye != null ? String(srv.seviye) : '',
+    yuk_srv_seviye: srv?.seviye == null ? '' : String(srv.seviye),
     yuk_srv_static: srv?.static ? '1' : '0',
     yuk_srv_dizin: srv ? String(srv.dizin) : ''
   };
@@ -1901,13 +1901,7 @@ function ekstraDegiskenleriDenetle(ev, { simdiSn = Math.floor(Date.now() / 1000)
       );
     }
     // wrk adimlari (k6'da bos): baglantilar tekil, is parcacigi en kucuk baglantiyi asmaz ve her birini boler.
-    if (!wrk) {
-      for (const k of ['yuk_baglantilar', 'yuk_is_parcacigi', 'yuk_tavan_rps']) {
-        if (ev[k] !== '') {
-          ihlal.push(k);
-        }
-      }
-    } else {
+    if (wrk) {
       const b = kademeler(
         'yuk_baglantilar',
         serbest ? SINIRLAR.serbestMaxBaglanti : SINIRLAR.maxBaglanti
@@ -1925,6 +1919,12 @@ function ekstraDegiskenleriDenetle(ev, { simdiSn = Math.floor(Date.now() / 1000)
         ihlal.push('yuk_is_parcacigi');
       }
       aralik('yuk_tavan_rps', 1, serbest ? SINIRLAR.serbestTavanRps : SINIRLAR.maxTavanRps);
+    } else {
+      for (const k of ['yuk_baglantilar', 'yuk_is_parcacigi', 'yuk_tavan_rps']) {
+        if (ev[k] !== '') {
+          ihlal.push(k);
+        }
+      }
     }
     aralik('yuk_tekrar', 1, SINIRLAR.maxTekrar);
     if (!KIPLER.has(ev.yuk_kip)) {
@@ -2625,7 +2625,7 @@ async function hedefAdaylariOku({ query, sql = null, k = null, hostlar = null })
     );
     kolonlar = new Set(
       (r.recordset || [])
-        .map((c) => String(c?.name != null ? c.name : '').toLowerCase())
+        .map((c) => String(c?.name == null ? '' : c.name).toLowerCase())
         .filter(Boolean)
     );
   } catch (e) {

@@ -192,9 +192,7 @@ export default function KosuListesi({
     : KOLONLAR;
   const secimNedeni = (k: NlKosu) => {
     if (!secilebilir(k)) {
-      return !sahip(k)
-        ? 'Yalnız kaydı başlatan kişi ya da Admin silebilir.'
-        : 'Süren iş silinemez.';
+      return sahip(k) ? 'Süren iş silinemez.' : 'Yalnız kaydı başlatan kişi ya da Admin silebilir.';
     }
     if (doldu) {
       return `En çok ${SIL_MAX_TOPLU} kayıt seçilebilir.`;

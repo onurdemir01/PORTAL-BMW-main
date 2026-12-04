@@ -383,7 +383,7 @@ function agirOku(sh, hedefHostlar) {
       : null;
   return sinirliParalel(hedefHostlar, JVM_AGIR_ESZAMAN, (h) =>
     Promise.resolve()
-      .then(() => (kolP !== null ? sh.loadJvmAgir(h.host, { kol: kolP }) : sh.loadJvmAgir(h.host)))
+      .then(() => (kolP === null ? sh.loadJvmAgir(h.host) : sh.loadJvmAgir(h.host, { kol: kolP })))
       .catch(() => new Map())
   );
 }

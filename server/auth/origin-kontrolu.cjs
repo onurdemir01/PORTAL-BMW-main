@@ -52,7 +52,7 @@ function kokenUygunMu(req) {
   if (origin === 'null') {
     return { ok: false, sebep: 'origin-null' };
   }
-  const k = kokenCoz(origin !== undefined ? origin : referer);
+  const k = kokenCoz(origin === undefined ? referer : origin);
   if (!k) {
     return { ok: false, sebep: 'cozulemedi' };
   }

@@ -497,23 +497,23 @@ async function planIlerlet(r) {
     neden = `BEKLENMEDİK: salt okunur ön kontrol işi #${r.plan_job_id} sonucu OK (${s.mesaj}) — silme kipinde koşmuş olabilir; AWX'ten ve sunucudan kontrol edin`;
   } else if (s.sonuc !== 'PLAN') {
     neden = `${s.sonuc || '?'} ${s.mesaj}`.trim();
-  } else if (!fp) {
-    neden = `parmak izi yok: ${s.mesaj}`;
-  } else {
+  } else if (fp) {
     neden = lsEksigi(r, s.ear);
+  } else {
+    neden = `parmak izi yok: ${s.mesaj}`;
   }
   let yazildi;
-  if (!neden) {
-    yazildi = await gecis(r.id, 'PLANLANIYOR', 'PLAN_HAZIR', {
-      plan_json: pj,
-      plan_bitis_at: SIMDI,
-      sonuc: M(s.mesaj, 1000) || null
-    });
-  } else {
+  if (neden) {
     yazildi = await gecis(r.id, 'PLANLANIYOR', 'PLAN_HATA', {
       plan_json: pj,
       plan_bitis_at: SIMDI,
       sonuc: M(neden, 1000)
+    });
+  } else {
+    yazildi = await gecis(r.id, 'PLANLANIYOR', 'PLAN_HAZIR', {
+      plan_json: pj,
+      plan_bitis_at: SIMDI,
+      sonuc: M(s.mesaj, 1000) || null
     });
   }
   if (yazildi) {
@@ -544,7 +544,7 @@ async function envanterBaslat(host, idler, kim) {
       baslatan: kim,
       req: sozdeIstek(kim)
     });
-    kosuId = k?.id != null ? Number(k.id) : null;
+    kosuId = k?.id == null ? null : Number(k.id);
     const ph = k?.ilkParti?.hata;
     // ilkParti.hata: AWX isi baslatilamadi (gecici: poller yeniden dener / son deneme: tarama sonucsuz biter).
     if (ph) {

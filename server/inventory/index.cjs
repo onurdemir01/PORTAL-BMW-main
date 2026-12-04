@@ -93,8 +93,8 @@ async function readAliases() {
 }
 
 async function setAlias(tableName, alias, extra = {}) {
-  const schemaName = extra.schemaName != null ? String(extra.schemaName) : null;
-  const description = extra.description != null ? String(extra.description) : null;
+  const schemaName = extra.schemaName == null ? null : String(extra.schemaName);
+  const description = extra.description == null ? null : String(extra.description);
   const isActive = extra.isActive !== false;
   const language = extra.language ? String(extra.language) : 'tr';
   const sortOrder = Number.isFinite(Number(extra.sortOrder)) ? Number(extra.sortOrder) : 0;

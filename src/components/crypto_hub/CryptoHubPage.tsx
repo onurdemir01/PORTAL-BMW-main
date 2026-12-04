@@ -604,7 +604,19 @@ function SurumTab({
                 Eski sürümler aşağıda, bastion arşivinden okunuyor.
               </div>
             </div>
-          ) : !v?.measured ? (
+          ) : v?.measured ? (
+            <>
+              <div
+                className="text-2xl font-semibold tabular-nums mt-1"
+                style={{ color: v.newer.length ? 'var(--status-warning)' : 'var(--text-primary)' }}
+              >
+                {v.latest || '—'}
+              </div>
+              <div className="text-[11px] mt-1" style={{ color: 'var(--text-secondary)' }}>
+                {v.newer.length ? v.newer.length + ' yeni sürüm var' : 'Koşan sürüm en güncel.'}
+              </div>
+            </>
+          ) : (
             // OLCULEMEDI: bos etiket listesi "guncelsiniz" DEMEK DEGIL.
             <div className="mt-1 space-y-1">
               <span
@@ -618,18 +630,6 @@ function SurumTab({
                 anlamına <b>gelmez</b>.
               </div>
             </div>
-          ) : (
-            <>
-              <div
-                className="text-2xl font-semibold tabular-nums mt-1"
-                style={{ color: v.newer.length ? 'var(--status-warning)' : 'var(--text-primary)' }}
-              >
-                {v.latest || '—'}
-              </div>
-              <div className="text-[11px] mt-1" style={{ color: 'var(--text-secondary)' }}>
-                {v.newer.length ? v.newer.length + ' yeni sürüm var' : 'Koşan sürüm en güncel.'}
-              </div>
-            </>
           )}
         </section>
       </div>

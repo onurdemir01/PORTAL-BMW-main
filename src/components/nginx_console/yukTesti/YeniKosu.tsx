@@ -756,7 +756,7 @@ export default function YeniKosu({
       setOkKayit(null);
       setOkEski('');
       toast.success(
-        `Ön kontrol başlatıldı (#${r.kosuId}${r.jobId != null ? `, AWX iş #${r.jobId}` : ''}).`
+        `Ön kontrol başlatıldı (#${r.kosuId}${r.jobId == null ? '' : `, AWX iş #${r.jobId}`}).`
       );
       void okKayitOku(r.kosuId);
     } catch (e) {
@@ -782,7 +782,7 @@ export default function YeniKosu({
       });
       if (r.ok && r.kosuId != null) {
         toast.success(
-          `Yük testi başladı (koşu #${r.kosuId}${r.jobId != null ? `, AWX iş #${r.jobId}` : ''}).`
+          `Yük testi başladı (koşu #${r.kosuId}${r.jobId == null ? '' : `, AWX iş #${r.jobId}`}).`
         );
         setOnayAcik(false);
         onBasladi(r.kosuId);
@@ -877,12 +877,12 @@ export default function YeniKosu({
       ? adim.degerler.length * param.tekrar
       : null;
   const tavanSn = butceTavani(sinir, !!sunucuAyar);
-  const butceOran = butce != null ? Math.min(1, butce / tavanSn) : 0;
+  const butceOran = butce == null ? 0 : Math.min(1, butce / tavanSn);
   const butceTon = butce != null && butce > tavanSn ? 'hata' : butceOran > 0.85 ? 'uyari' : 'aksan';
   const dk = Math.floor(tavanSn / 60);
   // wrk tavan satiri: en kucuk baglanti icin bekleme. B3: olculmus cok kucuk limit artik sinir degil (uyari).
   const enKucukBaglanti = baglantilar?.length ? Math.min(...baglantilar) : null;
-  const bekleme = enKucukBaglanti != null ? baglantiBeklemesiMs(enKucukBaglanti, tavan) : null;
+  const bekleme = enKucukBaglanti == null ? null : baglantiBeklemesiMs(enKucukBaglanti, tavan);
   const gelismisGorunur = gelismisAcik;
   const gelismisOzeti = [
     `tekrar ${param.tekrar}`,
@@ -898,9 +898,8 @@ export default function YeniKosu({
   ].join(' · ');
   // On kontrol bu formu artik kapsamiyor (form degisti / sunucu eski dedi / 15 dk doldu).
   const okGecersiz = formDegisti || !!okEski || (kalanMs != null && kalanMs <= 0);
-  const neden = !araclarHazir
-    ? 'Yük araçları hazır değil.'
-    : sinifReddi
+  const neden = araclarHazir
+    ? sinifReddi
       ? sinifEngeli
       : !gecerli
         ? 'Önce formdaki eksikleri giderin.'
@@ -922,7 +921,8 @@ export default function YeniKosu({
                         ? okEski
                         : kalanMs != null && kalanMs <= 0
                           ? 'Ön kontrol 15 dakikadan eski — yeniden çalıştırın.'
-                          : null;
+                          : null
+    : 'Yük araçları hazır değil.';
   // Onay basamagi: on kontrol kaydi serbestse IP yazdirilir (sunucu da confirmText === hedef_ip ister).
   const onayIp = (okKayit?.hedefTuru ?? hedefTuru) === 'serbest';
   const vhostYardimi = serbest
@@ -1168,7 +1168,7 @@ export default function YeniKosu({
                       key={y.host}
                       value={y.host}
                       disabled={!y.uygun || y.host === sunucuHost}
-                    >{`${y.host} · ${y.env || '?'}${!y.uygun ? ` — ${nedenMetni(y.neden) || 'uygun değil'}` : y.host === sunucuHost ? ' — hedefle aynı' : ''}`}</option>
+                    >{`${y.host} · ${y.env || '?'}${y.uygun ? (y.host === sunucuHost ? ' — hedefle aynı' : '') : ` — ${nedenMetni(y.neden) || 'uygun değil'}`}`}</option>
                   ))}
                 </select>
               </Alan>
@@ -1287,7 +1287,7 @@ export default function YeniKosu({
                             className="shrink-0 text-[11px] tabular-nums"
                             style={{ color: secili ? TON.aksan.metin : 'var(--text-secondary)' }}
                           >
-                            {sn != null ? `≈ ${sureMetni(sn)}` : '—'}
+                            {sn == null ? '—' : `≈ ${sureMetni(sn)}`}
                           </span>
                         </span>
                         <span
@@ -1416,9 +1416,9 @@ export default function YeniKosu({
                   }}
                 >
                   {pHata.butce ||
-                    (adimSayisi != null
-                      ? `${fmtNumber(adimSayisi)} adım (${adim.degerler.length} ${motor === 'wrk' ? 'bağlantı kademesi' : 'hız'} × ${param.tekrar} tekrar) × (ısınma ${form.isinma} + ölçüm ${form.sure} + bekleme ${form.bosluk} + 20 sn pay) + başta ${form.bosta} sn + 120 sn. Üst sınır ${dk} dk.`
-                      : `Üst sınır ${dk} dk; iş bu süreyi aşarsa kendini durdurur.`)}
+                    (adimSayisi == null
+                      ? `Üst sınır ${dk} dk; iş bu süreyi aşarsa kendini durdurur.`
+                      : `${fmtNumber(adimSayisi)} adım (${adim.degerler.length} ${motor === 'wrk' ? 'bağlantı kademesi' : 'hız'} × ${param.tekrar} tekrar) × (ısınma ${form.isinma} + ölçüm ${form.sure} + bekleme ${form.bosluk} + 20 sn pay) + başta ${form.bosta} sn + 120 sn. Üst sınır ${dk} dk.`)}
                 </p>
               </div>
               {motor === 'wrk' && (
@@ -1779,9 +1779,9 @@ export default function YeniKosu({
               <div className="flex items-baseline justify-between gap-2">
                 <span style={{ color: 'var(--text-secondary)' }}>Adım</span>
                 <b className="tabular-nums">
-                  {adimSayisi != null
-                    ? `${fmtNumber(adimSayisi)} (${adim.degerler.length} ${motor === 'wrk' ? 'bağlantı kademesi' : 'hız'} × ${param.tekrar})`
-                    : '—'}
+                  {adimSayisi == null
+                    ? '—'
+                    : `${fmtNumber(adimSayisi)} (${adim.degerler.length} ${motor === 'wrk' ? 'bağlantı kademesi' : 'hız'} × ${param.tekrar})`}
                 </b>
               </div>
               <div className="flex items-baseline justify-between gap-2">
@@ -1819,15 +1819,15 @@ export default function YeniKosu({
                 no={1}
                 ad="Ön kontrol"
                 durum={
-                  !ok
-                    ? 'bekliyor'
-                    : okSuruyor
+                  ok
+                    ? okSuruyor
                       ? 'suruyor'
                       : !okBitti || degerlendirme.engeller.length
                         ? 'hata'
                         : okGecersiz
                           ? 'eski'
                           : 'tamam'
+                    : 'bekliyor'
                 }
               />
               <Basamak

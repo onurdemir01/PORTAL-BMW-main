@@ -31,7 +31,7 @@ type DnsDurum = { sonuc: Record<string, Record<string, WebAppDnsCevap>> };
 // dmz); domain'i bos uygulamada Ankara uyesi artik Ankara DNS'ine sorulur. Eski sunucu vermezse satirin
 // (uygulama domain'i) bolgesi.
 const bolgeOf = (r: WebAppRow, w: WebAppVhost) =>
-  (w.dnsBolge !== undefined ? w.dnsBolge : r.dnsBolge) || null;
+  (w.dnsBolge === undefined ? r.dnsBolge : w.dnsBolge) || null;
 const dnsAnahtar = (r: WebAppRow, w: WebAppVhost) =>
   `${bolgeOf(r, w) || '-'}|${(w.serverName || '').trim().toLowerCase()}`;
 function dnsOf(

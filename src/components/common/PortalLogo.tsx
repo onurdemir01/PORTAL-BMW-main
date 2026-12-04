@@ -40,7 +40,7 @@ declare global {
 }
 
 const BOOT_LOGO: string | null | undefined =
-  typeof window !== 'undefined' ? window.__BMW_BOOT__?.logoUrl : undefined;
+  typeof window === 'undefined' ? undefined : window.__BMW_BOOT__?.logoUrl;
 
 // `undefined` = sunucu bilgi gomemedi (dev) -> sor. `null` = "ozel logo YOK" -> sorma.
 const BOOT_KNOWS = BOOT_LOGO !== undefined;

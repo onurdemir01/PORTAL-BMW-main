@@ -375,5 +375,5 @@ export default function SelfServisTasimaDetay({
       </aside>
     </div>
   );
-  return typeof document !== 'undefined' ? createPortal(icerik, document.body) : icerik;
+  return typeof document === 'undefined' ? icerik : createPortal(icerik, document.body);
 }

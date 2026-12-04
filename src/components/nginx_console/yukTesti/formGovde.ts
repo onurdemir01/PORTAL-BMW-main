@@ -102,7 +102,7 @@ export function formGovdeden(form: Form, g: NlKuyrukGovde): Form {
     etiket: '',
     protokol: p.protokol === 'h2' ? 'h2' : 'h1',
     srvAyar: !!a,
-    srvSeviye: a?.seviye != null ? String(a.seviye) : '',
+    srvSeviye: a?.seviye == null ? '' : String(a.seviye),
     srvStatic: a?.static === true,
     srvDizin: a?.dizin ?? form.srvDizin
   };

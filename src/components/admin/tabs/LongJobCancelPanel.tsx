@@ -321,7 +321,7 @@ function TickView({ title, tick }: Readonly<{ title: string; tick: TickSummary }
           {tick.servers.map((s) => (
             <li
               key={s.serverId}
-              className={`text-[11px] ${!s.ok ? 'text-red-700 font-semibold' : s.truncated ? 'text-amber-800' : 'text-gray-600'}`}
+              className={`text-[11px] ${s.ok ? (s.truncated ? 'text-amber-800' : 'text-gray-600') : 'text-red-700 font-semibold'}`}
             >
               {s.ok ? (s.truncated ? '⚠' : '✓') : '✗'} {s.serverName}:{' '}
               {s.ok ? 'tarandı' : 'TARANAMADI'} — {s.running} çalışan, {s.queued} kuyrukta
@@ -371,7 +371,7 @@ function TickView({ title, tick }: Readonly<{ title: string; tick: TickSummary }
                     {j.jobName} <KindBadge kind={j.kind} />
                   </td>
                   <td className="py-1 pr-2">{j.status || '—'}</td>
-                  <td className="py-1 pr-2">{j.ageMinutes != null ? `${j.ageMinutes} dk` : '—'}</td>
+                  <td className="py-1 pr-2">{j.ageMinutes == null ? '—' : `${j.ageMinutes} dk`}</td>
                   <td className="py-1 pr-2 whitespace-nowrap">
                     {DECISION_LABEL[j.decision] || j.decision}
                   </td>
@@ -434,14 +434,16 @@ function AttemptsView({ attempts }: Readonly<{ attempts: Attempt[] }>) {
               <td className="py-1 pr-2 whitespace-nowrap">{fmtDateTime(a.at)}</td>
               <td className="py-1 pr-2">{a.serverName || '—'}</td>
               <td className="py-1 pr-2">
-                {a.jobId != null ? (
+                {a.jobId == null ? (
+                  a.kind ? (
+                    `${KIND_TEXT[a.kind]} listesi`
+                  ) : (
+                    '—'
+                  )
+                ) : (
                   <>
                     #{a.jobId} {a.jobName} {a.kind && <KindBadge kind={a.kind} />}
                   </>
-                ) : a.kind ? (
-                  `${KIND_TEXT[a.kind]} listesi`
-                ) : (
-                  '—'
                 )}
               </td>
               <td className="py-1 pr-2 whitespace-nowrap">

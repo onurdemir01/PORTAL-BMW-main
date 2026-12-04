@@ -228,7 +228,7 @@ function SurveyModal({ item, onClose, inline = false }: Readonly<SurveyModalProp
     // secim + sagdaki "birlikte etkilenecek uclar" paneli yan yana; konfigurasyon adlari uzun.
     useFloatingWindow(
       {
-        w: Math.min(1280, (typeof window !== 'undefined' ? window.innerWidth : 1280) - 40),
+        w: Math.min(1280, (typeof window === 'undefined' ? 1280 : window.innerWidth) - 40),
         h: 640
       },
       { w: 420, h: 380 },
@@ -1619,7 +1619,49 @@ function HistoryModal({ onClose, item }: { onClose: () => void; item?: AnsibleSs
               </div>
             ) : loading ? (
               <SkeletonList rows={4} />
-            ) : gecmisHatasi !== null ? (
+            ) : gecmisHatasi === null ? (
+              history.length === 0 ? (
+                <p className="text-sm text-gray-400 text-center py-10">Son 30 günde iş yok.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50 text-[11px] uppercase text-gray-500 tracking-wide">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-semibold">Template</th>
+                      <th className="px-4 py-3 text-left font-semibold">Kullanıcı</th>
+                      <th className="px-4 py-3 text-left font-semibold">Durum</th>
+                      <th className="px-4 py-3 text-left font-semibold">Tarih</th>
+                      <th className="px-4 py-3 text-left font-semibold"></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {history.map((h) => (
+                      <tr
+                        key={h.id}
+                        onClick={() => h.job_id && setSelected(h)}
+                        className={`hover:bg-blue-50/40 transition-colors ${h.job_id ? 'cursor-pointer' : 'opacity-70'}`}
+                        title={h.job_id ? 'Logu görüntüle' : 'Bu kayıt için job ID yok'}
+                      >
+                        <td className="px-4 py-3 font-medium text-gray-900">{h.template_name}</td>
+                        <td className="px-4 py-3 text-gray-500">{h.username}</td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge[h.status] || 'bg-gray-100 text-gray-600'}`}
+                          >
+                            {h.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-gray-500">{fmtDateTime(h.started_at)}</td>
+                        <td className="px-4 py-3 text-right">
+                          {h.job_id ? (
+                            <span className="text-xs text-[var(--accent)] font-medium">Log →</span>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )
+            ) : (
               <div className="p-5">
                 <LoadError
                   compact
@@ -1629,46 +1671,6 @@ function HistoryModal({ onClose, item }: { onClose: () => void; item?: AnsibleSs
                   testId="ss-gecmis-hata"
                 />
               </div>
-            ) : history.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-10">Son 30 günde iş yok.</p>
-            ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-[11px] uppercase text-gray-500 tracking-wide">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-semibold">Template</th>
-                    <th className="px-4 py-3 text-left font-semibold">Kullanıcı</th>
-                    <th className="px-4 py-3 text-left font-semibold">Durum</th>
-                    <th className="px-4 py-3 text-left font-semibold">Tarih</th>
-                    <th className="px-4 py-3 text-left font-semibold"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {history.map((h) => (
-                    <tr
-                      key={h.id}
-                      onClick={() => h.job_id && setSelected(h)}
-                      className={`hover:bg-blue-50/40 transition-colors ${h.job_id ? 'cursor-pointer' : 'opacity-70'}`}
-                      title={h.job_id ? 'Logu görüntüle' : 'Bu kayıt için job ID yok'}
-                    >
-                      <td className="px-4 py-3 font-medium text-gray-900">{h.template_name}</td>
-                      <td className="px-4 py-3 text-gray-500">{h.username}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusBadge[h.status] || 'bg-gray-100 text-gray-600'}`}
-                        >
-                          {h.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-gray-500">{fmtDateTime(h.started_at)}</td>
-                      <td className="px-4 py-3 text-right">
-                        {h.job_id ? (
-                          <span className="text-xs text-[var(--accent)] font-medium">Log →</span>
-                        ) : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             )}
           </div>
         </div>

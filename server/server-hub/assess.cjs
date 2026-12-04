@@ -881,13 +881,7 @@ function assess(data, opts = {}) {
         hit.mismatch = [];
         // OLCULEMEYEN calisma durumu envanterle "celisemez" (v3): running=0 + UNMEASURED
         // "kapali" demek degil.
-        if (!coklu) {
-          if (a.status && hit.runningKnown !== false && hit.running !== invRunning) {
-            hit.mismatch.push(
-              `durum: envanter ${a.status}, tarama ${hit.running ? 'çalışıyor' : 'kapalı'}`
-            );
-          }
-        } else {
+        if (coklu) {
           if (a.status && olculen.length === es.jvms.length && grupCalisan > 0 !== invRunning) {
             hit.mismatch.push(
               `durum: envanter ${a.status} (${a.app}), taramada ${grupCalisan}/${es.jvms.length} JVM çalışıyor`
@@ -897,6 +891,12 @@ function assess(data, opts = {}) {
           // (mismatch / "envanterle" sayacina girmez); uygulama basina TEK not (ilk eslesen JVM'de).
           if (hi === 0 && a.jvmCount > 0 && a.jvmCount !== es.jvms.length) {
             hit.invNot = `JVM sayısı: envanter ${a.jvmCount} (${a.app}), taramada eşleşen ${es.jvms.length} (${es.jvms.map((x) => x.name).join(', ')})`;
+          }
+        } else {
+          if (a.status && hit.runningKnown !== false && hit.running !== invRunning) {
+            hit.mismatch.push(
+              `durum: envanter ${a.status}, tarama ${hit.running ? 'çalışıyor' : 'kapalı'}`
+            );
           }
         }
         // TANIMSIZ SUREC (T2-C2, tur 3 #8): cfg_src=UNAVAILABLE satirinda tanim kaynagi OKUNDU
@@ -1195,9 +1195,9 @@ function assess(data, opts = {}) {
         x.issue !== 'HOST_DUPLICATE_SAME_MACHINE' &&
         // cift satir ayiklandi (2026-11-14, loader bilgi satiri): sunucu YAZILDI, dislama degil
         x.issue !== 'DUPLICATE_ROWS_DROPPED' &&
-        (h.loadedAt != null
-          ? x.runAt != null && x.runAt > h.loadedAt
-          : !!(x.scanDate && h.scanDate && x.scanDate > h.scanDate))
+        (h.loadedAt == null
+          ? !!(x.scanDate && h.scanDate && x.scanDate > h.scanDate)
+          : x.runAt != null && x.runAt > h.loadedAt)
     );
     h.loadExcluded = h.loadExcludedIssues.length > 0;
     h.loadDuplicate = h.loadIssues.filter(
@@ -1795,7 +1795,7 @@ function assess(data, opts = {}) {
   // bulgu varsayilanini defaultSeverity'de tasir: ekran "seviye degistirildi" der, gizlemez.
   // 'ok' (sorun yok) bulgusu listede kalir ama sayilmaz ve sunucu durumunu etkilemez.
   const seviyeler = opts?.seviyeler || {};
-  const seviyeOf = (code, severity) => (SEV[seviyeler[code]] != null ? seviyeler[code] : severity);
+  const seviyeOf = (code, severity) => (SEV[seviyeler[code]] == null ? severity : seviyeler[code]);
   // Kokte yok sayilan girdiler (Admin, ayarlar.cjs 'liste:kok_yoksay'); buyuk / kucuk harf duyarsiz.
   const kokYoksay = new Set((opts?.kokYoksay || KOK_YOKSAY_VARSAYILAN).map(L));
   const earVeri = data?.ear || null;
@@ -2122,7 +2122,7 @@ function assess(data, opts = {}) {
       const s = seviyeOf(code, severity);
       F.push({
         severity: s,
-        ...(s !== severity ? { defaultSeverity: severity } : {}),
+        ...(s === severity ? {} : { defaultSeverity: severity }),
         area,
         code,
         text,

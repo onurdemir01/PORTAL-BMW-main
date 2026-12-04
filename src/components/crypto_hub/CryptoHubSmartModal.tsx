@@ -169,8 +169,8 @@ const CryptoHubSmartModal: React.FC<Props> = ({ open, onClose, onKaydedildi }) =
       const r = await cryptoNodeApi.smartAyarKaydet({
         // Dokunulmadıysa gönderilmez: bayat pencere başka yöneticinin kararını ezip Smart'ı onaysız
         // kapatamasın. Kapatma her zaman yukarıdaki kapatOnay kapısından geçer.
-        ...(enabled !== meta?.smart?.enabled ? { enabled } : {}),
-        ...(ocoTest !== (meta?.smart?.ocoTest === true) ? { ocoTest } : {}),
+        ...(enabled === meta?.smart?.enabled ? {} : { enabled }),
+        ...(ocoTest === (meta?.smart?.ocoTest === true) ? {} : { ocoTest }),
         flowKey: flowKey.trim(),
         metadataFields,
         // Boş = "değiştirmedim"; sunucu mevcut değeri korur.

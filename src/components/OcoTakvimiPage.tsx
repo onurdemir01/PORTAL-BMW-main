@@ -604,9 +604,9 @@ export default function OcoTakvimiPage() {
                   ? 'Aramayla eşleşen OCO yok.'
                   : iliski === 'manuel'
                     ? 'Elle eklenen olay görünmüyor.'
-                    : iliski !== 'tumu'
-                      ? `${iliski === 'acan' ? 'Açtığımız' : 'Bize açılan'} OCO görünmüyor.`
-                      : 'Bu grupta OCO görünmüyor.'}
+                    : iliski === 'tumu'
+                      ? 'Bu grupta OCO görünmüyor.'
+                      : `${iliski === 'acan' ? 'Açtığımız' : 'Bize açılan'} OCO görünmüyor.`}
               </div>
             )}
             {data?.ok && (
@@ -660,9 +660,9 @@ export default function OcoTakvimiPage() {
                     ? 'Aramayla eşleşen OCO yok.'
                     : iliski === 'manuel'
                       ? 'Elle eklenen olay görünmüyor.'
-                      : iliski !== 'tumu'
-                        ? `${iliski === 'acan' ? 'Açtığımız' : 'Bize açılan'} OCO görünmüyor.`
-                        : 'Bu grupta OCO görünmüyor.'
+                      : iliski === 'tumu'
+                        ? 'Bu grupta OCO görünmüyor.'
+                        : `${iliski === 'acan' ? 'Açtığımız' : 'Bize açılan'} OCO görünmüyor.`
                   : ''}
               </div>
             ) : (

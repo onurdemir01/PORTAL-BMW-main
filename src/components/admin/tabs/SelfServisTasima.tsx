@@ -715,7 +715,7 @@ export default function SelfServisTasima() {
                         <button
                           onClick={() => setPencere({ tur: 'tasi', satir: s })}
                           disabled={s.durum !== 'HAZIR'}
-                          title={s.durum !== 'HAZIR' ? 'Servis taşımaya hazır değil' : undefined}
+                          title={s.durum === 'HAZIR' ? undefined : 'Servis taşımaya hazır değil'}
                           data-testid={`tasi-${s.itemId}`}
                           className="px-2 py-0.5 rounded border border-blue-200 text-blue-700 hover:bg-blue-50 disabled:opacity-40"
                         >

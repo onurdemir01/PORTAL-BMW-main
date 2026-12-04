@@ -343,9 +343,9 @@ const LogXWizardPage: React.FC = () => {
       const tenant = env ? bul(Object.keys(tree[env] || {}), os.tenant) : undefined;
       if (!env || !tenant) {
         setOnSecimUyari(
-          !env
-            ? `Bağlantıdaki ortam “${os.env}” tanımlı değil — cluster'ı elle seçin.`
-            : `Bağlantıdaki tenant “${os.tenant}” ${env} ortamında yok — cluster'ı elle seçin.`
+          env
+            ? `Bağlantıdaki tenant “${os.tenant}” ${env} ortamında yok — cluster'ı elle seçin.`
+            : `Bağlantıdaki ortam “${os.env}” tanımlı değil — cluster'ı elle seçin.`
         );
         return;
       }

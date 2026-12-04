@@ -33,7 +33,7 @@ const kaynakAdi = (o: OcpCanliOkuma) => (o.kaynak === 'saatlik' ? 'saatlik taram
 export function okumaBirlestir(eski: OcpCanliOkuma[], yeni: OcpCanliOkuma[]): OcpCanliOkuma[] {
   const ix = new Map<string, OcpCanliOkuma>();
   const dahaIyi = (a: OcpCanliOkuma, b: OcpCanliOkuma) =>
-    a.ok !== b.ok ? a.ok : (a.alinma || '') > (b.alinma || '');
+    a.ok === b.ok ? (a.alinma || '') > (b.alinma || '') : a.ok;
   for (const o of [
     ...eski,
     ...yeni.map((x) => ({ ...x, kaynak: x.kaynak || ('canli' as const) }))
@@ -291,7 +291,7 @@ export default function OcpGorunum({
     },
     []
   );
-  const canliHata = !Array.isArray(d.canli) ? d.canli.hata : null;
+  const canliHata = Array.isArray(d.canli) ? null : d.canli.hata;
   const ortamIx = new Map(d.yerler.map((y) => [anahtar(y.cluster, y.namespace), y.ortam]));
   const ortamOf = (o: OcpCanliOkuma) => ortamIx.get(anahtar(o.cluster, o.namespace)) ?? null;
   const sira = (x: string | null) => {
@@ -382,13 +382,18 @@ export default function OcpGorunum({
     { hazir: 0, toplam: 0, olculemeyen: 0 }
   );
   const sk = d.filo?.sonKosu || null;
+  const filoOkunamadi = d.filo?.okunamadi || null;
   const filoSorunlu =
-    !!sk && (sk.durum === 'HATA' || sk.okSayisi < sk.clusterSayisi || !sk.clusterSayisi);
+    !!filoOkunamadi ||
+    (!!sk && (sk.durum === 'HATA' || sk.okSayisi < sk.clusterSayisi || !sk.clusterSayisi));
   let filoMetni = `Saatlik tarama henüz koşmadı (her ${d.filo?.aralikDk ?? 60} dakikada bir; AWX şablonu tanımlı olmalı).`;
   if (sk && (sk.durum === 'HATA' || !sk.clusterSayisi)) {
     filoMetni = `Son saatlik tarama başarısız (${sk.bitis ? fmtRelative(sk.bitis) : '—'})${sk.hata ? `: ${sk.hata}` : ''}. Gösterilen veri daha eski taramalardan.`;
   } else if (sk) {
     filoMetni = `Saatlik tarama: son koşu ${sk.bitis ? fmtRelative(sk.bitis) : '—'} · ${sk.okSayisi}/${sk.clusterSayisi} cluster okundu${sk.hata ? ` · ${sk.hata}` : ''}`;
+  }
+  if (filoOkunamadi) {
+    filoMetni = `Saatlik tarama kaydı okunamadı (${filoOkunamadi}); gösterilen veri yalnız elle canlı okumadan.`;
   }
 
   return (

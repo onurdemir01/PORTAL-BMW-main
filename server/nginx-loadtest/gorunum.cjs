@@ -205,10 +205,10 @@ function bellekNedenleri(d) {
     const bag = d.baglantiOrt === null || taban.baglanti === null || d.baglantiOrt > taban.baglanti;
     if (inis !== null && inis >= E.INIS_ORAN * anon && bag) {
       n.push('tampon');
-    } else if (inis !== null) {
-      n.push('anon_kalici');
-    } else {
+    } else if (inis === null) {
       n.push('anon_artti_dinlenme_yok');
+    } else {
+      n.push('anon_kalici');
     }
   }
   const sh = fark(son.shmemMb, taban.shmemMb);
@@ -283,7 +283,7 @@ function bellekSizinti(adimlar, kosuUyarilari) {
   if (din.length >= 2 && tumu) {
     const v = din.map((x) => x.dinlenme.anonMb);
     const artan = v.every((x, i) => i === 0 || x >= v[i - 1]);
-    const ilk = t0 !== null ? t0 : v[0];
+    const ilk = t0 === null ? v[0] : t0;
     const toplam = v[v.length - 1] - ilk;
     const kalici = din.every((x) => x.dinlenme.anonMb >= E.KALICI_ORAN * x.son.anonMb);
     anon = artan && kalici && sabit && toplam >= E.SIZINTI_MB && toplam >= E.SIZINTI_ORAN * ilk;

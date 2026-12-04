@@ -259,11 +259,7 @@ export function ConfigMapsPanel({
 
         {/* DUZENLEME */}
         <div className="space-y-2">
-          {!secili ? (
-            <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-              Soldan bir config map seçin.
-            </div>
-          ) : (
+          {secili ? (
             <>
               {/* HELM UYARISI: elle degisiklik bir sonraki upgrade'de geri alinir. */}
               {secilenOzet?.managedBy && (
@@ -395,6 +391,10 @@ export function ConfigMapsPanel({
                 </div>
               )}
             </>
+          ) : (
+            <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+              Soldan bir config map seçin.
+            </div>
           )}
         </div>
       </div>

@@ -108,7 +108,7 @@ export function HubBayatNotu({ k }: Readonly<{ k: KaynakDurumu | undefined }>) {
   if (!d || k?.hata || d.kaynak !== 'bayat') {
     return null;
   }
-  const yas = d.yasDk != null ? ` (${d.yasDk} dk önce hesaplandı)` : '';
+  const yas = d.yasDk == null ? '' : ` (${d.yasDk} dk önce hesaplandı)`;
   // Son tazeleme düştüyse uyarı tonu: gösterilen değer eski ve şu an tazelenemiyor.
   if (d.tazelemeHatasi) {
     return (
@@ -394,8 +394,8 @@ export function KapasiteHucresi({ k }: Readonly<{ k: Kapasite | null }>) {
   return (
     <div className="leading-tight tabular-nums text-[12px]">
       <div style={{ color: 'var(--text-primary)' }}>
-        {k.cpu != null ? `${k.cpu} vCPU` : '? vCPU'} ·{' '}
-        {k.bellekGb != null ? `${fmtNumber(k.bellekGb)} GB` : '? GB'}
+        {k.cpu == null ? '? vCPU' : `${k.cpu} vCPU`} ·{' '}
+        {k.bellekGb == null ? '? GB' : `${fmtNumber(k.bellekGb)} GB`}
       </div>
       {(k.os || k.osSurum) && (
         <div style={{ color: 'var(--text-muted)' }}>

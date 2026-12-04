@@ -1083,10 +1083,10 @@ function ServerPanel({ server, onLaunch, onInfo }: Readonly<ServerPanelProps>) {
       .templates(server.id)
       .then((r) => {
         setPage(1);
-        if (!r.ok) {
-          setError(r.message || 'Şablonlar alınamadı');
-        } else {
+        if (r.ok) {
           setTemplates(r.templates);
+        } else {
+          setError(r.message || 'Şablonlar alınamadı');
         }
       })
       .catch((e) => setError(e.message))

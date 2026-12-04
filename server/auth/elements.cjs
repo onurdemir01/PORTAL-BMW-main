@@ -12,7 +12,7 @@ function normElement(row) {
     parentKey: row.parent_key || null,
     label: row.label || null,
     route: row.route || null,
-    sortOrder: row.sort_order != null ? Number(row.sort_order) : 0,
+    sortOrder: row.sort_order == null ? 0 : Number(row.sort_order),
     enabled: row.enabled === true || row.enabled === 1,
     defaultVisible: row.default_visible === true || row.default_visible === 1,
     metadata: row.metadata || null,
@@ -77,7 +77,7 @@ async function upsertElement(el) {
     }
     return null;
   })();
-  const description = el.description != null ? String(el.description).trim() || null : null;
+  const description = el.description == null ? null : String(el.description).trim() || null;
 
   const exists = await db.query(`SELECT id FROM portal_elements WHERE element_key = $1`, [key]);
   if (exists.rows.length) {

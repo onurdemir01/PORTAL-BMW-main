@@ -1145,9 +1145,7 @@ export default function RetirementAnaliziTab({
           onRetry={() => void yukle(true)}
           retrying={yukleniyor}
         />
-      ) : !liste ? (
-        <LoadingLogo />
-      ) : (
+      ) : liste ? (
         <>
           {liste.notOkunamadi && (
             <LoadError
@@ -1241,6 +1239,8 @@ export default function RetirementAnaliziTab({
             </div>
           )}
         </>
+      ) : (
+        <LoadingLogo />
       )}
     </div>
   );

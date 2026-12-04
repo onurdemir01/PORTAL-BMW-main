@@ -61,7 +61,7 @@ const kosmadi = (w) => !!w && (w.status == null || w.status === 'pending') && w.
 // alma ara durumlari vb.) bilinmeyen sayilir ve hic birlesmez.
 const ONCELIK = { pending: 4, '': 4, failed: 3, skip: 2, manual: 1 };
 function oncelik(w) {
-  const s = w?.status != null ? String(w.status) : '';
+  const s = w?.status == null ? '' : String(w.status);
   return Object.hasOwn(ONCELIK, s) ? ONCELIK[s] : null;
 }
 /** Is acilmis (jobId), dosyayi kapatan/kapatmis (running/ok) ya da durumu bilinmeyen girdi: HIC atilmaz. */

@@ -144,17 +144,7 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
         {user?.role === 'Admin' ? 'Yönetici görünümü' : 'Kullanıcı görünümü'}
       </div>
 
-      {!pageVisibilityLoaded ? (
-        <div className="p-4 space-y-2">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div
-              key={i}
-              className="h-4 skeleton"
-              style={{ width: `${55 + i * 6}%`, opacity: 0.25 }}
-            />
-          ))}
-        </div>
-      ) : (
+      {pageVisibilityLoaded ? (
         <ul className="py-2">
           {visibleGroups.map((group) => {
             // Tek ogeli grup: ust seviye baglanti (OpenShift'teki "Home" gibi tekil girisler).
@@ -263,6 +253,16 @@ export default function PageNav({ onNavigate }: Readonly<Props>) {
             );
           })}
         </ul>
+      ) : (
+        <div className="p-4 space-y-2">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="h-4 skeleton"
+              style={{ width: `${55 + i * 6}%`, opacity: 0.25 }}
+            />
+          ))}
+        </div>
       )}
     </nav>
   );

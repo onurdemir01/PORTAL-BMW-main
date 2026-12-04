@@ -209,14 +209,7 @@ function sunucuDegerlendir(onceSat, s, ...ek) {
       onceSonra: '—'
     });
   }
-  if (!son) {
-    bulgu.push({
-      durum: 'OLCULEMEDI',
-      servis: 'Sistem kontrolü',
-      aciklama: 'Düzeltmeden sonraki son görüntü alınamadı; sorunsuz sayılmadı.',
-      onceSonra: '—'
-    });
-  } else {
+  if (son) {
     // Anahtarlar: once / ilk / son goruntu + SONUC satirlari. Yalniz durulma goruntusunde gorunup JVM planiyla
     // kapatilan oge (ilk ve son goruntude yok) yalniz SONUC satirindan bilinir; atlanirsa yapilan islem gorunmezdi.
     const islemAnahtar = [];
@@ -356,6 +349,13 @@ function sunucuDegerlendir(onceSat, s, ...ek) {
         });
       }
     }
+  } else {
+    bulgu.push({
+      durum: 'OLCULEMEDI',
+      servis: 'Sistem kontrolü',
+      aciklama: 'Düzeltmeden sonraki son görüntü alınamadı; sorunsuz sayılmadı.',
+      onceSonra: '—'
+    });
   }
   const kritik = bulgu.some((b) =>
     ['DOWN', 'NEW_KALAN', 'NEW_URUN_KALAN', 'OLCULEMEDI'].includes(b.durum)
@@ -873,35 +873,7 @@ function raporHtml(k, opt = {}) {
       )
       .join('')}</tr></table>`;
 
-  if (!sonraS) {
-    // Yalniz "once" kaydi var: neyin kaydedildigini gosterir.
-    const alinan = hostlar.filter(
-      (h) =>
-        onceS[h]?.goruntu_ok && (onceS[h]?.goruntu || []).some((l) => String(l).startsWith('BOOT|'))
-    );
-    p.push(
-      ust('Reboot öncesi kayıt'),
-      `<p style='font-size:15px;margin:17px 0 14px'><b>${alinan.length} / ${hostlar.length} sunucunun reboot öncesi görüntüsü kaydedildi.</b></p>`,
-      kutular([
-        ['Sunucu', hostlar.length, '#202938', '#f7f9fc'],
-        ['Kaydedildi', alinan.length, '#20633f', '#eaf6ee'],
-        ['Alınamadı', hostlar.length - alinan.length, '#a12631', '#fff0f0']
-      ]),
-      "<h2>Kaydedilen ürünler</h2><table cellpadding='0' cellspacing='0'><tr><th>Sunucu</th><th>Çalışan ürünler</th><th>JVM</th></tr>"
-    );
-    for (const h of hostlar) {
-      const g = goruntu(onceS[h]?.goruntu);
-      const ok = alinan.includes(h);
-      const bos = ok && g.urun.size === 0 && g.jvm.size === 0;
-      const urunMetni = bos
-        ? pill('warning', 'izlenen ürün yok — uygulamalar kapalıyken mi alındı?')
-        : e([...onceGoruntu(onceS[h]?.goruntu).urun].map((u) => URUN_ADI[u] || u).join(', '));
-      p.push(
-        `<tr><td class='host'>${e(kisaHost(h))}</td><td>${ok ? urunMetni : pill('problem', 'Görüntü alınamadı')}</td><td>${ok ? g.jvm.size : '—'}</td></tr>`
-      );
-    }
-    p.push('</table>');
-  } else {
+  if (sonraS) {
     // Tek kaynak (v3 B4): otomasyon sinifi + teknoloji listesi + son durum reboot-check.cjs sonraDegerlendir'den.
     const { sonraDegerlendir, onceGirdisi, yoneticiOzeti } = require('./reboot-check.cjs');
     const onceSat = onceGirdisi(onceS);
@@ -1121,6 +1093,34 @@ function raporHtml(k, opt = {}) {
       p.push("<p class='muted'>Normal sınıfında sunucu bulunmuyor.</p>");
     }
     p.push('</div>', DURUMLAR_NOTU, '</section>');
+  } else {
+    // Yalniz "once" kaydi var: neyin kaydedildigini gosterir.
+    const alinan = hostlar.filter(
+      (h) =>
+        onceS[h]?.goruntu_ok && (onceS[h]?.goruntu || []).some((l) => String(l).startsWith('BOOT|'))
+    );
+    p.push(
+      ust('Reboot öncesi kayıt'),
+      `<p style='font-size:15px;margin:17px 0 14px'><b>${alinan.length} / ${hostlar.length} sunucunun reboot öncesi görüntüsü kaydedildi.</b></p>`,
+      kutular([
+        ['Sunucu', hostlar.length, '#202938', '#f7f9fc'],
+        ['Kaydedildi', alinan.length, '#20633f', '#eaf6ee'],
+        ['Alınamadı', hostlar.length - alinan.length, '#a12631', '#fff0f0']
+      ]),
+      "<h2>Kaydedilen ürünler</h2><table cellpadding='0' cellspacing='0'><tr><th>Sunucu</th><th>Çalışan ürünler</th><th>JVM</th></tr>"
+    );
+    for (const h of hostlar) {
+      const g = goruntu(onceS[h]?.goruntu);
+      const ok = alinan.includes(h);
+      const bos = ok && g.urun.size === 0 && g.jvm.size === 0;
+      const urunMetni = bos
+        ? pill('warning', 'izlenen ürün yok — uygulamalar kapalıyken mi alındı?')
+        : e([...onceGoruntu(onceS[h]?.goruntu).urun].map((u) => URUN_ADI[u] || u).join(', '));
+      p.push(
+        `<tr><td class='host'>${e(kisaHost(h))}</td><td>${ok ? urunMetni : pill('problem', 'Görüntü alınamadı')}</td><td>${ok ? g.jvm.size : '—'}</td></tr>`
+      );
+    }
+    p.push('</table>');
   }
   p.push(...(sonraS ? [] : [DURUMLAR_NOTU]), '</td></tr></table></td></tr></table></body></html>');
   return p.join('\n');

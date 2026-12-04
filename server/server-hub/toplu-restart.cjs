@@ -483,11 +483,11 @@ async function yetimRestartlar() {
   const out = [];
   for (const o of rows || []) {
     let suruyor;
-    if (o.awx_job_id != null) {
+    if (o.awx_job_id == null) {
+      suruyor = !o.baslama_at || !sureAsti(o.baslama_at, RESTART_ZAMAN_ASIMI_MS);
+    } else {
       const st = await isDurumu(o.awx_server_id, o.awx_job_id);
       suruyor = !st || !IS_TERMINAL.has(st.status);
-    } else {
-      suruyor = !o.baslama_at || !sureAsti(o.baslama_at, RESTART_ZAMAN_ASIMI_MS);
     }
     if (suruyor) {
       out.push({

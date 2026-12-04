@@ -189,7 +189,7 @@ function deriveJbossVersion(appHosts, requestedHosts, claimedMajors) {
   for (const h of appHosts) {
     // KOL = kurulum dizini (bkz. kurulumKolu). Satir hostsForApp'ten gelmediyse (testler, eski
     // cagiranlar) app_path yoktur ve urun surumune dusulur - eski davranis.
-    const major = h.kurulum !== undefined ? h.kurulum : kurulumKolu(h.appPath, h.jbossVersion);
+    const major = h.kurulum === undefined ? kurulumKolu(h.appPath, h.jbossVersion) : h.kurulum;
     if (major !== '7' && major !== '8') {
       continue;
     }

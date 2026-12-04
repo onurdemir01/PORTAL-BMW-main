@@ -116,9 +116,9 @@ const OcpOperationStep: React.FC<{
                   ? "“Tüm pod'lar” seçiminde yalnız pod silme ve thread/heap dump yapılabilir; restart için uygulama seçin."
                   : op.needsApproval
                     ? op.approvalMessage || 'Production işlemi: Smart onayından geçer.'
-                    : !op.enabled
-                      ? 'Bu işlem henüz kullanıma açık değil.'
-                      : undefined
+                    : op.enabled
+                      ? undefined
+                      : 'Bu işlem henüz kullanıma açık değil.'
               }
               className="w-full flex items-center gap-3 px-4 py-3 border border-[var(--border)] rounded-xl text-left hover:border-[var(--accent)] hover:shadow-sm transition-all active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none disabled:hover:border-[var(--border)]"
             >

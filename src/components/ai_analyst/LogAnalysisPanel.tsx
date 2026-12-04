@@ -64,10 +64,10 @@ export default function LogAnalysisPanel({
     setError('');
     try {
       const data = await aiAnalystApi.analyzeLogs(lines, context.trim());
-      if (!data.ok) {
-        setError(data.message || 'Analiz başarısız.');
-      } else {
+      if (data.ok) {
         setResult(data);
+      } else {
+        setError(data.message || 'Analiz başarısız.');
       }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Bağlantı hatası.');

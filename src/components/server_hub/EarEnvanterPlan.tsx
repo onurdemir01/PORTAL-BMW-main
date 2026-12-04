@@ -133,11 +133,7 @@ export function KapsamSecici({
         <div className="ml-5 space-y-1">
           {hata ? (
             <LoadError title="Ortam listesi okunamadı" message={hata} compact />
-          ) : !liste ? (
-            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Ortamlar okunuyor…
-            </div>
-          ) : (
+          ) : liste ? (
             <>
               {liste.length > 12 && (
                 <input
@@ -177,6 +173,10 @@ export function KapsamSecici({
                 </div>
               )}
             </>
+          ) : (
+            <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              Ortamlar okunuyor…
+            </div>
           )}
         </div>
       )}

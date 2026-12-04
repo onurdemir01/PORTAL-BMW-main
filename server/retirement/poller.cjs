@@ -433,8 +433,8 @@ async function onKontrolTick(recordId = null) {
   const { rows } = await db.query(
     `SELECT id, record_id, host, app_name, delete_onkontrol_json, rollback_onkontrol_json
        FROM retirement_targets
-      WHERE (delete_onkontrol_json LIKE '%"durum":"running"%' OR rollback_onkontrol_json LIKE '%"durum":"running"%')${recordId != null ? ' AND record_id = $1' : ''}`,
-    recordId != null ? [recordId] : []
+      WHERE (delete_onkontrol_json LIKE '%"durum":"running"%' OR rollback_onkontrol_json LIKE '%"durum":"running"%')${recordId == null ? '' : ' AND record_id = $1'}`,
+    recordId == null ? [] : [recordId]
   );
   let kapanan = 0;
   for (const t of rows || []) {
@@ -521,8 +521,8 @@ async function finalizeAdim(adim, recordId = null) {
   const { rows } = await db.query(
     `SELECT id, record_id, host, app_name, env, ${adim.isAlani} AS job_id
        FROM retirement_targets
-      WHERE status = '${adim.durum}' AND ${adim.isAlani} IS NOT NULL${recordId != null ? ' AND record_id = $1' : ''}`,
-    recordId != null ? [recordId] : []
+      WHERE status = '${adim.durum}' AND ${adim.isAlani} IS NOT NULL${recordId == null ? '' : ' AND record_id = $1'}`,
+    recordId == null ? [] : [recordId]
   );
   let kapanan = 0;
   for (const t of rows || []) {
@@ -645,8 +645,8 @@ async function webTick(recordId = null) {
   const { rows } = await db.query(
     `SELECT id, record_id, host, app_name, web_result_json
        FROM retirement_targets
-      WHERE status IN ('stopping', 'stopped') AND web_result_json IS NOT NULL AND web_result_json LIKE '%"pending"%'${recordId != null ? ' AND record_id = $1' : ''}`,
-    recordId != null ? [recordId] : []
+      WHERE status IN ('stopping', 'stopped') AND web_result_json IS NOT NULL AND web_result_json LIKE '%"pending"%'${recordId == null ? '' : ' AND record_id = $1'}`,
+    recordId == null ? [] : [recordId]
   );
   let kosan = 0;
   let elle = 0;
@@ -745,8 +745,8 @@ async function webSonucTick(recordId = null) {
   }
   const { rows } = await db.query(
     `SELECT id, record_id, app_name, web_result_json FROM retirement_targets
-      WHERE web_result_json IS NOT NULL AND web_result_json LIKE '%"running"%'${recordId != null ? ' AND record_id = $1' : ''}`,
-    recordId != null ? [recordId] : []
+      WHERE web_result_json IS NOT NULL AND web_result_json LIKE '%"running"%'${recordId == null ? '' : ' AND record_id = $1'}`,
+    recordId == null ? [] : [recordId]
   );
   let kapanan = 0;
   for (const t of rows || []) {

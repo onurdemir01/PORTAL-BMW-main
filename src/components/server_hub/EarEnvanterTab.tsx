@@ -239,13 +239,13 @@ export function TaraPenceresi({
             <div aria-live="polite" style={{ color: 'var(--text-secondary)' }}>
               {kapsam === 'ORTAM' && !ortamKey
                 ? 'En az bir ortam seçin.'
-                : !gecerliOnizleme
-                  ? 'Kapsam hesaplanıyor…'
-                  : gecerliOnizleme.hata
+                : gecerliOnizleme
+                  ? gecerliOnizleme.hata
                     ? `Kapsam okunamadı: ${gecerliOnizleme.hata}`
                     : gecerliOnizleme.sunucu === 0
                       ? 'Bu kapsamda taranacak sunucu yok.'
-                      : `${fmtNumber(gecerliOnizleme.sunucu)} sunucu · ${fmtNumber(gecerliOnizleme.parti)} parti`}
+                      : `${fmtNumber(gecerliOnizleme.sunucu)} sunucu · ${fmtNumber(gecerliOnizleme.parti)} parti`
+                  : 'Kapsam hesaplanıyor…'}
             </div>
             <label
               className="flex items-start gap-2 rounded-lg border px-3 py-2"
@@ -537,9 +537,9 @@ export default function EarEnvanterTab() {
             title={
               aktif
                 ? 'Çalışan bir tarama var'
-                : !template.tanimli
-                  ? 'AWX template tanımlı değil'
-                  : 'Salt okunur tarama başlat'
+                : template.tanimli
+                  ? 'Salt okunur tarama başlat'
+                  : 'AWX template tanımlı değil'
             }
             onClick={() => setTaraAcik(true)}
           >
@@ -565,9 +565,9 @@ export default function EarEnvanterTab() {
             {ilerleme.calisan && (
               <span style={{ color: 'var(--text-muted)' }}>
                 · parti {ilerleme.calisan.parti_no}/{aktif.parti_sayisi}
-                {ilerleme.calisan.awx_job_id != null
-                  ? ` (AWX ${ilerleme.calisan.awx_job_id}, ${ilerleme.calisan.awx_durum || '…'})`
-                  : ''}
+                {ilerleme.calisan.awx_job_id == null
+                  ? ''
+                  : ` (AWX ${ilerleme.calisan.awx_job_id}, ${ilerleme.calisan.awx_durum || '…'})`}
               </span>
             )}
             <button

@@ -284,7 +284,7 @@ const ClusterRowActions: React.FC<{ row: OcpClusterIndexRow }> = ({ row }) => {
         const r = await logxV2Api.admin.testClusterConnection(row.id);
         if (r.ok) {
           toast.success(
-            `${row.cluster_name}: erişilebilir${r.responseTimeMs != null ? ` (${r.responseTimeMs} ms)` : ''}${r.message ? ` — ${r.message}` : ''}`
+            `${row.cluster_name}: erişilebilir${r.responseTimeMs == null ? '' : ` (${r.responseTimeMs} ms)`}${r.message ? ` — ${r.message}` : ''}`
           );
         } else {
           toast.error(`${row.cluster_name}: ${r.message || 'erişilemedi'}`);

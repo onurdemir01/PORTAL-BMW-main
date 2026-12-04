@@ -174,7 +174,7 @@ function createWarmCache({
         return value;
       }
       bilgi(
-        `[warm:${name}] hesaplaniyor (${t !== value.token ? 'belirtec degisti' : 'azami yas'})`
+        `[warm:${name}] hesaplaniyor (${t === value.token ? 'azami yas' : 'belirtec degisti'})`
       );
       return baslat();
     })().finally(() => {

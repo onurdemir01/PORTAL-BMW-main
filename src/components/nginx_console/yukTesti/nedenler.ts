@@ -67,13 +67,13 @@ const NEDEN_KURALLARI: Kural[] = [
     re: /^429\(istemci=(\d+)(?:,sunucu=(\d+))?\)$/,
     ton: 'hata',
     cumle: (m) =>
-      `Hedef ${sayiTr(m[1])} isteği 429 ile reddetti (hız sınırı: limit_req / limit_conn${m[2] != null ? `; sunucu logunda ${sayiTr(m[2])}` : ''}); ölçüm sınıra takıldı, hızı düşürün.`
+      `Hedef ${sayiTr(m[1])} isteği 429 ile reddetti (hız sınırı: limit_req / limit_conn${m[2] == null ? '' : `; sunucu logunda ${sayiTr(m[2])}`}); ölçüm sınıra takıldı, hızı düşürün.`
   },
   {
     re: /^5xx\(istemci=(\d+)(?:,sunucu=(\d+))?\)$/,
     ton: 'hata',
     cumle: (m) =>
-      `Sunucu ${sayiTr(m[1])} isteğe 5xx hata yanıtı verdi${m[2] != null ? ` (sunucu logunda ${sayiTr(m[2])})` : ''}; nedenini error.log’da arayın.`
+      `Sunucu ${sayiTr(m[1])} isteğe 5xx hata yanıtı verdi${m[2] == null ? '' : ` (sunucu logunda ${sayiTr(m[2])})`}; nedenini error.log’da arayın.`
   },
   {
     re: /^http2$/,

@@ -1558,13 +1558,13 @@ function InitDataAge({ data, job }: Readonly<{ data: InitScriptsResult; job: str
   const known = !!data.loadedAt && days !== null && days !== undefined;
   const old = known && (minutes ?? (days as number) * 1440) > INIT_STALE_DAYS * 1440;
   const stale = !known || old;
-  const ne = !known
-    ? ''
-    : (days as number) >= 1
+  const ne = known
+    ? (days as number) >= 1
       ? `${days} gün önce`
       : minutes !== null && minutes !== undefined && minutes >= 60
         ? `${Math.floor(minutes / 60)} saat önce`
-        : 'az önce';
+        : 'az önce'
+    : '';
   const kaynak =
     data.referenceSource === 'ekip'
       ? 'ekip sürümü (depo)'

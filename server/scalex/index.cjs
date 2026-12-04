@@ -912,7 +912,7 @@ function eylemRoute(fn) {
             }
             return undefined;
           })(),
-        ...(status !== asil ? { upstreamStatus: asil } : {})
+        ...(status === asil ? {} : { upstreamStatus: asil })
       });
     });
 }
@@ -1389,9 +1389,8 @@ function initScaleX(app) {
         // ISTEMCI DEGIL: karar icin gereken TAM liste aynadadir. `target_app_names`DEN
         // AYRI: o degisken ConfigMap listelemesini de suzuyor; bu listeyle suzseydik
         // cluster'da durdurulmus ama portalda kaydi OLMAYAN uygulamalar gorunmez olurdu.
-        mode !== 'state'
-          ? []
-          : state
+        mode === 'state'
+          ? state
               .listMirror({ env, tenant })
               .then((rows) => [
                 ...new Set(
@@ -1406,6 +1405,7 @@ function initScaleX(app) {
                 console.warn('[ScaleX] canli yoklama listesi uretilemedi:', e.message);
                 return [];
               })
+          : []
       ]);
       // IKI BICIM BIRDEN GONDERILIR:
       //   `scalex_cluster_kinds` -> CLUSTER BASINA sozluk (yeni, asil yol)

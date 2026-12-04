@@ -131,15 +131,15 @@ async function _tickBody(now) {
         continue;
       }
       const written = await store.markLaunched(rec.id, result?.jobId ?? null);
-      if (!written) {
+      if (written) {
+        console.log(
+          `[OCO] #${rec.id} tetiklendi (OCO ${rec.ocoNumber}) -> AWX job ${result?.jobId}`
+        );
+      } else {
         // Job AWX'te BASLADI ama kayit arada iptal edilmis. Sessizce yutulmaz —
         // operatorun calisan job'i bilmesi gerekir.
         console.warn(
           `[OCO] #${rec.id} AWX job ${result?.jobId} BASLATILDI ama kayit arada iptal edilmis — job AWX'te calisiyor.`
-        );
-      } else {
-        console.log(
-          `[OCO] #${rec.id} tetiklendi (OCO ${rec.ocoNumber}) -> AWX job ${result?.jobId}`
         );
       }
     } catch (e) {

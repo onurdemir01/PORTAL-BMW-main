@@ -656,10 +656,10 @@ function topluCekirdek(cfg) {
           await cfg.kancalar.planIlerlet(is, og, iptalMi);
           og = await ogeler(is.id);
           if (iptalMi) {
-            if (!og.some((o) => o.durum === 'PLANLANIYOR')) {
-              await uygulaBitir(is);
-            } else {
+            if (og.some((o) => o.durum === 'PLANLANIYOR')) {
               await sayimYaz(is.id);
+            } else {
+              await uygulaBitir(is);
             }
           } else if (
             !og.some((o) => o.durum === SECIM || o.durum === 'ADAY' || o.durum === 'PLANLANIYOR')

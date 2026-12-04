@@ -363,7 +363,7 @@ function s9Cumlesi(s: SpaOzetSatir): string {
   const r = s.trafik?.route;
   const kaynak =
     r?.durum === 'var'
-      ? `route düzeyi (OCP router, ${r.var}/${r.ilgili} ilgili route istek aldı${r.req7 != null ? `, 7 gün ${r.req7}` : ''})`
+      ? `route düzeyi (OCP router, ${r.var}/${r.ilgili} ilgili route istek aldı${r.req7 == null ? '' : `, 7 gün ${r.req7}`})`
       : 'Dynatrace (route düzeyi ölçülemedi)';
   return `Nginx’te ${deployCipi(s.deploy?.durum).metin}, ama OpenShift route’u hâlâ istek alıyor: ${kaynak}. DNS / trafik henüz Nginx’e geçmemiş olabilir.`;
 }

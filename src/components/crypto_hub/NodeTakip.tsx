@@ -267,16 +267,7 @@ export function NodeTakip({
 
       {admin && !kapali && talep && (
         <div className="space-y-1.5">
-          {!kapatAcik ? (
-            <button
-              type="button"
-              className={NODE_BTN}
-              style={nodeBtnStil()}
-              onClick={() => setKapatAcik(true)}
-            >
-              {METIN.adminKapatDugme}
-            </button>
-          ) : (
+          {kapatAcik ? (
             <div
               className="rounded-lg border px-3 py-2 space-y-1.5"
               style={{
@@ -328,6 +319,15 @@ export function NodeTakip({
                 </button>
               </div>
             </div>
+          ) : (
+            <button
+              type="button"
+              className={NODE_BTN}
+              style={nodeBtnStil()}
+              onClick={() => setKapatAcik(true)}
+            >
+              {METIN.adminKapatDugme}
+            </button>
           )}
         </div>
       )}

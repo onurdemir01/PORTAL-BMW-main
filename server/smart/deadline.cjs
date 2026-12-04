@@ -45,7 +45,7 @@ function talepSonTarihi(ticket, cfg) {
   const genel = cfg?.ticketTimeoutMinutes ?? null; // null = sinirsiz
   const createdMs = new Date(ticket?.createdAt).getTime();
   let timeoutMinutes = genel;
-  let deadlineKaynak = genel != null ? 'genel' : null;
+  let deadlineKaynak = genel == null ? null : 'genel';
   let pencereSonuMs = null;
 
   for (const iso of [
@@ -84,7 +84,7 @@ function talepSonTarihi(ticket, cfg) {
   // NEDEN: 'oco'da tarih dogrudan pencere sonudur; createdAt + dakika geri donusumu
   // kayan nokta yuzunden milisaniye kaydirabilirdi.
   const deadline = new Date(
-    pencereSonuMs != null ? pencereSonuMs : createdMs + timeoutMinutes * 60000
+    pencereSonuMs == null ? createdMs + timeoutMinutes * 60000 : pencereSonuMs
   );
   return { deadline, deadlineKaynak, timeoutMinutes };
 }

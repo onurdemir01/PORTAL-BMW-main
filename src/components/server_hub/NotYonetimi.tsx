@@ -761,11 +761,7 @@ export default function NotYonetimi({
             message={hata}
             onRetry={() => setTazele((n) => n + 1)}
           />
-        ) : !veri ? (
-          <div className="text-xs py-2" style={MUTED}>
-            okunuyor…
-          </div>
-        ) : (
+        ) : veri ? (
           <>
             {veri.okunamadi && (
               <LoadError
@@ -807,6 +803,10 @@ export default function NotYonetimi({
               />
             )}
           </>
+        ) : (
+          <div className="text-xs py-2" style={MUTED}>
+            okunuyor…
+          </div>
         )}
       </div>
     </Modal>

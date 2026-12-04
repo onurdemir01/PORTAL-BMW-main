@@ -145,7 +145,7 @@ function registerNginxLocations(router) {
           total++;
           merged.set(k, {
             service: svc,
-            ...(r.service_oto !== undefined ? { serviceOto: r.service_oto } : {}),
+            ...(r.service_oto === undefined ? {} : { serviceOto: r.service_oto }),
             env: e,
             locationPath: path,
             includeName: String(r.include_name || '').trim(),

@@ -210,7 +210,7 @@ function raporSatiri(k, kombo, hiz, g, satir, ortak) {
     kapasite: ortalama(
       al((a) => a.kapasiteRps, cpuVar ? satir.filter((a) => a.gecerlilik === 'GECERLI') : satir)
     ),
-    bellekMb: pss !== null ? pss : rss,
+    bellekMb: pss === null ? rss : pss,
     bellekKaynak: (() => {
       if (pss !== null) {
         return 'pss';

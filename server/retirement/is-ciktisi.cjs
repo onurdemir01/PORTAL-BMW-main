@@ -306,7 +306,7 @@ function webSunucusu(w, jobId) {
     return { id: null, belirsiz: false, satir: null };
   }
   const isaret = sayi(w.sunucuIsi);
-  const guvenli = isaret != null ? isaret === jobId : !GERI_ACMA.has(String(w.status));
+  const guvenli = isaret == null ? !GERI_ACMA.has(String(w.status)) : isaret === jobId;
   return guvenli
     ? { id: sid, belirsiz: false, satir: null, kanit: 'kayit' }
     : { id: null, belirsiz: true, satir: null };
@@ -354,7 +354,7 @@ function hedefIsKayitlari(t, gecmis) {
   const ekle = (adim, jobId, durum, o = {}) =>
     isler.push({
       adim,
-      ...(o.web != null ? { web: o.web } : {}),
+      ...(o.web == null ? {} : { web: o.web }),
       jobId,
       durum,
       basladi: o.basladi ?? null,
@@ -644,7 +644,7 @@ async function isCiktisi(req, res, d) {
   }
   const sid = is._sunucu.id;
   const jobId = is.jobId;
-  const temel = { adim, ...(web != null ? { web } : {}), jobId, awxServerId: sid };
+  const temel = { adim, ...(web == null ? {} : { web }), jobId, awxServerId: sid };
 
   const arsivden = async (code, sebep) => {
     // Arsiv yolunda playbook dogrulanamaz: bag kanitli olmali (isle birlikte yazilmis sunucu ya da

@@ -50,7 +50,7 @@ function initRolesRoutes(app, { requireAdmin }) {
     try {
       await roleStore.setRoleOverride(target, role, {
         createdBy: req.session?.user?.username || null,
-        description: description !== undefined ? String(description) : null
+        description: description === undefined ? null : String(description)
       });
     } catch (err) {
       return res.status(500).json({ ok: false, error: 'Rol kaydedilemedi: ' + err.message });

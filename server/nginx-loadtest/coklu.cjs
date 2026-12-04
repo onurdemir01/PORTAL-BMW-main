@@ -218,7 +218,7 @@ function ekOlculer(gorunum, kombo, hiz) {
     // Kapasite CPU-ms/istek'ten turetilir: CPU kumesi gibi yalniz GECERLI adimlar (gorunum null'lari olculmedi).
     kapasite: ortalama(satir.filter((a) => a.gecerlilik === 'GECERLI').map((a) => a.kapasiteRps)),
     bantBps: ortalama(olcum.map((a) => a.ag?.testAlinanBps)),
-    bellekMb: pss !== null ? pss : rss,
+    bellekMb: pss === null ? rss : pss,
     bellekKaynak: (() => {
       if (pss !== null) {
         return 'pss';
@@ -324,8 +324,8 @@ function kademeFarki(satirlar, kademe) {
  */
 function cokluKarsilastir({ ref, adaylar, analiz, esikler = {} }) {
   const e = {
-    ...(esikler.esikCpu !== undefined ? { esikCpu: esikler.esikCpu } : {}),
-    ...(esikler.esikP95 !== undefined ? { esikP95: esikler.esikP95 } : {})
+    ...(esikler.esikCpu === undefined ? {} : { esikCpu: esikler.esikCpu }),
+    ...(esikler.esikP95 === undefined ? {} : { esikP95: esikler.esikP95 })
   };
   const refOzet = analiz.hizOzeti(ref.analizAdimlari);
   const refKombolar = new Map();

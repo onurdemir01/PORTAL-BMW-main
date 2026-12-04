@@ -54,7 +54,7 @@ function kodBaglama(eski) {
   return {
     fieldName: ALAN,
     ...(o.label ? { label: o.label } : {}),
-    ...(o.defaultValue !== undefined ? { defaultValue: o.defaultValue } : {}),
+    ...(o.defaultValue === undefined ? {} : { defaultValue: o.defaultValue }),
     hidden: false,
     choicesSource: kaynakTanimi(),
     dependsOn: kosul(),

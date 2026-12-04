@@ -284,9 +284,7 @@ async function diff(tableName, from, to) {
   const removed = [];
   const changed = [];
   for (const [k, v] of B) {
-    if (!A.has(k)) {
-      added.push({ key: k, data: v });
-    } else {
+    if (A.has(k)) {
       const before = A.get(k);
       const fields = {};
       for (const col of new Set([...Object.keys(before), ...Object.keys(v)])) {
@@ -297,6 +295,8 @@ async function diff(tableName, from, to) {
       if (Object.keys(fields).length) {
         changed.push({ key: k, fields });
       }
+    } else {
+      added.push({ key: k, data: v });
     }
   }
   for (const [k, v] of A) {

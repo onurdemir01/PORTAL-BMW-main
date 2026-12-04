@@ -945,7 +945,7 @@ async function resolveByKey(keyName) {
     return { templateId: null, serverId: null, keyName };
   }
   const templateId = reg.getEffectiveTemplateId(row);
-  const serverId = row.awxServerId != null ? Number(row.awxServerId) : 0;
+  const serverId = row.awxServerId == null ? 0 : Number(row.awxServerId);
   return { templateId: templateId || null, serverId, keyName };
 }
 
@@ -1833,21 +1833,21 @@ function initNginxConsole(app) {
             return a.daysLeft - b.daysLeft;
           })
         : certs;
-    const rawLimit = req.query.limit != null ? Number(req.query.limit) : null;
-    const rawOffset = req.query.offset != null ? Number(req.query.offset) : 0;
+    const rawLimit = req.query.limit == null ? null : Number(req.query.limit);
+    const rawOffset = req.query.offset == null ? 0 : Number(req.query.offset);
     const hasLimit = rawLimit != null && Number.isFinite(rawLimit) && rawLimit > 0;
     const limit = hasLimit ? Math.min(10000, Math.floor(rawLimit)) : null;
     const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? Math.floor(rawOffset) : 0;
-    const pagedCerts = limit != null ? sorted.slice(offset, offset + limit) : sorted;
+    const pagedCerts = limit == null ? sorted : sorted.slice(offset, offset + limit);
     const now = Date.now();
     res.json({
       ok: true,
       hostsScanned: dumps.length,
       certs: pagedCerts,
       totalCerts: certs.length,
-      ...(limit != null
-        ? { limit, offset, hasMore: offset + pagedCerts.length < certs.length }
-        : {}),
+      ...(limit == null
+        ? {}
+        : { limit, offset, hasMore: offset + pagedCerts.length < certs.length }),
       summary: {
         total: certs.length,
         expired: certs.filter((c) => c.daysLeft != null && c.daysLeft < 0).length,
@@ -1969,19 +1969,19 @@ function initNginxConsole(app) {
         }));
       }
       const totalGroups = r.groups.length;
-      const rawLimit = req.query.limit != null ? Number(req.query.limit) : null;
-      const rawOffset = req.query.offset != null ? Number(req.query.offset) : 0;
+      const rawLimit = req.query.limit == null ? null : Number(req.query.limit);
+      const rawOffset = req.query.offset == null ? 0 : Number(req.query.offset);
       const hasLimit = rawLimit != null && Number.isFinite(rawLimit) && rawLimit > 0;
       const limit = hasLimit ? Math.min(2000, Math.floor(rawLimit)) : null;
       const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? Math.floor(rawOffset) : 0;
-      const pagedGroups = limit != null ? r.groups.slice(offset, offset + limit) : r.groups;
+      const pagedGroups = limit == null ? r.groups : r.groups.slice(offset, offset + limit);
       res.json({
         ok: true,
         groups: pagedGroups,
         totalGroups,
-        ...(limit != null
-          ? { limit, offset, hasMore: offset + pagedGroups.length < totalGroups }
-          : {}),
+        ...(limit == null
+          ? {}
+          : { limit, offset, hasMore: offset + pagedGroups.length < totalGroups }),
         services: [
           ...new Set(inv.flatMap((h) => (h.services || []).map((x) => x.toUpperCase())))
         ].sort((a, b) => Number(a > b) - Number(a < b)),

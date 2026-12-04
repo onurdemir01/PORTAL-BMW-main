@@ -143,11 +143,11 @@ const OcoSchedulePanel: React.FC<Props> = ({ reloadKey = 0, gomulu = false, onSa
     setError(null);
     try {
       const r = await scalexApi.ocoScheduleUpdate(id, { ocoNumber: yeniNumara.trim() });
-      if (!r.ok) {
-        setError(r.message || 'Güncellenemedi.');
-      } else {
+      if (r.ok) {
         setDuzenlenen(null);
         setYeniNumara('');
+      } else {
+        setError(r.message || 'Güncellenemedi.');
       }
       await load();
     } catch (e) {

@@ -40,6 +40,9 @@ const sahte = {
       return { recordset: veri.jvms || [] };
     }
     if (t.includes('FROM dbo.Server_Hub_Ips')) {
+      if (veri.ipHata) {
+        throw new Error('ip tablosu kilitli');
+      }
       return { recordset: veri.ips || [] };
     }
     return { recordset: [] };
@@ -142,6 +145,21 @@ test('WH3 Server Hub okunamazsa sertifika eslemesi calisir ve sebep doner (olcul
   assert.equal(j.rows[0].matched, true);
   assert.equal(j.rows[0].web[0].host, 'ORCRWP01');
   assert.match(String(j.hubHata), /vhost/);
+});
+
+test('WH3b IP sahipleri okunamazsa sebep hubHata ile doner (IP hedefli AJP eslesmesi sessizce kaybolmaz)', async () => {
+  veri = {
+    apps: [{ app: 'crm', host: 'ORCRAP01', env: 'PROD', domain: 'odmz.invalid' }],
+    certs: [],
+    ipHata: true
+  };
+  const j = await getir();
+  assert.match(String(j.hubHata), /ip: ip tablosu kilitli/);
+  veri = {
+    apps: [{ app: 'crm', host: 'ORCRAP01', env: 'PROD', domain: 'odmz.invalid' }],
+    certs: []
+  };
+  assert.equal((await getir()).hubHata, null);
 });
 
 // ── DNS -> LB VIP (2026-10-13): site bazli cozum ─────────────────────────────────────

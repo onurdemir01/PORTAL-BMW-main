@@ -161,9 +161,9 @@ export default function Araclar({ isAdmin }: Readonly<{ isAdmin: boolean }>) {
         tamam = true;
         const yeni = r.kapi?.aracId;
         toast.success(
-          yeni != null
-            ? `Araç seti #${id} geri çekildi; etkin set artık #${yeni}.`
-            : `Araç seti #${id} geri çekildi; kullanılabilir araç seti yok.`
+          yeni == null
+            ? `Araç seti #${id} geri çekildi; kullanılabilir araç seti yok.`
+            : `Araç seti #${id} geri çekildi; etkin set artık #${yeni}.`
         );
         setGeriCekilecek(null);
       } else {

@@ -565,15 +565,7 @@ export default function KopyaDurumuTab({
               </button>
             </span>
           </div>
-          {!satirlar.length ? (
-            <div className="text-xs py-4" style={MUTED}>
-              {gruplar.length
-                ? s.yalnizTutarsiz && !s.q && s.env === 'all' && s.gen === 'all'
-                  ? 'Tutarsız kopya grubu yok: her grupta kopyalar aynı durumda.'
-                  : 'Süzgeçle eşleşen kopya grubu yok.'
-                : 'Birden çok sunucuya yayılan kopya grubu yok.'}
-            </div>
-          ) : (
+          {satirlar.length ? (
             <div
               className="overflow-x-auto rounded-lg border"
               style={{ borderColor: 'var(--border-subtle)' }}
@@ -757,6 +749,14 @@ export default function KopyaDurumuTab({
                 </tbody>
               </table>
             </div>
+          ) : (
+            <div className="text-xs py-4" style={MUTED}>
+              {gruplar.length
+                ? s.yalnizTutarsiz && !s.q && s.env === 'all' && s.gen === 'all'
+                  ? 'Tutarsız kopya grubu yok: her grupta kopyalar aynı durumda.'
+                  : 'Süzgeçle eşleşen kopya grubu yok.'
+                : 'Birden çok sunucuya yayılan kopya grubu yok.'}
+            </div>
           )}
           {satirlar.length > KD_SATIR_SINIRI && (
             <div className="text-xs" style={MUTED}>
@@ -773,7 +773,7 @@ export default function KopyaDurumuTab({
           {(kapatGrubu || izlenenIs != null) && (
             <div ref={kapatRef}>
               <KopyaKapatPaneli
-                grup={izlenenIs != null ? null : kapatGrubu}
+                grup={izlenenIs == null ? kapatGrubu : null}
                 isId={izlenenIs}
                 aktifPasif={e.aktifPasif}
                 onIsAcildi={isAcildi}

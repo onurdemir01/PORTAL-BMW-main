@@ -63,7 +63,7 @@ function dogrula(specFieldsGirdi, dataGirdi) {
     if (!field) {
       continue;
     } // survey'de olmayan (extra_vars fallback) pseudo-alan - serbest
-    const resolvedDefault = ov.defaultValue !== undefined ? ov.defaultValue : field.default || '';
+    const resolvedDefault = ov.defaultValue === undefined ? field.default || '' : ov.defaultValue;
     if (!resolvedDefault) {
       hatalar.push(
         `"${field.question_name || field.variable}" alanının varsayılan değeri yok — gizlemeden önce bir varsayılan değer belirleyin.`

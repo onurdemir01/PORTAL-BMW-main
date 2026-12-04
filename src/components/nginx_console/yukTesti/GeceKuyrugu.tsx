@@ -163,48 +163,50 @@ export default function GeceKuyrugu({
           >
             {hata}
           </UyariKutusu>
-        ) : !liste ? (
+        ) : liste ? (
+          !liste.length ? (
+            <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              Henüz kuyruk yok.
+            </p>
+          ) : (
+            <ul className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+              {liste.map((k) => {
+                const duraklatma = duraklatmaDurumu(k, []);
+                return (
+                  <li key={k.id} className="flex flex-wrap items-center gap-2 py-2 text-[12px]">
+                    <button
+                      type="button"
+                      onClick={() => setSecili(k.id)}
+                      className={`${LINK} text-[12px]`}
+                      style={{ color: 'var(--accent)' }}
+                    >{`Kuyruk #${k.id}${k.ad ? ` · ${k.ad}` : ''}`}</button>
+                    <DurumHap durum={k.durum} />
+                    {duraklatma && (
+                      <Hap
+                        label={DURAKLATMA_HAPI[duraklatma].etiket}
+                        ton={DURAKLATMA_HAPI[duraklatma].ton}
+                        title={DURAKLATMA_METNI[duraklatma]}
+                      />
+                    )}
+                    <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
+                      {k.onayHedefi}
+                    </span>
+                    <span
+                      className="tabular-nums"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >{`${k.bitenSayisi ?? 0}/${k.ogeSayisi ?? 0} öğe · bekleme ${k.beklemeDk} dk · başlangıç ${gunSaatMetni(k.baslangicAt)}${k.enGecBitis ? ` · en geç ${gunSaatMetni(k.enGecBitis)}` : ''}`}</span>
+                    <span className="ml-auto" style={{ color: 'var(--text-muted)' }}>
+                      {k.createdBy || ''}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        ) : (
           <div className="skeleton h-16 rounded-lg" aria-busy="true">
             <span className="sr-only">Yükleniyor…</span>
           </div>
-        ) : !liste.length ? (
-          <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-            Henüz kuyruk yok.
-          </p>
-        ) : (
-          <ul className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-            {liste.map((k) => {
-              const duraklatma = duraklatmaDurumu(k, []);
-              return (
-                <li key={k.id} className="flex flex-wrap items-center gap-2 py-2 text-[12px]">
-                  <button
-                    type="button"
-                    onClick={() => setSecili(k.id)}
-                    className={`${LINK} text-[12px]`}
-                    style={{ color: 'var(--accent)' }}
-                  >{`Kuyruk #${k.id}${k.ad ? ` · ${k.ad}` : ''}`}</button>
-                  <DurumHap durum={k.durum} />
-                  {duraklatma && (
-                    <Hap
-                      label={DURAKLATMA_HAPI[duraklatma].etiket}
-                      ton={DURAKLATMA_HAPI[duraklatma].ton}
-                      title={DURAKLATMA_METNI[duraklatma]}
-                    />
-                  )}
-                  <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
-                    {k.onayHedefi}
-                  </span>
-                  <span
-                    className="tabular-nums"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >{`${k.bitenSayisi ?? 0}/${k.ogeSayisi ?? 0} öğe · bekleme ${k.beklemeDk} dk · başlangıç ${gunSaatMetni(k.baslangicAt)}${k.enGecBitis ? ` · en geç ${gunSaatMetni(k.enGecBitis)}` : ''}`}</span>
-                  <span className="ml-auto" style={{ color: 'var(--text-muted)' }}>
-                    {k.createdBy || ''}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
         )}
       </Bolum>
     </div>
@@ -245,7 +247,7 @@ function YeniKuyruk({
   const hedefler = [...new Set(taslak.map((o) => o.hedef))];
   const hedef = hedefler.length === 1 ? hedefler[0] : null;
   const dk = /^\s*\d+\s*$/.test(bekleme) ? Number(bekleme) : Number.NaN;
-  const beklemeHata = !(dk >= 1 && dk <= 30) ? '1–30 dk arasında bir tam sayı.' : null;
+  const beklemeHata = dk >= 1 && dk <= 30 ? null : '1–30 dk arasında bir tam sayı.';
   const simdi = new Date();
   // Secilen saat az once (en cok 10 dk) gectiyse "hemen" sayilir; aksi halde 24 saat sonraya kayardi.
   const secim = hemen ? null : baslangicSecimi(basSaat, simdi);
@@ -656,10 +658,10 @@ function KuyrukAyrinti({
     setMesgul(true);
     try {
       const r = await fn();
-      if (!r.ok) {
-        toast.error(hataMetni(r, 'İşlem yapılamadı.'));
-      } else {
+      if (r.ok) {
         toast.success(basari);
+      } else {
+        toast.error(hataMetni(r, 'İşlem yapılamadı.'));
       }
       await oku();
       return r;
@@ -697,7 +699,7 @@ function KuyrukAyrinti({
   const { kuyruk: k, ogeler } = veri;
   const aktif = KUYRUK_AKTIF.has(k.durum);
   const duraklatma = duraklatmaDurumu(k, ogeler);
-  const kalan = k.siradakiKalanSn != null ? k.siradakiKalanSn - (simdi - veri.alindi) / 1000 : null;
+  const kalan = k.siradakiKalanSn == null ? null : k.siradakiKalanSn - (simdi - veri.alindi) / 1000;
   const bekleyenler = ogeler.filter((o) => o.durum === 'BEKLIYOR');
   // Silinmis kosu (2026-11-04: oge numarasi kalir) karsilastirmaya gitmez.
   const bitenKosular = ogeler
@@ -826,7 +828,7 @@ function KuyrukAyrinti({
                     const s = r?.suren;
                     if (s) {
                       setIptalNotu(
-                        `“${s.etiket}” sürüyor ve durdurulmadı${s.kosuId != null ? ` (koşu #${s.kosuId})` : ''}. Durdurmak için koşu ayrıntısındaki Durdur’u kullanın.`
+                        `“${s.etiket}” sürüyor ve durdurulmadı${s.kosuId == null ? '' : ` (koşu #${s.kosuId})`}. Durdurmak için koşu ayrıntısındaki Durdur’u kullanın.`
                       );
                     }
                   })()
@@ -866,7 +868,7 @@ function KuyrukAyrinti({
               rol="alert"
               baslik="Süren iş durdurulamadı; kuyruk yine duraklatıldı."
               eylem={
-                durdurHata.kosuId != null ? (
+                durdurHata.kosuId == null ? undefined : (
                   <button
                     type="button"
                     className={TBL_BTN}
@@ -875,7 +877,7 @@ function KuyrukAyrinti({
                   >
                     Koşuyu aç
                   </button>
-                ) : undefined
+                )
               }
             >
               {durdurHata.metin}
@@ -911,7 +913,7 @@ function KuyrukAyrinti({
               rol="alert"
               baslik={iptalNotu}
               eylem={
-                calisan?.kosuId != null ? (
+                calisan?.kosuId == null ? undefined : (
                   <button
                     type="button"
                     className={TBL_BTN}
@@ -920,7 +922,7 @@ function KuyrukAyrinti({
                   >
                     Koşuyu aç
                   </button>
-                ) : undefined
+                )
               }
             />
           )}
