@@ -4,6 +4,12 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (K19: bütün puanlar A, 2026-12-04)
+
+- CI ölçümü (#389, yerelde birebir doğrulandı): 46 541 koku (59 470'ten), 0 bug, 0 zafiyet, 0 hotspot. Güvenlik A, bakım A (borç %3,0). Güvenilirlik B'yi tutan tek bulgu: `nginx-loadtest/sonuc.cjs` indeks döngüsü (S7731) → `entries()`.
+- K19 kapısı bütün puanlarda **A**'ya kilitlendi (`software_quality_reliability_rating GT 1`). Koku tavanı 46 541; yalnız düşer (KK16).
+- K15 tek zafiyet: `fixtures/sahte-sir.cjs` 1024 bit RSA (kurum fixtures'ı kaynak sayar) → 2048 bit.
+
 ### Security (CI SonarQube'u parolasız: depo sırrı ve fabrika parolası yok, 2026-12-04)
 
 - Kullanıcı kararı: "asla parola yazma, dummy bile". G3'ün `SONAR_ILK_PAROLA` depo sırrı yolu kaldırıldı; CI'da sonar işi o sır olmadan düşüyordu.

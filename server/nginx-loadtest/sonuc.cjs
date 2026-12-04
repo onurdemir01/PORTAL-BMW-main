@@ -353,8 +353,8 @@ function csvSozlukOkuyucu(ad = 'csv', maxSatir = Infinity) {
       }
       // dict(zip(...)): yinelenen ham anahtar ilk konumunu korur, son degeri alir; eksik alan None.
       const ham = new Map();
-      for (let i = 0; i < baslik.length; i++) {
-        ham.set(baslik[i], i < alanlar.length ? alanlar[i] : null);
+      for (const [i, anahtar] of baslik.entries()) {
+        ham.set(anahtar, i < alanlar.length ? alanlar[i] : null);
       }
       const d = Object.create(null);
       for (const [k, v] of ham) {

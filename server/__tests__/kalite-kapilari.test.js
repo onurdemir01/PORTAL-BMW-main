@@ -762,11 +762,11 @@ test('KK15 Dockerfile: her npm kurulumu betiksiz, baglamin tamami kopyalanmaz', 
 
 // K19 (2026-12-02): her dilin butun kurallari. Tavan yalniz duser; puan hedefi A (1).
 const TABAN_K19 = {
-  // 2026-12-04 CI olcumu (#389): bug 0, koku 46541, guvenilirlik B. Yalniz duser.
+  // 2026-12-04 CI olcumu (#389): bug 0, koku 46541; tek guvenilirlik bulgusu duzeltildi -> butun puanlar A.
   bugs: ['GT', 0],
   vulnerabilities: ['GT', 0],
   code_smells: ['GT', 46541],
-  software_quality_reliability_rating: ['GT', 2],
+  software_quality_reliability_rating: ['GT', 1],
   software_quality_security_rating: ['GT', 1],
   // Bakim notu: sqale_rating. MQR esdegeri (software_quality_maintainability_rating) ayni kapida
   // KURULAMAZ: SonarQube 26 ikinci kosulu 400 ile reddeder (K13'teki guvenilirlik secimiyle ayni).
