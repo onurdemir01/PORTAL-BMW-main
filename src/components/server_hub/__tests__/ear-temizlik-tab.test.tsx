@@ -1202,7 +1202,11 @@ describe('EarTemizlikTab toplu', () => {
     expect(within(p).getByText(/3 saatte bitmedi/)).toBeInTheDocument();
     const kaydet = screen.getByRole('button', { name: 'Sonucu kaydet' });
     expect(kaydet).toBeDisabled();
-    fireEvent.click(within(p).getByRole('radio', { name: /^Silinmedi/ }));
+    const silindi = within(p).getByRole('radio', { name: 'Silindi' });
+    const silinmedi = within(p).getByRole('radio', { name: 'Silinmedi' });
+    expect(silindi).toHaveAccessibleDescription(/EAR dizini sunucuda yok/);
+    expect(silinmedi).toHaveAccessibleDescription(/EAR dizini duruyor/);
+    fireEvent.click(silinmedi);
     expect(kaydet).toBeDisabled();
     fireEvent.change(within(p).getByLabelText('EAR adı'), {
       target: { value: 'orstpcompliance.ear' }
@@ -1241,7 +1245,7 @@ describe('EarTemizlikTab toplu', () => {
     render(<EarTemizlikTab />);
     fireEvent.click(await screen.findByRole('button', { name: /Uzlaştır hostu01/ }));
     const p = await screen.findByTestId('et-uzlastir');
-    fireEvent.click(within(p).getByRole('radio', { name: /^Silindi/ }));
+    fireEvent.click(within(p).getByRole('radio', { name: 'Silindi' }));
     fireEvent.change(within(p).getByLabelText('EAR adı'), {
       target: { value: 'ORSTPCOMPLIANCE.ear' }
     });
