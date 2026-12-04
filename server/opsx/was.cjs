@@ -672,7 +672,9 @@ function initOpsXWas(app, deps = {}) {
           throw httpError(404, `${appName} WAS envanterinde bulunamadı.`);
         }
         let hosts;
-        if (req.body?.hosts !== undefined) {
+        if (req.body?.hosts === undefined) {
+          hosts = inv.filter((h) => h.selectable).map((h) => h.host);
+        } else {
           if (!Array.isArray(req.body.hosts)) {
             throw httpError(400, 'hosts bir liste olmalı.');
           }
@@ -686,8 +688,6 @@ function initOpsXWas(app, deps = {}) {
               throw httpError(400, `${h}: ${row.reason}`);
             }
           }
-        } else {
-          hosts = inv.filter((h) => h.selectable).map((h) => h.host);
         }
         if (!hosts.length) {
           throw httpError(

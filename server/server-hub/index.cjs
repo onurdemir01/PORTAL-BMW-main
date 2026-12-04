@@ -765,7 +765,7 @@ function hostDetail(h, agir) {
     })),
     jvms: h.jvms.map((j) => {
       const a = agirOf(j) || {};
-      const ham = (k, alan) => (a[k] !== undefined ? a[k] : j[alan]);
+      const ham = (k, alan) => (a[k] === undefined ? j[alan] : a[k]);
       return {
         ...j,
         // runningKnown / runningSrc donuk arayuz (UI 'bilinmiyor' gosterir)
@@ -820,7 +820,7 @@ async function resolveByKey(keyName) {
   }
   return {
     templateId: reg.getEffectiveTemplateId(row) || null,
-    serverId: row.awxServerId != null ? Number(row.awxServerId) : 0
+    serverId: row.awxServerId == null ? 0 : Number(row.awxServerId)
   };
 }
 

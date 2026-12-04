@@ -15,7 +15,7 @@ export interface IsIpucu {
 
 /** Listede bir isin kimligi: adim (+ web sirasi). Is numarasi DEGIL: ayni adimin yeni isi ayni yere oturur. */
 export const isAnahtari = (x: { adim: RtIsAdim; web?: number }) =>
-  `${x.adim}${x.web != null ? `:${x.web}` : ''}`;
+  `${x.adim}${x.web == null ? '' : `:${x.web}`}`;
 
 const ADIM_ETIKETI: Record<RtIsAdim, string> = {
   onkontrol: 'Ön kontrol',
@@ -38,7 +38,7 @@ export function isEtiketi(
   if (is.adim !== 'web') {
     return { etiket: ADIM_ETIKETI[is.adim] || is.adim };
   }
-  const w = is.web != null ? (webSonuc || [])[is.web] : undefined;
+  const w = is.web == null ? undefined : (webSonuc || [])[is.web];
   if (!w) {
     return { etiket: `Web #${(is.web ?? 0) + 1}` };
   }
@@ -80,9 +80,9 @@ export function ipucuEslesir(isler: RtHedefIs[], ipucu?: IsIpucu | null): boolea
     return true;
   }
   return (isler || []).some((x) =>
-    ipucu.adim != null
-      ? x.adim === ipucu.adim && (ipucu.web == null || x.web === ipucu.web)
-      : x.jobId === ipucu.jobId
+    ipucu.adim == null
+      ? x.jobId === ipucu.jobId
+      : x.adim === ipucu.adim && (ipucu.web == null || x.web === ipucu.web)
   );
 }
 

@@ -404,10 +404,10 @@ function TersArama({ yenile }: Readonly<{ yenile: number }>) {
       const r = await denetimApi.nginxUpstreamAra(t, yenile > 0);
       if (!r.ok) {
         setHata(r.message || 'Arama yapılamadı.');
-      } else if (!r.hazir) {
-        setHata(NEDEN_METNI[r.neden || ''] || 'veri yok');
-      } else {
+      } else if (r.hazir) {
         setSonuc(r);
+      } else {
+        setHata(NEDEN_METNI[r.neden || ''] || 'veri yok');
       }
     } catch (err: unknown) {
       setHata(err instanceof Error ? err.message : String(err));

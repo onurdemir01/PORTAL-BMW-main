@@ -533,9 +533,9 @@ export function EtiketAyrinti({
             </button>
           ) : (
             <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              {!uyg
-                ? 'Kök girdisi Retirement akışının konusu değil; elle temizlenir.'
-                : 'Retirement kaydı, etiket elle “doğrulandı” işaretlenince açılabilir.'}
+              {uyg
+                ? 'Retirement kaydı, etiket elle “doğrulandı” işaretlenince açılabilir.'
+                : 'Kök girdisi Retirement akışının konusu değil; elle temizlenir.'}
             </span>
           )}
         </div>
@@ -906,12 +906,12 @@ export default function RetireEtiketleriGorunum({
             }}
           >
             {h.etiket}
-            {sayilar[h.id] != null ? (
+            {sayilar[h.id] == null ? null : (
               <>
                 {' '}
                 <b className="tabular-nums">{fmtNumber(sayilar[h.id] as number)}</b>
               </>
-            ) : null}
+            )}
           </button>
         ))}
       </div>

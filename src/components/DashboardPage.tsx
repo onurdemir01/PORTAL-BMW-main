@@ -421,22 +421,24 @@ const DashboardPage: React.FC = () => {
               ))}
 
             {canViewPage('Nöbet') &&
-              (!nobetci ? (
-                <StatusRow state="unknown" label="Nöbet servisi" detail="Sorgulanıyor" />
-              ) : nobetci.ok ? (
-                <StatusRow
-                  state="ok"
-                  label="Nöbet servisi"
-                  detail={`Bugün: ${nobetci.name ?? '—'}`}
-                  onClick={() => navigate('/duty-roster')}
-                />
+              (nobetci ? (
+                nobetci.ok ? (
+                  <StatusRow
+                    state="ok"
+                    label="Nöbet servisi"
+                    detail={`Bugün: ${nobetci.name ?? '—'}`}
+                    onClick={() => navigate('/duty-roster')}
+                  />
+                ) : (
+                  <StatusRow
+                    state="warn"
+                    label="Nöbet servisi"
+                    detail={nobetci.message || 'Bilgi alınamadı'}
+                    onClick={() => navigate('/duty-roster')}
+                  />
+                )
               ) : (
-                <StatusRow
-                  state="warn"
-                  label="Nöbet servisi"
-                  detail={nobetci.message || 'Bilgi alınamadı'}
-                  onClick={() => navigate('/duty-roster')}
-                />
+                <StatusRow state="unknown" label="Nöbet servisi" detail="Sorgulanıyor" />
               ))}
           </div>
         </CardShell>
@@ -451,67 +453,69 @@ const DashboardPage: React.FC = () => {
               </button>
             }
           >
-            {!nobetci ? (
+            {nobetci ? (
+              nobetci.ok && !nobetci.name ? (
+                // Servis yanit verdi ama bugun icin kayit yok: aciklamasiz bir "?" avatari
+                // yerine durum soylenir.
+                <p className="text-[0.875rem]" style={{ color: 'var(--text-muted)' }}>
+                  Bugün için nöbetçi tanımlı değil.
+                </p>
+              ) : nobetci.ok ? (
+                <div className="flex items-center gap-3">
+                  {nobetci.avatarUrl ? (
+                    <img
+                      src={nobetci.avatarUrl}
+                      alt=""
+                      className="h-12 w-12 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="h-12 w-12 rounded-full flex items-center justify-center text-[var(--text-on-accent)]"
+                      style={{
+                        background: 'var(--accent)',
+                        fontFamily: 'var(--font-display)',
+                        fontSize: '1.125rem'
+                      }}
+                    >
+                      {nobetci.name?.[0]?.toUpperCase() ?? '?'}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p
+                      style={{
+                        fontFamily: 'var(--font-display)',
+                        fontSize: '1rem',
+                        color: 'var(--text-primary)'
+                      }}
+                    >
+                      {nobetci.name}
+                    </p>
+                    {nobetci.title && (
+                      <p className="text-[0.8125rem]" style={{ color: 'var(--text-muted)' }}>
+                        {nobetci.title}
+                      </p>
+                    )}
+                    {nobetci.intercom && (
+                      <p
+                        className="text-[0.875rem] mt-0.5"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        Dahili: {nobetci.intercom}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[0.875rem]" style={{ color: 'var(--text-muted)' }}>
+                  {nobetci.message || 'Bilgi alınamadı'}
+                </p>
+              )
+            ) : (
               <div className="space-y-2">
                 <div className="h-11 w-11 rounded-full skeleton" />
                 <div className="h-4 skeleton w-2/3" />
                 <div className="h-3 skeleton w-1/2" />
               </div>
-            ) : nobetci.ok && !nobetci.name ? (
-              // Servis yanit verdi ama bugun icin kayit yok: aciklamasiz bir "?" avatari
-              // yerine durum soylenir.
-              <p className="text-[0.875rem]" style={{ color: 'var(--text-muted)' }}>
-                Bugün için nöbetçi tanımlı değil.
-              </p>
-            ) : nobetci.ok ? (
-              <div className="flex items-center gap-3">
-                {nobetci.avatarUrl ? (
-                  <img
-                    src={nobetci.avatarUrl}
-                    alt=""
-                    className="h-12 w-12 rounded-full object-cover"
-                  />
-                ) : (
-                  <div
-                    className="h-12 w-12 rounded-full flex items-center justify-center text-[var(--text-on-accent)]"
-                    style={{
-                      background: 'var(--accent)',
-                      fontFamily: 'var(--font-display)',
-                      fontSize: '1.125rem'
-                    }}
-                  >
-                    {nobetci.name?.[0]?.toUpperCase() ?? '?'}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontSize: '1rem',
-                      color: 'var(--text-primary)'
-                    }}
-                  >
-                    {nobetci.name}
-                  </p>
-                  {nobetci.title && (
-                    <p className="text-[0.8125rem]" style={{ color: 'var(--text-muted)' }}>
-                      {nobetci.title}
-                    </p>
-                  )}
-                  {nobetci.intercom && (
-                    <p
-                      className="text-[0.875rem] mt-0.5"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      Dahili: {nobetci.intercom}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <p className="text-[0.875rem]" style={{ color: 'var(--text-muted)' }}>
-                {nobetci.message || 'Bilgi alınamadı'}
-              </p>
             )}
           </CardShell>
         )}
@@ -627,81 +631,86 @@ const DashboardPage: React.FC = () => {
                 .join(' · ')}
             </p>
           )}
-          {!awxJobsLoaded ? (
-            <LoadingLogo compact />
-          ) : awxJobsFetchError && awxJobServers.length === 0 ? null : awxJobServers.every(
-              (s) => s.jobs.length === 0
-            ) ? (
-            // Liste OKUNAMADIYSA "Kuyrukta is yok" denmez (yukaridaki hata satiri yeter).
-            <p className="text-[0.875rem] py-4 text-center" style={{ color: 'var(--text-muted)' }}>
-              Kuyrukta iş yok.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-[0.8125rem]">
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                    <th className="w-8 py-2" />
-                    <th
-                      className="text-left py-2 pr-4 font-medium"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Ansible Server
-                    </th>
-                    <th
-                      className="text-left py-2 pr-4 font-medium"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Job ID
-                    </th>
-                    <th
-                      className="text-left py-2 pr-4 font-medium"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Job Template
-                    </th>
-                    <th
-                      className="text-left py-2 font-medium"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Tetikleyen
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {awxJobServers.flatMap((s) =>
-                    s.jobs.map((j) => (
-                      <tr
-                        key={`${s.serverId}-${j.jobId}`}
-                        style={{ borderBottom: '1px solid var(--border)' }}
+          {awxJobsLoaded ? (
+            awxJobsFetchError && awxJobServers.length === 0 ? null : awxJobServers.every(
+                (s) => s.jobs.length === 0
+              ) ? (
+              // Liste OKUNAMADIYSA "Kuyrukta is yok" denmez (yukaridaki hata satiri yeter).
+              <p
+                className="text-[0.875rem] py-4 text-center"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Kuyrukta iş yok.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-[0.8125rem]">
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                      <th className="w-8 py-2" />
+                      <th
+                        className="text-left py-2 pr-4 font-medium"
+                        style={{ color: 'var(--text-muted)' }}
                       >
-                        <td className="py-2 pr-2">
-                          <SpinningHourglassIcon
-                            className="w-4 h-4"
-                            style={{ color: 'var(--accent)' }}
-                          />
-                        </td>
-                        <td className="py-2 pr-4" style={{ color: 'var(--text-primary)' }}>
-                          {s.serverName}
-                        </td>
-                        <td
-                          className="py-2 pr-4 font-mono"
-                          style={{ color: 'var(--text-primary)' }}
+                        Ansible Server
+                      </th>
+                      <th
+                        className="text-left py-2 pr-4 font-medium"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        Job ID
+                      </th>
+                      <th
+                        className="text-left py-2 pr-4 font-medium"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        Job Template
+                      </th>
+                      <th
+                        className="text-left py-2 font-medium"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        Tetikleyen
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {awxJobServers.flatMap((s) =>
+                      s.jobs.map((j) => (
+                        <tr
+                          key={`${s.serverId}-${j.jobId}`}
+                          style={{ borderBottom: '1px solid var(--border)' }}
                         >
-                          #{j.jobId}
-                        </td>
-                        <td className="py-2 pr-4" style={{ color: 'var(--text-primary)' }}>
-                          {j.jobTemplate}
-                        </td>
-                        <td className="py-2" style={{ color: 'var(--text-muted)' }}>
-                          {j.executer}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                          <td className="py-2 pr-2">
+                            <SpinningHourglassIcon
+                              className="w-4 h-4"
+                              style={{ color: 'var(--accent)' }}
+                            />
+                          </td>
+                          <td className="py-2 pr-4" style={{ color: 'var(--text-primary)' }}>
+                            {s.serverName}
+                          </td>
+                          <td
+                            className="py-2 pr-4 font-mono"
+                            style={{ color: 'var(--text-primary)' }}
+                          >
+                            #{j.jobId}
+                          </td>
+                          <td className="py-2 pr-4" style={{ color: 'var(--text-primary)' }}>
+                            {j.jobTemplate}
+                          </td>
+                          <td className="py-2" style={{ color: 'var(--text-muted)' }}>
+                            {j.executer}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )
+          ) : (
+            <LoadingLogo compact />
           )}
         </CardShell>
       )}

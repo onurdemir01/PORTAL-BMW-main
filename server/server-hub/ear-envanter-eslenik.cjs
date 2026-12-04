@@ -415,9 +415,7 @@ function farkSatirlari(kopyalar) {
         kopyalar.map((k) => [k.anahtar, her.get(k.anahtar) || null])
       );
       let kategori = null;
-      if (her.size !== kopyalar.length) {
-        kategori = 'EKSIK';
-      } else {
+      if (her.size === kopyalar.length) {
         const surumler = new Set([...her.values()].map((v) => JSON.stringify(v.map((x) => x[0]))));
         const tamlar = new Set([...her.values()].map((v) => JSON.stringify(v)));
         if (surumler.size > 1) {
@@ -425,6 +423,8 @@ function farkSatirlari(kopyalar) {
         } else if (tamlar.size > 1) {
           kategori = 'BOYUT';
         }
+      } else {
+        kategori = 'EKSIK';
       }
       if (kategori) {
         satirlar.push({ kategori, konum, kutuphane: ad, degerler });

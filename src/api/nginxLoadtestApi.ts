@@ -1222,9 +1222,9 @@ export function onKontrolNormalle(x: unknown): NlOnKontrol | null {
     yukNproc: sayiVeya(alan(ham, 'yukNproc', 'yukm_nproc')),
     yukMemKb: sayiVeya(alan(ham, 'yukMemKb', 'yukm_mem_kb')),
     // Alan yoksa anahtar da YOK (eski playbook = nginx); varsa true / false, baska her deger null (belirlenemedi).
-    ...(alan(ham, 'hedefNginx', 'hedef_nginx') !== undefined
-      ? { hedefNginx: nginxDegeri(alan(ham, 'hedefNginx', 'hedef_nginx')) }
-      : {}),
+    ...(alan(ham, 'hedefNginx', 'hedef_nginx') === undefined
+      ? {}
+      : { hedefNginx: nginxDegeri(alan(ham, 'hedefNginx', 'hedef_nginx')) }),
     hedefNproc: sayiVeya(alan(ham, 'hedefNproc', 'hedef_nproc')),
     hedefApache: nginxDegeri(alan(ham, 'hedefApache', 'hedef_apache'))
   };

@@ -52,8 +52,8 @@ async function dbSiniri(n) {
   const c = await db().query(
     `SELECT MIN(id) AS id FROM ear_envanter_kosulari WHERE durum = 'CALISIYOR'`
   );
-  const calisan = c.rows?.[0]?.id != null ? Number(c.rows[0].id) : null;
-  return calisan != null ? Math.min(Number(r.sinir), calisan) : Number(r.sinir);
+  const calisan = c.rows?.[0]?.id == null ? null : Number(c.rows[0].id);
+  return calisan == null ? Number(r.sinir) : Math.min(Number(r.sinir), calisan);
 }
 
 async function dbSaklama(n) {

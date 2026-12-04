@@ -185,7 +185,7 @@ async function zamanla(simdiMs = Date.now()) {
   _sablonYokLog = false;
   const anahtar = dilimAnahtari(simdiMs, a.aralikDk);
   const { rows } = await db().query(KOSU_AC_SQL, [anahtar, s.serverId], { tekrar: false });
-  const id = rows[0]?.id != null ? Number(rows[0].id) : null;
+  const id = rows[0]?.id == null ? null : Number(rows[0].id);
   if (!id) {
     return null;
   }

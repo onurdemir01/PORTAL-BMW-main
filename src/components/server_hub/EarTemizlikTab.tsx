@@ -279,9 +279,9 @@ function KayitSonucu({ k }: Readonly<{ k: EtKayit }>) {
         </div>
         <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
           {k.envanter.not ||
-            (k.envanter.kosuId != null
-              ? `Uygulama Envanteri taraması #${k.envanter.kosuId} başlatıldı; uyarı tarama bitince kalkar.`
-              : 'Uyarı bir sonraki Uygulama Envanteri taramasında kalkar.')}
+            (k.envanter.kosuId == null
+              ? 'Uyarı bir sonraki Uygulama Envanteri taramasında kalkar.'
+              : `Uygulama Envanteri taraması #${k.envanter.kosuId} başlatıldı; uyarı tarama bitince kalkar.`)}
         </div>
       </div>
     );
@@ -338,9 +338,8 @@ function TeyitPenceresi({
     adTutar &&
     ocoTamam &&
     !gonderiliyor;
-  const neden = !hazir
-    ? 'Plan artık teyit beklemiyor'
-    : !lsVar
+  const neden = hazir
+    ? !lsVar
       ? 'ls -ltr çıktısı yok; yeniden ön kontrol yapın'
       : engel
         ? engel
@@ -354,7 +353,8 @@ function TeyitPenceresi({
                 ? 'EAR adını birebir yazın'
                 : !ocoTamam
                   ? 'Production silmesi için açık OCO numarasını yazın'
-                  : undefined;
+                  : undefined
+    : 'Plan artık teyit beklemiyor';
 
   const sil = async () => {
     if (!etkin || k.planJobId == null) {
@@ -898,9 +898,9 @@ export default function EarTemizlikTab() {
     (k: EtKayit) => adaylar.find((a) => adayAnahtari(a) === adayAnahtari(k))?.engel ?? null,
     [adaylar]
   );
-  const teyitIzi = teyitId != null ? izler.get(teyitId) : undefined;
-  const siradanCikarIzi = siradanCikarId != null ? izler.get(siradanCikarId) : undefined;
-  const uzlastirIzi = uzlastirId != null ? izler.get(uzlastirId) : undefined;
+  const teyitIzi = teyitId == null ? undefined : izler.get(teyitId);
+  const siradanCikarIzi = siradanCikarId == null ? undefined : izler.get(siradanCikarId);
+  const uzlastirIzi = uzlastirId == null ? undefined : izler.get(uzlastirId);
   const teyitEngeli = teyitIzi ? engelOf(teyitIzi.k) : null;
 
   // Toplu teyit adayları: sırada olmayan, teyit bekleyen her plan (eskiden yeniye).

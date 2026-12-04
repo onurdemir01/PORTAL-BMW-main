@@ -214,15 +214,15 @@ function Pencere({
       }
       const m = e instanceof Error ? e.message : String(e);
       // Is BASLADIYSA "Uygula" yeniden acilmaz: ayni degisiklik ikinci kez baslatilabilirdi.
-      if (isNo != null) {
+      if (isNo == null) {
+        setHata(m);
+        setAsama('planHazir');
+      } else {
         setSonuc({
           ton: 'uyari',
           metin: `İş başlatıldı (AWX #${isNo}) ama sonucu okunamadı (${m}). AWX’ten kontrol edin; tekrar denemeden önce sayfayı yenileyin.`
         });
         setAsama('bitti');
-      } else {
-        setHata(m);
-        setAsama('planHazir');
       }
     }
   }

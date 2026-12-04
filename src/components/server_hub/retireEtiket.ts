@@ -304,11 +304,11 @@ export function zincirKartlari(h: ShHostDetail): {
       kullanilan.add(`${u.kok}/${u.ad}`);
     }
     const webHostlari = new Set((j.vhosts || []).map((v) => v.host));
-    const katman: ZincirKarti['katman'] = !webHostlari.size
-      ? 'eslenemedi'
-      : webHostlari.has(h.host) && webHostlari.size === 1
+    const katman: ZincirKarti['katman'] = webHostlari.size
+      ? webHostlari.has(h.host) && webHostlari.size === 1
         ? 'ayni-sunucu'
-        : 'ayri-web';
+        : 'ayri-web'
+      : 'eslenemedi';
     return { jvm: j as JvmV, earlar, katman };
   });
   return { kartlar, bagsizEarlar: uyg.filter((u) => !kullanilan.has(`${u.kok}/${u.ad}`)) };

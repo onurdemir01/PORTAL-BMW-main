@@ -135,7 +135,7 @@ async function resolveByKey(keyName) {
   }
   return {
     templateId: reg.getEffectiveTemplateId(row) || null,
-    serverId: row.awxServerId != null ? Number(row.awxServerId) : 0
+    serverId: row.awxServerId == null ? 0 : Number(row.awxServerId)
   };
 }
 

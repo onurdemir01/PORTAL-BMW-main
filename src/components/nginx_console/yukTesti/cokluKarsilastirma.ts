@@ -337,7 +337,7 @@ function csvFark(k: FarkKosu, ref: FarkKosu): string[] {
     PROTOKOL_METNI[k.protokol],
     evetHayir(k.kip ? k.kip === 'ka' : null),
     k.ae ? AE_METNI[k.ae] : '',
-    k.sunucuAyar?.seviye != null ? String(k.sunucuAyar.seviye) : '',
+    k.sunucuAyar?.seviye == null ? '' : String(k.sunucuAyar.seviye),
     evetHayir(k.sunucuAyar ? k.sunucuAyar.static : null),
     csvMetinHucre(
       p

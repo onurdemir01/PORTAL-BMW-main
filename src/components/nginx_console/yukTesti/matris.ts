@@ -170,9 +170,9 @@ export function ogeOzeti(p: NlParametreler): { ozet: string; butceSn: number | n
     KIP_ETIKETI[p.kip],
     AE_ETIKETI[p.ae],
     parametreSunucuAyari(p),
-    butce != null ? `≈ ${sureMetni(butce)}` : ''
+    butce == null ? '' : `≈ ${sureMetni(butce)}`
   ]
     .filter(Boolean)
     .join(' · ');
-  return { ozet, butceSn: butce != null ? butce + hazirlikPayiSn(p) : null };
+  return { ozet, butceSn: butce == null ? null : butce + hazirlikPayiSn(p) };
 }

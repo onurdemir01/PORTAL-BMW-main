@@ -497,15 +497,15 @@ async function belirsizOgeler() {
   const durumlar = new Map();
   for (const o of rows || []) {
     let suruyor;
-    if (o.awx_job_id != null) {
+    if (o.awx_job_id == null) {
+      suruyor = !o.baslama_at || Date.now() - new Date(o.baslama_at).getTime() <= IS_ZAMAN_ASIMI_MS;
+    } else {
       const k = `${o.awx_server_id}|${o.awx_job_id}`;
       if (!durumlar.has(k)) {
         durumlar.set(k, await isDurumu(o.awx_server_id, o.awx_job_id));
       }
       const st = durumlar.get(k);
       suruyor = !st || !IS_TERMINAL.has(st.status);
-    } else {
-      suruyor = !o.baslama_at || Date.now() - new Date(o.baslama_at).getTime() <= IS_ZAMAN_ASIMI_MS;
     }
     if (suruyor) {
       out.push({

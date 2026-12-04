@@ -90,9 +90,9 @@ function sentence(step: string, status: string, detail: string): string {
     case 'RBAC':
       return st === 'OK' ? 'Gerekli yetkiler var.' : 'Yetki eksik.';
     case 'DISCOVERY':
-      return p.current_spec_replicas != null
-        ? `Uygulama bulundu — şu anki replica: ${p.current_spec_replicas}.`
-        : 'Uygulama bulundu.';
+      return p.current_spec_replicas == null
+        ? 'Uygulama bulundu.'
+        : `Uygulama bulundu — şu anki replica: ${p.current_spec_replicas}.`;
     case 'HPA':
       return detail.startsWith('HPA_PRESENT')
         ? 'HPA var; üzerinde değişiklik yapılmadı.'
@@ -116,9 +116,9 @@ function sentence(step: string, status: string, detail: string): string {
     }
     case 'VERIFY':
       if (st === 'OK') {
-        return p.target != null
-          ? `Sonuç doğrulandı — replica ${p.target} oldu.`
-          : 'Sonuç doğrulandı.';
+        return p.target == null
+          ? 'Sonuç doğrulandı.'
+          : `Sonuç doğrulandı — replica ${p.target} oldu.`;
       }
       return 'Sonuç doğrulanamadı: beklenen replica sayısına ulaşılmadı.';
     case 'READINESS':

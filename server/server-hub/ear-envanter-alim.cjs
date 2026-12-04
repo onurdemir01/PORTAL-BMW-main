@@ -321,7 +321,7 @@ function wasOzeti(p) {
             .slice(0, 200)
             .map((v) => M(v, 256)),
           // eski tarayicinin paketinde 'jvm' yok -> ozette de yok (olculmedi)
-          ...(s.jvm !== undefined ? { jvm: wasJvm(s.jvm) } : {})
+          ...(s.jvm === undefined ? {} : { jvm: wasJvm(s.jvm) })
         };
       }),
     kesildi: w.kesildi === true || dizi(w.sunucular).length > SINIR_XML_KAYIT

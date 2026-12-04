@@ -59,7 +59,7 @@ async function createHost(data) {
       middleware_type || null,
       middleware_version || null,
       port || 1111,
-      is_active !== false ? 1 : 0,
+      is_active === false ? 0 : 1,
       notes || null,
       server_type || 'generic'
     ]
@@ -97,7 +97,7 @@ async function updateHost(id, data) {
       middleware_type || null,
       middleware_version || null,
       port || 1111,
-      is_active !== false ? 1 : 0,
+      is_active === false ? 0 : 1,
       notes || null,
       server_type || 'generic',
       id

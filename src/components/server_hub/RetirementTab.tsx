@@ -593,7 +593,7 @@ function TrafikHucresi({ tr }: Readonly<{ tr?: import('@/api/retirementApi').RtV
         background: 'var(--status-danger-bg)',
         fontWeight: 600
       }}
-      title={`hc hariç: 24s ${tr.req24 ?? '?'} · 7g ${tr.req7}${tr.hc24 != null ? ` · hc 24s ${tr.hc24}` : ''}${tr.sonIstek ? ` · son istek ${tr.sonIstek}` : ''}${tr.sampled ? ' · log kuyruğu kesildi, sayı ALT SINIR' : ''}`}
+      title={`hc hariç: 24s ${tr.req24 ?? '?'} · 7g ${tr.req7}${tr.hc24 == null ? '' : ` · hc 24s ${tr.hc24}`}${tr.sonIstek ? ` · son istek ${tr.sonIstek}` : ''}${tr.sampled ? ' · log kuyruğu kesildi, sayı ALT SINIR' : ''}`}
     >
       {tr.sampled ? 'en az ' : ''}
       {fmtNumber(tr.req7)} istek (7g)
@@ -735,7 +735,7 @@ function StopTrafik({
               {!tr || tr.durum === 'olculemedi'
                 ? `ölçülemedi${tr?.sebep ? ` (${tr.sebep})` : ''} — “istek yok” DEĞİL`
                 : tr.durum === 'var'
-                  ? `${tr.sampled ? 'en az ' : ''}${tr.req7} istek / 7 gün${tr.req24 != null ? `, ${tr.req24} / 24 saat` : ''}`
+                  ? `${tr.sampled ? 'en az ' : ''}${tr.req7} istek / 7 gün${tr.req24 == null ? '' : `, ${tr.req24} / 24 saat`}`
                   : 'son 7 günde istek yok'}
               {tr?.tarama ? ` · tarama ${tr.tarama}` : ''}
             </span>
@@ -999,37 +999,39 @@ function SilmeDurumu({ t, onListe }: Readonly<{ t: RtTarget; onListe: () => void
           <span>silme sırada — yukarıdaki panelde geri sayım</span>
         </span>
       )}
-      {!k ? (
+      {k ? (
+        onKontrolSuruyor(k) ? (
+          <span style={{ color: 'var(--status-warning-text)' }}>
+            silme ön kontrolü sürüyor{k.jobId ? ` (#${k.jobId})` : ''}…
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={onListe}
+            className={LINK}
+            style={{
+              color:
+                k.durum !== 'ok'
+                  ? 'var(--status-danger-text)'
+                  : k.hazir
+                    ? 'var(--status-success)'
+                    : 'var(--text-secondary)'
+            }}
+            title="Silinecek dosyalar, kaldırılacak JBoss tanımları, komutlar ve dokunulmayacaklar"
+          >
+            {k.durum === 'ok'
+              ? `silme listesi: ${dosya} dosya${k.hazir ? '' : k.kullanildi ? ' (kullanıldı)' : ' (bayat — silmeden önce yenilenir)'}`
+              : 'silme ön kontrolü BAŞARISIZ'}
+            {k.at ? ` · ${fmtDateTime(k.at)}` : ''}
+          </button>
+        )
+      ) : (
         <span
           style={{ color: 'var(--text-secondary)' }}
           title="Zamanlayıcı silme saatinden bir saat önce koşar"
         >
           silme ön kontrolü: henüz yok
         </span>
-      ) : onKontrolSuruyor(k) ? (
-        <span style={{ color: 'var(--status-warning-text)' }}>
-          silme ön kontrolü sürüyor{k.jobId ? ` (#${k.jobId})` : ''}…
-        </span>
-      ) : (
-        <button
-          type="button"
-          onClick={onListe}
-          className={LINK}
-          style={{
-            color:
-              k.durum !== 'ok'
-                ? 'var(--status-danger-text)'
-                : k.hazir
-                  ? 'var(--status-success)'
-                  : 'var(--text-secondary)'
-          }}
-          title="Silinecek dosyalar, kaldırılacak JBoss tanımları, komutlar ve dokunulmayacaklar"
-        >
-          {k.durum === 'ok'
-            ? `silme listesi: ${dosya} dosya${k.hazir ? '' : k.kullanildi ? ' (kullanıldı)' : ' (bayat — silmeden önce yenilenir)'}`
-            : 'silme ön kontrolü BAŞARISIZ'}
-          {k.at ? ` · ${fmtDateTime(k.at)}` : ''}
-        </button>
       )}
     </div>
   );
@@ -2012,7 +2014,7 @@ export function CreateModal({
                 >
                   {trafikli.slice(0, 6).map(({ t, w }, i) => {
                     const tk = w.trafik?.tekrar;
-                    const m = `${w.serverName} @ ${w.host} — ${w.trafik?.sampled ? 'en az ' : ''}${fmtNumber(w.trafik?.req7)} istek / 7 gün${w.trafik?.req24 != null ? ` · 24s ${fmtNumber(w.trafik.req24)}` : ''}${tk ? ` · yalnız tekrar eden istek (olası health check: ${tk.uriler.join(', ') || 'URI kaydı yok'})` : ''}`;
+                    const m = `${w.serverName} @ ${w.host} — ${w.trafik?.sampled ? 'en az ' : ''}${fmtNumber(w.trafik?.req7)} istek / 7 gün${w.trafik?.req24 == null ? '' : ` · 24s ${fmtNumber(w.trafik.req24)}`}${tk ? ` · yalnız tekrar eden istek (olası health check: ${tk.uriler.join(', ') || 'URI kaydı yok'})` : ''}`;
                     return (
                       <li key={`uy-${key(t)}-${webKey(w, i)}`} className="truncate" title={m}>
                         {m}
@@ -2567,7 +2569,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
       }
       setSecim(new Set());
       // WEB TRAFIGI TAZELEME ISI: baslatilamadiysa sebep pencereye tasinir (on kontrol DUSMEZ).
-      const tt = !confirmed ? r.trafikTarama : null;
+      const tt = confirmed ? null : r.trafikTarama;
       if (tt && tt.ok && tt.jobId) {
         setTrafikIs((m) => ({
           ...m,
@@ -4442,7 +4444,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                     disabled={atlaAd.trim() !== rec.app}
                     onClick={beklemeyiTopluAtla}
                     className={SM_BTN}
-                    style={{ ...BTN_TEHLIKE, opacity: atlaAd.trim() !== rec.app ? 0.5 : 1 }}
+                    style={{ ...BTN_TEHLIKE, opacity: atlaAd.trim() === rec.app ? 1 : 0.5 }}
                   >
                     Tüm hedeflerin beklemesini atla
                   </button>
@@ -4508,7 +4510,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                     disabled={atlaAd.trim() !== t.appName}
                     onClick={beklemeyiAtla}
                     className={SM_BTN}
-                    style={{ ...BTN_TEHLIKE, opacity: atlaAd.trim() !== t.appName ? 0.5 : 1 }}
+                    style={{ ...BTN_TEHLIKE, opacity: atlaAd.trim() === t.appName ? 1 : 0.5 }}
                   >
                     Bu sunucunun beklemesini atla
                   </button>
@@ -4738,12 +4740,7 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                     (JBoss {t.gen ?? '?'}, {t.env})
                   </span>
                 </div>
-                {!k ? (
-                  <div className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-                    Henüz silme ön kontrolü yok. Zamanlayıcı silme saatinden bir saat önce koşar;
-                    şimdi görmek için “Ön kontrolü çalıştır”.
-                  </div>
-                ) : (
+                {k ? (
                   <>
                     <div
                       className="text-[12px] rounded-lg border px-3 py-2"
@@ -4780,6 +4777,11 @@ function RecordModal({ id, onClose }: Readonly<{ id: number; onClose: () => void
                       />
                     )}
                   </>
+                ) : (
+                  <div className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                    Henüz silme ön kontrolü yok. Zamanlayıcı silme saatinden bir saat önce koşar;
+                    şimdi görmek için “Ön kontrolü çalıştır”.
+                  </div>
                 )}
                 <div className="flex justify-end gap-2">
                   <button onClick={() => setSilmeListe(null)} className={SM_BTN} style={smBtn()}>

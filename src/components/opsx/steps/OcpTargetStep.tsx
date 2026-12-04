@@ -97,9 +97,9 @@ const OcpTargetStep: React.FC<{
         if (!e || !t) {
           onSecimRef.current = null;
           setOnSecimUyari(
-            !e
-              ? `Bağlantıdaki ortam “${os.env}” tanımlı değil — hedefi elle seçin.`
-              : `Bağlantıdaki cluster grubu “${os.tenant}” ${e} ortamında yok — hedefi elle seçin.`
+            e
+              ? `Bağlantıdaki cluster grubu “${os.tenant}” ${e} ortamında yok — hedefi elle seçin.`
+              : `Bağlantıdaki ortam “${os.env}” tanımlı değil — hedefi elle seçin.`
           );
           return;
         }

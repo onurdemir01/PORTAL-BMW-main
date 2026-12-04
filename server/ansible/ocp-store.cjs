@@ -298,17 +298,17 @@ async function updateOcpCluster(id, fields) {
   }
   const merged = normalizeCluster({
     ...existing,
-    ...(fields.name !== undefined ? { name: fields.name } : {}),
-    ...(fields.display !== undefined ? { display: fields.display } : {}),
-    ...(fields.env !== undefined ? { env: fields.env } : {}),
-    ...(fields.apiUrl !== undefined ? { apiUrl: fields.apiUrl } : {}),
-    ...(fields.consoleUrl !== undefined ? { consoleUrl: fields.consoleUrl } : {}),
-    ...(fields.token !== undefined ? { token: fields.token } : {}),
-    ...(fields.description !== undefined ? { description: fields.description } : {}),
-    ...(fields.namespace !== undefined ? { namespace: fields.namespace } : {}),
-    ...(fields.jumpHost !== undefined ? { jumpHost: fields.jumpHost } : {}),
-    ...(fields.isActive !== undefined ? { isActive: fields.isActive } : {}),
-    ...(fields.tenant !== undefined ? { tenant: fields.tenant } : {}),
+    ...(fields.name === undefined ? {} : { name: fields.name }),
+    ...(fields.display === undefined ? {} : { display: fields.display }),
+    ...(fields.env === undefined ? {} : { env: fields.env }),
+    ...(fields.apiUrl === undefined ? {} : { apiUrl: fields.apiUrl }),
+    ...(fields.consoleUrl === undefined ? {} : { consoleUrl: fields.consoleUrl }),
+    ...(fields.token === undefined ? {} : { token: fields.token }),
+    ...(fields.description === undefined ? {} : { description: fields.description }),
+    ...(fields.namespace === undefined ? {} : { namespace: fields.namespace }),
+    ...(fields.jumpHost === undefined ? {} : { jumpHost: fields.jumpHost }),
+    ...(fields.isActive === undefined ? {} : { isActive: fields.isActive }),
+    ...(fields.tenant === undefined ? {} : { tenant: fields.tenant }),
     id
   });
   await db.query(

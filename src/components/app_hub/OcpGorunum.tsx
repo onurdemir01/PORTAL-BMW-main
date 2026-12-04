@@ -33,7 +33,7 @@ const kaynakAdi = (o: OcpCanliOkuma) => (o.kaynak === 'saatlik' ? 'saatlik taram
 export function okumaBirlestir(eski: OcpCanliOkuma[], yeni: OcpCanliOkuma[]): OcpCanliOkuma[] {
   const ix = new Map<string, OcpCanliOkuma>();
   const dahaIyi = (a: OcpCanliOkuma, b: OcpCanliOkuma) =>
-    a.ok !== b.ok ? a.ok : (a.alinma || '') > (b.alinma || '');
+    a.ok === b.ok ? (a.alinma || '') > (b.alinma || '') : a.ok;
   for (const o of [
     ...eski,
     ...yeni.map((x) => ({ ...x, kaynak: x.kaynak || ('canli' as const) }))
@@ -291,7 +291,7 @@ export default function OcpGorunum({
     },
     []
   );
-  const canliHata = !Array.isArray(d.canli) ? d.canli.hata : null;
+  const canliHata = Array.isArray(d.canli) ? null : d.canli.hata;
   const ortamIx = new Map(d.yerler.map((y) => [anahtar(y.cluster, y.namespace), y.ortam]));
   const ortamOf = (o: OcpCanliOkuma) => ortamIx.get(anahtar(o.cluster, o.namespace)) ?? null;
   const sira = (x: string | null) => {

@@ -323,9 +323,9 @@ const ortamDisiMetni = (a: NgSpaApp) =>
  * değiştirmez; yalnız sunucu yazdıysa (> 0) metin döner.
  */
 const disiIstekMetni = (a: NgSpaApp) =>
-  a.rpReq7Disi != null
-    ? `Bilgi (ortam dışı): ${(a.rpOrtamDisi || []).join('/') || 'başka ortam'} RP tanımında son 7 günde ${nf(a.rpReq7Disi)} istek görüldü — ${String(a.env || '').toUpperCase() || 'kendi ortamının'} RP isteği kararına ve sayısına girmez.`
-    : '';
+  a.rpReq7Disi == null
+    ? ''
+    : `Bilgi (ortam dışı): ${(a.rpOrtamDisi || []).join('/') || 'başka ortam'} RP tanımında son 7 günde ${nf(a.rpReq7Disi)} istek görüldü — ${String(a.env || '').toUpperCase() || 'kendi ortamının'} RP isteği kararına ve sayısına girmez.`;
 /**
  * rpIstek='uygulanamaz' GEREKÇESİ: RP kolonları hesaplanmıyor (K4) ya da uygulama KENDİ
  * ortamının RP'sinde tanımlı değil (K1/K3 — başka ortamın tanımı RP isteği sorusunu açmaz).
@@ -333,9 +333,9 @@ const disiIstekMetni = (a: NgSpaApp) =>
  */
 function rpIstekUygulanamazMetni(a: NgSpaApp): string {
   if (a.rp === 'uygulanamaz') {
-    return a.spa !== 'evet'
-      ? 'RP kolonları yalnız SPA uygulamalar için hesaplanır.'
-      : `Ağ "${AG_ETIKET[a.ag]?.t || a.ag}": RP yalnız internet ve karışık uygulamalarda aranır.`;
+    return a.spa === 'evet'
+      ? `Ağ "${AG_ETIKET[a.ag]?.t || a.ag}": RP yalnız internet ve karışık uygulamalarda aranır.`
+      : 'RP kolonları yalnız SPA uygulamalar için hesaplanır.';
   }
   const ENV = String(a.env || '').toUpperCase() || '?';
   if (a.rp === 'olculemedi') {
@@ -712,9 +712,9 @@ function RpHucre({ a, k }: Readonly<{ a: NgSpaApp; k?: NgSpaRpKapsam | null }>) 
     return (
       <Hucre
         ipucu={
-          a.spa !== 'evet'
-            ? 'RP kolonları yalnız SPA uygulamalar için hesaplanır.'
-            : `Ağ "${AG_ETIKET[a.ag]?.t || a.ag}": RP yalnız internet ve karışık uygulamalarda aranır.`
+          a.spa === 'evet'
+            ? `Ağ "${AG_ETIKET[a.ag]?.t || a.ag}": RP yalnız internet ve karışık uygulamalarda aranır.`
+            : 'RP kolonları yalnız SPA uygulamalar için hesaplanır.'
         }
       >
         <span style={{ color: e.renk }}>{e.t}</span>
@@ -848,10 +848,10 @@ function RpIstekHucre({ a, k }: Readonly<{ a: NgSpaApp; k?: NgSpaRpKapsam | null
   const ipucu = [
     a.rpIstek === 'uygulanamaz' ? rpIstekUygulanamazMetni(a) : e.ipucu,
     a.rpIstek === 'kismi' ? rpIstekNedenMetni(a, k) : '',
-    a.rpReq24 != null ? `son 24 saat${kendiRp}: ${nf(a.rpReq24)}` : '',
-    a.rpReq7 != null ? `son 7 gün${kendiRp}: ${nf(a.rpReq7)}` : '',
+    a.rpReq24 == null ? '' : `son 24 saat${kendiRp}: ${nf(a.rpReq24)}`,
+    a.rpReq7 == null ? '' : `son 7 gün${kendiRp}: ${nf(a.rpReq7)}`,
     a.rpSon ? `son istek: ${zaman(a.rpSon)}` : '',
-    a.rpPencereSa != null ? `ölçülen pencere (en kısa): ${pencere(a.rpPencereSa)}` : '',
+    a.rpPencereSa == null ? '' : `ölçülen pencere (en kısa): ${pencere(a.rpPencereSa)}`,
     a.rpOlcum ? `ölçülen/ölçülebilir tanım: ${a.rpOlcum}` : '',
     disiIstekMetni(a)
   ]
@@ -880,9 +880,9 @@ function RpIstekHucre({ a, k }: Readonly<{ a: NgSpaApp; k?: NgSpaRpKapsam | null
       ? 'sunucu taranmadı'
       : a.rpIstekNeden?.includes('eslesmeyen-host')
         ? 'atanamayan istek'
-        : a.rpPencereSa != null
-          ? `pencere ${pencere(a.rpPencereSa)}`
-          : '';
+        : a.rpPencereSa == null
+          ? ''
+          : `pencere ${pencere(a.rpPencereSa)}`;
     // Başka ortamın isteği (rozet) nedenden ÖNCE: "sunucu taranmadı" kısalınca kaybolmaz.
     return (
       <Hucre ipucu={ipucu} rozetler={[disiRozet]} kisa={neden}>
@@ -1082,9 +1082,7 @@ function RpAyrinti({
       </div>
       {hata ? (
         <div style={{ color: DANGER }}>Ayrıntı okunamadı: {hata}</div>
-      ) : !d ? (
-        <div style={{ color: MUTED }}>Yükleniyor…</div>
-      ) : (
+      ) : d ? (
         <>
           {yalnizDisi && (
             <div style={{ color: WARN }} data-testid="rp-ayrinti-yalniz-disi">
@@ -1260,6 +1258,8 @@ function RpAyrinti({
             </div>
           )}
         </>
+      ) : (
+        <div style={{ color: MUTED }}>Yükleniyor…</div>
       )}
     </div>
   );
@@ -2676,7 +2676,7 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
   // max-w: kutu genisligi en uzun SECENEGE gore buyumesin; acilan listede secenek tam okunur.
   const SELECT = 'px-2 py-1.5 text-xs border rounded-lg max-w-[13rem]';
   const selStyle = { borderColor: 'var(--border)', background: 'var(--bg-surface)' };
-  const sec = (n?: number) => (n != null ? ` (${nf(n)})` : '');
+  const sec = (n?: number) => (n == null ? '' : ` (${nf(n)})`);
   // Özetten sayılan seçenekler (Sorun, route isteği yok): özet gelmeden / okunamadan sayı "(0)" DEĞİL. Ölçülemedi
   // seçenekleri kendi sayısını yazar (özet okunamayınca hepsi oraya düşer).
   const ozetSec = (n?: number) =>
@@ -2995,7 +2995,7 @@ export default function NginxSpaDiscovery({ onOpen }: Props = {}) {
                       {spa === 'evet'
                         ? 'SPA bulunamadı'
                         : 'SPA olup olmadığı ölçülemeyen uygulama yok'}
-                      {ortam !== 'tumu' ? ` (${ORTAM_ETIKET[ortam]})` : ''}: {nf(spaSay.hayir || 0)}{' '}
+                      {ortam === 'tumu' ? '' : ` (${ORTAM_ETIKET[ortam]})`}: {nf(spaSay.hayir || 0)}{' '}
                       uygulama SPA değil, {nf(spaSay.bilinmiyor || 0)} uygulamanın SPA olup olmadığı
                       ölçülemedi.
                     </span>

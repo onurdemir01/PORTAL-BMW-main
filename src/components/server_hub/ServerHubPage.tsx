@@ -389,7 +389,7 @@ function webKartTonu(w: ShSummaryV3['web'][string]): ShSeverity {
   if (w.syntaxFail) {
     return 'danger';
   }
-  return webSyntaxOlculemedi(w) != null ? 'warning' : 'ok';
+  return webSyntaxOlculemedi(w) == null ? 'ok' : 'warning';
 }
 
 /** Dashboard kart basliklari. JBOSS7/JBOSS8 TEK kart: ayni sunucuda ikisi birden olabiliyor
@@ -1821,7 +1821,7 @@ function SevPill({ s, n }: Readonly<{ s: ShSeverity; n?: number }>) {
     >
       <I className="w-3 h-3" />
       {t.label}
-      {n != null ? ` · ${n}` : ''}
+      {n == null ? '' : ` · ${n}`}
     </span>
   );
 }
@@ -2176,7 +2176,7 @@ function sunucuKolonlari(
       hucre: (h) => (
         <span className="text-[10px]" style={soluk}>
           {h.scanDate ? fmtDate(h.scanDate) : '—'}
-          {h.cpuS != null ? ` · ${h.cpuS.toFixed(1)}s cpu` : ''}
+          {h.cpuS == null ? '' : ` · ${h.cpuS.toFixed(1)}s cpu`}
         </span>
       )
     },
@@ -2785,7 +2785,7 @@ function HostsTab({
                   ? webKartTonu(w)
                   : 'ok';
               const ib = pi ? urunInitBari(pi) : null;
-              const kartTonu: ShSeverity = ustTon !== 'ok' ? ustTon : (ib?.tone ?? 'ok');
+              const kartTonu: ShSeverity = ustTon === 'ok' ? (ib?.tone ?? 'ok') : ustTon;
               const kapsama = jb ? s.coverage?.JBOSS : s.coverage?.[p];
               return (
                 <Kpi
@@ -3356,7 +3356,7 @@ function HostModal({
                           ...x,
                           autoStart: deger,
                           autoStartTarama:
-                            x.autoStartTarama ?? (x.autoStart !== deger ? x.autoStart : undefined),
+                            x.autoStartTarama ?? (x.autoStart === deger ? undefined : x.autoStart),
                           autoStartDogrulama: { jobId: son.jobId ?? 0, at }
                         }
                       : x
@@ -3438,11 +3438,7 @@ function HostModal({
         (status, result) => {
           const line = (result as { line?: string } | null)?.line || '';
           const msg = line.split('\t').slice(2).join(' — ') || status;
-          if (!confirmed) {
-            setFix((cur) =>
-              cur ? { ...cur, phase: 'planned', plan: msg, jobId: r.jobId ?? undefined } : cur
-            );
-          } else {
+          if (confirmed) {
             if (status === 'successful') {
               toast.success(`Uygulandı: ${msg}`);
               setFix(null);
@@ -3455,6 +3451,10 @@ function HostModal({
               toast.error(`Düzeltme başarısız: ${msg}`);
               setFix((cur) => (cur ? { ...cur, phase: 'planned', plan: msg } : cur));
             }
+          } else {
+            setFix((cur) =>
+              cur ? { ...cur, phase: 'planned', plan: msg, jobId: r.jobId ?? undefined } : cur
+            );
           }
         }
       );
@@ -3483,7 +3483,7 @@ function HostModal({
       title={host}
       subtitle={
         d
-          ? `${d.products.join(' · ') || 'ürün yok'} · son tarama ${d.scanDate ? fmtDate(d.scanDate) : '—'}${d.cpuS != null ? ` · tarama ${d.cpuS.toFixed(1)} sn CPU` : ''}${tarayiciKimligi(d)}`
+          ? `${d.products.join(' · ') || 'ürün yok'} · son tarama ${d.scanDate ? fmtDate(d.scanDate) : '—'}${d.cpuS == null ? '' : ` · tarama ${d.cpuS.toFixed(1)} sn CPU`}${tarayiciKimligi(d)}`
           : undefined
       }
       icon={ServerStackIcon}

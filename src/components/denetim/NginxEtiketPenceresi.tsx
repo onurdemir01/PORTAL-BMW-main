@@ -49,13 +49,13 @@ export function NginxEtiketPenceresi({
     mod === 'ekle'
       ? [...oto, ...etiketler.filter((x) => !oto.some((o) => o.toLowerCase() === x.toLowerCase()))]
       : etiketler;
-  const hata = !etiketler.length
-    ? 'En az bir etiket yazın.'
-    : etiketler.length > 20
+  const hata = etiketler.length
+    ? etiketler.length > 20
       ? 'En çok 20 etiket.'
       : gecersiz.length
         ? `Geçersiz: ${gecersiz.join(', ')} (harf, rakam, . _ - kullanılabilir)`
-        : '';
+        : ''
+    : 'En az bir etiket yazın.';
 
   async function kaydet() {
     if (hata) {

@@ -1053,17 +1053,19 @@ function HostRow({
         {numCell(h.settingsMismatch, true)}
       </Td>
       <Td align="right" className="tabular-nums">
-        {!filesReady ? (
-          dash
-        ) : h.refFilesMissing ? (
-          <span
-            className="text-red-600 font-semibold"
-            title={`${nf(h.refFilesMissing)} dosya sunucuda yok`}
-          >
-            {nf(h.refFilesDiff)}
-          </span>
-        ) : h.refFilesDiff ? (
-          <span className="text-amber-700 font-semibold">{nf(h.refFilesDiff)}</span>
+        {filesReady ? (
+          h.refFilesMissing ? (
+            <span
+              className="text-red-600 font-semibold"
+              title={`${nf(h.refFilesMissing)} dosya sunucuda yok`}
+            >
+              {nf(h.refFilesDiff)}
+            </span>
+          ) : h.refFilesDiff ? (
+            <span className="text-amber-700 font-semibold">{nf(h.refFilesDiff)}</span>
+          ) : (
+            dash
+          )
         ) : (
           dash
         )}

@@ -28,7 +28,7 @@ import {
 export default function TopluRapor() {
   const [sp] = useSearchParams();
   const { kuyruk, kosular } = urlDurumuOku(sp);
-  const anahtar = kuyruk != null ? `q${kuyruk}` : kosular.join(',');
+  const anahtar = kuyruk == null ? kosular.join(',') : `q${kuyruk}`;
   const [veri, setVeri] = useState<NlRapor | null>(null);
   const [hata, setHata] = useState('');
   const [yukleniyor, setYukleniyor] = useState(false);
@@ -45,7 +45,7 @@ export default function TopluRapor() {
       }
       setYukleniyor(true);
       try {
-        const r = await nginxLoadtestApi.rapor(kuyruk != null ? { kuyruk } : { kosular });
+        const r = await nginxLoadtestApi.rapor(kuyruk == null ? { kosular } : { kuyruk });
         if (!alive()) {
           return;
         }
@@ -84,7 +84,7 @@ export default function TopluRapor() {
       const url = URL.createObjectURL(new Blob([metin], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `yuk-testi-toplu-rapor-${kuyruk != null ? `K${kuyruk}` : `${kosular.length}-kosu`}${hiz ? `-${hiz}` : ''}.csv`;
+      a.download = `yuk-testi-toplu-rapor-${kuyruk == null ? `${kosular.length}-kosu` : `K${kuyruk}`}${hiz ? `-${hiz}` : ''}.csv`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -108,7 +108,7 @@ export default function TopluRapor() {
     <div className="space-y-3" data-toplu-rapor>
       <Bolum
         govdeSinifi="p-3"
-        baslik={kuyruk != null ? `Toplu rapor · gece kuyruğu #${kuyruk}` : 'Toplu rapor'}
+        baslik={kuyruk == null ? 'Toplu rapor' : `Toplu rapor · gece kuyruğu #${kuyruk}`}
         aciklama={
           veri
             ? `${fmtNumber(kosuSayisi)} koşu · ${fmtNumber(veri.satirlar.length)} satır. Satır = koşu × hız; tekrar varsa ölçüler ortalama, sayaçlar toplamdır.`
@@ -210,71 +210,73 @@ export default function TopluRapor() {
           <UyariKutusu ton="hata" rol="alert" baslik="Rapor okunamadı">
             {hata}
           </UyariKutusu>
-        ) : !veri ? (
+        ) : veri ? (
+          !satirlar.length ? (
+            <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              Rapora yazılacak ölçüm yok.
+            </p>
+          ) : (
+            // tabIndex YOK (Sonar S6845): odaklanabilir ogesi olmayan kaydirma kutusunu
+            // Chromium (130+) ve Firefox klavye sirasina kendisi alir; ok tuslariyla kayar.
+            <div
+              className="max-h-[70vh] overflow-auto rounded-lg border"
+              style={{ borderColor: 'var(--border-subtle)' }}
+              role="region"
+              aria-label="Rapor tablosu, yatay kaydırılabilir"
+            >
+              <table
+                className="w-max border-separate border-spacing-0 text-[12px]"
+                aria-label="Toplu rapor"
+              >
+                <thead>
+                  <tr>
+                    {kolonlar.map((k, i) => (
+                      <th
+                        key={k.id}
+                        scope="col"
+                        title={k.ipucu}
+                        className={`sticky top-0 whitespace-nowrap border-b px-2.5 py-2 text-[11px] font-semibold ${k.sayisal ? 'text-right' : 'text-left'} ${i === 0 ? 'left-0 z-20' : 'z-10'}`}
+                        style={{
+                          ...TH_STIL,
+                          background: 'var(--bg-elevated)',
+                          borderColor: 'var(--border-subtle)'
+                        }}
+                      >
+                        {k.ad}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody style={{ color: 'var(--text-primary)' }}>
+                  {satirlar.map((s) => (
+                    <tr key={`${s.kosuNo}-${s.hiz}`}>
+                      {kolonlar.map((k, i) => {
+                        const m = k.metin(s);
+                        const uzun =
+                          k.id === 'nedenler' || k.id === 'olasiNeden' || k.id === 'diskKanit';
+                        return (
+                          <td
+                            key={k.id}
+                            title={uzun && m !== '—' ? m : undefined}
+                            className={`border-b px-2.5 py-1.5 ${k.sayisal ? 'text-right tabular-nums' : ''} ${uzun ? 'max-w-[22rem] truncate' : 'whitespace-nowrap'} ${i === 0 ? 'sticky left-0 z-[5] font-mono font-semibold' : ''}`}
+                            style={{
+                              borderColor: 'var(--border-subtle)',
+                              ...(i === 0 ? { background: 'var(--bg-surface)' } : {})
+                            }}
+                          >
+                            {m}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : (
           <div className="skeleton h-24 rounded-lg" aria-busy="true">
             <span className="sr-only">Rapor yükleniyor…</span>
-          </div>
-        ) : !satirlar.length ? (
-          <p className="text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-            Rapora yazılacak ölçüm yok.
-          </p>
-        ) : (
-          // tabIndex YOK (Sonar S6845): odaklanabilir ogesi olmayan kaydirma kutusunu
-          // Chromium (130+) ve Firefox klavye sirasina kendisi alir; ok tuslariyla kayar.
-          <div
-            className="max-h-[70vh] overflow-auto rounded-lg border"
-            style={{ borderColor: 'var(--border-subtle)' }}
-            role="region"
-            aria-label="Rapor tablosu, yatay kaydırılabilir"
-          >
-            <table
-              className="w-max border-separate border-spacing-0 text-[12px]"
-              aria-label="Toplu rapor"
-            >
-              <thead>
-                <tr>
-                  {kolonlar.map((k, i) => (
-                    <th
-                      key={k.id}
-                      scope="col"
-                      title={k.ipucu}
-                      className={`sticky top-0 whitespace-nowrap border-b px-2.5 py-2 text-[11px] font-semibold ${k.sayisal ? 'text-right' : 'text-left'} ${i === 0 ? 'left-0 z-20' : 'z-10'}`}
-                      style={{
-                        ...TH_STIL,
-                        background: 'var(--bg-elevated)',
-                        borderColor: 'var(--border-subtle)'
-                      }}
-                    >
-                      {k.ad}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody style={{ color: 'var(--text-primary)' }}>
-                {satirlar.map((s) => (
-                  <tr key={`${s.kosuNo}-${s.hiz}`}>
-                    {kolonlar.map((k, i) => {
-                      const m = k.metin(s);
-                      const uzun =
-                        k.id === 'nedenler' || k.id === 'olasiNeden' || k.id === 'diskKanit';
-                      return (
-                        <td
-                          key={k.id}
-                          title={uzun && m !== '—' ? m : undefined}
-                          className={`border-b px-2.5 py-1.5 ${k.sayisal ? 'text-right tabular-nums' : ''} ${uzun ? 'max-w-[22rem] truncate' : 'whitespace-nowrap'} ${i === 0 ? 'sticky left-0 z-[5] font-mono font-semibold' : ''}`}
-                          style={{
-                            borderColor: 'var(--border-subtle)',
-                            ...(i === 0 ? { background: 'var(--bg-surface)' } : {})
-                          }}
-                        >
-                          {m}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         )}
       </Bolum>
@@ -287,7 +289,7 @@ export default function TopluRapor() {
             {veri.atlananlar.map((a, i) => (
               <li
                 key={`${a.kosuId ?? 'oge'}-${i}`}
-              >{`${a.kosuId != null ? `#${a.kosuId}` : 'Kuyruk öğesi'}${a.etiket ? ` ${a.etiket}` : ''}: ${ATLAMA_METNI[a.neden] ?? a.neden}`}</li>
+              >{`${a.kosuId == null ? 'Kuyruk öğesi' : `#${a.kosuId}`}${a.etiket ? ` ${a.etiket}` : ''}: ${ATLAMA_METNI[a.neden] ?? a.neden}`}</li>
             ))}
           </ul>
         </UyariKutusu>

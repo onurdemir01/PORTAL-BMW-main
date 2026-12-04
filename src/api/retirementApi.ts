@@ -608,7 +608,7 @@ export const retirementApi = {
     signal?: AbortSignal
   ): Promise<RtIsCiktisi | RtIsCiktisiRed> =>
     fetch(
-      `${BASE}/${id}/targets/${tid}/is-ciktisi?adim=${encodeURIComponent(adim)}${web != null ? `&web=${web}` : ''}`,
+      `${BASE}/${id}/targets/${tid}/is-ciktisi?adim=${encodeURIComponent(adim)}${web == null ? '' : `&web=${web}`}`,
       { signal }
     ).then(safeJson),
   jobStatus: (

@@ -193,9 +193,7 @@ export default function AwxSunucuYonetimi({ onDegisti }: Readonly<{ onDegisti?: 
                       <p role="alert" className="text-red-600">
                         {acikInceleme.hata}
                       </p>
-                    ) : !acikInceleme.ozet ? (
-                      <p className="text-gray-400">Bağımlılıklar kontrol ediliyor…</p>
-                    ) : (
+                    ) : acikInceleme.ozet ? (
                       <BagimlilikPaneli
                         ozet={acikInceleme.ozet}
                         mesgul={mesgul === s.no}
@@ -203,6 +201,8 @@ export default function AwxSunucuYonetimi({ onDegisti }: Readonly<{ onDegisti?: 
                         onIptal={() => setInceleme(null)}
                         ad={`#${s.no} ${s.name}`}
                       />
+                    ) : (
+                      <p className="text-gray-400">Bağımlılıklar kontrol ediliyor…</p>
                     )}
                   </div>
                 )}

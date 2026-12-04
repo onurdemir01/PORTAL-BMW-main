@@ -2237,7 +2237,7 @@ async function whoAmIWithTokenOnServer(serverId, token) {
   }
   return {
     username: String(u.username),
-    id: u.id != null ? Number(u.id) : null,
+    id: u.id == null ? null : Number(u.id),
     isSuperuser: u.is_superuser === true
   };
 }
@@ -3651,7 +3651,7 @@ function initAnsibleRunner(app) {
           return field.type;
         })(),
         required: required || !!ov.requiredWhenActive,
-        defaultValue: ov.defaultValue !== undefined ? ov.defaultValue : field.default || '',
+        defaultValue: ov.defaultValue === undefined ? field.default || '' : ov.defaultValue,
         choices: choicesSource ? [] : field.choices || [],
         hidden: !!ov.hidden,
         description: field.question_description || '',
@@ -3705,7 +3705,7 @@ function initAnsibleRunner(app) {
       const ov = ovOf(field);
       if (ov.hidden) {
         effective[field.variable] =
-          ov.defaultValue !== undefined ? ov.defaultValue : field.default || '';
+          ov.defaultValue === undefined ? field.default || '' : ov.defaultValue;
       } else {
         const raw = submittedValues?.[field.variable];
         effective[field.variable] = raw === undefined || raw === null ? '' : String(raw).trim();
@@ -3727,7 +3727,7 @@ function initAnsibleRunner(app) {
       const label = field.question_name || field.variable;
 
       if (isHidden) {
-        const def = ov.defaultValue !== undefined ? ov.defaultValue : field.default || '';
+        const def = ov.defaultValue === undefined ? field.default || '' : ov.defaultValue;
         if (def === '') {
           // Kayit zamaninda (POST /ss/custom) zaten engellenmis olmasi gerekir — buraya
           // duserse bir yapilandirma tutarsizligidir, sessizce eksik veriyle devam ETME.
@@ -4858,8 +4858,8 @@ function initAnsibleRunner(app) {
               name,
               label: ov.label || name,
               type: 'text',
-              required: ov.required !== undefined ? ov.required : false,
-              defaultValue: ov.defaultValue !== undefined ? ov.defaultValue : defaults[name],
+              required: ov.required === undefined ? false : ov.required,
+              defaultValue: ov.defaultValue === undefined ? defaults[name] : ov.defaultValue,
               choices: [],
               hidden: ov.hidden || false,
               description: ''
@@ -7694,7 +7694,7 @@ async function getJobOnServer(serverId, jobId) {
     return {
       id,
       status: String(j?.status || ''),
-      jobTemplate: j?.job_template != null ? Number(j.job_template) : null,
+      jobTemplate: j?.job_template == null ? null : Number(j.job_template),
       finished: j?.finished || null
     };
   } catch (err) {

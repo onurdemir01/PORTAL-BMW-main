@@ -198,7 +198,7 @@ export function KosuOzetSatiri({
         etiket="Gönderilen istek"
         alt={`${fmtNumber(ozet.adimSayisi)} adım, ${fmtNumber(ozet.gecerliAdimSayisi)} geçerli · ısınma hariç`}
       >
-        {ozet.toplamIstek != null ? fmtNumber(ozet.toplamIstek) : '—'}
+        {ozet.toplamIstek == null ? '—' : fmtNumber(ozet.toplamIstek)}
       </OzetKutu>
       <OzetKutu
         etiket="En iyi p95"
@@ -534,11 +534,11 @@ export function OzetTablosu({
                         className="truncate text-[11px]"
                         style={{ color: 'var(--text-secondary)' }}
                         title={a.tur}
-                      >{`${a.tekrar != null ? tekrarMetni(a.tekrar) : '—'}${cokSeri ? ` · ${[a.senaryo, a.kip, a.ae].join('/')}` : ''}`}</div>
+                      >{`${a.tekrar == null ? '—' : tekrarMetni(a.tekrar)}${cokSeri ? ` · ${[a.senaryo, a.kip, a.ae].join('/')}` : ''}`}</div>
                     </td>
                     <td className={sayiHucre}>{sayi(a.nIstek)}</td>
                     <td className={sayiHucre}>
-                      {a.gercekRps != null ? `${ondalik(a.gercekRps, 1)}/sn` : '—'}
+                      {a.gercekRps == null ? '—' : `${ondalik(a.gercekRps, 1)}/sn`}
                     </td>
                     <td className={sayiHucre}>{ms(a.p50)}</td>
                     <td className={`${sayiHucre} font-semibold`}>{ms(a.p95)}</td>

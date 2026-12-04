@@ -142,7 +142,7 @@ export default function OcoTakvimYapragi({
   /** Paneli açan/değiştiren seçim: panel dışından açılıyorsa tetikleyiciyi sakla. */
   const sec = (s: Exclude<Secim, null>) => {
     const aktif =
-      typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+      typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null);
     if (aktif && aktif !== document.body && !panelRef.current?.contains(aktif)) {
       tetikleyici.current = aktif;
     }

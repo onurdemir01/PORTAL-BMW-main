@@ -173,17 +173,17 @@ function GrupAyrintisi({ g }: Readonly<{ g: KarsilastirmaGrubu }>) {
                         <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
                           Belirsiz: değer bazı sunucularda kendi adını taşıyor, sapan seçilemedi
                         </span>
-                      ) : f.cogunluk != null ? (
+                      ) : f.cogunluk == null ? (
+                        <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                          Çoğunluk yok (eşit bölünmüş)
+                        </span>
+                      ) : (
                         <div className="space-y-0.5">
                           {kod(f.cogunluk)}
                           <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
                             {f.cogunlukUyeler.length} JVM
                           </div>
                         </div>
-                      ) : (
-                        <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                          Çoğunluk yok (eşit bölünmüş)
-                        </span>
                       )}
                     </td>
                     <td className={TD}>
@@ -309,13 +309,13 @@ function GrupAyrintisi({ g }: Readonly<{ g: KarsilastirmaGrubu }>) {
               {j.etiket}
             </span>{' '}
             (
-            {!j.olculdu
-              ? 'okunamadı'
-              : j.kaynak === 'YAPILANDIRILAN'
+            {j.olculdu
+              ? j.kaynak === 'YAPILANDIRILAN'
                 ? 'yapılandırma'
-                : 'çalışan süreç'}
+                : 'çalışan süreç'
+              : 'okunamadı'}
             {j.calisiyor === false ? ', kapalı' : ''}
-            {!j.taze ? ', bayat tarama' : ''}
+            {j.taze ? '' : ', bayat tarama'}
             {j.kesik ? ', kesik metin' : ''})
           </span>
         ))}

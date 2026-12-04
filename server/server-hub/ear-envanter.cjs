@@ -750,14 +750,14 @@ function mount(router, { launch, audit } = {}) {
       const satirlar = await gorunumSatirlari(m[1], req.query);
       const tur = eslenikTuru(req.query.tur) || 'ORTAM_ICI';
       const kolonAdi =
-        m[1] !== 'eslenikler'
-          ? m[1]
-          : {
+        m[1] === 'eslenikler'
+          ? {
               ORTAM_ICI: 'eslenikler',
               ORTAMLAR_ARASI: 'eslenikler_ortamlar_arasi',
               NESIL: 'eslenikler_nesil',
               ORTAM_YOK: 'eslenikler_ortam_yok'
-            }[tur];
+            }[tur]
+          : m[1];
       denetim(req, {
         islem: 'csv',
         gorunum: m[1],

@@ -1131,13 +1131,13 @@ export function hizGrupla(adimlar: NlAdim[], nproc?: number | null): HizGrubu[] 
       gercekRps: ortalama(olcumKume.map((r) => r.gercekRps)),
       cpuMsIstek: cpu,
       kapasiteRps: kap,
-      durum: !gecerli.length
-        ? 'GECERSIZ'
-        : gecerli.length < rs.length
+      durum: gecerli.length
+        ? gecerli.length < rs.length
           ? 'KISMI'
           : gecerli.some((r) => r.gecerlilik === 'DOYMA')
             ? 'DOYMA'
             : 'GECERLI'
+        : 'GECERSIZ'
     });
   }
   return out.sort((a, b) => (a.seri === b.seri ? a.hiz - b.hiz : a.seri < b.seri ? -1 : 1));
@@ -1193,11 +1193,11 @@ export function sonucOzetiHesapla(adimlar: NlAdim[]): NlSonucOzeti {
   const p95Kume = (p95Gecerli.some((a) => a.p95 != null) ? p95Gecerli : adimlar).filter(
     (a) => a.p95 != null && Number.isFinite(a.p95)
   );
-  const kapsam: NlSonucOzeti['p95Kapsam'] = !p95Kume.length
-    ? null
-    : p95Gecerli.some((a) => a.p95 != null)
+  const kapsam: NlSonucOzeti['p95Kapsam'] = p95Kume.length
+    ? p95Gecerli.some((a) => a.p95 != null)
       ? 'gecerli'
-      : 'tum';
+      : 'tum'
+    : null;
   let iyi: NlAdim | null = null;
   let kotu: NlAdim | null = null;
   for (const a of p95Kume) {

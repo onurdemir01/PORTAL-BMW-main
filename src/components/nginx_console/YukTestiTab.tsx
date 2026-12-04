@@ -227,7 +227,14 @@ export function YukTestiTab({
       </div>
 
       {etkin === 'kosular' &&
-        (kosuId != null ? (
+        (kosuId == null ? (
+          <KosuListesi
+            onAc={setKosuId}
+            isAdmin={isAdmin}
+            kullaniciAdi={kullaniciAdi}
+            onTopluRapor={(kosular) => raporAc({ kuyruk: null, kosular })}
+          />
+        ) : (
           <KosuAyrinti
             key={kosuId}
             kosuId={kosuId}
@@ -235,13 +242,6 @@ export function YukTestiTab({
             kullaniciAdi={kullaniciAdi}
             onGeri={() => setKosuId(null)}
             onSilindi={() => setKosuId(null)}
-          />
-        ) : (
-          <KosuListesi
-            onAc={setKosuId}
-            isAdmin={isAdmin}
-            kullaniciAdi={kullaniciAdi}
-            onTopluRapor={(kosular) => raporAc({ kuyruk: null, kosular })}
           />
         ))}
       {etkin === 'yeni' && isAdmin && (

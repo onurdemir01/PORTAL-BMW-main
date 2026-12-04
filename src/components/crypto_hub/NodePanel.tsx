@@ -201,15 +201,7 @@ function GrupKarti({
                       >
                         {b}
                       </td>
-                      {!d ? (
-                        <td
-                          colSpan={4}
-                          className="px-2 py-1.5"
-                          style={{ color: 'var(--text-muted)' }}
-                        >
-                          {METIN.bilesenYok}
-                        </td>
-                      ) : (
+                      {d ? (
                         <>
                           <td
                             className="px-2 py-1.5 break-all"
@@ -248,6 +240,14 @@ function GrupKarti({
                             )}
                           </td>
                         </>
+                      ) : (
+                        <td
+                          colSpan={4}
+                          className="px-2 py-1.5"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
+                          {METIN.bilesenYok}
+                        </td>
                       )}
                     </tr>
                   );
@@ -287,33 +287,35 @@ function GrupKarti({
       {/* Eski tip kartın node satırları (yeni tip kartta tablo kapsar; eski tip görünümü aynen). */}
       {!uisTablo && (
         <div className="space-y-0.5">
-          {!okundu ? (
+          {okundu ? (
+            g.mevcutNode && !g.tutarsiz ? (
+              roller.map((r) => (
+                <div
+                  key={r}
+                  className="text-[12px] break-all"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <b>{r}</b>: {g.mevcutNode?.maskeli[r] ?? '—'}
+                </div>
+              ))
+            ) : (
+              g.envler.map((e) => (
+                <div
+                  key={e.deployment + '/' + e.container + '/' + e.env}
+                  className="text-[12px] break-all"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <b>{e.rol}</b>: {e.maskeli}{' '}
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    ({e.deployment} / {e.env})
+                  </span>
+                </div>
+              ))
+            )
+          ) : (
             <div className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
               {METIN.okumaYok}
             </div>
-          ) : g.mevcutNode && !g.tutarsiz ? (
-            roller.map((r) => (
-              <div
-                key={r}
-                className="text-[12px] break-all"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                <b>{r}</b>: {g.mevcutNode?.maskeli[r] ?? '—'}
-              </div>
-            ))
-          ) : (
-            g.envler.map((e) => (
-              <div
-                key={e.deployment + '/' + e.container + '/' + e.env}
-                className="text-[12px] break-all"
-                style={{ color: 'var(--text-primary)' }}
-              >
-                <b>{e.rol}</b>: {e.maskeli}{' '}
-                <span style={{ color: 'var(--text-muted)' }}>
-                  ({e.deployment} / {e.env})
-                </span>
-              </div>
-            ))
           )}
         </div>
       )}

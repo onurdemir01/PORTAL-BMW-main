@@ -547,10 +547,10 @@ function dogrula(p) {
     const y = yeniOf(alan);
     if (y !== undefined) {
       etkin[alan] = y;
-    } else if (!canli) {
-      etkin[alan] = undefined;
-    } else {
+    } else if (canli) {
       etkin[alan] = canli[alan] == null ? null : canli[alan];
+    } else {
+      etkin[alan] = undefined;
     }
   }
 
@@ -605,7 +605,7 @@ function dogrula(p) {
   for (const d of deg) {
     const tur = turOf(d.alan);
     const y = miktar(d.yeni, tur);
-    const tabanHam = canli?.[d.alan] != null ? canli[d.alan] : d.eski || null;
+    const tabanHam = canli?.[d.alan] == null ? d.eski || null : canli[d.alan];
     const taban = tabanHam ? miktarYaDaNull(tabanHam, tur) : null;
     if (taban?.n > 0n) {
       // yeni <= 2 x taban  ve  yeni >= taban / 2

@@ -163,7 +163,7 @@ const OpsXWizardPage: React.FC = () => {
   const [smartConfigOpen, setSmartConfigOpen] = useState(false);
   const [step, setStep] = useState<Step>(() => ilkAdim(ilkOnSecim.onSecim));
   const [platform, setPlatform] = useState<OpsxPlatform | null>(() =>
-    !ilkOnSecim.onSecim ? null : ilkOnSecim.onSecim.platform === 'ocp' ? 'openshift' : 'legacy'
+    ilkOnSecim.onSecim ? (ilkOnSecim.onSecim.platform === 'ocp' ? 'openshift' : 'legacy') : null
   );
   const [app, setApp] = useState('');
   const [jbossVersions, setJbossVersions] = useState<string[]>([]);

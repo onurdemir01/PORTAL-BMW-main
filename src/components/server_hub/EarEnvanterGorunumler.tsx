@@ -1569,7 +1569,7 @@ export function KutuphanelerGorunum({ onAc }: Readonly<{ onAc: DetayAc }>) {
 
 // ── SUNUCULAR ───────────────────────────────────────────────────────────────────────────────────
 const veriDurumu = (h: EarHost) =>
-  h.veri_kosu_id == null ? 'hiç veri yok' : h.veri_kosu_id !== h.kosu_id ? 'eski' : 'güncel';
+  h.veri_kosu_id == null ? 'hiç veri yok' : h.veri_kosu_id === h.kosu_id ? 'güncel' : 'eski';
 
 const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
   {
@@ -1691,15 +1691,15 @@ const SUNUCU_KOLONLARI: EarKolon<EarHost>[] = [
     hucre: (h) =>
       h.veri_kosu_id == null ? (
         <span style={{ color: 'var(--status-danger-text)' }}>hiç veri yok</span>
-      ) : h.veri_kosu_id !== h.kosu_id ? (
+      ) : h.veri_kosu_id === h.kosu_id ? (
+        `koşu #${h.kosu_id}`
+      ) : (
         <span
           style={{ color: 'var(--status-warning-text)' }}
           title="Son taramada veri gelmedi; ekranda önceki koşunun verisi var."
         >
           eski · koşu #{h.veri_kosu_id}
         </span>
-      ) : (
-        `koşu #${h.kosu_id}`
       ),
     deger: veriDurumu
   },
@@ -1777,7 +1777,7 @@ export function SunucularGorunum({
         csvAdi="ear-envanter_sunucular_secili"
         araEtiketi="sunucu / neden ara"
         ustSag={
-          !verilen ? <IndirBag href={earIndir.csv('sunucular')}>Sunucular CSV</IndirBag> : undefined
+          verilen ? undefined : <IndirBag href={earIndir.csv('sunucular')}>Sunucular CSV</IndirBag>
         }
       />
     </div>

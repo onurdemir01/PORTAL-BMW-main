@@ -418,9 +418,9 @@ function jobFacts(job, elapsedMinutes, cfg) {
     {
       title: 'Süre',
       value:
-        elapsedMinutes != null
-          ? `${Math.floor(elapsedMinutes)} dk (eşik ${cfg.thresholdMinutes} dk)`
-          : '—'
+        elapsedMinutes == null
+          ? '—'
+          : `${Math.floor(elapsedMinutes)} dk (eşik ${cfg.thresholdMinutes} dk)`
     },
     {
       title: 'Kural',
@@ -893,9 +893,9 @@ async function scanHealthStep(cfg, servers, ctx) {
       continue;
     }
     const err = ctx.red(
-      !s
-        ? "Bu AWX sunucusu Portal'da tanımlı değil — izin listesindeki template'leri taranamıyor."
-        : k?.error || s.error || 'taranamadı'
+      s
+        ? k?.error || s.error || 'taranamadı'
+        : "Bu AWX sunucusu Portal'da tanımlı değil — izin listesindeki template'leri taranamıyor."
     );
     const cur = h || {
       serverId,
@@ -1042,9 +1042,9 @@ async function _runCycle(scan, opts = {}) {
     }
     rec.alarmed = true;
     const elapsed =
-      rec.job.ageMinutes != null
-        ? rec.job.ageMinutes + (nowMs - Date.parse(rec.requestedAt)) / 60000
-        : null;
+      rec.job.ageMinutes == null
+        ? null
+        : rec.job.ageMinutes + (nowMs - Date.parse(rec.requestedAt)) / 60000;
     const msg = rec.alreadyTerminal
       ? `AWX iptal isteğine "zaten bitmiş" dedi (${rec.requestedAt}) ama iş ${rec.seenTicks} taramadır hâlâ ` +
         `'${cur.status || '?'}' — İPTAL EDİLMEDİ; iş AWX'te çalışmaya devam ediyor.`

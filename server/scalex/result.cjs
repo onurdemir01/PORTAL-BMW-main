@@ -415,7 +415,7 @@ function extractDiscoveryResult(rawArtifacts) {
             return null;
           })(),
           // DaemonSet'e ozgu: dugum sayisi.
-          desired: d.desired != null ? toInt(d.desired) : null,
+          desired: d.desired == null ? null : toInt(d.desired),
           resource: d.resource || '',
           specReplicas: toInt(d.spec),
           statusReplicas: toInt(d.status),
@@ -481,9 +481,9 @@ function extractDiscoveryResult(rawArtifacts) {
           // `workload_absent=yes` → uygulama namespace'te YOK (silinmis olabilir).
           // "Bakamadim" ile karistirilmamali; bu da bir CEVAP.
           workloadAbsent: d.workload_absent === 'yes',
-          specReplicas: d.spec != null ? toInt(d.spec) : null,
-          statusReplicas: d.status != null ? toInt(d.status) : null,
-          readyReplicas: d.ready != null ? toInt(d.ready) : null
+          specReplicas: d.spec == null ? null : toInt(d.spec),
+          statusReplicas: d.status == null ? null : toInt(d.status),
+          readyReplicas: d.ready == null ? null : toInt(d.ready)
         };
       });
   }

@@ -476,9 +476,9 @@ async function aracDurumu(d = db(), sabit = sabitOzetler()) {
   ).rows;
   const eslesen = es?.[0] || null;
   if (eslesen) {
-    return eslesen.geri_cekme_at != null
-      ? yok('araclar_geri_cekildi', MESAJ.geriCekildi)
-      : yok('araclar_hazir_degil', MESAJ.hazirDegil);
+    return eslesen.geri_cekme_at == null
+      ? yok('araclar_hazir_degil', MESAJ.hazirDegil)
+      : yok('araclar_geri_cekildi', MESAJ.geriCekildi);
   }
   const so = (
     await d.query(
@@ -1135,8 +1135,8 @@ async function araclariHazirla(req, govde) {
     await aracBasarisiz(
       aracId,
       maskele(e?.message),
-      e?.jobId != null ? e.jobId : null,
-      e?.jobId != null ? e.awxServerId : null
+      e?.jobId == null ? null : e.jobId,
+      e?.jobId == null ? null : e.awxServerId
     );
     throw Object.assign(e, { aracId });
   }

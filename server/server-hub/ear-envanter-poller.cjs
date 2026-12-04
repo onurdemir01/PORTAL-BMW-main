@@ -312,7 +312,7 @@ async function kosuOlustur({
   }
   const a = (await ayar.oku()).deger;
   // Liste verildiyse SECILI; yoksa kapsam (verilmezse FILO: eski cagri).
-  const k = hedefler != null ? 'SECILI' : ayar.kapsamDogrula(kapsam || 'FILO');
+  const k = hedefler == null ? ayar.kapsamDogrula(kapsam || 'FILO') : 'SECILI';
   if (!k) {
     throw hata(400, 'Kapsam geçersiz.', 'gecersiz_kapsam');
   }

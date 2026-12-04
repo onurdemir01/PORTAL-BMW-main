@@ -45,11 +45,11 @@ async function updateGroup(id, fields) {
     return null;
   }
   const label =
-    fields.label !== undefined ? normalizeStr(fields.label) || existing.label : existing.label;
-  const icon = fields.icon !== undefined ? normalizeStr(fields.icon) : existing.icon;
+    fields.label === undefined ? existing.label : normalizeStr(fields.label) || existing.label;
+  const icon = fields.icon === undefined ? existing.icon : normalizeStr(fields.icon);
   const sortOrder =
-    fields.sortOrder !== undefined ? Number(fields.sortOrder) || 0 : existing.sortOrder;
-  const isActive = fields.isActive !== undefined ? !!fields.isActive : existing.isActive;
+    fields.sortOrder === undefined ? existing.sortOrder : Number(fields.sortOrder) || 0;
+  const isActive = fields.isActive === undefined ? existing.isActive : !!fields.isActive;
   await db.query(
     `UPDATE selfservice_groups SET label = $1, icon = $2, sort_order = $3, is_active = $4, updated_at = GETUTCDATE() WHERE id = $5`,
     [label, icon, sortOrder, isActive, id]

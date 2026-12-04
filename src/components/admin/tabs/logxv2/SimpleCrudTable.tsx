@@ -113,10 +113,10 @@ export default function SimpleCrudTable<T extends { id: number }>({
   async function save() {
     setSaving(true);
     try {
-      if (editingId !== null) {
-        await onUpdate(editingId, form);
-      } else {
+      if (editingId === null) {
         await onCreate(form);
+      } else {
+        await onUpdate(editingId, form);
       }
       cancel();
     } catch (err: unknown) {

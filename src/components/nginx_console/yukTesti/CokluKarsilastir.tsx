@@ -436,11 +436,7 @@ export default function CokluKarsilastir({
             <div className="skeleton m-3 h-12 rounded-lg" aria-busy="true">
               <span className="sr-only">Koşular yükleniyor…</span>
             </div>
-          ) : !liste.length ? (
-            <p className="px-3 py-3 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
-              {kosular?.length ? 'Süzgece uyan koşu yok.' : 'Henüz bitmiş koşu yok.'}
-            </p>
-          ) : (
+          ) : liste.length ? (
             <ul
               className="divide-y"
               style={{ borderColor: 'var(--border-subtle)' }}
@@ -492,6 +488,10 @@ export default function CokluKarsilastir({
                 );
               })}
             </ul>
+          ) : (
+            <p className="px-3 py-3 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+              {kosular?.length ? 'Süzgece uyan koşu yok.' : 'Henüz bitmiş koşu yok.'}
+            </p>
           )}
         </div>
         {secili.length === 1 && (

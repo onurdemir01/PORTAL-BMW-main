@@ -84,15 +84,7 @@ export default function SpaInternetEnvanter() {
         </Note>
       )}
 
-      {!sayfalar.length ? (
-        filolar.some((f) => f.hosts.length) && (
-          <Note tone="warning" title="Servis bulunamadı">
-            {olculenVar
-              ? "Ölçülen sunucularda servis vhost'u (conf.d/<SERVİS>-<ORTAM>.conf) bulunamadı."
-              : 'Hiçbir sunucu ölçülemedi; servis listesi çıkarılamadı.'}
-          </Note>
-        )
-      ) : (
+      {sayfalar.length ? (
         <>
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Servis">
             {sayfalar.map((s) => {
@@ -125,6 +117,14 @@ export default function SpaInternetEnvanter() {
           </div>
           {sayfa && <ServisSayfasi sayfa={sayfa} ozet={ozet} />}
         </>
+      ) : (
+        filolar.some((f) => f.hosts.length) && (
+          <Note tone="warning" title="Servis bulunamadı">
+            {olculenVar
+              ? "Ölçülen sunucularda servis vhost'u (conf.d/<SERVİS>-<ORTAM>.conf) bulunamadı."
+              : 'Hiçbir sunucu ölçülemedi; servis listesi çıkarılamadı.'}
+          </Note>
+        )
       )}
     </div>
   );

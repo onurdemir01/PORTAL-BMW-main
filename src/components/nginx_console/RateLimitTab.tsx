@@ -327,7 +327,7 @@ export function RateLimitTab() {
                 </div>
                 <div className="text-[11px] tabular-nums" style={{ color: 'var(--accent)' }}>
                   {z.rate || `${z.conn} bağlantı`}
-                  {z.burst != null ? ` · burst ${z.burst}${z.nodelay ? ' nodelay' : ''}` : ''}
+                  {z.burst == null ? '' : ` · burst ${z.burst}${z.nodelay ? ' nodelay' : ''}`}
                 </div>
                 <div className="text-[10px] mt-1" style={{ color: 'var(--text-muted)' }}>
                   zone <code>{z.key}</code> · {z.variable} · {z.size}

@@ -429,7 +429,7 @@ export function SmartBeklemeSayaci({
     return null;
   }
   const ozet = ozetMetni(d);
-  const sonTarih = deadlineMs !== null ? fmtDateShort(deadlineMs) : '';
+  const sonTarih = deadlineMs === null ? '' : fmtDateShort(deadlineMs);
   const kok = ['sbs', kompakt ? 'sbs--kompakt' : '', className ?? ''].filter(Boolean).join(' ');
   const stil = (
     <style href="smart-bekleme-sayaci" precedence="default">

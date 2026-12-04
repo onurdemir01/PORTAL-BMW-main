@@ -146,9 +146,9 @@ async function insertLinkRow(l) {
       l.url,
       l.category,
       l.description || '',
-      l.isActive !== false ? 1 : 0,
+      l.isActive === false ? 0 : 1,
       l.order ?? 0,
-      l.openInNewTab !== false ? 1 : 0,
+      l.openInNewTab === false ? 0 : 1,
       l.icon || '',
       (l.visibleTo || ['Admin', 'User']).join(','),
       l.isFavorite ? 1 : 0,
@@ -448,7 +448,7 @@ function initLinks(app) {
       howToUse: String(req.body.howToUse || '').trim(),
       isActive: req.body.isActive !== false,
       openInNewTab: req.body.openInNewTab !== false,
-      icon: req.body.icon !== undefined ? String(req.body.icon).trim() : existing.icon || '',
+      icon: req.body.icon === undefined ? existing.icon || '' : String(req.body.icon).trim(),
       visibleTo: resolveVisibleTo(req.body),
       isFavorite: !!req.body.isFavorite
     });

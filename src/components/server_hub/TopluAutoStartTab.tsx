@@ -154,9 +154,9 @@ export function onayMetni(ogeler: ShTopluOge[], isBasina: number | null = null):
   const hostlar = [...new Set(gecen.map((o) => o.host))];
   const ac = gecen.filter((o) => o.hedef === 'true').length;
   const sira =
-    isBasina != null
-      ? `Her sunucunun JVM'leri iş başına en çok ${fmtNumber(isBasina)} JVM'lik AWX işlerine bölünür (${isOzeti(gecen, isBasina)}); işler tek tek, sırayla çalışır (bir sunucunun işleri bitmeden sonraki sunucuya geçilmez). `
-      : 'Her sunucu için ayrı AWX işi açılır, işler sırayla çalışır. ';
+    isBasina == null
+      ? 'Her sunucu için ayrı AWX işi açılır, işler sırayla çalışır. '
+      : `Her sunucunun JVM'leri iş başına en çok ${fmtNumber(isBasina)} JVM'lik AWX işlerine bölünür (${isOzeti(gecen, isBasina)}); işler tek tek, sırayla çalışır (bir sunucunun işleri bitmeden sonraki sunucuya geçilmez). `;
   return (
     `${gecen.length} JVM, ${hostlar.length} sunucu: ${ac} JVM'de auto-start AÇILACAK, ${gecen.length - ac} JVM'de KAPATILACAK.\n\n` +
     sira +
@@ -506,10 +506,10 @@ export default function TopluAutoStartTab() {
           ogeler.filter((o) => o.durum === 'PLAN_GECTI'),
           r.message
         );
-      } else if (!r.ok) {
-        toast.error(r.message || 'Onay verilemedi.');
-      } else {
+      } else if (r.ok) {
         toast.success(`Toplu iş #${id}: ${r.adet} JVM uygulanıyor (sunucular sırayla).`);
+      } else {
+        toast.error(r.message || 'Onay verilemedi.');
       }
       await durumOku(id);
     } catch (e) {
@@ -630,7 +630,7 @@ export default function TopluAutoStartTab() {
         aciklama={
           xmlOnay?.tur === 'plan'
             ? 'Önce salt okunur plan çalışır (dosya, host adı, JVM başına mevcut değer); hiçbir şey değişmez. Uygulama için plandan sonra ayrıca onay istenir.'
-            : `Sunucular sırayla, host + JBoss sürümü başına${isBasina != null ? ` en çok ${fmtNumber(isBasina)} JVM'lik` : ''} AWX işleri. Her işte önce yedek alınır; host controller o an kapalı değilse betik yazmaz (açıldıysa geri alır). Bu JVM'ler reboot'ta açılmaz.`
+            : `Sunucular sırayla, host + JBoss sürümü başına${isBasina == null ? '' : ` en çok ${fmtNumber(isBasina)} JVM'lik`} AWX işleri. Her işte önce yedek alınır; host controller o an kapalı değilse betik yazmaz (açıldıysa geri alır). Bu JVM'ler reboot'ta açılmaz.`
         }
         uyari={xmlOnay?.uyari}
         kapsam={xmlOnay?.kapsam || []}
@@ -759,7 +759,7 @@ export default function TopluAutoStartTab() {
               <span data-testid="toplu-awx-isleri">
                 AWX işi: plan {fmtNumber(planIsSayisi)}
                 {uygulamaIsSayisi ? ` · uygulama ${fmtNumber(uygulamaIsSayisi)}` : ''}
-                {isBasina != null ? ` (iş başına en çok ${fmtNumber(isBasina)} JVM)` : ''}
+                {isBasina == null ? '' : ` (iş başına en çok ${fmtNumber(isBasina)} JVM)`}
               </span>
             )}
             <span>

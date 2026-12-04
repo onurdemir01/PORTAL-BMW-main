@@ -105,7 +105,7 @@ export function trafikMetni(t: ShKopyaTrafik | null | undefined): string {
     return '—';
   }
   if (t.durum === 'VAR') {
-    return t.req7d != null ? `var (${fmtNumber(t.req7d)} istek)` : 'var';
+    return t.req7d == null ? 'var' : `var (${fmtNumber(t.req7d)} istek)`;
   }
   if (t.durum === 'YOK') {
     return 'yok';
@@ -485,8 +485,8 @@ export default function KopyaKapatPaneli({
   const planDoldu = kalanMs != null && kalanMs <= 0;
 
   const k = grup?.kapat;
-  const app = isId != null ? (isGrup?.app ?? '') : (grup?.app ?? '');
-  const prod = isId != null ? !!isGrup?.prod : !!k?.prod;
+  const app = isId == null ? (grup?.app ?? '') : (isGrup?.app ?? '');
+  const prod = isId == null ? !!k?.prod : !!isGrup?.prod;
   const gecen = ogeler.filter((o) => o.durum === 'PLAN_GECTI');
 
   const olustur = async (prodOnay: boolean, onayAdi: string) => {

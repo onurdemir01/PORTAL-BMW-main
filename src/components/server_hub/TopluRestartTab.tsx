@@ -396,10 +396,10 @@ export default function TopluRestartTab() {
     setGonderiliyor(true);
     try {
       const r = await serverHubApi.topluRestartOnayla(is.id);
-      if (!r.ok) {
-        toast.error(r.message || 'Onay verilemedi.');
-      } else {
+      if (r.ok) {
         toast.success(`Toplu restart #${is.id}: ${r.adet} JVM tek tek restart edilecek.`);
+      } else {
+        toast.error(r.message || 'Onay verilemedi.');
       }
       await durumOku(is.id);
     } catch (e) {

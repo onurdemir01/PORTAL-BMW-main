@@ -327,9 +327,7 @@ export function DashboardTab({
         title="Sertifikalar"
         info="Dokumu alınan tüm sunuculardaki sertifikalar (aynı sertifika birden çok sunucuda tek sayılır)."
       >
-        {!certs ? (
-          <LoadingLogo compact />
-        ) : (
+        {certs ? (
           <div className="space-y-5 py-1">
             <BigStat n={Math.max(0, healthy)} label="Sağlıklı" color="var(--status-success)" />
             <BigStat
@@ -344,6 +342,8 @@ export function DashboardTab({
               </div>
             )}
           </div>
+        ) : (
+          <LoadingLogo compact />
         )}
         <div className="-mx-5 -mb-4 mt-2">
           <SeeAll label="Tüm sertifikalar" onClick={() => onGo('certs')} />

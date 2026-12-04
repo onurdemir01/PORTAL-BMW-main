@@ -317,7 +317,7 @@ const OpsXSmartConfigModal: React.FC<Props> = ({ open, onClose }) => {
               Boolean(t.flowKey.trim()) || Boolean(meta?.envFallback?.[p.key]?.flowKeySet);
             // UC DURUM, UC RENK. "yesil/sari" ikiliyi, kapi KAPALI durumunu "tanimsiz" ile
             // ayni gostermek olurdu - oysa biri production'i reddeder, oteki ONAYSIZ gecirir.
-            const durum = !t.enabled ? 'kapali' : anahtarVar ? 'acik' : 'eksik';
+            const durum = t.enabled ? (anahtarVar ? 'acik' : 'eksik') : 'kapali';
             const renk =
               durum === 'acik' ? 'bg-green-500' : durum === 'kapali' ? 'bg-zinc-400' : 'bg-red-500';
             const baslik =

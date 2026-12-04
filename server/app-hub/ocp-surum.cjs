@@ -154,11 +154,11 @@ function ozetle(satirlar, s = {}) {
       bayat: alinma ? simdi - Date.parse(alinma) > bayatMs : true
     };
     let okuma;
-    if (Number(r.gecerli) !== 1) {
-      okuma = { ...temel, etiket: null, imaj: null, durum: 'json-bozuk' };
-    } else {
+    if (Number(r.gecerli) === 1) {
       const e = anaImajEtiketi(liste, r.namespace, r.uygulama);
       okuma = { ...temel, etiket: e.etiket, imaj: e.imaj, durum: okumaDurumu(e) };
+    } else {
+      okuma = { ...temel, etiket: null, imaj: null, durum: 'json-bozuk' };
     }
     const k = `${L(r.namespace)}|${L(r.uygulama)}`;
     if (!uygulamalar.has(k)) {

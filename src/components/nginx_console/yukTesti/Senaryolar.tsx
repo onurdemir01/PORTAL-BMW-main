@@ -192,17 +192,7 @@ export default function Senaryolar({
                     </div>
                   </td>
                 </tr>
-              ) : !liste?.length ? (
-                <TableEmptyRow
-                  colSpan={LISTE_KOLONLARI.length}
-                  title="Henüz senaryo yok."
-                  description={
-                    isAdmin
-                      ? '“Yeni senaryo” ile bir HAR dosyasından ya da yol listesinden oluşturun.'
-                      : 'Senaryoları yöneticiler oluşturur.'
-                  }
-                />
-              ) : (
+              ) : liste?.length ? (
                 liste.map((s) => (
                   <tr
                     key={s.id}
@@ -292,6 +282,16 @@ export default function Senaryolar({
                     </td>
                   </tr>
                 ))
+              ) : (
+                <TableEmptyRow
+                  colSpan={LISTE_KOLONLARI.length}
+                  title="Henüz senaryo yok."
+                  description={
+                    isAdmin
+                      ? '“Yeni senaryo” ile bir HAR dosyasından ya da yol listesinden oluşturun.'
+                      : 'Senaryoları yöneticiler oluşturur.'
+                  }
+                />
               )}
             </tbody>
           </table>
@@ -325,12 +325,12 @@ export default function Senaryolar({
           <UyariKutusu ton="hata" rol="alert" baslik="Senaryo okunamadı">
             {onizle.hata}
           </UyariKutusu>
-        ) : !onizle?.veri ? (
+        ) : onizle?.veri ? (
+          <SatirTablosu satirlar={tsvSatirlari(onizle.veri.tsv)} sinir={EN_COK_SATIR} />
+        ) : (
           <div className="skeleton h-40 rounded-lg" aria-busy="true">
             <span className="sr-only">Yükleniyor…</span>
           </div>
-        ) : (
-          <SatirTablosu satirlar={tsvSatirlari(onizle.veri.tsv)} sinir={EN_COK_SATIR} />
         )}
       </Modal>
 
@@ -766,7 +766,7 @@ function YeniSenaryo({
         return;
       }
       toast.success(
-        `Senaryo kaydedildi${r.id != null ? ` (#${r.id})` : ''}: ${fmtNumber(satirlar.length)} satır.`
+        `Senaryo kaydedildi${r.id == null ? '' : ` (#${r.id})`}: ${fmtNumber(satirlar.length)} satır.`
       );
       onKaydedildi();
     } catch (e) {

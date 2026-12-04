@@ -616,11 +616,7 @@ function SurumAileKarti({
           {nf(sirali.filter((a) => a.aile).length)} aile · {nf(birlesik.size)} sürüm
         </span>
       </header>
-      {!sirali.length ? (
-        <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-          Veri yok.
-        </p>
-      ) : (
+      {sirali.length ? (
         <div className="grid grid-cols-[fit-content(62%)_minmax(2.5rem,1fr)_auto_2.5rem] gap-x-2.5 -mx-1.5">
           {sirali.map((a, i) => (
             <div
@@ -687,6 +683,10 @@ function SurumAileKarti({
             </div>
           ))}
         </div>
+      ) : (
+        <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
+          Veri yok.
+        </p>
       )}
     </section>
   );
@@ -822,89 +822,91 @@ function DagilimKarti({
           {nf(items.length)} değer
         </span>
       </header>
-      {!items.length ? (
+      {items.length ? (
+        satirli ? (
+          <div className="grid grid-cols-[fit-content(62%)_minmax(2.5rem,1fr)_auto_2.5rem] gap-x-2.5 -mx-1.5">
+            <DagilimSatirlari
+              satirlar={items.map((i) => ({
+                anahtar: i.value,
+                sayi: i.count,
+                etiket: (
+                  <span className="block truncate" title={i.value}>
+                    {i.value}
+                  </span>
+                ),
+                ipucu: `${i.value}: ${nf(i.count)} sunucu${onSec ? ' — listele' : ''}`
+              }))}
+              max={max}
+              renk="var(--nh-hub)"
+              toplam={total}
+              onSec={onSec}
+            />
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {gorunen.map((i, n) => {
+              const yuzde = total ? Math.round((i.count / total) * 100) : 0;
+              const satir = (
+                <>
+                  <span className="flex items-baseline justify-between gap-2 text-[12px]">
+                    <span
+                      className="truncate"
+                      style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}
+                      title={i.value}
+                    >
+                      {i.value}
+                    </span>
+                    <span
+                      className="shrink-0 tabular-nums"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      {nf(i.count)}
+                      <span
+                        className="ml-1.5 inline-block w-9 text-right"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
+                        %{yuzde}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className="mt-1 block h-1.5 rounded-full overflow-hidden"
+                    style={{ background: 'var(--bg-elevated)' }}
+                  >
+                    <span
+                      className="block h-full rounded-full"
+                      style={{
+                        width: `${Math.max(2, (i.count / max) * 100)}%`,
+                        background: 'var(--nh-hub)',
+                        opacity: n === 0 ? 0.9 : 0.5
+                      }}
+                    />
+                  </span>
+                </>
+              );
+              return (
+                <li key={i.value}>
+                  {onSec ? (
+                    <button
+                      type="button"
+                      onClick={() => onSec(i.value)}
+                      className="block w-full text-left rounded focus-visible:outline focus-visible:outline-2 group"
+                      title={`${i.value} — sunucuları listele`}
+                    >
+                      {satir}
+                    </button>
+                  ) : (
+                    satir
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )
+      ) : (
         <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
           Veri yok.
         </p>
-      ) : satirli ? (
-        <div className="grid grid-cols-[fit-content(62%)_minmax(2.5rem,1fr)_auto_2.5rem] gap-x-2.5 -mx-1.5">
-          <DagilimSatirlari
-            satirlar={items.map((i) => ({
-              anahtar: i.value,
-              sayi: i.count,
-              etiket: (
-                <span className="block truncate" title={i.value}>
-                  {i.value}
-                </span>
-              ),
-              ipucu: `${i.value}: ${nf(i.count)} sunucu${onSec ? ' — listele' : ''}`
-            }))}
-            max={max}
-            renk="var(--nh-hub)"
-            toplam={total}
-            onSec={onSec}
-          />
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {gorunen.map((i, n) => {
-            const yuzde = total ? Math.round((i.count / total) * 100) : 0;
-            const satir = (
-              <>
-                <span className="flex items-baseline justify-between gap-2 text-[12px]">
-                  <span
-                    className="truncate"
-                    style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}
-                    title={i.value}
-                  >
-                    {i.value}
-                  </span>
-                  <span
-                    className="shrink-0 tabular-nums"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    {nf(i.count)}
-                    <span
-                      className="ml-1.5 inline-block w-9 text-right"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      %{yuzde}
-                    </span>
-                  </span>
-                </span>
-                <span
-                  className="mt-1 block h-1.5 rounded-full overflow-hidden"
-                  style={{ background: 'var(--bg-elevated)' }}
-                >
-                  <span
-                    className="block h-full rounded-full"
-                    style={{
-                      width: `${Math.max(2, (i.count / max) * 100)}%`,
-                      background: 'var(--nh-hub)',
-                      opacity: n === 0 ? 0.9 : 0.5
-                    }}
-                  />
-                </span>
-              </>
-            );
-            return (
-              <li key={i.value}>
-                {onSec ? (
-                  <button
-                    type="button"
-                    onClick={() => onSec(i.value)}
-                    className="block w-full text-left rounded focus-visible:outline focus-visible:outline-2 group"
-                    title={`${i.value} — sunucuları listele`}
-                  >
-                    {satir}
-                  </button>
-                ) : (
-                  satir
-                )}
-              </li>
-            );
-          })}
-        </ul>
       )}
       {!satirli && items.length > 6 && (
         <button
@@ -1377,7 +1379,7 @@ export function NginxEnvanteri() {
   const sunuculariAc = (o: { ortam?: string; surum?: string; os?: string }) => {
     setOrtamSuz(o.ortam ?? '');
     setSurumSuz(o.os ?? o.surum ?? '');
-    setSurumTuru(o.os != null ? 'os' : 'nginx');
+    setSurumTuru(o.os == null ? 'nginx' : 'os');
     setEtiketliSuz(false);
     setQ('');
     setView('sunucular');

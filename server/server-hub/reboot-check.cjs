@@ -1359,7 +1359,7 @@ function satir(r, ayrinti) {
     olusturuldu: r.created_at,
     // KAYNAK (2026-11-17, reboot-check-awx.cjs): 'AWX' = AWX'te (workflow ya da elle) kosan isten alindi; null = Portal.
     kaynak: r.kaynak === 'AWX' ? 'AWX' : null,
-    awxWorkflowId: r.awx_workflow_id != null ? Number(r.awx_workflow_id) : null,
+    awxWorkflowId: r.awx_workflow_id == null ? null : Number(r.awx_workflow_id),
     once: { jobId: r.once_job_id, serverId: r.once_server_id, at: r.once_at },
     sonra: { jobId: r.sonra_job_id, serverId: r.sonra_server_id, at: r.sonra_at },
     ozet: jsonOku(r.ozet_json),

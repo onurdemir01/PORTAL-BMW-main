@@ -536,7 +536,9 @@ export default function FieldOverridesModal({
           setErr(specRes.message || 'Alanlar yüklenemedi.');
           return;
         }
-        if (!customRes.ok) {
+        if (customRes.ok) {
+          setLoadFailed(false);
+        } else {
           // Kaydetme KILITLI: bos ekranla mevcut ayari ezmek yerine kullaniciya soyle.
           setLoadFailed(true);
           setErr(
@@ -544,8 +546,6 @@ export default function FieldOverridesModal({
               (customRes.message || 'sunucu hatası') +
               '). Kaydetme kilitlendi — sayfayı yenileyip tekrar deneyin; mevcut ayarlar silinmedi.'
           );
-        } else {
-          setLoadFailed(false);
         }
         setSurveyEnabled(specRes.surveyEnabled);
         setKodlaBagliAdlar(
@@ -1261,7 +1261,92 @@ export default function FieldOverridesModal({
           <div className="flex items-center justify-center h-20">
             <div className="w-5 h-5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
           </div>
-        ) : !surveyEnabled ? (
+        ) : surveyEnabled ? (
+          fields.length === 0 ? (
+            <p className="text-sm text-[var(--text-secondary)] text-center py-4">
+              Bu template için tanımlı bir alan yok.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {fields.map((f) => (
+                <div key={f.name} className="border border-[var(--border)] rounded-xl p-3">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                      {f.label}
+                      {f.required && (
+                        <span className="text-[10px] text-red-500 font-normal">zorunlu</span>
+                      )}
+                      {f.type === 'password' && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
+                          <ShieldExclamationIcon className="w-3 h-3" /> Hassas
+                        </span>
+                      )}
+                    </span>
+                    <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer flex-shrink-0">
+                      <span>Kullanıcıya göster</span>
+                      <input
+                        type="checkbox"
+                        checked={!f.hidden}
+                        disabled={f.kodlaBagli}
+                        onChange={(e) => updateField(f.name, { hidden: !e.target.checked })}
+                      />
+                    </label>
+                  </div>
+                  {f.description && (
+                    <p className="text-xs text-[var(--text-muted)] mb-1.5">{f.description}</p>
+                  )}
+                  {f.kodlaBagli ? (
+                    <p
+                      className="text-xs text-[var(--text-secondary)]"
+                      data-testid="kodla-bagli-alan"
+                    >
+                      Bu alan kodla bağlı: işlem rate limit değiştirme ya da okuma seçildiğinde
+                      gösterilir ve API Generator envanterindeki API konfigürasyonlarından seçilir
+                      (serbest metin girilemez). Seçenek kaynağı ve görünürlük burada
+                      değiştirilemez.
+                    </p>
+                  ) : f.hidden ? (
+                    <div>
+                      <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1 flex items-center gap-1">
+                        <LockClosedIcon className="w-3 h-3" />
+                        Varsayılan Değer (zorunlu — kullanıcı bu alanı görmeyecek)
+                      </label>
+                      <TextInput
+                        type={f.type === 'password' ? 'password' : 'text'}
+                        error={!f.defaultValue.trim()}
+                        value={f.defaultValue}
+                        onChange={(e) => updateField(f.name, { defaultValue: e.target.value })}
+                        autoComplete="off"
+                      />
+                      <p className="text-xs text-[var(--text-muted)] mt-1">
+                        {f.required
+                          ? "Bu alan AWX'te zorunlu — kullanıcı görmeyecek, launch bu değerle yapılacak."
+                          : 'Kullanıcı bu alanı görmeyecek, launch bu değerle yapılacak.'}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-xs text-emerald-600">
+                        {f.required
+                          ? 'Zorunlu bir alan — kullanıcıya gösterilecek, değer girmesi istenecek.'
+                          : 'Bu alan kullanıcıya opsiyonel olarak gösterilecek.'}
+                      </p>
+                      {SOURCE_BINDABLE_AWX.has(f.type) && choiceSources.length > 0 && (
+                        <ChoicesSourceEditor
+                          value={f.choicesSource}
+                          sources={choiceSources}
+                          fieldNames={fields.map((x) => x.name)}
+                          selfName={f.name}
+                          onChange={(v) => updateField(f.name, { choicesSource: v })}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )
+        ) : (
           <div className="space-y-3">
             <div className="flex items-start gap-2 bg-amber-50 border border-amber-100 rounded-xl p-3 text-sm text-amber-800">
               <ShieldExclamationIcon className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -1707,88 +1792,6 @@ export default function FieldOverridesModal({
                 );
               })
             )}
-          </div>
-        ) : fields.length === 0 ? (
-          <p className="text-sm text-[var(--text-secondary)] text-center py-4">
-            Bu template için tanımlı bir alan yok.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {fields.map((f) => (
-              <div key={f.name} className="border border-[var(--border)] rounded-xl p-3">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                    {f.label}
-                    {f.required && (
-                      <span className="text-[10px] text-red-500 font-normal">zorunlu</span>
-                    )}
-                    {f.type === 'password' && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1">
-                        <ShieldExclamationIcon className="w-3 h-3" /> Hassas
-                      </span>
-                    )}
-                  </span>
-                  <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer flex-shrink-0">
-                    <span>Kullanıcıya göster</span>
-                    <input
-                      type="checkbox"
-                      checked={!f.hidden}
-                      disabled={f.kodlaBagli}
-                      onChange={(e) => updateField(f.name, { hidden: !e.target.checked })}
-                    />
-                  </label>
-                </div>
-                {f.description && (
-                  <p className="text-xs text-[var(--text-muted)] mb-1.5">{f.description}</p>
-                )}
-                {f.kodlaBagli ? (
-                  <p
-                    className="text-xs text-[var(--text-secondary)]"
-                    data-testid="kodla-bagli-alan"
-                  >
-                    Bu alan kodla bağlı: işlem rate limit değiştirme ya da okuma seçildiğinde
-                    gösterilir ve API Generator envanterindeki API konfigürasyonlarından seçilir
-                    (serbest metin girilemez). Seçenek kaynağı ve görünürlük burada değiştirilemez.
-                  </p>
-                ) : f.hidden ? (
-                  <div>
-                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1 flex items-center gap-1">
-                      <LockClosedIcon className="w-3 h-3" />
-                      Varsayılan Değer (zorunlu — kullanıcı bu alanı görmeyecek)
-                    </label>
-                    <TextInput
-                      type={f.type === 'password' ? 'password' : 'text'}
-                      error={!f.defaultValue.trim()}
-                      value={f.defaultValue}
-                      onChange={(e) => updateField(f.name, { defaultValue: e.target.value })}
-                      autoComplete="off"
-                    />
-                    <p className="text-xs text-[var(--text-muted)] mt-1">
-                      {f.required
-                        ? "Bu alan AWX'te zorunlu — kullanıcı görmeyecek, launch bu değerle yapılacak."
-                        : 'Kullanıcı bu alanı görmeyecek, launch bu değerle yapılacak.'}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <p className="text-xs text-emerald-600">
-                      {f.required
-                        ? 'Zorunlu bir alan — kullanıcıya gösterilecek, değer girmesi istenecek.'
-                        : 'Bu alan kullanıcıya opsiyonel olarak gösterilecek.'}
-                    </p>
-                    {SOURCE_BINDABLE_AWX.has(f.type) && choiceSources.length > 0 && (
-                      <ChoicesSourceEditor
-                        value={f.choicesSource}
-                        sources={choiceSources}
-                        fieldNames={fields.map((x) => x.name)}
-                        selfName={f.name}
-                        onChange={(v) => updateField(f.name, { choicesSource: v })}
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
           </div>
         )}
 

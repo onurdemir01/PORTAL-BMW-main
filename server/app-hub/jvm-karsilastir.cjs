@@ -376,7 +376,7 @@ function uygulamaKarsilastir(istenen, detay, secim) {
   // bunu soyler; tek uygulama ekranindaki not buraya tasinmiyordu.
   const shDeg = kaynaklar.serverHub?.degerlendirme;
   if (!shHata && shDeg?.kaynak === 'bayat') {
-    const yas = shDeg.yasDk != null ? `${shDeg.yasDk} dk önceki` : 'bayat';
+    const yas = shDeg.yasDk == null ? 'bayat' : `${shDeg.yasDk} dk önceki`;
     uyarilar.push(
       `JVM durumu ve argümanları ${yas} Server Hub değerlendirmesinden${
         shDeg.tazelemeHatasi ? `; son tazeleme düştü (${shDeg.tazelemeHatasi})` : ''
@@ -463,7 +463,12 @@ function uygulamaKarsilastir(istenen, detay, secim) {
 
   let durum;
   let neden = null;
-  if (!grupSonuclari.length) {
+  if (grupSonuclari.length) {
+    durum = DURUM_ONCELIK.find((d) => grupSonuclari.some((g) => g.durum === d)) || 'OLCULEMEDI';
+    if (shHata) {
+      uyarilar.push(`Server Hub okunamadı: ${shHata}`);
+    }
+  } else {
     if (shHata && (detay.sunucular || []).length) {
       durum = 'OLCULEMEDI';
       neden = `Server Hub okunamadı: ${shHata}`;
@@ -474,11 +479,6 @@ function uygulamaKarsilastir(istenen, detay, secim) {
       neden = (detay.sunucular || []).length
         ? `${ortamAd} ${nesilAd}JVM'i yok.`
         : 'Sunucu kaydı yok.';
-    }
-  } else {
-    durum = DURUM_ONCELIK.find((d) => grupSonuclari.some((g) => g.durum === d)) || 'OLCULEMEDI';
-    if (shHata) {
-      uyarilar.push(`Server Hub okunamadı: ${shHata}`);
     }
   }
   return {

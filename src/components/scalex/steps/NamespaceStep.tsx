@@ -146,7 +146,7 @@ const NamespaceStep: React.FC<Props> = ({ env, tenant, clusters, busy, initial, 
     return [...filtered].sort((a, b) => {
       const sa = SYSTEM_RE.test(a) ? 1 : 0;
       const sb = SYSTEM_RE.test(b) ? 1 : 0;
-      return sa !== sb ? sa - sb : a.localeCompare(b, 'tr');
+      return sa === sb ? a.localeCompare(b, 'tr') : sa - sb;
     });
   }, [data, query]);
 

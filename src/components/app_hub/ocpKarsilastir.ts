@@ -180,7 +180,7 @@ function alanKarsilastir(
     uye.farklar.push({
       alan,
       metin: `${onEk}${goster(deger)}`,
-      ipucu: cog !== null ? `çoğunluk: ${goster(cog)}` : `diğerleri: ${digerleri.join(', ')}`
+      ipucu: cog === null ? `diğerleri: ${digerleri.join(', ')}` : `çoğunluk: ${goster(cog)}`
     });
   }
 }
@@ -367,8 +367,8 @@ export function ortamGruplari(yerler: OcpYer[], okumalar: OcpCanliOkuma[]): Orta
     });
   }
   return sonuc.sort((a, b) =>
-    a.katalogDisi !== b.katalogDisi
-      ? Number(a.katalogDisi) - Number(b.katalogDisi)
-      : ortamSirasi(a.ortam, b.ortam)
+    a.katalogDisi === b.katalogDisi
+      ? ortamSirasi(a.ortam, b.ortam)
+      : Number(a.katalogDisi) - Number(b.katalogDisi)
   );
 }

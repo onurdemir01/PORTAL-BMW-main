@@ -377,7 +377,7 @@ function doluKilitMesaji(busyKey, busy) {
   })();
   const kim = (() => {
     if (busy?.holder) {
-      return ` (${busy.holder}${busy.target_desc ? ': ' + busy.target_desc : ''}${busy.awx_job_id != null ? ', AWX iş #' + busy.awx_job_id : ''})`;
+      return ` (${busy.holder}${busy.target_desc ? ': ' + busy.target_desc : ''}${busy.awx_job_id == null ? '' : ', AWX iş #' + busy.awx_job_id})`;
     }
     return '';
   })();

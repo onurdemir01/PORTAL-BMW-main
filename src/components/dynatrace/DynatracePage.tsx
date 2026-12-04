@@ -375,11 +375,11 @@ function ProblemsTab({ env }: Readonly<{ env: string }>) {
     dynatraceApi
       .problems({ env, status, host: host.trim() || undefined, refresh })
       .then((r) => {
-        if (!r.ok) {
-          setError(friendlyDtError(r.message));
-        } else {
+        if (r.ok) {
           setProblems(r.problems ?? []);
           setRawText(r.text ?? '');
+        } else {
+          setError(friendlyDtError(r.message));
         }
       })
       .catch((e) => setError(friendlyDtError(e.message)))
@@ -613,11 +613,11 @@ function EventsTab({ env }: Readonly<{ env: string }>) {
         managementZone: mz.trim() || undefined
       })
       .then((r) => {
-        if (!r.ok) {
-          setError(friendlyDtError(r.message));
-        } else {
+        if (r.ok) {
           setEvents(r.events ?? []);
           setRawText(r.text ?? '');
+        } else {
+          setError(friendlyDtError(r.message));
         }
       })
       .catch((e) => setError(friendlyDtError(e.message)))
@@ -788,11 +788,11 @@ function EntitiesTab({ env }: Readonly<{ env: string }>) {
         tag: tag.trim() || undefined,
         managementZone: mz.trim() || undefined
       });
-      if (!r.ok) {
-        setError(friendlyDtError(r.message));
-      } else {
+      if (r.ok) {
         setEntities(r.entities ?? []);
         setRawText(r.text ?? '');
+      } else {
+        setError(friendlyDtError(r.message));
       }
     } catch (e: unknown) {
       setError(friendlyDtError((e as Error).message));
@@ -861,7 +861,7 @@ function EntitiesTab({ env }: Readonly<{ env: string }>) {
           <span className="text-xs text-slate-400">Ekip:</span>
           <button
             onClick={() => setTeam('')}
-            className={`text-xs px-2.5 py-1 rounded-full border ${!team ? 'bg-slate-100 border-slate-300' : 'hover:bg-slate-50'}`}
+            className={`text-xs px-2.5 py-1 rounded-full border ${team ? 'hover:bg-slate-50' : 'bg-slate-100 border-slate-300'}`}
           >
             Tümü
           </button>
@@ -942,10 +942,10 @@ function MetricsTab({ env }: Readonly<{ env: string }>) {
     setListResult('');
     try {
       const r = await dynatraceApi.metrics({ search: search.trim() || undefined, env });
-      if (!r.ok) {
-        setError(friendlyDtError(r.message));
-      } else {
+      if (r.ok) {
         setListResult(r.text ?? '');
+      } else {
+        setError(friendlyDtError(r.message));
       }
     } catch (e: unknown) {
       setError(friendlyDtError((e as Error).message));
@@ -963,10 +963,10 @@ function MetricsTab({ env }: Readonly<{ env: string }>) {
     setQueryResult('');
     try {
       const r = await dynatraceApi.metricsQuery({ metricSelector: selector.trim(), env });
-      if (!r.ok) {
-        setError(friendlyDtError(r.message));
-      } else {
+      if (r.ok) {
         setQueryResult(r.text ?? '');
+      } else {
+        setError(friendlyDtError(r.message));
       }
     } catch (e: unknown) {
       setError(friendlyDtError((e as Error).message));
@@ -1155,10 +1155,10 @@ function InstanaTab() {
               : instanaApi.services(env, refresh, term);
         call
           .then((r) => {
-            if (!r.ok) {
-              setError(String(r.message || 'Instana verisi alınamadı.'));
-            } else {
+            if (r.ok) {
               setItems(firstArrayField(r));
+            } else {
+              setError(String(r.message || 'Instana verisi alınamadı.'));
             }
           })
           .catch((e) => setError(e.message))
@@ -1248,7 +1248,7 @@ function InstanaTab() {
           <span className="text-xs text-slate-400">Ekip:</span>
           <button
             onClick={() => setTeam('')}
-            className={`text-xs px-2.5 py-1 rounded-full border ${!team ? 'bg-slate-100 border-slate-300' : 'hover:bg-slate-50'}`}
+            className={`text-xs px-2.5 py-1 rounded-full border ${team ? 'hover:bg-slate-50' : 'bg-slate-100 border-slate-300'}`}
           >
             Tümü
           </button>
@@ -1328,10 +1328,10 @@ function SplunkTab() {
     splunkApi
       .search({ product, windowMinutes, refresh })
       .then((r) => {
-        if (!r.ok) {
-          setError(friendlySplunkError(r.message));
-        } else {
+        if (r.ok) {
           setResult(r);
+        } else {
+          setError(friendlySplunkError(r.message));
         }
       })
       .catch((e) => setError(friendlySplunkError(e.message)))
@@ -1558,15 +1558,15 @@ const DynatracePage: React.FC = () => {
           <div key={effectiveTab} style={{ animation: 'fadeIn 0.15s ease' }}>
             {effectiveTab === 'instana' ? <InstanaTab /> : <SplunkTab />}
           </div>
-        ) : !connected ? (
-          <NotConfigured detail={healthDetail} />
-        ) : (
+        ) : connected ? (
           <div key={effectiveTab} style={{ animation: 'fadeIn 0.15s ease' }}>
             {effectiveTab === 'problems' && <ProblemsTab env={env} />}
             {effectiveTab === 'events' && <EventsTab env={env} />}
             {effectiveTab === 'entities' && <EntitiesTab env={env} />}
             {effectiveTab === 'metrics' && <MetricsTab env={env} />}
           </div>
+        ) : (
+          <NotConfigured detail={healthDetail} />
         )}
       </div>
 

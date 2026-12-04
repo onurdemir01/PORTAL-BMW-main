@@ -1135,9 +1135,9 @@ function Ayrinti({
                       {oz.map((o) => (
                         <li key={o.urun}>
                           {o.ad}
-                          {o.jvm !== null ? (
+                          {o.jvm === null ? null : (
                             <span style={{ color: 'var(--text-muted)' }}> · {o.jvm} JVM</span>
-                          ) : null}
+                          )}
                           {o.urunSatiriYok && (
                             <span style={{ color: 'var(--status-warning)' }}>
                               {' '}

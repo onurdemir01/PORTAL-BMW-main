@@ -135,9 +135,9 @@ export default function HizGrafigi({
     .map((c, i) => `${i ? 'L' : 'M'}${px(c.x).toFixed(1)} ${py(c.y as number).toFixed(1)}`)
     .join('');
   const ozet = olcu.length
-    ? `${baslik}: ${xler.map((x) => `${x} ${xBirimi} ${cizgi.find((c) => c.x === x)?.y != null ? degerMetni(cizgi.find((c) => c.x === x)?.y as number) : 'ölçülmedi'}`).join(', ')}`
+    ? `${baslik}: ${xler.map((x) => `${x} ${xBirimi} ${cizgi.find((c) => c.x === x)?.y == null ? 'ölçülmedi' : degerMetni(cizgi.find((c) => c.x === x)?.y as number)}`).join(', ')}`
     : `${baslik}: ${bos}`;
-  const u = uzerinde != null ? noktalar[uzerinde] : null;
+  const u = uzerinde == null ? null : noktalar[uzerinde];
   const yIpucu = (n: GrafikNoktasi) =>
     `${n.etiket}: ${n.y == null ? 'ölçülmedi' : degerMetni(n.y)}${n.durum ? ` · ${DURUM_ADI[n.durum] || n.durum}` : ''}`;
   return (
@@ -151,18 +151,7 @@ export default function HizGrafigi({
         </span>
       </figcaption>
       <div ref={ref} className="relative w-full">
-        {!olcu.length ? (
-          <div
-            className="flex items-center justify-center rounded-lg border border-dashed text-[12px]"
-            style={{
-              height: YUKSEKLIK,
-              borderColor: 'var(--border)',
-              color: 'var(--text-secondary)'
-            }}
-          >
-            {bos}
-          </div>
-        ) : (
+        {olcu.length ? (
           <svg
             width={genislik}
             height={YUKSEKLIK}
@@ -238,6 +227,17 @@ export default function HizGrafigi({
               )
             )}
           </svg>
+        ) : (
+          <div
+            className="flex items-center justify-center rounded-lg border border-dashed text-[12px]"
+            style={{
+              height: YUKSEKLIK,
+              borderColor: 'var(--border)',
+              color: 'var(--text-secondary)'
+            }}
+          >
+            {bos}
+          </div>
         )}
         {u && u.y != null && (
           <div

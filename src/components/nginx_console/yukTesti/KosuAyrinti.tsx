@@ -567,7 +567,7 @@ export default function KosuAyrinti({
             <span className="font-mono">{kosu.yukHost || '—'}</span>
           </Tanim>
           <Tanim etiket="Senaryo" title={kosu.senaryoAd || ''}>
-            {kosu.senaryoAd || (kosu.senaryoId != null ? `#${kosu.senaryoId}` : '—')}
+            {kosu.senaryoAd || (kosu.senaryoId == null ? '—' : `#${kosu.senaryoId}`)}
           </Tanim>
           {ad.motor === 'wrk' ? (
             <Tanim
@@ -1088,31 +1088,31 @@ function Sonuclar({
                 alt={
                   cpuYok
                     ? cpuYokMetni
-                    : tlsPay != null
-                      ? `TLS payı %${ondalik(tlsPay * 100, 0)}`
-                      : 'nginx worker, user+sys, arka plan çıkarılmış'
+                    : tlsPay == null
+                      ? 'nginx worker, user+sys, arka plan çıkarılmış'
+                      : `TLS payı %${ondalik(tlsPay * 100, 0)}`
                 }
               >
                 {cpuYok ? '—' : cpuMsMetni(gk?.cpuMsIstek)}
               </OzetHucre>
               <OzetHucre
-                etiket={`p95${kademeP95 != null ? ` @ ${kademeMetni(kademeP95, birim)}` : ''}`}
+                etiket={`p95${kademeP95 == null ? '' : ` @ ${kademeMetni(kademeP95, birim)}`}`}
                 alt={
                   wrk
                     ? 'istemci (wrk, CO düzeltmeli), geçerli adımların ortalaması'
                     : 'istemci (k6), geçerli adımların ortalaması'
                 }
               >
-                {gp?.p95 != null ? `${ondalik(gp.p95, 1)} ms` : '—'}
+                {gp?.p95 == null ? '—' : `${ondalik(gp.p95, 1)} ms`}
               </OzetHucre>
               <OzetHucre
                 etiket="Tahmini kapasite"
                 alt={
                   cpuYok
                     ? cpuYokMetni
-                    : nproc != null
-                      ? `${fmtNumber(nproc)} çekirdek × 1000 × 0,8 / CPU-ms`
-                      : 'çekirdek sayısı × 1000 × 0,8 / CPU-ms'
+                    : nproc == null
+                      ? 'çekirdek sayısı × 1000 × 0,8 / CPU-ms'
+                      : `${fmtNumber(nproc)} çekirdek × 1000 × 0,8 / CPU-ms`
                 }
               >
                 <span title={cpuYok ? cpuYokMetni : KAPASITE_IPUCU} className="cursor-help">
@@ -1208,7 +1208,7 @@ function Sonuclar({
                   basamak={1}
                   bicim={(x) => bantMetni(x == null ? null : x * 1e6)}
                   noktalar={nokta((a) =>
-                    a.ag?.testAlinanBps != null ? a.ag.testAlinanBps / 1e6 : null
+                    a.ag?.testAlinanBps == null ? null : a.ag.testAlinanBps / 1e6
                   )}
                   cizgi={agCizgi}
                   xBirimi={birim}
@@ -1644,7 +1644,7 @@ function AdimTablosu({
                                 : undefined
                             }
                           >
-                            {a.hostCpuOrt != null ? `%${ondalik(a.hostCpuOrt, 0)}` : '—'}
+                            {a.hostCpuOrt == null ? '—' : `%${ondalik(a.hostCpuOrt, 0)}`}
                           </td>
                           {nginxsiz ? (
                             <td
@@ -1661,9 +1661,9 @@ function AdimTablosu({
                                 a.cpuOlculemedi ? cpuOlculemediMetni(a.cpuOlculemedi) : undefined
                               }
                             >
-                              {a.kapasiteRps != null
-                                ? `~${fmtNumber(Math.round(a.kapasiteRps))}`
-                                : '—'}
+                              {a.kapasiteRps == null
+                                ? '—'
+                                : `~${fmtNumber(Math.round(a.kapasiteRps))}`}
                             </td>
                           )}
                         </>
@@ -1769,7 +1769,7 @@ function AdimTablosu({
                               {fmtNumber(a.nIstek)} · {fmtNumber(a.istekSunucu)}
                             </Tanim>
                             <Tanim etiket="Bayt / istek">
-                              {a.baytIstek != null ? fmtNumber(Math.round(a.baytIstek)) : '—'}
+                              {a.baytIstek == null ? '—' : fmtNumber(Math.round(a.baytIstek))}
                             </Tanim>
                             <Tanim etiket="Sıkıştırma">{a.sikistirmaTuru || '—'}</Tanim>
                             {a.bellek && (
@@ -1953,7 +1953,7 @@ function BellekAyrisimi({ d, tur }: Readonly<{ d: NlBellekDetay; tur: string }>)
         Bellek ayrışımı{' '}
         <span className="font-normal" style={{ color: 'var(--text-secondary)' }}>
           — nginx worker toplamı; taban (adımdan önce) → son (ölçüm sonu) → dinlenme
-          {d.dinlenmeSn != null ? ` (+${fmtNumber(Math.round(d.dinlenmeSn))} sn)` : ''}
+          {d.dinlenmeSn == null ? '' : ` (+${fmtNumber(Math.round(d.dinlenmeSn))} sn)`}
         </span>
       </div>
       <table
@@ -2104,7 +2104,7 @@ function KipDogrulamasi({ kip, tur }: Readonly<{ kip: NlKipDogrulama; tur: strin
   const baglantiMetni =
     b.durum === 'olculmedi'
       ? 'ölçülmedi'
-      : `isteklerin %${ondalik(b.yeniBaglantiYuzde, 1)}’i yeni bağlantıda · bağlantı başına ${b.istekBaglanti != null ? ondalik(b.istekBaglanti, 1) : '—'} istek`;
+      : `isteklerin %${ondalik(b.yeniBaglantiYuzde, 1)}’i yeni bağlantıda · bağlantı başına ${b.istekBaglanti == null ? '—' : ondalik(b.istekBaglanti, 1)} istek`;
   const beklenenBaglanti =
     b.istenen === 'yeni'
       ? 'yeni bağlantı (~%100 yeni, 1,0 istek / bağlantı)'

@@ -536,23 +536,25 @@ export default function NginxAuditHostPage() {
             dense
           >
             <div className="p-3">
-              {!meta?.filesReady ? (
+              {meta?.filesReady ? (
+                data.refFiles.length === 0 ? (
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Bu tarama dosya uyumu verisi taşımıyor (job eski sürümle koşmuş olabilir).
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {data.refFiles.map((f) => (
+                      <RefFileRow key={f.path} f={f} />
+                    ))}
+                  </div>
+                )
+              ) : (
                 <Note tone="warning" title="Henüz açık değil">
                   <Code>dbo.Nginx_Audit_Files</Code> tablosu yok.{' '}
                   <Code>bmw_nginx/nginx_audit/files/nginx_audit_schema.sql</Code> yeniden
                   çalıştırılmalı (IF NOT EXISTS korumalı); sonraki <Code>nginx_audit</Code>{' '}
                   koşusunda burası dolar.
                 </Note>
-              ) : data.refFiles.length === 0 ? (
-                <div className="text-[11px] text-[var(--text-muted)]">
-                  Bu tarama dosya uyumu verisi taşımıyor (job eski sürümle koşmuş olabilir).
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {data.refFiles.map((f) => (
-                    <RefFileRow key={f.path} f={f} />
-                  ))}
-                </div>
               )}
             </div>
           </Panel>
@@ -582,16 +584,18 @@ const KIND_LABEL: Record<string, { label: string; cls: string }> = {
 };
 
 function RefFileRow({ f }: Readonly<{ f: NginxAuditRefFile }>) {
-  const status = !f.exists ? (
-    <Pill tone="danger">sunucuda YOK</Pill>
-  ) : f.identical === null ? (
-    <Pill tone="neutral" title="referans dosyası bulunamadı">
-      hüküm yok
-    </Pill>
-  ) : f.identical ? (
-    <Pill tone="success">birebir</Pill>
+  const status = f.exists ? (
+    f.identical === null ? (
+      <Pill tone="neutral" title="referans dosyası bulunamadı">
+        hüküm yok
+      </Pill>
+    ) : f.identical ? (
+      <Pill tone="success">birebir</Pill>
+    ) : (
+      <Pill tone="warning">{`${nf(f.missing)} eksik · ${nf(f.changed)} değişmiş · ${nf(f.extra)} fazla`}</Pill>
+    )
   ) : (
-    <Pill tone="warning">{`${nf(f.missing)} eksik · ${nf(f.changed)} değişmiş · ${nf(f.extra)} fazla`}</Pill>
+    <Pill tone="danger">sunucuda YOK</Pill>
   );
   const hasDetails = f.exists && f.identical === false && f.details.length > 0;
   return (

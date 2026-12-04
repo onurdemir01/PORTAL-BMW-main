@@ -1147,7 +1147,13 @@ function reloadOlaylari(ctx, pencereler = new Map()) {
         kapat();
         continue;
       }
-      if (!cur) {
+      if (cur) {
+        cur.t_son = b.t;
+        cur.worker_sonra = b.n;
+        if (b.k > cur.kapanan_en_cok) {
+          cur.kapanan_en_cok = b.k;
+        }
+      } else {
         cur = {
           kesit: k.anahtar,
           t: b.t,
@@ -1158,12 +1164,6 @@ function reloadOlaylari(ctx, pencereler = new Map()) {
           kapanan_en_cok: b.k || 0,
           _kanit: []
         };
-      } else {
-        cur.t_son = b.t;
-        cur.worker_sonra = b.n;
-        if (b.k > cur.kapanan_en_cok) {
-          cur.kapanan_en_cok = b.k;
-        }
       }
       if (pidDegisti) {
         cur._kanit.push({ t0: a.t, t1: b.t });
@@ -1236,15 +1236,15 @@ function dislamaListesi(ctx) {
       const anahtar = Number.isNaN(k.d[i]) ? 'yok' : k.d[i];
       const t = k.t[i];
       const x = denemeler.get(anahtar);
-      if (!x) {
-        denemeler.set(anahtar, [t, t]);
-      } else {
+      if (x) {
         if (t < x[0]) {
           x[0] = t;
         }
         if (t > x[1]) {
           x[1] = t;
         }
+      } else {
+        denemeler.set(anahtar, [t, t]);
       }
     }
     for (const [a, b] of denemeler.values()) {
@@ -1282,7 +1282,7 @@ function denemeSec(ctx, tur, ist, uyari) {
     return { idx, hedef: null };
   }
   const istD = sayi(ist.deneme);
-  const hedef = istD !== null ? Math.trunc(istD) : denemeler[denemeler.length - 1];
+  const hedef = istD === null ? denemeler[denemeler.length - 1] : Math.trunc(istD);
   const idx = [];
   for (let i = 0; i < n; i++) {
     if (k.d[i] === hedef) {
@@ -1306,7 +1306,7 @@ function kosuHesapla(ctx, tur, ist, arkaKesit) {
   for (const k of ISTEMCI_SAYI) {
     r[k] = sayi(ist[k]);
   }
-  r.sikistirma_turu = ist.sikistirma_turu !== undefined ? ist.sikistirma_turu : '';
+  r.sikistirma_turu = ist.sikistirma_turu === undefined ? '' : ist.sikistirma_turu;
   const gecersiz = [];
   const uyari = [];
   const sec = denemeSec(ctx, tur, ist, uyari);
@@ -2467,7 +2467,7 @@ function adimHazirla(veri, { serbest = false, motor = 'k6', genelCpu = false } =
     const b = sayi(s.bas_epoch);
     const e = sayi(s.bit_epoch);
     if (s.tur && b !== null && e !== null) {
-      zaman.set(s.tur, [b, e, s.rc !== undefined ? s.rc : '']);
+      zaman.set(s.tur, [b, e, s.rc === undefined ? '' : s.rc]);
       zamanTum.push([s.tur, b, e]);
       zamanN.set(s.tur, (zamanN.get(s.tur) || 0) + 1);
     }
@@ -2559,7 +2559,7 @@ function adimSatiri(r, gecerlilik, nedenler, nproc, logVar, ist, reloadlar = [])
     kip: r.kip,
     ae: r.ae,
     hiz: r.hiz,
-    deneme: r.deneme !== null ? r.deneme : tamVeyaNull(ist.deneme),
+    deneme: r.deneme === null ? tamVeyaNull(ist.deneme) : r.deneme,
     gecerlilik,
     nedenler,
     p50: r.p50,
@@ -2606,9 +2606,9 @@ function adimSatiri(r, gecerlilik, nedenler, nproc, logVar, ist, reloadlar = [])
       n_429_sunucu: r._s429,
       n_5xx_sunucu: r._s5xx,
       http2: r.http2,
-      ...(r.protokol !== null
-        ? { protokol: r.protokol, protokol_uyumsuz: r.protokol_uyumsuz }
-        : {}),
+      ...(r.protokol === null
+        ? {}
+        : { protokol: r.protokol, protokol_uyumsuz: r.protokol_uyumsuz }),
       ...(r.yuk_cpu_bosta !== null && r.yuk_cpu_bosta !== undefined
         ? { yuk_cpu_bosta: r.yuk_cpu_bosta }
         : {}),
@@ -3072,10 +3072,7 @@ function kosuAnaliz(
   const gecerli = sayac.GECERLI + sayac.DOYMA;
   let gecerlilik;
   const nedenler = [];
-  if (!adimlar.length) {
-    gecerlilik = 'GECERSIZ';
-    nedenler.push('istemci_sonucu_yok');
-  } else {
+  if (adimlar.length) {
     gecerlilik = (() => {
       if (gecerli === 0) {
         return 'GECERSIZ';
@@ -3090,6 +3087,9 @@ function kosuAnaliz(
         nedenler.push(`${a.tur}(${a.nedenler.join(';')})`);
       }
     }
+  } else {
+    gecerlilik = 'GECERSIZ';
+    nedenler.push('istemci_sonucu_yok');
   }
   const srvKanit = sunucuAyarKaniti(veri, { adim, sunucuAyar, protokol, ae });
   if (srvKanit?.durum === 'kanitsiz') {
@@ -3174,7 +3174,7 @@ function kosuAnaliz(
     const bosta = agBosta(
       ctx,
       baslar.length ? enKucuk(baslar) : null,
-      ilkH?.r._saatFarki !== undefined ? ilkH.r._saatFarki : null
+      ilkH?.r._saatFarki === undefined ? null : ilkH.r._saatFarki
     );
     if (bosta) {
       ozet.ag_bosta = bosta;

@@ -802,21 +802,23 @@ export function ResourcesModal({
                           className="px-3 py-2 tabular-nums text-[12px]"
                           data-testid={`canli-${a}`}
                         >
-                          {!canliOlculdu ? (
-                            <KaynakEtiketi k="olculemedi" />
-                          ) : !canliKap ? (
-                            '—'
-                          ) : c == null ? (
-                            <span style={{ color: 'var(--text-muted)' }}>
-                              yok (LimitRange varsayılanı)
-                            </span>
-                          ) : (
-                            <>
-                              {c}{' '}
+                          {canliOlculdu ? (
+                            !canliKap ? (
+                              '—'
+                            ) : c == null ? (
                               <span style={{ color: 'var(--text-muted)' }}>
-                                ({bicimle(c, turOf(a))})
+                                yok (LimitRange varsayılanı)
                               </span>
-                            </>
+                            ) : (
+                              <>
+                                {c}{' '}
+                                <span style={{ color: 'var(--text-muted)' }}>
+                                  ({bicimle(c, turOf(a))})
+                                </span>
+                              </>
+                            )
+                          ) : (
+                            <KaynakEtiketi k="olculemedi" />
                           )}
                         </td>
                         <td
@@ -865,7 +867,11 @@ export function ResourcesModal({
               <div className={KUTU} style={ton('info')}>
                 <Baslik>Yaklaşık JVM heap (bellek limiti × {Math.round(0.75 * 100)}%)</Baslik>
                 şu an:{' '}
-                {heapCanli != null ? `~${heapCanli}Mi` : canliOlculdu ? 'limit yok' : 'ölçülemedi'}
+                {heapCanli == null
+                  ? canliOlculdu
+                    ? 'limit yok'
+                    : 'ölçülemedi'
+                  : `~${heapCanli}Mi`}
                 {heapYeni != null && <> · yeni: ~{heapYeni}Mi</>}
               </div>
               <div

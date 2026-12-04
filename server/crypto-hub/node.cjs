@@ -1588,7 +1588,7 @@ function initCryptoHubNode(router, deps) {
     const reg = require('../ansible/playbook-registry.cjs');
     const row = await reg.getByKey(OPS_KEY).catch(() => null);
     const templateId = row && row.enabled !== false ? reg.getEffectiveTemplateId(row) : null;
-    const serverId = row?.awxServerId != null ? Number(row.awxServerId) : 0;
+    const serverId = row?.awxServerId == null ? 0 : Number(row.awxServerId);
     return { templateId, serverId };
   }
 
@@ -1821,7 +1821,7 @@ function initCryptoHubNode(router, deps) {
         '',
         ben
       );
-      const jobId = result?.jobId != null ? Number(result.jobId) : null;
+      const jobId = result?.jobId == null ? null : Number(result.jobId);
       if (jobId != null) {
         OKUMA_ISLERI.set(tenant.key, {
           serverId,
@@ -2344,7 +2344,7 @@ async function talepAc(req, { nodeYetkisi, kullanici, onizleme }) {
   const reg = require('../ansible/playbook-registry.cjs');
   const regRow = await reg.getByKey(OPS_KEY).catch(() => null);
   const templateId = regRow && regRow.enabled !== false ? reg.getEffectiveTemplateId(regRow) : null;
-  const serverId = regRow?.awxServerId != null ? Number(regRow.awxServerId) : 0;
+  const serverId = regRow?.awxServerId == null ? 0 : Number(regRow.awxServerId);
   if (!templateId) {
     return { status: 501, body: { ok: false, message: METIN.templateYok } };
   }
@@ -2968,7 +2968,7 @@ async function dogrudanBaslat({
     console.warn('[CryptoHub] node isi belirsiz:', talepId, m);
     return ret(424, 'crypto_node_dogrudan_belirsiz', METIN.dogrudanBelirsiz(talepId));
   }
-  const jobId = sonuc?.jobId != null ? Number(sonuc.jobId) : null;
+  const jobId = sonuc?.jobId == null ? null : Number(sonuc.jobId);
   if (!Number.isInteger(jobId) || jobId <= 0) {
     return ret(424, 'crypto_node_dogrudan_belirsiz', METIN.dogrudanBelirsiz(talepId));
   }
