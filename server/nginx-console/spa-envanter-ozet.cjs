@@ -1846,10 +1846,12 @@ function s8Hukmu(g) {
 const prodSpa = (r) => spaMi(r) && r.ortam === 'prod';
 const npSpa = (r) => spaMi(r) && r.ortam !== 'prod';
 const SURUM_SORUNLU = new Set(['surum-farkli', 'icerik-farkli', 'bayat-sikistirma']);
+/** S9: Nginx'te kurulu sayilan deploy hukumleri (tam ya da kismi). */
+const KURULU_DEPLOY = new Set(['tam', 'kismi']);
 
 /**
  * Soru (kart) suzgecleri: kartin sayisi ile ?soru=N tablosu AYNI predikattan gelir (degismez, test edilir).
- * S1 ve rs tum ortamlar; S2-S8 ve ocp yalniz PROD; np4 / np5 / np45 (N4) yalniz PROD DISI (s45 ile ayrik).
+ * S1 ve rs tum ortamlar; S2-S9 ve ocp yalniz PROD; np4 / np5 / np45 (N4) yalniz PROD DISI (s45 ile ayrik).
  */
 const SORU_SUZGECI = Object.freeze({
   // S1: sinifi belirsiz ya da networkDomain ile uzun route celisen SPA (celiski sinif degil, bulgu).
@@ -1870,11 +1872,17 @@ const SORU_SUZGECI = Object.freeze({
   ocp: (r) => prodSpa(r) && OCP_FARK.has(r.ocpSurum?.durum),
   // N1 (bilgi karti, puansiz, tum ortamlar): route objesi olmayan SPA (dbo.BMW_Spa_Discovery_NoRoute).
   rs: (r) => spaMi(r) && r.routeDurumu === 'yok',
+  // S9 (2026-12-04, kullanici karari I53): Nginx'te kurulu (tam / kismi) ama OpenShift route'undan hala istek
+  // aliyor: route duzeyi istek 'var' ya da S8'in kullandigi istek (route olculemediyse Dynatrace) 'var'.
+  s9: (r) =>
+    prodSpa(r) &&
+    KURULU_DEPLOY.has(r.deploy?.durum) &&
+    (r.trafik?.route?.durum === 'var' || r.s8?.istek === 'var'),
 });
 
-// Onem katmanlari: 404 riski > yerlesim > konfig > deploy > surum > eslenik > uyumsuz > dogrulanmali >
-// olculemedi > temiz. Her katman ayri bir 2'nin kuvveti: alt katmanlarin TOPLAMI ust katmandan kucuk
-// (128+64+...+1 = 255 < 256), sira sozluksel. Zayif kanitli (dogrulanmali) sorun kendi katmaninda degil
+// Onem katmanlari: 404 riski > yerlesim > konfig > deploy > surum > eslenik > uyumsuz > kurulu ama route'tan
+// istek (S9, 2026-12-04) > dogrulanmali > olculemedi > temiz. Her katman ayri bir 2'nin kuvveti: alt katmanlarin
+// TOPLAMI ust katmandan kucuk (256+128+...+1 = 511 < 512), sira sozluksel. Zayif kanitli (dogrulanmali) sorun kendi katmaninda degil
 // 'dogrulanmali'da sayilir; S1'in 'belirsiz' satiri yalniz olculemedi katmanindadir.
 // AYRIK KATMANLAR (N4): s45 (PROD) ve np45 (PROD disi) AYNI agirligi tasir; ortam farkli oldugu icin bir satir
 // ikisine birden giremez (AYRIK_KATMANLAR; SO26 kilitler). Toplam kurali ayrik cift tek katman sayilarak
@@ -1882,14 +1890,22 @@ const SORU_SUZGECI = Object.freeze({
 const zayifsa = (r) => (r.nginxKaniti === 'zayif' ? 'dogrulanmali' : 'ihlal');
 /** @type {ReadonlyArray<[string, number, (r: any) => string|undefined]>} */
 const KATMAN = Object.freeze([
-  ['s8', 256, (r) => r.s8?.seviye],
-  ['s45', 128, (r) => r.yerlesim?.seviye],
-  ['np45', 128, (r) => r.yerlesim?.seviye],
-  ['s6', 64, zayifsa],
-  ['s2', 32, (r) => r.deploy?.seviye],
-  ['s3', 16, zayifsa],
-  ['s7', 8, zayifsa],
-  ['s1', 4, (r) => (r.sinif?.uyumsuzluk ? zayifsa(r) : 'olculemedi')],
+  ['s8', 512, (r) => r.s8?.seviye],
+  ['s45', 256, (r) => r.yerlesim?.seviye],
+  ['np45', 256, (r) => r.yerlesim?.seviye],
+  ['s6', 128, zayifsa],
+  ['s2', 64, (r) => r.deploy?.seviye],
+  ['s3', 32, zayifsa],
+  ['s7', 16, zayifsa],
+  ['s1', 8, (r) => (r.sinif?.uyumsuzluk ? zayifsa(r) : 'olculemedi')],
+  // S9 kaniti yalniz route duzeyi 'var' ise guclu; route karar veremeyip Dynatrace'e dusulduyse Dynatrace servisi
+  // olcer, route'u degil (kisa DNS / kume ici cagri olabilir): sorun sayilir ama 'dogrulanmali' katmaninda.
+  [
+    's9',
+    4,
+    (r) =>
+      r.nginxKaniti === 'zayif' || r.trafik?.route?.durum !== 'var' ? 'dogrulanmali' : 'uyari',
+  ],
 ]);
 /** Ayni agirlikli, birbirini dislayan katman ciftleri (ortam ayrik). */
 const AYRIK_KATMANLAR = Object.freeze([Object.freeze(['s45', 'np45'])]);
@@ -2126,6 +2142,14 @@ function ozetle(satirlar, opt = {}) {
         kirilim: kirilimOf(prod, (r) => r.ocpSurum?.durum),
         olculemedi: prod.filter((r) => r.ocpSurum?.durum === 'olculemedi').length,
         bayat: prod.filter((r) => r.ocpSurum?.bayat).length,
+      }),
+    ),
+    // S9: Nginx'te kurulu ama route'tan hala istek alan PROD SPA; route duzeyi / Dynatrace kaynak kirilimi.
+    s9: sade(
+      kart(liste, 's9', {
+        kirilim: kirilimOf(liste.filter(SORU_SUZGECI.s9), (r) =>
+          r.trafik?.route?.durum === 'var' ? 'route' : 'dynatrace',
+        ),
       }),
     ),
     // N1 bilgi karti: route'suz SPA ortam kirilimi; zayif kanitli (ayni namespace'te eslesmeyen route var)

@@ -721,29 +721,6 @@ thead th {
   white-space: nowrap;
 }
 .ng-spa-tablo .ng-sag .ng-ikinci { margin-left: auto; justify-content: flex-end; }
-/* ADRES iki parca (bilesen: AdresMetni). Uygulama adiyla baslayan ilk etiket (1. kolonun
-   tekrari) kisalir; alan adi soneki KISALMAZ (flex-shrink 0), yalniz kendisi bile sigmazsa
-   (max-width) sondan kisalir. Oransal kucultme (1000:1) soneki yine 1 px kirpiyordu
-   (tarayicida olculdu). Kurumsal adres (.ng-adres-tek) bolunmez, sondan kisalir. */
-.ng-spa-tablo .ng-adres { display: flex; min-width: 0; }
-.ng-spa-tablo .ng-adres-on,
-.ng-spa-tablo .ng-adres-son,
-.ng-spa-tablo .ng-adres-tek {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ng-spa-tablo .ng-adres-on { flex: 0 1 auto; min-width: 1em; }
-.ng-spa-tablo .ng-adres-son { flex: 0 0 auto; max-width: calc(100% - 1em); }
-/* ESNEYEN KOLON (Adresler): icerigin genislige katkisi 11rem (contain: inline-size); tablo
-   kaptan darsa kolon 11rem kalir, genisse artan genisligi bu kolon alir ve adres daha az
-   kisalir. Eskiden artan genislik son kolona (Cluster'lar) gidiyordu: 1850 px'te 633 px'lik
-   kolonda 176 px cluster, adreslerin 52/54'u yine kesik. */
-.ng-spa-tablo .ng-adresler {
-  contain: inline-size;
-  min-width: 11rem;
-}
 .ng-spa-tablo .ng-yapiskan {
   position: sticky;
   left: 0;

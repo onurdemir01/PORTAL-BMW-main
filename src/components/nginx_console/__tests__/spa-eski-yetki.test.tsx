@@ -2,7 +2,7 @@
 //
 // "Ortamlar" bölümü kalkınca yalnız `tab:nginx:spa` yetkisi olan kullanıcı erişimini SESSİZCE
 // kaybetmesin: o yetki artık `tab:nginx:spadiscovery` ile VEYA'lanır ve Özet / Uygulamalar /
-// Nginx filoları / Bulgular'ı açar (sunucu: nginx-console/index.cjs SEKME_YOLLARI aynı VEYA'yı uygular).
+// Nginx filoları'nı açar (sunucu: nginx-console/index.cjs SEKME_YOLLARI aynı VEYA'yı uygular). Bulgular 2026-12-04'te kalktı.
 //   SE1 yalnız `tab:nginx:spa`: SPA Uygulamaları sekmesi görünür, varsayılan Özet açılır; sayfa üstünde veri
 //       tazeliği satırı var, eski sekme kaynak notu ('nginx_config_audit + route_inventory') yok (2026-12-04, P1)
 //   SE2 yalnız `tab:nginx:spadiscovery`: aynı
@@ -19,13 +19,10 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
-// Bölümlerin kendi testleri ayrı (spa-ozet-genel / spa-envanter-ozet / NginxSpaDiscovery / spa-veri-tazeligi);
+// Bölümlerin kendi testleri ayrı (spa-ozet-genel / NginxSpaDiscovery / spa-veri-tazeligi);
 // burada yalnız kapı.
 vi.mock('@/components/nginx_console/SpaOzetGenel', () => ({
   default: () => <div data-testid="ozet-taklit">ozet</div>,
-}));
-vi.mock('@/components/nginx_console/SpaEnvanterOzet', () => ({
-  default: () => <div data-testid="bulgular-taklit">bulgular</div>,
 }));
 vi.mock('@/components/nginx_console/NginxSpaDiscovery', () => ({
   default: () => <div data-testid="kesif-taklit">kesif</div>,
@@ -60,7 +57,8 @@ describe('SPA Uygulamaları: eski tab:nginx:spa yetkisi', () => {
       expect(await screen.findByTestId('ozet-taklit')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'SPA Uygulamaları' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Nginx filoları' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Bulgular' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Uygulamalar' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Bulgular' })).toBeNull();
       expect(screen.getByTestId('spa-veri-tazeligi')).toBeTruthy();
       expect(screen.queryByText(/nginx_config_audit \+ route_inventory/)).toBeNull();
       expect(screen.queryByRole('button', { name: 'Ortamlar' })).toBeNull();
@@ -74,6 +72,6 @@ describe('SPA Uygulamaları: eski tab:nginx:spa yetkisi', () => {
     expect(await screen.findByRole('button', { name: 'Audit' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'SPA Uygulamaları' })).toBeNull();
     expect(screen.queryByTestId('ozet-taklit')).toBeNull();
-    expect(screen.queryByTestId('bulgular-taklit')).toBeNull();
+    expect(screen.queryByTestId('kesif-taklit')).toBeNull();
   });
 });

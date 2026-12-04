@@ -3,8 +3,8 @@
 //
 // Kullanıcı: önce özet. Ortam başına (Production, QA, Test, Development, Education) internet ve intranet SPA
 // sayısı ve kaçının Nginx'te kurulu olduğu; üstte SPA / internet / intranet / ad kalıbına uyan-uymayan kartları
-// ve "SPA olup olmadığı ölçülemedi" notu. S1-S8 kartları ve satır tablosu ayrı "Bulgular" bölümünde
-// (SpaEnvanterOzet, davranışı aynı).
+// ve "SPA olup olmadığı ölçülemedi" notu. Satırın sorunları (eski Bulgular, 2026-12-04'te kalktı)
+// Uygulamalar'ın "Sorun" sütununda ve süzgecinde.
 //
 // Veri: GET /spa-discovery/envanter/ozet `dagilim` (sunucu: spa-envanter-ozet.cjs ortamDagilimi). Sınıf
 // networkDomain kuralıyla (Uygulamalar listesiyle aynı). Ölçülemeyen ya da kapsam dışı hücre "0" yazmaz

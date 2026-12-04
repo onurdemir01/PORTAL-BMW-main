@@ -3,18 +3,19 @@
 // Kullanıcı: "Bunu tutarlılıktan SPA uygulamalarına taşıyalım mı? Gerekirse SPA uygulamalarının
 // altında envanter sekmesi olsun ve oradan görüntüleyeyim." 2026-12-04: Envanter "Nginx filoları" oldu, Servisler /
 // Paketler kalktı; sayfa tepesinde her bölümde veri tazeliği satırı.
-//   SY1 SPA Uygulamaları'nın ilk ve varsayılan bölümü "Özet"; bölümler Özet, Uygulamalar, Nginx filoları, Bulgular;
-//       Nginx filoları'nda YALNIZ Internet (varsayılan) ve Intranet (I8); Servisler / Paketler ve eski döküm kaynak
-//       notu yok; /spa-discovery/envanter/paket ve /drift çağrılmaz; veri tazeliği satırı her bölümde
+//   SY1 SPA Uygulamaları'nın ilk ve varsayılan bölümü "Özet"; bölümler Özet, Uygulamalar, Nginx filoları (Bulgular
+//       2026-12-04'te kalktı); Nginx filoları'nda YALNIZ Internet (varsayılan) ve Intranet (I8); Servisler / Paketler
+//       ve eski döküm kaynak notu yok; /spa-discovery/envanter/paket ve /drift çağrılmaz; veri tazeliği her bölümde
 //   SY2 görünürlük yoksa (`gorunur` false) yetki mesajı; hiçbir bölüm, veri tazeliği ve uç çağrısı yok
 //   SY3 görünürlük varsa (`tab:nginx:spadiscovery` VEYA eski `tab:nginx:spa`, 2026-12-01) Nginx filoları görünür;
 //       "Ortamlar" bölümü yok (2026-12-01'de kaldırıldı)
-//   SY4 sayfanın onOpen'ı (Konfigürasyon'da sunucu açar) Bulgular'a iletilir
+//   SY4 sayfanın onOpen'ı (Konfigürasyon'da sunucu açar) Uygulamalar'a iletilir (2026-12-04'e kadar Bulgular'a)
 //   SY5 bölüm adreste: ?bolum= okunur (geçersiz ve eski `bolum=kapsam` -> varsayılan Özet; eski `bolum=envanter`
-//       -> Nginx filoları); bölüm değişince adrese yazılır ve Bulgular'ın süzgeç parametreleri silinir
-//   SY6 Bulgular (2026-12-02): sıra Özet, Uygulamalar, Nginx filoları, Bulgular; eski S1-S8 ekranı (SpaEnvanterOzet)
-//       Bulgular'da, Özet yeni ekran (SpaOzetGenel); `bolum=ozet` ya da bölümsüz eski derin link kart / süzgeç
-//       parametresi taşıyorsa Bulgular açılır, parametreler korunur; açık `bolum=kesif|filo` kazanır
+//       -> Nginx filoları); bölüm değişince adrese yazılır; sorun parametreleri Uygulamalar dışında, eski Bulgular'ın
+//       öteki parametreleri her bölüm değişiminde silinir
+//   SY6 Bulgular kalktı (2026-12-04, P7 / I53): eski `bolum=bulgular` ve sorun parametresi (`?soru=` / `?sorun=`)
+//       taşıyan `bolum=ozet` / bölümsüz derin link Uygulamalar'ı açar, sorun parametresi korunur (Uygulamalar'ın Sorun
+//       süzgeci okur); açık `bolum=kesif|filo` kazanır; sorunsuz eski parametre (ortam, ac ...) Özet'te kalır
 //   PK4 (paket-tutarlilik.test.tsx'ten taşındı, 2026-12-04) Tutarlılık yalnız Konfigürasyon: iç seçici,
 //       Paketler ve Servisler yok; /drift çağrılır
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -24,15 +25,12 @@ import { render } from '@/test/test-utils';
 import NginxSpaBirlesik from '@/components/nginx_console/NginxSpaBirlesik';
 import { DriftTab } from '@/components/nginx_console/DriftTab';
 
+// Uygulamalar'ın kendi testi: NginxSpaDiscovery.test.tsx; Özet'inki: spa-ozet-genel.test.tsx. Burada yalnız yerleşim.
 vi.mock('@/components/nginx_console/NginxSpaDiscovery', () => ({
-  default: () => <div data-testid="kesif-taklit">kesif</div>,
-}));
-// Bulgular'ın kendi testi: spa-envanter-ozet.test.tsx; Özet'inki: spa-ozet-genel.test.tsx. Burada yalnız yerleşim.
-vi.mock('@/components/nginx_console/SpaEnvanterOzet', () => ({
-  default: ({ onOpen }: { onOpen: (h: string) => void }) => (
-    <div data-testid="bulgular-taklit">
-      bulgular{' '}
-      <button type="button" onClick={() => onOpen('ORNGXP40')}>
+  default: ({ onOpen }: { onOpen?: (h: string) => void }) => (
+    <div data-testid="kesif-taklit">
+      kesif{' '}
+      <button type="button" onClick={() => onOpen?.('ORNGXP40')}>
         sunucu-ac
       </button>
     </div>
@@ -81,7 +79,7 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
     expect(
       screen.getAllByRole('button').map((b) => b.textContent),
       'Özet ilk bölüm değil ya da kaldırılan Ortamlar geri gelmiş',
-    ).toEqual(['Özet', 'Uygulamalar', 'Nginx filoları', 'Bulgular']);
+    ).toEqual(['Özet', 'Uygulamalar', 'Nginx filoları']);
     expect(screen.getByTestId('spa-veri-tazeligi')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
     expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
@@ -106,9 +104,8 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
     // Veri tazeliği tek uçtan (küçük gövde); eski bölüm içi döküm kaynak notu yok.
     expect(cagrilar.some((u) => u.includes('/spa-discovery/envanter/ozet?tazelik=1'))).toBe(true);
     expect(screen.queryByText('nginx_console_fetch')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Bulgular' }));
-    expect(screen.getByTestId('bulgular-taklit')).toBeTruthy();
-    expect(screen.getByTestId('spa-veri-tazeligi')).toBeTruthy();
+    // Bulgular bölümü kalktı (2026-12-04): sorunlar Uygulamalar'da.
+    expect(screen.queryByRole('button', { name: 'Bulgular' })).toBeNull();
   });
 
   it('SY2 görünürlük yok: yetki mesajı, bölüm ve uç çağrısı yok', async () => {
@@ -130,15 +127,15 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
     expect(await screen.findByRole('tab', { name: 'Intranet' })).toBeTruthy();
   });
 
-  it('SY4 sayfanın onOpen işlevi Bulgular’a iletilir', () => {
+  it('SY4 sayfanın onOpen işlevi Uygulamalar’a iletilir', () => {
     const onOpen = vi.fn();
     render(<NginxSpaBirlesik gorunur onOpen={onOpen} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Bulgular' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
     fireEvent.click(screen.getByRole('button', { name: 'sunucu-ac' }));
     expect(onOpen).toHaveBeenCalledWith('ORNGXP40');
   });
 
-  it('SY5 bölüm adreste: okunur, yazılır; Bulgular süzgeç parametreleri bölüm değişince silinir', async () => {
+  it('SY5 bölüm adreste: okunur, yazılır; sorun ve eski Bulgular parametreleri bölüm değişince silinir', async () => {
     const goster = (giris: string, gorunur = true) =>
       render(
         <>
@@ -159,19 +156,25 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
     expect(screen.queryByTestId('ozet-taklit')).toBeNull();
     envanter.unmount();
 
+    // Eski Bulgular derin linki Uygulamalar'ı açar; sorun kalır (Uygulamalar okur), öteki eski parametreler
+    // ilk bölüm değişiminde silinir; Uygulamalar'dan çıkınca sorun da silinir.
     const ikinci = goster(
       '/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s8&ortam=prod&ac=a%7Cb&baska=1',
     );
-    expect(screen.getByTestId('bulgular-taklit')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
     expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Uygulamalar' }).className).toContain('shadow-sm');
+    fireEvent.click(screen.getByRole('button', { name: 'Uygulamalar' }));
     const p = new URLSearchParams(screen.getByTestId('konum').textContent || '');
-    expect([p.get('tab'), p.get('bolum'), p.get('baska')]).toEqual(['spadiscovery', 'kesif', '1']);
-    expect([p.get('soru'), p.get('ortam'), p.get('ac')]).toEqual([null, null, null]);
+    expect([p.get('tab'), p.get('bolum'), p.get('baska'), p.get('soru')]).toEqual([
+      'spadiscovery',
+      'kesif',
+      '1',
+      's8',
+    ]);
+    expect([p.get('ortam'), p.get('ac')]).toEqual([null, null]);
     fireEvent.click(screen.getByRole('button', { name: 'Özet' }));
-    expect(new URLSearchParams(screen.getByTestId('konum').textContent || '').get('bolum')).toBe(
-      'ozet',
-    );
+    const o = new URLSearchParams(screen.getByTestId('konum').textContent || '');
+    expect([o.get('bolum'), o.get('soru'), o.get('baska')]).toEqual(['ozet', null, '1']);
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
     ikinci.unmount();
 
@@ -190,7 +193,8 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
     expect(screen.getByText('Bu bölüm için görünürlük yetkiniz yok.')).toBeTruthy();
     expect(screen.queryByTestId('ozet-taklit')).toBeNull();
   });
-  it('SY6 Bulgular dördüncü bölüm; eski Özet derin linkleri Bulgular açar', () => {
+
+  it('SY6 Bulgular kalktı: eski Bulgular / kart derin linkleri Uygulamalar açar, sorun parametresi korunur', () => {
     const goster = (giris: string) =>
       render(
         <>
@@ -201,47 +205,40 @@ describe('SPA Uygulamaları › bölüm yerleşimi', () => {
       );
     const varsayilan = goster('/nginx-console?tab=spadiscovery');
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
-    expect(screen.queryByTestId('bulgular-taklit')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Bulgular' }));
-    expect(screen.getByTestId('bulgular-taklit')).toBeTruthy();
-    expect(new URLSearchParams(screen.getByTestId('konum').textContent || '').get('bolum')).toBe(
-      'bulgular',
-    );
+    expect(screen.queryByRole('button', { name: 'Bulgular' })).toBeNull();
     varsayilan.unmount();
 
-    // Eski kart / süzgeç linkleri (2026-12-02 öncesi Özet): parametreler korunur, Bulgular açılır.
-    for (const giris of [
-      '/nginx-console?tab=spadiscovery&bolum=ozet&soru=s8',
-      '/nginx-console?tab=spadiscovery&soru=s45&ac=a%7Cb',
-      '/nginx-console?tab=spadiscovery&bolum=ozet&sorun=s8&kanit=guclu',
-      '/nginx-console?tab=spadiscovery&bolum=uzay&ortam=prod',
+    // Eski kart / süzgeç linkleri (Bulgular ve 2026-12-02 öncesi Özet): Uygulamalar açılır, sorun adreste kalır.
+    for (const [giris, param, deger] of [
+      ['/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s2', 'soru', 's2'],
+      ['/nginx-console?tab=spadiscovery&bolum=ozet&soru=s8', 'soru', 's8'],
+      ['/nginx-console?tab=spadiscovery&soru=s45&ac=a%7Cb', 'soru', 's45'],
+      ['/nginx-console?tab=spadiscovery&bolum=ozet&sorun=s6&kanit=guclu', 'sorun', 's6'],
     ]) {
       const r = goster(giris);
-      expect(screen.getByTestId('bulgular-taklit'), giris).toBeTruthy();
+      expect(screen.getByTestId('kesif-taklit'), giris).toBeTruthy();
       expect(screen.queryByTestId('ozet-taklit'), giris).toBeNull();
-      expect(screen.getByRole('button', { name: 'Bulgular' }).className, giris).toContain(
+      expect(screen.getByRole('button', { name: 'Uygulamalar' }).className, giris).toContain(
         'shadow-sm',
       );
+      expect(
+        new URLSearchParams(screen.getByTestId('konum').textContent || '').get(param),
+        giris,
+      ).toBe(deger);
       r.unmount();
     }
-    // Bulgular'dan Özet'e geçiş süzgeç parametrelerini siler (kalsalar adres yine Bulgular'a çözülürdü).
-    const gecis = goster('/nginx-console?tab=spadiscovery&bolum=bulgular&soru=s8&baska=1');
-    fireEvent.click(screen.getByRole('button', { name: 'Özet' }));
+    // Sorunsuz eski Bulgular parametresi (ortam / ac) Uygulamalar açmaz: varsayılan Özet.
+    const sorunsuz = goster('/nginx-console?tab=spadiscovery&bolum=uzay&ortam=prod');
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
-    const gp = new URLSearchParams(screen.getByTestId('konum').textContent || '');
-    expect([gp.get('bolum'), gp.get('soru'), gp.get('baska')]).toEqual(['ozet', null, '1']);
-    gecis.unmount();
-    // Açık bölüm parametreden üstün; parametresiz bolum=ozet yeni Özet'tir.
-    const kesif = goster('/nginx-console?tab=spadiscovery&bolum=kesif&soru=s8');
-    expect(screen.getByTestId('kesif-taklit')).toBeTruthy();
-    kesif.unmount();
+    sorunsuz.unmount();
+    // Açık bölüm parametreden üstün; parametresiz bolum=ozet Özet'tir.
     const filo = goster('/nginx-console?tab=spadiscovery&bolum=filo&soru=s8');
     expect(screen.getByRole('button', { name: 'Nginx filoları' }).className).toContain('shadow-sm');
-    expect(screen.queryByTestId('bulgular-taklit')).toBeNull();
+    expect(screen.queryByTestId('kesif-taklit')).toBeNull();
     filo.unmount();
     goster('/nginx-console?tab=spadiscovery&bolum=ozet&baska=1');
     expect(screen.getByTestId('ozet-taklit')).toBeTruthy();
-    expect(screen.queryByTestId('bulgular-taklit')).toBeNull();
+    expect(screen.queryByTestId('kesif-taklit')).toBeNull();
   });
 
   it('PK4 Tutarlılık yalnız Konfigürasyon: iç seçici, Paketler ve Servisler yok', async () => {

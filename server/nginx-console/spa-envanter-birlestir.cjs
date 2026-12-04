@@ -717,6 +717,9 @@ function listeSatiri(r, ndSatir = null) {
     ocpSurum: r.ocpSurum ? ocpKisa(r.ocpSurum) : null,
     trafik: r.trafik,
     ekip: r.ekip,
+    // Nginx'te mi (2026-12-04, Uygulamalar Nginx hucresi): Ozet dagilimiyla AYNI hukum (PROD deploy, PROD disi
+    // npKurulum + RP tanimi; olculemedi / kapsam disi 'yok' DEGIL).
+    nginxKurulum: OZ.nginxKurulumuOf(r),
     onem: r.onem,
   };
   return o;
@@ -1151,7 +1154,7 @@ function npDizinSagligi(np) {
 
 /**
  * Veri sagligi kaynaklari, ekran sirasiyla: [ad, hesap(g)]. Yeni kaynak YALNIZ buraya eklenir;
- * ozet.toplam listeden sayilir (elle yazilan sayi yok). Ekrandaki ad listesi spaEnvanterOzetSaf.ts
+ * ozet.toplam listeden sayilir (elle yazilan sayi yok). Ekrandaki ad listesi spaVeriTazeligiSaf.ts
  * VERI_KAYNAK_ADI ile birebir (EB15 kilitler).
  * @type {ReadonlyArray<readonly [string, (g: any) => {durum: string}]>}
  */

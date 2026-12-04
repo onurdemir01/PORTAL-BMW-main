@@ -1,27 +1,43 @@
-// src/components/nginx_console/spaUygulamaPaketSaf.ts — SPA Uygulamaları › Uygulamalar listesinin "Paket" ve
-// "OpenShift" sütunlarının saf yardımcıları (NginxSpaDiscovery, 2026-12-02 ADIM C).
+// src/components/nginx_console/spaUygulamaPaketSaf.ts — SPA Uygulamaları › Uygulamalar listesinin saf yardımcıları
+// (NginxSpaDiscovery; 2026-12-02 ADIM C, 2026-12-04 yeniden yapım 3. aşama) ve Nginx filoları'nın OpenShift sürümü
+// hücresi (ocpKarari).
 //
-// Kullanıcı (2026-12-02): uygulama başına tek gösterge — paket tüm Nginx sunucularında eşit mi ("Tüm sunucularda
-// eşit (sürüm)" / "N sunucuda farklı") ve yanında OpenShift sürümü; Nginx sürümü OpenShift'ten farklıysa işaret.
-// Eşitleme düğmesi YOK (kullanıcı kararı: şimdilik yalnız gösterim).
+// Kullanıcı kararları (2026-12-04):
+//   P4  sütunlar Namespace | Uygulama | Ortam | Ağ | İstek (7g) | Route | Nginx | Nginx / OpenShift sürümü | Ekip |
+//       Sorun. (a) Nginx'teki sürüm ile OpenShift sürümü yan yana, açık "aynı / farklı" hükmü (surumKarsilastirmasi);
+//       (b) birden çok servise / filoya tanımlı uygulamanın Nginx hücresi TÜM servisleri, her biri kendi eşitliğiyle
+//       (nginxKarari; servis başına eşitlik Nginx filoları ile AYNI hesap: spaInternetEnvanterSaf esitlikKarari).
+//   I53 Sorun süzgeci: altı soru (SORUN_SECENEKLERI) yanında sayılarıyla; sayı ve süzgeç sunucunun `onem.sorunlar`
+//       alanından (sorunaUyar). Özet satırı olmayan uygulama "sorunsuz" sayılmaz: "ölçülemedi" seçeneği.
+//   Q3  non-PROD da ölçülür: Nginx hücresi özet satırının `nginxKurulum` hükmünden (dizin taraması + nonprod RP).
+//   I13 PROD tanımı non-PROD'da var mı: namespace kökü + uygulama adı (npKarsiliklari); eşleşme yoksa "eşlenemedi".
+//   I24 atıl: route isteği 0 olan ile istek ölçülemeyen ayrı (atilDurumu).
 //
-// Veri: GET /spa-discovery/envanter/ozet satırlarının `surum` (S3, paket-tutarlilik uygulamaSatiri sarmalayıcısı:
-// .version + içerik + config imzası, filo başına) ve `ocpSurum` (V, App Hub OCP PROD imaj etiketi) alanları.
-// Bulgular ekranıyla AYNI hesap: iki ekran ayrışmaz.
-//
-// Ürün kuralı: ölçülmeyen / okunamayan / kapsam dışı hiçbir hücre "eşit", "0" ya da "yok" yazmaz.
+// Ürün kuralı: ölçülmeyen / okunamayan / kapsam dışı hiçbir hücre "eşit", "aynı", "0" ya da "yok" yazmaz.
 //   ölçülemedi   ölçülmeliydi, ölçülemedi (filoda bayat / okunamayan sunucu, özet okunamadı, satır yok)
-//   kapsam dışı  tasarım gereği ölçülmüyor (non-PROD: paket modeli ve OCP sürüm okuması yalnız PROD'da)
+//   kapsam dışı  tasarım gereği ölçülmüyor (non-PROD: paket sürümü ve OCP sürüm okuması yalnız PROD'da)
 import type {
-  SpaOzetFilo,
+  NcServisEnvanter,
+  NcServisFilo,
+  NcServisSatiri,
+  NgSpaApp,
+  SpaOzetEkip,
+  SpaOzetKart,
   SpaOzetOcpSurum,
   SpaOzetSatir,
-  SpaOzetSurum,
 } from '@/api/nginxConsoleApi';
 import { fmtNumber } from '@/utils/datetime';
-import { FILO_ADI, ocpSebebi } from './spaEnvanterOzetSaf';
+import { FILO_ADI, npMini, npTaramaMetni, ocpSebebi } from './spaEnvanterOzetSaf';
+import {
+  esitlikKarari,
+  farkliSunucular,
+  servisAdi,
+  type Karar,
+  type OzetBagi,
+} from './spaInternetEnvanterSaf';
+import type { IstekKarari } from './spaIntranetEnvanterSaf';
 
-/** Özet satırının bu sütunların okuduğu kısmı. */
+/** Özet satırının OpenShift sürümü hücresinin okuduğu kısmı. */
 export type OzetSatirPaket = Pick<SpaOzetSatir, 'ortam' | 'surum' | 'ocpSurum'>;
 
 /** Bir uygulamanın özet bağlantısı: özet yükleniyor / okunamadı / uygulama özette yok / satır. */
@@ -36,7 +52,7 @@ export type PaketTon = 'iyi' | 'kotu' | 'uyari' | 'notr' | 'bilgi';
 
 /**
  * Hücre kararı. `ton` null: düz metin (olağan durum ya da kapsam dışı; `soluk` ikincil renk). `olcum`: ölçülemedi
- * türü (kesik çerçeve). `ek`: kararın yanında sayı biçimli ek (sürüm). `rozet`: ikinci satırdaki işaret.
+ * türü (kesik çerçeve). `rozet`: ikinci satırdaki işaret.
  */
 export interface PaketKarar {
   metin: string;
@@ -44,78 +60,19 @@ export interface PaketKarar {
   olcum: boolean;
   soluk: boolean;
   ipucu: string;
-  /** CSV kodu (makine okur): esit | farkli | eksik | sikistirma-eski | olculemedi | kapsam-disi | ... */
+  /** CSV kodu (makine okur). */
   csv: string;
-  ek: string | null;
   rozet: { metin: string; ton: PaketTon; olcum: boolean } | null;
 }
 
 /** Özet satırlarının anahtarı (`ns|uygulama`, küçük harf; sunucu: spa-envanter-birlestir anahtar). */
 export const ozetAnahtari = (ns: string, app: string) => `${ns}|${app}`.toLowerCase();
 
-/** Özet satırları -> anahtar haritası. */
-export function ozetHaritasi(satirlar: readonly SpaOzetSatir[]): Map<string, OzetSatirPaket> {
-  const m = new Map<string, OzetSatirPaket>();
-  for (const s of satirlar)
-    m.set(ozetAnahtari(s.namespace, s.uygulama), {
-      ortam: s.ortam,
-      surum: s.surum,
-      ocpSurum: s.ocpSurum,
-    });
+/** Özet satırları -> anahtar haritası (tam satır: sorun, ekip, Nginx, istek ve sürüm aynı satırdan okunur). */
+export function ozetHaritasi(satirlar: readonly SpaOzetSatir[]): Map<string, SpaOzetSatir> {
+  const m = new Map<string, SpaOzetSatir>();
+  for (const s of satirlar) m.set(ozetAnahtari(s.namespace, s.uygulama), s);
   return m;
-}
-
-type FiloSurum = NonNullable<SpaOzetSurum['filolar'][SpaOzetFilo]>;
-const filolarOf = (s: SpaOzetSurum) =>
-  (Object.entries(s.filolar || {}) as [SpaOzetFilo, FiloSurum | undefined][]).filter(
-    (x): x is [SpaOzetFilo, FiloSurum] => !!x[1],
-  );
-
-/**
- * Çoğunluktan farklı paket taşıyan sunucu sayısı (filo başına: varyantların toplamı − en kalabalık varyant).
- * Filolar arası fark (her filo kendi içinde aynı) burada sayılmaz; çağıran ayrıca yazar.
- */
-export function farkliSunucuSayisi(s: SpaOzetSurum): number {
-  let n = 0;
-  for (const [, f] of filolarOf(s)) {
-    const sayilar = f.varyantlar.map((v) => v.sayi);
-    if (sayilar.length > 1) n += sayilar.reduce((a, b) => a + b, 0) - Math.max(...sayilar);
-  }
-  return n;
-}
-
-/** Taze ölçülen ama paketi olmayan (kurulumu eksik) sunucu sayısı. */
-export const eksikSunucuSayisi = (s: SpaOzetSurum): number =>
-  filolarOf(s).reduce((t, [, f]) => t + (f.eksikTaze || 0), 0);
-
-/** Paketin bulunduğu filoların ortak sürümü (tek değilse null). */
-function ortakSurum(s: SpaOzetSurum): string | null {
-  const l = [
-    ...new Set(
-      filolarOf(s)
-        .filter(([, f]) => f.durum !== 'uygulanamaz' && f.cogunluk)
-        .map(([, f]) => f.cogunluk as string),
-    ),
-  ];
-  return l.length === 1 ? l[0] : null;
-}
-
-/** Filo başına ipucu satırı: "Glomo: 4/4 sunucu ölçüldü · 1.2.3 (3), 1.2.2 (1) · 1 sunucuda yok". */
-function filoSatirlari(s: SpaOzetSurum): string[] {
-  return filolarOf(s).map(([id, f]) =>
-    [
-      `${FILO_ADI[id] || id}: ${fmtNumber(f.olculen)}/${fmtNumber(f.toplam)} sunucu ölçüldü`,
-      f.varyantlar.length
-        ? f.varyantlar
-            .map((v) => `${v.version ?? 'sürüm dosyası yok'} (${fmtNumber(v.sayi)})`)
-            .join(', ')
-        : '',
-      f.eksikTaze ? `${fmtNumber(f.eksikTaze)} sunucuda paket yok` : '',
-      f.eksikBayat ? `${fmtNumber(f.eksikBayat)} sunucunun ölçümü bayat` : '',
-    ]
-      .filter(Boolean)
-      .join(' · '),
-  );
 }
 
 const karar = (
@@ -124,105 +81,546 @@ const karar = (
   ton: null,
   olcum: false,
   soluk: false,
-  ek: null,
   rozet: null,
   ...o,
 });
 
-const YUKLENIYOR = karar({ metin: '…', soluk: true, ipucu: 'Paket ölçümü yükleniyor', csv: '' });
+const YUKLENIYOR = karar({ metin: '…', soluk: true, ipucu: 'Yükleniyor', csv: '' });
 const olculemedi = (ipucu: string) =>
   karar({ metin: 'ölçülemedi', ton: 'uyari', olcum: true, ipucu, csv: 'olculemedi' });
 const kapsamDisi = (ipucu: string) =>
   karar({ metin: 'kapsam dışı', soluk: true, ipucu, csv: 'kapsam-disi' });
+const prodMu = (ortam: string | null | undefined) => String(ortam || '').toLowerCase() === 'prod';
 
-const PAKET_KAPSAM_DISI =
-  "Paket eşitliği yalnız PROD'da, yeni Nginx filolarında (Glomo / Non-Glomo / Intranet) ölçülür; bu ortamda hesaplanmaz.";
+// ── Sorun süzgeci (I53) ──────────────────────────────────────────────────────────────────────
+
+/** Sorun süzgecinin altı sorusu (kullanıcı kararı P3 / I53), ekran sırası. Sayılar `onem.sorunlar`'dan. */
+export const SORUN_SECENEKLERI = [
+  {
+    id: 's2',
+    ad: 'Nginx’e kurulmamış',
+    ipucu: 'PROD: Nginx’te yok, kısmi kurulu ya da yanlış internet filosunda',
+  },
+  {
+    id: 's3',
+    ad: 'Sürüm / paket farkı',
+    ipucu:
+      'PROD: paketin sürümü, içeriği ya da config’i Nginx sunucuları arasında farklı ya da sıkıştırılmış dosyaları eski',
+  },
+  {
+    id: 's45',
+    ad: 'Yanlış filo',
+    ipucu:
+      'Intranet uygulama internet Nginx’te ya da internet uygulama intranet Nginx’te (PROD filoları; non-PROD dizin taraması)',
+  },
+  {
+    id: 's6',
+    ad: 'Konfigürasyon hatası',
+    ipucu:
+      'PROD: conf / paket dizini / server bloğu eksik, nginx -t düşüyor, kırık include ya da tanım sunucular arasında farklı',
+  },
+  {
+    id: 's1',
+    ad: 'networkDomain ≠ route',
+    ipucu: 'networkDomain beyanı uzun route sınıfıyla çelişiyor ya da sınıf belirlenemedi',
+  },
+  {
+    id: 's9',
+    ad: 'Nginx’te kurulu, route’tan istek alıyor',
+    ipucu:
+      'PROD: Nginx’te kurulu (tam ya da kısmi), ama OpenShift route’u hâlâ istek alıyor (route düzeyi; ölçülemediyse Dynatrace)',
+  },
+] as const satisfies readonly { id: SpaOzetKart; ad: string; ipucu: string }[];
+export type SorunSecenek = (typeof SORUN_SECENEKLERI)[number]['id'];
 
 /**
- * Paket sütunu: uygulamanın kurulu olduğu yeni PROD Nginx filolarında paket (.version + içerik + config) her
- * sunucuda aynı mı. `ortam`: listedeki uygulamanın ortamı (özet satırı yoksa kapsam kararı için).
+ * Kaldırılan Bulgular'ın (2026-12-04) bu altı soruda olmayan kartları: eski derin link (`?soru=s8`) yine süzer, seçenek
+ * yalnız seçiliyken listede görünür (sessizce "tümü"ne düşmez).
  */
-export function paketKarari(b: OzetBag, ortam: string | null): PaketKarar {
-  if (b.durum === 'yukleniyor') return YUKLENIYOR;
-  if (b.durum === 'hata') return olculemedi(`SPA özeti okunamadı: ${b.sebep}`);
+export const ESKI_SORUN_ADI = {
+  s7: 'Eşlenik değil',
+  s8: '404 riski',
+  ocp: 'Nginx sürümü OpenShift’ten farklı',
+  rs: 'Route’u olmayan SPA',
+} as const;
+type EskiSorun = keyof typeof ESKI_SORUN_ADI;
+/** Süzgecin değeri: tümü, altı soru, eski bağlantı kartı ya da özet satırı olmayan (ölçülemedi). */
+export type SorunSecim = 'tumu' | 'olculemedi' | SorunSecenek | EskiSorun;
+/** Eski alt kartlar (S4 / S5, non-PROD np4 / np5 / np45) "Yanlış filo"ya düşer. */
+const ESKI_ESLEME: Record<string, SorunSecenek> = {
+  s4: 's45',
+  s5: 's45',
+  np4: 's45',
+  np5: 's45',
+  np45: 's45',
+};
+const secenekMi = (k: string): k is SorunSecenek => SORUN_SECENEKLERI.some((o) => o.id === k);
+const eskiMi = (k: string): k is EskiSorun => Object.hasOwn(ESKI_SORUN_ADI, k);
+
+/** Adres -> Sorun süzgeci: önce `?sorun=` (Uygulamalar ve eski Bulgular süzgeci), sonra eski kart `?soru=`. */
+export function sorunOku(p: URLSearchParams): SorunSecim {
+  const adaylar = [...(p.get('sorun') || '').split(','), p.get('soru') || '']
+    .map((x) => x.trim())
+    .filter(Boolean);
+  for (const k of adaylar) {
+    if (k === 'olculemedi' || secenekMi(k) || eskiMi(k)) return k;
+    if (ESKI_ESLEME[k]) return ESKI_ESLEME[k];
+  }
+  return 'tumu';
+}
+
+/** Sorun süzgeci -> adres (`?sorun=`; eski `soru` silinir, öteki parametreler korunur). */
+export function sorunYaz(p: URLSearchParams, s: SorunSecim): URLSearchParams {
+  const n = new URLSearchParams(p);
+  n.delete('soru');
+  if (s === 'tumu') n.delete('sorun');
+  else n.set('sorun', s);
+  return n;
+}
+
+/** Sorun süzgecinin adı (seçenek ve sayaç metni). */
+export function sorunAdi(s: SorunSecim): string {
+  if (s === 'tumu') return 'tümü';
+  if (s === 'olculemedi') return 'ölçülemedi (SPA özetinde yok)';
+  if (eskiMi(s)) return ESKI_SORUN_ADI[s];
+  return SORUN_SECENEKLERI.find((o) => o.id === s)?.ad || s;
+}
+
+/**
+ * Satır süzgece uyar mı: kaynak satırın `onem.sorunlar` (bilgi kartları `onem.bilgiler`). "Yanlış filo" PROD s45 ile
+ * non-PROD np45'i birlikte sayar. Özet satırı olmayan ya da özet okunamayan uygulama yalnız "ölçülemedi"de.
+ */
+export function sorunaUyar(b: OzetBagi, s: SorunSecim): boolean {
+  if (s === 'tumu') return true;
+  if (s === 'olculemedi') return b.durum === 'hata' || b.durum === 'satir-yok';
+  if (b.durum !== 'satir') return false;
+  const sorunlar: readonly string[] = b.satir.onem.sorunlar;
+  if (s === 's45') return sorunlar.includes('s45') || sorunlar.includes('np45');
+  return sorunlar.includes(s) || (b.satir.onem.bilgiler || []).includes(s);
+}
+
+// ── Nginx hücresi (P4b, Q3) ──────────────────────────────────────────────────────────────────
+
+/** Uygulamanın yeni PROD Nginx filolarındaki bir servis tanımı (servis envanteri satırı). */
+export interface NginxServisGirdisi {
+  filo: NcServisFilo['id'];
+  servis: string;
+  r: NcServisSatiri;
+  hostlar: string[];
+}
+
+const FILO_SIRASI: readonly NcServisFilo['id'][] = ['glomo', 'nonglomo', 'intranet'];
+
+/**
+ * Servis envanteri -> uygulama anahtarı (`ozetAnahtari`) başına servis tanımları. Nginx dizinindeki ad OpenShift
+ * namespace'ine şu sırayla bağlanır (Nginx filoları ile aynı: spaInternetEnvanterSaf ozetSatiriBul): networkDomain
+ * eşleşmesinin namespace'i, dizinin kendi ns'i, ns + '-prod'. Bilinen uygulamaya bağlanamayan satır yazılmaz.
+ */
+export function servisHaritasi(
+  d: NcServisEnvanter,
+  anahtarlar: ReadonlySet<string>,
+): Map<string, NginxServisGirdisi[]> {
+  const m = new Map<string, NginxServisGirdisi[]>();
+  for (const f of d.filolar || [])
+    for (const s of f.servisler || [])
+      for (const r of s.uygulamalar || []) {
+        const adaylar = [
+          r.networkDomain?.namespace ? ozetAnahtari(r.networkDomain.namespace, r.app) : null,
+          ozetAnahtari(r.ns, r.app),
+          r.ns.toLowerCase().endsWith('-prod') ? null : ozetAnahtari(`${r.ns}-prod`, r.app),
+        ];
+        const a = adaylar.find((x): x is string => !!x && anahtarlar.has(x));
+        if (!a) continue;
+        const l = m.get(a) || [];
+        l.push({ filo: f.id, servis: s.servis, r, hostlar: f.hosts });
+        m.set(a, l);
+      }
+  for (const l of m.values())
+    l.sort(
+      (x, y) =>
+        FILO_SIRASI.indexOf(x.filo) - FILO_SIRASI.indexOf(y.filo) ||
+        x.servis.localeCompare(y.servis, 'tr'),
+    );
+  return m;
+}
+
+/** Servis tanımının görünen adı: internet servisi kendi adıyla; intranet ve özel kovalar filo adıyla. */
+export function servisEtiketi(g: Pick<NginxServisGirdisi, 'filo' | 'servis'>): string {
+  const ad = servisAdi(g.servis);
+  if (g.filo === 'intranet') return `Intranet · ${ad}`;
+  if (g.servis.startsWith('@') || g.servis === '?') return `${FILO_ADI[g.filo]} · ${ad}`;
+  return ad;
+}
+
+/**
+ * Bir servisteki eşitlik (Nginx filoları ile aynı hesap). Çoğunluktan farklı sunucuların hepsi tanımı ya da paketi
+ * OLMAYAN sunucuysa fark "eksik" diye yazılır (sürüm farkı sanılmaz).
+ */
+export function servisEsitligi(g: NginxServisGirdisi): Karar {
+  const k = esitlikKarari(g.r, g.hostlar);
+  if (k.ton !== 'kotu') return k;
+  const farkli = farkliSunucular(g.r, g.hostlar);
+  const eksik = g.hostlar.filter((h) => {
+    const c = g.r.hucreler[h];
+    return c?.tanim === 'yok' || c?.paket === 'yok';
+  });
+  if (farkli.length && farkli.every((h) => eksik.includes(h)))
+    return {
+      ...k,
+      metin: `${fmtNumber(farkli.length)} sunucuda eksik`,
+      ipucu: `Tanımı ya da paketi olmayan sunucu: ${farkli.join(', ')}`,
+    };
+  return k;
+}
+
+/** Servis envanterinin yüklenme durumu (Uygulamalar ayrı yükler; okunamazsa yalnız Nginx hücresi etkilenir). */
+export type ServisDurumu =
+  | { durum: 'yukleniyor' }
+  | { durum: 'hata'; sebep: string }
+  | { durum: 'hazir'; harita: Map<string, NginxServisGirdisi[]> };
+
+export interface NginxKarari {
+  /** Servis başına eşitlik (PROD, servis envanterinde tanım varsa); boşsa `tek` yazılır. */
+  servisler: { ad: string; k: Karar }[];
+  tek: Karar | null;
+  /** CSV hücresi ("GLOMO: Tüm sunucularda eşit; OPENBANKING: 1 sunucuda farklı"). */
+  csv: string;
+}
+
+const NP_SEBEP: Record<string, string> = {
+  'kurulum-yok': 'non-PROD kurulum ölçümü yok',
+  'tarama-eksik': 'dizin taraması eksik (taranmayan ya da eski sunucu var)',
+  'ortamda-intranet-nginx-yok': 'bu ortamda intranet Nginx sunucusu yok (kurum ayarı)',
+  'ortamda-internet-nginx-yok': 'bu ortamda internet Nginx / RP sunucusu yok (kurum ayarı)',
+  'sinif-yok': 'ağ sınıfı belirsiz ve bir tarafın sunucu listesi yok',
+  'rp-olculemedi': 'internet RP tanımı ölçülemedi',
+};
+const npSebebi = (x: string | null | undefined) => (x ? NP_SEBEP[x] || npTaramaMetni(x) || x : '');
+
+const tekKarar = (k: Karar): NginxKarari => ({
+  servisler: [],
+  tek: k,
+  csv: k.metin === '…' ? '' : k.metin,
+});
+const kKarar = (o: Partial<Karar> & { metin: string }): Karar => ({
+  ton: null,
+  olcum: false,
+  soluk: false,
+  ipucu: '',
+  ...o,
+});
+const kOlculemedi = (ipucu: string): Karar =>
+  kKarar({ metin: 'ölçülemedi', ton: 'uyari', olcum: true, ipucu });
+
+/**
+ * Nginx sütunu. PROD: yeni Nginx filolarında uygulamanın tanımlı olduğu HER servis (Glomo + Openbanking ...) kendi
+ * eşitliğiyle; servis tanımı yoksa özet satırının Nginx hükmü (yok / ölçülemedi / düz paket). PROD dışı: özet satırının
+ * `nginxKurulum` hükmü (kurum ayarındaki non-PROD sunucuların dizin taraması + internet RP tanımı), "Int k/n ·
+ * Intra k/n" ekiyle. Hiçbir ölçülemeyen durum "yok" yazmaz.
+ * @param ortam listedeki uygulamanın ortamı (özet satırı yoksa)
+ * @param anahtar uygulamanın `ozetAnahtari`
+ */
+export function nginxKarari(
+  b: OzetBagi,
+  ortam: string | null,
+  servis: ServisDurumu,
+  anahtar: string,
+): NginxKarari {
+  const prod = b.durum === 'satir' ? b.satir.ortam === 'prod' : prodMu(ortam);
+  if (prod && servis.durum === 'hazir') {
+    const l = servis.harita.get(anahtar) || [];
+    if (l.length) {
+      const servisler = l.map((g) => ({ ad: servisEtiketi(g), k: servisEsitligi(g) }));
+      return {
+        servisler,
+        tek: null,
+        csv: servisler.map((x) => `${x.ad}: ${x.k.metin}`).join('; '),
+      };
+    }
+  }
+  if (b.durum === 'yukleniyor' || (prod && servis.durum === 'yukleniyor'))
+    return tekKarar(kKarar({ metin: '…', soluk: true, ipucu: 'Yükleniyor' }));
+  if (b.durum === 'hata') return tekKarar(kOlculemedi(`SPA özeti okunamadı: ${b.sebep}`));
   if (b.durum === 'satir-yok')
-    return String(ortam || '').toLowerCase() === 'prod'
-      ? olculemedi(
-          'Uygulama SPA özetinde yok (özet farklı bir taramadan olabilir); paket ölçülemedi.',
-        )
-      : kapsamDisi(PAKET_KAPSAM_DISI);
-  const { satir } = b;
-  if (satir.ortam !== 'prod') return kapsamDisi(PAKET_KAPSAM_DISI);
-  const s = satir.surum;
-  if (!s) return olculemedi('PROD sürüm hükmü yok (paket ölçümü okunamadı).');
-  const filo = filoSatirlari(s);
-  const ipucu = (bas: string) => [bas, ...filo].join('\n');
-  switch (s.durum) {
-    case 'ayni': {
-      const eksik = eksikSunucuSayisi(s);
-      if (eksik > 0)
-        return karar({
-          metin: `${fmtNumber(eksik)} sunucuda eksik`,
+    return tekKarar(kOlculemedi('Uygulama SPA özetinde yok; Nginx kurulumu okunamadı.'));
+  const n = b.satir.nginxKurulum;
+  if (!n) return tekKarar(kOlculemedi('Nginx kurulum hükmü yok (sunucu yanıtı eski).'));
+  if (prod) return tekKarar(prodNginxTek(n, servis));
+  return tekKarar(npNginxTek(n, b.satir));
+}
+
+function prodNginxTek(n: NonNullable<SpaOzetSatir['nginxKurulum']>, servis: ServisDurumu): Karar {
+  const servisNotu = servis.durum === 'hata' ? `\nServis ayrıntısı okunamadı: ${servis.sebep}` : '';
+  if (n.durum === 'yok')
+    return kKarar({
+      metin: 'Nginx’te yok',
+      ton: 'uyari',
+      ipucu: 'Yeni PROD Nginx filolarının taze ölçülen hiçbir sunucusunda kurulu değil.',
+    });
+  if (n.durum === 'var')
+    return n.duzPaket
+      ? kKarar({
+          metin: 'düz paket',
           ton: 'uyari',
-          ipucu: ipucu(
-            'Paket kurulu olduğu sunucularda aynı, ama filonun taze ölçülen bazı sunucularında yok.',
-          ),
-          csv: 'eksik',
-          ek: ortakSurum(s),
+          ipucu: `Yalnız aynı adlı düz (flat) paket dizini var; servis tanımı yok.${servisNotu}`,
+        })
+      : kKarar({
+          metin: 'Nginx’te',
+          ipucu: `Yeni PROD Nginx filosunda kurulu; servis tanımı servis envanterinde bulunamadı.${servisNotu}`,
         });
-      return karar({
-        metin: 'Tüm sunucularda eşit',
-        ipucu: ipucu('Paket (.version + içerik + config) filonun tüm sunucularında aynı.'),
-        csv: 'esit',
-        ek: ortakSurum(s),
-      });
-    }
-    case 'surum-farkli':
-    case 'icerik-farkli': {
-      const n = farkliSunucuSayisi(s);
-      const arasi = s.fark.includes('filolar-arasi');
-      return karar({
-        metin: n > 0 ? `${fmtNumber(n)} sunucuda farklı` : 'filolar arasında farklı',
-        ton: s.durum === 'surum-farkli' ? 'kotu' : 'uyari',
-        ipucu: ipucu(
-          [
-            s.durum === 'surum-farkli'
-              ? 'Paket sürümü (.version) sunucular arasında farklı.'
-              : 'Sürüm aynı, içerik ya da config farklı.',
-            arasi ? 'Filoların çoğunluk sürümleri de birbirinden farklı.' : '',
-          ]
-            .filter(Boolean)
-            .join(' '),
-        ),
-        csv: 'farkli',
-      });
-    }
-    case 'bayat-sikistirma':
-      return karar({
-        metin: 'sıkıştırma eski',
-        ton: 'uyari',
-        ipucu: ipucu(
-          'Paket aynı, ama bazı sunucularda .gz / .br dosyaları kaynaktan eski: istemciye eski içerik sunulabilir.',
-        ),
-        csv: 'sikistirma-eski',
-        ek: ortakSurum(s),
-      });
-    case 'uygulanamaz':
-      return karar({
-        metin: "yeni Nginx'te yok",
+  return kOlculemedi(
+    `Bir filonun sunucusu taze ölçülemedi ya da filo boş; "yok" denmez.${servisNotu}`,
+  );
+}
+
+function npNginxTek(n: NonNullable<SpaOzetSatir['nginxKurulum']>, s: SpaOzetSatir): Karar {
+  const mini = npMini(s.npKurulum);
+  const ek = mini.map((x) => x.metin).join(' · ');
+  const ayrinti = [
+    ...mini.map((x) => x.title),
+    s.npKurulum?.rpTanim === true ? 'Kendi ortamının internet RP’sinde tanımlı.' : '',
+    'Kaynak: kurum ayarındaki non-PROD Nginx sunucularının gece dizin taraması + internet RP tanımı.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  if (n.durum === 'var')
+    return kKarar({ metin: ek ? `Nginx’te · ${ek}` : 'Nginx’te', ipucu: ayrinti });
+  if (n.durum === 'yok')
+    return kKarar({
+      metin: 'Nginx’te yok',
+      ton: 'uyari',
+      ipucu: `Ortamın taranan Nginx sunucularında ve RP’sinde yok.\n${ayrinti}`,
+    });
+  if (n.durum === 'kapsam-disi')
+    return kKarar({
+      metin: 'kapsam dışı',
+      soluk: true,
+      ipucu: `${npSebebi(n.sebep) || 'kapsam dışı'}.\n${ayrinti}`,
+    });
+  return kOlculemedi(`${npSebebi(n.sebep) || 'ölçülemedi'}; "yok" denmez.\n${ayrinti}`);
+}
+
+/** Uygulamanın servis adları (Servis süzgeci): Nginx servis tanımları + kendi ortamının RP servisleri (tekil). */
+export function servisAdlari(
+  a: Pick<NgSpaApp, 'rpServis'>,
+  girdiler: readonly NginxServisGirdisi[],
+): string[] {
+  return [...new Set([...girdiler.map((g) => g.servis), ...(a.rpServis || [])])].filter(
+    (x) => !!x && !x.startsWith('@') && x !== '?',
+  );
+}
+
+// ── Nginx sürümü / OpenShift sürümü (P4a) ─────────────────────────────────────────────────────
+
+export interface SurumKarsilastirma {
+  nginx: Karar;
+  ocp: Karar;
+  /** "aynı" / "farklı" / "karşılaştırılamadı"; karşılaştırma uygulanamazsa (kapsam dışı, paket yok) null. */
+  hukum: Karar | null;
+  /** CSV: Nginx sürümü, OpenShift sürümü, hüküm kodu (ayni / farkli / nginx-geride / ... / kapsam-disi). */
+  csv: [string, string, string];
+}
+
+const ikiTaraf = (k: Karar, csv: string): SurumKarsilastirma => ({
+  nginx: k,
+  ocp: k,
+  hukum: null,
+  csv: [csv, csv, csv],
+});
+
+function ocpIpucu(o: SpaOzetOcpSurum): string {
+  return [
+    o.clusterlar.length
+      ? `OpenShift: ${o.clusterlar.map((c) => `${c.cluster} ${c.etiket ?? 'etiket yok'}${c.bayat ? ' (bayat)' : ''}`).join(', ')}`
+      : o.ocpEtiketleri.length
+        ? `OpenShift: ${o.ocpEtiketleri.join(', ')}`
+        : '',
+    o.nginx.length
+      ? `Nginx: ${o.nginx.map((n) => `${n.version} (${fmtNumber(n.sayi)} sunucu)`).join(', ')}`
+      : '',
+    ocpSebebi(o.sebep),
+    o.kismi && o.durum !== 'olculemedi' ? 'Kısmi ölçüm: fark ölçülen sunucuda kanıtlı.' : '',
+    o.durum === 'nginx-geride' || o.durum === 'nginx-ileride'
+      ? 'Sıralama varsayımla: aynı ekli X.Y.Z-N biçimi.'
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+const HUKUM_METNI: Partial<Record<SpaOzetOcpSurum['durum'], string>> = {
+  'nginx-geride': 'Nginx geride: OpenShift’te daha yeni sürüm koşuyor.',
+  'nginx-ileride': 'Nginx ileride: OpenShift’te daha eski sürüm koşuyor.',
+  farkli: 'Nginx’teki sürüm OpenShift’tekinden farklı.',
+};
+
+/**
+ * Nginx sürümü / OpenShift sürümü sütunu: iki sürüm yan yana ve AÇIK hüküm ("aynı" / "farklı"; ikinci satıra
+ * saklanmaz). Ölçülemeyen taraf "ölçülemedi"; OpenShift sürümü yalnız PROD'da okunur: PROD dışı "kapsam dışı" (0 ya
+ * da "aynı" DEĞİL). OpenShift cluster'ları farklı etiketle koşuyorsa fark Nginx'in değil: "karşılaştırılamadı".
+ */
+export function surumKarsilastirmasi(b: OzetBagi, ortam: string | null): SurumKarsilastirma {
+  if (b.durum === 'yukleniyor') return ikiTaraf(kKarar({ metin: '…', soluk: true }), '');
+  if (b.durum === 'hata')
+    return ikiTaraf(kOlculemedi(`SPA özeti okunamadı: ${b.sebep}`), 'olculemedi');
+  const kapsam = () =>
+    ikiTaraf(
+      kKarar({
+        metin: 'kapsam dışı',
         soluk: true,
         ipucu:
-          'Yeni PROD Nginx filolarının taze ölçülen hiçbir sunucusunda paket dizini yok. Eski RP filosunda paket modeli yok; orada eşitlik ölçülmez.',
-        csv: 'yeni-nginxte-yok',
-      });
-    default:
-      return olculemedi(
-        ipucu(
-          'Filonun her sunucusu taze ölçülemedi (bayat ya da okunamayan döküm); "eşit" denmez.',
-        ),
-      );
-  }
+          'Paket sürümü ve OpenShift sürümü yalnız PROD’da okunur (yeni Nginx filoları, App Hub OCP taraması).',
+      }),
+      'kapsam-disi',
+    );
+  if (b.durum === 'satir-yok')
+    return prodMu(ortam)
+      ? ikiTaraf(kOlculemedi('Uygulama SPA özetinde yok; sürüm okunamadı.'), 'olculemedi')
+      : kapsam();
+  if (b.satir.ortam !== 'prod') return kapsam();
+  const o = b.satir.ocpSurum;
+  if (!o)
+    return ikiTaraf(kOlculemedi('Sürüm hükmü yok (sunucu yanıtında okunmadı).'), 'olculemedi');
+  const ipucu = ocpIpucu(o);
+  let nginx: Karar;
+  if (o.nginx.length === 1) nginx = kKarar({ metin: o.nginx[0].version, ipucu });
+  else if (o.nginx.length > 1)
+    nginx = kKarar({ metin: `${fmtNumber(o.nginx.length)} sürüm`, ton: 'uyari', ipucu });
+  else if (o.durum === 'uygulanamaz')
+    nginx = kKarar({
+      metin: 'paket yok',
+      soluk: true,
+      ipucu: 'Yeni PROD Nginx filolarında paket yok; karşılaştırılmadı.',
+    });
+  else nginx = kOlculemedi(ipucu || 'Nginx sürümü okunmadı.');
+  const etiket = o.ocpEtiket || (o.ocpEtiketleri.length === 1 ? o.ocpEtiketleri[0] : null);
+  const clusterFarkli = !etiket && o.ocpEtiketleri.length > 1;
+  let ocp: Karar;
+  if (etiket)
+    ocp = kKarar({ metin: etiket, ipucu: o.bayat ? `${ipucu}\nOCP okuması bayat.` : ipucu });
+  else if (clusterFarkli) ocp = kKarar({ metin: 'clusterlar farklı', ton: 'uyari', ipucu });
+  else ocp = kOlculemedi(ipucu || 'OpenShift sürümü okunamadı.');
+  let hukum: Karar | null = null;
+  if (o.durum === 'esit') hukum = kKarar({ metin: 'aynı', ton: 'iyi', ipucu });
+  else if (clusterFarkli && o.durum !== 'uygulanamaz')
+    hukum = kKarar({
+      metin: 'karşılaştırılamadı',
+      ton: 'notr',
+      olcum: true,
+      ipucu: `OpenShift cluster’ları farklı etiketle koşuyor; fark Nginx’in değil.\n${ipucu}`,
+    });
+  else if (HUKUM_METNI[o.durum])
+    hukum = kKarar({
+      metin: 'farklı',
+      ton: o.durum === 'nginx-ileride' ? 'uyari' : 'kotu',
+      ipucu: `${HUKUM_METNI[o.durum]}\n${ipucu}`,
+    });
+  else if (o.durum === 'olculemedi' && etiket && o.nginx.length)
+    hukum = kKarar({ metin: 'karşılaştırılamadı', ton: 'notr', olcum: true, ipucu });
+  const kod: Record<SpaOzetOcpSurum['durum'], string> = {
+    esit: 'ayni',
+    'nginx-geride': 'nginx-geride',
+    'nginx-ileride': 'nginx-ileride',
+    farkli: 'farkli',
+    olculemedi: 'olculemedi',
+    uygulanamaz: 'uygulanamaz',
+  };
+  return {
+    nginx,
+    ocp,
+    hukum,
+    csv: [
+      o.nginx.map((v) => v.version).join(' ') || nginx.metin,
+      etiket || o.ocpEtiketleri.join(' / ') || 'ölçülemedi',
+      clusterFarkli && o.durum !== 'uygulanamaz' ? 'olculemedi' : kod[o.durum],
+    ],
+  };
 }
+
+// ── Route kapsamı, atıl, ekip, non-PROD karşılığı ─────────────────────────────────────────────
+
+/**
+ * Route sütunu (I34, kullanıcı 2026-10-06): "4 prod cluster'ın 4'ünde varsa 4/4 Tam, 3'ünde 3/4 Kısmi". Payda ortamın
+ * taranabilen cluster'ları (erişilemeyen paydaya girmez); ortam tek bir cluster ortamına çözülemediyse ölçülemedi.
+ */
+export function routeKapsami(a: Pick<NgSpaApp, 'kapsamDurum' | 'kapsamVar' | 'kapsamToplam'>): {
+  metin: string;
+  ton: PaketTon | null;
+  olcum: boolean;
+} {
+  if (a.kapsamDurum === 'tam')
+    return { metin: `${a.kapsamVar}/${a.kapsamToplam} Tam`, ton: 'iyi', olcum: false };
+  if (a.kapsamDurum === 'kismi')
+    return { metin: `${a.kapsamVar}/${a.kapsamToplam} Kısmi`, ton: 'uyari', olcum: false };
+  if (a.kapsamDurum === 'yok') return { metin: `0/${a.kapsamToplam}`, ton: 'kotu', olcum: false };
+  return { metin: 'ölçülemedi', ton: 'uyari', olcum: true };
+}
+
+/**
+ * Atıl süzgeci (I24): ROUTE isteği ölçülüp 0 olan ile route isteği ölçülemeyen ayrı (ölçülemedi "0" DEĞİL). Route
+ * düzeyi karar veremeyince İstek (7g) Dynatrace'e düşer; Dynatrace'in "0"ı servis çağrısıdır, route isteği değil:
+ * atıl sayılmaz, "route isteği ölçülemedi"ye düşer. Dynatrace'in gördüğü istek ise atıl olmadığının kanıtıdır ("var").
+ */
+export type AtilDurumu = 'var' | 'sifir' | 'olculemedi' | 'yukleniyor';
+export function atilDurumu(k: Pick<IstekKarari, 'metin' | 'olcum' | 'kaynak'>): AtilDurumu {
+  if (k.metin === '…') return 'yukleniyor';
+  if (k.metin === '0') return k.kaynak === 'OpenShift' ? 'sifir' : 'olculemedi';
+  return k.olcum ? 'olculemedi' : 'var';
+}
+
+/** Ekip hücresinin CSV / arama metni: gruplar ("(namespace sahibi)" işaretli); okunamadı ve bilinmiyor ayrı. */
+export function ekipMetni(e: SpaOzetEkip | null | undefined): string {
+  if (!e) return 'ölçülemedi';
+  if (e.durum === 'okunamadi') return 'okunamadı';
+  if (e.durum === 'bilinmiyor' || !e.gruplar.length) return 'bilinmiyor';
+  return e.gruplar
+    .map((g, i) =>
+      String(e.kaynaklar[i] || '').toUpperCase() === 'NAMESPACE' ? `${g} (namespace sahibi)` : g,
+    )
+    .join(', ');
+}
+
+const NP_ORTAM_EKI = /-(dev|test|qa|edu)$/;
+
+/** Non-PROD namespace'in kök anahtarı (`kök|uygulama`, küçük harf); ortam eki yoksa null. */
+export function npKokAnahtari(ns: string, app: string): string | null {
+  const n = ns.toLowerCase();
+  const m = NP_ORTAM_EKI.exec(n);
+  return m ? `${n.slice(0, -m[0].length)}|${app.toLowerCase()}` : null;
+}
+
+/** Non-PROD uygulamaların kök indeksi (npKarsiliklari girdisi). */
+export function npKarsilikIndeksi<T extends Pick<NgSpaApp, 'namespace' | 'application'>>(
+  apps: readonly T[],
+): Map<string, T[]> {
+  const m = new Map<string, T[]>();
+  for (const a of apps) {
+    const k = npKokAnahtari(a.namespace, a.application);
+    if (!k) continue;
+    const l = m.get(k) || [];
+    l.push(a);
+    m.set(k, l);
+  }
+  return m;
+}
+
+/**
+ * I13 "PROD'daki tanım non-PROD'da var mı": PROD uygulamasının non-PROD karşılıkları namespace kökü + uygulama adıyla
+ * (`odeme-prod/x` -> `odeme-dev/x`, `odeme-test/x` ...). Eşleşme yoksa "eşlenemedi" (non-PROD'da yok DENMEZ: ad
+ * farklı olabilir; -prod eksiz Nginx dizin eşleşmesi bilerek yapılmaz, sunucu spa-envanter-ozet.cjs npKurulumu).
+ * PROD olmayan ya da '-prod' eki taşımayan namespace'te uygulanamaz.
+ */
+export function npKarsiliklari<T extends Pick<NgSpaApp, 'namespace' | 'application'>>(
+  a: Pick<NgSpaApp, 'namespace' | 'application'>,
+  indeks: ReadonlyMap<string, readonly T[]>,
+): { durum: 'uygulanamaz' } | { durum: 'eslenemedi' } | { durum: 'eslesti'; satirlar: T[] } {
+  const ns = a.namespace.toLowerCase();
+  if (!ns.endsWith('-prod')) return { durum: 'uygulanamaz' };
+  const l = indeks.get(`${ns.slice(0, -5)}|${a.application.toLowerCase()}`) || [];
+  return l.length ? { durum: 'eslesti', satirlar: [...l] } : { durum: 'eslenemedi' };
+}
+
+// ── OpenShift sürümü (Nginx filoları › Internet / Intranet) ───────────────────────────────────
 
 const OCP_ROZET: Partial<Record<SpaOzetOcpSurum['durum'], { metin: string; ton: PaketTon }>> = {
   'nginx-geride': { metin: 'Nginx geride', ton: 'kotu' },
@@ -244,23 +642,7 @@ export function ocpKarari(b: OzetBag, ortam: string | null): PaketKarar {
   const o = b.satir.ocpSurum;
   if (!o) return olculemedi('OpenShift sürüm hükmü yok.');
   const etiket = o.ocpEtiket || (o.ocpEtiketleri.length === 1 ? o.ocpEtiketleri[0] : null);
-  const ipucu = [
-    o.clusterlar.length
-      ? `OpenShift: ${o.clusterlar.map((c) => `${c.cluster} ${c.etiket ?? 'etiket yok'}${c.bayat ? ' (bayat)' : ''}`).join(', ')}`
-      : o.ocpEtiketleri.length
-        ? `OpenShift: ${o.ocpEtiketleri.join(', ')}`
-        : '',
-    o.nginx.length
-      ? `Nginx: ${o.nginx.map((n) => `${n.version} (${fmtNumber(n.sayi)} sunucu)`).join(', ')}`
-      : '',
-    ocpSebebi(o.sebep),
-    o.kismi && o.durum !== 'olculemedi' ? 'Kısmi ölçüm: fark ölçülen sunucuda kanıtlı.' : '',
-    o.durum === 'nginx-geride' || o.durum === 'nginx-ileride'
-      ? 'Sıralama varsayımla: aynı ekli X.Y.Z-N biçimi.'
-      : '',
-  ]
-    .filter(Boolean)
-    .join('\n');
+  const ipucu = ocpIpucu(o);
   // PROD cluster'ları farklı etiketle koşuyor: fark Nginx'in değil OpenShift'in kendi içinde; "Nginx'ten farklı"
   // denmez, "—" de yazılmaz (sürüm VAR). Cluster başına etiketler ipucunda.
   if (!etiket && o.ocpEtiketleri.length > 1 && o.durum !== 'olculemedi')

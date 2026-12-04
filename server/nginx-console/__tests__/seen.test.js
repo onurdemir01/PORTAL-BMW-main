@@ -147,9 +147,10 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
   for (const id of ['spadiscovery', 'api', 'envanter', 'audit']) {
     assert.ok(new RegExp(`\\{tab === '${id}'[\\s\\S]{0,80}<`).test(hub), `Hub sekmesi yok: ${id}`);
   }
-  // Birlesik sayfa DORT bolumu de aciyor olmali (Ozet, Uygulamalar, Nginx filolari, Bulgular): biri dusunce oteki
-  // sessizce kaybolmasin. 2026-12-02: eski Ozet ekrani (SpaEnvanterOzet) Bulgular'a tasindi, Ozet SpaOzetGenel.
-  // 2026-12-04 (P1): veri tazeligi satiri (SpaVeriTazeligi) bolumlerden ONCE, her bolumde.
+  // Birlesik sayfa UC bolumu de aciyor olmali (Ozet, Uygulamalar, Nginx filolari): biri dusunce oteki sessizce
+  // kaybolmasin. 2026-12-02: Ozet SpaOzetGenel. 2026-12-04 (P1): veri tazeligi satiri (SpaVeriTazeligi) bolumlerden
+  // ONCE, her bolumde. 2026-12-04 (P7, I53): Bulgular (SpaEnvanterOzet) kalkti; sorunlar Uygulamalar'in Sorun
+  // sutununda, sayfanin onOpen'i (Konfigurasyon'da sunucu acar) Uygulamalar'a gider.
   const bir = fs.readFileSync(
     path.join(
       __dirname,
@@ -165,9 +166,27 @@ test("SEEN6 Nginx Hub UI: Online = son gorulme (seenAt), Denetim nginx sekmeleri
   );
   assert.ok(
     /etkin === 'ozet' && <SpaOzetGenel \/>/.test(bir) &&
-      /etkin === 'kesif' && <NginxSpaDiscovery \/>/.test(bir) &&
-      /etkin === 'bulgular' && <SpaEnvanterOzet onOpen=\{onOpen\} \/>/.test(bir),
-    'birlesik sayfa Ozet, Uygulamalar ve Bulgular bolumlerini acmali',
+      /etkin === 'kesif' && <NginxSpaDiscovery onOpen=\{onOpen\} \/>/.test(bir),
+    'birlesik sayfa Ozet ve Uygulamalar bolumlerini acmali',
+  );
+  assert.ok(
+    !/SpaEnvanterOzet\b/.test(bir) && !/'bulgular'/.test(bir),
+    'kaldirilan Bulgular bolumu geri gelmis',
+  );
+  assert.ok(
+    !fs.existsSync(
+      path.join(
+        __dirname,
+        '..',
+        '..',
+        '..',
+        'src',
+        'components',
+        'nginx_console',
+        'SpaEnvanterOzet.tsx',
+      ),
+    ),
+    'kaldirilan Bulgular dosyasi (SpaEnvanterOzet.tsx) geri gelmis',
   );
   assert.ok(
     !/<NginxSpaAudit\b/.test(bir) && !/from '@\/components\/DenetimPage'/.test(bir),

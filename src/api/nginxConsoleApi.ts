@@ -356,8 +356,11 @@ export type SpaOzetKanit = 'guclu' | 'zayif' | 'yok' | 'olculemedi';
  * DEĞİL: `sinif.uyumsuzluk` alanında taşınır (S1 bulgusu).
  */
 export type SpaOzetSinif = 'internet' | 'intranet' | 'belirsiz';
-/** Kart / sorun anahtarları (onem.sorunlar ve ?soru=). np45: non-PROD yanlış Nginx (N4). */
-export type SpaOzetKart = 's1' | 's2' | 's3' | 's45' | 'np45' | 's6' | 's7' | 's8';
+/**
+ * Kart / sorun anahtarları (onem.sorunlar; Uygulamalar Sorun süzgeci). np45: non-PROD yanlış Nginx (N4). s9
+ * (2026-12-04): Nginx'te kurulu ama OpenShift route'undan hâlâ istek alıyor.
+ */
+export type SpaOzetKart = 's1' | 's2' | 's3' | 's45' | 'np45' | 's6' | 's7' | 's8' | 's9';
 /**
  * Bilgi kartları (puansız, sorun sayılmaz; satırda `onem.bilgiler`). ocp: Nginx sürümü OCP'den farklı;
  * rs: route objesi olmayan SPA (N1, herkese).
@@ -523,18 +526,6 @@ export interface SpaOzetNpKurulum {
   /** Kendi ortamının internet RP'sinde tanım: null = ölçülemedi. */
   rpTanim: boolean | null;
 }
-/** N4 satır ayrıntısı: non-PROD sunucu başına dizin taraması (ölçülmeyen sunucuda bayraklar null). */
-export interface SpaOzetNpSunucu {
-  host: string;
-  taraf: 'internet' | 'intranet';
-  tarama: string;
-  tarih: string | null;
-  hys: boolean | null;
-  app: boolean | null;
-  conf: boolean | null;
-  status: string | null;
-  rpTanim: boolean | null;
-}
 export interface SpaOzetConfig {
   durum: 'ok' | 'sorunlu' | 'olculemedi' | 'uygulanamaz';
   kodlar: string[];
@@ -601,31 +592,6 @@ export interface SpaOzetRouteIstek extends SpaOzetRouteIstekSayac {
   /** Bağlantı toplamının geldiği en az gün (conn_total NULL günler hariç); bağlantı ölçülmediyse null. */
   connOlculenGun?: number | null;
   /** İlk koşu 14 günlük pencereyle yazıldı (window_hours > 24). */
-  genisPencere: boolean;
-}
-export interface SpaOzetRouteTrafikSatiri {
-  cluster: string;
-  route: string;
-  host: string;
-  term: string | null;
-  /** Hükme katılır mı (passthrough ya da DNS geçiş kapsamındaki host). */
-  ilgili: boolean;
-  /** Host okunmadı: DNS geçişine girip girmediği bilinmiyor (uygulama "yok" hükmü alamaz). */
-  ilgiliBilinmiyor?: boolean;
-  durum: SpaOzetRouteIstekDurum;
-  sebep: string | null;
-  /** http: istek sayacı; baglanti: router bağlantı sayacı (passthrough). */
-  kaynak: 'http' | 'baglanti' | null;
-  req7: number | null;
-  conn7: number | null;
-  reqSon: number | null;
-  connSon: number | null;
-  sonGun: string | null;
-  /** Toplamların geldiği ölçülen gün sayısı; ölçülemedi ise null. */
-  olculenGun?: number | null;
-  /** Bağlantı toplamının geldiği gün sayısı (conn_total NULL günler hariç). */
-  connOlculenGun?: number | null;
-  bayat: boolean;
   genisPencere: boolean;
 }
 export interface SpaOzetS8 {
@@ -801,8 +767,20 @@ export interface SpaOzetSatir {
   trafik: SpaOzetTrafik;
   /** Sorumlu ekip (2026-12-04, herkese); eski sunucu yanıtında yok. */
   ekip?: SpaOzetEkip;
+  /**
+   * Nginx'te mi (2026-12-04; Özet dağılımıyla AYNI hüküm, sunucu nginxKurulumuOf): PROD deploy'dan, PROD dışı
+   * npKurulum + kendi ortamının internet RP tanımından. Ölçülemedi / kapsam dışı "yok" DEĞİL; eski yanıtta yok.
+   */
+  nginxKurulum?: SpaOzetNginxKurulum;
   /** sorunlar: puanlı sorun kartları; bilgiler: puansız bilgi kartları (sorun sayılmaz, ayrık). */
   onem: { puan: number; sorunlar: SpaOzetKart[]; bilgiler?: string[] };
+}
+export interface SpaOzetNginxKurulum {
+  durum: 'var' | 'yok' | 'olculemedi' | 'kapsam-disi';
+  /** Yalnız düz (flat) paketle bulundu. */
+  duzPaket: boolean;
+  /** olculemedi / kapsam-disi sebebi (ör. tarama-eksik, ortamda-intranet-nginx-yok); PROD'da yok. */
+  sebep?: string | null;
 }
 /**
  * Sorumlu ekip (server/audit/ns-owners.cjs ownersForApp: uygulama sahibi, yoksa namespace sahibi yedeği).
@@ -1005,95 +983,6 @@ export interface SpaOzetYanit {
   } | null;
   satirlar: SpaOzetSatir[];
 }
-export interface SpaOzetSunucu {
-  filo: SpaOzetFilo;
-  host: string;
-  site: string | null;
-  olcum: string;
-  olcumNeden: string | null;
-  seenAt: string | null;
-  nginxT: string | null;
-  paket: 'var' | 'yok' | 'okunamadi' | null;
-  tanimli: boolean | null;
-  eslesme: 'dogrudan' | 'prod-eksiz' | null;
-  version: string | null;
-  versionZamani: string | null;
-  icerik: string | null;
-  config: string | null;
-  dosya: number | null;
-  bayatSikistirma: number | null;
-  serverBlogu: 'var' | 'yok' | null;
-  duzPaket: boolean;
-  kurulum: 'servis-edilebilir' | 'kismi-kurulum' | 'yok' | 'duz-paket' | 'olculemedi';
-  kurulumSebep: string | null;
-  /** Normalize conf içerik imzası (kısa sha); ölçülemediyse ya da conf yoksa null (confDurum söyler). */
-  conf: string | null;
-  confDurum: 'olculdu' | 'olculemedi' | 'yok';
-  confSebep: string | null;
-  /** Uygulamaya giden conf dosyaları ve budanmış kısa sha'ları (en çok 10; farkın hangi dosyada olduğu). */
-  confKokler?: { yol: string; imza: string }[];
-  cogunluktanFark: string[];
-  /** Uygulamanın beklenen filosu mu. */
-  beklenen: boolean;
-  /**
-   * V: sunucunun `.version`'u OCP etiketine göre; sürümü yoksa null, OCP etiketi tek değil / bayat /
-   * okunamadıysa 'olculemedi'.
-   */
-  ocpKarsilastirma: SpaOzetOcpKarsilastirma | 'olculemedi' | null;
-}
-export interface SpaOzetAyrinti {
-  ok: boolean;
-  message?: string;
-  hesaplandi?: string;
-  anahtar?: string;
-  satir?: SpaOzetSatir;
-  sunucular: SpaOzetSunucu[];
-  routes: {
-    host: string;
-    tur: 'kisa' | 'uzun' | 'ozel' | 'bos';
-    /** DNS geçişi (2026-12-01): kısa DNS / host'suz route için null. */
-    dnsGecis?: 'gecer' | 'gecmez' | null;
-    /** Route düzeyi istek (OCP router, son 7 gün); kısa DNS / PROD dışı null. */
-    istek?: SpaOzetRouteIstekDurum | null;
-    clusters: string[];
-    terms: string[];
-    paylasilan: boolean;
-    spa: boolean;
-  }[];
-  trafik?: SpaOzetTrafik & {
-    not: string | null;
-    rpNeden: string | null;
-    rpReq24: number | null;
-    rpSon: string | null;
-  };
-  nd: {
-    durum: string;
-    networkDomain: string | null;
-    eksikCluster: number;
-    clusterlar: {
-      cluster: string;
-      prod: boolean;
-      deger: string | null;
-      durum: string;
-      bayat: boolean;
-      okumaZamani: string | null;
-      kaynak: { configmap: string; anahtar: string | null } | null;
-    }[];
-  } | null;
-  /** Uzun route başına route düzeyi istek hükmü (PROD; herkese). */
-  routeTrafik?: SpaOzetRouteTrafikSatiri[] | null;
-  /** N4: non-PROD satırda ortamın Nginx sunucuları (herkese); PROD'da boş. */
-  npSunucular?: SpaOzetNpSunucu[];
-  /** N4: başka ortamın sunucusundaki kurulumlar (bilgi). */
-  npOrtamDisi?: { host: string; ortam: string }[];
-  /** V: beklenen PROD cluster'ları başına OCP okuması (tam imaj yolu dahil). */
-  ocp?: { clusterlar: SpaOzetOcpCluster[] } | null;
-}
-export type SpaOzetSunucuSatiri = SpaOzetSunucu & {
-  anahtar: string;
-  namespace: string;
-  uygulama: string;
-};
 
 export interface NcOrphansResult {
   ok: boolean;
@@ -1933,13 +1822,6 @@ export const nginxConsoleApi = {
             : x.message || 'Veri tazeliği alınamadı.',
         } as SpaTazelikYanit;
       }),
-  /** Özet satırı açılınca: sunucu matrisi, route'lar, trafik (aynı hesaptan). */
-  spaEnvanterOzetUygulama: (ns: string, app: string): Promise<SpaOzetAyrinti> =>
-    fetch(
-      `${BASE}/spa-discovery/envanter/ozet/uygulama?ns=${encodeURIComponent(ns)}&app=${encodeURIComponent(app)}`,
-    )
-      .then(safeJson)
-      .then(listeli<SpaOzetAyrinti>('sunucular', 'Uygulama ayrıntısı')),
   /** Intranet geçiş takvimi (salt okunur): uygulama başına set, tarih, DC (Nginx filoları › Intranet "Geçiş"). */
   spaGecisTakvimi: (): Promise<SpaGecisYanit> =>
     fetch(`${BASE}/spa-discovery/gecis`)
@@ -1961,15 +1843,6 @@ export const nginxConsoleApi = {
     fetch(
       `${BASE}/spa-discovery/paket/is/${encodeURIComponent(String(serverId))}/${encodeURIComponent(String(jobId))}`,
     ).then(safeJson),
-  /** CSV: PROD SPA uygulama x sunucu uzun biçim. */
-  spaEnvanterOzetSunucular: (): Promise<{
-    ok: boolean;
-    message?: string;
-    sunucular: SpaOzetSunucuSatiri[];
-  }> =>
-    fetch(`${BASE}/spa-discovery/envanter/ozet?sunucular=1`)
-      .then(safeJson)
-      .then(listeli('sunucular', 'Uygulama × sunucu listesi')),
   orphans: (host?: string): Promise<NcOrphansResult> =>
     fetch(`${BASE}/orphans${host ? `?host=${encodeURIComponent(host)}` : ''}`)
       .then(safeJson)
