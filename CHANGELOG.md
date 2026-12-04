@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) esas alınarak h
 
 ## [Unreleased]
 
+### Fixed (Onur'un 11-28 sonrası commit'leri incelemesi: okunamadı ≠ yok, 2026-12-04)
+
+- **Denetim › Web-App ve Retirement keşfi (`server/retirement/discover.cjs`):** Server Hub IP tablosu okunamazsa IP sahipleri sessizce boş kalıyordu; IP ile yazılmış AJP / proxy hedefleri sunucuya bağlanamaz, web adımı eksik görünürdü. Artık vhost / JVM gibi hata listesine yazılır (`hubHata`: `ip: …`).
+- **App Hub › OCP detayı (`server/app-hub/index.cjs`, `OcpGorunum.tsx`):** saatlik filo kaydı ya da son koşu okunamazsa ekran "Saatlik tarama henüz koşmadı" diyordu. Artık `filo.okunamadi` taşınır, ekran "Saatlik tarama kaydı okunamadı (…); gösterilen veri yalnız elle canlı okumadan" yazar.
+- İnceleme kapsamı (55 commit, 33 bin eklenen satır): yeni HTTP uçlarının yetkisi, SQL parametreleri ve TOP tavanları, istek parametresi doğrulaması (sayfa / boyut / süzgeç), istekten kurulan regex'ler (kaçışlı), yeni SPA ekranlarının hata yolları (`ok` denetimi, `LoadError`, kesilme notu), Kopya Durumu durdur + auto-start kapat motoru (durdurma kanıtı, kilit, prod onayı), `spa_package_install` upgrade / geri alma (Linux'ta SPI1-SPI89), `app_hub_fleet.sh` ConfigMap okuması. Bu sınıflarda başka bulgu yok.
+- Test: `web-app-hub.test.js` WH3b, `app-hub-hiz.test.js` HZ5b, `ocp-pod.test.tsx` (filo okunamadı).
+
 ### Fixed (Kalite kapıları: 2026-12-04 doğrudan commit'leri, K20 ve K19 yeniden yeşil)
 
 - **K20:** bugünkü PR'sız commit'ler `main` CI'ını shellcheck'te kırmızı bıraktı (SC2209, `spa_package_host.sh` `STEP=write` komut adı); testler ve Sonar hiç koşmadı. `STEP='write'` (davranış aynı). Yeni betik bekçileri SPI81-SPI89 Linux'ta (bash 5 + Jinja2) yeşil (78 test, 77 geçti, 1 gerekçeli atlama).

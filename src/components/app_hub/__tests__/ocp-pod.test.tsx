@@ -212,4 +212,20 @@ describe('Application Hub — OpenShift pod sayısı ve saatlik tarama', () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId('yer-pod')).toHaveTextContent('2 / 2');
   });
+
+  it('filo kaydı okunamazsa "henüz koşmadı" denmez, sebep yazılır', () => {
+    const d: OcpDetay = {
+      tip: 'ocp',
+      ad: 'x',
+      ozet: { clusterSayisi: 1, namespaceSayisi: 1, ortamlar: [], routeSayisi: 0 },
+      yerler: [yer({})],
+      canli: [],
+      filo: { sonKosu: null, aralikDk: 60, okunamadi: 'son koşu: DB zaman aşımı' },
+      kaynaklar: {}
+    };
+    render(<OcpGorunum d={d} onYenile={() => undefined} />);
+    const f = screen.getByTestId('filo-durumu');
+    expect(f).toHaveTextContent('Saatlik tarama kaydı okunamadı (son koşu: DB zaman aşımı)');
+    expect(f).not.toHaveTextContent('henüz koşmadı');
+  });
 });

@@ -308,6 +308,8 @@ export interface OcpCanliOkuma {
 }
 
 export interface OcpFiloDurumu {
+  /** Filo kaydı ya da son koşu okunamadıysa sebep (2026-12-04): "tarama yok" değil, okunamadı. */
+  okunamadi?: string;
   sonKosu: {
     kosuId: number;
     durum: 'BITTI' | 'HATA';

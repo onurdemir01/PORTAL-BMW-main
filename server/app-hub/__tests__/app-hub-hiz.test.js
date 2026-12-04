@@ -51,6 +51,7 @@ const D = {
   ocpSatir: 8,
   getApps: { anlik: 0, tepe: 0 },
   sonKosuOkuma: 0,
+  filoHata: null,
   saatKaydir: 0,
   mwKaydir: 0,
   mwBos: false,
@@ -68,6 +69,7 @@ function sifirla() {
   D.discArg = null;
   D.getApps = { anlik: 0, tepe: 0 };
   D.sonKosuOkuma = 0;
+  D.filoHata = null;
   D.mwKaydir = 0;
   D.mwBos = false;
   D.cixHata = null;
@@ -146,6 +148,9 @@ sahte(require.resolve('../../db/index.cjs'), {
     if (t.includes('app_hub_ocp_canli')) {
       await kapidan('canli');
       return { rows: [] };
+    }
+    if (D.filoHata && t.includes('app_hub_ocp_filo')) {
+      throw new Error(D.filoHata);
     }
     if (t.includes('app_hub_ocp_filo_kosu')) {
       D.sonKosuOkuma += 1;
@@ -321,6 +326,17 @@ test('HZ5 OCP: canli okuma ocpDetay ile ayni anda; son kosu durumu bir kez', asy
   assert.equal(D.sonKosuOkuma, 1, `son kosu durumu ${D.sonKosuOkuma} kez okundu`);
   assert.ok(Array.isArray(d.canli));
   assert.ok('sonKosu' in d.filo);
+  assert.equal(d.filo.okunamadi, undefined);
+});
+
+test('HZ5b OCP: filo kaydi / son kosu okunamazsa "tarama yok" degil okunamadi tasinir', async () => {
+  sifirla();
+  D.filoHata = 'DB zaman asimi';
+  const d = await _ic.detayOku('ocp', 'musteri-api', V.zamanlayici());
+  assert.equal(d.filo.sonKosu, null);
+  assert.match(d.filo.okunamadi, /son koşu: DB zaman asimi/);
+  assert.match(d.filo.okunamadi, /filo kaydı: DB zaman asimi/);
+  assert.ok(Array.isArray(d.canli), 'canli okuma yine gelir');
 });
 
 async function istek(yol) {

@@ -382,13 +382,18 @@ export default function OcpGorunum({
     { hazir: 0, toplam: 0, olculemeyen: 0 }
   );
   const sk = d.filo?.sonKosu || null;
+  const filoOkunamadi = d.filo?.okunamadi || null;
   const filoSorunlu =
-    !!sk && (sk.durum === 'HATA' || sk.okSayisi < sk.clusterSayisi || !sk.clusterSayisi);
+    !!filoOkunamadi ||
+    (!!sk && (sk.durum === 'HATA' || sk.okSayisi < sk.clusterSayisi || !sk.clusterSayisi));
   let filoMetni = `Saatlik tarama henüz koşmadı (her ${d.filo?.aralikDk ?? 60} dakikada bir; AWX şablonu tanımlı olmalı).`;
   if (sk && (sk.durum === 'HATA' || !sk.clusterSayisi)) {
     filoMetni = `Son saatlik tarama başarısız (${sk.bitis ? fmtRelative(sk.bitis) : '—'})${sk.hata ? `: ${sk.hata}` : ''}. Gösterilen veri daha eski taramalardan.`;
   } else if (sk) {
     filoMetni = `Saatlik tarama: son koşu ${sk.bitis ? fmtRelative(sk.bitis) : '—'} · ${sk.okSayisi}/${sk.clusterSayisi} cluster okundu${sk.hata ? ` · ${sk.hata}` : ''}`;
+  }
+  if (filoOkunamadi) {
+    filoMetni = `Saatlik tarama kaydı okunamadı (${filoOkunamadi}); gösterilen veri yalnız elle canlı okumadan.`;
   }
 
   return (

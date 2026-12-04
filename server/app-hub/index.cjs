@@ -87,9 +87,18 @@ async function detayOku(tip, ad, zaman) {
   // ocpDetay null donerse (envanterde yok) sonuclari atilir. sonKosuDurumu bir kez okunur.
   const F = require('./filo.cjs');
   const z = zaman || { olc: (_a, s) => s };
+  // OKUNAMADI != YOK (2026-12-04): filo kaydi ya da son kosu okunamazsa ekran "tarama henuz kosmadi" / "filo
+  // okumasi yok" demesin; sebep d.filo.okunamadi ile gider.
+  const filoHatalari = [];
+  const filoHatasi = (ne) => (e) => {
+    filoHatalari.push(`${ne}: ${String(e?.message || e).slice(0, 200)}`);
+  };
   const sonKosuP = Promise.resolve()
     .then(() => F.sonKosuDurumu())
-    .catch(() => null);
+    .catch((e) => {
+      filoHatasi('son koşu')(e);
+      return null;
+    });
   const ekP = z.olc(
     'canliVeFilo',
     Promise.all([
@@ -98,7 +107,10 @@ async function detayOku(tip, ad, zaman) {
         .catch((e) => ({ hata: String(e?.message || e) })),
       Promise.resolve()
         .then(() => F.filoOkumalari(ad, sonKosuP))
-        .catch(() => []),
+        .catch((e) => {
+          filoHatasi('filo kaydı')(e);
+          return [];
+        }),
       sonKosuP
     ])
   );
@@ -111,7 +123,11 @@ async function detayOku(tip, ad, zaman) {
     } else {
       d.canli = saatlik.length ? saatlik : canli;
     }
-    d.filo = { sonKosu, aralikDk: require('./filo-poller.cjs').ayar().aralikDk };
+    d.filo = {
+      sonKosu,
+      aralikDk: require('./filo-poller.cjs').ayar().aralikDk,
+      ...(filoHatalari.length ? { okunamadi: filoHatalari.join('; ') } : {})
+    };
   }
   return d;
 }

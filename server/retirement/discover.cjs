@@ -659,9 +659,14 @@ async function hubBaglamiYukle(query) {
             return [];
           })
       : Promise.resolve([]),
+    // IP sahipleri okunamazsa IP ile yazilmis AJP / proxy hedefleri sunucuya baglanamaz (web adimi eksik kalir):
+    // vhost / jvm gibi hata listesine yazilir, ekran hubHata ile soyler (okunamadi != yok, 2026-12-04).
     query(`SELECT t.host, t.ip FROM dbo.Server_Hub_Ips t ${enYeni}`)
       .then((r) => r.recordset || [])
-      .catch(() => [])
+      .catch((e) => {
+        hata.push(`ip: ${e.message}`);
+        return [];
+      })
   ]);
   const hubVhostsByHost = new Map();
   for (const v of vhostRows) {
