@@ -1,11 +1,11 @@
 {
   "aciklama": "Kurumsal SonarQube icin kapsam raporu. Elle duzenlenmez: npm run test:coverage && npm run kapsam:yayinla",
-  "kaynakOzeti": "b2ad40a21b1d47c211a1c842d687f5478dcdf5851541083e8f4401e65e7dc88a",
+  "kaynakOzeti": "0c2b24b63fb5cca0be8fe1ad22cc53476fd2dba898ed970020ed13945866167f",
   "kaynakDosya": 863,
   "raporDosya": 852,
   "satir": {
-    "toplam": 227057,
-    "kapsanan": 202550,
+    "toplam": 227194,
+    "kapsanan": 202669,
     "oran": 89.2
   }
 }
