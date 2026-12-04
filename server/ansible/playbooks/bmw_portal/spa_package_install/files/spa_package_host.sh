@@ -488,7 +488,7 @@ validate_env() {
 }
 
 # SPI_CONFIG_URLS: 1..3 tekil https://<host>/config, TEK bosluk ayrimli, satir sonu yok. Host deseni
-# Portal (paket-kurulum.cjs ROUTE_HOST_RE) ve playbook (spi_config_url_re) ile ayni: en az bir nokta,
+# Portal (spa-paket-kurulum.cjs ROUTE_HOST_RE) ve playbook (spi_config_url_re) ile ayni: en az bir nokta,
 # harfle baslayan son etiket (IP literal'i, localhost, tek etiketli ad gecmez), en cok 253 karakter.
 CFG_URL_RE='https://([A-Za-z0-9-]{1,63}[.])+[A-Za-z][A-Za-z0-9-]{0,62}/config'
 validate_config_urls() {

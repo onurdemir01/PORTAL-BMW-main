@@ -623,7 +623,7 @@ test('server/links & server/nobetci routes, cache/DB fallbacks, URL validation, 
   );
 });
 
-test('server/auth/visibility-routes & server/spa-report/index HTTP routes and helpers', async (t) => {
+test('server/auth/visibility-routes HTTP routes and helpers', async (t) => {
   const backups = new Map();
   let version = 3;
   const savedRules = [];
@@ -715,25 +715,10 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
     backups,
   );
   setMockModule(
-    '../spa-report/intranet.cjs',
-    {
-      mountIntranet: () => {},
-      invalidateCache: () => {},
-    },
-    backups,
-  );
-  setMockModule(
     '../inventory/mssql.cjs',
     {
       query: async () => ({ recordset: [] }),
       sql: {},
-    },
-    backups,
-  );
-  setMockModule(
-    '../spa-report/build.cjs',
-    {
-      buildSpaReport: async () => ({ apps: [], summary: {} }),
     },
     backups,
   );
@@ -746,9 +731,7 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
   );
 
   delete require.cache[require.resolve('../auth/visibility-routes.cjs')];
-  delete require.cache[require.resolve('../spa-report/index.cjs')];
   const { initVisibilityRoutes } = require('../auth/visibility-routes.cjs');
-  const { initSpaReport, declKey } = require('../spa-report/index.cjs');
 
   const app = express();
   app.use(express.json());
@@ -758,14 +741,13 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
   };
   const requireAdmin = requireAuth;
   initVisibilityRoutes(app, { requireAuth, requireAdmin });
-  initSpaReport(app);
 
   const srv = http.createServer(app);
   await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
   t.after(() => {
     srv.closeAllConnections?.();
     srv.close();
-    restoreModules(backups, ['../auth/visibility-routes.cjs', '../spa-report/index.cjs']);
+    restoreModules(backups, ['../auth/visibility-routes.cjs']);
   });
 
   const base = `http://127.0.0.1:${srv.address().port}`;
@@ -830,37 +812,4 @@ test('server/auth/visibility-routes & server/spa-report/index HTTP routes and he
     200,
   );
   assert.ok(savedRules.length > 0);
-
-  // spa-report declKey + declare routes
-  assert.equal(declKey('ns1', 'app1', '/loc1').length, 64);
-  assert.equal(
-    (
-      await fetch(`${base}/api/spa-report/declare`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          namespace: 'ns1',
-          application: 'app1',
-          location: '/api',
-          inUse: 'yes',
-        }),
-      })
-    ).status,
-    200,
-  );
-  assert.equal(
-    (
-      await fetch(`${base}/api/spa-report/declare`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          namespace: 'ns1',
-          application: 'app1',
-          inUse: 'no',
-          note: 'retired',
-        }),
-      })
-    ).status,
-    200,
-  );
 });

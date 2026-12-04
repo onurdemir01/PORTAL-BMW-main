@@ -263,7 +263,7 @@ test('TK6 baglanti (<a>, <Link>) uzerinde `text-white` yok: `a { color }` kurali
 // sahiplerine bildirildi). Bekci onlari kapsasaydi, o agaclara eklenen her yeni satir bu
 // testi main'de kizartirdi - sahibinin haberi olmadan. Kapsam ici dosyalarda kural KESINDIR.
 const KAPSAM_DISI =
-  /^components\/(nginx_console|server_hub|crypto_hub|opsx)\/|^components\/denetim\/Nginx|^components\/ArkSpaRaporuPage\.tsx$/;
+  /^components\/(nginx_console|server_hub|crypto_hub|opsx)\/|^components\/denetim\/Nginx/;
 const KAPSAM_ICI = DOSYALAR.filter(([f]) => !KAPSAM_DISI.test(f));
 
 test('TK7 aksan zemini (satir-ici) ustunde sabit beyaz metin yok (koyu temada 1.45:1)', () => {

@@ -5,7 +5,8 @@
 //   SO1  kisaDnsMi / hostTuru: noktasiz kisa; bos ya da null kisa DEGIL; -<ns> / -<ns eksiz> uzun; diger noktali ozel
 //   SO2  routeSinifi tablosu: yalniz uzun route karar verir; kisa DNS ayri sayilir; ozel alan adi karara girer
 //   SO3  agKarari (spa-discovery) ayni kurali kullanir: uzun P + kisa R -> internet (karisik DEGIL), yalniz kisa
-//        -> yok; RP yalniz internet / karisik icin aranir; Intranet SPA adayi olmaz; host'suz eski girdi uzun sayilir
+//        -> yok; RP yalniz internet / karisik icin aranir; ag sinifi (Envanter > Intranet, paket kurulumu adayi)
+//        kisa DNS'ten intranet olmaz; host'suz eski girdi uzun sayilir
 //   SO4  ndEtkin: durum x bayat; yok = internet; buyuk/kucuk harf; configmap_yok olculemedi; bayat kullanilmaz
 //   SO5  sinifKarari gecis: tablonun her hucresi; celiskide isSinifi ROUTE; yok + reencrypt uyumsuz beyan-eksik;
 //        bayat / olculemedi ND'de route; karar yoksa belirsiz (elestiri 1, 6)
@@ -206,7 +207,7 @@ test('SO2 routeSinifi: yalniz uzun route karar verir; kisa DNS ayri; ozel alan a
   );
 });
 
-test('SO3 agKarari: kisa DNS karara girmez; RP ve Intranet SPA ayni kurali gorur', () => {
+test('SO3 agKarari: kisa DNS karara girmez; RP ve ag sinifi ayni kurali gorur', () => {
   const D = (o) => ({
     cluster: 'orocptest1',
     namespace: 'kart-test',
@@ -264,17 +265,25 @@ test('SO3 agKarari: kisa DNS karara girmez; RP ve Intranet SPA ayni kurali gorur
   assert.deepEqual(yarim['yarim-ui'].agSay, { passthrough: 2, hostOkunmadi: 1 });
   assert.deepEqual(yarim['yarim-ui'].hosts, [uzun('yarim-ui')]);
   assert.equal(apps['gercek-karma'].ag, 'karisik', 'iki uzun route karisik kalmali');
-  // Intranet SPA adayi (intranet.cjs INTRANET_AG) yalniz uzun route sinifini gorur.
-  const { buildIntranetRapor } = require('../../spa-report/intranet.cjs');
-  const rapor = buildIntranetRapor({
-    apps: Object.values(apps).map((a) => ({ ...a, clusters: ['orocpprod1'] })),
-    ownersByNs: new Map(),
-    beyanlar: new Map(),
-  });
-  const adlar = new Set(rapor.rows.map((x) => x.application));
-  assert.ok(!adlar.has('karma-ui'), 'uzun passthrough + kisa reencrypt Intranet SPA adayi oldu');
-  assert.ok(!adlar.has('kisa-ui'), 'yalniz kisa DNS Intranet SPA adayi oldu');
-  assert.ok(adlar.has('ozel-ui') && adlar.has('gercek-karma'));
+  // Ag sinifi (Envanter > Intranet ve paket kurulumu adayi; eskiden Intranet SPA raporu, 2026-12-04'te kalkti)
+  // networkDomain okunamayinca gecis kipinde route yedegine duser: yalniz uzun route sinifini gorur.
+  const B = require('../spa-envanter-birlestir.cjs');
+  const sinif = B.listeAgSiniflari(
+    Object.values(apps),
+    { okunamadi: 'nd yok', uygulamalar: [] },
+    'gecis',
+  );
+  const deger = (app) => sinif.get(`kart-test|${app}`)?.deger;
+  assert.equal(deger('karma-ui'), 'internet', 'uzun passthrough + kisa reencrypt intranet sayildi');
+  assert.notEqual(deger('kisa-ui'), 'intranet', 'yalniz kisa DNS intranet sayildi');
+  assert.equal(deger('ozel-ui'), 'intranet');
+  // Eski Intranet SPA raporu 'karisik'i (iki uzun route) aday sayardi; sinif artik networkDomain'den: ND
+  // okunamayinca karisik sinif vermez, olculemedi kalir (paket adayi olarak 'olculemeyen', EB44b).
+  assert.deepEqual(
+    [deger('gercek-karma'), sinif.get('kart-test|gercek-karma')?.sebep],
+    ['olculemedi', 'nd-okunamadi'],
+    'karisik uygulamaya ND okunamayinca sinif uyduruldu',
+  );
   // Host'u bilinmeyen eski girdi (yalniz termination metni) uzun sayilir.
   assert.equal(agKarari(new Map([['c|r', 'reencrypt']])).ag, 'intranet');
   assert.equal(agKarari(new Map([['c|r', { term: 'reencrypt', host: 'k' }]])).ag, 'yok');

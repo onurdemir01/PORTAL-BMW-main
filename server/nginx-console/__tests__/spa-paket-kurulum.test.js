@@ -1,19 +1,21 @@
-// server/spa-report/__tests__/paket-kurulum.test.js - PK1..PK17 (2026-11-23).
+// server/nginx-console/__tests__/spa-paket-kurulum.test.js - PK1..PK19 (2026-11-23; 2026-12-04 Nginx ARK SPA >
+// Intranet SPA'dan Nginx Hub > SPA Uygulamalari'na tasindi, uclar /api/nginx-console/spa-discovery/paket/*).
 //
-// Intranet SPA paket kurulumu (paket-kurulum.cjs). Bastionsuz (kullanici karari "A"): playbook OCP'yi
+// Intranet SPA paket kurulumu (spa-paket-kurulum.cjs). Bastionsuz (kullanici karari "A"): playbook OCP'yi
 // okumaz; application.json route'taki /config'ten Nginx sunucusunca cekilir. Kilitler:
 //   PK1 imajCoz: registry:port, digest, etiketsiz, derin yol
-//   PK2 aday: yalniz PROD + kurulum 'yok'; hedef = taranan ve status YOK; taranmayan bilgi (engel degil)
+//   PK2 aday: yalniz PROD + kurulum 'yok'; hedef = olculen ve status YOK; olculemeyen bilgi (engel degil);
+//       aday kaynagi SPA Envanter Ozeti (paketAdaySatirlari; kurali spa-envanter-birlestir EB44 kilitler)
 //   PK3 surum: en yeni basarili PROD okumasi; prod cluster'lari arasinda farkli etiket, imaj yolu ns/app
 //       uyusmazligi, digest / etiketsiz, PROD cluster yok, okuma yok -> engel; katalogda olmayan cluster
 //       bilgi; 3 saatten eski okuma 'bayat' ENGEL; route adresi yoksa 'config-adresi-yok' ENGEL
-//   PK4 POST yetki ve girdi: Admin degil 403; kurulabilir degil 400; >10 400; apply onayMetni != PROD 428
-//       (AWX cagrilmaz); registry yok 501
+//   PK4 POST yetki ve girdi: Admin degil 403; kurulabilir degil 400; >50 400; apply onayMetni != PROD 428
+//       (AWX cagrilmaz); registry yok 409 (eskiden 501)
 //   PK5 POST extra_vars YALNIZ spi_mode + spi_items (terminal_hosts / ocp_clusters YOK), kalem config_urls
 //       route adreslerinden; istemcinin surum / host / config_urls'u yok sayilir; is gecmisi params ve
 //       denetim config_urls tasimaz
 //   PK6 GET is: sahiplik yoksa 404; templateId uyusmazsa 409; artifact kalemleri uyusmazsa 409
-//   PK7 GET is: bitince tabloya bir kez yazar (ikinci cagri yazmaz); apply OK -> intranet onbellegi silinir
+//   PK7 GET is: bitince tabloya bir kez yazar (ikinci cagri yazmaz); apply OK -> ozet onbellegi silinir
 //   PK8 uygula plana bagli: plan yok 404, baska kullanici / tur / sablon / sunucu 409, 2 saatten eski 409,
 //       bitmemis / sonucsuz / AWX okunamayan plan 409; hicbirinde AWX isi baslamaz
 //   PK9 uygula: secim plan alt kumesi; taze surum != plan surumu 409; sunucular PLAN_OK ile taze hedeflerin
@@ -28,7 +30,13 @@
 //       /config dondurmesin), IP / localhost / tek etiket yok, intranet once, en cok 3; elenen sayisi
 //       'config-adresi-elendi' bilgi; katalog okunamazsa 'katalog-yok' engel
 //   PK16 bayat siniri 3 saat; bayat aday POST'ta 400 (AWX cagrilmaz)
-//   PK17 registry seed: bastionlu ilk aciklama YALNIZ birebir eskiyse yenisiyle degisir
+//   PK17 registry seed: bastionlu ilk ve '10 kalem' ikinci aciklama YALNIZ birebir eskiyse yenisiyle degisir;
+//        seed aciklamasi kalem tavaniyla (KALEM_TAVAN 50) tutarli
+//   PK18 kullaniciya giden hata 4xx: aday kaynagi / AWX okunamadi 424 (5xx kurumsal ag gecidinde HTML'e doner);
+//        AWX'in 5xx'i de 424; Portal'in kod hatasi (TypeError) bagimlilik hatasi DEGIL: 500 + genel metin, ham
+//        ileti yanita girmez
+//   PK19 ozet okunamadi: aday listesi bos AMA kaynakOkunamadi dolu ("aday yok" denmez); olculemeyen ve
+//        ndOkunamadi yanita tasinir
 'use strict';
 
 const { test } = require('node:test');
@@ -83,7 +91,8 @@ sahte(require.resolve('../../ansible/runner.cjs'), {
   },
   getJobStatusOnServer: async (serverId, jobId) => {
     kayit.durumSorgu.push(jobId);
-    if (ortam.awxHata) throw new Error(ortam.awxHata);
+    if (ortam.awxHata)
+      throw ortam.awxHata instanceof Error ? ortam.awxHata : new Error(ortam.awxHata);
     return ortam.durumlar.get(jobId) || ortam.durum;
   },
 });
@@ -181,7 +190,7 @@ sahte(require.resolve('../../db/index.cjs'), {
 });
 
 const { imajCoz } = require('../../../shared/ocpImaj.cjs');
-const P = require('../paket-kurulum.cjs');
+const P = require('../spa-paket-kurulum.cjs');
 
 // ── Veri ──────────────────────────────────────────────────────────────────────
 
@@ -231,8 +240,8 @@ function okuma(cluster, imaj, ek = {}) {
 const imaj = (app, etiket, ns = 'kart-prod') => `${REG}/${ns}/${app}:${etiket}`;
 
 const RAPOR = {
-  dizinTarihi: '2026-11-22',
-  dizinDurum: 'var',
+  hesaplandi: '2026-11-22T08:00:00.000Z',
+  okunamadi: null,
   rows: [
     satir('a-ui', {
       kurulum: {
@@ -294,8 +303,22 @@ function okumalariKur() {
 }
 
 const deps = {
-  loadIntranet: async () => RAPOR,
-  intranetOnbellekSil: () => {
+  adaySatirlari: async () => {
+    if (ortam.kaynakHata)
+      throw ortam.kaynakHata instanceof Error ? ortam.kaynakHata : new Error(ortam.kaynakHata);
+    return ortam.kaynakOkunamadi
+      ? {
+          ...RAPOR,
+          rows: [],
+          okunamadi: ortam.kaynakOkunamadi,
+          olculemeyen: [
+            { namespace: 'n-prod', application: 'n-ui', sebep: 'ag-sinifi-olculemedi' },
+          ],
+          ndOkunamadi: 'nd tablosu yok',
+        }
+      : RAPOR;
+  },
+  ozetSil: () => {
     kayit.onbellek += 1;
   },
 };
@@ -309,11 +332,11 @@ async function istek(method, yol, govde, rol = 'Admin') {
   });
   const router = express.Router();
   P.mount(router, deps);
-  app.use('/api/spa-report', router);
+  app.use('/api/nginx-console', router);
   const srv = app.listen(0, '127.0.0.1');
   await new Promise((r) => srv.once('listening', r));
   try {
-    const r = await fetch(`http://127.0.0.1:${srv.address().port}/api/spa-report${yol}`, {
+    const r = await fetch(`http://127.0.0.1:${srv.address().port}/api/nginx-console${yol}`, {
       method,
       headers: { 'content-type': 'application/json' },
       body: govde ? JSON.stringify(govde) : undefined,
@@ -338,6 +361,8 @@ function sifirla() {
   ortam.durumlar.clear();
   ortam.awxHata = null;
   ortam.gecmisHata = null;
+  ortam.kaynakHata = null;
+  ortam.kaynakOkunamadi = null;
   okumalariKur();
   P.onbellekSil();
 }
@@ -372,14 +397,15 @@ test('PK1 imajCoz: registry:port, digest, etiketsiz, derin yol', () => {
 
 test('PK2-PK3 aday hesabi: kapsam, hedefler, surum ve engeller', async () => {
   sifirla();
-  const r = await istek('GET', '/intranet/paket/adaylar?fresh=1');
+  const r = await istek('GET', '/spa-discovery/paket/adaylar?fresh=1');
   assert.equal(r.status, 200);
   const b = r.body;
   const ix = new Map(b.adaylar.map((a) => [a.application, a]));
   // Yalniz PROD + kurulum 'yok'.
   assert.equal(ix.has('test-ui'), false);
   assert.equal(ix.has('kismi-ui'), false);
-  assert.equal(b.dizinTarihi, '2026-11-22');
+  assert.equal(b.ozetTarihi, '2026-11-22T08:00:00.000Z');
+  assert.equal(b.kaynakOkunamadi, null);
   const a = ix.get('a-ui');
   assert.equal(a.kurulabilir, true);
   assert.equal(a.surum, '1.2.3-10-prod');
@@ -446,12 +472,12 @@ test('PK2b hedef tavani: 8 sunucudan fazlasi engel', () => {
 test('PK4 POST yetki ve girdi kapilari', async () => {
   sifirla();
   for (const [m, y] of [
-    ['GET', '/intranet/paket/adaylar'],
-    ['POST', '/intranet/paket/kur'],
-    ['GET', '/intranet/paket/is/2/501'],
+    ['GET', '/spa-discovery/paket/adaylar'],
+    ['POST', '/spa-discovery/paket/kur'],
+    ['GET', '/spa-discovery/paket/is/2/501'],
   ])
     assert.equal((await istek(m, y, m === 'POST' ? { secim: [] } : null, 'User')).status, 403);
-  const kur = (g) => istek('POST', '/intranet/paket/kur', g);
+  const kur = (g) => istek('POST', '/spa-discovery/paket/kur', g);
   assert.equal((await kur({ secim: [] })).status, 400);
   assert.equal(P.KALEM_TAVAN, 50);
   const fazla = Array.from({ length: 51 }, (_, i) => ({
@@ -479,7 +505,9 @@ test('PK4 POST yetki ve girdi kapilari', async () => {
     assert.match(r.body.error, /plana bağlı/);
   }
   ortam.templateId = null;
-  assert.equal((await kur({ secim: [a] })).status, 501);
+  const tanimsiz = await kur({ secim: [a] });
+  assert.equal(tanimsiz.status, 409);
+  assert.match(tanimsiz.body.error, /Playbook Kayıtları/);
   assert.equal(kayit.launch.length, 0, 'hicbir kapida AWX cagrilmamali');
 });
 
@@ -490,7 +518,7 @@ test('PK5 POST plan ve uygula: extra_vars sozlesmesi, istemci verisi yok sayilir
     { namespace: 'kart-prod', application: 'iki-ui', cluster: 'arktest1', config_urls: ['x'] },
     { namespace: 'kart-prod', application: 'k-ui' },
   ];
-  const r = await istek('POST', '/intranet/paket/kur', { secim, surum: '6.6.6' });
+  const r = await istek('POST', '/spa-discovery/paket/kur', { secim, surum: '6.6.6' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const beklenenKalem = [
     {
@@ -560,7 +588,7 @@ test('PK5 POST plan ve uygula: extra_vars sozlesmesi, istemci verisi yok sayilir
       'kart-prod/k-ui': { NGINXP01: 'FAIL', NGINXP02: 'FAIL' },
     }),
   );
-  const u = await istek('POST', '/intranet/paket/kur', {
+  const u = await istek('POST', '/spa-discovery/paket/kur', {
     secim: [secim[0], secim[2]],
     apply: true,
     onayMetni: ' PROD ',
@@ -629,13 +657,13 @@ function sonucArtifact(mode, items) {
 
 test('PK6 GET is: sahiplik, sablon kimligi, artifact eslesmesi', async () => {
   sifirla();
-  assert.equal((await istek('GET', '/intranet/paket/is/2/700')).status, 404);
-  assert.equal((await istek('GET', '/intranet/paket/is/x/700')).status, 400);
+  assert.equal((await istek('GET', '/spa-discovery/paket/is/2/700')).status, 404);
+  assert.equal((await istek('GET', '/spa-discovery/paket/is/x/700')).status, 400);
   isKaydet(2, 700, 'apply', [KALEM]);
   ortam.durum = { status: 'successful', templateId: 78, artifacts: {} };
-  assert.equal((await istek('GET', '/intranet/paket/is/2/700')).status, 409);
+  assert.equal((await istek('GET', '/spa-discovery/paket/is/2/700')).status, 409);
   ortam.durum = { status: 'running', templateId: 77, artifacts: {} };
-  assert.deepEqual((await istek('GET', '/intranet/paket/is/2/700')).body, {
+  assert.deepEqual((await istek('GET', '/spa-discovery/paket/is/2/700')).body, {
     ok: true,
     status: 'running',
     finished: false,
@@ -645,15 +673,19 @@ test('PK6 GET is: sahiplik, sablon kimligi, artifact eslesmesi', async () => {
     templateId: 77,
     artifacts: sonucArtifact('apply', [{ ...KALEM, id: 'kart-prod/baska-ui', hosts: [] }]),
   };
-  assert.equal((await istek('GET', '/intranet/paket/is/2/700')).status, 409);
+  assert.equal((await istek('GET', '/spa-discovery/paket/is/2/700')).status, 409);
   ortam.durum = {
     status: 'successful',
     templateId: 77,
     artifacts: sonucArtifact('plan', [{ id: KALEM.id, hosts: [] }]),
   };
-  assert.equal((await istek('GET', '/intranet/paket/is/2/700')).status, 409, 'mod uyusmazligi');
+  assert.equal(
+    (await istek('GET', '/spa-discovery/paket/is/2/700')).status,
+    409,
+    'mod uyusmazligi',
+  );
   ortam.durum = { status: 'failed', templateId: 77, artifacts: {} };
-  const y = await istek('GET', '/intranet/paket/is/2/700');
+  const y = await istek('GET', '/spa-discovery/paket/is/2/700');
   assert.equal(y.body.finished, true);
   assert.match(y.body.error, /sonuç yayınlanmadı/);
   // Girdi kapisi dustu (2026-11-24, PR-R): kalem yok + error -> sebep gosterilir, "eslesmiyor" (409) denmez.
@@ -669,7 +701,7 @@ test('PK6 GET is: sahiplik, sablon kimligi, artifact eslesmesi', async () => {
       },
     },
   };
-  const g = await istek('GET', '/intranet/paket/is/2/700');
+  const g = await istek('GET', '/spa-discovery/paket/is/2/700');
   assert.equal(g.status, 200);
   assert.equal(g.body.finished, true);
   assert.equal(
@@ -695,7 +727,7 @@ test('PK7 GET is: bitince bir kez yazar; apply OK onbellegi siler; son deneme ad
       },
     ]),
   };
-  const r = await istek('GET', '/intranet/paket/is/2/701');
+  const r = await istek('GET', '/spa-discovery/paket/is/2/701');
   assert.equal(r.status, 200);
   assert.equal(r.body.finished, true);
   assert.equal(r.body.sonuc.overall, 'partial');
@@ -708,10 +740,10 @@ test('PK7 GET is: bitince bir kez yazar; apply OK onbellegi siler; son deneme ad
     ],
   );
   assert.equal(kayit.onbellek, 1);
-  await istek('GET', '/intranet/paket/is/2/701');
+  await istek('GET', '/spa-discovery/paket/is/2/701');
   assert.equal(kayit.tabloInsert, 1, 'ikinci cagri tekrar yazmamali');
   assert.equal(kayit.onbellek, 1);
-  const ad = await istek('GET', '/intranet/paket/adaylar');
+  const ad = await istek('GET', '/spa-discovery/paket/adaylar');
   const a = ad.body.adaylar.find((x) => x.application === 'a-ui');
   assert.deepEqual(
     [a.sonDeneme.jobId, a.sonDeneme.mod, a.sonDeneme.sunucular.map((s) => s.status)],
@@ -731,7 +763,7 @@ const K_UI_KALEM = {
   hosts: ['NGINXP01', 'NGINXP02'],
 };
 const uygula = (secim, plan) =>
-  istek('POST', '/intranet/paket/kur', { secim, apply: true, onayMetni: 'PROD', plan });
+  istek('POST', '/spa-discovery/paket/kur', { secim, apply: true, onayMetni: 'PROD', plan });
 /** Plan 900: tablo satirlari hazir (AWX okunmaz). */
 function planTablosu(jobId, satirlar) {
   for (const [ns, app, host, status] of satirlar)
@@ -830,7 +862,9 @@ test('PK9 uygula: secim plan alt kumesi, surum degisti 409, sunucular daraltilir
 test('PK10 eszamanli is: secimle kesisen bitmemis is 409; bitmis / kesismeyen / eski serbest; AWX okunamazsa 409', async () => {
   sifirla();
   const plan = (app) =>
-    istek('POST', '/intranet/paket/kur', { secim: [{ namespace: 'kart-prod', application: app }] });
+    istek('POST', '/spa-discovery/paket/kur', {
+      secim: [{ namespace: 'kart-prod', application: app }],
+    });
   isKaydet(2, 600, 'apply', [KALEM]);
   ortam.durumlar.set(600, { status: 'running', templateId: 77, artifacts: {} });
   let r = await plan('a-ui');
@@ -882,7 +916,7 @@ test('PK14 yoklanmamis bitmis apply eszamanli denetimde tabloya yazilir; gecmis 
       },
     ]),
   });
-  const r = await istek('POST', '/intranet/paket/kur', { secim: [A_UI] });
+  const r = await istek('POST', '/spa-discovery/paket/kur', { secim: [A_UI] });
   // Ekran isi hic yoklamadi; eszamanli denetim bitmis isi gorur, sonucunu yazar, 24 saat kapisi isler.
   assert.equal(r.status, 400, JSON.stringify(r.body));
   assert.match(r.body.error, /Kurulabilir değil: kart-prod\/a-ui/);
@@ -898,7 +932,7 @@ test('PK14 yoklanmamis bitmis apply eszamanli denetimde tabloya yazilir; gecmis 
 
   sifirla();
   ortam.gecmisHata = 'baglanti koptu';
-  const g = await istek('POST', '/intranet/paket/kur', {
+  const g = await istek('POST', '/spa-discovery/paket/kur', {
     secim: [{ namespace: 'kart-prod', application: 'k-ui' }],
   });
   assert.equal(g.status, 200);
@@ -944,7 +978,7 @@ test('PK11 son 24 saatte kurulan sunucu hedeften cikar; hepsi cikarsa yakin-zama
     });
   ok('NGINXP01', new Date(Date.now() - 2 * SAAT));
   const aday = async () =>
-    (await istek('GET', '/intranet/paket/adaylar?fresh=1')).body.adaylar.find(
+    (await istek('GET', '/spa-discovery/paket/adaylar?fresh=1')).body.adaylar.find(
       (x) => x.application === 'a-ui',
     );
   let a = await aday();
@@ -957,7 +991,7 @@ test('PK11 son 24 saatte kurulan sunucu hedeften cikar; hepsi cikarsa yakin-zama
   assert.deepEqual(kodlar(a), ['yakin-zamanda-kuruldu:E', 'taranmayan:b']);
   assert.match(
     a.uyarilar[0].metin,
-    /^son kurulum \d{4}-.*; dizin taraması bekleniyor \(NGINXP01, NGINXP02\)$/,
+    /^son kurulum \d{4}-.*; Nginx Hub dökümü bekleniyor \(NGINXP01, NGINXP02\)$/,
   );
   assert.ok(a.uyarilar[0].metin.includes(new Date(Date.now() - SAAT).toISOString().slice(0, 13)));
   kayit.tablo.forEach((t) => {
@@ -1086,7 +1120,7 @@ test('PK16 bayat sinir: 3 saat; bayat aday POST ile de kurulamaz (AWX cagrilmaz)
   assert.deepEqual([kur(179).kurulabilir, kodlar(kur(179))], [true, []]);
   assert.deepEqual([kur(181).kurulabilir, kodlar(kur(181))], [false, ['bayat:E']]);
   sifirla();
-  const r = await istek('POST', '/intranet/paket/kur', {
+  const r = await istek('POST', '/spa-discovery/paket/kur', {
     secim: [{ namespace: 'kart-prod', application: 'bayat-ui' }],
   });
   assert.equal(r.status, 400);
@@ -1097,7 +1131,7 @@ test('PK16 bayat sinir: 3 saat; bayat aday POST ile de kurulamaz (AWX cagrilmaz)
 test('PK13 uyari kodlari: sunucunun urettigi her kod UYARI_KODLARI listesinde ve ekran tipiyle birebir', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const kaynak = fs.readFileSync(path.join(__dirname, '..', 'paket-kurulum.cjs'), 'utf8');
+  const kaynak = fs.readFileSync(path.join(__dirname, '..', 'spa-paket-kurulum.cjs'), 'utf8');
   const uretilen = new Set([...kaynak.matchAll(/uyari\(\s*'([a-z-]+)'/g)].map((m) => m[1]));
   assert.ok(uretilen.size >= 10, `kod taramasi kor: ${[...uretilen]}`);
   const liste = new Set(P.UYARI_KODLARI);
@@ -1113,17 +1147,17 @@ test('PK13 uyari kodlari: sunucunun urettigi her kod UYARI_KODLARI listesinde ve
     'uretilmeyen kod',
   );
   const ts = fs.readFileSync(
-    path.join(__dirname, '..', '..', '..', 'src', 'api', 'arkSpaApi.ts'),
+    path.join(__dirname, '..', '..', '..', 'src', 'api', 'nginxConsoleApi.ts'),
     'utf8',
   );
   const blok = /export const PAKET_UYARI_KODLARI = \[([^\]]*)\] as const;/.exec(ts);
-  assert.ok(blok, 'arkSpaApi.ts PAKET_UYARI_KODLARI dizisi bulunamadi');
+  assert.ok(blok, 'nginxConsoleApi.ts PAKET_UYARI_KODLARI dizisi bulunamadi');
   const tsKodlar = [...blok[1].matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
   assert.deepEqual([...tsKodlar].sort(), [...P.UYARI_KODLARI].sort());
   assert.match(ts, /export type PaketUyariKod = \(typeof PAKET_UYARI_KODLARI\)\[number\];/);
 });
 
-test('PK17 registry seed: bastionlu ilk aciklama yalniz birebir eskiyse guncellenir', async () => {
+test('PK17 registry seed: eski aciklamalar yalniz birebir eskiyse guncellenir; tavan kodla tutarli', async () => {
   const { PLAYBOOK_REGISTRY_SEED, seedPlaybookRegistry } = require('../../db/mssql-setup.cjs');
   const guncellemeler = [];
   const pool = {
@@ -1152,14 +1186,75 @@ test('PK17 registry seed: bastionlu ilk aciklama yalniz birebir eskiyse guncelle
     console.log = l;
     console.warn = w;
   }
-  const g = guncellemeler.find((x) => /key_name = 'spa_package_install'/.test(x.sql));
-  assert.ok(g, 'spa_package_install aciklama guncellemesi yok');
-  assert.match(g.sql, /CAST\(description AS NVARCHAR\(MAX\)\) = @old_desc/);
+  const g = guncellemeler.filter((x) => /key_name = 'spa_package_install'/.test(x.sql));
+  assert.equal(g.length, 2, 'spa_package_install aciklama guncellemeleri eksik');
+  for (const x of g) assert.match(x.sql, /CAST\(description AS NVARCHAR\(MAX\)\) = @old_desc/);
   assert.match(
-    g.girdi.old_desc,
+    g[0].girdi.old_desc,
     /Bastion: oc get ile kosan imaj etiketi ve application\.json ConfigMap/,
   );
+  // Ikinci eski metin: kalem tavani 10 yaziyordu (kod 50).
+  assert.match(g[1].girdi.old_desc, /en cok 10 kalem/);
   const seed = PLAYBOOK_REGISTRY_SEED.find((r) => r.key_name === 'spa_package_install');
-  assert.equal(g.girdi.new_desc, seed.description);
+  for (const x of g) assert.equal(x.girdi.new_desc, seed.description);
   assert.doesNotMatch(seed.description, /Bastion:/);
+  assert.match(seed.description, new RegExp(`en cok ${P.KALEM_TAVAN} kalem`));
+  assert.match(seed.description, new RegExp(`kalem basina en cok ${P.HOST_TAVAN} sunucu`));
+});
+
+test('PK18 kullaniciya giden hata 4xx: aday kaynagi ve AWX okunamazsa 424 (502 degil)', async () => {
+  sifirla();
+  ortam.kaynakHata = 'ozet hesaplanamadi';
+  const a = await istek('GET', '/spa-discovery/paket/adaylar?fresh=1');
+  assert.deepEqual(
+    [a.status, a.body.error],
+    [424, 'Paket adayları hesaplanamadı: ozet hesaplanamadi'],
+  );
+  // Plan icin aday hesabi da ayni kaynaktan: 424, AWX cagrilmaz.
+  const k = await istek('POST', '/spa-discovery/paket/kur', { secim: [A_UI] });
+  assert.equal(k.status, 424);
+  assert.equal(kayit.launch.length, 0);
+  ortam.kaynakHata = null;
+  // Is durumu AWX'ten okunamadi: 424.
+  isKaydet(2, 702, 'apply', [KALEM]);
+  ortam.awxHata = 'baglanti yok';
+  const i = await istek('GET', '/spa-discovery/paket/is/2/702');
+  assert.deepEqual([i.status, i.body.error], [424, 'İş durumu okunamadı: baglanti yok']);
+  // AWX 5xx tasiyan hata: 5xx yanita gecmez, 424.
+  ortam.awxHata = Object.assign(new Error('AWX 503'), { status: 503 });
+  const i5 = await istek('GET', '/spa-discovery/paket/is/2/702');
+  assert.deepEqual([i5.status, i5.body.error], [424, 'İş durumu okunamadı: AWX 503']);
+  // Portal'in kendi kod hatasi: 500 + genel metin; ham ileti yanita girmez.
+  ortam.awxHata = new TypeError("Cannot read properties of undefined (reading 'x')");
+  const kod = await istek('GET', '/spa-discovery/paket/is/2/702');
+  assert.equal(kod.status, 500);
+  assert.doesNotMatch(kod.body.error, /Cannot read/);
+  ortam.awxHata = null;
+  ortam.kaynakHata = new TypeError('x is not a function');
+  const ka = await istek('GET', '/spa-discovery/paket/adaylar?fresh=1');
+  assert.deepEqual(
+    [ka.status, ka.body.error],
+    [500, 'Beklenmeyen Portal hatası; ayrıntı sunucu günlüğünde.'],
+  );
+  const kk = await istek('POST', '/spa-discovery/paket/kur', { secim: [A_UI] });
+  assert.equal(kk.status, 500);
+  assert.equal(kayit.launch.length, 0);
+});
+
+test('PK19 ozet okunamadi: aday listesi bos ama kaynakOkunamadi dolu', async () => {
+  sifirla();
+  ortam.kaynakOkunamadi = 'SPA keşif tablosu yok.';
+  const r = await istek('GET', '/spa-discovery/paket/adaylar?fresh=1');
+  assert.equal(r.status, 200);
+  assert.deepEqual(
+    [r.body.adaylar, r.body.ozet, r.body.kaynakOkunamadi],
+    [[], { toplam: 0, kurulabilir: 0 }, 'SPA keşif tablosu yok.'],
+  );
+  assert.deepEqual(
+    [r.body.olculemeyen, r.body.ndOkunamadi],
+    [
+      [{ namespace: 'n-prod', application: 'n-ui', sebep: 'ag-sinifi-olculemedi' }],
+      'nd tablosu yok',
+    ],
+  );
 });

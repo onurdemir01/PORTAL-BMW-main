@@ -42,23 +42,24 @@ describe('sol menu bolum hafizasi', () => {
   });
 
   it('NH1 daraltilan bolum yenilemeden sonra da kapali', () => {
+    // Ornek bolum Self Servis (Nginx ARK SPA grubu 2026-12-04 kaldirildi).
     ciz('/dashboard');
-    expect(screen.getByRole('link', { name: 'SPA Raporu' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Nginx ARK SPA' }));
-    expect(screen.queryByRole('link', { name: 'SPA Raporu' })).toBeNull();
-    expect(kayit()).toEqual({ arkspa: true });
+    expect(screen.getByRole('link', { name: 'LogX' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Self Servis' }));
+    expect(screen.queryByRole('link', { name: 'LogX' })).toBeNull();
+    expect(kayit()).toEqual({ otomasyon: true });
 
     cleanup();
     ciz('/dashboard');
-    expect(screen.queryByRole('link', { name: 'SPA Raporu' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Nginx ARK SPA' })).toHaveAttribute(
+    expect(screen.queryByRole('link', { name: 'LogX' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Self Servis' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
 
     // Yeniden acmak kaydi temizler.
-    fireEvent.click(screen.getByRole('button', { name: 'Nginx ARK SPA' }));
-    expect(screen.getByRole('link', { name: 'SPA Raporu' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Self Servis' }));
+    expect(screen.getByRole('link', { name: 'LogX' })).toBeInTheDocument();
     expect(kayit()).toEqual({});
   });
 
@@ -82,7 +83,7 @@ describe('sol menu bolum hafizasi', () => {
     for (const bozuk of ['{bozuk', '[1,2]', 'null', '"x"']) {
       window.localStorage.setItem(NAV_DARALTMA_ANAHTARI, bozuk);
       ciz('/dashboard');
-      expect(screen.getByRole('link', { name: 'SPA Raporu' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'LogX' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Denetim' })).toBeInTheDocument();
       cleanup();
     }
@@ -93,8 +94,8 @@ describe('sol menu bolum hafizasi', () => {
       throw new Error('QuotaExceededError');
     });
     ciz('/dashboard');
-    fireEvent.click(screen.getByRole('button', { name: 'Nginx ARK SPA' }));
-    expect(screen.queryByRole('link', { name: 'SPA Raporu' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Self Servis' }));
+    expect(screen.queryByRole('link', { name: 'LogX' })).toBeNull();
   });
 
   it('NH5 etkin oge gorunur alanin altindaysa menu kaydirilir', () => {

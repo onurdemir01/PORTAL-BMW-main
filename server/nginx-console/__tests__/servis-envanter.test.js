@@ -1104,6 +1104,10 @@ test('SE20 Servisler ve Ozet networkDomain i ayni kumeden okur (yalniz ARK)', as
   const npMod = require('../spa-np-dizin.cjs');
   const asilNp = npMod.oku;
   npMod.oku = async () => ({ tabloYok: true });
+  // Sorumlu ekip okuyucusu da (2026-12-04).
+  const ekipMod = require('../../audit/ns-owners.cjs');
+  const asilEkip = ekipMod.loadNamespaceOwners;
+  ekipMod.loadNamespaceOwners = async () => ({ ready: false, byNs: new Map() });
   const { platformKumeleri } = require('../../audit/ocp-platforms.cjs');
   const ark = platformKumeleri().ark;
   assert.ok(ark.length > 0, 'ornek kurum ayarinda ARK cluster listesi bos');
@@ -1131,6 +1135,7 @@ test('SE20 Servisler ve Ozet networkDomain i ayni kumeden okur (yalniz ARK)', as
     rtMod.oku = asilRt;
     rsMod.oku = asilRs;
     npMod.oku = asilNp;
+    ekipMod.loadNamespaceOwners = asilEkip;
   }
 });
 

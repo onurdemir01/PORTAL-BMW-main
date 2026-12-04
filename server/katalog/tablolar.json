@@ -83,7 +83,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (env AWX_1..9)",
-        "dosya": "server/db/mssql-setup.cjs:4383",
+        "dosya": "server/db/mssql-setup.cjs:4331",
         "nasil": "satır yoksa INSERT (tohumlama)",
         "ne_zaman": "Portal açılışında"
       },
@@ -176,7 +176,7 @@
       {
         "tur": "portal",
         "ad": "Nginx Hub (konsol push, CIS, göç, yük testi)",
-        "dosya": "server/nginx-console/index.cjs:922",
+        "dosya": "server/nginx-console/index.cjs:932",
         "nasil": "per-run INSERT (nginx-cis/index.cjs:247, nginx-loadtest/baslat.cjs:181)",
         "ne_zaman": "Kullanıcı işlemi",
         "uzerinden": "server/ansible/is-kaydi.cjs"
@@ -268,7 +268,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (varsayılan kayıt listesi)",
-        "dosya": "server/db/mssql-setup.cjs:4223",
+        "dosya": "server/db/mssql-setup.cjs:4170",
         "nasil": "yoksa INSERT (silinenler listesindekiler hariç)",
         "ne_zaman": "Portal açılışında"
       },
@@ -327,7 +327,7 @@
     "okuyanlar": [
       {
         "ad": "Açılış tohumlama (atlanacaklar)",
-        "dosya": "server/db/mssql-setup.cjs:4193"
+        "dosya": "server/db/mssql-setup.cjs:4140"
       },
       {
         "ad": "Silinen varsayılanlar listesi",
@@ -550,19 +550,19 @@
       {
         "tur": "playbook",
         "ad": "bmw_portal/spa_package_install/spa_package_install.yml set_stats sonucu, Portal yazar",
-        "dosya": "server/spa-report/paket-kurulum.cjs:669",
+        "dosya": "server/nginx-console/spa-paket-kurulum.cjs:712",
         "nasil": "iş bitince (server_id, job_id) başına bir kez INSERT (UPDLOCK ile tekrar yazılmaz)",
         "ne_zaman": "Paket kurulumu işi bitip ekran yokladığında ya da eşzamanlı iş denetimi bitmiş işi gördüğünde"
       }
     ],
     "okuyanlar": [
       {
-        "ad": "Intranet SPA > paket kurulumu: son deneme, plan bağlılığı, 24 saat yakın kurulum kapısı",
-        "dosya": "server/spa-report/paket-kurulum.cjs:424"
+        "ad": "SPA Uygulamaları > Envanter > Intranet > paket kurulumu: son deneme, plan bağlılığı, 24 saat yakın kurulum kapısı",
+        "dosya": "server/nginx-console/spa-paket-kurulum.cjs:461"
       }
     ],
     "saklama": "Silinmez; satır sayısı küçük (yalnız elle başlatılan kurulum işleri, iş başına en çok 50 kalem x 8 sunucu).",
-    "notlar": "Kurulum durumu (tamam / yok) bu tablodan değil gece dizin taramasından (dbo.Nginx_Intranet_Audit) gelir.",
+    "notlar": "Kurulum durumu (kurulu / yok) bu tablodan değil Nginx Hub dökümünden (SPA Envanter Özeti) gelir. Ekran 2026-12-04'te Nginx ARK SPA > Intranet SPA'dan SPA Uygulamaları > Envanter > Intranet'e taşındı.",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },
@@ -571,41 +571,15 @@
     "tablo": "intranet_spa_takvim",
     "amac": "Intranet SPA geçiş takvimi: (set, namespace, uygulama) başına geçiş tarihi, set içi sıra ve yüklenen listenin ekip / e-posta / route / Dynatrace / açıklama değerleri (her uygulama DC başına bir satır); satır sürümü (409 kilidi).",
     "alan": "Nginx Denetim",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "Intranet SPA > takvim yükle (Admin, CSV)",
-        "dosya": "server/spa-report/intranet-takvim.cjs:775",
-        "nasil": "tek transaction içinde tüm satırlar DELETE + 50'lik parçalarla INSERT (yükleme kilidi UPDLOCK ile denetlenir)",
-        "ne_zaman": "Admin sayfadan takvim CSV'sini yükleyip onayladığında"
-      },
-      {
-        "tur": "portal",
-        "ad": "Intranet SPA > geçiş tarihi düzeltme (Admin, tek satır)",
-        "dosya": "server/spa-report/intranet-takvim.cjs:831",
-        "nasil": "surum koşullu UPDATE (set, namespace, uygulama)",
-        "ne_zaman": "Admin bir uygulamanın geçiş tarihini değiştirdiğinde"
-      },
-      {
-        "tur": "portal",
-        "ad": "Intranet SPA > set tarihi yayılımı (set planı düzeltmesi ya da plan yüklemesi)",
-        "dosya": "server/spa-report/intranet-takvim.cjs:589",
-        "nasil": "setin tarihi farklı satırlarına UPDATE (UPDLOCK; set düzeltmesinde setin her satırının sürümü denetlenir)",
-        "ne_zaman": "Admin setin tarihini değiştirdiğinde ya da tarihi değişen set planını yüklediğinde"
-      }
-    ],
+    "yazanlar": [],
     "okuyanlar": [
       {
-        "ad": "Intranet SPA sayfası (takvim + canlı rapor birleştirme)",
-        "dosya": "server/spa-report/intranet-takvim.cjs:409"
-      },
-      {
-        "ad": "Set planı önizleme / yükleme kilidi (taşınacak satır sayısı)",
-        "dosya": "server/spa-report/intranet-set-plani.cjs:109"
+        "ad": "SPA Uygulamaları > Envanter > Intranet \"Geçiş\" sütunu (salt okunur, GET /api/nginx-console/spa-discovery/gecis)",
+        "dosya": "server/nginx-console/spa-gecis-takvimi.cjs:25"
       }
     ],
-    "saklama": "Silinmez; her takvim yüklemesi takvimin tamamının yerine geçer (yüzlerce satır). Set planı yüklemesi satır silmez.",
-    "notlar": "set / geçiş tarihi / sıra yalnız bu tablodan; diğer alanlar canlı raporda eşleşen uygulamada canlıdan gösterilir. Set başına tarih / DC / IP intranet_spa_set_plani tablosunda.",
+    "saklama": "Silinmez; Portal 2026-12-04'ten beri yazmaz (yükleme ekranı kalktı), veri olduğu gibi durur.",
+    "notlar": "Takvim yükleme / tarih düzeltme ekranı (Nginx ARK SPA > Intranet SPA) 2026-12-04'te kaldırıldı; tablo ve veri korunur (DROP / DELETE yok). Portal yalnız set / geçiş tarihi / namespace / uygulama okur. Set başına DC intranet_spa_set_plani tablosunda.",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },
@@ -614,30 +588,15 @@
     "tablo": "intranet_spa_set_plani",
     "amac": "Intranet SPA geçiş set planı: set başına geçiş tarihi, DC, eski ve yeni IP; satır sürümü (409 kilidi). Uygulama sayısı / pay / yüzde tutulmaz, ekran takvim satırlarından hesaplar.",
     "alan": "Nginx Denetim",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "Intranet SPA > set planı yükle (Admin, CSV)",
-        "dosya": "server/spa-report/intranet-set-plani.cjs:196",
-        "nasil": "tek transaction içinde DELETE + INSERT (plan + takvim kilidi UPDLOCK ile denetlenir); tarihi değişen setlerin takvim satırları taşınır",
-        "ne_zaman": "Admin sayfadan set planı CSV'sini yükleyip onayladığında"
-      },
-      {
-        "tur": "portal",
-        "ad": "Intranet SPA > Set ilerlemesi satır düzenleme (Admin)",
-        "dosya": "server/spa-report/intranet-set-plani.cjs:248",
-        "nasil": "surum koşullu UPDATE ya da yoksa INSERT (en büyük sürüm + 1)",
-        "ne_zaman": "Admin bir setin tarih / DC / IP alanını değiştirdiğinde"
-      }
-    ],
+    "yazanlar": [],
     "okuyanlar": [
       {
-        "ad": "Intranet SPA sayfası (GET takvim yanıtındaki plan) ve önizlemeler",
-        "dosya": "server/spa-report/intranet-set-plani.cjs:82"
+        "ad": "SPA Uygulamaları > Envanter > Intranet \"Geçiş\" sütunu: set başına DC (salt okunur)",
+        "dosya": "server/nginx-console/spa-gecis-takvimi.cjs:27"
       }
     ],
-    "saklama": "Silinmez; her plan yüklemesi planın tamamının yerine geçer (onlarca satır).",
-    "notlar": "DC adı veridir (kodda sabit yok). Takvim yüklemesi planı silmez.",
+    "saklama": "Silinmez; Portal 2026-12-04'ten beri yazmaz (set planı ekranı kalktı), veri olduğu gibi durur.",
+    "notlar": "DC adı veridir (kodda sabit yok). Set planı düzenleme / yükleme ekranı 2026-12-04'te kaldırıldı; tablo ve veri korunur (DROP / DELETE yok).",
     "kullanilmiyor": false,
     "guven": "KESIN"
   },
@@ -1074,7 +1033,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed (seedSplunkProducts)",
-        "dosya": "server/db/mssql-setup.cjs:4445",
+        "dosya": "server/db/mssql-setup.cjs:4393",
         "nasil": "bossa SPLUNK_PRODUCTS'tan INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -1252,7 +1211,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu (kod varsayılanları)",
-        "dosya": "server/db/mssql-setup.cjs:4420",
+        "dosya": "server/db/mssql-setup.cjs:4368",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -1796,7 +1755,7 @@
       {
         "tur": "portal",
         "ad": "Açılış tohumu",
-        "dosya": "server/db/mssql-setup.cjs:4457",
+        "dosya": "server/db/mssql-setup.cjs:4405",
         "nasil": "yoksa INSERT",
         "ne_zaman": "Portal açılışında"
       },
@@ -2325,24 +2284,11 @@
     "tablo": "nginx_migration_tracking",
     "amac": "Nginx SPA Production tasimalarinin uygulama bazli takibi: durum, planlanan/gecis tarihi, not, olusturma/silme isi bilgisi ve 'kullanimda' beyani.",
     "alan": "Nginx Denetim",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "SPA Raporu kullanimda beyani (PUT /api/spa-report/declare)",
-        "dosya": "server/spa-report/index.cjs:249",
-        "nasil": "in_use upsert",
-        "ne_zaman": "Kullanici eylemi"
-      }
-    ],
-    "okuyanlar": [
-      {
-        "ad": "SPA Raporu",
-        "dosya": "server/spa-report/index.cjs:55"
-      }
-    ],
-    "saklama": "yok (uygulama basina tek satir)",
-    "notlar": "Production Tasimalari ekrani (gecis takibi, tanim / silme job damgalari: state, planned_date, config_*, delete_*) 2026-11-30 kaldirildi; o kolonlar ve veri kalir, artik yazilmaz. Yalniz in_use beyani (SPA Raporu) kullanimda.",
-    "kullanilmiyor": false,
+    "yazanlar": [],
+    "okuyanlar": [],
+    "saklama": "yok - tablo seed'de oluşturulmaya devam eder ama Portal kodu okumaz / yazmaz; mevcut satırlar DB'de olduğu gibi duruyor",
+    "notlar": "Production Tasimalari ekrani 2026-11-30, in_use beyanini okuyup yazan SPA Raporu / Intranet SPA (server/spa-report) 2026-12-04 kaldirildi. Portal kodu bu tabloyu artik okumuyor, yazmiyor; veri silinmedi (DROP/DELETE yok).",
+    "kullanilmiyor": true,
     "guven": "KESIN"
   },
   {
@@ -2350,24 +2296,11 @@
     "tablo": "nginx_spa_location_in_use",
     "amac": "SPA Raporu'nda belirli bir location (yol) icin girilen 'kullanimda mi' beyani. Uygulama seviyesindeki beyani ezer (en ozel olan gecerli).",
     "alan": "Nginx Denetim",
-    "yazanlar": [
-      {
-        "tur": "portal",
-        "ad": "SPA Raporu: PUT /api/spa-report/declare",
-        "dosya": "server/spa-report/index.cjs:341",
-        "nasil": "decl_key (SHA-256) ile upsert (INSERT :347)",
-        "ne_zaman": "Kullanici eylemi"
-      }
-    ],
-    "okuyanlar": [
-      {
-        "ad": "SPA Raporu (GET /api/spa-report)",
-        "dosya": "server/spa-report/index.cjs:78"
-      }
-    ],
-    "saklama": "yok",
-    "notlar": "",
-    "kullanilmiyor": false,
+    "yazanlar": [],
+    "okuyanlar": [],
+    "saklama": "yok - tablo seed'de oluşturulmaya devam eder ama Portal kodu okumaz / yazmaz; mevcut satırlar DB'de olduğu gibi duruyor",
+    "notlar": "SPA Raporu (Nginx ARK SPA) 2026-12-04'te kaldirildi. Portal kodu bu tabloyu artik okumuyor, yazmiyor; veri silinmedi (DROP/DELETE yok).",
+    "kullanilmiyor": true,
     "guven": "KESIN"
   },
   {
@@ -3095,7 +3028,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum seed",
-        "dosya": "server/db/mssql-setup.cjs:4594",
+        "dosya": "server/db/mssql-setup.cjs:4548",
         "nasil": "bossa 3 varsayilan grup INSERT",
         "ne_zaman": "Ilk kurulum"
       }
@@ -3144,7 +3077,7 @@
       {
         "tur": "portal",
         "ad": "Kurulum gocu (section -> group_id)",
-        "dosya": "server/db/mssql-setup.cjs:4598",
+        "dosya": "server/db/mssql-setup.cjs:4552",
         "nasil": "tek seferlik UPDATE (varsa)",
         "ne_zaman": "Kurulum/boot"
       }
@@ -4434,7 +4367,7 @@
       },
       {
         "ad": "Nginx Konsol / eski sunucu",
-        "dosya": "server/nginx-console/index.cjs:815"
+        "dosya": "server/nginx-console/index.cjs:825"
       },
       {
         "ad": "Envanter Degisim gecmisi",
@@ -4948,7 +4881,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi",
-        "dosya": "server/nginx-console/index.cjs:1039"
+        "dosya": "server/nginx-console/index.cjs:1049"
       },
       {
         "ad": "Self Servis secenek kaynagi (SPA uygulamalari)",
@@ -4977,7 +4910,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (cluster tarama durumu)",
-        "dosya": "server/nginx-console/index.cjs:1087"
+        "dosya": "server/nginx-console/index.cjs:1097"
       },
       {
         "ad": "Nginx Konsol > SPA Envanteri Ozet (route'suz SPA capasi: son basarili kosu, routesuz / routesuz_kapsam)",
@@ -5264,7 +5197,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi (RP eşleştirme)",
-        "dosya": "server/nginx-console/index.cjs:1135"
+        "dosya": "server/nginx-console/index.cjs:1145"
       }
     ],
     "saklama": "DELETE TOP(5000); RETENTION_DAYS=1 (bugün + dün)",
@@ -5380,11 +5313,7 @@
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1109"
-      },
-      {
-        "ad": "Nginx ARK SPA Raporu",
-        "dosya": "server/spa-report/index.cjs:111"
+        "dosya": "server/nginx-console/index.cjs:1119"
       },
       {
         "ad": "non_prod_delete_spa (Portal path listesini buradan doldurur)",
@@ -5422,10 +5351,6 @@
       {
         "ad": "Self Servis seçenek kaynağı",
         "dosya": "server/ansible/choice-sources.cjs:154"
-      },
-      {
-        "ad": "Nginx ARK SPA > Intranet SPA raporu",
-        "dosya": "server/spa-report/intranet.cjs:26"
       },
       {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
@@ -5467,7 +5392,7 @@
       },
       {
         "ad": "Nginx Hub > Envanter",
-        "dosya": "server/nginx-console/index.cjs:810"
+        "dosya": "server/nginx-console/index.cjs:820"
       },
       {
         "ad": "Nginx Hub > Tutarlılık (drift)",
@@ -5566,12 +5491,8 @@
     ],
     "okuyanlar": [
       {
-        "ad": "Yük ölçümü ortak sorgusu (spaTrafikSorgusu; ARK SPA Raporu kullanır)",
-        "dosya": "server/audit/nginx-migration.cjs:254"
-      },
-      {
         "ad": "Nginx Hub > Gerçek SPA Keşfi",
-        "dosya": "server/nginx-console/index.cjs:1154"
+        "dosya": "server/nginx-console/index.cjs:1164"
       }
     ],
     "saklama": "DELETE TOP(5000) parti + commit; RETENTION_DAYS=3",
@@ -5644,7 +5565,7 @@
     "okuyanlar": [
       {
         "ad": "Nginx Konsol > SPA Kesfi (/api/nginx-console/spa-discovery)",
-        "dosya": "server/nginx-console/index.cjs:1074"
+        "dosya": "server/nginx-console/index.cjs:1084"
       },
       {
         "ad": "Application Hub uygulama detayi",
@@ -5653,11 +5574,6 @@
       {
         "ad": "Server Hub capraz veri",
         "dosya": "server/server-hub/capraz-veri.cjs:76"
-      },
-      {
-        "ad": "SPA raporu (intranet) - Nginx Konsol SPA keşfi (spaKesfiPaylas) üzerinden",
-        "dosya": "server/spa-report/intranet.cjs:374",
-        "uzerinden": "server/nginx-console/index.cjs"
       }
     ],
     "saklama": "14 gun (RETENTION_DAYS=14, DELETE TOP(5000) parcali) - application_usage.py:52,811",
@@ -5860,7 +5776,7 @@
     ],
     "okuyanlar": [
       {
-        "ad": "Uygulama -> sorumlu ekip (ARK SPA Raporu, Intranet SPA)",
+        "ad": "Uygulama -> sorumlu ekip (SPA Envanter Özeti satırının ekip alanı)",
         "dosya": "server/audit/ns-owners.cjs:9"
       },
       {

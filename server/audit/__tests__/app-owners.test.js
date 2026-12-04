@@ -12,14 +12,13 @@
 //   AO7  ayni ns/app birden cok cluster: kendi sahibini tasiyan satir kazanir
 //   AO8  yukleyici: iki tablo bagimsiz okunur (biri yokken digeri kullanilir), ready anlami
 //   AO9  buyuk/kucuk harf duyarsiz anahtar; uygulama adi bossa eski davranis
-//   AO10 Intranet SPA: owners verilince ekipKaynak, verilmezse eski (ownersByNs)
-//   AO11 SPA Raporu: ekipOf (ns, app) alir; nesne donusu teamKaynak, dizi donusu eskisi gibi
-//   (AO12 Kapsam intranet hucresi - intranet-kapsam.cjs - 2026-12-01'de SPA > Ortamlar ile kalkti.)
+//   (AO10 Intranet SPA ve AO11 SPA Raporu 2026-12-04'te iki sayfa - server/spa-report - ile kalkti;
+//   AO12 Kapsam intranet hucresi - intranet-kapsam.cjs - 2026-12-01'de SPA > Ortamlar ile kalkti.)
 //   AO14 bekci: tum cagiranlar ownersForApp'i UYGULAMA adiyla cagirir (namespace-only kalmadi);
-//        yorumlar SILINEREK aranir (yorumda kalan dogru cagri bekciyi kandiramaz). Asil guvence
-//        davranis testleri: spa-report/__tests__/app-owners-yol.test.js, gecis GG4b/GG4c
-//        (app-owners-uctan.test.js ve nginx-migration-tum-location TL10 2026-12-01'de denetim
-//        /nginx-spa*, /nginx-migration uclariyla birlikte kalkti).
+//        yorumlar SILINEREK aranir (yorumda kalan dogru cagri bekciyi kandiramaz). Tek tuketici (2026-12-04):
+//        SPA Envanter Ozeti satirinin `ekip` alani (nginx-console/spa-envanter-birlestir.cjs ekipOf). Asil
+//        guvence davranis testi: nginx-console/__tests__/spa-envanter-birlestir.test.js EB45 (uygulama
+//        sahibi, namespace yedegi, okunamadi).
 //   AO15 namespace tablosu GECICI okunamaz, uygulama tablosu okunur: kendi sahibi olmayan uygulama
 //        "veri yok" (veriYokNs), "bilinmiyor" (unknownNs) degil; sonuc onbellege girmez. Tablo YOK
 //        (Invalid object name) kalici: onbellege girer.
@@ -259,94 +258,6 @@ test('AO9 buyuk/kucuk harf ve bosluk duyarsiz; uygulama adi bossa eski davranis'
   assert.deepEqual([bos.groups, bos.kaynaklar], [['GT-NS-PROD'], []]);
 });
 
-test('AO10 Intranet SPA: owners verilince uygulama sahibi + ekipKaynak, verilmezse eskisi', () => {
-  const { buildIntranetRapor } = require('../../spa-report/intranet.cjs');
-  const uyg = (application) => ({
-    env: 'PROD',
-    namespace: 'muh-prod',
-    application,
-    spa: 'evet',
-    ag: 'intranet',
-    clusters: ['orocpprod1'],
-    hosts: [],
-    staleClusters: [],
-  });
-  const o = sahipler([
-    A('muh-prod', 'kendi', {
-      owner_group_name: 'APP-G',
-      owner_email: 'app@x',
-      kaynak: 'ARK997_AGILE',
-    }),
-  ]);
-  const base = {
-    apps: [uyg('kendi'), uyg('yedekli')],
-    beyanlar: new Map(),
-    dirRows: [],
-    hosts: [],
-  };
-  const yeni = buildIntranetRapor({ ...base, ownersByNs: o.byNs, owners: o });
-  const by = Object.fromEntries(yeni.rows.map((r) => [r.application, r]));
-  assert.ok(
-    by.kendi && by.yedekli,
-    'satirlar rapora girmedi: ' + JSON.stringify(yeni.rows.map((r) => r.application)),
-  );
-  assert.deepEqual(
-    [by.kendi.ekip, by.kendi.ekipEposta, by.kendi.ekipKaynak],
-    [['APP-G'], ['app@x'], ['ARK997_AGILE']],
-  );
-  assert.deepEqual([by.yedekli.ekip, by.yedekli.ekipKaynak], [['GT-NS-PROD'], ['NAMESPACE']]);
-  const eski = buildIntranetRapor({ ...base, ownersByNs: o.byNs });
-  for (const r of eski.rows) assert.deepEqual([r.ekip, r.ekipKaynak], [['GT-NS-PROD'], []]);
-});
-
-test('AO11 SPA Raporu: ekipOf (ns, app) alir; nesne donusu teamKaynak, dizi donusu eskisi gibi', () => {
-  const { buildSpaReport } = require('../../spa-report/build.cjs');
-  const rows = [
-    {
-      service: 'GLOMO',
-      env: 'PROD',
-      application: 'app-a',
-      namespace: 'muh-prod',
-      location_path: '/a/',
-      host: 'H1',
-    },
-    {
-      service: 'GLOMO',
-      env: 'PROD',
-      application: 'app-b',
-      namespace: 'muh-prod',
-      location_path: '/b/',
-      host: 'H1',
-    },
-  ];
-  const o = sahipler([A('muh-prod', 'app-a', { owner_group_name: 'APP-A', kaynak: 'SI51_AGILE' })]);
-  const cagri = [];
-  const r = buildSpaReport({
-    rows,
-    beyanlar: new Map(),
-    trafficOf: () => null,
-    env: 'PROD',
-    ekipOf: (ns, app) => {
-      cagri.push(`${ns}/${app}`);
-      return ownersForApp(o, app, [ns]);
-    },
-  });
-  const by = Object.fromEntries(r.rows.map((x) => [x.application, x]));
-  assert.deepEqual([by['app-a'].team, by['app-a'].teamKaynak], [['APP-A'], ['SI51_AGILE']]);
-  assert.deepEqual([by['app-b'].team, by['app-b'].teamKaynak], [['GT-NS-PROD'], ['NAMESPACE']]);
-  assert.ok(cagri.includes('muh-prod/app-a'), 'ekipOf uygulama adini almadi');
-  const eski = buildSpaReport({
-    rows,
-    beyanlar: new Map(),
-    trafficOf: () => null,
-    env: 'PROD',
-    ekipOf: () => ['E'],
-  });
-  for (const x of eski.rows) assert.deepEqual([x.team, x.teamKaynak], [['E'], []]);
-  const hic = buildSpaReport({ rows, beyanlar: new Map(), trafficOf: () => null, env: 'PROD' });
-  for (const x of hic.rows) assert.deepEqual([x.team, x.teamKaynak], [[], []]);
-});
-
 /** // ve /* *\/ yorumlarini atar (URL'deki :// korunur). */
 const yorumsuz = (src) => src.replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, '$1');
 
@@ -362,9 +273,9 @@ test('AO14 yorum silici: yorumdaki cagri sayilmaz, koddaki kalir', () => {
 test('AO14 bekci: cagiranlar ownersForApp kullanir ve uygulama adini verir', () => {
   const oku = (f) => fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8');
   const beklenen = {
-    'spa-report/index.cjs': ['ekipOf: (ns, app) => ownersForApp(owners, app, [ns])'],
-    'spa-report/build.cjs': ['ekipOf(row.namespace, row.application)'],
-    'spa-report/intranet.cjs': ['ownersForApp(sahip, app, [ns])', '      owners,\n'],
+    'nginx-console/spa-envanter-birlestir.cjs': ['ownersForApp(e.owners, app, [ns])'],
+    // Okuyucu (spaEkipOku) sahipleri yukler; sonuc ekipOf'a gider (ownersFor ile namespace-only okuma yok).
+    'nginx-console/index.cjs': ["require('../audit/ns-owners.cjs').loadNamespaceOwners(query)"],
   };
   for (const [f, parcalar] of Object.entries(beklenen)) {
     const src = yorumsuz(oku(f));

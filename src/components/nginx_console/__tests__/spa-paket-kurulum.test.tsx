@@ -1,4 +1,5 @@
-// src/components/__tests__/IntranetPaketKurulum.test.tsx — Intranet SPA > paket kurulumu (2026-11-23).
+// src/components/nginx_console/__tests__/spa-paket-kurulum.test.tsx — SPA Uygulamaları › Envanter › Intranet >
+// paket kurulumu (2026-11-23; 2026-12-04 Nginx ARK SPA › Intranet SPA'dan taşındı, eski IntranetPaketKurulum.test.tsx).
 //
 // Kullanici: PROD intranet Nginx'e gelmeyen paketleri gecisleri beklemeden Artifactory'den cekmek.
 //   PK1 Admin olmayan kullanici bolumu gormez (uc da cagrilmaz)
@@ -11,21 +12,24 @@
 //   PK6 FAIL satirinda adim + mesaj (config adimi dahil); sonuc kalemi 'ocp' / 'cluster' tasimaz ve
 //       ekranda OCP hatasi satiri yok (bastionsuz, 2026-11-23 karar "A")
 //   PK2c 'bayat' (3 saat) ve 'config-adresi-yok' engel olarak cizilir, kutu pasif
+//   PK8 ozet okunamadi: "aday yok" yazilmaz, okunamadi uyarisi gorunur (olculemedi != yok)
+//   PK8b aday olup olmadigi olculemeyen uygulamalar sebebiyle listelenir; networkDomain okunamadiysa ayrica
+//        soylenir; aday yoksa "gelmeyen yok" yalniz olculenler icin denir
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import type { ContextType, ReactElement } from 'react';
 import { render } from '@/test/test-utils';
 import { zamanlayiciKuruluncaIlerlet } from '@/test/zamanlayici';
 import { AuthContext } from '@/contexts/AuthContext';
-import IntranetPaketKurulum, {
+import SpaPaketKurulum, {
   PAKET_EN_COK,
   PAKET_YOKLAMA_MS,
-} from '@/components/IntranetPaketKurulum';
-import type { PaketAday, PaketIsYanit, PaketSonuc } from '@/api/arkSpaApi';
+} from '@/components/nginx_console/SpaPaketKurulum';
+import type { PaketAday, PaketIsYanit, PaketSonuc } from '@/api/nginxConsoleApi';
 
 const api = vi.hoisted(() => ({ adaylar: vi.fn(), kur: vi.fn(), is: vi.fn() }));
-vi.mock('@/api/arkSpaApi', () => ({
-  arkSpaApi: { paketAdaylari: api.adaylar, paketKur: api.kur, paketIs: api.is },
+vi.mock('@/api/nginxConsoleApi', () => ({
+  nginxConsoleApi: { paketAdaylari: api.adaylar, paketKur: api.kur, paketIs: api.is },
 }));
 
 const A = (application: string, o: Partial<PaketAday> = {}): PaketAday => ({
@@ -48,7 +52,8 @@ const A = (application: string, o: Partial<PaketAday> = {}): PaketAday => ({
 const yanit = (adaylar: PaketAday[]) => ({
   ok: true,
   hesaplandi: new Date().toISOString(),
-  dizinTarihi: '2026-11-22',
+  ozetTarihi: new Date().toISOString(),
+  kaynakOkunamadi: null,
   ozet: { toplam: adaylar.length, kurulabilir: adaylar.filter((a) => a.kurulabilir).length },
   adaylar,
 });
@@ -97,7 +102,7 @@ async function planlaVeBitir(isYanitlari: PaketIsYanit[]) {
   api.adaylar.mockResolvedValue(yanit([A('kart-app-v0')]));
   api.kur.mockResolvedValue({ ok: true, serverId: 1, jobId: 777, mod: 'plan', items: [KALEM] });
   for (const r of isYanitlari) api.is.mockResolvedValueOnce(r);
-  cizAdmin(<IntranetPaketKurulum />);
+  cizAdmin(<SpaPaketKurulum />);
   fireEvent.click(await screen.findByRole('checkbox', { name: /^kart-app-v0 / }));
   fireEvent.click(screen.getByRole('button', { name: 'Seçilenleri planla' }));
 }
@@ -111,16 +116,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('IntranetPaketKurulum', () => {
+describe('SpaPaketKurulum', () => {
   it('PK1 Admin olmayan bolumu gormez', () => {
     api.adaylar.mockResolvedValue(yanit([A('kart-app-v0')]));
-    cizAdmin(<IntranetPaketKurulum />, 'User');
+    cizAdmin(<SpaPaketKurulum />, 'User');
     expect(screen.queryByText(/paket kurulumu/)).toBeNull();
     expect(api.adaylar).not.toHaveBeenCalled();
   });
 
   it('PK1b saglayicisiz render da bolumu cizmez (sayfa testleri kirilmaz)', () => {
-    render(<IntranetPaketKurulum />);
+    render(<SpaPaketKurulum />);
     expect(screen.queryByText(/paket kurulumu/)).toBeNull();
   });
 
@@ -138,7 +143,7 @@ describe('IntranetPaketKurulum', () => {
         }),
       ]),
     );
-    cizAdmin(<IntranetPaketKurulum />);
+    cizAdmin(<SpaPaketKurulum />);
     await screen.findByText('kart-ui-v0');
     expect(kutu('kart-app-v0')).not.toBeDisabled();
     expect(kutu('kart-ui-v0')).toBeDisabled();
@@ -151,7 +156,7 @@ describe('IntranetPaketKurulum', () => {
     expect(PAKET_EN_COK).toBe(50);
     const adlar = Array.from({ length: 52 }, (_, i) => `app-${String(i).padStart(2, '0')}-v0`);
     api.adaylar.mockResolvedValue(yanit(adlar.map((n) => A(n))));
-    cizAdmin(<IntranetPaketKurulum />);
+    cizAdmin(<SpaPaketKurulum />);
     await screen.findByText(adlar[0]);
     // Kutular tiklamadan once bir kez bulunur (satirlar anahtarli, tiklama ayni DOM ogesini yeniden cizer).
     const kutular = adlar.map(kutu);
@@ -233,7 +238,7 @@ describe('IntranetPaketKurulum', () => {
       onayMetni: 'PROD',
       plan: { serverId: 1, jobId: 777 },
     });
-    expect(await screen.findByText(/sonraki dizin taramasında/)).toBeInTheDocument();
+    expect(await screen.findByText(/sonraki Nginx Hub dökümünde/)).toBeInTheDocument();
     expect(api.is).toHaveBeenLastCalledWith(1, 778);
   });
 
@@ -264,7 +269,7 @@ describe('IntranetPaketKurulum', () => {
         ],
       },
     });
-    cizAdmin(<IntranetPaketKurulum />);
+    cizAdmin(<SpaPaketKurulum />);
     fireEvent.click(await screen.findByRole('checkbox', { name: /^kart-app-v0 / }));
     fireEvent.click(screen.getByRole('checkbox', { name: /^kart-ui-v0 / }));
     fireEvent.click(screen.getByRole('button', { name: 'Seçilenleri planla' }));
@@ -301,7 +306,7 @@ describe('IntranetPaketKurulum', () => {
         }),
       ]),
     );
-    cizAdmin(<IntranetPaketKurulum />);
+    cizAdmin(<SpaPaketKurulum />);
     expect(await screen.findByText('c1: digest')).toBeInTheDocument();
     expect(screen.getByText('c2: digest')).toBeInTheDocument();
     const anahtarUyarisi = hata.mock.calls.some((c) => /same key/.test(String(c[0])));
@@ -356,7 +361,7 @@ describe('IntranetPaketKurulum', () => {
         }),
       ]),
     );
-    cizAdmin(<IntranetPaketKurulum />);
+    cizAdmin(<SpaPaketKurulum />);
     await screen.findByText('kart-bayat-v0');
     expect(kutu('kart-bayat-v0')).toBeDisabled();
     expect(kutu('kart-rotasiz-v0')).toBeDisabled();
@@ -367,11 +372,42 @@ describe('IntranetPaketKurulum', () => {
   it('PK7 sunucunun hata mesaji gosterilir', async () => {
     api.adaylar.mockResolvedValue(yanit([A('kart-app-v0')]));
     api.kur.mockResolvedValue({ ok: false, error: 'Secim artik kurulabilir degil: kart-app-v0' });
-    cizAdmin(<IntranetPaketKurulum />);
+    cizAdmin(<SpaPaketKurulum />);
     fireEvent.click(await screen.findByRole('checkbox', { name: /^kart-app-v0 / }));
     fireEvent.click(screen.getByRole('button', { name: 'Seçilenleri planla' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Secim artik kurulabilir degil: kart-app-v0',
     );
+  });
+
+  it('PK8 ozet okunamadi: aday yok denmez, okunamadi uyarisi gorunur', async () => {
+    api.adaylar.mockResolvedValue({ ...yanit([]), kaynakOkunamadi: 'SPA keşif tablosu yok.' });
+    cizAdmin(<SpaPaketKurulum />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Adaylar ölçülemedi: SPA keşif tablosu yok.',
+    );
+    expect(screen.queryByText(/Nginx’e gelmeyen intranet SPA yok/)).toBeNull();
+  });
+
+  it('PK8b olculemeyen uygulamalar ve networkDomain okunamadi ayrica soylenir', async () => {
+    api.adaylar.mockResolvedValue({
+      ...yanit([]),
+      olculemeyen: [
+        { namespace: 'karma-prod', application: 'karma-ui', sebep: 'ag-sinifi-olculemedi' },
+        { namespace: 'ic-prod', application: 'ic-ui', sebep: 'intranet-filosu-olculemedi' },
+      ],
+      ndOkunamadi: 'nd tablosu yok',
+    });
+    cizAdmin(<SpaPaketKurulum />);
+    const liste = await screen.findByTestId('paket-olculemeyen');
+    expect(liste).toHaveTextContent('2 PROD SPA için aday olup olmadığı ölçülemedi');
+    expect(liste).toHaveTextContent('karma-prod/karma-ui · ağ sınıfı ölçülemedi');
+    expect(liste).toHaveTextContent('ic-prod/ic-ui · intranet Nginx sunucularında ölçülemedi');
+    expect(screen.getByTestId('paket-nd-okunamadi')).toHaveTextContent('nd tablosu yok');
+    // Kesin "yok" denmez; yalniz olculenler icin.
+    expect(screen.queryByText('PROD’da Nginx’e gelmeyen intranet SPA yok.')).toBeNull();
+    expect(
+      screen.getByText('Ölçülen uygulamalar arasında PROD’da Nginx’e gelmeyen intranet SPA yok.'),
+    ).toBeTruthy();
   });
 });

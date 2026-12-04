@@ -2,7 +2,7 @@
 //
 // Kullanici: Nginx Hub > SPA Uygulamalari > Envanter > Ozet'te Nginx paket surumu (.version) OCP PROD'da kosan
 // imaj etiketiyle karsilastirilsin (bilgi kolonu + kart; YALNIZ Admin, kullanici karari 2026-12-02). Paket
-// kurulumu (spa-report/paket-kurulum.cjs) surumu ayni etiketten alir: iki ekran "etiket"te ayrismasin diye
+// kurulumu (nginx-console/spa-paket-kurulum.cjs) surumu ayni etiketten alir: iki ekran "etiket"te ayrismasin diye
 // kural tek yerde (anaImajEtiketi): ana nesne (filo.anaNesne, en yuksek istenen) + <ns>/<app> imaj yolu.
 //
 // Kaynak: app_hub_ocp_filo.sonuc_json.nesneler[].containerlar[].imaj (saatlik filo taramasi, filo.cjs). Tam
@@ -17,7 +17,7 @@ const { varsayilanSira } = require('../util/siralama.cjs');
 
 const SATIR_TAVANI = 50000;
 const CLUSTER_RE = /^[a-z0-9][a-z0-9._-]{0,127}$/;
-// Paket surumu bicimi (paket-kurulum playbook girdi kapisi ile ayni): etiket buna uymazsa 'etiketsiz'.
+// Paket surumu bicimi (spa_package_install playbook girdi kapisi ile ayni): etiket buna uymazsa 'etiketsiz'.
 const ETIKET_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const VARSAYILAN_ARALIK_DK = 60;
 
@@ -40,7 +40,7 @@ const SQL = `SELECT TOP (${SATIR_TAVANI + 1}) f.cluster, f.namespace, f.uygulama
 const SIRA = 'ORDER BY f.cluster, f.namespace, f.uygulama, n_sira, c_sira';
 
 /**
- * Ortak kural (paket-kurulum okumaSurumu ayni fonksiyonu kullanir): ana nesnenin <ns>/<app> imajinin etiketi.
+ * Ortak kural (spa-paket-kurulum okumaSurumu ayni fonksiyonu kullanir): ana nesnenin <ns>/<app> imajinin etiketi.
  *   kod null              -> etiket gecerli
  *   'surum-farkli'        -> uygulama imaji ana nesnede birden cok etiketle kosuyor
  *   'imaj-yolu-farkli'    -> ana nesnede <ns>/<app> yollu imaj yok (imajlar bos olabilir)

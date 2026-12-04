@@ -5,41 +5,6 @@ import { eskiGizliKaydet } from './nginxEskiSunucuApi';
 
 const BASE = '/api/denetim';
 
-/** 'unknown' durumunun gerekce kodlari (server/audit/nginx-migration.cjs spaTrafikDurumu). */
-export type SpaYukKismiNeden =
-  'pencere' | 'pencere-bilinmiyor' | 'sampled' | 'okunamayan-sunucu' | 'satirsiz-sunucu';
-
-/**
- * dbo.Nginx_Spa_Traffic olcumu - Nginx ARK SPA Raporu (2026-10-02, kural tek yerde:
- * spaTrafikDurumu; Denetim > Nginx SPA tuketicisi 2026-12-01'de kalkti).
- *   active  : 7 gun icinde hc disi istek var
- *   idle    : tanimin HER sunucusu olculdu, 7 gunun tamami okundu, istek YOK
- *   unknown : log okunamadi YA DA istek yok ama 7 gun / her sunucu olculemedi (`kismi`)
- *             - "yuk yok" DEMEK DEGILDIR (gunluk rotasyonlu sunucuda pencere 1-4 gun kalir)
- */
-export interface SpaYukOlcumu {
-  state: 'active' | 'idle' | 'unknown';
-  req24: number | null;
-  req7: number | null;
-  hc24?: number | null;
-  lastSeen: string | null;
-  /** Olculen pencerenin basi (yyyyMMddHHmmss), mirror'lar arasinda EN DAR olani. */
-  firstSeen?: string | null;
-  /** Olculen pencere (saat): tarama gunu 00:00 - firstSeen. null = bilinmiyor. */
-  pencereSaat?: number | null;
-  sampled: boolean;
-  /** Olculen sunucu sayisi. */
-  hosts: number;
-  /** Access log'u okunamayan sunucu sayisi. */
-  unknownHosts: number;
-  /** Tanimin durdugu ama o gun olcum satiri olmayan sunucu sayisi. */
-  missingHosts?: number;
-  /** Yalniz state 'unknown' ve req7 0 iken: neden "yuk almiyor" DENMEDI. */
-  kismi?: SpaYukKismiNeden[];
-  /** Hucre birden cok location'i birlestiriyorsa kac tanesi. */
-  locations?: number;
-}
-
 // ── Nginx Audit: izin verilen deger katalogu ──────────────────────────────────────────
 export interface NginxAuditAllowedValue {
   id: number;

@@ -13,7 +13,8 @@
 //      "bulunamazsa namespace sahibi gosterilsin").
 //
 // Kullanici talebi (2026-09-14): Denetim > Nginx SPA'da uygulamanin yaninda ekip.
-// Ayni harita Prod Tasima, SPA Raporu ve Intranet SPA'da da kullanilir.
+// 2026-12-04'ten beri tek tuketici: Nginx Hub > SPA Envanter Ozeti satirinin `ekip` alani
+// (nginx-console/spa-envanter-birlestir.cjs ekipOf; SPA Raporu ve Intranet SPA sayfalari kalkti).
 //
 // Namespace tablosu YOKSA ya da sorgu duserse: bos harita + ready=false. Ekran "ekip
 // bilinmiyor" yerine "ekip verisi yok" der - ikisi farkli sey. Uygulama tablosu YOKSA

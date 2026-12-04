@@ -8,9 +8,9 @@ Bazı PROD intranet SPA uygulamaları OpenShift'te koşuyor ama paketleri Nginx 
 
 Varsayılan işlem (`spi_op: install`) yalnız **ilk kurulum** yapar. Hedef sunucuda uygulama zaten varsa (dizin ya da iki conf'tan biri) ya da paket dizini `/hysdeploy/<ns>/<app>` zaten varsa, dosyaların üzerine yazılmaz ve satır `SKIP` olur. Kurulu uygulamanın CORS ayarı (`.env`) için ikinci işlem `spi_op: env` vardır; bkz. [Uygulama .env'i (CORS)](#uygulama-envi-cors).
 
-Portal tarafı: Ark SPA > Intranet SPA ekranındaki paket kurulumu (`/api/spa-report/intranet/paket/*`). Uygulamak için Portal'da onay kutusuna `PROD` yazılır.
+Portal tarafı: Nginx Hub > SPA Uygulamaları > Envanter > Intranet sekmesindeki paket kurulumu (`/api/nginx-console/spa-discovery/paket/*`; 2026-12-04'e kadar Nginx ARK SPA > Intranet SPA, `/api/spa-report/intranet/paket/*`). Uygulamak için Portal'da onay kutusuna `PROD` yazılır.
 
-Glomo dışı filo (2026-11-28 eklendi, 2026-11-30 kaldırıldı): Portal'ın Nginx Hub > Production Taşımaları > Glomo dışı grup ekranı ve `/api/denetim/nginx-migration/paket/*` uçları kalktı; Portal bu şablonu yalnız intranet için koşturur. Portal tarafı: `server/spa-report/paket-kurulum.cjs` başlığı.
+Glomo dışı filo (2026-11-28 eklendi, 2026-11-30 kaldırıldı): Portal'ın Nginx Hub > Production Taşımaları > Glomo dışı grup ekranı ve `/api/denetim/nginx-migration/paket/*` uçları kalktı; Portal bu şablonu yalnız intranet için koşturur. Portal tarafı: `server/nginx-console/spa-paket-kurulum.cjs` başlığı.
 
 > **Bastion yok (2026-11-23, kullanıcı kararı "A").** Hem bastion'lara hem PROD intranet Nginx sunucularına bağlanan ortak bir AWX envanteri ya da kimliği yok. Bu yüzden playbook OpenShift'i okumaz. Sürüm Portal'ın saatlik OCP taramasından gelir; kullanılan PROD okuması 3 saatten eskiyse Portal kalemi kurdurmaz (`bayat` engeli). `application.json` Nginx sunucusunun kendisi tarafından `/config`'ten çekilir.
 
@@ -128,7 +128,7 @@ spa_package_install_result:
       hosts: [ { host, status: PLAN_OK|OK|SKIP|FAIL|GERI_ALINDI, step, message } ]
 ```
 
-`GERI_ALINDI` yalnız `env` kipinde gelir (değişiklik düştü ve geri alındı); `FAIL` gibi başarısız sayılır, iş düşer. Portal bilmediği durumu `FAIL` okur (`paket-kurulum.cjs` `SONUC_DURUM`); Portal zaten `env` kipini başlatmaz. Erişilemeyen sunucu `FAIL` / `unreachable` olur. `zip_url` ve `config_urls` yayınlanmaz. Playbook OpenShift okumadığı için sonuçta `ocp` alanı yoktur.
+`GERI_ALINDI` yalnız `env` kipinde gelir (değişiklik düştü ve geri alındı); `FAIL` gibi başarısız sayılır, iş düşer. Portal bilmediği durumu `FAIL` okur (`spa-paket-kurulum.cjs` `SONUC_DURUM`); Portal zaten `env` kipini başlatmaz. Erişilemeyen sunucu `FAIL` / `unreachable` olur. `zip_url` ve `config_urls` yayınlanmaz. Playbook OpenShift okumadığı için sonuçta `ocp` alanı yoktur.
 
 ## Uygulama .env'i (CORS)
 
@@ -169,7 +169,7 @@ Desenler girdi kapısında (`spi_env_*_re`) ve betikte (`ENV_*_RE`) **birebir ay
 
 ### `spi_op: install` + `env`
 
-İlk kurulumda kalemde `env` varsa `.env`, `application.json`'dan sonra ve deployment adımlarından **önce** yazılır (yalnız boş olmayan yönetilen satırlar, 0644); `nginx_configuration.sh` onu okur. Kurulum düşerse indirilen dosyalarla birlikte silinir. `env` yoksa davranış öncekiyle birebir aynıdır. Portal'ın kalem üretimi (`server/spa-report/paket-kurulum.cjs` `kalem`, Glomo dışı filo da aynı kurucu) `env` ve `spi_op` göndermez (SPI61).
+İlk kurulumda kalemde `env` varsa `.env`, `application.json`'dan sonra ve deployment adımlarından **önce** yazılır (yalnız boş olmayan yönetilen satırlar, 0644); `nginx_configuration.sh` onu okur. Kurulum düşerse indirilen dosyalarla birlikte silinir. `env` yoksa davranış öncekiyle birebir aynıdır. Portal'ın kalem üretimi (`server/nginx-console/spa-paket-kurulum.cjs` `kalem`, Glomo dışı filo da aynı kurucu) `env` ve `spi_op` göndermez (SPI61).
 
 ### `spi_op: env` (kurulu uygulama)
 
@@ -276,6 +276,6 @@ Geri almanın sınırları:
 ## Tuzaklar
 
 - Playbook'ta `#` yorum satırı ve `{{ }}` içinde kaçışlı tırnak yoktur. Sekme karakteri play değişkeni `spi_tab` olarak YAML'da tanımlıdır.
-- Kapılar (plan bağlılığı, PROD onayı, eşzamanlı iş, 24 saat, 3 saatlik bayatlık) Portal'ın paket ucundadır (`server/spa-report/paket-kurulum.cjs`). Şablon AWX'ten ya da Portal'ın genel "playbook çalıştır" ekranından elle başlatılırsa bu kapılar yoktur; geriye playbook'un kendi kapıları kalır: sunucular `spi_allowed_hosts` alt kümesi, `config_urls` biçimi, `/config` geçerli JSON nesnesi, hedef / paket dizini varsa `SKIP`. Sürüm elle başlatmada hiç doğrulanmaz. Şablonu elle başlatmayın; AWX'te yalnız Portal'ın kullanıcısına yetki verin.
+- Kapılar (plan bağlılığı, PROD onayı, eşzamanlı iş, 24 saat, 3 saatlik bayatlık) Portal'ın paket ucundadır (`server/nginx-console/spa-paket-kurulum.cjs`). Şablon AWX'ten ya da Portal'ın genel "playbook çalıştır" ekranından elle başlatılırsa bu kapılar yoktur; geriye playbook'un kendi kapıları kalır: sunucular `spi_allowed_hosts` alt kümesi, `config_urls` biçimi, `/config` geçerli JSON nesnesi, hedef / paket dizini varsa `SKIP`. Sürüm elle başlatmada hiç doğrulanmaz. Şablonu elle başlatmayın; AWX'te yalnız Portal'ın kullanıcısına yetki verin.
 - Bekçi: `server/ansible/__tests__/spa-package-install.test.js` (SPI1-SPI22, SPI28-SPI34, SPI41-SPI78; SPI60-SPI78 uygulama `.env`'i). Betiği gerçek bash ve gerçek Python JSON denetimiyle, sahte `HYSUXSCRIPTS` / `curl` / `unzip` araçlarıyla koşturur (SPI49 TERM'de geri alma, SPI50 SIGPIPE, SPI51 chunked boyut sınırı, SPI52-SPI58 paket vekili; SPI57 gerçek `curl` ile; SPI58 vekilin CONNECT başlık bloğu).
 - Gerçek `ansible-playbook` koşumu: `server/ansible/__tests__/spa-package-install-kosum.test.js` (SK1-SK4: kapı hatası ve temizlik kopmasında sonuç yayını, `@` reddi, yarım kurulum mesajı).

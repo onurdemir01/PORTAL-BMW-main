@@ -661,7 +661,8 @@ async function servisEnvanterYaniti(opts = {}) {
 //   (spaOcpSurumOku: App Hub filo taramasi, yalniz ARK PROD; V karsilastirmasi herkese) ve OCP
 //   router route trafigi (spaRouteTrafikOku: S8 istek kaniti, Dynatrace'ten once; herkese) ve route'suz SPA
 //   (spaRoutesuzOku: route'u olmayan nginx'li is yukleri; herkese) ve non-PROD Nginx dizin taramasi
-//   (spaNpDizinOku: kurum ayarindaki non-PROD sunucular; non-PROD S4 / S5).
+//   (spaNpDizinOku: kurum ayarindaki non-PROD sunucular; non-PROD S4 / S5) ve sorumlu ekip (spaEkipOku,
+//   ns-owners; herkese).
 // Yanit 60 sn bellekte (tek yanit, rolden bagimsiz); ayni anda
 // gelen istekler TEK hesabi bekler; ?fresh=1 atlar. Satir ayrintisi ayni hesaptan (/ozet/uygulama).
 // FAIL-LOUD: okunamayan kaynak yanitin okunamadi / veriSagligi alanlarina sebebiyle yazilir.
@@ -677,7 +678,7 @@ let _ozetHesap = null;
  * @param {{fresh?: boolean, nowMs: number, ndOku?: () => Promise<object>, spaHesap?: () => Promise<object>,
  *          ocpSurumOku?: () => Promise<object>, routeTrafikOku?: () => Promise<object>,
  *          routesuzOku?: () => Promise<object>, npDizinOku?: (hosts: string[]) => Promise<object>,
- *          npHostlar?: string[]}} opts
+ *          ekipOku?: () => Promise<object>, npHostlar?: string[]}} opts
  */
 function ozetOkuyuculari(opts) {
   return {
@@ -688,14 +689,22 @@ function ozetOkuyuculari(opts) {
     routesuz: opts.routesuzOku || spaRoutesuzOku,
     // Kurum ayarindaki non-PROD sunucular okuyucuya arguman olarak gider (enjekte edilen okuyucu da alir).
     npDizin: () => (opts.npDizinOku || spaNpDizinOku)(opts.npHostlar || []),
+    // Sorumlu ekip (2026-12-04): ns-owners 30 dk onbellekli, uzun havuz (satir.ekip).
+    ekip: opts.ekipOku || spaEkipOku,
   };
+}
+
+/** Uygulama -> sorumlu ekip haritasi (dbo.Openshift_App_Owners + Openshift_Namespace_Owners). */
+function spaEkipOku() {
+  const { query } = require('../inventory/mssql.cjs');
+  return require('../audit/ns-owners.cjs').loadNamespaceOwners(query);
 }
 
 /**
  * @param {{nowMs?: number, fresh?: boolean, ndOku?: () => Promise<object>,
  *          spaHesap?: () => Promise<object>, ocpSurumOku?: () => Promise<object>,
  *          routeTrafikOku?: () => Promise<object>, routesuzOku?: () => Promise<object>,
- *          npDizinOku?: (hosts: string[]) => Promise<object>,
+ *          npDizinOku?: (hosts: string[]) => Promise<object>, ekipOku?: () => Promise<object>,
  *          kural?: {kip: string, kaynak: string, hata: string|null},
  *          dnsGecis?: {kalip: string, kaynak: string, hata: string|null}}} [opts]
  */
@@ -720,6 +729,7 @@ async function spaEnvanterOzetiHesapla(opts = {}) {
     routesuz: B.routesuzGirdisi(okumalar.routesuz),
     npSunucular: np,
     npDizin: B.npDizinGirdisi(okumalar.npDizin),
+    ekip: B.ekipGirdisi(okumalar.ekip),
     filolar: f.filolar,
     filoBilgisi: filoBilgisi(f),
     veriler,
@@ -1477,6 +1487,8 @@ const ADMIN_DISI_OKUMA = [
   /^\/drift\/?$/,
   // ozet ve ozet/uygulama: SPA Envanter Ozeti (2026-12-01; 2026-12-02'den beri yanit rolden bagimsiz).
   /^\/spa-discovery\/envanter\/(paket|servis|ozet(\/uygulama)?)\/?$/,
+  // Intranet gecis takvimi (salt okunur, 2026-12-04; Envanter > Intranet "Gecis" sutunu).
+  /^\/spa-discovery\/gecis\/?$/,
   /^\/orphans\/?$/,
   /^\/ratelimit(\.csv)?\/?$/,
   /^\/(changes|history\/[^/]+|blob\/[^/]+)\/?$/,
@@ -1921,6 +1933,25 @@ function initNginxConsole(app) {
   router.get('/spa-discovery/envanter/ozet', (req, res) => ozetUcu(req, res));
   router.get('/spa-discovery/envanter/ozet/uygulama', (req, res) => ozetUygulamaUcu(req, res));
 
+  // INTRANET GECIS TAKVIMI (2026-12-04, Nginx ARK SPA > Intranet SPA silinince tasindi): salt okunur; Envanter >
+  // Intranet'in "Gecis" sutunu. Yetki ozet ile ayni (ADMIN_DISI_OKUMA, sekme spadiscovery/spa). Ayrinti:
+  // spa-gecis-takvimi.cjs.
+  router.get('/spa-discovery/gecis', (req, res) =>
+    require('./spa-gecis-takvimi.cjs').gecisUcu(req, res),
+  );
+
+  // PAKET KURULUMU (2026-11-23; 2026-12-04 Nginx ARK SPA > Intranet SPA'dan tasindi): Artifactory -> PROD intranet
+  // Nginx, yalniz ilk kurulum. ADMIN_DISI_OKUMA'da DEGIL (router kapisi Admin olmayani durdurur) ve her uc ayrica
+  // requireAdmin; sekme kapisi /spa-discovery (spadiscovery ya da spa). Aday kaynagi SPA Envanter Ozeti (ayni
+  // hesap ve 60 sn bellek). Ayrinti: spa-paket-kurulum.cjs.
+  require('./spa-paket-kurulum.cjs').mount(router, {
+    adaySatirlari: async (fresh) =>
+      require('./spa-envanter-birlestir.cjs').paketAdaySatirlari(await ozetHesabi(fresh)),
+    ozetSil: () => {
+      _ozetMemo = null;
+    },
+  });
+
   // Kullanilmayan dosyalar (2026-09-22): nginx -T'nin yuklemedigi conf dosyalari, yalniz onlarda
   // gecen sertifikalar, ssl/ altinda referanssiz dosyalar. Sunucu bazinda; ?host= tek sunucu.
   // ── GERCEK SPA KESFI (kullanici, 2026-10-01) ───────────────────────────────────────
@@ -2352,9 +2383,6 @@ function minDays(parsed) {
 
 module.exports = {
   initNginxConsole,
-  // Nginx ARK SPA > Intranet SPA (2026-10-19) Gercek SPA Kesfi'nin AYNI hesabini okur (devam eden
-  // hesaba katilir; ayni anda acilan iki sayfa tek hesap).
-  spaKesfiPaylas: spaHesapPaylas,
   _adminKapisi: adminKapisi,
   _ADMIN_DISI_OKUMA: ADMIN_DISI_OKUMA,
   _SEKME_YOLLARI: SEKME_YOLLARI,

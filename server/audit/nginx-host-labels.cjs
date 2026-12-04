@@ -113,10 +113,10 @@ function etkinListe(oto, e) {
 
 // -- HER YERDE GECERLI (kullanici, 2026-11-12: "etiket her yerde gecerli olsun, SPA'ya da bagla") --
 // Ayni haritayi okuyanlar: Envanter, Nginx Hub sunucu listesi + drift, API Envanteri, SPA Uygulamalari
-// (spa-rp), Denetim SPA matrisi + kapsami, Nginx Locations, ARK SPA Raporu (yalniz gosterim), survey
-// 'nginx-hosts' etiketi. KASITLI OLARAK OKUMAYANLAR (otomasyon / birlestirme anahtari conf.d adidir):
+// (spa-rp), Denetim SPA matrisi + kapsami, Nginx Locations, survey 'nginx-hosts' etiketi (ARK SPA Raporu
+// 2026-12-04'te kalkti). KASITLI OLARAK OKUMAYANLAR (otomasyon / birlestirme anahtari conf.d adidir):
 // survey 'nginx-services' / 'nginx-locations' degerleri, nginx-migration (PROD tasima hesabi),
-// nginx_ops tanim okuma, trafik anahtarlari (spaTrafikAnahtari), yuk testi.
+// nginx_ops tanim okuma, trafik anahtarlari, yuk testi.
 // tekEtiket kurali: yalniz 'degistir' + TEK etiket bir TANIMIN servisini belirler. Kisa bellek onbellegi: her istek Portal DB'ye gitmesin. Yazinca/silince onbellek bosalir ve
 // dinleyiciler (baska modullerin yanit onbellekleri) haber alir: eski service listesi kalmasin.
 const ONBELLEK_MS = 30 * 1000;

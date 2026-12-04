@@ -56,12 +56,9 @@ export const PAGES: PageElement[] = [
   // 2026-11-13 (kullanici): Reboot Kontrolu ve Retirement BMW Hub menusunde ayri sayfa (once BMW Hub sayfasinda sekme).
   { id: 'RebootKontrolu', label: 'Reboot Kontrolü', route: '/reboot-kontrolu' },
   { id: 'Retirement', label: 'Retirement', route: '/retirement' },
-  // Nginx ARK SPA (2026-10-13): iki sayfa. element_key 'ArkSpaRaporu' DEGISMEDI (mevcut gorunurluk
-  // kurallari ve /api/spa-report kapisi ona bagli); yalniz etiket + adres.
-  { id: 'ArkSpaRaporu', label: 'SPA Raporu', route: '/ark-spa/spa-raporu' },
-  // Glomo Gecis Plani sayfasi 2026-11-23'te kaldirildi; eski DB menu kaydini removeRetiredPages siler.
-  // Intranet SPA (2026-10-19): yuk + ekip kullanim beyani, kendi gorunurluk anahtari.
-  { id: 'ArkIntranetSpa', label: 'Intranet SPA', route: '/ark-spa/intranet-spa' },
+  // Glomo Gecis Plani sayfasi 2026-11-23'te, Nginx ARK SPA grubu (SPA Raporu, Intranet SPA) 2026-12-04'te
+  // kaldirildi; eski DB menu kayitlarini removeRetiredPages siler. Intranet SPA'nin paket kurulumu ve gecis
+  // takvimi Nginx Hub > SPA Uygulamalari > Envanter > Intranet'te.
   // "Linkler" sayfasi: 2026-09-19 menu/route kaldirildi, 2026-10-02 sayfa bileseni ve
   // Dashboard'daki favori bolumu de silindi (Dashboard /api/links'e 403 aliyordu).
   // /api/links ve portal_links tablosu YERINDE (veri kaybolmadi); geri acmak icin sayfa
@@ -105,12 +102,6 @@ export const NAV_GROUPS: NavGroupDef[] = [
       'OcpSorgu',
       'YukTesti',
     ],
-  },
-  // Nginx ARK SPA Raporu (2026-09-28): tum servisler icin tek liste, kendi bolumu
-  {
-    id: 'arkspa',
-    label: 'Nginx ARK SPA',
-    itemIds: ['ArkSpaRaporu', 'ArkIntranetSpa'],
   },
   { id: 'performance', label: 'Performance', itemIds: ['Performance'] },
   // 2026-07-28: "LogX" ust-seviye grubu KALDIRILDI; LogX artik bu grubun alt ogesi.

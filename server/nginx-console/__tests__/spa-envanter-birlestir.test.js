@@ -93,6 +93,15 @@
 //        rpIstekNeden; yoksa null / bos (uydurulmaz)
 //   EB43 trafik.ocp (Envanter > Intranet, OpenShift'te istek): TUM uzun route'lar (S8'in ilgili ayrimindan
 //        bagimsiz); route 0 olculduyse 'yok', okunamadiysa olculemedi (yok DEGIL); PROD disi null
+//   EB44 paket kurulumu adaylari (paketAdaySatirlari, 2026-12-04): yalniz PROD intranet SPA'nin intranet
+//        filosunda hic izi yoksa; hedef olculen 'yok' sunucular, olculemeyen ayri; kismi aday degil; SPA kesfi
+//        okunamadiysa ya da intranet filosunun hicbir sunucusu olculmediyse okunamadi (bos liste "aday yok" DEGIL)
+//   EB44b karisik route'lu uygulama (eski Intranet SPA raporu 'karisik'i aday sayardi): sinif networkDomain'den
+//        (2026-12-02 karari): intranet -> aday, beyansiz -> internet (aday degil, Q7); networkDomain okunamazsa
+//        aday DUSMEZ, 'olculemeyen' listesinde (sebep ag-sinifi-olculemedi) ve ndOkunamadi dolu
+//   EB45 satir.ekip (ns-owners ownersForApp): uygulama sahibi + kaynak, namespace yedegi isaretli, bilinmiyor;
+//        okuyucu dustu / tablolar okunamadi / namespace tablosu okunamadi -> okunamadi (bilinmiyor DEGIL);
+//        e-posta yanita girmez; index.cjs okuyucusu firlatirsa uc yine ok + sebep
 'use strict';
 
 const { test } = require('node:test');
@@ -294,6 +303,41 @@ const rpDetay = () =>
       ]),
     ],
   ]);
+
+const NSO = require('../../audit/ns-owners.cjs');
+/**
+ * Sorumlu ekip (ns-owners loadNamespaceOwners bicimi): kart-ui kendi sahibini tasir (SI51_AGILE); hesap-prod
+ * namespace sahibi (yedek). nsReady false: namespace tablosu okunamadi.
+ */
+function sahipler(o = {}) {
+  const nsOk = o.nsReady !== false;
+  return {
+    ready: true,
+    nsReady: nsOk,
+    appReady: true,
+    byNs: nsOk
+      ? NSO.indexOwners([
+          {
+            namespace: 'hesap-prod',
+            owner_group_name: 'GT-HESAP-NS',
+            owner_email: 'ns@ornek.invalid',
+            lookup_status: 'OK',
+          },
+        ])
+      : new Map(),
+    byApp: NSO.indexAppOwners([
+      {
+        cluster: 'orocpprod1',
+        namespace: 'kart-prod',
+        application: 'kart-ui',
+        owner_group_name: 'GT-KART',
+        owner_email: 'kart@ornek.invalid',
+        kaynak: 'SI51_AGILE',
+        lookup_status: 'OK',
+      },
+    ]),
+  };
+}
 
 function girdi(o = {}) {
   return {
@@ -663,7 +707,16 @@ function cagir(fn, query, role, opts) {
 }
 
 function sahteKaynaklar() {
-  const sayac = { nd: 0, spa: 0, ocp: 0, routeTrafik: 0, routesuz: 0, npDizin: 0, npHostlar: null };
+  const sayac = {
+    nd: 0,
+    spa: 0,
+    ocp: 0,
+    routeTrafik: 0,
+    routesuz: 0,
+    npDizin: 0,
+    ekip: 0,
+    npHostlar: null,
+  };
   const opts = {
     kural: { kip: 'gecis', kaynak: 'varsayilan', hata: null },
     ndOku: async () => {
@@ -686,6 +739,10 @@ function sahteKaynaklar() {
       sayac.npDizin += 1;
       sayac.npHostlar = hosts;
       return { tabloYok: true, satirlar: [] };
+    },
+    ekipOku: async () => {
+      sayac.ekip += 1;
+      return sahipler();
     },
     spaHesap: async () => {
       sayac.spa += 1;
@@ -711,8 +768,8 @@ test('EB8 uclar: rolden bagimsiz yanit, onbellek, tek hesap, fresh, fail-loud, 4
   // Ayni anda gelen iki istek tek hesap.
   const [a, u] = await Promise.all([cagir(ozet, {}, 'Admin', opts), cagir(ozet, {}, 'User', opts)]);
   assert.deepEqual(
-    [sayac.nd, sayac.spa, sayac.ocp, sayac.routeTrafik, sayac.routesuz, sayac.npDizin],
-    [1, 1, 1, 1, 1, 1],
+    [sayac.nd, sayac.spa, sayac.ocp, sayac.routeTrafik, sayac.routesuz, sayac.npDizin, sayac.ekip],
+    [1, 1, 1, 1, 1, 1, 1],
     'es zamanli istekler iki hesap baslatti',
   );
   // N4: non-PROD dizin okuyucusu kurum ayarindaki non-PROD sunucularla cagrilir (PROD sunucusu yok).
@@ -1347,6 +1404,7 @@ const ebKaynaklari = () => ({
   routeTrafikOku: async () => ({ tabloYok: true }),
   routesuzOku: async () => ({ tabloYok: true }),
   npDizinOku: async () => ({ tabloYok: true }),
+  ekipOku: async () => sahipler(),
   spaHesap: async () => ({
     apps: [app('kart-prod', 'kart-ui', internet)],
     coverage: { clusters: [{ cluster: 'orocpprod1', bucket: 'guncel' }] },
@@ -3001,4 +3059,176 @@ test('EB43 trafik.ocp tum uzun route lar: yok olculdu, okunamadi olculemedi, PRO
     'okunamayan route trafigi yok ya da 0 yazildi',
   );
   assert.equal(satirOf(h.yanit, 'bilgi-test').trafik.ocp, null);
+});
+
+// ── Paket kurulumu adaylari (2026-12-04; spa-paket-kurulum.cjs aday kaynagi) ───────────────────
+
+test('EB44 paketAdaySatirlari: PROD intranet SPA, intranet filosunda izi yok; hedef olculen yok sunucular', () => {
+  const yeni = app('yeni-prod', 'yeni-ui', { clusters: ['orocpprod1', 'orocptest1'] });
+  const g = girdi({
+    spa: { apps: [...spaApps(), yeni] },
+    nd: { uygulamalar: [...ndListe(), ndU('yeni-prod', 'yeni-ui', 'var', 'intranet')] },
+  });
+  const h = B.ozetKur(g);
+  const r = B.paketAdaySatirlari(h);
+  assert.equal(r.okunamadi, null);
+  assert.equal(r.hesaplandi, h.yanit.generatedAt);
+  assert.deepEqual([r.olculemeyen, r.ndOkunamadi], [[], null]);
+  // kart-ui / kredi-ui intranette kurulu, hesap-ui kurulu (surum farkli), odeme-ui internet, bilgi-ui test:
+  // yalniz hic izi olmayan intranet SPA aday.
+  assert.deepEqual(
+    r.rows.map((x) => `${x.namespace}/${x.application}`),
+    ['yeni-prod/yeni-ui'],
+  );
+  const a = r.rows[0];
+  assert.deepEqual(a.kurulum, {
+    durum: 'yok',
+    sunucular: [
+      { host: 'ORNGXP50', status: 'YOK' },
+      { host: 'ORNGXP51', status: 'YOK' },
+    ],
+    taranmayan: [],
+  });
+  assert.equal(a.env, 'PROD');
+  assert.deepEqual(a.clusters, ['orocpprod1', 'orocptest1']);
+  assert.deepEqual(
+    a.routeDetay.map((d) => [d.host, d.spa, d.paylasilan]),
+    [['yeni-ui-yeni-prod.apps.ark.sirket.invalid', true, false]],
+  );
+
+  // Bir sunucunun dokumu yok: hedef yalniz olculen sunucu, olculemeyen ayri (oraya kurulmaz; aday dusmez).
+  const v = veriler({ ORNGXP51: { ozet: null, seenAt: null } });
+  const hk = B.ozetKur({ ...g, veriler: v });
+  const k = B.paketAdaySatirlari(hk).rows.find((x) => x.application === 'yeni-ui');
+  assert.deepEqual(k.kurulum.sunucular, [{ host: 'ORNGXP50', status: 'YOK' }]);
+  assert.deepEqual(k.kurulum.taranmayan, ['ORNGXP51']);
+
+  // Kismi kurulum (bir sunucuda dizin var) aday DEGIL: uzerine yazilmaz.
+  const kismi = veriler();
+  kismi.get('ORNGXP50').ozet.pkgs.push(pkg('yeni-prod', 'yeni-ui'));
+  const hm = B.ozetKur({ ...g, veriler: kismi });
+  assert.ok(!B.paketAdaySatirlari(hm).rows.some((x) => x.application === 'yeni-ui'));
+
+  // Hic sunucu olculemedi: aday kumesi bilinmiyor -> okunamadi dolu ("aday yok" DENMEZ); intranet sinifli
+  // uygulamalar 'olculemeyen'de.
+  const hic = veriler({
+    ORNGXP50: { ozet: null, seenAt: null },
+    ORNGXP51: { ozet: null, seenAt: null },
+  });
+  const hs = B.paketAdaySatirlari(B.ozetKur({ ...g, veriler: hic }));
+  assert.deepEqual(hs.rows, []);
+  assert.equal(hs.okunamadi, 'PROD intranet Nginx sunucularının hiçbirinin Nginx Hub dökümü yok.');
+  assert.deepEqual(
+    hs.olculemeyen.find((x) => x.application === 'yeni-ui'),
+    { namespace: 'yeni-prod', application: 'yeni-ui', sebep: 'intranet-filosu-olculemedi' },
+  );
+  // Intranet filosunda sunucu tanimsiz: yine okunamadi (bos filo "aday yok" DEGIL).
+  const filosuz = B.ozetKur({ ...g, filolar: g.filolar.filter((f) => f.id !== 'intranet') });
+  assert.equal(
+    B.paketAdaySatirlari(filosuz).okunamadi,
+    'PROD intranet Nginx filosunda sunucu tanımlı değil.',
+  );
+
+  // SPA kesfi okunamadi: satir yok AMA okunamadi dolu ("aday yok" denmez).
+  const o = B.paketAdaySatirlari(B.ozetKur(girdi({ spa: { okunamadi: 'tablo yok' } })));
+  assert.deepEqual([o.rows, o.okunamadi], [[], 'tablo yok']);
+});
+
+test('EB44b karisik route: sinif networkDomain; okunamazsa olculemeyen (aday sessizce dusmez)', () => {
+  const karma = app('karma-prod', 'karma-ui', {
+    ag: 'karisik',
+    agSay: { reencrypt: 1, passthrough: 1 },
+    routeDetay: [
+      {
+        host: 'karma-ui-karma-prod.apps.ark.sirket.invalid',
+        clusters: ['orocpprod1'],
+        terms: ['reencrypt'],
+        spa: true,
+        paylasilan: false,
+      },
+      {
+        host: 'karma-ui-dis-karma-prod.apps.ark.sirket.invalid',
+        clusters: ['orocpprod1'],
+        terms: ['passthrough'],
+        spa: true,
+        paylasilan: false,
+      },
+    ],
+  });
+  const kos = (nd) =>
+    B.paketAdaySatirlari(B.ozetKur(girdi({ spa: { apps: [...spaApps(), karma] }, nd })));
+  const ad = (r) => r.rows.map((x) => x.application);
+  // networkDomain intranet: aday (eski raporun 'karisik' adayi korunur).
+  const ic = kos({ uygulamalar: [...ndListe(), ndU('karma-prod', 'karma-ui', 'var', 'intranet')] });
+  assert.ok(ad(ic).includes('karma-ui'), 'networkDomain intranet karisik uygulama aday olmadi');
+  // Beyan yok: internet sayilir (kullanici karari Q7), aday degil ve olculemeyen de degil.
+  const beyansiz = kos({ uygulamalar: [...ndListe(), ndU('karma-prod', 'karma-ui', 'yok', null)] });
+  assert.ok(!ad(beyansiz).includes('karma-ui'));
+  assert.ok(!beyansiz.olculemeyen.some((x) => x.application === 'karma-ui'));
+  // networkDomain okunamadi: karisik route sinif vermez -> olculemeyen; aday listesi "yok" demez.
+  const nd = kos({ okunamadi: 'nd yok', uygulamalar: [] });
+  assert.ok(!ad(nd).includes('karma-ui'));
+  assert.deepEqual(
+    nd.olculemeyen.find((x) => x.application === 'karma-ui'),
+    { namespace: 'karma-prod', application: 'karma-ui', sebep: 'ag-sinifi-olculemedi' },
+  );
+  assert.equal(nd.ndOkunamadi, 'nd yok');
+});
+
+test('EB45 satir.ekip: uygulama sahibi, namespace yedegi, bilinmiyor, okunamadi (bilinmiyor DEGIL)', async () => {
+  const ekip = (g) => B.ozetKur({ ...girdi(), ekip: g }).yanit;
+  const y = ekip(B.ekipGirdisi({ deger: sahipler() }));
+  assert.equal(y.okunamadi.ekip, null);
+  assert.deepEqual(satirOf(y, 'kart-prod').ekip, {
+    durum: 'var',
+    gruplar: ['GT-KART'],
+    kaynaklar: ['SI51_AGILE'],
+    namespaceSahibi: false,
+    sebep: null,
+  });
+  assert.deepEqual(satirOf(y, 'hesap-prod').ekip, {
+    durum: 'var',
+    gruplar: ['GT-HESAP-NS'],
+    kaynaklar: ['NAMESPACE'],
+    namespaceSahibi: true,
+    sebep: null,
+  });
+  assert.equal(satirOf(y, 'kredi-prod').ekip.durum, 'bilinmiyor');
+  // E-posta yanita girmez (ekran grup adini gosterir).
+  assert.ok(!JSON.stringify(y.satirlar).includes('ornek.invalid'), 'e-posta yanita sizdi');
+
+  // Namespace tablosu okunamadi: kendi sahibi olmayan uygulama 'okunamadi' (bilinmiyor DEGIL); kendi sahibi var.
+  const n = ekip(B.ekipGirdisi({ deger: sahipler({ nsReady: false }) }));
+  assert.equal(satirOf(n, 'kart-prod').ekip.durum, 'var');
+  assert.deepEqual(
+    [satirOf(n, 'kredi-prod').ekip.durum, satirOf(n, 'kredi-prod').ekip.sebep],
+    ['okunamadi', 'namespace sahiplik tablosu okunamadı'],
+  );
+
+  // Okuyucu dustu / iki tablo da okunamadi / okuyucu baglanmadi: her satir okunamadi + yanitta sebep.
+  for (const [g, sebep] of [
+    [B.ekipGirdisi({ okunamadi: 'db yok' }), 'db yok'],
+    [B.ekipGirdisi({ deger: { ready: false } }), 'sorumlu ekip tabloları okunamadı'],
+    [undefined, 'ekip okuması yapılmadı'],
+  ]) {
+    const r = ekip(g);
+    assert.equal(r.okunamadi.ekip, sebep);
+    for (const s of r.satirlar) assert.deepEqual([s.ekip.durum, s.ekip.gruplar], ['okunamadi', []]);
+  }
+
+  // index.cjs okuyucu haritasi: ekip okuyucusu firlatirsa hesap dusmez, sebep yanita gelir.
+  geciciDizin();
+  const idx = require('../index.cjs');
+  idx._ozetSifirlaForTest();
+  const { opts } = sahteKaynaklar();
+  const hi = await idx._ozetHesaplaForTest({
+    ...opts,
+    ekipOku: async () => {
+      throw new Error('sahip db yok');
+    },
+  });
+  assert.equal(hi.yanit.ok, true);
+  assert.equal(hi.yanit.okunamadi.ekip, 'sahip db yok');
+  assert.equal(satirOf(hi.yanit, 'kart-prod').ekip.durum, 'okunamadi');
+  idx._ozetSifirlaForTest();
 });

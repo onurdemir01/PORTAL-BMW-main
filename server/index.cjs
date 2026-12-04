@@ -263,11 +263,6 @@ async function main() {
     { name: 'appHub', init: () => require('./app-hub/index.cjs').initAppHub(app), optional: true },
     { name: 'oco', init: () => require('./oco/index.cjs').initOco(app), optional: true },
     {
-      name: 'spa-report',
-      init: () => require('./spa-report/index.cjs').initSpaReport(app),
-      optional: true,
-    },
-    {
       name: 'nginxCis',
       init: () => require('./nginx-cis/index.cjs').initNginxCis(app),
       optional: true,

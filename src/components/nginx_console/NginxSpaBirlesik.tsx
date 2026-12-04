@@ -29,7 +29,7 @@
 // internet / intranet tablosu (kaçı Nginx'te). Eski Özet (SpaEnvanterOzet: sınıflama matrisi, S1-S8 kartları,
 // satır tablosu) davranışı değişmeden dördüncü bölüm "Bulgular"a taşındı. Uçları /spa-discovery/envanter/ozet.
 // BÖLÜM ADRESTE: `?tab=spadiscovery&bolum=ozet|kesif|envanter|bulgular` okunur (spaBolumCoz); bölüm değişince
-// yazılır (`replace`; IntranetSpaPage kalıbı). Geçersiz bölüm (eski `bolum=kapsam` yer imleri dahil)
+// yazılır (`replace`: geri tuşu bölüm geçmişiyle dolmaz). Geçersiz bölüm (eski `bolum=kapsam` yer imleri dahil)
 // varsayılana düşer; `bolum=ozet` ya da bölümsüz eski derin link Bulgular süzgeç parametresi (OZET_PARAMLARI:
 // soru, sorun, ac ...) taşıyorsa Bulgular açılır. Bulgular'dan çıkınca bu parametreler silinir.
 import React from 'react';

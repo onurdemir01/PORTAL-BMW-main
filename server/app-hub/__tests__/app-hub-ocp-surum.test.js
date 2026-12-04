@@ -187,7 +187,7 @@ test('OS3 oku: bos cluster listesi hata; N+1 satirda kesildi ve son grup atilir'
 });
 
 test('OS4 ortak kural: anaImajEtiketi kodlari paket kurulumu uyarilariyla birebir', () => {
-  const P = require('../../spa-report/paket-kurulum.cjs');
+  const P = require('../../nginx-console/spa-paket-kurulum.cjs');
   const nes = (...imajlar) => [{ istenen: 1, containerlar: imajlar.map((imaj) => ({ imaj })) }];
   const vakalar = [
     [nes(`${REG}/kart-prod/kart-ui:1.0.0`), null, null],
