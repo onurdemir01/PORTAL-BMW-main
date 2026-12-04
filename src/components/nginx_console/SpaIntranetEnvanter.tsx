@@ -1,4 +1,4 @@
-// src/components/nginx_console/SpaIntranetEnvanter.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Intranet
+// src/components/nginx_console/SpaIntranetEnvanter.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları › Intranet
 // (2026-12-02 ADIM E).
 //
 // Kullanıcı: PROD intranet Nginx filosundaki intranet SPA'ları; satır = uygulama. Sütunlar Uygulama, Sürüm (sunucu

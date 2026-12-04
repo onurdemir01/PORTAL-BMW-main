@@ -460,7 +460,7 @@ function paketIndeksi(pkgs) {
 
 /**
  * OCP (namespace, uygulama) -> sunucudaki paket. Once dogrudan; yoksa PROD eski yazimi (dizin ns'i
- * -prod EKSIZ). Ayni oncelik servis-envanter ocpAnahtarlari / ndEsle ile (ters yon).
+ * -prod EKSIZ). Ayni oncelik servis-envanter ndEsle ile (ters yon).
  * @returns {{pkg: object|null, eslesme: 'dogrudan'|'prod-eksiz'|null}}
  */
 function paketEsle(indeks, ns, app) {
@@ -1658,7 +1658,7 @@ function uygulamaRouteIstegi(routeAnahtarlari, rt, o) {
 }
 
 /**
- * Uygulamanin OpenShift'te aldigi istek (Envanter > Intranet, 2026-12-02 ADIM E): TUM uzun route'lar (kisa DNS
+ * Uygulamanin OpenShift'te aldigi istek (Nginx filolari > Intranet, 2026-12-02 ADIM E): TUM uzun route'lar (kisa DNS
  * haric; ilgili / ilgisiz ayrimi YOK, S8 sorusundan bagimsiz). uygulamaRouteIstegi'nin `routelar` listesinden.
  *   null        uzun route yok (route duzeyi soru yok; ekran Dynatrace'e duser)
  *   var         >=1 uzun route istek / baglanti aldi

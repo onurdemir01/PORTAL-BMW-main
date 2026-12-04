@@ -41,7 +41,6 @@ const ACIK = [
   '/blob/abc123',
   '/spa-discovery',
   '/spa-discovery/rp',
-  '/spa-discovery/envanter/paket',
   '/spa-discovery/envanter/servis',
   '/spa-discovery/envanter/ozet',
   '/spa-discovery/envanter/ozet/uygulama',
@@ -190,11 +189,10 @@ test('AK7 CIS: skor ve sunucu ayrintisi okunur; istisna, kabul edilen deger ve y
   );
 });
 
-test('AK8 Envanter (Servisler / Paketler) uclari spadiscovery sekmesine bagli; eski drift yollari kapali', () => {
+test('AK8 Nginx filolari (servis) ve ozet uclari spadiscovery sekmesine bagli; eski drift ve paket yollari kapali', () => {
   // Kullanici (2026-11-30): bu veri artik SPA Uygulamalari'nda. Tutarlilik'i (drift) gorup SPA
   // Uygulamalari'ni goremeyen bu veriyi GORMEZ; SPA Uygulamalari'ni goren gorur.
   for (const path of [
-    '/spa-discovery/envanter/paket',
     '/spa-discovery/envanter/servis',
     '/spa-discovery/envanter/servis/',
     '/spa-discovery/envanter/ozet',
@@ -208,6 +206,8 @@ test('AK8 Envanter (Servisler / Paketler) uclari spadiscovery sekmesine bagli; e
   for (const path of [
     '/drift/paket',
     '/drift/servis',
+    // Paketler ekrani ve ucu 2026-12-04'te kalkti: yol Admin disina acik kalmaz.
+    '/spa-discovery/envanter/paket',
     '/spa-discovery/envanter/ozetx',
     '/spa-discovery/envanter/ozet/baska',
     '/spa-discovery/envanter/uygulama',
@@ -225,7 +225,10 @@ test('AK8 Envanter (Servisler / Paketler) uclari spadiscovery sekmesine bagli; e
     !/router\.get\('\/drift\/(paket|servis)'/.test(s),
     'eski /drift/(paket|servis) rotasi duruyor',
   );
-  assert.ok(s.includes("router.get('/spa-discovery/envanter/paket'"), 'paket rotasi yok');
+  assert.ok(
+    !s.includes("router.get('/spa-discovery/envanter/paket'"),
+    'kaldirilan Paketler rotasi geri gelmis',
+  );
   assert.ok(s.includes("router.get('/spa-discovery/envanter/servis'"), 'servis rotasi yok');
 });
 

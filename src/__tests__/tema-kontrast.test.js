@@ -113,6 +113,10 @@ const METIN_CIFTLERI = [
   ],
   ['--text-primary', '--status-warning-bg', 'uyari kutusu govde metni'],
   ['--text-secondary', '--status-danger-bg', 'hata ozeti satir numarasi'],
+  // SPA Uygulamalari > Ozet (I21, 2026-12-04): Internet basligi / sutunu kalin mavi, Intranet kalin yesil; baslik
+  // tablo basligi zemininde, sayilar kart ustunde (--bg-surface ciftleri yukarida).
+  ['--accent', '--bg-elevated', 'SPA Ozet Internet basligi (tablo basligi zemini)'],
+  ['--status-success', '--bg-elevated', 'SPA Ozet Intranet basligi (tablo basligi zemini)'],
   ['--text-primary', '--status-danger-bg', 'hata kutusu / hata ozeti govde metni'],
 ];
 

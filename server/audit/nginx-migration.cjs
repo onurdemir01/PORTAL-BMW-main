@@ -187,7 +187,7 @@ module.exports = {
   resolveTarget,
   buildResolverMaps,
   migrationGroups,
-  // conf.d ad kurali (<SERVIS>-<ORTAM>) + servis adi normalizasyonu: SPA Uygulamalari > Envanter > Servisler
+  // conf.d ad kurali (<SERVIS>-<ORTAM>) + servis adi normalizasyonu: SPA Uygulamalari > Nginx filolari (servis envanteri)
   // ve RP servisi ayni kurali kullanir (kopyalanmaz).
   servisAnahtari,
   sahteServisMi,

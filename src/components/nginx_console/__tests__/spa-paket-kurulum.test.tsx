@@ -1,4 +1,4 @@
-// src/components/nginx_console/__tests__/spa-paket-kurulum.test.tsx — SPA Uygulamaları › Envanter › Intranet >
+// src/components/nginx_console/__tests__/spa-paket-kurulum.test.tsx — SPA Uygulamaları › Nginx filoları › Intranet >
 // paket kurulumu (2026-11-23; 2026-12-04 Nginx ARK SPA › Intranet SPA'dan taşındı, eski IntranetPaketKurulum.test.tsx).
 //
 // Kullanici: PROD intranet Nginx'e gelmeyen paketleri gecisleri beklemeden Artifactory'den cekmek.

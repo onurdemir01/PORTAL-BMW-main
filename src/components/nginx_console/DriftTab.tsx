@@ -5,7 +5,8 @@
 // sha256'si karsilastirilir (sunucu tarafi: nginx-console/drift.cjs). Satir = dosya; durum:
 // farkli (k surum: hangi sunucu hangi surumde, cogunluk ustte) / eksik (bazi sunucularda yok) /
 // sunucuya ozel (yolunda host adi ya da yedek kalibi - beklenen). Ayni olanlar sayilir, listelenmez.
-// Paketler / Servisler 2026-11-30'dan beri burada degil: SPA Uygulamalari > Envanter.
+// Paketler / Servisler 2026-11-30'dan beri burada degil (SPA Uygulamalari'na tasindi, 2026-12-04'te kalkti;
+// surum / esitlik SPA Uygulamalari > Nginx filolari'nda).
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ArrowPathIcon,

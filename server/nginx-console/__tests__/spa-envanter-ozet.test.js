@@ -5,7 +5,7 @@
 //   SO1  kisaDnsMi / hostTuru: noktasiz kisa; bos ya da null kisa DEGIL; -<ns> / -<ns eksiz> uzun; diger noktali ozel
 //   SO2  routeSinifi tablosu: yalniz uzun route karar verir; kisa DNS ayri sayilir; ozel alan adi karara girer
 //   SO3  agKarari (spa-discovery) ayni kurali kullanir: uzun P + kisa R -> internet (karisik DEGIL), yalniz kisa
-//        -> yok; RP yalniz internet / karisik icin aranir; ag sinifi (Envanter > Intranet, paket kurulumu adayi)
+//        -> yok; RP yalniz internet / karisik icin aranir; ag sinifi (Nginx filolari > Intranet, paket kurulumu adayi)
 //        kisa DNS'ten intranet olmaz; host'suz eski girdi uzun sayilir
 //   SO4  ndEtkin: durum x bayat; yok = internet; buyuk/kucuk harf; configmap_yok olculemedi; bayat kullanilmaz
 //   SO5  sinifKarari gecis: tablonun her hucresi; celiskide isSinifi ROUTE; yok + reencrypt uyumsuz beyan-eksik;
@@ -93,7 +93,7 @@
 //   SO46 agSinifi (2026-12-02): networkDomain kazanir (yok = internet); kullanilamazsa route yedegi, o da yoksa
 //        olculemedi; nginxKurulumuOf: PROD bulundugu filo / duz paket / olculemedi / yok; non-PROD RP tanimi,
 //        kapsam disi, internet SPA'da olculemeyen RP olculemedi ('yok' DEGIL)
-//   SO48 ocpIstegi (Envanter > Intranet, 2026-12-02): TUM uzun route'lar (ilgili ayrimi yok, kisa DNS yok); uzun
+//   SO48 ocpIstegi (Nginx filolari > Intranet, 2026-12-02): TUM uzun route'lar (ilgili ayrimi yok, kisa DNS yok); uzun
 //        route yoksa null; 1 yok + 1 olculemedi -> olculemedi ('yok' DEGIL); req7 yalniz olculenden (yoksa null);
 //        olculemeyen route / yalniz baglanti / kisa pencere -> altSinir
 'use strict';
@@ -265,7 +265,7 @@ test('SO3 agKarari: kisa DNS karara girmez; RP ve ag sinifi ayni kurali gorur', 
   assert.deepEqual(yarim['yarim-ui'].agSay, { passthrough: 2, hostOkunmadi: 1 });
   assert.deepEqual(yarim['yarim-ui'].hosts, [uzun('yarim-ui')]);
   assert.equal(apps['gercek-karma'].ag, 'karisik', 'iki uzun route karisik kalmali');
-  // Ag sinifi (Envanter > Intranet ve paket kurulumu adayi; eskiden Intranet SPA raporu, 2026-12-04'te kalkti)
+  // Ag sinifi (Nginx filolari > Intranet ve paket kurulumu adayi; eskiden Intranet SPA raporu, 2026-12-04'te kalkti)
   // networkDomain okunamayinca gecis kipinde route yedegine duser: yalniz uzun route sinifini gorur.
   const B = require('../spa-envanter-birlestir.cjs');
   const sinif = B.listeAgSiniflari(

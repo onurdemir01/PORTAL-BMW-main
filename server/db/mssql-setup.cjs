@@ -1662,7 +1662,7 @@ const TABLES = [
     // Intranet SPA gecis takvimi (2026-11-27): Admin'in yukledigi CSV; anahtar (set, namespace, uygulama),
     // her uygulama DC basina bir satir. Yukleme / tarih duzeltme ekrani (Nginx ARK SPA > Intranet SPA)
     // 2026-12-04'te kalkti; tablo ve veri KALIR (DROP / DELETE yok). Portal artik yalniz OKUR:
-    // server/nginx-console/spa-gecis-takvimi.cjs (SPA Uygulamalari > Envanter > Intranet "Gecis" sutunu).
+    // server/nginx-console/spa-gecis-takvimi.cjs (SPA Uygulamalari > Nginx filolari > Intranet "Gecis" sutunu).
     name: 'intranet_spa_takvim',
     sql: `
       CREATE TABLE intranet_spa_takvim (
@@ -4230,7 +4230,7 @@ const PLAYBOOK_REGISTRY_SEED = [
     // Intranet SPA paket kurulumu (2026-11-23): Nginx'e gelmeyen PROD intranet SPA paketini Artifactory'den
     // ceker, application.json'u uygulamanin route'undaki /config'ten alir (bastionsuz) ve mevcut deployment
     // betikleriyle ilk kez kurar. Portal tarafi server/nginx-console/spa-paket-kurulum.cjs (Nginx Hub > SPA
-    // Uygulamalari > Envanter > Intranet; 2026-12-04'e kadar Nginx ARK SPA > Intranet SPA).
+    // Uygulamalari > Nginx filolari > Intranet; 2026-12-04'e kadar Nginx ARK SPA > Intranet SPA).
     key_name: 'spa_package_install',
     display_name: 'Intranet SPA — Paket Kurulumu',
     category: 'nginx',

@@ -270,7 +270,7 @@ function trafikOf(a, rp, routeIstek) {
   return {
     // OCP router route duzeyi (2026-12-02; PROD, ilgili uzun route'lar). networkDomain'den TUREMEZ: herkese.
     route: routeIstekKisa(routeIstek),
-    // OpenShift'te istek (Envanter > Intranet): TUM uzun route'lar; null = uzun route yok ya da PROD degil.
+    // OpenShift'te istek (Nginx filolari > Intranet): TUM uzun route'lar; null = uzun route yok ya da PROD degil.
     ocp: OZ.ocpIstegi(routeIstek),
     istek: a.istek || 'olcum-yok',
     reqShown: a.reqShown ?? null,
@@ -281,7 +281,7 @@ function trafikOf(a, rp, routeIstek) {
     rp: a.rp || 'uygulanamaz',
     rpIstek: a.rpIstek || 'uygulanamaz',
     rpReq7: a.rpReq7 ?? null,
-    // rpReq7'nin alt sinir olup olmadigi (Envanter > Internet): en kisa pencere, olculen/olculebilir tanim,
+    // rpReq7'nin alt sinir olup olmadigi (Nginx filolari > Internet): en kisa pencere, olculen/olculebilir tanim,
     // alt sinir nedenleri (spa-rp rpIstekNeden; 'var' iken de yazilir).
     rpPencereSa: a.rpPencereSa ?? null,
     rpOlcum: a.rpOlcum ?? null,
@@ -814,7 +814,13 @@ function tarananKumeler(spa) {
 const KESIF_YOK = 'SPA keşfi hiçbir cluster taramamış (keşif koşmamış)';
 const kesifYokMu = (spa) => !spa.okunamadi && !(spa.coverage?.clusters || []).length;
 
-function kesifSagligi(spa, ortamKumeleri) {
+/**
+ * SPA kesfi (gunluk is): okunamadi / olculmedi (hic cluster yok) / bayat (son kosuda guncel olmayan cluster ya da
+ * son kosu GUNLUK_TAZE_GUN'den eski: is kosmayi biraktiysa son kosudaki cluster'lar 'guncel' kovasinda kalir,
+ * yas ayrica olculur) / kismi (kurum ayarindaki bir cluster taranmadi) / taze.
+ * @param {number} [nowMs]  verilmezse son kosunun yasi olculmez (yalniz ortamKapsami isteyen cagiran)
+ */
+function kesifSagligi(spa, ortamKumeleri, nowMs) {
   if (spa.okunamadi) return { durum: 'okunamadi', sebep: spa.okunamadi };
   const c = spa.coverage || {};
   const kumeler = c.clusters || [];
@@ -832,9 +838,12 @@ function kesifSagligi(spa, ortamKumeleri) {
   }
   // Kurum ayarindaki bir cluster hic taranmadiysa kesif 'taze' DEGIL: kapsam kismi.
   const eksikKapsam = Object.values(ortamKapsami).some((k) => k.taranan < k.beklenen);
+  // Son kosu tarihi yoksa (durum kaydi okunamadi / eski yukleyici) yasi olculemez: 'taze' denmez.
+  const kosuEski =
+    Number.isFinite(nowMs) && gunYasi(c.lastRun || spa.scanDate || '', nowMs) > GUNLUK_TAZE_GUN;
   let durum = 'taze';
   if (!kumeler.length) durum = 'olculmedi';
-  else if (sorunlu.length) durum = 'bayat';
+  else if (sorunlu.length || kosuEski) durum = 'bayat';
   else if (eksikKapsam) durum = 'kismi';
   return {
     durum,
@@ -1147,7 +1156,7 @@ function npDizinSagligi(np) {
  * @type {ReadonlyArray<readonly [string, (g: any) => {durum: string}]>}
  */
 const VERI_KAYNAKLARI = Object.freeze([
-  Object.freeze(['kesif', (g) => kesifSagligi(g.spa, g.ortamKumeleri)]),
+  Object.freeze(['kesif', (g) => kesifSagligi(g.spa, g.ortamKumeleri, g.nowMs)]),
   Object.freeze(['nd', (g) => ndSagligi(g.nd)]),
   Object.freeze(['dokum', (g) => dokumSagligi(g.sunucular)]),
   Object.freeze(['dynatrace', (g) => dynatraceSagligi(g.spa, g.nowMs)]),
@@ -1424,6 +1433,7 @@ function listeYaniti(g, satirlar, ctx) {
     filo: g.filoBilgisi || null,
     npFilo: npFiloOf(ctx.np.sunucular),
     veriSagligi: veriSagligiKur(g),
+    kesifNotlari: kesifNotlari(g.spa),
     routesuz: g.routesuzYanit,
   };
   if (g.spa.okunamadi || kesifYokMu(g.spa))
@@ -1739,6 +1749,45 @@ function spaGirdisi(o) {
     rpDetay: v?.rpDetay || null,
     eslesmeyenNs: eslesmeyenNsOf(v?.rows),
     olcum: v?.olcum instanceof Map ? v.olcum : null,
+    // Veri tazeligi uyarilari (kesifNotlari): taramanin ozeti, satira gomulmez.
+    appSummary: v?.appSummary || null,
+    byMatch: v?.summary?.byMatch || null,
+    platformHidden: v?.platformHidden || null,
+  };
+}
+
+/**
+ * SPA Uygulamalari sayfasinin tepesindeki veri tazeligi uyarilari (2026-12-04, kullanici karari P1): eski
+ * "Tarama kapsami ve veri notlari" katlanirinin kaynaklari. Ek sorgu yok; SPA kesfi sonucundan. Kesif
+ * okunamadiysa null (uyari "okunamadi" veri sagligindan gelir). Sayi verilmeyen alan null (0 DEGIL).
+ */
+function kesifNotlari(spa) {
+  if (spa.okunamadi) return null;
+  const a = spa.appSummary;
+  return {
+    scanDate: spa.scanDate || null,
+    uygulama: Number.isFinite(a?.apps) ? a.apps : null,
+    spaDegil: Number.isFinite(a?.notSpa) ? a.notSpa : null,
+    byMatch: spa.byMatch || null,
+    platformHidden: spa.platformHidden || null,
+    coverage: spa.coverage || null,
+    rpKapsam: spa.rpKapsam || null,
+  };
+}
+
+/**
+ * GET /spa-discovery/envanter/ozet?tazelik=1: yalniz sayfa ustundeki veri tazeligi satirinin alanlari (ayni hesap,
+ * kucuk govde; satirlar gitmez).
+ */
+function tazelikYaniti(y) {
+  return {
+    ok: true,
+    generatedAt: y.generatedAt,
+    hesaplandi: y.hesaplandi || null,
+    okunamadi: y.okunamadi,
+    filo: y.filo || null,
+    veriSagligi: y.veriSagligi,
+    kesifNotlari: y.kesifNotlari ?? null,
   };
 }
 
@@ -2055,6 +2104,8 @@ module.exports = {
   routesuzGirdisi,
   npDizinGirdisi,
   spaGirdisi,
+  kesifNotlari,
+  tazelikYaniti,
   routesuzAdaylar,
   listeAgSiniflari,
   GUNLUK_TAZE_GUN,

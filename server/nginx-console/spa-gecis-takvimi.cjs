@@ -2,7 +2,7 @@
 //
 // Nginx ARK SPA > Intranet SPA sayfasi (takvim yukleme / tarih duzeltme / set plani ekrani) silindi; kullanici
 // karari: takvim ve set plani tablolari ve verisi KORUNUR (DROP / DELETE yok), CSV yukleme ekrani kalkar, gecis
-// seti ve tarihi SPA Uygulamalari > Envanter > Intranet satirinda "Gecis" sutununda gorunur. Bu modul YAZMAZ.
+// seti ve tarihi SPA Uygulamalari > Nginx filolari > Intranet satirinda "Gecis" sutununda gorunur. Bu modul YAZMAZ.
 //
 // KAYNAK (Portal DB):
 //   intranet_spa_takvim     (set, namespace, uygulama) basina gecis tarihi; uygulama DC basina bir satir (ayni

@@ -1,4 +1,4 @@
-// src/components/nginx_console/spaInternetEnvanterSaf.ts — SPA Uygulamaları › Envanter › Internet sekmesinin saf
+// src/components/nginx_console/spaInternetEnvanterSaf.ts — SPA Uygulamaları › Nginx filoları › Internet sekmesinin saf
 // yardımcıları (SpaInternetEnvanter, 2026-12-02 ADIM D).
 //
 // Kullanıcı (2026-12-02): yeni PROD internet filolarında (Glomo, Non-Glomo) her servis için bir sayfa, servis listesi

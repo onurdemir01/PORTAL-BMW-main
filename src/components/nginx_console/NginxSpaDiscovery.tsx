@@ -44,14 +44,18 @@
 //
 // SADELEŞTİRME (kullanıcı, 2026-12-02; ADIM C):
 //   - Üstteki özet matrisi kalktı (içeriği "Özet" bölümünde); "Reverse proxy · internet SPA'ları" bloğu da onunla.
-//   - Liste YALNIZ SPA uygulamaları gösterir; SPA olmayan route'lu uygulamalar listelenmez (sayısı veri
-//     notlarında), SPA olup olmadığı ölçülemeyenler ayrı sayı + "göster" bağlantısıyla (sessizce düşmez).
+//   - Liste YALNIZ SPA uygulamaları gösterir; SPA olmayan route'lu uygulamalar listelenmez (sayısı sayfa üstündeki
+//     veri tazeliği uyarılarında), SPA olup olmadığı ölçülemeyenler ayrı sayı + "göster" bağlantısıyla (sessizce düşmez).
+//
+// VERİ NOTLARI KALKTI (kullanıcı kararı P1, P7, 2026-12-04): "Tarama kapsamı ve veri notları" ve "Kolonlar ne
+// anlatıyor?" katlanırları kalktı. Uyarıları (taranamayan cluster, eşleşme kanıtı oranı, SPA olmayan sayısı,
+// platform namespace'leri, eksik tarama, reverse proxy kaynakları) sayfa üstündeki veri tazeliği satırının altında,
+// yalnız sorun varsa (SpaVeriTazeligi); kolon açıklamaları sütun başlığının ipucunda.
 //   - Ağ = Özet ile AYNI sınıf (agSinifi: networkDomain kazanır); süzgeç yalnız Tümü / Intranet / Internet /
 //     Diğer (sınıfı ölçülemeyen Diğer'e düşer). Route TLS sınıfı (`ag`) ipucunda ve ayrıntıda ayrıntıdır.
 //   - Glomo kapsam seçici kalktı; servis süzgeci veriden (normalize servis adları, sunucu servisAnahtari).
 //   - Yeni sütunlar: Paket (yeni PROD Nginx filolarında tüm sunucularda eşit mi) ve OpenShift sürümü
 //     (spaUygulamaPaketSaf.ts; veri /spa-discovery/envanter/ozet satırları, Bulgular ile aynı hesap).
-import { GuncellemeRozeti } from '@/components/common/GuncellemeRozeti';
 import {
   Fragment,
   memo,
@@ -74,7 +78,6 @@ import {
 import {
   nginxConsoleApi,
   type NgSpaApp,
-  type NgSpaCoverage,
   type NgSpaDiscovery,
   type NgSpaRpDetay,
   type NgSpaRpHost,
@@ -98,15 +101,6 @@ import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 
 // ORTAK BICIMLENDIRICI (G19): yerel ayar ve saat dilimi tek yerde (utils/datetime.ts).
 const nf = (n: number) => fmtNumber(n);
-
-const DURUM_ETIKETI: Record<string, { t: string; renk: string }> = {
-  ok: { t: 'tarandı', renk: 'var(--status-success)' },
-  kismi: { t: 'kısmi', renk: 'var(--status-warning)' },
-  login: { t: 'giriş yapılamadı', renk: 'var(--status-danger)' },
-  hata: { t: 'taranamadı', renk: 'var(--status-danger)' },
-  erisilemedi: { t: 'sonuç gelmedi', renk: 'var(--status-danger)' },
-  bilinmiyor: { t: 'durum bilinmiyor', renk: 'var(--text-muted)' },
-};
 
 // ── AĞ / RP / RP İSTEĞİ ETİKETLERİ ─────────────────────────────────────────────────────
 const MUTED = 'var(--text-muted)';
@@ -374,208 +368,9 @@ function rpIstekNedenMetni(a: NgSpaApp, k?: NgSpaRpKapsam | null): string {
     .join('\n');
 }
 
-/**
- * CLUSTER KAPSAMI (2026-10-01, ilk üretim koşusu): 43 cluster'ın 27'si hiç veri üretmedi
- * ama ekran yalnızca "0 SPA" diyordu. "Taranamadı" ile "SPA'sı yok" burada AYRILIR.
- * Kovalar AYRIKTIR: her cluster tek sayıda geçer, toplamları cluster sayısıdır.
- */
-function Kapsam({ k }: { k: NgSpaCoverage }) {
-  if (k.error)
-    return (
-      <div className="text-[11px]" style={{ color: 'var(--status-warning)' }}>
-        Kapsam ölçülemedi: {k.error} — hangi cluster'ların taranamadığı şu an bilinmiyor.
-      </div>
-    );
-  if (!k.measured)
-    return (
-      <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-        Cluster tarama durumu kaydı yok (yükleyicinin eski sürümüyle yüklenmiş veri) — hangi
-        cluster'ların taranamadığı bilinmiyor.
-      </div>
-    );
-  const sorunlu = k.clusters.filter((c) => c.bucket !== 'guncel');
-  return (
-    <details open={k.failed > 0} className="text-[11px]">
-      <summary
-        className="cursor-pointer"
-        style={{ color: k.failed ? 'var(--status-danger)' : 'var(--text-secondary)' }}
-      >
-        Kapsam ({nf(k.total)} cluster): {nf(k.ok)} son koşuda tam tarandı
-        {k.older > 0 && <> · {nf(k.older)} önceki koşudan</>}
-        {k.partial > 0 && <> · {nf(k.partial)} kısmi</>}
-        {k.failed > 0 && (
-          <>
-            {' '}
-            · <b>{nf(k.failed)} taranamadı</b>
-          </>
-        )}
-        {k.unknown > 0 && <> · {nf(k.unknown)} durumu bilinmiyor</>}
-        {k.noData > 0 && <> (bunların {nf(k.noData)} tanesinin ekranda hiç verisi yok)</>}
-      </summary>
-      {sorunlu.length > 0 && (
-        // font-size inherit: index.css `table` kurali (katmansiz, 14 px) ozetin 11 px'ini eziyordu.
-        <table className="mt-1.5 w-full" style={{ fontSize: 'inherit' }}>
-          <tbody>
-            {sorunlu.map((c) => {
-              const e =
-                c.bucket === 'onceki'
-                  ? {
-                      t: `son koşuya dahil değildi (son tarama ${c.runDate})`,
-                      renk: 'var(--text-muted)',
-                    }
-                  : DURUM_ETIKETI[c.status] || DURUM_ETIKETI.bilinmiyor;
-              return (
-                <tr
-                  key={c.cluster}
-                  className="border-t"
-                  style={{ borderColor: 'var(--border-subtle)' }}
-                >
-                  <td className="py-0.5 pr-2 font-mono">{c.cluster}</td>
-                  <td
-                    className="py-0.5 pr-2 whitespace-nowrap"
-                    style={{ color: e.renk, fontWeight: 600 }}
-                  >
-                    {e.t}
-                  </td>
-                  <td
-                    className="py-0.5 pr-2 whitespace-nowrap"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    {c.noData
-                      ? 'ekranda verisi yok'
-                      : c.stale
-                        ? `ekrandaki veri ${c.dataDate} tarihli, önceki koşudan`
-                        : `veri ${c.dataDate}`}
-                  </td>
-                  <td className="py-0.5 break-all" style={{ color: 'var(--text-secondary)' }}>
-                    {c.reason || '—'}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-    </details>
-  );
-}
-
 /** Tablo durumu + tarih: "2026-10-01" | "tablo yok" | "okunamadı". */
 const kaynakMetni = (durum: string | undefined, tarih: string) =>
   durum === 'yok' ? 'tablo yok' : durum === 'okunamadi' ? 'okunamadı' : tarih || 'satır yok';
-
-/**
- * RP KAYNAK KAPSAMI: "ölçülemedi"nin NEREDEN geldiği burada yazar. Bir ortamın "tanımsız"
- * sayısı yalnız o ortamın tüm RP sunucuları taranmışsa anlamlıdır.
- */
-function RpKapsamBand({ k }: { k: NgSpaRpKapsam }) {
-  const taranan = k.hostlar.filter((h) => h.taranan).length;
-  const eksikler = Object.entries(k.taranmayan || {});
-  const cozulemeyen = Object.entries(k.cozulemeyen || {}).filter(([, n]) => n > 0);
-  const hedefYok = Object.entries(k.hedefCozulemeyen || {}).filter(([, n]) => n > 0);
-  const t = k.tablolar;
-  // YENI PROD host kipi: o gun hicbir sunucuda '@' satiri yoksa dizin tanimlari olculmez.
-  const yeniProd = k.hostlar.filter((h) => h.rol === 'prod-yeni');
-  const hostKipiYok = t.trf === 'var' && k.hostKipi === false && yeniProd.length > 0;
-  const kovali = k.hostlar.filter((h) => kovaToplam(h.kova) > 0);
-  return (
-    <details
-      open={
-        eksikler.length > 0 ||
-        k.envanterOkunamadi ||
-        k.dynatraceOkunamadi ||
-        !!k.dizinFarkli ||
-        hedefYok.length > 0
-      }
-      className="text-[11px]"
-    >
-      <summary className="cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
-        Reverse proxy kaynakları: config {kaynakMetni(t.cfg, k.configTarih)} · dizin{' '}
-        {kaynakMetni(t.dir, k.dizinTarih)} · trafik {kaynakMetni(t.trf, k.trafikTarih)} · upstream{' '}
-        {kaynakMetni(t.ups, k.upsTarih)} · taranan internet RP {nf(taranan)}/{nf(k.hostlar.length)}
-        {k.proxyKolonu === false && (
-          <b style={{ color: WARN }}> · proxy kolonları yok (PROD "tanımsız" denmiyor)</b>
-        )}
-      </summary>
-      <div className="mt-1 space-y-0.5">
-        {eksikler.map(([env, l]) => (
-          <div key={env} style={{ color: WARN }}>
-            {l.join(', ')} son taramada yok → {env} için "tanımsız" ve "RP isteği yok" denmiyor
-            (ölçülemedi / kısmi).
-          </div>
-        ))}
-        {k.dizinFarkli && (
-          <div style={{ color: WARN }}>
-            Dizin taraması (Nginx_Intranet_Audit {k.dizinTarih || '?'}) config taramasından (
-            {k.configTarih || '?'}) farklı günden → yeni PROD sunucuları o gün taranmış sayılmıyor;
-            PROD için "tanımsız" denmiyor (ölçülemedi).
-          </div>
-        )}
-        {hedefYok.length > 0 && (
-          <div style={{ color: WARN }}>
-            Gerçek arka ucu bulunamayan upstream takma adlı proxy tanımı:{' '}
-            {hedefYok.map(([e, n]) => `${e} ${nf(n)}`).join(' · ')} (upstream{' '}
-            {kaynakMetni(t.ups, k.upsTarih)}) → bu ortamlarda "tanımsız" denmiyor (ölçülemedi).
-          </div>
-        )}
-        {hostKipiYok && (
-          <div style={{ color: MUTED }} data-testid="rp-host-kipi-yok">
-            Yeni PROD uygulama vhost'ları için host kipi ölçümü yok (trafik taramasında '@' satırı
-            üretilmedi: nginx_spa_traffic.sh host kipi henüz koşmadı ya da SPA_HOST_MODE kapalı) →
-            dizin tanımlarının RP isteği "ölçüm kaynağı yok".
-          </div>
-        )}
-        {kovali.length > 0 && (
-          <div style={{ color: MUTED }}>
-            Hiçbir uygulamaya yazılamayan RP isteği (7 gün):{' '}
-            {kovali.map((h) => `${h.host} ${nf(kovaToplam(h.kova))}`).join(' · ')} — bu
-            sunuculardaki uygulamaların 0 isteği alt sınırdır (kısmi).
-          </div>
-        )}
-        {k.envanterOkunamadi && (
-          <div style={{ color: WARN }}>
-            Route envanteri okunamadı — "Route envanteri" ve Ağ çapraz kontrolü ölçülemedi.
-          </div>
-        )}
-        {k.dynatraceOkunamadi && (
-          <div style={{ color: WARN }}>
-            Dynatrace ölçümü okunamadı — "Uygulama isteği" tüm satırlarda ölçülemedi.
-          </div>
-        )}
-        {cozulemeyen.length > 0 && (
-          <div style={{ color: MUTED }}>
-            Keşifteki hiçbir uygulamaya bağlanamayan RP tanımı:{' '}
-            {cozulemeyen.map(([e, n]) => `${e} ${nf(n)}`).join(' · ')}
-            {k.belirsiz > 0 && <> · {nf(k.belirsiz)} belirsiz (birden çok aday)</>} (keşfe girmeyen
-            cluster, API ya da özel alan adı olabilir).
-          </div>
-        )}
-        <div style={{ color: MUTED }}>
-          Sunucular:{' '}
-          {k.hostlar.map((h, i) => (
-            <span key={h.host}>
-              {i > 0 && ' · '}
-              <span
-                className="font-mono"
-                style={{ color: h.taranan ? 'var(--text-secondary)' : WARN }}
-                title={[
-                  `${h.env} · ${h.rol} · ${h.taranan ? 'tarandı' : 'son taramada YOK'} · trafik: ${h.trafik}${h.trafikHata ? ` (${h.trafikHata} log hatası)` : ''}`,
-                  h.hostKipi != null ? `host kipi satırı: ${nf(h.hostKipi)}` : '',
-                  kovaMetni(h.kova),
-                ]
-                  .filter(Boolean)
-                  .join('\n')}
-              >
-                {h.host}
-                {!h.taranan && '✗'}
-              </span>
-            </span>
-          ))}
-        </div>
-      </div>
-    </details>
-  );
-}
 
 // ── HÜCRE YAPI TAŞLARI (2026-10-03) ───────────────────────────────────────────────────
 // Kullanıcı: "kolonlar çok geniş, okumakta zorlanıyorum". Her hücre İKİ SATIR: 1. satır
@@ -680,9 +475,9 @@ function Hucre({
  */
 function SpaDurumRozeti({ a }: { a: NgSpaApp }) {
   // ZAYIF KANIT SATIRDA YOK (kullanici, 2026-11-12: "zayif kanit ibaresini kaldiralim ya da baska yerde
-  // gosterelim"): satira tiklayinca acilan ayrinti panelinde 'SPA kaniti' satirinda yazar; toplam oran
-  // "Tarama kapsami ve veri notlari"nda. SPA OLMAYAN satir 2026-12-02'den beri listelenmez (sayisi veri
-  // notlarinda); rozet yalniz olculemeyen satirda.
+  // gosterelim"): satira tiklayinca acilan ayrinti panelinde 'SPA kaniti' satirinda yazar; toplam oran sayfa
+  // ustundeki veri tazeligi uyarilarinda (SpaVeriTazeligi, ad benzerligi varsa). SPA OLMAYAN satir 2026-12-02'den
+  // beri listelenmez (sayisi ayni uyarilarda); rozet yalniz olculemeyen satirda.
   if (a.spa !== 'bilinmiyor') return null;
   return (
     <Rozet
@@ -1715,7 +1510,8 @@ const KOLONLAR: readonly KolonTanim[] = [
     id: 'uygulama',
     baslik: 'Uygulama',
     alt: 'namespace · ortam',
-    ipucu: "Satıra tıklayınca adreslerin, cluster'ların ve RP tanımlarının tamamı açılır.",
+    ipucu:
+      'Satıra tıklayınca adreslerin, cluster\'ların ve RP tanımlarının tamamı açılır. SPA olup olmadığı ölçülemeyen satırda "SPA ölçülemedi" rozeti. Rozetlerde kesik çerçeve = ölçülemedi (yok / tanımsız değil).',
   },
   {
     id: 'ag',
@@ -2148,7 +1944,8 @@ export default function NginxSpaDiscovery() {
   const [q, setQ] = useState('');
   const [ns, setNs] = useState('tumu');
   // SPA GORUNUMU (kullanici, 2026-12-02): liste yalniz SPA'lar; SPA olup olmadigi olculemeyenler ayri
-  // sayi + baglantiyla (sessizce dusmez). SPA olmayan route'lu uygulama listelenmez (sayisi veri notlarinda).
+  // sayi + baglantiyla (sessizce dusmez). SPA olmayan route'lu uygulama listelenmez (sayisi sayfa ustundeki
+  // veri tazeligi uyarilarinda, SpaVeriTazeligi).
   const [spa, setSpa] = useState<SpaSecim>('evet');
   const [kalip, setKalip] = useState<KalipSecim>('tumu');
   const [istek, setIstek] = useState<IstekSecim>('tumu');
@@ -2248,8 +2045,6 @@ export default function NginxSpaDiscovery() {
     }
     return m;
   }, [tumApps, ozet]);
-  /** Taramanın tamamı (veri notu: SPA olmayan sayısı tarama düzeyinde). */
-  const spaSayTum = useMemo(() => sayac(tumApps, (a) => a.spa), [tumApps]);
   /**
    * Seçili ortamın SPA dağılımı: "+N SPA olup olmadığı ölçülemedi" düğmesi ve boş sonuç metni listeyle AYNI
    * ortamı sayar (başka ortamın satırını vaat etmez).
@@ -2461,38 +2256,12 @@ export default function NginxSpaDiscovery() {
     );
   }, [satirlar, ortam, baglar]);
 
-  const s = data?.appSummary;
   const rs = data?.summary;
   // HICBIR route ESLESMEDI: "SPA yok" DEGIL, "bakamadik". Ilk uretim kosusunda 4532 route'un
   // tamami eslesmesizdi (servis yetkisi) ve ekran yalnizca "0 SPA" diyordu.
   const hepsiEslesmesiz = !!rs && rs.routes > 0 && rs.unmatched === rs.routes;
   const kovalar = Object.entries(rs?.unmatchedReasons || {}).sort((a, b) => b[1] - a[1]);
-  // ── ESLESME KANITI ORANI (kullanici bulgusu 2026-10-08) ─────────────────────────────
-  // Uygulama satirinda "zayif kanit" rozeti VARDI ama TOPLAM oran ekranda YOKTU; kullanici
-  // ancak SQL ile gorebildi: 26.426 satirin 25.072'si (%94,9) 'ad' eslesmesi, 'selector'
-  // yalnizca 48. Bu sayi butun SPA kararlarinin zeminini anlatiyor ve gorunmek zorunda.
-  //
-  // `selector` = servis selector'u okundu, route'un arkasindaki is yuku KESIN.
-  // `ad`       = servis OKUNAMADI, servisle ayni adi tasiyan is yukune dusuldu - ZAYIF.
-  // ''         = hic eslesmedi.
-  const bm = rs?.byMatch || {};
-  const bmSelector = bm.selector || 0;
-  const bmAd = bm.ad || 0;
-  const bmOlculen = bmSelector + bmAd;
-  // YUZDE YALNIZ ESLESENLER UZERINDEN: eslesmeyenleri paydaya koymak "kanit kalitesi"
-  // sorusunu "kapsam" sorusuyla karistirirdi; eslesmeyen sayisi ayrica gosteriliyor.
-  const bmAdYuzde = bmOlculen > 0 ? Math.round((bmAd / bmOlculen) * 1000) / 10 : null;
-  // TARAMA EKSIGI: "adi kurala uymayan SPA yok" cumlesi ancak tam taramada nitelemesiz soylenir.
-  const cv = data?.coverage;
-  const eksikTarama = [
-    cv && cv.failed > 0 ? `${nf(cv.failed)} cluster taranamadı` : '',
-    cv && cv.partial > 0 ? `${nf(cv.partial)} cluster kısmi tarandı` : '',
-    cv && (cv.error || (!cv.measured && (s?.apps || 0) > 0)) ? 'cluster kapsamı bilinmiyor' : '',
-  ]
-    .filter(Boolean)
-    .join(', ');
   const spaOlculemedi = spaSay.bilinmiyor || 0;
-  const spaDegil = spaSayTum.hayir || 0;
   // max-w: kutu genisligi en uzun SECENEGE gore buyuyordu (RP istegi "uygulanamaz" secenegi
   // kutuyu ~270 px yapip suzgec satirini ikiye boluyordu); acilan listede secenek tam okunur.
   const SELECT = 'px-2 py-1.5 text-xs border rounded-lg max-w-[12rem]';
@@ -2553,95 +2322,6 @@ export default function NginxSpaDiscovery() {
           Paket ve OpenShift sürümü okunamadı: {ozet.sebep} — iki sütun "ölçülemedi" yazar.
         </div>
       )}
-
-      {s && (
-        <details
-          className="text-[11px] rounded-lg border px-3 py-2"
-          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-          data-testid="veri-notlari"
-        >
-          <summary
-            className="cursor-pointer select-none"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            Tarama kapsamı ve veri notları · {nf(s.apps)} uygulama tarandı
-            {data?.scanDate && (
-              <>
-                {' '}
-                · <GuncellemeRozeti etiket="keşif" tarih={data.scanDate} />
-              </>
-            )}
-            {eksikTarama ? ` · eksik: ${eksikTarama}` : ''}
-            {bmAdYuzde != null && bmAd > 0 ? ` · eşleşme: %${bmAdYuzde} ad benzerliğiyle` : ''}
-          </summary>
-          <div className="mt-2 space-y-1">
-            {spaDegil > 0 && (
-              <div style={{ color: 'var(--text-muted)' }} data-testid="spa-degil-notu">
-                {nf(spaDegil)} uygulama SPA değil (route'unun ardındaki iş yükünde nginx yok) — bu
-                listede yer almaz.
-              </div>
-            )}
-            {!!data?.platformHidden?.routes && (
-              <div style={{ color: 'var(--text-muted)' }}>
-                OpenShift platform namespace'leri (openshift-*, kube-*, default) kapsam dışı:{' '}
-                {nf(data.platformHidden.namespaces)} namespace, {nf(data.platformHidden.routes)}{' '}
-                route gösterilmiyor (konsol, oauth, monitoring gibi platform route'ları; uygulama
-                değil).
-              </div>
-            )}
-            {/* KANIT ZEMINI (2026-11-12: sayfa ustunden veri notlarina tasindi). 'ad' esleşmesi baskınsa bunu SOYLE. Uygulama basina rozet
-          vardi ama toplam oran gorunmuyordu; "12.458 SPA" ile "12.458 SPA, cogu ad
-          benzerligine dayali" ayni guven duzeyinde okunuyordu. */}
-            {bmAdYuzde != null && bmAd > 0 && (
-              <div
-                className="text-[12px] rounded-lg px-3 py-2 border"
-                style={
-                  bmAdYuzde >= 50
-                    ? { color: 'var(--status-warning)', borderColor: 'var(--status-warning)' }
-                    : { color: 'var(--text-secondary)', borderColor: 'var(--border-subtle)' }
-                }
-              >
-                <b>Eşleşme kanıtı:</b> {nf(bmSelector)} satır servis <b>selector</b>’ü ile (kesin),{' '}
-                {nf(bmAd)} satır yalnız <b>ad benzerliği</b> ile (zayıf — %{bmAdYuzde})
-                {bm[''] ? `, ${nf(bm[''])} satır hiç eşleşmedi` : ''}.
-                {bmAdYuzde >= 50 && (
-                  <>
-                    {' '}
-                    Servis okunamadığı için route’lar servisle aynı adı taşıyan iş yüküne bağlandı;
-                    ad ile iş yükü adı ayrıştığı yerde <b>yanlış iş yüküne</b> bakılmış olabilir.
-                    Düzeltmesi kod değil <b>yetki</b>: <code>services</code> (get/list) okuma izni.
-                  </>
-                )}
-              </div>
-            )}
-            {data?.coverage && <Kapsam k={data.coverage} />}
-            {data?.rpKapsam && <RpKapsamBand k={data.rpKapsam} />}
-          </div>
-        </details>
-      )}
-
-      {/* KOLON AÇIKLAMASI katlanır (2026-10-03): tablonun üstündeki uzun gri paragraf her açılışta
-          okunmuyordu; her başlığın ipucu da aynı açıklamayı taşır. */}
-      <details className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-        <summary className="cursor-pointer select-none" style={{ color: 'var(--text-secondary)' }}>
-          Kolonlar ne anlatıyor? · rozetlerde kesik çerçeve = ölçülemedi (yok / tanımsız değil) ·
-          satıra tıklayınca adreslerin, cluster'ların ve RP tanımlarının tamamı açılır
-        </summary>
-        <div className="mt-1">
-          <b>Uygulama</b>: SPA olup olmadığı ölçülemeyen satırda "SPA ölçülemedi" rozeti · <b>Ağ</b>
-          : Özet ile aynı sınıf (networkDomain internet ya da etiket yok → internet, intranet →
-          intranet; ölçülemeyen Diğer süzgecinde) · <b>Paket</b>: PROD'da yeni Nginx filolarında
-          paket tüm sunucularda aynı mı (non-PROD kapsam dışı) · <b>OpenShift</b>: PROD imaj
-          etiketi, Nginx sürümünden farklıysa işaretli · <b>Uygulama isteği</b>: Dynatrace'e göre
-          uygulama (pod) istek alıyor mu · <b>Reverse proxy › Tanım</b>: internet SPA kendi
-          ortamının RP sunucularında tanımlı mı (yalnız başka ortamın RP'sinde tanımlıysa "tanımsız"
-          + ortam dışı uyarısı) · <b>Reverse proxy › İstek</b>: RP access log'una göre kendi
-          ortamının RP tanımı istek alıyor mu (yeni PROD: uygulama vhost'unun Host/SNI sayımı; başka
-          ortamın RP'sindeki istek yalnız "ortam dışı" bilgisi, karara ve sayıya girmez) ·{' '}
-          <b>Route envanteri</b>: route'u envanterde kayıtlı mı. <b>Adresler</b> ve{' '}
-          <b>Cluster'lar</b> ilk öğeyi ve "+N" gösterir; tamamı ipucunda ve ayrıntıda.
-        </div>
-      </details>
 
       <div
         role="radiogroup"

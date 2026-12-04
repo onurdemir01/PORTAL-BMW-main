@@ -55,6 +55,7 @@ import { useLocation } from 'react-router-dom';
 import { render } from '@/test/test-utils';
 import SpaEnvanterOzet from '@/components/nginx_console/SpaEnvanterOzet';
 import * as Z from '@/components/nginx_console/spaEnvanterOzetSaf';
+import * as T from '@/components/nginx_console/spaVeriTazeligiSaf';
 import type {
   SpaOzetAyrinti,
   SpaOzetFiloKurulum,
@@ -1126,7 +1127,8 @@ describe('SPA Envanter Özeti', () => {
     expect(Z.satirSuz(bilgili, { ...Z.VARSAYILAN_DURUM, soru: 's7' })).toBe(true);
     // bilgiler alanı olmayan (eski yanıt) satır bilgi süzgecine uymaz, patlamaz.
     expect(Z.soruyaUyar({ ...KART, onem: { puan: 0, sorunlar: [] } }, 's7')).toBe(false);
-    expect(Z.VERI_KAYNAKLARI).toEqual([
+    // Kaynak listesi sayfa üstündeki veri tazeliği satırıyla ortak (spaVeriTazeligiSaf.ts, 2026-12-04).
+    expect(T.VERI_KAYNAKLARI).toEqual([
       'kesif',
       'nd',
       'dokum',
@@ -1144,7 +1146,7 @@ describe('SPA Envanter Özeti', () => {
       .getAllByRole('listitem')
       .map((li) => li.querySelector('.font-medium')?.textContent)
       .filter(Boolean);
-    expect(adlar).toEqual(Z.VERI_KAYNAKLARI.map((id) => Z.VERI_KAYNAK_ADI[id]));
+    expect(adlar).toEqual(T.VERI_KAYNAKLARI.map((id) => T.VERI_KAYNAK_ADI[id]));
   });
   it('OZ18 conf imzası: ölçülemedi + sebep, conf yok, vurgu, CSV kolonu', async () => {
     const [x50, x51] = AYRINTI.sunucular;

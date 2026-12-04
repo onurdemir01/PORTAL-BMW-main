@@ -8,7 +8,7 @@ Bazı PROD intranet SPA uygulamaları OpenShift'te koşuyor ama paketleri Nginx 
 
 Varsayılan işlem (`spi_op: install`) yalnız **ilk kurulum** yapar. Hedef sunucuda uygulama zaten varsa (dizin ya da iki conf'tan biri) ya da paket dizini `/hysdeploy/<ns>/<app>` zaten varsa, dosyaların üzerine yazılmaz ve satır `SKIP` olur. Kurulu uygulamanın CORS ayarı (`.env`) için ikinci işlem `spi_op: env` vardır; bkz. [Uygulama .env'i (CORS)](#uygulama-envi-cors).
 
-Portal tarafı: Nginx Hub > SPA Uygulamaları > Envanter > Intranet sekmesindeki paket kurulumu (`/api/nginx-console/spa-discovery/paket/*`; 2026-12-04'e kadar Nginx ARK SPA > Intranet SPA, `/api/spa-report/intranet/paket/*`). Uygulamak için Portal'da onay kutusuna `PROD` yazılır.
+Portal tarafı: Nginx Hub > SPA Uygulamaları > Nginx filoları > Intranet sekmesindeki paket kurulumu (`/api/nginx-console/spa-discovery/paket/*`; 2026-12-04'e kadar Nginx ARK SPA > Intranet SPA, `/api/spa-report/intranet/paket/*`). Uygulamak için Portal'da onay kutusuna `PROD` yazılır.
 
 Glomo dışı filo (2026-11-28 eklendi, 2026-11-30 kaldırıldı): Portal'ın Nginx Hub > Production Taşımaları > Glomo dışı grup ekranı ve `/api/denetim/nginx-migration/paket/*` uçları kalktı; Portal bu şablonu yalnız intranet için koşturur. Portal tarafı: `server/nginx-console/spa-paket-kurulum.cjs` başlığı.
 

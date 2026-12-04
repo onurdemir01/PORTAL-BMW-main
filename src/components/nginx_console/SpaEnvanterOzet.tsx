@@ -43,15 +43,19 @@ import { fmtDateTime, fmtNumber } from '@/utils/datetime';
 import {
   nginxConsoleApi,
   type SpaOzetKartBilgi,
-  type SpaOzetKaynak,
   type SpaOzetOrtam,
   type SpaOzetSatir,
   type SpaOzetSinif,
   type SpaOzetYanit,
 } from '@/api/nginxConsoleApi';
-import { FiloUyarilari } from './FiloUyarilari';
 import SpaEnvanterOzetSatir from './SpaEnvanterOzetSatir';
 import * as Z from './spaEnvanterOzetSaf';
+import {
+  KAYNAK_DURUM,
+  VERI_KAYNAK_ADI,
+  VERI_KAYNAKLARI,
+  kaynakAyrinti,
+} from './spaVeriTazeligiSaf';
 
 const SAYFA = 200;
 
@@ -152,7 +156,6 @@ export default function SpaEnvanterOzet({ onOpen }: { onOpen: (host: string) => 
       </div>
       <VeriSagligi data={data} />
       <KaynakUyarilari data={data} />
-      <FiloUyarilari filo={data.filo || undefined} />
       <BantA data={data} durum={durum} yaz={yaz} sec={soruSec} />
       <BantB data={data} durum={durum} sec={soruSec} />
       <BantC data={data} durum={durum} sec={soruSec} />
@@ -248,89 +251,12 @@ function KuralRozeti({ kural }: { kural: SpaOzetYanit['kural'] }) {
   );
 }
 
-const KAYNAK_DURUM: Record<string, { metin: string; ton: Z.Ton }> = {
-  taze: { metin: 'taze', ton: 'success' },
-  bayat: { metin: 'bayat', ton: 'warning' },
-  kismi: { metin: 'kısmi', ton: 'warning' },
-  olculmedi: { metin: 'ölçülmedi', ton: 'neutral' },
-  okunamadi: { metin: 'okunamadı', ton: 'danger' },
-};
-
-function kaynakAyrinti(id: string, k: SpaOzetKaynak): string {
-  const x = k as Record<string, unknown>;
-  if (k.sebep) return String(k.sebep);
-  if (id === 'kesif') return `${x.taze}/${x.toplam} cluster güncel; son koşu ${x.sonKosu || '—'}`;
-  if (id === 'nd')
-    return `${x.olculen ?? '—'}/${x.toplam ?? '—'} uygulama ölçüldü${x.bayat ? `; ${x.bayat} bayat` : ''}${x.kesildi ? '; satır tavanı aşıldı' : ''}`;
-  if (id === 'dokum')
-    return `${x.taze}/${x.n} sunucu son ${x.tazeSaat} saatte görüldü${x.duzPaket ? `; düz paket satırı ${x.duzPaket} (sayıma girmez)` : ''}`;
-  if (id === 'dynatrace') return x.scanDate ? `son tarama ${x.scanDate}` : '';
-  if (id === 'rp')
-    return x.configTarih ? `config ${x.configTarih}, trafik ${x.trafikTarih || '—'}` : '';
-  if (id === 'ocp')
-    return x.toplam
-      ? `${x.olculen ?? '—'}/${x.toplam} PROD uygulamasında etiket okundu${x.bayat ? `; ${x.bayat} bayat` : ''}${x.kesildi ? '; satır tavanı aşıldı' : ''}`
-      : 'App Hub filo taramasında PROD satırı yok';
-  if (id === 'routeTrafik') return routeTrafikAyrinti(x);
-  if (id === 'npDizin') return npDizinAyrinti(x);
-  if (id === 'routesuz') {
-    const k = x.kirilim as {
-      cluster: number;
-      routeNs: number;
-      kesildi: number;
-      olculmedi: number;
-    } | null;
-    return [
-      x.sayi != null ? `${x.altSinir ? 'en az ' : ''}${x.sayi} iş yükü (cluster başına)` : '',
-      k
-        ? `cluster tam ${k.cluster}, yalnız route’lu ns ${k.routeNs}, kesildi ${k.kesildi}, ölçülmedi ${k.olculmedi}`
-        : '',
-      x.enEski ? `en eski tarama ${x.enEski}` : '',
-    ]
-      .filter(Boolean)
-      .join('; ');
-  }
-  return '';
-}
-
-/** N4 non-PROD dizin taraması: ölçülen / toplam sunucu, son gün, kesilme, eşleşmeyen kurulum. */
-function npDizinAyrinti(x: Record<string, unknown>): string {
-  const esl = Object.entries((x.eslesmeyen as Record<string, number>) || {})
-    .filter(([, n]) => n > 0)
-    .map(([o, n]) => `${o.toUpperCase()} ${n}`);
-  return [
-    x.toplam != null ? `${x.olculen ?? '—'}/${x.toplam} non-PROD sunucu ölçüldü` : '',
-    x.maxTarih ? `son tarama ${x.maxTarih}` : '',
-    x.kesildi ? 'satır tavanı aşıldı' : '',
-    (x.celiski as string[] | undefined)?.length
-      ? `iki listede sunucu: ${(x.celiski as string[]).join(', ')}`
-      : '',
-    esl.length ? `keşifte karşılığı olmayan kurulum: ${esl.join(', ')}` : '',
-    'yalnız kurum ayarındaki non-PROD sunucular',
-  ]
-    .filter(Boolean)
-    .join('; ');
-}
-
-/** OCP route trafiği: son gün, taze / beklenen PROD cluster, bağlantısı ölçülen cluster, tavan / kolon uyarısı. */
-function routeTrafikAyrinti(x: Record<string, unknown>): string {
-  const k = x.kumeler as
-    { beklenen: number; taze: number; baglantiOlculen: number; eksikGunlu?: number } | undefined;
-  return [
-    `son gün ${x.sonGun || '—'}`,
-    k ? `PROD cluster ${k.taze}/${k.beklenen} taze, bağlantı ölçülen ${k.baglantiOlculen}` : '',
-    k?.eksikGunlu ? `${k.eksikGunlu} cluster’ın 7 günlük penceresinde taranmayan gün var` : '',
-    x.kolonYok ? 'conn_total kolonu yok (passthrough ölçülemez)' : '',
-    x.kesildi ? 'satır tavanı aşıldı' : '',
-  ]
-    .filter(Boolean)
-    .join('; ');
-}
-
+// Veri sağlığı kaynakları, durum metni ve ayrıntısı sayfa üstündeki veri tazeliği satırıyla ortak
+// (spaVeriTazeligiSaf.ts); filo uyarıları yalnız orada (her bölümde görünür).
 function VeriSagligi({ data }: { data: SpaOzetYanit }) {
   const [acik, setAcik] = useState(false);
   const vs = data.veriSagligi;
-  const kaynaklar = Z.VERI_KAYNAKLARI.map((id) => ({ id, k: vs[id] }));
+  const kaynaklar = VERI_KAYNAKLARI.map((id) => ({ id, k: vs[id] }));
   return (
     <div className="text-xs min-w-0" data-testid="ozet-veri-sagligi">
       <div className="flex flex-wrap items-center gap-1 min-w-0" data-testid="ozet-veri-satiri">
@@ -352,7 +278,7 @@ function VeriSagligi({ data }: { data: SpaOzetYanit }) {
           .filter(({ k }) => k.durum !== 'taze')
           .map(({ id, k }) => (
             <Pill key={id} tone={KAYNAK_DURUM[k.durum]?.ton || 'neutral'}>
-              {Z.VERI_KAYNAK_ADI[id]}: {KAYNAK_DURUM[k.durum]?.metin || k.durum}
+              {VERI_KAYNAK_ADI[id]}: {KAYNAK_DURUM[k.durum]?.metin || k.durum}
             </Pill>
           ))}
       </div>
@@ -363,7 +289,7 @@ function VeriSagligi({ data }: { data: SpaOzetYanit }) {
               <Pill tone={KAYNAK_DURUM[k.durum]?.ton || 'neutral'}>
                 {KAYNAK_DURUM[k.durum]?.metin || k.durum}
               </Pill>
-              <span className="font-medium">{Z.VERI_KAYNAK_ADI[id]}</span>
+              <span className="font-medium">{VERI_KAYNAK_ADI[id]}</span>
               <span style={{ color: 'var(--text-muted)' }}>{kaynakAyrinti(id, k)}</span>
             </li>
           ))}

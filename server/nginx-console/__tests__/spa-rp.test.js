@@ -1623,7 +1623,7 @@ test('SR47 host kipinde sampled=1 kovadan geliyorsa (pencere tam) neden yalniz "
   assert.deepEqual(l.rpIstekNeden, ['pencere']);
 });
 
-test('SR52 istek var iken de sayi alt sinirsa neden yazilir (Envanter > Internet ">= N"); tam olcumde yazilmaz', () => {
+test('SR52 istek var iken de sayi alt sinirsa neden yazilir (Nginx filolari > Internet ">= N"); tam olcumde yazilmaz', () => {
   // Dogrulama bulgusu 2026-12-02: ortamin bir RP sunucusu taranmamisken 'var' + rpReq7 tam sayi gibi
   // gosteriliyordu (SR29'un istek alan hali).
   const disc = [A('odeme-ui-app-v1', 'odeme-prod')];
@@ -2033,7 +2033,7 @@ test('SR26a yalniz ARK: ARK disi uygulama / cluster / kapsam / payda yok', async
   }
 });
 
-// URETIM OLAYI (2026-11-16): Intranet SPA sayfasinda (2026-12-04'te kalkti; bugun Envanter > Intranet) HICBIR
+// URETIM OLAYI (2026-11-16): Intranet SPA sayfasinda (2026-12-04'te kalkti; bugun Nginx filolari > Intranet) HICBIR
 // route icin Dynatrace yoktu.
 // bmw_openshift_jobs/application_usage cluster kolonunu HER satirda '' yazar (Dynatrace
 // clusterName vermiyor); ARK suzgeci cluster'i bos satiri "ARK disi" sayip TUM kullanim
@@ -2085,7 +2085,7 @@ test('SR51 uc nokta: cluster kolonu BOS Dynatrace satiri ARK suzgecinde dusmez; 
     'ARK disi cluster in olcumu ARK uygulamasina yazildi',
   );
 
-  // Ayni kesif hesabi SPA Envanter Ozeti'ne (Envanter > Intranet "OpenShift'te istek" Dynatrace yedegi) girer:
+  // Ayni kesif hesabi SPA Envanter Ozeti'ne (Nginx filolari > Intranet "OpenShift'te istek" Dynatrace yedegi) girer:
   // olcum satira kadar tasinir (eskiden Intranet SPA raporu, server/spa-report 2026-12-04'te kalkti).
   const B = require('../spa-envanter-birlestir.cjs');
   const oz = B.ozetKur({

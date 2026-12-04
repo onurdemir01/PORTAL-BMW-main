@@ -58,7 +58,7 @@ export const PAGES: PageElement[] = [
   { id: 'Retirement', label: 'Retirement', route: '/retirement' },
   // Glomo Gecis Plani sayfasi 2026-11-23'te, Nginx ARK SPA grubu (SPA Raporu, Intranet SPA) 2026-12-04'te
   // kaldirildi; eski DB menu kayitlarini removeRetiredPages siler. Intranet SPA'nin paket kurulumu ve gecis
-  // takvimi Nginx Hub > SPA Uygulamalari > Envanter > Intranet'te.
+  // takvimi Nginx Hub > SPA Uygulamalari > Nginx filolari > Intranet'te.
   // "Linkler" sayfasi: 2026-09-19 menu/route kaldirildi, 2026-10-02 sayfa bileseni ve
   // Dashboard'daki favori bolumu de silindi (Dashboard /api/links'e 403 aliyordu).
   // /api/links ve portal_links tablosu YERINDE (veri kaybolmadi); geri acmak icin sayfa

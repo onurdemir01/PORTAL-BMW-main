@@ -1,4 +1,4 @@
-// src/components/nginx_console/spaIntranetEnvanterSaf.ts — SPA Uygulamaları › Envanter › Intranet sekmesinin saf
+// src/components/nginx_console/spaIntranetEnvanterSaf.ts — SPA Uygulamaları › Nginx filoları › Intranet sekmesinin saf
 // yardımcıları (SpaIntranetEnvanter, 2026-12-02 ADIM E).
 //
 // Kullanıcı (2026-12-02): PROD intranet Nginx filosundaki intranet SPA'ları; satır = uygulama (servis sayfası yok).

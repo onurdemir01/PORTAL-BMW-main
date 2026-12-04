@@ -211,11 +211,12 @@ test('DR5 her sekmede KAYNAK satiri: hangi AWX isi besliyor, veri ne zamanki, na
     'utf8',
   );
   assert.ok(
-    esnek(/<SourceNote source=\{SOURCE_OF\[tab\]\}/).test(page),
+    esnek(/const sekmeKaynagi = SOURCE_OF\[tab\];/).test(page) &&
+      esnek(/<SourceNote source=\{sekmeKaynagi\}/).test(page),
     'kaynak satiri her sekmede cizilmeli',
   );
-  // 'spa' sekmesi 2026-10-08'de 'spadiscovery' ile BIRLESTI (NginxSpaBirlesik); kaynak
-  // esleme tablosunda artik 'spadiscovery' var ve o da 'spa' kaynagina bagli.
+  // 'spa' sekmesi 2026-10-08'de 'spadiscovery' ile BIRLESTI (NginxSpaBirlesik). 2026-12-04 (P1): SPA
+  // Uygulamalari'nin sekme notu kalkti; sayfa kendi veri tazeligi satirini (uc AWX isi + Nginx Hub dokumu) cizer.
   const map = page.slice(
     page.indexOf('const SOURCE_OF'),
     page.indexOf('};', page.indexOf('const SOURCE_OF')),
@@ -226,12 +227,12 @@ test('DR5 her sekmede KAYNAK satiri: hangi AWX isi besliyor, veri ne zamanki, na
     ['drift', 'console'],
     ['audit', 'audit'],
     ['cis', 'cis'],
-    ['spadiscovery', 'spa'],
+    ['spadiscovery', null],
     ['api', 'api'],
     ['envanter', 'inventory'],
   ]) {
     assert.ok(
-      new RegExp(`${tab}: '${src}'`).test(map),
+      new RegExp(src === null ? `${tab}: null` : `${tab}: '${src}'`).test(map),
       `${tab} sekmesi ${src} kaynagina baglanmali`,
     );
   }

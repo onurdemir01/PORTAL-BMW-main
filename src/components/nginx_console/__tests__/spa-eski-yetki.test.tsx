@@ -2,8 +2,9 @@
 //
 // "Ortamlar" bölümü kalkınca yalnız `tab:nginx:spa` yetkisi olan kullanıcı erişimini SESSİZCE
 // kaybetmesin: o yetki artık `tab:nginx:spadiscovery` ile VEYA'lanır ve Özet / Uygulamalar /
-// Envanter / Bulgular'ı açar (sunucu: nginx-console/index.cjs SEKME_YOLLARI aynı VEYA'yı uygular).
-//   SE1 yalnız `tab:nginx:spa`: SPA Uygulamaları sekmesi görünür, varsayılan Özet açılır
+// Nginx filoları / Bulgular'ı açar (sunucu: nginx-console/index.cjs SEKME_YOLLARI aynı VEYA'yı uygular).
+//   SE1 yalnız `tab:nginx:spa`: SPA Uygulamaları sekmesi görünür, varsayılan Özet açılır; sayfa üstünde veri
+//       tazeliği satırı var, eski sekme kaynak notu ('nginx_config_audit + route_inventory') yok (2026-12-04, P1)
 //   SE2 yalnız `tab:nginx:spadiscovery`: aynı
 //   SE3 ikisi de yok: SPA Uygulamaları sekmesi ve içeriği yok
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -18,7 +19,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 vi.mock('@/contexts/JobTrackerContext', () => ({ useJobTracker: () => ({ addJob: vi.fn() }) }));
-// Bölümlerin kendi testleri ayrı (spa-ozet-genel / spa-envanter-ozet / NginxSpaDiscovery / servis-envanter);
+// Bölümlerin kendi testleri ayrı (spa-ozet-genel / spa-envanter-ozet / NginxSpaDiscovery / spa-veri-tazeligi);
 // burada yalnız kapı.
 vi.mock('@/components/nginx_console/SpaOzetGenel', () => ({
   default: () => <div data-testid="ozet-taklit">ozet</div>,
@@ -58,8 +59,10 @@ describe('SPA Uygulamaları: eski tab:nginx:spa yetkisi', () => {
       render(<NginxConsolePage />, { initialEntries: ['/nginx-console?tab=spadiscovery'] });
       expect(await screen.findByTestId('ozet-taklit')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'SPA Uygulamaları' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Envanter' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Nginx filoları' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Bulgular' })).toBeTruthy();
+      expect(screen.getByTestId('spa-veri-tazeligi')).toBeTruthy();
+      expect(screen.queryByText(/nginx_config_audit \+ route_inventory/)).toBeNull();
       expect(screen.queryByRole('button', { name: 'Ortamlar' })).toBeNull();
       expect(screen.queryByText('Bu bölüm için görünürlük yetkiniz yok.')).toBeNull();
     });

@@ -4,7 +4,7 @@
 // o yuzden gecisleri beklemeden paketleri Artifactory'den sunucuya cekmek istiyorum."
 //
 // TASINDI (2026-12-04): Nginx ARK SPA > Intranet SPA sayfasi silindi (server/spa-report kalkti); akis Nginx Hub >
-// SPA Uygulamalari > Envanter > Intranet'e geldi. Davranis (yalniz ilk kurulum, plan -> 'PROD' onayi -> uygula,
+// SPA Uygulamalari > Nginx filolari > Intranet'e geldi. Davranis (yalniz ilk kurulum, plan -> 'PROD' onayi -> uygula,
 // sinirlar, OCP surumu, config_urls) DEGISMEDI; degisen yalniz aday kaynagi (asagida) ve hata kodlari.
 //
 // UCLAR (/api/nginx-console altinda; router requireAuth + Admin kapisi + sekme kapisi (SEKME_YOLLARI

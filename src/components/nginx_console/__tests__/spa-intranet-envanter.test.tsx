@@ -1,4 +1,4 @@
-// spa-intranet-envanter.test.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Intranet (SpaIntranetEnvanter,
+// spa-intranet-envanter.test.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları › Intranet (SpaIntranetEnvanter,
 // 2026-12-02 ADIM E).
 //
 //   IN1 satır = filodaki uygulama (servis sayfası yok); iki servis vhost'undaki uygulama tek satır; sınıfı
@@ -296,7 +296,7 @@ const hazir = async () => {
   await screen.findByTestId('intranet-diger');
 };
 
-describe('Envanter › Intranet', () => {
+describe('Nginx filoları › Intranet', () => {
   it('IN1 filodaki tüm uygulamalar etiketiyle; iki servisteki uygulama tek satır; gizle ile yalnız intranet', async () => {
     await hazir();
     expect(screen.queryByText(/glomo-app/)).toBeNull();

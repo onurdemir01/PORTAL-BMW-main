@@ -1,7 +1,7 @@
 // server/nginx-console/__tests__/spa-gecis-takvimi.test.js - GT1..GT4 (2026-12-04).
 //
 // Intranet SPA gecis takvimi OKUYUCUSU (spa-gecis-takvimi.cjs; Nginx ARK SPA > Intranet SPA silinince takvim
-// yukleme ekrani kalkti, tablo ve veri korundu). SPA Uygulamalari > Envanter > Intranet "Gecis" sutununu besler.
+// yukleme ekrani kalkti, tablo ve veri korundu). SPA Uygulamalari > Nginx filolari > Intranet "Gecis" sutununu besler.
 //   GT1 uygulama basina TUM gecisler (bir uygulama birden cok sette / DC'de olabilir), tarih sirasiyla; ayni set
 //       tekrari tek gecis; anahtar harf duyarsiz; DC set planindan (bos = null)
 //   GT2 set plani okunamazsa takvim yine doner: DC null ('yok' DEGIL) ve planOkunamadi dolu

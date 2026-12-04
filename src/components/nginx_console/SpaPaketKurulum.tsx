@@ -1,4 +1,4 @@
-// src/components/nginx_console/SpaPaketKurulum.tsx — Nginx Hub › SPA Uygulamaları › Envanter › Intranet:
+// src/components/nginx_console/SpaPaketKurulum.tsx — Nginx Hub › SPA Uygulamaları › Nginx filoları › Intranet:
 // "Nginx'e gelmeyenler (PROD) · paket kurulumu" (yalnız Admin).
 //
 // TAŞINDI (2026-12-04): Nginx ARK SPA › Intranet SPA sayfası silindi; akış ve davranış aynı (eski

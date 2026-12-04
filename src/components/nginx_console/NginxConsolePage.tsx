@@ -344,8 +344,9 @@ export default function NginxConsolePage() {
   }, [tab, visibleIds]);
 
   // HANGI IS BESLIYOR (kullanici, 2026-09-22): Nginx Hub'da uc ayri kaynak yan yana duruyor;
-  // her sekmenin basinda kaynak isi, verinin tarihi ve nasil tazelenecegi yazar.
-  const SOURCE_OF: Record<Tab, SourceKey> = {
+  // her sekmenin basinda kaynak isi, verinin tarihi ve nasil tazelenecegi yazar. SPA Uygulamalari (null)
+  // kendi veri tazeligi satirini cizer (SpaVeriTazeligi: uc AWX isi + Nginx Hub dokumu; 2026-12-04, P1).
+  const SOURCE_OF: Record<Tab, SourceKey | null> = {
     dashboard: 'console',
     instances: 'console',
     config: 'console',
@@ -358,10 +359,11 @@ export default function NginxConsolePage() {
     ratelimit: 'api',
     rvpsecim: 'rvpstatic',
     yuktesti: 'yuktesti',
-    spadiscovery: 'spa',
+    spadiscovery: null,
     api: 'api',
     envanter: 'inventory',
   };
+  const sekmeKaynagi = SOURCE_OF[tab];
   // ESKI SUNUCU NOTU (2026-11-12): sekmenin verisini getiren uc(lar) kac eski sunucuyu gizledi.
   const ESKI_KAYNAK: Record<Tab, readonly EskiKaynak[]> = {
     dashboard: ['hosts'],
@@ -470,10 +472,10 @@ export default function NginxConsolePage() {
           Hub Erişimi).
         </div>
       )}
-      {visibleIds.includes(tab) && (
+      {visibleIds.includes(tab) && sekmeKaynagi && (
         <SourceNote
-          source={SOURCE_OF[tab]}
-          scanDate={SOURCE_OF[tab] === 'console' && !hostsErr ? lastDump : undefined}
+          source={sekmeKaynagi}
+          scanDate={sekmeKaynagi === 'console' && !hostsErr ? lastDump : undefined}
         />
       )}
       {visibleIds.includes(tab) && <EskiSunucuNotu kaynaklar={ESKI_KAYNAK[tab]} />}

@@ -254,11 +254,11 @@ describe('NginxSpaDiscovery — kırpılmış gövde', () => {
     expect(spaSayisi).toBeGreaterThan(0);
     await waitFor(() => expect(satirlar(container).length).toBe(spaSayisi));
     expect(hatalar.filter((h) => !h.includes('act('))).toEqual([]);
-    // SPA OLMAYAN satır listelenmez ama sessizce de düşmez: sayısı veri notlarında.
+    // SPA OLMAYAN satır listelenmez ama sessizce de düşmez: sayısı sayfa üstündeki veri tazeliği uyarılarında
+    // (2026-12-04, P1; aynı sunucu hesabıyla spa-veri-tazeligi.test.tsx VT2). Bölüm içi veri notları katlanırı yok.
     expect(() => satirOf(container, 'api-svc')).toThrow();
-    expect(container.querySelector('[data-testid="spa-degil-notu"]')?.textContent).toContain(
-      '1 uygulama SPA değil',
-    );
+    expect(container.querySelector('[data-testid="veri-notlari"]')).toBeNull();
+    expect(container.textContent).not.toContain('Kolonlar ne anlatıyor?');
     // Tanımsız SPA'nın hücresi kendi etiketiyle.
     expect(hucre(satirOf(container, 'bos-ui'), 'rp').textContent).toBe('tanımsız');
     // SPA olup olmadığı ÖLÇÜLEMEYEN ayrı sayı + bağlantı; tıklayınca listelenir, RP hücresi "uygulanamaz"

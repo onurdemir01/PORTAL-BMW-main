@@ -11,7 +11,8 @@
 //   EB4  satir ayrintisi: sunucu matrisi (filo sirasi, cogunluktan farkli alan, kurulum, beklenen filo),
 //        route turu (uzun / kisa / ozel), networkDomain cluster ayrintisi; bilinmeyen null
 //   EB5  veri sagligi: kaynak anahtarlari TAM olarak VERI_KAYNAK_ADLARI (sirasiyla), ozet.toplam = anahtar
-//        sayisi, ozet.taze = taze kaynak sayisi; bayat dokum sunucusu, ortam kapsami
+//        sayisi, ozet.taze = taze kaynak sayisi; bayat dokum sunucusu, ortam kapsami; SPA kesfinin son kosusu
+//        GUNLUK_TAZE_GUN'den eskiyse (ya da tarihsizse) kovalar sorunsuz olsa da 'bayat'
 //   EB6  route'suz aday: ND satiri olup kesifte olmayan (var / yok); configmap_yok aday degil
 //   EB7  tanim durumu: servis-envanter en kotu durumu TANIM_* kodu ve S7 'tanim' alani olur; kirik include
 //        yalniz uygulamanin servisini ilgilendiriyorsa
@@ -34,8 +35,8 @@
 //   EB14 kaynaklariOku (adli okuyucu haritasi): her okuyucu tek kez ve paralel; basari {deger}, reddedilen ya
 //        da senkron firlatan okuyucu {okunamadi: mesaj} (digerleri etkilenmez); ndGirdisi / spaGirdisi
 //        okunamadi'yi tasir, SPA tablosu yoksa okunamadi (bos liste DEGIL)
-//   EB15 ekran sozlesmeleri istemciyle birebir: veri sagligi kaynak adlari (spaEnvanterOzetSaf.ts
-//        VERI_KAYNAK_ADI, ayni sira), istemcide yetki suzgeci yok (SINIF_SORULARI / yetkiyeGore) ve S7
+//   EB15 ekran sozlesmeleri istemciyle birebir: veri sagligi kaynak adlari (spaVeriTazeligiSaf.ts
+//        VERI_KAYNAK_ADI, ayni sira; sayfa ustu veri tazeligi satiri), istemcide yetki suzgeci yok (SINIF_SORULARI / yetkiyeGore) ve S7
 //        karsilastirilan alanlar (ESLENIK_ALANLARI, ayni sira)
 //   EB16 conf icerik imzasi (conf-imza.cjs): filo ici farkli imza -> S6 CONF_FARKLI (azinlik sunucu sorunlu;
 //        1-1 beraberlikte iki sunucu da), S7 'conf' alani, sunucu matrisinde conf / confDurum / confKokler ve
@@ -89,9 +90,9 @@
 //        olculemedi; SPA kesfi okunamadi -> null
 //   EB41 Uygulamalar ile Ozet ayni ag sinifi: listeAgSiniflari = ozet satiri (iki kip); /spa-discovery ucu her
 //        satira agSinifi yazar, ND okunamazsa liste doner ve sebep agSinifiKaynak'ta
-//   EB42 trafik istegin alt sinir bilgisini tasir (Envanter > Internet '>= N'): rpPencereSa, rpOlcum,
+//   EB42 trafik istegin alt sinir bilgisini tasir (Nginx filolari > Internet '>= N'): rpPencereSa, rpOlcum,
 //        rpIstekNeden; yoksa null / bos (uydurulmaz)
-//   EB43 trafik.ocp (Envanter > Intranet, OpenShift'te istek): TUM uzun route'lar (S8'in ilgili ayrimindan
+//   EB43 trafik.ocp (Nginx filolari > Intranet, OpenShift'te istek): TUM uzun route'lar (S8'in ilgili ayrimindan
 //        bagimsiz); route 0 olculduyse 'yok', okunamadiysa olculemedi (yok DEGIL); PROD disi null
 //   EB44 paket kurulumu adaylari (paketAdaySatirlari, 2026-12-04): yalniz PROD intranet SPA'nin intranet
 //        filosunda hic izi yoksa; hedef olculen 'yok' sunucular, olculemeyen ayri; kismi aday degil; SPA kesfi
@@ -102,6 +103,9 @@
 //   EB45 satir.ekip (ns-owners ownersForApp): uygulama sahibi + kaynak, namespace yedegi isaretli, bilinmiyor;
 //        okuyucu dustu / tablolar okunamadi / namespace tablosu okunamadi -> okunamadi (bilinmiyor DEGIL);
 //        e-posta yanita girmez; index.cjs okuyucusu firlatirsa uc yine ok + sebep
+//   EB46 veri tazeligi (2026-12-04, P1): ?tazelik=1 yalniz veri sagligi + kesif notlari + filo uyarilari tasir
+//        (satirlar gitmez, ayni hesap); kesif notlari kesfin kendi sayilarindan (SPA olmayan, eslesme kaniti,
+//        platform ns, kapsam, RP kapsami); sayisi gelmeyen alan null (0 DEGIL); kesif okunamadiysa null
 'use strict';
 
 const { test } = require('node:test');
@@ -602,6 +606,30 @@ test('EB5 veri sagligi: kaynak listesi, bayat dokum, ortam kapsami', () => {
     { beklenen: 0, taranan: 0 },
     'kurum ayarinda olmayan ortam kapsamdan dustu (ekran 0 yazar)',
   );
+  // Is kosmayi biraktiysa son kosudaki cluster'lar 'guncel' kovasinda kalir: son kosunun YASI ayrica olculur
+  // (P1 satiri sari). Kova sorunsuz ve kapsam kismi olsa da eski kosu 'bayat'; esikte (2 gun) bayat degil.
+  const kosu = (lastRun) =>
+    B.ozetKur(
+      girdi({
+        spa: {
+          coverage: {
+            lastRun,
+            clusters: [
+              { cluster: 'orocpprod1', bucket: 'guncel' },
+              { cluster: 'orocptest1', bucket: 'guncel' },
+            ],
+          },
+          scanDate: lastRun,
+        },
+      }),
+    ).yanit.veriSagligi.kesif;
+  assert.deepEqual(
+    [kosu('2026-11-01').durum, kosu('2026-11-01').sonKosu],
+    ['bayat', '2026-11-01'],
+    'son kosusu 30 gun eski kesif taze sayildi',
+  );
+  assert.equal(kosu('2026-11-29').durum, 'kismi', 'esikteki (2 gun) kosu bayat sayildi');
+  assert.equal(kosu('').durum, 'bayat', 'son kosu tarihi olmayan kesif taze sayildi');
   assert.equal(vs.dynatrace.durum, 'taze');
   assert.equal(vs.rp.durum, 'taze');
   assert.equal(vs.nd.durum, 'taze');
@@ -1235,6 +1263,9 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
           { cluster: 'orocpprod1', namespace: 'odeme-prod', note: '' },
         ],
         olcum,
+        appSummary: { apps: 3, notSpa: 1 },
+        summary: { byMatch: { selector: 2 }, routes: 9 },
+        platformHidden: { routes: 4, namespaces: 1 },
         fazla: 'tasinmaz',
       },
     }),
@@ -1249,6 +1280,10 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
       // N1: yalniz note'lu (is yukune baglanamayan) route'un cluster|namespace'i, kucuk harf.
       eslesmeyenNs: new Set(['orocpprod1|kart-prod']),
       olcum,
+      // Veri tazeligi kesif notlari (EB46): taramanin ozeti; summary'den yalniz byMatch.
+      appSummary: { apps: 3, notSpa: 1 },
+      byMatch: { selector: 2 },
+      platformHidden: { routes: 4, namespaces: 1 },
     },
   );
   assert.deepEqual(B.spaGirdisi({ deger: {} }), {
@@ -1261,31 +1296,33 @@ test('EB14 kaynaklariOku: adli okuyucular tek kez, hata {okunamadi}; girdiler fa
     rpDetay: null,
     eslesmeyenNs: new Set(),
     olcum: null,
+    appSummary: null,
+    byMatch: null,
+    platformHidden: null,
   });
 });
 
 test('EB15 istemci sozlesmeleri: veri sagligi kaynak adlari, yetki suzgeci yok, S7 alanlari', () => {
-  const ts = fs.readFileSync(
-    path.join(
-      __dirname,
-      '..',
-      '..',
-      '..',
-      'src',
-      'components',
-      'nginx_console',
-      'spaEnvanterOzetSaf.ts',
-    ),
-    'utf8',
-  );
-  const blok = (bas, son) => {
-    const i = ts.indexOf(bas);
+  const oku = (ad) =>
+    fs.readFileSync(
+      path.join(__dirname, '..', '..', '..', 'src', 'components', 'nginx_console', ad),
+      'utf8',
+    );
+  const ts = oku('spaEnvanterOzetSaf.ts');
+  const tazelik = oku('spaVeriTazeligiSaf.ts');
+  const blok = (kaynak, bas, son) => {
+    const i = kaynak.indexOf(bas);
     assert.ok(i >= 0, `istemcide yok: ${bas}`);
-    return ts.slice(i + bas.length, ts.indexOf(son, i + bas.length));
+    return kaynak.slice(i + bas.length, kaynak.indexOf(son, i + bas.length));
   };
-  const adlar = [...blok('export const VERI_KAYNAK_ADI = {', '}').matchAll(/^\s*(\w+):/gm)].map(
-    (m) => m[1],
+  // Veri sagligi kaynaklari sayfa ustundeki veri tazeligi satirinda (2026-12-04, P1); Bulgular ayni listeyi alir.
+  assert.ok(
+    !ts.includes('export const VERI_KAYNAK_ADI'),
+    'veri kaynagi listesi iki yerde tanimli (tek kaynak spaVeriTazeligiSaf.ts)',
   );
+  const adlar = [
+    ...blok(tazelik, 'export const VERI_KAYNAK_ADI = {', '}').matchAll(/^\s*(\w+):/gm),
+  ].map((m) => m[1]);
   assert.deepEqual(
     adlar,
     [...B.VERI_KAYNAK_ADLARI],
@@ -1295,7 +1332,7 @@ test('EB15 istemci sozlesmeleri: veri sagligi kaynak adlari, yetki suzgeci yok, 
   assert.ok(!ts.includes('SINIF_SORULARI'), 'istemci hala Admin disi soru listesi tasiyor');
   assert.ok(!ts.includes('yetkiyeGore'), 'istemci hala yetkiye gore suzuyor');
   // S7 kart metni "Karsilastirilan: ..." sunucunun alan listesiyle ayni (icerik / config unutulmaz).
-  const alanlar = [...blok('export const ESLENIK_ALANLARI = [', ']').matchAll(/'(\w+)'/g)].map(
+  const alanlar = [...blok(ts, 'export const ESLENIK_ALANLARI = [', ']').matchAll(/'(\w+)'/g)].map(
     (m) => m[1],
   );
   assert.deepEqual(alanlar, [...OZ.ESLENIK_ALANLARI], 'istemci S7 alan listesi sunucudan farkli');
@@ -3230,5 +3267,83 @@ test('EB45 satir.ekip: uygulama sahibi, namespace yedegi, bilinmiyor, okunamadi 
   assert.equal(hi.yanit.ok, true);
   assert.equal(hi.yanit.okunamadi.ekip, 'sahip db yok');
   assert.equal(satirOf(hi.yanit, 'kart-prod').ekip.durum, 'okunamadi');
+  idx._ozetSifirlaForTest();
+});
+
+test('EB46 veri tazeligi: ?tazelik=1 kucuk govde, kesif notlari kesiften; olculmeyen null', async () => {
+  geciciDizin();
+  const idx = require('../index.cjs');
+  const { ozet } = idx._ozetUclariForTest;
+  idx._ozetSifirlaForTest();
+  const { opts } = sahteKaynaklar();
+  const kapsam = {
+    measured: true,
+    error: '',
+    lastRun: '2026-12-03',
+    clusters: [
+      { cluster: 'orocpprod1', bucket: 'guncel' },
+      { cluster: 'orocpprod2', bucket: 'taranamadi', status: 'login', reason: 'oc login rc=1' },
+    ],
+    total: 2,
+    ok: 1,
+    older: 0,
+    partial: 0,
+    failed: 1,
+    unknown: 0,
+    noData: 1,
+  };
+  const spaHesap = async () => ({
+    apps: spaApps(),
+    coverage: kapsam,
+    rpKapsam: { hostlar: [], tablolar: { cfg: 'var' } },
+    hesaplandi: TAZE,
+    scanDate: '2026-12-03',
+    appSummary: { apps: 7, notSpa: 3 },
+    summary: { byMatch: { selector: 4, ad: 6 } },
+    platformHidden: { routes: 12, namespaces: 2 },
+  });
+  const t = await cagir(ozet, { tazelik: '1' }, 'User', { ...opts, spaHesap });
+  assert.equal(t.durum, 200);
+  assert.deepEqual(Object.keys(t.govde).sort(), [
+    'filo',
+    'generatedAt',
+    'hesaplandi',
+    'kesifNotlari',
+    'ok',
+    'okunamadi',
+    'veriSagligi',
+  ]);
+  assert.ok(!('satirlar' in t.govde), 'tazelik govdesi satir tasimamali');
+  assert.deepEqual(t.govde.kesifNotlari, {
+    scanDate: '2026-12-03',
+    uygulama: 7,
+    spaDegil: 3,
+    byMatch: { selector: 4, ad: 6 },
+    platformHidden: { routes: 12, namespaces: 2 },
+    coverage: kapsam,
+    rpKapsam: { hostlar: [], tablolar: { cfg: 'var' } },
+  });
+  // Ayni hesap: tam yanitin veri sagligi ve filo alanlari ile birebir.
+  const tam = await cagir(ozet, {}, 'User', { ...opts, spaHesap });
+  assert.deepEqual(t.govde.veriSagligi, tam.govde.veriSagligi);
+  assert.deepEqual(t.govde.kesifNotlari, tam.govde.kesifNotlari);
+  assert.deepEqual(t.govde.filo, tam.govde.filo);
+
+  // Kesif sayi vermediyse (eski yukleyici) alanlar null, 0 DEGIL.
+  const n = B.kesifNotlari(B.spaGirdisi({ deger: { apps: [], coverage: null } }));
+  assert.deepEqual(
+    [n.uygulama, n.spaDegil, n.byMatch, n.platformHidden, n.coverage, n.rpKapsam],
+    [null, null, null, null, null, null],
+  );
+  // Kesif okunamadi: not yok (sebep veri sagligindan gelir).
+  assert.equal(B.kesifNotlari(B.spaGirdisi({ okunamadi: 'db yok' })), null);
+  idx._ozetSifirlaForTest();
+  const f = await cagir(ozet, { tazelik: '1' }, 'User', {
+    ...opts,
+    spaHesap: async () => ({ tableMissing: true, message: 'tablo yok' }),
+  });
+  assert.equal(f.govde.kesifNotlari, null);
+  assert.equal(f.govde.okunamadi.spa, 'tablo yok');
+  assert.equal(f.govde.veriSagligi.kesif.durum, 'okunamadi');
   idx._ozetSifirlaForTest();
 });
