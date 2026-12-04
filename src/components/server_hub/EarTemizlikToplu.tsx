@@ -7,7 +7,7 @@
 // Sunucu (server/server-hub/ear-temizlik.cjs) hepsi-ya-hiç doğrular; aynı sunucudaki silmeleri sırayla başlatır
 // (betik EAR kökünde kilit alır). Bu dosya ayrıca sekmeyle ortak küçük yardımcıları taşır (döngüsel içe aktarma
 // olmasın diye burada).
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { serverHubApi, type EtKayit, type EtTopluSilYanit } from '@/api/serverHubApi';
 import { fmtNumber } from '@/utils/datetime';
@@ -448,6 +448,167 @@ export function SiradanCikarPenceresi({
         Bu EAR için istenen silme henüz başlamadı; sıradan çıkarılırsa plan iptal edilir. Yeniden
         silmek için ön kontrol ve teyit baştan yapılır.
       </p>
+    </Modal>
+  );
+}
+
+/**
+ * Sonucu belirsiz silme (2026-12-04): kayıt EAR'ı rezerve tutar, yeni ön kontrol açılmaz. Yönetici sunucuda dizine
+ * bakıp sonucu yazar; sunucu silme işinin AWX'te bittiğini ayrıca denetler. "Silinmedi" rezervasyonu kaldırır.
+ */
+export function UzlastirPenceresi({
+  k,
+  onKapat,
+  onUzlasti
+}: Readonly<{
+  k: EtKayit;
+  onKapat: () => void;
+  onUzlasti: (k: EtKayit) => void;
+}>) {
+  const sonucGrubu = useId();
+  const [sonuc, setSonuc] = useState<'SILINDI' | 'SILINMEDI' | null>(null);
+  const [yazilan, setYazilan] = useState('');
+  const [not, setNot] = useState('');
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
+  const etkin = sonuc !== null && yazilan === k.ad && !gonderiliyor;
+  const gonder = async () => {
+    if (sonuc === null) {
+      return;
+    }
+    setGonderiliyor(true);
+    setHata(null);
+    try {
+      const r = await serverHubApi.earTemizlikUzlastir(k.id, {
+        sonuc,
+        onayMetni: yazilan,
+        ...(not.trim() ? { not: not.trim() } : {})
+      });
+      if (!r || !r.ok || !r.kayit) {
+        throw new Error((r && r.message) || 'Kayıt uzlaştırılamadı.');
+      }
+      onUzlasti(r.kayit);
+    } catch (e) {
+      setHata(hataMetni(e));
+    } finally {
+      setGonderiliyor(false);
+    }
+  };
+  return (
+    <Modal
+      open
+      onClose={onKapat}
+      title="Sonucu belirsiz silmeyi uzlaştır"
+      subtitle={`${k.host} — ${k.kok}/${k.ad}`}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn-danger"
+            disabled={!etkin}
+            onClick={() => void gonder()}
+          >
+            {gonderiliyor ? 'Kaydediliyor…' : 'Sonucu kaydet'}
+          </button>
+          <button type="button" className="btn-secondary" onClick={onKapat}>
+            Kapat
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-3 text-[13px]" data-testid="et-uzlastir">
+        <p>
+          Silme işinin sonucu kesinleşmedi; bu EAR için yeni ön kontrol açılmaz. Sunucuda dizine
+          bakın ve gördüğünüz sonucu kaydedin. Silme işi AWX'te hâlâ sürüyorsa kayıt uzlaştırılmaz.
+        </p>
+        {k.sonuc && (
+          <p className="text-[12px] whitespace-pre-line" style={{ color: 'var(--status-danger)' }}>
+            {k.sonuc}
+          </p>
+        )}
+        <fieldset className="space-y-2">
+          <legend className="sr-only">Sunucudaki sonuç</legend>
+          <div className="flex items-start gap-2">
+            <input
+              id={`${sonucGrubu}-silindi`}
+              type="radio"
+              name={sonucGrubu}
+              className="mt-0.5"
+              checked={sonuc === 'SILINDI'}
+              onChange={() => setSonuc('SILINDI')}
+              aria-describedby={`${sonucGrubu}-silindi-aciklama`}
+            />
+            <div className="flex-1">
+              <label htmlFor={`${sonucGrubu}-silindi`} className="block cursor-pointer font-medium">
+                Silindi
+              </label>
+              <p
+                id={`${sonucGrubu}-silindi-aciklama`}
+                className="block text-[12px] text-[var(--text-muted)]"
+              >
+                EAR dizini sunucuda yok; uyarı Uygulama Envanteri taramasıyla kalkar.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-start gap-2">
+            <input
+              id={`${sonucGrubu}-silinmedi`}
+              type="radio"
+              name={sonucGrubu}
+              className="mt-0.5"
+              checked={sonuc === 'SILINMEDI'}
+              onChange={() => setSonuc('SILINMEDI')}
+              aria-describedby={`${sonucGrubu}-silinmedi-aciklama`}
+            />
+            <div className="flex-1">
+              <label
+                htmlFor={`${sonucGrubu}-silinmedi`}
+                className="block cursor-pointer font-medium"
+              >
+                Silinmedi
+              </label>
+              <p
+                id={`${sonucGrubu}-silinmedi-aciklama`}
+                className="text-[12px] text-[var(--text-muted)]"
+              >
+                EAR dizini duruyor; rezervasyon kalkar, yeniden silmek için ön kontrol baştan
+                yapılır.
+              </p>
+            </div>
+          </div>
+        </fieldset>
+        <label className="block">
+          <span className="block text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+            Onay için EAR adını yazın: <span className="font-mono">{k.ad}</span>
+          </span>
+          <input
+            type="text"
+            className="input w-full font-mono text-[12px] mt-1"
+            value={yazilan}
+            onChange={(e) => setYazilan(e.target.value)}
+            aria-label="EAR adı"
+            autoComplete="off"
+          />
+        </label>
+        <label className="block">
+          <span className="block text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+            Not (isteğe bağlı)
+          </span>
+          <input
+            type="text"
+            className="input w-full text-[12px] mt-1"
+            value={not}
+            maxLength={300}
+            onChange={(e) => setNot(e.target.value)}
+            aria-label="Uzlaştırma notu"
+          />
+        </label>
+        {hata && (
+          <p role="alert" className="text-[12px]" style={{ color: 'var(--status-danger)' }}>
+            {hata}
+          </p>
+        )}
+      </div>
     </Modal>
   );
 }

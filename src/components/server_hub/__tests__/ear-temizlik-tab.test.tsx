@@ -28,7 +28,7 @@
 //   ETT9 taze taramada aday olmayan / engelli kayıt toplu teyitte otomatik hariç
 //   ETT10/10b toplu silme sonucu kayıtların topluId'sinden okunur; CAS kaybeden / kaybedenler adıyla raporlanır
 //   ETT11 üst sınır 50; ETT12 seçim süzülmüş satırlar, seçilemez olan seçimden düşer
-//   ETT13 toplu grup yalnız sırada kaydı olan işlem; BELIRSIZ toplu seçilemez, tekli ön kontrol açık
+//   ETT13 toplu grup yalnız sırada kaydı olan işlem; BELIRSIZ tekli ve toplu ön kontrole kapalı
 //   ETT14/ETT15 pencere açıkken kayıt sıraya girerse toplu hariç / tekli silme kapalı
 //   ETT16 sıradaki kayıt sık yoklanır; ETT17 çok kayıtta tek liste okuması, hata yutulmaz
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -1156,7 +1156,7 @@ describe('EarTemizlikTab toplu', () => {
     expect(dugme()).toHaveTextContent('(1)');
   });
 
-  it('ETT13 toplu grup yalnız sırada kaydı olan toplu işlem için; BELIRSIZ toplu seçilemez, tekli açık', async () => {
+  it('ETT13 BELIRSIZ tekli ve toplu ön kontrole kapalı', async () => {
     const topluId = 'abcd1234-0000-1111-2222-333344445555';
     yonlendir = () =>
       yanit(
@@ -1176,7 +1176,82 @@ describe('EarTemizlikTab toplu', () => {
     const k = screen.getByRole('checkbox', { name: 'Seç hostu01 /vhosting/ORSTPCOMPLIANCE.ear' });
     expect(k).toBeDisabled();
     expect(k).toHaveAttribute('title', expect.stringMatching(/belirsiz/));
-    expect(screen.getByRole('button', { name: /Ön kontrol hostu01/ })).toBeEnabled();
+    // Tekli ön kontrol yerine "Uzlaştır" (2026-12-04): BELIRSIZ rezervasyondur, sonucu kaydedilmeden açılmaz.
+    expect(screen.queryByRole('button', { name: /Ön kontrol hostu01/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Uzlaştır hostu01/ })).toBeEnabled();
+  });
+
+  it('ETT13b uzlaştırma: sonuç ve birebir ad olmadan gönderilmez; Silinmedi sonrası ön kontrol açılır', async () => {
+    const b = kayit('BELIRSIZ', {
+      id: 61,
+      host: 'hostu01',
+      plan: null,
+      silJobId: 702,
+      sonuc: 'silme işi #702 3 saatte bitmedi'
+    });
+    yonlendir = (url, method) =>
+      method === 'POST' && url.endsWith('/ear-temizlik/61/uzlastir')
+        ? yanit({
+            ok: true,
+            kayit: { ...b, durum: 'IPTAL', sonuc: 'Uzlaştırıldı (ayse): silinmedi' }
+          })
+        : yanit(liste([aday({ host: 'hostu01', kayit: b })], [b]));
+    render(<EarTemizlikTab />);
+    fireEvent.click(await screen.findByRole('button', { name: /Uzlaştır hostu01/ }));
+    const p = await screen.findByTestId('et-uzlastir');
+    expect(within(p).getByText(/3 saatte bitmedi/)).toBeInTheDocument();
+    const kaydet = screen.getByRole('button', { name: 'Sonucu kaydet' });
+    expect(kaydet).toBeDisabled();
+    const silindi = within(p).getByRole('radio', { name: 'Silindi' });
+    const silinmedi = within(p).getByRole('radio', { name: 'Silinmedi' });
+    expect(silindi).toHaveAccessibleDescription(/EAR dizini sunucuda yok/);
+    expect(silinmedi).toHaveAccessibleDescription(/EAR dizini duruyor/);
+    fireEvent.click(silinmedi);
+    expect(kaydet).toBeDisabled();
+    fireEvent.change(within(p).getByLabelText('EAR adı'), {
+      target: { value: 'orstpcompliance.ear' }
+    });
+    expect(kaydet).toBeDisabled();
+    fireEvent.change(within(p).getByLabelText('EAR adı'), {
+      target: { value: 'ORSTPCOMPLIANCE.ear' }
+    });
+    expect(kaydet).toBeEnabled();
+    fireEvent.click(kaydet);
+    await waitFor(() => expect(screen.queryByTestId('et-uzlastir')).toBeNull());
+    const c = cagrilar.find(
+      (x) => x.method === 'POST' && x.url.endsWith('/ear-temizlik/61/uzlastir')
+    );
+    expect(c?.body).toEqual({
+      confirmed: true,
+      sonuc: 'SILINMEDI',
+      onayMetni: 'ORSTPCOMPLIANCE.ear'
+    });
+    expect(await screen.findByRole('button', { name: /Ön kontrol hostu01/ })).toBeEnabled();
+  });
+
+  it('ETT13c sunucunun hatası pencerede kalır; eski BELIRSIZ yeni bitmiş kaydın arkasında gizlenmez', async () => {
+    const b = kayit('BELIRSIZ', { id: 61, host: 'hostu01', plan: null, silJobId: 702 });
+    const sonra = kayit('IPTAL', { id: 70, host: 'hostu01', plan: null });
+    yonlendir = (url, method) =>
+      method === 'POST'
+        ? yanit(
+            {
+              ok: false,
+              message: "Silme işi #702 AWX'te hâlâ sürüyor (running); bitince uzlaştırın."
+            },
+            409
+          )
+        : yanit(liste([aday({ host: 'hostu01', kayit: sonra })], [sonra, b]));
+    render(<EarTemizlikTab />);
+    fireEvent.click(await screen.findByRole('button', { name: /Uzlaştır hostu01/ }));
+    const p = await screen.findByTestId('et-uzlastir');
+    fireEvent.click(within(p).getByRole('radio', { name: 'Silindi' }));
+    fireEvent.change(within(p).getByLabelText('EAR adı'), {
+      target: { value: 'ORSTPCOMPLIANCE.ear' }
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sonucu kaydet' }));
+    expect(await within(p).findByRole('alert')).toHaveTextContent(/hâlâ sürüyor/);
+    expect(screen.getByTestId('et-uzlastir')).toBeInTheDocument();
   });
 });
 
